@@ -347,7 +347,7 @@ var ALMA_FUENTE_ = {
      "voz"
     ],
     "en_prompt": true,
-    "linea": "Envío ya confirmado: «Lo estoy enviando» y sigues."
+    "linea": "Envío ya confirmado: llámala antes de hablar del envío; di solo «Lo estoy enviando», nunca «listo» ni «enviado», y sigues."
    },
    "lookup_reservation": {
     "canales": [

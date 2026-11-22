@@ -137,4 +137,22 @@ function caja() {
   c3.vozSecProcesar_();
   ok(c3.avisos.length === 1, 'si no se hizo ningún envío (quedó en borrador): aviso a Juan');
 }
+{
+  /* #979: el mismo envío pedido otra vez en 10 min (otra llamada) no sale dos veces; uno distinto o con «otra vez», sí. */
+  const c = caja(), J = '50255550000', cola = () => JSON.parse(c.props.VOZ_SEC_COLA || '[]');
+  c.vozEnviarConfirmado_({ caller_id: J, pedido: 'A la huésped del 1104: el check-in es a las 3 de la tarde y el código llega por la mañana' });
+  const d = c.vozEnviarConfirmado_({ caller_id: J, pedido: 'Mándale a la huésped del 1104 que el check-in es a las 3 de la tarde y el código le llega en la mañana' });
+  ok(d.ok && d.duplicado && cola().length === 1, 'freno de duplicado: el mismo envío en 10 min no se encola otra vez');
+  ok(/ya va en camino/i.test(d.resultado) && /nunca «enviado» ni «listo»/.test(d.resultado), 'y Alma dice «Ese ya va en camino», nunca «enviado»');
+  const o = c.vozEnviarConfirmado_({ caller_id: J, pedido: 'A la huésped del 1104: hay parqueo en el sótano 2, lado izquierdo' });
+  ok(o.ok && !o.duplicado && cola().length === 2, 'otro mensaje al mismo huésped sí sale');
+  const r = c.vozEnviarConfirmado_({ caller_id: J, pedido: 'Otra vez: a la huésped del 1104, el check-in es a las 3 de la tarde y el código llega por la mañana' });
+  ok(r.ok && !r.duplicado && cola().length === 3, 'con «otra vez» sale de nuevo');
+  const g = c.vozEnviarConfirmado_({ caller_id: J, pedido: 'A Gabriel de Narama 633: el check-in es a las 3 de la tarde' });
+  ok(!g.duplicado, 'el mismo texto a otra persona no es duplicado');
+  ok(c.vozEnvioParecido_('A Jorge: ya voy', 'A Jorge: ya voy') === 0, 'pedidos muy cortos (menos de 3 palabras en común) no se frenan por parecido');
+  const t1 = 'el check-in es a las 3 de la tarde y el código llega por la mañana';
+  ok(c.vozEnvioParecido_('A Gabriel: ' + t1, 'A Santiago: ' + t1) === 0, 'el mismo texto largo a otra persona (otro nombre) no se frena');
+  ok(c.vozEnvioParecido_('A la huésped del 1104: ' + t1, 'A la huésped del 1106: ' + t1) === 0, 'ni a otro apartamento');
+}
 process.exit(fallo);

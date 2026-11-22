@@ -16,6 +16,8 @@
       hacer u otro → el de siempre; si Jev falla, tarda o contesta raro → las reglas de antes, y tras tardar o 3 fallos
       seguidos se apaga 10 min; sin JEV_KEY o con VOZ_JEV = 0 → las reglas sin llamarlo; un verbo de hacer gana aunque Jev
       diga leer; a Jev va solo el pedido, sin teléfonos ni correos; la llave nunca sale en registros, traza ni respuestas.
+   8. Rápido lento que sí contesta + cierre lento: la respuesta sale antes de 15 s y esfera, tema y tarjeta quedan para
+      después (vozcierre.js, guardia 22-nov-2026); con tiempo de sobra o un pedido para Claudio, el cierre de siempre.
    node .github/voz-rapido.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -339,5 +341,62 @@ const sinLlave = (c, r, ms) => { const todo = JSON.stringify([r, ms, c.usos, c.l
   ok(JSON.stringify(precio('jev-1.13.0')) === '[0.042,0]' && JSON.stringify(precio('jev-latest')) === '[0.042,0]', '7 · precioIA_: Jev a 0.042 USD por millón de entrada (estimado) y la salida sin costo');
   const src = fs.readFileSync(path.join(DIR, 'rapido.js'), 'utf8');
   ok(!/console\.[a-z]+\([^)]*\bkey\b/.test(src) && /split\(key\)\.join\('\*\*\*'\)/.test(src), '7 · rapido.js nunca registra la llave (y la tapa si un error la trae)'); }
+
+/* 8 · guardia 22-nov-2026 (pc1795362462984): por el camino rápido la secretaria contestó en 19,3 s (rapido 5950 ms, agente
+   12356 ms, despues 5471 ms). Rápido lento que SÍ contesta + un cierre lento (esfera y tema 3 s, tarjeta 1,5 s, guardar
+   0,5 s): la respuesta sale antes de 15 s desde que llegó el pedido y la esfera, el tema y lo demás quedan para después
+   (vozcierre.js). Con tiempo de sobra, el cierre corre como siempre; un pedido para Claudio nunca se difiere. */
+const cierreCaja = (o) => {
+  const c = caja({ rapido: [{ text: 'Sí, Mariana López ya llegó y tiene su registro completo.' }] }), uf = c.X.uf_, X = c.X;
+  let extra = 0; const base = X.Date.now, t = base(); X.Date.now = () => base() + extra;
+  const llamadas = { turno: [], tv: 0, guardar: [], marcar: [], luego: [], triggers: [] };
+  Object.assign(X, {
+    VOZ_PLAZO_DURO_: 15000, VOZ_SECRETARIA_TIMEOUT_S_: 60, VOZ_MS_: null, TV_CANDIDATA_: { tipo: 'reserva' }, TV_TOCADA_: true,
+    chatEsDesarrollo_: (cl) => !!cl && cl.esfera === 'Propósito' && String(cl.subcategoria || '').toLowerCase() === 'desarrollo',
+    chatTurnoCerrar_: (adm, ids, ped, ag, op) => { extra += o.cierre || 3000; llamadas.turno.push({ ids, op, tema: X.TEMA_ACT_ && X.TEMA_ACT_.id }); X.TEMA_ACT_ = null; return { texto: ag.respuesta, clas: { esfera: 'Trabajo', subcategoria: 'Huéspedes', tema: 'tm1' } }; },
+    tvCerrar_: () => { extra += 1500; llamadas.tv++; return null; },
+    opGuardar_: (adm, de, canal, texto) => { extra += 500; llamadas.guardar.push({ de, texto }); return { id: 'op-alma-' + llamadas.guardar.length }; },
+    opMarcar_: (ids, cl) => { llamadas.marcar.push({ ids, cl }); return ids.length; }, chatMarcarLuego_: (ids) => llamadas.luego.push(ids),
+    prometerEnvioHecho_: () => false, vozSecAvisar_: () => {}, amanoParaSecretaria_: () => { extra += 300; return ''; },
+    adminPorEmail_: (e) => ({ email: e, nombre: 'Juan', principal: true }), cupoCanal_: () => {},
+    ScriptApp: { getProjectTriggers: () => llamadas.triggers, newTrigger: (h) => ({ timeBased: () => ({ after: () => ({ create: () => llamadas.triggers.push({ getHandlerFunction: () => h }) }) }) }), deleteTrigger: () => {} }
+  });
+  const props = c.props; X.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: (k) => { delete props[k]; }, getKeys: () => Object.keys(props) }) };
+  ['variar.js', 'vozcierre.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), X, { filename: f }));
+  X.recetaIntentar_ = () => { extra += o.prep || 0; return null; };   // lo de antes del modelo (hojas, temas, recetas)
+  X.uf_ = (u, op) => { extra += JSON.parse(op.payload).model === RAPIDO ? (o.rapido || 5950) : 6000; return uf(u, op); };
+  extra = o.antes || 1269; X.VOZ_T0_ = t;
+  const ms = { antes: extra }; X.AGENTE_PLAZO_ = t + 11500; X.AGENTE_RAPIDO_ = true; X.AG_MS_ = ms; X.VOZ_MS_ = ms;
+  const r = X.opAgente_({ email: 'juan@x.com', nombre: 'Juan', principal: true }, LEER, 'llamada', [], []);
+  X.AGENTE_RAPIDO_ = false; X.AGENTE_PLAZO_ = 0; X.AG_MS_ = null;
+  if (o.esfera) { r.esfera = o.esfera; r.subcategoria = o.sub; }
+  X.TEMA_ACT_ = { id: 'tm1', email: 'juan@x.com', por: 'reciente' };
+  const out = X.vozSecretariaCerrar_({ adm: { email: 'juan@x.com', nombre: 'Juan', principal: true }, b: { conv_id: 'conv1' }, tel: '50200000000', pedido: LEER, r, yoF: { id: 'op-yo' }, previos: [], esApp: true, conf: false, t0: t + (o.antes || 1269), llego: t });
+  return { c, X, out, ms, llamadas, total: X.Date.now() - t, props };
+};
+{ const k = cierreCaja({ prep: 4000 }), { out, ms, llamadas, total, props, X } = k;
+  const guardados = Object.keys(props).filter((p) => p.indexOf('VOZCIERRE_') === 0);
+  ok(ms.via === 'rapido' && out.ok && /Mariana/.test(out.resultado) && total < 15000,
+    '8 · rápido de 5,95 s que sí contesta + cierre lento: la respuesta sale a los ' + (total / 1000) + ' s (menos de 15), sin esperar esfera ni tarjeta');
+  ok(ms.diferido === 1 && llamadas.turno.length === 0 && llamadas.tv === 0 && llamadas.guardar.length === 1 && llamadas.guardar[0].de === 'alma' && guardados.length === 1 && llamadas.triggers.length === 1 && llamadas.triggers[0].getHandlerFunction() === 'vozCierrePronto',
+    '8 · pasado el plazo: guarda la respuesta en el chat (el siguiente turno la ve) y deja esfera, tema y escalar para después, con su disparador');
+  ok(typeof ms.prep === 'number' && ms.prep >= 4000 && typeof ms.cierre === 'number' && typeof ms.receta === 'number' && ms.desp && typeof ms.desp.guardar === 'number' && typeof ms.despues === 'number',
+    '8 · voz_traza mide prep (' + ms.prep + '), cierre del agente (' + ms.cierre + '), receta y cada parte de lo de después: ' + JSON.stringify(ms.desp));
+  ok(X.TEMA_ACT_ === null, '8 · el tema del turno se suelta (va guardado con el cierre)');
+  /* El disparador cierra el turno con el tema que tenía, marca la fila de Alma y no se repite. */
+  const n = X.vozCierreProcesar_();
+  ok(n === 1 && llamadas.turno.length === 1 && llamadas.turno[0].tema === 'tm1' && llamadas.turno[0].ids.join() === 'op-yo' && llamadas.marcar.some((m) => m.ids.join() === 'op-alma-1' && m.cl.esfera === 'Trabajo') && !Object.keys(props).some((p) => p.indexOf('VOZCIERRE_') === 0) && X.vozCierreProcesar_() === 0,
+    '8 · después: chatTurnoCerrar_ con el tema del turno, la fila de Alma con su esfera y tema, y nada se cierra dos veces'); }
+{ const k = cierreCaja({ prep: 4000, antes: 1269, rapido: 8400 });   // el caso de Juan: el agente volvió a los 13,6 s
+  ok(k.total < 15000 && k.ms.diferido === 1, '8 · agente de vuelta a los 13,6 s (como el 22-nov): contesta a los ' + (k.total / 1000) + ' s, no a los 19,3'); }
+{ const k = cierreCaja({ prep: 0, rapido: 2000 });
+  ok(!k.ms.diferido && k.llamadas.turno.length === 1 && k.llamadas.turno[0].op.diferir === true && k.llamadas.tv === 1 && k.total < 15000 && !Object.keys(k.props).some((p) => p.indexOf('VOZCIERRE_') === 0),
+    '8 · con tiempo de sobra (rápido de 2 s) el cierre corre como siempre, tarjeta incluida (' + (k.total / 1000) + ' s)'); }
+{ const k = cierreCaja({ prep: 4000, esfera: 'Propósito', sub: 'Desarrollo' });
+  ok(!k.ms.diferido && k.llamadas.turno.length === 1, '8 · un pedido para Claudio (Propósito · Desarrollo) nunca se difiere: lo que dice Alma sale de ese cierre'); }
+{ const voz = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8'), sec = voz.slice(voz.indexOf('function vozSecretaria_('), voz.indexOf('function vozFamilia_('));
+  const cola = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
+  ok(/return vozSecretariaCerrar_\(/.test(sec) && !/chatTurnoCerrar_\(/.test(sec) && /vozCierreProcesar_\(\)/.test(cola.slice(cola.indexOf('function procesarCola()'))),
+    '8 · vozSecretaria_ cierra con vozSecretariaCerrar_ (un solo lugar) y procesarCola es el respaldo del disparador'); }
 
 process.exit(fallo);

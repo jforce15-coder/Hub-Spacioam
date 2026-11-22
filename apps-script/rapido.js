@@ -90,11 +90,12 @@ var RAPIDO_PASAR_ = { name: 'pasar_al_completo', description: 'Pasa este pedido 
    secretaria (no conferencia ni Modo calle, que tienen su plazo), el completo tiene lo que quede hasta VOZ_TRAS_RAPIDO_MS_
    contados desde que llegó el pedido (VOZ_T0_), y cada vuelta nueva cuenta lo que tardó la anterior (opAgenteBucle_ con
    yaEspero). Si no alcanza, lo ya leído sigue en segundo plano (en_proceso) y Alma avisa al terminar, como siempre.
-   El cronómetro guarda tope_completo (ms) en voz_traza. */
+   El cronómetro guarda tope_completo (ms) en voz_traza, siempre: sin plazo o en Modo calle dice por qué no aplicó.
+   Guardia 22-nov-2026: la conferencia también tiene el tope (con 45 s Juan esperó en silencio hasta 44 s). */
 var VOZ_TRAS_RAPIDO_MS_ = 15000;
 function rapidoTopeCompleto_(ms) {
-  if (typeof AGENTE_PLAZO_ === 'undefined' || !AGENTE_PLAZO_ || typeof VOZ_T0_ === 'undefined' || !VOZ_T0_) return;
-  if ((typeof AGENTE_CONF_ !== 'undefined' && AGENTE_CONF_) || (typeof AGENTE_PLAZO_PRIMERA_ !== 'undefined' && AGENTE_PLAZO_PRIMERA_)) return;
+  if (typeof AGENTE_PLAZO_ === 'undefined' || !AGENTE_PLAZO_ || typeof VOZ_T0_ === 'undefined' || !VOZ_T0_) { if (ms) ms.tope_completo = 'sin plazo'; return; }
+  if (typeof AGENTE_PLAZO_PRIMERA_ !== 'undefined' && AGENTE_PLAZO_PRIMERA_) { if (ms) ms.tope_completo = 'calle'; return; }   // el Modo calle tiene su plazo (calle.js)
   AGENTE_PLAZO_ = Math.min(AGENTE_PLAZO_, VOZ_T0_ + VOZ_TRAS_RAPIDO_MS_);
   if (ms) ms.tope_completo = AGENTE_PLAZO_ - VOZ_T0_;
 }

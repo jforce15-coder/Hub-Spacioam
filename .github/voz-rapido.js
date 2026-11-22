@@ -219,7 +219,23 @@ const LEER = 'Verificar si Mariana López ya llegó';
   ok(r.seguira === true && c.de(SONNET).length === 0 && ms.tope_completo === 15000, '5b · a los 10 s de la llamada, el completo ya no cabe en 15 s: sigue en segundo plano (tope_completo ' + ms.tope_completo + ')'); }
 { const c = caja({ rapido: [{ http: 500 }] }), t = c.X.Date.now(); c.X.VOZ_T0_ = t - 10000; c.X.AGENTE_CONF_ = true;
   const { r, ms } = c.turno(LEER, { plazo: t + 35000 }); c.X.AGENTE_CONF_ = false;
-  ok(!r.seguira && c.de(SONNET).length === 1 && !ms.tope_completo, '5b · en modo conferencia el tope no cambia (espera lo de siempre)'); }
+  ok(r.seguira === true && c.de(SONNET).length === 0 && ms.tope_completo === 15000, '5b · en modo conferencia también: el tope de 15 s aplica (guardia 22-nov-2026; antes esperaba hasta 45 s)'); }
+{ const c = caja({ rapido: [{ http: 500 }] }); c.X.VOZ_T0_ = 0; const { ms } = c.turno(LEER, { plazo: c.X.Date.now() + 30000 });
+  ok(ms.tope_completo === 'sin plazo', '5b · tope_completo sale siempre en la traza (sin plazo: «sin plazo»)'); }
+/* 5e · guardia 22-nov-2026: Juan esperó en silencio 22-44 s (rapido 7,4 s > completo, 3 vueltas, sin tope_completo en la
+   traza; las llamadas eran de conferencia, con 45 s). Rápido de 7 s + completo de vueltas de 6 s con herramientas: el corte
+   llega antes de los 15 s desde que llegó el pedido, en una llamada normal y en conferencia (aunque el plazo diga 45 s). */
+[['normal', false, 11500], ['conferencia', true, 45000], ['conferencia con rápido de 2 s', true, 45000, 2000]].forEach(([q, conf, plazo, rapMs]) => {
+  const vuelta = () => ({ tools: [{ name: 'buscar_reservas', input: { texto: 'x' } }] });
+  const c = caja({ rapido: [{ http: 500 }], sonnet: [vuelta(), vuelta(), vuelta(), { text: 'no debería llegar' }] }), uf = c.X.uf_;
+  let extra = 0; const base = c.X.Date.now, t = base(); c.X.Date.now = () => base() + extra;
+  c.X.VOZ_T0_ = t; c.X.AGENTE_CONF_ = conf;
+  c.X.uf_ = (u, op) => { const m = JSON.parse(op.payload).model; extra += m === SONNET ? 6000 : (rapMs || 7000); return uf(u, op); };
+  const { r, ms } = c.turno(LEER, { plazo: t + plazo }); c.X.AGENTE_CONF_ = false;
+  const corte = ms.corte ? ms.corte - t : 0;
+  ok(r.seguira === true && corte > 0 && corte < 15000 && ms.tope_completo <= 15000,
+    '5e · ' + q + ': rápido ' + ((rapMs || 7000) / 1000) + ' s + completo de 6 s por vuelta → pasa a segundo plano a los ' + (corte / 1000) + ' s (menos de 15), tope_completo ' + ms.tope_completo);
+});
 { const c = caja({ rapido: [{ http: 500 }], sonnet: [{ tools: [{ name: 'buscar_reservas' }] }, { text: 'no debería llegar' }] }), t = c.X.Date.now(), uf = c.X.uf_;
   c.X.VOZ_T0_ = t - 1000;
   c.X.uf_ = (u, op) => { const res = uf(u, op); if (JSON.parse(op.payload).model === SONNET) { const ahora = c.X.Date.now(); c.X.Date.now = () => ahora + 7500; } return res; };
@@ -239,6 +255,8 @@ const LEER = 'Verificar si Mariana López ya llegó';
     '5c · lo que tarda: lo medido en la caché, si no la tabla, y como mínimo el margen de siempre'); }
 { const voz = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8'), sec = voz.slice(voz.indexOf('function vozSecretaria_('), voz.indexOf('function vozFamilia_('));
   const dur = +(voz.match(/var VOZ_PLAZO_DURO_ = (\d+)/) || [])[1], res = +(voz.match(/VOZ_RESERVA_CORTE_ = (\d+)/) || [])[1];
+  ok(!/vozPlazoConferencia_|conf \? t0 \+/.test(sec), '5d · la conferencia no tiene un plazo aparte (guardia 22-nov-2026)');
+  ok(/VOZ_MS_\.plazo_fin = /.test(sec), '5d · voz_traza guarda plazo_fin (el plazo que de verdad tuvo la secretaria)');
   ok(dur <= 15000 && res >= 3000 && /llego \+ VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_/.test(sec) && /llego = VOZ_T0_/.test(sec),
     '5d · la secretaria: 15 s como mucho desde que el pedido llegó al Hub (VOZ_T0_), con reserva para pasar a segundo plano'); }
 

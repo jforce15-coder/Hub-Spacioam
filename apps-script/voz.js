@@ -965,12 +965,12 @@ function vozTranscript_(id) {
    son 15 s desde que el pedido llegó (como el Modo calle, calle.js) y el agente se corta VOZ_RESERVA_CORTE_ antes, porque
    pasar a segundo plano (cola, chat, «Esto toma un rato») también tarda. La conferencia sigue con su plazo. */
 var VOZ_PLAZO_DURO_ = 15000, VOZ_RESERVA_CORTE_ = 3500;
-/* MODO CONFERENCIA (Juan, 3-nov-2026: «en conferencia necesito respuestas»): la llamada que abrió «Alma, …» en una reunión
-   espera más antes de pasar a segundo plano (VOZ_PLAZO_CONFERENCIA_S, de entrada 45 s; entre 20 y 55) y, si pasa de 15 s,
-   la app dice «Sigo en eso, ya casi» con la voz de Alma (vozEsperaAudio_). La app avisa que es conferencia al vincular la
-   llamada (vozWebVincular_ → vozconf_<conv>). ElevenLabs espera a la secretaria VOZ_SECRETARIA_TIMEOUT_S_ (vozDefHerramientas_). */
+/* MODO CONFERENCIA (Juan, 3-nov-2026: «en conferencia necesito respuestas»): la app avisa que es conferencia al vincular la
+   llamada (vozWebVincular_ → vozconf_<conv>) y lo que sigue en segundo plano se dice en voz alta en la misma llamada al
+   terminar (AGENTE_CONF_, pendientes.js). Guardia 22-nov-2026: con su plazo largo (45 s) Juan esperó en silencio 22-44 s;
+   ahora la conferencia tiene los mismos 15 s que toda llamada y la respuesta le llega al oído cuando esté.
+   ElevenLabs espera a la secretaria VOZ_SECRETARIA_TIMEOUT_S_ (vozDefHerramientas_). */
 var VOZ_SECRETARIA_TIMEOUT_S_ = 60;
-function vozPlazoConferencia_() { var n = Number(PropertiesService.getScriptProperties().getProperty('VOZ_PLAZO_CONFERENCIA_S')); return (n >= 20 && n <= 55 ? n : 45) * 1000; }
 function vozEsConferencia_(convId) { convId = String(convId || '').trim(); return !!convId && CacheService.getScriptCache().get('vozconf_' + convId) === '1'; }
 function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.js): un pedido una vez; si falla, «No pude…»
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
@@ -994,7 +994,8 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     if (esMejora) return vozParaClaude_(adm, pedido);
   }
   var conf = vozEsConferencia_(b.conv_id), llego = VOZ_T0_ && VOZ_T0_ <= t0 ? VOZ_T0_ : t0;
-  var plazoFin = conf ? t0 + vozPlazoConferencia_() : Math.min(t0 + vozTolerancia_(), llego + VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_);
+  var plazoFin = Math.min(t0 + vozTolerancia_(), llego + VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_);   // también en conferencia (guardia 22-nov-2026)
+  VOZ_MS_.plazo_fin = plazoFin - llego; if (conf) VOZ_MS_.conf = 1;   // en voz_traza: el plazo que de verdad tuvo y si era conferencia
   if (String(b.modo || '').toLowerCase() === 'segundo_plano') return vozSecEncolar_(tel, pedido, conf);
   AGENTE_APP_ = !!(b.conv_id && CacheService.getScriptCache().get('vozapp_' + String(b.conv_id)));   // música y casa solo desde la app de Alma
   /* Música sin dispositivo de Spotify despierto: se contesta en 1 a 2 s, sin la IA (musica.js, Hub #793). */

@@ -189,7 +189,16 @@ async function probar(browser, base, pag, bot) {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|favicon/i.test(m.text()) && !ruido(m.text())) anota('media', 'Error en la consola', m.text()); });
   page.on('dialog', async (d) => { if (/xss-bot/.test(d.message())) anota('grave', 'Se ejecutó código escrito por el usuario (XSS)', d.message()); await d.dismiss().catch(() => {}); });
   /* Solo archivos de esta app (en vivo, base es '' y antes contaba cualquier dominio: las otras apps y el servidor falso). */
-  page.on('response', (r) => { const u = r.url(); if (r.status() >= 400 && ((base && u.startsWith(base)) || /^https:\/\/hub\.spacioam\.com\//.test(u)) && !/favicon/.test(u) && !ruido(u)) anota('media', 'Archivo que no carga (' + r.status() + ')', u.replace(base, '/')); });
+  /* Un 5xx de GitHub Pages suele ser un tropiezo de un segundo: se vuelve a pedir una vez y solo cuenta si sigue fallando. */
+  const repasos = [];
+  page.on('response', (r) => {
+    const u = r.url(), st = r.status();
+    if (st < 400 || !((base && u.startsWith(base)) || /^https:\/\/hub\.spacioam\.com\//.test(u)) || /favicon/.test(u) || ruido(u)) return;
+    const nota = (s) => anota('media', 'Archivo que no carga (' + s + ')', u.replace(base, '/'));
+    if (st < 500) return nota(st);
+    repasos.push(new Promise((ok) => setTimeout(ok, 2000)).then(() => ctx.request.get(u, { timeout: 10000 }))
+      .then((o) => { if (!o.ok()) nota(o.status()); }, () => nota(st)));
+  });
   const url = (VIVO ? 'https://hub.spacioam.com/' : base) + pag;
   try { await page.goto(url, { waitUntil: 'load', timeout: 25000 }); } catch (e) { anota('grave', 'La página no carga', e.message); await ctx.close(); return hallazgos; }
   await page.waitForTimeout(1500);
@@ -225,6 +234,7 @@ async function probar(browser, base, pag, bot) {
   await page.waitForTimeout(bot.estilo === 'servidor_falla' ? 7000 : 800);
   await mirar('después de usarla');
   if (bot.estilo === 'apurado') { try { await page.setViewportSize({ width: bot.disp.viewport.height, height: bot.disp.viewport.width }); await page.waitForTimeout(500); await mirar('con el teléfono de lado'); } catch (e) {} }
+  await Promise.all(repasos);
   await ctx.close();   // el navegador del bot se borra entero: no queda nada
   return hallazgos;
 }

@@ -63,7 +63,7 @@ const v1 = VV('Hecho, anoté la tarea. Te aviso cuando esté listo.', ['Listo, q
 ok(v1 === 'Hecho, anoté la tarea.', '7. lo ya dicho en la respuesta anterior no se repite: ' + v1);
 ok(VV('Mañana entran tres huéspedes.', ['Mañana entran tres huéspedes.']) === 'Mañana entran tres huéspedes.', '7. si todo era repetido (pudo pedir que lo repitiera), se queda');
 ok(VV('Listo, quedó pedido.', ['Hecho, quedó pedido.']) === 'También quedó.', '7. por voz también la confirmación corta');
-const vz = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8'), iVV = vz.indexOf('variarVoz_(r.respuesta'), iGV = vz.indexOf("opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas");
+const vz = fs.readFileSync(path.join(DIR, 'vozcierre.js'), 'utf8'), iVV = vz.indexOf('variarVoz_(r.respuesta'), iGV = vz.indexOf("opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas");
 ok(iVV > 0 && iGV > iVV && /resultado: variarSinRepetidas_\(/.test(vz), '7. la llamada (vozSecretaria_) varía y quita repetidas antes de guardar y de decirlo');
 ok(/canal === 'calle' \? variarVoz_\(resp/.test(cod), '7. la calle (voz al oído) también usa variarVoz_');
 ok(/"id": "v_espera", "texto": "[^"]*cada vez distinta[^"]*solo lo nuevo/.test(fs.readFileSync(path.join(DIR, '..', 'playbooks', 'alma.json'), 'utf8')), '7. v_espera pide variar la frase de espera y decir solo lo nuevo');

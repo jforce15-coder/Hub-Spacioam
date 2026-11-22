@@ -1021,7 +1021,6 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   var r, tA = Date.now(); VOZ_MS_.antes = tA - t0; AG_MS_ = VOZ_MS_;
   AGENTE_RAPIDO_ = true;   // camino rápido (rapido.js, #498 T4): un pedido de leer lo contesta primero el modelo rápido
   try { r = opAgente_(adm, pedido, 'llamada', [], previos); } finally { AGENTE_APP_ = false; AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; VOZ_MS_.agente = Date.now() - tA; }
-  var tD = Date.now();
   if (r.seguira) {
     opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.', r.hechas);
     vozTrabajando_(adm, 1);
@@ -1030,26 +1029,8 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
         : 'Dile en una sola frase, natural, algo como «Esto me va a tomar un ratito; lo trabajo por detrás y te aviso en cuanto esté». Si en esa misma frase no te pide otra cosa, despídete corto y cuelga con end_call (con CONVERSACIÓN CONTINUA en tu ficha no: ahí sigue escuchando, sin despedirte ni colgar).') +
       (r.hechas.length ? ' Lo que ya quedó hecho: ' + r.hechas.map(function (h) { return h.resumen || h.tipo; }).join('; ') + '.' : '') };
   }
-  /* Chat único (chat.js): la esfera del turno y, si es Propósito · Desarrollo, el borrador para Claude con su pregunta (o a Juan).
-     diferir siempre (#498 T1): la esfera de la fila de su pedido se marca en la próxima pasada de procesarCola (un minuto) y la
-     llamada no espera a leer y escribir la hoja; la respuesta de Alma ya se guarda con su esfera (opGuardar_ de abajo). */
-  var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r, { canal: 'llamada', diferir: true }); r.respuesta = turno.texto || r.respuesta;
-  /* Tarjeta de la llamada (tarjeta.js): solo en la app; con la pantalla a la vista, «EN PANTALLA» y la voz no lee los datos. */
-  var tv = null; try { tv = tvCerrar_(b.conv_id, esApp, conf); } catch (e) { console.error('tvCerrar_: ' + (e.stack || e)); }
-  /* Sin frases repetidas en lo que dirá la voz (Juan, 19-nov-2026, pc1795089818616; variar.js, variarVoz_): ni dentro de la
-     respuesta, ni lo ya dicho en las dos anteriores, ni la misma muletilla seguida. */
-  try { r.respuesta = variarVoz_(r.respuesta, variarRecientes_(previos)); } catch (e) { console.error('variarVoz_: ' + e); }
-  opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, tv ? tv.celda : '');
-  /* Si tardó tanto que la llamada ya dejó de esperar (ElevenLabs corta a los VOZ_SECRETARIA_TIMEOUT_S_), el resultado también va por WhatsApp. */
-  if (Date.now() - t0 > (VOZ_SECRETARIA_TIMEOUT_S_ - 5) * 1000) { try { vozSecAvisar_(tel, adm, r, pedido); } catch (e) { console.error('vozSecAvisar_: ' + e); } }
-  var out = { ok: true, resultado: variarSinRepetidas_((tv && tv.voz ? tv.voz + '\n\n' : '') + r.respuesta), acciones: r.hechas.map(function (h) { return (h.resumen || h.tipo) + (h.error ? ' (falló: ' + h.error + ')' : ' (hecho)'); }) };
-  /* #583: el nombre y el apartamento tal como los dio el resolvedor (destino.js), para que la voz no diga los suyos («Narama
-     seis veintitrés» por 633), y si de verdad salió algo (la auditoría al colgar lo compara: prometer.js). */
-  if (r.destinos && r.destinos.length) out.decir = 'Nombre y apartamento tal cual, sin cambiarlos: ' + r.destinos.join(' · ');
-  try { out.envio_hecho = prometerEnvioHecho_(r.hechas); } catch (e) {}
-  try { var am = typeof amanoParaSecretaria_ === 'function' ? amanoParaSecretaria_(adm, pedido) : ''; if (am) out.a_mano = am; } catch (e) {}   // lo del mismo tema, para lo que siga (amano.js)
-  VOZ_MS_.despues = Date.now() - tD;
-  return out;
+  /* El cierre (esfera, tarjeta, guardar): si ya no cabe en los 15 s, contesta ya y lo deja para después (vozcierre.js). */
+  return vozSecretariaCerrar_({ adm: adm, b: b, tel: tel, pedido: pedido, r: r, yoF: yoF, previos: previos, esApp: esApp, conf: conf, t0: t0, llego: llego });
 }
 
 /* Alguien de la familia de Juan pide algo (por llamada). Corre como Juan, pero solo con herramientas personales: nada

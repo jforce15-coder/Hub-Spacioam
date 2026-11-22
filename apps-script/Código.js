@@ -806,6 +806,7 @@ function procesarCola() {
   cupoFuncion_('chatPreguntasRevisar_'); try { chatPreguntasRevisar_(); } catch (e) { console.error('chatPreguntasRevisar_: ' + e); }   // pregunta de Alma sin responder en 10 min → Pendiente (chat.js); sin internet: nunca se pausa
   cupoFuncion_('claudeBorradoresRevisar_'); try { claudeBorradoresRevisar_(); } catch (e) { console.error('claudeBorradoresRevisar_: ' + e); }   // borrador para Claude sin «mándalo» en 24 h → Pendiente (chat.js); sin internet
   cupoFuncion_('chatMarcarCola_'); try { chatMarcarCola_(); } catch (e) { console.error('chatMarcarCola_: ' + e); }   // esferas que una llamada dejó para después (chat.js)
+  cupoFuncion_('vozCierreProcesar_'); try { vozCierreProcesar_(); } catch (e) { console.error('vozCierreProcesar_: ' + e); }   // cierre de un turno de la secretaria que pasó el plazo (vozcierre.js; respaldo del disparador)
   cupoFuncion_('temasMigrar_'); try { temasMigrar_(); } catch (e) { console.error('temasMigrar_: ' + e); }   // una sola vez (TEMAS_V1): lo abierto de antes se liga a un tema; solo hojas (temas.js)
   cupoFuncion_('temasRenombrar_'); try { temasRenombrar_(); } catch (e) { console.error('temasRenombrar_: ' + e); }   // una sola vez (TEMAS_V2, #583): nombres cortos y legibles en temas y microproyectos (temas.js)
   cupoFuncion_('confAudioProcesar_'); try { confAudioProcesar_(); } catch (e) { console.error('confAudioProcesar_: ' + e); }   // modo conferencia: Scribe con voces (conferencia.js)

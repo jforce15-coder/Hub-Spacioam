@@ -1119,15 +1119,62 @@ function vozBorradorTurno_(adm, texto, explicito) {
    (vozEnvioFallo_ → Pendientes con notificación, el canal de avisos de siempre); si salió, no se le interrumpe. */
 var VOZ_ENVIO_TRAS_MS_ = 5000;
 var VOZ_ENVIO_PREFIJO_ = 'Envíaselo (Juan ya lo confirmó en la llamada): ';
-var VOZ_ENVIAR_DESC_ = 'SOLO cuando Juan ya confirmó un envío (te dijo «sí», «envíalo», «mándalo» a un mensaje que le leíste) o te dio la orden de enviar con destinatario y texto claros: a un huésped, alguien del equipo, un socio o un contacto. Lo manda por detrás. Llámala sin anunciarla y di solo «Lo estoy enviando» (nunca «enviado» ni «listo»), y sigue: pregúntale si necesita algo más. Si falla, a Juan le llega un aviso. Si falta saber a quién o qué decir, usa secretaria.';
+var VOZ_ENVIAR_DESC_ = 'SOLO cuando Juan ya confirmó un envío (te dijo «sí», «envíalo», «mándalo» a un mensaje que le leíste) o te dio la orden de enviar con destinatario y texto claros: a un huésped, alguien del equipo, un socio o un contacto. Lo manda por detrás. Llámala ANTES de decir nada del envío, sin anunciarla, y di solo «Lo estoy enviando» (nunca «enviado» ni «listo»: todavía no salió), y sigue: pregúntale si necesita algo más. Si falla, a Juan le llega un aviso. Si falta saber a quién o qué decir, usa secretaria.';
 function vozEnviarConfirmado_(b) {
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
+  /* Freno de duplicado (#979): el mismo envío pedido otra vez en 10 min (otra llamada, o el «sí» repetido) no sale dos veces. */
+  var dup = vozEnvioRepetido_(tel, pedido);
+  if (dup) return { ok: true, en_camino: true, duplicado: true, resultado: 'YA VA EN CAMINO: ese mismo envío lo pediste hace ' + dup.min + ' min y no lo mando otra vez. Di solo «Ese ya va en camino» (nunca «enviado» ni «listo»). Si Juan quiere que salga de nuevo, que lo pida con «otra vez».' };
   var conf = false; try { conf = vozEsConferencia_(b.conv_id); } catch (e) {}
   /* «Envíaselo»: vale como el sí de un borrador pendiente (EQUIPO_SI_RE_) y como orden de envío directo (enviodirecto.js). */
   vozSecEncolar_(tel, VOZ_ENVIO_PREFIJO_ + pedido, conf, true);
   return { ok: true, en_camino: true, resultado: 'EN CAMINO (todavía no salió): si aún no lo dijiste, di solo «Lo estoy enviando» y sigue con Juan. No digas «enviado» ni «listo». Si falla, a Juan le llega un aviso.' };
+}
+/* ═══ Freno de duplicado de enviar_confirmado (Juan, 22-nov-2026, #979) ═══
+   22-nov 11:36 y 11:38 UTC: Juan pidió el mismo mensaje al mismo huésped en dos llamadas seguidas y enviar_confirmado lo
+   puso en la cola las dos veces (el freno de huéspedes compara el texto final, y el agente lo redacta distinto cada vez).
+   Ahora, si el mismo administrador pide en 10 min un envío con casi las mismas palabras (destinatario y contenido: las
+   palabras del pedido más corto, 70 % o más, están en el otro), no se encola: Alma dice «Ese ya va en camino». Sale de nuevo
+   solo si lo pide con «otra vez» / «de nuevo» (HUESPED_OTRA_VEZ_RE_). Lo recordado vive en la caché, 10 min. */
+var VOZ_ENVIO_DUP_MS_ = 600000, VOZ_ENVIO_DUP_PARECIDO_ = 0.7, VOZ_ENVIO_OTRA_VEZ_RE_ = /\b(otra vez|de nuevo|nuevamente|reenv[ií]a(lo|selo)?|vuelve a (mandar|enviar))\b/i;
+var VOZ_ENVIO_VACIAS_ = {}; ('envia enviale envialo enviaselo envialos manda mandale mandalo mandaselo dile decirle escribele escribe pasale ' +
+  'mensaje mensajes favor porfa para que los las del una uno unos unas con por sus esta este ese esa eso ' +
+  'como pero mas ya confirmo confirmado llamada juan alma').split(' ').forEach(function (w) { VOZ_ENVIO_VACIAS_[w] = 1; });
+function vozEnvioPalabras_(t) {
+  var s = String(t || '').toLowerCase(); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  var out = {}; (s.match(/[a-z0-9ñ]+/g) || []).forEach(function (w) { if ((/^\d+$/.test(w) ? w.length >= 2 : w.length >= 3) && !VOZ_ENVIO_VACIAS_[w]) out[w] = 1; });
+  return Object.keys(out);
+}
+function vozEnvioParecido_(a, b) {
+  var A = vozEnvioPalabras_(a), B = vozEnvioPalabras_(b); if (!A.length || !B.length) return 0;
+  var setB = {}; B.forEach(function (w) { setB[w] = 1; });
+  var comunes = A.filter(function (w) { return setB[w]; }).length;
+  if (comunes < 3) return 0;
+  /* El destinatario manda: los nombres (con mayúscula) y números del pedido más corto tienen que estar en el otro. */
+  var mA = vozEnvioMarcas_(a), mB = vozEnvioMarcas_(b), corto = mA.length <= mB.length ? mA : mB, largo = corto === mA ? mB : mA;
+  if (corto.some(function (w) { return largo.indexOf(w) < 0; })) return 0;
+  return comunes / Math.min(A.length, B.length);
+}
+function vozEnvioMarcas_(t) {
+  var out = {}; (String(t || '').match(/(^|[^\wÁÉÍÓÚÑáéíóúñ])([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+|\d{2,})/g) || []).forEach(function (m) {
+    var w = vozEnvioPalabras_(m)[0]; if (w) out[w] = 1;
+  });
+  return Object.keys(out);
+}
+/* { min } si ese administrador ya pidió un envío igual en los últimos 10 min; si no, lo anota y devuelve null. */
+function vozEnvioRepetido_(tel, pedido) {
+  var c = CacheService.getScriptCache(), k = 'VOZ_ENVIOS_' + String(tel).slice(-8), ahora = Date.now(), l = [];
+  try { l = JSON.parse(c.get(k) || '[]') || []; } catch (e) {}
+  l = l.filter(function (x) { return x && ahora - x.t < VOZ_ENVIO_DUP_MS_; });
+  if (!VOZ_ENVIO_OTRA_VEZ_RE_.test(pedido)) {
+    var igual = l.filter(function (x) { return vozEnvioParecido_(x.p, pedido) >= VOZ_ENVIO_DUP_PARECIDO_; })[0];
+    if (igual) return { min: Math.max(1, Math.round((ahora - igual.t) / 60000)) };
+  }
+  l.push({ t: ahora, p: String(pedido).slice(0, 600) });
+  try { c.put(k, JSON.stringify(l.slice(-10)), Math.ceil(VOZ_ENVIO_DUP_MS_ / 1000)); } catch (e) { console.error('vozEnvioRepetido_: ' + e); }
+  return null;
 }
 /* Un envío de fondo terminó: si no salió (falló el agente, un envío con error o ningún envío hecho), aviso a Juan. */
 function vozEnvioFallo_(adm, r, pedido, orbs) {

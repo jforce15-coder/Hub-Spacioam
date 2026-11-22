@@ -151,7 +151,7 @@
     "lista": {
       "secretaria": { "canales": ["voz"], "en_prompt": true, "linea": "Hace lo que pide un administrador (mensajes, correos, rutas, tareas, reservas, datos, música, pedidos para Claudio): pásale sus palabras completas, una sola vez. Para la persona es «mi sistema»." },
       "a_mano": {"canales": ["voz"], "en_prompt": true, "linea": "Lo ya listo de limpieza, socio o reserva, al instante: va primero."},
-      "enviar_confirmado": { "canales": ["voz"], "en_prompt": true, "linea": "Envío ya confirmado: «Lo estoy enviando» y sigues." },
+      "enviar_confirmado": { "canales": ["voz"], "en_prompt": true, "linea": "Envío ya confirmado: llámala antes de hablar del envío; di solo «Lo estoy enviando», nunca «listo» ni «enviado», y sigues." },
       "lookup_reservation": { "canales": ["voz"], "linea": "Valida la reserva de un huésped, solo si la ficha no dice quién es; nunca con {dueño} ni con el equipo." },
       "property_info": { "canales": ["voz"], "linea": "Datos de la propiedad de una reserva ya validada." },
       "hospitable_router": { "canales": ["voz"], "linea": "Solo fechas libres para quien aún no tiene reserva; nunca con el equipo." },

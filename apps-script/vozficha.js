@@ -87,5 +87,7 @@ function vozSecretariaGuardada_(b) {
   }
   if (r && r.ok === false) { if (!r.decir) r.decir = 'No pude: ' + String(r.error || 'mi sistema no lo confirmó') + ' NO se hizo: dilo así («no pude, mi sistema me respondió…») y nunca digas que quedó.'; }
   else if (k && r && !r.ya_pedido) c.put(k, '1', VOZ_SEC_REPETIDO_S_);
+  /* Conferencia: si el ruido cortó la espera de ElevenLabs, este resultado se dice al oído (seccortada.js). */
+  if (r && r.ok !== false && r.resultado && !r.en_proceso) { try { vozSecFinGuardar_(b && b.conv_id, b && b.pedido, r.resultado); } catch (e) { console.error('vozSecFinGuardar_: ' + e); } }
   return r;
 }

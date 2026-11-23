@@ -115,7 +115,7 @@ ok(/porRec && inp\.confirmado !== true[^\n]*inp\.borrador = true/.test(AGE), 'un
 /* ── 4 · Conectado ── */
 ok(/ficha \+= mfBloque_\(admI\)/.test(sacar(VOZ, 'vozInicio_')), 'la ficha de toda llamada del principal (app, WhatsApp, teléfono, conferencia) trae la memoria fresca');
 const opa = sacar(AGE, 'opAgente_');
-ok(/turno \+= mfBloque_\(adm\)/.test(opa) && /mfCalle_\(adm, textoPedido\)/.test(opa) && /ctx = \{ adm:/.test(opa) && /MF_ADM_ = /.test(opa), 'el chat (Hub, WhatsApp, app, calle) la trae, el Modo calle se anota y las herramientas saben quién pide');
+ok(/turno \+= agPrep_\('mf', function \(\) \{ return mfBloque_\(adm\); \}\)/.test(opa) && /mfCalle_\(adm, textoPedido\)/.test(opa) && /ctx = \{ adm:/.test(opa) && /MF_ADM_ = /.test(opa), 'el chat (Hub, WhatsApp, app, calle) la trae, el Modo calle se anota y las herramientas saben quién pide');
 const pc = sacar(VOZ, 'vozPostCall_');
 ok(/mfLlamadaDeVoz_\(admC/.test(pc) && /mfClaudio_\(admCl/.test(pc), 'se actualiza al cerrar cada llamada de Alma y de Claudio');
 ok(/ficha \+= mfBloque_\(adm\)/.test(sacar(CLA, 'claudioFicha_')) && /claudioFicha_\(adm,/.test(sacar(CLA, 'claudioWebInicio_')), 'Claudio también la tiene al empezar (su ficha, la misma en ElevenLabs y en Claudio local)');

@@ -18,6 +18,8 @@
       diga leer; a Jev va solo el pedido, sin teléfonos ni correos; la llave nunca sale en registros, traza ni respuestas.
    8. Rápido lento que sí contesta + cierre lento: la respuesta sale antes de 15 s y esfera, tema y tarjeta quedan para
       después (vozcierre.js, guardia 22-nov-2026); con tiempo de sobra o un pedido para Claudio, el cierre de siempre.
+   9. Lo de antes del modelo (prep) con lecturas lentas: cada paso medido en prep_det; en una llamada los pasos de contexto
+      no pasan de 3 s y los que ya se vieron lentos se saltan (prep < 3 s); en el chat corren todos (guardia 23-nov-2026).
    node .github/voz-rapido.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -398,5 +400,40 @@ const cierreCaja = (o) => {
   const cola = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
   ok(/return vozSecretariaCerrar_\(/.test(sec) && !/chatTurnoCerrar_\(/.test(sec) && /vozCierreProcesar_\(\)/.test(cola.slice(cola.indexOf('function procesarCola()'))),
     '8 · vozSecretaria_ cierra con vozSecretariaCerrar_ (un solo lugar) y procesarCola es el respaldo del disparador'); }
+
+/* 9 · guardia 23-nov-2026 (pc1795448879587): prep tomó 11,8-14,3 s antes de llamar al modelo. Cada lectura de contexto
+   tarda 2 s de mentira: en el chat corren todas y quedan medidas; en la llamada siguiente las lentas se saltan y prep queda
+   por debajo de 3 s. La primera llamada sin nada medido no pasa de 3 s + un paso. Lo que decide el tema nunca se salta. */
+const prepCaja = () => {
+  const c = caja({ rapido: [{ text: 'Sí, Mariana López ya llegó.' }, { text: 'Sí, Mariana López ya llegó.' }, { text: 'Sí, Mariana López ya llegó.' }, { text: 'Sí, Mariana López ya llegó.' }] }), X = c.X;
+  let extra = 0; const base = X.Date.now; X.Date.now = () => base() + extra;
+  const lenta = { v: 2000 }, corrio = [];
+  const paso = (n, out) => (...a) => { corrio.push(n); extra += lenta.v; return out; };
+  Object.assign(X, { recetaIntentar_: paso('receta', null), instAgente_: paso('inst', null), weeboBloque_: paso('weebo', '\nWEEBO'), adaptBloque_: paso('adapt', '\nADAPT'),
+    encValores_: paso('enc', []), temaBloque_: paso('tema_b', '\nTEMAS'), microBloque_: paso('micro', '\nMICRO'), mfBloque_: paso('mf', '\nMF'),
+    temaTurno_: () => { corrio.push('tema'); return { id: 'tm1', lista: [] }; } });
+  const turno = (canal, plazo) => { corrio.length = 0; X.Date.now = () => base() + extra; return c.turno(LEER, { canal, plazo: plazo ? base() + extra + 11500 : 0 }); };
+  return { c, X, turno, corrio, lenta };
+};
+{ const k = prepCaja(); const { ms } = k.turno('llamada', true);
+  ok(ms.prep_det && typeof ms.prep_det.tema === 'number' && typeof ms.prep_det.sistema === 'number' && typeof ms.prep_det.herr === 'number' && ms.prep_det.receta >= 2000,
+    '9 · voz_traza trae prep_det con cada paso de prep: ' + JSON.stringify(ms.prep_det));
+  ok(ms.prep < 3000 + 2000 + 500 && ms.prep_salto && ms.prep_salto.indexOf('micro') >= 0 && k.corrio.indexOf('tema') >= 0 && ms.via === 'rapido',
+    '9 · primera llamada sin nada medido: los pasos de contexto paran al pasar 3 s (prep ' + ms.prep + ' ms, saltó ' + ms.prep_salto.join(', ') + ') y el tema sí se eligió');
+  const k2 = prepCaja(); const h = k2.turno('hub', false);
+  ok(!h.ms.prep_salto && ['receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'micro', 'mf'].every((n) => k2.corrio.indexOf(n) >= 0) && h.ms.prep >= 16000,
+    '9 · en el chat corren todos los pasos aunque tarden (' + h.ms.prep + ' ms) y quedan medidos');
+  const lentos = JSON.parse(k2.c.cache.agprep_lentos || '{}');
+  ok(['receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'micro'].every((n) => lentos[n] >= 2000) && !('mf' in lentos), '9 · los pasos de contexto lentos quedan en la caché agprep_lentos: ' + Object.keys(lentos).join(', '));
+  const v = k2.turno('llamada', true);
+  ok(v.ms.prep < 3000 && v.ms.prep_salto.length === 7 && k2.corrio.join() === 'tema' && v.ms.via === 'rapido' && /Mariana/.test(v.r.respuesta),
+    '9 · llamada con lecturas lentas ya medidas: prep ' + v.ms.prep + ' ms (menos de 3 s), salta ' + v.ms.prep_salto.join(', ') + ' y contesta igual');
+  k2.lenta.v = 100; k2.turno('hub', false); const f = k2.turno('llamada', true);
+  ok(!f.ms.prep_salto && k2.corrio.indexOf('micro') >= 0 && k2.c.cache.agprep_lentos === '{}', '9 · cuando las lecturas vuelven a ser rápidas, el chat las quita de la lista y la llamada las corre otra vez');
+  const sp = k2.turno('llamada', false);
+  ok(!sp.ms.prep_salto, '9 · sin plazo (no es la secretaria por voz) nada se salta'); }
+{ const src = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), op = src.slice(src.indexOf('function opAgente_('), src.indexOf('function opAgenteBucle_('));
+  ok(!/\breturn (mc\.salida|temaPreguntaSalida_\(tsel\)|memo\.salida|inst);/.test(op) && (op.match(/agPrepFin_\(/g) || []).length === 5 && !/tPrep/.test(op),
+    '9 · opAgente_ cierra la medición de prep en todas sus salidas (agPrepFin_)'); }
 
 process.exit(fallo);

@@ -987,41 +987,76 @@ function agSetCampo_(propiedad, campo, valor, adm) {
 /* Lo que decía AGENTE_MI_SISTEMA_ («mi sistema», sin repetir, Claudio) vive ahora en la fuente única (alma.json). */
 /* Lo que cambia en cada turno va después de esta marca: claudeTools_ deja en caché solo lo de antes (T8, 3-nov-2026). */
 var AG_CORTE_CACHE_ = '\n\n═══ ESTE TURNO ═══';
+/* ── Lo de antes del modelo, paso por paso (guardia 23-nov-2026, pc1795448879587) ──────────────────────────────────────
+   El 23-nov la secretaria tardó 21-25 s: prep (todo lo de opAgente_ antes del modelo) se llevó 11,8-14,3 s, más que el
+   plazo entero de 11,5 s, y la traza no decía qué paso. Ahora:
+   · Cada paso se mide (agPrep_) y va a voz_traza en d.prep_det (ms por paso); los que se saltaron, en d.prep_salto.
+   · En una llamada con plazo (secretaria por voz), los pasos que solo agregan contexto o son atajos (AG_PREP_OPC_) corren
+     solo mientras prep no pasa de AG_PREP_TOPE_MS_ (3 s). Sin ellos la IA contesta igual (con sus herramientas).
+   · Un paso que tardó más de AG_PREP_LENTO_MS_ queda en la caché (agprep_lentos, 10 min) y la llamada siguiente lo salta
+     desde el principio. Cualquier turno de chat o de WhatsApp lo vuelve a medir y, si ya va rápido, lo quita de la lista.
+   · Lo que decide quién contesta y a qué tema va (Maricarmen, el tema) y el prompt nunca se saltan. */
+var AG_PREP_TOPE_MS_ = 3000, AG_PREP_LENTO_MS_ = 1500, AG_PREP_LENTO_S_ = 600;
+var AG_PREP_OPC_ = ['sentir', 'receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'amano', 'micro'];
+var AG_PREP_ = null;
+function agPrepEmpezar_(canal) {
+  var lentos = {}; try { lentos = JSON.parse(CacheService.getScriptCache().get('agprep_lentos') || '{}') || {}; } catch (e) {}
+  AG_PREP_ = { t0: Date.now(), det: {}, salto: [], lentos: lentos, voz: canal === 'llamada' && !!AG_MS_ && !!AGENTE_PLAZO_ };
+}
+/* Corre un paso de prep y lo mide. opcional = se puede saltar en una llamada (devuelve undefined si se saltó). */
+function agPrep_(paso, fn, opcional) {
+  var p = AG_PREP_; if (!p) return fn();
+  if (opcional && p.voz && (p.lentos[paso] || Date.now() - p.t0 > AG_PREP_TOPE_MS_)) { p.salto.push(paso); return undefined; }
+  var t = Date.now(); try { return fn(); } finally { p.det[paso] = (p.det[paso] || 0) + (Date.now() - t); }
+}
+/* Fin de prep: a la traza (d.prep, d.prep_det, d.prep_salto) y la lista de pasos lentos al día. Devuelve x tal cual. */
+function agPrepFin_(x) {
+  var p = AG_PREP_; AG_PREP_ = null; if (!p) return x;
+  if (AG_MS_) { AG_MS_.prep = Date.now() - p.t0; AG_MS_.prep_det = p.det; if (p.salto.length) AG_MS_.prep_salto = p.salto; }
+  var l = p.lentos, cambia = false;
+  Object.keys(p.det).forEach(function (k) {
+    if (AG_PREP_OPC_.indexOf(k) < 0) return;
+    var lento = p.det[k] > AG_PREP_LENTO_MS_;
+    if (lento && !l[k]) { l[k] = p.det[k]; cambia = true; } else if (!lento && l[k]) { delete l[k]; cambia = true; }
+  });
+  if (cambia) { try { CacheService.getScriptCache().put('agprep_lentos', JSON.stringify(l), AG_PREP_LENTO_S_); } catch (e) {} }
+  return x;
+}
 function opAgente_(adm, texto, canal, fotos, previos) {
-  var tPrep = Date.now();   // cronómetro: lo de antes del modelo (prep), el cierre del turno y la receta, en voz_traza (guardia 22-nov-2026)
+  agPrepEmpezar_(canal);   // cronómetro: lo de antes del modelo (prep y cada paso en prep_det), en voz_traza (guardias 22 y 23-nov-2026)
   /* Maricarmen en cualquier canal (maricarmen.js, #706): decide quién contesta este turno; «pásame con Maricarmen» o
      «pásame con Alma» solos se contestan al instante, sin la IA. */
-  var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? maricarmenTurno_(adm, texto, canal) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
-  if (mc && mc.salida) return mc.salida;
+  var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? agPrep_('mc', function () { return maricarmenTurno_(adm, texto, canal); }) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
+  if (mc && mc.salida) return agPrepFin_(mc.salida);
   AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
   /* Temas (temas.js, #526): a qué tema va este mensaje. Con duda entre dos temas activos, Alma pregunta sin la IA; si responde
      a esa pregunta, va el pedido original al tema que eligió. */
-  var tsel = null; try { tsel = AGENTE_PERMITIDAS_ ? (TEMA_ACT_ = null) : temaTurno_(adm, texto, canal); } catch (e) { console.error('temaTurno_: ' + (e.stack || e)); }   // la familia (herramientas limitadas) no toca los temas de Juan
-  if (tsel && tsel.pregunta) return temaPreguntaSalida_(tsel);
+  var tsel = null; try { tsel = AGENTE_PERMITIDAS_ ? (TEMA_ACT_ = null) : agPrep_('tema', function () { return temaTurno_(adm, texto, canal); }); } catch (e) { console.error('temaTurno_: ' + (e.stack || e)); }   // la familia (herramientas limitadas) no toca los temas de Juan
+  if (tsel && tsel.pregunta) return agPrepFin_(temaPreguntaSalida_(tsel));
   if (tsel && tsel.texto) texto = tsel.texto;
-  if (!AGENTE_PERMITIDAS_ && typeof amanoSentir_ === 'function') amanoSentir_(adm, texto);   // A la mano (amano.js): el tema se acerca al nombrarlo
+  if (!AGENTE_PERMITIDAS_ && typeof amanoSentir_ === 'function') agPrep_('sentir', function () { amanoSentir_(adm, texto); }, true);   // A la mano (amano.js): el tema se acerca al nombrarlo
   /* Recetas (recetas.js): si Juan ya pidió esto y salió bien, se repite sin IA. Si un paso falla, la receta se olvida y la
      IA sigue en este mismo turno sabiendo lo que ya quedó hecho. */
   var memo = null, textoPedido = texto;
-  if (!(fotos && fotos.length)) { try { memo = recetaIntentar_(adm, texto, canal); } catch (e) { console.error('recetaIntentar_: ' + (e.stack || e)); } }
-  if (memo && memo.ok) return memo.salida;
+  if (!(fotos && fotos.length)) { try { memo = agPrep_('receta', function () { return recetaIntentar_(adm, texto, canal); }, true) || null; } catch (e) { console.error('recetaIntentar_: ' + (e.stack || e)); } }
+  if (memo && memo.ok) return agPrepFin_(memo.salida);
   /* Respuestas instantáneas (instantaneas.js): las 5 preguntas de lectura de siempre (ruta, llegadas y salidas, una
      reserva, un código, tareas) se contestan con el mismo ayudante de lectura y una frase fija, sin IA. Van DESPUÉS de las
      recetas: un atajo que Juan enseñó gana. Si el pedido trae algo más o hay duda, null y sigue la IA como siempre. */
-  if (!memo && !(fotos && fotos.length)) { try { var inst = instAgente_(adm, texto, canal); if (inst) return inst; } catch (e) { console.error('instAgente_: ' + (e.stack || e)); } }
+  if (!memo && !(fotos && fotos.length)) { try { var inst = agPrep_('inst', function () { return instAgente_(adm, texto, canal); }, true); if (inst) return agPrepFin_(inst); } catch (e) { console.error('instAgente_: ' + (e.stack || e)); } }
   if (memo && memo.fallo) texto = texto + '\n\n(' + memo.nota + ')';
   var nombrada = RECETAS_NOMBRADA_.exec(String(texto || ''));
   if (nombrada) texto = texto + '\n\n(Juan te enseña un atajo: haz AHORA con tus herramientas lo que pide; el sistema lo guarda y lo repetirá solo cuando diga «' + nombrada[1] + '». Confírmalo en una frase.)';
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), dia = Utilities.formatDate(ahora_(), CFG.TZ, 'EEEE d MMM HH:mm');
   var notas = previos.filter(function (m) { return m.acciones.some(function (a) { return a.tipo === 'nota'; }); }).map(function (m) { return m.acciones.filter(function (a) { return a.tipo === 'nota'; }).map(function (a) { return '· ' + a.texto; }).join('\n'); });
   /* Modo Weebo con el administrador: sensibilidad según el tema (serio, normal o estratégico). */
-  var weebo = ''; try { var corteW = Date.now() - 6 * 3600000; weebo = weeboBloque_({ contexto: 'admin', principal: !!adm.principal, clave: adm.email, texto: texto, historial: previos.filter(function (m) { return m.de === 'yo' && new Date(m.ts).getTime() >= corteW; }).map(function (m) { return m.texto; }) }); } catch (e) {}
+  var weebo = ''; try { var corteW = Date.now() - 6 * 3600000; weebo = agPrep_('weebo', function () { return weeboBloque_({ contexto: 'admin', principal: !!adm.principal, clave: adm.email, texto: texto, historial: previos.filter(function (m) { return m.de === 'yo' && new Date(m.ts).getTime() >= corteW; }).map(function (m) { return m.texto; }) }); }, true) || ''; } catch (e) {}
   /* Adaptación a la persona: +5 % cada 10 mensajes hasta el tope (adaptacion.js). */
-  var adapt = ''; try { adapt = canal === 'segundo_plano' ? '' : adaptBloque_(adm.email, 'admin', texto); } catch (e) {}
-  var encV = null; try { encV = encValores_(); } catch (e) { console.error('encValores_: ' + e); }   // una sola lectura de ALMA_ENCARGOS por turno
+  var adapt = ''; try { adapt = canal === 'segundo_plano' ? '' : agPrep_('adapt', function () { return adaptBloque_(adm.email, 'admin', texto); }, true) || ''; } catch (e) {}
+  var encV = null, encT = ''; try { encT = agPrep_('enc', function () { encV = encValores_(); return encargosTexto_(adm, encV) + encargosPedidosTexto_(adm, encV); }, true) || ''; } catch (e) { console.error('encValores_: ' + e); }   // una sola lectura de ALMA_ENCARGOS por turno
   var aud = audienciaDe_({ adm: adm });   // Juan: conversación personal · equipo: en nombre de la empresa (alma.json)
   var turno = AG_CORTE_CACHE_ + weebo + adapt + (typeof identidadVozRegla_ === 'function' ? identidadVozRegla_(IDENTIDAD_VOZ_) : '') + (typeof identidadPistaAlter_ === 'function' ? identidadPistaAlter_(adm, texto) : '') + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' · administrador principal (acceso total)' : ' · administrador') +
-    encargosTexto_(adm, encV) + encargosPedidosTexto_(adm, encV) + '\nCANAL: ' + (canal === 'whatsapp' ? 'WhatsApp' : canal === 'llamada' ? 'llamada de voz: tu respuesta se leerá en voz alta, así que responde en 1 a 3 frases cortas, sin listas, sin markdown, sin enlaces' : canal === 'calle' ? CALLE_REGLA_ : canal === 'segundo_plano' ? 'pedido que el administrador te hizo en una LLAMADA que ya terminó. Tu respuesta final le llega tal cual a él por WhatsApp. Si te pide que le mandes o envíes información a él, tu respuesta ES ese envío: escríbela completa y ordenada (líneas con ·), sin pedirle su número ni usar herramientas para escribirle. Si menciona imágenes o archivos que mandó un huésped, míralas con ver_imagenes antes de responder. Si algo no se pudo, dilo claro.' : 'Hub') + '\n\nNOTAS QUE TE PIDIÓ RECORDAR:\n' + (notas.join('\n') || '(ninguna)');
+    encT + '\nCANAL: ' + (canal === 'whatsapp' ? 'WhatsApp' : canal === 'llamada' ? 'llamada de voz: tu respuesta se leerá en voz alta, así que responde en 1 a 3 frases cortas, sin listas, sin markdown, sin enlaces' : canal === 'calle' ? CALLE_REGLA_ : canal === 'segundo_plano' ? 'pedido que el administrador te hizo en una LLAMADA que ya terminó. Tu respuesta final le llega tal cual a él por WhatsApp. Si te pide que le mandes o envíes información a él, tu respuesta ES ese envío: escríbela completa y ordenada (líneas con ·), sin pedirle su número ni usar herramientas para escribirle. Si menciona imágenes o archivos que mandó un huésped, míralas con ver_imagenes antes de responder. Si algo no se pudo, dilo claro.' : 'Hub') + '\n\nNOTAS QUE TE PIDIÓ RECORDAR:\n' + (notas.join('\n') || '(ninguna)');
   /* Conversación: lo de las últimas 6 h es la conversación activa; lo anterior solo como contexto breve. */
   var corte = Date.now() - 6 * 3600000, msgs = [];
   /* Un solo chat por administrador: Hub, WhatsApp y llamadas (cada turno de voz es corto, por eso caben más). */
@@ -1035,22 +1070,22 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   msgs.push({ role: 'user', content: contenido });
   var ctx = { adm: AGENTE_PERMITIDAS_ ? null : adm, hechas: memo && memo.fallo ? memo.hechas.slice() : [], llamadas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   ctx.hechasAntes = ctx.hechas.length;
-  var tools = agHerramientas_().filter(function (t) { return (AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0) && (!AGENTE_PERMITIDAS_ || AGENTE_PERMITIDAS_.indexOf(t.name) >= 0) && (!/^(calle|llamada)$/.test(canal) || AG_SOLO_ESCRITO_.indexOf(t.name) < 0); }), final = '';
+  var tools = agPrep_('herr', agHerramientas_).filter(function (t) { return (AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0) && (!AGENTE_PERMITIDAS_ || AGENTE_PERMITIDAS_.indexOf(t.name) >= 0) && (!/^(calle|llamada)$/.test(canal) || AG_SOLO_ESCRITO_.indexOf(t.name) < 0); }), final = '';
   /* Primero lo que no cambia entre turnos (fuente única, trabajo, herramientas, esfera) y al final, después de
      AG_CORTE_CACHE_, lo de este turno (Weebo, adaptación, quién, encargos, canal, notas, microproyectos y la hora). */
-  var system = secretariaPrompt_(aud, canal) + '\n\nTUS HERRAMIENTAS HOY: ' + tools.map(function (t) { return t.name; }).filter(Boolean).join(', ') + '.' +
+  var system = agPrep_('sistema', function () { return secretariaPrompt_(aud, canal); }) + '\n\nTUS HERRAMIENTAS HOY: ' + tools.map(function (t) { return t.name; }).filter(Boolean).join(', ') + '.' +
     chatClasificarRegla_();   // chat único (chat.js): la esfera del turno viaja en la misma respuesta, sin otra llamada
-  try { turno += temaBloque_(adm, tsel); } catch (e) { console.error('temaBloque_: ' + e); }
-  if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += amanoBloque_(adm, textoPedido); } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
-  try { turno += microBloque_(adm); } catch (e) {}
+  try { turno += agPrep_('tema_b', function () { return temaBloque_(adm, tsel); }, true) || ''; } catch (e) { console.error('temaBloque_: ' + e); }
+  if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += agPrep_('amano', function () { return amanoBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
+  try { turno += agPrep_('micro', function () { return microBloque_(adm); }, true) || ''; } catch (e) {}
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
-  if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += mfBloque_(adm); } catch (e) { console.error('mfBloque_: ' + e); } }
+  if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += agPrep_('mf', function () { return mfBloque_(adm); }) || ''; } catch (e) { console.error('mfBloque_: ' + e); } }
   if (canal === 'calle' && !AGENTE_PERMITIDAS_) { try { mfCalle_(adm, textoPedido); } catch (e) { console.error('mfCalle_: ' + e); } }   // microproyectos abiertos: a cuál va un pedido para Claude, en el mismo turno (microproyectos.js)
   system += turno + '\n\nHOY: ' + hoy + ' (' + dia + ', hora de Guatemala).';
   /* Camino rápido (rapido.js, #498 T4): en una llamada, un pedido de leer lo contesta primero el modelo rápido con solo
      herramientas de leer. null = no era para él; false = no pudo y sigue el de siempre (que ya esperó: mira el plazo antes
      de su primera vuelta). */
-  if (AG_MS_) AG_MS_.prep = Date.now() - tPrep;
+  agPrepFin_();
   var res = null; try { res = rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
   if (!res) res = opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, res === false);
   var tRec = Date.now();

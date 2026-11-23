@@ -51,7 +51,7 @@ ok(r.alter === '' && !r.salida, '3. «pásame con Alma» sin Maricarmen activa s
 
 const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8');
 const i = ag.indexOf('function opAgente_('), cuerpo = ag.slice(i, ag.indexOf('\n}', i));
-ok(i >= 0 && /maricarmenTurno_\(adm, texto, canal\)/.test(cuerpo) && /if \(mc && mc\.salida\) return mc\.salida;/.test(cuerpo) && cuerpo.indexOf('maricarmenTurno_') < cuerpo.indexOf('weeboBloque_'), '5. opAgente_ decide quién contesta antes del Weebo y del prompt del turno');
+ok(i >= 0 && /maricarmenTurno_\(adm, texto, canal\)/.test(cuerpo) && /if \(mc && mc\.salida\) return agPrepFin_\(mc\.salida\);/.test(cuerpo) && cuerpo.indexOf('maricarmenTurno_') < cuerpo.indexOf('weeboBloque_'), '5. opAgente_ decide quién contesta antes del Weebo y del prompt del turno');
 caja.IDENTIDAD_VOZ_ = 'Maricarmen'; caja.WEEBO_ALTER_ = 'maricarmen'; caja.maricarmenTurno_(otro, 'hola', 'whatsapp');
 ok(caja.IDENTIDAD_VOZ_ === '' && caja.WEEBO_ALTER_ === '', '5. un turno de otro canal escrito no hereda a Maricarmen del turno anterior');
 caja.IDENTIDAD_VOZ_ = 'Maricarmen'; caja.WEEBO_ALTER_ = 'maricarmen'; caja.maricarmenTurno_(juan, 'dime las llegadas', 'calle');

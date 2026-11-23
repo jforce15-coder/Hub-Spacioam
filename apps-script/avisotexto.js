@@ -121,6 +121,13 @@ function avisoTexto_(tipo, d) {
       texto: 'Te pregunté por ' + q(d.titulo) + ' y sigo esperando; con un toque me contestas.',
       datos: [lin('Pregunta', d.pregunta), (d.opciones || []).length ? lin('Opciones', d.opciones.join(' · ')) : '', 'Dónde: en Pendientes'],
       voz: d.pregunta ? avisoCorto_(d.pregunta, 160) : '' }; break;
+    /* Respaldo de voz local (vozlocal.js): el uso de ElevenLabs y cuándo Alma pasó a su voz local. Una vez por periodo. */
+    case 'voz_uso_80': out = { titulo: 'Créditos de voz al ' + d.pct + ' %',
+      texto: 'Ya usamos el ' + d.pct + ' % de los créditos de voz de ElevenLabs de este mes; al llegar al tope, sigo con mi voz local.',
+      datos: [lin('Uso', d.usados + ' de ' + d.tope + ' créditos'), d.renueva ? 'Se renuevan: el ' + d.renueva : '', 'Qué falta: nada; si quieres otro tope, cámbialo en ELEVENLABS_TOPE_CREDITOS'] }; break;
+    case 'voz_local': out = { titulo: 'Sigo con mi voz local',
+      texto: 'Se acabaron los créditos de voz de ElevenLabs; sigo hablando contigo con mi voz local del teléfono.',
+      datos: [d.voz ? lin('Voz', d.voz) : '', d.renueva ? 'Vuelvo a mi voz de siempre: el ' + d.renueva : 'Vuelvo a mi voz de siempre: cuando haya créditos', 'Qué falta: nada de tu parte'] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

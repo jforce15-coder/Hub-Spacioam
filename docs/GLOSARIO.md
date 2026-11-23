@@ -40,6 +40,17 @@ oye el dictado del iPhone, contesta el Hub por la acción `calle` (sin audio) y 
 la señal y solo entra cuando no hay internet o la voz de ElevenLabs se corta o no conecta; con la señal de vuelta (20 s
 estable, en un silencio), regresa sola a su voz de siempre. Sin internet, lo que Juan pide se guarda y se manda al volver la
 señal (30 min como mucho). Evitar: «Alma offline», «modo avión».
+**Respaldo de voz local** (23-nov-2026; Juan: «cuando los créditos de ElevenLabs llegan a su límite, deberíamos pasar
+inmediatamente a voz local. No la del iPhone, sino la local que estuvimos desarrollando»): sin créditos de ElevenLabs, Alma
+sigue en todos los modos (llamada, Modo calle y conferencia) con su voz local en el teléfono: la voz gratis (por ahora con la voz
+de Maricarmen, porque Alma todavía no tiene la suya), Kokoro detrás y la del iPhone solo como último recurso; piensa por el Hub
+(el Chat con Alma, acción `calle`). Cambia sola: si ElevenLabs no conecta al empezar (créditos, cuota, error 3000, o 4 s sin
+contestar) pasa a local en esa misma llamada con el aviso «Voz local: sin créditos de ElevenLabs»; y si el Hub ya sabe que no
+hay créditos (`elevenlabs_disponible` en la ficha: un fallo por créditos sin renovar o el uso en el tope
+`ELEVENLABS_TOPE_CREDITOS`) empieza directo en local. Vuelve sola al renovarse el plan o con la prueba ligera (una cada 6 h).
+Alerta a Juan en Pendientes al 80 % del tope y al pasar a local; el registro queda en `VOZ_LOCAL_REGISTRO`
+(`apps-script/vozlocal.js`, alma-app `RespaldoReglas.swift`). No es la Voz de respaldo (esa es por mala señal). Evitar:
+«modo sin créditos», «voz offline».
 **Maricarmen** (17-nov-2026, #666 y #667): el alter ego de voz de Alma, solo con el administrador principal. Es la misma
 Alma (mismas herramientas y memoria) con otro nombre, y ese nombre vive solo en la voz: se presenta como Maricarmen, pero
 todo lo que sale a otra persona (mensajes, plantillas, correos, encargos, tareas) va siempre en nombre de Alma. La app lo

@@ -292,6 +292,7 @@ function calleAudio_(hablar, t0, o) {
   var plazo = Number(o.plazo) > 0 ? Number(o.plazo) : CALLE_AUDIO_PLAZO_;
   if (t0 && Date.now() - t0 > plazo) return falla('la respuesta tardó más de ' + Math.round(plazo / 1000) + ' s');   // la app está por dejar de esperar
   try { var no = c.get('calle_voz_no'); if (no) { CALLE_VOZ_MOTIVO_ = no; CALLE_VOZ_PAUSA_ = true; return ''; } } catch (e) {}   // sin permiso o sin créditos: no se insiste (ya quedó anotado)
+  if (typeof vozLocalSinEleven_ === 'function' && vozLocalSinEleven_()) { CALLE_VOZ_MOTIVO_ = 'sin créditos de ElevenLabs: habla la voz local'; CALLE_VOZ_PAUSA_ = true; return ''; }   // Respaldo de voz local (vozlocal.js)
   voz = voz || CALLE_VOZ_RESPALDO_;
   var rapido = p.getProperty('CALLE_TTS_MODELO') || CALLE_TTS_MODELO_, otro = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';
   var modelos = otro !== rapido ? [rapido, otro] : [rapido], ocupada = 0;

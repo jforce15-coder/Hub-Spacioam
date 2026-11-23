@@ -3565,6 +3565,7 @@ function hubApi_(body) {
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
       case 'anilloResumen': return json_(anilloResumenGuardar_(ses, body));               // app de iPhone: la Lectura del anillo { resumen } (lo último leído, con su hora; anillo.js)
       case 'vozWeb': return json_(vozWebInicio_(ses, !!body.ligero, body.app === 'alma', !!body.claudio, String(body.vuelta_claudio || '').slice(0, 80), !!body.maricarmen));    // Alma por voz desde el menú (voz.js); claudio: la app sabe pasar a Claudio
+      case 'vozLocal': return json_(vozLocalApi_(ses, body));                              // app de iPhone: Respaldo de voz local { evento, causa, modo }: registro y si ElevenLabs está disponible (vozlocal.js)
       case 'vozClaudio': return json_(claudioWebInicio_(ses, body.motivo));                 // Hablar con Claudio: su conversación, solo el principal con sesión (claudio.js)
       case 'claudioLocal': return json_(claudioLocalApi_(ses, body));                       // Claudio local { conv_id, texto, historial }: un turno de Claudio sin ElevenLabs, solo el principal (claudiolocal.js)
       case 'vozClaudioPanel': return json_(claudioPanelApi_(ses, body));                    // Panel de Claudio { conv_id }: lista de trabajos o el del que se habla, solo el principal (claudiopanel.js)
@@ -5849,7 +5850,8 @@ function dsBotApi_(body) {
       case 'voz_sync': return json_({ voz: vozSyncPrompt_(true), herramientas: (function () { try { return vozHerramientasSiCambiaron_(); } catch (e) { return { ok: false, error: String(e) }; } })(), proteccion: vozProteccionSiCambio_(true), acceso: vozAccesoSiCambio_(true), familia: familiaSyncPrompt_(true), claudio: claudioSyncSiToca_(true) });
       case 'familia_sync': return json_(familiaSyncPrompt_(true));
       case 'voz_tools': return json_(vozHerramientas_(body.k));
-      case 'voz_estado': return json_(vozEstado_());
+      case 'voz_estado': return json_(vozEstado_());   // trae elevenlabs: si hay créditos y el registro de la voz local (vozlocal.js)
+      case 'voz_local': return json_({ ok: true, estado: vozLocalEstado_(true), registro: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_REGISTRO') || '[]').slice(-20) });
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)

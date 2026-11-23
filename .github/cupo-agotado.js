@@ -96,7 +96,7 @@ function contado(c, n) { const hora = c.ctx.cupoHora_(Date.now() === 0 ? 0 : AHO
   ok(r.ok === false && r.sin_cupo === true && r.error === x.CUPO_VOZ_SIN_ && !/Exception/.test(r.error), '4 · sin cupo, la voz responde sin_cupo y un mensaje claro (' + r.error + ')');
   c.volver(); const r2 = x.vozWebUrlApi_({ email: 'p@x' });
   ok(r2.ok === true && r2.signed_url === 'wss://firmada', '4 · con cupo, la URL firmada sale igual que antes');
-  ok(/vozFirmaSinCupo_\(\); if \(!uf\.ok\) return uf;/.test(sacar(VOZ, 'vozWebInicio_')), '4 · la ficha completa (vozWebInicio_) también usa vozFirmaSinCupo_');
+  ok(/vozFirmaSinCupo_\(\);[\s\S]{0,700}?if \(!uf\.ok\) return uf;/.test(sacar(VOZ, 'vozWebInicio_')), '4 · la ficha completa (vozWebInicio_) también usa vozFirmaSinCupo_');
 }
 /* ── 5 ── Lo aprendido baja también un CUPO_DIA más alto (#836: alma@ decía 100 000 y Google cortó antes); Uso. */
 { const c = caja({ props: { CUPO_DIA: '100000', CUPO_DIA_VISTO: '30000' } });

@@ -737,6 +737,8 @@ function vozEstado_(extra) {
         : { ok: false, error: 'GET agente de Claudio HTTP ' + rc.getResponseCode() };
     }
   } catch (e) { o.claudio = { ok: false, error: String(e).slice(0, 200) }; }
+  /* Respaldo de voz local (vozlocal.js): si hay créditos de ElevenLabs y lo último del registro. */
+  try { o.elevenlabs = vozLocalEstado_(false); } catch (e) { o.elevenlabs = { error: String(e).slice(0, 120) }; }
   for (var x in (extra || {})) o[x] = extra[x];
   return o;
 }
@@ -1402,8 +1404,15 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   if (!key || !agente) return { ok: false, error: 'faltan ELEVENLABS_KEY / ELEVENLABS_AGENT_ID' };
   var tel = normTel_(adm.tels[0]), ini = {};
   marca('admin');
+  /* Respaldo de voz local (vozlocal.js, Juan 23-nov-2026): sin créditos de ElevenLabs la app de Alma empieza directo con su
+     voz local. Entonces no se pide la URL firmada (no sirve y tarda); con la prueba ligera (elevenlabs_probar), sí. */
+  var el = { elevenlabs_disponible: true }; try { el = vozLocalFicha_(); } catch (e) { console.error('vozLocalFicha_: ' + e); }
+  var sinEleven = app && el.elevenlabs_disponible === false && !el.elevenlabs_probar;
   /* Siempre con URL firmada (también la ficha «ligera» que la app web guarda): el agente pide autenticación. */
-  var uf = vozFirmaSinCupo_(); if (!uf.ok) return uf;
+  var uf = sinEleven ? { ok: true, url: '' } : vozFirmaSinCupo_();
+  /* La app de Alma sabe seguir con su voz local: si ElevenLabs no da la URL firmada (sin créditos, caído), igual recibe la ficha. */
+  if (!uf.ok && app && !uf.sin_cupo) { el = { elevenlabs_disponible: false, elevenlabs_motivo: 'ElevenLabs no dio la URL firmada (' + String(uf.error || '').slice(0, 60) + ').' }; uf = { ok: true, url: '' }; }
+  if (!uf.ok) return uf;
   var firmada = uf.url; marca('url_firmada');
   try { ini = vozInicio_({ caller_id: tel }); } catch (e) {}
   marca('inicio');
@@ -1450,7 +1459,8 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
      sin esto podía llegar antes que vozWebVincular y Alma lo trataba como huésped. */
   CacheService.getScriptCache().put('vozweb_pend', tel, ligero ? 120 : 90);
   /* ligero: la app web guarda esta ficha para la próxima llamada; la URL firmada la usa enseguida o la pide aparte (vozFirma). */
-  out.signed_url = firmada;
+  if (firmada) out.signed_url = firmada;
+  if (app) Object.assign(out, el);   // elevenlabs_disponible, elevenlabs_probar, elevenlabs_motivo (vozlocal.js)
   marca('total'); vozWebTiempos_(marcas, ligero, app);
   out.tiempos = marcas;
   return out;

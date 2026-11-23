@@ -54,6 +54,8 @@ const CASOS = [
   ['vuelo_fallo', { nombre: 'Lucky', vuelo: 'UA1234', error: 'WhatsApp respondió 131047' }, ['Lucky', 'UA1234', '131047']],
   ['correo_autorizacion', { asunto: 'Cotización de remodelación', de_nombre: '', de: 'compras@casasol.com' }, ['Cotización de remodelación', 'Casasol', 'autorización']],
   ['correo_respuesta', { asunto: 'Cotización de remodelación' }, ['Cotización de remodelación', 'Tus correos']],
+  ['voz_uso_80', { pct: 85, usados: '850 mil', tope: '1000 mil', renueva: '30 de noviembre' }, ['85 %', '850 mil', '30 de noviembre', 'voz local']],
+  ['voz_local', { voz: 'la voz gratis (Maricarmen)', renueva: '30 de noviembre' }, ['voz local', '30 de noviembre', 'voz gratis']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Pendientes']]
 ];
 const tipos = new Set();

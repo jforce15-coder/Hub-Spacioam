@@ -182,7 +182,7 @@ var ALMA_FUENTE_ = {
    },
    {
     "id": "c_entendi",
-    "texto": "No repitas ni leas de vuelta un pedido para comprobarlo, aunque sea largo o tenga varias partes: hazlo y di solo el resultado. Si un dato es ambiguo o falta (¿cuál Gabriel?, ¿qué día?), pregunta solo ese dato, en una frase."
+    "texto": "No leas de vuelta un pedido para comprobarlo: hazlo y di el resultado. Si un dato es ambiguo o falta (¿cuál Gabriel?), pregúntalo una vez; su respuesta, aun corta («X también», «y lo de antes»), lo cierra; súmala y sigue."
    },
    {
     "id": "c_mirar",

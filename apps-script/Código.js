@@ -3553,6 +3553,8 @@ function hubApi_(body) {
       case 'almaFoto': return json_(body.captura ? almaFoto_(ses, body.foto, true, !!body.voz) : archivoEnOrbita_(ses, almaFoto_(ses, body.foto, false, !!body.voz), body.nombre || 'Foto', 'foto'));                          // foto del chat de Alma: la describe para que Alma la entienda
       case 'almaArchivo': return json_(archivoEnOrbita_(ses, almaArchivo_(ses, body), body.nombre, ''));                             // archivo del chat de Alma (PDF, Word, Excel, CSV, audio): lo guarda privado y lo lee (adjuntos.js, #544)
       case 'buscarEscritorio': return json_(buscadorApi_(ses, body));                      // Buscador de Alma del escritorio: reservas, propiedades y contactos (buscador.js)
+      case 'dockLeer': return json_(dockLeerApi_(ses));                                    // el Dock del escritorio de esta persona, igual en todas sus computadoras (dock.js)
+      case 'dockGuardar': return json_(dockGuardarApi_(ses, body));                         // { lista } → guarda su Dock (solo cuando lo cambia)
       case 'pedidosOrbita': return json_(orbitaApi_(ses));                                // app de Alma: lo que Alma sigue trabajando, para los anillos alrededor de la roca (orbita.js)
       case 'archivosOrbita': return json_(archivosOrbitaApi_(ses, body));                  // app de Alma: Archivos en órbita y la Carpeta de archivos (archivosorbita.js)
       case 'notifAjustes': return json_(notifAjustesApi_(ses));                            // Ajustes → Notificaciones por tipo, de quien tiene la sesión (notifajustes.js · alma/avisos.html)
@@ -5612,6 +5614,9 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   const alma = opGuardar_(adm, 'alma', canal, resp, hechas, turno.clas);
   if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '' });
   const out = { ok: true, yo: yo, alma: alma, tema: turno.clas.tema || '' };
+  /* El tema de la conversación (#chat recomendado, 23-nov-2026): la barra de lo fijado lo muestra sola (temaParaChat_ en
+     temas.js). Sin tema claro, null (la barra se esconde); «¿Esto es para A o para B?» no la cambia. */
+  if (!(ag && ag.temaPregunta)) { try { out.temaChat = turno.clas.tema ? temaParaChat_(turno.clas.tema, turno.clas.esfera) : null; } catch (e) { console.error('temaParaChat_: ' + e); } }
   if (turno.borrador) out.borrador = turno.borrador;
   if (turno.paraJuan) out.paraJuan = true;
   if (conversar) out.conversar = true;

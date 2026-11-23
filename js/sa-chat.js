@@ -325,7 +325,8 @@
      o = { hilo: contenedor del hilo, fila: contenedor de la fila de esferas, insignia: el número junto a Alma,
            api: { hilo(params): Promise<{ok, mensajes, conteo, hayMas, antes}>, enviar(texto): Promise<{ok, yo, alma}> },
            saludo: texto para el hilo vacío (opcional), alAbrir(fila), alElegir(titulo) (si falta, la envía),
-           alEnviar(), alResponder() (avisos para quien lo usa), limpio(texto) (limpia lo que dice Alma) }. ── */
+           alEnviar(), alResponder() (avisos para quien lo usa), limpio(texto) (limpia lo que dice Alma),
+           alTema(info) (el tema de la conversación que trajo la respuesta: temaChat de opEnviar u opHilo; null = sin tema) }. ── */
   var unico = function (o) {
     var doc = o.hilo.ownerDocument;
     var limpio = o.limpio || function (t) { return String(t || "").replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); };
@@ -342,6 +343,7 @@
     var abajo = true;
     o.hilo.addEventListener("scroll", function () { if (!pintando) abajo = o.hilo.scrollHeight - o.hilo.scrollTop - o.hilo.clientHeight < 48; }, { passive: true });
     if (window.ResizeObserver) new ResizeObserver(function () { if (abajo) o.hilo.scrollTop = o.hilo.scrollHeight; }).observe(o.hilo);
+    var tema = function (r) { if (o.alTema && r && r.ok && Object.prototype.hasOwnProperty.call(r, "temaChat")) { try { o.alTema(r.temaChat || null); } catch (x) {} } };
     var tiempo = function (m) { var t = typeof m.ts === "number" ? m.ts : Date.parse(m.ts || ""); return isNaN(t) ? 0 : t; };
     var esDe = function (m, e) { var z = esfera(m.esfera); return (z ? z.n : "Propósito") === e; };
     var svg = function (p, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; };
@@ -359,7 +361,7 @@
     var contar = function () {
       if (S.conteo || S.contando || !o.api || !o.api.hilo) return;
       S.contando = true;
-      Promise.resolve(o.api.hilo({ n: 1 })).then(function (r) { S.contando = false; if (r && r.ok && r.conteo) { S.conteo = r.conteo; fila(); } }, function () { S.contando = false; });
+      Promise.resolve(o.api.hilo({ n: 1 })).then(function (r) { S.contando = false; tema(r); if (r && r.ok && r.conteo) { S.conteo = r.conteo; fila(); } }, function () { S.contando = false; });
     };
 
     /* La píldora «Cargar historial» arriba del hilo. */
@@ -429,7 +431,7 @@
         return Promise.resolve(o.api.hilo(q)).then(function (r) {
           v.pidiendo = false;
           if (!(r && r.ok)) { if (S.v === v) { pintar(true); pt.nota(r && r.error === "session" ? errorTexto(r) : "No pude traer el historial. Intenta de nuevo."); } return; }
-          v.cargado = true; v.hayMas = !!r.hayMas; if (r.antes) v.antes = r.antes;
+          v.cargado = true; v.hayMas = !!r.hayMas; if (r.antes) v.antes = r.antes; if (!c) tema(r);
           v.msgs = unir(v.msgs, r.mensajes || []);
           if (r.conteo) S.conteo = r.conteo;
           S.historial = true;   // desde aquí los filtros piden su esfera al servidor
@@ -456,6 +458,7 @@
         return Promise.resolve(o.api.enviar(texto)).then(function (r) {
           fin();
           if (!(r && r.ok && r.alma)) { pt.pensando(false); agregar({ de: "alma", texto: errorTexto(r), ts: Date.now(), local: true }, true); return r; }
+          tema(r);
           if (m && r.yo) { m.id = r.yo.id; m.ts = r.yo.ts || m.ts; m.esfera = r.yo.esfera || ""; m.subcategoria = r.yo.subcategoria || ""; }
           var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", acciones: r.alma.acciones || [] };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
@@ -485,11 +488,63 @@
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls: "application/vnd.ms-excel", csv: "text/csv", txt: "text/plain",
     mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", amr: "audio/amr" };
   var DOC_ACCEPT = Object.keys(DOC_EXT).map(function (e) { return "." + e; }).join(",") + ",application/pdf,audio/*,image/*";
+  /* Lo fijado tiene dos fuentes (Juan, 23-nov-2026, «Chat recomendado»):
+     · a mano: «⋯ → Fijar este tema» o el pedido en órbita (sa_chat_fijado:<correo>). Gana hasta que lo quitas con la «×».
+     · solo (Alma): el tema de la conversación, que llega en la respuesta del chat (temaChat de opEnviar y opHilo, sin otra
+       llamada) y se guarda en sa_chat_tema:<correo>. Cambia solo cuando cambia el tema; sin tema claro, no hay barra.
+       La «×» lo esconde hasta que la conversación pase a otro tema. Vale 6 h (la conversación activa). */
+  var FIJ_AUTO_MS = 6 * 3600000;
   var fijado = {
     clave: function (correo) { return "sa_chat_fijado:" + String(correo || "yo").toLowerCase(); },
+    claveAuto: function (correo) { return "sa_chat_tema:" + String(correo || "yo").toLowerCase(); },
     leer: function (correo) { try { var v = JSON.parse(localStorage.getItem(fijado.clave(correo)) || "null"); return v && v.texto ? v : null; } catch (x) { return null; } },
     poner: function (correo, v) {
       try { if (v && v.texto) localStorage.setItem(fijado.clave(correo), JSON.stringify({ texto: String(v.texto).slice(0, 120), tipo: v.tipo || "tema", esfera: v.esfera || "", t: Date.now() })); else localStorage.removeItem(fijado.clave(correo)); } catch (x) {}
+    },
+    leerAuto: function (correo) { try { var v = JSON.parse(localStorage.getItem(fijado.claveAuto(correo)) || "null"); return v && v.nombre ? v : null; } catch (x) { return null; } },
+    /* El tema que trajo la respuesta: info = { id, nombre, esfera } o null (sin tema claro). undefined = la respuesta no
+       dice nada (otra acción): no cambia. Devuelve true si la barra tiene que repintarse. */
+    auto: function (correo, info, ahora) {
+      if (info === undefined) return false;
+      var antes = fijado.leerAuto(correo), nuevo = fijado.mezclar(antes, info, ahora);
+      try { if (nuevo) localStorage.setItem(fijado.claveAuto(correo), JSON.stringify(nuevo)); else localStorage.removeItem(fijado.claveAuto(correo)); } catch (x) {}
+      return JSON.stringify(antes) !== JSON.stringify(nuevo);
+    },
+    /* Lo puro: el tema guardado + el que llegó → lo que se guarda. Mismo tema: conserva si lo escondiste con la «×». */
+    mezclar: function (antes, info, ahora) {
+      if (!info || !info.nombre) return null;
+      var v = { id: String(info.id || ""), nombre: String(info.nombre).slice(0, 80), esfera: String(info.esfera || ""), t: ahora || Date.now() };
+      if (antes && antes.oculto && antes.id === v.id) v.oculto = 1;
+      return v;
+    },
+    /* Lo puro: qué muestra la barra. Lo fijado a mano gana; si no, el tema de Alma (fresco y no escondido); si no, nada. */
+    elegir: function (mano, auto, ahora) {
+      if (mano && mano.texto) return { texto: mano.texto, tipo: mano.tipo || "tema", esfera: mano.esfera || "", mano: true };
+      if (auto && auto.nombre && !auto.oculto && (ahora || Date.now()) - (Number(auto.t) || 0) < FIJ_AUTO_MS) return { texto: auto.nombre, tipo: "tema", esfera: auto.esfera || "", id: auto.id || "", auto: true };
+      return null;
+    },
+    ver: function (correo) { return fijado.elegir(fijado.leer(correo), fijado.leerAuto(correo)); },
+    /* La «×»: quita lo fijado a mano (vuelve el automático) o esconde el automático hasta que cambie el tema. */
+    quitar: function (correo) {
+      if (fijado.leer(correo)) { fijado.poner(correo, null); return; }
+      var a = fijado.leerAuto(correo); if (a) { a.oculto = 1; try { localStorage.setItem(fijado.claveAuto(correo), JSON.stringify(a)); } catch (x) {} }
+    },
+    /* Pinta la barra (la del inicio .san-fijado y la del panel .sa-chat-fijado tienen .pin, .tx y .x). v: lo de ver().
+       El tema de Alma lleva el ícono y el color de su esfera y dice «Esfera · Nombre»; lo fijado a mano, la chincheta. */
+    pintar: function (b, v, doc) {
+      doc = doc || b.ownerDocument; b.hidden = !v; if (!v) return;
+      var z = v.auto ? esfera(v.esfera) : null, pin = b.querySelector(".pin"), tx = b.querySelector(".tx");
+      if (pin) {
+        if (!pin._chincheta) pin._chincheta = pin.innerHTML;
+        pin.innerHTML = z ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + z.i + "</svg>" : pin._chincheta;
+        pin.style.background = z ? z.c + "2E" : ""; pin.style.color = z ? z.c3 : "";
+      }
+      tx.textContent = ""; var sm = doc.createElement("small");
+      sm.textContent = v.auto ? (z ? z.n : "Tema") : v.tipo === "pedido" ? "Pedido" : "Tema"; if (z) sm.style.color = z.c3;
+      tx.appendChild(sm); tx.appendChild(doc.createTextNode(v.texto));
+      b.classList.toggle("auto", !!v.auto);
+      b.setAttribute("aria-label", (v.auto ? "Tema de la conversación: " + (z ? z.n + " · " : "") : "Fijado: ") + v.texto);
+      b.title = v.auto ? "Alma lo fijó: el tema de esta conversación. Toca para ver solo esa esfera." : "Lo fijaste tú. La × lo quita.";
     },
     /* «Fijar este tema»: la esfera y el tema del último mensaje de Alma (su title «Alma · Esfera · tema»), o la esfera filtrada. */
     deHilo: function (hilo, esferaActual) {

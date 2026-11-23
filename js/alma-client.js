@@ -168,6 +168,9 @@
     },
     /* Buscador de Alma (escritorio): reservas, propiedades y contactos que coinciden con q (apps-script/buscador.js). */
     buscar: function (q) { return call('buscarEscritorio', { q: String(q || '').slice(0, 80) }); },
+    /* El Dock del escritorio de esta persona, guardado en el Hub (apps-script/dock.js): igual en todas sus computadoras. */
+    dockLeer: function () { return call('dockLeer', {}); },
+    dockGuardar: function (lista) { return call('dockGuardar', { lista: lista }); },
     /* foto del chat de Alma: el Hub la describe (IA con visión) para que Alma sepa qué se ve */
     almaFoto: function (dataUrl, captura) { return call('almaFoto', { foto: dataUrl, captura: !!captura }); },
     /* Un archivo para Alma (PDF, Word, Excel, CSV, audio): el Hub lo guarda privado y le pasa lo que dice (adjuntos.js, #544). */

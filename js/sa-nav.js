@@ -1536,7 +1536,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-11-21-fotos", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-11-23-chatrec", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -1557,8 +1557,8 @@
             api: { hilo: function (q) { return w.ALMA.opHilo(q); }, enviar: function (t) { return w.ALMA.opEnviar(chatConOrbita({ texto: t, canal: chatCanal() })); } },
             alElegir: function (t) { chatEnviar(t); }, alAbrir: chatAbrir, estilo: "messenger", alPensando: chatEscribe,
             alEnviar: function () { clearTimeout(pensT); pensT = setTimeout(function () { chatPensando(false); }, 90000); },
-            alResponder: function () { clearTimeout(pensT); chatQuieto(); } });
-          E.pt = E.u.pintor;
+            alResponder: function () { clearTimeout(pensT); chatQuieto(); }, alTema: fijTema });
+          E.pt = E.u.pintor; fijPintar();
         } else E.pt = w.SAChat.pintor(E.msgs, { alElegir: function (t) { chatEnviar(t); }, alAbrir: chatAbrir, estilo: "messenger", alPensando: chatEscribe });
       }
       cb(ok ? E.pt : null);
@@ -1571,16 +1571,25 @@
   }
   /* Lo fijado (Juan, 21-nov-2026): la barra bajo la cabecera con un tema o un pedido. Se fija desde «⋯ → Fijar este tema»
      (la esfera y el tema del último mensaje de Alma) o sola al abrir el chat desde un pedido en órbita. Tocarla filtra el
-     hilo en su esfera o, si es un pedido, deja lista la pregunta. Se guarda por persona en este navegador. */
-  function fijClave() { var p = null; try { p = w.SASesion && w.SASesion.perfilRapido ? w.SASesion.perfilRapido() : null; } catch (x) {} return "sa_chat_fijado:" + String((p && p.email) || "yo").toLowerCase(); }
-  function fijLeer() { try { var v = JSON.parse(localStorage.getItem(fijClave()) || "null"); return v && v.texto ? v : null; } catch (x) { return null; } }
+     hilo en su esfera o, si es un pedido, deja lista la pregunta. Se guarda por persona en este navegador.
+     Desde el 23-nov-2026 («Chat recomendado») Alma fija SOLA el tema de la conversación (temaChat en la respuesta del chat,
+     SAChat.fijado en js/sa-chat.js): cambia cuando cambia el tema y lo fijado a mano gana hasta que lo quitas con la «×». */
+  function fijCorreo() { var p = null; try { p = w.SASesion && w.SASesion.perfilRapido ? w.SASesion.perfilRapido() : null; } catch (x) {} return String((p && p.email) || "yo").toLowerCase(); }
+  function fijClave() { return "sa_chat_fijado:" + fijCorreo(); }
+  function fijF() { return w.SAChat && w.SAChat.fijado && w.SAChat.fijado.ver ? w.SAChat.fijado : null; }
+  function fijLeer() { var F = fijF(); if (F) return F.ver(fijCorreo()); try { var v = JSON.parse(localStorage.getItem(fijClave()) || "null"); return v && v.texto ? v : null; } catch (x) { return null; } }
   function fijPoner(v) {
-    try { if (v && v.texto) localStorage.setItem(fijClave(), JSON.stringify({ texto: String(v.texto).slice(0, 120), tipo: v.tipo || "tema", esfera: v.esfera || "", t: Date.now() })); else localStorage.removeItem(fijClave()); } catch (x) {}
+    var F = fijF();
+    if (!v && F) F.quitar(fijCorreo());   // la «×»: quita lo tuyo (vuelve el de Alma) o esconde el de Alma hasta que cambie el tema
+    else { try { if (v && v.texto) localStorage.setItem(fijClave(), JSON.stringify({ texto: String(v.texto).slice(0, 120), tipo: v.tipo || "tema", esfera: v.esfera || "", t: Date.now() })); else localStorage.removeItem(fijClave()); } catch (x) {} }
     fijPintar();
   }
+  /* El tema que trajo la respuesta del chat (opEnviar u opHilo): la barra cambia sola si cambió. */
+  function fijTema(info) { var F = fijF(); if (F && F.auto(fijCorreo(), info)) fijPintar(); }
   function fijPintar() {
     var b = E.ov && E.ov.querySelector(".san-fijado"); if (!b) return;
-    var v = fijLeer(), m = E.ov.querySelector('.san-menu3 [data-m="desfijar"]'); if (m) m.hidden = !v;
+    var v = fijLeer(), m = E.ov.querySelector('.san-menu3 [data-m="desfijar"]'); if (m) m.hidden = !(v && !v.auto);
+    var F = fijF(); if (F && F.pintar) { F.pintar(b, v, d); return; }
     b.hidden = !v; if (!v) return;
     var tx = b.querySelector(".tx"); tx.textContent = ""; var sm = d.createElement("small"); sm.textContent = v.tipo === "pedido" ? "Pedido" : "Tema"; tx.appendChild(sm); tx.appendChild(d.createTextNode(v.texto));
     b.setAttribute("aria-label", "Fijado: " + v.texto);

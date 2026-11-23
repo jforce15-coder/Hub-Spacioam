@@ -1549,6 +1549,11 @@
       <div class="fila"><span class="et">Bajar la música cuando Alma hable</span><label class="interruptor"><input type="checkbox" id="i-conf-musica" aria-label="Bajar la música cuando Alma hable en el modo conferencia"><span></span></label></div>
       <p class="nota-g">Apagado, Alma habla encima de la música y su llamada la pausa. Encendido, la música baja mientras Alma habla y vuelve al terminar.</p>
     </div>
+    <p class="tit-g" id="t-alice" hidden>Modo Alice</p>
+    <div class="grupo" id="g-alice" hidden>
+      <div class="fila boton" id="b-alice" role="button" tabindex="0">Traducción en vivo al oído</div>
+      <p class="nota-g">Tu iPhone oye a quien te habla en otro idioma y Alma te lo dice traducido al oído, frase por frase, por tus audífonos. Sigue con el teléfono bloqueado. No guarda nada. También con Siri: «Tradúceme con Alma».</p>
+    </div>
     <p class="tit-g" id="t-comp">Modo compañero</p>
     <div class="grupo" id="g-comp">
       <div class="fila"><span class="et">Mostrar aquí la llamada de tu otro dispositivo</span><label class="interruptor"><input type="checkbox" id="i-comp" aria-label="Modo compañero: mostrar aquí la llamada de tu otro dispositivo"><span></span></label></div>
@@ -2768,6 +2773,7 @@ window.SAPulso = {
     if (!$("g-escucha").hidden && $("i-escucha").checked) v.push("Escucha activa");
     if (!$("g-calle").hidden) v.push("Modo calle");
     if (!$("g-conf-aj").hidden) v.push("conferencia");
+    if (!$("g-alice").hidden) v.push("Alice");
     if ($("i-comp").checked) v.push("compañero encendido"); else v.push("compañero");
     ajTexto("aj-sub-voz", v.join(", ").replace(/^./, function (c) { return c.toUpperCase(); }));
     var ad = $("pp-adapt").textContent, wb = document.querySelector('#pp-niveles button[aria-pressed="true"]');
@@ -2966,6 +2972,7 @@ window.SAPulso = {
         $("b-dispositivos").hidden = !e.dispositivos;
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
+        $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
         $("b-probar").textContent = e.estado === "hablando" || e.estado === "conectando" ? "Pausar" : "Probar ahora";
@@ -3364,6 +3371,8 @@ window.SAPulso = {
   /* Tarjetas de clubes (Juan, 17-nov-2026): se guardan y se muestran en la app (pantalla nativa); nada pasa por el Hub. */
   $("b-tarjetas").onclick = function () { nativa({ accion: "tarjetas" }); };
   $("b-voces").onclick = function () { nativa({ accion: "vocesLocales" }); };
+  $("b-alice").onclick = function () { nativa({ accion: "alice" }); };   // Modo Alice (traducción en vivo, ModoAlice.swift)
+  $("b-alice").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "alice" }); } };
   $("b-voces").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "vocesLocales" }); } };
   if (NATIVA && hay()) { vozConfig(); nativa({ accion: "voz", que: "estado" }); }
 

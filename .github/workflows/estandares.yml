@@ -214,6 +214,10 @@ jobs:
       - name: La voz del Modo calle dice por qué no hubo audio (dobles de ElevenLabs)
         run: node .github/calle-voz.js apps-script
 
+      - name: Modo Alice, la voz de Alma, la traducción de respaldo y el token de Scribe solo por el Hub, sin guardar nada (dobles)
+        # 23-nov-2026 (#988): la traducción en vivo al oído en la app; la llave de ElevenLabs nunca va en la app.
+        run: node .github/modo-alice.js apps-script
+
       - name: Maricarmen se llama así solo en la voz; lo que sale a otra persona va en nombre de Alma
         # 17-nov (#667): «que solo de voz se identifique como Maricarmen, pero cualquier mensaje, contacto o acción externa
         # siempre lo haga en nombre de Alma».

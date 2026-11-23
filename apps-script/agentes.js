@@ -374,6 +374,7 @@ function agAccion_(ses, b) {
   var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
   if (adm && !adm.principal) { try { adm = vozWebAdmin_(ses) || adm; } catch (e) {} }
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'solo admin principal' };
+  if (b.equipo) return eqEsferas_(adm);   // tu equipo en esferas alrededor de la roca (equipos.js, #990)
   if (b.decidir) return agDecidir_(adm, b.decidir.ids, !!b.decidir.aprobar);
   if (b.correr) { var a = agente_(b.correr); return a ? agenteCorrer_(a, 'a mano', String(b.pedido || '')) : { ok: false, error: 'no existe ese agente' }; }
   if (b.estado && b.agente) { var g = agente_(b.agente); if (!g) return { ok: false, error: 'no existe' }; g.estado = b.estado === 'pausado' ? 'pausado' : 'activo'; agGuardar_(hojaAg_(), AG_CAB_, g); return { ok: true }; }

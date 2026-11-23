@@ -277,8 +277,8 @@ function agHerramientas_() {
       { cual: s('Cuál cambio: número, «App #número», palabras del título, enlace o «todos». Vacío para ver la lista') }, []),
     T('ajustar_playbook', 'Cuando Juan corrige CÓMO trabaja uno de tus agentes («que Operaciones revise también las salidas»), guárdalo en su playbook para siempre. campo: reglas (lo normal), pasos (el orden) o listo (qué cumple antes de entregar). Si no está claro, antes una o dos preguntas. Solo Juan.',
       { agente: s('id del agente (los de pedir_a_agente)'), cambio: s('La regla, paso o condición de «listo», en una frase clara'), campo: s('reglas | pasos | listo') }, ['agente', 'cambio']),
-    T('estado_equipos', 'El estado de los equipos de Operaciones, Finanzas y Desarrollo, ya precargado (tareas, limitaciones y problemas): al instante. Úsala cuando Juan pregunte cómo van los equipos o uno de ellos; no corras pedir_a_agente para eso. Solo Juan.',
-      { equipos: s('Cuáles: operaciones, finanzas, desarrollo (vacío = los tres)') }, []),
+    T('estado_equipos', 'Estado de los equipos y sus esferas en pantalla (qué hizo cada área y qué espera el sí de Juan), precargado: al instante. Úsala si pregunta cómo van o en qué trabaja el equipo, pide un área o dice «siguiente»; no uses pedir_a_agente. Solo Juan.',
+      { equipos: s('Área: operaciones, huéspedes, finanzas, crecimiento, marketing, mantenimiento, mejora, desarrollo (vacío = todas)') }, []),
     T('propuestas_agentes', 'Lo que tus agentes proponen y espera el sí de Juan (numeradas). Úsala cuando pregunte qué hay pendiente de los agentes o antes de aprobar.', {}),
     T('decidir_propuestas', 'Aprueba (se hace en ese momento) o rechaza propuestas de los agentes. Solo cuando Juan lo dice claro («apruébalas», «solo la 2», «la 3 no»).',
       { numeros: s('Números de la lista de propuestas_agentes separados por coma, o «todas»'), aprobar: { type: 'boolean', description: 'true aprueba (y se hace), false rechaza' } }, ['numeros', 'aprobar']),
@@ -898,7 +898,12 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'decidir_propuestas': {
       var P = agPropuestas_(), nums = String(inp.numeros || '').toLowerCase();
       var ids = /tod/.test(nums) ? 'todas' : nums.split(/[^0-9]+/).filter(String).map(function (k) { var p = P[Number(k) - 1]; return p ? p.id : ''; }).filter(String);
-      var rd = agDecidir_(adm, ids, inp.aprobar !== false); if (rd.ok) ctx.hechas.push({ tipo: 'agente', resumen: (inp.aprobar !== false ? 'Aprobado' : 'Rechazado') + ' · ' + (rd.decididas || []).length + ' propuesta(s)' }); return rd;
+      var rd = agDecidir_(adm, ids, inp.aprobar !== false); if (rd.ok) ctx.hechas.push({ tipo: 'agente', resumen: (inp.aprobar !== false ? 'Aprobado' : 'Rechazado') + ' · ' + (rd.decididas || []).length + ' propuesta(s)' });
+      /* Tu equipo en esferas (#990): la pantalla sigue en esa área sin lo ya decidido, y la voz sabe qué sigue. */
+      if (rd.ok && ids !== 'todas' && ids.length) { try { var fila = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.id === ids[0]; })[0], ar = eqAreaDe_(fila && fila.agente);
+        var de = eqEsferasDatos_(), ea = de.equipos.filter(function (e) { return e.k === ar; })[0], sg = eqSiguiente_(de, ar); eqMostrar_(ar, de);
+        rd.siguiente = ea && ea.items.length ? 'Sigue en ' + eqAreaTexto_(ea) : sg ? ea ? ea.n + ' ya no espera nada. La siguiente área es ' + sg.n + ': si Juan dice «siguiente», estado_equipos con equipos «' + sg.n + '».' : '' : 'Ya no queda nada esperando su sí en el equipo.'; } catch (e) { console.error('decidir_propuestas esferas: ' + e); } }
+      return rd;
     }
     case 'leer_correo': {
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan puede pedir que lea correos.' };

@@ -192,11 +192,167 @@ function eqTexto_(r, cuales, voz) {
 function eqHerramienta_(adm, inp) {
   if (!esAdminPrincipal_(adm)) return { ok: false, error: 'El estado de los equipos es solo del administrador principal.' };
   var r = eqResumen_(), cuales = inp && inp.equipos ? eqCuales_(inp.equipos) : EQ_EQUIPOS_.slice();
-  return { ok: true, actualizado: r.ts, hace: eqHace_(r.ts), equipos: (r.equipos || []).filter(function (e) { return cuales.indexOf(e.id) >= 0; }),
+  var out = { ok: true, actualizado: r.ts, hace: eqHace_(r.ts), equipos: (r.equipos || []).filter(function (e) { return cuales.indexOf(e.id) >= 0; }),
     nota: 'Ya está precargado: dalo tal cual, sin pedir_a_agente. Si Juan quiere una revisión nueva de un equipo, entonces sí pedir_a_agente.' };
+  /* Tu equipo en esferas (#990): la pantalla muestra las esferas con el área nombrada al frente; la voz la recorre. */
+  try {
+    var foco = eqFoco_(inp && inp.equipos), d = eqEsferasDatos_(), p = eqPrimera_(d, foco), sig = p ? eqSiguiente_(d, p.k) : null;
+    eqMostrar_(p ? p.k : '', d);
+    out.esperan_tu_si = d.esperan;
+    if (p) out.area = { nombre: p.n, quien: p.quien, hizo: p.hizo, cuando: p.cuando, trabaja: p.trabaja, espera_tu_si: p.items.map(function (it) {
+      return { numero: it.n || '', tipo: it.tipo, titulo: it.titulo, porque: it.porque, opciones: it.opciones || [] }; }) };
+    out.recorrido = 'Juan ve en la pantalla las esferas de su equipo' + (p ? ' con ' + p.n + ' al frente' : '') + '. Di de esa área qué hizo y lo primero que espera su sí, y pregunta «¿lo apruebas?». ' +
+      'Sí o no de una propuesta: decidir_propuestas con su número. Claudio pregunta o algo para unir: dile qué es y que lo responda o lo una tocando la esfera de Desarrollo. ' +
+      (sig && sig.k !== (p && p.k) ? 'Con «siguiente», estado_equipos con equipos «' + sig.n + '». ' : '') + 'Si pide otra área, estado_equipos con esa área.';
+  } catch (e) { console.error('eqHerramienta_ esferas: ' + e); }
+  return out;
 }
 function instEquipos_(adm, r, canal) {
   if (!eqOn_() || !esAdminPrincipal_(adm)) return null;
+  /* «¿En qué está trabajando el equipo?» (#990): todas las áreas, lo que hizo cada una y lo que espera tu sí, en esferas. */
+  if (r.extra && r.extra.recorrido) {
+    var d = eqEsferasDatos_(), foco = eqFoco_(r.norm), p = eqPrimera_(d, foco);
+    eqMostrar_(p ? p.k : '', d);
+    return eqRecorridoTexto_(d, foco, instEsVoz_(canal));
+  }
   var res = eqResumen_(); if (!res || !res.equipos) return null;
-  return eqTexto_(res, eqCuales_(r.eq || r.norm), instEsVoz_(canal)) || null;
+  var t = eqTexto_(res, eqCuales_(r.eq || r.norm), instEsVoz_(canal)) || null;
+  if (t) { try { eqMostrar_(eqFoco_(r.norm)); } catch (e) {} }   // la pantalla también muestra las esferas del equipo
+  return t;
+}
+
+/* ═══ TU EQUIPO EN ESFERAS (Juan, 23-nov-2026, #990) ══════════════════════════════════════════════════════════════════
+   «Cuando yo pregunte en qué está trabajando el equipo, deberían de aparecer esferas alrededor del botón roca de Alma […]
+   todo el equipo, incluido Claudio, como desarrollo. […] Finanzas tomó esa decisión, hizo esto, pero están esperando tu
+   decisión para esto. ¿Lo apruebas? Sí, no. Bueno, siguiente.»
+   eqEsferasDatos_ arma, SIN IA (solo hojas), una esfera por área del equipo: lo último que hizo (el informe de su última
+   revisión) y lo que espera el sí de Juan, una cosa a la vez:
+     · propuesta  lo que propuso un agente (ALMA_AG_PROPUESTAS): Sí / No (agDecidir_). Lleva n, su número en
+                  propuestas_agentes, para que la voz la decida con decidir_propuestas.
+     · pregunta   Claudio pregunta en un microproyecto: sus opciones (pendResponder_ con «mp:<id>»).
+     · unir       un cambio de Claudio listo para unir: «Unir» (unirPr).
+   Dónde se ve: alma/inicio.html (js/alma-equipo.js) pinta las esferas alrededor de la roca. Se abren al preguntar:
+     · en una llamada, con la tarjeta de la llamada tipo «datos» clase «equipo» (tdEquipo_; lleva `equipo` con las esferas
+       y `foco`, el área de la que se habla); LlamadaVista la pinta como un tablero de datos.
+     · en el chat de la app, la respuesta trae `equipo: { foco }` (Código.js, opProcesar_) y la página las abre.
+   «Ahora quiero ver marketing»: estado_equipos con esa área pone el foco ahí (eqFoco_). Solo el administrador principal. */
+var EQS_ = [
+  { k: 'operaciones', n: 'Operaciones', ids: ['operaciones'], re: 'operacion(?:es)?|ops' },
+  { k: 'huespedes', n: 'Huéspedes', ids: ['huespedes'], re: 'huesped(?:es)?|resenas?' },
+  { k: 'finanzas', n: 'Finanzas', ids: ['finanzas'], re: 'finanzas?|dinero|contab\\w*' },
+  { k: 'crecimiento', n: 'Crecimiento', ids: ['crecimiento'], re: 'crecimiento|anuncios' },
+  { k: 'marketing', n: 'Marketing', ids: ['marketing'], re: 'marketing|mercadeo|marca' },
+  { k: 'mantenimiento', n: 'Mantenimiento', ids: ['mantenimiento'], re: 'mantenimiento' },
+  { k: 'mejora', n: 'Mejora', ids: ['mejora', 'mejora_llamadas', 'archivo'], re: 'mejora(?: continua)?|ahorro|archivo' },
+  { k: 'desarrollo', n: 'Desarrollo', quien: 'Claudio', ids: ['desarrollo'], dev: true, re: 'desarrollo|claudio|dev|programacion' }
+];
+var EQ_MOSTRAR_ = null;   // este turno habló del equipo: { foco } (la respuesta del chat lo lleva a la página)
+
+function eqNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+/* El área que nombró Juan («ahora marketing», «desarrollo»); '' si ninguna. */
+function eqFoco_(texto) {
+  var s = eqNorm_(texto); if (!s) return '';
+  var e = EQS_.filter(function (x) { return new RegExp('\\b(?:' + x.re + ')\\b').test(s); })[0];
+  return e ? e.k : '';
+}
+/* A qué área va un agente (los subdepartamentos dev_* son Desarrollo). */
+function eqAreaDe_(agId) {
+  agId = String(agId || '');
+  if (/^dev_/.test(agId)) return 'desarrollo';
+  var e = EQS_.filter(function (x) { return x.ids.indexOf(agId) >= 0; })[0];
+  return e ? e.k : '';
+}
+
+function eqEsferasDatos_() {
+  var ahora = Date.now(), T = [], P = [], M = [];
+  try { T = agFilas_(hojaAgT_(), AGT_CAB_); } catch (e) {}
+  try { P = agFilas_(hojaAgP_(), AGP_CAB_); } catch (e) {}
+  try { M = microFilas_(); } catch (e) {}
+  var pend = P.filter(function (p) { return p.estado === 'pendiente'; });   // el mismo orden que agPropuestas_: n es su número
+  var esf = EQS_.map(function (x) {
+    var o = { k: x.k, n: x.n, quien: x.quien || '', hizo: '', cuando: '', trabaja: '', items: [] };
+    var mias = T.filter(function (t) { return eqAreaDe_(t.agente) === x.k && t.estado !== 'en_curso'; }), ult = mias.slice(-1)[0];
+    if (ult) { o.hizo = eqInforme_(ult.informe); o.cuando = eqHace_(ult.terminado || ult.creado, ahora); }
+    pend.forEach(function (p, i) {
+      if (eqAreaDe_(p.agente) !== x.k) return;
+      o.items.push({ id: String(p.id), tipo: 'propuesta', n: i + 1, titulo: eqLinea_(p.titulo, 140), porque: eqLinea_(p.porque, 240) });
+    });
+    if (x.dev) eqDesarrolloEsfera_(o, M, ahora);
+    return o;
+  });
+  return { ok: true, ts: new Date(ahora).toISOString(), esperan: esf.reduce(function (s, e) { return s + e.items.length; }, 0), equipos: esf };
+}
+/* Desarrollo (Claudio): lo que pregunta, lo listo para unir, lo que unió hoy y en qué trabaja. */
+function eqDesarrolloEsfera_(o, M, ahora) {
+  var hoy = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd');
+  var por = function (est) { return M.filter(function (m) { return m.estado === est; }).sort(function (a, b) { return b.actualizado - a.actualizado; }); };
+  var nombres = function (L) { return L.slice(0, 2).map(function (m) { return '«' + eqLinea_(m.nombre, 45) + '»'; }).join(' y ') + (L.length > 2 ? ' y ' + (L.length - 2) + ' más' : ''); };
+  por(MICRO_ESTADOS_.pregunta).slice(0, 6).forEach(function (m) {
+    o.items.push({ id: 'mp:' + m.id, tipo: 'pregunta', titulo: eqLinea_(m.nombre, 140), porque: eqLinea_(m.ultima_pregunta || 'Claudio espera tu respuesta.', 240),
+      opciones: (m.opciones || []).map(function (t) { return eqLinea_(t, 48); }).filter(Boolean).slice(0, 4) });
+  });
+  por(MICRO_ESTADOS_.listo).filter(function (m) { return m.pr; }).slice(0, 6).forEach(function (m) {
+    o.items.push({ id: 'mp:' + m.id, tipo: 'unir', titulo: eqLinea_(m.nombre, 140), porque: 'Claudio lo terminó y sus revisiones pasaron: falta que lo unas.', pr: String(m.pr) });
+  });
+  var unidos = por(MICRO_ESTADOS_.unido).filter(function (m) { return m.actualizado && Utilities.formatDate(new Date(m.actualizado), CFG.TZ, 'yyyy-MM-dd') === hoy; });
+  var trabajo = por(MICRO_ESTADOS_.trabajo).filter(function (m) { return ahora - m.actualizado < 7 * 86400000; });
+  if (unidos.length) { o.hizo = 'Unió hoy ' + nombres(unidos) + '.'; o.cuando = eqHace_(new Date(unidos[0].actualizado).toISOString(), ahora); }
+  else if (!o.hizo && M.length) { var u = M.slice().sort(function (a, b) { return b.actualizado - a.actualizado; })[0]; o.hizo = 'Lo último: «' + eqLinea_(u.nombre, 60) + '».'; o.cuando = eqHace_(new Date(u.actualizado).toISOString(), ahora); }
+  if (trabajo.length) o.trabaja = 'Trabaja en ' + nombres(trabajo) + '.';
+}
+/* Acción del Hub (agentes { equipo: 1 }, la página del inicio): solo el administrador principal. */
+function eqEsferas_(adm) {
+  if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Tu equipo es solo del administrador principal.' };
+  return eqEsferasDatos_();
+}
+/* El área por donde empezar: la que nombró Juan, o la primera que espera algo de él. */
+function eqPrimera_(d, foco) {
+  var L = (d && d.equipos) || [];
+  return L.filter(function (e) { return e.k === foco; })[0] || L.filter(function (e) { return e.items.length; })[0] || null;
+}
+function eqSiguiente_(d, k) {
+  var L = ((d && d.equipos) || []).filter(function (e) { return e.items.length; }), i = L.map(function (e) { return e.k; }).indexOf(k);
+  return L.length ? L[(i + 1) % L.length] : null;
+}
+/* Lo que la voz dice de un área: qué hizo y lo primero que espera tu sí (con el número para decidir_propuestas). */
+function eqAreaTexto_(e) {
+  if (!e) return '';
+  var it = e.items[0], s = e.n + (e.quien ? ' (' + e.quien + ')' : '') + ': ' + (e.hizo ? e.hizo.replace(/\.$/, '') + (e.cuando ? ', ' + e.cuando : '') + '.' : 'sin revisión reciente.');
+  if (!it) return s + ' Nada espera tu sí.';
+  var sin = function (t) { return String(t || '').replace(/[.\s]+$/, ''); };
+  var que = it.tipo === 'unir' ? 'tiene listo para unir «' + sin(it.titulo) + '»' : it.tipo === 'pregunta' ? 'te pregunta en «' + sin(it.titulo) + '»: ' + sin(it.porque) : 'espera tu sí para: ' + sin(it.titulo);
+  return s + ' ' + (e.items.length > 1 ? 'Son ' + e.items.length + '. La primera: ' + que : que.charAt(0).toUpperCase() + que.slice(1)) + '.';
+}
+/* Al preguntar en qué trabaja el equipo: cuántas cosas esperan, de qué áreas, y la primera. */
+function eqRecorridoTexto_(d, foco, voz) {
+  var L = d.equipos.filter(function (e) { return e.items.length; }), p = eqPrimera_(d, foco);
+  if (voz) {
+    var cab = !d.esperan ? 'Tu equipo está al día: nada espera tu sí.' : 'Te abro las esferas del equipo: ' + d.esperan + (d.esperan === 1 ? ' cosa espera' : ' cosas esperan') + ' tu sí (' + L.map(function (e) { return e.n + ' ' + e.items.length; }).join(', ') + ').';
+    return cab + (p ? ' Empiezo por ' + eqAreaTexto_(p) + (p.items.length ? ' ¿Lo apruebas?' : '') : '');
+  }
+  var lin = d.equipos.map(function (e) {
+    return '· ' + e.n + (e.quien ? ' (' + e.quien + ')' : '') + ': ' + (e.hizo || 'sin revisión reciente.') + (e.trabaja ? ' ' + e.trabaja : '') +
+      (e.items.length ? '\n   Espera tu sí: ' + e.items.slice(0, 3).map(function (it) { return '«' + eqLinea_(it.titulo, 70) + '»'; }).join(', ') + (e.items.length > 3 ? ' y ' + (e.items.length - 3) + ' más' : '') : '');
+  });
+  return (d.esperan ? 'Tu equipo: ' + d.esperan + (d.esperan === 1 ? ' cosa espera' : ' cosas esperan') + ' tu sí.' : 'Tu equipo está al día: nada espera tu sí.') + '\n\n' + lin.join('\n') +
+    '\n\nTe lo muestro en esferas alrededor de Alma: toca un área para ver qué hizo y decidir una por una.';
+}
+/* La tarjeta de la llamada (tarjeta.js / tablero.js): tablero de datos con las esferas dentro para la página del inicio. */
+function tdEquipo_(foco, d) {
+  d = d || eqEsferasDatos_();
+  var p = eqPrimera_(d, foco), L = d.equipos.filter(function (e) { return e.items.length; });
+  var cuadros = [tdNumero_('n', 'Esperan tu sí', d.esperan, '', d.esperan ? 'aviso' : '', 1),
+    tdBarras_('por_area', 'Por área', L.map(function (e) { return { t: e.n, n: e.items.length }; }), true, 3),
+    p ? tdLista_('area', p.n + (p.hizo ? ' · ' + eqLinea_(p.hizo, 60) : ''), p.items.map(function (it) { return { t: '', v: tdTxt_(it.titulo, 70), d: it.tipo === 'unir' ? 'para unir' : it.tipo === 'pregunta' ? 'Claudio pregunta' : 'propuesta' }; }), '', 2) : null];
+  var t = tdTablero_('equipo', { titulo: p ? 'Tu equipo · ' + p.n : 'Tu equipo', etiqueta: 'Tu equipo', cuadros: cuadros,
+    datos: [d.esperan + ' esperan tu sí'], detalle: L.map(function (e) { return e.n + ': ' + e.items.length; }), resumen: 'las esferas de tu equipo' + (p ? ' con ' + p.n + ' al frente' : '') });
+  if (!t) return null;
+  t.equipo = { foco: p ? p.k : '', ts: d.ts, esperan: d.esperan, equipos: d.equipos };
+  t.clave = 'datos:equipo:' + (p ? p.k : '') + ':' + tdHash_({ e: d.equipos.map(function (e) { return e.items.map(function (it) { return it.id; }); }) });
+  return t;
+}
+/* Este turno habló del equipo: la tarjeta de la llamada y la marca para el chat. */
+function eqMostrar_(foco, d) {
+  EQ_MOSTRAR_ = { foco: foco || '' };
+  try { if (typeof tvCandidata_ === 'function') tvCandidata_('datos', function () { return tdEquipo_(foco, d); }); } catch (e) { console.error('eqMostrar_: ' + e); }
 }

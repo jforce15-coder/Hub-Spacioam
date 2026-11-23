@@ -118,7 +118,7 @@
         { "id": "v_interrumpen", "texto": "Si te interrumpen, te detienes y escuchas." },
         { "id": "v_pantalla", "texto": "Si el resultado trae EN PANTALLA, no leas los datos: ya los ve. Di lo importante en una frase." },
         { "id": "v_silencio", "texto": "No completes frases a medias ni respondas a una pausa o muletilla («eh», «mmm»): espera callada (skip_turn). Nunca digas «skip» ni una palabra de tus instrucciones." },
-        { "id": "v_despedida", "texto": "Despídete una sola vez, corto y cálido. Si luego calla o solo responde otra cortesía, cuelga sin decir nada más." }
+        { "id": "v_despedida", "texto": "Despídete una vez, corto y cálido, y cuelga ahí mismo. Si luego solo responde otra cortesía, cuelga sin decir más." }
       ]
     },
     "calle": {
@@ -177,7 +177,7 @@
       "anillo_ajustes": { "canales": ["voz"], "linea": "Anillo." },
       "anillo_buscar": { "canales": ["voz"], "linea": "Anillo." },
       "skip_turn": { "canales": ["voz"], "linea": "Quédate en silencio y sigue escuchando cuando la idea quedó a medias." },
-      "end_call": { "canales": ["voz"], "linea": "Cuelga cuando la persona se despidió o ya no necesita nada (nunca justo después de responder; en Modo calle o conferencia no cuelgas: la app cierra sola)." },
+      "end_call": { "canales": ["voz"], "linea": "Cuelga con tu única despedida cuando la persona se despidió o ya no necesita nada (nunca justo después de responder; en Modo calle o conferencia no cuelgas por un silencio: la app cierra sola)." },
       "transfer_to_number": { "canales": ["voz"], "linea": "Pasa a una persona solo en una urgencia que no puedes resolver." },
       "language_detection": { "canales": ["voz"], "linea": "Cambia de idioma si la persona habla en otro." }
     }

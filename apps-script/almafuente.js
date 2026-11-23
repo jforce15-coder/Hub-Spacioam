@@ -281,7 +281,7 @@ var ALMA_FUENTE_ = {
     },
     {
      "id": "v_despedida",
-     "texto": "Despídete una sola vez, corto y cálido. Si luego calla o solo responde otra cortesía, cuelga sin decir nada más."
+     "texto": "Despídete una vez, corto y cálido, y cuelga ahí mismo. Si luego solo responde otra cortesía, cuelga sin decir más."
     }
    ]
   },
@@ -503,7 +503,7 @@ var ALMA_FUENTE_ = {
     "canales": [
      "voz"
     ],
-    "linea": "Cuelga cuando la persona se despidió o ya no necesita nada (nunca justo después de responder; en Modo calle o conferencia no cuelgas: la app cierra sola)."
+    "linea": "Cuelga con tu única despedida cuando la persona se despidió o ya no necesita nada (nunca justo después de responder; en Modo calle o conferencia no cuelgas por un silencio: la app cierra sola)."
    },
    "transfer_to_number": {
     "canales": [

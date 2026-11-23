@@ -1677,6 +1677,7 @@
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-escritorio.js?v=2026-11-21a"></script>
+<script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -1746,6 +1747,30 @@ window.SAPulso = {
       resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       notificaciones: { cargar: function () { return ALMA.notificaciones().then(function (r) { return fotoGuardar("noti", r); }); }, foto: fotoLeer("noti") } });
     setTimeout(function () { $("b-ajustes").classList.add("on"); $("b-comp").classList.add("on"); }, 900);
+    /* Tu equipo en esferas (#990, js/alma-equipo.js): al preguntar en qué trabaja el equipo, sus áreas alrededor de la roca,
+       con lo que hizo cada una y lo que espera tu sí (Sí / No, las opciones de Claudio, Unir). Solo el administrador principal. */
+    if (window.AlmaEquipo && window.ALMA && ALMA.agentes) {
+      AlmaEquipo.iniciar({ cargar: function () { return ALMA.agentes({ equipo: 1 }); },
+        decidir: function (id, si) { return ALMA.agentes({ decidir: { ids: [id], aprobar: si } }); },
+        responder: function (id, t) { return ALMA.pendienteResponder(id, t); },
+        unir: function (pr) { return ALMA.unirPr(pr); },
+        voz: function (t) { return vozTexto(t); },
+        alAbrir: function () { nvReset(); areasAbrir(false); if (OR.abierta) orbita(false); } });
+      /* El chat: si la respuesta habló del equipo, se cierra el chat y salen las esferas */
+      var opE = ALMA.opEnviar;
+      if (opE && !opE._eq) {
+        ALMA.opEnviar = function () {
+          return Promise.resolve(opE.apply(ALMA, arguments)).then(function (r) {
+            if (r && r.ok && r.equipo) setTimeout(function () {
+              var at = document.querySelector("#sa-nav-root .san-ov.chat .san-atras"); if (at) at.click();
+              setTimeout(function () { AlmaEquipo.abrir(null, { foco: r.equipo.foco || "" }); }, at ? 520 : 0);
+            }, 1600);   // un momento para leer la respuesta
+            return r;
+          });
+        };
+        ALMA.opEnviar._eq = true; if (opE._bv) ALMA.opEnviar._bv = true;
+      }
+    }
     /* Bento vivo (#810): en el iPad y la computadora, el bento del Hub alrededor de la roca. Tocar una tarjeta del reposo
        abre lo suyo: Pendientes, Notificaciones o las esferas. */
     if (window.AlmaBento) AlmaBento.iniciar({ abrir: function (que) {
@@ -2573,11 +2598,12 @@ window.SAPulso = {
           if (src === "ai" && !AM.enviado && !AM.quieto) { setTimeout(amSiguiente, 400); return; }   // terminó de saludar: el primero
           if (src === "user" && t && t.indexOf("[Modo avisos]") < 0 && AM.enviado.indexOf(t.slice(0, 40)) < 0) { AM.quieto = true; clearTimeout(AM.t); AM.t = 0; }   // Juan habló: Alma lo atiende
         },
-        ended: function () { h.ended(); amFin(); },
+        ended: function () { h.ended(); amFin(); VZ.ses = null; },
         error: function (m) { h.error(m); }
       };
       Object.keys(h).forEach(function (k) { if (!(k in h2)) h2[k] = h[k]; });
       return Promise.resolve(v.start(h2)).then(function (ses) {
+        VZ.ses = ses;   // la llamada de la página: vozTexto le pasa a Alma lo que Juan toca (tu equipo, #990)
         if (AM.on) { AM.ses = ses; setTimeout(function () { if (AM.on && !AM.enviado) amSiguiente(); }, 5000); }   // por si no saluda
         return ses;
       });
@@ -2597,7 +2623,8 @@ window.SAPulso = {
   SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false,
     alSoltar: NATIVA ? function (pos) { orbita(false); nativa({ accion: "navegador", pos: pos }); } : null,
     /* Alma quieta: 1 toque abre las áreas (si las hay) y otro toque las cierra; 2 toques activan la voz sin cambiar de estado (lo resuelve sa-nav.js). */
-    alTocar: function () { if (NV.pila.length) { nvAtras(); return true; }   // en un nivel (esfera o proyecto): la roca te regresa uno (#831)
+    alTocar: function () { if (window.AlmaEquipo && AlmaEquipo.abierta()) { AlmaEquipo.cerrar(); return true; }   // tu equipo (#990): la roca lo cierra
+      if (NV.pila.length) { nvAtras(); return true; }   // en un nivel (esfera o proyecto): la roca te regresa uno (#831)
       if (!OR.armada && !orbitaTemprano()) return false; if (OR.abierta) { abanicoCerrar(); return true; } orbita(true); return true; },
     alVolver: function () { nativa({ accion: "navegador", pos: "" }); },
     /* la barra de avisos sigue a Pendientes y Notificaciones; 2 toques con las esferas abiertas: Alma te cuenta tus avisos */
@@ -2847,6 +2874,13 @@ window.SAPulso = {
   /* Para el Modo compañero (más abajo): ¿la llamada de la app está en ESTE dispositivo? Entonces la vista del compañero no
      la tapa (Juan, 19-nov-2026: «si por el roce activa, no puedo terminar la llamada normalmente»). */
   window.AlmaVozAqui = function () { return VN.activa; };
+  /* Pasarle un texto a la llamada abierta (la nativa de la app o la de la página); false si no hay llamada. */
+  var VZ = { ses: null };
+  function vozTexto(t) {
+    if (NATIVA && VN.soporta && VN.activa) { nativa({ accion: "voz", que: "texto", texto: t }); return true; }
+    if (VZ.ses && VZ.ses.sendText) { try { VZ.ses.sendText(t); return true; } catch (e) {} }
+    return false;
+  }
   function vozNativa() {
     var web = window.SAAlmaVoz;
     return {
@@ -4558,10 +4592,12 @@ window.SAPulso = {
       if (e.tipo === "estado") {
         var en = e.estado === "hablando" || e.estado === "conectando";
         if (!en) { soltar(); return; }
+        if (e.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(e.tarjeta)) return;   // tu equipo: esferas, no tablero (#990)
         if (e.tarjeta && e.tarjetaVista && (!TV.t || TV.t.id !== e.tarjeta.id || TV.vista !== e.tarjetaVista)) { seguir(); TV.t = e.tarjeta; TV.vista = e.tarjetaVista; pintar(); }   // la página se abrió a media llamada
         return;
       }
       if (e.tipo !== "tarjeta") return;
+      if (e.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(e.tarjeta)) return;   // tu equipo: esferas alrededor de la roca (#990)
       if (!e.tarjeta || (e.vista || "nada") === "nada") { if (!TV.local) soltar(); return; }
       seguir(); TV.local = false; TV.t = e.tarjeta; TV.vista = e.vista; pintar();
     },
@@ -4580,13 +4616,15 @@ window.SAPulso = {
      Es local (no hay llamada en la app): se queda mientras el chat esté abierto o hasta otra tarjeta, y al cerrar el chat
      (sin llamada) espera FIN_MS y vuelve el reposo. */
   window.addEventListener("sa-chat-tarjeta", function (e) {
-    var x = (e && e.detail) || {}; if (!x.tarjeta || !x.tarjeta.id || !window.AlmaBento || !AlmaBento.ancho()) return;
+    var x = (e && e.detail) || {}; if (x.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(x.tarjeta)) return;   // tu equipo (#990)
+    if (!x.tarjeta || !x.tarjeta.id || !window.AlmaBento || !AlmaBento.ancho()) return;
     if (TV.t && !TV.local && TV.t.id) return;   // una llamada con su tarjeta manda
     seguir(); TV.local = true; TV.chat = true; TV.t = x.tarjeta; TV.vista = "abierta"; pintar();
   });
   window.addEventListener("sa-voz-tarjeta", function (e) {
     var x = (e && e.detail) || {};
     if (x.fin) { soltar(); return; }
+    if (x.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(x.tarjeta)) return;   // tu equipo (#990)
     if (x.tarjeta && x.tarjeta.id) { seguir(); TV.local = false; TV.t = x.tarjeta; TV.vista = "abierta"; pintar(); }
   });
   window.addEventListener("resize", function () { if (TV.t && TV.bv !== vivoUsar(TV.t)) pintar(); });

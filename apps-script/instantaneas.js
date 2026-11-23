@@ -64,6 +64,10 @@ function instReglas_() {
   var EQG = '(?:los |mis |todos los |cada )?(?:equipos|departamentos|agentes)', EQS = '(?:estado|resumen|reporte|informe)(?: y (?:el )?(?:estado|resumen))?';
   var EQT = '(?: (?:sus |con |y |de )*(?:tareas|limitaciones|problemas|pendientes)(?: (?:y |sus )*(?:tareas|limitaciones|problemas|pendientes))*)?';
   INST_REGLAS_ = [
+    /* «¿En qué está trabajando el equipo?» (#990): todas las áreas en esferas alrededor de la roca (equipos.js, recorrido) */
+    R('equipos', '{V}(?:en )?(?:que|como) (?:esta|estan|anda|andan|va|van) (?:trabajando|haciendo|avanzando)(?: (?:ahora|hoy))? (?:el |mi |todo el |mis |los |todos los )?(?:equipo|equipos|agentes|bots)(?: de (?:bots|agentes|alma|trabajo))?(?: (?:ahora|hoy))?', { recorrido: true }),
+    R('equipos', '{V}(?:en )?que (?:trabaja|trabajan|hace|hacen) (?:el |mi |todo el |mis |los |todos los )?(?:equipo|equipos|agentes|bots)(?: de (?:bots|agentes|alma|trabajo))?(?: (?:ahora|hoy))?', { recorrido: true }),
+    R('equipos', '{V}(?:que|cuales) (?:decisiones|cosas|propuestas) (?:del equipo |de los agentes |de mi equipo )?(?:esperan|estan esperando|espera|me esperan) (?:mi|tu) (?:respuesta|si|decision|aprobacion)', { recorrido: true }),
     R('equipos', '{V}como (?:van|estan|andan|va|esta|anda) ' + EQG + '(?: de ' + EQL + ')?' + EQT),
     R('equipos', '{V}(?:el |un )?' + EQS + ' de ' + EQG + '(?: de ' + EQL + ')?' + EQT),
     R('equipos', '{V}como (?:van|va|esta|estan|anda|andan) (?:el equipo de |los equipos de |el departamento de )?' + EQL + EQT),

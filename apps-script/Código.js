@@ -5575,6 +5575,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   if (conAgente) {
     /* ALMA secretaria: herramientas reales con permisos por rol (agente.js). Su respuesta trae la esfera del turno. */
     TEMA_PISTA_ = o && o.tema ? { tema: o.tema, por: o.por || 'tarjeta' } : null;
+    EQ_MOSTRAR_ = null;   // tu equipo en esferas (equipos.js, #990): este turno lo marca si habló del equipo
     try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: ag.respuesta }; hechas = ag.hechas; }
     catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.' }; }
   } else {
@@ -5611,6 +5612,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   if (turno.borrador) out.borrador = turno.borrador;
   if (turno.paraJuan) out.paraJuan = true;
   if (conversar) out.conversar = true;
+  if (EQ_MOSTRAR_ && (canal === 'app' || canal === 'hub')) out.equipo = EQ_MOSTRAR_;   // la página abre las esferas del equipo (js/alma-equipo.js)
   return out;
 }
 /* WhatsApp del administrador: ALMA espera OP_AGRUPAR_SEG (20 s) de silencio y responde una sola vez a todo el bloque.

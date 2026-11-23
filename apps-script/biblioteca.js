@@ -185,6 +185,13 @@ function bibliotecaClaude_(b) {
     if (String(b.orbita) === 'lista') return { ok: true, archivos: archOrbDelPrincipal_().map(function (o) { return archOrbParaClaudePublico_(o.x); }) };
     return archOrbABiblioteca_(b.orbita);
   }
+  /* El equipo de ahorro mide con llamadas reales (ahorromedir.js): solo lectura, solo en un pedido del administrador principal. */
+  if (b.medir) {
+    var cQm = cab.indexOf('quien'), ppalM = adminsOp_().filter(function (a) { return a.principal; }).map(function (a) { return a.nombre; });
+    if (cQm < 0 || ppalM.indexOf(String(fila[cQm])) < 0) return { ok: false, error: 'Solo en un pedido del administrador principal.' };
+    cupoFuncion_('ahorroMedir_');
+    return ahorroMedir_(b.medir);
+  }
   /* Claudio le entrega un archivo a Juan (un formulario lleno, un reporte): solo en un pedido del administrador principal. */
   if (b.entregar) {
     var cQe = cab.indexOf('quien'), ppalE = adminsOp_().filter(function (a) { return a.principal; }).map(function (a) { return a.nombre; });

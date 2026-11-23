@@ -1,7 +1,9 @@
 /* Escritorio de Alma en la computadora (Juan, 21-nov-2026, opción A de los prototipos estilo macOS).
    · Dock abajo al centro, solo en pantalla ancha con ratón: las 6 apps (Hub, Hola, Epi, Grow, Mi, Docs) y lo que tú agregues
      (Pregúntale a Alma, Llamar a Alma, Archivos, Compañero, Ajustes). Es editable: clic derecho en el Dock (o el botón del
-     final) → quitar con «−», reordenar arrastrando (o con ← →) y «+» para agregar. Se guarda por persona en este navegador.
+     final) → quitar con «−», reordenar arrastrando (o con ← →) y «+» para agregar. Se guarda por persona en el Hub
+     (ALMA.dockLeer/dockGuardar, apps-script/dock.js; 23-nov-2026): igual en todas sus computadoras. Este navegador guarda
+     una copia para pintar al instante; al abrir lee el Hub una vez y solo escribe cuando cambias el Dock.
    · Buscador de Alma: el campo debajo de la roca. Lo que escribes busca apps (aquí mismo) y reservas, huéspedes,
      propiedades y contactos (el Hub, ALMA.buscar → apps-script/buscador.js); la fila «Pregúntale a Alma: <texto>» abre el
      Chat con Alma con esa pregunta ya enviada (SANav.chat). ⌘K o Ctrl+K lo enfoca.
@@ -46,7 +48,7 @@
   var POR_K = {}; CATALOGO.forEach(function (x) { POR_K[x.k] = x; });
 
   /* ── Lo puro ── */
-  /* Dónde se guarda el Dock de cada persona (en este navegador). */
+  /* Dónde guarda este navegador la copia del Dock de cada persona (lo que vale está en el Hub). */
   function dockClave(correo) { return "sa_dock:" + String(correo || "yo").trim().toLowerCase(); }
   /* La lista guardada → la que se pinta: solo claves del catálogo, sin repetir, y apps que la persona puede abrir.
      Sin nada guardado (o roto): las 6 apps (las permitidas). permitidas: claves de apps (null = todas). */
@@ -102,7 +104,15 @@
     return null;
   }
 
-  var nucleo = { CATALOGO: CATALOGO, DEF: DEF, dockClave: dockClave, dockNormalizar: dockNormalizar, dockMover: dockMover, dockPoner: dockPoner, dockQuitar: dockQuitar,
+  /* Al abrir: lo del Hub contra la copia de este navegador. Lo del Hub gana; si el Hub no tiene nada y aquí sí (lo que se
+     guardó antes de que el Dock viviera en el Hub), lo de aquí sube una vez. → { pintar: lista|null, subir: lista|null } */
+  function dockSincronizar(local, hub) {
+    var L = Array.isArray(local) ? local : null;
+    if (hub && Array.isArray(hub.lista)) return { pintar: hub.lista, subir: null };
+    if (hub && hub.ok && hub.lista === null && L) return { pintar: null, subir: L };
+    return { pintar: null, subir: null };
+  }
+  var nucleo = { CATALOGO: CATALOGO, DEF: DEF, dockClave: dockClave, dockSincronizar: dockSincronizar, dockNormalizar: dockNormalizar, dockMover: dockMover, dockPoner: dockPoner, dockQuitar: dockQuitar,
     dockFaltan: dockFaltan, filasBuscador: filasBuscador, accionFila: accionFila };
   if (typeof module !== "undefined" && module.exports) module.exports = nucleo;
   if (typeof window === "undefined" || !raiz.document) return;
@@ -170,7 +180,23 @@
 
   function correo() { try { var p = w.SASesion && w.SASesion.perfilRapido ? w.SASesion.perfilRapido() : null; return (p && p.email) || ""; } catch (e) { return ""; } }
   function dockLeer() { var v = null; try { v = JSON.parse(localStorage.getItem(dockClave(correo())) || "null"); } catch (e) {} return dockNormalizar(v, permitidas); }
-  function dockGuardar(L) { try { localStorage.setItem(dockClave(correo()), JSON.stringify(L)); } catch (e) {} }
+  /* Cada cambio: la copia de aquí al instante y el Hub (una escritura por cambio; si falla, la copia sigue y sube al próximo cambio). */
+  function dockGuardar(L) {
+    try { localStorage.setItem(dockClave(correo()), JSON.stringify(L)); } catch (e) {}
+    try { if (w.ALMA && w.ALMA.dockGuardar) w.ALMA.dockGuardar(L); } catch (e) {}
+  }
+  /* Al abrir: una sola lectura del Hub; si trae otro Dock (lo cambiaste en otra computadora), se pinta ese. */
+  var dockSync = false;
+  function dockDelHub() {
+    if (dockSync || !(w.ALMA && w.ALMA.dockLeer)) return; dockSync = true;
+    var local = null; try { local = JSON.parse(localStorage.getItem(dockClave(correo())) || "null"); } catch (e) {}
+    Promise.resolve(w.ALMA.dockLeer()).then(function (r) {
+      if (!(r && r.ok)) { dockSync = false; return; }   // sin sesión todavía: se vuelve a intentar cuando la sesión llegue
+      var s = dockSincronizar(local, r && r.ok ? r : null);
+      if (s.pintar) { try { localStorage.setItem(dockClave(correo()), JSON.stringify(s.pintar)); } catch (e) {} if (E.dock && JSON.stringify(s.pintar) !== JSON.stringify(local)) dockPintar(); }
+      if (s.subir && w.ALMA.dockGuardar) w.ALMA.dockGuardar(s.subir);
+    }, function () {});
+  }
 
   function hacer(k) {
     var x = POR_K[k]; if (!x) return;
@@ -334,6 +360,7 @@
   function aplicar() {
     var on = activo(); d.documentElement.classList.toggle("esc-on", on);
     if (E.dock) E.dock.hidden = !on;
+    if (on && E.dock) dockDelHub();
     if (!on) { cerrar(); if (ED) editar(false); }
   }
   function montar() {
@@ -341,7 +368,7 @@
     if (!ui) return false;
     if (!E.busca) buscadorMontar(ui);
     if (!E.dock) dockMontar();
-    aplicar(); return true;
+    aplicar(); if (activo()) dockDelHub(); return true;
   }
   function arrancar() {
     if (montar()) return;
@@ -355,7 +382,7 @@
       if (/admin/i.test(String(prof.rol || prof.role || ""))) { permitidas = null; }
       else { var ap = prof.apps || {}, no = /^(no|0|false|-|—|ninguno|sin acceso)?$/i; if (typeof ap === "string") ap = ap.split(/[\s,;]+/);
         permitidas = Array.isArray(ap) ? ap.map(function (k) { return String(k).toLowerCase(); }) : Object.keys(ap).filter(function (k) { return !no.test(String(ap[k] == null ? "" : ap[k]).trim()); }); }
-      if (E.dock) dockPintar();
+      if (E.dock) { dockPintar(); if (activo()) dockDelHub(); }
     }, function () {});
   } catch (e) {}
   if (MQ) { if (MQ.addEventListener) MQ.addEventListener("change", aplicar); else if (MQ.addListener) MQ.addListener(aplicar); }

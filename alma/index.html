@@ -123,11 +123,11 @@
   <div class="rocaw"><span class="tip" aria-hidden="true">Mejorar</span><button id="roca" class="sa-chat-roca" type="button" data-sa-dock="1" aria-label="Alma" title="Un toque: mejorar · dos toques: hablar con Alma"><svg width="18" height="18" viewBox="0 0 24 24" fill="#E9826A" aria-hidden="true"><path d="M12 2.5c.7 4.7 2.8 6.8 7.5 7.5-4.7.7-6.8 2.8-7.5 7.5-.7-4.7-2.8-6.8-7.5-7.5 4.7-.7 6.8-2.8 7.5-7.5z"/></svg></button></div>
 </footer>
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
-<script src="../js/alma-client.js?v=2026-11-21-escritorio"></script>
+<script src="../js/alma-client.js?v=2026-11-23-chatrec"></script>
 <script src="../js/sa-compositor.js?v=2026-11-09b"></script>
-<script src="../js/sa-nav.js?v=2026-11-21-fotos"></script>
+<script src="../js/sa-nav.js?v=2026-11-23-chatrec"></script>
 <script src="../js/alma-voz.js?v=2026-11-19-unavoz"></script>
-<script src="../js/sa-chat.js?v=2026-11-21-fotos"></script>
+<script src="../js/sa-chat.js?v=2026-11-23-chatrec"></script>
 <script>
 (function () {
   "use strict";
@@ -183,7 +183,8 @@
     api: { hilo: function (q) { return ALMA.opHilo(q); }, enviar: function (t) { return ALMA.opEnviar({ texto: t, canal: "app" }); } },
     alElegir: function (t) { enviarTexto(t); }, estilo: "messenger",
     alPensando: function (on) { document.body.classList.toggle("escribe", !!on); $("estado").textContent = on ? "Escribiendo…" : "En línea"; },
-    alEnviar: function () { $("enviar").disabled = true; }, alResponder: function () { $("enviar").disabled = false; } });
+    alEnviar: function () { $("enviar").disabled = true; }, alResponder: function () { $("enviar").disabled = false; },
+    alTema: function (info) { if (SAChat.fijado.auto(yo, info)) fijPintar(); } });   // Alma fija sola el tema de la conversación (23-nov-2026)
   /* «Mostrar en el chat» (#381): lo que Alma pone en pantalla durante la llamada (herramienta mostrar_en_chat). La app de
      iPhone lo pasa con AlmaMostrar({ titulo, contenido }); la voz de esta página, con su herramienta. Markdown sencillo
      (títulos, listas, tablas y negritas) armado con nodos: el texto nunca entra como HTML. */
@@ -322,7 +323,7 @@
     var q = x.getAttribute("data-m");
     if (q === "historial") hilo.cargar();
     else if (q === "fijar") { SAChat.fijado.poner(yo, SAChat.fijado.deHilo($("hilo"), hilo.esfera())); fijPintar(); }
-    else if (q === "desfijar") { SAChat.fijado.poner(yo, null); fijPintar(); }
+    else if (q === "desfijar") { SAChat.fijado.quitar(yo); fijPintar(); }
     else if (q === "cerrar") cerrar();
   };
   /* Cerrar: en el navegador cierra la pestaña o vuelve atrás; en el panel de la app, si sigue abierto, dice cómo cerrarlo. */
@@ -336,20 +337,19 @@
     }, 250);
   }
   /* Lo fijado (la misma barra del chat del inicio y guardada igual, por persona): tocarla filtra el hilo en su esfera o, si es
-     un pedido, deja lista la pregunta; la «×» lo quita. */
+     un pedido, deja lista la pregunta; la «×» lo quita. Desde el 23-nov-2026 Alma fija sola el tema de la conversación
+     (SAChat.fijado.ver: lo tuyo gana; la «×» sobre el de Alma lo esconde hasta que cambie el tema). */
   function fijPintar() {
-    var v = SAChat.fijado.leer(yo), b = $("fijado"); $("menu3").querySelector('[data-m="desfijar"]').hidden = !v;
-    b.hidden = !v; if (!v) return;
-    var tx = b.querySelector(".tx"); tx.textContent = ""; var sm = document.createElement("small"); sm.textContent = v.tipo === "pedido" ? "Pedido" : "Tema"; tx.appendChild(sm); tx.appendChild(document.createTextNode(v.texto));
-    b.setAttribute("aria-label", "Fijado: " + v.texto);
+    var v = SAChat.fijado.ver(yo); $("menu3").querySelector('[data-m="desfijar"]').hidden = !(v && !v.auto);
+    SAChat.fijado.pintar($("fijado"), v, document);
   }
   $("fijado").onclick = function (e) {
-    var v = SAChat.fijado.leer(yo); if (!v) return;
-    if (e.target.closest && e.target.closest(".x")) { e.stopPropagation(); SAChat.fijado.poner(yo, null); fijPintar(); return; }
+    var v = SAChat.fijado.ver(yo); if (!v) return;
+    if (e.target.closest && e.target.closest(".x")) { e.stopPropagation(); SAChat.fijado.quitar(yo); fijPintar(); return; }
     if (v.tipo === "pedido") { poner("¿Cómo va «" + v.texto + "»?"); return; }
     if (v.esfera && SAChat.esfera(v.esfera)) hilo.filtro(v.esfera, true);
   };
-  $("fijado").querySelector(".x").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); SAChat.fijado.poner(yo, null); fijPintar(); } });
+  $("fijado").querySelector(".x").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); SAChat.fijado.quitar(yo); fijPintar(); } });
   fijPintar();
 
   /* Voz: el mismo agente del Hub; lo que hay en pantalla es la página de origen. */

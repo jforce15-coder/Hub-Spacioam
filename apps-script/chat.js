@@ -495,9 +495,24 @@ function chatHilo_(ses, b) {
   var obj = de && de !== yo.email && (yo.alternos || []).indexOf(de) < 0 ? (esAdminPrincipal_(yo) ? adminPorEmail_(de) : null) : yo;
   if (!obj) return { ok: false, error: 'Solo el administrador principal ve el chat de otra persona.' };
   if (esAdminPrincipal_(yo)) { try { chatMigrarDesarrollo_(); } catch (e) { console.error('chatMigrarDesarrollo_: ' + e); } }
-  var p = chatPagina_(opFilas_(obj.email, 3000), b);
+  var filas = opFilas_(obj.email, 3000), p = chatPagina_(filas, b);
   try { p.mensajes = decChatSinOpciones_(p.mensajes); } catch (e) { console.error('decChatSinOpciones_: ' + e); }   // casos ya cerrados: sin sus opciones (decisiones.js)
-  return { ok: true, usuario: obj.email, nombre: obj.nombre, tieneWA: (obj.tels || []).length > 0, mensajes: p.mensajes, conteo: p.conteo, hayMas: p.hayMas, antes: p.antes };
+  var out = { ok: true, usuario: obj.email, nombre: obj.nombre, tieneWA: (obj.tels || []).length > 0, mensajes: p.mensajes, conteo: p.conteo, hayMas: p.hayMas, antes: p.antes };
+  /* El tema de la conversación (barra de lo fijado, temas.js): el del último mensaje con tema, si es de las últimas 6 h. Solo
+     en la página más nueva de su propio chat (sin «antes»); lo viejo no cambia la barra. */
+  if (!b.antes && obj === yo) { try { out.temaChat = chatTemaReciente_(filas); } catch (e) { console.error('chatTemaReciente_: ' + e); } }
+  return out;
+}
+/* La barra de lo fijado al abrir: el tema de la última respuesta de Alma, si es de la conversación activa (6 h). Si esa
+   respuesta no tiene tema (un saludo, una consulta suelta), null: sin tema claro no hay barra, igual que en opEnviar. */
+function chatTemaReciente_(filas, ahora) {
+  ahora = ahora || Date.now();
+  for (var i = filas.length - 1; i >= 0; i--) {
+    var m = filas[i]; if (m.de !== 'alma') continue;
+    var t = new Date(m.ts).getTime();
+    return !isNaN(t) && ahora - t <= 6 * 3600000 && m.tema ? temaParaChat_(m.tema, m.esfera) : null;
+  }
+  return null;
 }
 /* Una página del chat: los n mensajes (40 por defecto, máx. 200) antes de «antes» (id de un mensaje o fecha ISO),
    con el filtro de esfera/subcategoría si viene, y el conteo por esfera de todo el chat. Sin esfera = Propósito. */

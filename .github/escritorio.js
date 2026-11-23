@@ -9,6 +9,9 @@
    5. Chat con Alma estilo messenger: cabecera con estado «Escribiendo…», llamar y «⋯», lo fijado, la caja en píldora con
       cámara, micrófono, emoji e imagen; el hilo con separadores de hora, «Visto» y tres puntos.
    6. El panel que la app abre encima de una página (alma/index.html) con lo mismo: llamar, «⋯» y la píldora completa.
+   7. «Chat recomendado» (23-nov-2026): Alma fija sola el tema de la conversación (esfera + nombre) con lo que trae la
+      respuesta del chat (temaChat de opEnviar y opHilo); cambia cuando cambia el tema; lo fijado a mano gana hasta la «×».
+   8. El Dock se guarda en el Hub por persona (dockLeer/dockGuardar) y se lee al abrir; el navegador es solo la copia.
    node .github/escritorio.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RAIZ = path.join(__dirname, '..'), AS = process.argv[2] ? path.resolve(process.argv[2]) : path.join(RAIZ, 'apps-script');
@@ -96,5 +99,69 @@ ok(/SAChat\.emojis\(/.test(pan) && /SAChat\.desplegable\(/.test(pan) && /SAChat\
 ok(JSON.stringify(S.EMOJIS) === JSON.stringify(['👍', '🙏', '😊', '😂', '❤️', '🙌', '👌', '✅', '🎉', '🔥', '🤔', '😅', '👀', '💪', '🏠', '🧹', '🔑', '📅']) && /sa_chat_fijado:/.test(nav) && S.fijado.clave('Juan@Ejemplo.com') === 'sa_chat_fijado:juan@ejemplo.com', 'Lo fijado se guarda con la misma clave que el chat del inicio');
 ok(S.tipoAdjunto('casa.jpg', 'image/jpeg').foto && S.tipoAdjunto('libro.xlsx', '').mime.indexOf('spreadsheet') > 0 && S.tipoAdjunto('x.exe', '') === null, 'Adjuntos: foto, documento o nada');
 ok(/\.sa-chat-pil\{/.test(css.replace(/\s+/g, '')) && /\.sa-chat-menu3\{/.test(css.replace(/\s+/g, '')) && /\.sa-chat-fijado\{/.test(css.replace(/\s+/g, '')), 'ds/chat.css: píldora, menú «⋯» y barra de lo fijado');
+
+/* 7. Lo fijado automático: el tema de la conversación */
+const FJ = S.fijado, T0 = Date.parse('2026-11-23T15:00:00Z');
+const A1 = FJ.mezclar(null, { id: 'tm1', nombre: 'Cupos de Google', esfera: 'Propósito' }, T0);
+let V = FJ.elegir(null, A1, T0 + 60000);
+ok(V && V.auto && V.texto === 'Cupos de Google' && V.esfera === 'Propósito', '7 · Alma fija sola el tema de la conversación (esfera + nombre)');
+const A2 = FJ.mezclar(A1, { id: 'tm2', nombre: 'Narama 633 · socio', esfera: 'Finanzas' }, T0 + 120000);
+V = FJ.elegir(null, A2, T0 + 130000);
+ok(V && V.texto === 'Narama 633 · socio' && V.esfera === 'Finanzas', '7 · la barra cambia sola cuando cambia el tema');
+ok(FJ.mezclar(A2, null, T0) === null && FJ.elegir(null, null, T0) === null, '7 · sin tema claro no hay barra');
+V = FJ.elegir({ texto: 'Remodelación Rue 301', tipo: 'pedido' }, A2, T0 + 130000);
+ok(V && V.mano && !V.auto && V.texto === 'Remodelación Rue 301', '7 · lo fijado a mano gana sobre el de Alma');
+const oc = Object.assign({}, A2, { oculto: 1 });
+ok(FJ.elegir(null, oc, T0 + 130000) === null && FJ.mezclar(oc, { id: 'tm2', nombre: 'Narama 633 · socio' }, T0).oculto === 1 && !FJ.mezclar(oc, { id: 'tm3', nombre: 'Otra cosa' }, T0).oculto, '7 · la «×» sobre el de Alma lo esconde hasta que cambie el tema');
+ok(FJ.elegir(null, A1, T0 + 7 * 3600000) === null, '7 · un tema de hace más de 6 h ya no se muestra');
+/* con localStorage de mentira: quitar lo tuyo hace volver el de Alma */
+{
+  const mem = {}; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const yo = 'juan@ejemplo.com';
+  ok(FJ.auto(yo, { id: 'tm1', nombre: 'Cupos de Google', esfera: 'Propósito' }) === true && FJ.auto(yo, undefined) === false, '7 · solo repinta si la respuesta trae otro tema (undefined = no cambia)');
+  FJ.poner(yo, { texto: 'Mi pedido', tipo: 'pedido' });
+  ok(FJ.ver(yo).mano, '7 · fijado a mano: se ve lo tuyo');
+  FJ.quitar(yo); V = FJ.ver(yo);
+  ok(V && V.auto && V.texto === 'Cupos de Google', '7 · al quitar lo tuyo con la «×» vuelve el automático');
+  FJ.quitar(yo); ok(FJ.ver(yo) === null, '7 · la «×» sobre el automático lo esconde');
+  delete global.localStorage;
+}
+/* el Hub: temaChat en la respuesta del chat que ya existe */
+const tem = fs.readFileSync(path.join(AS, 'temas.js'), 'utf8'), cht = fs.readFileSync(path.join(AS, 'chat.js'), 'utf8');
+const sacar = (src, n) => { const m = new RegExp('\\nfunction ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(src); if (!m) throw new Error('no encontré ' + n); return m[0]; };
+const TEMAS = { tm1: { id: 'tm1', estado: 'abierto', titulo: 'Cupos de Google', apartamento: '', tipo: 'pedido' }, tm2: { id: 'tm2', estado: 'cerrado', titulo: 'Algo', apartamento: '' }, tm3: { id: 'tm3', estado: 'abierto', titulo: 'Pedido', apartamento: '' } };
+const cx = { TEMA_CORTO_MAX_: 28, Date, isNaN, String, temaLeer_: (id) => TEMAS[id] || null, temaApto_: (a) => String(a || '').trim() };
+vm.createContext(cx); vm.runInContext([sacar(tem, 'temaCorto_'), sacar(tem, 'temaParaChat_'), sacar(cht, 'chatTemaReciente_')].join('\n'), cx);
+ok(JSON.stringify(cx.temaParaChat_('tm1', 'Propósito')) === JSON.stringify({ id: 'tm1', nombre: 'Cupos de Google', esfera: 'Propósito' }), '7 · Hub: el tema con su nombre corto y la esfera del turno');
+ok(cx.temaParaChat_('tm2', '') === null && cx.temaParaChat_('tm3', '') === null && cx.temaParaChat_('', '') === null, '7 · Hub: cerrado, sin nombre o sin tema → null');
+const ah = Date.parse('2026-11-23T15:00:00Z'), iso = (h) => new Date(ah - h * 3600000).toISOString();
+ok(cx.chatTemaReciente_([{ de: 'alma', ts: iso(1), tema: 'tm1', esfera: 'Finanzas' }, { de: 'yo', ts: iso(0.5), tema: '' }], ah).esfera === 'Finanzas', '7 · Hub al abrir: el tema de la última respuesta de Alma');
+ok(cx.chatTemaReciente_([{ de: 'alma', ts: iso(2), tema: 'tm1' }, { de: 'alma', ts: iso(1), tema: '' }], ah) === null && cx.chatTemaReciente_([{ de: 'alma', ts: iso(7), tema: 'tm1' }], ah) === null, '7 · Hub al abrir: sin tema en la última respuesta o de hace más de 6 h → null');
+ok(/out\.temaChat = turno\.clas\.tema \? temaParaChat_\(turno\.clas\.tema, turno\.clas\.esfera\) : null/.test(cod) && /if \(!\(ag && ag\.temaPregunta\)\)/.test(cod), '7 · opEnviar trae temaChat en su respuesta (y «¿A o B?» no lo cambia)');
+ok(/if \(!b\.antes && obj === yo\) \{ try \{ out\.temaChat = chatTemaReciente_\(filas\)/.test(cht), '7 · opHilo trae temaChat solo en la página más nueva de su propio chat');
+ok(!/claude_\(|UrlFetchApp/.test(sacar(tem, 'temaParaChat_') + sacar(cht, 'chatTemaReciente_')), '7 · sin IA ni otra llamada');
+ok(/alTema: fijTema/.test(nav) && /alTema: function \(info\) \{ if \(SAChat\.fijado\.auto\(yo, info\)\) fijPintar\(\)/.test(pan) && /o\.alTema\(r\.temaChat \|\| null\)/.test(chat), '7 · el chat del inicio y el panel pintan el tema que trae la respuesta');
+ok(/SAChat\.fijado\.quitar\(yo\)/.test(pan) && /F\.quitar\(fijCorreo\(\)\)/.test(nav), '7 · la «×» usa quitar (lo tuyo o esconder el de Alma) en los dos chats');
+
+/* 8. El Dock en el Hub */
+const dk = fs.readFileSync(path.join(AS, 'dock.js'), 'utf8'), props = {};
+let escrituras = 0;
+const dx = { JSON, Array, String, Number, Date, console, PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { escrituras++; props[k] = v; } }) },
+  notifQuien_: (ses) => (ses && ses.email ? String(ses.email).toLowerCase() : '') };
+vm.createContext(dx); vm.runInContext(dk, dx);
+ok(dx.dockLeerApi_(null).ok === false && dx.dockGuardarApi_({}, { lista: ['hub'] }).ok === false && escrituras === 0, '8 · sin sesión no lee ni guarda');
+ok(dx.dockLeerApi_({ email: 'Juan@X.com' }).lista === null, '8 · quien nunca guardó: lista null (el navegador usa lo suyo)');
+const gd = dx.dockGuardarApi_({ email: 'Juan@X.com' }, { lista: ['epi', 'preguntar', 'epi', 'nada', 'hub'] });
+ok(gd.ok && JSON.stringify(gd.lista) === '["epi","preguntar","hub"]' && escrituras === 1, '8 · guarda solo claves del Dock, sin repetir, en una escritura');
+ok(JSON.stringify(dx.dockLeerApi_({ email: 'juan@x.com' }).lista) === '["epi","preguntar","hub"]' && dx.dockLeerApi_({ email: 'ana@x.com' }).lista === null, '8 · se lee igual desde otra computadora (por correo) y no se mezcla con otra persona');
+ok(/case 'dockLeer': return json_\(dockLeerApi_\(ses\)\)/.test(cod) && /case 'dockGuardar': return json_\(dockGuardarApi_\(ses, body\)\)/.test(cod) && /inicio: '[^']*\bdockLeer dockGuardar\b/.test(cupo), '8 · acciones dockLeer y dockGuardar dentro de la sesión, en el canal «inicio»');
+let sy = N.dockSincronizar(['hub'], { ok: true, lista: ['epi', 'mi'] });
+ok(JSON.stringify(sy.pintar) === '["epi","mi"]' && !sy.subir, '8 · al abrir, lo del Hub gana sobre la copia del navegador');
+sy = N.dockSincronizar(['hub', 'docs'], { ok: true, lista: null });
+ok(!sy.pintar && JSON.stringify(sy.subir) === '["hub","docs"]', '8 · si el Hub no tiene nada, lo de este navegador sube una vez');
+sy = N.dockSincronizar(null, null); ok(!sy.pintar && !sy.subir, '8 · sin Hub (error o sin red) no cambia nada');
+ok(/w\.ALMA\.dockGuardar\(L\)/.test(esc) && /w\.ALMA\.dockLeer\(\)/.test(esc) && (esc.match(/dockLeer\(\)\)\.then/g) || []).length === 1 && /if \(dockSync \|\|/.test(esc), '8 · una lectura del Hub al abrir; cada cambio escribe');
+const cli = leer('js/alma-client.js');
+ok(/dockLeer: function \(\) \{ return call\('dockLeer', \{\}\); \}/.test(cli) && /dockGuardar: function \(lista\) \{ return call\('dockGuardar', \{ lista: lista \}\); \}/.test(cli), '8 · el cliente del Hub tiene dockLeer y dockGuardar');
 
 if (fallo) process.exit(1);

@@ -173,6 +173,14 @@ function temaCorto_(t) {
   if (s.length > TEMA_CORTO_MAX_) s = s.slice(0, TEMA_CORTO_MAX_ + 1).replace(/\s+\S*$/, '').replace(/[\s·,.;:-]+$/, '') || s.slice(0, TEMA_CORTO_MAX_);
   return s;
 }
+/* El tema de la conversación para la barra de lo fijado del Chat con Alma (Juan, 23-nov-2026, «Chat recomendado»): su id,
+   su nombre corto (temaCorto_) y la esfera del turno. Solo un tema abierto y con nombre: sin nombre («Pedido») o cerrado,
+   null y la barra no se muestra. Va en la respuesta de opEnviar y de opHilo: sin otra llamada al servidor ni a la IA. */
+function temaParaChat_(id, esfera) {
+  var t = id ? temaLeer_(id) : null; if (!t || t.estado !== 'abierto') return null;
+  var n = temaCorto_(t); if (!n || /^pedido$/i.test(n)) return null;
+  return { id: t.id, nombre: n, esfera: String(esfera || '') };
+}
 /* Un apartamento que el texto nombra entre los conocidos (sin internet: lo que Mi y Epi ya dejaron en caché). */
 function temaAptoEnTexto_(texto) {
   var nombres = [], c = CacheService.getScriptCache();

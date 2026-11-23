@@ -124,7 +124,7 @@ const viejo = /agPersona_\(|opMatch_\(|personalPorNombre_\(|relevoNumeroDe_\(|ag
 });
 const avl = sacar(leer('avisovuelo.js'), 'avlPersona_');
 ok(/destinoElegir_\(/.test(avl) && !viejo.test(avl), 'los avisos de aterrizaje (avlPersona_) usan el resolvedor');
-const sec = sacar(leer('voz.js'), 'vozSecretaria_');
+const sec = sacar(leer('vozcierre.js'), 'vozSecretariaCerrar_');   // el cierre de la secretaria (vozcierre.js)
 ok(/out\.decir = /.test(sec) && /r\.destinos/.test(sec) && /destinos: ctx\.destinos/.test(sacar(AGE, 'agCerrarTurno_')), 'la respuesta de secretaria a la voz trae «decir» con el nombre y el apartamento del resolvedor');
 
 process.exit(fallo);

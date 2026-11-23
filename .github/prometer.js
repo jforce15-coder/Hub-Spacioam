@@ -165,7 +165,7 @@ const nuevo = () => ({ hechas: [], llamadas: [] });
   ok(X.prometerAuditarLlamada_(ADM, [{ role: 'agent', tool_results: [{ tool_name: 'secretaria', result_value: fallido }] }, { role: 'agent', message: 'Ya se lo mandé.', time_in_call_secs: 30 }], 'conv3') && pend.length === 2, 'si la secretaria devolvió un envío fallido y la voz dice «ya se lo mandé» → Pendiente');
   ok(!X.prometerAuditarLlamada_(ADM, [{ role: 'agent', message: 'Listo, quedó la tarea.', time_in_call_secs: 5 }], 'conv4'), 'un «Listo» que no habla de un envío no abre nada');
   const voz = leer('voz.js');
-  ok(/prometerAuditarLlamada_\(admC, d\.transcript, convEL\)/.test(sacar(voz, 'vozPostCall_')) && /out\.envio_hecho = prometerEnvioHecho_\(r\.hechas\)/.test(sacar(voz, 'vozSecretaria_')), 'vozPostCall_ audita la llamada y vozSecretaria_ devuelve envio_hecho');
+  ok(/prometerAuditarLlamada_\(admC, d\.transcript, convEL\)/.test(sacar(voz, 'vozPostCall_')) && /out\.envio_hecho = prometerEnvioHecho_\(r\.hechas\)/.test(sacar(leer('vozcierre.js'), 'vozSecretariaCerrar_')), 'vozPostCall_ audita la llamada y vozSecretaria_ devuelve envio_hecho');
   ok(/prometerFreno_\(respFinal, ctx\)/.test(sacar(leer('agente.js'), 'agCerrarTurno_')), 'agCerrarTurno_ pasa la respuesta por el freno');
 }
 

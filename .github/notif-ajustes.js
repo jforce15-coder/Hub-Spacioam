@@ -238,12 +238,12 @@ function caja(o) {
 {
   const VOZ = leer('voz.js');
   const regla = n => (VOZ.match(new RegExp("'· " + n + "[^\\n]*")) || [''])[0];
-  ok(/MODO CALLE o MODO CONFERENCIA con CONVERSACIÓN CONTINUA[^']*no te despidas ni cuelgues[^']*skip_turn/.test(regla('SILENCIO LARGO')), '8 · SILENCIO LARGO: con conversación continua no se despide ni cuelga: se queda en silencio');
-  ok(/MODO CALLE o MODO CONFERENCIA con CONVERSACIÓN CONTINUA nunca cuelgas tú ni te despides[^']*sigues escuchando/.test(regla('Nunca cuelgues tú primero')), '8 · «Nunca cuelgues tú primero»: con conversación continua nunca cuelga ella');
+  ok(/MODO CALLE o MODO CONFERENCIA con CONVERSACIÓN CONTINUA[^']*ante el silencio no te despidas ni cuelgues[^']*skip_turn/.test(regla('SILENCIO LARGO')), '8 · SILENCIO LARGO: con conversación continua el silencio no la hace despedirse ni colgar: se queda en silencio');
+  ok(/MODO CALLE o MODO CONFERENCIA con CONVERSACIÓN CONTINUA no te despides por tu cuenta ni cuelgas por un silencio[^']*sigues escuchando/.test(regla('Nunca cuelgues tú primero')), '8 · «Nunca cuelgues tú primero»: con conversación continua no cuelga por un silencio (solo con la despedida única)');
   ok(/di solo una frase corta y nueva de que lo haces y le avisas[^']*y, con CONVERSACIÓN CONTINUA, sigue escuchando sin despedirte ni colgar/.test(regla('SEGUNDO PLANO')), '8 · segundo plano: una frase corta (que no se repite) y sigue escuchando');
   ok(/sin CONVERSACIÓN CONTINUA, despídete y cuelga con end_call/.test(regla('SEGUNDO PLANO')), '8 · «TARDA MÁS DE LO NORMAL»: solo cuelga sin conversación continua');
   const ec = (VOZ.match(/end_call: '[^\n]*/) || [''])[0];
-  ok(/Con CONVERSACIÓN CONTINUA \(MODO CALLE o MODO CONFERENCIA[^']*no la uses nunca/.test(ec) && !/apenas termines/.test(ec) && !/salvo en MODO CALLE/.test(ec), '8 · la descripción de end_call: con conversación continua no se usa');
+  ok(/Con CONVERSACIÓN CONTINUA \(MODO CALLE o MODO CONFERENCIA[^']*no la uses por un silencio ni después de responder \(la app cierra sola\), solo con tu única despedida cuando Juan se despide/.test(ec) && !/apenas termines/.test(ec) && !/salvo en MODO CALLE/.test(ec), '8 · la descripción de end_call: con conversación continua solo con la despedida única (23-nov-2026)');
   ok(/Si la ficha trae la regla SIN DESPEDIDAS \(una versión anterior de la app, que no cierra sola\), cuelga como ella dice/.test(ec), '8 · una app de antes (que no cierra sola) sigue colgando: ninguna llamada queda abierta');
   const st = (VOZ.match(/skip_turn: '[^\n]*/) || [''])[0];
   ok(/MODO CALLE o MODO CONFERENCIA cuando ya respondiste/.test(st), '8 · la descripción de skip_turn: quedarse escuchando después de responder');
@@ -254,7 +254,7 @@ function caja(o) {
   ok(!cuelga.test(VOZ) && !cuelga.test(leer('almaabre.js')), '8 · ninguna regla manda colgar en Modo calle o conferencia');
   ok(/Si tu ficha dice CONVERSACIÓN CONTINUA, no cuelgues ni te despidas: sigue escuchando/.test(VOZ) && /con CONVERSACIÓN CONTINUA en tu ficha no: ahí sigue escuchando/.test(VOZ), '8 · lo que tarda de más: con conversación continua tampoco cuelga');
   ok(/no cuelgues tú: la app cierra sola/.test(leer('almaabre.js')), '8 · Alma abre: tampoco cuelga ella');
-  ok(/en Modo calle o conferencia no cuelgas: la app cierra sola/.test(fs.readFileSync(path.join(RAIZ, 'playbooks', 'alma.json'), 'utf8')), '8 · la fuente única dice lo mismo de end_call');
+  ok(/en Modo calle o conferencia no cuelgas por un silencio: la app cierra sola/.test(fs.readFileSync(path.join(RAIZ, 'playbooks', 'alma.json'), 'utf8')), '8 · la fuente única dice lo mismo de end_call');
   /* La app cierra sola: los segundos van en la ficha y se ajustan con las Propiedades del script. */
   const { ctx, props } = caja();
   const d = ctx.confSueno_();

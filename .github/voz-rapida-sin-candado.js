@@ -40,6 +40,7 @@ ctx.almaIdentidad_ = () => 'Alma.';
 ctx.epiSnap_ = () => ({});
 ctx.agHerramientas_ = () => ['buscar_reservas', 'ver_agenda', 'enviar_whatsapp'].map(n => ({ name: n, input_schema: {} }));
 ctx.agEjecutar_ = (adm, n) => ({ ok: true, leido: n });
+ctx.agHerrAprender_ = (n, ms) => { cache['herr_ms_' + n] = String(ms); };   // como en agente.js
 ctx.claudeTools_ = (modelo, sys, msgs, tools) => { ia.push({ msgs }); ctx.registrarUso_({ funcion: 'Voz local · rápida', modelo, usage: { input_tokens: 10, output_tokens: 5 }, ms: 900, ok: true }); return typeof respuestaIA === 'function' ? respuestaIA(ia.length) : respuestaIA; };
 /* registrarUso_ de verdad (Código.js), con la hoja de dobles. */
 let usoFilas = [], usoAppend = 0;
@@ -110,6 +111,14 @@ ok(guardados.length === 2, '4 · la app vieja (sin guardar_aparte) sigue guardan
 respuestaIA = n => { if (n === 1) ahora = Date.now() + 5000; return n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'buscar_reservas', input: {} }], stop_reason: 'tool_use' } : texto('Tarde.'); };
 ia = []; const r5 = llamar({ texto: '¿A qué hora llega Luis?' }); ahora = 0;
 ok(r5.pasar && ia.length === 1 && /tiempo/.test(r5.ms.via), '5 · si ya pasaron más de ' + R('FLUIDA_VUELTA2_MS_') / 1000 + ' s, no empieza la segunda vuelta: pasa a la secretaria');
+cache['herr_ms_buscar_reservas'] = '6500';
+respuestaIA = n => n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'buscar_reservas', input: {} }], stop_reason: 'tool_use' } : texto('No debía llegar aquí.');
+ia = []; let corridas = 0; const agE = ctx.agEjecutar_; ctx.agEjecutar_ = (a, n) => { corridas++; return agE(a, n); };
+const r5c = llamar({ texto: '¿Cómo va todo hoy?' }); delete cache['herr_ms_buscar_reservas'];
+ok(r5c.pasar && !corridas && ia.length === 1 && /lenta: buscar_reservas/.test(r5c.ms.via), '5 · una herramienta que suele tardar (buscar_reservas, 6,5 s) no se corre: pasa ya a la secretaria');
+ia = []; corridas = 0; respuestaIA = n => n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'ver_agenda', input: {} }], stop_reason: 'tool_use' } : texto('Tienes una cita.');
+const r5d = llamar({ texto: '¿Qué tengo hoy?' }); ctx.agEjecutar_ = agE;
+ok(r5d.hablar === 'Tienes una cita.' && corridas === 1 && Number(cache['herr_ms_ver_agenda']) >= 0, '5 · una rápida sí se corre, y se aprende cuánto tardó');
 respuestaIA = texto('Bien.'); const r5b = llamar({ texto: '¿Qué tal?' });
 ok(r5b.ms && r5b.ms.p && ['adm', 'charla', 'inst', 'historia', 'modelo1'].every(k => typeof r5b.ms.p[k] === 'number'), '5 · ms.p trae el tiempo de cada paso (' + Object.keys(r5b.ms.p || {}).join(', ') + ')');
 

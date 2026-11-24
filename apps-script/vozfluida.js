@@ -167,8 +167,13 @@ function fluidaModelo_(adm, texto, pedido, t0, sinHistoria, p) {
     if (usos.some(function (u) { return u.name === RAPIDO_PASAR_.name; })) return { hablar: '', por: 'pidió el completo' };
     if (usos.some(function (u) { return nombres.indexOf(u.name) < 0; })) return { hablar: '', por: 'otra herramienta' };
     if (v + 1 >= FLUIDA_VUELTAS_ || Date.now() > limite || Date.now() - t0 > FLUIDA_VUELTA2_MS_) return { hablar: '', por: 'tiempo' };
+    /* Una herramienta lenta (buscar_reservas lee la hoja: 4-10 s, robot voz_rapida_medir 24-nov-2026) no se corre aquí:
+       después se pasaba igual a la secretaria y se perdían esos segundos. Pasa ya, con su puente. */
+    var lenta = usos.filter(function (u) { return Date.now() - t0 + fluidaHerrTarda_(u.name) > FLUIDA_VUELTA2_MS_; })[0];
+    if (lenta) return { hablar: '', por: 'lenta: ' + lenta.name };
     msgs.push({ role: 'user', content: usos.map(function (u) {
-      var x; try { x = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { x = { error: String(e.message || e).slice(0, 200) }; }
+      var x, tH = Date.now(); try { x = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { x = { error: String(e.message || e).slice(0, 200) }; }
+      if (typeof agHerrAprender_ === 'function') agHerrAprender_(u.name, Date.now() - tH);   // lo que tardó, para la próxima
       if (x && x._imgs) delete x._imgs;
       return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(x).slice(0, 8000), is_error: !!(x && x.error) };
     }) });
@@ -207,6 +212,13 @@ function usoLuegoVolcar_() {
     sh.getRange(sh.getLastRow() + 1, 1, filas.length, ancho).setValues(filas);
     return filas.length;
   } finally { c.remove('usoq_volcando'); }
+}
+
+/* Cuánto suele tardar una herramienta (ms): lo aprendido (agHerrAprender_, caché de 6 h), lo conocido (AG_HERR_TARDA_) o 800. */
+function fluidaHerrTarda_(nombre) {
+  var n = 0; try { n = Number(CacheService.getScriptCache().get('herr_ms_' + nombre)) || 0; } catch (e) {}
+  if (!n && typeof AG_HERR_TARDA_ === 'object' && AG_HERR_TARDA_) n = Number(AG_HERR_TARDA_[nombre]) || 0;
+  return n || 800;
 }
 
 /* La conversación reciente para el modelo rápido: de la caché (al día con cada opGuardar_: fluidaHistoriaSumar_) y, si no

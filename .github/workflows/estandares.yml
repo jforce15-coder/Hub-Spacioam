@@ -437,6 +437,9 @@ jobs:
       - name: La respuesta rápida no espera, sin candado, la sesión sin el candado del login, la conversación de la caché y guardar aparte (dobles)
         # 24-nov: build 443, Alma saludaba y nunca respondía: calleRapida tardaba 9-10 s y la app decía «sin internet».
         run: node .github/voz-rapida-sin-candado.js apps-script
+      - name: La secretaria de la voz local no repite la respuesta rápida, cuenta la llegada real y deja sus tramos en voz_traza (dobles)
+        # 24-nov: guardia, la secretaria (acción calle) tardaba 16-19 s en la voz local y voz_traza no decía en qué.
+        run: node .github/voz-secretaria.js apps-script
       - name: Voz híbrida, ElevenLabs solo pone la voz de Alma, el interruptor, la medición por día y modelo, comparar, el reporte y el tope de la compuerta (dobles)
         # 24-nov: Juan eligió «Híbrida B»: oír con el iPhone, pensar en el Hub y ElevenLabs solo para la voz. Apagada hasta pasar la
         # compuerta del 30-nov (tope 25 000 créditos); el 7-dic Alma le deja el reporte con gráficas contra el agente completo.

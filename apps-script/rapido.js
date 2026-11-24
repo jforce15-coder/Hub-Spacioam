@@ -113,6 +113,7 @@ function rapidoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').
 function rapidoDecide_(texto, o) {
   o = o || {};
   if (!AGENTE_RAPIDO_) return { usar: false, motivo: 'no es un turno de voz' };
+  if (typeof CALLE_YA_RAPIDA_ !== 'undefined' && calleYaRapidaSaltaRapido_(CALLE_YA_RAPIDA_)) return { usar: false, motivo: 'la respuesta rápida ya lo intentó (' + CALLE_YA_RAPIDA_ + ')' };   // voz local (vozsecretaria.js)
   if (!rapidoOn_()) return { usar: false, motivo: 'apagado (VOZ_RAPIDO = 0)' };
   if (AGENTE_PERMITIDAS_) return { usar: false, motivo: 'herramientas limitadas' };
   if (o.fotos) return { usar: false, motivo: 'trae fotos' };

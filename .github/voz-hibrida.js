@@ -48,7 +48,7 @@ ctx.uf_ = (url, o) => {
   return { getResponseCode: () => 404, getContentText: () => '{}' };
 };
 ctx.Utilities.base64Encode = () => 'QVVESU8=';
-['rapido.js', 'calle.js', 'vozfluida.js', 'vozlocal.js', 'vozhibrida.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+['rapido.js', 'calle.js', 'vozsecretaria.js', 'vozfluida.js', 'vozlocal.js', 'vozhibrida.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 const R = c => vm.runInContext(c, ctx);
 ctx.vozLocalSinEleven_ = () => !!mem.__sinCreditos;
 const calleAudioReal = ctx.calleAudio_;

@@ -1015,6 +1015,7 @@ function agPrepEmpezar_(canal, desdeOp) {
 /* ¿Este paso opcional se salta ahora? (lento la vez pasada, prep ya pasó el tope o ya no cabe una vuelta del modelo). */
 function agPrepSalta_(paso) {
   var p = AG_PREP_; if (!p || !p.voz) return false;
+  if (paso === 'inst' && typeof CALLE_YA_RAPIDA_ !== 'undefined' && CALLE_YA_RAPIDA_) return true;   // la respuesta rápida ya probó las instantáneas (vozsecretaria.js)
   return !!(p.lentos[paso] || Date.now() - p.t0 > AG_PREP_TOPE_MS_ || (AGENTE_PLAZO_ && Date.now() + AGENTE_MARGEN_VUELTA_ > AGENTE_PLAZO_));
 }
 /* Corre un paso de prep y lo mide. opcional = se puede saltar en una llamada o en la calle (devuelve undefined si se saltó). */

@@ -142,6 +142,7 @@ ok(/^<!doctype html>/.test(html) && (html.match(/<svg /g) || []).length >= 4 && 
 ok(!/<script\b[^>]*src|fetch\(|XMLHttpRequest|<iframe/i.test(html), '5 · nada que llame a la red (corre en el marco aislado de la Página explicativa)');
 ok(/Ahorro acumulado/.test(html) && /Créditos por minuto/.test(html) && /Primera palabra/.test(html) && /Despedida única/.test(html), '5 · créditos por día, por minuto, ahorro y calidad');
 ok(!/[\w.+-]+@[\w-]+\.[a-z]|\+\d{6,}|\d{9,}/i.test(html.replace(/<style>[\s\S]*?<\/style>|<link[^>]*>/g, '')), '5 · sin correos ni teléfonos');
+ok(!/undefined|NaN|>ined</.test(R('vhReporteHtml_({ desde: "2026-11-10", hasta: "2026-11-23", cambio: "2026-11-30", dias: [{ dia: "2026-11-10", agente: { creditos: 900, cred_min: 1000 } }], totales: { agente: { cred_min: 1000 } }, ahorro: { serie: [] } })')), '5 · antes del cambio (sin días de la híbrida) no sale «undefined» ni «NaN»');
 ok(R('vozReporteTema_("cómo va la voz híbrida")') && !R('vozReporteTema_("la limpieza del 301")'), '5 · Alma lo arma cuando le piden la página de la voz híbrida');
 
 /* 6. La compuerta */

@@ -3528,16 +3528,16 @@ function hubApi_(body) {
       case 'llaveClaude': return json_(paraClaudeLlave_(ses, body.llave, body.sencilla));
       case 'llaveEstado': return json_(llaveEstadoApi_(ses));                               // Ajustes → Llaves: si cada llave permitida está y sus 4 últimas letras, solo el principal con sesión (llaves.js)
       case 'llaveGuardar': return json_(llaveGuardarApi_(ses, body.nombre, body.valor));      // { nombre, valor } → la guarda en las Propiedades del script; nunca devuelve el valor (llaves.js)
-      case 'pendientesClaude': return json_(paraClaudePendientes_(ses));                    // app de Alma: botón «Pendientes»
+      case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
       case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));
       case 'conferencia': return json_(conferencia_(ses, body));
       case 'estudio': return json_(estudioEstadoApi_(ses));                                 // Mini estudio (alma/estudio.html): lo guardado por sesión para retomar; solo el principal y sus invitados (estudio.js)
       case 'estudioSubir': return json_(estudioSubirApi_(ses, body));                       // { sesion, toma, intento, n, total, bytes, data, meta } → un trozo del WAV al Drive privado de alma@
       case 'estudioInvitar': return json_(estudioInvitarApi_(ses, body));                   // { email, quitar? } → quién más puede grabar; solo el principal
       case 'conferenciaAudio': return json_(conferenciaAudio_(ses, body));                  // modo conferencia: una parte del audio de una reunión (conferencia.js)                            // app de Alma: modo conferencia (conferencia.js)
-      case 'notificaciones': return json_(notificacionesTodo_(ses));
+      case 'notificaciones': return json_(notificacionesTodo_(ses, body.v));                 // { v } la huella que ya tiene: si nada cambió, { igual: true } (pendcache.js)
       case 'reporteLlamadas': return json_(reporteLlamadas_(ses, body));                      // el reporte semanal de llamadas y sus propuestas (reporte_llamadas.js)                        // app de Alma: botón «Notificaciones» (historial de avisos, voz.js)
-      case 'pendientes': return json_(pendientesTodo_(ses));                               // app de Alma: Pendientes por esfera (pendientes.js)
+      case 'pendientes': return json_(pendientesTodo_(ses, body.v));                       // app de Alma: Pendientes por esfera (pendientes.js); { v } igual que notificaciones
       case 'pendienteResolver': return json_(pendResolver_(ses, body.id));
       case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
       case 'pendienteNota': return json_(pendNota_(ses, body));                             // Pendientes: la nota de voz de «Responder», en texto (pendientes.js)

@@ -74,7 +74,7 @@ function vigCrear_(adm, inp) {
   /* La misma vigilancia otra vez: se renueva, no se duplica. */
   var ya = vigActivas_(adm.email).filter(function (x) { return x.que === v.que && String(x.objetivo) === String(v.objetivo) && x.texto === v.texto; })[0];
   if (ya) { v.id = ya.id; v.fila = ya.fila; v.creada = ya.creada; }
-  vigGuardar_(v);
+  vigGuardar_(v); try { pcSucio_(); } catch (e) {}   // su tarjeta «Vigilando» sale en la próxima consulta de Pendientes (pendcache.js)
   return { ok: true, id: v.id, vigilando: v.resumen, cada_min: v.cada_min, vence: Utilities.formatDate(new Date(v.vence), CFG.TZ, 'yyyy-MM-dd HH:mm'), renovada: !!ya,
     nota: 'Quedó vigilando sin gastar IA. Dile en una frase qué vigilas y hasta cuándo; te aviso cuando pase.' };
 }
@@ -150,7 +150,7 @@ function vigDejar_(adm, cual) {
   }
   if (!v && lista.length === 1 && !c) v = lista[0];
   if (!v) return { ok: false, error: lista.length ? 'No supe cuál. Estoy vigilando: ' + lista.map(function (x) { return x.resumen; }).join('; ') + '.' : 'No estoy vigilando nada.' };
-  v.estado = 'cancelada'; v.nota = 'la dejó ' + ((adm && adm.nombre) || 'Juan'); vigGuardar_(v);
+  v.estado = 'cancelada'; v.nota = 'la dejó ' + ((adm && adm.nombre) || 'Juan'); vigGuardar_(v); try { pcSucio_(); } catch (e) {}
   return { ok: true, dejaste: v.resumen };
 }
 function vigListaTexto_(adm) {

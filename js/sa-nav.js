@@ -1713,15 +1713,44 @@
   function chatFoto(archivo) { adjCargar(archivo); }
   function chatArchivo(archivo) { adjCargar(archivo); }
   /* Pendientes de Claude: la app da cfg.pendientes = { cargar(): Promise<{ok, lista}>, hecho(id), unir(url), responder(id, texto), nota({audio, mime}) }. Sin eso, el botón no existe. */
+  /* Sondeo con cuidado del cupo (24-nov-2026, apps-script/pendcache.js): solo con la pantalla a la vista (al volver, si lo
+     último tiene más de 30 s, se pide ya); cada 60 s mientras usas la app; si nada cambia y no tocas la pantalla en 5 min,
+     cada 2 min, y desde 15 min, cada 3 min. Tocar la pantalla vuelve a 60 s y, si lo último tiene más de 60 s, pide ya. */
+  var SONDEO = { tocado: Date.now(), pend: { t: 0, igual: 0 }, noti: { t: 0, igual: 0 } };
+  function sondeoCada(k) {
+    var quieto = Date.now() - SONDEO.tocado, x = SONDEO[k];
+    if (x.igual >= 3 && quieto > 15 * 60000) return 180000;
+    if (x.igual >= 3 && quieto > 5 * 60000) return 120000;
+    return 60000;
+  }
+  function sondeoMarcar(k, r) { var x = SONDEO[k]; x.t = Date.now(); if (r && r.ok) x.igual = r.igual ? x.igual + 1 : 0; }
+  /* Al volver a la pantalla o tocarla: lo que quedó parado o tiene más de «edad» se pide ya; lo demás, a más tardar a los 60 s. */
+  function sondeoDespierta(edad) {
+    if (d.hidden || !E.ov) return;
+    [["pend", cfg.pendientes], ["noti", cfg.notificaciones]].forEach(function (z) {
+      if (!z[1]) return;
+      var x = SONDEO[z[0]], hace = Date.now() - x.t, pend = z[0] === "pend";
+      if (x.parado || hace > edad) { x.parado = false; if (pend) pendCargar(); else notiCargar(); return; }
+      if (pend && pendRapido()) return;   // publicando: sigue cada 15 s
+      var falta = Math.max(1000, 60000 - hace);
+      if (pend) { clearTimeout(pendT); pendT = setTimeout(pendCargar, falta); } else { clearTimeout(notiT); notiT = setTimeout(notiCargar, falta); }
+    });
+  }
+  function pendRapido() { return !!E.ov && E.ov.classList.contains("pend") && (AL.pend || []).some(function (q) { return q.estado === "publicando"; }); }
+  d.addEventListener("visibilitychange", function () { if (!d.hidden) sondeoDespierta(30000); });
+  ["pointerdown", "keydown"].forEach(function (ev) { d.addEventListener(ev, function () { var antes = SONDEO.tocado; SONDEO.tocado = Date.now(); if (SONDEO.tocado - antes > 60000) sondeoDespierta(60000); }, true); });
   var pendT = 0;
   function pendCargar() {
     if (!E.ov || !cfg.pendientes || !cfg.pendientes.cargar) return;
-    /* mientras algo se publica y la lista está abierta, se actualiza cada 15 s; si no, cada 90 s */
-    var rapido = E.ov.classList.contains("pend") && (AL.pend || []).some(function (q) { return q.estado === "publicando"; });
-    clearTimeout(pendT); pendT = setTimeout(pendCargar, rapido ? 15000 : 90000);
+    clearTimeout(pendT);
+    if (d.hidden) { SONDEO.pend.parado = true; return; }   // con la pantalla oculta no se pide nada: vuelve con visibilitychange
+    /* mientras algo se publica y la lista está abierta, se actualiza cada 15 s; si no, sondeoCada */
+    pendT = setTimeout(pendCargar, pendRapido() ? 15000 : sondeoCada("pend"));
+    SONDEO.pend.t = Date.now();
     Promise.resolve(cfg.pendientes.cargar()).then(function (r) {
+      sondeoMarcar("pend", r);
       if (r && r.ok) AL.pendFoto = 0;   // ya es lo fresco, no la copia del teléfono
-      pendAplicar(r);
+      if (!(r && r.igual && AL.pendCargado)) pendAplicar(r);   // igual que lo de antes: no se repinta
       if ((AL.pend || []).some(function (q) { return q.estado === "publicando"; }) && E.ov.classList.contains("pend")) { clearTimeout(pendT); pendT = setTimeout(pendCargar, 15000); } }, function () {});
   }
   /* forma nueva (por esfera): { areas, atencion, leer, listo }; la vieja: { lista } */
@@ -1762,8 +1791,15 @@
   function notiVisto() { try { return +localStorage.getItem("sa_noti_visto") || 0; } catch (e) { return 0; } }
   function notiCargar() {
     if (!E.ov || !cfg.notificaciones || !cfg.notificaciones.cargar) return;
-    clearTimeout(notiT); notiT = setTimeout(notiCargar, 60000);
-    Promise.resolve(cfg.notificaciones.cargar()).then(function (r) { if (r && r.ok) AL.notiFoto = 0; notiAplicar(r); }, function () {});
+    clearTimeout(notiT);
+    if (d.hidden) { SONDEO.noti.parado = true; return; }   // con la pantalla oculta no se pide nada: vuelve con visibilitychange
+    notiT = setTimeout(notiCargar, sondeoCada("noti"));
+    SONDEO.noti.t = Date.now();
+    Promise.resolve(cfg.notificaciones.cargar()).then(function (r) {
+      sondeoMarcar("noti", r);
+      if (r && r.ok) AL.notiFoto = 0;
+      if (!(r && r.igual && AL.notiCargado)) notiAplicar(r);
+    }, function () {});
   }
   function notiAplicar(r) { if (r && r.ok) { AL.notiCargado = true; AL.noti = r.lista || []; AL.notiData = r.items && r.areas ? r : null; notiPintar(); } }
   function notiPintar() {

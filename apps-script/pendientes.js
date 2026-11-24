@@ -119,6 +119,7 @@ function pendCrear_(adm, c, o) {
   if (c.tipo === 'atencion' && !fila.tema_id) { try { fila.tema_id = temaCrear_(adm, { tipo: 'pendiente', titulo: fila.titulo, origen: 'pendiente', origen_id: fila.id, ultimo_paso: fila.resumen.slice(0, 200), espera: 'juan' }).id; } catch (e) { console.error('pendCrear_ tema: ' + e); } }
   var soltar = candadoTomar_(10000, { lanzar: true });
   try { hojaPend_().appendRow(PEND_CAB_.map(function (k) { return fila[k]; })); } finally { soltar(); }
+  try { pcSucio_(); } catch (e) {}   // la tarjeta nueva se ve en la próxima consulta (pendcache.js)
   /* Lo que no pide nada (Para leer, Listo hoy) también llega a la app como notificación de nivel 3 (calle.js), con el id
      de la tarjeta; no entra al historial porque Notificaciones ya la muestra. */
   /* Solo avisa lo que TERMINÓ (segundo plano); lo demás queda en la tarjeta sin notificación (Juan, 2-nov: nada de «ya se envió»). */
@@ -138,7 +139,7 @@ function pendResolver_(ses, id, o) {
   if (/^vg:/.test(String(id))) return vigDejarApi_(ses, String(id).slice(3));   // «Dejar de vigilar» en la tarjeta (vigilancias.js)
   if (/^pj:/.test(String(id))) return regResolver_(paraClaudePrincipalSes_(ses), String(id).slice(3));   // «Ya está» en un proyecto de una sesión (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x) return { ok: false, error: 'no existe' };
-  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto');
+  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
   try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(o && o.sinTema ? 'Juan respondió' : 'Juan: «Ya está»'); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   if (!(o && o.sinTema)) { try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); } }   // el tema que nació de la tarjeta (temas.js)
@@ -147,7 +148,7 @@ function pendResolver_(ses, id, o) {
 /* Cierra una tarjeta sin sesión (lo hace Alma sola, p. ej. una pregunta del chat que ya se respondió: chat.js). */
 function pendCerrar_(id) {
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x || String(x.estado) !== 'abierto') return false;
-  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto');
+  hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
   try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue('ya se respondió en el chat'); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); }
@@ -181,7 +182,8 @@ function pendItems_(ses, adm, noti) {
      esfera. Lo de Claudio de la app no: ya tiene su tarjeta de microproyecto. */
   try { if (!noti) regTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ proyectos: ' + e); }
   /* Lo de Claude y los cambios abiertos: Propósito · Desarrollo */
-  var claude = []; try { var rc = paraClaudePendientes_(ses); claude = rc.ok ? rc.lista : []; } catch (e) { console.error('pendientesTodo_ claude: ' + e); }
+  /* Una sola vez por minuto como mucho, compartida con Notificaciones y el Modo compañero: es lo que va a GitHub (pendcache.js). */
+  var claude = []; try { var rc = pcDesarrollo_(ses, adm); claude = rc && rc.ok ? rc.lista : []; } catch (e) { console.error('pendientesTodo_ claude: ' + e); }
   claude.forEach(function (p) {
     var sec = pendDesarrolloSeccion_(p);
     items.push({ id: p.id, fuente: p.pr ? 'pr' : 'claude', seccion: sec, area: 'proposito', proyecto: 'Desarrollo', titulo: p.titulo, resumen: p.resumen, etiqueta: p.fecha, estado: p.estado,
@@ -207,15 +209,22 @@ function pendAreas_(items) {
 }
 /* Pendientes: SOLO lo que necesita una acción de Juan (decidir, responder, comprar; unir ya no: lo hace Claudio). Lo que es para leer o ya
    quedó listo es una notificación: va a notificacionesTodo_. Las claves leer/listo quedan vacías por compatibilidad. */
-function pendientesTodo_(ses) {
+/* v: la huella que ya tiene la app; si nada cambió, solo { igual: true } (pendcache.js). */
+function pendientesTodo_(ses, v) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
-  var items = pendItems_(ses, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_);
-  return { ok: true, areas: pendAreas_(items), total: items.length, atencion: items, leer: [], listo: [] };
+  return pcRespuesta_('pend', adm, v, function () {
+    var items = pendItems_(ses, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_);
+    return { ok: true, areas: pendAreas_(items), total: items.length, atencion: items, leer: [], listo: [] };
+  });
 }
 /* Notificaciones (la campana): lo que no pide nada —para leer, ya listo, lo que Claude está trabajando o publicando— y
    el historial de avisos de Alma (3 días), cada uno en su esfera. Los avisos de algo que sí pide acción se marcan
    «pendiente» y llevan a Pendientes. `lista` sigue igual para las versiones viejas de la página. */
-function notificacionesTodo_(ses) {
+function notificacionesTodo_(ses, v) {
+  var quien = vozWebAdmin_(ses); if (!quien) return { ok: false, error: 'usuario' };
+  return pcRespuesta_('noti', quien, v, function () { return notificacionesArmar_(ses); });
+}
+function notificacionesArmar_(ses) {
   var base = vozNotificaciones_(ses); if (!base.ok) return base;
   var adm = paraClaudePrincipalSes_(ses), items = [];
   if (adm) {

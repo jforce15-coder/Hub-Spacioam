@@ -368,6 +368,8 @@ function paraClaudeRespuesta_(b) {
     /* Sin «Unir el PR» en Acciones: Claudio une y publica solo (Juan, 17-nov-2026, pc1794936657400). */
     sh.getRange(i + 2, 9).setValue(estado === 'listo' ? (conPr ? 'PR listo' : 'respondido') : estado);
     sh.getRange(i + 2, 12, 1, 2).setValues([[texto.slice(0, 45000), '']]);   // la llave ya no sirve
+    /* Pendientes y Notificaciones lo ven en su próxima consulta, con su PR nuevo (pendcache.js; la lista de PR se vuelve a pedir). */
+    try { pcSucio_(true); } catch (e) {} if (enlaces.some(function (u) { return /\/pull\/\d+/.test(u); })) { try { CacheService.getScriptCache().remove('prs_abiertos'); } catch (e) {} }
     if (v[i][17]) sh.getRange(i + 2, 18).setValue('');                         // ni el lector de la biblioteca
     /* En el chat con Alma de quien lo pidió (o del principal, para los pedidos viejos); cada mensaje empieza con la fecha. */
     var dest = (v[i][14] && adminPorEmail_(String(v[i][14]))) || chatPrincipal_() || DESARROLLO_;
@@ -435,6 +437,7 @@ function paraClaudeMarcar_(id, estado, nota) {
   var ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]); }), i = ids.indexOf(String(id));
   if (i < 0) return { ok: false, error: 'no existe' };
   sh.getRange(i + 2, 9).setValue(String(estado || 'hecho') + (nota ? ' · ' + String(nota).slice(0, 300) : ''));
+  try { pcSucio_(true); } catch (e) {}
   return { ok: true };
 }
 
@@ -535,7 +538,8 @@ function paraClaudeChecks_(repo, sha) {
     else o.fallas++;
   });
   ((st && st.statuses) || []).forEach(function (x) { o.total++; if (x.state === 'pending') o.corriendo++; else if (x.state === 'success') o.ok++; else o.fallas++; });
-  c.put(k, JSON.stringify(o), o.corriendo ? 15 : 600); return o;
+  /* En verde no cambia (un commit nuevo es otra clave): 3 h. Con fallas, 10 min (alguien puede volver a correrlas). */
+  c.put(k, JSON.stringify(o), o.corriendo ? 15 : o.fallas ? 600 : 10800); return o;
 }
 /* Alma traduce a Claude: de lo técnico a lo simple, como para un niño. Se guarda en la columna «simple» (una vez por respuesta). */
 function paraClaudeSimple_(titulo, estado, resp) {

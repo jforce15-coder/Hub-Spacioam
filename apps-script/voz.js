@@ -1461,6 +1461,8 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   /* ligero: la app web guarda esta ficha para la próxima llamada; la URL firmada la usa enseguida o la pide aparte (vozFirma). */
   if (firmada) out.signed_url = firmada;
   if (app) Object.assign(out, el);   // elevenlabs_disponible, elevenlabs_probar, elevenlabs_motivo (vozlocal.js)
+  /* Voz híbrida (vozhibrida.js, #1012): si va con el ajuste «auto» y si se puede encender a mano en la app. */
+  if (app) { try { out.voz_hibrida = vozHibridaFicha_(adm, el.elevenlabs_disponible !== false); } catch (e) { console.error('vozHibridaFicha_: ' + e); } }
   marca('total'); vozWebTiempos_(marcas, ligero, app);
   out.tiempos = marcas;
   return out;

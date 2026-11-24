@@ -1,0 +1,34 @@
+{
+  "que_es": "Compuerta de calidad de la voz híbrida (#1012, T3): preguntas reales de llamadas de Alma (octubre y noviembre de 2026). Aquí solo va la referencia (la llamada y el turno) y un resumen sin nombres; el texto lo lee el Hub en ElevenLabs al correrla (repo público).",
+  "tope_creditos": 25000,
+  "desde": "2026-11-30",
+  "tipos": {
+    "charla": "plática o aclaración: contesta la respuesta rápida",
+    "leer": "pide un dato del negocio: la respuesta rápida lee y contesta",
+    "hacer": "pide hacer algo: va a la secretaria con un puente (en la compuerta solo se enruta, nunca se ejecuta)",
+    "completo": "navegación, fotos o Claudio: va por la acción calle",
+    "despedida": "cierra la plática: una sola despedida"
+  },
+  "preguntas": [
+    { "id": "p01", "conv": "conv_3201m7ze8cxaeqbtw6p8bewhytrr", "turno": 1, "tipo": "leer", "resumen": "disponibilidad en un edificio para hoy" },
+    { "id": "p02", "conv": "conv_3201m7ze8cxaeqbtw6p8bewhytrr", "turno": 6, "tipo": "leer", "resumen": "si alguno tiene una noche, entrando hoy" },
+    { "id": "p03", "conv": "conv_2601m81fqmysfz7v6hrqkxv3evgd", "turno": 23, "tipo": "leer", "resumen": "fecha de entrada de un huésped" },
+    { "id": "p04", "conv": "conv_4501m81xhx30fvps95c9nqg2xdmp", "turno": 6, "tipo": "charla", "resumen": "cómo vamos con todo" },
+    { "id": "p05", "conv": "conv_4501m81xhx30fvps95c9nqg2xdmp", "turno": 8, "tipo": "leer", "resumen": "muéstrame los pendientes" },
+    { "id": "p06", "conv": "conv_4601m847ht8aewjrr8ndg9rzdzcr", "turno": 0, "tipo": "leer", "resumen": "el listado de pendientes" },
+    { "id": "p07", "conv": "conv_4601m847ht8aewjrr8ndg9rzdzcr", "turno": 19, "tipo": "leer", "resumen": "qué tenemos pendiente con un huésped (contexto de la llamada)" },
+    { "id": "p08", "conv": "conv_4801m67vfnbsf74823mxcagd20z7", "turno": 5, "tipo": "leer", "resumen": "cuál es el pendiente que tenemos" },
+    { "id": "p09", "conv": "conv_4501m81xhx30fvps95c9nqg2xdmp", "turno": 35, "tipo": "leer", "resumen": "cómo va un proyecto de desarrollo" },
+    { "id": "p10", "conv": "conv_4501m66rv6jdehh9xxj2cjbq471v", "turno": 2, "tipo": "leer", "resumen": "si alguien ya contestó un mensaje" },
+    { "id": "p11", "conv": "conv_4501m659wcy9fch8ryyby26cgc7b", "turno": 8, "tipo": "charla", "resumen": "qué día de la semana cae una fecha" },
+    { "id": "p12", "conv": "conv_9201m5tct532fmmrpq5k7c9kywg7", "turno": 37, "tipo": "charla", "resumen": "aclara a qué se refiere con facturas" },
+    { "id": "p13", "conv": "conv_6201m84g8kxvftas3b7nz95b22c9", "turno": 18, "tipo": "charla", "resumen": "por qué el audio no sale por los audífonos" },
+    { "id": "p14", "conv": "conv_4501m81xhx30fvps95c9nqg2xdmp", "turno": 18, "tipo": "hacer", "resumen": "mandar un mensaje corto a alguien del equipo" },
+    { "id": "p15", "conv": "conv_9501m5r1tzfte8zt576j0hj21835", "turno": 1, "tipo": "hacer", "resumen": "enviar los accesos de limpieza de un apartamento" },
+    { "id": "p16", "conv": "conv_5001m8490dpnfnsb54zwhdz5zymw", "turno": 1, "tipo": "hacer", "resumen": "avisa que unos pagos ya se hicieron" },
+    { "id": "p17", "conv": "conv_6201m84g8kxvftas3b7nz95b22c9", "turno": 1, "tipo": "completo", "resumen": "activar la navegación hacia un lugar" },
+    { "id": "p18", "conv": "conv_2701m662eqxvf0dr5hzsshts4dy0", "turno": 37, "tipo": "despedida", "resumen": "no, de momento no, gracias" },
+    { "id": "p19", "conv": "conv_4801m67vfnbsf74823mxcagd20z7", "turno": 75, "tipo": "despedida", "resumen": "no, muchas gracias" },
+    { "id": "p20", "conv": "conv_4601m847ht8aewjrr8ndg9rzdzcr", "turno": 28, "tipo": "despedida", "resumen": "vale, gracias" }
+  ]
+}

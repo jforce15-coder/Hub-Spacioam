@@ -132,6 +132,10 @@ function avisoTexto_(tipo, d) {
     case 'voz_iphone': out = { titulo: 'Mi voz local falló',
       texto: 'Esta semana hablé ' + (d.veces || 2) + ' veces con la voz del iPhone porque mi voz local falló. Abre Alma con internet.',
       datos: [d.motivo ? lin('Por qué', d.motivo) : '', 'Dónde ver: Ajustes → Voces locales', 'Qué falta: abrir la app con internet'] }; break;
+    /* Voz híbrida (vozhibrida.js, #1012): la primera semana contra el agente completo, con su página de gráficas. */
+    case 'voz_hibrida_reporte': out = { titulo: 'Así va la voz híbrida',
+      texto: 'Ya va una semana con la voz híbrida: te dejo el reporte con gráficas del gasto, el ahorro y la calidad.',
+      datos: [lin('Ahorro', '$' + d.usd), lin('Créditos por minuto', d.hibrida + ' (antes ' + d.agente + ')'), 'Reporte: ' + d.enlace] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

@@ -127,7 +127,10 @@ function vozLocalTramos_(t) {
 function vozLocalTurno_(b) {
   var p = PropertiesService.getScriptProperties(), l = []; try { l = JSON.parse(p.getProperty('VOZ_LOCAL_TIEMPOS') || '[]'); } catch (x) {}
   var o = vozLocalTramos_(b.tramos); o.t = new Date().toISOString(); o.modo = String(b.modo || '').slice(0, 20);
+  if (b.hibrida) o.hibrida = true;
   l.push(o); p.setProperty('VOZ_LOCAL_TIEMPOS', JSON.stringify(l.slice(-VOZ_LOCAL_TIEMPOS_MAX_)));
+  /* Por día y por modelo (vozhibrida.js, #1012): la primera palabra y las interrupciones de la híbrida y de la local. */
+  if (typeof vhContar_ === 'function') vhContar_(b.hibrida ? 'hibrida' : 'local', { turnos: 1, interrupciones: o.interrumpida ? 1 : 0 }, o.total);
   return { ok: true };
 }
 /* Para el robot: la mediana de cada tramo y cuántos turnos cumplieron la meta (primera palabra ≤ 2 s sin la secretaria,
@@ -158,6 +161,7 @@ function vozLocalApi_(ses, b) {
   b = b || {};
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'session' };
   if (String(b.evento || '') === 'turno') return vozLocalTurno_(b);   // cada turno: sin ElevenLabs ni alertas (rápido)
+  if (String(b.evento || '') === 'llamada') return vozHibridaLlamada_(b);   // fin de una llamada local o híbrida: minutos y despedidas (vozhibrida.js)
   var ev = String(b.evento || ''); if (VOZ_LOCAL_EVENTOS_.indexOf(ev) < 0) return { ok: false, error: 'evento' };
   var causa = /^(creditos|red|otra)$/.test(String(b.causa || '')) ? String(b.causa) : 'otra';
   var p = PropertiesService.getScriptProperties(), c = CacheService.getScriptCache();

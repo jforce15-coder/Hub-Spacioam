@@ -100,7 +100,9 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
     payload: JSON.stringify(cuerpo) });
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
+  var tU = Date.now();
   try { registrarUso_({ app: 'ALMA', funcion: opc.funcion || AG_USO_FUNCION_ || 'Chat operativo', modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
+  if (AG_MS_) AG_MS_.uso = (AG_MS_.uso || 0) + Date.now() - tU;   // lo que tarda anotar el uso en la hoja (voz rápida: ms.uso)
   if (r.getResponseCode() !== 200) {
     var err = r.getResponseCode() + ': ' + r.getContentText().slice(0, 400); console.error('claudeTools_ ' + err);
     try { CacheService.getScriptCache().put('ag_error', err, 3600); } catch (e) {}

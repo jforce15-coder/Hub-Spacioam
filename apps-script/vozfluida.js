@@ -15,11 +15,20 @@
      2. La app de Alma (alma-app VozFluidaReglas.swift): sin tecleo; si la respuesta tarda más de 1,5 s, una frase de espera
         corta con la misma voz local (variada, nunca la misma seguida); el fin del turno de Juan más rápido.
    El tiempo de cada tramo de cada turno queda en VOZ_LOCAL_TIEMPOS (vozlocal.js, evento «turno»; robot voz_local).
-   Check con dobles: .github/voz-fluida.js. FLUIDA_ON = 0 en las Propiedades lo apaga (todo va a la acción calle). */
+   Check con dobles: .github/voz-fluida.js. FLUIDA_ON = 0 en las Propiedades lo apaga (todo va a la acción calle).
+   SIN ESPERAS (Juan, 24-nov-2026, build 443: «Alma saluda y luego nunca responde»; la respuesta rápida tardaba 9-10 s y la
+   app lo tomaba como «sin internet»): calleRapida no espera ningún candado (la sesión se comprueba aquí sin el candado del
+   usuario: sesionRapida_; la cuenta de la voz híbrida no espera), lee la conversación reciente de la caché (fluidaHistoria_,
+   al día con cada opGuardar_) y, si la app lo pide (guardar_aparte), no escribe en la hoja: la app manda { guardar } después.
+   ms.p trae el tiempo de cada paso (robot voz_rapida_medir). Check: .github/voz-rapida-sin-candado.js. */
 var FLUIDA_MS_ = 6000;          // tope del modelo rápido aquí: pasado esto, pasa a la secretaria completa (la app ya dijo su puente)
 var FLUIDA_VUELTAS_ = 2;        // vueltas del modelo rápido (leer y contestar)
 var FLUIDA_PALABRAS_ = 40;      // lo más largo que se dice (dos frases cortas)
 var FLUIDA_HISTORIA_ = 8;       // mensajes recientes del Chat con Alma que ve el modelo rápido (de las últimas 6 h)
+var FLUIDA_VUELTA2_MS_ = 4000;  // la segunda vuelta (leer y contestar) solo si desde que llegó van menos de esto
+var FLUIDA_HIST_TTL_ = 600;     // la conversación reciente en la caché (s); cada opGuardar_ la deja al día
+var FLUIDA_SIN_CANDADO_ = false; // true mientras corre calleRapida: lo que cuenta algo de paso no espera el candado (vhContar_)
+var FLUIDA_SES_MS_ = null;      // lo que tardó la sesión de esta petición (sesionRapida_), para ms.p
 /* El prompt corto (el de siempre tiene ~40 000 caracteres y con él una charla tarda lo de una vuelta completa). */
 var FLUIDA_SISTEMA_ = 'Ahora hablas por voz con un administrador. ' +
   'Habla en español simple, cálida y directa, como en una plática: 1 o 2 frases cortas (25 palabras como mucho), sin listas, sin markdown, sin enlaces ni emojis. ' +
@@ -66,68 +75,86 @@ function fluidaRespuesta_(txt) {
    dictado, antes de que Juan termine; aquí nada se guarda (solo lee: el modelo rápido no tiene herramientas que escriban).
    Si el texto final coincide, la app usa esa respuesta y manda { guardar: { texto, hablar } } para dejarla en el chat. */
 function calleRapida_(ses, b) {
+  var antes = FLUIDA_SIN_CANDADO_; FLUIDA_SIN_CANDADO_ = true;   // nada de aquí espera un candado (Juan, 24-nov-2026)
+  try { return calleRapidaNucleo_(ses, b); } finally { FLUIDA_SIN_CANDADO_ = antes; }
+}
+function calleRapidaNucleo_(ses, b) {
   b = b || {};
   var t0 = PETICION_T0_ && Date.now() - PETICION_T0_ < 60000 ? PETICION_T0_ : Date.now();
-  var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
+  var ms = { ia: 0, n: 0, p: {} }, tP = Date.now(), paso = function (k) { var n = Date.now(); ms.p[k] = (ms.p[k] || 0) + n - tP; tP = n; };
+  if (FLUIDA_SES_MS_ != null) ms.p.ses = FLUIDA_SES_MS_;
+  var envio = Number(b.t_envio) || 0; if (envio && PETICION_T0_ && PETICION_T0_ - envio >= 0 && PETICION_T0_ - envio < 60000) ms.llega = PETICION_T0_ - envio;   // red + arranque del Hub
+  var adm = chatSesAdm_(ses); paso('adm'); if (!adm) return { ok: false, error: 'session' };
   if (b.guardar && typeof b.guardar === 'object') {
     var gt = String(b.guardar.texto || '').trim().slice(0, 2000), gh = String(b.guardar.hablar || '').trim().slice(0, 600);
     if (gt && gh) calleGuardarCharla_(adm, gt, gh);
     return { ok: true, guardado: !!(gt && gh) };
   }
-  var guardar = b.especulativo ? function () {} : calleGuardarCharla_;   // en especulativo no se guarda nada
+  /* En especulativo no se guarda nada; con guardar_aparte (la app nueva) tampoco aquí: la app manda { guardar } en cuanto
+     tiene la respuesta, en otra petición, y así esta no espera a la hoja. */
+  var porGuardar = false;
+  var guardar = b.especulativo ? function () {} : b.guardar_aparte ? function () { porGuardar = true; } : function (a, t, h) { var tG = Date.now(); calleGuardarCharla_(a, t, h); ms.p.guardar = Date.now() - tG; tP = Date.now(); };
   var texto = String(b.texto || '').trim().slice(0, 2000), pedido = fluidaPedido_(texto);
-  var ms = { ia: 0, n: 0 }, fin = function (o, via) {
+  var fin = function (o, via) {
     if (o.hablar && b.voz_hibrida && !b.especulativo && typeof vozHibridaPoner_ === 'function') { var tH = Date.now(); vozHibridaPoner_(adm, o, t0); ms.voz = Date.now() - tH; }   // voz híbrida (#1012)
+    if (porGuardar && o.hablar) o.por_guardar = true;
     ms.via = via; ms.total = Date.now() - t0; o.ms = ms; try { console.log('calleRapida ms ' + JSON.stringify(ms)); } catch (e) {} return o; };
   var pasar = function (tipo, por) { return fin({ ok: true, pasar: true, puente: fluidaPuente_(tipo, Date.now() / 1000 | 0, b.puente_anterior), por: por }, 'pasa: ' + por); };
   if (!pedido) return { ok: false, error: 'falta el texto', hablar: 'No te escuché bien. ¿Me lo repites?' };
   if (!fluidaOn_()) return pasar('leer', 'apagado (FLUIDA_ON = 0)');
   if (b.alter && maricarmenAlter_({ alter: b.alter }, esAdminPrincipal_(adm))) return pasar('leer', 'Maricarmen');   // su Weebo 3 y su nombre: la secretaria
   /* La charla de prueba, sin IA (como la acción calle). */
-  var ch = calleCharla_(pedido);
+  var ch = calleCharla_(pedido); paso('charla');
   if (ch) { guardar(adm, texto, ch); return fin({ ok: true, hablar: ch }, 'sin IA'); }
-  var camino = fluidaDecide_(texto);
+  var camino = fluidaDecide_(texto); paso('decide');
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */
   try {
     var inst = instResponder_(adm, pedido, 'calle');
     if (inst && inst.texto) { var hi = calleCorto_(calleLimpiar_(inst.texto), FLUIDA_PALABRAS_); if (hi) { guardar(adm, texto, hi); instUsada_(inst.tipo); return fin({ ok: true, hablar: hi }, 'instantánea'); } }
   } catch (e) { console.error('calleRapida inst: ' + (e.stack || e)); }
+  paso('inst');
   /* El modelo rápido, con lo reciente del chat y A la mano. */
   var res = '', por = '';
   try {
     AG_MS_ = ms;
-    var r = fluidaModelo_(adm, texto, pedido, t0, !!(b.especulativo && b.sin_historia));   // sin_historia: la compuerta de la voz híbrida (vozhibrida.js)
+    var r = fluidaModelo_(adm, texto, pedido, t0, !!(b.especulativo && b.sin_historia), ms.p);   // sin_historia: la compuerta de la voz híbrida (vozhibrida.js)
     res = r.hablar; por = r.por;
   } catch (e) { console.error('calleRapida_: ' + (e.stack || e)); por = 'error'; }
-  finally { AG_MS_ = null; }
+  finally { AG_MS_ = null; tP = Date.now(); }
   if (!res) return pasar('leer', por || 'no pudo');
   guardar(adm, texto, res);
   return fin({ ok: true, hablar: res }, 'rapida');
 }
 
-/* Una o dos vueltas del modelo rápido → { hablar } o { hablar: '', por }. */
-function fluidaModelo_(adm, texto, pedido, t0, sinHistoria) {
+/* Una o dos vueltas del modelo rápido → { hablar } o { hablar: '', por }. p: el tiempo de cada paso (ms.p). */
+function fluidaModelo_(adm, texto, pedido, t0, sinHistoria, p) {
+  p = p || {}; var tP = Date.now(), paso = function (k) { var n = Date.now(); p[k] = (p[k] || 0) + n - tP; tP = n; };
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'EEEE d MMM yyyy, HH:mm');
   var quien = ''; try { quien = almaIdentidad_() + '\n'; } catch (e) {}   // la identidad, de la fuente única (playbooks/alma.json)
   var sys = quien + FLUIDA_SISTEMA_ + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' (administrador principal)' : '') + '\nHOY: ' + hoy + ' (hora de Guatemala).';
+  paso('sistema');
   if (typeof amanoBloque_ === 'function') { try { sys += amanoBloque_(adm, pedido) || ''; } catch (e) {} }
+  paso('amano');
   /* La conversación reciente (Chat con Alma, últimas 6 h): así «¿me repites?» o «¿y mañana?» tienen sentido. */
   var corte = Date.now() - 6 * 3600000, msgs = [];
-  (sinHistoria ? [] : opFilas_(adm.email, FLUIDA_HISTORIA_ * 2)).filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-FLUIDA_HISTORIA_).forEach(function (m) {
+  (sinHistoria ? [] : fluidaHistoria_(adm)).filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-FLUIDA_HISTORIA_).forEach(function (m) {
     var rol = m.de === 'yo' ? 'user' : 'assistant', t = String(m.texto || '').slice(0, 600) || '…';
     if (msgs.length && msgs[msgs.length - 1].role === rol) msgs[msgs.length - 1].content += '\n\n' + t; else msgs.push({ role: rol, content: t });
   });
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.push({ role: 'assistant', content: '(continúo)' });
   msgs.push({ role: 'user', content: texto });
+  paso('historia');
   var herr = rapidoSoloLeer_(agHerramientas_()), nombres = herr.map(function (t) { return t.name; });
   herr = herr.concat([RAPIDO_PASAR_]);
   var ctx = { adm: adm, hechas: [], llamadas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   var limite = t0 + FLUIDA_MS_;
+  paso('herramientas');
   for (var v = 0; v < FLUIDA_VUELTAS_; v++) {
-    if (v && Date.now() > limite) return { hablar: '', por: 'tiempo' };
+    if (v && (Date.now() > limite || Date.now() - t0 > FLUIDA_VUELTA2_MS_)) return { hablar: '', por: 'tiempo' };
     var j = claudeTools_(rapidoModelo_(), sys, msgs, herr, 600, { sinTemperatura: true, esfuerzo: 'low', funcion: 'Voz local · rápida' });
+    paso('modelo' + (v + 1));
     if (!j || j.stop_reason === 'refusal' || j.stop_reason === 'max_tokens') return { hablar: '', por: !j ? 'falló la API' : j.stop_reason };
     var bloques = j.content || [], usos = bloques.filter(function (x) { return x.type === 'tool_use'; });
     msgs.push({ role: 'assistant', content: bloques });
@@ -137,12 +164,62 @@ function fluidaModelo_(adm, texto, pedido, t0, sinHistoria) {
     }
     if (usos.some(function (u) { return u.name === RAPIDO_PASAR_.name; })) return { hablar: '', por: 'pidió el completo' };
     if (usos.some(function (u) { return nombres.indexOf(u.name) < 0; })) return { hablar: '', por: 'otra herramienta' };
-    if (v + 1 >= FLUIDA_VUELTAS_ || Date.now() > limite) return { hablar: '', por: 'tiempo' };
+    if (v + 1 >= FLUIDA_VUELTAS_ || Date.now() > limite || Date.now() - t0 > FLUIDA_VUELTA2_MS_) return { hablar: '', por: 'tiempo' };
     msgs.push({ role: 'user', content: usos.map(function (u) {
       var x; try { x = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { x = { error: String(e.message || e).slice(0, 200) }; }
       if (x && x._imgs) delete x._imgs;
       return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(x).slice(0, 8000), is_error: !!(x && x.error) };
     }) });
+    paso('leer');
   }
   return { hablar: '', por: 'muchas vueltas' };
+}
+
+/* La conversación reciente para el modelo rápido: de la caché (al día con cada opGuardar_: fluidaHistoriaSumar_) y, si no
+   está, de la hoja una vez (luego queda FLUIDA_HIST_TTL_ s). Así cada turno no abre la hoja del chat. */
+function fluidaHistoriaClave_(email) { return 'fh_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(email || '').toLowerCase())).slice(0, 22); }
+function fluidaHistoriaFila_(m) { return { ts: String(m.ts || ''), de: m.de === 'yo' ? 'yo' : 'alma', texto: String(m.texto || '').slice(0, 600) }; }
+function fluidaHistoria_(adm) {
+  var c = null, k = ''; try { c = CacheService.getScriptCache(); k = fluidaHistoriaClave_(adm.email); var h = c.get(k); if (h) return JSON.parse(h); } catch (e) {}
+  var filas = (opFilas_(adm.email, FLUIDA_HISTORIA_ * 2) || []).slice(-FLUIDA_HISTORIA_ * 2).map(fluidaHistoriaFila_);
+  try { if (c && k) c.put(k, JSON.stringify(filas), FLUIDA_HIST_TTL_); } catch (e) {}
+  return filas;
+}
+/* opGuardar_ la llama con cada fila nueva: si la caché de esa persona existe, la suma (si no, la próxima vez se lee la hoja). */
+function fluidaHistoriaSumar_(email, fila) {
+  try {
+    var c = CacheService.getScriptCache(), k = fluidaHistoriaClave_(email), h = c.get(k); if (!h) return;
+    var l = JSON.parse(h) || []; l.push(fluidaHistoriaFila_(fila));
+    c.put(k, JSON.stringify(l.slice(-FLUIDA_HISTORIA_ * 2)), FLUIDA_HIST_TTL_);
+  } catch (e) {}
+}
+
+/* La sesión de calleRapida, sin candado: la caché del login; si no está, la firma aquí (sesionLocal_, sin red) y, si no se
+   puede, el login (sin el candado del usuario, que es el mismo de la cola de la voz y podía hacerla esperar hasta 15 s). */
+function sesionRapida_(session) {
+  var t = Date.now();
+  try {
+    session = String(session || ''); if (session.indexOf('.') < 1 || session.length > 4000) return null;
+    var cache = CacheService.getScriptCache();
+    var k = 'ses_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, session)).slice(0, 40);
+    var hit = cache.get(k);
+    if (hit) { try { return hit === '-' ? null : JSON.parse(hit); } catch (e) {} }
+    var loc = typeof sesionLocal_ === 'function' ? sesionLocal_(session) : null;
+    if (loc) { try { cache.put(k, JSON.stringify(loc), 600); } catch (e) {} return loc; }
+    return sesionLoginRemota_(session, k);
+  } finally { FLUIDA_SES_MS_ = Date.now() - t; }
+}
+
+/* Robot voz_rapida_medir { textos?, t_envio? }: corre calleRapida como el principal, en especulativo (no guarda nada) y
+   devuelve solo los tiempos de cada paso, sin lo que contestó (el repo es público; la respuesta puede traer datos). */
+function fluidaMedir_(b) {
+  b = b || {};
+  var adm = (adminsOp_() || []).filter(function (a) { return a.principal; })[0]; if (!adm) return { ok: false, error: 'sin principal' };
+  var textos = (Array.isArray(b.textos) && b.textos.length ? b.textos : ['probando', '¿Cómo va todo?']).slice(0, 4);
+  var out = textos.map(function (t, i) {
+    if (i) PETICION_T0_ = Date.now();   // cada vuelta mide desde su inicio
+    var r = calleRapida_({ email: adm.email }, { texto: String(t).slice(0, 300), especulativo: true, t_envio: i ? 0 : b.t_envio });
+    return { texto_largo: String(t).length, via: r.ms && r.ms.via, pasar: !!r.pasar, hablo: !!r.hablar, ms: r.ms };
+  });
+  return { ok: true, medidas: out };
 }

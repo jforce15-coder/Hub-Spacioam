@@ -21,7 +21,7 @@ var FLUIDA_VUELTAS_ = 2;        // vueltas del modelo rápido (leer y contestar)
 var FLUIDA_PALABRAS_ = 40;      // lo más largo que se dice (dos frases cortas)
 var FLUIDA_HISTORIA_ = 8;       // mensajes recientes del Chat con Alma que ve el modelo rápido (de las últimas 6 h)
 /* El prompt corto (el de siempre tiene ~40 000 caracteres y con él una charla tarda lo de una vuelta completa). */
-var FLUIDA_SISTEMA_ = 'Eres Alma, la asistente de Spacio AM (apartamentos de renta corta en Guatemala), hablando por voz con un administrador. ' +
+var FLUIDA_SISTEMA_ = 'Ahora hablas por voz con un administrador. ' +
   'Habla en español simple, cálida y directa, como en una plática: 1 o 2 frases cortas (25 palabras como mucho), sin listas, sin markdown, sin enlaces ni emojis. ' +
   'Para datos del negocio usa tus herramientas de leer y di solo lo que leíste; si el dato tiene hora, di de cuándo es. ' +
   'Si te pide HACER algo (enviar, escribir, programar, crear, cambiar, cancelar, guardar, avisar, llamar), si necesitas otra herramienta o si no estás segura, llama pasar_al_completo y no respondas. ' +
@@ -107,7 +107,8 @@ function calleRapida_(ses, b) {
 /* Una o dos vueltas del modelo rápido → { hablar } o { hablar: '', por }. */
 function fluidaModelo_(adm, texto, pedido, t0) {
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'EEEE d MMM yyyy, HH:mm');
-  var sys = FLUIDA_SISTEMA_ + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' (administrador principal)' : '') + '\nHOY: ' + hoy + ' (hora de Guatemala).';
+  var quien = ''; try { quien = almaIdentidad_() + '\n'; } catch (e) {}   // la identidad, de la fuente única (playbooks/alma.json)
+  var sys = quien + FLUIDA_SISTEMA_ + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' (administrador principal)' : '') + '\nHOY: ' + hoy + ' (hora de Guatemala).';
   if (typeof amanoBloque_ === 'function') { try { sys += amanoBloque_(adm, pedido) || ''; } catch (e) {} }
   /* La conversación reciente (Chat con Alma, últimas 6 h): así «¿me repites?» o «¿y mañana?» tienen sentido. */
   var corte = Date.now() - 6 * 3600000, msgs = [];

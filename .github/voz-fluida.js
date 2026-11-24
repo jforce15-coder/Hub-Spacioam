@@ -30,6 +30,7 @@ ctx.opFilas_ = () => [{ ts: new Date().toISOString(), de: 'yo', texto: '¿Quién
 ctx.instResponder_ = () => inst;
 ctx.instUsada_ = () => {};
 ctx.amanoBloque_ = () => '';
+ctx.almaIdentidad_ = () => 'Alma (de la fuente única).';
 ctx.epiSnap_ = () => ({});
 ctx.escalarNoPudo_ = t => /no tengo c[oó]mo/i.test(t) ? 'no tiene cómo' : '';
 ctx.agHerramientas_ = () => ['buscar_reservas', 'ver_agenda', 'enviar_whatsapp', 'programar_mensaje'].map(n => ({ name: n, input_schema: {} }));
@@ -62,7 +63,7 @@ inst = null;
 guardados = []; ia = []; respuestaIA = texto('Claro: te decía que hoy llegan dos huéspedes, Ana y Luis. ¿Quieres algo más? Puedo revisar la limpieza también y la agenda de mañana con todo el detalle que necesites para planear.');
 r = llamar({ texto: 'Perdón, ¿me repites?' });
 ok(r.ok && r.hablar && r.ms.via === 'rapida', '3 · contesta el modelo rápido');
-ok(ia[0].modelo === R('rapidoModelo_()') && ia[0].sys.length < 3000, '3 · con el modelo rápido y un prompt corto (' + ia[0].sys.length + ' caracteres)');
+ok(ia[0].modelo === R('rapidoModelo_()') && ia[0].sys.length < 3000 && ia[0].sys.indexOf('fuente única') >= 0, '3 · con el modelo rápido y un prompt corto (' + ia[0].sys.length + ' caracteres)');
 ok(ia[0].tools.indexOf('enviar_whatsapp') < 0 && ia[0].tools.indexOf('buscar_reservas') >= 0 && ia[0].tools.indexOf('pasar_al_completo') >= 0, '3 · solo herramientas de leer (y pasar_al_completo)');
 ok(r.hablar.split(/\s+/).length <= 40, '3 · la frase sale corta (' + r.hablar.split(/\s+/).length + ' palabras)');
 ok(ia[0].msgs.some(m => m.role === 'assistant') && ia[0].msgs.some(m => m.content === 'Perdón, ¿me repites?') && ia[0].msgs[0].content === '¿Quién llega hoy?', '3 · ve la conversación reciente');

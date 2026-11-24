@@ -56,6 +56,7 @@ const CASOS = [
   ['correo_respuesta', { asunto: 'Cotización de remodelación' }, ['Cotización de remodelación', 'Tus correos']],
   ['voz_uso_80', { pct: 85, usados: '850 mil', tope: '1000 mil', renueva: '30 de noviembre' }, ['85 %', '850 mil', '30 de noviembre', 'voz local']],
   ['voz_local', { voz: 'la voz gratis (Maricarmen)', renueva: '30 de noviembre' }, ['voz local', '30 de noviembre', 'voz gratis']],
+  ['voz_iphone', { veces: 3, motivo: 'la voz neural no está en el teléfono' }, ['3 veces', 'voz del iPhone', 'no está en el teléfono']],
   ['voz_hibrida_reporte', { enlace: 'https://hub.spacioam.com/alma/pagina.html?id=pgx&t=abc', usd: '42,10', agente: '990', hibrida: '170', llamadas: 30 }, ['voz híbrida', '42,10', '170', 'antes 990', 'pagina.html']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Pendientes']]
 ];

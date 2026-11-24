@@ -128,6 +128,10 @@ function avisoTexto_(tipo, d) {
     case 'voz_local': out = { titulo: 'Sigo con mi voz local',
       texto: 'Se acabaron los créditos de voz de ElevenLabs; sigo hablando contigo con mi voz local del teléfono.',
       datos: [d.voz ? lin('Voz', d.voz) : '', d.renueva ? 'Vuelvo a mi voz de siempre: el ' + d.renueva : 'Vuelvo a mi voz de siempre: cuando haya créditos', 'Qué falta: nada de tu parte'] }; break;
+    /* Voz local conversacional (vozlocal.js): la voz del iPhone habló más de una vez en 7 días (la neural falló o no está). */
+    case 'voz_iphone': out = { titulo: 'Mi voz local falló',
+      texto: 'Esta semana hablé ' + (d.veces || 2) + ' veces con la voz del iPhone porque mi voz local falló. Abre Alma con internet.',
+      datos: [d.motivo ? lin('Por qué', d.motivo) : '', 'Dónde ver: Ajustes → Voces locales', 'Qué falta: abrir la app con internet'] }; break;
     /* Voz híbrida (vozhibrida.js, #1012): la primera semana contra el agente completo, con su página de gráficas. */
     case 'voz_hibrida_reporte': out = { titulo: 'Así va la voz híbrida',
       texto: 'Ya va una semana con la voz híbrida: te dejo el reporte con gráficas del gasto, el ahorro y la calidad.',

@@ -98,5 +98,20 @@ ok(/'vozWeb', 'vozLocal'/.test(cupo) && /vozWeb vozLocal/.test(cupo), '8 · cuen
 const glos = fs.readFileSync(path.join(DIR, '..', 'docs', 'GLOSARIO.md'), 'utf8');
 ok(/\*\*Respaldo de voz local\*\*/.test(glos), '8 · «Respaldo de voz local» está en el glosario');
 
+/* 9. Voz local conversacional (24-nov-2026): la voz del iPhone solo de último recurso; si habla más de una vez en 7 días, Pendientes */
+mem = { ELEVENLABS_KEY: 'k' }; cache = {}; avisos = [];
+const ia = (l, ahora) => { ctx.L_ = l; ctx.A_ = ahora; return R('vozLocalIphoneAviso_(L_, A_)'); };
+const hace = d => new Date(Date.now() - d * D).toISOString();
+ok(!ia([{ evento: 'iphone', t: hace(1) }], Date.now()).avisar, '9 · una vez con la voz del iPhone: se anota, sin aviso');
+ok(ia([{ evento: 'iphone', t: hace(1), detalle: 'a' }, { evento: 'entra', t: hace(1) }, { evento: 'iphone', t: hace(0), detalle: 'la voz neural falló' }], Date.now()).avisar
+   && ia([{ evento: 'iphone', t: hace(1) }, { evento: 'iphone', t: hace(0), detalle: 'x' }], Date.now()).motivo === 'x', '9 · dos veces en 7 días: aviso, con el último motivo');
+ok(!ia([{ evento: 'iphone', t: hace(9) }, { evento: 'iphone', t: hace(0) }], Date.now()).avisar, '9 · lo de hace más de 7 días no cuenta');
+const ri = api({ evento: 'iphone', modo: 'llamada', detalle: 'la voz neural no está en el teléfono' });
+ok(ri.ok && JSON.parse(mem.VOZ_LOCAL_REGISTRO).slice(-1)[0].evento === 'iphone' && !avisos.length, '9 · la acción vozLocal anota el evento iphone (sin la frase)');
+api({ evento: 'iphone', modo: 'calle', detalle: 'la voz neural falló: Kokoro no pudo' }); api({ evento: 'iphone', modo: 'calle', detalle: 'otra' });
+ok(avisos.filter(a => a.tipo === 'voz_iphone').length === 1 && avisos[0].d.veces >= 2 && avisos[0].o.nivel === 2, '9 · más de una vez: un aviso a Juan en Pendientes (uno por día)');
+ok(/case 'voz_iphone'/.test(tx), '9 · el aviso tiene su texto humano (avisotexto.js)');
+ok(/\*\*Voz local conversacional\*\*/.test(glos), '9 · «Voz local conversacional» está en el glosario');
+
 if (fallo) process.exit(1);
 console.log('Respaldo de voz local: todo bien.');

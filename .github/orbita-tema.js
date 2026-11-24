@@ -135,7 +135,7 @@ const AJUSTES = [{ ts: AHORA0 - 2 * H, de: 'juan', texto: PIDIO }, { ts: AHORA0 
   ok(g && g.o.estado && /cupo_google/.test(g.nota), '5 · algo con herramienta (cupo_google): la contesta Alma con sus herramientas de leer');
   ok(X.orbitaEstadoPregunta_(JUAN, '¿Cómo va lo del cupo? Y súbele el tope a 200') === null && X.orbitaEstadoPregunta_(JUAN, 'Cámbiale el color al botón del inicio') === null && X.orbitaEstadoPregunta_(JUAN, '¿Qué tal si cambias el botón a azul?') === null,
     '5 · con algo que hacer, o sin pregunta de estado, no');
-  ok(/orbitaEstadoPregunta_\(adm, texto\)/.test(sacar(COD, 'opProcesar_')), '5 · opProcesar_ la revisa en el Hub, la app y WhatsApp');
+  ok(/orbitaEstadoPregunta_\(adm, texto[,)]/.test(sacar(COD, 'opProcesar_')), '5 · opProcesar_ la revisa en el Hub, la app y WhatsApp');
 }
 
 /* 6 · La notificación lleva el mismo id y la página lo manda. */

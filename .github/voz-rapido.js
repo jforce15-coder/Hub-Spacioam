@@ -424,7 +424,7 @@ const prepCaja = () => {
   ok(!h.ms.prep_salto && ['receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'micro', 'mf'].every((n) => k2.corrio.indexOf(n) >= 0) && h.ms.prep >= 16000,
     '9 · en el chat corren todos los pasos aunque tarden (' + h.ms.prep + ' ms) y quedan medidos');
   const lentos = JSON.parse(k2.c.cache.agprep_lentos || '{}');
-  ok(['receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'micro'].every((n) => lentos[n] >= 2000) && !('mf' in lentos), '9 · los pasos de contexto lentos quedan en la caché agprep_lentos: ' + Object.keys(lentos).join(', '));
+  ok(['receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'micro', 'mf'].every((n) => lentos[n] >= 2000), '9 · los pasos de contexto lentos quedan en la caché agprep_lentos: ' + Object.keys(lentos).join(', '));
   const v = k2.turno('llamada', true);
   ok(v.ms.prep < 3000 && v.ms.prep_salto.length === 7 && k2.corrio.join() === 'tema' && v.ms.via === 'rapido' && /Mariana/.test(v.r.respuesta),
     '9 · llamada con lecturas lentas ya medidas: prep ' + v.ms.prep + ' ms (menos de 3 s), salta ' + v.ms.prep_salto.join(', ') + ' y contesta igual');

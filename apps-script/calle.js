@@ -19,6 +19,15 @@
    el plazo se cuenta desde que el pedido llega al Hub (PETICION_T0_, la primera línea de doPost), no desde calle_, y el
    agente se corta CALLE_RESERVA_CORTE_ antes, porque dejarlo en segundo plano también tarda (guardarlo en la cola con su
    disparador, el tema, la fila del chat). ms.tras_corte dice cuánto tardó eso.
+   GUARDIA 24-NOV-2026 (voz de respaldo en conferencia: «¿en qué está trabajando el equipo?» oyó «toma un rato» a los
+   19 s): la reserva fija de 3,5 s no alcanzaba y lo de antes del agente no tenía tope en la calle. Ahora:
+     · la reserva aprende (calleReserva_): la más larga de los últimos 5 cortes (ms.tras_corte) más medio segundo, entre
+       CALLE_RESERVA_CORTE_ y CALLE_RESERVA_MAX_;
+     · más CALLE_LLEGADA_: lo que pasa fuera de doPost y que Juan igual espera (Apps Script despierta antes de la primera
+       línea y la respuesta vuelve por una redirección);
+     · lo de antes del agente se mide paso por paso desde opProcesar_ (ms.prep, ms.prep_det, ms.prep_salto) y lo opcional
+       se salta si no cabe (agPrep_, agente.js), como en la llamada; una pregunta de estado ya no lee la órbita tres veces
+       (orbitaContexto_ con el pedido ya leído) y, con prisa, ni la lee (estado_busca).
    NUNCA EN SILENCIO (Juan, 4-nov-2026): la app espera la respuesta 25 s; si no llega, Alma dice «No me llegó la respuesta,
    ¿me lo repites?» y el porqué queda en el diagnóstico. Por eso el audio se deja de pedir a los 20 s (CALLE_AUDIO_PLAZO_).
    audio: la frase con la voz de Alma (ElevenLabs, eleven_flash_v2_5). Si ElevenLabs tarda, el audio igual se manda (ya se
@@ -77,6 +86,19 @@
 var CALLE_PLAZO_ = 15000;          // el plazo duro de una frase (ms), desde que el pedido llegó al Hub
 var CALLE_RESERVA_CORTE_ = 3500;   // el agente se corta esto antes del plazo: pasar a segundo plano también tarda (cola, tema, chat)
 var PETICION_T0_ = 0;              // cuándo llegó el pedido a doPost (Código.js); 0 fuera de una petición
+var CALLE_RESERVA_MAX_ = 6000;     // la reserva aprendida no pasa de esto (un corte raro, como un candado ocupado, no deja al agente sin tiempo)
+var CALLE_LLEGADA_ = 1500;         // lo que Juan espera fuera de doPost: Apps Script despierta y la respuesta vuelve por la redirección
+/* La reserva para pasar a segundo plano: aprende de los últimos cortes (calleMs_ guarda ms.tras_corte en la caché). */
+function calleReserva_() {
+  var l = []; try { l = JSON.parse(CacheService.getScriptCache().get('calle_tras_corte') || '[]') || []; } catch (e) {}
+  var mayor = l.length ? Math.max.apply(null, l.map(Number).filter(function (n) { return n >= 0; }).concat([0])) + 500 : 0;
+  return CALLE_LLEGADA_ + Math.min(CALLE_RESERVA_MAX_, Math.max(CALLE_RESERVA_CORTE_, mayor));
+}
+function calleReservaAprender_(ms) {
+  if (!(ms >= 0)) return;
+  try { var c = CacheService.getScriptCache(), l = []; try { l = JSON.parse(c.get('calle_tras_corte') || '[]') || []; } catch (e) {}
+    l.push(Math.round(ms)); c.put('calle_tras_corte', JSON.stringify(l.slice(-5)), 21600); } catch (e) {}
+}
 var CALLE_AUDIO_PLAZO_ = 20000;    // con más de esto desde que llegó el pedido ya no se pide el audio (la app espera 25 s y dice «No me llegó la respuesta…»)
 var CALLE_VOZ_MAX_ = 400;          // calleVoz: lo más largo que se convierte en voz (caracteres)
 var CALLE_PALABRAS_ = 20;          // lo más largo que se dice al oído (avisos y errores)
@@ -123,13 +145,13 @@ function calle_(ses, b) {
     if (!jz.es) { ms.via = 'juez del aviso'; ms.motivo = 'no respondía al aviso: ' + jz.por; return { ok: true, hablar: '', conversar: false, silencio: true, por: jz.por, ms: calleMs_(t0, tA, ms, 0) }; }
   }
   if (!out) {
-    AGENTE_PLAZO_ = t0 + CALLE_PLAZO_ - CALLE_RESERVA_CORTE_; AGENTE_PEDIDO_ = texto; AGENTE_APP_ = true;   // viene de la app de Alma
+    AGENTE_PLAZO_ = t0 + CALLE_PLAZO_ - calleReserva_(); AGENTE_PEDIDO_ = texto; AGENTE_APP_ = true;   // viene de la app de Alma
     if (!b.persona && b.alter) b.persona = b.alter;   // la app de Alma manda alter: "maricarmen" (alma-app #109); persona, la de #671
     AGENTE_PLAZO_PRIMERA_ = true; AGENTE_RAPIDO_ = true; AG_MS_ = ms; IDENTIDAD_VOZ_ = typeof identidadVozDe_ === 'function' ? identidadVozDe_(b.persona, adm) : '';   // Maricarmen: su nombre solo en la voz (identidad.js); el plazo también antes de la primera vuelta; el camino rápido de la voz (rapido.js)
     WEEBO_ALTER_ = maricarmenAlter_({ alter: b.persona }, esAdminPrincipal_(adm));   // Maricarmen (maricarmen.js): el alter ego de Alma, Weebo 3
     try { r = b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', []); }
     catch (e) { console.error('calle_: ' + (e.stack || e)); r = { ok: false, error: String(e) }; }
-    finally { AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; }
+    finally { AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, ms: calleMs_(t0, tA, ms, 0) };
     out = calleRespuesta_(adm, r);
   }
@@ -155,7 +177,8 @@ function calleMs_(t0, tA, ms, voz) {
   if (ms) {
     o.ia = ms.ia || 0; o.vueltas = ms.n || 0; o.herr = ms.herr || 0; o.resto = Math.max(0, o.agente - o.ia - o.herr);   // resto: hojas, Epi y lo demás
     if (ms.via) o.via = String(ms.via); if (ms.motivo) o.motivo = String(ms.motivo).slice(0, 80);
-    if (ms.corte) o.tras_corte = Math.max(0, Date.now() - ms.corte - voz);   // pasar a segundo plano: lo que tardó después del corte
+    if (ms.corte) { o.tras_corte = Math.max(0, Date.now() - ms.corte - voz); calleReservaAprender_(o.tras_corte); }   // pasar a segundo plano: lo que tardó después del corte (y la reserva aprende)
+    if (ms.prep != null) { o.prep = ms.prep; if (ms.prep_det) o.prep_det = ms.prep_det; if (ms.prep_salto) o.prep_salto = ms.prep_salto; }   // lo de antes del modelo, paso por paso (agente.js)
   }
   try { console.log('calle ms ' + JSON.stringify(o)); } catch (e) {}
   return o;

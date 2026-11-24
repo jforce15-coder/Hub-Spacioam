@@ -15,7 +15,11 @@
    7. vozClaudio dice por qué no hay conversación en una palabra (no_principal · sin_agente · sin_url);
    8. guardia 20-nov-2026 (Maricarmen, 18-20 s para oír «toma un rato»): el plazo se cuenta desde que el pedido llegó a
       doPost (PETICION_T0_) y el agente se corta con reserva para pasar a segundo plano; con un corte lento de verdad
-      (opProcesar_ y el bucle reales, cola y hojas que tardan), Juan oye la respuesta antes de los 15 s.
+      (opProcesar_ y el bucle reales, cola y hojas que tardan), Juan oye la respuesta antes de los 15 s;
+   9. guardia 24-nov-2026 (voz de respaldo en conferencia, «¿en qué está trabajando el equipo?»: 19 s): con opProcesar_,
+      opAgente_ y orbitaEstadoPregunta_ reales, una órbita lenta, pasos de prep lentos y un corte que tarda más que la
+      reserva, Juan oye «sigo en eso» antes de 15 s contados desde la app (con CALLE_LLEGADA_), la órbita se lee una vez
+      como mucho, la reserva aprende del corte y ms trae prep_det.
    node .github/calle-rapida.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -164,7 +168,7 @@ function calleCaja(o) {
   const llego = Date.now() - 2500; X.PETICION_T0_ = llego;
   X.calle_({ email: 'juan@x' }, { texto: 'Revisa quién llega hoy' });
   const p = c.procesados[0] || {};
-  ok(p.plazo === llego + X.CALLE_PLAZO_ - X.CALLE_RESERVA_CORTE_, '8 · el plazo cuenta desde que llegó el pedido a doPost, no desde calle_');
+  ok(p.plazo === llego + X.CALLE_PLAZO_ - X.CALLE_LLEGADA_ - X.CALLE_RESERVA_CORTE_, '8 · el plazo cuenta desde que llegó el pedido a doPost, no desde calle_ (con lo de fuera de doPost y la reserva)');
   const c2 = calleCaja(); c2.X.PETICION_T0_ = Date.now() - 120000; c2.X.calle_({ email: 'juan@x' }, { texto: 'Revisa quién llega hoy' });
   ok((c2.procesados[0] || {}).plazo > Date.now() + 5000, '8 · un PETICION_T0_ viejo (otra ejecución) no cuenta'); }
 
@@ -191,5 +195,46 @@ function calleCaja(o) {
   ok(r.ok && r.seguira === true, '8 · un pedido largo de Maricarmen (voz de respaldo) pasa a segundo plano');
   ok(total <= 15000, '8 · y Juan oye «sigo en eso» a los ' + (total / 1000).toFixed(1) + ' s de que llegó el pedido (15 s como mucho; el 20-nov eran 18-20)');
   ok(r.ms && r.ms.tras_corte > 0, '8 · la respuesta dice cuánto tardó pasar a segundo plano (ms.tras_corte: ' + (r.ms && r.ms.tras_corte) + ' ms)'); }
+
+/* 9 · guardia 24-nov-2026: voz de respaldo en conferencia, pregunta del equipo, órbita lenta y corte más lento que la reserva */
+function caso9(X, reloj) {
+  Object.assign(X, {
+    chatSesAdm_: () => JUAN, esAdminPrincipal_: () => true, calleClaudio_: () => false, guiaPideCamino_: () => false, calleCharla_: () => '',
+    identidadVozDe_: () => '', maricarmenAlter_: () => '', maricarmenVozPedida_: () => false,
+    decisionDesdeChat_: () => null, chatBorradorTurno_: () => null, socioDatosEnMensaje_: () => { reloj.avanza(300); return ''; }, ppNota_: () => { reloj.avanza(900); return ''; }, opNotaNumeros_: () => '',
+    opAgenteActivo_: () => true, adminsOp_: () => [JUAN], opFilas_: () => { reloj.avanza(800); return []; }, ahora_: () => new Date(0), CFG: { TZ: 'America/Guatemala', MODELO_REDACTOR: 'm' },
+    opGuardar_: (a, de) => { reloj.avanza(700); return { id: 'op' + de, ts: new Date(0).toISOString(), de, acciones: [] }; },
+    orbitaExplicar_: () => { reloj.orb++; reloj.avanza(2500); return { ok: true, pedidos: [{ id: 'ob1', nombre: 'Equipo A', estado: 'en_curso', que_falta: 'Nada' }, { id: 'ob2', nombre: 'Equipo B', estado: 'listo', que_falta: 'Nada' }] }; },
+    orbitaTema_: () => '', temaNombreCorto_: () => 'trabajando el equipo',
+    temaCerrarTurno_: () => { reloj.avanza(2000); return ''; }, vozTrabajando_: () => { reloj.avanza(300); },
+    vozSeguirGuardar_: () => { reloj.avanza(2800); return 'sg1'; },
+    maricarmenTurno_: () => null, temaTurno_: () => { reloj.avanza(600); return null; }, amanoSentir_: () => reloj.avanza(1000), recetaIntentar_: () => { reloj.avanza(1000); return null; },
+    instAgente_: () => { reloj.avanza(1000); return null; }, weeboBloque_: () => { reloj.avanza(1000); return ''; }, adaptBloque_: () => { reloj.avanza(1000); return ''; },
+    encValores_: () => { reloj.avanza(1000); return {}; }, encargosTexto_: () => '', encargosPedidosTexto_: () => '', audienciaDe_: () => 'principal',
+    agHerramientas_: () => { reloj.avanza(200); return []; }, secretariaPrompt_: () => { reloj.avanza(300); return 'sys'; }, chatClasificarRegla_: () => '',
+    temaBloque_: () => { reloj.avanza(1000); return ''; }, amanoBloque_: () => { reloj.avanza(1000); return ''; }, microBloque_: () => { reloj.avanza(1000); return ''; },
+    mfBloque_: () => { reloj.avanza(1000); return ''; }, mfCalle_: () => reloj.avanza(200), imgBloque_: () => null,
+    rapidoIntentar_: () => null, recetaAprender_: () => {},
+    microSacarEtiqueta_: t => ({ texto: t, micro: '' }), claudeNivelSacarEtiqueta_: t => ({ texto: t, nivel: '' }), chatSacarEtiqueta_: t => ({ texto: t, esfera: '', subcategoria: '' }), temaSacarEtiqueta_: t => ({ texto: t, tag: null }), tvCandidataTema_: () => {},
+    claudeTools_: () => { reloj.avanza(5000); return { content: [{ type: 'tool_use', id: 't' + reloj.t, name: 'pedidos_en_orbita', input: {} }], stop_reason: 'tool_use' }; },
+    agEjecutar_: () => { reloj.avanza(2000); return { ok: true }; }, agMsHerr_: () => {}, agHerrTarda_: () => 2500
+  });
+}
+{ const { X } = caja(); const reloj = { t: 2e12, orb: 0, avanza(ms) { this.t += ms; } };
+  const RD = function () {}; RD.now = () => reloj.t; X.Date = RD;
+  caso9(X, reloj);
+  const pedir = () => { reloj.orb = 0; const app = reloj.t; X.PETICION_T0_ = reloj.t + 1000; reloj.avanza(1000 + 300);   // Apps Script despierta (1 s) y la sesión
+    const r = X.calle_({ email: 'juan@x' }, { texto: '¿En qué está trabajando el equipo?', sin_audio: true }); reloj.avanza(500);   // la redirección de vuelta
+    return { r, app: (reloj.t - app) / 1000 }; };
+  const a = pedir();
+  ok(a.r.ok && a.r.seguira === true, '9 · «¿en qué está trabajando el equipo?» con la voz de respaldo pasa a segundo plano');
+  ok(reloj.orb <= 1, '9 · la pregunta de estado lee la órbita una vez como mucho (eran tres: ' + reloj.orb + ')');
+  ok(a.r.ms && a.r.ms.prep_det && 'filas' in a.r.ms.prep_det && 'guardar' in a.r.ms.prep_det && Array.isArray(a.r.ms.prep_salto) && a.r.ms.prep_salto.length > 0,
+    '9 · ms trae prep, prep_det (desde opProcesar_) y lo que se saltó (' + ((a.r.ms && a.r.ms.prep_salto) || []).join(', ') + ')');
+  ok(a.app <= 15, '9 · el primer pedido, con un corte más lento que la reserva fija: «sigo en eso» a los ' + a.app.toFixed(1) + ' s en la app (15 como mucho; el 24-nov, 19.1)');
+  const b = pedir();
+  ok(b.r.seguira === true && b.app <= 15, '9 · el siguiente, con la reserva ya aprendida (' + (X.calleReserva_() / 1000).toFixed(1) + ' s): ' + b.app.toFixed(1) + ' s en la app');
+  ok(X.calleReserva_() <= X.CALLE_LLEGADA_ + X.CALLE_RESERVA_MAX_ && X.calleReserva_() >= X.CALLE_LLEGADA_ + X.CALLE_RESERVA_CORTE_, '9 · la reserva aprendida queda entre la fija y el tope');
+  ok(X.AG_PREP_ === null, '9 · el cronómetro de prep se apaga al terminar (no se cuela en otro turno)'); }
 
 process.exit(fallo);

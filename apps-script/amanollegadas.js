@@ -93,7 +93,7 @@ function amlsArmar_(filas) {
   var ficha = function (r) {
     var cod = s_(r.code).toUpperCase(), nom = [s_(r.guest_first_name), s_(r.guest_last_name)].join(' ').trim();
     var u = uuid(r), vivo = null; try { vivo = u && vivos['agest_' + u.slice(-40)] ? JSON.parse(vivos['agest_' + u.slice(-40)]) : null; } catch (e) {}
-    var est = avisos[cod] || (vivo && vivo.estado) || agEstadoHoja_(r);
+    var est = avisos[cod] || (vivo && vivo.estado) || agEstadoHoja_({ status: s_(r.status) || s_(r.reservation_status) });   // la hoja trae reservation_status, no status (robot amano_llegadas, 24-nov-2026)
     return { huesped: nom || 'Sin nombre', nombre: (s_(r.guest_first_name).trim().split(/\s+/)[0] || nom.split(' ')[0] || 'Sin nombre'), propiedad: s_(r.property_name), codigo: cod,
       entrada: fecha_(r.checkin_date), salida: fecha_(r.checkout_date), estado: est,
       registro: /complet/i.test(s_(r.status_form)) || forms.indexOf(cod) >= 0 ? 'completo' : 'pendiente',

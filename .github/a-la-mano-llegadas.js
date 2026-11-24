@@ -26,6 +26,7 @@ const RESERVAS = [
   { code: 'HMAAAA0004', guest_first_name: 'Pedro', guest_last_name: 'Sale', property_name: 'Edificio D 404', checkin_date: AYER, checkout_date: HOY, status: 'accepted', hora_salida: '11 am' },
   { code: 'HMAAAA0005', guest_first_name: 'Sofía', guest_last_name: 'Aviso', property_name: 'Edificio E 505', checkin_date: MAN, checkout_date: '2026-11-28', status: 'accepted' },
   { code: 'HMAAAA0006', guest_first_name: 'Tomás', guest_last_name: 'Vivo', property_name: 'Edificio F 606', checkin_date: MAN, checkout_date: '2026-11-29', status: 'accepted', reservation_uuid: 'uuid-vivo-6' },
+  { code: 'HMAAAA0008', guest_first_name: 'Nora', guest_last_name: 'Columna', property_name: 'Edificio H 808', checkin_date: HOY, checkout_date: MAN, reservation_status: 'cancelled' },
   { code: 'HMAAAA0007', guest_first_name: 'Rita', guest_last_name: 'Lejos', property_name: 'Edificio G 707', checkin_date: '2026-12-10', checkout_date: '2026-12-12', status: 'accepted' }
 ];
 
@@ -74,7 +75,7 @@ const JUAN = { email: 'juan@ejemplo.com', nombre: 'Juan', principal: true, tels:
   X.amlsSucio_('HMAAAA0005', { estado: 'cancelled' });                                                 // un aviso de Hospitable
   const p = X.amlsArmar_(), h = p.dias[HOY], m = p.dias[MAN];
   ok(p.clave === 'llegadas_salidas' && p.de && p.hoy === HOY && Object.keys(p.dias).join() === HOY + ',' + MAN, '1 · el paquete trae hoy y mañana y de cuándo es');
-  ok(h.llegadas.map((x) => x.nombre).join() === 'Ana,Luis', '1 · hoy llegan Ana y Luis (la cancelada en la hoja no cuenta; nombre de pila)');
+  ok(h.llegadas.map((x) => x.nombre).join() === 'Ana,Luis', '1 · hoy llegan Ana y Luis (las canceladas en la hoja, en status o en reservation_status, no cuentan; nombre de pila)');
   const ana = h.llegadas[0], luis = h.llegadas[1];
   ok(ana.propiedad === 'Edificio A 101' && ana.hora === '3:30 p. m.' && ana.registro === 'completo' && ana.pago === 'pagado' && ana.canal === 'airbnb', '1 · Ana: propiedad, hora, registro, pago y canal');
   ok(luis.registro === 'pendiente' && luis.canal === 'booking' && luis.hora === '' && luis.pago === '', '1 · Luis: registro pendiente, canal de la hoja, sin hora ni pago inventados');

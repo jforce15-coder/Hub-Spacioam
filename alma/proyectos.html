@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Proyectos · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Registro de proyectos (Juan, 24-nov-2026: «Quiero un listado en conjunto de proyectos donde tanto tú como Claudio sepan
+     dónde están los archivos y qué falta… no tengo visibilidad»). Una sola lista: lo de Claudio de la app y lo que anotan
+     las sesiones de Claude Code (hoja ALMA_MICROPROYECTOS, apps-script/registro.js, acción «proyectosVer»). Arriba lo que
+     espera tu decisión; después por esfera → área → proyecto, con su estado, qué falta, quién espera y sus enlaces.
+     Solo el administrador principal. Estilo claro, como el chat nuevo (ds/chat.css). -->
+<style>
+  :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --tenue: #8A8A8A; --linea: #EEEEEE;
+    --acento: #E66A0E; --acento-t: #9A4A0B; --acento-f: #FFF4EA;
+    --ok: #3D6B52; --ok-f: #E8F2ED; --info: #3B6691; --info-f: #E8EDF3; --mal: #B03A2E; --mal-f: #F7E7E4; --gris-f: #F1EFEC;
+    --sombra: 0 2px 6px rgba(0,0,0,.04), 0 10px 32px rgba(0,0,0,.08); --ease: cubic-bezier(.23,1,.32,1); --ancho: 880px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); }
+  body { color: var(--tinta); font: 15px/1.5 Montserrat, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+  .cab { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1px solid var(--linea); padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  .cab-in { max-width: var(--ancho); margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--alt); display: grid; place-items: center; color: var(--tinta); text-decoration: none; cursor: pointer; transition: transform 140ms var(--ease); }
+  .redondo:active { transform: scale(.94); }
+  .redondo svg { width: 20px; height: 20px; }
+  .tit { flex: 1; min-width: 0; }
+  .tit b { display: block; font: 600 17px/1.2 Montserrat, sans-serif; }
+  .tit small { display: block; margin-top: 2px; font-size: 12px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  main { max-width: var(--ancho); margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .filtros { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .fil { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #DDDDDD; background: #fff; font: 500 12.5px Montserrat, sans-serif; cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
+  .sep { flex: none; width: 1px; margin: 6px 2px; background: #DDDDDD; }
+  .fil[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+
+  h2 { margin: 22px 0 10px; display: flex; align-items: baseline; gap: 8px; font: 600 12px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
+  h2 .n { font-weight: 500; letter-spacing: .04em; color: var(--tenue); }
+  h2 .pt { width: 8px; height: 8px; border-radius: 50%; background: var(--esf, #B9A493); align-self: center; }
+  .espera h2 { color: var(--acento-t); }
+  h3 { margin: 14px 0 6px; font: 600 13px Montserrat, sans-serif; color: var(--tinta); }
+  h3 small { font-weight: 500; color: var(--tenue); }
+
+  .grupo { border-radius: 18px; background: #fff; box-shadow: var(--sombra); padding: 2px 16px; }
+  .pj { padding: 14px 0; border-bottom: 1px solid var(--linea); scroll-margin-top: 90px; }
+  .pj:last-child { border-bottom: 0; }
+  .pj.marca { animation: marca 1.6s var(--ease) 1; }
+  @keyframes marca { 0%, 40% { background: var(--acento-f); } 100% { background: transparent; } }
+  .pj-f { display: flex; gap: 10px; align-items: flex-start; }
+  .pj-n { flex: 1; min-width: 0; font: 600 14.5px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
+  .pj-r { display: block; margin-top: 1px; font: 500 11px/1.3 Montserrat, sans-serif; color: var(--tenue); }
+  .pil { flex: none; font: 600 10.5px Montserrat, sans-serif; padding: 4px 10px; border-radius: 999px; background: var(--gris-f); color: var(--suave); white-space: nowrap; }
+  .pil[data-e="espera a Juan"] { background: var(--acento-f); color: var(--acento-t); box-shadow: inset 0 0 0 1px rgba(230,106,14,.35); }
+  .pil[data-e="en trabajo"], .pil[data-e="espera a Claudio"] { background: var(--info-f); color: var(--info); }
+  .pil[data-e="listo"], .pil[data-e="unido"] { background: var(--ok-f); color: var(--ok); }
+  .pil[data-e="bloqueado"] { background: var(--mal-f); color: var(--mal); }
+  .falta { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--tinta); overflow-wrap: anywhere; }
+  .falta b { font-weight: 600; color: var(--suave); }
+  .meta { margin-top: 6px; font-size: 11.5px; color: var(--tenue); }
+  .meta .q { color: var(--tinta); font-weight: 600; }
+  .meta .q.juan { color: var(--acento-t); }
+  .enl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .enl a { min-height: 30px; display: inline-flex; align-items: center; gap: 5px; padding: 0 11px; border-radius: 999px; background: var(--alt); color: var(--tinta); text-decoration: none; font: 500 12px Montserrat, sans-serif; transition: background-color .2s ease; }
+  .enl a:hover { background: #ECEAE6; }
+  .enl svg { width: 12px; height: 12px; }
+
+  .espera .grupo { box-shadow: inset 0 0 0 1.5px rgba(230,106,14,.55), var(--sombra); }
+  .vacio { margin: 40px 0; text-align: center; }
+  .vacio h1 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; }
+  .vacio p { margin: 0 auto; max-width: 44ch; color: var(--suave); font-size: 14px; }
+  .aviso { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--mal-f); color: var(--mal); font-size: 13px; }
+  .cargando { margin: 30px 0; display: grid; gap: 12px; }
+  .cargando i { display: block; height: 64px; border-radius: 16px; background: linear-gradient(90deg, #F4F3F1, #FAF9F7, #F4F3F1); background-size: 200% 100%; animation: brillo 1.4s ease-in-out infinite; }
+  @keyframes brillo { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .cargando i, .pj.marca { animation: none; } .redondo:active { transform: none; } }
+  @media (min-width: 900px) { .pj-f { align-items: center; } }
+</style>
+</head>
+<body>
+<header class="cab"><div class="cab-in">
+  <a class="redondo" href="inicio.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="tit"><b>Proyectos</b><small id="sub">Lo de Claudio y lo de las sesiones de Claude Code</small></div>
+  <button type="button" class="redondo" id="b-recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+</div></header>
+<main id="main" aria-busy="true">
+  <nav class="filtros" id="filtros" aria-label="Filtros"></nav>
+  <div id="cuerpo"><div class="cargando" aria-hidden="true"><i></i><i></i><i></i></div></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  var ESF_COLOR = { proposito: "#E9826A", relaciones: "#D98BA5", finanzas: "#8FB38C", health: "#7FA7C9", comunidad: "#C9A45C", espiritualidad: "#A08BC9" };
+  var QUIEN = { Juan: "Juan", Claudio: "Claudio", "sesión": "la sesión", externo: "algo de fuera" };
+  var ESTADO = { "espera a Juan": "Espera tu decisión", "en trabajo": "En trabajo", "espera a Claudio": "Espera a Claudio", "espera externa": "Espera", bloqueado: "Bloqueado", "en pausa": "En pausa", listo: "Listo", unido: "Unido", cerrado: "Cerrado" };
+  var F = { todos: false, quien: "" };
+  try { var g = JSON.parse(localStorage.getItem("sa_proy_filtro") || "{}"); if (g && typeof g === "object") { F.todos = !!g.todos; F.quien = String(g.quien || ""); } } catch (e) {}
+  var DATOS = null;
+
+  function pedir(accion, extra) {
+    if (window.ALMA_PROYECTOS) return Promise.resolve(window.ALMA_PROYECTOS(accion, extra || {}));   // para probar la página con datos de ejemplo
+    var ses = window.SASesion && SASesion.leer && SASesion.leer();
+    if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
+    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+  }
+  function hace(ts, ahora) {
+    if (!ts) return ""; var m = Math.round(((ahora || Date.now()) - ts) / 60000);
+    return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? " día" : " días");
+  }
+  var IC_ENL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  function fila(p, conRuta, ahora) {
+    var f = el("article", "pj"); f.id = "p-" + p.id;
+    var c = el("div", "pj-f"), n = el("div", "pj-n");
+    n.appendChild(document.createTextNode(p.nombre));
+    if (conRuta) n.appendChild(el("span", "pj-r", p.esfera + " › " + p.area));
+    c.appendChild(n);
+    var pil = el("span", "pil", ESTADO[p.estado] || p.estado); pil.setAttribute("data-e", p.estado); c.appendChild(pil);
+    f.appendChild(c);
+    if (p.que_falta) { var q = el("p", "falta"); q.appendChild(el("b", "", "Falta: ")); q.appendChild(document.createTextNode(p.que_falta)); f.appendChild(q); }
+    var meta = el("div", "meta");
+    if (p.quien_espera) { meta.appendChild(document.createTextNode("Espera a ")); meta.appendChild(el("span", "q" + (p.quien_espera === "Juan" ? " juan" : ""), p.quien_espera === "Juan" ? "ti" : (QUIEN[p.quien_espera] || p.quien_espera))); meta.appendChild(document.createTextNode(" · ")); }
+    meta.appendChild(document.createTextNode((p.origen === "sesion_claude_code" ? "Sesión de Claude Code" : "Claudio de la app") + (p.actualizado ? " · " + hace(p.actualizado, ahora) : "")));
+    f.appendChild(meta);
+    if ((p.donde || []).length) {
+      var e = el("div", "enl");
+      p.donde.forEach(function (d) { var a = el("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener"; a.innerHTML = IC_ENL; a.appendChild(document.createTextNode(d.t)); e.appendChild(a); });
+      f.appendChild(e);
+    }
+    return f;
+  }
+  function filtrar(l) { return F.quien ? l.filter(function (p) { return p.quien_espera === F.quien; }) : l; }
+  function pintarFiltros() {
+    var nav = $("filtros"); nav.textContent = "";
+    function chip(txt, activo, fn) { var b = el("button", "fil", txt); b.type = "button"; b.setAttribute("aria-pressed", activo ? "true" : "false"); b.onclick = fn; nav.appendChild(b); }
+    chip("Abiertos", !F.todos, function () { if (F.todos) { F.todos = false; guardar(); cargar(); } });
+    chip("Con lo cerrado", F.todos, function () { if (!F.todos) { F.todos = true; guardar(); cargar(); } });
+    nav.appendChild(el("span", "sep"));
+    [["", "Todos"], ["Juan", "Esperan por ti"], ["Claudio", "Claudio"], ["sesión", "Sesión"], ["externo", "De fuera"]].forEach(function (q) {
+      chip(q[1], F.quien === q[0], function () { F.quien = q[0]; guardar(); pintar(); });
+    });
+  }
+  function guardar() { try { localStorage.setItem("sa_proy_filtro", JSON.stringify(F)); } catch (e) {} }
+  function pintar() {
+    pintarFiltros();
+    var cu = $("cuerpo"); cu.textContent = ""; $("main").setAttribute("aria-busy", "false");
+    var j = DATOS; if (!j) return;
+    if (!j.ok) { cu.appendChild(el("p", "aviso", j.error || "No pude leer los proyectos.")); return; }
+    var ahora = j.ahora || Date.now(), espera = filtrar(j.espera || []);
+    $("sub").textContent = (j.total || 0) + (F.todos ? " proyectos" : " abiertos") + " · " + (j.espera || []).length + ((j.espera || []).length === 1 ? " espera tu decisión" : " esperan tu decisión");
+    if (espera.length) {
+      var s = el("section", "espera"), h = el("h2"); h.appendChild(document.createTextNode("Esperan tu decisión")); h.appendChild(el("span", "n", String(espera.length))); s.appendChild(h);
+      var gq = el("div", "grupo"); espera.forEach(function (p) { gq.appendChild(fila(p, true, ahora)); }); s.appendChild(gq); cu.appendChild(s);
+    }
+    var hay = false, wrap = el("div", "esferas");
+    (j.esferas || []).forEach(function (e) {
+      var areas = (e.areas || []).map(function (a) { return { area: a.area, proyectos: filtrar(a.proyectos || []).filter(function (p) { return F.quien || !(p.quien_espera === "Juan" && p.estado !== "unido" && p.estado !== "cerrado"); }) }; }).filter(function (a) { return a.proyectos.length; });
+      if (!areas.length) return; hay = true;
+      var s = el("section"), h = el("h2"); h.style.setProperty("--esf", ESF_COLOR[e.k] || "#B9A493");
+      h.appendChild(el("span", "pt")); h.appendChild(document.createTextNode(e.esfera)); h.appendChild(el("span", "n", String(areas.reduce(function (n, a) { return n + a.proyectos.length; }, 0)))); s.appendChild(h);
+      areas.forEach(function (a) {
+        var h3 = el("h3"); h3.appendChild(document.createTextNode(a.area + " ")); h3.appendChild(el("small", "", "· " + a.proyectos.length)); s.appendChild(h3);
+        var gr = el("div", "grupo"); a.proyectos.forEach(function (p) { gr.appendChild(fila(p, false, ahora)); }); s.appendChild(gr);
+      });
+      wrap.appendChild(s);
+    });
+    if (hay) cu.appendChild(wrap);
+    if (!espera.length && !hay) { var v = el("div", "vacio"); v.appendChild(el("h1", "", "Nada por aquí")); v.appendChild(el("p", "", F.quien ? "No hay proyectos con ese filtro." : "No hay proyectos abiertos. Lo que pidas a Claudio o hagamos en una sesión aparece aquí.")); cu.appendChild(v); }
+    var ancla = decodeURIComponent((location.hash || "").slice(1));
+    if (ancla) { var x = document.getElementById("p-" + ancla); if (x) { x.classList.add("marca"); try { x.scrollIntoView({ block: "center" }); } catch (e) {} } }
+  }
+  function cargar() {
+    $("main").setAttribute("aria-busy", "true");
+    return pedir("proyectosVer", { todos: F.todos }).then(function (j) { DATOS = j || { ok: false }; pintar(); });
+  }
+  $("b-recargar").onclick = cargar;
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) cargar(); });
+  pintarFiltros(); cargar();
+})();
+</script>
+</body>
+</html>

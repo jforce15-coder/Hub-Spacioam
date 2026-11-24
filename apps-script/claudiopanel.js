@@ -80,6 +80,8 @@ function claudioPanelArmar_(adm, spec) {
   var t = spec.vista === 'trabajo' ? claudioTrabajoBuscar_(l, spec.foco) : null;
   var p = t ? claudioPanelTrabajo_(t, l) : claudioPanelLista_(l);
   p.tipo = 'claudio'; p.iniciales = 'C';
+  /* A · la lista: abajo, el Registro de proyectos (lo que espera la decisión de Juan; registro.js) con su enlace. */
+  if (p.vista === 'lista') { try { var pj = regResumen_(adm); if (pj.abiertos) p.proyectos = pj; } catch (e) { console.error('claudioPanel proyectos: ' + e); } }
   if (!prs) p.aviso = 'GitHub no respondió: las revisiones pueden estar atrasadas.';
   /* Las acciones que Claudio le dejó a Juan (claudioacciones.js): arriba del panel, con su botón. */
   try { var acc = claudioAccPendientes_(adm.email).slice(-3).map(claudioAccVista_); if (acc.length) p.acciones = acc; } catch (e) { console.error('claudioPanel acciones: ' + e); }

@@ -17,7 +17,7 @@
    los ajustes lo heredan salvo que Juan o Alma digan otro, y la tarjeta lo muestra como chip. Filas viejas: complejo.
    «Súbelo» (microSubir_) vuelve a mandar el más reciente como complejo, con su historial, como ajuste del mismo. */
 
-var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id'];   // tema_id: temas.js (#526)
+var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde'];   // tema_id: temas.js (#526); esfera…donde: Registro de proyectos (registro.js; Juan, 24-nov-2026)
 var MICRO_ABIERTO_DIAS_ = 7;   // un microproyecto unido o cerrado sigue «abierto» para ajustes 7 días
 var MICRO_ESTADOS_ = { trabajo: 'en trabajo', pregunta: 'Claude pregunta', listo: 'listo para unir', unido: 'unido', cerrado: 'cerrado' };
 var MICRO_VACIAS_ = ('para como esta este esto estos estas tambien ademas cuando donde porque quiero quieres puedes puede ' +
@@ -33,7 +33,7 @@ function microHoja_() {
 }
 function microDe_(r, fila) {
   var o = { fila: fila }; MICRO_CAB_.forEach(function (k, j) { o[k] = r[j]; });
-  ['id', 'nombre', 'estado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ultima_pregunta', 'unido', 'tema_id'].forEach(function (k) { o[k] = String(o[k] == null ? '' : o[k]); });
+  ['id', 'nombre', 'estado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ultima_pregunta', 'unido', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde'].forEach(function (k) { o[k] = String(o[k] == null ? '' : o[k]); });
   try { o.ajustes = JSON.parse(String(o.ajustes || '[]')) || []; } catch (e) { o.ajustes = []; }
   try { o.opciones = JSON.parse(String(o.opciones || '[]')) || []; } catch (e) { o.opciones = []; }
   o.parte = Number(o.parte) || 1;
@@ -41,21 +41,27 @@ function microDe_(r, fila) {
   o.creado = Number(o.creado) || 0; o.actualizado = Number(o.actualizado) || o.creado;
   return o;
 }
-function microFilas_() {
+/* La hoja guarda los microproyectos de Claudio de la app y los proyectos que anota una sesión de Claude Code (origen
+   «sesion_claude_code», registro.js). Lo de Claudio (unir, temas, Pendientes, el panel) usa microFilas_(), que deja
+   fuera lo de las sesiones: esas filas no son pedidos para Claudio y nunca reciben ajustes de la app. Todas: (true). */
+function microFilas_(todas) {
   var sh = microHoja_(), n = sh.getLastRow(); if (n < 2) return [];
   var ini = Math.max(2, n - 299);   // los últimos 300 bastan: lo viejo ya se cerró
-  return sh.getRange(ini, 1, n - ini + 1, MICRO_CAB_.length).getValues().map(function (r, i) { return microDe_(r, ini + i); });
+  var l = sh.getRange(ini, 1, n - ini + 1, MICRO_CAB_.length).getValues().map(function (r, i) { return microDe_(r, ini + i); });
+  return todas === true ? l : l.filter(function (m) { return m.origen !== 'sesion_claude_code'; });
 }
+function microFilasTodas_() { return microFilas_(true); }
 function microLeer_(id) { id = String(id || ''); if (!id) return null; return microFilas_().filter(function (m) { return m.id === id; })[0] || null; }
 /* Una celda guarda 50 000 caracteres: el historial se corta por en medio (el pedido original siempre se queda). */
 function microAjustesJson_(aj) {
-  aj = (aj || []).map(function (a) { return { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' ? 'claude' : 'juan', texto: String(a.texto || '').slice(0, 1500) }; });
+  aj = (aj || []).map(function (a) { return { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, 1500) }; });   // sesion: una sesión de Claude Code (registro.js)
   var s = JSON.stringify(aj);
   while (s.length > 45000 && aj.length > 2) { aj.splice(1, 1); s = JSON.stringify(aj); }
   return s;
 }
 function microGuardar_(m) {
   m.actualizado = Date.now();
+  try { regDerivar_(m); } catch (e) { console.error('regDerivar_: ' + e); }   // esfera, área, qué falta y quién espera (registro.js)
   var v = MICRO_CAB_.map(function (k) {
     if (k === 'ajustes') return microAjustesJson_(m.ajustes);
     if (k === 'opciones') return JSON.stringify((m.opciones || []).slice(0, 5));
@@ -154,7 +160,7 @@ function microSacarEtiqueta_(texto) {
 /* ── Lo que recibe Claude: el historial completo, la rama y el PR ── */
 function microHistorialTexto_(m) {
   var f = function (ts) { try { return Utilities.formatDate(new Date(Number(ts)), CFG.TZ, 'd MMM HH:mm'); } catch (e) { return ''; } };
-  return m.ajustes.map(function (a, i) { return (i + 1) + '. ' + f(a.ts) + ' · ' + (a.de === 'claude' ? 'Claude' : 'Juan') + ': ' + String(a.texto).trim(); }).join('\n\n');
+  return m.ajustes.map(function (a, i) { return (i + 1) + '. ' + f(a.ts) + ' · ' + (a.de === 'claude' ? 'Claude' : a.de === 'sesion' ? 'Sesión de Claude Code' : 'Juan') + ': ' + String(a.texto).trim(); }).join('\n\n');
 }
 /* Cómo sigue Claude con este microproyecto: la frase que va al principio de la instrucción. */
 function microComoSeguir_(m, segunda, prAnterior) {

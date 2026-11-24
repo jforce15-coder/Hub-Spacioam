@@ -1082,6 +1082,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   msgs.push({ role: 'user', content: contenido });
   var ctx = { adm: AGENTE_PERMITIDAS_ ? null : adm, hechas: memo && memo.fallo ? memo.hechas.slice() : [], llamadas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   ctx.hechasAntes = ctx.hechas.length;
+  try { ctx.repreg = repregContexto_(previos, textoPedido); } catch (e) { console.error('repregContexto_: ' + e); }   // lo que Alma ya preguntó y Juan contestó (repregunta.js, #991)
   var tools = agPrep_('herr', agHerramientas_).filter(function (t) { return (AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0) && (!AGENTE_PERMITIDAS_ || AGENTE_PERMITIDAS_.indexOf(t.name) >= 0) && (!/^(calle|llamada)$/.test(canal) || AG_SOLO_ESCRITO_.indexOf(t.name) < 0); }), final = '';
   /* Primero lo que no cambia entre turnos (fuente única, trabajo, herramientas, esfera) y al final, después de
      AG_CORTE_CACHE_, lo de este turno (Weebo, adaptación, quién, encargos, canal, notas, microproyectos y la hora). */
@@ -1145,7 +1146,18 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       usos = bloques.filter(function (b) { return b.type === 'tool_use'; });
       if (bloques.some(function (b) { return b.type === 'server_tool_use'; })) ctx.webBusco = true;   // buscó en internet: lo que haga después depende de eso (no se aprende)
       if (j.stop_reason === 'pause_turn') continue;   // búsqueda web larga: el servidor pide continuar
-      if (!usos.length || j.stop_reason !== 'tool_use') { final = bloques.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(); break; }
+      if (!usos.length || j.stop_reason !== 'tool_use') {
+        final = bloques.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
+        /* Una pregunta, una vez (repregunta.js, #991): si vuelve a preguntar lo que Juan ya contestó, piensa otra vez UNA
+           vez con su respuesta tomada como dada (si cabe en el plazo); si aun así la repite, sale y queda en el registro. */
+        var rep = ''; try { rep = repregRepetida_(ctx.repreg, final); } catch (e) { console.error('repregRepetida_: ' + e); }
+        if (rep && !ctx.repregOtra && vuelta < 7 && !vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) {
+          ctx.repregOtra = true; console.log('repregunta: otra vuelta por «' + rep.slice(0, 80) + '»');
+          msgs.push({ role: 'user', content: [{ type: 'text', text: repregNota_(rep, ctx.repreg.respuesta) }] }); final = ''; continue;
+        }
+        if (rep) console.log('repregunta: salió repetida «' + rep.slice(0, 80) + '»');
+        break;
+      }
     }
     /* Herramienta por herramienta: antes de cada una se mira el plazo; las que ya corrieron no se repiten al seguir. */
     var hechos = Array.isArray(ctx.parcial) ? ctx.parcial : []; ctx.parcial = null;

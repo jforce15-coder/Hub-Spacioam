@@ -67,6 +67,10 @@ si Juan habla largo, un «ajá» muy bajito en una pausa (máx. uno cada 8 s; se
 cada tramo queda en `VOZ_LOCAL_TIEMPOS` (robot `voz_local`). La respuesta rápida **no espera**: ningún candado, la sesión sin
 el candado del login, la conversación reciente de la caché y, con la app nueva, sin escribir en la hoja (la app manda
 `guardar` después); el tiempo de cada paso con el robot `voz_rapida_medir`. `apps-script/vozfluida.js`, alma-app `VozFluidaReglas.swift`.
+Si la respuesta rápida ya probó el modelo y pasó, la secretaria **no lo repite** (ni instantáneas ni camino rápido; sí si
+pasó por «lenta» o «tiempo»). Cada turno de la voz local deja sus tramos en `voz_traza` (`calle`, `calle_rapida`), y la
+**llegada** (lo que tarda el pedido en llegar al Hub, fuera de doPost: 3 s, o lo aprendido con `t_envio`) cuenta en el plazo
+de 15 s. `apps-script/vozsecretaria.js`.
 Evitar: «modo rápido», «streaming».
 **Voz local conversacional** (24-nov-2026; Juan: «con la voz local estamos usando la voz del iPhone y por eso se escucha
 completamente robótica»): la voz local de Alma, Claudio y Maricarmen es siempre una **voz neural** del teléfono: la voz gratis

@@ -55,7 +55,7 @@ ctx.sesionLoginRemota_ = () => { loginRemoto++; return null; };
 const vh = leer('vozhibrida.js'), mVh = vh.match(/function vhContar_\([\s\S]*?\n\}/);
 ctx.vhSumar_ = m => m; ctx.vhMedLeer_ = () => ({}); ctx.vhDia_ = () => '2026-11-24';
 ctx.vozHibridaPoner_ = (adm, o) => { ctx.vhContar_('hibrida', { frases: 1 }); o.audio = 'x'; return o; };
-['candado.js', 'rapido.js', 'calle.js', 'vozfluida.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+['candado.js', 'rapido.js', 'calle.js', 'vozsecretaria.js', 'vozfluida.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 if (mVh) vm.runInContext(mVh[0], ctx, { filename: 'vozhibrida.js (vhContar_)' });
 const R = c => vm.runInContext(c, ctx);
 const llamar = b => { ctx.__b = b; return R('calleRapida_({ email: "juan@x" }, __b)'); };

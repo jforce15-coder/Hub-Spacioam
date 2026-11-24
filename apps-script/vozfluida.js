@@ -85,7 +85,7 @@ function calleRapidaNucleo_(ses, b) {
   var t0 = PETICION_T0_ && Date.now() - PETICION_T0_ < 60000 ? PETICION_T0_ : Date.now();
   var ms = { ia: 0, n: 0, p: {} }, tP = Date.now(), paso = function (k) { var n = Date.now(); ms.p[k] = (ms.p[k] || 0) + n - tP; tP = n; };
   if (FLUIDA_SES_MS_ != null) ms.p.ses = FLUIDA_SES_MS_;
-  var envio = Number(b.t_envio) || 0; if (envio && PETICION_T0_ && PETICION_T0_ - envio >= 0 && PETICION_T0_ - envio < 60000) ms.llega = PETICION_T0_ - envio;   // red + arranque del Hub
+  var llega = b.especulativo ? null : calleLlegadaMedir_(b.t_envio); if (llega != null) ms.llega = llega;   // red + arranque del Hub (y se aprende para el plazo de la secretaria, vozsecretaria.js)
   var adm = chatSesAdm_(ses); paso('adm'); if (!adm) return { ok: false, error: 'session' };
   if (b.guardar && typeof b.guardar === 'object') {
     var gt = String(b.guardar.texto || '').trim().slice(0, 2000), gh = String(b.guardar.hablar || '').trim().slice(0, 600);
@@ -100,8 +100,10 @@ function calleRapidaNucleo_(ses, b) {
   var fin = function (o, via) {
     if (o.hablar && b.voz_hibrida && !b.especulativo && typeof vozHibridaPoner_ === 'function') { var tH = Date.now(); vozHibridaPoner_(adm, o, t0); ms.voz = Date.now() - tH; }   // voz híbrida (#1012)
     if (porGuardar && o.hablar) o.por_guardar = true;
-    ms.via = via; ms.total = Date.now() - t0; o.ms = ms; try { console.log('calleRapida ms ' + JSON.stringify(ms)); } catch (e) {} return o; };
-  var pasar = function (tipo, por) { return fin({ ok: true, pasar: true, puente: fluidaPuente_(tipo, Date.now() / 1000 | 0, b.puente_anterior), por: por }, 'pasa: ' + por); };
+    ms.via = via; ms.total = Date.now() - t0; o.ms = ms; try { console.log('calleRapida ms ' + JSON.stringify(ms)); } catch (e) {}
+    if (!b.especulativo) calleTraza_('calle_rapida', ms, o.ok !== false);   // en voz_traza (vozsecretaria.js); lo especulativo no
+    return o; };
+  var pasar = function (tipo, por, marcar) { if (marcar) calleYaRapidaMarcar_(adm, texto, por); return fin({ ok: true, pasar: true, puente: fluidaPuente_(tipo, Date.now() / 1000 | 0, b.puente_anterior), por: por }, 'pasa: ' + por); };
   if (!pedido) return { ok: false, error: 'falta el texto', hablar: 'No te escuché bien. ¿Me lo repites?' };
   if (!fluidaOn_()) return pasar('leer', 'apagado (FLUIDA_ON = 0)');
   if (b.alter && maricarmenAlter_({ alter: b.alter }, esAdminPrincipal_(adm))) return pasar('leer', 'Maricarmen');   // su Weebo 3 y su nombre: la secretaria
@@ -124,7 +126,7 @@ function calleRapidaNucleo_(ses, b) {
     res = r.hablar; por = r.por;
   } catch (e) { console.error('calleRapida_: ' + (e.stack || e)); por = 'error'; }
   finally { AG_MS_ = null; tP = Date.now(); }
-  if (!res) return pasar('leer', por || 'no pudo');
+  if (!res) return pasar('leer', por || 'no pudo', true);   // ya probó instantáneas y el modelo rápido: la secretaria no lo repite (vozsecretaria.js)
   guardar(adm, texto, res);
   return fin({ ok: true, hablar: res }, 'rapida');
 }

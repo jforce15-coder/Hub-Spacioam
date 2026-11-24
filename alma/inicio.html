@@ -1572,6 +1572,13 @@
       <div class="fila" id="f-comp-son" hidden><span class="et">Sonido de la llamada aquí</span><label class="interruptor"><input type="checkbox" id="i-comp-son" aria-label="Modo compañero: que la voz de la llamada también suene en este dispositivo"><span></span></label></div>
       <p class="nota-g" id="n-comp-son" hidden>Apagado (así viene), solo suena el dispositivo de la llamada o sus audífonos: una sola voz y sin avisos repetidos. Enciéndelo si quieres oír a Alma por las bocinas de este dispositivo.</p>
     </div>
+    <p class="tit-g" id="t-nav" hidden>Navegador de Alma</p>
+    <div class="grupo" id="g-nav" hidden>
+      <div class="fila"><span class="et">Bloquear rastreadores y anuncios</span><label class="interruptor"><input type="checkbox" id="i-nav-bloqueo" aria-label="Bloquear rastreadores y anuncios en el navegador de Alma"><span></span></label></div>
+      <p class="nota-g">Las páginas cargan más rápido y sin espías de otras empresas. En Airbnb, Booking, Hospitable, Google, Meta, tus bancos y Spacio AM no se bloquea nada. Si una página falla, apágalo aquí.</p>
+      <div class="fila boton" id="b-nav-medir" role="button" tabindex="0">Medir cuánto baja la carga</div>
+      <p class="nota-g" id="n-nav-medir">Abre unas páginas sin bloqueo y con bloqueo, sin que las veas, y compara. Tarda como un minuto.</p>
+    </div>
     </div>
   </section>
   <section class="aj-pag" data-pag="avisos" aria-label="Notificaciones" hidden>
@@ -2844,7 +2851,7 @@ window.SAPulso = {
     $("p-claudio-f").hidden = $("p-health-f").hidden;   // el hilo de Claudio (alma/claudio.html, #743): solo el principal
     var av = $("p-av"); av.textContent = p.foto ? "" : (p.primer || p.email || "?").charAt(0).toUpperCase(); av.style.backgroundImage = p.foto ? "url(" + JSON.stringify(p.foto) + ")" : "";
     $("p-nota").textContent = NATIVA ? "Alma para iPhone y iPad" : "";
-    if (NATIVA) { nativa({ accion: "estado" }); nativa({ accion: "voz", que: "estado" }); nativa({ accion: "atajos", que: "estado" }); avisosReloj(true); }
+    if (NATIVA) { nativa({ accion: "estado" }); nativa({ accion: "voz", que: "estado" }); nativa({ accion: "atajos", que: "estado" }); nativa({ accion: "bloqueo", que: "estado" }); avisosReloj(true); }
     /* cada vez empieza en la raíz (en el iPad, con la primera página a la derecha) */
     if (AJ.pag !== "raiz") { var v = ajPag(AJ.pag); if (v) ajSalir(v, true); AJ.pag = "raiz"; $("panel").classList.remove("empuja"); ajMarcar(); }
     var r = document.querySelector("#panel .aj-raiz .aj-scroll"); if (r) r.scrollTop = 0;
@@ -3037,6 +3044,20 @@ window.SAPulso = {
   $("i-atajo").onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); atajoAgregar(); } };
   $("b-atajo").onclick = atajoAgregar;
   $("i-atajos-todos").onchange = function () { nativa({ accion: "atajos", que: "todos", on: this.checked }); };
+  /* ── Navegador de Alma (Bloqueo.swift en la app): el bloqueo de rastreadores y anuncios y «Medir» (sin y con bloqueo).
+     Vive en el teléfono; aquí solo se pinta lo que cuenta AlmaBloqueo.evento. Una app sin esto no contesta y no se ve. ── */
+  var NAV_MEDIR = "Abre unas páginas sin bloqueo y con bloqueo, sin que las veas, y compara. Tarda como un minuto.";
+  window.AlmaBloqueo = { evento: function (e) {
+    if (!e) return;
+    $("g-nav").hidden = $("t-nav").hidden = false;
+    $("i-nav-bloqueo").checked = !!e.on;
+    var b = $("b-nav-medir");
+    b.textContent = e.midiendo ? "Midiendo… (como un minuto)" : "Medir cuánto baja la carga";
+    b.setAttribute("aria-disabled", e.midiendo ? "true" : "false");
+    $("n-nav-medir").textContent = e.error ? "No se pudo preparar el bloqueo: " + e.error : (e.medida || NAV_MEDIR);
+  } };
+  $("i-nav-bloqueo").onchange = function () { nativa({ accion: "bloqueo", que: "poner", on: this.checked }); };
+  $("b-nav-medir").onclick = function () { if (this.getAttribute("aria-disabled") !== "true") nativa({ accion: "bloqueo", que: "medir" }); };
   /* Modo conferencia (Conferencia.swift en la app): un toque lo enciende o lo apaga. Escucha con el dictado del iPhone; si
      el Hub nota que son varias personas, la reunión se transcribe con ElevenLabs (distingue las voces). Despierta al oír «Alma». */
   var CONF = { activa: false };

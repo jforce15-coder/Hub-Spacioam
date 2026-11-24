@@ -265,3 +265,42 @@ function regResolver_(adm, id) {
   microGuardar_(m);
   return { ok: true };
 }
+
+/* ── Revisar lo de Claudio de la app (robot dsBot · micro_estado; Juan, 24-nov-2026: «Registro A») ──
+   Una sesión de Claude Code deja un microproyecto de Claudio de la app en su estado real, con evidencia y sin borrar:
+     · estado «cerrado» con su motivo (y el enlace a lo que lo resolvió): ya resuelto u obsoleto;
+     · estado «pregunta» con la pregunta y 2 a 5 opciones (la recomendada primero): espera a Juan. Su tarjeta de
+       Pendientes trae las opciones como botones y lo que Juan conteste le llega a Claudio en el mismo microproyecto
+       (microResponder_), como cualquier pregunta de Claudio.
+   Cada cambio deja su línea en el historial (de: sesión). Los proyectos de una sesión se cambian con proyecto_upsert. */
+function regMicroEstado_(b) {
+  b = b || {};
+  var id = String(b.id || '').trim(), est = regNorm_(b.estado), motivo = String(b.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  var pregunta = String(b.pregunta || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  var opciones = (Array.isArray(b.opciones) ? b.opciones : []).map(function (o) { return String(o || '').replace(/\s+/g, ' ').trim().slice(0, 80); }).filter(Boolean);
+  var dn = regDonde_(b.enlace != null ? b.enlace : b.donde);
+  var malo = regPersonal_([motivo, pregunta, opciones.join(' '), dn.lista.join(' ')].join(' '));
+  if (malo) return { ok: false, error: 'Nada personal en el registro: trae ' + malo + '.' };
+  if (!id) return { ok: false, error: 'Falta el id del microproyecto.' };
+  if (est !== 'cerrado' && est !== 'pregunta') return { ok: false, error: 'Estado no válido: usa cerrado o pregunta.' };
+  if (!motivo) return { ok: false, error: 'Falta el motivo (con su evidencia).' };
+  if (est === 'pregunta' && (!pregunta || opciones.length < 2 || opciones.length > 5)) return { ok: false, error: 'Una pregunta lleva su texto y de 2 a 5 opciones.' };
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    var m = microFilasTodas_().filter(function (x) { return x.id === id && x.origen !== REG_ORIGEN_SESION_; })[0];
+    if (!m) return { ok: false, error: 'No existe ese microproyecto de Claudio de la app.' };
+    var antes = regEstadoApp_(m).estado;
+    if (est === 'cerrado' && (m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido)) return { ok: true, id: m.id, sin_cambios: true, proyecto: regVista_(m) };
+    if (est === 'cerrado') { m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; }
+    else { m.estado = MICRO_ESTADOS_.pregunta; m.ultima_pregunta = pregunta; m.opciones = opciones.slice(0, 5); }
+    if (dn.lista.length) {
+      var ya = regDonde_(m.donde).lista;
+      m.donde = ya.concat(dn.lista.filter(function (u) { return ya.indexOf(u) < 0; })).slice(0, REG_DONDE_MAX_).join(', ');
+    }
+    var texto = (est === 'cerrado' ? 'Cerrado en la revisión de una sesión de Claude Code: ' : 'La sesión de Claude Code lo deja esperando a Juan: ' + pregunta + ' · ') + motivo +
+      (dn.lista.length ? ' · ' + dn.lista.map(regEnlaceTexto_).join(', ') : '');
+    m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: texto }]);
+    microGuardar_(m);
+    return { ok: true, id: m.id, antes: antes, proyecto: regVista_(m) };
+  } finally { try { if (soltar) soltar(); } catch (e) {} }
+}

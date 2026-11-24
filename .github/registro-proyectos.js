@@ -11,7 +11,9 @@
    7. la vista agrupa por esfera → área → proyecto con «Esperan tu decisión» primero, solo el administrador principal;
    8. Pendientes: una tarjeta por proyecto de una sesión que espera a Juan, sin duplicar las de microproyecto; responder
       y «Ya está» van al proyecto;
-   9. el Panel de Claudio (A) trae el cuadro y la página existe.
+   9. el Panel de Claudio (A) trae el cuadro y la página existe;
+  10. micro_estado: una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan
+      (pregunta con opciones que salen como botones en Pendientes); nunca borra y deja historial.
    node .github/registro-proyectos.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -155,5 +157,28 @@ ok(!/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(pag + fs.readFileSync(path.join(DIR, 'reg
 const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
 ok(/case 'proyectos_listar'/.test(cod) && /case 'proyecto_upsert'/.test(cod) && /case 'proyectosVer'/.test(cod), '9. las acciones del robot y del Hub están conectadas');
 ok(/\*\*Registro de proyectos\*\*/.test(leer('docs/GLOSARIO.md')), '9. «Registro de proyectos» está en el glosario');
+
+/* 10. micro_estado: revisar lo de Claudio de la app */
+const ME = b => { ctx.B_ = b; return R('regMicroEstado_(B_)'); };
+H.appendRow(R('MICRO_CAB_').map(k => ({ id: 'mpatascado1', nombre: 'Diseño viejo', estado: 'en trabajo', creado: AHORA - 5 * 86400000, actualizado: AHORA - 5 * 86400000, quien: 'juan@x',
+  issue: 'https://github.com/o/Hub-Spacioam/issues/897', ajustes: JSON.stringify([{ ts: AHORA - 5 * 86400000, de: 'juan', texto: 'Integrar el bento' }]), opciones: '[]', parte: 1, nivel: 'complejo', origen: 'app_claudio' })[k] || ''));
+H.appendRow(R('MICRO_CAB_').map(k => ({ id: 'mpatascado2', nombre: 'Protección de voz', estado: 'en trabajo', creado: AHORA - 6 * 86400000, actualizado: AHORA - 6 * 86400000, quien: 'juan@x',
+  issue: 'https://github.com/o/Hub-Spacioam/issues/826', ajustes: JSON.stringify([{ ts: AHORA - 6 * 86400000, de: 'juan', texto: 'Revisar la protección' }]), opciones: '[]', parte: 1, nivel: 'complejo', origen: 'app_claudio' })[k] || ''));
+const filasMe = H.rows.length;
+ok(!ME({ id: 'mpatascado1', estado: 'cerrado' }).ok, '10. cerrar sin motivo no se guarda');
+ok(!ME({ id: 'mpatascado1', estado: 'borrado', motivo: 'x' }).ok && !ME({ estado: 'cerrado', motivo: 'x' }).ok, '10. solo cerrado o pregunta, y con id');
+ok(!ME({ id: p1.id, estado: 'cerrado', motivo: 'x' }).ok, '10. lo de una sesión no se cambia aquí (eso es proyecto_upsert)');
+ok(!ME({ id: 'mpatascado1', estado: 'cerrado', motivo: 'escribir a juan@ejemplo.com' }).ok, '10. nada personal en el motivo');
+let me = ME({ id: 'mpatascado1', estado: 'cerrado', motivo: 'Ya resuelto por el PR que unió el bento', enlace: 'Hub #900' });
+ok(me.ok && me.antes === 'en trabajo' && me.proyecto.estado === 'cerrado' && H.rows.length === filasMe, '10. cerrado con motivo: cambia el estado y no borra ni agrega filas');
+ok(me.proyecto.donde.some(d => d.t === 'Hub #900') && me.proyecto.ultimo.de === 'sesion' && /Cerrado en la revisión/.test(me.proyecto.ultimo.texto) && /bento/.test(me.proyecto.ultimo.texto), '10. el historial guarda el motivo y el enlace a lo que lo resolvió');
+ok(ME({ id: 'mpatascado1', estado: 'cerrado', motivo: 'otra vez' }).sin_cambios === true, '10. cerrar algo ya cerrado no ensucia el historial');
+ok(!ME({ id: 'mpatascado2', estado: 'pregunta', motivo: 'decide Juan', pregunta: '¿La dejamos?', opciones: ['Sí'] }).ok, '10. una pregunta lleva 2 a 5 opciones');
+me = ME({ id: 'mpatascado2', estado: 'pregunta', motivo: 'El diagnóstico ya se unió; falta decidir', pregunta: '¿Qué hacemos con la protección?', opciones: ['Dejarla igual y vigilar (recomendada)', 'Bajar su sensibilidad'], enlace: 'Hub #827' });
+ok(me.ok && me.proyecto.estado === 'espera a Juan' && me.proyecto.quien_espera === 'Juan' && /protección/.test(me.proyecto.que_falta), '10. pregunta: queda esperando a Juan con la pregunta como «qué falta»');
+const tjMe = R("microTarjetas_({ email: 'juan@x', principal: true })").filter(t => t.micro === 'mpatascado2')[0];
+ok(tjMe && tjMe.estado === 'pregunta' && tjMe.tarjeta && tjMe.tarjeta.opciones.length === 2 && tjMe.responder, '10. en Pendientes sale su tarjeta con las opciones como botones');
+ok(/case 'micro_estado'/.test(cod), '10. micro_estado está conectado al robot');
+ok(/micro_estado/.test(leer('docs/GLOSARIO.md')), '10. micro_estado está en el glosario');
 
 process.exit(fallo);

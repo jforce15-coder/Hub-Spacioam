@@ -3645,6 +3645,7 @@ function hubApi_(body) {
       case 'opHilo': return json_(chatHilo_(ses, body));                                    // chat único con Alma: la persona sale de la sesión, nunca de body.email (chat.js)
       case 'opEnviar': return json_(chatEnviar_(ses, body));                                // { texto, canal: 'hub' | 'app' | 'calle' }
       case 'opLista': return json_(chatLista_(ses));
+      case 'calleRapida': return json_(calleRapida_(ses, body));                           // voz local fluida: la respuesta rápida o { pasar, puente } (vozfluida.js)
       case 'calle': return json_(calle_(ses, body));                                       // modo calle: una frase tras «Alma» → { hablar, conversar, audio? } (calle.js)
       case 'avisoRespuesta': return json_(avisoRespuesta_(ses, body));                 // ¿lo que se oyó tras un aviso le responde? → { es, por } (avisorespuesta.js)
       case 'calleUso': return json_(calleUso_(ses, body));                                 // modo calle: { usos: [...] } → filas de uso en ALMA_CALLE_USO (calle.js)
@@ -5857,7 +5858,7 @@ function dsBotApi_(body) {
       case 'familia_sync': return json_(familiaSyncPrompt_(true));
       case 'voz_tools': return json_(vozHerramientas_(body.k));
       case 'voz_estado': return json_(vozEstado_());   // trae elevenlabs: si hay créditos y el registro de la voz local (vozlocal.js)
-      case 'voz_local': return json_({ ok: true, estado: vozLocalEstado_(true), registro: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_REGISTRO') || '[]').slice(-20) });
+      case 'voz_local': { const vlT = JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_TIEMPOS') || '[]'); return json_({ ok: true, estado: vozLocalEstado_(true), registro: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_REGISTRO') || '[]').slice(-20), tiempos: vlT.slice(-20), resumen: vozLocalTiemposResumen_(vlT) }); }   // y el tiempo de cada tramo de los turnos (vozfluida.js)
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)

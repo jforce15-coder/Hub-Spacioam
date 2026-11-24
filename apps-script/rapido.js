@@ -100,7 +100,9 @@ function rapidoTopeCompleto_(ms) {
   if (ms) ms.tope_completo = AGENTE_PLAZO_ - VOZ_T0_;
 }
 
-/* ¿El pedido trae un verbo de hacer? Solo las reglas (sin Jev): la usa la medición de A la mano (amano.js). */
+/* Solo las herramientas de leer del camino rápido (la voz local fluida, vozfluida.js, usa las mismas). */
+function rapidoSoloLeer_(tools) { return (tools || []).filter(function (t) { return t && t.name && VOZ_RAPIDO_HERR_.indexOf(t.name) >= 0; }); }
+/* ¿El pedido trae un verbo de hacer? Solo las reglas (sin Jev): la usa la medición de A la mano (amano.js) y la voz local fluida (vozfluida.js). */
 function rapidoPideHacer_(texto) { var n = rapidoNorm_(texto); return VOZ_RAPIDO_HACER_RE_.test(n) || VOZ_RAPIDO_HACER_EXTRA_RE_.test(n); }
 function rapidoMs_() { var n = Number(PropertiesService.getScriptProperties().getProperty('VOZ_RAPIDO_MS') || ''); return n >= 2000 && n <= 15000 ? n : VOZ_RAPIDO_MS_; }
 function rapidoOn_() { return String(PropertiesService.getScriptProperties().getProperty('VOZ_RAPIDO') || '1') !== '0'; }

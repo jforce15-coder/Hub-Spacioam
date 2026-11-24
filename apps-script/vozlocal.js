@@ -110,12 +110,42 @@ function vozLocalAnotar_(e) {
   p.setProperty('VOZ_LOCAL_REGISTRO', JSON.stringify(l.slice(-VOZ_LOCAL_REGISTRO_MAX_)));
 }
 
-/* Acción vozLocal (app de Alma, con la sesión): { evento: entra | sale | eleven_ok | eleven_fallo, causa: creditos | red |
-   otra, modo: llamada | calle | conferencia, voz, detalle } → { ok, elevenlabs_disponible }. */
+/* VOZ LOCAL FLUIDA (vozfluida.js, Juan 24-nov-2026): cuánto tardó cada tramo de cada turno de la voz local, para medir en
+   llamadas reales. La app manda evento «turno» con tramos (segundos): dictado (Juan calló → su frase escrita), rapida
+   (calleRapida), completo (la acción calle, si pasó), sintesis (la frase → su primer audio), total (Juan calló → la primera
+   palabra de la respuesta), espera (cuándo sonó la frase de espera, si sonó), especulativo (si se usó lo pensado antes),
+   interrumpida y via. Sin textos. Las últimas VOZ_LOCAL_TIEMPOS_MAX_, en VOZ_LOCAL_TIEMPOS (robot voz_local). */
+var VOZ_LOCAL_TIEMPOS_MAX_ = 60, VOZ_LOCAL_TRAMOS_ = ['dictado', 'rapida', 'completo', 'sintesis', 'total', 'espera'];
+function vozLocalTramos_(t) {
+  t = t || {}; var o = {};
+  VOZ_LOCAL_TRAMOS_.forEach(function (k) { var n = Number(t[k]); if (t[k] != null && isFinite(n) && n >= 0 && n < 120) o[k] = Math.round(n * 10) / 10; });
+  if (t.via) o.via = String(t.via).slice(0, 30);
+  if (t.especulativo) o.especulativo = true;
+  if (t.interrumpida) o.interrumpida = true;
+  return o;
+}
+function vozLocalTurno_(b) {
+  var p = PropertiesService.getScriptProperties(), l = []; try { l = JSON.parse(p.getProperty('VOZ_LOCAL_TIEMPOS') || '[]'); } catch (x) {}
+  var o = vozLocalTramos_(b.tramos); o.t = new Date().toISOString(); o.modo = String(b.modo || '').slice(0, 20);
+  l.push(o); p.setProperty('VOZ_LOCAL_TIEMPOS', JSON.stringify(l.slice(-VOZ_LOCAL_TIEMPOS_MAX_)));
+  return { ok: true };
+}
+/* Para el robot: la mediana de cada tramo y cuántos turnos cumplieron la meta (primera palabra ≤ 2 s sin la secretaria,
+   ≤ 4 s con ella). */
+function vozLocalTiemposResumen_(l) {
+  l = l || []; var med = function (k) { var v = l.map(function (x) { return x[k]; }).filter(function (x) { return typeof x === 'number'; }).sort(function (a, b) { return a - b; }); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  var o = { turnos: l.length }; VOZ_LOCAL_TRAMOS_.forEach(function (k) { o[k] = med(k); });
+  o.en_meta = l.filter(function (x) { return typeof x.total === 'number' && x.total <= (x.completo != null ? 4 : 2); }).length;
+  return o;
+}
+
+/* Acción vozLocal (app de Alma, con la sesión): { evento: entra | sale | eleven_ok | eleven_fallo | turno, causa: creditos |
+   red | otra, modo: llamada | calle | conferencia, voz, detalle, tramos } → { ok, elevenlabs_disponible }. */
 var VOZ_LOCAL_EVENTOS_ = ['entra', 'sale', 'eleven_ok', 'eleven_fallo'];
 function vozLocalApi_(ses, b) {
   b = b || {};
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'session' };
+  if (String(b.evento || '') === 'turno') return vozLocalTurno_(b);   // cada turno: sin ElevenLabs ni alertas (rápido)
   var ev = String(b.evento || ''); if (VOZ_LOCAL_EVENTOS_.indexOf(ev) < 0) return { ok: false, error: 'evento' };
   var causa = /^(creditos|red|otra)$/.test(String(b.causa || '')) ? String(b.causa) : 'otra';
   var p = PropertiesService.getScriptProperties(), c = CacheService.getScriptCache();

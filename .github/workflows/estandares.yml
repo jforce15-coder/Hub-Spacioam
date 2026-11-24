@@ -420,6 +420,10 @@ jobs:
         # 23-nov: Juan quiere que al acabarse los créditos de ElevenLabs Alma pase sola a su voz local (no la del iPhone) y vuelva
         # sola al renovarse; alerta al 80 % del tope y registro de cuándo está en local.
         run: node .github/respaldo-voz-local.js apps-script
+      - name: Voz local fluida, la respuesta rápida sin la secretaria, el puente, pensar antes sin guardar y el tiempo de cada tramo (dobles)
+        # 24-nov: Juan dijo que con la voz local se oye tecleo y tardan muchísimo en responder; meta: primera palabra en 2 s
+        # (4 s con la secretaria). Duplex A: pensar antes con el texto parcial, solo leer y sin guardar.
+        run: node .github/voz-fluida.js apps-script
       - name: Acciones de Claudio y su hilo, solo con lo suyo, nunca una llave en el chat, Hecho hace seguir a Claudio y aprobar une de verdad, solo el principal (dobles)
         # 17-nov: Juan quiere hablar con Claudio como con Claude Code: respuestas, propuestas y acciones concretas como tarjetas.
         run: node .github/claudio-acciones.js apps-script

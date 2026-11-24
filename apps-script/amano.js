@@ -164,11 +164,13 @@ function amanoLimpieza_() {
   } else if (ab.length) corto.push(ab.length + (ab.length === 1 ? ' tarea abierta' : ' tareas abiertas') + ', ninguna vencida.');
   /* Llegadas y salidas de hoy, según la hoja de reservas (las canceladas no cuentan). */
   try {
-    var filas = leerTabla_(CFG.TAB_RESERVAS).filter(function (r) { return s_(r.code) && !/cancel/i.test(s_(r.status)); });
-    var lleg = filas.filter(function (r) { return fecha_(r.checkin_date) === hoy; }), sal = filas.filter(function (r) { return fecha_(r.checkout_date) === hoy; });
+    /* Del paquete de llegadas y salidas si está al día (amanollegadas.js); si no, la hoja como antes. */
+    var pq = typeof amlsDia_ === 'function' ? amlsDia_(hoy, true) : null, prop = function (r) { return r.propiedad !== undefined ? r.propiedad : s_(r.property_name); };
+    var filas = pq ? null : leerTabla_(CFG.TAB_RESERVAS).filter(function (r) { return s_(r.code) && !/cancel/i.test(s_(r.status)); });
+    var lleg = pq ? pq.llegadas : filas.filter(function (r) { return fecha_(r.checkin_date) === hoy; }), sal = pq ? pq.salidas : filas.filter(function (r) { return fecha_(r.checkout_date) === hoy; });
     corto.push('Hoy ' + lleg.length + (lleg.length === 1 ? ' llegada' : ' llegadas') + ' y ' + sal.length + (sal.length === 1 ? ' salida.' : ' salidas.'));
-    if (sal.length) detalle.push('Salen hoy: ' + sal.map(function (r) { return s_(r.property_name); }).join('; '));
-    if (lleg.length) detalle.push('Llegan hoy: ' + lleg.map(function (r) { return s_(r.property_name); }).join('; '));
+    if (sal.length) detalle.push('Salen hoy: ' + sal.map(prop).join('; '));
+    if (lleg.length) detalle.push('Llegan hoy: ' + lleg.map(prop).join('; '));
   } catch (e) { console.error('amanoLimpieza_ reservas: ' + e); }
   return { clave: 'limpieza', titulo: 'Limpiezas y operación del día', corto: corto.join(' '), detalle: detalle, de: String(cfg.ts), base: String(cfg.ts),
     hecho: new Date().toISOString(), fuente: 'copia de Epi' + (cfg.vieja ? ' (vieja)' : '') + ' y hoja de reservas', firma: JSON.stringify(firma) };
@@ -315,6 +317,8 @@ function amanoBloque_(adm, texto) {
     if (b.length < 40) return;
     out.push(b); largo += b.length;
   });
+  /* Llegadas y salidas de hoy y mañana (amanollegadas.js): siempre preparadas, entran si el mensaje habla de eso. */
+  if (typeof amlsBloque_ === 'function') { try { var ls = amlsBloque_(t); if (ls) out.push(ls); } catch (e) { console.error('amlsBloque_: ' + e); } }
   if (!out.length) return '';
   amanoUso_('bloque', 0);
   return '\n\nA LA MANO (ya leído para este tema; no vuelvas a buscarlo con herramientas si la respuesta está aquí, y di de cuándo es si tiene más de 15 min):\n' + out.join('\n\n');
@@ -326,6 +330,12 @@ function amanoVoz_(b) {
   if (!adm) return { ok: true, encontrado: false, resultado: 'Solo para administradores: usa secretaria.' };
   if (!amanoOn_()) return { ok: true, encontrado: false, resultado: 'No lo tengo a la mano: usa secretaria con el pedido.' };
   var tema = String(b.tema || '').toLowerCase().trim(), que = String(b.que || '').trim();
+  /* «¿Quién llega / sale hoy o mañana?»: el paquete de llegadas y salidas (amanollegadas.js), al instante. */
+  if (typeof amlsVoz_ === 'function' && (tema === 'llegadas' || tema === 'salidas' || tema === 'reserva' || !AMANO_TEMAS_[tema])) {
+    var ls = null; try { ls = amlsVoz_(adm, que, tema); } catch (e) { console.error('amlsVoz_: ' + e); }
+    if (ls) { amanoUso_('voz_llegadas', Date.now() - t0); return { ok: true, encontrado: true, de: ls.de, resumen: ls.resumen, detalle: String(ls.detalle || '').slice(0, 2500), fuente: ls.fuente,
+      regla: 'Contesta solo con esto, corto. Lo que no esté aquí: secretaria.' }; }
+  }
   if (!AMANO_TEMAS_[tema]) tema = Object.keys(AMANO_TEMAS_).filter(function (k) { return AMANO_TEMAS_[k].re.test(que); })[0] || 'limpieza';
   var p = null;
   if (tema === 'limpieza') { amanoAcercar_(adm, [{ clave: 'limpieza', puntos: AMANO_HERR_, q: que }]); p = amanoPaquete_('limpieza', '', true); }

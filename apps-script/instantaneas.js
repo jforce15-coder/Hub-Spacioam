@@ -223,19 +223,28 @@ function instReservasDia_(f) {
   var sal = filas.filter(function (r) { return fecha_(r.checkout_date) === f; }).filter(vale).map(dato);
   return { llegadas: lleg, salidas: sal };
 }
-function instOperacion_(adm, r, canal) {
+function instOperacion_(adm, r, canal, ctx, pre) {
   var f = instFechaDe_(r.dia), dt = instDiaTxt_(r.dia, f), voz = instEsVoz_(canal), max = voz ? INST_VOZ_MAX_ : INST_CHAT_MAX_, pasado = f < recHoy_();
-  var d = instReservasDia_(f), modo = r.extra.modo;
+  /* Hoy y mañana, del paquete de A la mano (amanollegadas.js: preparado en segundo plano, < 15 min): sin leer la hoja,
+     la bandeja ni Hospitable. Viejo o sin ese día: el camino de siempre. */
+  var d = pre || (typeof amlsDia_ === 'function' ? amlsDia_(f) : null) || instReservasDia_(f), modo = r.extra.modo;
   /* En una llamada, las llegadas y salidas del día en pantalla (tablero.js, #607). */
   if (d.llegadas.length || d.salidas.length) tvCandidata_('datos', function () {
     var lis = modo === 'salidas' ? d.salidas : d.llegadas, sal = modo === 'llegadas' || modo === 'salidas' ? undefined : d.salidas;
     return tdReservas_(lis, { dia: f, que: modo === 'salidas' ? 'Salen' : 'Llegan', salidas: sal, inbox: (function () { try { return hubInbox_(); } catch (e) { return []; } })(), titulo: instMayus_(modo === 'salidas' ? 'salen ' + dt : modo === 'llegadas' ? 'llegan ' + dt : dt), resumen: 'las llegadas y salidas de ' + dt });
   });
-  var quien = function (l) { return instLista_(l.map(function (x) { return x.huesped.split(' ')[0] + (x.propiedad ? ' (' + x.propiedad + ')' : ''); }), max); };
+  var quien = function (l) { return instLista_(l.map(function (x) { var en = [x.propiedad, x.hora].filter(Boolean).join(', '); return (x.nombre || x.huesped.split(' ')[0]) + (en ? ' (' + en + ')' : ''); }), max); };
   var verbo = function (n, pres, pas) { return pasado ? pas[n === 1 ? 0 : 1] : pres[n === 1 ? 0 : 1]; };
+  /* Con el paquete se sabe el registro de hola: a quién le falta (solo si todavía no llegó el día). */
+  var faltaReg = function () {
+    if (!d.paquete || pasado || !d.llegadas.length) return '';
+    var sin = d.llegadas.filter(function (x) { return x.registro === 'pendiente'; }); if (!sin.length) return ' Todos tienen el registro listo.';
+    if (sin.length === d.llegadas.length) return sin.length === 1 ? ' Le falta el registro.' : ' A todos les falta el registro.';
+    return ' Falta el registro de ' + instLista_(sin.map(function (x) { return x.nombre || x.huesped.split(' ')[0]; }), 3) + '.';
+  };
   if (modo === 'llegadas') {
     if (!d.llegadas.length) return instMayus_(dt) + ' no ' + (pasado ? 'llegó' : 'llega') + ' nadie.';
-    return instMayus_(dt) + ' ' + verbo(d.llegadas.length, ['llega', 'llegan'], ['llegó', 'llegaron']) + ' ' + d.llegadas.length + ': ' + quien(d.llegadas) + '.';
+    return instMayus_(dt) + ' ' + verbo(d.llegadas.length, ['llega', 'llegan'], ['llegó', 'llegaron']) + ' ' + d.llegadas.length + ': ' + quien(d.llegadas) + '.' + faltaReg();
   }
   if (modo === 'salidas') {
     if (!d.salidas.length) return instMayus_(dt) + ' no ' + (pasado ? 'salió' : 'sale') + ' nadie.';
@@ -247,7 +256,7 @@ function instOperacion_(adm, r, canal) {
   var partes = [];
   if (nl) partes.push(instMayus_(verbo(nl, ['llega', 'llegan'], ['llegó', 'llegaron'])) + ' ' + quien(d.llegadas));
   if (ns) { var vs = verbo(ns, ['sale', 'salen'], ['salió', 'salieron']); partes.push((nl ? vs : instMayus_(vs)) + ' ' + quien(d.salidas)); }
-  return cab + ' ' + partes.join('; ') + '.';
+  return cab + ' ' + partes.join('; ') + '.' + faltaReg();
 }
 
 /* ── 3 · Una reserva ── */

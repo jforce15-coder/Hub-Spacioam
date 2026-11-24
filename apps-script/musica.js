@@ -200,6 +200,13 @@ function musicaVuelve_(adm) {
   var m = String((r.j && r.j.error && (r.j.error.message || r.j.error)) || ('HTTP ' + r.code));
   return { ok: true, hecho: false, motivo: /no active device|device not found/i.test(m) ? 'sin_dispositivo' : 'error', error: m.slice(0, 120) };
 }
+/* Spotify en la app (alma-app SpotifyAlma.swift, Juan, 24-nov-2026): la app se conecta a Spotify en el iPhone con el SDK de
+   Spotify (PKCE, sin Client Secret) usando la misma app de Spotify del Hub. Aquí solo se le da el Client ID, que no es secreto
+   (el Client Secret nunca sale del Hub). Solo el admin principal: la cuenta de Spotify es la suya. */
+function spotifyAppApi_(ses) {
+  var adm = ses && vozWebAdmin_(ses); if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'usuario' };
+  return { ok: true, client_id: PropertiesService.getScriptProperties().getProperty('SPOTIFY_CLIENT_ID') || '' };
+}
 /* Acción musicaVuelve de la app de Alma (con la sesión). */
 function musicaVuelveApi_(ses) {
   var adm = ses && vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };

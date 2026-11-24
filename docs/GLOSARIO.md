@@ -62,6 +62,17 @@ en menos de 300 ms), Alma **piensa antes** con el texto parcial del dictado (sol
 si Juan habla largo, un «ajá» muy bajito en una pausa (máx. uno cada 8 s; se apaga en Ajustes → Voces locales). El tiempo de
 cada tramo queda en `VOZ_LOCAL_TIEMPOS` (robot `voz_local`). `apps-script/vozfluida.js`, alma-app `VozFluidaReglas.swift`.
 Evitar: «modo rápido», «streaming».
+**Voz híbrida** (24-nov-2026; Juan eligió «Híbrida B», #1012): la llamada de Alma en la app partida en tres: **oír** lo hace
+el dictado del iPhone (gratis), **pensar** el Hub (la Voz local fluida: respuesta rápida y, si hace falta, la secretaria con
+todas sus herramientas) y **hablar** ElevenLabs, pero solo la voz de Alma, frase por frase (el modelo rápido de voz, 0,5
+créditos por letra). Medido antes: el agente completo cuesta ~990 créditos por minuto en la app; la híbrida, ~170 (Alma habla
+~40 % de la llamada). Si ElevenLabs no da el audio de una frase, esa frase la dice la voz local (Respaldo de voz local); las
+frases de espera y los puentes se piden una vez y la app las guarda. **Interruptor**: VOZ_HIBRIDA_ON = principal · todos ·
+nunca (vacío: apagada); cada quien la enciende o apaga en Ajustes → Voz y modos → Voz híbrida (auto, encendida, apagada).
+El teléfono (WhatsApp y número) sigue con el agente completo. **Compuerta** (30-nov, tope 25 000 créditos): preguntas reales,
+ninguna respuesta peor. Se mide por día y por modelo en la hoja VOZ_POR_DIA (robots `voz_creditos`, `voz_comparar`,
+`voz_reporte`) y el 7-dic Alma deja en Pendientes el reporte con gráficas (`apps-script/vozhibrida.js`, alma-app
+`VozHibridaReglas.swift`). Evitar: «cascada» (en lo que ve Juan), «TTS», «modo barato».
 **Maricarmen** (17-nov-2026, #666 y #667): el alter ego de voz de Alma, solo con el administrador principal. Es la misma
 Alma (mismas herramientas y memoria) con otro nombre, y ese nombre vive solo en la voz: se presenta como Maricarmen, pero
 todo lo que sale a otra persona (mensajes, plantillas, correos, encargos, tareas) va siempre en nombre de Alma. La app lo

@@ -11,7 +11,40 @@ var REGLA_CODIGOS_SECRETARIA_ = '\n\nREGLA FIJA · CÓDIGOS DE ACCESO: cuando te
    negocio y su trabajo con el equipo. La fila SECRETARIA de la hoja ya no entra (era una copia vieja que decía que Alma no
    tenía agenda ni Grow, y se colaba entera como «INDICACIONES DEL EQUIPO»: T2, 3-nov-2026); lo que el equipo aprueba
    entra como mejoras (ALMA_MEJORAS, clave SECRETARIA). */
+/* Guardia 24-nov-2026: armar este prompt tardaba 4,2-5,4 s en CADA turno de voz (voz_traza prep_det «sistema»), más de la
+   mitad de la preparación, y sale igual turno a turno. Ahora se guarda en la caché del script por canal y audiencia
+   (SEC_PROMPT_SEG_, en trozos: 100 KB por clave) y el turno siguiente lo lee en ~0,1 s. Deja de valer solo: la clave lleva la
+   huella del código que lo arma (alma.json, semilla y reglas: un cambio publicado arma otro) y la generación de las mejoras
+   (secretariaPromptOlvidar_, al aprobar o cambiar una). El playbook del negocio ya tenía su caché de 6 h. */
+var SEC_PROMPT_SEG_ = 1800, SEC_PROMPT_TROZO_ = 30000, SEC_PROMPT_HUELLA_ = '';
 function secretariaPrompt_(aud, canal) {
+  var c = null, k = '';
+  try {
+    if (!SEC_PROMPT_HUELLA_) SEC_PROMPT_HUELLA_ = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,
+      JSON.stringify(typeof ALMA_FUENTE_ !== 'undefined' ? ALMA_FUENTE_ : null) + SEMILLA_SECRETARIA_ + REGLA_CODIGOS_SECRETARIA_ + REGLAS_FIJAS_SECRETARIA_)).slice(0, 12);
+    c = CacheService.getScriptCache();
+    k = 'secp_' + SEC_PROMPT_HUELLA_ + '_' + (c.get('secp_gen') || '0') + '_' + String(canal || '') + '_' + String(aud || '');
+    var hit = secretariaPromptLeer_(c, k); if (hit) return hit;
+  } catch (e) { c = null; }
+  var s = secretariaPromptArmar_(aud, canal);
+  /* Solo se guarda completo (con Alma y el negocio): si un trozo falló al armarlo, el turno siguiente lo vuelve a intentar. */
+  if (c && s.indexOf('═══ ALMA ═══') === 0 && s.indexOf('═══ EL NEGOCIO') > 0) { try { secretariaPromptGuardar_(c, k, s); } catch (e) {} }
+  return s;
+}
+function secretariaPromptLeer_(c, k) {
+  var cab = c.get(k), m = cab && /^trozos:(\d+)$/.exec(cab); if (!m) return '';
+  var ks = []; for (var i = 0; i < Number(m[1]); i++) ks.push(k + '_' + i);
+  var v = c.getAll(ks) || {}, s = ''; for (var j = 0; j < ks.length; j++) { if (v[ks[j]] == null) return ''; s += v[ks[j]]; }
+  return s;
+}
+function secretariaPromptGuardar_(c, k, s) {
+  var n = Math.ceil(s.length / SEC_PROMPT_TROZO_); if (n > 8) return;   // más de ~240 000 letras: se arma cada vez
+  var m = {}; for (var i = 0; i < n; i++) m[k + '_' + i] = s.slice(i * SEC_PROMPT_TROZO_, (i + 1) * SEC_PROMPT_TROZO_);
+  c.putAll(m, SEC_PROMPT_SEG_); c.put(k, 'trozos:' + n, SEC_PROMPT_SEG_);   // la cabecera al final: nunca apunta a trozos que faltan
+}
+/* Una mejora cambió (regMejora_, mejoraGuardar_): el prompt guardado ya no vale. */
+function secretariaPromptOlvidar_() { try { CacheService.getScriptCache().put('secp_gen', String(Date.now()), 21600); } catch (e) {} }
+function secretariaPromptArmar_(aud, canal) {
   var mej = ''; try { mej = mejorasBloque_('SECRETARIA'); } catch (e) {}
   var persona = ''; try { persona = almaPrompt_({ whatsapp: 'whatsapp', calle: 'calle', llamada: 'voz' }[canal] || 'chat', aud || 'principal', { sinHerramientas: true }) + '\n\n' + negocioBloque_() + '\n\n═══ TU TRABAJO CON EL EQUIPO ═══\n'; } catch (e) { console.error('persona: ' + e); }
   return persona + SEMILLA_SECRETARIA_ + mej + REGLA_CODIGOS_SECRETARIA_ + REGLAS_FIJAS_SECRETARIA_;

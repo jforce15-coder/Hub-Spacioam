@@ -60,7 +60,9 @@ herramientas de leer); si hace falta la secretaria, dice un **puente** («Claro,
 Con **Duplex A** (Juan eligió A, 24-nov-2026) se siente como escuchar y hablar a la vez: Juan puede interrumpirla (se calla
 en menos de 300 ms), Alma **piensa antes** con el texto parcial del dictado (solo lecturas; si el final cambia, se tira) y,
 si Juan habla largo, un «ajá» muy bajito en una pausa (máx. uno cada 8 s; se apaga en Ajustes → Voces locales). El tiempo de
-cada tramo queda en `VOZ_LOCAL_TIEMPOS` (robot `voz_local`). `apps-script/vozfluida.js`, alma-app `VozFluidaReglas.swift`.
+cada tramo queda en `VOZ_LOCAL_TIEMPOS` (robot `voz_local`). La respuesta rápida **no espera**: ningún candado, la sesión sin
+el candado del login, la conversación reciente de la caché y, con la app nueva, sin escribir en la hoja (la app manda
+`guardar` después); el tiempo de cada paso con el robot `voz_rapida_medir`. `apps-script/vozfluida.js`, alma-app `VozFluidaReglas.swift`.
 Evitar: «modo rápido», «streaming».
 **Voz local conversacional** (24-nov-2026; Juan: «con la voz local estamos usando la voz del iPhone y por eso se escucha
 completamente robótica»): la voz local de Alma, Claudio y Maricarmen es siempre una **voz neural** del teléfono: la voz gratis

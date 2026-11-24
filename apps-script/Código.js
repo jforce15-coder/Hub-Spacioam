@@ -3495,7 +3495,7 @@ function hubApi_(body) {
      la llave antigua (HUB_TOKEN) sigue valiendo; HUB_SOLO_SESION=1 la apaga. */
   /* Modo Creator: el borrador trae una llave de LECTURA (crlec_…), nunca la sesión: solo contesta lecturas (creator.js). */
   const lec = creatorLecturaPuerta_(body); if (lec && lec.salida) return json_(lec.salida);
-  const ses = lec ? lec.ses : body.session ? sesionLogin_(body.session) : null;
+  const ses = lec ? lec.ses : body.session ? (body.action === 'calleRapida' ? sesionRapida_(body.session) : sesionLogin_(body.session)) : null;   // la voz rápida no espera el candado del login (vozfluida.js)
   if (ses) marcaAcceso_('HUB_ULTIMA_SESION');
   else {
     if (p.getProperty('HUB_SOLO_SESION') === '1' || !tok || body.token !== tok) return json_({ ok: false, error: body.session ? 'session' : 'token' });
@@ -5503,6 +5503,7 @@ function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta) {
   const id = 'op' + Date.now() + Math.floor(Math.random() * 1000), ts = new Date().toISOString();
   const tx = String(texto || '').slice(0, 4000), esf = (clas && clas.esfera) || '', sub = (clas && clas.esfera && clas.subcategoria) || '', tema = (clas && clas.tema) || '';
   hojaOp_().appendRow([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema]);
+  if (typeof fluidaHistoriaSumar_ === 'function') fluidaHistoriaSumar_(adm.email, { ts: ts, de: de, texto: tx });   // la conversación reciente de la voz rápida, al día (vozfluida.js)
   return { ts: ts, id: id, de: de, canal: canal, texto: String(texto || ''), acciones: acciones || [], esfera: esf, subcategoria: sub, tarjeta: String(tarjeta || ''), tema: tema };
 }
 /* Llave del robot: Epi y Hola reconocen así las llamadas del Hub (servidor a servidor, sin sesión de una persona). */
@@ -5867,6 +5868,7 @@ function dsBotApi_(body) {
       case 'voz_comparar': return json_(vozComparar_(body));   // { desde, hasta } → por día y por modelo, listo para graficar (vozhibrida.js)
       case 'voz_reporte': return json_(vozReportePagina_(agPrincipal_(), body));   // la página con gráficas (Página explicativa, 7 días) (vozhibrida.js)
       case 'voz_compuerta': return json_(vozCompuerta_(body));   // T3: cascada contra el agente con preguntas reales; tope 25 000 créditos (vozhibrida.js)
+      case 'voz_rapida_medir': return json_(fluidaMedir_(body));   // la respuesta rápida como el principal, sin guardar: el tiempo de cada paso, sin textos (vozfluida.js)
       case 'voz_local': { const vlT = JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_TIEMPOS') || '[]'); return json_({ ok: true, estado: vozLocalEstado_(true), registro: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_REGISTRO') || '[]').slice(-20), tiempos: vlT.slice(-20), resumen: vozLocalTiemposResumen_(vlT) }); }   // y el tiempo de cada tramo de los turnos (vozfluida.js)
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)

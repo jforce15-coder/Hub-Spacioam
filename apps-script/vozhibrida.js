@@ -131,7 +131,8 @@ function vhSumar_(m, dia, modelo, inc, primera) {
 }
 function vhContar_(modelo, inc, primera) {
   var guardar = function () { var m = vhSumar_(vhMedLeer_(), vhDia_(), modelo, inc, primera); PropertiesService.getScriptProperties().setProperty('VOZ_MED', JSON.stringify(m)); };
-  try { if (typeof conCandado_ === 'function') conCandado_(guardar, { espera: 1500, ocupado: null }); else guardar(); }
+  /* Dentro de calleRapida no se espera el candado (FLUIDA_SIN_CANDADO_, vozfluida.js): si está ocupado, esta cuenta se pierde. */
+  try { if (typeof conCandado_ === 'function') conCandado_(guardar, { espera: typeof FLUIDA_SIN_CANDADO_ !== 'undefined' && FLUIDA_SIN_CANDADO_ ? 0 : 1500, ocupado: null }); else guardar(); }
   catch (e) { console.error('vhContar_: ' + e); }
 }
 /* De la app (vozLocal): el fin de una llamada local o híbrida { hibrida, seg, despedidas }. */

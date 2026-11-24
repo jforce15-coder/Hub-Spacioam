@@ -434,6 +434,9 @@ jobs:
         # 24-nov: Juan dijo que con la voz local se oye tecleo y tardan muchísimo en responder; meta: primera palabra en 2 s
         # (4 s con la secretaria). Duplex A: pensar antes con el texto parcial, solo leer y sin guardar.
         run: node .github/voz-fluida.js apps-script
+      - name: La respuesta rápida no espera, sin candado, la sesión sin el candado del login, la conversación de la caché y guardar aparte (dobles)
+        # 24-nov: build 443, Alma saludaba y nunca respondía: calleRapida tardaba 9-10 s y la app decía «sin internet».
+        run: node .github/voz-rapida-sin-candado.js apps-script
       - name: Voz híbrida, ElevenLabs solo pone la voz de Alma, el interruptor, la medición por día y modelo, comparar, el reporte y el tope de la compuerta (dobles)
         # 24-nov: Juan eligió «Híbrida B»: oír con el iPhone, pensar en el Hub y ElevenLabs solo para la voz. Apagada hasta pasar la
         # compuerta del 30-nov (tope 25 000 créditos); el 7-dic Alma le deja el reporte con gráficas contra el agente completo.

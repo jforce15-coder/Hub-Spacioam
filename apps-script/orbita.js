@@ -335,13 +335,15 @@ function orbitaTema_(adm, id) {
 }
 /* El estado de un anillo en JSON corto para la nota del turno: qué pidió, qué se hizo, en qué estado va, PR o issue y qué
    falta. null si no se encuentra. */
-function orbitaContexto_(adm, id) {
+/* x: el pedido tal como ya lo dio orbitaExplicar_ (orbitaEstadoPregunta_): así no se vuelve a leer toda la órbita por cada
+   uno (guardia 24-nov-2026: una pregunta de estado la leía tres veces mientras Juan esperaba). */
+function orbitaContexto_(adm, id, x) {
   id = String(id || '');
   if (/^tm/.test(id)) {
     var t = temaLeer_(orbitaTema_(adm, id)); if (!t) return null;
     return { nombre: t.titulo, estado: t.estado, ultimo_paso: String(t.ultimo_paso || '').slice(0, 200), que_falta: t.espera === 'numero' ? 'Un número' : t.espera ? 'Tu respuesta' : 'Nada' };
   }
-  var r = orbitaExplicar_(adm, id), x = r && r.ok ? (r.pedidos || []).filter(function (p) { return p.id === id; })[0] : null;
+  if (!x || String(x.id) !== id) { var r = orbitaExplicar_(adm, id); x = r && r.ok ? (r.pedidos || []).filter(function (p) { return p.id === id; })[0] : null; }
   if (!x) return null;
   var c = x.claude || {}, hizo = (x.lo_que_hizo || []).join(' · ') || x.lo_que_respondio || c.claude_respondio || (x.pasos_que_dio || []).join(', ');
   var o = { nombre: x.nombre, que_pidio: String(x.que_pidio || c.pidio || '').slice(0, 300), que_se_hizo: String(hizo || 'Nada todavía').slice(0, 500),
@@ -365,15 +367,17 @@ function orbitaTurno_(adm, id) {
 /* «¿Cómo va X?», «¿cómo estamos con X?», «¿qué pasó con X?» (#583 T1.4): una pregunta de estado la contesta Alma con sus
    datos y herramientas de leer (pedidos_en_orbita, cupo_google…); no abre un pedido para Claude. Si X es un anillo, su estado
    va en la nota y su tema queda fijo. null si no es una pregunta de estado (o trae además algo que hacer). */
-function orbitaEstadoPregunta_(adm, texto) {
+/* o.sinBuscar (con plazo, opProcesar_ en la calle): solo dice que es una pregunta de estado, sin leer la órbita; la IA la
+   busca con sus herramientas si le alcanza el tiempo. */
+function orbitaEstadoPregunta_(adm, texto, o0) {
   var t = String(texto || '').trim(); if (!adm || !adm.email || !t || t.length > 240 || !TEMA_ESTADO_RE_.test(t)) return null;
   /* Lo que sigue a la pregunta no pide nada («¿cómo va X? y mándale…» no es solo estado); X puede ser «la reserva». */
   var partes = t.split(/[?.!\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
   if (/^(si|que|a ser)\b/i.test(String(partes[0] || '').replace(TEMA_ESTADO_RE_, '')) || partes.slice(1).some(temaVerbo_)) return null;
   var x = temaNombreCorto_(t, 8, 80), ctxs = [], tema = '';
-  if (x) {
+  if (x && !(o0 && o0.sinBuscar)) {
     var r = null; try { r = orbitaExplicar_(adm, x); } catch (e) { console.error('orbitaEstadoPregunta_: ' + e); }
-    (r && r.ok ? r.pedidos || [] : []).slice(0, 2).forEach(function (p) { try { var c = orbitaContexto_(adm, p.id); if (c) ctxs.push(c); } catch (e) {} });
+    (r && r.ok ? r.pedidos || [] : []).slice(0, 2).forEach(function (p) { try { var c = orbitaContexto_(adm, p.id, p); if (c) ctxs.push(c); } catch (e) {} });
     if (r && r.ok && (r.pedidos || []).length === 1) { try { tema = orbitaTema_(adm, r.pedidos[0].id); } catch (e) {} }
   }
   var nota = 'PREGUNTA DE ESTADO' + (x ? ' sobre «' + x + '»' : '') + ': contéstala tú con tus datos y herramientas de leer (p. ej. pedidos_en_orbita o cupo_google). No es un pedido para Claude ni un cambio.' +

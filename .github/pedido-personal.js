@@ -193,7 +193,7 @@ function calCaja(o) {
   const iP = DEC.indexOf('if (ppClasificar_(texto).personal) return false;'), iC = DEC.indexOf('if (!decEsParaCaso_(f, texto)) return false;');
   ok(iP > 0 && iC > iP, '5 · decisionWaEntrante_: lo personal sale antes de preguntar si es para el caso');
   ok(/if \(nombre === 'crear_evento'\) ppConfirmarAgenda_\(inp, AGENTE_TEXTO_\);[^\n]*\n\s*var rCal = calendarioHerramienta_/.test(AG), '5 · agente.js confirma crear_evento con la orden del turno');
-  ok(/notaPers = ppNota_\(texto\)/.test(COD) && /\[nota, notaEst, notaPers,/.test(COD), '5 · opProcesar_ suma la nota de lo personal (en el turno, no en el prompt fijo)');
+  ok(/notaPers = agPrep_\('pp', \(\) => ppNota_\(texto\), true\)/.test(COD) && /\[nota, notaEst, notaPers,/.test(COD), '5 · opProcesar_ suma la nota de lo personal (en el turno, no en el prompt fijo)');
   ok(/if \(!rlv && !ppClasificar_\(textos\.join\('\\n'\)\)\.personal\) \{ try \{ notaCaso = decNotaAgente_\(wa\)/.test(COD), '5 · con lo personal no se manda el caso pendiente como contexto');
   ok(/case 'calendario_estado': return json_\(calendarioEstado_\(\)\)/.test(COD), '5 · el robot puede ver a qué calendario escribe Alma');
 }

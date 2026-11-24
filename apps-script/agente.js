@@ -997,16 +997,26 @@ var AG_CORTE_CACHE_ = '\n\n═══ ESTE TURNO ═══';
      desde el principio. Cualquier turno de chat o de WhatsApp lo vuelve a medir y, si ya va rápido, lo quita de la lista.
    · Lo que decide quién contesta y a qué tema va (Maricarmen, el tema) y el prompt nunca se saltan. */
 var AG_PREP_TOPE_MS_ = 3000, AG_PREP_LENTO_MS_ = 1500, AG_PREP_LENTO_S_ = 600;
-var AG_PREP_OPC_ = ['sentir', 'receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'amano', 'micro'];
+var AG_PREP_OPC_ = ['sentir', 'receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'amano', 'micro', 'mf', 'pp', 'estado_busca'];
 var AG_PREP_ = null;
-function agPrepEmpezar_(canal) {
+/* GUARDIA 24-NOV-2026 (voz de respaldo en conferencia, canal calle: «¿en qué está trabajando el equipo?» oyó «toma un rato»
+   a los 19 s): el tope de prep solo valía en la llamada (canal «llamada»); en el Modo calle y la voz de respaldo (canal
+   «calle», calle.js) todos los pasos corrían siempre y lo de opProcesar_ (la pregunta de estado leía la órbita tres veces)
+   no se medía. Ahora el cronómetro empieza en opProcesar_ (desdeOp) y los pasos opcionales también se saltan en la calle:
+   si son lentos, si prep ya pasó el tope o si ya no cabe ni una vuelta del modelo antes del plazo. */
+function agPrepEmpezar_(canal, desdeOp) {
   var lentos = {}; try { lentos = JSON.parse(CacheService.getScriptCache().get('agprep_lentos') || '{}') || {}; } catch (e) {}
-  AG_PREP_ = { t0: Date.now(), det: {}, salto: [], lentos: lentos, voz: canal === 'llamada' && !!AG_MS_ && !!AGENTE_PLAZO_ };
+  AG_PREP_ = { t0: Date.now(), det: {}, salto: [], lentos: lentos, voz: (canal === 'llamada' || canal === 'calle') && !!AG_MS_ && !!AGENTE_PLAZO_, desdeOp: !!desdeOp };
 }
-/* Corre un paso de prep y lo mide. opcional = se puede saltar en una llamada (devuelve undefined si se saltó). */
+/* ¿Este paso opcional se salta ahora? (lento la vez pasada, prep ya pasó el tope o ya no cabe una vuelta del modelo). */
+function agPrepSalta_(paso) {
+  var p = AG_PREP_; if (!p || !p.voz) return false;
+  return !!(p.lentos[paso] || Date.now() - p.t0 > AG_PREP_TOPE_MS_ || (AGENTE_PLAZO_ && Date.now() + AGENTE_MARGEN_VUELTA_ > AGENTE_PLAZO_));
+}
+/* Corre un paso de prep y lo mide. opcional = se puede saltar en una llamada o en la calle (devuelve undefined si se saltó). */
 function agPrep_(paso, fn, opcional) {
   var p = AG_PREP_; if (!p) return fn();
-  if (opcional && p.voz && (p.lentos[paso] || Date.now() - p.t0 > AG_PREP_TOPE_MS_)) { p.salto.push(paso); return undefined; }
+  if (opcional && agPrepSalta_(paso)) { p.salto.push(paso); return undefined; }
   var t = Date.now(); try { return fn(); } finally { p.det[paso] = (p.det[paso] || 0) + (Date.now() - t); }
 }
 /* Fin de prep: a la traza (d.prep, d.prep_det, d.prep_salto) y la lista de pasos lentos al día. Devuelve x tal cual. */
@@ -1023,7 +1033,7 @@ function agPrepFin_(x) {
   return x;
 }
 function opAgente_(adm, texto, canal, fotos, previos) {
-  agPrepEmpezar_(canal);   // cronómetro: lo de antes del modelo (prep y cada paso en prep_det), en voz_traza (guardias 22 y 23-nov-2026)
+  if (!(AG_PREP_ && AG_PREP_.desdeOp)) agPrepEmpezar_(canal);   // en la calle ya empezó en opProcesar_: lo de antes también cuenta   // cronómetro: lo de antes del modelo (prep y cada paso en prep_det), en voz_traza (guardias 22 y 23-nov-2026)
   /* Maricarmen en cualquier canal (maricarmen.js, #706): decide quién contesta este turno; «pásame con Maricarmen» o
      «pásame con Alma» solos se contestan al instante, sin la IA. */
   var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? agPrep_('mc', function () { return maricarmenTurno_(adm, texto, canal); }) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
@@ -1079,8 +1089,8 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += agPrep_('amano', function () { return amanoBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
   try { turno += agPrep_('micro', function () { return microBloque_(adm); }, true) || ''; } catch (e) {}
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
-  if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += agPrep_('mf', function () { return mfBloque_(adm); }) || ''; } catch (e) { console.error('mfBloque_: ' + e); } }
-  if (canal === 'calle' && !AGENTE_PERMITIDAS_) { try { mfCalle_(adm, textoPedido); } catch (e) { console.error('mfCalle_: ' + e); } }   // microproyectos abiertos: a cuál va un pedido para Claude, en el mismo turno (microproyectos.js)
+  if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += agPrep_('mf', function () { return mfBloque_(adm); }, true) || ''; } catch (e) { console.error('mfBloque_: ' + e); } }
+  if (canal === 'calle' && !AGENTE_PERMITIDAS_) { try { agPrep_('mf_calle', function () { mfCalle_(adm, textoPedido); }); } catch (e) { console.error('mfCalle_: ' + e); } }   // microproyectos abiertos: a cuál va un pedido para Claude, en el mismo turno (microproyectos.js)
   system += turno + '\n\nHOY: ' + hoy + ' (' + dia + ', hora de Guatemala).';
   /* Camino rápido (rapido.js, #498 T4): en una llamada, un pedido de leer lo contesta primero el modelo rápido con solo
      herramientas de leer. null = no era para él; false = no pudo y sigue el de siempre (que ya esperó: mira el plazo antes

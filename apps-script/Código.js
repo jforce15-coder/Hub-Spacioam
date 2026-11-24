@@ -5540,15 +5540,19 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   texto = String(texto || '').trim(); if (!adm || !texto) return { ok: false, error: 'faltan datos' };
   /* Tocó una opción de una decisión del equipo en la tarjeta del chat: queda elegida y el borrador espera en la conversación (decisiones.js). */
   if (canal === 'hub' || canal === 'app') { try { const dc = decisionDesdeChat_(adm, texto); if (dc) return dc; } catch (e) { console.error('decisionDesdeChat_: ' + e); } }
-  const yo = opGuardar_(adm, 'yo', canal, texto);
+  /* Con plazo (Modo calle y voz de respaldo, calle.js): el cronómetro de prep empieza aquí y cada paso queda en ms.prep_det;
+     lo opcional se salta si no cabe (agPrep_, agente.js; guardia 24-nov-2026). Sin plazo, agPrep_ solo corre el paso. */
+  if (canal === 'calle' && AG_MS_ && AGENTE_PLAZO_) agPrepEmpezar_(canal, true);
+  const yo = agPrep_('guardar', () => opGuardar_(adm, 'yo', canal, texto));
   /* Hay un borrador para Claude esperando su sí y este mensaje lo responde («mándalo», «agrégale…», «no lo envíes»):
      se resuelve aquí, sin la IA, en cualquier canal (chat.js). */
-  try { const bc = chatBorradorTurno_(adm, yo, texto, canal); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
-  let notaSoc = ''; try { notaSoc = socioDatosEnMensaje_(adm, texto); } catch (e) { console.error('socioDatosEnMensaje_: ' + e); }   // números de socios: a su ficha al llegar (sociosmi.js)
-  /* «¿Cómo va X?» (#583 T1.4): pregunta de estado, con lo que ya se sabe de X; no va a Claude (orbita.js). */
+  try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
+  let notaSoc = ''; try { notaSoc = agPrep_('socio', () => socioDatosEnMensaje_(adm, texto)); } catch (e) { console.error('socioDatosEnMensaje_: ' + e); }   // números de socios: a su ficha al llegar (sociosmi.js)
+  /* «¿Cómo va X?» (#583 T1.4): pregunta de estado, con lo que ya se sabe de X; no va a Claude (orbita.js). Que es una
+     pregunta de estado se sabe siempre (sin leer nada); buscar X en la órbita es opcional con plazo (estado_busca). */
   let notaEst = '';
-  if (!(o && o.estado)) { try { const est = orbitaEstadoPregunta_(adm, texto); if (est) { notaEst = est.nota; o = Object.assign({}, est.o, o && o.tema ? { tema: o.tema, por: o.por } : {}); } } catch (e) { console.error('orbitaEstadoPregunta_: ' + e); } }
-  let notaPers = ''; try { notaPers = ppNota_(texto); } catch (e) { console.error('ppNota_: ' + e); }   // agenda, familia, invitación (pedidopersonal.js)
+  if (!(o && o.estado)) { try { const sinBuscar = agPrepSalta_('estado_busca'), est = agPrep_(sinBuscar ? 'estado' : 'estado_busca', () => orbitaEstadoPregunta_(adm, texto, { sinBuscar: sinBuscar })); if (sinBuscar && est && AG_PREP_) AG_PREP_.salto.push('estado_busca'); if (est) { notaEst = est.nota; o = Object.assign({}, est.o, o && o.tema ? { tema: o.tema, por: o.por } : {}); } } catch (e) { console.error('orbitaEstadoPregunta_: ' + e); } }
+  let notaPers = ''; try { notaPers = agPrep_('pp', () => ppNota_(texto), true) || ''; } catch (e) { console.error('ppNota_: ' + e); }   // agenda, familia, invitación (pedidopersonal.js)
   const notaT = [nota, notaEst, notaPers, opNotaNumeros_(texto), notaSoc].filter(Boolean).join('\n');
   const pedido = notaT ? notaT + '\n\n' + texto : texto;   // la nota es solo para ALMA: el chat guarda lo que escribió
   /* La configuración de Epi (otra web app de Apps Script: varios segundos por pedido) solo la usa el flujo viejo sin agente. El agente lee Epi él solo,
@@ -5561,7 +5565,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   const props = cfg.props.map(propNombre_).filter(Boolean), equipo = adminsOp_().map(a => a.nombre).concat(cfg.vendors.map(vendNombre_)).filter(Boolean);
   const abiertas = cfg.tareas.filter(t => t && t.id && !t.hecha).slice(0, 40);
   const prox = cfg.schedules.filter(s => s && String(s.fecha || '') >= hoy && String(s.estado || '') !== 'cancelado' && !rutaFechaOculta_(s.fecha)).sort((a, b) => String(a.fecha + a.hora).localeCompare(String(b.fecha + b.hora))).slice(0, 30);
-  const previos = opFilas_(adm.email, 60).filter(m => m.id !== yo.id);   // incluye los turnos de las llamadas
+  const previos = agPrep_('filas', () => opFilas_(adm.email, 60)).filter(m => m.id !== yo.id);   // incluye los turnos de las llamadas
   const notas = previos.filter(m => m.acciones.some(a => a.tipo === 'nota')).map(m => m.acciones.filter(a => a.tipo === 'nota').map(a => '· ' + a.texto).join('\n'));
   const user = conAgente ? '' : 'HOY: ' + hoy + ' (' + dia + ', Guatemala)\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' (admin principal)' : '') +
     '\nCANAL: ' + (canal === 'whatsapp' ? 'WhatsApp: responde breve' : 'hub') + (errEpi ? '\nAVISO: no se pudo leer Epi (' + errEpi + '). No ejecutes acciones de Epi ni de tareas; dilo.' : '') +

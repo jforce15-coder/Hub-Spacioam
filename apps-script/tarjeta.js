@@ -106,7 +106,7 @@ function tvCerrar_(convId, app, conf) {
   if (visible) {
     vistas.push(t.clave);
     c.put('voztv_vistas_' + convId, JSON.stringify(vistas.slice(-40)), TV_LLAMADA_SEG_);
-    c.put('voztv_actual_' + convId, JSON.stringify({ clave: t.clave, id: t.id }), TV_LLAMADA_SEG_);
+    c.put('voztv_actual_' + convId, JSON.stringify({ clave: t.clave, id: t.id, ts: Date.now(), por: 'secretaria' }), TV_LLAMADA_SEG_);   // ts: la tarjeta del turno no la pisa enseguida (tarjetaturno.js)
     c.put('voztarjeta_' + convId, JSON.stringify(t), TV_SEG_);
     try { if (typeof vivoTarjeta_ === 'function') vivoTarjeta_(convId, t); } catch (e) { console.error('vivoTarjeta_: ' + e); }   // y al compañero
     out.voz = 'EN PANTALLA: ' + t.resumen + '. Juan ya lo ve en la tarjeta de la llamada.';

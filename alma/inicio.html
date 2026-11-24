@@ -1676,7 +1676,7 @@
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-11-23-chatrec"></script>
-<script src="../js/alma-voz.js?v=2026-11-19-unavoz"></script>
+<script src="../js/alma-voz.js?v=2026-11-24-turno"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-nav.js?v=2026-11-23-chatrec"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
@@ -4675,7 +4675,8 @@ window.SAPulso = {
     clearTimeout(C.nivelT); if (v > 0) C.nivelT = setTimeout(function () { nivel(0); }, 260);   // entre trozos, vuelve sola
   }
   function cerca(e) {
-    if (!e || !C.on || C.prueba || !ses() || llamadaAqui()) return;
+    if (!e || !(C.on || ESCRITORIO) || C.prueba || !ses() || llamadaAqui()) return;
+    if (!C.on) C.auto = true;   // el iPad muestra solo la llamada del iPhone (Juan, 24-nov-2026), sin encender el modo
     if (C.ocultaCerca) { if (e.tipo === "estado" && e.estado === "fin") C.ocultaCerca = false; return; }   // la cerraste con ✕: la próxima, sí
     C.cercaTs = Date.now();
     if (e.tipo === "estado" && e.estado === "fin") { C.cercaTs = 0; nivel(0); cerrar(true); return; }
@@ -4688,6 +4689,7 @@ window.SAPulso = {
     }
     if (e.tipo === "estado") { c.querySelector(".comp-est").textContent = ESTADO[e.estado] || "En llamada"; return; }
     if (e.tipo === "nivel") { nivel(e.v); return; }
+    if (e.tipo === "tarjeta") { if (e.tarjeta && e.tarjeta.id) ponerTarjeta(e.tarjeta); return; }   // el tablero del turno, al momento (alma-app Retransmision)
     if (e.tipo !== "sub") return;
     var t = norm(e.t); if (!t) return;
     var cl = e.de === "yo" ? "yo" : "alma", subs = c.querySelector(".comp-subs"), lineas = c.querySelector(".comp-lineas");
@@ -4706,6 +4708,12 @@ window.SAPulso = {
      está activo (la app abierta o escuchando) o en una llamada, y se lo cuenta a la app (UnaLlamada, «tel»): con el iPhone
      activo, aquí no se abre una llamada por voz; con el iPhone en una llamada, tampoco a mano. */
   var ESCRITORIO = YO !== "iPhone", CADA_SOLO = 10000;
+  /* Juan, 24-nov-2026 («si estoy en el iPhone y en el iPad, el iPad debería mostrar inmediatamente un bento box con fotos,
+     datos e información»): el escritorio ya no espera a que se encienda el Modo compañero. Si el Hub (o la red de cerca)
+     dice que el otro dispositivo está en una llamada, aquí se muestra sola (C.auto: igual que el compañero, sin sonido y
+     sin cambiar el interruptor) mientras dure; al terminar vuelve el inicio con su bento de reposo. Con el iPhone activo
+     se pregunta cada CADA_SOLO_TEL (la llamada aparece en ~4 s aunque no haya red de cerca); si no, cada CADA_SOLO. */
+  var CADA_SOLO_TEL = 4000; C.auto = false;
   C.tel = false;
   /* «Sonido de la llamada aquí»: apagado de fábrica (una sola voz: la del dispositivo de la llamada) */
   var CLAVE_SON = "sa_companero_sonido"; C.sonido = false;
@@ -4801,16 +4809,19 @@ window.SAPulso = {
     while (lineas.children.length > 200) lineas.removeChild(lineas.firstChild);
     if (!lineas.children.length) lineas.appendChild(el("p", "nada", "Lo que digan tú y Alma aparece aquí"));
     if (abajo) lineas.scrollTop = lineas.scrollHeight;   // sigue lo último, salvo que estés leyendo más arriba
-    var t = r.tarjeta;
-    if (t && t.id !== C.tvId && mostrar(t)) {   // lo nuevo siempre se muestra, aunque estuvieras viendo uno de antes
-      C.tvId = t.id; C.vistos = C.vistos.filter(function (v) { return v.t.id !== t.id; });
-      C.vistos.push({ t: t, nombre: (NOMBRE[t.tipo] || "Tablero") + (t.titulo || t.cabeza ? " · " + (t.titulo || t.cabeza) : ""), ts: Date.now() });
-      if (C.vistos.length > 12) C.vistos.shift();
-      marcarVistos();
-    }
+    if (r.tarjeta) ponerTarjeta(r.tarjeta);
     datos(r, conClaudio);
     vacio();
     c.classList.add("on");
+  }
+  /* El tablero nuevo (del Hub o de la red de cerca): lo nuevo siempre se muestra, aunque estuvieras viendo uno de antes.
+     El reposo (clave «reposo») no entra en «Se mostró». */
+  function ponerTarjeta(t) {
+    if (!C.capa || !t || t.id === C.tvId || !mostrar(t)) return;
+    C.tvId = t.id; C.vistos = C.vistos.filter(function (v) { return v.t.id !== t.id; });
+    if (t.clave !== "reposo") C.vistos.push({ t: t, nombre: (NOMBRE[t.tipo] || "Tablero") + (t.titulo || t.cabeza ? " · " + (t.titulo || t.cabeza) : ""), ts: Date.now() });
+    if (C.vistos.length > 12) C.vistos.shift();
+    marcarVistos();
   }
   /* «Terminar»: el Hub la da por terminada ya y la app de la llamada cuelga en unos segundos. Aquí se ve «Terminó» ~3 s. */
   function terminar() {
@@ -4832,7 +4843,7 @@ window.SAPulso = {
     clearTimeout(C.t); C.t = 0;
     if (C.prueba) return;
     if (!ses()) { cerrar(false); return; }
-    if (!C.on) { if (ESCRITORIO) unaVoz(); else cerrar(false); return; }
+    if (!C.on && !C.auto) { if (ESCRITORIO) unaVoz(); else cerrar(false); return; }
     if (document.visibilityState === "hidden") return;   // vuelve con visibilitychange
     if (llamadaAqui()) { cerrar(false); C.t = setTimeout(ciclo, CADA_NADA); return; }
     if (C.pidiendo) return;
@@ -4842,11 +4853,12 @@ window.SAPulso = {
       if (r && r.ok) C.tel = !!r.telefono;
       var vivo = !!(r && r.ok && r.en_llamada && !(YO && r.dispositivo === YO));   // la llamada de este mismo dispositivo no es «la del otro»
       if (vivo && r.conv === C.colgada) vivo = false;   // la respuesta salió antes de «Terminar»: no se vuelve a abrir
-      if (!C.on) return;
+      if (!C.on && !C.auto) return;
+      if (C.auto && !C.on && ((!vivo && !cercaVivo()) || (vivo && r.conv === C.oculta))) C.auto = false;   // terminó (o la cerraste con ✕): vuelve a solo preguntar el estado   // terminó: vuelve a solo preguntar el estado
       if (r && r.ok) { C.otra = vivo && !llamadaAqui() ? (r.dispositivo || "otro dispositivo") : ""; C.otraTs = Date.now(); app(); }
       if (vivo && !llamadaAqui() && r.conv !== C.oculta) { C.ocultaCerca = false; pintar(r); }
       else { if (!vivo) C.ocultaCerca = false; if (!cercaVivo()) cerrar(!!(r && r.estado === "fin")); }
-      C.t = setTimeout(ciclo, vivo && r.conv !== C.oculta ? CADA_VIVO : CADA_NADA);
+      C.t = setTimeout(ciclo, vivo && r.conv !== C.oculta ? CADA_VIVO : C.on ? CADA_NADA : (C.tel ? CADA_SOLO_TEL : CADA_SOLO));
     });
   }
   /* Una voz a la vez, sin Modo compañero: solo el estado (si el iPhone está activo o en una llamada), sin mostrar nada. */
@@ -4859,7 +4871,9 @@ window.SAPulso = {
       C.pidiendo = false;
       if (C.on) return;
       if (r && r.ok) { C.tel = !!r.telefono; C.otra = r.en_llamada && r.dispositivo === "iPhone" && !llamadaAqui() ? "iPhone" : ""; C.otraTs = Date.now(); app(); }
-      C.t = setTimeout(ciclo, CADA_SOLO);
+      /* La llamada está en el otro dispositivo: se muestra aquí ya (C.auto), con su tablero de cada turno */
+      if (r && r.ok && r.en_llamada && r.dispositivo && r.dispositivo !== YO && r.fresca !== false && !llamadaAqui() && r.conv !== C.oculta && r.conv !== C.colgada) { C.auto = true; ciclo(); return; }
+      C.t = setTimeout(ciclo, C.tel ? CADA_SOLO_TEL : CADA_SOLO);
     });
   }
   /* El botón de arriba (#b-comp, junto a Pendientes y Notificaciones) y el interruptor de Ajustes son el mismo: van juntos */

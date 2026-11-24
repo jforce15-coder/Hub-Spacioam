@@ -1555,6 +1555,11 @@
       <div class="fila"><span class="et">Bajar la música cuando Alma hable</span><label class="interruptor"><input type="checkbox" id="i-conf-musica" aria-label="Bajar la música cuando Alma hable en el modo conferencia"><span></span></label></div>
       <p class="nota-g">Apagado, Alma habla encima de la música y su llamada la pausa. Encendido, la música baja mientras Alma habla y vuelve al terminar.</p>
     </div>
+    <p class="tit-g" id="t-musica" hidden>Música</p>
+    <div class="grupo" id="g-musica" hidden>
+      <div class="fila boton" id="b-spotify" role="button" tabindex="0">Spotify en la app</div>
+      <p class="nota-g">Alma se conecta a Spotify en tu iPhone: ve qué suena, la pausa o la sigue y, si ella la pausó, la retoma cuando termina de hablar. Si todavía no está conectado, ahí están los pasos («Conectar Spotify»).</p>
+    </div>
     <p class="tit-g" id="t-alice" hidden>Modo Alice</p>
     <div class="grupo" id="g-alice" hidden>
       <div class="fila boton" id="b-alice" role="button" tabindex="0">Traducción en vivo al oído</div>
@@ -2989,6 +2994,7 @@ window.SAPulso = {
         $("b-dispositivos").hidden = !e.dispositivos;
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
+        $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
@@ -3388,6 +3394,8 @@ window.SAPulso = {
   /* Tarjetas de clubes (Juan, 17-nov-2026): se guardan y se muestran en la app (pantalla nativa); nada pasa por el Hub. */
   $("b-tarjetas").onclick = function () { nativa({ accion: "tarjetas" }); };
   $("b-voces").onclick = function () { nativa({ accion: "vocesLocales" }); };
+  $("b-spotify").onclick = function () { nativa({ accion: "spotify" }); };   // Spotify en la app (SpotifyAlma.swift)
+  $("b-spotify").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "spotify" }); } };
   $("b-alice").onclick = function () { nativa({ accion: "alice" }); };   // Modo Alice (traducción en vivo, ModoAlice.swift)
   $("b-alice").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "alice" }); } };
   $("b-voces").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "vocesLocales" }); } };

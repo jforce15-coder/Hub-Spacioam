@@ -3569,6 +3569,7 @@ function hubApi_(body) {
       case 'vozClaudio': return json_(claudioWebInicio_(ses, body.motivo));                 // Hablar con Claudio: su conversación, solo el principal con sesión (claudio.js)
       case 'claudioLocal': return json_(claudioLocalApi_(ses, body));                       // Claudio local { conv_id, texto, historial }: un turno de Claudio sin ElevenLabs, solo el principal (claudiolocal.js)
       case 'vozClaudioPanel': return json_(claudioPanelApi_(ses, body));                    // Panel de Claudio { conv_id }: lista de trabajos o el del que se habla, solo el principal (claudiopanel.js)
+      case 'proyectosVer': return json_(regVerApi_(ses, body));                            // Registro de proyectos { todos }: por esfera, área y proyecto, solo el principal (registro.js · alma/proyectos.html)
       case 'claudioHilo': return json_(claudioHiloApi_(ses, body));                         // Hilo de Claudio: chat de Desarrollo, acciones y estado de cada trabajo, solo el principal (claudioacciones.js)
       case 'claudioEscribir': return json_(claudioEscribirApi_(ses, body));                 // Hilo de Claudio { texto }: un turno de Claudio por escrito (claudioacciones.js)
       case 'creatorVer': return json_(creatorVerApi_(ses, body));                           // Modo Creator { desde, vivo }: el estado y, si cambió, la pantalla del borrador (creator.js)
@@ -5888,6 +5889,8 @@ function dsBotApi_(body) {
       case 'contactos': return json_({ ok: true, contactos: contactosTodos_().map(c => ({ tel: '…' + String(c.tel).slice(-4), nombre: c.nombre, tipo: c.tipo, rol: c.rol, estado: c.estado, actualizado: String(c.actualizado).slice(0, 10) })) });
       case 'contactos_rellenar': return json_(contactosRellenar_());
       case 'para_claude': return json_(paraClaudeLista_(!!body.todos));
+      case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
+      case 'proyecto_upsert': return json_(regUpsert_(body));   // crea o actualiza un proyecto de una sesión de Claude Code; nunca borra (registro.js)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
       case 'creator_leer': case 'creator_prueba': case 'creator_abrir': case 'creator_deshacer': return json_(creatorRobot_(body));   // Modo Creator (creator.js)
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)

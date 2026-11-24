@@ -136,6 +136,7 @@ function pendVivo_(x, ahora) {
 function pendResolver_(ses, id, o) {
   if (!paraClaudePrincipalSes_(ses)) return { ok: false, error: 'Solo el administrador principal.' };
   if (/^vg:/.test(String(id))) return vigDejarApi_(ses, String(id).slice(3));   // «Dejar de vigilar» en la tarjeta (vigilancias.js)
+  if (/^pj:/.test(String(id))) return regResolver_(paraClaudePrincipalSes_(ses), String(id).slice(3));   // «Ya está» en un proyecto de una sesión (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x) return { ok: false, error: 'no existe' };
   hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto');
   try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(o && o.sinTema ? 'Juan respondió' : 'Juan: «Ya está»'); } catch (e) {}
@@ -176,6 +177,9 @@ function pendItems_(ses, adm, noti) {
   });
   /* Lo que Alma está vigilando (vigilancias.js): «Vigilando: …» con «Dejar de vigilar». */
   try { if (!noti) vigTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ vigilancias: ' + e); }
+  /* Registro de proyectos (registro.js): lo de una sesión de Claude Code que espera a Juan, una tarjeta por proyecto en su
+     esfera. Lo de Claudio de la app no: ya tiene su tarjeta de microproyecto. */
+  try { if (!noti) regTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ proyectos: ' + e); }
   /* Lo de Claude y los cambios abiertos: Propósito · Desarrollo */
   var claude = []; try { var rc = paraClaudePendientes_(ses); claude = rc.ok ? rc.lista : []; } catch (e) { console.error('pendientesTodo_ claude: ' + e); }
   claude.forEach(function (p) {
@@ -239,6 +243,7 @@ function pendResponder_(ses, b) {
   /* La tarjeta de un microproyecto (#374): una opción o «Responder» a lo que Claude preguntó es un ajuste del mismo
      microproyecto y le llega a Claude con el historial (microproyectos.js). */
   if (/^mp:/.test(id)) return microResponder_(adm, id.slice(3), texto);
+  if (/^pj:/.test(id)) return regResponder_(adm, id.slice(3), texto);   // un proyecto de una sesión de Claude Code (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === id; })[0];
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */
   var canal = { hub: 'hub', calle: 'calle' }[String(b.canal || '')] || 'app';

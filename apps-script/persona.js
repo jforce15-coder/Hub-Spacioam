@@ -25,9 +25,14 @@ function playbookLeer_(nombre) {
 }
 function almaNegocio_() { return String(PropertiesService.getScriptProperties().getProperty('ALMA_NEGOCIO') || 'spacio-am').toLowerCase(); }
 /* Los datos del negocio («- clave: valor» bajo «## Datos»). */
+/* Una vez por ejecución (guardia 24-nov-2026): almaRellenar_ lo pedía en cada línea del prompt (cientos de lecturas de la
+   caché por turno, buena parte de los 4-5 s de «sistema» en voz_traza). */
+var NEGOCIO_DATOS_MEMO_ = null;
 function negocioDatos_() {
+  if (NEGOCIO_DATOS_MEMO_) return NEGOCIO_DATOS_MEMO_;
   var md = playbookLeer_('negocio-' + almaNegocio_()), out = {}, i = md.indexOf('## Datos');
   if (i >= 0) md.slice(i).split('\n## ')[0].split('\n').forEach(function (l) { var m = l.match(/^- ([^:]+):\s*(.+)$/); if (m) out[m[1].trim()] = m[2].trim(); });
+  if (md) NEGOCIO_DATOS_MEMO_ = out;
   return out;
 }
 /* ═══ FUENTE ÚNICA DE ALMA (playbooks/alma.json → almafuente.js; decisión de Juan, 3-nov-2026) ═══════════════════

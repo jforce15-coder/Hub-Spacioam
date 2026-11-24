@@ -3753,7 +3753,7 @@ function regMejora_(o) {
   try {
     const id = 'M' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     hojaMej_().appendRow([id, s_(o.fecha) || new Date().toISOString(), s_(o.por), s_(o.origen) || 'hub', s_(o.tipo) || 'prompt', s_(o.clave).toUpperCase(), s_(o.resumen).slice(0, 500), JSON.stringify(o.cambios || []), s_(o.ref), 'activa', '', '']);
-    MEJ_CACHE_ = null; return id;
+    MEJ_CACHE_ = null; try { secretariaPromptOlvidar_(); } catch (e) {} return id;
   } catch (e) { console.error('regMejora_: ' + e); return ''; }
 }
 function mejorasFilas_() {
@@ -3822,7 +3822,7 @@ function promptEditarLineas_(clave, pares) {
   });
   return lineas.join('\n').replace(/\n{3,}/g, '\n\n');
 }
-function mejoraGuardar_(m, o) { const sh = hojaMej_(); Object.keys(o).forEach(k => { const c = MEJ_CAB_.indexOf(k); if (c >= 0) sh.getRange(m._fila, c + 1).setValue(o[k]); }); MEJ_CACHE_ = null; }
+function mejoraGuardar_(m, o) { const sh = hojaMej_(); Object.keys(o).forEach(k => { const c = MEJ_CAB_.indexOf(k); if (c >= 0) sh.getRange(m._fila, c + 1).setValue(o[k]); }); MEJ_CACHE_ = null; try { secretariaPromptOlvidar_(); } catch (e) {} }
 function hubMejoraEditar_(id, cambios, resumen) {
   const m = mejorasFilas_().find(x => x.id === id); if (!m) return { ok: false, error: 'ya no existe' };
   cambios = Array.isArray(cambios) ? cambios.map(x => s_(x).trim()) : [];

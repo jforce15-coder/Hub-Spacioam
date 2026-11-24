@@ -135,6 +135,7 @@ function calle_(ses, b) {
     if (calleClaudio_(texto) && esAdminPrincipal_(adm)) out = { ok: true, hablar: CLAUDIO_FRASE_, conversar: true, claudio: true, motivo: texto.slice(0, 300) };
     else if (guiaPideCamino_(texto)) out = { ok: true, hablar: 'Claro, te guío.', conversar: true };   // Guía de camino: la llamada sigue con guiar_camino (guia.js)
     else { var ch = calleCharla_(texto); if (ch) { out = { ok: true, hablar: ch, conversar: false }; calleGuardarCharla_(adm, texto, ch); } }
+    if (!out && esAdminPrincipal_(adm) && calleAjusteVoz_(texto)) out = { ok: true, hablar: calleAjusteVozPedir_(adm, texto), conversar: false };   // «Alma, más grave» (guardia 24-nov-2026)
     if (out) ms.via = 'sin IA';
   }
   /* ¿Le contestó el aviso? (Juan, 17-nov-2026, avisorespuesta.js): si lo que se oyó tras el aviso es otra plática o ruido,
@@ -202,6 +203,30 @@ function calleCharla_(texto) {
   var t = calleNorm_(texto); if (!t || t.split(' ').length > 8) return '';
   for (var i = 0; i < CALLE_CHARLA_.length; i++) if (CALLE_CHARLA_[i].re.test(t)) return CALLE_CHARLA_[i].hablar;
   return '';
+}
+/* AJUSTE DE VOZ (guardia 24-nov-2026): «Alma más grave», dicho 3 veces en la calle, fue a la secretaria como si fuera un
+   pedido de trabajo («Esto toma un rato: lo sigo en segundo plano» y luego nada). Cómo suena Alma (más grave, más aguda,
+   más lenta, más rápida, más baja) no lo cambia la secretaria: es un cambio del sistema. Se reconoce sin IA y va al
+   instante como pedido para Claudio (paraClaudeVozEncolar_, como «Mejora para Claude» en la llamada); si lo repite en
+   CALLE_AJUSTE_VOZ_S_, no se pide otra vez. Solo el principal (los cambios del sistema son de Juan). */
+var CALLE_AJUSTE_VOZ_S_ = 1800;
+var CALLE_AJUSTE_VOZ_RE_ = /^(?:(?:oye|ey|alma|por favor|porfa|ponte|pon|tu voz|la voz|tu tono|el tono|habla|hablame|hablas|habla un|un|poco|tantito|mas|que suene|suena|quiero|tu|voz|tono)\s+)*(?:mas|menos)\s+(?:grave|graves|agud[oa]s?|lent[oa]|despacio|rapid[oa]|bajo|baja|alto|alta|suave|fuerte|grueso|gruesa|delgad[oa])(?:\s+(?:la voz|tu voz|el tono|alma|por favor|porfa|la voz alma))*$/;
+function calleAjusteVoz_(texto) {
+  var t = calleNorm_(texto); if (!t || t.split(' ').length > 9) return false;
+  return CALLE_AJUSTE_VOZ_RE_.test(t) && /\b(grave|agud|lent|despacio|rapid|bajo|baja|alto|alta|suave|fuerte|grues|delgad)/.test(t) && (/\b(alma|voz|tono|habla|hablame|hablas|suene|suena)\b/.test(t) || /\b(grave|agud|grues|delgad)/.test(t));
+}
+function calleAjusteVozPedir_(adm, texto) {
+  var c = CacheService.getScriptCache(), k = 'calle_ajvoz_' + String(adm.email || '').toLowerCase(), ya = false;
+  try { ya = !!c.get(k); } catch (e) {}
+  var hablar = 'Ya está pedido; Claudio ajusta mi voz.';
+  if (!ya) {
+    var pedido = 'Ajuste de la voz de Alma. En el Modo calle Juan dijo: «' + String(texto).trim().slice(0, 200) + '». Que la voz de Alma (la de ElevenLabs y la voz local de la app) suene así.';
+    var okP = false; try { okP = paraClaudeVozEncolar_(adm, pedido, 'sencillo'); } catch (e) { console.error('calleAjusteVozPedir_: ' + e); }
+    hablar = okP ? 'Copiado; Claudio ajusta mi voz.' : 'No pude pedirlo; dímelo otra vez en un momento.';
+    if (okP) { try { c.put(k, '1', CALLE_AJUSTE_VOZ_S_); } catch (e) {} }
+  }
+  try { opGuardar_(adm, 'yo', 'calle', texto, [], CHAT_DESARROLLO_); opGuardar_(adm, 'alma', 'calle', hablar, [], CHAT_DESARROLLO_); } catch (e) { console.error('calleAjusteVozPedir_ chat: ' + e); }
+  return hablar;
 }
 /* Quedan en el Chat con Alma, como todo lo de la calle. */
 function calleGuardarCharla_(adm, texto, hablar) {

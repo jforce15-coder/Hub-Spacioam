@@ -1034,6 +1034,21 @@ function agPrepFin_(x) {
   if (cambia) { try { CacheService.getScriptCache().put('agprep_lentos', JSON.stringify(l), AG_PREP_LENTO_S_); } catch (e) {} }
   return x;
 }
+/* LO QUE SÍ HIZO (guardia 24-nov-2026): el historial que ve Alma traía solo el texto de sus respuestas, sin las acciones.
+   Con la regla «nunca digas listo sin que una herramienta lo diga en este turno», a las 12:42 UTC leyó su «Listo — Centro
+   Vivo 1103 agendado» de las 11:27 (canal instruccion) sin rastro de herramienta y se desdijo: «antes dije que agendé…,
+   pero no hice nada de eso». Ahora cada respuesta suya del historial lleva lo que quedó hecho (o lo que falló) con su
+   acción registrada, y AG_HECHAS_REGLA_ le dice que eso es real: no lo desmiente; si duda del estado, lo mira con una
+   herramienta. Check: .github/alma-no-se-desdice.js. */
+var AG_HECHAS_ETIQUETA_ = '[Hecho con herramienta en ese turno: ';
+var AG_HECHAS_REGLA_ = '\n\nLO QUE YA HICISTE: en la conversación, tus respuestas pueden terminar con «' + AG_HECHAS_ETIQUETA_ + '…]» o «[No se pudo en ese turno: …]». Son acciones registradas por el sistema, no palabras tuyas: lo «hecho» SÍ quedó hecho. Nunca digas que no lo hiciste ni te retractes de eso; si te preguntan su estado o dudas, revísalo con una herramienta y di lo que devuelva. La regla de no decir «listo» sin herramienta es solo para lo de este turno.';
+function agHechasHistorial_(acciones) {
+  var l = (acciones || []).filter(function (a) { return a && (a.resumen || a.texto); }).slice(0, 6);
+  if (!l.length) return '';
+  var ok = l.filter(function (a) { return !a.error; }), mal = l.filter(function (a) { return a.error; }), txt = function (a) { return String(a.resumen || a.texto).replace(/\s+/g, ' ').slice(0, 140); };
+  return (ok.length ? '\n' + AG_HECHAS_ETIQUETA_ + ok.map(txt).join(' · ') + ']' : '') +
+    (mal.length ? '\n[No se pudo en ese turno: ' + mal.map(function (a) { return txt(a) + ' (' + String(a.error).slice(0, 80) + ')'; }).join(' · ') + ']' : '');
+}
 function opAgente_(adm, texto, canal, fotos, previos) {
   if (!(AG_PREP_ && AG_PREP_.desdeOp)) agPrepEmpezar_(canal);   // en la calle ya empezó en opProcesar_: lo de antes también cuenta   // cronómetro: lo de antes del modelo (prep y cada paso en prep_det), en voz_traza (guardias 22 y 23-nov-2026)
   /* Maricarmen en cualquier canal (maricarmen.js, #706): decide quién contesta este turno; «pásame con Maricarmen» o
@@ -1073,10 +1088,11 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var corte = Date.now() - 6 * 3600000, msgs = [];
   /* Un solo chat por administrador: Hub, WhatsApp y llamadas (cada turno de voz es corto, por eso caben más). */
   previos.filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-24).forEach(function (m) {
-    var rol = m.de === 'yo' ? 'user' : 'assistant', t = (m.canal === 'llamada' ? '[por llamada] ' : '') + (String(m.texto || '').slice(0, 2000) || '…');
+    var rol = m.de === 'yo' ? 'user' : 'assistant', t = (m.canal === 'llamada' ? '[por llamada] ' : '') + (String(m.texto || '').slice(0, 2000) || '…') + (rol === 'assistant' ? agHechasHistorial_(m.acciones) : '');
     if (msgs.length && msgs[msgs.length - 1].role === rol) msgs[msgs.length - 1].content += '\n\n' + t; else msgs.push({ role: rol, content: t });
   });
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (msgs.some(function (m) { return m.role === 'assistant' && String(m.content).indexOf(AG_HECHAS_ETIQUETA_) >= 0; })) turno += AG_HECHAS_REGLA_;   // solo si hay algo hecho en la conversación
   var contenido = (fotos || []).slice(0, 4).map(imgBloque_).filter(Boolean); contenido.push({ type: 'text', text: texto });
   if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.push({ role: 'assistant', content: '(continúo)' });
   msgs.push({ role: 'user', content: contenido });

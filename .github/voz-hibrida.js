@@ -145,6 +145,8 @@ ok(!/[\w.+-]+@[\w-]+\.[a-z]|\+\d{6,}|\d{9,}/i.test(html.replace(/<style>[\s\S]*?
 ok(R('vozReporteTema_("cómo va la voz híbrida")') && !R('vozReporteTema_("la limpieza del 301")'), '5 · Alma lo arma cuando le piden la página de la voz híbrida');
 
 /* 6. La compuerta */
+ok(R('vhJuezLeer_("```json\\n{\\"veredicto\\": \\"Igual\\", \\"razon\\": \\"x\\"}\\n```")').veredicto === 'igual' && R('vhJuezLeer_("PEOR: no responde")').veredicto === 'peor' && R('vhJuezLeer_("no sé")') === null, '6 · el juez se lee aunque conteste con mayúsculas o entre comillas de código');
+ok(/sin_historia: true/.test(leer('vozhibrida.js')) && /b\.especulativo && b\.sin_historia/.test(leer('vozfluida.js')), '6 · la compuerta pregunta sin el chat de hoy (solo en especulativo, no guarda nada)');
 ok(R('VH_COMPUERTA_TOPE_') === 25000, '6 · el tope que fijó Juan: 25 000 créditos');
 ok(R('vhCompuertaPuede_(24000, 900)') && !R('vhCompuertaPuede_(24500, 900)') && !R('vhCompuertaPuede_(24500, 900, 999999)') && !R('vhCompuertaPuede_(1000, 900, 1500)'), '6 · se corta sola al tope y no se puede subir (sí bajar)');
 mem.ELEVENLABS_KEY = 'x'; ctx.agPrincipal_ = () => JUAN;

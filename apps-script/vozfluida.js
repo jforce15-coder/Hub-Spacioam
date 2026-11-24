@@ -97,7 +97,7 @@ function calleRapida_(ses, b) {
   var res = '', por = '';
   try {
     AG_MS_ = ms;
-    var r = fluidaModelo_(adm, texto, pedido, t0);
+    var r = fluidaModelo_(adm, texto, pedido, t0, !!(b.especulativo && b.sin_historia));   // sin_historia: la compuerta de la voz híbrida (vozhibrida.js)
     res = r.hablar; por = r.por;
   } catch (e) { console.error('calleRapida_: ' + (e.stack || e)); por = 'error'; }
   finally { AG_MS_ = null; }
@@ -107,14 +107,14 @@ function calleRapida_(ses, b) {
 }
 
 /* Una o dos vueltas del modelo rápido → { hablar } o { hablar: '', por }. */
-function fluidaModelo_(adm, texto, pedido, t0) {
+function fluidaModelo_(adm, texto, pedido, t0, sinHistoria) {
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'EEEE d MMM yyyy, HH:mm');
   var quien = ''; try { quien = almaIdentidad_() + '\n'; } catch (e) {}   // la identidad, de la fuente única (playbooks/alma.json)
   var sys = quien + FLUIDA_SISTEMA_ + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' (administrador principal)' : '') + '\nHOY: ' + hoy + ' (hora de Guatemala).';
   if (typeof amanoBloque_ === 'function') { try { sys += amanoBloque_(adm, pedido) || ''; } catch (e) {} }
   /* La conversación reciente (Chat con Alma, últimas 6 h): así «¿me repites?» o «¿y mañana?» tienen sentido. */
   var corte = Date.now() - 6 * 3600000, msgs = [];
-  opFilas_(adm.email, FLUIDA_HISTORIA_ * 2).filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-FLUIDA_HISTORIA_).forEach(function (m) {
+  (sinHistoria ? [] : opFilas_(adm.email, FLUIDA_HISTORIA_ * 2)).filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-FLUIDA_HISTORIA_).forEach(function (m) {
     var rol = m.de === 'yo' ? 'user' : 'assistant', t = String(m.texto || '').slice(0, 600) || '…';
     if (msgs.length && msgs[msgs.length - 1].role === rol) msgs[msgs.length - 1].content += '\n\n' + t; else msgs.push({ role: rol, content: t });
   });

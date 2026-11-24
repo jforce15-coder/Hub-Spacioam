@@ -843,6 +843,7 @@ function procesarCola() {
   }
   cupoCanal_('Epi');
   cupoFuncion_('epiSnapSiToca_'); try { epiSnapSiToca_(); } catch (e) { console.error('epiSnapSiToca_: ' + e); }   // Epi nunca se pausa; lo más lento, al final
+  cupoFuncion_('amlsSiToca_'); try { amlsSiToca_(); } catch (e) { console.error('amlsSiToca_: ' + e); }   // A la mano: llegadas y salidas de hoy y mañana cada 5 min, antes de la limpieza que las usa; sin internet (amanollegadas.js)
   cupoFuncion_('amanoPrepararSiToca_'); try { amanoPrepararSiToca_(); } catch (e) { console.error('amanoPrepararSiToca_: ' + e); }   // A la mano: prepara lo cercano con la copia de Epi; sin internet para la limpieza (amano.js)
 }
 function procesarColaNucleo_() {
@@ -4614,6 +4615,7 @@ function reservaCambio_(action, d) {
     }
   }
   CacheService.getScriptCache().remove('pre2_' + id);
+  try { if (typeof amlsSucio_ === 'function') amlsSucio_(d.code || d.platform_id, nuevo); } catch (e) { console.error('amlsSucio_: ' + e); }   // A la mano: llegadas y salidas se rehacen en la próxima pasada (amanollegadas.js)
   const cambios = [];
   if (prev) {
     if ((prev.checkin && nuevo.checkin && prev.checkin !== nuevo.checkin) || (prev.checkout && nuevo.checkout && prev.checkout !== nuevo.checkout))
@@ -5917,6 +5919,7 @@ function dsBotApi_(body) {
       case 'amano_medir': return json_(amanoMedir_(body.dias));   // A la mano: la medición, solo números (amano.js)
       case 'amano_prueba': return json_(amanoPrueba_());   // A la mano: lo precargado contra Epi en vivo
       case 'amano_estado': return json_(amanoEstadoRobot_(!!body.ver));
+      case 'amano_llegadas': return json_(amlsRobot_(body));   // A la mano: el paquete de llegadas y salidas, solo números y columnas ({ rehacer }) (amanollegadas.js)
       case 'amano_voz': return json_(amanoVozPrueba_(body.tema, body.que));   // A la mano: a_mano como si llamara el principal (solo tiempo y si lo tenía)
       case 'cola_errores': return json_(colaErrores_(body));   // filas de ALMA_COLA en «error», solo lectura (colareproceso.js)
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)

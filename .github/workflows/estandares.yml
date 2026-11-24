@@ -584,6 +584,11 @@ jobs:
         # 18-nov-2026: Juan pidió que Alma trabaje como un juego de mundo abierto y tenga a la mano lo que se acerca.
         run: node .github/a-la-mano.js apps-script
 
+      - name: A la mano · llegadas y salidas de hoy y mañana preparadas, «¿Quién llega hoy?» sin leer hojas, con su hora y sin internet (dobles)
+        # 24-nov-2026: «¿Quién llega hoy?» tardaba 9 a 15 s en la voz rápida (robot voz_rapida_medir) porque leía la hoja,
+        # la bandeja y Hospitable en cada pregunta.
+        run: node .github/a-la-mano-llegadas.js apps-script
+
       - name: Fotos del formulario de limpieza en pantalla, Alma las ve y el chat las pinta (chat sí, WhatsApp no, llamada al chat aparte) y las limpiezas recientes (dobles)
         # 21-nov-2026 (pedido pc1795284963805): «no me estás poniendo eso en pantalla, solo las reservas… necesito las fotos que están en Epi… la foto de los insumos».
         run: node .github/fotos-en-pantalla.js apps-script

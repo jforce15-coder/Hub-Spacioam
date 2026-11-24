@@ -212,6 +212,12 @@ function instReservasDia_(f) {
   try { inbox = hubInbox_(); } catch (e) {}
   var vivos = 0, conv = function (r) { var cod = s_(r.code).toUpperCase(); var ib = inbox.filter(function (x) { return String(x.codigo || '').toUpperCase() === cod; })[0]; return ib ? ib.conv_id : ''; };
   var vale = function (r) { return agEstadoReserva_(conv(r), r, vivos++ < 8).estado !== 'cancelada'; };   // en vivo las primeras, como buscar_reservas
+  /* Las que se van a mirar en vivo, todas de una vez (agEstadosVivos_, una tanda a Hospitable): antes una por una, y
+     «¿Quién llega hoy?» en la voz tardaba 6-11 s (robot voz_rapida_medir, 24-nov-2026). Luego agEstadoReserva_ las lee de la caché. */
+  if (typeof agEstadosVivos_ === 'function') {
+    var cand = filas.filter(function (r) { return fecha_(r.checkin_date) === f; }).concat(filas.filter(function (r) { return fecha_(r.checkout_date) === f; })).slice(0, 8);
+    agEstadosVivos_(cand.map(function (r) { return { uuid: conv(r), fila: r }; }).filter(function (p) { return p.uuid; }));
+  }
   var dato = function (r) { return { huesped: [s_(r.guest_first_name), s_(r.guest_last_name)].join(' ').trim() || 'Sin nombre', propiedad: s_(r.property_name), codigo: s_(r.code), entrada: fecha_(r.checkin_date), salida: fecha_(r.checkout_date) }; };
   var lleg = filas.filter(function (r) { return fecha_(r.checkin_date) === f; }).filter(vale).map(dato);
   var sal = filas.filter(function (r) { return fecha_(r.checkout_date) === f; }).filter(vale).map(dato);

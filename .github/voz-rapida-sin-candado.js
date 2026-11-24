@@ -129,6 +129,9 @@ ok(m.ok && m.medidas.length === 2 && m.medidas.every(x => x.ms && x.ms.p) && !gu
 ok(!JSON.stringify(m).includes('aquí estoy') && !JSON.stringify(m).includes('escucho'), '6 · y no devuelve lo que contestó');
 ok(/case 'voz_rapida_medir': return json_\(fluidaMedir_\(body\)\)/.test(cod), '6 · el robot voz_rapida_medir en el Hub');
 
+const fnDia = (leer('instantaneas.js').match(/function instReservasDia_\([\s\S]*?\n\}/) || [''])[0];
+ok(/agEstadosVivos_\(/.test(fnDia) && fnDia.indexOf('agEstadosVivos_(') < fnDia.indexOf('var lleg'), '5 · «¿Quién llega hoy?»: el estado en vivo de las reservas del día se pide de una vez (no una por una)');
+
 /* 7. El uso de la IA, después */
 ok(!!mUso, '7 · registrarUso_ está en Código.js');
 usoFilas = []; usoAppend = 0; respuestaIA = texto('Bien.'); llamar({ texto: '¿Y el clima?' });

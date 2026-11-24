@@ -71,6 +71,7 @@ function microGuardar_(m) {
   var sh = microHoja_();
   if (m.fila) sh.getRange(m.fila, 1, 1, MICRO_CAB_.length).setValues([v]);
   else { sh.appendRow(v); m.fila = sh.getLastRow(); }
+  try { pcSucio_(true); } catch (e) {}   // Pendientes y Notificaciones lo ven en su próxima consulta (pendcache.js)
   /* Unido (o cerrado) es su resultado: su tema se cierra con eso (temas.js). */
   if (m.estado === MICRO_ESTADOS_.unido || m.estado === MICRO_ESTADOS_.cerrado) { try { retQuitarRef_(m.id); } catch (e) { console.error('retQuitarRef_: ' + e); } }   // su tema por retomar ya no hace falta (retomar.js, #607)
   if (m.tema_id && (m.estado === MICRO_ESTADOS_.unido || m.estado === MICRO_ESTADOS_.cerrado)) { try { temaCerrar_(m.tema_id, (m.estado === MICRO_ESTADOS_.unido ? 'Cambio unido' + (m.pr ? ': ' + m.pr : '') : 'Microproyecto cerrado') + ' («' + m.nombre + '»)'); } catch (e) { console.error('microGuardar_ tema: ' + e); } }
@@ -302,6 +303,9 @@ function microTarjetas_(adm) {
     if (m.estado === MICRO_ESTADOS_.cerrado) return;
     /* Un PR, una tarjeta: dos microproyectos con el mismo PR (Juan pidió «une» dos veces) muestran solo el más reciente (#567). */
     var prK = String(m.pr || '').replace(/\/+$/, ''); if (prK && m.estado !== MICRO_ESTADOS_.unido) { if (prVisto[prK]) return; prVisto[prK] = 1; }
+    /* Unido hace más de 3 h: su tarjeta ya no se muestra, así que tampoco se le pregunta a GitHub (cupo, 24-nov-2026: ~120
+       unidos de la semana se volvían a pedir cada hora desde Pendientes y Notificaciones, ~2 900 llamadas al día). */
+    if (m.estado === MICRO_ESTADOS_.unido && ahora - (new Date(m.unido || m.actualizado).getTime() || Number(m.actualizado) || 0) > 3 * 3600000) return;
     var info = null;
     if (m.pr && m.estado !== MICRO_ESTADOS_.trabajo) { try { info = paraClaudePrInfo_(m.pr); } catch (e) {} }
     /* Claudio preguntaba y Juan ya unió o cerró su PR: la pregunta ya no espera (#567). */

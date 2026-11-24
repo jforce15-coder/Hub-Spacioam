@@ -1727,7 +1727,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
       /* Historial (botón «Notificaciones» de la app): la cola de arriba se vacía al entregarse; esta se queda 3 días. */
       var hk = 'VOZ_AVISOS_H_' + retClave_(adm).slice(8), h = []; try { h = JSON.parse(p.getProperty(hk) || '[]'); } catch (e) {}
       h = h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000; });
-      if (!h.some(function (a) { return retId && String(a.id) === String(retId); })) { h.push(nuevo); p.setProperty(hk, JSON.stringify(h.slice(-30))); }
+      if (!h.some(function (a) { return retId && String(a.id) === String(retId); })) { h.push(nuevo); p.setProperty(hk, JSON.stringify(h.slice(-30))); try { pcSucio_(); } catch (e) {} }   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
     }
   } finally { soltar(); }
   /* La voz lista antes (#509 T1, calle.js): su audio se arma en segundo plano, sin hacer esperar a quien la creó. */

@@ -1681,10 +1681,10 @@
 </div>
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
-<script src="../js/alma-client.js?v=2026-11-23-chatrec"></script>
+<script src="../js/alma-client.js?v=2026-11-24-cupo"></script>
 <script src="../js/alma-voz.js?v=2026-11-24-turno"></script>
 <script src="../ds/movimiento.js"></script>
-<script src="../js/sa-nav.js?v=2026-11-23-chatrec"></script>
+<script src="../js/sa-nav.js?v=2026-11-24-cupo"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-escritorio.js?v=2026-11-23-chatrec"></script>
@@ -1743,6 +1743,17 @@ window.SAPulso = {
      lo fresco (3–6 s del Apps Script) aunque ahora sí haya algo. Sin foto, el botón sale de una vez y el número llega después. */
   function fotoConAlgo(f) { var x = f && f.datos; return x && [].concat(x.atencion || [], x.leer || [], x.listo || [], x.lista || []).length ? f : null; }
   function fotoBorrar() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("sa_foto:alma:") === 0) localStorage.removeItem(k); }); } catch (e) {} }
+  /* «¿Cambió algo?» (cupo, 24-nov-2026; apps-script/pendcache.js): se manda la huella de lo último que llegó y, si nada
+     cambió, el Hub contesta solo { igual: true }: se devuelve lo que ya está, marcado igual (sa-nav no repinta y espacia). */
+  var HUELLA = { pend: { v: "", r: null }, noti: { v: "", r: null } };
+  function conHuella(que, pedir) {
+    var h = HUELLA[que];
+    return pedir(h.r ? h.v : "").then(function (r) {
+      if (r && r.ok && r.igual && h.r) return Object.assign({}, h.r, { igual: true });
+      if (r && r.ok && r.v) { h.v = r.v; h.r = r; } else if (r && r.ok) { h.v = ""; h.r = null; }
+      return fotoGuardar(que, r);
+    });
+  }
   function conVoz(nombre) {
     var v = NATIVA ? vozNativa() : window.SAAlmaVoz;
     nombre = String(nombre || "").trim().split(/\s+/)[0];
@@ -1754,9 +1765,9 @@ window.SAPulso = {
     /* las áreas también salen de la foto, así las esferas abren al primer toque; las frescas llegan por detrás */
     var fa = fotoLeer("areas"); if (fa && !AR.datos) { areasAplicar(fa.datos); orbitaArmar(); }
     areasIniciar();   // nada en fila (regla 7): las áreas se piden junto con pendientes y notificaciones, sin esperar
-    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return ALMA.pendientes().then(function (r) { return fotoGuardar("pend", r); }); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
+    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
       resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
-      notificaciones: { cargar: function () { return ALMA.notificaciones().then(function (r) { return fotoGuardar("noti", r); }); }, foto: fotoLeer("noti") } });
+      notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") } });
     setTimeout(function () { $("b-ajustes").classList.add("on"); $("b-comp").classList.add("on"); }, 900);
     /* Tu equipo en esferas (#990, js/alma-equipo.js): al preguntar en qué trabaja el equipo, sus áreas alrededor de la roca,
        con lo que hizo cada una y lo que espera tu sí (Sí / No, las opciones de Claudio, Unir). Solo el administrador principal. */

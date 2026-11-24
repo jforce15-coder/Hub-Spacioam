@@ -179,8 +179,9 @@
     pendientesClaude: function () { return call('pendientesClaude', {}); },
     pendienteHecho: function (id) { return call('pendienteHecho', { id: id }); },
     unirPr: function (ref) { return call('unirPr', { ref: ref }); },
-    pendientes: function () { return call('pendientes', {}); },
-    notificaciones: function () { return call('notificaciones', {}); },
+    /* v: la huella de lo último que llegó; si nada cambió, el Hub contesta { ok, igual: true, v } (apps-script/pendcache.js) */
+    pendientes: function (v) { return call('pendientes', v ? { v: String(v) } : {}); },
+    notificaciones: function (v) { return call('notificaciones', v ? { v: String(v) } : {}); },
     pendienteResolver: function (id) { return call('pendienteResolver', { id: id }); },
     reporteLlamadas: function (b) { return call('reporteLlamadas', b || {}); },
     pendienteResponder: function (id, texto) { return call('pendienteResponder', { id: id, texto: texto }); },

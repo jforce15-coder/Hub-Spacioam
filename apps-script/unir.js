@@ -24,6 +24,11 @@ function prsCacheSeg_() { try { return Math.max(15, Math.round(cupoIntervalo_('C
 function prsAbiertos_(fresco) {
   var c = CacheService.getScriptCache(); if (!fresco) { var h = c.get('prs_abiertos'); if (h) return JSON.parse(h); }
   var dueno = PropertiesService.getScriptProperties().getProperty('GITHUB_DUENO') || UNIR_DUENO_;
+  /* Una sola llamada (GraphQL) con todo: estado, choque y revisiones de cada PR (cupo, 24-nov-2026; antes 1 + 3 por PR).
+     Si GitHub no la acepta, se recuerda 6 h y se pide como antes. */
+  var g = c.get('prs_gql_no') ? null : prsAbiertosGql_(dueno);
+  if (g) { try { c.put('prs_abiertos', JSON.stringify(g), prsCacheSeg_()); } catch (e) {} return g; }
+  if (g === false) { try { c.put('prs_gql_no', '1', 21600); } catch (e) {} }
   var s = unirGh_('get', '/search/issues?per_page=30&q=' + encodeURIComponent('is:pr is:open archived:false user:' + dueno));
   if (s.codigo !== 200 || !s.j) return null;
   var lista = (s.j.items || []).map(function (it) {
@@ -35,6 +40,36 @@ function prsAbiertos_(fresco) {
   });
   try { c.put('prs_abiertos', JSON.stringify(lista), prsCacheSeg_()); } catch (e) {}
   return lista;
+}
+
+var PRS_GQL_ = 'query($q: String!) { search(query: $q, type: ISSUE, first: 30) { nodes { ... on PullRequest { number title url createdAt isDraft mergeable ' +
+  'repository { nameWithOwner } commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { nodes { __typename ' +
+  '... on CheckRun { status conclusion } ... on StatusContext { state } } } } } } } } } } }';
+/* Lo mismo que el camino de antes ({ repo, app, numero, titulo, url, estado, fecha, checks }), en una llamada. false si
+   GitHub no acepta la consulta (la llave no deja, la consulta cambió): se deja de intentar 6 h. null si fue la red. */
+function prsAbiertosGql_(dueno) {
+  var r = unirGh_('post', '/graphql', { query: PRS_GQL_, variables: { q: 'is:pr is:open archived:false user:' + dueno } });
+  if (r.codigo === 0) return null;   // sin llave: el camino de antes dice lo mismo
+  var nodos = r.codigo === 200 && r.j && r.j.data && r.j.data.search && r.j.data.search.nodes;
+  if (!nodos || (r.j.errors && r.j.errors.length)) return r.codigo === -1 || r.codigo >= 500 ? null : false;
+  return nodos.filter(function (n) { return n && n.number; }).map(function (n) {
+    var cm = (((n.commits || {}).nodes || [])[0] || {}).commit || {}, roll = cm.statusCheckRollup, ck = null;
+    if (roll || cm.oid) {
+      ck = { total: 0, ok: 0, corriendo: 0, fallas: 0 };
+      (((roll || {}).contexts || {}).nodes || []).forEach(function (x) {
+        ck.total++;
+        if (x.__typename === 'CheckRun') {
+          if (x.status !== 'COMPLETED') ck.corriendo++;
+          else if (/^(SUCCESS|SKIPPED|NEUTRAL)$/.test(x.conclusion)) ck.ok++;
+          else if (x.conclusion === 'ACTION_REQUIRED') ck.corriendo++;
+          else ck.fallas++;
+        } else { if (/^(PENDING|EXPECTED)$/.test(x.state)) ck.corriendo++; else if (x.state === 'SUCCESS') ck.ok++; else ck.fallas++; }
+      });
+    }
+    var repo = (n.repository || {}).nameWithOwner || '';
+    var estado = n.isDraft ? 'borrador' : n.mergeable === 'CONFLICTING' ? 'choque' : ck && ck.fallas ? 'fallo' : ck && ck.corriendo ? 'revisando' : 'listo';
+    return { repo: repo, app: unirNombreRepo_(repo), numero: n.number, titulo: n.title, url: n.url, estado: estado, fecha: n.createdAt, checks: ck };
+  });
 }
 
 /* Cuál une: el enlace, «repo#123», el número, palabras del título o «todos» (los que están listos). */
@@ -77,6 +112,7 @@ function unirCambio_(cual) {
   try { CacheService.getScriptCache().removeAll(['prs_abiertos'].concat(res.map(function (x) { var m = /github\.com\/([^\/]+)\/([^\/]+)\/pull\/(\d+)/.exec(x.url || ''); return m ? 'prinf_' + m[1] + '_' + m[2] + '_' + m[3] : ''; }).filter(Boolean))); } catch (e) {}   // lo unido se ve al instante
   /* Su microproyecto queda «unido» (#374): la tarjeta de Pendientes sigue la publicación y se cierra sola. */
   res.forEach(function (x) { if (x.ok && x.url) { try { microUnido_(x.url); } catch (e) { console.error('microUnido_: ' + e); } } });
+  try { pcSucio_(true); } catch (e) {}   // Pendientes y Notificaciones lo ven unido al instante (pendcache.js)
   return { ok: res.some(function (x) { return x.ok; }), unidos: res.filter(function (x) { return x.ok; }), no_unidos: res.filter(function (x) { return !x.ok; }),
     nota: 'Al unirse se publica solo; los bots de prueba lo revisan después.' };
 }

@@ -357,6 +357,10 @@ jobs:
         # 14-nov: el Hub gastaba 7 000–12 000 llamadas al día y «Huéspedes» (lo automático de procesarCola) era el 65–70 %,
         # casi plano de madrugada. Ahora cada llamada dice qué función la hizo y lo que se repetía sin necesidad se espacia.
         run: node .github/cupo-ahorro.js apps-script
+      - name: El Modo inicio no gasta cupo en cada consulta, ninguna lectura frecuente va a internet sin caché (grafo y dobles)
+        # 24-nov: «Modo inicio» era lo que más gastaba (3 549 en 24 h): Pendientes y Notificaciones le preguntaban a GitHub por
+        # cada microproyecto unido de la semana. Ahora Desarrollo se arma una vez por minuto, compartido, y la app manda su huella.
+        run: node .github/cupo-inicio.js apps-script
       - name: Cupo agotado, la voz lo dice claro, se pausa lo de fondo y lo contado queda como límite (dobles)
         # 17-nov (#737): Google cortó a las 15:26 y la app de Alma saludaba y colgaba en cada llamada (también desde el Modo Inicio).
         run: node .github/cupo-agotado.js apps-script

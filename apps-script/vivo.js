@@ -88,6 +88,9 @@ function vivoPublicarApi_(ses, b) {
     c.put('vivo_sub_' + h, JSON.stringify(subs), VIVO_SEG_);
   }
   if (e.estado === 'fin') c.remove('vivo_tv_' + h);
+  /* Tarjeta de cada turno (tarjetaturno.js, Juan 24-nov-2026): con lo nuevo que dijo Alma, el compañero ve su tablero
+     aunque la app del teléfono sea de antes y no lo pida. */
+  else if (nuevos.some(function (x) { return x.de === 'alma'; }) && typeof ttDesdeVivo_ === 'function') { try { ttDesdeVivo_(adm, conv, nuevos); } catch (x) { console.error('ttDesdeVivo_: ' + x); } }
   if (e.dev === 'iPhone') c.put('vivo_tel_' + h, JSON.stringify({ ts: ahora }), VIVO_TEL_S_);   // en una llamada, el iPhone está activo
   var r = { ok: true, mirando: !!vivoMira_(adm.email) };
   if (colgar && est !== 'fin') r.colgar = true;
@@ -169,8 +172,12 @@ function vivoLeerApi_(ses, b) {
   var desde = Number(b.desde) || 0;
   return { ok: true, en_llamada: true, telefono: telefono, fresca: fresca, conv: e.conv, estado: e.estado, dispositivo: e.dev || '', ts: e.ts,
     subs: s && s.conv === e.conv ? s.l.filter(function (x) { return x.n > desde; }) : [],
-    tarjeta: tv && tv.conv === e.conv ? tv.t : null };
+    tarjeta: (tv && tv.conv === e.conv ? tv.t : null) || vivoReposo_(adm) };
 }
+
+/* Sin tablero todavía (Juan, 24-nov-2026: «el iPad debería mostrar inmediatamente un bento box»): el reposo útil (Tu agenda,
+   Necesita tu sí, el GIF), nunca el cuadro vacío. tarjetaturno.js lo guarda 3 min por persona. */
+function vivoReposo_(adm) { try { return typeof ttReposo_ === 'function' ? ttReposo_(adm) : null; } catch (e) { console.error('vivoReposo_: ' + e); return null; } }
 
 /* La llamada empezó (vozWebVincular_) o terminó (el aviso de ElevenLabs al colgar): así el compañero la ve aunque la app
    de la llamada sea de antes y no publique nada (entonces solo el tablero, sin subtítulos). */

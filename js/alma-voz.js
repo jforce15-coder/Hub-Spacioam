@@ -276,6 +276,20 @@
       tvUltima = t.id; tvAvisar({ tarjeta: t });
     });
   }
+  /* Tarjeta de cada turno (apps-script/tarjetaturno.js; Juan, 24-nov-2026: «mostrar información SIEMPRE, relevante a la
+     conversación»): con cada respuesta de Alma se pide vozTurno con lo que dijo y lo último que dijiste; el Hub arma, sin IA,
+     el tablero de lo que se habla (o deja el que está) y la página lo pinta igual que el de la secretaria. */
+  var tvYo = "", tvTurnoT = 0;
+  function tvTurno(alma) {
+    if (!tvConv || !bvActivo() || !alma) return;
+    clearTimeout(tvTurnoT);
+    tvTurnoT = setTimeout(function () {
+      hubPost("vozTurno", { conv_id: tvConv, alma: String(alma).slice(0, 2000), yo: tvYo.slice(0, 600) }).then(function (j) {
+        var t = j && j.ok && j.tarjeta; if (!t || !t.id || t.id === tvUltima) return;
+        tvUltima = t.id; tvAvisar({ tarjeta: t });
+      });
+    }, 400);
+  }
   /* Liga la llamada al administrador en el Hub; si falla (red, Hub dormido), reintenta. */
   function vincular(id, n) {
     var fn = o.vincular || (w.ALMA && w.ALMA.vozWebVincular); if (!fn) return;
@@ -339,7 +353,7 @@
         onAgentToolResponse: function (r) { if (yo !== serie || !r) return; coro.termina(r.tool_call_id);
           if (!claudio && String(r.tool_name || "") === "secretaria") tvPedir();
           if (!claudio || !convClaudio || !/^claudio_/.test(String(r.tool_name || ""))) return; avisoClaudio("herramienta", convClaudio); },
-        onMessage: function (x) { if (!x || yo !== serie) return; if (x.source === "ai") textoAlma = Date.now(); var t = x.source === "ai" ? limpiar(x.message) : x.message; if (t) { h.message(x.source, t); if (o.alMensaje) { try { o.alMensaje(x.source, t); } catch (e) {} } } },
+        onMessage: function (x) { if (!x || yo !== serie) return; if (x.source === "ai") textoAlma = Date.now(); var t = x.source === "ai" ? limpiar(x.message) : x.message; if (t) { if (!claudio) { if (x.source === "ai") tvTurno(t); else tvYo = String(t); } h.message(x.source, t); if (o.alMensaje) { try { o.alMensaje(x.source, t); } catch (e) {} } } },
         onModeChange: function (x) { if (yo !== serie || !x) return; habla = x.mode === "speaking"; if (!habla) callada = Date.now(); if (!enChat) h.status(habla ? (claudio ? "Claudio habla" : "Alma habla") : "Te escucho"); },
         onDisconnect: function () { if (yo !== serie) return; terminada(); },
         onError: function (e) { if (yo !== serie) return; h.error(typeof e === "string" ? e : (e && e.message) || "Se perdió la conexión"); }

@@ -515,6 +515,10 @@ jobs:
       - name: Una pregunta, una vez, su respuesta la cierra y Alma no la vuelve a hacer (dobles)
         # 23-nov: Juan respondió por los pagos («O ISR también. Y todo lo que teníamos antes») y Alma le hizo la misma pregunta otra vez (#991).
         run: node .github/repregunta.js apps-script
+      - name: Alma no se desdice de lo que sí hizo, «más grave» va a Claudio y en la voz no pregunta el tema (dobles)
+        # 24-nov: en el Modo calle dijo «antes dije que agendé Centro Vivo 1103, pero no hice nada de eso» (sí estaba agendada),
+        # mandó «Alma más grave» a la secretaria y a «cuéntame sobre las limpiezas de hoy» preguntó «¿Esto es para A o para B?».
+        run: node .github/alma-no-se-desdice.js apps-script
       - name: Guardia del «me encargo» al colgar, se pide con las palabras de Juan y le llega «esto no había salido, ya lo mandé» (dobles)
         # 19-nov: Juan dictó 3 min para el manifiesto y pidió un anuncio; la voz dijo cuatro veces «me encargo» y nunca llamó a
         # su sistema; colgó creyendo que quedó pedido (#879).

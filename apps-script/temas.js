@@ -33,7 +33,10 @@ var TEMA_ACTIVO_H_ = 6;          // en las últimas 6 h: activo (sin Jev gana el
 var TEMA_LISTA_ = 6, TEMA_JEV_MAX_ = 5, TEMA_HILO_ = 6, TEMA_MSGS_ = 12, TEMA_CORTO_MAX_ = 28, TEMA_DUDA_S_ = 1800;
 var TEMA_POR_ = { tarjeta: 'por la tarjeta', socio: 'pedido del socio', cita: 'por cita', aclaracion: 'lo aclaró', nombre: 'por nombre', numero: 'esperaba un número', jev: 'por contexto', reciente: 'el más reciente', orbita: 'tocó su anillo', personal: 'pedido personal' };
 var TEMA_FIJOS_ = ['tarjeta', 'cita', 'socio', 'orbita', 'personal'];   // el código ya sabe el tema: la etiqueta de Alma no lo cambia
-var TEMA_CANALES_PREGUNTA_ = ['whatsapp', 'hub', 'app', 'llamada', 'calle'];   // donde alguien puede contestar «¿Esto es para A o para B?»
+/* Donde alguien puede contestar «¿Esto es para A o para B?». En la voz (llamada y Modo calle) no (guardia 24-nov-2026: a
+   «Cuéntame sobre las limpiezas de hoy» Alma contestó al oído «¿Esto es para Start a call and start modo o para Acceso a
+   repositorio?»): los nombres de los temas no se entienden dichos y Juan pidió ejecutar sin esperar; ahí Alma elige. */
+var TEMA_CANALES_PREGUNTA_ = ['whatsapp', 'hub', 'app'];
 var TEMA_ACT_ = null;            // el tema de este turno { email, id | nuevo, por, … } (opAgente_); lo leen pendientes, encargos y microproyectos
 var TEMA_PISTA_ = null;          // lo que quien llama ya sabe: { tema } (tarjeta, cita en WhatsApp)
 var TEMA_MEMO_ = null;           // filas leídas en esta ejecución
@@ -269,7 +272,8 @@ function temaEsPedido_(texto) {
 /* Una consulta pura: pregunta algo y no pide hacer nada («¿cómo va…?», «¿quién llega hoy?»). */
 function temaEsConsulta_(texto) {
   var t = String(texto || '').trim(), n = socioNorm_(t);
-  return !!t && (/\?/.test(t) || /^(como|que|cuando|cuanto|cuantos|cuantas|donde|quien|quienes|cual|cuales|hay|ya)\b/.test(n)) && !temaVerbo_(t);
+  /* «Cuéntame / dime / léeme sobre las limpiezas de hoy» también es leer, no un pedido (guardia 24-nov-2026). */
+  return !!t && (/\?/.test(t) || /^(como|que|cuando|cuanto|cuantos|cuantas|donde|quien|quienes|cual|cuales|hay|ya)\b/.test(n) || /^(alma )?(cuentame|dime|platicame|leeme|resumeme|explicame|dame (un )?(resumen|el resumen|el estado))\b/.test(n)) && !temaVerbo_(t);
 }
 /* Un acuse corto que sí contesta la pregunta de un envío: «sí», «mándalo», «por WhatsApp», «dale». */
 function temaAcuse_(texto) {

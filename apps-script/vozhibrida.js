@@ -391,11 +391,12 @@ function vhNum_(n, d) { if (n == null || !isFinite(n)) return '—'; var s = vhR
 /* Una gráfica de líneas en SVG: series [{ nombre, color, puntos: [{ x: 'yyyy-MM-dd', y }] }], marca (el día del cambio). */
 function vhSvgLineas_(dias, series, marca, unidad) {
   var W = 340, H = 180, iz = 40, de = 8, ar = 12, ab = 26, max = 1;
+  if (!dias.length) return '<p>Todavía no hay días con la voz híbrida: aparece desde el primero.</p>';
   series.forEach(function (s) { s.puntos.forEach(function (p) { if (p.y != null) max = Math.max(max, p.y); }); });
   max = max * 1.1;
   var X = function (i) { return vhR_(iz + (dias.length > 1 ? i * (W - iz - de) / (dias.length - 1) : (W - iz - de) / 2), 1); }, Y = function (v) { return vhR_(ar + (H - ar - ab) * (1 - v / max), 1); };
   var g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + vhEsc_(unidad) + ' por día">';
-  [0, 0.5, 1].forEach(function (f) { var y = Y(max * f); g += '<line x1="' + iz + '" x2="' + (W - de) + '" y1="' + y + '" y2="' + y + '" class="eje"/><text x="' + (iz - 4) + '" y="' + (y + 3) + '" class="et" text-anchor="end">' + vhNum_(max * f) + '</text>'; });
+  [0, 0.5, 1].forEach(function (f) { var y = Y(max * f); g += '<line x1="' + iz + '" x2="' + (W - de) + '" y1="' + y + '" y2="' + y + '" class="eje"/><text x="' + (iz - 4) + '" y="' + (y + 3) + '" class="et" text-anchor="end">' + vhNum_(max * f, max < 10 ? 1 : 0) + '</text>'; });
   var im = dias.indexOf(marca); if (im < 0 && marca) { im = dias.filter(function (d) { return d < marca; }).length - 0.5; }
   if (im >= 0 && marca && dias.length) g += '<line x1="' + X(im) + '" x2="' + X(im) + '" y1="' + ar + '" y2="' + (H - ab) + '" class="marca"/><text x="' + (X(im) + 3) + '" y="' + (ar + 9) + '" class="et">cambio</text>';
   series.forEach(function (s) {

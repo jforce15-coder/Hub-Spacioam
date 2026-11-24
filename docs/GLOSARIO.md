@@ -73,6 +73,10 @@ habla si las neurales fallan de verdad (error o varios segundos sin audio), solo
 Voces locales y en `VOZ_LOCAL_REGISTRO` (evento «iphone»); si pasa más de una vez en 7 días, un aviso a Juan en Pendientes.
 El texto se dice como se habla (horas, números, dinero y siglas con palabras). alma-app `VozNeuralReglas.swift`,
 `apps-script/vozlocal.js`. Evitar: «voz robótica», «TTS», «voz offline».
+**Voz de Alma** (24-nov-2026; Juan: «la neutral es la base»): en Ajustes → Voces locales → Alma, cada usuario elige con qué
+voz gratis habla Alma en su teléfono: **Neutral (recomendada)**, la de fábrica; **Más aguda**; o **Más grave y pausada**.
+Cada una con su botón para escucharla. Las tres son clones de las voces de Alma diseñadas con Qwen3-TTS (sin ElevenLabs) y
+cambian toda la voz local de Alma. alma-app `VozPocketReglas.VarianteAlma`. Evitar: «Alma 2», «otra Alma», «voz A/B/C».
 **Voz híbrida** (24-nov-2026; Juan eligió «Híbrida B», #1012): la llamada de Alma en la app partida en tres: **oír** lo hace
 el dictado del iPhone (gratis), **pensar** el Hub (la Voz local fluida: respuesta rápida y, si hace falta, la secretaria con
 todas sus herramientas) y **hablar** ElevenLabs, pero solo la voz de Alma, frase por frase (el modelo rápido de voz, 0,5

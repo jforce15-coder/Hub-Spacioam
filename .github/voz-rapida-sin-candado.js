@@ -7,7 +7,8 @@
    3. la conversación reciente sale de la caché (la hoja se lee una vez) y opGuardar_ la deja al día;
    4. guardar_aparte (la app nueva): no escribe en la hoja y avisa por_guardar; la app manda { guardar } después;
    5. la segunda vuelta del modelo rápido solo si hay tiempo (FLUIDA_VUELTA2_MS_), y ms.p trae el tiempo de cada paso;
-   6. el robot voz_rapida_medir: solo tiempos, sin lo que contestó, y en especulativo (no guarda).
+   6. el robot voz_rapida_medir: solo tiempos, sin lo que contestó, y en especulativo (no guarda);
+   7. el uso de la IA de la voz rápida no abre la hoja en el turno: queda en la caché y procesarCola lo pasa a IA_USO.
    node .github/voz-rapida-sin-candado.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -20,7 +21,8 @@ const ctx = vm.createContext({ console: { log() {}, error() {}, warn() {} }, JSO
 ctx.Date = class extends Date { static now() { return ahora || Date.now(); } };
 ctx.LockService = { getScriptLock: () => lock('script'), getUserLock: () => lock('usuario') };
 ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k in mem ? mem[k] : null), setProperty: (k, v) => { mem[k] = String(v); }, deleteProperty: k => { delete mem[k]; } }) };
-ctx.CacheService = { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) };
+ctx.CacheService = { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; },
+  getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; }, removeAll: ks => ks.forEach(k => { delete cache[k]; }) }) };
 ctx.Utilities = { formatDate: () => 'martes 24 nov 2026, 09:00', DigestAlgorithm: { MD5: 'md5', SHA_256: 'sha256' },
   computeDigest: (a, s) => Array.from(require('crypto').createHash(a).update(String(s)).digest()), base64EncodeWebSafe: b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_') };
 ctx.CFG = { TZ: 'America/Guatemala' };
@@ -38,7 +40,13 @@ ctx.almaIdentidad_ = () => 'Alma.';
 ctx.epiSnap_ = () => ({});
 ctx.agHerramientas_ = () => ['buscar_reservas', 'ver_agenda', 'enviar_whatsapp'].map(n => ({ name: n, input_schema: {} }));
 ctx.agEjecutar_ = (adm, n) => ({ ok: true, leido: n });
-ctx.claudeTools_ = (modelo, sys, msgs, tools) => { ia.push({ msgs }); return typeof respuestaIA === 'function' ? respuestaIA(ia.length) : respuestaIA; };
+ctx.claudeTools_ = (modelo, sys, msgs, tools) => { ia.push({ msgs }); ctx.registrarUso_({ funcion: 'Voz local · rápida', modelo, usage: { input_tokens: 10, output_tokens: 5 }, ms: 900, ok: true }); return typeof respuestaIA === 'function' ? respuestaIA(ia.length) : respuestaIA; };
+/* registrarUso_ de verdad (Código.js), con la hoja de dobles. */
+let usoFilas = [], usoAppend = 0;
+const hojaUso = { appendRow: f => { usoAppend++; usoFilas.push(f); }, getLastRow: () => 1 + usoFilas.length, getRange: (r, c, n, w) => ({ setValues: v => { usoFilas.push(...v); } }) };
+ctx.hojaCrear_ = () => hojaUso; ctx.USO_CAB_ = []; ctx.USO_DET_ = ''; ctx.USO_REF_ = ''; ctx.s_ = x => (x == null ? '' : String(x)); ctx.costoIA_ = () => 0.001;
+const mUso = leer('Código.js').match(/function registrarUso_\([\s\S]*?\n\}/);
+if (mUso) vm.runInContext(mUso[0].replace(/\bconst\b/g, 'var'), ctx, { filename: 'Código.js (registrarUso_)' });
 ctx.guiaPideCamino_ = () => false;
 ctx.sesionLocal_ = s => (s === 'buena.firma' ? { email: 'juan@x', nombre: 'Juan' } : null);
 ctx.sesionLoginRemota_ = () => { loginRemoto++; return null; };
@@ -111,5 +119,16 @@ const m = R('fluidaMedir_({ textos: ["probando", "¿Cómo va todo?"] })');
 ok(m.ok && m.medidas.length === 2 && m.medidas.every(x => x.ms && x.ms.p) && !guardados.length, '6 · voz_rapida_medir mide sin guardar nada');
 ok(!JSON.stringify(m).includes('aquí estoy') && !JSON.stringify(m).includes('escucho'), '6 · y no devuelve lo que contestó');
 ok(/case 'voz_rapida_medir': return json_\(fluidaMedir_\(body\)\)/.test(cod), '6 · el robot voz_rapida_medir en el Hub');
+
+/* 7. El uso de la IA, después */
+ok(!!mUso, '7 · registrarUso_ está en Código.js');
+usoFilas = []; usoAppend = 0; respuestaIA = texto('Bien.'); llamar({ texto: '¿Y el clima?' });
+ok(usoAppend === 0 && usoFilas.length === 0 && Object.keys(cache).some(k => /^usoq_/.test(k)), '7 · en calleRapida el uso queda en la caché, sin abrir la hoja');
+ctx.registrarUso_({ funcion: 'Chat', modelo: 'x', usage: {}, ok: true });
+ok(usoAppend === 1, '7 · fuera de calleRapida se anota en la hoja como siempre');
+usoFilas = []; const n7 = R('usoLuegoVolcar_()');
+ok(n7 >= 1 && usoFilas.length === n7 && !Object.keys(cache).some(k => /^usoq_/.test(k)), '7 · procesarCola lo pasa a la hoja de una vez (' + n7 + ' fila(s)) y lo quita de la caché');
+ok(R('usoLuegoVolcar_()') === 0, '7 · y no lo anota dos veces');
+ok(/usoLuegoVolcar_\(\); \} catch/.test(cod) && /USO_LUEGO_ && usoLuegoGuardar_\(fila\)/.test(cod), '7 · cableado en procesarCola y en registrarUso_');
 
 process.exit(fallo);

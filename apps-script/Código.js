@@ -794,6 +794,7 @@ function procesarCola() {
   /* Cada paso dice su nombre (cupoFuncion_): «Uso» muestra cuánto gasta cada uno (cupo.js, por función). */
   cupoFuncion_('enviarPropios_'); try { enviarPropios_(); } catch (e) { console.error('enviarPropios_: ' + e); }
   cupoFuncion_('procesarColaNucleo_'); try { procesarColaNucleo_(); } catch (e) { console.error('procesarColaNucleo_: ' + e); }
+  cupoFuncion_('usoLuegoVolcar_'); try { usoLuegoVolcar_(); } catch (e) { console.error('usoLuegoVolcar_: ' + e); }   // el uso de la IA de la voz rápida, a la hoja (vozfluida.js)
   cupoFuncion_('opWaProcesar_'); try { opWaProcesar_(); } catch (e) { console.error('opWaProcesar_: ' + e); }   // respaldo si el disparador de 20 s no corrió
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
@@ -2364,8 +2365,10 @@ function costoIA_(modelo, u, extra) {
 function registrarUso_(o) {
   const u = o.usage || {};
   const usd = o.usd != null && o.usd !== '' ? Number(o.usd) : costoIA_(o.modelo, u, o);
-  hojaCrear_('IA_USO', USO_CAB_).appendRow([new Date().toISOString(), s_(o.app) || 'ALMA', s_(o.funcion).slice(0, 80) || 'Otro', s_(o.detalle || USO_DET_).slice(0, 120) + (o.fotos ? ' · ' + o.fotos + ' foto(s)' : ''), s_(o.ref || USO_REF_).slice(0, 80),
-    s_(o.modelo), Number(u.input_tokens) || 0, Number(u.output_tokens) || 0, Number(u.cache_read_input_tokens) || 0, Number(u.cache_creation_input_tokens) || 0, Math.round(usd * 1e6) / 1e6, Number(o.ms) || '', o.ok === false ? 'no' : 'si']);
+  const fila = [new Date().toISOString(), s_(o.app) || 'ALMA', s_(o.funcion).slice(0, 80) || 'Otro', s_(o.detalle || USO_DET_).slice(0, 120) + (o.fotos ? ' · ' + o.fotos + ' foto(s)' : ''), s_(o.ref || USO_REF_).slice(0, 80),
+    s_(o.modelo), Number(u.input_tokens) || 0, Number(u.output_tokens) || 0, Number(u.cache_read_input_tokens) || 0, Number(u.cache_creation_input_tokens) || 0, Math.round(usd * 1e6) / 1e6, Number(o.ms) || '', o.ok === false ? 'no' : 'si'];
+  if (typeof USO_LUEGO_ !== 'undefined' && USO_LUEGO_ && usoLuegoGuardar_(fila)) return;   // la voz rápida: se anota después (vozfluida.js)
+  hojaCrear_('IA_USO', USO_CAB_).appendRow(fila);
 }
 /* Llamada desde otra app. Ejecuta claveUsoIA() una vez para crear la clave y pégala en esa app como USO_KEY. */
 const APPS_IA_ = ['ALMA', 'EPI', 'Hola', 'mi', 'Docs', 'Grow'];

@@ -75,8 +75,10 @@ function fluidaRespuesta_(txt) {
    dictado, antes de que Juan termine; aquí nada se guarda (solo lee: el modelo rápido no tiene herramientas que escriban).
    Si el texto final coincide, la app usa esa respuesta y manda { guardar: { texto, hablar } } para dejarla en el chat. */
 function calleRapida_(ses, b) {
-  var antes = FLUIDA_SIN_CANDADO_; FLUIDA_SIN_CANDADO_ = true;   // nada de aquí espera un candado (Juan, 24-nov-2026)
-  try { return calleRapidaNucleo_(ses, b); } finally { FLUIDA_SIN_CANDADO_ = antes; }
+  var antes = FLUIDA_SIN_CANDADO_, antesUso = USO_LUEGO_;
+  FLUIDA_SIN_CANDADO_ = true;   // nada de aquí espera un candado (Juan, 24-nov-2026)
+  USO_LUEGO_ = true;            // el uso de la IA se anota después (usoLuegoVolcar_), no abre la hoja en el turno
+  try { return calleRapidaNucleo_(ses, b); } finally { FLUIDA_SIN_CANDADO_ = antes; USO_LUEGO_ = antesUso; }
 }
 function calleRapidaNucleo_(ses, b) {
   b = b || {};
@@ -110,7 +112,7 @@ function calleRapidaNucleo_(ses, b) {
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */
   try {
-    var inst = instResponder_(adm, pedido, 'calle');
+    var inst = instResponder_(adm, pedido, 'calle'); paso('inst');
     if (inst && inst.texto) { var hi = calleCorto_(calleLimpiar_(inst.texto), FLUIDA_PALABRAS_); if (hi) { guardar(adm, texto, hi); instUsada_(inst.tipo); return fin({ ok: true, hablar: hi }, 'instantánea'); } }
   } catch (e) { console.error('calleRapida inst: ' + (e.stack || e)); }
   paso('inst');
@@ -173,6 +175,38 @@ function fluidaModelo_(adm, texto, pedido, t0, sinHistoria, p) {
     paso('leer');
   }
   return { hablar: '', por: 'muchas vueltas' };
+}
+
+/* El uso de la IA de la voz rápida se anota después (Juan, 24-nov-2026): abrir la hoja IA_USO costaba 0,2-0,9 s por turno
+   (robot voz_rapida_medir, ms.uso). registrarUso_ deja la fila en la caché (un lugar libre del minuto, sin candado) y
+   procesarCola la pasa a la hoja cada minuto (usoLuegoVolcar_). Si no hay lugar, se anota como siempre. */
+var USO_LUEGO_ = false, USO_LUEGO_LUGARES_ = 30, USO_LUEGO_MIN_ = 10;
+function usoLuegoClave_(min, i) { return 'usoq_' + min + '_' + i; }
+function usoLuegoGuardar_(fila) {
+  try {
+    var c = CacheService.getScriptCache(), min = Math.floor(Date.now() / 60000), i0 = Math.floor(Math.random() * USO_LUEGO_LUGARES_);
+    for (var k = 0; k < 4; k++) {
+      var clave = usoLuegoClave_(min, (i0 + k) % USO_LUEGO_LUGARES_);
+      if (!c.get(clave)) { c.put(clave, JSON.stringify(fila), 21600); return true; }
+    }
+  } catch (e) {}
+  return false;
+}
+function usoLuegoVolcar_() {
+  var c = CacheService.getScriptCache(); if (c.get('usoq_volcando')) return 0;
+  var ahora = Math.floor(Date.now() / 60000), claves = [];
+  for (var m = ahora - USO_LUEGO_MIN_; m <= ahora; m++) for (var i = 0; i < USO_LUEGO_LUGARES_; i++) claves.push(usoLuegoClave_(m, i));
+  var hay = c.getAll(claves) || {}, ks = Object.keys(hay); if (!ks.length) return 0;
+  c.put('usoq_volcando', '1', 50);
+  try {
+    c.removeAll(ks);   // primero se quitan: si otra pasada llega a la vez, no se anota dos veces
+    var filas = ks.map(function (k) { try { return JSON.parse(hay[k]); } catch (e) { return null; } }).filter(function (f) { return Array.isArray(f) && f.length; });
+    if (!filas.length) return 0;
+    var sh = hojaCrear_('IA_USO', USO_CAB_), ancho = Math.max.apply(null, filas.map(function (f) { return f.length; }));
+    filas = filas.map(function (f) { while (f.length < ancho) f.push(''); return f; }).sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, ancho).setValues(filas);
+    return filas.length;
+  } finally { c.remove('usoq_volcando'); }
 }
 
 /* La conversación reciente para el modelo rápido: de la caché (al día con cada opGuardar_: fluidaHistoriaSumar_) y, si no

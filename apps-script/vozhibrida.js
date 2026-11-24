@@ -358,7 +358,7 @@ function vozComparar_(b) {
 // ── Línea base (robot voz_creditos) ─────────────────────────────────────────────────────────────────────────────────
 
 /* { dias: 7 } la línea base del agente medida en vivo (sin hoja) y el estimado de la híbrida; { rellenar: true, desde,
-   hasta } mide y guarda el agente día por día (hasta 6 días por vuelta: repetir con el siguiente desde); { cerrar: true }
+   hasta } mide y guarda el agente día por día (hasta 2 días por vuelta: repetir con el siguiente desde); { cerrar: true }
    corre el cierre del día ahora. Solo lectura en ElevenLabs. */
 function vozCreditos_(b) {
   b = b || {};
@@ -366,7 +366,7 @@ function vozCreditos_(b) {
   if (b.rellenar) {
     var d = String(b.desde || ''), h = String(b.hasta || vhSumarDia_(vhDia_(), -1)), hechos = [], t0 = Date.now();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, error: 'falta desde (yyyy-MM-dd)' };
-    for (var i = 0; i < 6 && d <= h && Date.now() - t0 < 240000; i++) { var r = vhCerrarAgente_(d); hechos.push(r); if (!r.ok) break; d = vhSumarDia_(d, 1); }
+    for (var i = 0; i < 2 && d <= h && Date.now() - t0 < 90000; i++) { var r = vhCerrarAgente_(d); hechos.push(r); if (!r.ok) break; d = vhSumarDia_(d, 1); }
     return { ok: true, hechos: hechos, siguiente: d <= h ? d : '' };
   }
   var n = Math.max(1, Math.min(14, Number(b.dias) || 7)), L = [], T = [], hoy = vhDia_();
@@ -524,7 +524,7 @@ function vozCompuerta_(b) {
     if (!o) { out.push({ id: q.id, error: 'no encontré la pregunta' }); return; }
     var x = { id: q.id, tipo: q.tipo, camino: fluidaDecide_(o.pregunta), agente_s: o.agente_s };
     var r0 = Date.now(), r = null;
-    if (x.camino === 'rapida') { try { r = calleRapida_({ email: adm.email }, { texto: o.pregunta, especulativo: true }); } catch (e) { r = { ok: false, error: String(e) }; } }
+    if (x.camino === 'rapida') { try { r = calleRapida_({ email: adm.email }, { texto: o.pregunta, especulativo: true, sin_historia: true }); } catch (e) { r = { ok: false, error: String(e) }; } }   // sin_historia: sin el chat de hoy
     x.cascada_s = vhR_((Date.now() - r0) / 1000, 1);
     x.cascada = r && r.hablar ? r.hablar : r && r.pasar ? '(pasa a la secretaria con el puente: «' + r.puente + '»)' : '(pasa a la secretaria: ' + x.camino + ')';
     x.via = r && r.ms ? r.ms.via : x.camino;
@@ -538,8 +538,9 @@ function vozCompuerta_(b) {
   });
   p.setProperty('VOZ_COMPUERTA_GASTO', JSON.stringify(g));
   var peores = out.filter(function (x) { return x.juez && x.juez.veredicto === 'peor'; }).length;
-  return { ok: true, prueba: !!b.prueba, voz: voz, creditos_hoy: g.creditos, tope: VH_COMPUERTA_TOPE_, corte: corte, resultados: out, peores: peores,
-    pasa: !corte && out.length > 0 && peores === 0 };
+  var sinJuez = b.sin_juez ? 0 : out.filter(function (x) { return x.error || !x.juez || !/^(mejor|igual)$/.test(x.juez.veredicto) && x.juez.veredicto !== 'peor'; }).length;
+  return { ok: true, prueba: !!b.prueba, voz: voz, creditos_hoy: g.creditos, tope: VH_COMPUERTA_TOPE_, corte: corte, resultados: out, peores: peores, sin_juez: sinJuez,
+    pasa: !corte && out.length > 0 && peores === 0 && sinJuez === 0 };
 }
 /* El juez (modelo rápido, barato): ¿la respuesta de la cascada es peor que la del agente? Lo que pasa a la secretaria se
    juzga por el camino (hacer → secretaria es lo correcto). */
@@ -549,10 +550,19 @@ function vhJuez_(pregunta, agente, cascada, tipo) {
     pasos: ['Mira si responde lo que pidió, si es corta y natural para el oído y si no inventa nada.', 'Si B dice que pasa a la secretaria y la pregunta pide hacer algo o buscar a fondo, cuenta como igual.',
       'Los datos pueden haber cambiado desde entonces: no castigues un dato distinto, solo la forma y si responde.'],
     restricciones: ['Nada de datos personales en la razón.'], formato_de_respuesta: 'Solo JSON: {"veredicto":"mejor|igual|peor","razon":"una frase corta"}' });
-  try {
-    var t = String(claude_(rapidoModelo_(), 200, sys, 'Tipo: ' + tipo + '\nPregunta: ' + pregunta + '\nA: ' + agente + '\nB: ' + cascada, null) || '');
-    var m = /\{[\s\S]*\}/.exec(t), j = m ? JSON.parse(m[0]) : null;
-    if (j && /^(mejor|igual|peor)$/.test(j.veredicto)) return { veredicto: j.veredicto, razon: String(j.razon || '').slice(0, 160) };
-  } catch (e) {}
-  return { veredicto: 'sin juez', razon: 'el juez no contestó' };
+  var ult = '';
+  for (var i = 0; i < 2; i++) {   // una vez más si no contestó en JSON
+    try {
+      var t = String(claude_(rapidoModelo_(), 500, sys, 'Tipo: ' + tipo + '\nPregunta: ' + pregunta + '\nA: ' + agente + '\nB: ' + cascada, null) || '');
+      var v = vhJuezLeer_(t); if (v) return v; ult = t.slice(0, 80);
+    } catch (e) { ult = String(e).slice(0, 80); }
+  }
+  return { veredicto: 'sin juez', razon: 'el juez no contestó' + (ult ? ' (' + ult + ')' : '') };
+}
+/* Lo que dijo el juez → { veredicto, razon } o null. Pura: acepta mayúsculas, acentos y el JSON entre comillas de código. */
+function vhJuezLeer_(t) {
+  var m = /\{[\s\S]*?\}/.exec(String(t || '')), j = null;
+  try { j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
+  var v = String((j && j.veredicto) || (/\b(mejor|igual|peor)\b/i.exec(String(t || '')) || [])[1] || '').toLowerCase().trim();
+  return /^(mejor|igual|peor)$/.test(v) ? { veredicto: v, razon: String((j && j.razon) || '').slice(0, 160) } : null;
 }

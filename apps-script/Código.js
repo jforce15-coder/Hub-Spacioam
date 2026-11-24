@@ -132,6 +132,7 @@ function doPost(e) {
     if (body.usoIA) return ok_(usoExterno_(body));                // consumo de IA que reportan EPI, Hola y las demás apps
     if (body.gspPase) return json_(familiaPase_(body));          // The Gentle Stoic Parent: usuario unificado → firma del Hub (familia.js)
     if (body.verVideo && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('vvApi_'); return json_(vvApi_(body)); }   // el workflow «Ver video» entrega o pide un trozo (llave compartida, vervideo.js)
+    if (body.vozChico && !body.hub) { cupoCanal_('Voz'); cupoFuncion_('vozChicoApi_'); return json_(vozChicoApi_(body)); }   // el Hub chico de la voz se enlaza con un token de identidad de alma@ (vozchico.js)
     if (body.dsBot) return dsBotApi_(body);                    // revisión automática del design system (token propio)
     if (body.mejora && body.action === 'biblioteca') { cupoCanal_('Otros'); cupoFuncion_('bibliotecaClaude_'); return json_(bibliotecaClaude_(body)); }   // Claudio lee la Biblioteca de Claudio con el lector de su pedido (biblioteca.js)
     if (body.mejora && body.action === 'respuesta') return json_(paraClaudeRespuesta_(body));   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
@@ -845,6 +846,8 @@ function procesarCola() {
   cupoFuncion_('epiSnapSiToca_'); try { epiSnapSiToca_(); } catch (e) { console.error('epiSnapSiToca_: ' + e); }   // Epi nunca se pausa; lo más lento, al final
   cupoFuncion_('amlsSiToca_'); try { amlsSiToca_(); } catch (e) { console.error('amlsSiToca_: ' + e); }   // A la mano: llegadas y salidas de hoy y mañana cada 5 min, antes de la limpieza que las usa; sin internet (amanollegadas.js)
   cupoFuncion_('amanoPrepararSiToca_'); try { amanoPrepararSiToca_(); } catch (e) { console.error('amanoPrepararSiToca_: ' + e); }   // A la mano: prepara lo cercano con la copia de Epi; sin internet para la limpieza (amano.js)
+  cupoCanal_('Voz');
+  cupoFuncion_('vozChicoSiToca_'); try { vozChicoSiToca_(); } catch (e) { console.error('vozChicoSiToca_: ' + e); }   // el Hub chico de la voz: su paquete si cambió (o cada 10 min) y su cola de tiempos y uso (vozchico.js)
 }
 function procesarColaNucleo_() {
   const props = PropertiesService.getScriptProperties();
@@ -2366,7 +2369,7 @@ function costoIA_(modelo, u, extra) {
 function registrarUso_(o) {
   const u = o.usage || {};
   const usd = o.usd != null && o.usd !== '' ? Number(o.usd) : costoIA_(o.modelo, u, o);
-  const fila = [new Date().toISOString(), s_(o.app) || 'ALMA', s_(o.funcion).slice(0, 80) || 'Otro', s_(o.detalle || USO_DET_).slice(0, 120) + (o.fotos ? ' · ' + o.fotos + ' foto(s)' : ''), s_(o.ref || USO_REF_).slice(0, 80),
+  const fila = [(o.t ? new Date(o.t) : new Date()).toISOString(), s_(o.app) || 'ALMA', s_(o.funcion).slice(0, 80) || 'Otro', s_(o.detalle || USO_DET_).slice(0, 120) + (o.fotos ? ' · ' + o.fotos + ' foto(s)' : ''), s_(o.ref || USO_REF_).slice(0, 80),
     s_(o.modelo), Number(u.input_tokens) || 0, Number(u.output_tokens) || 0, Number(u.cache_read_input_tokens) || 0, Number(u.cache_creation_input_tokens) || 0, Math.round(usd * 1e6) / 1e6, Number(o.ms) || '', o.ok === false ? 'no' : 'si'];
   if (typeof USO_LUEGO_ !== 'undefined' && USO_LUEGO_ && usoLuegoGuardar_(fila)) return;   // la voz rápida: se anota después (vozfluida.js)
   hojaCrear_('IA_USO', USO_CAB_).appendRow(fila);
@@ -5874,6 +5877,10 @@ function dsBotApi_(body) {
       case 'voz_reporte': return json_(vozReportePagina_(agPrincipal_(), body));   // la página con gráficas (Página explicativa, 7 días) (vozhibrida.js)
       case 'voz_compuerta': return json_(vozCompuerta_(body));   // T3: cascada contra el agente con preguntas reales; tope 25 000 créditos (vozhibrida.js)
       case 'voz_rapida_medir': return json_(fluidaMedir_(body));   // la respuesta rápida como el principal, sin guardar: el tiempo de cada paso, sin textos (vozfluida.js)
+      case 'voz_chico_estado': return json_(vozChicoEstado_());   // el Hub chico de la voz: URL, enlace, encendido, último empuje y su ping (vozchico.js)
+      case 'voz_chico': return json_(vozChicoRobot_(body));   // { url?, on?, olvidar? }: on false = todo al Hub grande al instante (vozchico.js)
+      case 'voz_chico_empujar': return json_(vozChicoEmpujar_(true));   // manda el paquete ya y trae la cola (vozchico.js)
+      case 'voz_chico_medir': return json_(vozChicoMedir_(body));   // ida y vuelta Hub → chico de la respuesta rápida y su ping, sin textos (vozchico.js)
       case 'voz_local': { const vlT = JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_TIEMPOS') || '[]'); return json_({ ok: true, estado: vozLocalEstado_(true), registro: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_REGISTRO') || '[]').slice(-20), tiempos: vlT.slice(-20), resumen: vozLocalTiemposResumen_(vlT) }); }   // y el tiempo de cada tramo de los turnos (vozfluida.js)
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)

@@ -440,6 +440,9 @@ jobs:
       - name: La secretaria de la voz local no repite la respuesta rápida, cuenta la llegada real y deja sus tramos en voz_traza (dobles)
         # 24-nov: guardia, la secretaria (acción calle) tardaba 16-19 s en la voz local y voz_traza no decía en qué.
         run: node .github/voz-secretaria.js apps-script
+      - name: El Hub chico de la voz, copia exacta de las reglas del Hub, sin llaves en el repo, enlace con token de identidad, paquete y cola, y caída al Hub (dobles)
+        # 24-nov: Juan eligió «Hub voz A»: llegar al Hub (4,1 MB) costaba 3,1-4,4 s antes de empezar la respuesta rápida.
+        run: node .github/voz-chico.js
       - name: Voz híbrida, ElevenLabs solo pone la voz de Alma, el interruptor, la medición por día y modelo, comparar, el reporte y el tope de la compuerta (dobles)
         # 24-nov: Juan eligió «Híbrida B»: oír con el iPhone, pensar en el Hub y ElevenLabs solo para la voz. Apagada hasta pasar la
         # compuerta del 30-nov (tope 25 000 créditos); el 7-dic Alma le deja el reporte con gráficas contra el agente completo.

@@ -160,7 +160,7 @@ var VOZ_LOCAL_EVENTOS_ = ['entra', 'sale', 'eleven_ok', 'eleven_fallo', 'iphone'
 function vozLocalApi_(ses, b) {
   b = b || {};
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'session' };
-  if (String(b.evento || '') === 'turno') return vozLocalTurno_(b);   // cada turno: sin ElevenLabs ni alertas (rápido)
+  if (String(b.evento || '') === 'turno') return typeof vozChicoTrasTurno_ === 'function' ? vozChicoTrasTurno_(vozLocalTurno_(b)) : vozLocalTurno_(b);   // cada turno: sin ElevenLabs ni alertas; la app no espera: el Hub chico recibe lo nuevo y la app su URL (vozchico.js)
   if (String(b.evento || '') === 'llamada') return vozHibridaLlamada_(b);   // fin de una llamada local o híbrida: minutos y despedidas (vozhibrida.js)
   var ev = String(b.evento || ''); if (VOZ_LOCAL_EVENTOS_.indexOf(ev) < 0) return { ok: false, error: 'evento' };
   var causa = /^(creditos|red|otra)$/.test(String(b.causa || '')) ? String(b.causa) : 'otra';

@@ -2,7 +2,7 @@
 # cuenta vieja. Spec: docs/specs/traslado-workspace.md.
 #
 # Secretos (los pone Juan en GitHub, nunca en el chat): MUDADOR_URL y MUDADOR_LLAVE.
-# proyecto = docs | hub | login | hola | epi | grow | mi (traslado/proyectos.json), «mudador» (se sube a sí mismo),
+# proyecto = docs | hub | login | hola | epi | grow | mi | voz-chico (traslado/proyectos.json), «mudador» (se sube a sí mismo),
 # «estado» (qué hay en alma@) o «sincronizar». crear = true solo la primera vez de cada proyecto.
 #
 # Unir = publicar (18-nov-2026). «sincronizar» publica desde main todas las apps ya cortadas («sincronizar»: true en
@@ -26,6 +26,7 @@ on:
       - "apps-script/**"
       - "login/apps-script/**"
       - "traslado/proyectos.json"
+      - "voz-chico/**"
   repository_dispatch:
     types: [publicar]
   schedule:
@@ -119,7 +120,8 @@ jobs:
                 git clone -q --depth 1 "https://github.com/jforce15-coder/$REPO" "$RUNNER_TEMP/s" || { echo "::error::No pude bajar $REPO"; FALLO=1; continue; }
                 for f in "$RUNNER_TEMP/s/$DIR"/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js || { FALLO=1; continue 2; }; done
                 SHA=$(git -C "$RUNNER_TEMP/s" rev-parse "HEAD:$DIR")   # huella de la carpeta: sin cambios en ella, sin versión nueva
-                MENSAJE="$(git -C "$RUNNER_TEMP/s" log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$P" "$RUNNER_TEMP/s/$DIR" "$SHA" "$PEDIDO" false
+                CREA=$(node -e "console.log(require('./traslado/proyectos.json')[process.argv[1]].crear === true)" "$P")   # crear: true = proyecto sin viejo (voz-chico); el Mudador no duplica
+                MENSAJE="$(git -C "$RUNNER_TEMP/s" log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$P" "$RUNNER_TEMP/s/$DIR" "$SHA" "$PEDIDO" "$CREA"
                 mandar "$P" || FALLO=1
               done
               exit $FALLO ;;

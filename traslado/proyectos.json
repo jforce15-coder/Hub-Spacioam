@@ -1,5 +1,5 @@
 {
-  "_nota": "Qué publica el Mudador en alma@ (workflow traslado.yml). sincronizar: true = ya cortado; el workflow lo publica solo desde main cada 10 min (reemplaza a clasp). viejo = /exec del script viejo (de ahí se traen las Propiedades). copiar: \"todas\" o lista (un * al final = prefijo); excluir se aplica después. al_traer: funciones del proyecto que corren cuando Juan corre trasladoTraer (activadores). El viejo necesita apps-script/traslado.js (copia de entregar.js) publicado antes de traer.",
+  "_nota": "Qué publica el Mudador en alma@ (workflow traslado.yml). sincronizar: true = ya cortado; el workflow lo publica solo desde main cada 10 min (reemplaza a clasp). viejo = /exec del script viejo (de ahí se traen las Propiedades). copiar: \"todas\" o lista (un * al final = prefijo); excluir se aplica después. al_traer: funciones del proyecto que corren cuando Juan corre trasladoTraer (activadores). El viejo necesita apps-script/traslado.js (copia de entregar.js) publicado antes de traer. crear: true = proyecto nuevo sin viejo (voz-chico, el Hub chico de la voz): sincronizar lo crea la primera vez (el Mudador no crea otro si ya existe).",
   "docs": {
     "repo": "Docs-spacioam", "carpeta": "apps-script", "titulo": "Docs · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbz2_KDtQ5Wm8LRiyEwCXxsHx_DtE4pe2b_aJlLFrN0zu7UvLrnh2PM-6VzbEf00oekW_Q/exec",
@@ -34,5 +34,9 @@
     "repo": "mi-spacioam", "carpeta": "apps-script", "titulo": "Mi · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbzqUTv_0NuNBVRXhlfHGaS5RdWKjBAmfA-dIsdDnMLbl2aE2PriEXNWw3qCi8yPF28qaQ/exec",
     "copiar": "todas", "excluir": ["CUPO_*", "SA_HSP"], "al_traer": ["miTomarActivadores"], "sincronizar": true
+  },
+  "voz-chico": {
+    "repo": "Hub-Spacioam", "carpeta": "voz-chico", "titulo": "Voz chico · Spacio AM",
+    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": true, "crear": true
   }
 }

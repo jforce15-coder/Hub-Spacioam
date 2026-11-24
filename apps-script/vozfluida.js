@@ -78,7 +78,11 @@ function calleRapida_(ses, b) {
   var antes = FLUIDA_SIN_CANDADO_, antesUso = USO_LUEGO_;
   FLUIDA_SIN_CANDADO_ = true;   // nada de aquí espera un candado (Juan, 24-nov-2026)
   USO_LUEGO_ = true;            // el uso de la IA se anota después (usoLuegoVolcar_), no abre la hoja en el turno
-  try { return calleRapidaNucleo_(ses, b); } finally { FLUIDA_SIN_CANDADO_ = antes; USO_LUEGO_ = antesUso; }
+  try {
+    var o = calleRapidaNucleo_(ses, b);
+    if (o && typeof vozChicoUrlApp_ === 'function') o.chico = vozChicoUrlApp_();   // la app pide primero al Hub chico de la voz ('' = aquí) (vozchico.js)
+    return o;
+  } finally { FLUIDA_SIN_CANDADO_ = antes; USO_LUEGO_ = antesUso; }
 }
 function calleRapidaNucleo_(ses, b) {
   b = b || {};

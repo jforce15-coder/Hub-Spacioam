@@ -128,6 +128,10 @@ function avisoTexto_(tipo, d) {
     case 'voz_local': out = { titulo: 'Sigo con mi voz local',
       texto: 'Se acabaron los créditos de voz de ElevenLabs; sigo hablando contigo con mi voz local del teléfono.',
       datos: [d.voz ? lin('Voz', d.voz) : '', d.renueva ? 'Vuelvo a mi voz de siempre: el ' + d.renueva : 'Vuelvo a mi voz de siempre: cuando haya créditos', 'Qué falta: nada de tu parte'] }; break;
+    /* Voz local conversacional (vozlocal.js): la voz del iPhone habló más de una vez en 7 días (la neural falló o no está). */
+    case 'voz_iphone': out = { titulo: 'Mi voz local falló',
+      texto: 'Esta semana hablé ' + (d.veces || 2) + ' veces con la voz del iPhone porque mi voz local falló. Abre Alma con internet.',
+      datos: [d.motivo ? lin('Por qué', d.motivo) : '', 'Dónde ver: Ajustes → Voces locales', 'Qué falta: abrir la app con internet'] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

@@ -32,7 +32,7 @@ en el Drive de alma@ («Claudio · Videos vistos»). Lo hace el workflow «Ver v
 Claudio. Evitar: «descargar el video», «subir el TikTok».
 **Voces locales** (17-nov-2026): con qué voz hablan Claudio local y Maricarmen en la app (Ajustes → Voz y modos → Voces
 locales). Por personaje: **Kokoro** (un modelo de voz abierto que trabaja en el iPhone, sin internet ni créditos; se baja una
-vez, 92 MB) o la voz del iPhone. Si Kokoro falla, no está o tarda, sigue la voz del iPhone sin cortar la conversación. Las
+vez, 92 MB) o la voz gratis; desde el 24-nov-2026 solo voces neurales (ver Voz local conversacional). Las
 voces de Kokoro son provisionales (Alex para Claudio, Dora para Maricarmen); una voz nueva se agrega sin otra versión de la app
 (alma-app `voces/catalogo.json` o por enlace). Evitar: «voz offline», «TTS local».
 **Voz de respaldo** (17-nov-2026, #657): cuando la señal falla, Alma sigue la llamada sin ElevenLabs, como Claudio local: la
@@ -42,8 +42,8 @@ estable, en un silencio), regresa sola a su voz de siempre. Sin internet, lo que
 señal (30 min como mucho). Evitar: «Alma offline», «modo avión».
 **Respaldo de voz local** (23-nov-2026; Juan: «cuando los créditos de ElevenLabs llegan a su límite, deberíamos pasar
 inmediatamente a voz local. No la del iPhone, sino la local que estuvimos desarrollando»): sin créditos de ElevenLabs, Alma
-sigue en todos los modos (llamada, Modo calle y conferencia) con su voz local en el teléfono: la voz gratis (por ahora con la voz
-de Maricarmen, porque Alma todavía no tiene la suya), Kokoro detrás y la del iPhone solo como último recurso; piensa por el Hub
+sigue en todos los modos (llamada, Modo calle y conferencia) con su voz local en el teléfono: la voz gratis (con su propia voz,
+«Alma (gratis)», desde el 24-nov-2026), Kokoro detrás y la del iPhone solo como último recurso; piensa por el Hub
 (el Chat con Alma, acción `calle`). Cambia sola: si ElevenLabs no conecta al empezar (créditos, cuota, error 3000, o 4 s sin
 contestar) pasa a local en esa misma llamada; y si el Hub ya sabe que no
 hay créditos (`elevenlabs_disponible` en la ficha: un fallo por créditos sin renovar o el uso en el tope
@@ -62,6 +62,17 @@ en menos de 300 ms), Alma **piensa antes** con el texto parcial del dictado (sol
 si Juan habla largo, un «ajá» muy bajito en una pausa (máx. uno cada 8 s; se apaga en Ajustes → Voces locales). El tiempo de
 cada tramo queda en `VOZ_LOCAL_TIEMPOS` (robot `voz_local`). `apps-script/vozfluida.js`, alma-app `VozFluidaReglas.swift`.
 Evitar: «modo rápido», «streaming».
+**Voz local conversacional** (24-nov-2026; Juan: «con la voz local estamos usando la voz del iPhone y por eso se escucha
+completamente robótica»): la voz local de Alma, Claudio y Maricarmen es siempre una **voz neural** del teléfono: la voz gratis
+(Pocket TTS de Kyutai, CC-BY 4.0) y, si una frase falla, Kokoro. Cada uno con su voz: Alma (gratis), latina y distinta de la
+de Maricarmen; Claudio (gratis), la que eligió Juan; Maricarmen (gratis), de España. Todo lo que dicen (saludo, frases de
+espera, «ajá», respuestas, avisos del Modo calle, Guía de camino) va por la misma voz. La voz neural se baja sola al abrir la
+app (la voz gratis con Wi-Fi o datos, Kokoro con Wi-Fi; con reintentos) y se precalienta para que la primera frase no espere.
+Si el teléfono va lento, la frase se junta entera antes de sonar (una pausa, no la voz del iPhone). La **voz del iPhone** solo
+habla si las neurales fallan de verdad (error o varios segundos sin audio), solo esa frase, y queda el motivo en Ajustes →
+Voces locales y en `VOZ_LOCAL_REGISTRO` (evento «iphone»); si pasa más de una vez en 7 días, un aviso a Juan en Pendientes.
+El texto se dice como se habla (horas, números, dinero y siglas con palabras). alma-app `VozNeuralReglas.swift`,
+`apps-script/vozlocal.js`. Evitar: «voz robótica», «TTS», «voz offline».
 **Maricarmen** (17-nov-2026, #666 y #667): el alter ego de voz de Alma, solo con el administrador principal. Es la misma
 Alma (mismas herramientas y memoria) con otro nombre, y ese nombre vive solo en la voz: se presenta como Maricarmen, pero
 todo lo que sale a otra persona (mensajes, plantillas, correos, encargos, tareas) va siempre en nombre de Alma. La app lo

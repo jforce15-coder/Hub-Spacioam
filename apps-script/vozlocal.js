@@ -139,9 +139,21 @@ function vozLocalTiemposResumen_(l) {
   return o;
 }
 
-/* Acción vozLocal (app de Alma, con la sesión): { evento: entra | sale | eleven_ok | eleven_fallo | turno, causa: creditos |
-   red | otra, modo: llamada | calle | conferencia, voz, detalle, tramos } → { ok, elevenlabs_disponible }. */
-var VOZ_LOCAL_EVENTOS_ = ['entra', 'sale', 'eleven_ok', 'eleven_fallo'];
+/* VOZ LOCAL CONVERSACIONAL (Juan, 24-nov-2026: «con la voz local estamos usando la voz del iPhone y por eso se escucha
+   completamente robótica»). La app habla siempre con su voz neural (la voz gratis y Kokoro, alma-app VozNeuralReglas.swift);
+   la del iPhone solo si las neurales fallan de verdad, y entonces avisa con el evento «iphone» y el motivo (nunca la frase).
+   Si pasa más de una vez en 7 días, un aviso a Juan en Pendientes (uno por día como mucho): algo está mal en el teléfono. */
+var VOZ_LOCAL_IPHONE_DIAS_ = 7, VOZ_LOCAL_IPHONE_VECES_ = 2;
+function vozLocalIphoneAviso_(registro, ahora) {
+  var desde = (Number(ahora) || Date.now()) - VOZ_LOCAL_IPHONE_DIAS_ * 86400000;
+  var l = (registro || []).filter(function (x) { return x && x.evento === 'iphone' && Date.parse(x.t) >= desde; });
+  return { avisar: l.length >= VOZ_LOCAL_IPHONE_VECES_, veces: l.length, motivo: l.length ? String(l[l.length - 1].detalle || '') : '' };
+}
+
+/* Acción vozLocal (app de Alma, con la sesión): { evento: entra | sale | eleven_ok | eleven_fallo | iphone | turno, causa:
+   creditos | red | otra, modo: llamada | calle | conferencia | claudio | maricarmen, voz, detalle, tramos } → { ok,
+   elevenlabs_disponible }. */
+var VOZ_LOCAL_EVENTOS_ = ['entra', 'sale', 'eleven_ok', 'eleven_fallo', 'iphone'];
 function vozLocalApi_(ses, b) {
   b = b || {};
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'session' };
@@ -150,6 +162,11 @@ function vozLocalApi_(ses, b) {
   var causa = /^(creditos|red|otra)$/.test(String(b.causa || '')) ? String(b.causa) : 'otra';
   var p = PropertiesService.getScriptProperties(), c = CacheService.getScriptCache();
   vozLocalAnotar_({ evento: ev, causa: causa, modo: b.modo, voz: b.voz, detalle: b.detalle });
+  if (ev === 'iphone') {   // Voz local conversacional: la voz del iPhone habló (solo el motivo); más de una vez en 7 días → Pendientes
+    var ai = vozLocalIphoneAviso_(JSON.parse(p.getProperty('VOZ_LOCAL_REGISTRO') || '[]'), Date.now());
+    if (ai.avisar) vozLocalAlerta_('voz_iphone', { reinicio: new Date().toISOString().slice(0, 10) }, { veces: ai.veces, motivo: ai.motivo.slice(0, 100) });
+    return { ok: true };
+  }
   if (ev === 'eleven_fallo' && causa === 'creditos') { p.setProperty('ELEVENLABS_FALLO_CUOTA', JSON.stringify({ t: Date.now(), detalle: String(b.detalle || '').slice(0, 120) })); p.setProperty('ELEVENLABS_PRUEBA', String(Date.now())); }
   if (ev === 'eleven_ok') { p.deleteProperty('ELEVENLABS_FALLO_CUOTA'); p.deleteProperty('ELEVENLABS_PRUEBA'); }
   try { c.remove('voz_local_plan'); } catch (e) {}

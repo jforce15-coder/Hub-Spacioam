@@ -60,6 +60,11 @@ function pagExplicar_(adm, inp, canal) {
   if (!esAdminOp_(adm)) return { ok: false, error: 'Las páginas explicativas son solo para administradores.' };
   var tema = String(inp.tema || '').trim().slice(0, 400), datos = String(inp.datos || '').trim().slice(0, 6000);
   if (!tema) return { ok: false, error: 'Falta el tema: qué quiere entender.' };
+  /* Voz híbrida contra el agente completo (vozhibrida.js, #1012): el reporte con gráficas se arma en código, con datos medidos. */
+  if (typeof vozReporteTema_ === 'function' && vozReporteTema_(tema)) {
+    var vr = vozReportePagina_(adm, {});
+    return { ok: true, id: vr.id, enlace: vr.enlace, vence_en_dias: PAG_DIAS_, decir: 'Manda el enlace tal cual: ' + vr.enlace + ' . Ya está lista. Vence en ' + PAG_DIAS_ + ' días.' };
+  }
   if (pagUsadasHoy_() >= pagTope_()) return { ok: false, error: 'Ya van ' + pagTope_() + ' páginas hoy (el tope del día). Mañana hay más.' };
   var id = 'pg' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), ahora = Date.now();

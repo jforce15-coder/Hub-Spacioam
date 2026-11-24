@@ -158,6 +158,8 @@ function calle_(ses, b) {
   /* La voz de respaldo de Alma (alma-app, VozRespaldo; Juan, 17-nov-2026, #657) pide sin_audio: la dice la voz del iPhone,
      así con poca señal no se espera ni se baja el audio de ElevenLabs. */
   if (b.sin_audio) {
+    /* Voz híbrida (vozhibrida.js, #1012): oye la app, piensa el Hub y aquí se agrega la voz de Alma de ElevenLabs (PCM 24 kHz). */
+    if (b.voz_hibrida && !(b.alter || b.persona)) { var tH = Date.now(); vozHibridaPoner_(adm, out, t0); out.ms = calleMs_(t0, tA, ms, Date.now() - tH); return out; }
     /* Maricarmen con su voz de ElevenLabs, a prueba (maricarmen.js): la app la pide con voz_maricarmen = "a_proposito" (interruptor encendido a propósito); si no sale, su voz local. */
     if (maricarmenVozPedida_(b) && maricarmenAlter_({ alter: b.alter || b.persona }, esAdminPrincipal_(adm))) {
       var tM = Date.now(), am = maricarmenAudio_(out.hablar, t0);

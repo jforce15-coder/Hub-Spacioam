@@ -76,7 +76,9 @@ function calleRapida_(ses, b) {
   }
   var guardar = b.especulativo ? function () {} : calleGuardarCharla_;   // en especulativo no se guarda nada
   var texto = String(b.texto || '').trim().slice(0, 2000), pedido = fluidaPedido_(texto);
-  var ms = { ia: 0, n: 0 }, fin = function (o, via) { ms.via = via; ms.total = Date.now() - t0; o.ms = ms; try { console.log('calleRapida ms ' + JSON.stringify(ms)); } catch (e) {} return o; };
+  var ms = { ia: 0, n: 0 }, fin = function (o, via) {
+    if (o.hablar && b.voz_hibrida && !b.especulativo && typeof vozHibridaPoner_ === 'function') { var tH = Date.now(); vozHibridaPoner_(adm, o, t0); ms.voz = Date.now() - tH; }   // voz híbrida (#1012)
+    ms.via = via; ms.total = Date.now() - t0; o.ms = ms; try { console.log('calleRapida ms ' + JSON.stringify(ms)); } catch (e) {} return o; };
   var pasar = function (tipo, por) { return fin({ ok: true, pasar: true, puente: fluidaPuente_(tipo, Date.now() / 1000 | 0, b.puente_anterior), por: por }, 'pasa: ' + por); };
   if (!pedido) return { ok: false, error: 'falta el texto', hablar: 'No te escuché bien. ¿Me lo repites?' };
   if (!fluidaOn_()) return pasar('leer', 'apagado (FLUIDA_ON = 0)');

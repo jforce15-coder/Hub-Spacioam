@@ -276,6 +276,7 @@ function vozTurnoApi_(ses, b) {
   var conv = String(b.conv_id || '').trim();
   if (conv && !tvDeLaLlamada_(adm, conv)) return { ok: false, error: 'Esa llamada no es tuya.' };
   var r = null; try { r = ttTurno_(adm, conv, String(b.alma || '').slice(0, 2000), String(b.yo || '').slice(0, 600)); } catch (e) { console.error('vozTurno: ' + (e.stack || e)); }
+  try { if (typeof vozHibridaTarjeta_ === 'function') vozHibridaTarjeta_(b, conv, !!(r && r.t)); } catch (e) {}   // turnos con tarjeta, por modelo (vozhibrida.js)
   return { ok: true, tarjeta: r ? r.t : null, nueva: !!(r && r.nueva), por: r ? r.por : '' };
 }
 /* Desde los subtítulos del Modo compañero (vivoPublicar): lo nuevo de Alma en este envío y lo último de Juan. */

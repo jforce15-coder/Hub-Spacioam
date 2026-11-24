@@ -3302,6 +3302,8 @@ function aprender() {
   try { eqRefrescar_(); } catch (e) { console.error('eqRefrescar_: ' + e); }
   /* Los pedidos de Juan a Claudio que no salieron (sin cupo de Google u otro error): se vuelven a mandar. No es fondo (paraclaude.js). */
   try { paraClaudeReintentar_(); } catch (e) { console.error('paraClaudeReintentar_: ' + e); }
+  /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
+  try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
   /* Todo lo de aquí es de fondo y se pausa con el cupo en 60 % o más, salvo el agente de Operaciones (rutas y limpiezas: CUPO_NUNCA_). */
   if (!cupoPermite_('fondo')) {
     try { agentesLatido_(['operaciones']); } catch (e) { console.error('agentesLatido_ operaciones: ' + e); }
@@ -3655,6 +3657,7 @@ function hubApi_(body) {
       case 'vueloVivo': return json_(vueloVivoAccion_(ses));                               // tarjeta del vuelo: puerta, embarque y número al día (vuelovivo.js: AirLabs; FlightAware opcional)
       case 'calleUsoLeer': return json_(calleUsoLeer_(ses, body));                         // modo calle: las últimas salidas para Ajustes → Uso (solo el principal)
       case 'guiaCamino': return json_(guiaCamino_(ses, body));                             // Guía de camino: { destino, modo?, lat, lng } → la ruta paso a paso para el mapa y la voz de la app (guia.js)
+      case 'vozHibrida': return json_(vozHibridaApi_(ses, body));                         // voz híbrida: { frases | texto } → la voz de Alma de ElevenLabs por frases (vozhibrida.js, #1012)
       case 'calleVoz': return json_(calleVoz_(ses, body));                                 // modo calle: { texto } → { audio } con la voz de Alma, para lo que la app dice sin audio (calle.js)
       case 'aliceVoz': return json_(aliceVoz_(ses, body));                                 // Modo Alice: { texto, idioma, previo? } → { audio } con la voz de Alma; nada se guarda (alice.js, #988)
       case 'aliceTraducir': return json_(aliceTraducir_(ses, body));                       // Modo Alice: { texto, de?, a } → { texto } (respaldo de la traducción de Apple)
@@ -5859,6 +5862,10 @@ function dsBotApi_(body) {
       case 'familia_sync': return json_(familiaSyncPrompt_(true));
       case 'voz_tools': return json_(vozHerramientas_(body.k));
       case 'voz_estado': return json_(vozEstado_());   // trae elevenlabs: si hay créditos y el registro de la voz local (vozlocal.js)
+      case 'voz_creditos': return json_(vozCreditos_(body));   // voz híbrida: línea base del agente y estimado; { rellenar, desde, hasta } o { cerrar } (vozhibrida.js, #1012)
+      case 'voz_comparar': return json_(vozComparar_(body));   // { desde, hasta } → por día y por modelo, listo para graficar (vozhibrida.js)
+      case 'voz_reporte': return json_(vozReportePagina_(agPrincipal_(), body));   // la página con gráficas (Página explicativa, 7 días) (vozhibrida.js)
+      case 'voz_compuerta': return json_(vozCompuerta_(body));   // T3: cascada contra el agente con preguntas reales; tope 25 000 créditos (vozhibrida.js)
       case 'voz_local': { const vlT = JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_TIEMPOS') || '[]'); return json_({ ok: true, estado: vozLocalEstado_(true), registro: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_LOCAL_REGISTRO') || '[]').slice(-20), tiempos: vlT.slice(-20), resumen: vozLocalTiemposResumen_(vlT) }); }   // y el tiempo de cada tramo de los turnos (vozfluida.js)
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)

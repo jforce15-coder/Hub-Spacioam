@@ -128,6 +128,10 @@ function avisoTexto_(tipo, d) {
     case 'voz_local': out = { titulo: 'Sigo con mi voz local',
       texto: 'Se acabaron los créditos de voz de ElevenLabs; sigo hablando contigo con mi voz local del teléfono.',
       datos: [d.voz ? lin('Voz', d.voz) : '', d.renueva ? 'Vuelvo a mi voz de siempre: el ' + d.renueva : 'Vuelvo a mi voz de siempre: cuando haya créditos', 'Qué falta: nada de tu parte'] }; break;
+    /* Voz híbrida (vozhibrida.js, #1012): la primera semana contra el agente completo, con su página de gráficas. */
+    case 'voz_hibrida_reporte': out = { titulo: 'Así va la voz híbrida',
+      texto: 'Ya va una semana con la voz híbrida: te dejo el reporte con gráficas del gasto, el ahorro y la calidad.',
+      datos: [lin('Ahorro', '$' + d.usd), lin('Créditos por minuto', d.hibrida + ' (antes ' + d.agente + ')'), 'Reporte: ' + d.enlace] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

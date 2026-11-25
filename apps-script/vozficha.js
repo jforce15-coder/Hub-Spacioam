@@ -80,7 +80,7 @@ function vozSecretariaGuardada_(b) {
     console.error('vozSecretaria_: ' + (e.stack || e));
     var tel = normTel_(b.caller_id || b.system__caller_id || '');
     if (tel && String(b.pedido || '').trim() && adminPorTel_(tel)) {
-      try { vozSecEncolar_(tel, String(b.pedido), vozEsConferencia_(b.conv_id)); if (k) c.put(k, '1', VOZ_SEC_REPETIDO_S_);
+      try { vozSecEncolar_(tel, String(b.pedido), vozEsConferencia_(b.conv_id), false, envioPalabrasLlamada_(b.conv_id, String(b.pedido))); if (k) c.put(k, '1', VOZ_SEC_REPETIDO_S_);
         return { ok: true, en_proceso: true, decir: 'Falló a la primera; ya quedó en segundo plano (no lo reintentes en la llamada). Dile en una frase que lo trabajas por detrás y le avisas.' }; } catch (e2) { console.error('vozSecretaria_ segundo plano: ' + e2); }
     }
     return { ok: false, error: 'interno', decir: 'No pude: mi sistema falló. NO se hizo: dilo así y no lo reintentes en la llamada.' };

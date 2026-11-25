@@ -5903,6 +5903,7 @@ function dsBotApi_(body) {
       case 'voz_inicio_off': return json_(vozInicioOff_());
       case 'voz_conv': return json_(vozConv_(body.n, body.agente));
       case 'voz_transcript': return json_(vozTranscript_(body.id));
+      case 'envio_fondo_prueba': return json_(envioFondoPrueba_(body));   // la guardia de envíos en segundo plano y en el «me encargo», contra una llamada real o textos de prueba, sin encolar ni enviar nada (envioconfirma.js)
       case 'envio_llamada_prueba': return json_(envioLlamadaPrueba_(body));   // la guardia de envíos contra una llamada real, sin encolar ni enviar nada (envioconfirma.js)
       case 'voz_llamar': return json_(vozLlamar_(body.tel, body.motivo || ''));
       case 'voz_permiso': return json_(vozPermiso_(body.tel));

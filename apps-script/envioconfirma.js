@@ -25,11 +25,12 @@ var ENVIO_SI_RE_ = /^(?:s[ií]+|sip|ok|okay|va|vale|claro|perfecto|adelante|dale
 var ENVIO_SI_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|todav[ií]a no|a[uú]n no|espera|esp[eé]rate|despu[eé]s|luego|mejor no|cambia|corrige|qu[ií]tale|agr[eé]gale|pero)(?![a-záéíóúñ])/i;
 var ENVIO_PREGUNTA_RE_ = /[¿?]|(?:^|[^a-záéíóúñ])(?:qu[eé] pas[oó]|cu[eé]nta(?:me|nos)?|en qu[eé] (?:estado|qued[oó]|va|vamos|est[aá])|c[oó]mo (?:va|vas|vamos|qued[oó])|le (?:escribiste|mandaste|enviaste|respondiste|contestaste|dijiste|avisaste)|ya (?:le )?(?:escribiste|mandaste|enviaste|sali[oó]|se (?:envi[oó]|mand[oó]))|(?:se|lo|la) (?:envi[oó]|mand[oó]|enviaste|mandaste)|alguna noticia|qu[eé] se hizo|qu[eé] hiciste|estado de)(?![a-záéíóúñ])/i;
 /* Un pedido de enviar tan claro como la orden, en subjuntivo o infinitivo («necesito que le escribas al huésped que…»). */
-var ENVIO_PIDE_RE_ = /(?:^|[^a-záéíóúñ])(?:(?:que )?(?:le|les) (?:escribas|mandes|env[ií]es|digas|contestes|respondas|avises|pidas|preguntes|recuerdes|confirmes|agradezcas)|(?:escribirle|escribirles|mandarle|mandarles|enviarle|enviarles|decirle|decirles|avisarle|avisarles|contestarle|responderle|pedirle|preguntarle|recordarle|agradecerle))(?![a-záéíóúñ])/i;
+var ENVIO_PIDE_RE_ = /(?:^|[^a-záéíóúñ])(?:(?:que )?(?:le|les) (?:escribas|mandes|env[ií]es|digas|contestes|respondas|avises|pidas|preguntes|recuerdes|confirmes|agradezcas|encargues)|enc[aá]rga(?:le|les)|(?:escribirle|escribirles|mandarle|mandarles|enviarle|enviarles|decirle|decirles|avisarle|avisarles|contestarle|responderle|pedirle|preguntarle|recordarle|agradecerle|encargarle|encargarles))(?![a-záéíóúñ])/i;
 
 /* Las palabras de Juan en este turno: ENVIO_TURNO_ o, si no, AGENTE_TEXTO_; sin la nota de la app ni el aviso de la llamada.
    En una llamada (canal llamada) AGENTE_TEXTO_ es lo que pidió la voz, no lo que dijo Juan: ahí se lee la transcripción. */
 function envioTurnoTexto_() {
+  if (ENVIO_FONDO_) return String(ENVIO_TURNO_ || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();   // segundo plano de la voz: solo lo guardado al encolar
   if (!ENVIO_TURNO_ && String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '') === 'llamada') return envioLlamadaTexto_();
   var t = String(ENVIO_TURNO_ || (typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_) || '');
   return t.replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
@@ -69,6 +70,7 @@ function envioTurnoConfirma_(t) {
 }
 /* ¿Manda la guardia en este turno? Las palabras de Juan: chat (hub, app), Modo calle, WhatsApp, la llamada y lo que la app dejó por detrás. */
 function envioGuardiaAplica_() {
+  if (ENVIO_FONDO_) return true;   // lo que la voz dejó en segundo plano (abajo)
   var canal = String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '');
   if (canal === 'app' || canal === 'hub' || canal === 'calle' || canal === 'whatsapp' || canal === 'llamada') return true;
   return canal === 'segundo_plano' && typeof AGENTE_APP_ !== 'undefined' && !!AGENTE_APP_;
@@ -78,10 +80,13 @@ function envioFreno_(adm) {
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   if (!envioGuardiaAplica_()) return '';
   var c = envioTurnoConfirma_(envioTurnoTexto_());
+  if (!c.ok && ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(c.por);
   return c.ok ? '' : c.por;
 }
-/* Solo la pregunta (para lo que no tiene borrador: encargar_conversacion, enviar_correo). */
+/* Solo la pregunta (para lo que no tiene borrador: encargar_conversacion, enviar_correo). En segundo plano de la voz Juan
+   no está para ver lo que sale: ahí también piden su sí o su orden (el juez completo). */
 function envioFrenoPregunta_() {
+  if (ENVIO_FONDO_) return envioFreno_(null);
   if (!envioGuardiaAplica_()) return '';
   return envioEsPregunta_(envioTurnoTexto_()) ? 'el mensaje de Juan es una pregunta, no un pedido de enviar' : '';
 }
@@ -149,11 +154,16 @@ function envioLlamadaLeer_(conv) {
 function envioLlamadaJuzgar_(conv, herr, pedido, reintentar) {
   var tr = envioLlamadaLeer_(conv);
   if (!tr) return { ok: false, por: 'no pude leer lo que dijo Juan en la llamada', texto: '', anclado: false };
-  var t = envioLlamadaTurno_(tr, herr, pedido);
-  if (!t.anclado && reintentar) {
+  var j = envioJuzgarTr_(tr, herr, pedido);
+  if (!j.anclado && reintentar) {
     try { Utilities.sleep(ENVIO_LLAMADA_REINTENTO_MS_); } catch (e) {}
-    var tr2 = envioLlamadaLeer_(conv); if (tr2) t = envioLlamadaTurno_(tr2, herr, pedido);
+    var tr2 = envioLlamadaLeer_(conv); if (tr2) j = envioJuzgarTr_(tr2, herr, pedido);
   }
+  return j;
+}
+/* Pura: el juez sobre una transcripción ya leída (también la guardia del «me encargo», guardia.js). */
+function envioJuzgarTr_(tr, herr, pedido) {
+  var t = envioLlamadaTurno_(tr, herr, pedido);
   if (!t.texto) return { ok: false, por: t.por, texto: '', anclado: t.anclado };
   var c = envioTurnoConfirma_(t.texto);
   return { ok: c.ok, por: c.por, texto: t.texto, anclado: t.anclado };
@@ -161,11 +171,18 @@ function envioLlamadaJuzgar_(conv, herr, pedido, reintentar) {
 /* Secretaria en vivo (canal llamada): lo que dijo Juan antes de esta secretaria. Claudio local ya trae su dictado. */
 function envioLlamadaTexto_() {
   var L = typeof LITERAL_LLAMADA_ === 'undefined' ? null : LITERAL_LLAMADA_; if (!L) return '';
-  if (L.dictado) return String(L.texto || '').trim();
   var pedido = (typeof AGENTE_PEDIDO_ !== 'undefined' && AGENTE_PEDIDO_) || (typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_) || '';
-  var clave = L.conv + '|' + L.hasta;
+  return envioLlamadaPalabras_(L.conv, pedido);
+}
+/* Lo que dijo Juan antes de la secretaria con este pedido (el dictado de Claudio local, o la transcripción, leída una vez
+   por ejecución). '' = no se pudo saber: no confirma (falla cerrado). */
+function envioLlamadaPalabras_(conv, pedido) {
+  var L = typeof LITERAL_LLAMADA_ === 'undefined' ? null : LITERAL_LLAMADA_;
+  conv = String(conv || '').trim();
+  if (L && L.dictado && (!conv || L.conv === conv)) return String(L.texto || '').trim();
+  var clave = conv + '|' + (L && L.conv === conv ? L.hasta : '') + '|' + envioLlamadaNorm_(pedido).slice(0, 80);
   if (!ENVIO_LLAMADA_ || ENVIO_LLAMADA_.clave !== clave) {
-    var tr = envioLlamadaLeer_(L.conv);
+    var tr = envioLlamadaLeer_(conv);
     ENVIO_LLAMADA_ = { clave: clave, texto: tr ? envioLlamadaTurno_(tr, 'secretaria', pedido).texto : '' };
   }
   return ENVIO_LLAMADA_.texto;
@@ -175,4 +192,75 @@ function envioLlamadaTexto_() {
 function envioLlamadaPrueba_(b) {
   var j = envioLlamadaJuzgar_(String((b && b.conv) || ''), String((b && b.herr) || 'enviar_confirmado'), String((b && b.pedido) || ''), false);
   return { ok: true, confirma: j.ok, por: j.por, anclado: !!j.anclado, letras_de_juan: String(j.texto || '').length, envio: 'ninguno (solo prueba)' };
+}
+
+/* ═══ LO QUE LA VOZ DEJA EN SEGUNDO PLANO (25-nov-2026) ════════════════════════════════════════════════════════════════
+   Dos caminos de la voz terminan después, en otra ejecución, sin Juan delante: la secretaria con modo segundo_plano (y la
+   que se cayó y pasó sola a segundo plano: vozSecEncolar_ → vozSecProcesar_, voz.js) y el turno que no alcanzó el plazo
+   (vozSeguirGuardar_ → vozSeguirPronto, retomar.js). Ahí AGENTE_TEXTO_ es lo que escribió la voz, no lo que dijo Juan.
+   · Al encolar se guardan las palabras de Juan de ESE turno, sin notas (envioPalabrasTurno_: el chat, la calle o la app
+     con ENVIO_TURNO_; la llamada con su transcripción, envioLlamadaPalabras_). Sin palabras que leer: vacío.
+   · Al ejecutar, envioFondoPoner_ fija ENVIO_TURNO_ con ellas y prende la guardia (ENVIO_FONDO_): las herramientas que
+     envían aplican el mismo juez. Vacío o una pregunta = no hay sí (falla cerrado). Varios pedidos juntos salen solo si
+     TODOS traen su sí: el sí de uno no vale para el otro. Un envío ya confirmado (enviar_confirmado) va en su propio grupo.
+   · En segundo plano encargar_conversacion y enviar_correo también piden el sí o la orden (envioFrenoPregunta_).
+   · Si algo se quedó como borrador, envioFondoCerrar_ deja «¿Lo envío?» en su chat y en su aviso (r.sin_si → la tarjeta de
+     spSalida_ pide su atención). Nada sale. Con su sí siguiente, sale ese mismo borrador (como en el chat).
+   MODO CONFERENCIA: en la llamada puede hablar otra persona (Juan en una reunión con la app escuchando). La transcripción
+   de ElevenLabs no dice quién habla (solo role user/agent; revisado el 25-nov en una conversación real en conferencia):
+   un «sí, mándalo» de otra persona justo antes contaría como el de Juan. Si algún día marca al hablante, aquí se toma solo
+   a Juan. El riesgo queda descrito en el PR. Check: .github/envio-confirma.js (casos de segundo plano). */
+var ENVIO_FONDO_ = false;        // segundo plano de la voz: ENVIO_TURNO_ son las palabras guardadas al encolar (vacío = no hay sí)
+var ENVIO_FONDO_FRENOS_ = [];    // por qué se quedó como borrador lo de esta ejecución
+var ENVIO_JUAN_MAX_ = 1500;      // lo último que dijo (lo que pide) cabe; un dictado más largo se recorta por el principio
+var ENVIO_LO_ENVIO_RE_ = /¿\s*(?:te |se |le )?(?:lo|la|los|las) (?:env[ií]o|mando)\b/i;
+
+function envioJuanCorto_(t) {
+  t = String(t == null ? '' : t).replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
+  return t.length > ENVIO_JUAN_MAX_ ? t.slice(-ENVIO_JUAN_MAX_) : t;
+}
+/* Al encolar desde un turno con Juan delante (chat, calle, app, llamada): sus palabras de este turno. */
+function envioPalabrasTurno_() { try { return envioJuanCorto_(envioTurnoTexto_()); } catch (e) { console.error('envioPalabrasTurno_: ' + e); return ''; } }
+/* Al encolar desde la llamada (secretaria con modo segundo_plano): lo que dijo antes de esta secretaria. */
+function envioPalabrasLlamada_(conv, pedido) { try { return envioJuanCorto_(envioLlamadaPalabras_(conv, pedido)); } catch (e) { console.error('envioPalabrasLlamada_: ' + e); return ''; } }
+/* Al ejecutar: palabras (una por pedido del grupo) → ENVIO_TURNO_ y la guardia prendida. */
+function envioFondoPoner_(palabras) {
+  var l = (palabras || []).map(function (t) { return String(t == null ? '' : t).trim(); });
+  var no = l.filter(function (t) { return !envioTurnoConfirma_(t).ok; });
+  ENVIO_FONDO_ = true; ENVIO_FONDO_FRENOS_ = [];
+  ENVIO_TURNO_ = l.length && !no.length ? l.join('\n') : (no[0] || '');
+  return true;
+}
+/* Al terminar (también si se cayó): apaga la guardia y, si algo quedó como borrador, «¿Lo envío?» en el chat y el aviso. */
+function envioFondoCerrar_(r) {
+  var f = ENVIO_FONDO_FRENOS_ || []; ENVIO_FONDO_ = false; ENVIO_TURNO_ = ''; ENVIO_FONDO_FRENOS_ = [];
+  if (!f.length || !r) return r;
+  r.sin_si = f[0];
+  var cola = 'Todavía no salió nada: faltó tu sí (' + f[0] + '). Quedó como borrador. ¿Lo envío?';
+  var pon = function (t) { t = String(t || '').trim(); return ENVIO_LO_ENVIO_RE_.test(t) ? t : (t ? t + '\n\n' : '') + cola; };
+  r.respuesta = pon(r.respuesta);
+  if (typeof SP_SALIDA_ !== 'undefined' && SP_SALIDA_ && SP_SALIDA_.texto) SP_SALIDA_.texto = pon(SP_SALIDA_.texto);
+  return r;
+}
+/* Robot envio_fondo_prueba: { conv, pedido } → lo que la guardia de segundo plano haría con las palabras de esa llamada (la
+   secretaria con modo segundo_plano) y lo que la guardia del «me encargo» haría al colgar, sin encolar ni enviar nada; o
+   { palabras: [...] } → el juez sobre esos textos (inventados, de prueba). Sin el texto de Juan: solo cuántas letras. */
+function envioFondoPrueba_(b) {
+  b = b || {}; var out = { ok: true, envio: 'ninguno (solo prueba)' };
+  var prende = function (l) {
+    envioFondoPoner_(l);
+    var f = envioFreno_(null), fp = envioFrenoPregunta_(), r = envioFondoCerrar_({ respuesta: 'Listo, te dejé el borrador.' });
+    return { sale: !f, por: f || 'sí', encargo_o_correo_sale: !fp, chat_pregunta: ENVIO_LO_ENVIO_RE_.test(r.respuesta) };
+  };
+  if (Array.isArray(b.palabras)) { out.palabras = prende(b.palabras.map(String).slice(0, 5)); return out; }
+  var conv = String(b.conv || ''), pedido = String(b.pedido || '');
+  var tr = envioLlamadaLeer_(conv);
+  out.leida = !!tr;
+  var juan = tr ? envioJuanCorto_(envioLlamadaTurno_(tr, 'secretaria', pedido).texto) : '';
+  out.secretaria = Object.assign({ letras_de_juan: juan.length, anclado: tr ? envioLlamadaTurno_(tr, 'secretaria', pedido).anclado : false }, prende([juan]));
+  if (tr && typeof guardiaSinPedir_ === 'function') {
+    var g = guardiaSinPedir_(tr);
+    out.me_encargo = g ? Object.assign({ compromisos: g.dichos.length }, (function () { var j = guardiaJuez_(tr, g); return { letras_de_juan: j.juan.length, juez: j.ok ? 'sí' : j.por }; })()) : { compromisos: 0 };
+  }
+  return out;
 }

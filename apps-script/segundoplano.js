@@ -62,7 +62,8 @@ function spSalida_(adm, o) {
   }
   if (!o.prueba) { try { vozTrabajando_(adm, -1); } catch (e) {} }
   if (r.avisado) { paso('ya avisado (el envío no salió)'); return spTraza_(tr, t0); }   // vozEnvioFallo_ ya dejó su tarjeta
-  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba });
+  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '' });
+  if (o.sin_si || r.sin_si) tr.sin_si = 1;   // algo quedó como borrador: faltó su sí (envioconfirma.js)
   a.pasos.forEach(paso);
   tr.tipo = a.tipo; tr.aviso = a.aviso_id; tr.tarjeta = a.tarjeta_id; tr.hablable = a.hablable;
   if (a.aviso_id) { try { spUltimoGuardar_(adm, { orb: orbs[0] || '', nombre: spNombreDe_(adm, orbs[0]), aviso: a.texto }); } catch (e) {} }
@@ -85,6 +86,8 @@ function spTarjeta_(adm, pedido, texto, o) {
   if (o.fallo) c.tipo = 'atencion';
   if (c.tipo === 'nada' || PEND_TIPOS_.indexOf(c.tipo) < 0) c.tipo = 'aviso';   // lo que pidió y terminó por detrás siempre deja su resultado
   c.aviso = spHablable_(c.aviso || '') || spHablable_(c.resumen || '') || spHablable_(vozAvisoCorto_(texto)) || 'Ya terminé lo que me pediste.';
+  /* Sin su sí (envioconfirma.js): nada salió, quedó un borrador; la tarjeta pide su atención y el aviso le pregunta. */
+  if (o.sin_si) { c.tipo = 'atencion'; if (!ENVIO_LO_ENVIO_RE_.test(c.aviso)) c.aviso = c.aviso.replace(/[\s.]*$/, '') + '. Quedó como borrador, no salió nada: ¿lo envío?'; }
   out.tipo = c.tipo; out.texto = c.aviso;
   var fila = null;
   if (!o.prueba) {

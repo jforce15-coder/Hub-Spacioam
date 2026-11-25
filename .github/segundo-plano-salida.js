@@ -88,7 +88,7 @@ const JUAN = { email: 'juan@x', nombre: 'Juan', principal: true, tels: [] };
 /* 4 · Por decir */
 {
   const c = caja(), p = c.ctx.PropertiesService.getScriptProperties();
-  const a = { id: 'pd1', ts: c.reloj.ms, texto: 'Ya terminé', resultado: true }, n3 = { id: 'av2', ts: c.reloj.ms, texto: 'Nota' };   // el reloj de la prueba, no el de verdad (fallaba después de las 12:30 UTC)
+  const a = { id: 'pd1', ts: c.reloj.ms, texto: 'Ya terminé', resultado: true }, n3 = { id: 'av2', ts: c.reloj.ms, texto: 'Nota' };
   let r = c.ctx.spPorDecir_(p, JUAN, [a, n3], { ahora: false });
   ok(r.length === 2 && JSON.parse(c.props.VOZ_POR_DECIR)['juan@x'].length === 1, '4 · la app no puede hablar: lo entrega (notificación) y guarda el resultado por decir');
   r = c.ctx.spPorDecir_(p, JUAN, [], { ahora: false });

@@ -13,7 +13,10 @@
       texto, una vez; un «sí» que nombra a otra persona no usa el borrador;
    3. dos enviar_a_huesped a 27 min con saltos de línea distintos → el segundo no sale; con «otra vez» sí; 25 h después sí;
       si ya es lo último que le escribimos en el hilo, tampoco;
-   4. la llamada: «le llegó» sin un envío antes → un Pendiente para Juan; con el envío antes, nada; y vozPostCall_ lo revisa.
+   4. la llamada: «le llegó» sin un envío antes → un Pendiente para Juan; con el envío antes, nada; y vozPostCall_ lo revisa;
+   5. 25-nov: borrador para el huésped y Juan toca la notificación («¿Qué pasó con «…»? Cuéntame qué se hizo y en qué estado
+      quedó.», NotifPush.swift) → no sale nada aunque el agente pida enviar o confirmado; vuelve el borrador y «¿Lo envío?»;
+      con «¿cómo va X?» tampoco; con su «sí» en un mensaje nuevo, sale una vez (estadonoconfirma.js).
    node .github/prometer.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -60,7 +63,7 @@ function caja(o) {
   };
   vm.createContext(ctx);
   vm.runInContext(['telsEnTexto_', 'normTel_', 'telsDe_'].map(n => sacar(COD, n)).join('\n'), ctx, { filename: 'Código.js (extracto)' });
-  ['sociosmi.js', 'destino.js', 'enviohuesped.js', 'agente.js', 'prometer.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['sociosmi.js', 'destino.js', 'enviohuesped.js', 'agente.js', 'prometer.js', 'estadonoconfirma.js'].concat(o.conOrbita ? ['temas.js', 'orbita.js'] : []).forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { X: ctx, posts, hosp, pend, props, avanzar: ms => { reloj += ms; } };
 }
 const turno = (X, t) => { X.AGENTE_TEXTO_ = t; X.AGENTE_CANAL_ = 'hub'; X.AGENTE_PERMITIDAS_ = null; };
@@ -167,6 +170,42 @@ const nuevo = () => ({ hechas: [], llamadas: [] });
   const voz = leer('voz.js');
   ok(/prometerAuditarLlamada_\(admC, d\.transcript, convEL\)/.test(sacar(voz, 'vozPostCall_')) && /out\.envio_hecho = prometerEnvioHecho_\(r\.hechas\)/.test(sacar(leer('vozcierre.js'), 'vozSecretariaCerrar_')), 'vozPostCall_ audita la llamada y vozSecretaria_ devuelve envio_hecho');
   ok(/prometerFreno_\(respFinal, ctx\)/.test(sacar(leer('agente.js'), 'agCerrarTurno_')), 'agCerrarTurno_ pasa la respuesta por el freno');
+}
+
+/* ── 5 · Una pregunta de estado no es un «sí» (25-nov: tocó la notificación del borrador y el mensaje salió) ── */
+const RESERVAS = () => [{ code: 'HMPRUEBA01', guest_first_name: 'Huésped', guest_last_name: 'Prueba', property_name: PROPS[0] }];
+{ const { X, hosp } = caja(); X.vozReservas_ = RESERVAS;
+  turno(X, 'escríbele al huésped que salió de Edificio Alto 633 que gracias por su estancia');
+  const b = X.agEjecutar_(ADM, 'enviar_a_huesped', { codigo: UUID, texto: 'Hola, gracias por tu estancia. ¡Buen viaje!', canal: 'plataforma', borrador: true }, nuevo());
+  ok(b.falta_confirmar && !hosp.length, 'el borrador queda esperando y no sale');
+  const NOTIF = '¿Qué pasó con «Mensaje al huésped pendiente de envío»? Cuéntame qué se hizo y en qué estado quedó.';
+  turno(X, NOTIF);
+  const c1 = nuevo(), r1 = X.agEjecutar_(ADM, 'enviar_a_huesped', { confirmado: true }, c1);
+  ok(!hosp.length && r1.no_salio && r1.borrador && /gracias por tu estancia/.test(r1.borrador.texto) && /¿Lo envío\?/.test(r1.nota), 'el texto de la notificación + confirmado: no sale; vuelve el borrador y «¿Lo envío?»');
+  ok(/^Todavía no salió/.test(X.agCerrarTurno_(ADM, 'Listo, le llegó.', c1).respuesta), 'y «Listo, le llegó» en ese turno se corrige');
+  X.agEjecutar_(ADM, 'enviar_a_huesped', { codigo: UUID, texto: 'Hola, gracias por tu estancia. ¡Buen viaje!', canal: 'plataforma' }, nuevo());
+  ok(!hosp.length, 'tampoco sale si el agente lo manda directo, sin borrador ni confirmado');
+  turno(X, 'PREGUNTA DE ESTADO sobre «el mensaje»: contéstala tú con tus datos.\n\n¿Cómo va el mensaje del huésped?');
+  X.agEjecutar_(ADM, 'enviar_a_huesped', { confirmado: true }, nuevo());
+  X.agEjecutar_(ADM, 'escribir_a_equipo', { persona: 'Axel Duarte', texto: 'Hola Axel.' }, nuevo());
+  ok(!hosp.length, 'con la nota PREGUNTA DE ESTADO de opProcesar_ tampoco sale nada');
+  ok(X.estadoFrenoEnvio_(ADM, 'ver_conversacion', { codigo: UUID }, nuevo()) === null && /estadoFrenoEnvio_\(adm, nombre, inp, ctx\)/.test(sacar(leer('agente.js'), 'agEjecutar_')), 'las herramientas de leer siguen normales en una pregunta de estado');
+  turno(X, 'Sí, mándalo');
+  const r2 = X.agEjecutar_(ADM, 'enviar_a_huesped', { confirmado: true }, nuevo());
+  ok(hosp.length === 1 && /gracias por tu estancia/.test(hosp[0].texto) && !r2.no_salio, 'con su «sí» en un mensaje nuevo sale, una vez, a esa reserva');
+}
+{ const { X, hosp, posts } = caja({ conOrbita: true }); X.vozReservas_ = RESERVAS;
+  ok(typeof X.orbitaEstadoPregunta_ === 'function', 'orbita.js cargado para revisar «¿cómo va X?» sin nota');
+  turno(X, 'mándale al huésped que gracias'); X.agEjecutar_(ADM, 'enviar_a_huesped', { codigo: UUID, texto: 'Gracias por quedarte con nosotros.', canal: 'plataforma', borrador: true }, nuevo());
+  turno(X, '¿Cómo va el mensaje al huésped?');
+  X.agEjecutar_(ADM, 'enviar_a_huesped', { confirmado: true }, nuevo());
+  ok(!hosp.length, '«¿cómo va X?» sin nota (la voz): no sale');
+  turno(X, '¿Qué pasó con el mensaje al huésped? Mándalo ya');
+  X.agEjecutar_(ADM, 'enviar_a_huesped', { confirmado: true }, nuevo());
+  ok(hosp.length === 1, '«¿qué pasó con…? Mándalo ya» trae una orden: sí sale');
+  turno(X, '¿Cómo va? Escríbele a Axel Duarte que pase mañana');
+  X.agEjecutar_(ADM, 'escribir_a_equipo', { persona: 'Axel Duarte', texto: 'Hola Axel, ¿pasas mañana?' }, nuevo());
+  ok(posts.length === 1, 'una pregunta con un pedido después tampoco se frena');
 }
 
 process.exit(fallo);

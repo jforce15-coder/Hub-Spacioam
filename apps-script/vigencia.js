@@ -30,6 +30,7 @@ var VIG_QUIEN_ = 'Alma (vigencia)';
 var VIG_CONV_MAX_ = 12;      // conversaciones con hilo leído por pasada
 var VIG_IA_MAX_ = 8;         // preguntas al modelo por pasada
 var VIG_IA_DIA_ = 120;       // y por día
+var VIG_RES_MAX_ = 30;       // reservas leídas (preContexto_, 6 h en caché) de las conversaciones sin hilo en esta pasada
 var VIG_CACHE_S_ = 21600;    // el veredicto de la pasada vale 6 h en la caché
 var VIG_REABIERTO_DIAS_ = 7; // lo que Juan reabre no se vuelve a cerrar solo en 7 días
 var VIG_CERRADOS_MAX_ = 25;
@@ -248,13 +249,13 @@ function vigenciaPasada_(o) {
   dD.filas.forEach(function (x) { els.push(vigEl_('decision', x)); });
   pends.forEach(function (x) { els.push(vigEl_('pendiente', x)); });
   rets.forEach(function (x) { els.push(vigEl_('retomar', x)); });
-  els = els.filter(function (e) { return e && e.viva && vigConvRevisable_(e.conv); });
+  els = els.filter(function (e) { return e && e.viva && vigConvRevisable_(e.conv) && (!o.conv || e.conv === String(o.conv)); });   // o.conv: solo esa conversación (diagnóstico del robot)
   out.revisados = els.length;
   var porConv = {}; els.forEach(function (e) { (porConv[e.conv] = porConv[e.conv] || []).push(e); });
   /* Las menos revisadas primero: así, con el tope, todas pasan en unas horas. */
   var P = PropertiesService.getScriptProperties(), rev = {}; try { rev = JSON.parse(P.getProperty('VIG_REV') || '{}') || {}; } catch (e) {}
   var convs = Object.keys(porConv).sort(function (a, b) { return (rev[a] || 0) - (rev[b] || 0); });
-  var reab = vigReabiertos_(), cache = CacheService.getScriptCache(), iaN = 0, conHilo = 0;
+  var reab = vigReabiertos_(), cache = CacheService.getScriptCache(), iaN = 0, conHilo = 0, conRes = 0;
   /* Cupo: si la bandeja dice que la conversación no se movió desde la última revisión, vale la copia guardada del hilo
      (hiloGuardado_, sin internet), como en el repaso de promesas (promHilo_). */
   var act = convs.length && typeof ssAlma_ === 'function' ? promActividad_() : {};
@@ -262,7 +263,8 @@ function vigenciaPasada_(o) {
     var quieto = !!rev[conv] && (act[conv] || 0) > 0 && act[conv] < rev[conv] - PROM_MARGEN_MS_;
     var fresco = leer && !quieto && conHilo < (o.max || VIG_CONV_MAX_) && Date.now() < hasta;
     var res = {}, hilo = null;
-    try { res = fresco || (leer && quieto) ? promReserva_(conv, ahora) : vigResCache_(conv, ahora); } catch (e) { res = {}; }   // preContexto_ guarda 6 h
+    /* La reserva decide las reglas más útiles (cancelada, terminó, ya llegó): también se lee, con tope, sin el hilo. */
+    try { res = vigResCache_(conv, ahora); if (!res.checkin && leer && (fresco || quieto || conRes++ < VIG_RES_MAX_) && Date.now() < hasta) res = promReserva_(conv, ahora); } catch (e) { res = {}; }   // preContexto_ guarda 6 h
     if (fresco) { conHilo++; rev[conv] = Date.now(); try { var h = hiloConv_(conv); hilo = h && h.code === 200 ? (h.hilo || []) : null; } catch (e) { hilo = null; } }
     else if (quieto && typeof hiloGuardado_ === 'function') { try { var g = hiloGuardado_(conv); hilo = g && g.code === 200 ? (g.hilo || []) : null; } catch (e) { hilo = null; } }
     porConv[conv].forEach(function (e) {
@@ -277,7 +279,7 @@ function vigenciaPasada_(o) {
           if (!r.v) v = { vigente: false, motivo: r.m, por: 'modelo' };
         }
       }
-      if (o.todos || !v.vigente) out.lista.push({ fuente: e.fuente, id: e.id, conv: e.conv, huesped: e.huesped || '', propiedad: e.propiedad || '', texto: String(e.texto).slice(0, 160), estado: e.x.estado, vigente: v.vigente, motivo: v.motivo, por: v.por, duda: !!v.duda });
+      if (o.todos || !v.vigente) out.lista.push({ fuente: e.fuente, id: e.id, conv: e.conv, reserva: res.checkin ? res.checkin + '→' + res.checkout + ' ' + res.status : '', hilo: hilo ? hilo.length : -1, huesped: e.huesped || '', propiedad: e.propiedad || '', texto: String(e.texto).slice(0, 160), estado: e.x.estado, vigente: v.vigente, motivo: v.motivo, por: v.por, duda: !!v.duda });
       if (v.vigente) return;
       out.cerrados++;
       if (!o.seco) { try { vigCerrar_(e, v, { sh: dP.sh, filas: dP.filas, adm: jefe }); } catch (x) { console.error('vigCerrar_ ' + e.id + ': ' + x); } }

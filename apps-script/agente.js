@@ -847,7 +847,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (sF && rF && !rF.error) tvCandidata_('socio', function () { return tvSocio_({ tel: sF.tel, nombre: sF.nombre, correo: sF.correo, props: [sF.propiedad] }, { principal: true, items: fueraF.items }); });
       return rF;
     }
-    case 'promesas_abiertas': { var lPr = hubPromesas_(false).promesas; tvCandidata_('datos', function () { return tdPromesas_(lPr); }); return { promesas: lPr.map(function (p) { return (p.estado === 'vencida' ? 'VENCIDA · ' : '') + (p.huesped || '') + ' · ' + p.que + ' · vence ' + p.vence; }) }; }
+    case 'promesas_abiertas': { var lPr = hubPromesas_(false).promesas; tvCandidata_('datos', function () { return tdPromesas_(lPr); }); return { promesas: lPr.map(function (p) { return (p.estado === 'vencida' ? 'VENCIDA · ' : '') + (p.huesped || '') + (p.propiedad ? ' (' + p.propiedad + ')' : '') + ' · ' + p.que + ' · vence ' + p.vence; }) }; }
     case 'grow_proyectos': {   // lo de Grow, con grow.spacioam.com (enlaces.js)
       var rGp = growApi_('resumen', { q: inp.buscar || '', etapa: inp.etapa || '' });
       try { tvGrowGuardar_(rGp); } catch (e) { console.error('tvGrowGuardar_: ' + e); }   // la etapa para el tablero del socio (tarjeta.js)

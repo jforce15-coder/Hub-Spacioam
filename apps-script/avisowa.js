@@ -28,6 +28,7 @@ function avisoWaRespaldo_() {
   try { pends = pendFilas_(); } catch (e) {}
   /* Lo que ya salió como notificación push (pushapp.js) llegó al teléfono aunque la app dormía: no se repite por WhatsApp. */
   var toca = viejos.filter(function (a) { return !a.push && !avisoEsDeUnir_(a) && (a.resultado || avisoNivel_(a, rets, pends) <= 2); });
+  if (toca.length && typeof vigFiltrar_ === 'function') toca = vigFiltrar_('aviso', toca, { rets: rets, pends: pends });   // vigencia.js: lo ya resuelto no sale por WhatsApp
   /* Lo que no toca también se marca: así no se vuelve a calcular su nivel en cada pasada. */
   var ids = {}; viejos.forEach(function (a) { ids[String(a.id)] = true; });
   var soltar = candadoTomar_(10000, { lanzar: true });

@@ -177,7 +177,7 @@ var PEND_SECCION_ = { atencion: 'atencion', aviso: 'leer', hecho: 'listo' };
 /* Todo lo de Juan (lo que Alma resolvió, lo de Claude y los cambios abiertos), cada uno con su sección. */
 function pendItems_(ses, adm, noti) {
   var ahora = Date.now(), items = [];
-  pendFilas_().forEach(function (x) {
+  (typeof vigFiltrar_ === 'function' ? vigFiltrar_('pendiente', pendFilas_()) : pendFilas_()).forEach(function (x) {   // vigencia.js
     /* en Notificaciones, lo que es para leer o ya quedó listo se queda lo que dice su tipo (PEND_VENCE_H_: 3 días o 1) */
     var vivo = pendVivo_(x, ahora) || (noti && String(x.estado) === 'abierto' && x.tipo !== 'atencion' && ahora - x.ts < pendVenceH_(x) * 3600000);
     if (String(x.email).toLowerCase() !== String(adm.email).toLowerCase() || !vivo) return;

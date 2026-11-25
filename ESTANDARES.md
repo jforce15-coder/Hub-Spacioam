@@ -7,6 +7,7 @@ unir (`pruebas/bots.mjs` y el mapa de funciones, `docs/mapa-funciones.json`). An
 pirámide de [docs/PIRAMIDE.md](docs/PIRAMIDE.md): diseño → revisión automática → verificación → prosa → Juan.
 
 ## Apps Script
+- ✅ **Nada se le dice a Juan sin comprobar que sigue vigente** (25-nov-2026, #1036: Alma le dijo que un huésped necesitaba una cancelación; ya había llegado y se había hospedado). Todo camino que le cuenta una decisión, una promesa, un tema por retomar, una tarjeta o un aviso pasa por `vigFiltrar_` (`apps-script/vigencia.js`; solo caché, sin internet ni modelo) y la rutina de cada hora corre `vigenciaPasada_`. Un camino nuevo que le diga pendientes a Juan sin ella falla en `.github/vigencia.js`.
 - ✅ Ningún nombre (función, var, let, const) declarado dos veces entre archivos.
 - ✅ Todo `.js` es JavaScript válido.
 - ✅ **Una respuesta al huésped sale una vez** (21-nov-2026, mensaje doble al reprocesar consultas atrasadas): un POST de mensaje no se reintenta en el momento; la puerta (`hosp_`) no manda el mismo texto a la misma conversación en 15 min; la fila se relee y se marca «enviando» antes de mandar; y una función que se llama a media pasada de la cola no suelta su candado (todo candado pasa por `candadoTomar_` o `conCandado_`, `apps-script/candado.js`; nadie más llama `releaseLock`, `waitLock` ni `tryLock`: lo revisa `.github/candado-unico.js`). Prueba: `.github/consultas-atrasadas.js`.

@@ -261,6 +261,10 @@ jobs:
         # 15-nov: Juan pidió que cada hora Alma limpie pendientes y promesas sin humano y resuelva sola al menos el 60 % (#545).
         run: node .github/rutina-hora.js apps-script
 
+      - name: Vigencia, nada se le dice a Juan sin comprobar que sigue vigente y la pasada de cada hora cierra lo ya resuelto (dobles)
+        # 25-nov: Alma le dijo a Juan que un huésped necesitaba una cancelación; ya había llegado y se había hospedado (#1036).
+        run: node .github/vigencia.js apps-script
+
       - name: Operaciones de día solo propone lo de hoy, lo de mañana al cierre, y nunca un mensaje al equipo por tareas vencidas (dobles)
         # 17-nov: Juan pidió descartar los mensajes a Gabriel por tareas ya hechas y no ver de día las limpiezas de mañana (#643, #644).
         run: node .github/operaciones-hoy.js apps-script

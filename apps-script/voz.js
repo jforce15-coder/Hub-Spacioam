@@ -1723,7 +1723,8 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     if (o.voz) nuevo.voz = String(o.voz).replace(/\s+/g, ' ').trim().slice(0, 240);   // el detalle que se agrega al decirla
     /* Alma abre (#509 T4, almaabre.js): el tipo (¿es un resultado?) y de qué pedidos de la fila es resultado. */
     if (o.tipo) nuevo.tipo = String(o.tipo).slice(0, 40);
-    if (o.origen) nuevo.origen = String(o.origen).slice(0, 30);   // de dónde viene: su tipo en Ajustes → Notificaciones (notifajustes.js)
+    if (o.origen) nuevo.origen = String(o.origen).slice(0, 30);
+    if (o.conv) nuevo.conv = String(o.conv).slice(0, 120);   // la conversación del huésped: al entregarla se mira si el caso sigue vigente (vigencia.js)   // de dónde viene: su tipo en Ajustes → Notificaciones (notifajustes.js)
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
     /* Notificación push (pushapp.js): con la app dormida y su push listo, sale también por OneSignal; la marca hace que la
@@ -1770,6 +1771,7 @@ function vozAvisos_(ses, b) {
      al oído e importante (nivel 1 o 2: pide algo de él). */
   /* Con su tarjeta de Pendientes, la notificación lleva la respuesta: titulo y hasta 3 líneas cortas del resultado (avisoLineas_). */
   var rets = retLeer_(adm), pends = mios.length ? pendFilas_() : [];
+  if (mios.length && typeof vigFiltrar_ === 'function') mios = vigFiltrar_('aviso', mios, { rets: rets, pends: pends });   // vigencia.js: lo ya resuelto no se dice (queda en Notificaciones)
   /* La voz de Alma viene con el texto (avisosConVoz_, calle.js): la app la dice sin otra vuelta al Hub. */
   /* Solo en conferencia se espera respuesta; en el Modo calle se dice y sigue, sin pregunta (Juan, 25-nov-2026). */
   var sinPreg = !!(b && b.ahora === true && b.conf !== true);

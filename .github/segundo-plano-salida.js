@@ -88,7 +88,7 @@ const JUAN = { email: 'juan@x', nombre: 'Juan', principal: true, tels: [] };
 /* 4 · Por decir */
 {
   const c = caja(), p = c.ctx.PropertiesService.getScriptProperties();
-  const a = { id: 'pd1', ts: Date.now(), texto: 'Ya terminé', resultado: true }, n3 = { id: 'av2', ts: Date.now(), texto: 'Nota' };
+  const a = { id: 'pd1', ts: c.reloj.ms, texto: 'Ya terminé', resultado: true }, n3 = { id: 'av2', ts: c.reloj.ms, texto: 'Nota' };   // el reloj de la prueba, no el de verdad (fallaba después de las 12:30 UTC)
   let r = c.ctx.spPorDecir_(p, JUAN, [a, n3], { ahora: false });
   ok(r.length === 2 && JSON.parse(c.props.VOZ_POR_DECIR)['juan@x'].length === 1, '4 · la app no puede hablar: lo entrega (notificación) y guarda el resultado por decir');
   r = c.ctx.spPorDecir_(p, JUAN, [], { ahora: false });
@@ -97,7 +97,7 @@ const JUAN = { email: 'juan@x', nombre: 'Juan', principal: true, tels: [] };
   ok(r.length === 1 && r[0].otra_vez && r[0].id === 'pd1' && !c.props.VOZ_POR_DECIR, '4 · en Modo calle o conferencia vuelve para decirlo, una vez');
   r = c.ctx.spPorDecir_(p, JUAN, [a], {});
   ok(r.length === 1 && !c.props.VOZ_POR_DECIR, '4 · una app vieja (sin ahora): como siempre');
-  c.ctx.spPorDecir_(p, JUAN, [{ id: 'x', ts: Date.now(), resultado: true, prueba: true }], { ahora: false });
+  c.ctx.spPorDecir_(p, JUAN, [{ id: 'x', ts: c.reloj.ms, resultado: true, prueba: true }], { ahora: false });
   ok(!c.props.VOZ_POR_DECIR, '4 · la prueba de Siri no queda por decir');
   c.ctx.spPorDecir_(p, JUAN, [a], { ahora: false }); c.reloj.ms += 7 * 3600000;
   ok(c.ctx.spPorDecir_(p, JUAN, [], { ahora: true }).length === 0, '4 · vence a las 6 h');

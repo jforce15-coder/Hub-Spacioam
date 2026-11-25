@@ -557,6 +557,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
   inp = typeof identidadEntrada_ === 'function' ? identidadEntrada_(inp || {}) : (inp || {});   // lo que sale a otra persona va en nombre de Alma, nunca de Maricarmen (identidad.js)
   if (AGENTE_PERMITIDAS_ && AGENTE_PERMITIDAS_.indexOf(nombre) < 0) return { error: 'Esa herramienta no está disponible para esta persona.' };
   if (!AGENTE_PERMITIDAS_ && typeof amanoHerramienta_ === 'function') amanoHerramienta_(adm, nombre, inp);   // A la mano (amano.js): la herramienta acerca su tema
+  /* Una pregunta de estado (o el texto que arma una notificación) no envía ni confirma nada (estadonoconfirma.js, 25-nov-2026). */
+  if (typeof estadoFrenoEnvio_ === 'function') { var frenoE = estadoFrenoEnvio_(adm, nombre, inp, ctx); if (frenoE) return frenoE; }
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   switch (nombre) {
     case 'buscar_reservas': {

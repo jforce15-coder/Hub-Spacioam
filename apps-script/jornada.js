@@ -39,7 +39,7 @@ var JORNADA_CUENTA_DIAS_ = 21;
 var JORNADA_PRIMERO_H_ = 5;            // primer contacto del día: después de las 5:00 de su zona y tras 5 h sin hablar
 var JORNADA_GENERICO_RX_ = /(?:en qu[eé] te (?:ayudo|puedo ayudar)|qu[eé] hacemos|cu[eé]ntame|aqu[ií] estoy|dime\b)/i;
 var JORNADA_URGENTE_RX_ = /\b(?:esto|eso|es)\s+(?:es\s+)?urgente\b|\bes\s+una\s+urgencia\b/i;
-var JORNADA_CANAL_ = { whatsapp: 'WhatsApp', hub: 'Hub', llamada: 'Llamada', app: 'App', calle: 'Modo calle', segundo_plano: 'Segundo plano' };
+var JORNADA_CANAL_ = { whatsapp: 'WhatsApp', hub: 'Hub', llamada: 'Llamada', app: 'App', calle: 'Modo calle', segundo_plano: 'Segundo plano', claude: 'Claudio' };
 
 var JORNADA_FASES_ = {
   manana: { nombre: 'Mañana', objetivo: 'lo de ayer, qué mejorar, preparar y planificar el día', ritmo: 'pausado; puedes proponer', terminado: 'el día quedó preparado' },

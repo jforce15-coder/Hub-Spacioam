@@ -283,7 +283,9 @@ function fluidaMedir_(b) {
   var textos = (Array.isArray(b.textos) && b.textos.length ? b.textos : ['probando', '¿Cómo va todo?']).slice(0, 4);
   var out = textos.map(function (t, i) {
     if (i) PETICION_T0_ = Date.now();   // cada vuelta mide desde su inicio
-    var r = calleRapida_({ email: adm.email }, { texto: String(t).slice(0, 300), especulativo: true, t_envio: i ? 0 : b.t_envio });
+    /* vivo (turnovivo.js): como un turno real pero sin guardar (guardar_aparte): mide el estado con hechos y lo que pasa
+       directo a la secretaria. Nada se envía desde aquí (el sí solo «pasa»). */
+    var r = calleRapida_({ email: adm.email }, b.vivo ? { texto: String(t).slice(0, 300), guardar_aparte: true } : { texto: String(t).slice(0, 300), especulativo: true, t_envio: i ? 0 : b.t_envio });
     return { texto_largo: String(t).length, via: r.ms && r.ms.via, pasar: !!r.pasar, hablo: !!r.hablar, ms: r.ms };
   });
   return { ok: true, medidas: out };

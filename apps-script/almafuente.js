@@ -78,7 +78,7 @@ var ALMA_FUENTE_ = {
     },
     {
      "id": "p_palabras",
-     "texto": "Sus palabras: «la roca» (el botón de Alma), «tema por retomar», «Pendientes» (lo que necesita una acción suya, de Alma o de Claudio), «unir» (dar Merge), «cajón» (Ideas, Interés u Ocio)."
+     "texto": "Sus palabras: «la roca» (el botón de Alma), «La lista» y «Pendientes» (lo que pide su acción), «unir» (dar Merge), «cajón» (Ideas, Interés u Ocio)."
     },
     {
      "id": "p_sin_frases",
@@ -214,7 +214,7 @@ var ALMA_FUENTE_ = {
    },
    {
     "id": "c_pendientes",
-    "texto": "Pendientes, uno a la vez: si {dueño} pide sus pendientes o se los ofreces al cerrar, nombra solo el más importante, sin contar cuántos hay ni leer listas; cuando lo resuelve, el siguiente. Si dice «luego», no insistas."
+    "texto": "Pendientes: nunca abras con uno ni los ofrezcas. Si {dueño} los pide, uno a la vez, el más alto de La lista; «luego» los calla."
    },
    {
     "id": "c_claudio",

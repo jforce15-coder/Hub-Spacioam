@@ -265,6 +265,14 @@ jobs:
         # 25-nov: Alma le dijo a Juan que un huésped necesitaba una cancelación; ya había llegado y se había hospedado (#1036).
         run: node .github/vigencia.js apps-script
 
+      - name: La Jornada de Alma, la fase del día en la zona de cada administrador, Urgencia solo con la lista fija y la Conversación del día en todos los canales (dobles)
+        # 25-nov: 0 de 12 interacciones de Juan arrancaban con el contexto del día; cada llamada era una conversación aislada (#1036).
+        run: node .github/jornada.js apps-script
+
+      - name: La lista de Alma, una sola lista con su puntaje, las 4 salidas, como mucho 1 al terminar y el recorrido sin IA (dobles)
+        # 25-nov: lo mismo vivía en hasta 4 lugares y Alma avisaba al empezar; Juan pidió una lista viva que Alma recorra (#1036).
+        run: node .github/lista.js apps-script
+
       - name: Operaciones de día solo propone lo de hoy, lo de mañana al cierre, y nunca un mensaje al equipo por tareas vencidas (dobles)
         # 17-nov: Juan pidió descartar los mensajes a Gabriel por tareas ya hechas y no ver de día las limpiezas de mañana (#643, #644).
         run: node .github/operaciones-hoy.js apps-script

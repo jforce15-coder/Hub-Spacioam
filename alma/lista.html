@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F6">
+<title>La lista de Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<link rel="stylesheet" href="../ds/esqueleto.css">
+<!-- La lista de Alma (#1036; apps-script/lista.js): todo lo que pide la atención de quien entra, en una sola lista con su
+     puntaje (P). Juan eligió (25-nov-2026) el C por defecto, el Tablero: lo urgente arriba a lo ancho con sus 4 salidas
+     (Hacer · Posponer · Pasar a alguien · Descartar), el cuadro de Alma con Recorrer, un cuadro por área (Operativo ·
+     Administrativo · Financiero) y la franja «Alma cerró N solas · Vigencia» con Reabrir. Arriba, «Tablero | Lista» cambia
+     con un toque a la vista B (una sola fila por puntaje, el primero grande con «Por qué va primero»); la vista elegida se
+     recuerda para cada persona (en el Hub). El recorrido es el de B en las dos vistas: «Vamos en el 2 de 6», orden fijo. -->
+<style>
+  :root { color-scheme: light; --tinta: #3E3F3F; --tenue: #8A8580; --linea: #EEEAE6; --fondo: #FAF8F6; --arena: #F3EFEA; --tarjeta: #FFFFFF;
+    --durazno: #E9826A; --durazno-t: #B5624E; --rojo: #C9452B; --rojo-f: #FBE7E1; --verde: #3E7A4F; --verde-f: #E4F0E5; --azul: #3D5E8C; --azul-f: #E4EBF4; --oro: #8A6A1E; --oro-f: #F5EDD6;
+    --ease: cubic-bezier(.2,.7,.2,1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 500 14px/1.45 Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .serif { font-family: Valky, "Cormorant Garamond", Georgia, serif; font-weight: 400; }
+  .pagina { max-width: 880px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; }
+  h1 { margin: 0; font-size: 34px; line-height: 1.05; }
+  .sub { margin-top: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
+  .seg { display: inline-flex; background: var(--arena); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: transparent; min-height: 40px; min-width: 88px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--tenue); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(62,63,63,.12); }
+  .caja { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 24px; padding: 18px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tag { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .tag.urg { background: var(--rojo-f); color: var(--rojo); }
+  .tag.operativo { background: var(--verde-f); color: var(--verde); } .tag.administrativo { background: var(--azul-f); color: var(--azul); } .tag.financiero { background: var(--oro-f); color: var(--oro); }
+  .tag.suave { background: var(--arena); color: var(--tenue); }
+  .p { margin-left: auto; display: flex; align-items: baseline; gap: 8px; color: var(--tenue); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .p b { font: 400 40px/1 Valky, Georgia, serif; letter-spacing: 0; color: var(--tinta); }
+  .p.urg b { color: var(--rojo); }
+  .titulo { margin: 10px 0 4px; font-size: 26px; line-height: 1.15; }
+  .porque { color: var(--tenue); font-size: 13.5px; }
+  .det { margin-top: 8px; font-size: 13px; color: var(--tinta); opacity: .85; }
+  .salidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+  .salidas button, .rec-bot button { min-height: 56px; border: 0; border-radius: 16px; background: var(--arena); font-weight: 600; font-size: 12.5px; display: grid; place-items: center; gap: 2px; padding: 6px; }
+  .salidas button svg, .rec-bot button svg { width: 20px; height: 20px; }
+  .salidas .hacer, .rec-bot .hacer { background: #3E3F3F; color: #fff; }
+  .salidas .pos, .rec-bot .pos { color: var(--durazno-t); }
+  .salidas .pasar { color: var(--azul); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .alma { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+  .lugar-alma { width: 96px; height: 96px; display: grid; place-items: center; }   /* la piedra la dibuja SANav.roca (una sola roca) */
+  .alma small { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
+  .recorrer { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: #3E3F3F; color: #fff; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .area h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .area.operativo h3 { color: var(--verde); } .area.administrativo h3 { color: var(--azul); } .area.financiero h3 { color: var(--oro); }
+  .area .num { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 4px; } .area .num b { font: 400 44px/1 Valky, Georgia, serif; } .area .num span { color: var(--tenue); font-size: 13px; }
+  .fila { width: 100%; border: 0; background: transparent; text-align: left; display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linea); min-height: 48px; }
+  .fila .t { flex: 1; font-weight: 600; font-size: 13.5px; line-height: 1.3; }
+  .fila .pp { font: 400 24px/1 Valky, Georgia, serif; color: var(--tenue); }
+  .fila .n { width: 26px; flex: none; color: var(--tenue); font-weight: 700; }
+  .vacio { color: var(--tenue); font-size: 13px; padding: 8px 0; }
+  .vig { margin-top: 12px; display: flex; gap: 12px; align-items: center; background: var(--arena); border-radius: 22px; padding: 14px 16px; }
+  .vig .tx { flex: 1; } .vig small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); } .vig b { font-size: 13.5px; }
+  .chip { border: 0; border-radius: 999px; min-height: 44px; padding: 0 16px; background: #fff; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+  .esperan { margin-top: 12px; font-size: 12.5px; color: var(--tenue); }
+  /* Lista (B) */
+  .lista .primero .porque { margin-top: 6px; } .lista .primero .porque b { color: var(--tinta); }
+  .filas { margin-top: 12px; }
+  .abrir { display: inline-flex; margin-top: 8px; color: var(--durazno-t); font-weight: 600; font-size: 13px; text-decoration: none; }
+  /* Recorrido */
+  .rec { position: fixed; inset: 0; background: var(--fondo); z-index: 30; overflow: auto; }
+  .rec .pagina { max-width: 560px; }
+  .rec-cab { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-top: 6px; }
+  .rec-cab h2 { margin: 0; font-size: 26px; line-height: 1.1; text-align: center; flex: 1; } .rec-cab small { display: block; font: 700 10.5px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); text-align: center; }
+  .barras { display: flex; gap: 6px; margin: 14px 0 18px; } .barras i { flex: 1; height: 5px; border-radius: 3px; background: var(--linea); } .barras i.ya { background: var(--tinta); } .barras i.ahora { background: var(--durazno); }
+  .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 12px; }
+  .datos div { background: var(--arena); border-radius: 14px; padding: 10px 12px; } .datos small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); } .datos b { font-weight: 600; font-size: 14px; line-height: 1.3; }
+  .rec-bot { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; margin-top: 14px; }
+  .rec-sec { display: flex; justify-content: center; gap: 18px; margin-top: 8px; } .rec-sec button { border: 0; background: transparent; min-height: 44px; font-weight: 600; color: var(--tenue); }
+  .rec-pie { display: flex; gap: 8px; margin-top: 16px; } .rec-pie div { flex: 1; background: var(--arena); border-radius: 999px; padding: 12px 16px; font-size: 13px; font-weight: 600; } .rec-pie span { background: var(--arena); border-radius: 999px; padding: 12px 16px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  /* Pasar a alguien y descartar: una hoja chica */
+  .hoja { position: fixed; inset: 0; background: rgba(62,63,63,.28); z-index: 40; display: grid; align-items: end; justify-items: center; }
+  .hoja form { width: 100%; max-width: 520px; background: #fff; border-radius: 24px 24px 0 0; padding: 18px 16px max(18px, env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+  .hoja h3 { margin: 0; font-size: 22px; } .hoja input { min-height: 48px; border: 1px solid var(--linea); border-radius: 14px; padding: 0 14px; font: inherit; }
+  .hoja .bots { display: flex; gap: 8px; justify-content: flex-end; } .hoja .bots button { min-height: 44px; border: 0; border-radius: 999px; padding: 0 18px; font-weight: 600; }
+  .hoja .bots .si { background: #3E3F3F; color: #fff; } .hoja .bots .no { background: var(--arena); }
+  .msg { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: #3E3F3F; color: #FAF8F6; padding: 10px 16px; border-radius: 999px; font-size: 13px;
+    opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; max-width: calc(100% - 32px); z-index: 50; display: flex; gap: 12px; align-items: center; }
+  .msg.on { opacity: 1; pointer-events: auto; } .msg button { border: 0; background: transparent; color: #F59D68; font-weight: 700; min-height: 32px; }
+  @media (max-width: 560px) { h1 { font-size: 30px; } .rec-cab h2 { font-size: 22px; } .titulo { font-size: 22px; } .salidas { grid-template-columns: repeat(2, 1fr); } .grid { grid-template-columns: 1fr 1fr; gap: 10px; } .caja { padding: 14px; border-radius: 20px; } .area .num b { font-size: 36px; } }
+  @media (max-width: 370px) { .grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header>
+    <div><h1 class="serif">La lista de Alma</h1><div class="sub" id="sub">Hoy</div></div>
+    <div class="seg" id="vista" role="group" aria-label="Vista"><button type="button" data-v="tablero" aria-pressed="true">Tablero</button><button type="button" data-v="lista" aria-pressed="false">Lista</button></div>
+  </header>
+  <main id="cuerpo"><div class="sa-esq" aria-label="Cargando La lista"><i class="g"></i><div class="sa-esq dos"><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i></div><i class="c"></i></div></main>
+</div>
+<div class="rec" id="rec" hidden></div>
+<div class="hoja" id="hoja" hidden></div>
+<div class="msg" id="msg" role="status"><span></span><button type="button" hidden>Deshacer</button></div>
+<script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
+<script src="../js/sa-nav.js?v=2026-11-24-cupo"></script>
+<script src="../js/alma-client.js?v=2026-11-24-cupo"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  var ICO = {
+    hacer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    pos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    pasar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 19c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><path d="M16 9h5m-2-2 2 2-2 2"/></svg>',
+    descartar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    sig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
+    reabrir: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg>'
+  };
+  var AREA = { operativo: "Operativo", administrativo: "Administrativo", financiero: "Financiero" }, ORDEN = ["operativo", "administrativo", "financiero"];
+  var D = null, vista = "tablero", rec = null;
+  try { vista = localStorage.getItem("sa_lista_vista") || "tablero"; } catch (e) {}
+
+  /* El Hub, con la misma sesión y destino que usa ALMA (alma-client.js), sin tocar ese archivo. */
+  function ses() { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; }
+  function hub(extra) {
+    var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;
+    if (!d || !d.url) return Promise.resolve({ ok: false, error: "Abre esta página desde la app de Alma." });
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, reloj = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+    return fetch(d.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify(Object.assign({ hub: 1, action: "lista", token: d.token, session: ses() }, extra || {})) })
+      .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(reloj); if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
+      .catch(function () { clearTimeout(reloj); return { ok: false, error: "Sin conexión" }; });
+  }
+  function aviso(t, deshacer) {
+    var m = $("msg"), b = m.querySelector("button"); m.querySelector("span").textContent = t; b.hidden = !deshacer; b.onclick = deshacer || null;
+    m.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(function () { m.classList.remove("on"); }, deshacer ? 6000 : 3200);
+  }
+
+  function cargar() {
+    return hub({ op: "ver", v: D && D.v }).then(function (r) {
+      if (r && r.igual) return;
+      if (!r || !r.ok) { var c = $("cuerpo"); c.innerHTML = ""; c.appendChild(el("div", "caja vacio", (r && r.error) || "No pude cargar La lista.")); return; }
+      D = r; if (r.vista && !cargar.vio) { vista = r.vista; cargar.vio = true; }
+      pintar();
+    });
+  }
+  function pintar() {
+    if (!D) return;
+    var items = D.items || [], urg = items.filter(function (x) { return x.nivel === 1; }).length + (D.urgencia && !items.some(function (x) { return x.nivel === 1; }) ? 1 : 0);
+    $("sub").textContent = "Hoy · " + items.length + " por ver" + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "");
+    [].forEach.call($("vista").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === vista)); });
+    var c = $("cuerpo"); c.innerHTML = "";
+    if (vista === "lista") pintarLista(c, items); else pintarTablero(c, items);
+  }
+  function tagsDe(x, conP) {
+    var t = el("div", "tags");
+    if (x.nivel === 1) t.appendChild(el("span", "tag urg", "Urgente"));
+    t.appendChild(el("span", "tag " + x.area, AREA[x.area] || x.area));
+    if (x.vence) t.appendChild(el("span", "tag suave", venceTxt(x.vence)));
+    if (conP) { var p = el("div", "p" + (x.nivel === 1 ? " urg" : "")); p.appendChild(document.createTextNode(conP)); p.appendChild(el("b", "", String(x.P))); t.appendChild(p); }
+    return t;
+  }
+  function venceTxt(iso) { var ms = Date.parse(iso) - Date.now(); if (isNaN(ms)) return ""; if (ms <= 0) return "Venció"; var h = Math.round(ms / 36e5); return h < 1 ? "Vence ya" : h < 24 ? "Vence en " + h + " h" : "Vence en " + Math.round(h / 24) + " d"; }
+  function quien(x) { return x.huesped ? x.huesped + (x.propiedad ? " · " + x.propiedad : "") : x.propiedad || ""; }
+  function botones(x, cls) {
+    var b = el("div", cls || "salidas");
+    [["hacer", "Hacer", "hacer"], ["posponer", "Posponer", "pos"], ["pasar", "Pasar a alguien", "pasar"], ["descartar", "Descartar", ""]].forEach(function (s) {
+      var k = el("button", s[2]); k.type = "button"; k.innerHTML = ICO[s[0] === "posponer" ? "pos" : s[0]]; k.appendChild(el("span", "", s[1])); k.onclick = function () { salida(x, s[0]); }; b.appendChild(k);
+    });
+    return b;
+  }
+  function primeraCaja(x, etiqueta) {
+    var c = el("section", "caja primero"); c.appendChild(tagsDe(x, etiqueta));
+    c.appendChild(el("h2", "titulo serif", x.titulo));
+    var q = quien(x), pq = el("div", "porque"); pq.textContent = (q ? q + " · " : "") + (x.porque || ""); c.appendChild(pq);
+    if (x.detalle) c.appendChild(el("div", "det", x.detalle));
+    if (x.url) { var a = el("a", "abrir", "Abrir la conversación →"); a.href = x.url; a.target = "_blank"; a.rel = "noopener"; c.appendChild(a); }
+    c.appendChild(botones(x));
+    return c;
+  }
+  function pintarTablero(c, items) {
+    var top = items[0];
+    if (top) c.appendChild(primeraCaja(top, "Primero"));
+    else if (D.urgencia) { var u = el("section", "caja"); u.appendChild(el("span", "tag urg", "Urgente")); u.appendChild(el("h2", "titulo serif", D.urgencia.texto)); c.appendChild(u); }
+    else c.appendChild(el("section", "caja vacio", "Nada pendiente. Alma te avisa al terminar si algo sube."));
+    var g = el("div", "grid");
+    var al = el("section", "caja alma"), lug = el("div", "lugar-alma"); lug.id = "lugaralma"; al.appendChild(lug);
+    al.appendChild(el("small", "", "Alma · Lista")); al.appendChild(el("div", "", items.length ? "Vemos los " + items.length + " en orden" : "Al día"));
+    var rb = el("button", "recorrer", "Recorrer"); rb.type = "button"; rb.id = "recorrer"; rb.disabled = !items.length; rb.onclick = recorrer; al.appendChild(rb); g.appendChild(al);
+    ORDEN.forEach(function (k) {
+      var de = items.filter(function (x) { return x.area === k; }), s = el("section", "caja area " + k);
+      s.appendChild(el("h3", "", AREA[k]));
+      var n = el("div", "num"); n.appendChild(el("b", "", String(de.length))); n.appendChild(el("span", "", de.some(function (x) { return x === top; }) ? "con el primero" : de.length === 1 ? "pendiente" : "pendientes")); s.appendChild(n);
+      de.filter(function (x) { return x !== top; }).slice(0, 3).forEach(function (x) { s.appendChild(filaDe(x)); });
+      if (!de.length) s.appendChild(el("div", "vacio", "Nada aquí."));
+      g.appendChild(s);
+    });
+    c.appendChild(g);
+    c.appendChild(franjaVigencia());
+    if ((D.esperando || []).length) c.appendChild(el("div", "esperan", "Esperando a otros: " + D.esperando.map(function (x) { return x.titulo + " (" + x.esperando + ")"; }).join(" · ")));
+    try { if (window.SANav && SANav.roca) SANav.roca(lug, { d: 84 }); } catch (e) {}
+  }
+  function filaDe(x, n) {
+    var f = el("button", "fila"); f.type = "button";
+    if (n) f.appendChild(el("span", "n", String(n)));
+    f.appendChild(el("span", "t", x.titulo)); f.appendChild(el("span", "pp", String(x.P)));
+    f.onclick = function () { abrirUno(x); };
+    return f;
+  }
+  function franjaVigencia() {
+    var l = D.cerradas || [], f = el("section", "vig");
+    var tx = el("div", "tx"); tx.appendChild(el("small", "", "Alma cerró " + l.length + (l.length === 1 ? " sola" : " solas") + " · Vigencia"));
+    tx.appendChild(el("b", "", l.length ? l[0].texto + ": " + l[0].motivo : "Hoy nada se cerró por vigencia.")); f.appendChild(tx);
+    if (l.length) { var b = el("button", "chip"); b.type = "button"; b.innerHTML = ICO.reabrir; b.appendChild(document.createTextNode("Reabrir")); b.onclick = function () { reabrir(l[0]); }; f.appendChild(b); }
+    return f;
+  }
+  function pintarLista(c, items) {
+    var w = el("div", "lista");
+    if (!items.length) { w.appendChild(el("section", "caja vacio", "Nada pendiente.")); c.appendChild(w); c.appendChild(franjaVigencia()); return; }
+    var p = primeraCaja(items[0], "Primero"), pq = p.querySelector(".porque"); pq.innerHTML = ""; pq.appendChild(el("b", "", "Por qué va primero: ")); pq.appendChild(document.createTextNode((quien(items[0]) ? quien(items[0]) + " · " : "") + items[0].porque));
+    w.appendChild(p);
+    var r = el("div", "filas caja");
+    items.slice(1).forEach(function (x, i) { r.appendChild(filaDe(x, i + 2)); });
+    var rb = el("button", "recorrer", "Recorrer con Alma"); rb.type = "button"; rb.id = "recorrer"; rb.style.marginTop = "12px"; rb.onclick = recorrer; r.appendChild(rb);
+    w.appendChild(r); c.appendChild(w); c.appendChild(franjaVigencia());
+  }
+  function abrirUno(x) { rec = { ids: [x.id], datos: {}, i: 0, hechos: [], uno: true }; rec.datos[x.id] = x; pintarRec(); }
+
+  /* ── Las 4 salidas (las mismas que por voz; apps-script/lista.js) ── */
+  function salida(x, s, extra) {
+    if (s === "pasar" || (s === "descartar" && !extra)) return hoja(x, s);
+    var o = Object.assign({ op: "salida", id: x.id, salida: s }, extra || {});
+    quitar(x.id);
+    return hub(o).then(function (r) {
+      if (!r || !r.ok) { aviso((r && r.error) || "No se pudo."); cargar(); return r; }
+      var t = s === "hacer" ? "Listo, quedó hecho." : s === "posponer" ? "Pospuesto 3 h: vuelve antes si hay algo nuevo." : s === "pasar" ? "Quedó esperando a " + extra.a + "." : "Descartado.";
+      aviso(t, s === "posponer" ? null : function () { hub({ op: "reabrir", fuente: x.fuente, id: x.id }).then(cargar); $("msg").classList.remove("on"); });
+      return r;
+    });
+  }
+  function quitar(id) { if (D) { D.items = (D.items || []).filter(function (y) { return y.id !== id; }); pintar(); } }
+  function hoja(x, s) {
+    var h = $("hoja"), f = el("form"); h.innerHTML = ""; h.hidden = false;
+    f.appendChild(el("h3", "serif", s === "pasar" ? "¿A quién se lo pasas?" : "¿Por qué lo descartas?"));
+    f.appendChild(el("div", "porque", x.titulo));
+    var i = el("input"); i.placeholder = s === "pasar" ? "Un nombre del equipo" : "Opcional: el motivo"; i.autocomplete = "off"; f.appendChild(i);
+    var b = el("div", "bots"), no = el("button", "no", "Cancelar"), si = el("button", "si", s === "pasar" ? "Pasar" : "Descartar"); no.type = "button"; si.type = "submit"; b.appendChild(no); b.appendChild(si); f.appendChild(b);
+    no.onclick = function () { h.hidden = true; };
+    f.onsubmit = function (e) { e.preventDefault(); var v = i.value.trim(); if (s === "pasar" && !v) { i.focus(); return; } h.hidden = true; salida(x, s, s === "pasar" ? { a: v } : { motivo: v || "" }).then(function () { if (rec) siguiente(true); }); };
+    h.appendChild(f); requestAnimationFrame(function () { i.focus(); });
+  }
+  function reabrir(c) { hub({ op: "reabrir", fuente: c.fuente, id: c.id }).then(function (r) { aviso(r && r.ok ? "Lo reabrí: vuelve a La lista." : (r && r.error) || "No pude reabrirlo."); cargar(); }); }
+
+  /* ── El recorrido (el de B en las dos vistas): orden fijo, uno a la vez ── */
+  function recorrer() {
+    if (!D || !(D.items || []).length) return;
+    rec = { ids: D.items.map(function (x) { return x.id; }), datos: {}, i: 0, hechos: [] };
+    D.items.forEach(function (x) { rec.datos[x.id] = x; });
+    pintarRec();
+  }
+  function pintarRec() {
+    var r = $("rec"); r.hidden = !rec; r.innerHTML = ""; if (!rec) return;
+    var x = rec.datos[rec.ids[rec.i]], pg = el("div", "pagina"), cab = el("div", "rec-cab");
+    var term = el("button", "chip", "Terminar"); term.type = "button"; term.onclick = function () { rec = null; pintarRec(); cargar(); };
+    var h = el("div"); h.style.flex = "1"; h.appendChild(el("h2", "serif", rec.uno ? "Un pendiente" : "Vamos en el " + (rec.i + 1) + " de " + rec.ids.length)); if (!rec.uno) h.appendChild(el("small", "", "Orden fijo"));
+    cab.appendChild(term); cab.appendChild(h); cab.appendChild(el("span", "")); pg.appendChild(cab);
+    if (!rec.uno) { var bs = el("div", "barras"); rec.ids.forEach(function (id, i) { bs.appendChild(el("i", i < rec.i ? "ya" : i === rec.i ? "ahora" : "")); }); pg.appendChild(bs); }
+    var c = el("section", "caja"); c.appendChild(tagsDe(x, " ")); c.appendChild(el("h2", "titulo serif", x.titulo));
+    var dt = el("div", "datos"), dato = function (k, v) { if (!v) return; var d = el("div"); d.appendChild(el("small", "", k)); d.appendChild(el("b", "", v)); dt.appendChild(d); };
+    dato("Quién", quien(x)); dato("Plazo", x.vence ? venceTxt(x.vence) : ""); dato("Por qué", x.porque);
+    c.appendChild(dt);
+    if (x.detalle) c.appendChild(el("div", "det", x.detalle));
+    if (x.url) { var a = el("a", "abrir", "Abrir la conversación →"); a.href = x.url; a.target = "_blank"; a.rel = "noopener"; c.appendChild(a); }
+    var bb = el("div", "rec-bot");
+    [["posponer", "Posponer", "pos", "pos"], ["hacer", "Hacer", "hacer", "hacer"], ["siguiente", "Siguiente", "", "sig"]].forEach(function (s) {
+      var k = el("button", s[2]); k.type = "button"; k.innerHTML = ICO[s[3]]; k.appendChild(el("span", "", s[1]));
+      k.onclick = function () { if (s[0] === "siguiente") return siguiente(false); salida(x, s[0]).then(function () { rec.hechos.push((rec.i + 1) + " · " + x.titulo + ": " + (s[0] === "hacer" ? "hecho" : "pospuesto")); siguiente(true); }); };
+      bb.appendChild(k);
+    });
+    c.appendChild(bb);
+    var sec = el("div", "rec-sec"), pa = el("button", "", "Pasar a alguien"), de = el("button", "", "Descartar"); pa.type = de.type = "button";
+    pa.onclick = function () { salida(x, "pasar"); }; de.onclick = function () { salida(x, "descartar"); }; sec.appendChild(pa); sec.appendChild(de); c.appendChild(sec);
+    pg.appendChild(c);
+    if (!rec.uno) { var pie = el("div", "rec-pie"); pie.appendChild(el("div", "", rec.hechos.length ? rec.hechos[rec.hechos.length - 1] : "Alma va contigo, uno por uno")); pie.appendChild(el("span", "", "Siguen " + Math.max(0, rec.ids.length - rec.i - 1))); pg.appendChild(pie); }
+    r.appendChild(pg);
+  }
+  function siguiente() {
+    if (!rec) return;
+    if (rec.uno || rec.i + 1 >= rec.ids.length) { rec = null; pintarRec(); aviso("La lista quedó al día."); cargar(); return; }
+    rec.i++; pintarRec();
+  }
+
+  /* ── Tablero | Lista: un toque; queda recordado para cada persona (en el Hub y en este teléfono) ── */
+  [].forEach.call($("vista").querySelectorAll("button"), function (b) {
+    b.onclick = function () { if (vista === b.dataset.v) return; vista = b.dataset.v; try { localStorage.setItem("sa_lista_vista", vista); } catch (e) {} pintar(); hub({ op: "vista", vista: vista }); };
+  });
+  window.saRefrescar = cargar;
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !rec) cargar(); });
+  cargar();
+})();
+</script>
+</body>
+</html>

@@ -385,6 +385,7 @@ function claudioFicha_(adm, nom, motivo) {
   if (motivo) ficha += '\nLO QUE LE DIJO A ALMA: «' + motivo + '». Empieza por ahí.';
   try { var res = claudioResumen_(adm); if (res) ficha += '\n' + res; } catch (e) { console.error('claudioResumen_: ' + e); }
   try { ficha += mfBloque_(adm); } catch (e) { console.error('mfBloque_: ' + e); }   // las últimas 5 llamadas (memoriafresca.js)
+  try { var jf = typeof jornadaFicha_ === 'function' ? jornadaFicha_(adm, { canal: 'claudio' }) : null; if (jf) ficha += jf.texto; } catch (e) { console.error('jornadaFicha_: ' + e); }   // la Conversación del día (jornada.js)
   /* El mismo Modo Weebo y la misma adaptación a Juan que la ficha de Alma (medidores.js). */
   try { var pf = personalidadFicha_(adm); if (pf && pf.bloque) ficha += pf.bloque; } catch (e) { console.error('personalidadFicha_: ' + e); }
   ficha += VOZ_FORMATO_JUAN_;   // el formato que pidió Juan para el modo agente (21-nov-2026, vozficha.js)

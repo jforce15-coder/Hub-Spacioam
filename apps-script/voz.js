@@ -817,13 +817,17 @@ function vozInicio_(b) {
     ficha = 'Huésped con reserva YA VALIDADA por su número (no le pidas nombre, apellido ni fecha): ' + r.guest_name + '. Propiedad: ' + r.property + '. Entrada ' + r.check_in + ', salida ' + r.check_out + '. Hoy ' + r.today + ' (' + r.stay + '). Registro de llegada: ' + r.form_status + '. code = ' + r.code + ' (úsalo en property_info).' + (r.momento ? ' Momento: ' + r.momento : '') + VOZ_YA_IDENTIFICADO_;
     saludo = '¡Hola' + (nom(r.guest_name) ? ' ' + nom(r.guest_name) : '') + '! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';
   }
-  /* Contexto reciente: si el administrador habló con Alma en la última hora (cualquier canal, o una llamada que se cortó),
-     Alma no se vuelve a presentar: ofrece retomar y ya sabe de qué venían hablando. b.saliente: la llamada la hace Alma. */
+  /* La Conversación del día (jornada.js, #1036): lo de hoy por todos sus canales, AHORA (fase o Urgencia) y Con otros, en
+     lugar del contexto de 60 min. Alma no abre retomando (Juan, 25-nov-2026: primero escucha y atiende); si volvió a
+     hablar enseguida, no se presenta otra vez. Sin la Jornada (JORNADA_ON = 0), el contexto reciente de siempre.
+     b.saliente: la llamada la hace Alma. */
   if ((tipo === 'juan' || tipo === 'equipo') && !b.saliente) {
     try {
       var admI = adminPorTel_(tel) || (tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] : null);
-      var cr = admI ? contextoReciente_(admI) : null;
-      if (cr) { ficha += '\n\n' + cr.bloque; if (cr.fresco) saludo = cr.saludo(nom(r.caller_name || admI.nombre)); }
+      var jf = admI && typeof jornadaFicha_ === 'function' ? jornadaFicha_(admI, { canal: 'llamada' }) : null;
+      var cr = admI && !jf ? contextoReciente_(admI) : null;
+      if (jf) { ficha += jf.texto; jornadaMarcar_(admI, b.app ? 'app' : 'llamada', jf); }
+      else if (cr) ficha += '\n\n' + cr.bloque;
       if (admI) ficha += mfBloque_(admI);   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
       if (admI && typeof amanoFicha_ === 'function') { try { ficha += amanoFicha_(admI); } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
     } catch (e) { console.error('contextoReciente_: ' + e); }
@@ -1374,7 +1378,7 @@ function vozWebFicha_(adm, nom) {
     '. Ya está identificado por su sesión: NO es huésped, aunque lookup_reservation no reconozca un número. Nunca le pidas reserva, nombre ni fecha y nunca uses con él los patrones de huésped («el equipo te escribirá», «te confirmamos por aquí mismo»).' +
     ' Háblale como su compañera de trabajo de confianza: por su nombre, con energía, directa, cálida y resolutiva, en frases cortas. Para todo lo operativo (reservas, huéspedes, equipo, rutas, códigos, tareas, propiedades) usa la herramienta secretaria con su pedido completo.' + VOZ_FICHA_ADMIN_;
   try { t += paraClaudeNovedades_(adm); } catch (e) {}
-  if (contextoReciente_(adm)) return t;   // vozInicio_ ya agrega el contexto reciente (última hora, todos los canales)
+  if ((typeof jornadaOn_ === 'function' && jornadaOn_()) || contextoReciente_(adm)) return t;   // vozInicio_ ya agrega la Conversación del día (jornada.js) o el contexto reciente
   try {
     var corte = Date.now() - 24 * 3600000;
     var ult = opFilas_(adm.email, 12).filter(function (m) { return new Date(m.ts).getTime() >= corte && String(m.texto || '').trim(); }).slice(-6);
@@ -1424,7 +1428,7 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   if (!uf.ok && app && !uf.sin_cupo) { el = { elevenlabs_disponible: false, elevenlabs_motivo: 'ElevenLabs no dio la URL firmada (' + String(uf.error || '').slice(0, 60) + ').' }; uf = { ok: true, url: '' }; }
   if (!uf.ok) return uf;
   var firmada = uf.url; marca('url_firmada');
-  try { ini = vozInicio_({ caller_id: tel }); } catch (e) {}
+  try { ini = vozInicio_({ caller_id: tel, app: !!app }); } catch (e) {}
   marca('inicio');
   var nom = String(adm.nombre || '').trim().split(/\s+/)[0];
   var dv = Object.assign({}, ini.dynamic_variables || {});
@@ -1438,11 +1442,10 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   marca('ficha');
   dv.sa_web = vozWebToken_(tel);   /* firma del Hub: identifica la llamada aunque la vinculación llegue tarde */
   dv.marca_principal = vozMarcaPara_(adm);   /* por su sesión del Hub, no por el número (vozproteccion.js) */
-  var retoma = contextoReciente_(adm);   // ya calculado por vozInicio_ (misma ejecución): no vuelve a leer la hoja
   /* T de la llamada larga (app de Alma): pasados estos segundos, la primera pausa larga se cambia por una despedida y la
      app pasa al modo conferencia. Sale de los datos de las llamadas (minuto en que deja de rendir); se ajusta aquí. */
   var out = { ok: true, agent_id: agente, dynamic_variables: dv, nombre: nom, conferencia_tras: VOZ_CONFERENCIA_TRAS_, conferencia_retoma: VOZ_CONFERENCIA_RETOMA_, saludo_corto: 'Dime' + (nom ? ', ' + nom : ''),
-    first_message: retoma && retoma.fresco ? retoma.saludo(nom) : '¡Hola, ' + nom + '! Aquí estoy. ¿Qué hacemos?', saludo_tema: !!(retoma && retoma.fresco) };
+    first_message: '¡Hola, ' + nom + '! Aquí estoy. ¿Qué hacemos?', saludo_tema: false };   // Alma no abre retomando ni con un aviso (jornada.js, #1036)
   /* Saludo variado y medidores de personalidad (medidores.js, #410): la app elige un saludo distinto cada vez y muestra los
      chips de Weebo y Adaptación; si Juan fijó el Weebo, Alma lo sabe por la ficha. */
   out.saludos = saludosVoz_(nom);
@@ -1453,8 +1456,8 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   /* Conversación continua en conferencia: cuándo cierra sola la app (confSueno_). */
   try { var cf = confSueno_(); out.conferencia_silencio_s = cf.silencio; out.conferencia_tope_s = cf.tope; } catch (e) { console.error('confSueno_: ' + e); }
   try { var pf = personalidadFicha_(adm); if (pf) { dv.quien_llama += pf.bloque + (pf.clasico_regla || ''); delete pf.bloque; delete pf.clasico_regla; Object.assign(out, pf); } } catch (e) { console.error('personalidadFicha_: ' + e); }
-  /* Pendientes (retomar.js, #607): el saludo es el normal; solo lo urgente va en la ficha para decirlo una vez. Ese cuenta
-     como mencionado solo cuando la llamada de verdad empieza (vozWebVincular): en 2 llamadas deja de ser urgente. */
+  /* Pendientes (retomar.js; #1036 cambia #607): el saludo es el normal y Alma nunca abre con un pendiente; la ficha trae lo
+     más alto de La lista para cuando él pregunte. Lo dice la app al terminar, en el Modo calle o en conferencia (lista.js). */
   var ret = null; try { ret = retFicha_(adm, nom); } catch (e) { console.error('retFicha_: ' + e); }
   if (ret) {
     dv.quien_llama += ret.bloque; out.retomar_total = ret.total;
@@ -1686,7 +1689,7 @@ function opLlamadaGuardar_(adm, d, t0, dur, canal, motivo, resumen) {
   filas.push([new Date(t0 + dur * 1000).toISOString(), adm.email, adm.nombre, 'alma', 'llamada', tx('📞 Llamada por ' + canal + ' · ' + mmss + (titulo ? ' · ' + titulo : '') + (resumen ? '\n' + resumen : '')),
     JSON.stringify([{ tipo: 'llamada', resumen: titulo || 'Llamada', tema: titulo ? titulo.charAt(0).toLowerCase() + titulo.slice(1) : '' }]), id(0), clas.esfera, clas.esfera ? clas.subcategoria : '']);
   if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
-  try { SpreadsheetApp.flush(); contextoReciente_(adm, true); } catch (e) {}   // deja listo el tema: si vuelve a llamar enseguida, el saludo no espera
+  try { SpreadsheetApp.flush(); if (typeof jornadaResumir_ === 'function' && jornadaOn_()) { JORNADA_MEMO_ = {}; jornadaResumir_(adm); } else contextoReciente_(adm, true); } catch (e) {}   // el resumen vivo del día (a lo mucho 1 vez por hora, jornada.js)
 }
 
 /* ═══ AVISOS EN LA APP ═════════════════════════════════════════════════════════════════════════════════════
@@ -1775,6 +1778,11 @@ function vozAvisos_(ses, b) {
   /* La voz de Alma viene con el texto (avisosConVoz_, calle.js): la app la dice sin otra vuelta al Hub. */
   /* Solo en conferencia se espera respuesta; en el Modo calle se dice y sigue, sin pregunta (Juan, 25-nov-2026). */
   var sinPreg = !!(b && b.ahora === true && b.conf !== true);
+  /* La lista de Alma (lista.js, #1036): con la app en el Modo calle o en conferencia (b.ahora), lo más alto de la lista o la
+     urgencia, como mucho 1, para decirlo al terminar la interacción (la app elige el momento, MomentoAviso). */
+  if (b && b.ahora === true && typeof listaDecir_ === 'function') {
+    try { var ya = {}; mios.forEach(function (a) { ya[String(a.id)] = 1; }); var ld = listaDecir_(adm, { sinPregunta: sinPreg, ids: ya }); if (ld) { mios.push(ld); if (!pends.length) pends = pendFilas_(); } } catch (e) { console.error('listaDecir_: ' + e); }
+  }
   var salida = mios.map(function (a) { return vozAvisoSalida_(a, rets, pends, adm.nombre, { sinPregunta: sinPreg }); });
   /* Alma abre la conversación (#509 T4, almaabre.js): con la app en Modo calle o conferencia (b.abre), el resultado de un
      pedido reciente del principal lleva { primer_mensaje, contexto }; cada aviso dice por qué sí o por qué no (abre_por). */
@@ -1811,6 +1819,7 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   if (a.conferencia) o.conferencia = true;
   if (a.prueba) { o.prueba = true; o.hablar = ''; o.importante = false; }   // la prueba de Siri no se dice en voz alta
   if (a.push) o.push = true;
+  if (a.lista) o.lista = true;   // La lista de Alma (lista.js): la app lo dice una sola vez y sin notificación (RitmoAvisos.unaVez)
   /* El id para abrir el chat al tocarla (#583 T1.3): el anillo del que es resultado o el tema de su tarjeta. */
   var orb = (a.pedidos || [])[0] || (pd && pd.tema_id) || '';
   if (orb) o.orbita = String(orb).slice(0, 90);

@@ -17,12 +17,13 @@ function vidaHoy_() {
   return r;
 }
 
-/* Lo que queda de hoy y lo de mañana (máx. 6), en la hora de Guatemala. Solo título y hora: nada de invitados ni notas. */
+/* Lo que queda de hoy y lo de mañana (máx. 6), en la hora de Juan (su calendario: España; #1036, antes contaba «hoy» en la
+   hora de Guatemala y a las 18:00 de España ya era «mañana» lo de la madrugada). Solo título y hora: nada de invitados ni notas. */
 function vidaAgenda_() {
   var cache = CacheService.getScriptCache(), k = 'vida_agenda', c = cache.get(k);
   if (c) return JSON.parse(c);
   var cal = calendarioJuan_(); if (cal.error) return null;
-  var tz = CFG.TZ, ahora = new Date(), hoy = Utilities.formatDate(ahora, tz, 'yyyy-MM-dd');
+  var tz = typeof calendarioZonaJuan_ === 'function' ? calendarioZonaJuan_() : CFG.TZ, ahora = new Date(), hoy = Utilities.formatDate(ahora, tz, 'yyyy-MM-dd');
   var p = hoy.split('-').map(Number), manana = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 1)).toISOString().slice(0, 10);
   var pasado = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 2)).toISOString().slice(0, 10);
   var evs = cal.cal.getEvents(ahora, progFecha_(pasado + ' 00:00', tz));
@@ -31,7 +32,7 @@ function vidaAgenda_() {
     return { t: String(e.getTitle() || 'Evento').slice(0, 80), dia: dia < manana ? 'hoy' : 'mañana', h: e.isAllDayEvent() ? '' : Utilities.formatDate(a, tz, 'H:mm'),
       fin: e.getEndTime().toISOString() };
   });
-  var r = { eventos: out, hoy: hoy };
+  var r = { eventos: out, hoy: hoy, zona: tz };
   cache.put(k, JSON.stringify(r), 600);
   return r;
 }

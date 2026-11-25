@@ -33,6 +33,10 @@ function rutinaHora_(o) {
      con su motivo (el huésped llegó, la estadía terminó, ya se respondió…), antes de contar o avisar nada. */
   if (typeof vigenciaPasada_ === 'function') { try { var vg = vigenciaPasada_({ ahora: ahora, hasta: hasta - 70000 }); out.vigencia = vg.cerrados; } catch (e) { console.error('rutinaHora_ vigencia: ' + e); } }
 
+  /* 0b. La Jornada (jornada.js, #1036): el resumen vivo del día de cada administrador que habló hoy (modelo barato, a lo
+     mucho 1 vez por hora y solo con algo nuevo) y, una vez al día, la fila de ayer en JORNADA_MEDIDA. */
+  if (typeof jornadaRutina_ === 'function') { try { out.jornada = jornadaRutina_(hasta - 80000); } catch (e) { console.error('rutinaHora_ jornada: ' + e); } }
+
   /* 1. Promesas: repaso completo con las reglas de siempre. */
   var antes = promFilas_().filas.filter(promViva_);
   out.revisadas += antes.length;

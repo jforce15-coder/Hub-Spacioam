@@ -120,6 +120,29 @@
       "revisiones": [".github/bandeja-unica.js", ".github/bandeja-esferas.js"]
     },
     {
+      "id": "lista",
+      "funcion": "La lista de Alma",
+      "app": "Alma",
+      "para_juan": "Veo en un tablero todo lo que pide mi atención, ordenado por puntaje: lo urgente arriba con Hacer · Posponer · Pasar a alguien · Descartar, y lo recorro con Alma uno por uno.",
+      "como_verificar": [
+        "Ajustes → La lista de Alma.",
+        "Arriba está «Tablero | Lista»: toca Lista y cambia a una sola fila por puntaje; al volver a entrar, se queda en la que elegiste.",
+        "Toca Recorrer: dice «Vamos en el 1 de N» y el orden no cambia."
+      ],
+      "bot": {
+        "pagina": "alma/lista.html",
+        "ancho": "telefono",
+        "ver": [
+          "#vista",
+          "#cuerpo"
+        ]
+      },
+      "revisiones": [
+        ".github/lista.js",
+        ".github/jornada.js"
+      ]
+    },
+    {
       "id": "bandeja-iphone",
       "funcion": "Bandeja unificada en el iPhone",
       "app": "Alma",

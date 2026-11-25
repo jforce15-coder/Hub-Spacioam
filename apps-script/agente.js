@@ -1165,7 +1165,14 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
   if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += agPrep_('mf', function () { return mfBloque_(adm); }, true) || ''; } catch (e) { console.error('mfBloque_: ' + e); } }
   if (canal === 'calle' && !AGENTE_PERMITIDAS_) { try { agPrep_('mf_calle', function () { mfCalle_(adm, textoPedido); }); } catch (e) { console.error('mfCalle_: ' + e); } }   // microproyectos abiertos: a cuál va un pedido para Claude, en el mismo turno (microproyectos.js)
-  system += turno + '\n\nHOY: ' + hoy + ' (' + dia + ', hora de Guatemala).';
+  /* La Conversación del día (jornada.js, #1036): AHORA, lo de hoy por los otros canales y Con otros; y el recorrido de La
+     lista si va a medias (lista.js). La línea HOY dice su hora y la de Guatemala. */
+  var hoyTxt = hoy + ' (' + dia + ', hora de Guatemala';
+  if (!AGENTE_PERMITIDAS_ && typeof jornadaTurno_ === 'function') {
+    try { turno += agPrep_('jornada', function () { return jornadaTurno_(adm, textoPedido, canal, previos); }, true) || ''; hoyTxt = jornadaHoy_(adm, hoyTxt); } catch (e) { console.error('jornadaTurno_: ' + e); }
+    try { turno += listaRecTurno_(adm); } catch (e) { console.error('listaRecTurno_: ' + e); }
+  }
+  system += turno + '\n\nHOY: ' + hoyTxt + ').';
   /* Camino rápido (rapido.js, #498 T4): en una llamada, un pedido de leer lo contesta primero el modelo rápido con solo
      herramientas de leer. null = no era para él; false = no pudo y sigue el de siempre (que ya esperó: mira el plazo antes
      de su primera vuelta). */

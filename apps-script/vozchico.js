@@ -81,7 +81,8 @@ function vozChicoPaquete_() {
   todos.forEach(function (a) {
     if (!a.principal && !vistos[String(a.email || '').toLowerCase()]) return;
     var h = []; try { h = (fluidaHistoria_(a) || []).slice(-FLUIDA_HISTORIA_ * 2); } catch (e) { console.error('vozChico historia: ' + e); }
-    por[String(a.email).toLowerCase()] = { amano: vozChicoAmano_(a), historia: h };
+    var jf = null; try { jf = typeof jornadaFicha_ === 'function' ? jornadaFicha_(a, { canal: 'chico', sinHora: true }) : null; } catch (e) { console.error('vozChico jornada: ' + e); }   // la Conversación del día (jornada.js)
+    por[String(a.email).toLowerCase()] = { amano: (jf ? jf.texto : '') + vozChicoAmano_(a), historia: h };
   });
   var ident = ''; try { ident = almaIdentidad_(); } catch (e) {}
   return { v: 1, t: Date.now(), on: vozChicoOn_(), modelo: rapidoModelo_(), esfuerzo: 'low', tz: CFG.TZ, identidad: ident, admins: admins, por: por,

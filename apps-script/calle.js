@@ -132,8 +132,8 @@ var CALLE_SILENCIO_S_ = 6;         // sueño: segundos de silencio de Juan, desp
 var CALLE_TOPE_S_ = 45;            // sueño: segundos sin que Alma hable para colgar aunque haya ruido o gente cerca
 /* La regla del canal (agente.js, opAgente_): la respuesta ya sale corta y para decirla. */
 var CALLE_REGLA_ = 'MODO CALLE: va caminando con el teléfono bloqueado y audífonos; tu respuesta se dirá al oído. ' +
-  'Responde TÁCTICO, como en un radio: sin saludos, sin repetir el pedido ni explicar. ' +
-  'Si pide algo que no necesita respuesta (anotar, recordar, mandar un mensaje, contactar a alguien), hazlo y confirma UNA sola vez con 1 a 4 palabras: «Copiado.», «Listo, le escribí a Flor». ' +
+  'Responde TÁCTICO: sin saludos, sin repetir el pedido ni explicar. ' +
+  'Lo que no necesita respuesta (anotar, recordar, mandar un mensaje), hazlo y confirma UNA sola vez con 1 a 4 palabras: «Copiado.», «Listo, le escribí a Flor». ' +
   'Si pregunta algo, solo el dato, 12 palabras como mucho. Sin listas, markdown, enlaces ni emojis. ' +
   'Si tiene que elegir entre opciones o hace falta conversar, escribe una sola frase corta que lo introduzca y termina con una línea aparte: [[conversar]].';
 
@@ -663,11 +663,18 @@ function calleAvisoHist_(adm, id) {
 /* La respuesta hablada a un aviso: si tiene su tarjeta abierta en Pendientes, la responde (entra al Chat con Alma y
    la tarjeta se cierra); si no, va al chat con el aviso como contexto y el tema por retomar se da por atendido. */
 function calleAviso_(ses, adm, texto, avisoId) {
+  var lid = /^ls:/.test(String(avisoId)) ? String(avisoId).slice(3).replace(/:\d+$/, '') : '';   // La lista de Alma (lista.js): ls:<id>:<tanda>
+  if (/^pd:/.test(lid)) avisoId = lid.slice(3);   // una tarjeta de Pendientes: su respuesta va a la tarjeta, como siempre
   var pd = esAdminPrincipal_(adm) ? callePendDeAviso_(pendFilas_(), avisoId) : null;
   if (pd && pendVivo_(pd, Date.now())) {
     var r = pendResponder_(ses, { id: pd.id, texto: texto, canal: 'calle' });
     if (!r.ok) return r;
     return { ok: true, alma: { texto: r.respuesta || '', acciones: [] }, conversar: !!r.conversar, seguira: !!r.seguira, borrador: r.borrador, pendiente: pd.id };
+  }
+  if (lid && typeof listaRapida_ === 'function') {   // «Tenemos pendiente X. ¿Lo retomamos?» (lista.js)
+    var itL = null; try { itL = listaRapida_(adm).items.filter(function (x) { return x.id === lid; })[0] || null; } catch (e) {}
+    var notaL = 'Juan responde por voz a lo que le dijiste de La lista de Alma: «Tenemos pendiente ' + (itL ? itL.titulo + '» (' + String(itL.detalle || '').slice(0, 300) + ')' : 'algo»') + '. Si dice que sí, retómalo con tus herramientas; si dice que no o «luego», no insistas.';
+    return opProcesar_(adm, texto, 'calle', [], notaL);
   }
   var av = calleAvisoHist_(adm, avisoId);
   var nota = av ? 'Juan responde por voz, de camino, a este aviso que le diste: «' + String(av.texto).slice(0, 600) + '». Atiende su respuesta como siguiente paso de ese tema.' : '';

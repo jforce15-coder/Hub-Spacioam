@@ -5,7 +5,7 @@
    2. la voz dice nombres, apartamentos y números solo como se los da su sistema (decir), nunca de memoria;
    3. las herramientas que le escriben a alguien describen al destinatario con la misma frase (se resuelve con su fuente);
    4. la llamada: un resumen de ElevenLabs con «la huésped Jimena» (un nombre como se dictó) ya no entra tal cual a
-      quien_llama (CONTEXTO RECIENTE): el nombre se quita, lo dicho por Juan y lo de la llamada va «sin verificar», y lo
+      quien_llama (CONTEXTO RECIENTE, dentro de la Conversación del día, jornada.js): el nombre se quita, lo dicho por Juan y lo de la llamada va «sin verificar», y lo
       que Alma escribió en el Hub con sus herramientas queda igual.
    node .github/dato-con-fuente.js [carpeta apps-script] */
 const path = require('path'), vm = require('vm');
@@ -43,9 +43,14 @@ Object.assign(ctx, {
   adminsOp_: () => [JUAN], adminPorTel_: () => JUAN, encargoAbierto_: () => null, vozMarcaPara_: () => 'ninguna'
 });
 ctx.Utilities.base64EncodeWebSafe = s => Buffer.from(String(s)).toString('base64');
+/* La Conversación del día (jornada.js) cuenta «hoy» en la zona de cada quien: un formatDate de verdad (los patrones que usa). */
+ctx.Utilities.formatDate = (d, tz, pat) => {
+  const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'long' }).formatToParts(new Date(d)).forEach(x => { p[x.type] = x.value; });
+  return String(pat).replace('yyyy', p.year).replace('MM', p.month).replace('dd', p.day).replace('HH', p.hour).replace(/\bH\b/, String(+p.hour)).replace(/\bmm\b/, p.minute).replace(/\bm\b/, String(+p.minute)).replace('EEEE', p.weekday).replace(/\bd\b/, String(+p.day)).replace('MMM', p.month);
+};
 const ini = vm.runInContext('vozInicio_({ caller_id: "50211110000" })', ctx), quien = ini.dynamic_variables.quien_llama;
 const saludo = (((ini.conversation_config_override || {}).agent) || {}).first_message || '';
-ok(/^¡Hola, Juan! ¿Retomamos lo del código de la huésped, o/.test(saludo), 'el saludo ofrece retomar sin el nombre dictado: «' + saludo + '»');
+ok(!/Retomamos|huésped Jimena/.test(saludo), 'el saludo no abre retomando (Juan, 25-nov-2026, #1036: primero escucha) ni dice el nombre dictado: «' + saludo + '»');
 const ctxR = quien.slice(quien.indexOf('CONTEXTO RECIENTE'));
 ok(quien.indexOf('CONTEXTO RECIENTE') >= 0, 'la llamada de Juan trae su CONTEXTO RECIENTE');
 ok(!/huésped Jimena|guest Jimena/.test(ctxR.split('\n').filter(l => /\[llamada/.test(l)).join('\n')), 'un resumen o un turno de llamada con «la huésped Jimena» ya no entra tal cual a quien_llama');

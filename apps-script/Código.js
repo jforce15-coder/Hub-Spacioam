@@ -3629,6 +3629,7 @@ function hubApi_(body) {
       case 'responder': if (String(body.resId || '').indexOf('op:') === 0) return json_(chatResponderOp_(ses, body));   // chat con Alma: solo el suyo; op:desarrollo = Pedido para Claude (chat.js)
         return json_(hubResponderSeguro_(body, ses));   // si no sale, avisa a quien lo escribió (envio.js)
       case 'responderWa': return json_(hubResponderSeguro_(body, ses));
+      case 'lista': return json_(listaApi_(ses, body));                                      // La lista de Alma: { op: ver | salida | reabrir | vista } (lista.js)
       case 'bandeja': return json_(bandejaApi_(ses, body));                                  // Bandeja unificada: una persona por fila, todas las redes (bandejaunica.js, #888)
       case 'adjunto': return json_(adjSubir_(ses, body));                                    // el «+» del nuevo chat: sube una foto, PDF, Word, Excel o audio para el huésped (adjuntos.js)
       case 'promesas': return json_(hubPromesas_(!!body.todas));
@@ -5937,6 +5938,12 @@ function dsBotApi_(body) {
       case 'amano_voz': return json_(amanoVozPrueba_(body.tema, body.que));   // A la mano: a_mano como si llamara el principal (solo tiempo y si lo tenía)
       case 'vigencia_revisar': return json_(Object.assign({ ok: true }, vigenciaPasada_({ seco: body.seco !== false, ia: body.ia !== false, max: Number(body.max) || 0, todos: !!body.todos, conv: body.conv || '' })));   // la pasada de vigencia; seco (por defecto) dice qué cerraría sin cerrarlo (vigencia.js)
       case 'vigencia_reabrir': return json_(vigReabrir_(body.fuente, body.id));   // reabre lo que Alma cerró por vigencia (vigencia.js)
+      case 'jornada_estado': return json_(jornadaEstadoRobot_(body));   // la fase, el mood y AHORA de cada administrador, su hora y la de Guatemala (jornada.js)
+      case 'jornada_medir': return json_(jornadaMedirRobot_(body));   // { dias, todos, guardar }: cuántas interacciones arrancaron con la Conversación del día, solo números (jornada.js)
+      case 'jornada_zona': return json_(jornadaZonaFijar_(body.email, body.zona));   // la zona de un administrador; el correo llega en el pedido (jornada.js)
+      case 'jornada_caido': return json_(jornadaCaido_(body));   // { que, horas }: un sistema caído enciende Urgencia; sin «que» se apaga (jornada.js)
+      case 'dia_ver': return json_(jornadaDiaRobot_(body));   // la Conversación del día tal como la recibe un canal; { resumir } la rehace (jornada.js)
+      case 'lista_ver': return json_(listaRobot_(body));   // La lista de Alma con su puntaje y por qué (lista.js)
       case 'cola_errores': return json_(colaErrores_(body));   // filas de ALMA_COLA en «error», solo lectura (colareproceso.js)
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)

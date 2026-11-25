@@ -73,7 +73,8 @@ function retClasificar_(pedido, respuesta, fallo) {
    pendientes, demasiado insistentemente, y muchas veces me está dando pendientes que ya no tienen ninguna relevancia»).
    Medido el 15 y 16-nov: 13 de 44 llamadas empezaron con «Cuando quieras vemos tus pendientes…», casi nunca con algo
    urgente (errores viejos, cambios ya unidos, un «no entregado» repetido, algo ya descartado).
-   · Alma NO ofrece pendientes en el saludo ni insiste: el saludo es el normal.
+   · Alma NO ofrece pendientes en el saludo ni insiste: el saludo es el normal. Desde #1036 (Juan, 25-nov-2026) tampoco el
+     urgente: nunca abre con un pendiente y lo de La lista lo dice la app al terminar, en el Modo calle o en conferencia.
    · URGENTE (retUrgente_): importancia 3 (urgente, dinero, huéspedes o fechas cercanas: retClasificar_), de las últimas
      RET_URGENTE_H_ horas, nunca de desarrollo y ofrecido en menos de RET_VOZ_VECES_ llamadas. Solo ese se menciona, UNA vez
      en la llamada; si lo deja pasar en RET_VOZ_VECES_ llamadas, ya no es urgente (sigue en Pendientes).
@@ -112,15 +113,17 @@ function retVoz_(l, ahora) {
   return { urgente: urg, lista: vig, fuera: fuera };
 }
 function retFicha_(adm, nom) {
+  /* La lista de Alma (lista.js, #1036): la voz la lee en lugar de VOZ_RET (ya trae los temas por retomar, ligados por ret_id). */
+  if (typeof listaFicha_ === 'function') { var lf = null; try { lf = listaFicha_(adm); } catch (e) { console.error('listaFicha_: ' + e); } if (lf) return lf; }
   var l0 = retLeer_(adm); if (typeof vigFiltrar_ === 'function') l0 = vigFiltrar_('retomar', l0, { adm: adm });   // vigencia.js: lo que ya no aplica no llega a la voz
-  var v = retVoz_(l0, Date.now()), l = v.lista, u = v.urgente; if (!l.length) return null;
-  var bloque = '\n\nPENDIENTES (él quiere una plática directa: NO los ofrezcas en el saludo ni insistas). ' +
-    (u ? 'UNO ES URGENTE, el 1): menciónalo UNA sola vez en toda la llamada, en una frase y con su dato clave, después de atender lo primero que pida (o enseguida si solo saluda). Si dice «luego», «no te preocupes» o cambia de tema, no lo vuelvas a sacar. '
-       : 'Ninguno es urgente: no los menciones. ') +
-    'Los demás, SOLO si él pregunta por pendientes: nombra uno (su tema) y pregunta si lo ven; nunca leas la lista ni cuántos hay.\n' +
+  var v = retVoz_(l0, Date.now()), l = v.lista; if (!l.length) return null;
+  /* Juan, 25-nov-2026 (#1036, cambia #607): Alma nunca abre con un pendiente, ni con el urgente. Primero escucha y atiende;
+     al terminar, lo dice la app en el Modo calle o en conferencia. En la llamada, solo si él pregunta. */
+  var bloque = '\n\nPENDIENTES: NUNCA abras con uno ni lo saques tú (ni el urgente): primero escucha y atiende lo que pida; al terminar, la app lo dice si toca. ' +
+    'SOLO si él pregunta por pendientes: nombra uno (su tema) y pregunta si lo ven; nunca leas la lista ni cuántos hay.\n' +
     l.slice(0, RET_FICHA_MAX_).map(function (x, i) { return (i + 1) + ') ' + retTema_(x) + ': ' + String(x.texto || '').replace(/\s+/g, ' ').slice(0, 140) + ' (hace ' + retHace_(x.ts) + ')'; }).join('\n') +
     (l.length > RET_FICHA_MAX_ ? '\n(y ' + (l.length - RET_FICHA_MAX_) + ' más en Pendientes)' : '');
-  return { id: u ? u.id : '', total: l.length, saludo: '', bloque: bloque };
+  return { id: '', total: l.length, saludo: '', bloque: bloque };
 }
 /* Un cambio de desarrollo se unió o se cerró (microGuardar_): su tema por retomar ya no hace falta. Sin el candado si no hay. */
 function retQuitarRef_(ref) {

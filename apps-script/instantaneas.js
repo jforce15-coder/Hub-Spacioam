@@ -319,6 +319,9 @@ function instTareas_(adm, r, canal, ctx) {
 /* ── El núcleo: el pedido → { texto, acciones, tipo, esfera, subcategoria } o null (sigue la IA) ── */
 function instResponder_(adm, texto, canal) {
   if (!instOn_() || !adm || AGENTE_PERMITIDAS_) return null;
+  /* La lista de Alma (lista.js, #1036): «¿qué tengo pendiente?» empieza el recorrido y, con uno a medias, «siguiente»,
+     «posponlo», «ya está», «pásaselo a…» y «descártalo» lo siguen; «¿qué hablamos hoy?» cuenta la Conversación del día. */
+  if (typeof listaInstantanea_ === 'function') { var li = null; try { li = listaInstantanea_(adm, texto, canal); } catch (e) { console.error('listaInstantanea_: ' + e); } if (li) return li; }
   var r = instReconocer_(texto); if (!r) return null;
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   var f = { ruta: instRuta_, operacion: instOperacion_, reserva: instReserva_, codigo: instCodigo_, tareas: instTareas_, equipos: instEquipos_ }[r.tipo];

@@ -49,6 +49,8 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Llamada nunca espera `LockService` · números por `normTel_` · celdas por `celdaTexto_` · elemento por id y no por clase · colores del `ds/` · movimiento con sentido | ✎ hoy · candidatas a ✅ | siguiente ronda: cada una necesita su regla sin falsos rojos |
 | Lo que Alma escribe, claro: frases cortas, voz activa, sin palabras «Evitar» (ASD-STE100 al 80 %; 20-nov-2026) | ◇ ✅ sin tocar los prompts | `escrituraclara.js` (revisión en código al salir) + `.github/escritura-clara.js` |
 | El razonamiento interno de Alma nunca le llega a un huésped (18-nov-2026) | ◇ ✅ | una sola puerta: `salidahuesped.js` en `hosp_`, `waResponder_`, `adjEnviarWa_` y `redesEnviar_` + `.github/salida-huesped.js` |
+| Un solo saludo: si sonó el Saludo grabado, la voz que entra (local, híbrida o ElevenLabs) no saluda otra vez (25-nov-2026) | ◇ ✅ | alma-app: toda voz local entra por `arrancarRespaldo` con `SaludosGrabadosReglas.fraseAlEntrar` + revisión en `testflight.yml` |
+| La voz local no actúa: sin «¡…!», «…» ni mayúsculas gritadas, y entrada suave (25-nov-2026) | ◇ ✅ | alma-app `VozNeuralReglas.sereno` y `fundido`, por donde pasa todo lo que dice la voz local + `Pruebas/VozNeural` |
 | Lo que dice Alma (no anunciar, una confirmación, frase de espera, volumen parejo) | ✎ en el prompt · ver la propuesta de abajo | `playbooks/alma.json` |
 
 ## Copias viejas que se anotaron en vez de limpiarlas

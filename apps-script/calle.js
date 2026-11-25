@@ -84,6 +84,21 @@
    un pedido de desarrollo. Solo el administrador principal, igual que en la llamada; con los demás sigue como pedido. */
 
 var CALLE_PLAZO_ = 15000;          // el plazo duro de una frase (ms), desde que el pedido llegó al Hub
+/* EN LÍNEA CON LA VOZ LOCAL (Juan, 25-nov-2026: «me decía que estaba en eso, pero jamás me dio una respuesta»): la voz local
+   de la app (ClaudioLocal, en conferencia o en la llamada; pide con app = "alma" y sin_audio) espera la secretaria hasta
+   90 s con el tecleo y sus frases de espera (alma-app VozFluidaReglas.esperaCompleto). Con 15 s, la reserva dejaba ~7 s y
+   lo de antes del modelo se comía 2-5 s: el 25-nov los cuatro turnos de la conferencia pasaron a segundo plano sin una
+   sola vuelta del modelo (voz_traza: vueltas 0) y su respuesta llegó 30-70 s después por un aviso que nadie oyó. Con la voz
+   local el plazo es CALLE_PLAZO_LOCAL_ (la propiedad CALLE_PLAZO_LOCAL_S lo cambia, de 15 a 75 s): lo que cabe, se contesta
+   en la misma conversación; solo lo de verdad largo sigue en segundo plano. El Modo calle con «Alma» (su app espera 25 s)
+   sigue con CALLE_PLAZO_. */
+var CALLE_PLAZO_LOCAL_ = 40000;
+function callePlazo_(b) {
+  b = b || {};
+  if (!(b.app === 'alma' && b.sin_audio)) return CALLE_PLAZO_;
+  var s = NaN; try { s = Number(PropertiesService.getScriptProperties().getProperty('CALLE_PLAZO_LOCAL_S')); } catch (e) {}
+  return s >= 15 && s <= 75 ? s * 1000 : CALLE_PLAZO_LOCAL_;
+}
 var CALLE_RESERVA_CORTE_ = 3500;   // el agente se corta esto antes del plazo: pasar a segundo plano también tarda (cola, tema, chat)
 var PETICION_T0_ = 0;              // cuándo llegó el pedido a doPost (Código.js); 0 fuera de una petición
 var CALLE_RESERVA_MAX_ = 6000;     // la reserva aprendida no pasa de esto (un corte raro, como un candado ocupado, no deja al agente sin tiempo)
@@ -153,7 +168,8 @@ function calle_(ses, b) {
     if (!jz.es) { ms.via = 'juez del aviso'; ms.motivo = 'no respondía al aviso: ' + jz.por; return { ok: true, hablar: '', conversar: false, silencio: true, por: jz.por, ms: calleMs_(t0, tA, ms, 0) }; }
   }
   if (!out) {
-    AGENTE_PLAZO_ = t0 + CALLE_PLAZO_ - calleReserva_(); AGENTE_PEDIDO_ = texto; AGENTE_APP_ = true;   // viene de la app de Alma
+    var plazoC = callePlazo_(b); ms.plazo = plazoC;   // la voz local espera hasta 90 s con sus frases de espera: su turno se contesta en línea (CALLE_PLAZO_LOCAL_)
+    AGENTE_PLAZO_ = t0 + plazoC - calleReserva_(); AGENTE_PEDIDO_ = texto; AGENTE_APP_ = true;   // viene de la app de Alma
     AGENTE_CONF_ = /\(Nota de la app:[^)]*Modo conferencia/i.test(texto);   // pedido en conferencia: si sigue por detrás, su resultado va al oído como nivel 1 (pendientes.js)
     if (!b.persona && b.alter) b.persona = b.alter;   // la app de Alma manda alter: "maricarmen" (alma-app #109); persona, la de #671
     AGENTE_PLAZO_PRIMERA_ = true; AGENTE_RAPIDO_ = true; AG_MS_ = ms; IDENTIDAD_VOZ_ = typeof identidadVozDe_ === 'function' ? identidadVozDe_(b.persona, adm) : '';   // Maricarmen: su nombre solo en la voz (identidad.js); el plazo también antes de la primera vuelta; el camino rápido de la voz (rapido.js)
@@ -164,6 +180,7 @@ function calle_(ses, b) {
     finally { AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, ms: calleMs_(t0, tA, ms, 0) };
     out = calleRespuesta_(adm, r);
+    if (r.vivo) { ms.via = 'en vivo'; ms.motivo = r.vivo; }   // turnovivo.js
   }
   /* La voz de respaldo de Alma (alma-app, VozRespaldo; Juan, 17-nov-2026, #657) pide sin_audio: la dice la voz del iPhone,
      así con poca señal no se espera ni se baja el audio de ElevenLabs. */
@@ -191,7 +208,7 @@ function calleMs_(t0, tA, ms, voz) {
     if (ms.via) o.via = String(ms.via); if (ms.motivo) o.motivo = String(ms.motivo).slice(0, 80);
     if (ms.corte) { o.tras_corte = Math.max(0, Date.now() - ms.corte - voz); calleReservaAprender_(o.tras_corte); }   // pasar a segundo plano: lo que tardó después del corte (y la reserva aprende)
     if (ms.prep != null) { o.prep = ms.prep; if (ms.prep_det) o.prep_det = ms.prep_det; if (ms.prep_salto) o.prep_salto = ms.prep_salto; }   // lo de antes del modelo, paso por paso (agente.js)
-    if (ms.llega != null) o.llega = ms.llega; if (ms.ya_rapida) o.ya_rapida = String(ms.ya_rapida).slice(0, 60);
+    if (ms.llega != null) o.llega = ms.llega; if (ms.ya_rapida) o.ya_rapida = String(ms.ya_rapida).slice(0, 60); if (ms.plazo) o.plazo = ms.plazo;
     if (ms.lentas) o.lentas = ms.lentas; if (ms.rapido != null) o.rapido = ms.rapido; if (ms.cierre != null) o.cierre = ms.cierre;
   }
   try { console.log('calle ms ' + JSON.stringify(o)); } catch (e) {}
@@ -248,6 +265,7 @@ function calleGuardarCharla_(adm, texto, hablar) {
 /* Lo que devuelve opProcesar_ (o pendResponder_) → la frase para el oído. */
 function calleRespuesta_(adm, r) {
   if (r.seguira) return { ok: true, hablar: CALLE_SIGUE_, conversar: false, seguira: true };
+  if (r.vivo && r.hablar) return { ok: true, hablar: calleCorto_(calleLimpiar_(r.hablar), CALLE_PALABRAS_), conversar: false, vivo: r.vivo };   // el estado o el sí, con hechos (turnovivo.js)
   var texto = String((r.alma && r.alma.texto) || ''), acc = (r.alma && r.alma.acciones) || [];
   var falla = acc.filter(function (a) { return a && a.error; })[0];
   if (falla) return { ok: true, hablar: calleCorto_('No se pudo: ' + calleLimpiar_(falla.resumen || falla.tipo || 'lo que pediste'), CALLE_PALABRAS_), conversar: false };

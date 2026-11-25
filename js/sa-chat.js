@@ -327,6 +327,13 @@
            saludo: texto para el hilo vacío (opcional), alAbrir(fila), alElegir(titulo) (si falta, la envía),
            alEnviar(), alResponder() (avisos para quien lo usa), limpio(texto) (limpia lo que dice Alma),
            alTema(info) (el tema de la conversación que trajo la respuesta: temaChat de opEnviar u opHilo; null = sin tema) }. ── */
+  /* La vigía del chat (abajo, en unico): lo que dice Alma cuando algo sigue por detrás, y qué mensaje del servidor es esa
+     respuesta (de Alma, guardado por el segundo plano en el canal «llamada», después de que empezó a esperar). Puras. */
+  var VIG_SIGUE_RE = /te aviso al terminar|segundo plano y te aviso|te aviso (?:apenas|cuando) est[eé]|sigo en eso, te aviso/i;
+  var vigiaSigue = function (m, desde) {
+    var t = typeof m.ts === "number" ? m.ts : Date.parse(m.ts || "");
+    return !!m && m.de === "alma" && m.canal === "llamada" && !!m.id && !isNaN(t) && t >= desde && !VIG_SIGUE_RE.test(String(m.texto || "")) && !/^Esto toma un rato/.test(String(m.texto || ""));
+  };
   var unico = function (o) {
     var doc = o.hilo.ownerDocument;
     var limpio = o.limpio || function (t) { return String(t || "").replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); };
@@ -417,6 +424,31 @@
       if (v.antes) return v.antes;
       var t = v.msgs.length ? tiempo(v.msgs[0]) : 0; return t ? new Date(t).toISOString() : "";
     };
+    /* LA VIGÍA (Juan, 25-nov-2026: lo que Alma terminó en segundo plano nunca apareció en el chat). El hilo solo pintaba lo que
+       él mismo mandaba y lo que se decía por voz: la respuesta que el Hub guarda después (canal «llamada», retomar.js) no
+       llegaba hasta «Cargar historial». Ahora, cuando Alma dice que sigue por detrás («Sigo en eso; te aviso…», o la respuesta
+       trae seguira), el hilo pregunta cada VIG_CADA ms por lo nuevo y pinta esa respuesta en cuanto existe, hasta VIG_MAX ms o
+       hasta que llegan las que se esperaban. Con la página oculta no pregunta (vuelve al verse). vigiaSigue() es pura. */
+    var VIG = { t: 0, hasta: 0, desde: 0, pend: 0 }, VIG_CADA = 12000, VIG_MAX = 8 * 60000;
+    var vigiaTick = function () {
+      clearTimeout(VIG.t); VIG.t = 0;
+      if (!VIG.pend || Date.now() > VIG.hasta || !o.api || !o.api.hilo) { VIG.pend = 0; return; }
+      if (doc.hidden) { VIG.t = setTimeout(vigiaTick, VIG_CADA); return; }
+      Promise.resolve(o.api.hilo({ n: 12 })).then(function (r) {
+        var ids = {}; S.todas.msgs.forEach(function (m) { if (m.id) ids[m.id] = 1; });
+        (r && r.ok ? r.mensajes || [] : []).forEach(function (m) {
+          if (!vigiaSigue(m, VIG.desde) || ids[m.id]) return;
+          agregar(m, true); VIG.pend = Math.max(0, VIG.pend - 1);
+        });
+        if (VIG.pend) VIG.t = setTimeout(vigiaTick, VIG_CADA);
+      }, function () { VIG.t = setTimeout(vigiaTick, VIG_CADA); });
+    };
+    var vigilar = function () {
+      if (!VIG.pend) VIG.desde = Date.now() - 5000;
+      VIG.pend++; VIG.hasta = Date.now() + VIG_MAX;
+      if (!VIG.t) VIG.t = setTimeout(vigiaTick, VIG_CADA);
+    };
+    doc.addEventListener("visibilitychange", function () { if (!doc.hidden && VIG.pend) { clearTimeout(VIG.t); VIG.t = setTimeout(vigiaTick, 300); } });
     var errorTexto = function (r) {
       var e = (r && r.error) || "";
       return e === "session" ? "Tu sesión venció. Entra otra vez al Hub para seguir." : "No pude responder ahora (" + (e || "sin conexión") + "). Intenta de nuevo.";
@@ -463,12 +495,14 @@
           var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", acciones: r.alma.acciones || [] };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
           agregar(a, true); contar();
+          if (r.seguira) vigilar();   // sigue en segundo plano: su respuesta se pinta aquí en cuanto esté
           return r;
         }, function () { fin(); pt.pensando(false); agregar({ de: "alma", texto: errorTexto(null), ts: Date.now(), local: true }, true); });
       },
       enviar: function (texto) { var m = u.yo(texto); return m ? u.mandar(m, m.texto) : Promise.resolve(null); },
       /* Lo que se dijo por voz (la llamada se guarda sola como llamada): solo se pinta. */
-      voz: function (de, texto) { texto = String(texto || "").trim(); if (texto) agregar({ de: de === "alma" ? "alma" : "yo", texto: texto, ts: Date.now(), local: true }, true); },
+      voz: function (de, texto) { texto = String(texto || "").trim(); if (!texto) return; agregar({ de: de === "alma" ? "alma" : "yo", texto: texto, ts: Date.now(), local: true }, true); if (de === "alma" && VIG_SIGUE_RE.test(texto)) vigilar(); },
+      vigilar: function () { vigilar(); },
       foto: function (du) { agregar({ de: "yo", foto: du, ts: Date.now(), local: true }, true); },
       nota: function (t) { return pt.nota(t); },
       pensando: function (on) { if (!on) esperando = 0; pt.pensando(on); },
@@ -621,7 +655,7 @@
     return abrir;
   };
 
-  var SAChat = { separador: separador, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera,
+  var SAChat = { vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera,
     EMOJIS: EMOJIS, DOC_ACCEPT: DOC_ACCEPT, fijado: fijado, tipoAdjunto: tipoAdjunto, leerAdjunto: leerAdjunto, desplegable: desplegable, emojis: emojis };
   if (typeof module !== "undefined" && module.exports) module.exports = SAChat;
   raiz.SAChat = SAChat;

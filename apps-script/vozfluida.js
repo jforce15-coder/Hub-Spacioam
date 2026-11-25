@@ -117,6 +117,11 @@ function calleRapidaNucleo_(ses, b) {
   /* «¿Alguna noticia?» con algo por detrás (o el mismo pedido otra vez): su estado, sin IA y sin otro trabajo (segundoplano.js). */
   var spE = null; if (!b.especulativo) { try { spE = spEstado_(adm, texto); } catch (e) { console.error('spEstado_: ' + e); } } paso('estado');
   if (spE) { guardar(adm, texto, spE.hablar); return fin({ ok: true, hablar: spE.hablar }, 'estado de segundo plano'); }
+  /* En vivo (turnovivo.js): el estado de un envío o un tema con hechos, ya; el «sí» a un borrador y la respuesta a lo que Alma
+     acaba de preguntar pasan directo a la secretaria (el modelo rápido no tiene con qué y se comía hasta 16 s). */
+  var vq = null; if (!b.especulativo) { try { vq = vivoRapida_(adm, texto); } catch (e) { console.error('vivoRapida_: ' + e); } } paso('vivo');
+  if (vq && vq.pasar) return pasar('hacer', vq.por, true);
+  if (vq && vq.hablar) { guardar(adm, texto, vq.hablar); return fin({ ok: true, hablar: vq.hablar }, 'en vivo: ' + vq.por); }
   var camino = fluidaDecide_(texto); paso('decide');
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */

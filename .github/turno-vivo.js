@@ -1,0 +1,123 @@
+/* Prueba del turno en vivo (apps-script/turnovivo.js, calle.js y js/sa-chat.js; Juan, 25-nov-2026: «Me decía que estaba
+   en eso, pero jamás me dio una respuesta»). Con dobles, sin Google.
+   1. «¿Qué pasó con «X»?», «¿le escribiste?» se contestan con hechos: el borrador que espera su sí, el envío que salió (de
+      las acciones, no del modelo) o lo que sigue en curso; nunca «Sigo en eso» si nada está en curso.
+   2. El «sí» justo después de «¿Lo envío?» manda ESE borrador con la herramienta de siempre; sin la pregunta, con dos
+      borradores o con otra cosa, no.
+   3. La respuesta a lo que Alma acaba de preguntar pasa directo a la secretaria.
+   4. Cableado: opProcesar_ y calleRapida antes del modelo; la voz local con su plazo largo; el Modo calle con 15 s.
+   5. El chat pinta lo que termina en segundo plano (la vigía de js/sa-chat.js).
+   node .github/turno-vivo.js [carpeta apps-script] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
+const RAIZ = path.resolve(DIR, '..');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+const MIN = 60000;
+
+function caja(o) {
+  o = o || {};
+  const ctx = { console, JSON, String, Number, Object, Array, RegExp, Date, Math, isNaN,
+    AGENTE_TEXTO_: '', AGENTE_CANAL_: 'calle', AGENTE_APP_: true, AGENTE_PERMITIDAS_: null, PARA_ALMA_CANAL_: 'instruccion', CONSULTA_APROBADA_: false,
+    VOZ_ENVIO_PREFIJO_: 'Envíaselo (Juan ya lo confirmó en la llamada): ',
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (o.props || {})[k] || null }) },
+    fluidaPedido_: t => String(t || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim(),
+    temaNombreCorto_: t => String(t || '').replace(/^.*?(?:con|a|al)\s+/i, '').slice(0, 80),
+    reservaBorradorPendiente_: () => o.reserva || null, consultaPendiente_: () => null, equipoBorradorPendiente_: () => o.equipo || null,
+    opFilas_: () => o.filas || [], fluidaHistoria_: () => o.historia || [], spEnCurso_: () => o.curso || [],
+    spNombreCorto_: n => String(n || '').toLowerCase(), epiSnap_: () => ({}),
+    guardados: [], opGuardar_: function (adm, de, canal, texto, acc) { ctx.guardados.push({ de, canal, texto, acc }); return { id: 'op' + ctx.guardados.length, texto }; },
+    agEjecutar_: function (adm, nombre, inp, cx) { ctx.llamadas.push({ nombre, inp, turno: ctx.AGENTE_TEXTO_, freno: ctx.envioFreno_(adm) }); (o.hechas || []).forEach(h => cx.hechas.push(h)); return o.res || { ok: true }; },
+    llamadas: [] };
+  vm.createContext(ctx);
+  ['enviodirecto.js', 'envioconfirma.js', 'turnovivo.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  return ctx;
+}
+const JUAN = { email: 'juan@x.test', principal: true, nombre: 'Juan' };
+const BORR = { huesped: 'Rosa Prueba', propiedad: 'Z10 - Brunelo - 1001', texto: 'Hola Rosa, gracias por su visita.', conv_id: 'c1' };
+const hace = m => new Date(Date.now() - m * MIN).toISOString();
+const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se hizo y en qué estado quedó.';
+
+/* ── 1. El estado con hechos ── */
+{
+  let c = caja();
+  [TOCAR, 'Alma, le escribiste al huésped de Brunelo', '¿Ya salió el mensaje a Rosa?', '¿Cómo va lo de Rosa?'].forEach(t => ok(c.vivoPideEstado_(t), 'pregunta de estado: «' + t + '»'));
+  ['Escríbele a Rosa que devuelva la tarjeta', 'Me dicen que se retiraron a las dos', 'sí, mándalo', '¿Qué pasó con el mensaje? Mándalo ya'].forEach(t => ok(!c.vivoPideEstado_(t), 'no es solo estado: «' + t + '»'));
+  c = caja({ reserva: BORR });
+  let v = c.vivoEstado_(JUAN, TOCAR);
+  ok(v && /^Todavía no salió/.test(v.hablar) && /Rosa/.test(v.hablar) && /¿Lo envío\?/.test(v.hablar) && !/Sigo en eso/.test(v.hablar), 'el tema tocado con un borrador esperando: «Todavía no salió… ¿Lo envío?» (nunca «Sigo en eso»): ' + (v && v.hablar));
+  ok(v && v.texto.indexOf(BORR.texto) > 0, 'en el chat, el texto del borrador tal cual');
+  v = c.vivoEstado_(JUAN, 'Alma, le escribiste al huésped de Brunelo\n(Nota de la app: Modo conferencia…)');
+  ok(v && /Todavía no salió/.test(v.hablar), '«le escribiste…» (con la nota de la app): el mismo hecho');
+  c = caja({ filas: [{ de: 'alma', ts: hace(4), acciones: [{ tipo: 'mensaje', resumen: 'Mensaje al huésped (plataforma) · Rosa Prueba, Z10 - Brunelo - 1001 · Hola', error: '' }] }] });
+  v = c.vivoEstado_(JUAN, '¿Le escribiste a Rosa?');
+  ok(v && /^Sí, le salió a Rosa hace 4 minutos\.$/.test(v.hablar), 'el envío que sí salió (de las acciones): ' + (v && v.hablar));
+  c = caja({ filas: [{ de: 'alma', ts: hace(4), acciones: [{ tipo: 'mensaje', resumen: 'Mensaje al huésped (plataforma) · Rosa Prueba, Z10 - Brunelo - 1001 · Hola', error: 'HTTP 500' }] }] });
+  ok(!c.vivoEstado_(JUAN, '¿Le escribiste a Rosa?'), 'un envío con error no cuenta como salido');
+  c = caja({ curso: [{ nombre: 'Mensaje a Rosa', paso: 'Redactando', desde: Date.now() - 2 * MIN }] });
+  v = c.vivoEstado_(JUAN, '¿Qué pasó con el mensaje a Rosa?');
+  ok(v && /^Sigo con/.test(v.hablar) && /redactando/.test(v.hablar), '«Sigo con…» solo con algo en curso para ese pedido');
+  c = caja();
+  ok(c.vivoEstado_(JUAN, TOCAR) === null, 'sin hechos que contar: sigue el camino de siempre (sin inventar)');
+}
+/* ── 2. El sí al borrador que Alma acaba de preguntar ── */
+{
+  const pide = [{ de: 'alma', ts: hace(2), texto: 'Todavía no salió: el mensaje para Rosa espera tu sí. ¿Lo envío?' }];
+  let c = caja({ reserva: BORR, historia: pide, hechas: [{ tipo: 'mensaje', resumen: 'Mensaje al huésped · Rosa', error: '' }] });
+  let v = c.vivoSi_(JUAN, 'Sí, mándalo', 'calle');
+  ok(v && v.hablar === 'Listo, salió a Rosa.' && c.llamadas.length === 1 && c.llamadas[0].nombre === 'enviar_a_huesped' && c.llamadas[0].inp.confirmado === true, '«Sí, mándalo» tras «¿Lo envío?»: sale ese borrador con enviar_a_huesped');
+  ok(c.llamadas[0].turno === 'Sí, mándalo' && c.llamadas[0].freno === '', 'y la guardia de envíos ve el sí de Juan (no lo salta)');
+  c = caja({ reserva: BORR, historia: pide, hechas: [{ tipo: 'mensaje', resumen: 'Mensaje al huésped · Rosa', error: 'HTTP 429' }], res: { error: 'NO SE ENVIÓ: HTTP 429' } });
+  v = c.vivoSi_(JUAN, 'sí', 'calle');
+  ok(v && /^No salió el mensaje para Rosa/.test(v.hablar), 'si no salió, lo dice (nunca «listo»)');
+  c = caja({ reserva: BORR, historia: pide });
+  ok(!c.vivoSi_(JUAN, 'gracias', 'calle') && !c.vivoSi_(JUAN, '¿Qué pasó con eso?', 'calle') && !c.llamadas.length, 'otra cosa o una pregunta: no manda nada');
+  c = caja({ reserva: BORR, historia: [{ de: 'alma', ts: hace(2), texto: '¿Quieres que revise la limpieza?' }] });
+  ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'un «sí» a otra pregunta de Alma no manda el borrador');
+  c = caja({ reserva: BORR, historia: [{ de: 'alma', ts: hace(40), texto: '¿Lo envío?' }] });
+  ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'un «¿Lo envío?» de hace 40 min no cuenta');
+  c = caja({ reserva: BORR, equipo: { destinos: [{ nombre: 'Flor' }], texto: 'Hola Flor' }, historia: pide });
+  ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'con dos borradores esperando, el sí va al modelo (que pregunta cuál)');
+  const r2 = c.vivoRapida_(JUAN, 'sí'); ok(!(r2 && r2.por === 'sí a un borrador'), 'con dos borradores, la respuesta rápida no lo toma como el sí a uno');
+  c = caja({ reserva: BORR, historia: pide });
+  const rq = c.vivoRapida_(JUAN, 'Sí, envíalo');
+  ok(rq && rq.pasar && rq.por === 'sí a un borrador' && !c.llamadas.length, 'en la respuesta rápida el sí pasa a la secretaria (no manda desde ahí)');
+}
+/* ── 3. La respuesta a lo que Alma acaba de preguntar ── */
+{
+  const c = caja({ historia: [{ de: 'alma', ts: hace(1), texto: '¿Qué le digo a Rosa (Brunelo 1001)?\n\n[[conversar]]' }] });
+  ok(c.vivoRespondeAlma_(JUAN, 'Me dicen que ellos se retiraron hoy a las dos de la mañana'), 'contesta lo que Alma preguntó');
+  const r = c.vivoRapida_(JUAN, 'Me dicen que ellos se retiraron hoy a las dos de la mañana');
+  ok(r && r.pasar && r.por === 'responde a Alma', 'la respuesta rápida no la intenta: pasa directo a la secretaria');
+  ok(!c.vivoRespondeAlma_(JUAN, '¿Quién llega hoy?'), 'otra pregunta no es responderle');
+  const c2 = caja({ historia: [{ de: 'alma', ts: hace(20), texto: '¿Qué le digo?' }] });
+  ok(!c2.vivoRespondeAlma_(JUAN, 'que gracias'), 'una pregunta de hace 20 min ya no cuenta');
+}
+/* ── 4. Cableado ── */
+{
+  const cod = leer('Código.js'), calle = leer('calle.js'), fl = leer('vozfluida.js');
+  const iB = cod.indexOf("chatBorradorTurno_(adm, yo, texto, canal)"), iV = cod.indexOf("vivoTurno_(adm, yo, texto, canal)"), iA = cod.indexOf('opAgente_(adm, pedido, canal');
+  ok(iB > 0 && iV > iB && iA > iV, 'opProcesar_: el turno en vivo va antes del modelo');
+  const iR = fl.indexOf('vivoRapida_(adm, texto)'), iM = fl.indexOf('fluidaModelo_(adm, texto');
+  ok(iR > 0 && iM > iR && /if \(vq && vq\.pasar\) return pasar\('hacer', vq\.por, true\);/.test(fl), 'calleRapida: el estado se dice ya; el sí y la respuesta a Alma pasan sin el modelo rápido');
+  ok(/if \(r\.vivo && r\.hablar\) return/.test(calle), 'calleRespuesta_ dice el hecho (no «Sigo en eso»)');
+  const c = { console, Number, PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) } };
+  vm.createContext(c);
+  vm.runInContext(calle.match(/var CALLE_PLAZO_ = \d+;/)[0] + '\n' + calle.match(/var CALLE_PLAZO_LOCAL_ = \d+;\nfunction callePlazo_[\s\S]*?\n\}/)[0], c);
+  ok(c.callePlazo_({ app: 'alma', sin_audio: true }) >= 30000, 'la voz local (espera 90 s con frases de espera): plazo largo, el turno se contesta en línea');
+  ok(c.callePlazo_({}) === 15000 && c.callePlazo_({ app: 'alma' }) === 15000, 'el Modo calle con «Alma» (su app espera 25 s): 15 s como siempre');
+  ok(/var plazoC = callePlazo_\(b\);[\s\S]{0,300}AGENTE_PLAZO_ = t0 \+ plazoC - calleReserva_\(\)/.test(calle), 'calle_ usa ese plazo');
+}
+/* ── 5. La vigía del chat ── */
+{
+  const SAChat = require(path.join(RAIZ, 'js', 'sa-chat.js'));
+  ok(SAChat.VIG_SIGUE_RE.test('Sigo en eso; te aviso al terminar.') && SAChat.VIG_SIGUE_RE.test('Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.'), 'reconoce cuando Alma dice que sigue por detrás');
+  const desde = Date.now() - 60000;
+  ok(SAChat.vigiaSigue({ id: 'op1', de: 'alma', canal: 'llamada', ts: new Date().toISOString(), texto: 'Borrador listo para Rosa. ¿Lo envío?' }, desde), 'la respuesta del segundo plano (canal llamada, después de esperar) se pinta');
+  ok(!SAChat.vigiaSigue({ id: 'op2', de: 'alma', canal: 'calle', ts: new Date().toISOString(), texto: 'Listo.' }, desde), 'lo de la calle ya se pintó por voz: no se repite');
+  ok(!SAChat.vigiaSigue({ id: 'op3', de: 'alma', canal: 'llamada', ts: new Date(desde - 60000).toISOString(), texto: 'viejo' }, desde), 'lo de antes de esperar no');
+  ok(!SAChat.vigiaSigue({ id: 'op4', de: 'alma', canal: 'llamada', ts: new Date().toISOString(), texto: 'Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.' }, desde), 'la frase de «sigue por detrás» no es la respuesta');
+  const src = fs.readFileSync(path.join(RAIZ, 'js', 'sa-chat.js'), 'utf8');
+  ok(/if \(r\.seguira\) vigilar\(\);/.test(src) && /VIG_SIGUE_RE\.test\(texto\)\) vigilar\(\)/.test(src), 'la vigía arranca con seguira (chat) y con la frase dicha por voz');
+}
+process.exit(fallo);

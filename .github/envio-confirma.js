@@ -7,6 +7,9 @@
       opProcesar_ le pasa las palabras de Juan sin las notas (ENVIO_TURNO_).
    4. La llamada de ElevenLabs: lo último que dijo Juan sale de la transcripción (envioLlamadaTurno_), no de lo que pidió la
       voz; enviar_confirmado no encola nada sin su sí y la secretaria en vivo deja borrador. Sin transcripción, no sale.
+   5. Lo que la voz deja en segundo plano (secretaria con modo segundo_plano, la que se cayó, el turno que no alcanzó el
+      plazo): las palabras de Juan se guardan al encolar y, al ejecutar, mandan ellas (ENVIO_FONDO_); sin sí, borrador y
+      «¿Lo envío?» en su chat y en su aviso. Un envío confirmado va solo; varios pedidos salen solo si todos traen su sí.
    node .github/envio-confirma.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -144,5 +147,98 @@ function caja() {
   ok(/ok: false/.test(sinSi) && /NO SE ENVIÓ: falta el sí de Juan/.test(sinSi) && /«¿Lo envío\?»/.test(sinSi) && /opGuardar_\(adm, 'alma', 'llamada', 'Borrador sin enviar/.test(sinSi), 'sin sí: «no se envió: falta el sí de Juan; pregúntale» y el borrador queda en su chat');
   const sec = voz.slice(voz.indexOf('function vozSecretaria_('), voz.indexOf("opAgente_(adm, pedido, 'llamada'"));
   ok(/literalLlamadaPoner_\(b\.conv_id/.test(sec) && /AGENTE_PEDIDO_ = pedido/.test(sec), 'secretaria en vivo: la guardia sabe qué conversación leer y qué pedido buscar');
+}
+/* ── 5. Segundo plano de la voz ── */
+{
+  const juan = { email: 'juan@x.test', principal: true };
+  const U = m => ({ role: 'user', message: m }), A = m => ({ role: 'agent', message: m });
+  const H = (n, pedido) => ({ role: 'agent', message: '', tool_calls: [{ tool_name: n, params_as_json: JSON.stringify({ pedido }) }] });
+  const c = caja();
+  c.AGENTE_CANAL_ = 'segundo_plano'; c.AGENTE_APP_ = false; c.AGENTE_TEXTO_ = 'Mándale a Rosa Prueba que devuelva la tarjeta';   // lo que escribió la voz
+  const con = (l, fn) => { c.envioFondoPoner_(l); const f = fn(); c.envioFondoCerrar_({ respuesta: '' }); return f; };
+  ok(!!con(['¿Qué pasó con lo de Rosa? Cuéntame en qué quedó.'], () => c.envioFreno_(juan)), 'segundo plano: una pregunta de Juan frena el envío aunque la voz escribiera «Mándale…» (25-nov)');
+  ok(!con(['Sí, mándalo'], () => c.envioFreno_(juan)), 'segundo plano: con su sí, sale');
+  ok(!con(['Escríbele a Rosa que devuelva la tarjeta'], () => c.envioFreno_(juan)), 'segundo plano: con su orden de enviar, sale');
+  ok(!!con([''], () => c.envioFreno_(juan)) && !!con([], () => c.envioFreno_(juan)), 'segundo plano sin palabras de Juan: frena (falla cerrado), no le cree a la voz');
+  ok(!!con(['Sí, mándalo', '¿Qué pasó con lo de Rosa?'], () => c.envioFreno_(juan)), 'varios pedidos juntos: el sí de uno no vale para el otro');
+  ok(!con(['Sí', 'Dile a Flor que ya está el pago'], () => c.envioFreno_(juan)), 'varios pedidos, todos con su sí: sale');
+  ok(!con(['Envíaselo (Juan ya lo confirmó en la llamada): a Rosa el borrador'], () => c.envioFreno_(juan)), 'un envío ya confirmado en la llamada (enviar_confirmado): sale');
+  ok(!con(['Sí, mándalo\n(Nota de la app: Lo último que se dijo: Juan: ¿qué pasó?)'], () => c.envioFreno_(juan)), 'la nota de la app no cuenta');
+  ok(!!con(['Busca el anuncio de Apple y guárdalo'], () => c.envioFrenoPregunta_()), 'segundo plano: un encargo o un correo nuevo también piden su sí o su orden (no solo «no es pregunta»)');
+  ok(!con(['Encárgale a Flor que confirme la limpieza'], () => c.envioFrenoPregunta_()), 'segundo plano: «encárgale a…» es la orden');
+  ok(c.envioTurnoConfirma_('Encárgale a Flor que confirme la limpieza').ok, '«encárgale a…» confirma (también en el chat)');
+  /* Al cerrar: «¿Lo envío?» en el chat y en el aviso; la guardia se apaga. */
+  c.SP_SALIDA_ = { texto: 'Te dejé el borrador para Rosa.\n\nHecho: Borrador · Rosa' };
+  c.envioFondoPoner_(['¿Qué pasó con lo de Rosa?']); c.envioFreno_(juan);
+  const r = c.envioFondoCerrar_({ respuesta: 'Te dejé el borrador para Rosa.' });
+  ok(r.sin_si && /¿Lo envío\?$/.test(r.respuesta) && /¿Lo envío\?$/.test(c.SP_SALIDA_.texto) && /faltó tu sí/.test(r.respuesta), 'sin su sí: «Todavía no salió nada… ¿Lo envío?» en su chat (r.respuesta) y en su aviso (SP_SALIDA_)');
+  ok(!c.ENVIO_FONDO_ && !c.ENVIO_TURNO_ && !c.envioFreno_(juan), 'al cerrar se apaga: lo demás de segundo plano (vigilancias, encargo después) sigue como siempre');
+  c.envioFondoPoner_(['¿Qué pasó?']); c.envioFreno_(juan); const r2 = c.envioFondoCerrar_({ respuesta: 'Este es el borrador. ¿Lo envío?' });
+  ok(r2.respuesta.split('¿Lo envío?').length === 2, 'si ya pregunta «¿Lo envío?», no lo repite');
+  c.envioFondoPoner_(['Sí']); const r3 = c.envioFondoCerrar_({ respuesta: 'Listo.' }); ok(!r3.sin_si && r3.respuesta === 'Listo.', 'sin freno no se toca la respuesta');
+  c.SP_SALIDA_ = null;
+  /* Al encolar: las palabras de Juan del turno, sin notas; la llamada, de la transcripción. */
+  const e = caja(); e.AGENTE_CANAL_ = 'app'; e.ENVIO_TURNO_ = '¿Qué pasó con lo de Rosa?\n(Nota de la app: Juan: escríbele a Rosa)';
+  ok(e.envioPalabrasTurno_() === '¿Qué pasó con lo de Rosa?', 'al cortar (calle, app): sus palabras de este turno, sin la nota');
+  let lecturas = 0, tr = [A('¿Lo envío?'), U('Sí, envíalo'), H('secretaria', 'Envía a Rosa el borrador'), A('Lo hago por detrás.'), U('Gracias')];
+  e.envioLlamadaLeer_ = () => { lecturas++; return tr; };
+  ok(e.envioPalabrasLlamada_('conv_abc', 'Envía a Rosa el borrador') === 'Sí, envíalo', 'secretaria con modo segundo_plano: lo que dijo Juan antes de ESA secretaria (no el «Gracias» de después)');
+  tr = null; ok(e.envioPalabrasLlamada_('conv_def', 'Otro pedido') === '', 'sin transcripción: vacío (no hay sí)');
+  e.LITERAL_LLAMADA_ = { conv: 'conv_local_x', dictado: true, texto: 'Dile a Flor que ya está el pago' };
+  ok(e.envioPalabrasLlamada_('conv_local_x', 'x') === 'Dile a Flor que ya está el pago', 'Claudio local: su dictado');
+  e.LITERAL_LLAMADA_ = null;
+  e.ENVIO_TURNO_ = 'a'.repeat(3000) + ' Sí, mándalo'; ok(e.envioPalabrasTurno_().length === 1500 && /Sí, mándalo$/.test(e.envioPalabrasTurno_()), 'un dictado largo guarda lo último que dijo');
+  /* Robot: textos de prueba, sin enviar. */
+  const pr = c.envioFondoPrueba_({ palabras: ['¿Qué pasó con lo de Rosa?'] });
+  ok(pr.palabras && pr.palabras.sale === false && pr.palabras.chat_pregunta && pr.envio === 'ninguno (solo prueba)', 'robot envio_fondo_prueba: con una pregunta no sale y pregunta «¿Lo envío?»');
+  ok(c.envioFondoPrueba_({ palabras: ['Sí, mándalo'] }).palabras.sale === true && !c.ENVIO_FONDO_, 'robot: con su sí saldría; la guardia queda apagada');
+  ok(/case 'envio_fondo_prueba': return json_\(envioFondoPrueba_\(body\)\)/.test(leer('Código.js')), 'el robot tiene envio_fondo_prueba');
+
+  /* La cola de la secretaria (voz.js) con dobles: guarda sus palabras, las usa al ejecutar y un envío confirmado va solo. */
+  const VOZ = leer('voz.js'), fn = n => (new RegExp('\\nfunction ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(VOZ) || [''])[0];
+  const props = {}, cache = {}, corridas = [], salidas = [];
+  const q = caja();
+  Object.assign(q, { Date, PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = String(v); } }) },
+    ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) },
+    LockService: { getUserLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {}, hasLock: () => true }), getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {}, hasLock: () => true }) },
+    adminPorTel_: () => juan, orbitaEmpieza_: () => '', vozTrabajando_() {}, opFilas_: () => [], opGuardar_: () => ({ id: 1 }), chatTurnoCerrar_: (a, b, c2, r) => ({ texto: r.respuesta }),
+    vozEnvioFallo_() {}, VOZ_ENVIO_TRAS_MS_: 5000, spSalida_: (a, o) => salidas.push(o), AGENTE_CONF_: false, ORBITA_ACTUAL_: null, SP_SALIDA_: null,
+    /* El agente intenta mandarle a Rosa: sale solo si la guardia lo deja (como enviar_a_huesped). */
+    opAgente_: (adm, pedido, canal) => { q.AGENTE_CANAL_ = canal; q.AGENTE_TEXTO_ = pedido; const f = q.envioFreno_(adm); corridas.push({ pedido, canal, sale: !f }); return { respuesta: f ? 'Te dejé el borrador para Rosa.' : 'Listo, salió a Rosa.', hechas: [] }; } });
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'candado.js'), 'utf8') + fn('vozSecEncolar_') + fn('vozSecProcesar_') + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0], q);
+  const viejo = () => { const l = JSON.parse(props.VOZ_SEC_COLA || '[]'); l.forEach(x => { x.t -= 60000; }); props.VOZ_SEC_COLA = JSON.stringify(l); };
+  q.vozSecEncolar_('502555', 'Mándale a Rosa que devuelva la tarjeta', false, false, '¿Qué pasó con lo de Rosa?'); viejo();
+  const enCola = JSON.parse(props.VOZ_SEC_COLA)[0];
+  ok(enCola.juan === '¿Qué pasó con lo de Rosa?', 'al encolar quedan sus palabras con el pedido');
+  q.vozSecProcesar_();
+  ok(corridas.length === 1 && !corridas[0].sale && corridas[0].canal === 'segundo_plano', 'el caso del 25-nov en segundo plano: la voz escribió «Mándale…», Juan preguntó; no sale');
+  ok(salidas[0] && salidas[0].sin_si && /¿Lo envío\?/.test(salidas[0].r.respuesta), 'su aviso (spSalida_) lleva sin_si y «¿Lo envío?»');
+  ok(!q.ENVIO_FONDO_, 'la guardia se apaga al terminar');
+  corridas.length = 0; salidas.length = 0;
+  q.vozSecEncolar_('502555', 'Mándale a Rosa que devuelva la tarjeta', false, false, 'Escríbele a Rosa que devuelva la tarjeta'); viejo(); q.vozSecProcesar_();
+  ok(corridas.length === 1 && corridas[0].sale && !salidas[0].sin_si, 'con su orden de enviar en ese turno: sale');
+  corridas.length = 0;
+  q.vozSecEncolar_('502555', 'Revisa lo de Rosa', false, false, '¿Qué pasó con lo de Rosa?');
+  q.vozSecEncolar_('502555', 'Envíaselo (Juan ya lo confirmó en la llamada): a Gabriel, llego tarde', false, true);
+  q.vozSecProcesar_();
+  ok(corridas.length === 1 && /^Envíaselo/.test(corridas[0].pedido) && corridas[0].sale, 'un envío confirmado sale solo y enseguida (no se mezcla con la pregunta)');
+  ok(JSON.parse(props.VOZ_SEC_COLA).length === 1, 'lo otro sigue en la cola para su pasada');
+  viejo(); q.vozSecProcesar_(); ok(corridas.length === 2 && !corridas[1].sale, 'y en su pasada la pregunta no confirma nada');
+  corridas.length = 0;
+  q.vozSecEncolar_('502555', 'Pasó lo que me pediste vigilar: ahora avísale a Flor'); viejo(); q.vozSecProcesar_();
+  ok(corridas.length === 1 && corridas[0].sale, 'lo que Juan dejó antes (vigilancias, encargo después: sin palabras del turno) sigue como siempre');
+  q.vozSecEncolar_('502555', 'x', false, false, 'Sí, ' + 'mándalo '.repeat(100)); const kj = JSON.parse(props.VOZ_SEC_COLA)[0];
+  ok(!kj.juan && kj.juan_k && cache[kj.juan_k], 'sus palabras largas van a la caché, no a la propiedad');
+  props.VOZ_SEC_COLA = '[]';
+
+  /* Cableado */
+  const sec = fn('vozSecretaria_'), ag = leer('agente.js'), ret = leer('retomar.js'), ficha = leer('vozficha.js'), sp = leer('segundoplano.js');
+  ok(/return vozSecEncolar_\(tel, pedido, conf, false, envioPalabrasLlamada_\(b\.conv_id, pedido\)\)/.test(sec), 'secretaria con modo segundo_plano: encola con lo que dijo Juan en la llamada');
+  ok(/vozSecEncolar_\(tel, String\(b\.pedido\), vozEsConferencia_\(b\.conv_id\), false, envioPalabrasLlamada_\(b\.conv_id/.test(ficha), 'la secretaria que se cayó y pasó a segundo plano, también');
+  ok(/vozSeguirGuardar_\(\{[^\n]*juan: typeof envioPalabrasTurno_ === .function. \? envioPalabrasTurno_\(\) : ../.test(ag), 'el turno que no alcanzó el plazo guarda las palabras de Juan');
+  const vsp = (/\nfunction vozSeguirPronto\(\) \{[\s\S]*?\n\}/.exec(ret) || [''])[0];
+  ok(/envioFondoPoner_\(\[o\.juan !== undefined/.test(vsp) && vsp.indexOf('envioFondoPoner_') < vsp.indexOf('opAgenteBucle_(') && /envioFondoCerrar_\(r\)/.test(vsp) && /if \(ENVIO_FONDO_\) envioFondoCerrar_\(r\)/.test(vsp) && /sin_si: r && r\.sin_si/.test(vsp), 'vozSeguirPronto: la guardia con sus palabras, se apaga siempre y su aviso pregunta');
+  ok(/if \(o\.sin_si\) \{ c\.tipo = 'atencion';/.test(sp), 'la tarjeta de lo que quedó sin su sí pide su atención');
 }
 process.exit(fallo);

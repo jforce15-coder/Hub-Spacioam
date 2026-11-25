@@ -218,19 +218,23 @@ function vozSeguirPronto() {
        sin tarjeta, sin notificación y sin la notificación hablada del modo conferencia (Juan, 3-nov-2026). */
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = String(o.pedido || ''); AGENTE_PEDIDO_ = String(o.pedido || ''); AGENTE_CONF_ = !!o.conf;
     ORBITA_ACTUAL_ = o.orb ? { email: adm.email, ids: [o.orb] } : null;   // el paso de cada herramienta va a su anillo (orbita.js)
+    /* La guardia de envíos (envioconfirma.js): con las palabras de Juan del turno que se cortó (guardadas al cortar). Un
+       pedido guardado antes de este cambio: el de la app con su texto (como antes); el de la llamada, sin sí. */
+    envioFondoPoner_([o.juan !== undefined ? o.juan : o.app ? String(o.pedido || '') : '']);
     try {
       AGENTE_APP_ = !!o.app;
       var tools = agHerramientas_().filter(function (t) { return AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0; });
       var n0 = (o.msgs || []).length;
       r = opAgenteBucle_(adm, o.system + vozSeguirCanal_(), o.msgs, tools, { hechas: o.hechas || [], parcial: o.parcial || null, _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, 0, true);
       AGENTE_APP_ = false;
+      envioFondoCerrar_(r);   // sin su sí: «¿Lo envío?» en su chat y en su aviso (r.sin_si)
       try { nUsos = (o.msgs || []).slice(n0).reduce(function (n, m) { return n + (m && m.role === 'assistant' && Array.isArray(m.content) ? m.content.filter(function (b) { return b.type === 'tool_use'; }).length : 0); }, 0); } catch (e) {}
       if (typeof spSinMarkdown_ === 'function') r.respuesta = spSinMarkdown_(r.respuesta);   // el chat y la tarjeta sin ** ni --- (25-nov-2026)
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, { esfera: r.esfera, subcategoria: r.subcategoria, tema: o.tema || '' });   // la esfera del turno (chat.js) y su tema
     } catch (e) { AGENTE_APP_ = false; r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos de nuevo?', hechas: [], fallo: String(e).slice(0, 150) }; }
-    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; }
+    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; if (ENVIO_FONDO_) envioFondoCerrar_(r); }
     /* Una sola salida (segundoplano.js): anillo, tema, la tarjeta y su notificación, que no se pierde; con su traza. */
-    try { spSalida_(adm, { pedido: o.pedido, r: r, conf: !!o.conf, orbs: [o.orb], tema: o.tema || '', tel: (adm.tels || [])[0] ? normTel_(adm.tels[0]) : '', id: it.id, t_guardado: o.t_guardado || it.t, t_inicio: tIni, herramientas: nUsos }); }
+    try { spSalida_(adm, { pedido: o.pedido, r: r, conf: !!o.conf, orbs: [o.orb], tema: o.tema || '', tel: (adm.tels || [])[0] ? normTel_(adm.tels[0]) : '', id: it.id, t_guardado: o.t_guardado || it.t, t_inicio: tIni, herramientas: nUsos, sin_si: r && r.sin_si }); }
     catch (e) { console.error('spSalida_: ' + (e.stack || e)); }
     finally { SP_SALIDA_ = null; }
   }

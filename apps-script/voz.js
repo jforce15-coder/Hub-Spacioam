@@ -1002,7 +1002,9 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   var conf = vozEsConferencia_(b.conv_id), llego = VOZ_T0_ && VOZ_T0_ <= t0 ? VOZ_T0_ : t0;
   var plazoFin = Math.min(t0 + vozTolerancia_(), llego + VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_);   // también en conferencia (guardia 22-nov-2026)
   VOZ_MS_.plazo_fin = plazoFin - llego; if (conf) VOZ_MS_.conf = 1;   // en voz_traza: el plazo que de verdad tuvo y si era conferencia
-  if (String(b.modo || '').toLowerCase() === 'segundo_plano') return vozSecEncolar_(tel, pedido, conf);
+  /* Segundo plano: con las palabras de Juan de este turno (la transcripción, no lo que escribió la voz), para que lo que
+     salga después pase por el mismo juez de envíos (envioconfirma.js). */
+  if (String(b.modo || '').toLowerCase() === 'segundo_plano') return vozSecEncolar_(tel, pedido, conf, false, envioPalabrasLlamada_(b.conv_id, pedido));
   AGENTE_APP_ = !!(b.conv_id && CacheService.getScriptCache().get('vozapp_' + String(b.conv_id)));   // música y casa solo desde la app de Alma
   /* Música sin dispositivo de Spotify despierto: se contesta en 1 a 2 s, sin la IA (musica.js, Hub #793). */
   var mp = null; try { mp = musicaPrevia_(adm, pedido); } catch (e) { console.error('musicaPrevia_: ' + e); }
@@ -1195,7 +1197,9 @@ function vozEnvioFallo_(adm, r, pedido, orbs) {
     { origen: 'segundo_plano', pedido: pedido, tipo: 'atencion', fallo: porque, pedidos: orbs || [] });
   return true;
 }
-function vozSecEncolar_(tel, pedido, conf, envio) {
+/* juan: las palabras de Juan del turno que lo pidió (envioconfirma.js). Con ellas, lo que salga pasa por el juez de envíos;
+   sin el parámetro (encargo después, vigilancias: pedidos que Juan dejó antes) sigue como siempre. */
+function vozSecEncolar_(tel, pedido, conf, envio, juan) {
   var admE = null; try { admE = adminPorTel_(tel); } catch (e) {}
   var orb = ''; try { if (admE) orb = orbitaEmpieza_(admE.email, pedido, 'segundo_plano', 'En fila'); } catch (e) {}   // su anillo en el inicio (orbita.js)
   var soltar = candadoTomar_(10000, { usuario: true, lanzar: true });   // retomar.js: el del script lo tiene procesarCola con los huéspedes
@@ -1205,6 +1209,11 @@ function vozSecEncolar_(tel, pedido, conf, envio) {
     /* Un pedido largo (un dictado que rescató la guardia al colgar, guardia.js) no cabe en la propiedad: completo va a la caché. */
     if (String(pedido).length > 3000) { var kl = 'vozsec_largo_' + x.t + '_' + Math.floor(Math.random() * 1e6); try { CacheService.getScriptCache().put(kl, String(pedido).slice(0, 90000), 21600); x.largo = kl; } catch (e) { console.error('vozSecEncolar_ largo: ' + e); } }   // lo pidió en modo conferencia: el resultado se le dice al oído
     if (envio) x.envio = 1;   // envío ya confirmado (vozEnviarConfirmado_): sale enseguida, sin esperar a juntarlo con otros
+    if (juan !== undefined && !envio) {   // corto en la cola; más largo, en la caché (si se pierde: vacío, no hay sí)
+      var jt = String(juan == null ? '' : juan);
+      if (jt.length <= 600) x.juan = jt;
+      else { var kj = 'vozsec_juan_' + x.t + '_' + Math.floor(Math.random() * 1e6); try { CacheService.getScriptCache().put(kj, jt.slice(-90000), 21600); } catch (e) { console.error('vozSecEncolar_ juan: ' + e); } x.juan_k = kj; }
+    }
     if (orb) x.orb = orb;
     cola.push(x);
     p.setProperty('VOZ_SEC_COLA', JSON.stringify(cola.slice(-20)));
@@ -1232,13 +1241,26 @@ function vozSecProcesar_() {
       var cola = []; try { cola = JSON.parse(p.getProperty('VOZ_SEC_COLA') || '[]'); } catch (e) {}
       if (!cola.length) return;
       var tel = cola[0].tel, suyos = cola.filter(function (x) { return x.tel === tel; });
-      /* Si el último pedido de esa persona es muy reciente, puede seguir en la llamada: se espera a la próxima pasada. */
-      if (!suyos.every(function (x) { return x.envio; }) && Date.now() - Math.max.apply(null, suyos.map(function (x) { return x.t; })) < 40000) return;   // un envío confirmado no espera
-      grupo = suyos;
-      p.setProperty('VOZ_SEC_COLA', JSON.stringify(cola.filter(function (x) { return x.tel !== tel; })));
+      /* Un envío confirmado no espera y va solo: su sí no vale para lo demás (envioconfirma.js). Lo demás se junta por
+         clase: lo pedido en un turno con Juan (con sus palabras) aparte de lo que se dejó antes (encargo después, vigilancias). */
+      var envios = suyos.filter(function (x) { return x.envio; });
+      if (envios.length) grupo = envios;
+      else {
+        /* Si el último pedido de esa persona es muy reciente, puede seguir en la llamada: se espera a la próxima pasada. */
+        if (Date.now() - Math.max.apply(null, suyos.map(function (x) { return x.t; })) < 40000) return;
+        var deVoz = vozSecDeVoz_(suyos[0]);
+        grupo = suyos.filter(function (x) { return vozSecDeVoz_(x) === deVoz; });
+      }
+      p.setProperty('VOZ_SEC_COLA', JSON.stringify(cola.filter(function (x) { return grupo.indexOf(x) < 0; })));
     } finally { soltar(); }
     var adm = adminPorTel_(grupo[0].tel); if (!adm) continue;
-    grupo.forEach(function (x) { if (x.largo) { var t = CacheService.getScriptCache().get(x.largo); if (t) x.pedido = t; } });   // el pedido completo (vozSecEncolar_)
+    grupo.forEach(function (x) {
+      if (x.largo) { var t = CacheService.getScriptCache().get(x.largo); if (t) x.pedido = t; }   // el pedido completo (vozSecEncolar_)
+      if (x.juan_k) { x.juan = CacheService.getScriptCache().get(x.juan_k) || ''; }                 // sus palabras completas (si se perdieron: no hay sí)
+    });
+    /* La guardia de envíos (envioconfirma.js): con lo que dijo Juan en el turno que lo pidió; un envío confirmado, con su
+       confirmación. Sin palabras de Juan (lo que se dejó antes), como siempre. */
+    var fondo = grupo[0].envio ? grupo.map(function (x) { return x.pedido; }) : vozSecDeVoz_(grupo[0]) ? grupo.map(function (x) { return x.juan; }) : null;
     var pedido = grupo.length === 1 ? grupo[0].pedido : 'Me pediste varias cosas en la misma llamada; resuélvelas juntas y respóndeme en un solo mensaje:\n' + grupo.map(function (x, i) { return (i + 1) + ') ' + x.pedido; }).join('\n');
     var r, orbs = grupo.map(function (x) { return x.orb; }).filter(Boolean), tIni = Date.now();
     ORBITA_ACTUAL_ = { email: adm.email, ids: orbs };   // el paso de cada herramienta va a su anillo (orbita.js)
@@ -1247,18 +1269,21 @@ function vozSecProcesar_() {
       var previos = opFilas_(adm.email, 20);
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
       AGENTE_CONF_ = grupo.some(function (x) { return x.conf; });
-      try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; }
+      if (fondo) envioFondoPoner_(fondo);
+      try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos por aquí?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { ORBITA_ACTUAL_ = null; }
     try { if (grupo.some(function (x) { return x.envio; })) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
     /* Una sola salida (segundoplano.js): anillo, tarjeta y notificación que no se pierde; a otro administrador, su WhatsApp. */
-    try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni }); }
+    try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni, sin_si: r && r.sin_si }); }
     catch (e) { console.error('spSalida_: ' + (e.stack || e)); }
     finally { SP_SALIDA_ = null; }
   }
 }
+/* ¿Lo pidió en un turno con Juan delante (trae sus palabras para el juez de envíos)? */
+function vozSecDeVoz_(x) { return !!x && (x.juan !== undefined || !!x.juan_k); }
 /* Terminó algo de segundo plano. Solo avisa si necesita algo de él (retomar.js): entonces queda como tema por retomar,
    llega la notificación a la app y el resultado por escrito a WhatsApp. Si solo confirma algo hecho, queda en el chat. */
 function vozSecAvisar_(tel, adm, r, pedido, orbs) {

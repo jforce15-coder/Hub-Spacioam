@@ -29,11 +29,13 @@ function caja(o) {
   const cola = [], pend = [];
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, Date,
-    vozSecEncolar_: (tel, pedido, conf) => { if (o.encolarFalla) throw new Error('sin cola'); cola.push({ tel, pedido, conf }); return { ok: true, en_proceso: true }; },
+    vozSecEncolar_: (tel, pedido, conf, envio, juan) => { if (o.encolarFalla) throw new Error('sin cola'); cola.push({ tel, pedido, conf, juan }); return { ok: true, en_proceso: true }; },
     pendAvisar_: (adm, t, x) => { pend.push({ t, x }); return true; }
   };
   vm.createContext(ctx);
   vm.runInContext(CANDADO_ + leer('guardia.js'), ctx, { filename: 'guardia.js' });
+  if (!o.sinJuez) { vm.runInContext(leer('enviodirecto.js'), ctx, { filename: 'enviodirecto.js' }); vm.runInContext(leer('envioconfirma.js'), ctx, { filename: 'envioconfirma.js' }); }   // el juez de envíos
+  if (o.leer) ctx.envioLlamadaLeer_ = o.leer;
   return { X: ctx, cola, pend };
 }
 const U = (s, m) => ({ role: 'user', time_in_call_secs: s, message: m });
@@ -144,7 +146,7 @@ const LLAMADA = [
 { const VOZ = leer('voz.js');
   const pc = (/\nfunction vozPostCall_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0];
   ok(/if \(admC\) \{ try \{ guardiaAlColgar_\(admC, tel, d\.transcript, convEL\)/.test(pc), 'vozPostCall_ corre la guardia con un administrador');
-  const enc = (/\nfunction vozSecEncolar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0], pro = (/\nfunction vozSecProcesar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0];
+  const enc = (/\nfunction vozSecEncolar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0], pro = (/\nfunction vozSecProcesar_\([^)]*\) \{[\s\S]*?\n\}/.exec(VOZ) || [''])[0] + '\n' + (/\nfunction vozSecDeVoz_\([^\n]*/.exec(VOZ) || [''])[0];
   /* Encolar y procesar un pedido largo con dobles: la propiedad lleva 3000 caracteres y la caché el pedido completo. */
   const props = {}, cache = {}, hechos = [];
   const ctx = { console: { log() {}, error() {} }, JSON, Math, String, Number, Object, Array, Date,
@@ -153,7 +155,8 @@ const LLAMADA = [
     ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ after: () => ({ create() {} }) }) }) },
     vozColaLock_: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }), adminPorTel_: () => ADM, orbitaEmpieza_: () => '', vozTrabajando_() {},
     opFilas_: () => [], opGuardar_: () => ({ id: 1 }), opAgente_: (adm, pedido) => { hechos.push(pedido); return { respuesta: 'ok', hechas: [] }; },
-    chatTurnoCerrar_: () => ({}), orbitaTermina_() {}, vozEnvioFallo_() {}, vozSecAvisar_() {}, AGENTE_CONF_: false, ORBITA_ACTUAL_: null };
+    chatTurnoCerrar_: () => ({}), orbitaTermina_() {}, vozEnvioFallo_() {}, vozSecAvisar_() {}, AGENTE_CONF_: false, ORBITA_ACTUAL_: null,
+    envioFondoPoner_: () => true, envioFondoCerrar_: r => r, spSalida_() {} };
   vm.createContext(ctx); vm.runInContext(CANDADO_ + enc + pro, ctx);
   const largo = 'Pedido de una llamada: ' + DICTADO + DICTADO;
   ctx.vozSecEncolar_('50255550100', largo, false);
@@ -162,6 +165,39 @@ const LLAMADA = [
   enCola[0].t -= 60000; props.VOZ_SEC_COLA = JSON.stringify(enCola);
   ctx.vozSecProcesar_();
   ok(hechos.length === 1 && hechos[0] === largo, 'la secretaria recibe el pedido completo, no el recorte');
+}
+
+/* 10 · Guardia de envíos (25-nov-2026): lo que se pide al colgar sale a terceros solo con el sí de Juan justo antes del
+   «me encargo» (el juez de envioconfirma.js sobre la transcripción); sin sí, va igual pero solo con borrador. */
+{ const juezDe = t => { const { X } = caja(); const g = X.guardiaSinPedir_(t); return g ? X.guardiaJuez_(t, g) : null; };
+  { const { X, cola, pend } = caja();
+    ok(X.guardiaAlColgar_(ADM, '50255550100', LLAMADA, 'c10') === true && cola.length === 1, '10 · la llamada del 19-nov (un dictado, sin orden de enviar) se pide igual');
+    const c0 = cola[0] || {};
+    ok(!X.envioTurnoConfirma_(c0.juan).ok && /No le escribas a nadie/.test(c0.pedido) && /¿Lo envío\?/.test(c0.pedido), '10 · sin su sí: el pedido lleva sus palabras para el juez (no confirman) y «déjalo como borrador»');
+    ok(pend.length === 1 && /no sale nada sin tu sí/.test(pend[0].t), '10 · su aviso dice que lo que haya que mandar queda como borrador');
+  }
+  { const { X, cola } = caja();
+    const t = [U(3, 'Mándale a recepción de Brunelo que llego tarde.'), A(6, 'Me encargo, te aviso cuando salga.')];
+    ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c10b') === true && cola[0].juan === 'Mándale a recepción de Brunelo que llego tarde.' && X.envioTurnoConfirma_(cola[0].juan).ok && !/No le escribas/.test(cola[0].pedido), '10 · la orden de enviar justo antes del «me encargo»: va con su sí');
+  }
+  ok(juezDe([A(1, 'Este es el borrador para Rosa. ¿Lo envío?'), U(4, 'Sí, mándalo'), A(6, 'Listo, me encargo.')]).ok, '10 · «Sí, mándalo» justo antes del «me encargo»: sí');
+  ok(!juezDe([U(3, 'Busca el anuncio de Apple.'), A(5, 'Te mando opciones en un rato.'), U(8, 'Perfecto, gracias.'), A(10, 'Me encargo.')]).ok, '10 · «Perfecto, gracias» a un «te mando opciones» es asentir, no su sí a un envío');
+  { const { X, cola } = caja(); X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Busca el anuncio de Apple.'), A(5, 'Ya está.'), U(8, 'Perfecto, gracias.'), A(10, 'Me encargo.')], 'c10p');
+    ok(cola.length === 1 && cola[0].juan === '' && /No le escribas a nadie/.test(cola[0].pedido), '10 · y al encolar no viaja ese «Perfecto» (el juez de después lo tomaría por sí): vacío, no hay sí'); }
+  ok(juezDe([A(1, 'Le escribo a Flor que ya está el pago, ¿se lo mando?'), U(4, 'Ok'), A(6, 'Me encargo.')]).ok, '10 · «Ok» a «¿se lo mando?»: sí');
+  ok(!juezDe([U(3, '¿Le escribiste a Rosa?'), A(6, 'Todavía no, me encargo de escribirle.')]).ok, '10 · una pregunta de estado antes del «me encargo»: no hay sí (el caso del 25-nov)');
+  ok(!juezDe([U(3, 'Escríbele a Rosa que devuelva la tarjeta.'), A(5, '¿Le digo también lo del depósito?'), A(7, 'Me encargo.')]).ok, '10 · Alma preguntó algo y Juan no contestó: no hay sí');
+  ok(!juezDe([U(3, 'Mándale a recepción que llego tarde.'), A(6, 'Me encargo.'), U(20, '¿Y lo de Rosa, le escribiste?'), A(24, 'Te lo mando en un rato.')]).ok, '10 · dos compromisos y uno sin sí: el grupo no sale (el sí de uno no vale para el otro)');
+  { const { X, cola, pend } = caja({ leer: () => null });
+    ok(X.guardiaAlColgar_(ADM, '50255550100', [], 'conv_x') === false && !cola.length && !pend.length, '10 · sin transcripción (ni en el aviso ni al pedirla): no se pide nada (falla cerrado)');
+  }
+  { let leida = ''; const { X, cola } = caja({ leer: c => { leida = c; return [U(3, 'Dile a Flor que ya está el pago.'), A(5, 'Me encargo.')]; } });
+    ok(X.guardiaAlColgar_(ADM, '50255550100', null, 'conv_y') === true && leida === 'conv_y' && X.envioTurnoConfirma_(cola[0].juan).ok, '10 · si el aviso de ElevenLabs no trae la transcripción, se lee (envioLlamadaLeer_) y se juzga igual');
+  }
+  { const { X } = caja({ sinJuez: true }); const g = X.guardiaSinPedir_([U(3, 'Dile a Flor que ya está el pago.'), A(5, 'Me encargo.')]);
+    ok(!X.guardiaJuez_([U(3, 'Dile a Flor que ya está el pago.'), A(5, 'Me encargo.')], g).ok, '10 · sin el juez de envíos cargado: no hay sí (falla cerrado)');
+  }
+  ok(/function guardiaJuez_/.test(leer('guardia.js')) && /hasta = tr\.slice\(0, g\.dichos\[k\]\.i\), j = envioJuzgarTr_\(hasta/.test(leer('guardia.js')), '10 · el juez lee la llamada hasta cada compromiso (envioJuzgarTr_, el mismo de enviar_confirmado)');
 }
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }

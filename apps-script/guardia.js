@@ -106,7 +106,7 @@ function guardiaSinPedir_(transcript) {
     var juan = guardiaPalabras_(mios.map(function (x) { return tr[x].message; }).join(' '));
     if (pedidos.some(function (p) { return p.i > usuario && guardiaMismoTema_(juan, p.args); })) return;   // b) lo pidió más tarde
     mios.forEach(function (x) { turnos[x] = 1; });
-    dichos.push({ seg: Number(m.time_in_call_secs || 0), dicho: String(m.message).trim().replace(/\s+/g, ' ').slice(0, 160) });
+    dichos.push({ i: i, seg: Number(m.time_in_call_secs || 0), dicho: String(m.message).trim().replace(/\s+/g, ' ').slice(0, 160) });
   });
   if (!dichos.length) return null;
   var palabras = Object.keys(turnos).map(Number).sort(function (a, b) { return a - b; })
@@ -116,18 +116,49 @@ function guardiaSinPedir_(transcript) {
   return { dichos: dichos, palabras: palabras };
 }
 
+/* ═══ Guardia de envíos en el «me encargo» (25-nov-2026, envioconfirma.js) ═══════════════════════════════════════════════
+   Lo que se pide al colgar corre sin Juan delante: si ahí hay que escribirle a alguien (huésped, equipo, terceros), sale
+   solo si en la transcripción, justo antes de cada «me encargo», Juan dijo sí o dio la orden de enviar (el mismo juez:
+   envioJuzgarTr_ sobre la llamada hasta ese compromiso). Si no, el pedido va igual (buscar, anotar, guardar el dictado),
+   pero lo que iba a salir queda como borrador y su aviso le pregunta «¿Lo envío?». Si no se puede leer la llamada (ni la
+   trae el aviso de ElevenLabs ni se puede pedir: envioLlamadaLeer_), no se pide nada: falla cerrado. En conferencia puede
+   hablar otra persona y la transcripción no dice quién (envioconfirma.js, MODO CONFERENCIA). */
+/* Un «sí», «ok» o «perfecto» corto solo es su sí si contesta a Alma preguntándole si lo manda («¿Lo envío?»); si no, es
+   asentir («Perfecto, gracias» a «te mando opciones»). La orden de enviar («dile a…») vale sola. */
+var GUARDIA_PIDE_SI_RE_ = /¿[^¿?]*(?:env[ií]|mand|escrib|dig[oa]|avis|confirm)[^¿?]*\?/i;
+function guardiaJuez_(tr, g) {
+  var juan = [];
+  if (typeof envioJuzgarTr_ !== 'function') return { ok: false, por: 'sin el juez de envíos', juan: '' };
+  for (var k = 0; k < g.dichos.length; k++) {
+    var hasta = tr.slice(0, g.dichos[k].i), j = envioJuzgarTr_(hasta, '', '');
+    if (j.ok && j.por === 'sí' && !(typeof envioEsOrden_ === 'function' && envioEsOrden_(j.texto))) {
+      var a = hasta.length - 1; while (a >= 0 && !(hasta[a] && hasta[a].role === 'agent' && String(hasta[a].message || '').trim())) a--;
+      if (a < 0 || !GUARDIA_PIDE_SI_RE_.test(String(hasta[a].message))) j = { ok: false, por: 'su «sí» no contestaba un «¿Lo envío?»', texto: j.texto };
+    }
+    if (!j.ok) return { ok: false, por: j.por || 'no hay sí', juan: String(j.texto || '') };
+    juan.push(j.texto);
+  }
+  return { ok: !!juan.length, por: juan.length ? '' : 'sin compromisos', juan: juan.join('\n') };
+}
 /* Al colgar (voz.js, vozPostCall_), con un administrador: pide lo que la voz dijo que haría y no pidió, y avisa a Juan. */
 function guardiaAlColgar_(adm, tel, transcript, convId) {
   if (!adm || !tel) return false;
-  var g = guardiaSinPedir_(transcript); if (!g) return false;
+  var tr = Array.isArray(transcript) && transcript.length ? transcript : (typeof envioLlamadaLeer_ === 'function' ? envioLlamadaLeer_(convId) : null);
+  if (!tr) return false;   // sin la llamada no hay compromiso que leer ni sí que buscar
+  var g = guardiaSinPedir_(tr); if (!g) return false;
+  var juez = guardiaJuez_(tr, g);
   var pedido = 'Pedido de una llamada que no había salido (al colgar vi que te dije que lo hacía y no lo pedí a mi sistema). ' +
-    'Hazlo ahora. Mis palabras, tal cual, son la referencia (si dicté un texto, guárdalo completo, sin resumir):\n\n' + g.palabras;
-  var r = null; try { r = vozSecEncolar_(tel, pedido, false); } catch (e) { console.error('guardiaAlColgar_ encolar: ' + e); }
+    'Hazlo ahora. Mis palabras, tal cual, son la referencia (si dicté un texto, guárdalo completo, sin resumir)' +
+    (juez.ok ? '' : '. No le escribas a nadie: si había que mandarle algo a alguien, déjalo como borrador y pregúntame «¿Lo envío?»') + ':\n\n' + g.palabras;
+  /* Sus palabras para el juez: las de justo antes del compromiso (con su sí) o las que no confirman (sin sí: borrador). */
+  var juan = juez.ok ? juez.juan : (typeof envioTurnoConfirma_ === 'function' && !envioTurnoConfirma_(juez.juan).ok ? juez.juan : '');   // sin sí: nunca un texto que el juez tomaría por sí («Perfecto»)
+  var r = null; try { r = vozSecEncolar_(tel, pedido, false, false, juan); } catch (e) { console.error('guardiaAlColgar_ encolar: ' + e); }
   var salio = !!(r && r.ok);
   var aviso = salio
-    ? 'Esto no había salido de la llamada: te dije «' + g.dichos[0].dicho + '» y no lo pedí. Ya lo mandé con tus palabras; el resultado te llega aquí.'
+    ? 'Esto no había salido de la llamada: te dije «' + g.dichos[0].dicho + '» y no lo pedí. Ya lo mandé con tus palabras; el resultado te llega aquí.' +
+      (juez.ok ? '' : ' Si hay que escribirle a alguien, te dejo el borrador: no sale nada sin tu sí.')
     : 'Esto no había salido de la llamada: te dije «' + g.dichos[0].dicho + '» y no lo pedí. Tampoco pude mandarlo ahora; aquí están tus palabras para pedirlo otra vez.';
   try { pendAvisar_(adm, aviso + '\n\nLo que dijiste:\n«' + g.palabras + '»', { origen: 'segundo_plano', tipo: salio ? 'aviso' : 'atencion', pedido: 'llamada ' + String(convId || ''), fallo: salio ? '' : 'no se pudo encolar' }); } catch (e) { console.error('guardiaAlColgar_ aviso: ' + e); }
-  console.log('guardiaAlColgar_: ' + convId + ' · ' + g.dichos.length + ' compromiso(s) sin pedir → ' + (salio ? 'pedido' : 'falló'));
+  console.log('guardiaAlColgar_: ' + convId + ' · ' + g.dichos.length + ' compromiso(s) sin pedir → ' + (salio ? 'pedido' : 'falló') + ' · envíos: ' + (juez.ok ? 'con su sí' : 'solo borrador (' + juez.por + ')'));
   return salio;
 }

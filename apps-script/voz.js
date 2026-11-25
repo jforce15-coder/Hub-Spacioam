@@ -1118,13 +1118,26 @@ function vozEnviarConfirmado_(b) {
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
-  /* Freno de duplicado (#979): el mismo envío pedido otra vez en 10 min (otra llamada, o el «sí» repetido) no sale dos veces. */
-  var dup = vozEnvioRepetido_(tel, pedido);
+  /* Freno de duplicado (#979): el mismo envío pedido otra vez en 10 min (otra llamada, o el «sí» repetido) no sale dos veces.
+     Aquí solo se mira: se anota al encolar, para que un envío frenado por falta del sí pueda salir con el sí siguiente. */
+  var dup = vozEnvioRepetido_(tel, pedido, true);
   if (dup) return { ok: true, en_camino: true, duplicado: true, resultado: 'YA VA EN CAMINO: ese mismo envío lo pediste hace ' + dup.min + ' min y no lo mando otra vez. Di solo «Ese ya va en camino» (nunca «enviado» ni «listo»). Si Juan quiere que salga de nuevo, que lo pida con «otra vez».' };
+  /* Guardia de envíos (envioconfirma.js): sale solo si lo último que dijo Juan en la llamada es un sí o la orden de enviar.
+     Lo decide la transcripción, no el modelo de voz. Si no se puede leer, no sale (falla cerrado). */
+  var juez = envioLlamadaJuzgar_(b.conv_id, 'enviar_confirmado', pedido, true);
+  if (!juez.ok) return vozEnvioSinSi_(adm, pedido, juez);
+  vozEnvioRepetido_(tel, pedido);
   var conf = false; try { conf = vozEsConferencia_(b.conv_id); } catch (e) {}
   /* «Envíaselo»: vale como el sí de un borrador pendiente (EQUIPO_SI_RE_) y como orden de envío directo (enviodirecto.js). */
   vozSecEncolar_(tel, VOZ_ENVIO_PREFIJO_ + pedido, conf, true);
   return { ok: true, en_camino: true, resultado: 'EN CAMINO (todavía no salió): si aún no lo dijiste, di solo «Lo estoy enviando» y sigue con Juan. No digas «enviado» ni «listo». Si falla, a Juan le llega un aviso.' };
+}
+/* Sin el sí de Juan en la llamada: no se encola nada; el texto queda en su chat como borrador y la voz le pregunta. */
+function vozEnvioSinSi_(adm, pedido, juez) {
+  console.log('vozEnviarConfirmado_: frenado (' + juez.por + ')' + (juez.texto ? ' · Juan: ' + String(juez.texto).slice(0, 120) : ''));
+  try { opGuardar_(adm, 'alma', 'llamada', 'Borrador sin enviar (en la llamada faltó tu sí): ' + pedido + '\n¿Lo envío?'); } catch (e) { console.error('vozEnvioSinSi_: ' + e); }
+  return { ok: false, enviado: false, sin_si: true, por: juez.por,
+    error: 'NO SE ENVIÓ: falta el sí de Juan (' + juez.por + '). Pregúntale. Si ya dijiste «Lo estoy enviando», corrígete: «Todavía no lo mandé». Dile en una frase a quién va y qué dice, y pregúntale «¿Lo envío?». Solo con su sí vuelve a llamar enviar_confirmado. Nunca digas que salió.' };
 }
 /* ═══ Freno de duplicado de enviar_confirmado (Juan, 22-nov-2026, #979) ═══
    22-nov 11:36 y 11:38 UTC: Juan pidió el mismo mensaje al mismo huésped en dos llamadas seguidas y enviar_confirmado lo
@@ -1157,8 +1170,8 @@ function vozEnvioMarcas_(t) {
   });
   return Object.keys(out);
 }
-/* { min } si ese administrador ya pidió un envío igual en los últimos 10 min; si no, lo anota y devuelve null. */
-function vozEnvioRepetido_(tel, pedido) {
+/* { min } si ese administrador ya pidió un envío igual en los últimos 10 min; si no, lo anota (salvo soloMirar) y devuelve null. */
+function vozEnvioRepetido_(tel, pedido, soloMirar) {
   var c = CacheService.getScriptCache(), k = 'VOZ_ENVIOS_' + String(tel).slice(-8), ahora = Date.now(), l = [];
   try { l = JSON.parse(c.get(k) || '[]') || []; } catch (e) {}
   l = l.filter(function (x) { return x && ahora - x.t < VOZ_ENVIO_DUP_MS_; });
@@ -1166,6 +1179,7 @@ function vozEnvioRepetido_(tel, pedido) {
     var igual = l.filter(function (x) { return vozEnvioParecido_(x.p, pedido) >= VOZ_ENVIO_DUP_PARECIDO_; })[0];
     if (igual) return { min: Math.max(1, Math.round((ahora - igual.t) / 60000)) };
   }
+  if (soloMirar) return null;
   l.push({ t: ahora, p: String(pedido).slice(0, 600) });
   try { c.put(k, JSON.stringify(l.slice(-10)), Math.ceil(VOZ_ENVIO_DUP_MS_ / 1000)); } catch (e) { console.error('vozEnvioRepetido_: ' + e); }
   return null;

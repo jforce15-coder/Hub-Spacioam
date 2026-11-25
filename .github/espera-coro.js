@@ -69,7 +69,7 @@ function caja() {
     CFG: { TZ: 'America/Guatemala' }
   };
   vm.createContext(ctx);
-  ['candado.js', 'prometer.js', 'enviodirecto.js', 'voz.js', 'claudio.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['candado.js', 'prometer.js', 'enviodirecto.js', 'envioconfirma.js', 'voz.js', 'claudio.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   /* dobles de lo que vive en otros archivos */
   Object.assign(ctx, {
     normTel_: t => String(t || '').replace(/\D/g, ''), adminPorTel_: t => (t === '50255550000' ? { email: 'juan@x.test', nombre: 'Juan', principal: true } : null),
@@ -80,6 +80,8 @@ function caja() {
     vozMostrarEnChat_: () => ({ type: 'client', name: 'mostrar_en_chat' }), vozNivelWeebo_: () => ({ type: 'client', name: 'nivel_weebo' }),
     vozMostrarGif_: () => ({ type: 'client', name: 'mostrar_gif' }), vozMostrarTarjetaClub_: () => ({ type: 'client', name: 'mostrar_tarjeta_club' }),
     vozHablarConClaudio_: () => ({ type: 'client', name: 'hablar_con_claudio' }), vozPasarAMaricarmen_: () => ({ type: 'client', name: 'pasar_a_maricarmen' }),
+    /* La guardia de envíos lee la llamada (envioconfirma.js): aquí Juan acaba de decir que sí. */
+    envioLlamadaLeer_: () => [{ role: 'agent', message: '¿Lo envío?' }, { role: 'user', message: 'Sí, mándalo' }],
     vozManosHerramientas_: () => [], vozAnilloHerramientas_: () => [], guiaHerramienta_: () => [], vozGuiaHerramientas_: () => []
   });
   return ctx;
@@ -154,5 +156,18 @@ function caja() {
   const t1 = 'el check-in es a las 3 de la tarde y el código llega por la mañana';
   ok(c.vozEnvioParecido_('A Gabriel: ' + t1, 'A Santiago: ' + t1) === 0, 'el mismo texto largo a otra persona (otro nombre) no se frena');
   ok(c.vozEnvioParecido_('A la huésped del 1104: ' + t1, 'A la huésped del 1106: ' + t1) === 0, 'ni a otro apartamento');
+}
+{
+  /* Guardia de envíos en la llamada (envioconfirma.js): sin el sí de Juan en la transcripción no se encola nada, y el sí
+     siguiente sí sale (el intento frenado no cuenta como duplicado). */
+  const c = caja(), J = '50255550000', cola = () => JSON.parse(c.props.VOZ_SEC_COLA || '[]'), P = 'A la huésped del 1104: el check-in es a las 3 de la tarde';
+  c.envioLlamadaLeer_ = () => [{ role: 'agent', message: 'Borrador listo. ¿Lo envío?' }, { role: 'user', message: '¿Qué pasó con el mensaje de la huésped?' }];
+  const no = c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P });
+  ok(no.ok === false && no.sin_si && /falta el sí de Juan/.test(no.error) && cola().length === 0 && c.triggers.length === 0, 'una pregunta de Juan: no se encola nada y la voz oye «no se envió: falta el sí de Juan»');
+  c.envioLlamadaLeer_ = () => null;
+  ok(c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P }).ok === false && cola().length === 0, 'sin poder leer la llamada: no se encola nada (falla cerrado)');
+  c.envioLlamadaLeer_ = () => [{ role: 'agent', message: '¿Lo envío?' }, { role: 'user', message: 'Sí, envíalo' }];
+  const si = c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P });
+  ok(si.ok && si.en_camino && !si.duplicado && cola().length === 1, 'con su sí, el mismo envío sale (el intento frenado no era duplicado)');
 }
 process.exit(fallo);

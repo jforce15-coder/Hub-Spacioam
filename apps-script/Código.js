@@ -5563,6 +5563,9 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   /* Hay un borrador para Claude esperando su sí y este mensaje lo responde («mándalo», «agrégale…», «no lo envíes»):
      se resuelve aquí, sin la IA, en cualquier canal (chat.js). */
   try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
+  /* En vivo (turnovivo.js): «¿qué pasó con X?», «¿le escribiste?» con los hechos, y el «sí» al único borrador que Alma acaba
+     de preguntar, sin el modelo ni el segundo plano. */
+  try { const vv = agPrep_('vivo', () => vivoTurno_(adm, yo, texto, canal)); if (vv) return vv; } catch (e) { console.error('vivoTurno_: ' + (e.stack || e)); }
   let notaSoc = ''; try { notaSoc = agPrep_('socio', () => socioDatosEnMensaje_(adm, texto)); } catch (e) { console.error('socioDatosEnMensaje_: ' + e); }   // números de socios: a su ficha al llegar (sociosmi.js)
   /* «¿Cómo va X?» (#583 T1.4): pregunta de estado, con lo que ya se sabe de X; no va a Claude (orbita.js). Que es una
      pregunta de estado se sabe siempre (sin leer nada); buscar X en la órbita es opcional con plazo (estado_busca). */

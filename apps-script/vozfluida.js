@@ -117,6 +117,11 @@ function calleRapidaNucleo_(ses, b) {
   /* «¿Alguna noticia?» con algo por detrás (o el mismo pedido otra vez): su estado, sin IA y sin otro trabajo (segundoplano.js). */
   var spE = null; if (!b.especulativo) { try { spE = spEstado_(adm, texto); } catch (e) { console.error('spEstado_: ' + e); } } paso('estado');
   if (spE) { guardar(adm, texto, spE.hablar); return fin({ ok: true, hablar: spE.hablar }, 'estado de segundo plano'); }
+  /* En vivo (turnovivo.js): el estado de un envío o un tema con hechos, ya; el «sí» a un borrador y la respuesta a lo que Alma
+     acaba de preguntar pasan directo a la secretaria (el modelo rápido no tiene con qué y se comía hasta 16 s). */
+  var vq = null; if (!b.especulativo) { try { vq = vivoRapida_(adm, texto); } catch (e) { console.error('vivoRapida_: ' + e); } } paso('vivo');
+  if (vq && vq.pasar) return pasar('hacer', vq.por, true);
+  if (vq && vq.hablar) { guardar(adm, texto, vq.hablar); return fin({ ok: true, hablar: vq.hablar }, 'en vivo: ' + vq.por); }
   var camino = fluidaDecide_(texto); paso('decide');
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */
@@ -278,7 +283,9 @@ function fluidaMedir_(b) {
   var textos = (Array.isArray(b.textos) && b.textos.length ? b.textos : ['probando', '¿Cómo va todo?']).slice(0, 4);
   var out = textos.map(function (t, i) {
     if (i) PETICION_T0_ = Date.now();   // cada vuelta mide desde su inicio
-    var r = calleRapida_({ email: adm.email }, { texto: String(t).slice(0, 300), especulativo: true, t_envio: i ? 0 : b.t_envio });
+    /* vivo (turnovivo.js): como un turno real pero sin guardar (guardar_aparte): mide el estado con hechos y lo que pasa
+       directo a la secretaria. Nada se envía desde aquí (el sí solo «pasa»). */
+    var r = calleRapida_({ email: adm.email }, b.vivo ? { texto: String(t).slice(0, 300), guardar_aparte: true } : { texto: String(t).slice(0, 300), especulativo: true, t_envio: i ? 0 : b.t_envio });
     return { texto_largo: String(t).length, via: r.ms && r.ms.via, pasar: !!r.pasar, hablo: !!r.hablar, ms: r.ms };
   });
   return { ok: true, medidas: out };

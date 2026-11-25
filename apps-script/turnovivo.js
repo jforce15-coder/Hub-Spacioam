@@ -1,0 +1,161 @@
+/* ═══ TURNO EN VIVO: lo que Juan pregunta o contesta en la conversación se responde ahí (Juan, 25-nov-2026) ══════════════
+   «Le pregunté varias veces a Alma por un mensaje que le había pedido. Me anunció que lo había mandado, pero cuando le
+   pregunté no pudo responder. Me decía que estaba en eso, pero jamás me dio una respuesta.»
+   Lo que pasó (25-nov, 12:28–12:33 UTC, conferencia con la voz local): los cuatro turnos («escríbele al huésped…», la
+   respuesta a «¿Qué le digo?», «¿le escribiste?» y «¿Qué pasó con «…»?») pasaron a segundo plano sin una sola vuelta del
+   modelo (voz_traza: vueltas 0; el plazo de 15 s menos la reserva dejaba ~7 s y lo de antes del modelo se comía 2-5 s).
+   Cada uno contestó «Sigo en eso; te aviso al terminar» y su respuesta llegó 30 a 70 s después por el aviso, que la app
+   no dice mientras la llamada sigue abierta. Una pregunta de estado era otro trabajo de segundo plano que respondía lo
+   mismo que ya se sabía (un borrador esperando su sí).
+   Ahora, antes del modelo (opProcesar_ y la respuesta rápida, calleRapida):
+     · ESTADO (vivoEstado_): «¿Qué pasó con «X»?», «¿le escribiste?», «¿ya salió?», «¿cómo va…?» se contestan al instante
+       con los hechos: el borrador que espera su sí (con a quién va y, en el chat, el texto), el envío que sí salió (de las
+       acciones del chat: hechas, no lo que dijo el modelo) o lo que sigue en curso (el anillo). «Sigo en eso» solo si de
+       verdad hay algo en curso. Si no hay un hecho que contar, sigue el camino de siempre.
+     · EL SÍ (vivoSi_): «sí», «mándalo», «envíalo» justo después de que Alma preguntó «¿Lo envío?» por el ÚNICO borrador que
+       espera: sale ese borrador en el mismo turno con la herramienta de siempre (enviar_a_huesped o escribir_a_equipo, con
+       su guardia, envioconfirma.js), sin el modelo, y se dice si salió.
+     · LA RESPUESTA A ALMA (vivoRespondeAlma_): si Alma acaba de preguntar algo («¿Qué le digo a …?»), la respuesta rápida no
+       la intenta (no tiene con qué) y pasa directo a la secretaria, que con la voz local tiene su plazo largo (calle.js,
+       CALLE_PLAZO_LOCAL_): así se contesta en línea y no en segundo plano.
+   Check con dobles: .github/turno-vivo.js. */
+
+var VIVO_PREGUNTA_MIN_ = 15;   // el «sí» vale para el borrador si Alma lo preguntó en estos minutos
+var VIVO_RESPONDE_MIN_ = 5;    // «responde a Alma»: Alma preguntó en estos minutos
+var VIVO_ENVIOS_H_ = 12;       // los envíos que se cuentan como hechos: de estas horas
+var VIVO_ESTADO_RE_ = /(?:^|[^a-záéíóúñ])(?:qu[eé] pas[oó]|c[oó]mo va|en qu[eé] (?:estado|qued[oó]|va)|le (?:escribiste|mandaste|enviaste|respondiste|contestaste|dijiste|avisaste)|ya (?:le )?(?:escribiste|mandaste|enviaste|respondiste|contestaste|sali[oó])|(?:se|lo|la) (?:envi[oó]|mand[oó]|enviaste|mandaste)|qu[eé] se hizo|sali[oó] el mensaje)(?![a-záéíóúñ])/i;
+var VIVO_ALMA_PIDE_SI_RE_ = /lo env[ií]o|lo mando|se lo (?:mando|env[ií]o)|espera tu s[ií]|lo mandamos|lo enviamos/i;
+var VIVO_VACIAS_ = {}; ('alma que con del los las una uno para por pase paso como esta este eso esto cuentame cuenta estado quedo hizo hiciste ' +
+  'escribiste mandaste enviaste respondiste mensaje mensajes huesped huespeda pendiente envio enviar salio salida pedido tema sobre').split(' ').forEach(function (w) { VIVO_VACIAS_[w] = 1; });
+
+function vivoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function vivoPalabras_(t) { return vivoNorm_(t).split(' ').filter(function (w) { return w.length >= 4 && !VIVO_VACIAS_[w]; }); }
+/* Una palabra del sujeto está en el texto (al inicio de una palabra) o, si es larga, sus 4 primeras letras (el dictado
+   escribe «Bonavides» por «Bonadiez»). */
+function vivoCoincide_(pal, texto) {
+  var n = ' ' + vivoNorm_(texto) + ' ';
+  return pal.some(function (w) { return n.indexOf(' ' + w) >= 0 || (w.length >= 6 && n.indexOf(' ' + w.slice(0, 4)) >= 0); });
+}
+/* ¿Pregunta por un mensaje (y no por otra cosa)? Solo entonces cuenta el borrador que espera o lo último que salió. */
+var VIVO_SOBRE_ENVIO_RE_ = /\b(?:mensaje|mensajes|escrib\w*|mand\w*|envi\w*|borrador|respond\w*|contest\w*|dij\w*|avis\w*|whatsapp|correo)\b/;
+function vivoNombre1_(para) { return String(para || '').split(/[ ,(]/)[0] || 'esa persona'; }
+function vivoHace_(ts) { var m = Math.max(1, Math.round((Date.now() - Number(ts || Date.now())) / 60000)); return m < 60 ? 'hace ' + m + (m === 1 ? ' minuto' : ' minutos') : 'hace ' + Math.round(m / 60) + (m < 90 ? ' hora' : ' horas'); }
+
+/* ¿Es una pregunta de estado (y no trae una orden)? Pura. */
+function vivoPideEstado_(texto) {
+  var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || '');
+  if (!p || p.split(/\s+/).length > 30 || !VIVO_ESTADO_RE_.test(p)) return false;
+  return !(typeof envioTurnoConfirma_ === 'function' && envioTurnoConfirma_(p).ok);
+}
+/* Los borradores que esperan su sí (huésped, consulta, equipo): { tipo, para, propiedad, texto }. */
+function vivoBorradores_(adm) {
+  var l = [];
+  try { var r = reservaBorradorPendiente_(adm); if (r && r.texto) l.push({ tipo: 'huesped', para: r.huesped || 'el huésped', propiedad: r.propiedad || '', texto: r.texto }); } catch (e) {}
+  try { var q = consultaPendiente_(adm); if (q && q.texto && !(l[0] && l[0].texto === q.texto)) l.push({ tipo: 'consulta', para: 'la consulta', propiedad: '', texto: q.texto }); } catch (e) {}
+  try { var e = equipoBorradorPendiente_(adm); if (e && e.texto) l.push({ tipo: 'equipo', para: (e.destinos || []).map(function (d) { return d.nombre; }).join(' y ') || 'el contacto', propiedad: e.propiedad || '', texto: e.texto }); } catch (x) {}
+  return l;
+}
+/* Los envíos que SÍ salieron (acciones del chat, sin error), de las últimas horas: { para, resumen, ts }. */
+function vivoEnvios_(filas) {
+  var desde = Date.now() - VIVO_ENVIOS_H_ * 3600000, out = [];
+  (filas || []).forEach(function (m) {
+    if (!m || m.de !== 'alma' || !(new Date(m.ts).getTime() >= desde)) return;
+    (m.acciones || []).forEach(function (a) {
+      var r = String((a && a.resumen) || ''); if (!a || a.error || !(a.tipo === 'mensaje' || /^(Mensaje al huésped|WhatsApp a)/.test(r))) return;
+      var partes = r.split(' · '), para = a.nombre || (/^WhatsApp a /.test(r) ? partes[0].replace(/^WhatsApp a /, '') : String(partes[1] || '').split(',')[0]);
+      out.push({ para: String(para || '').trim(), resumen: r, ts: new Date(m.ts).getTime() });
+    });
+  });
+  return out;
+}
+/* La pregunta de estado contestada con hechos → { hablar (voz), texto (chat), por } o null (sigue el camino de siempre). */
+function vivoEstado_(adm, texto, o) {
+  o = o || {};
+  if (!adm || !adm.email || !vivoPideEstado_(texto)) return null;
+  var p = fluidaPedido_(texto), sujeto = (String(p).match(/«([^»]{2,120})»/) || [])[1] || (typeof temaNombreCorto_ === 'function' ? temaNombreCorto_(p, 8, 80) : p);
+  var pal = vivoPalabras_(sujeto), B = vivoBorradores_(adm), filas = [];
+  try { filas = o.filas || opFilas_(adm.email, 80); } catch (e) {}
+  var E = vivoEnvios_(filas), eM = E.filter(function (x) { return pal.length && vivoCoincide_(pal, x.resumen); });
+  var sobreEnvio = VIVO_SOBRE_ENVIO_RE_.test(vivoNorm_(p.replace(/«[^»]*»/g, ' ')));
+  var bM = B.filter(function (b) { return pal.length && vivoCoincide_(pal, b.para + ' ' + b.propiedad + ' ' + b.texto); });
+  if (!bM.length && B.length === 1 && !eM.length && sobreEnvio) bM = B;   // pregunta por un mensaje y solo uno espera su sí: se dice con a quién va
+  if (bM.length) {
+    var b = bM[0], prop = b.propiedad ? ' (' + b.propiedad + ')' : '';
+    return { por: 'borrador esperando su sí', hablar: 'Todavía no salió: el mensaje para ' + vivoNombre1_(b.para) + ' espera tu sí. ¿Lo envío?',
+      texto: 'Todavía no salió. El mensaje para ' + b.para + prop + ' espera tu sí:\n\n«' + String(b.texto).slice(0, 900) + '»\n\n¿Lo envío?' };
+  }
+  if (eM.length) {
+    var x = eM[eM.length - 1];
+    return { por: 'envío hecho', hablar: 'Sí, le salió a ' + vivoNombre1_(x.para) + ' ' + vivoHace_(x.ts) + '.', texto: 'Sí, salió ' + vivoHace_(x.ts) + ': ' + x.resumen };
+  }
+  var C = []; try { C = spEnCurso_(adm); } catch (e) {}
+  var cM = C.filter(function (c) { return !pal.length || vivoCoincide_(pal, (c.nombre || '') + ' ' + (c.pedido || c.texto || '')); });
+  if (cM.length) {
+    var c = cM[cM.length - 1], paso = String(c.paso || '').toLowerCase(); if (!paso || paso === 'en fila') paso = 'empezando';
+    var h = 'Sigo con ' + (spNombreCorto_(c.nombre) || 'eso') + ': voy ' + paso + '. Te aviso apenas esté.';
+    return { por: 'en curso', hablar: h, texto: h };
+  }
+  if (!pal.length && E.length && sobreEnvio) {   // «¿le escribiste?» a secas y lo último que salió
+    var u = E[E.length - 1];
+    return { por: 'último envío', hablar: 'Lo último que salió fue para ' + vivoNombre1_(u.para) + ', ' + vivoHace_(u.ts) + '.', texto: 'Lo último que salió, ' + vivoHace_(u.ts) + ': ' + u.resumen };
+  }
+  return null;
+}
+/* La última pregunta de Alma en la conversación (caché de la voz rápida; si no, la hoja): { texto, ts } o null. */
+function vivoUltimaAlma_(adm, filas) {
+  var l = filas; if (!l) { try { l = fluidaHistoria_(adm); } catch (e) { l = []; } }
+  for (var i = (l || []).length - 1; i >= 0; i--) if (l[i] && l[i].de === 'alma') return { texto: String(l[i].texto || ''), ts: new Date(l[i].ts).getTime() || 0 };
+  return null;
+}
+/* ¿Es el sí al único borrador que Alma acaba de preguntar? → el borrador o null. */
+function vivoSiBorrador_(adm, texto, filas) {
+  var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || '');
+  if (!envioEsSi_(p)) return null;
+  var B = vivoBorradores_(adm); if (B.length !== 1) return null;
+  var u = vivoUltimaAlma_(adm, filas);
+  if (!u || Date.now() - u.ts > VIVO_PREGUNTA_MIN_ * 60000 || !VIVO_ALMA_PIDE_SI_RE_.test(u.texto)) return null;
+  return B[0];
+}
+/* El sí: sale ESE borrador con la herramienta de siempre (y su guardia), sin el modelo. → { hablar, texto, hechas, por } */
+function vivoSi_(adm, texto, canal, filas) {
+  var b = vivoSiBorrador_(adm, texto, filas); if (!b) return null;
+  var antes = { t: AGENTE_TEXTO_, c: AGENTE_CANAL_, e: ENVIO_TURNO_ }, ctx = { hechas: [], llamadas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, r = null;
+  AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = canal; ENVIO_TURNO_ = String(texto || '');
+  try { r = agEjecutar_(adm, b.tipo === 'equipo' ? 'escribir_a_equipo' : 'enviar_a_huesped', { confirmado: true }, ctx); }
+  catch (e) { console.error('vivoSi_: ' + (e.stack || e)); r = { error: String(e.message || e).slice(0, 160) }; }
+  finally { AGENTE_TEXTO_ = antes.t; AGENTE_CANAL_ = antes.c; ENVIO_TURNO_ = antes.e; }
+  var salio = ctx.hechas.filter(function (h) { return h && h.tipo === 'mensaje' && !h.error; }).length > 0;
+  var malo = ctx.hechas.filter(function (h) { return h && h.error; })[0];
+  var nom = vivoNombre1_(b.para);
+  if (salio) return { por: 'sí a un borrador', hechas: ctx.hechas, hablar: 'Listo, salió a ' + nom + '.', texto: 'Listo, salió a ' + b.para + '.' };
+  var porque = (malo && malo.error) || (r && (r.error || r.nota)) || 'no se envió';
+  return { por: 'sí a un borrador (no salió)', hechas: ctx.hechas, hablar: 'No salió el mensaje para ' + nom + '. ' + String(porque).split(/[.:]/)[0] + '.', texto: 'No salió el mensaje para ' + b.para + ': ' + String(porque).slice(0, 300) };
+}
+/* ¿Contesta a lo que Alma acaba de preguntar? (no es otra pregunta ni un sí a un borrador) */
+var VIVO_CIERRE_RE_ = /^(?:y\s+)?(?:algo\s+m[aá]s|necesitas\s+algo(?:\s+m[aá]s)?|te\s+ayudo\s+con\s+algo(?:\s+m[aá]s)?|qu[eé]\s+m[aá]s|en\s+qu[eé]\s+(?:m[aá]s\s+)?te\s+ayudo)/i;
+function vivoRespondeAlma_(adm, texto) {
+  var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || ''); if (!p || /[¿?]/.test(p)) return false;
+  var u = vivoUltimaAlma_(adm); if (!u || Date.now() - u.ts > VIVO_RESPONDE_MIN_ * 60000) return false;
+  var t = u.texto.replace(/\[\[[^\]]*\]\]/g, '').trim(); if (!/\?$/.test(t)) return false;
+  var q = (t.match(/¿([^¿]*)\?$/) || [])[1] || '';
+  return !VIVO_CIERRE_RE_.test(q.trim());   // «¿Algo más?» no es una pregunta que pida un dato
+}
+
+/* opProcesar_ (antes del modelo): el estado o el sí, guardados en el chat. → { ok, yo, alma, hablar, vivo } o null. */
+function vivoTurno_(adm, yo, texto, canal) {
+  if (canal !== 'calle' && canal !== 'app' && canal !== 'hub') return null;
+  var filas = null; try { filas = opFilas_(adm.email, 80).filter(function (m) { return !yo || m.id !== yo.id; }); } catch (e) {}
+  var v = vivoSi_(adm, texto, canal, filas) || vivoEstado_(adm, texto, { filas: filas });
+  if (!v) return null;
+  var alma = opGuardar_(adm, 'alma', canal, canal === 'calle' ? v.hablar : v.texto, v.hechas || []);
+  return { ok: true, yo: yo, alma: alma, hablar: v.hablar, vivo: v.por };
+}
+/* La respuesta rápida (calleRapida): el estado se dice ya; el sí y la respuesta a Alma pasan sin intentar el modelo rápido.
+   → { hablar, por } · { pasar: true, por } · null */
+function vivoRapida_(adm, texto) {
+  try { if (vivoSiBorrador_(adm, texto)) return { pasar: true, por: 'sí a un borrador' }; } catch (e) { console.error('vivoRapida_ sí: ' + e); }
+  var v = null; try { v = vivoEstado_(adm, texto); } catch (e) { console.error('vivoRapida_ estado: ' + e); }
+  if (v) return { hablar: v.hablar, por: v.por };
+  try { if (vivoRespondeAlma_(adm, texto)) return { pasar: true, por: 'responde a Alma' }; } catch (e) {}
+  return null;
+}

@@ -1096,7 +1096,7 @@ function agPrepFin_(x) {
    acción registrada, y AG_HECHAS_REGLA_ le dice que eso es real: no lo desmiente; si duda del estado, lo mira con una
    herramienta. Check: .github/alma-no-se-desdice.js. */
 var AG_HECHAS_ETIQUETA_ = '[Hecho con herramienta en ese turno: ';
-var AG_HECHAS_REGLA_ = '\n\nLO QUE YA HICISTE: en la conversación, tus respuestas pueden terminar con «' + AG_HECHAS_ETIQUETA_ + '…]» o «[No se pudo en ese turno: …]». Son acciones registradas por el sistema, no palabras tuyas: lo «hecho» SÍ quedó hecho. Nunca digas que no lo hiciste ni te retractes de eso; si te preguntan su estado o dudas, revísalo con una herramienta y di lo que devuelva. La regla de no decir «listo» sin herramienta es solo para lo de este turno.';
+var AG_HECHAS_REGLA_ = '\n\nLO QUE YA HICISTE: en la conversación, tus respuestas pueden terminar con «' + AG_HECHAS_ETIQUETA_ + '…]» o «[No se pudo en ese turno: …]». Son acciones registradas por el sistema, no palabras tuyas: lo «hecho» SÍ quedó hecho. Nunca digas que no lo hiciste ni te retractes de eso; si te preguntan su estado o dudas, revísalo con una herramienta y di lo que devuelva. La regla de no decir «listo» sin herramienta es solo para lo de este turno. Un pedido que «quedó pedido» (para Claudio, al equipo, en segundo plano) está pedido, NO terminado: si te preguntan si ya está listo, no digas «quedó» ni «listo»; mira su estado con una herramienta.';
 function agHechasHistorial_(acciones) {
   var l = (acciones || []).filter(function (a) { return a && (a.resumen || a.texto); }).slice(0, 6);
   if (!l.length) return '';

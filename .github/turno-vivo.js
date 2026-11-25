@@ -7,6 +7,9 @@
    3. La respuesta a lo que Alma acaba de preguntar pasa directo a la secretaria.
    4. Cableado: opProcesar_ y calleRapida antes del modelo; la voz local con su plazo largo; el Modo calle con 15 s.
    5. El chat pinta lo que termina en segundo plano (la vigía de js/sa-chat.js).
+   6. «¿Lo tienes listo?» por un pedido para Claudio (guardia 25-nov-2026, el reporte de Mónaco): su estado real, nunca
+      «quedó» si sigue en curso. */
+/* (sigue la cabecera)
    node .github/turno-vivo.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -25,6 +28,7 @@ function caja(o) {
     temaNombreCorto_: t => String(t || '').replace(/^.*?(?:con|a|al)\s+/i, '').slice(0, 80),
     reservaBorradorPendiente_: () => o.reserva || null, consultaPendiente_: () => null, equipoBorradorPendiente_: () => o.equipo || null,
     opFilas_: () => o.filas || [], fluidaHistoria_: () => o.historia || [], spEnCurso_: () => o.curso || [],
+    microAbiertos_: () => o.micros || [], MICRO_ESTADOS_: { trabajo: 'en trabajo', pregunta: 'Claude pregunta', listo: 'listo para unir', unido: 'unido', cerrado: 'cerrado' },
     spNombreCorto_: n => String(n || '').toLowerCase(), epiSnap_: () => ({}),
     guardados: [], opGuardar_: function (adm, de, canal, texto, acc) { ctx.guardados.push({ de, canal, texto, acc }); return { id: 'op' + ctx.guardados.length, texto }; },
     agEjecutar_: function (adm, nombre, inp, cx) { ctx.llamadas.push({ nombre, inp, turno: ctx.AGENTE_TEXTO_, freno: ctx.envioFreno_(adm) }); (o.hechas || []).forEach(h => cx.hechas.push(h)); return o.res || { ok: true }; },
@@ -126,5 +130,36 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
   ok(!SAChat.vigiaSigue({ id: 'op4', de: 'alma', canal: 'llamada', ts: new Date().toISOString(), texto: 'Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.' }, desde), 'la frase de «sigue por detrás» no es la respuesta');
   const src = fs.readFileSync(path.join(RAIZ, 'js', 'sa-chat.js'), 'utf8');
   ok(/if \(r\.seguira\) vigilar\(\);/.test(src) && /VIG_SIGUE_RE\.test\(texto\)\) vigilar\(\)/.test(src), 'la vigía arranca con seguira (chat) y con la frase dicha por voz');
+}
+/* ── 6. El pedido para Claudio: «¿lo tienes listo?» (guardia 25-nov-2026, 15:58 UTC: «También quedó» sin estar listo) ── */
+{
+  const MONACO = 'Alma te había pedido un documento de Mónaco, lo tienes listo';
+  [MONACO, '¿Ya está el reporte de Mónaco?', '¿Ya lo terminaste?', '¿Tienes listo lo de Mónaco?', '¿Está listo el reporte de Mónaco?'].forEach(t => {
+    const c = caja(); ok(c.vivoPideEstado_(t), 'pregunta de estado: «' + t + '»');
+  });
+  ['Listo, gracias', 'Ya está bien así, gracias Alma', 'Cuando lo tengas listo mándamelo por WhatsApp', 'Pídele a Claudio el reporte de Mónaco'].forEach(t => {
+    const c = caja(); ok(!c.vivoPideEstado_(t), 'no es pregunta de estado: «' + t + '»');
+  });
+  const conv = [{ de: 'alma', ts: hace(7), texto: 'Listo, quedó pedido.', acciones: [{ tipo: 'claude', resumen: 'Pedido para Claudio · Revisar y terminar el reporte de Mónaco', error: '' }] }];
+  const micro = e => ({ id: 'mp1', nombre: 'Reporte de Mónaco', estado: e, actualizado: Date.now() - 7 * MIN, ultima_pregunta: '¿En PDF o en Word?', ajustes: [{ de: 'juan', texto: 'Revisar y terminar el reporte de Mónaco y mandármelo por WhatsApp' }] });
+  const otro = { id: 'mp0', nombre: 'Cocina 1104', estado: 'unido', actualizado: Date.now() - MIN, ajustes: [{ de: 'juan', texto: 'Documento de la cocina' }] };
+  let c = caja({ filas: conv, micros: [otro, micro('en trabajo')] });
+  let v = c.vivoEstado_(JUAN, MONACO + '\n(Nota de la app: Modo conferencia…)');
+  ok(v && /^Todavía no está/.test(v.hablar) && /Mónaco/.test(v.hablar) && !/qued[oó]|listo/i.test(v.hablar.replace(/Te aviso apenas quede/, '')), 'el caso exacto: sigue con Claudio → «Todavía no está…», nunca «También quedó»: ' + (v && v.hablar));
+  const r = c.vivoRapida_(JUAN, MONACO);
+  ok(r && r.hablar && /^Todavía no está/.test(r.hablar), 'y la respuesta rápida de la voz local lo dice ya, sin el modelo');
+  const t = c.vivoTurno_(JUAN, { id: 'yo1' }, MONACO, 'calle');
+  ok(t && t.vivo === 'pedido para Claudio en curso' && c.guardados.length === 1 && /^Todavía no está/.test(c.guardados[0].texto), 'opProcesar_ (calle): se guarda el hecho en el chat');
+  c = caja({ micros: [micro('Claude pregunta')] });
+  v = c.vivoEstado_(JUAN, MONACO);
+  ok(v && /Todavía no está/.test(v.hablar) && /pregunta/.test(v.hablar) && /PDF o en Word/.test(v.texto), 'con una pregunta de Claudio: «Todavía no» y la pregunta en el chat');
+  c = caja({ micros: [micro('listo para unir')] });
+  v = c.vivoEstado_(JUAN, MONACO);
+  ok(v && /^Casi/.test(v.hablar) && !/^Sí/.test(v.hablar), 'por unir: «Casi», todavía no «quedó»');
+  c = caja({ micros: [micro('cerrado')] });
+  v = c.vivoEstado_(JUAN, MONACO);
+  ok(v && /^Sí, ya quedó «Reporte de Mónaco»/.test(v.hablar), 'terminado de verdad (respondido): ahora sí «ya quedó»');
+  c = caja({ micros: [otro] });
+  ok(c.vivoEstado_(JUAN, MONACO) === null, 'sin un pedido que coincida (solo una palabra suelta del pedido de otro): no inventa, sigue el camino de siempre');
 }
 process.exit(fallo);

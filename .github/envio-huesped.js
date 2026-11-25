@@ -75,7 +75,7 @@ function caja(opc) {
     vozWebTel_: () => '', adminPorTel_: () => null
   };
   vm.createContext(ctx);
-  ['buscar.js', 'enviohuesped.js', 'codigoaviso.js', 'agente.js', 'salidahuesped.js'].forEach((f) => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['buscar.js', 'enviohuesped.js', 'codigoaviso.js', 'envioconfirma.js', 'agente.js', 'salidahuesped.js'].forEach((f) => vm.runInContext(leer(f), ctx, { filename: f }));
   vm.runInContext(['hosp_', 'hubResponder_'].map(sacar).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   Object.assign(ctx, { avisos, filasSet, logs });
   return { X: ctx, cache, posts, gets, upserts, inbox };
@@ -127,8 +127,11 @@ const MSG = 'Hola Oscar, sin ningún problema: puedes salir más tarde.\n\nPara 
 { const { X, posts } = caja();
   turno(X, 'escríbele a Oscar'); X.agEjecutar_(ADM, 'enviar_a_huesped', { huesped: 'Oscar', propiedad: 'Brunelo 1808', texto: MSG, canal: 'plataforma', borrador: true }, ctxH());
   turno(X, 'mejor a Estrella');
+  const r0 = X.agEjecutar_(ADM, 'enviar_a_huesped', { huesped: 'Estrella', propiedad: 'Ignacio 1206', texto: 'Hola Estrella', canal: 'plataforma', confirmado: true }, ctxH());
+  ok(!posts.length && r0.falta_confirmar && /Estrella/.test(r0.borrador.para), '4 · «mejor a Estrella» no es un sí (envioconfirma.js): queda el borrador para Estrella, nada sale');
+  turno(X, 'mándaselo mejor a Estrella');
   const r = X.agEjecutar_(ADM, 'enviar_a_huesped', { huesped: 'Estrella', propiedad: 'Ignacio 1206', texto: 'Hola Estrella', canal: 'plataforma', confirmado: true }, ctxH());
-  ok(posts.length === 1 && posts[0].url.indexOf(UUID_ESTRELLA) > 0 && X.reservaBorradorPendiente_(ADM), '4 · nombra a Estrella: sale a Estrella y el borrador de Oscar sigue esperando');
+  ok(posts.length === 1 && posts[0].url.indexOf(UUID_ESTRELLA) > 0, '4 · con la orden que nombra a Estrella: sale a Estrella, no al borrador de Oscar');
 }
 /* 5 · Hospitable con error: reintento y error real */
 { const { X, posts } = caja({ respuestasPost: [[429, {}], [429, {}], [429, {}]] });

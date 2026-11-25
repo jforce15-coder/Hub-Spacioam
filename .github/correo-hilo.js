@@ -136,7 +136,7 @@ function bandejaConOriginal() {
   c.ctx.AGENTE_TEXTO_ = 'Juan en otro turno'; c.R('correoResponder_', { email: 'otra@ejemplo.test' }, { buscar: 'Estado de cuenta', texto: 'Otro texto que Juan no vio.', confirmado: true });
   ok(nada(), 'el borrador de una persona no lo confirma otra');
   const src = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8');
-  ok(/T\('responder_correo'/.test(src) && /case 'responder_correo'[\s\S]{0,200}esAdminPrincipal_[\s\S]{0,120}correoResponder_\(adm, Object\.assign\(\{\}, inp, \{ directo: typeof envioDirecto_ === 'function' && envioDirecto_\(adm\) \}\)\)/.test(src), 'agente.js: responder_correo existe, solo para Juan y pasa si su orden ya es el sí');
+  ok(/T\('responder_correo'/.test(src) && /case 'responder_correo'[\s\S]{0,200}esAdminPrincipal_[\s\S]{0,320}correoResponder_\(adm, Object\.assign\(\{\}, inp, \{ directo: !frenoR && typeof envioDirecto_ === 'function' && envioDirecto_\(adm\) \}, frenoR \? \{ confirmado: false \} : \{\}\)\)/.test(src), 'agente.js: responder_correo existe, solo para Juan y pasa si su orden ya es el sí');
 }
 /* ── 4b. La orden de Juan ya es su sí (17-nov-2026, enviodirecto.js): directo = true sale en la primera llamada ── */
 {

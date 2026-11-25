@@ -570,6 +570,9 @@ jobs:
       - name: Envío directo, la orden de Juan de responder o enviar un mensaje ya es su sí; si pide verlo antes, o Alma adivinó a quién, sigue el borrador (dobles)
         # 17-nov-2026 (#633): «cuando Juan dé la instrucción de responder o enviar un mensaje, enviarlo directamente, sin preguntar ¿lo envío?».
         run: node .github/envio-directo.js apps-script
+      - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
+        # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
+        run: node .github/envio-confirma.js apps-script
       - name: Espera de Alma, tecleo para lo corto y coro de espera pasados 2,5 s; envío confirmado de fondo, sin tecleo, «lo estoy enviando» y aviso si falla (dobles)
         # 17-nov-2026 (Juan): «el typing es mientras se procesa; el eco es el sonido de espera» y «después de confirmado el envío, ya no typing».
         run: node .github/espera-coro.js apps-script

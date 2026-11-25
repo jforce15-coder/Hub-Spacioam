@@ -679,6 +679,17 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       /* Sin código (o con un código que no está en la bandeja): la reserva se busca aquí por huésped, propiedad y apartamento,
          en la misma vuelta. Si hay duda, no se envía nada y vuelven las opciones para preguntar. */
       var rid2 = '', elegida = null, turnoA = String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || '');
+      /* Sale solo con el sí de ESTE turno o la orden de enviar; una pregunta («¿qué pasó?», «cuéntame») nunca (envioconfirma.js). */
+      var frenoH = envioFreno_(adm);
+      if (frenoH) {
+        var confF = inp.confirmado === true; inp.confirmado = false;
+        if (confF || !String(inp.texto || '').trim()) {   // quería confirmar el borrador que espera: sigue esperando, igual (no se reescribe)
+          var pendF = reservaBorradorPendiente_(adm), pendQ = consultaPendiente_(adm);
+          if (pendF && !reservaBorradorCoincide_(pendF, inp)) pendF = null;   // nombra a otra persona: su propio borrador, abajo
+          if (!pendF && pendQ && (!(inp.huesped || inp.propiedad || inp.codigo) || String(inp.codigo || '') === String(pendQ.conv_id))) pendF = pendQ;
+          if (pendF || !String(inp.texto || '').trim()) return pendF ? { ok: true, falta_confirmar: true, borrador: { para: pendF.huesped || '', propiedad: pendF.propiedad || '', codigo: pendF.codigo || pendF.conv_id || '', texto: pendF.texto }, nota: envioFrenoNota_(frenoH) } : { error: 'NO SE ENVIÓ: ' + frenoH + '.' };
+        }
+      }
       /* «Sí» a un borrador de reserva (enviohuesped.js): sale a la reserva exacta del borrador, sin volver a buscar por
          nombre (7-nov: el «Si» de Juan para Oscar no encontró su reserva). El sí tiene que llegar en otro mensaje. */
       var pendR = inp.confirmado === true && inp.borrador !== true ? reservaBorradorPendiente_(adm) : null;
@@ -699,7 +710,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       /* Una consulta (inq:) es un tercero sin reserva: sale solo con el sí de Juan en otro turno (consultas.js). El borrador
          se ve en la tarjeta de la llamada cuando se puede (tarjeta.js). */
       /* La orden de Juan en este mensaje ya es su sí (enviodirecto.js): sale sin borrador, salvo si Alma adivinó a quién. */
-      var directoH = typeof envioDirecto_ === 'function' && envioDirecto_(adm) && !(elegida && elegida.elegida_por);
+      var directoH = typeof envioDirecto_ === 'function' && envioDirecto_(adm) && !(elegida && elegida.elegida_por) && !frenoH;
       if (/^inq:/.test(rid2)) {
         var ibC = hubInbox_().filter(function (x) { return x.conv_id === rid2; })[0] || { conv_id: rid2 };
         var fichaC = elegida && elegida.tipo === 'consulta' ? elegida : consultaFicha_(ibC);
@@ -712,6 +723,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var porRec = elegida && elegida.elegida_por ? elegida.elegida_por : '';
       if (porRec && inp.confirmado !== true && String(inp.texto || '').trim()) inp.borrador = true;
       if (directoH && inp.borrador === true && !porRec) inp.borrador = false;
+      if (frenoH && inp.borrador !== true) inp.borrador = true;   // sin su sí: queda el borrador (envioconfirma.js)
       /* Borrador para Juan: se guarda con su reserva y no sale. */
       if (inp.borrador === true && !/^inq:/.test(rid2)) {
         if (!String(inp.texto || '').trim()) return { error: 'Falta el texto del borrador.' };
@@ -719,7 +731,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
         var bR = reservaBorradorGuardar_(adm, fB, pulirMsgHuesped_(inp.texto, inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma'), inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma');
         ctx.borrador = { para: bR.huesped, texto: bR.texto };   // «Listo» sobre un borrador → «Todavía no salió» (prometer.js)
         return { ok: true, falta_confirmar: true, borrador: { para: bR.huesped, propiedad: bR.propiedad, codigo: bR.codigo, texto: bR.texto },
-          nota: (porRec ? porRec + ' ' : '') + 'Todavía NO salió. Muéstrale a Juan el borrador y a quién va; con su sí, enviar_a_huesped con confirmado = true (sale a esta misma reserva).' };
+          nota: (porRec ? porRec + ' ' : '') + (frenoH ? envioFrenoNota_(frenoH) + ' ' : '') + 'Todavía NO salió. Muéstrale a Juan el borrador y a quién va; con su sí, enviar_a_huesped con confirmado = true (sale a esta misma reserva).' };
       }
       var quien = 'ALMA · pedido de ' + adm.nombre;
       inp.texto = pulirMsgHuesped_(inp.texto, inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma');
@@ -738,9 +750,10 @@ function agEjecutar_(adm, nombre, inp, ctx) {
          fichas o a quien le escribí en 30 días, siempre con su fuente. Varias personas posibles: no sale y Alma pregunta solo
          cuál (13-nov: el nombre parecido llevaba a otro apartamento del edificio; antes, «El único Mayorga…» inventado).
          Borrador (#583 T4): se guarda con su destinatario y el «sí» siguiente sale a ESE mismo número, con ese texto. */
-      var pendE = equipoBorradorPendiente_(adm), destE = null, turnoE = String(AGENTE_TEXTO_ || ''), siE = equipoBorradorEsSi_(pendE, inp);
+      var frenoEq = envioFreno_(adm), confE = inp.confirmado === true; if (frenoEq) inp.confirmado = false;   // sin su sí o su orden en este turno, no sale (envioconfirma.js)
+      var pendE = equipoBorradorPendiente_(adm), destE = null, turnoE = String(AGENTE_TEXTO_ || ''), siE = !frenoEq && equipoBorradorEsSi_(pendE, inp);
       if (siE) { destE = pendE.destinos; inp.texto = pendE.texto; inp.propiedad = inp.propiedad || pendE.propiedad; inp.al_responder = inp.al_responder || pendE.al_responder; destinoAnotar_(ctx, destE); }
-      else if (inp.confirmado === true && pendE && pendE.turno === turnoE) return { ok: true, falta_confirmar: true, decir: equipoBorradorDecir_(pendE), nota: 'Todavía NO salió: el sí tiene que llegar en un mensaje nuevo de Juan, después de ver el borrador.' };
+      else if (confE && pendE && (frenoEq || pendE.turno === turnoE)) return { ok: true, falta_confirmar: true, decir: equipoBorradorDecir_(pendE), nota: frenoEq ? envioFrenoNota_(frenoEq) : 'Todavía NO salió: el sí tiene que llegar en un mensaje nuevo de Juan, después de ver el borrador.' };
       else { var dE = destinoElegir_(inp, ctx, ''); if (dE.error) return dE; destE = dE.destinos; }
       if (!String(inp.texto || '').trim()) return { error: 'Falta el texto del mensaje.' };
       if (destE.length === 1 && destE[0].rol === 'socio' && !inp.propiedad) inp.propiedad = destE[0].propiedad;   // la plantilla para socios lo usa
@@ -748,10 +761,11 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (normTel_(inp.numero || '') && inp.propiedad && SOCIO_MI_PALABRAS_.test(String(inp.persona || '') + ' ' + String(inp.texto || '').slice(0, 200))) { try { socioGuardarFicha_(inp.numero, String(inp.persona || '').replace(SOCIO_MI_PALABRAS_, '').replace(/\b(de|del)\b.*$/i, '').replace(/[,;·\s-]+$/, '').trim(), inp.propiedad, 'lo dio ' + ((adm && adm.nombre) || 'el administrador')); } catch (e) { console.error('socioGuardarFicha_: ' + e); } }
       for (var iE = 0; iE < destE.length; iE++) { var bS = socioSoloPrincipal_(adm, destE[iE].tel); if (bS) return { error: bS }; }   // a un socio solo le escribe el administrador principal (socios.js)
       if (inp.borrador === true && !siE && typeof envioDirecto_ === 'function' && envioDirecto_(adm)) inp.borrador = false;   // la orden de Juan ya es su sí (enviodirecto.js)
+      if (frenoEq && inp.borrador !== true) inp.borrador = true;   // sin su sí: queda el borrador (envioconfirma.js)
       if (inp.borrador === true) {
         var bE = equipoBorradorGuardar_(adm, destE, inp.texto, { propiedad: inp.propiedad || '', al_responder: inp.al_responder || '' });
         ctx.borrador = { para: destE.map(function (c) { return c.nombre; }).join(' y '), texto: bE.texto };
-        return { ok: true, falta_confirmar: true, para: destE.map(destinoPublico_), texto: bE.texto, decir: equipoBorradorDecir_(bE), nota: 'Todavía NO salió. Muéstrale «decir» y el texto tal cual; con su sí, escribir_a_equipo con confirmado = true (sale a ese mismo número).' };
+        return { ok: true, falta_confirmar: true, para: destE.map(destinoPublico_), texto: bE.texto, decir: equipoBorradorDecir_(bE), nota: (frenoEq ? envioFrenoNota_(frenoEq) + ' ' : '') + 'Todavía NO salió. Muéstrale «decir» y el texto tal cual; con su sí, escribir_a_equipo con confirmado = true (sale a ese mismo número).' };
       }
       var enviarE = function (p) {
         var cE = CacheService.getScriptCache(), kE = 'agwa_' + fin8_(p.tel);
@@ -822,6 +836,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rC;
     }
     case 'encargar_conversacion': {
+      var frenoC = envioFrenoPregunta_(); if (frenoC) return { ok: false, falta_confirmar: true, error: 'NO SALIÓ: ' + frenoC + '. Pregúntale si quiere que le escriba.' };   // envioconfirma.js
       var dC = destinoElegir_({ persona: inp.persona }, ctx, '', { uno: true }); if (dC.error) return dC;   // destino.js (#583 T3): con su fuente
       var pe = dC.destinos[0];
       var bSE = socioSoloPrincipal_(adm, pe.tel); if (bSE) return { error: bSE };
@@ -950,7 +965,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'responder_correo': {   // correohilo.js: sin el sí de Juan en un mensaje nuevo, solo devuelve el borrador
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan puede pedir que responda correos.' };
-      var rr = correoResponder_(adm, Object.assign({}, inp, { directo: typeof envioDirecto_ === 'function' && envioDirecto_(adm) }));   // la orden de Juan ya es su sí (enviodirecto.js)
+      var frenoR = envioFreno_(adm);   // sin su sí o su orden en este turno, solo el borrador (envioconfirma.js)
+      var rr = correoResponder_(adm, Object.assign({}, inp, { directo: !frenoR && typeof envioDirecto_ === 'function' && envioDirecto_(adm) }, frenoR ? { confirmado: false } : {}));   // la orden de Juan ya es su sí (enviodirecto.js)
       if (rr.enviado) ctx.hechas.push({ tipo: 'correo', resumen: 'Respuesta en el hilo a ' + rr.enviado_a + ' · ' + String(rr.asunto || '').slice(0, 60) });
       return rr;
     }
@@ -958,6 +974,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan puede pedir que mande correos.' };
       var paraC = String(inp.para || '').trim();
       if (!/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/i.test(paraC)) return { error: 'Necesito un correo válido (p. ej. hola@spacioam.com).' };
+      var frenoM = envioFrenoPregunta_(); if (frenoM) return { ok: false, falta_confirmar: true, error: 'NO SALIÓ: ' + frenoM + '. Muéstrale el correo y pregúntale «¿Lo envío?».' };   // envioconfirma.js
       var rc = correoSimple_(paraC, inp.asunto, inp.texto);
       if (rc.ok) ctx.hechas.push({ tipo: 'correo', resumen: 'Correo a ' + paraC + ' · ' + String(inp.asunto || '').slice(0, 60) });
       return rc;

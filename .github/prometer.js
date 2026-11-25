@@ -63,7 +63,7 @@ function caja(o) {
   };
   vm.createContext(ctx);
   vm.runInContext(['telsEnTexto_', 'normTel_', 'telsDe_'].map(n => sacar(COD, n)).join('\n'), ctx, { filename: 'Código.js (extracto)' });
-  ['sociosmi.js', 'destino.js', 'enviohuesped.js', 'agente.js', 'prometer.js', 'estadonoconfirma.js'].concat(o.conOrbita ? ['temas.js', 'orbita.js'] : []).forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['sociosmi.js', 'destino.js', 'enviohuesped.js', 'enviodirecto.js', 'envioconfirma.js', 'agente.js', 'prometer.js', 'estadonoconfirma.js'].concat(o.conOrbita ? ['temas.js', 'orbita.js'] : []).forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { X: ctx, posts, hosp, pend, props, avanzar: ms => { reloj += ms; } };
 }
 const turno = (X, t) => { X.AGENTE_TEXTO_ = t; X.AGENTE_CANAL_ = 'hub'; X.AGENTE_PERMITIDAS_ = null; };
@@ -137,7 +137,7 @@ const nuevo = () => ({ hechas: [], llamadas: [] });
   const T1 = 'Hola, te saluda Alma.\n\nTu código de la puerta es el mismo de ayer.\n\nCualquier cosa, me escribes.';
   const T2 = 'Hola, te saluda Alma. Tu código de la puerta es el mismo de ayer.\nCualquier cosa, me escribes';
   turno(X, 'mándale el código a la huésped'); X.agEjecutar_(ADM, 'enviar_a_huesped', { codigo: UUID, texto: T1, canal: 'plataforma' }, nuevo());
-  avanzar(27 * 60000); turno(X, 'pásame con Claudio');
+  avanzar(27 * 60000); turno(X, 'mándale el código a la huésped');
   const c2 = nuevo(), r2 = X.agEjecutar_(ADM, 'enviar_a_huesped', { codigo: UUID, texto: T2, canal: 'plataforma' }, c2);
   ok(hosp.length === 1 && r2.duplicado && /NO SE ENVIÓ/.test(r2.error), '27 min después, mismo texto con otros saltos de línea: el segundo no sale (16-nov 12:01 y 12:28)');
   ok(c2.duplicado && /ya le salió/.test(X.agCerrarTurno_(ADM, 'Ese mensaje ya le salió antes.', c2).respuesta), 'y decir que ya le había salido no se corrige');

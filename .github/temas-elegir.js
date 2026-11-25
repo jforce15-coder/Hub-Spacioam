@@ -197,7 +197,7 @@ function caja(o) {
   const seg = /if \(ag && ag\.seguira\) \{[\s\S]*?return \{ ok: true, yo: yo, alma: sigue, seguira: true \};/.exec(COD);
   ok(seg && /temaCerrarTurno_\(adm, texto, txtSigue/.test(seg[0]) && /TEMA_ACT_ = null/.test(seg[0]), '5 · opProcesar_ (rama seguira) cierra el turno en su tema antes de devolver');
   const ret = leer('retomar.js');
-  ok(/o\.tema = temaActualId_\(\{ email: o\.email \}\)/.test(sacar(ret, 'vozSeguirGuardar_')) && /temaSumarResultado_\(adm, o\.tema, r\)/.test(sacar(ret, 'vozSeguirPronto')) && /orbitaEmpieza_\(o\.email, o\.pedido, 'segundo_plano', '', o\.orb, o\.tema\)/.test(ret),
+  ok(/o\.tema = temaActualId_\(\{ email: o\.email \}\)/.test(sacar(ret, 'vozSeguirGuardar_')) && /temaSumarResultado_\(adm, o\.tema, r\)/.test(sacar(leer('segundoplano.js'), 'spSalida_')) && /tema: o\.tema/.test(sacar(ret, 'vozSeguirPronto')) && /orbitaEmpieza_\(o\.email, o\.pedido, 'segundo_plano', '', o\.orb, o\.tema\)/.test(ret),
     '5 · vozSeguirGuardar_ guarda el tema y vozSeguirPronto le suma lo que salió');
 }
 

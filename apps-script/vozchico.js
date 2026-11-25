@@ -102,7 +102,7 @@ function vozChicoAmano_(adm) {
       if (b.length < 40) return;
       out.push(b); largo += b.length;
     });
-    var ls = ''; try { ls = typeof amlsBloque_ === 'function' ? amlsBloque_('llegadas y salidas') : ''; } catch (e) {}
+    var ls = ''; try { ls = typeof amlsBloque_ === 'function' ? amlsBloque_('llegadas y salidas de anoche, hoy y mañana') : ''; } catch (e) {}   // con las de anoche («ingresos de anoche», 25-nov-2026)
     if (ls) out.push(ls.replace(/, hace \d+ min/, ''));
     if (!out.length) return '';
     return '\n\nA LA MANO (lo que el Hub dejó preparado, de la hora que dice; si tiene más de 15 min di de cuándo es):\n' + out.join('\n\n');

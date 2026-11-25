@@ -131,13 +131,19 @@ function calle_(ses, b) {
   if (!texto) return { ok: false, error: 'falta el texto', hablar: 'No te escuché bien. ¿Me lo repites?', conversar: false };
   var ms = { ia: 0, n: 0, herr: 0, nh: 0 }, r, tA = Date.now(), out = null;
   var llega = calleLlegadaMedir_(b.t_envio); if (llega != null) ms.llega = llega;   // la llegada real, si la app manda t_envio (vozsecretaria.js)
+  /* Lo que Juan dijo, sin la nota que agrega la app («(Nota de la app: Modo conferencia…)»): la nota no decide la ruta
+     (25-nov-2026: su «contesta solo lo que te piden» mandaba un «revisa…» al completo como «pide hacer algo»). */
+  var dicho = (typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : '') || texto;
   if (!b.aviso_id) {
     /* Hablar con Claudio (solo el principal) y las frases de prueba: sin la IA. */
-    if (calleClaudio_(texto) && esAdminPrincipal_(adm)) out = { ok: true, hablar: CLAUDIO_FRASE_, conversar: true, claudio: true, motivo: texto.slice(0, 300) };
-    else if (guiaPideCamino_(texto)) out = { ok: true, hablar: 'Claro, te guío.', conversar: true };   // Guía de camino: la llamada sigue con guiar_camino (guia.js)
-    else { var ch = calleCharla_(texto); if (ch) { out = { ok: true, hablar: ch, conversar: false }; calleGuardarCharla_(adm, texto, ch); } }
-    if (!out && esAdminPrincipal_(adm) && calleAjusteVoz_(texto)) out = { ok: true, hablar: calleAjusteVozPedir_(adm, texto), conversar: false };   // «Alma, más grave» (guardia 24-nov-2026)
+    if (calleClaudio_(dicho) && esAdminPrincipal_(adm)) out = { ok: true, hablar: CLAUDIO_FRASE_, conversar: true, claudio: true, motivo: texto.slice(0, 300) };
+    else if (guiaPideCamino_(dicho)) out = { ok: true, hablar: 'Claro, te guío.', conversar: true };   // Guía de camino: la llamada sigue con guiar_camino (guia.js)
+    else { var ch = calleCharla_(dicho); if (ch) { out = { ok: true, hablar: ch, conversar: false }; calleGuardarCharla_(adm, texto, ch); } }
+    if (!out && esAdminPrincipal_(adm) && calleAjusteVoz_(dicho)) out = { ok: true, hablar: calleAjusteVozPedir_(adm, dicho), conversar: false };   // «Alma, más grave» (guardia 24-nov-2026)
     if (out) ms.via = 'sin IA';
+    /* «¿Alguna noticia?» mientras algo sigue por detrás, o el mismo pedido otra vez: su estado, sin otro trabajo igual
+       (segundoplano.js; 25-nov-2026 se lanzó un segundo trabajo y los dos tardaron ~5 min). */
+    if (!out) { var spE = null; try { spE = spEstado_(adm, texto); } catch (e) { console.error('spEstado_: ' + e); } if (spE) { out = { ok: true, hablar: spE.hablar, conversar: false, seguira: true }; ms.via = 'estado de segundo plano'; ms.motivo = spE.por; calleGuardarCharla_(adm, texto, spE.hablar); } }
   }
   /* ¿Le contestó el aviso? (Juan, 17-nov-2026, avisorespuesta.js): si lo que se oyó tras el aviso es otra plática o ruido,
      Alma no dice nada. Solo con la app que sabe callar (puede_callar); la de antes diría «Listo.». */
@@ -148,13 +154,14 @@ function calle_(ses, b) {
   }
   if (!out) {
     AGENTE_PLAZO_ = t0 + CALLE_PLAZO_ - calleReserva_(); AGENTE_PEDIDO_ = texto; AGENTE_APP_ = true;   // viene de la app de Alma
+    AGENTE_CONF_ = /\(Nota de la app:[^)]*Modo conferencia/i.test(texto);   // pedido en conferencia: si sigue por detrás, su resultado va al oído como nivel 1 (pendientes.js)
     if (!b.persona && b.alter) b.persona = b.alter;   // la app de Alma manda alter: "maricarmen" (alma-app #109); persona, la de #671
     AGENTE_PLAZO_PRIMERA_ = true; AGENTE_RAPIDO_ = true; AG_MS_ = ms; IDENTIDAD_VOZ_ = typeof identidadVozDe_ === 'function' ? identidadVozDe_(b.persona, adm) : '';   // Maricarmen: su nombre solo en la voz (identidad.js); el plazo también antes de la primera vuelta; el camino rápido de la voz (rapido.js)
     WEEBO_ALTER_ = maricarmenAlter_({ alter: b.persona }, esAdminPrincipal_(adm));   // Maricarmen (maricarmen.js): el alter ego de Alma, Weebo 3
     CALLE_YA_RAPIDA_ = b.aviso_id ? '' : (calleYaRapida_(adm, texto) || (b.ya_rapida ? String(b.ya_rapida).slice(0, 60) : '')); if (CALLE_YA_RAPIDA_) ms.ya_rapida = CALLE_YA_RAPIDA_;   // la respuesta rápida ya lo intentó: no se repite (vozsecretaria.js)
     try { r = b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', []); }
     catch (e) { console.error('calle_: ' + (e.stack || e)); r = { ok: false, error: String(e) }; }
-    finally { AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
+    finally { AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, ms: calleMs_(t0, tA, ms, 0) };
     out = calleRespuesta_(adm, r);
   }
@@ -496,7 +503,8 @@ function avisoNivel_(a, rets, pends) {
    Lo de nivel 3 no pregunta nada. nombre: el de quien la escucha (el primero); sin él, como antes, sin saludo. Sin IA. */
 var AVISO_PALABRAS_ = 42;          // la notificación hablada: toda la información, en unos 15 s
 var AVISO_INICIO_MINUSCULA_ = /^(Ya|No|Un|Una|Unos|Hay|Te|Le|Lo|La|Las|El|Los|Revisé|Uní|Dejé|Terminé|Ojo|Listo|Lista|Tengo|Tenemos|Quedó|Pasó|Sobre|Necesito|Se|Algo|Esto|Me|Mañana|Hoy|Intenté|Hice|Encontré|Pude|Sigo|Falta|Faltan|Llegó|Avisé|Compré|Mandé|Escribí|Tu|Tus|Les|Nadie|Todo|Todavía)(?=[\s,;:.]|$)/;
-function avisoHablarDe_(a, rets, pends, nombre) {
+/* sinPregunta (Juan, 25-nov-2026): en el Modo calle el aviso se dice y sigue, sin esperar respuesta: sin la pregunta final. */
+function avisoHablarDe_(a, rets, pends, nombre, sinPregunta) {
   a = a || {};
   var pd = callePendDeAviso_(pends, a.id), nivel = avisoNivel_(a, rets, pends), importante = nivel <= 2;
   var base = calleLimpiar_((a.texto || (pd && (pd.resumen || pd.titulo)) || '') + (a.voz ? ' ' + a.voz : ''));   // voz: el detalle (avisotexto.js)
@@ -505,7 +513,7 @@ function avisoHablarDe_(a, rets, pends, nombre) {
   var suya = frases.length && esPreg(frases[frases.length - 1]) ? frases[frases.length - 1].trim() : '';   // su propia pregunta, al final
   var cuerpo = frases.filter(function (f) { return !esPreg(f); }).join(' ').trim();
   var resultado = a.resultado && (!importante || a.conferencia);   // si pide algo de él, gana su pregunta (una sola, nunca dos)
-  var cierre = suya || (resultado ? '¿Quieres que te cuente?' : importante ? '¿Lo vemos ahora?' : '');
+  var cierre = sinPregunta ? '' : suya || (resultado ? '¿Quieres que te cuente?' : importante ? '¿Lo vemos ahora?' : '');
   var max = AVISO_PALABRAS_ - (cierre ? cierre.split(/\s+/).length : 0) - 3;
   cuerpo = calleCorto_(cuerpo || (suya ? '' : base), max).replace(/[\s.!?…,;:]+$/, '');
   if (resultado && cuerpo && !/\b(list[oa]s?|termin|qued[oó]|hecho|ya tengo|ya est[aá]|ya te|ya le|un[ií])/i.test(cuerpo)) cuerpo = 'ya terminé lo que me pediste: ' + cuerpo.charAt(0).toLowerCase() + cuerpo.slice(1);

@@ -41,7 +41,7 @@ ok(encolados.length === 1 && /Ajuste de la voz de Alma/.test(encolados[0].t) && 
 ok(/^Copiado/.test(h1) && /Ya está pedido/.test(h2) && h1.split(' ').length <= 12, '2 · al oído, corto: «' + h1 + '» y luego «' + h2 + '» (nunca «toma un rato»)');
 ok(guardadas.length === 4 && guardadas.every(g => g.canal === 'calle' && g.clas.subcategoria === 'Desarrollo'), '2 · queda en el Chat con Alma, en Desarrollo');
 const cal_ = sacar(CAL, 'calle_');
-ok(/esAdminPrincipal_\(adm\) && calleAjusteVoz_\(texto\)/.test(cal_) && cal_.indexOf('calleAjusteVoz_') < cal_.indexOf('opProcesar_'), '2 · calle_ lo atiende antes de la secretaria, solo para el principal');
+ok(/esAdminPrincipal_\(adm\) && calleAjusteVoz_\((?:texto|dicho)\)/.test(cal_) && cal_.indexOf('calleAjusteVoz_') < cal_.indexOf('opProcesar_'), '2 · calle_ lo atiende antes de la secretaria, solo para el principal');
 
 /* 3 · el tema en la voz */
 const TEM = leer('temas.js');

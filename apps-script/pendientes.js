@@ -30,7 +30,14 @@ function pendFilas_(todas) {
 /* ── Entrada 1: cada pedido a Alma (en cola; se clasifica en procesarCola) ── */
 function pendEncolar_(adm, pedido, respuesta, canal, o) {
   if (!adm || !adm.email || !esAdminPrincipal_(adm) || !String(respuesta || '').trim()) return;
-  var soltar = candadoTomar_(5000); if (!soltar) return;
+  /* Con el candado ocupado (procesarCola lo tiene toda su pasada) se esperaba 5 s y el resultado se perdía en silencio
+     (25-nov-2026): ahora se espera más y, si aun así no se puede, lo de segundo plano se arma aquí mismo. */
+  var soltar = candadoTomar_(20000);
+  if (!soltar) {
+    console.error('pendEncolar_: candado ocupado; ' + (canal === 'segundo_plano' ? 'la tarjeta se arma ya' : 'no se encola'));
+    if (canal === 'segundo_plano') { try { spTarjeta_(adm, pedido, String(respuesta), { conf: !!(o && o.conf) }); } catch (e) { console.error('pendEncolar_ directo: ' + e); } }
+    return;
+  }
   try {
     var p = PropertiesService.getScriptProperties(), cola = []; try { cola = JSON.parse(p.getProperty('PEND_COLA') || '[]'); } catch (e) {}
     var x = { email: adm.email, pedido: String(pedido || '').slice(0, 1500), respuesta: String(respuesta).slice(0, 3500), canal: canal || '', t: Date.now() };
@@ -107,24 +114,28 @@ function pendVueloUrl_(v) {
 
 function pendCrear_(adm, c, o) {
   if (!c || c.tipo === 'nada') return null;
-  var it = null;
+  var it = null, av = null;   // av: el aviso que quedó para la app (fila._aviso: spTarjeta_ sabe si hace falta la red)
   /* Lo que necesita a Juan también queda como tema por retomar (Alma empieza por ahí en la próxima llamada). */
   if (c.tipo === 'atencion' && o.push) {
-    try { it = retPoner_(adm, { texto: c.aviso || c.resumen, tema: c.titulo, detalle: o.detalle, importancia: c.importancia, origen: o.origen }); vozAvisoPoner_(adm, c.aviso || c.resumen, it && it.id, Object.assign(o.conf ? { resultado: true, conferencia: true, nivel: 1 } : { resultado: o.origen === 'segundo_plano' }, { pedidos: o.pedidos || [], origen: o.origen || '' })); } catch (e) { console.error('pendCrear_ aviso: ' + e); }
+    try { it = retPoner_(adm, { texto: c.aviso || c.resumen, tema: c.titulo, detalle: o.detalle, importancia: c.importancia, origen: o.origen }); av = vozAvisoPoner_(adm, c.aviso || c.resumen, it && it.id, Object.assign(o.conf ? { resultado: true, conferencia: true, nivel: 1 } : { resultado: o.origen === 'segundo_plano' }, { pedidos: o.pedidos || [], origen: o.origen || '' })); } catch (e) { console.error('pendCrear_ aviso: ' + e); }
   }
   var fila = { id: 'pd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), ts: Date.now(), email: adm.email, tipo: c.tipo, area: c.area, proyecto: String(c.proyecto || '').slice(0, 60),
     titulo: tituloCorto_(c.titulo, 100), resumen: String(c.resumen || '').slice(0, 300), detalle: String(o.detalle || '').slice(0, 4000),
     tarjeta: c.tarjeta ? JSON.stringify(c.tarjeta).slice(0, 1500) : '', acciones: JSON.stringify(c.acciones || []), estado: 'abierto', origen: o.origen || '', ret_id: it ? it.id : '', importancia: c.importancia || 2, tema_id: o.tema || '', motivo: '', repregunta: '' };
   /* Lo que espera a Juan es un tema (temas.js): el del turno o uno propio que se cierra cuando la tarjeta se resuelve. */
   if (c.tipo === 'atencion' && !fila.tema_id) { try { fila.tema_id = temaCrear_(adm, { tipo: 'pendiente', titulo: fila.titulo, origen: 'pendiente', origen_id: fila.id, ultimo_paso: fila.resumen.slice(0, 200), espera: 'juan' }).id; } catch (e) { console.error('pendCrear_ tema: ' + e); } }
-  var soltar = candadoTomar_(10000, { lanzar: true });
-  try { hojaPend_().appendRow(PEND_CAB_.map(function (k) { return fila[k]; })); } finally { soltar(); }
+  /* Si la hoja no se puede escribir (candado ocupado), la notificación igual sale (25-nov-2026: antes se perdía todo). */
+  try {
+    var soltar = candadoTomar_(10000, { lanzar: true });
+    try { hojaPend_().appendRow(PEND_CAB_.map(function (k) { return fila[k]; })); } finally { soltar(); }
+  } catch (e) { console.error('pendCrear_ hoja: ' + e); fila.sin_hoja = true; }
   try { pcSucio_(); } catch (e) {}   // la tarjeta nueva se ve en la próxima consulta (pendcache.js)
   /* Lo que no pide nada (Para leer, Listo hoy) también llega a la app como notificación de nivel 3 (calle.js), con el id
      de la tarjeta; no entra al historial porque Notificaciones ya la muestra. */
   /* Solo avisa lo que TERMINÓ (segundo plano); lo demás queda en la tarjeta sin notificación (Juan, 2-nov: nada de «ya se envió»). */
   /* Lo que pidió en una llamada del modo conferencia se dice y suena siempre (nivel 1, salvo «Silencio»; Juan, 3-nov). */
-  if (c.tipo !== 'atencion' && o.origen === 'segundo_plano') { try { vozAvisoPoner_(adm, c.aviso || c.resumen || c.titulo, fila.id, Object.assign(o.conf ? { nivel: 1, historial: false, resultado: true, conferencia: true } : { nivel: 3, historial: false, resultado: true }, { pedidos: o.pedidos || [], origen: o.origen || '' })); } catch (e) { console.error('pendCrear_ aviso 3: ' + e); } }
+  if (c.tipo !== 'atencion' && o.origen === 'segundo_plano') { try { av = vozAvisoPoner_(adm, c.aviso || c.resumen || c.titulo, fila.id, Object.assign(o.conf ? { nivel: 1, historial: false, resultado: true, conferencia: true } : { nivel: 3, historial: false, resultado: true }, { pedidos: o.pedidos || [], origen: o.origen || '' })); } catch (e) { console.error('pendCrear_ aviso 3: ' + e); } }
+  if (av) fila._aviso = av;
   return fila;
 }
 

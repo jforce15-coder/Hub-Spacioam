@@ -1247,7 +1247,13 @@ function agCerrarTurno_(adm, final, ctx) {
   try { respFinal = prometerFreno_(respFinal, ctx); } catch (e) { console.error('prometerFreno_: ' + e); }
   /* Solo lo que terminó en segundo plano va a Pendientes: lo que Juan vio en el chat o en la llamada ya lo sabe, y una
      tarjeta o notificación por cada turno era ruido (Juan, 2-nov). */
-  if (AGENTE_CANAL_ === 'segundo_plano') try { pendEncolar_(adm, AGENTE_TEXTO_ || AGENTE_PEDIDO_, respFinal + (ctx.hechas.length ? '\n\nHecho: ' + ctx.hechas.map(function (h) { return (h.resumen || h.tipo) + (h.error ? ' (falló: ' + h.error + ')' : ''); }).join('; ') : ''), AGENTE_CANAL_, { conf: AGENTE_CONF_ }); } catch (e) {}   // a Pendientes (pendientes.js)
+  /* Lo de la voz (vozSeguirPronto, vozSecProcesar_) sale por una sola salida que no pierde el aviso (SP_SALIDA_,
+     segundoplano.js): aquí solo se deja el texto. Lo demás de segundo plano (vigilancias…), por la cola de siempre. */
+  if (AGENTE_CANAL_ === 'segundo_plano') try {
+    var txtSp = respFinal + (ctx.hechas.length ? '\n\nHecho: ' + ctx.hechas.map(function (h) { return (h.resumen || h.tipo) + (h.error ? ' (falló: ' + h.error + ')' : ''); }).join('; ') : '');
+    if (typeof SP_SALIDA_ !== 'undefined' && SP_SALIDA_) SP_SALIDA_.texto = txtSp;
+    else pendEncolar_(adm, AGENTE_TEXTO_ || AGENTE_PEDIDO_, txtSp, AGENTE_CANAL_, { conf: AGENTE_CONF_ });   // a Pendientes (pendientes.js)
+  } catch (e) { console.error('agCerrarTurno_ segundo plano: ' + e); }
   if (AG_MS_) AG_MS_.cierre = Date.now() - tCierre;
   return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [] };
 }

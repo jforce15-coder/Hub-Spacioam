@@ -103,6 +103,10 @@ function amlsArmar_(filas) {
   var todas = del.map(ficha).filter(function (x) { return !AMLS_FUERA_RE_.test(x.estado); });
   var porHora = function (k) { return function (a, b) { return (a[k] ? 0 : 1) - (b[k] ? 0 : 1) || String(a.propiedad).localeCompare(String(b.propiedad)); }; };
   var out = {};
+  /* «¿Cómo estuvieron los ingresos de anoche?» (Juan, 25-nov-2026): las llegadas de AYER, aparte (no en dias), para que la
+     respuesta rápida lo conteste con el registro de cada una sin ir a la secretaria completa. */
+  var ayer = sumarDias_(hoy, -1), llegAyer = [];
+  try { llegAyer = filas.filter(function (r) { return fecha_(r.checkin_date) === ayer; }).map(ficha).filter(function (x) { return !AMLS_FUERA_RE_.test(x.estado); }).map(function (x) { return Object.assign({}, x, { hora: x.hora_llega }); }).sort(porHora('hora')); } catch (e) { console.error('amlsArmar_ ayer: ' + e); }
   dias.forEach(function (f) {
     var lleg = todas.filter(function (x) { return x.entrada === f; }).map(function (x) { return Object.assign({}, x, { hora: x.hora_llega }); }).sort(porHora('hora'));
     var sal = todas.filter(function (x) { return x.salida === f; }).map(function (x) { return Object.assign({}, x, { hora: x.hora_sale }); }).sort(porHora('hora'));
@@ -110,7 +114,7 @@ function amlsArmar_(filas) {
   });
   var n = function (f, k) { return out[f][k].length; };
   var ahoraIso = new Date().toISOString();
-  return { clave: AMLS_CLAVE_, titulo: 'Llegadas y salidas', hoy: hoy, dias: out, de: ahoraIso, hecho: ahoraIso, ms: Date.now() - t0,
+  return { clave: AMLS_CLAVE_, titulo: 'Llegadas y salidas', hoy: hoy, dias: out, ayer: { fecha: ayer, llegadas: llegAyer }, de: ahoraIso, hecho: ahoraIso, ms: Date.now() - t0,
     fuente: 'hoja de reservas, registros de hola y avisos de Hospitable',
     corto: 'Hoy ' + n(hoy, 'llegadas') + (n(hoy, 'llegadas') === 1 ? ' llegada' : ' llegadas') + ' y ' + n(hoy, 'salidas') + (n(hoy, 'salidas') === 1 ? ' salida' : ' salidas') +
       '; mañana ' + n(man, 'llegadas') + ' y ' + n(man, 'salidas') + '.' };
@@ -142,7 +146,8 @@ function amlsDia_(f, sinUso) {
 /* ¿El pedido es «quién llega / sale (hoy, mañana…)»? La misma regla de la respuesta instantánea. */
 function amlsEsPregunta_(t) { try { var r = instReconocer_(t); return r && r.tipo === 'operacion' ? r : null; } catch (e) { return null; } }
 /* Para el modelo rápido y la secretaria con IA: el paquete si el mensaje habla de llegadas o salidas. */
-var AMLS_MENCION_RE_ = /\b(lleg\w*|sale|salen|salida|salidas|se van?|check ?-?(in|out)s?|entra|entran|entrada|entradas|hu[eé]sped(es)?)\b/i;
+var AMLS_MENCION_RE_ = /\b(lleg\w*|sale|salen|salida|salidas|se van?|check ?-?(in|out)s?|entra|entran|entrada|entradas|ingres\w*|hu[eé]sped(es)?)\b/i;
+var AMLS_AYER_RE_ = /\b(anoche|ayer|de la noche|esta noche|en la noche)\b/i;   // las llegadas de ayer también (25-nov-2026)
 function amlsBloque_(texto) {
   if (!amlsOn_() || !AMLS_MENCION_RE_.test(String(texto || ''))) return '';
   var p = amanoLeer_(AMLS_CLAVE_); if (!amlsUsable_(p)) return '';
@@ -153,9 +158,11 @@ function amlsBloque_(texto) {
     partes.push(dt + ' llegan ' + d.llegadas.length + (d.llegadas.length ? ': ' + d.llegadas.map(function (x) { return linea(x, true); }).join('; ') : '') + '.');
     partes.push(dt + ' salen ' + d.salidas.length + (d.salidas.length ? ': ' + d.salidas.map(function (x) { return linea(x, false); }).join('; ') : '') + '.');
   });
+  var conAyer = AMLS_AYER_RE_.test(String(texto || '')) && p.ayer && Array.isArray(p.ayer.llegadas);
+  if (conAyer) partes.unshift('Ayer (anoche) llegaron ' + p.ayer.llegadas.length + (p.ayer.llegadas.length ? ': ' + p.ayer.llegadas.map(function (x) { return linea(x, true); }).join('; ') : '') + '.');
   amlsUso_('bloque');
   var m = amlsEdadMin_(p.de);
-  return amanoCorta_('Llegadas y salidas (dato de las ' + amanoHoraTxt_(p.de) + (m >= 1 ? ', hace ' + m + ' min' : '') + '; ' + p.fuente + '): ' + partes.join(' '), AMLS_BLOQUE_MAX_);
+  return amanoCorta_('Llegadas y salidas (dato de las ' + amanoHoraTxt_(p.de) + (m >= 1 ? ', hace ' + m + ' min' : '') + '; ' + p.fuente + '): ' + partes.join(' '), conAyer ? AMLS_BLOQUE_MAX_ + 600 : AMLS_BLOQUE_MAX_);
 }
 /* Para a_mano (amanoVoz_): el día que pide, como la respuesta instantánea (sin IA). null si no aplica. */
 function amlsVoz_(adm, que, tema) {

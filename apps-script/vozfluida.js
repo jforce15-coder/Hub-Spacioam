@@ -114,6 +114,9 @@ function calleRapidaNucleo_(ses, b) {
   /* La charla de prueba, sin IA (como la acción calle). */
   var ch = calleCharla_(pedido); paso('charla');
   if (ch) { guardar(adm, texto, ch); return fin({ ok: true, hablar: ch }, 'sin IA'); }
+  /* «¿Alguna noticia?» con algo por detrás (o el mismo pedido otra vez): su estado, sin IA y sin otro trabajo (segundoplano.js). */
+  var spE = null; if (!b.especulativo) { try { spE = spEstado_(adm, texto); } catch (e) { console.error('spEstado_: ' + e); } } paso('estado');
+  if (spE) { guardar(adm, texto, spE.hablar); return fin({ ok: true, hablar: spE.hablar }, 'estado de segundo plano'); }
   var camino = fluidaDecide_(texto); paso('decide');
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */

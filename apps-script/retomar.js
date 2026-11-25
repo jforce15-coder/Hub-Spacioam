@@ -163,6 +163,9 @@ function vozTolerancia_() { var n = Number(PropertiesService.getScriptProperties
    el del usuario protege lo mismo sin esperar a los huéspedes. */
 function vozColaLock_() { try { var l = LockService.getUserLock(); if (l) return l; } catch (e) {} return LockService.getScriptLock(); }
 function vozSeguirGuardar_(o) {
+  /* El mismo pedido ya sigue por detrás (Juan lo repitió, 25-nov-2026): no se trabaja dos veces (segundoplano.js). */
+  try { var ya = spEnCurso_({ email: o.email }).filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', o.pedido); })[0]; if (ya) return 'ya:' + ya.id; } catch (e) { console.error('vozSeguirGuardar_ repetido: ' + e); }
+  o.t_guardado = Date.now();   // cuánto tarda el disparador en empezarlo (la traza de spSalida_)
   try { o.orb = orbitaId_(); } catch (e) {}   // su anillo en el inicio (orbita.js): se anota cuando ya quedó en la cola
   /* Su tema (#583 T2.4): el del turno que se corta (si el turno abría uno, se crea ya). Al terminar se le suma lo que salió. */
   if (!o.tema) { try { o.tema = temaActualId_({ email: o.email }) || ''; } catch (e) { console.error('temaActualId_: ' + e); } }
@@ -204,7 +207,8 @@ function vozSeguirPronto() {
     if (!it) return;
     var o = vozSeguirLeer_(it.id), adm = o && adminsOp_().filter(function (a) { return a.email === o.email; })[0];
     if (!adm) continue;
-    var r;
+    var r, tIni = Date.now(), nUsos = 0;
+    SP_SALIDA_ = {};   // el resultado sale por spSalida_ (segundoplano.js), no por la cola de Pendientes
     /* Esta ejecución es nueva (un disparador): sin AGENTE_CANAL_ = 'segundo_plano' el bucle no dejaba el resultado en
        Pendientes, y al principal vozSecAvisar_ no le avisa por otro lado: lo que la llamada pasó a segundo plano terminaba
        sin tarjeta, sin notificación y sin la notificación hablada del modo conferencia (Juan, 3-nov-2026). */
@@ -213,18 +217,21 @@ function vozSeguirPronto() {
     try {
       AGENTE_APP_ = !!o.app;
       var tools = agHerramientas_().filter(function (t) { return AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0; });
+      var n0 = (o.msgs || []).length;
       r = opAgenteBucle_(adm, o.system + vozSeguirCanal_(), o.msgs, tools, { hechas: o.hechas || [], parcial: o.parcial || null, _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, 0, true);
       AGENTE_APP_ = false;
+      try { nUsos = (o.msgs || []).slice(n0).reduce(function (n, m) { return n + (m && m.role === 'assistant' && Array.isArray(m.content) ? m.content.filter(function (b) { return b.type === 'tool_use'; }).length : 0); }, 0); } catch (e) {}
+      if (typeof spSinMarkdown_ === 'function') r.respuesta = spSinMarkdown_(r.respuesta);   // el chat y la tarjeta sin ** ni --- (25-nov-2026)
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, { esfera: r.esfera, subcategoria: r.subcategoria, tema: o.tema || '' });   // la esfera del turno (chat.js) y su tema
     } catch (e) { AGENTE_APP_ = false; r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos de nuevo?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; }
-    try { orbitaTermina_(adm.email, [o.orb], r.fallo, r); } catch (e) { console.error('orbitaTermina_: ' + e); }
-    if (o.tema) { try { temaSumarResultado_(adm, o.tema, r); } catch (e) { console.error('temaSumarResultado_: ' + e); } }   // el hilo dice que ya salió (temas.js, #583)
-    try { vozSecAvisar_(normTel_(adm.tels[0]), adm, r, o.pedido, [o.orb]); } catch (e) { console.error('vozSecAvisar_: ' + e); }
-    try { pendProcesar_(); } catch (e) { console.error('pendProcesar_: ' + e); }   // la tarjeta y su aviso ya, sin esperar al minuto de procesarCola
+    /* Una sola salida (segundoplano.js): anillo, tema, la tarjeta y su notificación, que no se pierde; con su traza. */
+    try { spSalida_(adm, { pedido: o.pedido, r: r, conf: !!o.conf, orbs: [o.orb], tema: o.tema || '', tel: (adm.tels || [])[0] ? normTel_(adm.tels[0]) : '', id: it.id, t_guardado: o.t_guardado || it.t, t_inicio: tIni, herramientas: nUsos }); }
+    catch (e) { console.error('spSalida_: ' + (e.stack || e)); }
+    finally { SP_SALIDA_ = null; }
   }
 }
 function vozSeguirCanal_() {
-  return '\n\nCAMBIO DE CANAL: la llamada ya terminó (tardaba demasiado y le dijiste que lo seguías por detrás). Termina el pedido y escribe tu respuesta final completa y ordenada (líneas con ·): le llega tal cual a él por escrito. ' +
+  return '\n\nCAMBIO DE CANAL: la llamada ya terminó (tardaba demasiado y le dijiste que lo seguías por detrás). Termina el pedido y escribe tu respuesta final completa y ordenada (líneas con ·, sin markdown: nada de **, # ni ---): le llega tal cual a él por escrito y su primera frase se le dice al oído. ' +
     'Si te pidió que le mandes información, tu respuesta ES ese envío: no uses herramientas para escribirle. Si algo no se pudo, dilo claro.';
 }

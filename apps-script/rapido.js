@@ -121,6 +121,9 @@ function rapidoDecide_(texto, o) {
   if (o.fotos) return { usar: false, motivo: 'trae fotos' };
   if (o.hechas) return { usar: false, motivo: 'una receta quedó a medias' };
   if (o.nombrada) return { usar: false, motivo: 'enseña un atajo' };
+  /* Solo lo que dijo: la nota que agrega la app («(Nota de la app: Modo conferencia… contesta solo lo que te piden…)») no
+     decide la ruta (25-nov-2026: su «contesta» lo mandaba al completo como «pide hacer algo» y su largo, como «pedido largo»). */
+  if (typeof fluidaPedido_ === 'function') texto = fluidaPedido_(texto) || texto;
   var t = rapidoNorm_(texto);
   if (!t) return { usar: false, motivo: 'sin pedido' };
   if (t.length > VOZ_RAPIDO_MAX_LARGO_) return { usar: false, motivo: 'pedido largo' };

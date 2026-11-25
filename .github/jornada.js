@@ -69,6 +69,8 @@ const fila = (ms, de, canal, texto, usuario, id) => ({ ts: new Date(ms).toISOStr
   ok(u(base).length === 0, '2 · un huésped que espera 10 min no es urgencia');
   const b20 = JSON.parse(JSON.stringify(base)); b20.personas[0].minutos = 20;
   ok(u(b20).join() === 'espera', '2 · más de 15 min esperando sí');
+  const b7h = JSON.parse(JSON.stringify(base)); b7h.personas[0].minutos = 7 * 60;
+  ok(u(b7h).length === 0, '2 · una espera de más de 6 h ya no enciende Urgencia (Juan, 25-nov: A); sigue en La lista');
   ok(u({ pends: [{ id: 'p1', email: JUAN.email, tipo: 'atencion', estado: 'abierto', origen: 'escalado', titulo: 'Escalado', ts: Date.now() }] }).join() === 'nivel1', '2 · una tarjeta escalada (nivel 1) sí');
   ok(u({ pends: [{ id: 'p2', email: JUAN.email, tipo: 'atencion', estado: 'abierto', origen: 'segundo_plano', titulo: 'Normal', importancia: 3, ts: Date.now() }] }).length === 0, '2 · una tarjeta normal (aunque sea importante) no');
   ok(u({ pends: [{ id: 'p3', email: ANA.email, tipo: 'atencion', estado: 'abierto', origen: 'escalado', titulo: 'De Ana', ts: Date.now() }] }).length === 0, '2 · la de otro administrador no');

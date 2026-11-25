@@ -59,6 +59,11 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
   ok(v && /^Sigo con/.test(v.hablar) && /redactando/.test(v.hablar), '«Sigo con…» solo con algo en curso para ese pedido');
   c = caja();
   ok(c.vivoEstado_(JUAN, TOCAR) === null, 'sin hechos que contar: sigue el camino de siempre (sin inventar)');
+  c = caja({ reserva: BORR });
+  v = c.vivoEstado_(JUAN, '¿Qué pasó con «Salida anticipada Brunelos»? Cuéntame qué se hizo y en qué estado quedó.');
+  ok(v && /Todavía no salió/.test(v.hablar), 'el dictado cambió el nombre (Brunelos): coincide por las primeras letras');
+  ok(c.vivoEstado_(JUAN, '¿Qué pasó con «Ingresos de anoche»? Cuéntame qué se hizo y en qué estado quedó.') === null, 'un tema que no es de mensajes no se contesta con el borrador que espera');
+  ok(c.vivoEstado_(JUAN, '¿Cómo va la limpieza de Ignacio?') === null && c.vivoEstado_(JUAN, '¿Cómo va?') === null, '«¿cómo va…?» de otra cosa: tampoco');
 }
 /* ── 2. El sí al borrador que Alma acaba de preguntar ── */
 {
@@ -90,6 +95,8 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
   const r = c.vivoRapida_(JUAN, 'Me dicen que ellos se retiraron hoy a las dos de la mañana');
   ok(r && r.pasar && r.por === 'responde a Alma', 'la respuesta rápida no la intenta: pasa directo a la secretaria');
   ok(!c.vivoRespondeAlma_(JUAN, '¿Quién llega hoy?'), 'otra pregunta no es responderle');
+  const c3 = caja({ historia: [{ de: 'alma', ts: hace(1), texto: 'Listo, quedó la tarea. ¿Algo más?' }] });
+  ok(!c3.vivoRespondeAlma_(JUAN, 'dime quién llega hoy'), '«¿Algo más?» no cuenta: lo siguiente va por la respuesta rápida');
   const c2 = caja({ historia: [{ de: 'alma', ts: hace(20), texto: '¿Qué le digo?' }] });
   ok(!c2.vivoRespondeAlma_(JUAN, 'que gracias'), 'una pregunta de hace 20 min ya no cuenta');
 }

@@ -30,7 +30,14 @@ var VIVO_VACIAS_ = {}; ('alma que con del los las una uno para por pase paso com
 
 function vivoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
 function vivoPalabras_(t) { return vivoNorm_(t).split(' ').filter(function (w) { return w.length >= 4 && !VIVO_VACIAS_[w]; }); }
-function vivoCoincide_(pal, texto) { var n = ' ' + vivoNorm_(texto) + ' '; return pal.some(function (w) { return n.indexOf(' ' + w) >= 0; }); }
+/* Una palabra del sujeto está en el texto (al inicio de una palabra) o, si es larga, sus 4 primeras letras (el dictado
+   escribe «Bonavides» por «Bonadiez»). */
+function vivoCoincide_(pal, texto) {
+  var n = ' ' + vivoNorm_(texto) + ' ';
+  return pal.some(function (w) { return n.indexOf(' ' + w) >= 0 || (w.length >= 6 && n.indexOf(' ' + w.slice(0, 4)) >= 0); });
+}
+/* ¿Pregunta por un mensaje (y no por otra cosa)? Solo entonces cuenta el borrador que espera o lo último que salió. */
+var VIVO_SOBRE_ENVIO_RE_ = /\b(?:mensaje|mensajes|escrib\w*|mand\w*|envi\w*|borrador|respond\w*|contest\w*|dij\w*|avis\w*|whatsapp|correo)\b/;
 function vivoNombre1_(para) { return String(para || '').split(/[ ,(]/)[0] || 'esa persona'; }
 function vivoHace_(ts) { var m = Math.max(1, Math.round((Date.now() - Number(ts || Date.now())) / 60000)); return m < 60 ? 'hace ' + m + (m === 1 ? ' minuto' : ' minutos') : 'hace ' + Math.round(m / 60) + (m < 90 ? ' hora' : ' horas'); }
 
@@ -69,8 +76,9 @@ function vivoEstado_(adm, texto, o) {
   var pal = vivoPalabras_(sujeto), B = vivoBorradores_(adm), filas = [];
   try { filas = o.filas || opFilas_(adm.email, 80); } catch (e) {}
   var E = vivoEnvios_(filas), eM = E.filter(function (x) { return pal.length && vivoCoincide_(pal, x.resumen); });
+  var sobreEnvio = VIVO_SOBRE_ENVIO_RE_.test(vivoNorm_(p.replace(/«[^»]*»/g, ' ')));
   var bM = B.filter(function (b) { return pal.length && vivoCoincide_(pal, b.para + ' ' + b.propiedad + ' ' + b.texto); });
-  if (!bM.length && B.length === 1 && !eM.length) bM = B;   // lo único que espera su sí: se dice con a quién va
+  if (!bM.length && B.length === 1 && !eM.length && sobreEnvio) bM = B;   // pregunta por un mensaje y solo uno espera su sí: se dice con a quién va
   if (bM.length) {
     var b = bM[0], prop = b.propiedad ? ' (' + b.propiedad + ')' : '';
     return { por: 'borrador esperando su sí', hablar: 'Todavía no salió: el mensaje para ' + vivoNombre1_(b.para) + ' espera tu sí. ¿Lo envío?',
@@ -87,7 +95,7 @@ function vivoEstado_(adm, texto, o) {
     var h = 'Sigo con ' + (spNombreCorto_(c.nombre) || 'eso') + ': voy ' + paso + '. Te aviso apenas esté.';
     return { por: 'en curso', hablar: h, texto: h };
   }
-  if (!pal.length && E.length) {   // «¿le escribiste?» a secas y lo último que salió
+  if (!pal.length && E.length && sobreEnvio) {   // «¿le escribiste?» a secas y lo último que salió
     var u = E[E.length - 1];
     return { por: 'último envío', hablar: 'Lo último que salió fue para ' + vivoNombre1_(u.para) + ', ' + vivoHace_(u.ts) + '.', texto: 'Lo último que salió, ' + vivoHace_(u.ts) + ': ' + u.resumen };
   }
@@ -124,10 +132,13 @@ function vivoSi_(adm, texto, canal, filas) {
   return { por: 'sí a un borrador (no salió)', hechas: ctx.hechas, hablar: 'No salió el mensaje para ' + nom + '. ' + String(porque).split(/[.:]/)[0] + '.', texto: 'No salió el mensaje para ' + b.para + ': ' + String(porque).slice(0, 300) };
 }
 /* ¿Contesta a lo que Alma acaba de preguntar? (no es otra pregunta ni un sí a un borrador) */
+var VIVO_CIERRE_RE_ = /^(?:y\s+)?(?:algo\s+m[aá]s|necesitas\s+algo(?:\s+m[aá]s)?|te\s+ayudo\s+con\s+algo(?:\s+m[aá]s)?|qu[eé]\s+m[aá]s|en\s+qu[eé]\s+(?:m[aá]s\s+)?te\s+ayudo)/i;
 function vivoRespondeAlma_(adm, texto) {
   var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || ''); if (!p || /[¿?]/.test(p)) return false;
   var u = vivoUltimaAlma_(adm); if (!u || Date.now() - u.ts > VIVO_RESPONDE_MIN_ * 60000) return false;
-  return /\?\s*(?:\[\[[^\]]*\]\]\s*)*$/.test(u.texto.trim());
+  var t = u.texto.replace(/\[\[[^\]]*\]\]/g, '').trim(); if (!/\?$/.test(t)) return false;
+  var q = (t.match(/¿([^¿]*)\?$/) || [])[1] || '';
+  return !VIVO_CIERRE_RE_.test(q.trim());   // «¿Algo más?» no es una pregunta que pida un dato
 }
 
 /* opProcesar_ (antes del modelo): el estado o el sí, guardados en el chat. → { ok, yo, alma, hablar, vivo } o null. */

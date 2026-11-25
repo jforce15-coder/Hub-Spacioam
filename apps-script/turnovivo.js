@@ -18,15 +18,22 @@
      · LA RESPUESTA A ALMA (vivoRespondeAlma_): si Alma acaba de preguntar algo («¿Qué le digo a …?»), la respuesta rápida no
        la intenta (no tiene con qué) y pasa directo a la secretaria, que con la voz local tiene su plazo largo (calle.js,
        CALLE_PLAZO_LOCAL_): así se contesta en línea y no en segundo plano.
+     · LO QUE TIENE CLAUDIO (guardia 25-nov-2026, pc1795632411795): a las 15:58 UTC Juan preguntó en conferencia «Alma, te
+       había pedido un documento de Mónaco, ¿lo tienes listo?» y Alma contestó «También quedó» sin mirar nada (voz_traza:
+       herr 0, vueltas 1): leyó su «Listo, quedó pedido» de 7 minutos antes como si el reporte ya estuviera hecho, y el
+       pedido seguía con Claudio. Ahora «¿lo tienes listo?», «¿ya está?», «¿ya lo terminaste?» también son preguntas de
+       estado, y si su tema es un pedido para Claudio (los microproyectos abiertos) se contesta con su estado real
+       (vivoMicro_): «listo» o «quedó» solo si de verdad terminó (unido o cerrado).
    Check con dobles: .github/turno-vivo.js. */
 
 var VIVO_PREGUNTA_MIN_ = 15;   // el «sí» vale para el borrador si Alma lo preguntó en estos minutos
 var VIVO_RESPONDE_MIN_ = 5;    // «responde a Alma»: Alma preguntó en estos minutos
 var VIVO_ENVIOS_H_ = 12;       // los envíos que se cuentan como hechos: de estas horas
-var VIVO_ESTADO_RE_ = /(?:^|[^a-záéíóúñ])(?:qu[eé] pas[oó]|c[oó]mo va|en qu[eé] (?:estado|qued[oó]|va)|le (?:escribiste|mandaste|enviaste|respondiste|contestaste|dijiste|avisaste)|ya (?:le )?(?:escribiste|mandaste|enviaste|respondiste|contestaste|sali[oó])|(?:se|lo|la) (?:envi[oó]|mand[oó]|enviaste|mandaste)|qu[eé] se hizo|sali[oó] el mensaje)(?![a-záéíóúñ])/i;
+var VIVO_ESTADO_RE_ = /(?:^|[^a-záéíóúñ])(?:qu[eé] pas[oó]|c[oó]mo va|en qu[eé] (?:estado|qued[oó]|va)|le (?:escribiste|mandaste|enviaste|respondiste|contestaste|dijiste|avisaste)|ya (?:le )?(?:escribiste|mandaste|enviaste|respondiste|contestaste|sali[oó])|(?:se|lo|la) (?:envi[oó]|mand[oó]|enviaste|mandaste)|qu[eé] se hizo|sali[oó] el mensaje|(?:lo |la |los |las |me lo |me la )?tienes? (?:list[oa]s?|terminad[oa]s?)|(?:est[aá]n?|qued[oó]|qued[oa]ron) list[oa]s?|ya (?:lo |la |los |las )?(?:tienes|terminaste|acabaste|hiciste)|ya (?:est[aá]n?|qued[oó])(?: list[oa]s?)?\s*(?:\?|$)|(?:lo |la )terminaste|¿\s*(?:y\s+)?ya (?:est[aá]n?|qued[oó]))(?![a-záéíóúñ])/i;
 var VIVO_ALMA_PIDE_SI_RE_ = /lo env[ií]o|lo mando|se lo (?:mando|env[ií]o)|espera tu s[ií]|lo mandamos|lo enviamos/i;
 var VIVO_VACIAS_ = {}; ('alma que con del los las una uno para por pase paso como esta este eso esto cuentame cuenta estado quedo hizo hiciste ' +
-  'escribiste mandaste enviaste respondiste mensaje mensajes huesped huespeda pendiente envio enviar salio salida pedido tema sobre').split(' ').forEach(function (w) { VIVO_VACIAS_[w] = 1; });
+  'escribiste mandaste enviaste respondiste mensaje mensajes huesped huespeda pendiente envio enviar salio salida pedido tema sobre ' +
+  'tienes tiene listo lista listos listas habia pedi pediste encargue terminaste terminado acabaste claudio').split(' ').forEach(function (w) { VIVO_VACIAS_[w] = 1; });
 
 function vivoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
 function vivoPalabras_(t) { return vivoNorm_(t).split(' ').filter(function (w) { return w.length >= 4 && !VIVO_VACIAS_[w]; }); }
@@ -95,11 +102,42 @@ function vivoEstado_(adm, texto, o) {
     var h = 'Sigo con ' + (spNombreCorto_(c.nombre) || 'eso') + ': voy ' + paso + '. Te aviso apenas esté.';
     return { por: 'en curso', hablar: h, texto: h };
   }
+  var mc = pal.length ? vivoMicro_(adm, pal) : null;
+  if (mc) return mc;
   if (!pal.length && E.length && sobreEnvio) {   // «¿le escribiste?» a secas y lo último que salió
     var u = E[E.length - 1];
     return { por: 'último envío', hablar: 'Lo último que salió fue para ' + vivoNombre1_(u.para) + ', ' + vivoHace_(u.ts) + '.', texto: 'Lo último que salió, ' + vivoHace_(u.ts) + ': ' + u.resumen };
   }
   return null;
+}
+/* El pedido para Claudio del que se habla (sus microproyectos abiertos) con su estado real → { hablar, texto, por } o null.
+   El que más palabras comparte con la pregunta (el nombre pesa doble que el pedido original); con empate, el más reciente.
+   «Listo» o «quedó» solo si terminó: unido (un cambio) o cerrado (una consulta o un reporte ya respondido). */
+function vivoMicro_(adm, pal) {
+  var M = []; try { M = microAbiertos_(adm.email); } catch (e) { return null; }
+  var mejor = null, pts = 0;
+  (M || []).forEach(function (m) {
+    var orig = ((m.ajustes || []).filter(function (a) { return a && a.de === 'juan'; })[0] || {}).texto || '';
+    var p = 0; pal.forEach(function (w) { if (vivoCoincide_([w], m.nombre || '')) p += 2; else if (orig && vivoCoincide_([w], orig)) p += 1; });
+    if (p > pts) { pts = p; mejor = m; }   // microAbiertos_ viene del más reciente al más viejo: el empate se queda con el reciente
+  });
+  if (!mejor || pts < 2) return null;
+  var E = typeof MICRO_ESTADOS_ !== 'undefined' ? MICRO_ESTADOS_ : {}, nom = String(mejor.nombre || 'eso').slice(0, 60), cuando = mejor.actualizado ? vivoHace_(mejor.actualizado) : '';
+  if (mejor.estado === E.unido || mejor.estado === E.cerrado) {
+    var h0 = 'Sí, ya quedó «' + nom + '»' + (cuando ? ', ' + cuando : '') + '. Lo tienes en el hilo de Claudio.';
+    return { por: 'pedido para Claudio terminado', hablar: h0, texto: h0 };
+  }
+  if (mejor.estado === E.pregunta) {
+    var q = String(mejor.ultima_pregunta || '').replace(/\s+/g, ' ').trim();
+    return { por: 'pedido para Claudio con pregunta', hablar: 'Todavía no está «' + nom + '»: Claudio tiene una pregunta para ti. ¿Te la leo?',
+      texto: 'Todavía no está «' + nom + '». Claudio tiene una pregunta para ti' + (q ? ':\n\n' + q.slice(0, 600) : '.') };
+  }
+  if (mejor.estado === E.listo) {
+    var h1 = 'Casi: el cambio de «' + nom + '» está hecho y se está uniendo. Te aviso cuando quede.';
+    return { por: 'pedido para Claudio por unir', hablar: h1, texto: h1 };
+  }
+  var h2 = 'Todavía no está: Claudio sigue con «' + nom + '». Te aviso apenas quede.';
+  return { por: 'pedido para Claudio en curso', hablar: h2, texto: h2 + (cuando ? ' (lo último, ' + cuando + ')' : '') };
 }
 /* La última pregunta de Alma en la conversación (caché de la voz rápida; si no, la hoja): { texto, ts } o null. */
 function vivoUltimaAlma_(adm, filas) {

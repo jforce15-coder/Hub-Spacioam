@@ -119,6 +119,13 @@ ok(r5c.pasar && !corridas && ia.length === 1 && /lenta: buscar_reservas/.test(r5
 ia = []; corridas = 0; respuestaIA = n => n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'ver_agenda', input: {} }], stop_reason: 'tool_use' } : texto('Tienes una cita.');
 const r5d = llamar({ texto: '¿Qué tengo hoy?' }); ctx.agEjecutar_ = agE;
 ok(r5d.hablar === 'Tienes una cita.' && corridas === 1 && Number(cache['herr_ms_ver_agenda']) >= 0, '5 · una rápida sí se corre, y se aprende cuánto tardó');
+ok(r5d.ms && typeof r5d.ms.p.h_ver_agenda === 'number', '5 · ms.p anota qué herramienta corrió y cuánto tardó (h_ver_agenda)');
+delete cache['herr_ms_ver_agenda'];
+ia = []; corridas = 0; ctx.agEjecutar_ = (a, n) => { corridas++; return agE(a, n); };
+respuestaIA = n => { if (n === 1) ahora = Date.now() + 1500; return n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'ver_agenda', input: {} }], stop_reason: 'tool_use' } : texto('No debía llegar aquí.'); };
+const r5e = llamar({ texto: '¿Qué tengo mañana?' }); ahora = 0; ctx.agEjecutar_ = agE;
+ok(r5e.pasar && !corridas && /lenta: ver_agenda/.test(r5e.ms.via), '5 · una herramienta sin tiempo conocido no se corre si ya pasaron 1,5 s (guardia 25-nov-2026: tardó 10,3 s)');
+ok(R('fluidaHerrTarda_("no_existe")') >= 3000, '5 · lo que se supone que tarda una herramienta desconocida es 3 s o más (antes 800 ms)');
 respuestaIA = texto('Bien.'); const r5b = llamar({ texto: '¿Qué tal?' });
 ok(r5b.ms && r5b.ms.p && ['adm', 'charla', 'inst', 'historia', 'modelo1'].every(k => typeof r5b.ms.p[k] === 'number'), '5 · ms.p trae el tiempo de cada paso (' + Object.keys(r5b.ms.p || {}).join(', ') + ')');
 

@@ -127,8 +127,11 @@ function caja() {
   const fn = (src, nombre) => { const i = src.indexOf('function ' + nombre + '('); if (i < 0) return ''; const j = src.indexOf('\nfunction ', i + 10); return src.slice(i, j < 0 ? undefined : j); };
   const voz = leer('voz.js'), ret = leer('retomar.js'), ag = leer('agente.js'), cod = leer('Código.js'), cupo = leer('cupo.js');
   ok(/orbitaEmpieza_\(/.test(fn(voz, 'vozSecEncolar_')) && /x\.orb = orb/.test(fn(voz, 'vozSecEncolar_')), 'vozSecEncolar_ anota el anillo y lo guarda con el pedido');
-  ok(/ORBITA_ACTUAL_ = \{/.test(fn(voz, 'vozSecProcesar_')) && /orbitaTermina_\(/.test(fn(voz, 'vozSecProcesar_')), 'vozSecProcesar_ pone el paso y lo cierra al terminar');
-  ok(/orbitaEmpieza_\(/.test(fn(ret, 'vozSeguirGuardar_')) && /orbitaTermina_\(/.test(fn(ret, 'vozSeguirPronto')), 'Lo que la llamada o el Modo calle dejan en segundo plano también orbita y se cierra');
+  /* Desde el 25-nov-2026 el anillo se cierra en la salida única del segundo plano (spSalida_, segundoplano.js). */
+  const sp = leer('segundoplano.js'), cierra = (src, nombre) => /orbitaTermina_\(|spSalida_\(/.test(fn(src, nombre));
+  ok(/orbitaTermina_\(adm\.email, orbs, r\.fallo, r\)/.test(fn(sp, 'spSalida_')), 'spSalida_ cierra el anillo con lo que respondió');
+  ok(/ORBITA_ACTUAL_ = \{/.test(fn(voz, 'vozSecProcesar_')) && cierra(voz, 'vozSecProcesar_'), 'vozSecProcesar_ pone el paso y lo cierra al terminar');
+  ok(/orbitaEmpieza_\(/.test(fn(ret, 'vozSeguirGuardar_')) && cierra(ret, 'vozSeguirPronto'), 'Lo que la llamada o el Modo calle dejan en segundo plano también orbita y se cierra');
   ok(/orbitaPaso_\(u\.name\)/.test(fn(ag, 'opAgenteBucle_')), 'El bucle del agente pone el paso antes de cada herramienta');
   ok(/case 'pedidosOrbita': return json_\(orbitaApi_\(ses\)\)/.test(cod) && /\bpedidosOrbita\b/.test(cupo), 'La acción pedidosOrbita existe con sesión y cuenta en el canal «inicio»');
 }
@@ -210,7 +213,7 @@ function caja() {
   const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
   const ag = leer('agente.js'), rap = leer('rapido.js'), h = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8'), nav = fs.readFileSync(path.join(RAIZ, 'js', 'sa-nav.js'), 'utf8');
   ok(/T\('pedidos_en_orbita'/.test(ag) && /case 'pedidos_en_orbita': (return|\{ var rOr = )orbitaExplicar_\(adm, inp\.nombre\)/.test(ag) && /'pedidos_en_orbita'\]/.test(rap), 'Alma tiene la herramienta pedidos_en_orbita (también en el camino rápido de la llamada)');
-  ok(/orbitaTermina_\(adm\.email, orbs, r\.fallo, r\)/.test(leer('voz.js')) && /orbitaTermina_\(adm\.email, \[o\.orb\], r\.fallo, r\)/.test(leer('retomar.js')), 'Al terminar se guarda lo que respondió (para explicarlo)');
+  ok(/orbitaTermina_\(adm\.email, orbs, r\.fallo, r\)/.test(leer('segundoplano.js')) && /spSalida_\(adm, \{[^\n]*orbs: orbs/.test(leer('voz.js')) && /spSalida_\(adm, \{[^\n]*orbs: \[o\.orb\]/.test(leer('retomar.js')), 'Al terminar se guarda lo que respondió (para explicarlo)');
   ok(/SANav\.chat\(\{ texto: pregunta\(x\), orbita: x \? x\.id : "" \}\)/.test(h) && /addEventListener\("click", toca\)/.test(h) && /\.pob\.orbita \.pob-s:not\(\.sale\) \.an/.test(h), 'Tocar un anillo abre el chat y le pregunta a Alma por ese pedido');
   ok(/if \(o\.texto\) chatEnviar\(o\.texto\)/.test(nav), 'SANav.chat({ texto }) manda la pregunta al abrir el chat');
   ok(/E\.orb = o\.texto && o\.orbita \?/.test(nav) && /w\.ALMA\.opEnviar\(chatConOrbita\(\{ texto: t, canal: chatCanal\(\) \}\)\)/.test(nav) && /q\.orbita = o\.id/.test(nav),

@@ -1015,6 +1015,13 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', at.corto + ' (' + at.de + ')'); } catch (e) {}
     return { ok: true, a_la_mano: true, resultado: at.resultado, regla: at.regla };
   }
+  /* «¿Alguna noticia?» mientras algo sigue por detrás (o el mismo pedido otra vez): su estado, sin otro trabajo (segundoplano.js). */
+  var spE = null; try { spE = spEstado_(adm, pedido); } catch (e) { console.error('spEstado_: ' + e); }
+  if (spE) {
+    AGENTE_APP_ = false; VOZ_MS_.via = 'estado de segundo plano';
+    try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
+    return { ok: true, en_proceso: true, resultado: 'SIGUE EN SEGUNDO PLANO (no lo vuelvas a pedir): dile solo esto, en una frase natural: «' + spE.hablar + '»' };
+  }
   var previos = opFilas_(adm.email, 20);
   var yoF = opGuardar_(adm, 'yo', 'llamada', pedido);
   var esApp = AGENTE_APP_; TV_CANDIDATA_ = null;   // tarjeta de la llamada (tarjeta.js): la deja agEjecutar_ en este turno
@@ -1025,7 +1032,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   try { r = opAgente_(adm, pedido, 'llamada', [], previos); } finally { AGENTE_APP_ = false; AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; VOZ_MS_.agente = Date.now() - tA; }
   if (r.seguira) {
     opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.', r.hechas);
-    vozTrabajando_(adm, 1);
+    if (!/^ya:/.test(String(r.id || ''))) vozTrabajando_(adm, 1);   // ya: el mismo pedido ya seguía por detrás (segundoplano.js)
     return { ok: true, en_proceso: true, resultado: 'TARDA MÁS DE LO NORMAL: ya lo sigues trabajando en segundo plano (no lo vuelvas a pedir ni esperes su respuesta en esta llamada). ' +
       (conf ? 'Estás en modo conferencia: dile en una sola frase, natural, algo como «Me está tomando más; en cuanto lo tenga te lo digo aquí mismo» (la app se lo dirá en voz alta cuando esté). Si tu ficha dice CONVERSACIÓN CONTINUA, no cuelgues ni te despidas: sigue escuchando; si no lo dice y no te pide otra cosa, cuelga con end_call.'
         : 'Dile en una sola frase, natural, algo como «Esto me va a tomar un ratito; lo trabajo por detrás y te aviso en cuanto esté». Si en esa misma frase no te pide otra cosa, despídete corto y cuelga con end_call (con CONVERSACIÓN CONTINUA en tu ficha no: ahí sigue escuchando, sin despedirte ni colgar).') +
@@ -1215,8 +1222,9 @@ function vozSecProcesar_() {
     var adm = adminPorTel_(grupo[0].tel); if (!adm) continue;
     grupo.forEach(function (x) { if (x.largo) { var t = CacheService.getScriptCache().get(x.largo); if (t) x.pedido = t; } });   // el pedido completo (vozSecEncolar_)
     var pedido = grupo.length === 1 ? grupo[0].pedido : 'Me pediste varias cosas en la misma llamada; resuélvelas juntas y respóndeme en un solo mensaje:\n' + grupo.map(function (x, i) { return (i + 1) + ') ' + x.pedido; }).join('\n');
-    var r, orbs = grupo.map(function (x) { return x.orb; }).filter(Boolean);
+    var r, orbs = grupo.map(function (x) { return x.orb; }).filter(Boolean), tIni = Date.now();
     ORBITA_ACTUAL_ = { email: adm.email, ids: orbs };   // el paso de cada herramienta va a su anillo (orbita.js)
+    SP_SALIDA_ = {};   // el resultado sale por spSalida_ (segundoplano.js), no por la cola de Pendientes
     try {
       var previos = opFilas_(adm.email, 20);
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
@@ -1226,9 +1234,11 @@ function vozSecProcesar_() {
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos por aquí?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { ORBITA_ACTUAL_ = null; }
-    try { orbitaTermina_(adm.email, orbs, r.fallo, r); } catch (e) { console.error('orbitaTermina_: ' + e); }
     try { if (grupo.some(function (x) { return x.envio; })) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }
-    try { vozSecAvisar_(grupo[0].tel, adm, r, pedido, orbs); } catch (e) { console.error('vozSecAvisar_: ' + e); }
+    /* Una sola salida (segundoplano.js): anillo, tarjeta y notificación que no se pierde; a otro administrador, su WhatsApp. */
+    try { spSalida_(adm, { pedido: pedido, r: r, conf: grupo.some(function (x) { return x.conf; }), orbs: orbs, tel: grupo[0].tel, id: 'sec', t_guardado: grupo[0].t, t_inicio: tIni }); }
+    catch (e) { console.error('spSalida_: ' + (e.stack || e)); }
+    finally { SP_SALIDA_ = null; }
   }
 }
 /* Terminó algo de segundo plano. Solo avisa si necesita algo de él (retomar.js): entonces queda como tema por retomar,
@@ -1698,8 +1708,10 @@ function vozAvisoPoner_(adm, texto, retId, o) {
   try {
     var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}
     var l = (t[adm.email] || []).filter(function (a) { return Date.now() - a.ts < 6 * 3600000; });
-    if (retId && l.some(function (a) { return String(a.id) === String(retId); })) return;
-    nuevo = { id: retId || 'av' + Date.now(), ts: Date.now(), texto: String(texto).replace(/\s+/g, ' ').trim().slice(0, 400) };
+    var yaEsta = retId ? l.filter(function (a) { return String(a.id) === String(retId); })[0] : null;
+    if (yaEsta) return yaEsta;   // el mismo id no entra dos veces (y quien lo puso sabe que está: spTarjeta_, segundoplano.js)
+    /* Se dice y se lee en una notificación: sin markdown (**, #, ---) ni comillas de código (25-nov-2026). */
+    nuevo = { id: retId || 'av' + Date.now(), ts: Date.now(), texto: (typeof spSinMarkdown_ === 'function' ? spSinMarkdown_(texto) : String(texto)).replace(/\s+/g, ' ').trim().slice(0, 400) };
     if ([1, 2, 3].indexOf(Number(o.nivel)) >= 0) nuevo.nivel = Number(o.nivel);
     if (o.resultado) nuevo.resultado = true;   // terminó algo de segundo plano: en modo conferencia la app lo dice por voz en la llamada
     if (o.conferencia) nuevo.conferencia = true;   // lo pidió él en una llamada del modo conferencia: se dice y suena siempre (nivel 1, salvo «Silencio»)
@@ -1731,7 +1743,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     }
   } finally { soltar(); }
   /* La voz lista antes (#509 T1, calle.js): su audio se arma en segundo plano, sin hacer esperar a quien la creó. */
-  if (nuevo && !nuevo.prueba) { try { avisoVozEncolar_(adm, nuevo); } catch (e) { console.error('avisoVozEncolar_: ' + e); } }
+  if (nuevo && !nuevo.prueba && !o.sinVoz) { try { avisoVozEncolar_(adm, nuevo); } catch (e) { console.error('avisoVozEncolar_: ' + e); } }
   if (nuevo && nuevo.push) { try { nuevo.pushRes = pushAppMandar_(adm, nuevo); } catch (e) { console.error('pushAppMandar_: ' + e); } }
   return nuevo;
 }
@@ -1753,23 +1765,19 @@ function vozAvisoCorto_(texto) {
    y cuántas cosas sigue trabajando Alma en segundo plano (mientras haya, la app queda lista para el anillo). resultado = terminó algo de segundo plano: en modo conferencia la app lo dice por voz en la llamada, sea cual sea su nivel. */
 function vozAvisos_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
-  var p = PropertiesService.getScriptProperties(), mios = [];
-  var soltar = candadoTomar_(10000, { lanzar: true });
-  try {
-    var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}
-    mios = (t[adm.email] || []).filter(function (a) { return Date.now() - a.ts < 6 * 3600000; });
-    if (mios.length) { delete t[adm.email]; p.setProperty('VOZ_AVISOS', JSON.stringify(t)); }
-  } finally { soltar(); }
+  var mios = vozAvisosTomar_(adm, b);
   /* Notificación hablada (calle.js): cada aviso trae su nivel (1 urgente · 2 acción · 3 aviso), su frase corta para decirla
      al oído e importante (nivel 1 o 2: pide algo de él). */
   /* Con su tarjeta de Pendientes, la notificación lleva la respuesta: titulo y hasta 3 líneas cortas del resultado (avisoLineas_). */
   var rets = retLeer_(adm), pends = mios.length ? pendFilas_() : [];
   /* La voz de Alma viene con el texto (avisosConVoz_, calle.js): la app la dice sin otra vuelta al Hub. */
-  var salida = mios.map(function (a) { return vozAvisoSalida_(a, rets, pends, adm.nombre); });
+  /* Solo en conferencia se espera respuesta; en el Modo calle se dice y sigue, sin pregunta (Juan, 25-nov-2026). */
+  var sinPreg = !!(b && b.ahora === true && b.conf !== true);
+  var salida = mios.map(function (a) { return vozAvisoSalida_(a, rets, pends, adm.nombre, { sinPregunta: sinPreg }); });
   /* Alma abre la conversación (#509 T4, almaabre.js): con la app en Modo calle o conferencia (b.abre), el resultado de un
      pedido reciente del principal lleva { primer_mensaje, contexto }; cada aviso dice por qué sí o por qué no (abre_por). */
   try { abreAvisos_(adm, mios, salida, b); } catch (e) { console.error('abreAvisos_: ' + e); }
-  var resp = { ok: true, avisos: avisosConVoz_(salida, b), pendientes: rets.length, trabajando: vozTrabajando_(adm, 0) };
+  var resp = { ok: true, avisos: avisosConVoz_(salida, b), pendientes: rets.length, trabajando: vozTrabajando_(adm, 0), aviso_silencio_s: typeof spSilencioS_ === 'function' ? spSilencioS_() : 30 };   // el silencio antes del aviso hablado (segundoplano.js)
   /* Notificación push (pushapp.js): la app está despierta (o avisa que se duerme), dice si su push está listo y recibe
      con qué registrarse (push: { app_id, externo }) solo si están las llaves de OneSignal del iPhone. */
   try { pushAppAlPreguntar_(adm, b, resp); } catch (e) { console.error('pushAppAlPreguntar_: ' + e); }
@@ -1779,11 +1787,24 @@ function vozAvisos_(ses, b) {
   if (b && Array.isArray(b.pasos) && b.pasos.length) { try { anilloPasosGuardar_(adm, b.pasos, b.anillo); } catch (e) { console.error('anilloPasosGuardar_: ' + e); } }
   return resp;
 }
+/* Lo que la app se lleva de la cola (se entrega una sola vez). Lo que terminó en segundo plano y la app no puede decir
+   ahora (b.ahora = false) queda «por decir» y vuelve cuando sí puede (spPorDecir_, segundoplano.js; 25-nov-2026). */
+function vozAvisosTomar_(adm, b) {
+  var p = PropertiesService.getScriptProperties(), mios = [];
+  var soltar = candadoTomar_(10000, { lanzar: true });
+  try {
+    var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}
+    mios = (t[adm.email] || []).filter(function (a) { return Date.now() - a.ts < 6 * 3600000; });
+    if (mios.length) { delete t[adm.email]; p.setProperty('VOZ_AVISOS', JSON.stringify(t)); }
+    try { mios = spPorDecir_(p, adm, mios, b); } catch (e) { console.error('spPorDecir_: ' + e); }
+  } finally { soltar(); }
+  return mios;
+}
 /* Un aviso de la cola como lo recibe la app: en vozAvisos y en la notificación push (pushapp.js), igual en los dos. Su nivel,
    su frase y, con su tarjeta de Pendientes, el título y hasta 3 líneas cortas del resultado (avisoLineas_). push = ya salió
    como notificación push: la app no arma otra. */
-function vozAvisoSalida_(a, rets, pends, nombre) {
-  var h = avisoHablarDe_(a, rets, pends, nombre), pd = callePendDeAviso_(pends, a.id);
+function vozAvisoSalida_(a, rets, pends, nombre, op) {
+  var h = avisoHablarDe_(a, rets, pends, nombre, !!(op && op.sinPregunta)), pd = callePendDeAviso_(pends, a.id);
   var o = { id: a.id, ts: a.ts, texto: a.texto, nivel: h.nivel, hablar: h.hablar, importante: h.importante, resultado: !!a.resultado };
   if (a.conferencia) o.conferencia = true;
   if (a.prueba) { o.prueba = true; o.hablar = ''; o.importante = false; }   // la prueba de Siri no se dice en voz alta

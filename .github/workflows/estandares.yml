@@ -602,3 +602,8 @@ jobs:
       - name: Unir = publicar, lo que cambia en main de una app con sincronizar se publica solo en alma@ (pedido del Hub, push y a mano sincroniza todas) (dobles)
         # 18-nov-2026: el horario de «Traslado a Workspace» pasó 12 h sin correr y lo unido no llegaba a producción.
         run: node .github/publicar-solo.js apps-script
+
+      - name: Lo que termina en segundo plano siempre avisa por una sola salida, por decir hasta el Modo calle o la conferencia, el estado sin otro trabajo y la nota de la app sin decidir la ruta (dobles)
+        # 25-nov-2026: Juan pidió «revisa los ingresos de anoche», Alma dijo «toma un rato» y nunca le avisó por voz; «¿alguna
+        # noticia?» lanzó otro trabajo igual. Regla de Juan: el aviso hablado solo en Modo calle o conferencia, tras 30 s de silencio.
+        run: node .github/segundo-plano-salida.js apps-script

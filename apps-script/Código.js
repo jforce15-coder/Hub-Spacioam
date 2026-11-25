@@ -5618,7 +5618,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     TEMA_ACT_ = null;
     if (tmS) { try { opMarcar_([yo.id], { tema: tmS }); } catch (e) { console.error('opMarcar_: ' + e); } }
     const sigue = opGuardar_(adm, 'alma', canal, txtSigue, hechas, tmS ? { tema: tmS } : null);
-    try { vozTrabajando_(adm, 1); } catch (e) {}
+    try { if (!/^ya:/.test(String(ag.id || ''))) vozTrabajando_(adm, 1); } catch (e) {}   // ya: el mismo pedido ya seguía por detrás (segundoplano.js)
     return { ok: true, yo: yo, alma: sigue, seguira: true };
   }
   /* Chat único (chat.js): la esfera del turno queda en las dos filas y, si es Propósito · Desarrollo, va a Claude (o a Juan).
@@ -5867,6 +5867,8 @@ function dsBotApi_(body) {
         return json_({ ok: true, ultima_sesion: p.getProperty('HUB_ULTIMA_SESION') || '', ultima_llave: p.getProperty('HUB_ULTIMA_LLAVE') || '', solo_sesion: p.getProperty('HUB_SOLO_SESION') === '1' });
       }
       case 'voz_tarjetas': return json_(ttStats_());   // cuántos turnos tuvieron tarjeta y de qué tipo (tarjetaturno.js)
+      case 'segundo_plano_traza': return json_(spRobotTraza_());   // las últimas salidas del segundo plano: pasos y tiempos, sin textos (segundoplano.js)
+      case 'segundo_plano_prueba': return json_(spRobotPrueba_(body));   // la salida completa con un administrador de prueba: sin tarjeta, WhatsApp ni ElevenLabs (segundoplano.js)
       case 'voz_traza': return json_({ ok: true, traza: JSON.parse(CacheService.getScriptCache().get('voz_traza') || '[]'), sync: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_SYNC') || '{}') });
       case 'voz_sync': return json_({ voz: vozSyncPrompt_(true), herramientas: (function () { try { return vozHerramientasSiCambiaron_(); } catch (e) { return { ok: false, error: String(e) }; } })(), proteccion: vozProteccionSiCambio_(true), acceso: vozAccesoSiCambio_(true), familia: familiaSyncPrompt_(true), claudio: claudioSyncSiToca_(true) });
       case 'familia_sync': return json_(familiaSyncPrompt_(true));

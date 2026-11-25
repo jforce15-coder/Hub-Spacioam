@@ -32,6 +32,9 @@ var LISTA_AREAS_ = { operativo: 1, administrativo: 0.5, financiero: 0.4 };
 var LISTA_AREA_NOMBRE_ = { operativo: 'Operativo', administrativo: 'Administrativo', financiero: 'Financiero' };
 var LISTA_ORDEN_AREA_ = ['operativo', 'administrativo', 'financiero'];
 var LISTA_IMP_ = { 1: 1, 2: 0.6, 3: 0.2 };
+/* Juan, 25-nov-2026 («A»): una decisión del equipo sin movimiento por más de 24 h baja a nivel 2 y Alma ya no la dice
+   sola (queda «callada»); sigue en La lista y la pasada de Vigencia de cada hora la revisa. */
+var LISTA_DEC_VIEJA_H_ = 24;
 var LISTA_UMBRAL_ = 60, LISTA_DICHO_H_ = 4, LISTA_URG_MIN_ = 30, LISTA_SEGUIMOS_ = 3, LISTA_REC_MIN_ = 30, LISTA_MAX_ = 40;
 var LISTA_AFIN_ = [0.7, 1.3];
 var LISTA_APRENDE_ = { hacer: 0.05, pasar: 0.02, posponer: -0.03, descartar: -0.06 };
@@ -137,7 +140,7 @@ function listaFuentes_(adm, o) {
       /* El motivo a veces es una clave interna («urgente_sin_solucion»): entonces, lo que pasó en palabras. */
       var mot = /^[a-z0-9_]+$/.test(String(f.motivo || '')) ? String(c.texto || '').replace(/\s+/g, ' ').slice(0, 80) || 'un caso de huésped' : String(f.motivo || 'un caso de huésped');
       var it = { id: 'dc:' + f.id, fuente: 'decision', fid: String(f.id), titulo: 'Decidir: ' + mot.slice(0, 100), detalle: String(c.texto || '').slice(0, 240),
-        nivel: urg ? 1 : 2, creado: t, espera: t, actividad: t, conv: String(f.resId || ''), url: decEnlace_(f.resId), tipo: 'decision', huesped: jornadaPilaL_(c.huesped), propiedad: String(c.propiedad || '').slice(0, 30) };
+        nivel: urg && !(ahora - t > LISTA_DEC_VIEJA_H_ * 3600000) ? 1 : 2, callada: ahora - t > LISTA_DEC_VIEJA_H_ * 3600000, creado: t, espera: t, actividad: t, conv: String(f.resId || ''), url: decEnlace_(f.resId), tipo: 'decision', huesped: jornadaPilaL_(c.huesped), propiedad: String(c.propiedad || '').slice(0, 30) };
       porConv[it.conv] = it; out.push(it);
     });
   } catch (e) { console.error('lista decisiones: ' + e); }
@@ -146,7 +149,7 @@ function listaFuentes_(adm, o) {
     proms.filter(function (f) { return promViva_(f) && !(typeof promEsInterna_ === 'function' && promEsInterna_(f)); }).forEach(function (f) {
       var t = listaMs_(f.creada), v = listaMs_(f.vence), venc = f.estado === 'vencida';
       var d = porConv[String(f.conv_id)];
-      if (d) { d.vence = Math.min(d.vence || Infinity, v || Infinity); if (d.vence === Infinity) d.vence = 0; if (venc) d.nivel = 1; d.detalle = (d.detalle + ' · Promesa: ' + String(f.que || '')).slice(0, 300); return; }   // la misma conversación: un solo elemento
+      if (d) { d.vence = Math.min(d.vence || Infinity, v || Infinity); if (d.vence === Infinity) d.vence = 0; if (venc && !d.callada) d.nivel = 1; d.detalle = (d.detalle + ' · Promesa: ' + String(f.que || '')).slice(0, 300); return; }   // la misma conversación: un solo elemento
       out.push({ id: 'pr:' + f.id, fuente: 'promesa', fid: String(f.id), titulo: (venc ? 'Promesa vencida: ' : 'Promesa: ') + String(f.que || '').slice(0, 100), detalle: String(f.texto || '').slice(0, 240),
         nivel: venc ? 1 : 2, vence: v, creado: t, espera: t, actividad: t, conv: String(f.conv_id || ''), url: decEnlace_(f.conv_id), tipo: 'promesa:' + (f.tipo || 'otro'),
         huesped: jornadaPilaL_(f.huesped), propiedad: String(f.propiedad || '').slice(0, 30) });
@@ -194,7 +197,7 @@ function listaRapida_(adm) {
 function listaPublico_(it) {
   return { id: it.id, fuente: it.fuente, titulo: it.titulo, detalle: String(it.detalle || '').replace(/\+?\d[\d\s().-]{7,}\d/g, '').slice(0, 240), area: it.area, nivel: it.nivel, P: it.P, porque: it.porque,
     partes: it.partes, af: it.af, vence: it.vence ? new Date(it.vence).toISOString() : '', creado: it.creado ? new Date(it.creado).toISOString() : '', url: it.url || '',
-    huesped: it.huesped || '', propiedad: it.propiedad || '', pospuesto: it.pospuesto || '', esperando: it.esperando || '', riesgo: !!it.riesgo };
+    huesped: it.huesped || '', propiedad: it.propiedad || '', pospuesto: it.pospuesto || '', esperando: it.esperando || '', riesgo: !!it.riesgo, callada: !!it.callada };
 }
 
 /* ── Las 4 salidas. → { ok, … }. o: { hasta (posponer, ISO), a (pasar: a quién), motivo (descartar) } ── */
@@ -259,7 +262,7 @@ function listaDecir_(adm, o) {
     if (!(e.dicho[ku] > ahora - LISTA_URG_MIN_ * 60000)) cand = { id: ku, texto: urg.texto, nivel: 1, urgencia: true };
   }
   if (!cand && !urg) {
-    var top = (l.items || []).filter(function (x) { return !ya[x.id] && !ya[x.id.slice(3)] && x.P >= LISTA_UMBRAL_ && !(e.dicho[x.id] > ahora - LISTA_DICHO_H_ * 3600000) && (fase !== 'descanso' || x.nivel === 1); })[0];
+    var top = (l.items || []).filter(function (x) { return !ya[x.id] && !ya[x.id.slice(3)] && !x.callada && x.P >= LISTA_UMBRAL_ && !(e.dicho[x.id] > ahora - LISTA_DICHO_H_ * 3600000) && (fase !== 'descanso' || x.nivel === 1); })[0];
     if (top) cand = { id: top.id, texto: listaFrase_(top), nivel: top.nivel };
   }
   if (!cand || (fase === 'descanso' && cand.nivel !== 1)) return null;

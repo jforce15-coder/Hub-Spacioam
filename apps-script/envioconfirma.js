@@ -170,3 +170,9 @@ function envioLlamadaTexto_() {
   }
   return ENVIO_LLAMADA_.texto;
 }
+/* Robot: { conv, pedido, herr? } → lo que diría la guardia en esa llamada, sin encolar ni enviar nada. Sin el texto de Juan
+   (solo cuántas letras tiene), para que la respuesta no lleve datos de nadie. */
+function envioLlamadaPrueba_(b) {
+  var j = envioLlamadaJuzgar_(String((b && b.conv) || ''), String((b && b.herr) || 'enviar_confirmado'), String((b && b.pedido) || ''), false);
+  return { ok: true, confirma: j.ok, por: j.por, anclado: !!j.anclado, letras_de_juan: String(j.texto || '').length, envio: 'ninguno (solo prueba)' };
+}

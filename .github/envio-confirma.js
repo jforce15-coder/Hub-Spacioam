@@ -113,6 +113,11 @@ function caja() {
   const j1 = d.envioLlamadaJuzgar_('conv_abc', 'enviar_confirmado', P, true);
   ok(n === 2 && j1.ok && j1.anclado, 'si la herramienta aún no aparece, lee una vez más y juzga lo que Juan dijo antes de ella');
 
+  d.envioLlamadaLeer_ = () => [A('¿Lo envío?'), U('Sí, envíalo'), H('enviar_confirmado', P)];
+  const pr = d.envioLlamadaPrueba_({ conv: 'conv_abc', pedido: P });
+  ok(pr.confirma && pr.anclado && pr.letras_de_juan === 11 && !('texto' in pr), 'robot envio_llamada_prueba: juzga una llamada real sin enviar ni devolver lo que dijo Juan');
+  ok(/case 'envio_llamada_prueba': return json_\(envioLlamadaPrueba_\(body\)\)/.test(leer('Código.js')), 'el robot tiene envio_llamada_prueba');
+
   /* Secretaria en vivo (canal llamada): lo que dijo Juan antes de ESTA secretaria; se lee una vez por ejecución. */
   const s = caja(), juan = { email: 'juan@x.test', principal: true }; let leidas = 0, tr = [];
   s.envioLlamadaLeer_ = () => { leidas++; return tr; };

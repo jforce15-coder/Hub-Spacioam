@@ -57,7 +57,8 @@ function caja() {
   return { X: ctx, cache, enviados };
 }
 const ADM = { email: 'juan@spacioam.com', nombre: 'Juan Ovalle', tels: ['50255550101'], principal: true };
-const turno = (X, texto, canal) => { X.AGENTE_TEXTO_ = texto; X.AGENTE_CANAL_ = canal || 'llamada'; X.AGENTE_PERMITIDAS_ = null; };
+/* En la llamada, la guardia de envíos (envioconfirma.js) juzga lo que dijo Juan: aquí Juan dijo lo mismo que pidió la voz. */
+const turno = (X, texto, canal) => { X.AGENTE_TEXTO_ = texto; X.AGENTE_CANAL_ = canal || 'llamada'; X.AGENTE_PERMITIDAS_ = null; X.LITERAL_LLAMADA_ = { conv: 'conv_prueba', dictado: true, texto }; };
 const ctxH = () => ({ hechas: [] });
 const MSG = 'Hola Marisol, te saluda Alma.\n\nLa tarifa especial se aplica sola desde las 28 noches: solo elige tus fechas.';
 

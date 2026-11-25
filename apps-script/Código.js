@@ -5903,6 +5903,7 @@ function dsBotApi_(body) {
       case 'voz_inicio_off': return json_(vozInicioOff_());
       case 'voz_conv': return json_(vozConv_(body.n, body.agente));
       case 'voz_transcript': return json_(vozTranscript_(body.id));
+      case 'envio_llamada_prueba': return json_(envioLlamadaPrueba_(body));   // la guardia de envíos contra una llamada real, sin encolar ni enviar nada (envioconfirma.js)
       case 'voz_llamar': return json_(vozLlamar_(body.tel, body.motivo || ''));
       case 'voz_permiso': return json_(vozPermiso_(body.tel));
       case 'prog_ultimos': { const shP = hojaWaProg_(), nP = shP.getLastRow(); return json_({ ok: true, filas: nP < 2 ? [] : shP.getRange(Math.max(2, nP - 9), 1, Math.min(10, nP - 1), WAPROG_CAB_.length).getValues().map(v => ({ id: v[0], creado: v[1], para: v[3], cuando: v[6], zona: v[7], estado: v[9], resultado: String(v[10]).slice(0, 120) })) }); }   // diagnóstico (sin textos)

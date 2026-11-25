@@ -29,12 +29,12 @@ function caja() {
     '¿Cómo va «Salida anticipada»? Cuéntame qué pasó, qué has hecho y en qué estado está.',
     'Alma, le escribiste al huésped de Brunelo', '¿Le mandaste el mensaje a Rosa?', 'Cuéntame en qué quedó lo de Rosa',
     'ya salió el mensaje', '¿Sí?', '¿Lo envío?', 'Me dicen que ellos se retiraron hoy a las dos de la mañana', 'gracias',
-    'Sí, pero cámbiale el saludo', 'No, todavía no', 'Espera, mejor no', 'Hazme un borrador para Gabriel', ''
+    'Sí, pero cámbiale el saludo', 'Sí. Pero cámbiale el saludo', 'No, todavía no', 'Espera, mejor no', 'Hazme un borrador para Gabriel', ''
   ].forEach(t => ok(!c.envioTurnoConfirma_(t).ok, 'no confirma: «' + t + '»'));
   ['Sí', 'sí, mándalo', 'Si envialo', 'Mándalo', 'Envíalo así', 'Dale', 'Adelante', 'Enviar', 'Sí, hazlo', 'ok mándaselo', 'Perfecto, envíalo tal cual',
     'Respóndele que sí, que puede llegar a las 3', 'Escríbele a Rosa que devuelva la tarjeta de acceso', 'Dile a Flor que ya está el pago',
     'Necesito que le escribas al huésped de Brunelo que deje la tarjeta en recepción',
-    'Envíaselo (Juan ya lo confirmó en la llamada): a Rosa el borrador'
+    'Envíaselo (Juan ya lo confirmó en la llamada): a Rosa el borrador', '¿Qué pasó con el mensaje? Mándalo ya', '¿Cómo va? Escríbele a Axel que pase mañana'
   ].forEach(t => ok(c.envioTurnoConfirma_(t).ok, 'confirma: «' + t + '»'));
   ok(c.envioTurnoConfirma_('¿Qué pasó con «Mensaje a Rosa pendiente de envío»?').por.indexOf('pregunta') >= 0, 'el porqué dice que era una pregunta');
 }

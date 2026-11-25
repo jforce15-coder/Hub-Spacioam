@@ -34,7 +34,7 @@ function hoja(filas) { return { getDataRange: () => ({ getDisplayValues: () => f
 function caja(o) {
   o = o || {};
   let reloj = Date.parse('2026-11-16T18:01:00Z');
-  const cache = {}, props = {}, posts = [], hosp = [], pend = [];
+  const cache = {}, props = { ENVIO_DIRECTO: '0' }, posts = [], hosp = [], pend = [];
   const SETUP = [['property_name', 'User email'], [PROPS[0], 'socio.a@prueba.test'], [PROPS[1], 'vecino@prueba.test']];
   const USR = [['nombre', 'email', 'telefono'], ['Ana Prueba', 'socio.a@prueba.test', SOC_A], ['Mario Vecino', 'vecino@prueba.test', '50255550203']];
   const fichas = [{ tel: AXEL, nombre: 'Axel Duarte', tipo: 'equipo', rol: 'Técnico', propiedades: '' }];

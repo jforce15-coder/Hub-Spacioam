@@ -5,7 +5,7 @@
    12:41:37 y Alma dijo «Listo, le llegó». Juan nunca dijo sí (y el texto ni siquiera era el que quería).
    Ahora la herramienta no le cree al modelo. El turno de Juan (sus palabras, sin la nota de la app ni las notas del Hub)
    tiene que ser una de estas:
-     · un sí explícito y corto: «sí», «mándalo», «envíalo», «dale», «adelante», «Enviar», «sí, hazlo»… (envioEsSi_);
+     · un sí explícito y corto: «sí», «mándalo», «envíalo», «adelante», «Enviar», «sí, hazlo»… (envioEsSi_);
      · la orden de enviar (envío directo, enviodirecto.js, #633: «respóndele…», «mándale…», «escríbele a…», «dile a…») o
        un pedido igual de claro («necesito que le escribas a…», «mandarle a…»: envioEsOrden_);
      · un envío ya confirmado en la llamada (VOZ_ENVIO_PREFIJO_, voz.js) o aprobado en Pendientes (CONSULTA_APROBADA_).
@@ -32,7 +32,7 @@ function envioTurnoTexto_() {
   return t.replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
 }
 function envioEsPregunta_(t) { return ENVIO_PREGUNTA_RE_.test(String(t || '')); }
-/* ¿Es un sí explícito y corto? «Sí, mándalo», «Enviar», «Dale». Con un «no», «espera» o «pero…», no. */
+/* ¿Es un sí explícito y corto? «Sí, mándalo», «Enviar», «Adelante». Con un «no», «espera» o «pero…», no. */
 function envioEsSi_(t) {
   var s = String(t || '').replace(/^[\s¡!.,;:«»"'()\-–—]+/, '').trim(); if (!s || envioEsPregunta_(s)) return false;
   if (s.split(/\s+/).length > ENVIO_SI_PALABRAS_) return false;
@@ -52,10 +52,17 @@ function envioTurnoConfirma_(t) {
   var pref = typeof VOZ_ENVIO_PREFIJO_ === 'undefined' ? 'Envíaselo (Juan ya lo confirmó en la llamada): ' : VOZ_ENVIO_PREFIJO_;
   if (s.indexOf(pref) === 0) return { ok: true, por: 'confirmado en la llamada' };
   if (!s) return { ok: false, por: 'sin un mensaje de Juan en este turno' };
-  if (envioEsPregunta_(s)) return { ok: false, por: 'el mensaje de Juan es una pregunta, no un sí' };
-  if (envioEsSi_(s)) return { ok: true, por: 'sí' };
-  if (envioEsOrden_(s)) return { ok: true, por: 'orden de enviar' };
-  return { ok: false, por: 'el mensaje de Juan no es un sí ni una orden de enviar' };
+  /* Frase por frase: «¿Qué pasó con el mensaje? Mándalo ya» trae una orden; «¿Qué pasó…? Cuéntame…» no. */
+  var frases = s.split(/\n+|(?:[?!.…]+)(?=\s|$)/).map(function (f) { return f.trim(); }).filter(Boolean);
+  if (frases.some(function (f) { return /^(?:no|pero|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cambia|c[aá]mbiale|corrige|qu[ií]tale|agr[eé]gale)(?![a-záéíóúñ])/i.test(f); })) return { ok: false, por: 'Juan pide esperar o cambiar algo' };
+  var pregunta = false;
+  for (var i = 0; i < frases.length; i++) {
+    var f = frases[i], q = s.indexOf(f) >= 0 ? s.slice(s.indexOf(f), s.indexOf(f) + f.length + 1) : f;   // con su signo de cierre
+    if (envioEsPregunta_(q) || envioEsPregunta_(f)) { pregunta = true; continue; }
+    if (envioEsSi_(f)) return { ok: true, por: 'sí' };
+    if (envioEsOrden_(f)) return { ok: true, por: 'orden de enviar' };
+  }
+  return { ok: false, por: pregunta ? 'el mensaje de Juan es una pregunta, no un sí' : 'el mensaje de Juan no es un sí ni una orden de enviar' };
 }
 /* ¿Manda la guardia en este turno? Las palabras de Juan: chat (hub, app), Modo calle, WhatsApp y lo que la app dejó por detrás. */
 function envioGuardiaAplica_() {

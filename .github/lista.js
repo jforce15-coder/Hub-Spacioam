@@ -92,6 +92,11 @@ const DATOS = () => ({
   ok(d1 && d1.nivel === 1 && d1.vence && /Promesa: confirmar el parqueo/.test(d1.detalle), '3 · al juntarse lleva el plazo vencido, el nivel 1 y lo prometido');
   ok(ids.includes('dv:mp:1') && l.items.filter(x => x.id === 'pd:p2')[0].area === 'financiero' && l.items.filter(x => x.id === 'pd:p5')[0].area === 'administrativo', '3 · el principal ve Desarrollo, lo financiero y lo personal');
   ok(l.items.every((x, i, a) => !i || a[i - 1].P >= x.P), '3 · la lista va por puntaje');
+  { const dv = DATOS(); dv.decs[0].creado = iso(AHORA - 30 * H); dv.proms = [];
+    const cv = caja(dv), lv = cv.X.listaArmar_(JUAN, {}), dvi = lv.items.filter(x => x.id === 'dc:d1')[0];
+    ok(dvi && dvi.nivel === 2 && dvi.callada === true, '3 · una decisión del equipo de más de 24 h sin movimiento baja a nivel 2 y queda callada (Juan, 25-nov: A)');
+    const dichoV = cv.X.listaDecir_(JUAN, {});
+    ok(!dichoV || dichoV.id.indexOf('dc:d1') < 0, '3 · Alma no dice sola una decisión callada; sigue en La lista'); }
   ok(l.items[0].porque && l.areas.length === 3 && l.areas[0].k === 'operativo', '3 · cada uno trae «por qué» y las áreas van en orden: operativo, administrativo, financiero');
   ok(!JSON.stringify(l).includes('Prueba'), '3 · solo el nombre de pila del huésped (nada de apellidos)');
   const a = caja(Object.assign(DATOS(), { pends: DATOS().pends.map(p => Object.assign({}, p, { email: ANA.email })) })).X.listaArmar_(ANA, {}), ia = a.items.map(x => x.id);

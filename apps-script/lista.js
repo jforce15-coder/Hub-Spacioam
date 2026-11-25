@@ -134,7 +134,9 @@ function listaFuentes_(adm, o) {
     decs.filter(function (f) { return f.estado === 'abierta'; }).forEach(function (f) {
       var c = {}; try { c = JSON.parse(f.contexto || '{}') || {}; } catch (e) {}
       var t = listaMs_(f.creado), urg = /rojo|escal|urgen|emergen/i.test(String(f.origen || '') + ' ' + String(f.motivo || ''));
-      var it = { id: 'dc:' + f.id, fuente: 'decision', fid: String(f.id), titulo: 'Decidir: ' + String(f.motivo || 'un caso de huésped').slice(0, 100), detalle: String(c.texto || '').slice(0, 240),
+      /* El motivo a veces es una clave interna («urgente_sin_solucion»): entonces, lo que pasó en palabras. */
+      var mot = /^[a-z0-9_]+$/.test(String(f.motivo || '')) ? String(c.texto || '').replace(/\s+/g, ' ').slice(0, 80) || 'un caso de huésped' : String(f.motivo || 'un caso de huésped');
+      var it = { id: 'dc:' + f.id, fuente: 'decision', fid: String(f.id), titulo: 'Decidir: ' + mot.slice(0, 100), detalle: String(c.texto || '').slice(0, 240),
         nivel: urg ? 1 : 2, creado: t, espera: t, actividad: t, conv: String(f.resId || ''), url: decEnlace_(f.resId), tipo: 'decision', huesped: jornadaPilaL_(c.huesped), propiedad: String(c.propiedad || '').slice(0, 30) };
       porConv[it.conv] = it; out.push(it);
     });

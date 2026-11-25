@@ -2731,7 +2731,7 @@ function avisarRojo_(ctx, asunto, texto, sinWa) {
   /* El mismo mensaje del huésped otra vez (reproceso o dos disparos): ya se avisó una vez; no se repite nada (3-nov). */
   if (dc && dc.mismo) { console.warn('avisarRojo_: mismo mensaje, caso ' + dc.id + ' ya avisado'); return; }
   /* Notificación de nivel 1 (urgente) a la app del principal (calle.js): un huésped espera al equipo. */
-  try { const jefe = chatPrincipal_(); if (jefe) avisoPoner_(jefe, 'huesped_espera', { propiedad: ctx && ctx.propiedad, escalado: !!(ctx && ctx.escalar) }, '', { nivel: 1 }); } catch (e) { console.error('avisarRojo_ aviso: ' + e); }   // texto humano: avisotexto.js
+  try { const jefe = chatPrincipal_(); if (jefe) avisoPoner_(jefe, 'huesped_espera', { propiedad: ctx && ctx.propiedad, escalado: !!(ctx && ctx.escalar) }, '', { nivel: 1, conv: ctx && (ctx.resId || ctx.conv_id) }); } catch (e) { console.error('avisarRojo_ aviso: ' + e); }   // texto humano: avisotexto.js
   if (ctx && ctx.escalar) return escalar_(asunto, textoEsc, { waPorDecision: !!(dc && dc.id && !dc.ya) });
   notificar_(CFG.WHATSAPP_NOCTURNO, asunto, texto);
   pushA_(null, asunto, texto, '', { origen: 'rojo', nivel: 1 });
@@ -5930,6 +5930,8 @@ function dsBotApi_(body) {
       case 'amano_estado': return json_(amanoEstadoRobot_(!!body.ver));
       case 'amano_llegadas': return json_(amlsRobot_(body));   // A la mano: el paquete de llegadas y salidas, solo números y columnas ({ rehacer }) (amanollegadas.js)
       case 'amano_voz': return json_(amanoVozPrueba_(body.tema, body.que));   // A la mano: a_mano como si llamara el principal (solo tiempo y si lo tenía)
+      case 'vigencia_revisar': return json_(Object.assign({ ok: true }, vigenciaPasada_({ seco: body.seco !== false, ia: body.ia !== false, max: Number(body.max) || 0, todos: !!body.todos })));   // la pasada de vigencia; seco (por defecto) dice qué cerraría sin cerrarlo (vigencia.js)
+      case 'vigencia_reabrir': return json_(vigReabrir_(body.fuente, body.id));   // reabre lo que Alma cerró por vigencia (vigencia.js)
       case 'cola_errores': return json_(colaErrores_(body));   // filas de ALMA_COLA en «error», solo lectura (colareproceso.js)
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)

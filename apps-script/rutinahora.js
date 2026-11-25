@@ -29,6 +29,10 @@ function rutinaHora_(o) {
   var ahora = o.ahora || Date.now(), hasta = ahora + RUTH_SEGUNDOS_ * 1000, out = { revisadas: 0, resueltas: 0, respondidas: 0, propuestas: [], esperan: [], decisiones: 0 };
   var P = PropertiesService.getScriptProperties();
 
+  /* 0. Vigencia (vigencia.js, #1036): decisiones, promesas, temas por retomar y tarjetas que ya no tienen sentido se cierran
+     con su motivo (el huésped llegó, la estadía terminó, ya se respondió…), antes de contar o avisar nada. */
+  if (typeof vigenciaPasada_ === 'function') { try { var vg = vigenciaPasada_({ ahora: ahora, hasta: hasta - 70000 }); out.vigencia = vg.cerrados; } catch (e) { console.error('rutinaHora_ vigencia: ' + e); } }
+
   /* 1. Promesas: repaso completo con las reglas de siempre. */
   var antes = promFilas_().filas.filter(promViva_);
   out.revisadas += antes.length;
@@ -59,7 +63,7 @@ function rutinaHora_(o) {
   try { var dec = rutHDecisiones_(ahora); out.revisadas += dec.vivas; out.resueltas += dec.cerradas; out.decisiones = dec.cerradas; } catch (e) { console.error('rutHDecisiones_: ' + e); }
 
   /* Lo que sigue esperando a una persona. */
-  promFilas_().filas.filter(function (f) { return f.estado === 'vencida'; }).forEach(function (f) { out.esperan.push((f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 120)); });
+  var dE = promFilas_(); (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dE.filas, { sh: dE.sh, filas: dE.filas }) : dE.filas).filter(function (f) { return f.estado === 'vencida'; }).forEach(function (f) { out.esperan.push((f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 120)); });
   out.pct = out.revisadas ? Math.round(out.resueltas * 100 / out.revisadas) : 100;
 
   /* 4. Resumen. */

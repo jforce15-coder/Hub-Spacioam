@@ -112,7 +112,8 @@ function retVoz_(l, ahora) {
   return { urgente: urg, lista: vig, fuera: fuera };
 }
 function retFicha_(adm, nom) {
-  var v = retVoz_(retLeer_(adm), Date.now()), l = v.lista, u = v.urgente; if (!l.length) return null;
+  var l0 = retLeer_(adm); if (typeof vigFiltrar_ === 'function') l0 = vigFiltrar_('retomar', l0, { adm: adm });   // vigencia.js: lo que ya no aplica no llega a la voz
+  var v = retVoz_(l0, Date.now()), l = v.lista, u = v.urgente; if (!l.length) return null;
   var bloque = '\n\nPENDIENTES (él quiere una plática directa: NO los ofrezcas en el saludo ni insistas). ' +
     (u ? 'UNO ES URGENTE, el 1): menciónalo UNA sola vez en toda la llamada, en una frase y con su dato clave, después de atender lo primero que pida (o enseguida si solo saluda). Si dice «luego», «no te preocupes» o cambia de tema, no lo vuelvas a sacar. '
        : 'Ninguno es urgente: no los menciones. ') +

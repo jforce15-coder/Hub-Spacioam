@@ -220,7 +220,7 @@ function bandejaPersonas_(q) {
   if (q.principal) { try { filas = filas.concat(bandejaCorreos_(marcas)); } catch (e) { console.error('bandejaCorreos_: ' + e); } }
   try { bandejaEsferaFoto_(filas); } catch (e) { console.error('bandeja esfera: ' + e); }
   var resueltas = {}; try { resueltasVivo_().forEach(function (r) { if (r.estado === 'resuelta') resueltas[r.res_key] = Math.max(resueltas[r.res_key] || 0, r.ts_ms); else if (resueltas[r.res_key] && r.ts_ms > resueltas[r.res_key]) delete resueltas[r.res_key]; }); } catch (e) {}
-  var decisiones = {}; try { decFilas_().filas.forEach(function (f) { if (decViva_(f)) decisiones[f.resId] = decPublica_(f); }); } catch (e) { console.error('bandeja decisiones: ' + e); }
+  var decisiones = {}; try { var dB = decFilas_(); (typeof vigFiltrar_ === 'function' ? vigFiltrar_('decision', dB.filas) : dB.filas).forEach(function (f) { if (decViva_(f)) decisiones[f.resId] = decPublica_(f); }); } catch (e) { console.error('bandeja decisiones: ' + e); }
   var auto = {}; try { var A = autoTodos_(); Object.keys(A).forEach(function (k) { auto[k] = A[k].estado; }); } catch (e) {}
   var ahora = Date.now(), hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
   var ps = bandejaAgrupar_(filas, marcas).map(function (g) {

@@ -23,6 +23,7 @@ var PROM_REPASO_MAX_ = 8;    // conversaciones por pasada (cada una puede leer s
 /* Tipo de promesa (clasificador barato, sin IA): decide qué evidencia la cumple y si sobrevive a la salida. El orden importa
    («Enviar la factura al número…» es factura; «Validar si las llaves fueron encontradas» es un objeto olvidado). */
 var PROM_TIPOS_ = [
+  ['confirmacion', /pol[ií]tica de (cancel|reembols)|\bes reembolsable|no reembolsable/i],   // preguntar la política no es devolver dinero (25-nov, vigencia.js)
   ['factura', /factur|invoice|\bfel\b|proforma/i],
   ['dinero', /reembols|devoluci[oó]n|refund|dep[oó]sito|multa|garant[ií]a/i],
   ['olvidado', /olvid|encontr|apareci|perdi[oó]|biblia|objeto|bolsa con|forgot|lost|left behind/i],
@@ -353,7 +354,7 @@ function promesasRevisar_() {
   var cada = Math.max(1, Number(P.getProperty('PROM_AVISO_HORAS') || 6)), ult = Number(P.getProperty('PROM_ULT_AVISO') || 0);
   var h = +Utilities.formatDate(new Date(ahora), CFG.TZ, 'H');   // la misma hora que «ahora» (la prueba fija el reloj; de noche fallaba)
   if (h < 7 || h >= 21 || ahora - ult < cada * 3600000) return;
-  var venc = promFilas_().filas.filter(function (f) { return f.estado === 'vencida' && f.revisada; });
+  var dV = promFilas_(), venc = (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dV.filas, { sh: dV.sh, filas: dV.filas }) : dV.filas).filter(function (f) { return f.estado === 'vencida' && f.revisada; });   // vigencia.js
   if (!venc.length) return;
   P.setProperty('PROM_ULT_AVISO', String(ahora));
   var lineas = venc.slice(-8).reverse().map(function (f) { return '· ' + (f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 140); });
@@ -374,7 +375,9 @@ function promesasLimpiarHistorial() {
 
 /* Hub: lista de promesas (abiertas y vencidas por defecto) y cierre manual. */
 function hubPromesas_(todas) {
-  var f = promFilas_().filas.filter(function (x) { return todas || promViva_(x); });
+  /* Antes de mostrarlas o decirlas, la vigencia (vigencia.js): lo que ya no tiene sentido se cierra con su motivo. */
+  var d = promFilas_(), vig = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', d.filas, { sh: d.sh, filas: d.filas }) : d.filas;
+  var f = (todas ? d.filas : vig).filter(function (x) { return todas || promViva_(x); });
   return { ok: true, promesas: f.slice(-200).reverse().map(function (x) { return { id: x.id, creada: x.creada, conv_id: x.conv_id, huesped: x.huesped, propiedad: x.propiedad, canal: x.canal, que: x.que, vence: x.vence, estado: x.estado, origen: x.origen, motivo: x.motivo }; }) };
 }
 function hubPromesaCerrar_(id, quien) {

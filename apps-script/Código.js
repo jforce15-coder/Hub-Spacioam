@@ -2199,12 +2199,14 @@ const PROMPT_VERIFICADOR = 'Eres el control de calidad de las respuestas de Spac
 function verificar_(ctx, borrador) {
   /* El verificador ve las MISMAS reglas que el redactor (incluidas las fijas y la disponibilidad); antes solo veía el prompt base
      y frenaba respuestas correctas que seguían reglas que él no conocía (early check-in, guardar maletas, noche adicional). */
-  const entrada = 'NIVEL: ' + ctx.nivel + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + '\nHOY: ' + (ctx.hoy || '') + ' · HORA LOCAL: ' + (ctx.horaLocal || '?') + ' · CHECKIN: ' + (ctx.checkin || '') + ' · CHECKOUT: ' + (ctx.checkout || '') +
+  /* Las REGLAS DE ALMA son iguales en cada llamada: van primero, en su propio bloque con la marca de caché (Mejora
+     continua, 25-nov-2026). Antes iban a media entrada, detrás de NIVEL y HOY, y se cobraban completas cada vez. Mismo texto. */
+  const entrada = { fijo: 'REGLAS DE ALMA:\n' + prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + reglasHuespedes_('texto'),
+    resto: 'NIVEL: ' + ctx.nivel + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + '\nHOY: ' + (ctx.hoy || '') + ' · HORA LOCAL: ' + (ctx.horaLocal || '?') + ' · CHECKIN: ' + (ctx.checkin || '') + ' · CHECKOUT: ' + (ctx.checkout || '') +
     '\nFORM_STATUS: ' + (ctx.formStatus || '?') + '\nCÓDIGOS YA ENVIADOS EN ESTE CHAT: ' + textoCodigos_(ctx.codigos) +
-    '\n\nREGLAS DE ALMA:\n' + prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + reglasHuespedes_('texto') +
     '\n\nAVISOS INTERNOS:\n' + (ctx.instrucciones || '(ninguno)') + '\n\nBASE DE CONOCIMIENTO:\n' + (ctx.conocimiento || '(vacía)') + '\n\nMOMENTO: ' + (ctx.momento || '') +
     '\n\nDISPONIBILIDAD (early check-in / late checkout):\n' + (function () { try { return textoDisponibilidad_(ctx.disponibilidad); } catch (e) { return '(sin dato)'; } })() +
-    '\n\nFICHA DE LA PROPIEDAD:\n' + ctx.propiedadInfo + '\n\nHILO:\n' + ctx.hiloTexto.slice(-3000) + '\n\nBORRADOR:\n' + borrador;
+    '\n\nFICHA DE LA PROPIEDAD:\n' + ctx.propiedadInfo + '\n\nHILO:\n' + ctx.hiloTexto.slice(-3000) + '\n\nBORRADOR:\n' + borrador };
   for (let intento = 0; intento < 2; intento++) {
     const txt = claude_(CFG.MODELO_CLASIFICADOR, 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, entrada, 0, ctx.fotos);
     try {
@@ -2305,8 +2307,12 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
   /* system: texto (si es largo, un bloque con la marca de caché) o ya en bloques (redactorSystem_: lo fijo con la caché y lo que cambia aparte). */
   const key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY');
   // Las fotos del huésped viajan como bloques de imagen (máx. 4, o maxFotos: la respuesta con fuentes usa 8) delante del texto.
-  const content = (imagenes || []).slice(0, maxFotos || 4).map(imgBloque_).filter(Boolean);
-  content.push({ type: 'text', text: user });
+  /* user puede venir en dos partes {fijo, resto} (Mejora continua, 25-nov-2026): lo fijo (las reglas de Alma, igual en
+     cada llamada) va primero con la marca de caché y se lee de ella al 10 % del precio; las fotos y lo de esta llamada, después. */
+  const dos = user && typeof user === 'object' && user.fijo != null;
+  const content = dos ? [{ type: 'text', text: String(user.fijo), cache_control: { type: 'ephemeral' } }] : [];
+  (imagenes || []).slice(0, maxFotos || 4).map(imgBloque_).filter(Boolean).forEach(b => content.push(b));
+  content.push({ type: 'text', text: dos ? String(user.resto || '') : user });
   const t0 = Date.now();
   const r = uf_('https://api.anthropic.com/v1/messages', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -2316,7 +2322,7 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
       system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: { type: 'ephemeral' } }] : system, messages: [{ role: 'user', content: content }] }))
   });
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
-  try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - 1 }); } catch (e) {}
+  try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
   if (r.getResponseCode() !== 200) { console.error('Claude ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300)); return ''; }
   return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
 }
@@ -3271,13 +3277,14 @@ const REGLAS_SALIDA_ENTRENADOR_ = '\n\nCÓMO DECIDIR Y CÓMO ESCRIBIR (prevalece
   '   · "resumen": la propuesta concreta, empezando con un verbo ("Ofrecer…", "Confirmar…", "Pedir…"), en máximo 20 palabras.\n' +
   '   · "beneficio": qué gana el huésped o el equipo si se aplica, en máximo 18 palabras.';
 function compararRespuestas_(pregunta, borrador, humano, propiedad, senal, conversacion) {
+  /* Los dos PROMPTS VIGENTES son iguales en todos los casos de la ronda (aprender corre varios seguidos cada hora): van
+     primero con la marca de caché y del segundo caso en adelante se leen de ella (Mejora continua, 25-nov-2026). Mismo texto. */
   const txt = claude_(CFG.MODELO_REDACTOR, 1000, prompt_('ENTRENADOR') + REGLAS_SALIDA_ENTRENADOR_,
-    'PROPIEDAD: ' + propiedad + '\nSEÑAL: ' + (senal || 'una persona del equipo respondió en lugar de ALMA') +
+    { fijo: 'PROMPT VIGENTE (REDACTOR):\n' + prompt_('REDACTOR') + '\n\nPROMPT VIGENTE (CLASIFICADOR):\n' + prompt_('CLASIFICADOR'), resto: 'PROPIEDAD: ' + propiedad + '\nSEÑAL: ' + (senal || 'una persona del equipo respondió en lugar de ALMA') +
     (conversacion ? '\n\nCONVERSACIÓN COMPLETA HASTA ESE MOMENTO (la más reciente al final):\n' + conversacion : '') +
     '\n\nÚLTIMO TURNO DEL HUÉSPED:\n' + pregunta + '\n\nLO QUE ALMA ' + (humano ? 'HABRÍA RESPONDIDO' : 'RESPONDIÓ') + ':\n' + (borrador || '(nada)') +
     (humano ? '\n\nLO QUE RESPONDIÓ EL EQUIPO:\n' + humano : '') +
-    '\n\nBASE DE CONOCIMIENTO ACTUAL:\n' + (conocimiento_(propiedad) || '(vacía)') +
-    '\n\nPROMPT VIGENTE (REDACTOR):\n' + prompt_('REDACTOR') + '\n\nPROMPT VIGENTE (CLASIFICADOR):\n' + prompt_('CLASIFICADOR'), 0.2);
+    '\n\nBASE DE CONOCIMIENTO ACTUAL:\n' + (conocimiento_(propiedad) || '(vacía)') }, 0.2);
   try { return JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]); } catch (e) { return null; }
 }
 /* Deja una propuesta lista para revisar en el hub. Para conocimiento, clave=CONOCIMIENTO y cambios=[{tema, aplica_a, contenido}]. */

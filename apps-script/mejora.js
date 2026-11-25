@@ -32,14 +32,18 @@ function mejoraDatos_() {
     } catch (e) { out.voz = { error: String(e).slice(0, 120) }; }
   }
   /* 2 · Lo que Alma relee en cada respuesta de voz */
-  try { var pv = vozPromptCompleto_(); out.prompt_voz = { caracteres: pv.length, tokens_aprox: Math.round(pv.length / 3.6) }; } catch (e) {}
+  /* vozPromptCompleto_ devuelve {clave, texto} (o {error}): antes se medía el objeto y llegaba tokens_aprox: null. */
+  try { var pv = String((vozPromptCompleto_() || {}).texto || ''); out.prompt_voz = { caracteres: pv.length, tokens_aprox: Math.round(pv.length / 3.6) }; } catch (e) {}
   /* 3 · El gasto de IA del Hub por función (IA_USO), los 8 más caros */
   try {
     var sh = ssAlma_().getSheetByName('IA_USO'), n = sh ? sh.getLastRow() : 0;
     if (n > 1) {
       var ini = Math.max(2, n - 4999), v = sh.getRange(ini, 1, n - ini + 1, USO_CAB_.length).getValues(), corte = Date.now() - 7 * 86400000, g = {};
-      v.forEach(function (r) { if (new Date(r[0]).getTime() < corte) return; var k = r[1] + ' · ' + r[2]; g[k] = g[k] || { usd: 0, veces: 0 }; g[k].usd += Number(r[10]) || 0; g[k].veces++; });
-      out.ia_hub = Object.keys(g).map(function (k) { return { que: k, usd: Math.round(g[k].usd * 100) / 100, veces: g[k].veces }; }).sort(function (a, b) { return b.usd - a.usd; }).slice(0, 8);
+      /* Con la caché por función (qué parte de lo que se manda se lee de la caché o se escribe en ella): así cada ronda ve
+         dónde la caché no se está leyendo, sin adivinar. tokens = entrada promedio por llamada. */
+      v.forEach(function (r) { if (new Date(r[0]).getTime() < corte) return; var k = r[1] + ' · ' + r[2]; g[k] = g[k] || { usd: 0, veces: 0, inp: 0, lee: 0, esc: 0 }; g[k].usd += Number(r[10]) || 0; g[k].veces++; g[k].inp += Number(r[6]) || 0; g[k].lee += Number(r[8]) || 0; g[k].esc += Number(r[9]) || 0; });
+      var pct = function (x, t) { return t ? Math.round(100 * x / t) : 0; };
+      out.ia_hub = Object.keys(g).map(function (k) { var x = g[k], t = x.inp + x.lee + x.esc; return { que: k, usd: Math.round(x.usd * 100) / 100, veces: x.veces, tokens: x.veces ? Math.round(t / x.veces) : 0, cache_lee_pct: pct(x.lee, t), cache_escribe_pct: pct(x.esc, t) }; }).sort(function (a, b) { return b.usd - a.usd; }).slice(0, 8);
     }
   } catch (e) { out.ia_hub_error = String(e).slice(0, 120); }
   return out;

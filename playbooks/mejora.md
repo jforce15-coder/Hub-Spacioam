@@ -20,6 +20,7 @@ Que Alma y el Hub cuesten menos cada semana sin quitar funciones ni bajar la cal
 ## Caja de herramientas
 - El modo conferencia: escuchar sin ElevenLabs y despertar con «Alma» (alma-app/Alma/Conferencia.swift).
 - La hoja IA_USO (gasto de la IA del Hub) y la API de ElevenLabs (conversaciones y su costo).
+- En los números, cada función de la IA del Hub trae `tokens` (entrada promedio) y `cache_lee_pct` / `cache_escribe_pct`: si lee poco de la caché y escribe mucho, algo fijo va detrás de algo que cambia. Las llamadas de voz se miden con el lector del pedido (`medir`, apps-script/ahorromedir.js).
 - Lo que el dueño ya aprobó (en su hoja): úsalo como plantilla, no lo rehagas.
 
 ## Listo significa

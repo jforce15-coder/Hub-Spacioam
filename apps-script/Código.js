@@ -5930,7 +5930,7 @@ function dsBotApi_(body) {
       case 'amano_estado': return json_(amanoEstadoRobot_(!!body.ver));
       case 'amano_llegadas': return json_(amlsRobot_(body));   // A la mano: el paquete de llegadas y salidas, solo números y columnas ({ rehacer }) (amanollegadas.js)
       case 'amano_voz': return json_(amanoVozPrueba_(body.tema, body.que));   // A la mano: a_mano como si llamara el principal (solo tiempo y si lo tenía)
-      case 'vigencia_revisar': return json_(Object.assign({ ok: true }, vigenciaPasada_({ seco: body.seco !== false, ia: body.ia !== false, max: Number(body.max) || 0, todos: !!body.todos })));   // la pasada de vigencia; seco (por defecto) dice qué cerraría sin cerrarlo (vigencia.js)
+      case 'vigencia_revisar': return json_(Object.assign({ ok: true }, vigenciaPasada_({ seco: body.seco !== false, ia: body.ia !== false, max: Number(body.max) || 0, todos: !!body.todos, conv: body.conv || '' })));   // la pasada de vigencia; seco (por defecto) dice qué cerraría sin cerrarlo (vigencia.js)
       case 'vigencia_reabrir': return json_(vigReabrir_(body.fuente, body.id));   // reabre lo que Alma cerró por vigencia (vigencia.js)
       case 'cola_errores': return json_(colaErrores_(body));   // filas de ALMA_COLA en «error», solo lectura (colareproceso.js)
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)

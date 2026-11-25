@@ -182,7 +182,8 @@ function fluidaModelo_(adm, texto, pedido, t0, sinHistoria, p) {
     if (lenta) return { hablar: '', por: 'lenta: ' + lenta.name };
     msgs.push({ role: 'user', content: usos.map(function (u) {
       var x, tH = Date.now(); try { x = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { x = { error: String(e.message || e).slice(0, 200) }; }
-      if (typeof agHerrAprender_ === 'function') agHerrAprender_(u.name, Date.now() - tH);   // lo que tardó, para la próxima
+      var tardo = Date.now() - tH; p['h_' + u.name] = (p['h_' + u.name] || 0) + tardo;   // qué herramienta corrió y cuánto tardó (voz_traza p.h_<nombre>)
+      if (typeof agHerrAprender_ === 'function') agHerrAprender_(u.name, tardo);   // lo que tardó, para la próxima
       if (x && x._imgs) delete x._imgs;
       return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(x).slice(0, 8000), is_error: !!(x && x.error) };
     }) });
@@ -223,12 +224,16 @@ function usoLuegoVolcar_() {
   } finally { c.remove('usoq_volcando'); }
 }
 
-/* Cuánto suele tardar una herramienta (ms): lo aprendido (agHerrAprender_, caché de 6 h), lo conocido (AG_HERR_TARDA_) o 800. */
-function fluidaHerrTarda_(nombre) {
+/* Cuánto suele tardar una herramienta (ms): lo aprendido (agHerrAprender_, caché de 6 h), lo conocido (AG_HERR_TARDA_) o, si
+   no se sabe, FLUIDA_HERR_NUEVA_MS_ (antes 800: guardia 25-nov-2026, una herramienta sin tiempo aprendido tardó 10,3 s y la
+   app esperó 19 s; con 3 s y FLUIDA_VUELTA2_MS_ de 4 s, una desconocida solo empieza si el turno va en menos de 1 s). */
+var FLUIDA_HERR_NUEVA_MS_ = 3000;
+function fluidaHerrMs_(nombre) {
   var n = 0; try { n = Number(CacheService.getScriptCache().get('herr_ms_' + nombre)) || 0; } catch (e) {}
   if (!n && typeof AG_HERR_TARDA_ === 'object' && AG_HERR_TARDA_) n = Number(AG_HERR_TARDA_[nombre]) || 0;
-  return n || 800;
+  return n;
 }
+function fluidaHerrTarda_(nombre) { return fluidaHerrMs_(nombre) || FLUIDA_HERR_NUEVA_MS_; }
 
 /* La conversación reciente para el modelo rápido: de la caché (al día con cada opGuardar_: fluidaHistoriaSumar_) y, si no
    está, de la hoja una vez (luego queda FLUIDA_HIST_TTL_ s). Así cada turno no abre la hoja del chat. */

@@ -8,7 +8,7 @@
      pausado) · Hora pico, 8 a 15 h de Guatemala (ejecutar llegadas y salidas; muy breve) · Noche (cerrar todo y
      reflexionar; ordenado) · Descanso, 0 a 6 h de su zona (no molestar).
    · MOOD (jornadaUrgencias_): Urgencia le gana a la fase. Solo la lista fija de Juan, detectada con datos y sin IA: un
-     huésped lleva más de 15 min esperando, una llegada de hoy sin la limpieza lista o sin el código, algo escalado a nivel 1,
+     huésped lleva más de 15 min esperando (y menos de 6 h), una llegada de hoy sin la limpieza lista o sin el código, algo escalado a nivel 1,
      un sistema caído o Juan dijo «esto es urgente» (jornadaOir_). Lo que no está en la lista no enciende Urgencia.
    · AHORA: «mood · objetivo · ritmo · qué cuenta como terminado» va en la ficha, nunca en el prompt (tope de la voz).
    · CONVERSACIÓN DEL DÍA (jornadaFicha_, ≤ JORNADA_FICHA_MAX_): la que leen todos los canales al empezar (la llamada de la
@@ -32,6 +32,9 @@ var JORNADA_FICHA_MAX_ = 1500;
 var JORNADA_OTROS_MAX_ = 500;
 var JORNADA_RESUMEN_MIN_ = 60;         // el resumen vivo se rehace a lo mucho cada hora, y solo si hay algo nuevo
 var JORNADA_ESPERA_MIN_ = 15;          // un huésped que espera más que esto enciende Urgencia
+/* …pero solo si la espera empezó hace menos de 6 h (Juan, 25-nov-2026, «A»): lo que lleva más es importante y sigue en
+   La lista, pero ya no enciende el mood (con datos reales había esperas de 13 h que lo dejaban encendido siempre). */
+var JORNADA_ESPERA_MAX_MIN_ = 360;
 var JORNADA_INTERACCION_MIN_ = 10;     // otro mensaje después de esto sin hablar es otra interacción
 var JORNADA_URGENTE_H_ = 2;            // «esto es urgente» vale estas horas
 var JORNADA_CACHE_S_ = 120;            // lo de la bandeja (Con otros y el huésped que espera) se lee a lo mucho cada 2 min
@@ -143,8 +146,8 @@ function jornadaUrgencias_(adm, o) {
   /* 5 · Juan dijo «esto es urgente». */
   try { var u = JSON.parse(CacheService.getScriptCache().get('jor_urg_' + jornadaClave_(adm)) || 'null'); if (u && ahora - u.ts < JORNADA_URGENTE_H_ * 3600000) out.push({ por: 'juan', texto: 'lo que dijiste que es urgente: «' + u.t + '»' }); } catch (e) {}
   var personas = o.personas || jornadaPersonas_(adm), hoy = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd');
-  /* 1 · Un huésped lleva más de 15 min esperando respuesta (nadie le contestó). */
-  personas.filter(function (p) { return p.c === 'huesped' && p.e === 'nuevo' && p.m > JORNADA_ESPERA_MIN_; }).slice(0, 2).forEach(function (p) {
+  /* 1 · Un huésped lleva más de 15 min esperando respuesta (nadie le contestó), en las últimas 6 h. */
+  personas.filter(function (p) { return p.c === 'huesped' && p.e === 'nuevo' && p.m > JORNADA_ESPERA_MIN_ && p.m <= JORNADA_ESPERA_MAX_MIN_; }).slice(0, 2).forEach(function (p) {
     out.push({ por: 'espera', conv: p.conv, texto: (p.n || 'un huésped') + (p.ap ? ' (' + p.ap + ')' : '') + ' espera respuesta hace ' + jornadaMin_(p.m) });
   });
   /* 2 y 3 · Tarjetas abiertas de nivel 1 (rojo, escalado, promesa vencida: avisoNivel_) y la llegada de hoy sin limpieza o

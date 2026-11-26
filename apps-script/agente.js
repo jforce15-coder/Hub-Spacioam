@@ -202,7 +202,7 @@ function agHerrAprender_(nombre, ms) {
 }
 /* Destinatario (#583 T5): una sola frase para persona y número en todas las herramientas que escriben a alguien. */
 var AG_DEST_ = { type: 'string', description: 'Nombre o rol («Recepción Ignacio», «socio de 633»): se resuelve solo, con su fuente' }, AG_NUM_ = { type: 'string', description: 'WhatsApp con código de país, si no lo tengo' },
-  AG_ADJ_ = { type: 'string', description: 'drive_id del chat, con comas' };   // adjuntos.js: primero el borrador
+  AG_ADJ_ = { type: 'string', description: 'drive_id (chat o Drive), con comas' };   // adjuntos.js: primero el borrador
 var CAL_ZONA_ = 'Vacío = hora de España. Otra zona: la hora tal cual la dijo (15:00 + Guatemala)', CAL_SI_ = { type: 'boolean', description: 'true solo después del sí de Juan' };
 function agHerramientas_() {
   var s = function (d) { return { type: 'string', description: d }; };
@@ -694,7 +694,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       /* Sin código (o con un código que no está en la bandeja): la reserva se busca aquí por huésped, propiedad y apartamento,
          en la misma vuelta. Si hay duda, no se envía nada y vuelven las opciones para preguntar. */
       var rid2 = '', elegida = null, turnoA = String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || '');
-      /* Archivos del chat con Alma (adjuntos.js): un id de fuera de sus carpetas se niega antes de todo. */
+      /* Archivos del chat con Alma o, para el principal, del Drive del Hub (adjuntos.js): lo demás se niega antes de todo. */
       var adjH = adjAlmaLeer_(inp.adjuntos, adm); if (!adjH.ok) return { error: 'NO SE ENVIÓ: ' + adjH.error };
       /* Sale solo con el sí de ESTE turno o la orden de enviar; una pregunta («¿qué pasó?», «cuéntame») nunca (envioconfirma.js). */
       var frenoH = envioFreno_(adm);

@@ -8,6 +8,8 @@
       sale; una pregunta no confirma; con el «sí» en un mensaje nuevo sale una vez, con el pie del borrador; otros archivos
       son otro borrador; un PDF por Airbnb dice que va por WhatsApp; fuera de las 24 h lo dice antes del borrador.
    4. escribir_a_equipo (un socio o un contacto) con adjuntos: lo mismo.
+   6. Del Drive del Hub (Juan, 26-nov-2026, pc1795732181255): el principal también manda un archivo de otra carpeta del
+      Drive (el de buscar_todo); quien no es el principal, no. Un Google Docs sale como PDF; el original no se toca.
    node .github/alma-archivos.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -19,7 +21,7 @@ const sacar = (nombre) => { const m = new RegExp('\\nfunction ' + nombre + '\\([
 const AHORA = Date.parse('2026-11-26T18:00:00Z');
 const ID = (s) => (s + '_'.repeat(28)).slice(0, 28);   // un id de Drive de mentira (20+ caracteres)
 const F_ALMA = ID('carpetaAlmaPrivada'), F_ADJ = ID('carpetaAdjuntos'), F_OTRA = ID('carpetaOtraDelDrive');
-const PDF = ID('pdfPresentacion'), FOTO = ID('fotoTerraza'), CSV = ID('csvGastos'), AJENO = ID('contratoDeOtraCarpeta'), YA_ADJ = ID('pdfYaEnAdjuntos'), WORD = ID('wordPropuesta');
+const GDOC = ID('guiaLikinGoogleDocs'), PDF = ID('pdfPresentacion'), FOTO = ID('fotoTerraza'), CSV = ID('csvGastos'), AJENO = ID('contratoDeOtraCarpeta'), YA_ADJ = ID('pdfYaEnAdjuntos'), WORD = ID('wordPropuesta');
 const UUID_ANA = 'c0ffee00-0000-4000-8000-000000000001';
 const TEL_ANA = '50255550111', TEL_SOCIO = '50255550122';
 
@@ -27,16 +29,19 @@ const TEL_ANA = '50255550111', TEL_SOCIO = '50255550122';
 function drive() {
   const files = {}, copias = [];
   const iter = (l) => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
-  const carpeta = (id) => ({ getId: () => id, createFile: () => { throw new Error('no debía crear archivos aquí'); } });
+  const carpeta = (id) => ({ getId: () => id, createFile: (b) => {
+    if (id !== F_ADJ) throw new Error('no debía crear archivos aquí');
+    const c = archivo(ID('pdfde' + (copias.length + 1)), b.nombre, b.mime, id); files[c.id] = c; copias.push(c); return c; } });
   const archivo = (id, nombre, mime, padre) => {
     const f = { id, nombre, mime, padre, trashed: false, sharing: null, desc: 'Subido al chat de Alma por juan@prueba.test · 2026-11-26',
       getId: () => id, getName: () => f.nombre, getMimeType: () => f.mime, isTrashed: () => f.trashed, getParents: () => iter([carpeta(f.padre)]),
-      getBlob: () => ({ nombre: f.nombre, mime: f.mime }), setSharing: (a, p) => { f.sharing = a + '/' + p; }, getDescription: () => f.desc, setDescription: (t) => { f.desc = t; }, setTrashed: (t) => { f.trashed = !!t; },
+      getBlob: () => ({ nombre: f.nombre, mime: f.mime }), getAs: (m) => { const b = { nombre: f.nombre, mime: m, setName: (n) => { b.nombre = n; return b; } }; return b; }, setSharing: (a, p) => { f.sharing = a + '/' + p; }, getDescription: () => f.desc, setDescription: (t) => { f.desc = t; }, setTrashed: (t) => { f.trashed = !!t; },
       makeCopy: (n, dest) => { const c = archivo(ID('copia' + (copias.length + 1)), n, f.mime, dest.getId()); files[c.id] = c; copias.push(c); return c; } };
     return f;
   };
   [[PDF, 'presentación.pdf', 'application/pdf', F_ALMA], [FOTO, 'foto-terraza.jpg', 'image/jpeg', F_ALMA], [CSV, 'gastos.csv', 'text/csv', F_ALMA],
     [AJENO, 'contrato.pdf', 'application/pdf', F_OTRA], [YA_ADJ, 'plano.pdf', 'application/pdf', F_ADJ],
+    [GDOC, 'Guía de llegada Likin', 'application/vnd.google-apps.document', F_OTRA],
     [WORD, 'propuesta.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', F_ALMA]]
     .forEach(([id, n, m, p]) => { files[id] = archivo(id, n, m, p); });
   const DriveApp = { Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' }, Permission: { VIEW: 'VIEW' },
@@ -94,6 +99,7 @@ function caja(opc) {
   return { X: ctx, d, meta, hosp, cache, estado };
 }
 const JUAN = { email: 'juan@prueba.test', nombre: 'Juan Prueba', tels: ['50255550101'], principal: true };
+const FLOR = { email: 'flor@prueba.test', nombre: 'Flor Prueba', tels: ['50255550133'], principal: false };
 const turno = (X, texto) => { X.AGENTE_TEXTO_ = texto; X.ENVIO_TURNO_ = ''; X.AGENTE_CANAL_ = 'hub'; X.AGENTE_PERMITIDAS_ = null; };
 const ctxH = () => ({ hechas: [] });
 const PIE = 'Hola Ana, te comparto la presentación del apartamento.';
@@ -155,8 +161,8 @@ const mensajes = (meta) => meta.filter((m) => /\/messages$/.test(m.url)).map((m)
   turno(X, 'Sí');
   const r = X.agEjecutar_(JUAN, 'enviar_a_huesped', { texto: PIE, canal: 'whatsapp', adjuntos: WORD, confirmado: true }, ctxH());
   ok(r.falta_confirmar && meta.length === 0 && /propuesta\.docx/.test(r.borrador.archivos), '3 · «Sí» con otro archivo: es otro borrador, nada sale');
-  const fuera = X.agEjecutar_(JUAN, 'enviar_a_huesped', { huesped: 'Ana', texto: PIE, canal: 'whatsapp', adjuntos: AJENO }, ctxH());
-  ok(fuera.error && /NO SE ENVIÓ/.test(fuera.error) && meta.length === 0, '3 · un archivo de fuera del chat se niega: ' + fuera.error);
+  const fuera = X.agEjecutar_(FLOR, 'enviar_a_huesped', { huesped: 'Ana', texto: PIE, canal: 'whatsapp', adjuntos: AJENO }, ctxH());
+  ok(fuera.error && /NO SE ENVIÓ/.test(fuera.error) && meta.length === 0, '3 · un archivo de fuera del chat, pedido por quien no es el principal, se niega: ' + fuera.error);
   const pdfAirbnb = X.agEjecutar_(JUAN, 'enviar_a_huesped', { huesped: 'Ana', propiedad: 'Brunelo 1808', texto: PIE, canal: 'plataforma', adjuntos: PDF }, ctxH());
   ok(pdfAirbnb.error && /solo salen fotos/.test(pdfAirbnb.error) && /WhatsApp/.test(pdfAirbnb.error), '3 · un PDF por Airbnb o Booking: dice que va por WhatsApp');
 }
@@ -191,8 +197,30 @@ const mensajes = (meta) => meta.filter((m) => /\/messages$/.test(m.url)).map((m)
   turno(X, 'Envíaselo a Gustavo');
   const r = X.agEjecutar_(JUAN, 'escribir_a_equipo', { persona: 'Gustavo', texto: 'Gustavo, la presentación.', adjuntos: PDF }, ctxH());
   ok(!r.ok && r.fuera_de_24h && /Gustavo Prueba/.test(r.error) && meta.length === 0, '4 · socio fuera de las 24 h: lo dice claro y no guarda borrador');
-  const r2 = X.agEjecutar_(JUAN, 'escribir_a_equipo', { persona: 'Gustavo', texto: 'Gustavo, la presentación.', adjuntos: AJENO }, ctxH());
-  ok(r2.error && /NO SE ENVIÓ/.test(r2.error), '4 · un archivo de fuera del chat se niega');
+  const r2 = X.agEjecutar_(FLOR, 'escribir_a_equipo', { persona: 'Gustavo', texto: 'Gustavo, la presentación.', adjuntos: AJENO }, ctxH());
+  ok(r2.error && /NO SE ENVIÓ/.test(r2.error), '4 · un archivo de fuera del chat, de quien no es el principal, se niega');
+}
+/* ── 6. Del Drive del Hub: solo el principal; un Google Docs sale en PDF ── */
+{ const { X, d } = caja();
+  const a = X.adjAlmaLeer_(AJENO, JUAN), g = X.adjAlmaLeer_(GDOC, JUAN);
+  ok(a.ok && a.items[0].de === 'drive' && a.items[0].tipo === 'pdf', '6 · el principal manda un PDF de otra carpeta del Drive del Hub');
+  ok(g.ok && g.items[0].tipo === 'pdf' && g.items[0].mime === 'application/pdf' && g.items[0].nombre === 'Guía de llegada Likin.pdf', '6 · un Google Docs pasa como PDF: ' + JSON.stringify(g.items && g.items[0] && g.items[0].nombre));
+  ok(!X.adjAlmaLeer_(AJENO, FLOR).ok && !X.adjAlmaLeer_(GDOC).ok, '6 · quien no es el principal (o sin saber quién) no: solo lo del chat');
+  ok(!X.adjAlmaLeer_(GDOC, FLOR).ok && X.adjAlmaPdfNombre_('plano.pdf') === 'plano.pdf' && X.adjAlmaPdfNombre_('a/b') === 'a b.pdf', '6 · nombre del PDF sin barras ni .pdf repetido');
+  d.files[AJENO].trashed = true; ok(!X.adjAlmaLeer_(AJENO, JUAN).ok, '6 · uno en la papelera, no'); d.files[AJENO].trashed = false;
+  const p = X.adjAlmaPreparar_(g.items), c = d.files[p.ids[0]];
+  ok(c && c.padre === F_ADJ && c.mime === 'application/pdf' && c.nombre === 'Guía de llegada Likin.pdf' && c.sharing === 'ANYONE_WITH_LINK/VIEW', '6 · al salir, la copia en PDF va a la carpeta de adjuntos con enlace');
+  ok(d.files[GDOC].padre === F_OTRA && !d.files[GDOC].sharing && !d.files[GDOC].trashed, '6 · el original no se mueve ni se comparte');
+  X.adjAlmaDeshacer_(p); ok(c.trashed && !d.files[GDOC].trashed, '6 · si no sale, la copia se borra');
+}
+{ const { X, d, meta } = caja();
+  turno(X, 'Mándale a Ana la guía de llegada de Likin que está en el Drive');
+  const b = X.agEjecutar_(JUAN, 'enviar_a_huesped', { huesped: 'Ana', propiedad: 'Brunelo 1808', texto: 'Hola Ana, te comparto la guía de llegada.', canal: 'whatsapp', adjuntos: GDOC }, ctxH());
+  ok(b.ok && b.falta_confirmar && /Guía de llegada Likin\.pdf/.test(b.borrador.archivos) && meta.length === 0, '6 · del Drive: primero el borrador con el nombre del PDF: ' + JSON.stringify(b.borrador || b));
+  turno(X, 'Sí');
+  const r = X.agEjecutar_(JUAN, 'enviar_a_huesped', { texto: '', canal: 'whatsapp', confirmado: true }, ctxH()), m = mensajes(meta);
+  ok(r.ok && m.length === 1 && m[0].type === 'document' && m[0].document.filename === 'Guía de llegada Likin.pdf' && m[0].document.caption === 'Hola Ana, te comparto la guía de llegada.', '6 · con el sí sale el PDF por WhatsApp con su pie: ' + JSON.stringify(m[0] || r));
+  ok(d.copias.length === 1 && d.copias[0].padre === F_ADJ && !d.files[GDOC].sharing, '6 · sale la copia; el Google Docs original sigue privado');
 }
 /* ── 5. Cableado: la herramienta lo ofrece y la foto del chat trae su drive_id ── */
 { const ag = leer('agente.js'), nav = fs.readFileSync(path.join(DIR, '..', 'js', 'sa-nav.js'), 'utf8'), chat = fs.readFileSync(path.join(DIR, '..', 'js', 'sa-chat.js'), 'utf8');

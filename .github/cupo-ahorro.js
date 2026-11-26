@@ -116,7 +116,7 @@ function respaldo(o) {
     hiloConv_: id => { leidas.push({ id, t: c.hora() }); return { code: 200, hilo: [{ tipo: 'guest', texto: 'hola', created: new Date(c.hora() - H).toISOString() }] }; },
     preContexto_: () => ({}), inboxUpsert_() {}, repararConsultas() {}, repararHilosConsultas() {}
   });
-  vm.runInContext(sacar(COD, 'sincronizarInbox_') + sacar(COD, 'respaldoPorLeer_'), x);
+  vm.runInContext(['sincronizarInbox_', 'sincronizarInboxLeer_', 'sincronizarInboxReleer_', 'respaldoPorLeer_'].map(f => sacar(COD, f)).join('\n'), x);
   /* Un día de procesarCola (cada minuto). La actividad de la bandeja no cambia: las «activas» siguen activas porque el
      reloj de la prueba solo dura lo que se pide. */
   const dia = (minutos) => { for (let m = 0; m < minutos; m++) { x.sincronizarInbox_(); c.mover(MIN); } };

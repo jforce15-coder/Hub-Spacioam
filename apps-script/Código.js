@@ -610,12 +610,24 @@ function cacheEntrante_(convId, d) {
    14-nov (ahorro, cupo.js): una pasada cada CUPO_RESPALDO_MIN (15 min; antes 10) y, dentro de la pasada, la conversación
    que se movió en las últimas CUPO_RESPALDO_ACTIVA_H_ (2 h) se relee siempre; la quieta, como mucho cada
    CUPO_RESPALDO_QUIETA_MIN (60 min; marca isync_<id> en caché). Antes las 15 se releían cada 10 min aunque nadie escribiera
-   (~17 llamadas por pasada, ~2 400 al día). CUPO_AHORRO = 0 vuelve a lo de antes. */
+   (~17 llamadas por pasada, ~2 400 al día). CUPO_AHORRO = 0 vuelve a lo de antes.
+   26-nov-2026 (Servidor A, jobhospitable.js): con JOB_HOSPITABLE_ON = 1 las lecturas de Hospitable las hace el trabajo de
+   Google Cloud y aquí solo se aplican (mismo código, sin internet); si el trabajo no corre en 30 min, se sondea como antes. */
 function sincronizarInbox_() {
   const props = PropertiesService.getScriptProperties();
-  if (Date.now() - Number(props.getProperty('INBOX_SYNC') || 0) < cupoIntervalo_('CUPO_RESPALDO_MIN') * 60000) return;
-  props.setProperty('INBOX_SYNC', String(Date.now()));
+  let job = null; try { job = typeof jobHospPasada_ === 'function' ? jobHospPasada_(props) : null; } catch (e) { console.error('jobHospPasada_: ' + e); job = null; }
+  if (job && job.esperar) return;
+  if (!job) {
+    if (Date.now() - Number(props.getProperty('INBOX_SYNC') || 0) < cupoIntervalo_('CUPO_RESPALDO_MIN') * 60000) return;
+    props.setProperty('INBOX_SYNC', String(Date.now()));
+  }
   if (Date.now() - Number(props.getProperty('INQ_FIX') || 0) > 10 * 60000) { props.setProperty('INQ_FIX', String(Date.now())); try { repararConsultas(8); } catch (e) { console.error('repararConsultas: ' + e); } try { repararHilosConsultas(6); } catch (e) { console.error('repararHilosConsultas: ' + e); } }
+  try { sincronizarInboxLeer_(job); } finally { if (job) job.cerrar(); }
+}
+/* Qué conversaciones releer y releerlas: las que eligió el trabajo (job.ids, con sus respuestas de Hospitable ya
+   traídas) o, sin trabajo, las de siempre. */
+function sincronizarInboxLeer_(job) {
+  if (job) { sincronizarInboxReleer_(job.ids); return; }
   const sh = hojaInbox_(), n = sh.getLastRow(), limite = Date.now() - 48 * 3600000, ids = {};
   if (n >= 2) sh.getRange(2, 1, n - 1, INBOX_CAB_.length).getValues().forEach(v => { const t = new Date(v[10]).getTime(); if (t >= limite) ids[v[0]] = t; });
   [CFG.TAB_COLA, CFG.TAB_LOG].forEach(tab => {
@@ -626,7 +638,9 @@ function sincronizarInbox_() {
     s2.getRange(desde, c + 1, m - desde + 1, 1).getValues().forEach(v => { const id = s_(v[0]); if (id && ids[id] == null) ids[id] = 0; });
   });
   const top = Object.keys(ids).sort((a, b) => ids[b] - ids[a]).slice(0, 15);
-  const leer = respaldoPorLeer_(top, ids, Date.now());
+  sincronizarInboxReleer_(respaldoPorLeer_(top, ids, Date.now()));
+}
+function sincronizarInboxReleer_(leer) {
   leer.forEach(id => {
     try {
       const hc = hiloConv_(id); if (hc.code !== 200) return;
@@ -2474,6 +2488,7 @@ function usoAnthropic_(desdeMs) {
 
 /* o.sinReintentos: un 429 no se espera ni se reintenta (el tablero de la llamada no puede esperar; tarjeta.js). */
 function hosp_(metodo, ruta, payload, o) {
+  if (!payload && typeof jobHospMemo_ === 'function') { const mj = jobHospMemo_(metodo, ruta); if (mj) return mj; }   // lectura adelantada (jobhospitable.js)
   const token = PropertiesService.getScriptProperties().getProperty('HOSPITABLE_TOKEN');
   const opt = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' } };
   /* Todo mensaje a un huésped o a una consulta sale por aquí (también los programados que se mandan ya): los enlaces largos
@@ -5876,6 +5891,9 @@ function dsBotApi_(body) {
         return json_({ ok: true, solo_sesion: pS.getProperty('HUB_SOLO_SESION') === '1' });
       }
       case 'traslado_activadores': case 'traslado_apagar': case 'traslado_encender': return json_(trasladoCorte_(body.action, body));   // corte a alma@ (trasladocorte.js)
+      case 'job_estado': return json_(jobEstado_());   // el trabajo de Google Cloud de la bandeja: la bandera y su última corrida, solo números (jobhospitable.js)
+      case 'job_prender': return json_(jobPrender_(body.on));   // la bandera JOB_HOSPITABLE_ON, solo cuando Juan lo pide (jobhospitable.js)
+      case 'job_compartir': return json_(jobCompartir_(body.email));   // la hoja de Alma, compartida con la cuenta de servicio del trabajo, sin correo (jobhospitable.js)
       case 'cupo_top': return json_(cupoRobot_(body.n));   // la guardia: nivel, límite y top de canales y funciones de 24 h, solo lectura (cupo.js, #836)
       case 'inventario_ws': return json_(invWsInventario_(body));   // traslado a Workspace T1: solo lectura, nombres sin valores (inventariows.js)
       case 'login_secreto_apps': return json_(loginSecretoRepartir_(!!body.revisar));   // entrar sin cupo: LOGIN_SECRETO a Docs, Epi, Grow y Mi (entrarsincupo.js)

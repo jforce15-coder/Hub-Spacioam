@@ -383,6 +383,10 @@ jobs:
         # 14-nov: el Hub gastaba 7 000–12 000 llamadas al día y «Huéspedes» (lo automático de procesarCola) era el 65–70 %,
         # casi plano de madrugada. Ahora cada llamada dice qué función la hizo y lo que se repetía sin necesidad se espacia.
         run: node .github/cupo-ahorro.js apps-script
+      - name: Trabajo en la nube de la bandeja, misma elección y mismas rutas que el Hub, un solo batchUpdate, bandera apagada sin cambios (dobles)
+        # 26-nov (Servidor A, rebanada 1): las lecturas de Hospitable del respaldo pasan a un Cloud Run Job; el Hub aplica con
+        # su propio código y su candado. Sin JOB_HOSPITABLE_ON = 1 nada cambia; si el trabajo no corre, el Hub vuelve a sondear.
+        run: node .github/job-hospitable.js apps-script
       - name: El Modo inicio no gasta cupo en cada consulta, ninguna lectura frecuente va a internet sin caché (grafo y dobles)
         # 24-nov: «Modo inicio» era lo que más gastaba (3 549 en 24 h): Pendientes y Notificaciones le preguntaban a GitHub por
         # cada microproyecto unido de la semana. Ahora Desarrollo se arma una vez por minuto, compartido, y la app manda su huella.

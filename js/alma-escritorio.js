@@ -170,7 +170,8 @@
     ".esc-busca .fila{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:13px;cursor:pointer}",
     ".esc-busca .fila.sel{background:#F3EFEB}.esc-busca .fila.preguntar.sel{background:#FCEDE8}",
     ".esc-busca .fila .ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--c,#F1EEEA);color:#5A5555}.esc-busca .fila .ic[style] {color:#fff}.esc-busca .fila .ic svg{width:18px;height:18px}",
-    ".esc-busca .fila.preguntar .ic{border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 12%,#FCF8F2 30%,#F1E6D8 62%,#DDC6AE 100%);color:#C9705E;box-shadow:0 0 0 1px rgba(62,63,63,.08),0 0 8px 1px rgba(233,130,106,.4)}",
+    /* «Pregúntale a Alma» con el ícono del chat, sin mini piedra (Una sola roca: la roca grande está arriba). */
+    ".esc-busca .fila.preguntar .ic{background:#FCEDE8;color:#E9826A}",
     ".esc-busca .fila .tx{min-width:0;flex:1}.esc-busca .fila b{display:block;font:600 14px/1.25 Montserrat,system-ui,sans-serif;color:#262423;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".esc-busca .fila small{display:block;font:400 12px/1.3 Montserrat,system-ui,sans-serif;color:#8F8883;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".esc-busca .cargando{padding:10px 14px;font:500 12.5px Montserrat,system-ui,sans-serif;color:#9A938E}",

@@ -29,15 +29,15 @@
 <link rel="stylesheet" href="ds/chat.css?v=2026-11-21-fotos">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-11-26-doble"></script>
-<script src="js/alma-voz.js?v=2026-11-24-turno"></script>
+<script src="js/sa-nav.js?v=2026-11-26-roca"></script>
+<script src="js/alma-voz.js?v=2026-11-26-roca"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="js/sa-session.js?v=2026-10-18a"></script>
 <script src="js/alma-client.js?v=2026-11-26-pruebas"></script>
 <script src="js/hub-bento.js?v=2026-11-19-reposo" defer></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
-<script src="js/sa-chat.js?v=2026-11-25-vigia"></script>
+<script src="js/sa-chat.js?v=2026-11-26-roca"></script>
 <script src="js/push.js?v=2026-10-18a"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
 <style>
@@ -1942,7 +1942,7 @@
                 <div style="display:flex; align-items:center; gap:10px; min-width:0">
                   <sc-if value="{{ c.noOpChat }}" hint-placeholder-val="{{ true }}"><span class="sa-head-av" style="width:36px; height:36px; margin:2px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; background:rgba(233,130,106,.22); color:#3E3F3F; font-size:12px; font-weight:600; letter-spacing:.06em; box-shadow:0 0 0 2px #FFFFFF, 0 0 0 3.5px {{ c.color }}">{{ c.iniciales }}</span></sc-if>
                   <!-- Chat con Alma (#334): Alma con la insignia del total de mensajes, como en la app. -->
-                  <sc-if value="{{ c.opChat }}" hint-placeholder-val="{{ false }}"><span class="sa-head-av sa-chat-avatar-w" style="margin:2px 10px 2px 2px"><span class="sa-chat-avatar sa-chat-avatar--alma" aria-hidden="true" style="width:36px; height:36px"></span><sc-if value="{{ c.opTotalHay }}" hint-placeholder-val="{{ false }}"><i class="sa-chat-total" aria-label="{{ c.opTotalAria }}">{{ c.opTotal }}</i></sc-if></span></sc-if>
+                  <sc-if value="{{ c.opChat }}" hint-placeholder-val="{{ false }}"><span class="sa-head-av sa-chat-avatar-w" style="margin:2px 10px 2px 2px"><i class="sa-head-enlinea" aria-hidden="true" style="display:block; width:9px; height:9px; border-radius:50%; background:#34C759"></i><sc-if value="{{ c.opTotalHay }}" hint-placeholder-val="{{ false }}"><i class="sa-chat-total" aria-label="{{ c.opTotalAria }}">{{ c.opTotal }}</i></sc-if></span></sc-if>
                   <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px">
                     <div style="display:flex; align-items:center; gap:6px; min-width:0">
                       <span style="font-size:16px; font-weight:600; letter-spacing:-.01em; color:#3E3F3F; line-height:1.2; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">{{ c.huesped }}</span>
@@ -2100,7 +2100,7 @@
                       <sc-if value="{{ m.diaHay }}" hint-placeholder-val="{{ false }}"><span role="separator" style="align-self:center; margin:8px 0 6px; padding:4px 12px; border-radius:999px; background:#F3F3F3; font-size:10.5px; font-weight:500; letter-spacing:.06em; color:#6F6867; font-variant-numeric:tabular-nums">{{ m.dia }}</span></sc-if>
                       <sc-if value="{{ m.etiquetaHay }}" hint-placeholder-val="{{ false }}"><span class="sa-chat-etiqueta">{{ m.etiqueta }}<sc-if value="{{ m.esfHay }}" hint-placeholder-val="{{ false }}"><span class="sa-chat-etiqueta-esfera" style="color: {{ m.esfTinta }}">{{ m.esfTxt }}</span></sc-if>{{ m.etiquetaFin }}</span></sc-if>
                       <div class="sa-chat-fila">
-                        <sc-if value="{{ m.esOtro }}" hint-placeholder-val="{{ true }}"><span class="sa-chat-slot"><sc-if value="{{ m.avatarHay }}" hint-placeholder-val="{{ false }}"><span class="sa-chat-avatar {{ m.avatarClase }}" aria-hidden="true">{{ m.avatarIni }}</span><sc-if value="{{ m.esfHay }}" hint-placeholder-val="{{ false }}"><i class="sa-chat-esf-punto" aria-hidden="true" style="background: {{ m.esfColor }}"></i></sc-if></sc-if></span></sc-if>
+                        <sc-if value="{{ m.slotHay }}" hint-placeholder-val="{{ true }}"><span class="sa-chat-slot"><sc-if value="{{ m.avatarHay }}" hint-placeholder-val="{{ false }}"><span class="sa-chat-avatar {{ m.avatarClase }}" aria-hidden="true">{{ m.avatarIni }}</span><sc-if value="{{ m.esfHay }}" hint-placeholder-val="{{ false }}"><i class="sa-chat-esf-punto" aria-hidden="true" style="background: {{ m.esfColor }}"></i></sc-if></sc-if></span></sc-if>
                         <div class="sa-chat-cuerpo">
                           <sc-if value="{{ m.hayTexto }}" hint-placeholder-val="{{ true }}"><div class="sa-chat-burbuja {{ m.burbujaClase }}" onPointerDown="{{ m.lpDown }}" onPointerMove="{{ m.lpMove }}" onPointerUp="{{ m.lpUp }}" onPointerCancel="{{ m.lpUp }}" onPointerLeave="{{ m.lpUp }}" onContextMenu="{{ m.lpMenu }}" style="-webkit-touch-callout:none; -webkit-user-select:none; user-select:none">{{ m.texto }}<sc-if value="{{ m.plegable }}" hint-placeholder-val="{{ false }}"><button class="sa-chat-vermas" onClick="{{ m.toggleVer }}">{{ m.verMasTxt }}</button></sc-if></div></sc-if>
                           <sc-if value="{{ m.hayFotos }}" hint-placeholder-val="{{ false }}">
@@ -2138,7 +2138,7 @@
                   </sc-if>
                   <sc-if value="{{ c.almaPensando }}" hint-placeholder-val="{{ false }}">
                     <div class="sa-chat-msg sa-chat-msg--otro" role="status" aria-label="Alma está pensando" style="margin-top:4px; animation:sa-fade .24s cubic-bezier(.22,.61,.36,1) backwards">
-                      <div class="sa-chat-fila"><span class="sa-chat-slot"><span class="sa-chat-avatar sa-chat-avatar--alma" aria-hidden="true"></span></span><div class="sa-chat-pensando"><span class="sa-chat-barra"></span><span class="sa-chat-barra"></span></div></div>
+                      <div class="sa-chat-fila"><div class="sa-chat-pensando"><span class="sa-chat-barra"></span><span class="sa-chat-barra"></span></div></div>
                     </div>
                   </sc-if>
                   <!-- Decisión del equipo (#325): opciones A/B/C de Alma y «Otra respuesta». Elegir pone el borrador en el cuadro; nada sale solo. -->
@@ -2146,7 +2146,6 @@
                     <div class="sa-chat-msg sa-chat-msg--otro" data-decision="{{ c.decId }}" style="margin-top:8px; animation:sa-fade .36s cubic-bezier(.22,.61,.36,1) backwards">
                       <span class="sa-chat-etiqueta">Alma · Decisión del equipo</span>
                       <div class="sa-chat-fila">
-                        <span class="sa-chat-slot"><span class="sa-chat-avatar sa-chat-avatar--alma" aria-hidden="true"></span></span>
                         <div class="sa-chat-cuerpo">
                           <div class="sa-chat-burbuja sa-chat-burbuja--otro">{{ c.decPregunta }}</div>
                           <!-- #446 T5A: píldoras de respuesta rápida (opción A del prototipo). -->
@@ -2268,7 +2267,7 @@
                     <sc-if value="{{ c.respLleno }}" hint-placeholder-val="{{ false }}">
                       <button class="sa-chat-redondo" data-sa-dock-enviar="1" onClick="{{ c.respEnviar }}" disabled="{{ c.respEnviando }}" aria-label="{{ c.respEnviarLabel }}" title="{{ c.respEnviarLabel }}" style="opacity: {{ c.respEnviarOp }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block; margin-left:2px"><path d="M4.5 12 3 4.5l17.5 7.5L3 19.5z"/><path d="M4.5 12H11"/></svg></button>
                     </sc-if>
-                    <button class="sa-chat-roca" data-sa-dock="1" onClick="{{ c.respMejorar }}" disabled="{{ c.respBusy }}" aria-label="{{ c.respMejorarLabel }}" title="{{ c.respHint }}"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Sparkle" size="18" hint-size="18px,18px"></x-import></button>
+                    <button class="sa-chat-roca" data-sa-dock="1" onClick="{{ c.respMejorar }}" disabled="{{ c.respBusy }}" aria-label="{{ c.respMejorarLabel }}" title="{{ c.respHint }}"></button>
                   </div>
                   </sc-if>
                 </div>
@@ -5357,7 +5356,7 @@ class Component extends DCLogic {
       var masB = botonRedondo("", C.mas || "+", "Plantillas"); masB.className = "sa-chat-mas";
       /* La roca: data-sa-dock="2" hace que sa-nav encaje aquí la roca oficial (gana sobre la conversación de atrás). Encajada,
          1 toque hace clic en este botón (Mejorar) y 2 toques hablan con Alma (lo hace sa-nav). El hint «Mejorar» lo pone sa-nav. */
-      var roca = botonRedondo("", '<svg width="18" height="18" viewBox="0 0 24 24" fill="#E9826A" aria-hidden="true"><path d="M12 2.5c.7 4.7 2.8 6.8 7.5 7.5-4.7.7-6.8 2.8-7.5 7.5-.7-4.7-2.8-6.8-7.5-7.5 4.7-.7 6.8-2.8 7.5-7.5z"/></svg>', "Alma");
+      var roca = botonRedondo("", "", "Alma");   // vacío: la piedra la pinta sa-nav al encajar (nunca otra roca mientras llega)
       roca.setAttribute("data-sa-dock", "2"); roca.className = "sa-chat-roca";
       var mic = botonRedondo("", C.mic || "🎙", "Dictar: toca y habla"); mic.className = "sa-chat-redondo";
       var env = botonRedondo("display:none", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block; margin-left:2px"><path d="M4.5 12 3 4.5l17.5 7.5L3 19.5z"/><path d="M4.5 12H11"/></svg>', "Enviar por WhatsApp"); env.className = "sa-chat-redondo";
@@ -7544,7 +7543,7 @@ class Component extends DCLogic {
           esfHay: !!zA, esfTxt: esfA, esfTinta: zA ? zA.c3 : "", esfColor: zA ? zA.c : "", _esfK: esfA,
           etiquetaFin: zA ? " · " + fmtHora(m.created) : "",
           etiqueta: zA ? "Alma · " : (esOpH ? "Alma" : (nombre || "Huésped")) + (!esOpH && m.canal === "whatsapp" ? " · por WhatsApp" : "") + " · " + fmtHora(m.created),
-          avatarClase: esOpH ? "sa-chat-avatar--alma" : "", avatarIni: esOpH ? "" : iniH,
+          avatarClase: "", avatarIni: esOpH ? "" : iniH, sinAvatar: esOpH,   // Alma sin avatar: la única roca es la del pie (Una sola roca, #1067)
           hayOpciones: false, opciones: [], hayEnlaces: false, enlaces: [] };
         var it = {
           esHito: false, noHito: true, _q: guest ? "g" : nota ? "n" : m.auto ? "a" : m.alma ? "al" : "e", _t: Date.parse(m.created) || 0, _op: m._op || "",
@@ -7632,7 +7631,7 @@ class Component extends DCLogic {
         /* Estilo A (#317): del otro lado la etiqueta va arriba del grupo y el avatar en su última burbuja; del tuyo, la meta abajo.
            El hilo tiene 10 px entre mensajes: -6 deja 4 px dentro del grupo y +4 deja 14 entre grupos. */
         var o = Object.assign({}, it, { diaHay: nuevoDia, dia: dia, metaHay: !conSig && (!it.esOtro || !!it._op), metaFg: it.metaFg || "#8A8A8A", gapTop: siguePegado ? "-6px" : "4px",
-          etiquetaHay: !!it.esOtro && !siguePegado, avatarHay: !!it.esOtro && !conSig });
+          etiquetaHay: !!it.esOtro && !siguePegado, avatarHay: !!it.esOtro && !conSig && !it.sinAvatar, slotHay: !!it.esOtro && !it.sinAvatar });
         if (conSig && !it.esHito) o.radio = "16px";
         if (dia) prevDia = dia;
         return o;
@@ -7662,6 +7661,8 @@ class Component extends DCLogic {
       if (info && !info.resId && String(convKey).indexOf("wa:") === 0) info = Object.assign({}, info, { resId: convKey });
       if (info && !info.resId && String(info.gk || info.key || "").indexOf("wa:") === 0) info = Object.assign({}, info, { resId: info.gk || info.key });
       var rs = st.convResp[convKey] || {};
+      /* Mientras Alma mejora o redacta, la roca encajada lleva el destello (Una sola roca, #1067); al terminar vuelve el logo. */
+      if (window.SANav && SANav.hace && self._rocaHace !== !!rs.busy) { self._rocaHace = !!rs.busy; SANav.hace(self._rocaHace); }
       /* «Lleno» se deriva también del texto real del campo: un borrador restaurado (tras recargar) o pegado sin evento de input sigue mostrando Enviar. */
       var llenoV = !!rs.lleno || !!String((self._respDraft || {})[convKey] || "").trim();
       /* Adjuntos del «+» (fotos o PDF para el huésped, apps-script/adjuntos.js): ya subidos, se mandan con el mensaje. */

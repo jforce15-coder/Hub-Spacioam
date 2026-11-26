@@ -153,8 +153,8 @@
   };
 
   /* ── Pintor (DOM): el hilo del chat de la roca (js/sa-nav.js) y de «Alma aquí» (alma/index.html), con las clases de
-     ds/chat.css. El Hub pinta con su propia plantilla. Agrupa: etiqueta arriba del grupo, avatar solo en la última burbuja
-     de Alma, 4 px dentro del grupo y 14 entre grupos (.sa-chat-hilo). ── */
+     ds/chat.css. El Hub pinta con su propia plantilla. Agrupa: etiqueta arriba del grupo, 4 px dentro del grupo y 14 entre
+     grupos (.sa-chat-hilo). Las burbujas de Alma no llevan avatar: la única roca del chat es la del pie (Una sola roca). ── */
   var ICONOS = {
     chat: '<path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9.5L5 20.5V6a1 1 0 0 1 1-1z"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -201,9 +201,8 @@
     };
     var listo = function () { visto(); if (o.alPintar) o.alPintar(); else cont.scrollTop = cont.scrollHeight; };
     var poner = function (x) { cont.insertBefore(x, pens && pens.parentNode === cont ? pens : null); };
-    var avatar = function () { var a = el("span", "sa-chat-avatar sa-chat-avatar--alma"); a.setAttribute("aria-hidden", "true"); return a; };
     /* Un mensaje nuevo: sigue el grupo si es del mismo lado, de la misma esfera y llegó en menos de 5 min.
-       Alma lleva su esfera (chat único, #334): «Alma · Finanzas · 9:05 a. m.» y un punto de su color en el avatar. */
+       Alma lleva su esfera (chat único, #334): «Alma · Finanzas · 9:05 a. m.» (en el estilo messenger, en el título). */
     var mensaje = function (de, t, meta) {
       var z = de === "alma" && meta ? esfera(meta.esfera) : null, sub = z && meta.subcategoria ? String(meta.subcategoria) : "";
       var clave = z ? z.n + "·" + sub : "";
@@ -223,12 +222,6 @@
         m.appendChild(e);
       }
       var fila = el("div", "sa-chat-fila"), cuerpo = el("div", "sa-chat-cuerpo");
-      if (de === "alma") {
-        var slot = el("span", "sa-chat-slot"), av = junto && ult.el.querySelector(".sa-chat-avatar"), pt = junto && ult.el.querySelector(".sa-chat-esf-punto");
-        if (av) av.style.visibility = ""; slot.appendChild(av || avatar());
-        if (pt) { pt.style.visibility = ""; slot.appendChild(pt); } else if (z) { var p = el("i", "sa-chat-esf-punto"); p.style.background = z.c; p.setAttribute("aria-hidden", "true"); slot.appendChild(p); }
-        fila.appendChild(slot);
-      }
       fila.appendChild(cuerpo); m.appendChild(fila); poner(m);
       ult = { de: de, t: t, el: m, clave: clave };
       return cuerpo;
@@ -296,19 +289,17 @@
       foto: function (src, ts) { var cuerpo = mensaje("yo", ts || Date.now()), f = el("div", "sa-chat-foto"), im = el("img"); im.src = src; im.alt = "Foto"; f.appendChild(im); cuerpo.appendChild(f); listo(); },
       /* Una línea al centro (avisos: «No pude mandar la foto»). */
       nota: function (texto) { var n = el("div", "sa-chat-nota"); n.textContent = texto; poner(n); ult = null; listo(); return n; },
-      /* «Pensando»: la burbuja con las 2 barras que brillan, mientras Alma responde. Lleva el avatar del grupo. */
+      /* «Pensando»: la burbuja con las 2 barras que brillan, mientras Alma responde (sin avatar: la roca del pie lleva el destello). */
       pensando: function (on) {
         if (!on) {
-          if (pens) { if (pens.parentNode) pens.parentNode.removeChild(pens); pens = null; if (ult && ult.el.parentNode === cont) Array.prototype.forEach.call(ult.el.querySelectorAll(".sa-chat-avatar,.sa-chat-esf-punto"), function (x) { x.style.visibility = ""; }); if (o.alPensando) o.alPensando(false); }
+          if (pens) { if (pens.parentNode) pens.parentNode.removeChild(pens); pens = null; if (o.alPensando) o.alPensando(false); }
           return;
         }
         if (pens && pens.parentNode === cont) return;
         var junto = !!ult && ult.de === "alma" && ult.el.parentNode === cont && Date.now() - ult.t < 300000;
-        pens = el("div", "sa-chat-msg sa-chat-msg--otro" + (junto ? " sa-chat-msg--sigue" : ""), '<div class="sa-chat-fila"><span class="sa-chat-slot"></span>' +
+        pens = el("div", "sa-chat-msg sa-chat-msg--otro" + (junto ? " sa-chat-msg--sigue" : ""), '<div class="sa-chat-fila">' +
           (msn ? '<div class="sa-chat-puntos"><i></i><i></i><i></i></div>' : '<div class="sa-chat-pensando"><span class="sa-chat-barra"></span><span class="sa-chat-barra"></span></div>') + '</div>');
         pens.setAttribute("role", "status"); pens.setAttribute("aria-label", msn ? "Alma está escribiendo" : "Alma está pensando");
-        pens.querySelector(".sa-chat-slot").appendChild(avatar());
-        if (junto) { var a0 = ult.el.querySelector(".sa-chat-avatar"), p0 = ult.el.querySelector(".sa-chat-esf-punto"); if (a0) a0.style.visibility = "hidden"; if (p0) p0.style.visibility = "hidden"; }
         cont.appendChild(pens); listo(); if (o.alPensando) o.alPensando(true);
       },
       vaciar: function () { cont.innerHTML = ""; ult = null; pens = null; sepT = 0; }
@@ -321,7 +312,7 @@
      Abre limpio (con su saludo) y la píldora «Cargar historial» arriba trae la página anterior (opHilo, 40 por vez);
      si hay más, la píldora se queda arriba. La fila de esferas (ícono, color y cuántos mensajes) filtra el hilo: tocar una
      pide al servidor solo esa esfera (o filtra lo que ya está si aún no pediste historial); tocarla otra vez = todas.
-     El total va en la insignia del avatar de Alma. La fila aparece cuando hay mensajes.
+     El total va en la insignia junto a «Alma». La fila aparece cuando hay mensajes.
      o = { hilo: contenedor del hilo, fila: contenedor de la fila de esferas, insignia: el número junto a Alma,
            api: { hilo(params): Promise<{ok, mensajes, conteo, hayMas, antes}>, enviar(texto): Promise<{ok, yo, alma}> },
            saludo: texto para el hilo vacío (opcional), alAbrir(fila), alElegir(titulo) (si falta, la envía),

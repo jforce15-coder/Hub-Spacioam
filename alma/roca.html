@@ -10,14 +10,13 @@
      Solo la roca recibe toques; lo demás pasa a la página de abajo (la app usa la zona que se le avisa aquí).
      1 toque: vuelve al inicio (aquí no hay menú) · 2: escribe en el cuadro de texto activo o abre Alma sobre la página · 3: captura. -->
 <style>
-  /* el mismo halo de Alma que en el inicio de la app: al pasar al navegador no cambia de color */
-  :root { --san-halo: linear-gradient(180deg, #8FA5C8 0%, #B8B6C8 30%, #E9826A 56%, #E3A47F 74%, #A98C93 100%); }
+  /* el mismo halo de Alma que en el inicio de la app (el de los tokens de la roca, por defecto en sa-nav): al pasar al navegador no cambia de color */
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent !important; -webkit-user-select: none; user-select: none; }
   #sa-nav-root .san-scrim { display: none !important; }   /* sin la sombra de la esquina: la página de abajo no es nuestra */
 </style>
 </head>
 <body>
-<script src="../js/sa-nav.js?v=2026-11-26-doble"></script>
+<script src="../js/sa-nav.js?v=2026-11-26-roca"></script>
 <script>
 (function () {
   "use strict";

@@ -404,7 +404,7 @@
   <div><div class="esfera" id="esfera"></div><h3 id="resp-t">Inhala</h3><p id="resp-p">4 segundos</p></div>
 </div>
 
-<script src="../js/sa-nav.js?v=2026-11-26-doble"></script>
+<script src="../js/sa-nav.js?v=2026-11-26-roca"></script>
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script>
 (function () {
@@ -419,7 +419,7 @@
   function vibra(ms) { try { navigator.vibrate && navigator.vibrate(ms || 8); } catch (e) {} }
   var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   /* La roca de Alma (una sola, la de siempre): al conectar el anillo y en «Respira con Alma» crece o se encoge el contenedor. */
-  if (window.SANav && SANav.roca) { SANav.roca(document.querySelector(".conexion .orbe"), { d: 150 }); SANav.roca($("esfera"), { d: 150 }); }
+  if (window.SANav && SANav.roca) { SANav.roca(document.querySelector(".conexion .orbe"), { tam: "salud" }); SANav.roca($("esfera"), { tam: "salud" }); }
   var CAPS = Array.prototype.slice.call(document.querySelectorAll(".cap"));
 
   /* ── Quién es (solo el administrador principal) ── */

@@ -88,13 +88,32 @@
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls: "application/vnd.ms-excel", csv: "text/csv", txt: "text/plain",
     mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", amr: "audio/amr" };
   var DOC_ACCEPT = Object.keys(DOC_EXT).map(function (e) { return "." + e; }).join(",") + ",application/pdf,audio/*,image/*";
-  var SPARK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z"/></svg>';
+  /* Una sola roca (Hub #1067): todos los números de la roca (material, halo, pulso, gelatina, resortes, sombras, tamaños,
+     logo y destello) salen de ds/tokens/roca.json. sa-nav se carga suelto en otros dominios: el bloque de abajo lo escribe
+     tools/roca-generar.js (y el mismo script escribe RocaTokens.swift de la app). Nunca cambies un número aquí a mano. */
+  /* ROCA: GENERADO por tools/roca-generar.js desde ds/tokens/roca.json; no lo edites a mano. */
+  var ROCA = {"version":1,"material":{"alabastro":{"centro":[0.4,0.34],"paradas":[["#F7F5F2",0],["#EFECE8",0.42],["#E3DFDA",0.78],["#D3CEC8",1]]},"esfera":{"centro":[0.4,0.34],"paradas":[["#FBFAF8",0],["#F1EEEA",0.45],["#E4DFD9",0.8],["#D3CDC6",1]],"_":"las esferas, proyectos y satélites del inicio: no son roca, pero llevan su material (var(--san-esfera))"},"grano":{"opacidad":0.9,"tam_px":120},"borde":{"centro":[0.36,0.3],"brillo":[[0.28,0],[0,0.4]],"sombra":[[0,0.46],[0.045,0.74],[0.1,1]]},"luz":{"nucleo":["#FFF8EC","#FFF6E8","#FFF4E4"],"tinte":["#F2A07E","#F6B696","#FAD0B6"],"reposo":0.06,"llamada":0.32,"suelta":0.32,"portal":0.55,"chat":0.5,"boton":0.12}},"halo":{"estados":{"alma":[["#8FA5C8",0],["#B8B6C8",0.3],["#E9826A",0.56],["#E3A47F",0.74],["#A98C93",1]],"claudio":[["#FFB25E",0],["#FF9A3C",0.34],["#F5821F",0.66],["#E66A0E",1]]},"esferas":{"proposito":[["#F2B08F",0],["#E9826A",0.55],["#C9705E",1]],"relaciones":[["#F0C4C3",0],["#D99AA0",0.55],["#B06F7A",1]],"finanzas":[["#C3D9B8",0],["#8FB38C",0.55],["#5F8A5E",1]],"health":[["#F3CDA6",0],["#E3A47F",0.55],["#C47E52",1]],"comunidad":[["#C2D0E6",0],["#8FA5C8",0.55],["#5F7BA8",1]],"espiritualidad":[["#D5D1EA",0],["#A9A4CC",0.55],["#7C76A8",1]]},"anillo":{"afuera":0.047,"banda":0.029,"banda_min_px":1.2,"borde":0.0053},"brillo":{"afuera":0.505,"paradas":[[0,0.547],[0.9,0.463],[0.55,0.316],[0.2,0.158],[0,0]]},"opacidad":{"reposo":0.5,"suelta":0.42,"portal":0.9,"chat":0.5,"reducir":0.5,"respira":[0.64,1.36]}},"pulso":{"ciclo_s":3.6,"curva":"(1-cos)/2","quieta":-0.03,"llamada":0.02,"halo_en_fase":true},"gelatina":{"resorte_s":0.34,"amortiguacion":0.36,"tope":0.2,"piso":-0.025,"rebote_tope":-0.3,"rebote_piso":-0.4,"bamboleo_s":0.24,"bamboleo_amortiguacion":0.22,"bamboleo_max":0.09,"aplasta":0.85,"pico":0.16,"pico_ms":150,"golpe":1.7,"golpe_bamboleo":3.2,"estira":9,"sube":0.55,"baja":0.1,"lenta":0.04,"envolvente":0.15,"nivel":2.6,"halo_voz":2.2,"luz_voz":1.6},"resortes":{"seguir":[0.5,0.8],"pegarse":[0.25,1],"abrir":[0.74,0.72,0.66],"minimizar":[0.62,0.82,0.8],"chat":[0.6,0.78,0.76,0.7],"inicio":[0.7,0.8,0.72],"levantar":[0.4,0.85],"soltar":[0.55,0.8],"comio":[0.7,0.72,0.07],"boton":"cubic-bezier(.3,1.25,.55,1)","boton_s":0.55,"apretar":0.93,"alzar":1.07},"sombras":{"color":"#463228","lejos":{"y":0.158,"blur":0.232,"spread":-0.095,"alfa":0.45},"cerca":{"y":0.042,"blur":0.074,"spread":-0.032,"alfa":0.18},"min_d":24,"max_d":600,"fuerza":{"desde_d":74,"hasta_d":270,"min":0.6,"max":1}},"tamanos":{"inicio":{"min":190,"max":270,"ancho":0.66,"alto":0.4},"llamada":180,"tarjeta":96,"portal":140,"salud":150,"lista":84,"boton":74,"bandeja":46,"encajada":38,"chat":38,"mapa":34,"minimapa":18},"anclas":{"inicio":[0.5,0.42],"llamada":[0.5,0.44],"posiciones":["tl","tc","tr","ml","mr","bl","bc","br"],"esquina":"br","arriba":"tc","pie_chat":"san-send"},"logo":{"regla":{"logo":["reposo","inicio","boton","saludo","portal","salud","suelta"],"destello":["pensando","generando","mejorando","redactando","hablando","llamada","escucha"]},"grande_desde":120,"trazo_min_px":1.15,"color":"#AAA198","color_chico":"#A79E95","completo":{"viewBox":[-9,-9,560,118],"d":"M-1.98 115L51 0.5L103.98 115M156.5 -5V95.5H223M283.5 115V0L333.5 45.05L383.5 0V115M438.02 115L491 0.5L543.98 115","trazo":9,"recorte":[-29,0,600,100],"ancho":0.6199},"monograma":{"viewBox":[-11,-11,182,122],"d":"M-0.75 115L51 0.58L93.48 94.5H160","trazo":11,"recorte":[-31,0,222,100],"ancho":0.455,"ancho_chico":0.5233,"chico_hasta":50}},"destello":{"viewBox":[0,0,24,24],"d":"M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z","ancho":0.22,"ancho_chico":0.3,"color":"#CBC4BC"}};
+  /* fin ROCA */
+  var RS = ROCA.resortes, RT = ROCA.tamanos;
+  function degr(ps) { return "linear-gradient(180deg," + ps.map(function (p) { return p[0] + " " + Math.round(p[1] * 100) + "%"; }).join(",") + ")"; }
+  var SPARK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="' + ROCA.destello.d + '"/></svg>';
+  /* El logo ΛLMΛ (piedra de 120 px o más) y el monograma «ΛL» de un solo trazo (botón, chat): un trazo recortado por su
+     caja (un <svg> adentro recorta solo, sin ids que choquen con otra roca en la misma página). */
+  function glifo(g, cls) {
+    var r = g.recorte;
+    return '<svg class="' + cls + '" viewBox="' + g.viewBox.join(" ") + '" aria-hidden="true"><svg x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" viewBox="' + r.join(" ") + '">' +
+      '<path d="' + g.d + '" fill="none" stroke="currentColor" stroke-width="' + g.trazo + '" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="12"/></svg></svg>';
+  }
+  var LOGO = glifo(ROCA.logo.completo, "san-lg san-lg-a") + glifo(ROCA.logo.monograma, "san-lg san-lg-c");
+  var DEST = '<svg class="san-st-dest" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="' + ROCA.destello.d + '"/></svg>';
   /* UNA ROCA (Juan, 16-nov-2026: «siempre tiene que ser la misma con diferentes tamaños»): el dibujo de la piedra vive solo
-     aquí. La llamada (la piedra al centro), el portal entre apps y la roca suelta de otras pantallas (SANav.roca, p. ej.
-     Health) usan este mismo marcado: el halo, el anillo, el alabastro con su luz, el borde y el destello. Lo revisa
-     .github/una-roca.js (en la app, Alma/RocaAlma.swift es su gemela). */
+     aquí. El botón de todas las web apps (encajado, en la ranura), la llamada (la piedra al centro y en el pie del chat), el
+     portal entre apps y la roca suelta (SANav.roca, p. ej. Health) usan este mismo marcado, a su tamaño (--d): el halo y el
+     anillo proporcionales, el alabastro con su luz, el borde y, al centro, el logo (Alma en reposo) o el destello (Alma
+     haciendo algo: la clase san-hace). La casa o la ✕ del botón van en una capa encima. Lo revisa .github/una-roca.js (en
+     la app, Alma/RocaAlma.swift es su gemela, con los mismos tokens). */
   function piedraHTML(cls, attrs, extra) {
-    return '<div class="' + cls + '"' + (attrs || "") + '><span class="san-st-glow"></span><span class="san-st-ring"></span><div class="san-st-body"><div class="san-st-lit"></div></div><div class="san-st-rim"></div><div class="san-st-spark">' + SPARK + '</div>' + (extra || "") + '</div>';
+    return '<div class="' + cls + '"' + (attrs || "") + '><span class="san-st-glow"></span><span class="san-st-ring"></span><div class="san-st-body"><div class="san-st-lit"></div></div><div class="san-st-rim"></div><div class="san-st-spark">' + LOGO + DEST + '</div>' + (extra || "") + '</div>';
   }
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 19) + '" height="' + (sz || 19) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   function icon(i) { return i && i.indexOf("<") >= 0 ? i : svg(P[i] || P.grid); }
@@ -111,7 +130,21 @@
      (null vuelve al del Hub). Se aplica con variables CSS en <html> y cambia con un fundido suave. */
   /* El halo de la roca en todas las web apps: el atardecer de la app de Alma (RocaAlma.swift: azul, lavanda, coral, durazno,
      malva). Antes era un rojo-coral propio del Hub; Juan, 19-nov-2026: «que coincida con la estética y colores de la app de ALMA». */
-  var GRAD = "linear-gradient(180deg,#8FA5C8 0%,#B8B6C8 30%,#E9826A 56%,#E3A47F 74%,#A98C93 100%)";
+  var GRAD = degr(ROCA.halo.estados.alma);
+  /* La piedra a su tamaño (--d, en px): el halo, el anillo y la sombra son fracciones del diámetro (ROCA.halo, ROCA.sombras),
+     así la roca de 38 px no lleva el halo de la de 190 (antes cada lugar tenía su receta). */
+  function kd(k) { return "var(--d) * " + k; }
+  var AN = ROCA.halo.anillo, BR = ROCA.halo.brillo, SO = ROCA.sombras, MAT = ROCA.material;
+  var RING_MASK = "radial-gradient(farthest-side,transparent calc(100% - " + kd(AN.afuera + AN.borde) + "),#000 calc(100% - " + kd(AN.afuera) + "),#000 calc(100% - " + kd(AN.afuera) + " + max(" + AN.banda_min_px + "px, " + kd(AN.banda) + ")),transparent 100%)";
+  var GLOW_MASK = "radial-gradient(closest-side," + BR.paradas.map(function (p) { return (p[0] ? "rgba(0,0,0," + p[0] + ")" : "transparent") + " " + (p[1] ? "calc(100% - " + kd(p[1]) + ")" : "100%"); }).join(",") + ")";
+  function sombra(f) { var c = hexRgb(SO.color).join(","); return [SO.lejos, SO.cerca].map(function (s) { return "0 calc(" + kd(s.y) + ") calc(" + kd(s.blur) + ") calc(" + kd(s.spread) + ") rgba(" + c + "," + +(s.alfa * (f || 1)).toFixed(3) + ")"; }).join(","); }
+  var ALAB = "radial-gradient(circle at " + MAT.alabastro.centro[0] * 100 + "% " + MAT.alabastro.centro[1] * 100 + "%," + MAT.alabastro.paradas.map(function (p) { return p[0] + " " + Math.round(p[1] * 100) + "%"; }).join(",") + ")";
+  var BORDE = "radial-gradient(circle at " + MAT.borde.centro[0] * 100 + "% " + MAT.borde.centro[1] * 100 + "%," + MAT.borde.brillo.map(function (p) { return "rgba(255,255,255," + p[0] + ") " + Math.round(p[1] * 100) + "%"; }).concat(MAT.borde.sombra.map(function (p) { return "rgba(0,0,0," + p[0] + ") " + Math.round(p[1] * 100) + "%"; })).join(",") + ")";
+  /* El halo que respira (botón, encajada, suelta): su opacidad va de .64 a 1,36 × --halo en el ciclo del pulso. */
+  var PULSO_S = ROCA.pulso.ciclo_s + "s";
+  var LG = ROCA.logo;
+  /* Los halos por estado: cada esfera que se comió la roca (inicio) y el naranja de Claudio. */
+  var HALOS = Object.keys(ROCA.halo.esferas).map(function (k) { return ".san-scope .san-rock[data-esfera='" + k + "']{--san-halo:" + degr(ROCA.halo.esferas[k]) + "}"; }).join("");
   var TINT0 = ["#E64E37", "#EE7552", "#F59D68", "#F2A07E", "#F6B696", "#FAD0B6"];
   var tintNow = TINT0.map(hexRgb), tintRaf = 0, tintKey = "";
   function hexRgb(h) { h = String(h || "").replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); var n = parseInt(h.slice(0, 6), 16); return isNaN(n) ? [233, 130, 106] : [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -178,52 +211,38 @@
     ".san-scope .san-btn.san-foco{outline:2.5px solid var(--san-acc,#E9826A);outline-offset:3px;transform:scale(1.08)}",
     ".san-scope .san-fanb .san-btn.pressed{box-shadow:inset 0 3px 6px rgba(100,80,70,.22),inset 0 -1px 2px rgba(255,255,255,.5)}",
     ".san-scope .san-fanb img{width:21px;height:21px;object-fit:contain;position:relative;z-index:1;pointer-events:none;filter:drop-shadow(0 1px 0 rgba(255,255,255,.75))}",
-    ".san-scope .san-core{width:0;height:0;animation:san-core 3.6s ease-in-out infinite}",
-    "@keyframes san-core{0%,100%{scale:1}50%{scale:.97}}@keyframes san-glow{0%,100%{opacity:.32;transform:scale(.99)}50%{opacity:.68;transform:scale(1.01)}}@keyframes san-lit{0%,100%{opacity:0}50%{opacity:.8}}",
-    ".san-scope .san-body{position:absolute;left:0;top:0;width:0;height:0;transition:transform .55s cubic-bezier(.3,1.25,.55,1)}",
-    ".san-scope .san-led{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}",
-    ".san-scope .san-ring,.san-scope .san-glow,.san-scope .san-glowb{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;pointer-events:none;background:var(--san-halo," + GRAD + ")}",
-    ".san-scope .san-ring{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px),#000 calc(100% - 3.5px),transparent 100%);mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px),#000 calc(100% - 3.5px),transparent 100%)}",
-    ".san-scope .san-glow{left:-64px;top:-64px;width:128px;height:128px;-webkit-mask:radial-gradient(closest-side,transparent 56%,rgba(0,0,0,.7) 71%,rgba(0,0,0,.18) 83%,transparent 97%);mask:radial-gradient(closest-side,transparent 56%,rgba(0,0,0,.7) 71%,rgba(0,0,0,.18) 83%,transparent 97%);" +
-      "animation:san-glow 3.6s ease-in-out infinite;will-change:opacity,transform}",
-    ".san-scope .san-glowb{left:-64px;top:-64px;width:128px;height:128px;opacity:0;transition:opacity .35s ease;-webkit-mask:radial-gradient(closest-side,transparent 56%,rgba(0,0,0,.7) 71%,rgba(0,0,0,.18) 83%,transparent 97%);mask:radial-gradient(closest-side,transparent 56%,rgba(0,0,0,.7) 71%,rgba(0,0,0,.18) 83%,transparent 97%)}",
-    "@keyframes san-surge{0%{opacity:.75;transform:scale(1.04)}100%{opacity:0;transform:scale(1)}}",
-    ".san-scope .san-core.hot .san-glowb{opacity:.55;transition-duration:.12s}",
-    ".san-scope .san-core.charge .san-glowb{opacity:.85;transform:scale(1.04);transition:opacity .28s ease,transform .28s ease}",
-    ".san-scope .san-core.surge .san-glowb{animation:san-surge 1.1s cubic-bezier(.22,.61,.36,1)}",
-        ".san-scope .san-face{--sombra:.6;position:absolute;left:-37px;top:-37px;width:74px;height:74px;border-radius:50%;border:0;padding:0;margin:0;cursor:pointer;color:var(--san-ink);touch-action:none;-webkit-tap-highlight-color:transparent;outline:none;" +
-      "background:radial-gradient(100% 100% at 50% 38%,#F5F2EE 0%,#EDE9E4 55%,#E2DCD5 100%);box-shadow:inset 0 4px 8px rgba(255,255,255,.35);transition:box-shadow .35s}",
-    /* Sombras de la roca (como la esfera de referencia): solo negro, por fuera y por dentro, y respiran con el brillo. */
-    ".san-scope .san-face::before{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 16px 24px -8px rgba(0,0,0,.30),0 4px 7px rgba(0,0,0,.14);animation:san-sombra 3.6s ease-in-out infinite;transition:box-shadow .35s}",
-    ".san-scope .san-stone::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 36% 30%,rgba(0,0,0,0) 46%,rgba(0,0,0,.045) 74%,rgba(0,0,0,.10) 100%)" + "," + MAPA + ";background-size:100% 100%;background-repeat:no-repeat;animation:san-sombra 3.6s ease-in-out infinite}",
-    ".san-scope .san-face::before,.san-scope .san-stone::after,.san-scope .san-st-rim{opacity:var(--sombra,1)}",
+    ".san-scope .san-core{width:0;height:0;animation:san-core " + PULSO_S + " ease-in-out infinite}",
+    "@keyframes san-core{0%,100%{scale:1}50%{scale:" + (1 + ROCA.pulso.quieta) + "}}",
+    ".san-scope .san-body{position:absolute;left:0;top:0;width:0;height:0;transition:transform " + RS.boton_s + "s " + RS.boton + "}",
+    /* El botón ES la piedra (Hub #1067): piedraHTML a su tamaño (boton, 74 px; encajado o en la ranura se escala entero), con
+       el halo, el anillo y la sombra proporcionales. Encima, en su capa, la casa o la ✕. Lo que antes era su propio halo
+       (encender al apretar, cargar, la voz minimizada, el empuje) mueve el mismo --halo y la misma luz (--lit) de la piedra. */
+    ".san-scope .san-face{position:absolute;left:" + (-RT.boton / 2) + "px;top:" + (-RT.boton / 2) + "px;width:" + RT.boton + "px;height:" + RT.boton + "px;border-radius:50%;border:0;padding:0;margin:0;cursor:pointer;color:var(--san-ink);touch-action:none;-webkit-tap-highlight-color:transparent;outline:none;background:transparent}",
+    ".san-scope .san-rock.san-bt{inset:0;width:auto;height:auto;visibility:inherit;pointer-events:none;cursor:inherit;will-change:auto;--d:" + RT.boton + "px;--sombra:.6;--halo:calc(" + ROCA.halo.opacidad.reposo + " + .9 * var(--pull,0));--lit:calc(" + MAT.luz.boton + " + .6 * var(--pull,0));transition:--halo .35s ease,box-shadow .35s ease}",
+    ".san-scope .san-face[data-mode='home'] .san-bt{--lit:.26}.san-scope .san-face[data-mode='close'] .san-bt{--lit:.4}",
+    ".san-scope .san-face.charge .san-bt,.san-scope .san-face.lift .san-bt{--lit:.68}",
+    ".san-scope .san-core.hot .san-bt{--halo:.8;transition-duration:.12s}.san-scope .san-core.charge .san-bt{--halo:1.05;transition-duration:.28s}",
+    "@keyframes san-surge{0%{--halo:1.2}100%{--halo:" + ROCA.halo.opacidad.reposo + "}}.san-scope .san-core.surge .san-bt{animation:san-surge 1.1s cubic-bezier(.22,.61,.36,1)}",
+    ".san-scope .san-core.alma-live .san-bt{--halo:calc(.6 + 1.2 * var(--voice,0));--lit:calc(.28 + .7 * var(--voice,0) + .6 * var(--pull,0))}",
+    ".san-scope .san-st-rim{opacity:var(--sombra,1)}",
     "@keyframes san-sombra{0%,100%{opacity:calc(.7*var(--sombra,1))}50%{opacity:var(--sombra,1)}}",
-    ".san-scope .san-stone{position:absolute;inset:0;border-radius:50%;overflow:hidden;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0);pointer-events:none}",
-    ".san-scope .san-stone::before{content:'';position:absolute;inset:0;border-radius:50%;opacity:.9;background-image:" + GRAIN + ";background-size:120px 120px}",
-    ".san-scope .san-lit{position:absolute;inset:0;border-radius:50%;background:" + LUZ + ";-webkit-mask:" + LUZ_MASK + ";mask:" + LUZ_MASK + ";opacity:.06;transition:opacity .8s cubic-bezier(.45,0,.55,1)}",
-    ".san-scope .san-lit::after{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;opacity:0;animation:san-lit 3.6s ease-in-out infinite}",
-    ".san-scope .san-face[data-mode='home'] .san-lit{opacity:.13}.san-scope .san-face[data-mode='close'] .san-lit{opacity:.2}",
-    ".san-scope .san-face.charge .san-lit,.san-scope .san-face.lift .san-lit{opacity:.34;transition-duration:.6s}",
-    ".san-scope .san-body.pressed{transform:scale(.93);transition:transform .12s ease-out}",
-    ".san-scope .san-face.pressed{transition:box-shadow .12s;box-shadow:inset 0 4px 9px rgba(0,0,0,.16),inset 0 -3px 6px rgba(255,255,255,.3)}.san-scope .san-face.pressed::before{transition:box-shadow .12s;box-shadow:0 5px 9px -4px rgba(0,0,0,.28)}",
+    ".san-scope .san-body.pressed{transform:scale(" + RS.apretar + ");transition:transform .12s ease-out}",
+    ".san-scope .san-face.pressed .san-bt{box-shadow:" + sombra(.6) + "}",
     ".san-scope .san-body.pressed.charge{transform:scale(1);transition:transform .28s cubic-bezier(.3,1.2,.55,1)}",
-    ".san-scope .san-body.lift{transform:scale(1.07)}",
-    ".san-scope .san-face.lift::before{box-shadow:0 26px 32px -10px rgba(0,0,0,.30),0 4px 8px rgba(0,0,0,.12)}",
+    ".san-scope .san-body.lift{transform:scale(" + RS.alzar + ")}",
+    ".san-scope .san-face.lift .san-bt{box-shadow:" + sombra(1.3) + "}",
     ".san-scope .san-face:focus-visible{outline:2px solid var(--san-acc,#E9826A);outline-offset:13px}",
     ".san-scope .san-g{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;z-index:1;transition:opacity .4s ease,transform .6s cubic-bezier(.3,1.25,.55,1),filter .4s ease}",
     ".san-scope .san-g svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.75)) drop-shadow(0 -.6px 0 rgba(90,70,60,.30))}",
     ".san-scope .san-g .san-t{font:600 8.8px/1 Montserrat,system-ui,sans-serif;letter-spacing:.03em;color:var(--san-ink);text-shadow:0 1px 0 rgba(255,255,255,.7)}",
-    ".san-scope .san-g-spark{color:var(--san-spark)}",
-    ".san-scope .san-face[data-mode='idle'] .san-g-home,.san-scope .san-face[data-mode='idle'] .san-g-x,.san-scope .san-face[data-mode='home'] .san-g-spark,.san-scope .san-face[data-mode='home'] .san-g-x,.san-scope .san-face[data-mode='close'] .san-g-spark,.san-scope .san-face[data-mode='close'] .san-g-home{opacity:0;transform:scale(.75);filter:blur(4px)}",
+    ".san-scope .san-face[data-mode='idle'] .san-g-home,.san-scope .san-face[data-mode='idle'] .san-g-x,.san-scope .san-face[data-mode='home'] .san-st-spark,.san-scope .san-face[data-mode='home'] .san-g-x,.san-scope .san-face[data-mode='close'] .san-st-spark,.san-scope .san-face[data-mode='close'] .san-g-home{opacity:0;transform:scale(.75);filter:blur(4px)}",
     ".san-scope .san-face[data-mode='close'] .san-g-x{color:#E9826A}.san-scope .san-face[data-mode='close'] .san-g-x svg{transform:rotate(45deg)}",
     ".san-scope .san-hint{position:fixed;z-index:calc(var(--san-z) + 4);max-width:min(300px,calc(100vw - 32px));font:500 11.5px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:#F3F0EC;padding:10px 14px;border-radius:16px;box-shadow:0 10px 18px -8px rgba(96,76,66,.28),inset 0 2px 3px rgba(255,255,255,.6);opacity:0;pointer-events:none;transform:translate(-50%,-100%) translateY(8px);transition:opacity .45s ease,transform .6s cubic-bezier(.3,1.25,.55,1);text-align:center}",
     ".san-scope .san-hint b{font-weight:600}.san-scope .san-hint span{display:block;white-space:nowrap}",
     ".san-scope .san-hint[data-side='down']{transform:translate(-50%,0) translateY(-8px)}.san-scope .san-hint[data-side='right']{transform:translate(0,-50%) translateX(-8px)}.san-scope .san-hint[data-side='left']{transform:translate(-100%,-50%) translateX(8px)}",
     ".san-scope .san-hint.on{opacity:1;transform:translate(-50%,-100%)}.san-scope .san-hint.on[data-side='down']{transform:translate(-50%,0)}.san-scope .san-hint.on[data-side='right']{transform:translate(0,-50%)}.san-scope .san-hint.on[data-side='left']{transform:translate(-100%,-50%)}",
-    "@media (prefers-reduced-motion:reduce){.san-scope .san-core,.san-scope .san-glow,.san-scope .san-lit::after,.san-scope .san-face::before,.san-scope .san-stone::after,.san-scope .san-st-rim{animation:none}.san-scope .san-glow{opacity:.5}.san-scope .san-scrim{transition:none}.san-scope .san-btn,.san-scope .san-face,.san-scope .san-g,.san-scope .san-body,.san-scope .san-lit{transition-duration:.01s!important}.san-scope .san-core.surge .san-glow{animation:none}}",
-    /* Alma por voz */
-    ".san-scope .san-glowb{opacity:calc(.9*var(--pull,0))}.san-scope .san-lit{opacity:calc(.06 + .3*var(--pull,0))}",
-    ".san-scope .san-core.alma-live .san-glowb{opacity:calc(.3 + .6*var(--voice,0))}.san-scope .san-core.alma-live .san-lit{opacity:calc(.14 + .35*var(--voice,0) + .3*var(--pull,0))}",
+    /* «Reducir movimiento»: la roca quieta, sin gelatina, con el halo fijo (ROCA.halo.opacidad.reducir). */
+    "@media (prefers-reduced-motion:reduce){.san-scope .san-core,.san-scope .san-st-rim,.san-scope .san-core.surge .san-bt{animation:none}.san-scope .san-rock.san-bt,.san-scope .san-rock.san-rs{--halo:" + ROCA.halo.opacidad.reducir + "}.san-scope .san-scrim{transition:none}.san-scope .san-btn,.san-scope .san-face,.san-scope .san-g,.san-scope .san-body,.san-scope .san-bt{transition-duration:.01s!important}}",
     ".san-scope .san-ph{position:fixed;z-index:calc(var(--san-z) + 12);white-space:nowrap;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#3E3F3F;background:rgba(243,240,236,.94);padding:8px 13px;border-radius:999px;box-shadow:0 8px 16px -8px rgba(96,76,66,.3);transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .25s,transform .4s cubic-bezier(.3,1.3,.55,1)}",
     ".san-scope .san-ph.on{opacity:1;transform:translate(-50%,-50%) scale(1)}",
     ".san-scope .san-ov{position:fixed;inset:0;z-index:calc(var(--san-z) + 10);pointer-events:none;font-family:Montserrat,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.san-scope .san-ov.on{pointer-events:auto}",
@@ -234,15 +253,32 @@
     ".san-scope.san-escena>:not(.san-ov):not(.san-ph){display:none!important}",
     ".san-scope .san-ov.escena .san-ov-bg{background:radial-gradient(circle at 50% 62%,rgba(40,30,32,.2) 0px,rgba(40,30,32,.08) 260px,rgba(40,30,32,0) 520px)}",
     ".san-scope .san-ov.escena .san-ov-tip{display:none}.san-scope .san-ov.quieta .san-ob.end{display:none}.san-scope .san-ob.start{display:none}.san-scope .san-ov.escena.quieta .san-ob.start{display:grid}.san-scope .san-ob.start svg{color:#2E9E6B}",
-    ".san-scope .san-rock{position:absolute;left:0;top:0;width:0;height:0;border-radius:50%;visibility:hidden;will-change:transform;touch-action:none;cursor:pointer;pointer-events:auto;--halo:.5;--lit:.06;box-shadow:0 30px 44px -18px rgba(70,50,40,.45),0 8px 14px -6px rgba(70,50,40,.18)}",
+    "@property --halo{syntax:'<number>';inherits:true;initial-value:.5}",
+    ".san-scope .san-rock{position:absolute;left:0;top:0;width:0;height:0;border-radius:50%;visibility:hidden;will-change:transform;touch-action:none;cursor:pointer;pointer-events:auto;--d:" + RT.inicio.min + "px;--halo:" + ROCA.halo.opacidad.reposo + ";--lit:" + MAT.luz.reposo + ";box-shadow:" + sombra() + "}",
+    HALOS,
+    /* el material de las esferas del inicio (no son roca, pero son de la misma piedra): ROCA.material.esfera */
+    ":root{--san-esfera:radial-gradient(circle at " + MAT.esfera.centro[0] * 100 + "% " + MAT.esfera.centro[1] * 100 + "%," + MAT.esfera.paradas.map(function (p) { return p[0] + " " + Math.round(p[1] * 100) + "%"; }).join(",") + ")}",
     ".san-scope .san-st-ring,.san-scope .san-st-glow{position:absolute;border-radius:50%;pointer-events:none;background:var(--san-halo," + GRAD + ")}",
-    ".san-scope .san-st-ring{inset:-9px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px),#000 calc(100% - 3.5px),transparent 100%);mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px),#000 calc(100% - 3.5px),transparent 100%)}",
-    ".san-scope .san-st-glow{inset:-96px;opacity:var(--halo);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 104px),rgba(0,0,0,.9) calc(100% - 88px),rgba(0,0,0,.55) calc(100% - 60px),rgba(0,0,0,.2) calc(100% - 30px),transparent 100%);mask:radial-gradient(closest-side,transparent calc(100% - 104px),rgba(0,0,0,.9) calc(100% - 88px),rgba(0,0,0,.55) calc(100% - 60px),rgba(0,0,0,.2) calc(100% - 30px),transparent 100%)}",
-    ".san-scope .san-st-body{position:absolute;inset:0;border-radius:50%;overflow:hidden;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0);background:radial-gradient(circle at 40% 34%,#F7F5F2 0%,#EFECE8 42%,#E3DFDA 78%,#D3CEC8 100%)}",
-    ".san-scope .san-st-body::before{content:'';position:absolute;inset:0;background-image:" + GRAIN + ";background-size:120px 120px;opacity:.9}",
+    ".san-scope .san-st-ring{inset:calc(" + kd(-AN.afuera) + ");-webkit-mask:" + RING_MASK + ";mask:" + RING_MASK + "}",
+    ".san-scope .san-st-glow{inset:calc(" + kd(-BR.afuera) + ");opacity:var(--halo);-webkit-mask:" + GLOW_MASK + ";mask:" + GLOW_MASK + "}",
+    /* el halo que respira (todas menos la del centro, que la mueve la voz cuadro a cuadro) */
+    "@keyframes san-halo{0%,100%{opacity:calc(var(--halo) * " + ROCA.halo.opacidad.respira[0] + ")}50%{opacity:calc(var(--halo) * " + ROCA.halo.opacidad.respira[1] + ")}}",
+    ".san-scope .san-rock.san-bt .san-st-glow,.san-scope .san-rock.san-rs .san-st-glow{animation:san-halo " + PULSO_S + " ease-in-out infinite}",
+    ".san-scope .san-st-body{position:absolute;inset:0;border-radius:50%;overflow:hidden;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0);background:" + ALAB + "}",
+    ".san-scope .san-st-body::before{content:'';position:absolute;inset:0;background-image:" + GRAIN + ";background-size:" + MAT.grano.tam_px + "px " + MAT.grano.tam_px + "px;opacity:" + MAT.grano.opacidad + "}",
     ".san-scope .san-st-lit{position:absolute;inset:0;border-radius:50%;background:" + LUZ + ";-webkit-mask:" + LUZ_MASK + ";mask:" + LUZ_MASK + ";opacity:calc(var(--lit)*.5)}",
-    ".san-scope .san-st-rim{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,0) 46%,rgba(0,0,0,.045) 74%,rgba(0,0,0,.10) 100%)," + MAPA + ";background-size:100% 100%;background-repeat:no-repeat;animation:san-sombra 3.6s ease-in-out infinite}",
-    ".san-scope .san-st-spark{position:absolute;inset:0;display:grid;place-items:center;color:#CBC4BC;pointer-events:none}.san-scope .san-st-spark svg{width:22%;height:22%;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 -.8px 0 rgba(80,70,60,.32))}",
+    ".san-scope .san-st-rim{position:absolute;inset:0;border-radius:50%;background:" + BORDE + "," + MAPA + ";background-size:100% 100%;background-repeat:no-repeat;animation:san-sombra " + PULSO_S + " ease-in-out infinite}",
+    /* Al centro: el logo (ΛLMΛ desde 120 px, «ΛL» más chica) en reposo; el destello cuando Alma hace algo (san-hace: pensando,
+       generando, mejorando o redactando, hablando, en llamada, escuchando). Grabados en la piedra: luz abajo, sombra arriba. */
+    ".san-scope .san-st-spark{position:absolute;inset:0;display:grid;place-items:center;color:" + ROCA.destello.color + ";pointer-events:none;container-type:inline-size;transition:opacity .4s ease,transform .6s " + RS.boton + ",filter .4s ease}",
+    ".san-scope .san-st-spark>svg{grid-area:1/1;transition:opacity .35s ease,transform .5s " + RS.boton + "}",
+    ".san-scope .san-st-dest{width:" + ROCA.destello.ancho * 100 + "%;height:" + ROCA.destello.ancho * 100 + "%;opacity:0;transform:scale(.8);filter:drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 -.8px 0 rgba(80,70,60,.32))}",
+    ".san-scope .san-lg{height:auto;overflow:visible;color:" + LG.color + ";filter:drop-shadow(0 1px 0 rgba(255,255,255,.85)) drop-shadow(0 -.8px 0 rgba(80,70,60,.30))}",
+    ".san-scope .san-lg-a{display:none;width:" + LG.completo.ancho * 100 + "%}.san-scope .san-lg-c{width:" + LG.monograma.ancho * 100 + "%}",
+    "@container (min-width:" + LG.grande_desde + "px){.san-scope .san-lg-a{display:block}.san-scope .san-lg-c{display:none}}",
+    "@container (max-width:" + LG.monograma.chico_hasta + "px){.san-scope .san-lg-c{width:" + LG.monograma.ancho_chico * 100 + "%;color:" + LG.color_chico + ";filter:drop-shadow(0 .5px 0 rgba(255,255,255,.8))}.san-scope .san-st-dest{width:" + ROCA.destello.ancho_chico * 100 + "%;height:" + ROCA.destello.ancho_chico * 100 + "%}}",
+    ".san-scope.san-hace .san-st-spark>.san-lg{opacity:0;transform:scale(.85)}.san-scope.san-hace .san-st-spark>.san-st-dest{opacity:1;transform:none}",
+    "@media (prefers-reduced-motion:reduce){.san-scope .san-st-glow{animation:none!important}.san-scope .san-st-spark,.san-scope .san-st-spark>svg{transition-duration:.01s}}",
     ".san-scope .san-ov-ui{position:absolute;left:50%;top:calc(44% + min(33vw,20vh,135px) + 34px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:16px;width:min(320px,calc(100% - 32px));opacity:0;scale:.96;transition:opacity .16s ease,scale .2s ease}",
     ".san-scope .san-ov.on .san-ov-ui{opacity:1;scale:1;transition:opacity 1.1s cubic-bezier(.45,0,.55,1) .55s,scale 1.3s cubic-bezier(.22,.61,.36,1) .55s}",
     ".san-scope .san-ov.chat .san-ov-ui,.san-scope .san-ov.min .san-ov-ui{opacity:0;pointer-events:none;transition:opacity .16s ease}.san-scope .san-ov.ending .san-ov-ui{opacity:.25;transition:opacity .2s ease}",
@@ -334,19 +370,13 @@
        de ds/chat.css (burbujas, etiqueta, avatar, tarjeta de acción, filas con «›» y «pensando»), pintado por SAChat.pintor (js/sa-chat.js). */
     ".san-scope .san-chat{position:absolute;inset:0;z-index:2;background:#FFFFFF;display:flex;flex-direction:column;opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .45s cubic-bezier(.45,0,.55,1),transform .6s cubic-bezier(.3,1.15,.55,1);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}",
     ".san-scope .san-ov.chat .san-chat{opacity:1;transform:none;pointer-events:auto}.san-scope .san-ov.chat .san-rock{z-index:3;pointer-events:none}",
-    /* En el chat la roca es la MISMA piedra del centro (cuerpo blanco, anillo y halo de siempre, que laten con su respiración),
-       solo que del tamaño del botón: el halo y la sombra se escalan al botón (38 px de piedra, como la roca encajada del Hub) (antes el halo de 96 px quedaba de un color plano
-       al 28 % y el cuerpo se pintaba durazno: se veía un círculo coral borroso). */
-    ".san-scope .san-ov.chat .san-rock{box-shadow:0 7px 12px -5px rgba(70,50,40,.38),0 2px 4px -1px rgba(70,50,40,.16)}",
-    ".san-scope .san-ov.chat .san-st-glow{inset:-14px;opacity:calc(var(--halo)*.4);-webkit-mask:radial-gradient(closest-side,transparent 52%,rgba(0,0,0,.85) 66%,rgba(0,0,0,.3) 82%,transparent 98%);mask:radial-gradient(closest-side,transparent 52%,rgba(0,0,0,.85) 66%,rgba(0,0,0,.3) 82%,transparent 98%)}",
-    ".san-scope .san-ov.chat .san-st-ring{inset:-3px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.6px),#000 calc(100% - 3px),#000 calc(100% - 1.2px),transparent 100%);mask:radial-gradient(farthest-side,transparent calc(100% - 3.6px),#000 calc(100% - 3px),#000 calc(100% - 1.2px),transparent 100%)}",
-    ".san-scope .san-ov.chat .san-st-ring{opacity:.6}",
-    ".san-scope .san-ov.chat .san-st-lit{opacity:calc(var(--lit)*.25)}",
-    ".san-scope .san-ov.chat .san-st-spark svg{width:30%;height:30%}",
+    /* En el chat la roca es la MISMA piedra del centro, del tamaño «chat» (38 px) en el pie: el halo, el anillo y la sombra
+       son proporcionales (ROCA.halo), sin receta propia. La luz de adentro va más baja (ROCA.material.luz.chat). */
+    ".san-scope .san-ov.chat .san-st-lit{opacity:calc(var(--lit) * .5 * " + MAT.luz.chat + ")}",
     ".san-scope .san-chat header{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px 64px 12px;min-height:64px;box-sizing:border-box;border-bottom:1px solid #EEEEEE;touch-action:none;transition:padding .3s cubic-bezier(.22,.61,.36,1)}.san-scope .san-chat header .asa{position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:3px;background:rgba(0,0,0,.10)}.san-scope .san-chat header .t{min-width:0}",
-    ".san-scope .san-chat header .sa-chat-avatar{width:40px;height:40px;transition:width .3s cubic-bezier(.22,.61,.36,1),height .3s cubic-bezier(.22,.61,.36,1)}.san-scope .san-chat header b{display:block;font:600 15px/1.2 Montserrat,system-ui,sans-serif;color:#222222}",
+    ".san-scope .san-chat header b{display:block;font:600 15px/1.2 Montserrat,system-ui,sans-serif;color:#222222}",
     /* con el cuadro enfocado el encabezado se encoge: avatar chico y el nombre al lado */
-    ".san-scope .san-chat:has(.san-in:focus) header{flex-direction:row;justify-content:flex-start;gap:10px;padding:10px 64px}.san-scope .san-chat:has(.san-in:focus) header .sa-chat-avatar{width:32px;height:32px}.san-scope .san-chat:has(.san-in:focus) header .sa-chat-avatar-w{margin-right:8px}",
+    ".san-scope .san-chat:has(.san-in:focus) header{flex-direction:row;justify-content:flex-start;gap:10px;padding:10px 64px}",
     ".san-scope .san-chat header .san-atras{position:absolute;left:8px;top:50%;margin-top:-22px;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:transparent;color:#222222}.san-scope .san-chat header .san-atras:active{transform:scale(.92);background:#F3F3F3}",
     ".san-scope .san-hb{width:42px;height:42px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:#fff;color:var(--san-ink);box-shadow:0 12px 26px -14px rgba(60,45,35,.4),0 1px 3px rgba(60,45,35,.06)}.san-scope .san-hb:active{transform:scale(.92)}",
     ".san-scope .san-msgs{flex:1;overflow:auto;padding:16px 16px 20px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}",
@@ -376,8 +406,7 @@
        burbujas grandes (ds/chat.css, .sa-chat-hilo--msn) y la caja en píldora (cámara · texto · micrófono · emoji · imagen). ── */
     ".san-scope .san-chat{background:#FFFDFB}",
     ".san-scope .san-chat header,.san-scope .san-chat:has(.san-in:focus) header{flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;text-align:left;padding:10px 10px 10px 56px;min-height:72px;border-bottom:1px solid #EFEBE7;background:#FFFDFB}",
-    ".san-scope .san-chat header .sa-chat-avatar,.san-scope .san-chat:has(.san-in:focus) header .sa-chat-avatar{width:46px;height:46px}.san-scope .san-chat:has(.san-in:focus) header .sa-chat-avatar-w{margin-right:0}",
-    ".san-scope .san-chat header .san-enlinea{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;box-sizing:border-box;border-radius:50%;background:#34C759;border:2.5px solid #FFFDFB}",
+    ".san-scope .san-chat header .san-enlinea{flex:none;width:9px;height:9px;border-radius:50%;background:#34C759;margin-right:2px}.san-scope .san-chat header .sa-chat-total{position:static;margin-left:2px;border:0}",
     ".san-scope .san-chat header .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}",
     ".san-scope .san-chat header b{display:flex;align-items:center;gap:5px;font:600 17px/1.2 Montserrat,system-ui,sans-serif;color:#262423}.san-scope .san-insignia{width:17px;height:17px;flex:none;color:#E9826A}",
     ".san-scope .san-estado{font:400 13px/1.3 Montserrat,system-ui,sans-serif;color:#8F8883;transition:color .2s}.san-scope .san-chat.escribe .san-estado{color:#E9826A}",
@@ -420,26 +449,24 @@
     "@media (prefers-reduced-motion:reduce){[data-sa-slot]{transition:none}}",
     /* portal: la piedra de Alma cubre la pantalla al irse a otra página y la recibe al llegar */
     ".san-scope.san-portal{position:fixed;inset:0;z-index:2147483600;overflow:hidden;pointer-events:auto;touch-action:none}",
-    ".san-scope .san-rock.san-pp{width:140px;height:140px;margin:-70px 0 0 -70px;visibility:visible;--halo:.9;--lit:.55;--sombra:.6;pointer-events:none}",
-    /* La roca suelta (SANav.roca): la misma piedra en otra pantalla, de su tamaño (--d), con el halo del atardecer de Alma (el del inicio); respira siempre con el ciclo del botón (3.6 s, propiedad scale: no choca con el transform de quien la mueva o la agrande) */
-    ".san-scope .san-rock.san-rs{position:relative;left:auto;top:auto;width:var(--d,150px);height:var(--d,150px);visibility:visible;pointer-events:none;cursor:default;--halo:.42;--lit:.32;--sombra:.85;--san-halo:linear-gradient(180deg,#8FA5C8 0%,#B8B6C8 30%,#E9826A 56%,#E3A47F 74%,#A98C93 100%);animation:san-core 3.6s ease-in-out infinite}",
+    ".san-scope .san-rock.san-pp{--d:" + RT.portal + "px;width:" + RT.portal + "px;height:" + RT.portal + "px;margin:" + (-RT.portal / 2) + "px 0 0 " + (-RT.portal / 2) + "px;visibility:visible;--halo:" + ROCA.halo.opacidad.portal + ";--lit:" + MAT.luz.portal + ";--sombra:.6;pointer-events:none}",
+    /* La roca suelta (SANav.roca): la misma piedra en otra pantalla, de su tamaño con nombre (--d), con el halo del atardecer de Alma (el del inicio) que respira; la piedra respira con el ciclo del botón (propiedad scale: no choca con el transform de quien la mueva o la agrande) */
+    ".san-scope .san-rock.san-rs{position:relative;left:auto;top:auto;width:var(--d);height:var(--d);visibility:visible;pointer-events:none;cursor:default;--halo:" + ROCA.halo.opacidad.suelta + ";--lit:" + MAT.luz.suelta + ";--sombra:.85;--san-halo:" + GRAD + ";animation:san-core " + PULSO_S + " ease-in-out infinite}",
     "@media (prefers-reduced-motion:reduce){.san-scope .san-rock.san-rs{animation:none}}",
     ".san-scope .san-pw{position:absolute;inset:-1px;border-radius:50%;background:#FAFAFA;opacity:0;pointer-events:none}",
     ".san-scope .san-pcap{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(320px,82vw);text-align:center;font:500 15px/1.5 Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#6F6867;opacity:0;pointer-events:none}",
     ".san-dockhost{position:absolute;left:50%;top:50%;width:0;height:0;visibility:visible;z-index:2;pointer-events:none}.san-dockhost .san-nav{position:absolute!important;left:0!important;top:0!important;bottom:auto!important;pointer-events:auto}",
     ".san-scope.docked .san-hint{display:none}",
-    /* Modo chat (Juan): la roca encajada en el cuadro lleva el halo más suave que la del centro: late igual, pero más tenue y más cerca. */
-    "@keyframes san-glow-suave{0%,100%{opacity:.14;transform:scale(.86)}50%{opacity:.3;transform:scale(.88)}}",
-    "@keyframes san-lit-suave{0%,100%{opacity:0}50%{opacity:.22}}",
-    ".san-dockhost .san-lit{opacity:calc(.06 + .08*var(--pull,0))!important}.san-dockhost .san-lit::after{animation-name:san-lit-suave}",
-    ".san-dockhost .san-glow{animation-name:san-glow-suave}.san-dockhost .san-glowb{transform:scale(.88)}.san-dockhost .san-ring{opacity:.6}",
+    /* Encajada en el cuadro: el mismo botón (la piedra) escalado entero al tamaño «encajada»; el monograma un poco más ancho
+       para que su trazo no baje de ROCA.logo.trazo_min_px. Sin halo propio. */
+    ".san-dockhost .san-lg-c{width:" + LG.monograma.ancho_chico * 100 + "%}",
     /* encajado en el editor: sus propios hints, encima del botón (las primeras veces) */
     ".san-scope .san-dtips{position:fixed;z-index:calc(var(--san-z) + 12);width:0;height:0;pointer-events:none}",
     "@media print{#sa-nav-root{display:none!important}}"
   ].join("\n");
 
   /* ================= geometría ================= */
-  var T = 84, SLOT = [84, 160], ARM_L = 202, IDLE_MS = 6000, TAP_MS = 320, LONG_MS = 420, PULSE = 3600;
+  var T = 84, SLOT = [84, 160], ARM_L = 202, IDLE_MS = 6000, TAP_MS = 320, LONG_MS = 420, PULSE = ROCA.pulso.ciclo_s * 1000;
   var ANCH = ["tl", "tc", "tr", "ml", "mr", "bl", "bc", "br"];
   var RM = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -567,9 +594,9 @@
     root = d.createElement("div"); root.id = "sa-nav-root"; root.className = "san-scope";
     root.innerHTML = '<div class="san-probe"></div><div class="san-scrim" aria-hidden="true"></div><div class="san-catch"></div><div class="san-dots" aria-hidden="true"></div>' +
       '<nav class="san-nav" aria-label="Navegación"><div class="san-arms"><div class="san-arm san-grain"></div><div class="san-arm san-grain"></div></div><div class="san-fan"></div><div class="san-items"></div>' +
-      '<div class="san-abs san-core"><span class="san-body"><span class="san-led"><span class="san-glow"></span><span class="san-glowb"></span><span class="san-ring"></span></span>' +
-      '<button type="button" class="san-face" data-mode="idle" aria-label="Abrir menú" aria-expanded="false"><span class="san-stone"><span class="san-lit"></span></span>' +
-      '<span class="san-g san-g-spark">' + SPARK + '</span><span class="san-g san-g-home">' + svg(P.home, 22) + '<span class="san-t"></span></span><span class="san-g san-g-x">' + SPARK + '<span class="san-t">Cerrar</span></span></button></span></div></nav>' +
+      '<div class="san-abs san-core"><span class="san-body">' +
+      '<button type="button" class="san-face" data-mode="idle" aria-label="Abrir menú" aria-expanded="false">' + piedraHTML("san-rock san-bt", ' aria-hidden="true"', "") +
+      '<span class="san-g san-g-home">' + svg(P.home, 22) + '<span class="san-t"></span></span><span class="san-g san-g-x">' + SPARK + '<span class="san-t">Cerrar</span></span></button></span></div></nav>' +
       '<div class="san-ph" role="status"></div><div class="san-hint" role="note"><span><b>Toca</b> · opciones</span><span><b>Doble toque</b> · atrás (inicio → Hub)</span><span><b>Mantén</b> · mover</span></div>';
     d.body.appendChild(root);
     E.scrim = root.querySelector(".san-scrim"); E.probe = root.querySelector(".san-probe"); E.catch = root.querySelector(".san-catch"); E.dots = root.querySelector(".san-dots");
@@ -924,7 +951,7 @@
   function conTutoriales(cb) {
     if (w.SATutoriales) { cb(); return; }
     tutCb.push(cb); if (tutCargando) return; tutCargando = true;
-    var s = d.createElement("script"); s.async = true; s.src = HUB + "/js/sa-tutoriales.js?v=2026-11-18-ws";
+    var s = d.createElement("script"); s.async = true; s.src = HUB + "/js/sa-tutoriales.js?v=2026-11-26-roca";
     s.onload = function () { var l = tutCb; tutCb = []; l.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); };
     s.onerror = function () { tutCargando = false; tutCb = []; };
     (d.head || d.documentElement).appendChild(s);
@@ -1115,7 +1142,7 @@
     });
   }
   function onResize() { if (!root) return; insetCache = null;
-    if (AL.vis && (AL.on || AL.esc) && !stoneDrag) { var tg = AL.escPos && !AL.on ? escPosPt() : stoneTarget(); aX.to(tg.x, .5, .8); aY.to(tg.y, .5, .8); aS.to(tg.s, .5, .8); } measureBottom(); if (dock.on) { dockSchedule(); return; } if (dragging) return; zoom.x = zoom.t = K(); var p = anchorPt(st.anchor); px.x = px.t = p.x; py.x = py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick(); }
+    if (AL.vis && (AL.on || AL.esc) && !stoneDrag) { var tg = AL.escPos && !AL.on ? escPosPt() : stoneTarget(); aX.to(tg.x, RS.seguir[0], RS.seguir[1]); aY.to(tg.y, RS.seguir[0], RS.seguir[1]); aS.to(tg.s, RS.seguir[0], RS.seguir[1]); } measureBottom(); if (dock.on) { dockSchedule(); return; } if (dragging) return; zoom.x = zoom.t = K(); var p = anchorPt(st.anchor); px.x = px.t = p.x; py.x = py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick(); }
 
   /* El pulso (luz y tamaño) son animaciones CSS con la misma duración, montadas en el mismo instante: corren en el
      compositor, sin trabajo de JavaScript por cuadro, y siguen sincronizadas. */
@@ -1156,23 +1183,25 @@
      J.w deformación (bamboleo) que se dispara en cada pico o subida brusca de la voz. */
   var J = { env: 0, slow: 0, v: 0, vv: 0, w: 0, wv: 0, ang: 0, lt: 0, pk: 0, p: 0 };
   function jReset() { J.env = J.slow = J.v = J.vv = J.w = J.wv = 0; J.lt = 0; }
+  /* Los números de la gelatina son los de ROCA.gelatina (los mismos en Swift: RocaTokens.Gelatina, RocaPulso.Gelatina). */
+  var GJ = ROCA.gelatina;
   function jStep(t, lv) {
     var dt = J.lt ? Math.min(.05, (t - J.lt) / 1000) : .016; J.lt = t;
     var pe = J.env;
-    J.env += (lv - J.env) * (lv > J.env ? .55 : .1);          /* sube rápido, baja suave */
-    J.slow += (lv - J.slow) * .04;
-    if (lv - J.slow > .16 && t - J.pk > 150) {                  /* pico: golpe de rebote + bamboleo */
+    J.env += (lv - J.env) * (lv > J.env ? GJ.sube : GJ.baja);          /* sube rápido, baja suave */
+    J.slow += (lv - J.slow) * GJ.lenta;
+    if (lv - J.slow > GJ.pico && t - J.pk > GJ.pico_ms) {              /* pico: golpe de rebote + bamboleo */
       var g = Math.min(1, lv - J.slow); J.pk = t;
-      J.vv += 1.7 * g; J.wv += (Math.random() < .5 ? -1 : 1) * 3.2 * g; J.ang = Math.random() * Math.PI;
+      J.vv += GJ.golpe * g; J.wv += (Math.random() < .5 ? -1 : 1) * GJ.golpe_bamboleo * g; J.ang = Math.random() * Math.PI;
     }
-    J.wv += (J.env - pe) * 9;                                   /* las subidas también estiran */
-    var wn = 2 * Math.PI / .34, k = wn * wn, c = 2 * .36 * wn;  /* tamaño: gelatina con rebote */
-    J.vv += (-k * (J.v - J.env * .15) - c * J.vv) * dt; J.v += J.vv * dt;
-    var wn2 = 2 * Math.PI / .24, k2 = wn2 * wn2, c2 = 2 * .22 * wn2;
+    J.wv += (J.env - pe) * GJ.estira;                                   /* las subidas también estiran */
+    var wn = 2 * Math.PI / GJ.resorte_s, k = wn * wn, c = 2 * GJ.amortiguacion * wn;  /* tamaño: gelatina con rebote */
+    J.vv += (-k * (J.v - J.env * GJ.envolvente) - c * J.vv) * dt; J.v += J.vv * dt;
+    var wn2 = 2 * Math.PI / GJ.bamboleo_s, k2 = wn2 * wn2, c2 = 2 * GJ.bamboleo_amortiguacion * wn2;
     J.wv += (-k2 * J.w - c2 * J.wv) * dt; J.w += J.wv * dt;
-    if (J.v > .2) { J.v = .2; if (J.vv > 0) J.vv *= -.3; }
-    if (J.v < -.025) { J.v = -.025; if (J.vv < 0) J.vv *= -.4; }     /* nunca más chica que su tamaño en reposo */
-    J.w = clamp(J.w, -.09, .09);
+    if (J.v > GJ.tope) { J.v = GJ.tope; if (J.vv > 0) J.vv *= GJ.rebote_tope; }
+    if (J.v < GJ.piso) { J.v = GJ.piso; if (J.vv < 0) J.vv *= GJ.rebote_piso; }     /* nunca más chica que su tamaño en reposo */
+    J.w = clamp(J.w, -GJ.bamboleo_max, GJ.bamboleo_max);
     J.p = (1 - Math.cos(2 * Math.PI * ((t % PULSE) / PULSE))) / 2;
   }
   var PULL_MIN = 14, PULL_GO = 88, PULL_END = 70, pulling = 0, pullAlong = 0, pullS = null;
@@ -1390,11 +1419,11 @@
       '<button type="button" class="san-ob start" data-a="start" aria-label="Iniciar llamada">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 21) + '<span>Iniciar llamada</span></button>' +
       '<button type="button" class="san-ob end" data-a="end" aria-label="Terminar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 21) + '<span>Terminar</span></button></div>' +
       '<div class="san-ov-tip">Mantén la piedra para minimizarla · desliza hacia abajo para terminar</div></div>' +
-      /* Cabecera estilo messenger (Juan, 21-nov-2026): la roca de Alma redonda con su punto verde, su nombre con insignia y debajo
-         el estado («En línea» o «Escribiendo…»); a la derecha, llamar y «⋯». Debajo, la barra de lo fijado (un tema o un pedido). */
+      /* Cabecera estilo messenger (Juan, 21-nov-2026): el punto verde, «Alma» con su insignia y debajo el estado («En línea»
+         o «Escribiendo…»); a la derecha, llamar y «⋯». Debajo, la barra de lo fijado (un tema o un pedido). Sin piedra: la
+         única roca del chat es la del pie, junto al cuadro (Una sola roca, Juan 26-nov-2026, mini piedras → A). */
       '<div class="san-chat"><header><div class="asa"></div><button type="button" class="san-atras" aria-label="Cerrar el chat">' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>', 22) + '</button>' +
-      '<span class="sa-chat-avatar-w"><span class="sa-chat-avatar sa-chat-avatar--alma" aria-hidden="true"></span><i class="san-enlinea" aria-hidden="true"></i><i class="sa-chat-total" hidden></i></span>' +
-      '<div class="t"><b>Alma<svg class="san-insignia" viewBox="0 0 24 24" aria-label="Alma, de Spacio AM" role="img"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.6L16.2 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>' +
+      '<div class="t"><b><i class="san-enlinea" aria-hidden="true"></i>Alma<svg class="san-insignia" viewBox="0 0 24 24" aria-label="Alma, de Spacio AM" role="img"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.6L16.2 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sa-chat-total" hidden></i></b>' +
       '<small class="san-estado" aria-live="polite">En línea</small></div>' +
       '<button type="button" class="san-cb san-llamar" aria-label="Llamar a Alma">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 22) + '</button>' +
       '<button type="button" class="san-cb san-mas3" aria-label="Más opciones del chat" aria-haspopup="menu" aria-expanded="false">' + svg(P.more, 22) + '</button>' +
@@ -1503,7 +1532,7 @@
     hd.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest(".san-atras")) return; y0 = e.clientY; });
     hd.addEventListener("pointerup", function (e) { if (y0 != null && e.clientY - y0 > 70) almaEnd(false); y0 = null; });
     /* la roca sigue a su lugar junto al cuadro (teclado que sube, texto que crece) */
-    var fija = function () { if (!AL.chat) return; var t = stoneTarget(); aX.to(t.x, .25, 1); aY.to(t.y, .25, 1); aS.to(t.s, .25, 1); };
+    var fija = function () { if (!AL.chat) return; var t = stoneTarget(); aX.to(t.x, RS.pegarse[0], RS.pegarse[1]); aY.to(t.y, RS.pegarse[0], RS.pegarse[1]); aS.to(t.s, RS.pegarse[0], RS.pegarse[1]); };
     if (w.visualViewport) { w.visualViewport.addEventListener("resize", fija); w.visualViewport.addEventListener("scroll", fija); }
     i.addEventListener("input", function () { setTimeout(fija, 0); });
     i.addEventListener("focus", function () { setTimeout(fija, 350); });
@@ -1515,11 +1544,11 @@
     var mejorar = function () {
       var t = i.value.trim(); if (!t || mejorando) { nope(); return; }
       if (!(w.ALMA && w.ALMA.mejorarTexto)) { nope(); return; }
-      mejorando = true; f.classList.add("mejorando"); i.readOnly = true; var antes = i.value;
+      mejorando = true; hace("mejorando", true); f.classList.add("mejorando"); i.readOnly = true; var antes = i.value;
       w.ALMA.mejorarTexto(t, { pagina: "Chat con Alma", etiqueta: "Mensaje para Alma" }).then(function (r) {
-        mejorando = false; f.classList.remove("mejorando"); i.readOnly = false;
+        mejorando = false; hace("mejorando", false); f.classList.remove("mejorando"); i.readOnly = false;
         if (r && r.ok && r.texto && i.value === antes) { i.value = r.texto; crecer(); try { i.focus(); } catch (x) {} } else if (!(r && r.ok)) nope();
-      }, function () { mejorando = false; f.classList.remove("mejorando"); i.readOnly = false; nope(); });
+      }, function () { mejorando = false; hace("mejorando", false); f.classList.remove("mejorando"); i.readOnly = false; nope(); });
     };
     b.addEventListener("pointerdown", function (e) { e.preventDefault(); aSq.to(1, .22, 1); });
     b.addEventListener("pointerup", function (e) {
@@ -1658,7 +1687,7 @@
   /* «Pensando» (#317): desde que mandas hasta que llega la respuesta de Alma (o 45 s, por si no llega). */
   var pensT = 0;
   function chatPensando(on) {
-    clearTimeout(pensT); if (on) pensT = setTimeout(function () { chatPensando(false); }, 45000);
+    clearTimeout(pensT); if (on) pensT = setTimeout(function () { chatPensando(false); }, 45000); hace("pensando", on);
     chatPintar(function (p) { if (p) p.pensando(on); });
   }
   /* Una fila con «›»: el enlace en otra pestaña; la reserva, en su conversación del Hub (?conv=<código>). En el Hub mismo
@@ -2277,31 +2306,32 @@
       c.appendChild(cu); l.appendChild(c);
     });
   }
-  function stoneTarget() { var eo = AL.esc ? AL.escO : null; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: 38 }; return { x: VW() - 40, y: VH() - 44, s: 38 }; }   // 38 + su anillo = la roca encajada del Hub en un botón de 46
-    return { x: VW() * (eo && eo.x || .5), y: VH() * (eo && eo.y || .42), s: Math.min(VW() * .66, VH() * .4, eo && eo.s || 270) }; }
-  function faceD() { return 74 * zoom.x; }
+  function stoneTarget() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+    return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) }; }
+  function faceD() { return RT.boton * zoom.x; }
   function stoneRender() {
     var dx = aDX.x, dy = aDY.x, dd = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), st2 = Math.min(.05, dd / 1100);
     var quieta = AL.esc && !AL.on;   // inicio de la app, sin conversación: respira como el botón del Hub (escala 1 → .97)
-    var D = Math.max(0, aS.x * (1 - .035 * aSq.x) * (AL.on ? 1 + .02 * J.p + J.v : quieta ? 1 - .03 * J.p : 1));
+    var D = Math.max(0, aS.x * (1 - .035 * aSq.x) * (AL.on ? 1 + ROCA.pulso.llamada * J.p + J.v : quieta ? 1 + ROCA.pulso.quieta * J.p : 1));
     /* Tamaño: mientras crece o se encoge se cambia el tamaño real (anillo y halo quedan exactos); quieta, la respiración
        va por transform (sin recalcular el diseño ni repintar las máscaras en cada cuadro). */
     var s = E.stone.style, Ds = E.stone._D || 0;
-    if (!Ds || Math.abs(aS.v) > 4 || Math.abs(D - Ds) / Ds > .08) { Ds = E.stone._D = D; s.width = s.height = D + "px"; s.marginLeft = s.marginTop = (-D / 2) + "px"; }
+    if (!Ds || Math.abs(aS.v) > 4 || Math.abs(D - Ds) / Ds > .08) { Ds = E.stone._D = D; s.width = s.height = D + "px"; s.marginLeft = s.marginTop = (-D / 2) + "px"; s.setProperty("--d", D.toFixed(1) + "px"); }
     var kD = D / Ds;
     var jw = AL.on ? J.w : 0;
     s.transform = "translate(" + (aX.x + dx) + "px," + (aY.x + dy) + "px) rotate(" + ang + "rad) scale(" + (1 + st2) + "," + (1 - st2 * .6) + ") rotate(" + (-ang) + "rad)" +
-      (jw ? " rotate(" + J.ang.toFixed(3) + "rad) scale(" + (1 + jw).toFixed(4) + "," + (1 - jw * .85).toFixed(4) + ") rotate(" + (-J.ang).toFixed(3) + "rad)" : "") +
+      (jw ? " rotate(" + J.ang.toFixed(3) + "rad) scale(" + (1 + jw).toFixed(4) + "," + (1 - jw * GJ.aplasta).toFixed(4) + ") rotate(" + (-J.ang).toFixed(3) + "rad)" : "") +
       (Math.abs(kD - 1) > .0005 ? " scale(" + kD.toFixed(4) + ")" : "");
     /* Sombras según el tamaño: en el menú (74 px) más claras, en grande (voz, ~270 px) completas; cambian suave con la piedra. */
-    E.stone.style.setProperty("--sombra", clamp(.6 + .4 * (D - 74) / 196, .6, 1).toFixed(3));
-    E.stone.style.setProperty("--lit", (aL.x + (quieta ? .35 * J.p : .3 * AL.bth) + aSq.x * .15 + (AL.on ? J.v * 1.6 : 0)).toFixed(3));
-    E.stone.style.setProperty("--halo", clamp(aH.x * (quieta ? .45 + 1.05 * J.p : .72 + .3 * AL.bth + (AL.on ? J.v * 2.2 : 0)), 0, 1.5).toFixed(3));
+    var SF = SO.fuerza; E.stone.style.setProperty("--sombra", clamp(SF.min + (SF.max - SF.min) * (D - SF.desde_d) / (SF.hasta_d - SF.desde_d), SF.min, SF.max).toFixed(3));
+    E.stone.style.setProperty("--lit", (aL.x + (quieta ? .35 * J.p : .3 * AL.bth) + aSq.x * .15 + (AL.on ? J.v * GJ.luz_voz : 0)).toFixed(3));
+    E.stone.style.setProperty("--halo", clamp(aH.x * (quieta ? .45 + 1.05 * J.p : .72 + .3 * AL.bth + (AL.on ? J.v * GJ.halo_voz : 0)), 0, 1.5).toFixed(3));
   }
   /* respiración de la piedra: el mismo ciclo del menú más el volumen real de la voz de Alma (solo mientras hay llamada) */
   function almaLoop(t) {
+    haceUpd();
     if (!AL.vis && !AL.min) { AL.loop = false; return; }
-    var lv = 0; if (AL.ses && AL.ses.level) { try { lv = clamp((AL.ses.level() || 0) * 2.6, 0, 1); } catch (x) {} }
+    var lv = 0; if (AL.ses && AL.ses.level) { try { lv = clamp((AL.ses.level() || 0) * GJ.nivel, 0, 1); } catch (x) {} }
     if (!isFinite(lv)) lv = 0;   /* un nivel inválido contagiaba a la gelatina (NaN) y la roca se quedaba quieta para siempre */
     /* Un error en un cuadro no puede cortar la cadena de cuadros: antes AL.loop quedaba en true sin nadie que lo reanudara y la roca se congelaba a media conversación. */
     try {
@@ -2316,7 +2346,7 @@
   }
   function almaLoopOn() { if (!AL.loop) { AL.loop = true; AL.bth = 0; jReset(); requestAnimationFrame(almaLoop); } }
   /* Brillo interno que tiene el botón ahora (la piedra arranca y termina con el mismo, sin salto al cambiar de objeto). */
-  function litFace() { try { return (+getComputedStyle(E.face.querySelector(".san-lit")).opacity || .06) / .5; } catch (x) { return .12; } }
+  function litFace() { try { return (+getComputedStyle(E.face.querySelector(".san-st-lit")).opacity || .06) / .5; } catch (x) { return .12; } }
   /* El cambio piedra → botón se hace cuando la piedra ya terminó su rebote (no a un tiempo fijo, que cortaba el rebote). */
   function alReposo(list, cb, max) {
     var t0 = performance.now();
@@ -2331,8 +2361,18 @@
     el.style.transition = "transform .55s cubic-bezier(.3,1.25,.55,1),scale .5s cubic-bezier(.3,1.35,.55,1)"; el.style.scale = "";
     clearTimeout(el._sT); el._sT = setTimeout(function () { el.style.transition = ""; }, 560);
   }
+  /* Logo o destello (Juan, 26-nov-2026, A): el logo cuando Alma está en reposo o se presenta; el destello cuando hace algo
+     (pensando o generando, mejorando o redactando, hablando, en llamada, escuchando). Al terminar vuelve el logo. Una clase
+     en la raíz (san-hace) cambia los dos a la vez: el botón y la piedra del centro o del chat. */
+  var HACE = { pensando: false, mejorando: false, escucha: false, fuera: false, on: false };
+  function hace(k, on) { HACE[k] = !!on; haceUpd(); }
+  function haceUpd() {
+    if (!root) return;
+    var on = !!((AL.on && (!AL.chat || AL.ses)) || (AL.min && E.core && E.core.classList.contains("alma-live")) || HACE.pensando || HACE.mejorando || HACE.escucha || HACE.fuera);
+    if (on !== HACE.on) { HACE.on = on; root.classList.toggle("san-hace", on); }
+  }
   function showStone(on) { AL.vis = on; E.stone.style.visibility = on ? "visible" : "hidden"; if (on) almaLoopOn(); }
-  function hideCore(h) { E.face.style.visibility = h ? "hidden" : ""; E.core.querySelector(".san-led").style.opacity = h ? "0" : ""; }
+  function hideCore(h) { E.face.style.visibility = h ? "hidden" : ""; }
   function status(t) { if (E.ost) E.ost.textContent = t || ""; }
   /* Subtítulos: nunca más de dos líneas. Lo que Alma dice se parte en trozos cortos (por frase, ~84 letras) que se
      muestran uno tras otro al ritmo de su voz (~15 letras por segundo); la conversación completa queda en el chat. */
@@ -2381,7 +2421,7 @@
     /* el mismo objeto: el botón se oculta en el mismo cuadro en que la piedra toma su lugar */
     aL.x = aL.t = litFace(); aH.x = aH.t = 1; showStone(true); stoneRender(); hideCore(true);
     E.ov.classList.add("on"); var t = stoneTarget();
-    aX.to(t.x, .74, .72); aY.to(t.y, .74, .72); aS.to(t.s, .74, .66);
+    aX.to(t.x, RS.abrir[0], RS.abrir[1]); aY.to(t.y, RS.abrir[0], RS.abrir[1]); aS.to(t.s, RS.abrir[0], RS.abrir[2]);
     aL.to(.5, .74, .32, 1.2); aH.to(.85, .74, .32, 1.4);
     E.scrim.style.opacity = "0"; clearTimeout(idleT);
     if (resume) { status("Te escucho"); return; }
@@ -2440,7 +2480,7 @@
     if (!E.ov) return;
     if (wasMin) { phMini("Llamada con Alma terminada"); if (navigator.vibrate) try { navigator.vibrate([8, 40, 8]); } catch (x) {} return; }
     var r = E.face.getBoundingClientRect(); E.ov.classList.remove("on", "chat", "min", "ending"); hoja();
-    aX.to(r.left + r.width / 2, .62, .82); aY.to(r.top + r.height / 2, .62, .82); aS.to(r.width, .62, .8); aL.to(litFace(), .62, 1); aH.to(1, .62, .5);
+    aX.to(r.left + r.width / 2, RS.minimizar[0], RS.minimizar[1]); aY.to(r.top + r.height / 2, RS.minimizar[0], RS.minimizar[1]); aS.to(r.width, RS.minimizar[0], RS.minimizar[2]); aL.to(litFace(), .62, 1); aH.to(1, .62, .5);
     E.scrim.style.opacity = dock.on ? "0" : "";
     alReposo([aX, aY, aS], function () { if (AL.on || AL.min) return; hideCore(false); showStone(false); });
   }
@@ -2453,7 +2493,7 @@
     if (AL.ses && AL.ses.chat) { try { AL.ses.chat(on); } catch (x) {} }
     /* Del chat a la voz sin llamada abierta (el chat único no la abre): empieza la llamada aquí. */
     if (!on && AL.on && !AL.sesTok && chatServidor()) { status("Conectando…"); capQuitar(); E.cap.textContent = ""; almaSesion(); }
-    var t = stoneTarget(); aX.to(t.x, .6, .78); aY.to(t.y, .6, .78); aS.to(t.s, .6, on ? .76 : .7);
+    var t = stoneTarget(); aX.to(t.x, RS.chat[0], RS.chat[1]); aY.to(t.y, RS.chat[0], RS.chat[1]); aS.to(t.s, RS.chat[0], on ? RS.chat[2] : RS.chat[3]);
     if (on) setTimeout(function () { var i = E.ov.querySelector(".san-in"); if (i) try { i.focus(); } catch (x) {} E.msgs.scrollTop = E.msgs.scrollHeight; }, 400);
   }
   /* Escena (inicio de la app de Alma): la piedra grande al centro, quieta hasta que se toca; tocarla (o Chat) abre la
@@ -2463,7 +2503,7 @@
      Si la escena ya está, la piedra va a su nuevo lugar con su resorte. */
   function escena(o) {
     if (!root) return false;
-    if (AL.esc) { escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget(); aX.to(tn.x, .7, .8); aY.to(tn.y, .7, .8); aS.to(tn.s, .7, .72); return { x: tn.x, y: tn.y, s: tn.s / PB }; }
+    if (AL.esc) { escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget(); aX.to(tn.x, RS.inicio[0], RS.inicio[1]); aY.to(tn.y, RS.inicio[0], RS.inicio[1]); aS.to(tn.s, RS.inicio[0], RS.inicio[2]); return { x: tn.x, y: tn.y, s: tn.s / PB }; }
     AL.escO = o || null;
     almaBuild(); AL.esc = true; root.classList.add("san-escena"); E.ov.classList.add("escena"); setS(1); clearTimeout(idleT); E.hint.classList.remove("on");
     var t = stoneTarget();
@@ -2519,7 +2559,7 @@
     }, TAP_MS - 40);
   }
   function startStoneDrag() {
-    stoneDrag = true; sHist = []; aSq.to(0, .3, 1); aDX.x = aDX.t = aDY.x = aDY.t = 0; aS.to(Math.max(110, faceD() * 1.6), .4, .85); E.ov.classList.add("min");
+    stoneDrag = true; sHist = []; aSq.to(0, .3, 1); aDX.x = aDX.t = aDY.x = aDY.t = 0; aS.to(Math.max(110, faceD() * 1.6), RS.levantar[0], RS.levantar[1]); E.ov.classList.add("min");
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     var pc = {}; ANCH.forEach(function (a) { pc[a] = anchorPt(a, true); }); ptsCache = pc; placeDots(); E.dots.classList.add("on");
   }
@@ -2538,7 +2578,7 @@
   function escSuelta() { return !!(AL.esc && !AL.on && !AL.chat && cfg && typeof cfg.alSoltar === "function"); }
   function escSoltar(an, vx, vy) {
     st.anchor = an; setCk("sa_nav_pos", an); AL.escPos = an; E.ov.classList.add("suelta");   // los pendientes se quedan en el inicio   // «min» se queda: sin los botones de abajo mientras es botón
-    var p = escPosPt(); aX.to(p.x, .55, .8, vx); aY.to(p.y, .55, .8, vy); aS.to(p.s, .55, .8); aL.to(.28, .55, .8); aH.to(1, .55, .45); kick();
+    var p = escPosPt(); aX.to(p.x, RS.soltar[0], RS.soltar[1], vx); aY.to(p.y, RS.soltar[0], RS.soltar[1], vy); aS.to(p.s, RS.soltar[0], RS.soltar[1]); aL.to(.28, .55, .8); aH.to(1, .55, .45); kick();
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (x) {}
     /* ya en su lugar: la piedra le pasa el lugar al botón del Hub (el mismo objeto, como al minimizar una llamada) */
     alReposo([aX, aY, aS], function () { if (AL.escPos && !AL.on) escBoton(); });
@@ -2563,7 +2603,7 @@
     if (AL.esc) {
       if (!AL.escPos) return;                    // al centro del inicio no se mueve
       AL.escPos = a;
-      if (!AL.escBtn) { var p = escPosPt(); aX.to(p.x, .55, .8); aY.to(p.y, .55, .8); aS.to(p.s, .55, .8); kick(); return; }
+      if (!AL.escBtn) { var p = escPosPt(); aX.to(p.x, RS.soltar[0], RS.soltar[1]); aY.to(p.y, RS.soltar[0], RS.soltar[1]); aS.to(p.s, RS.soltar[0], RS.soltar[1]); kick(); return; }
     }
     if (a !== st.anchor) moveTo(a, 0, 0, false, true);
   }
@@ -2572,7 +2612,7 @@
     st.anchor = an; setCk("sa_nav_pos", an);
     if (dock.on || dock.el) { dock.out = true; setDocked(false); }
     var p = anchorPt(an, true); px.x = px.t = p.x; py.x = py.t = p.y; zoom.x = zoom.t = K(); arms = armsFor(an); placeScrim(); kick();
-    aX.to(p.x, .55, .8, vx); aY.to(p.y, .55, .8, vy); aS.to(74 * K(), .55, .8); aL.to(.28, .55, .8); aH.to(1, .55, .45);
+    aX.to(p.x, RS.soltar[0], RS.soltar[1], vx); aY.to(p.y, RS.soltar[0], RS.soltar[1], vy); aS.to(RT.boton * K(), RS.soltar[0], RS.soltar[1]); aL.to(.28, .55, .8); aH.to(1, .55, .45);
     E.ov.classList.remove("on", "chat", "min"); AL.on = false; AL.min = true; AL.chat = false; E.scrim.style.opacity = "";
     if (AL.ses && AL.ses.chat) { try { AL.ses.chat(false); } catch (x) {} }
     alReposo([aX, aY, aS], function () {
@@ -2759,16 +2799,28 @@
        destino: crece ~f (7 %) en ~120 ms y vuelve solo, sin moverse. Quieta con «reducir movimiento». */
     pulso: function (f) {
       if (!root || !AL.esc || RM || !isFinite(aS.x) || aS.x <= 0) return false;
-      aS.to(aS.t, .7, .72, aS.x * (f || .07) * (2 * Math.PI / .7) * 2.2); return true;
+      aS.to(aS.t, RS.comio[0], RS.comio[1], aS.x * (f || RS.comio[2]) * (2 * Math.PI / RS.comio[0]) * 2.2); return true;
     },
-    /* UNA ROCA en otra pantalla (Health, Respira, conectar el anillo): la misma piedra, del tamaño que pidan, dentro de el.
-       SANav.roca(el, { d: 150 }) → la piedra (respira sola; quien la agrande o la mueva usa transform en el, no en ella). */
+    /* UNA ROCA en otra pantalla (Health, Respira, conectar el anillo): la misma piedra, de un tamaño con nombre
+       (ROCA.tamanos: salud, lista, bandeja, portal…), dentro de el. SANav.roca(el, { tam: "salud" }) → la piedra (respira
+       sola, con el halo que respira; quien la agrande o la mueva usa transform en el, no en ella). { d: 150 } sigue sirviendo. */
     roca: function (el, o) {
       if (!el) return null;
       if (!d.getElementById("sa-nav-css")) { var cs = d.createElement("style"); cs.id = "sa-nav-css"; cs.textContent = CSS; d.head.appendChild(cs); }
-      var dm = Math.max(24, Math.min(600, Math.round(+(o && o.d) || 150)));
+      var tm = o && typeof RT[o.tam] === "number" ? RT[o.tam] : +(o && o.d) || RT.salud;
+      var dm = Math.max(SO.min_d, Math.min(SO.max_d, Math.round(tm)));
       el.classList.add("san-scope"); el.innerHTML = piedraHTML("san-rock san-rs", ' aria-hidden="true" style="--d:' + dm + 'px"', "");
       return el.firstChild;
+    },
+    /* Una página del equipo sin menú propio (proyectos, agentes, Claudio…): la roca de siempre, para que nunca falte (Una
+       sola roca, #1067; en la app, el Navegador esconde la roca nativa en las páginas de Spacio AM porque espera esta). Solo
+       en la ventana de arriba (dentro de un marco la roca es la de la página de afuera) y solo si la página no montó la suya. */
+    pagina: function (o) {
+      if (root) return false;
+      try { if (w.top !== w) return false; } catch (e) { return false; }
+      var go = function () { if (!root && d.body) w.SANav.mount(Object.assign({ app: "alma", home: { k: "alma", l: "Alma" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false }, o || {})); };
+      if (d.body) go(); else d.addEventListener("DOMContentLoaded", go);
+      return true;
     },
     mount: function (c) {
       if (root) { this.update(c); return; }
@@ -2840,7 +2892,13 @@
       if (b && b !== st.anchor) moveTo(b, 0, 0, false, true);
     },
     volver: function () { var a = getCk("sa_nav_pos"); if (a && ANCH.indexOf(a) >= 0) irDePaso(a); },
-    escuchar: function (on) { if (E.core) E.core.classList.toggle("charge", !!on); },
+    escuchar: function (on) { if (E.core) E.core.classList.toggle("charge", !!on); hace("escucha", on); },
+    /* La página avisa que Alma está haciendo algo (mejorar o redactar con la roca encajada, un botón de IA): destello en
+       la roca; SANav.hace(false) al terminar vuelve el logo. */
+    hace: function (on) { hace("fuera", on); },
+    /* El halo de un estado (Claudio, una esfera) como degradado de CSS, desde los tokens: nadie copia los colores. */
+    halo: function (k) { var h = ROCA.halo; return h.estados[k] ? degr(h.estados[k]) : h.esferas[k] ? degr(h.esferas[k]) : GRAD; },
+    tokens: function () { return JSON.parse(JSON.stringify(ROCA)); },
     close: function () { if (root) setS(1); },
     tutoriales: function () { if (root) abrirTutoriales(); },
     unmount: function () {

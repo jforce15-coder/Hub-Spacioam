@@ -121,7 +121,8 @@
   /* El halo de la roca según quién habla: Claudio, todo naranja (Juan, 16-nov-2026); Alma, el de cada página. Es la misma
      variable que ya usan la roca de sa-nav y el inicio (--san-halo): no hay movimiento nuevo, solo cambia el color. La app
      de iPhone lo pide igual cuando su voz nativa cambia de agente (inicio.html, AlmaVoz.evento «agente»). */
-  var HALO_CLAUDIO = "linear-gradient(180deg,#FFB25E 0%,#FF9A3C 34%,#F5821F 66%,#E66A0E 100%)";
+  /* El naranja de Claudio sale de los tokens de la roca (ds/tokens/roca.json → SANav.halo): nadie copia sus colores. */
+  function haloClaudio() { try { return w.SANav && w.SANav.halo ? w.SANav.halo("claudio") : ""; } catch (e) { return ""; } }
   /* Espera de Alma (Juan, 17-nov-2026): «el typing es el sonido mientras se procesa la solicitud; el eco es el sonido de
      espera, como el de las operadoras: avisa que va a tardar unos segundos». Mientras corre una herramienta suena primero
      el tecleo de ElevenLabs (viene en la voz del agente; Alma, Claudio y cualquier agente lo tienen). Si pasa de 2,5 s
@@ -216,7 +217,7 @@
   function agenteHalo(a) {
     try {
       var r = document.documentElement;
-      if (a === "claudio") { r.setAttribute("data-voz-agente", "claudio"); r.style.setProperty("--san-halo", HALO_CLAUDIO); }
+      if (a === "claudio") { r.setAttribute("data-voz-agente", "claudio"); var hc = haloClaudio(); if (hc) r.style.setProperty("--san-halo", hc); }
       else { r.removeAttribute("data-voz-agente"); r.style.removeProperty("--san-halo"); }
       w.dispatchEvent(new CustomEvent("sa-voz-agente", { detail: { agente: a === "claudio" ? "claudio" : "alma" } }));
     } catch (e) {}

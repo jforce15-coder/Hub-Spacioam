@@ -24,8 +24,6 @@
   body { height: 100dvh; }
   header, footer { flex: none; }
   .tit { display: flex; align-items: center; gap: 10px; }
-  .tit .sa-chat-avatar { width: 32px; height: 32px; }
-  .tit .sa-chat-avatar-w { margin-right: 8px; }   /* la insignia con el total no toca el nombre */
   h1 { font-family: "Montserrat", var(--font-sans, system-ui, sans-serif); font-weight: 600; font-size: 16px; margin: 0; color: #222222; }
   .viendo { margin-top: 8px; font-size: 12.5px; color: #8A8A8A; overflow-wrap: anywhere; }
   .viendo a { color: inherit; }
@@ -53,7 +51,6 @@
   /* «Mostrar en el chat» (#381): la tarjeta con lo que Alma puso en pantalla durante la llamada (un itinerario, una lista, una tabla). */
   .mostrado { margin: 14px 0 6px; padding: 14px 16px; border-radius: 18px; background: var(--chat-otro-bg, #F4F1EC); color: #222222; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; animation: mostrado-entra .35s cubic-bezier(.2,.8,.2,1) both; }
   .mostrado-tit { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
-  .mostrado-tit .sa-chat-avatar { width: 22px; height: 22px; flex: none; }
   .mostrado p { margin: 0 0 8px; }
   .mostrado h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A8A8A; }
   .mostrado ul, .mostrado ol { margin: 0 0 8px; padding-left: 20px; }
@@ -65,14 +62,14 @@
   @keyframes mostrado-entra { from { opacity: 0; transform: translateY(8px); } }
   @media (prefers-reduced-motion: reduce) { .mostrado { animation: none; } }
   /* Chat con Alma estilo messenger también aquí (Juan, 21-nov-2026: «Chat nuevo para app de iPhone también»): el mismo de la roca
-     (js/sa-nav.js). Cabecera con la roca redonda y su punto verde, «Alma» con insignia y su estado («En línea» / «Escribiendo…»);
+     (js/sa-nav.js). Cabecera con el punto verde, «Alma» con insignia y su estado («En línea» / «Escribiendo…»), sin piedra: la única
+     roca es la del pie, encajada en el cuadro (Una sola roca, Hub #1067);
      burbujas grandes, separadores de hora, «Visto» y tres puntos (ds/chat.css, .sa-chat-hilo--msn); la caja en píldora. */
   body, header, footer { background: #FFFDFB; }
   header { border-bottom-color: #EFEBE7; }
   .tit { gap: 12px; }
-  .tit .sa-chat-avatar { width: 46px; height: 46px; }
-  .tit .sa-chat-avatar-w { margin-right: 0; }
-  .enlinea { position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #34C759; border: 2.5px solid #FFFDFB; }
+  .enlinea { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #34C759; margin-right: 2px; }
+  h1 .sa-chat-total { position: static; margin-left: 2px; border: 0; }
   .tit .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   h1 { display: flex; align-items: center; gap: 5px; font-size: 17px; line-height: 1.2; color: #262423; }
   .insignia { width: 17px; height: 17px; flex: none; color: #E9826A; }
@@ -92,8 +89,8 @@
 </head>
 <body>
 <header>
-  <div class="tit"><span class="sa-chat-avatar-w"><span class="sa-chat-avatar sa-chat-avatar--alma" aria-hidden="true"></span><i class="enlinea" aria-hidden="true"></i><i class="sa-chat-total" id="total" hidden></i></span>
-    <div class="t"><h1>Alma<svg class="insignia" viewBox="0 0 24 24" aria-label="Alma, de Spacio AM" role="img"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.6L16.2 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></h1>
+  <div class="tit">
+    <div class="t"><h1><i class="enlinea" aria-hidden="true"></i>Alma<svg class="insignia" viewBox="0 0 24 24" aria-label="Alma, de Spacio AM" role="img"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.6L16.2 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sa-chat-total" id="total" hidden></i></h1>
     <small class="estado" id="estado" aria-live="polite">En línea</small></div>
     <button type="button" class="sa-chat-cb" id="llamar" aria-label="Llamar a Alma"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button>
     <button type="button" class="sa-chat-cb" id="mas3" aria-label="Más opciones del chat" aria-haspopup="menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
@@ -120,14 +117,14 @@
     <div class="sa-chat-emojis" id="emojis" role="dialog" aria-label="Emojis" hidden></div>
   </div>
   <input type="file" id="fotoF" accept="image/*" hidden><input type="file" id="camF" accept="image/*" capture="environment" hidden><input type="file" id="docF" hidden>
-  <div class="rocaw"><span class="tip" aria-hidden="true">Mejorar</span><button id="roca" class="sa-chat-roca" type="button" data-sa-dock="1" aria-label="Alma" title="Un toque: mejorar · dos toques: hablar con Alma"><svg width="18" height="18" viewBox="0 0 24 24" fill="#E9826A" aria-hidden="true"><path d="M12 2.5c.7 4.7 2.8 6.8 7.5 7.5-4.7.7-6.8 2.8-7.5 7.5-.7-4.7-2.8-6.8-7.5-7.5 4.7-.7 6.8-2.8 7.5-7.5z"/></svg></button></div>
+  <div class="rocaw"><span class="tip" aria-hidden="true">Mejorar</span><button id="roca" class="sa-chat-roca" type="button" data-sa-dock="1" aria-label="Alma" title="Un toque: mejorar · dos toques: hablar con Alma"></button></div>
 </footer>
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="../js/alma-client.js?v=2026-11-26-pruebas"></script>
 <script src="../js/sa-compositor.js?v=2026-11-09b"></script>
-<script src="../js/sa-nav.js?v=2026-11-26-doble"></script>
-<script src="../js/alma-voz.js?v=2026-11-24-turno"></script>
-<script src="../js/sa-chat.js?v=2026-11-25-vigia"></script>
+<script src="../js/sa-nav.js?v=2026-11-26-roca"></script>
+<script src="../js/alma-voz.js?v=2026-11-26-roca"></script>
+<script src="../js/sa-chat.js?v=2026-11-26-roca"></script>
 <script>
 (function () {
   "use strict";
@@ -228,9 +225,9 @@
   }
   window.AlmaMostrar = function (o) {
     o = o || {}; var c = String(o.contenido || "").trim(); if (!c) return false;
-    var tj = document.createElement("section"), h = document.createElement("div"), av = document.createElement("span");
-    tj.className = "mostrado"; h.className = "mostrado-tit"; av.className = "sa-chat-avatar sa-chat-avatar--alma"; av.setAttribute("aria-hidden", "true");
-    h.appendChild(av); h.appendChild(document.createTextNode(String(o.titulo || "Alma").slice(0, 120)));
+    var tj = document.createElement("section"), h = document.createElement("div");
+    tj.className = "mostrado"; h.className = "mostrado-tit";
+    h.appendChild(document.createTextNode(String(o.titulo || "Alma").slice(0, 120)));
     tj.setAttribute("aria-label", "Alma te muestra: " + String(o.titulo || ""));
     tj.appendChild(h); tj.appendChild(window.SANav && SANav.md ? SANav.md(c.slice(0, 20000)) : mdNodos(c.slice(0, 20000)));   // el mismo de Pendientes (js/sa-nav.js); el de aquí, de respaldo
     $("hilo").appendChild(tj);
@@ -378,11 +375,11 @@
   var mejorando = false;
   function mejorar() {
     var x = $("txt"), t = x.value.trim(); if (!t || mejorando || !ALMA.mejorarTexto) return;
-    mejorando = true; $("roca").style.opacity = ".5"; x.readOnly = true; var antes = x.value;
+    mejorando = true; $("roca").style.opacity = ".5"; if (window.SANav && SANav.hace) SANav.hace(true); x.readOnly = true; var antes = x.value;
     ALMA.mejorarTexto(t, { pagina: "Alma aquí" + (titulo ? " · " + titulo : ""), etiqueta: "Mensaje para Alma", url: desde }).then(function (r) {
-      mejorando = false; $("roca").style.opacity = ""; x.readOnly = false;
+      mejorando = false; $("roca").style.opacity = ""; if (window.SANav && SANav.hace) SANav.hace(false); x.readOnly = false;
       if (r && r.ok && r.texto && x.value === antes) poner(r.texto);
-    }, function () { mejorando = false; $("roca").style.opacity = ""; x.readOnly = false; });
+    }, function () { mejorando = false; $("roca").style.opacity = ""; if (window.SANav && SANav.hace) SANav.hace(false); x.readOnly = false; });
   }
   function tocar(n) { if (n >= 2 || llamada) hablar(); else mejorar(); }
   var toques = 0, toqT = 0;

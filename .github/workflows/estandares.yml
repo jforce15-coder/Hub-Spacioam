@@ -56,6 +56,10 @@ jobs:
         # 16-nov-2026: Juan vio rocas distintas en Health y al probar el modo anillo, y pulsos que chocaban con las órbitas.
         run: node .github/una-roca.js .
 
+      - name: La roca y el toque - al abrir empieza con las opciones y ningún toque simple lleva al Hub
+        # 26-nov-2026: Juan tocaba el centro seguido por error (en el estado 1 o el 2) y terminaba en el inicio del Hub.
+        run: node .github/roca-toque.js .
+
       - name: Ajustes a pantalla completa con Wearables, sin perder ninguna opción y lo técnico en Avanzado
         # 17-nov-2026: Juan pidió ordenar Ajustes al estilo de iOS, a pantalla completa en iPhone y iPad, y una sección Wearables.
         run: node .github/ajustes-pantalla.js .

@@ -16,8 +16,11 @@
      SANav.update({ current: "sched", items: [...] });   // al cambiar de pantalla o de contadores
      SANav.hide(true|false);  SANav.unmount();
 
-   Estados: 1 círculo · 2 barra con las pantallas · 3 abanico de apps · 4 barra + abanico.
-   1 toque abre/va al inicio · 2 toques abre las apps · mantener lo mueve a 8 posiciones.
+   Estados: 1 círculo · 2 barra con las pantallas (las opciones) · 3 abanico de apps · 4 barra + abanico.
+   Al abrir una app de Spacio AM (llegar de fuera, no cambiar de pantalla adentro) la roca empieza en el estado 2, abajo
+   al centro (Juan, 26-nov-2026). Un toque (saNavToque): en 2 vuelve a 1 · en 1 fuera del inicio va al inicio · en 1 en
+   el inicio abre las opciones. Ningún toque simple lleva al Hub: al Hub se va con doble toque (abanico de apps → Hub).
+   2 toques abre las apps · mantener lo mueve a 8 posiciones.
    Tutoriales (js/sa-tutoriales.js): el video del botón roca se reproduce solo, en pantalla completa, hasta que
    se ve; después queda en el «?» flotante del costado. cfg.tutoriales: función (centro propio, sin «?») o false.
    La posición se comparte entre apps (cookie .spacioam.com). Los huéspedes no lo ven:
@@ -526,7 +529,24 @@
   function appBadge(k) { if (cfg && cfg.appBadges && typeof cfg.appBadges[k] === "number") return cfg.appBadges[k]; var m = d.cookie.match(new RegExp("(?:^|;\\s*)sa_noti_" + k + "=([^;]*)")); var n = m ? parseInt(String(m[1]).split(".")[0], 10) : 0; return isNaN(n) ? 0 : n; }
 
   /* ================= estado ================= */
-  var cfg = null, root = null, st = { S: 1, anchor: "bc", fan: "apps" };
+  /* Un toque simple a la roca (Juan, 26-nov-2026: «por error tocamos muy seguido el centro […] y eso nos lleva al inicio
+     del Hub»). S = estado (1-4), enInicio = la pantalla actual es la de inicio de la app, hayItems = la app tiene opciones.
+     Devuelve "s1" | "s2" | "inicio" | "nope". Nunca "hub": al Hub solo se llega con doble toque → abanico de apps → Hub.
+     Lo prueba .github/roca-toque.js con la tabla de Juan; las etiquetas del centro (setCoreLbl) salen de aquí mismo. */
+  function saNavToque(S, enInicio, hayItems) {
+    if (S === 2 || S === 3) return "s1";
+    if (S === 4) return "s2";
+    if (!enInicio) return "inicio";
+    return hayItems ? "s2" : "nope";
+  }
+  /* ¿Esta carga es ABRIR la app? Sí al llegar de fuera (sin referencia, de otro dominio o de otra app en esta pestaña);
+     no al recargar, al volver con «atrás» ni al pasar a otra página de la misma app (p. ej. Docs). */
+  function saNavAbre(tipo, ref, origen, previa, app) {
+    if (tipo === "reload" || tipo === "back_forward") return false;
+    var mismo = false; try { mismo = !!ref && new URL(ref).origin === origen; } catch (e) {}
+    return !mismo || previa !== app;
+  }
+  var cfg = null, root = null, st = { S: 1, anchor: "bc", fan: "apps" }, entrada = false;
   var px, py, arm, barS, zoom, navP = [], fanP = [], fanW = [], arms, geo = { pol: [], R: 0 };
   var E = {}, itemEls = [], fanEls = [], fanList = [], shown = [], overflow = [];
   var allowed = null, dragging = false;
@@ -539,7 +559,7 @@
       '<div class="san-abs san-core"><span class="san-body"><span class="san-led"><span class="san-glow"></span><span class="san-glowb"></span><span class="san-ring"></span></span>' +
       '<button type="button" class="san-face" data-mode="idle" aria-label="Abrir menú" aria-expanded="false"><span class="san-stone"><span class="san-lit"></span></span>' +
       '<span class="san-g san-g-spark">' + SPARK + '</span><span class="san-g san-g-home">' + svg(P.home, 22) + '<span class="san-t"></span></span><span class="san-g san-g-x">' + SPARK + '<span class="san-t">Cerrar</span></span></button></span></div></nav>' +
-      '<div class="san-ph" role="status"></div><div class="san-hint" role="note"><span><b>Toca</b> · pantallas</span><span><b>Doble toque</b> · apps</span><span><b>Mantén</b> · mover</span></div>';
+      '<div class="san-ph" role="status"></div><div class="san-hint" role="note"><span><b>Toca</b> · inicio y opciones</span><span><b>Doble toque</b> · apps y Hub</span><span><b>Mantén</b> · mover</span></div>';
     d.body.appendChild(root);
     E.scrim = root.querySelector(".san-scrim"); E.probe = root.querySelector(".san-probe"); E.catch = root.querySelector(".san-catch"); E.dots = root.querySelector(".san-dots");
     E.nav = root.querySelector(".san-nav"); E.arms = root.querySelectorAll(".san-arm"); E.armsBox = root.querySelector(".san-arms"); E.fan = root.querySelector(".san-fan"); E.items = root.querySelector(".san-items");
@@ -835,10 +855,13 @@
   function onHome() { return cfg.current === cfg.home.k; }
   /* ¿la app es de Spacio AM? (otras, como The Gentle Stoic Parent, usan el menú sin ir al Hub) */
   function spacio() { return APPS.some(function (a) { return a.k === cfg.app; }); }
+  function hayItems() { return !!(cfg.items && cfg.items.length); }
+  /* Lo que dice el centro es lo que hará el toque (saNavToque): «Inicio» fuera del inicio, «Opciones» en el inicio,
+     «Cerrar» con la barra o el abanico abiertos. */
   function setCoreLbl() {
-    var lt = !onHome() ? cfg.home.l : (cfg.app !== "hub" && spacio() ? "Hub" : "Cerrar"); if (E.lbl.textContent !== lt) E.lbl.textContent = lt;
-    var m = E.face.dataset.mode;
-    E.face.setAttribute("aria-label", m === "home" ? "Ir a " + E.lbl.textContent : m === "close" ? "Cerrar" : "Abrir menú");
+    var a = st.S !== 1 ? "cerrar" : saNavToque(1, onHome(), hayItems());
+    var lt = a === "inicio" ? "Inicio" : a === "s2" ? "Opciones" : "Cerrar"; if (E.lbl.textContent !== lt) E.lbl.textContent = lt;
+    E.face.setAttribute("aria-label", a === "inicio" ? "Ir al inicio" : a === "s2" ? "Abrir las opciones" : a === "nope" ? "Roca · ya estás en el inicio" : "Cerrar");
   }
   var surgeT = null;
   function surge() { E.core.classList.remove("surge"); void E.core.offsetWidth; E.core.classList.add("surge"); clearTimeout(surgeT); surgeT = setTimeout(function () { if (E.core) E.core.classList.remove("surge"); }, 1100); }
@@ -857,7 +880,7 @@
        (resorte aparte, poco amortiguado) hasta quedar quietas */
     if (fan) fanP.forEach(function (sp, j) { later(sp, 1, 70 + j * 70, .9, .78); later(fanW[j], 0, 70 + j * 70 + 430, .9, .3, .32); });
     else fanP.forEach(function (sp, j) { fanW[j].to(0, .3, 1, 0); later(sp, 0, (fanP.length - 1 - j) * 40, .55, 1); });
-    E.face.dataset.mode = fan ? "close" : open ? "home" : "idle"; setCoreLbl();
+    E.face.dataset.mode = fan || open ? "close" : "idle"; setCoreLbl();   // en 2 el toque cierra: el centro dice «Cerrar»
     if (prev !== s && prev) surge();
     E.face.setAttribute("aria-expanded", open || fan ? "true" : "false");
     E.catch.classList.toggle("on", fan);
@@ -906,17 +929,6 @@
     if (tutPrimera || cfg.bienvenida === false || cfg.tutoriales === false) return; tutPrimera = true;
     setTimeout(function () { if (root && !root.hidden) conTutoriales(function () { if (w.SATutoriales) w.SATutoriales.primeraVez(cfg.app); }); else tutPrimera = false; }, 1600);
   }
-  function goHub() {
-    /* Las apps se abren desde el Hub en otra pestaña: si esta pestaña la abrió el Hub, se cierra y vuelve a él. */
-    var closed = false;
-    try { if (w.opener && !w.opener.closed) { w.close(); closed = w.closed; } } catch (e) {}
-    setTimeout(function () { if (!w.closed && !closed) irA(HUB, false); }, 160);
-  }
-  function goHome() {
-    if (!onHome()) { surge(); go(cfg.home.k); return; }
-    if (cfg.app !== "hub" && spacio()) { goHub(); return; }
-    setS(1);
-  }
   function openApp(a) {
     setS(1);
     if (cfg.abrirApp) { try { if (cfg.abrirApp(a.url, a.k) !== false) return; } catch (e) {} }   // la app decide (p. ej. el panel del Hub)
@@ -934,8 +946,19 @@
     if (n >= 2) { if (AL.min || AL.on) almaEnd(false); else if (almaOk()) almaMini(); else nope(); return; }
     try { dock.el.click(); } catch (e) {} surge();
   }
-  /* Regla general: si no hay pantallas en el menú, un toque no abre un menú vacío: va directo al inicio. */
-  function onSingle() { if (dock.on) { onDock(1); return; } activity(); if (st.S === 1 && !(cfg.items && cfg.items.length)) { goHome(); return; } if (st.S === 1) setS(2); else if (st.S === 2) goHome(); else if (st.S === 3) setS(1); else setS(2); }
+  /* Un toque simple: lo decide saNavToque (nunca lleva al Hub). Sin opciones, en el inicio no abre un menú vacío: se sacude. */
+  function onSingle() {
+    if (dock.on) { onDock(1); return; } activity();
+    var a = saNavToque(st.S, onHome(), hayItems());
+    if (a === "inicio") { surge(); go(cfg.home.k); } else if (a === "s1") setS(1); else if (a === "s2") setS(2); else nope();
+  }
+  /* Al abrir la app: la roca empieza con las opciones a la vista (estado 2) en cuanto se ve. El cierre por inactividad
+     (armIdle) sigue igual. No en el editor, la escena del inicio de Alma ni las páginas que cuentan sus toques. */
+  function abrirAlEntrar() {
+    if (!entrada || !root || root.hidden) return; entrada = false;
+    if (dock.on || AL.esc || cfg.alToques || !hayItems() || st.S !== 1) return;
+    setS(2);
+  }
   function onDouble() {
     activity();
     if (st.S === 2) { openSub(cfg.current); return; }   // estado 2: lo de adentro de la pantalla actual
@@ -2728,6 +2751,12 @@
       var sv = getCk("sa_nav_pos"); st.anchor = sv && ANCH.indexOf(sv) >= 0 ? sv : (cfg.pos && ANCH.indexOf(cfg.pos) >= 0 ? cfg.pos : "bc");
       if (cfg.posFija && ANCH.indexOf(cfg.posFija) >= 0) st.anchor = cfg.posFija;   // un lugar propio (navegador de la app)
       if (LLEGADA && ANCH.indexOf(LLEGADA.a) >= 0) { st.anchor = LLEGADA.a; setCk("sa_nav_pos", st.anchor); }   // donde estaba en la otra app
+      /* Abrir una app de Spacio AM: abajo al centro y con las opciones (abrirAlEntrar), sin importar la posición guardada.
+         Si la persona la mueve, se respeta mientras siga en esta app (la cookie ya dice «bc» para sus otras páginas). */
+      var nav0 = null; try { nav0 = performance.getEntriesByType("navigation")[0]; } catch (e) {}
+      var previa = null; try { previa = sessionStorage.getItem("sa_nav_app"); sessionStorage.setItem("sa_nav_app", cfg.app); } catch (e) {}
+      entrada = spacio() && saNavAbre(nav0 && nav0.type, d.referrer, location.origin, previa, cfg.app);
+      if (entrada && !(cfg.posFija && ANCH.indexOf(cfg.posFija) >= 0)) { st.anchor = "bc"; setCk("sa_nav_pos", "bc"); }
       try { var ss = JSON.parse(sessionStorage.getItem("sa_nav_state") || "null"); if (ss && ss.S === 2 && Date.now() - ss.t < IDLE_MS) st.S = 2; } catch (e) {}
       var p0 = anchorPt(st.anchor); px = S(p0.x, true); py = S(p0.y, true); arm = [S(0, true), S(0, true)]; barS = S(1); zoom = S(K()); pullS = S(0, true);
       arms = armsFor(st.anchor);
@@ -2740,6 +2769,7 @@
       /* en la app de inicio de iPhone el alto real llega tarde: se recoloca al cargar */
       w.addEventListener("load", onResize); setTimeout(onResize, 400); setTimeout(onResize, 1200); setTimeout(onResize, 2600);
       var s0 = st.S; st.S = 1; applyState(1); if (s0 === 2) setS(2);
+      abrirAlEntrar();
       render(); kick();
       if (LLEGADA) requestAnimationFrame(llegada);
       setTimeout(showHint, 1200);
@@ -2761,6 +2791,7 @@
       if (rebuild) { buildItems(); if (st.fan === "more") buildFan("more"); applyState(0); }
       else markCurrent();
       setCoreLbl();
+      abrirAlEntrar();   // la primera vez que se ve (el Hub monta escondido mientras carga)
     },
     /* Abre a Alma al centro desde la app (un botón de la pantalla), igual que deslizar el botón hacia el centro. */
     alma: function () { if (!root || root.hidden || !almaOk()) return false; if (AL.esc) { escActivar(false); return true; } almaOpen(); return true; },

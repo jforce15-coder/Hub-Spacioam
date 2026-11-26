@@ -28,6 +28,15 @@
       "revisiones": [".github/una-roca.js"]
     },
     {
+      "id": "roca-toque",
+      "funcion": "La roca en las web apps",
+      "app": "Hub, Hola, Epi, Mi, Grow, Docs",
+      "para_juan": "Al abrir una web app la roca empieza abajo con las opciones; un toque la cierra, otro me lleva al inicio de la app o abre las opciones. Al Hub solo voy con doble toque.",
+      "como_verificar": ["Abre epi.spacioam.com (o cualquier web app) en una pestaña nueva.", "La roca está abajo al centro con las opciones abiertas.", "Toca el centro: se cierra. Toca otra vez: se abren (en el inicio) o vuelves al inicio (en otra pantalla).", "Toca el centro varias veces seguidas: nunca llegas al Hub. Doble toque: el abanico de apps muestra el Hub."],
+      "sin_bot": "Las web apps piden sesión y el bot entra sin sesión; la tabla de toques la cuida la revisión con la función pura.",
+      "revisiones": [".github/roca-toque.js"]
+    },
+    {
       "id": "niveles",
       "funcion": "Esferas y niveles (Tu vida)",
       "app": "Alma",

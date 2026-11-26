@@ -129,6 +129,9 @@ ok(t.ok && t.cerrada && !P4.lista.some(x => x.proyecto_id === REG) && P4.probada
 ctx.B_ = { quien_espera: 'Juan' }; const lis = R('regListarRobot_(B_)');
 ok(!lis.proyectos.some(x => x.id === REG), '4 · y sale de los abiertos del registro (cerrado)');
 
+ok(U({ id: ALICE, estado: 'cerrado', nota: 'se cierra a mano' }).ok && !R('pendientesTodo_(S_, "")').pruebas.lista.some(x => x.proyecto_id === ALICE), '4 · una prueba que falló y luego se cierra a mano ya no sale en Pruebas');
+U({ id: ALICE, estado: 'por probar' });
+
 /* 5 · lo que oye */
 const oido = s => { ctx.T_ = s; return R('pruebaOido_(T_)'); };
 ok(oido('Funcionó').respuesta === 'funciono' && oido('no').respuesta === 'no' && oido('No funcionó, se quedó callada').nota === 'se quedó callada', '5 · «funcionó», «no» y lo que dijo después');

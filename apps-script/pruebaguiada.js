@@ -131,6 +131,8 @@ function pruebaUltimoClaudio_(c, desde) {
 function pruebaEstadoDe_(m, porId) {
   var g = m.guion; if (!g || !g.pasos || !g.pasos.length) return null;
   var pr = m.prueba || {}, app = m.origen !== REG_ORIGEN_SESION_, E = MICRO_ESTADOS_;
+  /* Un proyecto de una sesión que se cerró o se unió a mano ya no es una prueba (salvo la que funcionó: «Probadas hoy»). */
+  if (!app && REG_FIN_.indexOf(regEstadoNorm_(m.estado)) >= 0 && pr.estado !== 'funciono') return null;
   if (pr.estado === 'funciono') return { k: 'probada', ts: Number(pr.ts) || 0, pasos: pruebaPasos_(m, null) };
   if (pr.estado === 'fallo') {
     var c = (porId || {})[pr.micro] || (pr.micro === m.id ? m : null), desde = Number(pr.ts) || 0;

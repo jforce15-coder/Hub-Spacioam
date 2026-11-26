@@ -227,7 +227,7 @@
 <div class="msg-flot" id="msgflot" role="status"></div>
 
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
-<script src="../js/sa-nav.js?v=2026-11-26-doble"></script>
+<script src="../js/sa-nav.js?v=2026-11-26-roca"></script>
 <script src="../js/alma-client.js?v=2026-11-26-pruebas"></script>
 <script>
 (function () {
@@ -667,7 +667,7 @@
   $("buscar").oninput = function () { filtro.q = this.value; pintarLista(); };
   window.saRefrescar = function () { return cargar(); };   // desliza para actualizar (sa-tirar.js)
   window.matchMedia("(max-width: 700px)").addEventListener("change", function () { sel = null; H = null; $("telhilo").classList.remove("abierto"); $("conv").innerHTML = '<div class="vacio" style="margin:auto">Elige una persona para ver su hilo.</div>'; pintar(); });
-  try { if (window.SANav && SANav.roca) SANav.roca($("lugaralma"), { d: 46 }); } catch (e) {}
+  try { if (window.SANav && SANav.roca) SANav.roca($("lugaralma"), { tam: "bandeja" }); } catch (e) {}
   cargar();
   setInterval(function () { if (!document.hidden) cargar(true); }, 30000);
   setInterval(function () { if (!document.hidden && sel && H) cargarHilo(); }, 45000);

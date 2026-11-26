@@ -4,7 +4,7 @@
     "funcion": "nombre del glosario",
     "para_juan": "qué hace, en sus palabras",
     "como_verificar": "pasos de una persona en la app publicada",
-    "bot": "null o { pagina, ancho: telefono|computadora, sin_sesion, ver: [selectores que deben verse], texto: lo que debe decir la página, tocar: selector, luego: [selectores que deben verse después de tocar] }",
+    "bot": "null o { pagina, ancho: telefono|computadora, sin_sesion, ver: [selectores que deben verse], texto: lo que debe decir la página, tocar: selector, luego: [selectores que deben verse después de tocar], una_roca: true si se ve una sola roca (los bots cuentan las rocas a la vista) }",
     "sin_bot": "por qué no lo puede comprobar un bot (micrófono, Bluetooth, otra app)",
     "revisiones": "pruebas con dobles que cuidan su lógica (estandares.yml)"
   },
@@ -35,6 +35,33 @@
       "como_verificar": ["Abre epi.spacioam.com (o cualquier web app) en una pestaña nueva.", "La roca está abajo al centro con las opciones abiertas.", "Toca el centro: se cierra. Toca otra vez: se abren las opciones (en el inicio o en otra pantalla).", "Toca el centro varias veces seguidas: nunca llegas al Hub.", "En otra pantalla, doble toque: vuelves al inicio de la app. Otro doble toque: vuelves al Hub."],
       "sin_bot": "Las web apps piden sesión y el bot entra sin sesión; la tabla de toques la cuida la revisión con la función pura.",
       "revisiones": [".github/roca-toque.js"]
+    },
+    {
+      "id": "una-roca-inicio",
+      "funcion": "Una sola roca · inicio",
+      "app": "Alma",
+      "para_juan": "En el inicio veo una sola roca: la piedra grande con el logo ΛLMΛ, y el Buscador sin otra piedrita.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/inicio.html en la computadora.", "Hay una sola roca, al centro, con «ΛLMΛ».", "Escribe en el Buscador: la fila «Pregúntale a Alma» lleva el ícono del chat, no una piedra."],
+      "bot": {"pagina": "alma/inicio.html", "ancho": "computadora", "una_roca": true},
+      "revisiones": [".github/una-roca.js"]
+    },
+    {
+      "id": "una-roca-chat",
+      "funcion": "Una sola roca · chat",
+      "app": "Alma",
+      "para_juan": "En el chat con Alma la única roca es la del pie, junto al cuadro; arriba dice «Alma» con su punto verde y los mensajes de Alma no llevan piedrita.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/index.html en el teléfono.", "Arriba: el punto verde, «Alma» y su insignia, sin piedra.", "Abajo, junto al cuadro, la roca con «ΛL»; mientras Alma piensa lleva el destello."],
+      "bot": {"pagina": "alma/index.html", "ancho": "telefono", "una_roca": true},
+      "revisiones": [".github/una-roca.js"]
+    },
+    {
+      "id": "una-roca-paginas",
+      "funcion": "Una sola roca · páginas del equipo",
+      "app": "Alma",
+      "para_juan": "En proyectos, agentes, Claudio y las demás páginas del Hub también tengo mi roca, una sola.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/proyectos.html en el teléfono.", "Abajo está la roca de siempre (una sola).", "Tócala: te lleva al inicio de Alma."],
+      "bot": {"pagina": "alma/proyectos.html", "ancho": "telefono", "una_roca": true},
+      "revisiones": [".github/una-roca.js"]
     },
     {
       "id": "niveles",

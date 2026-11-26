@@ -262,6 +262,14 @@ async function recorrerFuncion(browser, base, f) {
       try { await page.locator(b.tocar).first().click({ timeout: 4000 }); await page.waitForTimeout(600); for (const s of b.luego || []) if (!(await verse(s))) falta.push('al tocar ' + b.tocar + ' no aparece ' + s); }
       catch (e) { falta.push('no se puede tocar ' + b.tocar); }
     }
+    /* Una sola roca (#1067): cuenta las rocas a la vista (la piedra de sa-nav y cualquier mini piedra vieja); más de una es un error. */
+    if (b.una_roca) {
+      const n = await page.evaluate(() => [...document.querySelectorAll('.san-rock, .sa-chat-avatar--alma, .sat-stone')].filter((e) => {
+        const r = e.getBoundingClientRect(); if (!(r.width > 4 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight)) return false;
+        for (let a = e; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < .05) return false; }
+        return true; }).length).catch(() => -1);
+      if (n > 1) falta.push('se ven ' + n + ' rocas a la vez (debe haber una sola)');
+    }
   } catch (e) { falta.push('la página no carga (' + e.message.split('\n')[0].slice(0, 80) + ')'); }
   let foto = '';
   if (falta.length) { try { foto = 'mapa-' + f.id + '.png'; await page.screenshot({ path: path.join(SALIDA, foto) }); } catch (e) { foto = ''; } }

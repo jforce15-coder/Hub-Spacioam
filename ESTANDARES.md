@@ -83,6 +83,7 @@ pirámide de [docs/PIRAMIDE.md](docs/PIRAMIDE.md): diseño → revisión automá
 
 ## Web (GitHub Pages)
 - ✅ Si cambia `js/sa-nav.js` o `js/alma-client.js`, sube su `?v=` en todas las páginas que lo cargan.
+- ✅ **Una sola roca** (Juan, 26-nov-2026, #1067; `.github/una-roca.js`): la roca es `piedraHTML` de sa-nav a un tamaño con nombre (`SANav.roca(el, { tam })`); los números solo en `ds/tokens/roca.json` (`node tools/roca-generar.js`); ninguna página pinta otra piedra, avatar de Alma ni copia el alabastro o el halo (usa `SANav.halo` o `var(--san-esfera)`); las páginas del equipo cargan sa-nav (`SANav.pagina()`).
 - ✅ Los bots de prueba no encuentran nada grave (error de JavaScript, pantalla en blanco, código del usuario ejecutándose). Corren después de unir; lo que encuentren se arregla en un PR corto.
 - ✅ **Lo delicado va con la sesión, nunca con una llave escrita en la página** (16-nov-2026; `usuarios.html`, `.github/usuarios-reinicio.js`): reiniciar una contraseña sale solo con la sesión firmada de quien hoy es administrador principal; el login lo decide antes de mirar la llave compartida de las apps (esa llave está en el código público: para algo delicado ni hace falta ni alcanza). La página llevaba esa llave escrita y no mandaba la sesión, así que el botón nunca reiniciaba nada.
 - Un elemento se busca por su nombre propio (`data-a`, `id`), nunca por una clase de estilo que otro elemento puede compartir (pasó dos veces el 30 oct: el botón y la lista de Pendientes tomaban los de Notificaciones).

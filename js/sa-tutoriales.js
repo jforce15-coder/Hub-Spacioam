@@ -155,10 +155,10 @@
     ".sat-x{width:40px;height:40px;border-radius:50%;border:0;background:#F5F3F0;color:#938B8A;font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}",
     ".sat-kick{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#938B8A;display:flex;align-items:center;gap:8px}",
     ".sat-kick i{width:7px;height:7px;border-radius:50%;background:#E9826A;flex-shrink:0}",
-    ".sat-hero{position:relative;height:128px;background:#F5F3F0;overflow:hidden}",
+    /* Sin piedra propia (Una sola roca, Hub #1067): la roca es el botón de sa-nav, que queda detrás. */
+    ".sat-hero{position:relative;height:64px;background:#F5F3F0;overflow:hidden}",
     ".sat-hero:before{content:'';position:absolute;width:300px;height:300px;border-radius:50%;right:-70px;top:-150px;background:#FAFAFA}",
     ".sat-hero:after{content:'';position:absolute;width:190px;height:190px;border-radius:50%;left:-60px;bottom:-120px;background:#EDE9E4}",
-    ".sat-hero .sat-stone{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;z-index:1;background:radial-gradient(circle at 40% 34%,#F7F5F2 0%,#EFECE8 42%,#E3DFDA 78%,#D3CEC8 100%);box-shadow:0 0 0 2px rgba(233,130,106,.35),0 0 26px 6px rgba(233,130,106,.45),0 10px 18px -6px rgba(90,70,60,.35)}",
     ".sat-hero .sat-x{position:absolute;top:12px;right:12px;z-index:2;background:rgba(255,255,255,.85)}",
     ".sat-body{padding:18px 22px 26px}",
     ".sat-h1{font-family:'Valky','Cormorant Garamond',Georgia,serif;font-size:26px;line-height:1.15;margin:6px 0 2px;color:#3E3F3F}",
@@ -369,7 +369,7 @@
     o = o || {}; var app = o.app || appActual; cerrarMenu();
     var ts = lista(app), orden = [], grupos = {};
     ts.forEach(function (t) { var g = t.tipo || "Tutoriales"; if (!grupos[g]) { grupos[g] = []; orden.push(g); } grupos[g].push(t); });
-    var html = '<div class="sat-sheet"><div class="sat-hero"><div class="sat-stone"></div><button type="button" class="sat-x" aria-label="Cerrar">✕</button></div><div class="sat-body">' +
+    var html = '<div class="sat-sheet"><div class="sat-hero"><button type="button" class="sat-x" aria-label="Cerrar">✕</button></div><div class="sat-body">' +
       '<div class="sat-kick"><i></i><span>Centro de tutoriales</span></div><div class="sat-h1">¿Cómo se hace?</div>' +
       '<p class="sat-sub">Videos cortos para moverte por las apps de Spacio AM.</p>';
     orden.forEach(function (g) {
@@ -407,7 +407,7 @@
   /* ── Hub · administradores: quién vio cada tutorial (hoja TUTORIALES del Apps Script del Hub) ── */
   function reporte() {
     cerrarMenu();
-    var el = capa("sat-hub", '<div class="sat-sheet"><div class="sat-hero"><div class="sat-stone"></div><button type="button" class="sat-x" aria-label="Cerrar">✕</button></div>' +
+    var el = capa("sat-hub", '<div class="sat-sheet"><div class="sat-hero"><button type="button" class="sat-x" aria-label="Cerrar">✕</button></div>' +
       '<div class="sat-body"><div class="sat-kick"><i></i><span>Tutoriales · equipo</span></div><div class="sat-h1">¿Quién ya los vio?</div>' +
       '<p class="sat-sub">Cuenta como visto al llegar al 85 % del video. Solo aparece quien ya lo abrió al menos una vez.</p><div class="sat-rep"><div class="sa-esq" role="status" aria-label="Cargando quién vio cada tutorial" style="margin-top:18px"><i class="c"></i><i class="c"></i><i class="c"></i></div></div></div></div>');
     function cerrar() { quitar(el); d.removeEventListener("keydown", tecla); }

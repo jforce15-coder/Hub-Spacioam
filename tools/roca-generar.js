@@ -1,0 +1,132 @@
+/* Una sola roca (Hub #1067): ds/tokens/roca.json es la única fuente de los números de la roca. sa-nav se carga suelto en
+   otros dominios (no puede leer un JSON al vuelo) y Swift no lee JSON del Hub: este script escribe, tal cual, el bloque
+   ROCA de js/sa-nav.js y Alma/RocaTokens.swift de la app de iPhone. Nunca los edites a mano.
+     node tools/roca-generar.js                         reescribe el bloque ROCA de js/sa-nav.js
+     node tools/roca-generar.js --swift <archivo>        escribe RocaTokens.swift (p. ej. ../alma-app/Alma/RocaTokens.swift)
+     node tools/roca-generar.js --revisar [--swift <f>]  falla si sa-nav (o el Swift) no está al día (lo usan los checks) */
+const fs = require('fs'), path = require('path');
+const raiz = path.join(__dirname, '..');
+const INI = '/* ROCA: GENERADO por tools/roca-generar.js desde ds/tokens/roca.json; no lo edites a mano. */';
+const FIN = '/* fin ROCA */';
+
+function tokens(f) { return JSON.parse(fs.readFileSync(f || path.join(raiz, 'ds', 'tokens', 'roca.json'), 'utf8')); }
+
+/* El bloque de sa-nav: los tokens sin los comentarios ni las descripciones de los estados (eso es documentación). */
+function bloqueJS(t) {
+  const o = JSON.parse(JSON.stringify(t)); delete o._; delete o.estados;
+  return INI + '\n  var ROCA = ' + JSON.stringify(o) + ';\n  ' + FIN;
+}
+function conBloque(nav, t) {
+  const a = nav.indexOf(INI), b = nav.indexOf(FIN);
+  if (a < 0 || b < a) throw new Error('js/sa-nav.js no tiene el bloque ROCA (marcas ' + INI + ' … ' + FIN + ')');
+  return nav.slice(0, a) + bloqueJS(t) + nav.slice(b + FIN.length);
+}
+
+/* Un trazo SVG (M L H V C c Z, absolutos o relativos) a comandos absolutos para Path de SwiftUI. */
+function comandos(dd) {
+  const tk = dd.match(/[MLHVCZmlhvcz]|-?\d*\.?\d+(?:e-?\d+)?/g); let i = 0, x = 0, y = 0, x0 = 0, y0 = 0, op = '';
+  const out = [], n = () => +tk[i++];
+  while (i < tk.length) {
+    if (/[A-Za-z]/.test(tk[i])) op = tk[i++];
+    const rel = op === op.toLowerCase(), O = op.toUpperCase();
+    if (O === 'Z') { out.push(['z']); x = x0; y = y0; continue; }
+    if (O === 'M') { const a = n(), b = n(); x = rel ? x + a : a; y = rel ? y + b : b; x0 = x; y0 = y; out.push(['m', x, y]); op = rel ? 'l' : 'L'; continue; }
+    if (O === 'L') { const a = n(), b = n(); x = rel ? x + a : a; y = rel ? y + b : b; out.push(['l', x, y]); continue; }
+    if (O === 'H') { const a = n(); x = rel ? x + a : a; out.push(['l', x, y]); continue; }
+    if (O === 'V') { const b = n(); y = rel ? y + b : b; out.push(['l', x, y]); continue; }
+    if (O === 'C') { const v = [n(), n(), n(), n(), n(), n()]; const p = rel ? v.map((q, k) => q + (k % 2 ? y : x)) : v; out.push(['c', p[0], p[1], p[2], p[3], p[4], p[5]]); x = p[4]; y = p[5]; continue; }
+    throw new Error('comando SVG no soportado: ' + op);
+  }
+  return out;
+}
+const f = (v) => { const s = String(Math.round(v * 10000) / 10000); return /[.e]/.test(s) ? s : s + '.0'; };
+const hex = (h) => '0x' + h.replace('#', '').toUpperCase();
+function paradas(ps) { return '[' + ps.map((p) => '(' + hex(p[0]) + ', ' + f(p[1]) + ')').join(', ') + ']'; }
+function glifo(g, nombre) {
+  const cs = comandos(g.d).map((c) => c[0] === 'z' ? '.z' : c[0] === 'm' ? '.m(' + f(c[1]) + ', ' + f(c[2]) + ')' : c[0] === 'l' ? '.l(' + f(c[1]) + ', ' + f(c[2]) + ')' :
+    '.c(' + c.slice(1).map(f).join(', ') + ')').join(', ');
+  const vb = g.viewBox, rc = g.recorte;
+  return '    static let ' + nombre + ' = Glifo(caja: CGRect(x: ' + f(vb[0]) + ', y: ' + f(vb[1]) + ', width: ' + f(vb[2]) + ', height: ' + f(vb[3]) + '),\n' +
+    '                                    trazo: ' + f(g.trazo || 0) + ', recorte: ' + (rc ? 'CGRect(x: ' + f(rc[0]) + ', y: ' + f(rc[1]) + ', width: ' + f(rc[2]) + ', height: ' + f(rc[3]) + ')' : 'nil') +
+    ', ancho: ' + f(g.ancho) + ',\n                                    comandos: [' + cs + '])\n';
+}
+function swift(t) {
+  const G = t.gelatina, P = t.pulso, H = t.halo, M = t.material, S = t.sombras, L = t.logo, R = t.resortes;
+  const tam = Object.keys(t.tamanos).filter((k) => typeof t.tamanos[k] === 'number').map((k) => '        static let ' + k + ': CGFloat = ' + f(t.tamanos[k])).join('\n');
+  const esf = Object.keys(H.esferas).map((k) => '        "' + k + '": ' + paradas(H.esferas[k])).join(',\n');
+  const res = Object.keys(R).filter((k) => Array.isArray(R[k])).map((k) => '        static let ' + k + ': [Double] = [' + R[k].map(f).join(', ') + ']').join('\n');
+  return '// GENERADO por tools/roca-generar.js (Hub) desde ds/tokens/roca.json: no lo edites a mano.\n' +
+    '// Una sola roca (Hub #1067): los mismos números que la roca de la web (bloque ROCA de js/sa-nav.js).\n' +
+    '// Lo revisa el robot (testflight.yml): si cambias un número aquí y no en roca.json, falla.\n' +
+    'import CoreGraphics\n\n' +
+    'enum RocaTokens {\n' +
+    '    /// Un color y dónde va en su degradado (0…1).\n' +
+    '    typealias Parada = (color: UInt32, en: Double)\n\n' +
+    '    // Material: el alabastro con su centro, el borde y la luz de adentro\n' +
+    '    static let alabastro: [Parada] = ' + paradas(M.alabastro.paradas) + '\n' +
+    '    static let alabastroCentro = CGPoint(x: ' + f(M.alabastro.centro[0]) + ', y: ' + f(M.alabastro.centro[1]) + ')\n' +
+    '    static let bordeCentro = CGPoint(x: ' + f(M.borde.centro[0]) + ', y: ' + f(M.borde.centro[1]) + ')\n' +
+    '    static let bordeBrillo: [(alfa: Double, en: Double)] = [' + M.borde.brillo.map((p) => '(' + f(p[0]) + ', ' + f(p[1]) + ')').join(', ') + ']\n' +
+    '    static let bordeSombra: [(alfa: Double, en: Double)] = [' + M.borde.sombra.map((p) => '(' + f(p[0]) + ', ' + f(p[1]) + ')').join(', ') + ']\n' +
+    '    static let luzTinte: [UInt32] = [' + M.luz.tinte.map(hex).join(', ') + ']\n' +
+    '    static let luzReposo = ' + f(M.luz.reposo) + ', luzLlamada = ' + f(M.luz.llamada) + ', luzPortal = ' + f(M.luz.portal) + '\n\n' +
+    '    // Halo: el degradado por estado (Alma, Claudio, cada esfera), proporcional al diámetro\n' +
+    '    static let haloAlma: [Parada] = ' + paradas(H.estados.alma) + '\n' +
+    '    static let haloClaudio: [Parada] = ' + paradas(H.estados.claudio) + '\n' +
+    '    static let haloEsferas: [String: [Parada]] = [\n' + esf + '\n    ]\n' +
+    '    /// Anillo: cuánto sale de la piedra y su banda, como fracción del diámetro (con un mínimo en px).\n' +
+    '    static let anilloAfuera = ' + f(H.anillo.afuera) + ', anilloBanda = ' + f(H.anillo.banda) + ', anilloBandaMin: CGFloat = ' + f(H.anillo.banda_min_px) + '\n' +
+    '    /// Brillo del halo: cuánto sale (fracción de d) y su máscara (alfa, distancia al borde de afuera en fracción de d).\n' +
+    '    static let brilloAfuera = ' + f(H.brillo.afuera) + '\n' +
+    '    static let brilloParadas: [(alfa: Double, desdeBorde: Double)] = [' + H.brillo.paradas.map((p) => '(' + f(p[0]) + ', ' + f(p[1]) + ')').join(', ') + ']\n' +
+    '    static let haloReposo = ' + f(H.opacidad.reposo) + ', haloSuelta = ' + f(H.opacidad.suelta) + ', haloPortal = ' + f(H.opacidad.portal) + ', haloReducir = ' + f(H.opacidad.reducir) + '\n' +
+    '    static let haloRespira: (min: Double, max: Double) = (' + f(H.opacidad.respira[0]) + ', ' + f(H.opacidad.respira[1]) + ')\n\n' +
+    '    // Pulso: un ciclo con la curva (1 − cos) / 2; quieta se encoge, en llamada respira hacia afuera\n' +
+    '    static let ciclo = ' + f(P.ciclo_s) + ', quieta = ' + f(P.quieta) + ', llamada = ' + f(P.llamada) + '\n\n' +
+    '    // Gelatina de la voz (la de la web): resorte con rebote y bamboleo en cada golpe de voz\n' +
+    '    enum Gelatina {\n' +
+    '        static let resorte = ' + f(G.resorte_s) + ', amortiguacion = ' + f(G.amortiguacion) + ', tope = ' + f(G.tope) + ', piso = ' + f(G.piso) + '\n' +
+    '        static let reboteTope = ' + f(G.rebote_tope) + ', rebotePiso = ' + f(G.rebote_piso) + '\n' +
+    '        static let bamboleo = ' + f(G.bamboleo_s) + ', bamboleoAmortiguacion = ' + f(G.bamboleo_amortiguacion) + ', bamboleoMax = ' + f(G.bamboleo_max) + ', aplasta = ' + f(G.aplasta) + '\n' +
+    '        static let pico = ' + f(G.pico) + ', picoMs = ' + f(G.pico_ms) + ', golpe = ' + f(G.golpe) + ', golpeBamboleo = ' + f(G.golpe_bamboleo) + ', estira = ' + f(G.estira) + '\n' +
+    '        static let sube = ' + f(G.sube) + ', baja = ' + f(G.baja) + ', lenta = ' + f(G.lenta) + ', envolvente = ' + f(G.envolvente) + ', nivel = ' + f(G.nivel) + '\n' +
+    '        static let haloVoz = ' + f(G.halo_voz) + ', luzVoz = ' + f(G.luz_voz) + '\n' +
+    '    }\n\n' +
+    '    // Resortes con nombre: [respuesta (s), amortiguación, …]\n' +
+    '    enum Resortes {\n' + res + '\n        static let apretar = ' + f(R.apretar) + ', alzar = ' + f(R.alzar) + '\n    }\n\n' +
+    '    // Sombras proporcionales al diámetro\n' +
+    '    static let sombraColor: UInt32 = ' + hex(S.color) + '\n' +
+    '    static let sombraLejos = (y: ' + f(S.lejos.y) + ', blur: ' + f(S.lejos.blur) + ', alfa: ' + f(S.lejos.alfa) + ')\n' +
+    '    static let sombraCerca = (y: ' + f(S.cerca.y) + ', blur: ' + f(S.cerca.blur) + ', alfa: ' + f(S.cerca.alfa) + ')\n\n' +
+    '    // Tamaños con nombre (px de la web = puntos del iPhone)\n' +
+    '    enum Tam {\n' + tam + '\n        static let inicioMin: CGFloat = ' + f(t.tamanos.inicio.min) + ', inicioMax: CGFloat = ' + f(t.tamanos.inicio.max) + '\n    }\n\n' +
+    '    // Logo ΛLMΛ (piedra de ' + L.grande_desde + ' o más) y monograma «ΛL»; el destello cuando Alma hace algo\n' +
+    '    static let logoGrandeDesde: CGFloat = ' + f(L.grande_desde) + '\n' +
+    '    static let logoTrazoMin: CGFloat = ' + f(L.trazo_min_px) + '\n' +
+    '    static let logoColor: UInt32 = ' + hex(L.color) + ', logoColorChico: UInt32 = ' + hex(L.color_chico) + '\n' +
+    '    static let monogramaChicoHasta: CGFloat = ' + f(L.monograma.chico_hasta) + ', monogramaAnchoChico = ' + f(L.monograma.ancho_chico) + '\n' +
+    glifo(L.completo, 'logoCompleto') + glifo(L.monograma, 'monograma') + glifo(t.destello, 'destello') +
+    '    static let destelloColor: UInt32 = ' + hex(t.destello.color) + ', destelloChico = ' + f(t.destello.ancho_chico) + '\n' +
+    '}\n\n' +
+    '/// Un glifo de la roca (logo, monograma o destello) en su caja SVG.\n' +
+    'struct Glifo {\n' +
+    '    enum Comando { case m(CGFloat, CGFloat), l(CGFloat, CGFloat), c(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, CGFloat), z }\n' +
+    '    let caja: CGRect\n    let trazo: CGFloat\n    let recorte: CGRect?\n    /// Ancho del glifo (con su margen) como fracción del diámetro de la piedra.\n    let ancho: CGFloat\n    let comandos: [Comando]\n' +
+    '}\n';
+}
+
+if (require.main === module) {
+  const t = tokens(), arg = process.argv, iS = arg.indexOf('--swift'), fsw = iS > 0 ? arg[iS + 1] : null;
+  /* En la app (testflight.yml) solo están roca.json y este script: entonces revisa solo el Swift. */
+  const navF = path.join(raiz, 'js', 'sa-nav.js'), hayNav = fs.existsSync(navF), nav = hayNav ? fs.readFileSync(navF, 'utf8') : '', nuevo = hayNav ? conBloque(nav, t) : '';
+  if (arg.includes('--revisar')) {
+    let mal = 0;
+    if (hayNav && nuevo !== nav) { console.log('::error::js/sa-nav.js: el bloque ROCA no es el de ds/tokens/roca.json. No cambies números de la roca a mano: cámbialos en roca.json y corre «node tools/roca-generar.js».'); mal = 1; }
+    if (fsw) { const hoy = fs.existsSync(fsw) ? fs.readFileSync(fsw, 'utf8') : ''; if (hoy !== swift(t)) { console.log('::error::' + fsw + ' no es el que sale de roca.json: corre «node tools/roca-generar.js --swift ' + fsw + '».'); mal = 1; } }
+    if (mal) process.exit(1);
+    console.log('✓ la roca de sa-nav' + (fsw ? ' y la de Swift salen' : ' sale') + ' de ds/tokens/roca.json'); process.exit(0);
+  }
+  if (fsw) { fs.writeFileSync(fsw, swift(t)); console.log(fsw + ': escrito'); }
+  else if (hayNav) { fs.writeFileSync(navF, nuevo); console.log('js/sa-nav.js: bloque ROCA al día'); }
+}
+module.exports = { tokens, bloqueJS, conBloque, swift, comandos, INI, FIN };

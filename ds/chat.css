@@ -32,11 +32,9 @@
 .sa-chat-msg--mia .sa-chat-cuerpo{ align-items:flex-end; }
 .sa-chat-meta{ font-family:var(--chat-sans); font-size:10.5px; letter-spacing:.04em; color:var(--chat-tenue); padding:0 4px; font-variant-numeric:tabular-nums; }
 
-/* ── Avatar: iniciales del huésped o la esfera de Alma (solo en la última burbuja del grupo). ── */
+/* ── Avatar: iniciales del huésped (solo en la última burbuja del grupo). Alma no lleva avatar: la única roca del chat es la
+   del pie (Una sola roca, Hub #1067); no pintes una mini piedra aquí. ── */
 .sa-chat-avatar{ width:28px; height:28px; border-radius:50%; flex:none; display:grid; place-items:center; background:#EDEAE6; color:var(--chat-tinta); font-family:var(--chat-sans); font-size:10px; font-weight:600; letter-spacing:.04em; overflow:hidden; }
-.sa-chat-avatar--alma{ font-size:0; color:transparent;
-  background:radial-gradient(circle at 34% 28%,#fff 0 12%,#FCF8F2 30%,#F1E6D8 62%,#DDC6AE 100%);
-  box-shadow:inset 0 -2px 4px rgba(150,110,80,.28),inset 0 1px 1px #fff,0 0 0 1px rgba(62,63,63,.10),0 0 8px 1px rgba(233,130,106,.45); }
 
 /* ── Burbujas: la del otro gris, la tuya negra a la derecha. Radio 20, sin cola ni sombra. ── */
 .sa-chat-burbuja{ box-sizing:border-box; max-width:min(82vw,520px); padding:9px 15px; border-radius:20px; border:none; box-shadow:none;
@@ -173,7 +171,7 @@
 .sa-chat-esf--on .sa-chat-esf-nm{ color:var(--chat-tinta); font-weight:600; }
 .sa-chat-esferas--filtro .sa-chat-esf:not(.sa-chat-esf--on){ opacity:.5; }
 .sa-chat-esf:focus-visible{ outline:2px solid #E9826A; outline-offset:2px; border-radius:12px; }
-/* El total de mensajes en el avatar de Alma del encabezado. */
+/* El total de mensajes junto a «Alma» en el encabezado. */
 .sa-chat-avatar-w{ position:relative; display:inline-flex; flex:none; }
 .sa-chat-total{ position:absolute; top:-4px; right:-10px; min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; border-radius:9px; border:2px solid #fff; background:#3E3F3F; color:#fff;
   font:600 9.5px/14px var(--chat-sans); font-style:normal; text-align:center; font-variant-numeric:tabular-nums; }
@@ -224,7 +222,6 @@
 .sa-chat-hilo--msn .sa-chat-burbuja--mia a{ color:#FFFFFF; }
 .sa-chat-hilo--msn .sa-chat-fila{ gap:8px; }
 .sa-chat-hilo--msn .sa-chat-slot{ width:30px; }
-.sa-chat-hilo--msn .sa-chat-avatar--alma{ width:30px; height:30px; }
 .sa-chat-hilo--msn .sa-chat-foto img{ border-radius:22px; }
 .sa-chat-hilo--msn .sa-chat-tarjeta{ border-radius:22px; box-shadow:0 1px 2px rgba(60,40,30,.05),0 8px 28px -10px rgba(60,40,30,.18); }
 .sa-chat-sep{ align-self:center; margin:10px 0 2px; font-family:var(--chat-sans); font-size:12px; font-weight:500; letter-spacing:.01em; color:var(--msn-tenue,#9A938E); font-variant-numeric:tabular-nums; }

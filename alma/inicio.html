@@ -14,8 +14,7 @@
 <style>
   :root {
     color-scheme: light;
-    /* el halo y el anillo de Alma con los colores del fondo, con su durazno (#E9826A) en el medio */
-    --san-halo: linear-gradient(180deg, #8FA5C8 0%, #B8B6C8 30%, #E9826A 56%, #E3A47F 74%, #A98C93 100%);
+    /* el halo y el anillo de Alma (con los colores del fondo) salen de los tokens de la roca (ds/tokens/roca.json, sa-nav) */
   }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
   body { background: #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat fixed; -webkit-tap-highlight-color: transparent;
@@ -404,7 +403,7 @@
   .esf .halo { position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(circle, var(--c) 0%, transparent 62%); filter: blur(12px);
     opacity: .5; animation: esf-halo 3.6s ease-in-out infinite; animation-delay: var(--dl, 0ms); }
   .esf .piedra { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center;
-    background: radial-gradient(circle at 40% 34%, #FBFAF8 0%, #F1EEEA 45%, #E4DFD9 80%, #D3CDC6 100%);
+    background: var(--san-esfera, #EFECE8);   /* el material de la piedra (ds/tokens/roca.json, material.esfera; lo pone sa-nav) */
     box-shadow: 0 18px 26px -12px rgba(40,28,24,.42), 0 4px 8px rgba(40,28,24,.10), inset 0 -6px 10px rgba(110,90,80,.12), inset 0 4px 8px rgba(255,255,255,.8); }
   .esf .piedra::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--c); opacity: .75; }
   /* grabado en la piedra, como el destello de Alma: gris cálido, luz abajo y sombra arriba */
@@ -444,12 +443,7 @@
   #sa-nav-root .san-rock[data-esfera] .san-st-spark .esf-ico { opacity: 1; transform: none; }
   #sa-nav-root .san-rock .san-st-spark .esf-ico.entra { opacity: 0; transform: scale(.7); transition: none; }
   #sa-nav-root .san-rock .san-st-spark .esf-ico.sale { opacity: 0; transform: scale(.85); transition: opacity .18s cubic-bezier(.23,1,.32,1), transform .25s cubic-bezier(.23,1,.32,1); }
-  #sa-nav-root .san-rock[data-esfera="proposito"] { --san-halo: linear-gradient(180deg, #F2B08F 0%, #E9826A 55%, #C9705E 100%); }
-  #sa-nav-root .san-rock[data-esfera="relaciones"] { --san-halo: linear-gradient(180deg, #F0C4C3 0%, #D99AA0 55%, #B06F7A 100%); }
-  #sa-nav-root .san-rock[data-esfera="finanzas"] { --san-halo: linear-gradient(180deg, #C3D9B8 0%, #8FB38C 55%, #5F8A5E 100%); }
-  #sa-nav-root .san-rock[data-esfera="health"] { --san-halo: linear-gradient(180deg, #F3CDA6 0%, #E3A47F 55%, #C47E52 100%); }
-  #sa-nav-root .san-rock[data-esfera="comunidad"] { --san-halo: linear-gradient(180deg, #C2D0E6 0%, #8FA5C8 55%, #5F7BA8 100%); }
-  #sa-nav-root .san-rock[data-esfera="espiritualidad"] { --san-halo: linear-gradient(180deg, #D5D1EA 0%, #A9A4CC 55%, #7C76A8 100%); }
+  /* El halo del color de la esfera que se comió la roca: lo pone sa-nav desde los tokens (ROCA.halo.esferas). */
   /* Los círculos del nivel (proyectos y pendientes) son piedras como las esferas, en la misma capa detrás de la roca */
   .orbita.nivel .esf .piedra .nv-ini { font: 400 calc(var(--d, 60px) * .36)/1 Valky, Georgia, serif; color: var(--c3); }
   .orbita.nivel .esf .piedra img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
@@ -624,7 +618,7 @@
   .eo-it.estrella .eo-cuerpo { background: var(--c); opacity: .5; box-shadow: 0 0 6px var(--c2); }
   .eo-it.estrella.fuerte .eo-cuerpo { opacity: .95; box-shadow: 0 0 9px var(--c); }
   .eo-centro { position: absolute; left: 50%; top: 50%; width: var(--d0); height: var(--d0); transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
-    background: radial-gradient(circle at 40% 34%, #FBFAF8 0%, #F1EEEA 45%, #E4DFD9 80%, #D3CDC6 100%);
+    background: var(--san-esfera, #EFECE8);   /* el material de la piedra (ds/tokens/roca.json, material.esfera; lo pone sa-nav) */
     box-shadow: 0 18px 26px -12px rgba(40,28,24,.42), inset 0 -6px 10px rgba(110,90,80,.12), inset 0 4px 8px rgba(255,255,255,.8), 0 0 0 1.5px var(--c), 0 0 34px -4px var(--c2); }
   .eo-centro svg { width: 40%; height: 40%; color: #B9B1A8; }
   .eo-ley { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 6px 0 4px; font: 600 10.5px Montserrat, system-ui, sans-serif; letter-spacing: .04em; color: #8A8580; }
@@ -1345,7 +1339,7 @@
   .pob-s .halo { position: absolute; inset: -55%; border-radius: 50%; background: radial-gradient(circle, rgba(233,130,106,.75) 0%, rgba(242,198,168,.35) 38%, transparent 66%); filter: blur(6px);
     opacity: .5; animation: esf-halo 3.6s ease-in-out infinite; animation-delay: var(--dl, 0ms); }
   .pob-s .pie { position: absolute; inset: 5px; border-radius: 50%; display: grid; place-items: center; transition: background .6s ease;
-    background: radial-gradient(circle at 40% 34%, #FBFAF8 0%, #F1EEEA 45%, #E4DFD9 80%, #D3CDC6 100%);
+    background: var(--san-esfera, #EFECE8);   /* el material de la piedra (ds/tokens/roca.json, material.esfera; lo pone sa-nav) */
     box-shadow: 0 8px 12px -6px rgba(40,28,24,.42), inset 0 -3px 5px rgba(110,90,80,.14), inset 0 2px 4px rgba(255,255,255,.85); }
   .pob-s svg.arco { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: pob-gira 2.8s linear infinite; }
   .pob-s .arco circle { fill: none; stroke-width: 2.2; stroke-linecap: round; }
@@ -1695,13 +1689,13 @@
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-11-26-pruebas"></script>
-<script src="../js/alma-voz.js?v=2026-11-24-turno"></script>
+<script src="../js/alma-voz.js?v=2026-11-26-roca"></script>
 <script src="../ds/movimiento.js"></script>
-<script src="../js/sa-nav.js?v=2026-11-26-doble"></script>
+<script src="../js/sa-nav.js?v=2026-11-26-roca"></script>
 <script src="../js/sa-prueba.js?v=2026-11-26-pruebas"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
-<script src="../js/alma-escritorio.js?v=2026-11-23-chatrec"></script>
+<script src="../js/alma-escritorio.js?v=2026-11-26-roca"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa

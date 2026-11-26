@@ -1,0 +1,84 @@
+{
+  "_": "Tokens de la roca (Una sola roca, Hub #1067). Única fuente de lo que hace a la roca: material, halo, pulso, gelatina, resortes, sombras, tamaños, anclas, logo y destello. No se copian a mano: node tools/roca-generar.js escribe el bloque ROCA de js/sa-nav.js y Alma/RocaTokens.swift (alma-app); el sistema de diseño (Spacio-am) lo importa tal cual. Lo revisa .github/una-roca.js.",
+  "version": 1,
+  "material": {
+    "alabastro": { "centro": [0.40, 0.34], "paradas": [["#F7F5F2", 0], ["#EFECE8", 0.42], ["#E3DFDA", 0.78], ["#D3CEC8", 1]] },
+    "esfera": { "centro": [0.40, 0.34], "paradas": [["#FBFAF8", 0], ["#F1EEEA", 0.45], ["#E4DFD9", 0.80], ["#D3CDC6", 1]], "_": "las esferas, proyectos y satélites del inicio: no son roca, pero llevan su material (var(--san-esfera))" },
+    "grano": { "opacidad": 0.9, "tam_px": 120 },
+    "borde": { "centro": [0.36, 0.30], "brillo": [[0.28, 0], [0, 0.40]], "sombra": [[0, 0.46], [0.045, 0.74], [0.10, 1]] },
+    "luz": { "nucleo": ["#FFF8EC", "#FFF6E8", "#FFF4E4"], "tinte": ["#F2A07E", "#F6B696", "#FAD0B6"], "reposo": 0.06, "llamada": 0.32, "suelta": 0.32, "portal": 0.55, "chat": 0.5, "boton": 0.12 }
+  },
+  "halo": {
+    "estados": {
+      "alma": [["#8FA5C8", 0], ["#B8B6C8", 0.30], ["#E9826A", 0.56], ["#E3A47F", 0.74], ["#A98C93", 1]],
+      "claudio": [["#FFB25E", 0], ["#FF9A3C", 0.34], ["#F5821F", 0.66], ["#E66A0E", 1]]
+    },
+    "esferas": {
+      "proposito": [["#F2B08F", 0], ["#E9826A", 0.55], ["#C9705E", 1]],
+      "relaciones": [["#F0C4C3", 0], ["#D99AA0", 0.55], ["#B06F7A", 1]],
+      "finanzas": [["#C3D9B8", 0], ["#8FB38C", 0.55], ["#5F8A5E", 1]],
+      "health": [["#F3CDA6", 0], ["#E3A47F", 0.55], ["#C47E52", 1]],
+      "comunidad": [["#C2D0E6", 0], ["#8FA5C8", 0.55], ["#5F7BA8", 1]],
+      "espiritualidad": [["#D5D1EA", 0], ["#A9A4CC", 0.55], ["#7C76A8", 1]]
+    },
+    "anillo": { "afuera": 0.047, "banda": 0.029, "banda_min_px": 1.2, "borde": 0.0053 },
+    "brillo": { "afuera": 0.505, "paradas": [[0, 0.547], [0.9, 0.463], [0.55, 0.316], [0.2, 0.158], [0, 0]] },
+    "opacidad": { "reposo": 0.5, "suelta": 0.42, "portal": 0.9, "chat": 0.5, "reducir": 0.5, "respira": [0.64, 1.36] }
+  },
+  "pulso": { "ciclo_s": 3.6, "curva": "(1-cos)/2", "quieta": -0.03, "llamada": 0.02, "halo_en_fase": true },
+  "gelatina": {
+    "resorte_s": 0.34, "amortiguacion": 0.36, "tope": 0.2, "piso": -0.025, "rebote_tope": -0.3, "rebote_piso": -0.4,
+    "bamboleo_s": 0.24, "bamboleo_amortiguacion": 0.22, "bamboleo_max": 0.09, "aplasta": 0.85,
+    "pico": 0.16, "pico_ms": 150, "golpe": 1.7, "golpe_bamboleo": 3.2, "estira": 9,
+    "sube": 0.55, "baja": 0.1, "lenta": 0.04, "envolvente": 0.15, "nivel": 2.6,
+    "halo_voz": 2.2, "luz_voz": 1.6
+  },
+  "resortes": {
+    "seguir": [0.5, 0.8], "pegarse": [0.25, 1], "abrir": [0.74, 0.72, 0.66], "minimizar": [0.62, 0.82, 0.8],
+    "chat": [0.6, 0.78, 0.76, 0.7], "inicio": [0.7, 0.8, 0.72], "levantar": [0.4, 0.85], "soltar": [0.55, 0.8],
+    "comio": [0.7, 0.72, 0.07], "boton": "cubic-bezier(.3,1.25,.55,1)", "boton_s": 0.55,
+    "apretar": 0.93, "alzar": 1.07
+  },
+  "sombras": {
+    "color": "#463228",
+    "lejos": { "y": 0.158, "blur": 0.232, "spread": -0.095, "alfa": 0.45 },
+    "cerca": { "y": 0.042, "blur": 0.074, "spread": -0.032, "alfa": 0.18 },
+    "min_d": 24, "max_d": 600,
+    "fuerza": { "desde_d": 74, "hasta_d": 270, "min": 0.6, "max": 1 }
+  },
+  "tamanos": {
+    "inicio": { "min": 190, "max": 270, "ancho": 0.66, "alto": 0.4 },
+    "llamada": 180, "tarjeta": 96, "portal": 140, "salud": 150, "lista": 84, "boton": 74, "bandeja": 46,
+    "alice": 230, "encajada": 38, "chat": 38, "mapa": 34, "minimapa": 18
+  },
+  "anclas": {
+    "inicio": [0.5, 0.42], "llamada": [0.5, 0.44], "posiciones": ["tl", "tc", "tr", "ml", "mr", "bl", "bc", "br"],
+    "esquina": "br", "arriba": "tc", "pie_chat": "san-send"
+  },
+  "estados": {
+    "reposo": "respira hacia adentro (quieta), halo .5 que respira, logo",
+    "opciones": "estados 1-4 del botón: la casa o la ✕ en una capa encima; la piedra igual",
+    "escucha": "halo sube (charge), destello",
+    "habla": "gelatina con la voz, halo y luz suben con el nivel, destello",
+    "claudio": "halo naranja (halo.estados.claudio)",
+    "esfera": "halo del color de la esfera comida (halo.esferas)",
+    "llamada": "al centro, respira hacia afuera (+2 %), destello",
+    "minimizada": "el botón con la voz (alma-live), destello",
+    "chat": "tamaño chat en el pie del cuadro; logo en reposo, destello al pensar o hablar",
+    "encajada": "tamaño encajada en el cuadro de la página; destello al mejorar o redactar",
+    "ranura": "el botón a su tamaño en la barra",
+    "suelta": "SANav.roca: tamaños con nombre, halo que respira, logo",
+    "portal": "140 px, halo .9, luz .55, logo",
+    "reducir": "quieta, sin gelatina, halo fijo .5"
+  },
+  "logo": {
+    "regla": { "logo": ["reposo", "inicio", "boton", "saludo", "portal", "salud", "suelta"], "destello": ["pensando", "generando", "mejorando", "redactando", "hablando", "llamada", "escucha"] },
+    "grande_desde": 120,
+    "trazo_min_px": 1.15,
+    "color": "#AAA198",
+    "color_chico": "#A79E95",
+    "completo": { "viewBox": [-9, -9, 560, 118], "d": "M-1.98 115L51 0.5L103.98 115M156.5 -5V95.5H223M283.5 115V0L333.5 45.05L383.5 0V115M438.02 115L491 0.5L543.98 115", "trazo": 9, "recorte": [-29, 0, 600, 100], "ancho": 0.6199 },
+    "monograma": { "viewBox": [-11, -11, 182, 122], "d": "M-0.75 115L51 0.58L93.48 94.5H160", "trazo": 11, "recorte": [-31, 0, 222, 100], "ancho": 0.455, "ancho_chico": 0.5233, "chico_hasta": 50 }
+  },
+  "destello": { "viewBox": [0, 0, 24, 24], "d": "M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z", "ancho": 0.22, "ancho_chico": 0.30, "color": "#CBC4BC" }
+}

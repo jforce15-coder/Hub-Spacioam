@@ -107,7 +107,7 @@
 <div class="hoja" id="hoja" hidden></div>
 <div class="msg" id="msg" role="status"><span></span><button type="button" hidden>Deshacer</button></div>
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
-<script src="../js/sa-nav.js?v=2026-11-26-doble"></script>
+<script src="../js/sa-nav.js?v=2026-11-26-roca"></script>
 <script src="../js/alma-client.js?v=2026-11-26-pruebas"></script>
 <script>
 (function () {
@@ -204,7 +204,7 @@
     c.appendChild(g);
     c.appendChild(franjaVigencia());
     if ((D.esperando || []).length) c.appendChild(el("div", "esperan", "Esperando a otros: " + D.esperando.map(function (x) { return x.titulo + " (" + x.esperando + ")"; }).join(" · ")));
-    try { if (window.SANav && SANav.roca) SANav.roca(lug, { d: 84 }); } catch (e) {}
+    try { if (window.SANav && SANav.roca) SANav.roca(lug, { tam: "lista" }); } catch (e) {}
   }
   function filaDe(x, n) {
     var f = el("button", "fila"); f.type = "button";

@@ -1,0 +1,9 @@
+{
+  "name": "hub-hospitable-bandeja",
+  "private": true,
+  "description": "Trabajo en la nube del Hub de Spacio AM: lectura adelantada del respaldo de la bandeja de Hospitable (Cloud Run Job).",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node index.mjs" }
+}

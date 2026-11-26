@@ -1,0 +1,113 @@
+# Trabajo en la nube «hub-hospitable-bandeja» (Servidor A, rebanada 1; Juan, 26-nov-2026): construye la imagen del trabajo
+# (trabajos/hospitable-bandeja), la despliega como Cloud Run Job en Querétaro y crea o actualiza el reloj de Cloud Scheduler
+# que lo arranca cada 5 min. Entra a Google Cloud por federación de identidad (sin llave en JSON).
+#
+# Si faltan las variables del repo (GCP_PROJECT_ID, GCP_REGION, GCP_SCHEDULER_REGION, GCP_WIF_PROVIDER, GCP_SA_DESPLIEGUE,
+# GCP_SA_TRABAJOS), el secreto HUB_SHEET_ALMA_ID o la llave de Hospitable en Secret Manager, termina en verde sin hacer
+# nada: unir esto no cambia nada hasta que Juan termine la guía. Aun desplegado, el trabajo no llama a Hospitable hasta que
+# el Hub tenga JOB_HOSPITABLE_ON = 1 (apps-script/jobhospitable.js).
+name: Trabajo en la nube · bandeja de Hospitable
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "trabajos/hospitable-bandeja/**"
+      - ".github/workflows/cloud-run-hospitable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cloud-run-hospitable
+  cancel-in-progress: false
+
+env:
+  TRABAJO: hub-hospitable-bandeja
+  RELOJ: hub-hospitable-bandeja-5min
+  SECRETO: hospitable-token
+  AR_REPO: hub
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      SCHED_REGION: ${{ vars.GCP_SCHEDULER_REGION }}
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      SA_DESPLIEGUE: ${{ vars.GCP_SA_DESPLIEGUE }}
+      SA_TRABAJOS: ${{ vars.GCP_SA_TRABAJOS }}
+      HAY_HOJA: ${{ secrets.HUB_SHEET_ALMA_ID != '' }}
+    steps:
+      - name: ¿Ya está la configuración?
+        id: cfg
+        run: |
+          falta=""
+          for v in PROJECT_ID REGION SCHED_REGION WIF_PROVIDER SA_DESPLIEGUE SA_TRABAJOS; do [ -n "${!v}" ] || falta="$falta $v"; done
+          [ "$HAY_HOJA" = "true" ] || falta="$falta HUB_SHEET_ALMA_ID(secreto)"
+          if [ -n "$falta" ]; then
+            echo "::notice::Sin desplegar: faltan$falta (guía del issue «Servidor A»). Nada cambió."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.listo == 'true'
+
+      - uses: google-github-actions/auth@v2
+        if: steps.cfg.outputs.listo == 'true'
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_DESPLIEGUE }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.cfg.outputs.listo == 'true'
+
+      - name: ¿Ya está la llave de Hospitable en Secret Manager?
+        id: llave
+        if: steps.cfg.outputs.listo == 'true'
+        run: |
+          v="$(gcloud secrets versions list "$SECRETO" --project "$PROJECT_ID" --filter='state=ENABLED' --limit=1 --format='value(name)' 2>/dev/null || true)"
+          if [ -z "$v" ]; then
+            echo "::notice::Sin desplegar: el secreto $SECRETO no tiene versión (falta pegar la llave de Hospitable). Nada cambió."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Construir y subir la imagen
+        if: steps.llave.outputs.listo == 'true'
+        run: |
+          IMG="${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPO}/${TRABAJO}:${GITHUB_SHA::12}"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "$IMG" trabajos/hospitable-bandeja
+          docker push "$IMG"
+          echo "IMG=$IMG" >> "$GITHUB_ENV"
+
+      - name: Desplegar el trabajo (Cloud Run Job)
+        if: steps.llave.outputs.listo == 'true'
+        env:
+          HUB_SHEET_ALMA_ID: ${{ secrets.HUB_SHEET_ALMA_ID }}
+        run: |
+          gcloud run jobs deploy "$TRABAJO" --project "$PROJECT_ID" --region "$REGION" --image "$IMG" \
+            --service-account "$SA_TRABAJOS" \
+            --set-secrets "HOSPITABLE_TOKEN=${SECRETO}:latest" \
+            --set-env-vars "HUB_SHEET_ALMA_ID=${HUB_SHEET_ALMA_ID},QUIETA_MIN=60" \
+            --tasks 1 --max-retries 0 --task-timeout 240s --cpu 1 --memory 512Mi --quiet
+
+      - name: El reloj cada 5 min (Cloud Scheduler)
+        if: steps.llave.outputs.listo == 'true'
+        run: |
+          URI="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${TRABAJO}:run"
+          COMUN=(--project "$PROJECT_ID" --location "$SCHED_REGION" --schedule "*/5 * * * *" --time-zone "America/Guatemala"
+                 --uri "$URI" --http-method POST --oauth-service-account-email "$SA_TRABAJOS" --attempt-deadline 60s)
+          if gcloud scheduler jobs describe "$RELOJ" --project "$PROJECT_ID" --location "$SCHED_REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$RELOJ" "${COMUN[@]}" --quiet
+          else
+            gcloud scheduler jobs create http "$RELOJ" "${COMUN[@]}" --description "Hub: bandeja de Hospitable cada 5 min" --quiet
+          fi
+          echo "::notice::Desplegado. El trabajo corre cada 5 min; no llama a Hospitable hasta que el Hub tenga JOB_HOSPITABLE_ON = 1."

@@ -309,6 +309,15 @@
     ".san-scope .san-arco .nm{font:500 10.5px Montserrat,system-ui,sans-serif;color:#6F6867;white-space:nowrap}.san-scope .san-arco .ct{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#3E3F3F;color:#FAFAFA;font:600 11px/20px Montserrat,system-ui,sans-serif;text-align:center}",
     ".san-scope .san-arco .ct.at{background:#E9826A;color:#fff}.san-scope .san-arco button.vacia .pz{opacity:.55}.san-scope .san-arco.filtra button:not(.on){opacity:.4}.san-scope .san-arco button.on{transform:translateY(-4px)}.san-scope .san-arco button.on .pz{box-shadow:0 0 0 1.5px #E9826A,0 12px 20px -10px rgba(233,130,106,.6)}",
     ".san-scope .san-pc>.bt{padding:0 18px 16px}.san-scope .san-sec{display:flex;justify-content:space-between;align-items:baseline;margin:10px 4px -4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.san-scope .san-sec b{font-weight:600}",
+    /* Pruebas guiadas (#1063, prototipo C): las pestañas «Necesita tu sí N | Pruebas N» y las pruebas por esfera › proyecto */
+    ".san-scope .san-seg{flex:none;display:flex;margin:0 0 2px;padding:4px;border-radius:999px;background:#EFEAE4}.san-scope .san-seg button{flex:1;border:0;border-radius:999px;padding:10px 0;background:transparent;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#6F6867;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}",
+    ".san-scope .san-seg button.on{background:#fff;color:#3E3F3F;box-shadow:0 4px 12px -6px rgba(60,45,35,.35)}.san-scope .san-seg i{font-style:normal;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#E9826A;color:#fff;font:600 11px/20px Montserrat,system-ui,sans-serif}.san-scope .san-seg i.gris{background:#D8D1CA;color:#5C5650}.san-scope .san-seg i:empty{display:none}",
+    ".san-scope .san-pr-in{margin:0 4px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-prg{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
+    ".san-scope .san-prf{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#3E3F3F;font:inherit}.san-scope .san-prw+.san-prw{border-top:1px solid #F1ECE6}.san-scope .san-prf .cir{flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:1.5px solid #D8D1CA;display:grid;place-items:center}",
+    ".san-scope .san-prf .cir.ok{border:0;background:#2F6B47;color:#fff}.san-scope .san-prf .cir.mal{border:0;background:#FBF3E2;color:#9A6B12}.san-scope .san-prf .cir.no{border:0;background:#FBEAE6;color:#B54D36}.san-scope .san-prf .tt{flex:1;min-width:0}.san-scope .san-prf .tt b{display:block;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif}.san-scope .san-prf .tt em{display:block;margin-top:2px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#8A8580}",
+    ".san-scope .san-prf .ir{flex:none;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#B3553E}.san-scope .san-prf .ir.ver{color:#9A6B12}.san-scope .san-prw.hecha .tt b{color:#8A8580}",
+    ".san-scope .san-prw .cu{display:none;padding:0 16px 16px 54px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#5C5650}.san-scope .san-prw.abierta .cu{display:block}.san-scope .san-prw .cu p{margin:0 0 10px}.san-scope .san-prw .cu .bt{display:flex;flex-wrap:wrap;gap:8px}",
+    ".san-scope .san-prw .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}.san-scope .san-prw .cu button.sec{background:#F3EFEA;color:#3E3F3F}",
     ".san-scope .san-nivel{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font:600 9px/1.5 Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}.san-scope .san-nivel.sonnet{background:#EEF1F7;color:#55668A}.san-scope .san-nivel.opus{background:#F1ECF6;color:#6E5A8C}",
     ".san-scope .san-pc .tag{display:block;margin-bottom:8px;font:500 11.5px Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-pc .tag::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#E9826A;margin-right:7px;vertical-align:1px}",
     ".san-scope .san-vu{padding:0 18px 4px}.san-scope .san-vu .rt{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.san-scope .san-vu .ia{font:300 34px/1 Valky,Georgia,serif;color:#3E3F3F}.san-scope .san-vu .cd{margin-top:4px;font:500 11px Montserrat,system-ui,sans-serif;color:#6F6867}",
@@ -1797,8 +1806,9 @@
   function aviseDatos() { if (typeof cfg.alDatos === "function") { try { cfg.alDatos({ pend: AL.pendData, noti: AL.notiData }); } catch (e) {} } }
   function pendPintar() {
     aviseDatos();
-    var b = E.pb, n = (AL.pend || []).length;
-    b.hidden = !n && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n > 9 ? "9+" : String(n);
+    var b = E.pb, n = (AL.pend || []).length, np = AL.pendData && AL.pendData.pruebas ? AL.pendData.pruebas.total || 0 : 0;
+    /* las pruebas (#1063) no suman al globo, pero el botón sigue a la vista para llegar a ellas */
+    b.hidden = !n && !np && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("pend") && !pendOcupado()) pendLista();
   }
   /* mientras respondes una tarjeta (escribiendo, grabando o leyendo la confirmación) la lista no se repinta sola */
@@ -1919,7 +1929,67 @@
     c.appendChild(pr);
     if (t.alternativa) { var al = d.createElement("div"); al.className = "san-vu"; var q = d.createElement("p"); q.className = "al"; q.textContent = t.alternativa; al.appendChild(q); c.appendChild(al); }
   }
+  /* Pruebas guiadas (Juan, 26-nov-2026, #1063, prototipo C): dos pestañas. «Necesita tu sí» es lo de siempre (el número,
+     el arco y el globo); «Pruebas» trae lo que ya está hecho y falta ver funcionar, por esfera › proyecto, con su estado y
+     «Probadas hoy». No suman a nada. «Probar» abre la prueba guiada (cfg.pruebas.abrir, js/sa-prueba.js). */
+  function pendPestanas(l, D) {
+    var P = D.pruebas; if (!P || !cfg.pruebas) return "si";
+    var tab = AL.pendTab === "pruebas" ? "pruebas" : "si", seg = d.createElement("div"); seg.className = "san-seg"; seg.setAttribute("role", "tablist");
+    [["si", "Necesita tu sí", D.total || 0, ""], ["pruebas", "Pruebas", P.total || 0, "gris"]].forEach(function (x) {
+      var b = d.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === x[0])); if (tab === x[0]) b.className = "on";
+      b.appendChild(d.createTextNode(x[1])); var i = d.createElement("i"); if (x[3]) i.className = x[3]; i.textContent = x[2] ? String(x[2]) : ""; b.appendChild(i);
+      b.onclick = function () { if (AL.pendTab === x[0]) return; AL.pendTab = x[0]; pendLista(); };
+      seg.appendChild(b);
+    });
+    l.appendChild(seg);
+    return tab;
+  }
+  var PR_ICO = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', mal: '<path d="M12 8v5M12 16.5v.5"/>', no: '<path d="M7 7l10 10M17 7L7 17"/>' };
+  function pruebasLista(l, P) {
+    var it = d.createElement("p"); it.className = "san-pr-in"; it.textContent = "Lo que ya está hecho y falta que veas funcionar. No suman a tus pendientes."; l.appendChild(it);
+    var grupos = [], porG = {};
+    (P.lista || []).forEach(function (p) { var g = p.esfera + " › " + p.proyecto; if (!porG[g]) { porG[g] = []; grupos.push(g); } porG[g].push(p); });
+    if (!grupos.length && !(P.probadas || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Nada por probar."; l.appendChild(v); return; }
+    grupos.forEach(function (g) { pruebasGrupo(l, g, porG[g]); });
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    var ph = (P.probadas || []).filter(function (p) { return p.ts >= hoy.getTime(); });
+    if (ph.length) pruebasGrupo(l, "Probadas hoy", ph);
+  }
+  function pruebasGrupo(l, titulo, L) {
+    var h = d.createElement("div"); h.className = "san-sec"; var hb = d.createElement("b"); hb.textContent = titulo; var hn = d.createElement("b"); hn.textContent = String(L.length); h.appendChild(hb); h.appendChild(hn); l.appendChild(h);
+    var g = d.createElement("div"); g.className = "san-prg"; L.forEach(function (p) { g.appendChild(pruebaFila(p)); }); l.appendChild(g);
+  }
+  function pruebaFila(p) {
+    var fila = d.createElement("div"), hecha = p.estado === "probada", probar = p.estado === "por probar";
+    fila.className = "san-prw" + (hecha ? " hecha" : "") + ((AL.pendAb || {})[p.id] ? " abierta" : ""); fila.setAttribute("data-id", p.id);
+    var f = d.createElement("button"); f.type = "button"; f.className = "san-prf";
+    var cir = d.createElement("span"), k = hecha ? "ok" : probar ? "" : p.raro === "no" ? "no" : "mal"; cir.className = "cir" + (k ? " " + k : ""); if (k) cir.innerHTML = svg(PR_ICO[k], 15);
+    var tt = d.createElement("span"); tt.className = "tt"; var b = d.createElement("b"); b.textContent = p.titulo; var em = d.createElement("em"); em.textContent = p.linea || ""; tt.appendChild(b); tt.appendChild(em);
+    f.appendChild(cir); f.appendChild(tt);
+    if (!hecha) { var ir = d.createElement("span"); ir.className = "ir" + (probar ? "" : " ver"); ir.textContent = probar ? (p.medias ? "Seguir ›" : "Probar ›") : "Ver"; f.appendChild(ir); }
+    fila.appendChild(f);
+    if (probar) { f.onclick = function () { tocado(f); pruebaAbrir(p); }; return fila; }
+    if (hecha) { f.disabled = true; return fila; }
+    /* lo que Claudio concluyó, su arreglo (espera tu «une») y «Probar otra vez» */
+    var cu = d.createElement("div"); cu.className = "cu";
+    var tx = d.createElement("p"); tx.textContent = p.conclusiones ? "Claudio: " + p.conclusiones : p.estado === "pregunta" ? "Claudio te preguntó algo: lo ves en «Necesita tu sí»." : "Claudio está revisando el registro de la prueba."; cu.appendChild(tx);
+    var bt = d.createElement("div"); bt.className = "bt";
+    if (p.pr) { var vr = d.createElement("button"); vr.type = "button"; vr.className = "sec"; vr.textContent = "Ver arreglo"; vr.onclick = function () { w.open(p.pr, "_blank", "noopener"); }; bt.appendChild(vr); }
+    if (p.estado === "arreglo" && p.pr && cfg.pendientes && cfg.pendientes.unir) { var un = d.createElement("button"); un.type = "button"; un.textContent = "Unir";
+      un.onclick = function () { tocado(un); un.disabled = true; un.textContent = "Uniendo…"; Promise.resolve(cfg.pendientes.unir(p.pr)).then(function (r) { un.textContent = r && r.ok ? "Unido" : "No se pudo"; if (!(r && r.ok)) un.disabled = false; pendCargar(); }, function () { un.textContent = "No se pudo"; un.disabled = false; }); }; bt.appendChild(un); }
+    if (p.estado === "revisado") { var ot = d.createElement("button"); ot.type = "button"; ot.textContent = "Probar otra vez"; ot.onclick = function () { tocado(ot); pruebaAbrir(p); }; bt.appendChild(ot); }
+    if (bt.children.length) cu.appendChild(bt);
+    fila.appendChild(cu);
+    f.onclick = function () { fila.classList.toggle("abierta"); };
+    return fila;
+  }
+  /* La prueba guiada en pantalla completa (js/sa-prueba.js); al cerrarla, Pendientes se pide otra vez */
+  function pruebaAbrir(p) {
+    if (!cfg.pruebas || !cfg.pruebas.abrir) return;
+    Promise.resolve(cfg.pruebas.abrir(p)).then(function () { pendCargar(); }, function () { pendCargar(); });
+  }
   function pendListaEsferas(l, D) {
+    if (pendPestanas(l, D) === "pruebas") { pruebasLista(l, D.pruebas); return; }
     pendArco(l, D);
     var nombre = {}; (D.areas || []).forEach(function (z) { nombre[z.k] = z.n; });
     var hay = false;
@@ -2142,7 +2212,7 @@
   }
   function pendLista() {
     if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq); return; }
-    if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendListaEsferas(lz, AL.pendData); lz.scrollTop = st; return; }
+    if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendListaEsferas(lz, AL.pendData); lz.scrollTop = st; return; }
     var l = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), abiertas = {}; Array.prototype.forEach.call(l.querySelectorAll(".san-pc.abierta"), function (x) { abiertas[x.getAttribute("data-id")] = 1; });
     l.innerHTML = "";
     if (!(AL.pend || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Todo al día."; l.appendChild(v); return; }

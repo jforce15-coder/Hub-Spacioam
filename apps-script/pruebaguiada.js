@@ -1,0 +1,453 @@
+/* ═══ PRUEBAS GUIADAS (Juan, 26-nov-2026, #1063) ═══════════════════════════════════════════════════════════════════
+   «En los pendientes hay muchas pruebas […] no deberían contar en el conteo de pendientes. […] Quiero que sean pruebas
+   guiadas, porque entre tantos cambios el usuario pierde contexto […] y hay que mandar inmediatamente el log a Claudio.»
+   Tinta (comentarios del #1063): Pendientes con pestañas «Necesita tu sí N | Pruebas N» (prototipo C) y la prueba guiada
+   como el prototipo A; guía la voz LOCAL de Alma (nada de ElevenLabs; el guion es dato del Hub, el prompt de voz no crece);
+   si sale «no» o «algo raro», Claudio revisa el registro, deja sus conclusiones y prepara un PR corto que espera el «une»
+   de Juan (nunca une solo); si todos los pasos dijeron «funcionó», se cierra sola («Probadas hoy»).
+
+   · Prueba: un proyecto del Registro de proyectos (registro.js) en estado «por probar» con su guion (columna «guion» de
+     ALMA_MICROPROYECTOS): de 2 a 6 pasos { haces, deberia, donde, senal }, lo que se necesita, los minutos y la build.
+     Espera a Juan, pero no pide un sí: ni el número de Pendientes, ni el arco de esferas, ni el globo la cuentan.
+     Un microproyecto de Claudio de la app que se une con su guion (Claudio lo manda al responder) queda «por probar» solo.
+   · Prueba guiada: «Probar» en la pestaña Pruebas (js/sa-prueba.js) o «Alma, hagamos una prueba» en el Modo calle.
+     Acciones pruebaEmpezar · pruebaPaso · pruebaTerminar (sesión del principal). Lo que dice Alma en cada paso sale de aquí
+     (pruebaFrase_) y lo dice la voz local de la app.
+   · Registro de la prueba: hoja privada ALMA_PRUEBAS (la prueba, la build, el aparato, cada paso con su respuesta, lo que
+     dijo Juan y la hora) y, al terminar, en UNA lectura, las trazas de esa ventana de tiempo (pruebaRegistro_). El robot
+     prueba_ver lo devuelve a las sesiones de Claude Code.
+   · Al terminar, el registro va a Claudio como pedido del mismo microproyecto (o uno nuevo para un proyecto de una sesión):
+     el registro completo SOLO en la instrucción (inp.privado, como pantallaParaClaude_); en el issue público, solo
+     «3 de 4 pasos funcionaron; el paso 2 salió raro».
+   · El estado de la tarjeta sale de la columna «prueba» del proyecto y del microproyecto de Claudio que la revisa
+     (pruebaEstadoDe_): por probar · a medias · Claudio lo revisa · arreglo listo (espera tu «une») · vuelve con el
+     arreglo (solo lo que falló) · probada.
+   El Registro de pruebas del Modo inicio (pruebas.js, #764) es una prueba guiada más: mientras hay una prueba guiada en
+   curso, la página del inicio anota y sus eventos entran al registro de la prueba. */
+
+var PRUEBA_HOJA_ = 'ALMA_PRUEBAS';
+var PRUEBA_CAB_ = ['id', 'proyecto', 'nombre', 'email', 'inicio', 'fin', 'estado', 'build', 'aparato', 'pasos', 'registro', 'resumen', 'claudio'];
+var PRUEBA_DONDE_ = { app: 'en la app', pagina: 'en la página', llamada: 'en una llamada', calle: 'caminando', ipad: 'en el iPad', otro: '' };
+var PRUEBA_PANTALLA_ = ['app', 'pagina', 'ipad'];   // pasos que piden mirar la pantalla: no van en el Modo calle
+var PRUEBA_RESP_TX_ = { funciono: 'funcionó', no: 'no', raro: 'algo raro' };
+var PRUEBA_ACTIVA_S_ = 6 * 3600;                     // una prueba en curso sigue «activa» (Modo calle, Modo inicio) hasta 6 h
+var PRUEBA_REGISTRO_MAX_ = 40000;                    // lo que cabe en la celda del registro (50 000 por celda)
+
+/* ── El guion: lo valida y lo deja en su forma (una sola función para el robot, Claudio y la migración) ── */
+function pruebaDonde_(x) {
+  var n = regNorm_(x).replace(/^en (la |el |una )?/, '');
+  if (!n) return 'app';
+  if (/^(app|aplicacion|iphone|telefono)/.test(n)) return 'app';
+  if (/^(pagina|hub|web|navegador)/.test(n)) return 'pagina';
+  if (/^(llamada|voz|telefono en llamada)/.test(n)) return 'llamada';
+  if (/^(calle|modo calle|caminando|airpods)/.test(n)) return 'calle';
+  if (/^ipad/.test(n)) return 'ipad';
+  return PRUEBA_DONDE_.hasOwnProperty(n) ? n : 'otro';
+}
+function pruebaGuion_(g) {
+  if (typeof g === 'string') { try { g = JSON.parse(g); } catch (e) { return { ok: false, error: 'El guion no es JSON.' }; } }
+  if (!g || typeof g !== 'object') return { ok: false, error: 'Falta el guion.' };
+  var pasos = (Array.isArray(g.pasos) ? g.pasos : []).map(function (p) {
+    p = p || {};
+    return { haces: String(p.haces || p.que_haces || '').replace(/\s+/g, ' ').trim().slice(0, 300), deberia: String(p.deberia || p.debería || p.deberia_pasar || '').replace(/\s+/g, ' ').trim().slice(0, 300),
+      donde: pruebaDonde_(p.donde), senal: String(p.senal || p.señal || '').replace(/\s+/g, ' ').trim().slice(0, 200) };
+  });
+  if (pasos.length < 2 || pasos.length > 6) return { ok: false, error: 'El guion lleva de 2 a 6 pasos.' };
+  var falta = pasos.filter(function (p) { return !p.haces || !p.deberia; });
+  if (falta.length) return { ok: false, error: 'Cada paso lleva «haces» (qué hace Juan) y «deberia» (lo que debería pasar).' };
+  var o = { pasos: pasos, necesita: String(g.necesita || '').replace(/\s+/g, ' ').trim().slice(0, 120), minutos: Math.max(1, Math.min(60, Math.round(Number(g.minutos) || pasos.length * 2))),
+    build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
+  var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
+  return { ok: true, guion: o };
+}
+/* «Prueba de Juan», «Llamada de prueba de Juan», «Pruébalo»…: lo que falta es SOLO probar (sin decidir, sin una llave,
+   sin una fecha). proyecto_upsert se niega a guardarlo como «espera a Juan» o «listo» (pirámide, escalón 1). */
+function pruebaSoloProbar_(t) {
+  var n = regNorm_(t); if (!n) return false;
+  if (!/\b(prueba|probar|pruebalo|pruebala|probarlo|probarla|probando)\b/.test(n)) return false;
+  return !/\b(decid|decision|elegir|elige|escoge|responde|llave|token|clave|secreto|fecha|pagar|comprar|aprueb|discutir)/.test(n) && n.indexOf('?') < 0;
+}
+function pruebaBuildNum_(b) { var m = /(\d{2,5})/.exec(String(b || '')); return m ? Number(m[1]) : 0; }
+
+/* ── La hoja ALMA_PRUEBAS ── */
+function pruebaHoja_() {
+  var sh = hojaCrear_(PRUEBA_HOJA_, PRUEBA_CAB_);
+  if (sh.getLastColumn() < PRUEBA_CAB_.length) sh.getRange(1, 1, 1, PRUEBA_CAB_.length).setValues([PRUEBA_CAB_]);
+  return sh;
+}
+function pruebaDe_(r, fila) {
+  var o = { fila: fila }; PRUEBA_CAB_.forEach(function (k, j) { o[k] = r[j] instanceof Date ? r[j].toISOString() : String(r[j] == null ? '' : r[j]); });
+  try { o.pasos = JSON.parse(o.pasos || '[]') || []; } catch (e) { o.pasos = []; }
+  return o;
+}
+/* Las últimas 200 filas bastan (una prueba vieja ya terminó); una sola lectura. */
+function pruebaFilas_() {
+  var sh = pruebaHoja_(), n = sh.getLastRow(); if (n < 2) return [];
+  var ini = Math.max(2, n - 199);
+  return sh.getRange(ini, 1, n - ini + 1, PRUEBA_CAB_.length).getValues().map(function (r, i) { return pruebaDe_(r, ini + i); });
+}
+function pruebaLeer_(id) { id = String(id || ''); return id ? pruebaFilas_().filter(function (x) { return x.id === id; })[0] || null : null; }
+function pruebaGuardarFila_(x) {
+  var v = PRUEBA_CAB_.map(function (k) { return k === 'pasos' ? JSON.stringify(x.pasos || []) : x[k] == null ? '' : String(x[k]).slice(0, 45000); });
+  var sh = pruebaHoja_();
+  if (x.fila) sh.getRange(x.fila, 1, 1, PRUEBA_CAB_.length).setValues([v]);
+  else { sh.appendRow(v); x.fila = sh.getLastRow(); }
+  return x;
+}
+
+/* ── Lo que dice Alma y lo que oye: una sola función para cada cosa (pantalla, voz de la app y Modo calle) ── */
+function pruebaFrase_(paso, i, n, calle) {
+  var punto = function (s) { s = String(s || '').trim().replace(/\.+$/, ''); return /[?!»)]$/.test(s) ? s + ' ' : s + '. '; };
+  return 'Paso ' + (i + 1) + ' de ' + n + '. ' + punto(paso.haces) + 'Debería pasar: ' + punto(paso.deberia) +
+    (calle ? 'Luego dime: Alma, funcionó, no o algo raro.' : '¿Funcionó?');
+}
+/* «funcionó», «no», «algo raro» (con lo que siguió, si dijo qué pasó). null si no es una respuesta. */
+function pruebaOido_(texto) {
+  var orig = String(texto || '').replace(/\s+/g, ' ').trim(); if (!orig) return null;
+  var n = orig.split('').map(function (c) { return c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() || ' '; }).join('');   // misma largura: el índice sirve en el original
+  var resto = function (fin) { return orig.slice(fin).replace(/^[\s,.:;!¡¿?–—-]*(?:(?:porque|pero|que|y|pues|bueno)\b[\s,]*)?/i, '').trim().slice(0, 600); };
+  var m;
+  if ((m = /\b(algo raro|algo extrano|raro|rara|extrano|extrana|mas o menos|medio raro|casi)\b/.exec(n))) return { respuesta: 'raro', nota: resto(m.index + m[0].length) };
+  if ((m = /\b(funciono|funciona|sirvio|si|jalo)\b[^.]*?\bpero\b/.exec(n)) && !/\bno (funciono|funciona|sirvio|jalo)\b/.test(n)) return { respuesta: 'raro', nota: resto(m.index + m[0].length) };
+  if ((m = /\bno (funciono|funciona|sirvio|jalo|paso|salio|anda|sono)\b|\bfallo\b|^no\b|^nada\b|^mal\b/.exec(n))) return { respuesta: 'no', nota: resto(m.index + m[0].length) };
+  if ((m = /\b(si funciono|funciono|funciona|si sirvio|sirvio|todo bien|bien|perfecto|correcto|si|listo|jalo)\b/.exec(n))) return { respuesta: 'funciono', nota: resto(m.index + m[0].length) };
+  return null;
+}
+function pruebaQuiereSalir_(texto) { return /^(para|parar|salir|sal|deja la prueba|dejemos la prueba|luego seguimos|despues seguimos|terminemos|cancela|cancelar)\b/.test(regNorm_(texto)); }
+function pruebaPide_(texto) { return /\b(hagamos|haz|empecemos|empieza|vamos a hacer|quiero hacer|arranca) (una |la )?prueba\b|\bprueba guiada\b|\bvamos a probar\b/.test(regNorm_(texto)); }
+
+/* ── El estado de cada prueba (para la tarjeta, la página y el Modo calle) ──
+   m: la fila del proyecto (microDe_); porId: las filas por id (para el microproyecto de Claudio que la revisa). */
+function pruebaPasos_(m, pr) {
+  var g = m.guion || {}, todos = (g.pasos || []).map(function (p, i) { return Object.assign({ i: i }, p); });
+  if (pr && pr.nuevo_guion && pr.nuevo_guion.pasos) return pr.nuevo_guion.pasos.map(function (p, i) { return Object.assign({ i: i }, p); });
+  if (pr && Array.isArray(pr.solo) && pr.solo.length) return todos.filter(function (p) { return pr.solo.indexOf(p.i) >= 0; });
+  return todos;
+}
+function pruebaUltimoClaudio_(c, desde) {
+  var a = (c && c.ajustes || []).filter(function (x) { return x.de === 'claude' && Number(x.ts) >= desde; }).slice(-1)[0];
+  return a ? String(a.texto || '').replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+}
+function pruebaEstadoDe_(m, porId) {
+  var g = m.guion; if (!g || !g.pasos || !g.pasos.length) return null;
+  var pr = m.prueba || {}, app = m.origen !== REG_ORIGEN_SESION_, E = MICRO_ESTADOS_;
+  if (pr.estado === 'funciono') return { k: 'probada', ts: Number(pr.ts) || 0, pasos: pruebaPasos_(m, null) };
+  if (pr.estado === 'fallo') {
+    var c = (porId || {})[pr.micro] || (pr.micro === m.id ? m : null), desde = Number(pr.ts) || 0;
+    var con = c ? pruebaUltimoClaudio_(c, desde) : '', fall = (pr.fallidos || []).map(function (i) { return i + 1; });
+    var base = { fallidos: pr.fallidos || [], conclusiones: con, pr: c && c.pr ? c.pr : '', ts: desde, raro: pr.raro || 'algo raro' };
+    var unidoDespues = c && c.estado === E.unido && Date.parse(c.unido || '') > desde;
+    if (unidoDespues) return Object.assign(base, { k: 'por probar', vuelve: true, pasos: pruebaPasos_(m, { solo: pr.fallidos, nuevo_guion: pr.nuevo_guion }) });
+    if (c && c.estado === E.listo) return Object.assign(base, { k: 'arreglo' });
+    if (c && c.estado === E.pregunta) return Object.assign(base, { k: 'pregunta' });
+    if (c && (c.estado === E.cerrado || c.estado === E.unido) && con) return Object.assign(base, { k: 'revisado', pasos: pruebaPasos_(m, { solo: pr.fallidos }) });
+    return Object.assign(base, { k: 'revisa', pasos_fallidos: fall });
+  }
+  var lista = app ? m.estado === E.unido : regEstadoNorm_(m.estado) === 'por probar';
+  if (!lista) return null;
+  if (pr.estado === 'a medias') return { k: 'por probar', medias: true, paso: Number(pr.paso) || 0, id: pr.id, pasos: pruebaPasos_(m, pr) };
+  return { k: 'por probar', pasos: pruebaPasos_(m, pr) };
+}
+
+/* ── Pendientes, pestaña «Pruebas»: agrupadas por esfera › proyecto, y «Probadas hoy» (las de las últimas 36 h; la app
+   las corta en su día). No suman a nada: van aparte de atencion, areas y total (pendientes.js). ── */
+function pruebaTarjetas_(adm) {
+  var todas = microFilasTodas_(), porId = {}, email = String(adm && adm.email || '').toLowerCase(), ahora = Date.now();
+  todas.forEach(function (m) { porId[m.id] = m; });
+  var lista = [], probadas = [];
+  todas.forEach(function (m) {
+    if (m.origen !== REG_ORIGEN_SESION_ && email && String(m.quien).toLowerCase() !== email) return;
+    var e = pruebaEstadoDe_(m, porId); if (!e) return;
+    var v = regVista_(m), g = m.guion || {}, n = (e.pasos || g.pasos || []).length;
+    var donde = []; (e.pasos || g.pasos || []).forEach(function (p) { var d = PRUEBA_DONDE_[p.donde]; if (d && donde.indexOf(d) < 0) donde.push(d); });
+    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.area, estado: e.k,
+      pasos: n, donde: donde.slice(0, 2).join(' · '), necesita: g.necesita || '', minutos: g.minutos || 0, build: g.build || '', ts: e.ts || Number(m.actualizado) || 0,
+      desde: Number(m.actualizado) || 0 };
+    if (e.medias) { o.medias = true; o.paso = e.paso; }
+    if (e.vuelve) o.vuelve = true;
+    if (e.conclusiones) o.conclusiones = e.conclusiones;
+    if (e.pr) o.pr = e.pr;
+    if (e.fallidos) o.fallidos = e.fallidos.map(function (i) { return i + 1; });
+    if (e.raro) o.raro = e.raro;
+    o.linea = pruebaLinea_(o);
+    if (e.k === 'probada') { if (ahora - o.ts < 36 * 3600000) probadas.push(o); return; }
+    lista.push(o);
+  });
+  var orden = { 'por probar': 0, revisa: 1, pregunta: 1, arreglo: 1, revisado: 2 };
+  lista.sort(function (a, b) { return REG_ESFERAS_.indexOf(a.esfera) - REG_ESFERAS_.indexOf(b.esfera) || a.proyecto.localeCompare(b.proyecto, 'es') || (orden[a.estado] - orden[b.estado]) || b.desde - a.desde; });
+  probadas.sort(function (a, b) { return b.ts - a.ts; });
+  return { lista: lista, probadas: probadas, total: lista.length };
+}
+/* La línea de debajo del título: «3 pasos · en una llamada · con AirPods», «Algo raro en el paso 2 · Claudio lo revisa». */
+function pruebaLinea_(o) {
+  var pasos = o.fallidos && o.fallidos.length ? (o.fallidos.length === 1 ? 'el paso ' + o.fallidos[0] : 'los pasos ' + o.fallidos.join(' y ')) : '';
+  var ok = o.raro === 'no' ? 'No funcionó ' : 'Algo raro en ';
+  if (o.estado === 'revisa') return ok + pasos + ' · Claudio lo revisa';
+  if (o.estado === 'pregunta') return ok + pasos + ' · Claudio te preguntó algo';
+  if (o.estado === 'arreglo') return 'Claudio dejó un arreglo · espera tu «une»';
+  if (o.estado === 'revisado') return ok + pasos + ' · Claudio lo revisó';
+  if (o.estado === 'probada') return 'Funcionó · cerrada sola';
+  var p = [o.pasos + (o.pasos === 1 ? ' paso' : ' pasos')];
+  if (o.vuelve) p.push('vuelve con el arreglo');
+  if (o.medias) p.push('quedó en el paso ' + ((o.paso || 0) + 1));
+  if (o.donde) p.push(o.donde);
+  if (o.necesita) p.push(o.necesita);
+  return p.join(' · ');
+}
+
+/* ── La prueba guiada: empezar, cada paso y terminar (acciones pruebaEmpezar · pruebaPaso · pruebaTerminar) ── */
+function pruebaClave_(adm) { return 'prueba_activa_' + vivoClave_(adm.email); }
+function pruebaActiva_(adm) { try { return JSON.parse(CacheService.getScriptCache().get(pruebaClave_(adm)) || 'null'); } catch (e) { return null; } }
+function pruebaActivaPoner_(adm, a) { try { var c = CacheService.getScriptCache(); if (a) c.put(pruebaClave_(adm), JSON.stringify(a), PRUEBA_ACTIVA_S_); else c.remove(pruebaClave_(adm)); } catch (e) {} }
+
+function pruebaApi_(ses, que, b) {
+  var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
+  b = b || {};
+  if (que === 'empezar') return pruebaEmpezar_(adm, b);
+  if (que === 'paso') return pruebaPaso_(adm, b);
+  if (que === 'terminar') return pruebaTerminar_(adm, b);
+  return { ok: false, error: 'accion' };
+}
+function pruebaEmpezar_(adm, b) {
+  var id = String(b.id || '').replace(/^pr:/, ''), todas = microFilasTodas_(), porId = {};
+  todas.forEach(function (x) { porId[x.id] = x; });
+  var m = porId[id]; if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+  var e = pruebaEstadoDe_(m, porId);
+  if (!e || (e.k !== 'por probar' && e.k !== 'revisado')) return { ok: false, error: e && e.k === 'probada' ? 'Esa prueba ya funcionó.' : 'Esa prueba espera a Claudio.' };
+  var pasos = e.pasos || [], n = pasos.length; if (!n) return { ok: false, error: 'La prueba no tiene pasos.' };
+  var x = null, desde = 0;
+  if (e.medias && e.id) { x = pruebaLeer_(e.id); if (x && x.estado !== 'a medias') x = null; }
+  if (x) { desde = Math.max(0, Math.min(n - 1, x.pasos.filter(function (p) { return p.respuesta; }).length)); x.estado = 'en curso'; pruebaGuardarFila_(x); }
+  else {
+    x = { id: 'pg' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), proyecto: m.id, nombre: m.nombre, email: adm.email, inicio: new Date().toISOString(), fin: '', estado: 'en curso',
+      build: String(b.build || '').slice(0, 30), aparato: String(b.aparato || '').replace(/[^\w .,()-]/g, '').slice(0, 60),
+      pasos: pasos.map(function (p) { return { i: p.i, haces: p.haces, deberia: p.deberia, donde: p.donde, senal: p.senal, respuesta: '', nota: '', ts: 0 }; }), registro: '', resumen: '', claudio: '' };
+    if (b.canal === 'calle') x.aparato = (x.aparato ? x.aparato + ' · ' : '') + 'Modo calle';
+    pruebaGuardarFila_(x);
+  }
+  pruebaActivaPoner_(adm, { id: x.id, proyecto: m.id, desde: x.inicio, paso: desde, n: n, canal: b.canal === 'calle' ? 'calle' : 'app' });
+  var g = m.guion || {};
+  return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
+    pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', respuesta: p.respuesta || '' }; }) },
+    decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };
+}
+function pruebaSub_(m, e) {
+  var f = Number(m.creado) || 0, d = f ? new Date(f) : null;
+  var cu = d ? 'Lo pediste el ' + Utilities.formatDate(d, CFG.TZ, 'd') + '-' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(Utilities.formatDate(d, CFG.TZ, 'M')) - 1] : '';
+  return [cu, e && e.vuelve ? 'vuelve con el arreglo: solo lo que falló' : 'ya está en la app'].filter(Boolean).join(' · ');
+}
+/* { prueba_id, i, respuesta?: funciono|no|raro, dicho?: lo que oyó la app, nota? } */
+function pruebaPaso_(adm, b) {
+  var r = null, resp = String(b.respuesta || ''), nota = String(b.nota || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (!PRUEBA_RESP_TX_[resp] && b.dicho) { r = pruebaOido_(b.dicho); if (!r) return { ok: true, entendido: false, decir: 'No te entendí. ¿Funcionó, no o algo raro?' }; resp = r.respuesta; if (!nota) nota = r.nota; }
+  if (!PRUEBA_RESP_TX_[resp]) return { ok: false, error: 'Falta la respuesta: funciono, no o raro.' };
+  var x = pruebaLeer_(b.prueba_id); if (!x || x.email.toLowerCase() !== String(adm.email).toLowerCase()) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+  var i = Math.max(0, Math.min(x.pasos.length - 1, Number(b.i) || 0)), n = x.pasos.length;
+  if (resp !== 'funciono' && !nota && !b.sin_nota) return { ok: true, entendido: true, respuesta: resp, pide_nota: true, decir: '¿Qué pasó? Dímelo en una frase.' };
+  x.pasos[i].respuesta = resp; x.pasos[i].nota = nota; x.pasos[i].ts = Date.now();
+  pruebaGuardarFila_(x);
+  var sig = i + 1 < n ? i + 1 : -1, a = pruebaActiva_(adm);
+  if (a && a.id === x.id) { a.paso = sig < 0 ? i : sig; a.nota = false; pruebaActivaPoner_(adm, a); }
+  var out = { ok: true, entendido: true, respuesta: resp, nota: nota, i: i, fin: sig < 0 };
+  if (sig >= 0) { out.siguiente = sig; out.decir = pruebaFrase_(x.pasos[sig], sig, n, b.canal === 'calle'); }
+  return out;
+}
+/* { prueba_id, salir?: true (a medias: lo hecho se guarda), seco?: true (no se lo manda a Claudio: el robot de prueba) } */
+function pruebaTerminar_(adm, b) {
+  var x = pruebaLeer_(b.prueba_id); if (!x || x.email.toLowerCase() !== String(adm.email).toLowerCase()) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+  var todas = microFilasTodas_(), m = todas.filter(function (r) { return r.id === x.proyecto; })[0];
+  pruebaActivaPoner_(adm, null);
+  var hechos = x.pasos.filter(function (p) { return p.respuesta; });
+  if (b.salir || hechos.length < x.pasos.length) {
+    x.estado = 'a medias'; pruebaGuardarFila_(x);
+    if (m) { m.prueba = Object.assign({}, m.prueba || {}, { estado: 'a medias', id: x.id, paso: hechos.length, ts: Date.now() }); microGuardar_(m); }
+    return { ok: true, medias: true, paso: hechos.length, decir: hechos.length ? 'Listo, guardé lo que hicimos. Sigue en Pruebas, en el paso ' + (hechos.length + 1) + '.' : 'Listo, la prueba sigue en Pruebas.' };
+  }
+  x.fin = new Date().toISOString(); x.estado = 'terminada';
+  var reg = pruebaRegistro_(adm, Date.parse(x.inicio), Date.now()), regTxt = JSON.stringify(reg);
+  while (regTxt.length > PRUEBA_REGISTRO_MAX_ && pruebaRecortar_(reg)) regTxt = JSON.stringify(reg);
+  x.registro = regTxt;
+  var res = pruebaResumen_(x); x.resumen = res.texto;
+  var fallo = res.fallidos.length > 0, envio = null;
+  if (m) {
+    m.prueba = { estado: fallo ? 'fallo' : 'funciono', id: x.id, ts: Date.now(), fallidos: res.fallidos.map(function (k) { return x.pasos[k].i; }), raro: res.raro,
+      nuevo_guion: null, micro: '', solo: [] };
+    try { envio = pruebaClaudio_(adm, m, x, res, { seco: !!b.seco }); } catch (e) { console.error('pruebaClaudio_: ' + (e.stack || e)); envio = { ok: false, error: String(e) }; }
+    if (envio && envio.micro) m.prueba.micro = envio.micro;
+    x.claudio = envio ? (envio.seco ? 'seco' : envio.ok ? 'enviado · ' + (envio.micro || '') : 'no salió: ' + String(envio.error || '').slice(0, 100)) : '';
+    var linea = 'Prueba guiada: ' + res.texto;
+    if (m.origen === REG_ORIGEN_SESION_) {
+      if (fallo) { m.estado = 'por probar'; m.quien_espera = 'Claudio'; m.que_falta = 'Claudio revisa la prueba'; }
+      else { m.estado = 'cerrado'; m.quien_espera = ''; m.que_falta = ''; linea += ' Probada el ' + Utilities.formatDate(new Date(), CFG.TZ, 'd-MM') + '.'; }
+      m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'juan', texto: linea }]);
+    }
+    /* El microproyecto de Claudio de la app recibe la línea con su propio pedido (paraClaudeCrear_): aquí solo la prueba. */
+    var fresco = m.origen === REG_ORIGEN_SESION_ || !envio || !envio.micro || envio.micro !== m.id ? m : null;
+    if (fresco) microGuardar_(fresco);
+    else { var mm = microFilasTodas_().filter(function (r) { return r.id === m.id; })[0]; if (mm) { mm.prueba = m.prueba; microGuardar_(mm); } }
+  }
+  pruebaGuardarFila_(x);
+  return { ok: true, cerrada: !fallo, resumen: res.texto, claudio: envio ? { ok: !!envio.ok, seco: !!envio.seco, micro: envio.micro || '', issue: envio.issue || '' } : null,
+    decir: fallo ? 'Listo: ' + res.texto + ' Queda en revisión; lo ves en Pruebas.' : 'Listo: todo funcionó. Quedó probada.' };
+}
+/* «3 de 4 pasos funcionaron; el paso 2 salió raro»: sin notas ni trazas (es lo único que va al issue público). */
+function pruebaResumen_(x) {
+  var n = x.pasos.length, ok = x.pasos.filter(function (p) { return p.respuesta === 'funciono'; }).length, fallidos = [], partes = [], raro = 'algo raro';
+  x.pasos.forEach(function (p, k) { if (p.respuesta && p.respuesta !== 'funciono') { fallidos.push(k); partes.push('el paso ' + (k + 1) + (p.respuesta === 'no' ? ' no funcionó' : ' salió raro')); } });
+  if (fallidos.length && fallidos.every(function (k) { return x.pasos[k].respuesta === 'no'; })) raro = 'no';
+  var t = ok === n ? (n === 1 ? 'El paso funcionó.' : 'Los ' + n + ' pasos funcionaron.') : ok + ' de ' + n + ' pasos funcionaron; ' + partes.join(' y ') + '.';
+  return { texto: t, ok: ok, n: n, fallidos: fallidos, raro: raro };
+}
+
+/* ── El registro de la prueba: las trazas de su ventana de tiempo, en UNA lectura al terminar (no gasta cupo mientras se
+   prueba). Todas las propiedades del script de una vez, la caché de una vez, el Chat con Alma y el Modo inicio. ── */
+function pruebaTs_(e) {
+  if (!e || typeof e !== 'object') return 0;
+  var v = e.ts != null ? e.ts : e.t != null ? e.t : e.f != null ? e.f : e.fecha != null ? e.fecha : e.cuando;
+  if (v == null || v === '') return 0;
+  var n = typeof v === 'number' ? v : /^\d{10,13}$/.test(String(v)) ? Number(v) : Date.parse(String(v));
+  return n && n < 1e11 ? n * 1000 : n || 0;
+}
+function pruebaEnVentana_(l, desde, hasta) {
+  return (Array.isArray(l) ? l : []).filter(function (e) { var t = pruebaTs_(e); return t && t >= desde - 60000 && t <= hasta + 60000; });
+}
+function pruebaRegistro_(adm, desde, hasta) {
+  var out = { desde: new Date(desde).toISOString(), hasta: new Date(hasta).toISOString() };
+  var props = {}; try { props = PropertiesService.getScriptProperties().getProperties(); } catch (e) {}
+  var js = function (s, d) { try { return JSON.parse(s || '') || d; } catch (e) { return d; } };
+  var clave = ''; try { clave = retClave_(adm).slice(8); } catch (e) {}
+  out.pasos_app = pruebaEnVentana_(js(props['ANILLO_APP_' + clave], []), desde, hasta).map(function (x) { return x.paso; });
+  out.cierres_llamada = pruebaEnVentana_(js(props['ANILLO_CORTE_' + clave], []), desde, hasta);
+  out.voz_local_tiempos = pruebaEnVentana_(js(props.VOZ_LOCAL_TIEMPOS, []), desde, hasta);
+  out.voz_local_registro = pruebaEnVentana_(js(props.VOZ_LOCAL_REGISTRO, []), desde, hasta);
+  out.voz_caidas = pruebaEnVentana_(js(props.VOZ_CAIDAS, []), desde, hasta);
+  var cache = {}; try { cache = CacheService.getScriptCache().getAll(['voz_traza', 'sp_traza']); } catch (e) {}
+  out.voz_traza = pruebaEnVentana_(js(cache.voz_traza, []), desde, hasta);
+  out.segundo_plano = pruebaEnVentana_(js(cache.sp_traza, []), desde, hasta);
+  try {
+    out.chat = opFilas_(adm.email, 80).filter(function (m) { var t = Date.parse(m.ts); return t >= desde - 60000 && t <= hasta + 60000; })
+      .map(function (m) { return { ts: m.ts, de: m.de === 'yo' ? 'Juan' : 'Alma', canal: m.canal, texto: String(m.texto || '').slice(0, 600) }; });
+  } catch (e) { out.chat = []; }
+  try {
+    var sh = ssAlma_().getSheetByName(PRUEBAS_HOJA_), n = sh ? sh.getLastRow() : 0;
+    out.modo_inicio = n < 2 ? [] : sh.getRange(Math.max(2, n - 199), 1, Math.min(200, n - 1), PRUEBAS_CAB_.length).getValues()
+      .map(function (f) { return { ts: f[0] instanceof Date ? f[0].toISOString() : String(f[0]), que: String(f[1]), detalle: String(f[2] || ''), ms: Number(f[3]) || 0 }; })
+      .filter(function (e) { var t = Date.parse(e.ts); return t >= desde - 60000 && t <= hasta + 60000; });
+  } catch (e) { out.modo_inicio = []; }
+  return out;
+}
+/* Si no cabe en la celda: primero se acortan las listas más largas (lo más viejo sale primero). */
+function pruebaRecortar_(reg) {
+  var k = Object.keys(reg).filter(function (x) { return Array.isArray(reg[x]) && reg[x].length > 1; }).sort(function (a, b) { return JSON.stringify(reg[b]).length - JSON.stringify(reg[a]).length; })[0];
+  if (!k) return false;
+  reg[k] = reg[k].slice(Math.ceil(reg[k].length / 3)); return true;
+}
+
+/* ── A Claudio: el registro completo SOLO en la instrucción (inp.privado); en el issue, el resumen sin datos ── */
+function pruebaClaudio_(adm, m, x, res, o) {
+  o = o || {};
+  var fallo = res.fallidos.length > 0;
+  var pedido = {
+    rol: 'Claudio, revisor de las pruebas guiadas de Juan en Spacio AM',
+    tarea: 'Revisa el registro de la prueba guiada de «' + m.nombre + '» y deja tus conclusiones' + (fallo ? '; prepara un PR corto de arreglo de lo que falló' : '') + '.',
+    contexto: { prueba: x.id, proyecto: m.id, resultado: res.texto, build: x.build || '', aparato: x.aparato || '', registro: 'Está en la instrucción privada («Registro de la prueba»): pasos con la respuesta y lo que dijo Juan, y las trazas de esos minutos.' },
+    pasos: ['Compara cada paso con su señal en las trazas del registro.', 'Escribe en «voz» y «detalle» qué funcionó, qué falló y por qué, y qué se puede pulir.',
+      fallo ? 'Prepara un PR corto de arreglo y NO lo unas: espera el «une» de Juan.' : 'Si todo cuadra y no hay nada que pulir, responde sin PR.',
+      'Si dejas algo que Juan tiene que probar otra vez, manda «guion» al responder: solo los pasos que fallaron.'],
+    restricciones: ['El repo es público: nada del registro (lo que dijo Juan, el chat, las trazas) en el issue, el PR ni los commits.', 'Nunca unas el PR tú: Juan dice «une».'],
+    formato_de_respuesta: 'La respuesta de siempre a Alma (estado, voz, detalle, enlaces, rama) y «guion» si hay que volver a probar.'
+  };
+  var privado = '### Registro de la prueba (privado: no va al issue ni al PR)\n```json\n' + JSON.stringify({ prueba: x.id, nombre: m.nombre, inicio: x.inicio, fin: x.fin, build: x.build, aparato: x.aparato,
+    pasos: x.pasos.map(function (p, k) { return { n: k + 1, haces: p.haces, deberia: p.deberia, donde: p.donde, senal: p.senal, respuesta: PRUEBA_RESP_TX_[p.respuesta] || '', lo_que_dijo: p.nota, hora: p.ts ? new Date(p.ts).toISOString() : '' }; }),
+    trazas: JSON.parse(x.registro || '{}') }, null, 1).slice(0, PRUEBA_REGISTRO_MAX_ + 8000) + '\n```';
+  var inp = { titulo: 'Prueba guiada · ' + m.nombre, que_quiere: JSON.stringify(pedido), resumen: 'Prueba guiada de «' + m.nombre + '»: ' + res.texto, app: 'Alma', tipo: 'mejora', prioridad: 'normal',
+    privado: privado, sinChat: true, nombre: 'Prueba · ' + m.nombre };
+  if (m.origen !== REG_ORIGEN_SESION_) inp.micro = m.id;
+  if (o.seco) return { ok: true, seco: true, publico: inp.resumen, pedido: pedido, privado_caracteres: privado.length, micro: m.origen !== REG_ORIGEN_SESION_ ? m.id : '' };
+  var r = paraClaudeCrear_(adm, inp);
+  if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'no salió' };
+  var mid = r.micro && r.micro.id || '';
+  /* Un proyecto de una sesión: el microproyecto nuevo de Claudio sabe de qué prueba es (su guion vuelve al proyecto). */
+  if (mid && m.origen === REG_ORIGEN_SESION_) { try { var f = microLeer_(mid); if (f) { f.prueba = { de: m.id }; microGuardar_(f); } } catch (e) { console.error('pruebaClaudio_ enlace: ' + e); } }
+  return { ok: true, micro: mid, issue: r.issue || '' };
+}
+/* Claudio respondió con un «guion» (microRespuesta_): si la prueba había fallado, es el de volver a probar; si no, es la
+   prueba nueva del microproyecto. Un microproyecto que revisa la prueba de un proyecto de una sesión lo deja en ese proyecto. */
+function pruebaGuionDeClaudio_(m, g) {
+  var v = pruebaGuion_(g); if (!v.ok) return false;
+  var dest = m;
+  if (m.prueba && m.prueba.de) { dest = microFilasTodas_().filter(function (r) { return r.id === m.prueba.de; })[0] || null; if (!dest) return false; }
+  if (dest.prueba && dest.prueba.estado === 'fallo') dest.prueba.nuevo_guion = v.guion;
+  else { dest.guion = v.guion; dest.prueba = null; }
+  if (dest !== m) microGuardar_(dest);
+  return true;
+}
+
+/* ── El Modo calle: «Alma, hagamos una prueba» y luego «Alma, funcionó» (calle.js, sin la IA). Solo pasos que no piden
+   mirar la pantalla; la voz es la local de la app (voz_local: el Hub no pide audio a ElevenLabs). null: no es de la prueba. ── */
+function pruebaCalle_(adm, dicho) {
+  var a = pruebaActiva_(adm);
+  if (a && a.canal === 'calle') {
+    if (pruebaQuiereSalir_(dicho)) { var rs = pruebaTerminar_(adm, { prueba_id: a.id, salir: true }); return { hablar: rs.decir || 'Listo, la dejamos aquí.' }; }
+    var r = pruebaPaso_(adm, a.nota ? { prueba_id: a.id, i: a.paso, respuesta: a.nota, nota: dicho, canal: 'calle', sin_nota: true } : { prueba_id: a.id, i: a.paso, dicho: dicho, canal: 'calle' });
+    if (!r.ok) { pruebaActivaPoner_(adm, null); return { hablar: r.error || 'Se me perdió la prueba.' }; }
+    if (!r.entendido) return pruebaPide_(dicho) ? { hablar: 'Ya estamos en una prueba. ' + r.decir } : null;   // otra cosa: sigue el camino de siempre
+    if (r.pide_nota) { a.nota = r.respuesta; pruebaActivaPoner_(adm, a); return { hablar: '¿Qué pasó? Dime: Alma, y en una frase.' }; }
+    if (!r.fin) return { hablar: r.decir };
+    var t = pruebaTerminar_(adm, { prueba_id: a.id });
+    return { hablar: t.decir || 'Listo.' };
+  }
+  if (!pruebaPide_(dicho)) return null;
+  var l = pruebaTarjetas_(adm).lista.filter(function (p) { return p.estado === 'por probar'; });
+  if (!l.length) return { hablar: 'No tienes pruebas pendientes.' };
+  var todas = microFilasTodas_(), porId = {}; todas.forEach(function (x) { porId[x.id] = x; });
+  var sirve = l.filter(function (p) { var e = pruebaEstadoDe_(porId[p.proyecto_id], porId); return e && (e.pasos || []).every(function (s) { return PRUEBA_PANTALLA_.indexOf(s.donde) < 0; }); })[0];
+  if (!sirve) return { hablar: 'Las que tienes piden mirar la pantalla: esta, mejor con la app abierta.' };
+  var e0 = pruebaEmpezar_(adm, { id: sirve.proyecto_id, canal: 'calle', aparato: 'iPhone' });
+  if (!e0.ok) return { hablar: e0.error || 'No pude empezarla.' };
+  return { hablar: 'Prueba de ' + sirve.titulo + '. ' + e0.decir };
+}
+
+/* ── Robots (dsBot): prueba_ver (el registro para las sesiones de Claude Code) y prueba_simular (de punta a punta, sin
+   mandar nada: seco, marcada como prueba y borrada al final) ── */
+function pruebaVerRobot_(b) {
+  b = b || {};
+  var l = pruebaFilas_().filter(function (x) { return (!b.id || x.id === b.id) && (!b.proyecto || x.proyecto === b.proyecto); }).slice(-(Math.min(20, Number(b.n) || 5)));
+  return { ok: true, pruebas: l.map(function (x) {
+    var o = { id: x.id, proyecto: x.proyecto, nombre: x.nombre, inicio: x.inicio, fin: x.fin, estado: x.estado, build: x.build, aparato: x.aparato, resumen: x.resumen, claudio: x.claudio,
+      pasos: x.pasos.map(function (p, k) { return { n: k + 1, haces: p.haces, deberia: p.deberia, donde: p.donde, senal: p.senal, respuesta: p.respuesta, nota: p.nota, hora: p.ts ? new Date(p.ts).toISOString() : '' }; }) };
+    if (b.registro !== false) { try { o.registro = JSON.parse(x.registro || '{}'); } catch (e) { o.registro = {}; } }
+    return o;
+  }) };
+}
+function pruebaSimularRobot_(b) {
+  b = b || {};
+  var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
+  var out = { ok: true, pasos: [] }, nombre = 'Prueba simulada del robot ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
+  var g = { pasos: [{ haces: 'Abre Pendientes y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
+    { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada' };
+  var u = regUpsert_({ nombre: nombre, esfera: 'Propósito', area: 'Spacio AM › Pruebas del robot', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
+  out.upsert = { ok: u.ok, error: u.error || '', estado: u.proyecto && u.proyecto.estado };
+  if (!u.ok) return out;
+  var pid = u.id, t0 = pruebaTarjetas_(adm), vista = t0.lista.filter(function (p) { return p.proyecto_id === pid; })[0];
+  out.tarjeta = vista ? { estado: vista.estado, linea: vista.linea } : null;
+  var e = pruebaEmpezar_(adm, { id: pid, aparato: 'robot', build: 'simulada' }); out.empezar = { ok: e.ok, decir: e.decir, error: e.error || '' };
+  if (!e.ok) return out;
+  var pid2 = e.prueba.id;
+  var r1 = pruebaPaso_(adm, { prueba_id: pid2, i: 0, dicho: b.paso1 || 'funcionó' }); out.pasos.push({ oido: b.paso1 || 'funcionó', respuesta: r1.respuesta, siguiente: r1.decir });
+  var r2 = pruebaPaso_(adm, { prueba_id: pid2, i: 1, dicho: b.paso2 || 'algo raro, tardó como diez segundos en hablar' }); out.pasos.push({ oido: b.paso2 || 'algo raro, tardó como diez segundos en hablar', respuesta: r2.respuesta, nota: r2.nota });
+  var t = pruebaTerminar_(adm, { prueba_id: pid2, seco: true }); out.terminar = { ok: t.ok, cerrada: t.cerrada, resumen: t.resumen, claudio: t.claudio, decir: t.decir };
+  var x = pruebaLeer_(pid2); out.registro_claves = x ? Object.keys(JSON.parse(x.registro || '{}')) : [];
+  out.publico_sin_notas = !!(x && t.resumen && x.pasos.every(function (p) { return !p.nota || t.resumen.indexOf(p.nota) < 0; }));
+  /* Lo que iría a Claudio, sin mandarlo (seco): el resumen público y el tamaño de lo privado. */
+  var mm = microFilasTodas_().filter(function (r) { return r.id === pid; })[0];
+  out.envio_seco = mm ? pruebaClaudio_(adm, mm, x, pruebaResumen_(x), { seco: true }) : null;
+  if (b.dejar !== true) { regUpsert_({ id: pid, estado: 'cerrado', nota: 'Prueba simulada del robot: cerrada al terminar.' }); out.cerrada_al_final = true; }
+  return out;
+}
+
+/* Lo que dijo una prueba guiada en el Modo calle queda marcado 10 min: calleVoz no le pide audio a ElevenLabs (una app vieja
+   que no conoce voz_local lo dice con la voz local o la del iPhone). */
+function pruebaFraseClave_(t) { return 'prueba_frase_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t || '').trim().slice(0, 400), Utilities.Charset.UTF_8)).slice(0, 22); }
+function pruebaFraseLocal_(t) { try { CacheService.getScriptCache().put(pruebaFraseClave_(t), '1', 600); } catch (e) {} }
+function pruebaFraseEsLocal_(t) { try { return !!CacheService.getScriptCache().get(pruebaFraseClave_(t)); } catch (e) { return false; } }

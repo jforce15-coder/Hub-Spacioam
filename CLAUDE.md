@@ -39,7 +39,9 @@ Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo 
 
 ## 7. El PR es la imagen más chica posible, con prueba
 Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, simulación) ·
-Peligros al unir · Cómo probarlo. Los bots de prueba corren solos después de unir.
+Peligros al unir · Cómo probarlo (de 2 a 6 pasos numerados, cada uno con «Debería…»: es el guion de la **Prueba guiada**;
+hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como
+«espera a Juan» (el robot se niega). Los bots de prueba corren solos después de unir.
 
 ## 8. Retro: lo que se repite se vuelve regla
 Cuando Juan corrige lo mismo dos veces, o algo falló después de unir, agrégalo a ESTANDARES.md. **Si una máquina puede

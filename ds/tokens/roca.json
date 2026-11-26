@@ -49,7 +49,7 @@
   "tamanos": {
     "inicio": { "min": 190, "max": 270, "ancho": 0.66, "alto": 0.4 },
     "llamada": 180, "tarjeta": 96, "portal": 140, "salud": 150, "lista": 84, "boton": 74, "bandeja": 46,
-    "encajada": 38, "chat": 38, "mapa": 34, "minimapa": 18
+    "alice": 230, "encajada": 38, "chat": 38, "mapa": 34, "minimapa": 18
   },
   "anclas": {
     "inicio": [0.5, 0.42], "llamada": [0.5, 0.44], "posiciones": ["tl", "tc", "tr", "ml", "mr", "bl", "bc", "br"],

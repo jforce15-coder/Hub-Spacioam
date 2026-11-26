@@ -117,15 +117,16 @@ function swift(t) {
 
 if (require.main === module) {
   const t = tokens(), arg = process.argv, iS = arg.indexOf('--swift'), fsw = iS > 0 ? arg[iS + 1] : null;
-  const navF = path.join(raiz, 'js', 'sa-nav.js'), nav = fs.readFileSync(navF, 'utf8'), nuevo = conBloque(nav, t);
+  /* En la app (testflight.yml) solo están roca.json y este script: entonces revisa solo el Swift. */
+  const navF = path.join(raiz, 'js', 'sa-nav.js'), hayNav = fs.existsSync(navF), nav = hayNav ? fs.readFileSync(navF, 'utf8') : '', nuevo = hayNav ? conBloque(nav, t) : '';
   if (arg.includes('--revisar')) {
     let mal = 0;
-    if (nuevo !== nav) { console.log('::error::js/sa-nav.js: el bloque ROCA no es el de ds/tokens/roca.json. No cambies números de la roca a mano: cámbialos en roca.json y corre «node tools/roca-generar.js».'); mal = 1; }
+    if (hayNav && nuevo !== nav) { console.log('::error::js/sa-nav.js: el bloque ROCA no es el de ds/tokens/roca.json. No cambies números de la roca a mano: cámbialos en roca.json y corre «node tools/roca-generar.js».'); mal = 1; }
     if (fsw) { const hoy = fs.existsSync(fsw) ? fs.readFileSync(fsw, 'utf8') : ''; if (hoy !== swift(t)) { console.log('::error::' + fsw + ' no es el que sale de roca.json: corre «node tools/roca-generar.js --swift ' + fsw + '».'); mal = 1; } }
     if (mal) process.exit(1);
     console.log('✓ la roca de sa-nav' + (fsw ? ' y la de Swift salen' : ' sale') + ' de ds/tokens/roca.json'); process.exit(0);
   }
   if (fsw) { fs.writeFileSync(fsw, swift(t)); console.log(fsw + ': escrito'); }
-  else { fs.writeFileSync(navF, nuevo); console.log('js/sa-nav.js: bloque ROCA al día'); }
+  else if (hayNav) { fs.writeFileSync(navF, nuevo); console.log('js/sa-nav.js: bloque ROCA al día'); }
 }
 module.exports = { tokens, bloqueJS, conBloque, swift, comandos, INI, FIN };

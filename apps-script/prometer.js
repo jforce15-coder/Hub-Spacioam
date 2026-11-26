@@ -57,6 +57,7 @@ function equipoBorradorGuardar_(adm, destinos, texto, o) {
   o = o || {};
   var b = { destinos: destinos.map(function (c) { return { tel: c.tel, nombre: c.nombre, rol: c.rol || '', propiedad: c.propiedad || '', fuente: c.fuente || '' }; }),
     texto: String(texto || ''), propiedad: o.propiedad || '', al_responder: o.al_responder || '', turno: String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || ''), ts: Date.now() };
+  if (o.adjuntos && o.adjuntos.length) b.adjuntos = o.adjuntos;   // [{ id, nombre }] del chat con Alma (adjuntos.js)
   try { CacheService.getScriptCache().put(equipoBorradorClave_(adm), JSON.stringify(b), EQUIPO_BORRADOR_SEG_); } catch (e) { console.error('equipoBorradorGuardar_: ' + e); }
   return b;
 }
@@ -72,7 +73,7 @@ function equipoBorradorEsSi_(b, inp) {
   var pal = destinoPalabras_(inp.persona || '', []); if (!pal.length) return true;
   return b.destinos.some(function (d) { return destinoCoincide_(pal, d.nombre) || destinoCoincide_(pal, d.rol + ' ' + destinoPropTexto_(d.propiedad)); });
 }
-function equipoBorradorDecir_(b) { return 'Borrador para ' + b.destinos.map(destinoDecir_).join(' y ') + '. Todavía no salió.'; }
+function equipoBorradorDecir_(b) { return 'Borrador para ' + b.destinos.map(destinoDecir_).join(' y ') + (b.adjuntos && b.adjuntos.length ? ' con ' + adjAlmaNombres_(b.adjuntos) : '') + '. Todavía no salió.'; }
 
 /* ── Al colgar (voz.js, vozPostCall_): lo que la voz dijo contra lo que la secretaria devolvió ── */
 var PROMETER_ACCION_ENVIO_RE_ = /^(WhatsApp a|Mensaje al huésped|Personal ·|Encargo · |Archivo enviado|Uber listo|Correo a|Respuesta en el hilo)/;

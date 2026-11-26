@@ -2305,7 +2305,10 @@ function almaFoto_(ses, foto, captura, voz) {
     return tc ? { ok: true, texto: String(tc).trim().slice(0, 2500) } : { ok: false, error: 'lectura' };
   }
   var t = claude_(CFG.MODELO_REDACTOR, 500, 'Describe en español, en 2 a 5 frases, la foto que una persona del equipo de Spacio AM (apartamentos de estadía corta en Guatemala) le manda a su asistente Alma. Incluye todo lo útil: texto o números visibles (montos, fechas, códigos, nombres), qué lugar o cosa se ve, y cualquier daño, problema o pendiente. Solo lo que se ve; sin suponer.', 'Esta es la foto.', 0.2, [foto]);
-  return t ? { ok: true, texto: String(t).trim().slice(0, 1500) } : { ok: false, error: 'lectura' };
+  if (!t) return { ok: false, error: 'lectura' };
+  /* La foto queda en la carpeta privada del chat con Alma: con su drive_id Alma puede mandarla por WhatsApp (adjuntos.js). */
+  var fid = almaFotoGuardar_(ses, foto);
+  return Object.assign({ ok: true, texto: String(t).trim().slice(0, 1500) }, fid ? { drive_id: fid } : {});
 }
 function imgBloque_(u) {
   /* Un PDF (adjunto de un correo, correohilo.js) viaja como bloque de documento: el mismo modelo lo lee. */

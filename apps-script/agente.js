@@ -195,7 +195,8 @@ function agHerrAprender_(nombre, ms) {
   } catch (e) {}
 }
 /* Destinatario (#583 T5): una sola frase para persona y número en todas las herramientas que escriben a alguien. */
-var AG_DEST_ = { type: 'string', description: 'Nombre o rol («Recepción Ignacio», «socio de 633»): se resuelve solo, con su fuente' }, AG_NUM_ = { type: 'string', description: 'WhatsApp con código de país, si no lo tengo' };
+var AG_DEST_ = { type: 'string', description: 'Nombre o rol («Recepción Ignacio», «socio de 633»): se resuelve solo, con su fuente' }, AG_NUM_ = { type: 'string', description: 'WhatsApp con código de país, si no lo tengo' },
+  AG_ADJ_ = { type: 'string', description: 'drive_id del chat, con comas' };   // adjuntos.js: primero el borrador
 var CAL_ZONA_ = 'Vacío = hora de España. Otra zona: la hora tal cual la dijo (15:00 + Guatemala)', CAL_SI_ = { type: 'boolean', description: 'true solo después del sí de Juan' };
 function agHerramientas_() {
   var s = function (d) { return { type: 'string', description: d }; };
@@ -233,12 +234,12 @@ function agHerramientas_() {
       { codigo: s('Código de reserva o conv_id'), cuantas: { type: 'integer', description: 'Cuántas imágenes recientes (1 a 4, por defecto 4)' } }, ['codigo']),
     T('marcar_resuelta', 'Marca la conversación de una reserva como RESUELTA en la bandeja del Hub (como el botón «Resuelta»): sale de pendientes y se cierran las promesas abiertas de ALMA ahí. Un mensaje nuevo del huésped la reabre.',
       { codigo: s('Código de reserva o conv_id (si solo tienes el nombre, búscalo antes con buscar_reservas)'), reabrir: { type: 'boolean', description: 'true para reabrirla en vez de resolverla' } }, ['codigo']),
-    T('enviar_a_huesped', 'Envía un mensaje al huésped de una reserva por la plataforma (Airbnb/Booking/Hospitable) o por WhatsApp. Por la plataforma no presentes a la empresa: el huésped ya sabe con quién reservó. Tú sí te presentas si no te conocen: «Hola Marcela, te saluda Alma.» Saludo en su línea; párrafos cortos con una línea en blanco. Si Juan te ordena enviarlo en su mensaje, sale directo. Si pide verlo antes: borrador = true; con su sí, confirmado = true.',
-      { codigo: s('Código de reserva o conv_id, si lo tienes'), huesped: s('Sin código: nombre del huésped tal cual lo dijo (no hace falta buscar antes)'), propiedad: s('Sin código: propiedad y apartamento («Ignacio 1105»); con varias reservas posibles no sale y vuelven las opciones'),
-        texto: s('Mensaje final, listo para enviar'), canal: { type: 'string', enum: ['plataforma', 'whatsapp'] }, numero: s('Número de WhatsApp si no es el registrado'), borrador: { type: 'boolean', description: 'true = guarda el borrador con su reserva; no sale' }, confirmado: CAL_SI_ }, ['texto', 'canal']),
+    T('enviar_a_huesped', 'Envía un mensaje al huésped de una reserva por la plataforma (Airbnb/Booking) o por WhatsApp. Por la plataforma no presentes a la empresa. Tú sí te presentas si no te conocen: «Hola Marcela, te saluda Alma.» Saludo en su línea; párrafos cortos con una línea en blanco. Si Juan te ordena enviarlo en su mensaje, sale directo. Si pide verlo antes: borrador = true; con su sí, confirmado = true.',
+      { codigo: s('Código de reserva o conv_id, si lo tienes'), huesped: s('Sin código: nombre del huésped tal cual lo dijo (no hace falta buscar antes)'), propiedad: s('Sin código: propiedad y apartamento («Ignacio 1105»)'),
+        texto: s('Mensaje final, listo para enviar'), canal: { type: 'string', enum: ['plataforma', 'whatsapp'] }, numero: s('Número de WhatsApp si no es el registrado'), adjuntos: AG_ADJ_, borrador: { type: 'boolean', description: 'true = guarda el borrador con su reserva; no sale' }, confirmado: CAL_SI_ }, ['texto', 'canal']),
     T('escribir_a_equipo', 'Envía un WhatsApp a una persona del equipo (administradores, técnicos, limpieza) o a un socio por su nombre o «socio de <apto>».',
       { persona: AG_DEST_, propiedad: s('Apartamento del socio'), numero: AG_NUM_, texto: s('Mensaje concreto y completo'), al_responder: s('Qué debes hacer cuando responda (con todos los datos). Queda como encargo pendiente.'),
-        borrador: { type: 'boolean', description: 'true = solo el borrador; no sale' }, confirmado: CAL_SI_ }, ['persona', 'texto']),
+        adjuntos: AG_ADJ_, borrador: { type: 'boolean', description: 'true = solo el borrador; no sale' }, confirmado: CAL_SI_ }, ['persona', 'texto']),
     T('ruta_del_dia', 'Ruta / programación de Epi de un día: qué propiedades tiene asignadas cada técnico (o uno en particular), con hora, tipo y orden. Con propiedad: su formulario de limpieza (comentarios, inventario, daños, fotos).',
       { fecha: s('YYYY-MM-DD; por defecto hoy'), persona: s('Nombre del técnico'), propiedad: s(''), fotos: s('insumos, baño, todas…') }),
     T('tareas_abiertas', 'Tareas abiertas del equipo (Hub/Epi).', {}),
@@ -687,6 +688,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       /* Sin código (o con un código que no está en la bandeja): la reserva se busca aquí por huésped, propiedad y apartamento,
          en la misma vuelta. Si hay duda, no se envía nada y vuelven las opciones para preguntar. */
       var rid2 = '', elegida = null, turnoA = String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || '');
+      /* Archivos del chat con Alma (adjuntos.js): un id de fuera de sus carpetas se niega antes de todo. */
+      var adjH = adjAlmaLeer_(inp.adjuntos, adm); if (!adjH.ok) return { error: 'NO SE ENVIÓ: ' + adjH.error };
       /* Sale solo con el sí de ESTE turno o la orden de enviar; una pregunta («¿qué pasó?», «cuéntame») nunca (envioconfirma.js). */
       var frenoH = envioFreno_(adm);
       if (frenoH) {
@@ -695,15 +698,18 @@ function agEjecutar_(adm, nombre, inp, ctx) {
           var pendF = reservaBorradorPendiente_(adm), pendQ = consultaPendiente_(adm);
           if (pendF && !reservaBorradorCoincide_(pendF, inp)) pendF = null;   // nombra a otra persona: su propio borrador, abajo
           if (!pendF && pendQ && (!(inp.huesped || inp.propiedad || inp.codigo) || String(inp.codigo || '') === String(pendQ.conv_id))) pendF = pendQ;
-          if (pendF || !String(inp.texto || '').trim()) return pendF ? { ok: true, falta_confirmar: true, borrador: { para: pendF.huesped || '', propiedad: pendF.propiedad || '', codigo: pendF.codigo || pendF.conv_id || '', texto: pendF.texto }, nota: envioFrenoNota_(frenoH) } : { error: 'NO SE ENVIÓ: ' + frenoH + '.' };
+          if (pendF || !String(inp.texto || '').trim()) return pendF ? { ok: true, falta_confirmar: true, borrador: { para: pendF.huesped || '', propiedad: pendF.propiedad || '', codigo: pendF.codigo || pendF.conv_id || '', texto: pendF.texto, archivos: pendF.adjuntos ? adjAlmaNombres_(pendF.adjuntos) : undefined }, nota: envioFrenoNota_(frenoH) } : { error: 'NO SE ENVIÓ: ' + frenoH + '.' };
         }
       }
       /* «Sí» a un borrador de reserva (enviohuesped.js): sale a la reserva exacta del borrador, sin volver a buscar por
          nombre (7-nov: el «Si» de Juan para Oscar no encontró su reserva). El sí tiene que llegar en otro mensaje. */
-      var pendR = inp.confirmado === true && inp.borrador !== true ? reservaBorradorPendiente_(adm) : null;
+      var pendR = inp.confirmado === true && inp.borrador !== true ? reservaBorradorPendiente_(adm) : null, siArchR = false;
       if (pendR && reservaBorradorCoincide_(pendR, inp)) {
-        if (pendR.turno && pendR.turno === turnoA) return { ok: true, falta_confirmar: true, borrador: { para: pendR.huesped, propiedad: pendR.propiedad, codigo: pendR.codigo, texto: pendR.texto }, nota: 'Todavía NO salió: el sí tiene que llegar en un mensaje nuevo de Juan, después de ver este borrador.' };
+        if (pendR.turno && pendR.turno === turnoA) return { ok: true, falta_confirmar: true, borrador: { para: pendR.huesped, propiedad: pendR.propiedad, codigo: pendR.codigo, texto: pendR.texto, archivos: pendR.adjuntos ? adjAlmaNombres_(pendR.adjuntos) : undefined }, nota: 'Todavía NO salió: el sí tiene que llegar en un mensaje nuevo de Juan, después de ver este borrador.' };
         rid2 = pendR.conv_id; elegida = { codigo: pendR.codigo, huesped: pendR.huesped, propiedad: pendR.propiedad };
+        /* Salen los archivos del borrador que Juan vio; si ahora vienen otros, es otro borrador (abajo). */
+        if (pendR.adjuntos && (!adjH.items.length || adjAlmaIguales_(adjH.items, pendR.adjuntos))) { adjH = adjAlmaLeer_(pendR.adjuntos, adm); if (!adjH.ok) return { error: 'NO SE ENVIÓ: ' + adjH.error }; siArchR = true; inp.texto = pendR.texto; }   // el pie que Juan vio
+        else if (!pendR.adjuntos && !adjH.items.length) siArchR = true;
         if (!String(inp.texto || '').trim()) inp.texto = pendR.texto;
         inp.canal = pendR.canal;   // el canal que Juan vio en el borrador; otro canal es otro borrador
       } else rid2 = agResId_(inp.codigo);
@@ -719,6 +725,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
          se ve en la tarjeta de la llamada cuando se puede (tarjeta.js). */
       /* La orden de Juan en este mensaje ya es su sí (enviodirecto.js): sale sin borrador, salvo si Alma adivinó a quién. */
       var directoH = typeof envioDirecto_ === 'function' && envioDirecto_(adm) && !(elegida && elegida.elegida_por) && !frenoH;
+      var conArch = adjH.items.length > 0;
+      if (conArch && /^inq:/.test(rid2)) return { error: 'NO SE ENVIÓ: en una consulta (todavía sin reserva) Hospitable solo deja mandar texto. El archivo puede ir por WhatsApp si te escribió por ahí.' };
       if (/^inq:/.test(rid2)) {
         var ibC = hubInbox_().filter(function (x) { return x.conv_id === rid2; })[0] || { conv_id: rid2 };
         var fichaC = elegida && elegida.tipo === 'consulta' ? elegida : consultaFicha_(ibC);
@@ -732,68 +740,96 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (porRec && inp.confirmado !== true && String(inp.texto || '').trim()) inp.borrador = true;
       if (directoH && inp.borrador === true && !porRec) inp.borrador = false;
       if (frenoH && inp.borrador !== true) inp.borrador = true;   // sin su sí: queda el borrador (envioconfirma.js)
+      if (conArch) {
+        /* Con archivo, primero el borrador (archivo + pie): sale solo con el sí al borrador que lo mostró (adjuntos.js). */
+        if (!siArchR) inp.borrador = true;
+        var noFoto = adjH.items.filter(function (x) { return x.tipo !== 'foto'; })[0];
+        if (inp.canal !== 'whatsapp' && !/^wa:/.test(rid2) && noFoto) return { error: 'NO SE ENVIÓ: por Airbnb o Booking solo salen fotos; «' + noFoto.nombre + '» va por WhatsApp. Dile a Juan que lo mandas por WhatsApp y llama otra vez con canal = whatsapp.' };
+        if (inp.canal === 'whatsapp' || /^wa:/.test(rid2)) {
+          var telA = /^wa:/.test(rid2) ? rid2.slice(3) : (normTel_(inp.numero || '') || (telsReserva_(rid2)[0] || {}).wa || '');
+          var fuera = adjVentanaNota_(telA, elegida && elegida.huesped); if (fuera) { if (siArchR && pendR) reservaBorradorBorrar_(adm); return { ok: false, fuera_de_24h: true, error: fuera }; }
+        }
+      }
       /* Borrador para Juan: se guarda con su reserva y no sale. */
       if (inp.borrador === true && !/^inq:/.test(rid2)) {
-        if (!String(inp.texto || '').trim()) return { error: 'Falta el texto del borrador.' };
+        if (!String(inp.texto || '').trim() && !conArch) return { error: 'Falta el texto del borrador.' };
         var fB = elegida && elegida.codigo ? Object.assign({ conv_id: rid2 }, elegida) : reservaFichaDeConv_(rid2, inp.codigo);
-        var bR = reservaBorradorGuardar_(adm, fB, pulirMsgHuesped_(inp.texto, inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma'), inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma');
+        var bR = reservaBorradorGuardar_(adm, fB, pulirMsgHuesped_(inp.texto, inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma'), inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma', adjAlmaGuardable_(adjH.items));
         ctx.borrador = { para: bR.huesped, texto: bR.texto };   // «Listo» sobre un borrador → «Todavía no salió» (prometer.js)
-        return { ok: true, falta_confirmar: true, borrador: { para: bR.huesped, propiedad: bR.propiedad, codigo: bR.codigo, texto: bR.texto },
-          nota: (porRec ? porRec + ' ' : '') + (frenoH ? envioFrenoNota_(frenoH) + ' ' : '') + 'Todavía NO salió. Muéstrale a Juan el borrador y a quién va; con su sí, enviar_a_huesped con confirmado = true (sale a esta misma reserva).' };
+        return { ok: true, falta_confirmar: true, borrador: { para: bR.huesped, propiedad: bR.propiedad, codigo: bR.codigo, texto: bR.texto, archivos: conArch ? adjAlmaNombres_(adjH.items) : undefined, canal: conArch ? (inp.canal === 'whatsapp' || /^wa:/.test(rid2) ? 'WhatsApp' : 'la plataforma') : undefined },
+          nota: (porRec ? porRec + ' ' : '') + (frenoH ? envioFrenoNota_(frenoH) + ' ' : '') + (conArch ? adjAlmaNotaBorrador_(bR.huesped, adjH.items, bR.texto, 'enviar_a_huesped') : 'Todavía NO salió. Muéstrale a Juan el borrador y a quién va; con su sí, enviar_a_huesped con confirmado = true (sale a esta misma reserva).') };
       }
       var quien = 'ALMA · pedido de ' + adm.nombre;
       inp.texto = pulirMsgHuesped_(inp.texto, inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma');
       /* Duplicado (#583 T4.3): misma reserva y mismo texto normalizado en 24 h, o ya en el hilo; solo con «otra vez». */
-      var cH = CacheService.getScriptCache(), kH = 'aghu_' + huespedEnvioClave_(rid2, inp.texto), dupH = cH.get(kH) && !HUESPED_OTRA_VEZ_RE_.test(turnoA) ? { cuando: Number(cH.get(kH)) || Date.now(), donde: 'registro' } : huespedYaEnviado_(rid2, inp.texto, turnoA);
+      var txtDup = inp.texto + (conArch ? ' [archivos ' + adjAlmaIds_(adjH.items).join(',') + ']' : '');   // otro archivo con el mismo pie no es un duplicado
+      var cH = CacheService.getScriptCache(), kH = 'aghu_' + huespedEnvioClave_(rid2, txtDup), dupH = cH.get(kH) && !HUESPED_OTRA_VEZ_RE_.test(turnoA) ? { cuando: Number(cH.get(kH)) || Date.now(), donde: 'registro' } : conArch ? null : huespedYaEnviado_(rid2, inp.texto, turnoA);
       if (dupH) { ctx.duplicado = true; if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); return { ok: false, duplicado: true, error: 'NO SE ENVIÓ de nuevo: ese mismo mensaje ya le salió a esta reserva' + (dupH.cuando ? ' (' + Utilities.formatDate(new Date(dupH.cuando), CFG.TZ, 'd MMM HH:mm') + ')' : '') + '. No lo repito: solo si Juan dice «otra vez» o «de nuevo».' }; }
-      var r2 = inp.canal === 'whatsapp' ? hubResponderWa_(rid2, inp.texto, quien, inp.numero || '') : hubResponder_(rid2, inp.texto, quien, 'plataforma');
-      if (r2.ok) { cH.put(kH, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, inp.texto); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
-      ctx.hechas.push({ tipo: 'mensaje', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
+      var prepH = conArch ? adjAlmaPreparar_(adjH.items) : null;   // lo del chat con Alma, copiado con enlace a la carpeta de adjuntos
+      var r2 = inp.canal === 'whatsapp' ? hubResponderWa_(rid2, inp.texto, quien, inp.numero || '', prepH && prepH.ids) : hubResponder_(rid2, inp.texto, quien, 'plataforma', prepH && prepH.ids);
+      if (!r2.ok && prepH) adjAlmaDeshacer_(prepH);
+      if (r2.ok) { cH.put(kH, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, txtDup); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
+      ctx.hechas.push({ tipo: 'mensaje', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + (conArch ? ' · 📄 ' + adjAlmaNombres_(adjH.items) : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
       var aQuien = elegida ? { codigo: elegida.codigo, huesped: elegida.huesped, propiedad: elegida.propiedad } : undefined;
       /* El error real, para que Alma lo repita tal cual (7-nov: dijo «no tiene conversación activa» sin que nadie lo dijera). */
-      return r2.ok ? { ok: true, plantilla: !!r2.plantilla, enviado_a: aQuien } : { error: r2.error === 'sin_numero' ? 'No hay número de WhatsApp para esa reserva; pide el número.' : 'NO SE ENVIÓ: ' + r2.error + '. Díselo a Juan así, sin otra causa.', reserva: aQuien };
+      return r2.ok ? { ok: true, plantilla: !!r2.plantilla, enviado_a: aQuien, archivos: conArch ? adjAlmaNombres_(adjH.items) : undefined } : { error: r2.error === 'sin_numero' ? 'No hay número de WhatsApp para esa reserva; pide el número.' : 'NO SE ENVIÓ: ' + r2.error + '. Díselo a Juan así, sin otra causa.', reserva: aQuien };
     }
     case 'escribir_a_equipo': {
       /* A quién (destino.js, #583 T3): el número que dio Juan, el socio de Mi de ese apartamento, la recepción, el equipo, las
          fichas o a quien le escribí en 30 días, siempre con su fuente. Varias personas posibles: no sale y Alma pregunta solo
          cuál (13-nov: el nombre parecido llevaba a otro apartamento del edificio; antes, «El único Mayorga…» inventado).
          Borrador (#583 T4): se guarda con su destinatario y el «sí» siguiente sale a ESE mismo número, con ese texto. */
+      var adjE = adjAlmaLeer_(inp.adjuntos, adm); if (!adjE.ok) return { error: 'NO SE ENVIÓ: ' + adjE.error };   // archivos del chat con Alma (adjuntos.js)
       var frenoEq = envioFreno_(adm), confE = inp.confirmado === true; if (frenoEq) inp.confirmado = false;   // sin su sí o su orden en este turno, no sale (envioconfirma.js)
       var pendE = equipoBorradorPendiente_(adm), destE = null, turnoE = String(AGENTE_TEXTO_ || ''), siE = !frenoEq && equipoBorradorEsSi_(pendE, inp);
+      /* Con archivo sale lo que Juan vio en el borrador: otros archivos (o archivos en un borrador que no los tenía) son otro borrador. */
+      if (siE && (adjE.items.length || pendE.adjuntos) && !(pendE.adjuntos && (!adjE.items.length || adjAlmaIguales_(adjE.items, pendE.adjuntos)))) siE = false;
+      if (siE && pendE.adjuntos) { adjE = adjAlmaLeer_(pendE.adjuntos, adm); if (!adjE.ok) return { error: 'NO SE ENVIÓ: ' + adjE.error }; }
       if (siE) { destE = pendE.destinos; inp.texto = pendE.texto; inp.propiedad = inp.propiedad || pendE.propiedad; inp.al_responder = inp.al_responder || pendE.al_responder; destinoAnotar_(ctx, destE); }
       else if (confE && pendE && (frenoEq || pendE.turno === turnoE)) return { ok: true, falta_confirmar: true, decir: equipoBorradorDecir_(pendE), nota: frenoEq ? envioFrenoNota_(frenoEq) : 'Todavía NO salió: el sí tiene que llegar en un mensaje nuevo de Juan, después de ver el borrador.' };
       else { var dE = destinoElegir_(inp, ctx, ''); if (dE.error) return dE; destE = dE.destinos; }
-      if (!String(inp.texto || '').trim()) return { error: 'Falta el texto del mensaje.' };
+      var conArchE = adjE.items.length > 0;
+      if (!String(inp.texto || '').trim() && !conArchE) return { error: 'Falta el texto del mensaje.' };
       if (destE.length === 1 && destE[0].rol === 'socio' && !inp.propiedad) inp.propiedad = destE[0].propiedad;   // la plantilla para socios lo usa
       /* Juan dio el número de un socio: queda en su ficha (socio de ese apartamento) aunque el mensaje no salga. */
       if (normTel_(inp.numero || '') && inp.propiedad && SOCIO_MI_PALABRAS_.test(String(inp.persona || '') + ' ' + String(inp.texto || '').slice(0, 200))) { try { socioGuardarFicha_(inp.numero, String(inp.persona || '').replace(SOCIO_MI_PALABRAS_, '').replace(/\b(de|del)\b.*$/i, '').replace(/[,;·\s-]+$/, '').trim(), inp.propiedad, 'lo dio ' + ((adm && adm.nombre) || 'el administrador')); } catch (e) { console.error('socioGuardarFicha_: ' + e); } }
       for (var iE = 0; iE < destE.length; iE++) { var bS = socioSoloPrincipal_(adm, destE[iE].tel); if (bS) return { error: bS }; }   // a un socio solo le escribe el administrador principal (socios.js)
       if (inp.borrador === true && !siE && typeof envioDirecto_ === 'function' && envioDirecto_(adm)) inp.borrador = false;   // la orden de Juan ya es su sí (enviodirecto.js)
       if (frenoEq && inp.borrador !== true) inp.borrador = true;   // sin su sí: queda el borrador (envioconfirma.js)
-      if (inp.borrador === true) {
-        var bE = equipoBorradorGuardar_(adm, destE, inp.texto, { propiedad: inp.propiedad || '', al_responder: inp.al_responder || '' });
-        ctx.borrador = { para: destE.map(function (c) { return c.nombre; }).join(' y '), texto: bE.texto };
-        return { ok: true, falta_confirmar: true, para: destE.map(destinoPublico_), texto: bE.texto, decir: equipoBorradorDecir_(bE), nota: (frenoEq ? envioFrenoNota_(frenoEq) + ' ' : '') + 'Todavía NO salió. Muéstrale «decir» y el texto tal cual; con su sí, escribir_a_equipo con confirmado = true (sale a ese mismo número).' };
+      if (conArchE) {
+        if (!siE) inp.borrador = true;   // con archivo, primero el borrador (archivo + pie) (adjuntos.js)
+        for (var iV = 0; iV < destE.length; iV++) { var fueraE = adjVentanaNota_(destE[iV].tel, destE[iV].nombre); if (fueraE) { if (siE) equipoBorradorBorrar_(adm); return { ok: false, fuera_de_24h: true, error: fueraE }; } }
       }
+      if (inp.borrador === true) {
+        var bE = equipoBorradorGuardar_(adm, destE, inp.texto, { propiedad: inp.propiedad || '', al_responder: inp.al_responder || '', adjuntos: adjAlmaGuardable_(adjE.items) });
+        var paraE = destE.map(function (c) { return c.nombre; }).join(' y ');
+        ctx.borrador = { para: paraE, texto: bE.texto };
+        return { ok: true, falta_confirmar: true, para: destE.map(destinoPublico_), texto: bE.texto, archivos: conArchE ? adjAlmaNombres_(adjE.items) : undefined, decir: equipoBorradorDecir_(bE), nota: (frenoEq ? envioFrenoNota_(frenoEq) + ' ' : '') + (conArchE ? adjAlmaNotaBorrador_(paraE, adjE.items, bE.texto, 'escribir_a_equipo') : 'Todavía NO salió. Muéstrale «decir» y el texto tal cual; con su sí, escribir_a_equipo con confirmado = true (sale a ese mismo número).') };
+      }
+      /* Con archivo: una copia con enlace por envío y sale por adjEnviarWa_ con el texto como pie (dentro de las 24 h). */
+      var prepE = conArchE ? adjAlmaPreparar_(adjE.items) : null, itemsE = prepE ? adjLeer_(prepE.ids) : null;
+      if (itemsE && !itemsE.ok) { adjAlmaDeshacer_(prepE); return { error: 'NO SE ENVIÓ: ' + itemsE.error }; }
       var enviarE = function (p) {
-        var cE = CacheService.getScriptCache(), kE = 'agwa_' + fin8_(p.tel);
+        var cE = CacheService.getScriptCache(), kE = 'agwa_' + fin8_(p.tel) + (prepE ? '_' + adjAlmaIds_(adjE.items).join('_').slice(0, 120) : '');   // un archivo después de un texto no es repetir
         if (cE.get(kE)) return { ok: true, enviado_a: p.nombre, nota: 'Ya le había escrito hace menos de 3 minutos; no lo repetí. Para saber si salió, usa buscar_contacto.' };
         cE.put(kE, '1', 180);
-        var rw = waEnviarAlguien_(p.tel, String(inp.texto), { nombre: p.nombre, de: (adm && adm.nombre) || 'Spacio AM', propiedad: inp.propiedad || p.propiedad || '' }), ok = !!rw.ok;
+        var rw = itemsE ? adjEnviarWa_(p.tel, String(inp.texto || ''), itemsE.items, 'wa:' + normTel_(p.tel), (adm && adm.nombre) || 'Equipo')
+          : waEnviarAlguien_(p.tel, String(inp.texto), { nombre: p.nombre, de: (adm && adm.nombre) || 'Spacio AM', propiedad: inp.propiedad || p.propiedad || '' }), ok = !!rw.ok;
         if (!ok) cE.remove(kE);
         /* Confirmación real de Meta antes de decir «listo» (entrega.js). */
         var cf = ok ? waConfirmacion_(rw, waEntregaEsperar_(p.tel, rw.id), p.nombre) : null;
         if (cf && cf.entrega === 'sin confirmación') waVigilarAnotar_(p.tel, rw.id, p.nombre, adm);
         if (cf && !cf.ok) ok = false;
-        ctx.hechas.push({ tipo: 'mensaje', tel: normTel_(p.tel), nombre: p.nombre, propiedad: inp.propiedad || p.propiedad || '', entrega: cf ? cf.entrega : '', resumen: 'WhatsApp a ' + p.nombre + ' · ' + (cf ? cf.entrega + ' · ' : '') + String(inp.texto).slice(0, 80), error: ok ? '' : ((cf && cf.error) || rw.error || 'no salió') });
+        ctx.hechas.push({ tipo: 'mensaje', tel: normTel_(p.tel), nombre: p.nombre, propiedad: inp.propiedad || p.propiedad || '', entrega: cf ? cf.entrega : '', resumen: 'WhatsApp a ' + p.nombre + ' · ' + (cf ? cf.entrega + ' · ' : '') + (itemsE ? '📄 ' + adjAlmaNombres_(itemsE.items) + ' · ' : '') + String(inp.texto || '').slice(0, 80), error: ok ? '' : ((cf && cf.error) || rw.error || 'no salió') });
         if (rw.ok) { try { contactoAsegurar_(p.tel); relevoAtender_(p.tel); } catch (e) {} }
         if (ok) { try { fichaTrasEscribir_(p.tel, inp.texto); } catch (e) { console.error('fichaTrasEscribir_: ' + e); } }   // a un socio: ¿retomó el detalle? (fichasocio.js)
         if (rw.ok) { try { contactoEncolar_(p.tel, 'Pedido de ' + ((adm && adm.nombre) || 'un administrador') + ' sobre ' + p.nombre + ': ' + String(inp.texto).slice(0, 600) + (inp.al_responder ? ' · Cuando responda: ' + String(inp.al_responder).slice(0, 400) : '')); } catch (e) {} }
         if (rw.ok && inp.al_responder) { encargoCrear_(adm, p.nombre, normTel_(p.tel), 'ESPERA SU RESPUESTA. Le escribiste: «' + String(inp.texto).slice(0, 600) + '». Cuando responda: ' + String(inp.al_responder)); ctx.hechas.push({ tipo: 'encargo', resumen: 'Encargo · esperar respuesta de ' + p.nombre }); }
         if (!rw.ok) return { error: 'NO SE ENVIÓ a ' + p.nombre + ': ' + (rw.error || ''), destinatario: destinoDecir_(p) };
-        return Object.assign({ enviado_a: p.nombre, destinatario: destinoDecir_(p), socio_de: p.rol === 'socio' ? destinoPropTexto_(p.propiedad) : undefined, numero_de: p.fuente, aviso: rw.aviso }, cf);
+        return Object.assign({ enviado_a: p.nombre, archivos: itemsE ? adjAlmaNombres_(itemsE.items) : undefined, destinatario: destinoDecir_(p), socio_de: p.rol === 'socio' ? destinoPropTexto_(p.propiedad) : undefined, numero_de: p.fuente, aviso: rw.aviso }, cf);
       };
       var resE = destE.map(enviarE);
+      if (prepE && !resE.some(function (x) { return x.ok !== false && !x.error; })) adjAlmaDeshacer_(prepE);   // no salió a nadie: la copia se borra
       if (siE && resE.some(function (x) { return x.ok !== false && !x.error; })) equipoBorradorBorrar_(adm);   // el borrador se usa una vez
       return resE.length === 1 ? resE[0] : { ok: resE.some(function (x) { return !x.error && x.ok !== false; }), enviados: resE };
     }

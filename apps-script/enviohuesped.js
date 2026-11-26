@@ -122,9 +122,10 @@ function reservaBorradorClave_(adm) { return 'RESERVA_BORR_' + String((adm && ad
 function reservaBorradorPendiente_(adm) {
   try { return JSON.parse(CacheService.getScriptCache().get(reservaBorradorClave_(adm)) || 'null'); } catch (e) { return null; }
 }
-function reservaBorradorGuardar_(adm, ficha, texto, canal) {
+function reservaBorradorGuardar_(adm, ficha, texto, canal, adjuntos) {   // adjuntos: [{ id, nombre }] del chat con Alma (adjuntos.js)
   var turno = String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || '');
   var b = { conv_id: ficha.conv_id, codigo: ficha.codigo || '', huesped: ficha.huesped || '', propiedad: ficha.propiedad || '', texto: texto, canal: canal || 'plataforma', turno: turno };
+  if (adjuntos && adjuntos.length) b.adjuntos = adjuntos;
   var c = CacheService.getScriptCache();
   c.put(reservaBorradorClave_(adm), JSON.stringify(b), RESERVA_BORRADOR_SEG_);
   try { c.remove('CONSULTA_BORR_' + String((adm && adm.email) || '').toLowerCase()); } catch (e) {}   // el último borrador es el que espera el sí

@@ -73,6 +73,7 @@ function adjEnviarWa_(numero, texto, items, convId, autor) {
   if (!abierta) return { ok: false, error: 'Pasaron más de 24 h desde su último mensaje: WhatsApp no deja mandar fotos ni archivos hasta que te escriba. Manda solo el texto.' };
   var sal = salidaHuesped_(String(texto || '').trim()); if (!sal.ok) return salidaHuespedBloqueo_(sal.motivo, String(convId || 'wa:' + wa), texto);   // sin razonamiento interno (salidahuesped.js)
   texto = acortarEnTexto_(sal.texto, 'whatsapp');   // los enlaces largos salen cortos (enlaces.js)
+  var idWa = '';
   for (var i = 0; i < items.length; i++) {
     var x = items[i], blob = x.archivo.getBlob();
     var up = uf_('https://graph.facebook.com/v21.0/' + W.phoneId + '/media', { method: 'post', muteHttpExceptions: true,
@@ -87,13 +88,14 @@ function adjEnviarWa_(numero, texto, items, convId, autor) {
       headers: { Authorization: 'Bearer ' + W.token }, payload: JSON.stringify(cuerpo) });
     var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
     if (r.getResponseCode() >= 300) return { ok: false, error: (j.error && (j.error.error_user_msg || j.error.message)) || 'HTTP ' + r.getResponseCode() };
+    idWa = s_(j.messages && j.messages[0] && j.messages[0].id) || idWa;
     var ts = new Date().toISOString(), guardado = (tipoWa === 'image' ? '📷 Foto' : tipoWa === 'audio' ? '🎧 ' + x.nombre : '📄 ' + x.nombre) + (pie ? ' · ' + pie : '');
     try { hojaWA_().appendRow([ts, wa, '', 'out', guardado.slice(0, 4000), s_(j.messages && j.messages[0] && j.messages[0].id), String(convId || 'wa:' + wa), cuerpo.type, autor || 'Equipo', x.url]); } catch (e) {}
     try { inboxUpsert_(String(convId || 'wa:' + wa), { ultimo_texto: guardado.slice(0, 300), ultimo_de: 'host', ultimo_ts: ts, ultimo_host_ts: ts, ultimo_canal: 'whatsapp', wa: wa }); } catch (e) {}
   }
   /* El texto que no salió como pie (sin adjuntos, o el primero era un audio, que no lleva pie) sale solo, después. */
   if (texto) return waEnviar_(wa, texto, { yaVentana: true });
-  return { ok: true };
+  return { ok: true, id: idWa };   // el id del último: con él se espera la confirmación de Meta (entrega.js)
 }
 
 /* ═══ ARCHIVOS AL CHAT DE ALMA (#544, 16-nov-2026) ══════════════════════════════════════════════════════════════
@@ -115,6 +117,17 @@ function almaArchCarpeta_() {
   var f = DriveApp.createFolder('Archivos del chat con Alma');
   p.setProperty('ALMA_ARCH_CARPETA_ID', f.getId());
   return f;
+}
+/* Una foto del chat de Alma (almaFoto_, no las capturas de pantalla): se guarda en la misma carpeta privada y vuelve su
+   drive_id ('' si no se pudo; la foto igual se describe). Así Alma también puede mandarla (abajo, adjAlmaLeer_). */
+function almaFotoGuardar_(ses, foto) {
+  try {
+    var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(foto || '')); if (!m) return '';
+    var nombre = 'foto-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd-HHmmss') + (m[1] === 'image/png' ? '.png' : m[1] === 'image/webp' ? '.webp' : '.jpg');
+    var f = almaArchCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], nombre));
+    try { f.setDescription('Foto del chat de Alma de ' + String((ses && ses.email) || '') + ' · ' + new Date().toISOString()); } catch (e) {}
+    return f.getId();
+  } catch (e) { console.error('almaFotoGuardar_: ' + e); return ''; }
 }
 /* Word (.docx) sin servicios extra: es un zip; el texto está en word/document.xml, un párrafo por <w:p>. */
 function almaDocxTexto_(blob) {
@@ -150,4 +163,79 @@ function almaArchivo_(ses, b) {
   if (r.texto) out.texto = String(r.texto).trim().slice(0, ALMA_ARCH_TEXTO_) + (r.recortado || String(r.texto).trim().length > ALMA_ARCH_TEXTO_ ? ' (recortado)' : '');
   else out.nota = r.error || 'Lo guardé, pero no pude leerlo ahora.';
   return out;
+}
+
+/* ═══ ALMA MANDA UN ARCHIVO DEL CHAT A UN TERCERO (Juan, 26-nov-2026, «B») ══════════════════════════════════════════════
+   Juan quería mandarle a un propietario una presentación en PDF y ni Alma ni el robot podían: solo el «+» de la bandeja.
+   Ahora Juan suelta el archivo en el Chat con Alma (queda en la carpeta privada, almaArchivo_ o almaFoto_, y Alma recibe su
+   drive_id) y dice «envíaselo a Gustavo». enviar_a_huesped y escribir_a_equipo aceptan adjuntos (drive_id con comas):
+     · Qué archivo: solo de la carpeta privada del chat con Alma o de la carpeta de adjuntos, y solo lo que WhatsApp acepta
+       (fotos, PDF, Word, Excel, audio). Lo decide una sola función, adjAlmaLeer_: cualquier otro id del Drive se niega.
+     · Con archivo, primero el borrador SIEMPRE (archivo + pie): el pie lo escribe Alma y Juan no lo vio. Sale solo con su sí
+       en un mensaje nuevo (envioconfirma.js), con los mismos archivos del borrador; otros archivos son otro borrador.
+     · Fuera de las 24 h WhatsApp no deja mandar archivos: se dice antes del borrador (adjVentanaNota_), no después del sí.
+     · Al salir, lo del chat con Alma se copia a la carpeta de adjuntos con enlace, como adjSubir_ (el original sigue
+       privado), y sale por adjEnviarWa_ con el texto como pie. Si no sale, la copia se borra.
+     · Por Hospitable solo salen fotos (adjEnviarHosp_); un PDF a una reserva de Airbnb o Booking va por WhatsApp.
+   Prueba con dobles (sin Meta ni Drive): .github/alma-archivos.js. */
+var ADJ_ALMA_FUERA_ = 'Solo mando archivos que Juan soltó en el Chat con Alma (o del «+» de la bandeja); ese no es uno de ellos.';
+
+/* Pura: «id1, id2» o [id | { id }] → los ids, sin vacíos ni repetidos. */
+function adjAlmaIds_(v) {
+  var l = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[\s,;]+/), out = [];
+  l.forEach(function (x) { x = String((x && x.id) || x || '').trim(); if (x && out.indexOf(x) < 0) out.push(x); });
+  return out;
+}
+/* La única puerta: ¿qué archivos puede mandar Alma a un tercero? → { ok, items: [{ id, nombre, mime, tipo, archivo, de }] }
+   (de: «alma» = carpeta privada del chat, «adj» = carpeta de adjuntos) o { ok: false, error }. adm: quien lo pide; la
+   carpeta privada guarda lo de todos, así que alguien que no es el principal solo manda lo que él mismo subió (su correo
+   va en la descripción del archivo: almaArchivo_, almaFotoGuardar_). */
+function adjAlmaLeer_(v, adm) {
+  var ids = adjAlmaIds_(v); if (!ids.length) return { ok: true, items: [] };
+  if (ids.length > ADJ_MAX_) return { ok: false, error: 'Máximo ' + ADJ_MAX_ + ' archivos por mensaje.' };
+  var alma = almaArchCarpeta_().getId(), adj = adjCarpeta_().getId(), items = [];
+  for (var i = 0; i < ids.length; i++) {
+    var id = ids[i]; if (!/^[\w-]{20,}$/.test(id)) return { ok: false, error: ADJ_ALMA_FUERA_ };
+    var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'Ya no encuentro ese archivo en el Drive del Hub. Pídele a Juan que lo suelte otra vez en el chat.' }; }
+    var de = '', ps = f.getParents();
+    while (ps.hasNext() && !de) { var pid = ps.next().getId(); de = pid === alma ? 'alma' : pid === adj ? 'adj' : ''; }
+    if (!de || (f.isTrashed && f.isTrashed())) return { ok: false, error: ADJ_ALMA_FUERA_ };
+    if (de === 'alma' && adm && !adm.principal && String(f.getDescription() || '').toLowerCase().indexOf(String(adm.email || '-').toLowerCase()) < 0) return { ok: false, error: 'Ese archivo lo subió otra persona al chat con Alma: solo mando lo que tú me pasaste.' };
+    var mime = String(f.getMimeType() || '').toLowerCase(); if (mime === 'audio/x-m4a') mime = 'audio/mp4';
+    if (!ADJ_MIME_[mime]) return { ok: false, error: '«' + f.getName() + '» no se puede mandar por WhatsApp. ' + ADJ_TIPOS_TXT_ };
+    items.push({ id: id, nombre: f.getName(), mime: mime, tipo: ADJ_MIME_[mime], archivo: f, de: de });
+  }
+  return { ok: true, items: items };
+}
+/* Al enviar: lo de la carpeta privada se copia a la de adjuntos con enlace (como adjSubir_). → { ids, copias }. */
+function adjAlmaPreparar_(items) {
+  var dest = adjCarpeta_(), ids = [], copias = [];
+  (items || []).forEach(function (x) {
+    if (x.de === 'adj') { ids.push(x.id); return; }
+    var c = x.archivo.makeCopy(x.nombre, dest);
+    try { c.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('adjAlmaPreparar_ compartir: ' + e); }
+    try { c.setDescription('Copia de un archivo del chat con Alma para mandarlo por WhatsApp · ' + new Date().toISOString()); } catch (e) {}
+    ids.push(c.getId()); copias.push(c);
+  });
+  return { ids: ids, copias: copias };
+}
+/* No salió: las copias se borran (el original sigue en la carpeta privada). */
+function adjAlmaDeshacer_(prep) { ((prep && prep.copias) || []).forEach(function (c) { try { c.setTrashed(true); } catch (e) {} }); }
+/* Lo que Alma le muestra a Juan: «presentación.pdf», «foto.jpg». */
+function adjAlmaNombres_(items) { return (items || []).map(function (x) { return '«' + (x.nombre || x) + '»'; }).join(', '); }
+/* Para el borrador (caché): ids y nombres, sin el archivo. */
+function adjAlmaGuardable_(items) { return (items || []).map(function (x) { return { id: x.id, nombre: x.nombre }; }); }
+/* ¿Los mismos archivos? (otros archivos = otro borrador). */
+function adjAlmaIguales_(a, b) { return adjAlmaIds_(a).join(',') === adjAlmaIds_(b).join(','); }
+/* Fuera de las 24 h WhatsApp no deja mandar archivos: '' = se puede; si no, lo que Alma le dice a Juan. */
+function adjVentanaNota_(tel, nombre) {
+  var wa = normTel_(tel || ''); if (!wa) return '';   // sin número lo dice el envío
+  var abierta = false; try { abierta = waVentana_(wa); } catch (e) {}
+  return abierta ? '' : 'NO SE PUEDE MANDAR EL ARCHIVO: pasaron más de 24 h desde el último mensaje de ' + (nombre || 'esa persona') +
+    ' por WhatsApp, y WhatsApp no deja mandar archivos hasta que escriba. Díselo así a Juan y ofrécele mandarle primero un mensaje sin el archivo para que responda; cuando conteste, mandas el archivo.';
+}
+/* La nota del borrador con archivo: lo que Alma le muestra a Juan antes de mandarlo. */
+function adjAlmaNotaBorrador_(para, items, texto, herr) {
+  return 'Todavía NO salió: con archivo, primero el borrador. Muéstrale a Juan tal cual: «Le mando a ' + (para || 'esa persona') + ' ' + adjAlmaNombres_(items) +
+    (String(texto || '').trim() ? ' con este pie: ' + String(texto).trim() : ' sin texto') + '. ¿Lo envío?». Con su sí en un mensaje nuevo, ' + herr + ' con confirmado = true (salen esos mismos archivos).';
 }

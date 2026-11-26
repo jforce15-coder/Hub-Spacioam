@@ -63,7 +63,7 @@ function caja(o) {
   };
   vm.createContext(ctx);
   vm.runInContext(['telsEnTexto_', 'normTel_', 'telsDe_'].map(n => sacar(COD, n)).join('\n'), ctx, { filename: 'Código.js (extracto)' });
-  ['sociosmi.js', 'destino.js', 'enviohuesped.js', 'enviodirecto.js', 'envioconfirma.js', 'agente.js', 'prometer.js', 'estadonoconfirma.js'].concat(o.conOrbita ? ['temas.js', 'orbita.js'] : []).forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['sociosmi.js', 'destino.js', 'enviohuesped.js', 'enviodirecto.js', 'envioconfirma.js', 'agente.js', 'prometer.js', 'estadonoconfirma.js', 'adjuntos.js'].concat(o.conOrbita ? ['temas.js', 'orbita.js'] : []).forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { X: ctx, posts, hosp, pend, props, avanzar: ms => { reloj += ms; } };
 }
 const turno = (X, t) => { X.AGENTE_TEXTO_ = t; X.AGENTE_CANAL_ = 'hub'; X.AGENTE_PERMITIDAS_ = null; };

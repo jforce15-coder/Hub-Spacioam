@@ -1793,7 +1793,7 @@
           c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var du = c.toDataURL("image/jpeg", .8);
           a.foto = du; adjPintar();
           w.ALMA.almaFoto(du).then(function (j) {
-            listo(j, function (q) { return "[Te mando una foto" + (q.texto ? ". Lo que se ve: " + q.texto : ", pero no pude describirla") + "]"; });
+            listo(j, function (q) { return "[Te mando una foto" + (q.drive_id ? " (quedó en el Drive del Hub, drive_id " + q.drive_id + ")" : "") + (q.texto ? ". Lo que se ve: " + q.texto : ", pero no pude describirla") + "]"; });
           }, falla);
         };
         im.src = r.result;

@@ -602,7 +602,7 @@
           if (alFoto) alFoto(du);
           api.almaFoto(du).then(function (j) {
             if (!(j && j.ok)) { mal(j && j.error && j.error !== "foto" ? j.error : ""); return; }
-            fin({ ok: true, nombre: "Foto", foto: du, texto: "[Te mando una foto" + (j.texto ? ". Lo que se ve: " + j.texto : ", pero no pude describirla") + "]" });
+            fin({ ok: true, nombre: "Foto", foto: du, texto: "[Te mando una foto" + (j.drive_id ? " (quedó en el Drive del Hub, drive_id " + j.drive_id + ")" : "") + (j.texto ? ". Lo que se ve: " + j.texto : ", pero no pude describirla") + "]" });
           }, function () { mal(); });
         };
         im.src = r.result;

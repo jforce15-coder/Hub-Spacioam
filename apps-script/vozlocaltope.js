@@ -188,6 +188,7 @@ function vrEnvioAlFondo_(adm, inp) {
   if (!vrTurnoVoz_() || String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '') !== 'calle') return false;
   inp = inp || {};
   if (inp.borrador === true || (!String(inp.texto || '').trim() && inp.confirmado !== true)) return false;   // un borrador se lee en voz, aquí mismo
+  if (String(inp.adjuntos || '').trim() && inp.confirmado !== true) return false;   // con archivo, primero el borrador (adjuntos.js)
   try { if (typeof envioFreno_ === 'function' && envioFreno_(adm)) return false; } catch (e) { return false; }   // sin su sí: queda el borrador, aquí mismo
   if (AG_MS_) AG_MS_.envio_fondo = 1;
   return true;

@@ -614,6 +614,9 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Alma manda un archivo del chat, solo de sus carpetas, primero el borrador con archivo y pie, sale con el sí de un mensaje nuevo y fuera de las 24 h lo dice (dobles)
+        # 26-nov-2026 («B»): Juan quería mandarle a un propietario una presentación en PDF y Alma no podía mandar archivos.
+        run: node .github/alma-archivos.js apps-script
       - name: Turno en vivo, en Modo calle o conferencia el estado se contesta con hechos, el sí al borrador sale en el turno, la voz local con plazo largo y el chat pinta lo de segundo plano (dobles)
         # 25-nov-2026: «Me decía que estaba en eso, pero jamás me dio una respuesta»: cuatro turnos de la conferencia en segundo plano sin una vuelta del modelo.
         run: node .github/turno-vivo.js apps-script

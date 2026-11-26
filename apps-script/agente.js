@@ -562,7 +562,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   switch (nombre) {
     case 'buscar_reservas': {
-      var tB = Date.now(), f = String(inp.fecha || '').slice(0, 10), inbox = hubInbox_(); var fOk = []; try { fOk = formsOk_(); } catch (e) {}
+      var tB = Date.now(), tBR0 = tB, f = String(inp.fecha || '').slice(0, 10), inbox = hubInbox_(); var fOk = []; try { fOk = formsOk_(); } catch (e) {}   // tBR0: el tope de lo en vivo en voz (vrBrVivo_, vozlocaltope.js)
       var medirB = typeof vozLecturaMedir_ === 'function' ? vozLecturaMedir_ : function () {};
       medirB('bandeja', Date.now() - tB); tB = Date.now();
       var soloC = inp.consultas === true;
@@ -570,7 +570,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       medirB('hoja', Date.now() - tB); tB = Date.now();
       /* Guardia 20-nov-2026 (vozlectura.js): el estado en vivo de las 5 primeras, todas a la vez y no una tras otra. */
       var convDe = {}; hits.forEach(function (r) { var cod = s_(r.code).toUpperCase(); if (convDe[cod] === undefined) convDe[cod] = (inbox.filter(function (x) { return String(x.codigo || '').toUpperCase() === cod; })[0] || {}).conv_id || ''; });
-      if (typeof agEstadosVivos_ === 'function') agEstadosVivos_(hits.slice(0, 5).map(function (r) { return { uuid: convDe[s_(r.code).toUpperCase()], fila: r }; }));
+      if (typeof agEstadosVivos_ === 'function') agEstadosVivos_(hits.slice(0, typeof vrTurnoVoz_ === 'function' && vrTurnoVoz_() ? VR_BR_VIVOS_ : 5).map(function (r) { return { uuid: convDe[s_(r.code).toUpperCase()], fila: r }; }));
       /* Consultas (consultas.js): con texto, las que coinciden; con consultas = true, también las más recientes sin texto. */
       var consH = soloC || String(inp.texto || '').trim() ? consultasBuscar_(inp.texto, f, inbox, hoy, soloC ? 5 : 3) : [], cons = consH.map(function (x) { return consultaFicha_(x.item); });
       var outR = { nota: hits.some(function (r) { return parecido[s_(r.code).toUpperCase()] === 'aproximada'; }) ? 'Resultados por parecido (la búsqueda tolera errores de escritura). Confirma con el administrador si hay más de uno o si el nombre no es igual.' : undefined,
@@ -578,12 +578,13 @@ function agEjecutar_(adm, nombre, inp, ctx) {
         var cod = s_(r.code).toUpperCase(), ib = { conv_id: convDe[cod] || '' };
         /* Sin la conversación en la bandeja (le falta el código, 7-nov): la hoja y, para las 3 primeras vigentes, Hospitable
            solo alrededor de su llegada ('corto'; la búsqueda amplia tardaba hasta 15 s en una llamada, guardia 20-nov). */
-        if (!ib.conv_id) { var rcB = reservaConv_(cod, r, !/cancel/i.test(s_(r.status)) && fecha_(r.checkout_date) >= sumarDias_(hoy, -14) && enVivo++ < 3 ? 'corto' : false, inbox); ib = { conv_id: rcB.conv_id || '' }; }
-        var est = agEstadoReserva_(ib.conv_id, r, vivos++ < 5);
+        if (!ib.conv_id) { var rcB = reservaConv_(cod, r, !/cancel/i.test(s_(r.status)) && fecha_(r.checkout_date) >= sumarDias_(hoy, -14) && (typeof vrBrVivo_ === 'function' ? vrBrVivo_(tBR0, enVivo++, 3) : enVivo++ < 3) ? 'corto' : false, inbox); ib = { conv_id: rcB.conv_id || '' }; }
+        var est = agEstadoReserva_(ib.conv_id, r, typeof vrBrVivo_ === 'function' ? vrBrVivo_(tBR0, vivos++, 5) : vivos++ < 5);   // en voz: con tope de tiempo y solo las 3 primeras (vozlocaltope.js)
         return { codigo: cod, estado: est.estado, cancelada_el: est.cancelada_el, huesped: [s_(r.guest_first_name), s_(r.guest_last_name)].join(' ').trim(), propiedad: s_(r.property_name), entrada: fecha_(r.checkin_date), salida: fecha_(r.checkout_date),
           coincidencia: parecido[cod] || 'exacta', huespedes: s_(r.guest_count), registro: (/complet/i.test(s_(r.status_form)) || fOk.indexOf(cod) >= 0) ? 'completo' : 'pendiente', conv_id: ib.conv_id || '' };
       }).sort(function (a, b) { return (a.estado === 'cancelada') - (b.estado === 'cancelada'); }); })(), total: hits.length,
         aviso_estado: 'El campo estado viene de Hospitable en vivo para los primeros resultados. Si dice cancelada, la reserva está CANCELADA: dilo así y no la trates como activa.' };
+      if (AG_MS_ && AG_MS_.br_tope) outR.nota_estado = 'Para responder rápido por voz, algunas reservas traen el estado de la hoja Reservas, no el de Hospitable en vivo. Si importa (cancelada o no), dilo así o míralo con historial_reserva.';
       medirB('vivo', Date.now() - tB);   // estado en vivo + conversaciones que faltaban (voz_traza d.br)
       if (cons.length) { outR.consultas = cons; outR.nota_consultas = 'Consultas: escribieron sin reservar. Para responder, enviar_a_huesped con su conv_id como codigo.'; }
       else if (soloC) outR.nota = 'No hay consultas recientes en la bandeja.';
@@ -623,8 +624,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'ver_conversacion': {
       var rid = agResId_(inp.codigo); if (!rid) return { error: 'No encontré esa reserva en las conversaciones.' };
-      var h = hiloConv_(rid); if (h.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + h.code + ').' };
-      var pr = hubPromesas_(false).promesas.filter(function (p) { return p.conv_id === rid; });
+      var h = typeof vrHilo_ === 'function' ? vrHilo_(rid) : hiloConv_(rid); if (h.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + h.code + ').' };   // en voz, la copia si la bandeja no vio nada nuevo (vozlocaltope.js)
+      var pr = typeof vrPromesasDe_ === 'function' ? vrPromesasDe_(rid) : hubPromesas_(false).promesas.filter(function (p) { return p.conv_id === rid; });   // solo las de esta conversación
       var entregaWa = /^wa:/.test(rid) ? waEntregaTexto_(rid.slice(3)) : '';
       if (/^inq:/.test(rid)) tvCandidata_('consulta', function () { return tvConsulta_(hubInbox_().filter(function (x) { return x.conv_id === rid; })[0] || { conv_id: rid }, h.hilo); });
       else tvCandidata_('conversacion', function () { return tvConversacion_(rid, h.hilo, pr, hubInbox_()); });   // tarjeta de la llamada (tarjeta.js)
@@ -1134,7 +1135,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Modo Weebo con el administrador: sensibilidad según el tema (serio, normal o estratégico). */
   var weebo = ''; try { var corteW = Date.now() - 6 * 3600000; weebo = agPrep_('weebo', function () { return weeboBloque_({ contexto: 'admin', principal: !!adm.principal, clave: adm.email, texto: texto, historial: previos.filter(function (m) { return m.de === 'yo' && new Date(m.ts).getTime() >= corteW; }).map(function (m) { return m.texto; }) }); }, true) || ''; } catch (e) {}
   /* Adaptación a la persona: +5 % cada 10 mensajes hasta el tope (adaptacion.js). */
-  var adapt = ''; try { adapt = canal === 'segundo_plano' ? '' : agPrep_('adapt', function () { return adaptBloque_(adm.email, 'admin', texto); }, true) || ''; } catch (e) {}
+  var adapt = ''; try { adapt = canal === 'segundo_plano' ? '' : agPrep_('adapt', function () { return typeof vrAdapt_ === 'function' ? vrAdapt_(adm.email, 'admin', texto) : adaptBloque_(adm.email, 'admin', texto); }, true) || ''; } catch (e) {}
   var encV = null, encT = ''; try { encT = agPrep_('enc', function () { encV = encValores_(); return encargosTexto_(adm, encV) + encargosPedidosTexto_(adm, encV); }, true) || ''; } catch (e) { console.error('encValores_: ' + e); }   // una sola lectura de ALMA_ENCARGOS por turno
   var aud = audienciaDe_({ adm: adm });   // Juan: conversación personal · equipo: en nombre de la empresa (alma.json)
   var turno = AG_CORTE_CACHE_ + weebo + adapt + (typeof identidadVozRegla_ === 'function' ? identidadVozRegla_(IDENTIDAD_VOZ_) : '') + (typeof identidadPistaAlter_ === 'function' ? identidadPistaAlter_(adm, texto) : '') + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' · administrador principal (acceso total)' : ' · administrador') +

@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="ds/chat.css?v=2026-11-21-fotos">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-11-26-pruebas"></script>
+<script src="js/sa-nav.js?v=2026-11-26-doble"></script>
 <script src="js/alma-voz.js?v=2026-11-24-turno"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
@@ -6702,6 +6702,8 @@ class Component extends DCLogic {
       P.appendChild(bar); P.appendChild(cuerpo); document.body.appendChild(P);
       P._tit = tit; P._cuerpo = cuerpo; P._carga = carga;
       window.addEventListener("popstate", function () { if (self._appAbierta && !(history.state && history.state.saApp)) self.cerrarApp(true); });
+      /* Doble toque a la roca en el inicio de la app del panel (js/sa-nav.js, goHub): sube al Hub, cierra el panel. */
+      window.addEventListener("message", function (e) { var g = self._appF; if (g && e.source === g.el.contentWindow && e.data && e.data.saNav === "hub") self.cerrarApp(); });
     }
     clearTimeout(this._appSoltar);
     var f = this._appF;

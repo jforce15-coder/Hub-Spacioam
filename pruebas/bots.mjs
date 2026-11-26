@@ -134,7 +134,7 @@ async function revisar(page, tapados) {
       const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2)), t = document.elementFromPoint(x, y);
       if (tapados && t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none') out.tapados.push(nombre(e) + ' (lo tapa ' + nombre(t) + ')');
     }
-    for (const i of document.images) if (i.complete && i.naturalWidth === 0 && visible(i) && i.src) out.imagenes.push(i.src.slice(0, 90));
+    for (const i of document.images) if (i.complete && i.naturalWidth === 0 && visible(i) && i.src) out.imagenes.push(i.src);
     for (const e of document.querySelectorAll('button, h1, h2, h3, h4, .btn')) {
       if (!visible(e)) continue; const s = getComputedStyle(e);
       if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && s.textOverflow !== 'ellipsis' && !s.webkitLineClamp) out.cortados.push(nombre(e));
@@ -209,7 +209,14 @@ async function probar(browser, base, pag, bot) {
     if (r.vacia) anota('grave', 'Pantalla en blanco ' + momento, await foto('blanco'));
     if (r.desborde.length) anota('media', 'Algo se sale de la pantalla (scroll horizontal) ' + momento, r.desborde.join(' · ') + ' — ' + await foto('desborde'));
     if (r.tapados.length) anota('media', 'Botones tapados por otra cosa ' + momento, r.tapados.join(' · '));
-    if (r.imagenes.length) anota('media', 'Imágenes rotas', r.imagenes.join(' · '));
+    /* Una imagen que tropezó con un 5xx de GitHub Pages queda rota aunque el archivo esté bien: se vuelve a cargar una vez
+       (sin caché) y solo cuenta si sigue sin verse. Así una foto dañada o que no existe sigue contando. */
+    const rotas = r.imagenes.length ? await page.evaluate((srcs) => Promise.all(srcs.map((u) => new Promise((ok) => {
+      const im = new Image(), fin = (bien) => ok(bien ? '' : u); setTimeout(() => fin(false), 8000);
+      im.onload = () => fin(im.naturalWidth > 0); im.onerror = () => fin(false);
+      im.src = u + (u.indexOf('?') < 0 ? '?' : '&') + 'repaso=' + Date.now();
+    }))).then((l) => l.filter(Boolean)), r.imagenes).catch(() => r.imagenes) : [];
+    if (rotas.length) anota('media', 'Imágenes rotas', rotas.map((u) => u.slice(0, 90)).join(' · '));
     if (r.cortados.length) anota('leve', 'Texto cortado en botones o títulos', r.cortados.join(' · '));
     if (r.chicos.length && momento === 'al abrir') anota('leve', 'Botones muy chicos para el dedo (menos de 30 px)', r.chicos.join(' · '));
   };

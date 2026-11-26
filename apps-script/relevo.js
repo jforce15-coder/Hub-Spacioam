@@ -59,8 +59,8 @@ function relevoPendientes_(dest, horas) {
 function relevoConversacion_(wa, n, nombre) {
   var k = fin8_(wa); if (!k) return [];
   try {
-    var sh = hojaWA_(), last = sh.getLastRow(); if (last < 2) return [];
-    var desde = Math.max(2, last - 2999), v = sh.getRange(desde, 1, last - desde + 1, 9).getValues();
+    var v = typeof vcColaWA_ === 'function' ? vcColaWA_() : null;   // en voz, la cola de la hoja una sola vez por turno (vozcontactos.js)
+    if (!v) { var sh = hojaWA_(), last = sh.getLastRow(); if (last < 2) return []; var desde = Math.max(2, last - 2999); v = sh.getRange(desde, 1, last - desde + 1, 9).getValues(); }
     return v.filter(function (r) { return fin8_(r[1]) === k && !/^(op|relevo|dec):/.test(String(r[6])); }).slice(-(n || 8)).map(function (r) {
       var ts = r[0] instanceof Date ? r[0].toISOString() : String(r[0]);
       return ts.slice(0, 16).replace('T', ' ') + ' · ' + (r[3] === 'in' ? String(nombre || r[2] || 'CONTACTO').toUpperCase() : 'ALMA') + ': ' + String(r[4] || '').replace(/^\[plantilla[^\]]*\]\s*·\s*pendiente:\s*/, '[aviso de primer contacto] ').replace(/\s+/g, ' ').slice(0, 300);
@@ -97,7 +97,16 @@ function relevoCoincide_(q, nombre) {
 }
 function contactoRecientes_(texto, dias) {
   var q = String(texto || '').trim(); if (!q) return [];
-  var lim = Date.now() - (dias || RELEVO_DIAS_) * 86400000, gente = {};
+  var lim = Date.now() - (dias || RELEVO_DIAS_) * 86400000, gente = typeof vcGenteLeer_ === 'function' ? vcGenteLeer_(dias || RELEVO_DIAS_) : null;   // en voz, el índice de la caché (2 min, vozcontactos.js)
+  if (!gente) { gente = contactoRecientesGente_(lim); if (typeof vcGenteGuardar_ === 'function') vcGenteGuardar_(dias || RELEVO_DIAS_, gente); }
+  return Object.keys(gente).map(function (k) { return gente[k]; }).filter(function (g) { return g.nombres.some(function (n) { return relevoCoincide_(q, n); }); }).slice(0, 3).map(function (g) {
+    var nom = g.nombres.filter(function (n) { return relevoCoincide_(q, n); })[0] || g.nombres[0];
+    return { nombre: nom, numero: '+' + g.wa, origen: g.origen.join(', '), encargo: g.pedido || undefined, ultimos_mensajes: relevoConversacion_(g.wa, 6, nom) };
+  });
+}
+/* Quién escribió o recibió desde lim: { fin8: { wa, nombres, origen, pedido } } (WhatsApp, WA_RELAY, encargos y relevos). */
+function contactoRecientesGente_(lim) {
+  var gente = {};
   var esAdm = function (w) { try { return !!adminPorTel_(w) || fin8_(CFG.WHATSAPP_JUAN) === fin8_(w); } catch (e) { return false; } };
   var add = function (wa, nombre, origen, pedido) {
     var k = fin8_(wa); if (!k || esAdm(wa)) return;
@@ -107,8 +116,9 @@ function contactoRecientes_(texto, dias) {
     if (pedido && !g.pedido) g.pedido = String(pedido).slice(0, 400);
   };
   try {   // WhatsApp: lo que Alma le mandó (el nombre que le pusimos) y lo que contestó (su perfil)
-    var sh = hojaWA_(), last = sh.getLastRow();
-    if (last >= 2) { var desde = Math.max(2, last - 2999); sh.getRange(desde, 1, last - desde + 1, 9).getValues().forEach(function (r) {
+    var colaV = typeof vcColaWA_ === 'function' ? vcColaWA_() : null;   // en voz, la misma cola que usa relevoConversacion_
+    if (!colaV) { var sh = hojaWA_(), last = sh.getLastRow(); colaV = []; if (last >= 2) { var desde = Math.max(2, last - 2999); colaV = sh.getRange(desde, 1, last - desde + 1, 9).getValues(); } }
+    if (colaV.length) { colaV.forEach(function (r) {
       var t = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]); if (!(t > lim) || /^(op|relevo|dec):/.test(String(r[6]))) return;
       if (/^(operativo|operativo_pend|decision|relevo|sistema)$/.test(String(r[8]))) return;
       add(r[1], r[2], 'whatsapp');
@@ -117,10 +127,7 @@ function contactoRecientes_(texto, dias) {
   try { var rl = JSON.parse(PropertiesService.getScriptProperties().getProperty('WA_RELAY') || '{}'); Object.keys(rl).forEach(function (k) { var r = rl[k]; if (r && r.wa) add(r.wa, r.nombre, 'personal', relevoPedido_(r)); }); } catch (e) {}
   try { var se = hojaEnc_(), ne = se.getLastRow(); if (ne >= 2) se.getRange(2, 1, ne - 1, ENC_CAB_.length).getValues().forEach(function (r) { var t = r[1] instanceof Date ? r[1].getTime() : Date.parse(r[1]); if (t > lim) add(r[5], r[4], 'encargo', r[6]); }); } catch (e) {}
   try { var rm = relevoMapa_(); Object.keys(rm).forEach(function (id) { add(rm[id].wa, rm[id].nombre, 'relevo', rm[id].pedido); }); } catch (e) {}
-  return Object.keys(gente).map(function (k) { return gente[k]; }).filter(function (g) { return g.nombres.some(function (n) { return relevoCoincide_(q, n); }); }).slice(0, 3).map(function (g) {
-    var nom = g.nombres.filter(function (n) { return relevoCoincide_(q, n); })[0] || g.nombres[0];
-    return { nombre: nom, numero: '+' + g.wa, origen: g.origen.join(', '), encargo: g.pedido || undefined, ultimos_mensajes: relevoConversacion_(g.wa, 6, nom) };
-  });
+  return gente;
 }
 /* El número de alguien por su nombre, si Alma ya habló con esa persona en 30 días y solo hay una que coincide. */
 function relevoNumeroDe_(persona) {

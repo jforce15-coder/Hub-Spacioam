@@ -476,6 +476,9 @@ jobs:
       - name: La secretaria en el respaldo de voz local, el resto desglosado, buscar_reservas con tope, la conversación de la copia y la adaptación después (dobles)
         # 26-nov: guardia, la secretaria tardaba 16-20 s por turno (buscar_reservas 8,7 s, prep 4-5 s, un resto de 6-7 s sin desglose).
         run: node .github/voz-local-tope.js apps-script
+      - name: La secretaria del Hub en la voz, buscar_contacto sin releer ALMA_WHATSAPP, su índice en la caché, sus partes en voz_traza y el tema sin Jev (dobles)
+        # 26-nov: guardia, buscar_contacto 2-5,8 s cuatro veces en la misma llamada y el tema 1,2-1,8 s por turno.
+        run: node .github/voz-contactos.js apps-script
       - name: El Hub chico de la voz, copia exacta de las reglas del Hub, sin llaves en el repo, enlace con token de identidad, paquete y cola, y caída al Hub (dobles)
         # 24-nov: Juan eligió «Hub voz A»: llegar al Hub (4,1 MB) costaba 3,1-4,4 s antes de empezar la respuesta rápida.
         run: node .github/voz-chico.js

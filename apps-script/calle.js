@@ -215,7 +215,7 @@ function calleMs_(t0, tA, ms, voz) {
     if (ms.prep != null) { o.prep = ms.prep; if (ms.prep_det) o.prep_det = ms.prep_det; if (ms.prep_salto) o.prep_salto = ms.prep_salto; }   // lo de antes del modelo, paso por paso (agente.js)
     if (ms.llega != null) o.llega = ms.llega; if (ms.ya_rapida) o.ya_rapida = String(ms.ya_rapida).slice(0, 60); if (ms.plazo) o.plazo = ms.plazo;
     if (ms.lentas) o.lentas = ms.lentas; if (ms.rapido != null) o.rapido = ms.rapido; if (ms.cierre != null) o.cierre = ms.cierre;
-    if (typeof vrRestoDet_ === 'function') o.resto_det = vrRestoDet_(o.resto, ms); if (ms.post_det) o.post_det = ms.post_det; if (ms.br) o.br = ms.br;   // el resto, por tramo (guardia 26-nov-2026, vozlocaltope.js)
+    if (typeof vrRestoDet_ === 'function') o.resto_det = vrRestoDet_(o.resto, ms); if (ms.post_det) o.post_det = ms.post_det; if (ms.br) o.br = ms.br; if (ms.bc) o.bc = ms.bc; if (ms.bc_copia) o.bc_copia = 1;   // bc: las partes de buscar_contacto (vozcontactos.js) · el resto, por tramo (guardia 26-nov-2026, vozlocaltope.js)
     if (ms.br_tope) o.br_tope = 1; if (ms.hilo_copia) o.hilo_copia = ms.hilo_copia; if (ms.adapt_copia) o.adapt_copia = 1;
     if (ms.res_copia) o.res_copia = 1; if (ms.res_hoja) o.res_hoja = 1; if (ms.envio_fondo) o.envio_fondo = 1;   // Reservas de la copia, la hoja entera de respaldo y el envío por detrás (parte 2)
   }

@@ -842,7 +842,7 @@
     if (!root) return;
     if (hosted && (!dock.host || !d.body.contains(dock.host))) { hosted = false; root.appendChild(E.nav); fbOn = null; dock.host = null; if (dock.hostEl) dock.hostEl.classList.remove("san-hosting"); var t0 = dockTarget(); if (t0) { px.x = px.t = t0.r.left + t0.r.width / 2; py.x = py.t = t0.r.top + t0.r.height / 2; } render(); }
     var t = (!root.hidden && !dragging) ? dockTarget() : null;
-    slotCheck(t);
+    slotCheck(t); libreCheck();
     if (!t) { if (dock.el && !dragging) { if (!dock.gone) dock.gone = Date.now(); if (Date.now() - dock.gone > 1500) { dock.el = null; dock.out = false; } } if (dock.on && !dragging) setDocked(false); }
     else {
       dock.gone = 0;
@@ -870,6 +870,36 @@
     var cx = sl.r.right - slotW() / 2, cy = sl.r.top + sl.r.height / 2;
     if (Math.abs(px.t - cx) > .5 || Math.abs(py.t - cy) > .5) { px.to(cx, .45, .8); py.to(cy, .45, .8); }
     else if (px.rest(.5) && py.rest(.5) && zoom.rest(.01)) slotIn(sl.el);
+  }
+  /* Un lugar libre (bots #1078): la roca suelta de SANav.pagina (proyectos, Claudio, biblioteca…) no sabe dónde están los
+     botones de la página. Al abrir (los primeros segundos, mientras la página termina de llenarse) mira si debajo de ella
+     queda un botón, un enlace o un campo y, si es así, se aparta a la primera de las 8 posiciones libre, de paso (no cambia
+     el lugar guardado). Si la persona la mueve, ya no se aparta sola; si ninguna está libre, se queda donde estaba. */
+  var libreHasta = 0, LIBRE_SEL = "button,a[href],[role=button],input:not([type=hidden]),select,textarea";
+  var LIBRE_ORDEN = ["bc", "br", "bl", "mr", "ml", "tr", "tl", "tc"];
+  function tapaAlgo(a, els) {
+    var p = anchorPt(a, true), rr = RT.boton * K() / 2 + 8;
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i]; if (root.contains(e)) continue;
+      var r = e.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue;
+      var cx = Math.max(r.left, Math.min(p.x, r.right)), cy = Math.max(r.top, Math.min(p.y, r.bottom));
+      if (Math.hypot(cx - p.x, cy - p.y) >= rr) continue;
+      if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (e.closest("[aria-hidden='true'],[inert]")) continue;
+      return true;
+    }
+    return false;
+  }
+  function libreCheck() {
+    if (!libreHasta || Date.now() > libreHasta) { libreHasta = 0; return; }
+    if (dragging || pulling || dock.on || hosted || AL.on || root.hidden || st.S !== 1) return;
+    var els = d.querySelectorAll(LIBRE_SEL); if (!tapaAlgo(st.anchor, els)) return;
+    var orden = [st.anchor].concat(LIBRE_ORDEN.filter(function (a) { return a !== st.anchor; }));
+    for (var i = 1; i < orden.length; i++) if (!tapaAlgo(orden[i], els)) {
+      st.anchor = orden[i]; ptsCache = null; arms = armsFor(st.anchor);
+      var p = anchorPt(st.anchor); px.to(p.x, .46, .78); py.to(p.y, .46, .78); placeScrim();
+      geo = fanGeo(st.anchor, fanEls.length, false); kick(); return;
+    }
   }
   var dockLast = 0, dockT = null, dockRaf = 0, dockMO = null, dockRO = null;
   /* a lo sumo una revisión cada 120 ms, leída dentro de un cuadro (no fuerza diseño extra) */
@@ -1093,7 +1123,7 @@
   function startDrag() {
     /* sacarlo del botón de la página mueve el nodo y el navegador suelta la captura del dedo: se vuelve a capturar */
     var was = hosted; hostOut(); if (was && pid != null) { try { E.face.setPointerCapture(pid); } catch (x) {} }
-    unCharge(); E.scrim.classList.add("moving"); dragging = true; prevS = st.S; zoom.to(K(), .45, .85);
+    unCharge(); E.scrim.classList.add("moving"); dragging = true; libreHasta = 0; prevS = st.S; zoom.to(K(), .45, .85);
     E.face.classList.remove("pressed"); E.face.classList.add("lift"); E.body.classList.remove("pressed", "charge"); E.body.classList.add("lift"); E.core.classList.add("lifted"); d.body.classList.add("san-dragging");
     try { getSelection().removeAllRanges(); } catch (e) {}
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
@@ -2819,7 +2849,7 @@
     pagina: function (o) {
       if (root) return false;
       try { if (w.top !== w) return false; } catch (e) { return false; }
-      var go = function () { if (!root && d.body) w.SANav.mount(Object.assign({ app: "alma", home: { k: "alma", l: "Alma" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false }, o || {})); };
+      var go = function () { if (!root && d.body) w.SANav.mount(Object.assign({ app: "alma", home: { k: "alma", l: "Alma" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, libre: true }, o || {})); };
       if (d.body) go(); else d.addEventListener("DOMContentLoaded", go);
       return true;
     },
@@ -2850,6 +2880,7 @@
       if (w.visualViewport) w.visualViewport.addEventListener("resize", onVV);
       /* en la app de inicio de iPhone el alto real llega tarde: se recoloca al cargar */
       w.addEventListener("load", onResize); setTimeout(onResize, 400); setTimeout(onResize, 1200); setTimeout(onResize, 2600);
+      if (cfg.libre) { libreHasta = Date.now() + 4500; [0, 400, 1200, 2600].forEach(function (ms) { setTimeout(dockSchedule, ms); }); }
       var s0 = st.S; st.S = 1; applyState(1); if (s0 === 2) setS(2);
       abrirAlEntrar();
       render(); kick();

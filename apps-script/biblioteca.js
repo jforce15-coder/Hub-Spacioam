@@ -192,6 +192,13 @@ function bibliotecaClaude_(b) {
     cupoFuncion_('ahorroMedir_');
     return ahorroMedir_(b.medir);
   }
+  /* Claudio lee datos para un reporte que pidió Juan (datosclaudio.js): solo lectura, solo en un pedido del administrador principal. */
+  if (b.datos) {
+    var cQd = cab.indexOf('quien'), ppalD = adminsOp_().filter(function (a) { return a.principal; }).map(function (a) { return a.nombre; });
+    if (cQd < 0 || ppalD.indexOf(String(fila[cQd])) < 0) return { ok: false, error: 'Solo en un pedido del administrador principal.' };
+    cupoFuncion_('claudioDatos_');
+    return claudioDatos_(b.datos);
+  }
   /* Claudio le entrega un archivo a Juan (un formulario lleno, un reporte): solo en un pedido del administrador principal. */
   if (b.entregar) {
     var cQe = cab.indexOf('quien'), ppalE = adminsOp_().filter(function (a) { return a.principal; }).map(function (a) { return a.nombre; });

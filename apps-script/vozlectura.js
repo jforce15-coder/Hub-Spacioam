@@ -12,13 +12,13 @@
    · voz_traza guarda br (cuánto tardó cada parte de buscar_reservas: hoja, bandeja, vivo) y rapido_tope (el tope que
      de verdad usó la vía rápida, para ver si VOZ_RAPIDO_MS cambió en el Hub). */
 var VOZ_LECTURA_SEG_ = 60;
-var VOZ_LECTURA_ = { t: 0, inbox: null, reservas: null };
+var VOZ_LECTURA_ = { t: 0, inbox: null, reservas: null, parcial: false };
 
 /* ¿Estamos en un turno de voz? Solo entonces se guarda la copia (fuera de la voz todo se lee como siempre). */
 function vozLecturaActiva_() { return typeof AG_MS_ !== 'undefined' && !!AG_MS_; }
 function vozLecturaFresca_() {
   if (!vozLecturaActiva_()) return false;
-  if (Date.now() - VOZ_LECTURA_.t > VOZ_LECTURA_SEG_ * 1000) { VOZ_LECTURA_ = { t: Date.now(), inbox: null, reservas: null }; }
+  if (Date.now() - VOZ_LECTURA_.t > VOZ_LECTURA_SEG_ * 1000) { VOZ_LECTURA_ = { t: Date.now(), inbox: null, reservas: null, parcial: false }; }
   return true;
 }
 /* Una escritura en la bandeja: la próxima lectura va a la hoja. */
@@ -32,7 +32,14 @@ function vozInbox_(leer) {
 /* La hoja Reservas una sola vez por turno de voz (agBuscarReservas_, reservaFila_). */
 function vozReservas_() {
   if (!vozLecturaFresca_()) return leerTabla_(CFG.TAB_RESERVAS);
-  if (!VOZ_LECTURA_.reservas) VOZ_LECTURA_.reservas = leerTabla_(CFG.TAB_RESERVAS);
+  if (!VOZ_LECTURA_.reservas) {
+    /* En un turno de voz con plazo, la copia en caché de las filas recientes (vozlocaltope.js, guardia 26-nov-2026 parte 2):
+       leer la hoja entera tardaba ~6 s. Sin copia, la hoja y queda la copia para el turno siguiente. */
+    var enVoz = typeof vrTurnoVoz_ === 'function' && vrTurnoVoz_(), copia = enVoz ? vrReservasCopia_() : null;
+    if (enVoz) vrReservasUso_();
+    if (copia) { VOZ_LECTURA_.reservas = copia; VOZ_LECTURA_.parcial = true; if (AG_MS_) AG_MS_.res_copia = 1; }
+    else { VOZ_LECTURA_.reservas = leerTabla_(CFG.TAB_RESERVAS); VOZ_LECTURA_.parcial = false; if (enVoz) vrReservasGuardar_(VOZ_LECTURA_.reservas); }
+  }
   return VOZ_LECTURA_.reservas.slice();
 }
 /* Cuánto tardó una parte de buscar_reservas, en la traza de la voz (d.br: { hoja, bandeja, vivo } en segundos). */

@@ -19,12 +19,29 @@
      4. LA ADAPTACIÓN DESPUÉS: el bloque de adaptación (adaptBloque_: cuenta el mensaje en ALMA_ADAPTACION y aprende el
         estilo, dos hojas) sale de la copia de VR_ADAPT_S_ (30 min) y lo de contar y aprender queda en ADAPT_COLA para la
         próxima pasada (vrAdaptCola_, procesarCola). Sin copia, se arma como siempre y se guarda.
-   Check con dobles: .github/voz-respaldo-lenta.js. */
+   PARTE 2 (26-nov-2026, llamada de 14:36-14:43 UTC ya con lo de arriba): 6 de 9 turnos pasaron de 15 s (hasta 34,8 s).
+   br.hoja seguía en ~6 s (leer la hoja Reservas entera y buscar en todas sus filas) y enviar_a_huesped tardó 12,6 s
+   dentro del turno. Lo que se hizo (también solo en voz):
+     5. LA HOJA RESERVAS DE UNA COPIA: vozReservas_ (vozlectura.js) lee en voz la copia en caché (vrReservasCopia_) con las
+        filas recientes (salida desde hace VR_RES_DIAS_ días o sin fecha), en trozos y como tabla (cabecera + filas; las
+        fechas vuelven a ser Date). Vale VR_RES_FRESCA_S_; la pasada (procesarCola, vrReservasRefrescar_) la renueva cada
+        VR_RES_REFRESCO_S_ mientras la voz la usó en las últimas VR_RES_USO_S_. Si con la copia no sale nada (una reserva
+        vieja), se lee la hoja entera una vez (vrReservasCompletar_) y se busca otra vez: nunca se pierde un resultado.
+     6. ENVIAR A UN HUÉSPED, POR DETRÁS: en el Modo calle, si enviar_a_huesped va a salir de verdad (no es borrador y
+        Juan dio su sí o su orden: envioFreno_ vacío), el turno pasa a segundo plano antes de enviarlo (vrEnvioAlFondo_)
+        y Alma dice CALLE_ENVIANDO_ («Lo estoy enviando; te aviso cuando salga»): nunca «enviado» antes de tiempo. El
+        segundo plano lo envía con el mismo juez (las palabras de Juan se guardan al cortar) y avisa si salió o no.
+   Check con dobles: .github/voz-local-tope.js. */
 var VR_BR_TOPE_MS_ = 3500;          // buscar_reservas en voz: lo en vivo corre solo hasta aquí (ms desde que empezó la búsqueda)
 var VR_BR_VIVOS_ = 3;               // y para las primeras 3 reservas (fuera de la voz, 5)
 var VR_HILO_MARGEN_MS_ = 60000;     // la copia de respaldo vale si su último mensaje está a menos de esto de lo último que vio la bandeja
 var VR_ADAPT_S_ = 1800;             // la copia del bloque de adaptación (s)
-var VR_ADAPT_COLA_MAX_ = 20;        // la cola cabe en una Propiedad (9 KB): 20 turnos de voz de hasta 300 letras
+var VR_ADAPT_COLA_MAX_ = 20;
+var VR_RES_DIAS_ = 120;             // la copia de Reservas: filas con salida desde hace 120 días (o sin fecha)
+var VR_RES_FRESCA_S_ = 1800;        // la copia vale 30 min
+var VR_RES_REFRESCO_S_ = 600;       // la pasada la renueva cada 10 min
+var VR_RES_USO_S_ = 21600;          // mientras la voz la usó en las últimas 6 h (lo más que guarda la caché)
+var VR_RES_TROZO_ = 30000, VR_RES_TROZOS_MAX_ = 30;   // trozos de la caché (100 KB por llave; holgura para tildes)        // la cola cabe en una Propiedad (9 KB): 20 turnos de voz de hasta 300 letras
 
 /* ¿Es un turno de voz con plazo (la secretaria de la voz local, el Modo calle o la llamada)? */
 function vrTurnoVoz_() { return typeof AG_MS_ !== 'undefined' && !!AG_MS_ && typeof AGENTE_PLAZO_ !== 'undefined' && !!AGENTE_PLAZO_; }
@@ -111,4 +128,67 @@ function vrAdaptCola_() {
   });
   Object.keys(ultimo).forEach(function (e) { var k = vrAdaptClave_(e); if (k) { try { CacheService.getScriptCache().put(k, '·' + ultimo[e], VR_ADAPT_S_); } catch (x) {} } });
   return n;
+}
+
+/* ── 5 · la hoja Reservas de una copia ── */
+var VR_RES_FECHA_ = '\u0000D';      // marca de una fecha en la copia (vuelve a ser Date al leerla)
+/* La copia (filas como las de leerTabla_) o null si no hay o pasó de VR_RES_FRESCA_S_. */
+function vrReservasCopia_() {
+  try {
+    var c = CacheService.getScriptCache(), cab = c.get('vr_res_n'), m = cab && /^(\d+):(\d+)$/.exec(cab);
+    if (!m || Date.now() - Number(m[2]) > VR_RES_FRESCA_S_ * 1000) return null;
+    var ks = []; for (var i = 0; i < Number(m[1]); i++) ks.push('vr_res_p' + i);
+    var v = c.getAll ? c.getAll(ks) || {} : {}, s = '';
+    for (var j = 0; j < ks.length; j++) { var p = v[ks[j]] != null ? v[ks[j]] : c.get(ks[j]); if (p == null) return null; s += p; }
+    var t = JSON.parse(s), h = t.h || [];
+    return (t.f || []).map(function (r) {
+      var o = {}; h.forEach(function (k, x) { var val = r[x]; o[k] = typeof val === 'string' && val.indexOf(VR_RES_FECHA_) === 0 ? new Date(Number(val.slice(VR_RES_FECHA_.length))) : (val === undefined ? '' : val); }); return o;
+    });
+  } catch (e) { console.error('vrReservasCopia_: ' + e); return null; }
+}
+/* La voz leyó Reservas: la pasada sigue renovando la copia (vrReservasRefrescar_). */
+function vrReservasUso_() { try { CacheService.getScriptCache().put('vr_res_uso', String(Date.now()), 21600); } catch (e) {} }
+/* Guarda las filas recientes de la hoja (todas las columnas, como tabla). Devuelve cuántas filas guardó (o -1). */
+function vrReservasGuardar_(filas) {
+  try {
+    var corte = Date.now() - VR_RES_DIAS_ * 86400000, h = [];
+    (filas || []).forEach(function (r) { Object.keys(r || {}).forEach(function (k) { if (h.indexOf(k) < 0) h.push(k); }); });
+    var recientes = (filas || []).filter(function (r) {
+      var co = r && r.checkout_date; if (co === '' || co == null) return true;
+      var t = co instanceof Date ? co.getTime() : Date.parse(String(co)); return !(t > 0) || t >= corte;
+    });
+    var f = recientes.map(function (r) { return h.map(function (k) { var v = r[k]; return v instanceof Date ? VR_RES_FECHA_ + v.getTime() : v; }); });
+    var s = JSON.stringify({ h: h, f: f }), n = Math.max(1, Math.ceil(s.length / VR_RES_TROZO_));
+    if (n > VR_RES_TROZOS_MAX_) return -1;   // no cabe: se lee la hoja como siempre
+    var c = CacheService.getScriptCache(), o = {};
+    for (var i = 0; i < n; i++) o['vr_res_p' + i] = s.slice(i * VR_RES_TROZO_, (i + 1) * VR_RES_TROZO_);
+    c.putAll(o, 21600); c.put('vr_res_n', n + ':' + Date.now(), 21600);   // la cabecera al final: nunca apunta a trozos que faltan
+    return recientes.length;
+  } catch (e) { console.error('vrReservasGuardar_: ' + e); return -1; }
+}
+/* La pasada (procesarCola): renueva la copia cada VR_RES_REFRESCO_S_, solo si la voz la usó en las últimas VR_RES_USO_S_. */
+function vrReservasRefrescar_() {
+  var c = CacheService.getScriptCache(), uso = Number(c.get('vr_res_uso') || 0), cab = String(c.get('vr_res_n') || ''), t = Number(cab.split(':')[1] || 0);
+  if (!uso || Date.now() - uso > VR_RES_USO_S_ * 1000 || (t && Date.now() - t < VR_RES_REFRESCO_S_ * 1000)) return false;
+  return vrReservasGuardar_(leerTabla_(CFG.TAB_RESERVAS)) >= 0;
+}
+/* La voz buscó con la copia y no salió nada: la hoja entera, una vez por turno. true si ahora hay filas nuevas que buscar. */
+function vrReservasCompletar_() {
+  if (!vrTurnoVoz_() || typeof VOZ_LECTURA_ === 'undefined' || !VOZ_LECTURA_ || !VOZ_LECTURA_.parcial) return false;
+  VOZ_LECTURA_.reservas = leerTabla_(CFG.TAB_RESERVAS); VOZ_LECTURA_.parcial = false;
+  if (AG_MS_) AG_MS_.res_hoja = 1;
+  vrReservasGuardar_(VOZ_LECTURA_.reservas);
+  return true;
+}
+
+/* ── 6 · enviar a un huésped, por detrás ── */
+var CALLE_ENVIANDO_ = 'Lo estoy enviando; te aviso cuando salga.';   // todavía no salió: nada de «enviado» (Juan, 26-nov-2026)
+/* ¿Este enviar_a_huesped del Modo calle va a salir de verdad? Entonces el turno pasa a segundo plano antes de enviarlo. */
+function vrEnvioAlFondo_(adm, inp) {
+  if (!vrTurnoVoz_() || String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '') !== 'calle') return false;
+  inp = inp || {};
+  if (inp.borrador === true || (!String(inp.texto || '').trim() && inp.confirmado !== true)) return false;   // un borrador se lee en voz, aquí mismo
+  try { if (typeof envioFreno_ === 'function' && envioFreno_(adm)) return false; } catch (e) { return false; }   // sin su sí: queda el borrador, aquí mismo
+  if (AG_MS_) AG_MS_.envio_fondo = 1;
+  return true;
 }

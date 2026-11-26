@@ -4952,26 +4952,51 @@ function describirFoto_(url, caption) {
     caption ? 'Texto que acompaña la foto: ' + caption : 'Describe la foto.', 0, [url]);
   return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 400);
 }
-/* Nota de voz → texto. Gemini (GEMINI_KEY) entiende el .ogg de WhatsApp directo; si no, Whisper (OPENAI_KEY). */
-function transcribir_(blob) {
-  if (!blob) return '';
+/* Nota de voz → texto. Gemini (GEMINI_KEY) entiende el .ogg de WhatsApp directo; si no, Whisper (OPENAI_KEY) y luego
+   ElevenLabs Scribe (ELEVENLABS_KEY). Guardia 26-nov-2026: una nota de voz de un huésped salió «no se pudo transcribir» y
+   el modelo estaba fijo en gemini-2.0-flash, que Google está retirando. Ahora prueba en orden GEMINI_MODELO (si está), el alias que Google
+   mantiene al día (gemini-flash-latest) y gemini-2.5-flash, y pasa al siguiente si uno no existe. Cada intento queda
+   anotado (vía, código, error corto; nunca el audio ni el texto) en la caché «stt_ultimo» para el robot stt_estado. */
+var STT_GEMINI_MODELOS_ = ['gemini-flash-latest', 'gemini-2.5-flash'];
+function sttGeminiModelos_(prop) {
+  var l = [];
+  [String(prop || '').trim()].concat(STT_GEMINI_MODELOS_).forEach(function (m) { if (m && l.indexOf(m) < 0) l.push(m); });
+  return l;
+}
+function transcribir_(blob) { return transcribirDiag_(blob).texto; }
+function transcribirDiag_(blob) {
+  var intentos = [], fin = function (t) {
+    try { CacheService.getScriptCache().put('stt_ultimo', JSON.stringify({ ts: new Date().toISOString(), ok: !!t, intentos: intentos }), 21600); } catch (e) {}
+    return { texto: t || '', intentos: intentos };
+  };
+  if (!blob) return fin('');
   const p = PropertiesService.getScriptProperties(), gk = p.getProperty('GEMINI_KEY'), ok = p.getProperty('OPENAI_KEY');
-  const bytes = blob.getBytes(); if (bytes.length > 18 * 1024 * 1024) return '';
+  const bytes = blob.getBytes(); if (bytes.length > 18 * 1024 * 1024) { intentos.push({ via: 'tamaño', error: 'más de 18 MB' }); return fin(''); }
+  if (!gk) intentos.push({ via: 'gemini', error: 'sin GEMINI_KEY' });
   if (gk) {
-    try {
-      const r = uf_('https://generativelanguage.googleapis.com/v1beta/models/' + (p.getProperty('GEMINI_MODELO') || 'gemini-2.0-flash') + ':generateContent?key=' + gk, {
-        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-        payload: JSON.stringify({ contents: [{ parts: [
-          { text: 'Transcribe literalmente esta nota de voz, en el idioma en que se habla. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]' },
-          { inline_data: { mime_type: String(blob.getContentType() || 'audio/ogg').split(';')[0], data: Utilities.base64Encode(bytes) } }] }], generationConfig: { temperature: 0 } })
-      });
-      const j = JSON.parse(r.getContentText() || '{}');
-      try { const um = j.usageMetadata || {}; registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: p.getProperty('GEMINI_MODELO') || 'gemini-2.0-flash', usage: { input_tokens: um.promptTokenCount || 0, output_tokens: um.candidatesTokenCount || 0 }, ok: r.getResponseCode() < 300, audio: true }); } catch (e) {}
-      const t = (((j.candidates || [])[0] || {}).content || {}).parts;
-      const txt = (t || []).map(x => x.text || '').join(' ').trim();
-      if (txt && txt !== '[inaudible]') return txt.slice(0, 3000);
-      if (r.getResponseCode() >= 300) console.error('Gemini ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
-    } catch (e) { console.error('transcribir_ gemini: ' + e); }
+    const mime = String(blob.getContentType() || 'audio/ogg').split(';')[0], datos = Utilities.base64Encode(bytes);
+    const modelos = sttGeminiModelos_(p.getProperty('GEMINI_MODELO'));
+    for (var i = 0; i < modelos.length; i++) {
+      const modelo = modelos[i];
+      try {
+        const r = uf_('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent?key=' + gk, {
+          method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+          payload: JSON.stringify({ contents: [{ parts: [
+            { text: 'Transcribe literalmente esta nota de voz, en el idioma en que se habla. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]' },
+            { inline_data: { mime_type: mime, data: datos } }] }], generationConfig: { temperature: 0 } })
+        });
+        const cod = r.getResponseCode(), j = JSON.parse(r.getContentText() || '{}');
+        try { const um = j.usageMetadata || {}; registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: modelo, usage: { input_tokens: um.promptTokenCount || 0, output_tokens: um.candidatesTokenCount || 0 }, ok: cod < 300, audio: true }); } catch (e) {}
+        const t = (((j.candidates || [])[0] || {}).content || {}).parts;
+        const txt = (t || []).map(function (x) { return x.text || ''; }).join(' ').trim();
+        if (txt && txt !== '[inaudible]') { intentos.push({ via: 'gemini', modelo: modelo, codigo: cod }); return fin(txt.slice(0, 3000)); }
+        const err = cod >= 300 ? String((j.error && j.error.message) || r.getContentText()).slice(0, 160) : (txt ? 'inaudible' : 'respuesta vacía');
+        intentos.push({ via: 'gemini', modelo: modelo, codigo: cod, error: err });
+        if (cod >= 300) console.error('Gemini ' + modelo + ' ' + cod + ' ' + err);
+        /* Solo el modelo que no existe (o no acepta audio) pasa al siguiente; una llave mala, la cuota o un inaudible, no. */
+        if (!(cod === 404 || (cod === 400 && /not found|not supported|unsupported|model/i.test(err)))) break;
+      } catch (e) { intentos.push({ via: 'gemini', modelo: modelo, error: String(e).slice(0, 160) }); console.error('transcribir_ gemini: ' + e); break; }
+    }
   }
   if (ok) {
     try {
@@ -4979,9 +5004,10 @@ function transcribir_(blob) {
         payload: { model: 'whisper-1', file: blob.setName('nota.ogg') } });
       const j = JSON.parse(r.getContentText() || '{}');
       try { registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: 'whisper-1', usage: {}, minutos: Math.max(0.1, bytes.length / 2000 / 60), ok: !!j.text }); } catch (e) {}
-      if (j.text) return String(j.text).trim().slice(0, 3000);
+      if (j.text) { intentos.push({ via: 'whisper', codigo: r.getResponseCode() }); return fin(String(j.text).trim().slice(0, 3000)); }
+      intentos.push({ via: 'whisper', codigo: r.getResponseCode(), error: String((j.error && j.error.message) || r.getContentText()).slice(0, 160) });
       console.error('Whisper ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
-    } catch (e) { console.error('transcribir_ whisper: ' + e); }
+    } catch (e) { intentos.push({ via: 'whisper', error: String(e).slice(0, 160) }); console.error('transcribir_ whisper: ' + e); }
   }
   /* ElevenLabs Speech to Text (Scribe): usa la misma ELEVENLABS_KEY del agente de voz (necesita el permiso «Speech to Text»). */
   const ek = p.getProperty('ELEVENLABS_KEY');
@@ -4991,12 +5017,25 @@ function transcribir_(blob) {
         payload: { model_id: 'scribe_v1', file: blob.setName('nota.ogg') } });
       const j = JSON.parse(r.getContentText() || '{}');
       try { registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: 'elevenlabs-scribe', usage: {}, minutos: Math.max(0.1, bytes.length / 2000 / 60), ok: !!j.text }); } catch (e) {}
-      if (j.text) return String(j.text).trim().slice(0, 3000);
+      if (j.text) { intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode() }); return fin(String(j.text).trim().slice(0, 3000)); }
+      intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode(), error: r.getContentText().slice(0, 160) });
       console.error('ElevenLabs STT ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
       try { CacheService.getScriptCache().put('stt_error', r.getResponseCode() + ' ' + r.getContentText().slice(0, 200), 21600); } catch (e) {}
-    } catch (e) { console.error('transcribir_ elevenlabs: ' + e); }
+    } catch (e) { intentos.push({ via: 'elevenlabs', error: String(e).slice(0, 160) }); console.error('transcribir_ elevenlabs: ' + e); }
   }
-  return '';
+  return fin('');
+}
+/* Robot stt_probar: vuelve a transcribir las últimas notas de voz guardadas en la carpeta de WhatsApp (WA_CARPETA) y dice
+   qué vía funcionó y por qué no las otras. No envía nada a nadie. El texto vuelve solo al robot (nunca al repo). */
+function sttProbar_(n) {
+  var cid = PropertiesService.getScriptProperties().getProperty('WA_CARPETA'); if (!cid) return { ok: false, error: 'sin WA_CARPETA' };
+  var it = DriveApp.getFolderById(cid).getFiles(), audios = [];
+  while (it.hasNext()) { var f = it.next(); if (/^audio\//.test(String(f.getMimeType()))) audios.push(f); }
+  audios.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  return { ok: true, total: audios.length, notas: audios.slice(0, Math.max(1, Math.min(3, Number(n) || 1))).map(function (f) {
+    var d = transcribirDiag_(f.getBlob());
+    return { creada: f.getDateCreated().toISOString(), mime: f.getMimeType(), kb: Math.round(f.getSize() / 1024), ok: !!d.texto, texto: d.texto.slice(0, 600), intentos: d.intentos };
+  }) };
 }
 /* Conversación de WhatsApp sin reserva unida: ¿es una reserva o posible reserva, o es administrativa
    (proveedores, pagos de servicios, vecinos, bancos, trámites, ofertas)? Una vez que es "reserva" se queda así. */
@@ -5946,6 +5985,8 @@ function dsBotApi_(body) {
       case 'contacto_cancelar': return json_(contactoCancelar_(String(body.tel || '')));
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
+      case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
+      case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)
       case 'calendario_estado': return json_(calendarioEstado_());
       case 'calendario_fijar': return json_(calendarioFijar_(body.calendario));   // guarda CALENDARIO_JUAN si la cuenta del Hub lo ve (calendario.js)   // a qué calendario y con qué cuenta escribe Alma (calendario.js)
       case 'op_rango': { const n0 = Math.min(400, Number(body.n) || 80); return json_({ ok: true, filas: opFilas_('', n0).filter(m => !body.desde || String(m.ts) >= String(body.desde)).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: String(m.texto).slice(0, 600), tarjeta: m.tarjeta || '', acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) }); }

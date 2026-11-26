@@ -40,6 +40,7 @@ var TEMA_CANALES_PREGUNTA_ = ['whatsapp', 'hub', 'app'];
 var TEMA_ACT_ = null;            // el tema de este turno { email, id | nuevo, por, … } (opAgente_); lo leen pendientes, encargos y microproyectos
 var TEMA_PISTA_ = null;          // lo que quien llama ya sabe: { tema } (tarjeta, cita en WhatsApp)
 var TEMA_MEMO_ = null;           // filas leídas en esta ejecución
+var TEMA_TIBIO_ = false;         // la secretaria en paralelo ya las leyó mientras esperaba (vozparalelo.js): temaTurno_ las usa
 
 /* ── La hoja ── */
 /* Agrega columnas nuevas al final de una hoja que ya existe (encabezado y, si hace falta, la columna misma). */
@@ -396,7 +397,7 @@ function temaElegir_(adm, texto, o) {
 
 /* ── El turno (opAgente_): elige, deja TEMA_ACT_ y arma el bloque para el prompt ── */
 function temaTurno_(adm, texto, canal) {
-  TEMA_ACT_ = null; TEMA_MEMO_ = null; TEMA_MICROS_ = null;
+  TEMA_ACT_ = null; if (!TEMA_TIBIO_) TEMA_MEMO_ = null; TEMA_TIBIO_ = false; TEMA_MICROS_ = null;
   if (!adm || !adm.email) return null;
   var pista = TEMA_PISTA_ || {}; TEMA_PISTA_ = null;
   var sel = temaElegir_(adm, texto, Object.assign({ sinPregunta: TEMA_CANALES_PREGUNTA_.indexOf(String(canal || '')) < 0 }, pista));

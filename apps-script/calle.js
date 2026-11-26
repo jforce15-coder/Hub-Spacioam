@@ -146,6 +146,13 @@ function calle_(ses, b) {
   if (!texto) return { ok: false, error: 'falta el texto', hablar: 'No te escuché bien. ¿Me lo repites?', conversar: false };
   var ms = { ia: 0, n: 0, herr: 0, nh: 0 }, r, tA = Date.now(), out = null;
   var llega = calleLlegadaMedir_(b.t_envio); if (llega != null) ms.llega = llega;   // la llegada real, si la app manda t_envio (vozsecretaria.js)
+  /* La secretaria en paralelo (vozparalelo.js, guardia 26-nov-2026): la app la pidió junto con la respuesta rápida; espera su
+     veredicto sin la IA ni escribir nada. Si la rápida contestó, se va sin hacer nada (y sin anotarse en voz_traza). */
+  if (b.en_paralelo && !b.aviso_id) {
+    var par = calleParEsperar_(adm, b.en_paralelo, b.t_envio); ms.par = par.espera; ms.par_que = par.que;
+    if (par.que === 'contesto') return { ok: true, omitido: true, hablar: '', conversar: false, ms: { total: Date.now() - t0, par: par.espera, par_que: par.que, llega: ms.llega } };
+    if (par.ya && !b.ya_rapida) b.ya_rapida = par.ya;   // el Hub chico ya probó el modelo rápido: la secretaria no lo repite
+  }
   /* Lo que Juan dijo, sin la nota que agrega la app («(Nota de la app: Modo conferencia…)»): la nota no decide la ruta
      (25-nov-2026: su «contesta solo lo que te piden» mandaba un «revisa…» al completo como «pide hacer algo»). */
   var dicho = (typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : '') || texto;
@@ -209,7 +216,8 @@ function calle_(ses, b) {
 function calleMs_(t0, tA, ms, voz) {
   var total = Date.now() - t0, o = { total: total, antes: tA - t0, agente: Math.max(0, total - (tA - t0) - voz), voz: voz };
   if (ms) {
-    o.ia = ms.ia || 0; o.vueltas = ms.n || 0; o.herr = ms.herr || 0; o.resto = Math.max(0, o.agente - o.ia - o.herr);   // resto: hojas, Epi y lo demás
+    o.ia = ms.ia || 0; o.vueltas = ms.n || 0; o.herr = ms.herr || 0; o.resto = Math.max(0, o.agente - o.ia - o.herr - (ms.par || 0));   // resto: hojas, Epi y lo demás (sin la espera en paralelo)
+    if (ms.par != null) { o.par = ms.par; o.par_que = String(ms.par_que || ''); }   // la secretaria en paralelo: lo que esperó a la rápida y qué le dijo (vozparalelo.js)
     if (ms.via) o.via = String(ms.via); if (ms.motivo) o.motivo = String(ms.motivo).slice(0, 80);
     if (ms.corte) { o.tras_corte = Math.max(0, Date.now() - ms.corte - voz); calleReservaAprender_(o.tras_corte); }   // pasar a segundo plano: lo que tardó después del corte (y la reserva aprende)
     if (ms.prep != null) { o.prep = ms.prep; if (ms.prep_det) o.prep_det = ms.prep_det; if (ms.prep_salto) o.prep_salto = ms.prep_salto; }   // lo de antes del modelo, paso por paso (agente.js)

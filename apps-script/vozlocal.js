@@ -116,10 +116,13 @@ function vozLocalAnotar_(e) {
    palabra de la respuesta), espera (cuándo sonó la frase de espera, si sonó), especulativo (si se usó lo pensado antes),
    interrumpida y via. Sin textos. Las últimas VOZ_LOCAL_TIEMPOS_MAX_, en VOZ_LOCAL_TIEMPOS (robot voz_local). */
 var VOZ_LOCAL_TIEMPOS_MAX_ = 60, VOZ_LOCAL_TRAMOS_ = ['dictado', 'rapida', 'completo', 'sintesis', 'total', 'espera'];
+/* La llegada y lo de dentro del Hub de cada pedido (ms.llega y ms.total que devolvió el Hub; vozparalelo.js, 26-nov-2026). */
+var VOZ_LOCAL_TRAMOS_HUB_ = ['rapida_llega', 'rapida_hub', 'completo_llega', 'completo_hub'];
 function vozLocalTramos_(t) {
   t = t || {}; var o = {};
-  VOZ_LOCAL_TRAMOS_.forEach(function (k) { var n = Number(t[k]); if (t[k] != null && isFinite(n) && n >= 0 && n < 120) o[k] = Math.round(n * 10) / 10; });
+  VOZ_LOCAL_TRAMOS_.concat(VOZ_LOCAL_TRAMOS_HUB_).forEach(function (k) { var n = Number(t[k]); if (t[k] != null && isFinite(n) && n >= 0 && n < 120) o[k] = Math.round(n * 10) / 10; });
   if (t.via) o.via = String(t.via).slice(0, 30);
+  if (t.paralelo) o.paralelo = true;
   if (t.especulativo) o.especulativo = true;
   if (t.interrumpida) o.interrumpida = true;
   return o;
@@ -137,7 +140,7 @@ function vozLocalTurno_(b) {
    ≤ 4 s con ella). */
 function vozLocalTiemposResumen_(l) {
   l = l || []; var med = function (k) { var v = l.map(function (x) { return x[k]; }).filter(function (x) { return typeof x === 'number'; }).sort(function (a, b) { return a - b; }); return v.length ? v[Math.floor(v.length / 2)] : null; };
-  var o = { turnos: l.length }; VOZ_LOCAL_TRAMOS_.forEach(function (k) { o[k] = med(k); });
+  var o = { turnos: l.length }; VOZ_LOCAL_TRAMOS_.concat(VOZ_LOCAL_TRAMOS_HUB_).forEach(function (k) { o[k] = med(k); });
   o.en_meta = l.filter(function (x) { return typeof x.total === 'number' && x.total <= (x.completo != null ? 4 : 2); }).length;
   return o;
 }

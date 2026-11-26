@@ -473,6 +473,9 @@ jobs:
       - name: La secretaria de la voz local no repite la respuesta rápida, cuenta la llegada real y deja sus tramos en voz_traza (dobles)
         # 24-nov: guardia, la secretaria (acción calle) tardaba 16-19 s en la voz local y voz_traza no decía en qué.
         run: node .github/voz-secretaria.js apps-script
+      - name: La secretaria en paralelo con la respuesta rápida, su veredicto en la caché, lo que calienta mientras espera y la llegada en el turno (dobles)
+        # 26-nov: guardia, la app pedía la rápida y luego la secretaria en serie: de 3 a 7 s se iban fuera del Hub (dos llegadas).
+        run: node .github/voz-paralelo.js apps-script
       - name: La secretaria en el respaldo de voz local, el resto desglosado, buscar_reservas con tope, la conversación de la copia y la adaptación después (dobles)
         # 26-nov: guardia, la secretaria tardaba 16-20 s por turno (buscar_reservas 8,7 s, prep 4-5 s, un resto de 6-7 s sin desglose).
         run: node .github/voz-local-tope.js apps-script

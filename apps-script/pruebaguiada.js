@@ -16,7 +16,9 @@
    · Registro de la prueba: hoja privada ALMA_PRUEBAS (la prueba, la build, el aparato, cada paso con su respuesta, lo que
      dijo Juan y la hora) y, al terminar, en UNA lectura, las trazas de esa ventana de tiempo (pruebaRegistro_). El robot
      prueba_ver lo devuelve a las sesiones de Claude Code.
-   · Al terminar, el registro va a Claudio como pedido del mismo microproyecto (o uno nuevo para un proyecto de una sesión):
+   · Al terminar CON UN FALLO («no» o «algo raro»), el registro va a Claudio como pedido del mismo microproyecto (o uno nuevo
+     para un proyecto de una sesión). Si todo funcionó, no va (Juan, 26-nov-2026: «A», solo cuando la prueba falla; ahorra
+     Claudio y le deja solo lo que hay que arreglar). pruebaClaudio_ se niega sola si no hubo fallo.
      el registro completo SOLO en la instrucción (inp.privado, como pantallaParaClaude_); en el issue público, solo
      «3 de 4 pasos funcionaron; el paso 2 salió raro».
    · El estado de la tarjeta sale de la columna «prueba» del proyecto y del microproyecto de Claudio que la revisa
@@ -276,7 +278,7 @@ function pruebaTerminar_(adm, b) {
       nuevo_guion: null, micro: '', solo: [] };
     try { envio = pruebaClaudio_(adm, m, x, res, { seco: !!b.seco }); } catch (e) { console.error('pruebaClaudio_: ' + (e.stack || e)); envio = { ok: false, error: String(e) }; }
     if (envio && envio.micro) m.prueba.micro = envio.micro;
-    x.claudio = envio ? (envio.seco ? 'seco' : envio.ok ? 'enviado · ' + (envio.micro || '') : 'no salió: ' + String(envio.error || '').slice(0, 100)) : '';
+    x.claudio = envio ? (envio.seco ? 'seco' : envio.ok ? 'enviado · ' + (envio.micro || '') : 'no salió: ' + String(envio.error || '').slice(0, 100)) : (fallo ? '' : 'no va: todo funcionó');
     var linea = 'Prueba guiada: ' + res.texto;
     if (m.origen === REG_ORIGEN_SESION_) {
       if (fallo) { m.estado = 'por probar'; m.quien_espera = 'Claudio'; m.que_falta = 'Claudio revisa la prueba'; }
@@ -349,12 +351,13 @@ function pruebaRecortar_(reg) {
 function pruebaClaudio_(adm, m, x, res, o) {
   o = o || {};
   var fallo = res.fallidos.length > 0;
+  if (!fallo) return null;   /* Juan, 26-nov-2026 («A»): a Claudio solo lo que falló; lo que funcionó se cierra sin pedido. */
   var pedido = {
     rol: 'Claudio, revisor de las pruebas guiadas de Juan en Spacio AM',
-    tarea: 'Revisa el registro de la prueba guiada de «' + m.nombre + '» y deja tus conclusiones' + (fallo ? '; prepara un PR corto de arreglo de lo que falló' : '') + '.',
+    tarea: 'Revisa el registro de la prueba guiada de «' + m.nombre + '» y deja tus conclusiones; prepara un PR corto de arreglo de lo que falló.',
     contexto: { prueba: x.id, proyecto: m.id, resultado: res.texto, build: x.build || '', aparato: x.aparato || '', registro: 'Está en la instrucción privada («Registro de la prueba»): pasos con la respuesta y lo que dijo Juan, y las trazas de esos minutos.' },
     pasos: ['Compara cada paso con su señal en las trazas del registro.', 'Escribe en «voz» y «detalle» qué funcionó, qué falló y por qué, y qué se puede pulir.',
-      fallo ? 'Prepara un PR corto de arreglo y NO lo unas: espera el «une» de Juan.' : 'Si todo cuadra y no hay nada que pulir, responde sin PR.',
+      'Prepara un PR corto de arreglo y NO lo unas: espera el «une» de Juan.',
       'Si dejas algo que Juan tiene que probar otra vez, manda «guion» al responder: solo los pasos que fallaron.'],
     restricciones: ['El repo es público: nada del registro (lo que dijo Juan, el chat, las trazas) en el issue, el PR ni los commits.', 'Nunca unas el PR tú: Juan dice «une».'],
     formato_de_respuesta: 'La respuesta de siempre a Alma (estado, voz, detalle, enlaces, rama) y «guion» si hay que volver a probar.'

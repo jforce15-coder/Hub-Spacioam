@@ -136,7 +136,7 @@
         });
         pg.appendChild(rs); S.botones = rs;
         S.err = el("div", "sap-err"); pg.appendChild(S.err);
-        var pie = el("div", "sap-pie"); pie.innerHTML = "También puedes decirlo en voz alta. Al terminar, <b>el registro va a Claudio</b>."; pg.appendChild(pie);
+        var pie = el("div", "sap-pie"); pie.innerHTML = "También puedes decirlo en voz alta. Si algo falla, <b>el registro va a Claudio</b>."; pg.appendChild(pie);
       }
       /* Alma dice el paso y luego escucha «funcionó», «no» o «algo raro» (dos intentos; los botones siempre sirven). */
       function hablar(t, intentos) {

@@ -37,8 +37,10 @@ node .claude/skills/checkpoint/robot.js proyecto_upsert '{"nombre":"<proyecto>",
 
 - Busca primero si ya existe: `node .claude/skills/checkpoint/robot.js proyectos_listar '{"abiertos":true,"origen":"sesion_claude_code"}'`
   y usa su `id` (así no se duplica). Lee también `{"quien_espera":"sesión"}`: ahí están las respuestas de Juan.
-- Estados: en trabajo · espera a Juan · espera a Claudio · espera externa · bloqueado · en pausa · listo · unido · cerrado.
-  Esferas: Propósito, Relaciones, Finanzas, Health, Comunidad, Esencia.
+- Estados: en trabajo · espera a Juan · por probar · espera a Claudio · espera externa · bloqueado · en pausa · listo · unido ·
+  cerrado. Esferas: Propósito, Relaciones, Finanzas, Health, Comunidad, Esencia.
+- Si lo único que falta es que Juan lo pruebe: estado «por probar» con su `guion` (2 a 6 pasos: haces, deberia, donde,
+  senal; necesita, minutos, build), nunca «espera a Juan» ni «listo» (el robot se niega; `apps-script/pruebaguiada.js`).
 - Nada personal en ningún campo (el robot rechaza correos, teléfonos, códigos de reserva y llaves).
 - Si el script dice que falta `ROBOT_TOKEN`, no la pidas en el chat: deja el estado en tu respuesta y sigue.
 

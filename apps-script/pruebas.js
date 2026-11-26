@@ -8,7 +8,9 @@
      voz_conectando / voz_hablando (ms en conectar) / voz_fin (s de llamada; «sin_conectar» si nunca habló) / error
    Nunca lo que se dijo ni datos personales: solo qué pasó, a qué hora y cuánto tardó (el error pasa por vozCaidaLimpiar_).
    Alma lo abre y lo lee con la herramienta registro_de_pruebas (agente.js). Al cerrarse la ventana, pruebasCerrar
-   (un activador de una sola vez) le deja a Juan el resumen en Notificaciones. */
+   (un activador de una sola vez) le deja a Juan el resumen en Notificaciones.
+   Es una prueba guiada más (#1063, pruebaguiada.js): mientras Juan hace una, la página del inicio anota igual y lo que
+   anota entra al registro de esa prueba (pruebaRegistro_). */
 var PRUEBAS_HOJA_ = 'PRUEBAS_INICIO';
 var PRUEBAS_CAB_ = ['ts', 'que', 'detalle', 'ms', 'ventana'];
 var PRUEBAS_QUE_ = ['escucha_on', 'escucha_off', 'conferencia_on', 'conferencia_off', 'voz_conectando', 'voz_hablando', 'voz_fin', 'error', 'app_abierta'];
@@ -41,6 +43,8 @@ function pruebasInicio_(ses, b) {
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
   if (!esAdminPrincipal_(adm)) return { ok: true, activo: false };
   var v = pruebasVentana_(), activo = pruebasActiva_(v);
+  /* Una prueba guiada en curso (pruebaguiada.js, #1063) también abre la ventana: lo del Modo inicio entra a su registro. */
+  if (!activo && typeof pruebaActiva_ === 'function') { var pg = pruebaActiva_(adm); if (pg) { v = { desde: pg.desde, hasta: new Date(Date.now() + 3600000).toISOString(), id: pg.id }; activo = true; } }
   if (b.que !== 'anotar' || !activo) return { ok: true, activo: activo, hasta: activo ? v.hasta : '' };
   var ev = (Array.isArray(b.eventos) ? b.eventos : []).slice(0, PRUEBAS_MAX_LOTE_), filas = [];
   ev.forEach(function (e) {

@@ -204,9 +204,17 @@ jobs:
         # veredicto «peor» sale en rojo y nadie lo une (unir.js no une en «fallo»).
         run: node .github/gasto-calidad.js apps-script
 
-      - name: El PR sigue la plantilla, con evidencia y «Cómo probarlo» en pasos numerados que dicen «Debería…» (aviso)
-        # 26-nov-2026: lo mismo que revisa /verify (.claude/skills/verify) antes de abrir el PR; aquí solo avisa.
-        run: CUERPO="$CUERPO" node .github/pr-cuerpo.js
+      - name: «Cómo probarlo» en pasos numerados con lo que debería pasar (de ahí sale la prueba guiada)
+        # 26-nov-2026 (#1063): la prosa libre no se podía seguir paso a paso; Alma la lee como guion de la prueba guiada.
+        run: |
+          node .github/como-probarlo.js --prueba
+          CUERPO="$CUERPO" node .github/como-probarlo.js
+
+      - name: El PR trae evidencia (aviso)
+        run: |
+          if ! printf '%s' "$CUERPO" | grep -qiE '^##+ *(evidencia|prueba)'; then
+            echo "::warning::El PR no tiene la sección «Evidencia» (antes y después). Ver .github/pull_request_template.md."
+          fi
 
       - name: Plantilla para socios, con dobles de la API de Meta (crear, aprobada, pasada a Marketing)
         run: node .github/socio-plantilla.js apps-script
@@ -440,6 +448,9 @@ jobs:
       - name: Registro de proyectos, una sola hoja para Claudio de la app y las sesiones de Claude Code, upsert sin borrar, filtros, Claudio ve los dos orígenes, la vista por esfera y nada personal (dobles)
         # 24-nov-2026: Juan no veía qué quedaba pendiente entre la sesión de Claude Code y Claudio de la app.
         run: node .github/registro-proyectos.js apps-script
+      - name: Pruebas guiadas, «por probar» con su guion no cuenta en Pendientes, la prueba paso a paso, su registro solo en lo privado para Claudio y el Modo calle con la voz local (dobles)
+        # 26-nov-2026 (#1063): Juan tenía 12 pendientes que solo eran «pruébalo» y no recordaba cómo probar lo que pidió.
+        run: node .github/pruebas-guiadas.js apps-script
       - name: Claudio local, sin ElevenLabs, con su mismo prompt, su ficha y sus herramientas, solo el principal y lo dicho limpio y corto (dobles)
         # 16-nov: Juan quiere que Claudio sea local para no gastar créditos de ElevenLabs en sesiones largas de trabajo (#629):
         # el dictado y la voz del iPhone en la app, y aquí el turno con el modelo rápido.

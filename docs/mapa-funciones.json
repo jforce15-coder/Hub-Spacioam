@@ -297,6 +297,13 @@
       "como_verificar": ["Abre docs.spacioam.com.", "Busca un documento por su nombre."],
       "bot": null, "sin_bot": "Vive en su propio repositorio.",
       "revisiones": []
+    },
+    {
+      "id": "pruebas-guiadas", "funcion": "Pruebas guiadas", "app": "Alma",
+      "para_juan": "En Pendientes, la pestaña Pruebas me muestra lo que ya está hecho y falta que vea funcionar, sin sumar a mis pendientes; «Probar» me guía paso a paso con la voz de Alma y el registro le llega a Claudio.",
+      "como_verificar": ["En la app, abre Pendientes y toca la pestaña «Pruebas».", "Ves las pruebas por esfera › proyecto; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
+      "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pruebas por probar, y la voz y el micrófono de la app.",
+      "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
     }
   ]
 }

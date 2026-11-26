@@ -61,7 +61,7 @@ ok(H.rows[0].length === cab.length && H.rows.length === 2, '1. una hoja vieja se
 ok(!/hojaCrear_\('ALMA_PROYECTOS/.test(fs.readFileSync(path.join(DIR, 'registro.js'), 'utf8')), '1. no hay otra hoja: el registro es la de los microproyectos');
 
 /* 2. proyecto_upsert */
-let r = U({ nombre: 'Despedida única', esfera: 'proposito', area: 'Spacio AM > Alma', estado: 'listo', que_falta: 'prueba de Juan', quien_espera: 'Juan', donde: 'alma-app #176 #178, Hub #995', nota: 'Listo en el build 429' });
+let r = U({ nombre: 'Despedida única', esfera: 'proposito', area: 'Spacio AM > Alma', estado: 'listo', que_falta: 'Confirmar el build 429', quien_espera: 'Juan', donde: 'alma-app #176 #178, Hub #995', nota: 'Listo en el build 429' });
 ok(r.ok && r.creado && /^pj/.test(r.id), '2. crea un proyecto nuevo de la sesión');
 const p1 = r.proyecto;
 ok(p1.esfera === 'Propósito' && p1.area === 'Spacio AM › Alma' && p1.origen === 'sesion_claude_code' && p1.estado === 'listo' && p1.quien_espera === 'Juan', '2. con su esfera, área, origen, estado y quién espera');
@@ -69,7 +69,7 @@ ok(p1.donde.map(d => d.t).join(',') === 'App #176,App #178,Hub #995' && /github\
 const filas0 = H.rows.length;
 r = U({ nombre: 'despedida unica', estado: 'unido', donde: 'https://claude.ai/artifact/abc123' });
 ok(r.ok && !r.creado && r.id === p1.id && H.rows.length === filas0, '2. el mismo nombre (sin acentos) actualiza, no crea otro');
-ok(r.proyecto.estado === 'unido' && r.proyecto.donde.length === 4 && r.proyecto.que_falta === 'prueba de Juan', '2. lo que no se manda se queda y los enlaces se suman');
+ok(r.proyecto.estado === 'unido' && r.proyecto.donde.length === 4 && r.proyecto.que_falta === 'Confirmar el build 429', '2. lo que no se manda se queda y los enlaces se suman');
 ctx.ID_ = p1.id;
 const aj = R('microFilasTodas_().filter(function (m) { return m.id === ID_; })[0].ajustes');
 ok(aj.length === 2 && aj.every(x => x.de === 'sesion') && /Creado/.test(aj[0].texto) && /estado: unido/.test(aj[1].texto), '2. cada cambio deja una línea en el historial (de la sesión)');
@@ -86,7 +86,7 @@ ok(!U({ nombre: 'Llamar a ana@correo.com', esfera: 'Relaciones' }).ok, '3. un co
 ok(!U({ nombre: 'Prueba', que_falta: 'llamar al +502 5555 1234' }).ok && !U({ nombre: 'Prueba', que_falta: 'llamar al 5555 1234' }).ok, '3. un teléfono se rechaza');
 ok(!U({ nombre: 'Huésped HM4K2Q9XAB' }).ok && !U({ nombre: 'Llave', nota: 'la llave es sk-abcdefghijklmnop1234' }).ok, '3. un código de reserva o una llave se rechazan');
 ok(H.rows.length === antes, '3. y no queda nada en la hoja');
-ok(U({ nombre: 'Guía de camino 3D', esfera: 'Propósito', area: 'Personal', estado: 'listo', que_falta: 'prueba caminando; build 429', donde: 'https://claude.ai/artifact/9mU89WZK9auYGEqr5wwaxC, docs/specs/alma-orquestadora.md' }).ok, '3. builds, números de PR, artifacts y rutas del repo sí pasan');
+ok(U({ nombre: 'Guía de camino 3D', esfera: 'Propósito', area: 'Personal', estado: 'listo', que_falta: 'etiquetas en la 3D; build 429', donde: 'https://claude.ai/artifact/9mU89WZK9auYGEqr5wwaxC, docs/specs/alma-orquestadora.md' }).ok, '3. builds, números de PR, artifacts y rutas del repo sí pasan');
 
 /* 4. Claudio de la app */
 R("var M0 = microFilasTodas_().filter(function (m) { return m.id === 'mpviejo1'; })[0]; microGuardar_(M0);");

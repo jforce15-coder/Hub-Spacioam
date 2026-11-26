@@ -10,8 +10,10 @@
      · origen «sesion_claude_code»: lo que anota una sesión de Claude Code con el robot (dsBot · proyecto_upsert). Su
        estado es el del registro. Estas filas no son pedidos para Claudio: microFilas_ las deja fuera de unir, los temas,
        el panel y las tarjetas de microproyecto.
-   Estados del registro: en trabajo · espera a Juan · espera a Claudio · espera externa · bloqueado · en pausa · listo ·
-   unido · cerrado. Quién espera: Juan · Claudio · sesión · externo (o nadie).
+   Estados del registro: en trabajo · espera a Juan · por probar · espera a Claudio · espera externa · bloqueado · en pausa ·
+   listo · unido · cerrado. «Por probar» (Pruebas guiadas, #1063; pruebaguiada.js): espera a Juan, pero no pide un sí;
+   lleva su guion y va en la pestaña Pruebas de Pendientes, sin sumar al número, al arco ni al globo. Un «probar» suelto
+   como «espera a Juan» o «listo» no se puede guardar: proyecto_upsert se niega y dice que use «por probar» con su guion. Quién espera: Juan · Claudio · sesión · externo (o nadie).
    Quién lo lee y escribe:
      · la sesión de Claude Code: robot proyectos_listar (filtros: abiertos, esfera, quien_espera, origen) y proyecto_upsert
        (crea o actualiza por id o por nombre; nunca borra; cada cambio deja una línea en el historial);
@@ -25,7 +27,7 @@
 var REG_ORIGEN_APP_ = 'app_claudio', REG_ORIGEN_SESION_ = 'sesion_claude_code';
 var REG_ESFERAS_ = ['Propósito', 'Relaciones', 'Finanzas', 'Health', 'Comunidad', 'Esencia'];
 var REG_ESFERA_K_ = { 'Propósito': 'proposito', Relaciones: 'relaciones', Finanzas: 'finanzas', Health: 'health', Comunidad: 'comunidad', Esencia: 'espiritualidad' };
-var REG_ESTADOS_ = ['en trabajo', 'espera a Juan', 'espera a Claudio', 'espera externa', 'bloqueado', 'en pausa', 'listo', 'unido', 'cerrado'];
+var REG_ESTADOS_ = ['en trabajo', 'espera a Juan', 'por probar', 'espera a Claudio', 'espera externa', 'bloqueado', 'en pausa', 'listo', 'unido', 'cerrado'];
 var REG_FIN_ = ['unido', 'cerrado'];
 var REG_QUIEN_ = ['Juan', 'Claudio', 'sesión', 'externo'];
 var REG_PAGINA_ = 'https://hub.spacioam.com/alma/proyectos.html';
@@ -42,7 +44,8 @@ function regEsfera_(x) {
 function regEstadoNorm_(x) {
   var n = regNorm_(x).replace(/^esperando/, 'espera'); if (!n) return '';
   var alias = { 'trabajo': 'en trabajo', 'en curso': 'en trabajo', 'espera juan': 'espera a Juan', 'espera claudio': 'espera a Claudio', 'espera': 'espera externa',
-    'espera a externo': 'espera externa', 'pausa': 'en pausa', 'pausado': 'en pausa', 'hecho': 'listo', 'cerrada': 'cerrado' };
+    'espera a externo': 'espera externa', 'pausa': 'en pausa', 'pausado': 'en pausa', 'hecho': 'listo', 'cerrada': 'cerrado',
+    'probar': 'por probar', 'prueba': 'por probar', 'para probar': 'por probar' };
   if (alias[n]) return alias[n];
   return REG_ESTADOS_.filter(function (e) { return regNorm_(e) === n; })[0] || '';
 }
@@ -115,6 +118,8 @@ function regDerivar_(m) {
 /* ── Leer ── */
 function regVista_(m) {
   var app = m.origen !== REG_ORIGEN_SESION_, d = app ? regEstadoApp_(m) : null;
+  /* Un microproyecto de Claudio unido con su guion espera su prueba (pruebaguiada.js): «por probar», no «unido». */
+  if (app && m.guion && m.estado === MICRO_ESTADOS_.unido && (!m.prueba || m.prueba.estado === 'a medias')) d = { estado: 'por probar', quien: 'Juan', falta: 'Probarlo (' + ((m.guion.pasos || []).length) + ' pasos)' };
   var enl = (app ? [m.issue, m.pr] : []).concat(regDonde_(m.donde).lista).filter(Boolean);
   enl = enl.filter(function (u, i) { return enl.indexOf(u) === i; });
   var h = (m.ajustes || []).slice(-1)[0];
@@ -122,10 +127,13 @@ function regVista_(m) {
     origen: app ? REG_ORIGEN_APP_ : REG_ORIGEN_SESION_, estado: app ? d.estado : (regEstadoNorm_(m.estado) || 'en trabajo'),
     que_falta: app ? d.falta : String(m.que_falta || ''), quien_espera: app ? d.quien : (regQuien_(m.quien_espera) || ''),
     donde: enl.map(function (u) { return { url: u, t: regEnlaceTexto_(u) }; }), actualizado: Number(m.actualizado) || 0,
-    ultimo: h ? { de: h.de, texto: String(h.texto || '').slice(0, 300), ts: Number(h.ts) || 0 } : null, quien: String(m.quien || '') };
+    ultimo: h ? { de: h.de, texto: String(h.texto || '').slice(0, 300), ts: Number(h.ts) || 0 } : null, quien: String(m.quien || ''),
+    guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null };
 }
 function regAbierto_(p) { return REG_FIN_.indexOf(p.estado) < 0; }
-function regEsperaJuan_(p) { return regAbierto_(p) && p.quien_espera === 'Juan'; }
+/* Lo que espera el sí de Juan: una prueba («por probar») espera a Juan, pero no cuenta (pruebaguiada.js). */
+function regEsperaJuan_(p) { return regAbierto_(p) && p.quien_espera === 'Juan' && p.estado !== 'por probar'; }
+function regPorProbar_(p) { return regAbierto_(p) && p.estado === 'por probar'; }
 /* f: { abiertos (true por defecto), esfera, quien_espera, origen, email (lo de Claudio de la app, solo de esa persona) } */
 function regLista_(f) {
   f = f || {};
@@ -162,7 +170,7 @@ function regCorto_(p) {
 }
 function regResumen_(adm) {
   var l = regLista_({ email: adm && adm.email }), espera = l.filter(regEsperaJuan_);
-  return { abiertos: l.length, espera: espera.length, nombres: espera.slice(0, 3).map(function (p) { return claudioPanelTexto_(p.nombre, 40); }).filter(Boolean), pagina: 'proyectos.html' };
+  return { abiertos: l.length, espera: espera.length, por_probar: l.filter(regPorProbar_).length, nombres: espera.slice(0, 3).map(function (p) { return claudioPanelTexto_(p.nombre, 40); }).filter(Boolean), pagina: 'proyectos.html' };
 }
 
 /* ── Escribir (robot dsBot · proyecto_upsert): crea o actualiza; nunca borra ── */
@@ -174,15 +182,20 @@ function regBuscar_(todas, b) {
 }
 function regUpsert_(b) {
   b = b || {};
-  var campos = ['nombre', 'esfera', 'area', 'estado', 'que_falta', 'quien_espera', 'nota'], malo = '';
+  var campos = ['nombre', 'esfera', 'area', 'estado', 'que_falta', 'quien_espera', 'nota'], malo = '', guion = null;
   campos.concat(['donde']).forEach(function (k) { if (!malo && b[k] != null) { var r = regPersonal_(Array.isArray(b[k]) ? b[k].join(' ') : b[k]); if (r) malo = k + ' trae ' + r; } });
   if (malo) return { ok: false, error: 'Nada personal en el registro: ' + malo + '.' };
   if (!String(b.id || '').trim() && !String(b.nombre || '').trim()) return { ok: false, error: 'Falta id o nombre.' };
   if (b.esfera != null && b.esfera !== '' && !regEsfera_(b.esfera)) return { ok: false, error: 'Esfera no válida: usa ' + REG_ESFERAS_.join(', ') + '.' };
   if (b.estado != null && b.estado !== '' && !regEstadoNorm_(b.estado)) return { ok: false, error: 'Estado no válido: usa ' + REG_ESTADOS_.join(', ') + '.' };
   if (b.quien_espera != null && b.quien_espera !== '' && regQuien_(b.quien_espera) === null) return { ok: false, error: 'quien_espera no válido: usa ' + REG_QUIEN_.join(', ') + ' o vacío.' };
+  if (b.guion != null && b.guion !== '') { var gv = pruebaGuion_(b.guion); if (!gv.ok) return { ok: false, error: gv.error + ' Forma: {"pasos":[{"haces","deberia","donde":"app|pagina|llamada|calle|ipad","senal"}],"necesita","minutos","build"}.' }; guion = gv.guion; }
+  /* Pirámide, escalón 1 (#1063): lo que solo espera una prueba no se guarda como «espera a Juan» ni «listo». */
+  var estB = b.estado ? regEstadoNorm_(b.estado) : '';
+  if ((estB === 'espera a Juan' || estB === 'listo') && pruebaSoloProbar_(b.que_falta)) return { ok: false, error: 'Lo que falta es solo probar: usa estado «por probar» con su guion (2 a 6 pasos: haces, deberia, donde, senal; necesita, minutos y build). Así sale en la pestaña Pruebas y no suma a los pendientes de Juan.' };
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
+    MICRO_LEIDAS_ = null;   // con el candado: la lectura fresca
     var todas = microFilasTodas_(), m = regBuscar_(todas, b), nuevo = !m, cambios = [], dn = b.donde != null ? regDonde_(b.donde) : null;
     if (nuevo && String(b.id || '').trim() && !String(b.nombre || '').trim()) return { ok: false, error: 'No existe ese id.' };
     if (nuevo) {
@@ -198,11 +211,24 @@ function regUpsert_(b) {
     if (!app) {
       var est = b.estado ? regEstadoNorm_(b.estado) : '';
       if (est) poner('estado', est, 'estado');
+      if (!est && b.que_falta != null && pruebaSoloProbar_(b.que_falta) && /^(espera a Juan|listo)$/.test(regEstadoNorm_(m.estado))) return { ok: false, error: 'Lo que falta es solo probar: manda también estado «por probar» con su guion.' };
+      if (guion) {
+        var bAntes = pruebaBuildNum_(m.guion && m.guion.build), bNueva = pruebaBuildNum_(guion.build);
+        if (bAntes && bNueva && bNueva < bAntes) return { ok: false, error: 'Ya hay una prueba de este proyecto con una build más nueva (' + m.guion.build + ').' };
+        m.guion = guion; m.prueba = null; cambios.push('guion: ' + guion.pasos.length + ' pasos' + (guion.build ? ' · build ' + guion.build : ''));   // la nueva reemplaza a la vieja: no se apilan
+      }
+      var estF = regEstadoNorm_(m.estado);
+      if (estF === 'por probar' && !(m.guion && m.guion.pasos && m.guion.pasos.length)) return { ok: false, error: 'Una prueba («por probar») lleva su guion: {"pasos":[{"haces","deberia","donde","senal"}] (2 a 6), "necesita", "minutos", "build"}.' };
+      if (est === 'por probar' && b.quien_espera == null) poner('quien_espera', 'Juan', 'espera');
+      if (est === 'por probar' && b.que_falta == null) poner('que_falta', 'Probarlo (' + m.guion.pasos.length + ' pasos)', 'falta');
       if (b.que_falta != null) poner('que_falta', String(b.que_falta).slice(0, 300), 'falta');
       var qe = b.quien_espera != null ? regQuien_(b.quien_espera) : undefined;
-      if (qe === undefined && nuevo) qe = { 'espera a Juan': 'Juan', 'espera a Claudio': 'Claudio', 'en trabajo': 'sesión', 'espera externa': 'externo' }[est || 'en trabajo'] || '';
+      if (qe === undefined && nuevo) qe = { 'por probar': 'Juan', 'espera a Juan': 'Juan', 'espera a Claudio': 'Claudio', 'en trabajo': 'sesión', 'espera externa': 'externo' }[est || 'en trabajo'] || '';
       if (qe !== undefined) poner('quien_espera', qe || '', 'espera');
-    } else ['estado', 'que_falta', 'quien_espera'].forEach(function (k) { if (b[k] != null) ignorado.push(k); });   // lo lleva su microproyecto
+    } else {
+      ['estado', 'que_falta', 'quien_espera'].forEach(function (k) { if (b[k] != null) ignorado.push(k); });   // lo lleva su microproyecto
+      if (guion) { m.guion = guion; m.prueba = null; cambios.push('guion: ' + guion.pasos.length + ' pasos'); }   // su prueba al unirse (pruebaguiada.js)
+    }
     if (dn) {
       var antes = regDonde_(m.donde).lista, lista = b.donde_reemplazar ? dn.lista : antes.concat(dn.lista.filter(function (u) { return antes.indexOf(u) < 0; }));
       var txt = lista.slice(0, REG_DONDE_MAX_).join(', ');
@@ -287,6 +313,7 @@ function regMicroEstado_(b) {
   if (est === 'pregunta' && (!pregunta || opciones.length < 2 || opciones.length > 5)) return { ok: false, error: 'Una pregunta lleva su texto y de 2 a 5 opciones.' };
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
+    MICRO_LEIDAS_ = null;   // con el candado: la lectura fresca
     var m = microFilasTodas_().filter(function (x) { return x.id === id && x.origen !== REG_ORIGEN_SESION_; })[0];
     if (!m) return { ok: false, error: 'No existe ese microproyecto de Claudio de la app.' };
     var antes = regEstadoApp_(m).estado;

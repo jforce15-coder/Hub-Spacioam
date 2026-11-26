@@ -23,8 +23,10 @@ Trabaja en la raíz de tu worktree (`git rev-parse --show-toplevel`), nunca en e
 4. **Cuerpo del PR.** Con el número del PR:
    `gh api repos/jforce15-coder/Hub-Spacioam/pulls/<n> --jq .body > <scratchpad>/pr-cuerpo.md`; si aún no hay PR, escribe el
    borrador en ese archivo. Luego:
-   - `node .github/pr-cuerpo.js --archivo <scratchpad>/pr-cuerpo.md --estricto`: Resumen · Evidencia antes y después ·
-     Peligros al unir · Cómo probarlo con pasos numerados, cada uno con «Debería…».
+   - `CUERPO="$(cat <scratchpad>/pr-cuerpo.md)" node .github/como-probarlo.js`: «Cómo probarlo» de 2 a 6 pasos numerados,
+     cada uno con «Debería…» (es el guion de la prueba guiada), o «Nada que probar: <por qué>».
+   - `grep -ciE '^##+ *(resumen|evidencia|peligros)' <scratchpad>/pr-cuerpo.md` da 3: Resumen · Evidencia antes y después ·
+     Peligros al unir (`.github/pull_request_template.md`).
    - `CUERPO="$(cat <scratchpad>/pr-cuerpo.md)" TITULO="<título>" node .github/correcciones.js --pr`: ningún modelo nombrado.
    - El cuerpo termina con las líneas de atribución que da la sesión.
 5. **Repaso propio del diff** (`git diff origin/main...HEAD`), sin herramientas lentas:

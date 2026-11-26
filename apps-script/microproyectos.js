@@ -17,7 +17,7 @@
    los ajustes lo heredan salvo que Juan o Alma digan otro, y la tarjeta lo muestra como chip. Filas viejas: complejo.
    «Súbelo» (microSubir_) vuelve a mandar el más reciente como complejo, con su historial, como ajuste del mismo. */
 
-var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde'];   // tema_id: temas.js (#526); esfera…donde: Registro de proyectos (registro.js; Juan, 24-nov-2026)
+var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde', 'guion', 'prueba'];   // tema_id: temas.js (#526); esfera…donde: Registro de proyectos (registro.js; Juan, 24-nov-2026); guion y prueba: Pruebas guiadas (pruebaguiada.js, #1063)
 var MICRO_ABIERTO_DIAS_ = 7;   // un microproyecto unido o cerrado sigue «abierto» para ajustes 7 días
 var MICRO_ESTADOS_ = { trabajo: 'en trabajo', pregunta: 'Claude pregunta', listo: 'listo para unir', unido: 'unido', cerrado: 'cerrado' };
 var MICRO_VACIAS_ = ('para como esta este esto estos estas tambien ademas cuando donde porque quiero quieres puedes puede ' +
@@ -26,7 +26,9 @@ var MICRO_VACIAS_ = ('para como esta este esto estos estas tambien ademas cuando
   'sobre entre desde hasta pero todo toda todos todas cada otro otra otros unas unos sean sera seria esos esas ellos ella ' +
   'mandalo mandale dile digale hola bien bueno buena listo').split(' ');
 
-function microHoja_() {
+/* microHoja_ es para escribir: deja vieja la lectura de esta ejecución (MICRO_LEIDAS_). Para leer, microFilas_. */
+function microHoja_() { MICRO_LEIDAS_ = null; return microHojaAbrir_(); }
+function microHojaAbrir_() {
   var sh = hojaCrear_('ALMA_MICROPROYECTOS', MICRO_CAB_);
   if (sh.getLastColumn() < MICRO_CAB_.length) sh.getRange(1, 1, 1, MICRO_CAB_.length).setValues([MICRO_CAB_]);
   return sh;
@@ -36,6 +38,8 @@ function microDe_(r, fila) {
   ['id', 'nombre', 'estado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ultima_pregunta', 'unido', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde'].forEach(function (k) { o[k] = String(o[k] == null ? '' : o[k]); });
   try { o.ajustes = JSON.parse(String(o.ajustes || '[]')) || []; } catch (e) { o.ajustes = []; }
   try { o.opciones = JSON.parse(String(o.opciones || '[]')) || []; } catch (e) { o.opciones = []; }
+  try { o.guion = o.guion ? JSON.parse(String(o.guion)) : null; } catch (e) { o.guion = null; }   // la prueba: { pasos, necesita, minutos, build } (pruebaguiada.js)
+  try { o.prueba = o.prueba ? JSON.parse(String(o.prueba)) : null; } catch (e) { o.prueba = null; }   // cómo le fue: { estado, id, paso, fallidos, micro, … }
   o.parte = Number(o.parte) || 1;
   o.nivel = claudeNivel_(o.nivel);   // filas viejas (sin nivel): complejo
   o.creado = Number(o.creado) || 0; o.actualizado = Number(o.actualizado) || o.creado;
@@ -44,10 +48,16 @@ function microDe_(r, fila) {
 /* La hoja guarda los microproyectos de Claudio de la app y los proyectos que anota una sesión de Claude Code (origen
    «sesion_claude_code», registro.js). Lo de Claudio (unir, temas, Pendientes, el panel) usa microFilas_(), que deja
    fuera lo de las sesiones: esas filas no son pedidos para Claudio y nunca reciben ajustes de la app. Todas: (true). */
+/* Una lectura por ejecución (Pendientes arma el registro y las pruebas con la misma hoja): microGuardar_ la invalida. */
+var MICRO_LEIDAS_ = null;
 function microFilas_(todas) {
-  var sh = microHoja_(), n = sh.getLastRow(); if (n < 2) return [];
-  var ini = Math.max(2, n - 299);   // los últimos 300 bastan: lo viejo ya se cerró
-  var l = sh.getRange(ini, 1, n - ini + 1, MICRO_CAB_.length).getValues().map(function (r, i) { return microDe_(r, ini + i); });
+  if (!MICRO_LEIDAS_) {
+    var sh = microHojaAbrir_(), n = sh.getLastRow(); if (n < 2) return [];
+    var ini = Math.max(2, n - 299);   // los últimos 300 bastan: lo viejo ya se cerró
+    MICRO_LEIDAS_ = sh.getRange(ini, 1, n - ini + 1, MICRO_CAB_.length).getValues();
+    MICRO_LEIDAS_.ini = ini;
+  }
+  var base = MICRO_LEIDAS_.ini, l = MICRO_LEIDAS_.map(function (r, i) { return microDe_(r, base + i); });   // copias nuevas: quien las cambia no toca la lectura
   return todas === true ? l : l.filter(function (m) { return m.origen !== 'sesion_claude_code'; });
 }
 function microFilasTodas_() { return microFilas_(true); }
@@ -66,6 +76,7 @@ function microGuardar_(m) {
     if (k === 'ajustes') return microAjustesJson_(m.ajustes);
     if (k === 'opciones') return JSON.stringify((m.opciones || []).slice(0, 5));
     if (k === 'ultima_pregunta') return String(m.ultima_pregunta || '').slice(0, 3000);
+    if (k === 'guion' || k === 'prueba') return m[k] ? JSON.stringify(m[k]).slice(0, 45000) : '';
     return m[k] == null ? '' : m[k];
   });
   var sh = microHoja_();
@@ -176,7 +187,8 @@ var MICRO_RESPONDER_ = 'Al responder a Alma (respuesta_url) manda también «ram
   'así el siguiente ajuste sigue en el mismo PR. Si preguntas algo, pon las opciones como viñetas «• » debajo de la pregunta (2 a 5, cortas): Juan las toca como botones. ' +
   'Si Juan tiene que hacer algo él (abrir una página, copiar o pegar algo, tocar Permitir, ir a una pantalla de la app, elegir entre diseños con capturas, revisar una captura), mándalo en «acciones» (hasta 5, en orden): ' +
   '[{"tipo":"abrir_enlace|copiar_texto|pegar_en|elegir_opcion|aprobar|ver_captura|ir_a_pantalla","titulo":"corto, en imperativo","detalle":"una frase","enlace":"https://…","texto":"lo que copia","opciones":[{"t":"A · …","imagen":"https://…"}],"pantalla":"llaves|ajustes|biblioteca|conexiones|…","espera":true}]. ' +
-  'Le salen como tarjetas con botón en el hilo de Claudio; con «espera» (o si es elegir_opcion), cuando toca «Hecho» te llega como ajuste y sigues. Nunca le pidas una llave ni una contraseña en el chat: usa pegar_en con «destino»: «llaves» (Ajustes → Llaves) o «github_secretos».';
+  'Le salen como tarjetas con botón en el hilo de Claudio; con «espera» (o si es elegir_opcion), cuando toca «Hecho» te llega como ajuste y sigues. Nunca le pidas una llave ni una contraseña en el chat: usa pegar_en con «destino»: «llaves» (Ajustes → Llaves) o «github_secretos». ' +
+  'Si dejas algo que Juan tiene que probar, manda «guion» (le sale como prueba guiada, con la voz de Alma): {"pasos":[{"haces":"qué hace Juan","deberia":"lo que debería pasar","donde":"app|pagina|llamada|calle|ipad","senal":"lo que lo confirma en las trazas"}] (2 a 6 pasos), "necesita":"AirPods, iPad…","minutos":3,"build":"la build mínima"}.';
 function microParaClaude_(m, o) {
   return { id: m.id, nombre: m.nombre, parte: m.parte, ajuste: !!o.ajuste, segunda_parte: !!o.segunda, issue: m.issue, pr: m.pr, rama: m.rama,
     sesion_anterior: o.sesionAnterior || '', como_seguir: o.como, como_responder: MICRO_RESPONDER_,
@@ -210,6 +222,7 @@ function microRespuesta_(id, b, texto) {
   if (pr) m.pr = pr;
   if (/^[\w.\/-]{1,120}$/.test(String(b.rama || ''))) m.rama = String(b.rama);
   if (b.sesion) m.sesion = String(b.sesion).slice(0, 300);
+  if (b.guion) { try { pruebaGuionDeClaudio_(m, b.guion); } catch (e) { console.error('pruebaGuionDeClaudio_: ' + e); } }   // lo que Juan tiene que probar (pruebaguiada.js)
   m.ajustes.push({ ts: Date.now(), de: 'claude', texto: String(texto || '').slice(0, 1500) });
   if (estado === 'pregunta' || estado === 'fallo') {
     var cuerpo = String(b.detalle || '').trim(), op = chatOpciones_(cuerpo) || chatOpciones_(String(b.voz || '') + '\n' + cuerpo);

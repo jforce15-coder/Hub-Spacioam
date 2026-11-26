@@ -218,14 +218,18 @@ function pendAreas_(items) {
   return AREAS_.map(function (a) { return { k: a.k, n: a.n, total: items.filter(function (x) { return x.area === a.k; }).length,
     atencion: items.filter(function (x) { return x.area === a.k && (x.seccion === 'atencion' || x.pendiente); }).length }; });
 }
-/* Pendientes: SOLO lo que necesita una acción de Juan (decidir, responder, comprar; unir ya no: lo hace Claudio). Lo que es para leer o ya
+/* Pendientes: SOLO lo que necesita una acción de Juan (decidir, responder, comprar; unir ya no: lo hace Claudio). Las pruebas
+   («por probar») van aparte, en «pruebas», sin contar (Juan, 26-nov-2026, #1063). Lo que es para leer o ya
    quedó listo es una notificación: va a notificacionesTodo_. Las claves leer/listo quedan vacías por compatibilidad. */
 /* v: la huella que ya tiene la app; si nada cambió, solo { igual: true } (pendcache.js). */
 function pendientesTodo_(ses, v) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   return pcRespuesta_('pend', adm, v, function () {
     var items = pendItems_(ses, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_);
-    return { ok: true, areas: pendAreas_(items), total: items.length, atencion: items, leer: [], listo: [] };
+    /* Pruebas guiadas (#1063, pruebaguiada.js): aparte, en su pestaña. No entran en items, areas ni total: ni el número,
+       ni el arco de esferas, ni el globo las cuentan. */
+    var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pruebaTarjetas_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
+    return { ok: true, areas: pendAreas_(items), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas };
   });
 }
 /* Notificaciones (la campana): lo que no pide nada —para leer, ya listo, lo que Claude está trabajando o publicando— y

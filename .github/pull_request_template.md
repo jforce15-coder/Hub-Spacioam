@@ -10,6 +10,7 @@
 <!-- Qué puede romperse, qué hay que unir antes, qué hay que volver a copiar o configurar. «Ninguno» si es así. -->
 
 ## Cómo probarlo
-<!-- Lo que Juan hace en la app o la página para verlo funcionar: pasos numerados y cada uno con lo que tiene que pasar.
-     1. Abre … Debería verse …
-     2. Toca … Debería … -->
+<!-- De 2 a 6 pasos numerados, cada uno con lo que debería pasar («Debería …»): Alma se los lee a Juan como prueba guiada.
+     Si no hay nada que Juan pueda ver: «Nada que probar: <por qué>». Lo revisa .github/como-probarlo.js. -->
+1. 
+2. 

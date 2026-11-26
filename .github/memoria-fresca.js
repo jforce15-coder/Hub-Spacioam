@@ -113,7 +113,7 @@ ok(!el.error && el.codigo === 'HMBBB222' && /hace 10 min/.test(el.elegida_por) &
 ok(/porRec && inp\.confirmado !== true[^\n]*inp\.borrador = true/.test(AGE), 'un huésped elegido por lo reciente no recibe nada sin que Juan vea el borrador');
 
 /* ── 4 · Conectado ── */
-ok(/ficha \+= mfBloque_\(admI\)/.test(sacar(VOZ, 'vozInicio_')), 'la ficha de toda llamada del principal (app, WhatsApp, teléfono, conferencia) trae la memoria fresca');
+ok(/ficha \+= (?:mide\('memoria', function \(\) \{ return )?mfBloque_\(admI\)/.test(sacar(VOZ, 'vozInicio_')), 'la ficha de toda llamada del principal (app, WhatsApp, teléfono, conferencia) trae la memoria fresca');
 const opa = sacar(AGE, 'opAgente_');
 ok(/turno \+= agPrep_\('mf', function \(\) \{ return mfBloque_\(adm\); \}, true\)/.test(opa) && /mfCalle_\(adm, textoPedido\)/.test(opa) && /ctx = \{ adm:/.test(opa) && /MF_ADM_ = /.test(opa), 'el chat (Hub, WhatsApp, app, calle) la trae, el Modo calle se anota y las herramientas saben quién pide');
 const pc = sacar(VOZ, 'vozPostCall_');

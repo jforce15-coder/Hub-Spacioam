@@ -150,6 +150,10 @@ function calle_(ses, b) {
      (25-nov-2026: su «contesta solo lo que te piden» mandaba un «revisa…» al completo como «pide hacer algo»). */
   var dicho = (typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : '') || texto;
   if (!b.aviso_id) {
+    /* Prueba guiada (#1063, pruebaguiada.js): «Alma, hagamos una prueba» y luego «Alma, funcionó / no / algo raro», sin la
+       IA. Lo dice la voz local de la app (voz_local): ni aquí ni en calleVoz se pide audio a ElevenLabs. */
+    var pgC = null; if (esAdminPrincipal_(adm) && typeof pruebaCalle_ === 'function') { try { pgC = pruebaCalle_(adm, dicho); } catch (e) { console.error('pruebaCalle_: ' + (e.stack || e)); } }
+    if (pgC) { ms.via = 'prueba guiada'; pruebaFraseLocal_(pgC.hablar); return { ok: true, hablar: pgC.hablar, conversar: false, voz_local: true, vozMotivo: 'prueba guiada: voz local', ms: calleMs_(t0, tA, ms, 0) }; }
     /* Hablar con Claudio (solo el principal) y las frases de prueba: sin la IA. */
     if (calleClaudio_(dicho) && esAdminPrincipal_(adm)) out = { ok: true, hablar: CLAUDIO_FRASE_, conversar: true, claudio: true, motivo: texto.slice(0, 300) };
     else if (guiaPideCamino_(dicho)) out = { ok: true, hablar: 'Claro, te guío.', conversar: true };   // Guía de camino: la llamada sigue con guiar_camino (guia.js)
@@ -477,6 +481,8 @@ function calleVoz_(ses, b) {
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
   var texto = String(b.texto || '').trim().slice(0, CALLE_VOZ_MAX_);
   if (!texto) return { ok: false, error: 'falta el texto' };
+  /* Lo que dice una prueba guiada va con la voz local (#1063): una app vieja que pide su audio no gasta ElevenLabs. */
+  if (typeof pruebaFraseEsLocal_ === 'function' && pruebaFraseEsLocal_(texto)) return { ok: false, error: 'sin audio', motivo: 'Prueba guiada: la dice la voz local' };
   /* El saludo y la despedida de Maricarmen con su voz de ElevenLabs (maricarmen.js): { texto, voz_maricarmen, alter } → { audio, hz }. */
   var mari = maricarmenVozPedida_(b) && maricarmenAlter_({ alter: b.alter || b.persona }, esAdminPrincipal_(adm));
   /* Maricarmen sin el interruptor a propósito (la build 328 lo mandaba encendido de fábrica): su voz local, sin ElevenLabs. */

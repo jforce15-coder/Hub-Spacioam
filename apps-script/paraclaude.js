@@ -130,7 +130,10 @@ function paraClaudeCrear_(adm, inp) {
   var hubUrl = PropertiesService.getScriptProperties().getProperty('HUB_URL') || HUB_EXEC_DEF_, biblio = '';
   try { biblio = bibliotecaParaClaude_(hubUrl); } catch (e) { console.error('bibliotecaParaClaude_: ' + e); }
   var pantalla = ''; try { pantalla = pantallaParaClaude_(adm.email); } catch (e) { console.error('pantallaParaClaude_: ' + e); }   // la captura que acaba de mandar (pantalla.js): solo aquí, nunca en el issue
-  var instruccion = cuerpo + (pantalla ? '\n\n' + pantalla : '') + (m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
+  /* inp.privado: lo que es solo para Claudio (el registro de una prueba guiada, pruebaguiada.js): como la pantalla, solo en
+     la instrucción; nunca en el issue (cuerpo), que es público. */
+  var privado = String(inp.privado || '').trim();
+  var instruccion = cuerpo + (pantalla ? '\n\n' + pantalla : '') + (privado ? '\n\n' + privado : '') + (m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
   var llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   var lector = biblio ? Utilities.getUuid().replace(/-/g, '') : '';   // solo leer la biblioteca; distinta de la llave de responder
   var tL = Date.now(), disparo = paraClaudeDisparar_({ id: id, llave: llave, respuesta_url: hubUrl, biblioteca: lector ? { lector: lector } : undefined,
@@ -357,7 +360,7 @@ function paraClaudeRespuesta_(b) {
       try { var dAcc = (v[i][14] && adminPorEmail_(String(v[i][14]))) || chatPrincipal_(); if (dAcc) accs = claudioAccCrear_(dAcc, b.acciones, { micro: String(v[i][15] || ''), origen: 'claude' }); } catch (e) { console.error('claudioAccCrear_: ' + e); }
       if (accs && accs.ok && accs.creadas.length) cuerpoR += '\n\nTe dejé ' + accs.creadas.length + (accs.creadas.length === 1 ? ' acción' : ' acciones') + ' en el hilo de Claudio: hub.spacioam.com/alma/claudio.html';
     }
-    var m = null; if (v[i][15]) { try { m = microRespuesta_(String(v[i][15]), { estado: estado, voz: voz, detalle: b.detalle, enlaces: enlaces, rama: b.rama }, cuerpoR); } catch (e) { console.error('microRespuesta_: ' + e); } }
+    var m = null; if (v[i][15]) { try { m = microRespuesta_(String(v[i][15]), { estado: estado, voz: voz, detalle: b.detalle, enlaces: enlaces, rama: b.rama, guion: b.guion }, cuerpoR); } catch (e) { console.error('microRespuesta_: ' + e); } }
     if (m) titulo = m.nombre;
     var texto = (estado === 'pregunta' ? 'Pregunta · ' : estado === 'fallo' ? 'No se pudo · ' : 'Listo · ') + titulo + '\n\n' +
       cuerpoR + (enlaces.length ? '\n\n' + enlaces.join('\n') : '');

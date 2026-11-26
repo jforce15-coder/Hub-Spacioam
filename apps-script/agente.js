@@ -376,6 +376,12 @@ function agResId_(codigo) {
    Las canceladas también salen (buscar_reservas las marca y las manda al final con el estado en vivo). Lo usan
    buscar_reservas y enviar_a_huesped. Devuelve [{ item, puntaje, coincidencia }]. */
 function agBuscarReservas_(texto, f, soloLlegadas, hoy, max) {
+  var hits = agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max);
+  /* En voz, de la copia con las filas recientes: si no salió nada, la hoja entera una vez (vozlocaltope.js). */
+  if (!hits.length && (String(texto || '').trim() || f) && typeof vrReservasCompletar_ === 'function' && vrReservasCompletar_()) hits = agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max);
+  return hits;
+}
+function agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max) {
   var q = String(texto || '').trim(), filas = (typeof vozReservas_ === 'function' ? vozReservas_() : leerTabla_(CFG.TAB_RESERVAS)).filter(function (r) { return s_(r.code); });
   var enFecha = filas.filter(function (r) {
     var ci = fecha_(r.checkin_date), co = fecha_(r.checkout_date);
@@ -1245,6 +1251,9 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     for (var iu = 0; iu < usos.length; iu++) {
       var u = usos[iu], ya = hechos.filter(function (h) { return h && h.tool_use_id === u.id; })[0];
       if (ya) { resultados.push(ya); continue; }
+      /* En el Modo calle, un envío a un huésped que va a salir pasa a segundo plano antes de enviarse: Alma dice «Lo estoy
+         enviando» y el aviso llega cuando salga (tardaba 12,6 s dentro del turno; vozlocaltope.js, guardia 26-nov-2026). */
+      if (u.name === 'enviar_a_huesped' && typeof vrEnvioAlFondo_ === 'function' && vrEnvioAlFondo_(adm, u.input)) { var cf0 = cortar(resultados); if (cf0) return cf0; if (AG_MS_) AG_MS_.envio_fondo = 0; }
       if (vencido(agHerrTarda_(u.name))) { var ch = cortar(resultados); if (ch) return ch; }   // lo que falta se ejecuta en segundo plano; cuenta lo que suele tardar (agHerrTarda_)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }

@@ -16,7 +16,10 @@ var RESERVA_BORRADOR_SEG_ = 3600, RESERVA_CONV_SEG_ = 21600;
 function reservaCodigoNorm_(c) { return String(c || '').toUpperCase().replace(/\s+/g, ''); }
 function reservaFila_(codigo) {
   var C = reservaCodigoNorm_(codigo); if (!C) return null;
-  return (typeof vozReservas_ === 'function' ? vozReservas_() : leerTabla_(CFG.TAB_RESERVAS)).filter(function (r) { return reservaCodigoNorm_(r.code) === C; }).pop() || null;
+  var de = function (filas) { return filas.filter(function (r) { return reservaCodigoNorm_(r.code) === C; }).pop() || null; };
+  var f = de(typeof vozReservas_ === 'function' ? vozReservas_() : leerTabla_(CFG.TAB_RESERVAS));
+  if (!f && typeof vrReservasCompletar_ === 'function' && vrReservasCompletar_()) f = de(vozReservas_());   // en voz, la copia no la tenía: la hoja entera (vozlocaltope.js)
+  return f;
 }
 /* La conversación (uuid de Hospitable) de una reserva por su código: { conv_id } o { error } con el motivo real.
    vivo = false: solo la bandeja y la hoja, sin llamar a Hospitable. vivo = 'corto': Hospitable solo alrededor de la llegada

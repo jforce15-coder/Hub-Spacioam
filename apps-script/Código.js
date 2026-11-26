@@ -823,6 +823,7 @@ function procesarCola() {
   cupoFuncion_('claudeBorradoresRevisar_'); try { claudeBorradoresRevisar_(); } catch (e) { console.error('claudeBorradoresRevisar_: ' + e); }   // borrador para Claude sin «mándalo» en 24 h → Pendiente (chat.js); sin internet
   cupoFuncion_('chatMarcarCola_'); try { chatMarcarCola_(); } catch (e) { console.error('chatMarcarCola_: ' + e); }   // esferas que una llamada dejó para después (chat.js)
   cupoFuncion_('vrAdaptCola_'); try { vrAdaptCola_(); } catch (e) { console.error('vrAdaptCola_: ' + e); }   // la adaptación que un turno de voz dejó para después (vozlocaltope.js)
+  cupoFuncion_('vrReservasRefrescar_'); try { vrReservasRefrescar_(); } catch (e) { console.error('vrReservasRefrescar_: ' + e); }   // la copia de Reservas para la voz, cada 10 min si la voz la usó (vozlocaltope.js)
   cupoFuncion_('vozCierreProcesar_'); try { vozCierreProcesar_(); } catch (e) { console.error('vozCierreProcesar_: ' + e); }   // cierre de un turno de la secretaria que pasó el plazo (vozcierre.js; respaldo del disparador)
   cupoFuncion_('temasMigrar_'); try { temasMigrar_(); } catch (e) { console.error('temasMigrar_: ' + e); }   // una sola vez (TEMAS_V1): lo abierto de antes se liga a un tema; solo hojas (temas.js)
   cupoFuncion_('temasRenombrar_'); try { temasRenombrar_(); } catch (e) { console.error('temasRenombrar_: ' + e); }   // una sola vez (TEMAS_V2, #583): nombres cortos y legibles en temas y microproyectos (temas.js)

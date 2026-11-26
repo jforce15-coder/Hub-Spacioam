@@ -80,6 +80,8 @@ function calleRapida_(ses, b) {
   USO_LUEGO_ = true;            // el uso de la IA se anota después (usoLuegoVolcar_), no abre la hoja en el turno
   try {
     var o = calleRapidaNucleo_(ses, b);
+    if (b && b.turno) { try { calleParMarcarDe_(ses, b, o); } catch (e) { console.error('calleParMarcarDe_: ' + e); } }   // la secretaria en paralelo espera esto (vozparalelo.js)
+    if (o && typeof calleParOn_ === 'function') o.paralelo = calleParOn_() ? 1 : 0;   // la app pide la secretaria a la vez solo si el Hub lo dice (vozparalelo.js)
     if (o && typeof vozChicoUrlApp_ === 'function') o.chico = vozChicoUrlApp_();   // la app pide primero al Hub chico de la voz ('' = aquí) (vozchico.js)
     return o;
   } finally { FLUIDA_SIN_CANDADO_ = antes; USO_LUEGO_ = antesUso; }
@@ -93,9 +95,11 @@ function calleRapidaNucleo_(ses, b) {
   var adm = chatSesAdm_(ses); paso('adm'); if (!adm) return { ok: false, error: 'session' };
   if (b.guardar && typeof b.guardar === 'object') {
     var gt = String(b.guardar.texto || '').trim().slice(0, 2000), gh = String(b.guardar.hablar || '').trim().slice(0, 600);
+    if (b.turno) calleParMarcar_(adm, b.turno, 'contesto', '');   // la rápida (Hub chico o pensada antes) ya contestó: la secretaria en paralelo se va (vozparalelo.js)
     if (gt && gh) calleGuardarCharla_(adm, gt, gh);
     return { ok: true, guardado: !!(gt && gh) };
   }
+  if (b.senal && typeof b.senal === 'object') return calleParSenal_(adm, b.senal);   // la app avisa el veredicto de una rápida que no fue de este Hub (vozparalelo.js)
   /* En especulativo no se guarda nada; con guardar_aparte (la app nueva) tampoco aquí: la app manda { guardar } en cuanto
      tiene la respuesta, en otra petición, y así esta no espera a la hoja. */
   var porGuardar = false;

@@ -71,6 +71,11 @@ Si la respuesta rápida ya probó el modelo y pasó, la secretaria **no lo repit
 pasó por «lenta» o «tiempo»). Cada turno de la voz local deja sus tramos en `voz_traza` (`calle`, `calle_rapida`), y la
 **llegada** (lo que tarda el pedido en llegar al Hub, fuera de doPost: 3 s, o lo aprendido con `t_envio`) cuenta en el plazo
 de 15 s. `apps-script/vozsecretaria.js`.
+**Secretaria en paralelo** (guardia 26-nov-2026): la app pide la respuesta rápida y la secretaria **a la vez**, con el mismo
+**turno**; la secretaria llega, calienta lo que va a leer (temas, la fila WEEBO, su prompt) y espera el **veredicto** de la rápida
+en la caché: «contestó» → se va sin hacer nada; «pasa» → sigue ya llegada (una llegada al Hub menos); sin veredicto en 9 s desde
+que salió de la app, sigue sola. La app anota en cada turno la **llegada** y lo de **dentro del Hub** de cada pedido.
+`apps-script/vozparalelo.js`, alma-app `VozFluidaReglas.swift`.
 En un turno de voz, la secretaria tiene **tope**: buscar_reservas pregunta en vivo a Hospitable solo 3,5 s y para las 3
 primeras (las demás, con el estado de la hoja), ver_conversacion usa la **copia** si la bandeja no vio nada nuevo, y la
 adaptación sale de su copia y se cuenta en la próxima pasada. `voz_traza` desglosa el **resto** (`resto_det`: prep, jev, uso,

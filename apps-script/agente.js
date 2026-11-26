@@ -17,7 +17,13 @@ var REGLA_CODIGOS_SECRETARIA_ = '\n\nREGLA FIJA · CÓDIGOS DE ACCESO: cuando te
    huella del código que lo arma (alma.json, semilla y reglas: un cambio publicado arma otro) y la generación de las mejoras
    (secretariaPromptOlvidar_, al aprobar o cambiar una). El playbook del negocio ya tenía su caché de 6 h. */
 var SEC_PROMPT_SEG_ = 1800, SEC_PROMPT_TROZO_ = 30000, SEC_PROMPT_HUELLA_ = '';
+var SEC_PROMPT_MEMO_ = {};   // el ya leído en esta ejecución (la secretaria en paralelo lo lee mientras espera, vozparalelo.js)
 function secretariaPrompt_(aud, canal) {
+  var mk = String(canal || '') + '_' + String(aud || ''); if (SEC_PROMPT_MEMO_[mk]) return SEC_PROMPT_MEMO_[mk];
+  var s0 = secretariaPromptSinMemo_(aud, canal); if (s0.indexOf('═══ ALMA ═══') === 0) SEC_PROMPT_MEMO_[mk] = s0;
+  return s0;
+}
+function secretariaPromptSinMemo_(aud, canal) {
   var c = null, k = '';
   try {
     if (!SEC_PROMPT_HUELLA_) SEC_PROMPT_HUELLA_ = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,
@@ -43,7 +49,7 @@ function secretariaPromptGuardar_(c, k, s) {
   c.putAll(m, SEC_PROMPT_SEG_); c.put(k, 'trozos:' + n, SEC_PROMPT_SEG_);   // la cabecera al final: nunca apunta a trozos que faltan
 }
 /* Una mejora cambió (regMejora_, mejoraGuardar_): el prompt guardado ya no vale. */
-function secretariaPromptOlvidar_() { try { CacheService.getScriptCache().put('secp_gen', String(Date.now()), 21600); } catch (e) {} }
+function secretariaPromptOlvidar_() { SEC_PROMPT_MEMO_ = {}; try { CacheService.getScriptCache().put('secp_gen', String(Date.now()), 21600); } catch (e) {} }
 function secretariaPromptArmar_(aud, canal) {
   var mej = ''; try { mej = mejorasBloque_('SECRETARIA'); } catch (e) {}
   var persona = ''; try { persona = almaPrompt_({ whatsapp: 'whatsapp', calle: 'calle', llamada: 'voz' }[canal] || 'chat', aud || 'principal', { sinHerramientas: true }) + '\n\n' + negocioBloque_() + '\n\n═══ TU TRABAJO CON EL EQUIPO ═══\n'; } catch (e) { console.error('persona: ' + e); }

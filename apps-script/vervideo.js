@@ -92,9 +92,10 @@ function vvPedir_(adm, texto, o) {
   }
   return { ok: true, nuevo: true, video: x, lanzado: r.code };
 }
-/* El workflow «Ver video» con la llave de GitHub del Hub (las mismas de «para-alma»: prueba las dos). */
+/* El workflow «Ver video» con la llave de GitHub del Hub (las mismas de «para-alma»: prueba las dos). tipo «nota»: una nota
+   de voz de WhatsApp que solo se transcribe (notarespaldo.js). */
 function vvLanzar_(x) {
-  var p = { id: x.id }; if (x.url) p.url = x.url; if (x.drive) p.drive = x.drive;
+  var p = { id: x.id }; if (x.url) p.url = x.url; if (x.drive) p.drive = x.drive; if (x.tipo === 'nota') p.tipo = 'nota';
   return paraAlmaGh_('POST', '/repos/' + PARA_ALMA_REPO_ + '/dispatches', { event_type: 'ver-video', client_payload: p });
 }
 
@@ -105,6 +106,7 @@ function vvApi_(b) {
   if (!paraAlmaLlaveIgual_(String(b.llave || ''), llave)) return { ok: false, error: 'llave incorrecta' };
   if (b.verVideo === 'trozo') return vvTrozo_(b);
   if (b.verVideo === 'listo') return vvListo_(b);
+  if (b.verVideo === 'nota') return nrListo_(b);   // el texto de una nota de voz del respaldo (notarespaldo.js)
   return { ok: false, error: 'qué' };
 }
 /* ¿Está el archivo en la carpeta de desarrollo (o en una carpeta dentro de ella, hasta 3 niveles)? */
@@ -120,13 +122,15 @@ function vvEnCarpetaDev_(f) {
   }
   return false;
 }
-/* Un trozo del archivo de Drive: solo si hay un pedido abierto con ese archivo y está en la carpeta de desarrollo. */
+/* Un trozo del archivo de Drive: solo si hay un pedido abierto con ese archivo y está en la carpeta de desarrollo, o si es
+   una nota de voz que espera el respaldo y es un audio de la carpeta de WhatsApp (notarespaldo.js). Nunca otro id. */
 function vvTrozo_(b) {
   var id = String(b.id || ''), desde = Math.max(0, Number(b.desde) || 0);
-  var x = vvFilas_().filter(function (v) { return v.drive === id && v.estado === 'pedido'; })[0];
-  if (!x) return { ok: false, error: 'no hay un pedido abierto con ese archivo' };
+  var x = vvFilas_().filter(function (v) { return v.drive === id && v.estado === 'pedido'; })[0], nota = !x && nrEsperando_(id);
+  if (!x && !nota) return { ok: false, error: 'no hay un pedido abierto con ese archivo' };
   var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'no encuentro el archivo en Drive' }; }
-  if (!vvEnCarpetaDev_(f)) return { ok: false, error: 'el archivo no está en la carpeta de desarrollo' };
+  if (x && !vvEnCarpetaDev_(f)) return { ok: false, error: 'el archivo no está en la carpeta de desarrollo' };
+  if (nota && !nrEnCarpetaWa_(f)) return { ok: false, error: 'no es una nota de voz de la carpeta de WhatsApp' };
   var total = f.getSize(), hasta = Math.min(total, desde + VV_TROZO_) - 1, bytes = null;
   if (desde >= total) return { ok: false, error: 'fuera del archivo' };
   try {

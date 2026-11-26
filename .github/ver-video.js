@@ -43,6 +43,7 @@ function caja() {
     avisoPoner_: (adm, tipo, d) => { avisos.push({ tipo, d }); },
     claude_: (modelo, max, sys, user, t, imgs) => { claude.push({ sys, user, imgs }); return 'Una persona limpia una cocina. Para Spacio AM: sirve para la guía de limpieza.'; },
     CFG: { MODELO_REDACTOR: 'm' },
+    nrEsperando_: () => false, nrEnCarpetaWa_: () => false,   // notas de voz del respaldo: su prueba es .github/nota-respaldo.js
     Utilities: { formatDate: () => '2026-11-18 10:00', base64Decode: s => Buffer.from(s, 'base64'), base64Encode: b => Buffer.from(b).toString('base64'), newBlob: (b, t, n) => ({ b, t, n }) },
     MimeType: { PLAIN_TEXT: 'text/plain' },
     ScriptApp: { getOAuthToken: () => 'tok' },

@@ -583,6 +583,9 @@ jobs:
       - name: Notas de voz, si un modelo de Gemini ya no existe prueba el siguiente y anota cada intento (dobles)
         # 26-nov: la nota de voz de un huésped salió «no se pudo transcribir»; el modelo estaba fijo en gemini-2.0-flash.
         run: node .github/stt-notas.js apps-script
+      - name: Respaldo de notas de voz, si nada en vivo puede, la transcribe «Ver video» en GitHub y entra una sola vez (dobles)
+        # 26-nov: sin llave de Gemini ni de OpenAI y ElevenLabs sin créditos, la nota de un huésped quedó «no se pudo transcribir».
+        run: node .github/nota-respaldo.js apps-script
       - name: Archivos en órbita, 5 interacciones con Alma y luego la Carpeta de archivos (dobles)
         # 18-nov: Juan pidió soltar archivos en la app, verlos orbitar la roca 5 llamadas o chats y luego en una carpeta.
         run: node .github/archivos-orbita.js apps-script

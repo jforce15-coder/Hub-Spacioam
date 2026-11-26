@@ -580,6 +580,9 @@ jobs:
       - name: Archivos en los chats, Alma recibe PDF, Word, Excel y audio en privado y por WhatsApp salen como documento o audio (dobles)
         # 14-nov: Juan intentó agregar archivos en el chat y no los agregaba: el «+» solo aceptaba fotos (#544).
         run: node .github/archivos-chat.js apps-script
+      - name: Notas de voz, si un modelo de Gemini ya no existe prueba el siguiente y anota cada intento (dobles)
+        # 26-nov: la nota de voz de un huésped salió «no se pudo transcribir»; el modelo estaba fijo en gemini-2.0-flash.
+        run: node .github/stt-notas.js apps-script
       - name: Archivos en órbita, 5 interacciones con Alma y luego la Carpeta de archivos (dobles)
         # 18-nov: Juan pidió soltar archivos en la app, verlos orbitar la roca 5 llamadas o chats y luego en una carpeta.
         run: node .github/archivos-orbita.js apps-script

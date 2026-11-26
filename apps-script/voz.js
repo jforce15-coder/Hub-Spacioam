@@ -31,7 +31,11 @@ function vozApi_(e, body) {
     else if (herr === 'enviar_confirmado') out = vozEnviarConfirmado_(body);
     else if (herr === 'a_mano') out = amanoVoz_(body);   // A la mano (amano.js): lo ya preparado, sin modelo
     else if (CLAUDIO_HERR_.indexOf(herr) >= 0) out = claudioHerramienta_(herr, body);   // Hablar con Claudio (claudio.js): solo el principal, por la firma de su conversación
-    else if (herr === 'inicio') { out = vozInicio_(body); vozTraza_(herr, body, { ok: true, found: out._tipo }); delete out._tipo; return json_(out); }
+    else if (herr === 'inicio') {
+      out = vozInicio_(body); VOZ_MS_ = out._pasos || null;   // en qué paso se fue el tiempo (guardia 25-nov-2026)
+      vozTraza_(herr, body, { ok: true, found: out._tipo, error: out._pasos && out._pasos.tope ? 'tope' : '' });
+      delete out._tipo; delete out._pasos; return json_(out);
+    }
     else out = { ok: false, error: 'herramienta desconocida: ' + herr };
     vozTraza_(herr, body, out);
     return json_(out);
@@ -127,8 +131,11 @@ function vozCompetencias_(q) {
   return 'Es del equipo de Spacio AM. Ayúdale con lo operativo de su trabajo; si pide algo financiero o sensible fuera de su rol, dile que lo vea con Juan.';
 }
 
+/* b._pasos (vozInicio_): ahí se anota cuánto tardó cada paso; b._sinEncargo: el inicio lee el encargo él mismo (una vez). */
 function vozLookup_(b) {
+  var pasos = b._pasos || null, tq = Date.now();
   var tel0 = normTel_(b.caller_id || b.system__caller_id || b.telefono || ''), q = vozQuien_(tel0);
+  if (pasos) pasos.quien = Date.now() - tq;
   if (q.tipo === 'juan' || q.tipo === 'equipo' || q.tipo === 'propietario') {
     var equipo = q.tipo !== 'propietario';
     var base = { IMPORTANTE: equipo
@@ -137,7 +144,7 @@ function vozLookup_(b) {
       ok: true, caller_type: q.tipo, team_member: equipo,
       /* A1 (vozficha.js): con un administrador ya identificado, lookup_reservation no va más en esta llamada. */
       NO_LA_VUELVAS_A_LLAMAR: equipo && (q.tipo === 'juan' || vozEsAdminTel_(tel0)) ? 'Es administrador: NUNCA lookup_reservation NI hospitable_router en esta llamada (ni para buscar una reserva o un huésped): lo que pida va completo por secretaria.' : undefined, caller_name: q.nombre || '', caller_role: q.rol || '', identified: true, today: vozHoy_() };
-    try { var enc = encargoAbierto_(tel0); if (enc) base.ENCARGO = encargoInstruccion_(enc); } catch (e) {}
+    if (!b._sinEncargo) { try { var enc = encargoAbierto_(tel0); if (enc) base.ENCARGO = encargoInstruccion_(enc); } catch (e) {} }
     var busca = b.code || b.codigo || b.guest_first_name || b.guest_last_name;
     if (!busca || !equipo) return base;
     var r = vozLookupHuesped_(Object.assign({}, b, { usar_telefono: false }));
@@ -147,8 +154,23 @@ function vozLookup_(b) {
   }
   if (q.tipo === 'familia') return { ok: true, caller_type: 'familia', team_member: false, caller_name: q.nombre, caller_role: q.rol, identified: true, today: vozHoy_(),
     IMPORTANTE: 'NO ES HUÉSPED. Es ' + q.nombre + ' (' + q.rol + '). Ya está identificada por su número: no le pidas reserva ni datos. Trátala como indica QUIÉN LLAMA para caller_type = familia.' };
-  var out = vozLookupHuesped_(b); out.caller_type = q.tipo;
-  try { var enc0 = encargoAbierto_(tel0); if (enc0) { out.ENCARGO = encargoInstruccion_(enc0); } } catch (e) {}
+  /* Un número de registros (VOZ_INTERNOS) no es huésped: por su número no se busca reserva (25-nov-2026: esa búsqueda
+     completa —hoja de reservas, Hola, WhatsApp vinculado— tardó 60 s en el inicio y la llamada no abrió, error 1011).
+     Si da un código o un nombre, se busca esa reserva, sin usar su teléfono. */
+  if (q.tipo === 'registro') {
+    var reg = { ok: true, caller_type: 'registro', team_member: false, identified: true, today: vozHoy_(), found: false, verified: false };
+    if (b.code || b.codigo || b.guest_first_name || b.guest_last_name) {
+      var th0 = Date.now(); reg = vozLookupHuesped_(Object.assign({}, b, { usar_telefono: false })); reg.caller_type = 'registro';
+      if (pasos) pasos.huesped = Date.now() - th0;
+    }
+    if (!b._sinEncargo) { try { var encR = encargoAbierto_(tel0); if (encR) reg.ENCARGO = encargoInstruccion_(encR); } catch (e) {} }
+    return reg;
+  }
+  /* Con el tope del inicio ya gastado en saber quién es, no se busca la reserva: Alma la busca después con lookup_reservation. */
+  if (pasos && pasos.t0 && Date.now() - pasos.t0 > VOZ_INICIO_TOPE_MS_) { pasos.tope = 'quien'; return { ok: true, caller_type: q.tipo, found: false, verified: false, today: vozHoy_() }; }
+  var th = Date.now(), out = vozLookupHuesped_(b); out.caller_type = q.tipo;
+  if (pasos) pasos.huesped = Date.now() - th;
+  if (!b._sinEncargo) { try { var enc0 = encargoAbierto_(tel0); if (enc0) { out.ENCARGO = encargoInstruccion_(enc0); } } catch (e) {} }
   return out;
 }
 
@@ -794,9 +816,21 @@ function vozTurnos_(eag) {
 /* También es el valor por defecto de {{quien_llama}} cuando una llamada llega sin ficha (5-nov: una llamada de la app en
    conferencia entró sin ficha, Alma trató a Juan como a la interesada de la que le hablaba y le inventó «Likin»). */
 var VOZ_DESCONOCIDO_ = 'Número no identificado: puede ser un huésped. Antes de responder, lookup_reservation solo con caller_id: tu PRIMERA acción, apenas la persona diga algo, antes de responder o preguntar nada. Si pregunta si reconoces su número, consúltalo primero con esa herramienta. Mientras no sepas quién es: no ofrezcas propiedades, precios ni pantalla, y si te habla de otra persona («la interesada», «el huésped»), no le hables como si fuera esa persona.';
+/* Tope del webhook de inicio (guardia 25-nov-2026): ElevenLabs espera poco la ficha y, si no llega, la llamada no abre
+   (error 1011). Apps Script no puede cortar una lectura de hoja a la mitad, así que el tope se revisa ENTRE pasos: pasado
+   el tope, lo que falta (reserva, encargo, Jornada, memoria, A la mano, ficha del socio) se salta y se contesta ya con la
+   ficha que haya; si no se sabe quién es, la de número no identificado y Alma busca después con lookup_reservation.
+   Cada paso queda medido en _pasos (ms) y vozApi_ lo guarda en la traza (voz_traza, d). Una llamada que hace Alma
+   (b.saliente) no tiene tope: no la espera ElevenLabs y su encargo es lo que tiene que decir. */
+var VOZ_INICIO_TOPE_MS_ = 8000;
 function vozInicio_(b) {
   var tel = b.caller_id || b.from || b.from_number || '';
-  var r = {}; try { r = vozLookup_({ caller_id: tel }); } catch (e) { r = {}; }
+  var pasos = { t0: Date.now() }, sigue = function (paso) {
+    if (b.saliente || Date.now() - pasos.t0 <= VOZ_INICIO_TOPE_MS_) return true;
+    if (!pasos.tope) pasos.tope = paso; return false;
+  };
+  var mide = function (k, fn) { var t = Date.now(); try { return fn(); } finally { pasos[k] = (pasos[k] || 0) + Date.now() - t; } };
+  var r = {}; try { r = vozLookup_({ caller_id: tel, _pasos: b.saliente ? null : pasos, _sinEncargo: true }); } catch (e) { r = {}; }
   var tipo = r.caller_type || 'externo', ficha = VOZ_DESCONOCIDO_, saludo = '';
   var nom = function (n) { return String(n || '').trim().split(/\s+/)[0]; };
   if (tipo === 'juan' || tipo === 'equipo') {
@@ -812,7 +846,7 @@ function vozInicio_(b) {
     saludo = '¡Hola' + (r.caller_name ? ', ' + r.caller_name : '') + '! Soy Alma, la asistente de Juan. ¿En qué te ayudo?';
   } else if (tipo === 'propietario') {
     ficha = 'Es un socio o propietario de Spacio AM. Trátalo como indica QUIÉN LLAMA para caller_type = propietario.' + VOZ_YA_IDENTIFICADO_;
-    try { var fsV = fichaVozBloque_(tel); if (fsV) ficha += ' ' + fsV; } catch (e) { console.error('fichaVozBloque_: ' + e); }   // lo que contó y el detalle por retomar (#522)
+    if (sigue('socio')) { try { var fsV = mide('socio', function () { return fichaVozBloque_(tel); }); if (fsV) ficha += ' ' + fsV; } catch (e) { console.error('fichaVozBloque_: ' + e); } }   // lo que contó y el detalle por retomar (#522)
   } else if (r.verified && r.code) {
     ficha = 'Huésped con reserva YA VALIDADA por su número (no le pidas nombre, apellido ni fecha): ' + r.guest_name + '. Propiedad: ' + r.property + '. Entrada ' + r.check_in + ', salida ' + r.check_out + '. Hoy ' + r.today + ' (' + r.stay + '). Registro de llegada: ' + r.form_status + '. code = ' + r.code + ' (úsalo en property_info).' + (r.momento ? ' Momento: ' + r.momento : '') + VOZ_YA_IDENTIFICADO_;
     saludo = '¡Hola' + (nom(r.guest_name) ? ' ' + nom(r.guest_name) : '') + '! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';
@@ -821,22 +855,26 @@ function vozInicio_(b) {
      lugar del contexto de 60 min. Alma no abre retomando (Juan, 25-nov-2026: primero escucha y atiende); si volvió a
      hablar enseguida, no se presenta otra vez. Sin la Jornada (JORNADA_ON = 0), el contexto reciente de siempre.
      b.saliente: la llamada la hace Alma. */
-  if ((tipo === 'juan' || tipo === 'equipo') && !b.saliente) {
+  if ((tipo === 'juan' || tipo === 'equipo') && !b.saliente && sigue('jornada')) {
+    var t1 = Date.now();
     try {
       var admI = adminPorTel_(tel) || (tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] : null);
       var jf = admI && typeof jornadaFicha_ === 'function' ? jornadaFicha_(admI, { canal: 'llamada' }) : null;
       var cr = admI && !jf ? contextoReciente_(admI) : null;
       if (jf) { ficha += jf.texto; jornadaMarcar_(admI, b.app ? 'app' : 'llamada', jf); }
       else if (cr) ficha += '\n\n' + cr.bloque;
-      if (admI) ficha += mfBloque_(admI);   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
-      if (admI && typeof amanoFicha_ === 'function') { try { ficha += amanoFicha_(admI); } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
+      pasos.jornada = Date.now() - t1;
+      if (admI && sigue('memoria')) ficha += mide('memoria', function () { return mfBloque_(admI); });   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
+      if (admI && typeof amanoFicha_ === 'function' && sigue('amano')) { try { ficha += mide('amano', function () { return amanoFicha_(admI); }); } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
     } catch (e) { console.error('contextoReciente_: ' + e); }
   }
-  try { var encI = encargoAbierto_(tel); if (encI) { ficha += '\n\nENCARGO PENDIENTE PARA ESTA LLAMADA: ' + encargoInstruccion_(encI); saludo = '¡Hola' + (r.caller_name ? ' ' + r.caller_name : '') + '! Te saluda Alma, de Spacio A eme… Gracias por llamar.'; } } catch (e) {}
+  /* El encargo se lee una sola vez por llamada: aquí (vozLookup_ ya no lo lee con _sinEncargo). */
+  if (sigue('encargo')) try { var encI = mide('encargo', function () { return encargoAbierto_(tel); }); if (encI) { ficha += '\n\nENCARGO PENDIENTE PARA ESTA LLAMADA: ' + encargoInstruccion_(encI); saludo = '¡Hola' + (r.caller_name ? ' ' + r.caller_name : '') + '! Te saluda Alma, de Spacio A eme… Gracias por llamar.'; } } catch (e) {}
   /* Marca del principal (vozproteccion.js): el código solo si el Hub, por el número, sabe que es el administrador principal. */
   var admM = null; if (tipo === 'juan' || tipo === 'equipo') { try { admM = adminPorTel_(tel) || (tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] : null); } catch (e) {} }
   var out = { type: 'conversation_initiation_client_data', dynamic_variables: { quien_llama: ficha, marca_principal: vozMarcaPara_(admM) }, _tipo: tipo };
   if (saludo) out.conversation_config_override = { agent: { first_message: saludo } };
+  pasos.total = Date.now() - pasos.t0; delete pasos.t0; out._pasos = pasos;
   return out;
 }
 
@@ -1343,7 +1381,7 @@ function vozLlamar_(tel, motivo) {
   }
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY'), agente = p.getProperty('ELEVENLABS_AGENT_ID'), phone = vozPhoneId_();
   if (!phone) return { ok: false, error: 'No encontré el número de WhatsApp en ElevenLabs (ELEVENLABS_PHONE_ID).' };
-  var ini = {}; try { ini = vozInicio_({ caller_id: tel, saliente: true }); delete ini._tipo; } catch (e) {}
+  var ini = {}; try { ini = vozInicio_({ caller_id: tel, saliente: true }); delete ini._tipo; delete ini._pasos; } catch (e) {}
   if (motivo) { ini.dynamic_variables = ini.dynamic_variables || {}; ini.dynamic_variables.quien_llama = (ini.dynamic_variables.quien_llama || '') + '\n\nESTA LLAMADA LA HACES TÚ (saliente). Motivo: ' + motivo; }
   var r = uf_('https://api.elevenlabs.io/v1/convai/sip-trunk/outbound-call', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'xi-api-key': key },
     payload: JSON.stringify({ agent_id: agente, agent_phone_number_id: phone, to_number: '+' + tel, conversation_initiation_client_data: ini }) });

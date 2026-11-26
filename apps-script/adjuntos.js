@@ -177,8 +177,18 @@ function almaArchivo_(ses, b) {
      · Al salir, lo del chat con Alma se copia a la carpeta de adjuntos con enlace, como adjSubir_ (el original sigue
        privado), y sale por adjEnviarWa_ con el texto como pie. Si no sale, la copia se borra.
      · Por Hospitable solo salen fotos (adjEnviarHosp_); un PDF a una reserva de Airbnb o Booking va por WhatsApp.
-   Prueba con dobles (sin Meta ni Drive): .github/alma-archivos.js. */
+   Prueba con dobles (sin Meta ni Drive): .github/alma-archivos.js.
+
+   DEL DRIVE DEL HUB (Juan, 26-nov-2026, pc1795732181255: Alma le dijo «no puedo enviar archivos de Drive directamente a
+   huéspedes por WhatsApp» y él contestó «Sí, menciónale a Claudio que no puedes»). Cuando lo pide el administrador
+   principal, la misma puerta acepta también cualquier archivo que el Hub abre en su Drive (el que encuentra buscar_todo,
+   los de la órbita, la Carpeta de archivos o la Biblioteca): de = «drive». Los demás siguen solo con lo del chat. Un Google
+   Docs, Slides o Sheets sale como PDF (adjAlmaPdfNativo_). Lo demás no cambia: borrador primero, sale con su sí en un
+   mensaje nuevo y lo que sale es una copia con enlace en la carpeta de adjuntos (el original no se toca ni se comparte). */
 var ADJ_ALMA_FUERA_ = 'Solo mando archivos que Juan soltó en el Chat con Alma (o del «+» de la bandeja); ese no es uno de ellos.';
+var ADJ_ALMA_NATIVOS_ = { 'application/vnd.google-apps.document': 1, 'application/vnd.google-apps.presentation': 1, 'application/vnd.google-apps.spreadsheet': 1 };
+/* Pura: el nombre con el que sale un Google Docs/Slides/Sheets convertido: «Guía Likin» → «Guía Likin.pdf». */
+function adjAlmaPdfNombre_(n) { n = String(n || 'archivo').replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim().slice(0, 90) || 'archivo'; return /\.pdf$/i.test(n) ? n : n + '.pdf'; }
 
 /* Pura: «id1, id2» o [id | { id }] → los ids, sin vacíos ni repetidos. */
 function adjAlmaIds_(v) {
@@ -199,22 +209,26 @@ function adjAlmaLeer_(v, adm) {
     var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'Ya no encuentro ese archivo en el Drive del Hub. Pídele a Juan que lo suelte otra vez en el chat.' }; }
     var de = '', ps = f.getParents();
     while (ps.hasNext() && !de) { var pid = ps.next().getId(); de = pid === alma ? 'alma' : pid === adj ? 'adj' : ''; }
-    if (!de || (f.isTrashed && f.isTrashed())) return { ok: false, error: ADJ_ALMA_FUERA_ };
+    if (f.isTrashed && f.isTrashed()) return { ok: false, error: ADJ_ALMA_FUERA_ };
+    if (!de && adm && adm.principal) de = 'drive';   // el principal: también lo demás del Drive del Hub (arriba)
+    if (!de) return { ok: false, error: ADJ_ALMA_FUERA_ };
     if (de === 'alma' && adm && !adm.principal && String(f.getDescription() || '').toLowerCase().indexOf(String(adm.email || '-').toLowerCase()) < 0) return { ok: false, error: 'Ese archivo lo subió otra persona al chat con Alma: solo mando lo que tú me pasaste.' };
-    var mime = String(f.getMimeType() || '').toLowerCase(); if (mime === 'audio/x-m4a') mime = 'audio/mp4';
+    var mime = String(f.getMimeType() || '').toLowerCase(), nombre = f.getName(), pdf = false; if (mime === 'audio/x-m4a') mime = 'audio/mp4';
+    if (de === 'drive' && ADJ_ALMA_NATIVOS_[mime]) { mime = 'application/pdf'; nombre = adjAlmaPdfNombre_(nombre); pdf = true; }   // Docs/Slides/Sheets: sale en PDF
     if (!ADJ_MIME_[mime]) return { ok: false, error: '«' + f.getName() + '» no se puede mandar por WhatsApp. ' + ADJ_TIPOS_TXT_ };
-    items.push({ id: id, nombre: f.getName(), mime: mime, tipo: ADJ_MIME_[mime], archivo: f, de: de });
+    items.push({ id: id, nombre: nombre, mime: mime, tipo: ADJ_MIME_[mime], archivo: f, de: de, pdf: pdf || undefined });
   }
   return { ok: true, items: items };
 }
-/* Al enviar: lo de la carpeta privada se copia a la de adjuntos con enlace (como adjSubir_). → { ids, copias }. */
+/* Al enviar: lo de la carpeta privada o del Drive del Hub se copia a la de adjuntos con enlace (como adjSubir_); un Google
+   Docs/Slides/Sheets se copia ya en PDF. El original no se toca. → { ids, copias }. */
 function adjAlmaPreparar_(items) {
   var dest = adjCarpeta_(), ids = [], copias = [];
   (items || []).forEach(function (x) {
     if (x.de === 'adj') { ids.push(x.id); return; }
-    var c = x.archivo.makeCopy(x.nombre, dest);
+    var c = x.pdf ? dest.createFile(x.archivo.getAs('application/pdf').setName(x.nombre)) : x.archivo.makeCopy(x.nombre, dest);
     try { c.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('adjAlmaPreparar_ compartir: ' + e); }
-    try { c.setDescription('Copia de un archivo del chat con Alma para mandarlo por WhatsApp · ' + new Date().toISOString()); } catch (e) {}
+    try { c.setDescription('Copia de un archivo ' + (x.de === 'drive' ? 'del Drive del Hub' : 'del chat con Alma') + ' para mandarlo por WhatsApp · ' + new Date().toISOString()); } catch (e) {}
     ids.push(c.getId()); copias.push(c);
   });
   return { ids: ids, copias: copias };

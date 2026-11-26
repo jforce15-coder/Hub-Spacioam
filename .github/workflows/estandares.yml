@@ -204,11 +204,9 @@ jobs:
         # veredicto «peor» sale en rojo y nadie lo une (unir.js no une en «fallo»).
         run: node .github/gasto-calidad.js apps-script
 
-      - name: El PR trae evidencia (aviso)
-        run: |
-          if ! printf '%s' "$CUERPO" | grep -qiE '^##+ *(evidencia|prueba)'; then
-            echo "::warning::El PR no tiene la sección «Evidencia» (antes y después). Ver .github/pull_request_template.md."
-          fi
+      - name: El PR sigue la plantilla, con evidencia y «Cómo probarlo» en pasos numerados que dicen «Debería…» (aviso)
+        # 26-nov-2026: lo mismo que revisa /verify (.claude/skills/verify) antes de abrir el PR; aquí solo avisa.
+        run: CUERPO="$CUERPO" node .github/pr-cuerpo.js
 
       - name: Plantilla para socios, con dobles de la API de Meta (crear, aprobada, pasada a Marketing)
         run: node .github/socio-plantilla.js apps-script

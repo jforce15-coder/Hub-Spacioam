@@ -374,7 +374,8 @@ function temaElegir_(adm, texto, o) {
   var acuse = temaAcuse_(texto), apto = function (t) { return acuse || !temaEsperaEnvio_(t); };
   var nuevo = function () { return pedido ? con({ nuevo: true, por: 'nuevo', titulo: temaTitulo_(texto), apartamento: temaAptoEnTexto_(texto) }) : con({}); };
   if (!vivos.length) return nuevo();
-  var j = (vivos.length > 1 || pedido) ? temaJev_(texto, vivos.slice(0, TEMA_JEV_MAX_)) : { ok: false, error: 'un solo tema y no es un pedido' };
+  /* En la voz con plazo, sin Jev (1-1,8 s por internet): sigue como cuando Jev duda (vozcontactos.js, guardia 26-nov-2026). */
+  var j = !(vivos.length > 1 || pedido) ? { ok: false, error: 'un solo tema y no es un pedido' } : typeof vcTemaSinJev_ === 'function' && vcTemaSinJev_() ? { ok: false, error: 'voz: sin Jev' } : temaJev_(texto, vivos.slice(0, TEMA_JEV_MAX_));
   var conJev = function (r) { r.jev = j; return r; };
   if (j.ok && j.confianza >= JEV_UMBRAL_) return conJev(j.choice === 'nuevo' ? nuevo() : con({ id: j.choice, por: 'jev' }));
   /* Con duda, Alma elige (Juan, 16-nov: «ejecuta, no esperes»). Una consulta pura no se pega a otro tema. */

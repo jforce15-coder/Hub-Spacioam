@@ -649,21 +649,22 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'buscar_todo': return buscarTodo_(adm, inp);   // buscartodo.js: Drive, correo, chat y datos (solo el principal)
     case 'buscar_en_mi_chat': return chatBuscar_(adm, inp);   // chatbuscar.js: solo el chat de quien habla
     case 'buscar_contacto': {
-      var fichas = contactoBuscar_(inp.texto);
+      var vcM = typeof vcMedir_ === 'function' ? vcMedir_ : function (k, fn) { return fn(); };   // en voz, cada parte en voz_traza d.bc (vozcontactos.js)
+      var fichas = vcM('fichas', function () { return contactoBuscar_(inp.texto); });
       if (!fichas.length && normTel_(inp.texto) && String(inp.texto).replace(/\D/g, '').length >= 8) { try { var nueva = contactoClasificar_(normTel_(inp.texto), '', true); if (nueva) fichas = [nueva]; } catch (e) {} }
       /* También quien le escribió a Alma o le contestó en 30 días (relevo.js): un contacto personal no tiene ficha (4-nov, Gustavo Peña). */
-      var recientes = []; try { recientes = contactoRecientes_(inp.texto, 30).filter(function (r) { return !fichas.some(function (o) { return fin8_(o.tel) === fin8_(r.numero); }); }); } catch (e) { console.error('contactoRecientes_: ' + e); }
+      var recientes = []; try { recientes = vcM('recientes', function () { return contactoRecientes_(inp.texto, 30); }).filter(function (r) { return !fichas.some(function (o) { return fin8_(o.tel) === fin8_(r.numero); }); }); } catch (e) { console.error('contactoRecientes_: ' + e); }
       /* «el socio de Narama 633» o solo «Narama 633»: quién es según Mi y su número (sociosmi.js). */
-      var sB = null; try { sB = socioDelApartamento_(inp.texto); } catch (e) { console.error('socioDelApartamento_: ' + e); }
+      var sB = null; try { sB = vcM('socio', function () { return socioDelApartamento_(inp.texto); }); } catch (e) { console.error('socioDelApartamento_: ' + e); }
       /* Con su número, lo que de verdad pasó por WhatsApp: «¿le llegó?», «¿le mandamos el mensaje al socio de…?» (entrega.js). */
-      var sociosB = sB && sB.socios ? sB.socios.map(function (x) { var st = null; if (x.tel) { try { st = waEstadoContacto_(x.tel); } catch (e) {} }
+      var sociosB = sB && sB.socios ? sB.socios.map(function (x) { var st = null; if (x.tel) { try { st = vcM('estado', function () { return waEstadoContacto_(x.tel); }); } catch (e) {} }
         return { nombre: x.nombre || x.email, numero: x.tel ? '+' + x.tel : 'sin número (pídeselo a Juan una vez y va en numero con propiedad)', de_donde: x.fuente || 'Mi (sin teléfono)', propiedad: sB.propiedad, whatsapp: st ? st.resumen : undefined }; }) : sB && sB.opciones ? [{ opciones: sB.opciones }] : undefined;
       try { tvCandidataContacto_(adm, fichas, sB); } catch (e) { console.error('tvCandidataContacto_: ' + e); }   // UN socio: su tablero en la llamada (tarjeta.js, #508 Fase 2)
       if (!fichas.length && !recientes.length && !sociosB) return { error: 'No tengo ficha de «' + inp.texto + '» ni le he escrito en los últimos 30 días. Si tienes su número, búscalo con el número.' };
       return { socios_del_apartamento: sociosB, recientes: recientes.length ? recientes : undefined, contactos: fichas.slice(0, 3).map(function (o, i) {
-        var st = null; if (i === 0) { try { st = waEstadoContacto_(o.tel); } catch (e) {} }   // el estado real de lo último que se le mandó (entrega.js)
+        var st = null; if (i === 0) { try { st = vcM('estado', function () { return waEstadoContacto_(o.tel); }); } catch (e) {} }   // el estado real de lo último que se le mandó (entrega.js)
         var r = { nombre: o.nombre, numero: '+' + o.tel, tipo: CONTACTO_TIPOS_[o.tipo] || o.tipo, rol: o.rol, empresa: o.empresa, propiedades: o.propiedades, estado: o.estado, resumen: o.resumen, actualizado: String(o.actualizado).slice(0, 10), entrega_ultimo_mensaje: st ? st.resumen : waEntregaTexto_(o.tel) };
-        if (i === 0) r.historial = contactoHistorial_(o.tel, 40).map(function (m) { return m.ts.slice(0, 16).replace('T', ' ') + ' · ' + m.de + ': ' + m.texto.replace(/\s+/g, ' ').slice(0, 300); });
+        if (i === 0) r.historial = vcM('historial', function () { return contactoHistorial_(o.tel, 40); }).map(function (m) { return m.ts.slice(0, 16).replace('T', ' ') + ' · ' + m.de + ': ' + m.texto.replace(/\s+/g, ' ').slice(0, 300); });
         return r;
       }) };
     }

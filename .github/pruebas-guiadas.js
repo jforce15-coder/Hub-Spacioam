@@ -6,6 +6,7 @@
    3. la prueba guiada: empezar, cada paso (con un toque o con lo que oyó la voz), salir a medias y seguir donde quedó;
    4. al terminar: el registro junta solo las trazas de su ventana; todo «funcionó» la cierra sola («Probadas hoy»); un «no»
       o «algo raro» nunca la cierra y va a Claudio con el registro SOLO en lo privado (en lo público, el resumen sin notas);
+      si todo funcionó, NO va a Claudio (Juan, 26-nov-2026: «A»);
    5. lo que oye: «funcionó», «no», «algo raro» y lo que dijo después;
    6. el Modo calle: «Alma, hagamos una prueba» elige una que no pide mirar la pantalla, va con la voz local (sin audio de
       ElevenLabs) y calleVoz no le pide audio;
@@ -123,7 +124,9 @@ ok(/var instruccion = cuerpo \+ \(pantalla \? '\\n\\n' \+ pantalla : ''\) \+ \(p
 e = API('empezar', { id: REG });
 API('paso', { prueba_id: e.prueba.id, i: 0, respuesta: 'funciono' });
 API('paso', { prueba_id: e.prueba.id, i: 1, dicho: 'sí funcionó' });
+pedidos = [];
 t = API('terminar', { prueba_id: e.prueba.id });
+ok(t.ok && pedidos.length === 0 && t.claudio === null && R('pruebaLeer_("' + e.prueba.id + '")').claudio === 'no va: todo funcionó', '4 · todo «funcionó»: el registro NO va a Claudio (solo cuando falla)');
 const P4 = R('pendientesTodo_(S_, "")').pruebas;
 ok(t.ok && t.cerrada && !P4.lista.some(x => x.proyecto_id === REG) && P4.probadas.some(x => x.proyecto_id === REG && x.linea === 'Funcionó · cerrada sola'), '4 · todo «funcionó»: se cierra sola y pasa a «Probadas hoy»');
 ctx.B_ = { quien_espera: 'Juan' }; const lis = R('regListarRobot_(B_)');

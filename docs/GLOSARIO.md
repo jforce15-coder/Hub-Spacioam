@@ -71,6 +71,10 @@ Si la respuesta rápida ya probó el modelo y pasó, la secretaria **no lo repit
 pasó por «lenta» o «tiempo»). Cada turno de la voz local deja sus tramos en `voz_traza` (`calle`, `calle_rapida`), y la
 **llegada** (lo que tarda el pedido en llegar al Hub, fuera de doPost: 3 s, o lo aprendido con `t_envio`) cuenta en el plazo
 de 15 s. `apps-script/vozsecretaria.js`.
+En un turno de voz, la secretaria tiene **tope**: buscar_reservas pregunta en vivo a Hospitable solo 3,5 s y para las 3
+primeras (las demás, con el estado de la hoja), ver_conversacion usa la **copia** si la bandeja no vio nada nuevo, y la
+adaptación sale de su copia y se cuenta en la próxima pasada. `voz_traza` desglosa el **resto** (`resto_det`: prep, jev, uso,
+cierre, receta, post y otro). `apps-script/vozlocaltope.js`.
 Evitar: «modo rápido», «streaming».
 **Voz local conversacional** (24-nov-2026; Juan: «con la voz local estamos usando la voz del iPhone y por eso se escucha
 completamente robótica»): la voz local de Alma, Claudio y Maricarmen es siempre una **voz neural** del teléfono: la voz gratis

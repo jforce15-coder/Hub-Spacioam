@@ -12,6 +12,8 @@
 #
 # Lo lanza el Hub (repository_dispatch «ver-video» con {id, url | drive}) o una sesión de Claude (workflow_dispatch con el
 # id que da el robot «ver_video»).
+# Respaldo de las notas de voz (Juan, 26-nov-2026, «A»; apps-script/notarespaldo.js): con tipo «nota» (id nv…) solo trae
+# el audio de la carpeta de WhatsApp por trozos del Hub, lo transcribe y le devuelve el texto. Tampoco lo imprime.
 name: Ver video
 
 on:
@@ -27,6 +29,9 @@ on:
         required: false
       drive:
         description: 'Id del archivo en la carpeta de Drive de desarrollo'
+        required: false
+      tipo:
+        description: 'nota = una nota de voz de WhatsApp que solo se transcribe (respaldo)'
         required: false
 
 permissions:
@@ -61,12 +66,14 @@ jobs:
           VV_ID: ${{ github.event.client_payload.id || github.event.inputs.id }}
           VV_URL: ${{ github.event.client_payload.url || github.event.inputs.url }}
           VV_DRIVE: ${{ github.event.client_payload.drive || github.event.inputs.drive }}
+          VV_TIPO: ${{ github.event.client_payload.tipo || github.event.inputs.tipo }}
           VV_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
           VV_COOKIES: ${{ secrets.VER_VIDEO_COOKIES }}
           VV_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
         run: |
           if [ -z "$VV_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY: no hay cómo entregarle el resultado al Hub."; exit 1; fi
-          if ! printf '%s' "$VV_ID" | grep -Eq '^vv[0-9]{6,20}$'; then echo "::error::Id de pedido inválido."; exit 1; fi
+          if ! printf '%s' "$VV_ID" | grep -Eq '^(vv|nv)[0-9]{6,20}$'; then echo "::error::Id de pedido inválido."; exit 1; fi
+          if [ -n "$VV_TIPO" ] && [ "$VV_TIPO" != "nota" ]; then echo "::error::Tipo de pedido inválido."; exit 1; fi
           python .github/ver-video/ver_video.py
       - name: Limpiar
         if: always()

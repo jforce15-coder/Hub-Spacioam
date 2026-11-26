@@ -811,6 +811,7 @@ function procesarCola() {
   cupoFuncion_('procesarColaNucleo_'); try { procesarColaNucleo_(); } catch (e) { console.error('procesarColaNucleo_: ' + e); }
   cupoFuncion_('usoLuegoVolcar_'); try { usoLuegoVolcar_(); } catch (e) { console.error('usoLuegoVolcar_: ' + e); }   // el uso de la IA de la voz rápida, a la hoja (vozfluida.js)
   cupoFuncion_('opWaProcesar_'); try { opWaProcesar_(); } catch (e) { console.error('opWaProcesar_: ' + e); }   // respaldo si el disparador de 20 s no corrió
+  cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
   cupoFuncion_('earlyRevisar_'); try { earlyRevisar_(); } catch (e) { console.error('earlyRevisar_: ' + e); }   // early check-in: revisión de las 21:15 (early.js)
@@ -4795,17 +4796,24 @@ function waWebhook_(body) {
   }));
   return ok_('wa');   // siempre 200: Meta reintenta si no
 }
-function waEntrante_(m, nombre) {
+/* o.nota = { texto }: la misma nota de voz que vuelve del respaldo (notarespaldo.js) con su texto (o '' si no se pudo).
+   Entra por aquí como si se hubiera transcrito al instante; lo de antes de leer el mensaje (repetido, plantilla, extensión,
+   decisión) ya corrió cuando llegó y no se repite. */
+function waEntrante_(m, nombre, o) {
+  const nota = o && o.nota;
   const wa = s_(m.from).replace(/\D/g, ''); if (!wa || !m.id) return;
-  const cache = CacheService.getScriptCache(); if (cache.get('wa_' + m.id)) return; cache.put('wa_' + m.id, '1', 21600);
+  const cache = CacheService.getScriptCache();
+  if (!nota) { if (cache.get('wa_' + m.id)) return; cache.put('wa_' + m.id, '1', 21600); }
   /* Respondió a la plantilla de primer contacto: sale el mensaje guardado. Con lo que escribió, para que, si pide algo, su
      mensaje siga siendo el turno que Alma contesta (contacto.js). */
-  const textoSoltar = m.type === 'text' ? s_(m.text && m.text.body) : m.type === 'button' ? s_(m.button && m.button.text) : '[' + s_(m.type) + ']';
-  try { waPendienteSoltar_(wa, { texto: textoSoltar, ts: m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : '' }); } catch (e) { console.error('waPendienteSoltar_: ' + e); }
-  /* Un administrador responde con el código nuevo de una extensión (codigoextension.js): va al huésped, no a un caso. */
-  try { if (extensionWaEntrante_(m, wa)) return; } catch (e) { console.error('extensionWaEntrante_: ' + e); }
-  /* El responsable toca un botón de una decisión del equipo (A/B/C, Deshacer, Editar en el Hub) o escribe otra respuesta (decisiones.js). */
-  try { if (decisionWaEntrante_(m, wa, m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : '')) return; } catch (e) { console.error('decisionWaEntrante_: ' + e); }
+  if (!nota) {
+    const textoSoltar = m.type === 'text' ? s_(m.text && m.text.body) : m.type === 'button' ? s_(m.button && m.button.text) : '[' + s_(m.type) + ']';
+    try { waPendienteSoltar_(wa, { texto: textoSoltar, ts: m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : '' }); } catch (e) { console.error('waPendienteSoltar_: ' + e); }
+    /* Un administrador responde con el código nuevo de una extensión (codigoextension.js): va al huésped, no a un caso. */
+    try { if (extensionWaEntrante_(m, wa)) return; } catch (e) { console.error('extensionWaEntrante_: ' + e); }
+    /* El responsable toca un botón de una decisión del equipo (A/B/C, Deshacer, Editar en el Hub) o escribe otra respuesta (decisiones.js). */
+    try { if (decisionWaEntrante_(m, wa, m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : '')) return; } catch (e) { console.error('decisionWaEntrante_: ' + e); }
+  }
   const T = { image: '[envió una imagen]', audio: '[envió una nota de voz]', video: '[envió un video]', document: '[envió un documento]', sticker: '[sticker]', contacts: '[compartió un contacto]', reaction: '', unsupported: '[Mensaje que WhatsApp no deja leer aquí: suele ser un código de verificación o un mensaje con botones. Ábrelo en el teléfono]', system: '[aviso de WhatsApp: cambio de número o de cuenta]', order: '[envió un pedido del catálogo]', request_welcome: '[abrió el chat]' };
   let texto = '';
   if (m.type === 'text') texto = s_(m.text && m.text.body);
@@ -4829,9 +4837,12 @@ function waEntrante_(m, nombre) {
         texto = (cap ? cap + '\n' : '') + '[envió una foto' + (desc ? ': ' + desc : '') + ']';
       }
     } else if (m.type === 'audio') {
-      const f = waMedia_(m.audio.id, nombre || wa, true);
-      const tr = f ? transcribir_(f.blob) : '';
+      const f = nota ? null : waMedia_(m.audio.id, nombre || wa, true);
+      const tr = nota ? s_(nota.texto) : f ? transcribir_(f.blob) : '';
       if (f && f.url) media.push(f.url);
+      /* Ninguna vía en vivo pudo y la nota quedó en Drive: el respaldo de GitHub la transcribe y vuelve a entrar por aquí
+         (notarespaldo.js; Juan, 26-nov-2026, «A»). Si no se pudo lanzar, sigue como siempre. */
+      if (!tr && !nota && f && f.id && nrLanzar_(m, nombre, f.id)) return;
       texto = tr ? '[nota de voz] ' + tr : '[envió una nota de voz · no se pudo transcribir; hay que escucharla en WhatsApp]';
     } else if (m.type === 'document') {
       const f = waMedia_(m.document.id, s_(m.document.filename) || nombre || wa);
@@ -4917,7 +4928,7 @@ function waMedia_(mediaId, etiqueta, soloBlob) {
   const mime = String(mj.mime_type || bin.getHeaders()['Content-Type'] || 'application/octet-stream').split(';')[0];
   const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/amr': 'amr', 'application/pdf': 'pdf' })[mime] || 'bin';
   const blob = bin.getBlob().setContentType(mime).setName(Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd-HHmmss') + ' · ' + String(etiqueta || '').slice(0, 40) + '.' + ext);
-  let url = '', ver = '';
+  let url = '', ver = '', id = '';
   try {
     const props = PropertiesService.getScriptProperties();
     let carpeta = null, cid = props.getProperty('WA_CARPETA');
@@ -4926,9 +4937,9 @@ function waMedia_(mediaId, etiqueta, soloBlob) {
     const f = carpeta.createFile(blob);
     try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('waMedia_ compartir: ' + e); }   // ALMA la lee igual con DriveApp
     url = /^image\//.test(mime) ? 'https://drive.google.com/thumbnail?id=' + f.getId() + '&sz=w1200' : '';
-    ver = 'https://drive.google.com/file/d/' + f.getId() + '/view';
+    ver = 'https://drive.google.com/file/d/' + f.getId() + '/view'; id = f.getId();
   } catch (e) { console.error('waMedia_ drive: ' + e); if (!soloBlob) return null; }
-  return { url: url, ver: ver, mime: mime, blob: blob };
+  return { url: url, ver: ver, id: id, mime: mime, blob: blob };
 }
 /* La foto en memoria (cuando no quedó en Drive), para que ALMA la vea igual. Hasta 4,5 MB. */
 function fotoDataUrl_(blob) {
@@ -5028,10 +5039,7 @@ function transcribirDiag_(blob) {
 /* Robot stt_probar: vuelve a transcribir las últimas notas de voz guardadas en la carpeta de WhatsApp (WA_CARPETA) y dice
    qué vía funcionó y por qué no las otras. No envía nada a nadie. El texto vuelve solo al robot (nunca al repo). */
 function sttProbar_(n) {
-  var cid = PropertiesService.getScriptProperties().getProperty('WA_CARPETA'); if (!cid) return { ok: false, error: 'sin WA_CARPETA' };
-  var it = DriveApp.getFolderById(cid).getFiles(), audios = [];
-  while (it.hasNext()) { var f = it.next(); if (/^audio\//.test(String(f.getMimeType()))) audios.push(f); }
-  audios.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  var audios = waNotasGuardadas_(); if (!audios) return { ok: false, error: 'sin WA_CARPETA' };
   return { ok: true, total: audios.length, notas: audios.slice(0, Math.max(1, Math.min(3, Number(n) || 1))).map(function (f) {
     var d = transcribirDiag_(f.getBlob());
     return { creada: f.getDateCreated().toISOString(), mime: f.getMimeType(), kb: Math.round(f.getSize() / 1024), ok: !!d.texto, texto: d.texto.slice(0, 600), intentos: d.intentos };
@@ -5987,6 +5995,7 @@ function dsBotApi_(body) {
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)
+      case 'stt_respaldo': case 'stt_respaldo_estado': return json_(nrRobot_(body));   // manda notas guardadas por el respaldo de GitHub y lee su texto, sin entrarlas a ninguna conversación (notarespaldo.js)
       case 'calendario_estado': return json_(calendarioEstado_());
       case 'calendario_fijar': return json_(calendarioFijar_(body.calendario));   // guarda CALENDARIO_JUAN si la cuenta del Hub lo ve (calendario.js)   // a qué calendario y con qué cuenta escribe Alma (calendario.js)
       case 'op_rango': { const n0 = Math.min(400, Number(body.n) || 80); return json_({ ok: true, filas: opFilas_('', n0).filter(m => !body.desde || String(m.ts) >= String(body.desde)).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: String(m.texto).slice(0, 600), tarjeta: m.tarjeta || '', acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) }); }

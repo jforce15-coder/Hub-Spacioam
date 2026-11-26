@@ -10,7 +10,10 @@ Corre en el workflow «Ver video» (.github/workflows/ver-video.yml), nunca en e
 El repo es público: este script nunca imprime la transcripción, la descripción ni la llave; los registros solo dicen
 el paso y el tamaño. Nada de lo que trae queda en el repo ni como artefacto (los artefactos de un repo público se ven).
 
-Uso: ver_video.py  (todo llega por variables de entorno: VV_ID, VV_URL, VV_DRIVE, VV_LLAVE, VV_HUB, VV_COOKIES)
+Con VV_TIPO=nota (respaldo de las notas de voz, apps-script/notarespaldo.js) solo trae el audio de la carpeta de WhatsApp
+por trozos del Hub, lo transcribe y le devuelve el texto (verVideo «nota»); sin fotos, y tampoco lo imprime.
+
+Uso: ver_video.py  (todo llega por variables de entorno: VV_ID, VV_URL, VV_DRIVE, VV_TIPO, VV_LLAVE, VV_HUB, VV_COOKIES)
      ver_video.py --solo-procesar <video> <carpeta>   (prueba local: solo fotos y transcripción, sin red)
 """
 import base64
@@ -176,8 +179,49 @@ def traer_red(url, carpeta):
     return videos[0], meta
 
 
+def entregar(cuerpo, espera=300):
+    """Al Hub; si su candado estaba ocupado, lo intenta otra vez (3 veces, 20 s entre una y otra)."""
+    for intento in range(3):
+        r = hub(cuerpo, espera)
+        if r.get('error') != 'ocupado':
+            return r
+        time.sleep(20)
+    return r
+
+
+def nota(vid, drive):
+    """Respaldo de una nota de voz: el audio por trozos del Hub → texto → al Hub. Nunca imprime el texto."""
+    carpeta = os.path.abspath('vv/trabajo')
+    os.makedirs(carpeta, exist_ok=True)
+    base = {'verVideo': 'nota', 'llave': os.environ['VV_LLAVE'], 'id': vid}
+    try:
+        if not drive:
+            raise RuntimeError('falta el archivo de la nota')
+        audio = os.path.join(carpeta, 'nota.bin')
+        traer_drive(drive, audio)
+        log('Nota: %d KB' % (os.path.getsize(audio) // 1024))
+        dur, _, _, con_audio = sondear(audio)
+        if dur > MAX_SEG:
+            raise RuntimeError('la nota dura %d min; el tope es %d min' % (dur // 60, MAX_SEG // 60))
+        t0 = time.time()
+        idioma, segs = transcribir(audio) if con_audio else ('', [])
+        log('Transcripción: %d frases (%s) en %.0f s' % (len(segs), idioma or 'sin voz', time.time() - t0))
+    except Exception as e:
+        log('No se pudo: %s' % str(e)[:300])
+        r = entregar(dict(base, error=str(e)[:400]))
+        log('Hub: ok=%s' % r.get('ok'))
+        sys.exit(1)
+    texto = ' '.join(s['t'] for s in segs).strip()
+    r = entregar(dict(base, texto=texto, idioma=idioma, duracion=round(dur, 1)))
+    log('Hub: ok=%s %s' % (r.get('ok'), str(r.get('error') or '')[:160]))
+    if not r.get('ok'):
+        sys.exit(1)
+
+
 def main():
     vid, url, drive = os.environ.get('VV_ID', ''), os.environ.get('VV_URL', '').strip(), os.environ.get('VV_DRIVE', '').strip()
+    if os.environ.get('VV_TIPO', '').strip() == 'nota':
+        return nota(vid, drive)
     carpeta = os.path.abspath('vv/trabajo')
     os.makedirs(carpeta, exist_ok=True)
     base = {'verVideo': 'listo', 'llave': os.environ['VV_LLAVE'], 'id': vid}

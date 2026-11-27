@@ -90,6 +90,11 @@ const REGLAS = [
     aplica: (f) => /^(apps-script\/.*\.js|playbooks\/.*\.(md|json))$/.test(f) && f !== 'apps-script/almafuente.js',
     mira: (l) => /(['"«]\s*(Dale|Ahorita)\b)/.test(l),
     mensaje: 'Alma no dice «dale» ni «ahorita»: usa «Listo», «Claro» o «Perfecto» (ESTANDARES.md, «Alma habla como persona»).' },
+  { id: 'opciones-a-mano', regla: 'Nadie vuelve a leer [[opciones]] ni viñetas de opciones fuera de apps-script/ui.js (un solo conversor, #1113)',
+    aplica: (f) => CODIGO.test(f) && !/^(apps-script\/ui\.js|js\/sa-ui\.js|js\/sa-chat\.js|\.github\/)/.test(f) && f !== YO,
+    mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l;
+      return /\\\[\\\[\s*(?:\\s\*)?opciones/.test(codigo) || /\bSAChat\.opciones\(/.test(codigo) || /\(\?:\[•\\-\*–\]\|\\d\{1,2\}\[\.\)\]\)/.test(codigo); },
+    mensaje: 'Las opciones se leen una sola vez, en el Hub: uiDeTexto_ (apps-script/ui.js) las vuelve una superficie A2UI que se guarda con el mensaje (columna «ui»). Para pintarlas usa SAUi.pintar(superficie) (js/sa-ui.js); para saber qué eligió alguien, la action que llega a uiAccion_; para la voz, uiAVoz_/uiDeVoz_; para WhatsApp, uiAWhatsApp_. Si de verdad necesitas el texto, llama chatOpciones_ (ui.js), nunca otro lector.' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -192,6 +197,12 @@ function prueba() {
   ok(!cae('eres-alma-a-mano', 'apps-script/almafuente.js', '"quien": "Eres Alma, la asistente"'), 'eres-alma · la fuente única pasa');
   ok(cae('modismo', 'apps-script/x.js', "return 'Dale, ya quedó';"), 'modismo · «Dale,» cae');
   ok(!cae('modismo', 'apps-script/avisorespuesta.js', 'var RE = /^(sí|dale|claro)/;'), 'modismo · reconocer «dale» de Juan pasa');
+  ok(cae('opciones-a-mano', 'apps-script/nuevo.js', "var m = t.match(/\\[\\[opciones\\]\\]([\\s\\S]*?)\\[\\[\\/opciones\\]\\]/);"), 'opciones · leer [[opciones]] con una regex fuera de ui.js cae');
+  ok(cae('opciones-a-mano', 'alma/x.html', 'var op = SAChat.opciones(texto);'), 'opciones · SAChat.opciones en una página cae');
+  ok(cae('opciones-a-mano', 'apps-script/x.js', 'var V = /^\\s*(?:[•\\-*–]|\\d{1,2}[.)])\\s+(.+?)\\s*$/;'), 'opciones · copiar la regex de viñetas cae');
+  ok(!cae('opciones-a-mano', 'apps-script/ui.js', "var b = texto.match(/\\[\\[opciones\\]\\]/);"), 'opciones · ui.js (el conversor) pasa');
+  ok(!cae('opciones-a-mano', 'apps-script/x.js', "var op = chatOpciones_(texto); // el lector único"), 'opciones · llamar al lector único pasa');
+  ok(!cae('opciones-a-mano', 'apps-script/almafuente.js', '"texto": "OPCIONES: escribe [[opciones]] a | b [[/opciones]]"'), 'opciones · pedirle a Alma que escriba [[opciones]] pasa (es escribir, no leer)');
   ok(cae('fecha-render', 'index.html', 'var f = d.toLocaleDateString("es-GT", { day: "numeric" });'), 'fecha · toLocaleDateString con opciones en index.html cae');
   ok(!cae('fecha-render', 'index.html', 'var f = self.fechaFmt("es-GT", { day: "numeric" })(d);'), 'fecha · fechaFmt pasa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

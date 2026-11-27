@@ -497,6 +497,7 @@ function chatHilo_(ses, b) {
   if (esAdminPrincipal_(yo)) { try { chatMigrarDesarrollo_(); } catch (e) { console.error('chatMigrarDesarrollo_: ' + e); } }
   var filas = opFilas_(obj.email, 3000), p = chatPagina_(filas, b);
   try { p.mensajes = decChatSinOpciones_(p.mensajes); } catch (e) { console.error('decChatSinOpciones_: ' + e); }   // casos ya cerrados: sin sus opciones (decisiones.js)
+  try { p.mensajes = uiConSuperficie_(p.mensajes); } catch (e) { console.error('uiConSuperficie_: ' + e); }   // los de antes de la columna «ui», con su superficie (ui.js)
   /* Esfera › Tema (#1102 T2): cada mensaje lleva el nombre de su tema («Finanzas · Cupos de Google») y, si Alma lo movió
      de tema en la reclasificación de la noche (temasorden.js), «Alma lo movió de A a B» con su id para deshacer. */
   var nom = {}; try { nom = chatTemaNombres_(); } catch (e) { console.error('chatTemaNombres_: ' + e); }
@@ -670,39 +671,7 @@ function chatClasLlamada_(adm, t0, dur, titulo, resumen) {
    de Google esté en riesgo. Fuera: lo de las llamadas (se responde hablando), lo de Claude (sus preguntas ya llegan a
    Pendientes) y las decisiones del equipo (tienen su propia tarjeta y las resuelve cualquiera del equipo). */
 var CHAT_PREG_ESPERA_ = 10 * 60000, CHAT_PREG_VENTANA_ = 2 * 3600000, CHAT_PREG_PROP_ = 'CHAT_PREGUNTAS';
-var CHAT_PREG_VINETA_ = /^\s*(?:[•\-*–]|\d{1,2}[.)])\s+(.+?)\s*$/;
-
-/* La pregunta y sus opciones (2 a 5), como SAChat.opciones: un bloque [[opciones]] a | b [[/opciones]], o una línea
-   con «?» seguida de 2 a 5 viñetas cortas («• », «- », «1.»). Sin opciones: null. */
-function chatOpciones_(texto) {
-  texto = String(texto == null ? '' : texto).replace(/\r\n?/g, '\n'); if (!texto.trim()) return null;
-  var titulo = function (t) {
-    t = String(t || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim(); if (!t) return '';
-    var m = t.match(/^(.+?)\s+[—–-]\s+(.+)$/); return (m ? m[1] : t).replace(/[.;,]$/, '').trim();
-  };
-  var b = texto.match(/\[\[opciones\]\]([\s\S]*?)\[\[\/opciones\]\]/i);
-  if (b) {
-    var ops = b[1].split(/\||\n/).map(titulo).filter(Boolean);
-    if (ops.length >= 2 && ops.length <= 5) {
-      var antes = texto.slice(0, b.index).split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-      var q = antes.filter(function (x) { return /\?/.test(x); }).pop() || antes.pop() || '';
-      return { pregunta: q, opciones: ops };
-    }
-  }
-  var L = texto.split('\n');
-  for (var i = 0; i < L.length; i++) {
-    if (!/\?\s*:?\s*$/.test(L[i])) continue;
-    var j = i + 1; while (j < L.length && !L[j].trim()) j++;
-    var lista = [], k = j;
-    for (; k < L.length; k++) { var mv = L[k].match(CHAT_PREG_VINETA_); if (!mv) break; lista.push(mv[1]); }
-    if (lista.length < 2 || lista.length > 5 || lista.some(function (x) { return x.length > 90; })) continue;
-    var k2 = k; while (k2 < L.length && !L[k2].trim()) k2++;
-    if (k2 < L.length && CHAT_PREG_VINETA_.test(L[k2])) continue;   // la lista sigue: es una lista larga, no opciones
-    var tit = lista.map(titulo).filter(Boolean);
-    if (tit.length >= 2) return { pregunta: L[i].trim(), opciones: tit };
-  }
-  return null;
-}
+/* El lector de opciones vive en ui.js (uiLeerOpciones_ y chatOpciones_): uno solo para el chat, Pendientes, Claudio y la voz. */
 /* La clave de Pendientes (areas.js) de una esfera del chat: «Esencia» → espiritualidad. Sin esfera: Propósito. */
 function chatAreaDe_(esfera) { var a = AREAS_.filter(function (x) { return x.n === esfera; })[0]; return a ? a.k : 'proposito'; }
 /* El enlace que abre el chat filtrado en esa esfera: «Alma aquí» (alma/index.html?esfera=…). La app y el Hub lo
@@ -725,7 +694,7 @@ function chatPreguntasRevisar_(ahora) {
       var desde = Math.max(2, n - 399);
       filas = sh.getRange(desde, 1, n - desde + 1, OP_CAB_.length).getValues().map(function (r) {
         var t = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime();
-        return { t: isNaN(t) ? 0 : t, usuario: String(r[1]).trim().toLowerCase(), de: String(r[3]), canal: String(r[4]), texto: String(r[5]), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || '') };
+        return { t: isNaN(t) ? 0 : t, usuario: String(r[1]).trim().toLowerCase(), de: String(r[3]), canal: String(r[4]), texto: String(r[5]), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), ui: r[OP_CAB_.indexOf('ui')] || '' };
       }).filter(function (m) { return m.usuario === jefe.email && m.t; });
     }
     var yoTs = filas.filter(function (m) { return m.de === 'yo'; }).map(function (m) { return m.t; });
@@ -741,9 +710,8 @@ function chatPreguntasRevisar_(ahora) {
     filas.forEach(function (m) {
       if (m.de !== 'alma' || vistas[m.id] || m.canal === 'llamada' || m.canal === 'claude' || m.canal === 'instruccion') return;   // instruccion: la respuesta va al issue (paraalma.js)
       if (ahora - m.t < CHAT_PREG_ESPERA_ || ahora - m.t > CHAT_PREG_VENTANA_) return;
-      if (/\[\[opciones\]\]/i.test(m.texto) && /\?conv=/.test(m.texto)) return;   // decisión del equipo (decisiones.js)
       if (claudeBorradorPreguntaEn_(m.texto)) return;   // borrador para Claude: tiene su propio Pendiente a las 24 h (claudeBorradoresRevisar_)
-      var op = chatOpciones_(m.texto); if (!op) return;
+      var op = uiPreguntaDe_(m); if (!op) return;   // de su superficie (ui.js); nunca una Decisión del equipo (decisiones.js)
       if (respondida(m.t)) { vistas[m.id] = { t: m.t, c: 1 }; cambio = true; return; }
       var esf = chatEsfera_(m.esfera) || 'Propósito', sub = m.esfera ? m.subcategoria : '';
       var pq = op.pregunta.replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim() || 'Alma te hizo una pregunta';

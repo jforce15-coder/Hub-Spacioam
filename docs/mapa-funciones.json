@@ -88,7 +88,7 @@
       "para_juan": "Le escribo o le dicto a Alma y me contesta en el mismo hilo, con lo que ya hablamos.",
       "como_verificar": ["Toca Chat (o abre alma/index.html).", "Escribe «¿qué llegadas hay hoy?».", "Contesta con datos de hoy y con su fuente."],
       "bot": { "pagina": "alma/index.html", "ancho": "telefono", "ver": ["#hilo", "#txt", "#mic"] },
-      "revisiones": [".github/respuesta-fuentes.js", ".github/dato-con-fuente.js"]
+      "revisiones": [".github/respuesta-fuentes.js", ".github/dato-con-fuente.js", ".github/ui-contrato.js"]
     },
     {
       "id": "llamada-alma",

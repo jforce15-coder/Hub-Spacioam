@@ -26,19 +26,20 @@
 <link rel="stylesheet" href="ds/styles.css">
 <link rel="stylesheet" href="ds/esqueleto.css">
 <link rel="stylesheet" href="ds/movimiento.css">
-<link rel="stylesheet" href="ds/chat.css?v=2026-11-21-fotos">
+<link rel="stylesheet" href="ds/chat.css?v=2026-11-27-a2ui">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-11-27-ranura"></script>
+<script src="js/sa-nav.js?v=2026-11-27-a2ui"></script>
 <script src="js/alma-voz.js?v=2026-11-26-roca"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="js/sa-session.js?v=2026-10-18a"></script>
-<script src="js/alma-client.js?v=2026-11-27-conv"></script>
+<script src="js/alma-client.js?v=2026-11-27-a2ui"></script>
 <script src="js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="js/hub-bento.js?v=2026-11-19-reposo" defer></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
-<script src="js/sa-chat.js?v=2026-11-27-conv"></script>
+<script src="js/sa-ui.js?v=2026-11-27-a2ui"></script>
+<script src="js/sa-chat.js?v=2026-11-27-a2ui"></script>
 <script src="js/push.js?v=2026-10-18a"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
 <style>
@@ -2118,6 +2119,10 @@
                               </sc-for>
                             </div>
                           </sc-if>
+                          <!-- P3 A (#1113): una tarjeta resuelta se encoge a una línea «Resuelto por Ana · B». -->
+                          <sc-if value="{{ m.hayResuelto }}" hint-placeholder-val="{{ false }}">
+                            <div class="sa-ui-resuelto" role="status"><span class="sa-ui-ok"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="check" size="16" color="currentColor" hint-size="16px,16px"></x-import></span><span><b>{{ m.resueltoTxt }}</b></span></div>
+                          </sc-if>
                           <sc-if value="{{ m.hayEnlaces }}" hint-placeholder-val="{{ false }}">
                             <div class="sa-chat-tarjeta sa-chat-enlaces">
                               <sc-for list="{{ m.enlaces }}" as="enl" hint-placeholder-count="0">
@@ -2150,11 +2155,16 @@
                         <div class="sa-chat-cuerpo">
                           <div class="sa-chat-burbuja sa-chat-burbuja--otro">{{ c.decPregunta }}</div>
                           <!-- #446 T5A: píldoras de respuesta rápida (opción A del prototipo). -->
+                          <sc-if value="{{ c.decHayPildoras }}" hint-placeholder-val="{{ true }}">
                           <div class="sa-chat-pills" role="group" aria-label="Opciones para responder al huésped" data-elegida="{{ c.decElegida }}">
                             <sc-for list="{{ c.decOpciones }}" as="dop" hint-placeholder-count="4">
                               <button type="button" class="sa-chat-pill {{ dop.clase }}" onClick="{{ dop.elegir }}" disabled="{{ dop.apagada }}" aria-pressed="{{ dop.elegida }}" aria-label="{{ dop.aria }}" title="{{ dop.detalle }}" style="animation-delay: {{ dop.delay }}"><sc-if value="{{ dop.hayLetra }}" hint-placeholder-val="{{ true }}"><i aria-hidden="true">{{ dop.letra }}</i></sc-if><span>{{ dop.titulo }}</span></button>
                             </sc-for>
                           </div>
+                          </sc-if>
+                          <sc-if value="{{ c.decHayResuelto }}" hint-placeholder-val="{{ false }}">
+                            <div class="sa-ui-resuelto" role="status"><span class="sa-ui-ok"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="check" size="16" color="currentColor" hint-size="16px,16px"></x-import></span><span><b>{{ c.decResuelto }}</b><small>{{ c.decResueltoDet }}</small></span></div>
+                          </sc-if>
                           <sc-if value="{{ c.decHayEstado }}" hint-placeholder-val="{{ false }}"><span class="sa-chat-meta" role="status" style="color: {{ c.decEstadoFg }}">{{ c.decEstado }}</span></sc-if>
                         </div>
                       </div>
@@ -5914,11 +5924,14 @@ class Component extends DCLogic {
   }
   /* Tocar una opción de la tarjeta de acción la envía como tu mensaje, con el mismo enviar del cuadro (_autoEnviar).
      Si tenías algo escrito en el cuadro, vuelve a quedar ahí después de enviar la opción. */
-  chatElegir(resId, texto) {
-    var self = this, t = String(texto || "").trim(); if (!resId || !t) return;
+  /* sup = { lu, op } (#1113): la opción de una superficie; lo que se envía es su action (uiAccion) y no el texto. Una opción
+     con campo («Otra respuesta…») pone el cursor en el cuadro: lo que escribas y envíes va como esa action. */
+  chatElegir(resId, texto, sup) {
+    var self = this, t = String(texto || "").trim(); if (!resId || (!t && !sup)) return;
     var g = (this._gruposTodos || []).find(function (x) { return x.frags.some(function (c) { return c.resId === resId; }); });
     var k = g ? g.frags[0].key : "r" + resId, antes = String(this._respDraft[k] || "");
-    this._autoEnviar = { k: k, texto: t };
+    if (sup && sup.op.campo) { this._uiCampo = { k: k, lu: sup.lu, op: sup.op }; var el0 = this._respEl[k]; if (el0) { try { el0.focus(); } catch (e) {} } return; }
+    this._autoEnviar = { k: k, texto: t, sup: sup || null };
     this.setState({ chatTick: Date.now() });
     if (antes.trim()) setTimeout(function () {
       if (String(self._respDraft[k] || "").trim()) return;
@@ -6197,13 +6210,8 @@ class Component extends DCLogic {
       canalesOps: [{ v: "", l: "Canal" }].concat(Object.keys(canalesT).sort().map(function (c) { return { v: c, l: CAN[c] || c }; })),
       hoja: hoja, hayHoja: !!hoja });
   }
-  /* Ícono de cada opción de la tarjeta, por lo que dice. */
-  iconoOpcion(t) {
-    t = String(t || "").toLowerCase();
-    return /cancel|descart|no,|^no$|^no\b|borra|quita/.test(t) ? "x" : /agend|mañana|hoy|lunes|martes|miércoles|jueves|viernes|sábado|domingo|fecha|hora|\d{1,2}:\d\d/.test(t) ? "calendar"
-      : /tarea|hecho|listo|^s[ií]\b|confirm|aprueb/.test(t) ? "check" : /edit|cambi|ajust|corrig/.test(t) ? "pencil" : /nota|guard|document|archivo/.test(t) ? "file"
-      : /espera|luego|después|recuérd/.test(t) ? "clock" : "arrowUpRight";
-  }
+  /* Ícono de cada opción de la tarjeta, por lo que dice: el único, el de js/sa-ui.js (#1113). */
+  iconoOpcion(t) { return window.SAUi ? SAUi.iconoOpcion(t) : "arrowUpRight"; }
   convDeUrl(u) { try { return new URL(u, location.href).searchParams.get("conv") || ""; } catch (e) { return ""; } }
   abrirDesdeLista(e, t, i) {
     var row = e && e.currentTarget, box = row && row.parentElement, o = "50% 30%";
@@ -7509,7 +7517,7 @@ class Component extends DCLogic {
           etiquetaFin: zA ? " · " + fmtHora(m.created) : "",
           etiqueta: zA ? "Alma · " : (esOpH ? "Alma" : (nombre || "Huésped")) + (!esOpH && m.canal === "whatsapp" ? " · por WhatsApp" : "") + " · " + fmtHora(m.created),
           avatarClase: "", avatarIni: esOpH ? "" : iniH, sinAvatar: esOpH,   // Alma sin avatar: la única roca es la del pie (Una sola roca, #1067)
-          hayOpciones: false, opciones: [], hayEnlaces: false, enlaces: [] };
+          hayOpciones: false, opciones: [], hayResuelto: false, resueltoTxt: "", hayEnlaces: false, enlaces: [] };
         var it = {
           esHito: false, noHito: true, _q: guest ? "g" : nota ? "n" : m.auto ? "a" : m.alma ? "al" : "e", _t: Date.parse(m.created) || 0, _op: m._op || "",
           align: guest ? "flex-start" : "flex-end",
@@ -7553,13 +7561,18 @@ class Component extends DCLogic {
         /* Chat con Alma: sus opciones van como tarjeta de acción y sus reservas o enlaces como filas con «›» (js/sa-chat.js). */
         if (esOpH && guest && it.hayTexto && window.SAChat) {
           /* Las fotos que Alma pone en pantalla ([[fotos]] … [[/fotos]], apps-script/formlimpieza.js): van como las fotos de la conversación. */
+          /* Con superficie (#1113, apps-script/ui.js): su texto ya viene sin las opciones; sus opciones y su action, abajo. */
+          var supA = m.ui && window.SAUi ? SAUi.leer(m.ui) : null;
+          if (supA) { it.texto = supA.texto; it.hayTexto = !!supA.texto; }
           var fotA = SAChat.fotos ? SAChat.fotos(it.texto) : null;
           if (fotA) { it.texto = fotA.texto; it.hayTexto = !!fotA.texto; if (fotA.fotos.length) { it.hayFotos = true; it.fotos = fotA.fotos.map(function (f) { return self.fotoVista(f.src); }); } }
-          var opcA = SAChat.opciones(it.texto);
+          var opcA = supA && !supA.resuelto && supA.opciones.length ? supA : null;
+          if (supA && supA.resuelto) { it.hayResuelto = true; it.resueltoTxt = supA.resuelto; }
           if (opcA) {
-            it.texto = opcA.texto; it.hayTexto = !!opcA.texto; it.hayOpciones = true;
-            it.opciones = opcA.opciones.map(function (o) { return { titulo: o.titulo, detalle: o.detalle || "", hayDetalle: !!o.detalle, icono: self.iconoOpcion(o.titulo), apagada: false,
-              elegir: function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.chatElegir(resIdN, o.titulo); } }; });
+            it.hayOpciones = true;
+            /* Una opción que pide escribir («Otra respuesta…») se escribe en el cuadro: su action lleva lo escrito. */
+            it.opciones = opcA.opciones.map(function (o) { return { titulo: o.titulo, detalle: o.detalle || "", hayDetalle: !!o.detalle, icono: o.icono || self.iconoOpcion(o.titulo), apagada: false, _campo: !!o.campo,
+              elegir: function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.chatElegir(resIdN, o.campo ? "" : o.titulo, supA ? { lu: supA, op: o } : null); } }; });
           }
           var enlA = SAChat.enlaces(it.texto);
           if (enlA.length) { it.hayEnlaces = true; it.enlaces = enlA.map(function (f) { return { titulo: f.titulo,
@@ -7672,8 +7685,8 @@ class Component extends DCLogic {
           })
           .catch(function () { upd({ busy: false, nota: "No pudimos redactar ahora. Tu texto sigue aquí." }); });
       };
-      if (self._autoEnviar && self._autoEnviar.k === convKey) { var aeT = self._autoEnviar.texto; self._autoEnviar = null; setTimeout(function () { enviar(aeT); }, 80); }
-      var enviar = function (t) {
+      if (self._autoEnviar && self._autoEnviar.k === convKey) { var aeT = self._autoEnviar.texto, aeS = self._autoEnviar.sup; self._autoEnviar = null; setTimeout(function () { enviar(aeT, aeS); }, 80); }
+      var enviar = function (t, sup) {
         t = String(t || "").trim();
         var adjE = ((self.state.convResp[convKey] || {}).adj || []).filter(function (x) { return x.id; });
         if ((self.state.convResp[convKey] || {}).adj && adjE.length < (self.state.convResp[convKey].adj || []).length) { upd({ nota: "Espera a que terminen de subir los adjuntos." }); return; }
@@ -7713,7 +7726,12 @@ class Component extends DCLogic {
             final();
           }).catch(function () { if (intento < 3) setTimeout(function () { verificar(intento + 1, er0); }, 30000); else final(); });
         };
-        ALMA.responder(rid, t, self.quienSoy(), /^(wa|op|inq):/.test(String(rid)) ? "" : "plataforma", adjE.map(function (x) { return { id: x.id }; })).then(function (res) {
+        /* La opción de una superficie (o lo escrito para su «Otra respuesta…») vuelve como action al Hub (uiAccion, #1113). */
+        if (!sup && self._uiCampo && self._uiCampo.k === convKey && /^op:/.test(String(rid))) { var dmC = {}; dmC[String(self._uiCampo.op.campo.ruta).replace(/^\//, "")] = t; sup = { lu: self._uiCampo.lu, op: self._uiCampo.op, dm: dmC }; }
+        self._uiCampo = null;
+        var pedido = sup && window.SAUi ? self.hubApi("uiAccion", { accion: SAUi.accion(sup.lu, sup.op.id, sup.op.evento, Object.assign({}, sup.lu.datos || {}, sup.dm || {}), t), canal: "hub" })
+          : ALMA.responder(rid, t, self.quienSoy(), /^(wa|op|inq):/.test(String(rid)) ? "" : "plataforma", adjE.map(function (x) { return { id: x.id }; }));
+        pedido.then(function (res) {
           listo = true;
           if (!(res && res.ok)) {
             var er = String((res && res.error) || "");
@@ -7874,6 +7892,9 @@ class Component extends DCLogic {
       var upd = function (patch) { self.setState(function (s) { var o = Object.assign({}, s.convResp); o[convKey] = Object.assign({}, o[convKey] || {}, patch); return { convResp: o }; }); };
       var ponerTexto = function (t) { self._respDraft[convKey] = t; var el = self._respEl[convKey]; if (el) { el.value = t; self.altoResp(el); } upd({ lleno: !!t.trim() }); };
       var rid = String((info && info.resId) || ""), d0 = rid && !/^op:/.test(rid) ? (st.almaHilos[rid] || {}).decision : null;
+      /* Ya enviada (sin opciones): solo su línea «Resuelto por …» (P3 A, #1113) con la pregunta arriba. */
+      if (d0 && d0.estado === "enviada" && d0.resuelto) return { decHay: true, decId: d0.id, decPregunta: (d0.motivo ? String(d0.motivo).replace(/\s+/g, " ").slice(0, 160) + "\n\n" : "") + "¿Qué le respondemos?",
+        decOpciones: [], decHayPildoras: false, decHayResuelto: true, decResuelto: d0.resuelto, decResueltoDet: "", decElegida: "1", decHayEstado: false, decEstado: "", decEstadoFg: "#6F6867" };
       if (!d0 || !d0.opciones || d0.opciones.length !== 3) return { decHay: false, decOpciones: [] };
       /* Lo elegido aquí se ve al instante; en cuanto el servidor trae otro estado, manda el servidor. */
       var loc0 = (st.decLocal || {})[d0.id], dec = Object.assign({}, d0, d0.estado === "abierta" && loc0 ? loc0 : {}), yo = self.quienSoy();
@@ -7907,8 +7928,11 @@ class Component extends DCLogic {
           });
         };
       };
-      /* #446 T5A: píldoras (letra + título corto). El detalle va en el nombre accesible y al pasar el mouse. */
-      var filas = dec.opciones.map(function (o, i) {
+      /* #446 T5A: píldoras (letra + título corto). El detalle va en el nombre accesible y al pasar el mouse. Salen de la misma
+         superficie dec:<id> del chat y de WhatsApp (#1113, SAUi.leer); el mensaje para el huésped, de sus opciones. */
+      var luD = d0.ui && window.SAUi ? SAUi.leer(d0.ui) : null;
+      var fuenteD = luD ? luD.opciones.filter(function (o) { return o.letra; }).map(function (o) { var x = dec.opciones.filter(function (y) { return y.letra === o.letra; })[0] || {}; return { letra: o.letra, titulo: o.titulo, detalle: o.detalle, mensaje: x.mensaje || "" }; }) : dec.opciones;
+      var filas = fuenteD.map(function (o, i) {
         var sel = dec.estado !== "abierta" && dec.opcion === o.letra;
         return { titulo: o.titulo, letra: o.letra, hayLetra: true, detalle: o.detalle || "", aria: "Opción " + o.letra + ": " + o.titulo + (o.detalle ? ". " + o.detalle : ""), elegida: sel ? "true" : "false",
           clase: "", delay: (i * 50) + "ms", apagada: !abierta, elegir: elegir(o) };
@@ -7918,8 +7942,11 @@ class Component extends DCLogic {
         elegir: function (e) { if (e && e.stopPropagation) e.stopPropagation(); if (!abierta) return; var el = self._respEl[convKey]; if (el) { el.focus(); } } });
       var estado = dec.estado === "abierta" ? "" : mia ? "Elegiste la opción " + (dec.opcion === "otra" ? "«otra respuesta»" : dec.opcion) + " · revisa el borrador y envía"
         : "Resuelto por " + (dec.quien || "el equipo") + (dec.opcion === "otra" ? " · otra respuesta" : dec.opcion && dec.opcion !== "—" ? " · opción " + dec.opcion : "");
+      /* P3 A (#1113): resuelta por otra persona, la tarjeta se encoge a una línea «Resuelto por Ana · B» con la pregunta arriba. */
+      var resuelta = dec.estado !== "abierta" && !mia, elD = fuenteD.filter(function (o) { return o.letra === dec.opcion; })[0];
       return { decHay: true, decId: dec.id, decPregunta: (dec.motivo ? String(dec.motivo).replace(/\s+/g, " ").slice(0, 160) + "\n\n" : "") + "¿Qué le respondemos?",
-        decOpciones: filas, decElegida: dec.estado !== "abierta" ? "1" : "0", decHayEstado: !!estado, decEstado: estado, decEstadoFg: mia ? "#B54D36" : "#6F6867" };
+        decOpciones: resuelta ? [] : filas, decHayPildoras: !resuelta, decHayResuelto: resuelta, decResuelto: resuelta ? estado.replace(/ · opción /, " · ") : "", decResueltoDet: resuelta && elD ? elD.titulo : "",
+        decElegida: dec.estado !== "abierta" ? "1" : "0", decHayEstado: !!estado && !resuelta, decEstado: estado, decEstadoFg: mia ? "#B54D36" : "#6F6867" };
     };
     var composerSolo = composer;
     composer = function (convKey, info) { var c0 = composerSolo(convKey, info); return Object.assign(decisionVista(convKey, info), c0); };

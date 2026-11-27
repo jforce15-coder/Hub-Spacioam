@@ -1,0 +1,284 @@
+{
+  "$schema": "https://a2ui.org/specification/v1_0/catalog_definition.json",
+  "$id": "https://hub.spacioam.com/ds/ui/catalogo-v1.json",
+  "protocolVersion": "1.0",
+  "catalogId": "https://hub.spacioam.com/ds/ui/catalogo-v1.json",
+  "title": "Spacio AM v1",
+  "description": "El catálogo cerrado de las superficies de Alma (A2UI v1.0): la Tarjeta de acción con sus opciones y sus formularios (Campo, Fecha, Elegir varias). Lo valida el Hub (apps-script/ui.js, uiValidar_) y lo pinta js/sa-ui.js con el Estilo A (#317). La revisión .github/ui-contrato.js comprueba que los límites, íconos, acciones, componentes y reglas de ui.js son los de este archivo.",
+  "instructions": "Una superficie = una Tarjeta de acción (id «root») con 2 a 5 Opcion, o con un solo ElegirVarias. Cada Opcion lleva su acción (event.name de la lista «acciones») y su userMessage (lo que se ve como tu mensaje). Una Opcion con «campo» (P1 A de Juan) abre ese Campo o esa Fecha dentro de la misma tarjeta, con «Enviar» apagado mientras falle una regla @checks; su userMessage es lo escrito ({\"@path\": …}). ElegirVarias (P2 A): filas con check y «Listo (N)»; su fila «otro» abre una Fecha dentro de la tarjeta. El texto del mensaje va en dataModel.texto; el estado en dataModel.resuelto («Resuelto por Ana · B»: la tarjeta se encoge a esa línea, P3 A). El ícono, si falta, lo elige el pintor por el título (SAUi.iconoOpcion).",
+  "acciones": {
+    "chat.elegir": "Tocó una opción de una pregunta de Alma en el chat (context: { opcion (1 a 5), titulo }) o marcó varias con «Listo (N)» (context con lo marcado).",
+    "decision.elegir": "Eligió A, B o C en una Decisión del equipo. context: { id, letra }",
+    "decision.otra": "Escribió «Otra respuesta…» en una Decisión del equipo; queda como borrador. context: { id, texto }",
+    "pendiente.responder": "Contestó una pregunta de Pendientes con una opción. context: { id, opcion (1 a 5), titulo }"
+  },
+  "limites": {
+    "opcionesMin": 2,
+    "opcionesMax": 5,
+    "titulo": 90,
+    "detalle": 140,
+    "pregunta": 240,
+    "userMessage": 200,
+    "texto": 4000
+  },
+  "iconos": [
+    "chat",
+    "x",
+    "calendar",
+    "check",
+    "pencil",
+    "file",
+    "clock",
+    "arrowUpRight"
+  ],
+  "components": {
+    "TarjetaAccion": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "TarjetaAccion"
+        },
+        "pregunta": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "La pregunta de la tarjeta (la última línea con «?» antes de las opciones). Puede faltar."
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "string"
+          },
+          "description": "Los id de sus Opcion (de 2 a 5), en orden, o el id de un solo ElegirVarias."
+        },
+        "variante": {
+          "enum": [
+            "lista",
+            "pildoras"
+          ],
+          "default": "lista",
+          "description": "lista: filas con ícono (chat y Pendientes). pildoras: letra y título corto (Decisión del equipo en la conversación del Hub)."
+        },
+        "resuelto": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",
+          "description": "Con texto, la tarjeta está resuelta: ya no se toca. Normalmente {\"@path\": \"/resuelto\"}."
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Opcion": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Opcion"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "detalle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "letra": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "A, B, C… (Decisión del equipo)."
+        },
+        "icono": {
+          "enum": [
+            "chat",
+            "x",
+            "calendar",
+            "check",
+            "pencil",
+            "file",
+            "clock",
+            "arrowUpRight"
+          ]
+        },
+        "action": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action",
+          "description": "event.name de «acciones»; context con literales o {\"@path\"}; userMessage texto o {\"@path\"}."
+        },
+        "campo": {
+          "type": "string",
+          "description": "El id de un Campo o una Fecha que esta fila abre dentro de la tarjeta («Otra respuesta…»)."
+        }
+      },
+      "required": [
+        "component",
+        "titulo",
+        "action"
+      ]
+    },
+    "Campo": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Campo"
+        },
+        "etiqueta": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "valor": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+        },
+        "@checks": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/CheckRule"
+          },
+          "description": "Reglas de A2UI: required, length (min, max), and, or, not. El botón se apaga y se muestra su mensaje mientras una falle; el Hub las vuelve a revisar."
+        }
+      },
+      "required": [
+        "component",
+        "valor"
+      ],
+      "description": "Texto libre dentro de la tarjeta (TextField de A2UI)."
+    },
+    "Fecha": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Fecha"
+        },
+        "etiqueta": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "valor": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+        },
+        "@checks": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/CheckRule"
+          },
+          "description": "Reglas de A2UI: required, length (min, max), and, or, not. El botón se apaga y se muestra su mensaje mientras una falle; el Hub las vuelve a revisar."
+        }
+      },
+      "required": [
+        "component",
+        "valor"
+      ],
+      "description": "Una fecha con el selector del teléfono (DateTimeInput de A2UI)."
+    },
+    "ElegirVarias": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ElegirVarias"
+        },
+        "opciones": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "valor": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "titulo": {
+                "type": "string",
+                "maxLength": 90
+              },
+              "detalle": {
+                "type": "string",
+                "maxLength": 140
+              }
+            },
+            "required": [
+              "valor",
+              "titulo"
+            ]
+          }
+        },
+        "valor": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding",
+          "description": "La lista de valores marcados."
+        },
+        "otro": {
+          "type": "string",
+          "description": "El id de una Fecha (o un Campo) que abre la fila «otro»."
+        },
+        "otroTitulo": {
+          "type": "string",
+          "maxLength": 40,
+          "default": "Otro día…"
+        },
+        "boton": {
+          "type": "string",
+          "maxLength": 20,
+          "default": "Listo"
+        },
+        "action": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action",
+          "description": "La manda «Listo (N)»; sin userMessage, el pintor junta los títulos marcados."
+        },
+        "@checks": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/CheckRule"
+          },
+          "description": "Reglas de A2UI: required, length (min, max), and, or, not. El botón se apaga y se muestra su mensaje mientras una falle; el Hub las vuelve a revisar."
+        }
+      },
+      "required": [
+        "component",
+        "opciones",
+        "valor",
+        "action"
+      ],
+      "description": "Elegir varias (ChoicePicker múltiple de A2UI): filas con check y «Listo (N)»."
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/TarjetaAccion"
+        },
+        {
+          "$ref": "#/components/Opcion"
+        },
+        {
+          "$ref": "#/components/Campo"
+        },
+        {
+          "$ref": "#/components/Fecha"
+        },
+        {
+          "$ref": "#/components/ElegirVarias"
+        }
+      ]
+    },
+    "anyFunction": {
+      "not": {}
+    }
+  },
+  "checks": [
+    "required",
+    "length",
+    "and",
+    "or",
+    "not"
+  ]
+}

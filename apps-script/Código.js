@@ -3718,6 +3718,7 @@ function hubApi_(body) {
       case 'foto': return json_(hubFoto_(body.url));
       case 'votar': return json_(hubVotar_(Number(body.fila), body.voto));
       case 'opHilo': return json_(chatHilo_(ses, body));                                    // chat único con Alma: la persona sale de la sesión, nunca de body.email (chat.js)
+      case 'uiAccion': return json_(uiAccion_(ses, body));                                  // { accion (A2UI v1.0), canal }: la respuesta a una Tarjeta de acción, Decisión del equipo o Pendiente (ui.js, #1113)
       case 'opEnviar': return json_(chatEnviar_(ses, body));                                // { texto, canal: 'hub' | 'app' | 'calle' }
       case 'opLista': return json_(chatLista_(ses));
       case 'calleRapida': return json_(calleRapida_(ses, body));                           // voz local fluida: la respuesta rápida o { pasar, puente } (vozfluida.js)
@@ -4848,6 +4849,8 @@ function waEntrante_(m, nombre, o) {
     try { if (extensionWaEntrante_(m, wa)) return; } catch (e) { console.error('extensionWaEntrante_: ' + e); }
     /* El responsable toca un botón de una decisión del equipo (A/B/C, Deshacer, Editar en el Hub) o escribe otra respuesta (decisiones.js). */
     try { if (decisionWaEntrante_(m, wa, m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : '')) return; } catch (e) { console.error('decisionWaEntrante_: ' + e); }
+    /* Un botón o una fila de lista de una superficie (id «ui|…», ui.js): la opción sale de la superficie, no del título recortado. */
+    try { if (uiWaEntrante_(m, wa)) return; } catch (e) { console.error('uiWaEntrante_: ' + e); }
   }
   const T = { image: '[envió una imagen]', audio: '[envió una nota de voz]', video: '[envió un video]', document: '[envió un documento]', sticker: '[sticker]', contacts: '[compartió un contacto]', reaction: '', unsupported: '[Mensaje que WhatsApp no deja leer aquí: suele ser un código de verificación o un mensaje con botones. Ábrelo en el teléfono]', system: '[aviso de WhatsApp: cambio de número o de cuenta]', order: '[envió un pedido del catálogo]', request_welcome: '[abrió el chat]' };
   let texto = '';
@@ -5528,7 +5531,7 @@ function hubReviewHuesped_(resId, recomendar, contexto, ajuste, previo) {
    ALMA responde, toma notas y ejecuta: crear/cerrar/comentar tareas del equipo (Epi · hubTareas) y agendar trabajos en Epi (schedules).
    Hoy solo administradores; técnicos y socios quedan para después (OP_ROLES).
    Chat único (#334, chat.js): un solo chat por persona; cada fila lleva esfera y subcategoría (al final de la hoja). */
-const OP_CAB_ = ['ts', 'usuario', 'nombre', 'de', 'canal', 'texto', 'acciones', 'id', 'esfera', 'subcategoria', 'tarjeta', 'tema_id'];   // tema_id: temas.js (#526)   // tarjeta: la de la llamada, { tipo, id, titulo } (tarjeta.js)
+const OP_CAB_ = ['ts', 'usuario', 'nombre', 'de', 'canal', 'texto', 'acciones', 'id', 'esfera', 'subcategoria', 'tarjeta', 'tema_id', 'ui'];   // ui: la superficie A2UI del mensaje (ui.js, #1113)   // tema_id: temas.js (#526)   // tarjeta: la de la llamada, { tipo, id, titulo } (tarjeta.js)
 const EPI_URL_DEF_ = 'https://script.google.com/macros/s/AKfycbzPnUMHeLudInuDl4p29MOd5B-BcnezH34evAqAPa7_oaxJkOo-7DHr8ezxhMyjTjSe/exec';   // Epi en alma@ (traslado a Workspace)
 const EPI_URL_VIEJA_ = 'https://script.google.com/macros/s/AKfycbxzYpBaTI_1S0VepOi810zrzB-fyC4R2Flug0ZEOOxNzZ9F7CLiSWaKXEtk1C17sfsX/exec';   // la Propiedad EPI_URL se ignora si guarda la vieja
 const SEMILLA_OPERATIVO_ = "Eres ALMA, la asistente operativa interna de Spacio AM (hospitalidad boutique en Guatemala). Hablas con un ADMINISTRADOR del equipo, no con un huésped. Tono: directo, cálido, de tú, frases cortas, sin emoji, sin despedidas ni firma. Primero el dato, luego el contexto.\n\nPUEDES:\n· Responder preguntas usando el contexto que te damos (tareas abiertas, programa de Epi, propiedades, equipo).\n· Crear tareas del equipo, cerrarlas o comentarlas.\n· Agendar un trabajo en Epi (limpieza, limpieza profunda, mantenimiento, supervisión) en una propiedad y fecha.\n· Guardar una nota para recordar algo (preferencias, acuerdos, datos que te piden recordar).\n\nREGLAS:\n· Solo ejecutas lo que se pide claro. Si falta un dato imprescindible (propiedad, fecha), pregunta en una sola frase y no ejecutes.\n· Fechas relativas (hoy, mañana, el viernes) se convierten a YYYY-MM-DD con la fecha de HOY que te damos.\n· La propiedad debe ser una de la lista, escrita igual. Para tareas, quien es un nombre de la lista del equipo o vacío.\n· Confirma en la respuesta lo que hiciste, en una línea por acción.\n· Nunca inventes datos de reservas, códigos ni montos.\n\nDevuelve SOLO JSON:\n{\"respuesta\":\"texto para el administrador\",\"acciones\":[{\"tipo\":\"tarea\",\"texto\":\"\",\"prop\":\"\",\"quien\":\"\",\"vence\":\"YYYY-MM-DD\",\"nota\":\"\"},{\"tipo\":\"hecha\",\"id\":\"\"},{\"tipo\":\"comentario\",\"id\":\"\",\"texto\":\"\"},{\"tipo\":\"epi\",\"fecha\":\"YYYY-MM-DD\",\"hora\":\"HH:MM\",\"propiedad\":\"\",\"trabajo\":\"Limpieza|Limpieza Profunda|Mantenimiento|Supervisión\",\"tecnico\":\"\",\"notas\":\"\"},{\"tipo\":\"nota\",\"texto\":\"\"}]}\nSi no hay nada que ejecutar, acciones es [].";
@@ -5605,7 +5608,7 @@ function opFilas_(email, n) {
   const tope = Math.max(2, last - 2999);
   const leer = (desde, hasta) => sh.getRange(desde, 1, hasta - desde + 1, OP_CAB_.length).getValues()
     .map(r => ({ ts: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), usuario: String(r[1]), nombre: String(r[2]), de: String(r[3]), canal: String(r[4]), texto: String(r[5]),
-      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || '') }))
+      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || ''), ui: r[12] ? uiParse_(String(r[12])) : null }))
     .filter(m => !email || m.usuario === email);
   /* Pocas filas (la secretaria pide 20 por turno; el chat, 60): primero solo la cola de la hoja y, si ahí no alcanzan, el
      resto hasta las 3000. Mismo resultado, sin leer 3000 filas con textos de hasta 4000 caracteres en cada llamada (#498 T1). */
@@ -5616,13 +5619,17 @@ function opFilas_(email, n) {
   }
   return leer(tope, last).slice(-(n || 3000));
 }
-/* clas = { esfera, subcategoria, tema } (chat.js, temas.js); sin clas la fila queda sin esfera ni tema. */
-function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta) {
+/* clas = { esfera, subcategoria, tema } (chat.js, temas.js); sin clas la fila queda sin esfera ni tema.
+   ui (#1113): la superficie A2UI del mensaje. Si no viene, lo que dice Alma se convierte aquí, una sola vez (uiDeTexto_,
+   ui.js): una pregunta con opciones queda como Tarjeta de acción «chat:<id>». El texto se guarda igual (respaldo). */
+function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta, ui) {
   const id = 'op' + Date.now() + Math.floor(Math.random() * 1000), ts = new Date().toISOString();
   const tx = String(texto || '').slice(0, 4000), esf = (clas && clas.esfera) || '', sub = (clas && clas.esfera && clas.subcategoria) || '', tema = (clas && clas.tema) || '';
-  hojaOp_().appendRow([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema]);
+  let sup = ui || null;
+  if (!sup && de === 'alma') { try { sup = uiDeTexto_(tx, 'chat:' + id).superficie; } catch (e) { console.error('uiDeTexto_: ' + e); } }
+  hojaOp_().appendRow([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema, sup ? JSON.stringify(sup) : '']);
   if (typeof fluidaHistoriaSumar_ === 'function') fluidaHistoriaSumar_(adm.email, { ts: ts, de: de, texto: tx });   // la conversación reciente de la voz rápida, al día (vozfluida.js)
-  return { ts: ts, id: id, de: de, canal: canal, texto: String(texto || ''), acciones: acciones || [], esfera: esf, subcategoria: sub, tarjeta: String(tarjeta || ''), tema: tema };
+  return { ts: ts, id: id, de: de, canal: canal, texto: String(texto || ''), acciones: acciones || [], esfera: esf, subcategoria: sub, tarjeta: String(tarjeta || ''), tema: tema, ui: sup };
 }
 /* Llave del robot: Epi y Hola reconocen así las llamadas del Hub (servidor a servidor, sin sesión de una persona). */
 function llaveRobot_() { return PropertiesService.getScriptProperties().getProperty('ROBOT_TOKEN') || undefined; }
@@ -5866,10 +5873,13 @@ function opHiloHub_(email, filtro) {
   const adm = adminPorEmail_(email), fe = filtro && filtro.esfera, fs = filtro && filtro.subcategoria;
   let filas = opFilas_(String(email || '').toLowerCase(), 3000).filter(m => (!fe || (m.esfera || 'Propósito') === fe) && (!fs || m.subcategoria === fs)).slice(-300);
   try { filas = decChatSinOpciones_(filas); } catch (e) { console.error('decChatSinOpciones_: ' + e); }   // casos ya cerrados: sin sus opciones (decisiones.js)
+  try { filas = uiConSuperficie_(filas); } catch (e) { console.error('uiConSuperficie_: ' + e); }   // los de antes de la columna «ui», con su superficie (ui.js)
   const ICON = { tarea: 'Tarea creada', hecha: 'Tarea cerrada', comentario: 'Comentario', epi: 'Agendado en Epi', nota: 'Nota guardada' };
+  const extra = m => (m.tarjeta && tvLineaChat_(m.tarjeta) ? '\n\n' + tvLineaChat_(m.tarjeta) : '') + ((m.acciones || []).length ? '\n\n' + m.acciones.map(a => '· ' + (a.error ? 'No se pudo · ' : (ICON[a.tipo] || 'Hecho') + ' · ') + a.resumen + (a.error ? ' (' + a.error + ')' : '')).join('\n') : '');
+  /* Con superficie, lo de abajo (la tarjeta de la llamada, lo que hizo) va también en su texto (el Hub pinta ese texto). */
+  const conExtra = m => { const x = extra(m); if (!m.ui || !x) return m.ui || null; const l = uiLeer_(m.ui); return l ? uiActualizar_(m.ui, { texto: (l.texto + x).slice(0, 4000) }) : m.ui; };
   const out = filas.map(m => ({ tipo: m.de === 'alma' ? 'guest' : 'host', auto: false, alma: false, nombre: m.de === 'alma' ? 'ALMA' : (adm ? adm.nombre : ''), canal: m.canal === 'whatsapp' ? 'whatsapp' : 'hospitable',
-    texto: m.texto + (m.tarjeta && tvLineaChat_(m.tarjeta) ? '\n\n' + tvLineaChat_(m.tarjeta) : '') + ((m.acciones || []).length ? '\n\n' + m.acciones.map(a => '· ' + (a.error ? 'No se pudo · ' : (ICON[a.tipo] || 'Hecho') + ' · ') + a.resumen + (a.error ? ' (' + a.error + ')' : '')).join('\n') : ''),
-    created: m.ts, fotos: [], esfera: m.esfera, subcategoria: m.subcategoria }));
+    texto: m.texto + extra(m), created: m.ts, fotos: [], esfera: m.esfera, subcategoria: m.subcategoria, ui: conExtra(m) }));
   if (!out.length) {
     const n = adm ? String(adm.nombre || '').split(' ')[0] : '';
     out.push({ tipo: 'guest', auto: false, nombre: 'ALMA', canal: 'hospitable', created: new Date().toISOString(), fotos: [],

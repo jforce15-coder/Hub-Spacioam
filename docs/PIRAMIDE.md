@@ -69,6 +69,10 @@ números de ejemplo) salvo esto, que cambia cómo funciona algo y va en su propi
 - **«Eres Alma» escrito a mano** en 5 prompts (`PROMPT_REDACTOR` de Código.js, `contacto.js`, `decisiones.js`,
   `familia.js`, `rutinahora.js`; `voz.js` solo lo quita con un replace). Cambiarlos cambia lo que oyen huéspedes y
   familia: va con la compuerta de calidad (mismos casos antes y después).
+- **Lectores viejos de opciones** (#1113, regla `opciones-a-mano`): `SAChat.opciones` en `js/sa-chat.js` (lo que se dice
+  en una llamada y todavía no llega al Hub) y en `js/sa-nav.js` (Pendientes de una app con la página vieja); en el Hub,
+  `calleTieneOpciones_`/`calleEntrada_` de `calle.js` (respuestas sin superficie) y la copia de `voz-chico/hub_copia.js`.
+  El Hub ya da superficie a todo mensaje del chat al leerlo (`uiConSuperficie_`); se borran cuando no quede quien las use.
 - **27 fechas con `toLocale…String` y opciones en `index.html`**. `fechaFmt` da el mismo texto con fecha y hora, pero
   `toLocaleString` sin horas en las opciones no: se cambian en un PR con capturas antes y después.
 

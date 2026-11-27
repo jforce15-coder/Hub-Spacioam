@@ -115,13 +115,10 @@
     return null;
   };
 
-  /* Ícono de cada opción por lo que dice (las mismas reglas que iconoOpcion del Hub). */
-  var iconoOpcion = function (t) {
-    t = String(t || "").toLowerCase();
-    return /cancel|descart|no,|^no$|^no\b|borra|quita/.test(t) ? "x" : /agend|mañana|hoy|lunes|martes|miércoles|jueves|viernes|sábado|domingo|fecha|hora|\d{1,2}:\d\d/.test(t) ? "calendar"
-      : /tarea|hecho|listo|^s[ií]\b|confirm|aprueb/.test(t) ? "check" : /edit|cambi|ajust|corrig/.test(t) ? "pencil" : /nota|guard|document|archivo/.test(t) ? "file"
-      : /espera|luego|después|recuérd/.test(t) ? "clock" : /envi|mand|escrib|respond|mensaje/.test(t) ? "chat" : "arrowUpRight";
-  };
+  /* El pintor de las superficies (js/sa-ui.js, issue #1113): la Tarjeta de acción y el único iconoOpcion. Las páginas lo
+     cargan antes que este archivo (sa-nav.js también, en conChat); en Node se pide aquí. */
+  var UI = function () { return raiz.SAUi || (typeof require === "function" ? require("./sa-ui.js") : null); };
+  var iconoOpcion = function (t) { return UI().iconoOpcion(t); };
 
   /* Esfera › Tema (#1102 T2; Juan, 27-nov-2026, pregunta 2 → A): dentro de cada esfera, lo de hoy arriba (lo más nuevo
      primero) y debajo el tema con más mensajes. temas = [{ id, nombre, esfera, n, ult }] (opHilo con temas: 1). Devuelve
@@ -174,18 +171,8 @@
   /* ── Pintor (DOM): el hilo del chat de la roca (js/sa-nav.js) y de «Alma aquí» (alma/index.html), con las clases de
      ds/chat.css. El Hub pinta con su propia plantilla. Agrupa: etiqueta arriba del grupo, 4 px dentro del grupo y 14 entre
      grupos (.sa-chat-hilo). Las burbujas de Alma no llevan avatar: la única roca del chat es la del pie (Una sola roca). ── */
-  var ICONOS = {
-    chat: '<path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9.5L5 20.5V6a1 1 0 0 1 1-1z"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>',
-    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
-    file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
-    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-    arrowUpRight: '<path d="M7 17L17 7M9 7h8v8"/>'
-  };
+  /* Los íconos de las opciones viven en js/sa-ui.js (SAUi.ICONOS). */
   var CHEVRON = '<svg class="sa-chat-chevron" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3l5 5-5 5"/></svg>';
-  var svgIcono = function (n) { return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[n] || ICONOS.arrowUpRight) + "</svg>"; };
   var norm = function (t) { return String(t || "").toLowerCase().replace(/\s+/g, " ").replace(/[.!¡¿?]+$/, "").trim(); };
   var hora = function (t) { try { return new Date(t).toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
 
@@ -247,12 +234,7 @@
       return cuerpo;
     };
     var burbuja = function (cuerpo, texto, cls) { var b = el("div", "sa-chat-burbuja " + cls); b.textContent = texto; cuerpo.appendChild(b); return b; };
-    var filaOpcion = function (op, tag) {
-      var b = el(tag, "sa-chat-opcion" + (tag === "div" ? " sa-chat-opcion--fija" : ""), '<span class="sa-chat-icono">' + svgIcono(iconoOpcion(op.titulo)) + '</span><span class="sa-chat-opcion-texto"><span class="sa-chat-opcion-titulo"></span></span>');
-      b.querySelector(".sa-chat-opcion-titulo").textContent = op.titulo;
-      if (op.detalle) { var dd = el("span", "sa-chat-opcion-detalle"); dd.textContent = op.detalle; b.querySelector(".sa-chat-opcion-texto").appendChild(dd); }
-      return b;
-    };
+    var filaOpcion = function (op, tag) { return UI().fila(doc, op, tag); };
     var abrir = function (f) {
       if (o.alAbrir) { o.alAbrir(f); return; }
       if (f.tipo === "url") window.open(f.url, "_blank", "noopener");
@@ -263,9 +245,13 @@
       /* meta = { esfera, subcategoria } del mensaje (opcional). */
       alma: function (texto, ts, meta) {
         api.pensando(false);
-        texto = String(texto == null ? "" : texto).trim(); if (!texto) return;
+        /* Con superficie (meta.ui, del Hub): su texto ya viene sin las opciones. Sin ella (mensajes viejos, la voz): las
+           opciones del texto se vuelven una superficie local y se pintan con el mismo pintor (SAUi). */
+        var sup = meta && meta.ui && UI().leer(meta.ui) ? meta.ui : null;
+        texto = String(texto == null ? "" : texto).trim(); if (!texto && !sup) return;
         var fo = fotos(texto); if (fo) texto = fo.texto;
-        var op = opciones(texto), cuerpoTxt = op ? op.texto : texto, cuerpo = mensaje("alma", ts || Date.now(), meta);
+        var op = sup ? null : opciones(texto), cuerpoTxt = op ? op.texto : texto, cuerpo = mensaje("alma", ts || Date.now(), meta);
+        if (op) sup = UI().deOpciones(op, ts || Date.now());
         if (cuerpoTxt) burbuja(cuerpo, cuerpoTxt, "sa-chat-burbuja--otro");
         if (fo && fo.fotos.length) {   /* la galería: cada foto con su etiqueta; tocarla la abre en Drive */
           var gal = el("div", "sa-chat-fotos"); gal.setAttribute("role", "group"); gal.setAttribute("aria-label", "Fotos");
@@ -278,14 +264,13 @@
           });
           cuerpo.appendChild(gal);
         }
-        if (op) {
-          var tj = el("div", "sa-chat-tarjeta"); tj.setAttribute("role", "group"); tj.setAttribute("aria-label", "Opciones de Alma");
-          op.opciones.forEach(function (x) {
-            var b = filaOpcion(x, "button"); b.type = "button"; b._op = x;
-            b.onclick = function () { if (b.disabled) return; if (o.alElegir) o.alElegir(x.titulo); };
-            tj.appendChild(b);
-          });
-          cuerpo.appendChild(tj);
+        if (sup) {
+          /* Tocar: la action vuelve al Hub (o.alAccion); en una superficie local (mensaje viejo), como siempre, el título. */
+          var local = /^chat:local/.test(sup.createSurface.surfaceId);
+          var tj = UI().pintar(sup, { doc: doc, alAccion: function (a) {
+            if (!local && o.alAccion) o.alAccion(a); else if (o.alElegir) o.alElegir(a.userMessage);
+          } });
+          if (tj) cuerpo.appendChild(tj);
         }
         var fs = enlaces(cuerpoTxt);
         if (fs.length) {
@@ -299,7 +284,7 @@
       yo: function (texto, ts) {
         texto = String(texto == null ? "" : texto).trim(); if (!texto) return;
         var abiertas = cont.querySelectorAll(".sa-chat-opcion:not(:disabled)"), elegida = null;
-        Array.prototype.forEach.call(abiertas, function (b) { if (!elegida && b._op && norm(b._op.titulo) === norm(texto)) elegida = b._op; b.disabled = true; });
+        Array.prototype.forEach.call(abiertas, function (b) { if (!elegida && b._op && !b._op.campo && norm(b._op.titulo) === norm(texto)) elegida = b._op; b.disabled = true; });
         var cuerpo = mensaje("yo", ts || Date.now());
         if (elegida) { var tj = el("div", "sa-chat-tarjeta sa-chat-tarjeta--elegida"); tj.appendChild(filaOpcion(elegida, "div")); cuerpo.appendChild(tj); }
         else burbuja(cuerpo, texto, "sa-chat-burbuja--mia");
@@ -354,6 +339,9 @@
     reiniciar();
     var pt = pintor(o.hilo, {
       alElegir: function (t) { if (o.alElegir) o.alElegir(t); else u.enviar(t); },
+      /* La action de una superficie del Hub (A2UI): quien usa el chat decide (sa-nav.js: en una llamada va como texto); si
+         no, va al Hub con api.accion; sin api.accion (una página vieja), como texto. */
+      alAccion: function (a) { if (o.alAccion) o.alAccion(a); else if (o.api && o.api.accion) u.accion(a); else if (o.alElegir) o.alElegir(a.userMessage); else u.enviar(a.userMessage); },
       alAbrir: o.alAbrir, estilo: o.estilo, alPensando: o.alPensando,
       alPintar: function () { if (!pintando) { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; } }
     });
@@ -395,7 +383,7 @@
     var pintaUno = function (m) {
       if (m.foto) pt.foto(m.foto, tiempo(m));
       else if (m.de === "yo") pt.yo(m.texto, tiempo(m));
-      else pt.alma(limpio(m.texto), tiempo(m), m);
+      else pt.alma(limpio(m.ui && UI().leer(m.ui) ? UI().leer(m.ui).texto : m.texto), tiempo(m), m);
     };
     /* Repinta la vista (al cargar una página o al cambiar de filtro). quieto: deja a la vista lo que estabas leyendo. */
     var pintar = function (quieto) {
@@ -494,16 +482,17 @@
       esfera: function () { return S.v.esfera; },
       /* Lo tuyo, al instante (devuelve el mensaje para mandar() después). */
       yo: function (texto) { var m = { de: "yo", texto: String(texto || "").trim(), ts: Date.now() }; if (!m.texto) return null; agregar(m, true); return m; },
-      /* Manda al servidor (texto puede llevar contexto extra que no se pinta). m: tu mensaje ya pintado (o null). */
-      mandar: function (m, texto) {
+      /* Manda al servidor (texto puede llevar contexto extra que no se pinta). m: tu mensaje ya pintado (o null).
+         accion: la action de una superficie (va por api.accion; su respuesta tiene la misma forma que la de enviar). */
+      mandar: function (m, texto, accion) {
         esperando++; pt.pensando(true); if (o.alEnviar) o.alEnviar();
         var fin = function () { esperando = Math.max(0, esperando - 1); if (o.alResponder) o.alResponder(); };
-        return Promise.resolve(o.api.enviar(texto)).then(function (r) {
+        return Promise.resolve(accion && o.api.accion ? o.api.accion(accion) : o.api.enviar(texto)).then(function (r) {
           fin();
           if (!(r && r.ok && r.alma)) { pt.pensando(false); agregar({ de: "alma", texto: errorTexto(r), ts: Date.now(), local: true }, true); return r; }
           tema(r);
           if (m && r.yo) { m.id = r.yo.id; m.ts = r.yo.ts || m.ts; m.esfera = r.yo.esfera || ""; m.subcategoria = r.yo.subcategoria || ""; }
-          var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [] };
+          var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [], ui: r.alma.ui || null };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
           agregar(a, true); contar();
           if (r.seguira) vigilar();   // sigue en segundo plano: su respuesta se pinta aquí en cuanto esté
@@ -511,6 +500,8 @@
         }, function () { fin(); pt.pensando(false); agregar({ de: "alma", texto: errorTexto(null), ts: Date.now(), local: true }, true); });
       },
       enviar: function (texto) { var m = u.yo(texto); return m ? u.mandar(m, m.texto) : Promise.resolve(null); },
+      /* Tocar una opción de una superficie: se pinta como tu elección (userMessage) y la action va al Hub. */
+      accion: function (a) { var m = u.yo(a.userMessage); return m ? u.mandar(m, m.texto, a) : Promise.resolve(null); },
       /* Lo que se dijo por voz (la llamada se guarda sola como llamada): solo se pinta. */
       voz: function (de, texto) { texto = String(texto || "").trim(); if (!texto) return; agregar({ de: de === "alma" ? "alma" : "yo", texto: texto, ts: Date.now(), local: true }, true); if (de === "alma" && VIG_SIGUE_RE.test(texto)) vigilar(); },
       vigilar: function () { vigilar(); },
@@ -666,7 +657,7 @@
     return abrir;
   };
 
-  var SAChat = { vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera, ordenTemas: ordenTemas,
+  var SAChat = { UI: UI, vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera, ordenTemas: ordenTemas,
     EMOJIS: EMOJIS, DOC_ACCEPT: DOC_ACCEPT, fijado: fijado, tipoAdjunto: tipoAdjunto, leerAdjunto: leerAdjunto, desplegable: desplegable, emojis: emojis };
   if (typeof module !== "undefined" && module.exports) module.exports = SAChat;
   raiz.SAChat = SAChat;

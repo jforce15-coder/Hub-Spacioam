@@ -63,6 +63,10 @@ const filas = { 'p:viejo': { persona: 'p:viejo', convs: ['c7', 'c8'], momento: '
 const una = [P({ id: 'p:nuevo', convs: [{ conv_id: 'c7' }, { conv_id: 'c8' }] })];
 C.momentosPoner_(una, filas);
 ok(una[0].momento.n === 'El código de la puerta no abre', '3 · una persona con dos conversaciones queda en un solo momento: el más urgente');
+const vieja = [P({ id: 'p:v', convs: [{ conv_id: 'c9' }] })];
+C.momentosPoner_(vieja, { 'p:v': { persona: 'p:v', convs: ['c9'], momento: 'Escalado sin solución definida', necesita: true, urgencia: 1, ts: 3 } });
+ok(vieja[0].momento.n === 'Por ordenar' && !vieja[0].momento.ia, '3 · un nombre guardado que las reglas de hoy rechazan no se muestra: va a «Por ordenar»');
+ok(C.momDecidir_(P(), { momento: 'Urgente', necesita: true, urgencia: 2 }, { momento: 'Escalado, equipo revisando' }).momento === '', '3 · tampoco se hereda de la pasada anterior');
 
 /* 4 · la pasada y la bandeja */
 ok(/momentosPasada_\(\);/.test((COD.match(/function aprender\(\) \{[\s\S]*?\n\}/) || [''])[0]), '4 · la pasada corre desde aprender() (sin disparador nuevo)');

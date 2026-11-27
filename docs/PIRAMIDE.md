@@ -83,7 +83,7 @@ Hoy: 42 798 de 42 800 caracteres. Reglas del prompt que pueden vivir en código,
 | A3 | «Si secretaria devuelve ok:false … NO se hizo» | secretaria responde con `decir` («No pude: …»), como `prometer.js` | 220 | 220 |
 | A4–A6 | No mandar en primer y segundo plano · si falla, a segundo plano · un pedido una sola vez | guarda en secretaria: el pedido repetido ya se une solo (un pedido, un microproyecto); falta que al fallar pase sola a segundo plano | 235 | 235 |
 | A7 | Fechas y montos dichos como persona | las herramientas devuelven `decir` con números para voz | 237 | ~200 |
-| A8 | Etiquetas de voz solo [warm] | `suggested_audio_tags` del agente solo con [warm] (cambio de ElevenLabs: necesita una llamada real antes) | 315 | ~250 |
+| A8 | Etiquetas de voz (voz nivelada, 27-nov-2026: [cheerful], [warmly], [friendly], [happy]) | `suggested_audio_tags` del agente con las mismas cuatro y cuándo usar cada una; Juan aprobó el arreglo oyendo un audio de prueba | 289 | — |
 | A9 | Códigos de acceso (repetido en 3 bloques) | property_info entrega el código solo si la reserva está validada y ya salió, con su frase lista | 1 643 | ~1 490 |
 | A10 | Comparar hoy con check-in y check-out | lookup_reservation devuelve `momento` (antes de llegar, en estadía, ya salió) con su frase | 465 | ~385 |
 | A11 | Sin reserva validada no hay apartamento, WiFi ni códigos | property_info ya lo exige (solo responde con el código de una reserva vigente): la línea sobra | 124 | 124 |

@@ -105,7 +105,7 @@ var FAMILIA_MODOS_ = [
   '  · En estos modos ya están como equipo: no llames a modo_reunion.'
 ].join('\n');
 
-/* VOZ CLARA (sin susurros, solo [warm]) vive ahora en la fuente única: playbooks/alma.json, canal voz (v_etiquetas). */
+/* VOZ CLARA (nivelada, sin susurros ni gritos) vive ahora en la fuente única: playbooks/alma.json, canal voz (v_etiquetas). */
 
 /* Prompt completo del agente familiar: enfoque familiar + la voz de Alma (la misma fila VOZ_HUMANA de las llamadas). */
 function familiaPromptCompleto_() {

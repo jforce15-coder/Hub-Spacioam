@@ -26,6 +26,17 @@ var MASUNO_HORAS_ = 6;
 
 function masUno_(wa) { return /^1\d{10}$/.test(String(normTel_(wa) || '')); }
 
+/* ── Equipo (#1098, «Gabriel Meta bloqueado») ──
+   A Gabriel (coordinador de operaciones, +502) le salían los avisos de operación con la de primer contacto: Meta la trata
+   como Marketing y, como él casi no nos escribe, la bloqueó 3 veces en un día (131049). No era el país. Ahora:
+     · Antes de mandar: a alguien del equipo fuera de 24 h le sale la de seguimiento (Utilidad) con el tema de la operación.
+     · Si Meta igual avisa 131049, a cualquier número (no solo +1): un reintento con la de seguimiento (o la de socios). */
+var SEGUIM_TEMA_EQUIPO_ = { es: 'la operación de Spacio AM', en: 'Spacio AM operations' };
+function esEquipoWa_(wa) {
+  try { var a = adminPorTel_(wa); if (a && !a.principal) return true; } catch (e) {}
+  try { var f = contactoFicha_(wa); return !!f && String(f.tipo || '') === 'equipo'; } catch (e) { return false; }
+}
+
 /* Qué plantilla llevaba un mensaje que salió (por su id de Meta): 'socio' o 'seguim'. Así un 131049 de esa misma no se
    reintenta con la misma. 6 h, lo que dura la ventana del reintento. */
 function masUnoMarcar_(id, cual) { if (id && cual) { try { CacheService.getScriptCache().put('wa_tpl_' + id, cual, MASUNO_HORAS_ * 3600); } catch (e) {} } }
@@ -53,9 +64,10 @@ function seguimPayload_(wa, o) {
 /* El tema para {{2}}: la primera propiedad de su ficha de contacto, si la tiene. */
 function seguimTema_(wa) { var f = null; try { f = contactoFicha_(wa); } catch (e) {} return f ? String(f.propiedades || '').split(/[,;\n]/)[0].trim() : ''; }
 
-/* Meta dijo 131049 a un +1: se reintenta una vez con la plantilla que sí le llega. true si salió (no hay que avisar el fallo). */
+/* Meta dijo 131049 (lo trató como marketing): se reintenta una vez con la plantilla que sí le llega, a cualquier número
+   (#1098: también al equipo en Guatemala). true si salió (no hay que avisar el fallo). */
 function waReintentoMasUno_(wa, idMsg) {
-  wa = normTel_(wa); if (!masUno_(wa)) return false;
+  wa = normTel_(wa); if (!wa) return false;
   var c = CacheService.getScriptCache(), kc = 'masuno_' + fin8_(wa); if (c.get(kc)) return false;   // una vez por número cada 6 h: nunca en bucle
   /* El texto que no llegó: el guardado para cuando responda (WA_PEND) o el último texto libre (WA_ULTIMO, 6 h). */
   var p = PropertiesService.getScriptProperties(), k = fin8_(wa), pend = {}, ult = {};
@@ -67,7 +79,7 @@ function waReintentoMasUno_(wa, idMsg) {
   var ya = masUnoCual_(idMsg), soc = socioSeguro_(wa), nombre = (soc && soc.nombre) || (P && P.nombre) || ult.nombre || '', sp, cual;
   if (!nombre) { try { nombre = (contactoFicha_(wa) || {}).nombre || ''; } catch (e) {} }
   if (soc) { if (ya === 'socio') return false; sp = socioPlantillaPayload_(wa, { nombre: nombre, propiedad: soc.propiedad, texto: texto }); cual = 'socio'; }
-  else { if (ya === 'seguim') return false; sp = seguimPayload_(wa, { nombre: nombre, propiedad: seguimTema_(wa), texto: texto }); cual = 'seguim'; }
+  else { if (ya === 'seguim') return false; sp = seguimPayload_(wa, { nombre: nombre, propiedad: seguimTema_(wa) || (esEquipoWa_(wa) ? SEGUIM_TEMA_EQUIPO_.es : ''), texto: texto }); cual = 'seguim'; }
   if (!sp || sp.error) { console.log('waReintentoMasUno_: ' + (sp && sp.error)); return false; }
   c.put(kc, '1', MASUNO_HORAS_ * 3600);
   var W = waCfg_();
@@ -80,7 +92,7 @@ function waReintentoMasUno_(wa, idMsg) {
     pend[k] = [{ texto: String(texto).slice(0, 3500), ts: Date.now(), nombre: nombre }];
     p.setProperty('WA_PEND', JSON.stringify(pend));
   }
-  contactoRegistrar_(wa, nombre, '[Meta no entregó el primer mensaje a este número +1 (131049): reintento con ' + (soc ? 'la plantilla para socios' : 'la plantilla de seguimiento') + '] · pendiente: ' + texto, '', id);
+  contactoRegistrar_(wa, nombre, '[Meta no entregó el mensaje (131049, lo trató como marketing): reintento con ' + (soc ? 'la plantilla para socios' : 'la plantilla de seguimiento') + '] · pendiente: ' + texto, '', id);
   return true;
 }
 

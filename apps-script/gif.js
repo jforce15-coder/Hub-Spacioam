@@ -44,8 +44,13 @@ function gifGiphyAptos_(key, q, limit) {
   var r = uf_('https://api.giphy.com/v1/gifs/search?api_key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(q) +
     '&limit=' + limit + '&rating=g&lang=en&bundle=messaging_non_clips', { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) { console.warn('gifGiphy_: HTTP ' + r.getResponseCode()); return null; }
-  return gifOficialPrimero_(((JSON.parse(r.getContentText()) || {}).data || []).filter(gifApto_));
+  return gifOficialPrimero_(((JSON.parse(r.getContentText()) || {}).data || []).filter(gifApto_).filter(function (g) { return !gifTemporada_(String(g.title || '') + ' ' + String(g.slug || '').replace(/-/g, ' ')); }));
 }
+/* Nunca de temporada (Juan, 27-nov-2026: en noviembre GIPHY devolvía escenas de Navidad y «Welcome Back» en el reposo).
+   Un GIF cuyo título o nombre habla de una fiesta del año, de un cumpleaños o de «bienvenido» no sale nunca: ni al buscar
+   (gifGiphyAptos_) ni al leer lo guardado (gifTemaLimpio_), así lo que ya estaba guardado deja de verse sin tocarlo. */
+var GIF_TEMPORADA_RX_ = /\b(christmas|xmas|x-mas|navidad\w*|navide\w*|santa|claus|elf|grinch|home alone|polar express|nutcracker|scrooge|reindeer|mistletoe|jingle|snowman|snowmen|hallmark|holiday|holidays|halloween|hocus pocus|spooky|pumpkin|trick or treat|thanksgiving|turkey|pilgrims?|valentine\w*|valent[ií]n|new years?|a[nñ]o nuevo|nye|easter|pascua|hanukkah|st\.? patrick\w*|4th of july|fourth of july|independence day|welcome back|bienvenid\w*|birthday|cumplea\w*)\b/i;
+function gifTemporada_(titulo) { return GIF_TEMPORADA_RX_.test(String(titulo || '')); }
 /* GIPHY, solo rating g y de cine o series. Devuelve null si no hay llave, falla o no hay un resultado apto (entonces va el del catálogo). */
 function gifGiphy_(idea) {
   var key = PropertiesService.getScriptProperties().getProperty('GIPHY_KEY'); if (!key) return null;
@@ -113,7 +118,7 @@ function gifTemasGuardar_(o) { o._estilo = GIF_TEMAS_ESTILO_; PropertiesService.
 function gifTemaUrlOk_(u) { return /^https:\/\/(media\d?\.giphy\.com|i\.giphy\.com)\/[^\s"'<>]+$/.test(String(u || '')); }
 function gifTemaLimpio_(l) {
   return (Array.isArray(l) ? l : []).map(function (x) { return typeof x === 'string' ? { url: x } : x; })
-    .filter(function (x) { return x && gifTemaUrlOk_(x.url); })
+    .filter(function (x) { return x && gifTemaUrlOk_(x.url) && !gifTemporada_(x.alt); })
     .map(function (x) { return { url: String(x.url), alt: String(x.alt || '').slice(0, 80) }; }).slice(0, GIF_POR_TEMA_);
 }
 /* GIPHY: hasta 25 GIFs aptos y distintos (rating g, no stickers) para la búsqueda del tema (o la que se dé). */
@@ -174,4 +179,65 @@ function gifTemasRobot_(b) {
   }
   var c = gifTemas_();
   return { ok: true, por_tema: c.por_tema, temas: Object.keys(c.temas).map(function (k) { return { tema: k, fuente: c.temas[k].fuente, n: c.temas[k].gifs.length }; }), detalle: tema ? { fuente: c.temas[tema].fuente, credito: c.temas[tema].credito, gifs: gifConFotos_(c.temas[tema].gifs, b.fotos) } : undefined };
+}
+
+/* ═══ GIF POR EMOCIÓN (Tu día; Juan, 19 y 27-nov-2026) ═════════════════════════════════════════════════════════════════
+   La tarjeta de «Lo siguiente» muestra la emoción del momento, no el tema: llevar a los niños es ternura, una llamada de
+   pagos es foco, una cena es alegría. Qué emoción toca lo decide el código sin IA (emocionDe_, tudia.js) y viaja con el
+   evento; aquí solo está el catálogo.
+   · Siempre de cine o series (la regla del 19-nov), rating g, nunca stickers, primero las cuentas verificadas y nunca de
+     temporada (gifTemporada_).
+   · NUNCA se llena solo: a diferencia de GIF_TEMAS, ningún camino guarda GIF_EMOCIONES sin que alguien mire los cuadros.
+     El robot gif_emociones { emocion, candidatos: true, fotos: true, q? } muestra hasta 25 opciones con su cuadro quieto;
+     se eligen a ojo y se guardan con { emocion, urls: [3 a 7] }, y solo se aceptan URLs que salieron como candidatas en
+     las últimas 24 h. { emocion, quitar: true } la vacía; {} dice cuántos tiene cada una.
+   · Sin GIF revisado para esa emoción, la tarjeta usa la foto real o un degradado limpio del color de la emoción: nunca
+     cae al catálogo de temas. */
+var GIF_EMOCIONES_PROP_ = 'GIF_EMOCIONES', GIF_EMOCION_MIN_ = 3, GIF_CAND_S_ = 86400;
+var GIF_EMOCIONES_ = {
+  alegria:      { q: 'happy dance movie scene', q2: 'celebrating friends tv show' },
+  tranquilidad: { q: 'calm sunset movie scene', q2: 'deep breath relax movie' },
+  ternura:      { q: 'family hug movie scene', q2: 'parent child movie' },
+  foco:         { q: 'focused working movie scene', q2: 'thinking hard tv show' },
+  preocupacion: { q: 'worried thinking movie scene' },
+  urgencia:     { q: 'hurry up running late movie scene' },
+  tristeza:     { q: 'sad rain window movie scene' },
+  energia:      { q: 'workout motivation movie scene' }
+};
+function gifEmocionesLeer_() {
+  try { var o = JSON.parse(PropertiesService.getScriptProperties().getProperty(GIF_EMOCIONES_PROP_) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+}
+function gifHashN_(s) { var h = 5381; s = String(s || ''); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h >>> 0; }
+/* Un GIF revisado para la emoción (el mismo para la misma semilla) o null. Nunca otro catálogo. */
+function gifEmocion_(emocion, semilla) {
+  if (!GIF_EMOCIONES_[emocion]) return null;
+  var l = gifTemaLimpio_(gifEmocionesLeer_()[emocion]);
+  return l.length ? l[gifHashN_(semilla) % l.length] : null;
+}
+/* Robot gif_emociones: ver, buscar candidatas (para mirarlas), guardar las revisadas o vaciar una emoción. */
+function gifEmocionesRobot_(b) {
+  b = b || {};
+  var emo = String(b.emocion || ''), g = gifEmocionesLeer_(), c = CacheService.getScriptCache(), ck = 'gifemo_cand_' + emo;
+  if (emo && !GIF_EMOCIONES_[emo]) return { ok: false, error: 'emocion', emociones: Object.keys(GIF_EMOCIONES_) };
+  var vistas = {}; try { vistas = JSON.parse(c.get(ck) || '{}') || {}; } catch (e) {}
+  if (emo && b.candidatos) {
+    var key = PropertiesService.getScriptProperties().getProperty('GIPHY_KEY'); if (!key) return { ok: false, error: 'Falta la llave GIPHY_KEY (Ajustes → Llaves).' };
+    var q = gifIdea_(b.q) || (b.otra ? GIF_EMOCIONES_[emo].q2 : '') || GIF_EMOCIONES_[emo].q, ids = {};
+    var aptos = (gifGiphyAptos_(key, q, 40) || []).filter(function (x) { if (ids[x.id]) return false; ids[x.id] = 1; return gifTemaUrlOk_(gifImagen_(x)); }).slice(0, 25)
+      .map(function (x) { return { url: gifImagen_(x), alt: String(x.title || q).slice(0, 80) }; });
+    aptos.forEach(function (x) { vistas[x.url] = x.alt; });
+    try { c.put(ck, JSON.stringify(vistas), GIF_CAND_S_); } catch (e) {}
+    return { ok: true, emocion: emo, q: q, candidatos: gifConFotos_(aptos, b.fotos), como_guardar: 'Míralas y guarda de ' + GIF_EMOCION_MIN_ + ' a ' + GIF_POR_TEMA_ + ' con { emocion, urls }.' };
+  }
+  if (emo && Array.isArray(b.urls)) {
+    var sinVer = b.urls.filter(function (u) { return !(String(u) in vistas); });
+    if (sinVer.length) return { ok: false, error: 'Solo se guardan GIF que salieron como candidatos en las últimas 24 h (pide candidatos: true y míralos primero).', sin_revisar: sinVer.length };
+    var l = gifTemaLimpio_(b.urls.map(function (u) { return { url: String(u), alt: vistas[String(u)] || '' }; }));
+    if (l.length < GIF_EMOCION_MIN_ || l.length !== b.urls.length) return { ok: false, error: 'Hacen falta de ' + GIF_EMOCION_MIN_ + ' a ' + GIF_POR_TEMA_ + ' GIF de GIPHY, sin temporada.' };
+    g[emo] = l; PropertiesService.getScriptProperties().setProperty(GIF_EMOCIONES_PROP_, JSON.stringify(g));
+  } else if (emo && b.quitar) {
+    delete g[emo]; PropertiesService.getScriptProperties().setProperty(GIF_EMOCIONES_PROP_, JSON.stringify(g));
+  }
+  return { ok: true, por_emocion: GIF_POR_TEMA_, emociones: Object.keys(GIF_EMOCIONES_).map(function (k) { return { emocion: k, n: gifTemaLimpio_(g[k]).length, q: GIF_EMOCIONES_[k].q }; }),
+    detalle: emo ? gifConFotos_(gifTemaLimpio_(g[emo]), b.fotos) : undefined };
 }

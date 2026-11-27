@@ -146,7 +146,7 @@ function ttPendientes_(adm) {
   if (p) return p;
   try { p = pendientesTodo_({ email: adm.email }); } catch (e) { return null; }
   if (!p || !p.ok) return null;
-  p = { ok: true, atencion: (p.atencion || []).slice(0, 12).map(function (x) { return { titulo: tdTxt_(x.titulo || x.resumen, 80), area: x.area || '' }; }) };
+  p = { ok: true, n: (p.atencion || []).length, atencion: (p.atencion || []).slice(0, 12).map(function (x) { return { titulo: tdTxt_(x.titulo || x.resumen, 80), area: x.area || '', id: String(x.id || '') }; }) };
   try { ttCache_().put(k, JSON.stringify(p), TT_REPOSO_SEG_); } catch (e) {}
   return p;
 }
@@ -176,28 +176,31 @@ function ttTarjetaTema_(adm, tema, alma, yo) {
   if (t) { t.clave = 'tema:' + tema.k + ':' + tdHash_({ c: cif, r: ren }); t.eti = 'Alma te muestra'; }
   return t;
 }
-/* La tarjeta de reposo útil (charla sin dato y nada en pantalla): Tu agenda, Necesita tu sí y el GIF del reposo. */
+/* La tarjeta de reposo útil (charla sin dato y nada en pantalla): Tu día de un vistazo (tudia.js, Juan 27-nov-2026). Lleva
+   el día armado en t.dia (lo pinta js/alma-tudia.js en el teléfono) y, para el iPad y la app de antes, los cuadros de
+   siempre: la imagen (la foto o el GIF de la emoción de lo siguiente; sin ellos, el degradado de la marca, nunca un GIF de
+   temporada ni del catálogo de temas), Tu agenda, Necesita tu sí UNA vez (tdTablero_ no deja repetir un título) y Hoy. */
+function ttImagenDia_(sig) {
+  if (sig && sig.foto) return { id: 'imagen', tipo: 'foto', tam: 'alto', prioridad: 1, fondo: sig.foto, alt: sig.t || '', iniciales: 'AM', chip: sig.etiqueta || 'Lo siguiente', tono: 'info', gif: 0 };
+  var g = sig && sig.gif;
+  return { id: 'imagen', tipo: 'foto', tam: 'alto', prioridad: 1, fondo: g ? g.url : '', alt: g ? (g.alt || '') : '', iniciales: 'AM', chip: sig ? (sig.etiqueta || 'Lo siguiente') : 'Contigo', tono: 'info', gif: g ? 1 : 0, emocion: sig ? sig.emocion : 'tranquilidad' };
+}
 function ttReposo_(adm) {
   var k = 'tt_reposo_' + vivoClave_(adm.email), t = ttJson_(k);
   if (t) return t;
-  var cuadros = [ttImagen_('reposo', tvHoy_() + adm.email, 'Contigo')];
-  var ag = ttAgenda_(adm);
-  if (ag) cuadros.push(ag.length ? tdLinea_('agenda', 'Tu agenda', ag, 2) : tdNumero_('agenda', 'Tu agenda', 'Libre', 'hoy y mañana', 'libre', 2));
-  var p = ttPendientes_(adm);
-  if (p) {
-    var l = p.atencion || [];
-    cuadros.push(tdNumero_('si', 'Necesita tu sí', l.length, l.length ? 'en Pendientes' : 'todo al día', l.length ? 'aviso' : 'libre', 2));
-    if (l.length) cuadros.push(tdLista_('pend', 'Necesita tu sí', l.map(function (x) { return { t: '', v: x.titulo, d: '' }; }), '', 3));
+  var d = null; try { d = typeof tuDia_ === 'function' ? tuDia_(adm) : null; } catch (e) { console.error('tuDia_: ' + (e.stack || e)); }
+  var sig = d && d.proximas && d.proximas[0], cuadros = [ttImagenDia_(sig)];
+  if (d && d.agenda) {
+    var ag = (d.proximas || []).map(function (e) { return { h: e.h, t: e.t, d: e.lugar || '' }; }).concat((d.resto || []).map(function (e) { return { h: e.h, t: e.t, d: '' }; }));
+    cuadros.push(ag.length ? tdLinea_('agenda', 'Tu agenda', ag, 2) : tdNumero_('agenda', 'Tu agenda', 'Libre', 'hoy y mañana', 'libre', 2));
   }
+  if (d && d.si) cuadros.push(tdNumero_('si', 'Necesita tu sí', d.si.n, d.si.n ? (d.si.items[0] || {}).t || 'en Pendientes' : 'todo al día', d.si.n ? 'aviso' : 'libre', 2));
   /* Hoy en Spacio AM (todos los administradores): llegadas y salidas de hoy, de la caché del calendario. */
-  var est = ttEstadias_(), hoy = tvHoy_();
-  if (est.length) {
-    var ll = est.filter(function (e) { return e.tipo !== 'consulta' && e.checkin === hoy; }).length, sa = est.filter(function (e) { return e.tipo !== 'consulta' && e.checkout === hoy; }).length;
-    cuadros.push({ id: 'hoy', tipo: 'cifras', tam: 'ancho', prioridad: 4, items: [{ k: 'Llegan hoy', v: String(ll), d: '' }, { k: 'Salen hoy', v: String(sa), d: '' }] });
-  }
+  if (d && d.hoy) cuadros.push({ id: 'hoy', tipo: 'cifras', tam: 'ancho', prioridad: 4, items: [{ k: 'Llegan hoy', v: String(d.hoy.llegan.length), d: '' }, { k: 'Salen hoy', v: String(d.hoy.salen.length), d: '' }] });
   t = tdTablero_('reposo', { titulo: 'Aquí estoy', etiqueta: 'Contigo', cuadros: cuadros, resumen: 'tu día', sub: 'Tu día de un vistazo' });
   if (!t) return null;
-  t.clave = 'reposo'; t.eti = 'Alma contigo'; t.id = 'tr' + ttHash_(JSON.stringify(cuadros));
+  if (d && d.principal) t.dia = d;   // el teléfono pinta Tu día con esto (js/alma-tudia.js); el iPad sigue con los cuadros
+  t.clave = 'reposo'; t.eti = 'Alma contigo'; t.id = 'tr' + ttHash_(JSON.stringify(cuadros) + (d ? JSON.stringify(d.proximas) : ''));
   try { ttCache_().put(k, JSON.stringify(t), TT_REPOSO_SEG_); } catch (e) {}
   return t;
 }

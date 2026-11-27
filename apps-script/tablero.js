@@ -26,9 +26,21 @@ function tdHash_(o) { var s = JSON.stringify(o), h = 5381; for (var i = 0; i < s
 /* «y 3 más» como último renglón, como tvRecortar_. */
 function tdRecortar_(items, n) { return items.length <= n ? items : items.slice(0, n - 1).concat([{ t: '', v: 'y ' + (items.length - n + 1) + ' más', d: '' }]); }
 
-/* La tarjeta: lo de siempre (para LlamadaVista y la app de antes: título, datos y detalle en texto) y los cuadros. */
+/* La tarjeta: lo de siempre (para LlamadaVista y la app de antes: título, datos y detalle en texto) y los cuadros.
+   Dos cuadros con el mismo título (k) no caben en un tablero (27-nov-2026: «Necesita tu sí» salía dos veces en Tu día, un
+   número y una lista con lo mismo): se queda el primero y el repetido se descarta aquí, así no se puede volver a escribir. */
+function tdSinRepetir_(cuadros) {
+  var vistos = {};
+  return (cuadros || []).filter(function (c) {
+    if (!c) return false;
+    var k = String(c.k || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!k) return true;
+    if (vistos[k]) { console.warn('tdTablero_: cuadro repetido «' + c.k + '» (' + (c.id || c.tipo) + ') fuera'); return false; }
+    vistos[k] = 1; return true;
+  });
+}
 function tdTablero_(clase, o) {
-  var cuadros = (o.cuadros || []).filter(Boolean);
+  var cuadros = tdSinRepetir_(o.cuadros);
   if (!cuadros.length) return null;
   var datos = (o.datos || []).filter(Boolean).slice(0, 4), detalle = (o.detalle || []).filter(Boolean).slice(0, 8);
   return {
@@ -78,8 +90,8 @@ function tdReservas_(lista, o) {
     return { t: '', v: tdTxt_(x.huesped, 32) || 'Huésped', d: [tvLugar_(x.propiedad), que || tvRango_(x.entrada, x.salida), /cancel/i.test(String(x.estado || '')) ? 'cancelada' : ''].filter(Boolean).join(' · '),
       foto: foto, iniciales: tvIniciales_(x.huesped), tono: /cancel/i.test(String(x.estado || '')) ? 'alerta' : '' };
   };
-  cuadros.push(tdLista_('lista', o.dia ? (o.que || 'Llegan') : 'Las reservas', lista.map(function (x) { return fila(x, ''); }), '', 4));
-  if (o.salidas && o.salidas.length) cuadros.push(tdLista_('salidas', 'Salen', o.salidas.map(function (x) { return fila(x, ''); }), '', 5));
+  cuadros.push(tdLista_('lista', o.dia ? 'Quiénes ' + String(o.que || 'Llegan').toLowerCase() : 'Las reservas', lista.map(function (x) { return fila(x, ''); }), '', 4));   // el número ya dice «Llegan»: un título por cuadro (tdSinRepetir_)
+  if (o.salidas && o.salidas.length) cuadros.push(tdLista_('salidas', 'Quiénes salen', o.salidas.map(function (x) { return fila(x, ''); }), '', 5));
   var titulo = o.titulo || (vivas.length + (vivas.length === 1 ? ' reserva' : ' reservas'));
   return tdTablero_('reservas', { titulo: titulo, sub: o.sub || '', etiqueta: 'Reservas', cuadros: cuadros,
     datos: [vivas.length + (vivas.length === 1 ? ' reserva' : ' reservas') + (canc ? ' · ' + canc + ' canceladas' : '')],

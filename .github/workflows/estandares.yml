@@ -554,6 +554,9 @@ jobs:
       - name: Tarjeta de cada turno, cada respuesta de Alma trae algo para la pantalla y el iPad lo ve sin el Modo compañero (dobles)
         # 24-nov: Juan «no estamos alcanzando la finalidad de tener una especie de Jarvis»: de 80 turnos, 2 tenían tarjeta.
         run: node .github/tarjeta-turno.js apps-script
+      - name: Tu día de un vistazo, sin repetidos, las 3 próximas, la emoción del GIF, nunca de temporada, Lugares guardados y la hora de salir (dobles)
+        # 27-nov: Juan eligió «A y B evento»; «Necesita tu sí» salía dos veces y los GIF eran de Navidad; navegación con alias guardados.
+        run: node .github/tu-dia.js apps-script
       - name: Bandeja A3, cada conversación con su esfera y su foto (o null), los colores exactos del inicio, lo personal pendiente arriba y los filtros (dobles)
         # 16-nov: Juan eligió el diseño A3 para la bandeja del Hub (#567 T1): círculos arriba con el aro partido (estado y esfera)
         # y la lista como WhatsApp con un fondo muy tenue del color exacto de su esfera.

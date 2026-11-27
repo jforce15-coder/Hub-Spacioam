@@ -82,6 +82,16 @@
       "revisiones": [".github/bento-vivo.js"]
     },
     {
+      "id": "tu-dia",
+      "funcion": "Tu día de un vistazo",
+      "app": "Alma",
+      "para_juan": "En una llamada, cuando no hablamos de nada en concreto, veo mi día: lo siguiente en grande con su GIF, las otras dos, la línea del día y Necesita tu sí, Llegan y Salen una sola vez; al tocar un evento veo a qué hora salir y cómo llegar.",
+      "como_verificar": ["En la app de Alma, toca Llamada y di «hola» (sin pedir nada).", "Se ve «Lo que sigue» con tu próximo evento en grande y «Necesita tu sí» una sola vez.", "Toca el evento: sube la hoja con el mapa, «Cómo llegar», «Avísame 10 min antes» y «Abrir calendario»; sin lugar, «¿Te ayudo a llegar?»."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["[data-a=start]"] },
+      "sin_bot": "Tu día sale dentro de una llamada de la app (micrófono y ElevenLabs); el bot solo comprueba el inicio. La lógica la cuida la revisión con dobles.",
+      "revisiones": [".github/tu-dia.js", ".github/tarjeta-turno.js", ".github/avisos-humanos.js"]
+    },
+    {
       "id": "chat-alma",
       "funcion": "Chat con Alma",
       "app": "Alma",

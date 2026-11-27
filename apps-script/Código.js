@@ -844,6 +844,7 @@ function procesarCola() {
   cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
+  cupoFuncion_('diaAvisosProcesar_'); try { diaAvisosProcesar_(); } catch (e) { console.error('diaAvisosProcesar_: ' + e); }   // «Avísame 10 min antes» de Tu día; sin nada pendiente solo lee una propiedad (tudia.js)
   cupoFuncion_('earlyRevisar_'); try { earlyRevisar_(); } catch (e) { console.error('earlyRevisar_: ' + e); }   // early check-in: revisión de las 21:15 (early.js)
   cupoFuncion_('extensionRevisar_'); try { extensionRevisar_(); } catch (e) { console.error('extensionRevisar_: ' + e); }   // extensión: pide el código nuevo 2 h antes de que venza el de la reserva original (codigoextension.js)
   cupoFuncion_('vozSecProcesar_'); try { vozSecProcesar_(); } catch (e) { console.error('vozSecProcesar_: ' + e); }   // pedidos de llamada en segundo plano (respaldo del disparador)
@@ -3657,6 +3658,12 @@ function hubApi_(body) {
       case 'vozWebVincular': return json_(vozWebVincular_(ses, body.conv_id, body.app === 'alma', body));   // { conferencia, hz, pantalla }: plazo largo y frase de espera (voz.js)
       case 'vozSecCortada': return json_(vozSecCortadaApi_(ses, body));                  // app de iPhone: el ruido cortó a la secretaria en conferencia; su resultado va al oído (seccortada.js)
       case 'vozTurno': return json_(vozTurnoApi_(ses, body));                             // la tarjeta de cada turno { conv_id, alma, yo }: siempre algo en pantalla (tarjetaturno.js)
+      case 'tuDia': return json_(tuDiaApi_(ses, body));                                   // Tu día de un vistazo { fresco? }: lo siguiente, el riel, Necesita tu sí, llegan y salen (tudia.js · js/alma-tudia.js)
+      case 'tuDiaRuta': return json_(tuDiaRutaApi_(ses, body));                           // { id, lat?, lng?, modo?, destino? } → cómo llegar a ese evento y a qué hora salir, solo el principal (tudia.js)
+      case 'tuDiaAvisar': return json_(tuDiaAvisarApi_(ses, body));                       // { id, quitar? } → «Avísame 10 min antes» como aviso de la app (tudia.js)
+      case 'lugares': return json_(lugaresApi_(ses));                                     // Lugares guardados del administrador: nombre, alias, dirección y medio (lugares.js; hoja privada)
+      case 'lugarGuardar': return json_(lugarGuardarApi_(ses, body));                     // { id?, nombre, alias, direccion, modo, ev?, ligar? } → lo guarda (y lo liga al evento que se repite)
+      case 'lugarBorrar': return json_(lugarBorrarApi_(ses, body));                       // { id } → lo borra
       case 'vozTarjeta': return json_(vozTarjetaApi_(ses, body));                         // app de iPhone: la tarjeta de la llamada { conv_id } (tarjeta.js)
       case 'vivoPublicar': return json_(vivoPublicarApi_(ses, body));                     // modo compañero: el dispositivo de la llamada publica estado y subtítulos (vivo.js, #607)
       case 'vivoLeer': return json_(vivoLeerApi_(ses, body));                             // modo compañero: el otro dispositivo lee lo que pasa en la llamada (vivo.js)
@@ -6073,6 +6080,8 @@ function dsBotApi_(body) {
       case 'temas_movidos': return json_(torRobot_(body));   // { dias ≤ 14 }: lo que la reclasificación de la noche movió o ligó, y si se deshizo; solo lectura (temasorden.js, #1102 T6)
       case 'temas_salud': return json_(temasSaludRobot_(body));   // { dias ≤ 7 }: por canal, filas del principal con y sin tema, y el material suelto que abrió un tema nuevo; solo números (temas.js)
       case 'gif_temas': return json_(gifTemasRobot_(body));   // Bento vivo: ver o cambiar los 7 GIFs de un tema { tema, urls | rehacer (q) | candidatos (q) } (gif.js)
+      case 'gif_emociones': return json_(gifEmocionesRobot_(body));   // Tu día: el catálogo de GIF por emoción { emocion, candidatos (q, fotos) | urls (solo candidatas ya vistas) | quitar }; nunca se llena solo (gif.js)
+      case 'tu_dia': return json_(tuDiaRobot_());   // Tu día del principal en números (sin títulos ni direcciones) (tudia.js)
       case 'amano_medir': return json_(amanoMedir_(body.dias));   // A la mano: la medición, solo números (amano.js)
       case 'amano_prueba': return json_(amanoPrueba_());   // A la mano: lo precargado contra Epi en vivo
       case 'amano_estado': return json_(amanoEstadoRobot_(!!body.ver));

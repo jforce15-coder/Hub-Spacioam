@@ -77,7 +77,8 @@
 <!-- La banda «Tu día» (js/hub-bento.js) se pinta ya en el cascarón y pide sus datos en ese momento: el cliente del Apps
      Script (js/alma-client.js, sin dependencias al cargar) y ella van aquí, antes de la plantilla (x-dc), no al final. -->
 <script src="js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
-<script src="js/hub-bento.js?v=2026-11-27-inicio"></script>
+<script src="js/sa-copia.js?v=2026-11-27-seguridad"></script>
+<script src="js/hub-bento.js?v=2026-11-27-seguridad"></script>
 <x-dc>
 <helmet>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -96,7 +97,7 @@
 <link rel="stylesheet" href="ds/chat.css?v=2026-11-27-a2ui">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-11-27-a2ui"></script>
+<script src="js/sa-nav.js?v=2026-11-27-seguridad"></script>
 <script src="js/alma-voz.js?v=2026-11-26-roca"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
@@ -6676,7 +6677,7 @@ class Component extends DCLogic {
   fotoClave(que) { var s = (window.SA && SA.session && SA.session()) || {}, e = String(s.email || "").toLowerCase(); return e ? this.FOTO_V + que + ":" + e : ""; }
   fotoLeer(que) { try { var k = this.fotoClave(que), f = k && JSON.parse(localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < 864e5 && f.datos ? f : null; } catch (e) { return null; } }
   fotoGuardar(que, datos) { try { var k = this.fotoClave(que); if (k) localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: datos })); } catch (e) {} }
-  fotoBorrar() { this._fotoIni = null; this._fotoMia = null; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("sa_foto:hub:") === 0) localStorage.removeItem(k); }); } catch (e) {} }
+  fotoBorrar() { this._fotoIni = null; this._fotoMia = null; try { SASesion.borrarCopias(); } catch (e) {} }   // las del Hub y las de Alma (js/sa-sesion.js)
   /* Un número de la foto: el fresco en cuanto llega del servidor (y se guarda para la próxima vez); mientras no, el de la foto. */
   deFoto(k, fresco, v) {
     if (fresco) { (this._fotoSale = this._fotoSale || {})[k] = v; return v; }

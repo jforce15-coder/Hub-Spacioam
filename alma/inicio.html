@@ -1691,7 +1691,8 @@
 <script src="../js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
 <script src="../js/alma-voz.js?v=2026-11-26-roca"></script>
 <script src="../ds/movimiento.js"></script>
-<script src="../js/sa-nav.js?v=2026-11-27-a2ui"></script>
+<script src="../js/sa-copia.js?v=2026-11-27-seguridad"></script>
+<script src="../js/sa-nav.js?v=2026-11-27-seguridad"></script>
 <script src="../js/sa-prueba.js?v=2026-11-26-fallo"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
@@ -1741,16 +1742,19 @@ window.SAPulso = {
 
   /* Alma lista para hablar (con sesión): tocarla abre la voz aquí mismo. */
   /* Lo último que viste, primero (ds/velocidad.md, regla 8): la «foto» del inicio (áreas, pendientes y notificaciones)
-     guardada en el teléfono, por persona y versión. Vence a las 24 h y se borra al cerrar sesión. Nada sensible: aquí solo
-     hay títulos y resúmenes de lo de Juan, nada de huéspedes ni documentos. */
-  var FOTO_V = "sa_foto:alma:1:";
+     guardada en el teléfono, por persona y versión. Vence a las 24 h y se borra al cerrar sesión (con la del Hub). Solo la
+     lista cerrada de js/sa-copia.js (la misma del Hub): números, nombres de las áreas, estados y el título de un PR; nada de
+     títulos de pendientes que no son PR, avisos, conversaciones, proyectos ni resúmenes (salen como raya del esqueleto).
+     Sin ese archivo no se guarda nada. La versión 2 deja atrás las fotos completas de antes. */
+  var FOTO_V = "sa_foto:alma:2:";
   function fotoClave(que) { var yo = sesion(), pp = yo.p || {}; var e = pp.email || yo.e || ""; return e ? FOTO_V + que + ":" + e : ""; }
   function fotoLeer(que) { try { var k = fotoClave(que), f = k && JSON.parse(localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < 864e5 && f.datos ? f : null; } catch (e) { return null; } }
-  function fotoGuardar(que, r) { if (!r || !r.ok) return r; try { var k = fotoClave(que); if (k) localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: r })); } catch (e) {} return r; }
+  function fotoGuardar(que, r) { if (!r || !r.ok) return r; try { var k = fotoClave(que), c = window.SACopia && SACopia[que] ? SACopia[que](r) : null; if (k && c) localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: c })); } catch (e) {} return r; }
   /* Una foto de Pendientes sin nada (la última vez estaba todo al día) no se usa: escondería el botón hasta que llegue
      lo fresco (3–6 s del Apps Script) aunque ahora sí haya algo. Sin foto, el botón sale de una vez y el número llega después. */
   function fotoConAlgo(f) { var x = f && f.datos; return x && [].concat(x.atencion || [], x.leer || [], x.listo || [], x.lista || []).length ? f : null; }
-  function fotoBorrar() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("sa_foto:alma:") === 0) localStorage.removeItem(k); }); } catch (e) {} }
+  function fotoBorrar() { try { SASesion.borrarCopias(); } catch (e) {} }   // las de Alma y las del Hub (js/sa-sesion.js)
+  try { Object.keys(localStorage).forEach(function (k) { if (/^sa_foto:alma:1:(areas|pend|noti):/.test(k)) localStorage.removeItem(k); }); } catch (e) {}   // las completas de antes
   /* «¿Cambió algo?» (cupo, 24-nov-2026; apps-script/pendcache.js): se manda la huella de lo último que llegó y, si nada
      cambió, el Hub contesta solo { igual: true }: se devuelve lo que ya está, marcado igual (sa-nav no repinta y espacia). */
   var HUELLA = { pend: { v: "", r: null }, noti: { v: "", r: null } };
@@ -1848,7 +1852,7 @@ window.SAPulso = {
     if (!AR.temprano) return;   // los datos eran de verdad: nada que quitar
     AR.temprano = false; AR.datos = null; OR.armada = false; orbita(false); SANav.escena(null); $("orbita").innerHTML = ""; ES = [];
   }
-  function areasAplicar(r) { AR.temprano = false; AR.datos = r.areas; AR.cajones = r.cajones || []; AR.sin = r.sin_clasificar || 0; AR.archivadas = r.archivadas || 0;
+  function areasAplicar(r) { AR.temprano = false; AR.copia = !!r.copia; AR.datos = r.areas; AR.cajones = r.cajones || []; AR.sin = r.sin_clasificar || 0; AR.archivadas = r.archivadas || 0;
     try { if (window.AlmaBento) AlmaBento.areas(r); } catch (e) {} }   // el bento vivo del reposo: «Tus áreas» (#810)
   function areasIniciar() { areasCargar().then(function (r) { if (r && r.ok) orbitaArmar(); }); }
 
@@ -2270,13 +2274,14 @@ window.SAPulso = {
   function abrirLink(u, nat) { if (nat && NATIVA) { nativa({ accion: nat }); return; } if (u) location.href = u; }
   function areasPintar() {
     var c = $("a-cuerpo"); c.innerHTML = ""; $("a-atras").hidden = !AR.area;
-    if (!AR.datos) { var sq = el("div", "sa-esq dos"); sq.setAttribute("aria-label", "Cargando tus áreas"); for (var q = 0; q < 6; q++) sq.appendChild(el("i", "g")); c.appendChild(sq); return; }   // la forma antes que el contenido (ds/velocidad.md)
+    /* la copia no trae proyectos ni conversaciones: dentro de un área, la forma hasta que llega lo fresco */
+    if (!AR.datos || (AR.copia && AR.area)) { var sq = el("div", "sa-esq dos"); sq.setAttribute("aria-label", "Cargando tus áreas"); for (var q = 0; q < 6; q++) sq.appendChild(el("i", "g")); c.appendChild(sq); return; }   // la forma antes que el contenido (ds/velocidad.md)
     if (!AR.area) {
       $("a-tit").textContent = "Tu vida"; $("a-sub").textContent = "Seis áreas";
       var g = el("div", "rejilla");
       AR.datos.forEach(function (a) {
         var b = el("button", "area " + a.k); b.type = "button";
-        var n = a.proyectos.length + a.total; if (n) b.appendChild(el("em", "", String(n)));
+        var n = (typeof a.np === "number" ? a.np : a.proyectos.length) + a.total; if (n) b.appendChild(el("em", "", String(n)));
         b.appendChild(el("b", "", a.n)); b.appendChild(el("span", "", a.d));
         b.onclick = function () { AR.area = a.k; areasPintar(); c.scrollTop = 0; };
         g.appendChild(b);
@@ -2612,7 +2617,7 @@ window.SAPulso = {
   var AM = { on: false, L: [], i: 0, ses: null, enviado: "", hablo: false, t: 0, quieto: false };
   var AM_INICIO = "[Modo avisos] Juan te pidió que le cuentes sus avisos; él los ve en la pantalla mientras hablas. Te los paso uno por uno. De cada uno dile en una o dos frases, simple, qué es y qué necesita de él; no le preguntes nada y espera el siguiente. Si Juan te habla o te pide algo, deja la lista y atiéndelo.";
   function modoAvisos() {
-    AM.L = avisosTodos().slice(0, 8); AM.i = 0; AM.on = true; AM.quieto = false; AM.hablo = false; AM.enviado = "";
+    AM.L = avisosTodos().filter(function (a) { return !(a.p || a.x || {}).copia; }).slice(0, 8);   // Alma solo cuenta lo fresco (la copia no trae títulos) AM.i = 0; AM.on = true; AM.quieto = false; AM.hablo = false; AM.enviado = "";
     AV.abierta = false; if (AM.L.length) AV.actual = AM.L[0];
     avisoMostrar();
   }

@@ -341,7 +341,9 @@
     /* esqueleto (ds/velocidad.md): la forma de lo que viene, con un brillo lento que se apaga con reduced-motion */
     ".san-scope .san-esq-arco{flex:none;height:150px;margin:6px 24px 0;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(90deg,#EFEBE6 0%,#F7F4F1 50%,#EFEBE6 100%);background-size:200% 100%;animation:sanEsq 1.6s ease-in-out infinite;opacity:.8}",
     ".san-scope .san-esq{flex:none;background:#fff;border-radius:24px;padding:18px;display:grid;gap:10px;box-shadow:0 28px 60px -30px rgba(70,50,40,.24)}.san-scope .san-esq i{display:block;height:11px;border-radius:6px;background:linear-gradient(90deg,#EFEBE6 0%,#F7F4F1 50%,#EFEBE6 100%);background-size:200% 100%;animation:sanEsq 1.6s ease-in-out infinite}.san-scope .san-esq i:nth-child(1){width:38%;height:9px}.san-scope .san-esq i:nth-child(2){width:72%;height:14px}.san-scope .san-esq i:nth-child(3){width:90%}",
-    "@keyframes sanEsq{0%{background-position:100% 0}100%{background-position:-100% 0}}@media (prefers-reduced-motion:reduce){.san-scope .san-esq i,.san-scope .san-esq-arco{animation:none}}",
+    "@keyframes sanEsq{0%{background-position:100% 0}100%{background-position:-100% 0}}@media (prefers-reduced-motion:reduce){.san-scope .san-esq i,.san-scope .san-esq-arco,.san-scope .san-raya{animation:none}}",
+    /* la raya del esqueleto: lo que la copia de la última vez no guarda (js/sa-copia.js) mientras dice «actualizando…» */
+    ".san-scope .san-raya{display:inline-block;vertical-align:middle;width:72%;max-width:100%;height:.72em;border-radius:6px;background:linear-gradient(90deg,#EFEBE6 0%,#F7F4F1 50%,#EFEBE6 100%);background-size:200% 100%;animation:sanEsq 1.6s ease-in-out infinite}",
     /* Pendientes por esfera: semicírculo de las esferas del inicio con su conteo, secciones por urgencia y tarjetas. Los números van en Montserrat. */
     ".san-scope .san-arco{position:relative;flex:none;height:208px;margin:4px 0 0}.san-scope .san-arco .cn{position:absolute;left:0;right:0;text-align:center;pointer-events:none}.san-scope .san-arco .cn b{display:block;font:300 44px/1 Montserrat,system-ui,sans-serif;color:#3E3F3F;letter-spacing:-.02em}.san-scope .san-arco .cn span{display:block;margin-top:6px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.san-scope .san-arco button{position:absolute;width:64px;margin-left:-32px;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .3s,transform .35s cubic-bezier(.3,1.3,.5,1)}",
     ".san-scope .san-arco .pz{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#3E3F3F;background:radial-gradient(120% 120% at 50% 20%,#FFFFFF 0%,#F4F1EE 60%,#ECE8E3 100%);box-shadow:0 10px 18px -10px rgba(60,40,30,.45),inset 0 -3px 6px rgba(110,90,80,.12)}.san-scope .san-arco .pz svg{width:21px;height:21px}",
@@ -2017,6 +2019,11 @@
     if (c.pendientes && c.pendientes.foto && !AL.pendCargado && c.pendientes.foto.datos) { AL.pendFoto = c.pendientes.foto.t || 1; pendAplicar(c.pendientes.foto.datos); }
     if (c.notificaciones && c.notificaciones.foto && !AL.notiCargado && c.notificaciones.foto.datos) { AL.notiFoto = c.notificaciones.foto.t || 1; notiAplicar(c.notificaciones.foto.datos); }
   }
+  /* Un texto de la copia: null es lo que no se guardó (js/sa-copia.js) y sale como raya del esqueleto. */
+  function textoORaya(el, t, ancho) {
+    if (t !== null) { el.textContent = t || ""; return el; }
+    var r = d.createElement("i"); r.className = "san-raya"; r.setAttribute("aria-hidden", "true"); if (ancho) r.style.width = ancho; el.appendChild(r); return el;
+  }
   function fotoAviso(l, t) {
     if (!t) return; var m = Math.max(1, Math.round((Date.now() - t) / 60000));
     var a = d.createElement("div"); a.className = "san-foto"; a.textContent = "Lo de hace " + (m < 60 ? m + " min" : Math.round(m / 60) + " h") + " · actualizando…"; l.appendChild(a);
@@ -2069,8 +2076,8 @@
     AL.noti.forEach(function (x) {
       var c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (x.ts > v ? " nuevo" : "");
       var m = Math.round((Date.now() - x.ts) / 60000), cu = m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : new Date(x.ts).toLocaleDateString("es", { day: "numeric", month: "short" });
-      var sm = d.createElement("small"); sm.textContent = cu; var sp = d.createElement("span"); sp.textContent = x.texto; c.appendChild(sm); c.appendChild(sp);
-      c.onclick = function () { notiAbrir(false); if (cfg.pendientes) pendAbrir(true); };   // el detalle vive en Pendientes
+      var sm = d.createElement("small"); sm.textContent = cu; var sp = textoORaya(d.createElement("span"), x.texto); c.appendChild(sm); c.appendChild(sp);
+      if (!x.copia) c.onclick = function () { notiAbrir(false); if (cfg.pendientes) pendAbrir(true); };   // el detalle vive en Pendientes
       l.appendChild(c);
     });
   }
@@ -2088,12 +2095,12 @@
       var c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (x.ts > v ? " nuevo" : ""); if (x.id) c.setAttribute("data-id", x.id);
       var m = Math.round((Date.now() - x.ts) / 60000), cu = m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : new Date(x.ts).toLocaleDateString("es", { day: "numeric", month: "short" });
       var sm = d.createElement("small"); sm.textContent = [cu, nombre[x.area], x.proyecto].filter(Boolean).join(" · "); c.appendChild(sm);
-      if (x.titulo) { var b = d.createElement("b"); b.textContent = x.titulo; c.appendChild(b); }
-      var sp = d.createElement("span"); sp.textContent = x.texto || ""; c.appendChild(sp);
+      if (x.titulo || x.titulo === null) c.appendChild(textoORaya(d.createElement("b"), x.titulo, "58%"));
+      c.appendChild(textoORaya(d.createElement("span"), x.texto === null ? null : x.texto || ""));
       if (x.pendiente) { var ch = d.createElement("i"); ch.className = "san-nt-p"; ch.textContent = "Necesita tu sí"; c.appendChild(ch); }
       if (x.enlace && !x.pendiente) { var ab = d.createElement("i"); ab.className = "san-nt-p"; ab.textContent = "Abrir"; c.appendChild(ab); }
       if (x.detalle && !x.pendiente && !x.enlace) { var dt = d.createElement("p"); dt.className = "det"; dt.textContent = x.detalle; c.appendChild(dt); }
-      c.onclick = function () {
+      if (!x.copia) c.onclick = function () {   // con la copia no se decide nada
         if (x.pendiente && cfg.pendientes) { notiAbrir(false); pendAbrir(true); return; }   // el detalle de lo que pide algo vive en Pendientes
         if (x.enlace) { if (/^https:\/\/hub\.spacioam\.com\//.test(x.enlace)) location.href = x.enlace; else w.open(x.enlace, "_blank", "noopener"); return; }   // p. ej. el reporte de llamadas
         if (x.detalle) c.classList.toggle("abierta");
@@ -2241,12 +2248,12 @@
     var t = d.createElement("button"); t.type = "button";
     var tt = d.createElement("span"); tt.className = "tt"; var tg = d.createElement("span"); tg.className = "tag"; tg.textContent = tag + (p.etiqueta ? " · " + p.etiqueta : "");
     nivelChip(tg, p);
-    var b = d.createElement("b"); b.textContent = p.titulo; tt.appendChild(tg); tt.appendChild(b);
+    var b = textoORaya(d.createElement("b"), p.titulo); tt.appendChild(tg); tt.appendChild(b);
     var vuelo = p.tarjeta && p.tarjeta.tipo === "vuelo", accion = (p.acciones || [])[0];
-    if (!vuelo && p.resumen) { var em = d.createElement("em"); em.textContent = p.resumen; tt.appendChild(em); }
+    if (!vuelo && (p.resumen || p.resumen === null)) tt.appendChild(textoORaya(d.createElement("em"), p.resumen, "88%"));
     t.appendChild(tt);
     if (p.estado && PEND_TX[p.estado]) { var ch = d.createElement("span"); ch.className = "san-chip " + p.estado; ch.textContent = PEND_TX[p.estado]; t.appendChild(ch); }
-    t.onclick = function () { c.classList.toggle("abierta"); };
+    if (!p.copia) t.onclick = function () { c.classList.toggle("abierta"); };   // la copia de la última vez no es botón
     c.appendChild(t);
     if (vuelo) pendTarjetaVuelo(c, p.tarjeta);
     if (vuelo || (p.tarjeta && p.tarjeta.precio)) pendPrecio(c, p, accion);
@@ -2257,7 +2264,7 @@
     if ((p.pasos || []).length) { var ol = d.createElement("ol"); p.pasos.forEach(function (x) { var li = d.createElement("li"); li.textContent = x; ol.appendChild(li); }); cu.appendChild(ol); }
     var bt = d.createElement("div"); bt.className = "bt";
     (vuelo || (p.tarjeta && p.tarjeta.precio) ? (p.acciones || []).slice(1) : (p.acciones || [])).forEach(function (a) { var x = d.createElement("button"); x.type = "button"; x.textContent = a.texto || "Abrir"; x.onclick = function () { if (a.chat) { tocado(x); chatEn({ esfera: a.chat.esfera, conv: a.chat.conv, url: a.url }); return; } w.open(a.url, "_blank", "noopener"); }; bt.appendChild(x); });
-    pendBotonesUnir(p, bt, cu);
+    if (!p.copia) pendBotonesUnir(p, bt, cu);
     (p.enlaces || []).forEach(function (u, i) { var x = d.createElement("button"); x.type = "button"; x.className = "sec"; x.textContent = p.enlaces.length > 1 ? "Ver cambio " + (i + 1) : "Ver cambio"; x.onclick = function () { w.open(u, "_blank", "noopener"); }; bt.appendChild(x); });
     /* nada salta (ds/movimiento.md, regla 6): la tarjeta se cierra suave y lo de abajo sube; después se repinta la lista */
     var quita = function () { cerrarHueco(c, function () { ["atencion", "leer", "listo"].forEach(function (k) { if (AL.pendData && AL.pendData[k]) AL.pendData[k] = AL.pendData[k].filter(function (q) { return q.id !== p.id; }); }); AL.pend = AL.pend.filter(function (q) { return q.id !== p.id; }); pendPintar(); pendLista(); }); };

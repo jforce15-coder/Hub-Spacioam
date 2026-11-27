@@ -13,7 +13,7 @@
      le añade "session" si no la trae ya.
    · Si un Apps Script responde { ok:false, error:"session" }, borra la sesión y
      recarga para volver al login.
-   · Al cerrar sesión (SA.logout / SAAuth.clearSession) la borra.
+   · Al cerrar sesión (SA.logout / SAAuth.clearSession) la borra, con las copias de la última vez (sa_foto:*).
    · SASesion.verificar() → perfil vigente para la sesión única entre apps.
    · Lecturas de hojas (docs.google.com/…/gviz/tq) → lector seguro del login (hojas privadas).
    --------------------------------------------------------------------------- */
@@ -47,6 +47,12 @@
   function borrar() {
     [dominio(), ''].forEach(function (d) { try { document.cookie = KEY + '=' + d + '; path=/; max-age=0'; } catch (e) {} });
     try { localStorage.removeItem(KEY); } catch (e) {}
+    borrarCopias();
+  }
+  /* Las copias de la última vez de TODAS las apps (sa_foto:<app>:…, js/sa-copia.js) se van con la sesión: la única función
+     de cierre, la misma para el Hub y la app de Alma (cerrar en una borra también la otra). */
+  function borrarCopias() {
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sa_foto:') === 0) localStorage.removeItem(k); }); } catch (e) {}
   }
   /* Sesión única: comprueba la sesión firmada con el login y devuelve el perfil vigente (o null).
      Cada app la llama al arrancar, antes de mostrar su pantalla de login. Resultado en memoria 5 min. */
@@ -95,7 +101,7 @@
       try { alFallar && alFallar(); } catch (e) {}
     });
   }
-  w.SASesion = { salidas: salidas, leer: leer, guardar: guardar, borrar: borrar, verificar: verificar, perfilRapido: perfilRapido, confirmar: confirmar };
+  w.SASesion = { salidas: salidas, leer: leer, guardar: guardar, borrar: borrar, borrarCopias: borrarCopias, verificar: verificar, perfilRapido: perfilRapido, confirmar: confirmar };
 
   var esAppsScript = function (u) { return /script\.google(usercontent)?\.com\/macros\//.test(String(u || '')); };
   /* Lector seguro de hojas (fase 2): las descargas gviz de las hojas de Spacio AM pasan por el login, que

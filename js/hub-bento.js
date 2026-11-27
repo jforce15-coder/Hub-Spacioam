@@ -18,10 +18,10 @@
      abrir se pinta apenas atenuado, con el destello y «actualizando» en cada tarjeta, hasta que llega lo nuevo (fundido).
      Cada tarjeta guarda su alto para que nada salte. Sin copia (la primera vez), el esqueleto B: la forma del contenido
      con un brillo suave. Ninguna tarjeta de la copia ni del esqueleto es botón: se decide solo con lo fresco.
-     Qué se guarda (copiaArmar, lista cerrada): números, la agenda y la familia, los nombres de las áreas, y de Pendientes
-     el área y el título SOLO si viene de Desarrollo o del registro de proyectos (nunca trae un huésped); el título de un
-     pendiente de Alma no (sale como una raya del esqueleto). De Avisos, solo cuántos. Vence a las 24 h y se borra al
-     cerrar sesión (index.html, fotoBorrar).
+     Qué se guarda (copiaArmar, lista cerrada; la regla del título vive en js/sa-copia.js, la misma de la app de Alma):
+     números, de la agenda solo la hora (el título es texto libre y puede traer un huésped), la familia, los nombres de
+     las áreas, y de Pendientes el área y el título SOLO si es un PR; cualquier otro título sale como una raya del
+     esqueleto. De Avisos, solo cuántos. Vence a las 24 h y se borra al cerrar sesión (SASesion.borrarCopias).
    · Los datos se piden apenas hay con qué (sin esperar el tic de un reloj), en UNA llamada (acción «inicio»,
      apps-script/inicio.js); si el Apps Script todavía no la tiene, las 3 de siempre, y cada tarjeta se pinta al llegar
      lo suyo (nunca se espera a la más lenta). Otra vez cada 5 min con la pantalla a la vista, con las huellas.
@@ -35,8 +35,8 @@
   var FUENTE = { pend: "pend", agenda: "areas", familia: "areas", avisos: "noti", areas: "areas" };
   var ETIQ = { pend: "Necesita tu sí", agenda: "Tu agenda", familia: "Familia · hoy", avisos: "Avisos", areas: "Tus áreas" };
   var ANCHO_SOLO = { avisos: 1, areas: 1 };
-  /* Pendientes cuyo título nunca trae el nombre de un huésped: lo de Desarrollo (Claude, cambios) y el registro de proyectos. */
-  var TITULO_SIN_HUESPED = { pr: 1, claude: 1, proyecto: 1 };
+  /* El único título de un pendiente que se guarda es el de un PR (js/sa-copia.js); sin ese archivo, ninguno. */
+  function tituloGuardable(fuente, t) { return (w.SACopia && w.SACopia.titulo(fuente, t)) || ""; }
   var H = { d: { pend: undefined, noti: undefined, areas: undefined }, v: {}, falla: {}, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, banda: null, celdas: {}, copia: null, guarda: 0 };
   var QUIETO = false; try { QUIETO = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -162,9 +162,9 @@
       }
       if (!vi) return;
       var g = null;
-      if (k === "pend") g = { n: num(vi.n), filas: (vi.filas || []).slice(0, 4).map(function (f) { return [txt(f[0]), TITULO_SIN_HUESPED[f[2]] ? txt(f[1]) : ""]; }) };
+      if (k === "pend") g = { n: num(vi.n), filas: (vi.filas || []).slice(0, 4).map(function (f) { return [txt(f[0]), tituloGuardable(f[2], f[1])]; }) };
       else if (k === "avisos") g = { n: num(vi.n) };
-      else if (k === "agenda") g = { n: num(vi.n), filas: (vi.filas || []).slice(0, 4).map(function (f) { return [txt(f[0]), txt(f[1])]; }) };
+      else if (k === "agenda") g = { n: num(vi.n), filas: (vi.filas || []).slice(0, 4).map(function (f) { return [txt(f[0]), ""]; }) };   // solo la hora
       else if (k === "familia") g = { filas: (vi.filas || []).slice(0, 3).map(function (f) { return [txt(f[0]), txt(f[1])]; }), frase: txt(vi.frase) };
       else if (k === "areas") g = { filas: (vi.filas || []).slice(0, 6).map(function (f) { return [txt(f[0]), num(f[1])]; }) };
       if (!g) return;
@@ -211,12 +211,13 @@
     }
     return null;
   }
-  /* La copia vuelta vista: lo que no se guardó (un título de Alma, las filas de Avisos) sale como raya del esqueleto. */
+  /* La copia vuelta vista: lo que no se guardó (el título de un pendiente que no es PR, el de la agenda, las filas de
+     Avisos) sale como raya del esqueleto. */
   function vistaCopia(k, g) {
     if (k === "avisos") { var f = []; for (var i = 0; i < Math.min(g.n || 0, 4); i++) f.push(["", null]); return { n: g.n || 0, filas: f }; }
     var n = typeof g.n === "number" ? g.n : (g.filas || []).length;
     if (k === "pend") return { n: n, filas: (g.filas || []).map(function (r) { return [r[0], r[1] || null]; }) };
-    if (k === "agenda") return { n: n, filas: g.filas || [] };
+    if (k === "agenda") return { n: n, filas: (g.filas || []).map(function (r) { return [r[0], r[1] || null]; }) };
     if (k === "familia") return { filas: g.filas || [], frase: g.frase || "" };
     return { filas: g.filas || [] };
   }

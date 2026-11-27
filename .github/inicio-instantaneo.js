@@ -248,11 +248,11 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     const w = { console, localStorage: almacen() }; w.window = w; vm.runInNewContext(COPIA, w, { filename: 'sa-copia.js' });
     const C = w.SACopia, js = (x) => JSON.stringify(x);
     const conv = C.conv({ ok: true, burbujas: [
-      { tipo: 'persona', id: 'wa:50255501234', nombre: 'Mariana Quetzal', ini: 'MQ', foto: 'https://x/mariana.jpg', canal: 'whatsapp', esfera: 'Propósito', momento: 'Urgente', rojo: true, anillo: 1, ts: '2026-11-27 05:37' },
+      { tipo: 'persona', id: 'wa:50255550123', nombre: 'Mariana Quetzal', ini: 'MQ', foto: 'https://x/mariana.jpg', canal: 'whatsapp', esfera: 'Propósito', momento: 'Urgente', rojo: true, anillo: 1, ts: '2026-11-27 05:37' },
       { tipo: 'persona', id: 'p2', nombre: 'Rodrigo Tzunun', canal: 'airbnb', momento: 'Rodrigo Tzunun llega a las 3', anillo: 2 },
       { tipo: 'tema', id: 't1', nombre: 'La boda de Lucía Xocop', esfera: 'Relaciones', momento: 'Tocaste', ts: 1764220000000, anillo: 2 }] });
     const malosC = HUESPEDES.filter((h) => js(conv).indexOf(h) >= 0);
-    ok(!malosC.length && !/5025|"(id|ini|foto)":/.test(js(conv)), '9 · la copia del abanico de conversaciones no guarda nombres, iniciales, fotos, ids ni el momento escrito por la IA' + (malosC.length ? ': ' + malosC.join(', ') : ''));
+    ok(!malosC.length && !/55550123|"(id|ini|foto)":/.test(js(conv)), '9 · la copia del abanico de conversaciones no guarda nombres, iniciales, fotos, ids ni el momento escrito por la IA' + (malosC.length ? ': ' + malosC.join(', ') : ''));
     ok(conv.burbujas.length === 3 && conv.burbujas[0].canal === 'whatsapp' && conv.burbujas[0].rojo && conv.burbujas[0].anillo === 1 && conv.burbujas[0].momento === 'Urgente' && conv.burbujas[1].momento === null && conv.burbujas.every((b) => b.copia && b.nombre === null), '9 · sí guarda la forma: lugar, canal, esfera, urgente, la hora y el momento de la lista fija (lo demás, raya)');
     const vj = C.viajes({ ok: true, cuenta: 'juan@ejemplo.com', viajes: [{ id: 'vj_QX7Z2K', confirmacion: 'QX7Z2K', pasajero: 'Mariana Quetzal', aerolinea: 'Delta', codigo_aerolinea: 'DL',
       checkin_url: 'https://www.delta.com/checkin?conf=QX7Z2K', pases: [{ id: 'drive1', tipo: 'pdf', nombre: 'pase-Mariana.pdf' }], avisar_al_aterrizar: ['Rodrigo Tzunun'],

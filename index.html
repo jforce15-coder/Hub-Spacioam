@@ -35,7 +35,7 @@
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="js/sa-session.js?v=2026-10-18a"></script>
 <script src="js/alma-client.js?v=2026-11-26-pruebas"></script>
-<script src="js/sa-busca.js?v=2026-11-27a"></script>
+<script src="js/sa-busca.js?v=2026-11-27b"></script>
 <script src="js/hub-bento.js?v=2026-11-19-reposo" defer></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
 <script src="js/sa-chat.js?v=2026-11-26-archivos"></script>
@@ -3827,7 +3827,7 @@ class Component extends DCLogic {
     };
     el.addEventListener("scroll", fn, { passive: true });
   };
-  BUILD = "2026-10-27b";
+  BUILD = "2026-11-27a";
   /* Si el navegador guardó una versión vieja (pasa mucho en escritorio), se detecta y se ofrece recargar. */
   /* Actualización automática (web y app de inicio de iPhone): version.json dice qué versión está publicada.
      Si hay una nueva se recarga sola en cuanto es seguro: al volver de segundo plano o tras 45 s sin tocar nada,
@@ -3837,10 +3837,17 @@ class Component extends DCLogic {
     if (this._verBusy && Date.now() - this._verBusy < 8000) return; this._verBusy = Date.now();
     var leer = function () { return fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return j && j.build; })
       .catch(function () { return fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { var m = t && t.match(/BUILD = "([^"]+)"/); return m && m[1]; }); }); };
+    /* Sin depender de que alguien suba BUILD (guardia 27-nov-2026: BUILD seguía en 2026-10-27b y el Hub abierto en la app
+       de iPhone corría el código de antes de un arreglo): la huella (ETag) de esta página publicada. La primera lectura
+       es la de esta copia; si cambia, hay versión nueva. */
+    var huella = function () { return fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(function (r) { return r.ok ? String(r.headers.get("ETag") || r.headers.get("Last-Modified") || "") : ""; }).catch(function () { return ""; }); };
     try {
-      leer().then(function (b) {
+      Promise.all([leer().catch(function () { return ""; }), huella()]).then(function (rr) {
+        var b = rr[0], h = rr[1];
         self._verBusy = 0;
-        if (!b || b <= self.BUILD) return;   /* solo si la publicada es más nueva: un version.json atrasado no debe pedir recargar en bucle */
+        if (h && !self._huella0) self._huella0 = h;
+        if ((!b || b <= self.BUILD) && h && self._huella0 && h !== self._huella0) b = "h-" + h.replace(/[^\w-]/g, "").slice(-24);
+        else if (!b || b <= self.BUILD) return;   /* solo si la publicada es más nueva: un version.json atrasado no debe pedir recargar en bucle */
         self._verNueva = b; try { if (window.SAUpdate) SAUpdate.revisar(); } catch (e) {}
         if (!self.recargarSiSeguro()) self.setState({ versionNueva: true });
       }).catch(function () { self._verBusy = 0; });
@@ -8212,8 +8219,15 @@ class Component extends DCLogic {
     /* Bandeja (ALMA_INBOX): último mensaje real de cada conversación, como el inbox de Hospitable. */
     var inboxPor = {}, ibPorNombre = {}; (a.inbox || []).forEach(function (r) { if (r.conv_id) { inboxPor[r.conv_id] = r; var nm = String(r.huesped || "").trim().toLowerCase(); if (nm && (!ibPorNombre[nm] || String(r.conv_id).indexOf("inq:") === 0)) ibPorNombre[nm] = r.conv_id; } });
     this._inboxPor = inboxPor;
-    var conItem = {}; (a.cola || []).forEach(function (r) { if (r.reservation_id) conItem[r.reservation_id] = 1; }); (a.log || []).forEach(function (l) { if (l.reservation_id) conItem[l.reservation_id] = 1; });
     var limiteIb = Date.now() - (st.convDias || 2) * 86400000;
+    /* Una conversación de la bandeja se pinta desde su fila (sintética) salvo que ya salga en la lista por la cola viva o
+       por el log de estos días. Guardia 27-nov-2026: contaba también la cola ya terminada y el log viejo, que no se pintan,
+       y la conversación de WhatsApp que abrió Alma no salía en «Ver todo» ni al buscarla por su nombre. */
+    var COLA_FIN = ["silencio", "respondido", "borrador", "sombra", "omitido", "escalado", "error", "agrupado"];
+    var tsFecha = function (f) { f = String(f || ""); return (/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(f) ? Date.parse(f.replace(" ", "T") + ":00-06:00") : Date.parse(f)) || 0; };
+    var conItem = {};
+    (a.cola || []).forEach(function (r) { if (r.reservation_id && COLA_FIN.indexOf(String(r.estado || "").trim()) < 0) conItem[r.reservation_id] = 1; });
+    (a.log || []).forEach(function (l) { if (l.reservation_id && tsFecha(l.fecha) >= limiteIb) conItem[l.reservation_id] = 1; });
     /* «Ver todo» (vista lista) muestra TODO, como el inbox de Hospitable: también las conversaciones cuyo último
        mensaje es un automático de Hospitable (confirmación, self check-in, checkout…). Resumen y Requiere atención
        siguen ignorándolos. Archivo editado en GitHub, no en Claude Design. */

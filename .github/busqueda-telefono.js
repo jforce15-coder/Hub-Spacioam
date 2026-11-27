@@ -11,7 +11,11 @@
    4. lo que Alma envía por contactoRegistrar_ deja la conversación en ALMA_INBOX con nombre, canal y etiqueta, sin
       pisar el nombre de WhatsApp que ya tiene la fila; lo personal de un administrador y un administrador no entran;
       con reserva unida solo se completa la fila de la reserva (no se abre otra);
-   5. inboxContactosDe_ (robot inbox_contactos) encuentra las conversaciones que abrió Alma y faltan en la bandeja.
+   5. inboxContactosDe_ (robot inbox_contactos) encuentra las conversaciones que abrió Alma y faltan en la bandeja;
+   6. (27-nov, segunda vuelta: Juan buscó el nombre exacto con su emoji y salió «0 conversaciones») el nombre se
+      encuentra con o sin emoji, con o sin el selector U+FE0F, y sin importar signos; «Ver todo» pinta la conversación
+      de la bandeja aunque tenga filas de cola ya terminadas o log viejo (antes eso la escondía); y el Hub abierto en la
+      app se entera de una versión nueva sin que nadie suba BUILD (huella ETag), con BUILD y version.json iguales.
    node .github/busqueda-telefono.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RAIZ = path.join(__dirname, '..');
@@ -140,6 +144,21 @@ const T1 = '2026-11-27T11:34:00.000Z', T2 = '2026-11-27T11:35:00.000Z', T3 = '20
   ok(lu && lu.nombre === "Lucía M" && lu.ultimo_ts === T3 && lu.ultimo_de === "host" && lu.ultimo_guest_ts === T2 && lu.n === 3, '5 · con el nombre de WhatsApp de la persona, su último mensaje (el audio) y la hora de su respuesta');
   ok(X.inboxContactosDe_(filas, { lim: 0, k8: '00000123', hay: {}, fuera: X.contactoBandejaFuera_ }).length === 1, '5 · por número: solo esa');
 }
+/* ── 6 · nombre con emoji, la conversación en «Ver todo» y la versión nueva ── */
+ok(B.coincide('Lucía🤍', ['Lucía🤍'], []) && B.coincide('Lucía\u{1F90D}\uFE0F', ['Lucía🤍'], []) && B.coincide('Lucía🤍', ['Lucía\u{1F90D}\uFE0F'], []), '6 · el nombre con emoji se encuentra con o sin el selector U+FE0F');
+ok(B.coincide('Lucía🤍', ['Lucía'], []) && B.coincide('lucia', ['Lucía 🤍✨'], []) && B.coincide('LUCÍA!', ['Lucía🤍'], []), '6 · sin importar emojis, signos, mayúsculas ni tildes');
+ok(B.coincide('🤍', ['Lucía🤍'], []) && !B.coincide('🤍', ['Pedro'], []), '6 · una búsqueda que es solo un emoji se compara tal cual (no trae todo)');
+ok(!B.coincide('Lucía🤍', ['Pedro Gómez', 'WhatsApp · Posible reserva'], []), '6 · y no trae a otro');
+ok(B.coincide('+34 600 000 123', ['Lucía🤍'], ['34600000123']) && B.coincide('brunelo - 1808', ['Z10 - Brunelo - 1808'], []), '6 · teléfono y propiedad con guiones siguen igual');
+const conItemHub = (/var conItem = \{\};[\s\S]{0,400}?\n    \(a\.log[^\n]*/.exec(HUB) || [''])[0];
+ok(/COLA_FIN\.indexOf\(String\(r\.estado/.test(conItemHub) && /tsFecha\(l\.fecha\) >= limiteIb/.test(conItemHub), '6 · «Ver todo»: la fila de la bandeja solo se omite si la conversación ya sale por la cola viva o por el log de estos días');
+ok(/var COLA_FIN = \["silencio", "respondido", "borrador", "sombra", "omitido", "escalado", "error", "agrupado"\]/.test(HUB) && /var FINALES = \["silencio", "respondido", "borrador", "sombra", "omitido", "escalado", "error", "agrupado"\]/.test(HUB), '6 · los estados terminados de la cola son los mismos que no se pintan (FINALES)');
+const build = (/\n  BUILD = "([^"]+)";/.exec(HUB) || [])[1], ver = JSON.parse(fs.readFileSync(path.join(RAIZ, 'version.json'), 'utf8')).build;
+ok(!!build && build === ver, '6 · BUILD de index.html y version.json son iguales (' + build + ' / ' + ver + ')');
+ok(/method: "HEAD", cache: "no-store"/.test(HUB) && /self\._huella0/.test(HUB), '6 · el Hub abierto detecta la versión nueva por la huella de la página (sin depender de BUILD)');
+const vb = (/sa-busca\.js\?v=([\w-]+)/.exec(HUB) || [])[1], vbB = (/sa-busca\.js\?v=([\w-]+)/.exec(BAN) || [])[1];
+ok(!!vb && vb === vbB, '6 · index.html y alma/bandeja.html cargan la misma versión de sa-busca.js (' + vb + ')');
+
 const RB = COD.match(/case 'inbox_contactos':[^\n]*/);
 ok(!!RB && /aplicar: !!body\.aplicar/.test(RB[0]), '5 · el robot inbox_contactos solo escribe con aplicar (sin él, solo cuenta)');
 process.exit(fallo);

@@ -8,7 +8,11 @@
    · Lo que no se guardó queda en null (la raya); lo que no venía, no está. Cada objeto lleva copia: true y nada se decide
      con él (sin id, sin botones): solo con lo fresco.
    · Se borra al cerrar sesión con todas las demás copias (SASesion.borrarCopias, js/sa-sesion.js).
-   API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) */
+   · Una sola puerta para escribirla: SACopia.guardar(clave, que, r) pasa r por SACopia[que] y solo escribe en una clave
+     sa_foto:<app>:<versión>:… (las que borra SASesion.borrarCopias); SACopia.leer(clave) la devuelve si tiene menos de
+     24 h. Cualquier otra escritura en el teléfono necesita su motivo en la lista blanca de .github/inicio-instantaneo.js.
+   API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
+        SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
   if (w.SACopia) return;
@@ -65,5 +69,63 @@
     if (r.vida) o.vida = vida(r.vida);
     return o;
   }
-  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida };
+  /* El abanico de conversaciones (js/sa-nav.js, bandeja op «relevantes»): de cada burbuja, su lugar, el canal, la esfera,
+     si es urgente o espera tu decisión, y la hora; ni el nombre, ni la foto, ni las iniciales, ni el id (sin botón). */
+  var CANALES = { whatsapp: 1, booking: 1, airbnb: 1, vrbo: 1, expedia: 1, instagram: 1, messenger: 1, directa: 1, correo: 1, llamada: 1, hospitable: 1 };
+  var ESFERAS = { "Propósito": 1, "Relaciones": 1, "Finanzas": 1, "Health": 1, "Comunidad": 1, "Esencia": 1, proposito: 1, relaciones: 1, finanzas: 1, health: 1, comunidad: 1, espiritualidad: 1 };
+  var MOMENTOS = { "Tu decisión": 1, "Urgente": 1, "Por ordenar": 1 };
+  function hora(x) { return typeof x === "number" ? num(x) : /^[0-9 :\/.TZ+-]{8,30}$/.test(String(x == null ? "" : x)) ? String(x) : ""; }
+  function conv(r) {
+    if (!r || !r.ok) return null;
+    return { ok: true, copia: true, burbujas: [].concat(r.burbujas || []).slice(0, 24).map(function (b) {
+      b = b || {}; var o = { tipo: b.tipo === "tema" ? "tema" : "persona", anillo: b.anillo === 1 ? 1 : 2, nombre: null, ts: hora(b.ts), copia: true };
+      if (CANALES[b.canal]) o.canal = b.canal;
+      if (ESFERAS[b.esfera]) o.esfera = b.esfera;
+      o.momento = MOMENTOS[b.momento] ? b.momento : null;
+      if (b.rojo) o.rojo = true;
+      if (b.decision) o.decision = true;
+      return o;
+    }) };
+  }
+  /* «Tu viaje» (alma/inicio.html, apps-script/viajes.js): el itinerario y nada más. Ni la confirmación (con el apellido abre
+     la reserva), ni el pasajero, ni los pases de abordar, ni la cuenta, ni a quién avisar al aterrizar, ni el id (lleva la
+     confirmación), ni lo vivo (se vuelve a pedir). El enlace del check-in, solo si es https y no lleva la confirmación. */
+  function lugar(x) { x = x || {}; return { ciudad: txt(x.ciudad).slice(0, 60), iata: txt(x.iata).slice(0, 4), pais: txt(x.pais).slice(0, 2), zona: txt(x.zona).slice(0, 60), terminal: txt(x.terminal).slice(0, 20) }; }
+  function tramo(t) {
+    t = t || {};
+    return { vuelo: txt(t.vuelo).slice(0, 12), opera: txt(t.opera).slice(0, 60), tambien: txt(t.tambien).slice(0, 12), origen: lugar(t.origen), destino: lugar(t.destino),
+      sale: txt(t.sale).slice(0, 30), llega: txt(t.llega).slice(0, 30), llegar: txt(t.llegar).slice(0, 30), checkin_abre: txt(t.checkin_abre).slice(0, 30),
+      puerta: txt(t.puerta).slice(0, 10), asiento: txt(t.asiento).slice(0, 10), trayecto: num(t.trayecto), internacional: !!t.internacional, zona_nombre: txt(t.zona_nombre).slice(0, 60) };
+  }
+  function viajes(r) {
+    if (!r || !r.ok) return null;
+    return { ok: true, copia: true, viajes: [].concat(r.viajes || []).slice(0, 12).map(function (v) {
+      v = v || {}; var conf = String(v.confirmacion || "").toUpperCase(), url = String(v.checkin_url || "");
+      var urlOk = /^https:\/\/[^?#\s]{1,200}$/.test(url) && !(conf && url.toUpperCase().indexOf(conf) >= 0);
+      return { aerolinea: txt(v.aerolinea).slice(0, 60), codigo_aerolinea: clave(v.codigo_aerolinea).slice(0, 3), checkin_url: urlOk ? url : "",
+        tramos: [].concat(v.tramos || []).slice(0, 12).map(tramo), desde: txt(v.desde).slice(0, 30), hasta: txt(v.hasta).slice(0, 30), copia: true };
+    }) };
+  }
+  /* Ajustes → Personalidad de Alma (apps-script/medidores.js): solo números, el modo y el Modo clásico. */
+  function personalidad(r) {
+    if (!r || !r.ok || !r.adapt || !r.weebo) return null;
+    var a = r.adapt, x = r.weebo;
+    return { ok: true, copia: true, clasico: !!r.clasico,
+      adapt: { nivel_juan: num(a.nivel_juan), tope: num(a.tope), tope_huesped: num(a.tope_huesped), mensajes: num(a.mensajes), paso: num(a.paso), cada: num(a.cada) },
+      weebo: { modo: x.modo === "fijo" ? "fijo" : "auto", nivel_fijo: num(x.nivel_fijo), nivel_actual: typeof x.nivel_actual === "number" ? num(x.nivel_actual) : null, max_huesped: num(x.max_huesped) } };
+  }
+  /* La única puerta para escribir y leer una copia en el teléfono. */
+  var DIA = 864e5;
+  function guardar(k, que, r) {
+    if (!/^sa_foto:[a-z]+:[0-9]+:/.test(String(k || "")) || typeof LISTA[que] !== "function") return null;
+    var c = LISTA[que](r); if (!c) return null;
+    try { w.localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: c })); } catch (e) {}
+    return c;
+  }
+  function leer(k) {
+    if (!/^sa_foto:/.test(String(k || ""))) return null;
+    try { var f = JSON.parse(w.localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f : null; } catch (e) { return null; }
+  }
+  var LISTA = { pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad };
+  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, guardar: guardar, leer: leer };
 })(window);

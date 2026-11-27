@@ -1074,8 +1074,13 @@
      las conversaciones relevantes alrededor de la roca. Cerca: las urgentes (punto rojo) y la que espera tu decisión; más afuera: los temas que tocaste hoy y otras personas que necesitan
      algo. Cada burbuja: foto o iniciales, el ícono del canal o de la esfera y su momento. Arriba, «Todas las conversaciones
      →» (la vista B de alma/conversaciones.html) y «Apps» (el abanico de apps de siempre). Lo que llega del servidor
-     (bandeja op «relevantes», momentos.js; sin IA) se guarda en el teléfono para abrir al instante la próxima vez. */
+     (bandeja op «relevantes», momentos.js; sin IA) deja una copia en el teléfono para abrir al instante la próxima vez: solo
+     la lista cerrada SACopia.conv (js/sa-copia.js; lugar, canal, esfera, urgente y hora), en sa_foto:nav:1:conv:<correo>,
+     24 h y se borra al cerrar sesión. Sin nombres, fotos, iniciales ni ids: la copia sale con rayas, dice «Actualizando…»
+     y sus burbujas no son botón hasta que llega lo fresco. */
   var CV = { on: false, el: null, datos: null };
+  function convClave() { var p = null; try { p = w.SASesion && w.SASesion.perfilRapido ? w.SASesion.perfilRapido() : null; } catch (x) {} var e = String((p && p.email) || "").toLowerCase(); return e ? "sa_foto:nav:1:conv:" + e : ""; }
+  try { localStorage.removeItem("sa_conv_relev"); } catch (e) {}   // la copia completa de antes (traía nombres de huéspedes)
   var CV_CANAL = { whatsapp: ["#25D366", "W"], booking: ["#003580", "B"], airbnb: ["#FF5A5F", "A"], vrbo: ["#245ABC", "V"], expedia: ["#1E2A55", "E"], instagram: ["#DD2A7B", "I"], messenger: ["#0084FF", "M"], directa: ["#8A8580", "D"], correo: ["#6F6867", "@"], llamada: ["#E9826A", "☎"], hospitable: ["#3E3F3F", "H"] };
   var CV_ESF = { "Propósito": ["#E9826A", "#C9705E", "#F2B08F"], "Relaciones": ["#D99AA0", "#B06F7A", "#F0C4C3"], "Finanzas": ["#8FB38C", "#5F8A5E", "#C3D9B8"], "Health": ["#E3A47F", "#C47E52", "#F3CDA6"], "Comunidad": ["#8FA5C8", "#5F7BA8", "#C2D0E6"], "Esencia": ["#A9A4CC", "#7C76A8", "#D5D1EA"] };
   var CV_ESF_K = { proposito: "Propósito", relaciones: "Relaciones", finanzas: "Finanzas", health: "Health", comunidad: "Comunidad", espiritualidad: "Esencia" };
@@ -1084,6 +1089,7 @@
     "#san-conv .cv-b{position:absolute;width:90px;margin-left:-45px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;padding:0;cursor:pointer;text-align:center;transform:scale(.6);opacity:0;transition:transform .42s cubic-bezier(.3,1.35,.55,1),opacity .25s ease}" +
     "#san-conv.on .cv-b{transform:none;opacity:1}#san-conv .cv-av{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 18px Montserrat,sans-serif;background-size:cover;background-position:center;box-shadow:0 0 0 3px #fff,0 10px 22px -12px rgba(70,50,40,.55)}" +
     "#san-conv .cv-tema{background:#fff;border:2px solid var(--c);color:var(--c)}" +
+    "#san-conv .cv-copia{cursor:default}#san-conv .cv-copia .cv-av{opacity:.55}#san-conv .san-raya{display:inline-block;vertical-align:middle;height:.72em;border-radius:6px;background:#EFEBE6}" +
     "#san-conv .cv-cn{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 11px/1 Montserrat,sans-serif;box-shadow:0 0 0 2px #fff}" +
     "#san-conv .cv-rojo{position:absolute;right:-2px;top:-2px;width:14px;height:14px;border-radius:50%;background:#C0392B;box-shadow:0 0 0 2.5px #fff}" +
     "#san-conv .cv-n{font:600 12.5px/1.15 Montserrat,sans-serif;color:#3E3F3F;max-width:90px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}" +
@@ -1097,15 +1103,15 @@
   function convAbrir() {
     if (!w.ALMA || !w.ALMA.bandeja) { if (multi()) openFan("apps"); else nope(); return; }
     setS(1); surge(); hideHint();
-    var c = null; try { c = JSON.parse(localStorage.getItem("sa_conv_relev") || "null"); } catch (e) {}
-    CV.datos = c && Array.isArray(c.burbujas) ? c.burbujas : null;
-    convPintar(CV.datos ? "" : "Buscando lo relevante…");
+    var k = convClave(), c = k && w.SACopia ? w.SACopia.leer(k) : null;
+    CV.datos = c && c.datos && Array.isArray(c.datos.burbujas) && c.datos.burbujas.length ? c.datos.burbujas : null;
+    convPintar(CV.datos ? "Actualizando…" : "Buscando lo relevante…");
     w.ALMA.bandeja({ op: "relevantes" }).then(function (r) {
       if (!CV.on) return;
-      if (!r || !r.ok) { if (!CV.datos) { convCerrar(); if (multi()) openFan("apps"); } return; }
-      CV.datos = r.burbujas || []; try { localStorage.setItem("sa_conv_relev", JSON.stringify({ burbujas: CV.datos, t: Date.now() })); } catch (e) {}
+      if (!r || !r.ok) { if (!CV.datos) { convCerrar(); if (multi()) openFan("apps"); } else convPintar("Sin conexión · es lo de la última vez."); return; }
+      CV.datos = r.burbujas || []; if (k && w.SACopia) w.SACopia.guardar(k, "conv", r);
       convPintar(CV.datos.length ? "" : "Nada urgente ahora. Todo va en orden.");
-    }, function () { if (CV.on && !CV.datos) convPintar("Sin conexión."); });
+    }, function () { if (CV.on) convPintar(CV.datos ? "Sin conexión · es lo de la última vez." : "Sin conexión."); });
   }
   function convCerrar() {
     if (!CV.el) { CV.on = false; d.documentElement.classList.remove("san-conv-on"); return; }
@@ -1115,25 +1121,26 @@
   function convIr(url) { convCerrar(); irA(url, false); }
   function convHora(ts) { var n = w.SABusca && w.SABusca.tsHoja ? w.SABusca.tsHoja(ts) : 0; return n ? new Date(n).toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit", hourCycle: "h23" }) : ""; }
   function convBurbuja(b) {
-    var x = d.createElement("button"); x.type = "button"; x.className = "cv-b";
+    var x = d.createElement("button"); x.type = "button"; x.className = "cv-b" + (b.copia ? " cv-copia" : "");
     var av = d.createElement("span"), cn = d.createElement("span"), n = d.createElement("span"), m = d.createElement("span");
     if (b.tipo === "tema") {
       var e = CV_ESF[b.esfera] || CV_ESF["Propósito"];
       av.className = "cv-av cv-tema"; av.style.setProperty("--c", e[0]); av.textContent = (b.nombre || "·").charAt(0).toUpperCase(); cn.className = "cv-cn"; cn.style.background = e[0]; cn.textContent = "✦";
       m.style.color = e[1]; m.textContent = "Tocaste " + convHora(b.ts);
-      x.setAttribute("aria-label", b.nombre + ", tema de " + b.esfera + ", " + m.textContent);
-      x.onclick = function () { convIr(HUB + "/alma/conversaciones.html?tab=tema&tema=" + encodeURIComponent(b.id)); };
+      x.setAttribute("aria-label", (b.copia ? "Un tema" : b.nombre) + ", tema de " + b.esfera + ", " + m.textContent);
+      if (!b.copia) x.onclick = function () { convIr(HUB + "/alma/conversaciones.html?tab=tema&tema=" + encodeURIComponent(b.id)); };
     } else {
       var z = CV_ESF[CV_ESF_K[b.esfera] || b.esfera] || CV_ESF["Propósito"], k = CV_CANAL[b.canal] || CV_CANAL.directa;
       av.className = "cv-av"; av.style.backgroundImage = b.foto ? 'url("' + String(b.foto).replace(/"/g, "") + '")' : "linear-gradient(135deg," + z[2] + "," + z[0] + ")";
       if (!b.foto) av.textContent = b.ini || "·";
       cn.className = "cv-cn"; cn.style.background = k[0]; cn.textContent = k[1];
       if (b.rojo) { var r = d.createElement("i"); r.className = "cv-rojo"; av.appendChild(r); }
-      m.style.color = b.rojo ? "#C0392B" : b.decision ? "#B5624E" : "#8A8580"; m.textContent = b.momento || "";
-      x.setAttribute("aria-label", b.nombre + ": " + (b.momento || ""));
-      x.onclick = function () { convIr(HUB + "/alma/bandeja.html?p=" + encodeURIComponent(b.id)); };
+      m.style.color = b.rojo ? "#C0392B" : b.decision ? "#B5624E" : "#8A8580"; textoORaya(m, b.momento === null ? null : b.momento || "", "48px");
+      x.setAttribute("aria-label", (b.copia ? "Una conversación" : b.nombre) + ": " + (b.momento || ""));
+      if (!b.copia) x.onclick = function () { convIr(HUB + "/alma/bandeja.html?p=" + encodeURIComponent(b.id)); };
     }
-    av.appendChild(cn); n.className = "cv-n"; n.textContent = b.nombre || ""; m.className = "cv-m";
+    if (b.copia) x.setAttribute("aria-disabled", "true");   // la copia no es botón: nada se decide con ella
+    av.appendChild(cn); n.className = "cv-n"; textoORaya(n, b.nombre === null ? null : b.nombre || "", "56px"); m.className = "cv-m";
     x.appendChild(av); x.appendChild(n); x.appendChild(m); return x;
   }
   function convPintar(nota) {

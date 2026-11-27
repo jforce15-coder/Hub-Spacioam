@@ -22,6 +22,10 @@
       pendientes que no son PR, ni avisos, ni conversaciones, ni proyectos, ni la agenda; sa-nav pinta lo que falta como
       raya del esqueleto y la copia no es botón (revisión de seguridad del PR #1119, 27-nov-2026);
    8. cerrar sesión en cualquiera de las dos borra las copias de las dos (una sola función: SASesion.borrarCopias).
+   9. nada se guarda en el teléfono (localStorage o IndexedDB) de las páginas del Hub o de Alma sin pasar por SACopia.guardar
+      (js/sa-copia.js), salvo la lista blanca de abajo, cada clave con su motivo: una clave nueva, o otro lugar que escriba
+      una clave ya anotada, falla aquí. El abanico de conversaciones (sa-nav), «Tu viaje» y la personalidad de Alma pasan
+      por su lista cerrada (SACopia.conv, .viajes, .personalidad): ni nombres, ni fotos, ni la confirmación del vuelo.
    Todos los nombres de personas de esta prueba son INVENTADOS (no son huéspedes reales): sirven para ver que no se guardan.
    node .github/inicio-instantaneo.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -221,8 +225,8 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     ok(todo.pend.copia && todo.pend.atencion.every((p) => p.copia) && todo.pend.atencion.filter((p) => p.titulo === null).length === 4 && todo.pend.atencion[0].resumen === null, '7 · lo que no se guardó queda en null (la raya) y cada cosa dice que es copia');
     ok(todo.areas.areas[0].np === 1 && todo.areas.areas[0].proyectos.length === 0 && todo.areas.areas[0].conversaciones.length === 0 && todo.noti.items[0].ts > 0, '7 · de las áreas, cuántos proyectos (no cuáles); de los avisos, cuándo');
     const fg = (INI.match(/function fotoGuardar\(que, r\) \{[^\n]*/) || [''])[0];
-    ok(/SACopia\[que\]\(r\)/.test(fg) && /datos: c \}/.test(fg) && !/datos: r \}/.test(fg), '7 · alma/inicio.html guarda solo lo que devuelve SACopia (sin ese archivo, nada)');
-    ok(/FOTO_V = "sa_foto:alma:2:"/.test(INI) && /\^sa_foto:alma:1:\(areas\|pend\|noti\):/.test(INI), '7 · las fotos completas de antes (versión 1) se borran');
+    ok(/SACopia\.guardar\(k, que, r\)/.test(fg) && !/localStorage/.test(fg), '7 · alma/inicio.html guarda solo por SACopia.guardar (la lista cerrada; sin ese archivo, nada)');
+    ok(/FOTO_V = "sa_foto:alma:2:"/.test(INI) && /\^sa_foto:alma:1:\(areas\|pend\|noti\|viajes\|personalidad\):/.test(INI), '7 · las fotos completas de antes (versión 1) se borran');
     const iC = INI.indexOf('<script src="../js/sa-copia.js'), iN = INI.indexOf('<script src="../js/sa-nav.js');
     ok(iC > 0 && iC < iN && HUB.indexOf('<script src="js/sa-copia.js') > 0 && HUB.indexOf('<script src="js/sa-copia.js') < HUB.indexOf('<script src="js/hub-bento.js'), '7 · las dos páginas cargan js/sa-copia.js (el Hub antes de hub-bento.js)');
     ok(/function textoORaya\(/.test(NAV) && /textoORaya\(d\.createElement\("b"\), p\.titulo\)/.test(NAV) && /if \(!p\.copia\) t\.onclick/.test(NAV) && /if \(!p\.copia\) pendBotonesUnir/.test(NAV) && /if \(!x\.copia\) c\.onclick/.test(NAV), '7 · sa-nav pinta lo que la copia no trae como raya y la copia no es botón');
@@ -238,6 +242,90 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     ok(/fotoBorrar\(\) \{[^\n]*SASesion\.borrarCopias\(\)/.test(HUB) && /function fotoBorrar\(\) \{ try \{ SASesion\.borrarCopias\(\);/.test(INI), '8 · el Hub y la app de Alma cierran con la misma función');
     const sueltos = ['index.html', 'alma/inicio.html', 'js/hub-bento.js', 'js/sa-nav.js'].filter((f) => /indexOf\("sa_foto:(hub|alma):"\) === 0\) localStorage\.removeItem/.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')));
     ok(!sueltos.length, '8 · nadie borra solo las copias de una app al cerrar (usa SASesion.borrarCopias)' + (sueltos.length ? ': ' + sueltos.join(', ') : ''));
+  }
+  /* ── 9 · Nada se guarda en el teléfono sin pasar por SACopia (lista blanca explícita) ── */
+  {
+    const w = { console, localStorage: almacen() }; w.window = w; vm.runInNewContext(COPIA, w, { filename: 'sa-copia.js' });
+    const C = w.SACopia, js = (x) => JSON.stringify(x);
+    const conv = C.conv({ ok: true, burbujas: [
+      { tipo: 'persona', id: 'wa:50255550123', nombre: 'Mariana Quetzal', ini: 'MQ', foto: 'https://x/mariana.jpg', canal: 'whatsapp', esfera: 'Propósito', momento: 'Urgente', rojo: true, anillo: 1, ts: '2026-11-27 05:37' },
+      { tipo: 'persona', id: 'p2', nombre: 'Rodrigo Tzunun', canal: 'airbnb', momento: 'Rodrigo Tzunun llega a las 3', anillo: 2 },
+      { tipo: 'tema', id: 't1', nombre: 'La boda de Lucía Xocop', esfera: 'Relaciones', momento: 'Tocaste', ts: 1764220000000, anillo: 2 }] });
+    const malosC = HUESPEDES.filter((h) => js(conv).indexOf(h) >= 0);
+    ok(!malosC.length && !/55550123|"(id|ini|foto)":/.test(js(conv)), '9 · la copia del abanico de conversaciones no guarda nombres, iniciales, fotos, ids ni el momento escrito por la IA' + (malosC.length ? ': ' + malosC.join(', ') : ''));
+    ok(conv.burbujas.length === 3 && conv.burbujas[0].canal === 'whatsapp' && conv.burbujas[0].rojo && conv.burbujas[0].anillo === 1 && conv.burbujas[0].momento === 'Urgente' && conv.burbujas[1].momento === null && conv.burbujas.every((b) => b.copia && b.nombre === null), '9 · sí guarda la forma: lugar, canal, esfera, urgente, la hora y el momento de la lista fija (lo demás, raya)');
+    const vj = C.viajes({ ok: true, cuenta: 'juan@ejemplo.com', viajes: [{ id: 'vj_QX7Z2K', confirmacion: 'QX7Z2K', pasajero: 'Mariana Quetzal', aerolinea: 'Delta', codigo_aerolinea: 'DL',
+      checkin_url: 'https://www.delta.com/checkin?conf=QX7Z2K', pases: [{ id: 'drive1', tipo: 'pdf', nombre: 'pase-Mariana.pdf' }], avisar_al_aterrizar: ['Rodrigo Tzunun'],
+      tramos: [{ vuelo: 'DL 8632', origen: { ciudad: 'GUATEMALA', iata: 'GUA', pais: 'GT', terminal: '' }, destino: { ciudad: 'ATLANTA', iata: 'ATL', pais: 'US' }, sale: '2026-11-03T05:55:00-06:00', llega: '2026-11-03T10:10:00-05:00', asiento: '14C', puerta: '', trayecto: 0, vivo: { numero: 'DL 8632', salas: { salas: [] } } }] }] });
+    const vs = js(vj), malosV = HUESPEDES.filter((h) => vs.indexOf(h) >= 0);
+    ok(!malosV.length && vs.indexOf('QX7Z2K') < 0 && vs.indexOf('juan@ejemplo.com') < 0 && vs.indexOf('drive1') < 0 && !/"(id|pases|pasajero|confirmacion|cuenta|vivo|recibido)":/.test(vs), '9 · la copia de «Tu viaje» no guarda la confirmación, el pasajero, los pases, la cuenta, a quién avisar ni lo vivo' + (malosV.length ? ': ' + malosV.join(', ') : ''));
+    ok(vj.viajes[0].tramos[0].vuelo === 'DL 8632' && vj.viajes[0].tramos[0].origen.iata === 'GUA' && vj.viajes[0].tramos[0].asiento === '14C' && vj.viajes[0].checkin_url === '', '9 · sí guarda el itinerario (vuelo, aeropuertos, horas, asiento) y no el enlace de check-in que lleva la confirmación');
+    const pp = C.personalidad({ ok: true, clasico: false, adapt: { nivel_juan: 40, tope: 60, tope_huesped: 20, mensajes: 12, paso: 5, cada: 10, nota: 'Mariana' }, weebo: { modo: 'fijo', nivel_fijo: 2, nivel_actual: 2, max_huesped: 1, ultimo: 'Rodrigo' }, otra: 'Ximena' });
+    ok(js(pp).indexOf('Mariana') < 0 && js(pp).indexOf('Rodrigo') < 0 && js(pp).indexOf('Ximena') < 0 && pp.adapt.tope === 60 && pp.weebo.modo === 'fijo' && pp.copia, '9 · la copia de la personalidad de Alma guarda solo sus números y el modo');
+    ok(C.guardar('sa_conv_relev', 'conv', { ok: true, burbujas: [] }) === null && C.guardar('sa_foto:nav:1:conv:a@b.c', 'nada', { ok: true }) === null && !Object.keys(w.localStorage).length, '9 · SACopia.guardar se niega fuera de sa_foto:<app>:<versión>: (lo que borra cerrar sesión) o sin lista cerrada');
+    C.guardar('sa_foto:nav:1:conv:a@b.c', 'conv', { ok: true, burbujas: [{ nombre: 'Mariana Quetzal', canal: 'whatsapp' }] });
+    const g = w.localStorage.getItem('sa_foto:nav:1:conv:a@b.c') || '', f = C.leer('sa_foto:nav:1:conv:a@b.c');
+    ok(g && g.indexOf('Mariana') < 0 && f && f.datos.burbujas[0].canal === 'whatsapp', '9 · SACopia.guardar escribe solo lo de la lista cerrada y SACopia.leer lo devuelve');
+    w.localStorage.setItem('sa_foto:nav:1:conv:a@b.c', JSON.stringify({ t: Date.now() - 25 * 3600e3, datos: { ok: true } }));
+    ok(C.leer('sa_foto:nav:1:conv:a@b.c') === null, '9 · una copia de más de 24 h no se lee');
+    ok(!/sa_conv_relev"\s*,/.test(NAV) && /localStorage\.removeItem\("sa_conv_relev"\)/.test(NAV) && /SACopia\.leer\(k\)/.test(NAV), '9 · sa-nav ya no escribe sa_conv_relev (la borra) y lee su copia con SACopia.leer');
+    ok(/function textoORaya\(/.test(NAV) && /if \(!b\.copia\) x\.onclick = function \(\) \{ convIr\(HUB \+ "\/alma\/bandeja\.html/.test(NAV) && /if \(!b\.copia\) x\.onclick = function \(\) \{ convIr\(HUB \+ "\/alma\/conversaciones\.html/.test(NAV) && /convPintar\(CV\.datos \? "Actualizando…"/.test(NAV), '9 · en el abanico, la copia sale con rayas, dice «Actualizando…» y sus burbujas no son botón');
+    ok(/SACopia\.guardar\(k, "viajes", r\)/.test(INI) && /SACopia\.guardar\(k, "personalidad", r\)/.test(INI) && /sa_foto:alma:1:\(areas\|pend\|noti\|viajes\|personalidad\)/.test(INI), '9 · «Tu viaje» y la personalidad pasan por SACopia.guardar (versión 2) y las copias completas de la versión 1 se borran');
+    for (const pag of ['alma/bandeja.html', 'alma/conversaciones.html']) {
+      const h = fs.readFileSync(path.join(RAIZ, pag), 'utf8'), iC = h.indexOf('<script src="../js/sa-copia.js'), iN = h.indexOf('<script src="../js/sa-nav.js');
+      ok(iC > 0 && iC < iN, '9 · ' + pag + ' carga js/sa-copia.js antes de sa-nav (sin él, el abanico no guarda nada)');
+    }
+    /* La lista blanca: clave (tal como se escribe en el código) → [cuántos lugares la escriben, motivo]. «deuda» = guarda
+       texto que puede traer a un huésped; ya va por correo, vence y se borra al salir, pero le falta su lista cerrada. */
+    const BLANCA = {
+      'alma/creator.html': { '"creator_ver"': [1, 'preferencia: qué versión mira'] },
+      'alma/estudio.html': { '"estudio"': [1, 'propio: la cola de grabaciones del Estudio (la voz de quien graba) hasta que el Drive la confirma'], '"estudio." + k': [1, 'preferencia: avance del Estudio (micrófono, sala, tema, línea)'] },
+      'alma/inicio.html': { '"alma_esfera_vista"': [1, 'preferencia: vista de las áreas'], '"pob_vistos"': [1, 'ids de los checks ya mostrados (20 min)'], 'CLAVE': [1, 'preferencia: Modo compañero encendido'], 'CLAVE_SON': [1, 'preferencia: sonido del Modo compañero'] },
+      'alma/lista.html': { '"sa_lista_vista"': [1, 'preferencia: vista de La lista'] },
+      'alma/proyectos.html': { '"sa_proy_filtro"': [1, 'preferencia: filtro de proyectos'] },
+      'alma/roca.html': { '"alma_roca_pos"': [1, 'preferencia: dónde va la roca'] },
+      'index.html': {
+        '"sa_hub"': [2, 'deuda: IndexedDB de la bandeja (copiaLimpia, por correo, 24 h, se borra al salir); trae conversaciones'],
+        'k': [3, 'deuda: copiaGuardar (hilos, reseñas), sa_borradores (borradores de respuesta) y fotoGuardar («inicio», solo números de deFoto); por correo, 24 h, se borran al salir'],
+        '"sa_alma_resman"': [3, 'deuda: conversaciones resueltas a mano (clave de la conversación, estado, hora, quién)'],
+        '"sa_rvh"': [1, 'deuda: respuesta a una reseña en curso (texto)'],
+        '"sa_ultima"': [1, 'la última vista abierta (y la clave de la conversación elegida)'],
+        '"sa_rv_resp"': [1, 'ids de reseñas ya respondidas'], '"sa_rvh_visto"': [1, 'ids de reseñas ya vistas'],
+        '"sa_app_notis"': [1, 'cuántos avisos tiene cada app (números)'], '"sa_auto_tut"': [1, 'preferencia: tutorial cerrado'],
+        '"sa_faceid"': [1, 'sesión: la llave de Face ID de este teléfono'], '"sa_m_vista"': [8, 'preferencia: vista de Mensajes'],
+        '"sa_push_email"': [1, 'sesión: a qué correo van los avisos'], '"sa_push_preg"': [2, 'cuándo se preguntó por los avisos'],
+        '"sa_res_min"': [1, 'preferencia: resumen plegado'], 'LS': [1, 'sa_fotos_iphone: cuándo se pidieron las fotos de contactos (sin fotos)'],
+        'this.GCAL_KEY': [1, 'sesión: el calendario conectado'] },
+      'js/alma-bento.js': { 'k': [1, 'los GIF de temas y su mazo (contenido público)'] },
+      'js/alma-escritorio.js': { 'dockClave(correo())': [2, 'preferencia: qué apps van en el dock, por correo'] },
+      'js/alma-voz.js': { 'KEY': [1, 'deuda: la ficha de voz (variables de la llamada, 12 h, se borra al salir)'], 'FKEY': [1, 'sesión: enlace firmado de voz (9 min)'] },
+      'js/hub-bento.js': { 'k': [1, 'revisado: la copia de «Tu día» (copiaArmar, lista cerrada; prueba 4)'] },
+      'js/noti-center.js': { 'KEY': [1, 'cuándo se vieron los avisos'] },
+      'js/push.js': { "'sa_push_email'": [2, 'sesión: a qué correo van los avisos'], "'sa_push_nuevos'": [2, 'preferencia: avisos nuevos'], "'sa_push_on'": [4, 'preferencia: avisos encendidos'] },
+      'js/sa-auth-client.js': { 'SES_KEY': [1, 'sesión firmada'] },
+      'js/sa-chat.js': { 'fijado.clave(correo)': [1, 'deuda: el tema fijado del chat (texto, 120 letras, por correo)'], 'fijado.claveAuto(correo)': [2, 'deuda: el tema fijado solo (texto, por correo)'] },
+      'js/sa-copia.js': { 'k': [1, 'SACopia.guardar: la única puerta de las copias'] },
+      'js/sa-fotos.js': { 'DB': [1, 'revisado: las caras guardadas (sa_fotos), por correo, se vacían al salir'] },
+      'js/sa-nav.js': { '"sa_anillo"': [1, 'preferencia: dónde va el anillo'], '"sa_noti_visto"': [1, 'cuándo se vieron los avisos'], 'fijClave()': [1, 'deuda: el tema fijado del chat (texto, por correo; el mismo de sa-chat)'] },
+      'js/sa-sesion.js': { "'sa_salidas'": [1, 'sesión: por qué se cerró (diagnóstico)'], 'KEY': [1, 'sesión firmada'] },
+      'js/sa-session.js': { 'LS_KEY': [1, 'sesión firmada'] },
+      'js/sa-tutoriales.js': { 'CK': [1, 'preferencia: tutoriales vistos'] }
+    };
+    const FUERA = new Set(['apps-script', 'tools', 'pruebas', 'node_modules', 'docs', 'correo-puente']);
+    const andar = (d, out) => { for (const n of fs.readdirSync(d, { withFileTypes: true })) { if (n.isDirectory()) { if (!FUERA.has(n.name) && !n.name.startsWith('.')) andar(path.join(d, n.name), out); } else if (/\.(html|js)$/.test(n.name)) out.push(path.join(d, n.name)); } return out; };
+    const arg = (s, i) => { let p = 0, j = i, q = null; for (; j < s.length; j++) { const c = s[j]; if (q) { if (c === '\\') { j++; continue; } if (c === q) q = null; continue; } if (c === '"' || c === "'" || c === '`') { q = c; continue; } if ('([{'.includes(c)) p++; else if (')]}'.includes(c)) { if (!p) break; p--; } else if (c === ',' && !p) break; } return s.slice(i, j).replace(/\s+/g, ' ').trim(); };
+    const vistos = {}, sueltos = [];
+    for (const f of andar(RAIZ, [])) {
+      const rel = path.relative(RAIZ, f).split(path.sep).join('/'), s = fs.readFileSync(f, 'utf8'), RX = /\blocalStorage\s*\.\s*setItem\s*\(|\bindexedDB\s*\.\s*open\s*\(|\blocalStorage\s*\[/g; let m;
+      while ((m = RX.exec(s))) {
+        const k = /^localStorage\s*\[/.test(m[0]) ? '[' + arg(s, m.index + m[0].length) : arg(s, m.index + m[0].length);
+        const id = rel + ' · ' + k; vistos[id] = (vistos[id] || 0) + 1;
+      }
+    }
+    Object.keys(vistos).forEach((id) => { const [f, k] = id.split(' · '); const b = (BLANCA[f] || {})[k]; if (!b) sueltos.push(id + ' (' + vistos[id] + ')'); else if (vistos[id] > b[0]) sueltos.push(id + ' (' + vistos[id] + ' lugares; la lista dice ' + b[0] + ')'); });
+    ok(!sueltos.length, '9 · nada se guarda en el teléfono sin SACopia.guardar o su motivo en la lista blanca' + (sueltos.length ? ': ' + sueltos.join(' · ') + '. Usa SACopia.guardar(clave, que, r) con una lista cerrada en js/sa-copia.js; si no trae datos de nadie (una preferencia), anótalo en la lista blanca de .github/inicio-instantaneo.js con su motivo' : ''));
+    const viejas = []; Object.keys(BLANCA).forEach((f) => Object.keys(BLANCA[f]).forEach((k) => { const n = vistos[f + ' · ' + k] || 0; if (n < BLANCA[f][k][0]) viejas.push(f + ' · ' + k + ' (' + n + ' de ' + BLANCA[f][k][0] + ')'); }));
+    ok(!viejas.length, '9 · la lista blanca no tiene claves de más (bájala cuando un lugar deja de escribir)' + (viejas.length ? ': ' + viejas.join(' · ') : ''));
   }
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + (e && e.stack || e)); process.exit(1); });

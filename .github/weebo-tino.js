@@ -4,7 +4,7 @@
    1. El carácter (weeboBase_): manda el código si la fila WEEBO de la hoja es una semilla vieja o está vacía; la de Juan,
       si la escribió a mano. Trae las reglas del tino: gancho concreto, nunca risa sola, por grados, el nivel es techo.
    2. Mensajes (weeboBloque_): con el Weebo fijo en 3 y un problema, NIVEL 0.
-   3. Voz: la regla de etiquetas prohíbe [laugh] y las risas escritas; mostrar_gif es de cliente, sin respuesta, y la
+   3. Voz: la regla de etiquetas prohíbe [laugh] y las risas escritas y trae las cuatro de la voz nivelada (27-nov-2026); mostrar_gif es de cliente, sin respuesta, y la
       regla del GIF va en el bloque de voz (no en el de la familia).
    4. GIF (gif.js): GIPHY solo por uf_ y con rating g (y descarta lo que no sea g); sin llave o con error, un GIF del catálogo de temas (nunca emoji);
       solo el administrador principal; la idea se limpia.
@@ -79,6 +79,7 @@ ok(/Empiezas en el centro/.test(voz) && /de a un grado/.test(voz) && /Socio: cá
 const A = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'playbooks', 'alma.json'), 'utf8'));
 const et = JSON.stringify(A).match(/"v_etiquetas"[^}]*/)[0];
 ok(/\[laugh\]/.test(et) && /Nunca escribas risas/.test(et), 'La regla de etiquetas prohíbe [laugh] y escribir risas');
+ok(['cheerful', 'warmly', 'friendly', 'happy'].every(t => et.indexOf('[' + t + ']') >= 0) && /ninguna otra \(\[excited\]/.test(et) && !/solo \[warm\]/.test(et), 'Voz nivelada (Juan, 27-nov-2026): [cheerful], [warmly], [friendly] y [happy]; [excited] prohibida');
 const v = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8');
 const def = v.slice(v.indexOf('function vozMostrarGif_'), v.indexOf('function vozMostrarGif_') + 1500);
 ok(/type: 'client', name: 'mostrar_gif', expects_response: false/.test(def) && /vozMostrarGif_\(\)/.test(v.replace(def, '')), 'mostrar_gif: herramienta de cliente, sin respuesta, en la lista de la voz');

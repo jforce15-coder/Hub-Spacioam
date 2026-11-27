@@ -253,7 +253,7 @@ var ALMA_FUENTE_ = {
     },
     {
      "id": "v_etiquetas",
-     "texto": "Tono cálido y parejo, a volumen normal: nunca susurres, ni subas la voz, ni dramatices, tampoco en temas delicados o urgentes. Etiquetas de voz: solo [warm], como mucho una vez al saludar o despedirte; ninguna otra ([laugh], [slow], [softly], [whispers], [excited] ni parecidas). Nunca escribas risas («ja, ja»)."
+     "texto": "Alegre y cálida, como con un amigo, pero pareja: sin picos, gritos ni susurros. Etiquetas: [cheerful] o [warmly] al saludar, [friendly] al explicar, [warmly] al cerrar una idea, [happy] ante algo bueno; ninguna otra ([excited], [laugh]…). Exclamación solo al saludar. Nunca escribas risas."
     },
     {
      "id": "v_numeros",

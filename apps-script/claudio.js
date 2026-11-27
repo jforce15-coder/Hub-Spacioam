@@ -255,7 +255,7 @@ function claudioCrearCuerpo_(alma, marca) {
   var copia = function (o) { return o ? JSON.parse(JSON.stringify(o)) : undefined; };
   var tts = Object.assign(copia(cc.tts) || {}, { voice_id: CLAUDIO_VOZ_ID_ });
   delete tts.supported_voices;
-  tts.suggested_audio_tags = [];   // las de Alma son suyas ([warm] al saludar)
+  tts.suggested_audio_tags = [];   // las de Alma son suyas (voz nivelada)
   var bit = {}; if (pr.built_in_tools && pr.built_in_tools.end_call) { bit.end_call = copia(pr.built_in_tools.end_call); bit.end_call.description = CLAUDIO_FIN_DESC_; }
   var prompt = { prompt: claudioPromptCompleto_(), llm: pr.llm, built_in_tools: bit };
   if (pr.temperature != null) prompt.temperature = pr.temperature;

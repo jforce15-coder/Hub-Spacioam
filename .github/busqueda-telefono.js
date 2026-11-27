@@ -15,7 +15,10 @@
    6. (27-nov, segunda vuelta: Juan buscó el nombre exacto con su emoji y salió «0 conversaciones») el nombre se
       encuentra con o sin emoji, con o sin el selector U+FE0F, y sin importar signos; «Ver todo» pinta la conversación
       de la bandeja aunque tenga filas de cola ya terminadas o log viejo (antes eso la escondía); y el Hub abierto en la
-      app se entera de una versión nueva sin que nadie suba BUILD (huella ETag), con BUILD y version.json iguales.
+      app se entera de una versión nueva sin que nadie suba BUILD (huella ETag), con BUILD y version.json iguales;
+   7. (tercera vuelta) la hora del log que llega de la hoja («2026-11-27 5:37», «2026-11-27 5:37:00», «27/11/2026 5:37:00»)
+      se entiende igual en Safari (iPhone y app) que en Chrome: antes Safari la dejaba en 0 y la conversación salía de
+      «Ver todo» y de la búsqueda. Una sola función (tsHoja) para todas las horas de la hoja.
    node .github/busqueda-telefono.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RAIZ = path.join(__dirname, '..');
@@ -158,6 +161,19 @@ ok(!!build && build === ver, '6 · BUILD de index.html y version.json son iguale
 ok(/method: "HEAD", cache: "no-store"/.test(HUB) && /self\._huella0/.test(HUB), '6 · el Hub abierto detecta la versión nueva por la huella de la página (sin depender de BUILD)');
 const vb = (/sa-busca\.js\?v=([\w-]+)/.exec(HUB) || [])[1], vbB = (/sa-busca\.js\?v=([\w-]+)/.exec(BAN) || [])[1];
 ok(!!vb && vb === vbB, '6 · index.html y alma/bandeja.html cargan la misma versión de sa-busca.js (' + vb + ')');
+
+/* ── 7 · la hora de la hoja, como la entiende Safari ── */
+{ const m = /\n  tsHoja\(v\) \{([\s\S]*?)\n  \}/.exec(HUB);
+  ok(!!m, '7 · index.html tiene tsHoja');
+  /* Safari: Date.parse no acepta «aaaa-mm-dd h:mm» con espacio ni «dd/mm/aaaa»; solo ISO con T. */
+  const parseSafari = (t) => (/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(String(t)) ? Date.parse(t) : NaN);
+  const DateSafari = Object.assign(function () {}, { UTC: Date.UTC, parse: parseSafari });
+  const tsHoja = m ? new Function('Date', 'return function (v) {' + m[1] + '\n};')(DateSafari) : () => 0;
+  const H = Date.UTC(2026, 10, 27, 11, 37);   // 05:37 en Guatemala
+  ['2026-11-27 05:37', '2026-11-27 5:37', '2026-11-27 5:37:00', '27/11/2026 5:37:00', '27/11/2026 05:37'].forEach((f) => ok(tsHoja(f) === H, '7 · «' + f + '» (hora de Guatemala) se entiende en Safari: ' + new Date(tsHoja(f) || 0).toISOString()));
+  ok(tsHoja('2026-11-27T11:37:00.000Z') === H && tsHoja('') === 0 && tsHoja('basura') === 0, '7 · ISO sigue igual; vacío o basura dan 0');
+  ok(!/Date\.parse\(fL/.test(HUB) && /var tsLog = self\.tsHoja\(l\.fecha\);/.test(HUB) && /var tsFecha = function \(f\) \{ return self\.tsHoja\(f\); \};/.test(HUB) && /return self\.tsHoja\(r\.ts\);/.test(HUB), '7 · el log, la regla de «Ver todo» y las resueltas usan tsHoja (no quedan copias del parseo viejo)');
+}
 
 const RB = COD.match(/case 'inbox_contactos':[^\n]*/);
 ok(!!RB && /aplicar: !!body\.aplicar/.test(RB[0]), '5 · el robot inbox_contactos solo escribe con aplicar (sin él, solo cuenta)');

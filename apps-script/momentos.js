@@ -33,7 +33,7 @@ var MOM_FUNCION_ = 'Bandeja · momentos de la conversación';   // FUNC_IA_ (Có
 var MOM_AMPLIOS_ = /^(urgente|urgencias?|problemas? (de|con el) acceso|acceso|promesas? (vencidas?|abiertas?|pendientes?)|esperan? (tu|su|una) decision|decision(es)? pendientes?|llegan? (hoy|manana|hoy o manana)|llegadas?( de)?( hoy| manana| hoy o manana)?|sin respuesta|alma lo lleva|esperando( a)?( la otra persona| otros| respuesta)?|para ignorar|por ordenar|otros?|varios|general(es)?|consultas?( generales?)?|preguntas?( generales?)?|seguimientos?|pendientes?|resueltos?|informacion|dudas?|mensajes?( nuevos?)?|conversacion(es)?|huespedes?|reservas?)$/;
 
 function momNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
-/* Un nombre de momento válido o ''. Concreto: de 2 a 8 palabras, sin números largos, sin correo y sin el nombre de la persona. */
+/* El nombre válido para un momento, o ''. Concreto: de 2 a 8 palabras, sin números largos, sin correo y sin el nombre de la persona. */
 function momNombreOk_(n, persona) {
   var s = String(n == null ? '' : n).replace(/["«»“”]/g, '').replace(/\s+/g, ' ').replace(/[.;:,\s]+$/, '').trim();
   if (s.length < 8 || s.length > 60) return '';

@@ -286,7 +286,7 @@
       var ps = g.personas.map(function (id) { return por[id]; }).filter(function (p) { return p && personaPasa(p); }); if (!ps.length) return;
       hay++; L.appendChild(cabGrupo(g, ps.length)); ps.forEach(function (p) { L.appendChild(tarPersona(p, !g.necesita)); });
     });
-    if (!hay) L.appendChild(el("div", "vacio", S.q ? "Nada con «" + S.q + "»." : "Nada por ahora. Alma te avisa cuando alguien escriba."));
+    if (!hay) L.appendChild(el("div", "vacio", S.q ? "Nada con «" + S.q + "»." : "Nada pendiente. Alma te avisa cuando alguien escriba."));
   }
   /* Vista B: una sola lista; momentos y temas por urgencia y novedad. Rango: lo que necesita algo (1 a 3), los temas de hoy
      (2,5), «Por ordenar» (3,5), los temas de otros días (4,5) y lo que no necesita nada (5); en el mismo rango, lo más nuevo. */

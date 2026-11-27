@@ -23,7 +23,8 @@ function waEnviarAlguien_(numero, texto, o) {
      contacto Meta la trata como marketing y a los números +1 no se la entrega. Si la de socios no se puede usar (no se
      sabe el apartamento, todavía no está aprobada o Meta la rechaza), va la de primer contacto: fuera de las 24 h
      siempre sale una plantilla (Juan, 13-nov). A un +1 no: Meta no le entrega la de primer contacto (Marketing). Un +1 que
-     no es socio (nuevo o potencial socio) recibe la plantilla de seguimiento si está aprobada (masuno.js, #497). */
+     no es socio (nuevo o potencial socio) recibe la plantilla de seguimiento si está aprobada (masuno.js, #497); el equipo
+     también, con el tema de la operación (#1098: Meta le bloqueaba la de primer contacto al coordinador). */
   var soc = socioSeguro_(wa), W = waCfg_(), etiqueta, rr = null, aviso = '';
   var primerContacto = function () {
     if (!contactoPlantillaOk_()) return { error: 'No le puedo escribir: no ha escrito al número de ALMA en las últimas 24 h y la plantilla de primer contacto (' + CONTACTO_PLANTILLA_ + ') aún no está aprobada por Meta.' };
@@ -42,8 +43,9 @@ function waEnviarAlguien_(numero, texto, o) {
     } else if (masUno) return { ok: false, error: sp.error };   // a un +1 la de primer contacto (Marketing) no le llega
     else aviso = 'Sin la plantilla para socios (' + sp.error + '): salió la de primer contacto.';
   }
-  if (!rr && !soc && masUno) {
-    var sg = seguimPayload_(wa, { nombre: o.nombre, propiedad: o.propiedad || seguimTema_(wa), idioma: o.idioma, texto: texto });
+  var equipo = !soc && !masUno && esEquipoWa_(wa);   // #1098: al equipo, la de primer contacto (Marketing) Meta se la bloquea
+  if (!rr && !soc && (masUno || equipo)) {
+    var sg = seguimPayload_(wa, { nombre: o.nombre, propiedad: o.propiedad || seguimTema_(wa) || (equipo ? SEGUIM_TEMA_EQUIPO_[socioIdioma_(wa, o) === 'en' ? 'en' : 'es'] : ''), idioma: o.idioma, texto: texto });
     if (!sg.error) {
       rr = mandar(sg.payload); etiqueta = 'plantilla de seguimiento';
       if (rr.getResponseCode() >= 300) { aviso = 'Meta rechazó la plantilla de seguimiento; salió la de primer contacto.'; rr = null; }

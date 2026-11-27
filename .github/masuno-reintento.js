@@ -2,15 +2,17 @@
    Juan, 12-nov: «cuando falle el envío de WhatsApp a números de Estados Unidos por bloqueo de marketing de Meta, que se
    use automáticamente la plantilla aprobada que usamos para números de EE. UU., como la de los socios de Brunelo 705»;
    «la misma plantilla o una similar alternativa» para nuevos o potenciales socios. #505 se cerró sin unir y faltaba.
-   1. Reintento: un 131049 a un +1 se reintenta una vez con la plantilla para socios (socio) o la de seguimiento (los
+   1. Reintento: un 131049 (a un +1 o, desde #1098, a cualquier número) se reintenta una vez con la plantilla para socios (socio) o la de seguimiento (los
       demás), con su nombre, su propiedad y el detalle del mensaje real; el mensaje completo queda para cuando responda y
       la conversación lo dice; Alma no avisa el fallo.
-   2. Sin bucles: una vez por número cada 6 h; si lo que falló ya era esa plantilla, o no hay ninguna aprobada, o no es
-      +1, o no hay mensaje que reintentar, no se manda nada y Alma avisa como siempre.
+   2. Sin bucles: una vez por número cada 6 h; si lo que falló ya era esa plantilla, o no hay ninguna aprobada, o no hay mensaje que reintentar, no se manda nada y Alma avisa como siempre.
    3. Antes de mandar: a un +1 que no es socio, fuera de 24 h, sale la de seguimiento (si está aprobada) en vez de la de
-      primer contacto (Marketing, Meta no se la entrega); sin aprobar, lo de siempre. A los que no son +1, nada cambia.
+      primer contacto (Marketing, Meta no se la entrega); sin aprobar, lo de siempre. A los externos que no son +1, nada cambia (al equipo, ver 5).
    4. La plantilla de seguimiento se crea sola como Utilidad (inglés primero), sin «cuenta de propietario», avisa a Juan
       una vez cuando Meta decide y no vuelve a ir a internet antes de tiempo.
+   5. Equipo (#1098, «Gabriel Meta bloqueado»): al coordinador de operaciones (+502) Meta le bloqueaba la de primer
+      contacto (131049). Fuera de 24 h, al equipo le sale la de seguimiento con el tema de la operación, y un 131049 se
+      reintenta a cualquier número (no solo +1). A un externo que no es +1, antes de mandar nada cambia.
    node .github/masuno-reintento.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -20,7 +22,7 @@ const sacar = (src, nombre) => { const m = new RegExp('\\nfunction ' + nombre + 
 const COD = leer('Código.js');
 
 /* Números de prueba, no reales. */
-const JUAN = '50255550100', SOCIO_US = '17865550201', NUEVO_US = '17865550202', GT = '50255550203';
+const JUAN = '50255550100', SOCIO_US = '17865550201', NUEVO_US = '17865550202', GT = '50255550203', EQUIPO_GT = '50255550204', ADMIN_GT = '50255550205';
 const APROBADA = { estado: 'APPROVED', cat: 'UTILITY', motivo: '' };
 
 function caja(o) {
@@ -28,7 +30,8 @@ function caja(o) {
   const props = Object.assign({ WA_WABA_ID: 'waba', WA_PLANTILLA_SOCIO: 'estado_cuenta_socio', WA_PLANTILLA_SOCIO_IDIOMA: 'es', WA_PLANTILLA_SOCIO_IDIOMA_EN: 'en_US' }, o.props || {});
   if (o.seguim !== false) props.SEGUIM_TPL_EST = JSON.stringify({ en_US: APROBADA, es: APROBADA, fin: 1, rev: Date.now() });
   const cache = {}, posts = [], filas = [], avisos = [], fallos = [], creadas = [], lecturas = [];
-  const fichas = [{ tel: SOCIO_US, nombre: 'Jorge Prueba', tipo: 'socio', propiedades: 'Brunelo 705' }, { tel: NUEVO_US, nombre: 'Ana Prueba', tipo: 'potencial socio', propiedades: 'Narama 633' }];
+  const fichas = [{ tel: SOCIO_US, nombre: 'Jorge Prueba', tipo: 'socio', propiedades: 'Brunelo 705' }, { tel: NUEVO_US, nombre: 'Ana Prueba', tipo: 'potencial socio', propiedades: 'Narama 633' },
+    { tel: EQUIPO_GT, nombre: 'Gabo Prueba', tipo: 'equipo', propiedades: '' }];
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, Date,
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
@@ -38,7 +41,7 @@ function caja(o) {
     CFG: { TZ: 'America/Guatemala', WHATSAPP_JUAN: JUAN },
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8), s_: v => (v == null || typeof v === 'object') ? '' : String(v),
     acortarEnTexto_: t => t, idiomaDe_: () => 'es', waHilo_: () => [],
-    adminsOp_: () => [{ nombre: 'Juan Prueba', email: 'juan@prueba', tels: [JUAN], principal: true }], adminPorTel_: () => null, adminPorEmail_: () => null,
+    adminsOp_: () => [{ nombre: 'Juan Prueba', email: 'juan@prueba', tels: [JUAN], principal: true }], adminPorTel_: w => (ctx.fin8_(w) === ctx.fin8_(ADMIN_GT) ? { nombre: 'Coordinador Prueba', email: 'coord@prueba', tels: [ADMIN_GT], principal: false } : null), adminPorEmail_: () => null,
     accesosPorRol_: () => ({ socios: [] }), waPropietarios_: () => [], socioPropDeTel_: () => '',
     contactoFicha_: w => fichas.filter(f => ctx.fin8_(f.tel) === ctx.fin8_(w))[0] || null,
     hojaWA_: () => ({ appendRow: r => filas.push(r) }), waCfg_: () => ({ token: 't', phoneId: 'p' }), waVentana_: () => false,
@@ -117,7 +120,10 @@ const pendDe = (c, wa) => (JSON.parse(c.props.WA_PEND || '{}')[c.ctx.fin8_(wa)] 
   const c = caja(), k = c.ctx.fin8_(GT);
   c.props.WA_PEND = JSON.stringify({ [k]: [{ texto: 'Hola', ts: Date.now() }] });
   c.ctx.waEntregaGuardar_(estado(GT, 'wamid.gt', 131049));
-  ok(!c.posts.length && c.fallos.length === 1 && !/Estados Unidos/.test(c.fallos[0]), 'un número que no es +1 no se reintenta (y el aviso no habla de Estados Unidos)');
+  const re = c.posts[0] || {};
+  ok(re.plantilla === 'seguimiento_socio' && re.idioma === 'es' && !c.fallos.length, '131049 a un número que no es +1 también se reintenta (con la de seguimiento, en español)');
+  c.ctx.waEntregaGuardar_(estado(GT, 'wamid.p1', 131049, 30));
+  ok(c.posts.length === 1 && c.fallos.length === 1 && !/Estados Unidos/.test(c.fallos[0]), 'si el reintento también falla, no hay otro (y el aviso no habla de Estados Unidos)');
   const v = caja(); v.ctx.waEntregaGuardar_(estado(NUEVO_US, 'wamid.x', 131049));
   ok(!v.posts.length && v.fallos.length === 1, 'sin mensaje que reintentar, no se manda nada: aviso normal');
   const s = caja({ seguim: false }), ks = s.ctx.fin8_(NUEVO_US);
@@ -128,6 +134,27 @@ const pendDe = (c, wa) => (JSON.parse(c.props.WA_PEND || '{}')[c.ctx.fin8_(wa)] 
   t.props.WA_PEND = JSON.stringify({ [kt]: [{ texto: 'Hola Ana', ts: Date.now() }] });
   t.ctx.waEntregaGuardar_(estado(NUEVO_US, 'wamid.a', 131026));
   ok(!t.posts.length && t.fallos.length === 1, 'otro motivo (131026, sin WhatsApp) no se reintenta');
+}
+
+/* 5 · equipo (#1098): fuera de 24 h, la de seguimiento con el tema de la operación; nunca la de primer contacto */
+for (const [tel, quien] of [[EQUIPO_GT, 'ficha de equipo'], [ADMIN_GT, 'usuario del Hub (no principal)']]) {
+  const c = caja(), r = c.ctx.waEnviarAlguien_(tel, 'Caso pendiente: el huésped de Brunelo 1808 necesita sus accesos. Por favor confírmame.', { nombre: 'Gabo Prueba' });
+  const p = c.posts[0] || {};
+  ok(r.ok && p.plantilla === 'seguimiento_socio' && p.idioma === 'es' && c.posts.every(x => x.plantilla !== 'contacto_alma'),
+    'equipo (' + quien + '): sale la de seguimiento (Utilidad) en español, no la de primer contacto (Marketing)');
+  ok(p.params[0] === 'Gabo' && p.params[1] === 'la operación de Spacio AM' && /Brunelo 1808/.test(p.params[2]) && pendDe(c, tel).length === 1,
+    'con su nombre, el tema de la operación, el detalle real y el mensaje completo guardado para cuando responda');
+}
+{
+  const c = caja({ seguim: false }); c.ctx.waEnviarAlguien_(EQUIPO_GT, 'Caso pendiente.', { nombre: 'Gabo Prueba' });
+  ok(c.posts[0] && c.posts[0].plantilla === 'contacto_alma', 'equipo sin la de seguimiento aprobada: lo de siempre (siempre sale una plantilla)');
+  const d = caja({ seguim: false });
+  d.ctx.waEnviarAlguien_(EQUIPO_GT, 'Entrega en Amalfi en 30 min: coordina con recepción.', { nombre: 'Gabo Prueba' });
+  d.props.SEGUIM_TPL_EST = JSON.stringify({ en_US: APROBADA, es: APROBADA, fin: 1, rev: Date.now() });
+  d.ctx.waEntregaGuardar_(estado(EQUIPO_GT, 'wamid.p1', 131049));
+  const re = d.posts[1] || {};
+  ok(re.plantilla === 'seguimiento_socio' && re.params[1] === 'la operación de Spacio AM' && /Amalfi/.test(re.params[2]) && !d.fallos.length,
+    '131049 al equipo (la de primer contacto): reintento con la de seguimiento y el tema de la operación, sin aviso de fallo');
 }
 
 /* 4 · la plantilla de seguimiento se crea sola */

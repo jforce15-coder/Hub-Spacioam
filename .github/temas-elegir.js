@@ -11,7 +11,10 @@
       un acuse corto («sí», «por WhatsApp») sí va ahí;
    5. la secuencia: pregunta de canal → «sí» que se termina en segundo plano → «pásame con Claudio»: el hilo dice que ya salió,
       la espera se limpió y el mensaje nuevo no va a ese tema (nada que se vuelva a mandar);
-   6. una frase de prueba o charla («Estoy probando el modo») no abre tema; un pedido con verbo sí.
+   6. una frase de prueba o charla («Estoy probando el modo») no abre tema; un pedido con verbo sí;
+   7. (#1102 T1) un archivo o algo reenviado sin pie, hasta 10 min después de una instrucción con tema, va a ese tema
+      («seguido», sin Jev y sin que la etiqueta de Alma lo cambie); «[envió …]» y «[sticker]» no son un pedido;
+   8. el robot temas_salud: por canal, filas del principal con y sin tema, y el material que abrió un tema nuevo (solo números).
    node .github/temas-elegir.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -208,6 +211,73 @@ function caja(o) {
   ok(c.X.temaEsPedido_('Llama a Brunelo') && c.X.temaEsPedido_('Recuérdame comprar café para la oficina') && !c.X.temaEsPedido_('quiero hablar con Claudio') && !c.X.temaEsPedido_('hola, buenos días'), '6 · un verbo de acción o 5 palabras sí es pedido; charla y saludos no');
   const r2 = c.turno('Recuérdame comprar café para la oficina', 'Listo. [[tema: nuevo · Café para la oficina]]');
   ok(r2.tema && c.tema(r2.tema).titulo === 'Café para la oficina', '6 · un pedido sí abre su tema');
+}
+
+/* 7 · Lo que complementa una instrucción va a su tema (#1102 T1; Juan, 27-nov: «vamos a dar una instrucción y después la
+   vamos a complementar con algún archivo»). WhatsApp agrupa 20 s y el material suelto espera 90 s a una instrucción que
+   venga DESPUÉS; si la instrucción fue primero, el archivo llega solo («[envió una foto: …]», «[reenviado] …») y antes
+   contaba como pedido («envi» es un verbo): Jev lo mandaba a un tema nuevo o caía en el tema más reciente, otro. */
+{ const FOTO = '[envió una foto: Contrato de servicios de limpieza, página 1 de 3. Proveedor: Limpiezas Ejemplo.\n\nFirma y sello al pie]';
+  const armar = () => {
+    const c = caja({ props: { JEV_KEY: 'llave-jev' } });   // el Jev de prueba contesta «nuevo» con 95 %
+    const r = c.turno('Guarda el contrato del proveedor de limpieza que te paso ahora', 'Va, mándamelo y lo guardo. [[tema: nuevo · Contrato del proveedor de limpieza]]', { canal: 'whatsapp', paso: 30000 });
+    return { c, h: r.tema };
+  };
+  { const { c, h } = armar(), jevAntes = c.jevs.length;
+    c.reloj(4 * 60000);
+    const r = c.turno(FOTO, 'Recibido, lo guardo con el contrato. [[tema: nuevo · Contrato de servicios]]', { canal: 'whatsapp' });
+    ok(h && r.sel.id === h && r.sel.por === 'seguido' && r.tema === h && c.jevs.length === jevAntes, '7 · una foto sin pie 4 min después de la instrucción va a su tema, sin Jev, aunque Alma marque «nuevo» (' + (r.sel.por || 'sin tema') + ')');
+    ok(c.temas().length === 1 && /CONTRATO|Contrato/.test(r.bloque) && /\(lo que siguió\)|siguió/.test(r.bloque), '7 · no se abre otro tema y Alma ve por qué va ahí'); }
+  { const { c, h } = armar();
+    c.reloj(2 * 60000);
+    c.temaViejo('tmotro', 'Llegadas de mañana', { hace: 1000 });   // otro tema se movió después de la instrucción
+    const r = c.turno('[reenviado] Hola, te paso los datos del depósito del proveedor, cuenta 1234-5678 del banco de ejemplo', 'Anotado.', { canal: 'whatsapp' });
+    ok(r.sel.id === h && r.sel.por === 'seguido', '7 · lo reenviado también, aunque otro tema sea el más reciente (' + (r.sel.id || 'sin tema') + ' · ' + r.sel.por + ')'); }
+  { const { c, h } = armar();
+    c.reloj(60000);
+    const r = c.turno('[envió un documento] https://drive.google.com/file/d/ejemplo/view\n\n[sticker]', 'Recibido.', { canal: 'whatsapp' });
+    ok(r.sel.id === h && r.sel.por === 'seguido', '7 · un documento y un sticker juntos también son solo material'); }
+  { const { c, h } = armar();
+    c.reloj(11 * 60000);
+    const r = c.turno(FOTO, 'Recibido.', { canal: 'whatsapp' });
+    ok(r.sel.por !== 'seguido', '7 · pasados 10 min ya no se da por seguido (' + (r.sel.por || 'sin tema') + ')'); }
+  { const { c, h } = armar();
+    c.reloj(60000);
+    const r = c.turno('Esto es para el socio de Narama 633, mándaselo\n[envió una foto: recibo de la luz]', 'Listo.', { canal: 'whatsapp' });
+    ok(r.sel.por !== 'seguido', '7 · una foto con su propia instrucción no es «solo material»: se elige como siempre (' + (r.sel.por || 'sin tema') + ')');
+    ok(!c.X.temaSoloMaterial_('[envió una nota de voz · no se pudo transcribir; hay que escucharla en WhatsApp]') && !c.X.temaSoloMaterial_('[reenviado] [nota de voz] Mañana llego a las 3') && !c.X.temaSoloMaterial_('guárdalo') && c.X.temaSoloMaterial_('[envió una imagen]') && c.X.temaSoloMaterial_(FOTO),
+      '7 · la regla de ppSoloMaterial_: una nota de voz es la instrucción (también reenviada); foto, imagen, documento, video, sticker o reenviado sin pie son material'); }
+  { const c = caja();
+    const r = c.turno(FOTO, 'Recibido. ¿Qué hago con esto?', { canal: 'whatsapp' });
+    ok(!r.tema && c.temas().length === 0, '7 · sin una instrucción antes, una foto sola no abre tema');
+    ok(!c.X.temaEsPedido_(FOTO) && !c.X.temaEsPedido_('[sticker]') && !c.X.temaEsPedido_('[envió un video]\n\n[envió una foto]') && c.X.temaEsPedido_('Guarda esta factura en la carpeta\n[envió una foto: factura]'),
+      '7 · «[envió …]» y «[sticker]» no cuentan como pedido; el pie con su verbo sí'); }
+  ok(/TEMA_FIJOS_ = \[[^\]]*'seguido'/.test(leer('temas.js')) && /seguido: '/.test(leer('temas.js')), '7 · «seguido» es fijo (la etiqueta de Alma no lo cambia) y tiene su motivo en TEMA_POR_');
+}
+
+/* 8 · El robot temas_salud: por canal, filas del principal con tema y sin tema, y el material suelto que abrió un tema nuevo.
+   Solo números: ni textos ni teléfonos. */
+{ const c = caja(), X = c.X;
+  const op = X.hojaCrear_('ALMA_OPERATIVO', ['ts', 'usuario', 'nombre', 'de', 'canal', 'texto', 'acciones', 'id', 'esfera', 'subcategoria', 'tarjeta', 'tema_id']);
+  X.hojaOp_ = () => op; X.OP_CAB_ = op.filas[0];
+  const iso = ms => new Date(ms).toISOString(), M = 60000;
+  c.temaViejo('tmA', 'Contrato del proveedor', { hace: 2 * H });
+  c.temaViejo('tmB', 'Foto suelta del contrato', { hace: 90 * M });   // nació con la foto (el error de antes)
+  op.appendRow([iso(AHORA0 - 10 * 86400000), JUAN.email, 'Juan', 'yo', 'whatsapp', 'Algo de hace 10 días', '', 'o0', '', '', '', '']);   // fuera de la ventana
+  op.appendRow([iso(AHORA0 - 2 * H), JUAN.email, 'Juan', 'yo', 'whatsapp', 'Guarda el contrato del proveedor', '', 'o1', '', '', '', 'tmA']);
+  op.appendRow([iso(AHORA0 - 2 * H + 20000), JUAN.email, 'Juan', 'alma', 'whatsapp', 'Va, mándamelo.', '', 'o2', '', '', '', 'tmA']);
+  op.appendRow([iso(AHORA0 - 90 * M - 30000), JUAN.email, 'Juan', 'yo', 'whatsapp', '[envió una foto: contrato, página 1]', '', 'o3', '', '', '', 'tmB']);
+  op.appendRow([iso(AHORA0 - 80 * M), JUAN.email, 'Juan', 'yo', 'whatsapp', '[reenviado] datos del depósito', '', 'o4', '', '', '', 'tmA']);
+  op.appendRow([iso(AHORA0 - 70 * M), JUAN.email, 'Juan', 'yo', 'app', '¿Quién llega hoy?', '', 'o5', '', '', '', '']);
+  op.appendRow([iso(AHORA0 - 70 * M + 5000), JUAN.email, 'Juan', 'alma', 'app', 'Llegan dos.', '', 'o6', '', '', '', '']);
+  op.appendRow([iso(AHORA0 - 60 * M), 'otra@ejemplo.com', 'Otra', 'yo', 'whatsapp', '[envió una foto]', '', 'o7', '', '', '', '']);   // otra persona: no cuenta
+  const r = X.temasSaludRobot_({ dias: 30 });
+  const w = r.por_canal && r.por_canal.whatsapp, a = r.por_canal && r.por_canal.app;
+  ok(r.ok && r.dias === 7 && w && w.filas === 4 && w.con_tema === 4 && w.sin_tema === 0 && a && a.filas === 2 && a.sin_tema === 2 && a.sin_tema_suyas === 1, '8 · por canal: filas con y sin tema del principal en la ventana (días ≤ 7): ' + JSON.stringify(r.por_canal));
+  ok(r.material && r.material.turnos === 2 && r.material.tema_nuevo === 1 && r.material.sin_tema === 0, '8 · turnos de solo material: cuántos abrieron un tema nuevo (' + JSON.stringify(r.material) + ')');
+  const s = JSON.stringify(r);
+  ok(!/contrato|dep[oó]sito|llega|50255550000|ejemplo\.com/i.test(s), '8 · sin textos, temas por nombre, teléfonos ni correos');
+  ok(/case 'temas_salud': return json_\(temasSaludRobot_\(body\)\)/.test(COD), '8 · el robot tiene temas_salud');
 }
 
 process.exit(fallo);

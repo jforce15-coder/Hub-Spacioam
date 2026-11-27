@@ -422,6 +422,14 @@ jobs:
         # 16-nov: Alma preguntó «¿Esto es para Juan pregunta cómo estamos con o para Estoy probando el modo?» y «pásame con
         # Claudio» cayó en el tema de una huésped cuyo «sí» se había terminado en segundo plano: el mensaje salió dos veces (#583 T2).
         run: node .github/temas-elegir.js apps-script
+      - name: Momentos de la conversación concretos y ordenados por lo que necesitan, sin IA al abrir la bandeja, y el abanico del doble toque (dobles)
+        # 27-nov (#1102 T4): Juan, «Promesa vencida es muy amplia… si no necesitan nada deberían de estar de último… se debe
+        # ir actualizando automáticamente con IA». Un nombre amplio nunca nombra un momento; tope diario; sin disparador nuevo.
+        run: node .github/momentos.js apps-script
+      - name: Esfera › Tema en el chat, «esfera · tema» en cada mensaje de Alma, Conversaciones y la reclasificación de noche que nunca borra (dobles)
+        # 27-nov (#1102 T2 y T6): lo de hoy arriba y luego el tema con más mensajes; Alma junta o liga temas chicos de noche,
+        # solo con nombres, deja «Alma lo movió de A a B» y se puede deshacer.
+        run: node .github/temas-vista.js apps-script
       - name: Temas, un pedido a alguien que ningún tema conoce abre su tema sin preguntar y «es un tema nuevo» se respeta, con su 📍 (dobles)
         # 27-nov: «Escríbele a <nombre> al <número nuevo>» recibió «¿Esto es para Ignacio 1105 o para Centro vivo 1106?»; Juan
         # contestó «Es un tema nuevo» y el borrador salió con «📍 Ignacio 1105».

@@ -150,10 +150,29 @@
       "id": "bandeja",
       "funcion": "Bandeja unificada",
       "app": "Alma",
-      "para_juan": "Veo a cada persona una sola vez con todas sus redes (WhatsApp, Instagram, Messenger, Airbnb) y filtro por quién es.",
+      "para_juan": "Veo a cada persona una sola vez con todas sus redes (WhatsApp, Instagram, Messenger, Airbnb), filtro por quién es y, dentro de cada carpeta, la lista va agrupada por momentos de la conversación con su etiqueta corta.",
       "como_verificar": ["Ajustes → Bandeja.", "Cada persona sale una vez con sus canales.", "Toca Huéspedes o Equipo: la lista se filtra."],
       "bot": { "pagina": "alma/bandeja.html", "ancho": "computadora", "ver": ["#buscar", "#seg", "#filas"] },
-      "revisiones": [".github/bandeja-unica.js", ".github/bandeja-esferas.js"]
+      "revisiones": [".github/bandeja-unica.js", ".github/bandeja-esferas.js", ".github/momentos.js", ".github/busqueda-telefono.js"]
+    },
+    {
+      "id": "conversaciones",
+      "funcion": "Conversaciones",
+      "app": "Alma",
+      "para_juan": "En una sola pantalla con un buscador veo «Ahora» (la bandeja agrupada por momentos concretos, lo urgente arriba) y «Por tema» (mis temas con Alma por esfera, y el hilo de cada uno); cada mensaje de Alma dice «esfera · tema».",
+      "como_verificar": ["Doble toque a la roca en el inicio del Hub → «Todas las conversaciones →», o abre alma/conversaciones.html.", "En «Ahora», arriba van los momentos que necesitan algo; al final, lo que no necesita nada.", "En «Por tema», toca una esfera y un tema: sale solo su hilo, y lo que escribes va a ese tema."],
+      "bot": { "pagina": "alma/conversaciones.html", "ancho": "telefono", "ver": ["#buscar", "#seg button", "#lista"], "tocar": "#seg button:nth-child(2)", "luego": ["#cajatemas", "#esfst"] },
+      "revisiones": [".github/temas-vista.js", ".github/momentos.js"]
+    },
+    {
+      "id": "abanico-conversaciones",
+      "funcion": "Abanico de conversaciones",
+      "app": "Hub",
+      "para_juan": "Con dos toques a la roca en el inicio del Hub veo burbujas de lo relevante: lo urgente con punto rojo y lo que espera mi decisión cerca; los temas que toqué hoy y otras personas más afuera; arriba, «Todas las conversaciones →» y «Apps».",
+      "como_verificar": ["Entra al Hub y da dos toques a la roca.", "Salen las burbujas con su canal o esfera y su momento.", "Toca una: abre esa persona en la Bandeja o ese tema en Conversaciones. «Apps» abre el abanico de apps de siempre."],
+      "bot": null,
+      "sin_bot": "Necesita la sesión de un administrador y el doble toque a la roca.",
+      "revisiones": [".github/roca-toque.js", ".github/momentos.js"]
     },
     {
       "id": "lista",

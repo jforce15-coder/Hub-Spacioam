@@ -13,6 +13,10 @@
      un número → ese; si no, Jev elige entre los temas vivos (umbral JEV_UMBRAL_). Si Jev duda y hay dos o más temas
      activos, Alma PREGUNTA («¿Esto es para Narama 633 o para el huésped de Monaco D4?») sin llamar a la IA, y la respuesta
      lleva el pedido original al tema elegido. Sin Jev: el tema activo más reciente (o uno nuevo si es un pedido).
+   · Lo que complementa una instrucción (#1102 T1; Juan, 27-nov-2026: «vamos a dar una instrucción y después la vamos a
+     complementar con algún archivo»): solo material («[envió una foto: …]», «[reenviado] …», un documento, un sticker; la
+     regla de ppSoloMaterial_) que llega hasta 10 min después de un turno con tema del mismo administrador va a ese tema
+     («seguido», fijo), en cualquier canal. Ni «[envió …]» ni «[sticker]» cuentan como pedido (temaEsPedido_).
    · Alguien que ningún tema conoce (27-nov-2026): «Escríbele a <nombre> al <número nuevo>: «…»» recibió «¿Esto es para
      Ignacio 1105 o para Centro vivo 1106?»; Juan contestó «Es un tema nuevo» y el borrador salió con «📍 Ignacio 1105».
      Ahora un pedido a una persona o a un número que no aparece en ningún tema abierto (título, apartamento, personas,
@@ -37,10 +41,11 @@ var TEMA_COLS_LEER_ = 16;        // sin «hilo» (lo largo): se lee solo el del 
 var TEMA_VIVO_H_ = 72;           // con movimiento en las últimas 72 h: se muestra, se elige y cuenta para la etiqueta
 var TEMA_ACTIVO_H_ = 6;          // en las últimas 6 h: activo (sin Jev gana el más reciente; dos activos y Jev duda → pregunta)
 var TEMA_LISTA_ = 6, TEMA_JEV_MAX_ = 5, TEMA_HILO_ = 6, TEMA_MSGS_ = 12, TEMA_CORTO_MAX_ = 28, TEMA_DUDA_S_ = 1800;
-var TEMA_POR_ = { tarjeta: 'por la tarjeta', socio: 'pedido del socio', cita: 'por cita', aclaracion: 'lo aclaró', nombre: 'por nombre', numero: 'esperaba un número', jev: 'por contexto', reciente: 'el más reciente', orbita: 'tocó su anillo', personal: 'pedido personal', desconocido: 'nadie de un tema' };
+var TEMA_POR_ = { tarjeta: 'por la tarjeta', socio: 'pedido del socio', cita: 'por cita', aclaracion: 'lo aclaró', nombre: 'por nombre', numero: 'esperaba un número', jev: 'por contexto', reciente: 'el más reciente', orbita: 'tocó su anillo', personal: 'pedido personal', desconocido: 'nadie de un tema', seguido: 'el archivo siguió a su instrucción' };
 /* El código ya sabe el tema: la etiqueta de Alma no lo cambia. «aclaracion» y «desconocido» (27-nov-2026): lo que Juan
-   contestó a «¿A o B?» y el pedido a alguien que ningún tema conoce. */
-var TEMA_FIJOS_ = ['tarjeta', 'cita', 'socio', 'orbita', 'personal', 'aclaracion', 'desconocido'];
+   contestó a «¿A o B?» y el pedido a alguien que ningún tema conoce. «seguido» (#1102): el archivo que llegó tras su instrucción. */
+var TEMA_FIJOS_ = ['tarjeta', 'cita', 'socio', 'orbita', 'personal', 'aclaracion', 'desconocido', 'seguido'];
+var TEMA_SEGUIDO_S_ = 600;       // el material que llega hasta 10 min después de un turno con tema va a ese tema (temaSeguido_)
 /* Donde alguien puede contestar «¿Esto es para A o para B?». En la voz (llamada y Modo calle) no (guardia 24-nov-2026: a
    «Cuéntame sobre las limpiezas de hoy» Alma contestó al oído «¿Esto es para Start a call and start modo o para Acceso a
    repositorio?»): los nombres de los temas no se entienden dichos y Juan pidió ejecutar sin esperar; ahí Alma elige. */
@@ -313,8 +318,11 @@ function temaVerbo_(texto) {
   var w = socioNorm_(String(texto || '').replace(ORBITA_SOBRA_, '')).split(' ').filter(Boolean).slice(0, 3);
   return w.some(function (x) { return x.length > 2 && TEMA_VERBO_.test(x); });
 }
+/* «[envió una foto: …]» y «[sticker]» no son un pedido (#1102): «envi» es un verbo y la descripción de la foto suma palabras;
+   lo que queda fuera de ellos (el pie de la foto) sí cuenta. */
+var TEMA_MARCA_MEDIO_ = /\[envi[oó] (una|un) [^\]]*\]|\[sticker\]/gi;
 function temaEsPedido_(texto) {
-  var t = String(texto || '').trim(); if (!t || esAcuseCorto_(t)) return false;
+  var t = String(texto || '').replace(TEMA_MARCA_MEDIO_, ' ').trim(); if (!t || esAcuseCorto_(t)) return false;
   var n = socioNorm_(t).split(' ').filter(Boolean).length;
   return n >= 5 || (n >= 2 && temaVerbo_(t));
 }
@@ -339,6 +347,24 @@ function temaEspera_(resp) {
   var t = socioNorm_(resp); if (String(resp || '').indexOf('?') < 0) return '';
   /* «¿Se lo mando por la plataforma o por WhatsApp?» no pide un número (#583): solo «su número», «su WhatsApp», «su celular». */
   return /\b(numero|telefono|celular|cel)\b/.test(t) || /\b(su|tu|el|un|otro) whatsapp\b/.test(t) ? 'numero' : 'respuesta';
+}
+
+/* ── Lo que complementa una instrucción (#1102 T1) ──
+   ¿Es solo material? La regla de ppSoloMaterial_ (pedidopersonal.js) sobre el texto ya unido (los mensajes van separados por
+   una línea en blanco): cada bloque es una foto, imagen, video, archivo o documento sin pie propio, un sticker o algo
+   reenviado. Una nota de voz es la instrucción, también reenviada. La descripción de una foto puede tener líneas en blanco:
+   su bloque llega hasta el «]» que cierra un párrafo. Lo que no se reconoce cuenta como instrucción (se elige como siempre). */
+var TEMA_MATERIAL_RE_ = /(\[reenviado\]\s*)?(\[envi[oó] (una foto|una imagen|un video|un archivo)[\s\S]*?\](?=[ \t]*(\n[ \t]*\n|$))|\[envi[oó] un documento\][^\n]*|\[sticker\])|\[reenviado\](?![ \t]*\[(nota de voz|envi[oó] una nota de voz))[^\n]*(\n(?![ \t]*\n)[^\n]*)*/gi;
+function temaSoloMaterial_(texto) {
+  var t = String(texto || '').trim();
+  return !!t && /^(\[reenviado\]|\[envi[oó] (una foto|una imagen|un video|un archivo|un documento)|\[sticker\])/i.test(t) && !t.replace(TEMA_MATERIAL_RE_, '').trim();
+}
+function temaSeguidoClave_(email) { return 'tema_turno_' + String(email || '').toLowerCase(); }
+/* El tema del último turno con tema de esta persona (temaCerrarTurno_ lo anota), si fue hace 10 min o menos. */
+function temaSeguido_(email) {
+  var d = null; try { d = JSON.parse(CacheService.getScriptCache().get(temaSeguidoClave_(email)) || 'null'); } catch (e) {}
+  if (!d || !d.id || !(Date.now() - Number(d.ts) <= TEMA_SEGUIDO_S_ * 1000)) return null;
+  var t = temaLeer_(d.id); return t && t.admin === email ? t : null;
 }
 
 /* ── Jev elige entre los temas vivos (rapido.js, mismo cliente). TEMA_JEV = 0 lo apaga. ── */
@@ -417,6 +443,8 @@ function temaElegir_(adm, texto, o) {
     return pers ? con({ id: pers.id, por: 'personal' }) : con({ nuevo: true, por: 'personal', tipo: 'personal', titulo: temaTitulo_(texto) });
   }
   var ac = temaDudaResolver_(email, texto, vivos); if (ac) return con(ac);
+  /* Un archivo o algo reenviado, sin instrucción propia, poco después de su instrucción: a ese tema, sin Jev (#1102 T1). */
+  if (temaSoloMaterial_(texto)) { var seg = temaSeguido_(email); if (seg) return con({ id: seg.id, por: 'seguido' }); }
   var abiertos = temaFilas_().filter(function (t) { return t.estado === 'abierto' && t.admin === email; });
   var nom = temaNombrados_(texto, abiertos);
   if (nom.length === 1) return con({ id: nom[0].id, por: 'nombre' });
@@ -519,6 +547,7 @@ function temaCerrarTurno_(adm, texto, resp, ag) {
   ((ag && ag.hechas) || []).forEach(function (h) { if (h && h.tel && !h.error) temaPersonaSumar_(t, h.nombre, h.tel); if (h && h.propiedad && !t.apartamento) t.apartamento = temaApto_(h.propiedad); });
   t.ultimo_paso = String(resp || '').replace(/\s+/g, ' ').trim().slice(0, 200); t.espera = temaEspera_(resp); t.actualizado = Date.now();
   if (tag && tag.listo && (!tag.id || tag.id === t.id)) temaCerrar_(t, tag.listo); else temaGuardar_(t);
+  try { CacheService.getScriptCache().put(temaSeguidoClave_(adm.email), JSON.stringify({ id: t.id, ts: Date.now() }), TEMA_SEGUIDO_S_); } catch (e) {}   // el archivo que llegue después va aquí (temaSeguido_)
   return t.id;
 }
 
@@ -729,4 +758,45 @@ function temaSepararRobot_(b) {
   fO.forEach(function (x) { shO.getRange(x.fila, OP_CAB_.indexOf('tema_id') + 1).setValue(nt.id); });
   fW.forEach(function (x) { shW.getRange(x.fila, WA_CAB_.indexOf('tema_id') + 1).setValue(nt.id); });
   return { ok: true, aplicado: true, nuevo: { id: nt.id, titulo: nt.titulo }, plan: plan };
+}
+
+/* ── Robot: temas_salud { dias? } (#1102 T1): ¿cuánto de lo que habla el principal queda sin tema? Solo lectura y solo
+   números, sin textos ni teléfonos. Por canal: sus filas de ALMA_OPERATIVO en los últimos días (1 a 7) con tema y sin tema
+   (sin_tema_suyas: lo que él escribió). material: sus turnos de solo material (temaSoloMaterial_), cuántos fueron a un tema
+   nuevo (el tema nació con ese turno), cuántos al tema de su turno anterior (hasta 10 min antes) y cuántos sin tema. */
+function temasSaludRobot_(b) {
+  var jefe = chatPrincipal_(); if (!jefe) return { ok: false, error: 'sin principal' };
+  var dias = Math.max(1, Math.min(7, Math.floor(Number(b && b.dias) || 7))), desde = Date.now() - dias * 86400000;
+  var sh = hojaOp_(), n = sh.getLastRow(), cU = OP_CAB_.indexOf('usuario'), cD = OP_CAB_.indexOf('de'), cC = OP_CAB_.indexOf('canal'), cX = OP_CAB_.indexOf('texto'), cT = OP_CAB_.indexOf('tema_id');
+  var filas = [], fin = n;
+  /* De la cola hacia atrás, de 500 en 500, hasta pasar la ventana (tope: 6000 filas). */
+  while (fin >= 2 && n - fin < 6000) {
+    var ini = Math.max(2, fin - 499), v = sh.getRange(ini, 1, fin - ini + 1, OP_CAB_.length).getValues(), viejo = false;
+    for (var i = v.length - 1; i >= 0; i--) {
+      var ms = temaTsMs_(v[i][0]); if (ms && ms < desde) { viejo = true; break; }
+      if (String(v[i][cU]) === jefe.email) filas.push({ ms: ms, de: String(v[i][cD]), canal: String(v[i][cC] || 'sin canal'), texto: String(v[i][cX] || ''), tema: String(v[i][cT] || '') });
+    }
+    if (viejo) break;
+    fin = ini - 1;
+  }
+  filas.reverse();
+  TEMA_MEMO_ = null;
+  var creado = {}; temaFilas_().forEach(function (t) { creado[t.id] = t.creado; });
+  var canales = {}, mat = { turnos: 0, tema_nuevo: 0, mismo_tema_anterior: 0, otro_tema_anterior: 0, sin_tema: 0 }, visto = {}, previo = null;
+  filas.forEach(function (f) {
+    var c = canales[f.canal] = canales[f.canal] || { filas: 0, con_tema: 0, sin_tema: 0, sin_tema_suyas: 0 };
+    c.filas++; if (f.tema) c.con_tema++; else { c.sin_tema++; if (f.de === 'yo') c.sin_tema_suyas++; }
+    if (f.de === 'yo') {
+      if (temaSoloMaterial_(f.texto)) {
+        mat.turnos++;
+        if (!f.tema) mat.sin_tema++;
+        /* Nuevo: su tema nació con este turno (hasta 1 min antes y 10 después) y no tenía filas antes en la ventana. */
+        else if (!visto[f.tema] && creado[f.tema] && creado[f.tema] >= f.ms - 60000 && creado[f.tema] <= f.ms + TEMA_SEGUIDO_S_ * 1000) mat.tema_nuevo++;
+        if (f.tema && previo && previo.tema && f.ms - previo.ms <= TEMA_SEGUIDO_S_ * 1000) { if (previo.tema === f.tema) mat.mismo_tema_anterior++; else mat.otro_tema_anterior++; }
+      }
+      previo = f;
+    }
+    if (f.tema) visto[f.tema] = 1;
+  });
+  return { ok: true, dias: dias, desde: new Date(desde).toISOString(), filas: filas.length, por_canal: canales, material: mat };
 }

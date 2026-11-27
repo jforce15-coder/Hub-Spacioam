@@ -77,6 +77,8 @@
   .chips button { border: 0; flex: none; min-height: 32px; }
   .chips button.on { background: #1F1F1F; color: #fff; }
   .filas { flex: 1; overflow-y: auto; }
+  .momento { display: flex; align-items: center; gap: 7px; padding: 12px 16px 6px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; background: #fff; position: sticky; top: 0; z-index: 1; }
+  .momento .dot { background: currentColor; } .momento .n { margin-left: auto; color: var(--tenue); letter-spacing: 0; font-size: 11px; }
   .fila { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #F5F2EF; align-items: flex-start; cursor: pointer; border-left: 3px solid transparent; }
   .fila:hover { background: #FCFAF8; }
   .fila.on { background: #FBF3EF; border-left-color: var(--durazno); }
@@ -227,9 +229,9 @@
 <div class="msg-flot" id="msgflot" role="status"></div>
 
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
-<script src="../js/sa-nav.js?v=2026-11-26-archivos"></script>
-<script src="../js/alma-client.js?v=2026-11-26-pruebas"></script>
-<script src="../js/sa-busca.js?v=2026-11-27b"></script>
+<script src="../js/sa-nav.js?v=2026-11-27-conv"></script>
+<script src="../js/alma-client.js?v=2026-11-27-conv"></script>
+<script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script>
 (function () {
   "use strict";
@@ -262,15 +264,21 @@
     var i = el("i"); i.appendChild(chip(p.ultimo_canal, Math.round(tam * 0.42))); a.appendChild(i); return a;
   }
   function pillPrio(p) { var x = PRIO[p.prioridad] || PRIO[4], s = el("span", "pill"), d = el("span", "dot"); d.style.background = x[1]; s.appendChild(d); s.appendChild(document.createTextNode(p.estado === "pospuesto" ? "Pospuesto" : p.estado === "resuelto" ? "Resuelto" : p.estado === "esperando" ? "Esperando" : x[0])); return s; }
+  /* Toda hora que llega de la hoja pasa por SABusca.tsHoja (js/sa-busca.js): «2026-11-27 5:37» no lo entiende Safari. */
+  function fecha(ts) { var ms = window.SABusca ? SABusca.tsHoja(ts) : 0; return ms ? new Date(ms) : null; }
+  /* El momento de la conversación (#1102 T4): etiqueta corta en cada fila y cabecera de su grupo. */
+  function colorMom(m) { return !m.necesita ? "#8A8580" : m.urg <= 1 ? "#C0392B" : m.urg === 2 ? "#B5624E" : "#A0703F"; }
+  function pillMomento(p) { var m = p.momento; if (!m || !m.ia) return null; var s = el("span", "pill"), d = el("span", "dot"); d.style.background = colorMom(m); s.appendChild(d); s.appendChild(document.createTextNode(String(m.n).length > 30 ? String(m.n).slice(0, 29) + "…" : m.n)); s.title = m.n; return s; }
+  function cabMomento(m, n) { var h = el("div", "momento"); h.style.color = colorMom(m); h.appendChild(el("span", "dot")); h.appendChild(el("span", "", m.n)); h.appendChild(el("span", "n", String(n))); return h; }
   function hora(ts) {
-    var d = new Date(ts); if (!ts || isNaN(d)) return "";
+    var d = fecha(ts); if (!d) return "";
     var hoy = new Date(), ayer = new Date(Date.now() - 864e5);
     if (d.toDateString() === hoy.toDateString()) return d.toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit" });
     if (d.toDateString() === ayer.toDateString()) return "Ayer";
     if (Date.now() - d < 6 * 864e5) return ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][d.getDay()];
     return d.getDate() + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][d.getMonth()];
   }
-  function dia(ts) { var d = new Date(ts); if (isNaN(d)) return ""; var h = new Date(); if (d.toDateString() === h.toDateString()) return "Hoy"; if (d.toDateString() === new Date(Date.now() - 864e5).toDateString()) return "Ayer"; return d.toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long" }); }
+  function dia(ts) { var d = fecha(ts); if (!d) return ""; var h = new Date(); if (d.toDateString() === h.toDateString()) return "Hoy"; if (d.toDateString() === new Date(Date.now() - 864e5).toDateString()) return "Ayer"; return d.toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long" }); }
   function reservaTxt(r) { if (!r) return ""; return [r.propiedad, r.checkin ? "llega " + r.checkin.slice(5).split("-").reverse().join("/") : "", r.codigo].filter(Boolean).join(" · "); }
   function convEtiqueta(c) {
     var n = (CANAL[c.canal] || CANAL.directa).n;
@@ -294,6 +302,8 @@
       var rs = r.resumen && typeof r.resumen === "object" ? r.resumen : {}, en = function (k) { return D.personas.filter(function (p) { return p.carril === k; }).length; }, num = function (v, o) { return typeof v === "number" && v >= 0 ? v : o; };
       D.resumen = { personas_hoy: num(rs.personas_hoy, 0), canales_hoy: Array.isArray(rs.canales_hoy) ? rs.canales_hoy : [], respondio_alma: num(rs.respondio_alma, 0),
         te_tocan: num(rs.te_tocan, en("toca")), alma_lleva: num(rs.alma_lleva, en("alma")), esperando: num(rs.esperando, en("espera")), listo: num(rs.listo, en("listo")) };
+      /* ?p=<id> (abanico de la roca y Conversaciones, #1102): abre esa persona una vez. */
+      var pq = new URLSearchParams(location.search).get("p"); if (pq && !cargar.abierta) { cargar.abierta = 1; var px = D.personas.filter(function (o) { return o.id === pq || o.convs.some(function (c) { return c.conv_id === pq; }); })[0]; if (px) { pintar(); abrir(px); return; } }
       if (sel) { var s2 = D.personas.filter(function (p) { return p.id === sel.id || p.convs.some(function (c) { return sel.convs.some(function (x) { return x.conv_id === c.conv_id; }); }); })[0]; if (s2) sel = s2; }
       pintar();
     }, function () { if (!silencio) aviso("Sin conexión"); });
@@ -356,12 +366,19 @@
   function pintarLista() {
     var f = $("filas"), L = visibles(); f.innerHTML = "";
     if (!L.length) { f.appendChild(el("div", "vacio", filtro.estado === "nuevo" ? "Nada nuevo aquí. Alma te avisa cuando alguien escriba." : "No hay personas en esta vista.")); return; }
+    /* Momentos de la conversación (#1102 T4): dentro de la carpeta y los filtros de hoy, la lista va agrupada por momento,
+       con su número, en el orden del servidor (lo que necesita algo arriba por urgencia; lo que no necesita nada al final). */
+    var orden = {}; (D.momentos || []).forEach(function (g, i) { g.personas.forEach(function (id) { if (!(id in orden)) orden[id] = i; }); });
+    L = L.slice().sort(function (a, b) { return (a.id in orden ? orden[a.id] : 999) - (b.id in orden ? orden[b.id] : 999); });
+    var grupoAnt = null;
     L.forEach(function (p) {
+      var g = p.momento ? p.momento.n + "|" + (p.momento.necesita ? 1 : 0) : "";
+      if (g && g !== grupoAnt) { grupoAnt = g; var n = L.filter(function (o) { return o.momento && o.momento.n + "|" + (o.momento.necesita ? 1 : 0) === g; }).length; f.appendChild(cabMomento(p.momento, n)); }
       var row = el("div", "fila" + (sel && sel.id === p.id ? " on" : "")); row.setAttribute("role", "button"); row.tabIndex = 0;
       row.appendChild(avatar(p, 46));
       var m = el("div", "m"), l1 = el("div", "l1"); l1.appendChild(el("b", "", p.nombre)); p.canales.forEach(function (k) { l1.appendChild(chip(k, 14)); }); l1.appendChild(el("small", "", hora(p.ultimo_ts))); m.appendChild(l1);
       m.appendChild(el("div", "l2", (p.ultimo_de === "host" ? (p.por_alma ? "✦ Alma: " : "Tú: ") : "") + (p.texto || "")));
-      var l3 = el("div", "l3"); l3.appendChild(pillPrio(p)); l3.appendChild(el("span", "pill", UNA[p.carpeta] || "Otro"));
+      var l3 = el("div", "l3"); l3.appendChild(pillMomento(p) || pillPrio(p)); l3.appendChild(el("span", "pill", UNA[p.carpeta] || "Otro"));
       if (p.reserva && p.reserva.propiedad) l3.appendChild(el("span", "pill", String(p.reserva.propiedad).split(/\s[-–·|]\s/)[0].slice(0, 22)));
       if (p.decision) l3.appendChild(el("span", "pill", "A · B · C"));
       if (p.sin) l3.appendChild(el("span", "badge", String(p.sin)));
@@ -572,7 +589,7 @@
       if (conv) { t.appendChild(el("br")); var a = el("a", "", "Abrir la reserva en el Hub"); a.href = "../?conv=" + encodeURIComponent(conv.conv_id); t.appendChild(a); }
       rs.appendChild(t); f.appendChild(rs);
     }
-    var rp = el("div"); rp.appendChild(el("h3", "", "Quién lo lleva")); rp.appendChild(el("div", "tarj", p.carril === "alma" ? "✦ Alma lo lleva" + (p.por_alma ? ": respondió ella." : ": lo está viendo.") : p.carril === "toca" ? "Te toca a ti. " + (p.razon || "") : p.estado === "pospuesto" ? "Pospuesto hasta " + new Date(p.pospuesto_hasta).toLocaleString("es-GT", { weekday: "short", hour: "numeric", minute: "2-digit" }) + "." : p.carril === "espera" ? "Esperando a la otra persona." : "Resuelto."));
+    var rp = el("div"); rp.appendChild(el("h3", "", "Quién lo lleva")); rp.appendChild(el("div", "tarj", p.carril === "alma" ? "✦ Alma lo lleva" + (p.por_alma ? ": respondió ella." : ": lo está viendo.") : p.carril === "toca" ? "Te toca a ti. " + (p.razon || "") : p.estado === "pospuesto" ? "Pospuesto hasta " + (fecha(p.pospuesto_hasta) || new Date()).toLocaleString("es-GT", { weekday: "short", hour: "numeric", minute: "2-digit" }) + "." : p.carril === "espera" ? "Esperando a la otra persona." : "Resuelto."));
     f.appendChild(rp);
   }
   function separar(c) { api({ op: "separar", conv: c.conv_id }).then(function (r) { if (r && r.ok) { aviso("Separada"); sel = null; $("conv").innerHTML = '<div class="vacio" style="margin:auto">Elige una persona para ver su hilo.</div>'; $("perfil").innerHTML = ""; cargar(true); } else aviso((r && r.error) || "No se pudo"); }); }
@@ -642,7 +659,7 @@
   function tarjetaFoco(p, i, total) {
     var a = el("article", "foco");
     var q = el("div", "quien"); q.appendChild(avatar(p, 56)); var nm = el("div"); nm.appendChild(el("b", "serif", p.nombre));
-    nm.appendChild(el("small", "", [UNA[p.carpeta], p.reserva ? reservaTxt(p.reserva) : ""].filter(Boolean).join(" · "))); q.appendChild(nm); q.appendChild(pillPrio(p)); a.appendChild(q);
+    nm.appendChild(el("small", "", [UNA[p.carpeta], p.reserva ? reservaTxt(p.reserva) : ""].filter(Boolean).join(" · "))); q.appendChild(nm); var pm = pillMomento(p); if (pm) { pm.style.cssText = "margin-top:6px;white-space:normal"; nm.appendChild(pm); } else q.appendChild(pillPrio(p)); a.appendChild(q);
     var dijo = el("div", "dijo"); dijo.appendChild(el("span", "serif", "«" + String(p.texto || "").slice(0, 220) + "»")); a.appendChild(dijo);
     var mini = el("div", "mini"); p.convs.slice(0, 3).forEach(function (c) { var r = el("div"); r.appendChild(chip(c.canal, 14)); r.appendChild(el("span", "", hora(c.ultimo_ts) + " por " + (CANAL[c.canal] || CANAL.directa).n + ": " + String(c.ultimo_texto || "").slice(0, 90))); mini.appendChild(r); });
     if (p.razon) { var rz = el("div"); rz.appendChild(document.createTextNode("✦ " + p.razon)); mini.appendChild(rz); }
@@ -662,7 +679,7 @@
     m.appendChild(el("p", "", p.texto || ""));
     var ultNos = p.convs[0] && p.convs[0].ultimo_de === "host" ? p.convs[0].ultimo_texto : "";
     if (ultNos && carril !== "toca") m.appendChild(el("div", "alma", (p.por_alma ? "✦ " : "Tú: ") + String(ultNos).slice(0, 120)));
-    var pie = el("div", "pie2"); pie.appendChild(el("span", "", p.estado === "pospuesto" ? "Vuelve " + hora(p.pospuesto_hasta) : p.razon || (p.carril === "alma" ? "Ver" : "Abrir"))); m.appendChild(pie);
+    var pie = el("div", "pie2"); pie.appendChild(el("span", "", p.estado === "pospuesto" ? "Vuelve " + hora(p.pospuesto_hasta) : (p.momento && p.momento.ia ? p.momento.n : p.razon) || (p.carril === "alma" ? "Ver" : "Abrir"))); m.appendChild(pie);
     b.appendChild(m); b.onclick = function () { abrir(p); }; return b;
   }
 

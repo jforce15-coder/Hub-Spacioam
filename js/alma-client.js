@@ -159,11 +159,12 @@
     promesaCerrar: function (id, quien) { return call('promesaCerrar', { id: id, quien: quien || '' }); },
     votar: function (fila, voto) { return call('votar', { fila: fila, voto: voto }); },
     /* Chat único con Alma (#334): la persona sale de la sesión; nunca se manda el correo.
-       opHilo({ antes?, n?, esfera?, subcategoria?, de? }) → { ok, mensajes, conteo, hayMas, antes }. La forma vieja
+       opHilo({ antes?, n?, esfera?, subcategoria?, tema?, temas?, de? }) → { ok, mensajes, conteo, hayMas, antes, temas? }
+       (tema: solo el hilo de ese tema; temas: 1 trae los temas por esfera, #1102 T2). La forma vieja
        opHilo(correo, de) del Hub sigue sirviendo (solo pasa «de», que el servidor respeta solo para el principal). */
     opHilo: function (a, de) {
       var o = a && typeof a === 'object' ? a : { de: de || '' }, b = {};
-      ['de', 'antes', 'n', 'esfera', 'subcategoria'].forEach(function (k) { if (o[k] != null && o[k] !== '') b[k] = o[k]; });
+      ['de', 'antes', 'n', 'esfera', 'subcategoria', 'tema', 'temas'].forEach(function (k) { if (o[k] != null && o[k] !== '') b[k] = o[k]; });
       return call('opHilo', b);
     },
     /* Buscador de Alma (escritorio): reservas, propiedades y contactos que coinciden con q (apps-script/buscador.js). */

@@ -497,7 +497,14 @@ function chatHilo_(ses, b) {
   if (esAdminPrincipal_(yo)) { try { chatMigrarDesarrollo_(); } catch (e) { console.error('chatMigrarDesarrollo_: ' + e); } }
   var filas = opFilas_(obj.email, 3000), p = chatPagina_(filas, b);
   try { p.mensajes = decChatSinOpciones_(p.mensajes); } catch (e) { console.error('decChatSinOpciones_: ' + e); }   // casos ya cerrados: sin sus opciones (decisiones.js)
+  /* Esfera › Tema (#1102 T2): cada mensaje lleva el nombre de su tema («Finanzas · Cupos de Google») y, si Alma lo movió
+     de tema en la reclasificación de la noche (temasorden.js), «Alma lo movió de A a B» con su id para deshacer. */
+  var nom = {}; try { nom = chatTemaNombres_(); } catch (e) { console.error('chatTemaNombres_: ' + e); }
+  var mov = {}; try { mov = torPorMensaje_(); } catch (e) { console.error('torPorMensaje_: ' + e); }
+  p.mensajes.forEach(function (m) { if (m.tema && nom[m.tema]) m.tema_nombre = nom[m.tema]; if (mov[m.id]) m.movido = mov[m.id]; });
   var out = { ok: true, usuario: obj.email, nombre: obj.nombre, tieneWA: (obj.tels || []).length > 0, mensajes: p.mensajes, conteo: p.conteo, hayMas: p.hayMas, antes: p.antes };
+  /* temas: 1 → los temas de su chat por esfera, con cuántos mensajes y el último (la pantalla los ordena: SAChat.ordenTemas). */
+  if (b.temas) { try { out.temas = chatTemasDe_(filas, nom); var lig = torLigados_(); out.temas.forEach(function (t) { if (lig[t.id]) t.ligado = lig[t.id]; }); } catch (e) { console.error('chatTemasDe_: ' + e); } }
   /* El tema de la conversación (barra de lo fijado, temas.js): el del último mensaje con tema, si es de las últimas 6 h. Solo
      en la página más nueva de su propio chat (sin «antes»); lo viejo no cambia la barra. */
   if (!b.antes && obj === yo) { try { out.temaChat = chatTemaReciente_(filas); } catch (e) { console.error('chatTemaReciente_: ' + e); } }
@@ -520,8 +527,8 @@ function chatPagina_(filas, b) {
   var n = Math.max(1, Math.min(200, Number(b.n) || 40)), conteo = {};
   USOM_ESFERAS_.forEach(function (e) { conteo[e] = 0; });
   filas.forEach(function (m) { var e = m.esfera || 'Propósito'; conteo[e] = (conteo[e] || 0) + 1; });
-  var fe = chatEsfera_(b.esfera), fs = chatNorm_(b.subcategoria);
-  var L = filas.filter(function (m) { return (!fe || (m.esfera || 'Propósito') === fe) && (!fs || chatNorm_(m.subcategoria) === fs); });
+  var fe = chatEsfera_(b.esfera), fs = chatNorm_(b.subcategoria), ft = String(b.tema || '');
+  var L = filas.filter(function (m) { return (!fe || (m.esfera || 'Propósito') === fe) && (!fs || chatNorm_(m.subcategoria) === fs) && (!ft || m.tema === ft); });
   if (b.antes) {
     var k = -1; for (var i = L.length - 1; i >= 0; i--) if (L[i].id === String(b.antes)) { k = i; break; }
     if (k < 0) { var t = new Date(b.antes).getTime(); if (!isNaN(t)) L = L.filter(function (m) { return new Date(m.ts).getTime() < t; }); else L = []; }
@@ -530,6 +537,28 @@ function chatPagina_(filas, b) {
   var pag = L.slice(-n).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
   return { mensajes: pag, conteo: conteo, hayMas: L.length > pag.length, antes: pag.length ? pag[0].id : '' };
 }
+/* ── Esfera › Tema (#1102 T2) ──
+   El nombre de cada tema del chat: el mismo del anillo, el microproyecto y Pendientes (temaCorto_). Sin nombre («Pedido»),
+   no se lista. */
+function chatTemaNombres_() {
+  var m = {}; temaFilas_().forEach(function (t) { var n = temaCorto_(t); if (n && !/^pedido$/i.test(n)) m[t.id] = n; }); return m;
+}
+/* Los temas de un chat: { id, nombre, esfera (la del mensaje más reciente que la tiene), n (mensajes), ult (ISO), texto (lo
+   último que dijo Alma, corto) }.
+   Pura: filas en orden (opFilas_), nombres = chatTemaNombres_. */
+function chatTemasDe_(filas, nombres) {
+  var m = {}, orden = [];
+  (filas || []).forEach(function (f) {
+    if (!f.tema || !nombres[f.tema]) return;
+    var x = m[f.tema]; if (!x) { x = m[f.tema] = { id: f.tema, nombre: nombres[f.tema], esfera: '', n: 0, ult: '', texto: '' }; orden.push(x); }
+    x.n++; if (String(f.ts) > x.ult) x.ult = String(f.ts); if (f.esfera) x.esfera = chatEsfera_(f.esfera) || x.esfera;
+    if (f.de === 'alma' && f.texto) x.texto = String(f.texto).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  });
+  orden.forEach(function (x) { x.esfera = x.esfera || 'Propósito'; });
+  return orden;
+}
+function chatTemasDelAdmin_(email) { return chatTemasDe_(opFilas_(email, 3000), chatTemaNombres_()); }
+
 /* opEnviar { texto, canal?, orbita? }: escribe en SU chat. canal 'app' (la app de Alma), 'calle' (la app en Modo calle: la
    respuesta sale corta, para el oído, y sin [[conversar]]) o 'hub' (por defecto). La persona sale de la sesión.
    orbita (#583 T1): el id del anillo o de la notificación que tocó («mp…», «es…», «ob…», «tm…»): el mensaje va a su tema sin

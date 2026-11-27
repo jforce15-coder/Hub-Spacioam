@@ -2391,7 +2391,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa' };
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
   for (let i = 0; i < nombres.length; i++) if (FUNC_IA_[nombres[i]]) return FUNC_IA_[nombres[i]];
@@ -3385,6 +3385,8 @@ function aprender() {
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
+  try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
+  try { torSiToca_(); } catch (e) { console.error('torSiToca_: ' + e); }   // reclasificación de temas: una vez, de noche (temasorden.js, #1102 T6)
   try { fotosGoogleRepasar_(); } catch (e) { console.error('fotosGoogleRepasar_: ' + e); }   // la foto del contacto desde los Contactos de Google de Juan (fotoscontacto.js, #567 T4)
   if (!automejoraOn_()) return;
   try { aprenderSenales(); } catch (e) { console.error('aprenderSenales: ' + e); }
@@ -5752,6 +5754,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   /* El tema de la conversación (#chat recomendado, 23-nov-2026): la barra de lo fijado lo muestra sola (temaParaChat_ en
      temas.js). Sin tema claro, null (la barra se esconde); «¿Esto es para A o para B?» no la cambia. */
   if (!(ag && ag.temaPregunta) && canal !== 'calle') { try { out.temaChat = turno.clas.tema ? temaParaChat_(turno.clas.tema, turno.clas.esfera) : null; } catch (e) { console.error('temaParaChat_: ' + e); } }
+  if (out.temaChat && alma) alma.tema_nombre = out.temaChat.nombre;   // «Finanzas · Cupos de Google» en el mensaje de Alma (#1102 T2)
   if (turno.borrador) out.borrador = turno.borrador;
   if (turno.paraJuan) out.paraJuan = true;
   if (conversar) out.conversar = true;
@@ -6052,6 +6055,10 @@ function dsBotApi_(body) {
       case 'encargos': { const shE = hojaEnc_(), nE = shE.getLastRow(); let pendE = {}; try { pendE = JSON.parse(PropertiesService.getScriptProperties().getProperty('WA_PEND') || '{}'); } catch (e) {} return json_({ ok: true, esperando: Object.keys(pendE).map(k => ({ tel: k, n: pendE[k].length, desde: new Date(pendE[k][0].ts).toISOString(), nombre: pendE[k][0].nombre })), filas: nE < 2 ? [] : shE.getRange(Math.max(2, nE - 14), 1, Math.min(15, nE - 1), ENC_CAB_.length).getValues().map(v => ({ id: v[0], creado: v[1], persona: v[4], estado: v[7], objetivo: String(v[6]).slice(0, 400), resumen: String(v[8]).slice(0, 200) })) }); }   // diagnóstico de encargos
       case 'temas_ver': return json_(temasVerRobot_(body));   // los últimos temas del principal { n } o uno con su hilo { id }; solo lectura (temas.js)
       case 'tema_separar': return json_(temaSepararRobot_(body));   // { de, titulo, desde, hasta?, buscar?, aplicar? }: un hilo que cayó en otro tema pasa a uno propio; sin aplicar solo muestra el plan (temas.js)
+      case 'momentos_hoy': return json_(momentosHoyRobot_({}));   // los momentos de la conversación de hoy, cuántas personas, llamadas y costo; solo lectura (momentos.js, #1102 T4)
+      case 'momentos_pasar': return json_(momentosHoyRobot_({ pasar: true }));   // corre la pasada de momentos ya (no manda nada; cuenta para el tope) y devuelve lo de momentos_hoy
+      case 'temas_movidos': return json_(torRobot_(body));   // { dias ≤ 14 }: lo que la reclasificación de la noche movió o ligó, y si se deshizo; solo lectura (temasorden.js, #1102 T6)
+      case 'temas_salud': return json_(temasSaludRobot_(body));   // { dias ≤ 7 }: por canal, filas del principal con y sin tema, y el material suelto que abrió un tema nuevo; solo números (temas.js)
       case 'gif_temas': return json_(gifTemasRobot_(body));   // Bento vivo: ver o cambiar los 7 GIFs de un tema { tema, urls | rehacer (q) | candidatos (q) } (gif.js)
       case 'amano_medir': return json_(amanoMedir_(body.dias));   // A la mano: la medición, solo números (amano.js)
       case 'amano_prueba': return json_(amanoPrueba_());   // A la mano: lo precargado contra Epi en vivo

@@ -21,7 +21,8 @@
    al centro (Juan, 26-nov-2026). Un toque (saNavToque): en 1 abre las opciones (sin opciones: fuera del inicio va al
    inicio) · en 2 vuelve a 1. Ningún toque simple lleva al Hub. Doble toque (saNavDoble) = subir un nivel en la jerarquía
    Hub → web app (p. ej. Hola) → sus páginas: en una página va al inicio de la app; en el inicio de la app, al Hub; en el
-   inicio del Hub (la cima) abre el abanico de apps. Mantener lo mueve a 8 posiciones. Lo de adentro de la pantalla
+   inicio del Hub (la cima) abre el abanico de conversaciones relevantes, con «Apps» para el abanico de apps (#1102 T3).
+   Mantener lo mueve a 8 posiciones. Lo de adentro de la pantalla
    (openSub): tocar en la barra la opción de la pantalla actual, o mantenerla y deslizar hacia el centro.
    Tutoriales (js/sa-tutoriales.js): el video del botón roca se reproduce solo, en pantalla completa, hasta que
    se ve; después queda en el «?» flotante del costado. cfg.tutoriales: función (centro propio, sin «?») o false.
@@ -570,11 +571,12 @@
   }
   /* Un doble toque a la roca en el estado 1 o 2 (Juan, 26-nov-2026: «el doble tap es el que debería ayudarnos a ir
      subiendo en la jerarquía: Hub → web app → las páginas dentro»). Sube un nivel: en una página que no es el inicio de la
-     app → "inicio"; en el inicio de una web app de Spacio AM → "hub"; en el inicio del Hub (la cima) → "apps" (el abanico,
-     para no perder ese acceso); en el inicio de una app que no es de Spacio AM → "nope". */
+     app → "inicio"; en el inicio de una web app de Spacio AM → "hub"; en el inicio del Hub (la cima) → "conv": el abanico
+     de conversaciones relevantes (Juan, 27-nov-2026, #1102 R = A; las apps siguen ahí, en su botón «Apps»); en el inicio
+     de una app que no es de Spacio AM → "nope". */
   function saNavDoble(enInicio, esHub, esSpacio) {
     if (!enInicio) return "inicio";
-    if (esHub) return "apps";
+    if (esHub) return "conv";
     return esSpacio ? "hub" : "nope";
   }
   /* ¿Esta carga es ABRIR la app? Sí al llegar de fuera (sin referencia, de otro dominio o de otra app en esta pestaña);
@@ -934,7 +936,7 @@
     var lt = a === "inicio" ? "Inicio" : a === "s2" ? "Opciones" : "Cerrar"; if (E.lbl.textContent !== lt) E.lbl.textContent = lt;
     var uno = a === "inicio" ? "Ir al inicio" : a === "s2" ? "Abrir las opciones" : a === "nope" ? "Roca · ya estás en el inicio" : "Cerrar";
     var b = st.S === 3 || st.S === 4 ? "" : saNavDoble(onHome(), cfg.app === "hub", spacio());
-    var dos = b === "inicio" ? "ir al inicio" : b === "hub" ? "volver al Hub" : b === "apps" && multi() ? "abrir las apps" : "";
+    var dos = b === "inicio" ? "ir al inicio" : b === "hub" ? "volver al Hub" : b === "conv" ? "ver las conversaciones relevantes" : "";
     E.face.setAttribute("aria-label", dos ? uno + " · doble toque: " + dos : uno);
   }
   var surgeT = null;
@@ -1031,6 +1033,7 @@
   }
   /* Un toque simple: lo decide saNavToque (nunca lleva al Hub). Sin opciones, en el inicio no abre un menú vacío: se sacude. */
   function onSingle() {
+    if (CV.on) { convCerrar(); return; }
     if (dock.on) { onDock(1); return; } activity();
     var a = saNavToque(st.S, onHome(), hayItems());
     if (a === "inicio") { surge(); go(cfg.home.k); } else if (a === "s1") setS(1); else if (a === "s2") setS(2); else nope();
@@ -1045,12 +1048,110 @@
   /* Doble toque: con un abanico abierto lo cierra; en el estado 1 o 2 sube un nivel (lo decide saNavDoble). */
   function onDouble() {
     activity();
+    if (CV.on) { convCerrar(); return; }
     if (st.S === 3) { setS(1); return; } if (st.S === 4) { setS(2); return; }
     var a = saNavDoble(onHome(), cfg.app === "hub", spacio());
     if (a === "inicio") { setS(1); surge(); go(cfg.home.k); }
     else if (a === "hub") goHub();
-    else if (a === "apps" && multi()) openFan("apps");   // la cima: el abanico de apps
+    else if (a === "conv") convAbrir();   // la cima: el abanico de conversaciones relevantes (#1102 T3)
     else nope();
+  }
+
+  /* ================= abanico de conversaciones (#1102 T3; Juan, 27-nov-2026, R = A) =================
+     Doble toque a la roca en el inicio del Hub: burbujas de las conversaciones relevantes alrededor de la roca. Cerca: las
+     urgentes (punto rojo) y la que espera tu decisión; más afuera: los temas que tocaste hoy y otras personas que necesitan
+     algo. Cada burbuja: foto o iniciales, el ícono del canal o de la esfera y su momento. Arriba, «Todas las conversaciones
+     →» (la vista B de alma/conversaciones.html) y «Apps» (el abanico de apps de siempre). Lo que llega del servidor
+     (bandeja op «relevantes», momentos.js; sin IA) se guarda en el teléfono para abrir al instante la próxima vez. */
+  var CV = { on: false, el: null, datos: null };
+  var CV_CANAL = { whatsapp: ["#25D366", "W"], booking: ["#003580", "B"], airbnb: ["#FF5A5F", "A"], vrbo: ["#245ABC", "V"], expedia: ["#1E2A55", "E"], instagram: ["#DD2A7B", "I"], messenger: ["#0084FF", "M"], directa: ["#8A8580", "D"], correo: ["#6F6867", "@"], llamada: ["#E9826A", "☎"], hospitable: ["#3E3F3F", "H"] };
+  var CV_ESF = { "Propósito": ["#E9826A", "#C9705E", "#F2B08F"], "Relaciones": ["#D99AA0", "#B06F7A", "#F0C4C3"], "Finanzas": ["#8FB38C", "#5F8A5E", "#C3D9B8"], "Health": ["#E3A47F", "#C47E52", "#F3CDA6"], "Comunidad": ["#8FA5C8", "#5F7BA8", "#C2D0E6"], "Esencia": ["#A9A4CC", "#7C76A8", "#D5D1EA"] };
+  var CV_ESF_K = { proposito: "Propósito", relaciones: "Relaciones", finanzas: "Finanzas", health: "Health", comunidad: "Comunidad", espiritualidad: "Esencia" };
+  var CV_CSS = "#san-conv{position:fixed;inset:0;z-index:879;opacity:0;transition:opacity .28s ease;font-family:Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}" +
+    "#san-conv.on{opacity:1}#san-conv .cv-velo{position:absolute;inset:0;background:rgba(250,248,246,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}" +
+    "#san-conv .cv-b{position:absolute;width:90px;margin-left:-45px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;padding:0;cursor:pointer;text-align:center;transform:scale(.6);opacity:0;transition:transform .42s cubic-bezier(.3,1.35,.55,1),opacity .25s ease}" +
+    "#san-conv.on .cv-b{transform:none;opacity:1}#san-conv .cv-av{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 18px Montserrat,sans-serif;background-size:cover;background-position:center;box-shadow:0 0 0 3px #fff,0 10px 22px -12px rgba(70,50,40,.55)}" +
+    "#san-conv .cv-tema{background:#fff;border:2px solid var(--c);color:var(--c)}" +
+    "#san-conv .cv-cn{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 11px/1 Montserrat,sans-serif;box-shadow:0 0 0 2px #fff}" +
+    "#san-conv .cv-rojo{position:absolute;right:-2px;top:-2px;width:14px;height:14px;border-radius:50%;background:#C0392B;box-shadow:0 0 0 2.5px #fff}" +
+    "#san-conv .cv-n{font:600 12.5px/1.15 Montserrat,sans-serif;color:#3E3F3F;max-width:90px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}" +
+    "#san-conv .cv-m{font:600 10.5px/1.2 Montserrat,sans-serif;max-width:90px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}" +
+    "#san-conv .cv-arriba{position:absolute;display:flex;gap:8px;transform:translateX(-50%);white-space:nowrap}" +
+    "#san-conv .cv-p{border:0;border-radius:999px;background:#fff;color:#3E3F3F;font:600 13px Montserrat,sans-serif;padding:0 16px;min-height:40px;box-shadow:0 8px 20px -12px rgba(70,50,40,.45);cursor:pointer}" +
+    "#san-conv .cv-p.cv-apps{background:rgba(255,255,255,.6);color:#6F6867}#san-conv .cv-nota{position:absolute;left:50%;transform:translateX(-50%);font:500 12.5px Montserrat,sans-serif;color:#8A8580;white-space:nowrap}" +
+    "html.san-conv-on .san-scope .san-hint{opacity:0!important;pointer-events:none}" +
+    "@media (prefers-reduced-motion:reduce){#san-conv,#san-conv .cv-b{transition:none}}";
+  function convAbrir() {
+    if (!w.ALMA || !w.ALMA.bandeja) { if (multi()) openFan("apps"); else nope(); return; }
+    setS(1); surge(); hideHint();
+    var c = null; try { c = JSON.parse(localStorage.getItem("sa_conv_relev") || "null"); } catch (e) {}
+    CV.datos = c && Array.isArray(c.burbujas) ? c.burbujas : null;
+    convPintar(CV.datos ? "" : "Buscando lo relevante…");
+    w.ALMA.bandeja({ op: "relevantes" }).then(function (r) {
+      if (!CV.on) return;
+      if (!r || !r.ok) { if (!CV.datos) { convCerrar(); if (multi()) openFan("apps"); } return; }
+      CV.datos = r.burbujas || []; try { localStorage.setItem("sa_conv_relev", JSON.stringify({ burbujas: CV.datos, t: Date.now() })); } catch (e) {}
+      convPintar(CV.datos.length ? "" : "Nada urgente ahora. Todo va en orden.");
+    }, function () { if (CV.on && !CV.datos) convPintar("Sin conexión."); });
+  }
+  function convCerrar() {
+    if (!CV.el) { CV.on = false; d.documentElement.classList.remove("san-conv-on"); return; }
+    var el = CV.el; CV.on = false; CV.el = null; el.classList.remove("on"); d.documentElement.classList.remove("san-conv-on");
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+  }
+  function convIr(url) { convCerrar(); irA(url, false); }
+  function convHora(ts) { var n = w.SABusca && w.SABusca.tsHoja ? w.SABusca.tsHoja(ts) : 0; return n ? new Date(n).toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit", hourCycle: "h23" }) : ""; }
+  function convBurbuja(b) {
+    var x = d.createElement("button"); x.type = "button"; x.className = "cv-b";
+    var av = d.createElement("span"), cn = d.createElement("span"), n = d.createElement("span"), m = d.createElement("span");
+    if (b.tipo === "tema") {
+      var e = CV_ESF[b.esfera] || CV_ESF["Propósito"];
+      av.className = "cv-av cv-tema"; av.style.setProperty("--c", e[0]); av.textContent = (b.nombre || "·").charAt(0).toUpperCase(); cn.className = "cv-cn"; cn.style.background = e[0]; cn.textContent = "✦";
+      m.style.color = e[1]; m.textContent = "Tocaste " + convHora(b.ts);
+      x.setAttribute("aria-label", b.nombre + ", tema de " + b.esfera + ", " + m.textContent);
+      x.onclick = function () { convIr(HUB + "/alma/conversaciones.html?tab=tema&tema=" + encodeURIComponent(b.id)); };
+    } else {
+      var z = CV_ESF[CV_ESF_K[b.esfera] || b.esfera] || CV_ESF["Propósito"], k = CV_CANAL[b.canal] || CV_CANAL.directa;
+      av.className = "cv-av"; av.style.backgroundImage = b.foto ? 'url("' + String(b.foto).replace(/"/g, "") + '")' : "linear-gradient(135deg," + z[2] + "," + z[0] + ")";
+      if (!b.foto) av.textContent = b.ini || "·";
+      cn.className = "cv-cn"; cn.style.background = k[0]; cn.textContent = k[1];
+      if (b.rojo) { var r = d.createElement("i"); r.className = "cv-rojo"; av.appendChild(r); }
+      m.style.color = b.rojo ? "#C0392B" : b.decision ? "#B5624E" : "#8A8580"; m.textContent = b.momento || "";
+      x.setAttribute("aria-label", b.nombre + ": " + (b.momento || ""));
+      x.onclick = function () { convIr(HUB + "/alma/bandeja.html?p=" + encodeURIComponent(b.id)); };
+    }
+    av.appendChild(cn); n.className = "cv-n"; n.textContent = b.nombre || ""; m.className = "cv-m";
+    x.appendChild(av); x.appendChild(n); x.appendChild(m); return x;
+  }
+  function convPintar(nota) {
+    if (!d.getElementById("san-conv-css")) { var st0 = d.createElement("style"); st0.id = "san-conv-css"; st0.textContent = CV_CSS; d.head.appendChild(st0); }
+    var el = CV.el, nuevo = !el; d.documentElement.classList.add("san-conv-on");
+    if (nuevo) { d.addEventListener("keydown", function esc(e) { if (e.key === "Escape" && CV.on) { convCerrar(); d.removeEventListener("keydown", esc); } }); el = d.createElement("div"); el.id = "san-conv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Conversaciones relevantes"); CV.el = el; CV.on = true; d.body.appendChild(el); }
+    el.innerHTML = ""; var velo = d.createElement("div"); velo.className = "cv-velo"; velo.onclick = convCerrar; el.appendChild(velo);
+    var fr = E.face.getBoundingClientRect(), vw = VW(), vh = VH(), cx = fr.left + fr.width / 2, cy = fr.top + fr.height / 2;
+    /* Dos filas en arco, como en el prototipo R-A: cerca (a ~125 px de la roca) y afuera (a ~255 px); hacia arriba si la
+       roca está abajo y hacia abajo si está arriba. Lo ancho se limita a la pantalla (nada se sale ni se encima). */
+    var abajo = cy > vh / 2, sg = abajo ? -1 : 1, mitad = Math.min(vw / 2, 260);
+    var L = CV.datos || [], cerca = L.filter(function (b) { return b.anillo === 1; }), lejos = L.filter(function (b) { return b.anillo !== 1; });
+    var poner = function (lista, base, alza, rx) {
+      lista.forEach(function (b, i) {
+        var n = lista.length, t = n === 1 ? 90 : 180 - (20 + 140 * i / (n - 1)), a = t * Math.PI / 180;
+        var x = Math.max(54, Math.min(vw - 54, cx + rx * Math.cos(a))), up = base + alza * Math.sin(a), y = sg < 0 ? cy - up - 29 : cy + up - 29;
+        var bb = convBurbuja(b); bb.style.left = x.toFixed(0) + "px"; bb.style.top = Math.max(8, Math.min(vh - 120, y)).toFixed(0) + "px"; bb.style.transitionDelay = (i * 35) + "ms"; el.appendChild(bb);
+      });
+    };
+    poner(cerca, 118, 26, Math.min(cerca.length > 2 ? 118 : 80, mitad - 56));
+    poner(lejos, 250, 34, mitad - 54);
+    var arr = d.createElement("div"); arr.className = "cv-arriba";
+    var yA = sg < 0 ? cy - 372 : cy + 330; yA = Math.max(16, Math.min(vh - 56, yA));
+    arr.style.left = Math.max(150, Math.min(vw - 150, cx)) + "px"; arr.style.top = yA + "px";
+    var todas = d.createElement("button"); todas.type = "button"; todas.className = "cv-p"; todas.textContent = "Todas las conversaciones →";
+    todas.onclick = function () { convIr(HUB + "/alma/conversaciones.html?vista=todas"); }; arr.appendChild(todas);
+    if (multi()) { var ap = d.createElement("button"); ap.type = "button"; ap.className = "cv-p cv-apps"; ap.textContent = "Apps"; ap.onclick = function () { convCerrar(); openFan("apps"); }; arr.appendChild(ap); }
+    el.appendChild(arr);
+    if (nota) { var nt = d.createElement("div"); nt.className = "cv-nota"; nt.textContent = nota; nt.style.top = (cy + sg * 150 - 10) + "px"; el.appendChild(nt); }
+    if (nuevo) requestAnimationFrame(function () { requestAnimationFrame(function () { if (CV.el === el) el.classList.add("on"); }); });
+    else el.classList.add("on");
   }
 
   /* ================= gestos del botón central ================= */

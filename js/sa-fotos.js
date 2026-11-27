@@ -16,6 +16,8 @@
         se baja de a 4, primero lo que está en la pantalla y luego lo siguiente (precargar), sin frenar la página.
      4. Mientras llega, la página deja las iniciales debajo (la foto va encima): nunca un hueco. Una foto rota se esconde
         (clase sa-foto) y quedan las iniciales.
+     5. Las páginas de Alma sin React (bandeja, conversaciones) usan SAFotos.cara(caja, persona), precargarPersonas(lista)
+        y abrirSesion(): la misma clave por persona que el Hub, así la cara que ya bajó una página sale al instante en otra.
    Nada va al repo ni a otro servidor: solo el teléfono de quien mira. */
 (function (g) {
   "use strict";
@@ -154,7 +156,7 @@
   }
   function avisar() {
     version++; if (avisoPend) return; avisoPend = true;
-    var ir = function () { avisoPend = false; try { g.dispatchEvent(new CustomEvent("sa-fotos", { detail: { version: version } })); } catch (e) {} };
+    var ir = function () { avisoPend = false; try { g.dispatchEvent(new CustomEvent("sa-fotos", { detail: { version: version } })); } catch (e) {} refrescar(); };
     if (g.requestAnimationFrame) g.requestAnimationFrame(ir); else setTimeout(ir, 16);
   }
 
@@ -181,6 +183,46 @@
     var L = (items || []).slice(0, 60), ir = function () { L.forEach(function (x) { if (x && x.id && x.url) de(x.id, x.url); }); };
     if (g.requestIdleCallback) g.requestIdleCallback(ir, { timeout: 1500 }); else setTimeout(ir, 200);
   }
+  /* ── Páginas de Alma sin React (alma/bandeja.html, alma/conversaciones.html) ── */
+  /* La sesión de quien mira: la del Hub (SA.session) o la firmada compartida (SASesion.perfilRapido, js/sa-sesion.js). */
+  function correoSesion() {
+    try {
+      var s = g.SA && g.SA.session && g.SA.session();
+      if (s && s.email && (!s.exp || s.exp > Date.now())) return String(s.email);
+      var p = g.SASesion && g.SASesion.perfilRapido && g.SASesion.perfilRapido();
+      return p && p.email ? String(p.email) : "";
+    } catch (e) { return ""; }
+  }
+  function abrirSesion() { return abrir(correoSesion()); }
+  /* Una persona de la bandeja («lista» de apps-script/bandejaunica.js): la URL de su foto y la clave con la que el Hub la
+     guarda («p:<conversación de esa foto>», igual que fotoPersona en index.html: así la cara que bajó el Hub sale aquí). */
+  function urlDe(p) { var f = p && (/^https?:/.test(p.foto || "") ? p.foto : /^https?:/.test(p.foto_contacto || "") ? p.foto_contacto : ""); return f || ""; }
+  function idDe(p) {
+    if (!p) return "";
+    var c = (p.convs || []).filter(function (x) { return x && x.conv_id && x.foto && x.foto === p.foto; })[0];
+    return c ? "p:" + c.conv_id : String(p.id || "");
+  }
+  function ponerSrc(im) {
+    var id = im.getAttribute("data-fid") || "", u = im.getAttribute("data-furl") || "", ct = im.getAttribute("data-fct") || "";
+    var s = (id && de(id, u)) || (ct && de(ct, "")) || "";
+    if (s) { if (im.getAttribute("src") !== s) { im.style.visibility = ""; im.setAttribute("src", s); } }
+    else if (!im.getAttribute("src")) im.style.visibility = "hidden";
+  }
+  /* La cara de una persona dentro de «caja» (que ya tiene sus iniciales): la foto va encima (img.sa-foto) y se pone al
+     día sola cuando llega la miniatura; mientras, o si no carga, se ven las iniciales. Nunca un círculo vacío. */
+  function cara(caja, p) {
+    if (!caja || !p || !g.document) return null;
+    var im = g.document.createElement("img"); im.className = "sa-foto"; im.alt = ""; im.decoding = "async"; im.draggable = false;
+    im.setAttribute("data-fid", idDe(p)); im.setAttribute("data-furl", urlDe(p));
+    var k = String(p.foto_contacto || ""); if (k && !/^https?:/.test(k)) im.setAttribute("data-fct", "ct:" + k);   /* la del contacto, si el Hub ya la guardó */
+    ponerSrc(im); caja.insertBefore(im, caja.firstChild); return im;
+  }
+  function refrescar() {
+    try { var L = g.document && g.document.querySelectorAll ? g.document.querySelectorAll("img.sa-foto[data-fid]") : []; for (var i = 0; i < L.length; i++) ponerSrc(L[i]); } catch (e) {}
+  }
+  /* Al llegar la lista: las caras de las personas, en el orden en que se pintan. */
+  function precargarPersonas(ps) { precargar((ps || []).map(function (p) { return { id: idDe(p), url: urlDe(p) }; })); }
+
   /* Una foto rota (img.sa-foto) se esconde y quedan las iniciales; si era una guardada vieja, se olvida. */
   if (g.document) {
     g.document.addEventListener("error", function (e) {
@@ -195,5 +237,6 @@
   }
 
   g.SAFotos = { mini: mini, previa: previa, abrir: abrir, borrar: borrar, de: de, guardarDatos: guardarDatos, precargar: precargar,
+    abrirSesion: abrirSesion, cara: cara, precargarPersonas: precargarPersonas,
     version: function () { return version; }, _cuantas: function () { return Object.keys(mem).length; } };
 })(window);

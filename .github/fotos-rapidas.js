@@ -1,4 +1,5 @@
-/* Prueba de las fotos rápidas de las personas en el Hub (js/sa-fotos.js, apps-script/bandejaesfera.js e index.html) con
+/* Prueba de las fotos rápidas de las personas en el Hub (js/sa-fotos.js, apps-script/bandejaesfera.js, index.html y las
+   páginas de Alma que leen la bandeja: alma/bandeja.html, alma/conversaciones.html) con
    dobles: sin Airbnb de verdad, sin fotos reales y sin navegador.
    Juan, 27-nov-2026: «estamos tardando demasiado en cargar las imágenes de los huéspedes. Eso debería ser inmediato y ya
    debería haber una precarga… con menor calidad». Medido: la copia del teléfono no traía fotos (las caras esperaban al Apps
@@ -11,7 +12,10 @@
       contacto también se guarda y no se vuelve a pedir al Apps Script;
    4. otra persona en el mismo teléfono no ve las caras de la anterior y cerrar sesión las borra;
    5. nunca un hueco: las iniciales siempre van debajo y la foto encima, y una foto rota se esconde;
-   6. a lo mucho 4 descargas a la vez, en el orden en que se piden (primero lo que se pinta), y la precarga no frena la página.
+   6. a lo mucho 4 descargas a la vez, en el orden en que se piden (primero lo que se pinta), y la precarga no frena la página;
+   7. toda página de Alma que lee la bandeja (ALMA.bandeja) pinta las caras con SAFotos.cara (misma clave por persona que el
+      Hub: la cara que ya bajó una página sale al instante en otra), precarga al llegar la lista, abre las caras con la
+      sesión de quien mira y no pone la foto directo (background-image o src): Juan, 27-nov-2026, «también en la bandeja».
    node .github/fotos-rapidas.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -20,6 +24,8 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const SAF = fs.readFileSync(path.join(RAIZ, 'js', 'sa-fotos.js'), 'utf8');
 const BE = fs.readFileSync(path.join(DIR, 'bandejaesfera.js'), 'utf8');
 const HUB = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+const ALMA_DIR = path.join(RAIZ, 'alma');
+const PAGINAS = fs.readdirSync(ALMA_DIR).filter((f) => /\.html$/.test(f)).map((f) => ({ f: 'alma/' + f, s: fs.readFileSync(path.join(ALMA_DIR, f), 'utf8') }));
 const espera = () => new Promise((ok) => setTimeout(ok, 0));
 const calma = async (n) => { for (let i = 0; i < (n || 12); i++) await espera(); };
 
@@ -72,7 +78,7 @@ function idbFalso() {
 let nMini = 0;   // cada miniatura distinta, también entre aperturas
 function abrirHub(idb, o) {
   o = o || {};
-  const red = [], imgs = [], eventos = [], oyentes = {};
+  const red = [], imgs = [], eventos = [], oyentes = {}, elementos = [];
   let enVuelo = 0, maxVuelo = 0;
   const g = {
     indexedDB: idb, console, Promise, JSON, Object, String, Number, Math, Date, RegExp, Array, Error, setTimeout, clearTimeout,
@@ -91,13 +97,19 @@ function abrirHub(idb, o) {
     },
     Image: function () { const im = this; im.naturalWidth = 225; im.naturalHeight = 300; Object.defineProperty(im, 'src', { set(v) { imgs.push(v); setTimeout(() => im.onload && im.onload(), 0); } }); },
     document: {
-      createElement: () => ({ getContext: () => ({ fillRect() {}, drawImage() {} }), toDataURL: (t, q) => 'data:image/jpeg;base64,MINI' + String(q) + '-' + (++nMini) }),
+      createElement: (tag) => {
+        if (tag !== 'img') return { getContext: () => ({ fillRect() {}, drawImage() {} }), toDataURL: (t, q) => 'data:image/jpeg;base64,MINI' + String(q) + '-' + (++nMini) };
+        const at = {}, e = { tagName: 'IMG', style: {}, setAttribute: (k, v) => { at[k] = String(v); }, getAttribute: (k) => (k in at ? at[k] : null), at };
+        elementos.push(e); return e;
+      },
+      querySelectorAll: (q) => (q === 'img.sa-foto[data-fid]' ? elementos.filter((e) => e.className === 'sa-foto' && e.at['data-fid'] != null) : []),
       addEventListener: (t, fn) => { oyentes[t] = fn; }
     }
   };
+  if (o.sesion !== undefined) g.SASesion = { perfilRapido: () => (o.sesion ? { email: o.sesion } : null) };
   g.window = g;
   vm.createContext(g); vm.runInContext(SAF, g);
-  return { S: g.SAFotos, red, imgs, eventos, oyentes, max: () => maxVuelo };
+  return { S: g.SAFotos, red, imgs, eventos, oyentes, elementos, max: () => maxVuelo };
 }
 
 (async () => {
@@ -177,5 +189,44 @@ function abrirHub(idb, o) {
   ok(/q0\.jpg/.test(h3.red[0]) && /q1\.jpg/.test(h3.red[1]), 'primero lo que se pidió primero (lo que se pinta arriba)');
   ok(/precargar\(items\) \{[\s\S]*?requestIdleCallback/.test(SAF) && /\n {2}fotosPrecargar\(inbox\) \{[\s\S]*?SAFotos\.precargar/.test(HUB) && /self\.fotosPrecargar\(data\.inbox\);/.test(HUB), 'al llegar la bandeja se precargan las caras más recientes, cuando la página está libre');
   ok(/if \(SAFotos\.de\("ct:" \+ k, ""\)\)/.test(HUB) && /SAFotos\.guardarDatos\("ct:" \+ k, f\[k\]\)/.test(HUB) && /this\._fotoCtVuelo >= 3/.test(HUB), 'la foto del contacto: lo guardado no se pide, lo que llega se guarda y hasta 3 pedidos a la vez');
+
+  /* ── 7 · Las páginas de Alma que leen la bandeja ── */
+  const caja = () => { const hijos = []; return { hijos, firstChild: null, insertBefore: (n) => { hijos.unshift(n); } }; };
+  const idb7 = idbFalso();
+  let h7 = abrirHub(idb7, { sesion: 'Juan@x.com' }); h7.S.abrirSesion(); await calma(30);
+  h7.S.de('p:r-1', URL1); await calma(40);                         /* el Hub ya bajó la cara de la conversación r-1 */
+  const enHub = h7.S.de('p:r-1', URL1);
+  h7 = abrirHub(idb7, { sesion: 'juan@x.com' }); h7.S.abrirSesion(); await calma(30);   /* luego se abre la bandeja */
+  const P1 = { id: 'p:r-0', nombre: 'Huésped Uno', foto: URL1, foto_contacto: '', convs: [{ conv_id: 'r-0', foto: '' }, { conv_id: 'r-1', foto: URL1 }] };
+  const c1 = caja(), im1 = h7.S.cara(c1, P1);
+  ok(im1 && c1.hijos[0] === im1 && im1.className === 'sa-foto' && im1.at['data-fid'] === 'p:r-1', 'SAFotos.cara pone la foto (img.sa-foto) encima de lo que ya tiene la caja, con la clave del Hub («p:<conversación de esa foto>»)');
+  ok(/^data:image\/jpeg;base64,MINI/.test(enHub) && im1.at.src === enHub && h7.red.length === 0, 'la cara que ya bajó el Hub sale al instante en la bandeja, sin internet');
+  const c2 = caja(), im2 = h7.S.cara(c2, { id: 'p:wa:1', nombre: 'Sin Foto', foto: '', convs: [{ conv_id: 'wa:1' }] });
+  ok(im2.at.src == null && im2.style.visibility === 'hidden', 'sin foto ni copia: la foto queda escondida y se ven las iniciales (nunca un círculo vacío)');
+  const URL3 = 'https://a0.muscache.com/im/pictures/user/tres.jpg?aki_policy=profile_large';
+  const im3 = h7.S.cara(caja(), { id: 'p:r-3', nombre: 'Tres', foto: URL3, convs: [{ conv_id: 'r-3', foto: URL3 }] });
+  ok(/aki_policy=profile_small$/.test(im3.at.src), 'una cara nueva sale primero en 48 px');
+  await calma(40);
+  ok(/^data:image\/jpeg;base64,MINI/.test(im3.at.src) && h7.red.length === 1 && /profile_x_medium/.test(h7.red[0]), 'y cuando llega la miniatura la foto se pone al día sola (sin repintar la página), bajada una vez en 225 px');
+  h7.S.guardarDatos('ct:55550199.k2', 'data:image/jpeg;base64,CT'); await calma(30);
+  const im4 = h7.S.cara(caja(), { id: 'p:wa:2', nombre: 'Contacto', foto: '', foto_contacto: '55550199.k2', convs: [{ conv_id: 'wa:2' }] });
+  ok(/^data:image\/jpeg;base64,MINI/.test(im4.at.src), 'sin foto de la persona, la del contacto que el Hub ya guardó');
+  const h7b = abrirHub(idb7, { sesion: 'juan@x.com' }); h7b.S.abrirSesion(); await calma(30);
+  h7b.S.precargarPersonas([P1, { id: 'p:r-8', foto: 'https://a0.muscache.com/im/pictures/user/ocho.jpg', convs: [{ conv_id: 'r-8', foto: 'https://a0.muscache.com/im/pictures/user/ocho.jpg' }] }]); await calma(40);
+  ok(h7b.red.length === 1 && /ocho\.jpg/.test(h7b.red[0]), 'precargarPersonas baja solo lo que falta en el teléfono');
+  const h7c = abrirHub(idb7, { sesion: '' }); h7c.S.abrirSesion(); await calma(10);
+  ok(!idb7.bases.sa_fotos, 'sin sesión, las caras guardadas se borran');
+  const conBandeja = PAGINAS.filter((p) => /\b(ALMA|A)\.bandeja\b/.test(p.s));
+  ok(conBandeja.length >= 2 && ['alma/bandeja.html', 'alma/conversaciones.html'].every((f) => conBandeja.some((p) => p.f === f)), 'las páginas de Alma que leen la bandeja: ' + conBandeja.map((p) => p.f).join(', '));
+  conBandeja.forEach((p) => {
+    const falta = [];
+    if (!/<script src="\.\.\/js\/sa-fotos\.js\?v=[^"]+"><\/script>/.test(p.s)) falta.push('cargar ../js/sa-fotos.js');
+    if (!/SAFotos\.cara\(/.test(p.s)) falta.push('pintar cada cara con SAFotos.cara(caja, persona)');
+    if (!/SAFotos\.precargarPersonas\(/.test(p.s)) falta.push('SAFotos.precargarPersonas(lista) al llegar la lista');
+    if (!/SAFotos\.abrirSesion\(\)/.test(p.s)) falta.push('SAFotos.abrirSesion() al abrir');
+    if (/(backgroundImage|\.src)\s*=[^;\n]*\b(foto_contacto|foto)\b(?!s)/.test(p.s.replace(/\b(m|x)\.fotos\b/g, ''))) falta.push('no poner la foto directo (background-image o src): pásala por SAFotos.cara');
+    if (!/\.av > img\.sa-foto \{ position: absolute;[^}]*background: transparent; \}/.test(p.s)) falta.push('la regla .av > img.sa-foto (encima y transparente)');
+    ok(!falta.length, p.f + ' pinta las caras con SAFotos' + (falta.length ? ': falta ' + falta.join('; ') : ''));
+  });
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + (e.stack || e)); process.exit(1); });

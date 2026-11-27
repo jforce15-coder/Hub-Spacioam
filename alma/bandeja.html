@@ -26,7 +26,9 @@
   /* piezas comunes */
   .cn { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; flex: none; line-height: 1; box-shadow: 0 0 0 2px #fff; }
   .av { position: relative; display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 600; flex: none; background-size: cover; background-position: center; }
-  .av > i { position: absolute; right: -3px; bottom: -3px; font-style: normal; display: flex; }
+  .av > i { position: absolute; right: -3px; bottom: -3px; font-style: normal; display: flex; z-index: 1; }
+  /* Las iniciales siempre debajo y la foto encima (js/sa-fotos.js): mientras llega, o si no carga, se ven las iniciales; nunca un círculo vacío. */
+  .av > img.sa-foto { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 14%; background: transparent; }
   .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #F1EDE9; color: var(--tinta); white-space: nowrap; }
   .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
   .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--durazno); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
@@ -236,6 +238,7 @@
 <script src="../js/sa-nav.js?v=2026-11-27-a2ui"></script>
 <script src="../js/alma-client.js?v=2026-11-27-a2ui"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
+<script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script>
 (function () {
   "use strict";
@@ -265,7 +268,7 @@
   function avatar(p, tam) {
     var e = ESF[p.esfera] || ESF.proposito; tam = tam || 44;
     var a = el("span", "av"); a.style.cssText = "width:" + tam + "px;height:" + tam + "px;font-size:" + Math.round(tam * 0.36) + "px;background:linear-gradient(135deg," + e[1] + "," + e[0] + ")";
-    if (p.foto && /^https:/.test(p.foto)) { a.style.backgroundImage = "url(\"" + String(p.foto).replace(/"/g, "") + "\")"; } else a.textContent = iniciales(p.nombre);
+    a.textContent = iniciales(p.nombre); if (window.SAFotos) SAFotos.cara(a, p);   /* foto chica y guardada en el teléfono, encima de las iniciales */
     var i = el("i"); i.appendChild(chip(p.ultimo_canal, Math.round(tam * 0.42))); a.appendChild(i); return a;
   }
   function pillPrio(p) { var x = PRIO[p.prioridad] || PRIO[4], s = el("span", "pill"), d = el("span", "dot"); d.style.background = x[1]; s.appendChild(d); s.appendChild(document.createTextNode(p.estado === "pospuesto" ? "Pospuesto" : p.estado === "resuelto" ? "Resuelto" : p.estado === "esperando" ? "Esperando" : x[0])); return s; }
@@ -303,6 +306,7 @@
       if (!r || !r.ok) { if (!silencio) { $("filas").innerHTML = ""; $("filas").appendChild(el("div", "vacio", (r && r.error) || "No pude cargar la bandeja.")); $("cuerpo").innerHTML = ""; $("cuerpo").appendChild(el("div", "vacio", (r && r.error) || "No pude cargar la bandeja.")); } return; }
       D = r; D.personas = (Array.isArray(r.personas) ? r.personas : []).filter(Boolean);
       D.personas.forEach(function (p) { if (!Array.isArray(p.convs)) p.convs = []; if (!Array.isArray(p.canales)) p.canales = []; });
+      if (window.SAFotos) SAFotos.precargarPersonas(D.personas);   /* las caras se preparan sin esperar a que se pinten (js/sa-fotos.js) */
       /* El resumen del día puede no venir (respuesta vieja, incompleta o de prueba): lo que falta se cuenta de las personas, nunca undefined (#901). */
       var rs = r.resumen && typeof r.resumen === "object" ? r.resumen : {}, en = function (k) { return D.personas.filter(function (p) { return p.carril === k; }).length; }, num = function (v, o) { return typeof v === "number" && v >= 0 ? v : o; };
       D.resumen = { personas_hoy: num(rs.personas_hoy, 0), canales_hoy: Array.isArray(rs.canales_hoy) ? rs.canales_hoy : [], respondio_alma: num(rs.respondio_alma, 0),
@@ -696,6 +700,7 @@
      (la ranura arriba a la izquierda, data-sa-slot="tl"). Ahí no tapa las pestañas de abajo, los botones ni el cuadro de
      escribir. Un toque: opciones · doble toque: el abanico de conversaciones (saNavDoble con dondeEstoy()). */
   try { if (window.SANav && SANav.pagina) SANav.pagina({ posFija: "tl", libre: false }); } catch (e) {}
+  if (window.SAFotos) SAFotos.abrirSesion();   /* las caras guardadas de quien mira (de otra persona, se vacían) */
   cargar();
   setInterval(function () { if (!document.hidden) cargar(true); }, 30000);
   setInterval(function () { if (!document.hidden && sel && H) cargarHilo(); }, 45000);

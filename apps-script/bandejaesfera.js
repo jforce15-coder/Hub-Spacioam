@@ -65,6 +65,18 @@ function bandejaEsferaDe_(m, convId) {
 }
 
 /* Completa las filas que van al Hub: esfera y foto (o null). Devuelve las mismas filas. */
+/* La foto de perfil de Airbnb (muscache) en 225 px (aki_policy=profile_x_medium) en lugar de la grande (639 px, ~100 KB):
+   la bandeja la pinta en un círculo de 50 px (Juan, 27-nov-2026: «estamos tardando demasiado en cargar las imágenes»).
+   Otra URL queda igual. Es la misma regla que SAFotos.mini (js/sa-fotos.js); .github/fotos-rapidas.js revisa que coincidan.
+   Solo cambia el texto del enlace: nada va a internet. */
+function fotoMini_(url) {
+  var s = String(url || ''), m = /^(https?:\/\/[^\/?#]*muscache\.com)(\/im\/pictures\/user\/[^?#]*)(\?[^#]*)?$/i.exec(s);
+  if (!m) return s;
+  var q = String(m[3] || '').replace(/^\?/, '').split('&').filter(function (p) { return p && !/^(aki_policy|im_w)=/i.test(p); });
+  q.push('aki_policy=profile_x_medium');
+  return m[1] + m[2] + '?' + q.join('&');
+}
+
 function bandejaEsferaFoto_(filas, mapas) {
   var m = mapas || bandejaEsferaMapas_(), esUrl = function (x) { return /^https?:\/\//i.test(String(x || '')); };
   var porCodigo = {}, porWa = {};   // la foto de la reserva, para el WhatsApp ligado a ella
@@ -79,7 +91,7 @@ function bandejaEsferaFoto_(filas, mapas) {
     var f = esUrl(o.foto) ? String(o.foto) : '';
     if (!f && wa) f = m.fotos[wa] || porWa[wa] || '';
     if (!f && o.codigo) f = porCodigo[String(o.codigo).toUpperCase()] || '';
-    o.foto = f || null;
+    o.foto = f ? fotoMini_(f) : null;
     if (!f && wa && m.ct && m.ct[wa]) o.foto_contacto = wa + '.' + m.ct[wa];   // 4.ª fuente: la foto del contacto (privada, el Hub la pide aparte)
   });
   return filas;

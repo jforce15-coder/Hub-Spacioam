@@ -36,6 +36,7 @@
 <script src="js/sa-session.js?v=2026-10-18a"></script>
 <script src="js/alma-client.js?v=2026-11-27-conv"></script>
 <script src="js/sa-busca.js?v=2026-11-27-conv"></script>
+<script src="js/sa-fotos.js?v=2026-11-27-fotos"></script>
 <script src="js/hub-bento.js?v=2026-11-19-reposo" defer></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
 <script src="js/sa-chat.js?v=2026-11-27-conv"></script>
@@ -345,8 +346,10 @@
   .bj-circulo:active .bj-aro{ transform:scale(.95); }
   @media (hover:hover) and (pointer:fine){ .bj-circulo:hover .bj-nom{ color:#3E3F3F; } }
   .bj-aro.bj-sol{ background:conic-gradient(from 210deg, #7E98C2, #A9B4CB, #E3BBA2, #E9826A, #C99A93, #8E9DC0, #7E98C2); }
-  .bj-hueco{ display:grid; place-items:center; width:100%; height:100%; border-radius:50%; background:#FAFAFA; }
+  .bj-hueco{ position:relative; display:grid; place-items:center; width:100%; height:100%; border-radius:50%; background:#FAFAFA; }
   .bj-hueco > img, .bj-hueco > .bj-ini{ width:55px; height:55px; border-radius:50%; object-fit:cover; object-position:50% 14%; display:grid; place-items:center; background:#EDE8E3; }
+  /* Las iniciales siempre debajo y la foto encima (js/sa-fotos.js): mientras llega, o si no carga, se ven las iniciales; nunca un hueco. */
+  .bj-hueco > img.sa-foto{ position:absolute; inset:0; margin:auto; background:transparent; }
   .bj-ini{ color:#3E3F3F; font-size:16px; font-weight:600; letter-spacing:.04em; }
   .bj-ico{ position:absolute; right:-3px; bottom:-1px; width:24px; height:24px; border-radius:50%; background:var(--c); border:2.5px solid #FAFAFA; box-sizing:border-box; display:grid; place-items:center; z-index:2; }
   .bj-vivo{ position:absolute; right:2px; bottom:2px; width:16px; height:16px; border-radius:50%; border:3px solid #FAFAFA; box-sizing:border-box; }
@@ -363,6 +366,7 @@
   @media (hover:hover) and (pointer:fine){ .bj-fila:hover{ background-image:linear-gradient(rgba(62,63,63,.025), rgba(62,63,63,.025)); } }
   .bj-av{ position:relative; flex:none; width:50px; height:50px; }
   .bj-av > img, .bj-av > .bj-ini{ width:50px; height:50px; border-radius:50%; object-fit:cover; object-position:50% 14%; display:grid; place-items:center; background:#EDE8E3; }
+  .bj-av > img.sa-foto{ position:absolute; left:0; top:0; background:transparent; }
   .bj-av > .bj-ini{ font-size:15px; }
   .bj-canal{ position:absolute; right:-3px; bottom:-2px; width:19px; height:19px; border-radius:50%; border:2px solid #FFFFFF; box-sizing:border-box; display:grid; place-items:center; color:#FFFFFF; font-size:8.5px; font-weight:700; line-height:1; }
   .bj-cuerpo{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; padding-bottom:11px; border-bottom:1px solid rgba(62,63,63,.05); }
@@ -1630,7 +1634,7 @@
         </button></div>
         <sc-for list="{{ bjCirculos }}" as="c" hint-placeholder-count="0">
           <div role="listitem" style="display:contents"><button class="bj-circulo" data-gk="{{ c.gk }}" onClick="{{ c.abrir }}" aria-label="{{ c.aria }}" style="--i: {{ c.i }}; --c: {{ c.c }}; --e: {{ c.e }}">
-            <span class="{{ c.aroCls }}"><span class="bj-hueco"><sc-if value="{{ c.hayFoto }}" hint-placeholder-val="{{ false }}"><img src="{{ c.foto }}" alt="" width="55" height="55" decoding="async"></sc-if><sc-if value="{{ c.noFoto }}" hint-placeholder-val="{{ true }}"><span class="bj-ini" style="background: {{ c.iniBg }}">{{ c.iniciales }}</span></sc-if></span><span class="bj-ico" aria-hidden="true"><sc-if value="{{ c.iUrg }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z" fill="#fff"/></svg></sc-if><sc-if value="{{ c.iSin }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></sc-if><sc-if value="{{ c.iEq }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3" fill="#fff"/><path d="M3.5 19.5c.4-3.2 2.7-5 5.5-5s5.1 1.8 5.5 5z" fill="#fff"/><circle cx="17" cy="9.5" r="2.4" fill="#fff"/><path d="M15.6 14.4c2.6-.3 4.6 1.4 4.9 5.1h-4.3" fill="#fff"/></svg></sc-if><sc-if value="{{ c.iProm }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 7.8V12l3 2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></sc-if><sc-if value="{{ c.iCi }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="#fff" stroke-width="2.4"/><path d="m11 12 8.5-8.5M16.5 6.5l2.2 2.2M14.2 8.8l2 2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></sc-if></span></span>
+            <span class="{{ c.aroCls }}"><span class="bj-hueco"><span class="bj-ini" style="background: {{ c.iniBg }}">{{ c.iniciales }}</span><sc-if value="{{ c.hayFoto }}" hint-placeholder-val="{{ false }}"><img class="sa-foto" src="{{ c.foto }}" alt="" width="55" height="55" decoding="async"></sc-if></span><span class="bj-ico" aria-hidden="true"><sc-if value="{{ c.iUrg }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z" fill="#fff"/></svg></sc-if><sc-if value="{{ c.iSin }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></sc-if><sc-if value="{{ c.iEq }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3" fill="#fff"/><path d="M3.5 19.5c.4-3.2 2.7-5 5.5-5s5.1 1.8 5.5 5z" fill="#fff"/><circle cx="17" cy="9.5" r="2.4" fill="#fff"/><path d="M15.6 14.4c2.6-.3 4.6 1.4 4.9 5.1h-4.3" fill="#fff"/></svg></sc-if><sc-if value="{{ c.iProm }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 7.8V12l3 2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></sc-if><sc-if value="{{ c.iCi }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="#fff" stroke-width="2.4"/><path d="m11 12 8.5-8.5M16.5 6.5l2.2 2.2M14.2 8.8l2 2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></sc-if></span></span>
             <span class="{{ c.nomCls }}">{{ c.corto }}</span>
           </button></div>
         </sc-for>
@@ -1707,7 +1711,7 @@
           <span style="padding:14px 16px 10px; font-size:10.5px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:#6F6867">{{ resSub }}</span>
           <sc-for list="{{ resLineas }}" as="l" hint-placeholder-count="4">
             <button class="bj-fila" onClick="{{ l.ir }}" data-gk="{{ l.gk }}" aria-label="{{ l.aria }}" style="background-color: {{ l.bg }}">
-                <span class="bj-av"><sc-if value="{{ l.hayFoto }}" hint-placeholder-val="{{ false }}"><img src="{{ l.foto }}" alt="" width="50" height="50" loading="lazy" decoding="async"></sc-if><sc-if value="{{ l.noFoto }}" hint-placeholder-val="{{ true }}"><span class="bj-ini" style="background: {{ l.iniBg }}">{{ l.iniciales }}</span></sc-if><sc-if value="{{ l.canalHay }}" hint-placeholder-val="{{ false }}"><span class="bj-canal" title="{{ l.canalNom }}" aria-label="{{ l.canalNom }}" style="background: {{ l.canalBg }}"><sc-if value="{{ l.cnWa }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.4 12.3c-.2.6-1.1 1.1-1.6 1.2-.4 0-.9.1-2.9-.7-2.4-1-4-3.5-4.1-3.7-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.4.2.5.3.1.2.1.7-.1 1.3z"/></svg></sc-if><sc-if value="{{ l.cnAir }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-1.2 0-1.9 1-3 3.4L4.6 16a3.4 3.4 0 0 0 5.2 3.6L12 17.6l2.2 2A3.4 3.4 0 0 0 19.4 16L15 6.4C13.9 4 13.2 3 12 3z"/><path d="M12 17.6c-2-2.1-3-3.8-3-5.2a3 3 0 0 1 6 0c0 1.4-1 3.1-3 5.2z"/></svg></sc-if><sc-if value="{{ l.cnLetra }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">{{ l.canalLetra }}</span></sc-if></span></sc-if></span>
+                <span class="bj-av"><span class="bj-ini" style="background: {{ l.iniBg }}">{{ l.iniciales }}</span><sc-if value="{{ l.hayFoto }}" hint-placeholder-val="{{ false }}"><img class="sa-foto" src="{{ l.foto }}" alt="" width="50" height="50" loading="lazy" decoding="async"></sc-if><sc-if value="{{ l.canalHay }}" hint-placeholder-val="{{ false }}"><span class="bj-canal" title="{{ l.canalNom }}" aria-label="{{ l.canalNom }}" style="background: {{ l.canalBg }}"><sc-if value="{{ l.cnWa }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.4 12.3c-.2.6-1.1 1.1-1.6 1.2-.4 0-.9.1-2.9-.7-2.4-1-4-3.5-4.1-3.7-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.4.2.5.3.1.2.1.7-.1 1.3z"/></svg></sc-if><sc-if value="{{ l.cnAir }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-1.2 0-1.9 1-3 3.4L4.6 16a3.4 3.4 0 0 0 5.2 3.6L12 17.6l2.2 2A3.4 3.4 0 0 0 19.4 16L15 6.4C13.9 4 13.2 3 12 3z"/><path d="M12 17.6c-2-2.1-3-3.8-3-5.2a3 3 0 0 1 6 0c0 1.4-1 3.1-3 5.2z"/></svg></sc-if><sc-if value="{{ l.cnLetra }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">{{ l.canalLetra }}</span></sc-if></span></sc-if></span>
                 <span class="bj-cuerpo">
                   <span class="bj-l1"><span class="bj-quien">{{ l.huesped }}</span><span class="bj-hora" style="color: {{ l.horaFg }}; font-weight: {{ l.horaPeso }}">{{ l.hora }}</span></span>
                   <span class="bj-l2"><span class="bj-pre" style="color: {{ l.previewFg }}; font-weight: {{ l.pesoPrev }}"><sc-if value="{{ l.deAlma }}" hint-placeholder-val="{{ false }}"><span class="bj-dealma"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 4.9 2.6 6.8 7.5 7.5v.2c-4.9.7-6.8 2.6-7.5 7.5h-.2c-.7-4.9-2.6-6.8-7.5-7.5v-.2c4.9-.7 6.8-2.6 7.5-7.5z" fill="#E9826A" transform="translate(0 2)"/></svg>Alma:</span> </sc-if>{{ l.preview }}</span><sc-if value="{{ l.hayNo }}" hint-placeholder-val="{{ false }}"><span class="bj-cuenta" aria-label="{{ l.noAria }}">{{ l.nNo }}</span></sc-if></span>
@@ -1889,7 +1893,7 @@
               <div class="cv-fila" data-cv="fila">
                 <div class="cv-fondo" aria-hidden="true"><span></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Resuelta</span></div>
               <button class="bj-fila" onClick="{{ r.abrir }}" onPointerDown="{{ r.arrastre }}" onPointerEnter="{{ r.precargar }}" onTouchStart="{{ r.precargar }}" data-gk="{{ r.gk }}" aria-label="{{ r.aria }}" style="background-color: {{ r.bg }}">
-                <span class="bj-av"><sc-if value="{{ r.hayFoto }}" hint-placeholder-val="{{ false }}"><img src="{{ r.foto }}" alt="" width="50" height="50" loading="lazy" decoding="async"></sc-if><sc-if value="{{ r.noFoto }}" hint-placeholder-val="{{ true }}"><span class="bj-ini" style="background: {{ r.iniBg }}">{{ r.iniciales }}</span></sc-if><sc-if value="{{ r.canalHay }}" hint-placeholder-val="{{ false }}"><span class="bj-canal" title="{{ r.canalNom }}" aria-label="{{ r.canalNom }}" style="background: {{ r.canalBg }}"><sc-if value="{{ r.cnWa }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.4 12.3c-.2.6-1.1 1.1-1.6 1.2-.4 0-.9.1-2.9-.7-2.4-1-4-3.5-4.1-3.7-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.4.2.5.3.1.2.1.7-.1 1.3z"/></svg></sc-if><sc-if value="{{ r.cnAir }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-1.2 0-1.9 1-3 3.4L4.6 16a3.4 3.4 0 0 0 5.2 3.6L12 17.6l2.2 2A3.4 3.4 0 0 0 19.4 16L15 6.4C13.9 4 13.2 3 12 3z"/><path d="M12 17.6c-2-2.1-3-3.8-3-5.2a3 3 0 0 1 6 0c0 1.4-1 3.1-3 5.2z"/></svg></sc-if><sc-if value="{{ r.cnLetra }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">{{ r.canalLetra }}</span></sc-if></span></sc-if></span>
+                <span class="bj-av"><span class="bj-ini" style="background: {{ r.iniBg }}">{{ r.iniciales }}</span><sc-if value="{{ r.hayFoto }}" hint-placeholder-val="{{ false }}"><img class="sa-foto" src="{{ r.foto }}" alt="" width="50" height="50" loading="lazy" decoding="async"></sc-if><sc-if value="{{ r.canalHay }}" hint-placeholder-val="{{ false }}"><span class="bj-canal" title="{{ r.canalNom }}" aria-label="{{ r.canalNom }}" style="background: {{ r.canalBg }}"><sc-if value="{{ r.cnWa }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.4 12.3c-.2.6-1.1 1.1-1.6 1.2-.4 0-.9.1-2.9-.7-2.4-1-4-3.5-4.1-3.7-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.4.2.5.3.1.2.1.7-.1 1.3z"/></svg></sc-if><sc-if value="{{ r.cnAir }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-1.2 0-1.9 1-3 3.4L4.6 16a3.4 3.4 0 0 0 5.2 3.6L12 17.6l2.2 2A3.4 3.4 0 0 0 19.4 16L15 6.4C13.9 4 13.2 3 12 3z"/><path d="M12 17.6c-2-2.1-3-3.8-3-5.2a3 3 0 0 1 6 0c0 1.4-1 3.1-3 5.2z"/></svg></sc-if><sc-if value="{{ r.cnLetra }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">{{ r.canalLetra }}</span></sc-if></span></sc-if></span>
                 <span class="bj-cuerpo">
                   <span class="bj-l1"><span class="bj-quien">{{ r.huesped }}</span><span class="bj-hora" style="color: {{ r.horaFg }}; font-weight: {{ r.horaPeso }}">{{ r.hora }}</span></span>
                   <span class="bj-l2"><span class="bj-pre" style="color: {{ r.previewFg }}; font-weight: {{ r.pesoPrev }}"><sc-if value="{{ r.deAlma }}" hint-placeholder-val="{{ false }}"><span class="bj-dealma"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 4.9 2.6 6.8 7.5 7.5v.2c-4.9.7-6.8 2.6-7.5 7.5h-.2c-.7-4.9-2.6-6.8-7.5-7.5v-.2c4.9-.7 6.8-2.6 7.5-7.5z" fill="#E9826A" transform="translate(0 2)"/></svg>Alma:</span> </sc-if>{{ r.preview }}</span><sc-if value="{{ r.hayNo }}" hint-placeholder-val="{{ false }}"><span class="bj-cuenta" aria-label="{{ r.noAria }}">{{ r.nNo }}</span></sc-if></span>
@@ -3939,6 +3943,8 @@ class Component extends DCLogic {
     this.pildoras(); window.addEventListener("resize", function () { self.pildoras(); });
     /* Copias en el teléfono: sin sesión se borran todas; con sesión, las de otra persona y las vencidas. */
     this.copiasRevisar();
+    /* Una cara nueva lista en el teléfono (js/sa-fotos.js): se repinta una vez por cuadro. */
+    window.addEventListener("sa-fotos", function (e) { self.setState({ fotosV: (e.detail && e.detail.version) || 0 }); });
     /* Actividad: cualquier toque renueva la marca; al volver tras 30 min sin uso se regresa al bento. */
     var act = function () { if (Date.now() - (self._actTs || 0) > 5000) { self._actTs = Date.now(); self.guardarUltima(); } };
     document.addEventListener("pointerdown", act, true); document.addEventListener("keydown", act, true);
@@ -4433,23 +4439,46 @@ class Component extends DCLogic {
     if (!ib) return "";
     var k = String(ib.foto_contacto || ((this.state.alma || {}).fotosCt || {})[ib.conv_id] || ""); if (!k) return "";
     var c = (this.state.fotosCt || {})[k]; if (c) return c === "x" ? "" : c;
+    var t = window.SAFotos ? SAFotos.de("ct:" + k, "") : ""; if (t) return t;   /* la miniatura guardada en el teléfono: sin ir al Apps Script */
     if (!this._fotoCtPedidas[k]) {
       var self = this; this._fotoCtPedidas[k] = 1; this._fotoCtPend[k] = 1;
       clearTimeout(this._fotoCtT); this._fotoCtT = setTimeout(function () { self.fotoContactoPedir(); }, 250);
     }
     return "";
   }
+  /* De a 12 por llamada y hasta 3 llamadas a la vez (antes, una detrás de otra); cada foto que llega se guarda chica en el
+     teléfono (SAFotos.guardarDatos) y la próxima vez sale sin pedirla. */
+  _fotoCtVuelo = 0;
   fotoContactoPedir() {
-    var self = this, claves = Object.keys(this._fotoCtPend).slice(0, 12);
-    if (!claves.length || !(window.ALMA && ALMA.hasApi() && ALMA.fotosContacto)) return;
+    var self = this;
+    if (window.SAFotos) Object.keys(this._fotoCtPend).forEach(function (k) { if (SAFotos.de("ct:" + k, "")) { delete self._fotoCtPend[k]; self.forceUpdate(); } });   /* ya estaba en el teléfono */
+    var claves = Object.keys(this._fotoCtPend).slice(0, 12);
+    if (!claves.length || this._fotoCtVuelo >= 3 || !(window.ALMA && ALMA.hasApi() && ALMA.fotosContacto)) return;
     claves.forEach(function (k) { delete self._fotoCtPend[k]; });
+    this._fotoCtVuelo++;
     ALMA.fotosContacto({ que: "ver", claves: claves }).then(function (r) {
+      self._fotoCtVuelo--;
       /* Sin red o sin sesión: se vuelve a intentar en un minuto (mientras, iniciales). */
       if (!r || !r.ok) { setTimeout(function () { claves.forEach(function (k) { delete self._fotoCtPedidas[k]; }); }, 60000); return; }
       var f = r.fotos || {};
       self.setState(function (s) { var n = Object.assign({}, s.fotosCt); claves.forEach(function (k) { n[k] = /^data:image\/jpeg;base64,/.test(f[k] || "") ? f[k] : "x"; }); return { fotosCt: n }; });
+      if (window.SAFotos) claves.forEach(function (k) { if (f[k]) SAFotos.guardarDatos("ct:" + k, f[k]); });
       if (Object.keys(self._fotoCtPend).length) self.fotoContactoPedir();
     });
+    if (Object.keys(this._fotoCtPend).length) this.fotoContactoPedir();
+  }
+  /* La foto de la persona (huésped, login o reserva): la miniatura guardada en el teléfono por conversación, aunque la copia
+     de la bandeja no traiga la URL; si no hay, la previa de 48 px mientras se arma la buena (js/sa-fotos.js). */
+  fotoPersona(gk, ib) {
+    var u = ib && /^https?:/.test(ib.foto || "") ? ib.foto : "";
+    return window.SAFotos ? SAFotos.de("p:" + gk, u) : u;
+  }
+  /* Al llegar la bandeja: las caras de las conversaciones más recientes se preparan sin esperar a que se pinten. */
+  fotosPrecargar(inbox) {
+    if (!window.SAFotos) return;
+    var L = (inbox || []).filter(function (r) { return r && r.conv_id && /^https?:/.test(r.foto || ""); });
+    L.sort(function (a, b) { return SABusca.tsHoja(b.ultimo_ts) - SABusca.tsHoja(a.ultimo_ts); });
+    SAFotos.precargar(L.map(function (r) { return { id: "p:" + r.conv_id, url: r.foto }; }));
   }
   /* La clave nueva de un contacto («» al quitarla), en la fila y en el mapa, sin esperar a la próxima lectura. */
   fotoContactoLocal(gk, clave) {
@@ -4688,12 +4717,14 @@ class Component extends DCLogic {
     return new Promise(function (ok) {
       var t = setTimeout(ok, 1500), fin = function () { clearTimeout(t); ok(); };
       try { var r = indexedDB.deleteDatabase("sa_hub"); r.onsuccess = r.onerror = r.onblocked = fin; } catch (e) { fin(); }
+      if (window.SAFotos) SAFotos.borrar();   /* las caras guardadas (js/sa-fotos.js) también se van con la sesión */
     });
   }
   /* Al abrir: sin sesión, todo fuera; con sesión, fuera las de otra persona, las viejas sin correo y las vencidas. */
   copiasRevisar() {
     var yo = this.copiaDueno(), pref = this.COPIAS_LS, ms = this.COPIA_MS;
     if (!yo) { this.copiasBorrar(); return; }
+    if (window.SAFotos) SAFotos.abrir(yo);   /* las caras guardadas de esta persona (de otra, se vacían) */
     try { Object.keys(localStorage).forEach(function (k) { var p = pref.find(function (p) { return k === p || k.indexOf(p + ":") === 0; }); if (p && k !== p + ":" + yo) localStorage.removeItem(k); }); } catch (e) {}
     try {
       var r = indexedDB.open("sa_hub", 1);
@@ -6947,6 +6978,7 @@ class Component extends DCLogic {
       var sinGuardar = ed && Object.keys(prev).some(function (k) { return (ed[k] || "") !== (prev[k] || ""); });
       self._dataV = (self._dataV || 0) + 1;
       self.setState({ alma: data, almaCargando: false, almaFuente: fuente, almaCtrl: sinGuardar ? ed : null });
+      self.fotosPrecargar(data.inbox);
     };
     if (!window.ALMA) { listo(this.almaDemo(), "Datos de muestra"); return; }
     var horaGT = function () { return new Date().toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }); };
@@ -8763,7 +8795,7 @@ class Component extends DCLogic {
       return Object.assign({ txt: "Hospedado" }, V);
     };
     var estadiaDe = function (g) { var t = g.frags[0], ib = inboxPor[g.key]; if (t.estadia) return t.estadia; return ib && ib.checkin ? fmtRango(ib.checkin, ib.checkout) : ""; };
-    var fotoDe = function (g) { var ib = inboxPor[g.key]; return ib && /^https?:/.test(ib.foto || "") ? ib.foto : self.fotoContacto(ib); };   /* #567 T4: la foto del contacto antes de las iniciales */
+    var fotoDe = function (g) { var ib = inboxPor[g.key]; return self.fotoPersona(g.key, ib) || self.fotoContacto(ib); };   /* #567 T4: la foto del contacto antes de las iniciales; fotoPersona: chica y guardada (js/sa-fotos.js) */
     /* #567 T1 · Esfera de cada conversación (la manda el Hub con cada fila: bandejaesfera.js); sin dato, Propósito.
        Lo personal (otra esfera) no tiene propiedad, pero si espera respuesta también te toca a ti. */
     var ESF = self.ESFERAS, esfDe = function (g) { var k = String((inboxPor[g.key] || {}).esfera || ""); return ESF[k] ? k : "proposito"; };
@@ -9047,7 +9079,7 @@ class Component extends DCLogic {
         var propR = (ib && ib.propiedad) || t.propRaw || "", estR = t.estadia || (ib && ib.checkin ? fmtRango(ib.checkin, ib.checkout) : "");
         var hoyISO = self.hoyISO();
         var etapa = !ib ? "" : ib.tipo === "consulta" ? "Consulta" : ib.checkin && hoyISO < String(ib.checkin).slice(0, 10) ? "Confirmada" : ib.checkout && hoyISO > String(ib.checkout).slice(0, 10) ? "Finalizada" : ib.checkin ? "Hospedado" : "";
-        var foto = ib && /^https?:/.test(ib.foto || "") ? ib.foto : self.fotoContacto(ib);
+        var foto = fotoDe(g);
         if (prio && verN === "Todo" && !st.convSolo && (est !== "pend" || (!propR && !esPers(g)))) return null;
         if (prio) {
           var U = t.nivel === "ROJO" || t.nivelLabel === "Urgente" ? ["Urgente", "rgba(242,117,90,.16)", "#B54D36", "#F2755A"] : t.nivel === "AMARILLO" || t.nivelLabel === "Necesita equipo" ? ["Necesita equipo", "rgba(233,130,106,.14)", "#B54D36", "#E9826A"] : t.esCola ? ["En cola", "#F5F3F0", "#6F6867", "#938B8A"] : ["Sin responder", "rgba(242,117,90,.12)", "#B54D36", "#F2755A"];

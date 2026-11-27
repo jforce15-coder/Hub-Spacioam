@@ -25,7 +25,7 @@ const linea = (re) => { const m = re.exec(COD); if (!m) throw new Error('no enco
 /* ── 1 y 2 · la regla de búsqueda ── */
 const B = require(path.join(RAIZ, 'js', 'sa-busca.js'));
 const LUCIA = { textos: ['Lucía', 'WhatsApp · Posible reserva', 'Okey'], tels: ['34600000123'] };
-const RECEP = { textos: ['Recepción Brunelo', 'Recepción · Brunelo', 'Registro de ingreso 600 · 000 · apto 123 · 2026-11-27'], tels: ['50222334455'] };
+const RECEP = { textos: ['Recepción Brunelo', 'Recepción · Brunelo', 'Registro de ingreso 600 · 000 · apto 123 · 2026-11-27'], tels: ['50222220101'] };
 const busca = (q, c) => B.coincide(q, c.textos, c.tels);
 ['+34 600 000 123', '+34600000123', '34600000123', '600000123', '600 00 01 23', '(+34) 600-000-123', '0034 600 000 123', '000123', '0123'].forEach((q) =>
   ok(busca(q, LUCIA), '1 · «' + q + '» encuentra wa:34600000123'));

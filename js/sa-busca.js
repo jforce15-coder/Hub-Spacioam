@@ -6,7 +6,8 @@
    conversación se guarda solo con las cifras, p. ej. «+34 600 000 123» → wa:34600000123; número de ejemplo).
 
    SABusca.coincide(q, textos, tels) → true si la conversación entra:
-   · Texto: cada palabra de la búsqueda aparece en alguno de los textos (sin importar mayúsculas ni tildes).
+   · Texto: cada palabra de la búsqueda aparece en alguno de los textos (sin importar mayúsculas, tildes, emojis ni
+     signos: «Izas🤍», «izas» e «IZAS!» encuentran a «Izas🤍»; una búsqueda que es solo un emoji se compara tal cual).
      Un número no se parte en palabras: «+34 600 000 123» no entra por un «600» suelto de otra conversación.
    · Teléfono (la búsqueda es solo números, espacios, «+», guiones o paréntesis, con 4 o más cifras): se comparan las
      cifras, nunca el formato. Con 8 o más cifras basta que coincidan las últimas 8 (con o sin «+», prefijo de país o
@@ -15,10 +16,15 @@
    --------------------------------------------------------------------------- */
 (function (g) {
   "use strict";
+  /* Emojis y signos fuera (guardia 27-nov-2026: «Izas🤍» no encontraba la conversación: el corazón puede llegar con o sin
+     el selector U+FE0F, o el nombre guardado lo trae distinto). Quedan letras sin tilde, cifras y espacios. */
+  var NO_LETRA = null;
+  try { NO_LETRA = new RegExp("[^\\p{L}\\p{N}\\s]+", "gu"); } catch (e) {}
   function plano(x) {
     var s = String(x == null ? "" : x).toLowerCase();
-    try { s = s.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e) {}
-    return s;
+    try { s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+    s = NO_LETRA ? s.replace(NO_LETRA, " ") : s.replace(/[\u2000-\u2bff\ufe00-\ufe0f\u200d\ud800-\udfff]/g, " ").replace(/[!-\/:-@\[-`{-~]/g, " ");
+    return s.replace(/\s+/g, " ");
   }
   function cifras(x) { var d = String(x == null ? "" : x).replace(/\D/g, ""); return d.indexOf("00") === 0 ? d.slice(2) : d; }
   /* ¿La búsqueda es un número de teléfono (o su final)? Devuelve sus cifras o "". */
@@ -38,7 +44,8 @@
     return d.length >= qd.length && d.slice(-qd.length) === qd;
   }
   function coincide(q, textos, tels) {
-    var qp = plano(q).trim(); if (!qp) return true;
+    var qp = plano(q).trim(), q0 = String(q == null ? "" : q).trim();
+    if (!qp) return !q0 || [].concat(textos || []).some(function (t) { return String(t || "").indexOf(q0) >= 0; });   // solo un emoji: tal cual
     textos = [].concat(textos || []); tels = [].concat(tels || []);
     var todo = textos.map(plano).join("\n"), qd = telDe(q);
     if (!qd) return qp.split(/\s+/).every(function (p) { return todo.indexOf(p) >= 0; });

@@ -748,14 +748,22 @@ function inboxBuscarDiag_(tel, q) {
   const k8 = fin8_(tel), ql = String(q || '').trim().toLowerCase(), mask = c => String(c).replace(/(\d{4})(?=\d{4})/g, '…').slice(0, 40);
   const sh = ssAlma_().getSheetByName('ALMA_INBOX'), n = sh ? sh.getLastRow() : 0;
   const filas = n < 2 ? [] : sh.getRange(2, 1, n - 1, INBOX_CAB_.length).getValues().map(v => { const o = {}; INBOX_CAB_.forEach((k, i) => o[k] = v[i] instanceof Date ? v[i].toISOString() : String(v[i])); return o; });
-  let hub = []; try { hub = hubInbox_().map(o => o.conv_id); } catch (e) {}
+  let hubF = []; try { hubF = hubInbox_(); } catch (e) {}
+  const hub = hubF.map(o => o.conv_id);
   const delTel = o => k8 && (fin8_(o.wa) === k8 || (String(o.conv_id).indexOf('wa:') === 0 && fin8_(String(o.conv_id).slice(3)) === k8));
   const campos = ['huesped', 'propiedad', 'ultimo_texto', 'ultimo_auto_texto', 'codigo'];
   const men = [];
   if (ql) filas.forEach(o => { const c = campos.filter(k => String(o[k] || '').toLowerCase().indexOf(ql) >= 0); if (c.length) men.push({ origen: 'inbox', conv: mask(o.conv_id), propiedad: o.propiedad, campos: c }); });
   if (ql) { try { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), iR = LOG_HEADERS.indexOf('reservation_id'), iP = LOG_HEADERS.indexOf('propiedad');
     if (nL >= 2) shL.getRange(Math.max(2, nL - 399), 1, Math.min(400, nL - 1), LOG_HEADERS.length).getValues().forEach(v => { const c = ['pregunta', 'respuesta', 'razon', 'propiedad'].filter(k => String(v[LOG_HEADERS.indexOf(k)] || '').toLowerCase().indexOf(ql) >= 0); if (c.length) men.push({ origen: 'log', conv: mask(iR >= 0 ? v[iR] : ''), propiedad: String(v[iP] || ''), campos: c }); }); } catch (e) {} }
-  return { ok: true, filas: filas.filter(delTel).map(o => ({ conv: mask(o.conv_id), nombre: String(o.huesped || '').split(' ')[0], propiedad: o.propiedad, tipo: o.tipo, canal: o.canal, ultimo_de: o.ultimo_de, ultimo_ts: o.ultimo_ts, en_hub: hub.indexOf(o.conv_id) >= 0, puesto_hub: hub.indexOf(o.conv_id) })), menciones: men.slice(0, 20) };
+  /* Lo que el Hub arma para esa conversación (para ver por qué no sale en «Ver todo»): el nombre que le llega, sus filas de
+     la cola (estado) y del log (fecha, nivel, nombre); nunca los textos. */
+  const mias = filas.filter(delTel).map(o => o.conv_id), cola = [], log = [];
+  try { const shC = hoja_(CFG.TAB_COLA), nC = shC.getLastRow(), iR = COLA_HEADERS.indexOf('reservation_id'), iE = COLA_HEADERS.indexOf('estado'), iF = COLA_HEADERS.indexOf('recibido'), iH = COLA_HEADERS.indexOf('huesped');
+    if (nC >= 2) shC.getRange(Math.max(2, nC - 299), 1, Math.min(300, nC - 1), COLA_HEADERS.length).getValues().forEach(v => { if (mias.indexOf(String(v[iR])) >= 0) cola.push({ recibido: v[iF] instanceof Date ? v[iF].toISOString() : String(v[iF]), estado: String(v[iE]), nombre: String(v[iH] || '').split(' ')[0] }); }); } catch (e) {}
+  try { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), iR = LOG_HEADERS.indexOf('reservation_id'), iF = LOG_HEADERS.indexOf('fecha'), iN = LOG_HEADERS.indexOf('nivel'), iH = LOG_HEADERS.indexOf('huesped');
+    if (nL >= 2) shL.getRange(Math.max(2, nL - 399), 1, Math.min(400, nL - 1), LOG_HEADERS.length).getValues().forEach(v => { if (mias.indexOf(String(v[iR])) >= 0) log.push({ fecha: v[iF] instanceof Date ? v[iF].toISOString() : String(v[iF]), nivel: String(v[iN]), nombre: String(v[iH] || '').split(' ')[0] }); }); } catch (e) {}
+  return { ok: true, filas: filas.filter(delTel).map(o => { const h = hubF.filter(x => x.conv_id === o.conv_id)[0] || {}; return { conv: mask(o.conv_id), nombre: String(o.huesped || '').split(' ')[0], nombre_hub: String(h.huesped || '').split(' ')[0], nombre_cps: Array.from(String(o.huesped || '')).map(c => c.codePointAt(0).toString(16)).join(' '), propiedad: o.propiedad, tipo: o.tipo, canal: o.canal, ultimo_de: o.ultimo_de, ultimo_ts: o.ultimo_ts, en_hub: hub.indexOf(o.conv_id) >= 0, puesto_hub: hub.indexOf(o.conv_id) }; }), cola: cola.slice(-10), log: log.slice(-10), menciones: men.slice(0, 20) };
 }
 function hubInbox_() { return typeof vozInbox_ === 'function' ? vozInbox_(hubInboxLeer_) : hubInboxLeer_(); }
 function hubInboxLeer_() {

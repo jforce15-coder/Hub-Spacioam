@@ -10,13 +10,19 @@
       hay) y ninguna de esas cajas es botón; lo fresco sí;
    3. cada tarjeta se pinta al llegar su dato (con el Apps Script viejo, las 3 sueltas: Pendientes llega y las demás
       siguen esperando);
-   4. la copia guarda SOLO números, agenda, familia, nombres de áreas y el título de un pendiente que no puede traer un
-      huésped (Desarrollo o el registro de proyectos): nunca el título de un pendiente de Alma, un aviso, una conversación
-      ni otro campo; va en sa_foto:hub:<versión>:<correo>:bento, vence a las 24 h y la de otra persona se borra;
+   4. la copia guarda SOLO números, la hora de la agenda, familia, nombres de áreas y el título de un PR (la lista cerrada
+      de js/sa-copia.js): nunca el título de la agenda, de un pendiente que no es PR (Alma, Claude, el registro de
+      proyectos), un aviso, una conversación ni otro campo; va en sa_foto:hub:<versión>:<correo>:bento, vence a las 24 h y
+      la de otra persona se borra;
    5. index.html: el cascarón está fuera de la plantilla (x-dc) y antes de ella van js/alma-client.js y js/hub-bento.js
       (sin defer); la banda no entra con animación; el encabezado tiene alto fijo;
    6. alma/inicio.html pide las tres cosas en «inicio» y nunca dos pedidos iguales a la vez; el Apps Script tiene la
-      acción y la cuenta como lectura.
+      acción y la cuenta como lectura;
+   7. la copia de la app de Alma (sa_foto:alma:*) pasa por la MISMA lista cerrada (js/sa-copia.js): ni títulos de
+      pendientes que no son PR, ni avisos, ni conversaciones, ni proyectos, ni la agenda; sa-nav pinta lo que falta como
+      raya del esqueleto y la copia no es botón (revisión de seguridad del PR #1119, 27-nov-2026);
+   8. cerrar sesión en cualquiera de las dos borra las copias de las dos (una sola función: SASesion.borrarCopias).
+   Todos los nombres de personas de esta prueba son INVENTADOS (no son huéspedes reales): sirven para ver que no se guardan.
    node .github/inicio-instantaneo.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..');
@@ -24,6 +30,9 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const BENTO = fs.readFileSync(path.join(RAIZ, 'js', 'hub-bento.js'), 'utf8');
 const HUB = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
 const INI = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
+const COPIA = fs.readFileSync(path.join(RAIZ, 'js', 'sa-copia.js'), 'utf8');
+const SESION = fs.readFileSync(path.join(RAIZ, 'js', 'sa-sesion.js'), 'utf8');
+const NAV = fs.readFileSync(path.join(RAIZ, 'js', 'sa-nav.js'), 'utf8');
 const COD = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
 const calma = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 
@@ -89,22 +98,31 @@ function abrir({ alma, conAlma = true, ls, sinCascaron } = {}) {
   };
   w.window = w;
   if (conAlma) w.ALMA = alma;
-  vm.runInNewContext(BENTO, w, { filename: 'hub-bento.js' });
+  vm.createContext(w);
+  vm.runInContext(COPIA, w, { filename: 'sa-copia.js' });   // index.html lo carga justo antes de hub-bento.js
+  vm.runInContext(BENTO, w, { filename: 'hub-bento.js' });
   const banda = () => D.html.todos().find((n) => n._cls && n._cls.has('hb'));
   const cartas = () => { const b = banda(); return b ? b.firstChild.children.filter((x) => !x._cls.has('hb-foto')) : []; };
   return { w, D, relojes, cuadros, obs, banda, cartas, estado: () => cartas().map((c) => c.getAttribute('data-hb')) };
 }
 function diferida() { let res; const p = new Promise((r) => { res = r; }); return { p, res }; }
+/* NOMBRES INVENTADOS: ninguno es un huésped real. Van en cada lugar donde un texto libre podría traer uno (un pendiente de
+   Alma, de Claude, del registro de proyectos, una vigilancia, un aviso, una conversación, un proyecto, la agenda). */
 const DATOS = {
-  pend: { ok: true, v: 'p1', areas: [{ k: 'proposito', n: 'Propósito' }], atencion: [
-    { titulo: 'Responder a Mariana Quetzal por su llegada', area: 'proposito', fuente: 'alma' },
-    { titulo: 'Unir el cambio de la banda Tu día', area: 'proposito', fuente: 'pr' },
-    { titulo: 'Vigilando: la reseña de Rodrigo Tzunun', area: 'proposito', fuente: 'vigilancia' }] },
-  noti: { ok: true, v: 'n1', items: [{ titulo: 'Llegó el pago de Ximena Batz', texto: 'Ximena Batz pagó' }] },
-  areas: { ok: true, v: 'a1', areas: [{ k: 'proposito', n: 'Propósito', proyectos: 3, conversaciones: [{ titulo: 'Fernanda Cojtí · 4B' }] }, { k: 'relaciones', n: 'Relaciones', proyectos: 1 }],
-    vida: { agenda: { eventos: [{ dia: 'hoy', h: '10:00', t: 'Llamada con el contador' }] }, familia: { lleva: 'Lonchera', casa: 'Lectura', tarde: 'Natación', frase: 'Menos prisa.' } } }
+  pend: { ok: true, v: 'p1', total: 5, areas: [{ k: 'proposito', n: 'Propósito', total: 5, atencion: 5 }], atencion: [
+    { id: 'p-1', titulo: 'Responder a Mariana Quetzal por su llegada', resumen: 'Mariana Quetzal llega a las 3', area: 'proposito', fuente: 'alma', responder: true },
+    { id: 'p-2', titulo: 'Unir el cambio de la banda Tu día', area: 'proposito', fuente: 'pr', estado: 'listo', unir: ['https://github.com/x/y/pull/1'] },
+    { id: 'p-3', titulo: 'Vigilando: la reseña de Rodrigo Tzunun', area: 'proposito', fuente: 'vigilancia', resolver: true },
+    { id: 'p-4', titulo: 'Claudio pregunta por la limpieza de Inés Ajpop', area: 'proposito', fuente: 'claude', estado: 'pregunta', pregunta: 'Inés Ajpop' },
+    { id: 'p-5', titulo: 'Proyecto: la mudanza de Óscar Chumil', area: 'proposito', fuente: 'proyecto', proyecto: 'Óscar Chumil', etiqueta: 'Óscar Chumil' }] },
+  noti: { ok: true, v: 'n1', areas: [{ k: 'proposito', n: 'Propósito', total: 1 }], items: [{ id: 'n-1', ts: Date.now() - 6e4, area: 'proposito', titulo: 'Llegó el pago de Ximena Batz', texto: 'Ximena Batz pagó', detalle: 'Ximena Batz', proyecto: 'Ximena Batz' }],
+    lista: [{ ts: Date.now() - 6e4, texto: 'Ximena Batz pagó' }] },
+  areas: { ok: true, v: 'a1', areas: [{ k: 'proposito', n: 'Propósito', d: 'Tu trabajo y lo que construyes', total: 1, proyectos: [{ k: 'proy:1', n: 'La boda de Lucía Xocop', d: 'Lucía Xocop' }], conversaciones: [{ clave: 'c1', titulo: 'Fernanda Cojtí · 4B', texto: 'Fernanda Cojtí escribió', fuente: 'WhatsApp' }] },
+    { k: 'relaciones', n: 'Relaciones', proyectos: 1 }],
+    cajones: [{ k: 'ideas', n: 'Ideas', d: 'Proyectos en potencia', total: 1, proyectos: [], conversaciones: [{ titulo: 'Idea de Tomás Yax' }] }],
+    vida: { agenda: { eventos: [{ dia: 'hoy', h: '10:00', t: 'Llamada con Andrea Sicán (huésped del 4B)' }] }, familia: { lleva: 'Lonchera', casa: 'Lectura', tarde: 'Natación', frase: 'Menos prisa.' } } }
 };
-const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 'Fernanda', 'Cojtí'];
+const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 'Fernanda', 'Cojtí', 'Inés', 'Ajpop', 'Óscar', 'Chumil', 'Lucía', 'Xocop', 'Andrea', 'Sicán', 'Tomás', 'Yax'];
 
 (async () => {
   /* ── 1 · Pide al cargar, sin reloj, en UNA llamada ── */
@@ -158,12 +176,20 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     const g = x.w.localStorage.getItem('sa_foto:hub:1:juan@ejemplo.com:bento') || '';
     const malos = HUESPEDES.filter((h) => g.indexOf(h) >= 0);
     ok(!malos.length, '4 · la copia no guarda ningún nombre de huésped' + (malos.length ? ': ' + malos.join(', ') : ''));
-    ok(/Unir el cambio de la banda/.test(g) && /Llamada con el contador/.test(g) && /Lonchera/.test(g) && /Relaciones/.test(g), '4 · sí guarda el título de Desarrollo, la agenda, la familia y las áreas');
+    ok(/Unir el cambio de la banda/.test(g) && /10:00/.test(g) && /Lonchera/.test(g) && /Relaciones/.test(g), '4 · sí guarda el título de un PR, la hora de la agenda, la familia y las áreas');
+    ok(!/Claudio pregunta|Proyecto: la mudanza|Llamada con/.test(g), '4 · no guarda el título de la agenda ni el de un pendiente de Claude o del registro de proyectos (texto libre)');
     const c = JSON.parse(g), CLAVES = { v: 1, t: 1, aw: 1, forma: 1, d: 1, alto: 1 };
     ok(Object.keys(c).every((k) => CLAVES[k]) && c.d.avisos && Object.keys(c.d.avisos).join() === 'n', '4 · solo lo de la lista cerrada (de Avisos, solo cuántos)');
     const vis = { pend: { n: 1, filas: [['Propósito', 'Hablar con Mariana', 'alma', { huesped: 'Mariana' }]] }, agenda: undefined, familia: null, avisos: { n: 1, filas: [['', 'Mariana pagó']] }, areas: undefined };
     const cc = JSON.stringify(x.w.HubBento._prueba.copiaArmar(vis, null, {}, 390));
     ok(cc.indexOf('Mariana') < 0, '4 · copiaArmar no deja pasar un pendiente de Alma ni un aviso aunque traigan otros campos');
+    const v2 = { pend: { n: 2, filas: [['Propósito', 'Claudio y Mariana', 'claude'], ['Propósito', 'Registro: Mariana', 'proyecto']] }, agenda: { n: 1, filas: [['Hoy 10:00', 'Cena con Mariana']] } };
+    const c2 = JSON.stringify(x.w.HubBento._prueba.copiaArmar(v2, null, {}, 390));
+    ok(c2.indexOf('Mariana') < 0 && c2.indexOf('Hoy 10:00') >= 0, '4 · copiaArmar no guarda títulos de Claude, del registro de proyectos ni de la agenda (la hora sí)');
+    const y = abrir({ alma: { hasApi: () => true, inicio: () => diferida().p }, ls: { 'sa_foto:hub:1:juan@ejemplo.com:bento': g } });
+    const ag = y.cartas()[1], pe = y.cartas()[0];
+    ok(ag && ag.getAttribute('data-hb') === 'copia' && ag.todos().some((n) => n._cls && n._cls.has('hb-esq')) && /10:00/.test(ag.textContent), '4 · con la copia, la agenda muestra la hora y su título como raya del esqueleto');
+    ok(pe && /Unir el cambio/.test(pe.textContent) && pe.todos().filter((n) => n._cls && n._cls.has('hb-esq')).length === 3, '4 · con la copia, Pendientes muestra el título del PR y los demás como raya');
   }
   /* ── 5 · index.html ── */
   {
@@ -183,6 +209,35 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     ok(/if \(VUELA\[que\]\) return VUELA\[que\];/.test(INI), '6 · nunca dos pedidos iguales a la vez (el segundo usa el que va en camino)');
     ok(/case 'inicio': return json_\(inicioApi_\(ses, body\)\);/.test(COD), '6 · el Apps Script tiene la acción «inicio»');
     ok(/inicio: 1/.test(fs.readFileSync(path.join(DIR, 'creator.js'), 'utf8')), '6 · «inicio» cuenta como lectura (creator.js)');
+  }
+  /* ── 7 · La copia de la app de Alma: la misma lista cerrada (js/sa-copia.js) ── */
+  {
+    const w = { console }; w.window = w; vm.runInNewContext(COPIA, w, { filename: 'sa-copia.js' });
+    const C = w.SACopia, todo = { pend: C.pend(DATOS.pend), noti: C.noti(DATOS.noti), areas: C.areas(DATOS.areas) }, js = JSON.stringify(todo);
+    const malos = HUESPEDES.filter((h) => js.indexOf(h) >= 0);
+    ok(!malos.length, '7 · la copia de Alma no guarda ningún nombre de una conversación, un aviso, un pendiente que no es PR, un proyecto ni la agenda' + (malos.length ? ': ' + malos.join(', ') : ''));
+    ok(/Unir el cambio de la banda/.test(js) && /Propósito/.test(js) && /Ideas/.test(js) && /10:00/.test(js), '7 · sí guarda el título del PR, los nombres de las áreas y los cajones, y la hora de la agenda');
+    ok(!/"(id|responder|unir|resolver|hecho|acciones|pregunta|detalle|enlace|etiqueta|proyecto|original|tarjeta)":/.test(js), '7 · ni ids ni botones: con la copia no se decide nada');
+    ok(todo.pend.copia && todo.pend.atencion.every((p) => p.copia) && todo.pend.atencion.filter((p) => p.titulo === null).length === 4 && todo.pend.atencion[0].resumen === null, '7 · lo que no se guardó queda en null (la raya) y cada cosa dice que es copia');
+    ok(todo.areas.areas[0].np === 1 && todo.areas.areas[0].proyectos.length === 0 && todo.areas.areas[0].conversaciones.length === 0 && todo.noti.items[0].ts > 0, '7 · de las áreas, cuántos proyectos (no cuáles); de los avisos, cuándo');
+    const fg = (INI.match(/function fotoGuardar\(que, r\) \{[^\n]*/) || [''])[0];
+    ok(/SACopia\[que\]\(r\)/.test(fg) && /datos: c \}/.test(fg) && !/datos: r \}/.test(fg), '7 · alma/inicio.html guarda solo lo que devuelve SACopia (sin ese archivo, nada)');
+    ok(/FOTO_V = "sa_foto:alma:2:"/.test(INI) && /\^sa_foto:alma:1:\(areas\|pend\|noti\):/.test(INI), '7 · las fotos completas de antes (versión 1) se borran');
+    const iC = INI.indexOf('<script src="../js/sa-copia.js'), iN = INI.indexOf('<script src="../js/sa-nav.js');
+    ok(iC > 0 && iC < iN && HUB.indexOf('<script src="js/sa-copia.js') > 0 && HUB.indexOf('<script src="js/sa-copia.js') < HUB.indexOf('<script src="js/hub-bento.js'), '7 · las dos páginas cargan js/sa-copia.js (el Hub antes de hub-bento.js)');
+    ok(/function textoORaya\(/.test(NAV) && /textoORaya\(d\.createElement\("b"\), p\.titulo\)/.test(NAV) && /if \(!p\.copia\) t\.onclick/.test(NAV) && /if \(!p\.copia\) pendBotonesUnir/.test(NAV) && /if \(!x\.copia\) c\.onclick/.test(NAV), '7 · sa-nav pinta lo que la copia no trae como raya y la copia no es botón');
+    ok(/AR\.copia && AR\.area/.test(INI) && /avisosTodos\(\)\.filter\(function \(a\) \{ return !\(a\.p \|\| a\.x \|\| \{\}\)\.copia; \}\)/.test(INI), '7 · dentro de un área la copia muestra la forma, y Alma no cuenta avisos de la copia');
+  }
+  /* ── 8 · Cerrar sesión en cualquiera borra las copias de las dos (una sola función) ── */
+  {
+    const s = almacen({ sa_auth: 'x', 'sa_foto:hub:1:juan@ejemplo.com:bento': '1', 'sa_foto:alma:2:pend:juan@ejemplo.com': '1', 'sa_foto:alma:1:viajes:juan@ejemplo.com': '1', sa_fotos_iphone: '1' });
+    const w = { localStorage: s, document: { cookie: '', addEventListener() {} }, location: { hostname: 'localhost', host: 'localhost', protocol: 'http:' }, fetch: () => Promise.resolve(), addEventListener() {}, sessionStorage: { getItem: () => null, setItem() {} }, console };
+    w.window = w; vm.runInNewContext(SESION, w, { filename: 'sa-sesion.js' });
+    w.SASesion.borrar();
+    ok(!Object.keys(s).some((k) => k.indexOf('sa_foto:') === 0) && s.getItem('sa_fotos_iphone') === '1', '8 · al cerrar sesión (SASesion.borrar, el que usan SA.logout y SAAuth.clearSession) se van las copias del Hub y de Alma');
+    ok(/fotoBorrar\(\) \{[^\n]*SASesion\.borrarCopias\(\)/.test(HUB) && /function fotoBorrar\(\) \{ try \{ SASesion\.borrarCopias\(\);/.test(INI), '8 · el Hub y la app de Alma cierran con la misma función');
+    const sueltos = ['index.html', 'alma/inicio.html', 'js/hub-bento.js', 'js/sa-nav.js'].filter((f) => /indexOf\("sa_foto:(hub|alma):"\) === 0\) localStorage\.removeItem/.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')));
+    ok(!sueltos.length, '8 · nadie borra solo las copias de una app al cerrar (usa SASesion.borrarCopias)' + (sueltos.length ? ': ' + sueltos.join(', ') : ''));
   }
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + (e && e.stack || e)); process.exit(1); });

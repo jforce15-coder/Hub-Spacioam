@@ -72,6 +72,9 @@
   .rail .apagado { margin-left: auto; font-size: 10px; color: var(--tenue2); }
   .lista { border-right: 1px solid var(--linea); background: #fff; display: flex; flex-direction: column; min-width: 0; }
   .lista .top { padding: max(16px, env(safe-area-inset-top)) 16px 10px; display: flex; flex-direction: column; gap: 10px; }
+  .lista .fila-buscar { display: flex; align-items: center; gap: 8px; }
+  .lista .fila-buscar .buscar { flex: 1; min-width: 0; }
+  .lista .fila-buscar .ranura-roca { display: none; }   /* solo sin la columna de carpetas (iPad vertical): ahí vive la roca; si no, cae sobre «Todo» (#1112) */
   .buscar { display: flex; align-items: center; gap: 8px; background: #F3F0EC; border-radius: 12px; padding: 0 12px; min-height: 40px; }
   .buscar input { flex: 1; min-width: 0; min-height: 40px; align-self: stretch; border: 0; background: transparent; font: 500 13.5px Montserrat, sans-serif; color: var(--tinta); outline: none; }
   .seg { display: flex; background: #F3F0EC; border-radius: 10px; padding: 3px; }
@@ -152,6 +155,8 @@
   @media (max-width: 979px) and (min-width: 701px) {
     .app { grid-template-columns: minmax(280px, 330px) 1fr; }
     .rail { display: none; }
+    .lista .fila-buscar { min-height: 76px; }   /* la altura de la roca: no roza los chips */
+    .lista .fila-buscar .ranura-roca { display: block; }
     .chips { display: flex; }
     .hilo { padding: 16px; }
   }
@@ -216,7 +221,7 @@
   <nav class="rail" id="rail" aria-label="Carpetas y canales"></nav>
   <section class="lista" aria-label="Personas">
     <div class="top">
-      <label class="buscar"><span aria-hidden="true">🔍</span><input id="buscar" type="search" placeholder="Buscar personas, mensajes, reservas…" autocomplete="off" aria-label="Buscar"></label>
+      <div class="fila-buscar"><span class="ranura-roca" data-sa-slot="tl"></span><label class="buscar"><span aria-hidden="true">🔍</span><input id="buscar" type="search" placeholder="Buscar personas, mensajes, reservas…" autocomplete="off" aria-label="Buscar"></label></div>
       <div class="chips" id="chips"></div>
       <div class="seg" id="seg" role="tablist"></div>
     </div>

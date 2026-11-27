@@ -544,7 +544,7 @@ function avisoNivel_(a, rets, pends) {
    la entrada humana (avisotexto.js). Hasta AVISO_PALABRAS_ palabras, sin enlaces. Termina con UNA sola pregunta:
      · si el aviso ya trae la suya al final («¿quieres que le escriba?»), esa;
      · si pide algo de él (nivel 1 o 2), «¿Lo vemos ahora?» (nivel 1 empieza con «esto es urgente»);
-     · si terminó algo de segundo plano, «¿Quieres que te cuente?» (con «ya terminé lo que me pediste» si el texto no lo dice).
+     · si terminó algo de segundo plano, ninguna: dice la respuesta completa, «Listo: …» (avisoRespuestaDe_, 27-nov-2026).
    Lo de nivel 3 no pregunta nada. nombre: el de quien la escucha (el primero); sin él, como antes, sin saludo. Sin IA. */
 var AVISO_PALABRAS_ = 42;          // la notificación hablada: toda la información, en unos 15 s
 var AVISO_INICIO_MINUSCULA_ = /^(Ya|No|Un|Una|Unos|Hay|Te|Le|Lo|La|Las|El|Los|Revisé|Uní|Dejé|Terminé|Ojo|Listo|Lista|Tengo|Tenemos|Quedó|Pasó|Sobre|Necesito|Se|Algo|Esto|Me|Mañana|Hoy|Intenté|Hice|Encontré|Pude|Sigo|Falta|Faltan|Llegó|Avisé|Compré|Mandé|Escribí|Tu|Tus|Les|Nadie|Todo|Todavía)(?=[\s,;:.]|$)/;
@@ -558,16 +558,46 @@ function avisoHablarDe_(a, rets, pends, nombre, sinPregunta) {
   var suya = frases.length && esPreg(frases[frases.length - 1]) ? frases[frases.length - 1].trim() : '';   // su propia pregunta, al final
   var cuerpo = frases.filter(function (f) { return !esPreg(f); }).join(' ').trim();
   var resultado = a.resultado && (!importante || a.conferencia);   // si pide algo de él, gana su pregunta (una sola, nunca dos)
-  var cierre = sinPregunta ? '' : suya || (resultado ? '¿Quieres que te cuente?' : importante ? '¿Lo vemos ahora?' : '');
+  if (resultado) return { hablar: avisoRespuestaDe_(a, pd), importante: importante, nivel: nivel };   // la respuesta lista, completa y sin preguntar
+  var cierre = sinPregunta ? '' : suya || (importante ? '¿Lo vemos ahora?' : '');
   var max = AVISO_PALABRAS_ - (cierre ? cierre.split(/\s+/).length : 0) - 3;
   cuerpo = calleCorto_(cuerpo || (suya ? '' : base), max).replace(/[\s.!?…,;:]+$/, '');
-  if (resultado && cuerpo && !/\b(list[oa]s?|termin|qued[oó]|hecho|ya tengo|ya est[aá]|ya te|ya le|un[ií])/i.test(cuerpo)) cuerpo = 'ya terminé lo que me pediste: ' + cuerpo.charAt(0).toLowerCase() + cuerpo.slice(1);
-  else if (resultado && !cuerpo) cuerpo = 'ya terminé lo que me pediste';
-  if (nivel === 1 && !resultado && cuerpo) cuerpo = 'esto es urgente: ' + cuerpo.charAt(0).toLowerCase() + cuerpo.slice(1);
+  if (nivel === 1 && cuerpo) cuerpo = 'esto es urgente: ' + cuerpo.charAt(0).toLowerCase() + cuerpo.slice(1);
   var hablar = ((cuerpo ? cuerpo + (cierre ? '. ' : '.') : '') + cierre).trim(), n = String(nombre || '').trim().split(/\s+/)[0];
   if (hablar) hablar = n ? n + ', ' + (AVISO_INICIO_MINUSCULA_.test(hablar) ? hablar.charAt(0).toLowerCase() + hablar.slice(1) : hablar)
     : hablar.charAt(0).toUpperCase() + hablar.slice(1);
   return { hablar: hablar || calleCorto_(base, CALLE_PALABRAS_), importante: importante, nivel: nivel };
+}
+/* LA RESPUESTA LISTA (Juan, 27-nov-2026: «cuando esté listo… Alma simplemente dice la respuesta. No pregunta si quieres que lo
+   revisemos. Simplemente da la respuesta a lo que se le había pedido: aquí está, ya hablé, ya hice, ya investigué, aquí están
+   los números»). Lo que terminó en segundo plano (resultado) se dice completo y arranca con el resultado: «Listo: …». Nada
+   de «¿Quieres que te cuente?». La respuesta sale de su tarjeta (pd.detalle: lo que contestó, sin la lista de lo hecho); sin
+   tarjeta, del aviso y su detalle. Hasta AVISO_RESPUESTA_PALABRAS_ (unos 35 s), por frases enteras. Solo queda una pregunta
+   si la respuesta pide su sí (la tarjeta «Necesita tu sí» o un borrador sin enviar: «¿lo envío?»). Si no se pudo, lo dice
+   tal cual, sin «Listo». Sin nombre delante: empieza por el resultado. Sin IA. Check: .github/avisos-humanos.js. */
+var AVISO_RESPUESTA_PALABRAS_ = 90;
+/* La pregunta que sí queda: pide su sí para algo que no salió (envioconfirma.js: «¿lo envío?», «¿lo mando?»). */
+var AVISO_PIDE_SI_RE_ = /¿\s*(?:te |se |le )?(?:lo|la|los|las) (?:env[ií]o|mando|apruebo|confirmo|pago)\b/i;
+var AVISO_NO_SE_PUDO_RE_ = /^(?:no\s+(?:pude|se\s+pudo|logr[eé]|encontr[eé]|hay)|intent[eé]|fall[oó]|hubo\s+un\s+(?:error|problema))/i;
+function avisoRespuestaDe_(a, pd) {
+  a = a || {};
+  var crudo = (pd && pd.detalle) ? String(pd.detalle).replace(/\r\n?/g, '\n').replace(/\n\s*Hecho:[\s\S]*$/, '')
+    : (a.texto || (pd && (pd.resumen || pd.titulo)) || '') + (a.voz ? ' ' + a.voz : '');
+  var base = calleLimpiar_(crudo);
+  var frases = base.match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g) || [];
+  var esPreg = function (f) { return /\?\s*["»”)]*\s*$/.test(f); };
+  /* «…quedó como borrador, no salió nada: ¿lo envío?»: lo de antes de «¿» es respuesta; la pregunta, aparte */
+  frases = frases.reduce(function (l, f) { var i = f.lastIndexOf('¿'); if (esPreg(f) && i > 0) { l.push(f.slice(0, i).trim().replace(/[\s,;:]+$/, '') + '.'); l.push(f.slice(i).trim().replace(/^¿\s*(\S)/, function (m, c) { return '¿' + c.toUpperCase(); })); } else l.push(f); return l; }, []);
+  var ultima = frases.length ? frases[frases.length - 1].trim() : '';
+  var pideSi = (pd && pd.tipo === 'atencion') || AVISO_PIDE_SI_RE_.test(ultima);
+  var suya = esPreg(ultima) && pideSi ? ultima : '';
+  var max = AVISO_RESPUESTA_PALABRAS_ - (suya ? suya.split(/\s+/).length : 0);
+  var cuerpo = calleCorto_(frases.filter(function (f) { return !esPreg(f); }).join(' ').trim(), max).replace(/[\s.!?…,;:]+$/, '');
+  if (!cuerpo) return 'Listo, ya terminé lo que me pediste.' + (suya ? ' ' + suya : '');
+  if (AVISO_NO_SE_PUDO_RE_.test(cuerpo)) cuerpo = cuerpo.charAt(0).toUpperCase() + cuerpo.slice(1);
+  else if (/^list[oa]\b[\s,:;.]*/i.test(cuerpo)) cuerpo = 'Listo: ' + cuerpo.replace(/^list[oa]\b[\s,:;.]*/i, '');
+  else cuerpo = 'Listo: ' + (AVISO_INICIO_MINUSCULA_.test(cuerpo) ? cuerpo.charAt(0).toLowerCase() + cuerpo.slice(1) : cuerpo);
+  return (cuerpo.replace(/:\s*$/, '') + '.' + (suya ? ' ' + suya : '')).trim();
 }
 /* La respuesta en la notificación (Juan, 3-nov: «muy escueta»): hasta n líneas cortas del resultado, sin markdown, enlaces,
    etiquetas [[…]], la lista de lo hecho ni textos internos. Sin IA. */

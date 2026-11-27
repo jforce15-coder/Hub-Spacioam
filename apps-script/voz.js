@@ -1902,7 +1902,27 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   if (orb) o.orbita = String(orb).slice(0, 90);
   if (pd) { o.titulo = String(pd.titulo || '').slice(0, 80); o.lineas = avisoLineas_(pd.detalle || pd.resumen, 3); o.pendiente = String(pd.id); }
   else if (a.datos && a.datos.length) { o.titulo = String(a.titulo || ''); o.lineas = a.datos.slice(0, 3); }   // los datos ordenados del aviso (avisotexto.js)
+  var ab = typeof avisoAbrir_ === 'function' ? avisoAbrir_(a, pd, orb) : null; if (ab) o.abrir = ab;   // al tocar la notificación (local o push), a dónde lleva
   return o;
+}
+/* AL TOCAR LA NOTIFICACIÓN (Juan, 27-nov-2026: «al hacer click en push notifications nos debe llevar directamente a la
+   conversación o al ítem que se está notificando para tomar acción»). Una sola decisión, la misma para la notificación local
+   (vozAvisos) y la push (pushapp.js), y la app solo la sigue (alma-app NotifPush.destino):
+     · conv: un huésped (su conversación en el Hub, ?conv=<reserva o conversación>);
+     · pend: una tarjeta que necesita su sí (Pendientes, abierta en esa tarjeta);
+     · orbita: el resultado de un pedido o un tema (el chat de la roca con ese id, #583);
+     · noti: lo demás, en Notificaciones, abierto en su renglón (la tarjeta para leer o el aviso).
+   Solo ids con letras, números y «:_.-» (nunca llegan a la página otra cosa). → { t, id } o null. */
+var AVISO_ABRIR_ID_RE_ = /^[A-Za-z0-9:_.\-]{1,120}$/;
+function avisoAbrir_(a, pd, orb) {
+  a = a || {};
+  var de = function (t, id) { id = String(id == null ? '' : id).trim(); return AVISO_ABRIR_ID_RE_.test(id) ? { t: t, id: id } : null; };
+  if (a.prueba) return null;
+  return (a.conv && de('conv', a.conv))
+    || (pd && pd.tipo === 'atencion' && de('pend', pd.id))
+    || (orb && de('orbita', orb))
+    || (pd && de('noti', pd.id))
+    || (a.lista ? null : de('noti', 'av:' + a.id + ':' + a.ts));
 }
 /* Cuántas cosas está trabajando Alma en segundo plano para él (delta +1 al empezar, −1 al terminar; 0 solo consulta).
    Cada una caduca a los 30 min por si algo se cayó a medio camino. */

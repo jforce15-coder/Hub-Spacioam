@@ -21,8 +21,9 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 
 /* ── 1 ── El grafo de llamadas: de cada acción frecuente a internet, solo a través de una puerta con caché. */
-const LECTURAS = ['pendientes', 'notificaciones', 'vivoLeer', 'dockLeer'];
-const PUERTAS = { pcDesarrollo_: 'Desarrollo compartido: una vez por minuto como mucho (pendcache.js)' };
+const LECTURAS = ['pendientes', 'notificaciones', 'vivoLeer', 'dockLeer', 'inicio'];
+const PUERTAS = { pcDesarrollo_: 'Desarrollo compartido: una vez por minuto como mucho (pendcache.js)',
+  inicioAreas_: 'las áreas del inicio, guardadas 20 s (pcRespuesta_, inicio.js); la IA solo clasifica lo nuevo, una vez' };
 {
   const F = Object.create(null);
   for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.js'))) {

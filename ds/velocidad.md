@@ -41,6 +41,8 @@ Viene del segundo video que pasó Juan («app load 10 times faster», 31-oct-202
 
 **Medir:** el tiempo hasta ver la pantalla útil, antes y después, con red lenta (3G) y en frío. Va en la evidencia del PR.
 
+**Ejemplo hecho (27-nov-2026, inicio del Hub):** el cascarón estático pinta encabezado, saludo y la banda «Tu día» antes de React; la banda muestra la **copia de la última vez** atenuada con «actualizando» (o el esqueleto la primera vez) y pide sus datos en una sola llamada (`inicio`) apenas carga. En el teléfono: primer pintado de 2,5 s a ~1 s, la banda de 7,5 s a ~1 s (copia) y 0 px de salto (antes ~640 px). Ver `js/hub-bento.js` y `.github/inicio-instantaneo.js`.
+
 ## Revisión (para cada app, en la ronda de su subdepartamento)
 Para cada pantalla, pregúntate:
 - ¿Qué ve la persona en el primer momento?

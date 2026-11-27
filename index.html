@@ -11,6 +11,73 @@
 <script src="./js/support.js"></script>
 </head>
 <body>
+<!-- Cascarón del inicio (Juan, 27-nov-2026, eligió C; ds/velocidad.md, reglas 2, 8 y 9). React pinta el Hub cuando
+     terminan de llegar React, el design system y la plantilla (en el teléfono, a los 2,4 s); hasta entonces la pantalla
+     quedaba en blanco. Este cascarón estático, FUERA de la plantilla (x-dc) y con su CSS en línea, pone ya el encabezado, la fecha, el
+     saludo y el lugar de la banda «Tu día» con la MISMA geometría del inicio de React; js/hub-bento.js (justo debajo)
+     pinta ahí la copia de la última vez o el esqueleto. Cuando React dibuja, la banda se muda a #hub-bento y el cascarón
+     se quita en el mismo cuadro: nada salta. Solo sale con sesión guardada (admin o admin2), sin nada en la dirección y si
+     el Hub va a abrir en el inicio (no al reanudar otra pantalla de hace menos de 30 min). -->
+<div id="sa-casc" hidden>
+<style>
+  html, body { margin:0; padding:0; background:#FAFAFA; -webkit-text-size-adjust:100%; }
+  #sa-casc { font-family:"Montserrat","Helvetica Neue",Arial,sans-serif; color:#3E3F3F; -webkit-font-smoothing:antialiased; }
+  #sa-casc *, #sa-casc *::before, #sa-casc *::after { box-sizing:border-box; }
+  #sa-casc[hidden] { display:none; }
+  .cs-cab { position:relative; z-index:40; background:rgba(250,250,250,.8); border-bottom:1px solid rgba(62,63,63,.08); }
+  .cs-cab > div { max-width:1040px; height:62px; margin:0 auto; padding:12px clamp(16px,4vw,28px); display:flex; align-items:center; gap:14px; }
+  .cs-cab img { height:34px; width:auto; display:block; }
+  .cs-raya { width:1px; height:26px; background:#D8D4CE; display:inline-block; flex-shrink:0; }
+  .cs-yo { margin-left:auto; width:38px; height:38px; border-radius:50%; border:1px solid rgba(62,63,63,.08); background:#F5F3F0; color:#3E3F3F; font-size:12px; font-weight:600; letter-spacing:.04em; display:flex; align-items:center; justify-content:center; }
+  .cs-cuerpo { min-height:100vh; background:#FAFAFA; position:relative; overflow:hidden; }
+  .cs-luz { position:absolute; top:-140px; left:50%; transform:translateX(-50%); width:min(900px,150%); height:300px; border-radius:50%; background:radial-gradient(circle, rgba(233,130,106,.07), rgba(233,130,106,0) 68%); pointer-events:none; }
+  .cs-pad { padding:clamp(26px,5vh,46px) clamp(18px,5vw,28px) 0; position:relative; z-index:2; }
+  .cs-wrap { width:100%; max-width:480px; margin:0 auto; }
+  @media (min-width:780px){ .cs-wrap { max-width:920px; } }
+  .cs-sal { margin-bottom:clamp(20px,3vh,30px); }
+  .cs-fecha { font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:#6F6867; margin-bottom:8px; font-weight:500; }
+  .cs-sal h1 { font-family:'Valky','Cormorant Garamond',Georgia,serif; font-weight:400; font-size:clamp(34px,5vw,46px); color:#3E3F3F; margin:0; line-height:1.04; letter-spacing:-.01em; }
+</style>
+<header class="cs-cab"><div><img src="assets/logo-wordmark.png" alt="Spacio AM"><span class="cs-raya" aria-hidden="true"></span><span class="cs-yo" aria-hidden="true"></span></div></header>
+<div class="cs-cuerpo"><div class="cs-luz" aria-hidden="true"></div><div class="cs-pad"><div class="cs-wrap">
+  <div class="cs-sal"><div class="cs-fecha"></div><h1></h1></div>
+  <div id="sa-casc-bento"></div>
+</div></div></div>
+</div>
+<script>
+(function () {
+  var c = document.getElementById("sa-casc"); if (!c) return;
+  function quitar() { if (c.parentNode) c.parentNode.removeChild(c); }
+  try {
+    /* la misma sesión firmada que lee js/sa-session.js (cookie o respaldo en el teléfono) */
+    var m = document.cookie.match(/(?:^|; )sa_session=([^;]*)/), t = m ? decodeURIComponent(m[1]) : localStorage.getItem("sa_session");
+    var s = t ? JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))))) : null;
+    var u = null; try { u = JSON.parse(localStorage.getItem("sa_ultima") || "null"); } catch (e) {}
+    var RE = { alma: 1, hoy: 1, reviews: 1, tareas: 1, accion: 1, calendario: 1, cuenta: 1 };   // las que reanuda index.html (REANUDAR_MIN)
+    var otra = u && RE[u.vista] && Date.now() - (u.ts || 0) < 30 * 60000;
+    if (!s || !s.email || (s.exp && s.exp <= Date.now()) || (s.rol && s.rol !== "admin" && s.rol !== "admin2") || otra || location.search || location.hash) { quitar(); return; }
+    var n = String(s.nombre || "").trim().split(/\s+/), nombre = n.slice(0, 2).join(" ") || String(s.email).split("@")[0], h = new Date().getHours();
+    c.querySelector(".cs-fecha").textContent = new Intl.DateTimeFormat("es-GT", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Guatemala" }).format(new Date());
+    c.querySelector("h1").textContent = (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") + ", " + nombre + ".";
+    c.querySelector(".cs-yo").textContent = (((n[0] || "")[0] || "") + ((n[1] || "")[0] || "")).toUpperCase() || "SA";
+    /* se muestra junto con la banda (js/hub-bento.js la pinta y lo destapa en el mismo cuadro); si ese archivo no llega, igual sale */
+    c.setAttribute("data-listo", "1");
+    document.addEventListener("DOMContentLoaded", function () { c.hidden = false; });
+  } catch (e) { quitar(); return; }
+  /* Se va en cuanto React dibuja algo (el inicio u otra pantalla). El saludo de React no vuelve a entrar con su animación. */
+  var mo = new MutationObserver(function () {
+    var r = document.getElementById("dc-root");
+    if (!r || !r.firstElementChild || r.querySelector('[aria-label="Cargando tus datos"]')) return;
+    mo.disconnect(); quitar();
+    var html = document.documentElement; html.classList.add("sa-casc-fin"); setTimeout(function () { html.classList.remove("sa-casc-fin"); }, 2000);
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<!-- La banda «Tu día» (js/hub-bento.js) se pinta ya en el cascarón y pide sus datos en ese momento: el cliente del Apps
+     Script (js/alma-client.js, sin dependencias al cargar) y ella van aquí, antes de la plantilla (x-dc), no al final. -->
+<script src="js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
+<script src="js/hub-bento.js?v=2026-11-27-inicio"></script>
 <x-dc>
 <helmet>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -34,10 +101,8 @@
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="js/sa-session.js?v=2026-10-18a"></script>
-<script src="js/alma-client.js?v=2026-11-27-a2ui"></script>
 <script src="js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
-<script src="js/hub-bento.js?v=2026-11-19-reposo" defer></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
 <script src="js/sa-ui.js?v=2026-11-27-a2ui"></script>
 <script src="js/sa-chat.js?v=2026-11-27-a2ui"></script>
@@ -66,6 +131,9 @@
   @media (prefers-reduced-motion: reduce){ *, *::before, *::after { animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:1ms !important; scroll-behavior:auto !important; } }
   /* Movimiento con sentido (ds/movimiento.md). 5 · la píldora viaja: cuando ya está puesta, la pestaña elegida no pinta su fondo. */
   [data-pildora] > [role="tab"] { position:relative; z-index:1; }
+  /* El cascarón del inicio (#sa-casc) ya mostró el saludo: al cambiarlo por el de React no vuelve a entrar (ni parpadea). La línea
+     «Lo de hace… · actualizando…» va debajo del saludo sin ocupar lugar: al irse no mueve la banda «Tu día». */
+  html.sa-casc-fin .hub-saludo{ animation:none !important; }
   [data-pildora="lista"] > [role="tab"] { background:transparent !important; box-shadow:none !important; }
   /* 3 · el menú «Más» crece desde su botón (34 px, alineado a la derecha, 6 px arriba del menú) */
   .sa-mas-menu { --origen: calc(100% - 17px) -23px; }
@@ -485,7 +553,8 @@
 <sc-if value="{{ enHub }}" hint-placeholder-val="{{ false }}">
 <div>
   <header style="position:sticky; top:0; z-index:40; background:rgba(250,250,250,.8); backdrop-filter:blur(20px) saturate(120%); -webkit-backdrop-filter:blur(20px) saturate(120%); border-bottom:1px solid rgba(62,63,63,.08)">
-    <div style="max-width:1040px; margin:0 auto; padding:12px clamp(16px,4vw,28px); display:flex; align-items:center; gap:14px">
+    <!-- alto fijo (62 px): mientras carga la campana (40 px) el encabezado no crece 2 px y empuja el inicio -->
+    <div style="max-width:1040px; height:62px; margin:0 auto; padding:12px clamp(16px,4vw,28px); display:flex; align-items:center; gap:14px">
       <div style="display:flex; align-items:center; gap:14px">
         <img src="assets/logo-wordmark.png" alt="Spacio AM" style="height:34px; width:auto; display:block">
         <span aria-hidden="true" style="width:1px; height:26px; background:#D8D4CE; display:inline-block; flex-shrink:0"></span>
@@ -545,12 +614,12 @@
     <div aria-hidden="true" style="position:absolute; top:-140px; left:50%; transform:translateX(-50%); width:min(900px,150%); height:300px; border-radius:50%; background:radial-gradient(circle, rgba(233,130,106,.07), rgba(233,130,106,0) 68%); pointer-events:none"></div>
     <div style="padding:clamp(26px,5vh,46px) clamp(18px,5vw,28px) calc(124px + env(safe-area-inset-bottom)); position:relative; z-index:2">
     <div class="bento-wrap">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:clamp(20px,3vh,30px); animation:sa-rise .5s cubic-bezier(.22,.61,.36,1) backwards">
-        <div style="min-width:0; flex:1">
+      <div class="hub-saludo" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:clamp(20px,3vh,30px); animation:sa-rise .5s cubic-bezier(.22,.61,.36,1) backwards">
+        <div style="min-width:0; flex:1; position:relative">
           <div style="font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:#6F6867; margin-bottom:8px; font-weight:500">{{ fechaLarga }}</div>
           <h1 style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-weight:400; font-size:clamp(34px,5vw,46px); color:#3E3F3F; margin:0; line-height:1.04; letter-spacing:-.01em">{{ saludo }}.</h1>
           <sc-if value="{{ hayCopia }}" hint-placeholder-val="{{ false }}">
-            <div role="status" style="display:inline-flex; align-items:center; gap:7px; margin-top:10px; font-size:11px; letter-spacing:.04em; color:#6F6867"><span aria-hidden="true" class="sa-breathe" style="width:6px; height:6px; border-radius:50%; background:#E9826A; flex-shrink:0"></span>{{ copiaTxt }}</div>
+            <div role="status" style="position:absolute; left:0; top:100%; white-space:nowrap; display:inline-flex; align-items:center; gap:7px; margin-top:5px; line-height:14px; font-size:11px; letter-spacing:.04em; color:#6F6867"><span aria-hidden="true" class="sa-breathe" style="width:6px; height:6px; border-radius:50%; background:#E9826A; flex-shrink:0"></span>{{ copiaTxt }}</div>
           </sc-if>
         </div>
       </div>

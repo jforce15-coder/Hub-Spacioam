@@ -1,32 +1,53 @@
 /* Bento del inicio y Pantalla de reposo del Hub (Juan, 19-nov-2026, #898: «integrar en el Hub el modelo y diseño de bento box
    para la pantalla de inicio y reposo»). El mismo modelo del reposo del Bento vivo de Alma (js/alma-bento.js), en el Hub:
-   · Inicio (hub.spacioam.com, vista «Inicio»): debajo del saludo, una banda con el atardecer de Alma y las tarjetas de
-     vidrio líquido del reposo: la imagen de hoy (con la fecha), Necesita tu sí, Tu agenda, Familia, Avisos y Tus áreas.
-     En el teléfono van solo la imagen, Necesita tu sí, Tu agenda y Familia (lo mismo que el bento vivo deja donde caben
-     menos). Lo que no llega no se pinta y los demás crecen; sin ningún dato, no hay banda (el inicio de siempre).
+   · Inicio (hub.spacioam.com, vista «Inicio»): debajo del saludo, la banda «Tu día» con el atardecer de Alma y las
+     tarjetas de vidrio líquido del reposo: la imagen de hoy (con la fecha), Necesita tu sí, Tu agenda, Familia, Avisos y
+     Tus áreas. En el teléfono van solo la imagen, Necesita tu sí, Tu agenda y Familia. Lo que no llega no se pinta y los
+     demás crecen; sin ningún dato, no hay banda (el inicio de siempre).
    · Pantalla de reposo (iPad y computadora, 900 × 600 o más): si el inicio queda 3 min sin tocar, el atardecer ocupa la
      pantalla con la hora grande, la fecha y las mismas tarjetas. Cualquier toque, tecla o movimiento la quita (ese primer
      toque no abre nada). No sale con Alma abierta, escribiendo, con la pestaña escondida ni con «reducir movimiento» se
      anima: solo aparece y se va.
-   · Los datos: Pendientes, Notificaciones y las áreas (que traen la vida personal: apps-script/vidahoy.js), pedidos JUNTOS
-     al abrir (ds/velocidad.md, regla 7) y otra vez cada 5 min. Sin otra llamada a la IA ni a Hospitable. Nada se guarda
-     en el dispositivo.
    · Tocar una tarjeta abre lo suyo: Necesita tu sí, Avisos y Tus áreas en el inicio de Alma; Familia, la app de la familia.
-   API: HubBento.montar(el) (lo hace solo con #hub-bento) · HubBento.reposo(on) · HubBento.datos() (pruebas) */
+
+   Que se sienta instantáneo (Juan, 27-nov-2026, eligió C; ds/velocidad.md, reglas 2, 7 y 8). Antes, en el teléfono, la
+   banda llegaba a los 7,5 s y empujaba ~620 px todo lo de abajo. Ahora:
+   · La banda está desde el primer pintado: este archivo se carga justo después del cascarón estático de index.html
+     (#sa-casc) y pinta ahí; cuando React dibuja el inicio, la MISMA banda se muda a #hub-bento en el mismo cuadro.
+   · Copia de la última vez (C): lo fresco se guarda en el teléfono (sa_foto:hub:<versión>:<correo>:bento, glosario) y al
+     abrir se pinta apenas atenuado, con el destello y «actualizando» en cada tarjeta, hasta que llega lo nuevo (fundido).
+     Cada tarjeta guarda su alto para que nada salte. Sin copia (la primera vez), el esqueleto B: la forma del contenido
+     con un brillo suave. Ninguna tarjeta de la copia ni del esqueleto es botón: se decide solo con lo fresco.
+     Qué se guarda (copiaArmar, lista cerrada): números, la agenda y la familia, los nombres de las áreas, y de Pendientes
+     el área y el título SOLO si viene de Desarrollo o del registro de proyectos (nunca trae un huésped); el título de un
+     pendiente de Alma no (sale como una raya del esqueleto). De Avisos, solo cuántos. Vence a las 24 h y se borra al
+     cerrar sesión (index.html, fotoBorrar).
+   · Los datos se piden apenas hay con qué (sin esperar el tic de un reloj), en UNA llamada (acción «inicio»,
+     apps-script/inicio.js); si el Apps Script todavía no la tiene, las 3 de siempre, y cada tarjeta se pinta al llegar
+     lo suyo (nunca se espera a la más lenta). Otra vez cada 5 min con la pantalla a la vista, con las huellas.
+   API: HubBento.montar(el) · HubBento.reposo(on) · HubBento.datos() · HubBento.cargar() (pruebas: HubBento._prueba) */
 (function (w, d) {
   "use strict";
   if (w.HubBento) return;
-  var REPOSO_MS = 180000, DATOS_MS = 300000;
-  var H = { datos: null, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, firma: "" };
+  var REPOSO_MS = 180000, DATOS_MS = 300000, COPIA_MS = 864e5, COPIA_V = 1;
+  /* Las tarjetas en su orden, de qué dato sale cada una y su etiqueta. Avisos y Tus áreas solo en pantalla ancha. */
+  var ORDEN = ["pend", "agenda", "familia", "avisos", "areas"];
+  var FUENTE = { pend: "pend", agenda: "areas", familia: "areas", avisos: "noti", areas: "areas" };
+  var ETIQ = { pend: "Necesita tu sí", agenda: "Tu agenda", familia: "Familia · hoy", avisos: "Avisos", areas: "Tus áreas" };
+  var ANCHO_SOLO = { avisos: 1, areas: 1 };
+  /* Pendientes cuyo título nunca trae el nombre de un huésped: lo de Desarrollo (Claude, cambios) y el registro de proyectos. */
+  var TITULO_SIN_HUESPED = { pr: 1, claude: 1, proyecto: 1 };
+  var H = { d: { pend: undefined, noti: undefined, areas: undefined }, v: {}, falla: {}, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, banda: null, celdas: {}, copia: null, guarda: 0 };
   var QUIETO = false; try { QUIETO = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   var ATARDECER = "assets/alma/atardecer-difuso.jpg", HOY = "assets/hub-hoy-v2.jpg", INICIO_ALMA = "alma/inicio.html";
+  var DESTELLO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z"/></svg>';
 
   /* ── Vidrio líquido (glosario): vidrio claro esmerilado sobre el atardecer, con su filo de luz y su borde fino. Los
-     mismos valores de alma/inicio.html (.bv-c > .tvb-t) para que el Hub y Alma se vean iguales. ── */
+     mismos valores de alma/inicio.html (.bv-c > .tvb-t) para que el Hub y Alma se vean iguales. La banda no entra con
+     animación: está en su lugar desde el primer pintado y no empuja nada. ── */
   var CSS = [
-    ".hb{position:relative;margin:0 0 clamp(16px,2.4vh,22px);border-radius:26px;padding:10px;overflow:hidden;background:#B9ABAE url(" + ATARDECER + ") center/cover no-repeat;box-shadow:0 18px 50px -30px rgba(40,30,25,.55);font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;animation:hb-in .56s cubic-bezier(.22,.61,.36,1) backwards}",
-    "@keyframes hb-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
+    ".hb{position:relative;margin:0 0 clamp(16px,2.4vh,22px);border-radius:26px;padding:10px;overflow:hidden;background:#B9ABAE url(" + ATARDECER + ") center/cover no-repeat;box-shadow:0 18px 50px -30px rgba(40,30,25,.55);font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
     ".hb-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(128px,auto);gap:10px;grid-auto-flow:dense}",
     "@media (min-width:780px){.hb{padding:14px}.hb-g{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:14px}}",
     ".hb-t{position:relative;grid-column:span 2;min-width:0;overflow:hidden;box-sizing:border-box;border-radius:22px;padding:14px 16px;text-align:left;color:#3E3F3F;",
@@ -61,6 +82,22 @@
     ".hb-ar{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}",
     ".hb-ar li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.62);font-size:12px}",
     ".hb-ar li b{font-variant-numeric:tabular-nums}",
+    /* ── La espera (Juan eligió C): el esqueleto B (la forma del contenido con un brillo suave) y la copia de la última vez
+       apenas atenuada, con el destello y «actualizando». Lo fresco entra con un fundido corto. ── */
+    ".hb-esq{display:inline-block;vertical-align:middle;width:100%;height:11px;border-radius:8px;position:relative;overflow:hidden;background:rgba(62,63,63,.075)}",
+    ".hb-esq::after{content:\"\";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 100%);animation:hb-brillo 1.6s cubic-bezier(.45,0,.55,1) infinite}",
+    "@keyframes hb-brillo{to{transform:translateX(100%)}}",
+    ".hb-v .hb-esq{width:24px;height:24px;vertical-align:-4px}",
+    ".hb-l li>b.hb-pe{background:transparent;padding:0}.hb-l li>b.hb-pe .hb-esq{display:block;width:58px;height:17px;border-radius:999px}",
+    ".hb-frase .hb-esq{width:46%;height:14px}",
+    ".hb-ar li .hb-esq{width:60%}",
+    ".hb-copia>:not(.hb-kf):not(.hb-act){opacity:.62;filter:saturate(.7);transition:opacity .32s cubic-bezier(.22,.61,.36,1),filter .32s}",
+    ".hb-act{position:absolute;right:14px;top:13px;display:flex;align-items:center;gap:5px;font:500 9.5px/1 Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}",
+    ".hb-act svg{width:11px;height:11px;fill:#E9826A;animation:hb-destello 1.8s ease-in-out infinite}",
+    ".hb-act.quieto svg{animation:none;opacity:.55}",
+    "@keyframes hb-destello{0%,100%{transform:scale(.75) rotate(0);opacity:.55}50%{transform:scale(1.1) rotate(45deg);opacity:1}}",
+    ".hb-llega>:not(.hb-kf){animation:hb-entra .32s cubic-bezier(.22,.61,.36,1) both}",
+    "@keyframes hb-entra{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}",
     /* ── Pantalla de reposo: el atardecer ocupa la pantalla; la hora en grande y las tarjetas. Debajo del menú de Alma
        (sa-nav, z 880): la roca sigue a mano. ── */
     ".hb-rep{position:fixed;inset:0;z-index:870;display:flex;flex-direction:column;gap:clamp(18px,3vh,30px);box-sizing:border-box;overflow:hidden;",
@@ -76,11 +113,11 @@
     ".hb-rep .hb-v{font-size:34px}",
     ".hb-rep .hb-l li{font-size:14px}",
     ".hb-volver{align-self:center;padding:8px 16px;border-radius:999px;font:500 11.5px Montserrat,system-ui,sans-serif;letter-spacing:.06em;color:#FFFDFB;background:rgba(34,26,28,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}",
-    "@media (prefers-reduced-motion:reduce){.hb{animation:none}.hb-rep{transition:none}.hb-t[role=button]{transition:none}}"
+    "@media (prefers-reduced-motion:reduce){.hb-rep{transition:none}.hb-t[role=button]{transition:none}.hb-esq::after{animation:none;display:none}.hb-act svg{animation:none}.hb-llega>:not(.hb-kf){animation:none}.hb-copia>*{transition:none}}"
   ].join("");
 
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
-  function estilo() { if (d.getElementById("hb-css")) return; var s = el("style"); s.id = "hb-css"; s.textContent = CSS; d.head.appendChild(s); }
+  function estilo() { if (d.getElementById("hb-css")) return; var s = el("style"); s.id = "hb-css"; s.textContent = CSS; (d.head || d.documentElement).appendChild(s); }
   function boton(c, etiqueta, ir) {
     c.setAttribute("role", "button"); c.tabIndex = 0; if (etiqueta) c.setAttribute("aria-label", etiqueta);
     c.onclick = function (e) { e.stopPropagation(); ir(); };
@@ -91,94 +128,263 @@
   function abrirFuera(u) { try { w.open(u, "_blank", "noopener"); } catch (e) {} }
   function fechaLarga(h) { var dia = DIAS[h.getDay()]; return dia.charAt(0).toUpperCase() + dia.slice(1) + " " + h.getDate() + " de " + MESES[h.getMonth()]; }
 
-  /* ── Los datos: Pendientes, Notificaciones y las áreas, juntos (nunca en fila) ── */
+  /* ── Copia de la última vez: por persona y versión, vence a las 24 h. El correo sale de la sesión firmada del teléfono
+     (la misma que lee js/sa-session.js; este archivo corre antes que él). ── */
+  function correo() {
+    try {
+      var m = d.cookie.match(/(?:^|; )sa_session=([^;]*)/), t = m ? decodeURIComponent(m[1]) : "";
+      if (!t) t = w.localStorage.getItem("sa_session") || "";
+      var s = t ? JSON.parse(decodeURIComponent(escape(w.atob(t.replace(/-/g, "+").replace(/_/g, "/"))))) : null;
+      return s && s.email && (!s.exp || s.exp > Date.now()) ? String(s.email).toLowerCase() : "";
+    } catch (e) { return ""; }
+  }
+  var PREFIJO = "sa_foto:hub:";
+  function copiaClave() { var e = correo(); return e ? PREFIJO + COPIA_V + ":" + e + ":bento" : ""; }
+  function copiaLeer() {
+    try {
+      var k = copiaClave(); if (!k) return null;
+      /* la copia de otra persona en este teléfono no se queda */
+      Object.keys(w.localStorage).forEach(function (x) { if (/^sa_foto:hub:\d+:.+:bento$/.test(x) && x !== k) w.localStorage.removeItem(x); });
+      var c = JSON.parse(w.localStorage.getItem(k) || "null");
+      return c && c.v === COPIA_V && c.t && Date.now() - c.t < COPIA_MS && c.d && c.forma ? c : null;
+    } catch (e) { return null; }
+  }
+  /* Lo único que se guarda de cada tarjeta (lista cerrada: nada más puede colarse). vis[k]: la vista fresca, null si la
+     tarjeta no va, undefined si su dato no ha llegado (se queda lo de la copia anterior). */
+  function copiaArmar(vis, prev, altos, ancho) {
+    var c = { v: COPIA_V, t: Date.now(), aw: ancho || 0, forma: [], d: {}, alto: {} };
+    var txt = function (x) { return String(x == null ? "" : x).slice(0, 120); }, num = function (x) { return typeof x === "number" && isFinite(x) ? x : 0; };
+    ORDEN.forEach(function (k) {
+      var vi = vis[k];
+      if (vi === undefined) {
+        if (prev && prev.d && prev.d[k]) { c.forma.push(k); c.d[k] = prev.d[k]; if (prev.aw === c.aw && prev.alto && prev.alto[k]) c.alto[k] = num(prev.alto[k]); }
+        return;
+      }
+      if (!vi) return;
+      var g = null;
+      if (k === "pend") g = { n: num(vi.n), filas: (vi.filas || []).slice(0, 4).map(function (f) { return [txt(f[0]), TITULO_SIN_HUESPED[f[2]] ? txt(f[1]) : ""]; }) };
+      else if (k === "avisos") g = { n: num(vi.n) };
+      else if (k === "agenda") g = { n: num(vi.n), filas: (vi.filas || []).slice(0, 4).map(function (f) { return [txt(f[0]), txt(f[1])]; }) };
+      else if (k === "familia") g = { filas: (vi.filas || []).slice(0, 3).map(function (f) { return [txt(f[0]), txt(f[1])]; }), frase: txt(vi.frase) };
+      else if (k === "areas") g = { filas: (vi.filas || []).slice(0, 6).map(function (f) { return [txt(f[0]), num(f[1])]; }) };
+      if (!g) return;
+      c.forma.push(k); c.d[k] = g; if (altos && altos[k]) c.alto[k] = num(altos[k]);
+    });
+    return c;
+  }
+  function copiaGuardar() {
+    H.guarda = 0;
+    var k = copiaClave(); if (!k) return;
+    var vis = {}, altos = {};
+    ORDEN.forEach(function (x) { vis[x] = vistaFresca(x); var c = H.celdas[x]; if (c && c._modo === "fresco" && c.offsetHeight) altos[x] = c.offsetHeight; });
+    var c = copiaArmar(vis, H.copia, altos, anchoHoy());
+    try { w.localStorage.setItem(k, JSON.stringify(c)); } catch (e) {}
+  }
+  function anchoHoy() { return (d.documentElement && d.documentElement.clientWidth) || w.innerWidth || 0; }
+
+  /* ── Las vistas: lo que pinta cada tarjeta, de lo fresco. undefined = su dato no ha llegado; null = no va. ── */
+  function vistaFresca(k) {
+    var x = H.d[FUENTE[k]]; if (x === undefined) return undefined; if (!x) return null;
+    var vida = (H.d.areas && H.d.areas.vida) || {};
+    if (k === "pend") {
+      var nombre = {}; [].concat((H.d.areas && H.d.areas.areas) || [], x.areas || []).forEach(function (a) { if (a && a.k && a.n) nombre[a.k] = a.n; });
+      var at = [].concat(x.atencion || []);
+      return { n: at.length, filas: at.map(function (p) { return [nombre[p.area] || "", p.titulo || p.resumen || "", String(p.fuente || "")]; }) };
+    }
+    if (k === "agenda") {
+      if (!vida.agenda || !vida.agenda.eventos) return null;
+      var ahora = Date.now(), ev = vida.agenda.eventos.filter(function (e) { var f = Date.parse(e.fin || ""); return !f || f > ahora; });
+      return { n: ev.length, filas: ev.map(function (e) { return [(e.dia === "mañana" ? "Mañana" : "Hoy") + (e.h ? " " + e.h : ""), e.t || ""]; }) };
+    }
+    if (k === "familia") {
+      var f = vida.familia; if (!f || !(f.lleva || f.frase || f.finde)) return null;
+      var filas = f.finde ? [["Hoy", "Fin de semana en familia"]] : [["Lleva", f.lleva], ["En casa", f.casa], ["Tarde", f.tarde]].filter(function (r) { return r[1]; });
+      return { filas: filas, frase: f.frase || "", url: /^https:\/\//.test(String(f.url || "")) ? String(f.url) : "" };
+    }
+    if (k === "avisos") {
+      var nl = [].concat(x.items || x.lista || []);
+      return { n: nl.length, filas: nl.map(function (n) { return ["", n.titulo || n.texto || ""]; }) };
+    }
+    if (k === "areas") {
+      var ar = x.areas || []; if (!ar.length) return null;
+      return { filas: ar.slice(0, 6).map(function (a) { return [a.n || "", typeof a.proyectos === "number" ? a.proyectos : (a.proyectos || []).length]; }) };
+    }
+    return null;
+  }
+  /* La copia vuelta vista: lo que no se guardó (un título de Alma, las filas de Avisos) sale como raya del esqueleto. */
+  function vistaCopia(k, g) {
+    if (k === "avisos") { var f = []; for (var i = 0; i < Math.min(g.n || 0, 4); i++) f.push(["", null]); return { n: g.n || 0, filas: f }; }
+    var n = typeof g.n === "number" ? g.n : (g.filas || []).length;
+    if (k === "pend") return { n: n, filas: (g.filas || []).map(function (r) { return [r[0], r[1] || null]; }) };
+    if (k === "agenda") return { n: n, filas: g.filas || [] };
+    if (k === "familia") return { filas: g.filas || [], frase: g.frase || "" };
+    return { filas: g.filas || [] };
+  }
+  /* El esqueleto B: la forma de cada tarjeta (las mismas piezas, con rayas en lugar de texto: miden lo mismo). */
+  function vistaEsq(k) {
+    var filas = function (n, pill) { var f = []; for (var i = 0; i < n; i++) f.push([pill ? null : "", null]); return f; };
+    if (k === "pend") return { n: null, filas: filas(3, true) };
+    if (k === "agenda") return { n: null, filas: filas(2, true) };
+    if (k === "familia") return { filas: filas(3, true), frase: null };
+    if (k === "avisos") return { n: null, filas: filas(3, false) };
+    return { filas: [[null, null], [null, null], [null, null], [null, null], [null, null], [null, null]] };
+  }
+
+  /* ── Las tarjetas. Un texto null es una raya del esqueleto (con el ancho que le toca a su fila). ── */
+  function raya(ancho) { var i = el("i", "hb-esq"); i.setAttribute("aria-hidden", "true"); if (ancho) i.style.width = ancho; return i; }
+  function texto(tag, cls, t, ancho) { var x = el(tag, cls); if (t === null) x.appendChild(raya(ancho)); else x.textContent = t; return x; }
+  function cabeza(k) { var c = el("div", "hb-t"), kf = el("div", "hb-kf"); kf.appendChild(el("small", "hb-k", ETIQ[k])); c.appendChild(kf); if (ANCHO_SOLO[k]) c.classList.add("hb-ancho-solo"); return c; }
+  function cartaLista(k, vi, vacio) {
+    var c = cabeza(k);
+    if (vi.n === 0) { c.appendChild(el("b", "hb-v hb-nada", vacio)); return c; }
+    c.appendChild(texto("b", "hb-v", vi.n === null ? null : String(vi.n)));
+    var u = el("ul", "hb-l");
+    vi.filas.slice(0, 4).forEach(function (f, i) {
+      var li = el("li");
+      if (f[0] === null) li.appendChild(texto("b", "hb-pe", null)); else if (f[0]) li.appendChild(el("b", "", f[0]));
+      li.appendChild(texto("span", "", f[1], (88 - i * 13) + "%")); u.appendChild(li);
+    });
+    if (vi.n > 4) u.appendChild(el("li", "mas", "y " + (vi.n - 4) + " más"));
+    c.appendChild(u); return c;
+  }
+  function cartaFamilia(vi) {
+    var c = cabeza("familia"), u = el("ul", "hb-l");
+    vi.filas.forEach(function (f, i) { var li = el("li"); li.appendChild(f[0] === null ? texto("b", "hb-pe", null) : el("b", "", f[0])); li.appendChild(texto("span", "", f[1], (80 - i * 14) + "%")); u.appendChild(li); });
+    if (u.children.length) c.appendChild(u);
+    if (vi.frase || vi.frase === null) c.appendChild(texto("q", "hb-frase", vi.frase));
+    return c;
+  }
+  function cartaAreas(vi) {
+    var c = cabeza("areas"), u = el("ul", "hb-ar");
+    vi.filas.forEach(function (f) { var li = el("li"); li.appendChild(texto("span", "", f[0])); if (f[1] !== null) li.appendChild(el("b", "", String(f[1] || 0))); u.appendChild(li); });
+    c.appendChild(u); return c;
+  }
+  function carta(k, vi) {
+    if (k === "pend") return cartaLista(k, vi, "Todo al día");
+    if (k === "agenda") return cartaLista(k, vi, "Agenda libre");
+    if (k === "avisos") return cartaLista(k, vi, "Sin avisos nuevos");
+    if (k === "familia") return cartaFamilia(vi);
+    return cartaAreas(vi);
+  }
+  /* Solo lo fresco es botón: con la copia o el esqueleto no se decide nada. */
+  function conBoton(k, c, vi) {
+    if (k === "pend") return boton(c, "Necesita tu sí: abrir Pendientes", function () { irA(INICIO_ALMA); });
+    if (k === "avisos") return boton(c, "Avisos: abrir Notificaciones", function () { irA(INICIO_ALMA); });
+    if (k === "areas") return boton(c, "Tus áreas: abrir las esferas de Alma", function () { irA(INICIO_ALMA); });
+    if (k === "familia" && vi.url) return boton(c, "Familia hoy: abrir The Gentle Stoic Parent", function () { abrirFuera(vi.url); });
+    return c;
+  }
+  function construir(e) {
+    var vi = e.modo === "esq" ? vistaEsq(e.k) : e.vi, c = carta(e.k, vi);
+    c.setAttribute("data-hb", e.modo); c._modo = e.modo;
+    if (e.modo === "fresco") conBoton(e.k, c, vi);
+    else if (e.modo === "esq") c.setAttribute("aria-busy", "true");
+    else {
+      c.classList.add("hb-copia");
+      var alto = H.copia && H.copia.aw === anchoHoy() && H.copia.alto ? H.copia.alto[e.k] : 0; if (alto) c.style.minHeight = alto + "px";
+      var a = el("span", "hb-act" + (e.falla ? " quieto" : "")); a.setAttribute("role", "status"); a.innerHTML = DESTELLO; a.appendChild(d.createTextNode(e.falla ? "sin conexión" : "actualizando")); c.appendChild(a);
+    }
+    return c;
+  }
+
+  /* Qué va en cada lugar: lo fresco; si no ha llegado, la copia; sin copia, el esqueleto (solo donde la última vez hubo
+     tarjeta: la copia también recuerda la forma). */
+  function estadoDe(k) {
+    var vi = vistaFresca(k);
+    if (vi) return { k: k, modo: "fresco", vi: vi };
+    if (vi === null) return null;
+    var c = H.copia, f = FUENTE[k];
+    if (c) return c.d[k] ? { k: k, modo: "copia", vi: vistaCopia(k, c.d[k]), falla: !!H.falla[f] } : null;
+    return H.falla[f] ? null : { k: k, modo: "esq" };
+  }
+  function firma(e) { return e.modo + (e.falla ? "!" : "") + JSON.stringify(e.vi || null); }
+  function bandaNueva() {
+    var b = el("section", "hb"); b.setAttribute("aria-label", "Tu día");
+    var g = el("div", "hb-g"), f = el("div", "hb-t hb-foto"), i = el("img"); i.alt = ""; i.decoding = "async"; i.src = HOY; f.appendChild(i);
+    var p = el("div", "hb-pie"); p.appendChild(el("b", "", fechaLarga(new Date()))); p.appendChild(el("small", "", "Spacio AM · hoy")); f.appendChild(p);
+    g.appendChild(f); b.appendChild(g); return b;
+  }
+  /* Cada tarjeta se cambia sola cuando cambia lo suyo; las demás no se tocan (ni su brillo ni su fundido). */
+  function pintar() {
+    estilo();
+    var quiere = []; ORDEN.forEach(function (k) { var e = estadoDe(k); if (e) { e.firma = firma(e); quiere.push(e); } });
+    if (!quiere.length) { if (H.banda) { H.banda.remove(); H.banda = null; H.celdas = {}; } enganchar(); return; }
+    if (!H.banda) { H.banda = bandaNueva(); H.celdas = {}; }
+    var g = H.banda.firstChild, ant = g.firstChild, hayFresco = false;
+    quiere.forEach(function (e) {
+      var cel = H.celdas[e.k];
+      if (!cel || cel._firma !== e.firma) {
+        var nueva = construir(e); nueva._firma = e.firma;
+        if (e.modo === "fresco" && cel && cel._modo !== "fresco" && !QUIETO) nueva.classList.add("hb-llega");
+        if (cel) g.replaceChild(nueva, cel); else g.insertBefore(nueva, ant.nextSibling);
+        H.celdas[e.k] = cel = nueva;
+      } else if (cel.previousSibling !== ant) g.insertBefore(cel, ant.nextSibling);
+      if (e.modo === "fresco") hayFresco = true;
+      ant = cel;
+    });
+    Object.keys(H.celdas).forEach(function (k) { if (!quiere.some(function (e) { return e.k === k; })) { H.celdas[k].remove(); delete H.celdas[k]; } });
+    /* la imagen ocupa 2 renglones a la derecha de las 2 primeras; después van de a 2 por renglón: si el último queda cojo, se estira */
+    quiere.forEach(function (e, i) { H.celdas[e.k].classList.toggle("ancha", i === quiere.length - 1 && quiere.length > 2 && (quiere.length - 2) % 2 === 1); });
+    g.firstChild.classList.toggle("hb-baja", quiere.length < 2);   // con una sola tarjeta la imagen no deja un hueco debajo
+    enganchar();
+    if (hayFresco && !H.guarda) H.guarda = w.requestAnimationFrame ? w.requestAnimationFrame(copiaGuardar) : setTimeout(copiaGuardar, 16);   // se mide ya pintado
+  }
+  /* La banda vive en #hub-bento (React); antes de que React dibuje, en el cascarón de index.html (#sa-casc-bento). */
+  /* El #hub-bento de React (no el de la plantilla cruda dentro de x-dc: React la lee entera al arrancar y copiaría la banda). */
+  function hubBento() { var r = d.getElementById("hub-bento"); return r && !(r.closest && r.closest("x-dc")) ? r : null; }
+  function enganchar() {
+    var r = hubBento() || d.getElementById("sa-casc-bento"); if (!r) return;
+    if (H.banda) { if (H.banda.parentNode !== r) r.appendChild(H.banda); }
+    else if (r.firstChild) r.textContent = "";
+    if (!H.pide && !H.t && hubBento()) cargar();   // el inicio apareció después (otra vista primero)
+  }
+
+  /* ── Los datos: apenas hay con qué. Una sola llamada («inicio»); si el Apps Script todavía no la tiene o falla, las 3 de
+     siempre, y cada tarjeta se pinta al llegar lo suyo. ── */
+  var TRANSITORIO = /^(timeout|red|no_url)$|^HTTP /;
+  function llega(k, r, caida) {
+    if (r && r.ok && r.igual) { if (H.d[k] === undefined) H.v[k] = ""; H.falla[k] = false; }
+    else if (r && r.ok) { H.d[k] = r; H.v[k] = r.v || ""; H.falla[k] = false; }
+    else if (caida || !r || TRANSITORIO.test(String(r.error || ""))) H.falla[k] = true;   // sin red: se queda lo que había (o la copia)
+    else { H.d[k] = null; H.falla[k] = false; }   // el Hub dice que no (p. ej. no eres el administrador principal): no va
+    pintar();
+  }
+  function sueltas(A) {
+    var F = { pend: A.pendientes, noti: A.notificaciones, areas: A.areas };
+    return Promise.all(["pend", "noti", "areas"].map(function (k) {
+      if (!F[k]) { llega(k, { ok: false, error: "sin función" }); return null; }
+      var v = H.d[k] ? H.v[k] : "";
+      return Promise.resolve(k === "areas" ? F[k].call(A) : F[k].call(A, v)).then(function (r) { llega(k, r); }, function () { llega(k, null, true); });
+    }));
+  }
   function cargar() {
     var A = w.ALMA; if (!A || !A.hasApi || !A.hasApi() || H.pide) return H.pide;
-    var uno = function (f) { return f ? Promise.resolve(f()).then(function (r) { return r && r.ok ? r : null; }, function () { return null; }) : Promise.resolve(null); };
-    H.pide = Promise.all([uno(A.pendientes), uno(A.notificaciones), uno(A.areas)]).then(function (r) {
-      H.pide = null; H.t = Date.now();
-      H.datos = { pend: r[0], noti: r[1], areas: r[2] };
-      pintarTodo(); return H.datos;
-    });
+    var vh = function (k) { return H.d[k] ? H.v[k] || "" : ""; }, p;
+    if (A.inicio) {
+      p = Promise.resolve(A.inicio({ areas: "resumen", vp: vh("pend"), vn: vh("noti"), va: vh("areas") })).then(function (r) {
+        if (!(r && r.ok && (r.pend || r.noti || r.areas))) return sueltas(A);
+        llega("pend", r.pend); llega("noti", r.noti); llega("areas", r.areas);
+      }, function () { return sueltas(A); });
+    } else p = sueltas(A);
+    H.pide = p.then(function () { H.pide = null; H.t = Date.now(); return H.d; }, function () { H.pide = null; H.t = Date.now(); return H.d; });
     return H.pide;
   }
 
-  /* ── Las tarjetas (las mismas del reposo del Bento vivo) ── */
-  function lista(k, items, vacio) {
-    var c = el("div", "hb-t"), kf = el("div", "hb-kf"); kf.appendChild(el("small", "hb-k", k)); c.appendChild(kf);
-    if (!items.length) { c.appendChild(el("b", "hb-v hb-nada", vacio)); return c; }
-    c.appendChild(el("b", "hb-v", String(items.length)));
-    var u = el("ul", "hb-l"); items.slice(0, 4).forEach(function (x) { var li = el("li"); if (x.b) li.appendChild(el("b", "", x.b)); li.appendChild(el("span", "", x.t)); u.appendChild(li); });
-    if (items.length > 4) u.appendChild(el("li", "mas", "y " + (items.length - 4) + " más"));
-    c.appendChild(u); return c;
-  }
-  function familia(f) {
-    var c = el("div", "hb-t"), kf = el("div", "hb-kf"); kf.appendChild(el("small", "hb-k", "Familia · hoy")); c.appendChild(kf);
-    var u = el("ul", "hb-l"), fila = function (b, t) { if (!t) return; var li = el("li"); li.appendChild(el("b", "", b)); li.appendChild(el("span", "", t)); u.appendChild(li); };
-    if (f.finde) fila("Hoy", "Fin de semana en familia");
-    else { fila("Lleva", f.lleva); fila("En casa", f.casa); fila("Tarde", f.tarde); }
-    if (u.children.length) c.appendChild(u);
-    if (f.frase) c.appendChild(el("q", "hb-frase", f.frase));
-    if (/^https:\/\//.test(String(f.url || ""))) boton(c, "Familia hoy: abrir The Gentle Stoic Parent", function () { abrirFuera(f.url); });
-    return c;
-  }
-  /* Las piezas en su orden (Necesita tu sí, Tu agenda, Familia, Avisos, Tus áreas). null si no hay nada que mostrar. */
-  function piezas() {
-    var x = H.datos; if (!x) return null;
-    var info = [], areas = (x.areas && x.areas.areas) || [], nombreArea = {};
-    areas.forEach(function (a) { nombreArea[a.k] = a.n; });
-    if (x.pend) {
-      var at = [].concat(x.pend.atencion || []);
-      info.push(boton(lista("Necesita tu sí", at.map(function (p) { return { t: p.titulo || p.resumen || "", b: nombreArea[p.area] || "" }; }), "Todo al día"), "Necesita tu sí: abrir Pendientes", function () { irA(INICIO_ALMA); }));
-    }
-    var vida = (x.areas && x.areas.vida) || {};
-    if (vida.agenda && vida.agenda.eventos) {
-      var ahora = Date.now(), ev = vida.agenda.eventos.filter(function (e) { var f = Date.parse(e.fin || ""); return !f || f > ahora; });
-      info.push(lista("Tu agenda", ev.map(function (e) { return { b: (e.dia === "mañana" ? "Mañana" : "Hoy") + (e.h ? " " + e.h : ""), t: e.t || "" }; }), "Agenda libre"));
-    }
-    if (vida.familia && (vida.familia.lleva || vida.familia.frase || vida.familia.finde)) info.push(familia(vida.familia));
-    if (x.noti) {
-      var nl = [].concat(x.noti.items || x.noti.lista || []), av = lista("Avisos", nl.map(function (n) { return { t: n.titulo || n.texto || "" }; }), "Sin avisos nuevos");
-      av.classList.add("hb-ancho-solo"); info.push(boton(av, "Avisos: abrir Notificaciones", function () { irA(INICIO_ALMA); }));
-    }
-    if (areas.length) {
-      var c = el("div", "hb-t hb-ancho-solo"); c.appendChild(el("small", "hb-k", "Tus áreas"));
-      var u = el("ul", "hb-ar"); areas.slice(0, 6).forEach(function (a) { var li = el("li"); li.appendChild(el("span", "", a.n || "")); li.appendChild(el("b", "", String((a.proyectos || []).length))); u.appendChild(li); });
-      c.appendChild(u); info.push(boton(c, "Tus áreas: abrir las esferas de Alma", function () { irA(INICIO_ALMA); }));
-    }
-    return info.length ? info : null;
-  }
-  /* La imagen de hoy (siempre 1 imagen, nunca un cuadro vacío) y las tarjetas en la cuadrícula. En la pantalla ancha la
-     imagen ocupa 2 × 2 y las tarjetas 2 columnas cada una; si el último renglón queda cojo, la última se estira. */
+  /* ── El inicio: la banda debajo del saludo ── */
+  function montar(raiz) { if (!raiz) return; pintar(); if (H.banda && H.banda.parentNode !== raiz) raiz.appendChild(H.banda); }
+
+  /* ── Pantalla de reposo: solo con lo fresco ── */
   function cuadricula() {
-    var info = piezas(); if (!info) return null;
-    var g = el("div", "hb-g"), f = el("div", "hb-t hb-foto"), i = el("img"); i.alt = ""; i.decoding = "async"; i.src = HOY; f.appendChild(i);
-    var p = el("div", "hb-pie"); p.appendChild(el("b", "", fechaLarga(new Date()))); p.appendChild(el("small", "", "Spacio AM · hoy")); f.appendChild(p);
-    g.appendChild(f); info.forEach(function (c) { g.appendChild(c); });
-    /* la imagen ocupa 2 renglones a la derecha de las 2 primeras; después van de a 2 por renglón */
+    var info = []; ORDEN.forEach(function (k) { var vi = vistaFresca(k); if (vi) info.push(construir({ k: k, modo: "fresco", vi: vi })); });
+    if (!info.length) return null;
+    var g = bandaNueva().firstChild; info.forEach(function (c) { g.appendChild(c); });
     if (info.length > 2 && (info.length - 2) % 2 === 1) info[info.length - 1].classList.add("ancha");
-    if (info.length < 2) f.classList.add("hb-baja");   // con una sola tarjeta la imagen no deja un hueco debajo
+    if (info.length < 2) g.firstChild.classList.add("hb-baja");
     return g;
   }
-
-  /* ── El inicio: la banda debajo del saludo ── */
-  function montar(raiz) {
-    if (!raiz) return; estilo();
-    var g = cuadricula();
-    if (!g) { raiz.innerHTML = ""; raiz.setAttribute("data-hb", H.firma); return; }
-    var c = el("section", "hb"); c.setAttribute("aria-label", "Tu día"); c.appendChild(g);
-    raiz.innerHTML = ""; raiz.appendChild(c); raiz.setAttribute("data-hb", H.firma);
-  }
-  function pintarTodo() {
-    H.firma = String(H.t);
-    var r = d.getElementById("hub-bento"); if (r) montar(r);
-    if (H.rep) pintarReposo();
-  }
-
-  /* ── Pantalla de reposo ── */
   function ancha() { var W = d.documentElement.clientWidth || w.innerWidth, Hh = (w.visualViewport && w.visualViewport.height) || w.innerHeight; return W >= 900 && Hh >= 600; }
   function puedeReposar() {
-    var r = d.getElementById("hub-bento");
+    var r = hubBento();
     if (!r || !r.firstChild || !r.offsetParent || !ancha() || d.visibilityState === "hidden") return false;
     if (d.querySelector("#sa-nav-root .san-ov.on")) return false;   // Alma abierta (llamada o chat)
     var a = d.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || (a && a.isContentEditable)) return false;
@@ -221,14 +427,25 @@
   }
   ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "click"].forEach(function (t) { d.addEventListener(t, uso, { capture: true, passive: t !== "pointerdown" && t !== "click" && t !== "keydown" }); });
 
-  /* El inicio del Hub se dibuja con React (index.html): cuando vuelve a la vista, #hub-bento llega vacío y se pinta otra vez. */
+  /* ── Arranque: la copia (o el esqueleto) en este mismo instante; los datos apenas existe ALMA (js/alma-client.js, que
+     carga después de este archivo): sin reloj de por medio. ── */
+  H.copia = copiaLeer();
+  if (d.getElementById("sa-casc-bento") || hubBento()) pintar();
+  var casc = d.getElementById("sa-casc"); if (casc && casc.getAttribute("data-listo")) casc.hidden = false;   // el cascarón sale ya con su banda
+  function arrancar() { if (d.getElementById("sa-casc-bento") || hubBento()) { pintar(); cargar(); } }
+  if (w.ALMA) arrancar(); else d.addEventListener("DOMContentLoaded", arrancar);
+  /* React dibuja (y vuelve a dibujar) el inicio: #hub-bento llega vacío y la banda se muda en el mismo cuadro. */
+  try { new MutationObserver(enganchar).observe(d.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  /* Cada 5 min con la pantalla a la vista, y el reposo. */
   setInterval(function () {
-    var r = d.getElementById("hub-bento");
-    if (r && (!H.datos || Date.now() - H.t > DATOS_MS) && d.visibilityState !== "hidden") cargar();
-    if (r && H.datos && r.getAttribute("data-hb") !== H.firma) montar(r);
+    var r = hubBento();
+    var viejo = H.t && Date.now() - H.t > (H.falla.pend || H.falla.noti || H.falla.areas ? 30000 : DATOS_MS);   // sin red: otra vez a los 30 s
+    if (r && viejo && d.visibilityState !== "hidden") cargar();
     if (H.rep) { reloj(); if (!r || !r.offsetParent) reposo(false); }
     else if (Date.now() - H.ultimo > REPOSO_MS && puedeReposar()) reposo(true);
   }, 1000);
 
-  w.HubBento = { montar: montar, reposo: reposo, datos: function () { return H.datos; }, cargar: cargar, _poner: function (x) { H.datos = x; H.t = Date.now(); pintarTodo(); } };
+  w.HubBento = { montar: montar, reposo: reposo, datos: function () { return H.d; }, cargar: cargar,
+    _poner: function (x) { H.d = { pend: x.pend, noti: x.noti, areas: x.areas }; H.t = Date.now(); pintar(); },
+    _prueba: { copiaArmar: copiaArmar, copiaLeer: copiaLeer, copiaClave: copiaClave, vistaFresca: vistaFresca, estadoDe: estadoDe, H: H } };
 })(window, document);

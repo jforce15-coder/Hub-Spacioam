@@ -1688,7 +1688,7 @@
 </div>
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
-<script src="../js/alma-client.js?v=2026-11-27-a2ui"></script>
+<script src="../js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
 <script src="../js/alma-voz.js?v=2026-11-26-roca"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-nav.js?v=2026-11-27-a2ui"></script>
@@ -1754,13 +1754,29 @@ window.SAPulso = {
   /* «¿Cambió algo?» (cupo, 24-nov-2026; apps-script/pendcache.js): se manda la huella de lo último que llegó y, si nada
      cambió, el Hub contesta solo { igual: true }: se devuelve lo que ya está, marcado igual (sa-nav no repinta y espacia). */
   var HUELLA = { pend: { v: "", r: null }, noti: { v: "", r: null } };
+  /* El inicio en UNA llamada (apps-script/inicio.js, 27-nov-2026): la primera vez, áreas, pendientes y notificaciones llegan
+     juntos en «inicio» (antes eran 3 llamadas y cada una pagaba el arranque del Apps Script); después cada uno se actualiza
+     solo, con su huella. Si el Apps Script todavía no tiene «inicio», cada uno se pide suelto como antes. */
+  var INI = { p: null, usado: {} };
+  function inicioJunto(que) {
+    if (INI.usado[que] || !window.ALMA || !ALMA.inicio) return null;
+    INI.usado[que] = 1;
+    if (!INI.p) INI.p = Promise.resolve(ALMA.inicio({ areas: "todo" })).then(function (r) { return r && r.ok && (r.pend || r.noti || r.areas) ? r : null; }, function () { return null; });
+    return INI.p.then(function (r) { return r ? r[que] || null : null; });
+  }
+  /* Nunca dos pedidos iguales a la vez: sa-nav pide Pendientes y Notificaciones al armar su capa y otra vez al recibir la
+     configuración (antes salían dos de cada uno); el segundo usa el que ya va en camino. */
+  var VUELA = {};
   function conHuella(que, pedir) {
-    var h = HUELLA[que];
-    return pedir(h.r ? h.v : "").then(function (r) {
+    if (VUELA[que]) return VUELA[que];
+    var h = HUELLA[que], j = inicioJunto(que);
+    var p = (j ? j.then(function (x) { return x || pedir(h.r ? h.v : ""); }) : pedir(h.r ? h.v : "")).then(function (r) {
+      VUELA[que] = null;
       if (r && r.ok && r.igual && h.r) return Object.assign({}, h.r, { igual: true });
       if (r && r.ok && r.v) { h.v = r.v; h.r = r; } else if (r && r.ok) { h.v = ""; h.r = null; }
       return fotoGuardar(que, r);
-    });
+    }, function (e) { VUELA[que] = null; throw e; });
+    return (VUELA[que] = p);
   }
   function conVoz(nombre) {
     var v = NATIVA ? vozNativa() : window.SAAlmaVoz;
@@ -1816,7 +1832,9 @@ window.SAPulso = {
   var AR = { datos: null, area: null, abierta: false, cargando: null };
   function areasCargar() {
     if (!window.ALMA || !ALMA.areas) return Promise.resolve(null);
-    return AR.cargando || (AR.cargando = ALMA.areas().then(function (r) { AR.cargando = null; if (r && r.ok) { areasAplicar(r); fotoGuardar("areas", r); if (AR.abierta) areasPintar(); } else orbitaDesarmar(); return r; }, function () { AR.cargando = null; orbitaDesarmar(); return null; }));
+    if (AR.cargando) return AR.cargando;
+    var junto = inicioJunto("areas");   // la primera vez llegan con pendientes y notificaciones (una sola llamada)
+    return (AR.cargando = (junto ? junto.then(function (x) { return x || ALMA.areas(); }) : ALMA.areas()).then(function (r) { AR.cargando = null; if (r && r.ok) { areasAplicar(r); fotoGuardar("areas", r); if (AR.abierta) areasPintar(); } else orbitaDesarmar(); return r; }, function () { AR.cargando = null; orbitaDesarmar(); return null; }));
   }
   /* Las 6 áreas son fijas (apps-script/areas.js): si Juan toca a Alma antes de que lleguen los datos, las esferas salen
      igual con estos nombres y los datos frescos se aplican por detrás. Si el Hub dice que no eres el administrador, se quitan. */

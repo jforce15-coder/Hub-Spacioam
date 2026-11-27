@@ -3129,7 +3129,26 @@ window.SAPulso = {
     var b = $("b-mudo"), c = document.querySelector('.san-ob[data-a="chat"]'), r = c && c.getBoundingClientRect();
     var se = !(CONF.activa || ESC.escuchando || MUDO.on) || !r || !r.width || +getComputedStyle(c).opacity < .5 || getComputedStyle(c).visibility === "hidden";
     b.style.visibility = se ? "hidden" : ""; if (se) return;
-    b.style.left = Math.max(16, r.left - 30 - 40) + "px"; b.style.top = (r.top + r.height / 2 - 20 + 10) + "px";
+    var fila = [], obst = [];
+    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var q = o.getBoundingClientRect(); if (q.width && getComputedStyle(o).display !== "none") fila.push(q); });
+    [".pob.contador .pob-n.on", "#sa-nav-root .san-rock"].forEach(function (s) { var o = document.querySelector(s), q = o && o.getBoundingClientRect(); if (q && q.width) obst.push(q); });
+    var x = mudoLugar(r, fila, innerWidth, obst);
+    b.style.left = Math.round(x[0]) + "px"; b.style.top = Math.round(x[1]) + "px";
+  }
+  /* Dónde va el Silencio (Juan, 27-nov-2026: «el botón de silenciar queda encimado sobre otro círculo abajo a la izquierda:
+     dos botones sobrepuestos»). En la llamada «Chat» y «Terminar» se pegan al borde izquierdo y el Silencio, que siempre va a
+     la izquierda de «Chat», no cabía: quedaba en 16 px, encima de «Chat». Ahora: a la izquierda de «Chat» si cabe (como
+     siempre); si no, a la derecha del último botón de abajo; si tampoco cabe sin tapar la píldora «en curso» ni la roca, arriba
+     de «Chat». Nunca encima de otro botón. Pura (rects → [x, y]); check: .github/botones-abajo.js. */
+  function mudoLugar(c, fila, W, obst) {
+    var T = 40, M = 16, G = 30, y = c.top + c.height / 2 - T / 2 + 10, todo = (fila || []).concat(obst || []);
+    var choca = function (x, yy) {
+      return todo.some(function (o) { return o && o.right > o.left && x - 6 < o.right && x + T + 6 > o.left && yy - 6 < o.bottom && yy + T + 6 > o.top; });
+    };
+    var x = c.left - G - T; if (x >= M && !choca(x, y)) return [x, y];
+    var der = c.right; (fila || []).forEach(function (o) { if (o.right > der) der = o.right; });
+    x = der + G; if (x + T <= W - M && !choca(x, y)) return [x, y];
+    return [Math.max(M, c.left + (c.width - T) / 2), c.top - T - 34];
   }
   function mudoPintar() {
     var b = $("b-mudo"); b.classList.toggle("silencio", MUDO.on); b.setAttribute("aria-pressed", MUDO.on ? "true" : "false");

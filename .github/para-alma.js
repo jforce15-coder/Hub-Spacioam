@@ -17,6 +17,10 @@
       va la otra; si rechaza las dos, el aviso de GitHub recibe el texto limpio una sola vez («pendiente») y, cuando el
       workflow confirma («avisado»), queda listo sin repetir nada; el workflow tiene permiso para comentar; el candado
       de la pasada no se suelta; y el robot ve el estado sin textos.
+   10. una instrucción que solo se respondió no deja un tema abierto;
+   11. (27-nov-2026, #1123: la respuesta copió el inicio del WhatsApp enviado, con el nombre completo de un huésped) cada
+      envío se cuenta solo con canal, a quién por su rol y estado de Meta, nunca con su texto, y el comentario entero sale
+      sin nombres de huéspedes conocidos, teléfonos ni correos (los nombres de propiedades sí quedan).
    node .github/para-alma.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -71,7 +75,7 @@ function caja(o) {
     opAgente_: (adm, pedido, canal, fotos, previos) => {
       agentes.push({ adm, pedido, canal });
       if (o.agenteFalla) throw new Error('Anthropic respondió 529 (sobrecargado)');
-      return o.agente ? o.agente(pedido) : { respuesta: 'Listo, quedó programado para hoy a las 9:00 a Recepción Brunelo.', hechas: [{ tipo: 'programado', resumen: 'Programado · Recepción Brunelo · jueves 12 de noviembre, 09:00 (hora de Guatemala)', id: 'wp1731420000123' }] };
+      return o.agente ? o.agente(pedido) : { respuesta: 'Listo, quedó programado para hoy a las 9:00 a Recepción Brunelo.', hechas: [{ tipo: 'programado', rol: 'recepción', nombre: 'Recepción Brunelo', cuando: 'jueves 12 de noviembre, 09:00 (hora de Guatemala)', resumen: 'Programado · Recepción Brunelo · jueves 12 de noviembre, 09:00 (hora de Guatemala)', id: 'wp1731420000123' }] };
     },
     chatTurnoCerrar_: (adm, ids, texto, ag, op) => { agentes[agentes.length - 1].cierre = op; const t = o.tema ? o.tema(ahora) : null; if (t) temas[t.id] = t; return { texto: ag.respuesta, clas: { tema: t ? t.id : '' } }; },
     temaLeer_: id => temas[id] || null, temaCerrar_: (t, r) => { t.estado = 'cerrado'; t.resultado = r; cerrados.push(t.id); return { ok: true }; },
@@ -276,5 +280,33 @@ for (const [n, body, por] of [[540, 'Programa un mensaje a Brunelo', 'no trae un
 { const c = caja({ issues: () => [issue(583)], agente: () => ({ respuesta: '¿A qué hora lo programo?', hechas: [] }), tema: ahora => ({ id: 'tmNuevo', creado: ahora, estado: 'abierto', espera: 'juan' }) });
   c.pasada(0);
   ok(c.cerrados.length === 0, 'si quedó esperando algo, el tema sigue abierto'); }
+
+/* ── 11 ── #1123: lo que envió no sale en el issue, ni los nombres. Todo lo de aquí es INVENTADO. */
+{ const TXT = 'Hola Gabriel, Juan me confirmó que tú le llevas hoy a Zacarías Inventadoz (INVENTADO) a Ignacio 1104. Su número es +502 5555 0199 y su correo zacarias.inventado@ejemplo.com.';
+  const c = caja({ issues: () => [issue(590, { body: cuerpo({ instruccion: 'Escríbele al chofer que lleve hoy al huésped de Ignacio 1104.', responder_a: 'chat' }) })],
+    agente: () => ({ respuesta: 'Listo, le escribí a Gabriel Inventado (INVENTADO): «' + TXT + '». A Zacarías le llega su código mañana.',
+      hechas: [{ tipo: 'mensaje', canal: 'whatsapp', rol: 'chofer', tel: '50255550188', nombre: 'Gabriel Inventado', propiedad: 'Ignacio 1104', entrega: 'entregado', resumen: 'WhatsApp a Gabriel Inventado · entregado · ' + TXT.slice(0, 80) },
+        { tipo: 'mensaje', canal: 'plataforma', rol: 'huésped', huesped: 'Zacarías Inventadoz', unidad: 'Ignacio 1104', resumen: 'Mensaje al huésped (plataforma) · Zacarías Inventadoz, Ignacio 1104 · ' + TXT.slice(0, 80) }] }) });
+  c.ctx.hojaInbox_ = () => ({ getLastRow: () => 3, getRange: (f, col, n, m) => ({ getValues: () => [['conv1', 'HM1', 'Úrsula Ficticia', '', 'Narama 623'], ['conv2', 'HM2', 'Zacarías Inventadoz', '', 'Ignacio 1104']].map(v => v.slice(0, m)) }) });
+  c.ctx.INBOX_CAB_ = ['conv_id', 'codigo', 'huesped', 'foto', 'propiedad'];
+  c.pasada(0);
+  const com = c.comentarios()[0] || '';
+  ok(!/Gabriel|Zacar[ií]as|Inventado|5555|zacarias|@ejemplo|Juan me confirmó|le llevas hoy/.test(com), 'el comentario no trae el texto enviado, nombres (INVENTADOS), teléfonos ni correos: ' + JSON.stringify(com));
+  ok(/· WhatsApp a una persona del equipo · entregado/.test(com) && /· Mensaje por la plataforma al huésped de Ignacio 1104/.test(com), 'cada envío va con canal, a quién por su rol y estado de Meta');
+  ok(/Ignacio 1104/.test(com) && /\[nombre\]/.test(com), 'el nombre de la propiedad se queda («Ignacio» no es una persona) y los nombres salen como [nombre]');
+  ok(c.chat.length === 1 && /Gabriel Inventado/.test(JSON.stringify(c.chat[0].hechas)), 'el chat de Juan (privado) sí guarda el detalle completo');
+  ok(c.agentes.length === 1, 'no cambia qué hace Alma: una sola ejecución'); }
+{ // Un huésped de la bandeja que Alma nombra solo en su respuesta, sin acciones: también se tapa al publicar.
+  const c = caja({ issues: () => [issue(591, { body: cuerpo({ instruccion: 'Dime quién llega hoy a Narama 623.', responder_a: 'chat' }) })], agente: () => ({ respuesta: 'Hoy llega Úrsula Ficticia (INVENTADO) a Narama 623; úrsula ficticia viene con Ursula.', hechas: [] }) });
+  c.ctx.hojaInbox_ = () => ({ getLastRow: () => 2, getRange: (f, col, n, m) => ({ getValues: () => [['conv1', 'HM1', 'Úrsula Ficticia', '', 'Narama 623']].map(v => v.slice(0, m)) }) });
+  c.ctx.INBOX_CAB_ = ['conv_id', 'codigo', 'huesped', 'foto', 'propiedad'];
+  c.pasada(0);
+  const com = c.comentarios()[0] || '';
+  ok(!/Úrsula|úrsula|Ficticia|ficticia/.test(com) && /Narama 623/.test(com) && /Ursula/.test(com), 'un huésped de la bandeja nombrado en la respuesta sale como [nombre] (nombre completo sin importar mayúsculas; otra palabra parecida queda): ' + JSON.stringify(com)); }
+{ // Diseño: la línea pública de una acción nunca lee su resumen.
+  const src = sacar(leer('paraalma.js'), 'paraAlmaHechaPublica_') + sacar(leer('paraalma.js'), 'paraAlmaQuien_');
+  ok(!/resumen|texto/.test(src), 'paraAlmaHechaPublica_ no lee el resumen ni el texto de la acción');
+  const ej = sacar(leer('paraalma.js'), 'paraAlmaEjecutar_');
+  ok(/hechas\.map\(paraAlmaHechaPublica_\)/.test(ej) && /texto = paraAlmaPublico_\(texto, nombres\)/.test(ej), 'el comentario se arma con paraAlmaHechaPublica_ y pasa por el limpiador con los nombres del turno'); }
 
 process.exit(fallo);

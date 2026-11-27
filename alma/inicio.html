@@ -1691,8 +1691,8 @@
 <script src="../js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
 <script src="../js/alma-voz.js?v=2026-11-26-roca"></script>
 <script src="../ds/movimiento.js"></script>
-<script src="../js/sa-copia.js?v=2026-11-27-seguridad"></script>
-<script src="../js/sa-nav.js?v=2026-11-27-seguridad"></script>
+<script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
+<script src="../js/sa-nav.js?v=2026-11-27-copias"></script>
 <script src="../js/sa-prueba.js?v=2026-11-26-fallo"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
@@ -1748,13 +1748,13 @@ window.SAPulso = {
      Sin ese archivo no se guarda nada. La versión 2 deja atrás las fotos completas de antes. */
   var FOTO_V = "sa_foto:alma:2:";
   function fotoClave(que) { var yo = sesion(), pp = yo.p || {}; var e = pp.email || yo.e || ""; return e ? FOTO_V + que + ":" + e : ""; }
-  function fotoLeer(que) { try { var k = fotoClave(que), f = k && JSON.parse(localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < 864e5 && f.datos ? f : null; } catch (e) { return null; } }
-  function fotoGuardar(que, r) { if (!r || !r.ok) return r; try { var k = fotoClave(que), c = window.SACopia && SACopia[que] ? SACopia[que](r) : null; if (k && c) localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: c })); } catch (e) {} return r; }
+  function fotoLeer(que) { var k = fotoClave(que); return k && window.SACopia ? SACopia.leer(k) : null; }
+  function fotoGuardar(que, r) { if (!r || !r.ok) return r; var k = fotoClave(que); if (k && window.SACopia) SACopia.guardar(k, que, r); return r; }   // SACopia.guardar: la lista cerrada y la única puerta
   /* Una foto de Pendientes sin nada (la última vez estaba todo al día) no se usa: escondería el botón hasta que llegue
      lo fresco (3–6 s del Apps Script) aunque ahora sí haya algo. Sin foto, el botón sale de una vez y el número llega después. */
   function fotoConAlgo(f) { var x = f && f.datos; return x && [].concat(x.atencion || [], x.leer || [], x.listo || [], x.lista || []).length ? f : null; }
   function fotoBorrar() { try { SASesion.borrarCopias(); } catch (e) {} }   // las de Alma y las del Hub (js/sa-sesion.js)
-  try { Object.keys(localStorage).forEach(function (k) { if (/^sa_foto:alma:1:(areas|pend|noti):/.test(k)) localStorage.removeItem(k); }); } catch (e) {}   // las completas de antes
+  try { Object.keys(localStorage).forEach(function (k) { if (/^sa_foto:alma:1:(areas|pend|noti|viajes|personalidad):/.test(k)) localStorage.removeItem(k); }); } catch (e) {}   // las completas de antes
   /* «¿Cambió algo?» (cupo, 24-nov-2026; apps-script/pendcache.js): se manda la huella de lo último que llegó y, si nada
      cambió, el Hub contesta solo { igual: true }: se devuelve lo que ya está, marcado igual (sa-nav no repinta y espacia). */
   var HUELLA = { pend: { v: "", r: null }, noti: { v: "", r: null } };
@@ -3535,9 +3535,11 @@ window.SAPulso = {
 <script>
 /* ── Botón del avión y «Tu viaje» (issue #376, apps-script/viajes.js) ─────────────────────────────────────────────
    Bloque aparte a propósito: no toca el arranque de Pendientes ni el de las áreas. Se enciende solo cuando hay sesión.
-   · La foto del viaje (sa_foto:alma:viajes:<correo>, se borra al cerrar sesión con las demás) hace que el botón aparezca
+   · La foto del viaje (sa_foto:alma:2:viajes:<correo>, se borra al cerrar sesión con las demás) hace que el botón aparezca
      al instante; la fresca llega por detrás (el servidor revisa el correo como mucho cada 30 min; «Actualizar», cada minuto).
-     La foto no lleva el pase de abordar: solo el itinerario y la confirmación (sirve sin señal en el aeropuerto).
+     La foto pasa por la lista cerrada SACopia.viajes (js/sa-copia.js): solo el itinerario (vuelos, aeropuertos, horas,
+     puerta y asiento); ni la confirmación, ni el pasajero, ni los pases de abordar. Sin hora de llegada dice «Del teléfono
+     · actualizando…» hasta que llega la fresca.
    · Todo lo que depende de la hora se decide aquí con el reloj del teléfono: el próximo tramo, si el check-in ya abrió y
      la vista centrada (2 h antes de salir hasta aterrizar). Las horas se muestran en la hora local de cada aeropuerto. */
 (function () {
@@ -3553,9 +3555,9 @@ window.SAPulso = {
       var j = JSON.parse(decodeURIComponent(escape(atob(c + "===".slice((c.length + 3) % 4))))) || {}; return (j.p && j.p.email) || j.e || "";
     } catch (e) { return ""; }
   }
-  function fotoK() { var e = yo(); return e ? "sa_foto:alma:1:viajes:" + e : ""; }
-  function fotoLeer() { try { var k = fotoK(), f = k && JSON.parse(localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f.datos : null; } catch (e) { return null; } }
-  function fotoGuardar(r) { try { var k = fotoK(); if (k) localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: r })); } catch (e) {} }
+  function fotoK() { var e = yo(); return e ? "sa_foto:alma:2:viajes:" + e : ""; }
+  function fotoLeer() { var k = fotoK(), f = k && window.SACopia ? SACopia.leer(k) : null; return f ? f.datos : null; }
+  function fotoGuardar(r) { var k = fotoK(); if (k && window.SACopia) SACopia.guardar(k, "viajes", r); }
   /* El Hub, con la misma sesión y destino que usa ALMA (alma-client.js), sin tocar ese archivo. */
   function hub(accion, extra) {
     var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;
@@ -3890,9 +3892,9 @@ window.SAPulso = {
     } catch (e) { return {}; }
   }
   function principal() { var a = perfil().apps || {}; return Object.keys(a).some(function (k) { return a[k] === "admin_principal"; }); }
-  function fotoK() { var e = perfil().email; return e ? "sa_foto:alma:1:personalidad:" + e : ""; }   // se borra al cerrar sesión con las demás fotos
-  function fotoLeer() { try { var k = fotoK(), f = k && JSON.parse(localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < 864e5 ? f.datos : null; } catch (e) { return null; } }
-  function fotoGuardar(r) { try { var k = fotoK(); if (k) localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: r })); } catch (e) {} }
+  function fotoK() { var e = perfil().email; return e ? "sa_foto:alma:2:personalidad:" + e : ""; }   // se borra al cerrar sesión con las demás fotos
+  function fotoLeer() { var k = fotoK(), f = k && window.SACopia ? SACopia.leer(k) : null; return f ? f.datos : null; }   // la lista cerrada SACopia.personalidad: solo números y el modo
+  function fotoGuardar(r) { var k = fotoK(); if (k && window.SACopia) SACopia.guardar(k, "personalidad", r); }
   /* El Hub, con la misma sesión y destino que usa ALMA (alma-client.js), sin tocar ese archivo. */
   function hub(accion, extra) {
     var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;

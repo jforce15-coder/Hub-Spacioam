@@ -103,7 +103,7 @@ ok(/else if \(a === "apps" && multi\(\)\) openFan\("apps"\);/.test(dbl), '2 · e
 ok(/else if \(a === "conv"\) convAbrir\(\);/.test(dbl) && /if \(CV\.on\) \{ convCerrar\(\); return; \}/.test(dbl) && /if \(CV\.on\) \{ convCerrar\(\); return; \}/.test(single), '2b · el doble toque en las conversaciones abre su abanico; un toque o doble toque lo cierra');
 ok((NAV.match(/(?<!function )convAbrir\(\)/g) || []).length === 1, '2b · convAbrir solo lo llama onDouble (lo decide saNavDoble)');
 const cvA = (NAV.match(/function convAbrir\(\) \{[\s\S]*?\n  \}/) || [''])[0];
-ok(/op: "relevantes"/.test(cvA) && /openFan\("apps"\)/.test(cvA) && /sa_conv_relev/.test(cvA), '2b · convAbrir pide «relevantes», guarda lo último y, sin datos ni permiso, abre las apps');
+ok(/op: "relevantes"/.test(cvA) && /openFan\("apps"\)/.test(cvA) && /SACopia\.guardar\(k, "conv", r\)/.test(cvA), '2b · convAbrir pide «relevantes», guarda lo último y, sin datos ni permiso, abre las apps');
 ok(/cv-apps[\s\S]{0,120}openFan\("apps"\)/.test(NAV) && /Todas las conversaciones →/.test(NAV) && /conversaciones\.html\?vista=todas/.test(NAV), '2b · el abanico trae «Todas las conversaciones →» (vista B) y «Apps»');
 ok((NAV.match(/(?<!function )goHub\(\)/g) || []).length === 1 && !/function goHome\(/.test(NAV), '2 · goHub solo lo llama onDouble (ningún otro camino al Hub)');
 ok(/function setCoreLbl\(\) \{[\s\S]{0,200}saNavToque\(/.test(NAV), '2 · las etiquetas del centro salen de saNavToque (dicen lo que va a pasar)');

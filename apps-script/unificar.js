@@ -7,8 +7,8 @@
    Ahora todo pedido de Juan que no trae microproyecto pasa por microUnificar_ antes de abrir uno, con la misma dinámica
    de los temas de la conversación (temas.js): cada mensaje va a un tema, venga del canal que venga. En orden:
      1. Reintento: casi las mismas palabras que el pedido original de un microproyecto abierto.
-     2. El tema del turno: si Alma ya eligió con certeza el tema de la conversación (anillo, tarjeta, cita, nombre o
-        Jev) y ese tema tiene un microproyecto abierto, va ahí.
+     2. El tema del turno: si Alma ya eligió con certeza el tema de la conversación (anillo, tarjeta, cita, nombre, Jev
+        o el archivo que siguió a su instrucción) y ese tema tiene un microproyecto abierto, va ahí.
      3. Palabras en común con un microproyecto abierto (microElegir_, la regla de siempre; solo si es seguro).
      4. Jev (rapido.js), el mismo clasificador de los temas, con los microproyectos abiertos; solo con confianza alta.
    Si nada coincide, es uno nuevo. Nunca une lo que Juan dijo que es nuevo («Es nuevo», «es otro»).
@@ -19,7 +19,7 @@ var UNIF_REINTENTO_H_ = 3;      // lo mismo dicho otra vez mientras Claude traba
 var UNIF_PARECIDO_ = 0.6;       // parte de las palabras del pedido más corto que también están en el otro
 var UNIF_COMUNES_MIN_ = 4;      // y al menos 4 palabras que cuentan en común (microPalabras_)
 var UNIF_JEV_MAX_ = 5;          // a Jev van los 5 microproyectos abiertos más recientes
-var UNIF_TEMA_POR_ = ['orbita', 'tarjeta', 'cita', 'nombre', 'jev', 'aclaracion'];   // el tema del turno se eligió con certeza
+var UNIF_TEMA_POR_ = ['orbita', 'tarjeta', 'cita', 'nombre', 'jev', 'aclaracion', 'seguido'];   // el tema del turno se eligió con certeza
 var UNIF_POR_ = { reintento: 'es el mismo pedido otra vez', tema: 'es el mismo tema de la conversación', palabras: 'habla de lo mismo', jev: 'habla de lo mismo' };
 var UNIF_CANAL_ = { whatsapp: 'WhatsApp', llamada: 'una llamada', app: 'la app de Alma', hub: 'el chat', calle: 'el Modo calle', segundo_plano: 'segundo plano', claudio: 'Hablar con Claudio' };
 

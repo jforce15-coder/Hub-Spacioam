@@ -391,6 +391,10 @@ jobs:
         # 24-nov: «Modo inicio» era lo que más gastaba (3 549 en 24 h): Pendientes y Notificaciones le preguntaban a GitHub por
         # cada microproyecto unido de la semana. Ahora Desarrollo se arma una vez por minuto, compartido, y la app manda su huella.
         run: node .github/cupo-inicio.js apps-script
+      - name: El inicio del Hub se siente instantáneo, la banda pide al cargar y en una llamada, con lugar reservado y la copia de la última vez sin huéspedes (dobles)
+        # 27-nov-2026: Juan eligió C («se ve lo de la última vez apenas atenuado… hasta que llega lo nuevo»). En el teléfono la
+        # banda «Tu día» llegaba a los 7,5 s y empujaba ~620 px: esperaba el tic de un reloj y a la más lenta de 3 llamadas.
+        run: node .github/inicio-instantaneo.js apps-script
       - name: Cupo agotado, la voz lo dice claro, se pausa lo de fondo y lo contado queda como límite (dobles)
         # 17-nov (#737): Google cortó a las 15:26 y la app de Alma saludaba y colgaba en cada llamada (también desde el Modo Inicio).
         run: node .github/cupo-agotado.js apps-script

@@ -57,7 +57,7 @@
   }
   /* Cada llamada tiene tiempo máximo: en iPhone una petición cortada al pasar a segundo plano nunca responde
      y dejaba el hub sin actualizar hasta cerrarlo. */
-  var LENTAS = { pruebaTerminar: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
+  var LENTAS = { inicio: 1, pruebaTerminar: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
   var SALEN = { responder: 1, responderWa: 1 };
   function call(action, payload) {
     if (!CFG.url) return Promise.resolve({ ok: false, error: 'no_url' });
@@ -109,6 +109,8 @@
     accionHecha: function (id) { return call('accionHecha', { id: id }); },
     /* app de Alma: las 6 áreas de vida (Propósito, Relaciones…) con sus proyectos y conversaciones */
     areas: function () { return call('areas', {}); },
+    /* El inicio en UNA llamada (apps-script/inicio.js): { pend, noti, areas }. o = { areas: 'resumen' | 'todo', vp, vn, va } (las huellas que ya tiene) */
+    inicio: function (o) { return call('inicio', o || {}); },
     areaMover: function (clave, area) { return call('areaMover', { clave: clave, area: area }); },
     /* La foto del contacto sin reserva (#567 T4, fotoscontacto.js): { que: 'ver', claves } · { que: 'faltan' } · { que: 'subir', origen, fotos } · { que: 'quitar', tel } */
     fotosContacto: function (b) { return call('fotosContacto', b || {}); },

@@ -225,5 +225,6 @@ function areaMover_(ses, clave, area) {
   if (!/^(conv|pers|proy|alma):/.test(clave) || !(areaOk_(area) || cajonOk_(area))) return { ok: false, error: 'datos' };
   areasGuardar_(areasFilas_(), cajonOk_(area) ? { clave: clave, cajon: area, como: 'manual' } : { clave: clave, area: area, cajon: '-', como: 'manual' });
   try { CacheService.getScriptCache().remove(BANDEJA_ESFERA_CACHE_); } catch (e) {}   // la bandeja del Hub la pinta ya con su esfera nueva
+  pcSucio_();   // las áreas guardadas del inicio (inicio.js) ya no valen
   return { ok: true };
 }

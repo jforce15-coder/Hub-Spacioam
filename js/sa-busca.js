@@ -13,6 +13,11 @@
      cifras, nunca el formato. Con 8 o más cifras basta que coincidan las últimas 8 (con o sin «+», prefijo de país o
      «00»); con 4 a 7, que el número termine así. Se compara con los teléfonos de la conversación (tels) y con los
      números escritos dentro de los textos (un número entero, no cifras sueltas de fechas, montos o apartamentos).
+   SABusca.tsHoja(v) → la hora de una celda de la hoja en milisegundos, o 0 (guardia 27-nov-2026, #1105). La hoja la
+   entrega como texto de Guatemala: «2026-11-27 05:37», «2026-11-27 5:37:00» o «27/11/2026 5:37:00». Safari (el iPhone y
+   la app) no entiende esas formas con Date.parse ni con new Date(texto): la conversación quedaba con hora 0, fuera de
+   «Ver todo» y de la búsqueda. Es la ÚNICA regla para las horas que llegan de la hoja en el Hub, la Bandeja y
+   Conversaciones (index.html la usa como self.tsHoja); hay un check (.github/busqueda-telefono.js, paso 7).
    --------------------------------------------------------------------------- */
 (function (g) {
   "use strict";
@@ -54,7 +59,17 @@
     if (tels.some(function (t) { return mismoTel(qd, cifras(t)); })) return true;
     return textos.some(function (t) { return telsEnTexto(t).some(function (d) { return mismoTel(qd, d); }); });
   }
-  var api = { coincide: coincide, telDe: telDe, telsEnTexto: telsEnTexto, cifras: cifras };
+  function tsHoja(v) {
+    if (v instanceof Date) return v.getTime() || 0;
+    var n = typeof v === "number" ? v : 0; if (n) return n;
+    var t = String(v == null ? "" : v).trim(); if (!t) return 0;
+    var m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/) || null, d = null;
+    if (m) d = [+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] || 0)];
+    else if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/))) d = [+m[3], +m[2], +m[1], +m[4], +m[5], +(m[6] || 0)];
+    if (d) return Date.UTC(d[0], d[1] - 1, d[2], d[3] + 6, d[4], d[5]);   // Guatemala = UTC-6, sin horario de verano
+    var x = Date.parse(t); return isNaN(x) ? 0 : x;
+  }
+  var api = { coincide: coincide, telDe: telDe, telsEnTexto: telsEnTexto, cifras: cifras, tsHoja: tsHoja };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (g) g.SABusca = api;
 })(typeof window !== "undefined" ? window : this);

@@ -227,9 +227,11 @@ function bandejaPersonas_(q) {
     return bandejaPersonaDe_(g, { marcas: marcas, resueltas: resueltas, alma: bandejaEnviosAlma_(), decisiones: decisiones, auto: auto, ahora: ahora, hoy: hoy });
   }).filter(function (p) { return q.principal || (!p.personal && p.canales.indexOf('correo') < 0); });
   ps = bandejaOrdenar_(ps);
+  /* Momentos de la conversación (#1102 T4, momentos.js): lo que guardó la pasada de cada hora, sin IA al abrir. */
+  var momentos = []; try { momentos = momentosPoner_(ps); } catch (e) { console.error('momentosPoner_: ' + e); }
   var hoyP = ps.filter(function (p) { return p.convs.some(function (c) { return bandejaHoyGt_(c.desde, hoy); }); });
   var canalesHoy = {}; hoyP.forEach(function (p) { p.convs.forEach(function (c) { if (bandejaHoyGt_(c.desde, hoy)) canalesHoy[c.canal] = 1; }); });
-  return { ok: true, personas: ps.slice(0, 220), principal: !!q.principal, nombre: q.nombre,
+  return { ok: true, personas: ps.slice(0, 220), momentos: momentos, principal: !!q.principal, nombre: q.nombre,
     resumen: { personas_hoy: hoyP.length, canales_hoy: Object.keys(canalesHoy), respondio_alma: hoyP.filter(function (p) { return p.por_alma; }).length,
       te_tocan: ps.filter(function (p) { return p.carril === 'toca'; }).length, alma_lleva: ps.filter(function (p) { return p.carril === 'alma'; }).length,
       esperando: ps.filter(function (p) { return p.carril === 'espera'; }).length, listo: ps.filter(function (p) { return p.carril === 'listo'; }).length },
@@ -362,6 +364,10 @@ function bandejaApi_(ses, b) {
   var op = String(b.op || 'lista'), convs = (Array.isArray(b.convs) ? b.convs : [b.conv]).map(String).filter(function (c) { return c && bandejaPuede_(q, c); });
   switch (op) {
     case 'lista': return bandejaPersonas_(q);
+    case 'relevantes': return bandejaRelevantes_(q);   // el abanico del doble toque a la roca (#1102 T3, momentos.js)
+    case 'tema_deshacer':   // «Alma lo movió de A a B» → vuelve como estaba (#1102 T6, temasorden.js); solo el principal
+      if (!q.principal) return { ok: false, error: 'Solo el administrador principal.' };
+      return torDeshacer_(String(b.id || ''), q.nombre);
     case 'hilo': return bandejaHilo_(q, b.convs);
     case 'responder': return bandejaResponder_(q, ses, b);
     case 'decision': return bandejaDecision_(q, ses, b);
@@ -390,4 +396,17 @@ function bandejaApi_(ses, b) {
     }
   }
   return { ok: false, error: 'op' };
+}
+
+/* ── El abanico del doble toque (#1102 T3): las conversaciones relevantes de quien mira (momRelevantes_), con caché de
+   1 min por persona: el doble toque no espera a que se arme la bandeja cada vez. Sin IA. ── */
+function bandejaRelevantes_(q) {
+  var k = 'relev_' + String(q.adm.email).toLowerCase(), c = CacheService.getScriptCache();
+  try { var h = c.get(k); if (h) return JSON.parse(h); } catch (e) {}
+  var ps = bandejaPersonas_(q).personas || [], temas = [];
+  try { temas = chatTemasDelAdmin_(q.adm.email); } catch (e) { console.error('chatTemasDelAdmin_: ' + e); }
+  var hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), hoyMs = Date.parse(hoy + 'T06:00:00Z');   // 0:00 en Guatemala
+  var out = { ok: true, burbujas: momRelevantes_(ps, temas, hoyMs), ts: new Date().toISOString() };
+  try { c.put(k, JSON.stringify(out), 60); } catch (e) {}
+  return out;
 }

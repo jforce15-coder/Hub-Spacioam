@@ -18,9 +18,10 @@
       app se entera de una versión nueva sin que nadie suba BUILD (huella ETag), con BUILD y version.json iguales;
    7. (tercera vuelta) la hora del log que llega de la hoja («2026-11-27 5:37», «2026-11-27 5:37:00», «27/11/2026 5:37:00»)
       se entiende igual en Safari (iPhone y app) que en Chrome: antes Safari la dejaba en 0 y la conversación salía de
-      «Ver todo» y de la búsqueda. Una sola función (tsHoja) para todas las horas de la hoja.
+      «Ver todo» y de la búsqueda. Una sola función (SABusca.tsHoja, js/sa-busca.js) para todas las horas de la hoja; 7b:
+      ninguna página del repo vuelve a parsearlas a mano, y la Bandeja y Conversaciones leen toda hora con ella.
    node .github/busqueda-telefono.js [carpeta apps-script] */
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const RAIZ = path.join(__dirname, '..');
 const DIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(RAIZ, 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
@@ -163,16 +164,31 @@ const vb = (/sa-busca\.js\?v=([\w-]+)/.exec(HUB) || [])[1], vbB = (/sa-busca\.js
 ok(!!vb && vb === vbB, '6 · index.html y alma/bandeja.html cargan la misma versión de sa-busca.js (' + vb + ')');
 
 /* ── 7 · la hora de la hoja, como la entiende Safari ── */
-{ const m = /\n  tsHoja\(v\) \{([\s\S]*?)\n  \}/.exec(HUB);
-  ok(!!m, '7 · index.html tiene tsHoja');
+{ const BUS = fs.readFileSync(path.join(RAIZ, 'js', 'sa-busca.js'), 'utf8');
+  ok(/function tsHoja\(v\)/.test(BUS) && /tsHoja: tsHoja/.test(BUS), '7 · js/sa-busca.js tiene la regla única SABusca.tsHoja');
+  ok(/\n  tsHoja\(v\) \{ return window\.SABusca && SABusca\.tsHoja \? SABusca\.tsHoja\(v\) : 0; \}/.test(HUB), '7 · index.html (self.tsHoja) usa esa misma regla, sin copia propia');
   /* Safari: Date.parse no acepta «aaaa-mm-dd h:mm» con espacio ni «dd/mm/aaaa»; solo ISO con T. */
   const parseSafari = (t) => (/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(String(t)) ? Date.parse(t) : NaN);
   const DateSafari = Object.assign(function () {}, { UTC: Date.UTC, parse: parseSafari });
-  const tsHoja = m ? new Function('Date', 'return function (v) {' + m[1] + '\n};')(DateSafari) : () => 0;
+  const caja = { window: {}, module: undefined, Date: DateSafari }; vm.createContext(caja); vm.runInContext(BUS, caja);
+  const tsHoja = caja.window.SABusca && caja.window.SABusca.tsHoja || (() => 0);
   const H = Date.UTC(2026, 10, 27, 11, 37);   // 05:37 en Guatemala
   ['2026-11-27 05:37', '2026-11-27 5:37', '2026-11-27 5:37:00', '27/11/2026 5:37:00', '27/11/2026 05:37'].forEach((f) => ok(tsHoja(f) === H, '7 · «' + f + '» (hora de Guatemala) se entiende en Safari: ' + new Date(tsHoja(f) || 0).toISOString()));
   ok(tsHoja('2026-11-27T11:37:00.000Z') === H && tsHoja('') === 0 && tsHoja('basura') === 0, '7 · ISO sigue igual; vacío o basura dan 0');
   ok(!/Date\.parse\(fL/.test(HUB) && /var tsLog = self\.tsHoja\(l\.fecha\);/.test(HUB) && /var tsFecha = function \(f\) \{ return self\.tsHoja\(f\); \};/.test(HUB) && /return self\.tsHoja\(r\.ts\);/.test(HUB), '7 · el log, la regla de «Ver todo» y las resueltas usan tsHoja (no quedan copias del parseo viejo)');
+  /* 7b (#1102): ninguna página del repo vuelve a leer a mano una hora de la hoja (los campos del inbox, la fecha del log
+     o lo pospuesto): Date.parse(x.ultimo_ts), new Date(ib.ultimo_guest_ts), Date.parse(String(l.fecha)…). Y las
+     pantallas de la Bandeja y de Conversaciones no usan Date.parse ni new Date(texto) para nada: todo por SABusca.tsHoja. */
+  const CAMPOS = /(Date\.parse|new Date)\(\s*(?:String\()?[^()]*?\b(ultimo_ts|ultimo_guest_ts|ultimo_host_ts|ultimo_auto_ts|no_requiere|revisado_ts|pospuesto_hasta|l\.fecha)\b/;
+  const paginas = cp.execSync('git ls-files "*.html" "js/*.js" "alma/*.js"', { cwd: RAIZ, encoding: 'utf8' }).split('\n').filter((f) => f && f !== 'js/sa-busca.js');
+  const aMano = [];
+  paginas.forEach((f) => fs.readFileSync(path.join(RAIZ, f), 'utf8').split('\n').forEach((l, i) => { if (CAMPOS.test(l)) aMano.push(f + ':' + (i + 1)); }));
+  ok(!aMano.length, '7b · ninguna página parsea a mano una hora de la hoja (usa SABusca.tsHoja)' + (aMano.length ? ': ' + aMano.slice(0, 8).join(', ') : ''));
+  ['alma/bandeja.html', 'alma/conversaciones.html'].forEach((f) => {
+    const t = fs.existsSync(path.join(RAIZ, f)) ? fs.readFileSync(path.join(RAIZ, f), 'utf8') : '';
+    const malos = t.split('\n').map((l, i) => [l, i + 1]).filter(([l]) => /Date\.parse\(/.test(l) || /new Date\(\s*(?!\)|Date\.now\(\)|SABusca\.tsHoja\(|ms\b|[\d])[^)]/.test(l)).map(([, n]) => n);
+    ok(!!t && !malos.length, '7b · ' + f + ' lee toda hora con SABusca.tsHoja (sin Date.parse ni new Date(texto); new Date(ms) solo con milisegundos)' + (malos.length ? ': líneas ' + malos.slice(0, 8).join(', ') : ''));
+  });
 }
 
 const RB = COD.match(/case 'inbox_contactos':[^\n]*/);

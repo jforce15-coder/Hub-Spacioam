@@ -123,6 +123,25 @@
       : /espera|luego|después|recuérd/.test(t) ? "clock" : /envi|mand|escrib|respond|mensaje/.test(t) ? "chat" : "arrowUpRight";
   };
 
+  /* Esfera › Tema (#1102 T2; Juan, 27-nov-2026, pregunta 2 → A): dentro de cada esfera, lo de hoy arriba (lo más nuevo
+     primero) y debajo el tema con más mensajes. temas = [{ id, nombre, esfera, n, ult }] (opHilo con temas: 1). Devuelve
+     { "Propósito": [temas en orden], … } con las 6 esferas (vacías si no tienen). Pura: la prueba .github/temas-vista.js. */
+  var ordenTemas = function (temas, ahora) {
+    var h = new Date(ahora || Date.now()), h0 = new Date(h.getFullYear(), h.getMonth(), h.getDate()).getTime(), out = {};
+    var ms = function (t) { var n = raiz.SABusca && raiz.SABusca.tsHoja ? raiz.SABusca.tsHoja(t.ult) : Date.parse(t.ult); return isNaN(n) ? 0 : n || 0; };
+    ESFERAS.forEach(function (z) { out[z.n] = []; });
+    (temas || []).forEach(function (t) { var z = esfera(t.esfera) || ESFERAS[0]; out[z.n].push(t); });
+    Object.keys(out).forEach(function (k) {
+      out[k].sort(function (a, b) {
+        var ha = ms(a) >= h0, hb = ms(b) >= h0;
+        if (ha !== hb) return ha ? -1 : 1;
+        if (ha) return ms(b) - ms(a);
+        return (Number(b.n) || 0) - (Number(a.n) || 0) || ms(b) - ms(a);
+      });
+    });
+    return out;
+  };
+
   /* ── La fila de esferas (#334): ícono, color y cuántos mensajes de cada una; la elegida en su color y las demás atrás.
      La usan el chat único (abajo) y el chat con Alma del Hub (index.html). Crea los 6 botones una vez; pintar() solo
      cambia números y clases. o = { alElegir(nombre) }: quien la usa decide si filtra o quita el filtro. ── */
@@ -204,7 +223,8 @@
     /* Un mensaje nuevo: sigue el grupo si es del mismo lado, de la misma esfera y llegó en menos de 5 min.
        Alma lleva su esfera (chat único, #334): «Alma · Finanzas · 9:05 a. m.» (en el estilo messenger, en el título). */
     var mensaje = function (de, t, meta) {
-      var z = de === "alma" && meta ? esfera(meta.esfera) : null, sub = z && meta.subcategoria ? String(meta.subcategoria) : "";
+      /* «Esfera · tema» (#1102 T2): el nombre del tema del mensaje; si no tiene, su subcategoría. */
+      var z = de === "alma" && meta ? esfera(meta.esfera) : null, sub = z && (meta.tema_nombre || meta.subcategoria) ? String(meta.tema_nombre || meta.subcategoria) : "";
       var clave = z ? z.n + "·" + sub : "";
       var corte = msn && (!sepT || Math.abs(t - sepT) > SEP_MS);
       if (corte) { var sp = el("div", "sa-chat-sep"); sp.setAttribute("role", "separator"); sp.textContent = separador(t); poner(sp); }
@@ -483,7 +503,7 @@
           if (!(r && r.ok && r.alma)) { pt.pensando(false); agregar({ de: "alma", texto: errorTexto(r), ts: Date.now(), local: true }, true); return r; }
           tema(r);
           if (m && r.yo) { m.id = r.yo.id; m.ts = r.yo.ts || m.ts; m.esfera = r.yo.esfera || ""; m.subcategoria = r.yo.subcategoria || ""; }
-          var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", acciones: r.alma.acciones || [] };
+          var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [] };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
           agregar(a, true); contar();
           if (r.seguira) vigilar();   // sigue en segundo plano: su respuesta se pinta aquí en cuanto esté
@@ -646,7 +666,7 @@
     return abrir;
   };
 
-  var SAChat = { vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera,
+  var SAChat = { vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera, ordenTemas: ordenTemas,
     EMOJIS: EMOJIS, DOC_ACCEPT: DOC_ACCEPT, fijado: fijado, tipoAdjunto: tipoAdjunto, leerAdjunto: leerAdjunto, desplegable: desplegable, emojis: emojis };
   if (typeof module !== "undefined" && module.exports) module.exports = SAChat;
   raiz.SAChat = SAChat;

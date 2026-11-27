@@ -295,6 +295,10 @@ jobs:
         # 3-nov: el caso de Alejandra (la biblia) llegó dos veces a Juan, con opciones A/B/C distintas: dos pasadas se cruzaron.
         run: node .github/decision-unica.js apps-script
 
+      - name: Lo que una regla fija ya responde (early check-in, maletas, late checkout) no se le pregunta a Juan (dobles)
+        # 27-nov: Juan recibió la decisión A/B/C de un early check-in con salida el mismo día; la regla ya decía «solo maletas» (#1120).
+        run: node .github/early-regla.js apps-script
+
       - name: Respuesta con fuentes, Alma revisa la ficha y las fotos antes de llamar al equipo (dobles)
         # 3 y 4-nov: un huésped preguntó si Ignacio 301 tiene TV en cada habitación; las fotos de limpieza lo mostraban (#446 T11).
         run: node .github/respuesta-fuentes.js apps-script

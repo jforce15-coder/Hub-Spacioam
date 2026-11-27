@@ -2236,7 +2236,9 @@ function extraerSeguimiento_(txt) {
 }
 function avisarSeguimiento_(c) {
   if (!c || !c.seguimiento) return;
-  try { decisionCrear_(c, 'seguimiento', c.seguimiento); } catch (e) { console.error('decisionCrear_ seguimiento: ' + e); }   // opciones A/B/C para el equipo (decisiones.js)
+  let dc = null; try { dc = decisionCrear_(c, 'seguimiento', c.seguimiento); } catch (e) { console.error('decisionCrear_ seguimiento: ' + e); }   // opciones A/B/C para el equipo (decisiones.js)
+  /* La regla fija ya lo respondió (early.js, #1120): solo un aviso para organizarlo, sin pregunta. */
+  if (dc && dc.sinPregunta) return notificar_(CFG.WHATSAPP_JUAN, 'ALMA · para organizar · ' + (c.propiedad || ''), 'Solo para que lo sepas, no tienes que decidir nada: Alma ya le respondió a ' + (c.huesped || 'el huésped') + ' (' + (c.codigo || '') + ') con las reglas.\n\n' + dc.regla + '\n\nLo que queda: ' + c.seguimiento);
   notificar_(CFG.WHATSAPP_JUAN, 'ALMA · seguimiento · ' + (c.propiedad || ''), 'El huésped ' + (c.huesped || '') + ' (' + (c.codigo || '') + ') eligió algo que requiere al equipo:\n\n' + c.seguimiento + '\n\nPregunta:\n' + (c.texto || ''));
 }
 

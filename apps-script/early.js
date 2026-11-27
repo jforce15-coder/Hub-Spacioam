@@ -19,6 +19,31 @@ function earlyRegistrar_(c) {
   sh.appendRow(['ec' + Date.now(), new Date().toISOString(), c.resId, c.codigo || '', c.huesped || '', c.propiedad || '', fecha_(c.checkin), c.idioma || '', c.canal || 'hospitable', c.wa || '', 'pendiente', '', '']);
 }
 
+/* ¿La regla fija ya responde este caso? (Juan, 27-nov-2026, #1120: «Eso ni siquiera me lo tuviste que haber preguntado…
+   ya tenemos unas reglas preestablecidas»). Un huésped con salida de otro huésped el mismo día pidió early check-in y a Juan
+   le llegó la decisión A/B/C. Early check-in, guardar maletas y late checkout ya tienen respuesta fija (conocimiento
+   «Early check-in · …» y «Late checkout · …», textoDisponibilidad_): con salida el mismo día o la noche anterior ocupada,
+   no hay early check-in, solo maletas desde las 12:00; sin eso, lo confirma sola la revisión de las 21:15 (earlyRevisar_);
+   maletas siempre se ofrecen; late checkout nunca se concede, solo maletas hasta las 14:00. Entonces no se le pregunta a
+   nadie (decisionCrear_ no abre el caso). Si toca dinero o algo más (noche adicional, precio, factura, traslado…) o no se
+   pudo leer la ocupación, sí decide el equipo. Devuelve { regla } o null. */
+var EARLY_TEMA_RX_ = /early|check-?in (temprano|antes)|antes de (las )?(3|15|tres)\b|(llegar|entrar|ingresar|ingreso) (m[aá]s )?(antes|temprano)|maletas|equipaje|luggage|\bbags?\b|late check-?out|check-?out tarde|salir (m[aá]s )?tarde|salida tard/i;
+var EARLY_OTRO_RX_ = /noche (adicional|extra|anterior)|extra night|precio|cobr|\bpag(o|ar|a)\b|tarifa|costo|cotiz|factur|reembols|descuento|traslado|aeropuerto|taxi|parqueo|estacionamiento|da[ñn]o|queja|mascota|c[oó]digo|cerradura|no (puede|pueden|pudo) (entrar|ingresar)|afuera/i;
+function earlyReglaResuelve_(ctx, motivo) {
+  ctx = ctx || {}; var t = String(motivo || '');
+  if (!EARLY_TEMA_RX_.test(t) || EARLY_OTRO_RX_.test(t)) return null;
+  var early = /early|check-?in|antes|temprano/i.test(t), late = /late|check-?out tarde|salir|salida tard/i.test(t);
+  var maletas = /maletas|equipaje|luggage|\bbags?\b/i.test(t) && !early && !late;
+  if (maletas) return { regla: 'Guardar maletas siempre se ofrece sin costo (desde las 12:00 al llegar, hasta las 14:00 al salir): el equipo solo lo recibe.' };
+  var d = ctx.disponibilidad || null;
+  if (!d && ctx.propiedad && ctx.checkin && typeof disponibilidad_ === 'function') { try { d = disponibilidad_(String(ctx.propiedad), fecha_(ctx.checkin), ctx.checkout ? fecha_(ctx.checkout) : '', String(ctx.codigo || '')); } catch (e) { d = null; } }
+  if (late && !early) return { regla: 'Late checkout no se concede: la salida es a las 11:00 y se guardan sus cosas hasta las 14:00 sin costo' + (d && d.llegadaMismoDia ? ' (hay llegada el mismo día).' : '.') };
+  if (!d) return null;   // sin ocupación no se sabe: decide el equipo
+  if (d.salidaMismoDia || d.nocheAnteriorOcupada) return { regla: 'Early check-in no es posible (' + (d.salidaMismoDia ? 'hay salida de otro huésped el mismo día' : 'la noche anterior está ocupada') + '): solo guardar maletas desde las 12:00.' };
+  if (PropertiesService.getScriptProperties().getProperty('EARLY_AUTO') === '0') return null;   // la revisión no envía: lo confirma el equipo
+  return { regla: 'Early check-in: lo confirma sola la revisión de las 21:15 del día anterior (si la noche anterior sigue libre).' };
+}
+
 /* procesarCola: la noche anterior a la llegada, desde las 21:15 (hora de Guatemala). */
 function earlyRevisar_() {
   var ahora = new Date(), hm = Utilities.formatDate(ahora, CFG.TZ, 'HH:mm');

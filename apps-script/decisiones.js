@@ -93,6 +93,11 @@ function decisionCrear_(ctx, origen, motivo, esc) {
   ctx = ctx || {};
   var resId = String(ctx.resId || ctx.conv_id || '');
   if (!resId || /^op:/.test(resId)) return null;
+  /* Lo que una regla fija ya responde (early check-in, maletas, late checkout) no se le pregunta a nadie (#1120, early.js). */
+  if ((origen === 'seguimiento' || origen === 'promesa') && typeof earlyReglaResuelve_ === 'function') {
+    var rf = null; try { rf = earlyReglaResuelve_(ctx, motivo); } catch (e) { rf = null; }
+    if (rf) return { id: '', regla: rf.regla, sinPregunta: true };
+  }
   var soltar = decCandado_(); if (!soltar) return null;
   try {
     var d = decFilas_(), clave = decClave_(resId, ctx), ahora = Date.now();

@@ -140,7 +140,78 @@ function waRetomarFallido_(wa, idMsg) {
 
 /* id: el de Meta, para que una respuesta que lo CITE se asocie a este mensaje (waCitado_ busca por id; antes iba vacío). */
 function contactoRegistrar_(wa, nombre, texto, ts, id) {
-  try { hojaWA_().appendRow([ts || new Date().toISOString(), wa, nombre || '', 'out', String(texto).slice(0, 4000), id || '', 'wa:' + wa, 'text', 'alma', '']); } catch (e) {}
+  var t = ts || new Date().toISOString();
+  try { hojaWA_().appendRow([t, wa, nombre || '', 'out', String(texto).slice(0, 4000), id || '', 'wa:' + wa, 'text', 'alma', '']); } catch (e) {}
+  try { contactoBandeja_(wa, nombre, texto, t); } catch (e) { console.error('contactoBandeja_: ' + e); }
+}
+
+/* ═══ LA CONVERSACIÓN QUE ABRE ALMA, EN LA BANDEJA ═══════════════════════════════════════════════════════════════
+   Guardia 27-nov-2026: Alma le escribió a alguien nuevo (plantilla de primer contacto), la persona respondió y luego salió
+   un audio, pero en el inbox del Hub no se encontraba esa conversación. Antes lo que Alma enviaba quedaba solo en
+   ALMA_WHATSAPP; la fila de la bandeja (ALMA_INBOX) nacía recién con la respuesta, y si esa no llegaba a escribirse
+   (candado ocupado) o la persona no respondía, la conversación no existía para el equipo. Ahora toda salida de Alma por
+   contactoRegistrar_ (primer contacto, retomar, el mensaje guardado que sale al responder) deja la fila con nombre,
+   canal y etiqueta; lo que ya sabe la fila (el nombre de WhatsApp, la reserva) no se pisa (_siVacio en inboxUpsert_).
+   No entra lo personal de un administrador (va a su chat, no a la lista del equipo) ni un administrador. */
+var CONTACTO_BANDEJA_ETIQUETA_ = 'WhatsApp · Contacto de Alma';
+function contactoBandeja_(wa, nombre, texto, ts) {
+  wa = normTel_(wa); if (!wa) return null;
+  if (contactoBandejaFuera_(wa)) return null;
+  var t = ts || new Date().toISOString();
+  var o = { ultimo_texto: String(texto || '').slice(0, 300), ultimo_de: 'host', ultimo_ts: t, ultimo_host_ts: t, ultimo_canal: 'whatsapp', wa: wa };
+  /* Con una reserva unida, la conversación es la de la reserva: solo se completa si ya existe (no se abre otra). */
+  var res = null; try { res = waReserva_(wa); } catch (e) {}
+  if (res && res.resId) { o._soloSiExiste = true; inboxUpsert_(res.resId, o); return res.resId; }
+  var n = String(nombre || '').trim();
+  o._siVacio = { huesped: n && !/^[+\d]/.test(n) ? n : '+' + wa, propiedad: CONTACTO_BANDEJA_ETIQUETA_, canal: 'whatsapp' };
+  inboxUpsert_('wa:' + wa, o);
+  return 'wa:' + wa;
+}
+/* true: ese número no va a la lista del equipo (administrador, contacto personal de un administrador). */
+function contactoBandejaFuera_(wa) {
+  try { if (personalDe_(wa)) return true; } catch (e) {}
+  try { if (adminPorTel_(wa)) return true; } catch (e) {}
+  try { if (CFG.WHATSAPP_JUAN && fin8_(CFG.WHATSAPP_JUAN) === fin8_(wa)) return true; } catch (e) {}
+  return false;
+}
+/* Robot inbox_contactos: las conversaciones de WhatsApp de los últimos días (o de un número) que están en ALMA_WHATSAPP
+   pero no en la bandeja. Sin aplicar, solo cuenta y dice cuáles; con aplicar, las pone en la bandeja con su nombre,
+   canal y su último mensaje. No envía nada a nadie. o = { tel, dias (1–30, por omisión 7), aplicar }. */
+function inboxContactos_(o) {
+  o = o || {};
+  var dias = Math.max(1, Math.min(30, Number(o.dias) || 7)), lim = Date.now() - dias * 86400000, k8 = o.tel ? fin8_(o.tel) : '';
+  var shW = ssAlma_().getSheetByName('ALMA_WHATSAPP'); if (!shW || shW.getLastRow() < 2) return { ok: true, faltan: [], puestas: 0 };
+  var n = shW.getLastRow(), desde = Math.max(2, n - 3000);
+  var filas = shW.getRange(desde, 1, n - desde + 1, WA_CAB_.length).getValues();
+  var sh = hojaInbox_(), ni = sh.getLastRow(), hay = {};
+  if (ni >= 2) sh.getRange(2, 1, ni - 1, 1).getValues().forEach(function (v) { hay[String(v[0])] = 1; });
+  var convs = inboxContactosDe_(filas, { lim: lim, k8: k8, hay: hay, fuera: contactoBandejaFuera_ });
+  var puestas = 0;
+  if (o.aplicar) convs.forEach(function (c) {
+    inboxUpsert_(c.conv_id, { _siVacio: { huesped: c.nombre || '+' + c.wa, propiedad: CONTACTO_BANDEJA_ETIQUETA_, canal: 'whatsapp' }, wa: c.wa, ultimo_canal: 'whatsapp',
+      ultimo_texto: c.ultimo_texto, ultimo_de: c.ultimo_de, ultimo_ts: c.ultimo_ts, ultimo_guest_ts: c.ultimo_guest_ts, ultimo_host_ts: c.ultimo_host_ts });
+    puestas++;
+  });
+  return { ok: true, dias: dias, faltan: convs.map(function (c) { return { conv: 'wa:…' + c.wa.slice(-4), nombre: c.nombre ? String(c.nombre).split(' ')[0] : '', mensajes: c.n, ultimo: c.ultimo_ts }; }), puestas: puestas };
+}
+/* Separada para probarla sin Apps Script. filas: las de ALMA_WHATSAPP (WA_CAB_); o = { lim, k8, hay, fuera }.
+   Solo conversaciones «wa:» que empezó Alma (su primer mensaje en la ventana salió del número de Alma) y que no están. */
+var INBOX_CONTACTOS_AUTORES_FUERA_ = { personal: 1, recepcion: 1, sistema: 1, operativo_pend: 1, operativo: 1 };
+function inboxContactosDe_(filas, o) {
+  var por = {}, orden = [];
+  (filas || []).forEach(function (v) {
+    var conv = String(v[6] || ''); if (conv.indexOf('wa:') !== 0 || (o.hay && o.hay[conv])) return;
+    var wa = normTel_(conv.slice(3)); if (!wa || (o.k8 && fin8_(wa) !== o.k8)) return;
+    var ts = v[0] instanceof Date ? v[0].getTime() : Date.parse(v[0]) || 0; if (!ts || ts < (o.lim || 0)) return;
+    var c = por[conv]; if (!c) { c = por[conv] = { conv_id: conv, wa: wa, n: 0, nombre: '', primero: String(v[3]), fuera: false }; orden.push(conv); }
+    c.n++;
+    if (INBOX_CONTACTOS_AUTORES_FUERA_[String(v[8] || '')]) c.fuera = true;
+    var nom = String(v[2] || '').trim(); if (nom && nom !== 'ALMA' && !/^[+\d]/.test(nom) && (String(v[3]) === 'in' || !c.nombre)) c.nombre = nom;
+    var iso = new Date(ts).toISOString(), de = String(v[3]) === 'in' ? 'guest' : 'host';
+    c.ultimo_texto = String(v[4] || '').slice(0, 300); c.ultimo_de = de; c.ultimo_ts = iso;
+    if (de === 'guest') c.ultimo_guest_ts = iso; else c.ultimo_host_ts = iso;
+  });
+  return orden.map(function (k) { return por[k]; }).filter(function (c) { return c.primero === 'out' && !c.fuera && !(o.fuera && o.fuera(c.wa)); });
 }
 
 function contactoPlantillaOk_() {

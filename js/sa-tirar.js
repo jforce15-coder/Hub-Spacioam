@@ -7,8 +7,11 @@
    · Pantallas táctiles: los botones de actualizar (aria-label o title «Actualizar», «Actualizar datos»,
      «Refresh», «Refresh data», o con data-sa-actualizar) se esconden. En la computadora se quedan, porque
      con el mouse no se puede deslizar.
-   · Al soltar después de bajar lo suficiente: si la página tiene window.saRefrescar(), se usa; si no, se toca
-     el botón de actualizar de esa pantalla (el más cercano a donde empezó el dedo); si no hay, se recarga.
+   · Al soltar después de bajar lo suficiente: si la página tiene window.saRefrescar(), se usa (si devuelve false, esa
+     pantalla no tiene una propia y se sigue); si no, se toca el botón de actualizar de esa pantalla (el más cercano a
+     donde empezó el dedo); si no hay, se recarga.
+   · Es el único de cada página: una página no dibuja su propia flecha (en el iPhone salían dos encimadas, 27-nov-2026);
+     dice qué actualizar con window.saRefrescar. Lo revisa .github/tirar-unico.js.
    · En la app de iPhone Alma lo hace la app (nativo); aquí no se arma para no hacerlo dos veces.
    · Una página puede apagarlo con <html data-sin-tirar> y una zona con data-sin-tirar.
    --------------------------------------------------------------------------- */
@@ -38,7 +41,7 @@
   /* Actualiza la pantalla. Devuelve una promesa que termina cuando ya se puede quitar el indicador. */
   function refrescar(desde) {
     try {
-      if (typeof w.saRefrescar === "function") return Promise.resolve(w.saRefrescar()).catch(function () {});
+      if (typeof w.saRefrescar === "function") { var r = w.saRefrescar(); if (r !== false) return Promise.resolve(r).catch(function () {}); }
       var b = boton(desde);
       if (b) { b.click(); return new Promise(function (r) { setTimeout(r, 900); }); }
     } catch (e) {}
@@ -93,6 +96,7 @@
     for (var a = t; a && a.nodeType === 1 && a !== d.body; a = a.parentElement) {
       if (a.hasAttribute("data-sin-tirar") || a.isContentEditable || /^(INPUT|TEXTAREA|SELECT|CANVAS|VIDEO|IFRAME)$/.test(a.tagName)) return false;
       if (a.classList && (a.classList.contains("san-scope"))) return false;
+      if (a.getAttribute("role") === "dialog") return false;   // en una ventana, bajar el dedo la cierra (Hub); no actualiza
       var cs = w.getComputedStyle(a);
       if (cs.touchAction === "none") return false;
       if (a.scrollTop > 0 && /(auto|scroll)/.test(cs.overflowY)) return false;

@@ -469,6 +469,10 @@ function inboxUpsert_(convId, o) {
     const prev = fila ? sh.getRange(fila, 1, 1, INBOX_CAB_.length).getValues()[0] : INBOX_CAB_.map(() => '');
     const cur = {}; INBOX_CAB_.forEach((k, i) => cur[k] = prev[i]);
     const forzar = !!o._forzar; delete o._forzar;
+    /* _siVacio: datos que solo se ponen si la fila no los tiene (nombre, canal y etiqueta de una conversación que abre
+       Alma): no pisan lo que ya sabe la fila (el nombre de WhatsApp, la reserva). contacto.js · contactoBandeja_. */
+    const siVacio = o._siVacio || {}; delete o._siVacio;
+    Object.keys(siVacio).forEach(k => { if ((o[k] === '' || o[k] == null) && (cur[k] === '' || cur[k] == null)) o[k] = siVacio[k]; });
     /* Automáticos de Hospitable (checkout, first morning, review reminder…): no son actividad. No mueven la hora ni el
        último mensaje, así no reviven conversaciones viejas o ya resueltas. Solo cuentan si entregan lo que el huésped pidió. */
     /* Pero sí se guardan aparte (ultimo_auto_ts / ultimo_auto_texto) para que «Ver todo» muestre también las
@@ -737,6 +741,22 @@ function repararHilosConsultas(max) {
 /* Última actividad de una fila de la bandeja, contando también los automáticos de Hospitable. */
 function actividadInbox_(o) { return Math.max(new Date(o.ultimo_ts).getTime() || 0, new Date(o.ultimo_auto_ts).getTime() || 0); }
 /* En un turno de voz, una sola lectura por turno (vozInbox_, vozlectura.js); fuera de la voz, la hoja como siempre. */
+/* Robot inbox_buscar (solo lectura): dónde está un número en la bandeja. filas = las conversaciones de ese número
+   (y si el Hub las recibe); menciones = otras filas de la bandeja o del log cuyo texto trae q tal cual (lo que el buscador
+   viejo encontraba), solo con el campo, nunca el texto. */
+function inboxBuscarDiag_(tel, q) {
+  const k8 = fin8_(tel), ql = String(q || '').trim().toLowerCase(), mask = c => String(c).replace(/(\d{4})(?=\d{4})/g, '…').slice(0, 40);
+  const sh = ssAlma_().getSheetByName('ALMA_INBOX'), n = sh ? sh.getLastRow() : 0;
+  const filas = n < 2 ? [] : sh.getRange(2, 1, n - 1, INBOX_CAB_.length).getValues().map(v => { const o = {}; INBOX_CAB_.forEach((k, i) => o[k] = v[i] instanceof Date ? v[i].toISOString() : String(v[i])); return o; });
+  let hub = []; try { hub = hubInbox_().map(o => o.conv_id); } catch (e) {}
+  const delTel = o => k8 && (fin8_(o.wa) === k8 || (String(o.conv_id).indexOf('wa:') === 0 && fin8_(String(o.conv_id).slice(3)) === k8));
+  const campos = ['huesped', 'propiedad', 'ultimo_texto', 'ultimo_auto_texto', 'codigo'];
+  const men = [];
+  if (ql) filas.forEach(o => { const c = campos.filter(k => String(o[k] || '').toLowerCase().indexOf(ql) >= 0); if (c.length) men.push({ origen: 'inbox', conv: mask(o.conv_id), propiedad: o.propiedad, campos: c }); });
+  if (ql) { try { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), iR = LOG_HEADERS.indexOf('reservation_id'), iP = LOG_HEADERS.indexOf('propiedad');
+    if (nL >= 2) shL.getRange(Math.max(2, nL - 399), 1, Math.min(400, nL - 1), LOG_HEADERS.length).getValues().forEach(v => { const c = ['pregunta', 'respuesta', 'razon', 'propiedad'].filter(k => String(v[LOG_HEADERS.indexOf(k)] || '').toLowerCase().indexOf(ql) >= 0); if (c.length) men.push({ origen: 'log', conv: mask(iR >= 0 ? v[iR] : ''), propiedad: String(v[iP] || ''), campos: c }); }); } catch (e) {} }
+  return { ok: true, filas: filas.filter(delTel).map(o => ({ conv: mask(o.conv_id), nombre: String(o.huesped || '').split(' ')[0], propiedad: o.propiedad, tipo: o.tipo, canal: o.canal, ultimo_de: o.ultimo_de, ultimo_ts: o.ultimo_ts, en_hub: hub.indexOf(o.conv_id) >= 0, puesto_hub: hub.indexOf(o.conv_id) })), menciones: men.slice(0, 20) };
+}
 function hubInbox_() { return typeof vozInbox_ === 'function' ? vozInbox_(hubInboxLeer_) : hubInboxLeer_(); }
 function hubInboxLeer_() {
   const sh = ssAlma_().getSheetByName('ALMA_INBOX'); if (!sh || sh.getLastRow() < 2) return [];
@@ -6040,6 +6060,8 @@ function dsBotApi_(body) {
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)
       case 'op_ultimos': return json_({ ok: true, filas: opFilas_('', 12).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico
+      case 'inbox_contactos': return json_(inboxContactos_({ tel: body.tel, dias: body.dias, aplicar: !!body.aplicar }));   // conversaciones que abrió Alma y no están en la bandeja; con aplicar, las pone (no envía nada; contacto.js)
+      case 'inbox_buscar': return json_(inboxBuscarDiag_(String(body.tel || ''), String(body.q || '')));   // diagnóstico del buscador del inbox: qué filas tienen ese número y cuáles lo mencionan (solo lectura)
       case 'diag_admin': { const tel = String(body.tel || ''), sh = ssAlma_().getSheetByName('ALMA_WHATSAPP'), n = sh.getLastRow(), v = sh.getRange(Math.max(2, n - 400), 1, Math.min(400, n - 1), WA_CAB_.length).getValues().filter(r => fin8_(r[1]) === fin8_(tel)).slice(-8);
         const a = adminPorTel_(tel); return json_({ ok: true, admin: a ? { nombre: a.nombre, principal: a.principal, tels: a.tels.length } : null, admins: adminsOp_().map(x => x.nombre + (x.principal ? ' (principal)' : '') + ' · tels ' + x.tels.length),
           op_activo: opActivo_(), prueba: String(PropertiesService.getScriptProperties().getProperty('WA_PRUEBA') || '').split(/[,;\s]+/).some(x => x && fin8_(x) === fin8_(tel)), juan_cfg: fin8_(CFG.WHATSAPP_JUAN) === fin8_(tel),

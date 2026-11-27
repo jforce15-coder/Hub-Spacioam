@@ -229,6 +229,7 @@
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="../js/sa-nav.js?v=2026-11-26-archivos"></script>
 <script src="../js/alma-client.js?v=2026-11-26-pruebas"></script>
+<script src="../js/sa-busca.js?v=2026-11-27a"></script>
 <script>
 (function () {
   "use strict";
@@ -309,7 +310,9 @@
       if (filtro.vista === "toca" && p.carril !== "toca") return false;
       if (filtro.vista === "alma" && p.carril !== "alma") return false;
       if (filtro.vista === "personal" && !p.personal) return false;
-      if (q && (p.nombre + " " + p.texto + " " + (p.reserva ? reservaTxt(p.reserva) : "") + " " + p.convs.map(function (c) { return c.propiedad + " " + c.codigo; }).join(" ")).toLowerCase().indexOf(q) < 0) return false;
+      /* Una sola regla con el inbox del Hub (js/sa-busca.js): el teléfono se busca por sus cifras, en cualquier formato. */
+      if (q && window.SABusca && !SABusca.coincide(filtro.q, [p.nombre, p.texto, p.reserva ? reservaTxt(p.reserva) : ""].concat(p.convs.map(function (c) { return c.propiedad + " " + c.codigo; })),
+        p.convs.map(function (c) { return c.wa || (String(c.conv_id).indexOf("wa:") === 0 ? String(c.conv_id).slice(3) : ""); }))) return false;
       if (sinEstado) return true;
       if (filtro.estado === "nuevo") return p.estado === "nuevo";
       if (filtro.estado === "esperando") return p.estado === "esperando" || p.estado === "pospuesto";

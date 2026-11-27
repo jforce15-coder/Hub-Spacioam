@@ -401,6 +401,12 @@ jobs:
       - name: Buscar en todo, una palabra trae fotos, archivos, correos, mensajes y datos, solo el principal y sin direcciones (dobles)
         # 21-nov-2026: Juan pidió que Alma encuentre con una palabra («keyboard») la lista de todo lo que hay sobre eso (#964).
         run: node .github/buscar-todo.js apps-script
+      - name: Buscar en la Bandeja por teléfono en cualquier formato y la conversación que abre Alma queda en la Bandeja (dobles)
+        # 27-nov-2026: Juan buscó un número español con «+» y espacios en la Bandeja del iPhone y no salió la conversación de WhatsApp de Alma con ese número.
+        run: node .github/busqueda-telefono.js apps-script
+      - name: Desliza para actualizar, uno solo por página (el de sa-tirar.js o el nativo; la página solo dice qué actualizar)
+        # 27-nov-2026: al bajar la Bandeja del Hub en el iPhone salían dos íconos de actualizar encimados.
+        run: node .github/tirar-unico.js
       - name: WhatsApp a socios, el número sale de Mi, fuera de 24 h siempre plantilla, «listo» solo con el estado de Meta y si escriben se les contesta (dobles)
         # 13-nov: Juan pidió escribirle a dos socios; Alma no encontró sus números (le preguntó por el apartamento vecino),
         # dijo que ya estaba sin confirmación (no salió nada) y un socio que escribe a veces se queda sin respuesta.

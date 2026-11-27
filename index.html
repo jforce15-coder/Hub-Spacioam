@@ -35,6 +35,7 @@
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="js/sa-session.js?v=2026-10-18a"></script>
 <script src="js/alma-client.js?v=2026-11-26-pruebas"></script>
+<script src="js/sa-busca.js?v=2026-11-27a"></script>
 <script src="js/hub-bento.js?v=2026-11-19-reposo" defer></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
 <script src="js/sa-chat.js?v=2026-11-26-archivos"></script>
@@ -3884,59 +3885,6 @@ class Component extends DCLogic {
     var st = this.state, v = st.vista; if (!v || v === "login" || v === "cargando") return;
     try { localStorage.setItem("sa_ultima", JSON.stringify({ vista: v, mVista: st.mVista, hoyTab: (st.hoy || {}).tab, conv: v === "alma" && st.cronoLista === false ? (this._convSelKey || "") : "", ts: Date.now() })); } catch (e) {}
   }
-  /* Deslizar hacia abajo para actualizar (como Instagram): desde el tope de cualquier lista de ALMA.
-     Resistencia elástica, flecha que gira al armarse, vibración corta y punto que rebota mientras actualiza. */
-  ptrInit() {
-    var self = this, UMB = 72, MAX = 128;
-    var ind = document.createElement("div"); ind.setAttribute("aria-hidden", "true");
-    ind.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:300;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#FFFFFF;box-shadow:0 0 0 1px rgba(62,63,63,.06),0 4px 16px rgba(62,63,63,.10);display:grid;place-items:center;opacity:0;transform:translate3d(0,-64px,0) scale(.7);pointer-events:none;will-change:transform,opacity";
-    var flecha = document.createElement("div");
-    flecha.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E3F3F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
-    flecha.style.cssText = "display:grid;place-items:center;transition:transform .18s cubic-bezier(.22,.61,.36,1)";
-    var punto = document.createElement("span"); punto.style.cssText = "display:none;width:8px;height:8px;border-radius:50%;background:#E9826A;animation:sa-ptr-dot .7s cubic-bezier(.22,.61,.36,1) infinite";
-    ind.appendChild(flecha); ind.appendChild(punto); document.body.appendChild(ind);
-    var d = null, ocupado = false;
-    var pintar = function (y, anim) {
-      var p = Math.min(1, y / UMB);
-      ind.style.transition = anim ? "transform .36s cubic-bezier(.22,.61,.36,1), opacity .36s cubic-bezier(.22,.61,.36,1)" : "none";
-      ind.style.opacity = String(Math.min(1, p * 1.4));
-      ind.style.transform = "translate3d(0," + (y - 52) + "px,0) scale(" + (.7 + p * .3) + ")";
-      flecha.style.transform = "rotate(" + (y >= UMB ? 180 : 0) + "deg)";
-    };
-    var scroller = function (el) {
-      for (var n = el; n && n !== document.body; n = n.parentElement) {
-        var cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return n;
-      }
-      return null;
-    };
-    document.addEventListener("touchstart", function (e) {
-      d = null; var st0 = self.state;
-      if (ocupado || st0.vista !== "alma" || e.touches.length !== 1) return;
-      if (st0.razon || st0.rvhK || st0.infoSheet || st0.ctrlAbierto || st0.mejAbierto || st0.lightbox) return;
-      var t = e.target; if (!t || !t.closest || t.closest('textarea, input, select, [role="dialog"], [data-no-swipe], [data-auto-card]')) return;
-      var sc = scroller(t); if ((sc && sc.scrollTop > 0) || (window.scrollY || document.documentElement.scrollTop) > 0) return;
-      d = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, pull: 0, armado: false, sc: sc };
-    }, { passive: true });
-    document.addEventListener("touchmove", function (e) {
-      if (!d) return; var t = e.touches[0], dy = t.clientY - d.y, dx = t.clientX - d.x;
-      if (!d.on) { if (dy < 8) { if (dy < -4 || Math.abs(dx) > 10) d = null; return; } if (Math.abs(dx) > dy || (d.sc && d.sc.scrollTop > 0)) { d = null; return; } d.on = true; d.y = t.clientY - 8; dy = 8; }
-      if (e.cancelable) e.preventDefault();
-      var r = Math.max(0, dy), pull = Math.min(MAX, r * .55 * (1 - Math.min(.5, r / 900)));
-      d.pull = pull; var arm = pull >= UMB;
-      if (arm !== d.armado) { d.armado = arm; if (arm) try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} }
-      pintar(pull, false);
-    }, { passive: false });
-    var soltar = function () {
-      var q = d; d = null; if (!q || !q.on) return;
-      if (!q.armado) { pintar(0, true); return; }
-      ocupado = true; pintar(UMB - 8, true); flecha.style.display = "none"; punto.style.display = "block";
-      var t0 = Date.now();
-      self.ptrRefrescar().then(function () {
-        setTimeout(function () { pintar(0, true); setTimeout(function () { flecha.style.display = "grid"; punto.style.display = "none"; ocupado = false; }, 380); }, Math.max(0, 600 - (Date.now() - t0)));
-      });
-    };
-    document.addEventListener("touchend", soltar, { passive: true }); document.addEventListener("touchcancel", soltar, { passive: true });
-  }
   rvhVisto(rid) {
     if (!this._rvhV) { try { this._rvhV = JSON.parse(localStorage.getItem("sa_rvh_visto") || "{}"); } catch (e) { this._rvhV = {}; } }
     return !!this._rvhV[rid];
@@ -3957,7 +3905,7 @@ class Component extends DCLogic {
       return Math.max(0, r.hilo.filter(function (m) { return m && m.tipo !== "hito" && m.tipo !== "decision"; }).length - antes);
     }).catch(function () { return 0; });
   }
-  /* Deslizar hacia abajo: relee lo vivo (sin el atajo de «sin cambios») y vuelve a pedir el hilo de la conversación abierta
+  /* Desliza para actualizar (window.saRefrescar): relee lo vivo (sin el atajo de «sin cambios») y vuelve a pedir el hilo de la conversación abierta
      y de las que tengas desplegadas. Al final dice si llegó algo nuevo, para que se note que sí actualizó. */
   ptrRefrescar() {
     var self = this;
@@ -3976,7 +3924,11 @@ class Component extends DCLogic {
   }
   componentDidMount() {
     var self = this;
-    this.ptrInit();
+    /* Desliza para actualizar: uno solo, el de todas las páginas (js/sa-tirar.js en el navegador; el nativo en la app de
+       iPhone, que también lo llama). Guardia 27-nov-2026: el Hub dibujaba además su propia flecha y en el iPhone salían
+       dos íconos encimados. Aquí solo se dice qué actualizar: en ALMA, lo vivo y los hilos abiertos; en lo demás, lo de
+       siempre (el botón Actualizar de la pantalla o recargar, devolviendo false). */
+    window.saRefrescar = function () { return self.state.vista === "alma" ? self.ptrRefrescar() : false; };
     this.pildoras(); window.addEventListener("resize", function () { self.pildoras(); });
     /* Copias en el teléfono: sin sesión se borran todas; con sesión, las de otra persona y las vencidas. */
     this.copiasRevisar();
@@ -8384,9 +8336,11 @@ class Component extends DCLogic {
     var RANK_LOG = { ROJO: 3, AMARILLO: 4, VERDE: 5 };
     var rank = function (c) { return c.esCola ? (c.nivel === "ROJO" || c.nivelLabel === "Urgente" ? 0 : c.nivelLabel === "Necesita equipo" ? 1 : 2) : c.sinResp ? 1 : (RANK_LOG[c.nivel] || 6); };
     var busca = String(st.convBusca || "").trim().toLowerCase();
+    /* Una sola regla con la Bandeja (js/sa-busca.js): texto sin tildes y teléfono por sus cifras (con «+», espacios o prefijo de país encuentra la conversación wa:). */
     var coincide = function (c) {
       if (!busca) return true;
-      return [c.huesped, c.propiedad, c.pregunta, c.respuesta, c.borrador, c.codigo].some(function (x) { return String(x || "").toLowerCase().indexOf(busca) >= 0; });
+      var rid = String(c.resId || ""), ib = (self._inboxPor || {})[rid] || {};
+      return !window.SABusca || SABusca.coincide(st.convBusca, [c.huesped, c.propiedad, c.pregunta, c.respuesta, c.borrador, c.codigo], [rid.indexOf("wa:") === 0 ? rid.slice(3) : "", ib.wa]);
     };
     var pasaFiltro = function (c) {
       var urg = true;
@@ -9006,10 +8960,13 @@ class Component extends DCLogic {
     }
     /* La conversación abierta se fija por identidad: si cambia de estado o de orden, la vista la sigue
        (y si sale del filtro, se queda visible hasta que el usuario navegue). */
+    /* La clave del filtro lleva la búsqueda: al buscar, la conversación que estaba arriba no se queda pegada en los
+       resultados (guardia 27-nov-2026: Juan buscó un número y solo salía Recepción, la primera de la lista, sin coincidir). */
+    var filtroK = verN + "|" + ordenEf + "|" + String(st.convBusca || "").trim();
     var ciQ = Math.max(0, Math.min(grupos.length - 1, st.convIdx || 0)), selK = this._convSelKey;
     if (this._convStale && st.convIdx !== this._convIdxPrev && st.convIdx > this._convStale.at) ciQ = Math.max(0, ciQ - 1);
     this._convStale = null;
-    if (st.convIdx !== this._convIdxPrev || !selK || (this._convFiltroK !== verN + "|" + ordenEf && gIdx[selK] == null)) selK = grupos[ciQ] && grupos[ciQ].key;
+    if (st.convIdx !== this._convIdxPrev || !selK || (this._convFiltroK !== filtroK && gIdx[selK] == null)) selK = grupos[ciQ] && grupos[ciQ].key;
     else if (grupos[ciQ] && grupos[ciQ].key !== selK || !grupos[ciQ]) {
       var jSel = gIdx[selK];
       if (jSel == null && this._convSelG && this._convSelG.key === selK) {
@@ -9022,7 +8979,7 @@ class Component extends DCLogic {
       }
     }
     if (ciQ !== (st.convIdx || 0) && !this._convStale) { var ciF = ciQ; setTimeout(function () { if ((self.state.convIdx || 0) !== ciF) self.setState({ convIdx: ciF }); var el = self._convRef.current; if (el && Math.abs(el.scrollTop - ciF * el.clientHeight) > 4) { var sn = el.style.scrollSnapType; el.style.scrollSnapType = "none"; el.scrollTop = ciF * el.clientHeight; requestAnimationFrame(function () { el.style.scrollSnapType = sn; }); } }, 0); }
-    this._convSelKey = selK; this._convIdxPrev = ciQ; this._convFiltroK = verN + "|" + ordenEf; this._convSelG = grupos[ciQ] || null;
+    this._convSelKey = selK; this._convIdxPrev = ciQ; this._convFiltroK = filtroK; this._convSelG = grupos[ciQ] || null;
     /* Conversación abierta: si la bandeja ya sabe de un mensaje que el hilo en pantalla no tiene, el hilo se vuelve a pedir solo
        (antes un hilo cargado no se volvía a pedir nunca y el mensaje nuevo no aparecía aunque llegara el aviso). */
     var gAb = st.cronoLista === false ? grupos[ciQ] : null, ridAb = gAb && gAb.frags && gAb.frags[0] && gAb.frags[0].resId;

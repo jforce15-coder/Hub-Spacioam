@@ -111,7 +111,7 @@ function momPreguntar_(personas, existentes) {
    gimnasio» salía urgente por una promesa vencida). */
 function momUrgente_(p) { return p.razon === 'Urgente'; }
 function momDecidir_(p, r, previo) {
-  var n = momNombreOk_(r && r.momento, p.nombre) || (previo && previo.momento) || '';
+  var n = momNombreOk_(r && r.momento, p.nombre) || momNombreOk_(previo && previo.momento, p.nombre);
   var fuerte = !!(p.decision && !p.decision.enviada) || p.prioridad === 1;
   var necesita = !!(r && r.necesita) || fuerte;
   if (p.estado === 'resuelto' && !(p.decision && !p.decision.enviada)) necesita = false;
@@ -185,7 +185,8 @@ function momentosPoner_(personas, filas) {
   filas = filas || momentosLeer_();
   var porConv = {}; Object.keys(filas).forEach(function (k) { var f = filas[k]; (f.convs || []).forEach(function (c) { var y = porConv[c]; if (!y || f.ts > y.ts) porConv[c] = f; }); });
   (personas || []).forEach(function (p) {
-    var cand = [filas[p.id]].concat((p.convs || []).map(function (c) { return porConv[c.conv_id]; })).filter(function (f) { return f && f.momento; });
+    /* Lo guardado pasa otra vez por momNombreOk_: un nombre que las reglas de hoy rechazan no se muestra (va a «Por ordenar»). */
+    var cand = [filas[p.id]].concat((p.convs || []).map(function (c) { return porConv[c.conv_id]; })).filter(function (f) { return f && f.momento && momNombreOk_(f.momento, p.nombre); });
     cand.sort(function (a, b) { return (b.necesita ? 1 : 0) - (a.necesita ? 1 : 0) || a.urgencia - b.urgencia || b.ts - a.ts; });
     p.momento = cand.length ? momAjustar_(p, cand[0]) : momProvisional_(p);
   });

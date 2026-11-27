@@ -33,7 +33,8 @@
   .btn { white-space: nowrap; border: 0; border-radius: 999px; padding: 0 16px; min-height: 40px; font: 600 12.5px Montserrat, sans-serif; background: #1F1F1F; color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   .btn.claro { background: #F1EDE9; color: var(--tinta); }
   .btn:disabled { opacity: .5; cursor: default; }
-  .lugar-alma { width: 50px; height: 50px; flex: none; display: grid; place-items: center; }   /* la piedra la dibuja SANav.roca (una sola roca) */
+  /* La ranura de la roca (Una sola roca, Juan 27-nov-2026: A): aquí se encaja la roca de siempre, con su menú (SANav.pagina). */
+  .ranura-roca { width: 9px; height: 40px; flex: none; }
   .gira { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #E8DCD4; border-top-color: var(--durazno); display: inline-block; animation: gira 0.9s linear infinite; flex: none; }
   @keyframes gira { to { transform: rotate(360deg); } }
   .msg-flot { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: #3E3F3F; color: #FAF8F6; padding: 10px 16px; border-radius: 999px;
@@ -58,6 +59,7 @@
   .app > * { min-height: 0; }
   .rail { background: #F3F0EC; border-right: 1px solid var(--linea); padding: max(18px, env(safe-area-inset-top)) 12px 18px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
   .rail .tit { display: flex; align-items: center; gap: 10px; margin: 0 6px 14px; }
+  .rail .ranura-fila { display: flex; align-items: center; height: 84px; margin: -6px 6px 4px; flex: none; }   /* la roca, arriba del título */
   .rail h1 { font-size: 30px; margin: 0; line-height: 1; }
   .rail .volver { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; text-decoration: none; color: var(--tinta); box-shadow: 0 6px 14px -10px rgba(70,50,40,.5); }
   .rail .sec { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); font-weight: 700; margin: 14px 8px 6px; }
@@ -195,6 +197,8 @@
     .tel-hilo.abierto { transform: none; }
     .tel-hilo .conv { height: 100%; }
     .tel-hilo .atras { display: block; }
+    .tel:has(.tel-hilo.abierto) .hola .ranura-roca { display: none; }   /* con el hilo abierto, la roca va a su encabezado */
+    .tel-hilo .cab .ranura-roca.san-slotted + .av { display: none; }   /* y ocupa el lugar de la foto: el nombre se lee entero */
     .tel-hilo .conv .cab .acc .btn:not(.siempre) { display: none; }
     .tel-hilo .hilo { padding: 14px; }
     .tel-hilo .msg { max-width: 86%; }
@@ -221,7 +225,7 @@
 </div>
 <!-- C · iPhone -->
 <div class="tel" id="tel">
-  <header class="hola"><span class="lugar-alma" id="lugaralma" aria-hidden="true"></span><h1 class="serif" id="saludo">Buenos días.</h1><a class="volver" href="inicio.html" aria-label="Volver">✕</a></header>
+  <header class="hola"><span class="ranura-roca" data-sa-slot="tl"></span><h1 class="serif" id="saludo">Buenos días.</h1><a class="volver" href="inicio.html" aria-label="Volver">✕</a></header>
   <div class="cuerpo" id="cuerpo"><div class="sa-esq" aria-label="Cargando la bandeja"><i class="corta"></i><i class="c"></i><i class="c"></i></div></div>
   <nav class="nav-tel" id="navtel" aria-label="Carriles"></nav>
   <div class="tel-hilo" id="telhilo" aria-hidden="true"></div>
@@ -229,7 +233,7 @@
 <div class="msg-flot" id="msgflot" role="status"></div>
 
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
-<script src="../js/sa-nav.js?v=2026-11-27-doble"></script>
+<script src="../js/sa-nav.js?v=2026-11-27-ranura"></script>
 <script src="../js/alma-client.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script>
@@ -237,6 +241,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function ranuraRoca() { var s = el("span", "ranura-roca"); s.setAttribute("data-sa-slot", "tl"); return s; }
   function aviso(t) { var m = $("msgflot"); m.textContent = t; m.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(function () { m.classList.remove("on"); }, 3200); }
   function api(b) { return window.ALMA && ALMA.bandeja ? ALMA.bandeja(b) : Promise.resolve({ ok: false, error: "Abre esta página desde la app de Alma." }); }
 
@@ -336,7 +341,7 @@
   }
   function pintarRail() {
     var r = $("rail"); r.innerHTML = "";
-    var t = el("div", "tit"); t.appendChild(el("h1", "serif", "Bandeja")); var v = el("a", "volver", "✕"); v.href = "inicio.html"; v.setAttribute("aria-label", "Volver"); t.appendChild(v); r.appendChild(t);
+    var rf = el("div", "ranura-fila"); rf.appendChild(ranuraRoca()); r.appendChild(rf); var t = el("div", "tit"); t.appendChild(el("h1", "serif", "Bandeja")); var v = el("a", "volver", "✕"); v.href = "inicio.html"; v.setAttribute("aria-label", "Volver"); t.appendChild(v); r.appendChild(t);
     var cuenta = function (k) { return D.personas.filter(function (p) { return (k === "todo" || p.carpeta === k) && p.estado === "nuevo"; }).length; };
     CARPETAS.forEach(function (c) { r.appendChild(botonRail(c[2], c[1], cuenta(c[0]) || "", filtro.carpeta === c[0], function () { filtro.carpeta = c[0]; pintar(); })); });
     r.appendChild(el("div", "sec", "Vistas"));
@@ -409,7 +414,7 @@
   function armarConv(movil) {
     var p = sel, c = el("div", "conv"); c.style.height = "100%";
     var cab = el("div", "cab");
-    if (movil) { var at = el("button", "atras", "‹"); at.type = "button"; at.setAttribute("aria-label", "Volver"); at.onclick = cerrarTelHilo; cab.appendChild(at); }
+    if (movil) { var at = el("button", "atras", "‹"); at.type = "button"; at.setAttribute("aria-label", "Volver"); at.onclick = cerrarTelHilo; cab.appendChild(at); cab.appendChild(ranuraRoca()); }
     cab.appendChild(avatar(p, 40));
     var q = el("div", "q"); q.appendChild(el("b", "", p.nombre)); q.appendChild(el("span", "", (UNA[p.carpeta] || "Otro") + " · " + p.canales.map(function (k) { return (CANAL[k] || CANAL.directa).n; }).join(" + "))); cab.appendChild(q);
     var acc = el("div", "acc");
@@ -687,7 +692,10 @@
   $("buscar").oninput = function () { filtro.q = this.value; pintarLista(); };
   window.saRefrescar = function () { return cargar(); };   // desliza para actualizar (sa-tirar.js)
   window.matchMedia("(max-width: 700px)").addEventListener("change", function () { sel = null; H = null; $("telhilo").classList.remove("abierto"); $("conv").innerHTML = '<div class="vacio" style="margin:auto">Elige una persona para ver su hilo.</div>'; pintar(); });
-  try { if (window.SANav && SANav.roca) SANav.roca($("lugaralma"), { tam: "bandeja" }); } catch (e) {}
+  /* Una sola roca (Juan, 27-nov-2026: A): la roca de siempre con su menú, en el encabezado donde estaba la piedra de adorno
+     (la ranura arriba a la izquierda, data-sa-slot="tl"). Ahí no tapa las pestañas de abajo, los botones ni el cuadro de
+     escribir. Un toque: opciones · doble toque: el abanico de conversaciones (saNavDoble con dondeEstoy()). */
+  try { if (window.SANav && SANav.pagina) SANav.pagina({ posFija: "tl", libre: false }); } catch (e) {}
   cargar();
   setInterval(function () { if (!document.hidden) cargar(true); }, 30000);
   setInterval(function () { if (!document.hidden && sel && H) cargarHilo(); }, 45000);

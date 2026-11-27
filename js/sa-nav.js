@@ -1090,6 +1090,7 @@
     "#san-conv .cv-p{border:0;border-radius:999px;background:#fff;color:#3E3F3F;font:600 13px Montserrat,sans-serif;padding:0 16px;min-height:40px;box-shadow:0 8px 20px -12px rgba(70,50,40,.45);cursor:pointer}" +
     "#san-conv .cv-p.cv-apps{background:rgba(255,255,255,.6);color:#6F6867}#san-conv .cv-nota{position:absolute;left:50%;transform:translateX(-50%);font:500 12.5px Montserrat,sans-serif;color:#8A8580;white-space:nowrap}" +
     "html.san-conv-on .san-scope .san-hint{opacity:0!important;pointer-events:none}" +
+    "html.san-conv-on .san-slothost{z-index:880}" +   /* la roca en su ranura del encabezado se ve sobre el velo */
     "@media (prefers-reduced-motion:reduce){#san-conv,#san-conv .cv-b{transition:none}}";
   function convAbrir() {
     if (!w.ALMA || !w.ALMA.bandeja) { if (multi()) openFan("apps"); else nope(); return; }
@@ -1142,19 +1143,22 @@
     /* Dos filas en arco, como en el prototipo R-A: cerca (a ~125 px de la roca) y afuera (a ~255 px); hacia arriba si la
        roca está abajo y hacia abajo si está arriba. Lo ancho se limita a la pantalla (nada se sale ni se encima). */
     var abajo = cy > vh / 2, sg = abajo ? -1 : 1, mitad = Math.min(vw / 2, 260);
+    /* El arco se centra en la roca, pero sin salirse: con la roca en una esquina (la ranura del encabezado de la Bandeja y
+       Conversaciones) se corre hacia adentro para que las burbujas no se encimen contra el borde. */
+    var ax = Math.max(mitad, Math.min(vw - mitad, cx));
     var L = CV.datos || [], cerca = L.filter(function (b) { return b.anillo === 1; }), lejos = L.filter(function (b) { return b.anillo !== 1; });
     var poner = function (lista, base, alza, rx) {
       lista.forEach(function (b, i) {
         var n = lista.length, t = n === 1 ? 90 : 180 - (20 + 140 * i / (n - 1)), a = t * Math.PI / 180;
-        var x = Math.max(54, Math.min(vw - 54, cx + rx * Math.cos(a))), up = base + alza * Math.sin(a), y = sg < 0 ? cy - up - 29 : cy + up - 29;
+        var x = Math.max(54, Math.min(vw - 54, ax + rx * Math.cos(a))), up = base + alza * Math.sin(a), y = sg < 0 ? cy - up - 29 : cy + up - 29;
         var bb = convBurbuja(b); bb.style.left = x.toFixed(0) + "px"; bb.style.top = Math.max(8, Math.min(vh - 120, y)).toFixed(0) + "px"; bb.style.transitionDelay = (i * 35) + "ms"; el.appendChild(bb);
       });
     };
     poner(cerca, 118, 26, Math.min(cerca.length > 2 ? 118 : 80, mitad - 56));
     poner(lejos, 250, 34, mitad - 54);
     var arr = d.createElement("div"); arr.className = "cv-arriba";
-    var yA = sg < 0 ? cy - 372 : cy + 330; yA = Math.max(16, Math.min(vh - 56, yA));
-    arr.style.left = Math.max(150, Math.min(vw - 150, cx)) + "px"; arr.style.top = yA + "px";
+    var yA = sg < 0 ? cy - 372 : cy + 392;   // hacia abajo, debajo de los nombres de la fila de afuera yA = Math.max(16, Math.min(vh - 56, yA));
+    arr.style.left = Math.max(150, Math.min(vw - 150, ax)) + "px"; arr.style.top = yA + "px";
     var todas = d.createElement("button"); todas.type = "button"; todas.className = "cv-p"; todas.textContent = "Todas las conversaciones →";
     todas.onclick = function () { convIr(HUB + "/alma/conversaciones.html?vista=todas"); }; arr.appendChild(todas);
     if (multi()) { var ap = d.createElement("button"); ap.type = "button"; ap.className = "cv-p cv-apps"; ap.textContent = "Apps"; ap.onclick = function () { convCerrar(); openFan("apps"); }; arr.appendChild(ap); }

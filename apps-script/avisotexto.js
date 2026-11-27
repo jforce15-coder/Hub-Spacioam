@@ -66,6 +66,10 @@ function avisoTexto_(tipo, d) {
     case 'video_visto': out = { titulo: 'Ya vi el video',
       texto: 'Ya vi el video ' + q(d.titulo) + '; el resumen está en el hilo de desarrollo.',
       datos: [lin('Resumen', det), 'Dónde: en el hilo de desarrollo'], voz: det ? 'En corto: ' + det : '' }; break;
+    /* «Avísame 10 min antes» de Tu día (tudia.js): sale 10 min antes de la hora de salir (o de empezar, sin trayecto). */
+    case 'agenda_salir': out = { titulo: d.salir ? 'Hora de salir' : 'Ya casi empieza',
+      texto: d.salir ? 'En 10 minutos es hora de salir para ' + q(d.titulo) + '; empieza a las ' + avisoCorto_(d.hora, 8) + '.' : 'En 10 minutos empieza ' + q(d.titulo) + '.',
+      datos: [lin('Evento', d.titulo), d.salir ? 'Sal a las: ' + avisoCorto_(d.salir, 8) : lin('Empieza', d.hora), lin('Lugar', d.lugar)].filter(Boolean) }; break;
     case 'video_fallo': out = { titulo: 'No pude ver el video',
       texto: 'No pude ver el video que me pasaste; en el hilo de desarrollo te digo por qué.',
       datos: [lin('Qué pasó', det || 'no se pudo bajar'), 'Qué falta: súbelo a la carpeta de desarrollo y dime «mira lo nuevo»'] }; break;

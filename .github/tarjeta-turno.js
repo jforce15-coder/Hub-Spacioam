@@ -15,6 +15,14 @@ const RAIZ = path.join(DIR, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 
 const HOY = '2026-11-24';
+/* Utilities.formatDate de mentira, con la zona de verdad (Tu día usa la hora, el día de la semana y el desfase). */
+function fecha(d, tz, f, def) {
+  const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz || 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hourCycle: 'h23', weekday: 'short', timeZoneName: 'longOffset' })
+    .formatToParts(new Date(d)).forEach((x) => { p[x.type] = x.value; });
+  const off = (/GMT([+-]\d{2}):?(\d{2})?/.exec(p.timeZoneName || '') || [, '+00', '00']);
+  const m = { 'yyyy-MM-dd': p.year + '-' + p.month + '-' + p.day, 'H:mm': Number(p.hour) + ':' + p.minute, u: String(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1), d: String(Number(p.day)), Z: off[1] + (off[2] || '00') };
+  return f in m ? m[f] : def;
+}
 function caja() {
   const cache = {}, props = {}, reloj = { ms: Date.parse(HOY + 'T16:00:00Z') };
   const JUAN = { email: 'juan@spacioam.com', nombre: 'Juan Ovalle', tels: ['50255550101'], principal: true }, ANA = { email: 'ana@spacioam.com', nombre: 'Ana', tels: ['50255550202'] };
@@ -37,7 +45,7 @@ function caja() {
     Date: class extends Date { constructor(...a) { if (!a.length) super(reloj.ms); else super(...a); } static now() { return reloj.ms; } },
     CFG: { TZ: 'America/Guatemala' },
     Utilities: { base64EncodeWebSafe: (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), computeDigest: (a, s) => Array.from(require('crypto').createHash('md5').update(String(s)).digest()), DigestAlgorithm: { MD5: 'md5' },
-      formatDate: () => HOY },
+      formatDate: (d, tz, f) => fecha(d, tz, f, HOY) },
     CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: (k) => { delete cache[k]; },
       getAll: (ks) => { const r = {}; ks.forEach((k) => { if (k in cache) r[k] = cache[k]; }); return r; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
@@ -55,7 +63,7 @@ function caja() {
     AGENTE_CANAL_: 'llamada'
   };
   vm.createContext(ctx);
-  ['calprops.js', 'tarjeta.js', 'tablero.js', 'snapshot.js', 'gif.js', 'vivo.js', 'tarjetaturno.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
+  ['calprops.js', 'tarjeta.js', 'tablero.js', 'snapshot.js', 'gif.js', 'vivo.js', 'programados.js', 'guia.js', 'lugares.js', 'tudia.js', 'tarjetaturno.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
   return { X: ctx, cache, reloj, JUAN, ANA };
 }
 const J = { email: 'juan@spacioam.com' }, A = { email: 'ana@spacioam.com' };
@@ -90,6 +98,9 @@ const limpio = (t) => { const s = JSON.stringify(t); return !/\b\d{4}[-\s]?\d{4}
   ok(r.tarjeta && r.tarjeta.clase === 'reposo' && r.por === 'reposo', '1 · charla sin dato y nada en pantalla: el reposo útil');
   const rep = r.tarjeta, ks = rep.cuadros.map((c) => c.id);
   ok(imagen(rep) && ks.indexOf('agenda') >= 0 && ks.indexOf('si') >= 0 && ks.indexOf('hoy') >= 0, '1 · el reposo trae Tu agenda, Necesita tu sí, hoy en Spacio AM y el GIF');
+  ok(rep.cuadros.filter((c) => /necesita tu s/i.test(c.k || '')).length === 1, '1 · «Necesita tu sí» sale UNA sola vez en el reposo (Tu día, 27-nov-2026)');
+  ok(rep.dia && rep.dia.ok && rep.dia.principal && rep.dia.si && rep.dia.si.n === 2 && rep.dia.hoy && rep.dia.hoy.llegan.length === 1, '1 · el reposo del principal trae el día armado (dia) para la pantalla de Tu día');
+  ok(!/giphy/.test(rep.cuadros[0].fondo || ''), '2 · el reposo no cae al catálogo de temas: sin GIF revisado de la emoción, la foto o el degradado (nunca un GIF de temporada)');
   ok(limpio(rep) && !/5555/.test(JSON.stringify(rep)), '3 · el reposo tampoco lleva teléfonos (la agenda los tapa)');
   const din = X.ttTarjetaTema_(t2.JUAN, X.TT_TEMAS_.filter((x) => x.k === 'dinero')[0], 'Van US$ 1,250 en gastos y 3 noches cobradas al 15 %.', '');
   const cif = din.cuadros.filter((c) => c.tipo === 'cifras')[0];

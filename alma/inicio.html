@@ -1696,6 +1696,7 @@
 <script src="../js/sa-prueba.js?v=2026-11-26-fallo"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
+<script src="../js/alma-tudia.js?v=2026-11-27-tudia"></script>
 <script src="../js/alma-escritorio.js?v=2026-11-26-roca"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
 <script>
@@ -4374,6 +4375,9 @@ window.SAPulso = {
     return d;
   }
   function pintarBento(t, sinAcciones) {
+    /* El reposo con el día armado (Tu día de un vistazo, js/alma-tudia.js; Juan 27-nov-2026, «A y B evento»): la línea del día
+       en lugar de los cuadros. El iPad (Bento vivo) y el compañero siguen con los cuadros de siempre. */
+    if (!sinAcciones && window.AlmaTuDia && AlmaTuDia.es(t)) return AlmaTuDia.pintar(t, { hacer: hacer });
     var b = el("section", "tvb"); b.setAttribute("role", "group"); b.setAttribute("aria-label", (t.eti || "Alma encontró") + ": " + (t.cabeza || t.titulo || ""));
     var cab = el("header", "tvb-cab"), eti = el("span", "tvb-eti"); eti.appendChild(el("i")); eti.appendChild(document.createTextNode(t.eti || "Alma encontró")); cab.appendChild(eti);
     cab.appendChild(el("b", "tvb-tit", t.cabeza || t.titulo || "")); if (t.sub) cab.appendChild(el("small", "tvb-sub", t.sub));
@@ -4596,6 +4600,7 @@ window.SAPulso = {
   function alTocarAlma() { if (!TV.t || TV.movida !== "esquina") return; TV.vista = "pestana"; hacer("plegar"); pintar(); }
   window.addEventListener("resize", function () { abajo = 0; if (TV.movida === "esquina") roca("esquina"); });
   function quitarCard() {
+    try { if (window.AlmaTuDia) AlmaTuDia.cerrar(); } catch (e) {}   // la hoja de un evento de Tu día se va con su tablero
     var c = TV.card; TV.card = null; if (!c || !c.parentNode) return false;
     if (c.classList.contains("tvb")) { c.classList.remove("on"); c.classList.add("sale"); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 260); return true; }
     c.parentNode.removeChild(c); return false;

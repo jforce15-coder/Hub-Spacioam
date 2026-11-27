@@ -28,9 +28,12 @@ var MOM_GUARDA_D_ = 7;             // las filas sin movimiento en 7 días salen 
 var MOM_HORAS_ = [7, 22];          // horario de operación (Guatemala)
 var MOM_CACHE_ = 'momentos_v1';
 var MOM_POR_ORDENAR_ = 'Por ordenar';
+var MOM_SIN_PENDIENTE_ = 'Sin nada pendiente';   // lo que Alma aún no nombró y no necesita nada: el último grupo
+var MOM_FIRMA_V_ = 'v2';                         // cambia la firma de todas: la próxima pasada las vuelve a nombrar
 var MOM_FUNCION_ = 'Bandeja · momentos de la conversación';   // FUNC_IA_ (Código.js): así se cuenta su costo en IA_USO
 /* Nombres amplios que Juan descartó (27-nov-2026) y los parecidos: nunca nombran un momento. */
-var MOM_AMPLIOS_ = /^(urgente|urgencias?|problemas? (de|con el) acceso|acceso|promesas? (vencidas?|abiertas?|pendientes?)|esperan? (tu|su|una) decision|decision(es)? pendientes?|llegan? (hoy|manana|hoy o manana)|llegadas?( de)?( hoy| manana| hoy o manana)?|sin respuesta|alma lo lleva|esperando( a)?( la otra persona| otros| respuesta)?|para ignorar|por ordenar|otros?|varios|general(es)?|consultas?( generales?)?|preguntas?( generales?)?|seguimientos?|pendientes?|resueltos?|informacion|dudas?|mensajes?( nuevos?)?|conversacion(es)?|huespedes?|reservas?)$/;
+var MOM_AMPLIOS_ = /^(urgente|urgencias?|problemas? (de|con el) acceso|acceso|promesas? (vencidas?|abiertas?|pendientes?)|esperan? (tu|su|una) decision|decision(es)? pendientes?|llegan? (hoy|manana|hoy o manana)|llegadas?( de)?( hoy| manana| hoy o manana)?|sin respuesta|alma lo lleva|esperando( a)?( la otra persona| otros| respuesta)?|para ignorar|por ordenar|otros?|varios|general(es)?|consultas?( generales?)?|preguntas?( generales?)?|seguimientos?|pendientes?|resueltos?|informacion|dudas?|mensajes?( nuevos?)?|conversacion(es)?|huespedes?|reservas?|sin nada pendiente)$/;
+var MOM_AMPLIO_INICIO_ = /^(escalad[oa]s?|urgente|pendiente)\b/;   // «Escalado sin solución definida», «Escalado, equipo revisando»: el porqué, no qué pasa
 
 function momNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
 /* El nombre válido para un momento, o ''. Concreto: de 2 a 8 palabras, sin números largos, sin correo y sin el nombre de la persona. */
@@ -39,7 +42,10 @@ function momNombreOk_(n, persona) {
   if (s.length < 8 || s.length > 60) return '';
   var pal = s.split(' '); if (pal.length < 2 || pal.length > 8) return '';
   if (/\d{5,}|@|https?:/i.test(s)) return '';
-  var k = momNorm_(s); if (MOM_AMPLIOS_.test(k)) return '';
+  var k = momNorm_(s); if (MOM_AMPLIOS_.test(k) || MOM_AMPLIO_INICIO_.test(k)) return '';
+  /* Sin nombres propios (de la persona o del equipo): una palabra con mayúscula después de la primera es un nombre
+     («Avisar a Juan Francisco sobre urgencia», primera pasada del 27-nov). */
+  if (pal.slice(1).some(function (w) { return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(w); })) return '';
   var nom = momNorm_(String(persona || '').split(/\s+/)[0]);
   if (nom.length >= 3 && (' ' + k + ' ').indexOf(' ' + nom + ' ') >= 0) return '';
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -47,7 +53,7 @@ function momNombreOk_(n, persona) {
 /* Lo que cambia cuando la conversación cambia (si es igual, no se vuelve a preguntar). */
 function momFirma_(p) {
   var d = p.decision ? String(p.decision.id || 'd') + (p.decision.enviada ? 'e' : '') : '';
-  return [p.ultimo_ts || '', p.estado || '', p.sin || 0, d, (p.convs || []).map(function (c) { return c.promesa || ''; }).join('')].join('|').slice(0, 200);
+  return [MOM_FIRMA_V_, p.ultimo_ts || '', p.estado || '', p.sin || 0, d, (p.convs || []).map(function (c) { return c.promesa || ''; }).join('')].join('|').slice(0, 200);
 }
 function momMs_(v) { var n = v instanceof Date ? v.getTime() : Date.parse(v || ''); return isNaN(n) ? 0 : n; }
 function momEnVentana_(p, ahora) { return p.estado === 'nuevo' || (ahora - momMs_(p.ultimo_ts)) < MOM_VENTANA_H_ * 3600000; }
@@ -89,7 +95,8 @@ function momPreguntar_(personas, existentes) {
       pasos: ['Lee el último mensaje, las señales y la razón de cada conversación.', 'Si dos conversaciones son el mismo caso, ponles el mismo momento.', 'Decide si necesita algo de alguien del equipo (una respuesta, una decisión, ir al apartamento) y qué tan urgente es.'],
       restricciones: ['Nombres concretos, como «El código de la puerta no abre», «Pide factura de noviembre», «Quiere salir más tarde», «Pregunta por estacionamiento», «Reembolso de limpieza sin confirmar».',
         'Nunca nombres amplios: Urgente, Problema de acceso, Promesa vencida, Espera tu decisión, Llega hoy o mañana, Sin respuesta, Alma lo lleva, Consulta, Seguimiento, Otros.',
-        'Sin nombres de personas, teléfonos, correos ni códigos de reserva en el momento.',
+        'Sin nombres de personas (ni de la persona ni del equipo), teléfonos, correos ni códigos de reserva en el momento.',
+        'Di qué pasa, no en qué estado está: nunca «Escalado…» ni «Pendiente…».',
         'necesita = false si nadie tiene que hacer nada: llega sin pedir nada, Alma ya lo respondió y no falta nada, está resuelto o solo agradece.',
         'urgencia: 1 = ahora (alguien no puede entrar, algo roto, está esperando en la puerta); 2 = hoy; 3 = puede esperar.'],
       formato_de_respuesta: 'Solo un arreglo JSON: [{"i":1,"momento":"…","necesita":true,"urgencia":2}, …], uno por conversación.'
@@ -98,32 +105,36 @@ function momPreguntar_(personas, existentes) {
   finally { USO_DET_ = ''; }
   return momLeerRespuesta_(r);
 }
-/* Lo que se guarda de una conversación: el nombre de la IA (si sirve) o el de antes; las señales fuertes mandan en la urgencia. */
+/* Lo que se guarda de una conversación: el nombre de la IA (si sirve) o el de antes. Las señales ayudan, no mandan: una
+   decisión abierta o una prioridad 1 (promesa vencida, llegada sin respuesta) dicen que necesita algo, pero la urgencia la
+   da la IA; solo lo que Alma escaló como urgente va a urgencia 1 (primera pasada del 27-nov: «Confirma horario del
+   gimnasio» salía urgente por una promesa vencida). */
+function momUrgente_(p) { return p.razon === 'Urgente'; }
 function momDecidir_(p, r, previo) {
   var n = momNombreOk_(r && r.momento, p.nombre) || (previo && previo.momento) || '';
   var fuerte = !!(p.decision && !p.decision.enviada) || p.prioridad === 1;
   var necesita = !!(r && r.necesita) || fuerte;
   if (p.estado === 'resuelto' && !(p.decision && !p.decision.enviada)) necesita = false;
   var urg = necesita ? Math.max(1, Math.min(3, Number(r && r.urgencia) || 2)) : 4;
-  if (necesita && p.prioridad === 1) urg = 1;
+  if (necesita && momUrgente_(p)) urg = 1;
   return { momento: n, necesita: necesita, urgencia: urg };
 }
 /* Lo guardado, al día con lo que pasó después de la pasada (sin IA): resuelto ya no necesita nada; lo urgente nuevo sube. */
 function momAjustar_(p, m) {
   var x = { n: m.momento, necesita: !!m.necesita, urg: Number(m.urgencia) || 4, ia: true };
   if (p.estado === 'resuelto' && !(p.decision && !p.decision.enviada)) { x.necesita = false; x.urg = 4; }
-  if (p.estado === 'nuevo' && p.prioridad === 1) { x.necesita = true; x.urg = 1; }
+  if (p.estado === 'nuevo' && momUrgente_(p)) { x.necesita = true; x.urg = 1; }
   if (x.necesita && x.urg > 3) x.urg = 3;
   return x;
 }
-/* Sin momento todavía: «Por ordenar», con la necesidad y la urgencia de las señales de siempre. */
+/* Sin momento todavía: «Por ordenar» si necesita algo (la urgencia de las señales de siempre) o «Sin nada pendiente». */
 function momProvisional_(p) {
   var nec = p.estado === 'nuevo';
-  return { n: MOM_POR_ORDENAR_, necesita: nec, urg: nec ? (p.prioridad <= 1 ? 1 : p.prioridad === 2 ? 2 : 3) : 4, ia: false };
+  return { n: nec ? MOM_POR_ORDENAR_ : MOM_SIN_PENDIENTE_, necesita: nec, urg: nec ? (momUrgente_(p) ? 1 : p.prioridad <= 2 ? 2 : 3) : 4, ia: false };
 }
 /* El orden de la bandeja por momentos (el único lugar). personas: con p.momento. Devuelve los grupos en orden:
    [{ n, necesita, urg, ult, personas: [ids en orden] }]. Lo que necesita algo arriba (urgencia y luego lo más nuevo),
-   «Por ordenar» después y al final lo que no necesita nada (lo más nuevo primero). */
+   «Por ordenar» después, luego lo que no necesita nada (lo más nuevo primero) y al último «Sin nada pendiente». */
 function momAgrupar_(personas) {
   var g = {}, L = [];
   (personas || []).forEach(function (p) {
@@ -131,7 +142,7 @@ function momAgrupar_(personas) {
     var x = g[k]; if (!x) { x = g[k] = { n: m.n, necesita: !!m.necesita, urg: m.urg, ult: 0, lista: [] }; L.push(x); }
     x.urg = Math.min(x.urg, m.urg); x.ult = Math.max(x.ult, momMs_(p.ultimo_ts)); x.lista.push({ id: p.id, urg: m.urg, t: momMs_(p.ultimo_ts) });
   });
-  var rango = function (x) { return x.necesita ? (x.n === MOM_POR_ORDENAR_ ? 1 : 0) : 2; };
+  var rango = function (x) { return x.necesita ? (x.n === MOM_POR_ORDENAR_ ? 1 : 0) : (x.n === MOM_SIN_PENDIENTE_ ? 3 : 2); };
   L.sort(function (a, b) { return rango(a) - rango(b) || (rango(a) === 0 ? a.urg - b.urg : 0) || b.ult - a.ult; });
   return L.map(function (x) {
     x.lista.sort(function (a, b) { return a.urg - b.urg || b.t - a.t; });

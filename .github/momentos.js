@@ -26,6 +26,7 @@ const C = caja;
   .forEach((n) => ok(C.momNombreOk_(n, 'Laura Méndez') === '', '1 · «' + n + '» es amplio: no nombra un momento'));
 ['El código de la puerta no abre', 'Pide factura de noviembre', 'Quiere salir más tarde', 'Pregunta por estacionamiento', 'Reembolso de limpieza sin confirmar']
   .forEach((n) => ok(C.momNombreOk_(n, 'Laura Méndez') === n, '1 · «' + n + '» es concreto: sí'));
+ok(C.momNombreOk_('Avisar a Juan Francisco sobre urgencia', 'X') === '' && C.momNombreOk_('Escalado sin solución definida', 'X') === '' && C.momNombreOk_('Escalado, equipo revisando', 'X') === '', '1 · sin nombres propios del equipo ni «Escalado…» (primera pasada del 27-nov)');
 ok(C.momNombreOk_('Laura pide factura', 'Laura Méndez') === '' && C.momNombreOk_('Llamar al 55551234', 'X') === '' && C.momNombreOk_('«pide factura de mayo».', 'X') === 'Pide factura de mayo', '1 · sin el nombre de la persona ni números largos; comillas y punto final fuera');
 
 /* 2 · respuesta y decisión */
@@ -35,8 +36,10 @@ ok(C.momLeerRespuesta_('no sé').length === 0 && C.momLeerRespuesta_('[{oops').l
 const P = (o) => Object.assign({ id: 'p:1', nombre: 'Ana Ruiz', estado: 'nuevo', prioridad: 3, ultimo_ts: '2026-11-27T10:00:00Z', convs: [{ conv_id: 'c1' }] }, o || {});
 let d = C.momDecidir_(P(), { momento: 'Promesa vencida', necesita: true, urgencia: 2 }, { momento: 'Pide factura de noviembre' });
 ok(d.momento === 'Pide factura de noviembre' && d.necesita && d.urgencia === 2, '2 · nombre amplio de la IA → se queda el de antes');
-d = C.momDecidir_(P({ prioridad: 1, decision: { id: 'd1' } }), { momento: 'Fuga de agua en el baño', necesita: false, urgencia: 3 }, null);
-ok(d.necesita && d.urgencia === 1, '2 · una decisión abierta o lo urgente mandan: necesita y urgencia 1');
+d = C.momDecidir_(P({ prioridad: 1, razon: 'Urgente', decision: { id: 'd1' } }), { momento: 'Fuga de agua en el baño', necesita: false, urgencia: 3 }, null);
+ok(d.necesita && d.urgencia === 1, '2 · lo que Alma escaló como urgente: necesita y urgencia 1');
+d = C.momDecidir_(P({ prioridad: 1, razon: 'Promesa vencida' }), { momento: 'Confirma horario del gimnasio', necesita: true, urgencia: 3 }, null);
+ok(d.necesita && d.urgencia === 3, '2 · una promesa vencida o una llegada dicen que necesita algo, pero la urgencia la da la IA (primera pasada: «Confirma horario del gimnasio» salía urgente)');
 d = C.momDecidir_(P({ estado: 'resuelto' }), { momento: 'Pregunta por estacionamiento', necesita: true, urgencia: 2 }, null);
 ok(!d.necesita && d.urgencia === 4, '2 · lo resuelto no necesita nada (va al final)');
 const aj = C.momAjustar_(P({ estado: 'resuelto' }), { momento: 'El código no abre', necesita: true, urgencia: 1 });
@@ -51,6 +54,9 @@ const gente = [
   P({ id: 'e', ultimo_ts: '2026-11-27T11:00:00Z', momento: { n: 'Pide factura de noviembre', necesita: true, urg: 2, ia: true } })
 ];
 const g = C.momAgrupar_(gente);
+gente.push(P({ id: 'f', ultimo_ts: '2026-11-20T11:00:00Z', estado: 'resuelto' }));
+const g2 = C.momAgrupar_(gente); ok(g2[g2.length - 1].n === 'Sin nada pendiente' && !g2[g2.length - 1].necesita, '3 · lo viejo que Alma aún no nombró y no necesita nada va en «Sin nada pendiente», al final');
+gente.pop();
 ok(g.map((x) => x.n).join(' > ') === 'El código de la puerta no abre > Pide factura de noviembre > Por ordenar > Llega sin pendientes hoy', '3 · urgente arriba, luego por urgencia, «Por ordenar» y al final lo que no necesita nada: ' + g.map((x) => x.n).join(' > '));
 ok(g[1].personas.join(',') === 'e,b', '3 · dentro del momento, lo más urgente primero');
 const filas = { 'p:viejo': { persona: 'p:viejo', convs: ['c7', 'c8'], momento: 'Pregunta por estacionamiento', necesita: true, urgencia: 3, ts: 1 }, 'x': { persona: 'x', convs: ['c8'], momento: 'El código de la puerta no abre', necesita: true, urgencia: 1, ts: 2 } };

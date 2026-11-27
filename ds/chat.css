@@ -267,3 +267,35 @@
 .sa-chat-adj .tx{ flex:1; min-width:0; } .sa-chat-adj b{ display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .sa-chat-adj small{ display:block; color:#8A8A8A; font-size:12px; } .sa-chat-adj.mal small{ color:#B4452A; }
 .sa-chat-adj .x{ width:44px; height:44px; margin:-4px -4px -4px 0; flex:none; border:0; background:none; border-radius:50%; display:grid; place-items:center; cursor:pointer; color:#8A8A8A; }
+
+/* ── Superficies (js/sa-ui.js, #1113): lo que Juan eligió de los prototipos ──
+   P1 A: «Otra respuesta…» se abre como campo dentro de la misma tarjeta; «Enviar» apagado mientras esté vacío.
+   P2 A: elegir varias = filas con check y «Listo (N)»; la fecha va dentro de la fila «Otro día…».
+   P3 A: resuelta, la tarjeta se encoge a una línea «Resuelto por Ana · B» y la pregunta queda arriba. */
+.sa-chat-opcion--otra .sa-chat-opcion-titulo{ font-weight:500; color:#6F6867; }
+.sa-chat-opcion.sa-ui-apagada{ opacity:.38; }
+.sa-chat-opcion[hidden]{ display:none; }
+.sa-ui-campo{ padding:4px 14px 12px; border-top:1px solid var(--chat-pelo); margin-top:2px; font-family:var(--chat-sans); }
+.sa-ui-campo label{ display:block; font-size:11.5px; color:var(--chat-tenue); margin:10px 2px 6px; letter-spacing:.01em; }
+.sa-ui-area{ box-sizing:border-box; width:100%; min-height:64px; border:1px solid var(--chat-tinta); border-radius:16px; padding:10px 12px; font:400 16px/1.35 var(--chat-sans); color:var(--chat-tinta); background:#FFFFFF; resize:none; outline:none; box-shadow:0 0 0 3px rgba(233,130,106,.25); }
+input.sa-ui-area{ min-height:44px; }
+.sa-ui-area::placeholder{ color:var(--chat-tenue); }
+.sa-ui-fila-btn{ display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; }
+.sa-ui-btns{ display:flex; gap:6px; flex:none; }
+.sa-ui-ayuda{ font-size:11.5px; color:var(--chat-tenue); min-width:0; }
+.sa-ui-btn{ border:0; border-radius:999px; min-height:44px; padding:0 18px; font:600 13.5px var(--chat-sans); background:var(--chat-mia-bg); color:#FFFFFF; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .18s cubic-bezier(.22,.61,.36,1), color .18s cubic-bezier(.22,.61,.36,1); }
+.sa-ui-btn--claro{ background:#F3F3F3; color:var(--chat-tinta); }
+.sa-ui-btn--off, .sa-ui-btn:disabled{ background:#E6E6E6; color:#8A8A8A; cursor:default; }
+.sa-ui-btn--ancho{ width:100%; min-height:46px; }
+.sa-ui-btn:focus-visible{ outline:2px solid var(--chat-tinta); outline-offset:2px; }
+.sa-ui-marca{ width:22px; height:22px; border-radius:7px; border:1.5px solid #CFCFCF; flex:none; display:grid; place-items:center; margin-left:auto; color:#FFFFFF; transition:background .18s cubic-bezier(.22,.61,.36,1); }
+.sa-ui-marca--on{ background:var(--chat-mia-bg); border-color:var(--chat-mia-bg); }
+.sa-chat-opcion.sa-ui-on{ background:#FAF8F6; }
+.sa-ui-pie{ padding:8px 14px; border-top:1px solid var(--chat-pelo); margin-top:4px; display:flex; flex-direction:column; gap:6px; }
+.sa-ui-pie .sa-ui-ayuda:empty{ display:none; }
+.sa-ui-resuelto{ display:inline-flex; align-items:center; gap:10px; max-width:100%; box-sizing:border-box; padding:10px 16px 10px 10px; border-radius:999px; background:#FFFFFF; box-shadow:var(--chat-sombra-tarjeta); font-family:var(--chat-sans); font-size:13.5px; color:var(--chat-tinta); margin-top:4px; }
+.sa-ui-resuelto b{ display:block; font-weight:600; }
+.sa-ui-resuelto small{ display:block; color:var(--chat-tenue); font-size:11.5px; font-weight:500; }
+.sa-ui-resuelto small:empty{ display:none; }
+.sa-ui-ok{ width:30px; height:30px; border-radius:50%; background:#E8F1E7; color:#5F8A5E; display:grid; place-items:center; flex:none; }
+@media (prefers-reduced-motion: reduce){ .sa-ui-btn, .sa-ui-marca{ transition:none; } }

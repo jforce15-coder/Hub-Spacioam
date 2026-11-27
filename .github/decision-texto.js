@@ -68,6 +68,7 @@ function caja(clasificaSi) {
   vm.createContext(ctx);
   vm.runInContext(CANDADO_ + fs.readFileSync(path.join(DIR, 'pedidopersonal.js'), 'utf8'), ctx);   // lo personal nunca es para el caso
   vm.runInContext(fs.readFileSync(path.join(DIR, 'decisiones.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'ui.js'), 'utf8'), ctx);   // la superficie dec:<id> y el adaptador de WhatsApp (#1113)
   return { ctx, props, enviados, clasif, wa, dec: () => dec };
 }
 const OPS = [{ letra: 'A', titulo: 'Biblia encontrada', detalle: 'Coordinar entrega', mensaje: 'Alejandra, el equipo encontró tu biblia.', accion: 'ninguna' },
@@ -88,6 +89,8 @@ function conCaso(c) {
 const texto = (body, citado) => ({ id: 'in.' + Math.random(), type: 'text', text: { body }, context: citado ? { id: citado } : undefined });
 const boton = (id, titulo) => ({ id: 'in.' + Math.random(), type: 'interactive', interactive: { type: 'button_reply', button_reply: { id, title: titulo } } });
 const caso = c => c.ctx.decFilas_().filas[0];
+/* Un aviso del chat de antes de #1113 (texto con [[opciones]] y el enlace ?conv=): se siguen leyendo hasta que se vacíen. */
+const AVISO_VIEJO = 'Un caso espera tu decisión: Alejandra · Z4 - EdificioA4 - 304.\nEl equipo confirmará si encontraron la biblia\n\n¿Qué le respondemos?\n[[opciones]]\nA · Biblia encontrada — Coordinar entrega\nB · Seguimos buscando — Aún no aparece\nC · No apareció — No la encontramos\nOtra respuesta — la escribes tú en su conversación\n[[/opciones]]\n\nhttps://hub.prueba/?conv=res-1';
 const DIANA = 'Escríbele a diana de casa sol +502 5555 0101\n\nElla es la socia de todos los apartamentos de Mónaco.\n\nNecesito que le hablemos y nos presentemos como la asistente de spacio am y luego que le preguntemos si hay algún pendiente';
 
 { const c = caja(() => true);   // aunque el clasificador dijera que sí, una orden nunca se le pregunta
@@ -155,31 +158,39 @@ const DIANA = 'Escríbele a diana de casa sol +502 5555 0101\n\nElla es la socia
   ok(caso(c).estado === 'enviada', 'responder desde el Hub cierra el caso');
   const r = c.ctx.decisionWaEntrante_(boton('dec:dc1:B', 'Seguimos buscando'), JUAN, '');
   const linea = c.enviados.pop();
-  ok(r === true && linea && linea.texto === 'Ese caso ya quedó resuelto.' && caso(c).opcion !== 'B' && !caso(c).sale_estado, 'botón viejo: «Ese caso ya quedó resuelto.» y no elige nada');
+  ok(r === true && linea && linea.texto === 'Resuelto por Juan · otra respuesta.' && caso(c).opcion !== 'B' && !caso(c).sale_estado, 'botón viejo: «Resuelto por Juan · otra respuesta.» (P3 A, la misma línea que en el Hub) y no elige nada');
   const rd = c.ctx.decisionWaEntrante_(boton('dec:dc1:deshacer', 'Deshacer'), JUAN, '');
-  ok(rd === true && c.enviados.pop().texto === 'Ese caso ya quedó resuelto.', '«Deshacer» viejo (nada estaba por salir): la misma línea');
+  ok(rd === true && c.enviados.pop().texto === 'Resuelto por Juan · otra respuesta.', '«Deshacer» viejo (nada estaba por salir): la misma línea');
   const rx = c.ctx.decisionWaEntrante_(boton('dec:dcviejo:A', 'Algo'), JUAN, '');
   ok(rx === true && c.enviados.pop().texto === 'Ese caso ya quedó resuelto.', 'botón de un caso que ya no está en la hoja: la misma línea');
   const pub = c.ctx.decisionLeer_('res-1');
   ok(pub && pub.opciones.length === 0 && pub.estado === 'enviada', 'el Hub ya no recibe sus opciones (la tarjeta no se pinta)');
-  const aviso = { de: 'alma', ts: new Date().toISOString(), texto: c.ctx.decTextoChat_(Object.assign({}, caso(c), { opciones: JSON.stringify(OPS) })) };
+  const aviso = { de: 'alma', ts: new Date().toISOString(), texto: AVISO_VIEJO };
   const otro = { de: 'alma', ts: aviso.ts, texto: 'Hola' };
   const sin = c.ctx.decChatSinOpciones_([aviso, otro]);
-  ok(!/\[\[opciones\]\]/.test(sin[0].texto) && /Ese caso ya quedó resuelto\./.test(sin[0].texto) && /Alejandra/.test(sin[0].texto) && sin[1] === otro, 'chat con Alma: el aviso queda sin opciones, con la línea');
-  ok(/\[\[opciones\]\]/.test(aviso.texto), 'la fila guardada no se toca (solo se limpia al leer)'); }
+  ok(!/\[\[opciones\]\]/.test(sin[0].texto) && /Ese caso ya quedó resuelto\./.test(sin[0].texto) && /Alejandra/.test(sin[0].texto) && sin[1] === otro, 'chat con Alma: un aviso de antes queda sin opciones, con la línea');
+  ok(/\[\[opciones\]\]/.test(aviso.texto), 'la fila guardada no se toca (solo se limpia al leer)');
+  /* Desde #1113: el aviso trae su superficie dec:<id> y el texto ya no lleva [[opciones]] ni ?conv=. */
+  const nuevo = { de: 'alma', id: 'op1', ts: aviso.ts, texto: c.ctx.decTextoChat_(caso(c)), ui: c.ctx.uiDecision_(Object.assign({}, caso(c), { estado: 'abierta', quien: '', opcion: '' })) };
+  ok(nuevo.ui && !/\[\[opciones\]\]|\?conv=/.test(nuevo.texto) && /Alejandra/.test(nuevo.texto), 'el aviso nuevo: texto sin [[opciones]] ni enlace, con su superficie dec:<id>');
+  const sinN = c.ctx.decChatSinOpciones_([nuevo])[0], lN = c.ctx.uiLeer_(sinN.ui);
+  ok(lN && lN.resuelto === 'Resuelto por Juan · otra respuesta' && nuevo.ui.createSurface.dataModel.resuelto === '', 'su tarjeta se encoge a «Resuelto por Juan · otra respuesta» al leer (P3 A); la fila guardada no se toca'); }
 
 { const c = caja(() => false);
   conCaso(c);
   const sh = c.ctx.hojaDec_(); sh.filas[1][c.ctx.DEC_CAB_.indexOf('creado')] = new Date(Date.now() - 10 * 60000).toISOString();
-  const vivo = { aviso: { de: 'alma', ts: new Date().toISOString(), texto: c.ctx.decTextoChat_(caso(c)) } };
-  ok(/\[\[opciones\]\]/.test(c.ctx.decChatSinOpciones_([vivo.aviso])[0].texto), 'caso abierto: el chat conserva sus opciones');
+  const vivo = { aviso: { de: 'alma', ts: new Date().toISOString(), texto: AVISO_VIEJO } };
+  ok(/\[\[opciones\]\]/.test(c.ctx.decChatSinOpciones_([vivo.aviso])[0].texto), 'caso abierto: el chat conserva sus opciones (aviso de antes)');
+  const vivoN = { de: 'alma', id: 'op2', ts: new Date().toISOString(), texto: 'x', ui: c.ctx.uiDecision_(caso(c)) };
+  const lV = c.ctx.uiLeer_(c.ctx.decChatSinOpciones_([vivoN])[0].ui);
+  ok(lV && lV.resuelto === '' && lV.opciones.length === 4 && lV.opciones[3].campo, 'caso abierto: su tarjeta sigue con A, B, C y «Otra respuesta…» con su campo (P1 A)');
   const ahora = new Date().toISOString();
   ok(c.ctx.decisionHumanoHosp_('res-1', { sender_type: 'host', source: 'public_api', body: 'Hola Alejandra', created_at: ahora }) === false && caso(c).estado === 'abierta', 'Hospitable: lo que sale por la API (Alma o el Hub) no lo cierra');
   ok(c.ctx.decisionHumanoHosp_('res-1', { sender_type: 'host', source: 'automated', body: 'Recordatorio', created_at: ahora }) === false, 'Hospitable: un automático no lo cierra');
   ok(c.ctx.decisionHumanoHosp_('res-1', { sender_type: 'host', source: 'platform', body: 'Texto que mandó Alma', created_at: ahora }) === false, 'Hospitable: un texto que ya mandó Alma no lo cierra');
   ok(c.ctx.decisionHumanoHosp_('res-1', { sender_type: 'host', source: 'platform', body: 'Hola Alejandra, la encontramos', created_at: ahora }) === true && caso(c).estado === 'enviada', 'Hospitable: Juan le contestó desde Airbnb → el caso se cierra');
   const r = c.ctx.decisionWaEntrante_(boton('dec:dc1:A', 'Biblia encontrada'), JUAN, '');
-  ok(r === true && c.enviados.pop().texto === 'Ese caso ya quedó resuelto.', 'y su botón ya no hace nada'); }
+  ok(r === true && c.enviados.pop().texto === 'Resuelto por Equipo · otra respuesta.', 'y su botón ya no hace nada (dice quién lo resolvió)'); }
 
 { const c = caja(() => false);   // ya había salido: «Deshacer» sigue diciendo «Ya había salido.»
   conCaso(c);
@@ -222,5 +233,24 @@ function cajaTurno(redactor) {
   ok(textos.length === 1 && /^ALMA ROJO · Z10 - Ignacio - 301/.test(textos[0].texto) && /hub\.prueba\/\?conv=res-9/.test(textos[0].texto), 'sin opciones: el escalamiento sale igual, en texto');
   c.ctx.decisionesProcesar_();
   ok(c.enviados.filter(e => e.tipo === 'texto').length === 1, 'y no se repite en el siguiente intento'); }
+
+/* 9 · #1113: la tarjeta dec:<id> del chat responde como action (sin comparar textos ni leer el enlace del mensaje). */
+{ const c = caja(() => false);
+  conCaso(c);
+  const adm = { email: 'juan@prueba', nombre: 'Juan Prueba' }, guardados = [];
+  c.ctx.opGuardar_ = (a, de, canal, texto) => { guardados.push({ de, canal, texto }); return { de, texto }; };
+  const l = c.ctx.uiLeer_(c.ctx.uiDecision_(caso(c)));
+  ok(l && l.opciones.map(o => o.letra || 'otra').join() === 'A,B,C,otra' && l.opciones[1].accion.userMessage === 'B · Seguimos buscando', 'la superficie dec:<id>: A, B, C y «Otra respuesta…», con «B · título» como tu mensaje');
+  const vacia = { name: 'decision.otra', surfaceId: 'dec:dc1', sourceComponentId: 'o4', timestamp: '', context: { id: 'dc1', texto: '' }, userMessage: '' };
+  ok(c.ctx.decisionDesdeAccion_(adm, vacia, 'app').error === 'Falta escribir' && caso(c).estado === 'abierta' && !guardados.length, '«Otra respuesta…» vacía: el Hub la rechaza (la misma regla de la tarjeta) y nada cambia');
+  const r = c.ctx.decisionDesdeAccion_(adm, { name: 'decision.elegir', surfaceId: 'dec:dc1', sourceComponentId: 'o2', timestamp: '', context: { id: 'dc1', letra: 'B' }, userMessage: 'B · Seguimos buscando' }, 'app');
+  ok(r.ok && caso(c).estado === 'elegida' && caso(c).opcion === 'B' && guardados[0].texto === 'B · Seguimos buscando' && guardados[0].canal === 'app' && /borrador en su conversación/.test(guardados[1].texto) && !c.enviados.length, 'decision.elegir B: queda elegida como borrador, nada sale al huésped');
+  const c2 = caja(() => false); conCaso(c2); c2.ctx.opGuardar_ = () => ({});
+  const ro = c2.ctx.decisionDesdeAccion_(adm, Object.assign({}, vacia, { context: { id: 'dc1', texto: 'La seguimos buscando hoy' }, userMessage: 'La seguimos buscando hoy' }), 'hub');
+  ok(ro.ok && caso(c2).opcion === 'otra' && caso(c2).borrador === 'Pulido: La seguimos buscando hoy' && !c2.enviados.length, '«Otra respuesta…» con texto: queda pulida como borrador en su conversación (no sale sola)');
+  c.ctx.decisionAlResponder_('res-1', 'Ana');
+  guardados.length = 0;
+  c.ctx.decisionDesdeAccion_(adm, { name: 'decision.elegir', surfaceId: 'dec:dc1', sourceComponentId: 'o1', timestamp: '', context: { id: 'dc1', letra: 'A' }, userMessage: 'A · Biblia encontrada' }, 'hub');
+  ok(/^Resuelto por /.test(guardados[1].texto) && caso(c).estado === 'enviada', 'una tarjeta de un caso ya cerrado contesta «Resuelto por …»'); }
 
 process.exit(fallo);

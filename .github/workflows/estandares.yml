@@ -556,6 +556,10 @@ jobs:
         # 16-nov: Juan quiere la foto de su familia, amigos y contactos sin reserva en la bandeja (#567 T4): Contactos del iPhone,
         # Contactos de Google y a mano; nunca la agenda entera, nunca Facebook ni Instagram y nunca con enlace público.
         run: node .github/fotos-contactos.js apps-script
+      - name: Fotos rápidas, la cara chica guardada por persona en el teléfono, sin la foto grande en la lista y nunca un hueco (dobles)
+        # 27-nov-2026: Juan «estamos tardando demasiado en cargar las imágenes de los huéspedes… debería ser inmediato»:
+        # 225 px en lugar de 639 px, miniatura por persona en el teléfono, precarga e iniciales debajo (js/sa-fotos.js).
+        run: node .github/fotos-rapidas.js apps-script
       - name: Diagnóstico del anillo por Bluetooth, solo con sesión, el último por usuario, sin datos personales, recortado para caber y el robot lo lee con «anillo» (dobles)
         # 16-nov: el anillo llega como control de música y Spotify se lo quita; Juan aprobó leerlo directo por Bluetooth y antes
         # hay que saber qué manda (ticket #29, paso 1). La app manda el registro y Claude lo lee para mapear los toques.

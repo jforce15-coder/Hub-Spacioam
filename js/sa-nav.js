@@ -1771,7 +1771,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-11-25-vigia", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-11-27-a2ui", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -1780,7 +1780,20 @@
     if (!d.querySelector('link[href*="ds/chat.css"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = base + "ds/chat.css?v=" + CHAT_V; d.head.appendChild(l); }
     var fin = function (ok) { chatCargando = false; if (!ok) chatSin = true; var l2 = chatCb; chatCb = []; l2.forEach(function (f) { try { f(ok); } catch (e) { console.error(e); } }); };
     if (w.SAChat && w.SAChat.pintor) { fin(true); return; }
-    var s = d.createElement("script"); s.src = base + "js/sa-chat.js?v=" + CHAT_V; s.onload = function () { fin(!!(w.SAChat && w.SAChat.pintor)); }; s.onerror = function () { fin(false); }; d.head.appendChild(s);
+    /* Primero el pintor de las superficies (js/sa-ui.js, #1113): sa-chat.js lo usa para la Tarjeta de acción. */
+    conUi(function (okUi) {
+      if (!okUi) { fin(false); return; }
+      var s = d.createElement("script"); s.src = base + "js/sa-chat.js?v=" + CHAT_V; s.onload = function () { fin(!!(w.SAChat && w.SAChat.pintor)); }; s.onerror = function () { fin(false); }; d.head.appendChild(s);
+    });
+  }
+  /* El pintor de las superficies A2UI (js/sa-ui.js): lo usan el chat y Pendientes. Se carga una vez, la primera vez que hace falta. */
+  var uiCb = [], uiCargando = false;
+  function conUi(cb) {
+    if (w.SAUi) { cb(true); return; }
+    uiCb.push(cb); if (uiCargando) return; uiCargando = true;
+    var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/js\/sa-nav\.js.*$/, "") : "";
+    var fin = function (ok) { uiCargando = false; var l = uiCb; uiCb = []; l.forEach(function (f) { try { f(ok); } catch (e) { console.error(e); } }); };
+    var s = d.createElement("script"); s.src = base + "js/sa-ui.js?v=" + CHAT_V; s.onload = function () { fin(!!w.SAUi); }; s.onerror = function () { fin(false); }; d.head.appendChild(s);
   }
   /* El pintor del hilo (SAChat.pintor sobre .san-msgs). cb(p): p es null si las piezas no cargaron. En orden de llegada. */
   function chatPintar(cb) {
@@ -1789,8 +1802,11 @@
         if (chatServidor()) {
           /* El chat único: «Cargar historial», la fila de esferas y la insignia con el total (js/sa-chat.js). */
           E.u = w.SAChat.unico({ hilo: E.msgs, fila: E.ov.querySelector(".san-esferas"), insignia: E.ov.querySelector(".san-chat .sa-chat-total"),
-            api: { hilo: function (q) { return w.ALMA.opHilo(q); }, enviar: function (t) { return w.ALMA.opEnviar(chatConOrbita({ texto: t, canal: chatCanal() })); } },
-            alElegir: function (t) { chatEnviar(t); }, alAbrir: chatAbrir, estilo: "messenger", alPensando: chatEscribe,
+            api: { hilo: function (q) { return w.ALMA.opHilo(q); }, enviar: function (t) { return w.ALMA.opEnviar(chatConOrbita({ texto: t, canal: chatCanal() })); },
+              accion: function (a) { return w.ALMA.uiAccion(a, { canal: chatCanal() }); } },
+            alElegir: function (t) { chatEnviar(t); },
+            /* Tocar una opción: la action va al Hub (ui.js); en una llamada abierta o sin uiAccion (página vieja), como texto. */
+            alAccion: function (a) { if (enLlamada() || !(w.ALMA && w.ALMA.uiAccion)) chatEnviar(a.userMessage); else { chatQuieto(); E.u.accion(a); } }, alAbrir: chatAbrir, estilo: "messenger", alPensando: chatEscribe,
             alEnviar: function () { clearTimeout(pensT); pensT = setTimeout(function () { chatPensando(false); }, 90000); },
             alResponder: function () { clearTimeout(pensT); chatQuieto(); }, alTema: fijTema });
           E.pt = E.u.pintor; fijPintar();
@@ -2249,7 +2265,11 @@
        dijo Claudio con SAChat.opciones (js/sa-chat.js); si no hay, queda «Responder» como siempre. */
     var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
     if (!ops.length && p.estado === "pregunta" && p.original && w.SAChat && w.SAChat.opciones) { var so = w.SAChat.opciones(p.original); if (so) ops = so.opciones.map(function (o) { return o.titulo; }); }
-    var opsEl = ops.length >= 2 && cfg.pendientes.responder ? pendOpciones(p, ops.slice(0, 5), quita) : null;
+    /* Con su superficie (pend:<id>, #1113): las opciones salen de ahí y la respuesta vuelve como action con la opción exacta. */
+    var lu = p.ui && w.SAUi ? w.SAUi.leer(p.ui) : null;
+    if (p.ui && !w.SAUi) conUi(function (ok) { if (ok) pendPintar(); });
+    if (lu && lu.opciones.length >= 2) ops = lu.opciones;
+    var opsEl = ops.length >= 2 && cfg.pendientes.responder ? pendOpciones(p, ops.slice(0, 5), quita, lu) : null;
     /* Microproyecto: los ajustes (lo que pidió Juan y lo que respondió Claudio), plegados. */
     if ((p.ajustes || []).length) { var aj = d.createElement("details"); aj.className = "og"; var as = d.createElement("summary"); as.textContent = "Ajustes · " + p.ajustes.length; var ul = d.createElement("ul"); ul.className = "aj";
       p.ajustes.forEach(function (a) { var li = d.createElement("li"), bb = d.createElement("b"); bb.textContent = (a.de === "claude" ? "Claudio" : "Tú") + (a.ts ? " · " + pendFecha(a.ts) : "") + ": "; li.appendChild(bb); li.appendChild(d.createTextNode(a.texto || "")); ul.appendChild(li); });
@@ -2314,19 +2334,27 @@
     calendar: '<rect x="4.5" y="5.5" width="15" height="14" rx="2.5"/><path d="M4.5 10h15M9 3.5v4M15 3.5v4"/>', clock: '<circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.5l3 2"/>', file: '<path d="M7 3.5h7l4 4V20H7z"/><path d="M14 3.5V8h4"/>', arrowUpRight: '<path d="M7.5 16.5l9-9M9 7.5h7.5V15"/>' };
   /* Las opciones de una pregunta: al tocar una se envía como respuesta (va a quien preguntó: Claudio, Alma o el borrador)
      y la tarjeta se cierra suave. Si el Hub dice que no, las opciones vuelven con el aviso. */
-  function pendOpciones(p, ops, quita) {
+  /* ops: títulos (o las opciones de SAUi.leer); lu: la superficie leída (con ella, la respuesta va como action). */
+  function pendOpciones(p, ops, quita, lu) {
     var tj = d.createElement("div"); tj.className = "san-ops"; tj.setAttribute("role", "group"); tj.setAttribute("aria-label", "Opciones"); tj.setAttribute("data-a", "opciones");
     var botones = [], aviso = null;
     var soltar = function (on) { botones.forEach(function (x) { x.disabled = !on; if (on) x.classList.remove("on"); }); };
-    ops.forEach(function (t) {
+    ops.forEach(function (op) {
+      var t = typeof op === "string" ? op : op.titulo;
       var b = d.createElement("button"); b.type = "button"; b.className = "san-op";
-      var ic = (w.SAChat && w.SAChat.iconoOpcion) ? w.SAChat.iconoOpcion(t) : (/^(no|cancel)/i.test(t) ? "x" : /^(s[ií]|m[aá]ndalo|dale|ok)/i.test(t) ? "check" : "arrowUpRight");
+      var ic = w.SAUi ? w.SAUi.iconoOpcion(t) : (w.SAChat && w.SAChat.iconoOpcion) ? w.SAChat.iconoOpcion(t) : (/^(no|cancel)/i.test(t) ? "x" : /^(s[ií]|m[aá]ndalo|dale|ok)/i.test(t) ? "check" : "arrowUpRight");
       b.innerHTML = '<span class="ic">' + svg(OP_IC[ic] || OP_IC.arrowUpRight, 18) + '</span><span class="tx"></span>'; b.querySelector(".tx").textContent = t;
       b.onclick = function () {
         if (b.disabled) return; tocado(b); soltar(false); b.classList.add("on"); if (aviso) { aviso.remove(); aviso = null; }
         var falla = function (e) { soltar(true); aviso = d.createElement("p"); aviso.className = "er"; aviso.textContent = e || "No se pudo enviar. Inténtalo de nuevo."; tj.appendChild(aviso); };
-        Promise.resolve(cfg.pendientes.responder(p.id, t)).then(function (r) {
+        var envio = lu && typeof op !== "string" && w.ALMA && w.ALMA.uiAccion
+          ? w.ALMA.uiAccion(w.SAUi.accion(lu, op.id, op.evento, lu.datos || {}, t), { canal: cfg.app === "hub" ? "hub" : "app" })
+          : cfg.pendientes.responder(p.id, t);
+        Promise.resolve(envio).then(function (r) {
           if (!r || !r.ok) { falla(r && r.error); return; }
+          /* P3 A: la tarjeta se encoge a su línea («Respondido · título») y debajo lo que dijo quien preguntó. */
+          botones.forEach(function (x) { x.hidden = true; });
+          var hecho = d.createElement("p"); hecho.className = "ok san-ops-hecho"; hecho.textContent = "✓ Respondido · " + t; tj.appendChild(hecho);
           var ok = d.createElement("p"); ok.className = "ok"; ok.textContent = r.respuesta || "Listo, se lo pasé."; tj.appendChild(ok);
           setTimeout(function () { quita(); setTimeout(pendCargar, 1500); }, 2600);
         }, function () { falla(); });

@@ -58,8 +58,22 @@ function decCtx_(f) { try { return JSON.parse(f.contexto || '{}') || {}; } catch
 function decViva_(f) { return f.estado === 'abierta' || f.estado === 'elegida'; }
 function decEnlace_(resId) { return CFG.HUB_URL + '/?conv=' + encodeURIComponent(resId); }
 function decOpcionTxt_(f) { return f.opcion === 'otra' ? 'otra respuesta' : f.opcion && f.opcion !== '—' ? 'opción ' + f.opcion : ''; }
-/* «Resuelto por Ana · opción B»: lo que ven los demás cuando alguien ya decidió. */
-function decResueltoTxt_(f) { return 'Resuelto por ' + (f.quien || 'el equipo') + (decOpcionTxt_(f) ? ' · ' + decOpcionTxt_(f) : ''); }
+/* «Resuelto por Ana · B»: lo que ven los demás cuando alguien ya decidió (P3 A, la misma línea en cada pantalla; ui.js). */
+function decResueltoTxt_(f) { return uiResueltoTxt_(f.quien, f.opcion); }
+/* La decisión como superficie «dec:<id>» (A2UI v1.0, ui.js): A, B y C más «Otra respuesta…», que abre su campo dentro de la
+   misma tarjeta (P1 A: «Enviar» apagado mientras esté vacío) y queda como borrador, como siempre en el Hub y en el chat.
+   El estado va en sus datos: resuelto = «Resuelto por Ana · B» cuando el caso ya no espera (decViva_). */
+var DEC_OTRA_CHECKS_ = [{ condition: { '@call': 'required', args: { value: { '@path': '/otra' } } }, message: 'Falta escribir' },
+  { condition: { '@call': 'length', args: { value: { '@path': '/otra' }, max: 1500 } }, message: 'Es muy largo' }];
+function uiDecision_(f) {
+  var c = decCtx_(f), ops = decOpciones_(f); if (ops.length !== 3) return null;
+  var lista = ops.map(function (o) { return { titulo: o.titulo, detalle: o.detalle, letra: o.letra, name: 'decision.elegir', context: { id: f.id, letra: o.letra }, userMessage: o.letra + ' · ' + o.titulo }; });
+  lista.push({ titulo: 'Otra respuesta…', detalle: 'La escribes tú; queda como borrador', icono: 'pencil', name: 'decision.otra', context: { id: f.id, texto: { '@path': '/otra' } },
+    campo: { etiqueta: 'Tu respuesta', placeholder: 'Escribe lo que le respondemos', ruta: '/otra', checks: DEC_OTRA_CHECKS_ } });
+  var s = uiTarjeta_('dec:' + f.id, { pregunta: '¿Qué le respondemos?', texto: decTextoChat_(f), opciones: lista,
+    datos: { estado: f.estado, opcion: f.opcion || '', resuelto: decViva_(f) ? '' : decResueltoTxt_(f), otra: '', huesped: c.huesped || '' } });
+  return uiValidar_(s) ? null : s;
+}
 
 /* Clave del mensaje del huésped: su id (si viene) o el texto normalizado, junto a la conversación. Sin texto, sin clave. */
 function decClave_(resId, ctx) {
@@ -185,7 +199,7 @@ function decLimpiarOpciones_(raw) {
 function decPublica_(f) {
   if (!f) return null;
   return { id: f.id, resId: f.resId, creado: f.creado, estado: f.estado, generando: !f.opciones && f.estado === 'abierta', motivo: f.motivo, origen: f.origen,
-    opciones: f.estado === 'enviada' ? [] : decOpciones_(f), quien: f.quien, opcion: f.opcion, cuando: f.cuando, resuelto: f.estado === 'abierta' ? '' : decResueltoTxt_(f),
+    opciones: f.estado === 'enviada' ? [] : decOpciones_(f), ui: uiDecision_(f), quien: f.quien, opcion: f.opcion, cuando: f.cuando, resuelto: f.estado === 'abierta' ? '' : decResueltoTxt_(f),
     enviada: f.estado === 'enviada', borrador: f.opcion === 'otra' ? f.borrador : '', sale: f.sale_estado === 'programado' ? f.sale_ts : '' };
 }
 function decisionLeer_(resId) {
@@ -281,19 +295,18 @@ function decisionApi_(ses, b) {
   return { ok: false, error: 'op' };
 }
 
-/* ── Chat con Alma (op:) y chat de la app: Alma avisa del caso con sus opciones en el bloque [[opciones]] que
-   SAChat.opciones convierte en tarjeta de acción. Elegir ahí deja el borrador listo en la conversación del huésped. ── */
+/* ── Chat con Alma (op:) y chat de la app: Alma avisa del caso con su superficie dec:<id> (columna «ui» del chat; la pinta
+   SAUi.pintar). El texto es el de respaldo (voz, historial, apps viejas): sin [[opciones]] ni enlace que haya que releer.
+   Elegir ahí vuelve como action decision.elegir { id, letra } (decisionDesdeAccion_) y deja el borrador en su conversación. ── */
 function decTextoChat_(f) {
-  var c = decCtx_(f), ops = decOpciones_(f);
-  return 'Un caso espera tu decisión: ' + (c.huesped || 'huésped') + (c.propiedad ? ' · ' + c.propiedad : '') + '.\n' + (f.motivo ? f.motivo + '\n' : '') +
-    '\n¿Qué le respondemos?\n[[opciones]]\n' + ops.map(function (o) { return o.letra + ' · ' + o.titulo + (o.detalle ? ' — ' + o.detalle : ''); }).join('\n') +
-    '\nOtra respuesta — la escribes tú en su conversación\n[[/opciones]]\n\n' + decEnlace_(f.resId);
+  var c = decCtx_(f);
+  return 'Un caso espera tu decisión: ' + (c.huesped || 'huésped') + (c.propiedad ? ' · ' + c.propiedad : '') + '.' + (f.motivo ? '\n' + f.motivo : '');
 }
 function decisionAvisarChat_(f) {
   var turno = []; try { turno = deTurno_().map(function (p) { return String(p.email || '').toLowerCase(); }).filter(Boolean); } catch (e) {}
   var para = adminsOp_().filter(function (a) { return a.principal || turno.indexOf(a.email) >= 0; });
-  var txt = decTextoChat_(f);
-  para.forEach(function (a) { try { opGuardar_(a, 'alma', 'hub', txt); } catch (e) { console.error('decision chat: ' + e); } });
+  var txt = decTextoChat_(f), sup = uiDecision_(f);
+  para.forEach(function (a) { try { opGuardar_(a, 'alma', 'hub', txt, null, null, null, sup); } catch (e) { console.error('decision chat: ' + e); } });
 }
 /* Lo que la persona tocó en la tarjeta del chat («B · Devolver la noche», «Otra respuesta») → la decisión de ese aviso.
    Devuelve la respuesta de Alma (ya guardada) o null si el mensaje no era una opción. */
@@ -305,15 +318,38 @@ function decisionDesdeChat_(adm, texto) {
   var aviso = avisos.filter(function (x) { return otra ? /\notra respuesta/i.test(x.texto) : norm(x.texto).indexOf(norm(m[1] + ' · ' + m[2])) >= 0; })[0];
   if (!aviso) return null;
   var resId = decodeURIComponent((aviso.texto.match(/\?conv=([^\s&]+)/) || [])[1] || ''), dec = decisionLeer_(resId);
-  var yo = opGuardar_(adm, 'yo', 'hub', t), r, resp;
-  if (!dec || dec.estado === 'enviada') resp = DEC_RESUELTO_;   // una tarjeta vieja: el caso ya se cerró por otro lado
-  else if (otra) resp = 'Escríbela en su conversación y la reviso contigo antes de enviarla:\n' + decEnlace_(resId);
-  else {
-    r = decisionElegir_({ nombre: adm.nombre }, dec.id, m[1]);
-    resp = r.ok ? 'Listo: opción ' + m[1] + '. Te dejé el borrador en su conversación para que lo revises y lo envíes:\n' + decEnlace_(resId)
-      : r.resuelta ? (r.decision && r.decision.estado === 'enviada' ? DEC_RESUELTO_ : r.error + '. Ya no hace falta elegir.') : 'No pude elegirla: ' + (r.error || 'intenta de nuevo') + '.';
-  }
+  var yo = opGuardar_(adm, 'yo', 'hub', t);
+  var resp = !dec || dec.estado === 'enviada' ? DEC_RESUELTO_   // una tarjeta vieja: el caso ya se cerró por otro lado
+    : otra ? 'Escríbela en su conversación y la reviso contigo antes de enviarla:\n' + decEnlace_(resId) : decElegirResp_(adm, dec.id, m[1], resId);
   var alma = opGuardar_(adm, 'alma', 'hub', resp);
+  return { ok: true, yo: yo, alma: alma };
+}
+/* Elegir A, B o C desde el chat: la línea que contesta Alma. */
+function decElegirResp_(adm, id, letra, resId) {
+  var r = decisionElegir_({ nombre: adm.nombre }, id, letra);
+  return r.ok ? 'Listo: opción ' + letra + '. Te dejé el borrador en su conversación para que lo revises y lo envíes:\n' + decEnlace_(resId)
+    : r.resuelta ? (r.decision && r.decision.estado === 'enviada' ? decResueltoTxt_(r.decision) + '.' : r.error + '. Ya no hace falta elegir.') : 'No pude elegirla: ' + (r.error || 'intenta de nuevo') + '.';
+}
+/* La action de la tarjeta dec:<id> (uiAccion_, ui.js): sin comparar textos ni sacar el enlace del mensaje. decision.elegir
+   { id, letra } elige; decision.otra { id, texto } deja lo escrito (pulido) como borrador en su conversación, igual que
+   «Otra respuesta» del Hub: nada sale solo. Un caso cerrado contesta «Resuelto por …». */
+function decisionDesdeAccion_(adm, a, canal) {
+  canal = canal === 'app' || canal === 'calle' ? canal : 'hub';
+  var x = decFila_(a.context.id), f = x.f, l = f ? uiLeer_(uiDecision_(f)) : null;
+  var mal = uiRevisarCampos_(l, a); if (mal) return { ok: false, error: mal };
+  var yo = opGuardar_(adm, 'yo', canal, a.userMessage), resp;
+  if (!f || !decViva_(f)) resp = f ? decResueltoTxt_(f) + '.' : DEC_RESUELTO_;
+  else if (a.name === 'decision.elegir') resp = decElegirResp_(adm, f.id, String(a.context.letra || ''), f.resId);
+  else {
+    var e0 = decisionElegir_({ nombre: adm.nombre }, f.id, 'otra'), texto = String(a.context.texto || a.userMessage).slice(0, 1500);
+    if (!e0.ok) resp = e0.resuelta && e0.decision ? decResueltoTxt_(e0.decision) + '.' : 'No pude tomarla: ' + (e0.error || 'intenta de nuevo') + '.';
+    else {
+      var pul = null; try { pul = hubRedactar_(f.resId, texto, []); } catch (e) { console.error('decision otra: ' + e); }
+      var d2 = decFila_(f.id); if (d2.f) decGuardar_(d2.sh, d2.f, { borrador: String(pul && pul.ok ? pul.texto : texto).slice(0, 3000) });
+      resp = 'Listo: dejé tu respuesta, pulida, como borrador en su conversación para que la revises y la envíes:\n' + decEnlace_(f.resId);
+    }
+  }
+  var alma = opGuardar_(adm, 'alma', canal, resp);
   return { ok: true, yo: yo, alma: alma };
 }
 
@@ -371,7 +407,9 @@ function decisionAvisarWa_(f) {
   decResponsables_().forEach(function (p) {
     var abierta = false; try { abierta = waVentana_(p.wa); } catch (e) {}
     if (abierta) {
-      var r = waBotones_(p.wa, decTextoWa_(f), ops.map(function (o) { return { id: 'dec:' + f.id + ':' + o.letra, titulo: o.titulo }; }));
+      /* La misma superficie dec:<id> del chat y del Hub, por el adaptador de WhatsApp (ui.js): 3 opciones = 3 botones con
+         id dec:<id>:<letra>; «Otra respuesta» allá es responder citando este aviso. */
+      var r = uiEnviarWa_(p.wa, uiAWhatsApp_(uiDecision_(f), { cuerpo: decTextoWa_(f), sin: ['decision.otra'] }));
       if (r.ok) { decWaMarcar_(p.wa, f.id, r.id); return; }
     }
     /* Fuera de las 24 h (o si Meta rechazó los botones): solo texto con el enlace al Hub. waEnviar_ manda la plantilla
@@ -587,7 +625,8 @@ function decCorregir_(wa, f) {
 
 /* Webhook: ¿este mensaje del responsable es parte de una decisión? (botón o texto como «otra respuesta»). true = atendido. */
 function decisionWaEntrante_(m, wa, ts) {
-  var boton = m.type === 'interactive' && m.interactive && m.interactive.button_reply ? s_(m.interactive.button_reply.id) : '';
+  var ir = m.type === 'interactive' && m.interactive ? m.interactive.button_reply || m.interactive.list_reply : null;   // botón o fila de lista (ui.js)
+  var boton = ir ? s_(ir.id) : '';
   var mb = boton.match(/^dec:([\w-]+):(A|B|C|enviar|hub|deshacer)$/);
   var marca = decWaMapa_()[fin8_(wa)], texto = m.type === 'text' ? s_(m.text && m.text.body).trim() : '';
   if (!mb && !texto) return false;
@@ -602,7 +641,7 @@ function decisionWaEntrante_(m, wa, ts) {
   if (mb && (!f || !decViva_(f))) {
     var salio = f && mb[2] === 'deshacer' && (f.sale_estado === 'enviado' || f.sale_estado === 'enviando');
     if (f && marca && marca.id === f.id) { try { decWaMarcar_(wa, null); } catch (e) {} }
-    waEnviar_(wa, salio ? 'Ya había salido.' : DEC_RESUELTO_, { yaVentana: true });
+    waEnviar_(wa, salio ? 'Ya había salido.' : f && f.quien ? decResueltoTxt_(f) + '.' : DEC_RESUELTO_, { yaVentana: true });   // P3 A: «Resuelto por Ana · B.»
     return true;
   }
   if (!f) return false;
@@ -621,7 +660,7 @@ function decisionWaEntrante_(m, wa, ts) {
   }
   if (!mb && !deshacerEscrito && !corrige && !decViva_(f)) { decWaMarcar_(wa, null); return false; }
   var quien = decNombreWa_(wa);
-  try { hojaWA_().appendRow([ts || new Date().toISOString(), wa, quien, 'in', (mb ? '[botón] ' + s_(m.interactive.button_reply.title) : texto).slice(0, 4000), s_(m.id), 'dec:' + id, s_(m.type), 'decision', '']); } catch (e) {}
+  try { hojaWA_().appendRow([ts || new Date().toISOString(), wa, quien, 'in', (mb ? '[botón] ' + s_(ir.title) : texto).slice(0, 4000), s_(m.id), 'dec:' + id, s_(m.type), 'decision', '']); } catch (e) {}
   if (corrige) { decCorregir_(wa, f); return true; }
   var accion = mb ? mb[2] : deshacerEscrito ? 'deshacer' : 'otra';
   if (accion === 'deshacer') {
@@ -672,11 +711,18 @@ function decisionWaEntrante_(m, wa, ts) {
 /* Los mensajes del chat (opFilas_) con el aviso de un caso que ya se cerró, sin sus opciones. Lee la hoja una sola vez. */
 function decChatSinOpciones_(mensajes) {
   mensajes = mensajes || [];
-  var avisos = mensajes.filter(function (m) { return m && m.de === 'alma' && /\[\[opciones\]\]/.test(m.texto) && /\?conv=/.test(m.texto); });
+  var esDec = function (m) { return !!(m && m.ui && /^dec:/.test(String(m.ui.createSurface && m.ui.createSurface.surfaceId))); };
+  var avisos = mensajes.filter(function (m) { return m && m.de === 'alma' && (esDec(m) || uiDecisionVieja_(m.texto)); });
   if (!avisos.length) return mensajes;
   var filas = []; try { filas = decFilas_().filas; } catch (e) { return mensajes; }
   return mensajes.map(function (m) {
     if (avisos.indexOf(m) < 0) return m;
+    /* Con superficie (desde #1113): sus datos dicen el estado de hoy; la tarjeta se encoge a «Resuelto por Ana · B» (P3 A). */
+    if (esDec(m)) {
+      var fd = filas.filter(function (x) { return 'dec:' + x.id === m.ui.createSurface.surfaceId; })[0];
+      var nd = Object.assign({}, m); nd.ui = uiActualizar_(m.ui, { estado: fd ? fd.estado : 'enviada', opcion: fd ? fd.opcion : '', resuelto: fd && decViva_(fd) ? '' : fd ? decResueltoTxt_(fd) : DEC_RESUELTO_.replace(/\.$/, '') });
+      return nd;
+    }
     var resId = decodeURIComponent((String(m.texto).match(/\?conv=([^\s&]+)/) || [])[1] || ''), t = Date.parse(m.ts) || Date.now();
     /* La decisión de ese aviso: la última de esa conversación creada antes del aviso (el aviso sale después de crearla). */
     var f = filas.filter(function (x) { return x.resId === resId && (Date.parse(x.creado) || 0) <= t + 60000; }).pop();

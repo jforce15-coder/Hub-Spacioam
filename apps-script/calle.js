@@ -186,7 +186,13 @@ function calle_(ses, b) {
     AGENTE_PLAZO_PRIMERA_ = true; AGENTE_RAPIDO_ = true; AG_MS_ = ms; IDENTIDAD_VOZ_ = typeof identidadVozDe_ === 'function' ? identidadVozDe_(b.persona, adm) : '';   // Maricarmen: su nombre solo en la voz (identidad.js); el plazo también antes de la primera vuelta; el camino rápido de la voz (rapido.js)
     WEEBO_ALTER_ = maricarmenAlter_({ alter: b.persona }, esAdminPrincipal_(adm));   // Maricarmen (maricarmen.js): el alter ego de Alma, Weebo 3
     CALLE_YA_RAPIDA_ = b.aviso_id ? '' : (calleYaRapida_(adm, texto) || (b.ya_rapida ? String(b.ya_rapida).slice(0, 60) : '')); if (CALLE_YA_RAPIDA_) ms.ya_rapida = CALLE_YA_RAPIDA_;   // la respuesta rápida ya lo intentó: no se repite (vozsecretaria.js)
-    try { r = b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', []); }
+    /* «La B», «la segunda» o el título, justo después de una pregunta con opciones: cuenta como tocarla (uiCalleAccion_, ui.js). */
+    var porVoz = null;
+    try {
+      if (!b.aviso_id) { try { porVoz = uiCalleAccion_(adm, dicho); } catch (e) { console.error('uiCalleAccion_: ' + (e.stack || e)); } }
+      if (porVoz) ms.via = 'opción por voz';
+      r = porVoz || (b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', []));
+    }
     catch (e) { console.error('calle_: ' + (e.stack || e)); r = { ok: false, error: String(e) }; }
     finally { AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, ms: calleMs_(t0, tA, ms, 0) };
@@ -295,6 +301,9 @@ function calleRespuesta_(adm, r) {
       return { ok: true, hablar: h, conversar: false };
     }
   }
+  /* Con su superficie (ui.js): las opciones dichas en una frase («¿Lo pido? La A, mándalo. O la B, …»); «la B» después las elige. */
+  var voz = ''; try { voz = r.alma && r.alma.ui ? uiAVoz_(r.alma.ui) : ''; } catch (e) {}
+  if (voz) return { ok: true, hablar: voz, conversar: true };
   if (r.conversar || calleTieneOpciones_(texto)) return { ok: true, hablar: calleEntrada_(texto), conversar: true };
   return { ok: true, hablar: calleHablar_(texto) || 'Listo.', conversar: false };
 }

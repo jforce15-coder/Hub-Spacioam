@@ -202,6 +202,16 @@ function pendItems_(ses, adm, noti) {
       tarjeta: p.tarjeta || null, ajustes: p.ajustes || null, micro: p.micro || '', modelo: p.modelo || '',
       responder: !p.pr && (p.estado === 'pregunta' || p.estado === 'fallo') });
   });
+  /* Cada pregunta con opciones lleva su superficie pend:<id> (A2UI v1.0, ui.js): la pinta SAUi y su respuesta vuelve como
+     action pendiente.responder con la opción exacta. Las opciones salen de su tarjeta o, si no trae, de lo que dijo Claudio. */
+  items.forEach(function (it) {
+    if (!it.responder) return;
+    try {
+      var ops = it.tarjeta && it.tarjeta.tipo === 'pregunta' ? it.tarjeta.opciones || [] : [];
+      if (!ops.length && it.estado === 'pregunta' && it.original) { var co = chatOpciones_(it.original); if (co) ops = co.opciones; }
+      var sup = uiPendiente_(it.id, it.pregunta || it.titulo, ops); if (sup) it.ui = sup;
+    } catch (e) { console.error('pendItems_ ui: ' + e); }
+  });
   return items;
 }
 /* Desarrollo en Pendientes (Juan, 17-nov-2026, pc1794936657400): «Claudio recibe la instrucción, valida y publica
@@ -264,6 +274,8 @@ function notificacionesArmar_(ses) {
 function pendResponder_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   var texto = String(b.texto || '').trim(), id = String(b.id || ''); if (!texto || !id) return { ok: false, error: 'faltan datos' };
+  /* Con la action de su tarjeta (uiAccion_, ui.js): la opción exacta, no un texto que haya que adivinar. */
+  var notaUi = uiNotaPendiente_(b.accion, id);
   /* La tarjeta de un microproyecto (#374): una opción o «Responder» a lo que Claude preguntó es un ajuste del mismo
      microproyecto y le llega a Claude con el historial (microproyectos.js). */
   if (/^mp:/.test(id)) return microResponder_(adm, id.slice(3), texto);
@@ -282,6 +294,7 @@ function pendResponder_(ses, b) {
       ? 'Juan responde desde Pendientes a la pregunta que le dejaste en este chat: «' + String(x.detalle || x.titulo).slice(0, 1500) + '»\nAtiende su respuesta como respuesta a esa pregunta.'
       : 'Juan responde desde Pendientes a esta tarjeta tuya: «' + x.titulo + '». ' + (x.resumen || '') + (x.detalle ? '\nLo que habías dicho: ' + String(x.detalle).slice(0, 1500) : '') +
         '\nAtiende su respuesta como siguiente paso de ese tema.';
+    nota += notaUi;
     if (x.tema_id) { try { nota += temaNotaTarjeta_(String(x.tema_id)); } catch (e) {} }   // un pedido de socio: escribirle y cerrar al resolverse (temas.js)
     /* Pendientes vive en la app de Alma: su respuesta entra a su Chat con Alma con canal «app» (el Hub puede mandar «hub»). */
     var r = opProcesar_(adm, texto, canal, [], nota, x.tema_id ? { tema: String(x.tema_id), por: 'tarjeta' } : null);

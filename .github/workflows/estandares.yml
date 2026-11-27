@@ -696,3 +696,7 @@ jobs:
         # 25-nov-2026: Juan pidió «revisa los ingresos de anoche», Alma dijo «toma un rato» y nunca le avisó por voz; «¿alguna
         # noticia?» lanzó otro trabajo igual. Regla de Juan: el aviso hablado solo en Modo calle o conferencia, tras 30 s de silencio.
         run: node .github/segundo-plano-salida.js apps-script
+
+      - name: Un solo contrato para las respuestas (A2UI v1.0) - lector, catálogo, acciones, formularios, WhatsApp y voz
+        # 27-nov-2026 (#1113): las opciones vivían en cinco formatos y la respuesta volvía como texto que había que adivinar.
+        run: node .github/ui-contrato.js apps-script

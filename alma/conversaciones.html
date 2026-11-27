@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/esqueleto.css">
-<link rel="stylesheet" href="../ds/chat.css?v=2026-11-21-fotos">
+<link rel="stylesheet" href="../ds/chat.css?v=2026-11-27-a2ui">
 <!-- Conversaciones (#1102; Juan, 27-nov-2026). M = C: un buscador arriba y dos pestañas: «Ahora» (la bandeja agrupada por
      momentos de la conversación, apps-script/momentos.js) y «Por tema» (la fila de esferas con sus temas como chips y el
      hilo de ese tema con Alma, apps-script/chat.js). ?vista=todas es la vista B (R = A, «Todas las conversaciones →» del
@@ -69,7 +69,9 @@
   .tar .l3 .badge { margin-left: auto; min-width: 22px; height: 22px; border-radius: 11px; background: var(--durazno); color: #fff; font-weight: 700; display: inline-grid; place-items: center; padding: 0 6px; }
   .tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #F1EDE9; }
   .av { position: relative; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; background-size: cover; background-position: center; }
-  .av > i { position: absolute; right: -4px; bottom: -4px; display: flex; font-style: normal; }
+  .av > i { position: absolute; right: -4px; bottom: -4px; display: flex; font-style: normal; z-index: 1; }
+  /* Las iniciales siempre debajo y la foto encima (js/sa-fotos.js): mientras llega, o si no carga, se ven las iniciales; nunca un círculo vacío. */
+  .av > img.sa-foto { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 14%; background: transparent; }
   .tema-av { background: #fff; border: 2px solid var(--c); color: var(--c); }   /* un tema con Alma: el ícono de su esfera (la única roca es la de SANav) */
   .vacio { padding: 26px 12px; text-align: center; color: var(--tenue2); }
   /* Por tema */
@@ -133,10 +135,12 @@
 <div class="msg-flot" id="msgflot" role="status"></div>
 
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
-<script src="../js/sa-nav.js?v=2026-11-27-ranura"></script>
-<script src="../js/alma-client.js?v=2026-11-27-inicio"></script>
+<script src="../js/sa-nav.js?v=2026-11-27-a2ui"></script>
+<script src="../js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
-<script src="../js/sa-chat.js?v=2026-11-27-conv"></script>
+<script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
+<script src="../js/sa-ui.js?v=2026-11-27-a2ui"></script>
+<script src="../js/sa-chat.js?v=2026-11-27-a2ui"></script>
 <script>
 (function () {
   "use strict";
@@ -173,7 +177,7 @@
   function iniciales(n) { return String(n || "?").replace(/[^\p{L} ]/gu, "").split(" ").filter(Boolean).slice(0, 2).map(function (p) { return p[0]; }).join("").toUpperCase() || "·"; }
   function avatar(p, t) {
     var g = ESF_GRAD[p.esfera] || ESF_GRAD.proposito, a = el("span", "av"); a.style.cssText = "width:" + t + "px;height:" + t + "px;font-size:" + Math.round(t * .34) + "px;background:linear-gradient(135deg," + g[1] + "," + g[0] + ")";
-    var f = p.foto || p.foto_contacto; if (f && /^https:/.test(f)) a.style.backgroundImage = 'url("' + String(f).replace(/"/g, "") + '")'; else a.textContent = iniciales(p.nombre);
+    a.textContent = iniciales(p.nombre); if (window.SAFotos) SAFotos.cara(a, p);   /* foto chica y guardada en el teléfono, encima de las iniciales */
     var i = el("i"); i.appendChild(chipCanal(p.ultimo_canal, Math.round(t * .42))); a.appendChild(i); return a;
   }
   function avatarTema(t, tam) {
@@ -188,7 +192,9 @@
   function cargarBandeja() {
     return bandeja({ op: "lista" }).then(function (r) {
       if (!r || !r.ok) { S.D = { error: (r && r.error) || "No pude cargar las conversaciones." }; pintar(); return; }
-      S.D = r; S.D.personas = (r.personas || []).filter(Boolean); S.D.momentos = r.momentos || []; pintar();
+      S.D = r; S.D.personas = (r.personas || []).filter(Boolean); S.D.momentos = r.momentos || [];
+      if (window.SAFotos) SAFotos.precargarPersonas(S.D.personas);   /* las caras se preparan sin esperar a que se pinten (js/sa-fotos.js) */
+      pintar();
       var p = Q.get("p"); if (p && !S.sel && !esTel()) { var x = S.D.personas.filter(function (o) { return o.id === p; })[0]; if (x) abrirPersona(x); }
     }, function () { aviso("Sin conexión"); });
   }
@@ -426,6 +432,7 @@
      (la ranura arriba a la izquierda, data-sa-slot="tl"). Ahí no tapa los botones ni el cuadro de escribir. Un toque:
      opciones · doble toque: el abanico de conversaciones (saNavDoble con dondeEstoy()). */
   try { if (window.SANav && SANav.pagina) SANav.pagina({ posFija: "tl", libre: false }); } catch (e) {}
+  if (window.SAFotos) SAFotos.abrirSesion();   /* las caras guardadas de quien mira (de otra persona, se vacían) */
   pintar(); cargarBandeja(); cargarTemas();
   setInterval(function () { if (!document.hidden) cargarBandeja(); }, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && S.D) cargarBandeja(); });

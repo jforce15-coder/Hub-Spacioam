@@ -31,7 +31,7 @@
       "id": "roca-toque",
       "funcion": "La roca en las web apps",
       "app": "Hub, Hola, Epi, Mi, Grow, Docs",
-      "para_juan": "Al abrir una web app la roca empieza abajo con las opciones; un toque la cierra y otro las abre, en cualquier pantalla. El doble toque sube un nivel: de una página al inicio de la app, del inicio de la app al Hub; en el inicio del Hub abre las apps.",
+      "para_juan": "Al abrir una web app la roca empieza abajo con las opciones; un toque la cierra y otro las abre, en cualquier pantalla. El doble toque sube un nivel: de una página al inicio de la app, del inicio de la app al Hub; en el inicio del Hub abre las apps; en la vista Alma del Hub (las conversaciones), la Bandeja y Conversaciones abre el abanico de conversaciones.",
       "como_verificar": ["Abre epi.spacioam.com (o cualquier web app) en una pestaña nueva.", "La roca está abajo al centro con las opciones abiertas.", "Toca el centro: se cierra. Toca otra vez: se abren las opciones (en el inicio o en otra pantalla).", "Toca el centro varias veces seguidas: nunca llegas al Hub.", "En otra pantalla, doble toque: vuelves al inicio de la app. Otro doble toque: vuelves al Hub."],
       "sin_bot": "Las web apps piden sesión y el bot entra sin sesión; la tabla de toques la cuida la revisión con la función pura.",
       "revisiones": [".github/roca-toque.js"]
@@ -160,7 +160,7 @@
       "funcion": "Conversaciones",
       "app": "Alma",
       "para_juan": "En una sola pantalla con un buscador veo «Ahora» (la bandeja agrupada por momentos concretos, lo urgente arriba) y «Por tema» (mis temas con Alma por esfera, y el hilo de cada uno); cada mensaje de Alma dice «esfera · tema».",
-      "como_verificar": ["Doble toque a la roca en el inicio del Hub → «Todas las conversaciones →», o abre alma/conversaciones.html.", "En «Ahora», arriba van los momentos que necesitan algo; al final, lo que no necesita nada.", "En «Por tema», toca una esfera y un tema: sale solo su hilo, y lo que escribes va a ese tema."],
+      "como_verificar": ["Doble toque a la roca en la vista Alma del Hub → «Todas las conversaciones →», o abre alma/conversaciones.html.", "En «Ahora», arriba van los momentos que necesitan algo; al final, lo que no necesita nada.", "En «Por tema», toca una esfera y un tema: sale solo su hilo, y lo que escribes va a ese tema."],
       "bot": { "pagina": "alma/conversaciones.html", "ancho": "telefono", "ver": ["#buscar", "#seg button", "#lista"], "tocar": "#seg button:nth-child(2)", "luego": ["#cajatemas", "#esfst"] },
       "revisiones": [".github/temas-vista.js", ".github/momentos.js"]
     },
@@ -168,8 +168,8 @@
       "id": "abanico-conversaciones",
       "funcion": "Abanico de conversaciones",
       "app": "Hub",
-      "para_juan": "Con dos toques a la roca en el inicio del Hub veo burbujas de lo relevante: lo urgente con punto rojo y lo que espera mi decisión cerca; los temas que toqué hoy y otras personas más afuera; arriba, «Todas las conversaciones →» y «Apps».",
-      "como_verificar": ["Entra al Hub y da dos toques a la roca.", "Salen las burbujas con su canal o esfera y su momento.", "Toca una: abre esa persona en la Bandeja o ese tema en Conversaciones. «Apps» abre el abanico de apps de siempre."],
+      "para_juan": "Con dos toques a la roca en la vista Alma del Hub (donde miro las conversaciones) veo burbujas de lo relevante: lo urgente con punto rojo y lo que espera mi decisión cerca; los temas que toqué hoy y otras personas más afuera; arriba, «Todas las conversaciones →» y «Apps».",
+      "como_verificar": ["Entra al Hub, abre Alma (las conversaciones) y da dos toques a la roca. En el inicio (el bento) el doble toque abre las apps.", "Salen las burbujas con su canal o esfera y su momento.", "Toca una: abre esa persona en la Bandeja o ese tema en Conversaciones. «Apps» abre el abanico de apps de siempre."],
       "bot": null,
       "sin_bot": "Necesita la sesión de un administrador y el doble toque a la roca.",
       "revisiones": [".github/roca-toque.js", ".github/momentos.js"]

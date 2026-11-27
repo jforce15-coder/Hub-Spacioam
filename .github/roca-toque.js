@@ -4,9 +4,11 @@
    las páginas dentro». Revisa, sin navegador, js/sa-nav.js:
    1. saNavToque (una función pura) con la tabla de Juan: en 1 → opciones (2), en el inicio o fuera · en 2 → 1 · sin
       opciones: fuera del inicio → inicio, en el inicio → se sacude. Ningún toque simple da «hub».
-   1b. saNavDoble: en una página → inicio de la app · en el inicio de una web app → Hub · en el inicio del Hub → el abanico
-      de conversaciones relevantes (Juan, 27-nov-2026, #1102 R = A; las apps quedan en su botón «Apps» del abanico) ·
-      en el inicio de una app que no es de Spacio AM → se sacude. Dos dobles toques desde una página de Hola → Hub.
+   1b. saNavDoble: en una página → inicio de la app · en el inicio de una web app → Hub · en el inicio del Hub (el bento)
+      → el abanico de apps · en el inicio de una app que no es de Spacio AM → se sacude. Dos dobles toques desde una
+      página de Hola → Hub. El abanico de conversaciones relevantes (#1102) SOLO donde se miran las conversaciones: la vista
+      Alma del Hub, la Bandeja y Conversaciones (Juan, 27-nov-2026: «si estamos en el bento box principal […] debería de
+      mostrar directamente las apps»). La lista vive en saNavDoble; onDouble y la etiqueta le pasan dondeEstoy().
    2. onSingle y las etiquetas del centro salen de saNavToque; onDouble de saNavDoble; goHub solo lo llama onDouble.
    3. Abrir la app (saNavAbre): llegar de fuera sí; recargar, «atrás» o cambiar de página dentro de la misma app, no.
       Al abrir, la roca va abajo al centro y empieza en el estado 2 (abrirAlEntrar), también si la app monta escondida.
@@ -54,18 +56,32 @@ if (toque) {
 const doble = fn('saNavDoble');
 ok(typeof doble === 'function', '1b · sa-nav.js tiene saNavDoble (lo que hace un doble toque)');
 if (doble) {
+  /* la tabla de Juan (27-nov-2026): inicio del Hub → apps · vista Alma del Hub, Bandeja o Conversaciones → conv ·
+     página de una app → inicio · inicio de una web app → Hub */
   [
-    [false, false, true, 'inicio', 'en una página de Hola, doble toque va al inicio de Hola'],
-    [true, false, true, 'hub', 'en el inicio de Hola, doble toque va al Hub'],
-    [false, true, true, 'inicio', 'en una pantalla del Hub, doble toque va al inicio del Hub'],
-    [true, true, true, 'conv', 'en el inicio del Hub (la cima), doble toque abre el abanico de conversaciones relevantes (#1102 R = A)'],
-    [false, false, false, 'inicio', 'en una página de una app que no es de Spacio AM, va a su inicio'],
-    [true, false, false, 'nope', 'en el inicio de una app que no es de Spacio AM, se sacude']
-  ].forEach(([ini, hub, sp, quiere, txt]) => { const r = doble(ini, hub, sp); ok(r === quiere, `1b · ${txt} (${r})`); });
+    [false, false, true, 'hola:reservas', 'inicio', 'en una página de Hola, doble toque va al inicio de Hola'],
+    [true, false, true, 'hola:index', 'hub', 'en el inicio de Hola, doble toque va al Hub'],
+    [false, true, true, 'hub:tareas', 'inicio', 'en una pantalla del Hub (Tareas), doble toque va al inicio del Hub'],
+    [true, true, true, 'hub:hub', 'apps', 'en el inicio del Hub (el bento), doble toque abre el abanico de apps'],
+    [false, true, true, 'hub:alma', 'conv', 'en la vista Alma del Hub (las conversaciones), doble toque abre el abanico de conversaciones'],
+    [false, false, true, 'alma:bandeja', 'conv', 'en la Bandeja (alma/bandeja.html), doble toque abre el abanico de conversaciones'],
+    [false, false, true, 'alma:conversaciones', 'conv', 'en Conversaciones (alma/conversaciones.html), doble toque abre el abanico de conversaciones'],
+    [true, false, true, 'alma:inicio', 'hub', 'en el inicio de la app de Alma, doble toque va al Hub (no a las conversaciones)'],
+    [false, false, true, 'alma:proyectos', 'inicio', 'en otra página de Alma (proyectos), doble toque va a su inicio'],
+    [false, false, false, 'stoic:lecciones', 'inicio', 'en una página de una app que no es de Spacio AM, va a su inicio'],
+    [true, false, false, 'stoic:index', 'nope', 'en el inicio de una app que no es de Spacio AM, se sacude']
+  ].forEach(([ini, hub, sp, donde, quiere, txt]) => { const r = doble(ini, hub, sp, donde); ok(r === quiere, `1b · ${txt} (${r})`); });
+  /* el abanico de conversaciones solo donde se miran las conversaciones: en ningún otro lugar */
+  const fuera = [];
+  [true, false].forEach((ini) => [true, false].forEach((hub) => [true, false].forEach((sp) =>
+    ['hub:hub', 'hub:hoy', 'hub:tareas', 'hub:calendario', 'hola:index', 'alma:inicio', 'alma:alma', 'alma:proyectos', '', undefined].forEach((dn) => {
+      if (doble(ini, hub, sp, dn) === 'conv') fuera.push(String(dn));
+    }))));
+  ok(!fuera.length, '1b · fuera de la vista Alma, la Bandeja y Conversaciones, el doble toque nunca abre el abanico de conversaciones' + (fuera.length ? ': ' + fuera.join(', ') : ''));
   /* dos dobles toques desde una página interna de Hola: inicio de Hola → Hub */
   let lugar = 'hola:pagina'; const pasos = [];
   for (let i = 0; i < 2; i++) {
-    const [app, pag] = lugar.split(':'), a = doble(pag === 'inicio', app === 'hub', true); pasos.push(a);
+    const [app, pag] = lugar.split(':'), a = doble(pag === 'inicio', app === 'hub', true, app + ':' + pag); pasos.push(a);
     lugar = a === 'inicio' ? app + ':inicio' : a === 'hub' ? 'hub:inicio' : lugar;
   }
   ok(pasos.join('>') === 'inicio>hub' && lugar === 'hub:inicio', `1b · dos dobles toques desde una página de Hola: inicio de Hola → Hub (${pasos.join(' → ')})`);
@@ -75,10 +91,15 @@ if (doble) {
 const single = (NAV.match(/function onSingle\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/saNavToque\(st\.S, onHome\(\), hayItems\(\)\)/.test(single) && !/goHub|goHome|irA\(|HUB/.test(single), '2 · onSingle hace lo que dice saNavToque y no va al Hub');
 const dbl = (NAV.match(/function onDouble\(\) \{[\s\S]*?\n  \}/) || [''])[0];
-ok(/saNavDoble\(onHome\(\), cfg\.app === "hub", spacio\(\)\)/.test(dbl) && /goHub\(\)/.test(dbl), '2 · onDouble hace lo que dice saNavDoble');
-/* 2b · el abanico de conversaciones (#1102 T3): lo abre solo el doble toque en la cima; un toque o doble toque lo cierra;
-   sin servidor (o sin permiso) vuelve el abanico de apps; y las apps siguen a un toque desde ahí. */
-ok(/else if \(a === "conv"\) convAbrir\(\);/.test(dbl) && /if \(CV\.on\) \{ convCerrar\(\); return; \}/.test(dbl) && /if \(CV\.on\) \{ convCerrar\(\); return; \}/.test(single), '2b · el doble toque en la cima abre el abanico de conversaciones; un toque o doble toque lo cierra');
+ok(/saNavDoble\(onHome\(\), cfg\.app === "hub", spacio\(\), dondeEstoy\(\)\)/.test(dbl) && /goHub\(\)/.test(dbl), '2 · onDouble hace lo que dice saNavDoble (con dondeEstoy)');
+const calls = NAV.match(/(?<!function )saNavDoble\((?!enInicio)[^\n]*/g) || [];
+ok(calls.length >= 2 && calls.every((c) => /dondeEstoy\(\)/.test(c)), '2 · toda llamada a saNavDoble le pasa dondeEstoy() (la etiqueta dice lo mismo que hace el doble toque)');
+ok(/cfg\.app === "hub" \? cfg\.current : pag/.test((NAV.match(/function dondeEstoy\(\) \{[\s\S]*?\n  \}/) || [''])[0]), '2 · dondeEstoy: en el Hub su vista (hub:alma), en las demás el nombre de la página (alma:bandeja)');
+ok(/else if \(a === "apps" && multi\(\)\) openFan\("apps"\);/.test(dbl), '2 · en la cima del Hub el doble toque abre el abanico de apps');
+/* 2b · el abanico de conversaciones (#1102 T3): lo abre solo el doble toque donde se miran las conversaciones; un toque
+   o doble toque lo cierra; sin servidor (o sin permiso) vuelve el abanico de apps; y las apps siguen a un toque desde ahí. */
+ok(/else if \(a === "conv"\) convAbrir\(\);/.test(dbl) && /if \(CV\.on\) \{ convCerrar\(\); return; \}/.test(dbl) && /if \(CV\.on\) \{ convCerrar\(\); return; \}/.test(single), '2b · el doble toque en las conversaciones abre su abanico; un toque o doble toque lo cierra');
+ok((NAV.match(/(?<!function )convAbrir\(\)/g) || []).length === 1, '2b · convAbrir solo lo llama onDouble (lo decide saNavDoble)');
 const cvA = (NAV.match(/function convAbrir\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/op: "relevantes"/.test(cvA) && /openFan\("apps"\)/.test(cvA) && /sa_conv_relev/.test(cvA), '2b · convAbrir pide «relevantes», guarda lo último y, sin datos ni permiso, abre las apps');
 ok(/cv-apps[\s\S]{0,120}openFan\("apps"\)/.test(NAV) && /Todas las conversaciones →/.test(NAV) && /conversaciones\.html\?vista=todas/.test(NAV), '2b · el abanico trae «Todas las conversaciones →» (vista B) y «Apps»');

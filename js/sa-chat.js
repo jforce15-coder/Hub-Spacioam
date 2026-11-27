@@ -284,7 +284,7 @@
       yo: function (texto, ts) {
         texto = String(texto == null ? "" : texto).trim(); if (!texto) return;
         var abiertas = cont.querySelectorAll(".sa-chat-opcion:not(:disabled)"), elegida = null;
-        Array.prototype.forEach.call(abiertas, function (b) { if (!elegida && b._op && !b._op.campo && norm(b._op.titulo) === norm(texto)) elegida = b._op; b.disabled = true; });
+        Array.prototype.forEach.call(abiertas, function (b) { if (!elegida && b._op && !b._op.campo && (norm(b._op.titulo) === norm(texto) || norm(b._op.letra + " · " + b._op.titulo) === norm(texto))) elegida = b._op; b.disabled = true; });
         var cuerpo = mensaje("yo", ts || Date.now());
         if (elegida) { var tj = el("div", "sa-chat-tarjeta sa-chat-tarjeta--elegida"); tj.appendChild(filaOpcion(elegida, "div")); cuerpo.appendChild(tj); }
         else burbuja(cuerpo, texto, "sa-chat-burbuja--mia");

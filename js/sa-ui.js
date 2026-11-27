@@ -83,7 +83,7 @@
     var b = doc.createElement(tag || "button");
     b.className = "sa-chat-opcion" + (tag === "div" ? " sa-chat-opcion--fija" : "") + (op.campo ? " sa-chat-opcion--otra" : "");
     b.innerHTML = '<span class="sa-chat-icono">' + svgIcono(op.icono || iconoOpcion(op.titulo)) + '</span><span class="sa-chat-opcion-texto"><span class="sa-chat-opcion-titulo"></span></span>';
-    b.querySelector(".sa-chat-opcion-titulo").textContent = op.titulo;
+    b.querySelector(".sa-chat-opcion-titulo").textContent = (op.letra ? op.letra + " · " : "") + op.titulo;   // «B · Pasarlo al 5A», como el aviso de siempre
     if (op.detalle) { var dd = doc.createElement("span"); dd.className = "sa-chat-opcion-detalle"; dd.textContent = op.detalle; b.querySelector(".sa-chat-opcion-texto").appendChild(dd); }
     if (tag !== "div") b.type = "button";
     return b;
@@ -141,7 +141,8 @@
     var tj = doc.createElement("div"); tj.className = "sa-chat-tarjeta sa-ui-tarjeta"; tj.setAttribute("role", "group"); tj.setAttribute("aria-label", l.pregunta || "Opciones de Alma");
     tj.setAttribute("data-superficie", l.surfaceId);
     var botones = [], abierto = null, hecho = false;
-    var mandar = function (a) { if (hecho || !a.userMessage) return; hecho = true; botones.forEach(function (b) { b.disabled = true; }); if (o.alAccion) o.alAccion(a); };
+    /* Primero la action (el chat pinta tu elección con la fila que tocaste) y luego se apaga la tarjeta. */
+    var mandar = function (a) { if (hecho || !a.userMessage) return; hecho = true; if (o.alAccion) o.alAccion(a); botones.forEach(function (b) { b.disabled = true; }); };
     var api = {
       apagar: function () { hecho = true; botones.forEach(function (b) { b.disabled = true; }); },
       /* Encoge la tarjeta a su línea (P3 A): lo que se resolvió aquí mismo o lo que trajo el Hub. */

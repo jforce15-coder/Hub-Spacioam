@@ -571,12 +571,16 @@
   }
   /* Un doble toque a la roca en el estado 1 o 2 (Juan, 26-nov-2026: «el doble tap es el que debería ayudarnos a ir
      subiendo en la jerarquía: Hub → web app → las páginas dentro»). Sube un nivel: en una página que no es el inicio de la
-     app → "inicio"; en el inicio de una web app de Spacio AM → "hub"; en el inicio del Hub (la cima) → "conv": el abanico
-     de conversaciones relevantes (Juan, 27-nov-2026, #1102 R = A; las apps siguen ahí, en su botón «Apps»); en el inicio
-     de una app que no es de Spacio AM → "nope". */
-  function saNavDoble(enInicio, esHub, esSpacio) {
+     app → "inicio"; en el inicio de una web app de Spacio AM → "hub"; en el inicio del Hub (la cima) → "apps" (el abanico
+     de apps); en el inicio de una app que no es de Spacio AM → "nope".
+     Solo donde se miran las conversaciones → "conv", el abanico de conversaciones relevantes (#1102; Juan, 27-nov-2026:
+     «solo debería funcionar cuando estemos dentro […] de la pestaña de Alma donde se miran las conversaciones. Si estamos
+     en el bento box principal […] debería de mostrar directamente las apps»). donde = "app:pantalla" (dondeEstoy): la
+     vista Alma del Hub, la Bandeja (alma/bandeja.html) y Conversaciones (alma/conversaciones.html). */
+  function saNavDoble(enInicio, esHub, esSpacio, donde) {
+    if (/^(hub:alma|alma:bandeja|alma:conversaciones)$/.test(donde || "")) return "conv";
     if (!enInicio) return "inicio";
-    if (esHub) return "conv";
+    if (esHub) return "apps";
     return esSpacio ? "hub" : "nope";
   }
   /* ¿Esta carga es ABRIR la app? Sí al llegar de fuera (sin referencia, de otro dominio o de otra app en esta pestaña);
@@ -929,14 +933,19 @@
   /* ¿la app es de Spacio AM? (otras, como The Gentle Stoic Parent, usan el menú sin ir al Hub) */
   function spacio() { return APPS.some(function (a) { return a.k === cfg.app; }); }
   function hayItems() { return !!(cfg.items && cfg.items.length); }
+  /* «app:pantalla» para saNavDoble: en el Hub, su vista (hub:alma); en las demás, el nombre de la página (alma:bandeja). */
+  function dondeEstoy() {
+    var pag = (String(location.pathname).match(/([^\/]+?)(?:\.html)?$/) || ["", ""])[1];
+    return cfg.app + ":" + (cfg.app === "hub" ? cfg.current : pag);
+  }
   /* Lo que dice el centro es lo que hará el toque (saNavToque): «Opciones» en el estado 1 (sin opciones: «Inicio» fuera
      del inicio), «Cerrar» con la barra o el abanico abiertos. El aria-label dice también el doble toque (saNavDoble). */
   function setCoreLbl() {
     var a = st.S !== 1 ? "cerrar" : saNavToque(1, onHome(), hayItems());
     var lt = a === "inicio" ? "Inicio" : a === "s2" ? "Opciones" : "Cerrar"; if (E.lbl.textContent !== lt) E.lbl.textContent = lt;
     var uno = a === "inicio" ? "Ir al inicio" : a === "s2" ? "Abrir las opciones" : a === "nope" ? "Roca · ya estás en el inicio" : "Cerrar";
-    var b = st.S === 3 || st.S === 4 ? "" : saNavDoble(onHome(), cfg.app === "hub", spacio());
-    var dos = b === "inicio" ? "ir al inicio" : b === "hub" ? "volver al Hub" : b === "conv" ? "ver las conversaciones relevantes" : "";
+    var b = st.S === 3 || st.S === 4 ? "" : saNavDoble(onHome(), cfg.app === "hub", spacio(), dondeEstoy());
+    var dos = b === "inicio" ? "ir al inicio" : b === "hub" ? "volver al Hub" : b === "apps" && multi() ? "abrir las apps" : b === "conv" ? "ver las conversaciones relevantes" : "";
     E.face.setAttribute("aria-label", dos ? uno + " · doble toque: " + dos : uno);
   }
   var surgeT = null;
@@ -1050,16 +1059,17 @@
     activity();
     if (CV.on) { convCerrar(); return; }
     if (st.S === 3) { setS(1); return; } if (st.S === 4) { setS(2); return; }
-    var a = saNavDoble(onHome(), cfg.app === "hub", spacio());
+    var a = saNavDoble(onHome(), cfg.app === "hub", spacio(), dondeEstoy());
     if (a === "inicio") { setS(1); surge(); go(cfg.home.k); }
     else if (a === "hub") goHub();
-    else if (a === "conv") convAbrir();   // la cima: el abanico de conversaciones relevantes (#1102 T3)
+    else if (a === "apps" && multi()) openFan("apps");   // la cima del Hub: el abanico de apps
+    else if (a === "conv") convAbrir();   // donde se miran las conversaciones: el abanico de conversaciones relevantes (#1102 T3)
     else nope();
   }
 
   /* ================= abanico de conversaciones (#1102 T3; Juan, 27-nov-2026, R = A) =================
-     Doble toque a la roca en el inicio del Hub: burbujas de las conversaciones relevantes alrededor de la roca. Cerca: las
-     urgentes (punto rojo) y la que espera tu decisión; más afuera: los temas que tocaste hoy y otras personas que necesitan
+     Doble toque a la roca donde se miran las conversaciones (la vista Alma del Hub; lo decide saNavDoble): burbujas de
+     las conversaciones relevantes alrededor de la roca. Cerca: las urgentes (punto rojo) y la que espera tu decisión; más afuera: los temas que tocaste hoy y otras personas que necesitan
      algo. Cada burbuja: foto o iniciales, el ícono del canal o de la esfera y su momento. Arriba, «Todas las conversaciones
      →» (la vista B de alma/conversaciones.html) y «Apps» (el abanico de apps de siempre). Lo que llega del servidor
      (bandeja op «relevantes», momentos.js; sin IA) se guarda en el teléfono para abrir al instante la próxima vez. */

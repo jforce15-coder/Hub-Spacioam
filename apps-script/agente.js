@@ -775,7 +775,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var r2 = inp.canal === 'whatsapp' ? hubResponderWa_(rid2, inp.texto, quien, inp.numero || '', prepH && prepH.ids) : hubResponder_(rid2, inp.texto, quien, 'plataforma', prepH && prepH.ids);
       if (!r2.ok && prepH) adjAlmaDeshacer_(prepH);
       if (r2.ok) { cH.put(kH, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, txtDup); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
-      ctx.hechas.push({ tipo: 'mensaje', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + (conArch ? ' · 📄 ' + adjAlmaNombres_(adjH.items) : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
+      ctx.hechas.push({ tipo: 'mensaje', canal: inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma', rol: 'huésped', huesped: elegida ? elegida.huesped : '', unidad: elegida ? elegida.propiedad : '', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + (conArch ? ' · 📄 ' + adjAlmaNombres_(adjH.items) : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
       var aQuien = elegida ? { codigo: elegida.codigo, huesped: elegida.huesped, propiedad: elegida.propiedad } : undefined;
       /* El error real, para que Alma lo repita tal cual (7-nov: dijo «no tiene conversación activa» sin que nadie lo dijera). */
       return r2.ok ? { ok: true, plantilla: !!r2.plantilla, enviado_a: aQuien, archivos: conArch ? adjAlmaNombres_(adjH.items) : undefined } : { error: r2.error === 'sin_numero' ? 'No hay número de WhatsApp para esa reserva; pide el número.' : 'NO SE ENVIÓ: ' + r2.error + '. Díselo a Juan así, sin otra causa.', reserva: aQuien };
@@ -826,11 +826,11 @@ function agEjecutar_(adm, nombre, inp, ctx) {
         var cf = ok ? waConfirmacion_(rw, waEntregaEsperar_(p.tel, rw.id), p.nombre) : null;
         if (cf && cf.entrega === 'sin confirmación') waVigilarAnotar_(p.tel, rw.id, p.nombre, adm);
         if (cf && !cf.ok) ok = false;
-        ctx.hechas.push({ tipo: 'mensaje', tel: normTel_(p.tel), nombre: p.nombre, propiedad: inp.propiedad || p.propiedad || '', entrega: cf ? cf.entrega : '', resumen: 'WhatsApp a ' + p.nombre + ' · ' + (cf ? cf.entrega + ' · ' : '') + (itemsE ? '📄 ' + adjAlmaNombres_(itemsE.items) + ' · ' : '') + String(inp.texto || '').slice(0, 80), error: ok ? '' : ((cf && cf.error) || rw.error || 'no salió') });
+        ctx.hechas.push({ tipo: 'mensaje', canal: 'whatsapp', rol: p.rol || '', tel: normTel_(p.tel), nombre: p.nombre, propiedad: inp.propiedad || p.propiedad || '', entrega: cf ? cf.entrega : '', resumen: 'WhatsApp a ' + p.nombre + ' · ' + (cf ? cf.entrega + ' · ' : '') + (itemsE ? '📄 ' + adjAlmaNombres_(itemsE.items) + ' · ' : '') + String(inp.texto || '').slice(0, 80), error: ok ? '' : ((cf && cf.error) || rw.error || 'no salió') });
         if (rw.ok) { try { contactoAsegurar_(p.tel); relevoAtender_(p.tel); } catch (e) {} }
         if (ok) { try { fichaTrasEscribir_(p.tel, inp.texto); } catch (e) { console.error('fichaTrasEscribir_: ' + e); } }   // a un socio: ¿retomó el detalle? (fichasocio.js)
         if (rw.ok) { try { contactoEncolar_(p.tel, 'Pedido de ' + ((adm && adm.nombre) || 'un administrador') + ' sobre ' + p.nombre + ': ' + String(inp.texto).slice(0, 600) + (inp.al_responder ? ' · Cuando responda: ' + String(inp.al_responder).slice(0, 400) : '')); } catch (e) {} }
-        if (rw.ok && inp.al_responder) { encargoCrear_(adm, p.nombre, normTel_(p.tel), 'ESPERA SU RESPUESTA. Le escribiste: «' + String(inp.texto).slice(0, 600) + '». Cuando responda: ' + String(inp.al_responder)); ctx.hechas.push({ tipo: 'encargo', resumen: 'Encargo · esperar respuesta de ' + p.nombre }); }
+        if (rw.ok && inp.al_responder) { encargoCrear_(adm, p.nombre, normTel_(p.tel), 'ESPERA SU RESPUESTA. Le escribiste: «' + String(inp.texto).slice(0, 600) + '». Cuando responda: ' + String(inp.al_responder)); ctx.hechas.push({ tipo: 'encargo', rol: p.rol || '', nombre: p.nombre, unidad: inp.propiedad || p.propiedad || '', resumen: 'Encargo · esperar respuesta de ' + p.nombre }); }
         if (!rw.ok) return { error: 'NO SE ENVIÓ a ' + p.nombre + ': ' + (rw.error || ''), destinatario: destinoDecir_(p) };
         return Object.assign({ enviado_a: p.nombre, archivos: itemsE ? adjAlmaNombres_(itemsE.items) : undefined, destinatario: destinoDecir_(p), socio_de: p.rol === 'socio' ? destinoPropTexto_(p.propiedad) : undefined, numero_de: p.fuente, aviso: rw.aviso }, cf);
       };
@@ -896,7 +896,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (cfE && !cfE.ok) { okE = false; rwE = { error: cfE.error }; }
       var idE = encargoCrear_(adm, pe.nombre, normTel_(pe.tel), String(inp.objetivo));
       try { contactoEncolar_(pe.tel, 'Encargo de ' + ((adm && adm.nombre) || 'un administrador') + ' con ' + pe.nombre + ': ' + String(inp.objetivo).slice(0, 800)); } catch (e) {}
-      ctx.hechas.push({ tipo: 'encargo', resumen: 'Encargo · ' + pe.nombre + ' · ' + String(inp.objetivo).slice(0, 80), error: okE ? '' : (rwE.error || 'el WhatsApp no salió') });
+      ctx.hechas.push({ tipo: 'encargo', rol: pe.rol || '', nombre: pe.nombre, unidad: pe.propiedad || '', entrega: cfE ? cfE.entrega : '', resumen: 'Encargo · ' + pe.nombre + ' · ' + String(inp.objetivo).slice(0, 80), error: okE ? '' : (rwE.error || 'el WhatsApp no salió') });
       return { ok: okE, encargo: idE, persona: pe.nombre, destinatario: destinoDecir_(pe), entrega: cfE ? cfE.entrega : undefined, nota: !okE ? 'Guardé el encargo pero el WhatsApp NO salió: ' + (rwE.error || '') : (cfE && cfE.entrega === 'sin confirmación' ? cfE.nota + ' ' : '') + (rwE.modo === 'plantilla' ? 'No había escrito al número de ALMA en 24 h: se le envió la plantilla de primer contacto; en cuanto responda le envío tu mensaje y sigo con el encargo.' : 'Cuando llame, cumplo el objetivo y te mando el resumen por WhatsApp.') };
     }
     case 'cerrar_encargo': {
@@ -962,7 +962,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var relP = { wa: dM.destinos[0].tel, nombre: dM.destinos[0].nombre }, numP = normTel_(relP.wa);
       var ctxP = inp.contexto_de && inp.contexto_de.length ? personalContextoDe_(inp.contexto_de) : '';
       var rp = personalEnviar_(adm, inp.persona || (relP && relP.nombre) || '', numP, String(inp.texto), inp.objetivo || '', ctxP, inp.proyecto || '');
-      ctx.hechas.push({ tipo: 'mensaje', resumen: 'Personal · ' + (inp.persona || '+' + numP) + ' · ' + String(inp.texto).slice(0, 80), error: rp.ok ? '' : rp.error });
+      ctx.hechas.push({ tipo: 'mensaje', canal: 'whatsapp', rol: 'personal', nombre: inp.persona || relP.nombre || '', resumen: 'Personal · ' + (inp.persona || '+' + numP) + ' · ' + String(inp.texto).slice(0, 80), error: rp.ok ? '' : rp.error });
       if (rp.ok) { try { relevoAtender_(numP); } catch (e) {} }
       return rp.ok ? { ok: true, nota: rp.modo === 'plantilla' ? 'No había escrito en 24 h: le llegó «Hola, soy Alma, la asistente de Juan. ¿Tienes un minuto?». En cuanto responda le envío el mensaje' + (inp.objetivo ? ', converso con ella hasta tener todo y te mando el resumen.' : ', y lo que conteste te llega.') : 'Mensaje entregado a WhatsApp. ' + (inp.objetivo ? 'Converso con ella hasta tener todo y te mando el resumen.' : 'Lo que conteste te llega.') } : { error: rp.error };
     }
@@ -971,7 +971,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var pp = dP.destinos[0], telP = normTel_(pp.tel);
       var bSP = socioSoloPrincipal_(adm, telP); if (bSP) return { error: bSP };
       var rpg = progCrear_(adm, { persona: inp.persona || (pp && pp.nombre) || '', tel: telP, texto: inp.texto, cuando: inp.cuando, zona: inp.zona, tipo: inp.tipo });
-      if (rpg.ok) ctx.hechas.push({ tipo: 'programado', resumen: 'Programado · ' + rpg.para + ' · ' + rpg.cuando, id: rpg.id });   // el id: la instrucción a Alma lo devuelve (paraalma.js)
+      if (rpg.ok) ctx.hechas.push({ tipo: 'programado', rol: pp.rol || '', nombre: rpg.para, unidad: pp.propiedad || '', cuando: rpg.cuando, resumen: 'Programado · ' + rpg.para + ' · ' + rpg.cuando, id: rpg.id });   // el id: la instrucción a Alma lo devuelve (paraalma.js)
       return rpg;
     }
     case 'mensajes_programados': return { programados: progLista_(adm, false) };

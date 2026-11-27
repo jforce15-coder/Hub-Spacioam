@@ -15,6 +15,10 @@
      frase. El issue es público: la respuesta sale sin teléfonos, correos ni códigos (paraAlmaPublico_).
      Y sin nombres de personas: Alma las nombra por su rol (16-nov-2026: la respuesta a #589 traía el nombre completo de
      alguien del equipo; se dejó a mano una versión sin el nombre).
+     27-nov-2026 (#1123): aun así, «Lo que hice» copiaba el resumen de cada envío, que trae el inicio del mensaje enviado
+     (con el nombre completo de un huésped). Ahora cada acción se cuenta solo con datos fijos (paraAlmaHechaPublica_: canal,
+     a quién por su rol, estado de Meta, id), nunca con su resumen ni con el texto, y el comentario entero pasa por
+     paraAlmaPublico_ con los nombres conocidos (los de las acciones y los huéspedes de la bandeja) antes de salir.
    · Una sola ejecución por issue: la marca va en la propiedad PARA_ALMA_ESTADO ANTES de llamar a la IA (dos pasadas de
      procesarCola pueden correr a la vez). Si falla, comenta el error real y deja el issue abierto con «para-alma-error»;
      nunca se reintenta solo. Sin «hasta», vence a las 24 h de abierto (un issue viejo no manda nada a nadie).
@@ -87,13 +91,98 @@ function paraAlmaMarcar_(num, nuevo, desde) {
   } finally { soltar(); }
 }
 
-/* Lo que sale a un issue público: sin correos, teléfonos ni códigos. */
-function paraAlmaPublico_(t) {
+/* Lo que sale a un issue público: sin correos, teléfonos, códigos ni nombres de personas. nombres: los que ya se saben
+   (los de las acciones de este turno); además, los huéspedes de la bandeja. Los nombres de propiedades no se tocan
+   («Ignacio 1104» es un edificio, no una persona). */
+function paraAlmaPublico_(t, nombres) {
   t = String(t || '')
     .replace(/[^\s@<>()"'«»,;:]+@[^\s@<>()"'«»,;:]+\.[a-z]{2,}/gi, '[correo]')
     .replace(/\+\s?\d[\d\s().\-\u2011]{6,}\d|\b\d{4}[\s\-\u2011]?\d{4}\b|\b\d{10,15}\b/g, '[número]');
   try { t = cerLimpiarSensible_(t); } catch (e) {}   // DPI, tarjetas, códigos y claves (cerebro_fuentes.js)
-  return t;
+  var c = paraAlmaConocidos_();
+  return paraAlmaSinNombres_(t, (nombres || []).concat(c.nombres), c.propiedades);
+}
+/* Palabras que nunca son el nombre de alguien a esconder (Alma, Juan, roles, canales). */
+var PARA_ALMA_NO_NOMBRE_ = /^(juan|alma|claudio|claude|spacio|am|recepci[oó]n|socio|socia|hu[eé]sped|equipo|contacto|whatsapp|airbnb|booking|sin|nombre|de|del|la|las|los|el|y|e|da|do|dos|van|von|di)$/i;
+/* Los huéspedes de la bandeja (sus nombres) y las palabras de las propiedades (esas no se tapan). */
+function paraAlmaConocidos_() {
+  var nombres = [], props = [];
+  try {
+    var sh = hojaInbox_(), n = sh.getLastRow(), ih = INBOX_CAB_.indexOf('huesped'), ip = INBOX_CAB_.indexOf('propiedad');
+    if (n >= 2 && ih >= 0) {
+      var desde = Math.max(2, n - 600);
+      sh.getRange(desde, 1, n - desde + 1, Math.max(ih, ip) + 1).getValues().forEach(function (v) { nombres.push(String(v[ih] || '')); if (ip >= 0) props.push(String(v[ip] || '')); });
+    }
+  } catch (e) {}
+  try { var np = nombresPropiedades_() || {}; Object.keys(np).forEach(function (k) { props.push(String(np[k] || '')); }); } catch (e) {}
+  return { nombres: nombres, propiedades: props };
+}
+/* Tapa cada nombre conocido: el nombre completo (sin importar mayúsculas) y cada palabra suya de 3 letras o más escrita
+   con mayúscula («Hola Gabriel»). No tapa palabras de propiedades ni las de PARA_ALMA_NO_NOMBRE_. */
+function paraAlmaSinNombres_(t, nombres, propiedades) {
+  var sinTilde = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+  var fuera = {};
+  (propiedades || []).forEach(function (p) { String(p || '').split(/[^\p{L}\p{N}]+/u).forEach(function (w) { if (w) fuera[sinTilde(w)] = 1; }); });
+  var esc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var completos = [], palabras = {};
+  (nombres || []).forEach(function (nm) {
+    nm = String(nm || '').replace(/\s+/g, ' ').trim();
+    if (!nm || /^[+\d]/.test(nm) || /^(recepci[oó]n|socio|socia|el |la )/i.test(nm)) return;   // un número o un rol, no un nombre
+    var ws = nm.split(/[^\p{L}'’-]+/u).filter(function (w) { return w.length >= 3 && !PARA_ALMA_NO_NOMBRE_.test(w) && !fuera[sinTilde(w)]; });
+    if (!ws.length) return;
+    if (nm.split(' ').length > 1) completos.push(nm);
+    ws.forEach(function (w) { palabras[w.charAt(0).toUpperCase() + w.slice(1)] = 1; });
+  });
+  var borde = function (x, f) { return new RegExp('(^|[^\\p{L}\\p{N}])' + x + '(?![\\p{L}\\p{N}])', f + 'u'); };
+  completos.sort(function (a, b) { return b.length - a.length; }).forEach(function (nm) { var re = borde(esc(nm), 'gi'); t = t.replace(re, '$1[nombre]'); });
+  Object.keys(palabras).sort(function (a, b) { return b.length - a.length; }).forEach(function (w) { t = t.replace(borde(esc(w), 'g'), '$1[nombre]'); });
+  return t.replace(/\[nombre\](\s+\[nombre\])+/g, '[nombre]');
+}
+/* Cómo se cuenta una acción en el issue: solo con datos fijos (canal, a quién por su rol, estado de Meta, id). Nunca con
+   su resumen: el de un envío trae el inicio del mensaje (#1123, el nombre completo de un huésped). */
+var PARA_ALMA_ACCIONES_ = { calendario: 'Evento de calendario', uber: 'Uber por WhatsApp', resuelta: 'Conversación marcada', consulta: 'Consulta',
+  dato: 'Dato actualizado', grow: 'Proyecto de Grow', memoria: 'Memoria', proyecto: 'Proyecto personal', musica: 'Música', pedido_desarrollo: 'Pedido a Desarrollo',
+  archivo: 'Archivo a Juan por WhatsApp', cambio: 'Cambio unido', agente: 'Ajuste de un agente', correo: 'Correo', familia: 'Contacto de familia',
+  borrador_claude: 'Borrador para Claude', vigilancia: 'Vigilancia', personalidad: 'Modo de Alma', pagina: 'Página explicativa', libro: 'Libro',
+  acceso: 'Acceso', nota: 'Nota', tarea: 'Tarea', hecha: 'Tarea cerrada', comentario: 'Comentario en una tarea', epi: 'Trabajo en Epi' };
+function paraAlmaQuien_(h) {
+  var rol = String(h.rol || '').toLowerCase(), nom = String(h.nombre || '').trim();
+  var pr = String(h.unidad || h.propiedad || '').split(/[,;\n]/)[0].replace(/^\s*z\s*\d+\s*-?\s*/i, '').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/hu[eé]sped/.test(rol) || h.huesped) return 'el huésped' + (pr ? ' de ' + pr : '');
+  if (/socio|socia/.test(rol)) return 'el socio' + (pr ? ' de ' + pr : '');
+  if (/^recepci[oó]n\b/i.test(nom) && !/[·,(]/.test(nom)) return nom;
+  if (/recepci/.test(rol)) return 'la recepción' + (pr ? ' de ' + pr : '');
+  if (rol === 'personal') return 'un contacto personal';
+  if (/administrador/.test(rol)) return 'un administrador';
+  return 'una persona del equipo';
+}
+function paraAlmaHechaPublica_(h) {
+  h = h || {};
+  var tipo = String(h.tipo || ''), linea, a = function () { var q = paraAlmaQuien_(h); return /^el /.test(q) ? ' al ' + q.slice(3) : ' a ' + q; };
+  if (tipo === 'mensaje') linea = (h.canal === 'plataforma' ? 'Mensaje por la plataforma' : 'WhatsApp') + a() + (h.entrega ? ' · ' + h.entrega : '');
+  else if (tipo === 'programado') linea = h.id ? 'Mensaje programado' + (h.rol || h.nombre ? a() : '') + (h.cuando ? ' · ' + h.cuando : '') : 'Programado cancelado';
+  else if (tipo === 'encargo') linea = 'Encargo' + (h.rol || h.nombre ? ' con ' + paraAlmaQuien_(h) : '') + (h.entrega ? ' · ' + h.entrega : '');
+  else linea = PARA_ALMA_ACCIONES_[tipo] || ('Acción' + (tipo ? ' (' + tipo + ')' : ''));
+  return '· ' + linea + (h.id ? ' · id ' + h.id : '') + (h.error ? ' · falló: ' + String(h.error).slice(0, 200) : '');
+}
+/* Si Alma copió en su respuesta lo que envió (entre comillas o tal cual), sale «[mensaje enviado]». El resumen de cada
+   envío solo se usa para reconocer el texto, nunca se publica. */
+function paraAlmaSinEnvios_(resp, hechas) {
+  var norm = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
+  var frags = [];
+  (hechas || []).forEach(function (h) {
+    if (!h || (h.tipo !== 'mensaje' && h.tipo !== 'encargo')) return;
+    var f = norm(String(h.resumen || '').split(' · ').pop()).slice(0, 30);
+    if (f.length >= 20) frags.push(f);
+  });
+  if (!frags.length) return resp;
+  var es = function (x) { var n = norm(x); return frags.some(function (f) { return n.indexOf(f) >= 0 || (n.length >= 20 && f.indexOf(n.slice(0, 20)) === 0); }); };
+  resp = String(resp || '').replace(/«[^»]*»|"[^"\n]*"|“[^”]*”/g, function (q) { return es(q) ? '«[mensaje enviado]»' : q; });
+  return resp.split('\n').map(function (l) { return es(l) ? '[mensaje enviado]' : l; }).join('\n');
+}
+/* Los nombres que dejan las acciones del turno (destinatarios, huéspedes): se tapan en todo el comentario. */
+function paraAlmaNombresDe_(hechas) {
+  var l = []; (hechas || []).forEach(function (h) { if (h) { if (h.nombre) l.push(String(h.nombre)); if (h.huesped) l.push(String(h.huesped)); } }); return l;
 }
 
 /* El JSON del cuerpo: un bloque ```json …``` o el cuerpo entero. Devuelve { ok, instruccion, responder_a, hasta } o { ok: false, error }. */
@@ -178,12 +267,15 @@ function paraAlmaEjecutar_(adm, inst) {
   } catch (e) { console.error('paraAlma tema: ' + e); }
   try { resp = formatearMensaje_(resp); } catch (e) {}
   try { opGuardar_(adm, 'alma', PARA_ALMA_CANAL_, 'Claude me pidió (de tu parte): «' + inst.instruccion.slice(0, 400) + '»\n\n' + (resp || 'Listo.'), hechas); } catch (e) { console.error('paraAlma chat: ' + e); }
-  var linea = function (h) { return '· ' + (h.resumen || h.tipo || 'acción') + (h.id ? ' · id ' + h.id : '') + (h.error ? ' · falló: ' + h.error : ''); };
   var fallidas = hechas.filter(function (h) { return h && h.error; });
+  /* Público: cada acción con datos fijos (sin su resumen ni el texto enviado) y todo pasa por el limpiador con los nombres
+     de este turno. El detalle completo queda en el chat de Juan (opGuardar_ de arriba). */
   var texto = (fallidas.length ? 'No salió todo. No lo reintento sola: si hace falta, abre otro issue.' : 'Listo, lo hice como si me lo pidiera Juan.') +
-    (hechas.length ? '\n\n**Lo que hice**\n' + hechas.map(linea).join('\n') : '\n\n**Lo que hice:** no cambié nada ni le escribí a nadie (solo consulté y respondí).') +
-    '\n\n**Lo que respondí**\n' + (resp || 'Listo.').split('\n').map(function (l) { return '> ' + l; }).join('\n');
-  return { ok: !fallidas.length, texto: texto, error: fallidas.map(function (h) { return (h.resumen || h.tipo) + ': ' + h.error; }).join('; '), hechas: hechas };
+    (hechas.length ? '\n\n**Lo que hice** (el detalle está en el chat de Juan)\n' + hechas.map(paraAlmaHechaPublica_).join('\n') : '\n\n**Lo que hice:** no cambié nada ni le escribí a nadie (solo consulté y respondí).') +
+    '\n\n**Lo que respondí**\n' + paraAlmaSinEnvios_(resp || 'Listo.', hechas).split('\n').map(function (l) { return '> ' + l; }).join('\n');
+  var nombres = paraAlmaNombresDe_(hechas);
+  texto = paraAlmaPublico_(texto, nombres);
+  return { ok: !fallidas.length, texto: texto, error: fallidas.map(function (h) { return (h.resumen || h.tipo) + ': ' + h.error; }).join('; '), hechas: hechas };   // el error, solo para el WhatsApp a Juan
 }
 
 /* La pasada (procesarCola, cada 2 min). inicio: cuándo empezó la pasada, para el tope de tiempo. Una instrucción por pasada. */

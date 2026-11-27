@@ -13,6 +13,12 @@
      un número → ese; si no, Jev elige entre los temas vivos (umbral JEV_UMBRAL_). Si Jev duda y hay dos o más temas
      activos, Alma PREGUNTA («¿Esto es para Narama 633 o para el huésped de Monaco D4?») sin llamar a la IA, y la respuesta
      lleva el pedido original al tema elegido. Sin Jev: el tema activo más reciente (o uno nuevo si es un pedido).
+   · Alguien que ningún tema conoce (27-nov-2026): «Escríbele a <nombre> al <número nuevo>: «…»» recibió «¿Esto es para
+     Ignacio 1105 o para Centro vivo 1106?»; Juan contestó «Es un tema nuevo» y el borrador salió con «📍 Ignacio 1105».
+     Ahora un pedido a una persona o a un número que no aparece en ningún tema abierto (título, apartamento, personas,
+     último paso) abre su tema sin preguntar («Mensaje a <nombre>», temaAjeno_); a la pregunta, «nuevo», «es un tema
+     nuevo», «ninguno», «otro», «no es de ninguno» abren un tema con el pedido original (TEMA_NINGUNO_). Lo que el código
+     decidió así (aclaración o alguien nuevo) es fijo: la etiqueta [[tema: …]] de Alma no lo cambia, y el 📍 sale de ahí.
    · En cada turno Alma ve los temas vivos (los más recientes, con su último paso) y el hilo del tema del mensaje: ya no
      depende de los últimos 24 turnos. Ella cierra su respuesta con [[tema: id]] (o «nuevo · título», o «id · listo:
      resultado»); el código la quita antes de que nadie la vea. Por cita o por tarjeta gana el código.
@@ -31,8 +37,10 @@ var TEMA_COLS_LEER_ = 16;        // sin «hilo» (lo largo): se lee solo el del 
 var TEMA_VIVO_H_ = 72;           // con movimiento en las últimas 72 h: se muestra, se elige y cuenta para la etiqueta
 var TEMA_ACTIVO_H_ = 6;          // en las últimas 6 h: activo (sin Jev gana el más reciente; dos activos y Jev duda → pregunta)
 var TEMA_LISTA_ = 6, TEMA_JEV_MAX_ = 5, TEMA_HILO_ = 6, TEMA_MSGS_ = 12, TEMA_CORTO_MAX_ = 28, TEMA_DUDA_S_ = 1800;
-var TEMA_POR_ = { tarjeta: 'por la tarjeta', socio: 'pedido del socio', cita: 'por cita', aclaracion: 'lo aclaró', nombre: 'por nombre', numero: 'esperaba un número', jev: 'por contexto', reciente: 'el más reciente', orbita: 'tocó su anillo', personal: 'pedido personal' };
-var TEMA_FIJOS_ = ['tarjeta', 'cita', 'socio', 'orbita', 'personal'];   // el código ya sabe el tema: la etiqueta de Alma no lo cambia
+var TEMA_POR_ = { tarjeta: 'por la tarjeta', socio: 'pedido del socio', cita: 'por cita', aclaracion: 'lo aclaró', nombre: 'por nombre', numero: 'esperaba un número', jev: 'por contexto', reciente: 'el más reciente', orbita: 'tocó su anillo', personal: 'pedido personal', desconocido: 'nadie de un tema' };
+/* El código ya sabe el tema: la etiqueta de Alma no lo cambia. «aclaracion» y «desconocido» (27-nov-2026): lo que Juan
+   contestó a «¿A o B?» y el pedido a alguien que ningún tema conoce. */
+var TEMA_FIJOS_ = ['tarjeta', 'cita', 'socio', 'orbita', 'personal', 'aclaracion', 'desconocido'];
 /* Donde alguien puede contestar «¿Esto es para A o para B?». En la voz (llamada y Modo calle) no (guardia 24-nov-2026: a
    «Cuéntame sobre las limpiezas de hoy» Alma contestó al oído «¿Esto es para Start a call and start modo o para Acceso a
    repositorio?»): los nombres de los temas no se entienden dichos y Juan pidió ejecutar sin esperar; ahí Alma elige. */
@@ -112,8 +120,48 @@ function temaNombreCorto_(x, max, largo) {
   p = p.trim();
   return p ? p.charAt(0).toUpperCase() + p.slice(1) : '';
 }
-/* «Escríbele al socio de Narama 633 que…» → «Escríbele al socio de Narama 633» (2 a 6 palabras, sin cortar una a la mitad). */
-function temaTitulo_(x) { return temaNombreCorto_(x, 6, 48) || 'Pedido'; }
+/* «Escríbele al socio de Narama 633 que…» → «Escríbele al socio de Narama 633» (2 a 6 palabras, sin cortar una a la mitad).
+   Un mensaje o una llamada a una persona por su nombre: «Mensaje a <nombre>» / «Llamar a <nombre>» (27-nov-2026). */
+function temaTitulo_(x) {
+  var q = temaDestinatario_(x); if (q) return (q.llamada ? 'Llamar a ' : 'Mensaje a ') + q.nombre;
+  return temaNombreCorto_(x, 6, 48) || 'Pedido';
+}
+/* ── A quién va el pedido (27-nov-2026) ──
+   «Escríbele a <Nombre> al +34…: «…»», «Mándale un WhatsApp a <Nombre>», «Llama a <Nombre>» → { nombre, llamada }. Solo
+   un nombre propio (con mayúscula) justo después del verbo y «a/al»; lo dictado entre «…» no cuenta (ahí van Alma, Juan o
+   el nombre de la empresa). Los cargos («Recepción», «Don») se saltan; «la huésped», «al socio» no son un nombre: null. */
+var TEMA_A_QUIEN_ = /(^|[^a-záéíóúñü])(escr[ií]b[ae]le|m[aá]nd[ae]le|env[ií][ae]le|d[ií]le|d[ií]gale|av[ií]s[ae]le|preg[uú]nt[ae]le|resp[oó]nd[ea]le|cont[eé]st[ae]le|ll[aá]m[ae]le|ll[aá]m[ae]|marc[ae]le)(\s+(un|una|el|este|ese|esta|esa)\s+(mensaje|whatsapp|wa|audio|correo|texto|nota|recado|aviso))?\s+(a|al)\s+([^\n]{1,80})/i;
+var TEMA_CARGO_ = /^(recepcion|recepcionista|equipo|senor|senora|sr|sra|don|dona|doctor|doctora|dr|dra|licenciado|licenciada|lic|ingeniero|ingeniera|ing|profe|profesor|profesora)$/;
+var TEMA_NO_NOMBRE_ = /^(juan|alma|claudio|maricarmen|jev|epi|hola|whatsapp|airbnb|booking|google|meta|spacio|todos|todas|ella|el|ellos|ellas|usted|ustedes)$/;
+function temaDestinatario_(texto) {
+  var t = String(texto || '').replace(/[«“"][^»”"]*[»”"]/g, ' '), m = TEMA_A_QUIEN_.exec(t); if (!m) return null;
+  var w = m[7].split(/\s+/), out = [];
+  for (var i = 0; i < w.length && out.length < 3; i++) {
+    var x = w[i].replace(/[,.;:!?¡¿)(]+$/, ''), corta = x !== w[i], n = socioNorm_(x);
+    if (!/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+$/.test(x)) break;
+    if (!out.length && TEMA_CARGO_.test(n)) { if (corta) break; continue; }
+    if (TEMA_NO_NOMBRE_.test(n)) break;
+    out.push(x); if (corta) break;
+  }
+  return out.length ? { nombre: out.join(' '), llamada: /^ll[aá]m|^marc/i.test(m[2]) } : null;
+}
+/* ¿Algún tema abierto conoce a esa persona o ese número? Busca en su título, apartamento, personas, último paso y otros
+   nombres (temaAliasDe_). Si nadie la conoce, el pedido es de un tema nuevo: no se pregunta «¿A o B?». */
+function temaConoce_(t, alias) {
+  var txt = [t.titulo, t.apartamento, t.ultimo_paso].concat((t.personas || []).map(function (p) { return p.n; }), alias || []).join(' ');
+  return { txt: ' ' + socioNorm_(txt) + ' ', dig: String(t.ultimo_paso || '').replace(/\D/g, '') + ' ' + String(t.titulo || '').replace(/\D/g, ''), tels: (t.personas || []).map(function (p) { return fin8_(p.t); }).filter(Boolean) };
+}
+function temaAjeno_(texto, abiertos) {
+  var q = temaDestinatario_(texto), tels = []; try { tels = telsEnTexto_(texto); } catch (e) {}
+  if (!q && !tels.length) return null;
+  var alias = {}; try { alias = temaAliasDe_(abiertos) || {}; } catch (e) {}
+  var cs = abiertos.map(function (t) { return temaConoce_(t, alias[t.id]); });
+  var palabras = q ? socioNorm_(q.nombre).split(' ').filter(function (w) { return w.length >= 3; }) : [];
+  var nombreConocido = palabras.some(function (w) { return cs.some(function (c) { return c.txt.indexOf(' ' + w + ' ') >= 0; }); });
+  var telConocido = tels.some(function (x) { var k = fin8_(x); return cs.some(function (c) { return c.tels.indexOf(k) >= 0 || c.dig.indexOf(k) >= 0; }); });
+  /* Un número nuevo de alguien que un tema ya conoce (por nombre) es de ese tema: no abre otro. */
+  return { nombre: q ? q.nombre : '', nombreAjeno: !!(q && palabras.length && !nombreConocido), telAjeno: tels.length > 0 && !telConocido && !nombreConocido };
+}
 /* ¿Se entiende al leerlo? 2 palabras o más, sin un conector al final y sin «Juan pregunta…». */
 function temaLegible_(n) {
   n = String(n || '').trim(); var w = n.split(/\s+/).filter(Boolean);
@@ -310,22 +358,31 @@ function temaJev_(texto, lista) {
 
 /* ── La pregunta cuando hay duda ── */
 function temaDudaClave_(email) { return 'temaduda_' + String(email || '').toLowerCase(); }
-/* Respondió a «¿Esto es para A o para B?»: nombra uno, dice «el primero/segundo» o «otro». null si no contesta eso. */
+/* «Ninguno de los dos»: nuevo, otro, ninguno, aparte, «es un tema nuevo», «no es de ninguno», «ni uno ni otro». El 27-nov
+   «Es un tema nuevo» no se entendió (solo valía «nuevo» o «es nuevo» al inicio) y el pedido cayó en el tema más reciente.
+   Gana sobre un nombre: «no es Ignacio, es nuevo» es nuevo. */
+var TEMA_NINGUNO_ = /^(no\s+)?(es\s+|son\s+|va\s+(en|a)\s+|para\s+)?(de\s+|en\s+)?(un\s+|una\s+)?(tema\s+|asunto\s+|cosa\s+|pedido\s+)?(nuev[oa]|otr[oa]|ningun[oa]?|aparte|distint[oa]|diferente)\b/;
+var TEMA_NINGUNO_EN_ = /\bes (un |una )?(tema |asunto )?(nuev[oa]|aparte)\b|\b(tema|asunto|pedido) (nuevo|aparte|distinto|diferente|separado)\b|\bnuevo (tema|asunto)\b|\botr[oa] (tema|asunto|cosa)\b|\bningun[oa]? de (los|las) dos\b|\bni (uno|una) ni (otro|otra)\b|\bno es (de|para|del|en) ningun/;
+function temaEsNinguno_(texto) {
+  var n = socioNorm_(texto); if (!n) return false;
+  return TEMA_NINGUNO_.test(n) || (n.split(' ').length <= 10 && TEMA_NINGUNO_EN_.test(n));
+}
+/* Respondió a «¿Esto es para A o para B?»: nombra uno, dice «el primero/segundo» o «ninguno». null si no contesta eso. */
 function temaDudaResolver_(email, texto, lista) {
   var c = CacheService.getScriptCache(), k = temaDudaClave_(email), d = null; try { d = JSON.parse(c.get(k) || 'null'); } catch (e) {}
   if (!d || !d.op || !d.op.length) return null;
   c.remove(k);
-  var ops = d.op.map(function (id) { return temaLeer_(id); }).filter(Boolean), n = socioNorm_(texto), elegido = null;
-  var nom = temaNombrados_(texto, ops); if (nom.length === 1) elegido = nom[0];
+  var ops = d.op.map(function (id) { return temaLeer_(id); }).filter(Boolean), n = socioNorm_(texto), elegido = null, otro = temaEsNinguno_(texto);
+  var nom = otro ? [] : temaNombrados_(texto, ops); if (nom.length === 1) elegido = nom[0];
   /* Al contestar basta una palabra propia de la opción («el de Narama»). */
-  if (!elegido) { var tn = ' ' + n + ' ', suyas = ops.filter(function (t) { return socioNorm_(temaApto_(t.apartamento) + ' ' + t.titulo).split(' ').some(function (w) { return w.length > 3 && !/^(socio|socia|huesped|pedido|encargo)$/.test(w) && tn.indexOf(' ' + w + ' ') >= 0; }); }); if (suyas.length === 1) elegido = suyas[0]; }
-  if (!elegido && /^(el |la |al )?(primer[oa]?|1|a)\b/.test(n)) elegido = ops[0];
-  if (!elegido && /^(el |la |al )?(segund[oa]|2|b)\b/.test(n)) elegido = ops[1] || null;
-  if (!elegido && /^(el |la |al )?(tercer[oa]?|3|c)\b/.test(n)) elegido = ops[2] || null;
-  var otro = !elegido && /^(otro|otra|ninguno|ninguna|es otro|es otra|nuevo|es nuevo)\b/.test(n);
+  if (!elegido && !otro) { var tn = ' ' + n + ' ', suyas = ops.filter(function (t) { return socioNorm_(temaApto_(t.apartamento) + ' ' + t.titulo).split(' ').some(function (w) { return w.length > 3 && !/^(socio|socia|huesped|pedido|encargo)$/.test(w) && tn.indexOf(' ' + w + ' ') >= 0; }); }); if (suyas.length === 1) elegido = suyas[0]; }
+  if (!elegido && !otro && /^(el |la |al )?(primer[oa]?|1|a)\b/.test(n)) elegido = ops[0];
+  if (!elegido && !otro && /^(el |la |al )?(segund[oa]|2|b)\b/.test(n)) elegido = ops[1] || null;
+  if (!elegido && !otro && /^(el |la |al )?(tercer[oa]?|3|c)\b/.test(n)) elegido = ops[2] || null;
   if (!elegido && !otro) return null;   // escribió otra cosa: se atiende como mensaje nuevo
   var junto = d.texto + '\n\n(Aclaró: «' + String(texto).trim().slice(0, 200) + '».)';
-  return elegido ? { id: elegido.id, por: 'aclaracion', texto: junto } : { nuevo: true, por: 'aclaracion', titulo: temaTitulo_(d.texto), apartamento: temaAptoEnTexto_(d.texto), texto: junto };
+  /* El pedido original (d.texto) va al tema: con «ninguno», a uno nuevo con su propio título («Mensaje a <nombre>»). */
+  return elegido ? { id: elegido.id, por: 'aclaracion', texto: junto, pedido: d.texto } : { nuevo: true, por: 'aclaracion', titulo: temaTitulo_(d.texto), apartamento: temaAptoEnTexto_(d.texto), texto: junto, pedido: d.texto };
 }
 function temaPregunta_(email, texto, ops) {
   try { CacheService.getScriptCache().put(temaDudaClave_(email), JSON.stringify({ texto: String(texto).slice(0, 3000), op: ops.map(function (t) { return t.id; }), ts: Date.now() }), TEMA_DUDA_S_); } catch (e) {}
@@ -365,11 +422,17 @@ function temaElegir_(adm, texto, o) {
   if (nom.length === 1) return con({ id: nom[0].id, por: 'nombre' });
   if (nom.length > 1) return preguntar(nom.sort(function (a, b) { return b.actualizado - a.actualizado; }).slice(0, 3));
   var tels = []; try { tels = telsEnTexto_(texto); } catch (e) {}
+  var pedido = temaEsPedido_(texto);
+  /* Alguien que ningún tema abierto conoce (27-nov-2026): su propio tema, sin preguntar ni llamar a Jev. */
+  var aj = pedido ? temaAjeno_(texto, abiertos) : null;
+  var ajeno = function () { return con({ nuevo: true, por: 'desconocido', titulo: temaTitulo_(texto), apartamento: temaAptoEnTexto_(texto) }); };
   if (tels.length) {
     var porTel = tels.map(function (x) { return temaPorTel_(x, email); }).filter(Boolean)[0]; if (porTel) return con({ id: porTel, por: 'nombre' });
+    if (aj && aj.nombreAjeno) return ajeno();   // el tema que espera un número espera el de otra persona
     var esp = vivos.filter(function (t) { return t.espera === 'numero'; })[0]; if (esp) return con({ id: esp.id, por: 'numero' });
   }
-  var pedido = temaEsPedido_(texto), activos = vivos.filter(function (t) { return ahora - t.actualizado < TEMA_ACTIVO_H_ * 3600000; });
+  if (aj && (aj.nombreAjeno || aj.telAjeno)) return ajeno();
+  var activos = vivos.filter(function (t) { return ahora - t.actualizado < TEMA_ACTIVO_H_ * 3600000; });
   /* Lo que no es seguro (Jev con duda o «el más reciente») nunca cae en un tema que espera el sí de un envío, salvo un acuse
      corto: el 16-nov «pásame con Claudio» se tomó como respuesta a «¿por la plataforma o por WhatsApp?». */
   var acuse = temaAcuse_(texto), apto = function (t) { return acuse || !temaEsperaEnvio_(t); };
@@ -436,6 +499,8 @@ function temaSacarEtiqueta_(texto) {
 function temaCerrarTurno_(adm, texto, resp, ag) {
   var sel = TEMA_ACT_; if (!adm || !sel || sel.email !== adm.email || sel.pregunta || (ag && ag.temaPregunta)) return '';
   var tag = (ag && ag.tema) || null, fijo = TEMA_FIJOS_.indexOf(sel.por) >= 0, t = null;
+  /* Tras «¿A o B?» el pedido es el mensaje original (con la aclaración), no solo «es un tema nuevo». */
+  var yoTexto = sel.por === 'aclaracion' && sel.texto ? sel.texto : texto;
   if (tag && tag.id && !fijo) { var tg = temaLeer_(tag.id); if (tg && tg.admin === adm.email) t = tg; }   // Alma lo corrige: otro tema
   if (!t && tag && tag.nuevo && !fijo) {
     if (sel.id && sel.por === 'nuevo') { t = temaLeer_(sel.id); if (t && tag.titulo) t.titulo = temaTitulo_(tag.titulo); }   // ya se creó en el turno (un encargo, un microproyecto)
@@ -444,11 +509,13 @@ function temaCerrarTurno_(adm, texto, resp, ag) {
   if (!t && sel.id) t = temaLeer_(sel.id);
   /* Un tema nuevo nace si hizo algo, si espera algo de Juan o si Alma lo marcó nuevo; una consulta suelta no abre tema. */
   var hizo = ((ag && ag.hechas) || []).some(function (h) { return h && !h.error && h.tipo !== 'consulta'; });
-  if (!t && sel.nuevo && (hizo || temaEspera_(resp) || (tag && tag.nuevo) || sel.tipo === 'personal')) t = temaCrear_(adm, { titulo: (tag && tag.titulo) || sel.titulo || texto, apartamento: sel.apartamento, tipo: sel.tipo });
+  /* Un tema nuevo que el código ya decidió (Juan dijo «nuevo», o nadie conoce a esa persona) nace siempre, con su título. */
+  var decidido = fijo && sel.por !== 'personal';
+  if (!t && sel.nuevo && (hizo || decidido || temaEspera_(resp) || (tag && tag.nuevo) || sel.tipo === 'personal')) t = temaCrear_(adm, { titulo: (decidido ? sel.titulo : '') || (tag && tag.titulo) || sel.titulo || texto, apartamento: sel.apartamento, tipo: sel.tipo });
   if (!t) return '';
   sel.id = t.id; sel.nuevo = false;   // lo que el cierre del turno crea después (un pedido a Desarrollo) va a este mismo tema
   if (t.estado !== 'abierto') { t.estado = 'abierto'; t.resultado = ''; t.cerrado = ''; }   // un mensaje nuevo en un tema cerrado lo reabre
-  temaHiloSumar_(t, [{ d: 'yo', t: texto }, { d: 'alma', t: resp }]);
+  temaHiloSumar_(t, [{ d: 'yo', t: yoTexto }, { d: 'alma', t: resp }]);
   ((ag && ag.hechas) || []).forEach(function (h) { if (h && h.tel && !h.error) temaPersonaSumar_(t, h.nombre, h.tel); if (h && h.propiedad && !t.apartamento) t.apartamento = temaApto_(h.propiedad); });
   t.ultimo_paso = String(resp || '').replace(/\s+/g, ' ').trim().slice(0, 200); t.espera = temaEspera_(resp); t.actualizado = Date.now();
   if (tag && tag.listo && (!tag.id || tag.id === t.id)) temaCerrar_(t, tag.listo); else temaGuardar_(t);
@@ -597,4 +664,58 @@ function temasRenombrar_() {
   });
   if (!tope()) P.setProperty('TEMAS_V2', new Date().toISOString() + ' · ' + nT + ' temas y ' + nM + ' microproyectos renombrados en la última pasada');
   return { hecho: !tope(), temas: nT, micros: nM };
+}
+
+/* ── Robot: ver los temas y separar un hilo que cayó en el tema equivocado (27-nov-2026) ──
+   temas_ver { n?, id? }: los últimos temas del principal (con id, su hilo). Solo lectura.
+   tema_separar { de, titulo, desde, hasta?, buscar?: [palabras], aplicar? }: lo de ese tema entre desde y hasta (o que
+   nombra una de las palabras) pasa a un tema nuevo con ese título: su hilo, sus personas, sus mensajes de Meta y el
+   tema_id de sus filas en ALMA_OPERATIVO y ALMA_WHATSAPP. Sin «aplicar: true» solo dice qué movería. Nada sale a nadie. */
+function temaTsMs_(v) { var n = v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(String(v || '')); return isNaN(n) ? 0 : n; }
+function temasVerRobot_(b) {
+  var jefe = chatPrincipal_(); if (!jefe) return { ok: false, error: 'sin principal' };
+  TEMA_MEMO_ = null;
+  var l = temaFilas_().filter(function (t) { return t.admin === jefe.email; }).sort(function (a, z) { return z.actualizado - a.actualizado; });
+  var ver = function (t, hilo) {
+    var o = { id: t.id, titulo: t.titulo, apartamento: t.apartamento, tipo: t.tipo, estado: t.estado, actualizado: new Date(t.actualizado).toISOString(), ultimo_paso: String(t.ultimo_paso || '').slice(0, 200), espera: t.espera,
+      personas: (t.personas || []).map(function (p) { return { n: p.n, t: p.t ? '…' + String(p.t).slice(-4) : '' }; }), msgs: String(t.msgs || '').split(' ').filter(Boolean).length };
+    if (hilo) o.hilo = temaHilo_(t).map(function (x) { return { d: x.d, ts: x.ts ? new Date(x.ts).toISOString() : '', t: String(x.t || '').slice(0, 240) }; });
+    return o;
+  };
+  if (b && b.id) { var t = temaLeer_(b.id); return t && t.admin === jefe.email ? { ok: true, tema: ver(t, true) } : { ok: false, error: 'no existe' }; }
+  return { ok: true, temas: l.slice(0, Math.min(40, Number(b && b.n) || 10)).map(function (t) { return ver(t, false); }) };
+}
+function temaSepararRobot_(b) {
+  b = b || {};
+  var jefe = chatPrincipal_(); if (!jefe) return { ok: false, error: 'sin principal' };
+  TEMA_MEMO_ = null;
+  var t = temaLeer_(b.de); if (!t || t.admin !== jefe.email) return { ok: false, error: 'el tema «de» no existe' };
+  var titulo = String(b.titulo || '').trim(); if (!temaLegible_(titulo)) return { ok: false, error: 'falta un título legible (2 palabras o más)' };
+  var d0 = temaTsMs_(b.desde), d1 = b.hasta ? temaTsMs_(b.hasta) : Date.now();
+  if (!d0 || !(d1 > d0) || d1 - d0 > 24 * 3600000 || Date.now() - d0 > 7 * 86400000) return { ok: false, error: 'desde/hasta: una ventana de hasta 24 h dentro de los últimos 7 días' };
+  var pal = [].concat(b.buscar || []).map(socioNorm_).filter(function (w) { return w.length >= 3; });
+  var es = function (ms, txt) { return (ms >= d0 && ms <= d1) || (pal.length && pal.some(function (w) { return (' ' + socioNorm_(txt) + ' ').indexOf(' ' + w + ' ') >= 0; })); };
+  var hilo = temaHilo_(t), hMover = hilo.filter(function (x) { return es(Number(x.ts) || 0, x.t); }), hQueda = hilo.filter(function (x) { return hMover.indexOf(x) < 0; });
+  var pMover = (t.personas || []).filter(function (p) { return pal.length && pal.some(function (w) { return (' ' + socioNorm_(p.n) + ' ').indexOf(' ' + w + ' ') >= 0; }); });
+  var filas = function (sh, cab, colTexto) {
+    var n = sh.getLastRow(); if (n < 2) return [];
+    var desde = Math.max(2, n - 399), cT = cab.indexOf('tema_id'), cM = cab.indexOf('msg_id'), out = [];
+    sh.getRange(desde, 1, n - desde + 1, cab.length).getValues().forEach(function (r, i) { if (String(r[cT] || '') === t.id && es(temaTsMs_(r[0]), r[colTexto])) out.push({ fila: desde + i, msg: cM >= 0 ? String(r[cM] || '') : '', texto: String(r[colTexto] || '').replace(/\s+/g, ' ').slice(0, 80) }); });
+    return out;
+  };
+  var shO = hojaOp_(), shW = hojaWA_(), fO = filas(shO, OP_CAB_, OP_CAB_.indexOf('texto')), fW = filas(shW, WA_CAB_, WA_CAB_.indexOf('texto'));
+  var msgsT = String(t.msgs || '').split(' ').filter(Boolean), mMover = fW.map(function (x) { return x.msg; }).filter(function (m) { return m && msgsT.indexOf(m) >= 0; });
+  var plan = { de: { id: t.id, titulo: t.titulo }, titulo: titulo, hilo: hMover.map(function (x) { return x.d + ': ' + String(x.t).slice(0, 80); }), personas: pMover.map(function (p) { return p.n; }), operativo: fO.map(function (x) { return x.texto; }), whatsapp: fW.map(function (x) { return x.texto; }), msgs: mMover.length };
+  if (!b.aplicar) return { ok: true, aplicado: false, plan: plan };
+  if (!hMover.length && !fO.length && !fW.length) return { ok: false, error: 'nada que mover', plan: plan };
+  var ultAlma = function (h) { var a = h.filter(function (x) { return x.d === 'alma'; }).pop(); return a ? String(a.t) : ''; };
+  var nt = temaCrear_(jefe, { titulo: titulo, apartamento: temaAptoEnTexto_(titulo), personas: pMover, origen: 'separado', origen_id: t.id, ultimo_paso: ultAlma(hMover).slice(0, 200) });
+  nt.hilo = hMover; nt.msgs = mMover.join(' '); nt.actualizado = Math.max.apply(null, [nt.creado].concat(hMover.map(function (x) { return Number(x.ts) || 0; })));
+  temaGuardar_(nt);
+  t.hilo = hQueda; t.personas = (t.personas || []).filter(function (p) { return pMover.indexOf(p) < 0; }); t.msgs = msgsT.filter(function (m) { return mMover.indexOf(m) < 0; }).join(' ');
+  var queda = ultAlma(hQueda); t.ultimo_paso = queda.replace(/\s+/g, ' ').slice(0, 200); t.espera = temaEspera_(queda);
+  temaGuardar_(t);
+  fO.forEach(function (x) { shO.getRange(x.fila, OP_CAB_.indexOf('tema_id') + 1).setValue(nt.id); });
+  fW.forEach(function (x) { shW.getRange(x.fila, WA_CAB_.indexOf('tema_id') + 1).setValue(nt.id); });
+  return { ok: true, aplicado: true, nuevo: { id: nt.id, titulo: nt.titulo }, plan: plan };
 }

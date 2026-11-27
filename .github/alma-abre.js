@@ -152,7 +152,7 @@ function caja() {
   ctx.ORBITA_ACTUAL_ = null;
   ctx.pendProcesar_();   // en otra ejecución (procesarCola): el pedido viaja en la cola
   const a = avisos()[0];
-  ok(a && a.resultado && a.abre && /^Juan, /.test(a.abre.primer_mensaje), '6 · el resultado del segundo plano llega con su primer mensaje: «' + (a && a.abre || {}).primer_mensaje + '»');
+  ok(a && a.resultado && a.abre && /^Listo: /.test(a.abre.primer_mensaje) && !/\?/.test(a.abre.primer_mensaje), '6 · el resultado del segundo plano llega con su primer mensaje, la respuesta sin pregunta (Juan, 27-nov-2026): «' + (a && a.abre || {}).primer_mensaje + '»');
   cache['vozret_' + JUAN.email] = 'rtSaludo';
   ctx.vozWebVincular_({ email: JUAN.email }, 'conv1', true, { aviso_id: a.id });
   ok(mencionados.join() === a.id && !cache['vozret_' + JUAN.email], '6 · la llamada que abrió el aviso lo cuenta como dicho (no vuelve en el saludo) y no el tema de retomar, que no se dijo');

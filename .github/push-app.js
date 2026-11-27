@@ -10,6 +10,11 @@
       que está lista; sin llave no falla nada.
    6. «Probar con Siri» desde la web sale por push aunque la app esté despierta, sin voz ni historial.
    7. Lo que salió por push no se repite por WhatsApp; el registro no guarda el texto; todo por uf_.
+   9. En una llamada (Juan, 27-nov-2026: «las notificaciones no deben cortar la llamada»): ningún push mientras la llamada
+      está viva (vivoPublicar); queda en la cola y la app lo toma al colgar. Colgada, sale como siempre.
+   10. Al tocarla (Juan, 27-nov-2026: «nos debe llevar directamente a la conversación o al ítem»): cada aviso dice a dónde
+      lleva (avisoAbrir_): la conversación del huésped, la tarjeta que necesita su sí, el chat del pedido o su renglón en
+      Notificaciones; igual en la local (vozAvisos) y en la push (data.alma.abrir). Ids raros, nunca.
    node .github/push-app.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -46,7 +51,7 @@ function caja(o) {
     waEnviar_: (n, t) => { wa.push({ n, t }); return { ok: true }; }
   };
   vm.createContext(ctx);
-  ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js', 'avisowa.js', 'pushapp.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js', 'avisowa.js', 'vivo.js', 'pushapp.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { ctx, props, cache, llamadas, logs, wa };
 }
 const SES = { email: JUAN.email };
@@ -204,6 +209,44 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(c.wa.length === 1 && /«W»/.test(c.wa[0].t) && !/unid|unas|unir/.test(c.wa[0].t), '8 · listo para unir, unido y no se pudo unir no salen por WhatsApp; una pregunta sí');
   const E = leer('escalar.js');
   ok(!/escalarWhatsApp_\(e, conDatos\)/.test(E) && /escalarWhatsApp_\(e, resp\)/.test(E), '8 · escalar sola: por WhatsApp solo el resultado, sin la línea de lo que se unió ni los avisos de unir');
+}
+
+/* ── 9. En una llamada, ningún push: la llamada no se corta ── */
+{
+  const c = caja({ props: LLAVES });
+  lista(c);
+  const k = 'vivo_est_' + c.ctx.vivoClave_(JUAN.email);
+  c.cache[k] = JSON.stringify({ conv: 'conv1', estado: 'hablando', dev: 'iPhone', ts: Date.now() - 5000 });
+  ok(c.ctx.pushAppEnLlamada_(JUAN), '9 · la llamada publicada hace 5 s está viva');
+  c.ctx.avisoPoner_(JUAN, 'huesped_espera', { propiedad: 'Brunelo 1808' }, 'l1', { nivel: 1 });
+  ok(!os(c).length && cola(c).length === 1 && !cola(c)[0].push, '9 · con la app dormida pero en una llamada: no sale push (ni Siri ni sonido cortan la llamada); queda en la cola');
+  c.ctx.notifPruebaApi_ && c.ctx.notifPruebaApi_(SES, {});
+  ok(!os(c).length, '9 · ni la prueba de Siri sale en plena llamada');
+  c.cache[k] = JSON.stringify({ conv: 'conv1', estado: 'fin', dev: 'iPhone', ts: Date.now() });
+  ok(!c.ctx.pushAppEnLlamada_(JUAN), '9 · colgada («fin») ya no cuenta');
+  c.ctx.avisoPoner_(JUAN, 'huesped_espera', { propiedad: 'Rue 301' }, 'l2', { nivel: 1 });
+  ok(os(c).length === 1 && os(c)[0].body.data.alma.id === 'l2', '9 · colgada, el aviso nuevo sale por push como siempre');
+  c.cache[k] = JSON.stringify({ conv: 'conv2', estado: 'hablando', dev: 'iPhone', ts: Date.now() - 31000 });
+  ok(!c.ctx.pushAppEnLlamada_(JUAN), '9 · sin noticias de la llamada en 30 s, ya terminó (la app se cerró a media llamada)');
+  const v = c.ctx.vozAvisos_(SES, {});
+  ok(v.avisos.some(a => a.id === 'l1' && !a.push), '9 · al colgar la app recibe el aviso guardado (sin marca de push: lo muestra ella)');
+}
+
+/* ── 10. Al tocarla: la conversación o el ítem exacto ── */
+{
+  const c = caja({ props: LLAVES });
+  lista(c);
+  c.ctx.avisoPoner_(JUAN, 'huesped_espera', { propiedad: 'Brunelo 1808' }, 'h1', { nivel: 1, conv: 'HM4X2B9' });
+  const b = (os(c)[0] || {}).body || {};
+  ok(JSON.stringify(b.data && b.data.alma && b.data.alma.abrir) === JSON.stringify({ t: 'conv', id: 'HM4X2B9' }), '10 · el push de un huésped que espera lleva a su conversación (data.alma.abrir)');
+  const A = c.ctx.avisoAbrir_;
+  ok(JSON.stringify(A({ id: 'r1', ts: 5 }, { id: 'p9', tipo: 'atencion' }, 'mpabc1')) === JSON.stringify({ t: 'pend', id: 'p9' }), '10 · lo que necesita su sí abre su tarjeta en Pendientes (antes que el chat)');
+  ok(JSON.stringify(A({ id: 'r1', ts: 5, resultado: true }, { id: 'p9', tipo: 'aviso' }, 'mpabc1')) === JSON.stringify({ t: 'orbita', id: 'mpabc1' }), '10 · el resultado de un pedido abre el chat de ese pedido');
+  ok(JSON.stringify(A({ id: 'r1', ts: 5 }, { id: 'p9', tipo: 'leer' }, '')) === JSON.stringify({ t: 'noti', id: 'p9' }), '10 · una tarjeta para leer abre su renglón en Notificaciones');
+  ok(JSON.stringify(A({ id: 'av7', ts: 123 }, null, '')) === JSON.stringify({ t: 'noti', id: 'av:av7:123' }), '10 · un aviso suelto abre su renglón en Notificaciones (el mismo id que la lista)');
+  ok(A({ id: 'x', ts: 1, conv: 'a"><script>' }, null, '').t === 'noti' && A({ id: 'x', ts: 1, prueba: true }, null, '') === null, '10 · un id raro nunca va a la página; la prueba de Siri no abre nada');
+  const v = c.ctx.vozAvisos_(SES, {}), h1 = v.avisos.filter(a => a.id === 'h1')[0] || {};
+  ok(h1.abrir && h1.abrir.t === 'conv' && h1.abrir.id === 'HM4X2B9', '10 · la notificación local lleva lo mismo (vozAvisos)');
 }
 
 if (fallo) process.exit(1);

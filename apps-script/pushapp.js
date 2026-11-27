@@ -19,6 +19,7 @@
        «Alma te dejó un mensaje» (la extensión no sabe si el teléfono está bloqueado, como la web). El ajuste del tipo
        viaja con el push y la extensión lo aplica (Siri, sonido, hilo, urgente) con la misma lógica de la app.
      · Registro (ALMA_PUSH): solo «app», el tipo, el id del aviso y lo que respondió OneSignal; nunca el texto.
+     · En una llamada, nunca (pushAppEnLlamada_, Juan 27-nov-2026): espera a que cuelgue, así no corta la llamada.
    Check con dobles: .github/push-app.js. */
 var PUSH_APP_VIVA_MS_ = 100000;   // la app pregunta cada 45 s: si preguntó en los últimos 100 s, está despierta
 var PUSH_APP_PROP_ = 'PUSH_APP';  // { clave: 1 }: quién tiene el push listo (se escribe solo cuando la app dice algo distinto)
@@ -57,10 +58,24 @@ function pushAppAlPreguntar_(adm, b, resp) {
   if (ll && resp) resp.push = { app_id: ll.app, externo: pushAppExterno_(adm) };
 }
 
-/* vozAvisoPoner_ (voz.js), con el candado: ¿este aviso sale también por push? Sin leer hojas: llaves, push listo y app dormida. */
+/* EN UNA LLAMADA, NINGÚN PUSH (Juan, 27-nov-2026: «cuando estamos en una llamada activa, cualquier notificación de voz debería
+   posponerse hasta que se finalice la llamada… Las notificaciones no deben cortar la llamada»). Con la llamada de ElevenLabs
+   abierta la app no pregunta por avisos (los guarda para después): a los 100 s el Hub la daba por dormida y mandaba el push;
+   Siri lo anunciaba por los AirPods, iOS le quitaba el audio a la llamada y la llamada se cortaba. La app publica su llamada
+   cada 6 s (vivoPublicar, vivo.js): mientras esté viva, el aviso no sale por push y queda en la cola; la app lo toma al
+   colgar y lo dice en el primer silencio (Modo calle o conferencia) o lo muestra como notificación. */
+var PUSH_APP_LLAMADA_S_ = 30;   // sin noticias de la llamada en 30 s, ya terminó (VIVO_TURNO_S_)
+function pushAppEnLlamada_(adm) {
+  if (!adm || !adm.email || typeof vivoClave_ !== 'function' || typeof vivoLeerCache_ !== 'function') return false;
+  var e = vivoLeerCache_('vivo_est_' + vivoClave_(adm.email));
+  return !!(e && e.estado !== 'fin' && Date.now() - Number(e.ts || 0) < PUSH_APP_LLAMADA_S_ * 1000);
+}
+/* vozAvisoPoner_ (voz.js), con el candado: ¿este aviso sale también por push? Sin leer hojas: llaves, push listo, app dormida
+   y sin una llamada abierta (la prueba de Siri también espera a que cuelgue). */
 function pushAppToca_(adm, a) {
   if (!adm || !adm.email || !a || !pushAppLlaves_()) return false;
   if (!pushAppListos_()[pushAppClave_(adm)]) return false;
+  if (pushAppEnLlamada_(adm)) return false;
   return !!a.prueba || !pushAppDespierta_(adm);
 }
 
@@ -85,6 +100,7 @@ function pushAppCuerpo_(adm, a, ll) {
   var datos = { id: String(a.id), tipo: tipo, aj: aj };
   if (a.prueba) datos.prueba = true;
   if (s.orbita) datos.orbita = s.orbita;   // al tocarla, la app abre el chat con ese id (#583 T1.3, lo mismo que un anillo)
+  if (s.abrir) datos.abrir = s.abrir;      // al tocarla, la conversación, la tarjeta o el renglón exacto (avisoAbrir_, voz.js)
   if (ver && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
   return { tipo: tipo, body: {
     app_id: ll.app, target_channel: 'push', include_aliases: { external_id: [pushAppExterno_(adm)] },

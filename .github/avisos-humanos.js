@@ -124,7 +124,7 @@ function cajaVoz(props, respuestas, extra) {
     [{ id: 'a1c', texto: 'Intenté «Borrar reservas viejas», pero no se pudo terminar; necesito que lo revises para ver cómo seguimos.', voz: 'El motivo: no se considera seguro borrar sin respaldo.', nivel: 2 }, /^Juan, intenté «Borrar reservas viejas».*El motivo: no se considera seguro borrar sin respaldo\. ¿Lo vemos ahora\?$/],
     [{ id: 'a2', texto: 'Hay un huésped en Brunelo 1808 esperando al equipo: su caso está escalado; alguien tiene que responderle ya.', nivel: 1 }, /^Juan, esto es urgente: hay un huésped en Brunelo 1808 .*¿Lo vemos ahora\?$/],
     [{ id: 'a3', texto: 'Ojo, el proveedor dice que se canceló tu vuelo UA1234 y no le he dicho nada a Lucky; ¿quieres que le escriba?', nivel: 2 }, /^Juan, ojo, .*UA1234.*Lucky; ¿quieres que le escriba\?$/],
-    [{ id: 'a4', texto: 'Las toallas de Ignacio 904 ya se compraron y llegan mañana.', nivel: 3, resultado: true, conferencia: true }, /^Juan, ya terminé lo que me pediste: las toallas de Ignacio 904 .*\. ¿Quieres que te cuente\?$/],
+    [{ id: 'a4', texto: 'Las toallas de Ignacio 904 ya se compraron y llegan mañana.', nivel: 3, resultado: true, conferencia: true }, /^Listo: las toallas de Ignacio 904 ya se compraron y llegan mañana\.$/],
     [{ id: 'a5', texto: 'Ya quedó unido el cambio de «Botón de facturas»; en unos minutos está publicado.', nivel: 3 }, /^Juan, ya quedó unido el cambio de «Botón de facturas».*publicado\.$/]
   ];
   ejemplos.forEach(([a, re]) => {
@@ -132,6 +132,20 @@ function cajaVoz(props, respuestas, extra) {
     const preguntas = (h.hablar.match(/\?/g) || []).length;
     ok(re.test(h.hablar) && preguntas <= 1 && h.hablar.split(/\s+/).length <= 44, 'hablada (' + a.id + '): «' + h.hablar + '»');
   });
+  /* La respuesta lista (Juan, 27-nov-2026): en conferencia o en la calle, la respuesta completa, empezando por «Listo:», sin
+     preguntar «¿Quieres que te cuente?» (avisoRespuestaDe_). */
+  const det = '**Ingresos de anoche:** 4 reservas, $1,240 en total.\n- Brunelo 1808: $420\n- Rue 301: $380\n- Narama 633: $440\n¿Quieres que te los mande por correo?\n\nHecho: consulté Hospitable';
+  const r1 = C.avisoHablarDe_({ id: 'p1', texto: 'Ya tengo los ingresos de anoche.', resultado: true, conferencia: true, nivel: 1 }, [], [{ id: 'p1', tipo: 'aviso', detalle: det }], 'Juan Pérez');
+  ok(/^Listo: /.test(r1.hablar) && !/\?/.test(r1.hablar) && /\$1,240/.test(r1.hablar) && /Narama 633: \$440/.test(r1.hablar) && !/Hecho|Hospitable|\*/.test(r1.hablar),
+    'respuesta lista en conferencia: empieza con «Listo:», trae los números completos y no pregunta nada «' + r1.hablar + '»');
+  ok(!/^¿/.test(r1.hablar) && !/cuente|quieres que/i.test(r1.hablar), 'respuesta lista en conferencia: nunca empieza con una pregunta ni ofrece contarla');
+  const r2 = C.avisoHablarDe_({ id: 'p2', texto: 'Le escribí a Flor; quedó como borrador, no salió nada: ¿lo envío?', resultado: true, conferencia: true, nivel: 1 }, [], [], 'Juan Pérez');
+  ok(/^Listo: le escribí a Flor.*\. ¿Lo envío\?$/.test(r2.hablar), 'si la respuesta pide su sí (un borrador), esa pregunta sí queda, al final «' + r2.hablar + '»');
+  const r3 = C.avisoHablarDe_({ id: 'p3', texto: 'No pude entrar a Hospitable: la sesión venció.', resultado: true, conferencia: true, nivel: 1 }, [], []);
+  ok(r3.hablar === 'No pude entrar a Hospitable: la sesión venció.', 'si no se pudo, lo dice tal cual, sin «Listo» «' + r3.hablar + '»');
+  const largo = Array.from({ length: 40 }, (_, i) => 'Dato ' + (i + 1) + ' quedó revisado.').join(' ');
+  const r4 = C.avisoHablarDe_({ id: 'p4', texto: 'x', resultado: true, nivel: 3 }, [], [{ id: 'p4', tipo: 'aviso', detalle: largo }]);
+  ok(r4.hablar.split(/\s+/).length <= 92 && /\.$/.test(r4.hablar), 'una respuesta muy larga se corta por frases enteras (unos 35 s)');
   const sin = C.avisoHablarDe_({ id: 'v', texto: 'Flor pregunta por la llave.', nivel: 2 }, [], []);
   ok(sin.hablar === 'Flor pregunta por la llave. ¿Lo vemos ahora?', 'sin nombre (llamada vieja): sin saludo «' + sin.hablar + '»'); }
 

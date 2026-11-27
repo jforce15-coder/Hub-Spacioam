@@ -83,6 +83,8 @@ function abreCalifica_(adm, a, s) {
   if (s.h.length >= ABRE_TOPE_DIA_) return { abre: false, por: 'tope_del_dia' };
   return { abre: true, por: 'resultado_reciente', estado: estado };
 }
+/* La respuesta lista va completa (Juan, 27-nov-2026; avisoRespuestaDe_, calle.js): unas 90 palabras. */
+var ABRE_PRIMER_MAX_ = 700;
 /* ── Lo que va a la app: la frase con la que abre y el contexto para seguir (sin datos sensibles ni enlaces) ── */
 function abreLimpio_(t, n) {
   var s = avisoSinDatos_(String(t == null ? '' : t).replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/\[\[[\s\S]*?\]\]/g, ' ')).replace(/\s+/g, ' ').trim();
@@ -98,7 +100,7 @@ function abreDatos_(a, o, estado) {
     resultado: ABRE_QUE_[estado], que_falta: ABRE_FALTA_[estado], datos: lineas,
     como_seguir: 'No repitas lo que ya le dijiste ni saludes. Si quiere el detalle, búscalo con tus herramientas (está en Pendientes). Si te pide algo sobre esto, hazlo como siempre. Si dice que no o «luego», contesta solo «Claro, queda en Pendientes» y no digas más; no cuelgues tú: la app cierra sola. Si lo que oyes después no responde a tu aviso ni te habla a ti (otra plática, otra persona, ruido), usa skip_turn y no digas nada.'
   } };
-  return { primer_mensaje: abreLimpio_(o.hablar || a.texto, 400), contexto: 'ALMA ABRE: ' + JSON.stringify(ctx) };
+  return { primer_mensaje: abreLimpio_(o.hablar || a.texto, ABRE_PRIMER_MAX_), contexto: 'ALMA ABRE: ' + JSON.stringify(ctx) };
 }
 /* ── vozAvisos (voz.js): crudos = la cola guardada, salida = lo que va a la app (mismo orden). Solo si la app dice que
    puede abrir (b.abre: Modo calle o conferencia). El más nuevo primero, uno por vuelta. ── */

@@ -137,7 +137,11 @@ function calCaja(o) {
   };
   const cal = (id, nombre) => ({ getId: () => id, getName: () => nombre, getTimeZone: () => 'Europe/Madrid', getEvents: () => [],
     createEvent: (t, a, b, op) => { const ev = { t, a, b, op, getId: () => 'abc123@google.com', setTag() {} }; creados.push(ev); return ev; } });
-  const ctx = { console: { log() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp, Intl,
+  /* «Ahora» fijo (27-nov-2026, 10:00 UTC): los casos usan esa fecha y, con el reloj de verdad, pasado el mediodía de España
+     ya eran hora pasada y la prueba fallaba sola. */
+  const AHORA_FIJO = Date.parse('2026-11-27T10:00:00Z');
+  class DateFijo extends Date { constructor(...a) { if (a.length) super(...a); else super(AHORA_FIJO); } static now() { return AHORA_FIJO; } }
+  const ctx = { console: { log() {}, error() {} }, JSON, Date: DateFijo, Math, String, Number, Object, Array, RegExp, Intl,
     CFG: { TZ: 'America/Guatemala' },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; } }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => o.cuenta || 'hub@ejemplo.com' }) },

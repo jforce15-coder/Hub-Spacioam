@@ -12,6 +12,8 @@
    2. onSingle y las etiquetas del centro salen de saNavToque; onDouble de saNavDoble; goHub solo lo llama onDouble.
    3. Abrir la app (saNavAbre): llegar de fuera sí; recargar, «atrás» o cambiar de página dentro de la misma app, no.
       Al abrir, la roca va abajo al centro y empieza en el estado 2 (abrirAlEntrar), también si la app monta escondida.
+   4. Las páginas de Alma de la lista de saNavDoble (la Bandeja y Conversaciones) montan la roca de verdad, sin piedra de
+      adorno (Juan, 27-nov-2026: A).
    node .github/roca-toque.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -127,6 +129,20 @@ ok(/entrada = spacio\(\) && saNavAbre\(/.test(mount) && /if \(entrada && !\(cfg\
 ok(/abrirAlEntrar\(\);/.test(mount) && /update: function \(c\) \{[\s\S]*?abrirAlEntrar\(\);[\s\S]*?\n    \},/.test(NAV), '3 · empieza en el estado 2 al montarse o la primera vez que se ve');
 const entrar = (NAV.match(/function abrirAlEntrar\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/root\.hidden\) return; entrada = false;/.test(entrar) && /dock\.on \|\| AL\.esc \|\| cfg\.alToques \|\| !hayItems\(\)/.test(entrar) && /setS\(2\)/.test(entrar), '3 · abrirAlEntrar: una vez, solo visible y con opciones; no en el editor, la escena de Alma ni las páginas que cuentan toques');
+
+/* 4 · donde el doble toque abre las conversaciones, la roca es la de verdad (Juan, 27-nov-2026: A). Cada página «alma:x»
+   de la lista de saNavDoble (alma/x.html) monta la roca de siempre, con su menú (SANav.pagina o SANav.mount), y no pinta
+   una piedra de adorno (SANav.roca, el lugar-alma de antes): si no, el doble toque no tiene dónde hacerse. Una página
+   nueva en la lista entra sola a esta revisión. */
+const lista = ((NAV.match(/function saNavDoble\([^)]*\) \{\s*if \(\/\^\(([^)]*)\)\$\//) || [])[1] || '').split('|').filter((x) => /^alma:/.test(x));
+ok(lista.length >= 2, '4 · saNavDoble nombra las páginas de Alma donde se miran las conversaciones (' + lista.join(', ') + ')');
+lista.forEach((dn) => {
+  const f = 'alma/' + dn.slice(5) + '.html', p = path.join(R, f);
+  if (!fs.existsSync(p)) { ok(false, '4 · ' + f + ' existe (saNavDoble la nombra)'); return; }
+  const t = fs.readFileSync(p, 'utf8');
+  ok(/SANav\.(pagina|mount)\(/.test(t), '4 · ' + f + ' monta la roca de siempre con su menú (SANav.pagina): sin ella el doble toque no abre las conversaciones');
+  ok(!/SANav\.roca\(|lugar-alma|lugaralma/.test(t), '4 · ' + f + ' no tiene piedra de adorno en el encabezado (quita SANav.roca; la roca va en su ranura, data-sa-slot)');
+});
 
 if (fallo) process.exit(1);
 console.log('La roca: ningún toque simple lleva al Hub; el doble toque sube un nivel.');

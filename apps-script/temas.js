@@ -668,9 +668,11 @@ function temasRenombrar_() {
 
 /* ── Robot: ver los temas y separar un hilo que cayó en el tema equivocado (27-nov-2026) ──
    temas_ver { n?, id? }: los últimos temas del principal (con id, su hilo). Solo lectura.
-   tema_separar { de, titulo, desde, hasta?, buscar?: [palabras], aplicar? }: lo de ese tema entre desde y hasta (o que
-   nombra una de las palabras) pasa a un tema nuevo con ese título: su hilo, sus personas, sus mensajes de Meta y el
-   tema_id de sus filas en ALMA_OPERATIVO y ALMA_WHATSAPP. Sin «aplicar: true» solo dice qué movería. Nada sale a nadie. */
+   tema_separar { de, titulo, desde, hasta?, buscar?: [palabras], sin_tema?, aplicar? }: lo de ese tema entre desde y hasta
+   (o que nombra una de las palabras) pasa a un tema nuevo con ese título: su hilo, sus personas, sus mensajes de Meta (los
+   que Alma mandó en la ventana, aunque su fila no lleve tema) y el tema_id de sus filas en ALMA_OPERATIVO y ALMA_WHATSAPP.
+   Con «sin_tema: true» también las filas del principal sin tema en la ventana (el pedido y la pregunta «¿A o B?» no
+   llevan tema). Sin «aplicar: true» solo dice qué movería. Nada sale a nadie. */
 function temaTsMs_(v) { var n = v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(String(v || '')); return isNaN(n) ? 0 : n; }
 function temasVerRobot_(b) {
   var jefe = chatPrincipal_(); if (!jefe) return { ok: false, error: 'sin principal' };
@@ -697,14 +699,22 @@ function temaSepararRobot_(b) {
   var es = function (ms, txt) { return (ms >= d0 && ms <= d1) || (pal.length && pal.some(function (w) { return (' ' + socioNorm_(txt) + ' ').indexOf(' ' + w + ' ') >= 0; })); };
   var hilo = temaHilo_(t), hMover = hilo.filter(function (x) { return es(Number(x.ts) || 0, x.t); }), hQueda = hilo.filter(function (x) { return hMover.indexOf(x) < 0; });
   var pMover = (t.personas || []).filter(function (p) { return pal.length && pal.some(function (w) { return (' ' + socioNorm_(p.n) + ' ').indexOf(' ' + w + ' ') >= 0; }); });
-  var filas = function (sh, cab, colTexto) {
+  var msgsT = String(t.msgs || '').split(' ').filter(Boolean), tels = [];
+  try { tels = ((adminPorEmail_(t.admin) || {}).tels || []).map(fin8_).filter(Boolean); } catch (e) {}
+  var filas = function (sh, cab, colTexto, suya) {
     var n = sh.getLastRow(); if (n < 2) return [];
     var desde = Math.max(2, n - 399), cT = cab.indexOf('tema_id'), cM = cab.indexOf('msg_id'), out = [];
-    sh.getRange(desde, 1, n - desde + 1, cab.length).getValues().forEach(function (r, i) { if (String(r[cT] || '') === t.id && es(temaTsMs_(r[0]), r[colTexto])) out.push({ fila: desde + i, msg: cM >= 0 ? String(r[cM] || '') : '', texto: String(r[colTexto] || '').replace(/\s+/g, ' ').slice(0, 80) }); });
+    sh.getRange(desde, 1, n - desde + 1, cab.length).getValues().forEach(function (r, i) {
+      var ms = temaTsMs_(r[0]), en = ms >= d0 && ms <= d1, tm = String(r[cT] || ''), msg = cM >= 0 ? String(r[cM] || '') : '';
+      var va = (tm === t.id && es(ms, r[colTexto])) || (en && !tm && ((msg && msgsT.indexOf(msg) >= 0) || (b.sin_tema && suya(r))));
+      if (va) out.push({ fila: desde + i, msg: msg, texto: String(r[colTexto] || '').replace(/\s+/g, ' ').slice(0, 80) });
+    });
     return out;
   };
-  var shO = hojaOp_(), shW = hojaWA_(), fO = filas(shO, OP_CAB_, OP_CAB_.indexOf('texto')), fW = filas(shW, WA_CAB_, WA_CAB_.indexOf('texto'));
-  var msgsT = String(t.msgs || '').split(' ').filter(Boolean), mMover = fW.map(function (x) { return x.msg; }).filter(function (m) { return m && msgsT.indexOf(m) >= 0; });
+  var shO = hojaOp_(), shW = hojaWA_();
+  var fO = filas(shO, OP_CAB_, OP_CAB_.indexOf('texto'), function (r) { return String(r[OP_CAB_.indexOf('usuario')]) === t.admin; });
+  var fW = filas(shW, WA_CAB_, WA_CAB_.indexOf('texto'), function (r) { return tels.indexOf(fin8_(r[WA_CAB_.indexOf('wa')])) >= 0; });
+  var mMover = fW.map(function (x) { return x.msg; }).filter(function (m) { return m && msgsT.indexOf(m) >= 0; });
   var plan = { de: { id: t.id, titulo: t.titulo }, titulo: titulo, hilo: hMover.map(function (x) { return x.d + ': ' + String(x.t).slice(0, 80); }), personas: pMover.map(function (p) { return p.n; }), operativo: fO.map(function (x) { return x.texto; }), whatsapp: fW.map(function (x) { return x.texto; }), msgs: mMover.length };
   if (!b.aplicar) return { ok: true, aplicado: false, plan: plan };
   if (!hMover.length && !fO.length && !fW.length) return { ok: false, error: 'nada que mover', plan: plan };
@@ -713,7 +723,8 @@ function temaSepararRobot_(b) {
   nt.hilo = hMover; nt.msgs = mMover.join(' '); nt.actualizado = Math.max.apply(null, [nt.creado].concat(hMover.map(function (x) { return Number(x.ts) || 0; })));
   temaGuardar_(nt);
   t.hilo = hQueda; t.personas = (t.personas || []).filter(function (p) { return pMover.indexOf(p) < 0; }); t.msgs = msgsT.filter(function (m) { return mMover.indexOf(m) < 0; }).join(' ');
-  var queda = ultAlma(hQueda); t.ultimo_paso = queda.replace(/\s+/g, ' ').slice(0, 200); t.espera = temaEspera_(queda);
+  /* Lo que queda ya no espera nada: una espera vieja atraería un «sí» que no es suyo. */
+  t.ultimo_paso = ultAlma(hQueda).replace(/\s+/g, ' ').slice(0, 200); t.espera = '';
   temaGuardar_(t);
   fO.forEach(function (x) { shO.getRange(x.fila, OP_CAB_.indexOf('tema_id') + 1).setValue(nt.id); });
   fW.forEach(function (x) { shW.getRange(x.fila, WA_CAB_.indexOf('tema_id') + 1).setValue(nt.id); });

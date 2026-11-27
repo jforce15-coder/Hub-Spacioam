@@ -174,21 +174,25 @@ const BORRADOR = 'Borrador listo para Persona (+34 600 000 000):\n\nHola, Person
   X.OP_CAB_ = op.filas[0]; X.WA_CAB_ = wa.filas[0];
   const iso = ms => new Date(ms).toISOString(), t0 = AHORA0 - 20 * 60000;
   op.appendRow([iso(AHORA0 - 3 * H), JUAN.email, 'Juan', 'yo', 'whatsapp', 'La limpieza del jueves', '', 'op1', '', '', '', 'tmi']);
-  op.appendRow([iso(t0), JUAN.email, 'Juan', 'yo', 'whatsapp', PEDIDO, '', 'op2', '', '', '', 'tmi']);
+  op.appendRow([iso(t0 - 30000), JUAN.email, 'Juan', 'yo', 'whatsapp', PEDIDO, '', 'op1b', '', '', '', '']);   // el pedido y la pregunta no llevan tema
+  op.appendRow([iso(t0 - 20000), 'otra@ejemplo.com', 'Otra', 'yo', 'whatsapp', 'Otra persona, otro asunto', '', 'op1c', '', '', '', '']);
+  op.appendRow([iso(t0), JUAN.email, 'Juan', 'alma', 'whatsapp', '¿Esto es para Ignacio 1105 o para Centro vivo 1106?', '', 'op2', '', '', '', '']);
   op.appendRow([iso(t0 + 60000), JUAN.email, 'Juan', 'yo', 'whatsapp', 'Es un tema nuevo', '', 'op3', '', '', '', 'tmi']);
   op.appendRow([iso(t0 + 90000), JUAN.email, 'Juan', 'alma', 'whatsapp', 'Borrador listo para Persona', '', 'op4', '', '', '', 'tmi']);
-  wa.appendRow([iso(t0 + 95000), '50255550000', 'Juan', 'out', '📍 Ignacio 1105: Borrador listo para Persona', 'wamid.X1', '', '', '', '', 'tmi']);
+  wa.appendRow([iso(t0 + 60000), '50255550000', 'Juan', 'in', 'Es un tema nuevo', 'wamid.J1', '', '', '', '', 'tmi']);
+  wa.appendRow([iso(t0 + 95000), '50255550000', 'Juan', 'out', '📍 Ignacio 1105: Borrador listo para Persona', 'wamid.X1', '', '', '', '', '']);   // lo que Alma manda no lleva tema en su fila
   X.TEMA_MEMO_ = null; const t = X.temaLeer_('tmi');
   t.hilo = [{ d: 'yo', t: 'La limpieza del jueves', ts: AHORA0 - 3 * H }, { d: 'alma', t: 'Listo, quedó la limpieza del jueves.', ts: AHORA0 - 3 * H }, { d: 'yo', t: 'Es un tema nuevo', ts: t0 + 90000 }, { d: 'alma', t: 'Borrador listo para Persona. ¿Lo envío?', ts: t0 + 90000 }];
   t.personas = [{ n: 'Persona', t: '34600000000' }]; t.msgs = 'wamid.X0 wamid.X1'; t.ultimo_paso = 'Borrador listo para Persona. ¿Lo envío?'; X.temaGuardar_(t);
   const b = { de: 'tmi', titulo: 'Mensaje a Persona', desde: iso(t0 - 60000), hasta: iso(AHORA0), buscar: ['Persona'] };
   const plan = X.temaSepararRobot_(b);
-  ok(plan.ok && !plan.aplicado && plan.plan.hilo.length === 2 && plan.plan.operativo.length === 3 && plan.plan.whatsapp.length === 1 && c.tema('tmi').msgs === 'wamid.X0 wamid.X1', '4 · sin «aplicar» solo muestra el plan y no cambia nada');
-  const r = X.temaSepararRobot_(Object.assign({ aplicar: true }, b));
+  ok(plan.ok && !plan.aplicado && plan.plan.hilo.length === 2 && plan.plan.operativo.length === 2 && plan.plan.whatsapp.length === 2 && plan.plan.msgs === 1 && c.tema('tmi').msgs === 'wamid.X0 wamid.X1', '4 · sin «aplicar» solo muestra el plan y no cambia nada (' + JSON.stringify(plan.plan.operativo.length) + ')');
+  ok(X.temaSepararRobot_(Object.assign({ sin_tema: true }, b)).plan.operativo.length === 4, '4 · con «sin_tema» también el pedido y la pregunta del principal (no lo de otra persona)');
+  const r = X.temaSepararRobot_(Object.assign({ aplicar: true, sin_tema: true }, b));
   const nt = r.nuevo && c.tema(r.nuevo.id), vi = c.tema('tmi');
   ok(r.ok && r.aplicado && nt && nt.titulo === 'Mensaje a Persona' && X.temaHilo_(nt).length === 2 && nt.personas.length === 1 && nt.msgs === 'wamid.X1', '4 · el tema nuevo tiene su hilo, la persona y su mensaje de Meta');
   ok(X.temaHilo_(vi).length === 2 && vi.personas.length === 0 && vi.msgs === 'wamid.X0' && vi.ultimo_paso === 'Listo, quedó la limpieza del jueves.' && vi.espera === '', '4 · Ignacio 1105 vuelve a su último paso, sin esa persona ni ese mensaje');
-  ok(op.filas[1][11] === 'tmi' && op.filas.slice(2).every(f => f[11] === nt.id) && wa.filas[1][10] === nt.id, '4 · las filas del turno (ALMA_OPERATIVO y ALMA_WHATSAPP) pasan al tema nuevo; la de antes no');
+  ok(op.filas[1][11] === 'tmi' && op.filas[3][11] === '' && op.filas.filter((f, i) => i > 1 && i !== 3).every(f => f[11] === nt.id) && wa.filas.slice(1).every(f => f[10] === nt.id), '4 · las filas del turno (ALMA_OPERATIVO y ALMA_WHATSAPP) pasan al tema nuevo; la de antes y la de otra persona no');
   ok(!X.temaSepararRobot_({ de: 'tmi', titulo: 'Mensaje a Persona', desde: iso(AHORA0 - 30 * 86400000), aplicar: true }).ok && !X.temaSepararRobot_({ de: 'tmi', titulo: 'Pedido', desde: iso(t0), aplicar: true }).ok,
     '4 · se niega sin una ventana corta y reciente o sin un título legible');
   ok(/case 'tema_separar': return json_\(temaSepararRobot_\(body\)\)/.test(COD) && /case 'temas_ver': return json_\(temasVerRobot_\(body\)\)/.test(COD), '4 · el robot tiene temas_ver y tema_separar');

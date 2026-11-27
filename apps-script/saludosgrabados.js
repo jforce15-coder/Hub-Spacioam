@@ -16,9 +16,9 @@ var SG_SALUDOS_ = [
   ['calido', 'Hola, hola. Aquí contigo, ¿qué hacemos?'],
   // alegre
   ['alegre', '¡Hola, {n}! ¿Qué hacemos hoy?'], ['alegre', '¡Hola! Aquí estoy, lista para lo que sea.'], ['alegre', '¡{n}! Qué gusto. Cuéntame.'],
-  ['alegre', '¡Hola, {n}! ¿En qué andamos?'], ['alegre', '¡Aquí estoy! ¿Por dónde empezamos?'], ['alegre', '¡Hola, {n}! Dime, dime.'],
-  ['alegre', '¡Hola! Qué bueno oírte. ¿Qué necesitas?'], ['alegre', '¡Lista, {n}! ¿Qué sigue?'], ['alegre', '¡Hola, {n}! ¿Qué tal el día?'],
-  ['alegre', '¡Aquí estoy, {n}! Cuéntame todo.'],
+  ['alegre', '¡Hola, {n}! ¿En qué andamos?'], ['alegre', 'Aquí estoy. ¿Por dónde empezamos?'], ['alegre', '¡Hola, {n}! Dime, dime.'],
+  ['alegre', '¡Hola! Qué bueno oírte. ¿Qué necesitas?'], ['alegre', 'Lista, {n}. ¿Qué sigue?'], ['alegre', '¡Hola, {n}! ¿Qué tal el día?'],
+  ['alegre', 'Aquí estoy, {n}. Cuéntame todo.'],
   // tranquilo
   ['tranquilo', 'Hola, {n}. Te escucho.'], ['tranquilo', 'Aquí estoy. Tómate tu tiempo.'], ['tranquilo', 'Hola. Dime, sin prisa.'],
   ['tranquilo', 'Hola, {n}. Cuando quieras, te escucho.'], ['tranquilo', 'Aquí contigo. ¿Qué necesitas?'], ['tranquilo', 'Hola, {n}. ¿En qué te ayudo?'],
@@ -30,19 +30,23 @@ var SG_SALUDOS_ = [
   ['ejecutivo', 'Hola. ¿Qué sigue?'], ['ejecutivo', 'Aquí estoy, {n}. Dime.'], ['ejecutivo', 'Lista, {n}. Cuéntame.'],
   ['ejecutivo', 'Hola. ¿En qué te ayudo?'],
   // juguetón
-  ['jugueton', '¿Qué travesura hacemos hoy, {n}?'], ['jugueton', 'Hola, {n}. Ya sabía que me ibas a llamar.'], ['jugueton', '¡Presente! ¿Qué se te ofrece?'],
+  ['jugueton', '¿Qué travesura hacemos hoy, {n}?'], ['jugueton', 'Hola, {n}. Ya sabía que me ibas a llamar.'], ['jugueton', 'Presente. ¿Qué se te ofrece?'],
   ['jugueton', 'Hola, jefe. ¿Qué inventamos?'], ['jugueton', 'Aquí tu Alma, {n}. Cuéntame.'], ['jugueton', '¡Hola! Justo pensaba en ti, {n}.'],
-  ['jugueton', '¿Me extrañaste, {n}? Dime.'], ['jugueton', 'A la orden, {n}. ¿Qué hacemos?'], ['jugueton', '¡Llegué! ¿Qué necesitas, {n}?'],
+  ['jugueton', '¿Me extrañaste, {n}? Dime.'], ['jugueton', 'A la orden, {n}. ¿Qué hacemos?'], ['jugueton', 'Llegué. ¿Qué necesitas, {n}?'],
   ['jugueton', 'Hola, {n}. Lista para la aventura.']
 ];
 var SG_AVISO_ = 'Perdón, {n}, la llamada no se conectó bien y no te escucho. Cuelga y vuelve a llamarme, por favor.';
-/* Cómo suena cada tono (voice_settings de ElevenLabs). */
+/* Cómo suena cada tono (voice_settings de ElevenLabs). Voz nivelada (Juan, 27-nov-2026, «A»; la misma regla v_etiquetas de
+   playbooks/alma.json): alegre y cálida, como con un amigo, pero pareja, sin picos ni gritos. Ningún tono baja de
+   stability SG_ESTABLE_MIN_ ni sube de style SG_ESTILO_MAX_, y un saludo lleva como mucho una exclamación, al saludar
+   («¡Hola…!» o «¡{n}!»). Hay un check (.github/saludos-nivelados.js). */
+var SG_ESTABLE_MIN_ = 0.5, SG_ESTILO_MAX_ = 0.4;
 var SG_TONOS_ = {
   calido: { stability: 0.5, similarity_boost: 0.8, style: 0.3, speed: 1.0 },
-  alegre: { stability: 0.35, similarity_boost: 0.8, style: 0.55, speed: 1.06 },
+  alegre: { stability: 0.55, similarity_boost: 0.8, style: 0.35, speed: 1.03 },
   tranquilo: { stability: 0.7, similarity_boost: 0.8, style: 0.1, speed: 0.95 },
   ejecutivo: { stability: 0.75, similarity_boost: 0.8, style: 0, speed: 1.08 },
-  jugueton: { stability: 0.3, similarity_boost: 0.8, style: 0.7, speed: 1.04 },
+  jugueton: { stability: 0.5, similarity_boost: 0.8, style: 0.4, speed: 1.02 },
   aviso: { stability: 0.7, similarity_boost: 0.8, style: 0.15, speed: 1.0 }
 };
 var SG_POR_VUELTA_ = 12, SG_TIEMPO_MS_ = 60000;
@@ -94,7 +98,7 @@ function saludosGrabadosApi_(ses, body) {
   try {
     arch = sgArchivo_(nom);
     try { datos = JSON.parse(arch.getBlob().getDataAsString() || '{}'); } catch (e) { datos = {}; }
-    if (datos.version !== version) datos = { version: version, clips: {} };
+    if (datos.version !== version) datos = { version: version, nombre: nom, clips: {} };
     var t0 = Date.now(), hechos = 0;
     for (var i = 0; i < lista.length && hechos < SG_POR_VUELTA_ && Date.now() - t0 < SG_TIEMPO_MS_; i++) {
       if (datos.clips[lista[i].id]) continue;
@@ -107,4 +111,20 @@ function saludosGrabadosApi_(ses, body) {
   var clips = lista.filter(function (s) { return datos.clips[s.id] && tiene.indexOf(s.id) < 0; })
     .map(function (s) { return { id: s.id, tono: s.tono, texto: s.texto, mp3: datos.clips[s.id] }; });
   return { ok: true, version: version, total: lista.length, completo: lista.every(function (s) { return !!datos.clips[s.id]; }), clips: clips };
+}
+
+/* Robot saludos_estado (solo lectura, sin audio): por cada archivo de la carpeta, su versión, cuántos clips tiene de
+   cuántos y si está al día con la lista de hoy. Se regraban solos cuando la app los pide (al abrir la llamada). */
+function sgEstado_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('SG_CARPETA_ID'), out = [];
+  if (!id) return { ok: true, archivos: out, nota: 'todavía no hay carpeta' };
+  var it = DriveApp.getFolderById(id).getFiles();
+  while (it.hasNext()) {
+    var f = it.next(), d = {};
+    try { d = JSON.parse(f.getBlob().getDataAsString() || '{}'); } catch (e) {}
+    var nom = d.nombre, total = sgLista_(nom || 'x').length, n = Object.keys(d.clips || {}).length;
+    out.push({ archivo: f.getName(), version: d.version || '', clips: n, total: total, actualizado: f.getLastUpdated(),
+      al_dia: nom === undefined ? null : d.version === sgVersion_(nom) && n === total });
+  }
+  return { ok: true, archivos: out };
 }

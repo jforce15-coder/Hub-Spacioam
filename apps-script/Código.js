@@ -5960,6 +5960,7 @@ function dsBotApi_(body) {
       case 'voz_sync': return json_({ voz: vozSyncPrompt_(true), herramientas: (function () { try { return vozHerramientasSiCambiaron_(); } catch (e) { return { ok: false, error: String(e) }; } })(), proteccion: vozProteccionSiCambio_(true), acceso: vozAccesoSiCambio_(true), familia: familiaSyncPrompt_(true), claudio: claudioSyncSiToca_(true) });
       case 'familia_sync': return json_(familiaSyncPrompt_(true));
       case 'voz_tools': return json_(vozHerramientas_(body.k));
+      case 'saludos_estado': return json_(sgEstado_());   // los Saludos grabados: versión y clips de cada archivo, sin audio (saludosgrabados.js)
       case 'voz_estado': return json_(vozEstado_());   // trae elevenlabs: si hay créditos y el registro de la voz local (vozlocal.js)
       case 'voz_creditos': return json_(vozCreditos_(body));   // voz híbrida: línea base del agente y estimado; { rellenar, desde, hasta } o { cerrar } (vozhibrida.js, #1012)
       case 'voz_comparar': return json_(vozComparar_(body));   // { desde, hasta } → por día y por modelo, listo para graficar (vozhibrida.js)

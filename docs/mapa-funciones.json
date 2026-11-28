@@ -369,6 +369,13 @@
       "revisiones": [".github/kindle.js"]
     },
     {
+      "id": "kindle-pantalla-bloqueo", "funcion": "Pantalla de bloqueo del Kindle", "app": "Alma",
+      "para_juan": "En Ajustes → Kindle → Pantalla de bloqueo creo la llave, la pego en el Kindle y elijo Mosaico, Familia, Solo fecha, Portada del libro o Apagado; el Kindle dormido muestra la imagen del Hub.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión y baja a «Pantalla de bloqueo».", "Toca «Crear llave»: sale una llave kdl_… una sola vez con «Copiar».", "Toca «Ver cómo se ve»: sale la imagen del modo elegido."],
+      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#kp-nombre", "#kp-crear"]},
+      "revisiones": [".github/kindle-pantalla.js"]
+    },
+    {
       "id": "kindle-ajustes", "funcion": "Ajustes → Kindle", "app": "Alma",
       "para_juan": "En Ajustes → Avanzado → Kindle escribo el código que muestra el Kindle, lo apruebo, veo mis Kindle y revoco el que ya no quiero.",
       "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión.", "Ves el campo del código, «Aprobar» y la lista «Tus Kindle».", "Revocar uno: en el Kindle, al tocar Actualizar, dice que ya no tiene permiso."],

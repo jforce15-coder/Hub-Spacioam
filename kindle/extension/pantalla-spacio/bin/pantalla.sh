@@ -1,0 +1,189 @@
+#!/bin/sh
+# Pantalla Spacio: pone en el Kindle dormido la pantalla de bloqueo que arma el Hub de Spacio AM (Mosaico, Familia o
+# Solo fecha). Shell POSIX para el sh de busybox del Kindle (firmware 5.12), sin nada que instalar aparte: curl, eips y
+# lipc ya vienen en el Kindle. La llave vive solo en config/pantalla.conf (en el Kindle, nunca en el repo) y viaja solo
+# en el encabezado X-Kindle-Llave, nunca en la URL.
+#   pantalla.sh encender | apagar | probar | modo <mosaico|familia|fecha|portada|apagado> | estado | arranque_si | arranque_no
+#   pantalla.sh vigilar   (lo corre «encender» en segundo plano: espera a que el Kindle se duerma y renueva la imagen)
+
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+CONF="$DIR/config/pantalla.conf"
+CACHE="$DIR/cache"
+IMG="$CACHE/pantalla.png"
+TMP="$CACHE/nueva.png"
+CAB="$CACHE/cabeceras.txt"
+REG="$CACHE/registro.txt"
+PIDF="$CACHE/vigilar.pid"
+LINKSS=/mnt/us/linkss/screensavers
+UPSTART=/etc/upstart/pantalla-spacio.conf
+mkdir -p "$CACHE"
+
+# ── Configuración: se LEE línea por línea (nunca se ejecuta el archivo) ──
+leer() {
+	[ -f "$CONF" ] || return 0
+	sed -n "s/^$1=//p" "$CONF" | tail -n 1 | tr -d '\r"'"'"' '
+}
+numero() { case "$1" in ''|*[!0-9]*) echo "$2" ;; *) echo "$1" ;; esac; }
+cargar() {
+	PUENTE=$(leer PUENTE)
+	LLAVE=$(leer LLAVE)
+	ANCHO=$(numero "$(leer ANCHO)" 758)
+	ALTO=$(numero "$(leer ALTO)" 1024)
+	CADA_BAT=$(numero "$(leer RENOVAR_BATERIA_MIN)" 30)
+	CADA_CARGA=$(numero "$(leer RENOVAR_CARGANDO_MIN)" 1)
+	ESPERA_WIFI=$(numero "$(leer ESPERA_WIFI)" 40)
+	CAMINO=$(leer CAMINO); [ "$CAMINO" = "koreader" ] || CAMINO=kual
+	CA=$(leer CA)
+}
+
+anotar() {
+	echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$REG"
+	if [ "$(wc -c < "$REG")" -gt 100000 ]; then tail -n 200 "$REG" > "$REG.tmp" && mv "$REG.tmp" "$REG"; fi
+}
+# Un aviso abajo en la pantalla (para lo que se toca desde KUAL).
+aviso() { eips 1 37 "                                                  " >/dev/null 2>&1; eips 1 37 "$1" >/dev/null 2>&1; anotar "$1"; }
+
+llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
+estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
+en_reposo() { estado_powerd | grep -q -e "Screen Saver" -e "Ready"; }
+cargando() { estado_powerd | grep -q "Charging: Yes"; }
+bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
+modo_actual() { if [ -f "$CACHE/modo" ]; then cat "$CACHE/modo"; else echo mosaico; fi; }
+con_imagen() { case "$(modo_actual)" in mosaico|familia|fecha) return 0 ;; *) return 1 ;; esac; }
+
+# ── El wifi: lo prende si estaba apagado y avisa si hay que apagarlo después ──
+WIFI_PRENDIDO_AQUI=0
+wifi_listo() { lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED; }
+wifi_prender() {
+	WIFI_PRENDIDO_AQUI=0
+	if [ "$(lipc-get-prop com.lab126.cmd wirelessEnable 2>/dev/null)" = "0" ]; then
+		lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1
+		WIFI_PRENDIDO_AQUI=1
+	fi
+	n=0
+	while [ "$n" -lt "$ESPERA_WIFI" ]; do
+		wifi_listo && return 0
+		sleep 1; n=$((n + 1))
+	done
+	return 1
+}
+wifi_devolver() { [ "$WIFI_PRENDIDO_AQUI" = "1" ] && lipc-set-prop com.lab126.cmd wirelessEnable 0 >/dev/null 2>&1; WIFI_PRENDIDO_AQUI=0; }
+
+# ── Bajar la imagen del Worker. La llave va SOLO en el encabezado. ──
+bajar() {
+	if [ -z "$PUENTE" ] || ! llave_ok; then anotar "falta PUENTE o LLAVE en config/pantalla.conf"; return 2; fi
+	BAT=$(bateria); CARGA=0; cargando && CARGA=1
+	PEDIDO=""; [ -f "$CACHE/modo_pedido" ] && PEDIDO=$(cat "$CACHE/modo_pedido")
+	rm -f "$TMP" "$CAB"
+	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
+	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
+	[ -n "$CA" ] && set -- "$@" --cacert "$CA"
+	CODIGO=$(curl "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
+	case "$CODIGO" in
+		200)
+			if [ "$(head -c 8 "$TMP" | od -An -tx1 | tr -d ' \n')" != "89504e470d0a1a0a" ]; then anotar "lo que bajó no es un PNG"; return 1; fi
+			mv "$TMP" "$IMG"
+			[ -n "$MODO" ] && echo "$MODO" > "$CACHE/modo"
+			rm -f "$CACHE/modo_pedido"
+			# Con linkss (el truco de pantallas), el Kindle la usa también como su propia pantalla de descanso.
+			[ -d "$LINKSS" ] && cp "$IMG" "$LINKSS/bg_ss00.png" 2>/dev/null
+			anotar "imagen nueva ($MODO)"; return 0 ;;
+		204)
+			[ -n "$MODO" ] && echo "$MODO" > "$CACHE/modo"
+			rm -f "$CACHE/modo_pedido"
+			anotar "modo $MODO: sin imagen"; return 0 ;;
+		401) anotar "la llave no sirve (revocada o mal copiada): crea otra en Ajustes → Kindle"; return 2 ;;
+		*) anotar "no se pudo bajar (código $CODIGO)"; return 1 ;;
+	esac
+}
+mostrar() {
+	[ "$CAMINO" = "kual" ] || return 0
+	con_imagen || return 0
+	[ -f "$IMG" ] && eips -f -g "$IMG" >/dev/null 2>&1
+}
+# Renueva (con wifi) y la pinta si el Kindle sigue dormido. Sin wifi, se queda la última imagen.
+renovar() {
+	date +%s > "$CACHE/ultimo_intento"
+	if wifi_prender; then bajar; else anotar "sin wifi: se queda la última imagen"; fi
+	wifi_devolver
+	en_reposo && mostrar
+}
+minutos_turno() {
+	if ! con_imagen; then echo 360; elif cargando; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
+}
+toca() {
+	ult=$(numero "$(cat "$CACHE/ultimo_intento" 2>/dev/null)" 0)
+	[ $(( $(date +%s) - ult )) -ge $(( $(minutos_turno) * 60 - 20 )) ]
+}
+# Espera $1 segundos. Si el Kindle se va a suspender, programa su reloj interno (rtcWakeup) para despertar a tiempo.
+esperar() {
+	fin=$(( $(date +%s) + $1 ))
+	while [ "$(date +%s)" -lt "$fin" ]; do
+		quedan=$(( fin - $(date +%s) ))
+		EV=$(lipc-wait-event -s "$quedan" com.lab126.powerd readyToSuspend,wakeupFromSuspend,resuming,outOfScreenSaver 2>/dev/null)
+		case "$EV" in
+			readyToSuspend*)
+				quedan=$(( fin - $(date +%s) )); [ "$quedan" -lt 10 ] && quedan=10
+				lipc-set-prop -i com.lab126.powerd rtcWakeup "$quedan" >/dev/null 2>&1 ;;
+			wakeupFromSuspend*|resuming*) return 0 ;;
+			outOfScreenSaver*) return 0 ;;
+		esac
+	done
+}
+vigilar() {
+	cargar
+	echo $$ > "$PIDF"
+	anotar "vigilando (camino $CAMINO)"
+	while :; do
+		if en_reposo; then
+			toca && renovar
+			en_reposo && esperar $(( $(minutos_turno) * 60 ))
+		else
+			# Despierto: espera a que se duerma; deja que el Kindle pinte lo suyo y pone la imagen encima.
+			EV=$(lipc-wait-event -s 3600 com.lab126.powerd goingToScreenSaver 2>/dev/null)
+			case "$EV" in goingToScreenSaver*) sleep 2; mostrar ;; esac
+		fi
+	done
+}
+vivo() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
+
+cargar
+case "$1" in
+	vigilar) vigilar ;;
+	encender)
+		if ! llave_ok; then aviso "Falta la llave en config/pantalla.conf (README)."; exit 1; fi
+		if vivo; then aviso "Pantalla Spacio ya estaba encendida."; else
+			nohup "$0" vigilar >/dev/null 2>&1 &
+			aviso "Pantalla Spacio encendida. Se ve al dormir el Kindle."
+		fi
+		( renovar ) >/dev/null 2>&1 & ;;
+	apagar)
+		if vivo; then kill "$(cat "$PIDF")" 2>/dev/null; fi
+		rm -f "$PIDF"; aviso "Pantalla Spacio apagada." ;;
+	probar)
+		aviso "Bajando la imagen…"
+		if wifi_prender && bajar; then
+			wifi_devolver
+			if con_imagen && [ -f "$IMG" ]; then eips -f -g "$IMG" >/dev/null 2>&1; sleep 10; aviso "Listo. Toca la pantalla para volver."; else aviso "Modo $(modo_actual): no lleva imagen."; fi
+		else wifi_devolver; aviso "No se pudo: revisa el wifi y la llave (Estado)."; fi ;;
+	modo)
+		case "$2" in mosaico|familia|fecha|portada|apagado) ;; *) aviso "Ese modo no existe."; exit 1 ;; esac
+		echo "$2" > "$CACHE/modo_pedido"; echo "$2" > "$CACHE/modo"
+		if wifi_prender && bajar; then aviso "Modo $2 guardado en el Hub."; else aviso "Modo $2: se avisa al Hub cuando haya wifi."; fi
+		wifi_devolver ;;
+	estado)
+		L="no"; llave_ok && L="sí"
+		V="apagada"; vivo && V="encendida"
+		eips 1 33 "Pantalla Spacio: $V · modo $(modo_actual) · camino $CAMINO" >/dev/null 2>&1
+		eips 1 34 "Llave en pantalla.conf: $L · batería $(bateria) %" >/dev/null 2>&1
+		eips 1 35 "Última imagen: $(date -r "$IMG" '+%d/%m %H:%M' 2>/dev/null || echo ninguna)" >/dev/null 2>&1
+		eips 1 36 "$(tail -n 1 "$REG" 2>/dev/null | cut -c1-60)" >/dev/null 2>&1 ;;
+	arranque_si)
+		mntroot rw && printf 'start on started lab126_gui\nstop on stopping lab126_gui\nrespawn\nexec %s vigilar\n' "$DIR/bin/pantalla.sh" > "$UPSTART"; mntroot ro
+		aviso "Arrancará sola al prender el Kindle." ;;
+	arranque_no)
+		mntroot rw && rm -f "$UPSTART"; mntroot ro
+		aviso "Ya no arranca sola." ;;
+	*) echo "uso: pantalla.sh encender|apagar|probar|modo <modo>|estado|arranque_si|arranque_no|vigilar" ;;
+esac

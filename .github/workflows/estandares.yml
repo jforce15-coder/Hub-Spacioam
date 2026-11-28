@@ -187,6 +187,10 @@ jobs:
         # 28-nov-2026, #1128: el Kindle de Juan es un Paperwhite 2 (firmware 5.12, WebKit viejo): cada pantalla la arma el Hub.
         run: node .github/kindle.js apps-script
 
+      - name: Pantalla de bloqueo del Kindle, PNG gris de 8 bits del tamaño exacto, nunca datos de huéspedes ni montos, la llave solo en un encabezado o en el cuerpo y la extensión sin llaves (dobles)
+        # 28-nov-2026, #1128 T4-T6: la dibuja el Hub (kindlepintor.js); el Worker kindle-pantalla solo pasa la llave del encabezado al cuerpo.
+        run: node .github/kindle-pantalla.js apps-script
+
       - name: Reiniciar contraseña, solo con la sesión firmada del administrador principal y sin ninguna llave escrita en la página (dobles)
         # 16-nov-2026: usuarios.html llevaba la llave compartida de las apps y no mandaba la sesión: el botón nunca reiniciaba.
         run: node .github/usuarios-reinicio.js login/apps-script

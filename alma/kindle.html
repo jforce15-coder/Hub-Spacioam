@@ -10,7 +10,9 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <!-- Ajustes → Avanzado → Kindle (#1128): aprobar el código de 6 dígitos que muestra hub.spacioam.com/kindle en el
      navegador del Kindle, ver los Kindle emparejados y revocarlos. apps-script/kindle.js, acciones «kindleLista»,
-     «kindleAprobar» y «kindleRevocar». Solo el administrador principal con su sesión (el Hub lo vuelve a comprobar). -->
+     «kindleAprobar» y «kindleRevocar». Solo el administrador principal con su sesión (el Hub lo vuelve a comprobar).
+     Pantalla de bloqueo (#1128 T6): crear la llave de la pantalla (se ve una vez), elegir el modo a distancia, verla y
+     revocarla, y el calendario «Nuestro ritmo» (apps-script/kindlepantalla.js, acciones «kindlePantalla…»). -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -75,6 +77,17 @@
 
   .forma input[inputmode=numeric] { font: 500 26px/1.2 Montserrat, sans-serif; letter-spacing: .3em; text-align: center; }
   .ayuda { margin: 0; font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
+
+  /* Pantalla de bloqueo (#1128 T6) */
+  .llave { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: #FFF8F5; border: 1px solid #F1CFC4; }
+  .llave code { display: block; font: 500 12.5px/1.45 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; user-select: all; color: var(--tinta); }
+  .pant { background: var(--papel); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); display: grid; gap: 10px; }
+  .pant .q { font: 600 14.5px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
+  .pant .d { font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; }
+  .pant .seg { flex-wrap: wrap; border-radius: 18px; }
+  .pant .fila { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pant .fila button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .muestra { width: 100%; max-width: 280px; aspect-ratio: 758 / 1024; border-radius: 12px; background: var(--arena); display: block; }
 </style>
 </head>
 <body>
@@ -86,7 +99,7 @@
   <div class="portada">
     <small>Ajustes</small>
     <h1>Kindle</h1>
-    <p>Tus pantallas del Hub en el navegador del Kindle: Alma, Mi, Hola y Todo. Solo lectura, sin jailbreak.</p>
+    <p>Tus pantallas del Hub en el navegador del Kindle: Alma, Mi, Hola y Todo. Solo lectura, sin jailbreak. Abajo, la pantalla de bloqueo.</p>
   </div>
   <div class="sec"><h2>Aprobar un Kindle</h2><p>En el Kindle abre hub.spacioam.com/kindle y toca «Emparejar este Kindle»: te muestra un código de 6 dígitos que vale 10 minutos.</p></div>
   <form class="forma" id="forma" autocomplete="off">
@@ -98,6 +111,21 @@
   </form>
   <div class="sec"><h2>Tus Kindle</h2><p>Revocar uno lo deja sin permiso desde ese momento: ya no lee nada.</p></div>
   <div id="lista"><div class="esq" aria-label="Cargando"><i class="e3"></i><i class="e3"></i></div></div>
+
+  <div class="sec"><h2>Pantalla de bloqueo</h2><p>La imagen del Kindle dormido (necesita el jailbreak y la extensión «Pantalla Spacio»): Mosaico, Familia o Solo fecha. Con batería se renueva cada 30 min; cargando, cada minuto. Nunca lleva datos de huéspedes ni montos.</p></div>
+  <form class="forma" id="kp-forma" autocomplete="off">
+    <label>Nombre<input type="text" id="kp-nombre" maxlength="40" placeholder="Ej.: Kindle de la sala" enterkeyhint="done"></label>
+    <button type="submit" class="principal" id="kp-crear">Crear llave</button>
+    <div class="llave" id="kp-llave" hidden>
+      <code id="kp-llave-texto"></code>
+      <div class="fila"><button type="button" class="principal" id="kp-copiar">Copiar</button></div>
+      <p class="ayuda">Pégala en el Kindle, en extensions/pantalla-spacio/config/pantalla.conf, después de LLAVE=. Se ve solo esta vez: no la mandes por chat ni por correo.</p>
+    </div>
+    <p class="estado" id="kp-estado" role="status" aria-live="polite"></p>
+  </form>
+  <div id="kp-lista" style="display:grid;gap:10px;margin-top:12px"></div>
+  <div class="sec"><h2>Nuestro ritmo</h2><p>El calendario de la rutina familiar para el modo Familia. Solo se lee.</p></div>
+  <div class="forma" id="kp-ritmo"></div>
 </main>
 <script>
 (function () {
@@ -161,6 +189,77 @@
     });
   }
   cargar();
+
+  /* ── Pantalla de bloqueo (apps-script/kindlepantalla.js) ── */
+  function kpEstado(t, cl) { var e = $("kp-estado"); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
+  $("kp-forma").onsubmit = function (ev) {
+    ev.preventDefault();
+    var b = $("kp-crear"); b.disabled = true; kpEstado("Creando…");
+    pedir("kindlePantallaCrear", { nombre: $("kp-nombre").value.trim() }).then(function (r) {
+      b.disabled = false;
+      if (!r || !r.ok) { kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      $("kp-llave-texto").textContent = r.llave; $("kp-llave").hidden = false;
+      kpEstado("Listo: «" + r.pantalla.nombre + "». Copia la llave ahora.", "bien"); $("kp-nombre").value = ""; kpCargar();
+    });
+  };
+  $("kp-copiar").onclick = function () {
+    var t = $("kp-llave-texto").textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { kpEstado("Copiada.", "bien"); }, function () { kpEstado("Selecciónala y cópiala a mano.", "mal"); });
+  };
+  function kpPintar(r) {
+    var C = $("kp-lista"); C.innerHTML = "";
+    (r.pantallas || []).forEach(function (p) {
+      var f = el("div", "pant"), q = el("div", "q", p.nombre);
+      var det = [p.ultimo ? "última vez el " + dia(p.ultimo) + " a las " + hora(p.ultimo) : "todavía no se ha conectado", p.bateria != null ? "batería " + p.bateria + " %" + (p.cargando ? " (cargando)" : "") : ""].filter(Boolean).join(" · ");
+      f.appendChild(q); f.appendChild(el("div", "d", det));
+      var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Modo de «" + p.nombre + "»");
+      (r.modos || []).forEach(function (m) {
+        var b = el("button", "", m.nombre); b.type = "button"; b.setAttribute("aria-pressed", String(m.id === p.modo));
+        b.onclick = function () {
+          pedir("kindlePantallaModo", { id: p.id, modo: m.id }).then(function (x) { if (x && x.ok) kpCargar(); else kpEstado((x && x.error) || "No se pudo.", "mal"); });
+        };
+        seg.appendChild(b);
+      });
+      f.appendChild(seg);
+      var fila = el("div", "fila"), ver = el("button", "", "Ver cómo se ve"), rev = el("button", "", "Revocar"), img = null;
+      ver.type = rev.type = "button";
+      ver.onclick = function () {
+        ver.disabled = true;
+        pedir("kindlePantallaMuestra", { modo: p.modo }).then(function (x) {
+          ver.disabled = false;
+          if (!x || !x.ok) { kpEstado((x && x.error) || "No se pudo.", "mal"); return; }
+          if (!x.png) { kpEstado("«" + p.modo + "» no lleva imagen: el Kindle deja la suya.", ""); return; }
+          if (!img) { img = el("img", "muestra"); img.alt = "Cómo se ve la pantalla de bloqueo"; f.appendChild(img); }
+          img.src = "data:image/png;base64," + x.png;
+        });
+      };
+      rev.onclick = function () { rev.disabled = true; pedir("kindlePantallaRevocar", { id: p.id }).then(function () { kpCargar(); }); };
+      fila.appendChild(ver); fila.appendChild(rev); f.appendChild(fila);
+      C.appendChild(f);
+    });
+    var R = $("kp-ritmo"), ri = r.ritmo || {}; R.innerHTML = "";
+    if (ri.listo) { R.appendChild(el("p", "estado bien", "Listo: leo «" + ri.nombre + "».")); }
+    else R.appendChild(el("p", "ayuda", "1. En Google Calendar (computador), abre «Nuestro ritmo» → Configuración y uso compartido. 2. Compártelo con " + (ri.cuenta || "la cuenta del Hub") + " con «Ver todos los detalles». 3. Copia su «ID del calendario» (en Integrar el calendario) y pégalo aquí."));
+    var lab = el("label", "", "ID del calendario"), inp = el("input"); inp.type = "text"; inp.id = "kp-cal"; inp.placeholder = "…@group.calendar.google.com"; lab.appendChild(inp);
+    var g = el("button", "principal", ri.listo ? "Cambiar calendario" : "Guardar"); g.type = "button";
+    var est = el("p", "estado"); est.setAttribute("role", "status");
+    g.onclick = function () {
+      g.disabled = true;
+      pedir("kindlePantallaRitmo", { calendario: inp.value.trim() }).then(function (x) {
+        g.disabled = false;
+        if (!x || !x.ok) { est.textContent = (x && x.error) || "No se pudo."; est.className = "estado mal"; return; }
+        kpCargar();
+      });
+    };
+    R.appendChild(lab); R.appendChild(g); R.appendChild(est);
+  }
+  function kpCargar() {
+    pedir("kindlePantallaLista").then(function (r) {
+      if (!r || !r.ok) { $("kp-lista").innerHTML = ""; $("kp-lista").appendChild(el("div", "vacio", (r && r.error) || "No pude cargarla.")); return; }
+      kpPintar(r);
+    });
+  }
+  kpCargar();
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->

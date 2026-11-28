@@ -121,6 +121,7 @@ function doPost(e) {
   PETICION_T0_ = Date.now();   // el plazo del Modo calle cuenta desde aquí (calle.js)
   try {
     const __kdl = typeof kindleFormulario_ === 'function' && kindleFormulario_(e); if (__kdl) return __kdl;   // Kindle: la llave en el cuerpo, nunca en la URL (kindle.js)
+    const __kp = typeof kindlePantallaPost_ === 'function' && kindlePantallaPost_(e); if (__kp) return __kp;   // Kindle dormido (kindlepantalla.js)
     const props = PropertiesService.getScriptProperties();
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const __mud = typeof trasladoEntregar_ === 'function' && trasladoEntregar_(body); if (__mud) return __mud;   // traslado a Workspace: entrega las Propiedades solo a alma@ (traslado.js)
@@ -3603,6 +3604,12 @@ function hubApi_(body) {
       case 'kindleLista': return json_(kindleListaApi_(ses));                               // Ajustes → Kindle: los Kindle emparejados, solo el principal con sesión (kindle.js · alma/kindle.html)
       case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // { codigo, nombre } → el Kindle que muestra ese código lee con su llave del dispositivo
       case 'kindleRevocar': return json_(kindleRevocarApi_(ses, body));                     // { id } → ese Kindle deja de leer desde ya
+      case 'kindlePantallaLista': return json_(kindlePantallaListaApi_(ses));               // Ajustes → Kindle → Pantalla de bloqueo: las llaves de pantalla, su modo y «Nuestro ritmo» (kindlepantalla.js)
+      case 'kindlePantallaCrear': return json_(kindlePantallaCrearApi_(ses, body));         // { nombre } → una llave nueva, se ve UNA vez (el Hub guarda su huella)
+      case 'kindlePantallaModo': return json_(kindlePantallaModoApi_(ses, body));           // { id, modo } → Mosaico, Familia, Solo fecha, Portada del libro o Apagado
+      case 'kindlePantallaRevocar': return json_(kindlePantallaRevocarApi_(ses, body));     // { id } → esa pantalla ya no recibe imagen
+      case 'kindlePantallaRitmo': return json_(kindlePantallaRitmoApi_(ses, body));         // { calendario } → el id de «Nuestro ritmo» compartido en modo lectura
+      case 'kindlePantallaMuestra': return json_(kindlePantallaMuestraApi_(ses, body));     // { modo } → cómo se ve (PNG en base64)
       case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
       case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));
       case 'conferencia': return json_(conferencia_(ses, body));

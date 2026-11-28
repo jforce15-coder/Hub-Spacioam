@@ -1,0 +1,19 @@
+{
+	"items": [
+		{"name": "Pantalla Spacio", "priority": 0, "items": [
+			{"name": "Encender", "priority": 1, "action": "bin/pantalla.sh", "params": "encender", "exitmenu": false},
+			{"name": "Probar ahora (10 segundos)", "priority": 2, "action": "bin/pantalla.sh", "params": "probar", "exitmenu": false},
+			{"name": "Modo", "priority": 3, "items": [
+				{"name": "Mosaico", "priority": 1, "action": "bin/pantalla.sh", "params": "modo mosaico", "exitmenu": false},
+				{"name": "Familia", "priority": 2, "action": "bin/pantalla.sh", "params": "modo familia", "exitmenu": false},
+				{"name": "Solo fecha", "priority": 3, "action": "bin/pantalla.sh", "params": "modo fecha", "exitmenu": false},
+				{"name": "Portada del libro", "priority": 4, "action": "bin/pantalla.sh", "params": "modo portada", "exitmenu": false},
+				{"name": "Apagado", "priority": 5, "action": "bin/pantalla.sh", "params": "modo apagado", "exitmenu": false}
+			]},
+			{"name": "Estado", "priority": 4, "action": "bin/pantalla.sh", "params": "estado", "exitmenu": false},
+			{"name": "Apagar", "priority": 5, "action": "bin/pantalla.sh", "params": "apagar", "exitmenu": false},
+			{"name": "Arrancar sola al prender el Kindle", "priority": 6, "action": "bin/pantalla.sh", "params": "arranque_si", "exitmenu": false, "if": "\"/etc/upstart/pantalla-spacio.conf\" -f !"},
+			{"name": "No arrancar sola", "priority": 7, "action": "bin/pantalla.sh", "params": "arranque_no", "exitmenu": false, "if": "\"/etc/upstart/pantalla-spacio.conf\" -f"}
+		]}
+	]
+}

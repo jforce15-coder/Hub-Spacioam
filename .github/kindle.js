@@ -312,7 +312,7 @@ function entrada(o) {
   const llaveG = (glo.split('\n').find(l => l.indexOf('| **Llave del dispositivo**') === 0) || '');
   ok(/último recurso/.test(llaveG) && /sal/.test(llaveG) && /azar débil/.test(llaveG), '6 · el glosario dice que la cookie es el último recurso, y explica la sal y el «azar débil»'); }
 
-/* 7 · La revisión de seguridad (#1131), con casos INVENTADOS */
+/* 7 · La revisión de seguridad de #1129 y #1130, con casos INVENTADOS */
 { const k = leer(path.join(DIR, 'kindle.js')), js = leer(path.join(RAIZ, 'kindle', 'kindle.js'));
   /* 7a · La sal del Hub */
   const c = caja([JUAN, ANA]);

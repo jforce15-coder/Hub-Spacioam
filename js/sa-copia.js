@@ -1,5 +1,5 @@
 /* Copia de la última vez (glosario; ds/velocidad.md, regla 8): LO ÚNICO que se guarda en el teléfono de lo que mostró una
-   pantalla. Una sola lista cerrada para el Hub (js/hub-bento.js) y la app de Alma (alma/inicio.html): lo que no está aquí
+   pantalla. Una sola lista cerrada para el Hub (index.html y su cascarón; js/hub-bento.js) y la app de Alma (alma/inicio.html): lo que no está aquí
    no se puede guardar, aunque el servidor lo mande (revisión de seguridad del PR #1119, 27-nov-2026).
    · Se guardan números, horas, nombres de las áreas (fijos, apps-script/areas.js), estados de una lista fija y el día de
      la familia. De un pendiente, el título SOLO si es un PR (fuente «pr»: lo escribe Claude al abrir el cambio en el repo
@@ -12,7 +12,7 @@
      sa_foto:<app>:<versión>:… (las que borra SASesion.borrarCopias); SACopia.leer(clave) la devuelve si tiene menos de
      24 h. Cualquier otra escritura en el teléfono necesita su motivo en la lista blanca de .github/inicio-instantaneo.js.
    API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
-        SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
+        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
   if (w.SACopia) return;
@@ -114,6 +114,17 @@
       adapt: { nivel_juan: num(a.nivel_juan), tope: num(a.tope), tope_huesped: num(a.tope_huesped), mensajes: num(a.mensajes), paso: num(a.paso), cada: num(a.cada) },
       weebo: { modo: x.modo === "fijo" ? "fijo" : "auto", nivel_fijo: num(x.nivel_fijo), nivel_actual: typeof x.nivel_actual === "number" ? num(x.nivel_actual) : null, max_huesped: num(x.max_huesped) } };
   }
+  /* Los números del bento del inicio del Hub (index.html, deFoto; el cascarón los pinta antes de React): de cada tarjeta,
+     solo su número y cuándo se vio. Hoy (limpiezas, mantenimiento, check-in, check-out), Necesita tu acción, ALMA,
+     Reviews, Proyectos Grow y Tareas del equipo. Un valor que no es un número («—» mientras no llega) no se guarda. */
+  var INICIO = { limp: 1, mant: 1, cin: 1, cout: 1, accion: 1, alma: 1, rv: 1, grow: 1, tareas: 1 };
+  function cifra(v) { var s = String(v == null ? "" : v); return /^[0-9]{1,6}([.,][0-9]{1,2})?( abiertas?)?$/.test(s) ? s : null; }
+  function inicio(r) {
+    if (!r || typeof r !== "object") return null;
+    var o = {};
+    Object.keys(INICIO).forEach(function (k) { var p = r[k]; if (p && cifra(p.v) !== null && num(p.t) > 0) o[k] = { v: cifra(p.v), t: num(p.t) }; });
+    return o;
+  }
   /* La única puerta para escribir y leer una copia en el teléfono. */
   var DIA = 864e5;
   function guardar(k, que, r) {
@@ -126,6 +137,6 @@
     if (!/^sa_foto:/.test(String(k || ""))) return null;
     try { var f = JSON.parse(w.localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f : null; } catch (e) { return null; }
   }
-  var LISTA = { pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad };
-  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, guardar: guardar, leer: leer };
+  var LISTA = { pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio };
+  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, guardar: guardar, leer: leer };
 })(window);

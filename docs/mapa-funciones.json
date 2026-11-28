@@ -374,6 +374,13 @@
       "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión.", "Ves el campo del código, «Aprobar» y la lista «Tus Kindle».", "Revocar uno: en el Kindle, al tocar Actualizar, dice que ya no tiene permiso."],
       "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#k-codigo", "#k-aprobar"]},
       "revisiones": [".github/kindle.js"]
+    },
+    {
+      "id": "kindle-musica", "funcion": "Música en el Kindle", "app": "Hub (hub.spacioam.com/kindle)",
+      "para_juan": "En el Kindle abro Pantallas → Música: veo qué suena en mi Spotify, lo pauso, salto, lo paso a otra bocina o empiezo una playlist.",
+      "como_verificar": ["En el Kindle emparejado abre Pantallas → Música.", "Con Spotify sonando en el teléfono, ves la canción, el artista y «Sonando en …».", "Toca Pausa: la música se detiene y el botón dice Play."],
+      "bot": null, "sin_bot": "Necesita un Kindle emparejado (su llave del dispositivo) y el Spotify Premium de Juan conectado y sonando.",
+      "revisiones": [".github/kindle-musica.js"]
     }
   ]
 }

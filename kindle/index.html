@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Pantallas · Kindle</title>
-<link rel="stylesheet" href="kindle.css?v=2026-11-28c">
+<link rel="stylesheet" href="kindle.css?v=2026-11-28m">
 <!-- Pantallas del Kindle (#1128, T1 y T2). El Kindle de Juan es un Paperwhite 2 (2013, firmware 5.12): su navegador es un
      WebKit viejo que no puede leer el Apps Script con XHR (CORS con redirección). Esta página guarda la llave del
      dispositivo en el navegador y la manda en un FORMULARIO POST al Hub, hacia el marco escondido k-envio, con un boleto de
@@ -22,7 +22,7 @@
     <p id="k-aviso" class="aviso" style="display:none"></p>
     <p>Para ver tus pantallas en este Kindle, primero emparéjalo con la app de Alma.</p>
     <a class="btn fuerte" id="k-emparejar" href="./?nuevo=1">Emparejar este Kindle</a>
-    <p class="nota">Solo lectura. Lo revocas cuando quieras en la app de Alma: Ajustes → Avanzado → Kindle.</p>
+    <p class="nota">Solo lectura (y la música de tu Spotify). Lo revocas cuando quieras en la app de Alma: Ajustes → Avanzado → Kindle.</p>
   </div>
   <noscript><p>Este Kindle tiene apagado JavaScript. Enciéndelo en el navegador para emparejarlo.</p></noscript>
 </div>
@@ -39,7 +39,10 @@
   <input type="hidden" name="alto" id="f-alto" value="">
   <input type="hidden" name="ancho" id="f-ancho" value="">
   <input type="hidden" name="equipo" id="f-equipo" value="">
+  <input type="hidden" name="m" id="f-m" value="">
+  <input type="hidden" name="i" id="f-i" value="">
+  <input type="hidden" name="t" id="f-t" value="">
 </form>
-<script src="kindle.js?v=2026-11-28c"></script>
+<script src="kindle.js?v=2026-11-28m"></script>
 </body>
 </html>

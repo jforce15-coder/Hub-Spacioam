@@ -5,8 +5,10 @@
      1. App en developer.spotify.com/dashboard con Redirect URI = hub.spacioam.com/alma/conexiones.html (esa página le pasa
         el código al script; volver directo al /exec fallaba en el iPhone con «No se puede abrir el archivo» de Google Drive).
      2. Pegar Client ID y Client Secret → Guardar → «Conectar Spotify» (autorizas una vez).
-   Propiedades: SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REFRESH. */
-var SPOTIFY_SCOPES_ = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
+   Propiedades: SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REFRESH y SPOTIFY_PERMISOS (los permisos que Juan dio,
+   no es secreto). Las playlists de Juan (la pantalla Música del Kindle, kindlemusica.js) piden playlist-read-private y
+   playlist-read-collaborative: con una conexión de antes, se ven solo las públicas hasta «Volver a conectar». */
+var SPOTIFY_SCOPES_ = 'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
 var SPOTIFY_REDIRECT_ = 'https://hub.spacioam.com/alma/conexiones.html';
 function spotifyRedirect_() { return SPOTIFY_REDIRECT_; }
 
@@ -27,7 +29,7 @@ function spotifyCanjear_(q) {
   if (q.error) return { ok: false, error: 'Spotify dijo: ' + String(q.error).slice(0, 80) };
   var r = spotifyPedirToken_({ grant_type: 'authorization_code', code: String(q.code || ''), redirect_uri: spotifyRedirect_() });
   if (!r.refresh_token) return { ok: false, error: 'Spotify no entregó el permiso (' + (r.error_description || r.error || 'sin respuesta') + ').' };
-  PropertiesService.getScriptProperties().setProperty('SPOTIFY_REFRESH', r.refresh_token);
+  PropertiesService.getScriptProperties().setProperties({ SPOTIFY_REFRESH: r.refresh_token, SPOTIFY_PERMISOS: String(r.scope || '').slice(0, 400) });
   if (r.access_token) c.put('sp_access', r.access_token, Math.max(60, (r.expires_in || 3600) - 300));
   return { ok: true };
 }
@@ -53,12 +55,17 @@ function spotifyAcceso_() {
   c.put('sp_access', r.access_token, Math.max(60, (r.expires_in || 3600) - 300));
   return r.access_token;
 }
+/* Si Spotify dice 401 (el permiso de la caché venció antes de tiempo o Juan lo revocó), se olvida y se pide uno nuevo con
+   el refresh token, una sola vez. Si tampoco sirve, el 401 sube: hay que «Volver a conectar» en conexiones.html. */
 function spotifyApi_(metodo, ruta, cuerpo) {
-  var t = spotifyAcceso_(); if (!t) return { code: 401, j: { error: 'sin conexión' } };
-  var o = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + t } };
-  if (cuerpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(cuerpo); }
-  var r = uf_('https://api.spotify.com/v1' + ruta, o), j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
-  return { code: r.getResponseCode(), j: j };
+  for (var vuelta = 0; vuelta < 2; vuelta++) {
+    var t = spotifyAcceso_(); if (!t) return { code: 401, j: { error: 'sin conexión' } };
+    var o = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + t } };
+    if (cuerpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(cuerpo); }
+    var r = uf_('https://api.spotify.com/v1' + ruta, o), j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+    if (r.getResponseCode() === 401 && vuelta === 0) { CacheService.getScriptCache().remove('sp_access'); continue; }
+    return { code: r.getResponseCode(), j: j };
+  }
 }
 function spotifyEstado_() {
   var p = PropertiesService.getScriptProperties();

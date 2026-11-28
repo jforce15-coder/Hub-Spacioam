@@ -2,17 +2,22 @@
    El Kindle de Juan es un Paperwhite de 2.ª generación (2013, DP75SDI): 758 × 1024, 16 grises, firmware 5.12 como mucho.
    Su navegador experimental es un WebKit de 2010: ES5, sin fetch ni promesas, y una llamada XHR a otro dominio que
    termina en una redirección (el Apps Script siempre redirige a script.googleusercontent.com) no pasa el CORS de ese
-   WebKit. Por eso no hay JSON ni XHR: cada pantalla es una página que el Hub arma completa, sin JavaScript.
+   WebKit. Tampoco sirve que el Apps Script responda una página: ContentService solo la da como texto plano (probado el
+   28-nov-2026: el XML llega como text/plain) y HtmlService la mete en un marco aislado que arma JavaScript de Google.
+   Por eso se usa el camino que Google documenta para páginas de otro dominio (JSONP, MimeType.JAVASCRIPT):
    · El camino de cada toque:
-       1. hub.spacioam.com/kindle (kindle/index.html, unas líneas de ES5) lee la llave del dispositivo del navegador y manda
-          un FORMULARIO POST a este Apps Script (kindle=1, op, llave, ver, p, alto, ancho). La llave va en el cuerpo del
-          POST, nunca en la URL.
+       1. hub.spacioam.com/kindle (kindle/index.html, ES5) inventa un BOLETO de un solo uso (32 hexadecimales) y manda un
+          FORMULARIO POST a este Apps Script, hacia un marco escondido (su respuesta no se lee): kindle=1, op, llave, boleto,
+          ver, p, alto, ancho. La llave va en el cuerpo del POST, nunca en la URL.
        2. doPost → kindleFormulario_: lee SOLO el cuerpo del POST (e.postData.contents; nunca e.parameter, que también
-          trae lo que venga en la URL) y responde la página en XHTML (ContentService XML: el único tipo de ContentService
-          que el navegador pinta como página), con su CSS dentro y ya repartida en páginas para el alto de la pantalla.
-       3. Los enlaces de esa página (‹ ›, Pantallas, Actualizar, cada pantalla) vuelven a hub.spacioam.com/kindle/?ver=…&p=…
-          (kdlUrl_: solo esos nombres, nunca la llave) y el paso 1 vuelve a mandar la llave por POST. Así la página que
-          Google guarda un rato en su dirección de googleusercontent nunca lleva la llave.
+          trae lo que venga en la URL), revisa la llave, arma la pantalla (HTML sin JavaScript, con su CSS y ya repartida en
+          páginas para el alto de la pantalla) y la deja 2 min en la caché bajo ese boleto.
+       3. La entrada pide <script src="…/exec?kt=BOLETO"> (doGet → kindleBoleto_): devuelve kindleRecibir({…}) con la
+          pantalla y BORRA el boleto. En la URL solo viaja el boleto, que no abre nada más: no es la llave, ya se usó y la
+          pantalla ya estaba decidida en el paso 2. Si el POST todavía no termina, responde kindleRecibir(null) y la
+          entrada vuelve a pedir (unas pocas veces).
+       4. Los enlaces de la pantalla (‹ ›, Pantallas, Actualizar, cada pantalla) vuelven a hub.spacioam.com/kindle/?ver=…
+          (kdlUrl_: solo esos nombres, nunca la llave) y todo empieza otra vez en el paso 1.
    · Emparejamiento (el Kindle no tiene sesión del Hub): el mismo Kindle inventa su llave (kdl_ + 64 hexadecimales) y la
      manda con op «pedir»; el Hub guarda solo su HUELLA (SHA-256) junto a un código de 6 dígitos que vale 10 min y le
      muestra el código. Juan lo escribe en la app de Alma (Ajustes → Avanzado → Kindle, alma/kindle.html) y toca
@@ -32,6 +37,7 @@ var KDL_VENCE_DIAS_ = 90;             // la llave del dispositivo vence a los 90
 var KDL_MAX_ = 10;                    // Kindles vivos a la vez
 var KDL_PEDIDOS_MAX_ = 20;            // códigos esperando a la vez: el pedido no lleva sesión, así no se llena la caché
 var KDL_RES_S_ = 60, KDL_FRESCO_S_ = 20, KDL_ULTIMO_MIN_ = 15;
+var KDL_BOLETO_S_ = 120;             // la pantalla espera su boleto 2 min, y se entrega una sola vez
 var KDL_PROP_ = 'KINDLE_DISPOSITIVOS', KDL_PROP_ULT_ = 'KINDLE_ULTIMO';
 var KDL_PANTALLAS_ = ['alma', 'mi', 'hola', 'todo'];
 var KDL_INICIO_ = 'https://hub.spacioam.com/kindle/';
@@ -104,18 +110,33 @@ function kdlHace_(ms, ahora) {
 function kdlPrincipal_() { var l = []; try { l = adminsOp_() || []; } catch (e) {} return l.filter(function (a) { return a && a.principal; })[0] || null; }
 
 /* ── 1. El formulario del Kindle (sin sesión) ── */
-/* doPost lo llama primero. Solo un POST de formulario con kindle=1 en el CUERPO; lo de la URL (e.parameter) no cuenta. */
+/* doPost lo llama primero. Solo un POST de formulario con kindle=1 en el CUERPO; lo de la URL (e.parameter) no cuenta.
+   Responde solo «ok»: la pantalla queda en la caché bajo el boleto que inventó el Kindle (kindleBoleto_ la entrega). */
 function kindleFormulario_(e) {
   var pd = e && e.postData;
   if (!pd || !/^application\/x-www-form-urlencoded/i.test(String(pd.type || '')) || !/(^|&)kindle=1(&|$)/.test(String(pd.contents || ''))) return null;
   cupoCanal_('Otros'); cupoFuncion_('kindleFormulario_');
-  var c = kdlCampos_(pd.contents), html;
+  var c = kdlCampos_(pd.contents);
+  if (!/^[a-f0-9]{32}$/.test(String(c.boleto || ''))) return ContentService.createTextOutput('falta el boleto');
+  var html;
   try { html = kdlPagina_(c); } catch (x) { console.error('kindleFormulario_: ' + (x.stack || x)); html = kdlDoc_(c, { titulo: 'Pantallas', filas: [{ tipo: 'aviso', a: 'Algo falló en el Hub. Toca Actualizar en un momento.' }], pie: { volver: true } }); }
-  return ContentService.createTextOutput(html).setMimeType(ContentService.MimeType.XML);
+  try { kdlCache_().put('kdl_b_' + c.boleto, html, KDL_BOLETO_S_); } catch (x) { console.error('kindleFormulario_ caché: ' + x); }
+  return ContentService.createTextOutput('ok');
+}
+/* doGet → <script src="…/exec?kt=BOLETO">: la pantalla que dejó el POST de ese boleto, una sola vez. El nombre de la
+   función es fijo (nunca sale de la URL) y el texto va como JSON, con los separadores de línea escapados para un ES5. */
+function kindleBoleto_(q) {
+  var kt = String((q && q.kt) || '');
+  if (!/^[a-f0-9]{32}$/.test(kt)) return null;
+  cupoCanal_('Otros'); cupoFuncion_('kindleBoleto_');
+  var c = kdlCache_(), html = null;
+  try { html = c.get('kdl_b_' + kt); if (html) c.remove('kdl_b_' + kt); } catch (x) { html = null; }
+  var js = 'kindleRecibir(' + JSON.stringify(html || null).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replace(/<\//g, '<\\/') + ');';
+  return ContentService.createTextOutput(js).setMimeType(ContentService.MimeType.JAVASCRIPT);
 }
 /* El cuerpo del formulario → solo los campos que se usan, como texto corto. */
 function kdlCampos_(cuerpo) {
-  var o = {}, nombres = ['op', 'llave', 'ver', 'p', 'fresco', 'ya', 'alto', 'ancho', 'equipo'];
+  var o = {}, nombres = ['op', 'llave', 'boleto', 'ver', 'p', 'fresco', 'ya', 'alto', 'ancho', 'equipo'];
   String(cuerpo || '').split('&').forEach(function (par) {
     var i = par.indexOf('='), k = i < 0 ? par : par.slice(0, i), v = i < 0 ? '' : par.slice(i + 1);
     try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return; }
@@ -174,7 +195,7 @@ function kdlDatos_(p, fresco) {
   return r;
 }
 
-/* ── 2. Las páginas, armadas en el Hub (XHTML sin JavaScript, 16 grises, toques de 60 px, sin scroll) ── */
+/* ── 2. Las páginas, armadas en el Hub (HTML sin JavaScript, 16 grises, toques de 60 px, sin scroll) ── */
 function kdlEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 /* La dirección de vuelta a hub.spacioam.com/kindle: solo estos nombres y valores cortos. La llave nunca puede ir aquí. */
 function kdlUrl_(o) {
@@ -232,7 +253,7 @@ function kdlFilaHtml_(x) {
   var t = '<table><tr>' + tds + '</tr></table>';
   return x.ir ? '<a class="f" href="' + kdlEsc_(kdlUrl_({ ver: x.ir })) + '">' + t + '</a>' : '<div class="f">' + t + '</div>';
 }
-/* El documento completo. o: { titulo, hora, filas | html, pie: { volver, ver (para ‹ › y Actualizar) } }. Las filas se
+/* La pantalla completa (su CSS, la cabecera, las filas y el pie), lista para ponerla en la entrada. o: { titulo, hora, filas | html, pie: { volver, ver (para ‹ › y Actualizar) } }. Las filas se
    reparten en páginas que caben sin scroll; un título de sección nunca queda solo al final de una página. */
 function kdlDoc_(c, o) {
   var m = kdlMedidas_(c), cuerpo = o.html || '', pg = 1, total = 1;
@@ -258,12 +279,10 @@ function kdlDoc_(c, o) {
       + '<td>' + (pg < total ? '<a class="flecha" href="' + kdlEsc_(kdlUrl_({ ver: pie.ver, p: pg + 1 })) + '">&#8250;</a>' : '') + '</td>';
   } else celdas += '<td class="pg"></td>';
   if (pie.ver && pie.ver !== 'menu') celdas += '<td style="width:30%"><a id="k-actualizar" href="' + kdlEsc_(kdlUrl_({ ver: pie.ver, p: pg, fresco: 1 })) + '">Actualizar</a></td>';
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head>'
-    + '<meta http-equiv="Content-Type" content="application/xhtml+xml; charset=UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/>'
-    + '<title>' + kdlEsc_(o.titulo) + ' · Kindle</title><style type="text/css">' + kdlCss_(m) + '</style></head><body>'
-    + '<div class="cab"><table><tr><td class="t">' + kdlEsc_(o.titulo) + '</td><td class="h">' + kdlEsc_(o.hora || '') + '</td></tr></table></div>'
+  return '<style type="text/css">' + kdlCss_(m) + '</style>'
+    + '<div class="cab" data-titulo="' + kdlEsc_(o.titulo) + '"><table><tr><td class="t">' + kdlEsc_(o.titulo) + '</td><td class="h">' + kdlEsc_(o.hora || '') + '</td></tr></table></div>'
     + '<div class="cuerpo" id="k-cuerpo">' + cuerpo + '</div>'
-    + '<div class="pie"><table><tr>' + celdas + '</tr></table></div></body></html>';
+    + '<div class="pie"><table><tr>' + celdas + '</tr></table></div>';
 }
 function kdlPaginaCodigo_(c, codigo, e, todavia) {
   var vence = Utilities.formatDate(new Date(Number(e.ts) + KDL_CODIGO_S_ * 1000), kdlZona_(), 'H:mm');

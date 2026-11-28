@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Pantallas · Kindle</title>
-<link rel="stylesheet" href="kindle.css?v=2026-11-28b">
+<link rel="stylesheet" href="kindle.css?v=2026-11-28c">
 <!-- Pantallas del Kindle (#1128, T1 y T2). El Kindle de Juan es un Paperwhite 2 (2013, firmware 5.12): su navegador es un
-     WebKit viejo que no puede leer el Apps Script con XHR (CORS con redirección). Esta página solo guarda la llave del
-     dispositivo en el navegador y la manda en un FORMULARIO POST al Hub; el Hub responde cada pantalla ya armada, sin
-     JavaScript (apps-script/kindle.js). La llave nunca va en la URL. Sin la roca ni la sesión compartida de las apps: el
+     WebKit viejo que no puede leer el Apps Script con XHR (CORS con redirección). Esta página guarda la llave del
+     dispositivo en el navegador y la manda en un FORMULARIO POST al Hub, hacia el marco escondido k-envio, con un boleto de
+     un solo uso; luego recoge la pantalla ya armada con un script que pide ese boleto (apps-script/kindle.js). La llave
+     nunca va en la URL. Sin la roca ni la sesión compartida de las apps: el
      Kindle no tiene sesión del Hub y ese navegador no las aguanta. -->
 </head>
 <body>
-<div class="cab"><h1 id="k-titulo">Pantallas</h1></div>
+<div class="cab" id="k-cab"><h1 id="k-titulo">Pantallas</h1></div>
+<div id="k-pantalla"></div>
 <div class="cuerpo" id="k-cuerpo">
   <p id="k-abriendo">Abriendo…</p>
   <div id="k-par" style="display:none">
@@ -24,10 +26,12 @@
   </div>
   <noscript><p>Este Kindle tiene apagado JavaScript. Enciéndelo en el navegador para emparejarlo.</p></noscript>
 </div>
-<form id="k-form" method="post" action="https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec" style="display:none">
+<iframe name="k-envio" id="k-envio" title="Envío" src="about:blank" style="display:none;width:0;height:0;border:0"></iframe>
+<form id="k-form" method="post" target="k-envio" action="https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec" style="display:none">
   <input type="hidden" name="kindle" value="1">
   <input type="hidden" name="op" id="f-op" value="">
   <input type="hidden" name="llave" id="f-llave" value="">
+  <input type="hidden" name="boleto" id="f-boleto" value="">
   <input type="hidden" name="ver" id="f-ver" value="">
   <input type="hidden" name="p" id="f-p" value="">
   <input type="hidden" name="fresco" id="f-fresco" value="">
@@ -36,6 +40,6 @@
   <input type="hidden" name="ancho" id="f-ancho" value="">
   <input type="hidden" name="equipo" id="f-equipo" value="">
 </form>
-<script src="kindle.js?v=2026-11-28b"></script>
+<script src="kindle.js?v=2026-11-28c"></script>
 </body>
 </html>

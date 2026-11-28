@@ -9,7 +9,9 @@
      · nunca va en la URL (ni en un enlace, ni en el hash, ni en el historial, ni en el script): solo en f-llave;
      · se guarda en localStorage; si este navegador no lo guarda, en una cookie de solo /kindle/ y solo por https (viaja
        cifrada al servidor de la página, nunca a la URL). La revisa .github/kindle.js.
-   La dirección de esta página solo trae qué pantalla ver (?ver=alma&p=2), nunca un secreto. */
+   La dirección de esta página solo trae qué pantalla ver (?ver=alma&p=2), nunca un secreto. Los botones de Música traen
+   además m (el control), i (el número) y t (el boleto de botones de un solo uso que armó el Hub): después de mandarlos, la
+   dirección vuelve a ?ver=musica para que «atrás» o volver a abrir la página no repita el toque. */
 (function () {
   var CLAVE = 'kindle_llave', FORMATO = /^kdl_[a-f0-9]{64}$/, HUB = document.getElementById('k-form').action;
   var INTENTOS = 8, ESPERA_MS = 1500, boleto = '', intento = 0, scriptVivo = null;
@@ -74,11 +76,14 @@
     boleto = azar(32); intento = 0;
     poner('f-op', op); poner('f-llave', llave); poner('f-boleto', boleto);
     poner('f-ver', q('ver') || 'menu'); poner('f-p', q('p')); poner('f-fresco', q('fresco')); poner('f-ya', q('ya'));
+    poner('f-m', q('m')); poner('f-i', q('i')); poner('f-t', q('t'));
     poner('f-alto', window.innerHeight || document.documentElement.clientHeight || 1024);
     poner('f-ancho', window.innerWidth || document.documentElement.clientWidth || 758);
     poner('f-equipo', String(navigator.userAgent || '').slice(0, 200));
     /* Que «atrás» no vuelva a pedir otro código: la dirección queda en el menú. */
     try { if (window.history && history.replaceState && q('nuevo')) history.replaceState(null, '', './?ver=menu'); } catch (e) {}
+    /* Que «atrás» no repita un botón de Música. */
+    try { if (window.history && history.replaceState && q('m')) history.replaceState(null, '', './?ver=musica'); } catch (e) {}
     $('k-form').submit();
     recoger();
   }

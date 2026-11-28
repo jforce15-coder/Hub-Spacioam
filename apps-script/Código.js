@@ -3645,6 +3645,9 @@ function hubApi_(body) {
       case 'anilloBle': return json_(anilloBleGuardar_(ses, body));                       // app de iPhone: el Diagnóstico del anillo (Bluetooth) { diagnostico } (anillo.js)
       case 'spotifyApp': return json_(spotifyAppApi_(ses));                                  // app de iPhone: el Client ID para Spotify en la app (no es secreto; musica.js)
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
+      case 'musica_estado': return json_(musicaEstadoApi_(ses, body));                         // qué suena, dónde y las playlists de Spotify { fresco? }; solo el principal (kindlemusica.js)
+      case 'musica_control': return json_(musicaControlApi_(ses, body));                       // { control: play|pause|next|previous|transfer|playlist, dispositivo?, playlist? } (lista cerrada; kindlemusica.js)
+      case 'musica_autorizar': return json_(musicaAutorizarApi_(ses));                         // el enlace para conectar Spotify; vuelve a alma/conexiones.html, que guarda el permiso (kindlemusica.js)
       case 'anilloResumen': return json_(anilloResumenGuardar_(ses, body));               // app de iPhone: la Lectura del anillo { resumen } (lo último leído, con su hora; anillo.js)
       case 'vozWeb': return json_(vozWebInicio_(ses, !!body.ligero, body.app === 'alma', !!body.claudio, String(body.vuelta_claudio || '').slice(0, 80), !!body.maricarmen));    // Alma por voz desde el menú (voz.js); claudio: la app sabe pasar a Claudio
       case 'vozLocal': return json_(vozLocalApi_(ses, body));                              // app de iPhone: Respaldo de voz local { evento, causa, modo }: registro y si ElevenLabs está disponible (vozlocal.js)

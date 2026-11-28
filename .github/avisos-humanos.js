@@ -60,6 +60,7 @@ const CASOS = [
   ['voz_hibrida_reporte', { enlace: 'https://hub.spacioam.com/alma/pagina.html?id=pgx&t=abc', usd: '42,10', agente: '990', hibrida: '170', llamadas: 30 }, ['voz híbrida', '42,10', '170', 'antes 990', 'pagina.html']],
   ['agenda_salir', { titulo: 'Llevar a los niños al colegio', hora: '8:30', salir: '8:13', lugar: 'Colegio' }, ['Llevar a los niños', '8:13', 'Colegio']],
   ['agenda_salir', { titulo: 'Pagos de noviembre con tu socio', hora: '10:00', salir: '', lugar: '' }, ['Pagos de noviembre', '10:00']],
+  ['kindle_nuevo', { nombre: 'Kindle de la sala', equipo: 'Kindle', hora: '15:02' }, ['Kindle de la sala', '15:02', 'revócalo', 'Ajustes']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Pendientes']]
 ];
 const tipos = new Set();

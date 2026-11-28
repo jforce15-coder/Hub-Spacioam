@@ -129,7 +129,7 @@ const hub = (c, fn, ses, b) => c.run(fn + '(SES_, B_)', { SES_: ses, B_: b });
   const pj = pagina(c, { llave: L });
   ok(/id="k-ahora"/.test(pj) && /Clair de Lune/.test(pj) && /id="k-m-pause"/.test(pj), '2 · Kindle aprobado por Juan: ve qué suena y los botones');
   const n = c.llamadas.length, pa = pagina(c, { llave: LA }), pr = pagina(c, { llave: LR }), pn = pagina(c, { llave: LLAVE(9) }), pv = pagina(c, { llave: '' });
-  ok(!/k-ahora|k-m-/.test(pa + pr + pn + pv) && /no la controla/.test(pa) && /se revocó/.test(pr) && /k-sin-permiso/.test(pn + pv) && c.llamadas.length === n, '2 · Kindle aprobado por otro, revocado, inventado o sin llave: sin música y sin llamar a Spotify');
+  ok(!/k-ahora|k-m-/.test(pa + JSON.stringify([pr, pn, pv])) && /no la controla/.test(pa) && pr.aviso === 'revocado' && pn.aviso === 'codigo' && pv.aviso === 'no' && c.llamadas.length === n, '2 · Kindle aprobado por otro, revocado, inventado o sin llave: sin música y sin llamar a Spotify');
   const ct = caja({ admins: [JUAN, ANA] }); aprobar(ct, L, 'juan@prueba.test'); ct.run('adminsOp_ = function () { return [{ email: "juan@prueba.test", principal: false }, { email: "ana@prueba.test", principal: true }]; };');
   ok(/no la controla/.test(pagina(ct, { llave: L })), '2 · si el principal cambia, el Kindle que aprobó el anterior ya no controla la música'); }
 

@@ -364,15 +364,15 @@
     {
       "id": "kindle-pantallas", "funcion": "Pantallas del Kindle", "app": "Hub (hub.spacioam.com/kindle)",
       "para_juan": "Abro hub.spacioam.com/kindle en el navegador de mi Kindle y, ya emparejado, elijo Alma, Mi, Hola o Todo; paso de página con ‹ › y toco Actualizar.",
-      "como_verificar": ["En el Kindle abre hub.spacioam.com/kindle.", "Sin emparejar se ve «Emparejar este Kindle»; tócalo y sale un código de 6 dígitos.", "Apruébalo en la app de Alma (Ajustes → Avanzado → Kindle) y toca «Ya lo aprobé» en el Kindle: sale el menú Pantallas."],
+      "como_verificar": ["En el Kindle abre hub.spacioam.com/kindle.", "Sin emparejar se ve «Emparejar este Kindle»; tócalo y sale un código de 6 dígitos.", "En la app de Alma (Ajustes → Avanzado → Kindle) toca «Consultar» y luego «Aprobar»; en el Kindle toca «Ya lo aprobé»: sale el menú Pantallas."],
       "bot": {"pagina": "kindle/index.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#k-titulo", "#k-cuerpo"], "texto": "Pantallas"},
       "revisiones": [".github/kindle.js"]
     },
     {
       "id": "kindle-ajustes", "funcion": "Ajustes → Kindle", "app": "Alma",
-      "para_juan": "En Ajustes → Avanzado → Kindle escribo el código que muestra el Kindle, lo apruebo, veo mis Kindle y revoco el que ya no quiero.",
-      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión.", "Ves el campo del código, «Aprobar» y la lista «Tus Kindle».", "Revocar uno: en el Kindle, al tocar Actualizar, dice que ya no tiene permiso."],
-      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#k-codigo", "#k-aprobar"]},
+      "para_juan": "En Ajustes → Avanzado → Kindle escribo el código que muestra el Kindle, veo quién lo pidió y lo apruebo, elijo qué pantallas ve cada Kindle y revoco el que ya no quiero.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión.", "Ves el campo del código, «Consultar» y la lista «Tus Kindle» con las pantallas de cada uno.", "Revocar uno: en el Kindle, al tocar Actualizar, dice que ya no tiene permiso."],
+      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#k-codigo", "#k-consultar"]},
       "revisiones": [".github/kindle.js"]
     },
     {

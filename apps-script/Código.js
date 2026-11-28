@@ -3601,7 +3601,9 @@ function hubApi_(body) {
       case 'llaveEstado': return json_(llaveEstadoApi_(ses));                               // Ajustes → Llaves: si cada llave permitida está y sus 4 últimas letras, solo el principal con sesión (llaves.js)
       case 'llaveGuardar': return json_(llaveGuardarApi_(ses, body.nombre, body.valor));      // { nombre, valor } → la guarda en las Propiedades del script; nunca devuelve el valor (llaves.js)
       case 'kindleLista': return json_(kindleListaApi_(ses));                               // Ajustes → Kindle: los Kindle emparejados, solo el principal con sesión (kindle.js · alma/kindle.html)
-      case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // { codigo, nombre } → el Kindle que muestra ese código lee con su llave del dispositivo
+      case 'kindleConsultar': return json_(kindleConsultarApi_(ses, body));                 // paso 1 de aprobar: { codigo } → quién lo pidió y cuándo, sin aprobar nada
+      case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // paso 2: { codigo, nombre, otro_navegador } → el Kindle que muestra ese código lee con su llave del dispositivo
+      case 'kindlePantallas': return json_(kindlePantallasApi_(ses, body));                 // { id, pantallas } → qué pantallas ve ese Kindle (por defecto todas)
       case 'kindleRevocar': return json_(kindleRevocarApi_(ses, body));                     // { id } → ese Kindle deja de leer desde ya
       case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
       case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));

@@ -120,6 +120,7 @@ const CONOCIMIENTO_HEADERS = ['tema', 'contenido', 'aplica_a', 'activo', 'actual
 function doPost(e) {
   PETICION_T0_ = Date.now();   // el plazo del Modo calle cuenta desde aquí (calle.js)
   try {
+    const __kdl = typeof kindleFormulario_ === 'function' && kindleFormulario_(e); if (__kdl) return __kdl;   // el navegador del Kindle: un formulario POST con la llave del dispositivo en el cuerpo (nunca en la URL) → la página ya armada (kindle.js, #1128)
     const props = PropertiesService.getScriptProperties();
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const __mud = typeof trasladoEntregar_ === 'function' && trasladoEntregar_(body); if (__mud) return __mud;   // traslado a Workspace: entrega las Propiedades solo a alma@ (traslado.js)
@@ -3598,6 +3599,9 @@ function hubApi_(body) {
       case 'llaveClaude': return json_(paraClaudeLlave_(ses, body.llave, body.sencilla));
       case 'llaveEstado': return json_(llaveEstadoApi_(ses));                               // Ajustes → Llaves: si cada llave permitida está y sus 4 últimas letras, solo el principal con sesión (llaves.js)
       case 'llaveGuardar': return json_(llaveGuardarApi_(ses, body.nombre, body.valor));      // { nombre, valor } → la guarda en las Propiedades del script; nunca devuelve el valor (llaves.js)
+      case 'kindleLista': return json_(kindleListaApi_(ses));                               // Ajustes → Kindle: los Kindle emparejados, solo el principal con sesión (kindle.js · alma/kindle.html)
+      case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // { codigo, nombre } → el Kindle que muestra ese código lee con su llave del dispositivo
+      case 'kindleRevocar': return json_(kindleRevocarApi_(ses, body));                     // { id } → ese Kindle deja de leer desde ya
       case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
       case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));
       case 'conferencia': return json_(conferencia_(ses, body));

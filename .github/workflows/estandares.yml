@@ -183,6 +183,10 @@ jobs:
         # 13-nov: la pantalla de Propiedades del script ya no deja agregar más (~50); Juan eligió guardarlas desde Ajustes (opción A).
         run: node .github/llaves.js apps-script
 
+      - name: Pantallas del Kindle, la llave del dispositivo nunca en la URL, revocada o vencida no lee, Hola sin teléfonos ni códigos ni montos, solo el principal aprueba y el JavaScript de kindle/ es ES5 (dobles)
+        # 28-nov-2026, #1128: el Kindle de Juan es un Paperwhite 2 (firmware 5.12, WebKit viejo): cada pantalla la arma el Hub.
+        run: node .github/kindle.js apps-script
+
       - name: Reiniciar contraseña, solo con la sesión firmada del administrador principal y sin ninguna llave escrita en la página (dobles)
         # 16-nov-2026: usuarios.html llevaba la llave compartida de las apps y no mandaba la sesión: el botón nunca reiniciaba.
         run: node .github/usuarios-reinicio.js login/apps-script

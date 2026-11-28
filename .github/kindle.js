@@ -13,7 +13,7 @@
    5. e-ink y Kindle viejo: el JavaScript de kindle/ es ES5 (sin flechas, let, const, clases, plantillas, promesas ni
       fetch), las pantallas que arma el Hub son HTML bien cerrado y sin scripts, sin animaciones, solo grises, toques de
       60 px y sin recargarse solas;
-   7. la revisión de seguridad (#1131): la sal de 128 bits del Hub en la llave; el boleto que no sale del generador de la
+   7. la revisión de seguridad de #1129 y #1130: la sal de 128 bits del Hub en la llave; el boleto que no sale del generador de la
       llave; títulos de Alma sin montos, códigos ni nombres completos, y sin Health ni Relaciones; aprobar en dos pasos;
       el aviso la primera vez que un Kindle nuevo lee; sin llave viva no se guarda HTML; el tope por minuto; ?nuevo=1 y
       ?olvidar=1 con confirmación; y las pantallas que ve cada Kindle.

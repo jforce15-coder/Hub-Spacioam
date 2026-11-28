@@ -21,7 +21,7 @@
           entrada vuelve a pedir (unas pocas veces).
        4. Los enlaces de la pantalla (‹ ›, Pantallas, Actualizar, cada pantalla) vuelven a hub.spacioam.com/kindle/?ver=…
           (kdlUrl_: solo esos nombres, nunca la llave) y todo empieza otra vez en el paso 1.
-   · Emparejamiento (el Kindle no tiene sesión del Hub; revisión de seguridad #1131): el Kindle manda con op «pedir» su
+   · Emparejamiento (el Kindle no tiene sesión del Hub; revisión de seguridad de #1129 y #1130): el Kindle manda con op «pedir» su
      PARTE (32 hexadecimales) y si su azar es «crypto» o «debil» (sin crypto.getRandomValues sale de Math.random). El Hub
      le suma una SAL de 128 bits (kdlSal_: dos Utilities.getUuid) que entrega UNA sola vez, en la marca del código; la
      llave es kdl_ + parte + sal y el Hub guarda solo la HUELLA (SHA-256) de esa llave completa junto a un código de 6

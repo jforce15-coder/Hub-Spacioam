@@ -7,7 +7,7 @@
         solo con la llave viva) o una marca corta (el código para emparejar o un aviso) que esta página pinta con sus
         propios textos. Si el Hub todavía no la tiene, vuelve a pedir unas pocas veces y, si no llega, lo dice (nunca se
         queda recargando).
-   La llave (revisión de seguridad, #1131):
+   La llave (revisión de seguridad de #1129 y #1130):
      · se arma con dos partes: 32 hexadecimales de este Kindle y una SAL de 128 bits que el Hub entrega una sola vez,
        dentro de la marca del código. Así, aunque este navegador no tenga crypto.getRandomValues (y su azar salga de
        Math.random), la llave tiene el azar del Hub. Se manda en el formulario si el azar de aquí es «crypto» o «debil»;

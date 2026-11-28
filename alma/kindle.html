@@ -137,7 +137,7 @@
   function dia(t) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(t || "")); return m ? Number(m[3]) + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][Number(m[2]) - 1] : ""; }
   function hora(t) { var m = / (\d\d?:\d\d)$/.exec(String(t || "")); return m ? m[1] : ""; }
   var PANTALLAS = [["alma", "Alma"], ["mi", "Mi"], ["hola", "Hola"], ["todo", "Todo"]];
-  /* Aprobar va en dos pasos (#1131): «Consultar» trae quién pidió el código y cuándo; «Aprobar» (el Hub se niega sin la
+  /* Aprobar va en dos pasos (revisión de seguridad de #1129 y #1130): «Consultar» trae quién pidió el código y cuándo; «Aprobar» (el Hub se niega sin la
      consulta). Si lo pidió otro navegador, sale en rojo y pide marcar que fuiste tú. */
   var consultado = null;
   function reiniciar() { consultado = null; $("k-quien").hidden = true; $("k-consultar").hidden = false; $("k-otro-si").checked = false; }

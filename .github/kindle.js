@@ -1,15 +1,17 @@
 /* Pantallas del Kindle (apps-script/kindle.js, kindle/, alma/kindle.html; #1128), con dobles de Google: sin internet ni
    hojas reales, y con datos INVENTADOS. El Kindle de Juan es un Paperwhite 2 (firmware 5.12): su navegador es un WebKit
-   viejo, así que cada pantalla la arma el Hub (XHTML sin JavaScript) y el Kindle la pide con un formulario POST. Revisa:
+   viejo, así que cada pantalla la arma el Hub (HTML sin JavaScript): el Kindle manda la llave en un formulario POST con un
+   boleto de un solo uso y recoge la pantalla con <script src="…?kt=boleto">. Revisa:
    1. la llave del dispositivo nunca viaja en la URL: la entrada la manda solo en el cuerpo del formulario y la guarda en
-      el navegador; el Hub la lee solo del cuerpo (nunca e.parameter) y ninguna página ni enlace que arma la lleva;
+      el navegador; el Hub la lee solo del cuerpo (nunca e.parameter); el boleto se entrega una vez y ninguna pantalla,
+      enlace ni respuesta del boleto lleva la llave;
    2. el emparejamiento: el Hub guarda solo la huella (nunca la llave) y solo el administrador principal con su sesión
       aprueba, ve la lista o revoca;
    3. una llave revocada, vencida, inventada o mal escrita no lee nada (tampoco lo que ya estaba en la caché);
    4. cada pantalla sale con su lista cerrada de campos: Hola nunca trae teléfono, correo, código ni monto; Alma no trae el
       texto de los mensajes; Mi solo totales (ni socios ni propiedades por nombre);
    5. e-ink y Kindle viejo: el JavaScript de kindle/ es ES5 (sin flechas, let, const, clases, plantillas, promesas ni
-      fetch), las páginas que arma el Hub son XHTML bien cerrado y sin scripts, sin animaciones, solo grises, toques de
+      fetch), las pantallas que arma el Hub son HTML bien cerrado y sin scripts, sin animaciones, solo grises, toques de
       60 px y sin recargarse solas.
    node .github/kindle.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
@@ -59,7 +61,7 @@ function caja(admins) {
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     hoja_: () => ({ appendRow: r => filas.push(r) }),
     cupoCanal_: () => {}, cupoFuncion_: () => {},
-    ContentService: { MimeType: { XML: 'xml' }, createTextOutput: t => ({ t, setMimeType(m) { this.m = m; return this; } }) },
+    ContentService: { MimeType: { JAVASCRIPT: 'js' }, createTextOutput: t => ({ t, setMimeType(m) { this.m = m; return this; } }) },
     adminsOp_: () => admins,
     adminPorEmail_: e => { e = String(e || '').trim().toLowerCase(); return admins.find(a => a.email === e) || (e ? { email: e, nombre: e, tels: [], principal: false } : null); },
     vozWebAdmin_: ses => (!ses ? admins.find(a => a.principal) || null : null),
@@ -90,7 +92,7 @@ const NUNCA = [[/@/, 'un correo'], [/\d{7,}/, 'un teléfono o un número largo']
   [/USD|\$|\bQ\s?\d|1,200|350/, 'un monto'], [/HMPRUEBA/, 'el código de la reserva'], [/llámame|no abre/, 'el texto del mensaje']];
 
 
-/* XHTML bien cerrado (lo que arma el Hub): cada etiqueta abre y cierra, y todo & es una entidad. */
+/* HTML bien cerrado (lo que arma el Hub): cada etiqueta abre y cierra, y todo & es una entidad. */
 function xhtmlBien(html) {
   const sinDecl = html.replace(/^<\?xml[^>]*\?>\s*/, ''), pila = [], re = /<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>/g; let m;
   if (/&(?!(amp|lt|gt|quot|#\d+);)/.test(sinDecl)) return 'un & suelto';
@@ -111,25 +113,36 @@ function noEs5(src) {
 
 /* 1 · La llave nunca en la URL */
 { const js = leer(path.join(RAIZ, 'kindle', 'kindle.js')), html = leer(path.join(RAIZ, 'kindle', 'index.html')), cod = leer(path.join(DIR, 'Código.js')), k = leer(path.join(DIR, 'kindle.js'));
-  ok(/<form id="k-form" method="post" action="https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec"/.test(html) && /name="llave" id="f-llave"/.test(html), '1 · la entrada manda un formulario POST con la llave en el cuerpo (campo f-llave)');
+  ok(/<form id="k-form" method="post" target="k-envio" action="https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec"/.test(html) && /<iframe name="k-envio"/.test(html) && /name="llave" id="f-llave"/.test(html) && /name="boleto" id="f-boleto"/.test(html), '1 · la entrada manda un formulario POST al marco escondido, con la llave y el boleto en el cuerpo');
   const conUrl = js.split('\n').filter(l => /llave|\bv\b|\bl\b/.test(l) && /location\.(href|hash|search)\s*=|\.href\s*=|window\.open|\.src\s*=|replaceState\([^)]*(llave|\bl\b|\bv\b)/.test(l.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/g, '')));
   ok(!conUrl.length && !/XMLHttpRequest|\.open\(/.test(js), '1 · ninguna línea pone la llave en la URL, un enlace o el historial, y no hay XHR' + (conUrl.length ? ': ' + conUrl[0].trim().slice(0, 90) : ''));
+  ok(/s\.src = HUB \+ '\?kt=' \+ boleto \+ '&n=' \+ intento;/.test(js) && (js.match(/\.src\s*=/g) || []).length === 1, '1 · el único script que se pide lleva solo el boleto');
+  ok(/var INTENTOS = \d+/.test(js) && /if \(intento >= INTENTOS\)/.test(js), '1 · si la pantalla no llega, pide unas pocas veces y lo dice (nunca se queda recargando)');
   ok(/history\.replaceState\(null, '', '\.\/\?ver=menu'\)/.test(js), '1 · la dirección que queda en el historial es solo ?ver=menu');
   ok(/localStorage\.setItem\(CLAVE, v\)/.test(js) && (js.match(/document\.cookie = CLAVE \+ '=[^;\n]*/g) || []).every(x => /path=\/kindle\/;[^']*secure/.test(js.slice(js.indexOf(x), js.indexOf(x) + 140))), '1 · se guarda en localStorage; la cookie, solo si no se puede, solo en /kindle/ y solo por https');
   ok(!/sa-sesion\.js|sa-nav\.js|<script src="(?!kindle\.js)/.test(html), '1 · la entrada no carga sa-sesion ni otras librerías: solo kindle.js');
   ok(/const __kdl = typeof kindleFormulario_ === 'function' && kindleFormulario_\(e\); if \(__kdl\) return __kdl;/.test(cod) && cod.indexOf('kindleFormulario_(e)') < cod.indexOf("JSON.parse((e && e.postData"), '1 · doPost atiende el formulario del Kindle antes de leer JSON');
-  const get = cod.slice(cod.indexOf('function doGet('), cod.indexOf('function doGet(') + 3000);
-  ok(!/kindle/i.test(get), '1 · doGet (la URL) no sabe nada del Kindle');
-  ok(!/e\.parameter|\.parameter\b|queryString/.test(k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), '1 · apps-script/kindle.js nunca lee la URL (e.parameter)');
-  const c = caja([JUAN]);
-  ok(c.run('kindleFormulario_(E_)', { E_: { parameter: { kindle: '1', op: 'pedir', llave: LLAVE(1) }, postData: undefined } }) === null, '1 · kindle=1 y la llave en la URL (sin cuerpo) no hacen nada');
+  const fnB = k.slice(k.indexOf('function kindleBoleto_('), k.indexOf('\n}\n', k.indexOf('function kindleBoleto_(')));
+  ok(/const __kt = q\.kt && typeof kindleBoleto_ === 'function' && kindleBoleto_\(q\); if \(__kt\) return __kt;/.test(cod) && !/llave|kdlPagina_|kdlDispositivo_/.test(fnB), '1 · doGet (la URL) solo entrega una pantalla ya hecha por su boleto: no lee llaves ni decide nada');
+  ok(!/e\.parameter|\.parameter\b|queryString/.test(k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), '1 · apps-script/kindle.js nunca lee e.parameter');
+  const c = caja([JUAN]), B = 'ab'.repeat(16);
+  ok(c.run('kindleFormulario_(E_)', { E_: { parameter: { kindle: '1', op: 'pedir', llave: LLAVE(1), boleto: B }, postData: undefined } }) === null, '1 · kindle=1, la llave y el boleto en la URL (sin cuerpo) no hacen nada');
   ok(c.run('kindleFormulario_(E_)', { E_: { postData: { type: 'application/json', contents: '{"kindle":1}' } } }) === null, '1 · un JSON no es el formulario del Kindle');
-  const r = c.run('kindleFormulario_(E_)', { E_: { postData: { type: 'application/x-www-form-urlencoded', contents: formulario({ kindle: 1, op: 'pedir', llave: LLAVE(1), ver: 'menu', alto: 1024, ancho: 758 }) } } });
-  ok(r && r.m === 'xml' && /^<\?xml/.test(r.t) && /data-codigo="\d{6}"/.test(r.t), '1 · el formulario en el cuerpo responde la página del código (XHTML)');
-  ok(r.t.indexOf(LLAVE(1)) < 0 && r.t.indexOf(LLAVE(1).slice(4, 20)) < 0, '1 · la página que arma el Hub nunca lleva la llave');
+  const sinB = c.run('kindleFormulario_(E_)', { E_: { postData: { type: 'application/x-www-form-urlencoded', contents: formulario({ kindle: 1, op: 'pedir', llave: LLAVE(1) }) } } });
+  ok(sinB && sinB.t === 'falta el boleto' && !Object.keys(c.cache).some(x => /^kdl_(b|cod)_/.test(x)), '1 · sin boleto no se arma ni se guarda nada');
+  const r = c.run('kindleFormulario_(E_)', { E_: { postData: { type: 'application/x-www-form-urlencoded', contents: formulario({ kindle: 1, op: 'pedir', llave: LLAVE(1), boleto: B, ver: 'menu', alto: 1024, ancho: 758 }) } } });
+  ok(r && r.t === 'ok' && c.cache['kdl_b_' + B], '1 · el POST responde solo «ok» y deja la pantalla bajo su boleto');
+  const j = c.run('kindleBoleto_(Q_)', { Q_: { kt: B } });
+  let recibido; vm.runInNewContext(j.t, { kindleRecibir: h => { recibido = h; } });
+  ok(j.m === 'js' && /^kindleRecibir\(/.test(j.t) && /data-codigo="\d{6}"/.test(recibido || ''), '1 · el script del boleto entrega la pantalla del código (JavaScript que llama a kindleRecibir)');
+  ok(j.t.indexOf(LLAVE(1)) < 0 && j.t.indexOf(LLAVE(1).slice(4, 20)) < 0 && !/[\u2028\u2029]/.test(j.t), '1 · la respuesta del boleto nunca lleva la llave');
+  let otra; vm.runInNewContext(c.run('kindleBoleto_(Q_)', { Q_: { kt: B } }).t, { kindleRecibir: h => { otra = h; } });
+  ok(otra === null, '1 · el boleto sirve una sola vez');
+  ok(c.run('kindleBoleto_(Q_)', { Q_: { kt: 'xx' } }) === null && c.run('kindleBoleto_(Q_)', { Q_: { kt: LLAVE(1) } }) === null, '1 · un boleto mal escrito (o una llave en su lugar) no es del Kindle');
+  ok(!/callback|\bcb\b/.test(fnB), '1 · el nombre de la función del script es fijo (nunca sale de la URL)');
   ok(c.run('kdlUrl_(O_)', { O_: { ver: 'alma', p: 2, llave: LLAVE(1), fresco: 1 } }) === 'https://hub.spacioam.com/kindle/?ver=alma&p=2&fresco=1' && c.run('kdlUrl_(O_)', { O_: { ver: LLAVE(1) } }) === 'https://hub.spacioam.com/kindle/', '1 · los enlaces de vuelta solo llevan ver, p, fresco, ya, nuevo y olvidar (cortos); la llave no cabe');
-  const enlaces = (r.t.match(/href="([^"]*)"/g) || []);
-  ok(enlaces.length && enlaces.every(h => /^href="https:\/\/hub\.spacioam\.com\/kindle\/(\?[a-z0-9=&;]*)?"$/.test(h.replace(/&amp;/g, '&'))), '1 · todos los enlaces de la página vuelven a hub.spacioam.com/kindle'); }
+  const enlaces = ((recibido || '').match(/href="([^"]*)"/g) || []);
+  ok(enlaces.length && enlaces.every(h => /^href="https:\/\/hub\.spacioam\.com\/kindle\/(\?[a-z0-9=&;]*)?"$/.test(h.replace(/&amp;/g, '&'))), '1 · todos los enlaces de la pantalla vuelven a hub.spacioam.com/kindle'); }
 
 /* 2 · Emparejar: la huella y solo el principal */
 { const c = caja([JUAN, ANA]), L = LLAVE(2);
@@ -203,7 +216,7 @@ function noEs5(src) {
   const paginas = ['menu', 'alma', 'mi', 'hola', 'todo'].map(v => [v, pagina(c, { op: 'ver', ver: v, llave: L })]).concat([['código', pagina(caja([JUAN]), { op: 'pedir', llave: LLAVE(7) })], ['sin permiso', pagina(c, { op: 'ver', llave: '' })]]);
   for (const [v, html] of paginas) {
     const mal = xhtmlBien(html);
-    ok(!mal, '5 · ' + v + ': XHTML bien cerrado' + (mal ? ' (' + mal + ')' : ''));
+    ok(!mal, '5 · ' + v + ': HTML bien cerrado' + (mal ? ' (' + mal + ')' : ''));
     ok(!/<script|on(click|load)=|javascript:/i.test(html), '5 · ' + v + ': sin JavaScript');
     ok(!/animation|transition|@keyframes|(^|[^-])transform\s*:|display:\s*(flex|grid)|\bvar\(/.test(html), '5 · ' + v + ': sin animaciones, flexbox, grid ni variables de CSS');
     const col = (html.match(/(?<!&)#[0-9a-f]{3,6}\b/gi) || []).filter(x => { const q = x.length === 4 ? x.slice(1).split('').map(d => d + d) : [x.slice(1, 3), x.slice(3, 5), x.slice(5, 7)]; return !(q[0] === q[1] && q[1] === q[2]); });
@@ -222,7 +235,7 @@ function noEs5(src) {
 { const js = leer(path.join(RAIZ, 'kindle', 'kindle.js')), css = leer(path.join(RAIZ, 'kindle', 'kindle.css'));
   for (const f of fs.readdirSync(path.join(RAIZ, 'kindle')).filter(f => /\.js$/.test(f))) { const m = noEs5(leer(path.join(RAIZ, 'kindle', f))); ok(!m.length, '6 · kindle/' + f + ' es ES5 para el navegador del Paperwhite 2' + (m.length ? ': usa ' + m.join(', ') : '')); }
   ok(noEs5('var f = (a) => a;').length && noEs5('let x = 1;').length && noEs5('fetch("/x").then(function(){})').length && !noEs5('var x = "=> let const";').length, '6 · la revisión de ES5 encuentra flechas, let y fetch (y no se confunde con un texto)');
-  ok(!/setInterval|setTimeout|location\.reload/.test(js), '6 · la entrada no se recarga sola');
+  ok(!/setInterval|location\.reload/.test(js) && (js.match(/setTimeout\(/g) || []).length === 1, '6 · la entrada no se recarga sola (un solo setTimeout: el reintento del boleto, con tope)');
   ok(!/animation|transition|@keyframes|(^|[^-])transform\s*:|display:\s*(flex|grid)|\bvar\(/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && /\.btn \{[^}]*height: 72px/.test(css), '6 · la entrada: sin animaciones, flexbox ni variables; botón de 72 px');
   const ini = leer(path.join(RAIZ, 'alma', 'inicio.html')), pag = leer(path.join(RAIZ, 'alma', 'kindle.html'));
   ok(/id="p-kindle-f" hidden><a href="kindle\.html"/.test(ini) && /\$\("p-kindle-f"\)\.hidden = \$\("p-health-f"\)\.hidden/.test(ini), '6 · Ajustes → Avanzado → Kindle, solo con el administrador principal');

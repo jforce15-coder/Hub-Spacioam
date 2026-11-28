@@ -120,7 +120,7 @@ const CONOCIMIENTO_HEADERS = ['tema', 'contenido', 'aplica_a', 'activo', 'actual
 function doPost(e) {
   PETICION_T0_ = Date.now();   // el plazo del Modo calle cuenta desde aquí (calle.js)
   try {
-    const __kdl = typeof kindleFormulario_ === 'function' && kindleFormulario_(e); if (__kdl) return __kdl;   // el navegador del Kindle: un formulario POST con la llave del dispositivo en el cuerpo (nunca en la URL) → la página ya armada (kindle.js, #1128)
+    const __kdl = typeof kindleFormulario_ === 'function' && kindleFormulario_(e); if (__kdl) return __kdl;   // Kindle: la llave en el cuerpo, nunca en la URL (kindle.js)
     const props = PropertiesService.getScriptProperties();
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const __mud = typeof trasladoEntregar_ === 'function' && trasladoEntregar_(body); if (__mud) return __mud;   // traslado a Workspace: entrega las Propiedades solo a alma@ (traslado.js)
@@ -788,6 +788,7 @@ function hubInboxLeer_() {
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
+  const __kt = q.kt && typeof kindleBoleto_ === 'function' && kindleBoleto_(q); if (__kt) return __kt;   // el Kindle recoge con <script> la pantalla que dejó su POST, con un boleto de un solo uso (nunca la llave; kindle.js, #1128)
   if (q.state && (q.code || q.error)) return spotifyVuelta_(q);   // Spotify vuelve después de autorizar (musica.js)
   if (q.enlace) { cupoCanal_('Otros'); return json_(enlacePublico_(q.enlace)); }   // enlace corto (pública, enlaces.js)
   if (q.pagina) { cupoCanal_('Otros'); return json_(pagVerToken_(q.pagina, q.t)); }   // página explicativa con el token del enlace, una vez (paginaexplicativa.js)

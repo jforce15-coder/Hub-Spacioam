@@ -187,6 +187,10 @@ jobs:
         # 28-nov-2026, #1128: el Kindle de Juan es un Paperwhite 2 (firmware 5.12, WebKit viejo): cada pantalla la arma el Hub.
         run: node .github/kindle.js apps-script
 
+      - name: Música en el Kindle, solo los controles de la lista cerrada, solo el principal, botones de un solo uso, ningún secreto, token vencido y ES5 (dobles)
+        # 28-nov-2026: el Kindle de Juan es el control remoto de su Spotify Premium (Web API oficial; kindlemusica.js).
+        run: node .github/kindle-musica.js apps-script
+
       - name: Pantalla de bloqueo del Kindle, PNG gris de 8 bits del tamaño exacto, nunca datos de huéspedes ni montos, la llave solo en un encabezado o en el cuerpo y la extensión sin llaves (dobles)
         # 28-nov-2026, #1128 T4-T6: la dibuja el Hub (kindlepintor.js); el Worker kindle-pantalla solo pasa la llave del encabezado al cuerpo.
         run: node .github/kindle-pantalla.js apps-script

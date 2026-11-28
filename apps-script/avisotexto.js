@@ -140,6 +140,10 @@ function avisoTexto_(tipo, d) {
     case 'voz_hibrida_reporte': out = { titulo: 'Así va la voz híbrida',
       texto: 'Ya va una semana con la voz híbrida: te dejo el reporte con gráficas del gasto, el ahorro y la calidad.',
       datos: [lin('Ahorro', '$' + d.usd), lin('Créditos por minuto', d.hibrida + ' (antes ' + d.agente + ')'), 'Reporte: ' + d.enlace] }; break;
+    /* Un Kindle nuevo leyó por primera vez (kindle.js, kdlAvisoPrimera_): por si no fue Juan. */
+    case 'kindle_nuevo': out = { titulo: 'Kindle nuevo',
+      texto: 'Tu Kindle ' + q(d.nombre || 'Kindle') + ' acaba de leer tus pantallas por primera vez; si no fuiste tú, revócalo.',
+      datos: [lin('Kindle', d.nombre), lin('Equipo', [d.equipo, d.hora].filter(Boolean).join(' · ')), 'Dónde: Ajustes → Avanzado → Kindle'] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

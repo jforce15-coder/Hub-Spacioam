@@ -9,8 +9,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <!-- Ajustes → Avanzado → Kindle (#1128): aprobar el código de 6 dígitos que muestra hub.spacioam.com/kindle en el
-     navegador del Kindle, ver los Kindle emparejados y revocarlos. apps-script/kindle.js, acciones «kindleLista»,
-     «kindleAprobar» y «kindleRevocar». Solo el administrador principal con su sesión (el Hub lo vuelve a comprobar).
+     navegador del Kindle (en dos pasos: «Consultar» muestra quién lo pidió y cuándo; luego «Aprobar»), ver los Kindle
+     emparejados, elegir qué pantallas ve cada uno y revocarlos. apps-script/kindle.js, acciones «kindleLista»,
+     «kindleConsultar», «kindleAprobar», «kindlePantallas» y «kindleRevocar». Solo el administrador principal con su
+     sesión (el Hub lo vuelve a comprobar).
      Pantalla de bloqueo (#1128 T6): crear la llave de la pantalla (se ve una vez), elegir el modo a distancia, verla y
      revocarla, y el calendario «Nuestro ritmo» (apps-script/kindlepantalla.js, acciones «kindlePantalla…»). -->
 <style>
@@ -77,6 +79,17 @@
 
   .forma input[inputmode=numeric] { font: 500 26px/1.2 Montserrat, sans-serif; letter-spacing: .3em; text-align: center; }
   .ayuda { margin: 0; font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
+  .quien { display: grid; gap: 12px; padding: 12px; border-radius: 16px; background: var(--arena); }
+  .quien .pidio-t { margin: 0; font: 600 14px/1.45 Montserrat, sans-serif; color: var(--tinta); }
+  .quien .pidio-t.mal, .quien .rojo { color: var(--rojo); }
+  .quien .rojo { margin: 0; font: 500 12.5px/1.5 Montserrat, sans-serif; }
+  .forma label.conf { display: flex; gap: 10px; align-items: center; font: 600 13px/1.4 Montserrat, sans-serif; letter-spacing: 0; text-transform: none; color: var(--rojo); min-height: 44px; }
+  .forma label.conf input { width: 22px; height: 22px; flex: none; accent-color: var(--rojo); }
+  .item .chip.debil { background: #F8E3DE; color: var(--rojo); }
+  .pants { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+  .pants span { font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-right: 4px; }
+  .item .pants button { grid-column: auto; grid-row: auto; min-height: 36px; padding: 0 12px; background: transparent; border: 1px solid var(--linea); color: var(--suave); letter-spacing: .04em; text-transform: none; font-size: 12px; }
+  .item .pants button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 
   /* Pantalla de bloqueo (#1128 T6) */
   .llave { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: #FFF8F5; border: 1px solid #F1CFC4; }
@@ -104,12 +117,19 @@
   <div class="sec"><h2>Aprobar un Kindle</h2><p>En el Kindle abre hub.spacioam.com/kindle y toca «Emparejar este Kindle»: te muestra un código de 6 dígitos que vale 10 minutos.</p></div>
   <form class="forma" id="forma" autocomplete="off">
     <label>Código del Kindle<input type="text" id="k-codigo" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="000 000" enterkeyhint="next"></label>
-    <label>Nombre<input type="text" id="k-nombre" maxlength="40" placeholder="Ej.: Kindle de la sala" enterkeyhint="done"></label>
-    <button type="submit" class="principal" id="k-aprobar">Aprobar</button>
+    <button type="submit" class="principal" id="k-consultar">Consultar</button>
+    <div class="quien" id="k-quien" hidden>
+      <p class="pidio-t" id="k-pidio"></p>
+      <p class="rojo" id="k-otro" hidden>No lo pidió un Kindle sino otro navegador. Apruébalo solo si fuiste tú.</p>
+      <label class="conf" id="k-otro-conf" hidden><input type="checkbox" id="k-otro-si">Sí, fui yo: apruébalo aunque no sea un Kindle</label>
+      <p class="ayuda" id="k-debil" hidden>Azar débil: ese navegador no tiene azar seguro. La llave igual lleva la sal del Hub.</p>
+      <label>Nombre<input type="text" id="k-nombre" maxlength="40" placeholder="Ej.: Kindle de la sala" enterkeyhint="done"></label>
+      <button type="submit" class="principal" id="k-aprobar">Aprobar</button>
+    </div>
     <p class="estado" id="estado" role="status" aria-live="polite"></p>
-    <p class="ayuda">El Kindle recibe una llave del dispositivo de solo lectura que vence a los 90 días. Ve los pendientes, las llegadas con nombre de pila, apartamento y hora, y los totales de Mi; nunca teléfonos, correos, códigos de puerta ni montos de huéspedes.</p>
+    <p class="ayuda">El Kindle recibe una llave del dispositivo de solo lectura que vence a los 90 días. Ve los pendientes (sin Health ni Relaciones), las llegadas con nombre de pila, apartamento y hora, y los totales de Mi; nunca teléfonos, correos, códigos de puerta ni montos. En «Tus Kindle» eliges qué pantallas ve cada uno.</p>
   </form>
-  <div class="sec"><h2>Tus Kindle</h2><p>Revocar uno lo deja sin permiso desde ese momento: ya no lee nada.</p></div>
+  <div class="sec"><h2>Tus Kindle</h2><p>Toca una pantalla para quitársela o dársela a ese Kindle. Revocar uno lo deja sin permiso desde ese momento: ya no lee nada.</p></div>
   <div id="lista"><div class="esq" aria-label="Cargando"><i class="e3"></i><i class="e3"></i></div></div>
 
   <div class="sec"><h2>Pantalla de bloqueo</h2><p>La imagen del Kindle dormido (necesita el jailbreak y la extensión «Pantalla Spacio»): Mosaico, Familia o Solo fecha. Con batería se renueva cada 30 min; cargando, cada minuto. Nunca lleva datos de huéspedes ni montos.</p></div>
@@ -144,25 +164,71 @@
   function estado(t, cl) { var e = $("estado"); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
   function dia(t) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(t || "")); return m ? Number(m[3]) + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][Number(m[2]) - 1] : ""; }
   function hora(t) { var m = / (\d\d?:\d\d)$/.exec(String(t || "")); return m ? m[1] : ""; }
-  $("k-codigo").oninput = function () { var d = this.value.replace(/\D/g, "").slice(0, 6); this.value = d.length > 3 ? d.slice(0, 3) + " " + d.slice(3) : d; };
-  $("forma").onsubmit = function (ev) {
-    ev.preventDefault();
+  var PANTALLAS = [["alma", "Alma"], ["mi", "Mi"], ["hola", "Hola"], ["todo", "Todo"], ["musica", "Música"]];
+  /* Aprobar va en dos pasos (revisión de seguridad de #1129 y #1130): «Consultar» trae quién pidió el código y cuándo; «Aprobar» (el Hub se niega sin la
+     consulta). Si lo pidió otro navegador, sale en rojo y pide marcar que fuiste tú. */
+  var consultado = null;
+  function reiniciar() { consultado = null; $("k-quien").hidden = true; $("k-consultar").hidden = false; $("k-otro-si").checked = false; }
+  $("k-codigo").oninput = function () {
+    var d = this.value.replace(/\D/g, "").slice(0, 6); this.value = d.length > 3 ? d.slice(0, 3) + " " + d.slice(3) : d;
+    if (consultado && consultado.codigo !== d) { reiniciar(); estado(""); }
+  };
+  function consultar() {
     var codigo = $("k-codigo").value.replace(/\D/g, "");
     if (codigo.length !== 6) { estado("El código tiene 6 dígitos: el que se ve en el Kindle.", "mal"); $("k-codigo").focus(); return; }
-    var b = $("k-aprobar"); b.disabled = true; estado("Aprobando…");
-    pedir("kindleAprobar", { codigo: codigo, nombre: $("k-nombre").value.trim() }).then(function (r) {
+    var b = $("k-consultar"); b.disabled = true; estado("Buscando el código…");
+    pedir("kindleConsultar", { codigo: codigo }).then(function (r) {
       b.disabled = false;
       if (!r || !r.ok) { estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
-      estado("Listo: «" + r.dispositivo.nombre + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
-      $("forma").reset(); cargar();
+      consultado = r; estado("");
+      $("k-pidio").textContent = "Lo pidió: " + r.equipo + " · " + r.pidio + " · " + r.hace;
+      $("k-pidio").className = "pidio-t" + (r.otro ? " mal" : "");
+      $("k-otro").hidden = !r.otro; $("k-otro-conf").hidden = !r.otro; $("k-otro-si").checked = false;
+      $("k-debil").hidden = r.azar !== "debil";
+      $("k-consultar").hidden = true; $("k-quien").hidden = false; $("k-nombre").focus();
     });
-  };
+  }
+  function aprobar() {
+    if (consultado.otro && !$("k-otro-si").checked) { estado("Lo pidió otro navegador: marca que fuiste tú para aprobarlo.", "mal"); return; }
+    var b = $("k-aprobar"); b.disabled = true; estado("Aprobando…");
+    pedir("kindleAprobar", { codigo: consultado.codigo, nombre: $("k-nombre").value.trim(), otro_navegador: !!(consultado.otro && $("k-otro-si").checked) }).then(function (r) {
+      b.disabled = false;
+      if (!r || !r.ok) { if (r && r.consultar) reiniciar(); estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      estado("Listo: «" + r.dispositivo.nombre + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
+      $("forma").reset(); reiniciar(); cargar();
+    });
+  }
+  $("forma").onsubmit = function (ev) { ev.preventDefault(); if (consultado) aprobar(); else consultar(); };
+  /* Las pantallas que ve ese Kindle: un botón por pantalla; queda al menos una. */
+  function pantallas(d, f) {
+    var caja = el("div", "pants"), botones = [], tiene = d.pantallas || PANTALLAS.map(function (p) { return p[0]; });
+    caja.setAttribute("role", "group"); caja.setAttribute("aria-label", "Pantallas de «" + d.nombre + "»");
+    caja.appendChild(el("span", "", "Ve"));
+    PANTALLAS.forEach(function (p) {
+      var t = el("button", "", p[1]); t.type = "button"; t.setAttribute("aria-pressed", tiene.indexOf(p[0]) >= 0 ? "true" : "false");
+      t.onclick = function () {
+        var sel = PANTALLAS.filter(function (x, i) { var on = botones[i].getAttribute("aria-pressed") === "true"; return botones[i] === t ? !on : on; }).map(function (x) { return x[0]; });
+        if (!sel.length) { avisoEn(f, "Deja al menos una pantalla en este Kindle."); return; }
+        botones.forEach(function (x) { x.disabled = true; });
+        pedir("kindlePantallas", { id: d.id, pantallas: sel }).then(function (r) {
+          botones.forEach(function (x) { x.disabled = false; });
+          if (!r || !r.ok) { avisoEn(f, (r && r.error) || "No se pudo. Intenta de nuevo."); return; }
+          var ya = r.dispositivo.pantallas || sel;
+          PANTALLAS.forEach(function (x, i) { botones[i].setAttribute("aria-pressed", ya.indexOf(x[0]) >= 0 ? "true" : "false"); });
+        });
+      };
+      botones.push(t); caja.appendChild(t);
+    });
+    return caja;
+  }
+  function avisoEn(f, t) { var a = el("p", "aviso", t); f.after(a); setTimeout(function () { a.remove(); }, 4000); }
   function pintar(L) {
     var C = $("lista"); C.innerHTML = "";
     var caja = el("div", "lista");
     L.forEach(function (d) {
       var f = el("div", "item"), q = el("div", "q"); q.appendChild(document.createTextNode(d.nombre));
       q.appendChild(el("span", "chip", d.estado === "activo" ? "Activo" : d.estado === "vencido" ? "Vencido" : "Revocado"));
+      if (d.azar === "debil") q.appendChild(el("span", "chip debil", "Azar débil"));
       f.appendChild(q);
       var det = ["desde el " + dia(d.creado), d.estado === "activo" ? "vence el " + dia(d.vence) : "", d.ultimo ? "última vez el " + dia(d.ultimo) + " a las " + hora(d.ultimo) : "nunca ha leído", d.equipo].filter(Boolean).join(" · ");
       f.appendChild(el("div", "d", det));
@@ -171,11 +237,12 @@
         b.onclick = function () {
           b.disabled = true;
           pedir("kindleRevocar", { id: d.id }).then(function (r) {
-            if (!r || !r.ok) { b.disabled = false; var a = el("p", "aviso", (r && r.error) || "No se pudo. Intenta de nuevo."); f.after(a); setTimeout(function () { a.remove(); }, 4000); return; }
+            if (!r || !r.ok) { b.disabled = false; avisoEn(f, (r && r.error) || "No se pudo. Intenta de nuevo."); return; }
             cargar();
           });
         };
         f.appendChild(b);
+        f.appendChild(pantallas(d, f));
       }
       caja.appendChild(f);
     });

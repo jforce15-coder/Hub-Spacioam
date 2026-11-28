@@ -3602,7 +3602,9 @@ function hubApi_(body) {
       case 'llaveEstado': return json_(llaveEstadoApi_(ses));                               // Ajustes → Llaves: si cada llave permitida está y sus 4 últimas letras, solo el principal con sesión (llaves.js)
       case 'llaveGuardar': return json_(llaveGuardarApi_(ses, body.nombre, body.valor));      // { nombre, valor } → la guarda en las Propiedades del script; nunca devuelve el valor (llaves.js)
       case 'kindleLista': return json_(kindleListaApi_(ses));                               // Ajustes → Kindle: los Kindle emparejados, solo el principal con sesión (kindle.js · alma/kindle.html)
-      case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // { codigo, nombre } → el Kindle que muestra ese código lee con su llave del dispositivo
+      case 'kindleConsultar': return json_(kindleConsultarApi_(ses, body));                 // paso 1 de aprobar: { codigo } → quién lo pidió y cuándo, sin aprobar nada
+      case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // paso 2: { codigo, nombre, otro_navegador } → el Kindle que muestra ese código lee con su llave del dispositivo
+      case 'kindlePantallas': return json_(kindlePantallasApi_(ses, body));                 // { id, pantallas } → qué pantallas ve ese Kindle (por defecto todas)
       case 'kindleRevocar': return json_(kindleRevocarApi_(ses, body));                     // { id } → ese Kindle deja de leer desde ya
       case 'kindlePantallaLista': return json_(kindlePantallaListaApi_(ses));               // Ajustes → Kindle → Pantalla de bloqueo: las llaves de pantalla, su modo y «Nuestro ritmo» (kindlepantalla.js)
       case 'kindlePantallaCrear': return json_(kindlePantallaCrearApi_(ses, body));         // { nombre } → una llave nueva, se ve UNA vez (el Hub guarda su huella)
@@ -3652,6 +3654,9 @@ function hubApi_(body) {
       case 'anilloBle': return json_(anilloBleGuardar_(ses, body));                       // app de iPhone: el Diagnóstico del anillo (Bluetooth) { diagnostico } (anillo.js)
       case 'spotifyApp': return json_(spotifyAppApi_(ses));                                  // app de iPhone: el Client ID para Spotify en la app (no es secreto; musica.js)
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
+      case 'musica_estado': return json_(musicaEstadoApi_(ses, body));                         // qué suena, dónde y las playlists de Spotify { fresco? }; solo el principal (kindlemusica.js)
+      case 'musica_control': return json_(musicaControlApi_(ses, body));                       // { control: play|pause|next|previous|transfer|playlist, dispositivo?, playlist? } (lista cerrada; kindlemusica.js)
+      case 'musica_autorizar': return json_(musicaAutorizarApi_(ses));                         // el enlace para conectar Spotify; vuelve a alma/conexiones.html, que guarda el permiso (kindlemusica.js)
       case 'anilloResumen': return json_(anilloResumenGuardar_(ses, body));               // app de iPhone: la Lectura del anillo { resumen } (lo último leído, con su hora; anillo.js)
       case 'vozWeb': return json_(vozWebInicio_(ses, !!body.ligero, body.app === 'alma', !!body.claudio, String(body.vuelta_claudio || '').slice(0, 80), !!body.maricarmen));    // Alma por voz desde el menú (voz.js); claudio: la app sabe pasar a Claudio
       case 'vozLocal': return json_(vozLocalApi_(ses, body));                              // app de iPhone: Respaldo de voz local { evento, causa, modo }: registro y si ElevenLabs está disponible (vozlocal.js)

@@ -1,19 +1,22 @@
-/* Bento del inicio y Pantalla de reposo del Hub (Juan, 19-nov-2026, #898: «integrar en el Hub el modelo y diseño de bento box
-   para la pantalla de inicio y reposo»). El mismo modelo del reposo del Bento vivo de Alma (js/alma-bento.js), en el Hub:
-   · Inicio (hub.spacioam.com, vista «Inicio»): debajo del saludo, la banda «Tu día» con el atardecer de Alma y las
-     tarjetas de vidrio líquido del reposo: la imagen de hoy (con la fecha), Necesita tu sí, Tu agenda, Familia, Avisos y
-     Tus áreas. En el teléfono van solo la imagen, Necesita tu sí, Tu agenda y Familia. Lo que no llega no se pinta y los
-     demás crecen; sin ningún dato, no hay banda (el inicio de siempre).
-   · Pantalla de reposo (iPad y computadora, 900 × 600 o más): si el inicio queda 3 min sin tocar, el atardecer ocupa la
-     pantalla con la hora grande, la fecha y las mismas tarjetas. Cualquier toque, tecla o movimiento la quita (ese primer
-     toque no abre nada). No sale con Alma abierta, escribiendo, con la pestaña escondida ni con «reducir movimiento» se
-     anima: solo aparece y se va.
+/* La banda «Tu día» y la Pantalla de reposo del Hub (Juan, 19-nov-2026, #898). APAGADAS EN EL INICIO desde el 28-nov-2026:
+   Juan, con capturas: «el Hub está mostrando 2 pantallas en la pantalla de inicio: una adicional que creaste y la que
+   teníamos originalmente. La otoñal es la única que permanece; la otra está buena como lockscreen». El inicio del Hub
+   muestra solo el bento de siempre (el «otoñal»: Hoy con su foto, Necesita tu acción, ALMA, Reviews…); index.html ya no
+   carga este archivo y una prueba (.github/inicio-instantaneo.js, 5) falla si el inicio vuelve a montar la banda.
+   El código se queda, apagado detrás de UNA puerta: HubBento.montarBanda(dónde). Cargar el archivo no pinta, no pide
+   datos ni arma el reposo; solo montarBanda lo hace. Si Juan la elige como pantalla de bloqueo o reposo, se llama ahí.
+   · La banda: el atardecer de Alma con las tarjetas de vidrio líquido: la imagen de hoy (con la fecha), Necesita tu sí,
+     Tu agenda, Familia, Avisos y Tus áreas. En el teléfono van solo la imagen, Necesita tu sí, Tu agenda y Familia. Lo
+     que no llega no se pinta y los demás crecen; sin ningún dato, no hay banda.
+   · Pantalla de reposo (iPad y computadora, 900 × 600 o más; solo con la banda montada): si queda 3 min sin tocar, el
+     atardecer ocupa la pantalla con la hora grande, la fecha y las mismas tarjetas. Cualquier toque, tecla o movimiento
+     la quita (ese primer toque no abre nada). No sale con Alma abierta, escribiendo, con la pestaña escondida ni con
+     «reducir movimiento» se anima: solo aparece y se va.
    · Tocar una tarjeta abre lo suyo: Necesita tu sí, Avisos y Tus áreas en el inicio de Alma; Familia, la app de la familia.
 
    Que se sienta instantáneo (Juan, 27-nov-2026, eligió C; ds/velocidad.md, reglas 2, 7 y 8). Antes, en el teléfono, la
    banda llegaba a los 7,5 s y empujaba ~620 px todo lo de abajo. Ahora:
-   · La banda está desde el primer pintado: este archivo se carga justo después del cascarón estático de index.html
-     (#sa-casc) y pinta ahí; cuando React dibuja el inicio, la MISMA banda se muda a #hub-bento en el mismo cuadro.
+   · La banda está desde el primer pintado de donde se monte (montarBanda pinta en ese mismo instante).
    · Copia de la última vez (C): lo fresco se guarda en el teléfono (sa_foto:hub:<versión>:<correo>:bento, glosario) y al
      abrir se pinta apenas atenuado, con el destello y «actualizando» en cada tarjeta, hasta que llega lo nuevo (fundido).
      Cada tarjeta guarda su alto para que nada salte. Sin copia (la primera vez), el esqueleto B: la forma del contenido
@@ -25,7 +28,7 @@
    · Los datos se piden apenas hay con qué (sin esperar el tic de un reloj), en UNA llamada (acción «inicio»,
      apps-script/inicio.js); si el Apps Script todavía no la tiene, las 3 de siempre, y cada tarjeta se pinta al llegar
      lo suyo (nunca se espera a la más lenta). Otra vez cada 5 min con la pantalla a la vista, con las huellas.
-   API: HubBento.montar(el) · HubBento.reposo(on) · HubBento.datos() · HubBento.cargar() (pruebas: HubBento._prueba) */
+   API: HubBento.montarBanda(dónde) · HubBento.reposo(on) · HubBento.datos() · HubBento.cargar() (pruebas: HubBento._prueba) */
 (function (w, d) {
   "use strict";
   if (w.HubBento) return;
@@ -37,7 +40,7 @@
   var ANCHO_SOLO = { avisos: 1, areas: 1 };
   /* El único título de un pendiente que se guarda es el de un PR (js/sa-copia.js); sin ese archivo, ninguno. */
   function tituloGuardable(fuente, t) { return (w.SACopia && w.SACopia.titulo(fuente, t)) || ""; }
-  var H = { d: { pend: undefined, noti: undefined, areas: undefined }, v: {}, falla: {}, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, banda: null, celdas: {}, copia: null, guarda: 0 };
+  var H = { d: { pend: undefined, noti: undefined, areas: undefined }, v: {}, falla: {}, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, banda: null, celdas: {}, copia: null, guarda: 0, raiz: null };
   var QUIETO = false; try { QUIETO = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   var ATARDECER = "assets/alma/atardecer-difuso.jpg", HOY = "assets/hub-hoy-v2.jpg", INICIO_ALMA = "alma/inicio.html";
@@ -330,14 +333,12 @@
     enganchar();
     if (hayFresco && !H.guarda) H.guarda = w.requestAnimationFrame ? w.requestAnimationFrame(copiaGuardar) : setTimeout(copiaGuardar, 16);   // se mide ya pintado
   }
-  /* La banda vive en #hub-bento (React); antes de que React dibuje, en el cascarón de index.html (#sa-casc-bento). */
-  /* El #hub-bento de React (no el de la plantilla cruda dentro de x-dc: React la lee entera al arrancar y copiaría la banda). */
-  function hubBento() { var r = d.getElementById("hub-bento"); return r && !(r.closest && r.closest("x-dc")) ? r : null; }
+  /* La banda vive donde la montó HubBento.montarBanda(dónde); sin montar, no hay banda. */
+  function raiz() { return H.raiz && (H.raiz.isConnected !== false) ? H.raiz : null; }
   function enganchar() {
-    var r = hubBento() || d.getElementById("sa-casc-bento"); if (!r) return;
+    var r = raiz(); if (!r) return;
     if (H.banda) { if (H.banda.parentNode !== r) r.appendChild(H.banda); }
     else if (r.firstChild) r.textContent = "";
-    if (!H.pide && !H.t && hubBento()) cargar();   // el inicio apareció después (otra vista primero)
   }
 
   /* ── Los datos: apenas hay con qué. Una sola llamada («inicio»); si el Apps Script todavía no la tiene o falla, las 3 de
@@ -371,8 +372,20 @@
     return H.pide;
   }
 
-  /* ── El inicio: la banda debajo del saludo ── */
-  function montar(raiz) { if (!raiz) return; pintar(); if (H.banda && H.banda.parentNode !== raiz) raiz.appendChild(H.banda); }
+  /* ── La única puerta: montar la banda en un lugar (hoy nadie la llama en el inicio del Hub). Pinta ya la copia o el
+     esqueleto, pide los datos apenas existe ALMA y, desde ahí, corren el reloj de 5 min y el reposo. ── */
+  var MONTADA = false;
+  function montarBanda(donde) {
+    if (!donde) return;
+    H.raiz = donde;
+    if (!MONTADA) {
+      MONTADA = true; H.copia = copiaLeer();
+      ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "click"].forEach(function (t) { d.addEventListener(t, uso, { capture: true, passive: t !== "pointerdown" && t !== "click" && t !== "keydown" }); });
+      setInterval(tic, 1000);
+    }
+    pintar();
+    if (w.ALMA) cargar(); else d.addEventListener("DOMContentLoaded", function () { if (raiz()) cargar(); });
+  }
 
   /* ── Pantalla de reposo: solo con lo fresco ── */
   function cuadricula() {
@@ -385,7 +398,7 @@
   }
   function ancha() { var W = d.documentElement.clientWidth || w.innerWidth, Hh = (w.visualViewport && w.visualViewport.height) || w.innerHeight; return W >= 900 && Hh >= 600; }
   function puedeReposar() {
-    var r = hubBento();
+    var r = raiz();
     if (!r || !r.firstChild || !r.offsetParent || !ancha() || d.visibilityState === "hidden") return false;
     if (d.querySelector("#sa-nav-root .san-ov.on")) return false;   // Alma abierta (llamada o chat)
     var a = d.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || (a && a.isContentEditable)) return false;
@@ -426,27 +439,17 @@
     if (e.type === "pointerdown" || e.type === "click" || e.type === "keydown") { e.preventDefault(); e.stopPropagation(); TRAGO = Date.now(); }
     reposo(false);
   }
-  ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "click"].forEach(function (t) { d.addEventListener(t, uso, { capture: true, passive: t !== "pointerdown" && t !== "click" && t !== "keydown" }); });
 
-  /* ── Arranque: la copia (o el esqueleto) en este mismo instante; los datos apenas existe ALMA (js/alma-client.js, que
-     carga después de este archivo): sin reloj de por medio. ── */
-  H.copia = copiaLeer();
-  if (d.getElementById("sa-casc-bento") || hubBento()) pintar();
-  var casc = d.getElementById("sa-casc"); if (casc && casc.getAttribute("data-listo")) casc.hidden = false;   // el cascarón sale ya con su banda
-  function arrancar() { if (d.getElementById("sa-casc-bento") || hubBento()) { pintar(); cargar(); } }
-  if (w.ALMA) arrancar(); else d.addEventListener("DOMContentLoaded", arrancar);
-  /* React dibuja (y vuelve a dibujar) el inicio: #hub-bento llega vacío y la banda se muda en el mismo cuadro. */
-  try { new MutationObserver(enganchar).observe(d.documentElement, { childList: true, subtree: true }); } catch (e) {}
-  /* Cada 5 min con la pantalla a la vista, y el reposo. */
-  setInterval(function () {
-    var r = hubBento();
+  /* Cada 5 min con la pantalla a la vista, y el reposo (solo con la banda montada). */
+  function tic() {
+    var r = raiz();
     var viejo = H.t && Date.now() - H.t > (H.falla.pend || H.falla.noti || H.falla.areas ? 30000 : DATOS_MS);   // sin red: otra vez a los 30 s
     if (r && viejo && d.visibilityState !== "hidden") cargar();
     if (H.rep) { reloj(); if (!r || !r.offsetParent) reposo(false); }
     else if (Date.now() - H.ultimo > REPOSO_MS && puedeReposar()) reposo(true);
-  }, 1000);
+  }
 
-  w.HubBento = { montar: montar, reposo: reposo, datos: function () { return H.d; }, cargar: cargar,
+  w.HubBento = { montarBanda: montarBanda, reposo: reposo, datos: function () { return H.d; }, cargar: cargar,
     _poner: function (x) { H.d = { pend: x.pend, noti: x.noti, areas: x.areas }; H.t = Date.now(); pintar(); },
     _prueba: { copiaArmar: copiaArmar, copiaLeer: copiaLeer, copiaClave: copiaClave, vistaFresca: vistaFresca, estadoDe: estadoDe, H: H } };
 })(window, document);

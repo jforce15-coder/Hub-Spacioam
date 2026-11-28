@@ -8,16 +8,25 @@
 <link rel="preload" as="script" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous">
 <link rel="preload" as="script" href="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous">
 <link rel="preload" as="script" href="ds/bundle.js">
+<!-- La letra de los títulos (Valky) llega antes y se declara aquí, fuera de la plantilla: el saludo del cascarón y el de
+     React se pintan con ella desde su primer cuadro y cortan la línea igual. Antes React pintaba con otra letra más
+     angosta hasta que llegaba ds/styles.css (~0,9 s después) y «Buenos días, Juan Ovalle.» pasaba de una a dos líneas:
+     el bento bajaba 35 px. «block»: el texto espera la letra (~0,1 s con el preload) en lugar de saltar. -->
+<link rel="preload" as="font" type="font/otf" href="ds/fonts/Valky-Regular.otf" crossorigin>
+<style>@font-face { font-family:"Valky"; src:url("ds/fonts/Valky-Regular.otf") format("opentype"); font-weight:400; font-style:normal; font-display:block; }</style>
 <script src="./js/support.js"></script>
 </head>
 <body>
 <!-- Cascarón del inicio (Juan, 27-nov-2026, eligió C; ds/velocidad.md, reglas 2, 8 y 9). React pinta el Hub cuando
      terminan de llegar React, el design system y la plantilla (en el teléfono, a los 2,4 s); hasta entonces la pantalla
-     quedaba en blanco. Este cascarón estático, FUERA de la plantilla (x-dc) y con su CSS en línea, pone ya el encabezado, la fecha, el
-     saludo y el lugar de la banda «Tu día» con la MISMA geometría del inicio de React; js/hub-bento.js (justo debajo)
-     pinta ahí la copia de la última vez o el esqueleto. Cuando React dibuja, la banda se muda a #hub-bento y el cascarón
-     se quita en el mismo cuadro: nada salta. Solo sale con sesión guardada (admin o admin2), sin nada en la dirección y si
-     el Hub va a abrir en el inicio (no al reanudar otra pantalla de hace menos de 30 min). -->
+     quedaba en blanco. Este cascarón estático, FUERA de la plantilla (x-dc) y con su CSS en línea, pone ya el encabezado, la
+     fecha, el saludo y el bento de siempre («otoñal»: Hoy con su foto, Necesita tu acción, ALMA, Reviews, Calendario,
+     Proyectos Grow, Tareas del equipo y mi) con la MISMA geometría del inicio de React. Sus números son la copia de la última
+     vez (sa_foto:hub:1:inicio:<correo>, la misma de deFoto, por SACopia: solo números), atenuados y con «actualizando» bajo
+     el saludo; sin copia, una raya del esqueleto. Nada aquí es botón. Cuando React dibuja, el cascarón se quita en el mismo
+     cuadro y las tarjetas de React no vuelven a entrar: nada salta. Una sola pantalla (Juan, 28-nov-2026: la banda «Tu día»
+     ya no va en el inicio). Solo sale con sesión guardada (admin o admin2), sin nada en la dirección y si el Hub va a abrir
+     en el inicio (no al reanudar otra pantalla de hace menos de 30 min). -->
 <div id="sa-casc" hidden>
 <style>
   html, body { margin:0; padding:0; background:#FAFAFA; -webkit-text-size-adjust:100%; }
@@ -33,17 +42,89 @@
   .cs-luz { position:absolute; top:-140px; left:50%; transform:translateX(-50%); width:min(900px,150%); height:300px; border-radius:50%; background:radial-gradient(circle, rgba(233,130,106,.07), rgba(233,130,106,0) 68%); pointer-events:none; }
   .cs-pad { padding:clamp(26px,5vh,46px) clamp(18px,5vw,28px) 0; position:relative; z-index:2; }
   .cs-wrap { width:100%; max-width:480px; margin:0 auto; }
-  @media (min-width:780px){ .cs-wrap { max-width:920px; } }
-  .cs-sal { margin-bottom:clamp(20px,3vh,30px); }
+  .cs-sal { margin-bottom:clamp(20px,3vh,30px); position:relative; }
   .cs-fecha { font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:#6F6867; margin-bottom:8px; font-weight:500; }
   .cs-sal h1 { font-family:'Valky','Cormorant Garamond',Georgia,serif; font-weight:400; font-size:clamp(34px,5vw,46px); color:#3E3F3F; margin:0; line-height:1.04; letter-spacing:-.01em; }
+  .cs-copia { position:absolute; left:0; top:100%; white-space:nowrap; display:inline-flex; align-items:center; gap:7px; margin-top:5px; line-height:14px; font-size:11px; letter-spacing:.04em; color:#6F6867; }
+  .cs-copia[hidden] { display:none; }
+  .cs-copia i { width:6px; height:6px; border-radius:50%; background:#E9826A; flex-shrink:0; }
+  /* El bento: la misma cuadrícula de React (.bento, .bento-hoy, .bento-alma…) */
+  .cs-bento { display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:128px; gap:12px; grid-auto-flow:dense; }
+  .cs-t { position:relative; overflow:hidden; min-height:0; border-radius:18px; padding:15px; border:1px solid transparent; box-shadow:0 4px 16px rgba(62,63,63,.05); display:flex; flex-direction:column; justify-content:space-between; color:#FAFAFA; }
+  .cs-t.cs-claro { background:#FFFFFF; border-color:#D8D4CE; color:#3E3F3F; }
+  .cs-t > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+  .cs-velo { position:absolute; inset:0; background:linear-gradient(to top, rgba(62,63,63,.66), rgba(62,63,63,.05) 62%); z-index:1; }
+  .cs-arr, .cs-ab { position:relative; z-index:2; }
+  .cs-arr { display:flex; justify-content:space-between; align-items:flex-start; }
+  .cs-ab { margin-top:10px; }
+  .cs-ico { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:rgba(255,255,255,.16); }
+  .cs-claro .cs-ico { background:#F5F3F0; }
+  .cs-ico svg { width:19px; height:19px; stroke:currentColor; stroke-width:1.4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .cs-n { font-size:10.5px; font-weight:600; letter-spacing:.1em; font-variant-numeric:tabular-nums; border-radius:999px; padding:5px 10px; background:rgba(255,255,255,.18); color:#FAFAFA; }
+  .cs-claro .cs-n { background:#F5F3F0; color:#3E3F3F; }
+  .cs-tit { font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:17.5px; line-height:1.05; letter-spacing:-.01em; }
+  .cs-sub { font-size:10.5px; line-height:1.35; margin-top:4px; letter-spacing:.01em; color:rgba(250,250,250,.8); }
+  .cs-claro .cs-sub { color:#6F6867; }
+  .cs-hoy { grid-column:span 2; grid-row:span 2; background:#F5F3F0; }
+  .cs-hoy .cs-tit { font-size:26px; }
+  .cs-hoy .cs-ab { margin-top:0; }
+  .cs-st { display:flex; gap:18px; margin-top:16px; flex-wrap:wrap; }
+  .cs-st small { display:block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:rgba(250,250,250,.7); margin-bottom:4px; font-weight:500; }
+  .cs-st b { display:block; font-family:'Valky','Cormorant Garamond',Georgia,serif; font-weight:400; font-size:18px; color:#F5F3F0; min-height:21px; }
+  .cs-accion { background:#3E3F3F; }
+  .cs-alma { background:#E9826A; color:#FFFFFF; grid-column:span 2; grid-row:span 2; }
+  .cs-alma .cs-ico { background:rgba(255,255,255,.22); }
+  .cs-alma .cs-n { background:#3E3F3F; display:inline-flex; align-items:center; gap:6px; letter-spacing:.06em; }
+  .cs-alma .cs-n::before { content:""; width:6px; height:6px; border-radius:50%; background:#F2755A; }
+  .cs-alma .cs-n.cs-n-esq { width:30px; height:22px; padding:0; background:rgba(255,255,255,.4); animation:cs-brillo 1.4s cubic-bezier(.22,.61,.36,1) infinite; }
+  .cs-alma .cs-n.cs-n-esq::before { display:none; }
+  .cs-n[hidden] { display:none; }
+  .cs-alma .cs-sub { color:#FFFFFF; }
+  .cs-rv { grid-row:span 2; background:#F5F3F0; }
+  .cs-rv .cs-num { margin-top:14px; font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:30px; color:#F5F3F0; line-height:1; min-height:30px; }
+  .cs-tareas { grid-column:span 2; }
+  .cs-grow { grid-column:span 2; }
+  .cs-mi { grid-column:1 / -1; background:#F5F3F0; }
+  .cs-mi.cs-sec { border:1px dashed #D8D4CE; color:#6F6867; }
+  /* La copia va atenuada; sin copia, una raya del esqueleto con su brillo */
+  .cs-c { opacity:.62; }
+  .cs-esq { display:inline-block; width:22px; height:14px; border-radius:7px; background:rgba(250,250,250,.28); vertical-align:middle; animation:cs-brillo 1.4s cubic-bezier(.22,.61,.36,1) infinite; }
+  .cs-claro .cs-esq { background:rgba(62,63,63,.1); }
+  .cs-n .cs-esq { width:16px; height:10px; }
+  .cs-rv .cs-num .cs-esq { width:58px; height:24px; }
+  @keyframes cs-brillo { 0%,100% { opacity:.5; } 50% { opacity:.95; } }
+  @media (max-width:779px){ .cs-hoy { order:-3; } .cs-alma { order:-2; grid-column:span 1; grid-row:span 1; } .cs-accion { order:-2; } .cs-grow { grid-column:span 1; } }
+  @media (min-width:780px){ .cs-wrap { max-width:920px; } .cs-bento { grid-template-columns:repeat(4,1fr); grid-auto-rows:168px; gap:16px; } }
+  @media (prefers-reduced-motion:reduce){ .cs-esq, .cs-alma .cs-n.cs-n-esq { animation:none; } }
 </style>
 <header class="cs-cab"><div><img src="assets/logo-wordmark.png" alt="Spacio AM"><span class="cs-raya" aria-hidden="true"></span><span class="cs-yo" aria-hidden="true"></span></div></header>
 <div class="cs-cuerpo"><div class="cs-luz" aria-hidden="true"></div><div class="cs-pad"><div class="cs-wrap">
-  <div class="cs-sal"><div class="cs-fecha"></div><h1></h1></div>
-  <div id="sa-casc-bento"></div>
+  <div class="cs-sal"><div class="cs-fecha"></div><h1></h1><div class="cs-copia" role="status" hidden><i aria-hidden="true"></i><span></span></div></div>
+  <div class="cs-bento" aria-busy="true">
+    <div class="cs-t cs-hoy"><img src="assets/hub-hoy-v2.jpg" fetchpriority="high" decoding="async" alt="" aria-hidden="true"><span class="cs-velo" aria-hidden="true"></span>
+      <div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 9h18M8 3v4M16 3v4M8 14l3 3 5-6"></path></svg></span></div>
+      <div class="cs-ab"><div class="cs-tit">Hoy</div><div class="cs-sub">Lo que mueve el día en las propiedades.</div>
+        <div class="cs-st"><div><small>Limpiezas</small><b data-c="limp"></b></div><div><small>Mantenim.</small><b data-c="mant"></b></div><div><small>Check-in</small><b data-c="cin"></b></div><div><small>Check-out</small><b data-c="cout"></b></div></div></div></div>
+    <div class="cs-t cs-accion"><div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="cs-n" data-c="accion"></span></div>
+      <div class="cs-ab"><div class="cs-tit">Necesita tu acción</div><div class="cs-sub">Lo pasado de fecha y los próximos 5 días.</div></div></div>
+    <div class="cs-t cs-rv"><img src="assets/hub-reviews-v2.jpg" decoding="async" alt="" aria-hidden="true"><span class="cs-velo" aria-hidden="true"></span>
+      <div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"></path></svg></span></div>
+      <div class="cs-ab"><div class="cs-tit">Reviews</div><div class="cs-sub">Qué agradecen y qué podemos mejorar.</div><div class="cs-num" data-c="rv"></div></div></div>
+    <div class="cs-t cs-claro cs-tareas"><div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="cs-n" data-c="tareas"></span></div>
+      <div class="cs-ab"><div class="cs-tit">Tareas del equipo</div><div class="cs-sub">Operativas, sin proyecto. Asigna y comenta.</div></div></div>
+    <div class="cs-t cs-claro"><div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 9h18M8 3v4M16 3v4"></path></svg></span></div>
+      <div class="cs-ab"><div class="cs-tit">Calendario</div><div class="cs-sub">Las propiedades libres por fecha y zona.</div></div></div>
+    <div class="cs-t cs-alma"><div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></span><span class="cs-n" data-c="alma" hidden></span></div>
+      <div class="cs-ab"><div class="cs-tit">ALMA</div><div class="cs-sub" data-c="almaSub">Cargando conversaciones…</div></div></div>
+    <div class="cs-t cs-claro cs-grow"><div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><span class="cs-n" data-c="grow"></span></div>
+      <div class="cs-ab"><div class="cs-tit">Proyectos Grow</div><div class="cs-sub">Cómo van los que están en marcha.</div></div></div>
+    <div class="cs-t cs-mi"><div class="cs-arr"><span class="cs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="5"></circle><path d="M14.5 10.5a5 5 0 1 1-4 4"></path></svg></span></div>
+      <div class="cs-ab"><div class="cs-tit">mi · Finanzas</div><div class="cs-sub">Cierre del mes y reportes de socios.</div></div></div>
+  </div>
 </div></div></div>
 </div>
+<!-- La lista cerrada de las copias (js/sa-copia.js) va antes del script del cascarón: sus números se leen por SACopia.leer. -->
+<script src="js/sa-copia.js?v=2026-11-28-otonal"></script>
 <script>
 (function () {
   var c = document.getElementById("sa-casc"); if (!c) return;
@@ -56,29 +137,52 @@
     var RE = { alma: 1, hoy: 1, reviews: 1, tareas: 1, accion: 1, calendario: 1, cuenta: 1 };   // las que reanuda index.html (REANUDAR_MIN)
     var otra = u && RE[u.vista] && Date.now() - (u.ts || 0) < 30 * 60000;
     if (!s || !s.email || (s.exp && s.exp <= Date.now()) || (s.rol && s.rol !== "admin" && s.rol !== "admin2") || otra || location.search || location.hash) { quitar(); return; }
-    var n = String(s.nombre || "").trim().split(/\s+/), nombre = n.slice(0, 2).join(" ") || String(s.email).split("@")[0], h = new Date().getHours();
+    var n = String(s.nombre || "").trim().split(/\s+/), nombre = n.slice(0, 2).join(" ") || String(s.email).split("@")[0];
+    var h = +new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Guatemala" }).format(new Date());   // la hora de Guatemala, como el saludo de React
     c.querySelector(".cs-fecha").textContent = new Intl.DateTimeFormat("es-GT", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Guatemala" }).format(new Date());
     c.querySelector("h1").textContent = (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") + ", " + nombre + ".";
     c.querySelector(".cs-yo").textContent = (((n[0] || "")[0] || "") + ((n[1] || "")[0] || "")).toUpperCase() || "SA";
-    /* se muestra junto con la banda (js/hub-bento.js la pinta y lo destapa en el mismo cuadro); si ese archivo no llega, igual sale */
-    c.setAttribute("data-listo", "1");
-    document.addEventListener("DOMContentLoaded", function () { c.hidden = false; });
+    /* mi · Finanzas: con su foto para el administrador principal; para el secundario, el lugar con borde punteado */
+    var mi = c.querySelector(".cs-mi");
+    if (s.rol === "admin2") mi.classList.add("cs-sec");
+    else { var im = document.createElement("img"); im.src = "assets/hub-mi-v2.jpg"; im.loading = "lazy"; im.decoding = "async"; im.alt = ""; im.setAttribute("aria-hidden", "true"); mi.insertBefore(im, mi.firstChild); var ve = document.createElement("span"); ve.className = "cs-velo"; ve.setAttribute("aria-hidden", "true"); mi.insertBefore(ve, im.nextSibling); }
+    /* Los números: la copia de la última vez (solo números, por SACopia) atenuada; sin copia, la raya del esqueleto */
+    var f = window.SACopia ? SACopia.leer("sa_foto:hub:1:inicio:" + String(s.email).toLowerCase()) : null;
+    var dd = f && window.SACopia ? SACopia.inicio(f.datos) || {} : {}, desde = 0;
+    [].forEach.call(c.querySelectorAll("[data-c]"), function (x) {
+      var k = x.getAttribute("data-c"), p = dd[k];
+      if (k === "almaSub") return;
+      if (p) { x.textContent = p.v; x.className += " cs-c"; desde = desde ? Math.min(desde, p.t) : p.t; }
+      else if (k !== "alma") { var e = document.createElement("i"); e.className = "cs-esq"; e.setAttribute("aria-hidden", "true"); x.appendChild(e); }
+    });
+    var na = dd.alma ? +dd.alma.v : 0;
+    if (dd.alma) c.querySelector('[data-c="almaSub"]').textContent = na === 1 ? "1 necesita atención" : na ? na + " necesitan atención" : "Asistente virtual · todo en orden";
+    var ba = c.querySelector('[data-c="alma"]');
+    if (na > 0) ba.hidden = false;
+    else if (!dd.alma) { ba.className += " cs-n-esq"; ba.setAttribute("aria-hidden", "true"); ba.hidden = false; }   // sin copia: la raya, como React mientras carga
+    if (desde) {
+      var mn = Math.round((Date.now() - desde) / 60000), cp = c.querySelector(".cs-copia");
+      cp.lastChild.textContent = "Lo de hace " + (mn < 1 ? "un momento" : mn < 60 ? mn + " min" : Math.round(mn / 60) + " h") + " · actualizando…";
+      cp.hidden = false;
+    }
+    c.hidden = false;   // sale ya, con su bento: no espera a que termine de leerse la página
   } catch (e) { quitar(); return; }
-  /* Se va en cuanto React dibuja algo (el inicio u otra pantalla). El saludo de React no vuelve a entrar con su animación. */
+  /* Se va en cuanto React dibuja algo (el inicio u otra pantalla). El saludo y las tarjetas de React no vuelven a entrar:
+     sa-casc-fin se queda mientras ese inicio esté a la vista (quitarla antes, con un reloj, volvía a correr su entrada a
+     los 2 s y el bento parpadeaba) y se va al salir de él, para que la próxima vuelta al inicio sí tenga su entrada. */
   var mo = new MutationObserver(function () {
     var r = document.getElementById("dc-root");
     if (!r || !r.firstElementChild || r.querySelector('[aria-label="Cargando tus datos"]')) return;
     mo.disconnect(); quitar();
-    var html = document.documentElement; html.classList.add("sa-casc-fin"); setTimeout(function () { html.classList.remove("sa-casc-fin"); }, 2000);
+    var html = document.documentElement; html.classList.add("sa-casc-fin");
+    var vigia = setInterval(function () { if (!r.querySelector(".bento")) { html.classList.remove("sa-casc-fin"); clearInterval(vigia); } }, 400);
   });
   mo.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
-<!-- La banda «Tu día» (js/hub-bento.js) se pinta ya en el cascarón y pide sus datos en ese momento: el cliente del Apps
-     Script (js/alma-client.js, sin dependencias al cargar) y ella van aquí, antes de la plantilla (x-dc), no al final. -->
+<!-- El cliente del Apps Script (js/alma-client.js, sin dependencias al cargar) va antes de la plantilla (x-dc): el inicio
+     pide sus datos apenas React arranca. -->
 <script src="js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
-<script src="js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="js/hub-bento.js?v=2026-11-27-seguridad"></script>
 <x-dc>
 <helmet>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -133,8 +237,9 @@
   /* Movimiento con sentido (ds/movimiento.md). 5 · la píldora viaja: cuando ya está puesta, la pestaña elegida no pinta su fondo. */
   [data-pildora] > [role="tab"] { position:relative; z-index:1; }
   /* El cascarón del inicio (#sa-casc) ya mostró el saludo: al cambiarlo por el de React no vuelve a entrar (ni parpadea). La línea
-     «Lo de hace… · actualizando…» va debajo del saludo sin ocupar lugar: al irse no mueve la banda «Tu día». */
-  html.sa-casc-fin .hub-saludo{ animation:none !important; }
+     «Lo de hace… · actualizando…» va debajo del saludo sin ocupar lugar: al irse no mueve el bento. Las tarjetas del bento
+     tampoco vuelven a entrar: el cascarón ya las dibujó en su lugar. */
+  html.sa-casc-fin .hub-saludo, html.sa-casc-fin .bento > *{ animation:none !important; }
   [data-pildora="lista"] > [role="tab"] { background:transparent !important; box-shadow:none !important; }
   /* 3 · el menú «Más» crece desde su botón (34 px, alineado a la derecha, 6 px arriba del menú) */
   .sa-mas-menu { --origen: calc(100% - 17px) -23px; }
@@ -625,8 +730,8 @@
         </div>
       </div>
 
-      <!-- Bento del inicio (#898): el reposo del Bento vivo de Alma, con vidrio líquido sobre el atardecer, y la Pantalla de reposo (js/hub-bento.js) -->
-      <div id="hub-bento"></div>
+      <!-- El inicio muestra UNA pantalla: el bento de siempre («otoñal»). La banda «Tu día» (js/hub-bento.js) no se monta aquí
+           (Juan, 28-nov-2026); la prueba 5 de .github/inicio-instantaneo.js falla si vuelve. -->
       <div class="bento">
         <button class="sp-tile bento-hoy" onClick="{{ verHoy }}" style="grid-column:span 2; grid-row:span 2; min-height:0; background:#F5F3F0; border:1px solid transparent; border-radius:18px; padding:15px; position:relative; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; text-align:left; box-shadow:0 4px 16px rgba(62,63,63,.05); min-height:0; color:#FAFAFA">
       <img src="assets/hub-hoy-v2.jpg" fetchpriority="high" decoding="async" alt="" aria-hidden="true" class="sp-img" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0">
@@ -641,7 +746,7 @@
           <sc-for list="{{ hoyStats }}" as="s" hint-placeholder-count="4">
             <div>
               <div style="font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:rgba(250,250,250,.7); margin-bottom:4px; font-weight:500">{{ s.etiqueta }}</div>
-              <div style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:18px; color:#F5F3F0">{{ s.valor }}</div>
+              <div style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:18px; color:#F5F3F0; opacity: {{ s.op }}">{{ s.valor }}</div>
             </div>
           </sc-for>
         </div>
@@ -655,7 +760,7 @@
         <button class="sp-tile bento-accion" onClick="{{ verAccion }}" style="background:#3E3F3F; border:1px solid transparent; border-radius:18px; padding:15px; position:relative; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; text-align:left; box-shadow:0 4px 16px rgba(62,63,63,.05); min-height:0; color:#FAFAFA">
       <div style="position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-start">
         <span style="width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:rgba(255,255,255,.16)"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="clock" size="19" color="#FAFAFA" hint-size="19px,19px"></x-import></span>
-        <span style="font-size:10.5px; font-weight:600; letter-spacing:.1em; font-variant-numeric:tabular-nums; border-radius:999px; padding:5px 10px; background:rgba(255,255,255,.18); color:#FAFAFA">{{ accionTotal }}</span>
+        <span style="font-size:10.5px; font-weight:600; letter-spacing:.1em; font-variant-numeric:tabular-nums; border-radius:999px; padding:5px 10px; background:rgba(255,255,255,.18); color:#FAFAFA; opacity: {{ opAccion }}">{{ accionTotal }}</span>
       </div>
       <div style="position:relative; z-index:2; margin-top:10px">
         <div style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:17.5px; line-height:1.05; letter-spacing:-.01em; color:#FAFAFA">Necesita tu acción</div>
@@ -674,14 +779,14 @@
       <div style="position:relative; z-index:2; margin-top:10px">
         <div style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:17.5px; line-height:1.05; letter-spacing:-.01em; color:#FAFAFA">Reviews</div>
         <div style="font-size:10.5px; color:rgba(250,250,250,.8); line-height:1.35; margin-top:4px; letter-spacing:.01em">Qué agradecen y qué podemos mejorar.</div>
-        <div style="margin-top:14px; font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:30px; color:#F5F3F0; line-height:1">{{ reviewPromedioGlobal }}</div>
+        <div style="margin-top:14px; font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:30px; color:#F5F3F0; line-height:1; opacity: {{ opRv }}">{{ reviewPromedioGlobal }}</div>
       </div>
         </button>
 
         <button class="sp-tile" onClick="{{ verTareas }}" style="grid-column:span 2; background:#FFFFFF; border:1px solid #D8D4CE; border-radius:18px; padding:15px; position:relative; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; text-align:left; box-shadow:0 4px 16px rgba(62,63,63,.05); min-height:0; color:#3E3F3F">
       <div style="position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-start">
         <span style="width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:#F5F3F0"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="check" size="19" color="#3E3F3F" hint-size="19px,19px"></x-import></span>
-        <span style="font-size:10.5px; font-weight:600; letter-spacing:.1em; font-variant-numeric:tabular-nums; border-radius:999px; padding:5px 10px; background:#F5F3F0; color:#3E3F3F">{{ tareasAbiertas }}</span>
+        <span style="font-size:10.5px; font-weight:600; letter-spacing:.1em; font-variant-numeric:tabular-nums; border-radius:999px; padding:5px 10px; background:#F5F3F0; color:#3E3F3F; opacity: {{ opTareas }}">{{ tareasAbiertas }}</span>
       </div>
       <div style="position:relative; z-index:2; margin-top:10px">
         <div style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:17.5px; line-height:1.05; letter-spacing:-.01em; color:#3E3F3F">Tareas del equipo</div>
@@ -704,12 +809,12 @@
           <div class="alma-mini" style="flex:1; flex-direction:column; justify-content:space-between; min-height:0">
             <div style="display:flex; justify-content:space-between; align-items:flex-start">
               <span style="width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:rgba(255,255,255,.22)"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="mail" size="19" color="#FFFFFF" hint-size="19px,19px"></x-import></span>
-              <sc-if value="{{ almaPushHay }}" hint-placeholder-val="{{ false }}">
-                <span style="display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:5px 10px; background:#3E3F3F; color:#FAFAFA; font-size:10.5px; font-weight:600; letter-spacing:.06em; font-variant-numeric:tabular-nums">
-                  <span aria-hidden="true" style="position:relative; width:6px; height:6px; display:block"><span class="sa-breathe" style="position:absolute; inset:0; border-radius:50%; background:#F2755A"></span><span style="position:absolute; inset:0; border-radius:50%; background:#F2755A"></span></span>{{ almaPushN }}
+              <sc-if value="{{ almaMiniHay }}" hint-placeholder-val="{{ false }}">
+                <span style="display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:5px 10px; background:#3E3F3F; color:#FAFAFA; font-size:10.5px; font-weight:600; letter-spacing:.06em; font-variant-numeric:tabular-nums; opacity: {{ opAlma }}">
+                  <span aria-hidden="true" style="position:relative; width:6px; height:6px; display:block"><span class="sa-breathe" style="position:absolute; inset:0; border-radius:50%; background:#F2755A"></span><span style="position:absolute; inset:0; border-radius:50%; background:#F2755A"></span></span>{{ almaMiniN }}
                 </span>
               </sc-if>
-              <sc-if value="{{ almaCargandoT }}" hint-placeholder-val="{{ true }}"><span class="sa-skel" aria-hidden="true" style="width:30px; height:22px; border-radius:999px; background:rgba(255,255,255,.4)"></span></sc-if>
+              <sc-if value="{{ almaMiniSkel }}" hint-placeholder-val="{{ true }}"><span class="sa-skel" aria-hidden="true" style="width:30px; height:22px; border-radius:999px; background:rgba(255,255,255,.4)"></span></sc-if>
             </div>
             <div>
               <div style="font-family:'Valky','Cormorant Garamond',Georgia,serif; font-size:17.5px; line-height:1.05; letter-spacing:-.01em; color:#FFFFFF">ALMA</div>
@@ -6670,21 +6775,25 @@ class Component extends DCLogic {
     };
   }
   /* ── Lo último que viste, primero (ds/velocidad.md, regla 8) ──
-     La «foto» del inicio: solo los números de las tarjetas (Necesita tu acción, Tareas, Reviews) y los de Hoy (limpiezas,
-     técnicos, check-in, check-out). Nada de huéspedes, llaves ni montos. Por persona y versión, vence a las 24 h y se borra
-     al cerrar sesión. Mientras se ve la copia la pantalla dice «actualizando…»; ningún botón decide con ella. */
+     La «foto» del inicio: solo los números del bento (Hoy: limpiezas, mantenimiento, check-in, check-out; Necesita tu acción,
+     ALMA, Reviews, Proyectos Grow y Tareas del equipo). Pasa por la lista cerrada de js/sa-copia.js (SACopia.inicio: lo que
+     no es un número no se guarda) y el cascarón la pinta antes de React. Nada de huéspedes, llaves ni montos. Por persona y
+     versión, vence a las 24 h y se borra al cerrar sesión. Mientras se ve la copia, el número va atenuado y el saludo dice
+     «actualizando…»; ningún botón decide con ella (cada tarjeta solo abre su pantalla, que trae lo fresco). */
   FOTO_V = "sa_foto:hub:1:";
   fotoClave(que) { var s = (window.SA && SA.session && SA.session()) || {}, e = String(s.email || "").toLowerCase(); return e ? this.FOTO_V + que + ":" + e : ""; }
-  fotoLeer(que) { try { var k = this.fotoClave(que), f = k && JSON.parse(localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < 864e5 && f.datos ? f : null; } catch (e) { return null; } }
-  fotoGuardar(que, datos) { try { var k = this.fotoClave(que); if (k) localStorage.setItem(k, JSON.stringify({ t: Date.now(), datos: datos })); } catch (e) {} }
+  fotoLeer(que) { var k = this.fotoClave(que); return k && window.SACopia ? SACopia.leer(k) : null; }
+  fotoGuardar(que, datos) { var k = this.fotoClave(que); if (k && window.SACopia) SACopia.guardar(k, que, datos); }
   fotoBorrar() { this._fotoIni = null; this._fotoMia = null; try { SASesion.borrarCopias(); } catch (e) {} }   // las del Hub y las de Alma (js/sa-sesion.js)
   /* Un número de la foto: el fresco en cuanto llega del servidor (y se guarda para la próxima vez); mientras no, el de la foto. */
   deFoto(k, fresco, v) {
     if (fresco) { (this._fotoSale = this._fotoSale || {})[k] = v; return v; }
     var p = ((this._fotoIni || {}).datos || {})[k];
-    if (p && p.t && Date.now() - p.t < 864e5 && p.v != null) { this._copiaDesde = Math.min(this._copiaDesde || Infinity, p.t); return p.v; }
+    if (p && p.t && Date.now() - p.t < 864e5 && p.v != null) { this._copiaDesde = Math.min(this._copiaDesde || Infinity, p.t); (this._deCopia = this._deCopia || {})[k] = 1; return p.v; }
     return v;
   }
+  /* La opacidad de un número del bento: atenuado mientras sale de la copia (la misma del cascarón). */
+  opFoto(k) { return this._deCopia && this._deCopia[k] ? ".62" : "1"; }
   /* Hora de una celda de la hoja (log, resueltas) en milisegundos, o 0. La hoja la entrega como texto de Guatemala en
      varias formas: «2026-11-27 05:37», «2026-11-27 5:37:00» o «27/11/2026 5:37:00». Guardia 27-nov-2026: Safari (el
      iPhone y la app) no entiende «2026-11-27 5:37» con Date.parse; la conversación quedaba con hora 0, fuera de «Ver
@@ -9343,11 +9452,16 @@ class Component extends DCLogic {
       almaTileSub: !st.alma ? "Asistente virtual." : !ctrlO.TOGGLE ? "No se pudo leer ALMA_CONTROL." : ctrlO.TOGGLE !== "ON" ? "Apagada. Toca para encenderla." : vivos.length ? vivos.length + (vivos.length === 1 ? " conversación en curso." : " conversaciones en curso.") : "En silencio. Nada en cola.",
       ...(function () {
         var pend = convCargando ? [] : resLineas.filter(function (l) { return l.atn; }), n = convCargando ? 0 : nAtn;
+        /* La tarjeta chica (teléfono): mientras cargan las conversaciones, el número de la última vez, atenuado. */
+        self._almaCargando = convCargando;
+        var nm = salud.nivel === "caida" ? null : +self.deFoto("alma", !convCargando, convCargando ? null : String(n));
+        var nMini = isNaN(nm) || nm === null ? 0 : nm, miniCopia = convCargando && !!(self._deCopia && self._deCopia.alma);
         return {
+          almaMiniHay: (!convCargando || miniCopia) && nMini > 0, almaMiniSkel: convCargando && !miniCopia, almaMiniN: String(nMini),
           almaPush: pend.slice(0, 3).map(function (l) { return { quien: l.quien, hace: l.hace, linea: l.titulo, hayFoto: l.hayFoto, foto: l.foto, noFoto: l.noFoto, iniciales: l.iniciales, dot: l.pr === 0 ? "#C0392B" : l.pr < 1 ? "#E9826A" : "#F2755A", ir: function (e) { if (e && e.stopPropagation) e.stopPropagation(); self.irAConv(l.gk); } }; }),
           almaPushHay: !convCargando && n > 0, almaPushVacio: !convCargando && !n, almaCargandoT: convCargando,
           almaSkel: [{ d: "0s", w1: "46%", w2: "72%" }, { d: ".15s", w1: "38%", w2: "64%" }, { d: ".3s", w1: "52%", w2: "58%" }],
-          almaMiniSub: salud.nivel === "caida" ? "⚠ " + salud.txt : convCargando ? "Cargando conversaciones…" : n ? (n === 1 ? "1 necesita atención" : n + " necesitan atención") : "Asistente virtual · todo en orden", almaPushN: String(n), almaPushHayMas: n > 3, almaPushMas: "+" + (n - 3) + " más en ALMA",
+          almaMiniSub: salud.nivel === "caida" ? "⚠ " + salud.txt : miniCopia ? (nMini === 1 ? "1 necesita atención" : nMini ? nMini + " necesitan atención" : "Asistente virtual · todo en orden") : convCargando ? "Cargando conversaciones…" : n ? (n === 1 ? "1 necesita atención" : n + " necesitan atención") : "Asistente virtual · todo en orden", almaPushN: String(n), almaPushHayMas: n > 3, almaPushMas: "+" + (n - 3) + " más en ALMA",
           almaPushSub: convCargando ? "Cargando conversaciones…" : n ? (n === 1 ? "1 conversación necesita atención" : n + " conversaciones necesitan atención") : "Asistente virtual"
         };
       })(),
@@ -9839,7 +9953,7 @@ class Component extends DCLogic {
 
   renderVals() {
     var self = this, st = this.state, rol = this.rol();
-    this._copiaDesde = 0; this._fotoSale = null;   /* la foto del inicio: qué números salen de la copia en este pintado */
+    this._copiaDesde = 0; this._fotoSale = null; this._deCopia = null;   /* la foto del inicio: qué números salen de la copia en este pintado */
     var fr = this._fr || {};
     var esPrincipal = rol === "admin";
     var ir = function (u) { return function () { if (/^https:\/\/(epi|hola|mi|grow)\.spacioam\.com/i.test(u) && self.appDentro()) { self.abrirApp(u); return; } if (window.SANav && SANav.ir) SANav.ir(self.conSesion(u)); else location.href = self.conSesion(u); }; };
@@ -10368,18 +10482,19 @@ class Component extends DCLogic {
       stats: stats,
       /* La tarjeta Hoy del inicio: los mismos números de la pantalla Hoy (Epi). Mientras no llegan, «—». */
       ...(function () {
-        var dia = self.hoyDia(), n = function (x) { return dia.listo ? String(x) : "—"; }, H = st.hoy || {};
+        var dia = self.hoyDia(), fresco = dia.listo && !dia.deCopia, H = st.hoy || {};
+        var n = function (k, etiqueta, x) { var v = self.deFoto(k, fresco, dia.listo ? String(x) : "—"); return { etiqueta: etiqueta, valor: v, op: self.opFoto(k) }; };
         return {
           hoyStats: [
-            { etiqueta: "Limpiezas", valor: n(dia.hoySch.filter(dia.esLimp).length) },
-            { etiqueta: "Mantenim.", valor: n(dia.hoySch.filter(dia.esMant).length) },
-            { etiqueta: "Check-in", valor: n(Object.keys(dia.entran).length) },
-            { etiqueta: "Check-out", valor: n(dia.salen.length) }
+            n("limp", "Limpiezas", dia.hoySch.filter(dia.esLimp).length),
+            n("mant", "Mantenim.", dia.hoySch.filter(dia.esMant).length),
+            n("cin", "Check-in", Object.keys(dia.entran).length),
+            n("cout", "Check-out", dia.salen.length)
           ],
-          hoyStatsCopia: dia.deCopia, hoyStatsCopiaTxt: dia.deCopia ? (H.cargando ? "Lo guardado · actualizando…" : "Lo guardado · no se pudo actualizar") : ""
+          hoyStatsCopia: dia.deCopia && !["limp", "mant", "cin", "cout"].some(function (k) { return self._deCopia && self._deCopia[k]; }), hoyStatsCopiaTxt: dia.deCopia ? (H.cargando ? "Lo guardado · actualizando…" : "Lo guardado · no se pudo actualizar") : ""
         };
       })(),
-      proyectosActivos: String(this.PROYECTOS.length),
+      proyectosActivos: this.deFoto("grow", true, String(this.PROYECTOS.length)),
       appsDock: this.APPS_DOCK.map(function (ap) {
         var an = (st.appNotis || {})[ap.k], n = typeof an === "number" ? an : 0;
         var cortos = { hola: "Hola", epi: "EPI", grow: "Grow", mi: "Mi", docs: "Docs" };
@@ -10508,7 +10623,8 @@ class Component extends DCLogic {
       })()),
       /* Va después de las tarjetas: dice en pantalla que lo de arriba es la copia, hasta que llega lo fresco. */
       hayCopia: !!this._copiaDesde,
-      copiaTxt: this._copiaDesde ? "Lo de " + this.haceTxt(this._copiaDesde) + (["cfg", "roster", "acc", "rv", "hist"].some(function (k) { return !fr[k]; }) ? " · actualizando…" : " · no se pudo actualizar") : "",
+      copiaTxt: this._copiaDesde ? "Lo de " + this.haceTxt(this._copiaDesde) + (["cfg", "roster", "acc", "rv", "hist"].some(function (k) { return !fr[k]; }) || this._almaCargando ? " · actualizando…" : " · no se pudo actualizar") : "",
+      opAccion: this.opFoto("accion"), opTareas: this.opFoto("tareas"), opRv: this.opFoto("rv"), opAlma: this.opFoto("alma"),
       reviewConteoGlobal: todas12.length + " reviews · 6 propiedades",
       reviewDestacados: this.temas(todas12, "pos").slice(0, 3).map(function (t) {
         return { tema: t.tema, menciones: String(t.menciones), color: "#3d6b52" };

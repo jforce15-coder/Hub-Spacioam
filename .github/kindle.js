@@ -408,7 +408,7 @@ function entrada(o) {
   delete c.cache['kdl_min_' + minuto]; delete c.cache['kdl_min_' + (minuto + 1)];
   /* 7h · Las pantallas de cada Kindle */
   const id1 = ap1.dispositivo.id;
-  ok(ap1.dispositivo.pantallas.join() === 'alma,mi,hola,todo', '7 · por defecto, un Kindle ve todas las pantallas');
+  ok(ap1.dispositivo.pantallas.join() === 'alma,mi,hola,todo,musica', '7 · por defecto, un Kindle ve todas las pantallas');
   ok(hub(c, 'kindlePantallasApi_', { email: 'ana@prueba.test' }, { id: id1, pantallas: ['alma'] }).ok === false && hub(c, 'kindlePantallasApi_', null, { id: id1, pantallas: ['alma'] }).ok === false, '7 · elegir pantallas: solo el principal con su sesión');
   ok(hub(c, 'kindlePantallasApi_', JS, { id: id1, pantallas: [] }).ok === false && hub(c, 'kindlePantallasApi_', JS, { id: id1, pantallas: ['otra'] }).ok === false, '7 · queda al menos una pantalla (y solo de las que existen)');
   const sinMi = hub(c, 'kindlePantallasApi_', JS, { id: id1, pantallas: ['todo', 'alma', 'hola'] });

@@ -18,7 +18,9 @@
    El boleto sale de OTRA fuente que la llave: la huella SHA-256 de la llave (o de la parte de este Kindle mientras se
    empareja), un contador y la hora. Nunca de azar() ni de Math.random: quien vea un boleto no aprende nada del azar.
    ?nuevo=1 y ?olvidar=1 con una llave guardada preguntan antes de borrarla (un enlace no puede dejar al Kindle sin llave).
-   La dirección de esta página solo trae qué pantalla ver (?ver=alma&p=2), nunca un secreto. */
+   La dirección de esta página solo trae qué pantalla ver (?ver=alma&p=2), nunca un secreto. Los botones de Música traen
+   además m (el control), i (el número) y t (el boleto de botones de un solo uso que armó el Hub): después de mandarlos, la
+   dirección vuelve a ?ver=musica para que «atrás» o volver a abrir la página no repita el toque. */
 (function () {
   var CLAVE = 'kindle_llave', FORMATO = /^kdl_[a-f0-9]{64}$/, HUB = document.getElementById('k-form').action;
   var INTENTOS = 8, ESPERA_MS = 1500, boleto = '', intento = 0, scriptVivo = null, pendiente = '', contador = 0;
@@ -165,10 +167,13 @@
     poner('f-llave', op === 'ver' ? base : ''); poner('f-parte', op === 'pedir' ? base : ''); poner('f-azar', op === 'pedir' ? fuenteAzar() : '');
     poner('f-boleto', boleto);
     poner('f-ver', q('ver') || 'menu'); poner('f-p', q('p')); poner('f-fresco', q('fresco')); poner('f-ya', q('ya'));
+    poner('f-m', q('m')); poner('f-i', q('i')); poner('f-t', q('t'));
     poner('f-alto', window.innerHeight || document.documentElement.clientHeight || 1024);
     poner('f-ancho', window.innerWidth || document.documentElement.clientWidth || 758);
     poner('f-equipo', String(navigator.userAgent || '').slice(0, 200));
     limpiarDireccion();
+    /* Que «atrás» no repita un botón de Música. */
+    try { if (window.history && history.replaceState && q('m')) history.replaceState(null, '', './?ver=musica'); } catch (e) {}
     $('k-form').submit();
     recoger();
   }

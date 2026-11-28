@@ -40,7 +40,10 @@
      totales del último mes cerrado (nada por socio ni por propiedad).
    · Los datos de cada pantalla quedan 60 s en la caché (después de revisar la llave, nunca antes); «Actualizar» pide
      fresco, como mucho cada 20 s. Sin internet: todo sale de las hojas y de la caché del Hub.
-   Check: .github/kindle.js. */
+   · Música (kindlemusica.js): el Kindle como control remoto del Spotify de Juan. Es la única pantalla que hace algo
+     (pausa, sigue, salta, cambia de dispositivo o empieza una playlist), solo con botones que el Hub armó para ese Kindle
+     (boleto de botones de un solo uso) y solo si el Kindle lo aprobó el administrador principal.
+   Check: .github/kindle.js y .github/kindle-musica.js. */
 
 var KDL_CODIGO_S_ = 600;              // el código de 6 dígitos vale 10 min
 var KDL_VENCE_DIAS_ = 90;             // la llave del dispositivo vence a los 90 días (se empareja otra vez)
@@ -50,9 +53,9 @@ var KDL_RES_S_ = 60, KDL_FRESCO_S_ = 20, KDL_ULTIMO_MIN_ = 15;
 var KDL_BOLETO_S_ = 120;             // la pantalla espera su boleto 2 min, y se entrega una sola vez
 var KDL_POR_MIN_ = 60;                // formularios por minuto (todos los Kindle juntos); los de más no arman nada
 var KDL_PROP_ = 'KINDLE_DISPOSITIVOS', KDL_PROP_ULT_ = 'KINDLE_ULTIMO';
-var KDL_PANTALLAS_ = ['alma', 'mi', 'hola', 'todo'];
+var KDL_PANTALLAS_ = ['alma', 'mi', 'hola', 'todo', 'musica'];
 var KDL_INICIO_ = 'https://hub.spacioam.com/kindle/';
-var KDL_NOMBRES_ = { menu: 'Pantallas', alma: 'Alma', mi: 'Mi', hola: 'Hola', todo: 'Todo' };
+var KDL_NOMBRES_ = { menu: 'Pantallas', alma: 'Alma', mi: 'Mi', hola: 'Hola', todo: 'Todo', musica: 'Música' };
 var KDL_AVISOS_ = ['no', 'revocado', 'vencido', 'codigo', 'muchos', 'fallo', 'error'];   // los textos están en kindle/kindle.js
 var KDL_ESFERAS_FUERA_ = ['health', 'relaciones'];   // nunca en la pantalla Alma (quedan solo en la app)
 /* Montos en un texto libre: «$350», «US$ 20», «Q 1,200», «Q.500», «USD 80», «1.200 quetzales». */
@@ -222,7 +225,7 @@ function kindleBoleto_(q) {
 }
 /* El cuerpo del formulario → solo los campos que se usan, como texto corto. */
 function kdlCampos_(cuerpo) {
-  var o = {}, nombres = ['op', 'llave', 'parte', 'azar', 'boleto', 'ver', 'p', 'fresco', 'ya', 'alto', 'ancho', 'equipo'];
+  var o = {}, nombres = ['op', 'llave', 'parte', 'azar', 'boleto', 'ver', 'p', 'fresco', 'ya', 'alto', 'ancho', 'equipo', 'm', 'i', 't'];
   String(cuerpo || '').split('&').forEach(function (par) {
     var i = par.indexOf('='), k = i < 0 ? par : par.slice(0, i), v = i < 0 ? '' : par.slice(i + 1);
     try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return; }
@@ -312,7 +315,7 @@ function kdlEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').r
 /* La dirección de vuelta a hub.spacioam.com/kindle: solo estos nombres y valores cortos. La llave nunca puede ir aquí. */
 function kdlUrl_(o) {
   var q = []; o = o || {};
-  ['ver', 'p', 'fresco', 'ya', 'nuevo', 'olvidar'].forEach(function (k) { var v = String(o[k] == null ? '' : o[k]); if (/^[a-z0-9]{1,8}$/.test(v)) q.push(k + '=' + v); });
+  ['ver', 'p', 'fresco', 'ya', 'nuevo', 'olvidar', 'm', 'i', 't'].forEach(function (k) { var v = String(o[k] == null ? '' : o[k]); if (/^[a-z0-9]{1,8}$/.test(v)) q.push(k + '=' + v); });
   return KDL_INICIO_ + (q.length ? '?' + q.join('&') : '');
 }
 /* Medidas según la pantalla que mandó el Kindle (758 × 1024 en el Paperwhite 2; nunca se rompe en 10"). */
@@ -349,8 +352,10 @@ function kdlCss_(m) {
     + '.pie a{display:block;height:' + (m.pie - Math.round(f * 0.4) - 6) + 'px;line-height:' + (m.pie - Math.round(f * 0.4) - 6) + 'px;min-width:60px;border:2px solid #000;font-size:' + Math.round(f * 0.9) + 'px;white-space:nowrap;padding:0 ' + Math.round(f * 0.3) + 'px}'
     + '.pie .flecha{font-size:' + Math.round(f * 1.4) + 'px}.pie .pg{font-size:' + Math.round(f * 0.75) + 'px;color:#555;white-space:nowrap}';
 }
-/* Una fila: { tipo: sec | fila | vacio | aviso, a, s (debajo), b (a la derecha), hora, n (número grande), ir (pantalla) }. */
+/* Una fila: { tipo: sec | fila | vacio | aviso | html, a, s (debajo), b (a la derecha), hora, n (número grande), ir (pantalla),
+   url (un enlace ya armado con kdlUrl_), html (ya escapado, con su alto en filas: lo arma kindlemusica.js) }. */
 function kdlFilaHtml_(x) {
+  if (x.tipo === 'html') return x.html;
   if (x.tipo === 'sec') return '<div class="sec">' + kdlEsc_(x.a) + '</div>';
   if (x.tipo === 'vacio') return '<div class="vac">' + kdlEsc_(x.a) + '</div>';
   if (x.tipo === 'aviso') return '<div class="av"><table style="width:100%;height:100%"><tr><td>' + kdlEsc_(x.a) + '</td></tr></table></div>';
@@ -359,9 +364,9 @@ function kdlFilaHtml_(x) {
   tds += '<td><div class="a">' + kdlEsc_(x.a) + '</div>' + (x.s ? '<span class="s">' + kdlEsc_(x.s) + '</span>' : '') + '</td>';
   if (x.n != null && x.n !== '') tds += '<td class="n" style="width:34%">' + kdlEsc_(x.n) + '</td>';
   else if (x.b) tds += '<td class="b" style="width:38%">' + kdlEsc_(x.b) + '</td>';
-  if (x.ir) tds += '<td class="fl" style="width:8%">&#8250;</td>';
-  var t = '<table><tr>' + tds + '</tr></table>';
-  return x.ir ? '<a class="f" href="' + kdlEsc_(kdlUrl_({ ver: x.ir })) + '">' + t + '</a>' : '<div class="f">' + t + '</div>';
+  if (x.ir || x.url) tds += '<td class="fl" style="width:8%">&#8250;</td>';
+  var t = '<table><tr>' + tds + '</tr></table>', href = x.ir ? kdlUrl_({ ver: x.ir }) : x.url;
+  return href ? '<a class="f" href="' + kdlEsc_(href) + '">' + t + '</a>' : '<div class="f">' + t + '</div>';
 }
 /* La pantalla completa (su CSS, la cabecera, las filas y el pie), lista para ponerla en la entrada. o: { titulo, hora, filas | html, pie: { volver, ver (para ‹ › y Actualizar) } }. Las filas se
    reparten en páginas que caben sin scroll; un título de sección nunca queda solo al final de una página. */
@@ -395,7 +400,7 @@ function kdlDoc_(c, o) {
     + '<div class="pie"><table><tr>' + celdas + '</tr></table></div>';
 }
 /* Lo que se ve con la llave viva: el menú o una pantalla, solo de las que ese Kindle tiene (kdlSusPantallas_). */
-var KDL_MENU_ = { alma: 'Pendientes y conversaciones', mi: 'Los totales del mes', hola: 'Llegadas y salidas', todo: 'Un número por app' };
+var KDL_MENU_ = { alma: 'Pendientes y conversaciones', mi: 'Los totales del mes', hola: 'Llegadas y salidas', todo: 'Un número por app', musica: 'Lo que suena en tu Spotify' };
 function kdlVer_(c, disp) {
   var v = String(c.ver || 'menu'), ve = kdlSusPantallas_(disp);
   if (v === 'menu' || ve.indexOf(v) < 0) {
@@ -403,6 +408,7 @@ function kdlVer_(c, disp) {
     var olvidar = '<div style="margin-top:' + kdlMedidas_(c).f + 'px"><a class="btn" href="' + kdlEsc_(kdlUrl_({ olvidar: 1 })) + '">Olvidar este Kindle</a></div>';
     return kdlDoc_(c, { titulo: 'Pantallas', html: filas.map(kdlFilaHtml_).join('') + olvidar, pie: {} });
   }
+  if (v === 'musica') return kdlMusica_(c, disp);   // kindlemusica.js
   var r = kdlDatos_(v, c.fresco === '1'), d = r.datos || {}, filasV = r.nota ? [{ tipo: 'aviso', a: r.nota }] : [];
   filasV = filasV.concat(v === 'alma' ? kdlFilasAlma_(d) : v === 'hola' ? kdlFilasHola_(d) : v === 'mi' ? kdlFilasMi_(d) : kdlFilasTodo_(d, ve));
   return kdlDoc_(c, { titulo: KDL_NOMBRES_[v], hora: r.hecho ? 'Actualizado ' + r.hecho : '', filas: filasV, pie: { volver: true, ver: v } });

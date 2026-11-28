@@ -14,8 +14,11 @@
       de js/sa-copia.js): nunca el título de la agenda, de un pendiente que no es PR (Alma, Claude, el registro de
       proyectos), un aviso, una conversación ni otro campo; va en sa_foto:hub:<versión>:<correo>:bento, vence a las 24 h y
       la de otra persona se borra;
-   5. index.html: el cascarón está fuera de la plantilla (x-dc) y antes de ella van js/alma-client.js y js/hub-bento.js
-      (sin defer); la banda no entra con animación; el encabezado tiene alto fijo;
+   5. index.html muestra UNA pantalla (Juan, 28-nov-2026: «el Hub está mostrando 2 pantallas… la otoñal es la única que
+      permanece»): no carga js/hub-bento.js ni monta la banda «Tu día» (que queda apagada detrás de HubBento.montarBanda);
+      el cascarón está fuera de la plantilla (x-dc), dibuja la forma del bento otoñal con la misma cuadrícula de React,
+      pinta sus números de la copia (SACopia, solo números) atenuados o una raya, y nada en él es botón; el encabezado
+      tiene alto fijo y las tarjetas de React no vuelven a entrar al quitarse el cascarón;
    6. alma/inicio.html pide las tres cosas en «inicio» y nunca dos pedidos iguales a la vez; el Apps Script tiene la
       acción y la cuenta como lectura;
    7. la copia de la app de Alma (sa_foto:alma:*) pasa por la MISMA lista cerrada (js/sa-copia.js): ni títulos de
@@ -88,10 +91,10 @@ function almacen(inicial) {
   return s;
 }
 const SES = Buffer.from(JSON.stringify({ email: 'juan@ejemplo.com', nombre: 'Juan Prueba', rol: 'admin', exp: Date.now() + 864e5 })).toString('base64');
-/* Carga hub-bento.js con un cascarón (#sa-casc-bento) y un ALMA de mentira. */
-function abrir({ alma, conAlma = true, ls, sinCascaron } = {}) {
+/* Carga hub-bento.js con un ALMA de mentira y monta la banda en un lugar (HubBento.montarBanda), salvo sinMontar. */
+function abrir({ alma, conAlma = true, ls, sinMontar } = {}) {
   const D = dom(), relojes = [], cuadros = [], obs = [];
-  if (!sinCascaron) { const c = new D.Nodo('div'); c.id = 'sa-casc'; c.hidden = true; c.setAttribute('data-listo', '1'); const b = new D.Nodo('div'); b.id = 'sa-casc-bento'; c.appendChild(b); D.body.appendChild(c); }
+  const lugar = new D.Nodo('div'); lugar.id = 'lugar-banda'; D.body.appendChild(lugar);
   const w = {
     document: D.document, localStorage: almacen(Object.assign({ sa_session: SES }, ls || {})), atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     matchMedia: () => ({ matches: false }), innerWidth: 390, location: { href: '' },
@@ -105,6 +108,7 @@ function abrir({ alma, conAlma = true, ls, sinCascaron } = {}) {
   vm.createContext(w);
   vm.runInContext(COPIA, w, { filename: 'sa-copia.js' });   // index.html lo carga justo antes de hub-bento.js
   vm.runInContext(BENTO, w, { filename: 'hub-bento.js' });
+  if (!sinMontar) w.HubBento.montarBanda(lugar);
   const banda = () => D.html.todos().find((n) => n._cls && n._cls.has('hb'));
   const cartas = () => { const b = banda(); return b ? b.firstChild.children.filter((x) => !x._cls.has('hb-foto')) : []; };
   return { w, D, relojes, cuadros, obs, banda, cartas, estado: () => cartas().map((c) => c.getAttribute('data-hb')) };
@@ -132,6 +136,8 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
   /* ── 1 · Pide al cargar, sin reloj, en UNA llamada ── */
   {
     const llamadas = []; const A = { hasApi: () => true, inicio: (o) => { llamadas.push(o); return diferida().p; }, pendientes: () => { llamadas.push('pendientes'); return diferida().p; } };
+    const q = abrir({ alma: A, sinMontar: true });
+    ok(!q.banda() && !llamadas.length && !q.relojes.length && typeof q.w.HubBento.montarBanda === 'function', '1 · cargar js/hub-bento.js no pinta, no pide datos ni arma relojes: la banda está apagada hasta HubBento.montarBanda(dónde)');
     const x = abrir({ alma: A });
     ok(llamadas.length === 1 && llamadas[0] && llamadas[0].areas === 'resumen', '1 · con ALMA a mano, la banda pide «inicio» al cargar, antes de que corra ningún reloj (y una sola vez)');
     const y = abrir({ alma: A, conAlma: false }); llamadas.length = 0; y.w.ALMA = A; y.D.document.disparar('DOMContentLoaded');
@@ -144,7 +150,6 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     const x = abrir({ alma: A });
     ok(x.banda() && x.estado().join() === 'esq,esq,esq,esq,esq', '2 · sin copia, la banda y sus 5 cajas están desde el montaje, en esqueleto (B): ' + x.estado().join());
     ok(x.cartas().every((c) => !c.getAttribute('role')), '2 · ninguna caja del esqueleto es botón');
-    ok(!x.D.document.getElementById('sa-casc').hidden, '2 · el cascarón se destapa junto con su banda');
     d.res({ ok: true, pend: DATOS.pend, noti: DATOS.noti, areas: DATOS.areas }); await calma();
     ok(x.estado().every((e) => e === 'fresco') && x.cartas()[0].getAttribute('role') === 'button', '2 · al llegar lo nuevo, las tarjetas frescas sí son botón');
     x.cuadros.splice(0).forEach((f) => f());
@@ -195,17 +200,34 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     ok(ag && ag.getAttribute('data-hb') === 'copia' && ag.todos().some((n) => n._cls && n._cls.has('hb-esq')) && /10:00/.test(ag.textContent), '4 · con la copia, la agenda muestra la hora y su título como raya del esqueleto');
     ok(pe && /Unir el cambio/.test(pe.textContent) && pe.todos().filter((n) => n._cls && n._cls.has('hb-esq')).length === 3, '4 · con la copia, Pendientes muestra el título del PR y los demás como raya');
   }
-  /* ── 5 · index.html ── */
+  /* ── 5 · index.html: una sola pantalla, el bento otoñal, con su cascarón ── */
   {
-    const iDc = HUB.indexOf('<x-dc>'), iCasc = HUB.indexOf('<div id="sa-casc"'), iCli = HUB.indexOf('<script src="js/alma-client.js'), iBen = HUB.indexOf('<script src="js/hub-bento.js');
+    const iDc = HUB.indexOf('<x-dc>'), iCasc = HUB.indexOf('<div id="sa-casc"'), iFinCasc = HUB.indexOf('<script', iCasc), iCli = HUB.indexOf('<script src="js/alma-client.js'), iCop = HUB.indexOf('<script src="js/sa-copia.js');
+    const casc = iCasc > 0 ? HUB.slice(iCasc, iFinCasc) : '', cascJs = (HUB.slice(iFinCasc).match(/<script>([\s\S]*?)<\/script>/) || ['', ''])[1];
+    const dos = [/<script[^>]+js\/hub-bento\.js/.test(HUB) && 'carga js/hub-bento.js', /id="hub-bento"/.test(HUB) && 'tiene #hub-bento', /montarBanda\s*\(/.test(HUB) && 'llama a HubBento.montarBanda', /sa-casc-bento/.test(HUB) && 'el cascarón guarda lugar para la banda', /HubBento\.(montar|cargar|reposo)\b/.test(HUB) && 'usa HubBento'].filter(Boolean);
+    ok(!dos.length, '5 · el inicio muestra UNA pantalla, el bento otoñal: no monta la banda «Tu día» encima (Juan, 28-nov-2026)' + (dos.length ? ': ' + dos.join(', ') + '. La banda queda apagada detrás de HubBento.montarBanda(dónde); no la llames en el inicio' : ''));
+    ok((HUB.match(/<div class="bento">/g) || []).length === 1, '5 · React dibuja un solo bento en el inicio');
     ok(iCasc > 0 && iCasc < iDc, '5 · el cascarón del inicio está fuera de la plantilla, antes de ella');
-    ok(iCli > 0 && iCli < iBen && iBen < iDc && !/hub-bento\.js[^"]*"\s+defer/.test(HUB), '5 · js/alma-client.js y luego js/hub-bento.js (sin defer) van antes de la plantilla');
-    ok((HUB.match(/<script src="js\/hub-bento\.js/g) || []).length === 1 && (HUB.match(/<script src="js\/alma-client\.js/g) || []).length === 1, '5 · cada uno se carga una sola vez');
+    const TARJ = ['cs-hoy', 'cs-accion', 'cs-rv', 'cs-tareas', 'Calendario', 'cs-alma', 'cs-grow', 'cs-mi'];
+    ok(/class="cs-bento"/.test(casc) && TARJ.every((t) => casc.indexOf(t) > 0) && /cs-hoy"><img src="assets\/hub-hoy-v2\.jpg" fetchpriority="high"/.test(casc) && /hub-reviews-v2\.jpg/.test(casc), '5 · el cascarón dibuja la forma del bento otoñal (Hoy con su foto, Necesita tu acción, Reviews, Tareas, Calendario, ALMA, Grow, mi)');
+    const T = (re) => (HUB.match(re) || [''])[0].replace(/\s+/g, '');
+    ok(/\.cs-bento \{ display:grid; grid-template-columns:repeat\(2,1fr\); grid-auto-rows:128px; gap:12px; grid-auto-flow:dense; \}/.test(HUB) && /\.bento\{ display:grid; grid-template-columns:repeat\(2,1fr\); grid-auto-rows:128px; gap:12px; grid-auto-flow:dense; \}/.test(HUB)
+      && /\.cs-bento \{ grid-template-columns:repeat\(4,1fr\); grid-auto-rows:168px; gap:16px; \}/.test(HUB) && /\.bento\{ grid-template-columns:repeat\(4,1fr\); grid-auto-rows:168px; gap:16px; \}/.test(HUB)
+      && /\.cs-hoy \{ order:-3; \} \.cs-alma \{ order:-2; grid-column:span 1; grid-row:span 1; \} \.cs-accion \{ order:-2; \} \.cs-grow \{ grid-column:span 1; \}/.test(HUB) && /\.bento-hoy\{ order:-3; \} \.bento-alma\{ order:-2; grid-column:span 1; grid-row:span 1; \} \.bento-accion\{ order:-2; \}/.test(HUB), '5 · la cuadrícula del cascarón es la misma de React (teléfono y pantalla ancha): nada salta al cambiar');
+    ok(!/<button|role="button"|onclick|href=/i.test(casc) && !/onclick|addEventListener\("click"/.test(cascJs), '5 · nada del cascarón es botón: con la copia no se decide nada');
+    ok(iCop > 0 && iCop < iFinCasc + 1 && /SACopia\.leer\("sa_foto:hub:1:inicio:" \+ String\(s\.email\)\.toLowerCase\(\)\)/.test(cascJs) && /SACopia\.inicio\(f\.datos\)/.test(cascJs) && /cs-c/.test(cascJs) && /cs-esq/.test(cascJs) && /actualizando…/.test(cascJs) && !/localStorage\.setItem/.test(cascJs), '5 · los números del cascarón son la copia (SACopia.leer + SACopia.inicio: solo números), atenuados, con «actualizando…»; sin copia, la raya; el cascarón no escribe nada');
+    ok(/c\.hidden = false;   \/\/ sale ya/.test(cascJs) && !/DOMContentLoaded/.test(cascJs), '5 · el cascarón sale apenas se pinta, sin esperar a que termine de leerse la página');
+    ok(iCli > 0 && iCli < iDc && (HUB.match(/<script src="js\/alma-client\.js/g) || []).length === 1 && (HUB.match(/<script src="js\/sa-copia\.js/g) || []).length === 1, '5 · js/alma-client.js va antes de la plantilla; cada archivo se carga una sola vez');
     ok(!/<x-dc[\s>]/.test(HUB.slice(0, iDc)), '5 · nada antes de la plantilla dice «<x-dc>» (ni en un comentario: el runtime busca la primera)');
     const hb = (BENTO.match(/"\.hb\{[^"]*"/) || [''])[0];
-    ok(hb && !/animation/.test(hb), '5 · la banda no entra con animación: está en su lugar desde el primer pintado');
+    ok(hb && !/animation/.test(hb), '5 · la banda (apagada) no entra con animación si algún día se monta');
     ok(/max-width:1040px; height:62px;/.test(HUB) && /\.cs-cab > div \{ max-width:1040px; height:62px;/.test(HUB), '5 · el encabezado (React y cascarón) tiene alto fijo: la campana no lo hace crecer');
-    ok(/html\.sa-casc-fin \.hub-saludo\{ animation:none !important; \}/.test(HUB), '5 · el saludo de React no vuelve a entrar al cambiar el cascarón');
+    ok(/html\.sa-casc-fin \.hub-saludo, html\.sa-casc-fin \.bento > \*\{ animation:none !important; \}/.test(HUB), '5 · el saludo y las tarjetas de React no vuelven a entrar al cambiar el cascarón');
+    const w = { console }; w.window = w; vm.runInNewContext(COPIA, w, { filename: 'sa-copia.js' });
+    const ini = w.SACopia.inicio({ limp: { v: '16', t: 5 }, accion: { v: '71', t: 5 }, rv: { v: '4.67', t: 5 }, tareas: { v: '18 abiertas', t: 5 }, alma: { v: 'Mariana Quetzal', t: 5 }, cin: { v: '—', t: 5 }, huesped: { v: '3', t: 5 }, grow: { v: '3' } });
+    ok(JSON.stringify(ini) === JSON.stringify({ limp: { v: '16', t: 5 }, accion: { v: '71', t: 5 }, rv: { v: '4.67', t: 5 }, tareas: { v: '18 abiertas', t: 5 } }), '5 · SACopia.inicio guarda solo números de las tarjetas del bento (ni textos, ni «—», ni claves de fuera): ' + JSON.stringify(ini));
+    ok(/fotoGuardar\(que, datos\) \{ var k = this\.fotoClave\(que\); if \(k && window\.SACopia\) SACopia\.guardar\(k, que, datos\); \}/.test(HUB) && /fotoLeer\(que\) \{ var k = this\.fotoClave\(que\); return k && window\.SACopia \? SACopia\.leer\(k\) : null; \}/.test(HUB), '5 · React guarda y lee la foto del inicio por SACopia (la misma que pinta el cascarón)');
+    ok(['limp', 'mant', 'cin', 'cout'].every((k) => HUB.indexOf('n("' + k + '", ') > 0) && /this\.deFoto\("grow", true,/.test(HUB) && /self\.deFoto\("alma", !convCargando,/.test(HUB) && /opacity: \{\{ s\.op \}\}/.test(HUB) && /opacity: \{\{ opAccion \}\}/.test(HUB) && /opacity: \{\{ opAlma \}\}/.test(HUB), '5 · Hoy, ALMA y Grow también salen de la copia en React, atenuados mientras no llega lo fresco');
   }
   /* ── 6 · alma/inicio.html y el Apps Script ── */
   {
@@ -228,7 +250,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     ok(/SACopia\.guardar\(k, que, r\)/.test(fg) && !/localStorage/.test(fg), '7 · alma/inicio.html guarda solo por SACopia.guardar (la lista cerrada; sin ese archivo, nada)');
     ok(/FOTO_V = "sa_foto:alma:2:"/.test(INI) && /\^sa_foto:alma:1:\(areas\|pend\|noti\|viajes\|personalidad\):/.test(INI), '7 · las fotos completas de antes (versión 1) se borran');
     const iC = INI.indexOf('<script src="../js/sa-copia.js'), iN = INI.indexOf('<script src="../js/sa-nav.js');
-    ok(iC > 0 && iC < iN && HUB.indexOf('<script src="js/sa-copia.js') > 0 && HUB.indexOf('<script src="js/sa-copia.js') < HUB.indexOf('<script src="js/hub-bento.js'), '7 · las dos páginas cargan js/sa-copia.js (el Hub antes de hub-bento.js)');
+    ok(iC > 0 && iC < iN && HUB.indexOf('<script src="js/sa-copia.js') > 0 && HUB.indexOf('<script src="js/sa-copia.js') < HUB.indexOf('<x-dc>'), '7 · las dos páginas cargan js/sa-copia.js (el Hub antes de su cascarón y de la plantilla)');
     ok(/function textoORaya\(/.test(NAV) && /textoORaya\(d\.createElement\("b"\), p\.titulo\)/.test(NAV) && /if \(!p\.copia\) t\.onclick/.test(NAV) && /if \(!p\.copia\) pendBotonesUnir/.test(NAV) && /if \(!x\.copia\) c\.onclick/.test(NAV), '7 · sa-nav pinta lo que la copia no trae como raya y la copia no es botón');
     ok(/AR\.copia && AR\.area/.test(INI) && /avisosTodos\(\)\.filter\(function \(a\) \{ return !\(a\.p \|\| a\.x \|\| \{\}\)\.copia; \}\)/.test(INI), '7 · dentro de un área la copia muestra la forma, y Alma no cuenta avisos de la copia');
   }
@@ -287,7 +309,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
       'kindle/kindle.js': { 'CLAVE': [1, 'propio: la llave del dispositivo del Kindle (#1128), nunca datos de nadie; la revisa .github/kindle.js'] },
       'index.html': {
         '"sa_hub"': [2, 'deuda: IndexedDB de la bandeja (copiaLimpia, por correo, 24 h, se borra al salir); trae conversaciones'],
-        'k': [3, 'deuda: copiaGuardar (hilos, reseñas), sa_borradores (borradores de respuesta) y fotoGuardar («inicio», solo números de deFoto); por correo, 24 h, se borran al salir'],
+        'k': [2, 'deuda: copiaGuardar (hilos, reseñas) y sa_borradores (borradores de respuesta); por correo, 24 h, se borran al salir (fotoGuardar ya pasa por SACopia.guardar)'],
         '"sa_alma_resman"': [3, 'deuda: conversaciones resueltas a mano (clave de la conversación, estado, hora, quién)'],
         '"sa_rvh"': [1, 'deuda: respuesta a una reseña en curso (texto)'],
         '"sa_ultima"': [1, 'la última vista abierta (y la clave de la conversación elegida)'],
@@ -300,7 +322,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
       'js/alma-bento.js': { 'k': [1, 'los GIF de temas y su mazo (contenido público)'] },
       'js/alma-escritorio.js': { 'dockClave(correo())': [2, 'preferencia: qué apps van en el dock, por correo'] },
       'js/alma-voz.js': { 'KEY': [1, 'deuda: la ficha de voz (variables de la llamada, 12 h, se borra al salir)'], 'FKEY': [1, 'sesión: enlace firmado de voz (9 min)'] },
-      'js/hub-bento.js': { 'k': [1, 'revisado: la copia de «Tu día» (copiaArmar, lista cerrada; prueba 4)'] },
+      'js/hub-bento.js': { 'k': [1, 'revisado: la copia de «Tu día» (copiaArmar, lista cerrada; prueba 4); la banda está apagada en el inicio'] },
       'js/noti-center.js': { 'KEY': [1, 'cuándo se vieron los avisos'] },
       'js/push.js': { "'sa_push_email'": [2, 'sesión: a qué correo van los avisos'], "'sa_push_nuevos'": [2, 'preferencia: avisos nuevos'], "'sa_push_on'": [4, 'preferencia: avisos encendidos'] },
       'js/sa-auth-client.js': { 'SES_KEY': [1, 'sesión firmada'] },

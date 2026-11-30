@@ -6,7 +6,8 @@
       en el Hub, la acción calleRapida usa sesionRapida_ y las demás siguen con sesionLogin_;
    3. la conversación reciente sale de la caché (la hoja se lee una vez) y opGuardar_ la deja al día;
    4. guardar_aparte (la app nueva): no escribe en la hoja y avisa por_guardar; la app manda { guardar } después;
-   5. la segunda vuelta del modelo rápido solo si hay tiempo (FLUIDA_VUELTA2_MS_), y ms.p trae el tiempo de cada paso;
+   5. la segunda vuelta del modelo rápido solo si caben la herramienta y otra vuelta del modelo (FLUIDA_MS_ menos
+      FLUIDA_MARGEN_MS_), y ms.p trae el tiempo de cada paso;
    6. el robot voz_rapida_medir: solo tiempos, sin lo que contestó, y en especulativo (no guarda);
    7. el uso de la IA de la voz rápida no abre la hoja en el turno: queda en la caché y procesarCola lo pasa a IA_USO.
    node .github/voz-rapida-sin-candado.js [carpeta apps-script] */
@@ -110,7 +111,7 @@ ok(guardados.length === 2, '4 · la app vieja (sin guardar_aparte) sigue guardan
 /* 5. La segunda vuelta solo con tiempo, y el tiempo de cada paso */
 respuestaIA = n => { if (n === 1) ahora = Date.now() + 5000; return n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'buscar_reservas', input: {} }], stop_reason: 'tool_use' } : texto('Tarde.'); };
 ia = []; const r5 = llamar({ texto: '¿A qué hora llega Luis?' }); ahora = 0;
-ok(r5.pasar && ia.length === 1 && /tiempo/.test(r5.ms.via), '5 · si ya pasaron más de ' + R('FLUIDA_VUELTA2_MS_') / 1000 + ' s, no empieza la segunda vuelta: pasa a la secretaria');
+ok(r5.pasar && ia.length === 1 && /tiempo: buscar_reservas/.test(r5.ms.via), '5 · si otra vuelta ya no cabe en ' + (R('FLUIDA_MS_') - R('FLUIDA_MARGEN_MS_')) / 1000 + ' s, no empieza: pasa a la secretaria (y dice qué quería leer)');
 cache['herr_ms_buscar_reservas'] = '6500';
 respuestaIA = n => n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'buscar_reservas', input: {} }], stop_reason: 'tool_use' } : texto('No debía llegar aquí.');
 ia = []; let corridas = 0; const agE = ctx.agEjecutar_; ctx.agEjecutar_ = (a, n) => { corridas++; return agE(a, n); };
@@ -126,6 +127,12 @@ respuestaIA = n => { if (n === 1) ahora = Date.now() + 1500; return n === 1 ? { 
 const r5e = llamar({ texto: '¿Qué tengo mañana?' }); ahora = 0; ctx.agEjecutar_ = agE;
 ok(r5e.pasar && !corridas && /lenta: ver_agenda/.test(r5e.ms.via), '5 · una herramienta sin tiempo conocido no se corre si ya pasaron 1,5 s (guardia 25-nov-2026: tardó 10,3 s)');
 ok(R('fluidaHerrTarda_("no_existe")') >= 3000, '5 · lo que se supone que tarda una herramienta desconocida es 3 s o más (antes 800 ms)');
+/* Compuerta 30-nov (segunda ronda): la segunda vuelta cuenta lo que tardó el modelo en la primera (no un tope fijo de 4 s
+   para empezar): una herramienta conocida y rápida se corre si ella y otra vuelta caben. */
+cache['herr_ms_ver_agenda'] = '400'; ia = []; corridas = 0; ctx.agEjecutar_ = (a, n) => { corridas++; return agE(a, n); };
+respuestaIA = n => { if (n === 1) ahora = Date.now() + 1200; return n === 1 ? { content: [{ type: 'tool_use', id: 'a', name: 'ver_agenda', input: {} }], stop_reason: 'tool_use' } : texto('Tienes dos citas.'); };
+const r5f = llamar({ texto: '¿Qué tengo el jueves?' }); ahora = 0; ctx.agEjecutar_ = agE; delete cache['herr_ms_ver_agenda'];
+ok(r5f.hablar === 'Tienes dos citas.' && corridas === 1, '5 · una herramienta conocida y rápida (0,4 s) sí se corre si ella y otra vuelta caben');
 respuestaIA = texto('Bien.'); const r5b = llamar({ texto: '¿Qué tal?' });
 ok(r5b.ms && r5b.ms.p && ['adm', 'charla', 'inst', 'historia', 'modelo1'].every(k => typeof r5b.ms.p[k] === 'number'), '5 · ms.p trae el tiempo de cada paso (' + Object.keys(r5b.ms.p || {}).join(', ') + ')');
 

@@ -383,8 +383,11 @@ function guiaComoLlegar_(adm, inp) {
   return out;
 }
 
-/* Modo calle: «¿cómo llego a…?», «llévame a…», «guíame a…», «direcciones para…» → se abre la llamada sin la IA. */
-var GUIA_PIDE_RX_ = /(c[oó]mo (llego|me voy|se llega|puedo llegar|hago para llegar) (a|al|hasta|para)\b|ll[eé]vame (a|al|hasta)\b|gu[ií]ame (a|al|hasta)\b|(dame|necesito) (las )?(direcciones|indicaciones)|direcciones (a|al|para|hasta)\b|indicaciones para llegar)/i;
+/* Modo calle: «¿cómo llego a…?», «llévame a…», «guíame a…», «direcciones para…» → se abre la llamada sin la IA. También
+   «activa la navegación hacia…», «navega a…», «ruta hacia…» (compuerta de la voz híbrida, 30-nov-2026: «Activar navegación
+   hacia…» iba al modelo rápido y no abría la guía). «La ruta de hoy» o «la ruta de Sucely» (limpieza) no: ahí la ruta solo
+   cuenta con «hacia» o «hasta». */
+var GUIA_PIDE_RX_ = /(c[oó]mo (llego|me voy|se llega|puedo llegar|hago para llegar) (a|al|hasta|para)\b|ll[eé]vame (a|al|hasta|hacia)\b|gu[ií]ame (a|al|hasta|hacia)\b|(dame|necesito) (las )?(direcciones|indicaciones)|direcciones (a|al|para|hasta|hacia)\b|indicaciones para llegar|(activ|abr|inici|empiez|empez|arranc|pon|prend|encend|enciend)[a-zé]* (la |el )?(navegaci[oó]n|gps|gu[ií]a de camino)\b|\bnaveg(a|ar|ame|amos) (a|al|hasta|hacia)\b|(navegaci[oó]n|ruta|camino) (hacia|hasta)\b)/i;
 function guiaPideCamino_(texto) { return GUIA_PIDE_RX_.test(String(texto || '')); }
 
 /* La herramienta de cliente de la voz (la corre la app; vozDefHerramientas_ en voz.js la suma). */

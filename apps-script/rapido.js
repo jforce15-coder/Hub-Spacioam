@@ -72,6 +72,15 @@ var VOZ_RAPIDO_HACER_RE_ = new RegExp('\\b' + VOZ_RAPIDO_HACER_ + '(?:a|e|o|as|e
 var VOZ_RAPIDO_HACER_EXTRA_RE_ = /\b(?:dile|diles|decirle|decirles|haz|hazme|hazlo|pon|ponle|ponme|poner|une|unelo|unir|abre|abrele|abrir|cierra|cierrala|cerrar|mueve|muevela|mover|crea|crear|creale|pide|pidele|pedir|pedirle|sube|subir|paga|pagar|deja|dejale|dejar|recuerdame|ten en cuenta|agendar|agendale|agendalo|agendala|agendame|preguntale|preguntales|preguntarle|preguntarles|borrador|borradores)\b|\b(?:necesito|quiero|ocupo) que (?:me |le |les |nos |lo |la )?(?!digas|dices|revises|busques|veas|confirmes|cuentes|leas|consultes|verifiques|expliques)[a-z]{3,}/;
 /* Pide fotos, videos o algo en pantalla: el rápido no tiene esas herramientas; va directo al de siempre. */
 var VOZ_RAPIDO_COMPLETO_RE_ = /\b(?:foto|fotos|fotografia|fotografias|imagen|imagenes|video|videos|pantalla|muestrame|muestramelo|muestramela|muestramelas|muestramelos|ensename|ensenamelo|ensenamelas)\b/;
+/* Para la voz local e híbrida (fluidaDecide_, vozfluida.js; compuerta de la voz híbrida, 30-nov-2026). */
+/* Lo que se ve (no se dice): fotos, video, imágenes o la pantalla; «muéstramelo» (con lo que se habló) también. */
+var RAPIDO_VER_RE_ = /\b(?:foto|fotos|fotografia|fotografias|imagen|imagenes|video|videos|pantalla|muestramelo|muestramela|muestramelos|muestramelas|ensenamelo|ensenamela|ensenamelos|ensenamelas)\b/;
+/* Un verbo de hacer en pasado de él o ellos («contestó», «envió», «mandaron»): en una pregunta, pregunta por lo que pasó. */
+var RAPIDO_PASADO_RE_ = new RegExp('(^|[^a-záéíóúñü])' + VOZ_RAPIDO_HACER_ + '(?:ó|ió|aron|ieron)(?=$|[^a-záéíóúñü])', 'g');
+function rapidoSinPasado_(p) { p = String(p || ''); return /[?¿]/.test(p) ? p.toLowerCase().replace(RAPIDO_PASADO_RE_, '$1') : p; }
+/* Juan avisa que algo ya pasó (sin pregunta): «eso ya se hizo», «ya están pagados», «ya pagué». */
+var RAPIDO_AVISA_HECHO_RE_ = /\bya (?:(?:se |lo |la |los |las |le |les )?(?:hizo|hicieron|hice|pague|pagaron|resolvio|resolvieron|resolvi|termino|terminaron|termine|entrego|entregaron|deposito|depositaron|transfiri|transfirio|transfirieron)|(?:esta|estan|quedo|quedaron) (?:list|hech|pagad|resuelt|terminad|arreglad|entregad|depositad)[oa]s?)\b/;
+function rapidoAvisaHecho_(p) { p = String(p || ''); return !/[?¿]/.test(p) && RAPIDO_AVISA_HECHO_RE_.test(rapidoNorm_(p)); }
 /* Pregunta o pide leer. */
 var VOZ_RAPIDO_LEER_RE_ = /\?|\b(?:que|quien|quienes|cuando|cuanto|cuantos|cuantas|cual|cuales|donde|como|hay|tiene|tienen|tengo|llega|llegan|llego|sale|salen|salio|verifica|verificar|revisa|revisar|busca|buscar|consulta|consultar|dime|dame|ver|checa|checar|confirma|confirmar|sabes|muestrame|lee|leeme|leer|esta|estan)\b/;
 /* Dice que hizo algo: el rápido no tiene cómo, así que no se le cree. */

@@ -25,6 +25,7 @@ var AMLS_VIEJO_MIN_ = 15;              // con más de esto, el paquete no se usa
 var AMLS_CADA_MIN_ = 5, AMLS_CADA_NOCHE_MIN_ = 10, AMLS_DIA_ = [6, 22];   // cada cuánto se rehace (hora de Guatemala)
 var AMLS_EST_S_ = 172800;              // el estado que trajo un aviso de Hospitable, 2 días en la caché
 var AMLS_BLOQUE_MAX_ = 1200;           // lo que entra al prompt del modelo rápido o la secretaria
+var AMLS_LIBRES_MAX_ = 1400;           // y lo que se le suma cuando pregunta por lo libre (dos noches de hasta ~60 propiedades)
 /* Columnas opcionales de la hoja de reservas: se usan si existen (el robot dice cuáles hay). */
 var AMLS_COL_HORA_LLEGA_ = ['hora_llegada', 'arrival_time', 'eta', 'checkin_time', 'check_in_time', 'hora_checkin', 'hora_entrada'];
 var AMLS_COL_HORA_SALE_ = ['hora_salida', 'departure_time', 'checkout_time', 'check_out_time', 'hora_checkout'];
@@ -113,12 +114,40 @@ function amlsArmar_(filas) {
     out[f] = { llegadas: lleg, salidas: sal };
   });
   var n = function (f, k) { return out[f][k].length; };
+  /* Disponibilidad: lo libre la noche de hoy y la de mañana, con el estado que ya se vio arriba (aviso, en vivo o la hoja). */
+  var estados = {}; del.forEach(function (r) { try { estados[s_(r.code).toUpperCase()] = ficha(r).estado; } catch (e) {} });
+  var fuera = function (r) { var cod = s_(r.code).toUpperCase(); return AMLS_FUERA_RE_.test(estados[cod] || avisos[cod] || agEstadoHoja_({ status: s_(r.status) || s_(r.reservation_status) })); };
+  var catalogo = null; try { catalogo = JSON.parse(c.get('calp_catalogo') || 'null'); } catch (e) {}   // solo si ya está en la caché: aquí nunca se pregunta a Hospitable
+  var libres = null; try { libres = amlsLibres_(filas, dias, fuera, catalogo); } catch (e) { console.error('amlsLibres_: ' + e); }
   var ahoraIso = new Date().toISOString();
-  return { clave: AMLS_CLAVE_, titulo: 'Llegadas y salidas', hoy: hoy, dias: out, ayer: { fecha: ayer, llegadas: llegAyer }, de: ahoraIso, hecho: ahoraIso, ms: Date.now() - t0,
+  return { clave: AMLS_CLAVE_, titulo: 'Llegadas y salidas', hoy: hoy, dias: out, ayer: { fecha: ayer, llegadas: llegAyer }, libres: libres, de: ahoraIso, hecho: ahoraIso, ms: Date.now() - t0,
     fuente: 'hoja de reservas, registros de hola y avisos de Hospitable',
     corto: 'Hoy ' + n(hoy, 'llegadas') + (n(hoy, 'llegadas') === 1 ? ' llegada' : ' llegadas') + ' y ' + n(hoy, 'salidas') + (n(hoy, 'salidas') === 1 ? ' salida' : ' salidas') +
       '; mañana ' + n(man, 'llegadas') + ' y ' + n(man, 'salidas') + '.' };
 }
+/* Disponibilidad (compuerta de la voz híbrida, 30-nov-2026: «¿hay disponibilidad en Ignacio para la noche de hoy?» y el
+   modelo rápido pasaba a la secretaria; el agente daba los libres): qué propiedades no tienen reserva la noche de hoy y la de
+   mañana, de la misma hoja y sin internet. Las propiedades: el catálogo de Hospitable si ya está en la caché (calprops.js) y
+   las de la hoja con una salida desde hace AMLS_LIBRES_DIAS_ días. Los bloqueos y la estadía mínima solo los sabe el
+   calendario de Hospitable: el bloque lo dice. Pura: filas, días, fuera(fila) → cancelada, catálogo [{ nombre }]. */
+var AMLS_LIBRES_DIAS_ = 120;
+function amlsClaveProp_(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ''); }
+/* «Z10 - Brunelo - 1203» → «Brunelo 1203» (la zona sobra para decirlo; así caben las dos noches en el bloque). */
+function amlsCortoProp_(n) { var x = String(n || '').split(/\s+-\s+/); return x.length >= 3 ? x.slice(1).join(' ') : String(n || ''); }
+function amlsLibres_(filas, dias, fuera, catalogo) {
+  var props = {}, add = function (n) { n = s_(n).trim(); var k = amlsClaveProp_(n); if (k && !props[k]) props[k] = n; };
+  (Array.isArray(catalogo) ? catalogo : []).forEach(function (x) { add(x && x.nombre); });
+  var corte = sumarDias_(dias[0], -AMLS_LIBRES_DIAS_);
+  (filas || []).forEach(function (r) { var co = fecha_(r.checkout_date); if (co && co >= corte) add(r.property_name); });
+  var out = {};
+  dias.forEach(function (f) {
+    var ocup = {};
+    (filas || []).forEach(function (r) { var ci = fecha_(r.checkin_date), co = fecha_(r.checkout_date); if (ci && co && ci <= f && f < co && !fuera(r)) ocup[amlsClaveProp_(r.property_name)] = 1; });
+    out[f] = Object.keys(props).filter(function (k) { return !ocup[k]; }).map(function (k) { return props[k]; }).sort();
+  });
+  return { dias: out, total: Object.keys(props).length };
+}
+
 /* procesarCola, cada minuto: rehace el paquete si le toca (cada 5 min de día, 10 de noche), si cambió el día o si llegó un
    aviso de una reserva. Una pasada por minuto como mucho (amls_t). */
 function amlsSiToca_() {
@@ -148,8 +177,11 @@ function amlsEsPregunta_(t) { try { var r = instReconocer_(t); return r && r.tip
 /* Para el modelo rápido y la secretaria con IA: el paquete si el mensaje habla de llegadas o salidas. */
 var AMLS_MENCION_RE_ = /\b(lleg\w*|sale|salen|salida|salidas|se van?|check ?-?(in|out)s?|entra|entran|entrada|entradas|ingres\w*|hu[eé]sped(es)?)\b/i;
 var AMLS_AYER_RE_ = /\b(anoche|ayer|de la noche|esta noche|en la noche)\b/i;   // las llegadas de ayer también (25-nov-2026)
+/* Pregunta por lo libre (disponibilidad, una noche, desocupado…): el bloque trae los libres de hoy y mañana primero. */
+var AMLS_LIBRE_RE_ = /\b(disponib\w*|libres?|desocupad\w*|vac[ií]os?|ocupad\w*|cupo|hospedaje|una noche|esta noche|noche de hoy|hay (alg[uú]n|alguno|alguna|espacio|lugar))\b/i;
 function amlsBloque_(texto) {
-  if (!amlsOn_() || !AMLS_MENCION_RE_.test(String(texto || ''))) return '';
+  var libre = AMLS_LIBRE_RE_.test(String(texto || ''));
+  if (!amlsOn_() || !(libre || AMLS_MENCION_RE_.test(String(texto || '')))) return '';
   var p = amanoLeer_(AMLS_CLAVE_); if (!amlsUsable_(p)) return '';
   var linea = function (x, llega) { return [x.nombre + ' (' + x.huesped + ')', x.propiedad, x.hora, llega ? 'registro ' + x.registro : '', x.pago, x.canal, x.estado !== 'confirmada' ? x.estado : ''].filter(Boolean).join(' · '); };
   var partes = [];
@@ -160,9 +192,14 @@ function amlsBloque_(texto) {
   });
   var conAyer = AMLS_AYER_RE_.test(String(texto || '')) && p.ayer && Array.isArray(p.ayer.llegadas);
   if (conAyer) partes.unshift('Ayer (anoche) llegaron ' + p.ayer.llegadas.length + (p.ayer.llegadas.length ? ': ' + p.ayer.llegadas.map(function (x) { return linea(x, true); }).join('; ') : '') + '.');
+  var lib = libre && p.libres && p.libres.dias ? Object.keys(p.libres.dias).sort().map(function (f) {
+    var l = p.libres.dias[f] || [], dt = f === amlsHoy_() ? 'la noche de hoy' : f === sumarDias_(amlsHoy_(), 1) ? 'la noche de mañana' : f;
+    return 'Libres ' + dt + ' (' + l.length + ' de ' + p.libres.total + '): ' + (l.length ? l.map(amlsCortoProp_).join('; ') : 'ninguna') + '.';
+  }) : [];
+  if (lib.length) partes = lib.concat(['Según la hoja de reservas: los bloqueos y la estadía mínima del calendario no se ven aquí; las que salen hoy quedan libres después de la limpieza.']).concat(partes);
   amlsUso_('bloque');
   var m = amlsEdadMin_(p.de);
-  return amanoCorta_('Llegadas y salidas (dato de las ' + amanoHoraTxt_(p.de) + (m >= 1 ? ', hace ' + m + ' min' : '') + '; ' + p.fuente + '): ' + partes.join(' '), conAyer ? AMLS_BLOQUE_MAX_ + 600 : AMLS_BLOQUE_MAX_);
+  return amanoCorta_('Llegadas y salidas (dato de las ' + amanoHoraTxt_(p.de) + (m >= 1 ? ', hace ' + m + ' min' : '') + '; ' + p.fuente + '): ' + partes.join(' '), (conAyer ? AMLS_BLOQUE_MAX_ + 600 : AMLS_BLOQUE_MAX_) + (lib.length ? AMLS_LIBRES_MAX_ : 0));
 }
 /* Para a_mano (amanoVoz_): el día que pide, como la respuesta instantánea (sin IA). null si no aplica. */
 function amlsVoz_(adm, que, tema) {
@@ -195,6 +232,7 @@ function amlsRobot_(b) {
       registro_pendiente: d.llegadas.filter(function (x) { return x.registro === 'pendiente'; }).length };
   });
   var uso = {}; try { uso = JSON.parse(CacheService.getScriptCache().get('AMLS_USO_' + amlsHoy_()) || '{}'); } catch (e) {}
+  if (p && p.libres && p.libres.dias) { dias.libres_total = p.libres.total; Object.keys(p.libres.dias).forEach(function (f) { if (dias[f]) dias[f].libres = p.libres.dias[f].length; }); }   // solo cuántas
   return { ok: true, on: amlsOn_(), rehecho: hecho, hay_paquete: !!p, edad_min: p ? amlsEdadMin_(p.de) : null, usable: amlsUsable_(p), ms_armar: p ? p.ms : null, dias: dias,
     columnas_hoja: cols, columnas_hora: cols.filter(function (c) { return AMLS_COL_HORA_LLEGA_.concat(AMLS_COL_HORA_SALE_).indexOf(c) >= 0; }),
     columnas_pago: cols.filter(function (c) { return AMLS_COL_PAGO_.indexOf(c) >= 0; }), columnas_canal: cols.filter(function (c) { return AMLS_COL_CANAL_.indexOf(c) >= 0; }), uso_hoy: uso };

@@ -86,7 +86,9 @@ function vozSecretariaGuardada_(b) {
     return { ok: false, error: 'interno', decir: 'No pude: mi sistema falló. NO se hizo: dilo así y no lo reintentes en la llamada.' };
   }
   if (r && r.ok === false) { if (!r.decir) r.decir = 'No pude: ' + String(r.error || 'mi sistema no lo confirmó') + ' NO se hizo: dilo así («no pude, mi sistema me respondió…») y nunca digas que quedó.'; }
-  else if (k && r && !r.ya_pedido) c.put(k, '1', VOZ_SEC_REPETIDO_S_);
+  /* Lo «a la mano» (amano.js) no cierra el pedido: su regla le dice a la voz «si no responde lo que pidió, vuelve a llamar
+     con el mismo pedido: esa vez lo busca completo». El candado lo frenaba con ya_pedido (29-nov 00:02, pc1795913257124). */
+  else if (k && r && !r.ya_pedido && !r.a_la_mano) c.put(k, '1', VOZ_SEC_REPETIDO_S_);
   /* Conferencia: si el ruido cortó la espera de ElevenLabs, este resultado se dice al oído (seccortada.js). */
   if (r && r.ok !== false && r.resultado && !r.en_proceso) { try { vozSecFinGuardar_(b && b.conv_id, b && b.pedido, r.resultado); } catch (e) { console.error('vozSecFinGuardar_: ' + e); } }
   return r;

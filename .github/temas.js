@@ -5,8 +5,8 @@
       Alma ve el hilo de ese tema aunque ya no esté en los últimos turnos;
    2. una cita (un mensaje de Alma en ese tema, o un relevo) fija el tema sin IA;
    3. el nombre de un apartamento fija el tema (Rue 301 gana sobre Ignacio 301 si dice «Rue»);
-   4. Jev alto elige; Jev bajo con dos temas activos → Alma pregunta («¿Esto es para … o para …?») sin IA, y la respuesta
-      lleva el pedido original al tema elegido; sin Jev, el tema activo más reciente;
+   4. Jev alto elige; Jev bajo o sin Jev, Alma nunca pregunta (28-nov-2026): un pedido sin apartamento abre un tema nuevo (la
+      etiqueta de Alma puede llevarlo a otro) y una respuesta corta va al tema activo más reciente;
    5. la etiqueta «📍 tema:» solo al administrador, solo con más de un tema vivo, de 28 letras como mucho, desde waEnviar_;
    6. un tema se cierra solo con su resultado: sin resultado no cierra, una llamada no cierra, «listo: …» sí;
    7. el pedido de un socio que compromete fechas, costos o cambios: un tema con su apartamento, una sola tarjeta en
@@ -155,7 +155,7 @@ const tema = (c, id) => { c.X.TEMA_MEMO_ = null; return c.X.temaLeer_(id); };
   const r2 = c.turno('¿Qué pasó con el 633?', 'Sigue pendiente.');
   ok(r2.sel.id === nar.tema && r2.sel.por === 'nombre', '3 · «el 633» fija el tema de Narama 633');
   const r3 = c.turno('¿Y lo del 301?', '');
-  ok(!!r3.pregunta && /Rue 301/.test(r3.pregunta) && /Ignacio 301/.test(r3.pregunta), '3 · «el 301» nombra dos temas: Alma pregunta («' + r3.pregunta + '»)');
+  ok(!r3.pregunta && r3.sel.id === rue.tema && r3.sel.por === 'nombre', '3 · «el 301» nombra dos temas: Alma no pregunta, va al más reciente de los dos (Rue 301, que se movió hace un momento)');
 }
 
 /* 4 · Jev alto, Jev bajo y la pregunta. */
@@ -178,21 +178,22 @@ const tema = (c, id) => { c.X.TEMA_MEMO_ = null; return c.X.temaLeer_(id); };
     const r = c.turno('Recuérdame comprar café para la oficina', 'Listo. [[tema: nuevo · Café para la oficina]]');
     ok(r.sel.por === 'nuevo' && r.sel.jev && r.sel.jev.choice === 'nuevo' && tema(c, r.tema) && /Café/.test(tema(c, r.tema).titulo), '4 · Jev dice «nuevo» con confianza: abre otro tema'); }
   { const { c, a } = armar([{ choice: cu => pref(cu, 'Narama'), confianza: 0.55 }]);
-    const r = c.turno('dile que sí, que puede ir el martes', 'NO DEBE LLAMARSE');
-    ok(r.pregunta === '¿Esto es para el socio de Narama 633 o para el huésped de Monaco D4?', '4 · Jev con 55 % y dos temas activos: Alma pregunta («' + r.pregunta + '»)');
-    const r2 = c.turno('el de Narama', 'Listo, le dije al socio de Narama 633 que sí el martes.');
-    ok(r2.sel.id === a && r2.sel.por === 'aclaracion' && /dile que sí, que puede ir el martes/.test(r2.sel.texto), '4 · la respuesta lleva el pedido original al tema elegido'); }
+    const r = c.turno('dile que sí, que puede ir el martes', 'Listo. [[tema: ' + a + ']]');
+    ok(!r.pregunta && r.sel.por === 'nuevo', '4 · Jev con 55 % y dos temas activos: Alma no pregunta; un pedido sin apartamento va a un tema nuevo (' + (r.pregunta || r.sel.por) + ')');
+    ok(r.tema !== a, '4 · y la etiqueta de Alma no lo lleva al tema de un apartamento que el mensaje no nombra (Juan, 28-nov-2026)'); }
   { const { c, a } = armar([{ choice: cu => pref(cu, 'Narama'), confianza: 0.55 }]);
     const r = c.turno('dile que sí, que puede ir el martes', 'Listo.', { canal: 'segundo_plano' });
-    ok(!r.pregunta && r.sel.id, '4 · sin nadie que conteste (segundo plano, GitHub): no pregunta, va al primero'); }
+    ok(!r.pregunta && r.sel.nuevo, '4 · en segundo plano (o desde GitHub) tampoco pregunta'); }
   { const c = caja(); const r = c.turno('¿Quién llega hoy a los apartamentos?', 'Llegan dos huéspedes.');
     ok(!r.tema && c.temas().length === 0, '4 · una consulta suelta no abre tema'); }
   { const { c, b } = armar([]); delete c.props.JEV_KEY;
     const r = c.turno('dile que sí, que puede ir el martes', 'Listo.');
-    ok(r.sel.id === b && r.sel.por === 'reciente' && c.jevs.length === 0, '4 · sin Jev: el tema activo más reciente (reglas)'); }
+    ok(r.sel.nuevo && r.sel.por === 'nuevo' && c.jevs.length === 0, '4 · sin Jev: un pedido sin apartamento es un tema nuevo, no el más reciente (Juan, 28-nov-2026)');
+    const r2 = c.turno('el martes temprano', 'Anotado.');
+    ok(r2.sel.id === b && r2.sel.por === 'reciente', '4 · sin Jev, una respuesta corta que no es un pedido sí va al tema activo más reciente (' + r2.sel.por + ')'); }
   { const { c } = armar([{ http: 1 }]); c.X.uf_ = () => ({ getResponseCode: () => 500, getContentText: () => '' });
     const r = c.turno('dile que sí', 'Listo.');
-    ok(r.sel.por === 'reciente', '4 · si Jev falla: las reglas'); }
+    ok(r.sel.por === 'nuevo', '4 · si Jev falla: las reglas (un pedido sin apartamento, tema nuevo)'); }
 }
 
 /* 5 · Etiqueta. */

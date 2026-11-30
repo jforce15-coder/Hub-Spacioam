@@ -25,6 +25,9 @@
       pendientes que no son PR, ni avisos, ni conversaciones, ni proyectos, ni la agenda; sa-nav pinta lo que falta como
       raya del esqueleto y la copia no es botón (revisión de seguridad del PR #1119, 27-nov-2026);
    8. cerrar sesión en cualquiera de las dos borra las copias de las dos (una sola función: SASesion.borrarCopias).
+   10. la Pantalla de reposo (Juan, 28-nov-2026, eligió A): en pantalla ancha y desde el inicio, tras 3 min sin tocar, la
+      fecha, el saludo y la banda «Tu día» cubren la pantalla, para mirar (nada es botón); un toque la quita. index.html
+      pide js/hub-bento.js en tiempo ocioso y solo en pantalla ancha (en el teléfono nunca), nunca con su etiqueta.
    9. nada se guarda en el teléfono (localStorage o IndexedDB) de las páginas del Hub o de Alma sin pasar por SACopia.guardar
       (js/sa-copia.js), salvo la lista blanca de abajo, cada clave con su motivo: una clave nueva, o otro lugar que escriba
       una clave ya anotada, falla aquí. El abanico de conversaciones (sa-nav), «Tu viaje» y la personalidad de Alma pasan
@@ -77,7 +80,7 @@ function dom() {
     createElement: (t) => new Nodo(t), createTextNode: (t) => { const n = new Nodo('#text'); n._t = String(t); return n; },
     getElementById: (id) => html.todos().find((n) => n.attrs && n.attrs.id === id) || null,
     querySelector: () => null, querySelectorAll: () => [],
-    addEventListener: (t, f) => { (oyentes[t] = oyentes[t] || []).push(f); }, disparar: (t) => (oyentes[t] || []).forEach((f) => f({ type: t }))
+    addEventListener: (t, f) => { (oyentes[t] = oyentes[t] || []).push(f); }, disparar: (t) => (oyentes[t] || []).forEach((f) => f({ type: t, preventDefault() {}, stopPropagation() {} }))
   };
   return { document, Nodo, html, body };
 }
@@ -264,6 +267,44 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     ok(/fotoBorrar\(\) \{[^\n]*SASesion\.borrarCopias\(\)/.test(HUB) && /function fotoBorrar\(\) \{ try \{ SASesion\.borrarCopias\(\);/.test(INI), '8 · el Hub y la app de Alma cierran con la misma función');
     const sueltos = ['index.html', 'alma/inicio.html', 'js/hub-bento.js', 'js/sa-nav.js'].filter((f) => /indexOf\("sa_foto:(hub|alma):"\) === 0\) localStorage\.removeItem/.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')));
     ok(!sueltos.length, '8 · nadie borra solo las copias de una app al cerrar (usa SASesion.borrarCopias)' + (sueltos.length ? ': ' + sueltos.join(', ') : ''));
+  }
+  /* ── 10 · La Pantalla de reposo: la banda «Tu día» cubre la pantalla ancha tras 3 min sin tocar (Juan eligió A) ── */
+  {
+    const d0 = diferida(), A = { hasApi: () => true, inicio: () => d0.p };
+    const tam = (x, W, Hh) => { x.D.document.documentElement.clientWidth = W; x.w.innerWidth = W; x.w.innerHeight = Hh; };
+    const rep = (x) => x.D.html.todos().find((n) => n._cls && n._cls.has('hb-rep'));
+    const x = abrir({ alma: A, sinMontar: true }); tam(x, 1180, 820);
+    let inicio = true; x.w.HubBento.vigilarReposo({ enInicio: () => inicio });
+    ok(x.relojes.length === 1 && !x.banda(), '10 · vigilarReposo arma un solo reloj y no monta la banda (el inicio sigue siendo el bento otoñal)');
+    x.relojes[0](); ok(!rep(x), '10 · antes de 3 min sin tocar no hay reposo');
+    x.w.HubBento._prueba.H.ultimo = Date.now() - 181000; inicio = false; x.relojes[0]();
+    ok(!rep(x), '10 · fuera del inicio no sale el reposo');
+    inicio = true; x.relojes[0]();
+    const r = rep(x);
+    ok(r && x.banda() && r.todos().indexOf(x.banda()) >= 0 && x.D.body.childNodes.indexOf(r) >= 0, '10 · tras 3 min sin tocar, en pantalla ancha, el reposo cubre la pantalla con la banda «Tu día»');
+    ok(r && /Buen(os días|as tardes|as noches), Juan Prueba\./.test(r.textContent) && r.getAttribute('aria-label') === 'Pantalla de reposo', '10 · con la fecha y el saludo con el nombre de la sesión');
+    d0.res({ ok: true, pend: DATOS.pend, noti: DATOS.noti, areas: DATOS.areas }); await calma();
+    ok(x.estado().length === 5 && x.estado().every((e) => e === 'fresco') && x.cartas().every((c) => !c.getAttribute('role') && !c.onclick), '10 · es para mirar: en el reposo ni las tarjetas frescas son botón');
+    x.D.document.disparar('pointerdown'); x.relojes.splice(1).forEach((f) => f());
+    ok(!rep(x), '10 · un toque quita el reposo y deja el inicio como estaba, sin recargar');
+    const y = abrir({ alma: A, sinMontar: true }); tam(y, 390, 844); y.w.HubBento.vigilarReposo({ enInicio: () => true });
+    y.w.HubBento._prueba.H.ultimo = Date.now() - 181000; y.relojes[0]();
+    ok(!rep(y) && !y.banda(), '10 · en el teléfono no sale el reposo ni se monta la banda');
+    /* index.html: el cargador del reposo, corrido con dobles */
+    const carg = (HUB.match(/<script>((?:(?!<\/script>)[\s\S])*HubBento\.vigilarReposo[\s\S]*?)<\/script>/) || ['', ''])[1];
+    ok(!/<script[^>]*src="[^"]*hub-bento/.test(HUB) && carg && HUB.indexOf(carg) < HUB.indexOf('<x-dc>'), '10 · index.html no carga js/hub-bento.js con su etiqueta: lo pide su cargador del reposo, fuera de la plantilla');
+    const correr = (W, Hh) => {
+      const puestos = [], vig = [], ocio = [];
+      const doc = { readyState: 'complete', documentElement: { clientWidth: W }, head: { appendChild: (n) => puestos.push(n) }, createElement: () => ({}), querySelector: () => null };
+      const win = { document: doc, innerWidth: W, innerHeight: Hh, addEventListener: () => {}, requestIdleCallback: (f) => ocio.push(f), setTimeout: (f) => ocio.push(f) };
+      win.window = win; vm.runInNewContext(carg, win);
+      const antes = puestos.length; ocio.splice(0).forEach((f) => f());
+      if (puestos[0]) { win.HubBento = { vigilarReposo: (o) => vig.push(o) }; puestos[0].onload(); }
+      return { antes, puestos, vig };
+    };
+    const tel = correr(390, 844), ipad = correr(1180, 820);
+    ok(!tel.puestos.length, '10 · en el teléfono el cargador nunca pide js/hub-bento.js');
+    ok(ipad.antes === 0 && ipad.puestos.length === 1 && /^js\/hub-bento\.js\?v=/.test(ipad.puestos[0].src) && ipad.vig.length === 1 && typeof ipad.vig[0].enInicio === 'function', '10 · en el iPad y la computadora lo pide en tiempo ocioso (no al cargar) y arma HubBento.vigilarReposo({ enInicio })');
   }
   /* ── 9 · Nada se guarda en el teléfono sin pasar por SACopia (lista blanca explícita) ── */
   {

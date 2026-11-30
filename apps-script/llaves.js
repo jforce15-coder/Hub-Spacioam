@@ -13,7 +13,10 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'GIPHY_KEY', para: 'GIFs de las bromas de Alma en la pantalla (GIPHY, solo aptos para todo público); sin ella, emojis animados' },   // 16-nov-2026 (gif.js)
   { nombre: 'WA_VERIFY_TOKEN', para: 'WhatsApp (Meta): el «Verify token» del webhook; pon el mismo texto en Meta → WhatsApp → Configuración' },
   { nombre: 'META_PAGE_TOKEN', para: 'Messenger (y el Instagram ligado a la Página): el token de acceso de la Página de Facebook de Spacio AM, de la misma app de Meta del WhatsApp' },   // #888 T5 (redesmeta.js)
-  { nombre: 'IG_TOKEN', para: 'Instagram con inicio de sesión de Instagram: el token de la cuenta profesional (si está, Instagram sale por aquí y no por la Página)' }   // #888 T5 (redesmeta.js)
+  { nombre: 'IG_TOKEN', para: 'Instagram con inicio de sesión de Instagram: el token de la cuenta profesional (si está, Instagram sale por aquí y no por la Página)' },   // #888 T5 (redesmeta.js)
+  { nombre: 'CASA_PUENTE_URL', para: 'Casa: la dirección del puente de la casa (Cloud Run puente-casa, termina en .run.app)' },   // #1132 (casa.js)
+  { nombre: 'CASA_PUENTE_TOKEN', para: 'Casa: la llave del puente de la casa (la misma que casa-puente-token en Secret Manager)' },   // #1132 (casa.js)
+  { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
 

@@ -5,24 +5,33 @@
    ALMA_OPERATIVO y ALMA_WHATSAPP lleva su tema_id; la voz, la app y WhatsApp comparten el mismo tema.
    · Un solo nombre (#583 T2, Juan 16-nov-2026): el título es corto y legible («Cupos de Google»), sin «Juan pregunta…» ni un
      conector al final (temaNombreCorto_); el mismo en el anillo, el microproyecto y el chat. Al tocar un anillo o su
-     notificación llega su id (orbitaTema_, orbita.js) y el tema queda fijo sin adivinar. Si hay duda, Alma ELIGE (Juan:
-     «ejecuta, no esperes»): solo pregunta con dos nombres legibles y distintos; una consulta con duda no se pega a otro tema;
-     «el más reciente» nunca es un tema que espera el sí de un envío, salvo un acuse corto («sí», «mándalo»).
-   · A qué tema va un mensaje (temaElegir_, el único lugar): la tarjeta de Pendientes o el socio que lo abrió → ese; cita un
-     mensaje → el tema de ese mensaje; nombra un apartamento o una persona de un tema → ese; trae un número y un tema espera
-     un número → ese; si no, Jev elige entre los temas vivos (umbral JEV_UMBRAL_). Si Jev duda y hay dos o más temas
-     activos, Alma PREGUNTA («¿Esto es para Narama 633 o para el huésped de Monaco D4?») sin llamar a la IA, y la respuesta
-     lleva el pedido original al tema elegido. Sin Jev: el tema activo más reciente (o uno nuevo si es un pedido).
+     notificación llega su id (orbitaTema_, orbita.js) y el tema queda fijo sin adivinar. Alma ELIGE siempre (Juan: «ejecuta,
+     no esperes»); «el más reciente» nunca es un tema que espera el sí de un envío, salvo un acuse corto («sí», «mándalo»).
+   · A qué tema va un mensaje (temaElegir_, el único lugar; Juan, 28-nov-2026: «en lugar de autoclasificar está
+     constantemente preguntando si pertenece a un tema anterior… siempre que hablamos de algún apartamento se menciona en el
+     mensaje»). Alma NUNCA pregunta «¿Esto es para A o para B?», en ningún canal: no existe la función que lo arma.
+     1. La tarjeta de Pendientes, el anillo o el socio que lo abrió, una cita o el archivo que siguió a su instrucción → ese.
+     2. Un código de reserva (HM…, HOST-…, el número de Booking con «reserva») → el apartamento de ESA reserva (hoja Reservas
+        o la bandeja): su tema abierto o uno nuevo con ese apartamento («reserva», fijo).
+     3. Nombra un tema (apartamento, persona, título) → ese; si nombra varios, el más reciente de ellos.
+     4. Nombra un apartamento que ningún tema tiene → la respuesta a lo que Alma acaba de preguntar («Es Ignacio 1205») va a
+        ese tema y le corrige el apartamento; un pedido abre su tema con ese apartamento («apto», fijo).
+     5. Un número → el tema con ese número o el que espera un número; alguien que ningún tema conoce → su propio tema.
+     6. Un acuse corto («sí», «mándalo», «ok») → el tema que espera ese sí.
+     7. Jev con confianza (umbral JEV_UMBRAL_) → el que eligió. Si no, un PEDIDO sin apartamento es un tema nuevo (casi
+        siempre es administrativo o de desarrollo), nunca «el más reciente»; una consulta pura no se pega a otro tema; lo
+        demás (una respuesta corta) va al tema que espera respuesta o al activo más reciente.
+     «Es un tema nuevo» (sin pregunta: Juan corrige a dónde fue su pedido anterior) abre un tema con ese pedido, sin el
+     apartamento ni la etiqueta del tema donde había caído. Si el mensaje de Juan trae el apartamento (lo nombra o trae su
+     código de reserva), el tema se corrige: su apartamento y su 📍, aunque el tema sea fijo (temaCerrarTurno_).
    · Lo que complementa una instrucción (#1102 T1; Juan, 27-nov-2026: «vamos a dar una instrucción y después la vamos a
      complementar con algún archivo»): solo material («[envió una foto: …]», «[reenviado] …», un documento, un sticker; la
      regla de ppSoloMaterial_) que llega hasta 10 min después de un turno con tema del mismo administrador va a ese tema
      («seguido», fijo), en cualquier canal. Ni «[envió …]» ni «[sticker]» cuentan como pedido (temaEsPedido_).
-   · Alguien que ningún tema conoce (27-nov-2026): «Escríbele a <nombre> al <número nuevo>: «…»» recibió «¿Esto es para
-     Ignacio 1105 o para Centro vivo 1106?»; Juan contestó «Es un tema nuevo» y el borrador salió con «📍 Ignacio 1105».
-     Ahora un pedido a una persona o a un número que no aparece en ningún tema abierto (título, apartamento, personas,
-     último paso) abre su tema sin preguntar («Mensaje a <nombre>», temaAjeno_); a la pregunta, «nuevo», «es un tema
-     nuevo», «ninguno», «otro», «no es de ninguno» abren un tema con el pedido original (TEMA_NINGUNO_). Lo que el código
-     decidió así (aclaración o alguien nuevo) es fijo: la etiqueta [[tema: …]] de Alma no lo cambia, y el 📍 sale de ahí.
+   · Alguien que ningún tema conoce (27-nov-2026): un pedido a una persona o a un número que no aparece en ningún tema
+     abierto (título, apartamento, personas, último paso) abre su tema («Mensaje a <nombre>», temaAjeno_). Lo que el código
+     decidió así (alguien nuevo, una reserva, un apartamento, «es un tema nuevo») es fijo: la etiqueta [[tema: …]] de Alma no
+     lo cambia, y el 📍 sale de ahí.
    · En cada turno Alma ve los temas vivos (los más recientes, con su último paso) y el hilo del tema del mensaje: ya no
      depende de los últimos 24 turnos. Ella cierra su respuesta con [[tema: id]] (o «nuevo · título», o «id · listo:
      resultado»); el código la quita antes de que nadie la vea. Por cita o por tarjeta gana el código.
@@ -39,19 +48,19 @@
 var TEMA_CAB_ = ['id', 'creado', 'actualizado', 'admin', 'titulo', 'tipo', 'apartamento', 'personas', 'estado', 'ultimo_paso', 'espera', 'origen', 'origen_id', 'resultado', 'cerrado', 'msgs', 'hilo'];
 var TEMA_COLS_LEER_ = 16;        // sin «hilo» (lo largo): se lee solo el del tema del mensaje
 var TEMA_VIVO_H_ = 72;           // con movimiento en las últimas 72 h: se muestra, se elige y cuenta para la etiqueta
-var TEMA_ACTIVO_H_ = 6;          // en las últimas 6 h: activo (sin Jev gana el más reciente; dos activos y Jev duda → pregunta)
-var TEMA_LISTA_ = 6, TEMA_JEV_MAX_ = 5, TEMA_HILO_ = 6, TEMA_MSGS_ = 12, TEMA_CORTO_MAX_ = 28, TEMA_DUDA_S_ = 1800;
-var TEMA_POR_ = { tarjeta: 'por la tarjeta', socio: 'pedido del socio', cita: 'por cita', aclaracion: 'lo aclaró', nombre: 'por nombre', numero: 'esperaba un número', jev: 'por contexto', reciente: 'el más reciente', orbita: 'tocó su anillo', personal: 'pedido personal', desconocido: 'nadie de un tema', seguido: 'el archivo siguió a su instrucción' };
-/* El código ya sabe el tema: la etiqueta de Alma no lo cambia. «aclaracion» y «desconocido» (27-nov-2026): lo que Juan
-   contestó a «¿A o B?» y el pedido a alguien que ningún tema conoce. «seguido» (#1102): el archivo que llegó tras su instrucción. */
-var TEMA_FIJOS_ = ['tarjeta', 'cita', 'socio', 'orbita', 'personal', 'aclaracion', 'desconocido', 'seguido'];
+var TEMA_ACTIVO_H_ = 6;          // en las últimas 6 h: activo (lo que no es un pedido y nadie reclama va al más reciente)
+var TEMA_LISTA_ = 6, TEMA_JEV_MAX_ = 5, TEMA_HILO_ = 6, TEMA_MSGS_ = 12, TEMA_CORTO_MAX_ = 28;
+var TEMA_RESPUESTA_H_ = 2, TEMA_RESPUESTA_PAL_ = 12;   // una respuesta a lo que Alma preguntó: hasta 2 h después y de 12 palabras o menos
+var TEMA_POR_ = { tarjeta: 'por la tarjeta', socio: 'pedido del socio', cita: 'por cita', aclaracion: 'dijo que es un tema nuevo', nombre: 'por nombre', numero: 'esperaba un número', jev: 'por contexto', reciente: 'el más reciente', orbita: 'tocó su anillo', personal: 'pedido personal', desconocido: 'nadie de un tema', seguido: 'el archivo siguió a su instrucción',
+  reserva: 'por su código de reserva', apto: 'nombra ese apartamento', respuesta: 'contesta lo que Alma preguntó', acuse: 'esperaba ese sí', nuevo: 'pedido nuevo' };
+/* El código ya sabe el tema: la etiqueta de Alma no lo cambia. «aclaracion»: Juan dijo «es un tema nuevo»; «desconocido»
+   (27-nov-2026): el pedido a alguien que ningún tema conoce; «seguido» (#1102): el archivo que llegó tras su instrucción;
+   «reserva» y «apto» (28-nov-2026): el apartamento de su código de reserva o el que nombra. */
+var TEMA_FIJOS_ = ['tarjeta', 'cita', 'socio', 'orbita', 'personal', 'aclaracion', 'desconocido', 'seguido', 'reserva', 'apto'];
 var TEMA_SEGUIDO_S_ = 600;       // el material que llega hasta 10 min después de un turno con tema va a ese tema (temaSeguido_)
-/* Donde alguien puede contestar «¿Esto es para A o para B?». En la voz (llamada y Modo calle) no (guardia 24-nov-2026: a
-   «Cuéntame sobre las limpiezas de hoy» Alma contestó al oído «¿Esto es para Start a call and start modo o para Acceso a
-   repositorio?»): los nombres de los temas no se entienden dichos y Juan pidió ejecutar sin esperar; ahí Alma elige. */
-var TEMA_CANALES_PREGUNTA_ = ['whatsapp', 'hub', 'app'];
 var TEMA_ACT_ = null;            // el tema de este turno { email, id | nuevo, por, … } (opAgente_); lo leen pendientes, encargos y microproyectos
 var TEMA_PISTA_ = null;          // lo que quien llama ya sabe: { tema } (tarjeta, cita en WhatsApp)
+var TEMA_RES_MEMO_ = {};         // la reserva de cada texto en esta ejecución (temaReservaEnTexto_ lee la hoja una vez)
 var TEMA_MEMO_ = null;           // filas leídas en esta ejecución
 var TEMA_TIBIO_ = false;         // la secretaria en paralelo ya las leyó mientras esperaba (vozparalelo.js): temaTurno_ las usa
 
@@ -151,7 +160,7 @@ function temaDestinatario_(texto) {
   return out.length ? { nombre: out.join(' '), llamada: /^ll[aá]m|^marc/i.test(m[2]) } : null;
 }
 /* ¿Algún tema abierto conoce a esa persona o ese número? Busca en su título, apartamento, personas, último paso y otros
-   nombres (temaAliasDe_). Si nadie la conoce, el pedido es de un tema nuevo: no se pregunta «¿A o B?». */
+   nombres (temaAliasDe_). Si nadie la conoce, el pedido es de un tema nuevo. */
 function temaConoce_(t, alias) {
   var txt = [t.titulo, t.apartamento, t.ultimo_paso].concat((t.personas || []).map(function (p) { return p.n; }), alias || []).join(' ');
   return { txt: ' ' + socioNorm_(txt) + ' ', dig: String(t.ultimo_paso || '').replace(/\D/g, '') + ' ' + String(t.titulo || '').replace(/\D/g, ''), tels: (t.personas || []).map(function (p) { return fin8_(p.t); }).filter(Boolean) };
@@ -199,7 +208,7 @@ function temaAbiertos_(email, ahora) {
 /* El tema de este turno, si es de esta persona (para ligar lo que se crea en el turno: encargo, microproyecto, tarjeta). Si
    el turno abre un tema nuevo, se crea aquí (y el cierre del turno usa ese mismo). '' si el turno no tiene tema. */
 function temaActualId_(adm) {
-  var s = TEMA_ACT_; if (!s || s.pregunta || (adm && adm.email && s.email !== adm.email)) return '';
+  var s = TEMA_ACT_; if (!s || (adm && adm.email && s.email !== adm.email)) return '';
   if (!s.id && s.nuevo) { var t = temaCrear_(adm || { email: s.email }, { titulo: s.titulo, apartamento: s.apartamento, tipo: s.tipo }); s.id = t.id; s.nuevo = false; s.por = s.por || 'nuevo'; }
   return s.id || '';
 }
@@ -217,7 +226,7 @@ function temaHiloSumar_(t, items) {
 
 /* ── Nombres ── */
 function temaApto_(a) { return String(a || '').replace(/^\s*z\s*\d+\s*-?\s*/i, '').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim(); }
-/* Cómo se nombra al preguntar: «Narama 633», «el socio de Narama 633», «el huésped de Monaco D4» o su título. */
+/* Cómo se nombra un tema (en la lista de temas de Alma y para Jev): «Narama 633», «el socio de Narama 633», «el huésped de Monaco D4» o su título. */
 function temaNombre_(t) {
   var a = temaApto_(t.apartamento);
   if (!a) return t.titulo || 'el pedido';
@@ -247,6 +256,48 @@ function temaAptoEnTexto_(texto) {
   return h.length === 1 ? temaApto_(h[0]) : '';
 }
 
+/* ── La reserva que el texto trae (28-nov-2026) ──
+   Juan mandó el nombre, el código de reserva y el código de ingreso de una huésped; Alma preguntó «¿Esto es para <tema> o
+   para <tema>?», luego le puso «📍» de otro apartamento y al final Juan le dijo: «Hubieses podido identificarla con el código
+   de reserva». Ahora el código lleva a su reserva (hoja Reservas, o la bandeja si la hoja no la tiene; sin internet) y de
+   ahí a SU apartamento. Códigos: Airbnb (HM + 8), Hospitable (HOST-…), Vrbo (HA-…) y el número de Booking solo si dice
+   «reserva», «booking» o «confirmación» antes (un número suelto es un teléfono). → { codigo, apartamento, plataforma } o null. */
+var TEMA_RES_CODIGO_RE_ = /\b(HM[A-Z0-9]{8}|HOST-[A-Z0-9]{4,12}|HA-[A-Z0-9]{5,12})\b|\b(?:[Rr]eserva|RESERVA|[Bb]ooking|BOOKING|[Cc]onfirmaci[oó]n)\s*(?:#|n[uú]mero|no\.?|:)?\s*(\d{9,10})\b/g;
+function temaCodigosReserva_(texto) {
+  var out = [], re = new RegExp(TEMA_RES_CODIGO_RE_.source, 'g'), m;
+  while ((m = re.exec(String(texto || '')))) { var c = String(m[1] || m[2] || '').toUpperCase(); if (c && out.indexOf(c) < 0) out.push(c); }
+  return out.slice(0, 3);
+}
+function temaReservaEnTexto_(texto) {
+  var cods = temaCodigosReserva_(texto); if (!cods.length) return null;
+  var k = cods.join(' '); if (TEMA_RES_MEMO_.hasOwnProperty(k)) return TEMA_RES_MEMO_[k];
+  var hit = null, inbox = null;
+  for (var i = 0; i < cods.length && !hit; i++) {
+    var f = null; try { f = typeof reservaFila_ === 'function' ? reservaFila_(cods[i]) : null; } catch (e) { console.error('temaReservaEnTexto_: ' + e); }
+    var prop = f ? String(f.property_name || '') : '', plat = f ? String(f.platform || f.source || f.channel || '') : '';
+    if (!prop) {
+      try { if (inbox === null) inbox = typeof hubInbox_ === 'function' ? hubInbox_() : []; } catch (e) { inbox = []; }
+      var ib = (inbox || []).filter(function (x) { return String(x.codigo || '').toUpperCase().replace(/\s+/g, '') === cods[i] && x.propiedad; })[0];
+      if (ib) { prop = String(ib.propiedad); plat = plat || String(ib.canal || ''); }
+    }
+    if (prop) hit = { codigo: cods[i], apartamento: temaApto_(prop), plataforma: plat };
+  }
+  return (TEMA_RES_MEMO_[k] = hit);
+}
+/* El tema abierto con ese apartamento (el más reciente), o null. */
+function temaConApto_(lista, apto) {
+  var k = socioNorm_(temaApto_(apto)); if (!k) return null;
+  return (lista || []).filter(function (t) { return socioNorm_(temaApto_(t.apartamento)) === k; }).sort(function (a, b) { return b.actualizado - a.actualizado; })[0] || null;
+}
+/* ¿El mensaje contesta lo que Alma acaba de preguntar? El tema más reciente espera una respuesta (o un número), se movió hace
+   2 h o menos y el mensaje es corto y no empieza con una orden («Es Ignacio 1205», no «Revisa la limpieza de Narama 633»). */
+function temaEsperaRespuesta_(vivos, ahora, texto) {
+  var t = (vivos || [])[0]; if (!t || !(t.espera === 'respuesta' || t.espera === 'numero')) return null;
+  if (!((ahora || Date.now()) - t.actualizado <= TEMA_RESPUESTA_H_ * 3600000)) return null;
+  var n = socioNorm_(texto).split(' ').filter(Boolean).length;
+  return n && n <= TEMA_RESPUESTA_PAL_ && !temaVerbo_(texto) ? t : null;
+}
+
 /* ── Señales sin IA ── */
 /* El tema del mensaje que se citó: el que Alma mandó en ese tema o, si era un relevo, el tema con esa persona. */
 function temaPorMsg_(msgId, email) {
@@ -267,6 +318,9 @@ function temaPorTel_(tel, email, o) {
    (#583 T2) su nombre: el título, el del microproyecto o el que se ve en el anillo, con todas sus palabras, o lo citado
    entre «…» o comillas (eso pesa más). Gana el que coincide más (Rue 301 sobre Ignacio 301 si dice «Rue»). */
 var TEMA_VACIAS_ = /^(con|los|las|del|una|uno|unos|unas|que|por|para|sus|mis|como|socio|socia|pedido|tema)$/;
+/* «Huésped» o «la señora» no es el nombre de una persona: un tema que guardó a alguien así no se nombra con esa palabra
+   (28-nov-2026: «envíale el mensaje de check-in a la huésped» nombraba a la vez tres temas con huéspedes). */
+var TEMA_PERSONA_GENERICA_ = /^(huesped|huespedes|huespeda|cliente|clienta|senor|senora|senorita|joven|chica|chico|familia|amigo|amiga)$/;
 function temaPalabras_(n) { return socioNorm_(n).split(' ').filter(function (w) { return w.length > 2 && !TEMA_VACIAS_.test(w); }); }
 function temaCitas_(texto) {
   var out = [], re = /[«"“]([^»"”]{2,80})[»"”]/g, m;
@@ -280,7 +334,7 @@ function temaNombrados_(texto, lista) {
     var p = 0, k = socioClaveProp_(t.apartamento), num = k.filter(function (w) { return /^\d{3,}$/.test(w); }), pal = k.filter(function (w) { return !/^\d+$/.test(w) && w.length > 2; });
     if (k.length && k.every(tiene)) p = 3;
     else if (num.length && num.every(tiene)) p = pal.length && !pal.some(tiene) ? 1 : 2;
-    if (!p && (t.personas || []).some(function (x) { var w = socioNorm_(x.n).split(' ').filter(function (y) { return y.length > 3 && !/^(socio|socia|recepcion|contacto|equipo)$/.test(y); }); return w.length && tiene(w[0]); })) p = 2;
+    if (!p && (t.personas || []).some(function (x) { var w = socioNorm_(x.n).split(' ').filter(function (y) { return y.length > 3 && !/^(socio|socia|recepcion|contacto|equipo)$/.test(y); }); return w.length && !TEMA_PERSONA_GENERICA_.test(w[0]) && tiene(w[0]); })) p = 2;
     [t.titulo].concat(alias[t.id] || []).forEach(function (nom) {
       var n = socioNorm_(nom); if (!n || !temaLegible_(nom)) return;
       if (citas.some(function (q) { return q === n || (q.length >= 4 && (n.indexOf(q) >= 0 || q.indexOf(n) >= 0)); })) p = Math.max(p, 4);
@@ -382,76 +436,74 @@ function temaJev_(texto, lista) {
   });
 }
 
-/* ── La pregunta cuando hay duda ── */
-function temaDudaClave_(email) { return 'temaduda_' + String(email || '').toLowerCase(); }
-/* «Ninguno de los dos»: nuevo, otro, ninguno, aparte, «es un tema nuevo», «no es de ninguno», «ni uno ni otro». El 27-nov
-   «Es un tema nuevo» no se entendió (solo valía «nuevo» o «es nuevo» al inicio) y el pedido cayó en el tema más reciente.
-   Gana sobre un nombre: «no es Ignacio, es nuevo» es nuevo. */
+/* ── «Es un tema nuevo» (28-nov-2026) ──
+   Alma ya no pregunta a qué tema va un mensaje; si eligió mal, Juan la corrige: «es un tema nuevo», «nuevo», «es otro tema»,
+   «no es de ninguno», «ni uno ni otro». Gana sobre un nombre: «no es Ignacio, es nuevo» es nuevo. El 27-nov «Es un tema
+   nuevo» no se entendía (solo valía «nuevo» al inicio). */
 var TEMA_NINGUNO_ = /^(no\s+)?(es\s+|son\s+|va\s+(en|a)\s+|para\s+)?(de\s+|en\s+)?(un\s+|una\s+)?(tema\s+|asunto\s+|cosa\s+|pedido\s+)?(nuev[oa]|otr[oa]|ningun[oa]?|aparte|distint[oa]|diferente)\b/;
 var TEMA_NINGUNO_EN_ = /\bes (un |una )?(tema |asunto )?(nuev[oa]|aparte)\b|\b(tema|asunto|pedido) (nuevo|aparte|distinto|diferente|separado)\b|\bnuevo (tema|asunto)\b|\botr[oa] (tema|asunto|cosa)\b|\bningun[oa]? de (los|las) dos\b|\bni (uno|una) ni (otro|otra)\b|\bno es (de|para|del|en) ningun/;
+var TEMA_NUEVO_APARTE_MIN_ = 30;   // el pedido que se corrige: el último de Juan, hace 30 min o menos
 function temaEsNinguno_(texto) {
   var n = socioNorm_(texto); if (!n) return false;
   return TEMA_NINGUNO_.test(n) || (n.split(' ').length <= 10 && TEMA_NINGUNO_EN_.test(n));
 }
-/* Respondió a «¿Esto es para A o para B?»: nombra uno, dice «el primero/segundo» o «ninguno». null si no contesta eso. */
-function temaDudaResolver_(email, texto, lista) {
-  var c = CacheService.getScriptCache(), k = temaDudaClave_(email), d = null; try { d = JSON.parse(c.get(k) || 'null'); } catch (e) {}
-  if (!d || !d.op || !d.op.length) return null;
-  c.remove(k);
-  var ops = d.op.map(function (id) { return temaLeer_(id); }).filter(Boolean), n = socioNorm_(texto), elegido = null, otro = temaEsNinguno_(texto);
-  var nom = otro ? [] : temaNombrados_(texto, ops); if (nom.length === 1) elegido = nom[0];
-  /* Al contestar basta una palabra propia de la opción («el de Narama»). */
-  if (!elegido && !otro) { var tn = ' ' + n + ' ', suyas = ops.filter(function (t) { return socioNorm_(temaApto_(t.apartamento) + ' ' + t.titulo).split(' ').some(function (w) { return w.length > 3 && !/^(socio|socia|huesped|pedido|encargo)$/.test(w) && tn.indexOf(' ' + w + ' ') >= 0; }); }); if (suyas.length === 1) elegido = suyas[0]; }
-  if (!elegido && !otro && /^(el |la |al )?(primer[oa]?|1|a)\b/.test(n)) elegido = ops[0];
-  if (!elegido && !otro && /^(el |la |al )?(segund[oa]|2|b)\b/.test(n)) elegido = ops[1] || null;
-  if (!elegido && !otro && /^(el |la |al )?(tercer[oa]?|3|c)\b/.test(n)) elegido = ops[2] || null;
-  if (!elegido && !otro) return null;   // escribió otra cosa: se atiende como mensaje nuevo
-  var junto = d.texto + '\n\n(Aclaró: «' + String(texto).trim().slice(0, 200) + '».)';
-  /* El pedido original (d.texto) va al tema: con «ninguno», a uno nuevo con su propio título («Mensaje a <nombre>»). */
-  return elegido ? { id: elegido.id, por: 'aclaracion', texto: junto, pedido: d.texto } : { nuevo: true, por: 'aclaracion', titulo: temaTitulo_(d.texto), apartamento: temaAptoEnTexto_(d.texto), texto: junto, pedido: d.texto };
-}
-function temaPregunta_(email, texto, ops) {
-  try { CacheService.getScriptCache().put(temaDudaClave_(email), JSON.stringify({ texto: String(texto).slice(0, 3000), op: ops.map(function (t) { return t.id; }), ts: Date.now() }), TEMA_DUDA_S_); } catch (e) {}
-  return '¿Esto es para ' + ops.map(temaNombre_).join(' o para ') + '?';
+/* El apartamento de un texto: el de su código de reserva o el que nombra. '' si ninguno. */
+function temaAptoDeTexto_(texto) { var r = temaReservaEnTexto_(texto); return (r && r.apartamento) || temaAptoEnTexto_(texto); }
+/* Juan dice que es un tema nuevo. Con su pedido en el mismo mensaje («Es otro tema: revisa la factura»), ese; si no, el pedido
+   que acaba de mandar (su último mensaje en el tema donde cayó). Nunca hereda el apartamento ni la etiqueta de ese tema: el
+   apartamento sale solo del texto del pedido. null si no es eso. */
+function temaNuevoAparte_(email, texto, vivos, ahora) {
+  if (!temaEsNinguno_(texto)) return null;
+  /* Que diga «tema», «nuevo», «ninguno» o «aparte»: «otra cosa» u «otro favor» solo cambian de asunto. */
+  var claro = function (x) { var n = socioNorm_(x); return n.split(' ').length <= 8 && /\b(tema|asunto|nuev[oa]|ningun[oa]?|aparte)\b/.test(n) && (TEMA_NINGUNO_EN_.test(n) || /^(no )?(es |son )?(un |una )?(nuev[oa]|ningun[oa]?|aparte)( tema| asunto)?$/.test(n)); };
+  var partes = String(texto || '').split(/[:.;,\n—–]+/), resto = partes.slice(1).join(' ').trim();
+  if (partes.length > 1 && claro(partes[0]) && temaEsPedido_(resto)) return { nuevo: true, por: 'aclaracion', titulo: temaTitulo_(resto), apartamento: temaAptoDeTexto_(resto) };
+  /* Solo la corrección, sin otra cosa: «Es un tema nuevo», «nuevo», «es otro tema», «no es de ninguno». */
+  if (!claro(texto)) return null;
+  var seg = temaSeguido_(email), v0 = (vivos || [])[0];
+  if (!seg && v0 && (ahora || Date.now()) - v0.actualizado <= TEMA_NUEVO_APARTE_MIN_ * 60000) seg = v0;
+  var hilo = seg ? temaHilo_(seg) : [], suyos = hilo.filter(function (h) { return h.d === 'yo'; }), yo = suyos[suyos.length - 1];
+  if (!yo || !String(yo.t || '').trim() || temaEsNinguno_(yo.t)) return null;
+  var prev = String(yo.t), apto = temaAptoDeTexto_(prev), junto = prev + '\n\n(Aclaró: «' + String(texto).trim().slice(0, 200) + '».)';
+  /* El tema nació con ese pedido (era nuevo, pero con otro apartamento): se queda, sin el apartamento que no dijo. */
+  if (suyos.length === 1 && hilo[0] === yo && Math.abs((Number(yo.ts) || 0) - seg.creado) <= 5 * 60000) return { id: seg.id, por: 'aclaracion', apartamento: apto, limpiarApto: !apto, texto: junto, pedido: prev };
+  return { nuevo: true, por: 'aclaracion', titulo: temaTitulo_(prev), apartamento: apto, texto: junto, pedido: prev, desde: seg.id, excluirApto: apto ? '' : temaApto_(seg.apartamento) };
 }
 
-/* ── A qué tema va un mensaje: el único lugar ── → { id | nuevo, por, lista, pregunta?, texto?, jev? } */
-/* ¿Se puede preguntar «¿Esto es para A o para B?»? Solo con nombres legibles y distintos (#583 T2). */
-function temaSePuedePreguntar_(ops) {
-  var n = (ops || []).map(temaNombre_), k = n.map(socioNorm_);
-  /* Un nombre que ya es una lista («Ignacio 1102, Ignacio 1104, Mónaco B2») no sirve para preguntar «¿A o B?»: el 16-nov la
-     pregunta salió con cuatro opciones («¿… Ignacio 1102, Ignacio 1104, Mónaco B2 o para Narama 623?»). Con eso, Alma elige. */
-  if (n.some(function (x) { return /[,;]/.test(x); })) return false;
-  return n.length >= 2 && n.every(temaLegible_) && k.every(function (x, i) { return k.indexOf(x) === i; });
-}
+/* ── A qué tema va un mensaje: el único lugar ── → { id | nuevo, por, lista, apartamento?, texto?, jev? }. Nunca pregunta. */
 function temaElegir_(adm, texto, o) {
   o = o || {}; var email = adm.email, ahora = Date.now(), vivos = temaAbiertos_(email, ahora);
   var con = function (x) { return Object.assign({ lista: vivos }, x); };
   var fijo = o.tema ? temaLeer_(o.tema) : null; if (fijo && fijo.admin === email) return con({ id: fijo.id, por: o.por || 'tarjeta' });
-  /* Sin nadie que conteste (segundo plano, instrucción de GitHub, vigilancias) o con nombres que no se leen bien (#583):
-     nunca pregunta; va el primero. */
-  var preguntar = function (ops, extra) {
-    if (o.sinPregunta || !temaSePuedePreguntar_(ops)) return Object.assign(con({ id: ops[0].id, por: 'reciente' }), extra || {});
-    return Object.assign(con({ pregunta: temaPregunta_(email, texto, ops) }), extra || {});
-  };
-  /* Lo personal (agenda, familia, una invitación) va a su propio tema, antes de cualquier duda o pregunta de trabajo: el
-     20-nov una invitación reenviada recibió «¿Esto es para <envío a huésped> o para <otra persona>?» (pedidopersonal.js). */
+  /* Lo personal (agenda, familia, una invitación) va a su propio tema, antes que cualquier tema de trabajo (pedidopersonal.js). */
   var pp = typeof ppClasificar_ === 'function' ? ppClasificar_(texto) : null;
   if (pp && pp.personal) {
-    try { CacheService.getScriptCache().remove(temaDudaClave_(email)); } catch (e) {}   // una pregunta de trabajo pendiente ya no aplica
     var pers = vivos.filter(function (t) { return t.tipo === 'personal' && ahora - t.actualizado < 2 * 3600000; })[0];
     return pers ? con({ id: pers.id, por: 'personal' }) : con({ nuevo: true, por: 'personal', tipo: 'personal', titulo: temaTitulo_(texto) });
   }
-  var ac = temaDudaResolver_(email, texto, vivos); if (ac) return con(ac);
   /* Un archivo o algo reenviado, sin instrucción propia, poco después de su instrucción: a ese tema, sin Jev (#1102 T1). */
   if (temaSoloMaterial_(texto)) { var seg = temaSeguido_(email); if (seg) return con({ id: seg.id, por: 'seguido' }); }
+  var ap = temaNuevoAparte_(email, texto, vivos, ahora); if (ap) return con(ap);
   var abiertos = temaFilas_().filter(function (t) { return t.estado === 'abierto' && t.admin === email; });
-  var nom = temaNombrados_(texto, abiertos);
-  if (nom.length === 1) return con({ id: nom[0].id, por: 'nombre' });
-  if (nom.length > 1) return preguntar(nom.sort(function (a, b) { return b.actualizado - a.actualizado; }).slice(0, 3));
-  var tels = []; try { tels = telsEnTexto_(texto); } catch (e) {}
+  var reciente = function (l) { return l.slice().sort(function (a, b) { return b.actualizado - a.actualizado; })[0]; };
   var pedido = temaEsPedido_(texto);
-  /* Alguien que ningún tema abierto conoce (27-nov-2026): su propio tema, sin preguntar ni llamar a Jev. */
+  /* Un código de reserva: el apartamento de ESA reserva, su tema abierto o uno nuevo (28-nov-2026). */
+  var res = temaReservaEnTexto_(texto);
+  if (res && res.apartamento) {
+    var mio = temaConApto_(abiertos, res.apartamento);
+    return mio ? con({ id: mio.id, por: 'reserva', apartamento: res.apartamento, reserva: res }) : con({ nuevo: true, por: 'reserva', titulo: temaTitulo_(texto), apartamento: res.apartamento, reserva: res });
+  }
+  var nom = temaNombrados_(texto, abiertos);
+  if (nom.length) return con({ id: reciente(nom).id, por: 'nombre' });
+  /* Un apartamento que ningún tema tiene: la respuesta a lo que Alma acaba de preguntar («Es Ignacio 1205») corrige ese
+     tema; un pedido abre el suyo con ese apartamento. */
+  var aptoTx = temaAptoEnTexto_(texto);
+  if (aptoTx) {
+    var esp0 = temaEsperaRespuesta_(vivos, ahora, texto); if (esp0) return con({ id: esp0.id, por: 'respuesta', apartamento: aptoTx });
+    if (pedido) return con({ nuevo: true, por: 'apto', titulo: temaTitulo_(texto), apartamento: aptoTx });
+  }
+  var tels = []; try { tels = telsEnTexto_(texto); } catch (e) {}
+  /* Alguien que ningún tema abierto conoce (27-nov-2026): su propio tema, sin llamar a Jev. */
   var aj = pedido ? temaAjeno_(texto, abiertos) : null;
   var ajeno = function () { return con({ nuevo: true, por: 'desconocido', titulo: temaTitulo_(texto), apartamento: temaAptoEnTexto_(texto) }); };
   if (tels.length) {
@@ -461,26 +513,23 @@ function temaElegir_(adm, texto, o) {
   }
   if (aj && (aj.nombreAjeno || aj.telAjeno)) return ajeno();
   var activos = vivos.filter(function (t) { return ahora - t.actualizado < TEMA_ACTIVO_H_ * 3600000; });
-  /* Lo que no es seguro (Jev con duda o «el más reciente») nunca cae en un tema que espera el sí de un envío, salvo un acuse
-     corto: el 16-nov «pásame con Claudio» se tomó como respuesta a «¿por la plataforma o por WhatsApp?». */
+  /* Lo que no es seguro nunca cae en un tema que espera el sí de un envío, salvo un acuse corto: el 16-nov «pásame con
+     Claudio» se tomó como respuesta a «¿por la plataforma o por WhatsApp?». */
   var acuse = temaAcuse_(texto), apto = function (t) { return acuse || !temaEsperaEnvio_(t); };
   var nuevo = function () { return pedido ? con({ nuevo: true, por: 'nuevo', titulo: temaTitulo_(texto), apartamento: temaAptoEnTexto_(texto) }) : con({}); };
   if (!vivos.length) return nuevo();
+  /* Un acuse corto («sí», «mándalo», «ok») va al tema que espera ese sí. */
+  if (acuse) { var siEsp = vivos.filter(temaEsperaEnvio_)[0] || activos.filter(function (t) { return t.espera; })[0] || activos[0]; if (siEsp) return con({ id: siEsp.id, por: 'acuse' }); }
   /* En la voz con plazo, sin Jev (1-1,8 s por internet): sigue como cuando Jev duda (vozcontactos.js, guardia 26-nov-2026). */
   var j = !(vivos.length > 1 || pedido) ? { ok: false, error: 'un solo tema y no es un pedido' } : typeof vcTemaSinJev_ === 'function' && vcTemaSinJev_() ? { ok: false, error: 'voz: sin Jev' } : temaJev_(texto, vivos.slice(0, TEMA_JEV_MAX_));
   var conJev = function (r) { r.jev = j; return r; };
   if (j.ok && j.confianza >= JEV_UMBRAL_) return conJev(j.choice === 'nuevo' ? nuevo() : con({ id: j.choice, por: 'jev' }));
-  /* Con duda, Alma elige (Juan, 16-nov: «ejecuta, no esperes»). Una consulta pura no se pega a otro tema. */
-  if (temaEsConsulta_(texto) && !acuse) return conJev(nuevo());
-  if (j.ok) {
-    var prim = vivos.filter(function (t) { return t.id === j.choice; })[0];
-    if (activos.length >= 2) {
-      var ops = (prim ? [prim] : []).concat(activos.filter(function (t) { return t !== prim; })).filter(apto).slice(0, 2);
-      if (ops.length === 2 && !o.sinPregunta && temaSePuedePreguntar_(ops)) return preguntar(ops, { jev: j });
-    }
-    if (j.choice === 'nuevo') return conJev(nuevo());
-    if (prim && apto(prim)) return conJev(con({ id: prim.id, por: 'jev' }));
-  }
+  /* Sin certeza, Alma elige sin preguntar (Juan, 28-nov-2026): un pedido sin apartamento es un tema nuevo, nunca el más
+     reciente; una consulta pura no se pega a otro tema. */
+  if (pedido || (temaEsConsulta_(texto) && !acuse)) return conJev(nuevo());
+  var espR = temaEsperaRespuesta_(vivos, ahora, texto); if (espR && apto(espR)) return conJev(con({ id: espR.id, por: 'respuesta' }));
+  var prim = j.ok ? vivos.filter(function (t) { return t.id === j.choice; })[0] : null;
+  if (prim && apto(prim)) return conJev(con({ id: prim.id, por: 'jev' }));
   var rec = activos.filter(apto)[0];
   if (rec) return conJev(con({ id: rec.id, por: 'reciente' }));
   return conJev(nuevo());
@@ -488,10 +537,10 @@ function temaElegir_(adm, texto, o) {
 
 /* ── El turno (opAgente_): elige, deja TEMA_ACT_ y arma el bloque para el prompt ── */
 function temaTurno_(adm, texto, canal) {
-  TEMA_ACT_ = null; if (!TEMA_TIBIO_) TEMA_MEMO_ = null; TEMA_TIBIO_ = false; TEMA_MICROS_ = null;
+  TEMA_ACT_ = null; if (!TEMA_TIBIO_) TEMA_MEMO_ = null; TEMA_TIBIO_ = false; TEMA_MICROS_ = null; TEMA_RES_MEMO_ = {};
   if (!adm || !adm.email) return null;
   var pista = TEMA_PISTA_ || {}; TEMA_PISTA_ = null;
-  var sel = temaElegir_(adm, texto, Object.assign({ sinPregunta: TEMA_CANALES_PREGUNTA_.indexOf(String(canal || '')) < 0 }, pista));
+  var sel = temaElegir_(adm, texto, pista);
   sel.email = adm.email; sel.canal = canal;
   TEMA_ACT_ = sel;
   return sel;
@@ -510,8 +559,6 @@ function temaBloque_(adm, sel) {
   if (h.length) out += ' HILO DE ESE TEMA:\n' + h.map(function (x) { return (x.d === 'yo' ? quien : x.d === 'socio' ? 'SOCIO' : 'ALMA') + ': ' + x.t; }).join('\n');
   return out;
 }
-/* Alma pregunta a cuál va: la respuesta del turno, sin IA. */
-function temaPreguntaSalida_(sel) { return { respuesta: sel.pregunta, hechas: [], esfera: '', subcategoria: '', micro: '', nivel: '', noPudo: [], temaPregunta: true }; }
 /* [[tema: tm1]] · [[tema: nuevo · Título]] · [[tema: tm1 · listo: el resultado]] fuera del texto. */
 function temaSacarEtiqueta_(texto) {
   var tag = null;
@@ -525,11 +572,13 @@ function temaSacarEtiqueta_(texto) {
 /* Al cerrar el turno (chatTurnoCerrar_): el tema final, su último paso, su hilo, a quién se le escribió y, con «listo», el
    cierre. Devuelve el tema_id para las filas del turno ('' si no hay tema). */
 function temaCerrarTurno_(adm, texto, resp, ag) {
-  var sel = TEMA_ACT_; if (!adm || !sel || sel.email !== adm.email || sel.pregunta || (ag && ag.temaPregunta)) return '';
-  var tag = (ag && ag.tema) || null, fijo = TEMA_FIJOS_.indexOf(sel.por) >= 0, t = null;
-  /* Tras «¿A o B?» el pedido es el mensaje original (con la aclaración), no solo «es un tema nuevo». */
+  var sel = TEMA_ACT_; if (!adm || !sel || sel.email !== adm.email) return '';
+  var tag = (ag && ag.tema) || null, fijo = TEMA_FIJOS_.indexOf(sel.por) >= 0, t = null, selId = sel.id || '', creado = false;
+  /* Tras «es un tema nuevo» el pedido es el mensaje que lo precedió (con la aclaración), no solo «es un tema nuevo». */
   var yoTexto = sel.por === 'aclaracion' && sel.texto ? sel.texto : texto;
-  if (tag && tag.id && !fijo) { var tg = temaLeer_(tag.id); if (tg && tg.admin === adm.email) t = tg; }   // Alma lo corrige: otro tema
+  /* Alma lo corrige con su etiqueta: otro tema. Un pedido que no nombra apartamento no va a un tema de apartamento (Juan,
+     28-nov-2026: «siempre que hablamos de algún apartamento se menciona en el mensaje»). */
+  if (tag && tag.id && !fijo) { var tg = temaLeer_(tag.id); if (tg && tg.admin === adm.email && !(sel.por === 'nuevo' && temaApto_(tg.apartamento))) t = tg; }
   if (!t && tag && tag.nuevo && !fijo) {
     if (sel.id && sel.por === 'nuevo') { t = temaLeer_(sel.id); if (t && tag.titulo) t.titulo = temaTitulo_(tag.titulo); }   // ya se creó en el turno (un encargo, un microproyecto)
     else t = temaCrear_(adm, { titulo: tag.titulo || texto, apartamento: temaAptoEnTexto_(tag.titulo + ' ' + texto) });
@@ -539,16 +588,51 @@ function temaCerrarTurno_(adm, texto, resp, ag) {
   var hizo = ((ag && ag.hechas) || []).some(function (h) { return h && !h.error && h.tipo !== 'consulta'; });
   /* Un tema nuevo que el código ya decidió (Juan dijo «nuevo», o nadie conoce a esa persona) nace siempre, con su título. */
   var decidido = fijo && sel.por !== 'personal';
-  if (!t && sel.nuevo && (hizo || decidido || temaEspera_(resp) || (tag && tag.nuevo) || sel.tipo === 'personal')) t = temaCrear_(adm, { titulo: (decidido ? sel.titulo : '') || (tag && tag.titulo) || sel.titulo || texto, apartamento: sel.apartamento, tipo: sel.tipo });
+  if (!t && sel.nuevo && (hizo || decidido || temaEspera_(resp) || (tag && tag.nuevo) || sel.tipo === 'personal')) { t = temaCrear_(adm, { titulo: (decidido ? sel.titulo : '') || (tag && tag.titulo) || sel.titulo || texto, apartamento: sel.apartamento, tipo: sel.tipo }); creado = true; }
   if (!t) return '';
+  var propio = creado || (!!selId && t.id === selId);   // el tema que eligió el código (no el que Alma marcó con su etiqueta)
   sel.id = t.id; sel.nuevo = false;   // lo que el cierre del turno crea después (un pedido a Desarrollo) va a este mismo tema
   if (t.estado !== 'abierto') { t.estado = 'abierto'; t.resultado = ''; t.cerrado = ''; }   // un mensaje nuevo en un tema cerrado lo reabre
+  /* «Es un tema nuevo»: el pedido sale del tema donde había caído (su hilo y su espera), sin llevarse su apartamento. */
+  if (sel.desde && sel.desde !== t.id) temaQuitarPedido_(sel.desde, sel.pedido);
+  var excl = temaAptoCorregir_(t, sel, propio, texto);
   temaHiloSumar_(t, [{ d: 'yo', t: yoTexto }, { d: 'alma', t: resp }]);
-  ((ag && ag.hechas) || []).forEach(function (h) { if (h && h.tel && !h.error) temaPersonaSumar_(t, h.nombre, h.tel); if (h && h.propiedad && !t.apartamento) t.apartamento = temaApto_(h.propiedad); });
+  ((ag && ag.hechas) || []).forEach(function (h) { if (h && h.tel && !h.error) temaPersonaSumar_(t, h.nombre, h.tel); if (h && h.propiedad && !t.apartamento && temaApto_(h.propiedad) !== excl) t.apartamento = temaApto_(h.propiedad); });
   t.ultimo_paso = String(resp || '').replace(/\s+/g, ' ').trim().slice(0, 200); t.espera = temaEspera_(resp); t.actualizado = Date.now();
   if (tag && tag.listo && (!tag.id || tag.id === t.id)) temaCerrar_(t, tag.listo); else temaGuardar_(t);
   try { CacheService.getScriptCache().put(temaSeguidoClave_(adm.email), JSON.stringify({ id: t.id, ts: Date.now() }), TEMA_SEGUIDO_S_); } catch (e) {}   // el archivo que llegue después va aquí (temaSeguido_)
   return t.id;
+}
+
+/* El apartamento del tema (28-nov-2026): el de su código de reserva, el que Juan nombra o el que contesta («Es Ignacio 1205»)
+   lo corrige, con su 📍 y su título, aunque el tema sea fijo. Un mensaje largo que solo menciona otro apartamento no cambia el
+   de un tema que ya tiene uno. Con «es un tema nuevo» el apartamento que no dijo se va. Devuelve el apartamento que ya no
+   puede volver por las herramientas del turno ('' si ninguno). */
+function temaAptoCorregir_(t, sel, propio, texto) {
+  var ya = temaApto_(t.apartamento), nuevo = propio && sel.apartamento && /^(reserva|apto|respuesta|aclaracion)$/.test(sel.por) ? temaApto_(sel.apartamento) : '';
+  var excl = sel.excluirApto || '';
+  if (!nuevo) { var enTx = temaAptoDeTexto_(texto); if (enTx && (!ya || socioNorm_(texto).split(' ').length <= TEMA_RESPUESTA_PAL_)) nuevo = temaApto_(enTx); }
+  if (!nuevo && propio && sel.limpiarApto && ya) {
+    t.apartamento = ''; excl = ya;
+    if (socioNorm_(t.titulo).indexOf(socioNorm_(ya)) >= 0) t.titulo = temaTitulo_(sel.pedido || t.titulo);
+    return excl;
+  }
+  if (!nuevo || socioNorm_(nuevo) === socioNorm_(ya)) return excl;
+  if (ya && String(t.titulo || '').indexOf(ya) >= 0) t.titulo = String(t.titulo).replace(ya, nuevo);
+  t.apartamento = nuevo;
+  return ya || excl;
+}
+/* Saca del tema donde había caído el pedido que Juan dijo que es de un tema nuevo: su mensaje y la respuesta de Alma, y lo
+   que esperaba (un «sí» que no es suyo). */
+function temaQuitarPedido_(id, pedido) {
+  var t = temaLeer_(id); if (!t || !pedido) return;
+  var h = temaHilo_(t).slice(), i = -1;
+  for (var k = h.length - 1; k >= 0; k--) if (h[k].d === 'yo' && h[k].t === pedido) { i = k; break; }
+  if (i < 0) return;
+  h.splice(i, h[i + 1] && h[i + 1].d === 'alma' ? 2 : 1);
+  var alma = h.filter(function (x) { return x.d === 'alma'; }).pop();
+  t.hilo = h; t.ultimo_paso = alma ? String(alma.t).slice(0, 200) : ''; t.espera = '';
+  temaGuardar_(t);
 }
 
 /* Lo que terminó en segundo plano (#583 T2.4). El 16-nov el «sí, envíalo» se terminó por detrás (opProcesar_ con seguira,

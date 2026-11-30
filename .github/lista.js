@@ -141,26 +141,53 @@ const DATOS = () => ({
 
 /* 6 · El recorrido sin IA */
 { const c = caja(DATOS()), X = c.X, r1 = X.listaInstantanea_(JUAN, '¿Qué tengo pendiente?', 'llamada');
-  ok(r1 && /^Tienes \d+ \(.*operativo/.test(r1.texto) && /El 1 de \d+:/.test(r1.texto) && /¿Lo hacemos, lo pospongo o lo descarto\?$/.test(r1.texto), '6 · «¿qué tengo pendiente?»: el total por área y el primero (' + (r1 && r1.texto.slice(0, 90)) + '…)');
+  ok(r1 && /^Tienes \d+ pendientes: \d+ operativos?/.test(r1.texto) && /El primero:/.test(r1.texto) && /¿Lo hacemos, lo pospongo o lo descarto\?$/.test(r1.texto), '6 · «¿qué tengo pendiente?»: el total por área y el primero (' + (r1 && r1.texto.slice(0, 90)) + '…)');
+  ok(r1 && !/[()·]/.test(r1.texto) && !/Está arriba porque/.test(r1.texto), '6 · en voz, sin paréntesis ni el «por qué» con puntos (compuerta 30-nov, p05: no se seguían al oído)');
   const orden = JSON.parse(c.cache[X.listaRecClave_(JUAN)]).ids.slice();
   const r2 = X.listaInstantanea_(JUAN, 'siguiente', 'llamada');
-  ok(r2 && /El 2 de/.test(r2.texto), '6 · «siguiente» pasa al 2');
+  ok(r2 && /El 2:/.test(r2.texto), '6 · «siguiente» pasa al 2');
   const r3 = X.listaInstantanea_(JUAN, 'ya está', 'llamada');
-  ok(r3 && /^Listo, quedó hecho\. El 3 de/.test(r3.texto), '6 · «ya está» lo hace y sigue');
+  ok(r3 && /^Listo, quedó hecho\. El 3:/.test(r3.texto), '6 · «ya está» lo hace y sigue');
   const r4 = X.listaInstantanea_(JUAN, 'posponlo', 'llamada');
   ok(r4 && /^Lo pospuse\. Van 3\. Quedan \d+\. ¿Seguimos\?$/.test(r4.texto), '6 · cada 3, «¿seguimos?» (' + (r4 && r4.texto) + ')');
   ok(JSON.parse(c.cache[X.listaRecClave_(JUAN)]).ids.slice(0, orden.length).join() === orden.join(), '6 · el orden del recorrido no cambia');
   const r5 = X.listaInstantanea_(JUAN, 'sí', 'llamada');
-  ok(r5 && /El 4 de/.test(r5.texto), '6 · «sí» sigue con el 4');
+  ok(r5 && /El 4:/.test(r5.texto), '6 · «sí» sigue con el 4');
   ok(X.listaInstantanea_(JUAN, 'hazlo', 'llamada') === null && /RECORRIDO DE LA LISTA \(vas en el 4 de/.test(X.listaRecTurno_(JUAN)), '6 · «hazlo» va a la IA, que sabe en cuál van');
   const r6 = X.listaInstantanea_(JUAN, 'luego', 'llamada');
   ok(r6 && /lo dejamos aquí/.test(r6.texto) && X.listaInstantanea_(JUAN, 'siguiente', 'llamada') === null, '6 · «luego» lo termina; sin recorrido, «siguiente» no es de La lista');
-  const n = caja(DATOS()); n.X.listaInstantanea_(JUAN, 'mis pendientes', 'hub');
+  const n = caja(DATOS()), rh = n.X.listaInstantanea_(JUAN, 'mis pendientes', 'hub');
+  ok(rh && /^Tienes \d+ \(.*operativo/.test(rh.texto) && /El 1 de \d+:/.test(rh.texto), '6 · por escrito sigue igual: el total por área y «El 1 de N» con sus datos');
   const st = JSON.parse(n.cache[n.X.listaRecClave_(JUAN)]); n.cache['lista_c_' + n.X.listaClave_(JUAN)] = JSON.stringify({ t: AHORA + 1, l: { items: [{ id: 'pd:nuevo', nivel: 1, titulo: 'Nuevo urgente', P: 99 }] } });
   n.X.listaInstantanea_(JUAN, 'siguiente', 'hub');
   const st2 = JSON.parse(n.cache[n.X.listaRecClave_(JUAN)]);
   ok(st2.ids[1] === 'pd:nuevo' && st2.ids.length === st.ids.length + 1, '6 · solo entra arriba (en el que sigue) un nivel 1 nuevo');
   ok(X.listaInstantanea_(JUAN, 'descártalo porque ya no aplica', 'hub') === null, '6 · sin recorrido, «descártalo» no toca nada');
+  /* La compuerta de la voz híbrida (30-nov-2026) dice lo mismo pero en solo leer: no empieza ni mueve un recorrido. */
+  const s = caja(DATOS()), rs = s.X.listaInstantanea_(JUAN, 'el listado de pendientes', 'llamada', { soloLeer: true });
+  ok(rs && /^Tienes \d+/.test(rs.texto) && !s.cache[s.X.listaRecClave_(JUAN)], '6 · solo leer («el listado de pendientes»): dice el total y el primero sin guardar el recorrido');
+  s.X.listaInstantanea_(JUAN, 'mis pendientes', 'llamada');
+  const antes = s.cache[s.X.listaRecClave_(JUAN)];
+  ok(s.X.listaInstantanea_(JUAN, 'ya está', 'llamada', { soloLeer: true }) === null && s.cache[s.X.listaRecClave_(JUAN)] === antes, '6 · solo leer: «ya está» con un recorrido a medias no hace nada');
+}
+
+/* 6b · La lista para la voz (compuerta de la voz híbrida 30-nov, segunda ronda, p05: tardó 8,3 s y dijo códigos) */
+{ const v = caja(DATOS()), X = v.X;
+  ok(X.listaHablable_('Decidir: reembolso parcial (HM2K8XQ4Z) · nivel 1') === 'Decidir: reembolso parcial, nivel 1' && X.listaHablable_('Revisar PR #1036 de conv_abc123') === 'Revisar PR' &&
+     X.listaHablable_('Limpieza B7 y C4 del 1104') === 'Limpieza B7 y C4 del 1104' && X.listaHablable_('Pago 50212345678 pendiente') === 'Pago pendiente', '6b · el título dicho: sin paréntesis, códigos ni números largos (B7, C4 y 1104 sí)');
+  ok(X.listaVozResumen_(JUAN) === '', '6b · sin La lista en la caché, el prompt de la voz no la arma (nunca lee hojas en el turno)');
+  let armadas = 0; const fu = X.listaFuentes_; X.listaFuentes_ = (a, o) => { armadas++; return fu(a, o); };
+  X.listaFicha_(JUAN);   // al empezar la llamada (retFicha_)
+  const r = X.listaInstantanea_(JUAN, 'el listado de pendientes', 'calle', { soloLeer: true });
+  ok(armadas === 1 && r && /^Tienes \d+ pendientes/.test(r.texto), '6b · la voz usa la que armó el inicio de la llamada: no la vuelve a armar (' + armadas + ' vez)');
+  X._ahora = AHORA + 10 * 60000; X.listaInstantanea_(JUAN, 'el listado de pendientes', 'calle', { soloLeer: true });
+  ok(armadas === 1, '6b · 10 min después sigue sirviendo para la voz (la de un minuto ya venció)');
+  X.pcSucio_(); X._ahora += 1000; X.listaInstantanea_(JUAN, 'el listado de pendientes', 'calle', { soloLeer: true });
+  ok(armadas === 2, '6b · si algo cambió (pc_sucio), se vuelve a armar');
+  const rv = X.listaVozResumen_(JUAN);
+  ok(/^\nLA LISTA \(pendientes de este administrador, \d+: /.test(rv) && !/[()]/.test(rv.slice(rv.indexOf('): ') + 3)) && /1\. /.test(rv), '6b · el prompt de la voz trae lo más alto, hablable, solo de la caché');
+  X._ahora = AHORA + 20 * 60000; X.listaInstantanea_(JUAN, 'el listado de pendientes', 'hub', { soloLeer: true });
+  ok(armadas === 3, '6b · por escrito, la lista siempre fresca');
 }
 
 /* 7 · Los caminos */

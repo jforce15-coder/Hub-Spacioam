@@ -46,7 +46,7 @@ function instNorm_(t) {
     .replace(/check[\s-]*(in|out)s?/g, 'check $1').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   /* Lo que no cambia el pedido, al principio y al final. */
   var antes;
-  do { antes = s; s = s.replace(/^(?:alma|oye|hola|buenas|buenos dias|buenas tardes|porfa|por favor|porfavor|una pregunta|pregunta|ok|okay|bueno|a ver|mira|oye alma|disculpa)\s+/, ''); } while (s !== antes);
+  do { antes = s; s = s.replace(/^(?:alma|oye|hola|buenas|buenos dias|buenas tardes|porfa|por favor|porfavor|una pregunta|pregunta|ok|okay|bueno|a ver|mira|oye alma|disculpa|e+h+|e+m+|m{2,}|a+h+|pues)\s+/, ''); } while (s !== antes);   // ni las muletillas del dictado («Eh, …»; compuerta de la voz híbrida, 30-nov-2026)
   do { antes = s; s = s.replace(/\s+(?:por favor|porfa|porfavor|gracias|alma|please)$/, ''); } while (s !== antes);
   return s;
 }
@@ -317,11 +317,11 @@ function instTareas_(adm, r, canal, ctx) {
 }
 
 /* ── El núcleo: el pedido → { texto, acciones, tipo, esfera, subcategoria } o null (sigue la IA) ── */
-function instResponder_(adm, texto, canal) {
+function instResponder_(adm, texto, canal, o) {
   if (!instOn_() || !adm || AGENTE_PERMITIDAS_) return null;
   /* La lista de Alma (lista.js, #1036): «¿qué tengo pendiente?» empieza el recorrido y, con uno a medias, «siguiente»,
      «posponlo», «ya está», «pásaselo a…» y «descártalo» lo siguen; «¿qué hablamos hoy?» cuenta la Conversación del día. */
-  if (typeof listaInstantanea_ === 'function') { var li = null; try { li = listaInstantanea_(adm, texto, canal); } catch (e) { console.error('listaInstantanea_: ' + e); } if (li) return li; }
+  if (typeof listaInstantanea_ === 'function') { var li = null; try { li = listaInstantanea_(adm, texto, canal, o); } catch (e) { console.error('listaInstantanea_: ' + e); } if (li) return li; }
   var r = instReconocer_(texto); if (!r) return null;
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   var f = { ruta: instRuta_, operacion: instOperacion_, reserva: instReserva_, codigo: instCodigo_, tareas: instTareas_, equipos: instEquipos_ }[r.tipo];

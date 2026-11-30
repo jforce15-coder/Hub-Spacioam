@@ -174,6 +174,8 @@
     limpiarDireccion();
     /* Que «atrás» no repita un botón de Música. */
     try { if (window.history && history.replaceState && q('m')) history.replaceState(null, '', './?ver=musica'); } catch (e) {}
+    /* Ni uno de Casa (casa.js): su boleto ya se gastó y la dirección queda en la pantalla Casa. */
+    try { if (window.history && history.replaceState && q('t') && q('ver') === 'casa') history.replaceState(null, '', './?ver=casa'); } catch (e) {}
     $('k-form').submit();
     recoger();
   }

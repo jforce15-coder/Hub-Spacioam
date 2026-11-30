@@ -1,0 +1,387 @@
+--[[
+Tablero Spacio · la Lectura de la semana en el Kindle (Spacio AM, Ronda 7, Juan 29-nov-2026).
+Juan: «al hacer clic en un tag, que nos muestre específicamente ese tema, como la lectura ahí mismo» y «cuando pongo a
+abrir el archivo no me permite abrirlo» (Amazon convertía el .html del correo a un .azw3 que KOReader no abre).
+· En el tablero: la pantalla Lectura la dibuja el Hub (kindlemenu.js). Tocar un tema («t2»), una página («t2p1») o
+  «‹ Temas» solo vuelve a pedir la pantalla con X-Kindle-Lectura (no manda nada a ningún lado). El tema y la página se
+  recuerdan mientras el tablero está abierto (pantalla.lectura_nav); mientras Juan lee un tema, el Arte no lo interrumpe.
+· El libro: el Kindle baja la Lectura en EPUB directo del Hub (Worker GET /lectura.epub, la llave solo en el encabezado)
+  a documents/«Lectura de la semana · <fecha>.epub», y solo cuando hay una nueva: la pantalla Lectura dice la versión
+  (X-Lectura-Version) y, además, se pregunta cada 6 h (X-Lectura-Tengo: si ya la tiene, el Worker contesta 304).
+· «Abrir» abre ese EPUB en el lector de KOReader (si hay una más nueva, primero la baja).
+· Ronda 8 · Revista (Juan, 30-nov-2026: fotos, «como leer una revista», y «poder leer newsletters anteriores: ir hacia
+  atrás y buscar»): el Hub dibuja la página con un hueco por foto y dice dónde (X-Lectura-Fotos: «versión.tema.pieza:x,y,w,h»).
+  El Kindle baja cada foto por el Worker (GET /lectura/foto/<versión>/<tema>/<pieza>.jpg, con la llave solo en el
+  encabezado; nunca una dirección), la guarda en koreader/cache/tablero-lectura, la recorta al hueco (cubre, centrada),
+  la pasa a gris y la pinta encima con tramado. Una a la vez y cediendo ante cualquier toque. Zonas nuevas: e<n> (otra
+  edición), t<n>k<m> (una pieza), a<p> (el archivo), qp<m> (otra página de la búsqueda) y «buscar» (el teclado de
+  KOReader: lo escrito viaja como q<p>_<palabras>, solo letras y números sin tildes, hasta 40).
+· Leer completo (Juan, 30-nov-2026: «al leer completo deberíamos leer, en lugar de un link, el texto de los artículos»):
+  la zona t<n>k<m>c<p> pide la página p del artículo entero de esa pieza (el Hub lo guardó al armar la Lectura) y
+  «‹ Volver» (t<n>k<m>) regresa a su resumen; como las demás, solo cambia lo que se ve. El EPUB también lo trae entero.
+Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
+--]]
+
+local Comun = require("tablero_comun")
+local Red = require("tablero_red")
+
+local Lectura = {}
+Lectura.REVISAR_CADA = 6 * 3600   -- cada cuánto se pregunta si hay una Lectura nueva
+Lectura.REINTENTO = 15 * 60       -- después de una falla, cuánto esperar para probar otra vez
+Lectura.LEYENDO_SEG = 20 * 60     -- con un tema abierto y tocado hace menos de esto, el Arte espera
+local BAJANDO = ".lectura-bajando.epub"   -- oculto: Libros no lo lista
+
+local function existe(r)
+    local f = r and io.open(r, "rb")
+    if f then f:close(); return true end
+    return false
+end
+local function estadoRuta() return Comun.ruta("lectura.estado") end
+
+--- Lo que el Kindle sabe de su Lectura: { version, ruta, revisado, fallo } («nombre=valor» por línea; nunca se ejecuta).
+function Lectura.estado()
+    local o = {}
+    for k, v in tostring(Comun.leerArchivo(estadoRuta()) or ""):gmatch("([%w_]+)=([^\n]*)") do o[k] = v end
+    o.revisado, o.fallo = tonumber(o.revisado) or 0, tonumber(o.fallo) or 0
+    return o
+end
+function Lectura.guardar(o)
+    local l = {}
+    for _, k in ipairs({ "version", "ruta", "revisado", "fallo" }) do
+        if o[k] ~= nil and o[k] ~= "" then l[#l + 1] = k .. "=" .. (tostring(o[k]):gsub("\n", " ")) end
+    end
+    Comun.guardarArchivo(estadoRuta(), table.concat(l, "\n") .. "\n")
+end
+
+function Lectura.versionOk(v) return type(v) == "string" and #v == 14 and v:match("^%d+$") ~= nil end
+--- «Lectura de la semana · 29-nov-2026.epub» (la fecha que manda el Hub; si no viene bien, la de hoy).
+function Lectura.nombre(fecha)
+    fecha = tostring(fecha or "")
+    if not fecha:match("^%d%d?%-%l%l%l%-%d%d%d%d$") then fecha = os.date("%Y-%m-%d") end
+    return "Lectura de la semana · " .. fecha .. ".epub"
+end
+--- Un EPUB es un zip: empieza con «PK\3\4».
+function Lectura.esZip(ruta)
+    local f = io.open(ruta, "rb")
+    if not f then return false end
+    local c = f:read(4)
+    f:close()
+    return c == "PK\3\4"
+end
+--- El EPUB que ya está en el Kindle (y su versión), o nil.
+function Lectura.archivo()
+    local e = Lectura.estado()
+    if e.ruta and existe(e.ruta) then return e.ruta, e.version end
+    return nil
+end
+
+-- ── En el tablero: los temas y sus páginas ──
+
+--- Las zonas de la pantalla Lectura que solo cambian lo que se ve: «temas» (el índice), «buscar» (el teclado), e<n> (el
+--- índice de otra edición), [e<n>]t<n>, t<n>p<m> y t<n>k<m> (un tema, su página o la página de una pieza), t<n>k<m>c<p>
+--- (la página p del texto completo de la pieza: «Leer completo ›» y «‹ Volver»), a<p> (el archivo) y qp<m> (otra página
+--- de la búsqueda).
+function Lectura.esZona(id)
+    id = tostring(id or "")
+    if id == "temas" or id == "buscar" or id:match("^a%d%d?%d?$") or id:match("^qp%d%d?%d?$") then return true end
+    local sin_e, n = id:gsub("^e%d%d?%d?", "", 1)
+    if n == 1 and sin_e == "" then return true end
+    return sin_e:match("^t%d%d?$") ~= nil or sin_e:match("^t%d%d?p%d%d?%d?$") ~= nil or sin_e:match("^t%d%d?k%d%d?$") ~= nil
+        or sin_e:match("^t%d%d?k%d%d?c%d%d?%d?$") ~= nil   -- «Leer completo»: el texto completo de la pieza, página c
+end
+--- Suma X-Kindle-Lectura a los encabezados del pedido de la vista lectura (el tema y la página que se ven).
+function Lectura.cabecera(p, vista, extra)
+    if vista == "lectura" and p.lectura_nav then extra["X-Kindle-Lectura"] = p.lectura_nav end
+    return extra
+end
+function Lectura.tocar(p, z)
+    local id = z.id
+    p:pulsar(z)
+    if id == "buscar" then return Lectura.teclado(p) end
+    if id == "temas" then p.lectura_nav = nil
+    elseif id:match("^qp%d") then
+        if not p.lectura_q then return end
+        p.lectura_nav = "q" .. id:sub(3) .. "_" .. p.lectura_q
+    else p.lectura_nav = id end
+    p:notar(id == "temas" and "Volviendo al índice…" or "Abriendo…", "cargando")
+    return p:bajarVista()
+end
+
+-- ── Buscar (Ronda 8): el teclado de KOReader; al Hub solo van letras y números ──
+
+local TILDES = { ["\195\129"] = "a", ["\195\161"] = "a", ["\195\137"] = "e", ["\195\169"] = "e", ["\195\141"] = "i", ["\195\173"] = "i",
+    ["\195\147"] = "o", ["\195\179"] = "o", ["\195\154"] = "u", ["\195\186"] = "u", ["\195\156"] = "u", ["\195\188"] = "u", ["\195\145"] = "n", ["\195\177"] = "n" }
+--- «Reseñas en Málaga» → «resenas_en_malaga»: sin tildes ni mayúsculas, solo a-z y 0-9 unidas con _, hasta 40.
+function Lectura.normalizar(t)
+    t = tostring(t or ""):gsub("[\195][\128-\191]", function(c) return TILDES[c] or " " end):lower()
+    t = t:gsub("[^%w]+", "_"):gsub("^_+", ""):gsub("_+$", "")
+    if #t > 40 then t = t:sub(1, 40):gsub("_[^_]*$", ""):gsub("_+$", "") end
+    return t
+end
+function Lectura.irBusqueda(p, texto)
+    local q = Lectura.normalizar(texto)
+    if q == "" then return p:notar("Escribe una palabra para buscar.") end
+    p.lectura_q, p.lectura_q_texto = q, tostring(texto or "")
+    p.lectura_nav = "q0_" .. q
+    p:notar("Buscando…", "cargando")
+    return p:bajarVista()
+end
+function Lectura.teclado(p)
+    local UIManager = require("ui/uimanager")
+    local InputDialog = require("ui/widget/inputdialog")
+    local d
+    d = InputDialog:new{
+        title = "Buscar en todas las ediciones",
+        input = p.lectura_q_texto or "",
+        input_hint = "Una palabra: Madrid, precios, sueño…",
+        buttons = { {
+            { text = "Cancelar", id = "close", callback = function() UIManager:close(d) end },
+            { text = "Buscar", is_enter_default = true, callback = function()
+                local t = d:getInputText()
+                UIManager:close(d)
+                Lectura.irBusqueda(p, t)
+            end },
+        } },
+    }
+    UIManager:show(d)
+    d:onShowKeyboard()
+end
+
+-- ── Las fotos (Ronda 8): el hueco lo dibuja el Hub; la foto la baja y la pinta el Kindle ──
+
+local carpeta_fotos
+function Lectura.carpetaFotos()
+    if carpeta_fotos then return carpeta_fotos end
+    local lfs = require("libs/libkoreader-lfs")
+    local base = require("datastorage"):getDataDir() .. "/cache"
+    if lfs.attributes(base, "mode") ~= "directory" then pcall(lfs.mkdir, base) end
+    local d = base .. "/tablero-lectura"
+    if lfs.attributes(d, "mode") ~= "directory" then pcall(lfs.mkdir, d) end
+    if lfs.attributes(d, "mode") == "directory" then carpeta_fotos = d end
+    return d
+end
+Lectura.FOTOS_MAX = 120   -- fotos guardadas en el Kindle (las más viejas se borran)
+--- «20261128060000.0.1:136,102,840,198;…» → { { v, t, p, x, y, w, h, id }, … } (hasta 8; lo mal formado no cuenta).
+function Lectura.fotosDe(texto)
+    local l = {}
+    for v, t, q, x, y, w, h in tostring(texto or ""):gmatch("(%d+)%.(%d+)%.(%d+):(%d+),(%d+),(%d+),(%d+)") do
+        if #v == 14 and #t <= 2 and #q <= 2 and #l < 8 and tonumber(w) > 0 and tonumber(h) > 0 then
+            l[#l + 1] = { v = v, t = tonumber(t), p = tonumber(q), x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h), id = v .. "-" .. t .. "-" .. q }
+        end
+    end
+    return l
+end
+function Lectura.rutaFoto(f) return Lectura.carpetaFotos() .. "/" .. f.id .. ".img" end
+--- La foto recortada al hueco (cubre el hueco entero, centrada; un poco hacia arriba en las verticales) y en gris, o nil.
+--- -- PROBAR EN EL KINDLE: RenderImage (turbojpeg/MuPDF) y Mupdf.scaleBlitBuffer con fotos de 3 MB.
+function Lectura.cortar(ruta, w, h)
+    local Blitbuffer = require("ffi/blitbuffer")
+    local RenderImage = require("ui/renderimage")
+    local ok, bb = pcall(function() return RenderImage:renderImageFile(ruta, false) end)
+    if not ok or not bb or not bb.getWidth then return nil end
+    local iw, ih = bb:getWidth(), bb:getHeight()
+    if iw < 2 or ih < 2 then bb:free(); return nil end
+    local s = math.max(w / iw, h / ih)
+    local sw, sh = math.max(w, math.ceil(iw * s)), math.max(h, math.ceil(ih * s))
+    local ok2, esc = pcall(function() return RenderImage:scaleBlitBuffer(bb, sw, sh, true) end)
+    if not ok2 or not esc then pcall(function() bb:free() end); return nil end
+    local out = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    out:blitFrom(esc, 0, 0, math.floor((sw - w) / 2), math.floor((sh - h) * (sh - h > sw - w and 0.35 or 0.5)), w, h)
+    esc:free()
+    return out
+end
+--- Suelta las fotos pintadas (al cambiar de imagen o cerrar).
+function Lectura.soltarFotos(p)
+    for _, f in ipairs(p.lectura_fotos or {}) do if f.bb then f.bb:free(); f.bb = nil end end
+    p.lectura_fotos = nil
+end
+local function existeFoto(f) return existe(Lectura.rutaFoto(f)) end
+function Lectura.cargarFoto(p, f)
+    local r = p:rectPantalla(f)
+    if not r then return false end
+    f.r = r
+    f.bb = Lectura.cortar(Lectura.rutaFoto(f), r.w, r.h)
+    return f.bb ~= nil
+end
+--- Pone los huecos de la imagen que se ve: las fotos que ya están en el Kindle se pintan ya; las otras, si bajar, se bajan.
+function Lectura.ponerFotos(p, texto, bajar)
+    Lectura.soltarFotos(p)
+    local l = Lectura.fotosDe(texto)
+    if #l == 0 then return end
+    p.lectura_fotos = l
+    local alguna = false
+    for _, f in ipairs(l) do if existeFoto(f) and Lectura.cargarFoto(p, f) then alguna = true end end
+    if alguna then require("ui/uimanager"):setDirty(p, "ui", nil, true) end   -- con tramado (-- PROBAR EN EL KINDLE)
+    if bajar then Lectura.bajarFotos(p, l, 0) end
+end
+--- Pinta las fotos sobre la imagen (lo llama Pantalla:paintTo).
+function Lectura.pintar(p, bb)
+    local Screen = require("device").screen
+    for _, f in ipairs(p.lectura_fotos or {}) do
+        if f.bb and f.r then
+            if Screen.sw_dithering and bb.ditherblitFrom then bb:ditherblitFrom(f.bb, f.r.x, f.r.y, 0, 0, f.r.w, f.r.h)
+            else bb:blitFrom(f.bb, f.r.x, f.r.y, 0, 0, f.r.w, f.r.h) end
+        end
+    end
+end
+--- Borra las fotos más viejas si hay más de FOTOS_MAX.
+function Lectura.podarFotos()
+    local lfs = require("libs/libkoreader-lfs")
+    local d, l = Lectura.carpetaFotos(), {}
+    local ok = pcall(function()
+        for n in lfs.dir(d) do
+            if n:match("%.img$") then l[#l + 1] = { n = n, t = lfs.attributes(d .. "/" .. n, "modification") or 0 } end
+        end
+    end)
+    if not ok or #l <= Lectura.FOTOS_MAX then return end
+    table.sort(l, function(a, b) return a.t > b.t end)
+    for i = Lectura.FOTOS_MAX + 1, #l do os.remove(d .. "/" .. l[i].n) end
+end
+--- Baja, una a la vez, las fotos que faltan de esta imagen. Si la red está ocupada espera; si Juan toca algo, se corta
+--- (la página nueva trae sus propios huecos). Una foto que no llegó no se reintenta en esta misma página.
+function Lectura.bajarFotos(p, l, n)
+    if not p.vivo or p.lectura_fotos ~= l or p.vista ~= "lectura" then return end
+    local f
+    for _, x in ipairs(l) do if not x.bb and not x.fallo and not existeFoto(x) then f = x; break end end
+    if not f then return end
+    local cfg = Comun.config()
+    if not cfg then return end
+    local UIManager = require("ui/uimanager")
+    if Red.pid then
+        if (n or 0) < 30 then UIManager:scheduleIn(2, function() Lectura.bajarFotos(p, l, (n or 0) + 1) end) end
+        return
+    end
+    local destino = Lectura.rutaFoto(f) .. ".bajando"
+    local lanzado = p:lanzar("foto", {
+        url = cfg.puente .. "lectura/foto/" .. f.v .. "/" .. f.t .. "/" .. f.p .. ".jpg",
+        cabeceras = Red.cabecerasWorker(cfg),
+        destino = destino,
+        tipo = "imagen",
+        alListo = function(ok)
+            if ok and os.rename(destino, Lectura.rutaFoto(f)) then
+                Lectura.podarFotos()
+                if p.lectura_fotos == l and Lectura.cargarFoto(p, f) then UIManager:setDirty(p, "ui", f.r, true) end   -- con tramado
+            else
+                os.remove(destino)
+                f.fallo = true
+            end
+            UIManager:nextTick(function() Lectura.bajarFotos(p, l, 0) end)
+        end,
+    })
+    if not lanzado then f.fallo = true end
+end
+--- Juan está leyendo un tema (y lo tocó hace poco): el Arte no lo interrumpe.
+function Lectura.leyendo(p)
+    return p.vista == "lectura" and p.lectura_nav ~= nil and os.time() - (p.toque_t or 0) < Lectura.LEYENDO_SEG
+end
+
+-- ── El EPUB ──
+
+--- Baja la Lectura del Worker si hay una nueva. alTerminar(ruta | nil, motivo). Devuelve false si no se pudo lanzar.
+function Lectura.bajar(p, alTerminar)
+    local cfg = Comun.config()
+    if not cfg then
+        if alTerminar then alTerminar(nil, "falta la llave de la pantalla.") end
+        return false
+    end
+    local e = Lectura.estado()
+    local extra = {}
+    if Lectura.versionOk(e.version) and existe(e.ruta) then extra["X-Lectura-Tengo"] = e.version end
+    local destino = Comun.CARPETA_LIBROS .. "/" .. BAJANDO
+    local terminar = function(ruta, motivo) if alTerminar then alTerminar(ruta, motivo) end end
+    return p:lanzar("lectura", {
+        url = cfg.puente .. "lectura.epub",
+        cabeceras = Red.cabecerasWorker(cfg, extra),
+        destino = destino,
+        tipo = "epub",
+        valido = Lectura.esZip,
+        alListo = function(ok, meta)
+            local e2 = Lectura.estado()
+            local codigo = meta and meta.codigo
+            if ok and Lectura.versionOk(meta.lectura) then
+                local ruta = Comun.CARPETA_LIBROS .. "/" .. Lectura.nombre(meta.lectura_fecha)
+                os.remove(ruta)   -- la misma semana armada otra vez: se reemplaza
+                if os.rename(destino, ruta) then
+                    e2.version, e2.ruta, e2.revisado, e2.fallo = meta.lectura, ruta, os.time(), 0
+                    Lectura.guardar(e2)
+                    return terminar(ruta)
+                end
+                os.remove(destino)
+                e2.fallo = os.time(); Lectura.guardar(e2)
+                return terminar(nil, "no pude guardar el libro en documents.")
+            end
+            os.remove(destino)
+            if codigo == "304" then
+                e2.revisado, e2.fallo = os.time(), 0; Lectura.guardar(e2)
+                return terminar(existe(e2.ruta) and e2.ruta or nil, "el libro ya no está en documents.")
+            end
+            if codigo == "204" then
+                e2.revisado = os.time(); Lectura.guardar(e2)
+                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Madrid).")
+            end
+            e2.fallo = os.time(); Lectura.guardar(e2)
+            return terminar(nil, tonumber(codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez.")
+        end,
+    })
+end
+
+--- En un rato (cuando la red esté libre), baja la Lectura nueva. Lo de Juan (una pantalla, un botón) va primero.
+function Lectura.luego(p, n)
+    n = n or 0
+    local UIManager = require("ui/uimanager")
+    UIManager:scheduleIn(n == 0 and 1 or 5, function()
+        if not p.vivo then return end
+        if Red.pid then
+            if n < 12 then Lectura.luego(p, n + 1) end
+            return
+        end
+        Lectura.bajar(p)
+    end)
+end
+
+--- Llegó la pantalla Lectura: si dice que hay una versión que el Kindle no tiene, se baja sola.
+function Lectura.alVer(p, meta)
+    Lectura.ponerFotos(p, meta and meta.fotos, true)   -- Ronda 8: las fotos de la página
+    local v = meta and meta.lectura
+    if not Lectura.versionOk(v) then return end
+    p.lectura_version = v
+    local e = Lectura.estado()
+    if e.version == v and existe(e.ruta) then return end
+    Lectura.luego(p)
+end
+
+--- Cada tanto (desde la vuelta del tablero): pregunta si hay una Lectura nueva (cada 6 h; tras una falla, a los 15 min).
+function Lectura.quizas(p)
+    local e, ahora = Lectura.estado(), os.time()
+    if ahora - e.revisado < Lectura.REVISAR_CADA or ahora - e.fallo < Lectura.REINTENTO then return false end
+    Lectura.luego(p)
+    return true
+end
+
+--- «Abrir» de la pantalla Lectura: el EPUB en el lector de KOReader (si el Hub dijo que hay una más nueva, primero la baja).
+function Lectura.abrir(app)
+    local p = app.widget
+    if not (p and p.name == "tablero_spacio" and p.lanzar) then p = nil end
+    local ruta, version = Lectura.archivo()
+    local nueva = p and Lectura.versionOk(p.lectura_version) and p.lectura_version ~= version
+    if ruta and not nueva then return app:abrirLibro(ruta) end
+    if p and Comun.config() then
+        p:notar("Bajando la Lectura de la semana…", "cargando")
+        local lanzado = Lectura.bajar(p, function(r, motivo)
+            if not p.vivo or p.vista ~= "lectura" then return end
+            r = r or ruta or Comun.lecturaMasReciente()
+            if r then return app:abrirLibro(r) end
+            p:notar("Todavía no llegó la Lectura de la semana a este Kindle: " .. tostring(motivo or "prueba otra vez."), 6)
+        end)
+        if lanzado then return end
+    end
+    ruta = ruta or Comun.lecturaMasReciente()
+    if ruta then return app:abrirLibro(ruta) end
+    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Madrid."
+    if p then return p:notar(texto, 6) end
+    local UIManager = require("ui/uimanager")
+    local InfoMessage = require("ui/widget/infomessage")
+    UIManager:show(InfoMessage:new{ text = texto, timeout = 4 })
+end
+
+return Lectura

@@ -147,7 +147,25 @@ ok(R('vozReporteTema_("cómo va la voz híbrida")') && !R('vozReporteTema_("la l
 
 /* 6. La compuerta */
 ok(R('vhJuezLeer_("```json\\n{\\"veredicto\\": \\"Igual\\", \\"razon\\": \\"x\\"}\\n```")').veredicto === 'igual' && R('vhJuezLeer_("PEOR: no responde")').veredicto === 'peor' && R('vhJuezLeer_("no sé")') === null, '6 · el juez se lee aunque conteste con mayúsculas o entre comillas de código');
-ok(/sin_historia: true/.test(leer('vozhibrida.js')) && /b\.especulativo && b\.sin_historia/.test(leer('vozfluida.js')), '6 · la compuerta pregunta sin el chat de hoy (solo en especulativo, no guarda nada)');
+/* Compuerta justa (30-nov-2026): la cascada pregunta con lo que se dijo antes en ESA llamada, como en la llamada real
+   (antes iba sin nada y casi todo «pasaba a la secretaria»), en especulativo (no guarda nada) y sin mover La lista. */
+const T = [{ role: 'agent', message: 'Te escucho.' }, { role: 'user', message: '¿Qué hay libre hoy en el edificio A?' }, { role: 'agent', message: '' }, { role: 'agent', message: 'Quedan libres el 301 y el 1004.' },
+  { role: 'user', message: '...' }, { role: 'user', message: '¿Alguno de esos para una noche?', conversation_turn_metrics: {} }, { role: 'agent', message: 'El 301.', conversation_turn_metrics: { metrics: { convai_ttf_audio_since_silence: { elapsed_time: 0.7 } } } }, { role: 'user', message: 'gracias' }];
+ctx.__T = T; let o = R('vhCompuertaTurno_(__T, 5)');
+ok(o.pregunta === '¿Alguno de esos para una noche?' && o.agente === 'El 301.' && o.agente_s === 0.7, '6 · la pregunta, lo que dijo el agente y su primera palabra');
+ok(o.historia.length === 3 && o.historia[0].de === 'alma' && o.historia[1].de === 'yo' && o.historia[2].texto === 'Quedan libres el 301 y el 1004.' && !o.historia.some(h => !h.texto || h.texto === '...'), '6 · la historia: lo dicho antes en esa llamada, sin turnos vacíos ni «...»');
+ok(R('vhCompuertaTurno_(__T, 3)') === null, '6 · un turno que no es de Juan no es pregunta');
+const ufAntes = ctx.uf_, iaAntes = ctx.claudeTools_; let vio = null; ctx.agPrincipal_ = () => JUAN; mem.ELEVENLABS_KEY = "x";
+ctx.uf_ = (url) => /convai\/conversations\/conv_a/.test(url) ? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ transcript: T }) } : { getResponseCode: () => 404, getContentText: () => '{}' };
+ctx.claudeTools_ = (modelo, sys, msgs) => { vio = msgs; return { content: [{ type: 'text', text: 'Sí, el 301 queda libre esta noche.' }], stop_reason: 'end_turn' }; };
+R('uf_ = this.uf_; claudeTools_ = this.claudeTools_');
+r = R('vozCompuerta_({ prueba: true, sin_juez: true, preguntas: [{ id: "p1", conv: "conv_a", turno: 5, tipo: "leer" }, { id: "p2", conv: "conv_a", turno: 7, tipo: "despedida" }] })');
+const x1 = r.resultados[0];
+ok(r.ok && x1.camino === 'rapida' && x1.contesta && x1.via === 'rapida' && /301/.test(x1.cascada), '6 · la cascada contesta ella misma la pregunta simple (via ' + x1.via + ')');
+ok(vio && vio[0].content === '¿Qué hay libre hoy en el edificio A?' && vio.some(m => m.role === 'assistant' && m.content === 'Quedan libres el 301 y el 1004.'), '6 · con lo que se dijo antes en esa llamada');
+ok(r.simples === 1 && r.contesto === 1 && x1.pasos && typeof x1.pasos === 'object', '6 · cuenta cuántas de lo simple contestó ella y trae el tiempo de cada paso');
+ok(/compuerta: true, historia: o\.historia/.test(leer('vozhibrida.js')) && /b\.especulativo && Array\.isArray\(b\.historia\)/.test(leer('vozfluida.js')), '6 · la historia solo cuenta en especulativo (no guarda nada)');
+ctx.uf_ = ufAntes; ctx.claudeTools_ = iaAntes; R('uf_ = this.uf_; claudeTools_ = this.claudeTools_');
 ok(R('VH_COMPUERTA_TOPE_') === 25000, '6 · el tope que fijó Juan: 25 000 créditos');
 ok(R('vhCompuertaPuede_(24000, 900)') && !R('vhCompuertaPuede_(24500, 900)') && !R('vhCompuertaPuede_(24500, 900, 999999)') && !R('vhCompuertaPuede_(1000, 900, 1500)'), '6 · se corta sola al tope y no se puede subir (sí bajar)');
 mem.ELEVENLABS_KEY = 'x'; ctx.agPrincipal_ = () => JUAN;
@@ -156,6 +174,38 @@ ok(!r.ok && /30/.test(r.error), '6 · antes del 30-nov no se corre con voz (solo
 const preg = JSON.parse(fs.readFileSync(path.join(DIR, '..', 'docs', 'voz-hibrida', 'compuerta-preguntas.json'), 'utf8'));
 ok(preg.preguntas.length >= 15 && preg.tope_creditos === 25000 && preg.preguntas.every(q => /^conv_\w+$/.test(q.conv) && Number.isInteger(q.turno) && q.tipo), '6 · las preguntas reales: referencias a la llamada y el turno (' + preg.preguntas.length + ')');
 ok(!/@|\+\d{6,}|\b\d{8}\b/.test(JSON.stringify(preg)), '6 · el archivo de preguntas no trae correos ni teléfonos (repo público)');
+
+/* Juez estable (compuerta 30-nov, tercera ronda): 3 votos, gana la mayoría; «dividido» si no coinciden; sin mayoría, «sin juez» */
+const V = l => JSON.stringify(l.map(v => ({ veredicto: v, razon: 'r ' + v })));
+let jm = R('vhJuezMayoria_(' + V(['igual', 'igual', 'igual']) + ')');
+ok(jm.veredicto === 'igual' && !jm.dividido && jm.votos.join() === 'igual,igual,igual', '6 · juez: 3 votos iguales, sin dividir');
+jm = R('vhJuezMayoria_(' + V(['igual', 'peor', 'igual']) + ')');
+ok(jm.veredicto === 'igual' && jm.dividido && jm.razon === 'r igual', '6 · juez: gana la mayoría (2 de 3) y se reporta «dividido»');
+jm = R('vhJuezMayoria_(' + V(['mejor', 'igual', 'peor']) + ')');
+ok(jm.veredicto === 'peor' && jm.dividido, '6 · juez: los 3 distintos → el más estricto (no se ablanda para que pase)');
+ok(R('vhJuezMayoria_(' + V(['peor', 'igual']) + ')').veredicto === 'sin juez' && R('vhJuezMayoria_(' + V(['peor']) + ')').veredicto === 'sin juez' && R('vhJuezMayoria_([])').veredicto === 'sin juez' && R('vhJuezMayoria_(' + V(['igual', 'igual']) + ')').veredicto === 'igual',
+   '6 · juez: con menos de 2 votos, o 2 que no coinciden, «sin juez» (2 iguales ya son mayoría)');
+let guionJ = [], llamadasJ = [];
+ctx.rapidoModelo_ = () => 'claude-haiku-5-5';
+ctx.claude_ = (m, max, sys, user, temp) => { llamadasJ.push({ m, temp }); return guionJ.length ? guionJ.shift() : ''; };
+R('claude_ = this.claude_; rapidoModelo_ = this.rapidoModelo_');
+guionJ = ['no sé', '{"veredicto":"igual","razon":"a"}', '{"veredicto":"peor","razon":"b"}', '{"veredicto":"igual","razon":"c"}']; llamadasJ = [];
+jm = R('vhJuez_("¿p?", "A", "B", "leer")');
+ok(jm.veredicto === 'igual' && jm.dividido && llamadasJ.length === 4 && llamadasJ.every(c => c.temp === null && c.m === 'claude-haiku-5-5'), '6 · juez: si una vez no contesta, pide otra hasta tener 3 votos (modelo rápido, sin temperature: la familia 5.5 no la acepta)');
+guionJ = []; llamadasJ = [];
+jm = R('vhJuez_("¿p?", "A", "B", "leer")');
+ok(jm.veredicto === 'sin juez' && llamadasJ.length === R('VH_JUEZ_INTENTOS_'), '6 · juez: si nunca contesta, «sin juez» tras ' + llamadasJ.length + ' intentos');
+ctx.uf_ = (url) => /convai\/conversations\/conv_a/.test(url) ? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ transcript: T }) } : { getResponseCode: () => 404, getContentText: () => '{}' };
+ctx.claudeTools_ = () => ({ content: [{ type: 'text', text: 'Sí, el 301 queda libre esta noche.' }], stop_reason: 'end_turn' });
+R('uf_ = this.uf_; claudeTools_ = this.claudeTools_');
+r = R('vozCompuerta_({ prueba: true, preguntas: [{ id: "p1", conv: "conv_a", turno: 5, tipo: "leer" }] })');
+ok(r.ok && r.sin_juez === 1 && r.peores === 0 && r.pasa === false && r.resultados[0].juez.veredicto === 'sin juez', '6 · «sin juez» nunca da PASA en el Hub');
+guionJ = ['{"veredicto":"igual","razon":"x"}', '{"veredicto":"mejor","razon":"y"}', '{"veredicto":"igual","razon":"z"}'];
+r = R('vozCompuerta_({ prueba: true, preguntas: [{ id: "p1", conv: "conv_a", turno: 5, tipo: "leer" }] })');
+ok(r.pasa === true && r.divididos === 1 && r.resultados[0].juez.votos.length === 3, '6 · con mayoría pasa y cuenta las divididas');
+ctx.uf_ = ufAntes; ctx.claudeTools_ = iaAntes; R('uf_ = this.uf_; claudeTools_ = this.claudeTools_');
+const herr = fs.readFileSync(path.join(DIR, '..', 'tools', 'compuerta-voz.js'), 'utf8');
+ok(/peores === 0 && caminoMal === 0 && sinJuez === 0/.test(herr) && /dividido/.test(herr), '6 · la herramienta de la compuerta tampoco pasa con «sin juez» y muestra los votos');
 
 /* 7. El cableado */
 const cod = leer('Código.js'), cupo = leer('cupo.js');

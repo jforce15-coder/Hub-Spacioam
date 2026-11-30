@@ -68,6 +68,13 @@ function waEnviarAlguien_(numero, texto, o) {
   return { ok: true, modo: 'plantilla', socio: etiqueta === 'plantilla para socios', plantilla: etiqueta, id: idT, aviso: aviso || undefined };
 }
 
+/* A un huésped fuera de las 24 h sin la plantilla para retomar (WA_PLANTILLA sin configurar o rechazada por Meta): la plantilla
+   aprobada de primer contacto o de seguimiento, como a cualquier persona, y el mensaje queda guardado para cuando responda
+   (28-nov-2026: el mensaje de check-in a una huésped nueva no salió «por la ventana de 24 h»). waResponder_ (Código.js). */
+function waHuespedPrimerContacto_(wa, texto, nombre) {
+  var r = waEnviarAlguien_(wa, texto, { nombre: String(nombre || '').trim(), de: 'Spacio AM', forzarPlantilla: true });
+  return r.ok ? { ok: true, code: 200, plantilla: true, modo: r.plantilla || 'plantilla' } : { ok: false, error: r.error || 'no salió' };
+}
 /* Alguien respondió: si tenía mensajes guardados, se le envían ahora (ya hay ventana de 24 h).
    o = { texto, ts } de lo que acaba de escribir. Si es algo de verdad (no un «hola», «sí, dime»), el mensaje guardado
    queda anotado justo ANTES de lo suyo: así su mensaje sigue siendo el turno pendiente y Alma le contesta. Antes quedaba

@@ -39,7 +39,7 @@ var GUARDIA_GENERICAS_ = ('alma claudio juan necesito quiero puedes podes favor 
   'muy bien vale okay oye mismo cual cuales quien');
 var GUARDIA_GEN_ = {}; GUARDIA_GENERICAS_.split(' ').forEach(function (w) { GUARDIA_GEN_[w] = 1; });
 /* Un turno de Juan que solo asiente no es «algo nuevo»: el compromiso sigue en su tramo. */
-var GUARDIA_ASIENTE_RE_ = /^(?:(?:ok|okay|va|sale|s[ií]|dale|listo|perfecto|gracias|muchas|bueno|claro|excelente|muy|bien|de|acuerdo|aj[aá]|mm+|eso|ya|genial|s[uú]per|alma|vale|exacto|correcto|aja)[\s,.!¡¿?…]*)+$/i;
+var GUARDIA_ASIENTE_RE_ = /^(?:(?:ok|okay|va|sale|s[ií]|dale|listo|perfecto|gracias|muchas|bueno|claro|excelente|muy|bien|de|acuerdo|aj[aá]|mm+|eso|ya|genial|s[uú]per|alma|vale|exacto|correcto|aja|porfa|porfis|por|favor)[\s,.!¡¿?…]*)+$/i;
 
 /* ═══ Guardia 20-nov-2026: la Guía de camino no es un compromiso sin pedir ═══════════════════════════════════════════════
    12:08 UTC: durante una Guía de camino (Juan: «Sigue guiándome», «¿dónde queda…?») la guardia avisó que Alma dijo que
@@ -53,6 +53,30 @@ var GUARDIA_GUIA_RE_ = /(^|[^a-záéíóúñ])gu[ií](a|as|ar|ame|ando|ándome|a
 function guardiaHablaDeGuia_(t) { return GUARDIA_GUIA_RE_.test(String(t || '').replace(/ruta(s)? del d[ií]a/gi, ' ')); }
 function guardiaEsGuia_(m) {
   return ((m && m.tool_calls) || []).concat((m && m.tool_results) || []).some(function (c) { return c && String(c.tool_name || '') === GUARDIA_GUIA_HERR_; });
+}
+
+/* ═══ Guardia 29-nov-2026 (pc1795913257124): el «me encargo» repetido ═══════════════════════════════════════════════════
+   29-nov 00:02 UTC: Juan pidió escribirle a dos personas de limpieza; la voz llamó a la secretaria (volvió ok) y dijo «Me
+   encargo de enviarles el mensaje a ambas». Después Juan dijo «Sí, porfa.» y hubo turnos vacíos («...», ruido o silencio),
+   y la voz repitió «Me encargo de enviarles el mensaje…» dos veces. Al colgar la guardia pidió todo otra vez (borrador
+   doble) y le avisó a Juan que no lo había pedido, que era falso. Dos causas:
+   1) un turno de Juan sin letras («...») contaba como que Juan dijo algo: ahora no es un turno de Juan (guardiaEsJuan_);
+   2) el compromiso repetido tomaba como su pedido el «Sí, porfa.» y quedaba sin respaldo. Ahora c) un compromiso que repite
+      el tema de uno anterior ya respaldado, sin que Juan haya dicho nada nuevo entre los dos (asentir, «porfa», no cuenta),
+      también queda respaldado. El tema se compara sin las palabras del compromiso mismo («encargo», «cuento»…). */
+function guardiaEsJuan_(m) { return !!(m && m.role === 'user' && /[a-z0-9ñáéíóúü]/i.test(String(m.message || ''))); }
+var GUARDIA_DICHO_GEN_ = {}; ('encargo encargamos cuento cuenta cuanto aviso avise avisar mando envio paso busco preparo anoto ' +
+  'guardo consigo escribo confirmo quede queda quedo tenga tenemos respondan responda contesten').split(' ').forEach(function (w) { GUARDIA_DICHO_GEN_[w] = 1; });
+function guardiaTemaDicho_(t) { var p = guardiaPalabras_(t); Object.keys(p).forEach(function (w) { if (GUARDIA_DICHO_GEN_[w]) delete p[w]; }); return p; }
+/* c) ¿El compromiso i repite uno anterior ya respaldado, sin nada nuevo de Juan entre los dos? */
+function guardiaRepite_(tr, i, respaldados) {
+  var tema = guardiaTemaDicho_(tr[i].message);
+  for (var n = respaldados.length - 1; n >= 0; n--) {
+    var r = respaldados[n];
+    for (var u = r + 1; u < i; u++) if (guardiaEsJuan_(tr[u]) && !GUARDIA_ASIENTE_RE_.test(String(tr[u].message).trim())) return false;   // Juan dijo algo nuevo
+    if (guardiaMismoTema_(tema, Object.keys(guardiaTemaDicho_(tr[r].message)).join(' '))) return true;
+  }
+  return false;
 }
 
 function guardiaPalabras_(t) {
@@ -91,20 +115,22 @@ function guardiaSinPedir_(transcript) {
   tr.forEach(function (m, i) { okEn[i] = ((m && m.tool_results) || []).some(guardiaResultadoOk_); });
   var pedidos = guardiaPedidosOk_(tr), guia = -1;
   for (var gi = 0; gi < tr.length; gi++) if (guardiaEsGuia_(tr[gi])) { guia = gi; break; }   // desde aquí va una Guía de camino
-  var esJuan = function (m) { return m && m.role === 'user' && String(m.message || '').trim(); };
+  var esJuan = guardiaEsJuan_, respaldados = [];   // «...» (sin letras) no es un turno de Juan
   var esDicho = function (m) { return m && m.role === 'agent' && GUARDIA_DICHO_RE_.test(String(m.message || '').trim()); };
   tr.forEach(function (m, i) {
     if (!esDicho(m)) return;
+    var respalda = function () { respaldados.push(i); };
     var usuario = -1; for (var u = i - 1; u >= 0; u--) if (esJuan(tr[u])) { usuario = u; break; }
     if (usuario < 0) return;                                            // sin nada dicho por Juan no hay pedido que mandar
     if (guia >= 0 && guia <= i && guardiaHablaDeGuia_(String(m.message) + ' ' + String(tr[usuario].message))) return;   // la Guía de camino la cumple la app
     /* Su tramo: hasta que Juan diga algo nuevo (asentir no cuenta). */
     var fin = tr.length; for (var f = i + 1; f < tr.length; f++) if (esJuan(tr[f]) && !GUARDIA_ASIENTE_RE_.test(String(tr[f].message).trim())) { fin = f; break; }
-    for (var j = usuario + 1; j < fin; j++) if (okEn[j]) return;       // a) la secretaria volvió en su tramo
+    for (var j = usuario + 1; j < fin; j++) if (okEn[j]) return respalda();   // a) la secretaria volvió en su tramo
+    if (guardiaRepite_(tr, i, respaldados)) return respalda();         // c) repite un compromiso ya respaldado
     /* Los turnos de Juan que se prometieron: hacia atrás hasta lo que ya salió o hasta el compromiso anterior. */
     var mios = []; for (var k = usuario; k >= 0; k--) { if (okEn[k] || (k < usuario && esDicho(tr[k]))) break; if (esJuan(tr[k])) mios.unshift(k); }
     var juan = guardiaPalabras_(mios.map(function (x) { return tr[x].message; }).join(' '));
-    if (pedidos.some(function (p) { return p.i > usuario && guardiaMismoTema_(juan, p.args); })) return;   // b) lo pidió más tarde
+    if (pedidos.some(function (p) { return p.i > usuario && guardiaMismoTema_(juan, p.args); })) return respalda();   // b) lo pidió más tarde
     mios.forEach(function (x) { turnos[x] = 1; });
     dichos.push({ i: i, seg: Number(m.time_in_call_secs || 0), dicho: String(m.message).trim().replace(/\s+/g, ' ').slice(0, 160) });
   });

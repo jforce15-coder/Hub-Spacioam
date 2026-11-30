@@ -1,0 +1,16 @@
+# Puente de la casa (#1132): versiones fijas, todas (también las que trae gassist-text), probadas juntas el 28-nov-2026.
+gassist-text==0.1.0
+google-auth==2.63.1
+grpcio==1.85.4
+protobuf==7.36.2
+requests==2.34.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.20
+urllib3==2.8.0
+cryptography==50.0.2
+cffi==2.1.1
+pycparser==3.12
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+typing_extensions==4.16.0

@@ -12,12 +12,15 @@ const RAIZ = path.join(__dirname, '..');
 const LISTA = [
   ['calle.js', ['CALLE_CLAUDIO_RE_', 'CALLE_CLAUDIO_NO_RE_', 'calleNorm_', 'calleClaudio_', 'CALLE_CHARLA_', 'calleCharla_', 'calleLimpiar_', 'calleCorto_', 'CALLE_CONFIRMA_RE_', 'calleUnaVez_']],
   ['voz.js', ['VOZ_HERRAMIENTA_RX_', 'VOZ_HERRAMIENTA_HABLADA_RX_', 'vozSinNotas_']],
-  ['rapido.js', ['VOZ_RAPIDO_HACER_', 'VOZ_RAPIDO_HACER_RE_', 'VOZ_RAPIDO_HACER_EXTRA_RE_', 'VOZ_RAPIDO_COMPLETO_RE_', 'VOZ_RAPIDO_HECHO_RE_', 'VOZ_RAPIDO_NO_SABE_RE_', 'RAPIDO_PASAR_', 'rapidoPideHacer_', 'rapidoNorm_']],
+  ['rapido.js', ['VOZ_RAPIDO_HACER_', 'VOZ_RAPIDO_HACER_RE_', 'VOZ_RAPIDO_HACER_EXTRA_RE_', 'VOZ_RAPIDO_COMPLETO_RE_', 'RAPIDO_VER_RE_', 'RAPIDO_PASADO_RE_', 'rapidoSinPasado_', 'RAPIDO_AVISA_HECHO_RE_', 'rapidoAvisaHecho_', 'VOZ_RAPIDO_HECHO_RE_', 'VOZ_RAPIDO_NO_SABE_RE_', 'RAPIDO_PASAR_', 'rapidoPideHacer_', 'rapidoNorm_']],
   ['guia.js', ['GUIA_PIDE_RX_', 'guiaPideCamino_']],
   ['escalar.js', ['ESCALAR_A_', 'ESCALAR_VERBO_', 'ESCALAR_PROMESA_RE_', 'ESCALAR_PREGUNTA_RE_', 'ESCALAR_CAPACIDAD_RE_', 'escalarNorm_', 'escalarNoPudo_']],
   ['maricarmen.js', ['maricarmenAlter_']],
   ['instantaneas.js', ['INST_VOZ_MAX_', 'INST_NO_NOMBRE_', 'INST_V_', 'INST_DIA_', 'instNorm_', 'instRe_', 'INST_REGLAS_', 'instReglas_', 'instReconocer_']],
-  ['vozfluida.js', ['FLUIDA_PALABRAS_', 'FLUIDA_HISTORIA_', 'FLUIDA_SISTEMA_', 'FLUIDA_PUENTES_', 'fluidaPedido_', 'fluidaDecide_', 'fluidaPuente_', 'fluidaRespuesta_']]
+  ['vozfluida.js', ['FLUIDA_PALABRAS_', 'FLUIDA_HISTORIA_', 'FLUIDA_SISTEMA_', 'FLUIDA_PASAR_', 'FLUIDA_DESPEDIDAS_', 'FLUIDA_DESP_PALABRAS_RE_', 'FLUIDA_DESP_CIERRE_RE_', 'fluidaDespedida_',
+    'FLUIDA_DIAS_N_', 'fluidaDias_', 'FLUIDA_NUM_', 'FLUIDA_FECHA_RE_', 'FLUIDA_FECHA_ANTES_RE_', 'FLUIDA_MES_RE_', 'fluidaMesIdx_', 'fluidaFechaPartes_', 'fluidaMesUnico_', 'fluidaFecha_',
+    'FLUIDA_ACLARA_RE_', 'FLUIDA_AYUDA_RE_', 'FLUIDA_SOLO_CONTESTA_', 'fluidaSoloContesta_', 'fluidaPorPasar_',
+    'FLUIDA_PUENTES_', 'fluidaPedido_', 'fluidaDecide_', 'fluidaPuente_', 'FLUIDA_A_MEDIAS_RE_', 'FLUIDA_PREG_RESPUESTA_RE_', 'FLUIDA_DICE_RESPUESTA_RE_', 'fluidaRespuesta_']]
 ];
 
 /* Una declaración de arriba: desde su línea hasta antes de la siguiente cosa que empieza en la columna 0 (otra función,

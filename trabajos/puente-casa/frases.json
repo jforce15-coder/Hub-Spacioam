@@ -1,0 +1,14 @@
+{
+  "nota": "Qué frase puede llegar al Asistente (#1132). Fuente única: la lee el puente (main.py) y el Hub tiene la misma copia en CASA_REGLAS_ (apps-script/casa.js); .github/casa.js revisa que sean iguales. Una frase empieza con uno de los verbos, no tiene ninguna palabra prohibida (llamadas, mensajes, compras, puertas, cerraduras, alarmas, cámaras, rutinas) y solo usa letras, números, espacios y , . % ° ' -. Se comparan sin tildes ni mayúsculas.",
+  "largo_min": 6,
+  "largo_max": 80,
+  "verbos": ["enciende", "prende", "apaga", "sube", "baja", "pon", "cambia", "ajusta", "activa", "desactiva", "abre", "cierra", "para", "pausa", "detén", "reanuda", "silencia"],
+  "prohibidas": ["llama", "llamar", "llámale", "marca", "mensaje", "mensajes", "envía", "manda", "mándale", "escribe", "compra", "comprar", "pide", "pedido", "paga", "pago",
+    "transmite", "difunde", "anuncia", "recuérdame", "recordatorio", "alarma", "alarmas", "temporizador", "busca", "dime", "lee", "correo", "whatsapp", "sms",
+    "contraseña", "clave", "código", "pin", "puerta", "puertas", "cerradura", "cerraduras", "chapa", "desbloquea", "bloquea", "seguro", "cámara", "cámaras",
+    "timbre", "garaje", "portón", "olvida", "borra", "elimina", "cuenta", "rutina", "rutinas"],
+  "ejemplos": {
+    "si": ["enciende la luz de la sala", "Apaga el enchufe del ventilador", "pon el aire a 22 grados", "sube el volumen de la tele al 30 %", "Prende la lámpara del cuarto", "cierra las cortinas de la sala"],
+    "no": ["llama a mamá", "abre la puerta principal", "manda un mensaje a Pedro", "enciende la luz y llama a Pedro", "qué hora es", "compra papel", "enciende la luz | rm", "apaga\ntodo", "enciende la luz <b>", "apaga", "desbloquea la cerradura", "activa la alarma", "pon la rutina de buenos días", "apaga la luz de la sala por favor y luego enciende la de la cocina y la del cuarto y la del baño"]
+  }
+}

@@ -68,7 +68,8 @@ function musicaSonando_(fresco) {
   var artista = it ? (it.artists ? it.artists.map(function (x) { return x && x.name; }).filter(Boolean).join(', ') : it.show ? it.show.name : '') : '';
   var o = { hay: !!it, suena: !!(it && j.is_playing), titulo: it ? musicaTxt_(it.name, 90) : '', artista: musicaTxt_(artista, 90),
     portada: it ? musicaPortada_((it.album && it.album.images) || it.images) : '',
-    dispositivo: dv && dv.id ? musicaTxt_(dv.name, 40) : '', dispositivo_id: dv && dv.id && !dv.is_restricted ? String(dv.id).slice(0, 80) : '' };
+    dispositivo: dv && dv.id ? musicaTxt_(dv.name, 40) : '', dispositivo_id: dv && dv.id && !dv.is_restricted ? String(dv.id).slice(0, 80) : '',
+    avance: it && Number(it.duration_ms) > 0 ? Math.max(0, Math.min(1, (Number(j.progress_ms) || 0) / Number(it.duration_ms))) : null };   // la pantalla Música de KOReader
   musicaGuardar_('mus_sonando', o, MUSICA_SONANDO_S_);
   return o;
 }

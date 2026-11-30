@@ -145,6 +145,25 @@ function reservaBorradorCoincide_(b, inp) {
   var porNombre = nh.length && nh.some(function (w) { return nb.indexOf(w) >= 0; }), porApto = aptP.length && aptP.some(function (x) { return aptB.indexOf(x) >= 0; });
   return hu ? !!porNombre && (!aptP.length || !!porApto) : !!porApto;
 }
+/* Los canales que de verdad tiene una reserva (28-nov-2026): al fallar el WhatsApp, Alma ofreció «Plataforma (Airbnb)» para
+   una reserva manual de Hospitable, que no tiene conversación en ninguna plataforma. Manual = platform «manual» en la hoja
+   Reservas, o un código HOST-… sin plataforma anotada. → { codigo, plataforma: Airbnb | Booking | Vrbo | Hospitable | manual
+   | '', conPlataforma } (sin datos, '' y conPlataforma: no se niega nada). */
+function reservaCanales_(rid, codigo) {
+  var C = reservaCodigoNorm_(/^[0-9a-f-]{20,}$/i.test(String(codigo || '')) ? '' : codigo), ib = null;
+  if (!C) { try { ib = hubInbox_().filter(function (x) { return String(x.conv_id) === String(rid); })[0] || null; } catch (e) {} C = reservaCodigoNorm_((ib && ib.codigo) || ''); }
+  var f = null; try { f = C ? reservaFila_(C) : null; } catch (e) {}
+  var raw = String((f && (f.platform || f.source || f.channel)) || (ib && ib.canal) || '').toLowerCase();
+  var p = /airbnb/.test(raw) ? 'Airbnb' : /booking/.test(raw) ? 'Booking' : /vrbo|homeaway/.test(raw) ? 'Vrbo' : /manual/.test(raw) ? 'manual' : /direct|website|hospitable/.test(raw) ? 'Hospitable'
+    : !raw && /^HM[A-Z0-9]{8}$/.test(C) ? 'Airbnb' : !raw && /^HOST-/.test(C) ? 'manual' : '';
+  return { codigo: C, plataforma: p, conPlataforma: p !== 'manual' };
+}
+/* Lo que Alma le dice a Juan de los canales cuando un envío no sale: solo los que la reserva tiene. */
+function reservaCanalesNota_(cn, canal) {
+  if (!cn) return '';
+  if (!cn.conPlataforma) return ' Es una reserva manual en Hospitable: no tiene Airbnb, Booking ni otra plataforma; no la ofrezcas. Solo queda WhatsApp.';
+  return canal === 'whatsapp' && cn.plataforma ? ' Otro canal que sí tiene: la plataforma (' + cn.plataforma + ').' : '';
+}
 /* A quién va (para el borrador y para decir a quién salió) cuando la reserva vino por su código o uuid. */
 function reservaFichaDeConv_(rid, codigo, inbox) {
   var ib = (inbox || hubInbox_()).filter(function (x) { return String(x.conv_id) === rid; })[0] || {};

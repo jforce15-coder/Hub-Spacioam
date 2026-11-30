@@ -69,7 +69,7 @@ function caja() {
     CFG: { TZ: 'America/Guatemala' }
   };
   vm.createContext(ctx);
-  ['candado.js', 'prometer.js', 'enviodirecto.js', 'envioconfirma.js', 'voz.js', 'claudio.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['candado.js', 'prometer.js', 'enviodirecto.js', 'envioconfirma.js', 'envioalcolgar.js', 'voz.js', 'claudio.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   /* dobles de lo que vive en otros archivos */
   Object.assign(ctx, {
     normTel_: t => String(t || '').replace(/\D/g, ''), adminPorTel_: t => (t === '50255550000' ? { email: 'juan@x.test', nombre: 'Juan', principal: true } : null),
@@ -165,7 +165,12 @@ function caja() {
   const no = c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P });
   ok(no.ok === false && no.sin_si && /falta el sí de Juan/.test(no.error) && cola().length === 0 && c.triggers.length === 0, 'una pregunta de Juan: no se encola nada y la voz oye «no se envió: falta el sí de Juan»');
   c.envioLlamadaLeer_ = () => null;
-  ok(c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P }).ok === false && cola().length === 0, 'sin poder leer la llamada: no se encola nada (falla cerrado)');
+  ok(c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P }).ok === false && cola().length === 0 && !c.props.VOZ_ALCOLGAR, 'sin poder leer la llamada (404, sin llave): no se encola nada ni espera al colgar (falla cerrado)');
+  c.envioLlamadaLeer_ = () => [{ role: 'agent', message: 'Hola, Juan.' }];
+  const tarde = c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P });
+  ok(tarde.al_colgar && !tarde.en_camino && /en cuanto colguemos/.test(tarde.resultado) && cola().length === 0 && JSON.parse(c.props.VOZ_ALCOLGAR).length === 1, 'la llamada se leyó pero todavía sin sus palabras: no se encola nada; queda para al colgar (29-nov, Juan «A»)');
+  ok(c.vozEnviarConfirmado_({ caller_id: J, pedido: P }).ok === false && cola().length === 0, 'sin conversación: no se encola nada (falla cerrado)');
+  c.props.VOZ_ALCOLGAR = '[]';
   c.envioLlamadaLeer_ = () => [{ role: 'agent', message: '¿Lo envío?' }, { role: 'user', message: 'Sí, envíalo' }];
   const si = c.vozEnviarConfirmado_({ caller_id: J, conv_id: 'conv_x', pedido: P });
   ok(si.ok && si.en_camino && !si.duplicado && cola().length === 1, 'con su sí, el mismo envío sale (el intento frenado no era duplicado)');

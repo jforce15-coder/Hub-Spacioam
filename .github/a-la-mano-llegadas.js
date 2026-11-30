@@ -146,6 +146,22 @@ const JUAN = { email: 'juan@ejemplo.com', nombre: 'Juan', principal: true, tels:
   ok(!v2.encontrado, '5 · a_mano sigue siendo solo para administradores');
 }
 
+/* 7 · Disponibilidad (compuerta de la voz híbrida, 30-nov-2026: «¿hay disponibilidad para la noche de hoy?» pasaba a la
+   secretaria; el agente daba los libres). Del mismo paquete, sin internet. */
+{
+  const { X, cuenta } = caja();
+  X.CacheService.getScriptCache().put('calp_catalogo', JSON.stringify([{ nombre: 'Edificio A 101' }, { nombre: 'Z9 - Edificio Z - 909' }]));   // el catálogo, solo si ya está en la caché
+  const red = cuenta.red, p = X.amlsArmar_(), hoy = p.libres.dias[HOY], man = p.libres.dias[MAN];
+  ok(p.libres.total === 9 && cuenta.red === red, '7 · las propiedades: el catálogo en la caché y las de la hoja, sin ir a internet (' + p.libres.total + ')');
+  ok(hoy.indexOf('Edificio A 101') < 0 && hoy.indexOf('Edificio B 202') < 0 && ['Edificio C 303', 'Edificio D 404', 'Edificio E 505', 'Edificio H 808', 'Z9 - Edificio Z - 909'].every(n => hoy.indexOf(n) >= 0), '7 · libres hoy: sin las ocupadas esta noche; la que sale hoy y las canceladas sí');
+  ok(man.indexOf('Edificio A 101') < 0 && man.indexOf('Edificio E 505') < 0 && man.indexOf('Edificio B 202') >= 0, '7 · libres mañana: la que sale mañana queda libre; la que llega mañana no');
+  X.amanoGuardar_(p);
+  const b = X.amlsBloque_('¿Disponibilidad en el edificio Z, en cualquier apartamento, para la noche de hoy?');
+  ok(/Libres la noche de hoy \(\d+ de 9\): [^.]*Edificio Z 909/.test(b) && /Libres la noche de mañana/.test(b) && /bloqueos/.test(b), '7 · el bloque del modelo rápido trae los libres de hoy y mañana (nombre corto) y dice que los bloqueos no se ven');
+  ok(!/Libres/.test(X.amlsBloque_('¿Quién llega hoy?')) && X.amlsBloque_('¿Cómo va la limpieza?') === '', '7 · solo si pregunta por lo libre');
+  ok(/"libres":\d+/.test(JSON.stringify(X.amlsRobot_({}))) && !/Edificio/.test(JSON.stringify(X.amlsRobot_({}))), '7 · el robot amano_llegadas da cuántas libres, sin nombres');
+}
+
 /* 6 · Conectado */
 ok(/amlsSucio_\(d\.code \|\| d\.platform_id, nuevo\)/.test(sacar(COD, 'reservaCambio_')), '6 · el aviso de Hospitable de una reserva (reservaCambio_) marca el paquete');
 ok(/cupoFuncion_\('amlsSiToca_'\); try \{ amlsSiToca_\(\);/.test(sacar(COD, 'procesarCola')), '6 · procesarCola lo arma (con su nombre en «Uso»)');

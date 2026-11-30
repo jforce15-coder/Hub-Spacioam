@@ -5,8 +5,8 @@
    contestó «Es un tema nuevo» y el borrador salió etiquetado «📍 Ignacio 1105». Revisa:
    1. un pedido con un nombre o un número que no aparece en ningún tema abierto va a un tema nuevo «Mensaje a <nombre>»,
       sin preguntar y sin Jev; la etiqueta [[tema: …]] de Alma no lo pega a otro tema y el 📍 sale de ese tema nuevo;
-   2. a «¿A o B?», «es un tema nuevo», «nuevo», «ninguno», «otro», «no es de ninguno» abren un tema nuevo con el pedido
-      original (su título y su hilo), no en A ni en B; «el primero» y un nombre siguen eligiendo A o B;
+   2. (28-nov-2026) Alma ya no pregunta «¿A o B?»; «es un tema nuevo», «nuevo», «ninguno», «no es de ninguno» llevan el pedido
+      anterior a un tema nuevo (su título y su hilo), sin el apartamento ni el 📍 del tema donde había caído;
    3. lo que sí es de un tema sigue yendo ahí: un apartamento nombrado, una persona o un número que el tema ya conoce;
    4. el robot tema_separar mueve un hilo a su tema propio (y sin «aplicar» solo muestra el plan).
    Nombres y números de ejemplo, sin datos reales. node .github/temas-nuevo.js [carpeta apps-script] */
@@ -119,32 +119,35 @@ const BORRADOR = 'Borrador listo para Persona (+34 600 000 000):\n\nHola, Person
   ok(r2.sel.id === 'tmc', '1 · y el número de la persona que ese tema espera sí va ahí (' + r2.sel.por + ')');
 }
 
-/* 2 · «¿A o B?» → «es un tema nuevo». */
-['Es un tema nuevo', 'nuevo', 'ninguno', 'otro', 'no es de ninguno', 'Ninguno de los dos', 'No, es otro tema', 'no es Ignacio, es nuevo'].forEach(resp => {
-  const c = armar(), X = c.X;
-  X.TEMA_MEMO_ = null;
-  const preg = X.temaPregunta_(JUAN.email, PEDIDO, [X.temaLeer_('tmi'), X.temaLeer_('tmc')]);   // la pregunta que salió el 27-nov
-  const r = c.turno(resp, BORRADOR, { canal: 'whatsapp' });
-  const t = c.tema(r.tema), hilo = t ? X.temaHilo_(t) : [];
-  ok(/^¿Esto es para Ignacio 1105 o para Centro vivo 1106\?$/.test(preg) && !r.pregunta && r.sel.por === 'aclaracion' && t && t.id !== 'tmi' && t.id !== 'tmc' && t.titulo === 'Mensaje a Persona',
-    '2 · «' + resp + '» → tema nuevo «' + (t && t.titulo) + '», no Ignacio 1105 ni Centro vivo 1106');
-  ok(hilo[0] && hilo[0].d === 'yo' && /^Escríbele a Persona/.test(hilo[0].t) && X.temaEtiquetar_('50255550000', 'Listo', r.tema) === '📍 Mensaje a Persona: Listo',
-    '2 · «' + resp + '»: el pedido original queda en el hilo del tema nuevo y el 📍 dice su nombre');
+/* 2 · «Es un tema nuevo» sin pregunta (28-nov-2026): Alma ya no pregunta «¿A o B?»; si eligió mal, Juan la corrige. */
+['Es un tema nuevo', 'nuevo', 'ninguno', 'no es de ninguno', 'Ninguno de los dos', 'No, es otro tema', 'no es Ignacio, es nuevo'].forEach(resp => {
+  const c = armar({ jev: [{ choice: cu => pref(cu, 'Ignacio'), confianza: 0.9 }] }), X = c.X;
+  const r0 = c.turno('dile que sí, que puede ir el martes', 'Listo el borrador. ¿Lo envío?', { canal: 'whatsapp' });
+  const r = c.turno(resp, 'Entendido, va aparte. ¿Lo envío? [[tema: tmi]]', { canal: 'whatsapp' });
+  const t = c.tema(r.tema), hilo = t ? X.temaHilo_(t) : [], vi = c.tema('tmi');
+  ok(r0.sel.id === 'tmi' && !r.pregunta && r.sel.por === 'aclaracion' && t && t.id !== 'tmi' && t.id !== 'tmc' && t.apartamento === '',
+    '2 · «' + resp + '» → tema nuevo «' + (t && t.titulo) + '», sin el apartamento de Ignacio 1105 (y la etiqueta de Alma no lo regresa)');
+  ok(hilo[0] && hilo[0].d === 'yo' && /^dile que sí/.test(hilo[0].t) && X.temaEtiquetar_('50255550000', 'Listo', r.tema) === '📍 ' + t.titulo + ': Listo',
+    '2 · «' + resp + '»: el pedido queda en el hilo del tema nuevo y el 📍 dice su nombre, no «Ignacio 1105»');
+  ok(!X.temaHilo_(vi).some(h => /dile que sí/.test(h.t)) && vi.espera === '' && !/Lo envío/.test(vi.ultimo_paso), '2 · «' + resp + '»: Ignacio 1105 suelta ese pedido y ya no espera su sí');
 });
-{ const c = armar(), X = c.X;
-  X.TEMA_MEMO_ = null; X.temaPregunta_(JUAN.email, 'dile que sí, que puede ir el martes', [X.temaLeer_('tmi'), X.temaLeer_('tmc')]);
-  const r = c.turno('el primero', 'Listo, le dije que sí. [[tema: tmc]]');
-  ok(r.sel.id === 'tmi' && r.sel.por === 'aclaracion' && r.tema === 'tmi', '2 · «el primero» sigue eligiendo A, y la etiqueta de Alma no lo cambia');
-  X.TEMA_MEMO_ = null; X.temaPregunta_(JUAN.email, 'dile que sí, que puede ir el martes', [X.temaLeer_('tmi'), X.temaLeer_('tmc')]);
-  const r2 = c.turno('Centro vivo', 'Listo.');
-  ok(r2.sel.id === 'tmc' && r2.tema === 'tmc', '2 · nombrar la opción («Centro vivo») elige B');
-  X.TEMA_MEMO_ = null; X.temaPregunta_(JUAN.email, 'dile que sí, que puede ir el martes', [X.temaLeer_('tmi'), X.temaLeer_('tmc')]);
-  const r3 = c.turno('¿Quién llega hoy?', 'Llegan dos.');
-  ok(r3.sel.por !== 'aclaracion', '2 · otra cosa que no contesta la pregunta se atiende como mensaje nuevo');
+{ /* El tema nació con ese pedido, pero con un apartamento que Juan no dijo (la herramienta adivinó): se queda, sin ese apartamento. */
+  const c = armar({ jev: [{ choice: 'nuevo', confianza: 0.95 }] }), X = c.X;
+  const r0 = c.turno('Envíale el mensaje de check-in a la huésped', 'Listo el borrador. ¿En qué apartamento está?', { hechas: [{ tipo: 'consulta', propiedad: 'Ignacio 1105' }, { tipo: 'nota', propiedad: 'Ignacio 1105' }] });
+  ok(c.tema(r0.tema).apartamento === 'Ignacio 1105', '2 · (control) la herramienta del turno le puso «Ignacio 1105»');
+  const r = c.turno('Es un tema nuevo', 'Entendido.', { hechas: [{ tipo: 'nota', propiedad: 'Ignacio 1105' }] });
+  const t = c.tema(r.tema);
+  ok(r.tema === r0.tema && t.apartamento === '' && !/Ignacio 1105/.test(X.temaEtiquetar_('50255550000', 'Listo', r.tema)), '2 · «Es un tema nuevo» le quita ese apartamento y su 📍 (' + X.temaEtiquetar_('50255550000', 'Listo', r.tema) + ')');
 }
 { const c = armar({ jev: [{ choice: cu => pref(cu, 'Ignacio'), confianza: 0.55 }] });
-  const r = c.turno('dile que sí, que puede ir el martes', 'NO');
-  ok(r.pregunta === '¿Esto es para Ignacio 1105 o para Centro vivo 1106?', '2 · sin nombre ni número nuevos, con duda, Alma sí pregunta («' + r.pregunta + '»)');
+  const r = c.turno('dile que sí, que puede ir el martes', 'Listo el borrador. ¿Lo envío?');
+  ok(!r.pregunta && r.sel.por === 'nuevo' && r.tema && r.tema !== 'tmi' && r.tema !== 'tmc', '2 · sin nombre ni número nuevos y con duda, Alma ya no pregunta: tema nuevo (' + (r.pregunta || r.sel.por) + ')');
+}
+{ const c = armar();
+  const r = c.turno('Otra cosa: ¿quién llega hoy?', 'Llegan dos.');
+  ok(r.sel.por !== 'aclaracion', '2 · «otra cosa: …» no es «es un tema nuevo» (no mueve el pedido anterior)');
+  const r2 = c.turno('Es otro tema: revisa la factura de la luz de la oficina', 'Listo, la reviso. ¿Te aviso al terminar?');
+  ok(r2.sel.por === 'aclaracion' && c.tema(r2.tema) && /factura/i.test(c.tema(r2.tema).titulo), '2 · «Es otro tema: <pedido>» abre el tema de ese pedido («' + (c.tema(r2.tema) || {}).titulo + '»)');
 }
 
 /* 3 · Lo que es de un tema sigue yendo ahí. */

@@ -270,6 +270,7 @@ function vozPostCall_(body) {
   if (!tel) { var tw = vozWebTel_(convEL); if (tw) tel = normTel_(tw); }
   if (!tel) { try { var ppal = adminsOp_().filter(function (a) { return a.principal; })[0]; if (ppal && ppal.tels && ppal.tels[0]) { tel = normTel_(ppal.tels[0]); prueba = true; } } catch (x) {} }
   if (!vozMarcar_(convEL)) return { ok: true, duplicado: true };
+  try { vozAlColgarDesdeApi_(convEL); } catch (x) { console.error('vozAlColgarDesdeApi_: ' + x); }   // los envíos que esperaban al colgar: con la transcripción leída de ElevenLabs (envioalcolgar.js)
   var t0 = Number(md.start_time_unix_secs || 0) * 1000 || Date.now(), dur = Number(md.call_duration_secs || 0);
   var rel = null; try { rel = tel ? waReserva_(tel) : null; } catch (x) {}
   /* Consumo de la llamada: queda en IA_USO (el panel de uso del Hub) con minutos, créditos de ElevenLabs y cuánto fue silencio al final. */
@@ -861,11 +862,13 @@ function vozInicio_(b) {
       var admI = adminPorTel_(tel) || (tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] : null);
       var jf = admI && typeof jornadaFicha_ === 'function' ? jornadaFicha_(admI, { canal: 'llamada' }) : null;
       var cr = admI && !jf ? contextoReciente_(admI) : null;
-      if (jf) { ficha += jf.texto; jornadaMarcar_(admI, b.app ? 'app' : 'llamada', jf); }
-      else if (cr) ficha += '\n\n' + cr.bloque;
+      var paraRapida = '';   // la Ficha de la llamada para el modelo rápido de la voz local e híbrida (vozfluida.js)
+      if (jf) { ficha += jf.texto; paraRapida += jf.texto; jornadaMarcar_(admI, b.app ? 'app' : 'llamada', jf); }
+      else if (cr) { ficha += '\n\n' + cr.bloque; paraRapida += '\n\n' + cr.bloque; }
       pasos.jornada = Date.now() - t1;
       if (admI && sigue('memoria')) ficha += mide('memoria', function () { return mfBloque_(admI); });   // memoria fresca: las últimas 5 llamadas del principal (memoriafresca.js)
-      if (admI && typeof amanoFicha_ === 'function' && sigue('amano')) { try { ficha += mide('amano', function () { return amanoFicha_(admI); }); } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
+      if (admI && typeof amanoFicha_ === 'function' && sigue('amano')) { try { var am = mide('amano', function () { return amanoFicha_(admI); }); ficha += am; paraRapida += am || ''; } catch (e) { console.error('amanoFicha_: ' + e); } }   // A la mano: lo cercano, ya preparado (amano.js)
+      if (admI && typeof fluidaFichaGuardar_ === 'function') fluidaFichaGuardar_(admI, paraRapida);   // solo la caché: la lee cada turno de calleRapida
     } catch (e) { console.error('contextoReciente_: ' + e); }
   }
   /* El encargo se lee una sola vez por llamada: aquí (vozLookup_ ya no lo lee con _sinEncargo). */
@@ -1165,7 +1168,12 @@ function vozEnviarConfirmado_(b) {
   /* Guardia de envíos (envioconfirma.js): sale solo si lo último que dijo Juan en la llamada es un sí o la orden de enviar.
      Lo decide la transcripción, no el modelo de voz. Si no se puede leer, no sale (falla cerrado). */
   var juez = envioLlamadaJuzgar_(b.conv_id, 'enviar_confirmado', pedido, true);
+  /* En la llamada la transcripción todavía no trae lo que dijo Juan: el pedido queda para AL COLGAR, donde el mismo juez
+     lo decide con la transcripción completa (envioalcolgar.js, Juan 29-nov «A»). Sin conversación, como antes. */
+  if (!juez.ok && vozAlColgarEspera_(juez.por) && /^conv_/.test(String(b.conv_id || '')) && !/^conv_local_/.test(String(b.conv_id || '')) && vozAlColgarGuardar_(b.conv_id, tel, pedido))
+    return { ok: true, en_camino: false, al_colgar: true, resultado: 'QUEDA PARA AL COLGAR (todavía no salió): di solo «Lo envío en cuanto colguemos» y sigue con Juan. Al colgar reviso su sí en la conversación y sale. Nunca digas «enviado» ni «listo». Si Juan corrige el texto o la persona, vuelve a llamar enviar_confirmado con lo corregido; lo que Juan corrigió o frenó no sale.' };
   if (!juez.ok) return vozEnvioSinSi_(adm, pedido, juez);
+  try { vozAlColgarQuitar_(b.conv_id, pedido); } catch (e) { console.error('vozAlColgarQuitar_: ' + e); }   // salió en vivo: no espera también al colgar
   vozEnvioRepetido_(tel, pedido);
   var conf = false; try { conf = vozEsConferencia_(b.conv_id); } catch (e) {}
   /* «Envíaselo»: vale como el sí de un borrador pendiente (EQUIPO_SI_RE_) y como orden de envío directo (enviodirecto.js). */

@@ -43,7 +43,10 @@
    · Música (kindlemusica.js): el Kindle como control remoto del Spotify de Juan. Es la única pantalla que hace algo
      (pausa, sigue, salta, cambia de dispositivo o empieza una playlist), solo con botones que el Hub armó para ese Kindle
      (boleto de botones de un solo uso) y solo si el Kindle lo aprobó el administrador principal.
-   Check: .github/kindle.js y .github/kindle-musica.js. */
+   · Casa (casa.js, #1132): botones grandes por sala para prender y apagar cosas de la casa por el puente de la casa, con
+     el mismo boleto de botones; el Kindle solo manda el número del botón, nunca la frase. Un Kindle aprobado antes de
+     Casa no la ve hasta que Juan se la deja en Ajustes → Kindle.
+   Check: .github/kindle.js, .github/kindle-musica.js y .github/casa.js. */
 
 var KDL_CODIGO_S_ = 600;              // el código de 6 dígitos vale 10 min
 var KDL_VENCE_DIAS_ = 90;             // la llave del dispositivo vence a los 90 días (se empareja otra vez)
@@ -53,9 +56,9 @@ var KDL_RES_S_ = 60, KDL_FRESCO_S_ = 20, KDL_ULTIMO_MIN_ = 15;
 var KDL_BOLETO_S_ = 120;             // la pantalla espera su boleto 2 min, y se entrega una sola vez
 var KDL_POR_MIN_ = 60;                // formularios por minuto (todos los Kindle juntos); los de más no arman nada
 var KDL_PROP_ = 'KINDLE_DISPOSITIVOS', KDL_PROP_ULT_ = 'KINDLE_ULTIMO';
-var KDL_PANTALLAS_ = ['alma', 'mi', 'hola', 'todo', 'musica'];
+var KDL_PANTALLAS_ = ['alma', 'mi', 'hola', 'todo', 'musica', 'casa'];
 var KDL_INICIO_ = 'https://hub.spacioam.com/kindle/';
-var KDL_NOMBRES_ = { menu: 'Pantallas', alma: 'Alma', mi: 'Mi', hola: 'Hola', todo: 'Todo', musica: 'Música' };
+var KDL_NOMBRES_ = { menu: 'Pantallas', alma: 'Alma', mi: 'Mi', hola: 'Hola', todo: 'Todo', musica: 'Música', casa: 'Casa' };
 var KDL_AVISOS_ = ['no', 'revocado', 'vencido', 'codigo', 'muchos', 'fallo', 'error'];   // los textos están en kindle/kindle.js
 var KDL_ESFERAS_FUERA_ = ['health', 'relaciones'];   // nunca en la pantalla Alma (quedan solo en la app)
 /* Montos en un texto libre: «$350», «US$ 20», «Q 1,200», «Q.500», «USD 80», «1.200 quetzales». */
@@ -400,7 +403,7 @@ function kdlDoc_(c, o) {
     + '<div class="pie"><table><tr>' + celdas + '</tr></table></div>';
 }
 /* Lo que se ve con la llave viva: el menú o una pantalla, solo de las que ese Kindle tiene (kdlSusPantallas_). */
-var KDL_MENU_ = { alma: 'Pendientes y conversaciones', mi: 'Los totales del mes', hola: 'Llegadas y salidas', todo: 'Un número por app', musica: 'Lo que suena en tu Spotify' };
+var KDL_MENU_ = { alma: 'Pendientes y conversaciones', mi: 'Los totales del mes', hola: 'Llegadas y salidas', todo: 'Un número por app', musica: 'Lo que suena en tu Spotify', casa: 'Luces, enchufes, la tele y el aire' };
 function kdlVer_(c, disp) {
   var v = String(c.ver || 'menu'), ve = kdlSusPantallas_(disp);
   if (v === 'menu' || ve.indexOf(v) < 0) {
@@ -409,6 +412,7 @@ function kdlVer_(c, disp) {
     return kdlDoc_(c, { titulo: 'Pantallas', html: filas.map(kdlFilaHtml_).join('') + olvidar, pie: {} });
   }
   if (v === 'musica') return kdlMusica_(c, disp);   // kindlemusica.js
+  if (v === 'casa') return kdlCasa_(c, disp);   // casa.js
   var r = kdlDatos_(v, c.fresco === '1'), d = r.datos || {}, filasV = r.nota ? [{ tipo: 'aviso', a: r.nota }] : [];
   filasV = filasV.concat(v === 'alma' ? kdlFilasAlma_(d) : v === 'hola' ? kdlFilasHola_(d) : v === 'mi' ? kdlFilasMi_(d) : kdlFilasTodo_(d, ve));
   return kdlDoc_(c, { titulo: KDL_NOMBRES_[v], hora: r.hecho ? 'Actualizado ' + r.hecho : '', filas: filasV, pie: { volver: true, ver: v } });

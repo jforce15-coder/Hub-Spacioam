@@ -1,0 +1,842 @@
+/* La pantalla de bloqueo del Kindle (apps-script/kindlepantalla.js, kindlepintor.js, kindleletras.js; el Worker
+   kindle/worker/pantalla-puente.js; la extensión KUAL kindle/extension/pantalla-spacio; #1128 T4-T6), con dobles de
+   Google: sin internet ni hojas reales, y con datos INVENTADOS. Revisa:
+   1. la imagen es un PNG en escala de grises de 8 bits del tamaño EXACTO que pide el Kindle (758 × 1024 por omisión) y
+      se lee entera (zlib de Node la descomprime);
+   2. nunca trae datos de huéspedes ni montos: lo dibujado sale de la lista cerrada (fecha, horas, batería y «Nuestro
+      ritmo» limpio), el archivo no lee hojas, bandeja, Hospitable ni Mi, y el calendario de trabajo de Juan no se acepta;
+   3. la llave nunca va en la URL: el Worker la lee solo del encabezado X-Kindle-Llave y rechaza una URL que la traiga;
+      el Hub la lee solo del cuerpo del POST (nunca e.parameter); la extensión la manda solo con -H;
+   4. una llave revocada, inventada o del navegador (las del menú «Pantallas») no recibe imagen; solo el principal crea,
+      cambia de modo o revoca; la llave se entrega una vez y el Hub guarda solo su huella;
+   5. la extensión no lleva llaves (el archivo de ejemplo va vacío) y su shell es POSIX (sh -n);
+   6. Tablero y Reposo (kindletablero.js, 29-nov): tamaño exacto, sin nombres ni montos aunque los datos inventados los
+      traigan, la vista no cambia el modo guardado; Arte (kindlearte.js): solo dominio público, URL IIIF bien formada,
+      sin repetir hasta agotar; tablero.sh: no se duerme solo mientras carga, la llave solo con -H y al museo sin llave;
+      el libro instalar-tablero.sh es el que arma kindle/extension/armar-instalador.js;
+   7. sin girar para KOReader (girar=0 / X-Kindle-Horizontal: 1): tablero y reposo horizontales, la misma imagen que la
+      girada, y las zonas del menú (con Libros) que caen donde está dibujado;
+   8. Libros (kindlelibros.js): al modelo solo van id, título y autor; la respuesta se valida (solo ids que llegaron,
+      nombres cortos), sale de la caché por huella y sin respuesta útil hay una colección «Tu biblioteca».
+   10. Portadas oficiales (kindleportadas.js, Ronda 7): a Open Library y Google Books van solo título, autor e ISBN; se
+      elige la mejor coincidencia (título parecido, autor, idioma), se guarda por huella y se cae a Google si Open
+      Library no tiene o no contesta.
+   node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
+const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const leer = f => fs.readFileSync(f, 'utf8');
+const sinComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+/* Utilities.formatDate con los patrones que usa la pantalla (yyyy MM dd HH H mm u Z), con Intl. */
+function formatDate(d, tz, f) {
+  const t = new Date(d), p = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' })
+    .formatToParts(t).forEach(x => { p[x.type] = x.value; });
+  const utc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute), off = Math.round((utc - Math.floor(t.getTime() / 60000) * 60000) / 60000);
+  const Z = (off < 0 ? '-' : '+') + String(Math.floor(Math.abs(off) / 60)).padStart(2, '0') + String(Math.abs(off) % 60).padStart(2, '0');
+  const u = String(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1);
+  return f.replace(/yyyy|MM|dd|HH|H|mm|u|Z/g, k => ({ yyyy: p.year, MM: p.month, dd: p.day, HH: p.hour, H: String(+p.hour), mm: p.minute, u, Z })[k]);
+}
+/* Un día inventado de «Nuestro ritmo», con cosas que NUNCA deben salir (montos, teléfonos, correos, enlaces). */
+const RITMO = [['06:30', '07:00', 'Despertar con calma', 'agua, luz, sin pantallas'], ['07:00', '08:00', 'Desayuno juntos', 'Papá cocina · Mamá prepara mochilas'],
+  ['08:00', '09:30', 'Juego libre afuera', 'parque o patio'], ['09:30', '10:00', 'Relevo', 'Mamá toma la mañana'], ['12:30', '13:30', 'Almuerzo', 'en la mesa, conversación'],
+  ['13:30', '15:00', 'Siesta / tiempo tranquilo', 'cuentos o música suave'], ['15:00', '15:30', 'Pagar $350 al colegio Q1,200', 'llamar al +502 5555 0101 o ana@prueba.test https://pago.prueba.test/x'],
+  ['17:30', '18:30', 'Cena', ''], ['18:30', '19:15', 'Baño y pijama', 'Papá'], ['19:15', '19:45', 'Cuento y gratitud', 'tres cosas buenas del día'], ['19:45', '20:30', 'A dormir', 'luces bajas']];
+const MANANA = [['10:00', '11:00', 'Misa', ''], ['13:00', '15:00', 'Comida con abuelos', 'USD 80 de la comida']];
+function calendario(tz, dia, filas, id) {
+  const ev = [];
+  const enZona = (fecha, hm) => { const [h, m] = hm.split(':').map(Number), base = Date.UTC(+fecha.slice(0, 4), +fecha.slice(5, 7) - 1, +fecha.slice(8, 10), h, m);
+    const off = formatDate(new Date(base), tz, 'Z'), o = (off[0] === '-' ? -1 : 1) * (+off.slice(1, 3) * 60 + +off.slice(3, 5)); return new Date(base - o * 60000); };
+  const sig = new Date(Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7) - 1, +dia.slice(8, 10) + 1)).toISOString().slice(0, 10);
+  filas.forEach(([a, b, t, s]) => ev.push({ a: enZona(dia, a), b: enZona(dia, b), t, s }));
+  MANANA.forEach(([a, b, t, s]) => ev.push({ a: enZona(sig, a), b: enZona(sig, b), t, s }));
+  return { getId: () => id || 'ritmo@group.prueba.test', getName: () => 'Nuestro ritmo · Juan', getTimeZone: () => tz,
+    getEvents: (a, b) => ev.filter(e => e.a < b && e.b > a).map(e => ({ getTitle: () => e.t, getDescription: () => e.s, getStartTime: () => e.a, getEndTime: () => e.b, isAllDayEvent: () => false })) };
+}
+const JUAN = { email: 'juan@prueba.test', nombre: 'Juan', principal: true };
+/* Resultados inventados del museo para la búsqueda i: de dominio público y no, sin imagen, con imagen repetida. */
+const UUID = n => ('00000000' + n.toString(16)).slice(-8) + '-1111-2222-3333-444455556666';
+/* La lista de obras ya preparadas en el Hub (indice.json, 29-nov), con una mala y una repetida que no deben entrar. */
+function INDICE() {
+  const l = []; for (let i = 0; i < 12; i++) l.push([UUID(i), 'Obra ' + i, 'Artista ' + i, '18' + (10 + i)]);
+  l.push(['../../x', 'Mala', 'Nadie', '']); l.push([UUID(3), 'Repetida', 'Artista 3', '1813']);
+  return l;
+}
+function OBRAS(i) {
+  return [0, 1, 2, 3].map(k => ({ id: i * 10 + k, title: 'Obra ' + i + '-' + k + ' (detalle)', artist_title: 'Artista ' + i, date_display: '18' + (10 + k),
+    image_id: k === 3 ? null : UUID(k === 2 ? 999 : i * 10 + k), is_public_domain: k !== 1 }));
+}
+function caja(o) {
+  o = o || {};
+  const props = Object.assign({ CALENDARIO_ZONA: o.zona || 'Europe/Madrid' }, o.sinCal ? {} : { KINDLE_RITMO_CAL: 'ritmo@group.prueba.test' }, o.props || {}), cache = {};
+  const sha = s => Array.from(crypto.createHash('sha256').update(String(s), 'utf8').digest()).map(b => (b > 127 ? b - 256 : b));
+  const cal = o.sinCal ? null : calendario(o.zona || 'Europe/Madrid', o.dia || '2026-11-28', o.ritmo || RITMO);
+  const ctx = {
+    console: { log() {}, error() {}, warn() {} }, JSON, Date: o.ahora ? class extends Date { constructor(...a) { if (a.length) super(...a); else super(o.ahora); } static now() { return o.ahora; } } : Date,
+    Math, String, Number, Object, Array, RegExp, isFinite, parseInt, Boolean, Uint8Array, Int32Array, Float32Array, Infinity,
+    Utilities: { getUuid: () => crypto.randomUUID(), computeDigest: (alg, s) => sha(s), DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, formatDate },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
+    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { if (String(v).length > 100000) throw new Error('más de 100 KB en la caché'); cache[k] = String(v); }, putAll: o => { Object.keys(o).forEach(k => { if (String(o[k]).length > 100000) throw new Error('más de 100 KB'); cache[k] = String(o[k]); }); }, remove: k => { delete cache[k]; } }) },
+    CalendarApp: { getCalendarById: id => (cal && (id === cal.getId() || id === 'ritmo-compartido') ? cal : id === 'juan@prueba.test' || id === 'trabajo@prueba.test' ? calendario('Europe/Madrid', '2026-11-28', [['09:00', '10:00', 'Llega huésped Ana Prueba · USD 350', '+502 5555 0123']], id) : null),
+      subscribeToCalendar: () => null, getCalendarsByName: n => (cal && o.porNombre && n === 'Nuestro ritmo' ? [cal] : []), getAllCalendars: () => (cal && o.porNombre ? [cal] : []) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => 'hub@prueba.test' }) },
+    cupoCanal_: () => {}, cupoFuncion_: () => {},
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ t, setMimeType(m) { this.m = m; return this; } }) },
+    adminsOp_: () => [JUAN],
+    llavesAdmin_: ses => (ses && ses.email === JUAN.email ? JUAN : null),
+    calendarioZonaJuan_: () => props.CALENDARIO_ZONA,
+    /* Dobles de lo que lee kindlewidgets.js (el Mosaico horizontal): con nombres INVENTADOS que nunca deben dibujarse. */
+    uf_: url => (/\/arte\/indice\.json$/.test(url) ? (ctx.pedidosArte = (ctx.pedidosArte || 0) + 1, { getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify(INDICE()) }) : o.sinClima ? { getResponseCode: () => 503, getContentText: () => '' } : { url, getResponseCode: () => 200, getContentText: () => JSON.stringify({ current: { temperature_2m: 9.4, weather_code: 2, is_day: 1, time: '2026-11-28T07:00' }, daily: { temperature_2m_max: [12.2], temperature_2m_min: [3.8], precipitation_probability_max: [20], sunrise: ['2026-11-28T08:12'], sunset: ['2026-11-28T17:52'] },
+      hourly: { time: Array.from({ length: 48 }, (_, i) => (i < 24 ? '2026-11-28' : '2026-11-29') + 'T' + String(i % 24).padStart(2, '0') + ':00'), temperature_2m: Array.from({ length: 48 }, (_, i) => 3 + (i % 24) / 2) } }) }),
+    kdlHola_: () => ({ dias: [{ llegadas: [{ quien: 'Ana Prueba', donde: 'Brunelo 304', hora: '3 p. m.' }, { quien: 'Luis' }], salidas: [{ quien: 'Rosa', donde: 'USD 350', hora: '11:00' }] }] }),
+    epiSnapCache_: () => ({}), epiSnapUtil_: () => true, recHoy_: () => '2026-11-28', agRutaTrabajos_: () => ({ trabajos: [{ quien: 'Flor María Pérez', x: { hora: '10:00', propiedad: 'Rue 301', tipo: 'Limpieza de salida' } }, {}, {}] }),
+    /* Tablero (29-nov): música y Casa con cosas que NUNCA deben salir (montos, teléfonos, correos). */
+    spotifyEstado_: () => ({ conectado: !o.sinMusica }),
+    musicaSonando_: () => ({ avance: 0.4, hay: true, suena: !o.sinMusica, titulo: 'Clair de lune USD 350', artista: 'Debussy · ana@prueba.test', dispositivo: 'Altavoz +502 5555 0101', dispositivo_id: 'abc123' }),
+    casaLeer_: () => (o.sinCasa ? [] : [{ comando_id: 'luz_sala', etiqueta: 'Luz sala', sala: 'Sala', frase: 'enciende la luz de la sala' }, { comando_id: 'aire', etiqueta: 'Aire $80', sala: 'Cuarto' }]),
+    /* Libros (kindlelibros.js): el modelo es un doble que anota lo que recibe y responde ctx.respuestaIA. */
+    lecturaModelo_: () => 'modelo-barato', llamadasIA: [], respuestaIA: '',
+    /* Pantallas del menú (Ronda 5): Casa y Música de mentira que anotan lo que se les pide. */
+    kdlPrincipal_: () => JUAN, casaPedidos: [], musicaPedidos: [],
+    casaEjecutar_: (quien, canal, id) => { ctx.casaPedidos.push({ quien, canal, id }); return { ok: true, etiqueta: 'Luz sala', sala: 'Sala', texto: 'Listo' }; },
+    /* Casa por dispositivo (Ronda 6 · Casa C): la lista, el estado y lo que se manda, de mentira (lo de verdad: .github/casa.js). */
+    casaDisp: [{ id: 'luz_sala', nombre: 'Luz Sala', etiqueta: 'Luz sala', sala: 'Sala', tipo: 'luz', regulable: true }, { id: 'aire', nombre: 'Aire Uno', etiqueta: 'Aire $80', sala: 'Cuarto', tipo: 'aire' },
+      { id: 'bocinas', nombre: 'Bocinas', etiqueta: 'Bocinas ana@prueba.test', sala: 'Música', tipo: 'musica' }],
+    casaEstado: { luz_sala: { on: true, brillo: 60, conf: false }, aire: { on: false, temp: 22, conf: true, ct: (o.ahora || Date.now()) - 120000 } },
+    casaDispLeer_: () => (o.sinCasa ? [] : ctx.casaDisp), casaDispEstados_: () => ctx.casaEstado, casaDispPedidos: [], casaRevisiones: [], casaToca: false,
+    casaDispEjecutar_: (quien, canal, id, letra) => { ctx.casaDispPedidos.push({ quien, canal, id, letra }); const d = ctx.casaDisp.find(x => x.id === id);
+      const col = /^c\d$/.test(letra) ? Number(letra.slice(1)) : null;
+      return Object.assign({ ok: true, resultado: 'hecho', etiqueta: d.etiqueta, tipo: d.tipo, control: col !== null ? 'color' : { e: 'encender', a: 'apagar', m: 'menos', s: 'mas' }[letra], valor: letra === 's' ? 23 : col },
+        col !== null ? { color: ctx.CASA_COLORES_[col].etiqueta } : {}); },
+    casaDispRevisar_: (ids, forzar) => { ctx.casaRevisiones.push({ ids, forzar }); return { ok: true, cambio: true, texto: 'Listo: estado al día.' }; },
+    casaDispRevisarToca_: () => ctx.casaToca,
+    musicaControl_: (inp) => { ctx.musicaPedidos.push(inp); return { ok: true, hecho: 'En pausa.' }; },
+    casaConfig_: () => ({ listo: !o.sinPuente }),
+    claude_: (modelo, max, system, user) => { ctx.llamadasIA.push({ modelo, system, user }); return typeof ctx.respuestaIA === 'function' ? ctx.respuestaIA(user) : ctx.respuestaIA; },
+    ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
+  /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
+  vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0], /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
+    /function casaDispControles_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0], /var CASA_DISP_MAX_ = [^\n]*/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0],
+    /var CASA_COLORES_ = \[[\s\S]*?\n\];/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0]].join('\n'), ctx);
+  ctx.props = props; ctx.cache = cache;
+  ctx.run = (src, extra) => { Object.assign(ctx, extra || {}); return vm.runInContext(src, ctx); };
+  return ctx;
+}
+/* Lee un PNG: { ancho, alto, profundidad, color, px } (descomprime y quita los filtros). */
+function leerPng(b) {
+  b = Buffer.from(b);
+  if (b.slice(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('no empieza como PNG');
+  let p = 8, ihdr = null; const idat = [];
+  while (p < b.length) {
+    const L = b.readUInt32BE(p), tipo = b.slice(p + 4, p + 8).toString('ascii'), datos = b.slice(p + 8, p + 8 + L);
+    const crc = zlib.crc32 ? zlib.crc32(b.slice(p + 4, p + 8 + L)) : null;
+    if (crc !== null && (crc >>> 0) !== b.readUInt32BE(p + 8 + L)) throw new Error('CRC malo en ' + tipo);
+    if (tipo === 'IHDR') ihdr = { ancho: datos.readUInt32BE(0), alto: datos.readUInt32BE(4), profundidad: datos[8], color: datos[9] };
+    if (tipo === 'IDAT') idat.push(datos);
+    p += 12 + L;
+  }
+  const crudo = zlib.inflateSync(Buffer.concat(idat)), w = ihdr.ancho, h = ihdr.alto, px = Buffer.alloc(w * h);
+  if (crudo.length !== h * (w + 1)) throw new Error('tamaño descomprimido ' + crudo.length + ' en vez de ' + h * (w + 1));
+  for (let y = 0; y < h; y++) {
+    const f = crudo[y * (w + 1)];
+    for (let x = 0; x < w; x++) {
+      const v = crudo[y * (w + 1) + 1 + x], a = x ? px[y * w + x - 1] : 0, u = y ? px[(y - 1) * w + x] : 0;
+      px[y * w + x] = f === 0 ? v : f === 1 ? (v + a) & 255 : f === 2 ? (v + u) & 255 : NaN;
+    }
+  }
+  return Object.assign(ihdr, { px });
+}
+const LLAVE_MALA = 'kdl_' + 'a'.repeat(64);
+const formulario = c => Object.keys(c).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(c[k])).join('&');
+const postHub = (c, campos) => { const r = c.run('kindlePantallaPost_(E_)', { E_: { postData: { type: 'application/x-www-form-urlencoded', contents: formulario(Object.assign({ kpant: 1 }, campos)) } } }); return r && JSON.parse(r.t); };
+const post = postHub;
+const NUNCA = [[/@/, 'un correo'], [/\d{5,}/, 'un número largo'], [/5555/, 'un teléfono inventado'], [/\$|€|\bQ\s?\d|USD|1,200|\b350\b|\b80\b/, 'un monto'], [/https?:|www\./, 'un enlace'], [/huésped|Ana Prueba/i, 'un dato de huésped']];
+
+/* 1 · El PNG: tamaño exacto, 8 bits, gris, se lee entero */
+const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en Madrid, 00:14 en Guatemala
+{ const c = caja({ ahora: SABADO, ritmo: RITMO.filter(r => !/Pagar/.test(r[2])) });
+  const L = c.run('kindlePantallaCrearApi_(S_, { nombre: "Kindle de la sala" })', { S_: { email: JUAN.email } }).llave;
+  for (const [w, h] of [[758, 1024], [1072, 1448], [600, 800]]) {
+    for (const modo of ['mosaico', 'horizontal', 'tablero', 'reposo', 'familia', 'fecha']) {
+      const r = post(c, { llave: L, modo, ancho: w, alto: h, bateria: 82, cargando: 0 });
+      let png = null, err = '';
+      try { png = leerPng(Buffer.from(r.png, 'base64')); } catch (e) { err = e.message; }
+      ok(png && png.ancho === w && png.alto === h && png.profundidad === 8 && png.color === 0, `1 · ${modo} ${w}×${h}: PNG gris de 8 bits del tamaño exacto` + (err ? ' (' + err + ')' : ''));
+      if (!png) continue;
+      const hist = new Set(png.px); ok(hist.size > 8, `1 · ${modo} ${w}×${h}: tiene dibujo (${hist.size} grises)`);
+      if (CAPTURAS && (w === 758 || w === 1072)) { fs.mkdirSync(CAPTURAS, { recursive: true }); fs.writeFileSync(path.join(CAPTURAS, `${modo}_${w}x${h}.png`), Buffer.from(r.png, 'base64')); }
+    }
+  }
+  const def = post(c, { llave: L, modo: 'mosaico', ancho: 'x', alto: '' }), p = leerPng(Buffer.from(def.png, 'base64'));
+  ok(p.ancho === 758 && p.alto === 1024, '1 · sin tamaño (o con uno raro) sale 758 × 1024, la pantalla del Paperwhite 2');
+  ok(/^\d\d:\d\d$/.test(def.actualizado) && c.run('kpDibujar_("fecha", 758, 1024, Date.now(), {})').textos.some(t => /^actualizado \d\d:\d\d · MAD$/.test(t)), '1 · la imagen dice «actualizado hh:mm» con la zona de Juan');
+  ok(def.png.length < 95000, '1 · el PNG pesa poco (' + Math.round(def.png.length * 3 / 4 / 1024) + ' KB): cabe en la caché del Hub');
+}
+
+/* 2 · Nunca datos de huéspedes ni montos */
+{ const src = leer(path.join(DIR, 'kindlepantalla.js')), limpio = sinComentarios(src);
+  const prohibido = ['SpreadsheetApp', 'CalendarApp.getCalendarById(PropertiesService', 'calendarioJuan_', 'calendarioAgenda_', 'hoja_(', 'hubInbox_', 'amanoLeer_', 'amlsArmar_', 'rmesFilas_', 'hosp_', 'pendientesTodo_', 'UrlFetchApp', 'uf_(', 'reservas', 'GmailApp', 'DriveApp', 'tvLugar_', 'kdlAlma_', 'kdlHola_', 'kdlMi_'];
+  const usa = prohibido.filter(x => limpio.indexOf(x) >= 0);
+  ok(!usa.length, '2 · la pantalla de bloqueo no lee hojas, la bandeja, Hospitable, Mi ni internet' + (usa.length ? ': usa ' + usa.join(', ') : ''));
+  const tsrc = sinComentarios(leer(path.join(DIR, 'kindletablero.js'))), tusa = prohibido.concat(['CalendarApp', 'kpClima_', 'kpSpacioHoy_', 'kpRitmo_', 'musicaSonando_', 'casaLeer_', 'kaSiguiente_', 'ufAll_', 'PropertiesService', 'CacheService']).filter(x => tsrc.indexOf(x) >= 0);
+  ok(!tusa.length, '2 · kindletablero.js (Tablero, Reposo, pie del Arte) no lee nada: recibe los datos ya limpios' + (tusa.length ? ': usa ' + tusa.join(', ') : ''));
+  /* El Mosaico horizontal (29-nov): sus datos vienen de kindlewidgets.js y son solo números (y un cielo de lista fija). */
+  const wsrc = sinComentarios(leer(path.join(DIR, 'kindlewidgets.js')));
+  const wmal = ['SpreadsheetApp', 'hoja_(', 'hubInbox_', 'amanoLeer_', 'amlsArmar_', 'rmesFilas_', 'hosp_', 'pendientesTodo_', 'UrlFetchApp', 'GmailApp', 'DriveApp', 'kdlAlma_', 'kdlMi_'].filter(x => wsrc.indexOf(x) >= 0);
+  ok(!wmal.length && (wsrc.match(/uf_\(/g) || []).length === 1 && /uf_\('https:\/\/api\.open-meteo\.com\//.test(wsrc), '2 · los widgets solo leen el clima (Open-Meteo) y cuántos hay hoy' + (wmal.length ? ': usa ' + wmal.join(', ') : ''));
+  const cw = caja({ ahora: SABADO }), wd = JSON.parse(cw.run('JSON.stringify([kpClima_("Europe/Madrid"), kpSpacioHoy_()])'));
+  const soloNum = o => Object.keys(o).every(k => typeof o[k] === 'number' || (k === 'horas' && Array.isArray(o[k]) && o[k].every(x => Array.isArray(x) && x.every(n => typeof n === 'number'))) || (k === 'ciudad' && ['Madrid', 'Guatemala'].includes(o[k])) || (k === 'cielo' && ['Despejado', 'Parcialmente nublado', 'Nublado', 'Niebla', 'Nieve', 'Tormenta', 'Lluvia', ''].includes(o[k])) || (k === 'icono' && ['sol', 'solnube', 'nube', 'lluvia'].includes(o[k])));
+  ok(soloNum(wd[0]) && wd[0].temp === 9 && wd[0].max === 12 && wd[0].lluvia === 20 && wd[0].cielo === 'Parcialmente nublado', '2 · el clima: solo números y un cielo de la lista fija');
+  ok(soloNum(wd[1]) && wd[1].llegadas === 2 && wd[1].salidas === 1 && wd[1].limpiezas === 3, '2 · Hoy en Spacio: solo cuántos (2 llegadas, 1 salida, 3 limpiezas), sin nombres');
+  const hz = cw.run('kpDibujar_("horizontal", 758, 1024, Date.now(), { bateria: 82 })');
+  ok(hz.w === 758 && hz.h === 1024 && hz.textos.includes('HOY EN SPACIO') && hz.textos.includes('TU SEMANA') && hz.textos.includes('MADRID') && !hz.textos.some(t => /Ana|Luis|Rosa|Flor|Brunelo/.test(t)), '2 · horizontal: girado al tamaño del Kindle, con clima, Hoy en Spacio y Tu semana; sin nombres');
+  const hzSin = caja({ ahora: SABADO, sinClima: true }).run('kpDibujar_("horizontal", 758, 1024, Date.now(), {})').textos;
+  ok(hzSin.includes('Sin clima por ahora'), '2 · horizontal sin clima: la ficha lo dice y lo demás sale');
+  const rh = post(cw, { llave: cw.run('kindlePantallaCrearApi_(S_, { nombre: "K" })', { S_: { email: JUAN.email } }).llave, modo: 'horizontal' });
+  ok(rh.ok && rh.modo === 'mosaico' && rh.nombre === 'Mosaico horizontal' && !!rh.png, '2 · horizontal: al Kindle le llega como «mosaico» (su extensión lo pinta sin cambiarla), con su imagen');
+  const c = caja({ ahora: Date.UTC(2026, 10, 28, 14, 10) });   // 15:10 en Madrid: AHORA es el evento con montos
+  for (const modo of ['mosaico', 'horizontal', 'tablero', 'reposo', 'familia', 'fecha']) {
+    const lz = c.run('kpDibujar_(M_, 758, 1024, Date.now(), { bateria: 82 })', { M_: modo }), malos = [];
+    lz.textos.forEach(t => NUNCA.forEach(([re, q]) => { if (re.test(t)) malos.push(q + ' en «' + t + '»'); }));
+    ok(!malos.length, `2 · ${modo}: nada de montos, teléfonos, correos, enlaces ni huéspedes en lo dibujado` + (malos.length ? ': ' + malos[0] : ''));
+  }
+  const fam = c.run('kpDibujar_("familia", 758, 1024, Date.now(), {})').textos;
+  ok(fam.some(t => /Pagar al colegio/.test(t)) && fam.includes('AHORA') && fam.includes('Nuestro ritmo'), '2 · Familia muestra la rutina limpia («Pagar al colegio», sin el monto) con el bloque AHORA');
+  const cSin = caja({ ahora: SABADO, sinCal: true }), sinNada = cSin.run('kpDibujar_("familia", 758, 1024, Date.now(), {})').textos;
+  if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'familia_sin_calendario_758x1024.png'), Buffer.from(cSin.run('kpBase64_(kpPng_(kpDibujar_("familia", 758, 1024, Date.now(), {})))'), 'base64'));
+  ok(sinNada.some(t => /Todavía no veo el calendario/.test(t)) && sinNada.some(t => /Compártelo con la cuenta del Hub/.test(t)), '2 · sin el calendario compartido, Familia dice cómo compartirlo');
+  const J = { email: JUAN.email }, c2 = caja({ ahora: SABADO, sinCal: true, props: { CALENDARIO_JUAN: 'trabajo@prueba.test' } });
+  const r1 = c2.run('kindlePantallaRitmoApi_(S_, { calendario: "trabajo@prueba.test" })', { S_: J }), r2 = c2.run('kindlePantallaRitmoApi_(S_, { calendario: "juan@prueba.test" })', { S_: J });
+  ok(!r1.ok && !r2.ok && !c2.props.KINDLE_RITMO_CAL, '2 · el calendario de trabajo de Juan (o su correo) no se acepta como «Nuestro ritmo»');
+  c2.props.KINDLE_RITMO_CAL = 'trabajo@prueba.test';
+  const t2 = c2.run('kpDibujar_("familia", 758, 1024, Date.now(), {})').textos;
+  ok(!t2.some(t => /huésped|Ana/.test(t)), '2 · aunque alguien guarde a mano el calendario de trabajo, Familia no lo lee');
+  ok(c.run('kpLimpio_("Pagar $350 · Q 1,200 · 80 dólares · USD 20 · llamar +502 5555-0101 · ana@prueba.test · www.prueba.test · 4821#")') === 'Pagar · · · · llamar · · · #'.replace(/ · · · · /, ' · · · · ') || !/\d/.test(c.run('kpLimpio_("Pagar $350 · Q 1,200 · 80 dólares · USD 20 · llamar +502 5555-0101 · ana@prueba.test · www.prueba.test · 4821#")')),
+    '2 · kpLimpio_ quita montos, teléfonos, correos, enlaces y números largos');
+}
+
+/* 3 · La llave nunca en la URL */
+{ const w = leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')), wl = sinComentarios(w);
+  ok(/request\.headers\.get\('X-Kindle-Llave'\)/.test(wl) && !/searchParams\.get\(['"]llave/.test(wl), '3 · el Worker lee la llave solo del encabezado X-Kindle-Llave');
+  ok(/kdl_\|llave/.test(wl) && /url\.search\)\) return texto\([^\n]*, 400\)/.test(wl), '3 · el Worker rechaza (400) una URL que traiga la llave');
+  ok(/method: 'POST'/.test(wl) && /application\/x-www-form-urlencoded/.test(wl) && /kpant: '1'/.test(wl) && !/\?llave=|&llave=/.test(wl), '3 · el Worker pasa la llave al Hub en el CUERPO de un POST de formulario');
+  ok(!/kdl_[a-f0-9]{64}/.test(w) && !/AKfycb[\w-]{20,}\/exec\?[^'"]*llave/.test(w), '3 · el Worker no tiene llaves escritas');
+  const k = sinComentarios(leer(path.join(DIR, 'kindlepantalla.js')));
+  ok(!/e\.parameter|\.parameter\b|queryString/.test(k), '3 · apps-script/kindlepantalla.js nunca lee e.parameter');
+  const cod = leer(path.join(DIR, 'Código.js'));
+  ok(/const __kp = typeof kindlePantallaPost_ === 'function' && kindlePantallaPost_\(e\); if \(__kp\) return __kp;/.test(cod) && cod.indexOf('kindlePantallaPost_(e)') < cod.indexOf("JSON.parse((e && e.postData"), '3 · doPost atiende a la pantalla antes de leer JSON');
+  const c = caja({ ahora: SABADO }), L = c.run('kindlePantallaCrearApi_(S_, {})', { S_: { email: JUAN.email } }).llave;
+  ok(c.run('kindlePantallaPost_(E_)', { E_: { parameter: { kpant: '1', llave: L }, postData: undefined } }) === null, '3 · kpant=1 y la llave en la URL (sin cuerpo) no hacen nada');
+  const sh = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'pantalla.sh'));
+  const conLlave = sh.split('\n').filter(l => /\$\{?LLAVE/.test(l) && !/^\s*#/.test(l));
+  const malas = conLlave.filter(l => !/-H "X-Kindle-Llave: \$LLAVE"/.test(l) && !/^\s*(LLAVE=|case|\[|if|echo "\$LLAVE" \| grep|.*grep -Eq)/.test(l.trim()));
+  ok(conLlave.some(l => /-H "X-Kindle-Llave: \$LLAVE"/.test(l)) && !malas.length && !/https?:\/\/[^"' ]*\$\{?LLAVE/.test(sh) && !/\?[^"' ]*llave=/.test(sh), '3 · la extensión manda la llave solo con -H (nunca en la URL)' + (malas.length ? ': ' + malas[0].trim() : ''));
+}
+
+/* 4 · Quién recibe imagen y quién cambia algo */
+{ const c = caja({ ahora: SABADO }), J = { email: JUAN.email }, ANA = { email: 'ana@prueba.test' };
+  ok(!c.run('kindlePantallaCrearApi_(S_, {})', { S_: ANA }).ok && !c.run('kindlePantallaCrearApi_(S_, {})', { S_: null }).ok, '4 · solo el principal crea la llave de la pantalla');
+  const cr = c.run('kindlePantallaCrearApi_(S_, { nombre: "Kindle" })', { S_: J }), L = cr.llave;
+  ok(/^kdl_[a-f0-9]{64}$/.test(L) && JSON.stringify(c.props).indexOf(L) < 0 && JSON.stringify(c.props).indexOf(crypto.createHash('sha256').update(L).digest('hex')) >= 0, '4 · la llave se entrega una vez; el Hub guarda solo su huella');
+  const lista = c.run('kindlePantallaListaApi_(S_)', { S_: J });
+  ok(lista.ok && lista.pantallas.length === 1 && JSON.stringify(lista).indexOf(L) < 0 && !/huella/.test(JSON.stringify(lista)), '4 · la lista no trae la llave ni su huella');
+  ok(!c.run('kindlePantallaListaApi_(S_)', { S_: ANA }).ok && !c.run('kindlePantallaModoApi_(S_, B_)', { S_: ANA, B_: { id: cr.pantalla.id, modo: 'fecha' } }).ok, '4 · solo el principal ve la lista y cambia el modo');
+  ok(post(c, { llave: LLAVE_MALA }).estado === 401 && post(c, { llave: 'nada' }).estado === 401, '4 · una llave inventada o mal escrita no recibe imagen');
+  c.props.KINDLE_DISPOSITIVOS = JSON.stringify([{ id: 'k1', huella: crypto.createHash('sha256').update(LLAVE_MALA).digest('hex'), vence: Date.now() + 864e5, revocado: 0 }]);
+  ok(post(c, { llave: LLAVE_MALA }).estado === 401, '4 · la llave del navegador del Kindle (menú Pantallas) no abre la pantalla de bloqueo');
+  ok(c.run('kindlePantallaModoApi_(S_, B_)', { S_: J, B_: { id: cr.pantalla.id, modo: 'familia' } }).ok && post(c, { llave: L }).modo === 'familia', '4 · el modo elegido en Ajustes es el que recibe el Kindle');
+  const kual = post(c, { llave: L, modo: 'fecha' });
+  ok(kual.modo === 'fecha' && c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas[0].modo === 'fecha', '4 · el modo elegido en KUAL queda guardado en el Hub (una sola verdad)');
+  const por = post(c, { llave: L, modo: 'portada' }), apa = post(c, { llave: L, modo: 'apagado' });
+  ok(por.ok && por.png === null && apa.ok && apa.png === null, '4 · Portada del libro y Apagado no llevan imagen (el Kindle deja la suya)');
+  ok(!post(c, { llave: L, modo: 'otro' }).png && post(c, { llave: L, modo: 'otro' }).modo === 'apagado', '4 · un modo que no existe no cambia nada');
+  ok(c.run('kindlePantallaRevocarApi_(S_, B_)', { S_: J, B_: { id: cr.pantalla.id } }).ok && post(c, { llave: L }).estado === 401, '4 · revocada, ya no recibe imagen');
+  const m = c.run('kindlePantallaMuestraApi_(S_, { modo: "mosaico" })', { S_: J });
+  ok(m.ok && leerPng(Buffer.from(m.png, 'base64')).ancho === 758 && !c.run('kindlePantallaMuestraApi_(S_, {})', { S_: ANA }).ok, '4 · Ajustes muestra cómo se ve un modo (solo el principal)');
+  const L2 = c.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave, bo = post(c, { llave: L2, op: 'boleto', modo: 'mosaico' });
+  ok(bo.ok && /^[a-f0-9]{32}$/.test(bo.boleto) && !bo.png, '4 · camino B (TRMNL): el Hub deja la imagen bajo un boleto y no la manda con la llave');
+  const rec = post(c, { op: 'recoger', boleto: bo.boleto }), otra = post(c, { op: 'recoger', boleto: bo.boleto });
+  ok(rec.ok && leerPng(Buffer.from(rec.png, 'base64')).alto === 1024 && !otra.ok && post(c, { op: 'recoger', boleto: 'f'.repeat(32) }).estado === 404, '4 · el boleto entrega la imagen una sola vez; uno inventado no entrega nada');
+  const c3 = caja({ ahora: SABADO }); for (let i = 0; i < 60; i++) post(c3, { llave: LLAVE_MALA });
+  ok(post(c3, { llave: LLAVE_MALA }).estado === 429, '4 · más de 60 pedidos por minuto se frenan antes de revisar la llave');
+}
+
+/* 5 · La extensión KUAL */
+{ const base = path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio');
+  const archivos = []; const recorrer = d => fs.readdirSync(d).forEach(f => { const p = path.join(d, f); fs.statSync(p).isDirectory() ? recorrer(p) : archivos.push(p); }); recorrer(path.join(RAIZ, 'kindle'));
+  const conLlave = archivos.filter(f => /kdl_[a-f0-9]{64}/.test(leer(f)));
+  ok(!conLlave.length, '5 · kindle/ no tiene ninguna llave escrita' + (conLlave.length ? ': ' + conLlave[0] : ''));
+  const conf = leer(path.join(base, 'config', 'pantalla.conf.ejemplo'));
+  ok(/^LLAVE=$/m.test(conf) && /^PUENTE=https:\/\/[\w.-]+\.workers\.dev\/$/m.test(conf), '5 · el archivo de ejemplo trae LLAVE vacía (Juan la pega al instalar) y la dirección del Worker');
+  ok(!archivos.some(f => /pantalla\.conf$/.test(f)), '5 · el archivo de configuración con la llave (pantalla.conf) no está en el repo');
+  const gi = fs.existsSync(path.join(base, '.gitignore')) ? leer(path.join(base, '.gitignore')) : '';
+  ok(/config\/pantalla\.conf/.test(gi) && /cache\//.test(gi), '5 · .gitignore deja fuera pantalla.conf y la caché');
+  const sh = path.join(base, 'bin', 'pantalla.sh');
+  let sintaxis = ''; try { cp.execFileSync('sh', ['-n', sh], { stdio: 'pipe' }); } catch (e) { sintaxis = String(e.stderr || e.message).trim(); }
+  ok(!sintaxis, '5 · pantalla.sh es shell POSIX válido (sh -n)' + (sintaxis ? ': ' + sintaxis : ''));
+  const s = leer(sh);
+  ok(!/\bbash\b|\[\[|\bfunction\s|\$\(\(.*\*\*|<<<|\bdeclare\b|(?:^|[;\s])local\s/.test(s.replace(/^\s*#.*$/gm, '')), '5 · sin cosas de bash (el Kindle tiene el sh de busybox)');
+  ok(/grep -Eq '\^kdl_\[a-f0-9\]\{64\}\$'/.test(s) && /89504e47/.test(s), '5 · revisa la llave antes de usarla y que lo que bajó sea un PNG antes de mostrarlo');
+  ok(/eips -f -g/.test(s) && /rtcWakeup/.test(s) && /goingToScreenSaver/.test(s), '5 · muestra con eips, se despierta con el reloj interno y actúa al dormirse');
+  const menu = JSON.parse(leer(path.join(base, 'menu.json'))), items = JSON.stringify(menu);
+  ok(['Mosaico', 'Familia', 'Solo fecha', 'Portada del libro', 'Apagado'].every(n => items.indexOf('"' + n + '"') >= 0), '5 · el menú de KUAL tiene los cinco modos');
+  ok(/<id>pantalla-spacio<\/id>/.test(leer(path.join(base, 'config.xml'))), '5 · config.xml de KUAL con su id');
+  ok(fs.existsSync(path.join(base, 'README.md')) && /Cómo instalar/i.test(leer(path.join(base, 'README.md'))), '5 · README de instalación en español');
+}
+
+/* 6 · Tablero, Reposo y Arte (29-nov, diseño A) */
+{ const J = { email: JUAN.email }, c = caja({ ahora: Date.UTC(2026, 10, 30, 8, 12) });   // lunes 09:12 en Madrid
+  const L = c.run('kindlePantallaCrearApi_(S_, { nombre: "K" })', { S_: J }).llave;
+  const wd = JSON.parse(c.run('JSON.stringify([kpClima_("Europe/Madrid"), kmMusica_(), kpCasaInicio_()])'));
+  ok(wd[0].dia === 1 && wd[0].horas.length === 3 && wd[0].horas.every(x => x.length === 2 && x.every(Number.isFinite)), '6 · el clima trae si es de día y 3 horas (números)');
+  const textoMalo = t => NUNCA.filter(([re]) => re.test(t)).map(([, q]) => q);
+  ok(wd[1] && wd[1].suena && !textoMalo(JSON.stringify(wd[1])).length && /Clair de lune/.test(wd[1].titulo), '6 · Sonando: título, artista y dónde limpios (sin montos, correos ni teléfonos)');
+  ok(JSON.stringify(wd[2]) === JSON.stringify({ total: 2, prendidos: 1, sabidos: 2 }), '6 · Casa en el Inicio: solo cuántos (2 cosas, 1 prendida; sin la música, sin etiquetas ni ids): ' + JSON.stringify(wd[2]));
+  /* La vista pide tablero una vez sin cambiar el modo guardado */
+  c.run('kindlePantallaModoApi_(S_, B_)', { S_: J, B_: { id: c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas[0].id, modo: 'familia' } });
+  const rv = post(c, { llave: L, vista: 'tablero', ancho: 758, alto: 1024, cargando: 1 }), pv = rv && rv.png && leerPng(Buffer.from(rv.png, 'base64'));
+  ok(rv.ok && rv.vista === 'tablero' && pv && pv.ancho === 758 && pv.alto === 1024 && c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas[0].modo === 'familia', '6 · la vista «tablero» trae el tablero (758 × 1024) y no cambia el modo guardado (Familia)');
+  ok(post(c, { llave: L, vista: 'otra' }).vista === undefined && post(c, { llave: 'nada', vista: 'tablero' }).estado === 401, '6 · una vista que no existe no hace nada; sin llave no hay tablero');
+  ok(rv.rotar && rv.rotar.tablero === 3 && rv.rotar.arte === 5, '6 · por omisión: tablero 3 min y arte 5 min');
+  c.props.KINDLE_TABLERO_ROTAR = JSON.stringify({ tablero: 2, arte: 999 });
+  const rr = post(c, { llave: L, vista: 'reposo' }); ok(rr.rotar.tablero === 2 && rr.rotar.arte === 5, '6 · KINDLE_TABLERO_ROTAR cambia los minutos (fuera de 1-120 vuelve al de siempre)');
+  const rm = post(c, { llave: L, modo: 'tablero' });
+  ok(rm.modo === 'mosaico' && rm.nombre === 'Tablero' && post(c, { llave: L, modo: 'reposo' }).modo === 'mosaico', '6 · Tablero y Reposo le llegan al Kindle viejo como «mosaico»');
+  /* Lo dibujado: nunca nombres de huéspedes ni montos (los dobles traen Ana, Luis, Rosa, Flor, Brunelo, USD 350…) */
+  /* Inicio C (Ronda 8, Juan 30-nov): SIEMPRE los mismos bloques, de día y de noche, entre semana y el fin de semana */
+  const BLOQUES = ['MADRID', 'GUATEMALA', 'FAMILIA', 'PARA HOY', 'SONANDO', 'Casa', 'HOY EN SPACIO', 'LLEGADAS', 'SALIDAS', 'LIMPIEZAS'];
+  const momentos = { 'lunes de día': [Date.UTC(2026, 10, 30, 8, 12), '2026-11-30'], 'sábado de noche': [Date.UTC(2026, 11, 5, 20, 30), '2026-12-05'] };
+  for (const [n, [t, dia]] of Object.entries(momentos)) {
+    const cc = caja({ ahora: t, dia }), tx = cc.run('kpDibujar_("tablero", 758, 1024, Date.now(), { bateria: 70 })').textos;
+    const malos = []; tx.forEach(x => NUNCA.forEach(([re, q]) => { if (re.test(x)) malos.push(q + ' en «' + x + '»'); }));
+    ok(!malos.length && !tx.some(x => /Ana|Luis|Rosa|Flor|Brunelo|Bocinas/.test(x)), `6 · Inicio C ${n}: sin nombres, montos, teléfonos ni correos` + (malos.length ? ': ' + malos[0] : ''));
+    ok(tx.includes('70 %'), `6 · Inicio C ${n}: el respaldo de la batería (X-Kindle-Bateria) en la banda de la hora`);
+    const faltan = BLOQUES.filter(e => !tx.includes(e));
+    ok(!faltan.length && tx.includes('Inicio') && tx.includes('Prioridad de hoy: ') && !tx.includes('TU SEMANA') && !tx.includes('LO SIGUIENTE'), `6 · Inicio C ${n}: siempre la hora, Familia, Para hoy, Sonando, Casa y Hoy en Spacio` + (faltan.length ? ': falta ' + faltan.join(', ') : ''));
+  }
+  const ti = caja({ ahora: Date.UTC(2026, 10, 30, 8, 12), dia: '2026-11-30' }).run('kpDibujar_("tablero", 1024, 758, Date.now(), { horizontal: true })').textos;
+  ok(ti.includes('Lunes 30 de noviembre') && ti.includes('09:30') && ti.includes('Relevo') && ti.includes('Mamá toma la mañana') && ti.includes('AHORA') && ti.includes('Juego libre afuera') && ti.includes('1 cosa prendida') && ti.includes('Clair de lune') && ti.includes('Debussy'),
+    '6 · Inicio C: la fecha de Madrid, AHORA y LUEGO (con su nota) de «Nuestro ritmo», Sonando limpio y «1 cosa prendida»');
+  const vc = caja({ ahora: Date.UTC(2026, 10, 30, 8, 12), sinCal: true, sinClima: true, sinMusica: true, sinCasa: true });
+  vc.epiSnapUtil_ = () => false; vc.kdlHola_ = () => { throw new Error('sin Hola'); };
+  const vz = vc.run('kpDibujar_("tablero", 1024, 758, Date.now(), { horizontal: true })'), vacio = vz.textos, vids = vz.zonas.map(z => z[0]);
+  ok(vacio.includes('Sin clima por ahora') && vacio.includes('Falta elegir el calendario «Nuestro ritmo».') && vacio.includes('Spotify no está conectado') && vacio.includes('Agrégalos en Ajustes → Casa') && vacio.includes('No pude leer Hola ni Epi ahora.'),
+    '6 · Inicio C sin clima, calendario, Spotify, Casa ni Spacio: cada bloque dice qué falta en una línea');
+  ok(['irciudades', 'irfamilia', 'irenfoque', 'irmusica', 'ircasa', 'irspacio'].every(x => vids.includes(x)) && !vids.includes('play') && !vids.includes('pausa') && !vids.includes('siguiente'), '6 · y cada bloque sigue llevando a su pantalla (sin Spotify, sin ⏯ ni ⏭)');
+  const rp = caja({ ahora: SABADO }).run('kpDibujar_("reposo", 758, 1024, Date.now(), { bateria: 40 })').textos;
+  ok(rp.includes('07:14') && rp.includes('00:14') && rp.some(x => /^Sábado$/.test(x)) && !rp.some(x => /SPACIO|llegada|Sonando/i.test(x)), '6 · Reposo: la hora de Madrid, Guatemala y la fecha; nada que cambie seguido');
+  if (CAPTURAS) for (const m of ['tablero', 'reposo']) fs.writeFileSync(path.join(CAPTURAS, m + '_girado_758x1024.png'), Buffer.from(c.run('kpBase64_(kpPng_(kpDibujar_(M_, 758, 1024, Date.now(), {})))', { M_: m }), 'base64'));
+  /* Arte (29-nov: las obras ya preparadas viven en el Hub; el museo le niega la obra al Kindle) */
+  const asrc = sinComentarios(leer(path.join(DIR, 'kindlearte.js')));
+  ok((asrc.match(/uf_\(/g) || []).length === 1 && !/ufAll_\(/.test(asrc) && (asrc.match(/https:\/\/[\w.-]+/g) || []).every(u => /^https:\/\/(hub\.spacioam\.com|api\.artic\.edu|www\.artic\.edu)$/.test(u)), '6 · kindlearte.js solo lee la lista de obras del Hub');
+  ok(!['SpreadsheetApp', 'GmailApp', 'DriveApp', 'CalendarApp', 'kdlHola_', 'hosp_'].some(x => asrc.indexOf(x) >= 0), '6 · Arte no lee nada de Spacio ni de Juan');
+  const ca = caja({ ahora: SABADO });
+  const cat = JSON.parse(ca.run('JSON.stringify(kaCatalogoListo_())'));
+  const HUBPNG = /^https:\/\/hub\.spacioam\.com\/arte\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/;
+  ok(cat.length === 12 && new Set(cat.map(o => o[0])).size === cat.length, '6 · catálogo: solo obras con image_id válido, sin repetir (' + cat.length + ' obras)');
+  const vistas = []; for (let i = 0; i < cat.length; i++) vistas.push(JSON.parse(ca.run('JSON.stringify(kaSiguiente_())')));
+  ok(vistas.every(v => HUBPNG.test(v.url)), '6 · cada obra sale como PNG ya preparado del Hub');
+  ok(new Set(vistas.map(v => v.image_id)).size === cat.length, '6 · la rotación no repite ninguna obra hasta agotar el catálogo');
+  const ult = vistas[vistas.length - 1].image_id, sig = JSON.parse(ca.run('JSON.stringify(kaSiguiente_())'));
+  ok(sig.image_id !== ult, '6 · al volver a barajar, la primera no es la última que se vio');
+  ok(ca.pedidosArte === 1 && (ca.run('kaCatalogoListo_()'), ca.pedidosArte === 1), '6 · el catálogo se arma una vez (luego sale de las Propiedades)');
+  const sinM = caja({ ahora: SABADO, sinMuseo: true }); ok(sinM.run('kaSiguiente_()') === null && (sinM.run('kaSiguiente_()'), sinM.pedidosArte === 1), '6 · si la lista no responde: no hay obra y no se reintenta en cada pedido');
+  ok(!ca.run('kaUrlImagen_("../../x")') && !ca.run('kaUrlImagen_("")'), '6 · un image_id raro no arma URL');
+  const La = ca.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave, ra = post(ca, { llave: La, op: 'arte', ancho: 758, alto: 1024 }), pa = ra && ra.png && leerPng(Buffer.from(ra.png, 'base64'));
+  ok(ra.ok && HUBPNG.test(ra.arte.url) && pa && pa.ancho === 758 && pa.alto === 1024, '6 · op «arte»: la obra y su pie del tamaño exacto');
+  ok(post(ca, { op: 'arte' }).estado === 401, '6 · op «arte» sin llave no da nada');
+  ok(post(sinM, { llave: sinM.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave, op: 'arte' }).arte === null, '6 · sin catálogo: arte vacío (el Worker da 204)');
+  const pie = ca.run('ktPieArte_(1024, 758, { titulo: "Bajo la ola", artista: "Katsushika Hokusai", fecha: "1830" })').textos;
+  ok(pie.some(t => /Bajo la ola · Katsushika Hokusai · 1830/.test(t)) && pie.some(t => /dominio público/.test(t)), '6 · el pie dice título · artista · año y que es de dominio público');
+  if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'arte_pie_758x1024.png'), Buffer.from(ra.png, 'base64'));
+  /* Worker */
+  const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
+  ok(/url\.pathname === '\/arte'/.test(w) && /op: 'arte'/.test(w) && /IIIF_OK\.test/.test(w) && /X-Arte-Url/.test(w), '6 · Worker: /arte pasa la llave al Hub y solo devuelve direcciones IIIF del museo');
+  ok(/vista: VISTAS_OK\.test\(vista\)/.test(w) && /const VISTAS_OK = \/\^\(tablero\|reposo\|spacio\|casa\|musica\|lectura\|familia\|ciudades\)\$\/;/.test(w), '6 · Worker: X-Kindle-Vista solo acepta la lista cerrada (tablero, reposo y las pantallas del menú)');
+  /* El Kindle */
+  const base = path.join(RAIZ, 'kindle', 'extension'), tsh = path.join(base, 'pantalla-spacio', 'bin', 'tablero.sh'), t = leer(tsh);
+  let sx = ''; try { cp.execFileSync('sh', ['-n', tsh], { stdio: 'pipe' }); } catch (e) { sx = String(e.stderr || e.message).trim(); }
+  ok(!sx, '6 · tablero.sh es shell POSIX válido (sh -n)' + (sx ? ': ' + sx : ''));
+  const tc = t.replace(/^\s*#.*$/gm, '');
+  ok(!/\bbash\b|\[\[|\bfunction\s|<<<|\bdeclare\b|(?:^|[;\s])local\s/.test(tc), '6 · tablero.sh sin cosas de bash');
+  const conLl = t.split('\n').filter(l => /\$\{?LLAVE/.test(l) && !/^\s*#/.test(l)), malas = conLl.filter(l => !/-H "X-Kindle-Llave: \$LLAVE"/.test(l) && !/^\s*(LLAVE=|.*grep -Eq)/.test(l.trim()));
+  ok(!malas.length && !/\?[^"' ]*llave=/.test(t), '6 · tablero.sh manda la llave solo con -H' + (malas.length ? ': ' + malas[0].trim() : ''));
+  const museo = t.split('\n').filter(l => /curl /.test(l) && /\$(URL|RESPALDO)/.test(l));
+  ok(museo.length >= 2 && museo.every(l => !/-H|LLAVE|\$@/.test(l)), '6 · al museo la obra se pide sin la llave ni encabezados nuestros');
+  ok(/preventScreenSaver 1/.test(tc) && /preventScreenSaver 0/.test(tc) && /cargando\(\) \{ estado_powerd \| grep -q "Charging: Yes"; \}/.test(t) && /trap /.test(tc), '6 · no se duerme solo mientras carga y lo devuelve al desconectar (o al apagarlo)');
+  ok(/https:\/\/www\.artic\.edu\/iiif\/2\/\*\)/.test(t) && /es_jpg/.test(t) && /es_png/.test(t), '6 · revisa que la obra venga del museo y sea JPG, y que el tablero sea PNG');
+  const psh = leer(path.join(base, 'pantalla-spacio', 'bin', 'pantalla.sh'));
+  ok(/tablero_manda\(\) \{ \[ -f "\$CACHE\/tablero\.activo" \] && kill -0 [^\n]* && cargando; \}/.test(psh) && /tablero_manda && return 0/.test(psh), '6 · pantalla.sh no pinta encima del tablero, y solo mientras carga');
+  let arm = 0; try { cp.execFileSync(process.execPath, [path.join(base, 'armar-instalador.js'), '--revisar'], { stdio: 'pipe' }); } catch (e) { arm = 1; }
+  ok(!arm, '6 · kindle/extension/instalar-tablero.sh está al día (si no: node kindle/extension/armar-instalador.js)');
+  let si = ''; try { cp.execFileSync('sh', ['-n', path.join(base, 'instalar-tablero.sh')], { stdio: 'pipe' }); } catch (e) { si = String(e.stderr || e.message).trim(); }
+  const ins = leer(path.join(base, 'instalar-tablero.sh'));
+  ok(!si && /^# Name: /m.test(ins) && !/kdl_[a-f0-9]{64}/.test(ins), '6 · instalar-tablero.sh es un libro (# Name:), shell válido y sin llaves');
+  const menu = JSON.stringify(JSON.parse(leer(path.join(base, 'pantalla-spacio', 'menu.json'))));
+  ok(/"Tablero al cargar"/.test(menu) && /bin\/tablero\.sh/.test(menu), '6 · KUAL tiene «Tablero al cargar»');
+}
+
+/* 7 · Sin girar para KOReader (29-nov, Ronda 3: el complemento tablero.koplugin gira la pantalla él mismo) */
+{ const J = { email: JUAN.email }, c = caja({ ahora: Date.UTC(2026, 10, 30, 8, 12) });
+  const L = c.run('kindlePantallaCrearApi_(S_, { nombre: "K" })', { S_: J }).llave;
+  const rh = post(c, { llave: L, vista: 'tablero', ancho: 758, alto: 1024, cargando: 1, girar: '0' }), ph = rh && rh.png && leerPng(Buffer.from(rh.png, 'base64'));
+  ok(rh.ok && rh.horizontal === true && ph && ph.ancho === 1024 && ph.alto === 758 && rh.ancho === 1024 && rh.alto === 758, '7 · girar=0: el tablero sale horizontal (1024 × 758) aunque el Kindle mande su tamaño de pie');
+  const rg = post(c, { llave: L, vista: 'tablero', ancho: 758, alto: 1024, cargando: 1 }), pg = leerPng(Buffer.from(rg.png, 'base64'));
+  ok(rg.horizontal === false && !rg.zonas && pg.ancho === 758 && pg.alto === 1024, '7 · sin girar=0 todo igual que antes (de pie, sin zonas): la extensión KUAL no cambia');
+  let iguales = 0, total = 0;
+  for (let y = 0; y < 758; y += 37) for (let x = 0; x < 1024; x += 41) { total++; if (ph.px[y * 1024 + x] === pg.px[x * 758 + (757 - y)]) iguales++; }
+  ok(iguales === total, `7 · la horizontal es la misma imagen que la girada, sin girar (${iguales}/${total} puntos; kpGirar_: lo de la derecha queda abajo)`);
+  const ZONAS = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;   // ZONAS_OK del Worker
+  const todas = String(rh.zonas || '').split(';').map(t => { const m = /^([a-z][a-z0-9]*):(\d+),(\d+),(\d+),(\d+)$/.exec(t); return m && { id: m[1], x: +m[2], y: +m[3], w: +m[4], h: +m[5] }; });
+  const zs = todas.slice(0, 10), ids = zs.map(z => z && z.id).join(',');
+  ok(ZONAS.test(rh.zonas) && ids === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes', '7 · zonas del menú: Inicio, Libros, Spacio, Casa, Música, Lectura, Familia, Enfoque, Ciudades y Ajustes al final (' + ids + ')');
+  ok(zs.every((z, i) => z.x === 0 && z.w === 96 && (i === 0 ? z.y === 0 : z.y === zs[i - 1].y + zs[i - 1].h)) && zs[zs.length - 1].y + zs[zs.length - 1].h === 758, '7 · las zonas cubren el menú de arriba abajo, sin huecos ni encimarse');
+  /* Inicio C (Ronda 8): todo se toca, nada de menos de 90 px, y los botones de Sonando antes que su bloque */
+  const ini = todas.slice(10), iids = ini.map(z => z.id);
+  ok(['irciudades', 'irfamilia', 'irenfoque', 'cosa', 'pausa', 'siguiente', 'irmusica', 'ircasa', 'irspacio'].every(x => iids.includes(x)) && iids.filter(x => x === 'irciudades').length === 3,
+    '7 · Inicio C: Madrid, Guatemala y el clima → Ciudades; Familia; Para hoy y su una cosa → Enfoque; ⏯ ⏭ y Sonando → Música; Casa; Spacio (' + iids.join(',') + ')');
+  const chicas = ini.filter(z => z.id !== 'estado' && (z.w < 90 || z.h < 90));
+  ok(!chicas.length, '7 · Inicio C: todas las zonas que se tocan miden 90 px o más («estado» solo se pinta)' + (chicas.length ? ': ' + chicas.map(z => z.id + ' ' + z.w + '×' + z.h).join(', ') : ''));
+  ok(iids.indexOf('pausa') < iids.indexOf('irmusica') && iids.indexOf('siguiente') < iids.indexOf('irmusica') && iids.indexOf('cosa') < iids.indexOf('irenfoque'), '7 · Inicio C: ⏯ y ⏭ van antes que el bloque Sonando (el Kindle se queda con la primera zona que contiene el toque)');
+  const enZona = (x, y) => todas.find(z => x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h);
+  let muertos = [];
+  for (let y = 2; y < 758; y += 6) for (let x = 98; x < 1024; x += 6) if (ph.px[y * 1024 + x] !== 221 && !enZona(x, y)) muertos.push(x + ',' + y);
+  ok(!muertos.length, '7 · Inicio C: ninguna zona muerta (todo lo dibujado a la derecha del menú cae en una zona)' + (muertos.length ? ': ' + muertos.length + ' puntos, p. ej. ' + muertos.slice(0, 3).join(' ') : ''));
+  const zt = (x, y) => (enZona(x, y) || {}).id;
+  /* Batería y wifi (Ronda 8, Juan 30-nov): «wifi» se toca y va antes que Ciudades; «estado» solo se pinta (el Kindle encima) */
+  const ze = ini.find(z => z.id === 'estado'), zw = ini.find(z => z.id === 'wifi');
+  ok(zw && ze && iids.indexOf('wifi') < iids.indexOf('irciudades') && iids.indexOf('estado') > iids.lastIndexOf('irciudades') && zt(990, 40) === 'wifi' && zt(ze.x + 4, ze.y + 4) === 'irciudades'
+    && ze.x >= 820 && ze.x + ze.w <= 1008 && ze.y >= 14 && ze.y + ze.h <= 66 && zw.x + zw.w <= 1024 && zw.y + zw.h <= 96,
+    '7 · Inicio C: la batería y el wifi arriba a la derecha de la banda (zona «estado», después de Ciudades) y el wifi se toca (zona «wifi», antes de Ciudades)' + (ze ? ' estado ' + [ze.x, ze.y, ze.w, ze.h] : '') + (zw ? ' wifi ' + [zw.x, zw.y, zw.w, zw.h] : ''));
+  ok(zt(300, 120) === 'irciudades' && zt(780, 90) === 'irciudades' && zt(900, 180) === 'irciudades' && zt(300, 330) === 'irfamilia' && zt(800, 330) === 'irenfoque' && zt(800, 470) === 'cosa'
+    && zt(200, 600) === 'irmusica' && zt(463, 681) === 'pausa' && zt(579, 681) === 'siguiente' && zt(800, 560) === 'ircasa' && zt(800, 700) === 'irspacio',
+    '7 · Inicio C: cada bloque del dibujo cae en su zona (el reloj de Madrid lleva a Ciudades)');
+  /* Lo dibujado coincide con las zonas: Inicio va marcado (claro) y Libros no (oscuro), en el borde de su zona. */
+  const gris = (x, y) => ph.px[y * 1024 + x];
+  ok(gris(12, zs[0].y + Math.round(zs[0].h / 2)) > 200 && gris(12, zs[1].y + Math.round(zs[1].h / 2)) < 60 && gris(zs[0].w + 4, 10) > 150, '7 · el dibujo cae en las zonas: Inicio marcado, Libros en el menú oscuro, y a la derecha del menú ya es el tablero');
+  const tx = c.run('kpDibujar_("tablero", 1024, 758, Date.now(), { horizontal: true })').textos;
+  ok(tx.includes('Libros') && tx.includes('Inicio') && tx.includes('Lectura'), '7 · «Libros» está en el menú del tablero (junto a Lectura, que es otra cosa)');
+  const z2 = String(c.run('ktZonasMenu_(1448, 1072)'));
+  ok(/^inicio:0,0,136,107;libros:0,107,136,107;/.test(z2) && /ciudades:0,858,136,107;ajustes:0,965,136,107$/.test(z2), '7 · en otro tamaño (1448 × 1072) las zonas se escalan con el dibujo (' + z2.slice(0, 36) + '…)');
+  const rr = post(c, { llave: L, vista: 'reposo', ancho: 758, alto: 1024, girar: '0' }), pr = leerPng(Buffer.from(rr.png, 'base64'));
+  ok(rr.horizontal === true && pr.ancho === 1024 && !rr.zonas, '7 · reposo sin girar: horizontal y sin zonas');
+  const rm = post(c, { llave: L, modo: 'mosaico', girar: '0' }), pm = leerPng(Buffer.from(rm.png, 'base64'));
+  ok(rm.horizontal === false && pm.ancho === 758 && pm.alto === 1024, '7 · el Mosaico (de pie) no se acuesta aunque pidan girar=0');
+  const malos = []; tx.forEach(x => NUNCA.forEach(([re, q]) => { if (re.test(x)) malos.push(q + ' en «' + x + '»'); }));
+  ok(!malos.length, '7 · horizontal: nada de montos, teléfonos, correos ni huéspedes' + (malos.length ? ': ' + malos[0] : ''));
+  if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'tablero_horizontal_1024x758.png'), Buffer.from(rh.png, 'base64'));
+  /* Worker */
+  const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
+  ok(/request\.headers\.get\('X-Kindle-Horizontal'\) === '1'/.test(w) && /girar: horizontal \? '0' : '1'/.test(w), '7 · Worker: X-Kindle-Horizontal: 1 → girar=0 al Hub');
+  ok(/'X-Horizontal': j\.horizontal \? '1' : '0'/.test(w) && /ZONAS_OK\.test\(String\(j\.zonas/.test(w) && /extra\['X-Tablero-Zonas'\] = j\.zonas/.test(w), '7 · Worker: devuelve X-Horizontal y X-Tablero-Zonas solo si tienen la forma de ktZonasMenu_');
+}
+
+/* 8 · Libros del Kindle: listas y filas sugeridas (kindlelibros.js, 29-nov, Ronda 3 «B + C») */
+{ const J = { email: JUAN.email }, c = caja({ ahora: SABADO });
+  const L = c.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave;
+  const LIB = [['a1b2c3d4e5', 'Zorba el griego', 'Nikos Kazantzakis'], ['b1b2c3d4e5', 'Meditaciones', 'Marco Aurelio'], ['c1b2c3d4e5', 'Cosmos', 'Carl Sagan'],
+    ['d1b2c3d4e5', 'Dune', 'Frank Herbert'], ['e1b2c3d4e5', 'Cien años de soledad', 'Gabriel García Márquez'], ['f1b2c3d4e5', 'Ensayos', 'Montaigne']];
+  const entrada = LIB.map(([id, t, a]) => ({ id, t, a, ruta: '/mnt/us/documents/' + t + '.epub', avance: 0.42, correo: 'ana@prueba.test' }))
+    .concat([{ id: 'MAL id', t: 'Malo', a: '' }, { id: 'a1b2c3d4e5', t: 'Repetido', a: '' }, { id: 'g1b2c3d4e5', t: '', a: 'Sin título' }, { id: 'h1b2c3d4e5', t: 'Ver https://x.prueba.test/y\nya', a: 'x@prueba.test' }]);
+  const ids = LIB.map(x => x[0]);
+  c.respuestaIA = 'Claro: ' + JSON.stringify({
+    listas: [{ nombre: 'Filosofía', ids: ['b1b2c3d4e5', 'f1b2c3d4e5', 'zzzzzzzzzz'] }, { nombre: 'filosofía', ids: ids.slice(0, 3) }, { nombre: 'Una sola', ids: ['c1b2c3d4e5'] },
+      { nombre: 'Novela', ids: ['a1b2c3d4e5', 'e1b2c3d4e5', 'a1b2c3d4e5'] }, { nombre: 'Un nombre demasiado largo para una lista de verdad', ids: ids }],
+    filas: [{ titulo: 'Para leer cuando los peques duermen', ids: ['e1b2c3d4e5', 'a1b2c3d4e5', 'd1b2c3d4e5'] }, { titulo: 'Inventada', ids: ['nope000000', 'nope111111'] }],
+    coleccion: { titulo: 'Lee tus libros favoritos', descripcion: 'Historias que se quedan contigo.', ids: ['a1b2c3d4e5', 'e1b2c3d4e5', 'zzzzzzzzzz'] } }) + ' fin';
+  const pedir = (o) => post(c, Object.assign({ llave: L, op: 'libros', libros: JSON.stringify({ libros: entrada }) }, o || {}));
+  const r1 = pedir();
+  const user = (c.llamadasIA[0] || {}).user || '';
+  ok(r1.ok && r1.ia === true && c.llamadasIA.length === 1 && /^[a-f0-9]{40}$/.test(r1.huella), '8 · una sola llamada al modelo barato, con la huella de la lista');
+  ok(!/\/mnt|\.epub|0\.42|avance|ruta|@|https?:/.test(user) && user.split('\n').slice(1).every(l => /^[a-z0-9]{6,16} · [^·]+ · [^·]+$/.test(l)) && user.indexOf(L) < 0, '8 · al modelo solo van id · título · autor (sin rutas, avance, correos, enlaces ni la llave)');
+  ok(user.split('\n').length === 1 + 7 && user.indexOf('Repetido') < 0 && user.indexOf('MAL') < 0 && user.indexOf('Sin título') < 0, '8 · ids malos, repetidos o sin título no se mandan');
+  const sys = JSON.parse((c.llamadasIA[0] || {}).system || '{}');
+  ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => k in sys), '8 · el prompt va en JSON (rol, tarea, contexto, pasos, restricciones, formato_de_respuesta)');
+  ok(JSON.stringify(r1.listas) === JSON.stringify([{ nombre: 'Filosofía', ids: ['b1b2c3d4e5', 'f1b2c3d4e5'] }, { nombre: 'Novela', ids: ['a1b2c3d4e5', 'e1b2c3d4e5'] }]), '8 · listas validadas: solo ids que llegaron, sin repetir nombres, con 2 libros o más y nombres cortos');
+  ok(r1.filas.length === 1 && r1.filas[0].titulo === 'Para leer cuando los peques duermen' && r1.coleccion.ids.join() === 'a1b2c3d4e5,e1b2c3d4e5' && r1.coleccion.titulo === 'Lee tus libros favoritos', '8 · filas y colección solo con ids que existen');
+  const r2 = pedir();
+  ok(r2.cache === true && c.llamadasIA.length === 1 && JSON.stringify(r2.listas) === JSON.stringify(r1.listas), '8 · la misma biblioteca sale de la caché del Hub (no vuelve a gastar)');
+  const r3 = post(c, { llave: L, op: 'libros', libros: JSON.stringify({ libros: entrada.slice(1) }) });
+  ok(r3.huella !== r1.huella && c.llamadasIA.length === 2, '8 · si cambian los libros, la huella cambia y se vuelve a clasificar');
+  const r4 = pedir({ forzar: '1' }), r5 = pedir({ forzar: '1' });
+  ok(r4.cache === false && r5.cache === true && c.llamadasIA.length === 3, '8 · «Reclasificar» salta la caché, una vez cada 10 min');
+  ok(post(c, { op: 'libros', libros: JSON.stringify({ libros: entrada }) }).estado === 401 && post(c, { llave: L, op: 'libros', libros: 'no es json' }).estado === 400, '8 · sin llave no hay nada; sin libros válidos, 400');
+  const c2 = caja({ ahora: SABADO }), L2 = c2.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave;
+  c2.respuestaIA = 'no sé';
+  const f1 = post(c2, { llave: L2, op: 'libros', libros: JSON.stringify(entrada) }), f2 = post(c2, { llave: L2, op: 'libros', libros: JSON.stringify(entrada) });
+  ok(f1.ok && f1.ia === false && !f1.listas.length && f1.coleccion.titulo === 'Tu biblioteca' && f1.coleccion.ids.length === 4 && c2.llamadasIA.length === 2 && !f2.cache, '8 · sin respuesta útil del modelo: «Tu biblioteca» sin listas, y no se guarda (se reintenta)');
+  const muchos = Array.from({ length: 500 }, (_, i) => ({ id: 'x' + String(i).padStart(7, '0'), t: 'Libro ' + i, a: 'Autor' }));
+  c2.respuestaIA = '{}'; post(c2, { llave: L2, op: 'libros', libros: JSON.stringify({ libros: muchos }) });
+  ok(c2.llamadasIA[2].user.split('\n').length === 401, '8 · como mucho 400 libros por pedido');
+  const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
+  ok(/url\.pathname === '\/libros\/clasificar'/.test(w) && /request\.method !== 'POST'/.test(w) && /cuerpo\.length > 60000/.test(w) && /op: 'libros', llave, libros: cuerpo/.test(w), '8 · Worker: POST /libros/clasificar con la llave del encabezado y hasta 60 KB');
+}
+
+/* 9 · Las pantallas del menú (kindlemenu.js, kindleacciones.js; Ronda 5) */
+{ const J = { email: JUAN.email };
+  const post = (cc, x) => { Object.keys(cc.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete cc.cache[k]; }); return postHub(cc, x); };   // sin el tope de 60 por minuto
+  const LUNES = Date.UTC(2026, 10, 30, 18, 40);   // lunes 30-nov, 19:40 en Madrid, 12:40 en Guatemala
+  const c = caja({ ahora: LUNES, dia: '2026-11-30' }), L = c.run('kindlePantallaCrearApi_(S_, { nombre: "K" })', { S_: J }).llave;
+  c.lecturaKindle_ = () => 'juan@kindle.com';
+  c.lecturaCfg_ = () => ({ temas: [{ nombre: 'Renta corta y hospitalidad' }, { nombre: 'IA y asistentes' }, { nombre: 'Crianza estoica' }] });
+  c.props.LECTURA_ULTIMA = JSON.stringify({ estado: 'lista', ts: '2026-11-28T06:00:00Z', piezas: 7 });
+  /* La Lectura guardada (Ronda 7), con datos de mentira de fuentes públicas: un tema largo (varias páginas), uno corto y uno vacío. */
+  const RESUMEN = 'Las ciudades europeas siguen apretando las reglas de la renta corta: registro único, límites de noches y multas más altas. El artículo compara Madrid, Barcelona, Lisboa y Ámsterdam, explica qué cambia para un operador pequeño y qué conviene revisar antes del verano. También cuenta cómo responden las plataformas y qué datos piden ahora a cada anfitrión.';
+  /* Ronda 8 · Revista: con foto horizontal (A), vertical (B), cuadrada (B) y sin foto; cada resumen termina en FIN<n>. */
+  const FOTOS = [[1600, 900], [900, 1300], [0, 0], [1200, 1200], [1400, 800]];
+  c.LECTURA_DOC = { v: 2, n: 48, version: '20261128060000', ts: Date.UTC(2026, 10, 28, 6), corta: '28-nov-2026', fecha: '28 de noviembre de 2026', desde: '22 de noviembre de 2026', temas: [
+    { nombre: 'Renta corta y hospitalidad', piezas: [0, 1, 2, 3, 4].map(i => Object.assign({ titulo: ['Europa aprieta las reglas de la renta corta', 'Precios de diciembre: lo que dicen los datos', 'Cómo responder reseñas sin pelear', 'Limpieza: el costo que más crece', 'Lo que viene en 2027 para los anfitriones'][i], fuente: ['Skift', 'AirDNA', 'Rental Scale-Up', 'PhocusWire', 'Hosteltur'][i], fecha: Date.UTC(2026, 10, 23 + i, 12),
+      bajada: i % 2 ? '' : 'Lo que cambia para un operador pequeño, en una frase.', resumen: RESUMEN + (i % 2 ? ' ' + RESUMEN : '') + ' FIN' + i, enlace: 'https://ejemplo.test/' + i, completo: i === 2 ? 0 : 9000 }, FOTOS[i][0] ? { foto: 'https://fotos.ejemplo.test/' + i + '.jpg', fw: FOTOS[i][0], fh: FOTOS[i][1] } : {})) },
+    { nombre: 'IA y asistentes para negocios', piezas: [{ titulo: 'Agentes que sí sirven en un negocio pequeño', fuente: 'Simon Willison', fecha: Date.UTC(2026, 10, 26), resumen: 'Tres ejemplos concretos de agentes que ahorran tiempo, con lo que cuestan y dónde fallan.' }, { titulo: 'Modelos baratos para tareas diarias', fuente: 'Latent Space', fecha: Date.UTC(2026, 10, 27), resumen: 'Una comparación simple de qué modelo usar para resumir, clasificar y escribir.' }] },
+    { nombre: 'Crianza y estoicismo', piezas: [] }] };
+  c.lecturaDoc_ = () => c.LECTURA_DOC;
+  /* El texto completo (30-nov-2026): 28 párrafos con su marca P01…P28, en inglés como llega de la fuente y con HTML escapado de más. */
+  const COMPLETO = Array.from({ length: 28 }, (_, k) => 'P' + String(k + 1).padStart(2, '0') + ' The new local models run well on a laptop, and the article explains what works, what it costs each month and which ideas could help a small rental business with its assistant. ' + (k % 3 ? 'It also compares two open models side by side.' : '')).join('\n\n') + '\n\n&lt;p&gt;Last &amp;amp; final words.&lt;/p&gt;';
+  c.lecturaTextoDe_ = (d, t, p) => (Number(t) === 0 && Number(p) !== 2 ? COMPLETO : '');
+  c.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
+  const ZON = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;
+  const ESPERA = { spacio: ['LLEGADAS', 'SALIDAS', 'LIMPIEZAS', 'Brunelo 304', 'Flor'], casa: ['Sala', 'Cuarto', 'Luz sala', 'Prendida', 'Brillo', '60 %', '? sin confirmar', 'Cuarto', 'MÚSICA'], musica: ['SONANDO', 'Clair de lune', 'Debussy'],
+    lectura: ['LECTURA', 'Abrir en KOReader', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Todas y buscar', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'MADRID', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
+  const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 't0', 't1', 'a0'] };
+  for (const v of Object.keys(ESPERA)) {
+    const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));
+    const ids = String(r.zonas || '').split(';').map(z => z.split(':')[0]);
+    ok(r.ok && r.horizontal && pg && pg.ancho === 1024 && pg.alto === 758 && ZON.test(r.zonas) && ids.slice(0, 10).join() === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes' && (EXTRA[v] || []).every(x => ids.includes(x)) && ids.length === 10 + (EXTRA[v] || []).length + (v === 'lectura' ? 1 : 0),   // Lectura: más la nota destacada (t<n>k<m>)
+      `9 · ${v}: horizontal 1024 × 758, con el menú y sus zonas (${ids.slice(10).join(', ') || 'sin botones'})`);
+    const tx = c.run('kpDibujar_(V_, 1024, 758, Date.now(), { horizontal: true })', { V_: v }).textos, falta = ESPERA[v].filter(e => !tx.some(t => t.indexOf(e) >= 0));
+    ok(!falta.length && tx.includes(({ spacio: 'Spacio', casa: 'Casa', musica: 'Música', lectura: 'Lectura', familia: 'Familia', ciudades: 'Ciudades' })[v]), `9 · ${v}: dice lo que tiene que decir` + (falta.length ? ': falta ' + falta.join(', ') : ''));
+    const malos = []; tx.forEach(x => NUNCA.forEach(([re, q]) => { if (re.test(x)) malos.push(q + ' en «' + x + '»'); }));
+    ok(!malos.length && !tx.some(x => /Ana|Luis|Rosa/.test(x)), `9 · ${v}: nada de huéspedes, montos, teléfonos ni correos` + (malos.length ? ': ' + malos[0] : ''));
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'menu-' + v + '.png'), Buffer.from(r.png, 'base64'));
+    const rp = post(c, { llave: L, vista: v, ancho: 758, alto: 1024 }), pp = leerPng(Buffer.from(rp.png, 'base64'));
+    ok(!rp.horizontal && pp.ancho === 758 && pp.alto === 1024 && !rp.zonas && !rp.boleto, `9 · ${v}: sin girar=0 sale de pie (girada) y sin zonas ni boleto`);
+  }
+  const sp = JSON.parse(c.run('JSON.stringify(kmSpacio_())'));
+  ok(sp.llegadas === 2 && sp.salidas === 1 && sp.limpiezas === 3 && sp.filas.every(f => ['llegada', 'salida', 'limpieza', 'mantenimiento'].includes(f.tipo) && !/Ana|Luis|Rosa|USD|350/.test(JSON.stringify(f))) && sp.filas.some(f => f.tecnico === 'Flor'), '9 · Spacio: de Hola solo apartamento y hora (nunca quién llega); el técnico con su nombre de pila');
+  ok(c.run('kmHora_("3 p. m.")') === '15:00' && c.run('kmHora_("12:30 a. m.")') === '00:30' && c.run('kmHora_("10:05")') === '10:05' && c.run('kmHora_("mañana")') === '', '9 · las horas se leen a 24 h (y lo raro no sale)');
+  ok(c.run('kmPila_("Flor María Pérez +502 5555 0101")') === 'Flor', '9 · del técnico solo el nombre de pila');
+  /* Música sin sonar y Lectura sin correo */
+  const c2 = caja({ ahora: LUNES, dia: '2026-11-30' }), L2 = c2.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave;
+  c2.musicaSonando_ = () => ({ hay: false, suena: false });
+  c2.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
+  const m2 = post(c2, { llave: L2, vista: 'musica', girar: '0' }), t2 = c2.run('kpDibujar_("musica", 1024, 758, Date.now(), { horizontal: true })').textos;
+  ok(/(^|;)play:/.test(m2.zonas) && !/(^|;)pausa:/.test(m2.zonas) && t2.some(x => /En pausa|Nada sonando/.test(x)), '9 · Música sin sonar: el botón del centro es play');
+  const l2 = post(c2, { llave: L2, vista: 'lectura', girar: '0' }), lt2 = c2.run('kpDibujar_("lectura", 1024, 758, Date.now(), { horizontal: true })').textos;
+  ok(!/(^|;)(abrir|t\d+|a0):/.test(l2.zonas) && lt2.includes('Todavía no hay Lectura para leer aquí') && !lt2.some(x => /correo|Amazon|KINDLE_EMAIL|Send-to-Kindle/i.test(x)), '9 · Lectura sin guardar todavía: lo dice, sin «Abrir» ni temas que tocar, y no habla de correos ni de Amazon');
+  /* Ronda 8 · la Lectura como revista: índice C con la destacada que rota, páginas A y B, archivo y búsqueda */
+  { const zonasDe = r => String(r.zonas || '').split(';').filter(Boolean).map(z => { const [id, n] = z.split(':'); const [x, y, w, h] = n.split(',').map(Number); return { id, x, y, w, h }; });
+    const menu = new Set(['inicio', 'libros', 'spacio', 'casa', 'musica', 'lectura', 'familia', 'enfoque', 'ciudades', 'ajustes']);
+    const chicas = r => zonasDe(r).filter(z => !menu.has(z.id) && (z.w < 90 || z.h < 90)).map(z => z.id + ' ' + z.w + '×' + z.h);
+    const fotosDe = r => String(r.fotos || '').split(';').filter(Boolean).map(f => { const [k, n] = f.split(':'); const [x, y, w, h] = n.split(',').map(Number); return { k, x, y, w, h }; });
+    const ver = (nav, x) => { const r = post(c, Object.assign({ llave: L, vista: 'lectura', girar: '0', nav }, x || {})); const tx = c.run('kpDibujar_("lectura", 1024, 758, Date.now(), { horizontal: true, lectura: { nav: N_ } })', { N_: nav }).textos; return { r, tx, ids: zonasDe(r).map(z => z.id).filter(id => !menu.has(id)), fotos: fotosDe(r) }; };
+    const FOTOS_OK = /^\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,7}$/;
+    const r0 = ver('');
+    const dest = r0.ids.find(id => /^t\d+k\d+$/.test(id));
+    ok(r0.r.lectura === '20261128060000' && !r0.ids.includes('t2') && r0.ids.includes('abrir') && r0.ids.includes('a0') && dest && !chicas(r0.r).length,
+      '9 · Lectura (índice C): un renglón por tema con piezas (t0, t1; el vacío no), la nota destacada (' + dest + '), «Abrir en KOReader» y «Todas y buscar» (a0), todas de 90 px o más' + (chicas(r0.r).length ? ': ' + chicas(r0.r)[0] : ''));
+    const ab = zonasDe(r0.r).find(z => z.id === 'abrir');
+    ok(r0.tx.includes('Abrir en KOReader') && !r0.tx.includes('Abrir el libro') && ab && ab.h >= 90 && ab.w <= 260, '9 · «Abrir en KOReader» es un enlace chico (texto de 15) pero su zona mide 90 px de alto');
+    const fd = r0.fotos.find(f => f.k.startsWith('20261128060000.'));
+    ok(FOTOS_OK.test(r0.r.fotos) && fd && fd.w === 540 && fd.h === 260 && 't' + fd.k.split('.')[1] + 'k' + fd.k.split('.')[2] === dest, '9 · la destacada lleva su foto: el Hub deja el hueco y lo dice en X-Lectura-Fotos («versión.tema.pieza:x,y,w,h»)');
+    /* La destacada rota cada 3 h entre las piezas con foto, sin repetir hasta pasar por todas. */
+    const vistas = []; for (let k = 0; k < 6; k++) { vistas.push(c.run('lecturaDestacada_(D_, T_).join(".")', { D_: c.LECTURA_DOC, T_: LUNES + k * 3 * 3600e3 })); }
+    const conFoto = c.LECTURA_DOC.temas.flatMap((t, i) => t.piezas.map((q, j) => q.fw ? i + '.' + j : null)).filter(Boolean);
+    ok(new Set(vistas.slice(0, conFoto.length)).size === conFoto.length && vistas.slice(0, conFoto.length).every(x => conFoto.includes(x)) && vistas[conFoto.length] === vistas[0] && vistas[1] !== vistas[0],
+      '9 · la nota destacada cambia cada 3 h y pasa por las ' + conFoto.length + ' piezas con foto antes de repetir (' + vistas.join(' → ') + ')');
+    ok(c.run('lecturaDestacada_(D_, 0)', { D_: { version: '1', temas: [{ piezas: [{ titulo: 'a' }] }] } }).join() === '0,0', '9 · sin fotos, la destacada sale de todas las piezas');
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'revista-indice.png'), Buffer.from(r0.r.png, 'base64'));
+    /* Página A: foto horizontal */
+    const a = ver('t0'), tot = Number((a.tx.find(t => /^1 \/ \d+$/.test(t)) || '').split(' / ')[1]);
+    const fa = a.fotos[0] || {};
+    ok(a.tx.includes('Europa aprieta las reglas de la renta corta') && a.tx.includes('Foto: Skift') && a.tx.includes('Skift · 23 de noviembre') && a.tx.includes('L') && a.tx.some(t => /^as ciudades europeas/.test(t)) && fa.k === '20261128060000.0.0' && fa.w === 840 && fa.h >= 140 && tot >= 5,
+      '9 · página A (foto horizontal): la foto a lo ancho (840 px), pie, titular, fuente y fecha, y el texto con capitular («L» + «as ciudades…»); 1 / ' + tot);
+    ok(a.ids.join() === 'temas,t0p1,t0k0c0' && !chicas(a.r).length && a.tx.includes('Leer completo'), '9 · página A: «‹ Temas», › (t0p1) y «Leer completo ›» (t0k0c0), de 90 px o más (' + a.ids.join(', ') + ')');
+    ok(c.run('krLetras_(ktPincel_(kpLienzo_(1024, 758, 255)), 402, 19)') >= c.run('KR_LETRAS_MIN_') && c.run('krLetras_(ktPincel_(kpLienzo_(1024, 758, 255)), 300, 19)') < c.run('KR_LETRAS_MIN_'),
+      '9 · página A: a 2 columnas solo si cada una lleva 44 letras o más (si no, una sola ancha)');
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'revista-pagina-A.png'), Buffer.from(a.r.png, 'base64'));
+    /* t0k1: la página donde empieza la pieza 1 (foto vertical → B) */
+    const b = ver('t0k1'), fb = b.fotos[0] || {};
+    ok(b.tx.join(' ').includes('Precios de diciembre: lo que dicen los datos') && fb.k === '20261128060000.0.1' && fb.w === 380 && fb.h >= 380 && fb.x < 300 && b.tx.some(t => / de \d+$/.test(t)) && b.ids.includes('temas'),
+      '9 · t0k1 abre la página de esa pieza; foto vertical → maqueta B (la foto a media página a la izquierda, el texto a la derecha, «n de N»)');
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'revista-pagina-B.png'), Buffer.from(b.r.png, 'base64'));
+    const n2 = ver('t0k2');
+    ok(n2.tx.join(' ').includes('Cómo responder reseñas sin pelear') && !n2.fotos.some(f => f.k.endsWith('.0.2')) && n2.tx.includes('Lo que cambia para un operador pequeño, en una frase.'), '9 · sin foto: una columna centrada con el titular grande y la bajada');
+    ok(n2.tx.includes('Sin texto completo: queda el resumen') && !n2.ids.some(id => /c\d+$/.test(id)), '9 · una pieza sin texto completo lo dice en una línea (y no ofrece «Leer completo»)');
+    const zb = zonasDe(b.r).find(z => z.id === 't0k1c0');
+    ok(zb && zb.x < 300 && zb.h >= 90 && zb.y >= 660, '9 · en la maqueta B, «Leer completo ›» va bajo la foto (t0k1c0, de 90 px o más)');
+    /* Leer completo: el artículo entero, paginado con la misma maqueta (A) y después a 2 columnas */
+    const k0 = ver('t0k0c0'), totK = Number((k0.tx.find(t => /^1 \/ \d+$/.test(t)) || '').split(' / ')[1]), fk = k0.fotos[0] || {};
+    ok(k0.tx.includes('Europa aprieta las reglas de la renta corta') && k0.tx.includes('Volver') && k0.ids.join() === 't0k0,t0k0c1' && fk.k === '20261128060000.0.0' && fk.w === 840 && totK >= 3 && k0.tx.some(t => /^TEXTO COMPLETO/.test(t)) && k0.tx.includes('P') && !chicas(k0.r).length,
+      '9 · Leer completo (t0k0c0): la misma página A (foto, titular, capitular) con el texto completo; «‹ Volver» al resumen (t0k0) y › (t0k0c1); 1 / ' + totK);
+    const paginasK = []; for (let k = 0; k < totK; k++) paginasK.push(ver('t0k0c' + k));
+    const juntoK = paginasK.map(x => x.tx.join(' ')).join(' ');
+    const marcas = Array.from({ length: 27 }, (_, k) => 'P' + String(k + 2).padStart(2, '0'));   // P01 va partida por la capitular («P» + «01 The…»)
+    ok(marcas.every(m => (juntoK.match(new RegExp('\\b' + m + '\\b', 'g')) || []).length === 1) && /\b01 The new local models/.test(juntoK) && /\bLast & final words\./.test(juntoK) && !/&lt;|&amp;|<p>/.test(juntoK),
+      '9 · Leer completo: pasando las páginas se lee el artículo entero, cada párrafo una vez y hasta el final, sin HTML');
+    const kU = paginasK[totK - 1], k1 = paginasK[1];
+    ok(kU.tx.includes('Fin del artículo') && !kU.ids.includes('t0k0c' + totK) && kU.ids.includes('t0k0c' + (totK - 2)) && k1.tx.some(t => /^Sigue · Europa aprieta/.test(t)) && k1.ids.join() === 't0k0,t0k0c0,t0k0c2' && paginasK.every(x => !chicas(x.r).length),
+      '9 · Leer completo: las páginas siguientes («Sigue · …») con ‹ ›, la última dice «Fin del artículo»; toda zona de 90 px o más');
+    const kB = ver('t0k1c0'), kN = ver('t0k2c0');
+    ok((kB.fotos[0] || {}).w === 380 && kB.tx.includes('Volver') && kB.ids[0] === 't0k1' && kN.tx.join(' ').includes('No se pudo traer el texto completo de esta pieza.') && kN.ids.join() === 't0k2',
+      '9 · Leer completo con foto vertical usa la maqueta B; sin texto completo lo dice y solo queda «‹ Volver»');
+    if (CAPTURAS) { fs.writeFileSync(path.join(CAPTURAS, 'lectura-completo-1.png'), Buffer.from(k0.r.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'lectura-completo-2.png'), Buffer.from(k1.r.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'lectura-resumen-leer-completo.png'), Buffer.from(a.r.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'lectura-resumen-B-leer-completo.png'), Buffer.from(b.r.png, 'base64')); }
+    const cu = ver('t0k3'), fc = cu.fotos[0] || {};
+    ok(fc.k === '20261128060000.0.3' && fc.w === 380 && fc.h === 380, '9 · foto cuadrada → maqueta B (380 × 380)');
+    /* Pasando las páginas se lee todo, y la última lleva al tema siguiente */
+    const todas = []; for (let k = 0; k < tot; k++) todas.push(...ver('t0p' + k).tx);
+    const titulos = c.LECTURA_DOC.temas[0].piezas.map(q => q.titulo), junto = todas.join(' ');
+    ok(titulos.every(t => junto.includes(t)) && [0, 1, 2, 3, 4].every(i => (junto.match(new RegExp('FIN' + i + '\\b', 'g')) || []).length === 1) && (junto.match(/anfitrión\./g) || []).length === 7,
+      '9 · Lectura: pasando las páginas se leen las 5 piezas enteras (cada resumen una vez y hasta el final: lo que no cabe sigue en la página siguiente)');
+    const u = ver('t0p99');
+    ok(u.tx.some(t => t === tot + ' / ' + tot || t === tot + ' de ' + tot) && u.ids.includes('t1') && u.tx.includes('Siguiente tema'), '9 · una página de más se queda en la última; ahí › pasa al tema siguiente (t1)');
+    const v1 = ver('t1p9');
+    ok(v1.tx.includes('Fin de la Lectura') && !v1.ids.some(id => /^t2/.test(id)), '9 · en el último tema con piezas: «Fin de la Lectura»');
+    const e = ver('t2');
+    ok(e.tx.includes('Esta semana no hubo nada nuevo en sus fuentes.') && e.ids.join() === 'temas', '9 · un tema vacío lo dice');
+    /* Archivo y búsqueda (con un archivo de mentira de 5 ediciones anteriores) */
+    const IDX = [{ n: 48, version: '20261128060000', id: 'd48', ts: Date.UTC(2026, 10, 28, 6), piezas: 7, temas: ['Renta corta y hospitalidad'], titulares: ['a', 'b', 'c'], portada: [0, 0] }]
+      .concat([47, 46, 45, 44, 43].map((n, k) => ({ n, version: '202611' + String(21 - 7 * k).padStart(2, '0') + '060000', id: 'd' + n, ts: Date.UTC(2026, 10, 21 - 7 * k, 6), piezas: 6, temas: ['Renta corta y hospitalidad', 'IA'], titulares: ['Titular ' + n + ' uno', 'Titular ' + n + ' dos', 'Titular ' + n + ' tres'], portada: k === 1 ? null : [0, 0] })));
+    const orig = { i: c.lecturaIndice_, b: c.lecturaBusqueda_, e: c.lecturaEdicion_ };
+    c.lecturaIndice_ = () => IDX;
+    c.lecturaBusqueda_ = () => [[48, 0, 0, 'Europa aprieta las reglas de la renta corta', 'europa aprieta las reglas de la renta corta skift'], [47, 1, 2, 'Agentes que reservan solos', 'agentes que reservan solos renta'], [44, 0, 1, 'Madrid revisa las licencias', 'madrid licencias renta corta']];
+    const DOC47 = { v: 2, n: 47, version: IDX[1].version, ts: IDX[1].ts, temas: [{ nombre: 'Renta corta y hospitalidad', piezas: [{ titulo: 'Precios dinámicos en temporada baja', fuente: 'AirDNA', resumen: 'Texto de la 47.', foto: 'https://fotos.ejemplo.test/47.jpg', fw: 1200, fh: 700 }] }, { nombre: 'IA', piezas: [] }] };
+    c.lecturaEdicion_ = k => (String(k) === '47' || k === IDX[1].version ? DOC47 : String(k) === '48' || k === IDX[0].version ? c.LECTURA_DOC : null);
+    const i2 = ver('');
+    ok(i2.ids.includes('e47') && i2.ids.includes('e46') && i2.ids.includes('e45') && !i2.ids.includes('e44') && i2.tx.includes('15 – 21 nov') && i2.fotos.some(f => f.k.startsWith(IDX[1].version + '.0.0:') || f.k === IDX[1].version + '.0.0') && !chicas(i2.r).length,
+      '9 · índice: «Ediciones anteriores» con las 3 más nuevas (fecha, número, piezas y su miniatura), tocar una abre su índice (e47)');
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'revista-indice-archivo.png'), Buffer.from(i2.r.png, 'base64'));
+    const ar = ver('a0'), ar1 = ver('a1');
+    ok(ar.ids.join() === 'temas,buscar,e47,e46,e45,a1' && ar1.ids.join() === 'temas,buscar,e44,e43,a0' && ar.tx.includes('Ediciones anteriores') && ar.tx.includes('Buscar una palabra en todas las ediciones…') && ar.tx.includes('Titular 47 uno') && ar.tx.includes('Nº 47 · 6 piezas')
+      && ar.fotos.length === 2 && ar.fotos.every(f => f.w === 150 && f.h === 126) && !chicas(ar.r).length && !chicas(ar1.r).length,
+      '9 · archivo (A): buscador, 3 ediciones por página con miniatura (la que no tiene foto, su número), fecha, piezas y 3 titulares; ‹ › por páginas (a0, a1)');
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'revista-archivo.png'), Buffer.from(ar.r.png, 'base64'));
+    const q = ver('q0_renta');
+    ok(q.ids.join() === 'a0,buscar,e48t0k0,e47t1k2,e44t0k1' && q.tx.includes('3 piezas con «renta»') && q.tx.includes('Nº 47 · 15 – 21 nov · IA') && !chicas(q.r).length,
+      '9 · búsqueda: las piezas de todas las ediciones con esa palabra (lo más nuevo primero); tocar una abre esa pieza en su edición (e47t1k2)');
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'revista-busqueda.png'), Buffer.from(q.r.png, 'base64'));
+    const q2 = ver('q0_madrid_licencias'), q3 = ver('q0_zzz');
+    ok(q2.ids.includes('e44t0k1') && !q2.ids.includes('e48t0k0') && q3.tx.some(t => /^Nada con «zzz» en las 6 ediciones\.$/.test(t)), '9 · búsqueda: todas las palabras tienen que estar; sin nada, lo dice');
+    const viejo = ver('e47'), vt = ver('e47t0');
+    ok(viejo.tx.includes('Nº 47 · 1 pieza') && viejo.ids.includes('e47t0') && viejo.ids.includes('temas') && viejo.ids.includes('e46') && !viejo.ids.includes('e47') && viejo.tx.includes('Esta semana')
+      && vt.tx.includes('Precios dinámicos en temporada baja') && vt.ids[0] === 'e47' && vt.fotos[0] && vt.fotos[0].k === IDX[1].version + '.0.0',
+      '9 · una edición anterior: su índice (e47) con sus temas (e47t0), «‹ Esta semana» y las más viejas; su página vuelve a su índice (e47) y su foto es la de esa edición');
+    const raro = ver('d0e'), raro2 = ver('q0_../x'), casaNav = post(c, { llave: L, vista: 'casa', girar: '0', nav: 't0p1' });
+    ok(raro.ids.includes('abrir') && raro2.ids.includes('abrir') && rc0(casaNav), '9 · Lectura: un nav que no es de la revista deja el índice, y en Casa «t0p1» no cambia nada');
+    function rc0(r) { return r.ok && !zonasDe(r).some(z => /^t\d/.test(z.id)); }
+    const malos = []; [r0, a, b, u, v1, ar, q, viejo].forEach(x => x.tx.forEach(t => NUNCA.forEach(([re, w]) => { if (re.test(t)) malos.push(w + ' en «' + t + '»'); })));
+    ok(!malos.length, '9 · Lectura: nada de huéspedes, correos ni teléfonos' + (malos.length ? ': ' + malos[0] : ''));
+    ok(zonasDe(ar.r).concat(zonasDe(q.r), zonasDe(viejo.r)).every(z => /^[a-z][a-z0-9]{1,11}$/.test(z.id)), '9 · Lectura: los nombres de las zonas caben en lo que acepta el Worker (hasta 12 letras y números)');
+    /* La foto: el Hub da la dirección solo de una pieza guardada con foto (op «lectura_foto», lo que pide el Worker) */
+    const f1 = post(c, { llave: L, op: 'lectura_foto', tengo: '20261128060000', t: '0', i: '1' }), f2 = post(c, { llave: L, op: 'lectura_foto', tengo: '20261128060000', t: '0', i: '2' }),
+      f3 = post(c, { llave: L, op: 'lectura_foto', tengo: '../x', t: '0', i: '1' }), f4 = post(c, { llave: 'kdl_' + '0'.repeat(64), op: 'lectura_foto', tengo: '20261128060000', t: '0', i: '1' }),
+      f5 = post(c, { llave: L, op: 'lectura_foto', tengo: IDX[1].version, t: '0', i: '0' });
+    ok(f1.ok && f1.url === 'https://fotos.ejemplo.test/1.jpg' && !f2.ok && f2.estado === 404 && !f3.ok && f4.estado === 401 && f5.url === 'https://fotos.ejemplo.test/47.jpg',
+      '9 · op «lectura_foto»: la dirección de la foto solo de una pieza guardada que la tiene (también de una edición anterior), solo con una llave viva');
+    const kr = sinComentarios(leer(path.join(DIR, 'kindlerevista.js')));
+    ok(!['SpreadsheetApp', 'CalendarApp', 'PropertiesService', 'CacheService', 'DriveApp', 'uf_(', 'ufAll_(', 'lecturaDoc_', 'lecturaIndice_', 'lecturaBuscar_'].some(x => kr.indexOf(x) >= 0), '9 · kindlerevista.js no lee nada: dibuja lo que arma kmLectura_');
+    c.lecturaIndice_ = orig.i; c.lecturaBusqueda_ = orig.b; c.lecturaEdicion_ = orig.e;
+  }
+  /* Casa por dispositivo (Ronda 6 · Casa C): el boleto, las zonas y lo que se manda */
+  const rc = post(c, { llave: L, vista: 'casa', girar: '0' });
+  ok(/^[a-f0-9]{8}$/.test(rc.boleto || ''), '9 · Casa trae el boleto de sus dispositivos (8 hexadecimales)');
+  ok(/^[0-9a-f]{6},[0-9a-f]{6},[0-9a-f]{6}$/.test(rc.firmas || '') && rc.firmas.split(',')[0] === c.run('kmFirma_("luz_sala")'), '9 · Casa trae la huella corta de cada dispositivo (firmas, 6 hexadecimales, por su id)');
+  const dc = JSON.parse(c.run('JSON.stringify(kmCasa_())'));
+  ok(!/Luz Sala|Aire Uno|nombre|frase/.test(JSON.stringify(dc.lista)) && dc.lista[0].controles === 'eams' && dc.lista[1].controles === 'eams' && dc.lista[2].controles === 'rzms', '9 · lo que se dibuja no trae el nombre en Google Home ni frases; cada uno con sus controles');
+  const a1 = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0a', t: rc.boleto });
+  ok(a1.ok && a1.texto === 'Listo: Luz sala, apagado.' && c.casaDispPedidos.length === 1 && c.casaDispPedidos[0].id === 'luz_sala' && c.casaDispPedidos[0].letra === 'a' && /KOReader/.test(c.casaDispPedidos[0].quien), '9 · tocar la tarjeta 0 (d0a) manda «apagar» a luz_sala (el id lo busca el Hub en su boleto) y dice «Listo: Luz sala, apagado.»');
+  const usado = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd1e', t: rc.boleto });
+  ok(!usado.ok && usado.refrescar === true && usado.error === 'Actualizando Casa…' && c.casaDispPedidos.length === 1, '9 · el boleto vale una sola vez: el segundo toque no manda nada y pide refrescar');
+  ok(/^[a-f0-9]{8}$/.test(a1.boleto || '') && a1.boleto !== rc.boleto, '9 · la respuesta trae un boleto NUEVO para los mismos dispositivos');
+  const a1b = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd1s', t: a1.boleto });
+  ok(a1b.ok && c.casaDispPedidos.length === 2 && c.casaDispPedidos[1].id === 'aire' && c.casaDispPedidos[1].letra === 's' && a1b.texto === 'Listo: Aire $80, 23°.' && !post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd1s', t: a1.boleto }).ok && c.casaDispPedidos.length === 2, '9 · con el boleto nuevo, + del aire (d1s) enseguida, y ese boleto también vale una sola vez');
+  /* La lista cambió después de dibujar: el mismo dispositivo (por su id) se manda igual; uno que ya no está, no. */
+  const rcx = post(c, { llave: L, vista: 'casa', girar: '0' }), lista0 = c.casaDisp;
+  c.casaDisp = [lista0[1], lista0[0], lista0[2]];
+  const ax = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: rcx.boleto });
+  ok(ax.ok && c.casaDispPedidos.length === 3 && c.casaDispPedidos[2].id === 'luz_sala', '9 · la lista cambió de orden: el dispositivo que se vio (por su id) se manda igual');
+  c.casaDisp = [lista0[1]];
+  const ay = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: ax.boleto });
+  ok(!ay.ok && ay.refrescar === true && /^Casa cambió/.test(ay.error) && c.casaDispPedidos.length === 3, '9 · si el dispositivo ya no está en la lista, no manda nada y pide refrescar');
+  c.casaDisp = lista0;
+  const cfalla = c.casaDispEjecutar_;
+  c.casaDispEjecutar_ = () => ({ ok: false, etiqueta: 'Luz sala', error: 'No pude hablar con el puente de la casa. Intenta de nuevo.' });
+  const az = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: post(c, { llave: L, vista: 'casa', girar: '0' }).boleto });
+  c.casaDispEjecutar_ = () => ({ ok: false, error: 'Espera un segundo entre un comando y otro.' });
+  const afr = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: az.boleto });
+  c.casaDispEjecutar_ = cfalla;
+  ok(!az.ok && az.error === 'No se pudo: la casa no respondió, prueba otra vez.' && /^[a-f0-9]{8}$/.test(az.boleto || '') && afr.error === 'Un momento: un botón por segundo.', '9 · los errores dicen lo que pasó: «No se pudo: la casa no respondió…», «Un momento: …» (y traen boleto para reintentar)');
+  c.casaDispPedidos.splice(1);   // lo de abajo cuenta desde el primer toque
+  const rc2 = post(c, { llave: L, vista: 'casa', girar: '0' });
+  ok(!post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd7e', t: rc2.boleto }).ok && !post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: 'f'.repeat(8) }).ok && c.casaDispPedidos.length === 1, '9 · un dispositivo que no estaba o un boleto inventado no mandan nada');
+  const rc2b = post(c, { llave: L, vista: 'casa', girar: '0' });
+  ok(!post(c, { llave: L, op: 'accion', accion: 'casa', i: '0', t: rc2b.boleto }).ok && !post(c, { llave: L, op: 'accion', accion: 'casa', z: 'b0', t: post(c, { llave: L, vista: 'casa', girar: '0' }).boleto }).ok && c.casaDispPedidos.length === 1, '9 · un toque viejo (número de botón «b0» o «i») no manda nada: pide refrescar');
+  const L3 = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro" })', { S_: J }).llave, rc3 = post(c, { llave: L3, vista: 'casa', girar: '0' });
+  ok(!post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: rc3.boleto }).ok && c.casaDispPedidos.length === 1, '9 · el boleto de otra pantalla no sirve con esta llave');
+  ok(!post(c, { llave: L, op: 'accion', accion: 'casa', comando_id: 'luz_sala', id: 'luz_sala', z: '' }).ok && c.casaDispPedidos.length === 1 && !c.casaPedidos.length, '9 · mandar un id directo no hace nada (solo zona + boleto)');
+  /* Pestañas, vista y página: se guardan por pantalla y no mandan nada a la casa */
+  const ui = (nav) => post(c, { llave: L, vista: 'casa', girar: '0', nav }), hayZona = (r, z) => new RegExp('(^|;)' + z + ':').test(r.zonas);
+  const n1 = ui('p1');
+  ok(hayZona(n1, 'd1e') && !hayZona(n1, 'd0a') && c.casaDispPedidos.length === 1 && JSON.parse(c.props.KINDLE_CASA_UI)[c.run('kpDeLlave_(L_).huella', { L_: L }).slice(0, 16)].v === 'c', '9 · la pestaña 2 (nav p1) muestra el aire del cuarto, se guarda para esa pantalla y no manda nada');
+  ok(hayZona(post(c, { llave: L, vista: 'casa', girar: '0' }), 'd1e'), '9 · al volver a Casa sigue en la pestaña elegida');
+  const tA = (ui('vista'), c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true, casa: { huella: kpDeLlave_(L_).huella } })', { L_: L }).textos);
+  ok(tA.includes('Tarjetas') && JSON.parse(c.props.KINDLE_CASA_UI)[c.run('kpDeLlave_(L_).huella', { L_: L }).slice(0, 16)].v === 'a', '9 · el botón de la vista pasa de C (cuarto) a A (tarjetas) y la elige para esa pantalla');
+  ui('vista'); const tB = c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true, casa: { huella: kpDeLlave_(L_).huella } })', { L_: L }).textos; ui('vista');
+  const tC = c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true, casa: { huella: kpDeLlave_(L_).huella } })', { L_: L }).textos;
+  ok(tB.includes('Lista') && tC.includes('Cuarto') && c.casaDispPedidos.length === 1, '9 · y luego a B (lista) y otra vez a C (cuarto grande), sin mandar nada');
+  ui('p0');
+  ok(ui('pgsig').ok && !hayZona(ui('pgant'), 'pgant'), '9 · con un solo dispositivo por página no hay flechas (y pedir otra página no rompe nada)');
+  c.casaDisp = lista0.slice(0, 2).concat([{ id: 'luz_b', nombre: 'Luz Bee', etiqueta: 'Luz lectura', sala: 'Sala', tipo: 'luz' }, { id: 'enchufe_c', nombre: 'Enchufe Ce', etiqueta: 'Ventilador', sala: 'Sala', tipo: 'enchufe' }, lista0[2]]);
+  const pg1 = ui('p0'), pg2 = ui('pgsig');
+  ok(hayZona(pg1, 'pgsig') && !hayZona(pg1, 'pgant') && hayZona(pg2, 'pgant') && hayZona(pg2, 'd3e') && !hayZona(pg2, 'd0a'), '9 · si no caben (C: dos por página), flechas ‹ › y la página 2 trae los demás');
+  c.casaDisp = lista0; ui('p0');
+  /* El estado: lo recordado al instante; X-Casa-Revisar pide corregirlo; «revisar» y «actualizar» solo preguntan */
+  c.casaToca = true; const rr = post(c, { llave: L, vista: 'casa', girar: '0' }); c.casaToca = false;
+  ok(rr.revisar === true && !post(c, { llave: L, vista: 'casa', girar: '0' }).revisar, '9 · el Hub pide corregir el estado (revisar) solo cuando hace falta');
+  const rv1 = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'revisar' }), rv2 = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'actualizar' });
+  ok(rv1.ok && rv1.cambio === true && c.casaRevisiones.length === 2 && c.casaRevisiones[0].forzar === false && c.casaRevisiones[1].forzar === true && JSON.stringify(c.casaRevisiones[0].ids) === '["luz_sala"]' && c.casaDispPedidos.length === 1 && rv2.texto === 'Listo: estado al día.',
+    '9 · «revisar» y «actualizar» (sin boleto) solo le preguntan a Google por los de la pestaña que se ve; no mandan nada');
+  const tx = c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true })').textos;
+  ok(tx.includes('? sin confirmar') && tx.includes('Prendida') && tx.includes('Toca la tarjeta para apagar.'), '9 · sin la confirmación de Google, la tarjeta dice «sin confirmar»');
+  c.casaEstado = { luz_sala: { on: false, brillo: 60, conf: true, ct: LUNES - 60000, pend: 'e', pt: LUNES } };
+  const txp = c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true })');
+  ok(txp.textos.includes('Prendiendo…') && txp.zonas.some(z => z[0] === 'd0a'), '9 · con la orden en camino dice «Prendiendo…» (y tocar otra vez la apagaría)');
+  c.casaEstado = { luz_sala: { on: true, brillo: 60, conf: true, ct: LUNES - 60000, err: 'no respondió', et: LUNES } };
+  ok(c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true })').textos.includes('No respondió'), '9 · si no respondió, lo dice en la tarjeta');
+  c.casaEstado = { luz_sala: { on: true, brillo: 60, conf: false }, aire: { on: false, temp: 22, conf: true, ct: LUNES - 120000 } };
+  /* Colores de la luz (Ronda 7): la paleta fija por número (d<i>c<k>), muestras grises, y en A y B el botón «Color» */
+  { const lista1 = c.casaDisp, zs = r => String(r.zonas || '').split(';').map(z => z.split(':')), zona = (r, id) => zs(r).find(z => z[0] === id);
+    c.casaDisp = [Object.assign({}, lista1[0], { color: true, nombre: 'Playroom Lights' })].concat(lista1.slice(1));
+    c.casaEstado = { luz_sala: { on: true, brillo: 60, color: 4, conf: true, ct: LUNES - 60000 }, aire: { on: false, temp: 22, conf: true, ct: LUNES - 120000 } };
+    ui('p0'); while (JSON.parse(c.props.KINDLE_CASA_UI)[c.run('kpDeLlave_(L_).huella', { L_: L }).slice(0, 16)].v !== 'c') ui('vista');
+    const dk = JSON.parse(c.run('JSON.stringify(kmCasa_())'));
+    ok(dk.lista[0].controles === 'eamsc' && dk.lista[0].color === 4 && dk.lista[1].color === null && dk.paleta.length === 8 && dk.paleta.every(x => Object.keys(x).join() === 'n,g') && new Set(dk.paleta.map(x => x.g)).size === 8 && !/Playroom Lights|frase|pon /.test(JSON.stringify(dk)),
+      '9 · Colores: lo que se dibuja trae el control «c», el número del color recordado y la paleta (nombre y gris), nunca la frase ni el nombre en Google Home');
+    const rcC = ui('p0'), tC = c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true, casa: { huella: kpDeLlave_(L_).huella } })', { L_: L }).textos;
+    const cols = [0, 1, 2, 3, 4, 5, 6, 7].map(k => zona(rcC, 'd0c' + k));
+    ok(cols.every(z => z && Number(z[1].split(',')[2]) >= 90 && Number(z[1].split(',')[3]) >= 90) && !zona(rcC, 'd0c8') && !zona(rcC, 'col0') && ['Blanco cálido', 'Amarillo', 'Rojo', 'Azul'].every(t => tC.includes(t)) && tC.some(t => /Prendida · Rojo/.test(t)),
+      '9 · Colores en C: dentro de la tarjeta de la luz, 8 muestras (d0c0…d0c7) de 90 px o más, con su nombre, y el estado dice el color');
+    const ac = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0c4', t: rcC.boleto }), np = c.casaDispPedidos.length;
+    ok(ac.ok && ac.texto === 'Listo: Luz sala, color rojo.' && c.casaDispPedidos[np - 1].id === 'luz_sala' && c.casaDispPedidos[np - 1].letra === 'c4', '9 · Colores: tocar Rojo (d0c4) manda el color 4 a esa luz y dice «Listo: Luz sala, color rojo.»');
+    ok(['d0c8', 'd0crojo', 'd0c', 'd0c44'].every(z => post(c, { llave: L, op: 'accion', accion: 'casa', z, t: ac.boleto }).refrescar === true) && c.casaDispPedidos.length === np, '9 · Colores: un color fuera de la paleta o en texto no manda nada');
+    ui('vista');   // C → A
+    const rA = ui('p0'), rA2 = ui('col0'), tA2 = c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true, casa: { huella: kpDeLlave_(L_).huella } })', { L_: L }).textos;
+    const zc = zona(rA, 'col0');
+    ok(zc && Number(zc[1].split(',')[2]) >= 90 && Number(zc[1].split(',')[3]) >= 90 && !zona(rA, 'd0c0') && zona(rA2, 'd0c7') && zona(rA2, 'col0') && tA2.includes('Listo') && !zona(rA2, 'd1e') && c.casaDispPedidos.length === np,
+      '9 · Colores en A: el botón «Color» (col0, 90 px o más) abre la luz con sus 8 colores y «Listo»; no manda nada a la casa');
+    const rA3 = ui('col0'), rA4 = (ui('col0'), ui('vista'));
+    ok(!zona(rA3, 'd0c0') && zona(rA3, 'col0') && !zona(rA4, 'd0c0') && zona(rA4, 'col0'), '9 · Colores: «Listo» (col0 otra vez) los cierra, y cambiar de vista también');
+    const rB = ui('col0');
+    ok(zona(rB, 'd0c3') && zona(rB, 'col0') && c.run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true, casa: { huella: kpDeLlave_(L_).huella } })', { L_: L }).textos.includes('Lista'), '9 · Colores en B: el mismo botón «Color» abre la fila de colores');
+    ui('col0'); ui('vista');   // B → C
+    c.casaDispPedidos.splice(np - 1);   // lo de abajo cuenta sin el toque de color
+    c.casaDisp = lista1; c.casaEstado = { luz_sala: { on: true, brillo: 60, conf: false }, aire: { on: false, temp: 22, conf: true, ct: LUNES - 120000 } }; ui('p0'); }
+  const vacia = caja({ ahora: LUNES, dia: '2026-11-30', sinCasa: true }).run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true })').textos;
+  ok(vacia.includes('Todavía no hay dispositivos.'), '9 · sin dispositivos lo dice (se arman con la lista de Ajustes → Casa)');
+  /* Solo el principal de hoy */
+  const lista = JSON.parse(c.props.KINDLE_PANTALLAS); lista.forEach(x => { x.por = 'ana@prueba.test'; }); c.props.KINDLE_PANTALLAS = JSON.stringify(lista);
+  const rc4 = post(c, { llave: L, vista: 'casa', girar: '0', nav: 'p1' }), a4 = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: rc4.boleto }), m4 = post(c, { llave: L, op: 'accion', accion: 'musica', control: 'pausa' }), r4 = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'actualizar' });
+  ok(!a4.ok && a4.estado === 403 && !m4.ok && m4.estado === 403 && !r4.ok && r4.estado === 403 && c.casaDispPedidos.length === 1 && c.casaRevisiones.length === 2 && c.musicaPedidos.length === 0 && !rc4.revisar, '9 · una pantalla que no creó el administrador principal de hoy no manda Casa ni Música, ni pregunta el estado (403)');
+  lista.forEach(x => { x.por = JUAN.email; }); c.props.KINDLE_PANTALLAS = JSON.stringify(lista);
+  /* Música */
+  const mu = post(c, { llave: L, op: 'accion', accion: 'musica', control: 'pausa' });
+  ok(mu.ok && mu.texto === 'Listo: en pausa.' && JSON.stringify(c.musicaPedidos[0]) === '{"control":"pause"}', '9 · Música: pausa → musicaControl_({ control: pause }), nada más, y dice «Listo: en pausa.»');
+  ok(post(c, { llave: L, op: 'accion', accion: 'musica', control: 'transfer' }).estado === 400 && post(c, { llave: L, op: 'accion', accion: 'musica', control: 'playlist' }).estado === 400 && c.musicaPedidos.length === 1, '9 · Música: transfer, playlist o cualquier otro control no existen aquí');
+  for (let i = 0; i < 25; i++) post(c, { llave: L, op: 'accion', accion: 'musica', control: 'siguiente' });
+  ok(c.musicaPedidos.length === 20, '9 · Música: como mucho 20 toques por minuto (' + c.musicaPedidos.length + ')');
+  ok(post(c, { op: 'accion', accion: 'musica', control: 'pausa' }).estado === 401 && post(c, { llave: L, op: 'accion', accion: 'otra' }).estado === 400, '9 · sin llave nada; una acción que no existe, 400');
+  /* Música y Familia: si algo falta, la pantalla dice qué y dónde se pone (arreglos del Kindle, 29-nov) */
+  const c5 = caja({ ahora: LUNES, dia: '2026-11-30', sinCal: true }), L5 = c5.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave;
+  const tx5 = (v) => c5.run('kpDibujar_(V_, 1024, 758, Date.now(), { horizontal: true })', { V_: v }).textos.join(' | ');
+  c5.spotifyEstado_ = () => ({ credenciales: false, conectado: false });
+  ok(/Spotify no está conectado/.test(tx5('musica')) && /Client ID/.test(tx5('musica')) && !/(^|;)(play|pausa):/.test(post(c5, { llave: L5, vista: 'musica', girar: '0' }).zonas), '9 · Música sin Spotify: dice qué falta (Client ID y Secret en conexiones) y no pone botones');
+  c5.spotifyEstado_ = () => ({ credenciales: true, conectado: true }); c5.musicaSonando_ = () => ({ error: 'reconectar' });
+  ok(/Spotify pide volver a conectar/.test(tx5('musica')) && /Volver a conectar/.test(tx5('musica')), '9 · Música con el permiso de Spotify vencido: dice «volver a conectar» y dónde');
+  c5.musicaSonando_ = () => { throw new Error('Service invoked too many times for one day: urlfetch.'); };
+  ok(/El Hub está en pausa/.test(tx5('musica')), '9 · Música sin cupo de internet: lo dice (no «no funciona»)');
+  ok(/Falta elegir el calendario «Nuestro ritmo»/.test(tx5('familia')) && /Ajustes → Kindle → Nuestro ritmo/.test(tx5('familia')), '9 · Familia sin calendario elegido: qué falta y dónde ponerlo');
+  c5.props.KINDLE_RITMO_CAL = 'otro@group.prueba.test';
+  ok(/El Hub ya no ve «Nuestro ritmo»/.test(tx5('familia')), '9 · Familia con un calendario que la cuenta del Hub ya no abre: pide volver a compartirlo');
+  c5.CalendarApp.getCalendarById = () => { throw new Error('You do not have permission to call CalendarApp.getCalendarById'); };
+  ok(/no tiene permiso de leer calendarios/.test(tx5('familia')), '9 · Familia sin permiso de Calendario en el Hub: lo dice');
+  /* El robot kindle_vista_prueba: dibuja con los datos de verdad y dice qué falla, sin la imagen ni lo que dice */
+  const pr = JSON.parse(c.run('JSON.stringify(kpVistaPrueba_("musica"))')), pf = JSON.parse(c5.run('JSON.stringify(kpVistaPrueba_("familia"))'));
+  ok(pr.ok && pr.bytes > 1000 && pr.zonas.includes('pausa') && !('png' in pr) && !JSON.stringify(pr).includes('Clair') && pr.diagnostico.conectado === true, '9 · robot kindle_vista_prueba (musica): ok, bytes y zonas, sin la imagen ni el título');
+  ok(pf.ok && pf.diagnostico.estado === 'permiso' && pf.diagnostico.calendario_puesto === true && !/@/.test(JSON.stringify(pf.diagnostico.detalle)), '9 · robot kindle_vista_prueba (familia): dice por qué no está el calendario');
+  ok(!c.run('kpVistaPrueba_("nada")').ok && /kindle_vista_prueba/.test(leer(path.join(DIR, 'Código.js'))), '9 · robot: una vista que no existe no se dibuja; la acción está en el robot');
+  const kx = sinComentarios(leer(path.join(DIR, 'kindleacciones.js'))), km = sinComentarios(leer(path.join(DIR, 'kindlemenu.js')));
+  ok(!/frase|SpreadsheetApp|uf_\(|casaLeer_|casaEjecutar_|nombre:/.test(kx) && /casaDispEjecutar_\('Kindle \(KOReader\) · ' \+ d\.nombre, 'kindle', id, m\[2\]\)/.test(kx) && /\/\^d\(\\d\{1,2\}\)\(\[eamsrzx\]\|c\[0-7\]\)\$\//.test(kx), '9 · kindleacciones.js no toca frases, nombres de Google ni la hoja: solo casaDispEjecutar_ con el id que encontró en su boleto y la letra del control');
+  ok(!['SpreadsheetApp', 'CalendarApp', 'PropertiesService', 'CacheService', 'uf_(', 'kdlHola_', 'casaLeer_', 'musicaSonando_', 'kpClima_', 'kpRitmo_'].some(x => km.indexOf(x) >= 0), '9 · kindlemenu.js no lee nada: dibuja lo que le dan');
+  const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
+  ok(/url\.pathname === '\/accion'/.test(w) && /\^\(casa\|musica\)\$/.test(w) && /\^\(anterior\|play\|pausa\|siguiente\)\$/.test(w) && /'X-Boleto'/.test(w) && /const CASA_Z_OK = \/\^\(d\\d\{1,2\}\(\[eamsrzx\]\|c\[0-7\]\)\|revisar\|actualizar\)\$\/;/.test(w) && /const CASA_NAV_OK = \/\^\(p\\d\|vista\|pgant\|pgsig\|col\\d\{1,2\}\)\$\/;/.test(w)
+    && c.run('CASA_COLORES_').length === 8,
+    '9 · Worker: POST /accion solo casa o música, con zonas y controles de la lista (los colores, solo c0…c7: los 8 de la paleta), X-Boleto de vuelta, y X-Kindle-Casa solo pestaña, vista, página o abrir colores');
+}
+
+/* 10 · Portadas oficiales (kindleportadas.js, 29-nov, Ronda 7): Open Library y Google Books de mentira */
+{ const J = { email: JUAN.email }, c = caja({ ahora: SABADO });
+  const L = c.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave;
+  const pedidos = []; let olCaido = false;
+  const OL = u => {
+    const p = u.searchParams, isbn = p.get('isbn'), t = String(p.get('title') || p.get('q') || '').toLowerCase();
+    if (isbn === '9780140441185') return { docs: [{ title: 'Thus Spoke Zarathustra', author_name: ['Friedrich Nietzsche'], cover_i: 4004 }] };
+    if (/epicteto/.test(t)) return p.get('q') ? { docs: [{ title: 'Enchiridion', author_name: ['Epictetus'], cover_i: 1001, edition_count: 120, language: ['eng', 'spa'] }] } : { docs: [] };
+    if (/meditations/.test(t)) return { docs: [{ title: 'Meditations on First Philosophy', author_name: ['René Descartes'], cover_i: 999 }, { title: 'Meditations', author_name: ['Marcus Aurelius'], cover_i: 1002, edition_count: 300 }] };
+    if (/meditaciones/.test(t)) return { docs: [{ title: 'Meditaciones metafísicas', author_name: ['René Descartes'], cover_i: 5 }, { title: 'Meditaciones', author_name: ['Marco Aurelio'], cover_i: 6, language: ['spa'] }] };
+    if (/zaratustra/.test(t)) return { docs: [{ title: 'Thus Spoke Zarathustra', author_name: ['Friedrich Nietzsche'], cover_i: 7, edition_count: 500, language: ['eng'] }, { title: 'Así habló Zaratustra', author_name: ['Friedrich Nietzsche'], cover_i: 8, edition_count: 40, language: ['spa'] }] };
+    if (/daily stoic/.test(t)) return { docs: [{ title: 'The Daily Stoic Journal', author_name: ['Ryan Holiday'] }] };   // sin portada
+    if (/pre[aá]mbulo/.test(t)) return { docs: [{ title: 'Preamble to the Constitution', author_name: ['Nadie'], cover_i: 55 }] };
+    return { docs: [] };
+  };
+  const GB = u => /daily stoic/i.test(u.searchParams.get('q') || '') ? { items: [{ id: 'ZzSinImagen1', volumeInfo: { title: 'The Daily Stoic Journal' } },
+    { id: 'AbCdEf123456', volumeInfo: { title: 'The Daily Stoic Journal', subtitle: '366 Days of Writing and Reflection on the Art of Living', authors: ['Ryan Holiday', 'Stephen Hanselman'], imageLinks: { thumbnail: 'http://books.google.com/x' } } }] } : {};
+  c.ufAll_ = l => l.map(x => { const u = new URL(x.url); pedidos.push(x.url);
+    if (u.hostname === 'openlibrary.org') return olCaido ? { getResponseCode: () => 429, getContentText: () => 'lento' } : { getResponseCode: () => 200, getContentText: () => JSON.stringify(OL(u)) };
+    if (u.hostname === 'www.googleapis.com') return { getResponseCode: () => 200, getContentText: () => JSON.stringify(GB(u)) };
+    return { getResponseCode: () => 404, getContentText: () => '' }; });
+  const FOTO = [{ id: 'p1a2b3c4d5', t: 'Epicteto Enquiridion', a: '' }, { id: 'p2a2b3c4d5', t: "Marcus Aurelius' Meditations", a: '' }, { id: 'p3a2b3c4d5', t: 'The Daily Stoic Journal', a: 'Ryan Holiday' },
+    { id: 'p4a2b3c4d5', t: 'Thus Spoke Zarathustra', a: 'Friedrich Nietzsche', isbn: '978-0-14-044118-5' }, { id: 'p5a2b3c4d5', t: 'Preámbulo', a: '' }];
+  const OTRAS = [{ id: 'p6a2b3c4d5', t: 'Meditaciones', a: 'Marco Aurelio' }, { id: 'p7a2b3c4d5', t: 'Así habló Zaratustra', a: 'Friedrich Nietzsche' }];
+  const entrada = FOTO.concat(OTRAS).map(x => Object.assign({ ruta: '/mnt/us/documents/' + x.t + '.pdf', avance: 0.42, correo: 'ana@prueba.test' }, x))
+    .concat([{ id: 'MAL id', t: 'Malo' }, { id: 'p8a2b3c4d5', t: '', a: 'Sin título' }, { id: 'p9a2b3c4d5', t: 'Raro', isbn: '9780140441186' }]);
+  const pedir = (lista, o) => post(c, Object.assign({ llave: L, op: 'portadas', libros: JSON.stringify({ libros: lista }) }, o || {}));
+  const r1 = pedir(entrada), img = {}; (r1.portadas || []).forEach(p => { img[p.id] = p.img; });
+  ok(r1.ok && r1.portadas.length === 8 && img.p1a2b3c4d5 === 'ol:1001' && img.p2a2b3c4d5 === 'ol:1002' && img.p3a2b3c4d5 === 'gb:AbCdEf123456' && img.p4a2b3c4d5 === 'ol:4004',
+    '10 · las de la foto: Enquiridion (Epicteto = Epictetus), Meditations (no la de Descartes), The Daily Stoic Journal (de Google: Open Library no tiene imagen) y Zarathustra por su ISBN (' + Object.values(img).filter(Boolean).length + ' de 8)');
+  ok(img.p5a2b3c4d5 === '' && !r1.portadas.find(p => p.id === 'p5a2b3c4d5').error, '10 · «Preámbulo» no se parece a nada de lo hallado: sin portada (mejor la de respaldo que una equivocada)');
+  ok(img.p6a2b3c4d5 === 'ol:6' && img.p7a2b3c4d5 === 'ol:8', '10 · con el autor manda: «Meditaciones» de Marco Aurelio, no las de Descartes; «Así habló Zaratustra» sale en su edición en español');
+  ok(!('p8a2b3c4d5' in img) && !('MAL id' in img), '10 · ids malos o sin título no se buscan');
+  const juntos = pedidos.join('\n');
+  ok(!/mnt|\.pdf|0\.42|ruta|avance|correo|@|kdl_|p1a2b3c4d5/.test(decodeURIComponent(juntos)) && pedidos.every(u => /^https:\/\/(openlibrary\.org\/search\.json|www\.googleapis\.com\/books\/v1\/volumes)\?/.test(u)), '10 · a Open Library y Google Books van solo título, autor e ISBN (sin rutas, avance, correos, ids ni la llave)');
+  ok(pedidos.some(u => /isbn=9780140441185/.test(u)) && !pedidos.some(u => /9780140441186/.test(u)) && !pedidos.some(u => /[?&]key=/.test(u)), '10 · el ISBN va solo si es de verdad (dígito de control); sin GOOGLE_BOOKS_LLAVE, Google sin llave');
+  const n1 = pedidos.length, r2 = pedir(entrada);
+  ok(pedidos.length === n1 && JSON.stringify(r2.portadas) === JSON.stringify(r1.portadas), '10 · la segunda vez todo sale de la caché del Hub (lo hallado y lo no hallado): ninguna búsqueda nueva');
+  const guardadas = JSON.parse(c.props.KINDLE_PORTADAS || '{}');
+  ok(Object.keys(guardadas).length === 6 && c.props.KINDLE_PORTADAS.length < 9000 && !/Epicteto|Meditations|Preámbulo/.test(c.props.KINDLE_PORTADAS), '10 · lo hallado queda en la propiedad KINDLE_PORTADAS (huella → img; sin títulos, menos de 9 KB)');
+  delete c.cache[Object.keys(c.cache).find(k => /^kpo_/.test(k) && c.cache[k] === 'ol:1001')];
+  const n2 = pedidos.length; pedir(FOTO.slice(0, 1));
+  ok(pedidos.length === n2, '10 · lo hallado dura más que la caché de 6 h (sale de la propiedad)');
+  pedir(FOTO.slice(0, 2), { forzar: '1' });
+  ok(pedidos.length > n2, '10 · «Buscar portada otra vez» (forzar) busca de nuevo');
+  const treinta = Array.from({ length: 30 }, (_, i) => ({ id: 'f' + String(i).padStart(9, '0'), t: 'Libro ' + i })), vueltas = [];
+  for (let i = 0; i < 3; i++) { const n = pedidos.length; pedir(treinta, { forzar: '1' }); vueltas.push(pedidos.length - n); }
+  ok(vueltas.join() === '80,80,0', '10 · como mucho 20 libros por pedido (4 búsquedas cada uno sin ISBN), y «forzar» tiene tope: 60 libros cada 10 min, después la caché (' + vueltas.join() + ')');
+  /* Open Library no contesta (429): se prueba Google y lo que no se halló vuelve con error (no se guarda «no hay») */
+  const c2 = caja({ ahora: SABADO }), L2 = c2.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave;
+  c2.ufAll_ = c.ufAll_; c2.props.GOOGLE_BOOKS_LLAVE = 'gb-llave-de-mentira'; olCaido = true;
+  const n5 = pedidos.length;
+  const r3 = post(c2, { llave: L2, op: 'portadas', libros: JSON.stringify({ libros: [FOTO[2], FOTO[4]] }) });
+  const p3 = {}; r3.portadas.forEach(p => { p3[p.id] = p; });
+  ok(p3.p3a2b3c4d5.img === 'gb:AbCdEf123456' && p3.p5a2b3c4d5.img === '' && p3.p5a2b3c4d5.error === true && !Object.keys(c2.cache).some(k => /^kpo_/.test(k) && c2.cache[k] === ''), '10 · si Open Library no contesta, se busca en Google; lo no hallado vuelve con error y no se anota como «no hay»');
+  ok(pedidos.slice(n5).filter(u => /openlibrary/.test(u)).length === 2 && pedidos.slice(n5).filter(u => /googleapis/.test(u)).every(u => /&key=gb-llave-de-mentira$/.test(u)), '10 · tras un 429, Open Library no se vuelve a pedir en esa vuelta; con GOOGLE_BOOKS_LLAVE, Google la usa');
+  olCaido = false;
+  ok(post(c, { op: 'portadas', libros: JSON.stringify({ libros: FOTO }) }).estado === 401 && pedir('no es json').estado === 400, '10 · sin llave no hay nada; sin libros válidos, 400');
+  ok(c.run('kpoPuntaje_({ t: "Cosmos", a: "Carl Sagan" }, { t: "Cosmos", a: ["Carl Sagan"] })') > 0.9 && c.run('kpoPuntaje_({ t: "Cosmos", a: "Carl Sagan" }, { t: "Cosmos", a: ["Otro Autor"] })') === 0
+    && c.run('kpoPuntaje_({ t: "Dune", a: "" }, { t: "Dune Messiah", a: ["Frank Herbert"] })') < c.run('kpoPuntaje_({ t: "Dune", a: "" }, { t: "Dune", a: ["Frank Herbert"] })'), '10 · el puntaje: mismo título y autor arriba; otro autor, cero; el título exacto gana al parecido');
+}
+
+process.exit(fallo);

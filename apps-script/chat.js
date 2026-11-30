@@ -102,7 +102,6 @@ function chatTurnoCerrar_(adm, yoIds, texto, ag, o) {
   var out = { texto: String((ag && ag.respuesta) || ''), clas: clas };
   /* El tema del turno (temas.js): su último paso, su hilo y, con «listo: …», su cierre. Va en las filas del turno. */
   try { var tm = temaCerrarTurno_(adm, texto, out.texto, ag); if (tm) clas.tema = tm; } catch (e) { console.error('temaCerrarTurno_: ' + (e.stack || e)); }
-  if (ag && ag.temaPregunta) { TEMA_ACT_ = null; return out; }   // «¿Esto es para A o para B?»: ni Desarrollo ni escalar
   if (o.diferir) chatMarcarLuego_(yoIds, clas);
   else { try { opMarcar_(yoIds, clas); } catch (e) { console.error('opMarcar_: ' + e); } }
   var hechas = (ag && ag.hechas) || [], hizoBorrador = hechas.some(function (h) { return h && h.tipo === 'borrador_claude'; });

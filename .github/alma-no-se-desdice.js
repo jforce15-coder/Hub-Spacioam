@@ -45,8 +45,7 @@ ok(/esAdminPrincipal_\(adm\) && calleAjusteVoz_\((?:texto|dicho)\)/.test(cal_) &
 
 /* 3 · el tema en la voz */
 const TEM = leer('temas.js');
-const canales = eval(/var TEMA_CANALES_PREGUNTA_ = (\[[^\]]*\])/.exec(TEM)[1]);
-ok(canales.indexOf('calle') < 0 && canales.indexOf('llamada') < 0 && canales.indexOf('app') >= 0, '3 · en la llamada y el Modo calle no se pregunta «¿Esto es para A o para B?» (' + canales.join(', ') + ')');
+ok(!/TEMA_CANALES_PREGUNTA_|temaPregunta_|¿Esto es para '/.test(TEM), '3 · Alma no pregunta «¿Esto es para A o para B?» en ningún canal, tampoco en la llamada ni en el Modo calle (Juan, 28-nov-2026: no existe la función que la arma)');
 const c3 = {}; vm.createContext(c3);
 vm.runInContext([sacar(leer('sociosmi.js'), 'socioNorm_'), 'var ORBITA_SOBRA_ = /$^/;', varDe(TEM, 'TEMA_VERBO_'), sacar(TEM, 'temaVerbo_'), sacar(TEM, 'temaEsConsulta_')].join('\n'), c3);
 ok(c3.temaEsConsulta_('Cuéntame sobre las limpiezas de hoy') && c3.temaEsConsulta_('Dime cuántas llegadas hay'), '3 · «cuéntame…» y «dime…» son consultas');

@@ -1,0 +1,311 @@
+/* El Tablero en KOReader (kindle/koreader/tablero.koplugin, el libro instalar-koreader-spacio.sh y lo que el Worker
+   «kindle-pantalla» le devuelve; Juan, 29-nov-2026, Ronda 3). Revisa, sin Kindle ni internet:
+   1. la sintaxis Lua de cada archivo (con luac, lua o luajit si la máquina los tiene) y que no cree variables globales
+      por error (luac -l); si hay lua, corre la simulación con dobles de KOReader (.github/kindle-koreader/simular.lua):
+      abrir el tablero acostado, la llave solo en el encabezado, los toques del menú, Libros, abrir un libro y volver, el
+      Arte mientras carga, sin red, un Hub viejo y sin llave;
+   2. sin llaves: el complemento no tiene ninguna escrita, la lee de pantalla.conf y la manda SOLO en X-Kindle-Llave
+      (nunca en una URL); la obra del Arte se baja sin la llave;
+   3. las zonas del menú no están escritas en el complemento: llegan del Hub (X-Tablero-Zonas) y sus nombres son los
+      del menú del tablero (KT_MENU_ de apps-script/kindletablero.js);
+   4. el Worker, corriendo de verdad con un Hub de mentira: X-Kindle-Horizontal: 1 → girar=0 en el cuerpo del POST, y de
+      vuelta X-Horizontal y X-Tablero-Zonas (solo si tienen la forma esperada); POST /libros/clasificar (Libros v2) solo
+      con la llave y hasta 60 KB, y de vuelta solo listas, filas y colección;
+   5. el libro instalar-koreader-spacio.sh está al día (lo arma armar-instalador-koreader.js), es shell POSIX, se llama
+      «Instalar Tablero en KOReader», no lleva llaves, instala exactamente el complemento (se corre en una carpeta de
+      mentira) y deja KOReader como pantalla por defecto (Ronda 5) sin tocar pantalla.conf;
+   6. tablero.sh (KUAL): abre KOReader solo al prender y al conectar el cargador (con koreader.auto), nunca pinta mientras
+      KOReader corre, y el complemento manda a Casa y Música solo {accion, i, t} o {accion, control}.
+   node .github/kindle-koreader.js */
+const fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os'), vm = require('vm');
+const RAIZ = path.join(__dirname, '..'), KO = path.join(RAIZ, 'kindle', 'koreader'), PLUG = path.join(KO, 'tablero.koplugin');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const aviso = m => console.log('::warning::' + m);
+const leer = f => fs.readFileSync(f, 'utf8');
+const sinComentariosLua = s => s.replace(/--\[\[[\s\S]*?\]\]/g, ' ').replace(/--[^\n]*/g, '');
+const hay = bin => { try { cp.execFileSync('sh', ['-c', 'command -v ' + bin], { stdio: 'pipe' }); return true; } catch (e) { return false; } };
+
+const luas = fs.readdirSync(PLUG).filter(f => f.endsWith('.lua')).sort();
+const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
+
+(async () => {
+  /* 1 · Sintaxis y simulación */
+  ok(['_meta.lua', 'main.lua'].every(f => luas.includes(f)), '1 · el complemento tiene _meta.lua y main.lua (lo que KOReader busca en plugins/<nombre>.koplugin)');
+  const luac = ['luac5.1', 'luac', 'luac5.4', 'luac5.3'].find(hay), lua = ['lua5.1', 'luajit', 'lua', 'lua5.4', 'lua5.3'].find(hay);
+  if (luac) {
+    const malos = [];
+    for (const f of luas) { try { cp.execFileSync(luac, ['-p', path.join(PLUG, f)], { stdio: 'pipe' }); } catch (e) { malos.push(f + ': ' + String(e.stderr || e.message).trim()); } }
+    ok(!malos.length, '1 · sintaxis Lua (' + luac + ' -p)' + (malos.length ? ': ' + malos[0] : ''));
+    const PERMITIDAS = new Set(['G_reader_settings', 'require', 'pairs', 'ipairs', 'math', 'string', 'table', 'os', 'io', 'tostring', 'tonumber', 'type', 'pcall', 'xpcall', 'error', 'select', 'next', 'unpack', 'setmetatable', 'getmetatable', 'assert', 'rawget', 'rawset']);
+    const globales = [];
+    for (const f of luas) {
+      let l = ''; try { l = cp.execFileSync(luac, ['-l', '-p', path.join(PLUG, f)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { continue; }
+      for (const m of l.matchAll(/\b(GETGLOBAL|SETGLOBAL|GETTABUP|SETTABUP)\b[^\n]*?;\s*(?:_ENV\s+)?"?([A-Za-z_]\w*)"?\s*$/gm)) {
+        if (m[1].startsWith('SET') || !PERMITIDAS.has(m[2])) globales.push(f + ': ' + m[1] + ' ' + m[2]);
+      }
+    }
+    ok(!globales.length, '1 · ninguna variable global por error (solo G_reader_settings y lo de Lua)' + (globales.length ? ': ' + globales.slice(0, 3).join('; ') : ''));
+  } else if (lua) {
+    const malos = [];
+    for (const f of luas) { try { cp.execFileSync(lua, ['-e', 'assert(loadfile(arg[1]))', path.join(PLUG, f)], { stdio: 'pipe' }); } catch (e) { malos.push(f + ': ' + String(e.stderr || e.message).trim()); } }
+    ok(!malos.length, '1 · sintaxis Lua (' + lua + ', loadfile)' + (malos.length ? ': ' + malos[0] : ''));
+  } else aviso('Sin luac ni lua en esta máquina: no se revisó la sintaxis Lua ni se corrió la simulación (en el sandbox: apt-get install -y lua5.1).');
+  if (lua) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-ko-'));
+    let salida = '', codigo = 0;
+    try { salida = cp.execFileSync(lua, [path.join(__dirname, 'kindle-koreader', 'simular.lua'), PLUG, path.join(tmp, 'sim')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 }); }
+    catch (e) { codigo = e.status || 1; salida = String(e.stdout || '') + String(e.stderr || ''); }
+    fs.rmSync(tmp, { recursive: true, force: true });
+    const lineas = salida.split('\n').filter(Boolean), errores = lineas.filter(l => !l.startsWith('✓'));
+    ok(!codigo && !errores.length && lineas.length >= 40, '1 · simulación con dobles de KOReader (' + lineas.filter(l => l.startsWith('✓')).length + ' revisiones)' + (errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''));
+  }
+
+  /* 2 · Sin llaves; la llave solo en el encabezado */
+  const todo = luas.map(f => fuente[f]).join('\n');
+  ok(!/kdl_[a-f0-9]{8,}/.test(todo) && !/LLAVE\s*=\s*["']?kdl_/.test(todo), '2 · el complemento no tiene ninguna llave escrita');
+  const codigo = Object.fromEntries(luas.map(f => [f, sinComentariosLua(fuente[f])]));
+  const usos = luas.flatMap(f => codigo[f].split('\n').filter(l => /\.llave\b|\bLLAVE\b/.test(l)).map(l => f + ': ' + l.trim()));
+  const permitidos = usos.filter(u => /tablero_red\.lua: \["X-Kindle-Llave"\] = cfg\.llave,$/.test(u) || /tablero_comun\.lua: if Comun\.llaveOk\(o\.LLAVE\) then$/.test(u) || /tablero_comun\.lua: return \{ llave = o\.LLAVE, puente = o\.PUENTE \}$/.test(u));
+  ok(usos.length === 3 && permitidos.length === 3, '2 · la llave se usa en un solo lugar: el encabezado X-Kindle-Llave (y al leerla de pantalla.conf)' + (usos.length !== permitidos.length ? ': ' + usos.filter(u => !permitidos.includes(u))[0] : ''));
+  ok(!/url\s*=[^\n]*llave/i.test(todo) && !/[?&]llave=/i.test(todo), '2 · ninguna URL lleva la llave');
+  ok(/\/mnt\/us\/extensions\/pantalla-spacio\/config\/pantalla\.conf/.test(fuente['tablero_comun.lua']) && /f:read\("\*a"\)/.test(codigo['tablero_comun.lua']) && !/dofile|loadstring|loadfile/.test(codigo['tablero_comun.lua']), '2 · la llave se lee de pantalla.conf línea por línea (nunca se ejecuta el archivo)');
+  ok(/url = obra\.url,\s*\n\s*cabeceras = \{\},/.test(codigo['tablero_pantalla.lua']) && /hub%\.spacioam%\.com\/arte\//.test(codigo['tablero_comun.lua']), '2 · la obra del Arte se baja del Hub sin la llave ni encabezados nuestros (y solo de hub.spacioam.com/arte)');
+  ok(!/logger\.[a-z]+\([^\n]*cabeceras|print\(/.test(todo), '2 · los encabezados (con la llave) nunca van a un registro');
+
+  /* 3 · Zonas del Hub, sin números del menú escritos */
+  const kt = leer(path.join(RAIZ, 'apps-script', 'kindletablero.js')), menu = /var KT_MENU_ = (\[[^\n]*\]);/.exec(kt);
+  const ids = menu ? JSON.parse(menu[1].replace(/'/g, '"')).map(x => x[0]) : [];
+  const nombresLua = /Comun\.NOMBRES = \{([\s\S]*?)\}/.exec(fuente['tablero_comun.lua']), idsLua = nombresLua ? [...nombresLua[1].matchAll(/(\w+) = "/g)].map(m => m[1]) : [];
+  const menuLua = /Comun\.MENU = \{([^}]*)\}/.exec(fuente['tablero_comun.lua']), ordenLua = menuLua ? [...menuLua[1].matchAll(/"(\w+)"/g)].map(m => m[1]) : [];
+  ok(ids.length === 10 && ids[1] === 'libros' && ids[9] === 'ajustes' && ids.join() === idsLua.join() && ids.join() === ordenLua.join(), '3 · el menú del complemento (Comun.MENU y sus nombres) es el del tablero, en el mismo orden, con Libros y con Ajustes al final (' + ids.join(', ') + ')');
+  ok(/"x-tablero-zonas"/.test(fuente['tablero_red.lua']) && /self:ponerDatos\(meta\.zonas, meta\.firmas, meta\.boleto/.test(codigo['tablero_pantalla.lua']) && /self\.zonas = Comun\.leerZonas\(zonas\)/.test(codigo['tablero_pantalla.lua']) && /\["X-Kindle-Horizontal"\] = "1"/.test(codigo['tablero_pantalla.lua']), '3 · pide el tablero sin girar (X-Kindle-Horizontal: 1) y lee las zonas de X-Tablero-Zonas');
+  const numeros = (codigo['tablero_pantalla.lua'].match(/\b(96|84|758|1024)\b/g) || []);
+  ok(!numeros.length, '3 · tablero_pantalla.lua no tiene medidas del menú ni de la pantalla escritas' + (numeros.length ? ': ' + numeros.join(', ') : ''));
+  ok(/preventStandby\(\)/.test(codigo['tablero_comun.lua']) && /allowStandby\(\)/.test(codigo['tablero_comun.lua']) && /preventScreenSaver 1/.test(codigo['tablero_comun.lua']) && /preventScreenSaver 0/.test(codigo['tablero_comun.lua']) && /Comun\.despierto\(false\)/.test(codigo['tablero_pantalla.lua']), '3 · mientras carga no se duerme (preventStandby y preventScreenSaver, como KeepAlive) y lo devuelve al cerrar');
+  ok(/runInSubProcess/.test(codigo['tablero_red.lua']) && /isSubProcessDone/.test(codigo['tablero_red.lua']), '3 · la red corre en un proceso hijo (la pantalla no se congela mientras el Hub dibuja)');
+
+  /* Ronda 7 · Sistema: KOReader se cierra en un solo lugar y limpio (el libro abierto se guarda con ReaderUI:onClose) */
+  { const quits = luas.filter(f => /UIManager:quit\(/.test(codigo[f]));
+    const s7 = codigo['tablero_sistema.lua'] || '';
+    ok(quits.join() === 'tablero_sistema.lua' && /ReaderUI\.instance:onClose\(\)[\s\S]{0,160}FileManager\.instance:onClose\(\)[\s\S]{0,60}UIManager:quit\(\)/.test(s7) && !/os\.execute\([^)]*kill/.test(s7),
+      '7 · KOReader se cierra solo en Sistema.irAlKindle: primero el libro (guarda dónde ibas), luego el explorador y al final UIManager:quit (nunca matándolo)');
+    ok(/"\/var\/tmp\/tablero-usb"/.test(s7) && /"\/sys\/class\/udc"/.test(s7) && /local nueva = f ~= nil and f ~= base/.test(s7), '7 · la computadora se reconoce por la marca de tablero.sh (/var/tmp) o el USB «configured»; solo una conexión nueva cierra KOReader'); }
+
+  /* Libros: al Hub van solo id, título y autor */
+  const pedido = /function Biblio\.pedido\(libros\)([\s\S]*?)\nend/.exec(codigo['tablero_biblio.lua']);
+  ok(pedido && /l\[#l \+ 1\] = \{ id = x\.id, t = x\.titulo, a = x\.autor or "" \}/.test(pedido[1]) && !/ruta|avance|mtime/.test(pedido[1]), '2 · Libros: al Hub van solo id, título y autor (nunca la ruta ni lo leído)');
+  ok(/url = cfg\.puente \.\. "libros\/clasificar"/.test(codigo['tablero_libros.lua']) && /cuerpo = Biblio\.pedido\(b\.libros\)/.test(codigo['tablero_libros.lua']), '2 · Libros: la clasificación va al Worker (POST /libros/clasificar) con los encabezados de siempre');
+  ok(/getSettingsDir\(\) \.\. "\/tablero-libros\.json"/.test(codigo['tablero_biblio.lua']) && !/dofile|loadstring|loadfile/.test(codigo['tablero_biblio.lua']), '2 · Listas: se guardan en settings/tablero-libros.json (JSON; nunca se ejecuta)');
+
+  /* 6 · KOReader como pantalla por defecto (tablero.sh) y los botones de Casa y Música */
+  { const t = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh')), tc = t.replace(/^\s*#.*$/gm, '');
+    ok(/koreader_corre\(\) \{ pidof reader\.lua >\/dev\/null 2>&1; \}/.test(tc) && /mostrar_tablero\(\) \{\n\tkoreader_corre && return 1/.test(tc) && /mostrar_arte\(\) \{\n\tkoreader_corre && return 1/.test(tc) && /cargando \|\| return 1\n\t\tkoreader_corre && return 1/.test(tc),
+      '6 · tablero.sh no pinta nunca mientras KOReader corre (tablero, arte ni la espera)');
+    ok(/if koreader_corre; then[\s\S]{0,300}continue/.test(tc) && /\[ "\$PRIMERA" = "1" \] \|\| \{ \[ "\$C" = "1" \] && \[ "\$CARGA_ANTES" = "0" \]; \}/.test(tc) && /auto_koreader\(\) \{ \[ -f "\$AUTO" \]/.test(tc),
+      '6 · abre KOReader solo con koreader.auto, al prender (la primera vuelta) y al conectar el cargador (de no cargar a cargar): si Juan sale, no lo persigue');
+    ok(/nohup "\$KOREADER" --kual/.test(tc) && /KOREADER=\/mnt\/us\/koreader\/koreader\.sh/.test(t) && /if \[ -z "\$SILENCIO" \]/.test(tc), '6 · lo abre como el botón de KUAL de KOReader (koreader.sh --kual) y con SILENCIO=1 no escribe encima');
+    /* Ronda 7 · Sistema: la computadora (no el cargador) cierra KOReader limpio y, al desconectar, vuelve el tablero */
+    { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-usb-')), ext = path.join(tmp, 'ext'), bin = path.join(tmp, 'bin'), mem = path.join(tmp, 'mem'), udc = path.join(tmp, 'udc');
+      for (const d of [path.join(ext, 'bin'), path.join(ext, 'config'), bin, mem, path.join(udc, 'ci_hdrc.0')]) fs.mkdirSync(d, { recursive: true });
+      fs.copyFileSync(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'), path.join(ext, 'bin', 'tablero.sh'));
+      fs.writeFileSync(path.join(bin, 'lipc-get-prop'), '#!/bin/sh\ncase "$*" in *status*) echo "Charging: Yes" ;; *battLevel*) echo 80 ;; esac\n', { mode: 0o755 });
+      fs.writeFileSync(path.join(bin, 'pidof'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+      for (const b of ['eips', 'lipc-set-prop', 'lipc-wait-event']) fs.writeFileSync(path.join(bin, b), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+      const env = Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, TABLERO_TMP: mem, TABLERO_UDC: udc, SILENCIO: '1' });
+      const sh = a => { try { return cp.execFileSync('sh', [path.join(ext, 'bin', 'tablero.sh')].concat(a), { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }).trim(); } catch (e) { return 'FALLA ' + String(e.stderr || e.message).trim(); } };
+      const reg = () => { try { return leer(path.join(ext, 'cache', 'registro.txt')); } catch (e) { return ''; } };
+      const marca = path.join(mem, 'tablero-usb'), cerro = path.join(mem, 'tablero-usb-cerro'), estado = path.join(udc, 'ci_hdrc.0', 'state');
+      fs.writeFileSync(estado, 'not attached\n');
+      const r1 = sh(['usb']), v1 = sh(['usb_vuelta', '1', '0']);
+      fs.writeFileSync(marca, 'pc 1 usbPlugIn\n'); const r2 = sh(['usb']), v2 = sh(['usb_vuelta', '1', '1']);
+      fs.rmSync(marca); fs.writeFileSync(estado, 'configured\n'); const r3 = sh(['usb']);
+      ok(r1 === 'cargador o nada' && v1 === 'sigue' && r2 === 'computadora' && v2 === 'espera' && r3 === 'computadora' && /usb: computadora conectada/.test(reg()),
+        '6 · tablero.sh: un cargador sigue igual; una computadora (la marca de com.lab126.hal o el USB «configured») detiene al vigilante mientras está (' + [r1, v1, r2, v2, r3].join(' · ') + ')');
+      fs.writeFileSync(estado, 'not attached\n'); fs.writeFileSync(cerro, '1\n');
+      const v3 = sh(['usb_vuelta', '0', '1']);
+      ok(v3 === 'espera' && !fs.existsSync(cerro) && /abro otra vez el tablero/.test(reg()) && /abro KOReader/.test(reg()), '6 · tablero.sh: al desconectar la computadora, si KOReader se cerró por ella, abre otra vez el tablero (' + v3 + ')');
+      fs.writeFileSync(marca, 'pc 2 usbPlugIn\n');
+      const v4 = sh(['usb_vuelta', '0', '1']);
+      ok(v4 === 'sigue' && !fs.existsSync(marca), '6 · tablero.sh: si se desenchufa y no llegó «usbPlugOut», la marca se borra igual (' + v4 + ')');
+      fs.rmSync(tmp, { recursive: true, force: true }); }
+    ok(/usb_turno "\$C" \|\| \{ sleep 5; continue; \}\n\t\tota_turno "\$C"/.test(tc) && /sleep 8; usb_pc && \{ anotar "usb: es una computadora, no abro KOReader"/.test(tc) && /lipc-wait-event -m -s 0 com\.lab126\.hal usbPlugIn,usbPlugOut,usbConfigured,usbUnconfigured/.test(tc) && /USB_DIR=\$\{TABLERO_TMP:-\/var\/tmp\}/.test(t) && !/kill[^\n]*reader\.lua[^\n]*usb|usb[^\n]*killall/i.test(tc),
+      '6 · tablero.sh: con la computadora no toca /mnt/us (lo primero de cada vuelta), no abre KOReader «al cargar», escucha com.lab126.hal y anota en /var/tmp; nunca mata KOReader por el cable (lo cierra el complemento, limpio)');
+    const pc = codigo['tablero_pantalla.lua'];
+    ok(/self:accion\(\{ accion = "casa", z = z\.id, t = self\.boleto \}/.test(pc) && /self:accion\(\{ accion = "casa", z = "d" \.\. i \.\. p\.letra, t = self\.boleto \}/.test(pc) && (pc.match(/accion = "casa"/g) || []).length === 3
+      && /cuerpo = require\("json"\)\.encode\(\{ accion = "casa", z = forzar and "actualizar" or "revisar" \}\)/.test(pc) && /self:accion\(\{ accion = "musica", control = z\.id \}\)/.test(pc) && !/self:accion\(\{ accion = "casa"[^}]*(firma|reintento)[^}]*\}/.test(pc) && /url = cfg\.puente \.\. "accion"/.test(pc) && !/comando_id|frase|nombre_google/.test(pc)
+      && /local n, l = id:match\("\^d\(%d%d\?\)\(\[eamsrzx\]\)\$"\)/.test(codigo['tablero_comun.lua']) && /n, l = id:match\("\^d\(%d%d\?\)\(c\[0-7\]\)\$"\)/.test(codigo['tablero_comun.lua']),
+      '6 · el complemento manda a Casa solo la zona del dispositivo («d3e») y el boleto, «revisar»/«actualizar» sin boleto, y a Música solo el control (nunca un id, un nombre de Google ni una frase)');
+    /* Arreglos del Kindle (Juan, 29-nov: «Ese botón ya no vale» confundía y los toques se perdían): lo que pasa al tocar
+       va en la nota de abajo (Pantalla:notar), nunca en una ventana de KOReader que se come el toque siguiente. */
+    ok((pc.match(/InfoMessage:new/g) || []).length === 1 && /InfoMessage:new\{ text = motivo, timeout = 6 \}/.test(pc) && !/ya no vale|Vuelve a abrir Casa/i.test(pc + leer(path.join(RAIZ, 'apps-script', 'kindleacciones.js')).replace(/\/\*[\s\S]*?\*\//g, ' ')),
+      '6 · en la pantalla del tablero, los avisos van en la nota de abajo (solo «falta la llave» usa una ventana) y nunca «Ese botón ya no vale»: usa Pantalla:notar');
+    ok(/Comun\.VISTAS_HUB = \{ tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true \}/.test(fuente['tablero_comun.lua']) && /tablero_enfoque/.test(fuente['main.lua']), '6 · las pantallas del Hub son la lista cerrada; Enfoque es del Kindle');
+  }
+
+  /* 4 · El Worker de verdad, con un Hub de mentira */
+  { const src = leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')).replace(/export default/, 'module.exports =');
+    const enviados = [], afuera = []; let respuesta = {};
+    const JPG = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), Buffer.alloc(3000, 7)]);
+    const imagenAfuera = url => /\/b\/id\/1001-L\.jpg\?default=false$/.test(url) ? new Response(JPG, { headers: { 'Content-Type': 'image/jpeg' } })
+      : /\/b\/id\/1002-/.test(url) ? new Response(Buffer.from('47494638', 'hex'), { headers: { 'Content-Type': 'image/gif' } })
+      : /frontcover\/AbCdEf123456\?fife=/.test(url) ? new Response('no', { status: 404 })
+      : /content\?id=AbCdEf123456&printsec=frontcover&img=1&zoom=1/.test(url) ? new Response(JPG, { headers: { 'Content-Type': 'image/jpeg; charset=binary' } })
+      : new Response('no', { status: 404 });
+    const ctx = { module: {}, URL, URLSearchParams, Response, Request, atob, Uint8Array, String, JSON, Object,
+      fetch: async (url, o) => {
+        if (/^https:\/\/(covers\.openlibrary\.org|books\.google\.com)\//.test(url)) { afuera.push(url); return imagenAfuera(url); }   // Ronda 7: las portadas
+        if (/^https:\/\/fotos\.ejemplo\.test\//.test(url)) { afuera.push(url); return /a\.jpg$/.test(url) ? new Response(JPG, { headers: { 'Content-Type': 'image/jpeg' } })   // Ronda 8: las fotos de la revista
+          : /enorme\.jpg$/.test(url) ? new Response(Buffer.concat([Buffer.from('ffd8ff', 'hex'), Buffer.alloc(3100000)]), { headers: { 'Content-Type': 'image/jpeg' } })
+          : /no-es\.jpg$/.test(url) ? new Response('<html>' + ' '.repeat(3000), { headers: { 'Content-Type': 'image/jpeg' } }) : new Response('no', { status: 404 }); }
+        enviados.push({ url, cuerpo: o.body }); return new Response(JSON.stringify(respuesta), { headers: { 'Content-Type': 'application/json' } }); } };
+    vm.createContext(ctx); vm.runInContext(src, ctx);
+    const W = ctx.module.exports, L = 'kdl_' + 'ab'.repeat(32), PNG = Buffer.from('89504e470d0a1a0a00', 'hex').toString('base64');
+    const pedir = (h) => W.fetch(new Request('https://kindle-pantalla.prueba.workers.dev/?ancho=758&alto=1024', { headers: Object.assign({ 'X-Kindle-Llave': L, 'X-Kindle-Vista': 'tablero' }, h) }));
+    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84;libros:0,84,96,84', rotar: { tablero: 3, arte: 5 } };
+    const r1 = await pedir({ 'X-Kindle-Horizontal': '1' }), c1 = new URLSearchParams(enviados[0].cuerpo);
+    ok(r1.status === 200 && c1.get('girar') === '0' && c1.get('llave') === L && !String(enviados[0].url).includes('kdl_'), '4 · Worker: X-Kindle-Horizontal: 1 → girar=0 y la llave en el cuerpo del POST al Hub (nunca en la URL)');
+    ok(r1.headers.get('X-Horizontal') === '1' && r1.headers.get('X-Tablero-Zonas') === 'inicio:0,0,96,84;libros:0,84,96,84' && r1.headers.get('X-Rotar-Tablero') === '3', '4 · Worker: devuelve X-Horizontal, X-Tablero-Zonas y los minutos');
+    const r2 = await pedir({}), c2 = new URLSearchParams(enviados[1].cuerpo);
+    ok(c2.get('girar') === '1', '4 · Worker: sin el encabezado pide girar=1 (KUAL sigue igual)');
+    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84;<script>' };
+    const r3 = await pedir({ 'X-Kindle-Horizontal': '1' });
+    ok(r3.headers.get('X-Tablero-Zonas') === null && r2.status === 200, '4 · Worker: unas zonas con otra forma no pasan');
+    const r4 = await W.fetch(new Request('https://kindle-pantalla.prueba.workers.dev/?ancho=758&llave=' + L, { headers: { 'X-Kindle-Horizontal': '1' } }));
+    ok(r4.status === 400, '4 · Worker: la llave en la URL se rechaza (400)');
+    /* POST /libros/clasificar */
+    const LIB = 'https://kindle-pantalla.prueba.workers.dev/libros/clasificar', cuerpo = JSON.stringify({ libros: [{ id: 'a1b2c3d4e5f6', t: 'Dune', a: 'Frank Herbert' }] });
+    respuesta = { ok: true, huella: 'h1', ia: true, listas: [{ nombre: 'Ciencia ficción', ids: ['a1b2c3d4e5f6'] }], filas: [], coleccion: null, otra: 'no pasa' };
+    const n0 = enviados.length;
+    const l1 = await W.fetch(new Request(LIB, { method: 'POST', body: cuerpo, headers: { 'X-Kindle-Llave': L, 'X-Kindle-Forzar': '1', 'Content-Type': 'application/json' } })), j1 = await l1.json(), e1 = new URLSearchParams(enviados[n0].cuerpo);
+    ok(l1.status === 200 && j1.ok && j1.listas[0].nombre === 'Ciencia ficción' && !('otra' in j1) && e1.get('op') === 'libros' && e1.get('libros') === cuerpo && e1.get('forzar') === '1' && e1.get('llave') === L, '4 · Worker: POST /libros/clasificar pasa los libros y la llave al Hub en el cuerpo y devuelve solo listas, filas y colección');
+    const l2 = await W.fetch(new Request(LIB, { headers: { 'X-Kindle-Llave': L } }));
+    const l3 = await W.fetch(new Request(LIB, { method: 'POST', body: cuerpo }));
+    const l4 = await W.fetch(new Request(LIB, { method: 'POST', body: 'x'.repeat(60001), headers: { 'X-Kindle-Llave': L } }));
+    ok(l2.status === 405 && l3.status === 401 && l4.status === 413 && enviados.length === n0 + 1, '4 · Worker: /libros/clasificar solo con POST, con la llave y hasta 60 KB (lo demás ni llega al Hub)');
+    /* Ronda 7 · Portadas oficiales: POST /libros/portadas al Hub y GET /libros/portada/… bajada por el Worker */
+    { const POR = 'https://kindle-pantalla.prueba.workers.dev/libros/portadas', cuerpoP = JSON.stringify({ libros: [{ id: 'a1b2c3d4e5f6', t: 'Enquiridion', a: 'Epicteto', isbn: '' }] });
+      respuesta = { ok: true, portadas: [{ id: 'a1b2c3d4e5f6', img: 'ol:1001' }, { id: 'b1b2c3d4e5f6', img: 'https://otro.host/x.jpg' }, { id: 'c1b2c3d4e5f6', img: '', error: true }, { id: '../x', img: 'ol:1' }], otra: 'no pasa' };
+      const n0 = enviados.length;
+      const p1 = await W.fetch(new Request(POR, { method: 'POST', body: cuerpoP, headers: { 'X-Kindle-Llave': L, 'X-Kindle-Forzar': '1' } })), jp = await p1.json(), ep = new URLSearchParams(enviados[n0].cuerpo);
+      ok(p1.status === 200 && jp.ok && !('otra' in jp) && JSON.stringify(jp.portadas) === JSON.stringify([{ id: 'a1b2c3d4e5f6', img: 'ol:1001' }, { id: 'b1b2c3d4e5f6', img: '' }, { id: 'c1b2c3d4e5f6', img: '', error: true }])
+        && ep.get('op') === 'portadas' && ep.get('libros') === cuerpoP && ep.get('forzar') === '1' && ep.get('llave') === L, '4 · Worker: POST /libros/portadas pasa título, autor e ISBN al Hub y devuelve solo {id, img} con la forma de la lista (una dirección de afuera no pasa)');
+      const p2 = await W.fetch(new Request(POR, { method: 'POST', body: cuerpoP })), p3 = await W.fetch(new Request(POR, { method: 'POST', body: 'x'.repeat(30001), headers: { 'X-Kindle-Llave': L } })), p4 = await W.fetch(new Request(POR, { headers: { 'X-Kindle-Llave': L } }));
+      ok(p2.status === 401 && p3.status === 413 && p4.status === 405 && enviados.length === n0 + 1, '4 · Worker: /libros/portadas solo con POST, con la llave y hasta 30 KB');
+      const IMG = 'https://kindle-pantalla.prueba.workers.dev/libros/portada/';
+      const i1 = await W.fetch(new Request(IMG + 'ol/1001.jpg', { headers: { 'X-Kindle-Llave': L } })), b1 = Buffer.from(await i1.arrayBuffer());
+      ok(i1.status === 200 && i1.headers.get('Content-Type') === 'image/jpeg' && b1.length === JPG.length && afuera[0] === 'https://covers.openlibrary.org/b/id/1001-L.jpg?default=false', '4 · Worker: GET /libros/portada/ol/1001.jpg baja la grande de covers.openlibrary.org (sin «no image») y la sirve tal cual');
+      const i2 = await W.fetch(new Request(IMG + 'gb/AbCdEf123456.jpg', { headers: { 'X-Kindle-Llave': L } }));
+      ok(i2.status === 200 && i2.headers.get('Content-Type') === 'image/jpeg' && afuera.slice(1).length === 2 && afuera.slice(1).every(u => u.startsWith('https://books.google.com/books/')), '4 · Worker: Google Books, primero la grande y si no la de siempre (solo books.google.com)');
+      const na = afuera.length;
+      const i3 = await W.fetch(new Request(IMG + 'ol/1002.jpg', { headers: { 'X-Kindle-Llave': L } }));
+      const i4 = await W.fetch(new Request(IMG + 'ol/1001.jpg'));
+      const i5 = await W.fetch(new Request(IMG + 'ol/abcdefghij.jpg', { headers: { 'X-Kindle-Llave': L } }));
+      const i6 = await W.fetch(new Request(IMG + 'xx/1001.jpg', { headers: { 'X-Kindle-Llave': L } }));
+      ok(i3.status === 404 && i4.status === 401 && i5.status === 404 && i6.status === 404 && afuera.length === na + 1, '4 · Worker: lo que no es JPEG o PNG (o es un píxel) no pasa; sin llave, o con otra forma, ni se baja');
+    }
+    /* POST /accion (Ronda 5) */
+    const ACC = 'https://kindle-pantalla.prueba.workers.dev/accion', n1 = enviados.length;
+    respuesta = { ok: true, texto: 'Mandado: Luz sala.', comando_id: 'no-pasa', frase: 'no pasa' };
+    const ac = await W.fetch(new Request(ACC, { method: 'POST', body: JSON.stringify({ accion: 'casa', z: 'd1e', i: 1, t: 'abcd1234', comando_id: 'abrir_puerta', frase: 'abre la puerta', nombre: 'Puerta' }), headers: { 'X-Kindle-Llave': L } })), jc = await ac.json(), ec = new URLSearchParams(enviados[n1].cuerpo);
+    ok(ac.status === 200 && jc.ok && jc.texto === 'Mandado: Luz sala.' && !('comando_id' in jc) && [...ec.keys()].sort().join() === 'accion,kpant,llave,op,t,z' && ec.get('z') === 'd1e' && ec.get('t') === 'abcd1234', '4 · Worker: /accion de Casa pasa al Hub solo z y t (un número viejo, un id, un nombre o una frase de afuera se tiran)');
+    for (const z of ['d1q', 'b1', 'd123e', 'abrir', 'revisar;x']) await W.fetch(new Request(ACC, { method: 'POST', body: JSON.stringify({ accion: 'casa', z, t: 'abcd1234' }), headers: { 'X-Kindle-Llave': L } }));
+    ok(enviados.slice(n1 + 1).every(e => new URLSearchParams(e.cuerpo).get('z') === ''), '4 · Worker: una zona de Casa que no es «d<n><e|a|m|s|r|z|x>», «revisar» ni «actualizar» llega vacía (el Hub no hace nada)');
+    enviados.splice(n1 + 1);
+    const am = await W.fetch(new Request(ACC, { method: 'POST', body: JSON.stringify({ accion: 'musica', control: 'pausa', dispositivo: 'x' }), headers: { 'X-Kindle-Llave': L } })), em = new URLSearchParams(enviados[n1 + 1].cuerpo);
+    ok(am.status === 200 && [...em.keys()].sort().join() === 'accion,control,kpant,llave,op' && em.get('control') === 'pausa', '4 · Worker: /accion de Música pasa solo el control');
+    const a3 = await W.fetch(new Request(ACC, { method: 'POST', body: JSON.stringify({ accion: 'puerta' }), headers: { 'X-Kindle-Llave': L } }));
+    const a4 = await W.fetch(new Request(ACC, { method: 'POST', body: JSON.stringify({ accion: 'casa', i: 0, t: 'abcd1234' }) }));
+    const a5 = await W.fetch(new Request(ACC, { headers: { 'X-Kindle-Llave': L } }));
+    ok(a3.status === 400 && a4.status === 401 && a5.status === 405 && enviados.length === n1 + 2, '4 · Worker: otra acción, sin llave o sin POST no llega al Hub');
+    /* Arreglos del Kindle (29-nov): el boleto nuevo y «refrescar» pasan; nada más */
+    respuesta = { ok: true, texto: 'Listo: Luz sala.', boleto: 'bcde2345' };
+    const an = await (await W.fetch(new Request(ACC, { method: 'POST', body: JSON.stringify({ accion: 'casa', i: 0, t: 'abcd1234' }), headers: { 'X-Kindle-Llave': L } }))).json();
+    respuesta = { ok: false, estado: 409, refrescar: true, error: 'Actualizando Casa…', boleto: '<script>' };
+    const ar = await W.fetch(new Request(ACC, { method: 'POST', body: JSON.stringify({ accion: 'casa', i: 0, t: 'abcd1234' }), headers: { 'X-Kindle-Llave': L } })), jr = await ar.json();
+    ok(an.boleto === 'bcde2345' && an.texto === 'Listo: Luz sala.' && ar.status === 409 && jr.refrescar === true && jr.error === 'Actualizando Casa…' && !('boleto' in jr), '4 · Worker: /accion devuelve el boleto nuevo (8 hexadecimales) y «refrescar»; un boleto mal formado no pasa');
+    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84;casa:0,252,96,84;p0:112,12,160,94;d0e:112,120,440,300', boleto: 'abcd1234', firmas: 'a1b2c3,d4e5f6', revisar: true };
+    const rv = await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'casa', 'X-Kindle-Casa': 'p1' }), ev = new URLSearchParams(enviados[enviados.length - 1].cuerpo);
+    ok(rv.headers.get('X-Boleto') === 'abcd1234' && rv.headers.get('X-Tablero-Zonas').endsWith(';d0e:112,120,440,300') && rv.headers.get('X-Casa-Firmas') === 'a1b2c3,d4e5f6' && rv.headers.get('X-Casa-Revisar') === '1' && ev.get('vista') === 'casa' && ev.get('nav') === 'p1', '4 · Worker: la vista casa trae sus zonas (p0…, d0e…), X-Boleto, X-Casa-Firmas y X-Casa-Revisar, y pasa la pestaña tocada (X-Kindle-Casa → nav)');
+    await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'casa', 'X-Kindle-Casa': 'd0e' }); const ev2 = new URLSearchParams(enviados[enviados.length - 1].cuerpo);
+    await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'musica', 'X-Kindle-Casa': 'vista' }); const ev3 = new URLSearchParams(enviados[enviados.length - 1].cuerpo);
+    ok(ev2.get('nav') === '' && ev3.get('nav') === '', '4 · Worker: X-Kindle-Casa solo lleva pestaña, vista o página, y solo en Casa (un control de la casa nunca va por ahí)');
+    respuesta = Object.assign({}, respuesta, { firmas: 'a1b2c3;<x>' });
+    ok(!(await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'casa' })).headers.has('X-Casa-Firmas'), '4 · Worker: unas huellas mal formadas no pasan');
+    await pedir({ 'X-Kindle-Vista': 'puerta' });
+    ok(new URLSearchParams(enviados[enviados.length - 1].cuerpo).get('vista') === '', '4 · Worker: una vista fuera de la lista no llega al Hub');
+    /* Ronda 7 · la Lectura: el tema y la página (X-Kindle-Lectura → nav) y GET /lectura.epub */
+    {
+    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84;t0:112,228,440,124', lectura: '20261128060000' };
+    const lv = await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'lectura', 'X-Kindle-Lectura': 't0p2' }), elv = new URLSearchParams(enviados[enviados.length - 1].cuerpo);
+    await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'lectura', 'X-Kindle-Lectura': 'd0e' }); const elv2 = new URLSearchParams(enviados[enviados.length - 1].cuerpo);
+    await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'casa', 'X-Kindle-Lectura': 't0' }); const elv3 = new URLSearchParams(enviados[enviados.length - 1].cuerpo);
+    ok(elv.get('nav') === 't0p2' && elv2.get('nav') === '' && elv3.get('nav') === '' && lv.headers.get('X-Lectura-Version') === '20261128060000', '4 · Worker: X-Kindle-Lectura (solo t<n> o t<n>p<m>, solo en la vista lectura) → nav; de vuelta X-Lectura-Version');
+    const EPUB = 'https://kindle-pantalla.prueba.workers.dev/lectura.epub', zip = Buffer.concat([Buffer.from('504b0304', 'hex'), Buffer.from('resto del libro')]).toString('base64');
+    const n2 = enviados.length;
+    respuesta = { ok: true, version: '20261128060000', fecha: '28-nov-2026', epub: zip };
+    const e1 = await W.fetch(new Request(EPUB, { headers: { 'X-Kindle-Llave': L, 'X-Lectura-Tengo': '20261121060000' } })), c1e = new URLSearchParams(enviados[n2].cuerpo), b1 = Buffer.from(await e1.arrayBuffer());
+    ok(e1.status === 200 && e1.headers.get('Content-Type') === 'application/epub+zip' && e1.headers.get('X-Lectura-Version') === '20261128060000' && e1.headers.get('X-Lectura-Fecha') === '28-nov-2026' && b1.slice(0, 4).toString('hex') === '504b0304'
+      && c1e.get('op') === 'lectura' && c1e.get('llave') === L && c1e.get('tengo') === '20261121060000' && !String(enviados[n2].url).includes('kdl_'), '4 · Worker: GET /lectura.epub pasa la llave y la versión que tiene el Kindle al Hub en el cuerpo y devuelve el EPUB (application/epub+zip) con su versión y fecha');
+    respuesta = { ok: true, version: '20261128060000', fecha: '28-nov-2026', igual: true };
+    const e2 = await W.fetch(new Request(EPUB, { headers: { 'X-Kindle-Llave': L, 'X-Lectura-Tengo': '20261128060000' } }));
+    respuesta = { ok: true, version: '' };
+    const e3 = await W.fetch(new Request(EPUB, { headers: { 'X-Kindle-Llave': L, 'X-Lectura-Tengo': '../x' } })), c3e = new URLSearchParams(enviados[enviados.length - 1].cuerpo);
+    respuesta = { ok: true, version: '20261128060000', fecha: '<x>', epub: Buffer.from('<html>').toString('base64') };
+    const e4 = await W.fetch(new Request(EPUB, { headers: { 'X-Kindle-Llave': L } }));
+    const n3 = enviados.length, e5 = await W.fetch(new Request(EPUB));
+    ok(e2.status === 304 && e3.status === 204 && c3e.get('tengo') === '' && e4.status === 502 && e5.status === 401 && enviados.length === n3, '4 · Worker: /lectura.epub → 304 si ya la tiene, 204 si no hay ninguna, 502 si lo del Hub no es un zip, 401 sin llave (sin llamar al Hub)');
+    /* Ronda 8 · Revista: nav nuevos, los huecos de las fotos y GET /lectura/foto/… */
+    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84', lectura: '20261128060000', fotos: '20261128060000.0.1:136,102,840,198;20261121060000.0.0:128,656,64,84' };
+    const navs = [];
+    for (const n of ['e47', 'e47t2k3', 't0k1', 'a2', 'q0_renta_corta', 'q0_Renta', 'q0_' + 'a'.repeat(41), 'e', 't0p1;x', 't0k1c0', 'e47t2k3c12', 't0c1', 't0p1c0']) { await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'lectura', 'X-Kindle-Lectura': n }); navs.push(new URLSearchParams(enviados[enviados.length - 1].cuerpo).get('nav')); }
+    const rf = await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'lectura' });
+    ok(navs.join() === 'e47,e47t2k3,t0k1,a2,q0_renta_corta,,,,,t0k1c0,e47t2k3c12,,' && rf.headers.get('X-Lectura-Fotos') === respuesta.fotos, '4 · Worker (Revista): X-Kindle-Lectura acepta edición, pieza, texto completo (t<n>k<m>c<p>), archivo y búsqueda (solo a-z, 0-9 y _, hasta 40); de vuelta X-Lectura-Fotos');
+    respuesta = Object.assign({}, respuesta, { fotos: '20261128060000.0.1:136,102,840,198;https://x' });
+    ok(!(await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'lectura' })).headers.has('X-Lectura-Fotos'), '4 · Worker: unos huecos mal formados no pasan');
+    const FOTO = 'https://kindle-pantalla.prueba.workers.dev/lectura/foto/', na0 = afuera.length, nf = enviados.length;
+    respuesta = { ok: true, url: 'https://fotos.ejemplo.test/a.jpg' };
+    const f1 = await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg', { headers: { 'X-Kindle-Llave': L } })), ef = new URLSearchParams(enviados[nf].cuerpo), bf = Buffer.from(await f1.arrayBuffer());
+    ok(f1.status === 200 && f1.headers.get('Content-Type') === 'image/jpeg' && bf.length === JPG.length && ef.get('op') === 'lectura_foto' && ef.get('tengo') === '20261128060000' && ef.get('t') === '0' && ef.get('i') === '1' && ef.get('llave') === L && afuera[na0] === 'https://fotos.ejemplo.test/a.jpg',
+      '4 · Worker: GET /lectura/foto/<versión>/<tema>/<pieza>.jpg le pide la dirección al Hub (op «lectura_foto», con la llave) y baja la foto él');
+    const malas = [];
+    for (const u of ['http://127.0.0.1/x.jpg', 'https://user:pw@fotos.ejemplo.test/a.jpg', 'https://localhost/a.jpg', 'file:///etc/passwd', 'https://fotos.ejemplo.test:8080/a.jpg']) { respuesta = { ok: true, url: u }; malas.push((await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg', { headers: { 'X-Kindle-Llave': L } }))).status); }
+    respuesta = { ok: true, url: 'https://fotos.ejemplo.test/enorme.jpg' }; const f2 = await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg', { headers: { 'X-Kindle-Llave': L } }));
+    respuesta = { ok: true, url: 'https://fotos.ejemplo.test/no-es.jpg' }; const f3 = await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg', { headers: { 'X-Kindle-Llave': L } }));
+    respuesta = { ok: false, estado: 404, error: 'Esa foto no existe.' }; const f4 = await W.fetch(new Request(FOTO + '20261128060000/0/9.jpg', { headers: { 'X-Kindle-Llave': L } }));
+    respuesta = { ok: true, url: 'https://fotos.ejemplo.test/a.jpg' };
+    const nf2 = enviados.length, f5 = await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg')), f6 = await W.fetch(new Request(FOTO + '../x/0/1.jpg', { headers: { 'X-Kindle-Llave': L } })), f7 = await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg?url=https://otro.test/x.jpg', { headers: { 'X-Kindle-Llave': L } }));
+    ok(malas.every(x => x === 404) && f2.status === 404 && f3.status === 404 && f4.status === 404 && f5.status === 401 && f6.status === 404 && afuera.slice(na0).every(u => u.startsWith('https://fotos.ejemplo.test/')) && !afuera.some(u => /otro\.test/.test(u)) && f7.status === 200 && enviados.length === nf2 + 1,
+      '4 · Worker: no es un proxy abierto: solo la dirección que da el Hub, http(s) sin usuario, IP, localhost ni otro puerto; solo JPEG o PNG de hasta 3 MB; sin llave 401 (sin llamar al Hub) y lo que el Kindle ponga en la URL no cuenta');
+    }
+  }
+
+  /* 5 · El libro instalador */
+  const base = path.join(KO, 'instalar-koreader-spacio.sh');
+  let arm = 0; try { cp.execFileSync(process.execPath, [path.join(KO, 'armar-instalador-koreader.js'), '--revisar'], { stdio: 'pipe' }); } catch (e) { arm = 1; }
+  ok(!arm, '5 · instalar-koreader-spacio.sh está al día (si no: node kindle/koreader/armar-instalador-koreader.js)');
+  const ins = fs.existsSync(base) ? leer(base) : '';
+  let sx = ''; try { cp.execFileSync('sh', ['-n', base], { stdio: 'pipe' }); } catch (e) { sx = String(e.stderr || e.message).trim(); }
+  ok(!sx && /^# Name: Instalar Tablero en KOReader$/m.test(ins) && !/kdl_[a-f0-9]{64}/.test(ins), '5 · es un libro («# Name: Instalar Tablero en KOReader»), shell válido y sin llaves' + (sx ? ': ' + sx : ''));
+  const shSolo = ins.replace(/<<'FIN_TABLERO_KOREADER'\n[\s\S]*?\nFIN_TABLERO_KOREADER\n/g, '\n');   // sin el Lua de adentro
+  ok(!/\bbash\b|\[\[|<<<|\bdeclare\b/.test(shSolo), '5 · sin cosas de bash (el Kindle tiene el sh de busybox)');
+  const shIns = shSolo.replace(/<<'FIN_(TABLERO|MENU|PANTALLA)_SPACIO'\n[\s\S]*?\nFIN_(TABLERO|MENU|PANTALLA)_SPACIO\n/g, '\n');
+  /* 29-nov, actualización automática: el libro lleva también pantalla.sh (todo el paquete de su versión) y escribe ota.estado; pantalla.conf nunca. */
+  ok(!/pantalla\.conf"? *>|mntroot/.test(shIns) && /mv "\$EXT\/bin\/pantalla\.sh\.nuevo" "\$EXT\/bin\/pantalla\.sh"/.test(shIns) && /> "\$EXT\/config\/ota\.estado"/.test(shIns) && /echo 1 > "\$EXT\/config\/koreader\.auto"/.test(shIns) && /SILENCIO=1 "\$EXT\/bin\/tablero\.sh" arranque_si/.test(shIns) && /SILENCIO=1 "\$EXT\/bin\/tablero\.sh" encender/.test(shIns),
+    '5 · deja KOReader como pantalla por defecto (koreader.auto, arranque al prender y el vigilante nuevo, sin escribir encima), pone pantalla.sh y la versión de la actualización automática, y no toca pantalla.conf');
+  const tsh = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'));
+  ok(ins.indexOf(tsh.replace(/\n$/, '')) >= 0 && ins.indexOf(leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'menu.json')).replace(/\n$/, '')) >= 0, '5 · lleva el tablero.sh y el menú de KUAL de hoy, tal cual');
+  { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-ins-'));
+    fs.mkdirSync(path.join(tmp, 'koreader', 'plugins', 'tablero.koplugin'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'koreader', 'plugins', 'tablero.koplugin', 'viejo.lua'), 'viejo');
+    const copia = ins.replace(/^OUT=\/mnt\/us\//m, 'OUT=' + tmp + '/').replace(/^KO=\/mnt\/us\//m, 'KO=' + tmp + '/').replace(/^EXT=\/mnt\/us\//m, 'EXT=' + tmp + '/');
+    fs.writeFileSync(path.join(tmp, 'i.sh'), copia);
+    let out = ''; try { out = cp.execFileSync('sh', [path.join(tmp, 'i.sh')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { out = String(e.stdout || e.message); }
+    const dest = path.join(tmp, 'koreader', 'plugins', 'tablero.koplugin'), puestos = fs.existsSync(dest) ? fs.readdirSync(dest).sort() : [];
+    const iguales = puestos.join() === luas.join() && luas.every(f => leer(path.join(dest, f)) === fuente[f]);
+    ok(iguales && /LISTO/.test(out) && /Falta la llave/.test(out), '5 · corrido en una carpeta de mentira: instala exactamente el complemento (sin restos de la versión vieja) y avisa si falta la llave');
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  /* Juan, 29-nov: al abrir un libro no debe salir el aviso técnico «Abriendo archivo '…'» (seamless = true). */
+  { const m = leer(path.join(PLUG, 'main.lua')); ok(/ReaderUI:showReader\(ruta, nil, true\)/.test(m) && !/ReaderUI:showReader\(ruta\)/.test(m), 'los libros se abren sin el aviso «Abriendo archivo…» (seamless)'); }
+  process.exit(fallo);
+})().catch(e => { console.log('::error::' + (e.stack || e)); process.exit(1); });

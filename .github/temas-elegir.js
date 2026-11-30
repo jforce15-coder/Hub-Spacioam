@@ -6,7 +6,8 @@
       TEMAS_V2 renombra los temas y microproyectos viejos con la misma función y no se repite;
    2. el 16-nov: con «Cupos de Google» y «Estoy probando el modo» activos, «¿Cómo va «Cupos Google»?» va a su tema sin
       preguntar y sin llamar a Jev (por el nombre citado, el del microproyecto o el del anillo);
-   3. con duda, Alma elige: solo pregunta con dos nombres legibles y distintos; una consulta pura no se pega a otro tema;
+   3. con duda, Alma elige y nunca pregunta (28-nov-2026): un pedido sin apartamento va a un tema nuevo; una consulta pura
+      no se pega a otro tema;
    4. «quiero hablar con Claudio» no cae en el tema de la huésped que espera el sí de un envío (sin Jev y con Jev dudoso);
       un acuse corto («sí», «por WhatsApp») sí va ahí;
    5. la secuencia: pregunta de canal → «sí» que se termina en segundo plano → «pásame con Claudio»: el hilo dice que ya salió,
@@ -91,7 +92,7 @@ function caja(o) {
   casos.forEach(([a, b]) => ok(X.temaTitulo_(a) === b, '1 · «' + a + '» → «' + X.temaTitulo_(a) + '»'));
   ok(X.microNombre_('Juan pregunta cómo estamos con los cupos de Google') === 'Cupos de Google' && X.microNombre_('') === 'Pedido para Claudio', '1 · el microproyecto usa la misma limpieza');
   ok(!X.temaLegible_('Juan pregunta cómo estamos con') && !X.temaLegible_('Pedido') && !X.temaLegible_('Cupos') && X.temaLegible_('Cupos de Google') && X.temaLegible_('Estoy probando el modo'), '1 · legible: 2 palabras o más, sin conector al final ni «Juan pregunta…»');
-  ok(X.temaLegible_('Narama 623') && !X.temaSePuedePreguntar_([{ apartamento: 'Ignacio 1102, Ignacio 1104, Mónaco B2' }, { apartamento: 'Narama 623' }]) && X.temaSePuedePreguntar_([{ apartamento: 'Narama 633' }, { apartamento: 'Monaco D4' }]), '1 · un nombre que ya es una lista no se usa para preguntar «¿A o B?» (16-nov: la pregunta salió con cuatro opciones); con dos nombres simples sí');
+  ok(X.temaLegible_('Narama 623') && typeof X.temaSePuedePreguntar_ === 'undefined' && typeof X.temaPregunta_ === 'undefined', '1 · ya no hay forma de armar «¿Esto es para A o para B?» (16-nov salió con cuatro opciones; 28-nov Juan pidió que Alma clasifique sola)');
   ok(X.temaTitulo_('Juan pregunta cómo estamos con') === 'Pedido', '1 · sin nada que nombrar queda «Pedido» (y TEMAS_V2 busca otro origen)');
 }
 { const c = caja(), X = c.X;
@@ -134,7 +135,7 @@ function caja(o) {
     ok(!r.pregunta && r.sel.id === 'tm69', '2 · y el del microproyecto'); }
   { const c = armar([{ choice: cu => pref(cu, 'probando'), confianza: 0.55 }], true);
     const r = c.turno('Y eso, súbelo cuando puedas al otro lado', 'Listo.');
-    ok(!r.pregunta && r.sel.id === 'tm70' && r.sel.por === 'jev', '2 · con duda y un nombre que no se lee («Juan pregunta cómo estamos con») no pregunta: va con lo que eligió Jev'); }
+    ok(!r.pregunta && r.sel.nuevo && r.sel.por === 'nuevo', '2 · un pedido con Jev dudoso no pregunta ni se pega a lo que Jev apenas sugirió: tema nuevo (Juan, 28-nov-2026; ' + (r.pregunta || r.sel.por) + ')'); }
 }
 
 /* 3 · Con duda, Alma elige. */
@@ -146,8 +147,8 @@ function caja(o) {
     return c;
   };
   { const c = armar([{ choice: cu => pref(cu, 'Narama'), confianza: 0.55 }]);
-    const r = c.turno('dile que sí, que puede ir el martes', 'NO');
-    ok(r.pregunta === '¿Esto es para el socio de Narama 633 o para el huésped de Monaco D4?', '3 · dos nombres legibles y distintos: sí pregunta («' + r.pregunta + '»)'); }
+    const r = c.turno('dile que sí, que puede ir el martes', 'Listo, ¿se lo digo por WhatsApp?');
+    ok(!r.pregunta && r.sel.por === 'nuevo' && r.tema && r.tema !== 'tma' && r.tema !== 'tmb', '3 · Jev duda entre dos temas: un pedido sin apartamento va a un tema nuevo, sin preguntar (Juan, 28-nov-2026; ' + (r.pregunta || r.sel.por) + ')'); }
   { const c = armar([{ choice: cu => pref(cu, 'Narama'), confianza: 0.5 }]);
     const r = c.turno('¿Quién llega hoy a los apartamentos?', 'Llegan dos.');
     ok(!r.pregunta && !r.sel.id && !r.tema, '3 · una consulta pura con duda: sin tema y sin preguntar'); }
@@ -172,7 +173,7 @@ function caja(o) {
     ok(r.sel.id !== h, '4 · con Jev dudoso (60 %) por la huésped: tampoco'); }
   { const { c, h } = armar();
     const r = c.turno('por WhatsApp', 'Listo, se lo mandé por WhatsApp.');
-    ok(r.sel.id === h && r.sel.por === 'reciente', '4 · un acuse corto («por WhatsApp») sí va a ese tema'); }
+    ok(r.sel.id === h && r.sel.por === 'acuse', '4 · un acuse corto («por WhatsApp») sí va a ese tema'); }
   { const { c, h } = armar();
     ok(c.turno('sí', 'Listo.').sel.id === h, '4 · «sí» también'); }
 }

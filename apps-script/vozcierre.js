@@ -80,7 +80,7 @@ function vozCierreEncolar_(adm, s, r, almaF) {
     var corta = function (v, n) { return v == null ? '' : String(v).slice(0, n); };
     var x = { email: adm.email, yo: s.yoF && s.yoF.id || '', alma: almaF && almaF.id || '', pedido: corta(s.pedido, 2500), t: Date.now(),
       r: { respuesta: corta(r.respuesta, 2500), esfera: r.esfera || '', subcategoria: r.subcategoria || '', micro: r.micro || '', nivel: r.nivel || '',
-        noPudo: r.noPudo || [], tema: r.tema || null, temaPregunta: !!r.temaPregunta,
+        noPudo: r.noPudo || [], tema: r.tema || null,
         hechas: (r.hechas || []).slice(0, 12).map(function (h) { return { tipo: h && h.tipo || '', resumen: corta(h && h.resumen, 200), error: h && h.error ? corta(h.error, 200) : '', tel: h && h.tel || '', nombre: corta(h && h.nombre, 80), propiedad: corta(h && h.propiedad, 80) }; }) },
       tema: typeof TEMA_ACT_ !== 'undefined' ? TEMA_ACT_ : null };
     PropertiesService.getScriptProperties().setProperty(VOZ_CIERRE_PREF_ + x.t + '_' + Math.floor(Math.random() * 1e6), JSON.stringify(x));

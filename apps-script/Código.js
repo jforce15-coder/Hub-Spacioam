@@ -121,6 +121,7 @@ function doPost(e) {
   PETICION_T0_ = Date.now();   // el plazo del Modo calle cuenta desde aquí (calle.js)
   try {
     const __kdl = typeof kindleFormulario_ === 'function' && kindleFormulario_(e); if (__kdl) return __kdl;   // Kindle: la llave en el cuerpo, nunca en la URL (kindle.js)
+    const __kp = typeof kindlePantallaPost_ === 'function' && kindlePantallaPost_(e); if (__kp) return __kp;   // Kindle dormido (kindlepantalla.js)
     const props = PropertiesService.getScriptProperties();
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const __mud = typeof trasladoEntregar_ === 'function' && trasladoEntregar_(body); if (__mud) return __mud;   // traslado a Workspace: entrega las Propiedades solo a alma@ (traslado.js)
@@ -1066,6 +1067,15 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
     const ultEq = hilo.filter(m => m.tipo !== 'guest' && !m.auto).map(m => m.created).pop() || '';
     if (au.ts && au.ts > ultEq) ctx.equipoActivo = false;
   }
+  /* 28-nov-2026 (pc1795919901891): Juan le contestó al huésped a las 19:50 y lo que el huésped escribió
+     a las 19:53 («¿Verdad?») quedó en «silencio» para siempre: la ventana del equipo (MIN_EQUIPO_ACTIVO) terminó a las
+     20:20 y nadie volvió a mirarlo; esperó 44 min hasta que Juan contestó a mano. MIN_EQUIPO_ACTIVO dice que Alma
+     «reactiva sus respuestas» al terminar la ventana: ahora el turno espera a que termine y se revisa otra vez. Si el
+     equipo ya contestó, queda «omitido» (turnoPendiente_); si no, Alma lo atiende como cualquier turno. */
+  if (ctx.equipoActivo && Number(ctx.equipoActivo) > Date.now()) {
+    paso_(pKey, 'El equipo está gestionando · lo reviso de nuevo cuando termine su ventana');
+    return set_(sh, lider, { proximo: new Date(Number(ctx.equipoActivo) + 60000).toISOString(), nota: 'equipo gestionando: reviso de nuevo al terminar su ventana' });
+  }
   if (ctx.equipoActivo) {
     ctx.nivel = 'SILENCIO'; ctx.razon = 'el equipo respondió hace menos de ' + cfg_('MIN_EQUIPO_ACTIVO') + ' min y está gestionando';
     marcarTodos('silencio', 'equipo gestionando');
@@ -1106,6 +1116,15 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   ctx.nivel = cls.nivel; ctx.razon = cls.razon; ctx.acceso = !!cls.acceso;
   if (cls.nivel !== 'SILENCIO' && cls.nivel !== 'ROJO') avance(cls.nivel + ' · ' + String(cls.razon || '').slice(0, 160) + ' · redactando la respuesta');
   ctx.escalar = !!cls.escalar; ctx.motivoEscalar = cls.motivoEscalar || '';
+  /* Pide la dirección o no encuentra el edificio y la ficha de Hola la tiene: Alma la da sola, con Google Maps y Waze, sin
+     pasarla al equipo (Juan, 28-nov-2026; direccion.js). Solo si no hay además otro problema urgente. */
+  const dirH = direccionHuesped_(ctx);
+  if (dirH) {
+    if (ctx.nivel !== 'VERDE') ctx.razon = 'pide la dirección y la ficha la tiene (el clasificador dijo ' + ctx.nivel + ': ' + String(ctx.razon || '').slice(0, 120) + ')';
+    ctx.nivel = 'VERDE'; ctx.acceso = false; ctx.escalar = false; ctx.motivoEscalar = ''; ctx.direccion = dirH;
+    ctx.instrucciones = (ctx.instrucciones || '') + dirH.instruccion;
+    paso_(pKey, 'Pide la dirección · la tomo de la ficha de Hola, con Google Maps y Waze');
+  }
   /* Despedida: regla fija. Aunque el clasificador lo vea como acuse, ALMA se despide. */
   try { ctx.despedida = despedida_(ctx, hilo); } catch (e) { ctx.despedida = false; }
   if (ctx.despedida) {
@@ -1130,6 +1149,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
 
   paso_(pKey, 'Redactando la respuesta con la ficha y el historial');
   let red = redactarVerificado_(ctx);
+  if (ctx.direccion) red = direccionRespuesta_(ctx, red);   // la dirección sale siempre, aunque el borrador falle (direccion.js)
   if (red && red.texto && !red.silencio) paso_(pKey, red.ok ? 'Revisé la respuesta: datos, tono y reglas en orden' : 'Control de calidad: ' + String(red.problema || 'revisar').slice(0, 140));
   if (red && red.texto && !red.silencio) avance('Respuesta lista · ' + ctx.nivel + ' · ' + String(red.texto).replace(/\s+/g, ' ').slice(0, 220));
   if (red.silencio && ctx.despedida) {
@@ -1143,6 +1163,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   }
   if (red.ok && red.texto) { try { red.texto = escrituraClara_(red.texto, { canal: 'huesped' }); } catch (e) { console.error('escrituraClara_ huésped: ' + e); } }   // ya pasó el control de calidad; conserva datos o sale el original (escrituraclara.js)
   if (red.texto) { try { red.texto = respuestaFija_(ctx, red.texto); } catch (e) { console.error('respuestaFija_: ' + e); } }   // disculpa por la demora, piso y precio que falten, con frase fija (respuestafija.js)
+  if (ctx.direccion) red.texto = direccionAsegurar_(red.texto, ctx.direccion, ctx.idioma);   // también tras los retoques de arriba
   const borrador = red.texto;
   if (!borrador) return reintentar_(sh, lider, 'redactor sin respuesta');
   if (red.problema) ctx.razon += ' · QA: ' + red.problema;
@@ -1562,11 +1583,13 @@ function contextoHosp_(resId, hilo, modo) {
 }
 
 /* ¿Una persona del equipo (no ALMA, no un automático) escribió hace poco? Entonces está gestionando. */
+/* ¿Alguien del equipo escribió hace menos de MIN_EQUIPO_ACTIVO min? Devuelve cuándo termina esa ventana (ms) o 0. */
 function equipoActivo_(hilo, codigo) {
   const mios = textosAlma_(codigo);
   const equipo = hilo.filter(m => m.tipo !== 'guest' && !m.auto && !m.alma && !esContencion_(m.texto) && mios.indexOf(String(m.texto).trim()) === -1);
-  if (!equipo.length) return false;
-  return Date.now() - new Date(equipo[equipo.length - 1].created).getTime() < cfg_('MIN_EQUIPO_ACTIVO') * 60000;
+  if (!equipo.length) return 0;
+  const hasta = new Date(equipo[equipo.length - 1].created).getTime() + cfg_('MIN_EQUIPO_ACTIVO') * 60000;
+  return hasta > Date.now() ? hasta : 0;
 }
 function textosAlma_(codigo) {
   if (!codigo) return [];
@@ -1714,12 +1737,11 @@ function buscarReserva_(codigo) {
   return leerTabla_(CFG.TAB_RESERVAS).find(x => s_(x.code) === codigo) || {};
 }
 
-// Arma la ficha de la propiedad desde PropiedadesInfo (hoja del webapp).
-// Estructura real: std.{es,en} = textos de llegada; campos sueltos = WiFi, piso, unidad, cerradura;
-// fila __manual__ = manuales con "assign" por propiedad (solo se incluyen los asignados a ESTA propiedad).
-function infoPropiedad_(nombre, idioma) {
+/* La fila de PropiedadesInfo de una propiedad, ya leída: { fila, j, filas }. La usan la ficha del redactor y la dirección
+   del huésped (direccion.js): una sola manera de encontrar la ficha. */
+function fichaJson_(nombre, filas) {
   const norm = t => String(t || '').toLowerCase().replace(/[\s\-–_]/g, '');
-  const filas = leerTabla_(CFG.TAB_PROPIEDADES);
+  filas = filas || leerTabla_(CFG.TAB_PROPIEDADES);
   const parse = f => { try { return JSON.parse(String(f.info_json || '{}')); } catch (e) { return null; } };
   let fila = nombre ? filas.find(f => norm(f.property_name) === norm(nombre)) : null;
   if (!fila && nombre) {   // "Z10 · Ignacio · Apto 1004" ↔ "Z10 - Ignacio - 1004"
@@ -1734,7 +1756,15 @@ function infoPropiedad_(nombre, idioma) {
     });
     fila = mejor;
   }
-  const j = fila ? parse(fila) : null;
+  return { fila: fila || null, j: fila ? parse(fila) : null, filas: filas };
+}
+// Arma la ficha de la propiedad desde PropiedadesInfo (hoja del webapp).
+// Estructura real: std.{es,en} = textos de llegada; campos sueltos = WiFi, piso, unidad, cerradura;
+// fila __manual__ = manuales con "assign" por propiedad (solo se incluyen los asignados a ESTA propiedad).
+function infoPropiedad_(nombre, idioma) {
+  const norm = t => String(t || '').toLowerCase().replace(/[\s\-–_]/g, '');
+  const parse = f => { try { return JSON.parse(String(f.info_json || '{}')); } catch (e) { return null; } };
+  const fj = fichaJson_(nombre), filas = fj.filas, j = fj.j;
   if (!j) return '(SIN INFO DE PROPIEDAD para: ' + (nombre || 'desconocida') + '. No des datos de llegada, WiFi ni parqueo: di que lo confirmas con el equipo.)';
 
   const lang = String(idioma || '').slice(0, 2) === 'en' && j.std && j.std.en ? 'en' : 'es';
@@ -1743,6 +1773,11 @@ function infoPropiedad_(nombre, idioma) {
   const add = (k, v) => { v = Array.isArray(v) ? v.filter(Boolean) : String(v || '').trim(); if (v && v.length) L.push(Array.isArray(v) ? k + ':\n' + v.map(x => '· ' + x).join('\n') : k + ': ' + v); };
 
   add('Dirección y edificio', t.arrivalIntro);
+  /* La dirección exacta y los enlaces del mapa que Hola le muestra al huésped (Juan, 28-nov-2026): son lo que se le da si
+     pide la dirección o no encuentra el edificio (direccion.js). */
+  add('Dirección exacta (para el mapa)', String(j.address || '').replace(/\s+/g, ' ').trim());
+  add('Google Maps', j.maps);
+  add('Waze', j.waze);
   add('Cómo llegar (pasos)', t.arrivalSteps && t.arrivalSteps.length ? t.arrivalSteps : j.arrival);
   add('Piso', j.floor);
   add('Apartamento / unidad', j.unit);
@@ -1765,7 +1800,7 @@ function infoPropiedad_(nombre, idioma) {
     });
   }
   /* Todo lo demás que traiga la ficha (para no depender del anuncio). Los códigos de la puerta no se exponen aquí. */
-  const usados = /^(std|arrival|floor|unit|propType|wifi|parkNote|parking|parkingNote|parkSpot|parkingSpot|parkNum|lock|smartBrand)/;
+  const usados = /^(std|arrival|address|maps|waze|floor|unit|propType|wifi|parkNote|parking|parkingNote|parkSpot|parkingSpot|parkNum|lock|smartBrand)/;
   const extra = aplanar_(Object.keys(j).filter(k => !usados.test(k)).reduce((o, k) => (o[k] = j[k], o), {}))
     .filter(x => !/^(lock|door|puerta|smart|apt|unit)\w*(code|codigo|pin)\b|^pin\b/i.test(x)).slice(0, 40);
   if (extra.length) L.push('Otros datos de la ficha:\n' + extra.map(x => '· ' + x).join('\n'));
@@ -2395,7 +2430,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   hubRedactar_: 'Hub · redactar y mejorar', mejoraSinContexto_: 'Hub · redactar y mejorar', hubAjustarBorrador_: 'Hub · ajustar borrador', hubProponerMejora_: 'Mejoras · propuesta', hubMejoraVerificar_: 'Mejoras · verificar',
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
-  viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen',
+  viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen',
   ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
@@ -3374,6 +3409,7 @@ function aprender() {
   try { paraClaudeReintentar_(); } catch (e) { console.error('paraClaudeReintentar_: ' + e); }
   /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
   try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
+  try { casaVidaSiToca_(); } catch (e) { console.error('casaVidaSiToca_: ' + e); }   // Casa: la llave de la casa, los lunes (casa.js, #1132)
   /* Todo lo de aquí es de fondo y se pausa con el cupo en 60 % o más, salvo el agente de Operaciones (rutas y limpiezas: CUPO_NUNCA_). */
   if (!cupoPermite_('fondo')) {
     try { agentesLatido_(['operaciones']); } catch (e) { console.error('agentesLatido_ operaciones: ' + e); }
@@ -3387,6 +3423,7 @@ function aprender() {
   try { cerebroPruebaSiToca_(); } catch (e) { console.error('cerebroPruebaSiToca_: ' + e); }
   try { gastoAhorroRevisar_(); } catch (e) { console.error('gastoAhorroRevisar_: ' + e); }   // ahorro 80/20: lo que pasó la compuerta se aplica solo; lo peor se descarta (gasto.js, Juan 21-nov-2026)
   try { gastoParetoSiToca_(); } catch (e) { console.error('gastoParetoSiToca_: ' + e); }   // equipo de ahorro Pareto 80/20: cada lunes desde las 9 (gasto.js)   // la prueba del cerebro: cada lunes desde las 7 (cerebro_prueba.js)
+  try { lecturaAsegurarActivador_(); lecturaSiToca_(); } catch (e) { console.error('lectura: ' + e); }   // Lectura de la semana: el activador del sábado 7:00 de Madrid y, si no corrió, el envío del fin de semana (lectura.js)
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
@@ -3605,6 +3642,17 @@ function hubApi_(body) {
       case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // paso 2: { codigo, nombre, otro_navegador } → el Kindle que muestra ese código lee con su llave del dispositivo
       case 'kindlePantallas': return json_(kindlePantallasApi_(ses, body));                 // { id, pantallas } → qué pantallas ve ese Kindle (por defecto todas)
       case 'kindleRevocar': return json_(kindleRevocarApi_(ses, body));                     // { id } → ese Kindle deja de leer desde ya
+      case 'kindlePantallaLista': return json_(kindlePantallaListaApi_(ses));               // Ajustes → Kindle → Pantalla de bloqueo: las llaves de pantalla, su modo y «Nuestro ritmo» (kindlepantalla.js)
+      case 'kindlePantallaCrear': return json_(kindlePantallaCrearApi_(ses, body));         // { nombre } → una llave nueva, se ve UNA vez (el Hub guarda su huella)
+      case 'kindlePantallaModo': return json_(kindlePantallaModoApi_(ses, body));           // { id, modo } → Mosaico, Familia, Solo fecha, Portada del libro o Apagado
+      case 'kindlePantallaRevocar': return json_(kindlePantallaRevocarApi_(ses, body));     // { id } → esa pantalla ya no recibe imagen
+      case 'kindlePantallaRitmo': return json_(kindlePantallaRitmoApi_(ses, body));         // { calendario } → el id de «Nuestro ritmo» compartido en modo lectura
+      case 'kindlePantallaMuestra': return json_(kindlePantallaMuestraApi_(ses, body));     // { modo } → cómo se ve (PNG en base64)
+      case 'casaLista': return json_(casaListaApi_(ses));                                   // Ajustes → Casa: los comandos, el puente y el registro, solo el principal con sesión (casa.js · alma/casa.html)
+      case 'casaGuardar': return json_(casaGuardarApi_(ses, body));                         // { comandos: [{ etiqueta, frase, sala }] } → la hoja CASA (la frase pasa sus reglas)
+      case 'casaComando': return json_(casaComandoApi_(ses, body));                         // { comando_id } → el puente de la casa; la frase sale de la hoja, nunca del cuerpo
+      case 'casaAutorizar': return json_(casaAutorizarApi_(ses));                           // el enlace firmado a /autorizar del puente (vale 15 min)
+      case 'casaVida': return json_(casaVidaApi_(ses));                                     // «Probar la llave»: el puente renueva el acceso sin mandar ningún comando
       case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
       case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));
       case 'conferencia': return json_(conferencia_(ses, body));
@@ -5381,7 +5429,7 @@ function waResponder_(wa, texto, convId, autor, idioma, nombre) {
     payload = sp.payload;
     guardado = '[plantilla para socios: ' + sp.nombre + '] · pendiente de enviar cuando responda: ' + texto;
   } else {
-    if (!W.plantilla) return { ok: false, error: 'pasaron más de 24 h desde su último mensaje y no hay plantilla configurada (WA_PLANTILLA)' };
+    if (!W.plantilla) return waHuespedPrimerContacto_(wa, texto, nombre);   // sin plantilla para retomar: la de primer contacto (contacto.js)
     const en = String(idioma || '').slice(0, 2) === 'en';
     payload = { messaging_product: 'whatsapp', to: wa, type: 'template', template: { name: W.plantilla, language: { code: en ? W.idEN : W.idES },
       components: [{ type: 'body', parameters: [{ type: 'text', text: String(nombre || '').trim().split(/\s+/)[0] || (en ? 'there' : 'hola') }] }] } };
@@ -5390,6 +5438,7 @@ function waResponder_(wa, texto, convId, autor, idioma, nombre) {
   const r = uf_('https://graph.facebook.com/v21.0/' + W.phoneId + '/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + W.token }, payload: JSON.stringify(payload) });
   const code = r.getResponseCode(); let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
+  if (code >= 300 && !abierta && !soc) { const pc = waHuespedPrimerContacto_(wa, texto, nombre); if (pc.ok) return pc; }   // Meta rechazó la de retomar: la de primer contacto
   if (code >= 300) return { ok: false, code: code, error: abierta ? ((j.error && (j.error.error_user_msg || j.error.message)) || 'HTTP ' + code) : waErrorMeta_(code, j, wa, !!soc) };
   const ts = new Date().toISOString();
   hojaWA_().appendRow([ts, wa, '', 'out', celdaTexto_(guardado.slice(0, 4000)), s_(j.messages && j.messages[0] && j.messages[0].id), String(convId || 'wa:' + wa), abierta ? 'text' : 'template', autor || 'alma', '']);
@@ -5779,8 +5828,8 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '' });
   const out = { ok: true, yo: yo, alma: alma, tema: turno.clas.tema || '' };
   /* El tema de la conversación (#chat recomendado, 23-nov-2026): la barra de lo fijado lo muestra sola (temaParaChat_ en
-     temas.js). Sin tema claro, null (la barra se esconde); «¿Esto es para A o para B?» no la cambia. */
-  if (!(ag && ag.temaPregunta) && canal !== 'calle') { try { out.temaChat = turno.clas.tema ? temaParaChat_(turno.clas.tema, turno.clas.esfera) : null; } catch (e) { console.error('temaParaChat_: ' + e); } }
+     temas.js). Sin tema claro, null (la barra se esconde). */
+  if (canal !== 'calle') { try { out.temaChat = turno.clas.tema ? temaParaChat_(turno.clas.tema, turno.clas.esfera) : null; } catch (e) { console.error('temaParaChat_: ' + e); } }
   if (out.temaChat && alma) alma.tema_nombre = out.temaChat.nombre;   // «Finanzas · Cupos de Google» en el mensaje de Alma (#1102 T2)
   if (turno.borrador) out.borrador = turno.borrador;
   if (turno.paraJuan) out.paraJuan = true;
@@ -6007,6 +6056,11 @@ function dsBotApi_(body) {
       case 'traslado_activadores': case 'traslado_apagar': case 'traslado_encender': return json_(trasladoCorte_(body.action, body));   // corte a alma@ (trasladocorte.js)
       case 'job_estado': return json_(jobEstado_());   // el trabajo de Google Cloud de la bandeja: la bandera y su última corrida, solo números (jobhospitable.js)
       case 'job_prender': return json_(jobPrender_(body.on));   // la bandera JOB_HOSPITABLE_ON, solo cuando Juan lo pide (jobhospitable.js)
+      case 'casa_guardar': { const pc = casaPrincipal_(); return json_(pc ? casaGuardarApi_({ email: pc.email }, body) : { ok: false, error: 'sin principal' }); }   // Casa: guarda la lista de comandos que pidió Juan (mismas reglas que Ajustes → Casa; no manda nada a la casa)
+      case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)
+      case 'casa_estado': return json_(casaEstadoRobot_());   // Casa: si el puente está listo, cuántos comandos y la última prueba de vida, sin llaves (casa.js)
+      case 'casa_dispositivos': return json_(casaDispRobot_());   // Casa por dispositivo: la lista (nombre en Google, etiqueta, sala, tipo) y su estado recordado; no manda nada (casadispositivos.js)
+      case 'casa_dispositivos_guardar': return json_(casaDispGuardarRobot_(body));   // { dispositivos: [{ id?, nombre, etiqueta, sala, tipo, regulable, toda, color (luz: «si» = cambia de color, paleta fija) }] } → la hoja CASA_DISPOSITIVOS con las mismas reglas; no manda nada a la casa
       case 'job_compartir': return json_(jobCompartir_(body.email));   // la hoja de Alma, compartida con la cuenta de servicio del trabajo, sin correo (jobhospitable.js)
       case 'cupo_top': return json_(cupoRobot_(body.n));   // la guardia: nivel, límite y top de canales y funciones de 24 h, solo lectura (cupo.js, #836)
       case 'inventario_ws': return json_(invWsInventario_(body));   // traslado a Workspace T1: solo lectura, nombres sin valores (inventariows.js)
@@ -6028,7 +6082,8 @@ function dsBotApi_(body) {
       case 'voz_creditos': return json_(vozCreditos_(body));   // voz híbrida: línea base del agente y estimado; { rellenar, desde, hasta } o { cerrar } (vozhibrida.js, #1012)
       case 'voz_comparar': return json_(vozComparar_(body));   // { desde, hasta } → por día y por modelo, listo para graficar (vozhibrida.js)
       case 'voz_reporte': return json_(vozReportePagina_(agPrincipal_(), body));   // la página con gráficas (Página explicativa, 7 días) (vozhibrida.js)
-      case 'voz_compuerta': return json_(vozCompuerta_(body));   // T3: cascada contra el agente con preguntas reales; tope 25 000 créditos (vozhibrida.js)
+      case 'voz_compuerta': return json_(vozCompuerta_(body));
+      case 'voz_hibrida_on': return json_(vozHibridaInterruptor_(body));   // { valor: principal | todos | no | nunca } → VOZ_HIBRIDA_ON (solo esos valores; sin valor, solo lee) (vozhibrida.js, #1012)   // T3: cascada contra el agente con preguntas reales; tope 25 000 créditos (vozhibrida.js)
       case 'voz_rapida_medir': return json_(fluidaMedir_(body));   // la respuesta rápida como el principal, sin guardar: el tiempo de cada paso, sin textos (vozfluida.js)
       case 'voz_chico_estado': return json_(vozChicoEstado_());   // el Hub chico de la voz: URL, enlace, encendido, último empuje y su ping (vozchico.js)
       case 'voz_chico': return json_(vozChicoRobot_(body));   // { url?, on?, olvidar? }: on false = todo al Hub grande al instante (vozchico.js)
@@ -6075,6 +6130,8 @@ function dsBotApi_(body) {
       case 'prueba_simular': return json_(pruebaSimularRobot_(body));   // una prueba guiada de punta a punta, sin mandar nada a Claudio (seco) y cerrada al final (pruebaguiada.js)
       case 'pendientes_conteo': { const admPc = agPrincipal_(), tp = pruebaTarjetas_(admPc); return json_({ ok: true, necesita_tu_si: regLista_({ email: admPc && admPc.email, origen: REG_ORIGEN_SESION_ }).filter(regEsperaJuan_).length, pruebas: tp.total, probadas: tp.probadas.length, lista: tp.lista.map(p => ({ id: p.proyecto_id, titulo: p.titulo, estado: p.estado, linea: p.linea })) }); }   // cuántas tarjetas del registro suman a Pendientes y cuántas pruebas van aparte (pruebaguiada.js)   // crea o actualiza un proyecto de una sesión de Claude Code; nunca borra (registro.js)
       case 'micro_estado': return json_(regMicroEstado_(body));   // una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan (pregunta y opciones); nunca borra (registro.js)
+      case 'kindle_arte_prueba': { if (body.rehacer) { try { PropertiesService.getScriptProperties().deleteProperty('KINDLE_ARTE_META'); CacheService.getScriptCache().remove('ka_intento'); } catch (e) {} } const c0 = kaCatalogo_(), o = kaSiguiente_(); return json_({ ok: true, en_catalogo: (c0 && c0.length) || 0, obra: o ? { titulo: o.titulo, artista: o.artista, fecha: o.fecha, url: o.url } : null }); }   // Arte del tablero: arma el catálogo si falta y da la siguiente obra (kindlearte.js); solo lectura del museo
+      case 'lectura_armar': case 'lectura_enviar': case 'lectura_cfg': case 'lectura_fuente': case 'lectura_tema': case 'lectura_instalar': case 'lectura_correo': case 'lectura_archivo': case 'lectura_buscar': return json_(lecturaRobot_(body));   // Lectura de la semana al Kindle (lectura.js, T6)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
       case 'creator_leer': case 'creator_prueba': case 'creator_abrir': case 'creator_deshacer': return json_(creatorRobot_(body));   // Modo Creator (creator.js)
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)
@@ -6123,6 +6180,7 @@ function dsBotApi_(body) {
       case 'memoria_limpiar_pins': return json_(memoriaLimpiarPins_());
       case 'memoria_aprender': return json_({ ok: true, guardados: memoriaAprender_() });
       case 'memoria_ver': return json_(Object.assign({ ok: true }, memoriaVer_(String(body.propiedad || ''))));
+      case 'direccion_revisar': return json_(direccionRevisar_());   // anuncios con el pin o la dirección mal, por edificio; solo lectura (direccion.js)
       case 'distancia': return json_(distanciaCalcular_(String(body.propiedad || ''), String(body.destino || '')));
       case 'agente_prueba': { const adm = adminsOp_().find(x => x.principal) || adminsOp_()[0]; return json_(Object.assign({ ok: true, admin: adm && adm.nombre }, opAgente_(adm, String(body.texto || ''), 'hub', [], []), { error_api: CacheService.getScriptCache().get('ag_error') || '' })); }   // diagnóstico: no guarda en el chat
       default: return json_({ ok: false, error: 'accion' });

@@ -1,0 +1,410 @@
+/* Lectura de la semana (apps-script/lectura.js; Juan, 29-nov-2026, spec kindle-tablero historia 6 · T6), con dobles: feeds
+   de ejemplo (RSS 2.0, Atom y una página con su RSS anunciado), claude_ falso, Gmail, activadores y candado de mentira;
+   sin red ni Google. Revisa:
+   1. arma por tema: un solo pase de resumen por tema con piezas (ninguno si no hay nada), el modelo solo elige números
+      de la lista y el enlace y la fuente salen del feed (un número inventado o repetido no entra);
+   2. respeta los 7 días: nada más viejo, nada del futuro ni sin fecha, y una fuente caída no tumba el armado;
+   3. el HTML para el Kindle no trae scripts, imágenes ni nada externo, escapa lo que viene del feed (un «javascript:»
+      no entra) y lleva índice por tema y la fecha de la semana;
+   4. el envío del sábado arma la Lectura y la GUARDA para el Kindle (LECTURA_DOC), sin correo: el correo a Amazon solo
+      sale con LECTURA_CORREO = si (Juan, 29-nov: «no») y un KINDLE_EMAIL de Kindle, con «Lectura de la semana · <fecha>.html»
+      adjunto; una semana = un envío y el activador del sábado 7:00 de Madrid es uno;
+   5. agregar y quitar fuente (probada antes de guardarla: un RSS, o la página que anuncia el suyo) y tema; la herramienta
+      de Alma solo con el principal; el robot y la herramienta están conectados;
+   6. (Ronda 7) el EPUB para KOReader: un zip válido (mimetype primero y sin comprimir, sin campos extra, CRC bien),
+      container.xml, OPF con todo lo que lista, nav, toc.ncx y un XHTML por tema, todo XML bien formado y escapado; con la
+      misma versión no se arma (igual) y sin Lectura guardada no hay versión.
+   7. (Ronda 8 · Revista) la foto de cada pieza: del feed (media:content, enclosure, <img>) o og:image de su página;
+      solo JPEG o PNG de verdad, de buen tamaño y no más de 3 MB, con su ancho y alto; el archivo de ediciones (número,
+      la misma semana reemplaza la suya, ninguna se tira), la búsqueda sin tildes en todas las ediciones y la dirección
+      de una foto solo de una pieza guardada.
+   8. (30-nov-2026) el texto limpio (nunca HTML, tampoco escapado), las notas de versión y el código fuera, el texto
+      completo de cada pieza (del feed o de su página), guardado aparte, en el tablero (t<n>k<m>c<p>), en el EPUB y en
+      la búsqueda.
+   node .github/lectura.js [carpeta apps-script] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+const sacar = (archivo, nombres) => { const s = leer(archivo); return nombres.map(n => {
+  const m = s.match(new RegExp('function ' + n + '\\([^)]*\\) \\{[^\\n]*\\}\\n|function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}')); if (!m) throw new Error('no encontré ' + n + ' en ' + archivo); return m[0]; }).join('\n'); };
+
+/* Utilities.formatDate con zona de verdad (Intl), solo los patrones que usa lectura.js. */
+function formatDate(d, tz, pat) {
+  const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date(d)).forEach(x => { p[x.type] = x.value; });
+  const u = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday], two = n => ('0' + n).slice(-2);
+  return pat.replace(/yyyy|MM|dd|M|d|H|u/g, k => ({ yyyy: p.year, MM: two(p.month), dd: two(p.day), M: String(+p.month), d: String(+p.day), H: String(+p.hour), u: String(u) })[k]);
+}
+const AHORA = Date.parse('2026-12-05T08:10:00+01:00');   // sábado 5-dic-2026, 8:10 en Madrid
+const dias = n => new Date(AHORA - n * 864e5).toUTCString();
+const RSS = '<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Blog A</title>' +
+  '<item><title>Precios de Airbnb en diciembre</title><link>https://blog-a.test/precios</link><pubDate>' + dias(1) + '</pubDate><description><![CDATA[<p>Las tarifas <b>suben</b> 8 %.</p><img src="https://blog-a.test/x.png">]]></description></item>' +
+  '<item><title>Nueva regla en Madrid &amp; Barcelona</title><link>https://blog-a.test/regla</link><pubDate>' + dias(3) + '</pubDate><description>El registro único.</description></item>' +
+  '<item><title>Pieza VIEJA de hace ocho días</title><link>https://blog-a.test/vieja</link><pubDate>' + dias(8) + '</pubDate><description>Vieja.</description></item>' +
+  '<item><title>Pieza DEL FUTURO</title><link>https://blog-a.test/futuro</link><pubDate>' + dias(-5) + '</pubDate></item>' +
+  '<item><title>Pieza SIN FECHA</title><link>https://blog-a.test/sinfecha</link></item>' +
+  '<item><title>&lt;script&gt;alert(1)&lt;/script&gt; Título raro</title><link>https://blog-a.test/raro?a=1&amp;b=2</link><pubDate>' + dias(2) + '</pubDate><description>Ojo "comillas".</description></item>' +
+  '<item><title>Enlace malo</title><link>javascript:alert(1)</link><pubDate>' + dias(1) + '</pubDate></item>' +
+  '</channel></rss>';
+const ATOM = '<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Blog B</title>' +
+  '<entry><title type="html">Agentes para un negocio pequeño</title><link rel="alternate" href="https://blog-b.test/agentes"/><link rel="replies" href="https://blog-b.test/c"/><updated>' + new Date(AHORA - 2 * 864e5).toISOString() + '</updated><summary>Cómo usarlos.</summary></entry>' +
+  '<entry><title>Modelos baratos</title><link href="https://blog-b.test/baratos"/><published>' + new Date(AHORA - 6 * 864e5).toISOString() + '</published><content type="html">&lt;p&gt;Comparación.&lt;/p&gt;</content></entry>' +
+  '<entry><title>Atom VIEJO</title><link href="https://blog-b.test/viejo"/><updated>' + new Date(AHORA - 9 * 864e5).toISOString() + '</updated></entry></feed>';
+const PAGINA = '<!DOCTYPE html><html><head><link rel="alternate" type="application/rss+xml" title="RSS" href="/feed/"></head><body>Hola</body></html>';
+const SIN_FEED = '<!DOCTYPE html><html><head><title>Nada</title></head><body>Sin RSS</body></html>';
+const WEB = {
+  'https://blog-a.test/feed': [200, RSS], 'https://blog-b.test/atom': [200, ATOM], 'https://caido.test/feed': [500, 'error'],
+  'https://revista.test/': [200, PAGINA], 'https://revista.test/feed/': [200, RSS.replace(/blog-a/g, 'revista')], 'https://sinfeed.test/': [200, SIN_FEED]
+};
+const CFG_PRUEBA = { temas: [
+  { id: 'renta', nombre: 'Renta corta y hospitalidad', enfoque: 'precios', fuentes: [{ nombre: 'Blog A', url: 'https://blog-a.test/feed' }, { nombre: 'Caído', url: 'https://caido.test/feed' }] },
+  { id: 'ia', nombre: 'IA y asistentes para negocios', fuentes: [{ nombre: 'Blog B', url: 'https://blog-b.test/atom' }] },
+  { id: 'vacio', nombre: 'Tema sin nada', fuentes: [{ nombre: 'Caído', url: 'https://caido.test/feed' }] }] };
+
+function caja(o) {
+  o = o || {};
+  const props = Object.assign({ LECTURA_CFG: JSON.stringify(CFG_PRUEBA) }, o.props || {}), pedidos = [], ia = [], correos = [], activadores = [], drive = {}, cache = {};
+  let nArch = 0;
+  const resp = (u) => { const w = WEB[u] || [404, '']; return { getResponseCode: () => w[0], getContentText: () => String(w[1]), getContent: () => Array.from(Buffer.isBuffer(w[1]) ? w[1] : Buffer.from(String(w[1]))).map(b => (b > 127 ? b - 256 : b)), getHeaders: () => w[2] || {} }; };
+  const ctx = {
+    console: { log() {}, error() {}, warn() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp, isFinite, parseInt, Boolean, encodeURIComponent, Intl,
+    CFG: { TZ: 'America/Guatemala' },
+    Utilities: { formatDate, newBlob: (data, tipo, nombre) => ({ data, tipo, nombre }), base64Encode: a => Buffer.from(a.map(b => b & 255)).toString('base64') },
+    DriveApp: { createFile: (nombre, texto, tipo) => { const id = 'arch' + (++nArch); drive[id] = { nombre, texto, tipo, papelera: false }; return { getId: () => id }; },
+      getFileById: id => { if (!drive[id]) throw new Error('no existe'); return { getBlob: () => ({ getDataAsString: () => drive[id].texto }), setTrashed: t => { drive[id].papelera = t; }, setContent: t => { drive[id].texto = t; } }; } },
+    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { if (String(v).length > 100000) throw new Error('más de 100 KB'); cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {}, hasLock: () => false }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => 'hub@prueba.test' }) },
+    GmailApp: { sendEmail: (para, asunto, texto, op) => correos.push({ para, asunto, texto, op: op || {} }) },
+    ScriptApp: { WeekDay: { SATURDAY: 'SATURDAY' }, getProjectTriggers: () => activadores.slice(), deleteTrigger: t => { activadores.splice(activadores.indexOf(t), 1); },
+      newTrigger: h => { const a = { h, getHandlerFunction: () => h }; const b = { timeBased: () => b, onWeekDay: d => { a.dia = d; return b; }, atHour: x => { a.hora = x; return b; }, nearMinute: x => { a.min = x; return b; }, inTimezone: z => { a.zona = z; return b; }, create: () => { activadores.push(a); return a; } }; return b; } },
+    uf_: (u) => { pedidos.push(u); return resp(u); },
+    ufAll_: (l) => { if (o.loteFalla) throw new Error('DNS'); l.forEach(x => pedidos.push(x.url)); return l.map(x => resp(x.url)); },
+    claude_: (modelo, max, system, user, temp) => { ia.push({ modelo, system, user, temp }); return typeof o.ia === 'function' ? o.ia(user) : o.ia !== undefined ? o.ia : !/Blog A/.test(user) ? 'Nada vale la pena: {"piezas":[]}'
+      : '```json\n{"piezas":[{"n":3,"titulo":"Regla nueva","resumen":"Explica el registro."},{"n":1,"titulo":"Suben las tarifas","resumen":"Un 8 %.","enlace":"https://inventado.test"},{"n":99,"titulo":"No existe","resumen":"x"},{"n":1,"titulo":"Repetida","resumen":"x"}]}\n```'; },
+    creatorEscalonModelo_: () => 'modelo-barato', cupoFuncion_() {}, cupoCanal_() {}, cupoPermite_: () => !o.sinCupo, trasladoApagado_: () => false,
+    acortarEnTexto_: t => t, adminsOp_: () => [{ email: 'juan@prueba.test', principal: true }, { email: 'ana@prueba.test' }]
+  };
+  vm.createContext(ctx);
+  vm.runInContext(leer('candado.js') + '\n' + sacar('paraclaude.js', ['esAdminPrincipal_']) + '\n' + leer('lectura.js'), ctx);
+  return { ctx, props, pedidos, ia, correos, activadores, drive, cache, run: (src, extra) => { Object.assign(ctx, extra || {}); return vm.runInContext(src, ctx); } };
+}
+
+/* 1 · Arma por tema */
+{ const c = caja(), r = c.run('lecturaArmar_({ ahora: ' + AHORA + ' })');
+  const renta = r.temas[0], ia = r.temas[1], vacio = r.temas[2];
+  ok(r.temas.length === 3 && renta.nombre === 'Renta corta y hospitalidad' && ia.nombre === 'IA y asistentes para negocios', '1 · un bloque por tema, en el orden de la configuración');
+  ok(c.ia.length === 2 && c.ia.every(x => x.modelo === 'modelo-barato' && x.temp === null), '1 · un solo pase de resumen por tema con algo (2 llamadas para 3 temas), con el modelo barato y sin temperatura');
+  ok(JSON.parse(c.ia[0].system).formato_de_respuesta && /rol/.test(c.ia[0].system), '1 · el pedido al modelo va en JSON (rol, tarea, pasos, restricciones, formato)');
+  ok(renta.piezas.length === 2 && renta.piezas[0].titulo === 'Regla nueva' && renta.piezas[0].enlace === 'https://blog-a.test/regla' && renta.piezas[1].enlace === 'https://blog-a.test/precios' && renta.piezas.every(p => p.fuente === 'Blog A'),
+    '1 · el modelo elige números: el enlace y la fuente salen del feed (el enlace inventado, el 99 y el repetido no entran)');
+  ok(ia.piezas.length === 0 && ia.ia === true, '1 · si el modelo dice que nada vale la pena, el tema queda sin piezas');
+  ok(vacio.piezas.length === 0 && vacio.candidatas === 0, '1 · un tema sin nada nuevo no llama al modelo');
+  const c2 = caja({ ia: '' }), r2 = c2.run('lecturaArmar_({ ahora: ' + AHORA + ' })');
+  ok(r2.temas[0].piezas.length >= 3 && r2.temas[0].piezas[0].enlace === 'https://blog-a.test/precios' && r2.temas[0].ia === false, '1 · si el modelo no contesta, salen las más nuevas con su entradilla (el documento sale igual)');
+  const c3 = caja(), r3 = c3.run('lecturaArmar_({ ahora: ' + AHORA + ', sinIA: true })');
+  ok(!c3.ia.length && r3.piezas > 0, '1 · sinIA (robot lectura_armar con sin_ia) prueba las fuentes sin gastar en el modelo'); }
+
+/* 2 · Los 7 días */
+{ const c = caja(), r = c.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), todo = c.ia.map(x => x.user).join('\n');
+  ok(!/VIEJ|DEL FUTURO|SIN FECHA/.test(todo), '2 · al modelo no le llega nada de hace más de 7 días, del futuro ni sin fecha');
+  ok(/Agentes para un negocio pequeño/.test(todo) && /Modelos baratos/.test(todo), '2 · Atom: entra lo de la semana (updated y published)');
+  ok(!/javascript/.test(todo), '2 · una pieza con un enlace que no es http(s) no entra');
+  const caido = r.temas[0].fuentes.find(f => f.nombre === 'Caído');
+  ok(caido && caido.ok === false && /500/.test(caido.error) && r.temas[0].fuentes[0].ok, '2 · una fuente caída queda anotada con su error y no tumba el tema');
+  const c2 = caja({ loteFalla: true }), r2 = c2.run('lecturaArmar_({ ahora: ' + AHORA + ', sinIA: true })');
+  ok(r2.piezas > 0 && c2.pedidos.includes('https://blog-a.test/feed'), '2 · si el lote de descargas falla, baja uno por uno'); }
+
+/* 3 · El HTML del Kindle */
+{ const c = caja({ ia: u => '{"piezas":[' + (/Blog A/.test(u) ? '{"n":2,"titulo":"<img src=x onerror=alert(1)>","resumen":"<script>mal()</script> texto & más"},{"n":1,"titulo":"Otra","resumen":"Bien."}' : '{"n":1,"titulo":"Agentes","resumen":"Sí."}') + ']}' });
+  const r = c.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), h = r.html;
+  ok(!/<script/i.test(h) && !/<img/i.test(h) && !/\ssrc\s*=/i.test(h) && !/<link\b/i.test(h) && !/<iframe|<object|<embed|@import|url\(/i.test(h), '3 · sin scripts, imágenes, hojas de estilo de afuera ni nada que se baje');
+  ok(!/onerror|mal\(\)|alert|&lt;script/.test(h) && /<h3>Título raro<\/h3>/.test(h) && /texto &amp; más/.test(h) && /href="https:\/\/blog-a\.test\/raro\?a=1&amp;b=2"/.test(h),
+    '3 · lo que viene del feed va escapado y las etiquetas (también las que vienen escapadas, como «&lt;script&gt;») y las que escriba el modelo se quitan (sin título, queda el del feed)');
+  const hrefs = (h.match(/href="([^"]+)"/g) || []).map(x => x.slice(6, -1));
+  ok(hrefs.length && hrefs.every(x => /^#t-[\w-]+$/.test(x) || /^https:\/\/blog-[ab]\.test\//.test(x.replace(/&amp;/g, '&'))), '3 · los enlaces son el índice (#t-…) o la pieza del feed');
+  ok(/<h2 class="primero">Índice<\/h2>/.test(h) && /href="#t-renta"/.test(h) && /id="t-renta"/.test(h) && /id="t-ia"/.test(h), '3 · índice por tema con su ancla');
+  ok(/Del 29 de noviembre de 2026 al 5 de diciembre de 2026/.test(h) && /<title>Lectura de la semana · 5-dic-2026<\/title>/.test(h), '3 · la fecha de la semana (Madrid) en el título y arriba');
+  ok(/no hubo nada nuevo/.test(h), '3 · un tema vacío lo dice en una línea'); }
+
+/* 4 · Enviar: arma y guarda para el Kindle; el correo a Amazon solo con LECTURA_CORREO = si (Juan, 29-nov: «no») */
+{ const c = caja({ props: { KINDLE_EMAIL: 'juan_prueba@kindle.com' } }), r = c.run('lecturaEnviar_({ ahora: ' + AHORA + ' })'), doc = JSON.parse(c.props.LECTURA_DOC || '{}');
+  ok(r.ok && r.guardada && r.enviado === false && r.correo === false && !c.correos.length && /^\d{14}$/.test(r.version) && doc.version === r.version && c.drive[doc.id], '4 · sin LECTURA_CORREO (de fábrica): arma, guarda para el Kindle (LECTURA_DOC) y NO manda correo, aunque haya KINDLE_EMAIL');
+  ok(JSON.parse(c.props.LECTURA_ULTIMA).estado === 'lista' && !('html' in r) && r.temas[0].titulos.length, '4 · LECTURA_ULTIMA dice «lista»; la respuesta trae conteos y títulos, no el documento');
+  const c0 = caja(), r0 = c0.run('lecturaEnviar_({ ahora: ' + AHORA + ' })');
+  ok(r0.ok && r0.guardada && !c0.correos.length && !r0.aviso, '4 · sin KINDLE_EMAIL también se arma y se guarda (el correo no hace falta)');
+  const c1 = caja({ props: { LECTURA_CORREO: 'si' } }), r1 = c1.run('lecturaEnviar_({ ahora: ' + AHORA + ' })');
+  ok(r1.ok && r1.guardada && !c1.correos.length && /KINDLE_EMAIL/.test(r1.aviso) && /KINDLE_EMAIL/.test(JSON.parse(c1.props.LECTURA_ULTIMA).motivo), '4 · LECTURA_CORREO = si sin KINDLE_EMAIL: guardada, sin correo, y avisa qué falta');
+  const c2 = caja({ props: { LECTURA_CORREO: 'si', KINDLE_EMAIL: 'otra@prueba.test' } }), r2 = c2.run('lecturaEnviar_({ ahora: ' + AHORA + ' })');
+  ok(!r2.enviado && !c2.correos.length && /no es un correo de Kindle/.test(r2.aviso), '4 · un KINDLE_EMAIL que no es @kindle.com no recibe el documento');
+  const c3 = caja({ props: { LECTURA_CORREO: 'si', KINDLE_EMAIL: 'juan_prueba@kindle.com' } }), r3 = c3.run('lecturaEnviar_({ ahora: ' + AHORA + ' })');
+  const m = c3.correos[0] || { op: {} }, adj = (m.op.attachments || [])[0] || {};
+  ok(r3.enviado === true && r3.guardada && c3.correos.length === 1 && m.para === 'juan_prueba@kindle.com' && adj.nombre === 'Lectura de la semana · 5-dic-2026.html' && adj.tipo === 'text/html' && /<!DOCTYPE html>/.test(adj.data) && JSON.parse(c3.props.LECTURA_ULTIMA).estado === 'enviada',
+    '4 · con LECTURA_CORREO = si y KINDLE_EMAIL: además sale un correo con «Lectura de la semana · 5-dic-2026.html» adjunto');
+  const c4 = caja({ ia: '{"piezas":[]}', props: { LECTURA_CFG: JSON.stringify({ temas: [CFG_PRUEBA.temas[2]] }) } }), r4 = c4.run('lecturaEnviar_({ ahora: ' + AHORA + ' })');
+  ok(!r4.ok && !c4.props.LECTURA_DOC && JSON.parse(c4.props.LECTURA_ULTIMA).estado === 'sin enviar', '4 · si ninguna fuente trajo nada, no se guarda nada y queda «sin enviar»');
+  const cr = caja(), v0 = cr.run('lecturaCfgVer_()'), ro = cr.run("lecturaRobot_({ action: 'lectura_correo', correo: 'quizas' })"), rs = cr.run("lecturaRobot_({ action: 'lectura_correo', correo: 'si' })"), v1 = cr.run('lecturaCfgVer_()');
+  ok(v0.correo === false && /LECTURA_CORREO/.test(v0.correo_explica) && !ro.ok && rs.ok && rs.correo === true && cr.props.LECTURA_CORREO === 'si' && v1.correo === true, '4 · lectura_cfg dice si va el correo (de fábrica, no); el robot lectura_correo lo cambia solo con «si» o «no» (lo decide Juan)');
+  const cs = caja();
+  const s1 = cs.run('lecturaSiToca_(' + AHORA + ')'), s2 = cs.run('lecturaSiToca_(' + (AHORA + 3600e3) + ')'), s3 = cs.run('lecturaSiToca_(' + (AHORA + 864e5) + ')');
+  ok(s1 && s1.guardada && s2 === null && s3 === null && Object.values(cs.drive).filter(f => /^Lectura de la semana/.test(f.nombre)).length === 1 && cs.props.LECTURA_SEMANA === '2026-12-05', '4 · una semana = un envío (el sábado y el domingo después no repiten)');
+  const viernes = Date.parse('2026-12-04T20:00:00+01:00'), sab6 = Date.parse('2026-12-05T06:30:00+01:00');
+  ok(cs.run('lecturaSiToca_(' + viernes + ')') === null && caja().run('lecturaSiToca_(' + sab6 + ')') === null, '4 · el viernes o el sábado antes de las 7 (Madrid) no toca');
+  const ca = caja({ props: { LECTURA_ACTIVA: '0' } });
+  ok(ca.run('lecturaSiToca_(' + AHORA + ')') === null && ca.run('lecturaAsegurarActivador_()') === false && !ca.activadores.length, '4 · LECTURA_ACTIVA = 0 la apaga');
+  const ct = caja(); const a1 = ct.run('lecturaAsegurarActivador_()'), a2 = ct.run('lecturaAsegurarActivador_()'); const t = ct.activadores[0] || {};
+  ok(a1 === true && a2 === false && ct.activadores.length === 1 && t.h === 'lecturaSemanal' && t.dia === 'SATURDAY' && t.hora === 7 && t.zona === 'Europe/Madrid', '4 · el activador es uno solo: sábado a las 7 de Madrid (instalar dos veces no lo duplica)');
+  ct.run("ScriptApp.newTrigger('lecturaSemanal').timeBased().create()"); ct.run('lecturaAsegurarActivador_()');
+  ok(ct.activadores.length === 1, '4 · si hubiera dos, deja uno');
+  const cc = caja({ sinCupo: true }); cc.run('lecturaSemanal()');
+  ok(!Object.keys(cc.drive).length && !cc.props.LECTURA_SEMANA, '4 · sin cupo de Google no gasta la semana: aprender la manda después'); }
+
+/* 5 · Fuentes y temas */
+{ const c = caja(), cfg = () => JSON.parse(c.props.LECTURA_CFG), fuentes = id => cfg().temas.find(t => t.id === id).fuentes;
+  const a = c.run("lecturaFuente_({ tema: 'ia', url: 'https://blog-a.test/feed', nombre: 'Blog A en IA' })");
+  ok(a.ok && a.verificado && fuentes('ia').some(f => f.url === 'https://blog-a.test/feed' && f.v === 1 && f.nombre === 'Blog A en IA'), '5 · agregar una fuente: se prueba (es RSS con piezas) y queda verificada');
+  const b = c.run("lecturaFuente_({ tema: 'renta corta', url: 'https://revista.test/', nombre: 'Revista' })");
+  ok(b.ok && b.url === 'https://revista.test/feed/' && fuentes('renta').some(f => f.url === 'https://revista.test/feed/'), '5 · una página que anuncia su RSS: se guarda el RSS');
+  const n0 = fuentes('renta').length;
+  const m1 = c.run("lecturaFuente_({ tema: 'renta', url: 'https://sinfeed.test/' })"), m2 = c.run("lecturaFuente_({ tema: 'renta', url: 'https://noexiste.test/rss' })"), m3 = c.run("lecturaFuente_({ tema: 'renta', url: 'javascript:alert(1)' })"), m4 = c.run("lecturaFuente_({ tema: 'cocina', url: 'https://blog-a.test/feed' })");
+  ok(!m1.ok && !m2.ok && !m3.ok && !m4.ok && fuentes('renta').length === n0, '5 · sin RSS, que no responde, que no es https o con un tema que no existe: no se guarda');
+  const d = c.run("lecturaFuente_({ tema: 'renta', url: 'https://www.blog-a.test/feed/' })");
+  ok(d.ok && d.ya_estaba && fuentes('renta').length === n0, '5 · la misma fuente otra vez no se duplica');
+  const q = c.run("lecturaFuente_({ tema: 'renta', url: 'https://revista.test/feed/', quitar: true })");
+  ok(q.ok && !fuentes('renta').some(f => /revista/.test(f.url)), '5 · quitar una fuente por su dirección');
+  const q2 = c.run("lecturaFuente_({ nombre: 'blog a en ia', quitar: true })");
+  ok(q2.ok && !fuentes('ia').some(f => f.nombre === 'Blog A en IA'), '5 · quitar una fuente por su nombre, sin decir el tema');
+  const sp = c.run("lecturaFuente_({ tema: 'ia', url: 'https://sinprobar.test/rss', sin_probar: true })");
+  ok(sp.ok && sp.verificado === false && !c.pedidos.includes('https://sinprobar.test/rss'), '5 · el robot puede guardarla sin probar (sin_probar) y queda sin verificar');
+  const t1 = c.run("lecturaTema_({ tema: 'Viajes con niños', enfoque: 'destinos tranquilos' })");
+  ok(t1.ok && t1.nuevo && cfg().temas.some(t => t.id === 'viajes-con-ninos' && t.enfoque === 'destinos tranquilos') && /no tiene fuentes/.test(t1.aviso), '5 · agregar un tema (avisa que le faltan fuentes)');
+  const t2 = c.run("lecturaTema_({ tema: 'viajes con niños', quitar: true })");
+  ok(t2.ok && !cfg().temas.some(t => t.id === 'viajes-con-ninos'), '5 · quitar un tema');
+  const h0 = c.run("lecturaHerramienta_({ email: 'ana@prueba.test' }, { tema: 'renta', url: 'https://blog-b.test/atom' })");
+  ok(h0.ok === false && !fuentes('renta').some(f => /blog-b/.test(f.url)), '5 · lectura_ajustar con otro administrador: no');
+  const h1 = c.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, {})"), h2 = c.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, { tema: 'renta', url: 'https://blog-b.test/atom', nombre: 'Blog B' })");
+  ok(h1.ok && h1.temas.length === 3 && h1.kindle_listo === false && h1.correo_amazon === false && h2.ok && h2.agregada === 'Blog B', '5 · lectura_ajustar con Juan: sin datos da la lista; con tema y url agrega la fuente');
+  const sinProp = caja({ props: { LECTURA_CFG: '' } }), def = sinProp.run('lecturaCfg_()');
+  ok(def.temas.length === 5 && def.temas.every(t => t.fuentes.length >= 4 && t.fuentes.every(f => /^https:\/\//.test(f.url))), '5 · sin LECTURA_CFG valen los 5 temas aprobados con 4 a 6 fuentes cada uno');
+  const v = sinProp.run('lecturaCfgVer_()');
+  ok(v.kindle_email === false && v.remitente === 'hub@prueba.test' && v.temas[0].fuentes[0].verificado === true, '5 · lectura_cfg dice si falta KINDLE_EMAIL, desde qué cuenta sale (para aprobarla en Amazon) y qué fuente está verificada');
+
+  const cod = leer('Código.js'), ag = leer('agente.js');
+  ok(['lectura_armar', 'lectura_enviar', 'lectura_cfg', 'lectura_fuente', 'lectura_tema', 'lectura_correo'].every(x => cod.includes("case '" + x + "'")) && /lecturaRobot_\(body\)/.test(cod), '5 · el robot tiene lectura_armar, lectura_enviar, lectura_cfg, lectura_fuente y lectura_tema');
+  ok(/T\('lectura_ajustar'/.test(ag) && /case 'lectura_ajustar': \{ var rLe = lecturaHerramienta_\(adm, inp\)/.test(ag), '5 · Alma tiene la herramienta lectura_ajustar y va a lecturaHerramienta_');
+  ok(/lecturaAsegurarActivador_\(\); lecturaSiToca_\(\)/.test(sacar('Código.js', ['aprender'])) && /lecturaResumir_: 'Lectura de la semana/.test(cod), '5 · aprender asegura el activador y repasa el fin de semana; el resumen se cuenta en IA_USO con su nombre');
+  ok(/nombre: 'KINDLE_EMAIL'/.test(leer('llaves.js')), '5 · KINDLE_EMAIL se puede guardar en Ajustes → Llaves'); }
+
+/* 6 · El EPUB para KOReader (Ronda 7: el .azw3 que armaba Amazon no abría en KOReader) */
+/* Lee un zip: cada entrada con su cabecera local (método, extra, CRC) y el directorio central. */
+function crc32(b) { let c, x = 0xFFFFFFFF; for (const v of b) { c = (x ^ v) & 255; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; x = c ^ (x >>> 8); } return (x ^ 0xFFFFFFFF) >>> 0; }
+function leerZip(b) {
+  const fin = b.lastIndexOf(Buffer.from('504b0506', 'hex')); if (fin < 0) throw new Error('sin fin de directorio');
+  const n = b.readUInt16LE(fin + 10), largo = b.readUInt32LE(fin + 12), ini = b.readUInt32LE(fin + 16), l = [];
+  let p = ini;
+  for (let i = 0; i < n; i++) {
+    if (b.readUInt32LE(p) !== 0x02014b50) throw new Error('directorio central roto');
+    const nl = b.readUInt16LE(p + 28), xl = b.readUInt16LE(p + 30), cl = b.readUInt16LE(p + 32), off = b.readUInt32LE(p + 42), nombre = b.slice(p + 46, p + 46 + nl).toString('utf8');
+    if (b.readUInt32LE(off) !== 0x04034b50) throw new Error('cabecera local rota: ' + nombre);
+    const metodo = b.readUInt16LE(off + 8), crc = b.readUInt32LE(off + 14), tam = b.readUInt32LE(off + 18), tam2 = b.readUInt32LE(off + 22), lnl = b.readUInt16LE(off + 26), lxl = b.readUInt16LE(off + 28);
+    const datos = b.slice(off + 30 + lnl + lxl, off + 30 + lnl + lxl + tam);
+    l.push({ nombre, metodo, extra: lxl + xl + cl, off, crcOk: crc32(datos) === crc && crc === b.readUInt32LE(p + 16), tamOk: tam === tam2 && tam === datos.length, texto: datos.toString('utf8') });
+    p += 46 + nl + xl + cl;
+  }
+  if (p - ini !== largo) throw new Error('largo del directorio central');
+  return l;
+}
+/* XML bien formado (lo que hace falta aquí): etiquetas que cierran en orden, atributos citados y sin repetir, entidades
+   válidas, una sola raíz y nada de caracteres de control. Devuelve '' o el problema. */
+function xmlBien(x) {
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(x)) return 'carácter de control';
+  const s = x.replace(/^<\?xml [^?]*\?>\s*/, '').replace(/^<!DOCTYPE html>\s*/, ''), pila = [], ent = /^&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/;
+  let i = 0, raices = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '<') {
+      const m = /^<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[A-Za-z_][\w:.-]*\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/.exec(s.slice(i));
+      if (!m) return 'etiqueta mal formada: ' + s.slice(i, i + 40);
+      if (m[1]) { if (pila.pop() !== m[2]) return 'cierra </' + m[2] + '> sin abrir'; }
+      else {
+        const at = [...m[3].matchAll(/([\w:.-]+)\s*=/g)].map(a => a[1]); if (new Set(at).size !== at.length) return 'atributo repetido en <' + m[2] + '>';
+        for (let k = m[3].indexOf('&'); k >= 0; k = m[3].indexOf('&', k + 1)) if (!ent.test(m[3].slice(k))) return 'entidad mala en un atributo';
+        if (!pila.length) raices++;
+        if (!m[4]) pila.push(m[2]);
+      }
+      i += m[0].length;
+    } else if (c === '&') { if (!ent.test(s.slice(i, i + 12))) return 'entidad mala: ' + s.slice(i, i + 12); i++; }
+    else { if (!pila.length && !/\s/.test(c)) return 'texto fuera de la raíz'; i++; }
+  }
+  return pila.length ? 'sin cerrar: ' + pila.join(', ') : raices === 1 ? '' : raices + ' raíces';
+}
+{ const c = caja({ ia: u => '{"piezas":[' + (/Blog A/.test(u) ? '{"n":2,"titulo":"<img src=x onerror=alert(1)> & \\u0007 «Comillas»","resumen":"<script>mal()</script> texto & más ]]> fin"},{"n":1,"titulo":"Otra","resumen":"Bien."}' : '{"n":1,"titulo":"Agentes 😀","resumen":"Sí."}') + ']}' });
+  ok(c.run('lecturaParaKindle_("")').version === '', '6 · sin Lectura guardada no hay versión (el Worker contesta 204)');
+  const g = c.run('lecturaEnviar_({ ahora: ' + AHORA + ' })'), k = c.run('lecturaParaKindle_("")');
+  const b = Buffer.from(k.epub || '', 'base64'); let z = [], err = '';
+  try { z = leerZip(b); } catch (e) { err = e.message; }
+  ok(!err && k.version === g.version && k.fecha === '5-dic-2026' && b.slice(0, 4).toString('hex') === '504b0304', '6 · el EPUB es un zip que se lee entero, con la versión y la fecha de la Lectura guardada' + (err ? ': ' + err : ''));
+  ok(z[0] && z[0].nombre === 'mimetype' && z[0].off === 0 && z[0].metodo === 0 && z[0].extra === 0 && z[0].texto === 'application/epub+zip' && b.slice(30, 38).toString() === 'mimetype' && b.slice(38, 58).toString() === 'application/epub+zip', '6 · mimetype va primero, sin comprimir y sin campos extra («application/epub+zip» en el byte 38)');
+  ok(z.length && z.every(e => e.metodo === 0 && e.crcOk && e.tamOk), '6 · cada archivo sin comprimir, con su CRC y su tamaño bien');
+  const por = Object.fromEntries(z.map(e => [e.nombre, e.texto])), nombres = z.map(e => e.nombre);
+  ok(['META-INF/container.xml', 'OEBPS/content.opf', 'OEBPS/nav.xhtml', 'OEBPS/toc.ncx', 'OEBPS/estilo.css', 'OEBPS/portada.xhtml', 'OEBPS/tema-1.xhtml', 'OEBPS/tema-2.xhtml', 'OEBPS/tema-3.xhtml'].every(n => nombres.includes(n)), '6 · container.xml, OPF, nav, toc.ncx, estilo, portada y un XHTML por tema (' + nombres.length + ' archivos)');
+  const malos = nombres.filter(n => /\.(xml|opf|ncx|xhtml)$/.test(n)).map(n => [n, xmlBien(por[n])]).filter(x => x[1]);
+  ok(!malos.length, '6 · todo el XML y XHTML está bien formado' + (malos.length ? ': ' + malos[0].join(' → ') : ''));
+  const opf = por['OEBPS/content.opf'] || '', hrefs = [...opf.matchAll(/<item [^>]*href="([^"]+)"/g)].map(m => 'OEBPS/' + m[1]);
+  ok(/full-path="OEBPS\/content\.opf"/.test(por['META-INF/container.xml']) && hrefs.length >= 7 && hrefs.every(h => nombres.includes(h)) && /<dc:title>Lectura de la semana · 5-dic-2026<\/dc:title>/.test(opf) && /<dc:language>es<\/dc:language>/.test(opf) && /properties="nav"/.test(opf) && /dcterms:modified">\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ</.test(opf) && /<spine toc="ncx">/.test(opf),
+    '6 · el OPF: título «Lectura de la semana · 5-dic-2026», idioma, nav, fecha de cambio y todo lo que lista está en el zip');
+  const t1 = por['OEBPS/tema-1.xhtml'] || '', todo = z.filter(e => /\.(xhtml|css)$/.test(e.nombre)).map(e => e.texto).join('\n');
+  ok(/<h2>Renta corta y hospitalidad<\/h2>/.test(t1) && /<h3 id="p1" class="primera">&amp; +«Comillas»<\/h3>/.test(t1) && /texto &amp; más \]\]&gt; fin/.test(t1) && !/href="http/.test(t1) && /Agentes 😀/.test(por['OEBPS/tema-2.xhtml']),
+    '6 · cada tema con sus piezas; lo que viene del feed y del modelo va escapado (y los emojis pasan en UTF-8); sin enlaces afuera');
+  ok(!/<script|<img|<iframe|onerror|\ssrc\s*=|@import|url\(/i.test(todo) && /no hubo nada nuevo/.test(por['OEBPS/tema-3.xhtml']), '6 · sin scripts, imágenes ni nada que se baje; un tema vacío lo dice');
+  const ig = c.run('lecturaParaKindle_(V_)', { V_: g.version });
+  ok(ig.igual === true && !ig.epub && c.run('lecturaParaKindle_("20000101000000")').epub, '6 · con la misma versión: «igual» (304, no se arma); con otra, el libro');
+  /* La Lectura guardada: la de otra semana se queda en el archivo (Ronda 8) y se lee de la caché o del Drive. */
+  const id1 = JSON.parse(c.props.LECTURA_DOC).id;
+  const g2 = c.run('LECTURA_DOC_MEMO_ = null; lecturaRobot_({ action: "lectura_armar", guardar: true })'), id2 = JSON.parse(c.props.LECTURA_DOC).id;
+  ok(g2.guardada && id2 !== id1 && !c.drive[id1].papelera && !c.drive[id2].papelera, '6 · robot lectura_armar con guardar: la deja lista para el Kindle (sin correo) y la de la otra semana NO va a la papelera (queda en el archivo)');
+  Object.keys(c.cache).forEach(k2 => delete c.cache[k2]);
+  const d = c.run('LECTURA_DOC_MEMO_ = null; lecturaDoc_()');
+  ok(d && d.version === JSON.parse(c.props.LECTURA_DOC).version && d.temas.length === 3 && d.temas[0].piezas.length >= 1 && d.temas[0].piezas.every(p => p.enlace === '' || /^https:\/\//.test(p.enlace)), '6 · lecturaDoc_ la lee del Drive (sin caché) con sus temas y piezas');
+  ok(/lecturaParaKindle_\(/.test(leer('kindlepantalla.js')) && /'tengo'/.test(leer('kindlepantalla.js')), '6 · la pantalla del Kindle entrega el EPUB (op «lectura», con la versión que ya tiene)');
+}
+
+/* 7 · Revista (Ronda 8): fotos, archivo de ediciones y búsqueda */
+/* Un JPEG de mentira con su SOF0 (ancho × alto) y un PNG con su IHDR, del tamaño que se pida. */
+const jpeg = (w, h, largo) => { const b = Buffer.alloc(largo || 4000, 0x11); Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]).copy(b, 0); b.fill(0x22, 6, 20); Buffer.from([0xFF, 0xC0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255]).copy(b, 20); return b; };
+const png = (w, h) => { const b = Buffer.alloc(3000, 0); Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').copy(b, 0); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+{ const AHO = AHORA, d1 = dias(1);
+  const FEED = '<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fotos</title>' +
+    '<item><title>Con media</title><link>https://f.test/a</link><pubDate>' + d1 + '</pubDate><media:thumbnail url="https://f.test/mini.jpg" width="150"/><media:content url="https://f.test/grande.jpg" medium="image" width="1600"/><media:content url="https://f.test/video.mp4" medium="video"/></item>' +
+    '<item><title>Con enclosure</title><link>https://f.test/b</link><pubDate>' + d1 + '</pubDate><enclosure url="https://f.test/b.png" type="image/png" length="1"/></item>' +
+    '<item><title>Con img</title><link>https://f.test/c</link><pubDate>' + d1 + '</pubDate><content:encoded><![CDATA[<p><img src="https://f.test/pixel.gif" width="1" height="1"><img src="/subidas/c.jpg?x=1&amp;y=2" width="800"></p>]]></content:encoded></item>' +
+    '<item><title>Sin foto en el feed</title><link>https://f.test/d</link><pubDate>' + d1 + '</pubDate><description>Nada.</description></item>' +
+    '<item><title>Foto rota</title><link>https://f.test/e</link><pubDate>' + d1 + '</pubDate><media:content url="https://f.test/webp" medium="image"/></item>' +
+    '<item><title>Foto enorme</title><link>https://f.test/g</link><pubDate>' + d1 + '</pubDate><media:content url="https://f.test/enorme.jpg" medium="image"/></item>' +
+    '</channel></rss>';
+  Object.assign(WEB, { 'https://f.test/feed': [200, FEED], 'https://f.test/grande.jpg': [206, jpeg(1600, 900), { 'Content-Range': 'bytes 0-3999/250000' }], 'https://f.test/b.png': [200, png(900, 1300)],
+    'https://f.test/subidas/c.jpg?x=1&y=2': [200, jpeg(300, 120)], 'https://f.test/d': [200, '<html><head><meta property="og:image" content="https://f.test/og.jpg"></head></html>'], 'https://f.test/og.jpg': [200, jpeg(1200, 1200)],
+    'https://f.test/webp': [200, Buffer.concat([Buffer.from('RIFF0000WEBPVP8 '), Buffer.alloc(3000)])], 'https://f.test/e': [404, ''], 'https://f.test/enorme.jpg': [206, jpeg(4000, 3000), { 'content-range': 'bytes 0-3999/9000000' }], 'https://f.test/g': [404, ''] });
+  const it = caja().run('lecturaParsear_(X_, "F")', { X_: FEED });
+  ok(it[0].foto === 'https://f.test/grande.jpg' && it[1].foto === 'https://f.test/b.png' && it[2].foto === 'https://f.test/subidas/c.jpg?x=1&y=2' && it[3].foto === '', '7 · la foto del feed: media:content grande (no la miniatura ni el video), enclosure de imagen o la <img> del texto (sin píxeles de seguimiento; relativa → completa)');
+  const cfg = { temas: [{ id: 'f', nombre: 'Fotos', fuentes: [{ nombre: 'F', url: 'https://f.test/feed' }], piezas: 8 }] };
+  const c = caja({ ia: '', props: { LECTURA_CFG: JSON.stringify(cfg) } }), r = c.run('lecturaArmar_({ ahora: ' + AHO + ' })'), pz = Object.fromEntries(r.temas[0].piezas.map(p => [p.titulo, p]));
+  ok(pz['Con media'].foto === 'https://f.test/grande.jpg' && pz['Con media'].fw === 1600 && pz['Con media'].fh === 900 && pz['Con enclosure'].fw === 900 && pz['Con enclosure'].fh === 1300,
+    '7 · cada foto se revisa (los primeros 64 KB) y queda con su ancho y alto: JPEG por su SOF, PNG por su IHDR');
+  ok(!pz['Con img'].fw && pz['Sin foto en el feed'].foto === 'https://f.test/og.jpg' && pz['Sin foto en el feed'].fw === 1200 && !pz['Foto rota'].fw && !pz['Foto enorme'].fw && r.fotos === 3,
+    '7 · sin foto (o chica, WebP o de más de 3 MB): og:image de la página de la pieza si sirve; si no, la pieza va sin foto');
+  ok(c.pedidos.filter(u => /grande\.jpg/.test(u)).length === 1 && r.temas[0].piezas.length === 6, '7 · una sola descarga por foto');
+  const g = c.run('lecturaGuardarDoc_(R_)', { R_: r }), doc = JSON.parse(c.drive[JSON.parse(c.props.LECTURA_DOC).id].texto);
+  ok(g.ok && g.n === 1 && doc.v === 3 && doc.n === 1 && doc.temas[0].piezas.find(p => p.titulo === 'Con media').fw === 1600 && !('foto' in doc.temas[0].piezas.find(p => p.titulo === 'Foto rota')), '7 · la edición guardada lleva su número (1) y solo las fotos revisadas');
+  const p1 = c.run('lecturaFotoUrl_(V_, "0", String(I_))', { V_: doc.version, I_: doc.temas[0].piezas.findIndex(p => p.titulo === 'Con media') }), p2 = c.run('lecturaFotoUrl_(V_, "0", String(I_))', { V_: doc.version, I_: doc.temas[0].piezas.findIndex(p => p.titulo === 'Foto rota') }), p3 = c.run('lecturaFotoUrl_("20990101000000", "0", "0")'), p4 = c.run('lecturaFotoUrl_("x", "0", "0")');
+  ok(p1.ok && p1.url === 'https://f.test/grande.jpg' && !p2.ok && p2.estado === 404 && !p3.ok && !p4.ok, '7 · la dirección de una foto, solo de una pieza guardada que la tiene (otra versión o una pieza sin foto: 404)'); }
+/* El archivo: ninguna edición se tira; la misma semana reemplaza la suya; la búsqueda va por todas */
+{ const c = caja({ ia: u => '{"piezas":[' + (/Blog A/.test(u) ? '{"n":1,"titulo":"Suben las tarifas en Málaga","bajada":"Un 8 % más que en 2025.","resumen":"Las tarifas de diciembre suben."}' : '{"n":1,"titulo":"Agentes para un negocio pequeño","resumen":"Cómo usarlos."}') + ']}' });
+  /* Las semanas siguientes: la misma Lectura de la prueba, guardada como otra semana. */
+  const guardar = semana => { c.run('LECTURA_INDICE_MEMO_ = null; LECTURA_BUSQUEDA_MEMO_ = null; LECTURA_DOC_MEMO_ = null;'); return c.run('(function () { var r = lecturaArmar_({ ahora: ' + AHORA + ' }); r.semana = S_; return lecturaGuardarDoc_(r); })()', { S_: semana }); };
+  const g1 = guardar('2026-12-05'), doc1 = JSON.parse(c.props.LECTURA_DOC), g2 = guardar('2026-12-12'), doc2 = JSON.parse(c.props.LECTURA_DOC);
+  const arch = JSON.parse(c.props.LECTURA_ARCHIVO || '{}'), idx = JSON.parse(c.drive[arch.indice].texto);
+  ok(g1.n === 1 && g2.n === 2 && doc2.n === 2 && idx.length === 2 && idx[0].n === 2 && idx[1].n === 1 && idx[1].id === doc1.id && !c.drive[doc1.id].papelera && idx[0].titulares.length >= 2 && idx[0].temas[0] === 'Renta corta y hospitalidad' && Object.keys(arch).join() === 'indice,busqueda',
+    '7 · cada semana es una edición nueva (Nº 1, Nº 2) en el archivo del Drive (índice y búsqueda); la anterior NO se tira');
+  const rep2 = guardar('2026-12-12'), idx3 = JSON.parse(c.drive[arch.indice].texto);
+  ok(rep2.ok && rep2.n === 2 && c.drive[doc2.id].papelera && idx3.filter(e => e.n === 2).length === 1 && idx3.length === 2 && JSON.parse(c.drive[arch.busqueda].texto).filter(x => x[0] === 2).length === JSON.parse(c.drive[arch.busqueda].texto).filter(x => x[0] === 1).length,
+    '7 · la misma semana armada otra vez reemplaza su edición (mismo número, sin duplicar su búsqueda; su JSON de antes a la papelera)');
+  Object.keys(c.cache).forEach(k => delete c.cache[k]);
+  c.run('LECTURA_INDICE_MEMO_ = null; LECTURA_BUSQUEDA_MEMO_ = null; LECTURA_EDICIONES_MEMO_ = {}; LECTURA_DOC_MEMO_ = null;');
+  const b1 = c.run('lecturaBuscar_("MALAGA")'), b2 = c.run('lecturaBuscar_("tarifas_2025")'), b3 = c.run('lecturaBuscar_("tarifas zzz")'), b4 = c.run('lecturaBuscar_("a")');
+  ok(b1.total >= 2 && b1.resultados[0].n >= b1.resultados[1].n && b1.resultados.every(x => /Málaga/.test(x.titulo)) && b2.total >= 2 && b3.total === 0 && b4.total === 0 && b1.resultados[0].tema === 'Renta corta y hospitalidad',
+    '7 · buscar: sin tildes ni mayúsculas, en título, bajada y resumen de todas las ediciones (lo más nuevo primero); todas las palabras tienen que estar');
+  const e1 = c.run('lecturaEdicion_(1)'), e1v = c.run('lecturaEdicion_(V_)', { V_: doc1.version });
+  ok(e1 && e1.n === 1 && e1.version === doc1.version && e1v === e1 && c.run('lecturaEdicion_(99)') === null, '7 · una edición anterior se lee por su número o su versión (del Drive, sin caché)');
+  const ra = c.run('lecturaRobot_({ action: "lectura_archivo" })'), rb = c.run('lecturaRobot_({ action: "lectura_buscar", q: "málaga" })');
+  ok(ra.ok && ra.ediciones.length === idx3.length && !JSON.stringify(ra).includes('resumen') && rb.ok && rb.total === b1.total, '7 · robot (solo lee): lectura_archivo y lectura_buscar');
+  ok(/'lectura_archivo'/.test(leer('Código.js')) && /'lectura_buscar'/.test(leer('Código.js')), '7 · el robot tiene lectura_archivo y lectura_buscar'); }
+/* Lo de antes de la Ronda 8: la Lectura guardada entra al archivo como la edición 1 */
+{ const c = caja(); c.run('lecturaEnviar_({ ahora: ' + AHORA + ' })');
+  delete c.props.LECTURA_ARCHIVO; c.run('LECTURA_INDICE_MEMO_ = null; LECTURA_BUSQUEDA_MEMO_ = null;'); Object.keys(c.cache).forEach(k => delete c.cache[k]);
+  const idx = c.run('lecturaIndice_()');
+  ok(idx.length === 1 && idx[0].n === 1 && JSON.parse(c.props.LECTURA_ARCHIVO).indice, '7 · la Lectura guardada antes del archivo entra como la edición 1');
+  ok(c.run('lecturaNavOk_("")') && c.run('lecturaNavOk_("e47t2k3")') && c.run('lecturaNavOk_("q2_renta_corta")') && c.run('lecturaNavOk_("a0")') && !c.run('lecturaNavOk_("q0_Renta")') && !c.run('lecturaNavOk_("q0_" + "a".repeat(41))') && !c.run('lecturaNavOk_("d0e")') && !c.run('lecturaNavOk_("t0p1;x")'),
+    '7 · nav de la revista: índice, edición, tema, página, pieza, archivo y búsqueda (solo a-z, 0-9 y _, hasta 40); lo demás no'); }
+
+/* 8 · Texto limpio y texto completo (Juan, 30-nov-2026: «en lugar de un link, el texto de los artículos» y la foto del
+   Kindle con «<p><strong>Release:</strong> <a href=…>datasette-charts-pie 0.1a0</a></p> <div style=…») */
+const FOTO_KINDLE = '<p><strong>Release:</strong> <a href="https://github.com/simonw/datasette-charts-pie/releases/tag/0.1a0">datasette-charts-pie 0.1a0</a></p> <div style="margin:1em 0"><p>A pie chart plugin.</p></div>';
+const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+{ const c = caja(), limpio = x => c.run('lecturaLimpio_(X_, false)', { X_: x });
+  const r = [FOTO_KINDLE, esc(FOTO_KINDLE), esc(esc(FOTO_KINDLE)), '<![CDATA[' + FOTO_KINDLE + ']]>', esc('<![CDATA[' + FOTO_KINDLE + ']]>'), '<script>mal()</script>' + esc(FOTO_KINDLE) + '<style>p{color:red}</style><!-- nota -->'].map(limpio);
+  ok(r.every(x => x === 'Release: datasette-charts-pie 0.1a0 A pie chart plugin.'), '8 · limpieza: el caso de la foto (crudo, escapado, escapado dos veces, en CDATA, con script, estilo y comentario) queda en texto: «' + r[2] + '»');
+  ok(r.every(x => !/[<>]|&lt;|&gt;|&amp;|style=|href=|mal\(/.test(x)), '8 · limpieza: nunca queda HTML visible');
+  const par = c.run('lecturaLimpio_(X_, true)', { X_: esc('<p>Uno &amp; dos.</p><p>Tres&nbsp;&mdash; cuatro<br>cinco</p><ul><li>seis</li></ul>') });
+  ok(par === 'Uno & dos.\n\nTres — cuatro\n\ncinco\n\n· seis', '8 · limpieza con párrafos: uno por párrafo, entidades (&nbsp;, &mdash;) decodificadas y las listas con «· »');
+  ok(limpio('precio < 5 y > 3') === 'precio < 5 y > 3' && c.run('kmLecturaTexto_(X_, 200)', { X_: esc(esc('<p>Hola <b>Juan</b></p>')) }) === 'Hola Juan', '8 · un «<» de texto se queda; el tablero (kmLecturaTexto_) también limpia lo escapado dos veces');
+  ok(c.run('lecturaEsRuido_({ titulo: "datasette-charts-pie 0.1a0", texto: "" })') && c.run('lecturaEsRuido_({ titulo: "Algo", texto: "Release: llm 0.19" })') && c.run('lecturaEsRuido_({ titulo: "Changelog de noviembre", texto: "" })')
+    && c.run('lecturaEsRuido_({ titulo: "Snippet", texto: X_ })', { X_: 'const a = () => { b(); }; if (x == y) { return z; } '.repeat(8) }) && !c.run('lecturaEsRuido_({ titulo: "Modelos locales en una laptop", texto: "Qué corre bien y cuánto cuesta; lo probamos una semana." })'),
+    '8 · notas de versión («paquete 0.1a0», «Release: …», changelog) y piezas de puro código son ruido; una pieza normal no');
+  const mz = c.run('lecturaMezclar_(L_, 4)', { L_: [[1, 2, 3, 4, 5].map(i => ({ enlace: 'https://diario.test/' + i, fecha: AHORA - i * 36e5 })), [{ enlace: 'https://semanal.test/1', fecha: AHORA - 5 * 864e5 }]] });
+  ok(mz.length === 4 && mz.some(x => /semanal/.test(x.enlace)) && mz[0].fecha >= mz[3].fecha, '8 · candidatas por turnos: una fuente diaria no tapa a la semanal (y quedan de la más nueva a la más vieja)');
+  const largo = c.run('lecturaJuntar_(P_)', { P_: Array.from({ length: 300 }, (_, i) => 'Párrafo ' + i + ' ' + 'x'.repeat(90)) });
+  ok(largo.length <= 25100 && /\[Texto recortado: sigue en la fuente\.\]$/.test(largo) && !/Párrafo 299/.test(largo), '8 · tope de 25 000 letras por pieza, cortado en un párrafo (' + largo.length + ')');
+  ok(JSON.parse(c.run('JSON.stringify(LECTURA_PROMPT_)')).restricciones.some(x => /notas de versión/.test(x) && /código/.test(x)), '8 · el modelo también descarta notas de versión y piezas de código (regla general)');
+}
+{ const LARGO = Array.from({ length: 24 }, (_, i) => '<p>Párrafo ' + (i + 1) + ' del artículo entero sobre modelos locales que corren en una laptop y lo que cuestan de verdad.</p>').join('\n');
+  const CODIGO = esc('<pre>' + 'const a = () => { b(); }; if (x == y) { return z; } '.repeat(10) + '</pre>');
+  const ATOM8 = '<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>S</title>' +
+    '<entry><title>datasette-charts-pie 0.1a0</title><link rel="alternate" href="https://s.test/release"/><updated>' + new Date(AHORA - 864e5).toISOString() + '</updated><content type="html">' + esc(FOTO_KINDLE) + '</content></entry>' +
+    '<entry><title>Modelos locales en serio</title><link rel="alternate" href="https://s.test/local"/><updated>' + new Date(AHORA - 2 * 864e5).toISOString() + '</updated><summary>Corto.</summary><content type="html">' + esc(LARGO) + '</content></entry>' +
+    '<entry><title>Agentes que reservan</title><link rel="alternate" href="https://s.test/agentes"/><updated>' + new Date(AHORA - 3 * 864e5).toISOString() + '</updated><summary type="html">' + esc('<p>Un resumen corto.</p><p><a href="https://s.test/agentes">Continue reading</a></p>') + '</summary></entry>' +
+    '<entry><title>Sin página</title><link rel="alternate" href="https://s.test/caida"/><updated>' + new Date(AHORA - 4 * 864e5).toISOString() + '</updated><summary>Corto.</summary></entry>' +
+    '<entry><title>Un truco de JavaScript</title><link rel="alternate" href="https://s.test/codigo"/><updated>' + new Date(AHORA - 864e5).toISOString() + '</updated><summary type="html">' + CODIGO + '</summary></entry></feed>';
+  const PARR = ['Primer párrafo del artículo con el contenido de verdad sobre agentes que reservan solos en un negocio pequeño.', 'Segundo párrafo con más detalle sobre cómo funcionan, qué piden y cuánto cuestan al mes para un operador.',
+    'Tercer párrafo: los casos de éxito y lo que falló, contado con calma, como un pingüino que aprende a nadar.', 'Cuarto párrafo con las ideas que se pueden llevar a otro negocio, por ejemplo a un asistente como el nuestro.'];
+  const PAG8 = '<!DOCTYPE html><html><head><title>Agentes</title><script>var a = "<p>no</p>";</script><style>p{}</style></head><body>' +
+    '<header><nav><ul><li><a href="/">Inicio del sitio</a></li><li><a href="/blog">Blog de la empresa</a></li></ul></nav></header>' +
+    '<div class="sidebar"><p><a href="/a">Relacionado: otra nota con un enlace largo que no es del artículo</a></p></div>' +
+    '<article><h1>Agentes</h1><div class="entry-content"><p>' + PARR[0] + '</p><p>' + PARR[1] + '</p><pre><code>npm install agente-secreto</code></pre><h2>Lo que aprendimos</h2><p>' + PARR[2] + '</p><p>Share this:</p>' +
+    '<blockquote><p>Una cita importante de alguien que sabe del tema y lo explica con calma.</p></blockquote><p>' + PARR[3] + '</p><p>Thanks for reading! Subscribe for free.</p></div></article>' +
+    '<div id="comments"><p>Comentario de un lector que no es parte del artículo pero que es bastante largo para engañar al lector de páginas.</p></div>' +
+    '<footer><p>© 2026 Todos los derechos reservados</p></footer></body></html>';
+  Object.assign(WEB, { 'https://s.test/atom': [200, ATOM8], 'https://s.test/agentes': [200, PAG8], 'https://s.test/caida': [404, ''] });
+  const cfg = { temas: [{ id: 'ia', nombre: 'IA y asistentes para negocios', fuentes: [{ nombre: 'S', url: 'https://s.test/atom' }] }, { id: 'renta', nombre: 'Renta', fuentes: [{ nombre: 'Blog A', url: 'https://blog-a.test/feed' }] }] };
+  const c = caja({ ia: '', props: { LECTURA_CFG: JSON.stringify(cfg) } }), r = c.run('lecturaArmar_({ ahora: ' + AHORA + ', sinFotos: true })'), pz = Object.fromEntries(r.temas[0].piezas.map(p => [p.titulo, p]));
+  ok(!pz['datasette-charts-pie 0.1a0'] && !pz['Un truco de JavaScript'] && r.temas[0].fuentes[0].ruido === 2 && pz['Modelos locales en serio'] && pz['Agentes que reservan'], '8 · la nota de versión y la pieza de código no llegan a elegirse (la fuente dice 2 de ruido)');
+  const loc = pz['Modelos locales en serio'], ag = pz['Agentes que reservan'];
+  ok(loc.origen === 'feed' && /^Párrafo 1 del artículo/.test(loc.completo) && loc.completo.split('\n\n').length === 24 && !c.pedidos.includes('https://s.test/local'), '8 · texto completo del feed (content trae el artículo entero): por párrafos y sin bajar la página');
+  ok(ag.origen === 'pagina' && PARR.every(x => ag.completo.includes(x)) && /Lo que aprendimos/.test(ag.completo) && /Una cita importante/.test(ag.completo),
+    '8 · si el feed trae solo el comienzo («Continue reading»), se baja la página y sale el cuerpo principal (párrafos, subtítulos y citas)');
+  ok(!/Inicio del sitio|Relacionado|npm install|Comentario de un lector|©|Share this|Subscribe|no<\/p>|var a =/.test(ag.completo), '8 · del cuerpo quedan fuera el menú, la barra, el código, los comentarios, el pie, los botones y los scripts');
+  ok(!pz['Sin página'].completo && r.completos === 2 && r.temas.every(t => t.piezas.every(p => !('html' in p) && !('pagina0' in p))), '8 · si la página no responde, la pieza queda sin texto completo; lo crudo no se guarda');
+  const corto = c.run('lecturaResumenCorto_(R_)', { R_: r });
+  ok(corto.completos === 2 && corto.temas[0].con_texto_completo === 2 && corto.temas[0].titulos.some(x => /texto completo \d+ letras \(pagina\)/.test(x)) && corto.temas[0].titulos.some(x => /sin texto completo/.test(x)), '8 · el robot lectura_armar dice qué piezas traen su texto completo y de dónde');
+  const c2 = caja({ ia: '', props: { LECTURA_CFG: JSON.stringify(cfg) } }); c2.run('lecturaArmar_({ ahora: ' + AHORA + ' })');
+  ok(c2.pedidos.filter(u => u === 'https://s.test/agentes').length === 1, '8 · la página que se bajó para el texto completo sirve también para buscar su foto (una sola descarga)');
+  /* Guardar: los textos en otro JSON del Drive; la edición dice cuántas letras tiene cada uno */
+  const g = c.run('lecturaGuardarDoc_(R_)', { R_: r }), info = JSON.parse(c.props.LECTURA_DOC), doc = JSON.parse(c.drive[info.id].texto), dz = doc.temas[0].piezas;
+  const tx = JSON.parse((c.drive[doc.textos] || {}).texto || '{}'), iAg = dz.findIndex(p => p.titulo === 'Agentes que reservan'), iCa = dz.findIndex(p => p.titulo === 'Sin página');
+  ok(g.ok && g.textos_completos === 2 && doc.v === 3 && doc.textos && Object.keys(tx).length === 2 && dz[iAg].completo === tx['0.' + iAg].length && dz[iCa].completo === 0 && !JSON.stringify(doc).includes('Primer párrafo') && c.drive[info.id].texto.length < 95000,
+    '8 · al guardar, los textos completos van en otro JSON del Drive (la edición queda chica y dice cuántas letras tiene cada pieza)');
+  Object.keys(c.cache).forEach(k => delete c.cache[k]); c.run('LECTURA_TEXTOS_MEMO_ = {}; LECTURA_DOC_MEMO_ = null;');
+  ok(c.run('lecturaTextoDe_(lecturaDoc_(), 0, I_)', { I_: iAg }).includes(PARR[2]) && c.run('lecturaTextoDe_(lecturaDoc_(), 0, I_)', { I_: iCa }) === '' && Object.keys(c.cache).some(k => /^lectura_c_\d{14}_0_\d$/.test(k)), '8 · el texto de una pieza se lee del Drive (sin caché) y queda en la caché por pieza');
+  /* El tablero: «Leer completo» (t<n>k<m>c<p>) */
+  ok(c.run('lecturaNavOk_("t0k1c0")') && c.run('lecturaNavOk_("e47t2k3c12")') && !c.run('lecturaNavOk_("t0c1")') && !c.run('lecturaNavOk_("t0k1c")') && !c.run('lecturaNavOk_("t0p1c0")'), '8 · nav del texto completo: [e<n>]t<n>k<m>c<p> (y nada más)');
+  const v1 = c.run('kmLectura_({ nav: N_ })', { N_: 't0k' + iAg + 'c0' }).ver, v2 = c.run('kmLectura_({ nav: N_ })', { N_: 't0k' + iCa + 'c2' }).ver, v3 = c.run('kmLectura_({ nav: "t0" })').ver;
+  ok(v1.que === 'completo' && v1.pieza.titulo === 'Agentes que reservan' && v1.pieza.texto.split('\n\n')[0] === PARR[0] && v1.pagina === 0 && v1.tema.i === 0 && v2.que === 'completo' && v2.pieza.texto === '' && v2.pagina === 2,
+    '8 · kmLectura_ arma el texto completo de la pieza, por párrafos (sin texto: vacío, el dibujo lo dice)');
+  ok(v3.tema.piezas[iAg].completo === true && v3.tema.piezas[iCa].completo === false, '8 · cada pieza del tema dice si tiene texto completo (para «Leer completo ›» o la línea que lo dice)');
+  /* El EPUB: el texto completo, sin enlaces ni QR */
+  const k = c.run('lecturaParaKindle_("")'), z = leerZip(Buffer.from(k.epub, 'base64')), por = Object.fromEntries(z.map(e => [e.nombre, e.texto])), t1 = por['OEBPS/tema-1.xhtml'] || '';
+  ok(PARR.every(x => t1.includes(x.replace(/&/g, '&amp;'))) && /Texto completo/.test(t1) && /No se pudo traer el texto completo de esta pieza/.test(t1) && !/href="http|<a /.test(t1) && /Párrafo 24 del artículo/.test(t1),
+    '8 · el EPUB lleva el texto completo de cada pieza (debajo del resumen), sin enlaces; sin texto, lo dice en una línea');
+  const malos = z.filter(e => /\.(xml|opf|ncx|xhtml)$/.test(e.nombre)).map(e => [e.nombre, xmlBien(e.texto)]).filter(x => x[1]);
+  ok(!malos.length && /tema-1\.xhtml#p1/.test(por['OEBPS/nav.xhtml']) && /<navPoint id="t1p1"/.test(por['OEBPS/toc.ncx']), '8 · EPUB bien formado y con cada pieza en el índice (nav y toc.ncx)' + (malos.length ? ': ' + malos[0].join(' → ') : ''));
+  ok(c.run('lecturaParaKindle_("")').epub === k.epub && c.cache['lectura_epub_' + k.version] === 'trozos:' + Math.ceil(k.epub.length / 90000) && c.cache['lectura_epub_' + k.version + '_0'], '8 · el EPUB queda en la caché en trozos de 90 000 letras (así también el grande, con los textos completos)');
+  /* La búsqueda también en el texto completo */
+  c.run('LECTURA_INDICE_MEMO_ = null; LECTURA_BUSQUEDA_MEMO_ = null;');
+  const b = c.run('lecturaBuscar_("pinguino")');
+  ok(b.total === 1 && b.resultados[0].titulo === 'Agentes que reservan', '8 · la búsqueda encuentra una palabra que solo está en el texto completo («pingüino»)');
+  /* El tema se puede renombrar por el robot (su id no cambia) */
+  const rn = c.run("lecturaRobot_({ action: 'lectura_tema', tema: 'ia', nombre_nuevo: 'IA: novedades y herramientas' })"), rn2 = c.run("lecturaTema_({ tema: 'renta', nombre_nuevo: 'ia: novedades y herramientas' })");
+  ok(rn.ok && rn.tema === 'IA: novedades y herramientas' && JSON.parse(c.props.LECTURA_CFG).temas[0].id === 'ia' && !rn2.ok, '8 · lectura_tema con nombre_nuevo renombra el tema (mismo id); no deja dos temas con el mismo nombre'); }
+
+process.exit(fallo);

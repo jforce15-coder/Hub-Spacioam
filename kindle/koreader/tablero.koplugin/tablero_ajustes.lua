@@ -1,0 +1,135 @@
+--[[
+Tablero Spacio · Ajustes (Spacio AM, 29-nov-2026, Ronda 7 · Sistema).
+Juan: «poder volver a la pantalla del Kindle de forma fácil: en el menú de la izquierda del tablero, al final, una opción
+Ajustes con la opción de salir de KOReader a la pantalla del Kindle».
+La última opción del menú de la izquierda (Comun.MENU; en el Hub, KT_MENU_). Dibujada aquí, en el Kindle (sin red), con
+los pinceles y el menú de Libros (fondo oscuro, Ajustes marcado). Una fila por ajuste, con textos simples:
+· Ir al Kindle: cierra KOReader y deja la pantalla normal del Kindle (pregunta antes). KOReader vuelve a abrirse solo al
+  conectar el cargador o al prender, como siempre (tablero.sh).
+· Abrir KOReader al prender y al cargar · Pantalla de descanso de Spacio · Bajar el brillo poco a poco · Al conectar la
+  computadora, pasar al modo USB: Sí / No (el elegido, lleno).
+· Buscar actualización (versión N) · Explorador de archivos de KOReader (para casos raros).
+Abajo, la versión. Cada botón se toca con 90 px o más de ancho (Libros A: L.toque).
+--]]
+
+local Blitbuffer = require("ffi/blitbuffer")
+local ButtonDialog = require("ui/widget/buttondialog")
+local ConfirmBox = require("ui/widget/confirmbox")
+local Font = require("ui/font")
+local UIManager = require("ui/uimanager")
+local Comun = require("tablero_comun")
+local Libros = require("tablero_libros")
+
+local FONDO, LINEA = Blitbuffer.COLOR_GRAY_1, Blitbuffer.COLOR_GRAY_4
+local SUAVE, BLANCO = Blitbuffer.COLOR_GRAY_B, Blitbuffer.COLOR_WHITE
+
+local Ajustes = Libros:extend{
+    name = "tablero_ajustes",
+    menu_sel = "ajustes",
+}
+
+--- Las filas, en orden. tipo «si_no»: valor() y poner(si); tipo «boton»: boton (texto) y accion().
+function Ajustes:filas()
+    local app = self.app
+    return {
+        { titulo = "Ir al Kindle", sub = "Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender.",
+          boton = "Ir al Kindle", lleno = true, accion = function() self:preguntarKindle() end },
+        { titulo = "Abrir KOReader al prender y al cargar", sub = "Si dices No, el Kindle se queda con su pantalla de siempre.",
+          valor = function() return Comun.autoActivo() end, poner = function(si) app:ponerAuto(si) end },
+        { titulo = "Pantalla de descanso de Spacio", sub = "Al dormirse, la hora y la fecha de Spacio.",
+          valor = function() return Comun.descansoActivo() end, poner = function(si) Comun.descansoPoner(si) end },
+        { titulo = "Bajar el brillo poco a poco", sub = "A los 10 min sin tocar baja un poco cada 5 min. Un toque lo devuelve.",
+          valor = function() return require("tablero_brillo").encendido() end, poner = function(si) require("tablero_brillo").poner(si) end },
+        { titulo = "Al conectar la computadora, pasar al modo USB", sub = "Cierra el tablero para pasar archivos; al desconectar, vuelve solo.",
+          valor = function() return require("tablero_sistema").usbActivo() end, poner = function(si) require("tablero_sistema").usbPoner(si) end },
+        { titulo = "Buscar actualización", sub = "Ahora tienes la versión " .. tostring(app:version()) .. ".",
+          boton = "Buscar", accion = function() app:buscarActualizacion() end },
+        { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
+          boton = "Abrir", accion = function() app:explorador() end },
+    }
+end
+
+function Ajustes:init()
+    self.vivo = true
+    local Geom = require("ui/geometry")
+    local GestureRange = require("ui/gesturerange")
+    local Screen = require("device").screen
+    self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+    self.ges_events = {
+        Toque = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } },
+        Mantener = { GestureRange:new{ ges = "hold", range = function() return self.dimen end } },
+    }
+    self.widgets, self.piezas, self.botones, self.pedidas = {}, {}, {}, {}
+    self:medir()
+    self.f.ajuste = Font:getFace("tfont", 15)
+    self.f.sub = Font:getFace("cfont", 11)
+    self:armar()
+end
+
+function Ajustes:ir() self:armar(); UIManager:setDirty(self, "full") end
+function Ajustes:irA() end
+function Ajustes:pedirPortadas() end
+
+function Ajustes:armar()
+    self:liberar()
+    local L = self.L
+    self:rect(0, 0, L.W, L.H, FONDO)
+    local x0, x1 = L.X0, L.X1
+    local y = math.floor(L.m * 0.9)
+    self:poner(self:texto("AJUSTES", self.f.ojo, SUAVE), x0, y)
+    local pie = math.floor(L.H * 0.05)
+    local filas = self:filas()
+    local top = y + math.floor(L.H * 0.045)
+    local fh = math.floor((L.H - top - pie) / #filas)
+    local bw = math.max(L.toque, math.floor((x1 - x0) * 0.11))        -- Sí, No y los botones
+    local bh = math.max(40, math.min(fh - 16, math.floor(L.H * 0.075)))
+    local texto_w = x1 - x0 - 2 * bw - 3 * L.g
+    for i, f in ipairs(filas) do
+        local fy = top + (i - 1) * fh
+        if i > 1 then self:rect(x0, fy, x1 - x0, 1, LINEA) end
+        local ty = fy + math.floor((fh - bh) / 2)
+        local s = self:poner(self:texto(f.titulo, self.f.ajuste, BLANCO, texto_w), x0, fy + math.floor(fh * 0.14))
+        self:poner(self:parrafo(f.sub, self.f.sub, texto_w, 2, FONDO, SUAVE), x0, fy + math.floor(fh * 0.14) + s.h + 2)
+        if f.valor then
+            local si = f.valor() and true or false
+            self:botonTexto(x1 - 2 * bw - L.g, ty, bw, bh, "Sí", si, function() self:cambiar(f, true) end)
+            self:botonTexto(x1 - bw, ty, bw, bh, "No", not si, function() self:cambiar(f, false) end)
+        else
+            local w = 2 * bw + L.g
+            self:botonTexto(x1 - w, ty, w, bh, f.boton, f.lleno, f.accion)
+        end
+    end
+    self:poner(self:texto("Tablero Spacio · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
+    self:armarMenu()
+end
+
+function Ajustes:cambiar(f, si)
+    if (f.valor() and true or false) ~= si then f.poner(si) end
+    if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
+end
+
+function Ajustes:preguntarKindle()
+    UIManager:show(ConfirmBox:new{
+        text = "¿Ir a la pantalla del Kindle?\n\nKOReader se cierra (el libro queda guardado). Vuelve solo al conectar el cargador o al prender el Kindle.",
+        ok_text = "Ir al Kindle",
+        cancel_text = "Seguir aquí",
+        ok_callback = function() self.app:irAlKindle() end,
+    })
+end
+
+function Ajustes:onMantener()
+    local d
+    d = ButtonDialog:new{
+        title = "Ajustes",
+        buttons = {
+            { { text = "Volver al tablero", callback = function() UIManager:close(d); self.app:abrirTablero() end } },
+            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+        },
+    }
+    UIManager:show(d)
+    return true
+end
+
+function Ajustes:onDeslizar() return true end
+
+return Ajustes

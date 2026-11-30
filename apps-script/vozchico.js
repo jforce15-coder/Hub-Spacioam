@@ -85,7 +85,7 @@ function vozChicoPaquete_() {
     por[String(a.email).toLowerCase()] = { amano: (jf ? jf.texto : '') + vozChicoAmano_(a), historia: h };
   });
   var ident = ''; try { ident = almaIdentidad_(); } catch (e) {}
-  return { v: 1, t: Date.now(), on: vozChicoOn_(), modelo: rapidoModelo_(), esfuerzo: 'low', tz: CFG.TZ, identidad: ident, admins: admins, por: por,
+  return { v: 1, t: Date.now(), on: vozChicoOn_(), modelo: rapidoModelo_(), esfuerzo: 'low', pensar: typeof fluidaPensar_ === 'function' ? fluidaPensar_() : false, tz: CFG.TZ, identidad: ident, admins: admins, por: por,
     llave: sp.getProperty('ANTHROPIC_KEY') || '', login: sp.getProperty('LOGIN_SECRETO') || '' };
 }
 /* A la mano sin saber el tema: lo cercano de esa persona (corto + detalle) y las llegadas y salidas. Hora fija («dato de
@@ -103,7 +103,9 @@ function vozChicoAmano_(adm) {
       if (b.length < 40) return;
       out.push(b); largo += b.length;
     });
-    var ls = ''; try { ls = typeof amlsBloque_ === 'function' ? amlsBloque_('llegadas y salidas de anoche, hoy y mañana') : ''; } catch (e) {}   // con las de anoche («ingresos de anoche», 25-nov-2026)
+    /* con las de anoche («ingresos de anoche», 25-nov-2026) y lo libre hoy y mañana («¿hay disponibilidad para hoy?»,
+       compuerta de la voz híbrida, 30-nov-2026: el chico no tiene herramientas y lo pasaba a la secretaria) */
+    var ls = ''; try { ls = typeof amlsBloque_ === 'function' ? amlsBloque_('llegadas y salidas de anoche, hoy y mañana, y lo libre') : ''; } catch (e) {}
     if (ls) out.push(ls.replace(/, hace \d+ min/, ''));
     if (!out.length) return '';
     return '\n\nA LA MANO (lo que el Hub dejó preparado, de la hora que dice; si tiene más de 15 min di de cuándo es):\n' + out.join('\n\n');

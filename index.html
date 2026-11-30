@@ -180,6 +180,27 @@
   mo.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
+<!-- Pantalla de reposo (Juan, 28-nov-2026, eligió A): en el iPad y la computadora (900 × 600 o más), si el inicio queda
+     3 min sin tocar, la fecha, el saludo y la banda «Tu día» cubren la pantalla; cualquier toque la quita. El inicio NO
+     monta la banda: js/hub-bento.js se pide en tiempo ocioso, después de cargar la página y solo en pantalla ancha (en el
+     teléfono nunca), y HubBento.vigilarReposo arma la espera. Así no frena el inicio. -->
+<script>
+(function () {
+  var pedido = false;
+  function ancha() { return (document.documentElement.clientWidth || window.innerWidth || 0) >= 900 && (window.innerHeight || 0) >= 600; }
+  function enInicio() { var b = document.querySelector("#dc-root .bento"); return !!(b && b.offsetParent); }
+  function pedir() {
+    if (pedido || !ancha()) return; pedido = true;
+    var s = document.createElement("script"); s.src = "js/hub-bento.js?v=2026-11-28-reposo"; s.async = true;
+    s.onload = function () { if (window.HubBento && HubBento.vigilarReposo) HubBento.vigilarReposo({ enInicio: enInicio }); };
+    s.onerror = function () { pedido = false; };
+    document.head.appendChild(s);
+  }
+  function ocioso() { if (window.requestIdleCallback) requestIdleCallback(pedir, { timeout: 8000 }); else setTimeout(pedir, 3000); }
+  if (document.readyState === "complete") ocioso(); else window.addEventListener("load", ocioso);
+  window.addEventListener("resize", function () { if (!pedido && ancha() && document.readyState === "complete") ocioso(); }, { passive: true });
+})();
+</script>
 <!-- El cliente del Apps Script (js/alma-client.js, sin dependencias al cargar) va antes de la plantilla (x-dc): el inicio
      pide sus datos apenas React arranca. -->
 <script src="js/alma-client.js?v=2026-11-27-inicio-a2ui"></script>
@@ -731,7 +752,7 @@
       </div>
 
       <!-- El inicio muestra UNA pantalla: el bento de siempre («otoñal»). La banda «Tu día» (js/hub-bento.js) no se monta aquí
-           (Juan, 28-nov-2026); la prueba 5 de .github/inicio-instantaneo.js falla si vuelve. -->
+           (Juan, 28-nov-2026); la prueba 5 de .github/inicio-instantaneo.js falla si vuelve. Va solo en la Pantalla de reposo. -->
       <div class="bento">
         <button class="sp-tile bento-hoy" onClick="{{ verHoy }}" style="grid-column:span 2; grid-row:span 2; min-height:0; background:#F5F3F0; border:1px solid transparent; border-radius:18px; padding:15px; position:relative; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; text-align:left; box-shadow:0 4px 16px rgba(62,63,63,.05); min-height:0; color:#FAFAFA">
       <img src="assets/hub-hoy-v2.jpg" fetchpriority="high" decoding="async" alt="" aria-hidden="true" class="sp-img" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0">

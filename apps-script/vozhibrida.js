@@ -29,6 +29,7 @@ var VH_HZ_ = 24000;                    // PCM 16 bits a 24 kHz: lo mismo que la 
 var VH_CRED_LETRA_ = 0.5;              // créditos por letra del modelo rápido de voz (eleven_flash_v2_5 / turbo)
 var VH_USD_CREDITO_ = 0.000165;        // dólares por crédito: cost_fiat / cost de llamadas reales del plan (24-nov-2026)
 var VH_COMPUERTA_TOPE_ = 25000;        // Juan, 24-nov-2026: la compuerta del 30-nov gasta como mucho 25 000 créditos
+var VH_COMPUERTA_HISTORIA_ = 8;        // los turnos de antes que ve la cascada en la compuerta (como FLUIDA_HISTORIA_ en una llamada)
 var VH_FRASES_MAX_ = 24, VH_FRASE_LARGO_ = 400, VH_PRIMERAS_MAX_ = 200;
 var VH_HOJA_ = 'VOZ_POR_DIA';
 var VH_CAB_ = ['dia', 'modelo', 'canal', 'llamadas', 'minutos', 'creditos', 'creditos_llm', 'creditos_voz', 'letras_voz', 'usd', 'usd_hub',
@@ -50,6 +51,18 @@ function vozHibridaGlobal_(v) {
   if (v === 'principal' || v === 'juan') return 'principal';
   if (v === 'nunca' || v === 'off') return 'nunca';
   return 'no';
+}
+/* El interruptor por el robot (voz_hibrida_on): solo los cuatro valores de vozHibridaGlobal_; sin valor, solo dice cómo está.
+   Lo usa la rutina del lanzamiento (30-nov) después de pasar la compuerta. */
+function vozHibridaInterruptor_(b) {
+  b = b || {}; var p = PropertiesService.getScriptProperties();
+  if (b.valor != null) {
+    var v = String(b.valor).trim().toLowerCase();
+    if (!/^(principal|todos|no|nunca)$/.test(v)) return { ok: false, error: 'valor: principal, todos, no o nunca' };
+    if (v === 'no') p.deleteProperty('VOZ_HIBRIDA_ON'); else p.setProperty('VOZ_HIBRIDA_ON', v);
+    try { hoja_(CFG.TAB_LOG).appendRow([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), '', '', 'VOZ', 'Voz híbrida: interruptor', '', '', '', '', 'VOZ_HIBRIDA_ON → ' + v + ' (robot)']); } catch (e) { console.error('log voz híbrida: ' + e); }
+  }
+  return { ok: true, interruptor: vozHibridaGlobal_(), desde: vhDesde_() };
 }
 /* La decisión, pura (la prueba el check y la repite la app): o { global, admin, principal, eleven (false: sin créditos),
    usuario: auto | on | off } → { on, por }. */
@@ -494,19 +507,25 @@ function vozReporteSiToca_(hoy) {
 
 /* El gasto de la compuerta de hoy (créditos), con el tope que fijó Juan. Pura sobre el registro. */
 function vhCompuertaPuede_(gastado, pide, tope) { tope = Math.min(VH_COMPUERTA_TOPE_, Number(tope) > 0 ? Number(tope) : VH_COMPUERTA_TOPE_); return (Number(gastado) || 0) + (Number(pide) || 0) <= tope; }
-/* La pregunta y la respuesta del agente en una llamada real (el texto vive en ElevenLabs, nunca en el repo). */
+/* La pregunta y la respuesta del agente en una llamada real (el texto vive en ElevenLabs, nunca en el repo). historia: lo
+   que se dijo antes en esa llamada (los últimos turnos con texto), lo que la cascada tendría en una llamada real. */
 function vhCompuertaOriginal_(conv, turno, H) {
   var r = uf_('https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(conv), { headers: H, muteHttpExceptions: true }, 'Voz');
   if (r.getResponseCode() !== 200) return null;
-  var T = (JSON.parse(r.getContentText() || '{}').transcript) || [], u = T[turno];
-  if (!u || u.role !== 'user') return null;
+  return vhCompuertaTurno_(JSON.parse(r.getContentText() || '{}').transcript || [], turno);
+}
+/* El transcript de ElevenLabs y el turno → { pregunta, agente, agente_s, historia }. Pura (el check la prueba). */
+function vhCompuertaTurno_(T, turno) {
+  var u = (T || [])[turno]; if (!u || u.role !== 'user') return null;
+  var historia = [];
+  for (var h = 0; h < turno; h++) { var m = String(T[h].message || '').trim(); if (m && m !== '...' && (T[h].role === 'user' || T[h].role === 'agent')) historia.push({ de: T[h].role === 'user' ? 'yo' : 'alma', texto: m.slice(0, 600) }); }
   var resp = [], seg = null;
   for (var i = turno + 1; i < T.length && T[i].role !== 'user'; i++) {
     if (T[i].message) resp.push(String(T[i].message));
     var met = ((T[i].conversation_turn_metrics || {}).metrics || {}).convai_ttf_audio_since_silence;
     if (seg == null && met && typeof met.elapsed_time === 'number') seg = met.elapsed_time;
   }
-  return { pregunta: String(u.message || ''), agente: resp.join(' ').slice(0, 600), agente_s: seg };
+  return { pregunta: String(u.message || ''), agente: resp.join(' ').slice(0, 600), agente_s: seg, historia: historia.slice(-VH_COMPUERTA_HISTORIA_) };
 }
 /* { preguntas: [{ id, conv, turno, tipo }], voz: true|false, tope, prueba } → por pregunta: la de la cascada (solo lee: la
    respuesta rápida en especulativo; lo que pide hacer solo se enruta, nunca se ejecuta), el agente de entonces y el juez.
@@ -520,16 +539,27 @@ function vozCompuerta_(b) {
   var g = {}; try { g = JSON.parse(p.getProperty('VOZ_COMPUERTA_GASTO') || '{}') || {}; } catch (e) {}
   if (g.dia !== hoy) g = { dia: hoy, creditos: 0 };
   var adm = agPrincipal_(), H = { 'xi-api-key': key }, out = [], t0 = Date.now(), corte = '';
+  /* Como al empezar una llamada (vozWebInicio_ arma La lista y vozInicio_ la Ficha de la llamada), fuera del reloj de cada
+     pregunta: si no, la primera que la necesita paga armarla (p05 tardó 8,3 s). */
+  try { if (typeof fluidaFichaBloque_ === 'function') fluidaFichaBloque_(adm, true); if (typeof listaParaVoz_ === 'function') listaParaVoz_(adm); } catch (e) { console.error('vozCompuerta_ inicio: ' + e); }
   (b.preguntas || []).slice(0, 12).forEach(function (q) {
     if (corte || Date.now() - t0 > 270000) { corte = corte || 'tiempo'; return; }
     var o = vhCompuertaOriginal_(String(q.conv || ''), Number(q.turno), H);
     if (!o) { out.push({ id: q.id, error: 'no encontré la pregunta' }); return; }
     var x = { id: q.id, tipo: q.tipo, camino: fluidaDecide_(o.pregunta), agente_s: o.agente_s };
     var r0 = Date.now(), r = null;
-    if (x.camino === 'rapida') { try { r = calleRapida_({ email: adm.email }, { texto: o.pregunta, especulativo: true, sin_historia: true }); } catch (e) { r = { ok: false, error: String(e) }; } }   // sin_historia: sin el chat de hoy
+    /* Como en la llamada real (compuerta 30-nov-2026: antes iba sin nada y casi todo «pasaba a la secretaria»): con lo que se
+       dijo antes en ESA llamada (no el chat de hoy) y la Ficha de la llamada; en especulativo y con compuerta no guarda nada
+       ni mueve La lista. */
+    /* El reloj de la respuesta rápida empieza con ESTA pregunta, como en una llamada (compuerta 30-nov, segunda ronda: contaba
+       desde el inicio del lote, con la pregunta anterior, su juez y la lectura de ElevenLabs, y todo lo que pedía leer salía
+       «pasa: tiempo»). */
+    if (x.camino === 'rapida') { try { PETICION_T0_ = Date.now(); r = calleRapida_({ email: adm.email }, { texto: o.pregunta, especulativo: true, compuerta: true, historia: o.historia }); } catch (e) { r = { ok: false, error: String(e) }; } }
     x.cascada_s = vhR_((Date.now() - r0) / 1000, 1);
     x.cascada = r && r.hablar ? r.hablar : r && r.pasar ? '(pasa a la secretaria con el puente: «' + r.puente + '»)' : '(pasa a la secretaria: ' + x.camino + ')';
     x.via = r && r.ms ? r.ms.via : x.camino;
+    x.contesta = !!(r && r.hablar);
+    if (r && r.ms && r.ms.p) x.pasos = r.ms.p;   // ms por paso (sin textos): dónde se va el tiempo
     if (voz && r && r.hablar) {
       var pide = Math.ceil(r.hablar.length * VH_CRED_LETRA_);
       if (!vhCompuertaPuede_(g.creditos, pide, b.tope)) { corte = 'tope de ' + Math.min(VH_COMPUERTA_TOPE_, Number(b.tope) || VH_COMPUERTA_TOPE_) + ' créditos'; }
@@ -540,26 +570,51 @@ function vozCompuerta_(b) {
   });
   p.setProperty('VOZ_COMPUERTA_GASTO', JSON.stringify(g));
   var peores = out.filter(function (x) { return x.juez && x.juez.veredicto === 'peor'; }).length;
+  /* Lo que Juan pidió (30-nov-2026, «A»): que conteste ella misma lo simple. Cuántas de leer y charla contestó sin pasar. */
+  var simples = out.filter(function (x) { return x.tipo === 'leer' || x.tipo === 'charla'; }), contesto = simples.filter(function (x) { return x.contesta; }).length;
   var sinJuez = b.sin_juez ? 0 : out.filter(function (x) { return x.error || !x.juez || !/^(mejor|igual)$/.test(x.juez.veredicto) && x.juez.veredicto !== 'peor'; }).length;
-  return { ok: true, prueba: !!b.prueba, voz: voz, creditos_hoy: g.creditos, tope: VH_COMPUERTA_TOPE_, corte: corte, resultados: out, peores: peores, sin_juez: sinJuez,
+  var divididos = out.filter(function (x) { return x.juez && x.juez.dividido; }).length;   // el juez no votó igual las 3 veces
+  return { ok: true, prueba: !!b.prueba, voz: voz, creditos_hoy: g.creditos, tope: VH_COMPUERTA_TOPE_, corte: corte, resultados: out, peores: peores, sin_juez: sinJuez, divididos: divididos,
+    simples: simples.length, contesto: contesto,
     pasa: !corte && out.length > 0 && peores === 0 && sinJuez === 0 };
 }
 /* El juez (modelo rápido, barato): ¿la respuesta de la cascada es peor que la del agente? Lo que pasa a la secretaria se
-   juzga por el camino (hacer → secretaria es lo correcto). */
+   juzga por el camino (hacer → secretaria es lo correcto).
+   JUEZ ESTABLE (compuerta del 30-nov, tercera ronda; Juan eligió «A»): una sola opinión del juez cambiaba de una corrida a
+   otra (p12 y p13 salieron «igual» en la 3ª y «peor» en la 4ª con la misma respuesta; p11 «sin juez» y al re-juzgar
+   «peor»). Ahora cada pregunta se juzga VH_JUEZ_VOTOS_ veces y gana la mayoría (vhJuezMayoria_); si no coinciden todos,
+   se reporta «dividido» con los votos. Si una vez no contesta, se pide otra (hasta VH_JUEZ_INTENTOS_); sin mayoría
+   queda «sin juez» y la compuerta NO pasa. El criterio es el mismo de antes (no se ablanda para que pase). El modelo
+   rápido (familia 5.5) no acepta temperature: va sin ella y con esfuerzo bajo (claude_ con temp null). */
+var VH_JUEZ_VOTOS_ = 3, VH_JUEZ_INTENTOS_ = 6;
+var VH_JUEZ_ORDEN_ = { peor: 0, igual: 1, mejor: 2 };
+var VH_JUEZ_SISTEMA_ = JSON.stringify({ rol: 'Juez de calidad de la voz de Alma (asistente de Spacio AM).',
+  tarea: 'Compara dos respuestas habladas a la misma pregunta: A (el agente de antes) y B (la nueva). Di si B es mejor, igual o peor para Juan.',
+  pasos: ['Mira si responde lo que pidió, si es corta y natural para el oído y si no inventa nada.', 'Si B dice que pasa a la secretaria y la pregunta pide hacer algo o buscar a fondo, cuenta como igual.',
+    'Los datos pueden haber cambiado desde entonces: no castigues un dato distinto, solo la forma y si responde.'],
+  restricciones: ['Nada de datos personales en la razón.'], formato_de_respuesta: 'Solo JSON: {"veredicto":"mejor|igual|peor","razon":"una frase corta"}' });
 function vhJuez_(pregunta, agente, cascada, tipo) {
-  var sys = JSON.stringify({ rol: 'Juez de calidad de la voz de Alma (asistente de Spacio AM).',
-    tarea: 'Compara dos respuestas habladas a la misma pregunta: A (el agente de antes) y B (la nueva). Di si B es mejor, igual o peor para Juan.',
-    pasos: ['Mira si responde lo que pidió, si es corta y natural para el oído y si no inventa nada.', 'Si B dice que pasa a la secretaria y la pregunta pide hacer algo o buscar a fondo, cuenta como igual.',
-      'Los datos pueden haber cambiado desde entonces: no castigues un dato distinto, solo la forma y si responde.'],
-    restricciones: ['Nada de datos personales en la razón.'], formato_de_respuesta: 'Solo JSON: {"veredicto":"mejor|igual|peor","razon":"una frase corta"}' });
-  var ult = '';
-  for (var i = 0; i < 2; i++) {   // una vez más si no contestó en JSON
+  var user = 'Tipo: ' + tipo + '\nPregunta: ' + pregunta + '\nA: ' + agente + '\nB: ' + cascada, votos = [], ult = '';
+  for (var i = 0; i < VH_JUEZ_INTENTOS_ && votos.length < VH_JUEZ_VOTOS_; i++) {
     try {
-      var t = String(claude_(rapidoModelo_(), 500, sys, 'Tipo: ' + tipo + '\nPregunta: ' + pregunta + '\nA: ' + agente + '\nB: ' + cascada, null) || '');
-      var v = vhJuezLeer_(t); if (v) return v; ult = t.slice(0, 80);
+      var t = String(claude_(rapidoModelo_(), 500, VH_JUEZ_SISTEMA_, user, null) || '');
+      var v = vhJuezLeer_(t); if (v) votos.push(v); else ult = t.slice(0, 80);
     } catch (e) { ult = String(e).slice(0, 80); }
   }
-  return { veredicto: 'sin juez', razon: 'el juez no contestó' + (ult ? ' (' + ult + ')' : '') };
+  return vhJuezMayoria_(votos, ult);
+}
+/* Los votos del juez [{ veredicto, razon }] → { veredicto, razon, votos, dividido }. Pura (el check la prueba). Gana la
+   mayoría; con empate (los 3 distintos), el más estricto de los empatados: un juez que no se pone de acuerdo no hace
+   pasar la compuerta. Con menos de 2 votos, o solo 2 que no coinciden, «sin juez» (y la compuerta no pasa). */
+function vhJuezMayoria_(votos, ult) {
+  votos = (votos || []).filter(function (v) { return v && VH_JUEZ_ORDEN_.hasOwnProperty(v.veredicto); });
+  var n = {}; votos.forEach(function (v) { n[v.veredicto] = (n[v.veredicto] || 0) + 1; });
+  var ks = Object.keys(n), max = 0; ks.forEach(function (k) { if (n[k] > max) max = n[k]; });
+  var lista = votos.map(function (v) { return v.veredicto; });
+  if (votos.length < 2 || (votos.length === 2 && ks.length === 2)) return { veredicto: 'sin juez', razon: 'el juez no contestó' + (votos.length ? ' (' + votos.length + ' de ' + VH_JUEZ_VOTOS_ + ' votos)' : '') + (ult ? ' (' + ult + ')' : ''), votos: lista, dividido: ks.length > 1 };
+  var gana = ks.filter(function (k) { return n[k] === max; }).sort(function (a, b) { return VH_JUEZ_ORDEN_[a] - VH_JUEZ_ORDEN_[b]; })[0];
+  var razon = (votos.filter(function (v) { return v.veredicto === gana; })[0] || {}).razon || '';
+  return { veredicto: gana, razon: razon, votos: lista, dividido: ks.length > 1 };
 }
 /* Lo que dijo el juez → { veredicto, razon } o null. Pura: acepta mayúsculas, acentos y el JSON entre comillas de código. */
 function vhJuezLeer_(t) {

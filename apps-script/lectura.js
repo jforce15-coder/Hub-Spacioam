@@ -4,9 +4,12 @@
    · Temas y fuentes: la propiedad LECTURA_CFG (JSON); sin ella, LECTURA_DEF_. Se cambian pidiéndoselo a Alma
      (herramienta lectura_ajustar) o con el robot (lectura_fuente, lectura_tema). Una fuente nueva se prueba antes de
      guardarla: tiene que ser un RSS o Atom que responda (o una página que anuncie el suyo).
-   · Armado (lecturaArmar_): baja los feeds con uf_, toma lo de los últimos 7 días y hace UN solo pase de resumen por tema
-     (claude_ con el modelo barato del escalón básico, LECTURA_MODELO lo cambia): el modelo solo elige números de la lista
-     y escribe título y resumen; el enlace y la fuente salen del feed, nunca del modelo.
+   · Armado: baja los feeds con uf_, toma lo de los últimos 7 días (14 en un tema con menos de 3) y hace UN solo pase de
+     resumen por tema (claude_ con el modelo barato del escalón básico, LECTURA_MODELO lo cambia): el modelo solo elige
+     números de la lista (sin deportes, farándula ni escándalos; a lo mucho 2 por fuente si hay variedad) y escribe título
+     y resumen; el enlace y la fuente salen del feed, nunca del modelo. Va POR PARTES (Juan, 30-nov-2026: con 9 temas se
+     llegaba al tope de tiempo y 3 salían sin el modelo): de a unos temas por vuelta (lecturaArmadoVuelta_) y la edición
+     se guarda solo completa.
    · Guardar para el Kindle (Ronda 7, Juan 29-nov-2026: «al hacer clic en un tag, la lectura ahí mismo» y el .azw3 de
      Amazon que KOReader no abre): lecturaEnviar_ arma la Lectura y la GUARDA (lecturaGuardarDoc_: un JSON en el Drive
      del Hub, su id en LECTURA_DOC). Con ella el tablero la dibuja por tema (kindlemenu.js) y el Kindle baja el libro en
@@ -570,13 +573,16 @@ function lecturaCompletos_(temas) {
     var op = function (u) { var o = { muteHttpExceptions: true, followRedirects: true, headers: { Accept: 'text/html,application/xhtml+xml' } }; if (u) o.url = u; return o; };
     var rs = null; try { rs = ufAll_(falta.map(function (p) { return op(p.enlace); })); } catch (e) { rs = null; }
     falta.forEach(function (p, i) {
-      var r = rs ? rs[i] : null, html = '';
+      var r = rs ? rs[i] : null, html = '', code = 0;
       if (!rs) { try { r = uf_(p.enlace, op()); } catch (e) { r = null; } }
-      try { if (r && r.getResponseCode() === 200) html = r.getContentText(); } catch (e) { html = ''; }
+      try { code = r ? r.getResponseCode() : 0; if (code === 200) html = r.getContentText(); } catch (e) { html = ''; }
       p.pagina0 = html.slice(0, 200000);   // lecturaFotos_ busca ahí og:image sin bajarla otra vez
       var tp = ''; try { tp = html ? lecturaCuerpo_(html) : ''; } catch (e) { tp = ''; }
       var mejor = tp.length > p.feed0.length ? tp : p.feed0;
       if (mejor.length >= LECTURA_COMPLETO_MIN_) { p.completo = mejor; p.origen = mejor === tp ? 'pagina' : 'feed'; }
+      /* Por qué no (lo dice el robot): la página no se deja bajar (BabyPips y Daily Wire contestan con un bloqueo a Apps
+         Script) o no tiene un cuerpo que se pueda sacar (se arma con JavaScript). La pieza queda con su resumen. */
+      else p.sinCompleto = code !== 200 ? 'la página no se deja bajar (' + (code ? 'HTTP ' + code : 'sin respuesta') + ')' : 'la página no trae el texto (se arma con JavaScript o es muy corta)';
       delete p.feed0;
     });
   }
@@ -598,9 +604,9 @@ function lecturaBajar_(fuentes) {
     return { fuente: f, ok: true, items: lecturaParsear_(txt, f.nombre) };
   });
 }
-/* Lo de los últimos 7 días (nada del futuro ni sin fecha), lo más nuevo primero y a lo mucho 8 por fuente. */
-function lecturaRecientes_(items, ahora) {
-  var desde = ahora - LECTURA_DIAS_ * 864e5, vistos = {};
+/* Lo de los últimos 7 días (o los que diga dias; nada del futuro ni sin fecha), lo más nuevo primero y sin repetidas. */
+function lecturaRecientes_(items, ahora, dias) {
+  var desde = ahora - (Number(dias) || LECTURA_DIAS_) * 864e5, vistos = {};
   return items.filter(function (x) { return x.fecha >= desde && x.fecha <= ahora + 864e5; })
     .sort(function (a, b) { return b.fecha - a.fecha; })
     .filter(function (x) { var k = lecturaUrlNorm_(x.enlace); if (vistos[k]) return false; vistos[k] = 1; return true; });
@@ -610,34 +616,56 @@ function lecturaRecientes_(items, ahora) {
 var LECTURA_PROMPT_ = {
   rol: 'Editor de la «Lectura de la semana» de Juan, que la lee en su Kindle el fin de semana.',
   tarea: 'De la lista numerada de piezas de esta semana sobre un tema, elige las mejores y resume cada una en español simple.',
-  pasos: ['Lee el tema y su enfoque.', 'Elige hasta el número de piezas que se pide: lo más útil, nuevo o profundo; nada repetido ni promocional.',
+  pasos: ['Lee el tema y su enfoque.', 'Elige hasta el número de piezas que se pide: lo más útil, nuevo o profundo; análisis y noticias de fondo antes que la nota del día; nada repetido ni promocional.',
+    'Varía las fuentes: no pases del MÁXIMO POR FUENTE que se pide (cada pieza dice su fuente al principio); si una fuente tiene muchas, quédate con sus mejores y busca las demás en otras fuentes.',
     'Por cada una: un título claro en español, una bajada (una sola frase de 8 a 20 palabras que diga por qué importa) y un resumen de 3 a 5 líneas que diga qué cuenta y por qué le sirve a Juan.'],
   restricciones: ['Usa solo lo que dice la lista: no inventes datos, cifras ni nombres.', 'No escribas enlaces: el número basta.',
+    'Descarta deportes, farándula y chismes, escándalos personales, sucesos policiales sueltos y curiosidades sin relevancia, salvo que el tema sea de eso: mejor menos piezas que una sin valor.',
     'Descarta notas de versión o de cambios (por ejemplo «Release: paquete 0.1a0»), piezas que son sobre todo código o un tutorial de programación, y propaganda.',
     'Las marcadas «(video)» son videos: su texto es la descripción del video; si eliges uno, dilo en el resumen («En este video…») y no prometas lo que la descripción no dice.',
     'Si nada vale la pena, devuelve la lista vacía.', 'Español simple, frases cortas, sin jerga.'],
   formato_de_respuesta: 'Solo JSON, sin markdown: {"piezas":[{"n":<número de la lista>,"titulo":"…","bajada":"…","resumen":"…"}]}'
 };
 function lecturaModelo_() { return lecturaProp_('LECTURA_MODELO') || (typeof creatorEscalonModelo_ === 'function' ? creatorEscalonModelo_(0) : 'claude-haiku-5-5'); }
+function lecturaMaxPiezas_(tema) { return Math.max(1, Math.min(8, Number(tema && tema.piezas) || LECTURA_PIEZAS_)); }
+/* Variedad de fuentes (Juan, 30-nov-2026: Política salió toda de La Derecha Diario y Trading toda de BabyPips): cuántas
+   piezas puede poner una sola fuente. 2 si hay variedad; si las fuentes con candidatas no alcanzan para llenar el tema
+   de a 2, lo justo para llenarlo (Trading con 2 fuentes y 5 piezas: 3; una sola fuente: todas). */
+var LECTURA_TOPE_FUENTE_ = 2;
+function lecturaTopeFuente_(cands, max) {
+  var f = {}; (cands || []).forEach(function (x) { f[x.fuente] = 1; });
+  return Math.max(LECTURA_TOPE_FUENTE_, Math.ceil(max / Math.max(1, Object.keys(f).length)));
+}
+/* Las primeras de la lista sin pasar del tope por fuente, hasta max. */
+function lecturaVariadas_(lista, max, tope) {
+  var n = {}, out = [];
+  lista.forEach(function (x) { if (out.length >= max || (n[x.fuente] || 0) >= tope) return; n[x.fuente] = (n[x.fuente] || 0) + 1; out.push(x); });
+  return out;
+}
 function lecturaResumir_(tema, cands) {
-  var max = Math.max(1, Math.min(8, Number(tema.piezas) || LECTURA_PIEZAS_));
+  var max = lecturaMaxPiezas_(tema), tope = lecturaTopeFuente_(cands, max);
   var lista = cands.map(function (x, i) {
     return '[' + (i + 1) + '] ' + x.fuente + ' · ' + new Date(x.fecha).toISOString().slice(0, 10) + ' · ' + x.titulo + (x.video ? ' (video)' : '') + (x.texto ? '\n' + x.texto.slice(0, 500) : '');
   }).join('\n\n');
-  var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\n\nLISTA:\n' + lista;
+  var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\nMÁXIMO POR FUENTE: ' + tope + '\n\nLISTA:\n' + lista;
   var out = '', j = null;
   try { out = String(claude_(lecturaModelo_(), 1800, JSON.stringify(LECTURA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaResumir_: ' + e); }
   try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
-  var usados = {}, piezas = [];
+  var usados = {}, porFuente = {}, piezas = [];
   ((j && Array.isArray(j.piezas)) ? j.piezas : []).forEach(function (p) {
     var n = Math.round(Number(p && p.n)), x = cands[n - 1];
-    if (!x || usados[n] || piezas.length >= max) return;
-    usados[n] = 1;
+    if (!x || usados[n] || piezas.length >= max || (porFuente[x.fuente] || 0) >= tope) return;   // el tope por fuente vale aunque el modelo no lo cumpla
+    usados[n] = 1; porFuente[x.fuente] = (porFuente[x.fuente] || 0) + 1;
     piezas.push(lecturaPiezaDe_(x, { titulo: lecturaTexto_(p.titulo).slice(0, 200) || x.titulo, bajada: lecturaTexto_(p.bajada).slice(0, 200), resumen: lecturaTexto_(p.resumen).slice(0, 900) }));
   });
-  if (j) return { piezas: piezas, ia: true };
-  /* Sin respuesta del modelo: lo más nuevo con su propia entradilla, para que el documento salga igual. */
-  return { ia: false, piezas: cands.slice(0, max).map(function (x) { return lecturaPiezaDe_(x); }) };
+  if (j && Array.isArray(j.piezas)) return { piezas: piezas, ia: true };
+  /* Sin respuesta del modelo: lo más nuevo con su propia entradilla (y con variedad), para que el documento salga igual. */
+  return { ia: false, piezas: lecturaSinModelo_(tema, cands) };
+}
+/* Las piezas de un tema sin el modelo: lo más nuevo, sin pasar del tope por fuente. */
+function lecturaSinModelo_(tema, cands) {
+  var max = lecturaMaxPiezas_(tema);
+  return lecturaVariadas_(cands, max, lecturaTopeFuente_(cands, max)).map(function (x) { return lecturaPiezaDe_(x); });
 }
 /* Una pieza elegida: lo del modelo (título, bajada, resumen) o, sin él, lo del feed; el enlace, la fuente, la fecha, la
    foto y el cuerpo del feed (html, para el texto completo) salen siempre del feed. */
@@ -648,47 +676,89 @@ function lecturaPiezaDe_(x, m) {
   return o;
 }
 
-/* ── Armar ── opc: { sinIA (sin resumen, para probar fuentes gratis), sinFotos (sin buscar fotos), sinCompleto (sin el
-   texto completo), ahora (ms) }. Solo los temas MARCADOS (Mis temas, hasta LECTURA_MAX_ACTIVOS_: uno = un pedido al
-   modelo). Todos los feeds se bajan de una vez (una fuente en dos temas, una sola vez) y, si el armado ya lleva
-   LECTURA_IA_SEG_ segundos, los temas que faltan salen sin resumen (lo más nuevo con su entradilla): Apps Script corta a
-   los 6 minutos. */
-var LECTURA_IA_SEG_ = 200;
+/* ── Armar ── Un tema = sus candidatas (lecturaCandidatasTema_) → la selección del modelo (lecturaResumir_) → el texto
+   completo y las fotos de lo elegido (lecturaTemaElegir_ y lecturaCompletar_). Solo los temas MARCADOS (Mis temas, hasta LECTURA_MAX_ACTIVOS_:
+   uno = un pedido al modelo).
+   · El sábado y el robot con guardar arman POR PARTES (lecturaArmadoEmpezar_, más abajo): de a unos temas por vuelta,
+     todos con el modelo y con su texto completo, y la edición se guarda solo al final.
+   · lecturaArmar_(opc) arma todo en una sola vuelta, sin guardar: para probar las fuentes (robot lectura_armar con sin_ia,
+     gratis) y para las pruebas. opc: { sinIA (sin el modelo), sinFotos, sinCompleto, ahora (ms), vistos ({ enlace
+     normalizado: 1 } que no se repiten) }. Si ya lleva LECTURA_IA_SEG_ segundos, los temas que faltan salen sin el modelo
+     (lo más nuevo con su entradilla): Apps Script corta a los 6 minutos.
+   Pocas piezas (Juan, 30-nov-2026: Psicología y Fe con 1): un tema con menos de LECTURA_MIN_CANDIDATAS_ candidatas en 7
+   días las busca en LECTURA_DIAS_LENTO_ (fuentes semanales o lentas), sin repetir lo que ya salió en las ediciones
+   anteriores (lecturaVistos_). */
+var LECTURA_IA_SEG_ = 200, LECTURA_DIAS_LENTO_ = 14, LECTURA_MIN_CANDIDATAS_ = 3;
+/* El reloj (las pruebas lo cambian por uno de mentira). */
+function lecturaReloj_() { return Date.now(); }
+/* Baja las fuentes que falten en memo ({ url normalizada: bajada }): un feed que está en dos temas se baja una vez. */
+function lecturaBajarMemo_(fuentes, memo) {
+  var falta = [], ya = {};
+  fuentes.forEach(function (f) { var k = lecturaUrlNorm_(f.url); if (!(k in memo) && !ya[k]) { ya[k] = 1; falta.push(f); } });
+  if (falta.length) lecturaBajar_(falta).forEach(function (b, i) { memo[lecturaUrlNorm_(falta[i].url)] = b; });
+  return memo;
+}
+/* Las candidatas de un tema con lo ya bajado: { cands, fuentes (para el robot), dias (7 o 14) }. */
+function lecturaCandidatasTema_(t, memo, ahora, vistos) {
+  vistos = vistos || {};
+  var bajadas = t.fuentes.slice(0, LECTURA_MAX_FUENTES_).map(function (f) {
+    var b = memo[lecturaUrlNorm_(f.url)] || { ok: false, error: 'no se bajó', items: [] };
+    return { fuente: f, ok: b.ok, error: b.error, items: b.items.map(function (x) { var y = Object.assign({}, x); y.fuente = f.nombre; return y; }) };
+  });
+  var juntar = function (dias) {
+    var listas = [], fuentes = bajadas.map(function (b) {
+      var rec = lecturaRecientes_(b.items, ahora, dias), limpias = rec.filter(function (x) { return !lecturaEsRuido_(x); }), nuevas = limpias.filter(function (x) { return !vistos[lecturaUrlNorm_(x.enlace)]; });
+      listas.push(nuevas.slice(0, LECTURA_POR_FUENTE_));
+      return { nombre: b.fuente.nombre, url: b.fuente.url, ok: b.ok, items: b.items.length, recientes: Math.min(nuevas.length, LECTURA_POR_FUENTE_), ruido: rec.length - limpias.length, ya_salieron: limpias.length - nuevas.length, error: b.error || '' };
+    });
+    return { cands: lecturaMezclar_(listas, LECTURA_CANDIDATAS_), fuentes: fuentes, dias: dias };
+  };
+  var a = juntar(LECTURA_DIAS_);
+  if (a.cands.length < LECTURA_MIN_CANDIDATAS_) { var b = juntar(LECTURA_DIAS_LENTO_); if (b.cands.length > a.cands.length) a = b; }
+  return a;
+}
+/* La selección de un tema: el modelo o, sin él (opc.sinIA), lo más nuevo con variedad. Las piezas guardan el cuerpo del
+   feed (html) para lecturaCompletar_. */
+function lecturaTemaElegir_(t, c, opc) {
+  opc = opc || {};
+  var r = !c.cands.length ? { piezas: [], ia: false } : opc.sinIA ? { piezas: lecturaSinModelo_(t, c.cands), ia: false } : lecturaResumir_(t, c.cands);
+  return { id: t.id, nombre: t.nombre, piezas: r.piezas, ia: r.ia, candidatas: c.cands.length, dias: c.dias, fuentes: c.fuentes };
+}
+/* El texto completo y las fotos de lo elegido (de uno o de todos los temas: las descargas van juntas). opc: { sinCompleto,
+   sinFotos }. Nunca lanza. */
+function lecturaCompletar_(temas, opc) {
+  opc = opc || {};
+  if (!opc.sinCompleto) { try { lecturaCompletos_(temas); } catch (e) { console.error('lecturaCompletos_: ' + e); } }
+  temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.html; }); });
+  if (!opc.sinFotos) { try { lecturaFotos_(temas); } catch (e) { console.error('lecturaFotos_: ' + e); } }
+  temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.pagina0; delete p.fotoAlt; }); });
+  return temas;
+}
+/* La edición con los temas ya armados (en su orden): lo que guarda lecturaGuardarDoc_ y cuenta lecturaResumenCorto_. */
+function lecturaEdicionDe_(temas, ahora) {
+  var fecha = new Date(ahora), cuenta = function (f) { return temas.reduce(function (n, t) { return n + t.piezas.filter(f).length; }, 0); };
+  return { ok: true, ahora: ahora, fotos: cuenta(function (p) { return p.fw; }), completos: cuenta(function (p) { return p.completo; }), fecha: lecturaFechaLarga_(fecha), corta: lecturaFechaCorta_(fecha), semana: lecturaSemana_(fecha), temas: temas,
+    piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), html: lecturaHtml_(temas, fecha) };
+}
 function lecturaArmar_(opc) {
   opc = opc || {};
   try { cupoFuncion_('lectura'); } catch (e) {}
-  var t0 = Date.now(), ahora = Number(opc.ahora) || Date.now(), activos = lecturaActivos_(lecturaCfg_()).slice(0, LECTURA_MAX_ACTIVOS_), temas = [], todas = [], pos = {};
-  activos.forEach(function (t) { t.fuentes.slice(0, LECTURA_MAX_FUENTES_).forEach(function (f) { var k = lecturaUrlNorm_(f.url); if (!(k in pos)) { pos[k] = todas.length; todas.push(f); } }); });
-  var bajadasTodas = lecturaBajar_(todas);
-  activos.forEach(function (t) {
-    var bajadas = t.fuentes.slice(0, LECTURA_MAX_FUENTES_).map(function (f) {
-      var b = bajadasTodas[pos[lecturaUrlNorm_(f.url)]] || { ok: false, error: 'no se bajó', items: [] };
-      return { fuente: f, ok: b.ok, error: b.error, items: b.items.map(function (x) { var y = Object.assign({}, x); y.fuente = f.nombre; return y; }) };
-    }), listas = [];
-    var fuentes = bajadas.map(function (b) {
-      var rec = lecturaRecientes_(b.items, ahora), limpias = rec.filter(function (x) { return !lecturaEsRuido_(x); }).slice(0, LECTURA_POR_FUENTE_);
-      listas.push(limpias);
-      return { nombre: b.fuente.nombre, url: b.fuente.url, ok: b.ok, items: b.items.length, recientes: limpias.length, ruido: rec.length - rec.filter(function (x) { return !lecturaEsRuido_(x); }).length, error: b.error || '' };
-    });
-    var cands = lecturaMezclar_(listas, LECTURA_CANDIDATAS_);
-    var sinIA = opc.sinIA || Date.now() - t0 > LECTURA_IA_SEG_ * 1000;
-    var r = !cands.length ? { piezas: [], ia: false } : sinIA ? { piezas: cands.slice(0, Number(t.piezas) || LECTURA_PIEZAS_).map(function (x) { return lecturaPiezaDe_(x); }), ia: false } : lecturaResumir_(t, cands);
-    temas.push({ id: t.id, nombre: t.nombre, piezas: r.piezas, ia: r.ia, candidatas: cands.length, fuentes: fuentes });
+  var t0 = lecturaReloj_(), ahora = Number(opc.ahora) || lecturaReloj_(), activos = lecturaActivos_(lecturaCfg_()).slice(0, LECTURA_MAX_ACTIVOS_), memo = {};
+  lecturaBajarMemo_([].concat.apply([], activos.map(function (t) { return t.fuentes.slice(0, LECTURA_MAX_FUENTES_); })), memo);   // todos los feeds de una vez
+  var temas = activos.map(function (t) {
+    var sinIA = opc.sinIA || lecturaReloj_() - t0 > LECTURA_IA_SEG_ * 1000;
+    return lecturaTemaElegir_(t, lecturaCandidatasTema_(t, memo, ahora, opc.vistos), { sinIA: sinIA });
   });
-  var fecha = new Date(ahora), completos = 0;
-  if (!opc.sinCompleto) { try { completos = lecturaCompletos_(temas); } catch (e) { console.error('lecturaCompletos_: ' + e); } }
-  temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.html; }); });
-  var fotos = opc.sinFotos ? 0 : lecturaFotos_(temas);
-  temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.pagina0; delete p.fotoAlt; }); });
-  return { ok: true, ahora: ahora, fotos: fotos, completos: completos, fecha: lecturaFechaLarga_(fecha), corta: lecturaFechaCorta_(fecha), semana: lecturaSemana_(fecha), temas: temas,
-    piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), html: lecturaHtml_(temas, fecha) };
+  lecturaCompletar_(temas, opc);
+  return lecturaEdicionDe_(temas, ahora);
 }
 /* Lo que devuelve el robot lectura_armar: conteos y títulos, sin el documento. */
 function lecturaResumenCorto_(r) {
   return { ok: r.ok, fecha: r.fecha, piezas: r.piezas, fotos: r.fotos || 0, completos: r.completos || 0, tamano: r.html.length, temas: r.temas.map(function (t) {
     return { tema: t.nombre, piezas: t.piezas.length, con_foto: t.piezas.filter(function (p) { return p.fw; }).length, con_texto_completo: t.piezas.filter(function (p) { return p.completo; }).length, candidatas: t.candidatas, resumido: t.ia,
-      titulos: t.piezas.map(function (p) { return p.titulo + ' · ' + p.fuente + (p.completo ? ' · texto completo ' + p.completo.length + ' letras (' + p.origen + ')' : ' · sin texto completo'); }),
-      fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, ok: f.ok, items: f.items, recientes: f.recientes, notas_de_version: f.ruido || 0, error: f.error }; }) };
+      dias: t.dias || LECTURA_DIAS_, por_fuente: t.piezas.reduce(function (o, p) { o[p.fuente] = (o[p.fuente] || 0) + 1; return o; }, {}),
+      titulos: t.piezas.map(function (p) { return p.titulo + ' · ' + p.fuente + (p.completo ? ' · texto completo ' + p.completo.length + ' letras (' + p.origen + ')' : ' · sin texto completo' + (p.sinCompleto ? ': ' + p.sinCompleto : '')); }),
+      fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, ok: f.ok, items: f.items, recientes: f.recientes, notas_de_version: f.ruido || 0, ya_salieron: f.ya_salieron || 0, error: f.error }; }) };
   }) };
 }
 
@@ -718,14 +788,152 @@ function lecturaHtml_(temas, fecha) {
   return h.join('\n');
 }
 
-/* ── Enviar ── arma, GUARDA para el Kindle (tablero y EPUB) y, solo con LECTURA_CORREO = si y KINDLE_EMAIL, manda el
-   .html a Amazon. LECTURA_ULTIMA: «lista» (guardada para el Kindle), «enviada» (guardada y por correo), «sin enviar»
-   (ninguna fuente trajo nada) o «error». */
-function lecturaEnviar_(opc) {
+/* ── Armado por partes (Juan, 30-nov-2026: con 9 temas el armado llegó al tope de 200 s y 3 temas salieron SIN la selección
+   del modelo: Política trajo un fichaje de fútbol y Trading salió sin texto completo) ──
+   Cada vuelta (una ejecución de Apps Script, que corta a los 6 min) arma temas mientras lleve menos de LECTURA_VUELTA_SEG_
+   segundos: cada uno con el modelo, su texto completo y sus fotos, y lo guarda en el AVANCE (un JSON en el Drive del Hub).
+   Lo que falta sigue en la vuelta siguiente: el activador de un solo uso lecturaSeguir (en 1 min; uno de respaldo a los
+   6 min por si la vuelta se corta) y, si tampoco, aprender (cada hora, lecturaSiToca_). La edición se GUARDA (y, con
+   LECTURA_CORREO = si, se manda) solo cuando están todos los temas: nunca queda una a medias como la vigente.
+   · LECTURA_ARMADO = { modo (enviar: el sábado o lectura_enviar · guardar: robot lectura_armar con guardar), semana,
+     ahora (la hora del armado: los 7 días se cuentan desde ella en todas las vueltas), temas (los marcados al empezar),
+     hechos, intentos { tema: n }, vueltas, avance (id del JSON), turno (hasta cuándo es de la vuelta que corre: dos
+     vueltas no se pisan; si una se cortó, vence sola) }.
+   · Reintentos: si el modelo no contesta, el tema se vuelve a intentar en la vuelta siguiente; al LECTURA_INTENTOS_ sale
+     con lo más nuevo (con variedad) y, si su vuelta se cortó más veces, sin texto completo ni fotos. Más de
+     LECTURA_VUELTAS_MAX_ vueltas = se deja (LECTURA_ULTIMA «error») sin tocar la edición vigente.
+   · Un armado de otra semana o de hace más de 2 días se tira al empezar otro. */
+var LECTURA_VUELTA_SEG_ = 120, LECTURA_PUBLICAR_SEG_ = 240, LECTURA_TURNO_SEG_ = 330, LECTURA_SEGUIR_MS_ = 60000, LECTURA_INTENTOS_ = 3, LECTURA_VUELTAS_MAX_ = 15, LECTURA_ARMADO_VIEJO_ = 2 * 864e5;
+function lecturaArmado_() { try { var s = JSON.parse(lecturaProp_('LECTURA_ARMADO') || 'null'); return s && s.avance && Array.isArray(s.temas) ? s : null; } catch (e) { return null; } }
+function lecturaArmadoPoner_(st) { var P = PropertiesService.getScriptProperties(); if (st) P.setProperty('LECTURA_ARMADO', JSON.stringify(st)); else P.deleteProperty('LECTURA_ARMADO'); }
+/* Lo que dice el robot (lectura_armado) del armado en curso, o null. */
+function lecturaArmadoInfo_(st) {
+  if (!st) return null;
+  var ahora = lecturaReloj_();
+  return { modo: st.modo, semana: st.semana, temas: st.temas.length, hechos: st.hechos.length, faltan: st.temas.filter(function (id) { return st.hechos.indexOf(id) < 0; }),
+    vueltas: st.vueltas || 0, minutos: Math.round((ahora - Number(st.inicio || ahora)) / 6e4), corriendo: Number(st.turno || 0) > ahora, intentos: st.intentos || {} };
+}
+/* Tira el armado (su avance va a la papelera) y su activador. */
+function lecturaArmadoTirar_(st) {
+  if (st && st.avance) { try { DriveApp.getFileById(st.avance).setTrashed(true); } catch (e) {} }
+  lecturaArmadoPoner_(null); lecturaSeguirQuitar_();
+}
+/* Los enlaces (normalizados) de las 2 ediciones anteriores a esta semana: no se repiten. Nunca lanza. */
+function lecturaVistos_(semana) {
+  var v = {};
+  try {
+    lecturaIndice_().filter(function (e) { return e.semana !== semana; }).slice(0, 2).forEach(function (e) {
+      var d = lecturaEdicion_(e.version);
+      ((d && d.temas) || []).forEach(function (t) { (t.piezas || []).forEach(function (p) { if (p.enlace) v[lecturaUrlNorm_(p.enlace)] = 1; }); });
+    });
+  } catch (e) { console.error('lecturaVistos_: ' + e); }
+  return v;
+}
+/* Empieza un armado (o sigue el de esta semana) y corre su primera vuelta. opc: { modo, ahora, deNuevo (tira el que haya),
+   enCola (no corre la vuelta aquí: la deja al activador; aprender no carga con minutos de armado) }. */
+function lecturaArmadoEmpezar_(opc) {
   opc = opc || {};
-  var correo = lecturaCorreo_(), para = correo ? lecturaKindle_() : '', P = PropertiesService.getScriptProperties();
+  var ahora = Number(opc.ahora) || lecturaReloj_(), semana = lecturaSemana_(new Date(ahora)), modo = opc.modo === 'guardar' ? 'guardar' : 'enviar';
+  var ya = conCandado_(function () {
+    var s = lecturaArmado_();
+    if (s && !opc.deNuevo && s.semana === semana && lecturaReloj_() - Number(s.inicio || 0) < LECTURA_ARMADO_VIEJO_) {
+      if (modo === 'enviar' && s.modo !== 'enviar') { s.modo = 'enviar'; lecturaArmadoPoner_(s); }   // el sábado alcanza a uno del robot: sigue, como envío
+      return s;
+    }
+    if (s) lecturaArmadoTirar_(s);
+    return null;
+  }, { espera: 5000 });
+  if (ya) return lecturaArmadoSeguirAhora_(opc);
+  var activos = lecturaActivos_(lecturaCfg_()).slice(0, LECTURA_MAX_ACTIVOS_), id;
+  try { id = DriveApp.createFile('Lectura · armado en curso · ' + semana + ' (Kindle).json', JSON.stringify({ temas: {}, vistos: lecturaVistos_(semana) }), 'application/json').getId(); }
+  catch (e) { return { ok: false, error: 'No pude empezar el armado en el Drive del Hub: ' + String(e).slice(0, 160) }; }
+  lecturaArmadoPoner_({ modo: modo, semana: semana, ahora: ahora, inicio: lecturaReloj_(), temas: activos.map(function (t) { return t.id; }), hechos: [], intentos: {}, vueltas: 0, avance: id, turno: 0 });
+  return lecturaArmadoSeguirAhora_(opc);
+}
+/* Sigue el armado en curso: aquí mismo o, con opc.enCola, con el activador en un segundo (si no hay una vuelta corriendo). */
+function lecturaArmadoSeguirAhora_(opc) {
+  if (!(opc && opc.enCola)) return lecturaArmadoVuelta_();
+  var st = lecturaArmado_();
+  if (st && Number(st.turno || 0) <= lecturaReloj_()) lecturaSeguirProgramar_(1000);
+  return { ok: true, armando: true, armado: lecturaArmadoInfo_(st) };
+}
+/* Una vuelta. Devuelve el resultado de la edición si quedó guardada, o { ok, armando: true, armado } si sigue. */
+function lecturaArmadoVuelta_() {
+  var t0 = lecturaReloj_();
+  var st = conCandado_(function () {
+    var s = lecturaArmado_(); if (!s) return null;
+    if (Number(s.turno || 0) > t0) return 'ocupado';
+    s.turno = t0 + LECTURA_TURNO_SEG_ * 1000; s.vueltas = (Number(s.vueltas) || 0) + 1; s.intentos = s.intentos || {};
+    lecturaArmadoPoner_(s); return s;
+  }, { espera: 5000, ocupado: 'ocupado' });
+  if (!st) return { ok: false, error: 'No hay ninguna Lectura armándose.' };
+  if (st === 'ocupado') return { ok: true, armando: true, ocupado: true, armado: lecturaArmadoInfo_(lecturaArmado_()) };
+  try { cupoFuncion_('lectura'); } catch (e) {}
+  if (st.vueltas > LECTURA_VUELTAS_MAX_) {
+    var motivo = 'El armado no terminó en ' + LECTURA_VUELTAS_MAX_ + ' vueltas (faltaban ' + st.temas.filter(function (id) { return st.hechos.indexOf(id) < 0; }).join(', ') + '); la edición anterior sigue.';
+    lecturaArmadoTirar_(st);
+    try { PropertiesService.getScriptProperties().setProperty('LECTURA_ULTIMA', JSON.stringify({ estado: 'error', motivo: motivo, semana: st.semana, ts: new Date().toISOString() })); } catch (e) {}
+    console.error('Lectura de la semana: ' + motivo);
+    return { ok: false, error: motivo };
+  }
+  lecturaSeguirProgramar_(LECTURA_TURNO_SEG_ * 1000 + 30000);   // respaldo: si esta vuelta se corta, la siguiente sale igual
+  var av = lecturaDriveLeer_(st.avance);
+  if (!av || typeof av.temas !== 'object' || Array.isArray(av.temas)) { av = { temas: {}, vistos: {} }; st.hechos = []; }   // el avance no se pudo leer: se rehace
+  var cfg = lecturaCfg_(), porId = {}; cfg.temas.forEach(function (t) { porId[t.id] = t; });
+  st.temas = st.temas.filter(function (id) { return porId[id]; });   // un tema que se quitó a mitad del armado no se espera
+  var memo = {}, guardar = function () { st.avance = lecturaDriveEscribir_(st.avance, 'Lectura · armado en curso · ' + st.semana + ' (Kindle).json', JSON.stringify(av)); };
+  var pend = st.temas.filter(function (id) { return st.hechos.indexOf(id) < 0 || !av.temas[id]; });
+  st.hechos = st.hechos.filter(function (id) { return av.temas[id]; });
+  while (pend.length && lecturaReloj_() - t0 < LECTURA_VUELTA_SEG_ * 1000) {
+    var id = pend.shift(), t = porId[id], n = (Number(st.intentos[id]) || 0) + 1;
+    st.intentos[id] = n; lecturaArmadoPoner_(st);   // si la vuelta se corta aquí, el intento cuenta
+    var cortado = n > LECTURA_INTENTOS_;   // su vuelta ya se cortó: sale con lo del feed, sin bajar nada más
+    lecturaBajarMemo_(t.fuentes.slice(0, LECTURA_MAX_FUENTES_), memo);
+    var tema = lecturaTemaElegir_(t, lecturaCandidatasTema_(t, memo, st.ahora, av.vistos), { sinIA: cortado });
+    if (!tema.ia && tema.candidatas && n < LECTURA_INTENTOS_) continue;   // el modelo no contestó: otra vez en la vuelta siguiente
+    lecturaCompletar_([tema], { sinCompleto: cortado, sinFotos: cortado });
+    av.temas[id] = tema;
+    try { guardar(); } catch (e) { delete av.temas[id]; console.error('lecturaArmadoVuelta_ avance: ' + e); break; }
+    st.hechos.push(id); lecturaArmadoPoner_(st);
+  }
+  var faltan = st.temas.filter(function (id) { return st.hechos.indexOf(id) < 0; });
+  if (!faltan.length && lecturaReloj_() - t0 < LECTURA_PUBLICAR_SEG_ * 1000) {
+    var r = lecturaEdicionDe_(st.temas.map(function (id) { return av.temas[id]; }), st.ahora);
+    var o = lecturaPublicar_(r, { correo: st.modo === 'enviar' });
+    if (o.guardada || o.enviado || !r.piezas) { lecturaArmadoTirar_(st); o.vueltas = st.vueltas; o.minutos = Math.round((lecturaReloj_() - Number(st.inicio || t0)) / 6e4); return o; }
+    st.turno = 0; lecturaArmadoPoner_(st); lecturaSeguirProgramar_(LECTURA_SEGUIR_MS_, true);   // no se pudo guardar: otra vuelta lo reintenta
+    o.armando = true; o.armado = lecturaArmadoInfo_(st); return o;
+  }
+  st.turno = 0; lecturaArmadoPoner_(st); lecturaSeguirProgramar_(LECTURA_SEGUIR_MS_, true);
+  return { ok: true, armando: true, armado: lecturaArmadoInfo_(st) };
+}
+/* El activador de un solo uso de la vuelta siguiente: uno solo (reemplazar = el que haya se cambia por uno en ms). */
+function lecturaSeguirProgramar_(ms, reemplazar) {
+  try {
+    var ya = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'lecturaSeguir'; });
+    if (ya.length && !reemplazar) return;
+    ya.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger('lecturaSeguir').timeBased().after(ms).create();
+  } catch (e) { console.error('lecturaSeguirProgramar_: ' + e); }
+}
+function lecturaSeguirQuitar_() { try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'lecturaSeguir'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {} }
+/* El activador de la vuelta siguiente (lo programa lecturaArmadoVuelta_). */
+function lecturaSeguir() {
+  lecturaSeguirQuitar_();
+  if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;
+  if (!lecturaArmado_()) return;
+  cupoCanal_('Mejoras y fondo'); cupoFuncion_('lectura');
+  if (!cupoPermite_('fondo')) { console.log('Lectura de la semana: armado en pausa por cupo; aprender lo sigue más tarde.'); return; }
+  lecturaArmadoVuelta_();
+}
+
+/* ── Guardar (y mandar) una edición ya armada: la GUARDA para el Kindle (tablero y EPUB) y, solo con opc.correo,
+   LECTURA_CORREO = si y KINDLE_EMAIL, manda el .html a Amazon. LECTURA_ULTIMA: «lista» (guardada para el Kindle),
+   «enviada» (guardada y por correo), «sin enviar» (ninguna fuente trajo nada) o «error». */
+function lecturaPublicar_(r, opc) {
+  opc = opc || {};
+  var correo = !!opc.correo && lecturaCorreo_(), para = correo ? lecturaKindle_() : '', P = PropertiesService.getScriptProperties();
   var anota = function (o) { o.ts = new Date().toISOString(); try { P.setProperty('LECTURA_ULTIMA', JSON.stringify(o)); } catch (e) {} };
-  var r = lecturaArmar_(opc);
   if (!r.piezas) { anota({ estado: 'sin enviar', motivo: 'ninguna fuente trajo nada de la semana', semana: r.semana }); return { ok: false, enviado: false, error: 'Ninguna fuente trajo nada de la semana.', resumen: lecturaResumenCorto_(r) }; }
   var g = lecturaGuardarDoc_(r), o = lecturaResumenCorto_(r);
   o.guardada = g.ok; o.version = g.version || ''; o.correo = correo; o.enviado = false;
@@ -744,6 +952,8 @@ function lecturaEnviar_(opc) {
   o.ok = true;
   return o;
 }
+/* El envío del sábado (y el robot lectura_enviar): arma por partes y, al terminar, guarda y (con LECTURA_CORREO) manda. */
+function lecturaEnviar_(opc) { opc = opc || {}; return lecturaArmadoEmpezar_({ modo: 'enviar', ahora: opc.ahora, enCola: opc.enCola }); }
 
 /* ── Guardar la Lectura para el Kindle ── un JSON en el Drive del Hub (privado; textos de fuentes públicas) con lo que
    el tablero dibuja y el EPUB lleva: temas → piezas { titulo, bajada, resumen, fuente, fecha, enlace, foto, fw, fh,
@@ -1062,15 +1272,19 @@ function lecturaSemana_(d) {
   var dia = Number(Utilities.formatDate(d, LECTURA_ZONA_, 'u'));   // 1 lunes … 7 domingo
   return Utilities.formatDate(new Date(d.getTime() - (dia === 7 ? 1 : dia === 6 ? 0 : dia + 1) * 864e5), LECTURA_ZONA_, 'yyyy-MM-dd');
 }
-/* Sábado desde las 7 o domingo (Madrid), una vez por semana. Devuelve null si no tocaba. */
-function lecturaSiToca_(ahora) {
+/* Sábado desde las 7 o domingo (Madrid), una vez por semana: empieza el armado por partes. Con un armado en curso (de
+   esta semana o del robot), lo sigue. opc.enCola (aprender): no arma aquí, deja la vuelta al activador lecturaSeguir.
+   Devuelve null si no tocaba nada. */
+function lecturaSiToca_(ahora, opc) {
+  opc = opc || {};
   if (lecturaProp_('LECTURA_ACTIVA') === '0') return null;
-  var d = ahora ? new Date(ahora) : new Date(), dia = Number(Utilities.formatDate(d, LECTURA_ZONA_, 'u')), hora = Number(Utilities.formatDate(d, LECTURA_ZONA_, 'H'));
-  if (!(dia === 6 && hora >= 7 || dia === 7)) return null;
+  var d = new Date(ahora || lecturaReloj_()), dia = Number(Utilities.formatDate(d, LECTURA_ZONA_, 'u')), hora = Number(Utilities.formatDate(d, LECTURA_ZONA_, 'H'));
+  var seguir = function () { return lecturaArmado_() ? lecturaArmadoSeguirAhora_(opc) : null; };
+  if (!(dia === 6 && hora >= 7 || dia === 7)) return seguir();
   var semana = lecturaSemana_(d), P = PropertiesService.getScriptProperties();
   var mia = conCandado_(function () { if (P.getProperty('LECTURA_SEMANA') === semana) return false; P.setProperty('LECTURA_SEMANA', semana); return true; }, { espera: 5000, ocupado: false });
-  if (!mia) return null;
-  return lecturaEnviar_({ ahora: d.getTime() });
+  if (!mia) return seguir();
+  return lecturaEnviar_({ ahora: d.getTime(), enCola: opc.enCola });
 }
 /* El activador semanal (sábado 7:00 de Madrid). */
 function lecturaSemanal() {
@@ -1391,7 +1605,12 @@ function lecturaMapaResumen_(m) {
 /* ── Robot (dsBotApi_) ── */
 function lecturaRobot_(b) {
   switch (b.action) {
-    case 'lectura_armar': { var ra = lecturaArmar_({ sinIA: !!b.sin_ia }), oa = lecturaResumenCorto_(ra); if (b.guardar && ra.piezas) { var ga = lecturaGuardarDoc_(ra); oa.guardada = ga.ok; oa.version = ga.version || ''; if (!ga.ok) oa.error = ga.error; } return oa; }   // guardar: true la deja lista para el Kindle (sin correo)
+    case 'lectura_armar': {   // sin_ia: prueba las fuentes gratis, en una vuelta y sin guardar · guardar: el armado por partes (sin correo; de_nuevo tira el que haya)
+      if (b.guardar && !b.sin_ia) return lecturaArmadoEmpezar_({ modo: 'guardar', deNuevo: !!b.de_nuevo });
+      return lecturaResumenCorto_(lecturaArmar_({ sinIA: !!b.sin_ia }));
+    }
+    case 'lectura_armado': return { ok: true, armado: lecturaArmadoInfo_(lecturaArmado_()), ultima: JSON.parse(lecturaProp_('LECTURA_ULTIMA') || 'null') };   // solo lee: cómo va el armado por partes
+    case 'lectura_seguir': return lecturaArmado_() ? lecturaArmadoVuelta_() : { ok: false, error: 'No hay ninguna Lectura armándose.' };   // una vuelta ahora (si el activador no corrió)
     case 'lectura_correo': { var si = /^(si|sí|1|true)$/i.test(String(b.correo)), no = /^(no|0|false)$/i.test(String(b.correo)); if (!si && !no) return { ok: false, error: 'correo: «si» o «no».', correo: lecturaCorreo_() }; PropertiesService.getScriptProperties().setProperty('LECTURA_CORREO', si ? 'si' : 'no'); return { ok: true, correo: si }; }   // la decisión es de Juan
     case 'lectura_enviar': return lecturaEnviar_({});
     case 'lectura_cfg': return lecturaCfgVer_();

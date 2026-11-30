@@ -202,7 +202,7 @@ const saludes = w => w.llamadas.filter(l => l.b.salud);
     return ctx;
   }
   { const C = correoCaja();
-    ok(C.post({ vigia: 'aviso', llave: 'otra-llave-de-mentira-0123456789abcdef', tipo: 'caida', desde: Date.now() }).error === 'llave' && C.mails.length === 0, 'Vigía · correo: con otra llave, nada');
+    ok(C.post({ vigia: 'aviso', llave: 'otra-llave-de-prueba-0123456789abcdef', tipo: 'caida', desde: Date.now() }).error === 'llave' && C.mails.length === 0, 'Vigía · correo: con otra llave, nada');
     ok(C.post({ vigia: 'aviso', tipo: 'caida' }).error === 'llave', 'Vigía · correo: sin llave, nada');
     const rs = C.post({ vigia: 'aviso', llave: LLAVE, tipo: 'caida', desde: Date.now() });
     ok(rs.error === 'sin_destinatario' && C.mails.length === 0, 'sin destinatario todavía: no manda y lo dice');
@@ -265,7 +265,7 @@ const saludes = w => w.llamadas.filter(l => l.b.salud);
     ok(H.vigiaRobot_({ action: 'vigia_avisar', tipo: 'reloj', min: 40 }).error === 'sin_numero', 'sin principal con número: lo dice'); }
   { const H = hubCaja();
     ok(H.vigiaRobot_({ action: 'vigia_config', url: 'https://otro.sitio/exec' }).error === 'url', 'vigia_config: solo un /exec de Apps Script');
-    ok(H.vigiaRobot_({ action: 'vigia_config', llave: 'otra-llave-de-mentira-0123456789abcdef' }).error && !H.P.d.VIGIA_LLAVE, 'vigia_config: una llave que no calza con la huella no se guarda');
+    ok(H.vigiaRobot_({ action: 'vigia_config', llave: 'otra-llave-de-prueba-0123456789abcdef' }).error && !H.P.d.VIGIA_LLAVE, 'vigia_config: una llave que no calza con la huella no se guarda');
     const r = H.vigiaRobot_({ action: 'vigia_config', url: URL_CORREO, llave: LLAVE });
     ok(r.ok && r.url && r.llave && JSON.stringify(r).indexOf(LLAVE) < 0 && H.P.d.VIGIA_LLAVE === LLAVE, 'vigia_config: guarda la URL y la llave y nunca las devuelve');
     const e = H.vigiaRobot_({ action: 'vigia_estado' });

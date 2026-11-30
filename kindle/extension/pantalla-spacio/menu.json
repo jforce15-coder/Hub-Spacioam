@@ -1,0 +1,32 @@
+{
+	"items": [
+		{"name": "Pantalla Spacio", "priority": 0, "items": [
+			{"name": "Encender", "priority": 1, "action": "bin/pantalla.sh", "params": "encender", "exitmenu": false},
+			{"name": "Probar ahora (10 segundos)", "priority": 2, "action": "bin/pantalla.sh", "params": "probar", "exitmenu": false},
+			{"name": "Modo", "priority": 3, "items": [
+				{"name": "Mosaico", "priority": 1, "action": "bin/pantalla.sh", "params": "modo mosaico", "exitmenu": false},
+				{"name": "Familia", "priority": 2, "action": "bin/pantalla.sh", "params": "modo familia", "exitmenu": false},
+				{"name": "Solo fecha", "priority": 3, "action": "bin/pantalla.sh", "params": "modo fecha", "exitmenu": false},
+				{"name": "Portada del libro", "priority": 4, "action": "bin/pantalla.sh", "params": "modo portada", "exitmenu": false},
+				{"name": "Apagado", "priority": 5, "action": "bin/pantalla.sh", "params": "modo apagado", "exitmenu": false}
+			]},
+			{"name": "Estado", "priority": 4, "action": "bin/pantalla.sh", "params": "estado", "exitmenu": false},
+			{"name": "Apagar", "priority": 5, "action": "bin/pantalla.sh", "params": "apagar", "exitmenu": false},
+			{"name": "Arrancar sola al prender el Kindle", "priority": 6, "action": "bin/pantalla.sh", "params": "arranque_si", "exitmenu": false, "if": "\"/etc/upstart/pantalla-spacio.conf\" -f !"},
+			{"name": "No arrancar sola", "priority": 7, "action": "bin/pantalla.sh", "params": "arranque_no", "exitmenu": false, "if": "\"/etc/upstart/pantalla-spacio.conf\" -f"},
+			{"name": "Tablero al cargar", "priority": 8, "items": [
+				{"name": "Encender", "priority": 1, "action": "bin/tablero.sh", "params": "encender", "exitmenu": false},
+				{"name": "Probar ahora (tablero y arte)", "priority": 2, "action": "bin/tablero.sh", "params": "probar", "exitmenu": false},
+				{"name": "Estado", "priority": 3, "action": "bin/tablero.sh", "params": "estado", "exitmenu": false},
+				{"name": "Apagar", "priority": 4, "action": "bin/tablero.sh", "params": "apagar", "exitmenu": false},
+				{"name": "Arrancar solo al prender el Kindle", "priority": 5, "action": "bin/tablero.sh", "params": "arranque_si", "exitmenu": false, "if": "\"/etc/upstart/tablero-spacio.conf\" -f !"},
+				{"name": "No arrancar solo", "priority": 6, "action": "bin/tablero.sh", "params": "arranque_no", "exitmenu": false, "if": "\"/etc/upstart/tablero-spacio.conf\" -f"}
+			]},
+			{"name": "Buscar actualización del tablero", "priority": 10, "action": "bin/tablero.sh", "params": "actualizar", "exitmenu": false},
+			{"name": "KOReader al prender y al cargar", "priority": 9, "items": [
+				{"name": "Sí: abrir KOReader solo", "priority": 1, "action": "bin/tablero.sh", "params": "koreader_si", "exitmenu": false},
+				{"name": "No: volver al sistema del Kindle", "priority": 2, "action": "bin/tablero.sh", "params": "koreader_no", "exitmenu": false}
+			]}
+		]}
+	]
+}

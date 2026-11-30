@@ -105,8 +105,12 @@ function opAgenteActivo_() { return String(PropertiesService.getScriptProperties
    El chat de Alma (opAgente_: Hub, WhatsApp, calle, llamada y segundo plano; lleva AG_CORTE_CACHE_) le llega al modelo
    en JSON, un objeto por bloque (#498 T2, promptjson.js): mismo contenido, otro formato. El system se arma y se guarda
    como texto (retomar.js le suma el cambio de canal) y se convierte aquí, justo antes de mandarlo. */
-function claudeSystem_(system) {
+function claudeSystem_(system, corte) {
   var t = String(system || ''), i = t.indexOf(AG_CORTE_CACHE_);
+  /* corte (la voz rápida, vozfluida.js): lo de antes es fijo en la llamada (el prompt corto y la Ficha de la llamada) y va
+     con la marca de caché; lo de después (la hora, A la mano del pedido) cambia en cada turno y va aparte. Texto tal cual. */
+  var k = corte ? t.indexOf(corte) : -1;
+  if (k > 0) return [{ type: 'text', text: t.slice(0, k), cache_control: { type: 'ephemeral' } }].concat(t.slice(k + corte.length).trim() ? [{ type: 'text', text: t.slice(k + corte.length) }] : []);
   if (i < 0) return [{ type: 'text', text: t, cache_control: { type: 'ephemeral' } }];
   return [{ type: 'text', text: promptJson_(t.slice(0, i)), cache_control: { type: 'ephemeral' } }, { type: 'text', text: promptJson_(t.slice(i)) }];
 }
@@ -127,13 +131,16 @@ function claudeMsgsCache_(messages) {
 }
 /* Llamada a Claude con herramientas y conversación (messages ya armados). Devuelve el JSON completo.
    opc (camino rápido, rapido.js): sinTemperatura (el modelo rápido da 400 con temperature), esfuerzo (output_config.effort)
-   y funcion (cómo queda en IA_USO; si no, AG_USO_FUNCION_ o «Chat operativo»). */
+   y funcion (cómo queda en IA_USO; si no, AG_USO_FUNCION_ o «Chat operativo»). Voz rápida (vozfluida.js): corte (dónde
+   termina lo que va en la caché del system) y sinPensar (thinking disabled: el modelo rápido piensa solo, aun con esfuerzo
+   bajo, y en la voz eso eran de 0,5 a 3 s por turno; solo con esfuerzo low, medium o high). */
 function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   opc = opc || {};
   var key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), t0 = Date.now();
-  var cuerpo = { model: modelo, max_tokens: maxTokens || 1500, temperature: 0.2, system: claudeSystem_(system), messages: claudeMsgsCache_(messages), tools: tools };
+  var cuerpo = { model: modelo, max_tokens: maxTokens || 1500, temperature: 0.2, system: claudeSystem_(system, opc.corte), messages: claudeMsgsCache_(messages), tools: tools };
   if (opc.sinTemperatura) delete cuerpo.temperature;
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
+  if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
   var r = uf_('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     payload: JSON.stringify(cuerpo) });
@@ -206,7 +213,8 @@ var AG_DEST_ = { type: 'string', description: 'Nombre o rol («Recepción Ignaci
 var CAL_ZONA_ = 'Vacío = hora de España. Otra zona: la hora tal cual la dijo (15:00 + Guatemala)', CAL_SI_ = { type: 'boolean', description: 'true solo después del sí de Juan' };
 function agHerramientas_() {
   var s = function (d) { return { type: 'string', description: d }; };
-  var T = function (name, description, props, req) { return { name: name, description: description, input_schema: { type: 'object', properties: props || {}, required: req || [] } }; };
+  /* required solo si hay algo obligatorio: «"required":[]» no dice nada y se pagaba en cada turno (lectura_ajustar cabe así en el tope). */
+  var T = function (name, description, props, req) { var e = { type: 'object', properties: props || {} }; if (req && req.length) e.required = req; return { name: name, description: description, input_schema: e }; };
   return [
     T('buscar_reservas', 'Reservas por huésped, código, propiedad o fecha, con su estado en Hospitable (también canceladas) y las consultas (quien escribió sin reservar). Tolera errores de escritura y de voz: manda lo que te dieron tal cual, nombre y propiedad juntos en una búsqueda, sin probar variantes. Si la coincidencia es aproximada y hay más de una, confirma cuál.',
       { texto: s('Nombre, apellido, código o parte del nombre de la propiedad'), fecha: s('YYYY-MM-DD: reservas activas ese día (entre entrada y salida)'), solo_llegadas: { type: 'boolean', description: 'Solo las que llegan en esa fecha' },
@@ -310,6 +318,10 @@ function agHerramientas_() {
     T('musica', 'Pone o controla música en el Spotify de Juan (solo el administrador principal): canción, artista, álbum o mood («algo tranquilo»), en el dispositivo que diga (la bocina de la sala, el teléfono…). También pausar, seguir, siguiente, anterior, volumen, qué suena y los dispositivos. Para un mood, tipo mood con una búsqueda corta («lofi focus»). Confirma en una frase qué puso y dónde.',
       { accion: { type: 'string', enum: ['poner', 'pausar', 'seguir', 'siguiente', 'anterior', 'volumen', 'que_suena', 'dispositivos'] }, consulta: s('Qué poner: canción y artista, artista, álbum o mood'),
         tipo: { type: 'string', enum: ['cancion', 'artista', 'album', 'playlist', 'mood'] }, dispositivo: s('Dónde (como lo dijo: sala, cocina, cuarto, teléfono…). Vacío = donde ya suena'), nivel: { type: 'number', description: 'Volumen 0-100' } }, ['accion']),
+    /* Casa (casa.js, #1132): solo un comando de la lista de Ajustes → Casa; lo que diga Juan nunca va al Asistente. */
+    T('casa_comando', 'Prende o apaga algo de la casa (lista de Casa). Sin comando: la lista. Solo Juan.', { comando: s('Etiqueta y sala') }),
+    /* Lectura de la semana (lectura.js, T6): la fuente se prueba antes de guardarla. */
+    T('lectura_ajustar', 'Temas y fuentes de la Lectura de la semana (Kindle). Sin datos: la lista. Solo Juan.', { tema: AG_S_, url: s('Sitio o RSS'), nombre: AG_S_, quitar: { type: 'boolean' } }),
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
     T('pedir_a_agente', 'Le pide trabajo a uno de tus agentes y devuelve su informe y lo que propone: operaciones, huespedes, finanzas, crecimiento (anuncios, Grow), marketing, mantenimiento, desarrollo (Claude: lo que tú no puedes, sin preguntarle a Juan) y sus apps (dev_…), mejora (gastar menos) o archivo (orden y guardado). Solo Juan.',
       { agente: s('operaciones | huespedes | finanzas | crecimiento | marketing | mantenimiento | desarrollo | dev_hub | dev_api | dev_app | dev_hola | dev_epi | dev_grow | dev_mi | dev_docs | mejora | archivo'), pedido: s('Lo que Juan quiere que revise o haga, con sus palabras') }, ['agente']),
@@ -741,6 +753,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
         inp.texto = bC.texto; inp.canal = 'plataforma';
         elegida = { codigo: '', huesped: fichaC.huesped, propiedad: fichaC.propiedad };
       }
+      /* Una reserva manual de Hospitable no tiene plataforma (28-nov-2026): por ahí no sale, ni como borrador; solo WhatsApp. */
+      var canalesH = /^(wa|op|inq):/.test(rid2) ? null : reservaCanales_(rid2, (elegida && elegida.codigo) || inp.codigo);
+      if (canalesH && !canalesH.conPlataforma && inp.canal !== 'whatsapp') return { error: 'NO SE ENVIÓ: la reserva ' + canalesH.codigo + ' es manual en Hospitable: no tiene conversación de Airbnb, Booking ni de otra plataforma. Va por WhatsApp (canal = whatsapp; si no hay número, pídeselo a Juan). No ofrezcas la plataforma.', canales: ['whatsapp'] };
       /* Elegida por lo reciente (memoriafresca.js): no sale sin que Juan vea a quién va; primero el borrador. */
       var porRec = elegida && elegida.elegida_por ? elegida.elegida_por : '';
       if (porRec && inp.confirmado !== true && String(inp.texto || '').trim()) inp.borrador = true;
@@ -778,7 +793,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       ctx.hechas.push({ tipo: 'mensaje', canal: inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma', rol: 'huésped', huesped: elegida ? elegida.huesped : '', unidad: elegida ? elegida.propiedad : '', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + (conArch ? ' · 📄 ' + adjAlmaNombres_(adjH.items) : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
       var aQuien = elegida ? { codigo: elegida.codigo, huesped: elegida.huesped, propiedad: elegida.propiedad } : undefined;
       /* El error real, para que Alma lo repita tal cual (7-nov: dijo «no tiene conversación activa» sin que nadie lo dijera). */
-      return r2.ok ? { ok: true, plantilla: !!r2.plantilla, enviado_a: aQuien, archivos: conArch ? adjAlmaNombres_(adjH.items) : undefined } : { error: r2.error === 'sin_numero' ? 'No hay número de WhatsApp para esa reserva; pide el número.' : 'NO SE ENVIÓ: ' + r2.error + '. Díselo a Juan así, sin otra causa.', reserva: aQuien };
+      var notaCanH = r2.ok ? '' : reservaCanalesNota_(canalesH, inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma');   // solo los canales que esta reserva tiene
+      return r2.ok ? { ok: true, plantilla: !!r2.plantilla, enviado_a: aQuien, archivos: conArch ? adjAlmaNombres_(adjH.items) : undefined } : { error: (r2.error === 'sin_numero' ? 'No hay número de WhatsApp para esa reserva; pide el número.' : 'NO SE ENVIÓ: ' + r2.error + '. Díselo a Juan así, sin otra causa.') + notaCanH, reserva: aQuien, canales: canalesH ? (canalesH.conPlataforma ? ['whatsapp', 'plataforma'] : ['whatsapp']) : undefined };
     }
     case 'escribir_a_equipo': {
       /* A quién (destino.js, #583 T3): el número que dio Juan, el socio de Mi de ese apartamento, la recepción, el equipo, las
@@ -985,6 +1001,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var rc = []; try { rc = contactoRecientes_(inp.persona, 30); } catch (e) {}   // «revisa la conversación» con alguien que no es personal (relevo.js)
       return rc.length ? { conversaciones: rc } : { error: 'No encontré una conversación reciente con ' + inp.persona + '.' };
     }
+    case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || rLe.quitadas.join(', ')) }); return rLe; }   // lectura.js
+    case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
     case 'pedir_a_agente': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal trabaja con los agentes.' }; var ag = agente_(inp.agente); if (!ag) return { ok: false, error: 'No tengo ese agente. Tengo: ' + agentes_().map(function (a) { return a.id; }).join(', ') }; var rAg = agenteCorrer_(ag, 'pedido', String(inp.pedido || ''));
       /* A Desarrollo (Claude): ya salió en este turno; el cierre no lo vuelve a pedir (chat.js) y Alma no lo promete. */
@@ -1161,10 +1179,9 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? agPrep_('mc', function () { return maricarmenTurno_(adm, texto, canal); }) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
   if (mc && mc.salida) return agPrepFin_(mc.salida);
   AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
-  /* Temas (temas.js, #526): a qué tema va este mensaje. Con duda entre dos temas activos, Alma pregunta sin la IA; si responde
-     a esa pregunta, va el pedido original al tema que eligió. */
+  /* Temas (temas.js, #526): a qué tema va este mensaje. Alma elige siempre, sin preguntar (Juan, 28-nov-2026); si Juan dice
+     «es un tema nuevo», el pedido que lo precedió va a su tema nuevo (tsel.texto). */
   var tsel = null; try { tsel = AGENTE_PERMITIDAS_ ? (TEMA_ACT_ = null) : agPrep_('tema', function () { return temaTurno_(adm, texto, canal); }); } catch (e) { console.error('temaTurno_: ' + (e.stack || e)); }   // la familia (herramientas limitadas) no toca los temas de Juan
-  if (tsel && tsel.pregunta) return agPrepFin_(temaPreguntaSalida_(tsel));
   if (tsel && tsel.texto) texto = tsel.texto;
   if (!AGENTE_PERMITIDAS_ && typeof amanoSentir_ === 'function') agPrep_('sentir', function () { amanoSentir_(adm, texto); }, true);   // A la mano (amano.js): el tema se acerca al nombrarlo
   /* Recetas (recetas.js): si Juan ya pidió esto y salió bien, se repite sin IA. Si un paso falla, la receta se olvida y la

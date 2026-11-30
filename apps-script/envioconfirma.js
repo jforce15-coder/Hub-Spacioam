@@ -107,6 +107,9 @@ function envioFrenoNota_(por) {
    · Secretaria en vivo (canal llamada): la lectura se hace solo si una herramienta que envía la pide (una vez por
      ejecución); sin sí, lo que iba a salir queda como borrador, igual que en el chat.
    Check: .github/envio-confirma.js (casos de la llamada). */
+/* Solo las preguntas de cierre fijas («¿Necesitas algo más?», «¿Hay algo más en lo que te pueda apoyar?»); una pregunta que
+   nombra el envío («¿Se lo mando así o le agrego algo más?») sigue frenando (revisión de seguridad, 29-nov). */
+var ENVIO_PREGUNTA_NEUTRA_RE_ = /¿\s*(?:(?:y\s+)?(?:necesitas|necesitás|hay|quieres|deseas|tienes)\s+)?(?:algo\s+m[aá]s|alguna\s+otra\s+cosa|otra\s+cosa)(?:\s+en\s+(?:lo\s+)?(?:que|qu[eé])\s+te\s+(?:pueda|puedo)\s+(?:apoyar|ayudar))?\s*\?/gi;
 var ENVIO_LLAMADA_REINTENTO_MS_ = 1500;   // si la herramienta todavía no aparece en la transcripción, se lee otra vez
 var ENVIO_LLAMADA_ = null;                // { clave, texto }: lo leído en esta ejecución (secretaria en vivo)
 
@@ -123,7 +126,8 @@ function envioLlamadaPedidoDe_(c) {
    la herramienta herr con este pedido. texto vacío = no hay palabras de Juan que puedan confirmar (por dice por qué). */
 function envioLlamadaTurno_(tr, herr, pedido) {
   tr = tr || [];
-  var esJuan = function (m) { return m && m.role === 'user' && String(m.message || '').trim(); };
+  /* «...» es el silencio de Juan en la transcripción (ElevenLabs), no sus palabras. */
+  var esJuan = function (m) { return m && m.role === 'user' && !/^[\s.…]*$/.test(String(m.message || '')); };
   var pn = envioLlamadaNorm_(pedido), fin = -1;
   for (var i = tr.length - 1; i >= 0 && fin < 0; i--) {
     var m = tr[i]; if (!m || m.role !== 'agent') continue;
@@ -131,7 +135,8 @@ function envioLlamadaTurno_(tr, herr, pedido) {
   }
   var anclado = fin >= 0; if (!anclado) fin = tr.length;
   var j = fin - 1, pregunta = false;
-  for (; j >= 0 && !esJuan(tr[j]); j--) if (tr[j] && tr[j].role === 'agent' && /[¿?]/.test(String(tr[j].message || ''))) pregunta = true;
+  /* «¿Necesitas algo más?» no pregunta por el envío (29-nov: Alma lo dijo antes de llamar la herramienta y frenó el sí). */
+  for (; j >= 0 && !esJuan(tr[j]); j--) if (tr[j] && tr[j].role === 'agent' && /[¿?]/.test(String(tr[j].message || '').replace(ENVIO_PREGUNTA_NEUTRA_RE_, ''))) pregunta = true;
   if (j < 0) return { texto: '', anclado: anclado, por: 'no encontré lo que dijo Juan en la llamada' };
   if (pregunta) return { texto: '', anclado: anclado, por: 'Alma le preguntó algo después y Juan todavía no contestó' };
   var partes = [];

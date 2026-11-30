@@ -2,6 +2,7 @@
    1. Sin cupo de Google, la nota dice la causa real (no «falta CLAUDE_RUTINA_TOKEN»).
    2. paraClaudeReintentar_ manda los «pendiente» de las últimas 48 h sin sesión; deja los viejos y los que ya salieron.
    3. Si Google sigue sin cupo, para en el primero y no cuenta el intento; otro error cuenta y a los 6 se deja.
+   4. (28-nov) Sin acceso a GitHub (400 «repository access check failed»): igual que sin cupo, y la nota dice qué hacer.
    node .github/pedidos-reintento.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -54,6 +55,11 @@ c = caja(filas(), () => ({ ok: false, error: 'Claudio respondió 500' }));
 for (let i = 0; i < 7; i++) r = c.ctx.paraClaudeReintentar_();
 ok(c.disparos.length === 12 && r.dejados.length === 2, 'otro error: cuenta y a los 6 intentos se deja');
 
+const ACC = 'Claudio respondió 400 (GitHub repository access check failed. Either you don\'t have access to this repository, it isn\'t included in the Claude )';
+c = caja(filas(), () => ({ ok: false, error: ACC }));
+for (let i = 0; i < 7; i++) r = c.ctx.paraClaudeReintentar_();
+ok(r.sin_acceso && c.disparos.length === 7 && !r.dejados.length && !JSON.parse(c.props.PC_REINTENTOS)[h(3)], 'sin acceso a GitHub: uno por hora, para en el primero, no cuenta el intento ni deja el pedido');
+ok(/perdió el acceso/.test(c.ctx.paraClaudeNotaFallo_({ error: ACC }, '')) && /connect-github/.test(c.ctx.paraClaudeNotaFallo_({ error: ACC }, '')), 'sin acceso a GitHub: la nota dice la causa y qué hacer');
 c = caja(filas(), () => ({ ok: true }), { CLAUDE_RUTINA_TOKEN: null });
 ok(c.ctx.paraClaudeReintentar_().enviados.length === 0 && c.disparos.length === 0, 'sin la llave de Claudio no intenta nada');
 process.exit(fallo);

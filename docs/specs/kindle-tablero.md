@@ -1,0 +1,470 @@
+# Kindle de Juan: tablero táctil y herramienta de trabajo (spec, 29-nov-2026)
+
+## Problema
+El Kindle ya muestra la pantalla de bloqueo (Mosaico y Mosaico horizontal), pero es solo una imagen: no se puede tocar,
+no cambia según el momento del día y no usa lo que ya tenemos (Música, Casa, Alma). Juan quiere una pantalla de inicio
+base que cambie con el día, un menú vertical a la izquierda para pasar a otras pantallas, y que el Kindle trabaje para
+él (lectura curada, subrayados, revisar documentos).
+
+## Solución
+1. **Modo tablero (táctil)**: mientras el Kindle está cargando no se duerme; muestra la pantalla de inicio y lee los toques.
+   Con batería vuelve a la pantalla de bloqueo de siempre (imagen que se renueva cada 30 min).
+   Camino técnico (niebla hasta probarlo en el Kindle de Juan): un complemento de KOReader «Tablero Spacio» que pide la
+   imagen al Worker `kindle-pantalla` con la pantalla elegida y manda los toques (x, y) al Hub; el Hub dibuja la imagen
+   (kindlepintor.js) y decide qué hace cada toque (cambiar de pantalla, botón de Casa, Música). Respaldo: las páginas
+   del navegador del Kindle (kindle.js) con el mismo menú.
+2. **Pantalla de inicio base**: menú vertical a la izquierda; reloj de Madrid grande estilo *flip*; Guatemala más chico;
+   fichas que cambian según la hora y si es entre semana o fin de semana; Música solo si algo suena; Casa con botones.
+3. **Pantallas del menú**: Inicio · Spacio · Casa · Música · Lectura · Familia · Enfoque («Una sola cosa») · Ciudades.
+4. **Lectura de la semana**: temas y fuentes configurables en Ajustes → Kindle; Alma arma un libro semanal y lo manda
+   por Send-to-Kindle.
+5. **Subrayados**: llegan a Alma como **personales** (esfera Esencia), no como proyecto; Juan puede mover uno a un proyecto.
+6. **Revisor**: Alma manda documentos largos al Kindle; las notas vuelven al Hub. Tiene que funcionar de punta a punta
+   antes de ofrecerlo.
+7. **Decidir desde el Kindle**: solo como respaldo (no reemplaza Pendientes de la app).
+
+## Historias de usuario
+1. Como administrador principal, con el Kindle cargando, veo la pantalla de inicio con la hora de Madrid grande y la de
+   Guatemala chica, y cambia sola según el momento del día.
+2. Como administrador principal, toco un icono del menú de la izquierda y en menos de 5 s veo esa pantalla.
+3. Como administrador principal, si suena música en Spotify veo la canción y puedo pausar o pasar a la siguiente.
+4. Como administrador principal, toco «Luz sala» y la luz se enciende (Casa).
+5. Como administrador principal, desconecto el Kindle y al dormirse muestra la pantalla de bloqueo de siempre.
+6. Como administrador principal, elijo temas y fuentes y cada semana me llega un libro con lo nuevo.
+7. Como administrador principal, mis subrayados llegan a Alma como ideas personales, sin crear tareas solas.
+8. Como administrador principal, Alma me manda un documento para revisar y mis notas vuelven al Hub.
+
+## Tickets (rebanadas verticales)
+- T1 · Pantalla de inicio base (imagen, sin toque): menú dibujado, flip de Madrid, fichas dinámicas por hora y día. Hub.
+- T2 · Toques: ruta del Worker y del Hub que recibe (pantalla, x, y) y devuelve la imagen siguiente; mapa de zonas. Hub + Worker.
+- T3 · Complemento de KOReader «Tablero Spacio» con instalador por documents (el iPad no abre extensions). Kindle.
+- T4 · Música y Casa en el tablero (usan kindlemusica y casa.js). Hub.
+- T5 · Pantallas Enfoque, Ciudades y Lectura (conceptos 6, 7 y 8). Hub.
+- T6 · Lectura de la semana: Ajustes (temas y fuentes), armado semanal y envío. Hub + Gmail.
+- T7 · Subrayados: My Clippings → memoria de Alma como personal. Kindle + Hub.
+- T8 · Revisor de documentos de punta a punta. Hub + Kindle.
+- T9 · Arte: catálogo de obras, rotación tablero ↔ arte mientras carga, reposo con batería. Hub + Kindle.
+
+Estado (29-nov): T1 y T9 construidos sin toques (kindletablero.js, kindlearte.js, bin/tablero.sh, libro instalar-tablero.sh);
+falta probarlos en el Kindle de Juan (lo marcado «# PROBAR EN EL KINDLE» en tablero.sh). Los minutos se cambian con la
+propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
+
+## Decisiones
+- Tinta: modos elegidos 6, 7 y 8; Música solo cuando suena; Madrid grande con flip; subrayados como personales;
+  decidir desde el Kindle solo de respaldo; 5, 9 y 10 no por ahora.
+- Tinta (Juan, 29-nov, segunda ronda): diseño **A**, en horizontal (logo a la derecha). Cargando: el tablero se muestra
+  un rato y luego pasa a **Arte** (obras famosas de dominio público: óleos, grabados, linografía, de muchos artistas y
+  estilos) un rato más largo, y así rota; tocar el arte vuelve al tablero. Con batería: una pantalla de **reposo** que
+  no necesita datos que cambien seguido (hora, fecha, calendario), renovada cada 30 min. Lectura de la semana: los temas
+  propuestos, con fuentes confiables y poco comunes; Alma puede agregar o cambiar fuentes y temas cuando Juan lo pida.
+- Por defecto (ajustable en Ajustes → Kindle): tablero 1 min, arte 10 min.
+- Arte: catálogo de obras de dominio público (Art Institute of Chicago y Cleveland Museum of Art, por IIIF: el museo
+  entrega la imagen ya girada y en gris); el Kindle la baja directo del museo y la dibuja con su tramado (dithering).
+
+## Ronda 3 (Juan, 29-nov-2026)
+- Tinta: rotación tablero 3 min ↔ arte 5 min (publicado, servidor 175). Pantalla táctil por el camino recomendado:
+  **KOReader** como «sistema» del tablero (el sistema del Kindle queda de respaldo).
+- Nuevo en el menú de la izquierda: **Libros** (biblioteca con todas las portadas, diseño pensado para tinta electrónica:
+  pocos refrescos, toques grandes, sin animaciones) y **lector** dentro del mismo sistema.
+- Camino técnico: complemento de KOReader «Tablero Spacio» (pantalla de inicio con el menú, toques por zonas, rotación con
+  el arte mientras carga) + la biblioteca de KOReader (CoverBrowser en mosaico, con estilo propio) + su lector.
+- Límite conocido: los libros comprados en Amazon traen DRM y KOReader no los abre; esos se leen en el sistema del Kindle.
+  KOReader lee EPUB, PDF, MOBI y AZW3 sin DRM.
+- Tickets: T10 · instalar KOReader (Juan, ;kpm install koreader) · T11 · complemento Tablero Spacio con toques ·
+  T12 · Libros: mosaico de portadas con estilo propio y portadas faltantes (Open Library) · T13 · pantallas del menú.
+- Estado (29-nov, T11 + T12 v1): complemento «Tablero Spacio» (`kindle/koreader/tablero.koplugin`) con el tablero
+  acostado, toques por zonas que manda el Hub, rotación con el Arte mientras carga y **Libros** (Seguir leyendo + portadas
+  de CoverBrowser o bloque con título y autor). El Hub entrega el tablero sin girar (`X-Kindle-Horizontal: 1`) y las zonas
+  (`X-Tablero-Zonas`); «Libros» ya está en el menú del tablero. Se instala con el libro `instalar-koreader-spacio.sh`.
+  Falta probarlo en el Kindle de Juan (lo marcado «-- PROBAR EN EL KINDLE»); las portadas de Open Library y las
+  pantallas del menú (T13) siguen pendientes.
+
+## Ronda 4 · Libros (Juan, 29-nov-2026)
+- Tinta: Libros = **B + C** (prototipos libros2-B y libros2-C): arriba la colección destacada con «Ver todo» y 4 portadas
+  altas; debajo filas estilo Netflix con nombres humanos y «Lo más leído» con números grandes.
+- Progreso de lectura discreto pero visible en cada portada.
+- «Ver todo» = toda la biblioteca. **Listas** por tema que crea el usuario (desde ⋮ → «Agregar a lista»).
+- Al inicio, el Hub **autoclasifica** (solo títulos y autores) y propone listas, filas y la colección; las sugeridas se
+  pueden borrar o editar; se reclasifica si cambian los libros o con «Reclasificar».
+- Libros v2 (29-nov, Juan eligió «B + C» mirando prototipos): colección arriba (serif, una línea, «Ver todo», «Listas» y
+  4 portadas altas sobre gris oscuro liso) y filas tipo Netflix (portadas que llenan la tarjeta, etiquetas blancas,
+  avance discreto, «Lo más leído» con números contorneados), página por página con refresco completo. **Listas (Kindle)**
+  propias desde el ⋮ de una portada y sugeridas por el Hub (`kindlelibros.js`: solo títulos y autores, caché por huella).
+
+## Ronda 5 · KOReader por defecto (Juan, 29-nov-2026)
+- Tinta: KOReader es la pantalla por defecto, «casi como un sistema nativo»: se abre en el tablero al prender el Kindle y
+  al conectar el cargador; el sistema del Kindle queda de respaldo (opción para apagarlo en el menú del complemento).
+- Dentro de KOReader, al dormir, la pantalla de descanso es la nuestra (Reposo). El arte sigue rotando 3/5 min al cargar.
+- Se llenan las pantallas del menú: Spacio, Casa (botones que mandan comandos de la lista cerrada), Música (Spotify),
+  Lectura (Lectura de la semana), Familia, Enfoque («La una cosa de hoy», local) y Ciudades.
+- Hecho: Ronda 5 (29-nov, Juan: «KOReader como pantalla por defecto; no voy a usar la interfaz del Kindle»): KOReader se abre
+  solo al prender y al conectar el cargador (`tablero.sh` con `koreader.auto`; se apaga en el menú del complemento o en
+  KUAL), la pantalla de descanso de KOReader muestra Reposo, y las pantallas del menú ya existen: Spacio, Casa (botones),
+  Música (⏮ ⏯ ⏭), Lectura (Abrir), Familia, Ciudades (en el Hub, `kindlemenu.js`) y Enfoque (en el Kindle).
+
+## Arreglos del uso real (Juan, 29-nov-2026)
+- Juan: «Música y Familia aún no funcionan», «el menú no está muy responsive», «Ese botón ya no vale: actualizo Casa» confunde.
+- Hecho: Música y Familia dicen qué falta y dónde se pone (Spotify sin conectar o con el permiso vencido; «Nuestro ritmo»
+  sin elegir, que la cuenta del Hub ya no ve, el de trabajo, o sin permiso de Calendario), y el robot `kindle_vista_prueba
+  {vista}` dibuja una pantalla con los datos de verdad y devuelve `{ok, error, bytes, ms, zonas, diagnostico}` sin la imagen.
+- Hecho: el menú responde al instante: cada pantalla guarda su última imagen (zonas, huellas de Casa y boleto) y se ve ya
+  mismo; si nunca se bajó, el tab se marca con refresco rápido y abajo dice «Abriendo …»; las vistas más tocadas se adelantan
+  en segundo plano; toques cerca del botón cuentan y el doble toque se ignora.
+- Hecho: los avisos van en una nota abajo que no se come el toque siguiente: «Listo: …», «No se pudo: la casa no respondió,
+  prueba otra vez», «Actualizando…». Casa: cada toque trae el boleto nuevo; con el boleto vencido o la lista cambiada, Casa se
+  baja otra vez y el toque se manda solo si el botón sigue (misma etiqueta y sala). Las reglas del boleto no cambian (10 min,
+  un uso, atado a la llave, lista cerrada).
+
+## Ronda 6 · Libros A (Juan, 29-nov-2026)
+- Tinta: Juan eligió el prototipo **A** de la biblioteca (proto-libros-A): **Portada de respaldo** editorial blanca (doble
+  filete, adorno pequeño arriba, título en serif grande que se ajusta al largo, autor en versalitas abajo), el **nombre del
+  libro debajo** de cada portada (2 líneas como mucho) y un **buscador**.
+- La cuadrícula (Ver todo, una lista, una fila, la búsqueda): arriba «‹ Libros», el buscador blanco con lupa «Buscar por
+  título o autor» y el total; 2 filas × 6 portadas acostado (3 × 4 de pie) con su ⋮, barra fina con % solo si se empezó
+  (100 % = «Terminado»); abajo «Toda tu biblioteca · lo último leído primero» y ‹ 1 / N › de 90 px.
+- Respaldo cuando no hay portada, si es PDF (la primera página sale ilegible) o si la imagen es muy chica (menos de la
+  mitad de la tarjeta). En el ⋮: «Usar portada de respaldo» / «Usar la original», guardado por libro en
+  `settings/tablero-libros.json`. Se pinta en el Kindle con el BlitBuffer y las fuentes Noto Serif de KOReader; el ajuste
+  del título queda en memoria (no hace falta caché en disco: pintar 12 portadas así es rápido).
+- Título limpio (`Biblio.limpiar`): metadatos o, si no, el nombre del archivo sin extensión, sin «(1)», «(z-lib.org)»,
+  «(PDFDrive)» y parecidos, con _ y - como espacios y el autor aparte si viene tras un guion; un hash de 12+ hexadecimales
+  es «Sin título» (debajo «Sin título · 2ccf7ab2»; en la portada «ARCHIVO 2CCF7AB2»). El autor «Unknown» no se muestra.
+- Buscador: tocar la barra abre el teclado de KOReader; filtra toda la biblioteca por título o autor, sin red, sin tildes
+  ni mayúsculas; «N resultados para …» abajo y la ✕ en la barra para volver a todo.
+- Hecho (29-nov, rama kindle-libros-a): `tablero_libros.lua`, `tablero_biblio.lua`, `tablero_dibujo.lua`; simulación
+  sección 12 (`.github/kindle-koreader/simular.lua`). Falta probarlo en el Kindle de Juan (fuentes Noto Serif, teclado).
+
+## Ronda 8 · Leer completo y texto limpio (Juan, 30-nov-2026)
+- Tinta: «Al ver el archivo de las noticias en KOReader solo se ve un extracto; Leer completo da un QR o la dirección. Me
+  parece bien que pongamos los resúmenes, pero al leer completo deberíamos leer, en lugar de un link, el texto de los
+  artículos. Todo debería quedar interno; ni siquiera debería ser necesario abrir el lector de KOReader: en el tablero
+  ponemos Leer más y ahí aparece el artículo completo.» Y una foto del Kindle con HTML a la vista («<p><strong>Release:
+  </strong> <a href=…>datasette-charts-pie 0.1a0</a></p> <div style=…»). Y del tema IA: «noticias en formato HTML, extrañas,
+  no tan relevantes. Lo que más me interesa aprender: novedades de la industria, lo más importante, nuevos modelos,
+  modelos locales, skills, casos de éxito, nuevas apps, plataformas y web apps que hacen las cosas diferente».
+- Historias de usuario:
+  1. Como administrador principal, en cada página de una pieza toco «Leer completo ›» y leo el artículo entero ahí mismo,
+     con la misma maqueta (foto, titular, capitular) y después a 2 columnas; ‹ ›, «n / N» y «‹ Volver» a su resumen.
+  2. Como administrador principal, si una pieza no trae su texto completo, su página lo dice en una línea y queda el resumen.
+  3. Como administrador principal, el libro de la Lectura (EPUB) trae debajo de cada resumen el texto completo, sin enlaces
+     ni QR, y su índice lista cada pieza.
+  4. Como administrador principal, nunca veo HTML (ni etiquetas escapadas) en el tablero, el libro ni la búsqueda.
+  5. Como administrador principal, la búsqueda también encuentra palabras que solo están en el texto completo.
+  6. Como administrador principal, en IA no me llegan notas de versión ni piezas de puro código (en ningún tema).
+- Decisiones (mías, con el porqué):
+  - De dónde sale el texto (`lecturaCompletos_`): primero el cuerpo del feed (content:encoded o content) si es el artículo
+    entero (1500 letras o más y sin «Continue reading» ni «[…]» al final); si no, se baja la página y `lecturaCuerpo_` saca
+    el cuerpo principal sin DOM (el grupo de párrafos más grande, con ventaja dentro de `<article>` o del cuerpo marcado;
+    fuera menús, pies, barras, formularios, figuras, código, comentarios y bloques llenos de enlaces); gana el más largo.
+    Tope 25 000 letras por pieza (cortado en un párrafo); menos de 500 = sin texto completo. En su idioma: no se traduce
+    (cuesta mucho; el título y la bajada ya van en español). La página bajada también sirve para buscar la foto (una sola
+    descarga).
+  - Dónde se guarda: en otro JSON del Drive del Hub (`{ "tema.pieza": texto }`, su id en `doc.textos`; la edición dice
+    cuántas letras tiene cada pieza en `completo`). Así la edición sigue chica y cabe en la caché; el texto de una pieza se
+    lee solo al abrir «Leer completo» (caché por pieza, 6 h). El EPUB grande va a la caché en trozos.
+  - Nav nuevo `[e<n>]t<n>k<m>c<p>` (Hub `LECTURA_NAV_RX_`, Worker `LECTURA_NAV_OK`, complemento `Lectura.esZona`): cabe en
+    los 12 caracteres de una zona porque los temas y las piezas son de un dígito.
+  - «Leer completo ›» va al pie, a la izquierda del número (en B, bajo la foto); la zona mide 90 px o más. Los párrafos del
+    texto completo empiezan con sangría (como un libro) en vez de una línea en blanco: cabe más por página.
+  - Limpieza (`lecturaLimpio_`): entidades y etiquetas EN BUCLE hasta que no quede ninguna (también `&lt;p&gt;`,
+    `&amp;lt;`, CDATA, comentarios, scripts, estilos y `<div style>`), conservando párrafos; la usan el armado, el
+    tablero, el EPUB y la búsqueda. Las ediciones ya guardadas también se ven limpias (se limpia al dibujar).
+  - Ruido (`lecturaEsRuido_`, regla general): «paquete 0.1a0», «Release: …», changelog o un texto lleno de llaves y flechas
+    no llegan al modelo; además el pedido al modelo dice que los descarte. Las candidatas se toman por turnos de cada fuente
+    (`lecturaMezclar_`) para que una fuente diaria no tape a una semanal.
+  - Tema IA (dato, por el robot): enfoque «Lo más importante de la semana en IA: modelos nuevos (también locales y
+    abiertos), agentes y skills, casos de éxito reales, apps y plataformas que hacen algo distinto e ideas para llevar a un
+    negocio de alquileres o a un asistente como Alma. Fuera: notas de versión, código, tutoriales y propaganda.» Fuentes
+    (las 8 probadas desde el Hub): One Useful Thing, Interconnects, Latent Space, Simon Willison (solo artículos:
+    `/atom/entries/`, sin sus notas de versión), Ben's Bites, TLDR AI, Hugging Face (blog) y Product Hunt (IA). Salieron
+    Import AI y Benedict Evans (tope de 8). No respondieron desde Apps Script: r/LocalLLaMA (reddit), The Batch y Every.
+    El nombre «IA: novedades y herramientas» se pone con `lectura_tema` y `nombre_nuevo` (nuevo; el id sigue «ia»).
+- Hecho (rama lectura-completa): `lectura.js`, `kindlerevista.js` (`kmLecturaCompleto_`, `krLeerCompleto_`, párrafos en
+  `krFluir_`), Worker y `tablero_lectura.lua` (paquete versión 14). Pruebas: `.github/lectura.js` (sección 8),
+  `.github/kindle-pantalla.js` (sección 9), `.github/kindle-koreader.js` (Worker y simulación sección 14).
+- Falta: publicar Apps Script y el Worker, subir el paquete, armar la Lectura (`lectura_armar` con `guardar: true`) y
+  probarlo en el Kindle (lo marcado «PROBAR EN EL KINDLE» y cuánto tarda en dibujar una pieza larga).
+
+## Ronda 8 · Revista (Juan, 30-nov-2026)
+- Tinta: «que las noticias tuvieran fotografías, como leer una revista con diseño editorial fino, elegante, minimalista,
+  buenos márgenes» y «poder leer newsletters anteriores: ir hacia atrás y buscar información». Eligió mirando (30-nov):
+  «Proto revista C índice (cambiar únicamente que la featured news rote, que no sea siempre la misma). Botón para leer en
+  KOReader mucho más pequeño y discreto. Proto revista página: me gusta A y B. Proto revista archivo: A.»
+- Historias de usuario:
+  1. Como administrador principal, en Lectura veo el índice de la semana como una revista: «LECTURA», el número y la
+     semana, una nota destacada con su foto, «En este número» (un renglón por tema) y «Ediciones anteriores».
+  2. Como administrador principal, la nota destacada cambia: cada 3 h otra pieza con foto, sin repetir hasta pasar por todas.
+  3. Como administrador principal, leo cada pieza con su foto: horizontal a lo ancho con el texto a 2 columnas y capitular
+     (A), vertical o cuadrada a media página con el texto al lado (B), sin foto en una columna centrada; ‹ › y «n / N».
+  4. Como administrador principal, «Abrir en KOReader ›» es un enlace chico arriba a la derecha (su toque mide 90 px).
+  5. Como administrador principal, abro «Todas y buscar ›» y veo las ediciones anteriores (fecha, número, piezas, 3
+     titulares y su miniatura); tocar una abre su índice y sus piezas.
+  6. Como administrador principal, toco el buscador, escribo una palabra con el teclado de KOReader y veo las piezas de
+     todas las ediciones que la tienen (sin importar tildes ni mayúsculas); tocar una abre esa pieza.
+- Decisiones (tinta, de la sesión): A o B según la foto de cada pieza (ancho/alto ≥ 1,15 → A); en A, 2 columnas solo si
+  cada una lleva 44 letras o más («~45»), si no una ancha; si sobran pocas palabras se aprieta (A: la foto más baja; B y
+  sin foto: el texto un poco más chico) y si no, sigue en la página siguiente («Sigue · título»). La destacada rota cada
+  3 h (lo más simple y estable: sin guardar nada). La búsqueda viaja como nav al Hub (solo a-z, 0-9 y _, hasta 40).
+- Hecho (rama kindle-revista):
+  - **Fotos** (`lectura.js`): del feed (media:content de imagen, enclosure image/*, la primera `<img>` del texto; nunca
+    GIF, SVG, píxeles de seguimiento, logos ni avatares) o, si no, og:image de la página de la pieza elegida.
+    `lecturaFotos_` revisa cada una (los primeros 64 KB): JPEG o PNG de verdad, de 400 px o más de lado mayor, no más
+    alargada que 3:1 y hasta 3 MB; anota `foto`, `fw` y `fh`. El modelo además escribe una **bajada** (una frase).
+  - **Dónde se pinta** (camino b): el Hub NO decodifica fotos (Apps Script no sabe JPEG; un decodificador en JS pesaría y
+    tardaría en cada pantalla). La página deja el hueco gris y lo dice en `X-Lectura-Fotos` («versión.tema.pieza:x,y,w,h»,
+    hasta 8). El Kindle baja cada una por el Worker (`GET /lectura/foto/<versión>/<tema>/<pieza>.jpg`, la llave solo en el
+    encabezado); el Worker le pide la dirección al Hub (`op «lectura_foto»`, `lecturaFotoUrl_`: solo fotos de ediciones
+    guardadas), la baja él (http/https sin usuario, IP, localhost ni otro puerto; JPEG o PNG de 1,5 KB a 3 MB) y la
+    devuelve. El Kindle nunca manda una dirección: no es un proxy abierto. En el Kindle (`tablero_lectura.lua`): una a la
+    vez y cediendo ante cualquier toque, guardadas en koreader/cache/tablero-lectura (120 a lo mucho), recortadas al
+    hueco (cubre, centrada), en gris y pintadas con tramado.
+  - **Archivo** (`lectura.js`): ninguna edición se tira; cada una tiene su número (Nº) y la misma semana armada otra vez
+    reemplaza la suya. Dos índices en el Drive del Hub (`LECTURA_ARCHIVO` = { indice, busqueda }): las ediciones (número,
+    versión, fecha, piezas, temas, 3 titulares, la pieza de la miniatura) y, por pieza, su texto sin tildes para buscar.
+    La Lectura guardada antes entra como la edición 1. Robot (solo lee): `lectura_archivo`, `lectura_buscar`.
+  - **Revista** (`kindlerevista.js`, dibuja; `kmLectura_` en `lectura.js`, arma los datos): nav «» índice, `e<n>` el índice
+    de otra edición, `[e<n>]t<n>`, `t<n>p<m>` y `t<n>k<m>` (la página de la pieza m), `a<p>` el archivo y `q<p>_<palabras>`
+    la búsqueda (zonas `buscar` y `qp<m>` en el Kindle). Letras: Instrument Serif (titulares), Lora regular e itálica
+    (texto; contornos nuevos en `kindleletras.js`, solo los caracteres del español) e Inter (etiquetas).
+  - Complemento versión 8 (actualización automática).
+- Falta: publicar Apps Script y el Worker, armar la Lectura con fotos (robot `lectura_armar` con `guardar: true`) y
+  probarlo en el Kindle (lo marcado «-- PROBAR EN EL KINDLE»: RenderImage y el escalado de MuPDF con fotos de 3 MB, el
+  tramado al pintar y el teclado de KOReader sobre el tablero).
+
+## Ronda 7 · Portadas oficiales (Juan, 29-nov-2026)
+- Tinta: «Tenemos muchos libros con portadas nuestras del nuevo diseño. Me gustaría que hiciéramos el intento de que todos
+  tuvieran su portada oficial.» (Epicteto Enquiridion, Marcus Aurelius' Meditations, The Daily Stoic Journal, Thus Spoke
+  Zarathustra y otros salían con la de respaldo). La de respaldo queda solo para cuando de verdad no hay ninguna.
+- Qué se busca: los libros sin portada propia buena (PDF, sin imagen o muy chica; `Biblio.sinPropia`) y los que se ven con
+  la de respaldo; nunca uno que Juan dejó con la de respaldo a propósito, ni un «Sin título». La propia buena se queda.
+- Cómo: Kindle → Worker `POST /libros/portadas` (de a 20, solo `{id, t, a, isbn}`, la llave en `X-Kindle-Llave`) → Hub
+  `op «portadas»` (`apps-script/kindleportadas.js`): Open Library `search.json` (por ISBN, por título y autor, y todo junto)
+  → `cover_i`; si no, Google Books `volumes` (`imageLinks`). Gana la que más se parece (`kpoPuntaje_`: palabras del título
+  sin tildes ni «the/el/de», «Meditaciones» ≈ «Meditations», el autor si los dos lo traen, el idioma que sugiere el título
+  y las ediciones); mejor la de respaldo que una equivocada. Vuelve `[{id, img: "ol:<n>" | "gb:<id>" | ""}]`.
+- La imagen: el Kindle la pide al Worker (`GET /libros/portada/ol/<n>.jpg` o `gb/<id>.jpg`); el Worker arma la dirección
+  (covers.openlibrary.org `-L.jpg?default=false`; books.google.com, primero la grande) y solo deja pasar JPEG o PNG de 1,5 KB
+  o más. El Kindle no habla con otros hosts.
+- Caché: en el Hub, lo hallado en la propiedad `KINDLE_PORTADAS` (las 150 más recientes) y en la caché 6 h; lo no hallado
+  solo 6 h. En el Kindle, la imagen en `koreader/cache/tablero-portadas/<id>….jpg|png` y lo buscado en
+  `settings/tablero-libros.json` (`oficiales`): lo no hallado se vuelve a buscar a los 30 días; si falló la red, al día.
+- En el Kindle: en segundo plano 2 s después de abrir Libros, una bajada a la vez y un refresco completo por lote. ⋮ «Usar la
+  portada oficial» y «Buscar portada otra vez» (el Hub busca de nuevo; tope de 60 libros cada 10 min); manteniendo el
+  dedo, «Buscar portadas de toda la biblioteca».
+- Google Books sin llave comparte un cupo diario que ya se vio agotado (29-nov, 429 desde el sandbox): si hace falta, una
+  llave de Books API en la propiedad `GOOGLE_BOOKS_LLAVE` (nunca en el repo).
+- Hecho (29-nov, rama kindle-portadas): checks `.github/kindle-pantalla.js` (sección 10), `.github/kindle-koreader.js`
+  (Worker, sección 4) y la simulación sección 13. Falta probarlo en el Kindle (JPEG en ImageWidget, ISBN de CoverBrowser) y
+  con la red de verdad (desde el sandbox Open Library estaba bloqueado).
+
+## Ronda 6 · Actualización automática (Juan, 29-nov-2026)
+- Tinta: «actualizar los archivos del Kindle sin necesidad de que yo haga la conexión y mande el archivo».
+- Hecho: el libro `instalar-koreader-spacio.sh` (versión 1) es el último que se copia a mano. Después, `tablero.sh` busca al
+  prender, al conectar el cargador y cada hora (desde el 30-nov) (y con «Buscar actualización») en `hub.spacioam.com/kindle/ota/`;
+  `tablero_ota.lua` (el instalado) revisa la firma RSA-3072, que la versión sea mayor, el sha256 de cada archivo y las rutas
+  de la lista; guarda la versión anterior, instala, reinicia KOReader sin un libro abierto y avisa «Tablero actualizado a
+  la versión N». Si KOReader no confirma en 3 min o no se queda abierto, vuelve solo a la anterior (y esa no se reintenta).
+  Publicar: `node kindle/ota/empacar.js --nueva-version`, los dos instaladores, `node kindle/ota/empacar.js` y `subir.sh`.
+  El check `kindle/ota/empacar.js --revisar` obliga a subir la versión cuando cambia un archivo del paquete.
+  Falta probarlo en el Kindle de Juan (lo marcado «PROBAR EN EL KINDLE»: el luajit de KOReader fuera de KOReader y el reinicio).
+
+## Ronda 6 · Casa C (Juan, 29-nov-2026)
+- Tinta: «Proto casa C, pero agrega las + y − para la iluminación en lugar de porcentajes.» «Mejora las pestañas de las
+  habitaciones.» «Que pudiéramos elegir entre las 3 vistas (A tarjetas, B lista, C cuarto grande); lo único constante en
+  todas son las pestañas de las habitaciones.» Antes: un botón por dispositivo (tocar = prender, otra vez = apagar, cambia
+  de color), mostrar el estado, todos los dispositivos con páginas si no caben y avisos claros («Prendiendo…»). Estado:
+  opción A (ver al instante el último conocido y corregirlo en segundo plano preguntándole a Google).
+- Historias de usuario:
+  1. Como administrador principal, en Casa veo una pestaña por habitación (ícono, la elegida en negro y «● 1 prendido»).
+  2. Como administrador principal, toco la tarjeta de un dispositivo y se prende; otra vez, se apaga; la tarjeta cambia
+     de color y mientras va la orden dice «Prendiendo…».
+  3. Como administrador principal, cambio el brillo, la temperatura o el volumen con – y +.
+  4. Como administrador principal, elijo la vista (C cuarto grande, A tarjetas, B lista) y el Kindle la recuerda.
+  5. Como administrador principal, veo al instante el último estado conocido («sin confirmar» si Google no lo dijo) y se
+     corrige solo; «Actualizar» le pregunta a Google ya.
+  6. Como administrador principal, si no caben, paso de página con ‹ ›.
+- Hecho (rama kindle-casa-c):
+  - **Dispositivos de Casa** (`apps-script/casadispositivos.js`, hoja CASA_DISPOSITIVOS): se arman solos la primera vez
+    con las frases de la hoja CASA (que no cambia: Alma, Ajustes → Casa y el Kindle del navegador siguen con sus
+    comandos). Las órdenes salen solo de plantillas por tipo, con números acotados (brillo 10–100 de 10 en 10,
+    temperatura 16–30, volumen 0–100), pasan las reglas de frases y van por `casaMandar_` (freno de 1 s, tope por hora,
+    firma, registro). Estado por dispositivo en la propiedad CASA_ESTADO. Robot: `casa_dispositivos`,
+    `casa_dispositivos_guardar`; `casa_estado` dice cuántos hay y si el puente ya dice el estado.
+  - **Vista de Casa** (`kindlemenu.js`): las pestañas, el botón de la vista y «Actualizar» arriba; C (de fábrica), A o B
+    en medio; la música abajo (⏯, – volumen +, «Parar toda la casa»). Zonas: `d<n><e|a|m|s|r|z|x>` mandan algo (con el
+    boleto de siempre: 10 min, un uso, atado a la llave, lista cerrada); `p0…`, `vista`, `pgant`, `pgsig` solo cambian lo
+    que se ve (`X-Kindle-Casa` → `nav`, guardado por pantalla en KINDLE_CASA_UI); `actualizar` y `revisar` solo
+    preguntan (sin boleto).
+  - El complemento marca la tarjeta tocada al instante, dice «Prendiendo…» y, con la respuesta, baja Casa con el estado
+    nuevo. Si el Hub manda `X-Casa-Revisar`, le pide en segundo plano corregir el estado (cede ante cualquier toque).
+  - **Puente**: `POST /estado` (firmado como «consulta») arma la pregunta SOLO con una plantilla («¿Está encendida X?»,
+    «¿A qué temperatura está X?») y el nombre firmado por el Hub, hasta 4 por pedido, y lee encendido, brillo y
+    temperatura de la respuesta. Mientras no esté desplegado, el Hub recibe 404, recuerda «sin /estado» 6 h y todo sigue
+    con el estado recordado «sin confirmar». Se actualiza desde Cloud Shell con `docs/infra/puente-casa-actualizar.sh`
+    (zip casa-cloudshell-3).
+- Falta: desplegar el puente nuevo (Juan, Cloud Shell), publicar Apps Script y el Worker, instalar el complemento nuevo
+  en el Kindle y probarlo (lo marcado «-- PROBAR EN EL KINDLE»).
+
+## Ronda 7 · Colores de la luz (Juan, 29-nov-2026)
+- Tinta: «En Playroom, las luces se pueden cambiar de color. Me gustaría que no solo se pudiera cambiar la intensidad,
+  sino también seleccionar el color. Tal vez una gama de colores preestablecidos para seleccionar fácilmente.»
+- Historias de usuario:
+  1. Como administrador principal, en Casa veo los colores de las Luces del Playroom (8 muestras con su nombre) y toco uno
+     para ponerlo; la elegida lleva borde grueso y ✓.
+  2. Como administrador principal, en la vista C los colores están dentro de la tarjeta de la luz, bajo el brillo; en A
+     y B, el botón «Color» abre la luz en grande con sus colores y «Listo» vuelve.
+  3. Como administrador principal, marco otra luz con color con `casa_dispositivos_guardar` y le salen los mismos colores.
+- Hecho (rama casa-colores):
+  - **Modelo** (`casadispositivos.js`): campo «color» (sí/no, la columna 10 de CASA_DISPOSITIVOS, al final para que una
+    hoja de antes se siga leyendo); Playroom Lights lo trae de fábrica (`CASA_COLOR_DE_FABRICA_`, en la semilla y en una
+    hoja de antes sin la columna); la semilla también lo marca con una frase «pon X en rojo». Paleta fija `CASA_COLORES_`
+    (blanco cálido, blanco frío, amarillo, naranja, rojo, rosa, morado, azul; cada uno con su gris, de 34 en 34) y una sola
+    plantilla, «pon {n} en {c}». Control «c» con el número: `casaDispEjecutar_(…, 'c4')`, con el mismo freno de 1 s, tope
+    por hora, firma y registro; el estado recuerda `color`. El puente no cambia (la frase empieza con «pon» y pasa sus
+    reglas) y /estado no pregunta el color.
+  - **Zonas**: `d<n>c<k>` (k de 0 a 7) con el boleto de siempre; `col<n>` solo abre o cierra los colores en A y B (se
+    guarda por pantalla, `k` en KINDLE_CASA_UI; cambiar de pestaña, vista o página los cierra). Worker: `CASA_Z_OK` y
+    `CASA_NAV_OK` con esas zonas y hasta 80 zonas por imagen. Complemento: `Comun.zonaCasa` las reconoce (versión 4).
+  - **Dibujo** (`kindlemenu.js`): muestras redondas grises con su nombre debajo, toques de 90 px o más (C: dos filas de 4;
+    la luz en grande de A y B: una fila de 8).
+- Falta: publicar Apps Script y el Worker, instalar el complemento versión 4 en el Kindle (o esperar la actualización
+  automática) y probarlo con la luz real (que el Asistente entienda «pon Playroom Lights en blanco cálido»).
+
+## Ronda 7 · Lectura en el tablero (Juan, 29-nov-2026)
+- Tinta: «Cuando ingreso a la pantalla me aparecen los tags con los diferentes temas. Me gustaría que al hacer clic en un
+  tag nos muestre específicamente ese tema, como la lectura ahí mismo.» Y: «cuando pongo a abrir el archivo no me permite
+  abrirlo» (KOReader: «File '…azw3' is not supported»: Amazon convertía el `.html` del correo a un `.azw3` que KOReader no
+  abre). Correo a Amazon: **no** (opción A): la Lectura llega solo directo al tablero y a KOReader.
+- Historias de usuario:
+  1. Como administrador principal, en Lectura veo los temas de la semana como tarjetas grandes con cuántas piezas trae cada uno.
+  2. Como administrador principal, toco un tema y lo leo ahí mismo: cada pieza con su título grande, la fuente y la fecha
+     y el resumen completo en letra cómoda; paso de página con ‹ › y veo «2 / 4»; «‹ Temas» me regresa.
+  3. Como administrador principal, mientras leo un tema con el Kindle cargando, el Arte no me interrumpe.
+  4. Como administrador principal, toco «Abrir el libro» y la Lectura se abre en el lector de KOReader (EPUB), sin
+     correos ni conversiones de Amazon.
+  5. Como administrador principal, cuando hay una Lectura nueva el Kindle la baja solo.
+- Hecho (rama kindle-lectura-tablero):
+  - **Guardada para el Kindle** (`apps-script/lectura.js`): el envío del sábado arma la Lectura y la guarda (un JSON en el
+    Drive del Hub, `LECTURA_DOC`; la anterior va a la papelera). `LECTURA_CORREO` (si/no; sin la propiedad, no) decide si
+    además sale el `.html` a Amazon; `lectura_cfg` lo muestra y el robot `lectura_correo` lo cambia cuando Juan lo pida.
+    `lectura_armar` con `guardar: true` la deja lista sin correo (para probar ya, sin esperar al sábado).
+  - **Lectura en el tablero** (`kindlemenu.js`, datos en `kindlewidgets.js` · `kmLectura_`): tarjetas de tema (zona `t<n>`),
+    el tema con páginas (`t<n>p<m>`, `temas`) y «Abrir el libro» (`abrir`); todas las zonas de 90 px o más. El Worker
+    pasa `X-Kindle-Lectura` → `nav` solo en la vista lectura y devuelve `X-Lectura-Version`.
+  - **Libro de la Lectura** (`lecturaEpub_`, `lecturaParaKindle_`; Worker `GET /lectura.epub`): EPUB 3 con toc.ncx, armado
+    a mano sin comprimir; 304 si el Kindle ya lo tiene, 204 si no hay ninguno. `tablero_lectura.lua` lo baja a
+    documents/«Lectura de la semana · <fecha>.epub» cuando la pantalla dice que hay uno nuevo (y cada 6 h) y «Abrir» lo
+    abre con `ReaderUI:showReader(ruta, nil, true)`. El `.azw3` de Amazon ya no se intenta abrir.
+- Falta: publicar Apps Script y el Worker, la versión nueva del complemento (actualización automática), guardar la
+  Lectura de esta semana (robot `lectura_armar` con `guardar: true`) y probarlo en el Kindle de Juan.
+
+## Ronda 7 · Sistema (Juan, 29-nov-2026, tras probar la versión 3)
+- Tinta: «Es muy molesto que nos salimos a KOReader para leer algún libro o las noticias y luego es complicado volver al
+  tablero. Que al terminar regrese automáticamente al tablero, o fácil.» «Poder volver a la pantalla del Kindle de forma
+  fácil: en el menú de la izquierda del tablero, al final, una opción Ajustes con la opción de salir de KOReader a la
+  pantalla del Kindle.» «Cuando está abierto el tablero y conecto a la computadora no lo reconoce; me tengo que salir a
+  la pantalla del Kindle.» «Ya sea que esté conectado o no, que permanezca la rotación de tablero y arte, pero que después
+  de cierta cantidad de tiempo la pantalla baje cada vez más su brillo, de forma muy gradual: cada 5 minutos bajar un poco
+  hasta llegar al mínimo.»
+- Historias de usuario:
+  1. Como administrador principal, al cerrar un libro vuelvo solo al tablero (o a Libros si lo abrí desde ahí), nunca al
+     explorador de archivos.
+  2. Como administrador principal, mientras leo vuelvo al tablero con «← Tablero» (lo primero del menú) o tocando la
+     esquina de arriba a la izquierda; la casita de KOReader también me lleva al tablero.
+  3. Como administrador principal, en Ajustes (la última opción del menú) toco «Ir al Kindle» y queda la pantalla normal
+     del Kindle; KOReader vuelve solo al conectar el cargador o al prender.
+  4. Como administrador principal, en Ajustes elijo Sí / No para abrir KOReader al prender y al cargar, la pantalla de
+     descanso de Spacio, bajar el brillo poco a poco y pasar al modo USB con la computadora; busco una actualización y,
+     para casos raros, abro el explorador de archivos.
+  5. Como administrador principal, conecto la computadora con el tablero abierto y el Kindle entra a su modo USB (el libro
+     queda guardado); al desconectar vuelve el tablero. Con el cargador no se cierra nada.
+  6. Como administrador principal, con o sin cargador el tablero y el Arte siguen rotando, y si nadie toca la pantalla el
+     brillo baja de a poco; un toque lo devuelve.
+- Decisiones (mías, con el porqué):
+  - Ajustes cabe en el menú sin desplazarse: 10 opciones de 76 px (en tinta, desplazar o una flechita es un toque más y un
+    refresco más; 76 px sigue siendo fácil de tocar). En el Hub, `KT_MENU_` suma `ajustes` con una tuerca; en el Kindle,
+    `Comun.MENU`.
+  - «Ir al Kindle» pregunta antes: cerrar KOReader por error obliga a conectar el cargador para volver.
+  - La esquina del lector es la de «hojear páginas» de KOReader (se usa poco); se apaga en el menú del complemento.
+  - Computadora o cargador: lo que manda el sistema del Kindle (com.lab126.hal usbPlugIn, que KOReader llama «plugged in
+    to host») o el USB del Kindle «configured». KOReader no lo distingue (solo detiene volumd mientras corre: por eso la
+    computadora no lo veía). Solo una conexión NUEVA cierra KOReader, con aviso de 3 s, y se puede apagar en Ajustes.
+- Hecho (rama kindle-sistema): `tablero_sistema.lua` (volver al tablero, Ir al Kindle, la computadora), `tablero_ajustes.lua`,
+  `tablero_brillo.lua`, `main.lua` (el explorador nuevo abre el tablero, «← Tablero» primero en el menú, la esquina, la
+  casita), `tablero_pantalla.lua` (rotación también con batería, Ajustes al mantener el dedo), `tablero.sh` (escucha
+  com.lab126.hal y anota en /var/tmp; con la computadora no toca /mnt/us ni abre KOReader «al cargar»; al desconectar
+  abre el tablero) y `kindletablero.js` (Ajustes en el menú del Hub). Pruebas: la simulación (sección 13) y `tablero.sh`
+  con lipc de mentira en `.github/kindle-koreader.js`.
+- Falta: publicar Apps Script (el menú del Hub con Ajustes), subir la versión nueva del paquete y probarlo en el Kindle
+  (lo marcado «PROBAR EN EL KINDLE»: los eventos de com.lab126.hal, /sys/class/udc en el Paperwhite 2, que al cerrar
+  KOReader el Kindle entre solo a su modo USB, la esquina del lector y la luz frontal).
+
+## Ronda 8 · Inicio C (Juan, 30-nov-2026)
+- Tinta: eligió **Inicio C** entre los prototipos A · B · C «con los siguientes ajustes: el bloque Hoy en Spacio debe verse
+  similar al header de la pestaña Spacio; el bloque Para hoy oscuro igual que en Inicio A». Antes: «quitaste Familia y
+  Para hoy y me gustaban mucho; Música sí agregarlo; el clima más pequeño; al presionar el reloj de Madrid ir a Ciudades;
+  todo lo de la pantalla de inicio debe ser presionable».
+- Historias de usuario:
+  1. Como administrador principal, el Inicio del tablero me muestra siempre lo mismo (ya no cambia por la hora ni el día):
+     Madrid grande en paletas con la fecha, Guatemala y el clima chicos, Familia (AHORA y LUEGO), Para hoy oscuro con la
+     frase y mi una cosa, lo que suena, cuántas cosas hay prendidas en Casa y Hoy en Spacio con paletas (solo cuántos).
+  2. Como administrador principal, toco cualquier bloque y abre su pantalla: Madrid, Guatemala o el clima → Ciudades;
+     Familia → Familia; Para hoy → Enfoque; Sonando → Música; Casa → Casa; Hoy en Spacio → Spacio.
+  3. Como administrador principal, en Sonando toco ⏯ o ⏭ y la música cambia ahí mismo, sin salir del Inicio.
+  4. Como administrador principal, si falta un dato (sin Spotify, sin calendario, sin clima, sin Casa, sin Spacio), el
+     bloque me dice qué falta en una línea y sigue llevando a su pantalla.
+- Decisiones (mías, con el porqué):
+  - «Prioridad de hoy» la pinta el Kindle encima del renglón que el Hub deja en Para hoy (zona `cosa`): la una cosa vive solo
+    en el Kindle (Enfoque) y así no viaja al Hub ni hace falta tocar el Worker. Sin una cosa hoy, el renglón del Hub dice
+    «elígela en Enfoque».
+  - ⏯ y ⏭ usan la misma acción que la pantalla Música (POST /accion con `{accion: musica, control}`, sin boleto: Música
+    nunca lo usó) y a los 1,5 s se baja el Inicio otra vez. Por eso el Inicio para KOReader se dibuja cada vez (sin la
+    caché de un minuto), como las pantallas del menú; el del Kindle viejo (KUAL, girado) sigue con su caché.
+  - Casa en el Inicio solo cuenta (prendidas, apagado o sin estado) con lo que el Hub recuerda: no le pregunta a Google.
+  - Arreglo de paso: el complemento cortaba X-Tablero-Zonas en 400 letras (`tablero_red.lua`); el Inicio C (21 zonas) y
+    Casa con sus dispositivos pasan de eso y los botones de abajo se quedaban sin zona. Ahora hasta 2400 (80 zonas, como
+    el Worker).
+- Hecho (rama kindle-inicio-c): `kindletablero.js` (`ktTablero_` = Inicio C, `ktInicio*_`; se fueron las fichas del
+  tablero A), `kindlewidgets.js` (`kpCasaInicio_`; Sonando usa `kmMusica_`; el robot `kindle_vista_prueba` con vista
+  `tablero` dice qué tiene cada bloque), `kindlepantalla.js` (el Inicio sin girar va con sus zonas), `tablero_comun.lua`
+  (`Comun.INICIO`), `tablero_pantalla.lua` (los bloques, ⏯ ⏭ en el Inicio y la una cosa encima) y `tablero_red.lua`.
+  Pruebas: `.github/kindle-pantalla.js` (secciones 6 y 7: mismos bloques siempre, qué falta, zonas de 90 px o más, ninguna
+  zona muerta) y la simulación (sección 16).
+- Falta: publicar Apps Script, subir la versión nueva del complemento y probarlo en el Kindle (lo marcado «PROBAR EN EL
+  KINDLE»: el gris y las letras de «Prioridad de hoy»).
+
+- Ajuste (Juan, 30-nov-2026): «Hoy en Spacio» va en **blanco** («white version») con las paletas oscuras de Spacio, y en Para hoy
+  «Tu una cosa» pasa a **«Prioridad de hoy: …»** («no sé qué significa tu una cosa, es confuso»); Enfoque usa la misma palabra.
+
+## Ronda 8 · Batería y wifi en el Inicio (Juan, 30-nov-2026)
+- Tinta: «En la pantalla de inicio también me gustaría agregar en pequeño en alguna esquina el porcentaje de batería del
+  Kindle y si está conectado al wifi. También que permita hacer click en el wifi para conectarse a alguna red o abrir las
+  opciones.» La esquina: arriba a la derecha de la banda de la hora, en la línea de GUATEMALA, en gris claro y chico.
+- Historias de usuario:
+  1. Como administrador principal, en el Inicio veo arriba a la derecha cuánta batería tiene el Kindle («82 %» con la pila,
+     y un rayito si está cargando) y si tiene wifi (abanico lleno = conectado; oscuro y tachado = sin red).
+  2. Como administrador principal, si la batería o el wifi cambian, la esquina se pone al día sola (como mucho en un
+     minuto, y enseguida al volver la red), sin parpadear la pantalla entera.
+  3. Como administrador principal, toco el wifi y se abre un menú en español: con red, «Cambiar de red» y «Apagar wifi»;
+     encendido sin red, «Conectar de nuevo», «Elegir una red» y «Apagar wifi»; apagado, «Encender wifi» y «Encender y
+     elegir una red». Elegir abre la lista de redes de KOReader para conectarme a otra.
+- Decisiones (mías, con el porqué):
+  - Lo pinta el Kindle (es en vivo y no depende del Hub), con el patrón de «Prioridad de hoy»: el Hub deja la zona
+    `estado` (152 × 34 de diseño, después de las de Ciudades: nunca se toca) y dibuja ahí un respaldo con
+    `X-Kindle-Bateria` (así el complemento viejo y el Kindle de KUAL también ven la batería); el complemento la tapa con
+    el gris de la banda y dibuja lo de ese momento con la misma geometría (`tablero_estado.lua`). La zona `wifi`
+    (124 × 90, desde el borde de arriba) va ANTES que Ciudades: es la que se toca. Tocar Guatemala o «madrugada» sigue
+    llevando a Ciudades.
+  - Batería: `Device.powerd:getCapacity()` (KOReader la guarda 60 s) e `isCharging()`; wifi: `NetworkMgr:isWifiOn()` e
+    `isConnected()` (en Kindle: sysfs y la dirección de wlan0). Se revisa cada 60 s y con NetworkConnected/Disconnected;
+    si cambió, `setDirty("ui")` solo en esa zona (parcial y sin parpadeo; «fast» dañaría los grises).
+  - En KOReader no existe `NetworkMgr:showNetworkMenu`. En Kindle sí existen `toggleWifiOn(callback, long_press,
+    interactive)` (enciende, se conecta a una red guardada y, con long_press, muestra la lista de redes: lo mismo que
+    mantener el dedo en «Wi-Fi connection» del menú de KOReader) y `toggleWifiOff(callback, interactive)`. El menú en
+    español los usa; si un KOReader viejo no los tiene, usa `turnOnWifi`/`turnOffWifi` o avisa que se haga desde el menú.
+- Hecho (rama kindle-estado): `kindletablero.js` (`ktInicioEstado_`, `ktWifi_`, `ktRayo_`; zonas `wifi` y `estado`),
+  `tablero_estado.lua` (nuevo: leer, pintar y el menú de red), `tablero_pantalla.lua` (un bloque al final y cuatro
+  enganches: pintar, tocar, revisar cada minuto y desprogramar). Paquete versión 11. Pruebas: `.github/kindle-pantalla.js`
+  (secciones 6 y 7) y la simulación (sección 17, con dobles de PowerD y NetworkMgr).
+- Falta: publicar Apps Script, subir el paquete y probarlo en el Kindle (lo marcado «PROBAR EN EL KINDLE»: el tamaño de
+  la letra de «82 %», que la lista de redes aparezca con «Elegir una red» y que un KOReader viejo muestre el título del menú).

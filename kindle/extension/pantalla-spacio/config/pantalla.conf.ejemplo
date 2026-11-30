@@ -1,0 +1,34 @@
+# Pantalla Spacio · configuración. Copia este archivo como «pantalla.conf» en esta misma carpeta y llena LLAVE.
+# Guárdalo con saltos de línea Unix (Notepad++ o TextEdit en texto simple). Este archivo de ejemplo nunca lleva la llave.
+
+# La dirección del Worker de Cloudflare «kindle-pantalla» (README, paso 1).
+PUENTE=https://kindle-pantalla.jforce15.workers.dev/
+
+# La llave de la pantalla: créala en la app de Alma → Ajustes → Kindle → Pantalla de bloqueo → «Crear llave»
+# y pégala después del signo =, sin espacios. Empieza con kdl_. Nunca la mandes por chat ni por correo.
+LLAVE=
+
+# Tamaño de la pantalla (Paperwhite 2: 758 × 1024).
+ANCHO=758
+ALTO=1024
+
+# Cada cuántos minutos se renueva: con batería y cargando.
+RENOVAR_BATERIA_MIN=30
+RENOVAR_CARGANDO_MIN=1
+
+# kual = camino A: la extensión pinta la imagen cuando el Kindle se duerme.
+# koreader = camino B: solo deja la imagen al día en cache/pantalla.png y KOReader la muestra como su pantalla de descanso.
+CAMINO=kual
+
+# Tablero al cargar (tablero.sh): minutos de tablero y de arte, rotando. Si el Hub manda otros (Ajustes), mandan los del Hub.
+TABLERO_MIN=3
+ARTE_MIN=5
+
+# Solo si FBInk no está en /mnt/us/koreader/fbink ni en /mnt/us/libkh/bin/fbink: su ruta (sin FBInk no hay Arte).
+FBINK=
+
+# Segundos que espera el wifi al despertar.
+ESPERA_WIFI=40
+
+# Solo si el registro dice «SSL certificate problem»: la ruta de un cacert.pem (README, «Si algo falla»).
+CA=

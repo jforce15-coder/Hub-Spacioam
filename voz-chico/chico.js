@@ -20,7 +20,7 @@
    .github/voz-chico.js. Glosario: «Hub chico de la voz». */
 
 var CHICO_HUB_URL_ = 'https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec';
-var CHICO_V_ = 1;                    // la versión del chico (el Hub la ve en voz_chico_estado)
+var CHICO_V_ = 2;                    // la versión del chico (el Hub la ve en voz_chico_estado). 2: sin pensar, caché del prompt, despedida y días (30-nov)
 var CHICO_ZONA_ = 'America/Guatemala';
 var CHICO_PAQ_VIEJO_MIN_ = 30;      // con un paquete más viejo (el Hub no empujó en media hora), todo va al Hub grande
 var CHICO_TROZO_ = 4000;            // el paquete en las Propiedades, en trozos (9 kB por valor como mucho)
@@ -29,6 +29,7 @@ var CHICO_MIAS_ = 16;               // lo que el chico contestó desde el últim
 var CHICO_SES_S_ = 600;             // una sesión revisada se recuerda 10 min (como el Hub)
 var CHICO_EXTRA_ = 'Aquí no tienes herramientas de leer: contesta solo con lo que está en A LA MANO o en la plática; si la respuesta no está ahí, llama pasar_al_completo.';
 var CHICO_FUNCION_ = 'Voz local · rápida (Hub chico)';
+var CHICO_MAX_TOKENS_ = 1024;       // como FLUIDA_MAX_TOKENS_ del Hub (antes 600)
 var CHICO_PROPS_ = null;            // las Propiedades de esta petición (una sola lectura)
 
 /* ── La app web ── */
@@ -115,6 +116,18 @@ function chicoNucleo_(adm, b, t0, paq, ms, alHub) {
   if (b.alter && maricarmenAlter_({ alter: b.alter }, jefe)) return pasar('leer', 'Maricarmen');
   var ch = calleCharla_(pedido); paso('charla');
   if (ch) return fin({ ok: true, hablar: ch }, 'sin IA');
+  /* Una despedida o un «gracias» solo, sin IA (fluidaDespedida_, la misma regla del Hub, con lo último que dijo Alma). */
+  var ua = null, ultimaAlma = function () {   // lo último que dijo Alma (la despedida y el mes de la fecha)
+    if (ua === null) { var yo = (paq.por || {})[adm.email] || {}; ua = (chicoHistoria_(adm.email, yo.historia, Number(paq.t) || 0).filter(function (m) { return m && m.de !== 'yo'; }).pop() || {}).texto || ''; }
+    return ua; };
+  if (FLUIDA_DESP_CIERRE_RE_.test(rapidoNorm_(pedido))) {
+    var desp = fluidaDespedida_(pedido, ultimaAlma(), Date.now() / 1000 | 0); paso('despedida');
+    if (desp) return fin({ ok: true, hablar: desp }, 'despedida');
+  }
+  /* «¿Qué día cae el 8?» / «ocho o nueve, ¿qué día cae?»: exacto, sin IA (fluidaFecha_, la misma regla del Hub, con el
+     mes del que se venía hablando). */
+  var fch = ''; try { if (fluidaFechaPartes_(pedido)) fch = fluidaFecha_(pedido, Utilities.formatDate(new Date(), paq.tz || CHICO_ZONA_, 'yyyy-MM-dd'), ultimaAlma()); } catch (e) {} paso('fecha');
+  if (fch) return fin({ ok: true, hablar: fch }, 'fecha');
   var camino = fluidaDecide_(texto); paso('decide');
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
   if (instReconocer_(pedido)) return alHub('instantánea');   // las 5 preguntas de siempre leen hojas: las contesta el Hub sin IA
@@ -130,13 +143,19 @@ function chicoModelo_(adm, texto, paq, sinHistoria, ms) {
   var key = chicoProps_().CHICO_IA; if (!key || !paq.modelo) return { hub: 'sin llave' };
   var p = ms.p, tP = Date.now(), paso = function (k) { var n = Date.now(); p[k] = (p[k] || 0) + n - tP; tP = n; };
   var yo = (paq.por || {})[adm.email] || {};
-  var hoy = Utilities.formatDate(new Date(), paq.tz || CHICO_ZONA_, 'EEEE d MMM yyyy, HH:mm');
-  var sys = (paq.identidad ? paq.identidad + '\n' : '') + FLUIDA_SISTEMA_ + ' ' + CHICO_EXTRA_ + '\nADMINISTRADOR: ' + adm.nombre +
-    (adm.principal ? ' (administrador principal)' : '') + '\nHOY: ' + hoy + ' (hora de Guatemala).' + String(yo.amano || '');
+  var zona = paq.tz || CHICO_ZONA_, hoy = Utilities.formatDate(new Date(), zona, 'EEEE d MMM yyyy, HH:mm');
+  var pedido = fluidaPedido_(texto), solo = fluidaSoloContesta_(pedido);   // aclarar o la ayuda del audio: contesta, no pasa (como el Hub)
+  /* Lo fijo (el prompt, quién habla y lo de su paquete) con la marca de caché; la hora y los días, aparte (como el Hub). */
+  var fijo = (paq.identidad ? paq.identidad + '\n' : '') + FLUIDA_SISTEMA_ + ' ' + CHICO_EXTRA_ + '\nADMINISTRADOR: ' + adm.nombre +
+    (adm.principal ? ' (administrador principal)' : '') + String(yo.amano || '');
+  var sys = [{ type: 'text', text: fijo, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: 'HOY: ' + hoy + ' (hora de Guatemala).\n' + fluidaDias_(Utilities.formatDate(new Date(), zona, 'yyyy-MM-dd')) + (solo ? '\n\n' + FLUIDA_SOLO_CONTESTA_[solo] : '') }];
   var msgs = chicoMensajes_(sinHistoria ? [] : chicoHistoria_(adm.email, yo.historia, Number(paq.t) || 0), texto);
   paso('prep');
-  var cuerpo = { model: paq.modelo, max_tokens: 600, system: sys, messages: msgs, tools: [RAPIDO_PASAR_] };   // sin temperatura (el modelo rápido da 400)
+  var cuerpo = { model: paq.modelo, max_tokens: CHICO_MAX_TOKENS_, system: sys, messages: msgs };   // sin temperatura (el modelo rápido da 400)
+  if (!solo) cuerpo.tools = [FLUIDA_PASAR_];
   if (paq.esfuerzo) cuerpo.output_config = { effort: paq.esfuerzo };
+  if (!paq.pensar) cuerpo.thinking = { type: 'disabled' };   // sin pensar (el Hub: VOZ_RAPIDO_PENSAR); solo con esfuerzo low, medium o high
   var t1 = Date.now(), code = 0, j = null;
   try {
     var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -148,8 +167,9 @@ function chicoModelo_(adm, texto, paq, sinHistoria, ms) {
   if (code !== 200 || !j) return { hablar: '', por: 'falló la API' };
   if (j.stop_reason === 'refusal' || j.stop_reason === 'max_tokens') return { hablar: '', por: j.stop_reason };
   var bloques = j.content || [], usos = bloques.filter(function (x) { return x.type === 'tool_use'; });
-  if (usos.length) return { hablar: '', por: usos.some(function (u) { return u.name === RAPIDO_PASAR_.name; }) ? 'pidió el completo' : 'otra herramienta' };
-  var h = fluidaRespuesta_(bloques.filter(function (x) { return x.type === 'text'; }).map(function (x) { return x.text; }).join(' '));
+  var pasa = usos.filter(function (u) { return u.name === FLUIDA_PASAR_.name; })[0];
+  if (usos.length) return { hablar: '', por: pasa ? fluidaPorPasar_(pasa) : 'otra herramienta' };
+  var h = fluidaRespuesta_(bloques.filter(function (x) { return x.type === 'text'; }).map(function (x) { return x.text; }).join(' '), pedido);
   return h ? { hablar: h } : { hablar: '', por: 'no supo' };
 }
 

@@ -101,6 +101,16 @@
       "revisiones": [".github/respuesta-fuentes.js", ".github/dato-con-fuente.js", ".github/ui-contrato.js"]
     },
     {
+      "id": "direccion-huesped",
+      "funcion": "Dirección para el huésped",
+      "app": "Hub",
+      "para_juan": "Si un huésped con reserva pide la dirección o no encuentra el edificio, Alma le da la dirección exacta con Google Maps y Waze de la ficha de Hola, sin pasarle el caso al equipo. El robot «direccion_revisar» me dice qué anuncios tienen el pin o la dirección mal para corregirlos en Airbnb.",
+      "como_verificar": ["En una reserva de prueba confirmada, escribe como huésped «¿me pasan la dirección exacta o qué pongo en el mapa?».", "Alma responde con la dirección de la ficha de Hola y los enlaces de Google Maps y Waze.", "No dice que pasó el caso al equipo."],
+      "bot": null,
+      "sin_bot": "Pasa en la conversación de la plataforma (Hospitable) con una reserva real; el bot no entra ahí. La lógica la cuida la revisión con dobles.",
+      "revisiones": [".github/direccion-huesped.js"]
+    },
+    {
       "id": "llamada-alma",
       "funcion": "Llamada con Alma",
       "app": "Alma",
@@ -369,6 +379,13 @@
       "revisiones": [".github/kindle.js"]
     },
     {
+      "id": "kindle-pantalla-bloqueo", "funcion": "Pantalla de bloqueo del Kindle", "app": "Alma",
+      "para_juan": "En Ajustes → Kindle → Pantalla de bloqueo creo la llave, la pego en el Kindle y elijo Mosaico, Familia, Solo fecha, Portada del libro o Apagado; el Kindle dormido muestra la imagen del Hub.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión y baja a «Pantalla de bloqueo».", "Toca «Crear llave»: sale una llave kdl_… una sola vez con «Copiar».", "Toca «Ver cómo se ve»: sale la imagen del modo elegido."],
+      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#kp-nombre", "#kp-crear"]},
+      "revisiones": [".github/kindle-pantalla.js"]
+    },
+    {
       "id": "kindle-ajustes", "funcion": "Ajustes → Kindle", "app": "Alma",
       "para_juan": "En Ajustes → Avanzado → Kindle escribo el código que muestra el Kindle, veo quién lo pidió y lo apruebo, elijo qué pantallas ve cada Kindle y revoco el que ya no quiero.",
       "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión.", "Ves el campo del código, «Consultar» y la lista «Tus Kindle» con las pantallas de cada uno.", "Revocar uno: en el Kindle, al tocar Actualizar, dice que ya no tiene permiso."],
@@ -381,6 +398,20 @@
       "como_verificar": ["En el Kindle emparejado abre Pantallas → Música.", "Con Spotify sonando en el teléfono, ves la canción, el artista y «Sonando en …».", "Toca Pausa: la música se detiene y el botón dice Play."],
       "bot": null, "sin_bot": "Necesita un Kindle emparejado (su llave del dispositivo) y el Spotify Premium de Juan conectado y sonando.",
       "revisiones": [".github/kindle-musica.js"]
+    },
+    {
+      "id": "casa-ajustes", "funcion": "Ajustes → Casa", "app": "Alma",
+      "para_juan": "En Ajustes → Casa escribo mis botones (etiqueta, sala y frase), autorizo la cuenta de la casa, pruebo la llave y toco «Probar» en un comando para ver si el Asistente lo cumplió.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/casa.html con tu sesión.", "Ves «El puente» con su estado, la lista de comandos con «Probar» y «Guardar», y «Lo último».", "Toca «Probar» en un comando: dice «Listo», «El Asistente dijo que no pudo» o «Se mandó; el Asistente no lo confirmó»."],
+      "bot": {"pagina": "alma/casa.html", "ancho": "telefono", "ver": ["#c-estado", "#c-guardar"]},
+      "revisiones": [".github/casa.js"]
+    },
+    {
+      "id": "casa-kindle", "funcion": "Casa en el Kindle", "app": "Hub (hub.spacioam.com/kindle)",
+      "para_juan": "En el Kindle abro Pantallas → Casa y toco un botón grande de una sala; arriba dice si el Asistente lo cumplió.",
+      "como_verificar": ["En el Kindle emparejado abre hub.spacioam.com/kindle.", "Toca Casa: salen los botones agrupados por sala.", "Toca uno: arriba dice «Luz (Sala): Listo.» y en Ajustes → Casa sale en «Lo último» como Kindle."],
+      "bot": null, "sin_bot": "Necesita un Kindle emparejado y el puente de la casa autorizado con la cuenta de la casa: mandaría un comando real a la casa.",
+      "revisiones": [".github/casa.js", ".github/kindle.js"]
     }
   ]
 }

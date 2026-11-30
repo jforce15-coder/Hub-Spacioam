@@ -241,4 +241,57 @@ function caja() {
   ok(/envioFondoPoner_\(\[o\.juan !== undefined/.test(vsp) && vsp.indexOf('envioFondoPoner_') < vsp.indexOf('opAgenteBucle_(') && /envioFondoCerrar_\(r\)/.test(vsp) && /if \(ENVIO_FONDO_\) envioFondoCerrar_\(r\)/.test(vsp) && /sin_si: r && r\.sin_si/.test(vsp), 'vozSeguirPronto: la guardia con sus palabras, se apaga siempre y su aviso pregunta');
   ok(/if \(o\.sin_si\) \{ c\.tipo = 'atencion';/.test(sp), 'la tarjeta de lo que quedó sin su sí pide su atención');
 }
+
+/* ── 6. Envío al colgar (envioalcolgar.js, Juan 29-nov «A») ──
+   Caso real 29-nov 02:30 UTC (A4 304): en la llamada la transcripción no traía las palabras de Juan y los 3 pedidos se
+   frenaron. Al colgar, con la transcripción completa, sale solo el último (el corregido) y con su sí. */
+{
+  const c = caja(), voz = leer('voz.js');
+  const sacar = re => (re.exec(voz) || [''])[0];
+  vm.runInContext(sacar(/var VOZ_ENVIO_DUP_MS_[\s\S]*?\nfunction vozEnvioRepetido_/).replace(/\nfunction vozEnvioRepetido_$/, ''), c);
+  vm.runInContext(leer('envioalcolgar.js'), c, { filename: 'envioalcolgar.js' });
+  const U = m => ({ role: 'user', message: m }), A = m => ({ role: 'agent', message: m });
+  const H = pedido => ({ role: 'agent', message: '', tool_calls: [{ tool_name: 'enviar_confirmado', params_as_json: JSON.stringify({ pedido }) }] });
+  const P1 = 'A4 apartamento 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana para revisar cualquier tema de limpieza y verificar el baño.';
+  const P3 = 'A Jonathan Alonso en A4 apartamento 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana para revisar cualquier tema de limpieza y verificar el baño.';
+  const OTRO = 'A Evelyn de Baldone 1103: tu tarjeta de acceso está en proceso de reposición.';
+  const tr = [U('Voy a dar la idea y tú mejóralo…'), A('¿Le confirmo que mañana le enviamos a alguien?'), U('...'), U('Sí.'),
+    A('Listo, le escribo a Valdone 304 con el mensaje mejorado.'), H(P1), U('No, no, no. Baldone, no. A4, A4. Edificio A4.'), H(P1),
+    A('Corregido. Todavía no lo mandé. ¿Lo envío?'), U('Sí, confírmame, ¿cómo se llama el huésped?'), A('¿Confirmas que le escriba?'),
+    U('Sí, Jonathan Alonso se llama el huésped.'), A('Lo estoy enviando. ¿Necesitas algo más?'), H(P3), A('[warmly] Quedó en proceso. ¿Hay algo más en lo que te pueda apoyar?'), H(P3), U('Solamente, muy bien. Hasta luego.')];
+  let l = [];
+  [P1, P1, P3].forEach((p, i) => { l = c.vozAlColgarSumar_(l, { conv: 'conv_a', tel: '502', pedido: p, t: 1000 + i }, 2000); });
+  l = c.vozAlColgarSumar_(l, { conv: 'conv_a', tel: '502', pedido: OTRO, t: 1004 }, 2000);
+  l = c.vozAlColgarSumar_(l, { conv: 'conv_b', tel: '502', pedido: P1, t: 1005 }, 2000);
+  ok(l.filter(x => x.conv === 'conv_a').length === 2 && l.some(x => x.pedido === P3) && !l.some(x => x.conv === 'conv_a' && x.pedido === P1), 'al colgar: de la misma persona en la misma llamada cuenta solo el último pedido (el corregido)');
+  ok(l.some(x => x.conv === 'conv_b'), 'al colgar: otra llamada no borra el pedido de esta');
+  const j = c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: P3 }], tr)[0].juez;
+  ok(j.ok, 'al colgar: «Sí, Jonathan Alonso se llama el huésped» antes de la herramienta confirma aunque Alma dijera «¿Necesitas algo más?» (29-nov)');
+  ok(!c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: OTRO }], tr)[0].juez.ok, 'al colgar: un pedido que no aparece en la llamada no se confirma con el sí de otro');
+  ok(!c.envioJuzgarTr_([U('Sí'), A('¿Lo envío así?'), H(P1)], 'enviar_confirmado', P1).ok, 'una pregunta del envío («¿Lo envío así?») sigue frenando');
+  ok(!c.envioJuzgarTr_([U('No, no, no. Baldone, no.'), H(P1)], 'enviar_confirmado', P1).ok, 'al colgar: la corrección de Juan antes de la herramienta no es un sí');
+  ok(!c.envioJuzgarTr_([A('¿Lo envío?'), U('...'), H(P1)], 'enviar_confirmado', P1).ok, '«...» (silencio) no es lo que dijo Juan');
+  ok(!c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: P3 }], [])[0].juez.ok, 'al colgar: sin transcripción no sale (falla cerrado)');
+  ok(c.vozAlColgarEspera_('no encontré lo que dijo Juan en la llamada') && !c.vozAlColgarEspera_('no pude leer lo que dijo Juan en la llamada') && !c.vozAlColgarEspera_('el mensaje de Juan es una pregunta, no un sí') && !c.vozAlColgarEspera_('Juan pide esperar o cambiar algo'), 'queda para al colgar solo si la llamada se leyó y faltan sus palabras; sin poder leerla (404, sin llave) o con una pregunta o un «no», no');
+  /* Revisión de seguridad (29-nov) */
+  const sale = tr2 => c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: P3 }], tr2)[0].juez.ok;
+  ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo envío en cuanto colguemos.'), U('No, espera, mejor no se lo mandes.')]), 'al colgar: un «no» de Juan DESPUÉS de pedirlo lo frena');
+  ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Listo.'), U('Es para otro, no para Jonathan.')]), 'al colgar: una corrección después de pedirlo lo frena');
+  ok(sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U('No, gracias.')]), 'al colgar: «No, gracias» a «¿Necesitas algo más?» no frena el envío');
+  const PB = 'A Baldone 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana.', PA = 'A A4 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana.';
+  const trB = [U('Sí.'), H(PB), U('No, no. Baldone no. A4, edificio A4.'), A('Corregido. ¿Lo envío?'), U('Sí.'), H(PA), U('Gracias, hasta luego.')];
+  const dos = c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: PB }, { conv: 'conv_a', pedido: PA }], trB);
+  ok(!dos[0].juez.ok && dos[1].juez.ok, 'al colgar: si Juan corrige la persona, la equivocada no sale y la corregida sí');
+  ['¿Se lo mando así o le agrego algo más?', '¿Lo envío o prefieres otra cosa?', '¿Quieres que le diga algo más antes de enviarlo?'].forEach(q =>
+    ok(!c.envioJuzgarTr_([U('Escríbele a Rosa que devuelva la tarjeta'), A(q), H(P1)], 'enviar_confirmado', P1).ok, 'sigue frenando: «' + q + '»'));
+  const proc = (/\nfunction vozAlColgarDesdeApi_\(conv\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
+  ok(/vozAlColgarConversacion_\(conv\)/.test(proc) && /c\.nuestro \? c\.transcript : \[\]/.test(proc) && !/d\.transcript/.test(proc), 'al colgar: la transcripción se lee de ElevenLabs, terminada y de nuestro agente (nunca la del aviso)');
+  ok(/vozAlColgarQuitar_\(b\.conv_id, pedido\)/.test((/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0]), 'si sale en vivo, deja de esperar al colgar (no sale dos veces)');
+  ok(!c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: OTRO }], [A('¿Lo envío?'), U('Sí')])[0].juez.ok, 'al colgar: un «sí» suelto sin esa herramienta en la llamada no envía');
+  const f = (/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0], pc = (/\nfunction vozPostCall_\(body\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0];
+  ok(/if \(!juez\.ok && vozAlColgarEspera_\(juez\.por\) && \/\^conv_\/[\s\S]*vozAlColgarGuardar_\(b\.conv_id, tel, pedido\)\)/.test(f) && f.indexOf('vozAlColgarGuardar_') < f.indexOf('vozEnvioSinSi_(adm, pedido, juez)'), 'enviar_confirmado: sin el sí en la llamada, queda para al colgar');
+  ok(/vozMarcar_\(convEL\)[\s\S]{0,200}vozAlColgarDesdeApi_\(convEL\)/.test(pc) && !/vozAlColgarProcesar_\(convEL, d\.transcript/.test(pc), 'el fin de llamada procesa los envíos que esperaban, una sola vez, sin creerle a la transcripción del aviso');
+  const pr = (/\nfunction vozAlColgarProcesar_\(conv, tr\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
+  ok(/if \(!r\.juez\.ok\) \{ vozEnvioSinSi_/.test(pr) && /vozEnvioRepetido_\(x\.tel, x\.pedido, true\)/.test(pr) && /vozSecEncolar_\(x\.tel, VOZ_ENVIO_PREFIJO_ \+ x\.pedido, false, true\)/.test(pr), 'al colgar: sin sí queda borrador; con sí sale por la cola de envíos con el freno de duplicados');
+}
 process.exit(fallo);

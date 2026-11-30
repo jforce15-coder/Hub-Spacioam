@@ -1,0 +1,94 @@
+# Puente de la casa «puente-casa» (Cloud Run, #1132): corre las pruebas del puente, construye su imagen y despliega la
+# revisión nueva del servicio. Entra a Google Cloud por federación de identidad (sin llave en JSON), como el trabajo de la
+# bandeja (cloud-run-hospitable.yml).
+#
+# El primer despliegue (el servicio público, protegido por la firma del Hub) lo hace la guía docs/infra/puente-casa-setup.sh
+# en Cloud Shell. Si faltan las variables del repo (GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_SA_DESPLIEGUE,
+# GCP_SA_CASA) o el servicio todavía no existe, termina en verde sin hacer nada: unir esto no cambia nada hasta que Juan
+# termine la guía. El servicio no lleva secretos en sus variables: los lee de Secret Manager.
+name: Puente de la casa · Cloud Run
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "trabajos/puente-casa/**"
+      - ".github/workflows/cloud-run-casa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cloud-run-casa
+  cancel-in-progress: false
+
+env:
+  SERVICIO: puente-casa
+  AR_REPO: hub
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      SA_DESPLIEGUE: ${{ vars.GCP_SA_DESPLIEGUE }}
+      SA_CASA: ${{ vars.GCP_SA_CASA }}
+      IDIOMA: ${{ vars.CASA_IDIOMA || 'es-MX' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pruebas del puente (sin internet)
+        run: python3 -m unittest discover -s trabajos/puente-casa -p 'test_*.py'
+
+      - name: ¿Ya está la configuración?
+        id: cfg
+        run: |
+          falta=""
+          for v in PROJECT_ID REGION WIF_PROVIDER SA_DESPLIEGUE SA_CASA; do [ -n "${!v}" ] || falta="$falta $v"; done
+          if [ -n "$falta" ]; then
+            echo "::notice::Sin desplegar: faltan$falta (guía del issue #1132). Nada cambió."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: google-github-actions/auth@v2
+        if: steps.cfg.outputs.listo == 'true'
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_DESPLIEGUE }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.cfg.outputs.listo == 'true'
+
+      - name: ¿Ya existe el servicio?
+        id: hay
+        if: steps.cfg.outputs.listo == 'true'
+        run: |
+          if gcloud run services describe "$SERVICIO" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Sin desplegar: el servicio $SERVICIO todavía no existe (falta pegar docs/infra/puente-casa-setup.sh en Cloud Shell). Nada cambió."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Construir y subir la imagen
+        if: steps.hay.outputs.listo == 'true'
+        run: |
+          IMG="${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPO}/${SERVICIO}:${GITHUB_SHA::12}"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "$IMG" trabajos/puente-casa
+          docker push "$IMG"
+          echo "IMG=$IMG" >> "$GITHUB_ENV"
+
+      - name: Desplegar la revisión nueva
+        if: steps.hay.outputs.listo == 'true'
+        run: |
+          gcloud run deploy "$SERVICIO" --project "$PROJECT_ID" --region "$REGION" --image "$IMG" \
+            --service-account "$SA_CASA" --min-instances 0 --max-instances 1 --concurrency 4 --cpu 1 --memory 512Mi --timeout 60 \
+            --set-env-vars "CASA_PROYECTO=${PROJECT_ID},CASA_IDIOMA=${IDIOMA}" --quiet
+          echo "::notice::Desplegado $SERVICIO con $IMG."

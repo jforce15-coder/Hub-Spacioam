@@ -33,6 +33,8 @@ ok(G({ destino: 'Parque Central' }).modo === 'caminando', 'el lugar ganó sobre 
 ok(['carro', 'bici', 'bus', 'caminando'].every(m => G({ destino: 'Parque Central', modo: m }).ok), 'los 4 medios pasan el modo que acepta Google (Maps.DirectionFinder.Mode, en minúsculas)');
 ok(ctx.guiaCamino_('', { destino: 'x', lat: 1, lng: 1 }).error === 'session', 'sin sesión no responde');
 ok(ctx.guiaPideCamino_('¿Cómo llego al Parque Central?') && ctx.guiaPideCamino_('llévame a la casa de Flor') && !ctx.guiaPideCamino_('anota que llego tarde'), 'el Modo calle reconoce el pedido de camino');
+ok(['Activar navegación hacia el Parque Central.', 'activa la navegación', 'Navega al aeropuerto', 'ruta hacia la Plaza', 'Enciende el GPS'].every(t => ctx.guiaPideCamino_(t)) &&
+  !['¿Cuál es la ruta de hoy?', 'la ruta de Sucely', '¿Qué ruta tiene Sucely hasta mañana?', '¿qué tal la navegación de la app?'].some(t => ctx.guiaPideCamino_(t)), 'también «activar navegación hacia…» (compuerta de la voz híbrida, 30-nov-2026), pero no la ruta de limpieza');
 const h = ctx.vozGuiaHerramientas_()[0];
 ok(h.type === 'client' && h.name === 'guiar_camino' && /ESTÁS EN LA APP DE ALMA/.test(h.description), 'guiar_camino es herramienta de la app');
 ok(h.parameters.properties.donde && h.parameters.properties.donde.type === 'boolean' && /donde: true/.test(h.description) && /ya llegaste/.test(h.description) && /skip_turn/.test(h.description),

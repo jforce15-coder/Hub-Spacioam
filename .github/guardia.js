@@ -14,6 +14,7 @@
       abierto, y una secretaria más tarde con sus palabras lo respalda;
    9. (guardia 20-nov-2026) en una Guía de camino (guiar_camino) «Sigue guiándome», «dónde queda», «te aviso» no cuentan:
       la cumple la app; otro tema en la misma llamada sí se revisa;
+   11. (29-nov) el «me encargo» repetido tras «Sí, porfa.» y turnos «...» queda respaldado por el primero; uno nuevo no;
    7. vozPostCall_ llama a la guardia con un administrador, y un pedido largo pasa completo por la caché (vozSecEncolar_ →
       vozSecProcesar_).
    node .github/guardia.js [carpeta apps-script] */
@@ -198,6 +199,30 @@ const LLAMADA = [
     ok(!X.guardiaJuez_([U(3, 'Dile a Flor que ya está el pago.'), A(5, 'Me encargo.')], g).ok, '10 · sin el juez de envíos cargado: no hay sí (falla cerrado)');
   }
   ok(/function guardiaJuez_/.test(leer('guardia.js')) && /hasta = tr\.slice\(0, g\.dichos\[k\]\.i\), j = envioJuzgarTr_\(hasta/.test(leer('guardia.js')), '10 · el juez lee la llamada hasta cada compromiso (envioJuzgarTr_, el mismo de enviar_confirmado)');
+}
+
+/* 11 · Guardia 29-nov-2026 (pc1795913257124): el «me encargo» repetido tras «Sí, porfa.» y turnos vacíos («...») no se
+   vuelve a pedir ni avisa algo falso; un pedido NUEVO tras «Sí, porfa» a otra oferta sin secretaria se sigue pidiendo. */
+{ const SECP = (args) => ({ tool_calls: [{ request_id: 'q1', tool_name: 'secretaria', params_as_json: JSON.stringify({ modo: 'segundo_plano', pedido: args }) }], tool_results: [{ request_id: 'q1', tool_name: 'secretaria', is_error: false, result_value: JSON.stringify({ ok: true, en_proceso: true }) }] });
+  const t = [U(26, '¿Ya terminaron su formulario de limpieza?'), A(77, '¿Quieres que le escriba a las dos para que suban sus formularios?'),
+    U(83, 'Sí, por favor.'), A(84, 'Voy a escribirles a las dos para que suban sus formularios.'),
+    A(87, '', SECP('Escribirle a las dos para pedirles que suban sus formularios de limpieza de hoy.')),
+    A(95, 'Me encargo de enviarles el mensaje a ambas y te cuento en cuanto respondan.'), U(106, '...'),
+    A(107, '¿Quieres que te avise en cuanto reciba la confirmación?'), U(118, '...'), A(119, '¿Qu...'), U(119, 'Sí, porfa.'),
+    A(120, 'Me encargo de enviarles el mensaje a ambas y te cuento en cuanto quede listo.'), U(131, '...'),
+    A(132, '¿Quieres que te avise en cuanto reciba la confirmación?'), U(144, '...'), A(144, 'Me encargo de enviarles el mensaje a...')];
+  const { X, cola, pend } = caja();
+  ok(X.guardiaSinPedir_(t) === null, '11 · secretaria ok + «Me encargo de enviarles el mensaje a ambas» + «Sí, porfa.» + «...» + el mismo «me encargo» → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c11') === false && !cola.length && !pend.length, '11 · al colgar: ni pedido doble ni aviso falso');
+  ok(!X.guardiaEsJuan_(U(1, '...')) && !X.guardiaEsJuan_(U(1, '…')) && X.guardiaEsJuan_(U(1, 'Sí')), '11 · un turno sin letras («...») no es un turno de Juan');
+  ok(X.GUARDIA_ASIENTE_RE_.test('Sí, porfa.') && X.GUARDIA_ASIENTE_RE_.test('Sí, por favor.') && !X.GUARDIA_ASIENTE_RE_.test('Sí, porfa, y busca el anuncio de Apple.'), '11 · «Sí, porfa» y «por favor» son asentir; con un pedido dentro, no');
+  const t2 = t.concat([A(150, '¿Quieres que te busque el anuncio de Apple para el manifiesto?'), U(152, 'Sí, porfa.'), A(154, 'Me encargo de buscar el anuncio de Apple y te mando opciones.')]);
+  const g2 = X.guardiaSinPedir_(t2);
+  ok(g2 && g2.dichos.length === 1 && g2.dichos[0].seg === 154, '11 · un pedido NUEVO tras «Sí, porfa» a otra oferta, sin secretaria → se sigue pidiendo (solo ese)');
+  const t3 = t.slice(0, 11).concat([U(125, 'Y además pídele a recepción las toallas.'), A(126, 'Me encargo de enviarles el mensaje a ambas.')]);
+  ok(X.guardiaSinPedir_(t3) !== null, '11 · si entre los dos Juan dijo algo nuevo, el repetido no queda respaldado por el anterior');
+  const t4 = [U(3, 'Busca el anuncio de Apple.'), A(6, 'Me encargo de buscar el anuncio y te cuento en cuanto lo tenga.'), U(8, 'Ok.'), A(10, 'Me encargo de enviarles el mensaje a ambas y te cuento en cuanto lo tenga.')];
+  ok((X.guardiaSinPedir_(t4) || { dichos: [] }).dichos.length === 2, '11 · dos compromisos sin respaldo de temas distintos (solo comparten «encargo», «cuento») siguen sin respaldo');
 }
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }

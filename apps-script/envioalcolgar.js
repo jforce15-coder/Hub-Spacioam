@@ -1,0 +1,156 @@
+/* ═══ ENVÍO AL COLGAR (Juan, 29-nov-2026: «A») ═══════════════════════════════════════════════════════════════════════
+   Lo que pasó (28/29-nov): 5 de 5 envíos por voz (Jhonnatan del A4 304, Evelyn de Baldone 1103) no salieron. enviar_confirmado
+   lee la transcripción de ElevenLabs para ver el sí de Juan, pero MIENTRAS la llamada sigue abierta esa transcripción no trae
+   sus palabras («no encontré lo que dijo Juan en la llamada»). Después de colgar sí las trae y el mismo juez confirma.
+   Ahora, si en la llamada no se pudo confirmar, el pedido no se pierde: queda guardado con su conversación y, al colgar
+   (vozPostCall_ trae la transcripción completa), el MISMO juez de envíos (envioJuzgarTr_, envioconfirma.js) decide:
+     · con su sí o su orden justo antes de esa herramienta → sale por la cola de envíos de siempre (vozSecEncolar_), con el
+       freno de duplicados (vozEnvioRepetido_);
+     · sin su sí → borrador en su chat con «¿Lo envío?» (vozEnvioSinSi_), como antes.
+   Si Juan corrigió y Alma volvió a pedir el envío, cuenta solo el ÚLTIMO pedido para esa persona en esa llamada (parecido
+   ≥ 0,5 con los mismos nombres y números: vozEnvioParecido_). Si el aviso de fin de llamada no llega, un activador lo revisa
+   (vozAlColgarRevisar) leyendo la conversación ya terminada; a las 3 h sin conversación terminada, queda como borrador.
+   Revisión de seguridad (29-nov), lo que además se exige:
+     · que después de esa herramienta Juan no haya dicho «no», «espera», «cámbialo»… (hasta el siguiente pedido de envío):
+       ahora hay tiempo para arrepentirse y cuenta. Un «No, gracias» a «¿Necesitas algo más?» no frena;
+     · la transcripción se lee de ElevenLabs con la llave de la cuenta (nunca la del aviso recibido), de una conversación
+       terminada y de nuestro agente; queda en espera solo si la conversación se pudo leer (no con un 404 ni sin llave);
+     · si sale en vivo, se quita de la lista lo parecido de esa llamada (no sale dos veces).
+   Check: .github/envio-confirma.js (sección 6). */
+var VOZ_ALCOLGAR_PROP_ = 'VOZ_ALCOLGAR', VOZ_ALCOLGAR_PARECIDO_ = 0.5, VOZ_ALCOLGAR_VENCE_MS_ = 3 * 3600000, VOZ_ALCOLGAR_REVISAR_MS_ = 8 * 60000;
+
+/* Pura: ¿el juez dijo que no solo porque la transcripción en vivo todavía no trae lo último? Si lo que leyó es una pregunta,
+   un «no» o un «pero…» de Juan, se le pregunta en la llamada como antes. */
+function vozAlColgarEspera_(por) {
+  return /no encontr[eé] lo que dijo Juan|Alma le pregunt[oó] algo despu[eé]s y Juan todav[ií]a no contest[oó]/.test(String(por || ''));
+}
+/* Pura: la lista con el pedido nuevo; quita los anteriores de la misma llamada para la misma persona y los vencidos. */
+function vozAlColgarSumar_(lista, x, ahora) {
+  var l = (lista || []).filter(function (y) {
+    if (!y || ahora - y.t > VOZ_ALCOLGAR_VENCE_MS_ + 3600000) return false;
+    return !(y.conv === x.conv && vozEnvioParecido_(y.pedido, x.pedido) >= VOZ_ALCOLGAR_PARECIDO_);
+  });
+  l.push(x);
+  return l.slice(-20);
+}
+function vozAlColgarLeer_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(VOZ_ALCOLGAR_PROP_) || '[]') || []; } catch (e) { return []; }
+}
+function vozAlColgarGuardar_(conv, tel, pedido) {
+  var soltar = candadoTomar_(10000, { usuario: true }); if (!soltar) return false;
+  try {
+    var l = vozAlColgarSumar_(vozAlColgarLeer_(), { conv: String(conv), tel: tel, pedido: String(pedido).slice(0, 3000), t: Date.now() }, Date.now());
+    PropertiesService.getScriptProperties().setProperty(VOZ_ALCOLGAR_PROP_, JSON.stringify(l));
+  } finally { soltar(); }
+  try {
+    ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozAlColgarRevisar'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger('vozAlColgarRevisar').timeBased().after(VOZ_ALCOLGAR_REVISAR_MS_).create();
+  } catch (e) { console.error('vozAlColgarGuardar_ activador: ' + e); }
+  return true;
+}
+/* Saca de la lista los pedidos de esa conversación (nunca se procesan dos veces) y los devuelve. */
+function vozAlColgarSacar_(conv) {
+  var soltar = candadoTomar_(10000, { usuario: true }); if (!soltar) return [];
+  try {
+    var l = vozAlColgarLeer_(), suyos = l.filter(function (y) { return y.conv === conv; });
+    if (suyos.length) PropertiesService.getScriptProperties().setProperty(VOZ_ALCOLGAR_PROP_, JSON.stringify(l.filter(function (y) { return y.conv !== conv; })));
+    return suyos;
+  } finally { soltar(); }
+}
+var VOZ_ALCOLGAR_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|nop|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cancela(?:lo)?|c[aá]mbia(?:le|lo)?|corrige|corr[ií]gelo|qu[ií]tale|agr[eé]gale|equivocad[oa]|det[eé]nte|alto)(?![a-záéíóúñ])/i;
+var VOZ_ALCOLGAR_CIERRE_RE_ = /^(?:no|nada|nop|eso es todo|es todo)(?![a-záéíóúñ])/i, VOZ_ALCOLGAR_DEL_ENVIO_RE_ = /mand|env[ií]|escrib|dile|dig|cambi|corrig|cancel|equivoc|esper/i;
+/* Pura: ¿Juan dijo «no», «espera», «cámbialo»… DESPUÉS de esa herramienta (hasta el siguiente pedido de envío distinto)?
+   '' si no; si sí, por qué. Un «No, gracias» corto a «¿Necesitas algo más?» es cierre de la llamada, no un no al envío. */
+function vozAlColgarDespues_(tr, pedido) {
+  tr = tr || []; var pn = envioLlamadaNorm_(pedido), fin = -1;
+  var esEnvio = function (m, mismo) {
+    return m && m.role === 'agent' && (m.tool_calls || []).some(function (c) {
+      return c && String(c.tool_name || '') === 'enviar_confirmado' && (envioLlamadaNorm_(envioLlamadaPedidoDe_(c)) === pn) === mismo;
+    });
+  };
+  for (var i = tr.length - 1; i >= 0 && fin < 0; i--) if (esEnvio(tr[i], true)) fin = i;
+  if (fin < 0) return '';
+  var ultAlma = '';
+  for (var k = fin + 1; k < tr.length; k++) {
+    var m = tr[k]; if (!m) continue;
+    if (esEnvio(m, false)) break;
+    if (m.role === 'agent') { if (String(m.message || '').trim()) ultAlma = String(m.message); continue; }
+    var t = String(m.message || '').trim(); if (m.role !== 'user' || /^[\s.…]*$/.test(t)) continue;
+    ENVIO_PREGUNTA_NEUTRA_RE_.lastIndex = 0;
+    var cierre = ENVIO_PREGUNTA_NEUTRA_RE_.test(ultAlma) && t.split(/\s+/).length <= 6 && VOZ_ALCOLGAR_CIERRE_RE_.test(t) && !VOZ_ALCOLGAR_DEL_ENVIO_RE_.test(t);
+    ENVIO_PREGUNTA_NEUTRA_RE_.lastIndex = 0;
+    if (!cierre && VOZ_ALCOLGAR_NO_RE_.test(t)) return 'después de pedirlo Juan dijo «' + t.slice(0, 60) + '»';
+  }
+  return '';
+}
+/* Pura: qué hacer con cada pedido según la transcripción completa → [{ x, juez }]. */
+function vozAlColgarJuzgar_(suyos, tr) {
+  /* Al colgar la herramienta ya está en la transcripción: si no aparece ese pedido, no hay a qué anclar su sí. */
+  return (suyos || []).map(function (x) {
+    var j = envioJuzgarTr_(tr || [], 'enviar_confirmado', x.pedido);
+    if (j.ok && !j.anclado) j = { ok: false, por: 'no encontré ese pedido en la llamada', texto: '', anclado: false };
+    var luego = j.ok ? vozAlColgarDespues_(tr, x.pedido) : '';
+    if (luego) j = { ok: false, por: luego, texto: '', anclado: true };
+    return { x: x, juez: j };
+  });
+}
+/* Salió en vivo: lo parecido de esa misma llamada ya no espera al colgar (no sale dos veces). */
+function vozAlColgarQuitar_(conv, pedido) {
+  conv = String(conv || ''); if (!conv) return;
+  var l = vozAlColgarLeer_(); if (!l.some(function (y) { return y.conv === conv; })) return;
+  var soltar = candadoTomar_(10000, { usuario: true }); if (!soltar) return;
+  try {
+    l = vozAlColgarLeer_().filter(function (y) { return !(y.conv === conv && vozEnvioParecido_(y.pedido, pedido) >= VOZ_ALCOLGAR_PARECIDO_); });
+    PropertiesService.getScriptProperties().setProperty(VOZ_ALCOLGAR_PROP_, JSON.stringify(l));
+  } finally { soltar(); }
+}
+/* Al colgar (vozPostCall_) o desde el activador: lee la conversación de ElevenLabs (nunca la del aviso recibido) y, si ya
+   terminó y es de nuestro agente, juzga y envía o deja borrador. Si todavía no terminó, la deja para el activador. */
+function vozAlColgarDesdeApi_(conv) {
+  conv = String(conv || ''); if (!vozAlColgarLeer_().some(function (y) { return y.conv === conv; })) return 0;
+  var c = vozAlColgarConversacion_(conv);
+  if (c && c.terminada) return vozAlColgarProcesar_(conv, c.nuestro ? c.transcript : []);
+  try { ScriptApp.newTrigger('vozAlColgarRevisar').timeBased().after(VOZ_ALCOLGAR_REVISAR_MS_).create(); } catch (e) { console.error('vozAlColgarDesdeApi_: ' + e); }
+  return 0;
+}
+function vozAlColgarProcesar_(conv, tr) {
+  conv = String(conv || ''); if (!conv || !Array.isArray(tr)) return 0;
+  var suyos = vozAlColgarSacar_(conv); if (!suyos.length) return 0;
+  vozAlColgarJuzgar_(suyos, tr).forEach(function (r) {
+    var x = r.x, adm = null; try { adm = adminPorTel_(x.tel); } catch (e) {}
+    if (!adm) return;
+    try { vozTraza_('enviar_al_colgar', { caller_id: x.tel }, { ok: r.juez.ok, error: r.juez.ok ? '' : r.juez.por }); } catch (e) {}
+    if (!r.juez.ok) { vozEnvioSinSi_(adm, x.pedido, r.juez); return; }
+    if (vozEnvioRepetido_(x.tel, x.pedido, true)) return;   // ya salió uno igual en estos 10 min
+    vozEnvioRepetido_(x.tel, x.pedido);
+    vozSecEncolar_(x.tel, VOZ_ENVIO_PREFIJO_ + x.pedido, false, true);
+  });
+  return suyos.length;
+}
+/* Respaldo si no llega el aviso de fin de llamada: lee las conversaciones ya terminadas. */
+function vozAlColgarRevisar() {
+  ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozAlColgarRevisar'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  var l = vozAlColgarLeer_(), ahora = Date.now(), convs = {};
+  l.forEach(function (y) { if (ahora - y.t > 120000) convs[y.conv] = Math.min(convs[y.conv] || y.t, y.t); });
+  Object.keys(convs).forEach(function (conv) {
+    var c = vozAlColgarConversacion_(conv);
+    if (c && c.terminada) { vozAlColgarProcesar_(conv, c.nuestro ? c.transcript : []); return; }
+    if (ahora - convs[conv] > VOZ_ALCOLGAR_VENCE_MS_) vozAlColgarProcesar_(conv, []);   // sin transcripción: el juez dice que no, queda borrador
+  });
+  if (vozAlColgarLeer_().length) {
+    try { ScriptApp.newTrigger('vozAlColgarRevisar').timeBased().after(VOZ_ALCOLGAR_REVISAR_MS_).create(); } catch (e) { console.error('vozAlColgarRevisar: ' + e); }
+  }
+}
+/* { terminada, transcript } de una conversación de ElevenLabs (solo lectura), o null. */
+function vozAlColgarConversacion_(conv) {
+  if (!/^conv_/.test(conv) || /^conv_local_/.test(conv)) return null;
+  try {
+    var key = PropertiesService.getScriptProperties().getProperty('ELEVENLABS_KEY'); if (!key) return null;
+    var r = uf_('https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(conv), { headers: { 'xi-api-key': key }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return null;
+    var d = JSON.parse(r.getContentText() || '{}');
+    var agente = PropertiesService.getScriptProperties().getProperty('ELEVENLABS_AGENT_ID') || '';
+    return { terminada: d.status === 'done' || d.status === 'failed', nuestro: !!agente && String(d.agent_id || '') === agente,
+      transcript: Array.isArray(d.transcript) ? d.transcript : [] };
+  } catch (e) { console.error('vozAlColgarConversacion_: ' + e); return null; }
+}

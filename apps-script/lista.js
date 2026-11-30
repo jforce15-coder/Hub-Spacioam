@@ -190,8 +190,48 @@ function listaRapida_(adm) {
   var s = null; try { s = g[k] ? JSON.parse(g[k]) : null; } catch (e) {}
   if (s && s.t > (Number(g.pc_sucio) || 0)) return s.l;
   var l = listaArmar_(adm, { ses: false });
-  try { var t = JSON.stringify({ t: Date.now(), l: l }); if (t.length < 95000) c.put(k, t, LISTA_CACHE_S_); } catch (e) {}
+  try { var t = JSON.stringify({ t: Date.now(), l: l }); if (t.length < 95000) { c.put(k, t, LISTA_CACHE_S_); c.put(listaVozClave_(adm), t, LISTA_VOZ_S_); } } catch (e) {}
   return l;
+}
+/* ── La lista para la VOZ (compuerta de la voz híbrida 30-nov, segunda ronda: «muéstrame los pendientes» tardó 8,3 s en
+   armarse dentro de la respuesta rápida, y lo dijo con códigos y paréntesis). La llamada la arma al empezar (retFicha_ →
+   listaFicha_ → listaRapida_) y la voz la usa LISTA_VOZ_S_ mientras nada cambie (pc_sucio, como la de un minuto); solo si
+   no está, se arma. El chat y WhatsApp siguen con la lista fresca. ── */
+var LISTA_VOZ_S_ = 900;
+function listaVozClave_(adm) { return 'lista_v_' + listaClave_(adm); }
+/* La de la caché (sin armar) o null. */
+function listaVozCache_(adm) {
+  var c = CacheService.getScriptCache(), k = listaVozClave_(adm), g = {}; try { g = c.getAll([k, 'pc_sucio']) || {}; } catch (e) { return null; }
+  var s = null; try { s = g[k] ? JSON.parse(g[k]) : null; } catch (e) {}
+  return s && s.t > (Number(g.pc_sucio) || 0) ? s.l : null;
+}
+function listaParaVoz_(adm) { return listaVozCache_(adm) || listaRapida_(adm); }
+/* Un título dicho en voz: sin paréntesis, sin códigos (HM2K8X, conv_…, #1036), sin enlaces ni números largos. Pura. */
+function listaHablable_(t) {
+  var sinCodigo = function (w) {
+    var n = w.replace(/^[^\wÁÉÍÓÚÑáéíóúñ#]+|[^\wÁÉÍÓÚÑáéíóúñ]+$/g, '');
+    if (!n) return true;
+    if (/^#\d/.test(n) || /_/.test(n)) return false;                                   // #1036, conv_…
+    if (/\d/.test(n) && /[A-Za-z]/.test(n) && n.length >= 6) return false;             // HM2K8XQ4Z (B7 o 3B sí se dicen)
+    if (/^\d{6,}$/.test(n.replace(/[-.]/g, ''))) return false;                          // un número de reserva o un teléfono
+    return true;
+  };
+  return String(t || '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/[·•|—–]/g, ', ')
+    .split(/\s+/).filter(sinCodigo).join(' ')
+    .replace(/\s+([,.;:])/g, '$1').replace(/([,;:])(\s*[,;:])+/g, '$1').replace(/^[\s,.;:]+|[\s,;:]+$/g, '').replace(/\s+(?:de|del|a|al|en|con|para|y)$/i, '').trim();
+}
+/* El total por área en voz: «3 operativos y 2 administrativos». */
+function listaAreasHabladas_(areas) {
+  var p = (areas || []).filter(function (a) { return a.total; }).map(function (a) { var n = String(a.n || '').toLowerCase(); return a.total + ' ' + (a.total === 1 ? n : n + 's'); });
+  return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p.join('');
+}
+/* Para el prompt corto de la voz (vozfluida.js): lo más alto de La lista, solo si ya está en la caché (nunca la arma). */
+function listaVozResumen_(adm) {
+  var l = null; try { l = listaVozCache_(adm); } catch (e) { l = null; }
+  if (!l || !l.items) return '';
+  if (!l.items.length) return '\nLA LISTA (pendientes de este administrador): no tiene nada pendiente.';
+  return '\nLA LISTA (pendientes de este administrador, ' + l.total + ': ' + listaAreasHabladas_(l.areas) + '; el primero es el más urgente): ' +
+    l.items.slice(0, 3).map(function (x, i) { return (i + 1) + '. ' + listaHablable_(x.titulo) + (x.huesped ? ', de ' + listaHablable_(x.huesped) : '') + (x.propiedad ? ' en ' + listaHablable_(x.propiedad) : ''); }).join('; ') + '.';
 }
 /* Lo que sale del Hub (a la pantalla o al robot): sin el texto largo ni datos de contacto. */
 function listaPublico_(it) {
@@ -294,7 +334,7 @@ function listaFicha_(adm) {
 
 /* ── El recorrido, sin IA (respuestas instantáneas: chat, WhatsApp, Modo calle y la voz por secretaria) ──
    Estado en la caché (LISTA_REC_MIN_): { ids (orden congelado), i, vistos }. → { texto, acciones, tipo, esfera, subcategoria } o null */
-var LISTA_EMPEZAR_RX_ = /^(?:(?:dime|dame|revisa|revisame|ver|vamos con|repasemos|recorramos|recorre|muestrame|ensename)\s+)?(?:que (?:tengo|hay|tenemos) pendientes?|que pendientes (?:tengo|hay|tenemos)|(?:mis|los) pendientes|la lista(?: de alma)?|mi lista|que hay en (?:la|mi) lista|que me toca|que me falta)(?: de hoy| hoy| ahora)?$/;
+var LISTA_EMPEZAR_RX_ = /^(?:(?:dime|dame|revisa|revisame|ver|vamos con|repasemos|recorramos|recorre|muestrame|ensename)\s+)?(?:que (?:tengo|hay|tenemos) pendientes?|que pendientes (?:tengo|hay|tenemos)|(?:mis|los) pendientes|(?:el |mi )?(?:listado|lista) de (?:mis |los )?pendientes|la lista(?: de alma)?|mi lista|que hay en (?:la|mi) lista|que me toca|que me falta)(?: de hoy| hoy| ahora)?$/;
 var LISTA_SIGUIENTE_RX_ = /^(?:(?:ok|bueno|listo|vale|perfecto|ya)\s+)?(?:el )?(?:siguiente|que sigue|sigue|otro|pasa al siguiente|al siguiente|next|y el siguiente|cual sigue)$/;
 var LISTA_SEGUIR_RX_ = /^(?:si|si seguimos|seguimos|sigamos|claro|dale|va|adelante|continua|continuemos|sigue)$/;
 var LISTA_PARAR_RX_ = /^(?:no|ya no|basta|para|terminamos|termina|luego|despues|despues seguimos|luego seguimos|eso es todo|ya esta bien|dejalo ahi|por ahora no)$/;
@@ -306,8 +346,11 @@ var LISTA_DIA_RX_ = /^(?:de )?que (?:hablamos|hemos hablado|vimos|platicamos) ho
 function listaRecClave_(adm) { return 'lista_rec_' + listaClave_(adm); }
 function listaRecLeer_(adm) { try { return JSON.parse(CacheService.getScriptCache().get(listaRecClave_(adm)) || 'null'); } catch (e) { return null; } }
 function listaRecGuardar_(adm, r) { try { if (r) CacheService.getScriptCache().put(listaRecClave_(adm), JSON.stringify(r), LISTA_REC_MIN_ * 60); else CacheService.getScriptCache().remove(listaRecClave_(adm)); } catch (e) {} }
-function listaInstantanea_(adm, texto, canal) {
+/* o.soloLeer (la compuerta de la voz híbrida, vozhibrida.js): dice lo mismo pero no guarda el recorrido ni toca uno a
+   medias (nada de hecho, posponer, descartar o pasar). */
+function listaInstantanea_(adm, texto, canal, o) {
   if (!adm || !adm.email) return null;
+  var soloLeer = !!(o && o.soloLeer);
   var s = typeof instNorm_ === 'function' ? instNorm_(texto) : String(texto || '').toLowerCase().trim(); if (!s || s.length > 120) return null;
   var voz = canal === 'llamada' || canal === 'calle', r = listaRecLeer_(adm), m;
   var salida = function (t) { return { texto: t, acciones: [], tipo: 'lista', esfera: 'Propósito', subcategoria: 'La lista de Alma' }; };
@@ -318,14 +361,14 @@ function listaInstantanea_(adm, texto, canal) {
     return salida('Hoy (' + d.hora + '):\n' + d.r + (fi && fi.partes.otros && !voz ? '\nCon otros: lo tienes en la ficha de la bandeja.' : ''));
   }
   if (LISTA_EMPEZAR_RX_.test(s)) {
-    var l = listaArmar_(adm, {}); if (!l.items.length) { listaRecGuardar_(adm, null); return salida('No tienes nada pendiente en La lista.' + (l.cerradas.length ? ' Hoy cerré ' + l.cerradas.length + ' sola' + (l.cerradas.length === 1 ? '' : 's') + ' porque ya no aplicaban.' : '')); }
+    var l = voz ? listaParaVoz_(adm) : listaArmar_(adm, {}); if (!l.items.length) { if (!soloLeer) listaRecGuardar_(adm, null); return salida('No tienes nada pendiente en La lista.' + (l.cerradas.length ? ' Hoy cerré ' + l.cerradas.length + ' sola' + (l.cerradas.length === 1 ? '' : 's') + ' porque ya no aplicaban.' : '')); }
     r = { ids: l.items.map(function (x) { return x.id; }), i: 0, n: 0, ts: Date.now(), datos: {} };
     l.items.forEach(function (x) { r.datos[x.id] = { t: x.titulo, d: x.detalle, h: x.huesped, p: x.propiedad, q: x.porque, a: x.area, n: x.nivel }; });
     var porArea = l.areas.filter(function (a) { return a.total; }).map(function (a) { return a.total + ' ' + a.n.toLowerCase(); }).join(', ');
-    listaRecGuardar_(adm, r);
-    return salida('Tienes ' + l.total + ' (' + porArea + '). ' + listaRecItem_(r, voz));
+    if (!soloLeer) listaRecGuardar_(adm, r);
+    return salida((voz ? 'Tienes ' + l.total + (l.total === 1 ? ' pendiente' : ' pendientes') + (l.areas ? ': ' + listaAreasHabladas_(l.areas) : '') + '. ' : 'Tienes ' + l.total + ' (' + porArea + '). ') + listaRecItem_(r, voz));
   }
-  if (!r || !r.ids || !r.ids.length) return null;   // sin recorrido activo, lo demás no es para La lista
+  if (soloLeer || !r || !r.ids || !r.ids.length) return null;   // sin recorrido activo, lo demás no es para La lista
   var actual = r.ids[r.i];
   if (r.preguntaSeguir) {
     if (LISTA_SEGUIR_RX_.test(s)) { r.preguntaSeguir = false; listaRecGuardar_(adm, r); return salida(listaRecItem_(r, voz)); }
@@ -349,6 +392,11 @@ function listaInstantanea_(adm, texto, canal) {
 }
 function listaRecItem_(r, voz) {
   var id = r.ids[r.i], x = (r.datos || {})[id] || {};
+  /* En voz: sin paréntesis, sin códigos y sin el «por qué» con sus puntos (al oído no se siguen); los datos, en palabras. */
+  if (voz) {
+    var t = listaHablable_(x.t) || 'un pendiente', h = listaHablable_(x.h), pr = listaHablable_(x.p);
+    return (r.i ? 'El ' + (r.i + 1) + ': ' : 'El primero: ') + t + (h ? ', de ' + h : '') + (pr ? ' en ' + pr : '') + '. ¿Lo hacemos, lo pospongo o lo descarto?';
+  }
   var quien = x.h ? ' (' + x.h + (x.p ? ', ' + x.p : '') + ')' : '';
   return 'El ' + (r.i + 1) + ' de ' + r.ids.length + ': ' + String(x.t || 'un pendiente') + quien + '.' + (!voz && x.d ? ' ' + String(x.d).slice(0, 200) : '') + (x.q ? ' Está arriba porque ' + x.q + '.' : '') +
     (voz ? ' ¿Lo hacemos, lo pospongo o lo descarto?' : ' ¿Lo hacemos, lo pospongo, se lo paso a alguien o lo descarto?');

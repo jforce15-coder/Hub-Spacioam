@@ -66,6 +66,10 @@ ok(r2.ya_pedido && llamadas === 1, 'A4–A6 · el mismo pedido en la misma llama
 sec({ pedido: 'Sí, hazlo' }); sec({ pedido: 'Sí, hazlo' });
 ok(llamadas === 3, 'A4–A6 · las respuestas cortas («Sí, hazlo») no se bloquean');
 ok(/No pude/.test(sec({ pedido: 'no' }).decir || ''), 'A3 · secretaria con ok:false trae «No pude…» en decir');
+const AMANO = 'Revisa si ya subieron su formulario de limpieza de hoy en Brunelo';
+ctx.vozSecretaria_ = b => { llamadas++; if (b.pedido === 'falla') throw new Error('x'); if (b.pedido === AMANO && llamadas === 5) return { ok: true, a_la_mano: true, resultado: 'A LA MANO: hoy 16 trabajos.' }; return b.pedido === 'no' ? { ok: false, error: 'No encontré al huésped.' } : { ok: true, resultado: 'Listo.' }; };
+const n0 = llamadas, ra = sec({ pedido: AMANO }), rb = sec({ pedido: AMANO }), rc = sec({ pedido: AMANO });
+ok(ra.a_la_mano && !rb.ya_pedido && rb.resultado === 'Listo.' && rc.ya_pedido && llamadas === n0 + 2, 'A4–A6 · lo «a la mano» no cierra el pedido: la segunda vez lo busca completo (29-nov) y la tercera ya es repetido');
 const rf = sec({ pedido: 'falla' });
 ok(rf.en_proceso && encolado === 1 && /segundo plano/.test(rf.decir), 'A5 · si secretaria se cae, pasa sola a segundo plano');
 

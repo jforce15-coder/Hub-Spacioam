@@ -184,7 +184,7 @@ ok(/^sin cupo de Google/.test(JSON.parse(roto.trasladoEntregar_({ traslado: 'ent
 const original = fs.readFileSync(path.join(RAIZ, 'traslado', 'entregar.js'), 'utf8');
 for (const [copia, entrada] of [['apps-script/traslado.js', 'apps-script/Código.js'], ['login/apps-script/traslado.js', 'login/apps-script/03-auth-endpoint.js']]) {
   ok(fs.readFileSync(path.join(RAIZ, copia), 'utf8') === original, copia + ' es igual a traslado/entregar.js');
-  const src = fs.readFileSync(path.join(RAIZ, entrada), 'utf8'), dp = src.slice(src.indexOf('function doPost'), src.indexOf('function doPost') + 600);
+  const src = fs.readFileSync(path.join(RAIZ, entrada), 'utf8'), dp = src.slice(src.indexOf('function doPost'), src.indexOf('function doPost') + 900);   // 900: antes del JSON van los formularios del Kindle (kindle.js, kindlepantalla.js)
   ok(/trasladoEntregar_\(/.test(dp), entrada + ': doPost entrega las Propiedades al Mudador');
 }
 

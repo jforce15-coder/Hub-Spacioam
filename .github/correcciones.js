@@ -95,6 +95,10 @@ const REGLAS = [
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l;
       return /\\\[\\\[\s*(?:\\s\*)?opciones/.test(codigo) || /\bSAChat\.opciones\(/.test(codigo) || /\(\?:\[•\\-\*–\]\|\\d\{1,2\}\[\.\)\]\)/.test(codigo); },
     mensaje: 'Las opciones se leen una sola vez, en el Hub: uiDeTexto_ (apps-script/ui.js) las vuelve una superficie A2UI que se guarda con el mensaje (columna «ui»). Para pintarlas usa SAUi.pintar(superficie) (js/sa-ui.js); para saber qué eligió alguien, la action que llega a uiAccion_; para la voz, uiAVoz_/uiDeVoz_; para WhatsApp, uiAWhatsApp_. Si de verdad necesitas el texto, llama chatOpciones_ (ui.js), nunca otro lector.' },
+  { id: 'tema-pregunta', regla: 'Alma nunca pregunta a qué tema va un mensaje («¿Esto es para A o para B?»): lo elige temaElegir_ (Juan, 28-nov-2026)',
+    aplica: (f) => /^(apps-script\/.*\.js|playbooks\/.*\.(md|json))$/.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /['"`]\s*¿Esto es para\b/.test(codigo) || /\b(temaPregunta_|temaPreguntaSalida_|TEMA_CANALES_PREGUNTA_|temaSePuedePreguntar_|temaDudaResolver_)\b/.test(codigo); },
+    mensaje: 'No vuelvas a preguntar a qué tema va un mensaje: Juan lo pidió el 28-nov-2026 («en lugar de autoclasificar está constantemente preguntando»). Agrega la señal que falta a temaElegir_ (apps-script/temas.js): un código de reserva, un apartamento, una persona o un número; sin señal, un pedido es un tema nuevo. Si eligió mal, «es un tema nuevo» lo corrige (temaNuevoAparte_) y el apartamento se corrige solo (temaAptoCorregir_).' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -203,6 +207,10 @@ function prueba() {
   ok(!cae('opciones-a-mano', 'apps-script/ui.js', "var b = texto.match(/\\[\\[opciones\\]\\]/);"), 'opciones · ui.js (el conversor) pasa');
   ok(!cae('opciones-a-mano', 'apps-script/x.js', "var op = chatOpciones_(texto); // el lector único"), 'opciones · llamar al lector único pasa');
   ok(!cae('opciones-a-mano', 'apps-script/almafuente.js', '"texto": "OPCIONES: escribe [[opciones]] a | b [[/opciones]]"'), 'opciones · pedirle a Alma que escriba [[opciones]] pasa (es escribir, no leer)');
+  ok(cae('tema-pregunta', 'apps-script/temas.js', "return '¿Esto es para ' + ops.map(temaNombre_).join(' o para ') + '?';"), 'tema-pregunta · armar «¿Esto es para A o para B?» cae');
+  ok(cae('tema-pregunta', 'apps-script/agente.js', 'if (tsel && tsel.pregunta) return agPrepFin_(temaPreguntaSalida_(tsel));'), 'tema-pregunta · devolver la pregunta del tema cae');
+  ok(!cae('tema-pregunta', 'apps-script/temas.js', '/* 27-nov: Alma preguntó «¿Esto es para Ignacio o para Centro?» */ var x = 1;'), 'tema-pregunta · contarlo en un comentario pasa');
+  ok(!cae('tema-pregunta', 'apps-script/temas.js', '   Alma preguntó «¿Esto es para <tema> o para <tema>?», luego le puso otro apartamento'), 'tema-pregunta · contarlo dentro de un comentario largo pasa');
   ok(cae('fecha-render', 'index.html', 'var f = d.toLocaleDateString("es-GT", { day: "numeric" });'), 'fecha · toLocaleDateString con opciones en index.html cae');
   ok(!cae('fecha-render', 'index.html', 'var f = self.fechaFmt("es-GT", { day: "numeric" })(d);'), 'fecha · fechaFmt pasa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

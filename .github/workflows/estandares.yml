@@ -191,6 +191,32 @@ jobs:
         # 28-nov-2026: el Kindle de Juan es el control remoto de su Spotify Premium (Web API oficial; kindlemusica.js).
         run: node .github/kindle-musica.js apps-script
 
+      - name: Pantalla de bloqueo del Kindle, PNG gris de 8 bits del tamaño exacto, nunca datos de huéspedes ni montos, la llave solo en un encabezado o en el cuerpo y la extensión sin llaves (dobles)
+        # 28-nov-2026, #1128 T4-T6: la dibuja el Hub (kindlepintor.js); el Worker kindle-pantalla solo pasa la llave del encabezado al cuerpo.
+        run: node .github/kindle-pantalla.js apps-script
+
+      - name: Tablero en KOReader, sintaxis Lua y simulación si hay lua, la llave solo en X-Kindle-Llave, las zonas del menú llegan del Hub, el Worker sin girar y el libro instalador al día y sin llaves (dobles)
+        # 29-nov-2026, Ronda 3: KOReader es el «sistema» del tablero del Kindle de Juan (kindle/koreader/tablero.koplugin).
+        run: node .github/kindle-koreader.js
+
+      - name: Actualización automática del Kindle, solo con nuestra firma, solo versiones más nuevas, solo las rutas de la lista, sha256 por archivo, respaldo y vuelta atrás, y la versión subida si cambió el paquete (dobles)
+        # 29-nov-2026: el Kindle de Juan baja solo las versiones nuevas del tablero (kindle/ota/empacar.js, tablero_ota.lua, tablero.sh).
+        run: |
+          command -v luajit >/dev/null || command -v lua5.1 >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq luajit) || true
+          node .github/kindle-ota.js
+
+      - name: Casa, el puente a Google Home, solo comandos de la lista con la frase de la hoja, solo el principal, sin texto libre, botones del Kindle de un solo uso y ningún secreto escrito (dobles)
+        # 28-nov-2026, #1132: el Kindle y Alma mandan solo un comando_id; el puente (Cloud Run) solo acepta frases firmadas por el Hub.
+        run: node .github/casa.js apps-script
+
+      - name: Lectura de la semana, arma por tema con un solo resumen, solo los 7 días, HTML sin scripts ni imágenes, sin KINDLE_EMAIL no envía y las fuentes se prueban antes de guardarse (dobles)
+        # 29-nov-2026, kindle-tablero T6: cada sábado a las 7 de Madrid el Hub manda al Kindle de Juan lo mejor de la semana (lectura.js).
+        run: node .github/lectura.js apps-script
+
+      - name: Puente de la casa en Python, firma, hora, número de un solo uso, filtro de frases y /autorizar firmado (sin internet)
+        # 28-nov-2026, #1132: trabajos/puente-casa (Cloud Run «puente-casa»); los secretos, Google y el Asistente son dobles.
+        run: python3 -m unittest discover -s trabajos/puente-casa -p 'test_*.py'
+
       - name: Reiniciar contraseña, solo con la sesión firmada del administrador principal y sin ninguna llave escrita en la página (dobles)
         # 16-nov-2026: usuarios.html llevaba la llave compartida de las apps y no mandaba la sesión: el botón nunca reiniciaba.
         run: node .github/usuarios-reinicio.js login/apps-script
@@ -310,6 +336,9 @@ jobs:
       - name: Respuesta con fuentes, Alma revisa la ficha y las fotos antes de llamar al equipo (dobles)
         # 3 y 4-nov: un huésped preguntó si Ignacio 301 tiene TV en cada habitación; las fotos de limpieza lo mostraban (#446 T11).
         run: node .github/respuesta-fuentes.js apps-script
+      - name: Dirección para el huésped, Alma la da de la ficha de Hola con Google Maps y Waze (dobles)
+        # 27-nov: un huésped de Ignacio 1205 no encontraba el edificio y pidió la dirección; Alma mandó «puse al equipo al tanto».
+        run: node .github/direccion-huesped.js apps-script
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
       - name: Responder en el hilo, reenvíos de Gmail, iPhone y Outlook, nada sale sin el sí, adjuntos y la búsqueda con y sin tildes (dobles)
@@ -450,6 +479,10 @@ jobs:
         # 27-nov: «Escríbele a <nombre> al <número nuevo>» recibió «¿Esto es para Ignacio 1105 o para Centro vivo 1106?»; Juan
         # contestó «Es un tema nuevo» y el borrador salió con «📍 Ignacio 1105».
         run: node .github/temas-nuevo.js apps-script
+      - name: Temas que Alma clasifica sola, nunca pregunta «¿A o B?», el código de reserva da su apartamento y una reserva manual no ofrece la plataforma (dobles)
+        # 28-nov: Juan, «en lugar de autoclasificar… está constantemente preguntando si pertenece a un tema anterior»; con el
+        # código de reserva en el mensaje Alma preguntó, etiquetó otro apartamento y ofreció Airbnb para una reserva manual.
+        run: node .github/temas-autoclasificar.js apps-script
       - name: Pedido personal del principal, la invitación y la nota de voz son un pedido, no preguntan por temas de trabajo y «ponlo en mi agenda» lo pone con zona y enlace (dobles)
         # 20-nov: una invitación reenviada recibió «¿Esto es para <envío a huésped> o para <persona>?» y la nota de voz no la agendó.
         run: node .github/pedido-personal.js apps-script
@@ -646,6 +679,9 @@ jobs:
       - name: Pedidos a Claudio que no salieron se vuelven a mandar y sin cupo Alma dice la causa real (dobles)
         # 17-nov: se acabó el cupo de Google, dos pedidos de Juan quedaron sin mandar y Alma dijo «falta CLAUDE_RUTINA_TOKEN».
         run: node .github/pedidos-reintento.js apps-script
+      - name: La ventana del equipo termina y el huésped no queda sin respuesta (dobles)
+        # 28-nov: Juan le contestó a un huésped, el huésped preguntó «¿Verdad?» 3 min después y quedó en silencio 44 min.
+        run: node .github/equipo-ventana.js apps-script
       - name: Nunca un dato sin fuente en los prompts (chat, WhatsApp, calle y voz), el destinatario con su fuente en las herramientas y el contexto reciente de la voz sin nombres dictados (dobles)
         # 16-nov: el contexto reciente copiaba el resumen de ElevenLabs con «la huésped Jimena» durante una hora; la voz dijo
         # «Narama seis veintitrés» cuando su sistema decía 633 (#583 T5).

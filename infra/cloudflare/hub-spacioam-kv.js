@@ -1,0 +1,44 @@
+// Hub servido desde KV (puente temporal mientras GitHub está bloqueado). V = versión de los archivos.
+const V = 'h1';
+async function leer(env, ruta) {
+  const r = await env.P.getWithMetadata(V + ':' + ruta, { type: 'arrayBuffer', cacheTtl: 300 });
+  return r && r.value ? r : null;
+}
+async function buscar(env, p) {
+  if (p.endsWith('/')) return [await leer(env, p + 'index.html'), p];
+  let r = await leer(env, p);
+  if (r) return [r, p];
+  if (!/\.[a-z0-9]+$/i.test(p)) {
+    r = await leer(env, p + '.html'); if (r) return [r, p];
+    r = await leer(env, p + '/index.html'); if (r) return [null, p + '/'];
+  }
+  return [null, null];
+}
+export default {
+  async fetch(req, env) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Método no permitido', { status: 405 });
+    const u = new URL(req.url);
+    let p = decodeURIComponent(u.pathname);
+    if (p.endsWith('/index.html')) return Response.redirect(u.origin + p.slice(0, -10) + u.search, 307);
+    if (p.endsWith('.html') && p !== '/404.html') return Response.redirect(u.origin + p.slice(0, -5) + u.search, 307);
+    const [r, final] = await buscar(env, p);
+    if (!r && final) return Response.redirect(u.origin + final + u.search, 307);
+    if (!r) {
+      const nf = await leer(env, '/404.html');
+      return new Response(nf ? nf.value : 'No encontrado', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    }
+    const h = new Headers({ 'content-type': (r.metadata && r.metadata.ct) || 'application/octet-stream',
+      'cache-control': 'public, max-age=0, must-revalidate', 'accept-ranges': 'bytes' });
+    const buf = r.value, total = buf.byteLength, rg = req.headers.get('range');
+    const m = rg && /^bytes=(\d*)-(\d*)$/.exec(rg);
+    if (m) {
+      let a = m[1] === '' ? total - Number(m[2]) : Number(m[1]);
+      let b = m[1] === '' || m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1);
+      if (a < 0) a = 0;
+      if (a > b || a >= total) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + total } });
+      h.set('content-range', 'bytes ' + a + '-' + b + '/' + total);
+      return new Response(req.method === 'HEAD' ? null : buf.slice(a, b + 1), { status: 206, headers: h });
+    }
+    return new Response(req.method === 'HEAD' ? null : buf, { headers: h });
+  }
+};

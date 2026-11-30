@@ -1,18 +1,21 @@
-/* La banda «Tu día» y la Pantalla de reposo del Hub (Juan, 19-nov-2026, #898). APAGADAS EN EL INICIO desde el 28-nov-2026:
+/* La banda «Tu día» y la Pantalla de reposo del Hub (Juan, 19-nov-2026, #898). NO VA EN EL INICIO desde el 28-nov-2026:
    Juan, con capturas: «el Hub está mostrando 2 pantallas en la pantalla de inicio: una adicional que creaste y la que
    teníamos originalmente. La otoñal es la única que permanece; la otra está buena como lockscreen». El inicio del Hub
-   muestra solo el bento de siempre (el «otoñal»: Hoy con su foto, Necesita tu acción, ALMA, Reviews…); index.html ya no
-   carga este archivo y una prueba (.github/inicio-instantaneo.js, 5) falla si el inicio vuelve a montar la banda.
-   El código se queda, apagado detrás de UNA puerta: HubBento.montarBanda(dónde). Cargar el archivo no pinta, no pide
-   datos ni arma el reposo; solo montarBanda lo hace. Si Juan la elige como pantalla de bloqueo o reposo, se llama ahí.
+   muestra solo el bento de siempre (el «otoñal»: Hoy con su foto, Necesita tu acción, ALMA, Reviews…) y una prueba
+   (.github/inicio-instantaneo.js, 5) falla si el inicio vuelve a montar la banda.
+   · Pantalla de reposo (Juan, 28-nov-2026, eligió A: «Buenos días, Juan / Tu día» en el lugar del atardecer de antes):
+     en el iPad y la computadora (900 × 600 o más), si el inicio queda 3 min sin tocar, la pantalla se cubre con la fecha,
+     el saludo y la banda «Tu día». Es para mirar: ninguna tarjeta es botón y cualquier toque, tecla o movimiento la quita
+     y deja el inicio como estaba, sin recargar (ese primer toque no abre nada). No sale con Alma abierta, escribiendo,
+     con una ventana encima ni con la pestaña escondida; la roca de Alma sigue a mano encima. index.html pide este
+     archivo en tiempo ocioso y solo en pantalla ancha (en el teléfono nunca) y llama HubBento.vigilarReposo({ enInicio }).
+   · Cargar el archivo no pinta, no pide datos ni arma relojes. Hay dos puertas: HubBento.vigilarReposo(op) (la espera
+     de 3 min) y HubBento.montarBanda(dónde, { mirar }) (la banda en un lugar; el reposo la monta con mirar: sin botones).
    · La banda: el atardecer de Alma con las tarjetas de vidrio líquido: la imagen de hoy (con la fecha), Necesita tu sí,
      Tu agenda, Familia, Avisos y Tus áreas. En el teléfono van solo la imagen, Necesita tu sí, Tu agenda y Familia. Lo
      que no llega no se pinta y los demás crecen; sin ningún dato, no hay banda.
-   · Pantalla de reposo (iPad y computadora, 900 × 600 o más; solo con la banda montada): si queda 3 min sin tocar, el
-     atardecer ocupa la pantalla con la hora grande, la fecha y las mismas tarjetas. Cualquier toque, tecla o movimiento
-     la quita (ese primer toque no abre nada). No sale con Alma abierta, escribiendo, con la pestaña escondida ni con
-     «reducir movimiento» se anima: solo aparece y se va.
-   · Tocar una tarjeta abre lo suyo: Necesita tu sí, Avisos y Tus áreas en el inicio de Alma; Familia, la app de la familia.
+   · Montada sin mirar, tocar una tarjeta fresca abre lo suyo: Necesita tu sí, Avisos y Tus áreas en el inicio de Alma;
+     Familia, la app de la familia.
 
    Que se sienta instantáneo (Juan, 27-nov-2026, eligió C; ds/velocidad.md, reglas 2, 7 y 8). Antes, en el teléfono, la
    banda llegaba a los 7,5 s y empujaba ~620 px todo lo de abajo. Ahora:
@@ -28,7 +31,7 @@
    · Los datos se piden apenas hay con qué (sin esperar el tic de un reloj), en UNA llamada (acción «inicio»,
      apps-script/inicio.js); si el Apps Script todavía no la tiene, las 3 de siempre, y cada tarjeta se pinta al llegar
      lo suyo (nunca se espera a la más lenta). Otra vez cada 5 min con la pantalla a la vista, con las huellas.
-   API: HubBento.montarBanda(dónde) · HubBento.reposo(on) · HubBento.datos() · HubBento.cargar() (pruebas: HubBento._prueba) */
+   API: HubBento.vigilarReposo(op) · HubBento.montarBanda(dónde, op) · HubBento.reposo(on) · HubBento.datos() · HubBento.cargar() (pruebas: HubBento._prueba) */
 (function (w, d) {
   "use strict";
   if (w.HubBento) return;
@@ -40,7 +43,7 @@
   var ANCHO_SOLO = { avisos: 1, areas: 1 };
   /* El único título de un pendiente que se guarda es el de un PR (js/sa-copia.js); sin ese archivo, ninguno. */
   function tituloGuardable(fuente, t) { return (w.SACopia && w.SACopia.titulo(fuente, t)) || ""; }
-  var H = { d: { pend: undefined, noti: undefined, areas: undefined }, v: {}, falla: {}, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, banda: null, celdas: {}, copia: null, guarda: 0, raiz: null };
+  var H = { d: { pend: undefined, noti: undefined, areas: undefined }, v: {}, falla: {}, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, banda: null, celdas: {}, copia: null, guarda: 0, raiz: null, mirar: false, vigila: null };
   var QUIETO = false; try { QUIETO = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   var ATARDECER = "assets/alma/atardecer-difuso.jpg", HOY = "assets/hub-hoy-v2.jpg", INICIO_ALMA = "alma/inicio.html";
@@ -101,21 +104,20 @@
     "@keyframes hb-destello{0%,100%{transform:scale(.75) rotate(0);opacity:.55}50%{transform:scale(1.1) rotate(45deg);opacity:1}}",
     ".hb-llega>:not(.hb-kf){animation:hb-entra .32s cubic-bezier(.22,.61,.36,1) both}",
     "@keyframes hb-entra{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}",
-    /* ── Pantalla de reposo: el atardecer ocupa la pantalla; la hora en grande y las tarjetas. Debajo del menú de Alma
-       (sa-nav, z 880): la roca sigue a mano. ── */
-    ".hb-rep{position:fixed;inset:0;z-index:870;display:flex;flex-direction:column;gap:clamp(18px,3vh,30px);box-sizing:border-box;overflow:hidden;",
-    "padding:max(28px,calc(env(safe-area-inset-top) + 18px)) clamp(28px,8vw,112px) max(28px,calc(env(safe-area-inset-bottom) + 18px));",
-    "background:linear-gradient(180deg,rgba(34,26,28,.34),rgba(34,26,28,0) 42%),#B9ABAE url(" + ATARDECER + ") center/cover no-repeat;opacity:0;transition:opacity .7s cubic-bezier(.22,.61,.36,1);cursor:default}",
+    /* ── Pantalla de reposo (Juan eligió A): la fecha, el saludo y la banda «Tu día» cubren la pantalla, sobre el fondo
+       claro del inicio. Debajo del menú de Alma (sa-nav, z 880): la roca sigue a mano. ── */
+    ".hb-rep{position:fixed;inset:0;z-index:870;display:flex;box-sizing:border-box;overflow:hidden;background:#FAFAFA;color:#3E3F3F;font:500 12px/1.4 Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;transition:opacity .7s cubic-bezier(.22,.61,.36,1);cursor:default;-webkit-user-select:none;user-select:none}",
+    ".hb-rep::before{content:\"\";position:absolute;top:-140px;left:50%;transform:translateX(-50%);width:min(900px,150%);height:300px;border-radius:50%;background:radial-gradient(circle,rgba(233,130,106,.07),rgba(233,130,106,0) 68%);pointer-events:none}",
     ".hb-rep.on{opacity:1}",
-    ".hb-hora{color:#FFFDFB;text-shadow:0 2px 24px rgba(34,26,28,.35)}",
-    ".hb-hora b{display:block;font:300 clamp(64px,10vw,112px)/.95 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}",
-    ".hb-hora small{display:block;margin-top:8px;font:500 13px Montserrat,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase}",
-    ".hb-rep .hb-g{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:16px}",
-    ".hb-rep .hb-t{padding:18px 20px}",
-    ".hb-rep .hb-foto{padding:0}",
-    ".hb-rep .hb-v{font-size:34px}",
-    ".hb-rep .hb-l li{font-size:14px}",
-    ".hb-volver{align-self:center;padding:8px 16px;border-radius:999px;font:500 11.5px Montserrat,system-ui,sans-serif;letter-spacing:.06em;color:#FFFDFB;background:rgba(34,26,28,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}",
+    ".hb-rep-in{position:relative;flex:1;min-width:0;max-width:1180px;margin:0 auto;display:flex;flex-direction:column;box-sizing:border-box;padding:max(clamp(24px,4.5vh,46px),calc(env(safe-area-inset-top) + 18px)) clamp(24px,4.5vw,56px) max(24px,calc(env(safe-area-inset-bottom) + 16px))}",
+    ".hb-rep-fecha{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#6F6867;margin-bottom:8px;font-weight:500}",
+    ".hb-rep-sal{font:400 clamp(36px,4.6vw,52px)/1.04 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;color:#3E3F3F;margin:0 0 clamp(16px,2.6vh,26px)}",
+    ".hb-rep-lugar{flex:1;min-height:0;display:flex}",
+    ".hb-rep .hb{flex:1;min-height:0;margin:0;display:flex}",
+    /* cada renglón mide lo que trae y lo que sobra se reparte (si falta, crecen parejo hasta donde alcance) */
+    ".hb-rep .hb-g{flex:1;min-height:0;grid-auto-rows:minmax(0,auto);align-content:stretch}",
+    ".hb-rep .hb-t{min-height:0}",
+    ".hb-rep .hb-foto .hb-pie b{font-size:clamp(28px,3vw,38px)}",
     "@media (prefers-reduced-motion:reduce){.hb-rep{transition:none}.hb-t[role=button]{transition:none}.hb-esq::after{animation:none;display:none}.hb-act svg{animation:none}.hb-llega>:not(.hb-kf){animation:none}.hb-copia>*{transition:none}}"
   ].join("");
 
@@ -133,14 +135,15 @@
 
   /* ── Copia de la última vez: por persona y versión, vence a las 24 h. El correo sale de la sesión firmada del teléfono
      (la misma que lee js/sa-session.js; este archivo corre antes que él). ── */
-  function correo() {
+  function sesion() {
     try {
       var m = d.cookie.match(/(?:^|; )sa_session=([^;]*)/), t = m ? decodeURIComponent(m[1]) : "";
       if (!t) t = w.localStorage.getItem("sa_session") || "";
       var s = t ? JSON.parse(decodeURIComponent(escape(w.atob(t.replace(/-/g, "+").replace(/_/g, "/"))))) : null;
-      return s && s.email && (!s.exp || s.exp > Date.now()) ? String(s.email).toLowerCase() : "";
-    } catch (e) { return ""; }
+      return s && s.email && (!s.exp || s.exp > Date.now()) ? s : null;
+    } catch (e) { return null; }
   }
+  function correo() { var s = sesion(); return s ? String(s.email).toLowerCase() : ""; }
   var PREFIJO = "sa_foto:hub:";
   function copiaClave() { var e = correo(); return e ? PREFIJO + COPIA_V + ":" + e + ":bento" : ""; }
   function copiaLeer() {
@@ -281,7 +284,7 @@
   function construir(e) {
     var vi = e.modo === "esq" ? vistaEsq(e.k) : e.vi, c = carta(e.k, vi);
     c.setAttribute("data-hb", e.modo); c._modo = e.modo;
-    if (e.modo === "fresco") conBoton(e.k, c, vi);
+    if (e.modo === "fresco") { if (!H.mirar) conBoton(e.k, c, vi); }   // en el reposo es para mirar: nada es botón
     else if (e.modo === "esq") c.setAttribute("aria-busy", "true");
     else {
       c.classList.add("hb-copia");
@@ -301,7 +304,7 @@
     if (c) return c.d[k] ? { k: k, modo: "copia", vi: vistaCopia(k, c.d[k]), falla: !!H.falla[f] } : null;
     return H.falla[f] ? null : { k: k, modo: "esq" };
   }
-  function firma(e) { return e.modo + (e.falla ? "!" : "") + JSON.stringify(e.vi || null); }
+  function firma(e) { return (H.mirar ? "m" : "") + e.modo + (e.falla ? "!" : "") + JSON.stringify(e.vi || null); }
   function bandaNueva() {
     var b = el("section", "hb"); b.setAttribute("aria-label", "Tu día");
     var g = el("div", "hb-g"), f = el("div", "hb-t hb-foto"), i = el("img"); i.alt = ""; i.decoding = "async"; i.src = HOY; f.appendChild(i);
@@ -372,60 +375,61 @@
     return H.pide;
   }
 
-  /* ── La única puerta: montar la banda en un lugar (hoy nadie la llama en el inicio del Hub). Pinta ya la copia o el
-     esqueleto, pide los datos apenas existe ALMA y, desde ahí, corren el reloj de 5 min y el reposo. ── */
-  var MONTADA = false;
-  function montarBanda(donde) {
+  /* ── Montar la banda en un lugar (en el Hub, solo el reposo lo hace). Pinta ya la copia o el esqueleto, pide los
+     datos apenas existe ALMA y, desde ahí, corre el reloj de 5 min. op.mirar: ninguna tarjeta es botón. ── */
+  var MONTADA = false, ARMADO = false;
+  function armar() {
+    if (ARMADO) return; ARMADO = true;
+    ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "click"].forEach(function (t) { d.addEventListener(t, uso, { capture: true, passive: t !== "pointerdown" && t !== "click" && t !== "keydown" }); });
+    setInterval(tic, 1000);
+  }
+  function montarBanda(donde, op) {
     if (!donde) return;
-    H.raiz = donde;
-    if (!MONTADA) {
-      MONTADA = true; H.copia = copiaLeer();
-      ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "click"].forEach(function (t) { d.addEventListener(t, uso, { capture: true, passive: t !== "pointerdown" && t !== "click" && t !== "keydown" }); });
-      setInterval(tic, 1000);
-    }
+    H.raiz = donde; H.mirar = !!(op && op.mirar);
+    if (!MONTADA) { MONTADA = true; H.copia = copiaLeer(); }
+    armar();
     pintar();
     if (w.ALMA) cargar(); else d.addEventListener("DOMContentLoaded", function () { if (raiz()) cargar(); });
   }
 
-  /* ── Pantalla de reposo: solo con lo fresco ── */
-  function cuadricula() {
-    var info = []; ORDEN.forEach(function (k) { var vi = vistaFresca(k); if (vi) info.push(construir({ k: k, modo: "fresco", vi: vi })); });
-    if (!info.length) return null;
-    var g = bandaNueva().firstChild; info.forEach(function (c) { g.appendChild(c); });
-    if (info.length > 2 && (info.length - 2) % 2 === 1) info[info.length - 1].classList.add("ancha");
-    if (info.length < 2) g.firstChild.classList.add("hb-baja");
-    return g;
-  }
+  /* ── Pantalla de reposo: la fecha, el saludo y la banda «Tu día», para mirar ── */
   function ancha() { var W = d.documentElement.clientWidth || w.innerWidth, Hh = (w.visualViewport && w.visualViewport.height) || w.innerHeight; return W >= 900 && Hh >= 600; }
   function puedeReposar() {
-    var r = raiz();
-    if (!r || !r.firstChild || !r.offsetParent || !ancha() || d.visibilityState === "hidden") return false;
+    if (!H.vigila || !ancha() || d.visibilityState === "hidden") return false;
+    try { if (!H.vigila()) return false; } catch (e) { return false; }   // solo desde el inicio del Hub
     if (d.querySelector("#sa-nav-root .san-ov.on")) return false;   // Alma abierta (llamada o chat)
-    var a = d.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || (a && a.isContentEditable)) return false;
+    var a = d.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return false;
     return !d.querySelector('[aria-modal="true"]');
   }
-  function reloj() {
-    if (!H.rep) return; var h = new Date(), b = H.rep.querySelector(".hb-hora b"), s = H.rep.querySelector(".hb-hora small");
-    if (b) b.textContent = h.getHours() + ":" + String(h.getMinutes()).padStart(2, "0");
-    if (s) s.textContent = fechaLarga(h);
-  }
-  function pintarReposo() {
-    var g = cuadricula(); if (!g) { reposo(false); return; }
-    var vieja = H.rep.querySelector(".hb-g"); if (vieja) vieja.replaceWith(g); else H.rep.insertBefore(g, H.rep.querySelector(".hb-volver"));
-    reloj();
+  /* El saludo y la fecha de Guatemala, como el inicio (index.html); se ponen al día solos mientras se ve. */
+  function saludar() {
+    if (!H.rep) return;
+    var s = sesion() || {}, n = String(s.nombre || "").trim().split(/\s+/).filter(Boolean), nombre = n.slice(0, 2).join(" ") || String(s.email || "").split("@")[0];
+    var ahora = new Date(), h = ahora.getHours(), fecha = fechaLarga(ahora);
+    try {
+      h = +new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Guatemala" }).format(ahora);
+      fecha = new Intl.DateTimeFormat("es-GT", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Guatemala" }).format(ahora);
+    } catch (e) {}
+    var sal = (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") + (nombre ? ", " + nombre : "") + ".";
+    var f = H.repFecha, b = H.repSal;
+    if (f && f.textContent !== fecha) f.textContent = fecha;
+    if (b && b.textContent !== sal) b.textContent = sal;
   }
   function reposo(on) {
     if (on && !H.rep) {
       estilo();
-      var r = el("div", "hb-rep"); r.setAttribute("role", "dialog"); r.setAttribute("aria-label", "Pantalla de reposo");
-      var hr = el("div", "hb-hora"); hr.appendChild(el("b")); hr.appendChild(el("small")); r.appendChild(hr);
-      r.appendChild(el("div", "hb-volver", "Toca para volver"));
-      H.rep = r; H.repDesde = Date.now(); pintarReposo(); if (!H.rep) return;
+      var r = el("div", "hb-rep"), dentro = el("div", "hb-rep-in"), lugar = el("div", "hb-rep-lugar");
+      r.setAttribute("role", "dialog"); r.setAttribute("aria-label", "Pantalla de reposo");
+      H.repFecha = dentro.appendChild(el("div", "hb-rep-fecha")); H.repSal = dentro.appendChild(el("h1", "hb-rep-sal"));
+      dentro.appendChild(lugar);
+      r.appendChild(dentro);
+      H.rep = r; H.repDesde = Date.now(); saludar();
+      if (H.banda) { H.banda.remove(); H.banda = null; H.celdas = {}; }   // la foto se arma otra vez, con la fecha de hoy
       d.body.appendChild(r);
-      if (QUIETO) r.classList.add("on"); else requestAnimationFrame(function () { requestAnimationFrame(function () { if (H.rep === r) r.classList.add("on"); }); });
-      if (Date.now() - H.t > DATOS_MS) cargar();
+      montarBanda(lugar, { mirar: true });
+      if (QUIETO) r.classList.add("on"); else w.requestAnimationFrame(function () { w.requestAnimationFrame(function () { if (H.rep === r) r.classList.add("on"); }); });
     } else if (!on && H.rep) {
-      var v = H.rep; H.rep = null; v.classList.remove("on");
+      var v = H.rep; H.rep = null; H.raiz = null; v.classList.remove("on");   // sin lugar: no se piden más datos
       setTimeout(function () { v.remove(); }, QUIETO ? 0 : 450);
     }
   }
@@ -439,17 +443,23 @@
     if (e.type === "pointerdown" || e.type === "click" || e.type === "keydown") { e.preventDefault(); e.stopPropagation(); TRAGO = Date.now(); }
     reposo(false);
   }
+  /* La espera de 3 min (index.html la arma en pantalla ancha). op.enInicio: si el inicio del Hub está a la vista. */
+  function vigilarReposo(op) {
+    H.vigila = (op && typeof op.enInicio === "function") ? op.enInicio : function () { return true; };
+    H.ultimo = Date.now();
+    armar();
+  }
 
-  /* Cada 5 min con la pantalla a la vista, y el reposo (solo con la banda montada). */
+  /* Cada 5 min con la banda a la vista, y el reposo. */
   function tic() {
     var r = raiz();
     var viejo = H.t && Date.now() - H.t > (H.falla.pend || H.falla.noti || H.falla.areas ? 30000 : DATOS_MS);   // sin red: otra vez a los 30 s
     if (r && viejo && d.visibilityState !== "hidden") cargar();
-    if (H.rep) { reloj(); if (!r || !r.offsetParent) reposo(false); }
-    else if (Date.now() - H.ultimo > REPOSO_MS && puedeReposar()) reposo(true);
+    if (H.rep) { saludar(); if (!ancha()) reposo(false); }
+    else if (H.vigila && Date.now() - H.ultimo > REPOSO_MS && puedeReposar()) reposo(true);
   }
 
-  w.HubBento = { montarBanda: montarBanda, reposo: reposo, datos: function () { return H.d; }, cargar: cargar,
+  w.HubBento = { vigilarReposo: vigilarReposo, montarBanda: montarBanda, reposo: reposo, datos: function () { return H.d; }, cargar: cargar,
     _poner: function (x) { H.d = { pend: x.pend, noti: x.noti, areas: x.areas }; H.t = Date.now(); pintar(); },
     _prueba: { copiaArmar: copiaArmar, copiaLeer: copiaLeer, copiaClave: copiaClave, vistaFresca: vistaFresca, estadoDe: estadoDe, H: H } };
 })(window, document);

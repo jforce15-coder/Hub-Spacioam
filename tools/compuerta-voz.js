@@ -2,9 +2,10 @@
    fijó Juan: 25 000 créditos de ElevenLabs (el Hub tampoco deja pasar de ahí: VH_COMPUERTA_TOPE_ en vozhibrida.js).
    Qué hace, por cada pregunta real de docs/voz-hibrida/compuerta-preguntas.json (el texto lo lee el Hub en ElevenLabs):
      · la cascada contesta (solo lee: la respuesta rápida en especulativo; lo que pide hacer solo se enruta, nunca se ejecuta);
-     · el juez (modelo rápido) la compara con lo que dijo el agente en esa llamada: mejor · igual · peor;
+     · el juez (modelo rápido) la compara con lo que dijo el agente en esa llamada: mejor · igual · peor; juzga 3 veces y
+       gana la mayoría («dividido» si no coinciden; «sin juez» nunca pasa);
      · con --voz, además pide su audio con la voz de Alma (gasta letras: 0,5 créditos por letra) para la prueba ciega.
-   Pasa si ninguna sale peor y no se cortó por el tope. La llave del robot va en la variable ROBOT_TOKEN (nunca en el repo).
+   Pasa si ninguna sale peor ni sin juez y no se cortó por el tope. La llave del robot va en la variable ROBOT_TOKEN (nunca en el repo).
      ROBOT_TOKEN=… node tools/compuerta-voz.js --prueba     sin voz y sin gastar créditos (se puede antes del 30-nov)
      ROBOT_TOKEN=… node tools/compuerta-voz.js --voz        el 30-nov: con voz, tope 25 000
    Opcional: --tope 10000 (solo para bajarlo), --solo p01,p05. Sale con 0 si pasa y 1 si no. */
@@ -27,23 +28,29 @@ async function robot(cuerpo) {
 
 (async () => {
   const todos = [];
-  let gastado = 0, corte = '';
+  let gastado = 0, corte = '', simples = 0, contesto = 0;
   for (let i = 0; i < preguntas.length && !corte; i += 6) {
     const lote = preguntas.slice(i, i + 6);
     const r = await robot({ action: 'voz_compuerta', preguntas: lote, voz, prueba, tope });
     if (!r.ok) { console.error('El Hub no la corrió: ' + (r.error || JSON.stringify(r).slice(0, 200))); process.exit(1); }
-    gastado = r.creditos_hoy || 0; corte = r.corte || '';
+    gastado = r.creditos_hoy || 0; corte = r.corte || ''; simples += r.simples || 0; contesto += r.contesto || 0;
     for (const x of r.resultados) {
       todos.push(x);
-      console.log([x.id, x.tipo, x.camino, (x.juez || {}).veredicto || '-', 'cascada ' + x.cascada_s + ' s', 'agente ' + (x.agente_s != null ? x.agente_s.toFixed(1) + ' s' : '-'), (x.juez || {}).razon || ''].join(' · '));
+      const j = x.juez || {}, votos = j.votos && j.votos.length ? ' (' + (j.dividido ? 'dividido: ' : '') + j.votos.join('/') + ')' : '';
+      console.log([x.id, x.tipo, x.camino, (j.veredicto || x.error || '-') + votos, 'cascada ' + x.cascada_s + ' s', 'agente ' + (x.agente_s != null ? x.agente_s.toFixed(1) + ' s' : '-'), x.via || '', (x.juez || {}).razon || ''].join(' · '));
+      if (x.pasos) console.log('     pasos (ms): ' + Object.keys(x.pasos).map(k => k + ' ' + x.pasos[k]).join(' · '));
     }
     if (gastado >= tope) corte = corte || 'tope';
   }
   const peores = todos.filter(x => x.juez && x.juez.veredicto === 'peor').length;
   const caminoMal = todos.filter(x => (x.tipo === 'hacer' && x.camino !== 'hacer') || (x.tipo === 'completo' && x.camino === 'rapida')).length;
-  const pasa = !corte && todos.length === preguntas.length && peores === 0 && caminoMal === 0;
-  console.log('\nResultado: ' + (pasa ? 'PASA' : 'NO PASA') + ' · ' + todos.length + ' preguntas · peores: ' + peores + ' · camino equivocado: ' + caminoMal +
+  /* «sin juez» (o una pregunta que no se pudo leer) nunca deja pasar: el Hub ya reintenta el juez hasta tener mayoría. */
+  const sinJuez = todos.filter(x => !x.juez || !/^(mejor|igual|peor)$/.test(x.juez.veredicto)).length;
+  const divididos = todos.filter(x => x.juez && x.juez.dividido).length;
+  const pasa = !corte && todos.length === preguntas.length && peores === 0 && caminoMal === 0 && sinJuez === 0;
+  console.log('\nResultado: ' + (pasa ? 'PASA' : 'NO PASA') + ' · ' + todos.length + ' preguntas · peores: ' + peores + ' · sin juez: ' + sinJuez + ' · divididas: ' + divididos + ' · camino equivocado: ' + caminoMal +
     ' · créditos de la compuerta hoy: ' + gastado + ' de ' + tope + (corte ? ' · se cortó: ' + corte : '') + (prueba ? ' · (prueba, sin voz)' : ''));
+  if (simples) console.log('Lo simple (leer y charla): contestó ella misma ' + contesto + ' de ' + simples + '; las demás pasaron a la secretaria.');
   console.log('Siguiente paso si pasa: VOZ_HIBRIDA_ON = principal (robot o Propiedades del script).');
   process.exit(pasa ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

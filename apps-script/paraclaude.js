@@ -183,14 +183,21 @@ function paraClaudeIssue_(tok, app, titulo, cuerpo, tipo, prioridad) {
      pausa. Un pedido que ya salió no se toca. */
 var PC_REINTENTO_H_ = 48, PC_REINTENTO_MAX_ = 6, PC_REINTENTO_TANDA_ = 3;
 function paraClaudeSinCupo_(e) { return /too many times|Bandwidth quota|urlfetch/i.test(String((e && e.message) || e || '')); }
+/* Sin acceso a GitHub (28-nov-2026, pc1795924113707): desde el 28-nov la rutina de Claudio responde 400 «GitHub repository
+   access check failed» (la corrida queda ACCESS_DENIED): la cuenta de GitHub de Claude perdió el acceso. Es de la cuenta,
+   no del pedido: como sin cupo, el reintento para en el primero y no cuenta el intento (antes gastaba los 6 intentos de
+   cada pedido en unas horas y los dejaba aunque el acceso volviera), y la nota le dice a Juan la causa y qué hacer. */
+function paraClaudeSinAcceso_(e) { return /repository access check failed|ACCESS_DENIED/i.test(String((e && e.message) || e || '')); }
 function paraClaudeNotaFallo_(disparo, issue) {
   var err = String((disparo && disparo.error) || '');
   if (paraClaudeSinCupo_(err)) return 'Quedó guardado, pero Google se quedó sin cupo de llamadas por hoy y no pude mandárselo a Claudio. Se lo mando solo en cuanto vuelva el cupo.';
+  if (paraClaudeSinAcceso_(err)) return 'Quedó guardado en la lista de pedidos, pero Claudio no pudo arrancar: su cuenta de GitHub perdió el acceso a los repositorios. ' +
+    'Se lo mando solo en cuanto vuelva el acceso. Para arreglarlo: entra a claude.ai/connect-github y vuelve a conectar GitHub.';
   if (/falta CLAUDE_RUTINA_TOKEN/.test(err)) return 'Quedó guardado en la lista de pedidos, pero no arrancó: falta CLAUDE_RUTINA_TOKEN.';
   return (issue ? 'Quedó pedido en la lista (' : 'Quedó guardado en la lista de pedidos (') + 'el arranque directo falló: ' + err.slice(0, 120) + '). Lo vuelvo a intentar solo en la próxima hora.';
 }
 function paraClaudeReintentar_() {
-  var p = PropertiesService.getScriptProperties(), out = { ok: true, enviados: [], sin_cupo: false, dejados: [] };
+  var p = PropertiesService.getScriptProperties(), out = { ok: true, enviados: [], sin_cupo: false, sin_acceso: false, dejados: [] };
   if (!p.getProperty('CLAUDE_RUTINA_TOKEN')) return out;
   var soltar = candadoTomar_(1000); if (!soltar) return out;
   try {
@@ -218,6 +225,7 @@ function paraClaudeReintentar_() {
         micro: m ? microParaClaude_(m, { ajuste: ajuste, segunda: false, como: microComoSeguir_(m, false, ''), sesionAnterior: m.sesion }) : undefined }, String(r[C.nivel]));
       if (!d.ok) {
         if (paraClaudeSinCupo_(d.error)) { out.sin_cupo = true; break; }   // sigue sin cupo: no gasta más ni cuenta el intento
+        if (paraClaudeSinAcceso_(d.error)) { out.sin_acceso = true; break; }   // la cuenta sigue sin acceso a GitHub: igual
         reg[id] = (reg[id] || 0) + 1; continue;
       }
       sh.getRange(fila, C.estado + 1).setValue('con Claude');

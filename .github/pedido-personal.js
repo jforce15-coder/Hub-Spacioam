@@ -112,9 +112,9 @@ function caja(o) {
 { const c = caja({ jev: [{ choice: cu => Object.keys(cu.questions.tema.criteria)[0], confianza: 0.5 }, { choice: cu => Object.keys(cu.questions.tema.criteria)[0], confianza: 0.5 }], props: { JEV_KEY: 'llave-jev' } }), X = c.X;
   c.temaViejo('tm1', 'Confirmar envío de mensaje a huésped', { hace: H / 2, espera: 'respuesta' });
   c.temaViejo('tm2', 'Christine respuesta', { hace: H / 3 });
-  /* Sin el arreglo, el mismo texto operativo con dos temas activos y Jev dudoso pregunta: la prueba sí ve el problema. */
+  /* Un pedido de trabajo sin apartamento, con dos temas activos y Jev dudoso: tema nuevo, sin preguntar (Juan, 28-nov-2026). */
   const ctrl = c.turno('Revisa esto y avísame qué hacemos mañana con lo pendiente', 'Listo.', { canal: 'whatsapp' });
-  ok(!!ctrl.pregunta, '3 · control: un pedido de trabajo ambiguo con dos temas activos sí pregunta (' + (ctrl.pregunta || ctrl.sel.por) + ')');
+  ok(!ctrl.pregunta && ctrl.sel.nuevo && ctrl.sel.por === 'nuevo', '3 · control: un pedido de trabajo ambiguo con dos temas activos va a un tema nuevo, sin preguntar (' + (ctrl.pregunta || ctrl.sel.por) + ')');
   const r1 = c.turno(FOTO, '¡Qué plan! ¿Lo pongo en tu agenda el viernes 27? ¿A qué hora?', { canal: 'whatsapp' });
   ok(!r1.pregunta && r1.sel.por === 'personal' && !['tm1', 'tm2'].includes(r1.sel.id), '3 · la invitación no pregunta «¿Esto es para…?»: tema personal nuevo (' + (r1.pregunta || r1.sel.por) + ')');
   const tp = c.temas().find(t => t.tipo === 'personal');

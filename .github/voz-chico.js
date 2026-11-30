@@ -157,8 +157,16 @@ const c1 = ch.ia[ch.ia.length - 1];
 ok(r.ok && r.hablar === 'Todo va bien. Hoy hay 4 limpiezas y Sucely hace 2.' && r.por_guardar && /chico · rapida/.test(r.ms.via) && r.ms.n === 1, 'lo demás: el modelo rápido contesta y la app lo guarda');
 ok(c1.llave === IA && c1.cuerpo.model === 'claude-haiku-5-5' && !('temperature' in c1.cuerpo) && c1.cuerpo.output_config.effort === 'low' &&
    c1.cuerpo.tools.length === 1 && c1.cuerpo.tools[0].name === 'pasar_al_completo', 'el modelo del paquete, sin temperatura, esfuerzo bajo y solo pasar_al_completo');
-ok(/Soy Alma, de Spacio AM\./.test(c1.cuerpo.system) && /A LA MANO/.test(c1.cuerpo.system) && /Sucely hace 2/.test(c1.cuerpo.system) && /Marta/.test(c1.cuerpo.system) &&
-   !/hace 2 min/.test(c1.cuerpo.system) && /ADMINISTRADOR: Juan \(administrador principal\)/.test(c1.cuerpo.system), 'el prompt: identidad, A la mano (con hora fija) y quién habla');
+const sys1 = (c1.cuerpo.system || []).map(b => b.text).join('\n');
+ok(/Soy Alma, de Spacio AM\./.test(sys1) && /A LA MANO/.test(sys1) && /Sucely hace 2/.test(sys1) && /Marta/.test(sys1) &&
+   !/hace 2 min/.test(sys1) && /ADMINISTRADOR: Juan \(administrador principal\)/.test(sys1), 'el prompt: identidad, A la mano (con hora fija) y quién habla');
+/* Compuerta de la voz híbrida 30-nov (segunda ronda): lo mismo que el Hub */
+ok(c1.cuerpo.system[0].cache_control && /A LA MANO/.test(c1.cuerpo.system[0].text) && !/HOY:/.test(c1.cuerpo.system[0].text) && /HOY:/.test(c1.cuerpo.system[1].text) && !c1.cuerpo.system[1].cache_control,
+   'el prompt fijo va con la marca de caché; la hora va aparte (antes cada turno lo pagaba entero)');
+ok(c1.cuerpo.thinking && c1.cuerpo.thinking.type === 'disabled' && c1.cuerpo.max_tokens >= 1024 && !/seguridad/.test(c1.cuerpo.tools[0].description),
+   'sin pensar (VOZ_RAPIDO_PENSAR del Hub), con tokens de sobra y el pasar_al_completo de la voz');
+const nDesp = nIA(); r = rap('Vale, gracias.');
+ok(r.ok && r.hablar && /chico · despedida/.test(r.ms.via) && nIA() === nDesp, 'una despedida, sin IA (compuerta p20: «vale, gracias» iba a la secretaria)');
 ch.guion.push({ text: 'Te decía que hay 4 limpiezas.' });
 rap('¿Me repites?');
 const c2 = ch.ia[ch.ia.length - 1].cuerpo.messages;
@@ -205,6 +213,16 @@ ok(usosIA.length >= 5 && usosIA.every(u => u.luego === true && u.t > 0 && u.func
 ok(hub.trazas.length >= 5 && hub.trazas.every(x => x.h === 'calle_rapida' && /^chico · /.test(x.o.via)), 'cada turno del chico queda en voz_traza (calle_rapida, via «chico · …»)');
 ok(Object.keys(ch.cache.m).filter(k => /^q_/.test(k)).length === 0, 'la cola queda vacía después');
 ok(JSON.parse(hub.props.d.VOZ_CHICO_VISTOS)['ana@x.com'] > 0, 'quien faltaba queda anotado');
+/* Compuerta 30-nov, tercera ronda (como el Hub): aclarar o la ayuda del audio va sin pasar_al_completo; «¿te contestó?»
+   con un sí suelto no se dice; ofrecer ir a revisar es contarlo a medias. */
+ch.guion.push({ text: 'Sí, las que tenemos que emitir.' });
+r = rap('Con facturas me refiero a las facturas que tenemos que emitir, ¿verdad?');
+const cA = ch.ia[ch.ia.length - 1].cuerpo;
+ok(r.hablar === 'Sí, las que tenemos que emitir.' && !cA.tools && /ESTE TURNO: confirma o aclara/.test(cA.system[1].text) && !/ESTE TURNO/.test(cA.system[0].text), 'p12: aclarar lo que se dijo lo contesta ella (sin pasar_al_completo; la indicación va fuera de la caché)');
+ch.guion.push({ text: 'Sí, Gabriel está en la lista. Espera tu sí.' });
+ok(rap('No lo sé, dime tú, ¿te contestó?').pasar, 'p10: a «¿te contestó?» un sí suelto no se dice: pasa');
+ch.guion.push({ text: 'Llega mañana. No veo más detalle. ¿Quieres que lo revise con calma?' });
+ok(rap('¿Qué tenemos pendiente con él?').pasar, 'p07: contado a medias (ofrece revisarlo): pasa');
 hub.cache.c.remove('vc_t'); hub.posts = 0;
 r = H.vozChicoSiToca_();
 ok(hub.posts === 1, 'con alguien nuevo, la huella cambia y se empuja otra vez');

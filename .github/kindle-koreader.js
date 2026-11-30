@@ -151,7 +151,7 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       : /frontcover\/AbCdEf123456\?fife=/.test(url) ? new Response('no', { status: 404 })
       : /content\?id=AbCdEf123456&printsec=frontcover&img=1&zoom=1/.test(url) ? new Response(JPG, { headers: { 'Content-Type': 'image/jpeg; charset=binary' } })
       : new Response('no', { status: 404 });
-    const ctx = { module: {}, URL, URLSearchParams, Response, Request, atob, Uint8Array, String, JSON, Object,
+    const ctx = { module: {}, URL, URLSearchParams, Response, Request, atob, Uint8Array, String, JSON, Object, TextEncoder, Number, Array,
       fetch: async (url, o) => {
         if (/^https:\/\/(covers\.openlibrary\.org|books\.google\.com)\//.test(url)) { afuera.push(url); return imagenAfuera(url); }   // Ronda 7: las portadas
         if (/^https:\/\/fotos\.ejemplo\.test\//.test(url)) { afuera.push(url); return /a\.jpg$/.test(url) ? new Response(JPG, { headers: { 'Content-Type': 'image/jpeg' } })   // Ronda 8: las fotos de la revista
@@ -276,6 +276,28 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     const nf2 = enviados.length, f5 = await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg')), f6 = await W.fetch(new Request(FOTO + '../x/0/1.jpg', { headers: { 'X-Kindle-Llave': L } })), f7 = await W.fetch(new Request(FOTO + '20261128060000/0/1.jpg?url=https://otro.test/x.jpg', { headers: { 'X-Kindle-Llave': L } }));
     ok(malas.every(x => x === 404) && f2.status === 404 && f3.status === 404 && f4.status === 404 && f5.status === 401 && f6.status === 404 && afuera.slice(na0).every(u => u.startsWith('https://fotos.ejemplo.test/')) && !afuera.some(u => /otro\.test/.test(u)) && f7.status === 200 && enviados.length === nf2 + 1,
       '4 · Worker: no es un proxy abierto: solo la dirección que da el Hub, http(s) sin usuario, IP, localhost ni otro puerto; solo JPEG o PNG de hasta 3 MB; sin llave 401 (sin llamar al Hub) y lo que el Kindle ponga en la URL no cuenta');
+    /* Ronda 9 · Lectura sin internet: GET /lectura/mapa (qué guardar) y GET /lectura/lote (varias páginas en un pedido) */
+    { const MAPA = 'https://kindle-pantalla.prueba.workers.dev/lectura/mapa', LOTE = 'https://kindle-pantalla.prueba.workers.dev/lectura/lote?ancho=758&alto=1024', nm = enviados.length;
+      respuesta = { ok: true, version: '20261128060000', n: 48, archivo: 2, otra: 'no pasa', ediciones: [{ n: 48, v: '20261128060000', temas: [[7, [0, 1, 3, 4, 5], [6, 0, 0, 2, 1]], [1, [0, 0]], [0, []]], fotos: [[0, 0], [0, 1]], url: 'https://x.test/a.jpg' },
+        { n: 47, v: '../x', temas: [] }, { n: 46, v: '20261114060000', temas: [[2, [0, 1], 'x'], [1.5, [-1]]], fotos: [[0, 'https://x.test'], [1, 1]] }] };
+      const m1 = await W.fetch(new Request(MAPA, { headers: { 'X-Kindle-Llave': L } })), jm = await m1.json(), em = new URLSearchParams(enviados[nm].cuerpo);
+      ok(m1.status === 200 && jm.version === '20261128060000' && jm.n === 48 && jm.archivo === 2 && !('otra' in jm) && jm.ediciones.length === 2 && jm.ediciones[0].temas[0][2].join() === '6,0,0,2,1' && !('url' in jm.ediciones[0])
+        && jm.ediciones[1].n === 46 && jm.ediciones[1].temas[0].length === 2 && jm.ediciones[1].temas[1].join() === '0,0' && JSON.stringify(jm.ediciones[1].fotos) === '[[1,1]]' && em.get('op') === 'lectura_mapa' && em.get('llave') === L && !String(enviados[nm].url).includes('kdl_'),
+        '4 · Worker: GET /lectura/mapa pasa la llave al Hub en el cuerpo (op «lectura_mapa») y devuelve solo números y versiones de 14 cifras (una dirección o una versión rara no pasan)');
+      const m2 = await W.fetch(new Request(MAPA));
+      ok(m2.status === 401 && enviados.length === nm + 1, '4 · Worker: /lectura/mapa sin llave → 401 (sin llamar al Hub)');
+      const P2 = Buffer.from('89504e470d0a1a0a' + '07'.repeat(20), 'hex');
+      respuesta = { ok: true, lectura: '20261128060000', paginas: [{ nav: '', png: P2.toString('base64'), zonas: 'inicio:0,0,96,84;guardada:440,14,300,90', fotos: '' }, { nav: 't0p1', png: P2.toString('base64'), zonas: 'inicio:0,0,96,84;<x>', fotos: '20261128060000.0.1:136,102,840,198' },
+        { nav: 'q0_x', png: P2.toString('base64') }, { nav: 't9p9', png: P2.toString('base64') }, { nav: 't0p2', png: Buffer.from('no es png').toString('base64') }] };
+      const nl = enviados.length, l1 = await W.fetch(new Request(LOTE, { headers: { 'X-Kindle-Llave': L, 'X-Lectura-Navs': '-,t0p1,q0_x,t0p2,../x,-,t0p3' } })), bl = Buffer.from(await l1.arrayBuffer()), el = new URLSearchParams(enviados[nl].cuerpo);
+      const piezas = []; let k = 6;
+      while (k < bl.length) { const nl2 = bl.indexOf(10, k), cab = bl.slice(k, nl2).toString('utf8').split('\t'), n = Number(cab[4]); piezas.push({ cab, png: bl.slice(nl2 + 1, nl2 + 1 + n) }); k = nl2 + 1 + n; }
+      ok(l1.status === 200 && l1.headers.get('Content-Type') === 'application/octet-stream' && bl.slice(0, 6).toString() === 'LOTE1\n' && el.get('op') === 'lectura_lote' && el.get('navs') === '-,t0p1,t0p2' && el.get('ancho') === '758' && el.get('llave') === L
+        && piezas.length === 2 && piezas[0].cab.join('|') === '-|20261128060000|inicio:0,0,96,84;guardada:440,14,300,90||' + P2.length && piezas[1].cab.slice(0, 4).join('|') === 't0p1|20261128060000||20261128060000.0.1:136,102,840,198' && piezas.every(x => x.png.equals(P2)),
+        '4 · Worker: GET /lectura/lote pide las páginas al Hub en UN pedido (op «lectura_lote», hasta 6, sin búsquedas) y devuelve «LOTE1» con cada PNG y su línea nav · versión · zonas · fotos (lo mal formado, lo no pedido y lo que no es PNG no pasan)');
+      const l2 = await W.fetch(new Request(LOTE, { headers: { 'X-Kindle-Llave': L, 'X-Lectura-Navs': 'q0_x,../x' } })), l3 = await W.fetch(new Request(LOTE, { headers: { 'X-Lectura-Navs': 't0p0' } }));
+      ok(l2.status === 400 && l3.status === 401 && enviados.length === nl + 1, '4 · Worker: un lote sin páginas válidas (400) o sin llave (401) ni llega al Hub');
+    }
     }
   }
 

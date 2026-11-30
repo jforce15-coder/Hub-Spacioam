@@ -8,7 +8,7 @@
      node kindle/koreader/armar-instalador-koreader.js --revisar  sale con 1 si el instalador no está al día (lo usa el check) */
 const fs = require('fs'), path = require('path');
 const BASE = path.join(__dirname, 'tablero.koplugin'), DESTINO = path.join(__dirname, 'instalar-koreader-spacio.sh');
-const ARCHIVOS = ['_meta.lua', 'main.lua', 'tablero_comun.lua', 'tablero_red.lua', 'tablero_pantalla.lua', 'tablero_dibujo.lua', 'tablero_biblio.lua', 'tablero_libros.lua', 'tablero_enfoque.lua', 'tablero_lectura.lua', 'tablero_ajustes.lua', 'tablero_brillo.lua', 'tablero_sistema.lua', 'tablero_estado.lua', 'tablero_ota.lua', 'tablero_version.lua'];
+const ARCHIVOS = ['_meta.lua', 'main.lua', 'tablero_comun.lua', 'tablero_red.lua', 'tablero_pantalla.lua', 'tablero_dibujo.lua', 'tablero_biblio.lua', 'tablero_libros.lua', 'tablero_enfoque.lua', 'tablero_lectura.lua', 'tablero_guardada.lua', 'tablero_ajustes.lua', 'tablero_brillo.lua', 'tablero_sistema.lua', 'tablero_estado.lua', 'tablero_ota.lua', 'tablero_version.lua'];
 /* Ronda 5 (KOReader como pantalla por defecto): también el tablero.sh nuevo de la extensión KUAL (abre KOReader al
    prender y al cargar si existe config/koreader.auto, y no pinta mientras KOReader corre) y su menú. */
 const EXT_BASE = path.join(__dirname, '..', 'extension', 'pantalla-spacio');

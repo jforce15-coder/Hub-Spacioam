@@ -249,6 +249,8 @@ local function bbFalso(w, h)
     function b:getHeight() return self.h end
     function b:blitFrom(src, x, y, ox, oy, w2, h2) self.desde = { src = src, ox = ox, oy = oy, w = w2, h = h2 } end
     function b:free() self.libre = true end
+    -- Ronda 9: el recorte guardado (como bb:writeToFile de KOReader): un «JPEG» de mentira que dice su tamaño.
+    function b:writeToFile(ruta, formato) local f = io.open(ruta, "wb"); f:write("\255\216\255rec" .. self.w .. "x" .. self.h .. string.rep("r", 1600)); f:close(); registro.recortes = (registro.recortes or 0) + 1 end
     return b
 end
 local preload = {
@@ -269,7 +271,13 @@ local preload = {
     ["ffi/blitbuffer"] = { COLOR_WHITE = 255, COLOR_BLACK = 0, COLOR_GRAY_1 = 17, COLOR_GRAY_2 = 34, COLOR_GRAY_3 = 51, COLOR_GRAY_4 = 68, COLOR_GRAY_5 = 85, COLOR_GRAY_7 = 119,
         COLOR_GRAY_9 = 153, COLOR_GRAY_B = 187, COLOR_GRAY_D = 221, COLOR_GRAY_E = 238, COLOR_LIGHT_GRAY = 204, TYPE_BB8 = 1, new = function(w, h) return bbFalso(w, h) end },
     ["ui/renderimage"] = {
-        renderImageFile = function(_, ruta) local f = io.open(ruta, "rb"); local c = f and f:read(3); if f then f:close() end; registro.decodificadas = (registro.decodificadas or 0) + 1; if c ~= "\255\216\255" then return nil end; return bbFalso(1600, 900) end,
+        renderImageFile = function(_, ruta)
+            local f = io.open(ruta, "rb"); local c = f and f:read(20) or ""; if f then f:close() end
+            registro.decodificadas = (registro.decodificadas or 0) + 1; registro.decodificada = ruta
+            if c:sub(1, 3) ~= "\255\216\255" then return nil end
+            local w, h = c:match("^\255\216\255rec(%d+)x(%d+)")   -- un recorte (Ronda 9): ya de su tamaño
+            if w then return bbFalso(tonumber(w), tonumber(h)) end
+            return bbFalso(1600, 900) end,
         scaleBlitBuffer = function(_, bb, w, h, soltar) if soltar ~= false then bb:free() end; return bbFalso(w, h) end },
     ["ui/font"] = { getFace = function(_, n, s) return { size = math.floor(s * 1.3), name = n } end },
     ["ui/geometry"] = Geom,
@@ -280,6 +288,7 @@ local preload = {
     ["libs/libkoreader-lfs"] = {
         attributes = function(p, k)
             if k == "modification" then local h = io.popen('stat -c %Y "' .. p .. '" 2>/dev/null'); local n = tonumber(h:read("*a")); h:close(); return n end
+            if k == "size" then local h = io.popen('stat -c %s "' .. p .. '" 2>/dev/null'); local n = tonumber(h:read("*a")); h:close(); return n end
             local m = esDir(p) and "directory" or (existe(p) and "file" or nil); if k then return m end; return m and { mode = m } end,
         mkdir = function(p) real_execute('mkdir -p "' .. p .. '"') end,
         dir = function(p)
@@ -351,6 +360,25 @@ local preload = {
                 table.insert(registro.fotos, { url = t.url, llave = t.headers["X-Kindle-Llave"] })
                 if HUB.foto_falla and t.url:find(HUB.foto_falla, 1, true) then t.sink("Sin foto."); t.sink(nil); return 1, 404, {}, "HTTP/1.1 404" end
                 cuerpo = "\255\216\255\224" .. string.rep("j", 2000)
+            elseif t.url == PUENTE .. "lectura/mapa" then
+                -- Ronda 9 · Lectura sin internet: el mapa (sin HUB.mapa, «todavía no hay Lectura»)
+                registro.mapas = (registro.mapas or 0) + 1
+                cuerpo = JSON.encode(HUB.mapa or { ok = true, version = "" })
+                cab = { ["content-type"] = "application/json" }
+            elseif t.url:find(PUENTE .. "lectura/lote?", 1, true) == 1 then
+                -- Ronda 9: varias páginas en un pedido («LOTE1», y por página nav · versión · zonas · fotos · bytes y el PNG)
+                registro.lotes = registro.lotes or {}
+                local navs = t.headers["X-Lectura-Navs"] or ""
+                if HUB.lote_falla then table.insert(registro.lotes, { navs = navs, falla = true }); t.sink("Algo falló en el Hub."); t.sink(nil); return 1, 502, {}, "HTTP/1.1 502" end
+                table.insert(registro.lotes, { navs = navs, url = t.url, llave = t.headers["X-Kindle-Llave"] })
+                local partes = { "LOTE1\n" }
+                for nav in (navs .. ","):gmatch("([^,]*),") do
+                    local n = nav == "-" and "" or nav
+                    local png = HUB.lectura_png(n)
+                    partes[#partes + 1] = nav .. "\t" .. (HUB.lote_version or HUB.mapa.version) .. "\tinicio:0,0,96,76;lectura:0,379,96,76" .. HUB.lectura_zonas(n) .. "\t" .. (HUB.lectura_fotos[n] or "") .. "\t" .. #png .. "\n" .. png
+                end
+                cuerpo = table.concat(partes)
+                cab = { ["content-type"] = "application/octet-stream" }
             elseif t.url == PUENTE .. "libros/clasificar" then
                 cuerpo = JSON.encode(RESPUESTA_LIBROS(JSON.decode(enviado)))
                 cab = { ["content-type"] = "application/json" }
@@ -391,6 +419,11 @@ local preload = {
                 if v == "casa" and HUB.revisar then cab["X-Casa-Revisar"] = "1"; HUB.revisar = false end   -- como el Hub: una vez y luego espera
                 if v == "casa" then registro.navs = registro.navs or {}; table.insert(registro.navs, t.headers["X-Kindle-Casa"] or "") end
                 if v == "lectura" then registro.lectura_navs = registro.lectura_navs or {}; table.insert(registro.lectura_navs, t.headers["X-Kindle-Lectura"] or ""); if HUB.lectura then cab["X-Lectura-Version"] = HUB.lectura.version end; if HUB.fotos then cab["X-Lectura-Fotos"] = HUB.fotos end end
+                if v == "lectura" and HUB.lectura_png then   -- Ronda 9: cada página con su imagen, sus zonas y sus fotos
+                    local n = t.headers["X-Kindle-Lectura"] or ""
+                    cuerpo = HUB.lectura_png(n); cab["X-Tablero-Zonas"] = menu .. HUB.lectura_zonas(n); cab["X-Lectura-Version"] = HUB.lote_version or HUB.mapa.version
+                    if HUB.lectura_fotos[n] then cab["X-Lectura-Fotos"] = HUB.lectura_fotos[n] end
+                end
                 if v ~= "lectura" and t.headers["X-Kindle-Lectura"] then registro.lectura_fuera = true end
                 registro.vistas = registro.vistas or {}
                 table.insert(registro.vistas, v or "(sin vista)")
@@ -1638,5 +1671,197 @@ ok(not table.concat(b4.textos, "|"):find("64 %", 1, true), "17 · en las otras p
 UIManager:close(T)
 HUB.inicio = nil
 POWERD.cap, CARGANDO = nil, true
+end
+-- ── 18 · Lectura sin internet (Ronda 9, Juan 30-nov: «que esté todo precargado… se baja una vez, se guarda») ──
+do
+local Lectura = require("tablero_lectura")
+local Guardada = require("tablero_guardada")
+local Red = require("tablero_red")
+local carpeta = Lectura.carpetaFotos()
+real_execute('rm -rf "' .. carpeta .. '" && mkdir -p "' .. carpeta .. '"')
+Guardada.olvidar()
+RED.on, RED.con, SIN_RED, CARGANDO, POWERD.cap = true, true, false, true, nil
+local V, V47, V46 = "20261128060000", "20261121060000", "20261114060000"
+-- Esta semana: tema 0 con 3 páginas (la pieza 1 empieza en la 1, la 2 en la 2) y textos completos de 2, 0 y 1 páginas;
+-- tema 1 con una; tema 2 vacío. Dos anteriores: la 47 (2 páginas y una foto) y la 46 (una página).
+HUB.mapa = { ok = true, version = V, n = 48, archivo = 2, ediciones = {
+    { n = 48, v = V, temas = { { 3, { 0, 1, 2 }, { 2, 0, 1 } }, { 1, { 0 }, { 0 } }, { 0, {} } }, fotos = { { 0, 0 }, { 0, 1 } } },
+    { n = 47, v = V47, temas = { { 2, { 0, 1 } } }, fotos = { { 0, 0 } } },
+    { n = 46, v = V46, temas = { { 1, { 0 } } }, fotos = {} } } }
+HUB.lectura_png = function(n) return PNG .. "|" .. n end
+local ZL = { [""] = ";guardada:440,14,300,90;t0:700,142,300,90;e47:120,622,206,136;a0:800,622,224,136",
+    t0p0 = ";temas:112,0,212,100;t0p1:840,646,170,112;t0k0c0:240,650,200,108",
+    e47 = ";temas:112,622,206,136;guardada:440,14,300,90;e47t0:700,142,300,90",
+    e47t0p0 = ";e47:112,0,212,100;e47t0k0c0:240,650,200,108" }
+HUB.lectura_zonas = function(n) return ZL[n] or ";temas:112,0,212,100" end
+HUB.lectura_fotos = { [""] = V .. ".0.1:128,124,540,260", t0p0 = V .. ".0.0:136,102,840,198", e47t0p0 = V47 .. ".0.0:136,102,840,198" }
+local function dentro(d, n) return Comun.leerArchivo(carpeta .. "/" .. d .. "/" .. n .. ".png") end
+
+-- Piezas puras: el mapa y la página canónica (nada se guarda dos veces)
+local m0 = Guardada.leerMapa(JSON.encode(HUB.mapa))
+local function cn(nav) local c = Guardada.canon(m0, nav); return c and (c.ed.v:sub(7, 8) .. "/" .. c.nav .. "/" .. c.archivo) or "nil" end
+ok(m0 and #m0.eds == 3 and m0.eds[1].temas[1].pags == 3 and m0.eds[1].temas[1].completo[1] == 2 and m0.porN[47].v == V47
+    and Guardada.leerMapa('{"ok":true,"version":""}') == nil and Guardada.leerMapa("<html>") == nil
+    and Guardada.leerMapa(JSON.encode({ ok = true, version = V, n = 48, ediciones = { { n = 47, v = V47, temas = {} } } })) == nil, "18 · el mapa del Hub se lee (y uno vacío, roto o que no empieza por esta semana no cuenta)")
+ok(cn("") == "28//indice" and cn("t0") == "28/t0p0/t0p0" and cn("t0k2") == "28/t0p2/t0p2" and cn("t0p9") == "28/t0p2/t0p2" and cn("t0k0c5") == "28/t0k0c1/t0k0c1"
+    and cn("t0k1c0") == "nil" and cn("e48t0k1") == "28/t0p1/t0p1" and cn("e47") == "21/e47/e47" and cn("e47t0k1") == "21/e47t0p1/e47t0p1" and cn("e47t0k0c3") == "21/e47t0k0c3/e47t0k0c3"
+    and cn("e45") == "nil" and cn("q0_renta") == "nil" and cn("a7") == "28/a1/a1" and cn("t2") == "nil" and cn("t9") == "nil",
+    "18 · cada toque es una página canónica: t0 = t0p0, t0k2 = t0p2 (donde empieza la pieza), e48 = esta semana, e47… en su edición; la búsqueda y lo que no existe no se guardan")
+local lista = Guardada.cola(m0, 8)
+local semana = 0; for _, it in ipairs(lista) do if it.semana then semana = semana + 1 end end
+ok(#lista == 17 and semana == 11 and lista[1].c.archivo == "indice" and lista[6].tipo == "foto" and lista[8].c.archivo == "t0k0c0" and lista[11].c.archivo == "a0" and lista[12].c.archivo == "e47" and lista[15].tipo == "foto" and lista[17].c.archivo == "e46t0p0",
+    "18 · qué se guarda, en orden: de esta semana el índice, los resúmenes, las fotos, los textos completos y el archivo (11); de las anteriores su índice, sus resúmenes y sus fotos (sin textos completos)")
+local lt = Guardada.leerLote("LOTE1\n-\t" .. V .. "\tz\t\t5\nABCDEt0p0\t" .. V .. "\tz\t\t99\nxx")
+ok(#lt == 1 and lt[1].nav == "" and lt[1].png == "ABCDE" and #Guardada.leerLote("<html>") == 0, "18 · un lote se lee página por página (lo cortado o raro no cuenta)")
+
+p1:onTableroSpacioAbrir(); correr()
+local T = arriba()
+local function tareaGuardar() for _, t in ipairs(cola) do if t.f == T.tarea_guardar then return t.s end end end
+ok(tareaGuardar() == Guardada.PRIMERA, "18 · al abrir el tablero, guardar la Lectura queda para dentro de " .. Guardada.PRIMERA .. " s (no compite con la pantalla)")
+registro.lotes, registro.fotos, registro.mapas = {}, {}, 0
+-- Cede ante cualquier toque: con un toque reciente, o con la red ocupada (algo que Juan abrió), espera.
+T.toque_t = os.time()
+Guardada.paso(T)
+local esperaToque = tareaGuardar()
+T.toque_t = os.time() - 100
+Red.pid = 4242
+Guardada.paso(T)
+local esperaRed = tareaGuardar()
+Red.pid = nil
+ok(registro.mapas == 0 and #registro.lotes == 0 and esperaToque and esperaToque > 0 and esperaToque <= Guardada.CALMA and esperaRed == 3, "18 · cede: si Juan tocó hace poco espera " .. Guardada.CALMA .. " s de calma, y si la red está ocupada no la corta (prueba en 3 s)")
+CARGANDO, POWERD.cap = false, 20
+Guardada.paso(T)
+local esperaBat = tareaGuardar()
+CARGANDO, POWERD.cap = true, nil
+ok(registro.mapas == 0 and esperaBat == Guardada.SIN_ENERGIA, "18 · sin cargador y con poca batería no guarda (lo mira otra vez en " .. Guardada.SIN_ENERGIA .. " s)")
+--- Corre solo lo de guardar (y lo inmediato de la red), como si pasara el tiempo.
+local function guardarTodo(max)
+    for _ = 1, max or 300 do
+        local i
+        for k, t in ipairs(cola) do if t.f == T.tarea_guardar or t.s <= 0 then i = k; break end end
+        if not i then return end
+        table.remove(cola, i).f()
+    end
+end
+local function guardarHasta(cond) for _ = 1, 300 do if cond() then return end; local i; for k, t in ipairs(cola) do if t.f == T.tarea_guardar or t.s <= 0 then i = k; break end end; if not i then return end; table.remove(cola, i).f() end end
+guardarHasta(function() return #registro.lotes >= 1 and not Red.pid end)
+local g1 = Guardada.actual
+ok(registro.mapas == 1 and #registro.lotes == 1 and registro.lotes[1].navs == "-,t0p0,t0p1,t0p2,t1p0,t0k0c0" and g1 and g1.hechas == 6 and g1.total == 11,
+    "18 · con wifi: pide el mapa (GET /lectura/mapa) y las páginas de a 6 en UN pedido (GET /lectura/lote, «-» = el índice): 6 de 11")
+-- Mientras guarda, el índice (guardado) dice cómo va
+T:irA("lectura"); correr()
+local bbA = nuevoBB(); T:paintTo(bbA, 0, 0)
+local avisoA
+for _, o in ipairs(bbA.ops) do if o[1] == "texto" and tostring(o.t):find("Bajando", 1, true) then avisoA = o end end
+ok(avisoA and avisoA.t == "Bajando 6 de 11…" and avisoA[2] == 440 and avisoA[3] >= 14 and avisoA[3] + avisoA[5] <= 104 and avisoA[6] == 85 and avisoA.size < 20,
+    "18 · en el índice, en la zona «guardada» del Hub y en letra chica gris: «Bajando 6 de 11…»")
+T.toque_t = os.time() - 100
+guardarTodo()
+local g = Guardada.actual
+local lotesOk = #registro.lotes == 3 and registro.lotes[2].navs == "t0k0c1,t0k2c0,a0,e47,e47t0p0,e47t0p1" and registro.lotes[3].navs == "e46,e46t0p0"
+for _, l in ipairs(registro.lotes) do if l.llave ~= LLAVE or l.url:find("kdl_", 1, true) or not l.url:find("lectura/lote?ancho=758&alto=1024", 1, true) then lotesOk = false end end
+ok(lotesOk, "18 · todas las páginas en 3 pedidos (6 + 6 + 2), con la llave solo en el encabezado; el texto completo de las anteriores no se pide")
+local fotosOk, urls = #registro.fotos == 3, {}
+for _, f in ipairs(registro.fotos) do urls[f.url] = true; if f.llave ~= LLAVE then fotosOk = false end end
+fotosOk = fotosOk and urls[PUENTE .. "lectura/foto/" .. V .. "/0/0.jpg"] and urls[PUENTE .. "lectura/foto/" .. V .. "/0/1.jpg"] and urls[PUENTE .. "lectura/foto/" .. V47 .. "/0/0.jpg"]
+ok(fotosOk and g.hechas == 11 and g.total == 11 and g.terminada and tareaGuardar() == nil, "18 · y las 3 fotos (de esta semana y de la 47) por el Worker, cada una una vez (la del índice ya se bajó al verlo); 11 de 11 y ya no queda nada programado")
+ok(dentro(V, "indice") == PNG .. "|" and dentro(V, "t0p2") == PNG .. "|t0p2" and dentro(V, "t0k2c0") == PNG .. "|t0k2c0" and dentro(V, "a0") == PNG .. "|a0" and dentro(V47, "e47t0p1") == PNG .. "|e47t0p1" and dentro(V46, "e46") == PNG .. "|e46"
+    and not existe(carpeta .. "/" .. V47 .. "/e47t0k0c0.png") and (Comun.leerArchivo(carpeta .. "/" .. V .. "/t0p0.zonas") or ""):find("fotos=" .. V .. ".0.0:136,102,840,198", 1, true),
+    "18 · en disco por versión y página (koreader/cache/tablero-lectura/<versión>/<página>.png, con sus zonas y sus fotos)")
+ok(existe(carpeta .. "/" .. V .. "-0-0_840x198.rec") and existe(carpeta .. "/" .. V .. "-0-1_540x260.rec") and existe(carpeta .. "/" .. V47 .. "-0-0_840x198.rec") and existe(carpeta .. "/" .. V .. "-0-0.img"),
+    "18 · cada foto deja listos sus recortes para los huecos que ya se conocen (en el proceso hijo de la bajada)")
+local bbG = nuevoBB(); T:paintTo(bbG, 0, 0)
+ok(table.concat(bbG.textos, "|"):find("Guardada para leer sin internet", 1, true), "18 · al terminar, el índice dice «Guardada para leer sin internet»")
+
+-- Juan abre algo mientras se guarda: la bajada en curso se corta (su pantalla va primero) y se retoma sola después
+os.remove(carpeta .. "/" .. V .. "/t0p1.png")
+Guardada.actual = nil
+T.toque_t = os.time() - 100
+local nlotes = #registro.lotes
+Guardada.paso(T)
+T:cancelarRed()   -- lo que hace Pantalla:lanzar cuando Juan toca algo que necesita la red
+correr()
+ok(#registro.lotes == nlotes + 1 and not existe(carpeta .. "/" .. V .. "/t0p1.png") and tareaGuardar() == Guardada.VIGILA, "18 · si Juan abre algo mientras se guarda, esa bajada se corta (no se guarda a medias) y se retoma a los " .. Guardada.VIGILA .. " s")
+guardarTodo()
+ok(dentro(V, "t0p1") == PNG .. "|t0p1" and Guardada.actual.hechas == 11 and Guardada.actual.terminada, "18 · y se retoma: la página que faltaba quedó guardada")
+
+-- El Hub falla: tras 3 fallas seguidas se para un rato (no recorre la cola pidiendo de más) y después sigue solo
+for _, n in ipairs({ "t0p0", "t0p1", "t0p2", "t1p0", "t0k0c0", "t0k0c1", "t0k2c0" }) do os.remove(carpeta .. "/" .. V .. "/" .. n .. ".png") end
+Guardada.actual = nil
+HUB.lote_falla = true
+nlotes = #registro.lotes
+Guardada.paso(T)
+guardarHasta(function() return tareaGuardar() == Guardada.REINTENTO end)
+ok(#registro.lotes == nlotes + 3 and tareaGuardar() == Guardada.REINTENTO and not existe(carpeta .. "/" .. V .. "/t0p0.png"), "18 · si el Hub falla 3 veces seguidas, se para " .. Guardada.REINTENTO .. " s (no pide de más)")
+HUB.lote_falla = nil
+guardarTodo()
+ok(dentro(V, "t0p0") == PNG .. "|t0p0" and dentro(V, "t0k2c0") == PNG .. "|t0k2c0" and Guardada.actual.terminada, "18 · y después sigue sola hasta guardar todo")
+
+-- Sin internet: todo lo de la semana se ve al instante desde el Kindle
+RED.con, SIN_RED = false, true
+T:irA("tablero"); correr()
+local np = #registro.pedidos
+T:irA("lectura"); correr()
+ok(T.mostrando == "lectura" and Comun.leerArchivo(T.imagen.file) == PNG .. "|" and #registro.pedidos == np, "18 · sin internet, la Lectura abre su índice guardado al instante (nada sale a la red)")
+RELOJ = RELOJ + 5
+local ndec = registro.decodificadas or 0
+T:onToque(nil, { pos = { x = 800, y = 180 } }); correr()
+ok(T.lectura_nav == "t0" and Comun.leerArchivo(T.imagen.file) == PNG .. "|t0p0" and #registro.pedidos == np and not T.nota, "18 · tocar un tema: su página guardada (t0 = t0p0), sin «Abriendo…» ni pedidos")
+ok(T.lectura_fotos and T.lectura_fotos[1].bb and T.lectura_fotos[1].bb.w == 840 and registro.decodificada:find("_840x198.rec", 1, true) and registro.decodificadas == ndec + 1,
+    "18 · su foto sale del recorte guardado (840 × 198): no se decodifica la foto grande")
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 300, y = 700 } }); correr()
+ok(Comun.leerArchivo(T.imagen.file) == PNG .. "|t0k0c0" and #registro.pedidos == np, "18 · «Leer completo ›» de esta semana también funciona sin internet")
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 200, y = 50 } }); correr()
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 200, y = 690 } }); correr()
+local bbE = nuevoBB(); T:paintTo(bbE, 0, 0)
+ok(Comun.leerArchivo(T.imagen.file) == PNG .. "|e47" and table.concat(bbE.textos, "|"):find("Guardada (sin los textos completos)", 1, true), "18 · una edición anterior: su índice guardado, que dice «Guardada (sin los textos completos)»")
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 800, y = 180 } }); correr()
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 300, y = 700 } }); correr()
+ok(Comun.leerArchivo(T.imagen.file) == PNG .. "|e47t0p0" and T.nota and T.nota.texto == "Necesita internet: el artículo completo de una edición anterior se lee con wifi." and T.lectura_nav == "e47t0" and #registro.pedidos == np,
+    "18 · sin internet, el artículo completo de una edición anterior dice «Necesita internet…» en una línea y se queda la página que se ve")
+ok(Guardada.textoSinRed("q0_renta"):find("buscar", 1, true) and Guardada.textoSinRed("e45t0") == "Necesita internet: esta página todavía no está guardada en el Kindle.", "18 · buscar, o una página que no está guardada, también lo dicen claro")
+
+-- Con internet otra vez: lo guardado no se vuelve a pedir; el índice viejo se revisa detrás y, si llega igual, no parpadea
+RED.con, SIN_RED = true, false
+local nn = #(registro.lectura_navs or {})
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 200, y = 50 } }); correr()
+ok(Comun.leerArchivo(T.imagen.file) == PNG .. "|e47" and #(registro.lectura_navs or {}) == nn, "18 · con red, una página guardada (aun el índice de hace poco) no se vuelve a pedir")
+real_execute('touch -d "-2 hours" "' .. carpeta .. "/" .. V .. '/indice.png"')
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 200, y = 690 } })
+local imgAntes = T.imagen
+correr()
+ok(Comun.leerArchivo(T.imagen.file) == PNG .. "|" and registro.lectura_navs[nn + 1] == "" and T.imagen == imgAntes, "18 · el índice guardado de hace 2 h: se ve al instante y se revisa detrás; llegó igual y no se repinta")
+-- Una edición nueva en el Hub: la página dice otra versión → el mapa se pide otra vez
+HUB.lote_version = "20261205060000"
+real_execute('touch -d "-2 hours" "' .. carpeta .. "/" .. V .. '/indice.png"')
+T:irA("lectura"); correr()
+ok(T.guardada_vieja == true and Guardada.mapaViejo(T) and dentro(V, "indice") == PNG .. "|", "18 · si el Hub ya tiene otra edición, lo que llega no se guarda como de esta y el mapa se pide otra vez")
+HUB.lote_version, T.guardada_vieja = nil, nil
+
+-- El tope de espacio
+real_execute('mkdir -p "' .. carpeta .. '/20261107060000"')
+for _, r in ipairs({ carpeta .. "/20261107060000/indice.png", carpeta .. "/20261107060000-0-0.img", carpeta .. "/" .. V47 .. "/t0p0.png" }) do local fx = io.open(r, "wb"); fx:write(PNG); fx:close() end
+local total = Guardada.podar(Guardada.mapa())
+ok(not existe(carpeta .. "/20261107060000/indice.png") and not esDir(carpeta .. "/20261107060000") and not existe(carpeta .. "/20261107060000-0-0.img") and not existe(carpeta .. "/" .. V47 .. "/t0p0.png")
+    and existe(carpeta .. "/" .. V47 .. "/e47t0p0.png") and existe(carpeta .. "/" .. V .. "/t0p0.png") and total > 0, "18 · se borra lo que ya no está en el mapa (una edición vieja y su foto, y lo de la 47 de cuando era la de esta semana)")
+local tope = Guardada.TOPE
+Guardada.TOPE = 1
+Guardada.podar(Guardada.mapa())
+ok(not esDir(carpeta .. "/" .. V46) and not esDir(carpeta .. "/" .. V47) and not existe(carpeta .. "/" .. V47 .. "-0-0.img") and not existe(carpeta .. "/" .. V47 .. "-0-0_840x198.rec")
+    and existe(carpeta .. "/" .. V .. "/t0p0.png") and existe(carpeta .. "/" .. V .. "-0-0.img") and Guardada.anteriores() == 0, "18 · pasado el tope, se dejan de guardar las anteriores (la más vieja primero); la de esta semana se queda entera")
+Guardada.TOPE = tope
+Guardada.podar(Guardada.mapa())
+ok(Guardada.anteriores() == 1 and #Guardada.preparar(T).cola == 15, "18 · con lugar otra vez, vuelve de a una (la 47: índice, 2 páginas y su foto)")
+UIManager:close(T)
+HUB.mapa, HUB.lectura_png = nil, nil
+Comun.guardarArchivo(carpeta .. "/mapa.json", '{"ok":true,"version":""}')
+Guardada.olvidar()
 end
 os.exit(fallo and 1 or 0)

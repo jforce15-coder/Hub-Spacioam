@@ -1131,6 +1131,60 @@ function kmLectura_(o) {
   return r;
 }
 
+/* ── Lectura sin internet (Ronda 9, Juan 30-nov-2026: «Que esté todo precargado… El newsletter de la semana se debe poder
+   ver localmente, sin internet: se baja una vez, se guarda. Y todos los de semanas anteriores que estén ahí visualmente,
+   con las imágenes cargadas, pero los artículos completos habrá que cargarlos») ──
+   El MAPA de la Lectura (op «lectura_mapa», Worker GET /lectura/mapa): todo lo que el Kindle puede guardar, para que
+   sepa qué bajar sin adivinar. { ok, version (la de esta semana: el contexto de todas las páginas), n, archivo (páginas
+   del archivo a<p>), ediciones: [{ n, v, temas: [[páginas, [la página donde empieza cada pieza], [páginas del texto
+   completo de cada pieza] (solo la de esta semana)], …], fotos: [[tema, pieza], …] }] } — primero la de esta semana y
+   luego hasta LECTURA_MAPA_ANTES_ anteriores (las más nuevas). Las páginas se cuentan con el MISMO reparto que dibuja
+   (krPaginas_ de kindlerevista.js, que no depende del tamaño de la imagen), así «t2k3» es «t2p<inicio>» y el Kindle no
+   baja dos veces la misma página. Caché de 6 h por versión (una edición guardada no cambia). Nada de esto lleva
+   direcciones: las fotos se nombran por [tema, pieza] y el Worker las baja (lecturaFotoUrl_). */
+var LECTURA_MAPA_ANTES_ = 8, LECTURA_MAPA_V_ = 1;   // V_: súbelo si cambia el reparto de páginas (krPaginas_)
+/* Una edición en el mapa: sus temas (páginas, inicio de cada pieza y, si completos, las páginas del texto completo). */
+function lecturaMapaEdicion_(p, d, idx, completos) {
+  var ed = kmLecturaEdicion_(d, idx), fotos = [];
+  var temas = ed.temas.map(function (t, i) {
+    var piezas = t.piezas.map(function (q, j) { var o = kmLecturaPieza_(q, i, j); if (o.fw) fotos.push([i, j]); return o; });
+    if (!piezas.length) return [0, []];
+    var pags = krPaginas_(p, { tema: { i: i, nombre: t.nombre, piezas: piezas }, ed: ed, pre: '' });
+    var x = [pags.length, piezas.map(function (q) { for (var k = 0; k < pags.length; k++) if (pags[k].j === q.p) return k; return 0; })];
+    if (completos) x.push(piezas.map(function (q, j) {
+      if (!q.completo) return 0;
+      var tx = ''; try { tx = lecturaTextoDe_(d, i, j); } catch (e) { tx = ''; }
+      var pz = Object.assign({}, q, { texto: kmLecturaParrafos_(tx) });
+      return krPaginas_(p, { tema: { nombre: t.nombre, piezas: [pz] }, ed: ed, pre: '', completo: true, volver: ['Volver', 'temas'] }).length;
+    }));
+    return x;
+  });
+  return { n: ed.n, v: ed.version, temas: temas, fotos: fotos };
+}
+function lecturaMapa_() {
+  var d = lecturaDoc_();
+  if (!d || !Array.isArray(d.temas) || !/^\d{14}$/.test(String(d.version))) return { ok: true, version: '' };
+  var idx = []; try { idx = lecturaIndice_() || []; } catch (e) { idx = []; }
+  var act = kmLecturaEdicion_(d, idx), otras = idx.filter(function (e) { return e.version !== act.version; });
+  var clave = 'lectura_mapa_' + LECTURA_MAPA_V_ + '_' + act.version + '_' + otras.length, cache = null;
+  try { cache = CacheService.getScriptCache(); var c = cache.get(clave); if (c) return JSON.parse(c); } catch (e) {}
+  var p = ktPincel_({ w: KT_W_, h: KT_H_ }), eds = [lecturaMapaEdicion_(p, d, idx, true)];
+  otras.filter(function (e) { return Number(e.n) < act.n; }).slice(0, LECTURA_MAPA_ANTES_).forEach(function (e) {
+    var d2 = null; try { d2 = lecturaEdicion_(e.version); } catch (x) { d2 = null; }
+    if (d2 && Array.isArray(d2.temas)) eds.push(lecturaMapaEdicion_(p, d2, idx, false));
+  });
+  var o = { ok: true, version: act.version, n: act.n, archivo: Math.max(1, Math.ceil(otras.length / KR_ARCHIVO_POR_)), ediciones: eds };
+  try { var t = JSON.stringify(o); if (cache && t.length < 95000) cache.put(clave, t, 21600); } catch (e) {}
+  return o;
+}
+/* Cuánto pesa guardar la Lectura (robot «lectura_mapa», solo lee): páginas y fotos de esta semana y de las anteriores. */
+function lecturaMapaResumen_(m) {
+  var cuenta = function (e, completos) { var n = 1; (e.temas || []).forEach(function (t) { n += t[0] || 0; if (completos) (t[2] || []).forEach(function (c) { n += c; }); }); return n; };
+  var eds = m.ediciones || [];
+  return { ok: true, version: m.version || '', n: m.n || 0, semana: eds[0] ? { paginas: cuenta(eds[0], true) + (m.archivo || 0), fotos: eds[0].fotos.length } : null,
+    anteriores: eds.slice(1).map(function (e) { return { n: e.n, paginas: cuenta(e, false), fotos: e.fotos.length }; }) };
+}
+
 /* ── Robot (dsBotApi_) ── */
 function lecturaRobot_(b) {
   switch (b.action) {
@@ -1142,6 +1196,7 @@ function lecturaRobot_(b) {
     case 'lectura_tema': return lecturaTema_(b);
     case 'lectura_instalar': return lecturaInstalar();
     case 'lectura_archivo': return { ok: true, ediciones: lecturaIndice_().map(function (e) { return { n: e.n, version: e.version, semana: e.semana, piezas: e.piezas, titulares: e.titulares, con_foto: !!e.portada }; }) };   // solo lee
+    case 'lectura_mapa': return lecturaMapaResumen_(lecturaMapa_());   // solo lee: cuántas páginas y fotos guarda el Kindle
     case 'lectura_buscar': { var rb = lecturaBuscar_(b.q || b.texto || ''); return { ok: true, palabras: rb.palabras, ediciones: rb.ediciones, total: rb.total, resultados: rb.resultados.slice(0, 30) }; }   // solo lee
   }
   return { ok: false, error: 'accion' };

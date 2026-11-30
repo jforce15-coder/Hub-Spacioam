@@ -97,7 +97,7 @@ function kindlePantallaPost_(e) {
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 function kpCampos_(cuerpo) {
-  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo'];
+  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs'];
   String(cuerpo || '').split('&').forEach(function (par) {
     var i = par.indexOf('='), k = i < 0 ? par : par.slice(0, i), v = i < 0 ? '' : par.slice(i + 1);
     try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return; }
@@ -128,9 +128,11 @@ function kpResponder_(c) {
   if (c.op === 'accion') return kxAccion_(d, c);   // los botones de Casa y Música desde KOReader (kindleacciones.js)
   if (c.op === 'lectura') return lecturaParaKindle_(/^\d{14}$/.test(String(c.tengo || '')) ? String(c.tengo) : '');   // el EPUB de la Lectura para KOReader (lectura.js; Worker GET /lectura.epub)
   if (c.op === 'lectura_foto') return lecturaFotoUrl_(String(c.tengo || ''), String(c.t || ''), String(c.i || ''));   // Ronda 8: la dirección de una foto de una edición guardada (Worker GET /lectura/foto/…)
+  if (c.op === 'lectura_mapa') return lecturaMapa_();   // Ronda 9: todo lo que el Kindle guarda para leer sin internet (lectura.js; Worker GET /lectura/mapa)
   var w = Math.round(Number(c.ancho) || 758), h = Math.round(Number(c.alto) || 1024);
   if (!(w >= 300 && w <= 2000 && h >= 400 && h <= 2800)) { w = 758; h = 1024; }
   if (c.op === 'arte') return kpArte_(w, h);
+  if (c.op === 'lectura_lote') return kpLecturaLote_(d, String(c.navs || ''), w, h, bat, carga);   // Ronda 9: varias páginas de la Lectura en un solo pedido (Worker GET /lectura/lote)
   var vista = KP_VISTAS_.indexOf(String(c.vista || '')) >= 0 ? String(c.vista) : '', dib = vista || modo;
   var base = { ok: true, modo: KP_MODO_KINDLE_[modo] || modo, nombre: KP_MODO_NOMBRE_[modo], renovar: KP_RENOVAR_, rotar: kpRotar_() };
   if (vista) base.vista = vista;
@@ -139,25 +141,48 @@ function kpResponder_(c) {
   if (hz) { var a = Math.max(w, h), b = Math.min(w, h); w = a; h = b; }
   /* Las pantallas del menú y, sin girar (KOReader), el Inicio (Ronda 8 · Inicio C): cada vez, sin caché, con sus zonas
      (Sonando cambia con un toque de ⏯ o ⏭ y el Kindle lo vuelve a pedir enseguida). */
-  if ((KP_MENU_.indexOf(dib) >= 0 && vista) || (hz && dib === 'tablero' && c.op !== 'boleto')) {
-    var nav = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/.test(String(c.nav || '')) ? String(c.nav) : '';   // Casa: pestaña, vista, página o abrir los colores de una luz (no manda nada a la casa)
-    var lzm = kpDibujar_(dib, w, h, Date.now(), { bateria: bat, cargando: carga, horizontal: hz, casa: hz && dib === 'casa' && kxDeJuan_(d) ? { huella: d.huella, nav: nav } : null,
-      lectura: dib === 'lectura' ? { nav: lecturaNavOk_(String(c.nav || '')) ? String(c.nav || '') : '' } : null });   // Lectura: índice, tema y página, archivo o búsqueda (no manda nada; lectura.js)
-    base.png = kpBase64_(kpPng_(lzm)); base.actualizado = kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())); base.ancho = w; base.alto = h; base.horizontal = hz;
-    if (hz) {
-      base.zonas = [ktZonasMenu_(w, h), kmZonas_(lzm)].filter(Boolean).join(';');
-      if (lzm.casa_ids && lzm.casa_ids.length) { base.boleto = kxCasaBoleto_(d, lzm.casa_ids, lzm.casa_firmas); base.firmas = (lzm.casa_firmas || []).join(','); }
-      if (lzm.lectura_version) base.lectura = lzm.lectura_version;   // el Kindle baja el EPUB nuevo si no lo tiene (tablero_lectura.lua)
-      if (lzm.lectura_fotos) base.fotos = lzm.lectura_fotos;   // Ronda 8: los huecos de las fotos («versión.tema.pieza:x,y,w,h;…»; kindlerevista.js)
-      if (lzm.casa_visibles && typeof casaDispRevisarToca_ === 'function' && kxDeJuan_(d) && casaDispRevisarToca_(lzm.casa_visibles)) base.revisar = true;   // el Kindle pide corregir el estado (casadispositivos.js)
-    }
-    return base;
-  }
+  if ((KP_MENU_.indexOf(dib) >= 0 && vista) || (hz && dib === 'tablero' && c.op !== 'boleto')) return kpMenuVista_(d, dib, w, h, hz, bat, carga, String(c.nav || ''), base);
   var img = kpImagen_(dib, w, h, { bateria: bat, cargando: carga, horizontal: hz });
   base.actualizado = img.actualizado; base.ancho = w; base.alto = h; base.horizontal = hz;
   if (hz && dib === 'tablero') base.zonas = ktZonasMenu_(w, h);
   if (c.op === 'boleto') { base.boleto = kpDejarBoleto_(img.png); base.png = null; } else base.png = img.png;
   return base;
+}
+/* Una pantalla del menú (o el Inicio sin girar): cada vez, sin caché, con sus zonas (Sonando cambia con un toque de ⏯ o
+   ⏭ y el Kindle lo vuelve a pedir enseguida). Deja en base el png, las zonas y lo de cada pantalla (boleto de Casa,
+   versión y fotos de la Lectura). nav: Casa (pestaña, vista, página o los colores de una luz; no manda nada a la casa) o
+   Lectura (índice, tema y página, archivo o búsqueda; no manda nada; lectura.js). */
+function kpMenuVista_(d, dib, w, h, hz, bat, carga, nav, base) {
+  var navCasa = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/.test(nav) ? nav : '';
+  var lzm = kpDibujar_(dib, w, h, Date.now(), { bateria: bat, cargando: carga, horizontal: hz, casa: hz && dib === 'casa' && kxDeJuan_(d) ? { huella: d.huella, nav: navCasa } : null,
+    lectura: dib === 'lectura' ? { nav: lecturaNavOk_(nav) ? nav : '' } : null });
+  base.png = kpBase64_(kpPng_(lzm)); base.actualizado = kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())); base.ancho = w; base.alto = h; base.horizontal = hz;
+  if (hz) {
+    base.zonas = [ktZonasMenu_(w, h), kmZonas_(lzm)].filter(Boolean).join(';');
+    if (lzm.casa_ids && lzm.casa_ids.length) { base.boleto = kxCasaBoleto_(d, lzm.casa_ids, lzm.casa_firmas); base.firmas = (lzm.casa_firmas || []).join(','); }
+    if (lzm.lectura_version) base.lectura = lzm.lectura_version;   // el Kindle baja el EPUB nuevo si no lo tiene (tablero_lectura.lua)
+    if (lzm.lectura_fotos) base.fotos = lzm.lectura_fotos;   // Ronda 8: los huecos de las fotos («versión.tema.pieza:x,y,w,h;…»; kindlerevista.js)
+    if (lzm.casa_visibles && typeof casaDispRevisarToca_ === 'function' && kxDeJuan_(d) && casaDispRevisarToca_(lzm.casa_visibles)) base.revisar = true;   // el Kindle pide corregir el estado (casadispositivos.js)
+  }
+  return base;
+}
+/* Ronda 9 · Lectura sin internet: varias páginas de la Lectura en UN pedido (lo que el Kindle guarda en segundo plano;
+   Worker GET /lectura/lote). Cada pedido al Hub arranca el proyecto entero, lee la llave, la edición y el archivo: de a
+   KP_LOTE_MAX_ páginas se paga eso una vez por lote y no por página. navs: «t0p0,t0p1,…» («-» = el índice); nunca una
+   búsqueda (q…). Se corta a los KP_LOTE_SEG_ s (con al menos una página): lo que falte, el Kindle lo pide después. */
+var KP_LOTE_MAX_ = 6, KP_LOTE_SEG_ = 20;
+function kpLecturaLote_(d, navs, w, h, bat, carga) {
+  var l = [];
+  navs.split(',').slice(0, KP_LOTE_MAX_).forEach(function (n) { n = n === '-' ? '' : n; if ((n === '' || lecturaNavOk_(n)) && n.charAt(0) !== 'q' && l.indexOf(n) < 0) l.push(n); });
+  if (!l.length) return { ok: false, estado: 400, error: 'Faltan las páginas de la Lectura.' };
+  var a = Math.max(w, h), b = Math.min(w, h), t0 = Date.now(), out = [], version = '';
+  for (var i = 0; i < l.length; i++) {
+    if (out.length && Date.now() - t0 > KP_LOTE_SEG_ * 1000) break;
+    var r = kpMenuVista_(d, 'lectura', a, b, true, bat, carga, l[i], {});
+    if (r.lectura) version = r.lectura;
+    out.push({ nav: l[i], png: r.png, zonas: r.zonas || '', fotos: r.fotos || '' });
+  }
+  return { ok: true, lectura: version, ancho: a, alto: b, paginas: out };
 }
 /* Los minutos de tablero y de arte mientras carga: KP_ROTAR_, o KINDLE_TABLERO_ROTAR { tablero, arte } (1 a 120). */
 function kpRotar_() {

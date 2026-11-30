@@ -506,7 +506,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   for (const v of Object.keys(ESPERA)) {
     const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));
     const ids = String(r.zonas || '').split(';').map(z => z.split(':')[0]);
-    ok(r.ok && r.horizontal && pg && pg.ancho === 1024 && pg.alto === 758 && ZON.test(r.zonas) && ids.slice(0, 10).join() === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes' && (EXTRA[v] || []).every(x => ids.includes(x)) && ids.length === 10 + (EXTRA[v] || []).length + (v === 'lectura' ? 1 : 0),   // Lectura: más la nota destacada (t<n>k<m>)
+    ok(r.ok && r.horizontal && pg && pg.ancho === 1024 && pg.alto === 758 && ZON.test(r.zonas) && ids.slice(0, 10).join() === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes' && (EXTRA[v] || []).every(x => ids.includes(x)) && ids.length === 10 + (EXTRA[v] || []).length + (v === 'lectura' ? 2 : 0),   // Lectura: más la nota destacada (t<n>k<m>) y el hueco del aviso «guardada» (Ronda 9)
       `9 · ${v}: horizontal 1024 × 758, con el menú y sus zonas (${ids.slice(10).join(', ') || 'sin botones'})`);
     const tx = c.run('kpDibujar_(V_, 1024, 758, Date.now(), { horizontal: true })', { V_: v }).textos, falta = ESPERA[v].filter(e => !tx.some(t => t.indexOf(e) >= 0));
     ok(!falta.length && tx.includes(({ spacio: 'Spacio', casa: 'Casa', musica: 'Música', lectura: 'Lectura', familia: 'Familia', ciudades: 'Ciudades' })[v]), `9 · ${v}: dice lo que tiene que decir` + (falta.length ? ': falta ' + falta.join(', ') : ''));
@@ -539,7 +539,9 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     const dest = r0.ids.find(id => /^t\d+k\d+$/.test(id));
     ok(r0.r.lectura === '20261128060000' && !r0.ids.includes('t2') && r0.ids.includes('abrir') && r0.ids.includes('a0') && dest && !chicas(r0.r).length,
       '9 · Lectura (índice C): un renglón por tema con piezas (t0, t1; el vacío no), la nota destacada (' + dest + '), «Abrir en KOReader» y «Todas y buscar» (a0), todas de 90 px o más' + (chicas(r0.r).length ? ': ' + chicas(r0.r)[0] : ''));
-    const ab = zonasDe(r0.r).find(z => z.id === 'abrir');
+    const ab = zonasDe(r0.r).find(z => z.id === 'abrir'), zg = zonasDe(r0.r).find(z => z.id === 'guardada'), finTitulo = 128 + c.run('ktPincel_(kpLienzo_(1024, 758, 255)).w("LECTURA", "serif", 76)');
+    ok(zg && zg.h >= 90 && zg.w >= 160 && zg.x > finTitulo && zg.x + zg.w < ab.x && zg.y < 30 && !r0.tx.some(t => /Guardada|Bajando/.test(t)),
+      '9 · Ronda 9: el índice deja libre la zona «guardada» (a la derecha de «LECTURA», antes de «Abrir en KOReader», de 90 px de alto) y no dibuja nada en ella: ahí el Kindle escribe «Guardada para leer sin internet» o «Bajando…»');
     ok(r0.tx.includes('Abrir en KOReader') && !r0.tx.includes('Abrir el libro') && ab && ab.h >= 90 && ab.w <= 260, '9 · «Abrir en KOReader» es un enlace chico (texto de 15) pero su zona mide 90 px de alto');
     const fd = r0.fotos.find(f => f.k.startsWith('20261128060000.'));
     ok(FOTOS_OK.test(r0.r.fotos) && fd && fd.w === 540 && fd.h === 260 && 't' + fd.k.split('.')[1] + 'k' + fd.k.split('.')[2] === dest, '9 · la destacada lleva su foto: el Hub deja el hueco y lo dice en X-Lectura-Fotos («versión.tema.pieza:x,y,w,h»)');
@@ -639,6 +641,28 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
       '9 · op «lectura_foto»: la dirección de la foto solo de una pieza guardada que la tiene (también de una edición anterior), solo con una llave viva');
     const kr = sinComentarios(leer(path.join(DIR, 'kindlerevista.js')));
     ok(!['SpreadsheetApp', 'CalendarApp', 'PropertiesService', 'CacheService', 'DriveApp', 'uf_(', 'ufAll_(', 'lecturaDoc_', 'lecturaIndice_', 'lecturaBuscar_'].some(x => kr.indexOf(x) >= 0), '9 · kindlerevista.js no lee nada: dibuja lo que arma kmLectura_');
+    /* Ronda 9 · Lectura sin internet: el mapa (todo lo que el Kindle guarda) y el lote (varias páginas en un pedido) */
+    const ma = post(c, { llave: L, op: 'lectura_mapa' }), e0 = (ma.ediciones || [])[0] || { temas: [] }, e1 = (ma.ediciones || [])[1] || { temas: [] };
+    const t0 = e0.temas[0] || [], t2 = e0.temas[2] || [];
+    ok(ma.ok && ma.version === '20261128060000' && ma.n === 48 && ma.archivo === 2 && ma.ediciones.length === 2 && e0.n === 48 && e0.v === ma.version && e1.n === 47 && e1.v === IDX[1].version,
+      '9 · op «lectura_mapa»: la versión de esta semana, el número, las páginas del archivo (5 anteriores → 2) y las ediciones que hay (esta y la 47; las que no se pueden leer no entran)');
+    ok(t0[0] === tot && t0[1].length === 5 && t0[1][0] === 0 && t0[2][0] === totK && t0[2][2] === 0 && t2[0] === 0 && !e1.temas[0][2] && JSON.stringify(e0.fotos) === '[[0,0],[0,1],[0,3],[0,4]]' && JSON.stringify(e1.fotos) === '[[0,0]]',
+      '9 · el mapa cuenta las páginas con el mismo reparto que dibuja: tema 0 = ' + tot + ' páginas, el texto completo de la pieza 0 = ' + totK + ' (la 2 no tiene), un tema vacío 0; las fotos por [tema, pieza]; en la anterior sin textos completos');
+    const pgK1 = ver('t0p' + t0[1][1]), pgK3 = ver('t0p' + t0[1][3]);
+    ok(pgK1.r.png === b.r.png && pgK3.r.png === cu.r.png && t0[1].every((x, k) => k === 0 || x > t0[1][k - 1]) && t0[1][4] < tot,
+      '9 · «t0k1» es la misma imagen que «t0p' + t0[1][1] + '» (el mapa dice dónde empieza cada pieza): el Kindle no la guarda dos veces');
+    const ultK = ver('t0k0c' + (t0[2][0] - 1)), ultT = ver('t0p' + (tot - 1));
+    ok(ultK.tx.includes('Fin del artículo') && ultT.tx.includes('Siguiente tema') && ver('t1p' + ((e0.temas[1] || [])[0] - 1)).tx.includes('Fin de la Lectura'), '9 · la última página que dice el mapa es la última de verdad (texto completo, tema y la Lectura)');
+    const nMapa = Object.keys(c.cache).filter(k => /^lectura_mapa_/.test(k)).length, ma2 = post(c, { llave: L, op: 'lectura_mapa' });
+    ok(nMapa === 1 && JSON.stringify(ma2) === JSON.stringify(ma) && !post(c, { llave: LLAVE_MALA, op: 'lectura_mapa' }).ok, '9 · el mapa queda en la caché (6 h, por versión) y solo lo pide una llave viva');
+    ok(!/https?:|foto"|@/.test(JSON.stringify(ma)), '9 · el mapa no lleva direcciones de fotos ni nada de afuera: solo números');
+    const tIni = Date.now(), unoPorUno = ['t0p0', 't0p1', 't0p2', 't0k0c0', 't0k0c1', 'e47t0'].map(n => post(c, { llave: L, vista: 'lectura', girar: '0', nav: n })), tUno = Date.now() - tIni;
+    const tIni2 = Date.now(), lo = post(c, { llave: L, op: 'lectura_lote', navs: 't0p0,t0p1,t0p2,t0k0c0,t0k0c1,e47t0', ancho: 758, alto: 1024 }), tLote = Date.now() - tIni2;
+    ok(lo.ok && lo.lectura === '20261128060000' && lo.ancho === 1024 && lo.alto === 758 && lo.paginas.length === 6 && lo.paginas.every((x, k) => x.png === unoPorUno[k].png && x.zonas === unoPorUno[k].zonas && (x.fotos || '') === (unoPorUno[k].fotos || '')),
+      '9 · op «lectura_lote»: 6 páginas en un pedido, cada una igual (imagen, zonas y fotos) a la que da el pedido de una (en esta máquina: ' + Math.round(tUno / 6) + ' ms por página una a una, ' + Math.round(tLote / 6) + ' ms en lote)');
+    const lo2 = post(c, { llave: L, op: 'lectura_lote', navs: '-,q0_renta,../x,t0p0,-,t0p1,t0p2,t0p3,t0p4,t0p5' }), lo3 = post(c, { llave: L, op: 'lectura_lote', navs: 'q0_renta' }), lo4 = post(c, { llave: LLAVE_MALA, op: 'lectura_lote', navs: 't0p0' });
+    ok(lo2.paginas.map(x => x.nav).join() === ',t0p0,t0p1' && lo2.paginas[0].zonas.includes('guardada:') && !lo3.ok && lo3.estado === 400 && lo4.estado === 401,
+      '9 · el lote: «-» es el índice, se miran las 6 primeras y van sin búsquedas, repetidas ni lo mal formado; solo con una llave viva');
     c.lecturaIndice_ = orig.i; c.lecturaBusqueda_ = orig.b; c.lecturaEdicion_ = orig.e;
   }
   /* Casa por dispositivo (Ronda 6 · Casa C): el boleto, las zonas y lo que se manda */

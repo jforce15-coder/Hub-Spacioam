@@ -202,6 +202,9 @@ async function probar(browser, base, pag, bot) {
   const url = (VIVO ? 'https://hub.spacioam.com/' : base) + pag;
   try { await page.goto(url, { waitUntil: 'load', timeout: 25000 }); } catch (e) { anota('grave', 'La página no carga', e.message); await ctx.close(); return hallazgos; }
   await page.waitForTimeout(1500);
+  /* La dirección donde quedó la página: en vivo, Cloudflare manda /alma/casa.html a /alma/casa. Si se comparaba con la
+     pedida, el bot creía que se había ido, daba «atrás» y quedaba en una pestaña vacía (falsas «Pantalla en blanco»). */
+  const aqui = page.url().split('#')[0];
   const foto = async (que) => { try { const f = bot.id + '-' + pag.replace(/[\/.]/g, '_') + '-' + que + '.png'; await page.screenshot({ path: path.join(SALIDA, f) }); return f; } catch (e) { return ''; } };
   const mirar = async (momento) => {
     /* lo tapado solo se mira al abrir: después de tocar, un panel o una hoja abierta tapa el fondo a propósito */
@@ -235,7 +238,10 @@ async function probar(browser, base, pag, bot) {
       if (bot.estilo === 'apurado') { await t.click({ timeout: 1200, clickCount: 2 }); await t.click({ timeout: 800, clickCount: 3 }).catch(() => {}); }
       else await t.click({ timeout: 1500 });
       await page.waitForTimeout(bot.estilo === 'apurado' ? 60 : 250);
-      if (!page.url().startsWith(url.split('#')[0])) { await page.goBack({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400); }
+      if (!page.url().startsWith(aqui)) {
+        await page.goBack({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
+        if (!page.url().startsWith(aqui)) { await page.goto(aqui, { waitUntil: 'load', timeout: 25000 }).catch(() => {}); await page.waitForTimeout(400); }
+      }
     } catch (e) {}
   }
   await page.waitForTimeout(bot.estilo === 'servidor_falla' ? 7000 : 800);

@@ -251,6 +251,8 @@
      centrado en él (ESTANDARES: los botones miden al menos 44 px). Los % de top/bottom son de su alto y los de left/right de su ancho. */
   .sa-toque, .alma-volver, .alma-mas, .alma-mbar [role="tab"], .alma-tg-desk [role="tab"]{ position:relative; }
   .sa-toque::after, .alma-volver::after, .alma-mas::after, .alma-mbar [role="tab"]::after, .alma-tg-desk [role="tab"]::after{ content:""; position:absolute; top:min(0px, calc(50% - 22px)); bottom:min(0px, calc(50% - 22px)); left:min(0px, calc(50% - 22px)); right:min(0px, calc(50% - 22px)); }
+  /* iPhone SE (375 px): «Requiere atención», su número y la flecha caben sin «…» (ronda del Hub, 30-nov-2026). */
+  @media (max-width:389px){ .alma-mbar [role="tab"]{ gap:3px !important; padding:0 2px !important; letter-spacing:0 !important; } }
   .alma-scroll, [data-alma-chat], [data-alma-scroll] { scrollbar-width:thin; scrollbar-color:rgba(62,63,63,.18) transparent; }
   [data-alma-chat] { scroll-padding-bottom:16px; }
   [data-composer]:focus-within { border-color:#222222 !important; }
@@ -6165,6 +6167,16 @@ class Component extends DCLogic {
       .then(function (j) { try { if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); } catch (e) {} return j; })
       .catch(function () { return { ok: false, error: "red" }; });
   }
+  /* Un error del Apps Script dicho en simple: los códigos («red», «timeout», «HTTP 500») nunca se muestran tal cual. */
+  errorTexto(e, siNo) {
+    var x = String(e || "").trim();
+    if (!x) return siNo || "No se pudo. Intenta de nuevo.";
+    if (x === "red") return "Sin conexión. Revisa el internet e intenta de nuevo.";
+    if (x === "timeout") return "ALMA tardó demasiado en responder. Intenta de nuevo.";
+    if (x === "no_url") return "Falta conectar ALMA (Apps Script) en este dispositivo.";
+    if (/^HTTP \d+$/.test(x) || /^respuesta inválida/.test(x)) return (siNo || "No se pudo.") + " El servidor de ALMA no respondió bien; intenta de nuevo en un momento.";
+    return x;
+  }
   /* Cualquier otra acción del Apps Script con la sesión (el calendario de propiedades), sin tocar alma-client.js. */
   hubApi(action, b) {
     var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;
@@ -9491,7 +9503,7 @@ class Component extends DCLogic {
         /* Al abrir: trae el review que Hospitable tiene programado y, si aún no hay texto nuestro, ALMA lo redacta solo. */
         if (k && window.ALMA && ALMA.hasApi() && !(self._rvhIni || (self._rvhIni = {}))[k]) {
           self._rvhIni[k] = 1;
-          if (ALMA.guestReview) ALMA.guestReview(k).then(function (r) { put({ hosp: r && r.ok ? r : { error: (r && r.error) || "No se pudo leer Hospitable." } }); }).catch(function () { put({ hosp: { error: "Sin conexión con ALMA." } }); });
+          if (ALMA.guestReview) ALMA.guestReview(k).then(function (r) { put({ hosp: r && r.ok ? r : { error: self.errorTexto(r && r.error, "No se pudo leer Hospitable.") } }); }).catch(function () { put({ hosp: { error: "Sin conexión con ALMA." } }); });
           if (!S.texto) setTimeout(function () { redactar(); }, 0);
         }
         var publicar = function (delay) {
@@ -9500,13 +9512,13 @@ class Component extends DCLogic {
           put({ enviando: delay ? "delay" : "ya", error: "" });
           ALMA.enviarReview(k, S.texto, rec, "", delay).then(function (r) {
             if (r && r.ok) { put({ enviando: "", enviado: delay ? "delay" : "ya", enviadoTs: Date.now(), avisoTexto: r.textoAplicado === false ? "Hospitable publicó, pero con su propio texto. Revísalo en Hospitable." : "" }, true); self.aviso(delay ? "Review programado al final del periodo" : "Review publicado"); }
-            else put({ enviando: "", error: (r && r.error) || "No se pudo publicar." });
+            else put({ enviando: "", error: self.errorTexto(r && r.error, "No se pudo publicar.") });
           }).catch(function () { put({ enviando: "", error: "Sin conexión con ALMA." }); });
         };
         var redactar = function () {
           if (S.cargando) return; if (!(window.ALMA && ALMA.hasApi() && ALMA.reviewHuesped)) { put({ error: "Conecta ALMA (Apps Script) para redactar." }); return; }
           put({ cargando: true, error: "" });
-          ALMA.reviewHuesped(k, rec, S.contexto || "").then(function (r) { if (r && r.ok && r.texto) put({ cargando: false, texto: r.texto, rec: rec }, true); else put({ cargando: false, error: (r && r.error) || "No se pudo redactar." }); }).catch(function () { put({ cargando: false, error: "Sin conexión con ALMA." }); });
+          ALMA.reviewHuesped(k, rec, S.contexto || "").then(function (r) { if (r && r.ok && r.texto) put({ cargando: false, texto: r.texto, rec: rec }, true); else put({ cargando: false, error: self.errorTexto(r && r.error, "No se pudo redactar.") }); }).catch(function () { put({ cargando: false, error: "Sin conexión con ALMA." }); });
         };
         return {
           rvhAbierta: !!k, rvhCerrar: function () { self.setState({ rvhK: null }); }, rvhFondo: function (e) { if (e.target === e.currentTarget) self.setState({ rvhK: null }); },

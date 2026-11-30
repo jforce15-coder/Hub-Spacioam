@@ -5675,15 +5675,20 @@ function adminPorEmail_(email) { email = String(email || '').trim().toLowerCase(
 function opFilas_(email, n) {
   const sh = hojaOp_(), last = sh.getLastRow(); if (last < 2) return [];
   const tope = Math.max(2, last - 2999);
+  /* Primero se filtra por persona y solo entonces se convierten acciones y ui (guardia 30-nov-2026: antes se convertían
+     las filas de todos y se tiraban después). Mismo resultado. */
   const leer = (desde, hasta) => sh.getRange(desde, 1, hasta - desde + 1, OP_CAB_.length).getValues()
+    .filter(r => !email || String(r[1]) === email)
     .map(r => ({ ts: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), usuario: String(r[1]), nombre: String(r[2]), de: String(r[3]), canal: String(r[4]), texto: String(r[5]),
-      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || ''), ui: r[12] ? uiParse_(String(r[12])) : null }))
-    .filter(m => !email || m.usuario === email);
+      acciones: (() => { try { return r[6] ? JSON.parse(r[6]) : []; } catch (e) { return []; } })(), id: String(r[7]), esfera: String(r[8] || ''), subcategoria: String(r[9] || ''), tarjeta: String(r[10] || ''), tema: String(r[11] || ''), ui: r[12] ? uiParse_(String(r[12])) : null }));
   /* Pocas filas (la secretaria pide 20 por turno; el chat, 60): primero solo la cola de la hoja y, si ahí no alcanzan, el
      resto hasta las 3000. Mismo resultado, sin leer 3000 filas con textos de hasta 4000 caracteres en cada llamada (#498 T1). */
   if (n && n <= 120) {
     const desde0 = Math.max(tope, last - Math.max(300, n * 10) + 1), cola = leer(desde0, last);
     if (cola.length >= n || desde0 === tope) return cola.slice(-n);
+    /* En un turno de voz con plazo, si la cola ya trae lo que usa el agente (VR_FILAS_VOZ_), sin la lectura honda (vozlocaltope.js). */
+    if (typeof vrTurnoVoz_ === 'function' && vrTurnoVoz_() && cola.length >= Math.min(n, VR_FILAS_VOZ_)) return cola.slice(-n);
+    if (typeof AG_MS_ !== 'undefined' && AG_MS_) AG_MS_.filas_hondo = 1;
     return leer(tope, desde0 - 1).concat(cola).slice(-n);
   }
   return leer(tope, last).slice(-(n || 3000));

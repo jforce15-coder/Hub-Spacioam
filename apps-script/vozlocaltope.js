@@ -31,7 +31,19 @@
         Juan dio su sí o su orden: envioFreno_ vacío), el turno pasa a segundo plano antes de enviarlo (vrEnvioAlFondo_)
         y Alma dice CALLE_ENVIANDO_ («Lo estoy enviando; te aviso cuando salga»): nunca «enviado» antes de tiempo. El
         segundo plano lo envía con el mismo juez (las palabras de Juan se guardan al cortar) y avisa si salió o no.
+   PARTE 3 (30-nov-2026, ronda de guardia de 15:24-15:35 UTC): turnos de 13-33 s; buscar_reservas 2-3 veces por turno
+   (6,2 / 4,3 / 3,2 s), br.hoja 12-13 s con br_tope, y la prep llegó a 8 s (filas 5,4 s). Lo que se hizo (solo en voz):
+     7. LA COPIA DE RESERVAS, COMPRIMIDA (gzip + base64, trozos de VR_RES_TROZO_): con todas las columnas no cabía en los 30
+        trozos y no se guardaba nunca; si aún no cabe, voz_traza dice res_grande.
+     8. UNA BÚSQUEDA, UNA VEZ POR TURNO (vozlectura.js): las palabras de cada fila se normalizan una vez (vozBqPalabras_),
+        la misma búsqueda de reservas se reusa (vozBusqueda_; buscar_reservas y enviar_a_huesped la comparten) y la misma
+        llamada a buscar_reservas devuelve el resultado de hace un momento (vozBrRepetida_). bqBuscar_ (buscar.js) normaliza
+        la búsqueda una sola vez y guarda el sonido de cada palabra. voz_traza: br_n, br_memo y br.leer.
+     9. EL HISTORIAL DEL CHAT SIN LA LECTURA HONDA (opFilas_, Código.js): en voz, si la cola de la hoja ya trae VR_FILAS_VOZ_
+        filas de la persona, no se leen las 3000 de atrás (voz_traza filas_hondo cuando sí). Y las filas de otras personas
+        ya no se convierten (acciones y ui) antes de filtrarlas, en ningún canal.
    Check con dobles: .github/voz-local-tope.js. */
+var VR_FILAS_VOZ_ = 24;             // el agente usa las últimas 24 filas de las 6 h (agente.js): con eso, sin la lectura honda
 var VR_BR_TOPE_MS_ = 3500;          // buscar_reservas en voz: lo en vivo corre solo hasta aquí (ms desde que empezó la búsqueda)
 var VR_BR_VIVOS_ = 3;               // y para las primeras 3 reservas (fuera de la voz, 5)
 var VR_HILO_MARGEN_MS_ = 60000;     // la copia de respaldo vale si su último mensaje está a menos de esto de lo último que vio la bandeja
@@ -41,7 +53,7 @@ var VR_RES_DIAS_ = 120;             // la copia de Reservas: filas con salida de
 var VR_RES_FRESCA_S_ = 1800;        // la copia vale 30 min
 var VR_RES_REFRESCO_S_ = 600;       // la pasada la renueva cada 10 min
 var VR_RES_USO_S_ = 21600;          // mientras la voz la usó en las últimas 6 h (lo más que guarda la caché)
-var VR_RES_TROZO_ = 30000, VR_RES_TROZOS_MAX_ = 30;   // trozos de la caché (100 KB por llave; holgura para tildes)        // la cola cabe en una Propiedad (9 KB): 20 turnos de voz de hasta 300 letras
+var VR_RES_TROZO_ = 90000, VR_RES_TROZOS_MAX_ = 30;   // trozos de la caché (100 KB por llave; la copia va en base64: solo letras ASCII)        // la cola cabe en una Propiedad (9 KB): 20 turnos de voz de hasta 300 letras
 
 /* ¿Es un turno de voz con plazo (la secretaria de la voz local, el Modo calle o la llamada)? */
 function vrTurnoVoz_() { return typeof AG_MS_ !== 'undefined' && !!AG_MS_ && typeof AGENTE_PLAZO_ !== 'undefined' && !!AGENTE_PLAZO_; }
@@ -135,11 +147,12 @@ var VR_RES_FECHA_ = '\u0000D';      // marca de una fecha en la copia (vuelve a 
 /* La copia (filas como las de leerTabla_) o null si no hay o pasó de VR_RES_FRESCA_S_. */
 function vrReservasCopia_() {
   try {
-    var c = CacheService.getScriptCache(), cab = c.get('vr_res_n'), m = cab && /^(\d+):(\d+)$/.exec(cab);
+    var c = CacheService.getScriptCache(), cab = c.get('vr_res_n'), m = cab && /^(\d+):(\d+)(:z)?$/.exec(cab);
     if (!m || Date.now() - Number(m[2]) > VR_RES_FRESCA_S_ * 1000) return null;
     var ks = []; for (var i = 0; i < Number(m[1]); i++) ks.push('vr_res_p' + i);
     var v = c.getAll ? c.getAll(ks) || {} : {}, s = '';
     for (var j = 0; j < ks.length; j++) { var p = v[ks[j]] != null ? v[ks[j]] : c.get(ks[j]); if (p == null) return null; s += p; }
+    if (m[3]) s = Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(s), 'application/x-gzip')).getDataAsString('UTF-8');   // comprimida (parte 3)
     var t = JSON.parse(s), h = t.h || [];
     return (t.f || []).map(function (r) {
       var o = {}; h.forEach(function (k, x) { var val = r[x]; o[k] = typeof val === 'string' && val.indexOf(VR_RES_FECHA_) === 0 ? new Date(Number(val.slice(VR_RES_FECHA_.length))) : (val === undefined ? '' : val); }); return o;
@@ -158,11 +171,13 @@ function vrReservasGuardar_(filas) {
       var t = co instanceof Date ? co.getTime() : Date.parse(String(co)); return !(t > 0) || t >= corte;
     });
     var f = recientes.map(function (r) { return h.map(function (k) { var v = r[k]; return v instanceof Date ? VR_RES_FECHA_ + v.getTime() : v; }); });
-    var s = JSON.stringify({ h: h, f: f }), n = Math.max(1, Math.ceil(s.length / VR_RES_TROZO_));
-    if (n > VR_RES_TROZOS_MAX_) return -1;   // no cabe: se lee la hoja como siempre
+    /* Comprimida (gzip + base64; guardia 30-nov-2026, parte 3): con todas las columnas, la copia sin comprimir podía pasar
+       de los 30 trozos y entonces no se guardaba nunca: cada turno leía la hoja entera (br.hoja 12-13 s). */
+    var s = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify({ h: h, f: f }), 'application/json')).getBytes()), n = Math.max(1, Math.ceil(s.length / VR_RES_TROZO_));
+    if (n > VR_RES_TROZOS_MAX_) return -1;   // no cabe: se lee la hoja como siempre (voz_traza res_grande)
     var c = CacheService.getScriptCache(), o = {};
     for (var i = 0; i < n; i++) o['vr_res_p' + i] = s.slice(i * VR_RES_TROZO_, (i + 1) * VR_RES_TROZO_);
-    c.putAll(o, 21600); c.put('vr_res_n', n + ':' + Date.now(), 21600);   // la cabecera al final: nunca apunta a trozos que faltan
+    c.putAll(o, 21600); c.put('vr_res_n', n + ':' + Date.now() + ':z', 21600);   // la cabecera al final: nunca apunta a trozos que faltan
     return recientes.length;
   } catch (e) { console.error('vrReservasGuardar_: ' + e); return -1; }
 }
@@ -175,9 +190,9 @@ function vrReservasRefrescar_() {
 /* La voz buscó con la copia y no salió nada: la hoja entera, una vez por turno. true si ahora hay filas nuevas que buscar. */
 function vrReservasCompletar_() {
   if (!vrTurnoVoz_() || typeof VOZ_LECTURA_ === 'undefined' || !VOZ_LECTURA_ || !VOZ_LECTURA_.parcial) return false;
-  VOZ_LECTURA_.reservas = leerTabla_(CFG.TAB_RESERVAS); VOZ_LECTURA_.parcial = false;
+  VOZ_LECTURA_.reservas = leerTabla_(CFG.TAB_RESERVAS); VOZ_LECTURA_.parcial = false; VOZ_LECTURA_.busq = {}; VOZ_LECTURA_.pal = null;   // filas nuevas: lo buscado con la copia ya no vale
   if (AG_MS_) AG_MS_.res_hoja = 1;
-  vrReservasGuardar_(VOZ_LECTURA_.reservas);
+  if (vrReservasGuardar_(VOZ_LECTURA_.reservas) < 0 && AG_MS_) AG_MS_.res_grande = 1;
   return true;
 }
 

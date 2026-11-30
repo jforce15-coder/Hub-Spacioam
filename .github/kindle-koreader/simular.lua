@@ -341,6 +341,8 @@ local preload = {
                         t.sink(cuerpo); t.sink(nil); return 1, 409, cab, "HTTP/1.1 409"
                     end
                     cuerpo = JSON.encode({ ok = true, texto = b.z == "d1a" and "Listo: Aire del cuarto, apagado." or "Listo: Luz sala, prendido.", boleto = nuevoBoleto() })
+                elseif b.accion == "lectura_temas" then   -- Ronda 10 · Mis temas: «Listo»
+                    cuerpo = JSON.encode(HUB.temas_falla and { ok = false, error = "No se pudo: son 11 temas: el máximo es 10 por semana." } or { ok = true, texto = "Listo: 10 temas para la Lectura del sábado." })
                 else
                     local okb = b.control == "pausa" or b.control == "siguiente"
                     cuerpo = JSON.encode(okb and { ok = true, texto = "Listo: en pausa." } or { ok = false, error = "No se pudo: Spotify no respondió, prueba otra vez." })
@@ -1863,5 +1865,63 @@ UIManager:close(T)
 HUB.mapa, HUB.lectura_png = nil, nil
 Comun.guardarArchivo(carpeta .. "/mapa.json", '{"ok":true,"version":""}')
 Guardada.olvidar()
+end
+-- ── 19 · Mis temas (Ronda 10, Juan 30-nov: «que el usuario elija sus temas favoritos: todos visibles y se pueden
+-- seleccionar múltiples»): tocar una tarjeta solo cambia lo que se ve; «Listo» manda la selección y vuelve al índice ──
+do
+local Lectura = require("tablero_lectura")
+local Guardada = require("tablero_guardada")
+Guardada.olvidar()
+RED.on, RED.con, SIN_RED, CARGANDO = true, true, false, true
+local V = "20261128060000"
+HUB.mapa = { ok = true, version = V, n = 48, archivo = 1, ediciones = { { n = 48, v = V, temas = { { 1, { 0 } } }, fotos = {} } } }
+HUB.lectura_png = function(n) return PNG .. "|" .. n end
+local ZM = { [""] = ";guardada:440,14,230,90;mt:680,14,110,90;abrir:800,14,224,90;t0:700,142,300,90",
+    mt = ";temas:112,0,212,100;mt1fe:128,136,205,116;mt3fb:345,136,205,116;temas:796,654,228,104",
+    mt1fe = ";temas:112,0,212,100;mt1ff:128,136,205,116;mt1fa:345,136,205,116;mg1fe:796,654,228,104",
+    mt1fa = ";temas:112,0,212,100;mt1fb:128,136,205,116;mt1fe:345,136,205,116;mg1fa:796,654,228,104" }
+HUB.lectura_zonas = function(n) return ZM[n] or ";temas:112,0,212,100" end
+HUB.lectura_fotos = {}
+ok(Lectura.esZona("mt") and Lectura.esZona("mt1fe") and Lectura.esZona("mg1fe") and not Lectura.esZona("mg") and not Lectura.esZona("mt1fe0x") and not Lectura.esZona("mtz")
+    and not Lectura.esZona("mg1234567") and Guardada.canon(Guardada.mapa(), "mt1fe") == nil, "19 · Mis temas: las zonas mt<hex> y mg<hex> (solo hexadecimal, hasta 5) son de la Lectura y nunca se guardan para leer sin internet")
+p1:onTableroSpacioAbrir(); correr()
+local T = arriba(); RELOJ = RELOJ + 5
+T:irA("lectura"); correr()
+local nacc = #(registro.acciones_hub or {})
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 730, y = 60 } }); correr()
+ok(T.lectura_nav == "mt" and registro.lectura_navs[#registro.lectura_navs] == "mt" and #registro.acciones_hub == nacc, "19 · «Mis temas ›» del índice abre la pantalla con todos los temas (X-Kindle-Lectura: mt), sin mandar nada")
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 200, y = 190 } }); correr()
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 400, y = 190 } }); correr()
+ok(T.lectura_nav == "mt1fa" and registro.lectura_navs[#registro.lectura_navs] == "mt1fa" and #registro.acciones_hub == nacc and not Guardada.tiene("mt1fa"),
+    "19 · tocar tarjetas solo pide la misma pantalla con la selección nueva (mt1fe, luego mt1fa): nada se guarda ni se manda")
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 900, y = 700 } }); correr()
+local a = registro.acciones_hub[#registro.acciones_hub]
+local pa = registro.pedidos[#registro.pedidos]
+for k = #registro.pedidos, 1, -1 do if registro.pedidos[k].url == PUENTE .. "accion" then pa = registro.pedidos[k]; break end end
+ok(#registro.acciones_hub == nacc + 1 and a.accion == "lectura_temas" and a.z == "1fa" and pa.headers["X-Kindle-Llave"] == LLAVE and not pa.url:find("kdl_", 1, true),
+    "19 · «Listo» manda {accion = lectura_temas, z = 1fa} por POST /accion (la llave solo en el encabezado)")
+ok(T.lectura_nav == nil and registro.lectura_navs[#registro.lectura_navs] == "" and T.nota and T.nota.texto:find("Listo: 10 temas", 1, true), "19 · guardado: «Listo: 10 temas…» y vuelve al índice")
+-- Si el Hub dice que no (más del máximo), se queda en la selección y lo dice.
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 730, y = 60 } }); correr()
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 200, y = 190 } }); correr()
+HUB.temas_falla = true
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 900, y = 700 } }); correr()
+ok(T.lectura_nav == "mt1fe" and T.nota and T.nota.texto:find("máximo es 10", 1, true), "19 · si el Hub no lo guarda (más del máximo), se queda en la selección y la nota dice por qué")
+HUB.temas_falla = nil
+-- Sin internet: Mis temas lo dice (no hay página guardada)
+RED.con, SIN_RED = false, true
+RELOJ = RELOJ + 5
+T:onToque(nil, { pos = { x = 200, y = 190 } }); correr()
+ok(T.nota and T.nota.texto:find("elegir Mis temas se hace con wifi", 1, true) ~= nil and T.lectura_nav == "mt1fe", "19 · sin internet: tocar una tarjeta dice «Necesita internet: elegir Mis temas se hace con wifi.» y se queda donde estaba")
+RED.con, SIN_RED = true, false
+UIManager:close(T)
+HUB.mapa, HUB.lectura_png = nil, nil
 end
 os.exit(fallo and 1 or 0)

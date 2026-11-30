@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 15 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 16 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -1880,6 +1880,11 @@ function Pantalla:accion(o, extra)
                 self:notar(tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez.")
             end
             if self.vista ~= vista then return end
+            if vista == "lectura" and o.accion == "lectura_temas" then
+                -- Ronda 10 · Mis temas: guardado, vuelve al índice; si no se pudo, se queda en la selección para probar otra vez.
+                if r and r.ok then self.lectura_nav = nil; self:bajarVista() end
+                return
+            end
             if vista == "musica" or vista == "tablero" then
                 -- Spotify tarda un momento en reflejar la orden (en el Inicio, Sonando se ve en el tablero nuevo).
                 UIManager:scheduleIn(1.5, function() if self.vivo and self.vista == vista and not Red.pid then self:bajarVista() end end)
@@ -4157,6 +4162,11 @@ abrir el archivo no me permite abrirlo» (Amazon convertía el .html del correo 
   instante desde el disco y la Lectura se guarda sola en segundo plano (tablero_guardada.lua). Cada foto deja además sus
   RECORTES (<versión>-<tema>-<pieza>_<ancho>x<alto>.rec, ya en gris y del tamaño del hueco): la segunda vez se pinta sin
   decodificar la foto grande.
+· Ronda 10 · Mis temas (Juan, 30-nov-2026: «que el usuario elija sus temas favoritos: todos visibles y se pueden
+  seleccionar múltiples»): «Mis temas ›» del índice (zona «mt») abre la pantalla con todos los temas; tocar una tarjeta
+  pide la misma pantalla con esa tarjeta cambiada (zona «mt<hex>»: solo cambia lo que se ve, nada se guarda) y «Listo»
+  (zona «mg<hex>») manda la selección al Hub (POST /accion {accion = "lectura_temas", z = <hex>}, sin boleto); con
+  «Listo: …» vuelve al índice. Estas páginas nunca se guardan para leer sin internet.
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -4222,6 +4232,7 @@ end
 function Lectura.esZona(id)
     id = tostring(id or "")
     if id == "temas" or id == "buscar" or id:match("^a%d%d?%d?$") or id:match("^qp%d%d?%d?$") then return true end
+    if Lectura.esMisTemas(id) or Lectura.esListo(id) then return true end   -- Ronda 10: Mis temas y su «Listo»
     local sin_e, n = id:gsub("^e%d%d?%d?", "", 1)
     if n == 1 and sin_e == "" then return true end
     return sin_e:match("^t%d%d?$") ~= nil or sin_e:match("^t%d%d?p%d%d?%d?$") ~= nil or sin_e:match("^t%d%d?k%d%d?$") ~= nil
@@ -4232,10 +4243,17 @@ function Lectura.cabecera(p, vista, extra)
     if vista == "lectura" and p.lectura_nav then extra["X-Kindle-Lectura"] = p.lectura_nav end
     return extra
 end
+--- Mis temas (Ronda 10): «mt» (los marcados) o «mt<hex>» (otra selección, sin guardar); «mg<hex>» = «Listo».
+function Lectura.esMisTemas(id) return tostring(id or ""):match("^mt[0-9a-f]?[0-9a-f]?[0-9a-f]?[0-9a-f]?[0-9a-f]?$") ~= nil end
+function Lectura.esListo(id) return tostring(id or ""):match("^mg[0-9a-f][0-9a-f]?[0-9a-f]?[0-9a-f]?[0-9a-f]?$") ~= nil end
 function Lectura.tocar(p, z)
     local id = z.id
     p:pulsar(z)
     if id == "buscar" then return Lectura.teclado(p) end
+    if Lectura.esListo(id) then   -- «Listo»: guarda los temas marcados en el Hub (por el Worker) y vuelve al índice
+        if p.red == "accion" then return p:notar("Un momento: guardando…") end
+        return p:accion({ accion = "lectura_temas", z = id:sub(3) })
+    end
     if id == "temas" then p.lectura_nav = nil
     elseif id:match("^qp%d") then
         if not p.lectura_q then return end
@@ -4669,7 +4687,7 @@ function Guardada.leerMapa(texto)
         if type(e) == "table" and Lectura.versionOk(e.v) and ent(e.n, 999) and not m.porN[e.n] then
             local ed = { n = e.n, v = e.v, temas = {}, fotos = {} }
             for _, t in ipairs(type(e.temas) == "table" and e.temas or {}) do
-                if #ed.temas >= 8 then break end
+                if #ed.temas >= 10 then break end   -- Ronda 10: hasta 10 temas marcados por semana
                 local x = { pags = 0, inicio = {} }
                 if type(t) == "table" then
                     x.pags = ent(t[1], 999) or 0
@@ -4815,6 +4833,7 @@ end
 --- La línea de «sin internet» para un nav que no está guardado.
 function Guardada.textoSinRed(nav)
     if tostring(nav or ""):match("^q") then return "Necesita internet: buscar en las ediciones se hace con wifi." end
+    if tostring(nav or ""):match("^mt") then return "Necesita internet: elegir Mis temas se hace con wifi." end
     local c = Guardada.canon(Guardada.mapa(), nav)
     if c and c.completo and c.anterior then return "Necesita internet: el artículo completo de una edición anterior se lee con wifi." end
     return "Necesita internet: esta página todavía no está guardada en el Kindle."
@@ -6678,7 +6697,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 15, huella = "f5afc6c2f80343db648216642f1f4bb5f64e18609e48e9c59d0ff40af3abfe73" }
+return { version = 16, huella = "02f7ecfbfbe8823e5491680cfc731b2d8effdfc28bc52e0cdd2520b86a125f65" }
 FIN_TABLERO_KOREADER
     rm -rf "$PLUG.viejo"
     [ -d "$PLUG" ] && mv "$PLUG" "$PLUG.viejo"
@@ -7441,12 +7460,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 15 ] || PISO=15
-      printf "version=15\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 16 ] || PISO=16
+      printf "version=16\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 15. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 16. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

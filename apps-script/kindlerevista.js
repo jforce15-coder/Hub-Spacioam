@@ -19,6 +19,12 @@
    · Lectura sin internet (Ronda 9, Juan 30-nov-2026: «que esté todo precargado»): el índice deja libre, a la derecha de
      «LECTURA», la zona «guardada» (de 90 px de alto): ahí el Kindle escribe en letra chica «Guardada para leer sin
      internet» o «Bajando 34 de 120…» (tablero_guardada.lua). El Hub no dibuja nada en ella.
+   · Mis temas (Ronda 10, Juan 30-nov-2026: «démosle opciones al usuario para elegir sus temas favoritos: deben estar todos
+     visibles y se pueden seleccionar múltiples»): «Mis temas ›» chico junto a «Abrir en KOReader ›» abre una pantalla con
+     TODOS los temas del catálogo como tarjetas de 90 px o más (nombre y una línea de lo que trae); las marcadas con ✓ en
+     un círculo negro y borde grueso. Tocar una alterna (zona «mt<hex>»: la selección nueva, sin guardar); «Listo» (zona
+     «mg<hex>») la guarda por el Worker (POST /accion, kxAccion_ lectura_temas). Más de LECTURA_MAX_ACTIVOS_ (o ninguna):
+     lo dice abajo y «Listo» queda apagado. krMisTemas_.
    Las fotos NO se pintan aquí: se deja su hueco (gris claro) y se anota en lz.lectura_fotos («versión.tema.pieza:x,y,w,h»);
    el Kindle la baja por el Worker y la pinta encima (tablero_lectura.lua). Letras: Instrument Serif (titulares), Lora
    (texto e itálica) e Inter (etiquetas). Toda zona mide 90 px o más. Este archivo NO lee nada: dibuja lo que arma
@@ -155,7 +161,7 @@ function krPaginas_(p, v) {
     return { resto: c2.resto, pag: { j: q.p, dibujar: function (L) {
       var P = L.p; arriba(L, KR_M0_, KR_M1_);
       krFoto_(L, fotoDe(q), KR_M0_, 102, KR_M1_, 102 + hF);
-      P.t(KR_M0_, 122 + hF, P.corta('Foto: ' + (q.fuente || 'de la fuente'), 'lorai', 13, 840), 'lorai', 13, 68, 'ls');
+      P.t(KR_M0_, 122 + hF, P.corta((q.video ? 'Imagen del video: ' : 'Foto: ') + (q.fuente || 'de la fuente'), 'lorai', 13, 840), 'lorai', 13, 68, 'ls');
       columna(L, tit, KR_M0_, yT, 'serif', 38, 40);
       P.t(KR_M0_, yM, P.corta(meta, 'medio', 14, 840), 'medio', 14, 68, 'ls');
       columna(L, dek, KR_M0_, yD, 'lorai', 19, 26, 34);
@@ -166,7 +172,7 @@ function krPaginas_(p, v) {
   };
   var maquetaB = function (q, palabras, meta, c, ratio) {
     var hf = Math.max(380, Math.min(560, Math.round(380 / ratio))), XR = 556, WR = 420, cs = [20, 19, 19][c], cl = [29, 28, 27][c];
-    var pie = krLineas_(p, 'Foto: ' + (q.fuente || 'de la fuente'), 'lorai', 13, 380, 2);
+    var pie = krLineas_(p, (q.video ? 'Imagen del video: ' : 'Foto: ') + (q.fuente || 'de la fuente'), 'lorai', 13, 380, 2);
     var titB = krLineas_(p, q.titulo, 'serif', 40, WR, 3), yTB = 160, yDB = yTB + (titB.length - 1) * 44 + 40;
     var dekB = q.bajada ? krLineas_(p, q.bajada, 'lorai', 20, WR, 3) : [], yR = (dekB.length ? yDB + (dekB.length - 1) * 28 : yTB + (titB.length - 1) * 44) + 24;
     var ybB = yR + 38, maxB = Math.max(1, Math.floor((620 - ybB) / cl) + 1), cB = krFluir_(p, palabras, 'lora', cs, function () { return WR; }, maxB);
@@ -180,7 +186,7 @@ function krPaginas_(p, v) {
       columna(L, dekB, XR, yDB, 'lorai', 20, 28, 34);
       P.caja(XR, yR, XR + 40, yR + 1.5, 0, 17);
       columna(L, cB.lineas, XR, ybB, 'lora', cs, cl);
-      P.t(XR, 650, P.corta([q.fuente, kmLecturaFecha_(q.fecha, true)].filter(Boolean).join(' · '), 'medio', 13, WR), 'medio', 13, 68, 'ls');
+      P.t(XR, 650, P.corta([q.fuente, q.video ? 'Video en YouTube' : '', kmLecturaFecha_(q.fecha, true)].filter(Boolean).join(' · '), 'medio', 13, WR), 'medio', 13, 68, 'ls');
     } } };
   };
   var maquetaN = function (q, palabras, meta, c) {
@@ -198,7 +204,7 @@ function krPaginas_(p, v) {
   };
   t.piezas.forEach(function (q) {
     var palabras = !v.completo ? krPalabras_(q.resumen) : q.texto ? krTokens_(q.texto) : krPalabras_('No se pudo traer el texto completo de esta pieza. Con «‹ Volver» sigues en su resumen.');
-    var meta = [q.fuente, kmLecturaFecha_(q.fecha)].filter(Boolean).join(' · ');
+    var meta = [q.fuente, q.video ? 'Video en YouTube' : '', kmLecturaFecha_(q.fecha)].filter(Boolean).join(' · ');   // Ronda 10: un video (sin enlace)
     var ratio = q.fw && q.fh ? q.fw / q.fh : 0, maqueta = ratio >= 1.15 ? maquetaA : ratio > 0 ? maquetaB : maquetaN;   // A horizontal, B vertical o cuadrada, sin foto
     var m = maqueta(q, palabras, meta, 0, ratio);
     for (var c = 1; c <= 2 && m.resto.length && m.resto.length <= 30; c++) { var m2 = maqueta(q, palabras, meta, c, ratio); if (!m2.resto.length) { m = m2; break; } }
@@ -247,9 +253,13 @@ function kmLecturaIndice_(L, v) {
   var wl = krEnlace_(p, M1, 85, 'Abrir en KOReader', 15, 17);
   p.caja(M1 - wl, 94, M1 - 16, 95, 0, 119);
   p.zona('abrir', M1 - wl - 24, 14, KT_W_, 104);
+  /* Ronda 10: «Mis temas ›», igual de chico, a su izquierda (su zona no toca la de «Abrir»). */
+  var xm = M1 - wl - 40, wm = krEnlace_(p, xm, 85, 'Mis temas', 15, 17);
+  p.caja(xm - wm, 94, xm - 16, 95, 0, 119);
+  p.zona('mt', xm - wm - 20, 14, xm + 14, 104);
   /* Ronda 9 · Lectura sin internet: el hueco del aviso del Kindle («Guardada para leer sin internet» o «Bajando 34 de
      120…»), entre «LECTURA» y lo de la derecha; el Kindle lo escribe ahí (tablero_guardada.lua). */
-  var gx0 = M0 + p.w('LECTURA', 'serif', 76) + 28, gx1 = Math.min(M1 - wl - 24, M1 - Math.max(p.w('Nº ' + ed.n + ' · ' + ed.piezas + ' piezas', 'negra', 15), p.w(ed.rangoLargo, 'medio', 15))) - 16;
+  var gx0 = M0 + p.w('LECTURA', 'serif', 76) + 28, gx1 = Math.min(xm - wm - 20, M1 - Math.max(p.w('Nº ' + ed.n + ' · ' + ed.piezas + ' piezas', 'negra', 15), p.w(ed.rangoLargo, 'medio', 15))) - 16;
   if (gx1 - gx0 >= 160) p.zona('guardada', gx0, 14, gx1, 104);
   p.caja(M0, 102, M1, 104, 0, 17); p.caja(M0, 107, M1, 108, 0, 17);
   /* La nota destacada (rota cada 3 h) */
@@ -355,13 +365,60 @@ function kmLecturaBusqueda_(L, v) {
   return L;
 }
 
+/* ── Mis temas (Ronda 10) ── todos los temas del catálogo a la vista: 3 columnas (hasta 15) o 4 (hasta 20), tarjetas de
+   90 px o más. v = kmLecturaMisTemas_ (lectura.js): { max, mascara, cambio, temas: [{ nombre, linea, marcado }] }. */
+function krCuenta_(m) { var n = 0; while (m) { n += m & 1; m = Math.floor(m / 2); } return n; }
+function krMisTemas_(L, v) {
+  var p = L.p, X0 = 128, X1 = 984, temas = (v.temas || []).slice(0, 20), n = temas.length, m = Number(v.mascara) || 0, cuenta = krCuenta_(m), max = Number(v.max) || 10;
+  krVolver_(L, X0, 'Lectura', 'temas');
+  p.t(X1, 62, 'Mis temas', 'serif', 42, 17, 'rs');
+  p.caja(X0, 86, X1, 87.5, 0, 17);
+  p.t(X0, 118, 'Toca los temas que quieres leer cada sábado. Puedes marcar hasta ' + max + '.', 'lorai', 17, 68, 'ls');
+  /* Hasta 15: 3 columnas, el ✓ a la izquierda y el texto al lado. Más: 4 columnas más altas, el ✓ junto al nombre y la
+     línea debajo a todo el ancho de la tarjeta (así nada queda cortado). */
+  var cols = n > 15 ? 4 : 3, filas = Math.max(1, Math.ceil(n / cols)), gap = 12, y0 = 136, alto = Math.min(cols === 4 ? 128 : 112, Math.floor((640 - y0 + gap) / filas)), ancho = (X1 - X0 + gap) / cols;
+  var marca = function (cx, cy, r, si) {
+    if (si) { p.circ(cx, cy, r, 17); p.linea(cx - r * 0.47, cy + r * 0.03, cx - r * 0.13, cy + r * 0.37, r * 0.21, 255); p.linea(cx - r * 0.13, cy + r * 0.37, cx + r * 0.47, cy - r * 0.4, r * 0.21, 255); }
+    else p.aro(cx, cy, r, 2, 153);
+  };
+  temas.forEach(function (t, i) {
+    var x0 = X0 + (i % cols) * ancho, ya = y0 + Math.floor(i / cols) * alto, x1 = x0 + ancho - gap, yb = ya + alto - gap, cy = (ya + yb) / 2, si = t.marcado;
+    if (si) p.borde(x0, ya, x1, yb, 14, 4, 17); else p.borde(x0, ya, x1, yb, 14, 1.5, 153);
+    if (cols === 3) {
+      marca(x0 + 30, cy, 15, si);
+      var tw = x1 - x0 - 68, nom = krLineas_(p, t.nombre, 'semi', 18, tw, 2), lin = t.linea ? krLineas_(p, t.linea, 'medio', 13, tw, 3 - nom.length) : [];
+      var hT = nom.length * 21 + lin.length * 17 + (lin.length ? 3 : 0), yt = cy - hT / 2 + 15;
+      nom.forEach(function (l, k) { p.t(x0 + 56, yt + k * 21, l, 'semi', 18, si ? 17 : 51, 'ls'); });
+      lin.forEach(function (l, k) { p.t(x0 + 56, yt + nom.length * 21 + 3 + k * 17, l, 'medio', 13, si ? 68 : 102, 'ls'); });
+    } else {
+      var nom4 = krLineas_(p, t.nombre, 'semi', 17, x1 - x0 - 58, 3), lin4 = t.linea ? krLineas_(p, t.linea, 'medio', 13, x1 - x0 - 30, Math.min(2, 4 - nom4.length)) : [];
+      var hT4 = nom4.length * 20 + (lin4.length ? 7 + lin4.length * 16 : 0), yt4 = cy - hT4 / 2 + 14;
+      marca(x0 + 27, yt4 - 6, 12, si);
+      nom4.forEach(function (l, k) { p.t(x0 + 46, yt4 + k * 20, l, 'semi', 17, si ? 17 : 51, 'ls'); });
+      lin4.forEach(function (l, k) { p.t(x0 + 15, yt4 + nom4.length * 20 + 7 + k * 16, l, 'medio', 13, si ? 68 : 102, 'ls'); });
+    }
+    p.zona('mt' + (m ^ (1 << i)).toString(16), x0, ya, x1, Math.max(yb, ya + 90));
+  });
+  /* Abajo: cuántos y «Listo» (apagado con ninguno o con más del máximo: cada tema es un resumen más del modelo). */
+  p.caja(X0, 650, X1, 651, 0, 187);
+  var vale = cuenta >= 1 && cuenta <= max;
+  if (cuenta > max) { p.t(X0, 692, 'Son ' + cuenta + ': el máximo es ' + max + ' por semana.', 'semi', 19, 17, 'ls'); p.t(X0, 720, 'Cada tema marcado es un resumen más del modelo cada sábado. Desmarca uno.', 'lorai', 15, 51, 'ls'); }
+  else if (!cuenta) { p.t(X0, 692, 'Marca al menos un tema.', 'semi', 19, 17, 'ls'); p.t(X0, 720, 'La Lectura del sábado se arma solo con los temas marcados.', 'lorai', 15, 51, 'ls'); }
+  else { p.t(X0, 692, cuenta + ' de ' + max + (cuenta === 1 ? ' marcado' : ' marcados'), 'negra', 19, 17, 'ls'); p.t(X0, 720, v.cambio ? 'Toca «Listo» para guardar: entran desde el próximo sábado.' : 'Estos entran en la Lectura de cada sábado.', 'lorai', 15, 68, 'ls'); }
+  if (vale) { p.caja(820, 672, X1, 732, 30, 17); p.t(902, 702, 'Listo', 'semi', 22, 255, 'mm'); p.zona(v.cambio ? 'mg' + m.toString(16) : 'temas', 796, 654, KT_W_, KT_H_); }
+  else { p.borde(820, 672, X1, 732, 30, 2, 187); p.t(902, 702, 'Listo', 'semi', 22, 153, 'mm'); }
+  return L;
+}
+
 /* La pantalla Lectura (kmDibujar_ de kindlemenu.js la pide): índice, tema, archivo o búsqueda; sin Lectura, lo dice. */
 function kmLectura_dibujo_(w, h, d) {
   var L = kmLienzo_(w, h, 'lectura', 255), l = d.lectura || {}, v = l.ver;
   L.fotos = [];
+  if (v && v.que === 'mistemas') { krMisTemas_(L, v); return L.lz; }   // Ronda 10: también sin Lectura guardada
   if (!l.doc || !v) {
     var p = L.p;
     p.t(128, 84, 'LECTURA', 'serif', 76, 17, 'ls'); p.caja(128, 102, 984, 104, 0, 17); p.caja(128, 107, 984, 108, 0, 17);
+    var wm0 = krEnlace_(p, 984, 85, 'Mis temas', 15, 17); p.caja(984 - wm0, 94, 984 - 16, 95, 0, 119); p.zona('mt', 984 - wm0 - 24, 14, KT_W_, 104);
     p.t(128, 200, 'Todavía no hay Lectura para leer aquí', 'serif', 44, 17, 'ls');
     p.t(128, 250, 'Llega sola cada sábado a las 7 de Madrid.', 'lora', 22, 51, 'ls');
     if (l.ultima && l.ultima.estado === 'sin enviar') p.t(128, 290, 'La última semana ninguna fuente trajo nada nuevo.', 'lorai', 19, 68, 'ls');

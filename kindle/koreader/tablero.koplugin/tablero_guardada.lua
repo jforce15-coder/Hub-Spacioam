@@ -82,7 +82,7 @@ function Guardada.leerMapa(texto)
         if type(e) == "table" and Lectura.versionOk(e.v) and ent(e.n, 999) and not m.porN[e.n] then
             local ed = { n = e.n, v = e.v, temas = {}, fotos = {} }
             for _, t in ipairs(type(e.temas) == "table" and e.temas or {}) do
-                if #ed.temas >= 8 then break end
+                if #ed.temas >= 10 then break end   -- Ronda 10: hasta 10 temas marcados por semana
                 local x = { pags = 0, inicio = {} }
                 if type(t) == "table" then
                     x.pags = ent(t[1], 999) or 0
@@ -228,6 +228,7 @@ end
 --- La línea de «sin internet» para un nav que no está guardado.
 function Guardada.textoSinRed(nav)
     if tostring(nav or ""):match("^q") then return "Necesita internet: buscar en las ediciones se hace con wifi." end
+    if tostring(nav or ""):match("^mt") then return "Necesita internet: elegir Mis temas se hace con wifi." end
     local c = Guardada.canon(Guardada.mapa(), nav)
     if c and c.completo and c.anterior then return "Necesita internet: el artículo completo de una edición anterior se lee con wifi." end
     return "Necesita internet: esta página todavía no está guardada en el Kindle."

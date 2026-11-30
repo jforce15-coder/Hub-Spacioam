@@ -23,6 +23,11 @@ abrir el archivo no me permite abrirlo» (Amazon convertía el .html del correo 
   instante desde el disco y la Lectura se guarda sola en segundo plano (tablero_guardada.lua). Cada foto deja además sus
   RECORTES (<versión>-<tema>-<pieza>_<ancho>x<alto>.rec, ya en gris y del tamaño del hueco): la segunda vez se pinta sin
   decodificar la foto grande.
+· Ronda 10 · Mis temas (Juan, 30-nov-2026: «que el usuario elija sus temas favoritos: todos visibles y se pueden
+  seleccionar múltiples»): «Mis temas ›» del índice (zona «mt») abre la pantalla con todos los temas; tocar una tarjeta
+  pide la misma pantalla con esa tarjeta cambiada (zona «mt<hex>»: solo cambia lo que se ve, nada se guarda) y «Listo»
+  (zona «mg<hex>») manda la selección al Hub (POST /accion {accion = "lectura_temas", z = <hex>}, sin boleto); con
+  «Listo: …» vuelve al índice. Estas páginas nunca se guardan para leer sin internet.
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -88,6 +93,7 @@ end
 function Lectura.esZona(id)
     id = tostring(id or "")
     if id == "temas" or id == "buscar" or id:match("^a%d%d?%d?$") or id:match("^qp%d%d?%d?$") then return true end
+    if Lectura.esMisTemas(id) or Lectura.esListo(id) then return true end   -- Ronda 10: Mis temas y su «Listo»
     local sin_e, n = id:gsub("^e%d%d?%d?", "", 1)
     if n == 1 and sin_e == "" then return true end
     return sin_e:match("^t%d%d?$") ~= nil or sin_e:match("^t%d%d?p%d%d?%d?$") ~= nil or sin_e:match("^t%d%d?k%d%d?$") ~= nil
@@ -98,10 +104,17 @@ function Lectura.cabecera(p, vista, extra)
     if vista == "lectura" and p.lectura_nav then extra["X-Kindle-Lectura"] = p.lectura_nav end
     return extra
 end
+--- Mis temas (Ronda 10): «mt» (los marcados) o «mt<hex>» (otra selección, sin guardar); «mg<hex>» = «Listo».
+function Lectura.esMisTemas(id) return tostring(id or ""):match("^mt[0-9a-f]?[0-9a-f]?[0-9a-f]?[0-9a-f]?[0-9a-f]?$") ~= nil end
+function Lectura.esListo(id) return tostring(id or ""):match("^mg[0-9a-f][0-9a-f]?[0-9a-f]?[0-9a-f]?[0-9a-f]?$") ~= nil end
 function Lectura.tocar(p, z)
     local id = z.id
     p:pulsar(z)
     if id == "buscar" then return Lectura.teclado(p) end
+    if Lectura.esListo(id) then   -- «Listo»: guarda los temas marcados en el Hub (por el Worker) y vuelve al índice
+        if p.red == "accion" then return p:notar("Un momento: guardando…") end
+        return p:accion({ accion = "lectura_temas", z = id:sub(3) })
+    end
     if id == "temas" then p.lectura_nav = nil
     elseif id:match("^qp%d") then
         if not p.lectura_q then return end

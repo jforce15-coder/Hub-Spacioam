@@ -19,7 +19,8 @@
                             X-Arte-Url y X-Arte-Respaldo (la imagen IIIF del museo, que el Kindle baja directo y SIN llave)
                             y X-Arte-Titulo (codificado). ?json=1 → { url, respaldo, titulo, artista, fecha }. 204 si todavía
                             no hay catálogo.
-     POST /accion           (Ronda 5) un botón de Casa o de Música desde KOReader: {accion:"casa", z, t (boleto de 8
+     POST /accion           (Ronda 5) un botón de Casa o de Música desde KOReader (y, Ronda 10, «Listo» de Mis temas de la
+                            Lectura: {accion:"lectura_temas", z: máscara hexadecimal de los temas marcados}): {accion:"casa", z, t (boleto de 8
                             hexadecimales que vino con la imagen en X-Boleto)} o {accion:"musica", control: anterior|play|pausa|
                             siguiente}, con la llave en X-Kindle-Llave → JSON { ok, texto | error, refrescar, boleto, cambio }:
                             boleto (8 hexadecimales) es el nuevo para los mismos dispositivos de Casa; refrescar: true pide
@@ -42,6 +43,8 @@
                             página de la pieza m), a<p> (el archivo) y q<p>_<palabras> (la búsqueda: solo a-z, 0-9 y _, hasta
                             40); de vuelta X-Lectura-Fotos («versión.tema.pieza:x,y,w,h;…», hasta 8): los huecos de las fotos.
                             Leer completo (30-nov-2026): t<n>k<m>c<p> pide la página p del texto completo de la pieza m.
+                            Mis temas (Ronda 10): mt (los temas marcados) o mt<hex> (otra selección, sin guardar; hasta 5
+                            hexadecimales). «Listo» va por POST /accion con {accion:"lectura_temas", z:<hex>}.
      GET /lectura/foto/<versión>/<tema>/<pieza>.jpg  (Ronda 8) la foto de una pieza de una edición GUARDADA, con la llave en
                             X-Kindle-Llave: el Worker le pide la dirección al Hub (op «lectura_foto»: solo fotos de ediciones
                             guardadas), la baja él (http/https, sin usuario, sin IP ni localhost) y solo deja pasar JPEG o PNG
@@ -81,7 +84,7 @@ const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades)
 // Lectura (Ronda 7): el tema y la página que se ven, y la versión y la fecha del EPUB.
 // Ronda 8 · Revista: también la edición (e<n>), la pieza (k<m>), el archivo (a<p>) y la búsqueda (q<p>_<palabras>); lecturaNavOk_ en el Hub.
 // Leer completo (30-nov-2026): t<n>k<m>c<p> = la página p del texto completo de la pieza m.
-const LECTURA_NAV_OK = /^(?:(?:e\d{1,3})?t\d{1,2}(?:p\d{1,3}|k\d{1,2}(?:c\d{1,3})?)?|e\d{1,3}|a\d{1,3}|q\d{1,3}_[a-z0-9_]{1,40})$/, LECTURA_VER_OK = /^\d{14}$/, LECTURA_FECHA_OK = /^\d{1,2}-[a-z]{3}-\d{4}$/;
+const LECTURA_NAV_OK = /^(?:(?:e\d{1,3})?t\d{1,2}(?:p\d{1,3}|k\d{1,2}(?:c\d{1,3})?)?|e\d{1,3}|a\d{1,3}|q\d{1,3}_[a-z0-9_]{1,40}|mt[0-9a-f]{0,5})$/, LECTURA_VER_OK = /^\d{14}$/, LECTURA_FECHA_OK = /^\d{1,2}-[a-z]{3}-\d{4}$/;
 const LECTURA_FOTOS_OK = /^\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,7}$/;
 const FOTO_MAX = 3000000;   // lo que el Kindle decodifica sin apuro
 const LOTE_MAX = 6;   // páginas por lote (KP_LOTE_MAX_ del Hub)
@@ -92,7 +95,7 @@ function mapaLimpio(j) {
   const eds = (Array.isArray(j.ediciones) ? j.ediciones : []).slice(0, 9)
     .filter(e => e && LECTURA_VER_OK.test(String(e.v || '')) && Number.isInteger(e.n) && e.n > 0 && e.n < 1000)
     .map(e => ({ n: e.n, v: String(e.v),
-      temas: lista(e.temas, 8, t => { t = Array.isArray(t) ? t : []; const o = [ent(t[0], 999), lista(t[1], 8, x => ent(x, 999))]; if (Array.isArray(t[2])) o.push(lista(t[2], 8, x => ent(x, 999))); return o; }),
+      temas: lista(e.temas, 10, t => { t = Array.isArray(t) ? t : []; const o = [ent(t[0], 999), lista(t[1], 8, x => ent(x, 999))]; if (Array.isArray(t[2])) o.push(lista(t[2], 8, x => ent(x, 999))); return o; }),
       fotos: (Array.isArray(e.fotos) ? e.fotos : []).filter(f => Array.isArray(f) && Number.isInteger(f[0]) && Number.isInteger(f[1]) && f[0] >= 0 && f[0] < 100 && f[1] >= 0 && f[1] < 100).slice(0, 64).map(f => [f[0], f[1]]) }));
   const version = LECTURA_VER_OK.test(String(j.version || '')) ? String(j.version) : '';
   return { ok: true, version, n: version && Number.isInteger(j.n) && j.n > 0 && j.n < 1000 ? j.n : 0, archivo: ent(j.archivo, 999), ediciones: version ? eds : [] };
@@ -130,10 +133,11 @@ export default {
       const llave = request.headers.get('X-Kindle-Llave') || '';
       if (!LLAVE_OK.test(llave)) return Response.json({ ok: false, error: 'Falta la llave de la pantalla en el encabezado X-Kindle-Llave.' }, { status: 401 });
       let b = {}; try { b = JSON.parse((await request.text()).slice(0, 500)) || {}; } catch (e) { b = {}; }
-      const accion = /^(casa|musica)$/.test(String(b.accion || '')) ? String(b.accion) : '';
+      const accion = /^(casa|musica|lectura_temas)$/.test(String(b.accion || '')) ? String(b.accion) : '';
       if (!accion) return Response.json({ ok: false, error: 'Esa acción no existe.' }, { status: 400 });
       const campos = { op: 'accion', llave, accion };
       if (accion === 'casa') { campos.z = CASA_Z_OK.test(String(b.z || '')) ? String(b.z) : ''; campos.t = /^[a-f0-9]{8}$/.test(String(b.t || '')) ? String(b.t) : ''; }
+      else if (accion === 'lectura_temas') campos.z = /^[0-9a-f]{1,5}$/.test(String(b.z || '')) ? String(b.z) : '';   // Ronda 10 · Mis temas: los marcados (máscara)
       else campos.control = /^(anterior|play|pausa|siguiente)$/.test(String(b.control || '')) ? String(b.control) : '';
       const j = await alHub(campos);
       const o = j.ok ? { ok: true, texto: String(j.texto || 'Listo.'), cambio: j.cambio === true } : { ok: false, error: String(j.error || 'No se pudo: el Hub no respondió, prueba otra vez.'), refrescar: j.refrescar === true };

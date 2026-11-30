@@ -28,6 +28,11 @@
       trozos, los temas marcados (de fábrica, «+a, -b», la máscara del Kindle, el tope de 10, robot y Alma), el armado
       solo con los marcados (cada feed una vez, sin resumen si va largo), YouTube (descripción y miniatura, «Video en
       YouTube», sin Shorts ni la página del video) y el robot «lectura_probar» (solo lee).
+   11. (30-nov-2026 · Armado por partes) con un reloj de mentira: de a unos temas por vuelta, todos con el modelo y su
+      texto completo; la edición vigente no cambia hasta que están todos; el modelo que falla se reintenta, la vuelta que
+      se corta vence sola y la sigue el activador de respaldo; demasiadas vueltas = error sin publicar; aprender no arma;
+      a lo mucho 2 por fuente si hay variedad, sin deportes ni farándula, 14 días en un tema lento sin repetir lo ya salido,
+      y por qué una pieza quedó sin texto completo (HTTP 403).
    node .github/lectura.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -87,7 +92,7 @@ function caja(o) {
     Session: { getEffectiveUser: () => ({ getEmail: () => 'hub@prueba.test' }) },
     GmailApp: { sendEmail: (para, asunto, texto, op) => correos.push({ para, asunto, texto, op: op || {} }) },
     ScriptApp: { WeekDay: { SATURDAY: 'SATURDAY' }, getProjectTriggers: () => activadores.slice(), deleteTrigger: t => { activadores.splice(activadores.indexOf(t), 1); },
-      newTrigger: h => { const a = { h, getHandlerFunction: () => h }; const b = { timeBased: () => b, onWeekDay: d => { a.dia = d; return b; }, atHour: x => { a.hora = x; return b; }, nearMinute: x => { a.min = x; return b; }, inTimezone: z => { a.zona = z; return b; }, create: () => { activadores.push(a); return a; } }; return b; } },
+      newTrigger: h => { const a = { h, getHandlerFunction: () => h }; const b = { timeBased: () => b, onWeekDay: d => { a.dia = d; return b; }, atHour: x => { a.hora = x; return b; }, nearMinute: x => { a.min = x; return b; }, inTimezone: z => { a.zona = z; return b; }, after: x => { a.after = x; return b; }, create: () => { activadores.push(a); return a; } }; return b; } },
     uf_: (u) => { pedidos.push(u); return resp(u); },
     ufAll_: (l) => { if (o.loteFalla) throw new Error('DNS'); l.forEach(x => pedidos.push(x.url)); return l.map(x => resp(x.url)); },
     claude_: (modelo, max, system, user, temp) => { ia.push({ modelo, system, user, temp }); return typeof o.ia === 'function' ? o.ia(user) : o.ia !== undefined ? o.ia : !/Blog A/.test(user) ? 'Nada vale la pena: {"piezas":[]}'
@@ -116,8 +121,9 @@ function caja(o) {
   ok(!c3.ia.length && r3.piezas > 0, '1 · sinIA (robot lectura_armar con sin_ia) prueba las fuentes sin gastar en el modelo'); }
 
 /* 2 · Los 7 días */
-{ const c = caja(), r = c.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), todo = c.ia.map(x => x.user).join('\n');
-  ok(!/VIEJ|DEL FUTURO|SIN FECHA/.test(todo), '2 · al modelo no le llega nada de hace más de 7 días, del futuro ni sin fecha');
+{ const c = caja(), r = c.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), todo = c.ia.map(x => x.user).join('\n'), deRenta = c.ia.find(x => /Blog A/.test(x.user)).user, deIA = c.ia.find(x => /Blog B/.test(x.user)).user;
+  ok(!/VIEJ|DEL FUTURO|SIN FECHA/.test(deRenta) && r.temas[0].dias === 7 && !/DEL FUTURO|SIN FECHA/.test(todo), '2 · al modelo no le llega nada de hace más de 7 días (si el tema tiene 3 o más de la semana), del futuro ni sin fecha');
+  ok(/Atom VIEJO/.test(deIA) && r.temas[1].dias === 14 && r.temas[1].candidatas === 3, '2 · un tema con menos de 3 de la semana (fuentes lentas) las busca en 14 días');
   ok(/Agentes para un negocio pequeño/.test(todo) && /Modelos baratos/.test(todo), '2 · Atom: entra lo de la semana (updated y published)');
   ok(!/javascript/.test(todo), '2 · una pieza con un enlace que no es http(s) no entra');
   const caido = r.temas[0].fuentes.find(f => f.nombre === 'Caído');
@@ -203,7 +209,7 @@ function caja(o) {
   const cod = leer('Código.js'), ag = leer('agente.js');
   ok(['lectura_armar', 'lectura_enviar', 'lectura_cfg', 'lectura_fuente', 'lectura_tema', 'lectura_correo'].every(x => cod.includes("case '" + x + "'")) && /lecturaRobot_\(body\)/.test(cod), '5 · el robot tiene lectura_armar, lectura_enviar, lectura_cfg, lectura_fuente y lectura_tema');
   ok(/T\('lectura_ajustar'/.test(ag) && /case 'lectura_ajustar': \{ var rLe = lecturaHerramienta_\(adm, inp\)/.test(ag), '5 · Alma tiene la herramienta lectura_ajustar y va a lecturaHerramienta_');
-  ok(/lecturaAsegurarActivador_\(\); lecturaSiToca_\(\)/.test(sacar('Código.js', ['aprender'])) && /lecturaResumir_: 'Lectura de la semana/.test(cod), '5 · aprender asegura el activador y repasa el fin de semana; el resumen se cuenta en IA_USO con su nombre');
+  ok(/lecturaAsegurarActivador_\(\); lecturaSiToca_\(null, \{ enCola: true \}\)/.test(sacar('Código.js', ['aprender'])) && /lecturaResumir_: 'Lectura de la semana/.test(cod), '5 · aprender asegura el activador y repasa el fin de semana (sin armar ahí: deja la vuelta al activador); el resumen se cuenta en IA_USO con su nombre');
   ok(/nombre: 'KINDLE_EMAIL'/.test(leer('llaves.js')), '5 · KINDLE_EMAIL se puede guardar en Ajustes → Llaves'); }
 
 /* 6 · El EPUB para KOReader (Ronda 7: el .azw3 que armaba Amazon no abría en KOReader) */
@@ -539,5 +545,102 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   const r = c.run("lecturaRobot_({ action: 'lectura_mapa' })");
   ok(r.ok && r.semana.paginas === 1 + 2 + 3 + 4 && r.semana.fotos === 1 && r.anteriores.length === 7 && r.anteriores.every(x => x.paginas === 3 && x.fotos === 1) && /case 'lectura_mapa'/.test(leer('Código.js')),
     '9 · robot «lectura_mapa» (solo lee): cuánto guarda el Kindle (esta semana: índice, resúmenes, textos completos y archivo; las anteriores sin textos completos)'); }
+
+/* 11 · Armado por partes (Juan, 30-nov-2026: con 9 temas el armado llegó al tope de 200 s y 3 temas salieron sin la
+   selección del modelo; Política trajo fútbol y un escándalo, Trading todo de BabyPips y sin texto completo; Psicología y
+   Fe con 1 pieza). Con un reloj de mentira: cada respuesta del modelo tarda 40 s. */
+{ const H = AHORA, item = (dom, k, horas) => '<item><title>Pieza ' + k + ' de ' + dom + '</title><link>https://' + dom + '/a' + k + '</link><pubDate>' + new Date(H - horas * 3600e3).toUTCString() + '</pubDate><description>Entradilla de la pieza ' + k + ' de ' + dom + '.</description></item>';
+  const rss = (dom, l) => '<?xml version="1.0"?><rss version="2.0"><channel><title>' + dom + '</title>' + l.map(x => item(dom, x[0], x[1])).join('') + '</channel></rss>';
+  const articulo = dom => '<html><body><article>' + Array.from({ length: 6 }, (_, i) => '<p>Párrafo ' + i + ' de ' + dom + ': ' + 'una idea con contexto y datos que se explica con calma. '.repeat(3) + '</p>').join('') + '</article></body></html>';
+  const temas = [], web = {};
+  for (let i = 1; i <= 9; i++) {
+    const dom = 'f' + i + '.test'; web['https://' + dom + '/feed'] = [200, rss(dom, [[1, 5], [2, 10], [3, 20], [4, 30]])];
+    for (let k = 1; k <= 4; k++) web['https://' + dom + '/a' + k] = [200, articulo(dom)];
+    temas.push({ id: 't' + i, nombre: 'Tema ' + i, enfoque: 'lo de fondo', fuentes: [{ nombre: 'Fuente ' + i, url: 'https://' + dom + '/feed' }] });
+  }
+  /* El tema 1 tiene variedad: X trae 6 piezas (las más nuevas), Y 2 y Z 1 (bloqueada: no deja bajar sus páginas). */
+  web['https://x.test/feed'] = [200, rss('x.test', [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6]])];
+  web['https://y.test/feed'] = [200, rss('y.test', [[1, 30], [2, 40]])];
+  web['https://z.test/feed'] = [200, rss('z.test', [[1, 50]])];
+  ['x', 'y'].forEach(d => { for (let k = 1; k <= 6; k++) web['https://' + d + '.test/a' + k] = [200, articulo(d)]; });
+  web['https://z.test/a1'] = [403, 'Attention Required'];
+  temas[0].fuentes = [{ nombre: 'X', url: 'https://x.test/feed' }, { nombre: 'Y', url: 'https://y.test/feed' }, { nombre: 'Z', url: 'https://z.test/feed' }];
+  /* El tema 9 es lento: 1 pieza en 7 días y 2 más de hace 10 y 12 días. */
+  web['https://f9.test/feed'] = [200, rss('f9.test', [[1, 30], [2, 240], [3, 290]])];
+  Object.assign(WEB, web);
+  let reloj = H; const falla = {};
+  const modelo = u => { reloj += 40e3; const tema = (/TEMA: (Tema \d)/.exec(u) || [])[1]; if (falla[tema]) { falla[tema]--; return ''; }
+    const n = (u.match(/^\[\d+\]/gm) || []).length; return JSON.stringify({ piezas: Array.from({ length: n }, (_, i) => ({ n: i + 1, titulo: 'Elegida ' + (i + 1), bajada: 'Por qué importa.', resumen: 'Resumen del modelo.' })) }); };
+  const nueva = () => { const c = caja({ ia: modelo, props: { LECTURA_CFG: JSON.stringify({ temas }) } }); c.run('lecturaReloj_ = function () { return RELOJ_(); }', { RELOJ_: () => reloj }); return c; };
+  const st = c => JSON.parse(c.props.LECTURA_ARMADO || 'null'), seguir = c => c.activadores.filter(a => a.h === 'lecturaSeguir');
+
+  /* Primera vuelta: 3 temas (120 s a 40 s cada uno); nada se publica todavía; la vuelta siguiente queda programada */
+  reloj = H; const c = nueva(); c.props.LECTURA_DOC = JSON.stringify({ id: 'vieja', version: '20261128060000', semana: '2026-11-28', n: 7 });
+  const v1 = c.run('lecturaEnviar_({ ahora: ' + H + ' })'), s1 = st(c);
+  ok(v1.ok && v1.armando && s1 && s1.hechos.join() === 't1,t2,t3' && c.ia.length === 3 && JSON.parse(c.props.LECTURA_DOC).id === 'vieja' && seguir(c).length === 1 && seguir(c)[0].after === 60000 && !s1.turno,
+    '11 · la primera vuelta arma 3 temas con el modelo (120 s) y no publica nada: la edición vigente sigue; la vuelta siguiente queda en 1 min');
+  ok(JSON.parse(c.drive[s1.avance].texto).temas.t1.piezas.length === 5, '11 · lo armado queda en el avance (un JSON del Drive del Hub) para la vuelta siguiente');
+  /* Dos vueltas a la vez no: con el turno tomado, contesta «ocupado» sin llamar al modelo */
+  const ocupada = st(c); ocupada.turno = reloj + 100e3; c.props.LECTURA_ARMADO = JSON.stringify(ocupada);
+  const vo = c.run('lecturaArmadoVuelta_()'); ocupada.turno = 0; c.props.LECTURA_ARMADO = JSON.stringify(ocupada);
+  ok(vo.ok && vo.ocupado && c.ia.length === 3, '11 · si otra vuelta está corriendo, no se pisan');
+  /* El modelo falla en el tema 5: se reintenta en la vuelta siguiente */
+  falla['Tema 5'] = 1; reloj += 60e3; c.run('lecturaSeguir()'); const s2 = st(c);
+  ok(s2 && s2.hechos.join() === 't1,t2,t3,t4,t6' && s2.intentos.t5 === 1 && JSON.parse(c.props.LECTURA_DOC).id === 'vieja', '11 · el modelo no contestó en un tema: queda para la vuelta siguiente (los demás siguen) y nada se publica');
+  reloj += 60e3; c.run('lecturaSeguir()'); const s3 = st(c);
+  ok(s3 && s3.hechos.join() === 't1,t2,t3,t4,t6,t5,t7,t8' && JSON.parse(c.props.LECTURA_DOC).id === 'vieja', '11 · la tercera vuelta reintenta el que falló y sigue; con un tema pendiente todavía no se publica');
+  reloj += 60e3; const fin = c.run('lecturaSeguir(); lecturaArmado_()');
+  const info = JSON.parse(c.props.LECTURA_DOC || '{}'), doc = c.drive[info.id] ? JSON.parse(c.drive[info.id].texto) : { temas: [] }, ult = JSON.parse(c.props.LECTURA_ULTIMA || '{}');
+  ok(fin === null && doc.temas.map(t => t.id).join() === 't1,t2,t3,t4,t5,t6,t7,t8,t9' && c.ia.length === 10 && !c.props.LECTURA_ARMADO && !seguir(c).length && c.drive[s1.avance].papelera && ult.estado === 'lista',
+    '11 · al terminar TODOS los temas (cada uno pasó por el modelo; el 5 al segundo intento), la edición se guarda completa, en el orden de Mis temas; el avance va a la papelera y no queda activador');
+  ok(doc.temas.length && doc.temas.every(t => t.piezas.length && t.piezas.every(p => p.titulo.startsWith('Elegida'))) && doc.temas.slice(1, 8).every(t => t.piezas.every(p => p.completo > 0)), '11 · todos con la selección del modelo y con su texto completo');
+  /* Variedad: 2 por fuente si hay variedad; el modelo eligió las 5 más nuevas (casi todas de X) y de X solo entran 2 */
+  const t1 = doc.temas[0] || { piezas: [] }, por = {}; t1.piezas.forEach(p => { por[p.fuente] = (por[p.fuente] || 0) + 1; });
+  const pedido = n => (c.ia.find(x => new RegExp('TEMA: Tema ' + n + '\\n').test(x.user)) || { user: '' }).user;
+  ok(/MÁXIMO POR FUENTE: 2/.test(pedido(1)) && por.X === 2 && por.Y === 2 && por.Z === 1 && /MÁXIMO POR FUENTE: 5/.test(pedido(2)),
+    '11 · variedad de fuentes: el pedido dice el máximo por fuente (2 si hay variedad; una sola fuente, todas) y el código lo cumple aunque el modelo no');
+  ok(c.run('lecturaTopeFuente_(X_, 5)', { X_: [{ fuente: 'TMA' }, { fuente: 'BabyPips' }] }) === 3 && c.run('lecturaVariadas_(X_, 5, 2).length', { X_: [{ fuente: 'a' }, { fuente: 'a' }, { fuente: 'a' }, { fuente: 'b' }] }) === 3,
+    '11 · con 2 fuentes y 5 piezas, hasta 3 de una (Trading: TMA y BabyPips); sin el modelo, lo más nuevo también con variedad');
+  const sys = JSON.parse(c.ia[0].system);
+  ok(sys.restricciones.some(r => /deportes, farándula/.test(r) && /escándalos personales/.test(r) && /salvo que el tema sea de eso/.test(r)) && sys.pasos.some(r => /análisis y noticias de fondo/.test(r)), '11 · el pedido al modelo descarta deportes, farándula, escándalos y sucesos sin relevancia (salvo que el tema sea de eso) y prefiere lo de fondo');
+  /* La página que no se deja bajar: la pieza queda con su resumen y el robot dice por qué */
+  const av = JSON.parse(c.drive[s1.avance].texto), rc = c.run('lecturaResumenCorto_(lecturaEdicionDe_(X_, ' + H + '))', { X_: [av.temas.t1] }).temas[0];
+  ok(rc.titulos.some(x => /· Z · sin texto completo: la página no se deja bajar \(HTTP 403\)/.test(x)) && (t1.piezas.find(p => p.fuente === 'Z') || {}).resumen === 'Resumen del modelo.', '11 · una página bloqueada (BabyPips): la pieza lleva el resumen del modelo y el robot dice «la página no se deja bajar (HTTP 403)»');
+  /* Tema lento: 14 días */
+  ok(av.temas.t9.dias === 14 && av.temas.t9.piezas.length === 3 && av.temas.t2.dias === 7, '11 · un tema con menos de 3 piezas en 7 días las busca en 14 (fuentes semanales o lentas)');
+
+  /* No repite lo que salió en las ediciones anteriores */
+  reloj = H; const cv = nueva(); cv.run('lecturaVistos_ = function () { return { "f9.test/a2": 1 }; }');
+  cv.run('lecturaEnviar_({ ahora: ' + H + ' })'); for (let k = 0; k < 4 && cv.props.LECTURA_ARMADO; k++) { reloj += 60e3; cv.run('lecturaSeguir()'); }
+  const dv = cv.props.LECTURA_DOC ? JSON.parse(cv.drive[JSON.parse(cv.props.LECTURA_DOC).id].texto) : { temas: [] }, e9 = dv.temas[8] || { piezas: [] };
+  ok(e9.piezas.length === 2 && !e9.piezas.some(p => /f9\.test\/a2$/.test(p.enlace)), '11 · lo que ya salió en una edición anterior no se repite');
+  const cx = caja(); cx.run('lecturaIndice_ = function () { return [{ semana: "2026-12-05", version: "1" }, { semana: "2026-11-28", version: "2" }, { semana: "2026-11-21", version: "3" }, { semana: "2026-11-14", version: "4" }]; }; lecturaEdicion_ = function (v) { return { temas: [{ piezas: [{ enlace: "https://www.e" + v + ".test/x/" }] }] }; };');
+  ok(Object.keys(cx.run('lecturaVistos_("2026-12-05")')).join() === 'e2.test/x,e3.test/x', '11 · lo ya salido = las 2 ediciones anteriores a esta semana (la misma semana armada otra vez no cuenta)');
+
+  /* Si una vuelta se corta (6 min), el turno vence solo, el activador de respaldo la sigue y el tema se reintenta */
+  reloj = H; const cc = nueva(); cc.run('var COMPLETAR_ = lecturaCompletar_; lecturaCompletar_ = function () { throw new Error("se acabó el tiempo"); };');
+  let corto = ''; try { cc.run('lecturaEnviar_({ ahora: ' + H + ' })'); } catch (e) { corto = String(e.message); }
+  const sc = st(cc) || { intentos: {}, hechos: [] };
+  ok(/tiempo/.test(corto) && sc.intentos.t1 === 1 && !sc.hechos.length && sc.turno > reloj && seguir(cc).length === 1 && seguir(cc)[0].after === 360000, '11 · una vuelta que se corta deja su intento anotado, su turno tomado y el activador de respaldo (6 min)');
+  cc.run('lecturaCompletar_ = COMPLETAR_'); reloj += 400e3; cc.run('lecturaSeguir()');
+  ok(st(cc).hechos.slice(0, 2).join() === 't1,t2' && st(cc).intentos.t1 === 2, '11 · vencido el turno, la vuelta siguiente rehace el tema que se cortó');
+  /* Demasiadas vueltas: se deja sin tocar la edición vigente */
+  const sm = st(cc); sm.vueltas = 99; cc.props.LECTURA_ARMADO = JSON.stringify(sm); cc.props.LECTURA_DOC = JSON.stringify({ id: 'vieja', version: '20261128060000' });
+  const rm = cc.run('lecturaArmadoVuelta_()');
+  ok(!rm.ok && /vueltas/.test(rm.error) && !cc.props.LECTURA_ARMADO && JSON.parse(cc.props.LECTURA_DOC).id === 'vieja' && JSON.parse(cc.props.LECTURA_ULTIMA).estado === 'error', '11 · si no termina en 15 vueltas, se deja (LECTURA_ULTIMA «error») y la edición anterior sigue vigente');
+
+  /* aprender no arma: empieza el armado y deja la vuelta al activador */
+  reloj = H; const ca = nueva(); const ra = ca.run('lecturaSiToca_(' + H + ', { enCola: true })');
+  ok(ra && ra.armando && !ca.ia.length && st(ca).hechos.length === 0 && seguir(ca).length === 1 && seguir(ca)[0].after === 1000 && ca.props.LECTURA_SEMANA === '2026-12-05', '11 · aprender (enCola) reserva la semana y empieza el armado, pero la vuelta la corre el activador (aprender no carga con minutos)');
+  const martes = Date.parse('2026-12-08T10:00:00+01:00'); ca.activadores.length = 0; ca.run('lecturaSiToca_(' + martes + ', { enCola: true })');
+  ok(seguir(ca).length === 1 && !ca.ia.length, '11 · un armado a medias sigue aunque ya no sea sábado (aprender vuelve a poner su activador)');
+  /* El robot */
+  reloj = H; const cr = nueva(); const g = cr.run("lecturaRobot_({ action: 'lectura_armar', guardar: true })"), e = cr.run("lecturaRobot_({ action: 'lectura_armado' })");
+  reloj += 60e3; const sg = cr.run("lecturaRobot_({ action: 'lectura_seguir' })");
+  ok(g.armando && st(cr).modo === 'guardar' && e.ok && e.armado.hechos === 3 && e.armado.faltan.length === 6 && sg.armando && st(cr).hechos.length === 6 && ['lectura_armado', 'lectura_seguir'].every(x => leer('Código.js').includes("case '" + x + "'")),
+    '11 · robot: lectura_armar con guardar empieza el armado por partes; lectura_armado dice cómo va (solo lee) y lectura_seguir corre una vuelta');
+  const sinIA = cr.run("lecturaRobot_({ action: 'lectura_armar', sin_ia: true })");
+  ok(sinIA.ok && sinIA.temas.length === 9 && sinIA.temas[0].por_fuente.X <= 2 && st(cr).hechos.length === 6, '11 · lectura_armar con sin_ia sigue siendo gratis y de una vuelta (no toca el armado en curso)');
+}
 
 process.exit(fallo);

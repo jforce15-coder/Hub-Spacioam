@@ -90,6 +90,8 @@ local function pedir(o)
             pedido.headers["Content-Length"] = tostring(#o.cuerpo)
         end
         codigo, cabeceras = socket.skip(1, http.request(pedido))
+        -- Ronda 9: trabajo del archivo recién bajado, aquí en el hijo (los recortes de una foto; la pantalla no se traba).
+        if o.enHijo and tostring(codigo) == "200" then pcall(o.enHijo, o.destino .. ".parte") end
     end
     local m = io.open(o.destino .. ".meta.nuevo", "wb")
     if m then
@@ -128,8 +130,8 @@ local function terminar(o)
     if o.alListo then o.alListo(bien, meta) end
 end
 
---- o = { url, cabeceras (tabla), destino (ruta), tipo = "png"|"json"|"imagen"|"epub", valido (opcional: function(ruta) → sí/no),
----       cuerpo (opcional: POST), alListo = function(ok, meta) }.
+--- o = { url, cabeceras (tabla), destino (ruta), tipo = "png"|"json"|"imagen"|"epub"|"lote", valido (opcional: function(ruta) → sí/no),
+---       cuerpo (opcional: POST), enHijo (opcional: function(parte), corre en el proceso hijo con lo bajado), alListo = function(ok, meta) }.
 --- Devuelve false si ya hay otra bajada en curso.
 function Red.bajar(o)
     if Red.pid then return false end

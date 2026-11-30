@@ -34,6 +34,9 @@ Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser
 bloque lleva a su pantalla (Comun.INICIO: Madrid, Guatemala y el clima → Ciudades; Familia; Para hoy → Enfoque; Sonando
 → Música; Casa; Hoy en Spacio → Spacio) y ⏯ ⏭ de Sonando actúan ahí mismo, como en Música (POST /accion; luego se baja
 el tablero otra vez). La una cosa de Enfoque vive solo en el Kindle: se pinta encima del renglón «cosa» de Para hoy.
+Ronda 9 · Lectura sin internet (Juan, 30-nov-2026: «que esté todo precargado»): en la vista Lectura, una página guardada
+en el Kindle se ve al instante desde el disco (Pantalla:verGuardada) y no se pide nada; el índice se revisa detrás. La
+Lectura se guarda sola en segundo plano (tablero_guardada.lua) y el índice dice cómo va en letra chica.
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -53,6 +56,7 @@ local Comun = require("tablero_comun")
 local Red = require("tablero_red")
 local Lectura = require("tablero_lectura")   -- Ronda 7: los temas de la Lectura y su EPUB
 local Estado = require("tablero_estado")     -- Ronda 8: batería y wifi en el Inicio
+local Guardada = require("tablero_guardada") -- Ronda 9: la Lectura sin internet (guardada en el Kindle)
 local Screen = Device.screen
 
 local Pantalla = InputContainer:extend{
@@ -214,6 +218,7 @@ function Pantalla:paintTo(bb, x, y)
         self.imagen:paintTo(bb, x, y)   -- la caja es la pantalla entera; ImageWidget centra adentro
         self:pintarCosa(bb)
         if self.lectura_fotos then Lectura.pintar(self, bb) end   -- Lectura (Ronda 8): las fotos en sus huecos
+        if self.mostrando == "lectura" then Guardada.pintar(self, bb) end   -- Ronda 9: «Guardada para leer sin internet»
         self:pintarEstado(bb)   -- batería y wifi (tablero_estado.lua)
         -- El tab tocado (y el de antes) invertidos mientras llega la pantalla nueva; el botón tocado, un momento.
         for _, r in ipairs(self.marcas or {}) do bb:invertRect(r.x, r.y, r.w, r.h) end
@@ -423,6 +428,7 @@ function Pantalla:empezar()
     Comun.despierto(Comun.cargando())
     self:bajarVista()
     self:revisarEstado()   -- batería y wifi: cada minuto, si cambió
+    Guardada.quizas(self)  -- Ronda 9: guardar la Lectura en segundo plano (si falta algo)
 end
 
 function Pantalla:programar(minutos)
@@ -440,6 +446,7 @@ function Pantalla:siguiente()
         self:bajarVista(nil, self.vista == "tablero" and "full" or nil)
     end
     Lectura.quizas(self)   -- cada 6 h: ¿hay una Lectura nueva? (se baja cuando la red está libre)
+    Guardada.quizas(self)  -- Ronda 9: ¿el mapa está viejo o falta guardar algo?
 end
 
 --- Compatibilidad: «bajar el tablero» es bajar la vista tablero.
@@ -449,6 +456,9 @@ function Pantalla:bajarTablero() self.vista = "tablero"; return self:bajarVista(
 function Pantalla:bajarVista(vista, como)
     if vista then self.vista = vista end
     vista = self.vista
+    -- Ronda 9: la página de la Lectura sin internet se ve ya, desde el disco (y si no cambia, no se pide nada).
+    if vista == "lectura" and Guardada.antes(self, como) then return self:programar(self.min_tablero) end
+    local navL = vista == "lectura" and (self.lectura_nav or "") or nil
     local cfg, motivo = Comun.config()
     if not cfg then
         self.estado = "tablero"
@@ -493,7 +503,10 @@ function Pantalla:bajarVista(vista, como)
                 end
                 if self.nota and self.nota.cargando then self:notar(nil) end
                 self:seguirPendiente(igual)
-                if vista == "lectura" then Lectura.alVer(self, meta) end   -- una Lectura nueva: se baja el EPUB
+                if vista == "lectura" then
+                    Guardada.alBajar(self, navL, destino, meta)   -- Ronda 9: queda guardada para leer sin internet
+                    Lectura.alVer(self, meta)   -- una Lectura nueva: se baja el EPUB
+                end
             else
                 self:noAbrio(vista, meta)
             end
@@ -507,6 +520,29 @@ function Pantalla:bajarVista(vista, como)
     if not lanzado and not self.luego then self:programar(1) end
 end
 
+--- Ronda 9: una página de la Lectura sin internet, al instante y sin red (Guardada.antes). Queda también como la
+--- última imagen de la vista Lectura; si es la misma que se ve, no se repinta. Devuelve true si se ve.
+function Pantalla:verGuardada(ruta, zonas, fotos, como)
+    local datos = Comun.leerArchivo(ruta)
+    if not datos then return false end
+    local destino = archivo("lectura")
+    local igual = self.mostrando == "lectura" and self.estado == "tablero" and self.imagen ~= nil and not self.girada and Comun.leerArchivo(destino) == datos
+    if not igual and not Comun.guardarArchivo(destino, datos) then return false end
+    guardarMetaVista("lectura", zonas, nil, nil, nil, fotos)
+    self.zonas_ancho = math.max(Screen:getWidth(), Screen:getHeight())
+    self:ponerDatos(zonas, nil, nil)
+    self.estado = "tablero"
+    if not igual then
+        if not self:ponerImagen(destino, false) then return false end
+        self.marcas, self.mostrando = nil, "lectura"
+        self:refrescar(como)
+    end
+    if not igual or not self.lectura_fotos then Lectura.ponerFotos(self, fotos, Guardada.hayRed())
+    elseif Guardada.hayRed() then Lectura.bajarFotos(self, self.lectura_fotos, 0) end
+    if self.nota and self.nota.cargando then self:notar(nil) end
+    return true
+end
+
 --- La pantalla no llegó: si se ve otra (la de antes), el menú vuelve a ella y la nota dice por qué.
 function Pantalla:noAbrio(vista, meta)
     local nombre = vista == "tablero" and "el tablero" or Comun.nombre(vista)
@@ -515,6 +551,10 @@ function Pantalla:noAbrio(vista, meta)
         porque = tonumber(meta and meta.codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez."
     end
     local texto = "No se pudo abrir " .. nombre .. ": " .. porque
+    if vista == "lectura" then   -- Ronda 9: sin internet lo dice en una línea y el nav vuelve a la página que se ve
+        if not tonumber(meta and meta.codigo) then texto = Guardada.textoSinRed(self.lectura_nav) end
+        Guardada.volver(self)
+    end
     self.pendiente = nil
     if self.pulsado then self:soltar() end   -- un toque de Casa que esperaba esta pantalla: la marca se va
     if not self.imagen then return self:avisar(texto) end
@@ -560,7 +600,7 @@ function Pantalla:queAdelantar()
     local vieja = Comun.cargando() and ADELANTAR_VIEJA.cargando or ADELANTAR_VIEJA.bateria
     for n, v in ipairs(Comun.masUsadas()) do
         if n > ADELANTAR_N then break end
-        if v ~= self.vista then
+        if v ~= self.vista and not (v == "lectura" and Guardada.tiene(self.lectura_nav)) then   -- Ronda 9: la Lectura sin internet no se adelanta
             local t = lfs.attributes(archivo(v), "modification")
             if not t or os.time() - t >= vieja then return v end
         end
@@ -679,6 +719,7 @@ function Pantalla:onToque(_, ges)
     elseif self.vista == "casa" and Comun.zonaCasa(id) then self:tocarCasa(z)
     elseif (self.vista == "musica" or self.vista == "tablero") and Comun.CONTROLES[id] then self:tocarMusica(z)   -- ⏯ ⏭ también en Sonando
     elseif self.vista == "lectura" and id == "abrir" then self:pulsar(z); self.app:abrirLectura()
+    elseif self.vista == "lectura" and id == "guardada" then Guardada.tocar(self, z)   -- Ronda 9: cuánto hay guardado
     elseif self.vista == "lectura" and Lectura.esZona(id) then Lectura.tocar(self, z)   -- un tema, una página, el archivo, buscar o «‹ Temas»
     end
     return true
@@ -891,6 +932,7 @@ function Pantalla:desprogramar()
     UIManager:unschedule(self.tarea_pulso)
     UIManager:unschedule(self.tarea_adelantar)
     if self.tarea_estado then UIManager:unschedule(self.tarea_estado) end
+    Guardada.parar(self)
 end
 
 function Pantalla:onSuspend()

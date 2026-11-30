@@ -46,6 +46,16 @@
                             X-Kindle-Llave: el Worker le pide la dirección al Hub (op «lectura_foto»: solo fotos de ediciones
                             guardadas), la baja él (http/https, sin usuario, sin IP ni localhost) y solo deja pasar JPEG o PNG
                             de 1,5 KB a 3 MB → 200 image/jpeg|png o 404. El Kindle nunca manda una dirección: no es un proxy abierto.
+     GET /lectura/mapa      (Ronda 9 · Lectura sin internet, 30-nov-2026) con la llave en X-Kindle-Llave → JSON { ok, version,
+                            n, archivo, ediciones: [{ n, v, temas: [[páginas, [inicio de cada pieza], [páginas del texto
+                            completo]?]], fotos: [[tema, pieza]] }] } (lectura.js, lecturaMapa_): solo números y versiones de
+                            14 cifras (lo demás no pasa). Lo que el Kindle guarda para leer sin internet.
+     GET /lectura/lote      (Ronda 9) varias páginas de la Lectura en un pedido (lo que el Kindle guarda en segundo plano):
+                            X-Kindle-Llave y X-Lectura-Navs («t0p0,t0p1,…», hasta 6; «-» = el índice; nunca una búsqueda) y
+                            ?ancho&alto → 200 application/octet-stream: «LOTE1\n» y, por página, la línea
+                            «nav\tversión\tzonas\tfotos\tbytes\n» y el PNG (solo zonas, fotos y versión con la forma de
+                            siempre). Un solo pedido al Hub por lote (op «lectura_lote»). Nota: la caché de Cloudflare
+                            (Cache API) no guarda nada en *.workers.dev, por eso el ahorro está en el lote y en el Kindle.
      POST /libros/clasificar  (29-nov, Ronda 3) el complemento de KOReader manda {libros:[{id,t,a}]} (solo título y autor
                             de cada libro, con un id corto; hasta 60 KB) con la llave en X-Kindle-Llave (y X-Kindle-Forzar: 1
                             para «Reclasificar»); el Hub (kindlelibros.js) devuelve JSON { ok, huella, ia, listas, filas,
@@ -74,6 +84,20 @@ const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades)
 const LECTURA_NAV_OK = /^(?:(?:e\d{1,3})?t\d{1,2}(?:p\d{1,3}|k\d{1,2}(?:c\d{1,3})?)?|e\d{1,3}|a\d{1,3}|q\d{1,3}_[a-z0-9_]{1,40})$/, LECTURA_VER_OK = /^\d{14}$/, LECTURA_FECHA_OK = /^\d{1,2}-[a-z]{3}-\d{4}$/;
 const LECTURA_FOTOS_OK = /^\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,7}$/;
 const FOTO_MAX = 3000000;   // lo que el Kindle decodifica sin apuro
+const LOTE_MAX = 6;   // páginas por lote (KP_LOTE_MAX_ del Hub)
+/* El mapa de la Lectura (Ronda 9), limpio: solo enteros chicos y versiones de 14 cifras, con los tamaños de siempre. */
+function mapaLimpio(j) {
+  const ent = (x, max) => (Number.isInteger(x) && x >= 0 && x <= max ? x : 0);
+  const lista = (l, n, f) => (Array.isArray(l) ? l.slice(0, n).map(f) : []);
+  const eds = (Array.isArray(j.ediciones) ? j.ediciones : []).slice(0, 9)
+    .filter(e => e && LECTURA_VER_OK.test(String(e.v || '')) && Number.isInteger(e.n) && e.n > 0 && e.n < 1000)
+    .map(e => ({ n: e.n, v: String(e.v),
+      temas: lista(e.temas, 8, t => { t = Array.isArray(t) ? t : []; const o = [ent(t[0], 999), lista(t[1], 8, x => ent(x, 999))]; if (Array.isArray(t[2])) o.push(lista(t[2], 8, x => ent(x, 999))); return o; }),
+      fotos: (Array.isArray(e.fotos) ? e.fotos : []).filter(f => Array.isArray(f) && Number.isInteger(f[0]) && Number.isInteger(f[1]) && f[0] >= 0 && f[0] < 100 && f[1] >= 0 && f[1] < 100).slice(0, 64).map(f => [f[0], f[1]]) }));
+  const version = LECTURA_VER_OK.test(String(j.version || '')) ? String(j.version) : '';
+  return { ok: true, version, n: version && Number.isInteger(j.n) && j.n > 0 && j.n < 1000 ? j.n : 0, archivo: ent(j.archivo, 999), ediciones: version ? eds : [] };
+}
+const enc = new TextEncoder();
 /* Una dirección de foto que vino del Hub: http(s), sin usuario ni contraseña, sin IP ni nombres internos. */
 function fotoUrlOk(u) {
   let x; try { x = new URL(String(u || '')); } catch (e) { return false; }
@@ -192,6 +216,40 @@ export default {
       const jpg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff, png8 = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
       if (!(jpg || png8) || b.byteLength < 1500 || b.byteLength > FOTO_MAX) return texto('Sin foto.', 404);
       return new Response(b, { status: 200, headers: { 'Content-Type': jpg ? 'image/jpeg' : 'image/png', 'Cache-Control': 'public, max-age=2592000' } });
+    }
+
+    /* Ronda 9 · Lectura sin internet: el mapa (qué guardar) y el lote (varias páginas en un pedido al Hub). */
+    if (url.pathname === '/lectura/mapa') {
+      const llave = request.headers.get('X-Kindle-Llave') || '';
+      if (!LLAVE_OK.test(llave)) return texto('Falta la llave de la pantalla en el encabezado X-Kindle-Llave.', 401);
+      const j = await alHub({ op: 'lectura_mapa', llave });
+      if (!j.ok) return texto(j.error || 'No se pudo.', j.estado || 502);
+      return Response.json(mapaLimpio(j), { headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (url.pathname === '/lectura/lote') {
+      const llave = request.headers.get('X-Kindle-Llave') || '';
+      if (!LLAVE_OK.test(llave)) return texto('Falta la llave de la pantalla en el encabezado X-Kindle-Llave.', 401);
+      const navs = [];
+      String(request.headers.get('X-Lectura-Navs') || '').split(',').slice(0, LOTE_MAX).forEach(n => { if ((n === '-' || (LECTURA_NAV_OK.test(n) && n[0] !== 'q')) && !navs.includes(n)) navs.push(n); });
+      if (!navs.length) return texto('Faltan las páginas (X-Lectura-Navs).', 400);
+      const j = await alHub({ op: 'lectura_lote', llave, navs: navs.join(','), ancho: num(url.searchParams.get('ancho'), '758'), alto: num(url.searchParams.get('alto'), '1024'),
+        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0' });
+      if (!j.ok) return texto(j.error || 'No se pudo.', j.estado || 502);
+      const version = LECTURA_VER_OK.test(String(j.lectura || '')) ? String(j.lectura) : '', partes = [enc.encode('LOTE1\n')];
+      let n = 0;
+      for (const pg of (Array.isArray(j.paginas) ? j.paginas : []).slice(0, LOTE_MAX)) {
+        const nav = pg && pg.nav === '' ? '-' : String(pg && pg.nav || '');
+        if (!navs.includes(nav) || typeof pg.png !== 'string') continue;
+        let b; try { const bin = atob(pg.png); b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); } catch (e) { continue; }
+        if (!(b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)) continue;
+        const zonas = ZONAS_OK.test(String(pg.zonas || '')) ? String(pg.zonas) : '', fotos = LECTURA_FOTOS_OK.test(String(pg.fotos || '')) ? String(pg.fotos) : '';
+        partes.push(enc.encode([nav, version, zonas, fotos, b.length].join('\t') + '\n'), b);
+        n++;
+      }
+      if (!n) return texto('El Hub no mandó las páginas.', 502);
+      const total = partes.reduce((a, x) => a + x.length, 0), out = new Uint8Array(total);
+      let k = 0; for (const x of partes) { out.set(x, k); k += x.length; }
+      return new Response(out, { status: 200, headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Lectura-Version': version } });
     }
 
     if (url.pathname === '/lectura.epub') {

@@ -134,6 +134,63 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
 - Hecho (29-nov, rama kindle-libros-a): `tablero_libros.lua`, `tablero_biblio.lua`, `tablero_dibujo.lua`; simulación
   sección 12 (`.github/kindle-koreader/simular.lua`). Falta probarlo en el Kindle de Juan (fuentes Noto Serif, teclado).
 
+## Ronda 9 · Lectura sin internet (Juan, 30-nov-2026)
+- Tinta: «Que esté todo precargado. Cada vez que abrimos, descarga las imágenes y los archivos y le toma tiempo; cada
+  artículo que se abre es tardado y ver las imágenes demora. El newsletter de la semana se debe poder ver localmente, sin
+  internet: se baja una vez, se guarda. Y todos los de semanas anteriores que estén ahí visualmente, con las imágenes
+  cargadas, pero los artículos completos habrá que cargarlos: eso sí está bien que necesite internet.»
+- Historias de usuario:
+  1. Como administrador principal, abro la Lectura de esta semana y cada página (índice, resúmenes, fotos, texto
+     completo y archivo) se ve al instante, también sin internet.
+  2. Como administrador principal, las ediciones anteriores (las 6 a 8 más nuevas) se ven sin esperar: su índice, sus
+     resúmenes y sus fotos; su artículo completo, sin internet, dice «Necesita internet…» en una línea.
+  3. Como administrador principal, no hago nada para que se guarde: el Kindle la baja solo cuando hay una edición nueva,
+     con wifi, sin trabar el tablero y dejando pasar lo que toco.
+  4. Como administrador principal, en el índice veo en letra chica «Guardada para leer sin internet» o «Bajando 34 de
+     120…» (tocarlo dice cuánto hay guardado y cuánto ocupa).
+- Decisiones (mías, con el porqué):
+  - **Mapa** (`lecturaMapa_`, op «lectura_mapa», Worker `GET /lectura/mapa`): por edición, las páginas de cada tema, la
+    página donde empieza cada pieza, las páginas del texto completo de cada pieza (solo esta semana) y las piezas con
+    foto; solo números (sin direcciones). Se cuenta con el MISMO reparto que dibuja (`krPaginas_`, que no depende del
+    tamaño), así el Kindle vuelve cada toque una página canónica («t2» = «t2p0», «t2k3» = «t2p<inicio>») y nada se guarda
+    dos veces. Caché de 6 h por versión (una edición guardada no cambia; `LECTURA_MAPA_V_` si cambia el reparto).
+  - **Costo en el Hub**: dibujar una página tarda ~0,1 s en Node (Apps Script, unas veces más), pero cada pedido arranca el
+    proyecto entero y lee llave, edición y archivo. Por eso **lote**: `GET /lectura/lote` (hasta 6 páginas en un pedido,
+    op «lectura_lote», `kpLecturaLote_`, corta a los 20 s). Una semana típica: ~200 páginas → ~35 lotes, más ~30 fotos
+    (op «lectura_foto», una por foto) y el mapa: ~70-80 pedidos por semana en vez de ~280 (la primera vez, con las 8
+    anteriores, ~130 pedidos más). Leer no cuesta nada: lo guardado no se vuelve a pedir. La caché de Cloudflare (Cache
+    API) no se usa: en *.workers.dev no guarda nada.
+  - **En el Kindle** (`tablero_guardada.lua`): `koreader/cache/tablero-lectura/<versión>/<página>.png` (+ `.zonas` con
+    sus zonas y fotos) y las fotos al lado con sus **recortes** (`<versión>-<tema>-<pieza>_<ancho>x<alto>.rec`, ya en
+    gris y del tamaño del hueco, hechos en el proceso hijo de la bajada): la foto se pinta al instante, sin decodificar la
+    grande. Orden: de esta semana índice, resúmenes, fotos, textos completos y archivo; luego, de las anteriores (las más
+    nuevas primero), índice, resúmenes y fotos.
+  - **Cuándo corre**: 15 s después de abrir el tablero y en cada vuelta, si el mapa tiene más de 3 h o falta algo. Solo con
+    wifi conectado y cargando (o con 40 % de batería o más); una cosa a la vez en el proceso hijo; espera 8 s sin toques y
+    no corta lo que Juan abrió (si la red está ocupada, espera); si Juan abre algo, la bajada en curso se corta (no queda
+    nada a medias) y se retoma sola a los 45 s. Una página o foto que falla 2 veces se salta esta vez; una foto que el Hub
+    no tiene se anota y no se pide más.
+  - **Peso**: una página pesa 45-140 KB (el texto completo a 2 columnas, lo más), una foto 0,2-3 MB. Esta semana ~30-40
+    MB; cada anterior ~10-15 MB. Tope de 150 MB: lo que ya no está en el mapa se borra (ediciones viejas, y de la anterior
+    lo dibujado cuando era la de esta semana); si aun así pasa, se deja de guardar la anterior más vieja (vuelve de a una
+    cuando hay lugar). La de esta semana se guarda siempre entera.
+  - **Al leer**: guardada → al instante desde el disco, sin «Abriendo…» y sin pedir nada. El índice y el archivo, con red y
+    con más de 30 min, se revisan detrás y solo se repintan si cambiaron (la nota destacada rota cada 3 h). Si el Hub ya
+    tiene otra edición, lo que llega no se guarda como de esta y se pide el mapa otra vez. Sin red y sin la página: una
+    línea («Necesita internet: el artículo completo de una edición anterior se lee con wifi.» / «…esta página todavía no
+    está guardada en el Kindle.» / «…buscar en las ediciones se hace con wifi.») y se queda la página que se ve.
+  - **Aviso**: el Hub deja la zona «guardada» (90 px de alto) a la derecha de «LECTURA» en el índice y no dibuja nada; el
+    Kindle escribe ahí, en gris y chico, y repinta solo esa zona cuando cambia (como mucho cada 10 s).
+- Hecho (rama lectura-local): `lectura.js` (`lecturaMapa_`, robot «lectura_mapa» que dice cuánto pesa, solo lee),
+  `kindlepantalla.js` (`kpMenuVista_`, `kpLecturaLote_`), `kindlerevista.js` (zona «guardada», `KR_ARCHIVO_POR_`), Worker
+  (`/lectura/mapa`, `/lectura/lote`), `tablero_guardada.lua` (nuevo), `tablero_lectura.lua` (recortes),
+  `tablero_pantalla.lua`, `tablero_red.lua` (`enHijo`). Pruebas: `.github/lectura.js` (sección 9),
+  `.github/kindle-pantalla.js` (sección 9: el mapa contra el dibujo de verdad y el lote igual a una por una),
+  `.github/kindle-koreader.js` (Worker y simulación sección 18: guardar, sin red, edición anterior sin texto completo,
+  tope, ceder ante un toque).
+- Falta: publicar Apps Script y el Worker, subir el paquete y probarlo en el Kindle (lo marcado «PROBAR EN EL KINDLE»:
+  `writeToFile`/`writePNG` de los recortes y RenderImage en el proceso hijo; cuánto tarda de verdad una edición).
+
 ## Ronda 8 · Leer completo y texto limpio (Juan, 30-nov-2026)
 - Tinta: «Al ver el archivo de las noticias en KOReader solo se ve un extracto; Leer completo da un QR o la dirección. Me
   parece bien que pongamos los resúmenes, pero al leer completo deberíamos leer, en lugar de un link, el texto de los

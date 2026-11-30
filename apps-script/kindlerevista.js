@@ -16,12 +16,16 @@
      foto) que abre el artículo entero (nav t<n>k<m>c<p>): la primera página con la misma maqueta (A, B o sin foto) y el
      texto completo en vez del resumen, y las siguientes a 2 columnas; ‹ › y «n / N», y «‹ Volver» al resumen. Los
      párrafos empiezan con sangría. Si la pieza no trae su texto completo, el pie lo dice en una línea y queda el resumen.
+   · Lectura sin internet (Ronda 9, Juan 30-nov-2026: «que esté todo precargado»): el índice deja libre, a la derecha de
+     «LECTURA», la zona «guardada» (de 90 px de alto): ahí el Kindle escribe en letra chica «Guardada para leer sin
+     internet» o «Bajando 34 de 120…» (tablero_guardada.lua). El Hub no dibuja nada en ella.
    Las fotos NO se pintan aquí: se deja su hueco (gris claro) y se anota en lz.lectura_fotos («versión.tema.pieza:x,y,w,h»);
    el Kindle la baja por el Worker y la pinta encima (tablero_lectura.lua). Letras: Instrument Serif (titulares), Lora
    (texto e itálica) e Inter (etiquetas). Toda zona mide 90 px o más. Este archivo NO lee nada: dibuja lo que arma
    kmLectura_ (lectura.js). Nombres con km (las pantallas del menú) y kr (piezas de la revista). */
 
 var KR_M0_ = 136, KR_M1_ = 976, KR_PIE_ = 705, KR_LETRAS_MIN_ = 44;   // «~45 letras» por renglón: menos, una sola columna
+var KR_ARCHIVO_POR_ = 3;   // ediciones por página del archivo (lecturaMapa_ cuenta sus páginas con esto)
 /* Cuántas letras caben en un renglón de ese ancho con Lora de ese tamaño (con un texto típico en español). */
 function krLetras_(p, ancho, s) { var m = 'Una reseña dura duele, pero la respuesta no es para quien la escribió'; return ancho / (p.w(m, 'lora', s) / m.length); }
 function kmChevron_(p, cx, cy, r, c, sig) { var s = sig ? 1 : -1; p.linea(cx - s * r * 0.5, cy - r, cx + s * r * 0.5, cy, r * 0.42, c); p.linea(cx + s * r * 0.5, cy, cx - s * r * 0.5, cy + r, r * 0.42, c); }
@@ -243,6 +247,10 @@ function kmLecturaIndice_(L, v) {
   var wl = krEnlace_(p, M1, 85, 'Abrir en KOReader', 15, 17);
   p.caja(M1 - wl, 94, M1 - 16, 95, 0, 119);
   p.zona('abrir', M1 - wl - 24, 14, KT_W_, 104);
+  /* Ronda 9 · Lectura sin internet: el hueco del aviso del Kindle («Guardada para leer sin internet» o «Bajando 34 de
+     120…»), entre «LECTURA» y lo de la derecha; el Kindle lo escribe ahí (tablero_guardada.lua). */
+  var gx0 = M0 + p.w('LECTURA', 'serif', 76) + 28, gx1 = Math.min(M1 - wl - 24, M1 - Math.max(p.w('Nº ' + ed.n + ' · ' + ed.piezas + ' piezas', 'negra', 15), p.w(ed.rangoLargo, 'medio', 15))) - 16;
+  if (gx1 - gx0 >= 160) p.zona('guardada', gx0, 14, gx1, 104);
   p.caja(M0, 102, M1, 104, 0, 17); p.caja(M0, 107, M1, 108, 0, 17);
   /* La nota destacada (rota cada 3 h) */
   var d = v.destacada, LW = 540;
@@ -309,7 +317,7 @@ function krBuscador_(L, texto, y0, y1) {
   p.zona('buscar', KR_M0_ - 8, y0 - 4, KR_M1_ + 8, Math.max(y1 + 4, y0 + 92));
 }
 function kmLecturaArchivo_(L, v) {
-  var p = L.p, eds = v.ediciones || [], POR = 3, n = Math.max(1, Math.ceil(eds.length / POR)), pag = Math.min(Math.max(0, v.pagina || 0), n - 1);
+  var p = L.p, eds = v.ediciones || [], POR = KR_ARCHIVO_POR_, n = Math.max(1, Math.ceil(eds.length / POR)), pag = Math.min(Math.max(0, v.pagina || 0), n - 1);
   krVolver_(L, KR_M0_, 'Esta semana', 'temas');
   p.t(KR_M1_, 62, 'Ediciones anteriores', 'serif', 42, 17, 'rs');
   krBuscador_(L, '', 96, 184);

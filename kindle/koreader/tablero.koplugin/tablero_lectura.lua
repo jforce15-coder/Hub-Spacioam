@@ -19,6 +19,10 @@ abrir el archivo no me permite abrirlo» (Amazon convertía el .html del correo 
 · Leer completo (Juan, 30-nov-2026: «al leer completo deberíamos leer, en lugar de un link, el texto de los artículos»):
   la zona t<n>k<m>c<p> pide la página p del artículo entero de esa pieza (el Hub lo guardó al armar la Lectura) y
   «‹ Volver» (t<n>k<m>) regresa a su resumen; como las demás, solo cambia lo que se ve. El EPUB también lo trae entero.
+· Ronda 9 · Lectura sin internet (Juan, 30-nov-2026: «que esté todo precargado»): las páginas guardadas se ven al
+  instante desde el disco y la Lectura se guarda sola en segundo plano (tablero_guardada.lua). Cada foto deja además sus
+  RECORTES (<versión>-<tema>-<pieza>_<ancho>x<alto>.rec, ya en gris y del tamaño del hueco): la segunda vez se pinta sin
+  decodificar la foto grande.
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -103,7 +107,8 @@ function Lectura.tocar(p, z)
         if not p.lectura_q then return end
         p.lectura_nav = "q" .. id:sub(3) .. "_" .. p.lectura_q
     else p.lectura_nav = id end
-    p:notar(id == "temas" and "Volviendo al índice…" or "Abriendo…", "cargando")
+    -- Ronda 9: si la página está guardada en el Kindle se ve ya (sin «Abriendo…»).
+    if not require("tablero_guardada").tiene(p.lectura_nav) then p:notar(id == "temas" and "Volviendo al índice…" or "Abriendo…", "cargando") end
     return p:bajarVista()
 end
 
@@ -160,7 +165,7 @@ function Lectura.carpetaFotos()
     if lfs.attributes(d, "mode") == "directory" then carpeta_fotos = d end
     return d
 end
-Lectura.FOTOS_MAX = 120   -- fotos guardadas en el Kindle (las más viejas se borran)
+Lectura.FOTOS_MAX = 400   -- fotos y recortes guardados en el Kindle fuera del mapa (las más viejas se borran; tablero_guardada.lua pone el tope en bytes)
 --- «20261128060000.0.1:136,102,840,198;…» → { { v, t, p, x, y, w, h, id }, … } (hasta 8; lo mal formado no cuenta).
 function Lectura.fotosDe(texto)
     local l = {}
@@ -172,23 +177,65 @@ function Lectura.fotosDe(texto)
     return l
 end
 function Lectura.rutaFoto(f) return Lectura.carpetaFotos() .. "/" .. f.id .. ".img" end
---- La foto recortada al hueco (cubre el hueco entero, centrada; un poco hacia arriba en las verticales) y en gris, o nil.
---- -- PROBAR EN EL KINDLE: RenderImage (turbojpeg/MuPDF) y Mupdf.scaleBlitBuffer con fotos de 3 MB.
-function Lectura.cortar(ruta, w, h)
-    local Blitbuffer = require("ffi/blitbuffer")
+--- El recorte de una foto para un hueco de w × h (Ronda 9): ya en gris y de ese tamaño.
+function Lectura.rutaRecorte(id, w, h) return Lectura.carpetaFotos() .. "/" .. id .. "_" .. w .. "x" .. h .. ".rec" end
+--- Una imagen del disco (JPEG o PNG) → BlitBuffer, o nil.
+function Lectura.abrirImagen(ruta)
     local RenderImage = require("ui/renderimage")
     local ok, bb = pcall(function() return RenderImage:renderImageFile(ruta, false) end)
     if not ok or not bb or not bb.getWidth then return nil end
+    return bb
+end
+--- La foto recortada al hueco (cubre el hueco entero, centrada; un poco hacia arriba en las verticales) y en gris, o nil.
+--- No suelta bb (de una foto salen varios recortes).
+--- -- PROBAR EN EL KINDLE: RenderImage (turbojpeg/MuPDF) y Mupdf.scaleBlitBuffer con fotos de 3 MB.
+function Lectura.recorte(bb, w, h)
+    local Blitbuffer = require("ffi/blitbuffer")
+    local RenderImage = require("ui/renderimage")
     local iw, ih = bb:getWidth(), bb:getHeight()
-    if iw < 2 or ih < 2 then bb:free(); return nil end
+    if iw < 2 or ih < 2 then return nil end
     local s = math.max(w / iw, h / ih)
     local sw, sh = math.max(w, math.ceil(iw * s)), math.max(h, math.ceil(ih * s))
-    local ok2, esc = pcall(function() return RenderImage:scaleBlitBuffer(bb, sw, sh, true) end)
-    if not ok2 or not esc then pcall(function() bb:free() end); return nil end
+    local ok2, esc = pcall(function() return RenderImage:scaleBlitBuffer(bb, sw, sh, false) end)
+    if not ok2 or not esc then return nil end
     local out = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
     out:blitFrom(esc, 0, 0, math.floor((sw - w) / 2), math.floor((sh - h) * (sh - h > sw - w and 0.35 or 0.5)), w, h)
-    esc:free()
+    if esc ~= bb then esc:free() end
     return out
+end
+function Lectura.cortar(ruta, w, h)
+    local bb = Lectura.abrirImagen(ruta)
+    if not bb then return nil end
+    local out = Lectura.recorte(bb, w, h)
+    bb:free()
+    return out
+end
+--- Guarda un recorte (JPEG chico si KOReader sabe escribirlo; si no, PNG). -- PROBAR EN EL KINDLE: writeToFile y writePNG.
+function Lectura.guardarRecorte(bb, ruta)
+    local tmp = ruta .. ".nuevo"
+    local ok = pcall(function()
+        if bb.writeToFile then bb:writeToFile(tmp, "jpg", 85) else bb:writePNG(tmp) end
+    end)
+    local f = ok and io.open(tmp, "rb")
+    local cabeza = f and f:read(8) or ""
+    if f then f:close() end
+    if cabeza:sub(1, 3) == "\255\216\255" or cabeza == "\137PNG\r\n\26\n" then return os.rename(tmp, ruta) and true or false end   -- JPEG o PNG (una miniatura pesa poco)
+    os.remove(tmp)
+    return false
+end
+--- Deja los recortes de una foto recién bajada para los huecos ya conocidos ({ {w, h}, … }). Corre en el proceso hijo de
+--- la bajada (tablero_guardada.lua): la pantalla no se traba decodificando.
+function Lectura.recortes(origen, id, huecos)
+    local bb = Lectura.abrirImagen(origen)
+    if not bb then return end
+    for _, x in ipairs(huecos or {}) do
+        local ruta = Lectura.rutaRecorte(id, x[1], x[2])
+        if not existe(ruta) then
+            local r = Lectura.recorte(bb, x[1], x[2])
+            if r then Lectura.guardarRecorte(r, ruta); r:free() end
+        end
+    end
+    bb:free()
 end
 --- Suelta las fotos pintadas (al cambiar de imagen o cerrar).
 function Lectura.soltarFotos(p)
@@ -196,11 +243,25 @@ function Lectura.soltarFotos(p)
     p.lectura_fotos = nil
 end
 local function existeFoto(f) return existe(Lectura.rutaFoto(f)) end
+--- La foto de un hueco, lista para pintar: su recorte guardado (al instante) o, si no, la foto recortada ahora (y el
+--- recorte queda guardado para la próxima vez).
 function Lectura.cargarFoto(p, f)
     local r = p:rectPantalla(f)
     if not r then return false end
     f.r = r
+    local rec = Lectura.rutaRecorte(f.id, r.w, r.h)
+    local bb = existe(rec) and Lectura.abrirImagen(rec)
+    if bb and bb:getWidth() == r.w and bb:getHeight() == r.h then
+        local Blitbuffer = require("ffi/blitbuffer")
+        f.bb = Blitbuffer.new(r.w, r.h, Blitbuffer.TYPE_BB8)   -- en gris, como los demás
+        f.bb:blitFrom(bb, 0, 0, 0, 0, r.w, r.h)
+        bb:free()
+        return true
+    end
+    if bb then bb:free(); os.remove(rec) end
+    if not existeFoto(f) then return false end
     f.bb = Lectura.cortar(Lectura.rutaFoto(f), r.w, r.h)
+    if f.bb then Lectura.guardarRecorte(f.bb, rec) end
     return f.bb ~= nil
 end
 --- Pone los huecos de la imagen que se ve: las fotos que ya están en el Kindle se pintan ya; las otras, si bajar, se bajan.
@@ -210,7 +271,7 @@ function Lectura.ponerFotos(p, texto, bajar)
     if #l == 0 then return end
     p.lectura_fotos = l
     local alguna = false
-    for _, f in ipairs(l) do if existeFoto(f) and Lectura.cargarFoto(p, f) then alguna = true end end
+    for _, f in ipairs(l) do if Lectura.cargarFoto(p, f) then alguna = true end end
     if alguna then require("ui/uimanager"):setDirty(p, "ui", nil, true) end   -- con tramado (-- PROBAR EN EL KINDLE)
     if bajar then Lectura.bajarFotos(p, l, 0) end
 end
@@ -224,13 +285,16 @@ function Lectura.pintar(p, bb)
         end
     end
 end
---- Borra las fotos más viejas si hay más de FOTOS_MAX.
+--- Borra las fotos más viejas si hay más de FOTOS_MAX. Las de las ediciones del mapa no cuentan: esas las cuida el tope
+--- de la Lectura sin internet (tablero_guardada.lua, en bytes).
 function Lectura.podarFotos()
     local lfs = require("libs/libkoreader-lfs")
-    local d, l = Lectura.carpetaFotos(), {}
+    local d, l, delMapa = Lectura.carpetaFotos(), {}, {}
+    local okm, m = pcall(function() return require("tablero_guardada").mapa() end)
+    for _, ed in ipairs(okm and m and m.eds or {}) do delMapa[ed.v] = true end
     local ok = pcall(function()
         for n in lfs.dir(d) do
-            if n:match("%.img$") then l[#l + 1] = { n = n, t = lfs.attributes(d .. "/" .. n, "modification") or 0 } end
+            if (n:match("%.img$") or n:match("%.rec$")) and not delMapa[n:match("^(%d+)%-") or ""] then l[#l + 1] = { n = n, t = lfs.attributes(d .. "/" .. n, "modification") or 0 } end
         end
     end)
     if not ok or #l <= Lectura.FOTOS_MAX then return end

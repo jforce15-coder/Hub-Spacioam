@@ -21,6 +21,9 @@
    8. (30-nov-2026) el texto limpio (nunca HTML, tampoco escapado), las notas de versión y el código fuera, el texto
       completo de cada pieza (del feed o de su página), guardado aparte, en el tablero (t<n>k<m>c<p>), en el EPUB y en
       la búsqueda.
+   9. (Ronda 9 · Lectura sin internet) el mapa de lo que guarda el Kindle (lecturaMapa_): esta semana con sus textos
+      completos y hasta 8 anteriores sin ellos, las páginas contadas con el reparto del dibujo, en la caché por versión;
+      y el robot «lectura_mapa» que dice cuánto pesa (solo lee).
    node .github/lectura.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -406,5 +409,32 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   /* El tema se puede renombrar por el robot (su id no cambia) */
   const rn = c.run("lecturaRobot_({ action: 'lectura_tema', tema: 'ia', nombre_nuevo: 'IA: novedades y herramientas' })"), rn2 = c.run("lecturaTema_({ tema: 'renta', nombre_nuevo: 'ia: novedades y herramientas' })");
   ok(rn.ok && rn.tema === 'IA: novedades y herramientas' && JSON.parse(c.props.LECTURA_CFG).temas[0].id === 'ia' && !rn2.ok, '8 · lectura_tema con nombre_nuevo renombra el tema (mismo id); no deja dos temas con el mismo nombre'); }
+
+/* 9 · Lectura sin internet (Ronda 9, Juan 30-nov-2026: «que esté todo precargado»): el mapa y cuánto pesa */
+{ const c = caja();
+  /* El dibujo de mentira (kindlerevista.js tiene el de verdad; .github/kindle-pantalla.js lo prueba con él): una página por
+     pieza y, en el texto completo, una por cada 1000 letras. */
+  let llamadas = 0;
+  c.run('var KT_W_ = 1024, KT_H_ = 758, KR_ARCHIVO_POR_ = 3; function ktPincel_(lz) { return { lz: lz }; }');
+  c.ctx.krPaginas_ = (p, v) => { llamadas++; const l = []; v.tema.piezas.forEach(q => { const n = v.completo ? Math.max(1, Math.ceil(String(q.texto || '').length / 1000)) : 1; for (let k = 0; k < n; k++) l.push({ j: q.p }); }); return l; };
+  c.ctx.lecturaDoc_ = () => null;
+  const sin = c.run('lecturaMapa_()');
+  ok(sin.ok && sin.version === '' && !sin.ediciones, '9 · sin Lectura guardada, el mapa no tiene versión (el Kindle no guarda nada)');
+  const ed = (n, ts) => ({ n, version: String(20261205060000 - (50 - n) * 7000000), ts, temas: [{ nombre: 'Renta corta', piezas: [{ titulo: 'Uno', resumen: 'r', completo: 2500, foto: 'https://fotos.prueba.test/a.jpg', fw: 1200, fh: 800 }, { titulo: 'Dos', resumen: 'r', completo: 0 }] }, { nombre: 'Vacío', piezas: [] }] });
+  const DOCS = {}; for (let n = 50; n >= 40; n--) DOCS[n] = ed(n, AHORA - (50 - n) * 7 * 864e5);
+  c.ctx.lecturaDoc_ = () => DOCS[50];
+  c.ctx.lecturaIndice_ = () => Object.keys(DOCS).map(Number).sort((a, b) => b - a).map(n => ({ n, version: DOCS[n].version, ts: DOCS[n].ts }));
+  c.ctx.lecturaEdicion_ = v => { const d = Object.values(DOCS).find(x => x.version === String(v)); return d && d.n !== 47 ? d : null; };   // la 47 no se puede leer
+  c.ctx.lecturaTextoDe_ = () => 'x'.repeat(2500);
+  const m = c.run('lecturaMapa_()'), e0 = m.ediciones[0], ns = m.ediciones.map(e => e.n);
+  ok(m.version === DOCS[50].version && m.n === 50 && m.archivo === 4 && ns.join() === '50,49,48,46,45,44,43,42' && JSON.stringify(e0.temas) === '[[2,[0,1],[3,0]],[0,[]]]' && JSON.stringify(e0.fotos) === '[[0,0]]'
+    && m.ediciones.slice(1).every(e => e.temas[0].length === 2 && e.temas[0][0] === 2),
+    '9 · el mapa: esta semana (páginas, dónde empieza cada pieza y su texto completo: 3 páginas o 0) y hasta 8 anteriores (sin textos completos; la que no se lee no entra), las fotos por [tema, pieza] y las páginas del archivo');
+  const antes = llamadas, m2 = c.run('lecturaMapa_()');
+  ok(llamadas === antes && JSON.stringify(m2) === JSON.stringify(m) && Object.keys(c.cache).some(k => /^lectura_mapa_1_20261205060000_10$/.test(k)), '9 · el mapa queda en la caché 6 h por versión (no se vuelve a repartir)');
+  ok(!/https?:|fotos\.prueba/.test(JSON.stringify(m)), '9 · el mapa no lleva las direcciones de las fotos (el Kindle las pide por [tema, pieza] al Worker)');
+  const r = c.run("lecturaRobot_({ action: 'lectura_mapa' })");
+  ok(r.ok && r.semana.paginas === 1 + 2 + 3 + 4 && r.semana.fotos === 1 && r.anteriores.length === 7 && r.anteriores.every(x => x.paginas === 3 && x.fotos === 1) && /case 'lectura_mapa'/.test(leer('Código.js')),
+    '9 · robot «lectura_mapa» (solo lee): cuánto guarda el Kindle (esta semana: índice, resúmenes, textos completos y archivo; las anteriores sin textos completos)'); }
 
 process.exit(fallo);

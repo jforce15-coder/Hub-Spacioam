@@ -23,8 +23,14 @@ var BQ_NUM_ = { diez: 10, once: 11, doce: 12, trece: 13,
   catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50 };
 var BQ_NUM_FIN_ = /(diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte|treinta|cuarenta|cincuenta)$/;
 /* Cómo suena una palabra en español: ck/qu/c dura → k, z/ce/ci → s, v → b, h muda, y/ll → i, sin letras dobles. */
+var BQ_SONIDO_MEMO_ = {}, BQ_SONIDO_N_ = 0;   // el sonido de cada palabra, una vez por ejecución (guardia 30-nov-2026: buscar_reservas lo pedía miles de veces por búsqueda)
 function bqSonido_(w) {
   if (/^\d+$/.test(w) || /^z\d+$/.test(w)) return w;
+  if (Object.prototype.hasOwnProperty.call(BQ_SONIDO_MEMO_, w)) return BQ_SONIDO_MEMO_[w];
+  if (++BQ_SONIDO_N_ > 20000) { BQ_SONIDO_MEMO_ = {}; BQ_SONIDO_N_ = 1; }
+  return (BQ_SONIDO_MEMO_[w] = bqSonidoCalc_(w));
+}
+function bqSonidoCalc_(w) {
   return w.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/qu/g, 'k').replace(/c([ei])/g, 's$1').replace(/c/g, 'k').replace(/z/g, 's')
     .replace(/w/g, 'u').replace(/v/g, 'b').replace(/y/g, 'i').replace(/ñ/g, 'n').replace(/x/g, 'ks')
     .replace(/h/g, '').replace(/(.)\1+/g, '$1');
@@ -64,8 +70,9 @@ function bqPalabraSim_(q, t) {
 
 /* Puntaje de un registro para una búsqueda: promedio del mejor parecido de cada palabra buscada.
    todas = cada palabra encontró pareja (≥ 0.6). */
-function bqPuntaje_(busqueda, texto) {
-  var qs = bqPalabras_(busqueda), ts = bqPalabras_(texto);
+function bqPuntaje_(busqueda, texto) { return bqPuntajePal_(bqPalabras_(busqueda), bqPalabras_(texto)); }
+/* Lo mismo con las palabras ya normalizadas (bqBuscar_ normaliza la búsqueda una sola vez, no una vez por registro). */
+function bqPuntajePal_(qs, ts) {
   if (!qs.length) return { puntaje: 0, todas: false, halladas: 0, total: 0 };
   var suma = 0, halladas = 0;
   qs.forEach(function (q) {
@@ -83,8 +90,11 @@ function bqPuntaje_(busqueda, texto) {
 
 /* Busca en una lista. Primero los que cumplen todas las palabras; si no hay, los que cumplen la mayoría.
    Devuelve [{ item, puntaje, coincidencia: 'exacta' | 'aproximada' }] ordenado de más a menos parecido. */
-function bqBuscar_(busqueda, items, textoDe, max) {
-  var res = items.map(function (it) { var tx = textoDe(it), p = bqPuntaje_(busqueda, tx); p.item = it; p.largo = String(tx || '').length; return p; });
+function bqBuscar_(busqueda, items, textoDe, max, palabrasDe) {
+  /* palabrasDe(item, texto) (opcional): las palabras del registro ya normalizadas, p. ej. de una copia del turno de voz
+     (vozBqPalabras_, vozlectura.js). Mismo resultado; solo evita normalizar otra vez lo mismo. */
+  var qs = bqPalabras_(busqueda);
+  var res = items.map(function (it) { var tx = textoDe(it), p = bqPuntajePal_(qs, palabrasDe ? palabrasDe(it, tx) : bqPalabras_(tx)); p.item = it; p.largo = String(tx || '').length; return p; });
   var todas = res.filter(function (r) { return r.todas; });
   var lista = todas.length ? todas : res.filter(function (r) { return r.total >= 2 && r.halladas / r.total >= 0.6 && r.puntaje >= 0.5; });
   lista.sort(function (a, b) { return (b.puntaje - a.puntaje) || (a.largo - b.largo); });

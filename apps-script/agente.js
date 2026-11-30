@@ -395,10 +395,17 @@ function agResId_(codigo) {
    Las canceladas también salen (buscar_reservas las marca y las manda al final con el estado en vivo). Lo usan
    buscar_reservas y enviar_a_huesped. Devuelve [{ item, puntaje, coincidencia }]. */
 function agBuscarReservas_(texto, f, soloLlegadas, hoy, max) {
-  var hits = agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max);
-  /* En voz, de la copia con las filas recientes: si no salió nada, la hoja entera una vez (vozlocaltope.js). */
-  if (!hits.length && (String(texto || '').trim() || f) && typeof vrReservasCompletar_ === 'function' && vrReservasCompletar_()) hits = agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max);
-  return hits;
+  /* Se busca con al menos 30 y se recorta: los primeros 12 de 30 son los mismos 12 (mismo orden), así buscar_reservas (12)
+     y enviar_a_huesped (30) comparten la búsqueda. */
+  var M = Math.max(max || 12, 30), buscar = function () {
+    var hits = agBuscarReservasEn_(texto, f, soloLlegadas, hoy, M);
+    /* En voz, de la copia con las filas recientes: si no salió nada, la hoja entera una vez (vozlocaltope.js). */
+    if (!hits.length && (String(texto || '').trim() || f) && typeof vrReservasCompletar_ === 'function' && vrReservasCompletar_()) hits = agBuscarReservasEn_(texto, f, soloLlegadas, hoy, M);
+    return hits;
+  };
+  /* En un turno de voz, la misma búsqueda se hace una sola vez (vozlectura.js). */
+  var todas = typeof vozBusqueda_ === 'function' ? vozBusqueda_(JSON.stringify([String(texto || '').trim().toLowerCase(), f || '', !!soloLlegadas, hoy, M]), buscar) : buscar();
+  return todas.slice(0, max || 12);
 }
 function agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max) {
   var q = String(texto || '').trim(), filas = (typeof vozReservas_ === 'function' ? vozReservas_() : leerTabla_(CFG.TAB_RESERVAS)).filter(function (r) { return s_(r.code); });
@@ -408,7 +415,7 @@ function agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max) {
   });
   if (!q) return f ? enFecha.slice(0, max || 12).map(function (r) { return { item: r, puntaje: 1, coincidencia: 'exacta' }; }) : [];
   var tramo = function (r) { var ci = fecha_(r.checkin_date), co = fecha_(r.checkout_date); return ci && co && ci <= hoy && hoy <= co ? 0 : ci > hoy ? 1 : 2; };
-  return bqBuscar_(q, enFecha, function (r) { var pn = s_(r.property_name); return [r.code, r.guest_first_name, r.guest_last_name, pn, pn.replace(/\s+/g, ''), r.apartment].join(' '); }, 200)
+  return bqBuscar_(q, enFecha, function (r) { var pn = s_(r.property_name); return [r.code, r.guest_first_name, r.guest_last_name, pn, pn.replace(/\s+/g, ''), r.apartment].join(' '); }, 200, typeof vozBqPalabras_ === 'function' ? vozBqPalabras_ : null)
     .sort(function (a, b) {
       var ta = tramo(a.item), tb = tramo(b.item);
       return ((a.coincidencia === 'exacta' ? 0 : 1) - (b.coincidencia === 'exacta' ? 0 : 1)) || (ta - tb) ||
@@ -587,6 +594,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   switch (nombre) {
     case 'buscar_reservas': {
+      if (AG_MS_) AG_MS_.br_n = (AG_MS_.br_n || 0) + 1;   // cuántas veces la pidió este turno (voz_traza br_n)
+      var brRep = typeof vozBrRepetida_ === 'function' ? vozBrRepetida_(inp) : null; if (brRep) return brRep;   // en voz, la misma búsqueda del mismo turno: el resultado de hace un momento
       var tB = Date.now(), tBR0 = tB, f = String(inp.fecha || '').slice(0, 10), inbox = hubInbox_(); var fOk = []; try { fOk = formsOk_(); } catch (e) {}   // tBR0: el tope de lo en vivo en voz (vrBrVivo_, vozlocaltope.js)
       var medirB = typeof vozLecturaMedir_ === 'function' ? vozLecturaMedir_ : function () {};
       medirB('bandeja', Date.now() - tB); tB = Date.now();
@@ -620,7 +629,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       else if (unaC) tvCandidata_('consulta', function () { return tvConsulta_(consH[0].item); });
       else if (hits.length > 1) tvCandidata_('datos', function () { return tdReservas_(outR.reservas, { inbox: inbox }); });   // varias: el tablero de datos (tablero.js, #607)
       else if (hits.length + cons.length > 1) tvCandidata_(null);
-      return outR;
+      return typeof vozBrGuardar_ === 'function' ? vozBrGuardar_(inp, outR) : outR;
     }
     case 'cancelaciones': { var rCa = agCancelaciones_(inp.desde || inp.fecha || hoy, inp.hasta || inp.desde || inp.fecha || hoy); if (rCa && !rCa.error) tvCandidata_('datos', function () { return tdCancelaciones_(rCa); }); return rCa; }
     case 'historial_reserva': return agHistorialReserva_(inp.codigo);

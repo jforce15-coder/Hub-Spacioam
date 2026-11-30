@@ -3407,6 +3407,7 @@ function aprender() {
   try { eqRefrescar_(); } catch (e) { console.error('eqRefrescar_: ' + e); }
   /* Los pedidos de Juan a Claudio que no salieron (sin cupo de Google u otro error): se vuelven a mandar. No es fondo (paraclaude.js). */
   try { paraClaudeReintentar_(); } catch (e) { console.error('paraClaudeReintentar_: ' + e); }
+  try { vigiaDestinatarioSiToca_(); } catch (e) { console.error('vigia: ' + e); }   // Vigía · correo: el principal, 1 vez al día (vigia.js)
   /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
   try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
   try { casaVidaSiToca_(); } catch (e) { console.error('casaVidaSiToca_: ' + e); }   // Casa: la llave de la casa, los lunes (casa.js, #1132)
@@ -6059,6 +6060,7 @@ function dsBotApi_(body) {
         return json_({ ok: true, solo_sesion: pS.getProperty('HUB_SOLO_SESION') === '1' });
       }
       case 'traslado_activadores': case 'traslado_apagar': case 'traslado_encender': return json_(trasladoCorte_(body.action, body));   // corte a alma@ (trasladocorte.js)
+      case 'vigia_avisar': case 'vigia_config': case 'vigia_destinatario': case 'vigia_estado': return json_(vigiaRobot_(body));   // Vigía de ALMA en Cloudflare: el WhatsApp del reloj detenido y el destinatario del Vigía · correo (vigia.js)
       case 'job_estado': return json_(jobEstado_());   // el trabajo de Google Cloud de la bandeja: la bandera y su última corrida, solo números (jobhospitable.js)
       case 'job_prender': return json_(jobPrender_(body.on));   // la bandera JOB_HOSPITABLE_ON, solo cuando Juan lo pide (jobhospitable.js)
       case 'casa_guardar': { const pc = casaPrincipal_(); return json_(pc ? casaGuardarApi_({ email: pc.email }, body) : { ok: false, error: 'sin principal' }); }   // Casa: guarda la lista de comandos que pidió Juan (mismas reglas que Ajustes → Casa; no manda nada a la casa)

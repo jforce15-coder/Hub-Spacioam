@@ -1,6 +1,12 @@
 # Vigía de ALMA: cada 10 minutos (GitHub puede retrasarlo unos minutos) pregunta si ALMA responde y si su proceso de
 # cada minuto sigue corriendo. Si no: abre un aviso (issue) «🚨 ALMA no responde» y el flujo falla una vez → GitHub te manda
 # un correo (uno por caída, no cada 10 min). Cuando vuelve: comenta y cierra el aviso (otro correo). Funciona aunque ALMA esté completamente caída.
+#
+# 30-nov-2026: el Vigía principal vive en Cloudflare (infra/cloudflare/vigia-alma.js; Juan eligió «A: correo + WhatsApp»).
+# Este queda de RESPALDO y no avisa doble: antes de preguntar lee https://vigia-alma.jforce15.workers.dev/estado y, si el
+# Worker revisó en los últimos 60 min, termina sin hacer nada. Si el Worker no contesta o lleva más de una hora sin revisar,
+# vigila como siempre. Variable del repo VIGIA_GITHUB (Settings → Secrets and variables → Actions → Variables):
+# «siempre» = vigila aunque el Worker esté vivo; «nunca» = no vigila nunca. Sin la variable: respaldo (lo de arriba).
 name: Vigía de ALMA
 
 on:
@@ -19,7 +25,23 @@ jobs:
   vigia:
     runs-on: ubuntu-latest
     steps:
+      - name: ¿Ya vigila Cloudflare?
+        id: cf
+        env:
+          MODO: ${{ vars.VIGIA_GITHUB }}
+        run: |
+          if [ "$MODO" = "nunca" ]; then echo "VIGIA_GITHUB = nunca: no vigilo."; echo "vigilar=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$MODO" = "siempre" ]; then echo "vigilar=si" >> "$GITHUB_OUTPUT"; exit 0; fi
+          E=$(curl -sS -m 20 https://vigia-alma.jforce15.workers.dev/estado || true)
+          M=$(echo "$E" | jq -r '.revisado_min // empty' 2>/dev/null || true)
+          if [ -n "$M" ] && [ "$M" -ge 0 ] && [ "$M" -le 60 ]; then
+            echo "El Vigía de Cloudflare revisó hace $M min (estado: $(echo "$E" | jq -r '.estado')). No aviso doble."; echo "vigilar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "El Vigía de Cloudflare no contesta o lleva más de una hora sin revisar: vigilo yo."; echo "vigilar=si" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Preguntar a ALMA
+        if: steps.cf.outputs.vigilar == 'si'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           URL: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec

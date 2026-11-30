@@ -3742,8 +3742,9 @@ class Component extends DCLogic {
     home: "https://spacioam.com"
   };
 
-  /* Notificaciones de cada app: cada una publica un JSON { "count": n } (o { "items": [...] }) en esta ruta.
-     Si una app aún no lo publica, su botón queda sin número. */
+  /* Notificaciones de cada app: cada una deja su número en la cookie sa_noti_<app> (sa-noti-bridge.js, dominio
+     .spacioam.com). Ya no se lee /notificaciones.json de cada app: ninguna lo publica y cada intento era un error de
+     CORS en la consola. Si una app aún no deja su cookie, su botón queda sin número. */
   APPS_DOCK = [
     { k: "hola", nombre: "hola", desc: "Huéspedes", url: "https://hola.spacioam.com" },
     { k: "epi", nombre: "epi", desc: "Operación", url: "https://epi.spacioam.com" },
@@ -3751,25 +3752,11 @@ class Component extends DCLogic {
     { k: "mi", nombre: "mi", desc: "Finanzas", url: "https://mi.spacioam.com" },
     { k: "docs", nombre: "docs", desc: "Contratos", url: "https://docs.spacioam.com" }
   ];
-  APPS_NOTIS_RUTA = "/notificaciones.json";
   cargarAppNotis() {
-    var self = this;
-    /* 1) Cookie que cada app publica con sa-noti-bridge.js (dominio .spacioam.com). */
+    /* La cookie que cada app publica con sa-noti-bridge.js (dominio .spacioam.com). */
     var deCookie = {};
     this.APPS_DOCK.forEach(function (ap) { var m = document.cookie.match(new RegExp("(^|; )sa_noti_" + ap.k + "=([^;]*)")); if (m) { var n = parseInt(String(m[2]).split(".")[0], 10); if (!isNaN(n)) deCookie[ap.k] = n; } });
     if (Object.keys(deCookie).length) this.setState(function (s) { return { appNotis: Object.assign({}, s.appNotis, deCookie) }; });
-    try { if (!this._appNotisLeido) { this._appNotisLeido = true; var c = JSON.parse(localStorage.getItem("sa_app_notis") || "null"); if (c) this.setState({ appNotis: c }); } } catch (e) {}
-    this.APPS_DOCK.forEach(function (ap) {
-      var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-      fetch(ap.url + self.APPS_NOTIS_RUTA + "?t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) {
-          clearTimeout(to); if (!j) return;
-          var n = typeof j.count === "number" ? j.count : Array.isArray(j.items) ? j.items.filter(function (x) { return !x.leida && !x.read; }).length : Array.isArray(j) ? j.length : null;
-          if (n == null) return;
-          self.setState(function (s) { var o = Object.assign({}, s.appNotis); o[ap.k] = n; try { localStorage.setItem("sa_app_notis", JSON.stringify(o)); } catch (e) {} return { appNotis: o }; });
-        }).catch(function () { clearTimeout(to); });
-    });
   }
   PROPIEDADES = ["Z10 - Airali - 1401", "Z4 - Loft - 302", "Z15 - Vista Hermosa - 704", "Antigua - Casa Nook", "Z10 - Airali - 1508", "Z14 - Rooftop - 505"];
   /* Mismo partes() de Epi (sched-engine.js): "Z10 - Airali - 1401" → zona · edificio · unidad. */

@@ -232,6 +232,7 @@ function calleMs_(t0, tA, ms, voz) {
     if (typeof vrRestoDet_ === 'function') o.resto_det = vrRestoDet_(o.resto, ms); if (ms.post_det) o.post_det = ms.post_det; if (ms.br) o.br = ms.br; if (ms.bc) o.bc = ms.bc; if (ms.bc_copia) o.bc_copia = 1;   // bc: las partes de buscar_contacto (vozcontactos.js) · el resto, por tramo (guardia 26-nov-2026, vozlocaltope.js)
     if (ms.br_tope) o.br_tope = 1; if (ms.hilo_copia) o.hilo_copia = ms.hilo_copia; if (ms.adapt_copia) o.adapt_copia = 1;
     if (ms.res_copia) o.res_copia = 1; if (ms.res_hoja) o.res_hoja = 1; if (ms.envio_fondo) o.envio_fondo = 1;   // Reservas de la copia, la hoja entera de respaldo y el envío por detrás (parte 2)
+    if (ms.br_n) o.br_n = ms.br_n; if (ms.br_memo) o.br_memo = ms.br_memo; if (ms.res_grande) o.res_grande = 1; if (ms.filas_hondo) o.filas_hondo = 1;   // búsquedas del turno, las reusadas, la copia que no cupo y el historial hondo (parte 3)
   }
   try { console.log('calle ms ' + JSON.stringify(o)); } catch (e) {}
   calleTraza_('calle', o);   // cada turno de la voz local en voz_traza, por tramo (guardia 24-nov-2026, vozsecretaria.js)

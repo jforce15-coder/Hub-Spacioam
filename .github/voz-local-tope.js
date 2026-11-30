@@ -12,8 +12,16 @@
    7. enviar_a_huesped en el Modo calle: si va a salir, pasa a segundo plano antes de enviarse y Alma dice «Lo estoy
       enviando», nunca «enviado»; un borrador o sin el sí de Juan, aquí mismo;
    8. el cableado de la parte 2.
+   Parte 3 (30-nov-2026, «Guardia: la voz de respaldo», ronda de 15:24-15:35 UTC):
+   9. la copia de Reservas va comprimida y ahora cabe lo que antes no cabía;
+   10. una búsqueda, una vez por turno: las palabras de cada fila una sola vez, la misma búsqueda se reusa y la misma
+       llamada a buscar_reservas devuelve el resultado de hace un momento; fuera de la voz, como siempre;
+   11. bqBuscar_ da lo mismo con las palabras ya normalizadas;
+   12. opFilas_ en voz no hace la lectura honda si la cola ya trae lo que usa el agente;
+   13. el cableado de la parte 3.
    node .github/voz-local-tope.js [carpeta apps-script] */
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), crypto = require('crypto');
+const blob = b => ({ b, getBytes: () => b, getDataAsString: () => b.toString('utf8') });
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 
@@ -24,10 +32,13 @@ function caja() {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in mem ? mem[k] : null), setProperty: (k, v) => { mem[k] = String(v); }, deleteProperty: k => { delete mem[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; },
       getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; }, putAll: m => { Object.keys(m).forEach(k => { cache[k] = String(m[k]); }); } }) },
-    Utilities: { computeDigest: (a, s) => Array.from(Buffer.from(String(s))), base64EncodeWebSafe: b => Buffer.from(b).toString('base64'), DigestAlgorithm: { MD5: 'md5' } },
-    AG_MS_: null, AGENTE_PLAZO_: 0
+    Utilities: { computeDigest: (a, s) => Array.from(Buffer.from(String(s))), base64EncodeWebSafe: b => Buffer.from(b).toString('base64'), DigestAlgorithm: { MD5: 'md5' },
+      newBlob: (d) => blob(Buffer.isBuffer(d) ? d : Buffer.from(String(d), 'utf8')), gzip: b => blob(zlib.gzipSync(b.b)), ungzip: b => blob(zlib.gunzipSync(b.b)),
+      base64Encode: x => Buffer.from(x).toString('base64'), base64Decode: s => Buffer.from(String(s), 'base64') },
+    AG_MS_: null, AGENTE_PLAZO_: 0, Map
   };
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'buscar.js'), 'utf8'), ctx, { filename: 'buscar.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'vozlocaltope.js'), 'utf8'), ctx, { filename: 'vozlocaltope.js' });
   vm.runInContext(fs.readFileSync(path.join(DIR, 'vozlectura.js'), 'utf8'), ctx, { filename: 'vozlectura.js' });
   return { X: ctx, mem, cache, R: c => vm.runInContext(c, ctx) };
@@ -120,7 +131,7 @@ function hoja(n) {
   ok(X.vozReservas_().length === 401 && lecturas === 1 && !cache.vr_res_n, '6 · fuera de la voz: la hoja entera, sin copia, como siempre');
   voz(R);
   const a = X.vozReservas_();
-  ok(lecturas === 2 && a.length === 401 && /^\d+:\d+$/.test(cache.vr_res_n || ''), '6 · en voz sin copia: la hoja y queda la copia');
+  ok(lecturas === 2 && a.length === 401 && /^\d+:\d+:z$/.test(cache.vr_res_n || ''), '6 · en voz sin copia: la hoja y queda la copia');
   R('VOZ_LECTURA_ = { t: 0, inbox: null, reservas: null, parcial: false }'); voz(R);
   const b = X.vozReservas_();
   ok(lecturas === 2 && X.AG_MS_.res_copia === 1 && X.VOZ_LECTURA_.parcial === true, '6 · el turno siguiente: de la copia, sin leer la hoja');
@@ -130,13 +141,13 @@ function hoja(n) {
   ok(b.some(r => r.code === 'SINF' && r.checkout_date === ''), '6 · una fila sin salida también va en la copia');
   ok(X.vrReservasCompletar_() === true && lecturas === 3 && X.vozReservas_().length === 401 && X.AG_MS_.res_hoja === 1, '6 · sin resultado con la copia: la hoja entera, una vez');
   ok(X.vrReservasCompletar_() === false && lecturas === 3, '6 · y no se vuelve a leer en el mismo turno');
-  cache.vr_res_n = cache.vr_res_n.split(':')[0] + ':' + (Date.now() - X.VR_RES_FRESCA_S_ * 1000 - 5);
+  cache.vr_res_n = cache.vr_res_n.split(':')[0] + ':' + (Date.now() - X.VR_RES_FRESCA_S_ * 1000 - 5) + ':z';
   ok(X.vrReservasCopia_() === null, '6 · una copia de más de 30 min no vale');
   const n0 = lecturas; ok(X.vrReservasRefrescar_() === true && lecturas === n0 + 1, '6 · la pasada la renueva si la voz la usó');
   ok(X.vrReservasRefrescar_() === false && lecturas === n0 + 1, '6 · y no otra vez antes de 10 min');
   delete cache.vr_res_uso; cache.vr_res_n = '1:1';
   ok(X.vrReservasRefrescar_() === false, '6 · sin la voz en 6 h, la pasada no lee la hoja');
-  const { X: G } = caja(); const grande = []; for (let i = 0; i < 4000; i++) grande.push({ code: 'G' + i, notas: 'x'.repeat(400), checkout_date: '' });
+  const { X: G } = caja(); const grande = []; for (let i = 0; i < 9000; i++) grande.push({ code: 'G' + i, notas: crypto.randomBytes(300).toString('base64'), checkout_date: '' });   // al azar: ni comprimida cabe
   ok(G.vrReservasGuardar_(grande) === -1, '6 · si no cabe en la caché, no se guarda (se lee la hoja como siempre)');
 }
 
@@ -164,5 +175,79 @@ function hoja(n) {
   ok(/out\.seguira && ms\.envio_fondo\) out\.hablar = CALLE_ENVIANDO_/.test(ca), '8 · el Modo calle dice CALLE_ENVIANDO_ cuando el envío sigue por detrás');
   ok(/o\.res_copia = 1/.test(ca) && /o\.envio_fondo = 1/.test(ca), '8 · voz_traza trae res_copia, res_hoja y envio_fondo');
   ok(/vrReservasRefrescar_\(\)/.test(co.slice(co.indexOf("cupoFuncion_('vrAdaptCola_')"), co.indexOf("cupoFuncion_('vrAdaptCola_')") + 600)), '8 · la pasada renueva la copia de Reservas');
+}
+
+/* 9 · la copia de Reservas, comprimida */
+{ const { X, R, cache } = caja(); const H = [];
+  const nombres = ['Ana', 'Beto', 'Carla', 'Diego', 'Elena', 'Fabio', 'Gaby', 'Hugo'], props = ['Z10 - Ignacio - 1105', 'Brunelo 301', 'Monaco 725', 'Kuba 1102'];
+  for (let i = 0; i < 3000; i++) { const r = { code: 'HM' + (100000 + i), guest_first_name: nombres[i % 8], guest_last_name: nombres[(i * 3) % 8] + 'son', property_name: props[i % 4], checkin_date: new Date(Date.now() + i * 3600000), checkout_date: new Date(Date.now() + (i + 72) * 3600000), status: 'accepted', guest_count: 2 };
+    for (let c = 0; c < 30; c++) r['col' + c] = 'valor de la columna ' + c + ' fila ' + (i % 50); H.push(r); }
+  const crudo = JSON.stringify({ f: H }).length;
+  ok(crudo > X.VR_RES_TROZOS_MAX_ * 30000 && X.vrReservasGuardar_(H) === 3000, '9 · una copia que sin comprimir no cabía (' + Math.round(crudo / 1000) + ' KB) ahora sí se guarda');
+  ok(!/Ana|Brunelo/.test(cache.vr_res_p0) && /:z$/.test(cache.vr_res_n), '9 · va comprimida (gzip + base64)');
+  voz(R); const b = X.vrReservasCopia_();
+  ok(b && b.length === 3000 && b[5].property_name === props[1] && b[5].checkin_date instanceof Date && b[5].col7 === H[5].col7, '9 · y se lee igual: filas, fechas y columnas');
+  cache.vr_res_n = cache.vr_res_n.replace(/:z$/, '');
+  ok(X.vrReservasCopia_() === null, '9 · con una cabecera que no corresponde: sin copia (se lee la hoja), sin romperse');
+  const { X: G, R: RG } = caja(); RG('AG_MS_ = { ia: 0 }; AGENTE_PLAZO_ = Date.now() + 30000'); G.CFG = { TAB_RESERVAS: 'Reservas' };
+  const enorme = []; for (let i = 0; i < 9000; i++) enorme.push({ code: 'G' + i, notas: crypto.randomBytes(300).toString('base64'), checkout_date: '' });
+  G.leerTabla_ = () => enorme; G.vozReservas_();
+  ok(G.AG_MS_.res_grande === 1, '9 · si ni comprimida cabe, voz_traza dice res_grande');
+}
+
+/* 10 · una búsqueda, una vez por turno */
+{ const { X, R } = caja(); let n = 0; const filas = [{ code: 'A1', n: 'Claudia Ruiz Brunelo 1105' }, { code: 'B2', n: 'Carlos Pérez Monaco 725' }];
+  X.CFG = { TAB_RESERVAS: 'Reservas' }; X.leerTabla_ = () => filas.slice();
+  const orig = X.bqPalabras_; X.bqPalabras_ = t => { n++; return orig(t); };
+  const fuera = () => X.vozBusqueda_('k', () => [n]);
+  ok(fuera().length === 1 && X.vozBusqueda_('k', () => ['otra'])[0] === 'otra', '10 · fuera de la voz: cada búsqueda se hace, como siempre');
+  ok(X.vozBrRepetida_({ texto: 'claudia' }) === null && X.vozBrGuardar_({ texto: 'claudia' }, { a: 1 }).a === 1 && X.vozBrRepetida_({ texto: 'claudia' }) === null, '10 · fuera de la voz: buscar_reservas no se reusa');
+  voz(R);
+  const rows = X.vozReservas_(); n = 0;
+  X.vozBqPalabras_(rows[0], rows[0].n); X.vozBqPalabras_(rows[0], rows[0].n); X.vozBqPalabras_(rows[1], rows[1].n);
+  ok(n === 2, '10 · en voz: las palabras de cada fila se normalizan una sola vez por turno');
+  let corridas = 0; const busca = () => { corridas++; return ['r1', 'r2']; };
+  const a = X.vozBusqueda_('k1', busca), b = X.vozBusqueda_('k1', busca);
+  ok(corridas === 1 && b.join() === 'r1,r2' && X.AG_MS_.br_memo === 1, '10 · en voz: la misma búsqueda se reusa (br_memo en la traza)');
+  b.pop(); ok(X.vozBusqueda_('k1', busca).length === 2, '10 · quien recorta el resultado no toca lo guardado');
+  X.vozBrGuardar_({ texto: 'Claudia ' }, { reservas: [{ codigo: 'A1' }], total: 1 });
+  const rep = X.vozBrRepetida_({ texto: 'claudia' });
+  ok(rep && rep.total === 1 && /misma búsqueda/i.test(rep.repetida) && X.AG_MS_.br_memo === 3, '10 · buscar_reservas con lo mismo: el resultado de hace un momento, con la nota de no repetirla');
+  ok(X.vozBrRepetida_({ texto: 'claudia', fecha: '2026-11-30' }) === null, '10 · con otra fecha, se busca de verdad');
+  X.vrReservasCompletar_ && (X.VOZ_LECTURA_.parcial = true, X.vrReservasCompletar_());
+  ok(X.vozBusqueda_('k1', busca) && corridas === 2, '10 · después de leer la hoja entera, se busca otra vez (la copia no lo tenía)');
+}
+
+/* 11 · bqBuscar_ con las palabras ya normalizadas */
+{ const { X } = caja(); const items = ['Claudia Ruiz Z10 Ignacio 1105', 'Klaudia Ruis Brunelo 301', 'Carlos Pérez Monaco 725', 'Erika Brunello 1102', 'constructor toString 9'];
+  const tx = x => x, a = X.bqBuscar_('claudia 1105', items, tx, 12), b = X.bqBuscar_('claudia 1105', items, tx, 12, (it, t) => X.bqPalabras_(t));
+  ok(JSON.stringify(a) === JSON.stringify(b) && a.length > 0, '11 · bqBuscar_ da lo mismo con palabrasDe');
+  ok(X.bqBuscar_('ericka brunelo', items, tx, 3)[0].item === items[3] && X.bqSonido_('constructor') === X.bqSonidoCalc_('constructor') && X.bqSonido_('ericka') === 'erika', '11 · el sonido guardado es el mismo (también palabras como «constructor»)');
+}
+
+/* 12 · opFilas_ sin la lectura honda en voz */
+{ const co = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8'), i0 = co.indexOf('function opFilas_('), i1 = co.indexOf('\n}\n', i0) + 3;
+  const filas = (x) => { const { X, R } = caja(); const hoja = [[]]; let leidas = 0;
+    for (let i = 0; i < 4000; i++) hoja.push([new Date(Date.now() - (4000 - i) * 60000), i % x === 0 ? 'juan@x' : 'otro@x', 'n', 'yo', 'calle', 't' + i, '', 'op' + i, '', '', '', '', '']);
+    X.OP_CAB_ = new Array(13).fill('c'); X.uiParse_ = s => s;
+    X.hojaOp_ = () => ({ getLastRow: () => hoja.length, getRange: (d, c, n) => ({ getValues: () => { leidas += n; return hoja.slice(d - 1, d - 1 + n); } }) });
+    R(co.slice(i0, i1)); return { X, R, leidas: () => leidas };
+  };
+  const a = filas(20); a.R('AG_MS_ = { ia: 0 }; AGENTE_PLAZO_ = Date.now() + 30000');
+  const ra = a.X.opFilas_('juan@x', 60);
+  ok(ra.length === 30 && a.leidas() === 600 && !a.X.AG_MS_.filas_hondo, '12 · en voz, con 30 filas suyas en la cola: sin la lectura honda (600 filas, no 3000)');
+  const b = filas(20); const rb = b.X.opFilas_('juan@x', 60);
+  ok(rb.length === 60 && b.leidas() > 600, '12 · fuera de la voz: la lectura honda, como siempre');
+  const c = filas(200); c.R('AG_MS_ = { ia: 0 }; AGENTE_PLAZO_ = Date.now() + 30000'); c.X.opFilas_('juan@x', 60);
+  ok(c.X.AG_MS_.filas_hondo === 1 && c.leidas() > 600, '12 · en voz con pocas filas suyas en la cola: la honda, y queda filas_hondo en la traza');
+  ok(ra.every(m => m.usuario === 'juan@x') && ra[ra.length - 1].id === 'op3980', '12 · solo las filas de la persona, las más nuevas al final');
+}
+
+/* 13 · el cableado de la parte 3 */
+{ const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), ca = fs.readFileSync(path.join(DIR, 'calle.js'), 'utf8');
+  const iC = ag.indexOf("case 'buscar_reservas': {"), iRep = ag.indexOf('vozBrRepetida_(inp)', iC), iT = ag.indexOf('var tB = Date.now()', iC);
+  ok(iRep > iC && iRep < iT && /vozBrGuardar_\(inp, outR\)/.test(ag), '13 · buscar_reservas mira primero si es la misma búsqueda y guarda su resultado');
+  ok(/vozBusqueda_\(JSON\.stringify/.test(ag) && /vozBqPalabras_ : null\)/.test(ag), '13 · agBuscarReservas_ reusa la búsqueda y las palabras de las filas');
+  ok(/o\.br_memo = ms\.br_memo/.test(ca) && /o\.res_grande = 1/.test(ca) && /o\.filas_hondo = 1/.test(ca), '13 · voz_traza trae br_n, br_memo, res_grande y filas_hondo');
 }
 process.exit(fallo);

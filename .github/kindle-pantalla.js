@@ -501,8 +501,8 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   c.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
   const ZON = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;
   const ESPERA = { spacio: ['LLEGADAS', 'SALIDAS', 'LIMPIEZAS', 'Brunelo 304', 'Flor'], casa: ['Sala', 'Cuarto', 'Luz sala', 'Prendida', 'Brillo', '60 %', '? sin confirmar', 'Cuarto', 'MÚSICA'], musica: ['SONANDO', 'Clair de lune', 'Debussy'],
-    lectura: ['LECTURA', 'Abrir en KOReader', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Todas y buscar', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'MADRID', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
-  const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 't0', 't1', 'a0'] };
+    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Todas y buscar', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'MADRID', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
+  const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 'mt', 't0', 't1', 'a0'] };
   for (const v of Object.keys(ESPERA)) {
     const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));
     const ids = String(r.zonas || '').split(';').map(z => z.split(':')[0]);
@@ -761,10 +761,41 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     c.casaDisp = lista1; c.casaEstado = { luz_sala: { on: true, brillo: 60, conf: false }, aire: { on: false, temp: 22, conf: true, ct: LUNES - 120000 } }; ui('p0'); }
   const vacia = caja({ ahora: LUNES, dia: '2026-11-30', sinCasa: true }).run('kpDibujar_("casa", 1024, 758, Date.now(), { horizontal: true })').textos;
   ok(vacia.includes('Todavía no hay dispositivos.'), '9 · sin dispositivos lo dice (se arman con la lista de Ajustes → Casa)');
+  /* Ronda 10 · Mis temas (Juan, 30-nov-2026: «que el usuario elija sus temas favoritos: todos visibles y se pueden
+     seleccionar múltiples»): el catálogo de verdad, los marcados de fábrica, alternar, el tope y «Listo». */
+  { const zonasDe = r => String(r.zonas || '').split(';').filter(Boolean).map(z => { const [id, n] = z.split(':'); const [x, y, w, h] = n.split(',').map(Number); return { id, x, y, w, h }; });
+    const menu = new Set(['inicio', 'libros', 'spacio', 'casa', 'musica', 'lectura', 'familia', 'enfoque', 'ciudades', 'ajustes']);
+    const cruzan = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const cfg0 = c.lecturaCfg_; c.lecturaCfg_ = () => JSON.parse(JSON.stringify(c.LECTURA_DEF_)); delete c.props.LECTURA_FAVORITOS;
+    const CAT = c.run('LECTURA_DEF_').temas, FAV = c.run('LECTURA_FAV_DEF_'), MAX = c.run('LECTURA_MAX_ACTIVOS_');
+    const ver = nav => { const r = post(c, { llave: L, vista: 'lectura', girar: '0', nav }); const tx = c.run('kpDibujar_("lectura", 1024, 758, Date.now(), { horizontal: true, lectura: { nav: N_ } })', { N_: nav }).textos; return { r, tx, z: zonasDe(r).filter(z => !menu.has(z.id)) }; };
+    const i0 = ver(''), zmt = i0.z.find(z => z.id === 'mt');
+    ok(zmt && zmt.h >= 90 && zmt.w >= 90 && i0.tx.includes('Mis temas') && !i0.z.some(z => z.id !== 'mt' && cruzan(z, zmt)) && i0.z.some(z => z.id === 'guardada' && z.w >= 160),
+      '9 · Ronda 10: el índice lleva «Mis temas ›» chico junto a «Abrir en KOReader», con su zona de 90 px que no pisa «Abrir» ni el aviso «guardada»');
+    const m0 = ver('mt'), chips = m0.z.filter(z => /^mt[0-9a-f]+$/.test(z.id)), mask0 = CAT.reduce((m, t, i) => (FAV.includes(t.id) ? m | (1 << i) : m), 0);
+    const todas = CAT.every(t => m0.tx.some(x => x.indexOf(t.nombre.split(' ')[0]) >= 0)), listo0 = m0.z.find(z => z.id === 'temas' && z.x > 700);
+    ok(chips.length === CAT.length && CAT.length >= 15 && chips.every(z => z.w >= 90 && z.h >= 90) && !chips.some((a, i) => chips.some((b, j) => i !== j && cruzan(a, b))) && todas && m0.tx.includes(FAV.length + ' de ' + MAX + ' marcados') && listo0 && m0.tx.includes('Listo'),
+      '9 · Mis temas: TODOS los temas del catálogo (' + CAT.length + ') a la vista como tarjetas de 90 px o más que no se pisan; de fábrica ' + FAV.length + ' marcados; sin cambios, «Listo» vuelve al índice');
+    ok(chips.every((z, i) => z.id === 'mt' + (mask0 ^ (1 << i)).toString(16)), '9 · Mis temas: cada tarjeta lleva a la misma pantalla con SU tema cambiado (mt<máscara>; nada se guarda al tocar)');
+    const iC = CAT.findIndex(t => t.id === 'ciencia'), iT = CAT.findIndex(t => t.id === 'tecnologia'), m1 = mask0 ^ (1 << iC), m2 = m1 ^ (1 << iT);
+    const v1 = ver('mt' + m1.toString(16)), v2 = ver('mt' + m2.toString(16)), v3 = ver('mt0');
+    ok(v1.tx.includes((FAV.length + 1) + ' de ' + MAX + ' marcados') && v1.z.some(z => z.id === 'mg' + m1.toString(16) && z.h >= 90) && v1.tx.some(x => /Toca «Listo» para guardar/.test(x)),
+      '9 · Mis temas: con un tema más, «Listo» guarda esa selección (zona mg<máscara>, 90 px o más)');
+    ok(v2.tx.some(x => x.indexOf('Son ' + (FAV.length + 2) + ': el máximo es ' + MAX) >= 0) && !v2.z.some(z => /^mg/.test(z.id)) && v2.tx.some(x => /resumen más del modelo/.test(x)) && !v3.z.some(z => /^mg/.test(z.id)) && v3.tx.includes('Marca al menos un tema.'),
+      '9 · Mis temas: con más del máximo (' + MAX + ', por el costo) o con ninguno lo dice abajo y «Listo» queda apagado');
+    if (CAPTURAS) { fs.writeFileSync(path.join(CAPTURAS, 'lectura-mis-temas.png'), Buffer.from(v1.r.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'lectura-mis-temas-tope.png'), Buffer.from(v2.r.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'lectura-indice-mis-temas.png'), Buffer.from(i0.r.png, 'base64')); }
+    const g1 = post(c, { llave: L, op: 'accion', accion: 'lectura_temas', z: m1.toString(16) }), fav1 = JSON.parse(c.props.LECTURA_FAVORITOS || '[]');
+    ok(g1.ok && /^Listo: 10 temas para la Lectura del sábado\.$/.test(g1.texto) && fav1.length === FAV.length + 1 && fav1.includes('ciencia') && ver('mt').tx.includes((FAV.length + 1) + ' de ' + MAX + ' marcados'),
+      '9 · Mis temas: «Listo» (POST /accion lectura_temas) guarda los marcados y la pantalla los muestra');
+    const g2 = post(c, { llave: L, op: 'accion', accion: 'lectura_temas', z: m2.toString(16) }), g3 = post(c, { llave: L, op: 'accion', accion: 'lectura_temas', z: (Math.pow(2, CAT.length) + 1).toString(16) }), g4 = post(c, { llave: L, op: 'accion', accion: 'lectura_temas', z: 'x1' }), g5 = post(c, { llave: L, op: 'accion', accion: 'lectura_temas', z: '0' });
+    ok(!g2.ok && /máximo es 10/.test(g2.error) && !g3.ok && !g4.ok && !g5.ok && JSON.stringify(JSON.parse(c.props.LECTURA_FAVORITOS)) === JSON.stringify(fav1), '9 · Mis temas: más del máximo, un tema que no está en el catálogo, una máscara rara o ninguno: no se guarda nada');
+    c.lecturaCfg_ = cfg0; }
   /* Solo el principal de hoy */
   const lista = JSON.parse(c.props.KINDLE_PANTALLAS); lista.forEach(x => { x.por = 'ana@prueba.test'; }); c.props.KINDLE_PANTALLAS = JSON.stringify(lista);
   const rc4 = post(c, { llave: L, vista: 'casa', girar: '0', nav: 'p1' }), a4 = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'd0e', t: rc4.boleto }), m4 = post(c, { llave: L, op: 'accion', accion: 'musica', control: 'pausa' }), r4 = post(c, { llave: L, op: 'accion', accion: 'casa', z: 'actualizar' });
   ok(!a4.ok && a4.estado === 403 && !m4.ok && m4.estado === 403 && !r4.ok && r4.estado === 403 && c.casaDispPedidos.length === 1 && c.casaRevisiones.length === 2 && c.musicaPedidos.length === 0 && !rc4.revisar, '9 · una pantalla que no creó el administrador principal de hoy no manda Casa ni Música, ni pregunta el estado (403)');
+  const fav4 = c.props.LECTURA_FAVORITOS, lt4 = post(c, { llave: L, op: 'accion', accion: 'lectura_temas', z: '3' });
+  ok(!lt4.ok && lt4.estado === 403 && c.props.LECTURA_FAVORITOS === fav4, '9 · Mis temas: una pantalla que no es del administrador principal de hoy no guarda los temas');
   lista.forEach(x => { x.por = JUAN.email; }); c.props.KINDLE_PANTALLAS = JSON.stringify(lista);
   /* Música */
   const mu = post(c, { llave: L, op: 'accion', accion: 'musica', control: 'pausa' });
@@ -796,9 +827,9 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(!/frase|SpreadsheetApp|uf_\(|casaLeer_|casaEjecutar_|nombre:/.test(kx) && /casaDispEjecutar_\('Kindle \(KOReader\) · ' \+ d\.nombre, 'kindle', id, m\[2\]\)/.test(kx) && /\/\^d\(\\d\{1,2\}\)\(\[eamsrzx\]\|c\[0-7\]\)\$\//.test(kx), '9 · kindleacciones.js no toca frases, nombres de Google ni la hoja: solo casaDispEjecutar_ con el id que encontró en su boleto y la letra del control');
   ok(!['SpreadsheetApp', 'CalendarApp', 'PropertiesService', 'CacheService', 'uf_(', 'kdlHola_', 'casaLeer_', 'musicaSonando_', 'kpClima_', 'kpRitmo_'].some(x => km.indexOf(x) >= 0), '9 · kindlemenu.js no lee nada: dibuja lo que le dan');
   const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
-  ok(/url\.pathname === '\/accion'/.test(w) && /\^\(casa\|musica\)\$/.test(w) && /\^\(anterior\|play\|pausa\|siguiente\)\$/.test(w) && /'X-Boleto'/.test(w) && /const CASA_Z_OK = \/\^\(d\\d\{1,2\}\(\[eamsrzx\]\|c\[0-7\]\)\|revisar\|actualizar\)\$\/;/.test(w) && /const CASA_NAV_OK = \/\^\(p\\d\|vista\|pgant\|pgsig\|col\\d\{1,2\}\)\$\/;/.test(w)
+  ok(/url\.pathname === '\/accion'/.test(w) && /\^\(casa\|musica\|lectura_temas\)\$/.test(w) && /campos\.z = \/\^\[0-9a-f\]\{1,5\}\$\/\.test/.test(w) && /\^\(anterior\|play\|pausa\|siguiente\)\$/.test(w) && /'X-Boleto'/.test(w) && /const CASA_Z_OK = \/\^\(d\\d\{1,2\}\(\[eamsrzx\]\|c\[0-7\]\)\|revisar\|actualizar\)\$\/;/.test(w) && /const CASA_NAV_OK = \/\^\(p\\d\|vista\|pgant\|pgsig\|col\\d\{1,2\}\)\$\/;/.test(w)
     && c.run('CASA_COLORES_').length === 8,
-    '9 · Worker: POST /accion solo casa o música, con zonas y controles de la lista (los colores, solo c0…c7: los 8 de la paleta), X-Boleto de vuelta, y X-Kindle-Casa solo pestaña, vista, página o abrir colores');
+    '9 · Worker: POST /accion solo casa, música o «Listo» de Mis temas (lectura_temas: solo la máscara hexadecimal), con zonas y controles de la lista (los colores, solo c0…c7: los 8 de la paleta), X-Boleto de vuelta, y X-Kindle-Casa solo pestaña, vista, página o abrir colores');
 }
 
 /* 10 · Portadas oficiales (kindleportadas.js, 29-nov, Ronda 7): Open Library y Google Books de mentira */

@@ -29,69 +29,151 @@
      Drive (doc.textos). El tablero lo abre con «Leer completo ›» (nav t<n>k<m>c<p>), el EPUB lo lleva debajo de cada
      resumen (sin enlaces) y la búsqueda también busca en él. Todo texto pasa por lecturaLimpio_ (nunca queda HTML) y
      las notas de versión o de puro código no llegan al modelo (lecturaEsRuido_).
+   · Fuentes y Mis temas (Ronda 10, Juan 30-nov-2026): el CATÁLOGO de temas (LECTURA_DEF_: los 5 de antes y los temas base
+     de TLDR y Mashable, con las fuentes que pidió Juan) y los temas MARCADOS (LECTURA_FAVORITOS, hasta 10): solo esos
+     entran el sábado. Se eligen en el Kindle («Mis temas ›» del índice), con Alma o con el robot. Los canales de YouTube
+     traen título, descripción y miniatura (lecturaVideo_), nunca el video.
    Prueba: .github/lectura.js (dobles: feeds de ejemplo y claude_ falso). */
 var LECTURA_ZONA_ = 'Europe/Madrid';
-var LECTURA_DIAS_ = 7, LECTURA_MAX_TEMAS_ = 8, LECTURA_MAX_FUENTES_ = 8, LECTURA_POR_FUENTE_ = 8, LECTURA_CANDIDATAS_ = 24, LECTURA_PIEZAS_ = 5;
+/* LECTURA_MAX_TEMAS_: temas del catálogo (todos se ven a la vez en «Mis temas» del Kindle: 3 columnas hasta 15, 4 hasta
+   20). LECTURA_MAX_ACTIVOS_: temas MARCADOS por semana (Ronda 10, costo: cada tema marcado es un pedido más al modelo). */
+var LECTURA_DIAS_ = 7, LECTURA_MAX_TEMAS_ = 20, LECTURA_MAX_ACTIVOS_ = 10, LECTURA_PIEZAS_MAX_ = 64, LECTURA_MAX_FUENTES_ = 8, LECTURA_POR_FUENTE_ = 8, LECTURA_CANDIDATAS_ = 24, LECTURA_PIEZAS_ = 5;
 var LECTURA_MESES_ = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-/* Por defecto: los temas que aprobó Juan el 29-nov-2026, 5 o 6 fuentes cada uno. v = la dirección del feed se confirmó
-   al elegirla (sin v, se confirma en el primer armado: lectura_armar dice qué fuente falla). Por qué cada una:
-   renta: análisis independiente de renta corta (RSU), industria de viajes (Skift, PhocusWire), Europa y sus reglas
-   (ShortTermRentalz), datos de precios (AirDNA) y turismo en español (Hosteltur).
-   ia: practicantes y no prensa: Simon Willison, Ethan Mollick, Jack Clark (Import AI), Nathan Lambert, Latent Space, Benedict Evans.
-   crianza: estoicismo práctico (Daily Stoic, Modern Stoicism, Massimo Pigliucci) y crianza con datos (Emily Oster,
-   Melinda Wenner Moyer) y psicología con rigor (Psyche, de Aeon).
-   finanzas: blogs de inversores con evidencia (Ben Carlson, Abnormal Returns, Nick Maggiulli, Joachim Klement) e indexación desde España (Indexa).
-   noticias: periodismo independiente de Guatemala (Ocote, Plaza Pública, Prensa Comunitaria) y de España con datos
-   (Civio, Nada es Gratis, El Orden Mundial). */
+/* ── El CATÁLOGO de temas (Ronda 10 · Fuentes y Mis temas, Juan 30-nov-2026: «quiero recibir información de James Corbett,
+   mundobetotv, Daily Wire, TMA, La Derecha Diario, TLDR, Jordan Peterson, The Belonging Church, Mashable» y «démosle
+   opciones al usuario para elegir sus temas favoritos: todos visibles y se pueden seleccionar múltiples. Mashable o TLDR
+   pueden ayudarnos a definir los temas base además de los que ya están») ──
+   Los 5 de antes (29-nov) y los temas base de las secciones de TLDR y Mashable. Cada tema: nombre, linea (lo que trae, en
+   una línea: la tarjeta de «Mis temas»), enfoque (para el modelo) y hasta 8 fuentes. v = la dirección se probó desde
+   Apps Script al elegirla (lectura_fuente o lectura_probar). YouTube: el feed del canal (feeds/videos.xml?channel_id=…):
+   título, descripción y miniatura; nada de video ni subtítulos (lecturaParsear_).
+   Las fuentes que pidió Juan: politica (Corbett, Daily Wire, La Derecha Diario, Glenn Beck de BlazeTV y mundobetotv:
+   estos dos, su canal de YouTube), trading (The Moving Average: su canal; tmafx.com no tiene blog), psicologia (Jordan
+   Peterson: blog y canal), fe (The Belonging Co: su canal y su podcast), tecnologia, ciencia, cultura y bienestar
+   (Mashable), y TLDR en tecnologia, cripto, negocios y diseno (TLDR AI ya estaba en ia). Para que cada tema tenga más de
+   una voz se sumaron fuentes conocidas y probadas (The Verge, Ars Technica, Quanta, Nautilus, Stratechery, Not Boring,
+   CoinDesk, BabyPips, Farnam Street, James Clear, BibleProject, Kottke, Open Culture, Dezeen).
+   Los temas del catálogo que no están en LECTURA_CFG se suman solos (lecturaCfg_); uno quitado a propósito queda en
+   «quitados» y no vuelve. Los marcados de fábrica: LECTURA_FAV_DEF_. */
 var LECTURA_DEF_ = { temas: [
-  { id: 'renta', nombre: 'Renta corta y hospitalidad', enfoque: 'tendencias, precios, Airbnb y reglas de la renta corta; lo que sirve a un operador de apartamentos en Guatemala y España', fuentes: [
-    { nombre: 'Rental Scale-Up', url: 'https://www.rentalscaleup.com/feed/', v: 1 },
+  { id: 'renta', nombre: 'Renta corta y hospitalidad', linea: 'Airbnb, precios y reglas de la renta corta', enfoque: 'tendencias, precios, Airbnb y reglas de la renta corta; lo que sirve a un operador de apartamentos en Guatemala y España', fuentes: [
     { nombre: 'Skift', url: 'https://skift.com/feed/' },
-    { nombre: 'PhocusWire', url: 'https://www.phocuswire.com/rss' },
     { nombre: 'ShortTermRentalz', url: 'https://shorttermrentalz.com/feed/' },
-    { nombre: 'AirDNA', url: 'https://www.airdna.co/blog/rss.xml' },
     { nombre: 'Hosteltur', url: 'https://www.hosteltur.com/rss' }] },
-  { id: 'ia', nombre: 'IA y asistentes para negocios', enfoque: 'IA aplicada a un negocio pequeño: asistentes, agentes, modelos nuevos y lo que de verdad cambia; nada de propaganda', fuentes: [
-    { nombre: 'Simon Willison', url: 'https://simonwillison.net/atom/everything/', v: 1 },
-    { nombre: 'One Useful Thing (Ethan Mollick)', url: 'https://www.oneusefulthing.org/feed' },
-    { nombre: 'Import AI (Jack Clark)', url: 'https://importai.substack.com/feed', v: 1 },
-    { nombre: 'Interconnects (Nathan Lambert)', url: 'https://www.interconnects.ai/feed' },
-    { nombre: 'Latent Space', url: 'https://www.latent.space/feed' },
-    { nombre: 'Benedict Evans', url: 'https://www.ben-evans.com/benedictevans?format=rss' }] },
-  { id: 'crianza', nombre: 'Crianza y estoicismo', enfoque: 'criar hijos con calma y evidencia, y estoicismo práctico para el día a día de un padre que dirige un negocio', fuentes: [
+  { id: 'ia', nombre: 'IA: novedades y herramientas', linea: 'Modelos, agentes y apps de IA que cambian algo', enfoque: 'Lo más importante de la semana en IA: modelos nuevos (también locales y abiertos), agentes y skills, casos de éxito reales, apps y plataformas que hacen algo distinto e ideas para llevar a un negocio de alquileres o a un asistente como Alma. Fuera: notas de versión, código, tutoriales y propaganda.', fuentes: [
+    { nombre: 'Simon Willison (artículos)', url: 'https://simonwillison.net/atom/entries/', v: 1 },
+    { nombre: 'Ben\'s Bites', url: 'https://www.bensbites.com/feed', v: 1 },
+    { nombre: 'TLDR AI', url: 'https://tldr.tech/api/rss/ai', v: 1 },
+    { nombre: 'Hugging Face (blog)', url: 'https://huggingface.co/blog/feed.xml', v: 1 },
+    { nombre: 'Product Hunt (IA)', url: 'https://www.producthunt.com/feed?category=artificial-intelligence', v: 1 },
+    { nombre: 'One Useful Thing (Ethan Mollick)', url: 'https://www.oneusefulthing.org/feed', v: 1 },
+    { nombre: 'Interconnects (Nathan Lambert)', url: 'https://www.interconnects.ai/feed', v: 1 },
+    { nombre: 'Latent Space', url: 'https://www.latent.space/feed', v: 1 }] },
+  { id: 'crianza', nombre: 'Crianza y estoicismo', linea: 'Criar con calma y estoicismo para el día a día', enfoque: 'criar hijos con calma y evidencia, y estoicismo práctico para el día a día de un padre que dirige un negocio', fuentes: [
     { nombre: 'Daily Stoic', url: 'https://dailystoic.com/feed/', v: 1 },
     { nombre: 'Modern Stoicism', url: 'https://modernstoicism.com/feed/', v: 1 },
     { nombre: 'Figs in Winter (Massimo Pigliucci)', url: 'https://figsinwinter.substack.com/feed' },
     { nombre: 'ParentData (Emily Oster)', url: 'https://parentdata.org/feed/' },
     { nombre: 'Science-Based Parenting (Melinda Wenner Moyer)', url: 'https://melindawmoyer.substack.com/feed', v: 1 },
     { nombre: 'Psyche', url: 'https://psyche.co/feed' }] },
-  { id: 'finanzas', nombre: 'Finanzas personales e inversión', enfoque: 'inversión a largo plazo, indexación, mercados explicados con datos y finanzas de familia; nada de recomendaciones de moda', fuentes: [
+  { id: 'finanzas', nombre: 'Finanzas personales e inversión', linea: 'Inversión a largo plazo explicada con datos', enfoque: 'inversión a largo plazo, indexación, mercados explicados con datos y finanzas de familia; nada de recomendaciones de moda', fuentes: [
     { nombre: 'A Wealth of Common Sense', url: 'https://awealthofcommonsense.com/feed/', v: 1 },
     { nombre: 'Abnormal Returns', url: 'https://abnormalreturns.com/feed/', v: 1 },
     { nombre: 'Of Dollars and Data', url: 'https://ofdollarsanddata.com/feed/' },
     { nombre: 'Klement on Investing', url: 'https://klementoninvesting.substack.com/feed' },
     { nombre: 'Indexa Capital (blog)', url: 'https://blog.indexacapital.com/feed/' }] },
-  { id: 'noticias', nombre: 'Noticias clave de Guatemala y España', piezas: 6, enfoque: 'solo lo importante de la semana en cada país (mitad Guatemala, mitad España): política, economía y lo que afecta a vivir o hacer negocios allí; nada de sucesos ni farándula', fuentes: [
+  { id: 'noticias', nombre: 'Noticias clave de Guatemala y España', piezas: 6, linea: 'Lo importante de la semana en los dos países', enfoque: 'solo lo importante de la semana en cada país (mitad Guatemala, mitad España): política, economía y lo que afecta a vivir o hacer negocios allí; nada de sucesos ni farándula', fuentes: [
     { nombre: 'Agencia Ocote', url: 'https://www.agenciaocote.com/feed/' },
-    { nombre: 'Plaza Pública', url: 'https://www.plazapublica.com.gt/rss.xml' },
     { nombre: 'Prensa Comunitaria', url: 'https://prensacomunitaria.org/feed/' },
     { nombre: 'Civio', url: 'https://civio.es/feed/' },
     { nombre: 'Nada es Gratis', url: 'https://nadaesgratis.es/feed' },
-    { nombre: 'El Orden Mundial', url: 'https://elordenmundial.com/feed/' }] }
+    { nombre: 'El Orden Mundial', url: 'https://elordenmundial.com/feed/' }] },
+  { id: 'politica', nombre: 'Política y actualidad', linea: 'Periodismo independiente y voces conservadoras', enfoque: 'lo más importante de la semana en política y actualidad (Estados Unidos, América Latina y el mundo) desde el periodismo independiente y las voces conservadoras que sigue Juan: qué pasó, por qué importa y qué se discute; los hechos separados de la opinión, sin insultos ni propaganda', fuentes: [
+    { nombre: 'The Corbett Report (James Corbett)', url: 'https://www.corbettreport.com/feed/', v: 1 },
+    { nombre: 'The Daily Wire', url: 'https://www.dailywire.com/feeds/rss.xml', v: 1 },
+    { nombre: 'La Derecha Diario', url: 'https://derechadiario.com.ar/rss', v: 1 },
+    { nombre: 'Glenn Beck (BlazeTV, YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCvqtzdcURSqNjY9RQEK4XmQ', v: 1 },
+    { nombre: 'mundobetotv (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC4K2q3XozZn02xN2rdrP2aA', v: 1 }] },
+  { id: 'trading', nombre: 'Trading', linea: 'Day trading: forex, cripto, índices y riesgo', enfoque: 'day trading de forex, cripto, índices y acciones: estrategias, indicadores y sobre todo manejo de riesgo y disciplina; lo que enseña, no promesas de ganancias ni promociones de brókers', fuentes: [
+    { nombre: 'The Moving Average (TMA)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCYFQzaZyTUzY-Tiytyv3HhA', v: 1 },
+    { nombre: 'BabyPips', url: 'https://www.babypips.com/feed.rss', v: 1 }] },
+  { id: 'psicologia', nombre: 'Psicología y crecimiento', linea: 'Sentido, carácter y hábitos que funcionan', enfoque: 'psicología, sentido y responsabilidad personal, carácter, hábitos y decisiones; ideas profundas que se pueden aplicar en la familia y el trabajo, sin autoayuda vacía', fuentes: [
+    { nombre: 'Jordan B. Peterson (blog)', url: 'https://www.jordanbpeterson.com/feed/', v: 1 },
+    { nombre: 'Jordan B. Peterson (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCL_f53ZEJxp8TtlOkHwMV9Q', v: 1 },
+    { nombre: 'Farnam Street', url: 'https://fs.blog/feed/', v: 1 },
+    { nombre: 'James Clear', url: 'https://jamesclear.com/feed', v: 1 }] },
+  { id: 'fe', nombre: 'Fe y espiritualidad', linea: 'Prédicas y enseñanza de la iglesia que sigue Juan', enfoque: 'fe cristiana para la vida diaria: las prédicas y enseñanzas de la semana, su idea central y una forma de vivirla en la familia', fuentes: [
+    { nombre: 'The Belonging Co (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfGsJpAZ9t4SjJTWiM_RxYw', v: 1 },
+    { nombre: 'The Belonging Co (podcast)', url: 'https://tbcopodcast.libsyn.com/rss', v: 1 },
+    { nombre: 'BibleProject (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCVfwlh9XpX2Y_tQfjeln9QA', v: 1 }] },
+  { id: 'tecnologia', nombre: 'Tecnología', linea: 'Lo nuevo en apps, aparatos y empresas tech', enfoque: 'lo más importante de la semana en tecnología: productos, aparatos, apps y empresas; lo que cambia para la gente y los negocios, sin rumores ni ofertas', fuentes: [
+    { nombre: 'TLDR', url: 'https://tldr.tech/api/rss/tech', v: 1 },
+    { nombre: 'Mashable (tecnología)', url: 'https://mashable.com/feeds/rss/tech', v: 1 },
+    { nombre: 'The Verge', url: 'https://www.theverge.com/rss/index.xml', v: 1 },
+    { nombre: 'Ars Technica', url: 'https://feeds.arstechnica.com/arstechnica/index', v: 1 }] },
+  { id: 'ciencia', nombre: 'Ciencia', linea: 'Descubrimientos explicados en simple', enfoque: 'descubrimientos y avances científicos de la semana (espacio, salud, física, biología) explicados en simple y con por qué importan', fuentes: [
+    { nombre: 'Mashable (ciencia)', url: 'https://mashable.com/feeds/rss/science', v: 1 },
+    { nombre: 'Quanta Magazine', url: 'https://www.quantamagazine.org/feed/', v: 1 },
+    { nombre: 'Ars Technica (ciencia)', url: 'https://feeds.arstechnica.com/arstechnica/science', v: 1 },
+    { nombre: 'Nautilus', url: 'https://nautil.us/feed/', v: 1 }] },
+  { id: 'negocios', nombre: 'Negocios y startups', linea: 'Emprender, crecer y vender mejor', enfoque: 'emprender y hacer crecer un negocio pequeño: estrategia, startups, marketing y producto; casos reales e ideas aplicables a una empresa de alquileres', fuentes: [
+    { nombre: 'TLDR Founders', url: 'https://tldr.tech/api/rss/founders', v: 1 },
+    { nombre: 'TLDR Marketing', url: 'https://tldr.tech/api/rss/marketing', v: 1 },
+    { nombre: 'TLDR Product', url: 'https://tldr.tech/api/rss/product', v: 1 },
+    { nombre: 'Stratechery (Ben Thompson)', url: 'https://stratechery.com/feed/', v: 1 },
+    { nombre: 'Not Boring (Packy McCormick)', url: 'https://www.notboring.co/feed', v: 1 }] },
+  { id: 'cripto', nombre: 'Cripto y mercados', linea: 'Bitcoin, cripto y lo que mueve los mercados', enfoque: 'lo que movió a bitcoin, las criptomonedas y los mercados en la semana, con contexto y riesgos; nada de recomendaciones de compra ni proyectos promocionados', fuentes: [
+    { nombre: 'TLDR Crypto', url: 'https://tldr.tech/api/rss/crypto', v: 1 },
+    { nombre: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/', v: 1 }] },
+  { id: 'cultura', nombre: 'Cultura y entretenimiento', linea: 'Series, películas, libros e internet', enfoque: 'lo que vale la pena de la semana en series, películas, libros, música e internet; recomendaciones con criterio, sin chismes', fuentes: [
+    { nombre: 'Mashable (entretenimiento)', url: 'https://mashable.com/feeds/rss/entertainment', v: 1 },
+    { nombre: 'Kottke', url: 'https://feeds.kottke.org/main', v: 1 },
+    { nombre: 'Open Culture', url: 'https://www.openculture.com/feed', v: 1 }] },
+  { id: 'diseno', nombre: 'Diseño', linea: 'Diseño de producto, marca y espacios', enfoque: 'diseño de producto, de marca y de interiores: tendencias, herramientas e ideas que sirven para una marca de apartamentos con diseño', fuentes: [
+    { nombre: 'TLDR Design', url: 'https://tldr.tech/api/rss/design', v: 1 },
+    { nombre: 'Dezeen', url: 'https://www.dezeen.com/feed/', v: 1 }] },
+  { id: 'bienestar', nombre: 'Vida y bienestar', linea: 'Salud, sueño, hogar y vida diaria', enfoque: 'salud, sueño, ejercicio, hogar y vida diaria: lo útil y con evidencia, sin modas', fuentes: [
+    { nombre: 'Mashable (vida)', url: 'https://mashable.com/feeds/rss/life', v: 1 }] }
 ] };
+/* Los marcados de fábrica (Juan, 30-nov-2026): los 5 de antes y los de las fuentes que pidió. */
+var LECTURA_FAV_DEF_ = ['renta', 'ia', 'crianza', 'finanzas', 'noticias', 'politica', 'trading', 'psicologia', 'fe'];
 
-/* ── Configuración ── */
+/* ── Configuración ── LECTURA_CFG = { temas, quitados } en JSON; si pasa de un valor de propiedad (9 KB), va en trozos:
+   LECTURA_CFG = «trozos:<n>» y LECTURA_CFG_1 … LECTURA_CFG_<n> (se guardan juntos con setProperties). */
+var LECTURA_TROZO_ = 8000, LECTURA_TROZOS_MAX_ = 6;
 function lecturaProp_(k) { try { return PropertiesService.getScriptProperties().getProperty(k); } catch (e) { return null; } }
+function lecturaCfgTexto_() {
+  var t = String(lecturaProp_('LECTURA_CFG') || ''), m = /^trozos:(\d{1,2})$/.exec(t);
+  if (!m) return t;
+  var s = ''; for (var i = 1; i <= Number(m[1]); i++) s += String(lecturaProp_('LECTURA_CFG_' + i) || '');
+  return s;
+}
+function lecturaCatalogoIds_() { var o = {}; LECTURA_DEF_.temas.forEach(function (t) { o[t.id] = t; }); return o; }
 function lecturaCfg_() {
-  var c = null; try { c = JSON.parse(lecturaProp_('LECTURA_CFG') || 'null'); } catch (e) { c = null; }
-  if (!c || !Array.isArray(c.temas)) c = JSON.parse(JSON.stringify(LECTURA_DEF_));
-  c.temas = c.temas.filter(function (t) { return t && t.id && t.nombre; }).map(function (t) { t.fuentes = Array.isArray(t.fuentes) ? t.fuentes.filter(function (f) { return f && lecturaUrlOk_(f.url); }) : []; return t; });
+  var c = null; try { c = JSON.parse(lecturaCfgTexto_() || 'null'); } catch (e) { c = null; }
+  var cat = JSON.parse(JSON.stringify(LECTURA_DEF_)), porId = lecturaCatalogoIds_();
+  if (!c || !Array.isArray(c.temas)) c = cat;
+  else {
+    c.quitados = Array.isArray(c.quitados) ? c.quitados.filter(function (x) { return typeof x === 'string'; }) : [];
+    var ya = {}; c.temas.forEach(function (t) { if (t && t.id) ya[t.id] = 1; });
+    cat.temas.forEach(function (t) { if (!ya[t.id] && c.quitados.indexOf(t.id) < 0) c.temas.push(t); });   // un tema nuevo del catálogo llega solo
+  }
+  c.quitados = c.quitados || [];
+  c.temas = c.temas.filter(function (t) { return t && t.id && t.nombre; }).slice(0, LECTURA_MAX_TEMAS_).map(function (t) {
+    t.fuentes = Array.isArray(t.fuentes) ? t.fuentes.filter(function (f) { return f && lecturaUrlOk_(f.url); }) : [];
+    if (!t.linea) t.linea = porId[t.id] && porId[t.id].linea || lecturaTexto_(t.enfoque || '').slice(0, 70);
+    return t;
+  });
   return c;
 }
 function lecturaGuardar_(c) {
-  var s = JSON.stringify({ temas: c.temas });
-  if (s.length > 8500) return { ok: false, error: 'La configuración quedó muy grande: quita una fuente o un tema antes.' };
-  PropertiesService.getScriptProperties().setProperty('LECTURA_CFG', s);
+  var s = JSON.stringify({ temas: c.temas, quitados: c.quitados || [] }), n = Math.ceil(s.length / LECTURA_TROZO_);
+  if (n > LECTURA_TROZOS_MAX_) return { ok: false, error: 'La configuración quedó muy grande: quita una fuente o un tema antes.' };
+  var P = PropertiesService.getScriptProperties(), antes = /^trozos:(\d{1,2})$/.exec(String(lecturaProp_('LECTURA_CFG') || '')), o = {};
+  if (n <= 1) o.LECTURA_CFG = s;
+  else { for (var i = 1; i <= n; i++) o['LECTURA_CFG_' + i] = s.slice((i - 1) * LECTURA_TROZO_, i * LECTURA_TROZO_); o.LECTURA_CFG = 'trozos:' + n; }
+  P.setProperties(o);
+  for (var k = n <= 1 ? 1 : n + 1; antes && k <= Number(antes[1]); k++) { try { P.deleteProperty('LECTURA_CFG_' + k); } catch (e) {} }   // los trozos que sobran
   return { ok: true };
 }
 function lecturaNorm_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -105,11 +187,58 @@ function lecturaTemaDe_(c, q) {
   var par = c.temas.filter(function (t) { var tn = lecturaNorm_(t.nombre); return tn.indexOf(n) >= 0 || (' ' + tn + ' ').indexOf(' ' + n.split(' ')[0] + ' ') >= 0 && n.split(' ')[0].length > 3; });
   return par.length === 1 ? par[0] : null;
 }
+
+/* ── Mis temas (Ronda 10): los temas MARCADOS son los únicos que entran en la Lectura del sábado ──
+   LECTURA_FAVORITOS = [ids] (JSON). Sin ella: LECTURA_FAV_DEF_ y los temas propios (los que no son del catálogo). Siempre
+   en el orden del catálogo, solo ids que existen y hasta LECTURA_MAX_ACTIVOS_. Se cambian desde el Kindle («Mis temas ›»
+   del índice: kxAccion_ lectura_temas, solo la pantalla del principal), con Alma (lectura_ajustar, favoritos) o con el
+   robot (lectura_temas_favoritos). */
+function lecturaFavoritos_(c) {
+  c = c || lecturaCfg_();
+  var g = null; try { g = JSON.parse(lecturaProp_('LECTURA_FAVORITOS') || 'null'); } catch (e) { g = null; }
+  var cat = lecturaCatalogoIds_(), base = Array.isArray(g) ? g : LECTURA_FAV_DEF_.concat(c.temas.filter(function (t) { return !cat[t.id]; }).map(function (t) { return t.id; }));
+  var l = c.temas.filter(function (t) { return base.indexOf(t.id) >= 0; }).map(function (t) { return t.id; }).slice(0, LECTURA_MAX_ACTIVOS_);
+  if (!l.length) l = c.temas.filter(function (t) { return LECTURA_FAV_DEF_.indexOf(t.id) >= 0; }).map(function (t) { return t.id; }).slice(0, LECTURA_MAX_ACTIVOS_);
+  return l;
+}
+/* Los temas que entran el sábado (los marcados, en el orden del catálogo). */
+function lecturaActivos_(c) { c = c || lecturaCfg_(); var f = lecturaFavoritos_(c); return c.temas.filter(function (t) { return f.indexOf(t.id) >= 0; }); }
+/* Guarda los marcados: ids del catálogo, sin repetir, de 1 a LECTURA_MAX_ACTIVOS_. */
+function lecturaFavoritosPoner_(ids, c) {
+  c = c || lecturaCfg_();
+  var l = []; (ids || []).forEach(function (id) { if (c.temas.some(function (t) { return t.id === id; }) && l.indexOf(id) < 0) l.push(id); });
+  if (!l.length) return { ok: false, error: 'Marca al menos un tema.' };
+  if (l.length > LECTURA_MAX_ACTIVOS_) return { ok: false, error: 'Son ' + l.length + ' temas: el máximo es ' + LECTURA_MAX_ACTIVOS_ + ' por semana (cada tema es un resumen más del modelo). Desmarca alguno.' };
+  l = c.temas.filter(function (t) { return l.indexOf(t.id) >= 0; }).map(function (t) { return t.id; });
+  PropertiesService.getScriptProperties().setProperty('LECTURA_FAVORITOS', JSON.stringify(l));
+  return { ok: true, favoritos: c.temas.filter(function (t) { return l.indexOf(t.id) >= 0; }).map(function (t) { return t.nombre; }), max: LECTURA_MAX_ACTIVOS_ };
+}
+/* Lo que dicen Alma o el robot: «política, trading» (reemplaza la lista) o «+ciencia, -crianza» (suma o quita). */
+function lecturaFavoritosCambiar_(entrada) {
+  var c = lecturaCfg_(), items = (Array.isArray(entrada) ? entrada : String(entrada == null ? '' : entrada).split(/[,;\n]/)).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+  if (!items.length) return { ok: false, error: 'Faltan los temas.' };
+  var cambia = items.every(function (x) { return /^[+-]/.test(x); }), l = cambia ? lecturaFavoritos_(c).slice() : [], no = [];
+  items.forEach(function (x) {
+    var quita = /^-/.test(x), t = lecturaTemaDe_(c, x.replace(/^[+-]\s*/, ''));
+    if (!t) { no.push(x.replace(/^[+-]\s*/, '')); return; }
+    if (quita) l = l.filter(function (id) { return id !== t.id; }); else if (l.indexOf(t.id) < 0) l.push(t.id);
+  });
+  if (no.length) return { ok: false, error: 'No encontré ' + no.map(function (x) { return '«' + x + '»'; }).join(', ') + '.', temas: c.temas.map(function (t) { return t.nombre; }) };
+  return lecturaFavoritosPoner_(l, c);
+}
+/* La máscara del Kindle (hexadecimal: el bit i = el tema i del catálogo) → los marcados. */
+function lecturaFavoritosMascara_(hex) {
+  if (!/^[0-9a-f]{1,5}$/.test(String(hex || ''))) return { ok: false, error: 'No se pudo: vuelve a abrir Mis temas.' };
+  var c = lecturaCfg_(), m = parseInt(hex, 16);
+  if (m >= Math.pow(2, c.temas.length)) return { ok: false, error: 'Los temas cambiaron: vuelve a abrir Mis temas.' };
+  return lecturaFavoritosPoner_(c.temas.filter(function (t, i) { return m & (1 << i); }).map(function (t) { return t.id; }), c);
+}
 function lecturaCfgVer_() {
-  var c = lecturaCfg_(), u = null; try { u = JSON.parse(lecturaProp_('LECTURA_ULTIMA') || 'null'); } catch (e) {}
+  var c = lecturaCfg_(), fav = lecturaFavoritos_(c), u = null; try { u = JSON.parse(lecturaProp_('LECTURA_ULTIMA') || 'null'); } catch (e) {}
   var yo = ''; try { yo = Session.getEffectiveUser().getEmail(); } catch (e) {}
   var act = false; try { act = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'lecturaSemanal'; }); } catch (e) {}
-  return { ok: true, propia: !!lecturaProp_('LECTURA_CFG'), temas: c.temas.map(function (t) { return { id: t.id, nombre: t.nombre, enfoque: t.enfoque || '', piezas: t.piezas || LECTURA_PIEZAS_, fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, url: f.url, verificado: !!f.v }; }) }; }),
+  return { ok: true, propia: !!lecturaProp_('LECTURA_CFG'), max_marcados: LECTURA_MAX_ACTIVOS_, favoritos: fav,
+    temas: c.temas.map(function (t) { return { id: t.id, nombre: t.nombre, linea: t.linea || '', marcado: fav.indexOf(t.id) >= 0, enfoque: t.enfoque || '', piezas: t.piezas || LECTURA_PIEZAS_, fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, url: f.url, verificado: !!f.v }; }) }; }),
     kindle_email: lecturaKindle_() !== '', remitente: yo, activador: act, apagada: lecturaProp_('LECTURA_ACTIVA') === '0', ultima: u,
     correo: lecturaCorreo_(), correo_explica: 'LECTURA_CORREO = si manda también el .html a Amazon (Send-to-Kindle); sin ella, la Lectura llega solo al tablero y a KOReader (EPUB).',
     para_el_kindle: lecturaDocInfo_() };
@@ -176,12 +305,32 @@ function lecturaParsear_(xml, fuente) {
   var bloques = xml.match(/<item\b[\s\S]*?<\/item>/gi) || xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
   return bloques.map(function (b) {
     var f = Date.parse(lecturaTexto_(lecturaEtiqueta_(b, ['pubDate', 'dc:date', 'published', 'updated', 'a10:updated']))), enlace = lecturaEnlace_(b);
+    var titulo = lecturaTexto_(lecturaEtiqueta_(b, ['title'])).slice(0, 220), vid = (/<yt:videoId>\s*([\w-]{6,20})\s*<\/yt:videoId>/i.exec(b) || [])[1] || '';
+    if (vid || LECTURA_YT_RX_.test(enlace)) return lecturaVideo_(b, titulo, enlace, f, fuente, vid);
     /* html: el cuerpo más largo que trae el feed (content:encoded, content, description o summary), crudo: si es el
        artículo entero, lecturaCompletos_ lo usa sin bajar la página. */
     var html = ['content:encoded', 'content', 'description', 'summary'].map(function (n) { return lecturaEtiqueta_(b, [n]); }).sort(function (a, c) { return c.length - a.length; })[0];
-    return { titulo: lecturaTexto_(lecturaEtiqueta_(b, ['title'])).slice(0, 220), enlace: enlace, fecha: isFinite(f) ? f : 0,
+    return { titulo: titulo, enlace: enlace, fecha: isFinite(f) ? f : 0,
       texto: lecturaTexto_(lecturaEtiqueta_(b, ['description', 'summary', 'content:encoded', 'content'])).slice(0, 700), fuente: fuente || '', foto: lecturaFotoDe_(b, enlace), html: html.slice(0, 400000) };
   }).filter(function (x) { return x.titulo && lecturaUrlOk_(x.enlace); });
+}
+/* Un video de YouTube (Ronda 10: TMA, Jordan Peterson, The Belonging Co): no tiene texto. Lo que lleva: el título, la
+   DESCRIPCIÓN del video (media:description; sus saltos de renglón son párrafos) como entradilla y como texto completo
+   (lecturaCompletos_: empieza con «Video en YouTube», sin enlace) y la miniatura como foto (la grande, maxresdefault; si
+   no existe, hqdefault en lecturaFotos_). Nunca se baja el video, sus subtítulos ni su página. */
+var LECTURA_YT_RX_ = /^https?:\/\/((www|m)\.)?(youtube\.com\/(watch|shorts\/|live\/)|youtu\.be\/)/i, LECTURA_VIDEO_MIN_ = 80;
+function lecturaVideo_(b, titulo, enlace, f, fuente, vid) {
+  var d = lecturaEtiqueta_(b, ['media:description', 'description', 'summary', 'content']).replace(/\r/g, '');
+  vid = vid || (/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/)([\w-]{6,20})/.exec(enlace) || [])[1] || '';
+  var mini = vid ? 'https://i.ytimg.com/vi/' + vid + '/' : '';
+  return { titulo: titulo, enlace: enlace, fecha: isFinite(f) ? f : 0, video: true, texto: lecturaTexto_(d).slice(0, 700), fuente: fuente || '',
+    foto: mini ? mini + 'maxresdefault.jpg' : lecturaFotoDe_(b, enlace), fotoAlt: mini ? mini + 'hqdefault.jpg' : '', html: d.slice(0, 20000) };
+}
+/* El texto completo de un video: «Video en YouTube · <canal>.» y su descripción por párrafos (sin direcciones sueltas ni
+   «suscríbete»), o '' si la descripción es muy corta. */
+function lecturaVideoTexto_(p) {
+  var ps = lecturaFiltrar_(lecturaLimpio_(String(p.html || '').replace(/\n/g, '<br>'), true).split('\n\n').filter(Boolean)), tx = lecturaJuntar_(ps);
+  return tx.length >= LECTURA_VIDEO_MIN_ ? 'Video en YouTube · ' + (p.fuente || 'su canal') + '. Lo que dice su descripción:\n\n' + tx : '';
 }
 /* Notas de versión y piezas de puro código (Juan, 30-nov-2026: «noticias en formato HTML, extrañas, no tan relevantes»):
    regla general, para todos los temas. «datasette-charts-pie 0.1a0», «Release: …», changelogs o un texto lleno de
@@ -190,6 +339,7 @@ function lecturaEsRuido_(x) {
   var t = String(x && x.titulo || '').trim(), d = String(x && x.texto || '');
   if (/^(release|releases|released|changelog|release notes|notas de (la )?versi[oó]n)\b/i.test(t) || /^release\s*:/i.test(d) || /\b(changelog|release notes)\b/i.test(t)) return true;
   if (/^[\w.\/@-]+\s+v?\d+(\.\d+)+[a-z]*\d*$/i.test(t)) return true;   // «paquete 0.1a0»
+  if (x && x.video) return /youtube\.com\/shorts\//i.test(String(x.enlace || '')) || /#shorts\b/i.test(t);   // un video: fuera los Shorts (un minuto, sin nada que leer); su descripción no es código
   var cod = (d.match(/[{};`$]|=>|\(\)|==|<\/|\/>/g) || []).length;
   return d.length >= 200 && cod / d.length > 0.04;
 }
@@ -295,7 +445,7 @@ function lecturaFotoInfo_(r) {
    fw y fh (su tamaño) o nada. Tres tandas de descargas a lo mucho; nunca lanza. Devuelve cuántas quedaron con foto. */
 function lecturaFotos_(temas) {
   var piezas = []; (temas || []).forEach(function (t) { (t.piezas || []).forEach(function (p) { piezas.push(p); }); });
-  piezas = piezas.slice(0, 48);
+  piezas = piezas.slice(0, LECTURA_PIEZAS_MAX_);
   var probar = function (lista) {   // [{ p, u }] → anota la primera que sirve
     if (!lista.length) return;
     var rs = null; try { rs = ufAll_(lista.map(function (x) { return { url: x.u, muteHttpExceptions: true, followRedirects: true, headers: { Accept: 'image/jpeg,image/png;q=0.9,*/*;q=0.1', Range: 'bytes=0-65535' } }; })); } catch (e) { rs = null; }
@@ -304,14 +454,16 @@ function lecturaFotos_(temas) {
   piezas.forEach(function (p) { p.foto0 = lecturaFotoOk_(p.foto) ? p.foto : ''; delete p.foto; delete p.fw; delete p.fh; });
   probar(piezas.filter(function (p) { return p.foto0; }).map(function (p) { return { p: p, u: p.foto0 }; }));
   var sin = piezas.filter(function (p) { return !p.fw && lecturaUrlOk_(p.enlace); }), og = [];
+  sin.forEach(function (p) { if (p.video && lecturaFotoOk_(p.fotoAlt) && p.fotoAlt !== p.foto0) og.push({ p: p, u: p.fotoAlt }); });   // un video sin miniatura grande: la mediana; su página no se baja
+  sin = sin.filter(function (p) { return !p.video; });
   if (sin.length) {
     var traer = sin.filter(function (p) { return typeof p.pagina0 !== 'string'; });   // la página que ya bajó lecturaCompletos_ no se baja otra vez
     var rs = null; try { rs = traer.length ? ufAll_(traer.map(function (p) { return { url: p.enlace, muteHttpExceptions: true, followRedirects: true, headers: { Accept: 'text/html' } }; })) : []; } catch (e) { rs = null; }
     traer.forEach(function (p, i) { try { var r = rs && rs[i]; p.pagina0 = r && r.getResponseCode() === 200 ? r.getContentText().slice(0, 200000) : ''; } catch (e) { p.pagina0 = ''; } });
     sin.forEach(function (p) { try { var u = p.pagina0 ? lecturaOgImagen_(p.pagina0, p.enlace) : ''; if (u && u !== p.foto0) og.push({ p: p, u: u }); } catch (e) {} });
-    probar(og);
   }
-  piezas.forEach(function (p) { delete p.foto0; delete p.pagina0; });
+  probar(og);
+  piezas.forEach(function (p) { delete p.foto0; delete p.pagina0; delete p.fotoAlt; });
   return piezas.filter(function (p) { return p.fw; }).length;
 }
 
@@ -402,10 +554,11 @@ function lecturaRecortarCola_(ps) {
 }
 function lecturaCompletos_(temas) {
   var piezas = []; (temas || []).forEach(function (t) { (t.piezas || []).forEach(function (p) { piezas.push(p); }); });
-  piezas = piezas.slice(0, 48);
+  piezas = piezas.slice(0, LECTURA_PIEZAS_MAX_);
   var falta = [];
   piezas.forEach(function (p) {
     p.completo = ''; p.origen = '';
+    if (p.video) { p.completo = lecturaVideoTexto_(p); p.origen = p.completo ? 'video' : ''; return; }   // un video: su descripción (nunca su página)
     var f = { ps: [], cortado: true }; try { if (p.html) f = lecturaParrafosHtml_(p.html); } catch (e) {}
     var tf = lecturaJuntar_(f.ps);
     if (tf.length >= LECTURA_COMPLETO_FEED_ && !f.cortado) { p.completo = tf; p.origen = 'feed'; return; }
@@ -461,6 +614,7 @@ var LECTURA_PROMPT_ = {
     'Por cada una: un título claro en español, una bajada (una sola frase de 8 a 20 palabras que diga por qué importa) y un resumen de 3 a 5 líneas que diga qué cuenta y por qué le sirve a Juan.'],
   restricciones: ['Usa solo lo que dice la lista: no inventes datos, cifras ni nombres.', 'No escribas enlaces: el número basta.',
     'Descarta notas de versión o de cambios (por ejemplo «Release: paquete 0.1a0»), piezas que son sobre todo código o un tutorial de programación, y propaganda.',
+    'Las marcadas «(video)» son videos: su texto es la descripción del video; si eliges uno, dilo en el resumen («En este video…») y no prometas lo que la descripción no dice.',
     'Si nada vale la pena, devuelve la lista vacía.', 'Español simple, frases cortas, sin jerga.'],
   formato_de_respuesta: 'Solo JSON, sin markdown: {"piezas":[{"n":<número de la lista>,"titulo":"…","bajada":"…","resumen":"…"}]}'
 };
@@ -468,7 +622,7 @@ function lecturaModelo_() { return lecturaProp_('LECTURA_MODELO') || (typeof cre
 function lecturaResumir_(tema, cands) {
   var max = Math.max(1, Math.min(8, Number(tema.piezas) || LECTURA_PIEZAS_));
   var lista = cands.map(function (x, i) {
-    return '[' + (i + 1) + '] ' + x.fuente + ' · ' + new Date(x.fecha).toISOString().slice(0, 10) + ' · ' + x.titulo + (x.texto ? '\n' + x.texto.slice(0, 500) : '');
+    return '[' + (i + 1) + '] ' + x.fuente + ' · ' + new Date(x.fecha).toISOString().slice(0, 10) + ' · ' + x.titulo + (x.video ? ' (video)' : '') + (x.texto ? '\n' + x.texto.slice(0, 500) : '');
   }).join('\n\n');
   var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\n\nLISTA:\n' + lista;
   var out = '', j = null;
@@ -489,31 +643,43 @@ function lecturaResumir_(tema, cands) {
    foto y el cuerpo del feed (html, para el texto completo) salen siempre del feed. */
 function lecturaPiezaDe_(x, m) {
   m = m || {};
-  return { titulo: m.titulo || x.titulo, bajada: m.bajada || '', resumen: m.resumen !== undefined ? m.resumen : x.texto.slice(0, 400), fuente: x.fuente, fecha: x.fecha, enlace: x.enlace, foto: x.foto || '', html: x.html || '' };
+  var o = { titulo: m.titulo || x.titulo, bajada: m.bajada || '', resumen: m.resumen !== undefined ? m.resumen : x.texto.slice(0, 400), fuente: x.fuente, fecha: x.fecha, enlace: x.enlace, foto: x.foto || '', html: x.html || '' };
+  if (x.video) { o.video = true; o.fotoAlt = x.fotoAlt || ''; }   // Ronda 10: un video de YouTube (lecturaVideo_)
+  return o;
 }
 
 /* ── Armar ── opc: { sinIA (sin resumen, para probar fuentes gratis), sinFotos (sin buscar fotos), sinCompleto (sin el
-   texto completo), ahora (ms) } */
+   texto completo), ahora (ms) }. Solo los temas MARCADOS (Mis temas, hasta LECTURA_MAX_ACTIVOS_: uno = un pedido al
+   modelo). Todos los feeds se bajan de una vez (una fuente en dos temas, una sola vez) y, si el armado ya lleva
+   LECTURA_IA_SEG_ segundos, los temas que faltan salen sin resumen (lo más nuevo con su entradilla): Apps Script corta a
+   los 6 minutos. */
+var LECTURA_IA_SEG_ = 200;
 function lecturaArmar_(opc) {
   opc = opc || {};
   try { cupoFuncion_('lectura'); } catch (e) {}
-  var ahora = Number(opc.ahora) || Date.now(), c = lecturaCfg_(), temas = [];
-  c.temas.slice(0, LECTURA_MAX_TEMAS_).forEach(function (t) {
-    var bajadas = lecturaBajar_(t.fuentes.slice(0, LECTURA_MAX_FUENTES_)), listas = [];
+  var t0 = Date.now(), ahora = Number(opc.ahora) || Date.now(), activos = lecturaActivos_(lecturaCfg_()).slice(0, LECTURA_MAX_ACTIVOS_), temas = [], todas = [], pos = {};
+  activos.forEach(function (t) { t.fuentes.slice(0, LECTURA_MAX_FUENTES_).forEach(function (f) { var k = lecturaUrlNorm_(f.url); if (!(k in pos)) { pos[k] = todas.length; todas.push(f); } }); });
+  var bajadasTodas = lecturaBajar_(todas);
+  activos.forEach(function (t) {
+    var bajadas = t.fuentes.slice(0, LECTURA_MAX_FUENTES_).map(function (f) {
+      var b = bajadasTodas[pos[lecturaUrlNorm_(f.url)]] || { ok: false, error: 'no se bajó', items: [] };
+      return { fuente: f, ok: b.ok, error: b.error, items: b.items.map(function (x) { var y = Object.assign({}, x); y.fuente = f.nombre; return y; }) };
+    }), listas = [];
     var fuentes = bajadas.map(function (b) {
       var rec = lecturaRecientes_(b.items, ahora), limpias = rec.filter(function (x) { return !lecturaEsRuido_(x); }).slice(0, LECTURA_POR_FUENTE_);
       listas.push(limpias);
       return { nombre: b.fuente.nombre, url: b.fuente.url, ok: b.ok, items: b.items.length, recientes: limpias.length, ruido: rec.length - rec.filter(function (x) { return !lecturaEsRuido_(x); }).length, error: b.error || '' };
     });
     var cands = lecturaMezclar_(listas, LECTURA_CANDIDATAS_);
-    var r = !cands.length ? { piezas: [], ia: false } : opc.sinIA ? { piezas: cands.slice(0, Number(t.piezas) || LECTURA_PIEZAS_).map(function (x) { return lecturaPiezaDe_(x); }), ia: false } : lecturaResumir_(t, cands);
+    var sinIA = opc.sinIA || Date.now() - t0 > LECTURA_IA_SEG_ * 1000;
+    var r = !cands.length ? { piezas: [], ia: false } : sinIA ? { piezas: cands.slice(0, Number(t.piezas) || LECTURA_PIEZAS_).map(function (x) { return lecturaPiezaDe_(x); }), ia: false } : lecturaResumir_(t, cands);
     temas.push({ id: t.id, nombre: t.nombre, piezas: r.piezas, ia: r.ia, candidatas: cands.length, fuentes: fuentes });
   });
   var fecha = new Date(ahora), completos = 0;
   if (!opc.sinCompleto) { try { completos = lecturaCompletos_(temas); } catch (e) { console.error('lecturaCompletos_: ' + e); } }
   temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.html; }); });
   var fotos = opc.sinFotos ? 0 : lecturaFotos_(temas);
-  temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.pagina0; }); });
+  temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.pagina0; delete p.fotoAlt; }); });
   return { ok: true, ahora: ahora, fotos: fotos, completos: completos, fecha: lecturaFechaLarga_(fecha), corta: lecturaFechaCorta_(fecha), semana: lecturaSemana_(fecha), temas: temas,
     piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), html: lecturaHtml_(temas, fecha) };
 }
@@ -595,12 +761,13 @@ function lecturaGuardarDoc_(r) {
   while (idx.some(function (e) { return e.version === version; })) { ts += 1000; version = lecturaVersion_(ts); }   // dos en el mismo segundo: versiones distintas
   var n = misma ? misma.n : idx.reduce(function (m, e) { return Math.max(m, Number(e.n) || 0); }, 0) + 1;
   var textos = {}, nt = 0, idT = '';
-  r.temas.forEach(function (t, i) { t.piezas.forEach(function (p, j) { var c = lecturaLimpio_(p.completo || '', true).slice(0, LECTURA_COMPLETO_MAX_ + 100); if (c.length >= LECTURA_COMPLETO_MIN_) { textos[i + '.' + j] = c; nt++; } }); });
+  r.temas.forEach(function (t, i) { t.piezas.forEach(function (p, j) { var c = lecturaLimpio_(p.completo || '', true).slice(0, LECTURA_COMPLETO_MAX_ + 100); if (c.length >= (p.video ? LECTURA_VIDEO_MIN_ : LECTURA_COMPLETO_MIN_)) { textos[i + '.' + j] = c; nt++; } }); });
   if (nt) { try { idT = DriveApp.createFile('Lectura · textos completos · ' + r.corta + ' (Kindle).json', JSON.stringify(textos), 'application/json').getId(); } catch (e) { idT = ''; console.error('lecturaGuardarDoc_ textos: ' + e); } }
   var doc = { v: 3, version: version, ts: ts, n: n, semana: r.semana, fecha: r.fecha, corta: r.corta, desde: lecturaFechaLarga_(desde), textos: idT,
     temas: r.temas.map(function (t, i) { return { id: t.id, nombre: t.nombre, piezas: t.piezas.map(function (p, j) {
       var q = { titulo: p.titulo, bajada: p.bajada || '', resumen: p.resumen, fuente: p.fuente, fecha: p.fecha, enlace: lecturaUrlOk_(p.enlace) ? p.enlace : '', completo: idT && textos[i + '.' + j] ? textos[i + '.' + j].length : 0 };
       if (p.fw && p.fh && lecturaFotoOk_(p.foto)) { q.foto = p.foto; q.fw = p.fw; q.fh = p.fh; }
+      if (p.video) q.video = 1;   // Ronda 10: «Video en YouTube» (sin enlace)
       return q;
     }) }; }) };
   var txt = JSON.stringify(doc), P = PropertiesService.getScriptProperties(), f;
@@ -854,7 +1021,7 @@ function lecturaEpub_(d) {
   try { textos = lecturaTextos_(d); } catch (e) { textos = {}; }
   var L = function (t) { return lecturaLimpio_(t, false); };
   var xhtml = function (t, cuerpo) { return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="es" lang="es">\n<head><meta charset="UTF-8"/><title>' + x(t) + '</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head>\n<body>\n' + cuerpo + '\n</body>\n</html>\n'; };
-  var temas = (d.temas || []).slice(0, LECTURA_MAX_TEMAS_), archivos = [['mimetype', 'application/epub+zip'],
+  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_), archivos = [['mimetype', 'application/epub+zip'],
     ['META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>\n</container>\n'],
     ['OEBPS/estilo.css', 'body{font-family:serif;line-height:1.45;margin:0 3%}h1{font-size:1.6em;margin:.8em 0 .2em}h2{font-size:1.35em;border-bottom:1px solid #000;padding-bottom:.2em}h3{font-size:1.15em;margin:1.3em 0 .15em;page-break-before:always}h3.primera{page-break-before:auto}p{margin:.35em 0}.f{font-size:.85em;font-style:italic}.b{font-style:italic}.nada{font-style:italic}.r{font-size:.95em;border-left:2px solid #000;padding-left:.6em;margin:.6em 0}.e{font-size:.75em;letter-spacing:.12em;text-transform:uppercase;margin-top:1em}.c p{text-indent:1.2em;margin:0}.c p.p1{text-indent:0}.sep{text-align:center;margin:1em 0}a{color:#000}\n']];
   var indice = temas.map(function (t, i) { return '<li><a href="tema-' + (i + 1) + '.xhtml">' + x(L(t.nombre)) + '</a> (' + (t.piezas || []).length + ')</li>'; }).join('\n');
@@ -863,7 +1030,7 @@ function lecturaEpub_(d) {
     var c = ['<h2>' + x(L(t.nombre)) + '</h2>'];
     if (!(t.piezas || []).length) c.push('<p class="nada">Esta semana no hubo nada nuevo en sus fuentes.</p>');
     (t.piezas || []).forEach(function (p, j) {
-      c.push('<h3 id="p' + (j + 1) + '"' + (j ? '' : ' class="primera"') + '>' + x(L(p.titulo)) + '</h3>', '<p class="f">' + x(L(p.fuente)) + (p.fecha ? ' · ' + x(lecturaFechaLarga_(new Date(p.fecha))) : '') + '</p>');
+      c.push('<h3 id="p' + (j + 1) + '"' + (j ? '' : ' class="primera"') + '>' + x(L(p.titulo)) + '</h3>', '<p class="f">' + x(L(p.fuente)) + (p.video ? ' · Video en YouTube' : '') + (p.fecha ? ' · ' + x(lecturaFechaLarga_(new Date(p.fecha))) : '') + '</p>');
       if (p.bajada) c.push('<p class="b">' + x(L(p.bajada)) + '</p>');
       if (p.resumen) c.push('<p class="r">' + x(L(p.resumen)) + '</p>');
       var ps = String(textos[i + '.' + j] || '').split('\n\n').map(L).filter(Boolean);
@@ -925,21 +1092,27 @@ function lecturaAsegurarActivador_() {
 function lecturaInstalar() { var r = { ok: true, creado: lecturaAsegurarActivador_() }; console.log(JSON.stringify(r)); return r; }
 
 /* ── Cambiar fuentes y temas ── */
-/* Prueba una dirección: un RSS o Atom con piezas, o una página que anuncie el suyo (<link rel="alternate">). */
+/* Prueba una dirección: un RSS o Atom con piezas, o una página que anuncie el suyo (<link rel="alternate">). Dice
+   cuántas piezas trae, cuántas son de los últimos 7 días, cuántas son video y la fecha de la más nueva. */
+function lecturaProbarInfo_(url, l, xml) {
+  var ahora = Date.now(), ult = l.reduce(function (m, x) { return Math.max(m, x.fecha || 0); }, 0), cab = String(xml || '').split(/<(item|entry)\b/i)[0];
+  return { ok: true, url: url, canal: lecturaTexto_(lecturaEtiqueta_(cab, ['title'])).slice(0, 120), ultimos: l.slice(0, 3).map(function (x) { return x.titulo.slice(0, 120); }), items: l.length, recientes: lecturaRecientes_(l, ahora).length, videos: l.filter(function (x) { return x.video; }).length, ultima: ult ? new Date(ult).toISOString().slice(0, 10) : '' };
+}
 function lecturaProbar_(url) {
+  if (!lecturaUrlOk_(url)) return { ok: false, error: 'Falta la dirección (https://…) del sitio o de su RSS.' };
   var leer = function (u) { try { var r = uf_(u, { muteHttpExceptions: true, followRedirects: true }); return r.getResponseCode() === 200 ? r.getContentText() : null; } catch (e) { return null; } };
   var t = leer(url);
   if (t === null) return { ok: false, error: 'No pude abrir ' + url + '.' };
-  if (lecturaEsFeed_(t)) { var n = lecturaParsear_(t, '').length; return n ? { ok: true, url: url, items: n } : { ok: false, error: 'Ese RSS no trae piezas.' }; }
+  if (lecturaEsFeed_(t)) { var l1 = lecturaParsear_(t, ''); return l1.length ? lecturaProbarInfo_(url, l1, t) : { ok: false, error: 'Ese RSS no trae piezas.' }; }
   var tag = (t.match(/<link\b[^>]*>/gi) || []).filter(function (l) { return /rel\s*=\s*["']alternate["']/i.test(l) && /application\/(rss|atom)\+xml/i.test(l); })[0];
   var href = tag && (/\bhref\s*=\s*["']([^"']+)["']/i.exec(tag) || [])[1];
   if (!href) return { ok: false, error: 'Esa página no tiene RSS ni Atom. Busca la dirección de su feed.' };
   href = lecturaTexto_(href);
   if (!/^https?:\/\//i.test(href)) href = (/^(https?:\/\/[^\/]+)/i.exec(url) || [])[1] + (href.charAt(0) === '/' ? '' : '/') + href;
   if (!lecturaUrlOk_(href)) return { ok: false, error: 'El RSS que anuncia esa página no es una dirección válida.' };
-  var t2 = leer(href);
-  if (t2 === null || !lecturaEsFeed_(t2) || !lecturaParsear_(t2, '').length) return { ok: false, error: 'La página anuncia un RSS (' + href + ') pero no responde con piezas.' };
-  return { ok: true, url: href, items: lecturaParsear_(t2, '').length };
+  var t2 = leer(href), l2 = t2 !== null && lecturaEsFeed_(t2) ? lecturaParsear_(t2, '') : [];
+  if (!l2.length) return { ok: false, error: 'La página anuncia un RSS (' + href + ') pero no responde con piezas.' };
+  return lecturaProbarInfo_(href, l2, t2);
 }
 /* { tema, url, nombre, quitar, sin_probar } → agrega (probada) o quita una fuente. */
 function lecturaFuente_(b) {
@@ -975,7 +1148,8 @@ function lecturaFuente_(b) {
   var g2 = lecturaGuardar_(c); if (!g2.ok) return g2;
   return { ok: true, agregada: f.nombre, url: f.url, tema: t.nombre, verificado: !!f.v, piezas_en_el_feed: p.items || 0 };
 }
-/* { tema, enfoque, piezas, nombre_nuevo, quitar } → agrega, cambia (también su nombre) o quita un tema. */
+/* { tema, enfoque, linea, piezas, nombre_nuevo, quitar } → agrega, cambia (también su nombre) o quita un tema. Un tema
+   del catálogo quitado queda en «quitados» (no vuelve solo); uno nuevo entra marcado si hay lugar en Mis temas. */
 function lecturaTema_(b) {
   b = b || {};
   var c = lecturaCfg_(), nombre = lecturaTexto_(b.tema).slice(0, 80);
@@ -984,6 +1158,7 @@ function lecturaTema_(b) {
   if (b.quitar) {
     if (!t) return { ok: false, error: 'No encontré el tema «' + nombre + '».', temas: c.temas.map(function (x) { return x.nombre; }) };
     c.temas = c.temas.filter(function (x) { return x !== t; });
+    if (lecturaCatalogoIds_()[t.id] && c.quitados.indexOf(t.id) < 0) c.quitados.push(t.id);
     var g = lecturaGuardar_(c); return g.ok ? { ok: true, quitado: t.nombre } : g;
   }
   var nuevo = !t;
@@ -992,6 +1167,7 @@ function lecturaTema_(b) {
     var id = lecturaNorm_(nombre).replace(/ /g, '-').slice(0, 30) || 'tema';
     while (c.temas.some(function (x) { return x.id === id; })) id += '-2';
     t = { id: id, nombre: nombre, enfoque: '', fuentes: [] }; c.temas.push(t);
+    c.quitados = c.quitados.filter(function (x) { return x !== id; });
   }
   if (b.nombre_nuevo) {
     var nn = lecturaTexto_(b.nombre_nuevo).slice(0, 80);
@@ -1000,17 +1176,28 @@ function lecturaTema_(b) {
     t.nombre = nn;   // el id no cambia: las ediciones guardadas siguen igual
   }
   if (b.enfoque) t.enfoque = lecturaTexto_(b.enfoque).slice(0, 300);
+  if (b.linea) t.linea = lecturaTexto_(b.linea).slice(0, 70);
   if (Number(b.piezas) >= 1) t.piezas = Math.min(8, Math.round(Number(b.piezas)));
+  var fav0 = nuevo ? lecturaFavoritos_(lecturaCfg_()) : null;   // los marcados de antes de agregarlo
   var g2 = lecturaGuardar_(c); if (!g2.ok) return g2;
-  return { ok: true, tema: t.nombre, nuevo: nuevo, fuentes: t.fuentes.length, aviso: t.fuentes.length ? '' : 'El tema no tiene fuentes todavía: agrégale al menos una con su RSS.' };
+  var o = { ok: true, tema: t.nombre, nuevo: nuevo, fuentes: t.fuentes.length, aviso: t.fuentes.length ? '' : 'El tema no tiene fuentes todavía: agrégale al menos una con su RSS.' };
+  if (nuevo) {
+    if (fav0.length < LECTURA_MAX_ACTIVOS_) { var fm = lecturaFavoritosPoner_(fav0.concat([t.id])); o.marcado = !!fm.ok; }
+    else { o.marcado = false; o.aviso_mis_temas = 'No quedó marcado: ya hay ' + LECTURA_MAX_ACTIVOS_ + ' temas marcados (el máximo). Desmarca uno en Mis temas.'; }
+  }
+  return o;
 }
 
 /* ── Herramienta lectura_ajustar del chat de Alma (agente.js): solo el principal ──
-   Sin datos: los temas y sus fuentes. tema solo: lo agrega (quitar: lo quita). Con url o nombre: la fuente de ese tema. */
+   Sin datos: los temas (marcados o no) y sus fuentes. tema solo: lo agrega (quitar: lo quita). Con url o nombre: la fuente
+   de ese tema. Ronda 10 · Mis temas: tema con «+» o «-» delante («+ciencia, -crianza») marca o desmarca (sin un campo
+   nuevo: el tope de las herramientas del chat no sube); favoritos («política, trading») reemplaza la lista. */
 function lecturaHerramienta_(adm, inp) {
   if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal cambia su Lectura de la semana.' };
   inp = inp || {};
-  if (!inp.tema && !inp.url && !inp.nombre) { var v = lecturaCfgVer_(); return { ok: true, temas: v.temas.map(function (t) { return { tema: t.nombre, fuentes: t.fuentes.map(function (f) { return f.nombre; }) }; }), kindle_listo: !!v.para_el_kindle, correo_amazon: v.correo }; }
+  if (inp.favoritos) return lecturaFavoritosCambiar_(inp.favoritos);
+  if (!inp.url && !inp.nombre && /^\s*[+-]/.test(String(inp.tema || ''))) return lecturaFavoritosCambiar_(inp.tema);
+  if (!inp.tema && !inp.url && !inp.nombre) { var v = lecturaCfgVer_(); return { ok: true, max_marcados: v.max_marcados, marcar: 'tema «+a, -b» marca o desmarca; solo los marcados entran el sábado (hasta ' + v.max_marcados + ')', temas: v.temas.map(function (t) { return { tema: t.nombre, marcado: t.marcado, fuentes: t.fuentes.map(function (f) { return f.nombre; }) }; }), kindle_listo: !!v.para_el_kindle, correo_amazon: v.correo }; }
   if (inp.url || inp.nombre) return lecturaFuente_({ tema: inp.tema, url: inp.url, nombre: inp.nombre, quitar: !!inp.quitar });
   return lecturaTema_({ tema: inp.tema, quitar: !!inp.quitar });
 }
@@ -1023,8 +1210,11 @@ function lecturaHerramienta_(adm, inp) {
    búsqueda (página 0; solo letras y números sin tildes, unidas con _, hasta 40). Son textos de fuentes públicas: se quitan
    etiquetas, enlaces y correos (kmLecturaTexto_), pero no las cifras. Ninguna foto viaja: solo si la pieza tiene (fw, fh)
    y su clave [versión, tema, pieza] para el hueco. La nota destacada del índice rota cada 3 h entre las piezas con foto,
-   sin repetir hasta pasar por todas (lecturaDestacada_). */
-var LECTURA_NAV_RX_ = /^(?:(?:e(\d{1,3}))?(?:t(\d{1,2})(?:p(\d{1,3})|k(\d{1,2})(?:c(\d{1,3}))?)?)?|a(\d{1,3})|q(\d{1,3})_([a-z0-9_]{1,40}))$/;
+   sin repetir hasta pasar por todas (lecturaDestacada_).
+   Ronda 10 · Mis temas: «mt» la pantalla con TODOS los temas del catálogo y los marcados; «mt<hex>» la misma con otra
+   selección sin guardar (el bit i = el tema i; tocar una tarjeta pide la máscara con ese bit cambiado). «Listo» no es un
+   nav: es la zona «mg<hex>», que el Kindle manda por POST /accion (kxAccion_ lectura_temas) y solo entonces se guarda. */
+var LECTURA_NAV_RX_ = /^(?:(?:e(\d{1,3}))?(?:t(\d{1,2})(?:p(\d{1,3})|k(\d{1,2})(?:c(\d{1,3}))?)?)?|a(\d{1,3})|q(\d{1,3})_([a-z0-9_]{1,40})|mt([0-9a-f]{0,5}))$/;
 var LECTURA_ROTA_MS_ = 3 * 3600e3;
 function lecturaNavOk_(s) { return typeof s === 'string' && LECTURA_NAV_RX_.test(s); }
 function kmLecturaTexto_(t, n) {
@@ -1058,13 +1248,23 @@ function kmLecturaPieza_(q, i, j) {
   var o = { t: i, p: j, titulo: kmLecturaTexto_(q.titulo, 200) || 'Sin título', bajada: kmLecturaTexto_(q.bajada, 220), fuente: kmLecturaTexto_(q.fuente, 60),
     fecha: isFinite(Number(q.fecha)) ? Number(q.fecha) : 0, resumen: kmLecturaTexto_(q.resumen, 1400), completo: Number(q.completo) > 0 };
   if (q.fw && q.fh && q.foto) { o.fw = Math.round(Number(q.fw)) || 0; o.fh = Math.round(Number(q.fh)) || 0; }
+  if (q.video) o.video = true;   // Ronda 10: «Video en YouTube»
   return o;
+}
+/* Mis temas (Ronda 10): todos los temas del catálogo con su línea y si están marcados (los guardados o, con hex, la
+   selección que se está armando), cuántos se pueden marcar y si cambió algo. */
+function kmLecturaMisTemas_(hex) {
+  var c = lecturaCfg_(), fav = lecturaFavoritos_(c), guardada = 0, n = c.temas.length;
+  c.temas.forEach(function (t, i) { if (fav.indexOf(t.id) >= 0) guardada |= 1 << i; });
+  var m = /^[0-9a-f]{1,5}$/.test(String(hex || '')) ? parseInt(hex, 16) & (Math.pow(2, n) - 1) : guardada;
+  return { que: 'mistemas', max: LECTURA_MAX_ACTIVOS_, mascara: m, guardada: guardada, cambio: m !== guardada,
+    temas: c.temas.map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 40) || 'Tema', linea: kmLecturaTexto_(t.linea || t.enfoque, 70), marcado: !!(m & (1 << i)) }; }) };
 }
 /* Lo que el dibujo sabe de una edición: número, versión (para las fotos), fechas, temas y piezas. */
 function kmLecturaEdicion_(d, idx) {
   var e = (idx || []).filter(function (x) { return x.version === String(d.version); })[0];
   var ts = Number(d.ts) || (e && e.ts) || 0, r = ts ? lecturaRango_(ts) : { corto: kmLecturaTexto_(d.corta, 20), largo: kmLecturaTexto_(d.fecha, 40) };
-  var temas = (d.temas || []).slice(0, LECTURA_MAX_TEMAS_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 40) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
+  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 40) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
   return { n: Number(d.n) || (e && e.n) || 1, version: String(d.version), rango: r.corto, rangoLargo: r.largo,
     piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), temas: temas };
 }
@@ -1084,7 +1284,9 @@ function kmLectura_(o) {
   o = o || {};
   var r = { kindle: false, ultima: null, temas: [], doc: null, ver: null };
   try { r.kindle = lecturaKindle_() !== ''; } catch (e) {}
-  try { r.temas = (lecturaCfg_().temas || []).slice(0, 8).map(function (t) { return kmLecturaTexto_(t.nombre, 34); }).filter(Boolean); } catch (e) {}
+  try { r.temas = lecturaActivos_().slice(0, LECTURA_MAX_ACTIVOS_).map(function (t) { return kmLecturaTexto_(t.nombre, 34); }).filter(Boolean); } catch (e) {}
+  var nav0 = lecturaNavOk_(String(o.nav || '')) ? String(o.nav || '') : '', mt = /^mt([0-9a-f]{0,5})$/.exec(nav0);
+  if (mt) { try { r.ver = kmLecturaMisTemas_(mt[1]); } catch (e) { console.error('kmLecturaMisTemas_: ' + e); } }
   try {
     var u = JSON.parse(PropertiesService.getScriptProperties().getProperty('LECTURA_ULTIMA') || 'null');
     if (u && u.ts) r.ultima = { estado: ['enviada', 'lista', 'sin enviar', 'error'].indexOf(u.estado) >= 0 ? u.estado : '', fecha: Date.parse(u.ts) || null, piezas: Math.round(Number(u.piezas) || 0) };
@@ -1095,6 +1297,7 @@ function kmLectura_(o) {
   var act = kmLecturaEdicion_(d, idx);
   r.doc = { version: act.version, n: act.n, desde: kmLecturaTexto_(d.desde, 40), fecha: kmLecturaTexto_(d.fecha, 40), corta: kmLecturaTexto_(d.corta, 20),
     rango: act.rango, piezas: act.piezas, temas: act.temas.map(function (t) { return { nombre: t.nombre, n: t.piezas.length }; }) };
+  if (r.ver) return r;   // Mis temas
   var nav = lecturaNavOk_(String(o.nav || '')) ? String(o.nav || '') : '', m = LECTURA_NAV_RX_.exec(nav) || [];
   var otras = idx.filter(function (e) { return e.version !== act.version; });
   if (m[6] !== undefined) { r.ver = { que: 'archivo', pagina: Number(m[6]), ediciones: otras.map(kmLecturaEntrada_) }; return r; }
@@ -1198,6 +1401,11 @@ function lecturaRobot_(b) {
     case 'lectura_archivo': return { ok: true, ediciones: lecturaIndice_().map(function (e) { return { n: e.n, version: e.version, semana: e.semana, piezas: e.piezas, titulares: e.titulares, con_foto: !!e.portada }; }) };   // solo lee
     case 'lectura_mapa': return lecturaMapaResumen_(lecturaMapa_());   // solo lee: cuántas páginas y fotos guarda el Kindle
     case 'lectura_buscar': { var rb = lecturaBuscar_(b.q || b.texto || ''); return { ok: true, palabras: rb.palabras, ediciones: rb.ediciones, total: rb.total, resultados: rb.resultados.slice(0, 30) }; }   // solo lee
+    case 'lectura_temas_favoritos': {   // Ronda 10 · Mis temas: sin temas, la lista (marcados o no); con temas («a, b» o «+a, -b», o una lista), los cambia
+      if (b.temas == null || b.temas === '') { var cf = lecturaCfg_(), ff = lecturaFavoritos_(cf); return { ok: true, max: LECTURA_MAX_ACTIVOS_, favoritos: ff, temas: cf.temas.map(function (t) { return { id: t.id, nombre: t.nombre, linea: t.linea || '', marcado: ff.indexOf(t.id) >= 0, fuentes: t.fuentes.length }; }) }; }
+      return lecturaFavoritosCambiar_(b.temas);
+    }
+    case 'lectura_probar': return lecturaProbar_(String(b.url || '').trim());   // solo lee: prueba una dirección (RSS, Atom o la página que anuncia el suyo) sin guardarla
   }
   return { ok: false, error: 'accion' };
 }

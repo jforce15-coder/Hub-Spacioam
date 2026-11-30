@@ -22,6 +22,9 @@
    · Cada toque gasta su boleto y la respuesta trae uno NUEVO para los mismos botones (10 min, un uso, la misma llave):
      se puede tocar otro botón enseguida sin volver a bajar la pantalla.
    · Los textos son cortos y dicen lo que pasó: «Listo: …», «No se pudo: …», «Un momento: …».
+   · Lectura · Mis temas (Ronda 10): «Listo» manda { accion: lectura_temas, z: la máscara en hexadecimal } y aquí se
+     guardan los temas marcados (lecturaFavoritosMascara_: solo temas del catálogo, de 1 a LECTURA_MAX_ACTIVOS_). Sin
+     boleto: no manda nada a la casa ni a nadie; la llave tiene que ser de una pantalla del principal (kxDeJuan_).
    Check: .github/kindle-pantalla.js (sección 9). Nombres con kx. */
 var KX_BOLETO_S_ = 600, KX_MUSICA_MIN_ = 20;
 var KX_CONTROLES_ = { anterior: 'previous', play: 'play', pausa: 'pause', siguiente: 'next' };
@@ -95,6 +98,11 @@ function kxAccion_(d, c) {
     if (m.ok) return { ok: true, texto: /ya estaba/i.test(String(m.hecho || '')) ? String(m.hecho) : KX_MUSICA_HECHO_[ctl] };
     var sinDisp = typeof MUSICA_SIN_DISPOSITIVO_ !== 'undefined' && m.error === MUSICA_SIN_DISPOSITIVO_;
     return { ok: false, estado: 200, error: sinDisp ? 'No se pudo: no hay ningún Spotify despierto. Ábrelo en el teléfono y prueba otra vez.' : 'No se pudo: ' + kxMinuscula_(m.error || 'Spotify no respondió, prueba otra vez.') };
+  }
+  if (accion === 'lectura_temas') {   // Ronda 10 · Mis temas: «Listo» guarda los temas marcados (z = la máscara; lectura.js valida contra el catálogo)
+    var rt = lecturaFavoritosMascara_(String(c.z || ''));
+    if (!rt.ok) return { ok: false, estado: 200, error: 'No se pudo: ' + kxMinuscula_(rt.error) };
+    return { ok: true, texto: 'Listo: ' + rt.favoritos.length + (rt.favoritos.length === 1 ? ' tema' : ' temas') + ' para la Lectura del sábado.' };
   }
   return { ok: false, estado: 400, error: 'Esa acción no existe.' };
 }

@@ -24,6 +24,10 @@
    9. (Ronda 9 · Lectura sin internet) el mapa de lo que guarda el Kindle (lecturaMapa_): esta semana con sus textos
       completos y hasta 8 anteriores sin ellos, las páginas contadas con el reparto del dibujo, en la caché por versión;
       y el robot «lectura_mapa» que dice cuánto pesa (solo lee).
+   10. (Ronda 10 · Fuentes y Mis temas) el catálogo que se suma solo (un tema quitado no vuelve), la configuración en
+      trozos, los temas marcados (de fábrica, «+a, -b», la máscara del Kindle, el tope de 10, robot y Alma), el armado
+      solo con los marcados (cada feed una vez, sin resumen si va largo), YouTube (descripción y miniatura, «Video en
+      YouTube», sin Shorts ni la página del video) y el robot «lectura_probar» (solo lee).
    node .github/lectura.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -67,6 +71,8 @@ const CFG_PRUEBA = { temas: [
 function caja(o) {
   o = o || {};
   const props = Object.assign({ LECTURA_CFG: JSON.stringify(CFG_PRUEBA) }, o.props || {}), pedidos = [], ia = [], correos = [], activadores = [], drive = {}, cache = {};
+  /* Ronda 10: en estas pruebas van marcados los temas de la configuración de prueba (Mis temas se prueba en la 10). */
+  if (!('LECTURA_FAVORITOS' in props)) { let ids = []; try { ids = JSON.parse(props.LECTURA_CFG).temas.map(t => t.id); } catch (e) {} props.LECTURA_FAVORITOS = JSON.stringify(ids); }
   let nArch = 0;
   const resp = (u) => { const w = WEB[u] || [404, '']; return { getResponseCode: () => w[0], getContentText: () => String(w[1]), getContent: () => Array.from(Buffer.isBuffer(w[1]) ? w[1] : Buffer.from(String(w[1]))).map(b => (b > 127 ? b - 256 : b)), getHeaders: () => w[2] || {} }; };
   const ctx = {
@@ -76,7 +82,7 @@ function caja(o) {
     DriveApp: { createFile: (nombre, texto, tipo) => { const id = 'arch' + (++nArch); drive[id] = { nombre, texto, tipo, papelera: false }; return { getId: () => id }; },
       getFileById: id => { if (!drive[id]) throw new Error('no existe'); return { getBlob: () => ({ getDataAsString: () => drive[id].texto }), setTrashed: t => { drive[id].papelera = t; }, setContent: t => { drive[id].texto = t; } }; } },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { if (String(v).length > 100000) throw new Error('más de 100 KB'); cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { if (String(v).length > 9000) throw new Error('una propiedad pasa de 9 KB'); props[k] = String(v); }, setProperties: o => { Object.keys(o).forEach(k => { if (String(o[k]).length > 9000) throw new Error('una propiedad pasa de 9 KB'); props[k] = String(o[k]); }); }, deleteProperty: k => { delete props[k]; } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {}, hasLock: () => false }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'hub@prueba.test' }) },
     GmailApp: { sendEmail: (para, asunto, texto, op) => correos.push({ para, asunto, texto, op: op || {} }) },
@@ -164,7 +170,7 @@ function caja(o) {
   ok(!Object.keys(cc.drive).length && !cc.props.LECTURA_SEMANA, '4 · sin cupo de Google no gasta la semana: aprender la manda después'); }
 
 /* 5 · Fuentes y temas */
-{ const c = caja(), cfg = () => JSON.parse(c.props.LECTURA_CFG), fuentes = id => cfg().temas.find(t => t.id === id).fuentes;
+{ const c = caja(), cfg = () => c.run('lecturaCfg_()'), fuentes = id => cfg().temas.find(t => t.id === id).fuentes;
   const a = c.run("lecturaFuente_({ tema: 'ia', url: 'https://blog-a.test/feed', nombre: 'Blog A en IA' })");
   ok(a.ok && a.verificado && fuentes('ia').some(f => f.url === 'https://blog-a.test/feed' && f.v === 1 && f.nombre === 'Blog A en IA'), '5 · agregar una fuente: se prueba (es RSS con piezas) y queda verificada');
   const b = c.run("lecturaFuente_({ tema: 'renta corta', url: 'https://revista.test/', nombre: 'Revista' })");
@@ -187,11 +193,12 @@ function caja(o) {
   const h0 = c.run("lecturaHerramienta_({ email: 'ana@prueba.test' }, { tema: 'renta', url: 'https://blog-b.test/atom' })");
   ok(h0.ok === false && !fuentes('renta').some(f => /blog-b/.test(f.url)), '5 · lectura_ajustar con otro administrador: no');
   const h1 = c.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, {})"), h2 = c.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, { tema: 'renta', url: 'https://blog-b.test/atom', nombre: 'Blog B' })");
-  ok(h1.ok && h1.temas.length === 3 && h1.kindle_listo === false && h1.correo_amazon === false && h2.ok && h2.agregada === 'Blog B', '5 · lectura_ajustar con Juan: sin datos da la lista; con tema y url agrega la fuente');
+  ok(h1.ok && h1.temas.slice(0, 3).map(t => t.tema).join() === 'Renta corta y hospitalidad,IA y asistentes para negocios,Tema sin nada' && h1.temas.filter(t => t.marcado).length === 3 && h1.kindle_listo === false && h1.correo_amazon === false && h2.ok && h2.agregada === 'Blog B', '5 · lectura_ajustar con Juan: sin datos da la lista; con tema y url agrega la fuente');
   const sinProp = caja({ props: { LECTURA_CFG: '' } }), def = sinProp.run('lecturaCfg_()');
-  ok(def.temas.length === 5 && def.temas.every(t => t.fuentes.length >= 4 && t.fuentes.every(f => /^https:\/\//.test(f.url))), '5 · sin LECTURA_CFG valen los 5 temas aprobados con 4 a 6 fuentes cada uno');
+  ok(def.temas.length === sinProp.run('LECTURA_DEF_.temas.length') && def.temas.length >= 15 && def.temas.slice(0, 5).map(t => t.id).join() === 'renta,ia,crianza,finanzas,noticias' && def.temas.every(t => t.fuentes.length >= 1 && t.fuentes.length <= 8 && t.linea && t.fuentes.every(f => /^https:\/\//.test(f.url))),
+    '5 · sin LECTURA_CFG vale el catálogo (Ronda 10): los 5 temas aprobados primero y los temas base, cada uno con su línea y de 1 a 8 fuentes https');
   const v = sinProp.run('lecturaCfgVer_()');
-  ok(v.kindle_email === false && v.remitente === 'hub@prueba.test' && v.temas[0].fuentes[0].verificado === true, '5 · lectura_cfg dice si falta KINDLE_EMAIL, desde qué cuenta sale (para aprobarla en Amazon) y qué fuente está verificada');
+  ok(v.kindle_email === false && v.remitente === 'hub@prueba.test' && v.temas[1].fuentes[0].verificado === true && v.temas[0].fuentes[0].verificado === false, '5 · lectura_cfg dice si falta KINDLE_EMAIL, desde qué cuenta sale (para aprobarla en Amazon) y qué fuente está verificada');
 
   const cod = leer('Código.js'), ag = leer('agente.js');
   ok(['lectura_armar', 'lectura_enviar', 'lectura_cfg', 'lectura_fuente', 'lectura_tema', 'lectura_correo'].every(x => cod.includes("case '" + x + "'")) && /lecturaRobot_\(body\)/.test(cod), '5 · el robot tiene lectura_armar, lectura_enviar, lectura_cfg, lectura_fuente y lectura_tema');
@@ -408,7 +415,103 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   ok(b.total === 1 && b.resultados[0].titulo === 'Agentes que reservan', '8 · la búsqueda encuentra una palabra que solo está en el texto completo («pingüino»)');
   /* El tema se puede renombrar por el robot (su id no cambia) */
   const rn = c.run("lecturaRobot_({ action: 'lectura_tema', tema: 'ia', nombre_nuevo: 'IA: novedades y herramientas' })"), rn2 = c.run("lecturaTema_({ tema: 'renta', nombre_nuevo: 'ia: novedades y herramientas' })");
-  ok(rn.ok && rn.tema === 'IA: novedades y herramientas' && JSON.parse(c.props.LECTURA_CFG).temas[0].id === 'ia' && !rn2.ok, '8 · lectura_tema con nombre_nuevo renombra el tema (mismo id); no deja dos temas con el mismo nombre'); }
+  ok(rn.ok && rn.tema === 'IA: novedades y herramientas' && c.run('lecturaCfg_()').temas[0].id === 'ia' && !rn2.ok, '8 · lectura_tema con nombre_nuevo renombra el tema (mismo id); no deja dos temas con el mismo nombre'); }
+
+/* 9 · Lectura sin internet (Ronda 9, Juan 30-nov-2026: «que esté todo precargado»): el mapa y cuánto pesa */
+{ const c = caja();
+  /* El dibujo de mentira (kindlerevista.js tiene el de verdad; .github/kindle-pantalla.js lo prueba con él): una página por
+     pieza y, en el texto completo, una por cada 1000 letras. */
+  let llamadas = 0;
+  c.run('var KT_W_ = 1024, KT_H_ = 758, KR_ARCHIVO_POR_ = 3; function ktPincel_(lz) { return { lz: lz }; }');
+  c.ctx.krPaginas_ = (p, v) => { llamadas++; const l = []; v.tema.piezas.forEach(q => { const n = v.completo ? Math.max(1, Math.ceil(String(q.texto || '').length / 1000)) : 1; for (let k = 0; k < n; k++) l.push({ j: q.p }); }); return l; };
+  c.ctx.lecturaDoc_ = () => null;
+  const sin = c.run('lecturaMapa_()');
+  ok(sin.ok && sin.version === '' && !sin.ediciones, '9 · sin Lectura guardada, el mapa no tiene versión (el Kindle no guarda nada)');
+  const ed = (n, ts) => ({ n, version: String(20261205060000 - (50 - n) * 7000000), ts, temas: [{ nombre: 'Renta corta', piezas: [{ titulo: 'Uno', resumen: 'r', completo: 2500, foto: 'https://fotos.prueba.test/a.jpg', fw: 1200, fh: 800 }, { titulo: 'Dos', resumen: 'r', completo: 0 }] }, { nombre: 'Vacío', piezas: [] }] });
+  const DOCS = {}; for (let n = 50; n >= 40; n--) DOCS[n] = ed(n, AHORA - (50 - n) * 7 * 864e5);
+  c.ctx.lecturaDoc_ = () => DOCS[50];
+  c.ctx.lecturaIndice_ = () => Object.keys(DOCS).map(Number).sort((a, b) => b - a).map(n => ({ n, version: DOCS[n].version, ts: DOCS[n].ts }));
+  c.ctx.lecturaEdicion_ = v => { const d = Object.values(DOCS).find(x => x.version === String(v)); return d && d.n !== 47 ? d : null; };   // la 47 no se puede leer
+  c.ctx.lecturaTextoDe_ = () => 'x'.repeat(2500);
+  const m = c.run('lecturaMapa_()'), e0 = m.ediciones[0], ns = m.ediciones.map(e => e.n);
+  ok(m.version === DOCS[50].version && m.n === 50 && m.archivo === 4 && ns.join() === '50,49,48,46,45,44,43,42' && JSON.stringify(e0.temas) === '[[2,[0,1],[3,0]],[0,[]]]' && JSON.stringify(e0.fotos) === '[[0,0]]'
+    && m.ediciones.slice(1).every(e => e.temas[0].length === 2 && e.temas[0][0] === 2),
+    '9 · el mapa: esta semana (páginas, dónde empieza cada pieza y su texto completo: 3 páginas o 0) y hasta 8 anteriores (sin textos completos; la que no se lee no entra), las fotos por [tema, pieza] y las páginas del archivo');
+  const antes = llamadas, m2 = c.run('lecturaMapa_()');
+  ok(llamadas === antes && JSON.stringify(m2) === JSON.stringify(m) && Object.keys(c.cache).some(k => /^lectura_mapa_1_20261205060000_10$/.test(k)), '9 · el mapa queda en la caché 6 h por versión (no se vuelve a repartir)');
+  ok(!/https?:|fotos\.prueba/.test(JSON.stringify(m)), '9 · el mapa no lleva las direcciones de las fotos (el Kindle las pide por [tema, pieza] al Worker)');
+  const r = c.run("lecturaRobot_({ action: 'lectura_mapa' })");
+  ok(r.ok && r.semana.paginas === 1 + 2 + 3 + 4 && r.semana.fotos === 1 && r.anteriores.length === 7 && r.anteriores.every(x => x.paginas === 3 && x.fotos === 1) && /case 'lectura_mapa'/.test(leer('Código.js')),
+    '9 · robot «lectura_mapa» (solo lee): cuánto guarda el Kindle (esta semana: índice, resúmenes, textos completos y archivo; las anteriores sin textos completos)'); }
+
+/* 10 · Fuentes y Mis temas (Ronda 10, Juan 30-nov-2026: las fuentes nuevas, el catálogo de temas base y «que el usuario
+   elija sus temas favoritos: todos visibles y se pueden seleccionar múltiples») */
+{ /* El catálogo se suma solo a una configuración guardada; un tema del catálogo quitado no vuelve */
+  const c = caja(), cfg = () => c.run('lecturaCfg_()'), CAT = c.run('LECTURA_DEF_.temas.map(t => t.id)');
+  const ids0 = cfg().temas.map(t => t.id);
+  ok(ids0.slice(0, 3).join() === 'renta,ia,vacio' && CAT.every(id => ids0.includes(id)) && ids0.length === 3 + CAT.length - 2, '10 · el catálogo se suma solo a la configuración guardada (los temas que ya estaban quedan como estaban, primero)');
+  const q = c.run("lecturaTema_({ tema: 'cultura', quitar: true })");
+  ok(q.ok && !cfg().temas.some(t => t.id === 'cultura') && cfg().quitados.includes('cultura'), '10 · un tema del catálogo quitado a propósito queda en «quitados» y no vuelve solo');
+  /* Guardada en trozos (cada valor de propiedad, menos de 9 KB) */
+  ok(/^trozos:\d$/.test(c.props.LECTURA_CFG) && Number(c.props.LECTURA_CFG.slice(7)) >= 2 && Object.keys(c.props).filter(k => /^LECTURA_CFG_\d$/.test(k)).every(k => c.props[k].length <= 8000) && cfg().temas.length === ids0.length - 1,
+    '10 · la configuración con el catálogo pasa de 9 KB: se guarda en trozos (LECTURA_CFG = «trozos:n») y se lee entera');
+  const chica = { temas: [CFG_PRUEBA.temas[0]], quitados: CAT.filter(id => id !== 'renta') }; c.run('lecturaGuardar_(X_)', { X_: chica });
+  ok(c.props.LECTURA_CFG.charAt(0) === '{' && !Object.keys(c.props).some(k => /^LECTURA_CFG_\d$/.test(k)), '10 · si vuelve a caber en uno, los trozos viejos se borran');
+
+  /* Los marcados: de fábrica, cambiar, el tope */
+  const cf = caja({ props: { LECTURA_FAVORITOS: undefined } }); delete cf.props.LECTURA_FAVORITOS;
+  const fav0 = cf.run('lecturaFavoritos_()'), FAV = cf.run('LECTURA_FAV_DEF_'), MAX = cf.run('LECTURA_MAX_ACTIVOS_');
+  ok(MAX === 10 && FAV.join() === 'renta,ia,crianza,finanzas,noticias,politica,trading,psicologia,fe' && fav0.join() === 'renta,ia,vacio,crianza,finanzas,noticias,politica,trading,psicologia,fe',
+    '10 · marcados de fábrica: los 5 de antes, política, trading, psicología y fe (y los temas propios), en el orden del catálogo; el tope es 10');
+  const f1 = cf.run("lecturaFavoritosCambiar_('+ciencia, -vacio')"), f2 = cf.run("lecturaFavoritosCambiar_('+tecnologia, +negocios')"), f3 = cf.run("lecturaFavoritosCambiar_('política, Trading')"), f4 = cf.run("lecturaFavoritosCambiar_('cocina marciana')");
+  ok(f1.ok && f1.favoritos.includes('Ciencia') && !f1.favoritos.includes('Tema sin nada') && !f2.ok && /máximo es 10/.test(f2.error) && f3.ok && f3.favoritos.join() === 'Política y actualidad,Trading' && JSON.parse(cf.props.LECTURA_FAVORITOS).join() === 'politica,trading' && !f4.ok && /No encontré/.test(f4.error),
+    '10 · cambiar los marcados: «+tema» y «-tema» suman o quitan; una lista los reemplaza; más de 10 o un tema que no existe no se guardan');
+  ok(!cf.run("lecturaFavoritosMascara_('fffff')").ok && !cf.run("lecturaFavoritosMascara_('0')").ok && cf.run("lecturaFavoritosMascara_('3')").ok && JSON.parse(cf.props.LECTURA_FAVORITOS).join() === 'renta,ia',
+    '10 · la máscara del Kindle (bit i = tema i): fuera del catálogo o vacía, no; «3» = los dos primeros');
+  const rl = cf.run("lecturaRobot_({ action: 'lectura_temas_favoritos' })"), rs = cf.run("lecturaRobot_({ action: 'lectura_temas_favoritos', temas: ['fe', 'psicologia'] })");
+  ok(rl.ok && rl.max === 10 && rl.temas.length >= 15 && rl.temas.filter(t => t.marcado).map(t => t.id).join() === 'renta,ia' && rl.temas.filter(t => t.id !== 'vacio').every(t => t.linea) && rs.ok && JSON.parse(cf.props.LECTURA_FAVORITOS).join() === 'psicologia,fe',
+    '10 · robot lectura_temas_favoritos: sin temas, todos con su línea y si están marcados; con temas, los cambia');
+  const h0 = cf.run("lecturaHerramienta_({ email: 'ana@prueba.test' }, { tema: '+ciencia' })"), h1 = cf.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, { tema: '+ciencia' })"), h2 = cf.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, {})");
+  ok(!h0.ok && h1.ok && h1.favoritos.includes('Ciencia') && h2.max_marcados === 10 && h2.temas.some(t => t.tema === 'Ciencia' && t.marcado) && /tema «\+a,-b» marca/.test(leer('agente.js')) && /case 'lectura_temas_favoritos'/.test(leer('Código.js')),
+    '10 · Alma (lectura_ajustar con tema «+a, -b») marca o desmarca solo con Juan, y su lista dice cuáles están marcados');
+  const t1 = cf.run("lecturaTema_({ tema: 'Viajes con niños', linea: 'Destinos tranquilos' })"), cf2 = caja(); cf2.props.LECTURA_FAVORITOS = JSON.stringify(cf2.run('lecturaCfg_()').temas.slice(0, 10).map(t => t.id));
+  const t2 = cf2.run("lecturaTema_({ tema: 'Viajes con niños' })");
+  ok(t1.ok && t1.marcado === true && JSON.parse(cf.props.LECTURA_FAVORITOS).includes('viajes-con-ninos') && cf.run('lecturaCfg_()').temas.find(t => t.id === 'viajes-con-ninos').linea === 'Destinos tranquilos' && t2.ok && t2.marcado === false && /máximo/.test(t2.aviso_mis_temas),
+    '10 · un tema nuevo entra marcado si hay lugar (si ya hay 10, lo dice)');
+
+  /* El armado: solo los marcados, cada feed una vez */
+  const doble = { temas: [CFG_PRUEBA.temas[0], { id: 'otro', nombre: 'Otro con Blog A', fuentes: [{ nombre: 'Blog A otra vez', url: 'https://www.blog-a.test/feed/' }] }, CFG_PRUEBA.temas[1]] };
+  const ca = caja({ props: { LECTURA_CFG: JSON.stringify(doble), LECTURA_FAVORITOS: '["renta","otro"]' } }), ra = ca.run('lecturaArmar_({ ahora: ' + AHORA + ' })');
+  ok(ra.temas.map(t => t.id).join() === 'renta,otro' && ca.ia.length === 2 && ca.pedidos.filter(u => /blog-a\.test\/feed/.test(u)).length === 1 && !ca.pedidos.some(u => /blog-b/.test(u)) && ra.temas[1].fuentes[0].ok && ra.temas[1].fuentes[0].nombre === 'Blog A otra vez',
+    '10 · el sábado entran solo los temas marcados (un pedido al modelo por tema) y un feed que está en dos temas se baja una sola vez');
+  const ct = caja(); ct.run('LECTURA_IA_SEG_ = -1'); const rt = ct.run('lecturaArmar_({ ahora: ' + AHORA + ' })');
+  ok(!ct.ia.length && rt.piezas > 0 && rt.temas.every(t => t.ia === false), '10 · si el armado ya va largo (Apps Script corta a los 6 min), los temas que faltan salen sin resumen pero salen');
+
+  /* YouTube: título, descripción y miniatura; nunca el video ni su página */
+  const hoy = new Date(AHORA - 864e5).toISOString(), ayer = new Date(AHORA - 2 * 864e5).toISOString();
+  const YT = '<?xml version="1.0" encoding="UTF-8"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom"><title>Canal de Trading</title>' +
+    '<entry><id>yt:video:AAAAAAAAAAA</id><yt:videoId>AAAAAAAAAAA</yt:videoId><title>Cómo manejar el riesgo en cada operación</title><link rel="alternate" href="https://www.youtube.com/watch?v=AAAAAAAAAAA"/><published>' + hoy + '</published>' +
+    '<media:group><media:title>Cómo manejar el riesgo</media:title><media:thumbnail url="https://i1.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg" width="480" height="360"/><media:description>En este video explico por qué arriesgar solo el 1 % de la cuenta en cada operación cambia todo.\nVemos tres ejemplos con forex y con índices, y cómo poner el stop antes de entrar.\n\nhttps://tmafx.test/curso\nSuscríbete\nFollow me on Instagram</media:description></media:group></entry>' +
+    '<entry><id>yt:video:BBBBBBBBBBB</id><yt:videoId>BBBBBBBBBBB</yt:videoId><title>El truco del día #shorts</title><link rel="alternate" href="https://www.youtube.com/shorts/BBBBBBBBBBB"/><published>' + ayer + '</published><media:group><media:description>Rápido.</media:description></media:group></entry></feed>';
+  const YTU = 'https://www.youtube.com/feeds/videos.xml?channel_id=UCprueba';
+  Object.assign(WEB, { [YTU]: [200, YT], 'https://i.ytimg.com/vi/AAAAAAAAAAA/maxresdefault.jpg': [404, ''], 'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg': [200, jpeg(480, 360)] });
+  const it = caja().run('lecturaParsear_(X_, "TMA")', { X_: YT });
+  ok(it.length === 2 && it[0].video === true && /arriesgar solo el 1 %/.test(it[0].texto) && it[0].foto === 'https://i.ytimg.com/vi/AAAAAAAAAAA/maxresdefault.jpg' && it[0].fotoAlt === 'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg' && caja().run('lecturaEsRuido_(X_)', { X_: it[1] }) && !caja().run('lecturaEsRuido_(X_)', { X_: it[0] }),
+    '10 · YouTube: cada video trae su título, su descripción como texto y su miniatura (la grande); los Shorts quedan fuera');
+  const cy = caja({ ia: '', props: { LECTURA_CFG: JSON.stringify({ temas: [{ id: 'trading', nombre: 'Trading', fuentes: [{ nombre: 'The Moving Average', url: YTU }] }] }) } });
+  const ry = cy.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), py = ry.temas[0].piezas;
+  ok(py.length === 1 && py[0].video && /^Video en YouTube · The Moving Average\. Lo que dice su descripción:\n\n/.test(py[0].completo) && /cómo poner el stop/.test(py[0].completo) && !/https?:|Suscríbete|Follow me/.test(py[0].completo) && py[0].origen === 'video'
+    && py[0].fw === 480 && py[0].foto === 'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg' && !cy.pedidos.some(u => /youtube\.com\/(watch|shorts)/.test(u)) && /\(video\)/.test(cy.ia.length ? cy.ia[0].user : '(video)'),
+    '10 · un video: su texto completo es la descripción y empieza con «Video en YouTube» (sin enlaces ni «suscríbete»); sin miniatura grande, la mediana; nunca se baja su página');
+  const gy = cy.run('lecturaGuardarDoc_(X_)', { X_: ry }), dy = JSON.parse(cy.drive[JSON.parse(cy.props.LECTURA_DOC).id].texto), qy = dy.temas[0].piezas[0];
+  const epy = Buffer.from(cy.run('lecturaEpub_(D_)', { D_: Object.assign(dy, { version: gy.version }) })).toString('utf8');
+  ok(gy.ok && qy.video === 1 && qy.completo > 0 && cy.run('kmLecturaPieza_(Q_, 0, 0)', { Q_: qy }).video === true && /Video en YouTube/.test(epy), '10 · guardado: la pieza dice que es un video (el tablero y el EPUB lo muestran: «Video en YouTube») y su descripción queda como texto completo');
+
+  /* lectura_probar: solo lee */
+  const cp0 = caja(), antes = cp0.props.LECTURA_CFG, pr = cp0.run("lecturaRobot_({ action: 'lectura_probar', url: 'https://revista.test/' })"), py0 = cp0.run("lecturaRobot_({ action: 'lectura_probar', url: X_ })", { X_: YTU }), pm = cp0.run("lecturaRobot_({ action: 'lectura_probar', url: 'javascript:1' })");
+  ok(pr.ok && pr.url === 'https://revista.test/feed/' && pr.items > 0 && pr.canal === 'Blog A' && pr.ultimos.length === 3 && py0.ok && py0.videos === 2 && typeof py0.recientes === 'number' && py0.ultima === new Date(AHORA - 864e5).toISOString().slice(0, 10) && py0.canal === 'Canal de Trading' && !pm.ok && cp0.props.LECTURA_CFG === antes && /case 'lectura_probar'/.test(leer('Código.js')),
+    '10 · robot lectura_probar (solo lee): prueba una dirección como lectura_fuente y dice el canal, cuántas piezas, cuántas de la semana y cuántas son video, sin guardar nada');
+}
 
 /* 9 · Lectura sin internet (Ronda 9, Juan 30-nov-2026: «que esté todo precargado»): el mapa y cuánto pesa */
 { const c = caja();

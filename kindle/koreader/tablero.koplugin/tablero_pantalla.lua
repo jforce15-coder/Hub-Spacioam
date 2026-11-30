@@ -871,6 +871,11 @@ function Pantalla:accion(o, extra)
                 self:notar(tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez.")
             end
             if self.vista ~= vista then return end
+            if vista == "lectura" and o.accion == "lectura_temas" then
+                -- Ronda 10 · Mis temas: guardado, vuelve al índice; si no se pudo, se queda en la selección para probar otra vez.
+                if r and r.ok then self.lectura_nav = nil; self:bajarVista() end
+                return
+            end
             if vista == "musica" or vista == "tablero" then
                 -- Spotify tarda un momento en reflejar la orden (en el Inicio, Sonando se ve en el tablero nuevo).
                 UIManager:scheduleIn(1.5, function() if self.vivo and self.vista == vista and not Red.pid then self:bajarVista() end end)

@@ -134,6 +134,62 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
 - Hecho (29-nov, rama kindle-libros-a): `tablero_libros.lua`, `tablero_biblio.lua`, `tablero_dibujo.lua`; simulación
   sección 12 (`.github/kindle-koreader/simular.lua`). Falta probarlo en el Kindle de Juan (fuentes Noto Serif, teclado).
 
+## Ronda 10 · Fuentes y Mis temas (Juan, 30-nov-2026)
+- Tinta: «Con el newsletter quiero cambiar las fuentes. Quiero recibir información de: James Corbett, mundobetotv, Daily
+  Wire, TMA The Moving Average, La Derecha Diario, TLDR, Jordan Peterson, The Belonging Church, Mashable» (y, después,
+  Glenn Beck de BlazeTV). «Démosle opciones al usuario para elegir sus temas favoritos: deben estar todos visibles y se
+  pueden seleccionar múltiples. Mashable o TLDR pueden ayudarnos a definir los temas base además de los que ya están.»
+- Historias de usuario:
+  1. Como administrador principal, la Lectura del sábado trae lo de las fuentes que pedí, cada una en su tema.
+  2. Como administrador principal, en el índice de la Lectura toco «Mis temas ›» y veo TODOS los temas a la vez, cada uno
+     con una línea de lo que trae y si está marcado.
+  3. Como administrador principal, toco los temas que quiero (varios), «Listo» los guarda y desde el sábado siguiente
+     solo esos entran en la Lectura.
+  4. Como administrador principal, si marco más de 10 la pantalla me dice que el máximo es 10 (cada tema es un resumen más
+     del modelo) y no deja guardar; con ninguno tampoco.
+  5. Como administrador principal, también se lo puedo pedir a Alma («marca ciencia y quita crianza»).
+- Decisiones (mías, con el porqué):
+  - **Catálogo** (`LECTURA_DEF_`): los 5 de antes (igual que en producción) y 11 temas base de las secciones de TLDR y
+    Mashable: Política y actualidad, Trading, Psicología y crecimiento, Fe y espiritualidad, Tecnología, Ciencia, Negocios
+    y startups, Cripto y mercados, Cultura y entretenimiento, Diseño, Vida y bienestar. Cada tema: nombre, **línea** (lo
+    que trae, para su tarjeta) y enfoque (para el modelo), con 1 a 8 fuentes. Un tema nuevo del catálogo se suma solo a la
+    configuración guardada (`lecturaCfg_`); uno quitado a propósito queda en «quitados» y no vuelve. Tope 20 temas (todos
+    caben a la vista).
+  - **Marcados de fábrica** (`LECTURA_FAV_DEF_`): los 5 de antes + Política, Trading, Psicología y Fe (los de las fuentes
+    que pidió Juan) = 9. Un tema propio (no del catálogo) entra marcado si hay lugar. Se guardan en `LECTURA_FAVORITOS`.
+  - **Costo**: cada tema marcado es un pedido al modelo barato por semana (~1 o 2 centavos de dólar). Tope 10 marcados
+    (`LECTURA_MAX_ACTIVOS_`). Todos los feeds se bajan de una vez (uno que está en dos temas, una vez) y, si el armado
+    pasa de 200 s, los temas que faltan salen sin resumen (Apps Script corta a los 6 min).
+  - **La configuración** con el catálogo pasa de 9 KB (lo que cabe en una propiedad): va en trozos (`LECTURA_CFG` =
+    «trozos:n» y `LECTURA_CFG_1…n`, guardados juntos con `setProperties`).
+  - **YouTube** (TMA, Peterson, Belonging Co, Glenn Beck, mundobetotv, BibleProject): el feed del canal; cada video lleva
+    su título, su descripción (entradilla y texto completo, que empieza con «Video en YouTube · <canal>»; sin enlaces) y
+    su miniatura (la grande o, si no hay, la mediana). Nunca se baja el video, sus subtítulos ni su página. Los Shorts no
+    entran. En la página y el EPUB dice «Video en YouTube» junto a la fuente.
+  - **Mis temas en el Kindle**: «Mis temas ›» chico a la izquierda de «Abrir en KOReader ›» (zona «mt»; el aviso
+    «guardada» sigue de 160 px o más). La pantalla: «‹ Lectura», «Mis temas», todas las tarjetas (3 columnas hasta 15 temas,
+    4 hasta 20; 90 px o más) con ✓ en un círculo negro y borde grueso si están marcadas. Tocar una pide la misma pantalla
+    con esa tarjeta cambiada (nav `mt<hex>`: la máscara, bit i = tema i; nada se guarda ni se guarda para leer sin
+    internet). Abajo «N de 10 marcados» y «Listo»: zona `mg<hex>` → POST /accion `{accion: lectura_temas, z: <hex>}` (sin
+    boleto: solo una pantalla del principal, `kxDeJuan_`; el Hub lo valida contra el catálogo y el tope) y vuelve al índice
+    con «Listo: N temas para la Lectura del sábado.». Sin cambios, «Listo» solo vuelve.
+  - **Alma**: `lectura_ajustar` con tema «+ciencia, -crianza» marca o desmarca (sin un campo nuevo: el tope de las
+    herramientas del chat no sube). Robot: `lectura_temas_favoritos` (sin temas, la lista; con temas, los cambia) y
+    `lectura_probar` (prueba una dirección sin guardarla: canal, piezas, de la semana, videos).
+- Fuentes probadas desde Apps Script el 30-nov (lectura_fuente en un tema temporal que se quitó; la configuración quedó
+  igual): Corbett, Daily Wire, La Derecha Diario (`/rss`), TLDR (tech, ai, crypto, design, founders, marketing, product),
+  Mashable (tech, science, entertainment, life; `culture` no responde), Jordan Peterson (blog y canal), The Moving Average
+  (canal; tmafx.com tiene un feed con una sola entrada), The Belonging Co (canal y podcast; su sitio no tiene RSS), Glenn
+  Beck (su canal; theblaze.com solo tiene el feed general y glennbeck.com ninguno), mundobetotv (el canal @mundobetotv: no
+  se pudo ver de qué trata, Juan lo confirma), más The Verge, Ars Technica, Quanta, Nautilus, Stratechery, Not Boring,
+  CoinDesk, BabyPips, Farnam Street, James Clear, BibleProject, Kottke, Open Culture y Dezeen.
+- Hecho (rama claude/lectura-fuentes-temas): `lectura.js` (catálogo, trozos, marcados, armado por marcados, YouTube,
+  `kmLecturaMisTemas_`, robot), `kindlerevista.js` (`krMisTemas_`, enlace del índice, «Video en YouTube»),
+  `kindleacciones.js` (`lectura_temas`), `agente.js`, Worker (`mt<hex>`, `lectura_temas`, 10 temas en el mapa),
+  `tablero_lectura.lua`, `tablero_pantalla.lua`, `tablero_guardada.lua`. Pruebas: `.github/lectura.js` (sección 10),
+  `.github/kindle-pantalla.js` (sección 9, Mis temas), `.github/kindle-koreader.js` (simulación sección 19).
+- Falta: publicar Apps Script y el Worker, subir el paquete y probarlo en el Kindle; rearmar la Lectura de esta semana.
+
 ## Ronda 9 · Lectura sin internet (Juan, 30-nov-2026)
 - Tinta: «Que esté todo precargado. Cada vez que abrimos, descarga las imágenes y los archivos y le toma tiempo; cada
   artículo que se abre es tardado y ver las imágenes demora. El newsletter de la semana se debe poder ver localmente, sin

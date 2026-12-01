@@ -310,10 +310,12 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
   3. Como administrador principal, leo cada pieza con su foto: horizontal a lo ancho con el texto a 2 columnas y capitular
      (A), vertical o cuadrada a media página con el texto al lado (B), sin foto en una columna centrada; ‹ › y «n / N».
   4. Como administrador principal, «Abrir en KOReader ›» es un enlace chico arriba a la derecha (su toque mide 90 px).
-  5. Como administrador principal, abro «Todas y buscar ›» y veo las ediciones anteriores (fecha, número, piezas, 3
+  5. Como administrador principal, abro «Archivos ›» y veo las ediciones anteriores (fecha, número, piezas, 3
      titulares y su miniatura); tocar una abre su índice y sus piezas.
   6. Como administrador principal, toco el buscador, escribo una palabra con el teclado de KOReader y veo las piezas de
      todas las ediciones que la tienen (sin importar tildes ni mayúsculas); tocar una abre esa pieza.
+  7. Como administrador principal, con más de 5 temas en la edición toco «N temas más ›» (abajo, al lado de «Archivos ›»
+     y separado por una raya) y veo **Todos los temas** a 2 columnas; tocar uno con piezas lo abre (Juan, 1-dic-2026).
 - Decisiones (tinta, de la sesión): A o B según la foto de cada pieza (ancho/alto ≥ 1,15 → A); en A, 2 columnas solo si
   cada una lleva 44 letras o más («~45»), si no una ancha; si sobran pocas palabras se aprieta (A: la foto más baja; B y
   sin foto: el texto un poco más chico) y si no, sigue en la página siguiente («Sigue · título»). La destacada rota cada

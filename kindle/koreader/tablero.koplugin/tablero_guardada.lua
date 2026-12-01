@@ -80,7 +80,7 @@ function Guardada.leerMapa(texto)
     for _, e in ipairs(type(j.ediciones) == "table" and j.ediciones or {}) do
         if #m.eds > Guardada.ANTERIORES then break end
         if type(e) == "table" and Lectura.versionOk(e.v) and ent(e.n, 999) and not m.porN[e.n] then
-            local ed = { n = e.n, v = e.v, temas = {}, fotos = {} }
+            local ed = { n = e.n, v = e.v, temas = {}, fotos = {}, todos = e.todos == 1 }   -- todos: el índice enlaza «n»
             for _, t in ipairs(type(e.temas) == "table" and e.temas or {}) do
                 if #ed.temas >= 10 then break end   -- Ronda 10: hasta 10 temas marcados por semana
                 local x = { pags = 0, inicio = {} }
@@ -122,7 +122,7 @@ end
 
 -- ── Las páginas: nav → la página canónica y su archivo ──
 
---- nav (el de la zona tocada: «», «t2», «t2k3», «e47t0p1», «t0k1c2», «a1»…) → { ed, nav (canónico, lo que se le pide al
+--- nav (el de la zona tocada: «», «n», «t2», «t2k3», «e47t0p1», «t0k1c2», «a1»…) → { ed, nav (canónico, lo que se le pide al
 --- Hub), archivo (su nombre en disco), fija (una página que no cambia), anterior (de otra edición), completo } o nil (no se
 --- guarda: la búsqueda, una edición que no está en el mapa o algo que no existe).
 function Guardada.canon(m, nav)
@@ -141,6 +141,7 @@ function Guardada.canon(m, nav)
         resto = r
     end
     if resto == "" then return { ed = ed, nav = pre, archivo = pre == "" and "indice" or pre, fija = false, anterior = pre ~= "" } end
+    if resto == "n" then return { ed = ed, nav = pre .. "n", archivo = pre .. "n", fija = true, anterior = pre ~= "" } end   -- todos los temas
     local i, x = resto:match("^t(%d+)(.*)$")
     local t = i and ed.temas[tonumber(i) + 1]
     if not t or t.pags < 1 then return nil end
@@ -269,6 +270,7 @@ function Guardada.cola(m, anteriores)
     end
     local act = m.eds[1]
     pag("", true)
+    if act.todos then pag("n", true) end
     for i, t in ipairs(act.temas) do for k = 0, t.pags - 1 do pag("t" .. (i - 1) .. "p" .. k, true) end end
     fotos(act, true)
     for i, t in ipairs(act.temas) do
@@ -279,6 +281,7 @@ function Guardada.cola(m, anteriores)
     for e = 2, 1 + antes do
         local ed, pre = m.eds[e], "e" .. m.eds[e].n
         pag(pre, false)
+        if ed.todos then pag(pre .. "n", false) end
         for i, t in ipairs(ed.temas) do for k = 0, t.pags - 1 do pag(pre .. "t" .. (i - 1) .. "p" .. k, false) end end
         fotos(ed, false)
     end

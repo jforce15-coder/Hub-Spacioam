@@ -88,14 +88,15 @@ end
 
 --- Las zonas de la pantalla Lectura que solo cambian lo que se ve: «temas» (el índice), «buscar» (el teclado), e<n> (el
 --- índice de otra edición), [e<n>]t<n>, t<n>p<m> y t<n>k<m> (un tema, su página o la página de una pieza), t<n>k<m>c<p>
---- (la página p del texto completo de la pieza: «Leer completo ›» y «‹ Volver»), a<p> (el archivo) y qp<m> (otra página
---- de la búsqueda).
+--- (la página p del texto completo de la pieza: «Leer completo ›» y «‹ Volver»), a<p> (el archivo), qp<m> (otra página
+--- de la búsqueda) y [e<n>]n (todos los temas de la edición: «N temas más ›», 1-dic-2026).
 function Lectura.esZona(id)
     id = tostring(id or "")
     if id == "temas" or id == "buscar" or id:match("^a%d%d?%d?$") or id:match("^qp%d%d?%d?$") then return true end
     if Lectura.esMisTemas(id) or Lectura.esListo(id) then return true end   -- Ronda 10: Mis temas y su «Listo»
     local sin_e, n = id:gsub("^e%d%d?%d?", "", 1)
     if n == 1 and sin_e == "" then return true end
+    if sin_e == "n" then return true end
     return sin_e:match("^t%d%d?$") ~= nil or sin_e:match("^t%d%d?p%d%d?%d?$") ~= nil or sin_e:match("^t%d%d?k%d%d?$") ~= nil
         or sin_e:match("^t%d%d?k%d%d?c%d%d?%d?$") ~= nil   -- «Leer completo»: el texto completo de la pieza, página c
 end

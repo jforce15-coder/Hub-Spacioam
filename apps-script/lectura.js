@@ -87,7 +87,6 @@ var LECTURA_DEF_ = { temas: [
     { nombre: 'Indexa Capital (blog)', url: 'https://blog.indexacapital.com/feed/' }] },
   { id: 'noticias', nombre: 'Noticias clave de Guatemala y España', piezas: 6, linea: 'Lo importante de la semana en los dos países', enfoque: 'solo lo importante de la semana en cada país (mitad Guatemala, mitad España): política, economía y lo que afecta a vivir o hacer negocios allí; nada de sucesos ni farándula', fuentes: [
     { nombre: 'Agencia Ocote', url: 'https://www.agenciaocote.com/feed/' },
-    { nombre: 'Prensa Comunitaria', url: 'https://prensacomunitaria.org/feed/' },
     { nombre: 'Civio', url: 'https://civio.es/feed/' },
     { nombre: 'Nada es Gratis', url: 'https://nadaesgratis.es/feed' },
     { nombre: 'El Orden Mundial', url: 'https://elordenmundial.com/feed/' }] },
@@ -1427,8 +1426,10 @@ function lecturaHerramienta_(adm, inp) {
    sin repetir hasta pasar por todas (lecturaDestacada_).
    Ronda 10 · Mis temas: «mt» la pantalla con TODOS los temas del catálogo y los marcados; «mt<hex>» la misma con otra
    selección sin guardar (el bit i = el tema i; tocar una tarjeta pide la máscara con ese bit cambiado). «Listo» no es un
-   nav: es la zona «mg<hex>», que el Kindle manda por POST /accion (kxAccion_ lectura_temas) y solo entonces se guarda. */
-var LECTURA_NAV_RX_ = /^(?:(?:e(\d{1,3}))?(?:t(\d{1,2})(?:p(\d{1,3})|k(\d{1,2})(?:c(\d{1,3}))?)?)?|a(\d{1,3})|q(\d{1,3})_([a-z0-9_]{1,40})|mt([0-9a-f]{0,5}))$/;
+   nav: es la zona «mg<hex>», que el Kindle manda por POST /accion (kxAccion_ lectura_temas) y solo entonces se guarda.
+   Todos los temas (Juan, 1-dic-2026: «el botón que dice 5 temas más no se puede presionar»): «n» (o «e47n») es la
+   pantalla con todos los temas de la edición; el índice la abre con «N temas más ›» abajo, al lado de «Archivos ›». */
+var LECTURA_NAV_RX_ = /^(?:(?:e(\d{1,3}))?(?:t(\d{1,2})(?:p(\d{1,3})|k(\d{1,2})(?:c(\d{1,3}))?)?)?|a(\d{1,3})|q(\d{1,3})_([a-z0-9_]{1,40})|mt([0-9a-f]{0,5})|(?:e(\d{1,3}))?n)$/;
 var LECTURA_ROTA_MS_ = 3 * 3600e3;
 function lecturaNavOk_(s) { return typeof s === 'string' && LECTURA_NAV_RX_.test(s); }
 function kmLecturaTexto_(t, n) {
@@ -1492,7 +1493,7 @@ function kmLecturaEntrada_(e) {
    [nombres de la configuración], doc: { version, n, desde, fecha, corta, piezas, temas: [{ nombre, n }] } | null, ver }.
    ver.que: «indice» { ed, pre, temas, destacada, anteriores, mas } · «tema» { ed, pre, tema: { i, nombre, pagina, k,
    siguiente, piezas } } · «completo» { ed, pre, tema: { i, nombre }, pieza (con texto: el texto completo o ''), pagina }
-   · «archivo» { pagina, ediciones } · «busqueda» { texto, pagina, total, ediciones, resultados }.
+   · «todos» { ed, pre, temas } · «archivo» { pagina, ediciones } · «busqueda» { texto, pagina, total, ediciones, resultados }.
    pre = «» en la edición de esta semana o «e47» en otra (va delante de las zonas). */
 function kmLectura_(o) {
   o = o || {};
@@ -1514,6 +1515,7 @@ function kmLectura_(o) {
   if (r.ver) return r;   // Mis temas
   var nav = lecturaNavOk_(String(o.nav || '')) ? String(o.nav || '') : '', m = LECTURA_NAV_RX_.exec(nav) || [];
   var otras = idx.filter(function (e) { return e.version !== act.version; });
+  if (m[10] !== undefined) m[1] = m[10];   // «e47n»: todos los temas de la edición 47
   if (m[6] !== undefined) { r.ver = { que: 'archivo', pagina: Number(m[6]), ediciones: otras.map(kmLecturaEntrada_) }; return r; }
   if (m[7] !== undefined) {
     var b = lecturaBuscar_(m[8]);
@@ -1525,6 +1527,11 @@ function kmLectura_(o) {
   var ed = act, dd = d;
   if (m[1] !== undefined && Number(m[1]) !== act.n) { var d2 = null; try { d2 = lecturaEdicion_(Number(m[1])); } catch (e) { d2 = null; } if (d2) { dd = d2; ed = kmLecturaEdicion_(d2, idx); } }
   var pre = ed.n === act.n ? '' : 'e' + ed.n;
+  if (/^(?:e\d{1,3})?n$/.test(nav)) {   // Todos los temas de la edición
+    r.ver = { que: 'todos', ed: { n: ed.n, version: ed.version, rango: ed.rango, rangoLargo: ed.rangoLargo, piezas: ed.piezas }, pre: pre,
+      temas: ed.temas.map(function (t) { return { nombre: t.nombre, n: t.piezas.length }; }) };
+    return r;
+  }
   var temaDe = function (i) { var t = ed.temas[i]; return t ? t.piezas.map(function (q, j) { return kmLecturaPieza_(q, i, j); }) : []; };
   if (m[5] !== undefined && ed.temas[Number(m[2])] && ed.temas[Number(m[2])].piezas[Number(m[4])]) {   // «Leer completo»: el artículo entero de una pieza
     var ic = Number(m[2]), jc = Number(m[4]), qc = ed.temas[ic].piezas[jc], tx = '';
@@ -1559,7 +1566,7 @@ function kmLectura_(o) {
    (krPaginas_ de kindlerevista.js, que no depende del tamaño de la imagen), así «t2k3» es «t2p<inicio>» y el Kindle no
    baja dos veces la misma página. Caché de 6 h por versión (una edición guardada no cambia). Nada de esto lleva
    direcciones: las fotos se nombran por [tema, pieza] y el Worker las baja (lecturaFotoUrl_). */
-var LECTURA_MAPA_ANTES_ = 8, LECTURA_MAPA_V_ = 1;   // V_: súbelo si cambia el reparto de páginas (krPaginas_)
+var LECTURA_MAPA_ANTES_ = 8, LECTURA_MAPA_V_ = 2;   // V_: súbelo si cambia el reparto de páginas (krPaginas_)
 /* Una edición en el mapa: sus temas (páginas, inicio de cada pieza y, si completos, las páginas del texto completo). */
 function lecturaMapaEdicion_(p, d, idx, completos) {
   var ed = kmLecturaEdicion_(d, idx), fotos = [];
@@ -1576,7 +1583,7 @@ function lecturaMapaEdicion_(p, d, idx, completos) {
     }));
     return x;
   });
-  return { n: ed.n, v: ed.version, temas: temas, fotos: fotos };
+  return { n: ed.n, v: ed.version, temas: temas, fotos: fotos, todos: ed.temas.length > KR_INDICE_TEMAS_ ? 1 : 0 };   // todos: el índice enlaza «n»
 }
 function lecturaMapa_() {
   var d = lecturaDoc_();

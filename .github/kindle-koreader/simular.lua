@@ -1264,6 +1264,8 @@ ok(Lectura.esZona("e47") and Lectura.esZona("e47t2k3") and Lectura.esZona("t0k1"
     and not Lectura.esZona("e") and not Lectura.esZona("e47x") and not Lectura.esZona("q0") and not Lectura.esZona("a"), "14 · zonas de la revista: e<n>, [e<n>]t<n>k<m>, a<p>, qp<m> y buscar")
 ok(Lectura.esZona("t0k1c0") and Lectura.esZona("e47t2k3c12") and Lectura.esZona("t7k7c99") and not Lectura.esZona("t0c1") and not Lectura.esZona("t0k1c")
     and not Lectura.esZona("t0p1c0") and not Lectura.esZona("t0k1c1234"), "14 · Leer completo: [e<n>]t<n>k<m>c<p> (la página p del texto completo de la pieza) también solo cambia lo que se ve")
+ok(Lectura.esZona("n") and Lectura.esZona("e47n") and not Lectura.esZona("nn") and not Lectura.esZona("e47nt0") and not Lectura.esZona("t0n") and not Lectura.esZona("en"),
+    "14 · «N temas más ›» (1-dic-2026): n y e<n>n (todos los temas de la edición) también solo cambian lo que se ve")
 ok(Lectura.normalizar("Reseñas en MÁLAGA!") == "resenas_en_malaga" and Lectura.normalizar("  ¿Qué? ") == "que" and Lectura.normalizar("<script>") == "script" and #Lectura.normalizar(string.rep("palabra ", 12)) <= 40
     and not Lectura.normalizar(string.rep("palabra ", 12)):find("_$"), "14 · lo que se escribe viaja sin tildes ni mayúsculas, solo a-z, 0-9 y _, hasta 40 (cortado en una palabra)")
 local fl = Lectura.fotosDe("20261128060000.0.1:136,102,840,198;x.0.0:1,1,1,1;20261121060000.0.0:128,656,64,84;../../x:1,2,3,4")
@@ -1313,7 +1315,7 @@ T:onToque(nil, { pos = { x = 850, y = 570 } }); correrHasta(5)
 ok(registro.lectura_navs[#registro.lectura_navs] == "t0k1c0" and T.lectura_nav == "t0k1c0" and T.vista == "lectura", "14 · «Leer completo ›» pide el texto completo de la pieza (t0k1c0) con X-Kindle-Lectura: se lee ahí mismo, nada sale del Kindle")
 RELOJ = RELOJ + 5
 T:onToque(nil, { pos = { x = 610, y = 450 } }); correrHasta(5)
-ok(registro.lectura_navs[#registro.lectura_navs] == "a0" and T.lectura_nav == "a0", "14 · «Todas y buscar» abre el archivo (a0)")
+ok(registro.lectura_navs[#registro.lectura_navs] == "a0" and T.lectura_nav == "a0", "14 · «Archivos» abre el archivo (a0)")
 RELOJ = RELOJ + 5
 T:onToque(nil, { pos = { x = 450, y = 450 } }); correr()
 local dV = dialogo(); dV.texto = " ¿? "; tocarBoton(dV, "Buscar"); correr()
@@ -1713,6 +1715,14 @@ local lista = Guardada.cola(m0, 8)
 local semana = 0; for _, it in ipairs(lista) do if it.semana then semana = semana + 1 end end
 ok(#lista == 17 and semana == 11 and lista[1].c.archivo == "indice" and lista[6].tipo == "foto" and lista[8].c.archivo == "t0k0c0" and lista[11].c.archivo == "a0" and lista[12].c.archivo == "e47" and lista[15].tipo == "foto" and lista[17].c.archivo == "e46t0p0",
     "18 · qué se guarda, en orden: de esta semana el índice, los resúmenes, las fotos, los textos completos y el archivo (11); de las anteriores su índice, sus resúmenes y sus fotos (sin textos completos)")
+do   -- «N temas más ›» (1-dic-2026): si el mapa dice todos = 1, la página «n» de esa edición también se guarda
+    HUB.mapa.ediciones[1].todos, HUB.mapa.ediciones[2].todos = 1, 1
+    local m1 = Guardada.leerMapa(JSON.encode(HUB.mapa))
+    HUB.mapa.ediciones[1].todos, HUB.mapa.ediciones[2].todos = nil, nil
+    local c1, c2, l1 = Guardada.canon(m1, "n"), Guardada.canon(m1, "e47n"), Guardada.cola(m1, 8)
+    ok(m1.eds[1].todos and not m1.eds[3].todos and not m0.eds[1].todos and c1.archivo == "n" and c1.fija and not c1.anterior and c2.archivo == "e47n" and c2.anterior
+        and #l1 == #lista + 2 and l1[2].c.archivo == "n" and l1[14].c.archivo == "e47n", "18 · «n» (todos los temas) se guarda para leer sin internet solo en las ediciones que lo tienen (esta semana justo después del índice)")
+end
 local lt = Guardada.leerLote("LOTE1\n-\t" .. V .. "\tz\t\t5\nABCDEt0p0\t" .. V .. "\tz\t\t99\nxx")
 ok(#lt == 1 and lt[1].nav == "" and lt[1].png == "ABCDE" and #Guardada.leerLote("<html>") == 0, "18 · un lote se lee página por página (lo cortado o raro no cuenta)")
 

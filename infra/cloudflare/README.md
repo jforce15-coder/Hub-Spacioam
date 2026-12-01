@@ -8,6 +8,19 @@ Ninguno lleva llaves: el token de Cloudflare nunca va al repo.
 | `hub-spacioam` | `infra/cloudflare/hub-spacioam-kv.js` | Sirve hub.spacioam.com desde KV (namespace hub-paginas, prefijo de versión `V`). Las páginas son los archivos de este repo (index.html, alma/, js/…) más lo generado: `arte/` (kindle/arte/preparar.py), `kindle/ota/` (kindle/ota/empacar.js) y `descargas/`. |
 | `kindle-pantalla` | `kindle/worker/pantalla-puente.js` | El puente del Kindle (pantallas, acciones con boleto, Lectura, portadas, fotos). |
 | `alma-puente` | `infra/cloudflare/alma-puente.js` | Reenvía al Hub los pedidos de voz (`?voz=`). |
+| `vigia-alma` | `infra/cloudflare/vigia-alma.js` | El **Vigía de ALMA** (30-nov-2026): cada 10 min (Cron Trigger) pregunta `{"salud":1}` al Hub. ALMA caída → correo desde el Vigía · correo (`vigia-correo/`, Apps Script aparte); reloj detenido → WhatsApp de ALMA (robot `vigia_avisar`). Un aviso por caída y uno al volver. Estado en el KV del Kindle con la clave `vigia:estado`; `GET /estado` sin datos personales. |
 | `hola-spacioam`, `epi-spacioam`, `mi-spacioam`, `grow-spacioam`, `docs-spacioam` | Cada repo de su app (archivos estáticos) | Las web apps. |
 
 Al cambiar un Worker o una página publicada, sube el mismo cambio aquí en el mismo PR.
+
+## Vigía de ALMA (`vigia-alma`)
+
+- **Bindings y secretos** (nunca en el repo): `KV` = el namespace del Kindle (`2504d8b5b65a417698fb32e1a2051453`, clave
+  `vigia:estado`); secretos `ROBOT_TOKEN` (la llave del robot del Hub), `VIGIA_LLAVE` (la llave del Vigía · correo; en el
+  repo solo su huella SHA-256) y `VIGIA_CORREO_URL` (el `/exec` del Vigía · correo).
+- **Horario**: `*/10 * * * *` (PUT `workers/scripts/vigia-alma/schedules`).
+- **Escrituras al KV**: solo cuando cambia algo y, sin cambios, cada 30 min (~50 al día).
+- **El destinatario del correo** no pasa por el Worker: el Hub se lo manda al Vigía · correo una vez al día (`apps-script/vigia.js`).
+- **GitHub de respaldo**: `.github/workflows/vigia-alma.yml` lee `GET /estado` y no vigila si el Worker revisó en la última
+  hora (variable `VIGIA_GITHUB`: `siempre` o `nunca` para forzarlo).
+- Prueba con dobles: `node .github/vigia-alma.js`.

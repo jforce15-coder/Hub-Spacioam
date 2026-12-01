@@ -501,7 +501,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   c.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
   const ZON = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;
   const ESPERA = { spacio: ['LLEGADAS', 'SALIDAS', 'LIMPIEZAS', 'Brunelo 304', 'Flor'], casa: ['Sala', 'Cuarto', 'Luz sala', 'Prendida', 'Brillo', '60 %', '? sin confirmar', 'Cuarto', 'MÚSICA'], musica: ['SONANDO', 'Clair de lune', 'Debussy'],
-    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Todas y buscar', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'MADRID', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
+    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'MADRID', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
   const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 'mt', 't0', 't1', 'a0'] };
   for (const v of Object.keys(ESPERA)) {
     const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));
@@ -538,7 +538,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     const r0 = ver('');
     const dest = r0.ids.find(id => /^t\d+k\d+$/.test(id));
     ok(r0.r.lectura === '20261128060000' && !r0.ids.includes('t2') && r0.ids.includes('abrir') && r0.ids.includes('a0') && dest && !chicas(r0.r).length,
-      '9 · Lectura (índice C): un renglón por tema con piezas (t0, t1; el vacío no), la nota destacada (' + dest + '), «Abrir en KOReader» y «Todas y buscar» (a0), todas de 90 px o más' + (chicas(r0.r).length ? ': ' + chicas(r0.r)[0] : ''));
+      '9 · Lectura (índice C): un renglón por tema con piezas (t0, t1; el vacío no), la nota destacada (' + dest + '), «Abrir en KOReader» y «Archivos» (a0), todas de 90 px o más' + (chicas(r0.r).length ? ': ' + chicas(r0.r)[0] : ''));
     const ab = zonasDe(r0.r).find(z => z.id === 'abrir'), zg = zonasDe(r0.r).find(z => z.id === 'guardada'), finTitulo = 128 + c.run('ktPincel_(kpLienzo_(1024, 758, 255)).w("LECTURA", "serif", 76)');
     ok(zg && zg.h >= 90 && zg.w >= 160 && zg.x > finTitulo && zg.x + zg.w < ab.x && zg.y < 30 && !r0.tx.some(t => /Guardada|Bajando/.test(t)),
       '9 · Ronda 9: el índice deja libre la zona «guardada» (a la derecha de «LECTURA», antes de «Abrir en KOReader», de 90 px de alto) y no dibuja nada en ella: ahí el Kindle escribe «Guardada para leer sin internet» o «Bajando…»');
@@ -663,6 +663,25 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     const lo2 = post(c, { llave: L, op: 'lectura_lote', navs: '-,q0_renta,../x,t0p0,-,t0p1,t0p2,t0p3,t0p4,t0p5' }), lo3 = post(c, { llave: L, op: 'lectura_lote', navs: 'q0_renta' }), lo4 = post(c, { llave: LLAVE_MALA, op: 'lectura_lote', navs: 't0p0' });
     ok(lo2.paginas.map(x => x.nav).join() === ',t0p0,t0p1' && lo2.paginas[0].zonas.includes('guardada:') && !lo3.ok && lo3.estado === 400 && lo4.estado === 401,
       '9 · el lote: «-» es el índice, se miran las 6 primeras y van sin búsquedas, repetidas ni lo mal formado; solo con una llave viva');
+    /* Todos los temas (Juan, 1-dic-2026: «el botón que dice 5 temas más no se puede presionar… pasarlo abajo, al lado de
+       todas y buscar, separado… todas y buscar debería llamarse archivos») */
+    const DOC3 = c.LECTURA_DOC, sinNada = k => ({ nombre: 'Tema extra ' + k, piezas: [] });
+    c.LECTURA_DOC = Object.assign({}, DOC3, { version: '20261128060001', temas: DOC3.temas.concat([sinNada(3), { nombre: 'Finanzas personales', piezas: [DOC3.temas[1].piezas[0]] }, sinNada(5), { nombre: 'Política y actualidad', piezas: [DOC3.temas[1].piezas[1]] }]) });
+    const i7 = ver(''), z7 = zonasDe(i7.r), zn = z7.find(z => z.id === 'n'), za = z7.find(z => z.id === 'a0');
+    ok(i7.tx.includes('2 temas más') && i7.tx.includes('Archivos') && !i7.tx.includes('Todas y buscar') && zn && za && zn.w >= 90 && zn.h >= 90 && za.w >= 90 && za.h >= 90 && zn.x + zn.w <= za.x && zn.y > 600
+      && !i7.ids.some(id => /^t[5-6]$/.test(id)) && i7.ids.filter(id => /^e\d+$/.test(id)).length === 2 && !chicas(i7.r).length,
+      '9 · índice con 7 temas: los 5 primeros arriba y, abajo, «2 temas más» (n) al lado de «Archivos» (a0), separados y de 90 px o más; 2 ediciones anteriores en vez de 3');
+    const n7 = ver('n'), tn = n7.ids.filter(id => /^t\d$/.test(id));
+    ok(n7.tx.includes('Todos los temas') && n7.tx.includes('Política y actualidad') && n7.tx.includes('Tema extra 5') && tn.join() === 't0,t1,t4,t6' && n7.ids.includes('temas') && !chicas(n7.r).length,
+      '9 · «n» (todos los temas): los 7 a 2 columnas, cada uno con piezas se toca (t0, t1, t4, t6; los vacíos no) y «‹ Índice» vuelve; todo de 90 px o más');
+    const n47 = ver('e47n');
+    ok(n47.ids.includes('e47') && n47.ids.every(id => !/^t\d/.test(id)) && n47.ids.filter(id => /^e47t\d$/.test(id)).length >= 1, '9 · «e47n»: los temas de la edición 47, cada uno abre e47t<n> y «‹ Nº 47» vuelve a su índice');
+    const m7 = post(c, { llave: L, op: 'lectura_mapa' });
+    ok(m7.ediciones[0].todos === 1 && m7.ediciones[1].todos === 0 && ma.ediciones[0].todos === 0, '9 · el mapa dice qué ediciones tienen «n» (más de 5 temas), así el Kindle la guarda para leer sin internet');
+    const wk = leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')), rx = new RegExp(/const LECTURA_NAV_OK = (\/.*?\/),/.exec(wk)[1].slice(1, -1));
+    ok(['n', 'e47n'].every(x => rx.test(x) && c.run('lecturaNavOk_(X_)', { X_: x })) && !['nn', 'e47nn', 'nt0'].some(x => rx.test(x) || c.run('lecturaNavOk_(X_)', { X_: x })), '9 · el Worker y el Hub aceptan «n» y «e47n» (y nada más)');
+    if (CAPTURAS) { fs.writeFileSync(path.join(CAPTURAS, 'lectura-indice-7-temas.png'), Buffer.from(i7.r.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'lectura-todos-los-temas.png'), Buffer.from(n7.r.png, 'base64')); }
+    c.LECTURA_DOC = DOC3;
     c.lecturaIndice_ = orig.i; c.lecturaBusqueda_ = orig.b; c.lecturaEdicion_ = orig.e;
   }
   /* Casa por dispositivo (Ronda 6 · Casa C): el boleto, las zonas y lo que se manda */

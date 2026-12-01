@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 16 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 17 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -4227,14 +4227,15 @@ end
 
 --- Las zonas de la pantalla Lectura que solo cambian lo que se ve: «temas» (el índice), «buscar» (el teclado), e<n> (el
 --- índice de otra edición), [e<n>]t<n>, t<n>p<m> y t<n>k<m> (un tema, su página o la página de una pieza), t<n>k<m>c<p>
---- (la página p del texto completo de la pieza: «Leer completo ›» y «‹ Volver»), a<p> (el archivo) y qp<m> (otra página
---- de la búsqueda).
+--- (la página p del texto completo de la pieza: «Leer completo ›» y «‹ Volver»), a<p> (el archivo), qp<m> (otra página
+--- de la búsqueda) y [e<n>]n (todos los temas de la edición: «N temas más ›», 1-dic-2026).
 function Lectura.esZona(id)
     id = tostring(id or "")
     if id == "temas" or id == "buscar" or id:match("^a%d%d?%d?$") or id:match("^qp%d%d?%d?$") then return true end
     if Lectura.esMisTemas(id) or Lectura.esListo(id) then return true end   -- Ronda 10: Mis temas y su «Listo»
     local sin_e, n = id:gsub("^e%d%d?%d?", "", 1)
     if n == 1 and sin_e == "" then return true end
+    if sin_e == "n" then return true end
     return sin_e:match("^t%d%d?$") ~= nil or sin_e:match("^t%d%d?p%d%d?%d?$") ~= nil or sin_e:match("^t%d%d?k%d%d?$") ~= nil
         or sin_e:match("^t%d%d?k%d%d?c%d%d?%d?$") ~= nil   -- «Leer completo»: el texto completo de la pieza, página c
 end
@@ -4685,7 +4686,7 @@ function Guardada.leerMapa(texto)
     for _, e in ipairs(type(j.ediciones) == "table" and j.ediciones or {}) do
         if #m.eds > Guardada.ANTERIORES then break end
         if type(e) == "table" and Lectura.versionOk(e.v) and ent(e.n, 999) and not m.porN[e.n] then
-            local ed = { n = e.n, v = e.v, temas = {}, fotos = {} }
+            local ed = { n = e.n, v = e.v, temas = {}, fotos = {}, todos = e.todos == 1 }   -- todos: el índice enlaza «n»
             for _, t in ipairs(type(e.temas) == "table" and e.temas or {}) do
                 if #ed.temas >= 10 then break end   -- Ronda 10: hasta 10 temas marcados por semana
                 local x = { pags = 0, inicio = {} }
@@ -4727,7 +4728,7 @@ end
 
 -- ── Las páginas: nav → la página canónica y su archivo ──
 
---- nav (el de la zona tocada: «», «t2», «t2k3», «e47t0p1», «t0k1c2», «a1»…) → { ed, nav (canónico, lo que se le pide al
+--- nav (el de la zona tocada: «», «n», «t2», «t2k3», «e47t0p1», «t0k1c2», «a1»…) → { ed, nav (canónico, lo que se le pide al
 --- Hub), archivo (su nombre en disco), fija (una página que no cambia), anterior (de otra edición), completo } o nil (no se
 --- guarda: la búsqueda, una edición que no está en el mapa o algo que no existe).
 function Guardada.canon(m, nav)
@@ -4746,6 +4747,7 @@ function Guardada.canon(m, nav)
         resto = r
     end
     if resto == "" then return { ed = ed, nav = pre, archivo = pre == "" and "indice" or pre, fija = false, anterior = pre ~= "" } end
+    if resto == "n" then return { ed = ed, nav = pre .. "n", archivo = pre .. "n", fija = true, anterior = pre ~= "" } end   -- todos los temas
     local i, x = resto:match("^t(%d+)(.*)$")
     local t = i and ed.temas[tonumber(i) + 1]
     if not t or t.pags < 1 then return nil end
@@ -4874,6 +4876,7 @@ function Guardada.cola(m, anteriores)
     end
     local act = m.eds[1]
     pag("", true)
+    if act.todos then pag("n", true) end
     for i, t in ipairs(act.temas) do for k = 0, t.pags - 1 do pag("t" .. (i - 1) .. "p" .. k, true) end end
     fotos(act, true)
     for i, t in ipairs(act.temas) do
@@ -4884,6 +4887,7 @@ function Guardada.cola(m, anteriores)
     for e = 2, 1 + antes do
         local ed, pre = m.eds[e], "e" .. m.eds[e].n
         pag(pre, false)
+        if ed.todos then pag(pre .. "n", false) end
         for i, t in ipairs(ed.temas) do for k = 0, t.pags - 1 do pag(pre .. "t" .. (i - 1) .. "p" .. k, false) end end
         fotos(ed, false)
     end
@@ -6697,7 +6701,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 16, huella = "02f7ecfbfbe8823e5491680cfc731b2d8effdfc28bc52e0cdd2520b86a125f65" }
+return { version = 17, huella = "a89bf061109d70021c894979f5517ecc4bcaf7ca027beb39ed50c334bd81dc60" }
 FIN_TABLERO_KOREADER
     rm -rf "$PLUG.viejo"
     [ -d "$PLUG" ] && mv "$PLUG" "$PLUG.viejo"
@@ -7460,12 +7464,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 16 ] || PISO=16
-      printf "version=16\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 17 ] || PISO=17
+      printf "version=17\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 16. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 17. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

@@ -45,6 +45,7 @@
                             Leer completo (30-nov-2026): t<n>k<m>c<p> pide la página p del texto completo de la pieza m.
                             Mis temas (Ronda 10): mt (los temas marcados) o mt<hex> (otra selección, sin guardar; hasta 5
                             hexadecimales). «Listo» va por POST /accion con {accion:"lectura_temas", z:<hex>}.
+                            Todos los temas (1-dic-2026): n o e<n>n (todos los temas de la edición, «N temas más ›»).
      GET /lectura/foto/<versión>/<tema>/<pieza>.jpg  (Ronda 8) la foto de una pieza de una edición GUARDADA, con la llave en
                             X-Kindle-Llave: el Worker le pide la dirección al Hub (op «lectura_foto»: solo fotos de ediciones
                             guardadas), la baja él (http/https, sin usuario, sin IP ni localhost) y solo deja pasar JPEG o PNG
@@ -84,7 +85,7 @@ const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades)
 // Lectura (Ronda 7): el tema y la página que se ven, y la versión y la fecha del EPUB.
 // Ronda 8 · Revista: también la edición (e<n>), la pieza (k<m>), el archivo (a<p>) y la búsqueda (q<p>_<palabras>); lecturaNavOk_ en el Hub.
 // Leer completo (30-nov-2026): t<n>k<m>c<p> = la página p del texto completo de la pieza m.
-const LECTURA_NAV_OK = /^(?:(?:e\d{1,3})?t\d{1,2}(?:p\d{1,3}|k\d{1,2}(?:c\d{1,3})?)?|e\d{1,3}|a\d{1,3}|q\d{1,3}_[a-z0-9_]{1,40}|mt[0-9a-f]{0,5})$/, LECTURA_VER_OK = /^\d{14}$/, LECTURA_FECHA_OK = /^\d{1,2}-[a-z]{3}-\d{4}$/;
+const LECTURA_NAV_OK = /^(?:(?:e\d{1,3})?t\d{1,2}(?:p\d{1,3}|k\d{1,2}(?:c\d{1,3})?)?|e\d{1,3}|a\d{1,3}|q\d{1,3}_[a-z0-9_]{1,40}|mt[0-9a-f]{0,5}|(?:e\d{1,3})?n)$/, LECTURA_VER_OK = /^\d{14}$/, LECTURA_FECHA_OK = /^\d{1,2}-[a-z]{3}-\d{4}$/;
 const LECTURA_FOTOS_OK = /^\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,7}$/;
 const FOTO_MAX = 3000000;   // lo que el Kindle decodifica sin apuro
 const LOTE_MAX = 6;   // páginas por lote (KP_LOTE_MAX_ del Hub)

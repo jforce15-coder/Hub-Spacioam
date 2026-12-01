@@ -4,7 +4,8 @@
    C (con la nota destacada que ROTA), las páginas A y B y el archivo A; «Abrir en KOReader» chico y discreto.
    · Índice (C): «LECTURA» grande, el número y la semana; a la izquierda la nota destacada (foto, tema, titular y bajada;
      cambia cada 3 h: lecturaDestacada_), a la derecha «En este número» (un renglón por tema) y abajo «Ediciones
-     anteriores» (3 con su miniatura) y «Todas y buscar ›». «Abrir en KOReader ›» es un enlace chico arriba a la derecha.
+     anteriores» (3 con su miniatura) y «Archivos ›». Con más de 5 temas, los 5 primeros y, abajo, «N temas más ›» (2
+     ediciones en vez de 3) y, separado por una raya, «Archivos ›»: abre «Todos los temas» (nav «n», a 2 columnas). «Abrir en KOReader ›» es un enlace chico arriba a la derecha.
    · Página de una pieza, según su foto: horizontal → A (la foto a lo ancho dentro del margen, el pie en cursiva, titular
      serif grande y el texto a 2 columnas con capitular; si las columnas quedan de menos de 45 letras, una sola ancha);
      vertical o cuadrada → B (la foto a media página a la izquierda y el texto a una columna a la derecha); sin foto → una
@@ -31,6 +32,7 @@
    kmLectura_ (lectura.js). Nombres con km (las pantallas del menú) y kr (piezas de la revista). */
 
 var KR_M0_ = 136, KR_M1_ = 976, KR_PIE_ = 705, KR_LETRAS_MIN_ = 44;   // «~45 letras» por renglón: menos, una sola columna
+var KR_INDICE_TEMAS_ = 5;   // renglones de «En este número» en el índice (lecturaMapa_ sabe con esto si hay «n»)
 var KR_ARCHIVO_POR_ = 3;   // ediciones por página del archivo (lecturaMapa_ cuenta sus páginas con esto)
 /* Cuántas letras caben en un renglón de ese ancho con Lora de ese tamaño (con un texto típico en español). */
 function krLetras_(p, ancho, s) { var m = 'Una reseña dura duele, pero la respuesta no es para quien la escribió'; return ancho / (p.w(m, 'lora', s) / m.length); }
@@ -275,29 +277,22 @@ function kmLecturaIndice_(L, v) {
     p.zona(v.pre + 't' + d.t + 'k' + d.p, M0 - 8, 116, M0 + LW + 12, 600);
   } else p.t(M0, 200, 'Esta semana ninguna fuente trajo nada nuevo.', 'serif', 36, 68, 'ls');
   /* En este número */
-  var RX = 700, y0 = 142, temas = v.temas, cab = Math.floor((596 - y0) / 90), muestra = temas.length > cab ? cab - 1 : temas.length;
+  var RX = 700, y0 = 142, temas = v.temas, mas = temas.length > KR_INDICE_TEMAS_, muestra = Math.min(temas.length, KR_INDICE_TEMAS_);
   krEtiqueta_(p, RX, 130, 'En este número', 12, 51, 'ls');
-  for (var i = 0; i < Math.min(muestra, temas.length); i++) {
+  for (var i = 0; i < muestra; i++) {
     var t = temas[i], ya = y0 + i * 90, cy = ya + 45, vacio = !t.n, ls = krLineas_(p, t.nombre, 'semi', 19, M1 - RX - 50, 2), y1 = cy - (ls.length - 1) * 11 - 8;
     p.caja(RX, ya, M1, ya + 1, 0, 17);
     ls.forEach(function (l, k) { p.t(RX, y1 + k * 22, l, 'semi', 19, vacio ? 136 : 17, 'lm'); });
     p.t(RX, y1 + (ls.length - 1) * 22 + 25, vacio ? 'nada nuevo esta semana' : t.n + (t.n === 1 ? ' pieza' : ' piezas'), 'medio', 14, vacio ? 136 : 68, 'lm');
     if (!vacio) { kmChevron_(p, M1 - 14, cy, 10, 17, true); p.zona(v.pre + 't' + i, RX - 12, ya, KT_W_, ya + 90); }
   }
-  if (muestra < temas.length) {
-    var yx = y0 + muestra * 90, prim = -1;
-    for (var k = muestra; k < temas.length; k++) if (temas[k].n) { prim = k; break; }
-    p.caja(RX, yx, M1, yx + 1, 0, 17);
-    p.t(RX, yx + 45, (temas.length - muestra) + ' temas más', 'semi', 19, 17, 'lm');
-    if (prim >= 0) { kmChevron_(p, M1 - 14, yx + 45, 10, 17, true); p.zona(v.pre + 't' + prim, RX - 12, yx, KT_W_, yx + 90); }
-  }
-  p.caja(RX, y0 + Math.min(temas.length, cab) * 90, M1, y0 + Math.min(temas.length, cab) * 90 + 1, 0, 17);
+  p.caja(RX, y0 + muestra * 90, M1, y0 + muestra * 90 + 1, 0, 17);
   /* Ediciones anteriores */
   p.caja(M0, 614, M1, 615, 0, 17);
   krEtiqueta_(p, M0, 638, 'Ediciones anteriores', 12, 51, 'ls');
   var items = (v.pre ? [{ volver: true }] : []).concat(v.anteriores || []);
   if (!items.length) p.t(M0, 704, 'Cada sábado se guarda aquí una edición.', 'lorai', 18, 68, 'ls');
-  items.slice(0, 3).forEach(function (e, k) {
+  items.slice(0, mas ? 2 : 3).forEach(function (e, k) {
     var x = M0 + k * 214;
     if (e.volver) {
       kmChevron_(p, x + 10, 700, 11, 17, false);
@@ -310,9 +305,34 @@ function kmLecturaIndice_(L, v) {
     p.t(x + 80, 716, 'Nº ' + e.n + ' · ' + e.piezas + ' piezas', 'medio', 13, 68, 'ls');
     p.zona('e' + e.n, x - 8, 622, x + 206, KT_H_);
   });
-  var wt = krEnlace_(p, M1, 706, 'Todas y buscar', 18, 17);
+  /* Juan (1-dic-2026): «N temas más» abajo, al lado de «Archivos» y separado (una raya entre los dos). */
+  var XS = 778, wt = krEnlace_(p, M1, 706, 'Archivos', 18, 17);
   krLupa_(p, M1 - wt - 20, 706, 13, 17);
-  p.zona('a0', Math.min(M1 - wt - 50, M0 + 3 * 214 - 6), 622, KT_W_, KT_H_);
+  if (mas) {
+    krEnlace_(p, XS - 24, 706, (temas.length - muestra) + ' temas más', 18, 17);
+    p.caja(XS, 660, XS + 1, 750, 0, 187);
+    p.zona(v.pre + 'n', M0 + 2 * 214 - 6, 622, XS, KT_H_);
+    p.zona('a0', XS + 1, 622, KT_W_, KT_H_);
+  } else p.zona('a0', Math.min(M1 - wt - 50, M0 + 3 * 214 - 6), 622, KT_W_, KT_H_);
+  return L;
+}
+
+/* ── Todos los temas de la edición (nav «n» o «e47n»): hasta 10, a 2 columnas si son más de 5 ── */
+function kmLecturaTodos_(L, v) {
+  var p = L.p, ed = v.ed, temas = v.temas || [], cols = temas.length > KR_INDICE_TEMAS_ ? 2 : 1, filas = Math.max(1, Math.ceil(temas.length / cols));
+  var Y0 = 128, alto = Math.min(110, Math.floor((KT_H_ - 24 - Y0) / filas)), GAP = 40, cw = (KR_M1_ - KR_M0_ - (cols - 1) * GAP) / cols;
+  krVolver_(L, KR_M0_, v.pre ? 'Nº ' + ed.n : 'Índice', v.pre || 'temas');
+  p.t(KR_M1_, 56, 'Todos los temas', 'serif', 42, 17, 'rs');
+  p.t(KR_M1_, 88, 'Nº ' + ed.n + ' · ' + ed.rangoLargo, 'medio', 15, 51, 'rs');
+  p.caja(KR_M0_, 104, KR_M1_, 106, 0, 17);
+  temas.forEach(function (t, i) {
+    var c = Math.floor(i / filas), f = i % filas, x0 = KR_M0_ + c * (cw + GAP), x1 = x0 + cw, ya = Y0 + f * alto, cy = ya + alto / 2, vacio = !t.n;
+    var ls = krLineas_(p, t.nombre, 'semi', 21, cw - 44, 2), y1 = cy - (ls.length - 1) * 12 - 10;
+    if (f) p.caja(x0, ya, x1, ya + 1, 0, 187);
+    ls.forEach(function (l, k) { p.t(x0, y1 + k * 24, l, 'semi', 21, vacio ? 136 : 17, 'lm'); });
+    p.t(x0, y1 + (ls.length - 1) * 24 + 27, vacio ? 'nada nuevo esta semana' : t.n + (t.n === 1 ? ' pieza' : ' piezas'), 'medio', 15, vacio ? 136 : 68, 'lm');
+    if (!vacio) { kmChevron_(p, x1 - 14, cy, 10, 17, true); p.zona(v.pre + 't' + i, x0 - 12, ya, c < cols - 1 ? x1 + GAP / 2 : KT_W_, ya + Math.max(90, alto)); }
+  });
   return L;
 }
 
@@ -427,6 +447,7 @@ function kmLectura_dibujo_(w, h, d) {
   }
   if (v.que === 'tema') kmLecturaTema_(L, v);
   else if (v.que === 'completo') kmLecturaCompleto_(L, v);
+  else if (v.que === 'todos') kmLecturaTodos_(L, v);
   else if (v.que === 'archivo') kmLecturaArchivo_(L, v);
   else if (v.que === 'busqueda') kmLecturaBusqueda_(L, v);
   else { v.actual = l.doc.n; kmLecturaIndice_(L, v); }

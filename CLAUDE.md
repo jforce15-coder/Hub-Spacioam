@@ -56,6 +56,8 @@ escalón que alcance: 1) **diseño**: que el error no se pueda escribir (una sol
 hacer en su lugar, y borra las copias viejas del mal patrón; 3) **verificación**: la función en
 `docs/mapa-funciones.json` para que los bots la prueben corriendo la página; 4) **prosa** (ESTANDARES.md, este archivo,
 el prompt de Alma) solo si nada de lo anterior alcanza; 5) Juan. Ningún comentario justifica un parche.
+Una decisión que otro agente podría deshacer va a [docs/decisiones/](docs/decisiones/README.md) y en el código queda su
+comentario más la línea «Decisión NNN (…)»; los comentarios de los rodeos nunca se borran a ciegas (hay un check).
 
 ## 9. Pedirle algo a Alma desde una sesión de Claude
 Para que Alma haga algo de parte de Juan (programar un WhatsApp, escribirle al equipo, revisar un dato): abre un issue en

@@ -1,0 +1,51 @@
+# Registros de decisión
+
+Juan, 1-dic-2026 («implementemos esto»: el video sobre el prompt de Matt Pocock para borrar los comentarios del código).
+Lo que tomamos del video y de su advertencia final:
+
+1. **Ningún comentario-excusa** («hack», «por ahora», «TODO», «mientras tanto»): el siguiente agente lo lee como permiso
+   y copia el atajo. Ya era regla desde el 20-nov-2026 (`.github/correcciones.js`, regla `comentario-excusa`).
+2. **Las decisiones grandes van aquí**, una por archivo, con lo que un agente rompería si no la conoce.
+3. **En el código queda una línea que apunta aquí**, junto al comentario que explica el rodeo:
+   `Decisión 001 (docs/decisiones/001-kindle-libreria-limpia.md)`.
+4. **Nunca se borran comentarios a ciegas.** En la prueba que cita el video (un repo de 335 000 líneas), sin los
+   comentarios de los rodeos el agente rompió el rodeo 13 de 25 veces; con ellos, 2 de 25. El comentario se queda: lo
+   que cambia es que apunta a su decisión.
+
+## Cuándo se escribe una
+
+- Cuando el código hace algo raro a propósito y un agente lo «arreglaría» (un rodeo, un límite, algo que parece de más).
+- Cuando Juan elige entre opciones y la elegida no se ve en el código (por qué A y no B).
+- No para lo que ya cuenta el código solo, ni para lo que vive en una revisión automática (eso es más fuerte: docs/PIRAMIDE.md).
+
+## Cómo se escribe
+
+Archivo `NNN-nombre-corto.md` (el siguiente número libre), con:
+
+```
+# NNN · Título en una frase
+**Estado:** vigente            (o «reemplazada por NNN» cuando otra la cambia; nunca se borra)
+**Fecha:** 1-dic-2026 · **Quién decidió:** Juan | Claude (técnica)
+
+## Contexto        qué pasaba
+## Decisión        qué se hace, como hecho
+## Por qué         lo que la sostiene (con la prueba si la hay)
+## Lo que no se toca   lo que un agente rompería sin saber esto
+## Dónde vive      los archivos (con comillas invertidas); cada uno lleva la línea «Decisión NNN (…)»
+```
+
+`.github/decisiones.js` (en `estandares.yml` y `revisar-local.js`) revisa que cada registro tenga sus partes, que cada
+archivo de «Dónde vive» exista y lleve su línea, y que cada línea del código apunte a un registro vigente que existe. Así
+un registro no se queda viejo en silencio: si el código se mueve, falla.
+
+## Las decisiones
+
+| Nº | Decisión | Estado |
+|---|---|---|
+| 001 | [El tablero del Kindle limpia las librerías de KOReader antes de usar curl](001-kindle-libreria-limpia.md) | vigente |
+| 002 | [El Worker del Kindle nunca es un proxy abierto](002-worker-kindle-sin-proxy.md) | vigente |
+| 003 | [Casa solo manda frases de plantillas fijas](003-casa-plantillas-fijas.md) | vigente |
+| 004 | [El tablero del Kindle se actualiza solo con paquetes firmados](004-kindle-ota-firmada.md) | vigente |
+| 005 | [La Lectura no se manda a Amazon por correo](005-lectura-sin-correo-amazon.md) | vigente |
+| 006 | [hub.spacioam.com se sirve desde Cloudflare KV](006-hub-desde-kv.md) | vigente |
+| 007 | [Socios sin +1 reciben la plantilla vieja hasta que Meta apruebe la nueva](007-socios-plantilla-vieja.md) | vigente |

@@ -96,7 +96,7 @@ function socioPlantillaPayload_(wa, o) {
   var cfg = socioPlantillaCfg_();
   if (!cfg.nombre || (!cfg.idES && !cfg.idEN)) {   // la nueva todavía no está aprobada como Utilidad
     if (/^1\d{10}$/.test(String(normTel_(wa) || ''))) { socioEsperaAnotar_(wa, o.nombre); return { error: socioPlantillaFalta_() }; }
-    cfg = { nombre: SOCIO_PLANTILLA_VIEJA_, idES: 'es', idEN: 'en' };   // sin +1 la de Marketing sí llega: la vieja mientras tanto (Juan, 3-nov)
+    cfg = { nombre: SOCIO_PLANTILLA_VIEJA_, idES: 'es', idEN: 'en' };   // sin +1 la de Marketing sí llega. Decisión 007 (docs/decisiones/007-socios-plantilla-vieja.md)
   }
   var propiedad = socioParam_(o.propiedad);
   if (!propiedad) return { error: 'No sé de qué propiedad es ' + (socioParam_(o.nombre) || 'este socio') + ': dime el apartamento para la plantilla para socios.' };

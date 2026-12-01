@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 17 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 18 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -5993,6 +5993,7 @@ local Ota = {}
 
 Ota.RAIZ = "/mnt/us"
 Ota.PRODUCTO = "tablero-spacio"
+-- Decisión 004 (docs/decisiones/004-kindle-ota-firmada.md)
 -- La llave PÚBLICA de firma (RSA-3072, e = 65537). La privada vive fuera del repo; la cambia «node kindle/ota/empacar.js --llave-nueva».
 Ota.PUBLICA = {
     n = "94bc1ef201d7b5c8840551fbc96c779f8d04c50f8220a08ca83572afb719fbadc6657fff676a3977b00ade76d42af2f16d822ca9898e749ce2911f6e98d91363fe2c272d5d1bcc2cd1b96b17109ee156de2d6f041bb9cbc9fc18ec0d615253e6adbebffb4fb4fb1e16f5f955730c5a03826e4b888ef4ba1d2e660eca372465f728b155a719f24b256326752fd8d66b19b242fed35033401b7e4127982960caee87ddbcce5a9101152044b0c3a300269739f7c2325b6f93238cb6436b027da29ec8c3f3603fbc952f9c306d280d6593ce18bb53a696f04a76058cca98878096ace28319614a7883a9699977c70091e3148e56c5efceabbc97ecf65f864e92b458e777abff1dcadef0e65ee8249827a7003940729f13fb34f6d76f6c408cdfedc7932b7db30276a3983684761681d6ac1c45dc5190d8c7b457ba403355bbd6690a40dfaf960b2a68fe15ff11df121a78b8e836bec264d03fb4ab24eb989f5226f06a8ada68d2734e506eb2b16e24fa8640c34f370234226ab22ffefe9f42f9db0f",
@@ -6701,7 +6702,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 17, huella = "a89bf061109d70021c894979f5517ecc4bcaf7ca027beb39ed50c334bd81dc60" }
+return { version = 18, huella = "b53aabc7b40c1c1cb5ff243283f8d4e06f061fd53171fde323a26b2b40532324" }
 FIN_TABLERO_KOREADER
     rm -rf "$PLUG.viejo"
     [ -d "$PLUG" ] && mv "$PLUG" "$PLUG.viejo"
@@ -6738,6 +6739,7 @@ FIN_TABLERO_KOREADER
 
 # Cuando lo llama KOReader (Buscar actualización, Ajustes…) hereda sus librerías (LD_LIBRARY_PATH de koreader/libs) y el
 # curl del Kindle falla con código 000 (Juan, 30-nov: «no se pudo bajar el aviso de versión (código 000)»): siempre limpio.
+# Decisión 001 (docs/decisiones/001-kindle-libreria-limpia.md)
 unset LD_LIBRARY_PATH LD_PRELOAD
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 CONF="$DIR/config/pantalla.conf"
@@ -7464,12 +7466,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 17 ] || PISO=17
-      printf "version=17\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 18 ] || PISO=18
+      printf "version=18\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 17. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 18. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

@@ -50,6 +50,7 @@
                             X-Kindle-Llave: el Worker le pide la dirección al Hub (op «lectura_foto»: solo fotos de ediciones
                             guardadas), la baja él (http/https, sin usuario, sin IP ni localhost) y solo deja pasar JPEG o PNG
                             de 1,5 KB a 3 MB → 200 image/jpeg|png o 404. El Kindle nunca manda una dirección: no es un proxy abierto.
+                            Decisión 002 (docs/decisiones/002-worker-kindle-sin-proxy.md).
      GET /lectura/mapa      (Ronda 9 · Lectura sin internet, 30-nov-2026) con la llave en X-Kindle-Llave → JSON { ok, version,
                             n, archivo, ediciones: [{ n, v, temas: [[páginas, [inicio de cada pieza], [páginas del texto
                             completo]?]], fotos: [[tema, pieza]] }] } (lectura.js, lecturaMapa_): solo números y versiones de

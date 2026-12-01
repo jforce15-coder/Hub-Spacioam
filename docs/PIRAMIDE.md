@@ -17,6 +17,12 @@ error. Por eso, ante cada corrección, se baja por esta pirámide y se queda en 
 Ningún comentario justifica un parche («hack», «por ahora», «TODO:», «la solución real sería…»): el siguiente agente lo lee
 como permiso. Se arregla la causa; una razón real se escribe como hecho; lo pendiente va a un issue.
 
+**Registros de decisión** (Juan, 1-dic-2026, el video del prompt de Matt Pocock): una decisión que un agente podría
+deshacer (un rodeo, un límite, algo que parece de más) va a `docs/decisiones/NNN-nombre.md` con «Lo que no se toca», y en
+el código queda su comentario más la línea «Decisión NNN (docs/decisiones/…)». **Los comentarios de los rodeos no se
+borran**: en la prueba que cita el video, sin ellos el agente rompió el rodeo 13 de 25 veces; con ellos, 2 de 25.
+`.github/decisiones.js` revisa que el registro y su línea sigan juntos.
+
 ## Inventario (20-nov-2026)
 
 Fuentes: CLAUDE.md del Hub (16 reglas), ESTANDARES.md (126), las reglas de sesión de Claude (17) y las correcciones
@@ -29,6 +35,7 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Llaves y tokens fuera del repo (ElevenLabs, OpenAI, AWS, Google OAuth, Slack, Stripe, Telegram, llave privada, token asignado) | ✅ ampliado | `correcciones.js` + «Ninguna llave en el código» |
 | Nada de teléfonos, correos personales ni DPI reales en el repo público | ✅ nuevo | `correcciones.js` |
 | Comentarios que justifican un parche | ✅ nuevo | `correcciones.js` |
+| Decisiones grandes en un registro con su línea en el código; los comentarios de los rodeos no se borran (1-dic-2026) | ✅ nuevo | `decisiones.js` + `docs/decisiones/` |
 | Un parpadeo no se tapa con `setTimeout` | ✅ nuevo | `correcciones.js` |
 | Textos de la app con la columna «Evitar» del glosario (lo medible) | ✅ nuevo | `correcciones.js` |
 | Nadie escribe «Eres Alma, …» a mano | ✅ nuevo | `correcciones.js` |

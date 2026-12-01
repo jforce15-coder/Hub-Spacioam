@@ -69,7 +69,7 @@ const REGLAS = [
   { id: 'comentario-excusa', regla: 'Ningún comentario que justifique un parche («hack», «por ahora», «TODO», «la solución real sería…»)',
     aplica: (f) => CODIGO.test(f) && f !== YO,
     mira: (l, p, f) => { const c = comentario(l, f); return EXCUSA.test(c) || PENDIENTE.test(c); },
-    mensaje: 'Este comentario justifica un parche y el siguiente agente lo lee como permiso para repetirlo. Arregla la causa. Si de verdad hay una razón, escríbela como un hecho (qué pasa y por qué se hace así), sin «hack», «por ahora», «de momento» ni «TODO»; lo que falta por hacer va a un issue, no a un comentario.' },
+    mensaje: 'Este comentario justifica un parche y el siguiente agente lo lee como permiso para repetirlo. Arregla la causa. Si de verdad hay una razón, escríbela como un hecho (qué pasa y por qué se hace así), sin «hack», «por ahora», «de momento» ni «TODO»; lo que falta por hacer va a un issue, no a un comentario. Si es una decisión que otro agente podría deshacer, escríbela en docs/decisiones/ y deja aquí la línea «Decisión NNN (docs/decisiones/NNN-….md)». No borres el comentario que explica un rodeo: reescríbelo.' },
   { id: 'settimeout-parpadeo', regla: 'Un parpadeo o una carrera no se tapa con setTimeout',
     aplica: (f) => /\.(js|mjs|html)$/.test(f) && !/^(apps-script|\.github)\//.test(f) && !/vendor\//.test(f),
     mira: (l, p, f) => /\bsetTimeout\s*\(/.test(l) && (PARPADEO.test(comentario(l, f)) || PARPADEO.test(comentario(p || '', f))),

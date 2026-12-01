@@ -6,6 +6,7 @@
      · tablero.txt    el aviso de versión: la versión N, el sha256 del paquete y de cada archivo, y la FIRMA (RSA-3072,
                       PKCS #1 v1.5, SHA-256) en la primera línea. El Kindle la revisa con la llave PÚBLICA de
                       tablero_ota.lua antes de leer nada más (kindle/koreader/tablero.koplugin/tablero_ota.lua).
+   Decisión 004 (docs/decisiones/004-kindle-ota-firmada.md).
    La llave PRIVADA nunca va al repo ni se imprime: se lee de KINDLE_FIRMA_KEY (ruta a un PEM) o de ../.mud/kindle-firma.key.
      node kindle/ota/empacar.js                     arma el paquete y el aviso en ../kindle-ota (o --salida <carpeta>)
      node kindle/ota/empacar.js --revisar           sale con 1 si cambió un archivo del paquete y no se subió la versión, o

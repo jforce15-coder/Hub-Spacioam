@@ -1,4 +1,5 @@
-// Hub servido desde KV (puente temporal mientras GitHub está bloqueado). V = versión de los archivos.
+// hub.spacioam.com servido desde Cloudflare KV; GitHub es la fuente y las páginas se suben a KV al unir. V = versión de los archivos.
+// Decisión 006 (docs/decisiones/006-hub-desde-kv.md)
 const V = 'h1';
 async function leer(env, ruta) {
   const r = await env.P.getWithMetadata(V + ':' + ruta, { type: 'arrayBuffer', cacheTtl: 300 });

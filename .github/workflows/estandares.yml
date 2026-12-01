@@ -46,6 +46,13 @@ jobs:
           node .github/correcciones.js
           node .github/correcciones.js --prueba
 
+      - name: Registros de decisión completos, con su línea en el código y sin punteros rotos (docs/decisiones)
+        # 1-dic-2026 (el video del prompt de Matt Pocock): las decisiones grandes viven en docs/decisiones y el código guarda
+        # su comentario y una línea que apunta ahí; si el código se mueve o la línea se borra, falla.
+        run: |
+          node .github/decisiones.js --prueba
+          node .github/decisiones.js .
+
       - name: El título y el cuerpo del PR no nombran identificadores de modelo
         run: CUERPO="$CUERPO" TITULO="$TITULO" node .github/correcciones.js --pr
 

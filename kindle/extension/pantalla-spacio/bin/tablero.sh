@@ -26,6 +26,7 @@
 
 # Cuando lo llama KOReader (Buscar actualización, Ajustes…) hereda sus librerías (LD_LIBRARY_PATH de koreader/libs) y el
 # curl del Kindle falla con código 000 (Juan, 30-nov: «no se pudo bajar el aviso de versión (código 000)»): siempre limpio.
+# Decisión 001 (docs/decisiones/001-kindle-libreria-limpia.md)
 unset LD_LIBRARY_PATH LD_PRELOAD
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 CONF="$DIR/config/pantalla.conf"

@@ -128,6 +128,7 @@ pirámide de [docs/PIRAMIDE.md](docs/PIRAMIDE.md): diseño → revisión automá
 - Las palabras del glosario (`docs/GLOSARIO.md`), en español, simples. ✅ lo medible: un texto visible de una página no usa los términos de la columna «Evitar» que nunca son correctos (`.github/correcciones.js`).
 - Nombres para quien lee: `correoNoResponder_`, no `cnr_`. Módulos chicos antes que listos.
 - Los comentarios explican el porqué, con la densidad del archivo que tocas.
+- ✅ Una decisión que un agente podría deshacer (un rodeo, un límite, algo que parece de más) va a `docs/decisiones/NNN-nombre.md` y el código lleva su comentario más la línea «Decisión NNN (docs/decisiones/…)». Nunca se borran comentarios a ciegas: sin el comentario de un rodeo, el agente lo rompe (Juan, 1-dic-2026; `.github/decisiones.js`).
 - ✅ Ningún comentario justifica un parche («hack», «workaround», «por ahora», «de momento», «TODO:», «la solución real sería…»): el siguiente agente lo toma como permiso. Se arregla la causa; si hay una razón real, se escribe como hecho; lo pendiente va a un issue (Juan, 20-nov-2026, docs/PIRAMIDE.md).
 - Al copiar código de otra función, revisa que cada variable exista en la nueva (p. ej. `o.forzarPlantilla` copiado sin el parámetro `o` tumbó todos los mensajes personales del 29 al 30-oct). Pruébala una vez con datos de ejemplo antes del PR.
 

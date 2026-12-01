@@ -28,7 +28,8 @@ var CASA_DISP_MAX_ = 16, CASA_DISP_CACHE_K_ = 'casa_disp_v1', CASA_DISP_ID_RX_ =
 var CASA_DISP_TIPOS_ = ['luz', 'aire', 'musica', 'enchufe'];
 /* El nombre en Google Home: letras, números, espacios y . ' - (el mismo NOMBRE_RX del puente, main.py). */
 var CASA_NOMBRE_RX_ = /^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ .'\-]{2,40}$/;
-/* Las únicas frases que salen de un dispositivo ({n} = su nombre, {v} = el número ya acotado). */
+/* Las únicas frases que salen de un dispositivo ({n} = su nombre, {v} = el número ya acotado).
+   Decisión 003 (docs/decisiones/003-casa-plantillas-fijas.md). */
 var CASA_PLANTILLAS_ = {
   encender: 'enciende {n}', apagar: 'apaga {n}', brillo: 'pon {n} al {v} %', temperatura: 'pon {n} a {v} grados',
   volumen: 'pon el volumen de {n} al {v} %', reanudar: 'reanuda la música en {n}', pausa: 'pausa la música en {n}', parar: 'para la música en {n}',

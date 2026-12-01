@@ -245,7 +245,8 @@ function lecturaCfgVer_() {
     correo: lecturaCorreo_(), correo_explica: 'LECTURA_CORREO = si manda también el .html a Amazon (Send-to-Kindle); sin ella, la Lectura llega solo al tablero y a KOReader (EPUB).',
     para_el_kindle: lecturaDocInfo_() };
 }
-/* El correo a Amazon: apagado salvo LECTURA_CORREO = si (Juan, 29-nov-2026, opción A: la Lectura va directo al Kindle). */
+/* El correo a Amazon: apagado salvo LECTURA_CORREO = si (Juan, 29-nov-2026, opción A: la Lectura va directo al Kindle).
+   Decisión 005 (docs/decisiones/005-lectura-sin-correo-amazon.md). */
 function lecturaCorreo_() { return /^(si|sí|1|true)$/i.test(String(lecturaProp_('LECTURA_CORREO') || '').trim()); }
 function lecturaKindle_() { var k = String(lecturaProp_('KINDLE_EMAIL') || '').trim(); return /^[^\s@]+@(kindle\.com|free\.kindle\.com|kindle\.cn)$/i.test(k) ? k : ''; }
 

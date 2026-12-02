@@ -490,6 +490,34 @@
     insetCache = { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 };
     p.remove(); return insetCache;
   }
+  /* ── LAS 9 POSICIONES DE LA ROCA (Juan, 2-dic-2026: «Siempre debe estar en alguna de las 9 posiciones que hemos definido
+     para el botón roca (8 alrededor de la pantalla y 1 al centro)»; en su captura salía cortada arriba a la derecha,
+     encima de la barra de estado). Tres funciones puras son la única puerta (las prueba .github/una-roca.js):
+       · rocaLugar(a, A, m): el punto de una posición con nombre dentro del área segura A (tl tc tr ml mr bl bc br alrededor,
+         cc al centro), a m del borde del área; un nombre que no es de las 9 vale «bc».
+       · rocaEncaje(x, y, r, A): la roca de radio r queda entera dentro de A: nunca cortada ni bajo la barra de estado.
+         render() (el botón) y stoneRender() (la piedra) pintan siempre lo que dice, salvo mientras la arrastras con el dedo:
+         un resorte que se pasa, un área que cambió (girar, teclado, volver de otra app) o una ranura que se fue no la sacan.
+       · rocaCabe(rect, A): una ranura de la página (data-sa-slot) o el botón donde se encaja (data-sa-dock) cuenta como su
+         posición solo si la roca cabe ahí entera; si la página la sube bajo la barra de estado, la roca vuelve a su lugar.
+     areaSegura(): la pantalla visible sin las zonas del sistema (env(safe-area-inset-*)), medida otra vez con medir(). ── */
+  function rocaLugar(a, A, m) {
+    var P = ["tl", "tc", "tr", "ml", "mr", "bl", "bc", "br", "cc"]; if (P.indexOf(a) < 0) a = "bc";
+    var x = a[1] === "l" ? A.l + m : a[1] === "r" ? A.r - m : (A.l + A.r) / 2, y = a[0] === "t" ? A.t + m : a[0] === "b" ? A.b - m : (A.t + A.b) / 2;
+    return { a: a, x: x, y: y };
+  }
+  function rocaEncaje(x, y, r, A) {
+    var l = A.l + r + 2, d = A.r - r - 2, t = A.t + r + 2, b = A.b - r - 2;
+    return { x: l > d ? (A.l + A.r) / 2 : Math.max(l, Math.min(d, x)), y: t > b ? (A.t + A.b) / 2 : Math.max(t, Math.min(b, y)) };
+  }
+  function rocaCabe(r, A) { return !!r && r.left >= A.l - 1 && r.top >= A.t - 1 && r.right <= A.r + 1 && r.bottom <= A.b + 1; }
+  var areaCache = null;
+  function areaSegura() {
+    if (areaCache) return areaCache;
+    var i = insets(), vv = w.visualViewport, ox = vv ? vv.offsetLeft || 0 : 0, oy = vv ? vv.offsetTop || 0 : 0;
+    return (areaCache = { l: ox + i.l, t: oy + i.t, r: ox + VW() - i.r, b: oy + VH() - i.b });
+  }
+  function medir() { insetCache = null; areaCache = null; }
   /* Ranuras: en algunas pantallas una de las 8 posiciones no es la esquina de la pantalla sino un lugar de la página.
      · La del botón de Alma del editor (data-sa-dock) reemplaza a la posición más cercana: soltar ahí = volver a encajarlo.
      · Un contenedor con data-sa-slot="tr" (p. ej. los botones del encabezado del Resumen) es la esquina superior derecha:
@@ -501,10 +529,8 @@
       var da = dockAnchor(); if (da && da.a === a) return { x: da.x, y: da.y, dock: true };
       var sl = slotFor(a); if (sl) return { x: sl.r.right - slotW() / 2, y: sl.r.top + sl.r.height / 2, slot: true };
     }
-    var W = VW(), H = VH(), i = insets(), m = 60 * K();
-    var x = a[1] === "l" ? m + i.l : a[1] === "r" ? W - m - i.r : W / 2, y = a[0] === "t" ? m + i.t : a[0] === "b" ? H - m - i.b : H / 2;
-    if (a === "ml") x = m + i.l; if (a === "mr") x = W - m - i.r;
-    return { x: x, y: y };
+    var q = rocaLugar(a, areaSegura(), 60 * K());
+    return { x: q.x, y: q.y };
   }
   function dockAnchor() {
     if (!dock.el || !root) return null;
@@ -516,7 +542,10 @@
   function slotW() { return Math.round(74 * K()) + 10; }
   function slotFor(a) {
     var els = d.querySelectorAll('[data-sa-slot="' + a + '"]'), lim = Math.max(w.innerHeight, d.documentElement.clientHeight || 0);
-    for (var i = 0; i < els.length; i++) { var r = els[i].getBoundingClientRect(); if (r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < lim && dockShown(els[i], r)) return { el: els[i], r: r }; }
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect(), cy = r.top + r.height / 2, sw = slotW();   // la roca va al final de la ranura: ahí tiene que caber entera
+      if (r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < lim && rocaCabe({ left: r.right - sw, right: r.right, top: cy - sw / 2, bottom: cy + sw / 2 }, areaSegura()) && dockShown(els[i], r)) return { el: els[i], r: r };
+    }
     return null;
   }
   var slotEl = null;
@@ -718,7 +747,8 @@
       if (!fbTop) measureBottom();
       var fb = fbTop > 0 && py.t > fbTop / 2;
       if (fb !== fbOn) { fbOn = fb; E.nav.style.top = fb ? "auto" : ""; E.nav.style.bottom = fb ? "0" : ""; }
-      E.nav.style.transform = "translate(" + px.x + "px," + (fb ? py.x - fbTop : py.x) + "px) scale(" + zoom.x.toFixed(4) + ")";
+      var q = dragging ? { x: px.x, y: py.x } : rocaEncaje(px.x, py.x, faceD() / 2, areaSegura());   // las 9 posiciones: nunca cortada
+      E.nav.style.transform = "translate(" + q.x + "px," + (fb ? q.y - fbTop : q.y) + "px) scale(" + zoom.x.toFixed(4) + ")";
     }
     if (pullS && (pullS.x || pulling)) pullRender(); else if (pullS) pullClear();
     var bs = "scale(" + barS.x.toFixed(4) + ")"; E.armsBox.style.transform = bs; E.items.style.transform = bs;
@@ -779,7 +809,7 @@
        getComputedStyle y es lo caro: se revisa solo en orden de prioridad hasta encontrar el primero que se ve
        (antes se revisaba en todos, varias veces por segundo, y la roca iba a tirones en el Hub). */
     for (var i = 0; i < els.length; i++) {
-      var r = els[i].getBoundingClientRect(); if (!(r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < lim)) continue;
+      var r = els[i].getBoundingClientRect(); if (!(r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < lim && rocaCabe(r, areaSegura()))) continue;
       var p = (parseInt(els[i].getAttribute("data-sa-dock"), 10) || 1) * 10;
       if (escribe) for (var a = els[i].parentElement, k = 0; a && k < 5; a = a.parentElement, k++) if (a.contains(escribe)) { p += 100; break; }
       cand.push({ el: els[i], r: r, p: p, i: i });
@@ -1281,6 +1311,7 @@
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {}
   }
   function moveTo(a, vx, vy, abrir, depaso) {
+    if (ANCH.indexOf(a) < 0) a = "bc";   // el botón solo vive en una de las 8 de alrededor (el centro es de la piedra)
     if (dock.on || dock.el) { dock.out = true; setDocked(false); }
     zoom.to(K(), .5, .8);
     st.anchor = a; if (!depaso && !cfg.posFija) setCk("sa_nav_pos", a);   // de paso: se aparta un momento, no cambia tu lugar
@@ -1292,16 +1323,17 @@
     var back = abrir || prevS === 2 || prevS === 4 ? 2 : 1; prevS = 1;   /* al soltarla en una de las 8 posiciones se abre el navegador */
     setTimeout(function () { if (!root) return; st.S = 0; setS(back); }, 170);
   }
-  var vvRaf = 0, vvH = 0;
+  var vvRaf = 0, vvH = 0, vvO = 0;
   function onVV() {
     if (vvRaf) return;
     vvRaf = requestAnimationFrame(function () {
-      vvRaf = 0; var h = VH(); if (Math.abs(h - vvH) < 2) return; vvH = h;
+      vvRaf = 0; var h = VH(), o = w.visualViewport ? w.visualViewport.offsetTop || 0 : 0;   // el alto o lo que se corrió el visor (teclado)
+      if (Math.abs(h - vvH) < 2 && Math.abs(o - vvO) < 2) return; vvH = h; vvO = o; medir();
       if (!root || dragging || dock.on || AL.on || pulling) return;
-      insetCache = null; measureBottom(); var p = anchorPt(st.anchor); px.t = p.x; py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick();
+      measureBottom(); var p = anchorPt(st.anchor); px.t = p.x; py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick();
     });
   }
-  function onResize() { if (!root) return; insetCache = null;
+  function onResize() { if (!root) return; medir();
     if (AL.vis && (AL.on || AL.esc) && !stoneDrag) { var tg = AL.escPos && !AL.on ? escPosPt() : stoneTarget(); aX.to(tg.x, RS.seguir[0], RS.seguir[1]); aY.to(tg.y, RS.seguir[0], RS.seguir[1]); aS.to(tg.s, RS.seguir[0], RS.seguir[1]); } measureBottom(); if (dock.on) { dockSchedule(); return; } if (dragging) return; zoom.x = zoom.t = K(); var p = anchorPt(st.anchor); px.x = px.t = p.x; py.x = py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick(); }
 
   /* El pulso (luz y tamaño) son animaciones CSS con la misma duración, montadas en el mismo instante: corren en el
@@ -1666,7 +1698,7 @@
     adjVuelta();
     if (E.adj) { adjEnviar(v); return true; }
     if (AL.chat && chatServidor() && !enLlamada()) { chatPintar(function () { if (E.u) E.u.enviar(v); }); return true; }
-    addMsg(v, "u"); chatPensando(true);
+    addMsg(v, "u", v); chatPensando(true);   // v: la llamada lo devuelve como tuyo; ese eco no se pinta otra vez (SAChat.repetido)
     if (AL.ses && AL.ses.sendText) { try { AL.ses.sendText(v); } catch (x) {} } else AL.cola = v;   // aún conectando: va en cuanto conecte
     return true;
   }
@@ -1786,7 +1818,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-11-27-a2ui", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-12-02-horas", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -1959,7 +1991,7 @@
     var a = E.adj; E.adj = null; adjPintar();
     var srv = AL.chat && chatServidor() && !enLlamada(), ver = (a.foto ? "" : "📎 " + a.nombre + "\n") + v, m = null;
     if (a.foto) chatPintar(function (p) { if (E.u && srv) E.u.foto(a.foto); else if (p) p.foto(a.foto); });
-    if (srv && E.u) m = E.u.yo(a.foto ? v : ver); else addMsg(a.foto ? v : ver, "u");
+    if (srv && E.u) m = E.u.yo(a.foto ? v : ver); else addMsg(a.foto ? v : ver, "u", a.texto + " " + v);   // lo que la llamada devolverá como tuyo
     chatQuieto(); chatPensando(true);
     var ir = function () {
       if (a.estado !== "listo") { chatPensando(false); if (E.u) E.u.pensando(false); adjNota("No pude leer «" + a.nombre + "». Mándalo otra vez."); return; }
@@ -2502,6 +2534,8 @@
   function stoneTarget() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
     return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) }; }
   function faceD() { return RT.boton * zoom.x; }
+  /* Dónde se pinta la piedra: su resorte, encajado en el área segura (rocaEncaje); con el dedo encima, donde está el dedo. */
+  function stonePt() { return stoneDrag ? { x: aX.x, y: aY.x } : rocaEncaje(aX.x, aY.x, Math.max(0, aS.x) / 2, areaSegura()); }
   function stoneRender() {
     var dx = aDX.x, dy = aDY.x, dd = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), st2 = Math.min(.05, dd / 1100);
     var quieta = AL.esc && !AL.on;   // inicio de la app, sin conversación: respira como el botón del Hub (escala 1 → .97)
@@ -2512,7 +2546,8 @@
     if (!Ds || Math.abs(aS.v) > 4 || Math.abs(D - Ds) / Ds > .08) { Ds = E.stone._D = D; s.width = s.height = D + "px"; s.marginLeft = s.marginTop = (-D / 2) + "px"; s.setProperty("--d", D.toFixed(1) + "px"); }
     var kD = D / Ds;
     var jw = AL.on ? J.w : 0;
-    s.transform = "translate(" + (aX.x + dx) + "px," + (aY.x + dy) + "px) rotate(" + ang + "rad) scale(" + (1 + st2) + "," + (1 - st2 * .6) + ") rotate(" + (-ang) + "rad)" +
+    var sp = stonePt();   // las 9 posiciones: nunca cortada (salvo con el dedo)
+    s.transform = "translate(" + (sp.x + dx) + "px," + (sp.y + dy) + "px) rotate(" + ang + "rad) scale(" + (1 + st2) + "," + (1 - st2 * .6) + ") rotate(" + (-ang) + "rad)" +
       (jw ? " rotate(" + J.ang.toFixed(3) + "rad) scale(" + (1 + jw).toFixed(4) + "," + (1 - jw * GJ.aplasta).toFixed(4) + ") rotate(" + (-J.ang).toFixed(3) + "rad)" : "") +
       (Math.abs(kD - 1) > .0005 ? " scale(" + kD.toFixed(4) + ")" : "");
     /* Sombras según el tamaño: en el menú (74 px) más claras, en grande (voz, ~270 px) completas; cambian suave con la piedra. */
@@ -2645,17 +2680,22 @@
     KAR.k = ""; if (!KAR.raf) KAR.raf = requestAnimationFrame(karPaso);
   }
   function caption(t) { t = String(t).replace(/\[[^\]\n]{1,40}\]/g, "").replace(/\s{2,}/g, " ").trim(); if (!t) return; CAP.q = capTrozos(t); capSig(); }
-  /* Un mensaje al hilo del chat (estilo A, SAChat.pintor). Sin las piezas, una línea de texto simple. */
-  function addMsg(t, who) {
+  /* Un mensaje al hilo del chat (estilo A, SAChat.pintor). Sin las piezas, una línea de texto simple.
+     espera: lo que escribiste y se mandó a la llamada; la llamada lo devuelve como «lo que dijo Juan» y ese eco no se pinta
+     otra vez (Juan, 2-dic-2026: «en el chat duplica mis mensajes»; SAChat.repetido). */
+  function addMsg(t, who, espera) {
     if (who === "a") clearTimeout(pensT);   // llegó la respuesta: el pintor quita «pensando»
     chatPintar(function (p) {
-      if (E.u) { E.u.voz(who === "a" ? "alma" : "yo", t); return; }
+      if (E.u) { E.u.voz(who === "a" ? "alma" : "yo", t, espera); return; }
+      /* Sin el chat único (página sin el cliente del Hub): la misma regla, sobre lo pintado en esta llamada. */
+      var mm = { de: who === "a" ? "alma" : "yo", texto: t, ts: Date.now() }; if (espera && who !== "a") mm.espera = espera;
+      if (w.SAChat && w.SAChat.repetido) { E.dichos = (E.dichos || []).slice(-30); if (w.SAChat.repetido(E.dichos, mm)) return; E.dichos.push(mm); }
       if (p) { if (who === "a") p.alma(t); else p.yo(t); return; }
       var m = d.createElement("div"); m.style.cssText = "max-width:82%;padding:9px 15px;border-radius:20px;white-space:pre-wrap;font:400 15px/1.42 Montserrat,system-ui,sans-serif;" + (who === "a" ? "align-self:flex-start;background:#F3F3F3;color:#222" : "align-self:flex-end;background:#1F1F1F;color:#fff");
       m.textContent = t; E.msgs.appendChild(m); E.msgs.scrollTop = E.msgs.scrollHeight;
     });
   }
-  function chatVaciar() { clearTimeout(pensT); if (E.u) E.u.vaciar(); else if (E.pt) E.pt.vaciar(); else E.msgs.innerHTML = ""; }
+  function chatVaciar() { clearTimeout(pensT); E.dichos = []; if (E.u) E.u.vaciar(); else if (E.pt) E.pt.vaciar(); else E.msgs.innerHTML = ""; }
 
   function almaOpen() {
     if (AL.on) return; almaBuild(); var resume = AL.min;
@@ -3040,7 +3080,7 @@
     ver: verTarjeta,
     /* La roca de Alma sin voz, respiración ni gelatina: centro y diámetro (px) a los que va. Las órbitas del inicio la usan
        para no seguir el pulso de la voz. null si la roca no está a la vista. */
-    piedra: function () { return root && E.stone && AL.vis && isFinite(aS.x) ? { x: aX.x, y: aY.x, s: aS.x } : null; },
+    piedra: function () { if (!(root && E.stone && AL.vis && isFinite(aS.x))) return null; var sp = stonePt(); return { x: sp.x, y: sp.y, s: aS.x }; },
     /* Pulso de tamaño en su sitio (inicio de la app, #831; Juan, 18-nov-2026: «aumenta su tamaño y lo vuelve a reducir»):
        algo se escondió en la roca. Un empujón al resorte del tamaño (el mismo de la escena, .7 / .72) sin cambiar su
        destino: crece ~f (7 %) en ~120 ms y vuelve solo, sin moverse. Quieta con «reducir movimiento». */
@@ -3094,7 +3134,7 @@
       if (cfg.tint) setTint(cfg.tint);
       w.addEventListener("resize", onResize); d.addEventListener("keydown", onKey); dockWatch(); anilloBind();
       /* Safari esconde y muestra sus barras al hacer scroll sin avisar con resize: se reacomoda con el visor visible. */
-      if (w.visualViewport) w.visualViewport.addEventListener("resize", onVV);
+      if (w.visualViewport) { w.visualViewport.addEventListener("resize", onVV); w.visualViewport.addEventListener("scroll", onVV); }
       /* en la app de inicio de iPhone el alto real llega tarde: se recoloca al cargar */
       w.addEventListener("load", onResize); setTimeout(onResize, 400); setTimeout(onResize, 1200); setTimeout(onResize, 2600);
       if (cfg.libre) { libreHasta = Date.now() + 4500; [0, 400, 1200, 2600].forEach(function (ms) { setTimeout(dockSchedule, ms); }); }
@@ -3152,7 +3192,7 @@
     tutoriales: function () { if (root) abrirTutoriales(); },
     unmount: function () {
       if (!root) return;
-      w.removeEventListener("resize", onResize); d.removeEventListener("keydown", onKey); if (w.visualViewport) w.visualViewport.removeEventListener("resize", onVV); if (dockMO) dockMO.disconnect(); if (dockRO) dockRO.disconnect();
+      w.removeEventListener("resize", onResize); d.removeEventListener("keydown", onKey); if (w.visualViewport) { w.visualViewport.removeEventListener("resize", onVV); w.visualViewport.removeEventListener("scroll", onVV); } if (dockMO) dockMO.disconnect(); if (dockRO) dockRO.disconnect();
       tutBoton(false); clearTimeout(idleT); root.remove(); root = null; springs = []; pend = []; running = false; cfg = null; E = {};
     },
     icons: Object.keys(P)

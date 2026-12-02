@@ -174,25 +174,98 @@
   /* Los íconos de las opciones viven en js/sa-ui.js (SAUi.ICONOS). */
   var CHEVRON = '<svg class="sa-chat-chevron" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3l5 5-5 5"/></svg>';
   var norm = function (t) { return String(t || "").toLowerCase().replace(/\s+/g, " ").replace(/[.!¡¿?]+$/, "").trim(); };
-  var hora = function (t) { try { return new Date(t).toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
 
-  /* Separador de hora del estilo messenger: «Hoy a las 12:45», «Ayer a las 9:05», «18 nov a las 4:10 p. m.». */
-  var DIA_MS = 86400000, SEP_MS = 900000;
+  /* ── Horas y días del chat (Juan, 2-dic-2026: «horas en las burbujas de los mensajes tipo WhatsApp. Útil sobre todo cuando
+     se ve el historial»). La hora real del mensaje (la que guarda el Hub, no la de cuando se pintó), HH:MM en 24 h, en la
+     zona del administrador: la que diga la página o el Hub (SAChat.zona(z), o «zona» en la respuesta de opHilo/opEnviar);
+     sin ella, la del teléfono, que es donde está. Un Intl.DateTimeFormat por formato y zona, reusado (como this.fechaFmt
+     del Hub: armar uno por burbuja traba el iPhone con el historial largo). ── */
+  var ZONA = "", FMT = {}, DIA_MS = 86400000;
+  var fmt = function (loc, op) {
+    var k = ZONA + "|" + loc + "|" + JSON.stringify(op), f = FMT[k];
+    if (!f) {
+      var o = {}; for (var x in op) o[x] = op[x]; if (ZONA) o.timeZone = ZONA;
+      try { f = new Intl.DateTimeFormat(loc, o); } catch (e) { delete o.timeZone; f = new Intl.DateTimeFormat(loc, o); }
+      FMT[k] = f;
+    }
+    return f;
+  };
+  /* SAChat.zona("Europe/Madrid") fija la zona (una que el navegador no conoce se ignora); sin argumento, la actual ("" = la del teléfono). */
+  var zona = function (z) {
+    if (arguments.length) { z = String(z || "").trim(); if (z !== ZONA) { try { if (z) new Intl.DateTimeFormat("en", { timeZone: z }); ZONA = z; } catch (e) {} } }
+    return ZONA;
+  };
+  var hora = function (t) { var d = new Date(t); return isNaN(d) ? "" : fmt("es-GT", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d); };
+  /* El día de un instante en la zona («2026-12-02»): lo que decide dónde va el separador. */
+  var diaClave = function (t) { var d = new Date(t); return isNaN(d) ? "" : fmt("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d); };
+  var diaNum = function (k) { var p = String(k).split("-"); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / DIA_MS); };
+  /* El separador de día del historial: «Hoy», «Ayer», «lunes 30 de noviembre» (con el año si no es este). */
   var separador = function (t, ahora) {
-    var d = new Date(t), h = new Date(ahora || Date.now()); if (isNaN(d)) return "";
-    var d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), h0 = new Date(h.getFullYear(), h.getMonth(), h.getDate()).getTime();
-    var dia = d0 === h0 ? "Hoy" : h0 - d0 === DIA_MS ? "Ayer" : d.toLocaleDateString("es-GT", { day: "numeric", month: "short" }).replace(/\.$/, "");
-    return dia + " a las " + hora(t);
+    var k = diaClave(t), h = diaClave(ahora || Date.now()); if (!k) return "";
+    var dif = diaNum(h) - diaNum(k);
+    if (dif === 0) return "Hoy";
+    if (dif === 1) return "Ayer";
+    var op = { weekday: "long", day: "numeric", month: "long" }; if (k.slice(0, 4) !== h.slice(0, 4)) op.year = "numeric";
+    return fmt("es-GT", op).format(new Date(t)).replace(/,/g, "");
+  };
+
+  /* ── Un mensaje se pinta una sola vez (Juan, 2-dic-2026: «en el chat duplica mis mensajes»: «Algún avance ?» y «Si», dos
+     veces seguidas). Con una llamada abierta, lo que escribes en el chat se pinta al instante y entra a la llamada; la
+     llamada lo devuelve como «lo que dijo Juan» (user_transcript de ElevenLabs: alma-app VozNativa.swift y js/alma-voz.js)
+     y se pintaba otra vez. Lo dicho por voz se pinta sin id y el historial (o la vigía) lo trae otra vez con el suyo.
+     Cada mensaje lleva su llave (cid) y el pintor nunca pinta dos veces la misma; repetido() decide, antes de pintar, si
+     uno que llega ya está en el hilo:
+       · el mismo id del Hub;
+       · el eco de lo que escribiste: tu mensaje lleva «espera» (el texto que mandaste a la llamada) y el primero que vuelve
+         con ese texto, de tu lado y en menos de ECO_MS, es el mismo (solo una vez: un «Sí» dicho dos veces sí sale dos);
+       · uno que se pintó sin id y su copia del Hub que llega con id: el mismo lado, el mismo texto y a menos de HIST_MS,
+         uno a uno. Dos sin id son dos, y lo que escribes ahora (yo) siempre es nuevo.
+     Puras: las prueba .github/chat-una-vez.js. ── */
+  var ECO_MS = 120000, HIST_MS = 20 * 60000;
+  var claveEco = function (m) {
+    if (!m) return "";
+    if (m.foto) return "foto:" + String(m.foto).length + ":" + String(m.foto).slice(-32);
+    return String(m.texto == null ? "" : m.texto).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  };
+  var tiempo = function (m) { var t = typeof m.ts === "number" ? m.ts : Date.parse(m.ts || ""); return isNaN(t) ? 0 : t; };
+  var lado = function (m) { return m.de === "alma" ? "alma" : "yo"; };
+  var repetido = function (lista, m) {
+    if (!m || !lista || !lista.length) return null;
+    var k = claveEco(m), t = tiempo(m), cerca = function (x, ms) { var tx = tiempo(x); return !!tx && !!t && Math.abs(tx - t) <= ms; };
+    for (var i = lista.length - 1; i >= 0; i--) {
+      var x = lista[i]; if (x === m) return x;
+      if (m.id && x.id) { if (String(x.id) === String(m.id)) return x; continue; }
+      if (lado(x) !== lado(m) || !k) continue;
+      /* el eco de lo que escribiste (sin id: lo devuelve la llamada) */
+      if (!m.id && x.espera && !x._eco && claveEco({ texto: x.espera }) === k && cerca(x, ECO_MS)) { x._eco = 1; return x; }
+      /* el que se pintó sin id (lo dicho en la llamada) y su copia del Hub, con id (el historial o la vigía), uno a uno */
+      if (m.id && !x.id && !x._par && claveEco(x) === k && cerca(x, HIST_MS)) { x._par = 1; return x; }
+    }
+    return null;
+  };
+  /* Lo que trae el Hub sobre uno que ya estaba: su id, su hora y su esfera (la hora de la burbuja pasa a ser la guardada). */
+  var fundir = function (x, m) {
+    if (!x || !m || x === m) return x;
+    if (m.id && !x.id) { x.id = m.id; if (m.ts) x.ts = m.ts; }
+    ["esfera", "subcategoria", "tema_nombre", "tema", "ui", "canal"].forEach(function (c) { if (m[c] && !x[c]) x[c] = m[c]; });
+    return x;
+  };
+  /* Juntar una página del historial con lo que ya está (sin repetir) y en orden de hora. */
+  var unirMensajes = function (lista, nuevos) {
+    var L = (lista || []).slice();
+    (nuevos || []).forEach(function (m) { var x = repetido(L, m); if (x) fundir(x, m); else L.push(m); });
+    return L.sort(function (a, b) { return tiempo(a) - tiempo(b); });
   };
 
   /* o = { alElegir(titulo): envía la opción como tu mensaje · alAbrir(fila): abre una fila con «›» (si falta: la URL en
      pestaña nueva y la reserva en el Hub con ?conv=) · alPintar(): después de cada cambio (si falta, baja al final) ·
-     estilo: "messenger" (Chat con Alma, 21-nov-2026: separadores de hora centrados en vez de la etiqueta de cada grupo,
-     «Visto» bajo tu último mensaje y «escribiendo» con tres puntos) · alPensando(on): avisa cuando Alma empieza o deja de
-     escribir (la cabecera dice «Escribiendo…») }. */
+     estilo: "messenger" (Chat con Alma, 21-nov-2026: un separador por día al centro en vez de la etiqueta de cada grupo,
+     la hora chica abajo a la derecha de cada burbuja (2-dic-2026), «Visto» bajo tu último mensaje y «escribiendo» con
+     tres puntos) · alPensando(on): avisa cuando Alma empieza o deja de escribir (la cabecera dice «Escribiendo…») }.
+     meta.cid (o meta.id): la llave del mensaje; el pintor nunca pinta dos veces la misma (pintados). */
   var pintor = function (cont, o) {
     o = o || {};
-    var doc = cont.ownerDocument, ult = null, pens = null, msn = o.estilo === "messenger", sepT = 0;
+    var doc = cont.ownerDocument, ult = null, pens = null, msn = o.estilo === "messenger", sepDia = "", pintados = {};
     cont.classList.add("sa-chat-hilo");
     if (msn) cont.classList.add("sa-chat-hilo--msn");
     var el = function (tag, cls, html) { var x = doc.createElement(tag); if (cls) x.className = cls; if (html) x.innerHTML = html; return x; };
@@ -209,15 +282,20 @@
     var poner = function (x) { cont.insertBefore(x, pens && pens.parentNode === cont ? pens : null); };
     /* Un mensaje nuevo: sigue el grupo si es del mismo lado, de la misma esfera y llegó en menos de 5 min.
        Alma lleva su esfera (chat único, #334): «Alma · Finanzas · 9:05 a. m.» (en el estilo messenger, en el título). */
+    var llave = function (meta) { return meta && (meta.cid || meta.id) ? String(meta.cid || meta.id) : ""; };
     var mensaje = function (de, t, meta) {
+      /* La misma llave no se pinta dos veces (un mensaje, una vez): quien llama no pinta nada si vuelve null. */
+      var id = llave(meta); if (id && pintados[id]) return null;
       /* «Esfera · tema» (#1102 T2): el nombre del tema del mensaje; si no tiene, su subcategoría. */
       var z = de === "alma" && meta ? esfera(meta.esfera) : null, sub = z && (meta.tema_nombre || meta.subcategoria) ? String(meta.tema_nombre || meta.subcategoria) : "";
       var clave = z ? z.n + "·" + sub : "";
-      var corte = msn && (!sepT || Math.abs(t - sepT) > SEP_MS);
-      if (corte) { var sp = el("div", "sa-chat-sep"); sp.setAttribute("role", "separator"); sp.textContent = separador(t); poner(sp); }
-      if (msn) sepT = t;
+      /* Messenger: un separador cada vez que cambia el día («Hoy», «Ayer», «lunes 30 de noviembre»). */
+      var dk = msn ? diaClave(t) : "", corte = msn && !!dk && dk !== sepDia;
+      if (corte) { var sp = el("div", "sa-chat-sep"); sp.setAttribute("role", "separator"); sp.textContent = separador(t); poner(sp); sepDia = dk; }
       var junto = !corte && !!ult && ult.de === de && ult.el.parentNode === cont && Math.abs(t - ult.t) < 300000 && ult.clave === clave;
       var m = el("div", "sa-chat-msg sa-chat-msg--" + (de === "alma" ? "otro" : "mia") + (junto ? " sa-chat-msg--sigue" : ""));
+      if (id) { m.setAttribute("data-mid", id); pintados[id] = m; }
+      m._t = t;
       if (msn && z) m.title = "Alma · " + z.n + (sub ? " · " + sub : "");
       if (!junto && !msn) {
         var e = el("span", "sa-chat-etiqueta");
@@ -233,7 +311,19 @@
       ult = { de: de, t: t, el: m, clave: clave };
       return cuerpo;
     };
-    var burbuja = function (cuerpo, texto, cls) { var b = el("div", "sa-chat-burbuja " + cls); b.textContent = texto; cuerpo.appendChild(b); return b; };
+    /* La burbuja. En messenger lleva su hora (data-hora: la pinta ds/chat.css abajo a la derecha, como WhatsApp, sin
+       entrar al texto que se copia). */
+    var burbuja = function (cuerpo, texto, cls) {
+      var b = el("div", "sa-chat-burbuja " + cls); b.textContent = texto;
+      if (msn) { var mm = cuerpo.closest ? cuerpo.closest(".sa-chat-msg") : null, h = mm ? hora(mm._t) : ""; if (h) b.setAttribute("data-hora", h); }
+      cuerpo.appendChild(b); return b;
+    };
+    /* Sin burbuja de texto (una foto, la opción elegida, solo la tarjeta): la hora chica debajo, del mismo lado. */
+    var horaSuelta = function (cuerpo) {
+      if (!msn || cuerpo.querySelector(".sa-chat-burbuja[data-hora]")) return;
+      var mm = cuerpo.closest ? cuerpo.closest(".sa-chat-msg") : null, h = mm ? hora(mm._t) : ""; if (!h) return;
+      var s = el("span", "sa-chat-hora"); s.textContent = h; mm.appendChild(s);
+    };
     var filaOpcion = function (op, tag) { return UI().fila(doc, op, tag); };
     var abrir = function (f) {
       if (o.alAbrir) { o.alAbrir(f); return; }
@@ -251,6 +341,7 @@
         texto = String(texto == null ? "" : texto).trim(); if (!texto && !sup) return;
         var fo = fotos(texto); if (fo) texto = fo.texto;
         var op = sup ? null : opciones(texto), cuerpoTxt = op ? op.texto : texto, cuerpo = mensaje("alma", ts || Date.now(), meta);
+        if (!cuerpo) return;   // ya está pintado
         if (op) sup = UI().deOpciones(op, ts || Date.now());
         if (cuerpoTxt) burbuja(cuerpo, cuerpoTxt, "sa-chat-burbuja--otro");
         if (fo && fo.fotos.length) {   /* la galería: cada foto con su etiqueta; tocarla la abre en Drive */
@@ -278,20 +369,29 @@
           fs.forEach(function (f) { var b = el("button", "sa-chat-enlace", "<span></span>" + CHEVRON); b.type = "button"; b.firstChild.textContent = f.titulo; b.onclick = function () { abrir(f); }; te.appendChild(b); });
           cuerpo.appendChild(te);
         }
+        horaSuelta(cuerpo);
         listo();
       },
       /* Lo tuyo. Si es una de las opciones abiertas, se pinta como la tarjeta elegida; desde aquí las opciones de antes se apagan. */
-      yo: function (texto, ts) {
+      yo: function (texto, ts, meta) {
         texto = String(texto == null ? "" : texto).trim(); if (!texto) return;
+        if (llave(meta) && pintados[llave(meta)]) return;   // ya está pintado
         var abiertas = cont.querySelectorAll(".sa-chat-opcion:not(:disabled)"), elegida = null;
         Array.prototype.forEach.call(abiertas, function (b) { if (!elegida && b._op && !b._op.campo && (norm(b._op.titulo) === norm(texto) || norm(b._op.letra + " · " + b._op.titulo) === norm(texto))) elegida = b._op; b.disabled = true; });
-        var cuerpo = mensaje("yo", ts || Date.now());
+        var cuerpo = mensaje("yo", ts || Date.now(), meta); if (!cuerpo) return;
         if (elegida) { var tj = el("div", "sa-chat-tarjeta sa-chat-tarjeta--elegida"); tj.appendChild(filaOpcion(elegida, "div")); cuerpo.appendChild(tj); }
         else burbuja(cuerpo, texto, "sa-chat-burbuja--mia");
+        horaSuelta(cuerpo);
         listo();
       },
       /* Una foto tuya (data: o URL). */
-      foto: function (src, ts) { var cuerpo = mensaje("yo", ts || Date.now()), f = el("div", "sa-chat-foto"), im = el("img"); im.src = src; im.alt = "Foto"; f.appendChild(im); cuerpo.appendChild(f); listo(); },
+      foto: function (src, ts, meta) { var cuerpo = mensaje("yo", ts || Date.now(), meta); if (!cuerpo) return; var f = el("div", "sa-chat-foto"), im = el("img"); im.src = src; im.alt = "Foto"; f.appendChild(im); cuerpo.appendChild(f); horaSuelta(cuerpo); listo(); },
+      /* La hora guardada por el Hub llegó después de pintar (tu mensaje sale al instante): la burbuja dice la del Hub. */
+      retocar: function (id, ts) {
+        var m = id && pintados[String(id)], h = m ? hora(ts) : ""; if (!h) return;
+        m._t = ts; Array.prototype.forEach.call(m.querySelectorAll(".sa-chat-burbuja[data-hora]"), function (b) { b.setAttribute("data-hora", h); });
+        var s = m.querySelector(".sa-chat-hora"); if (s) s.textContent = h;
+      },
       /* Una línea al centro (avisos: «No pude mandar la foto»). */
       nota: function (texto) { var n = el("div", "sa-chat-nota"); n.textContent = texto; poner(n); ult = null; listo(); return n; },
       /* «Pensando»: la burbuja con las 2 barras que brillan, mientras Alma responde (sin avatar: la roca del pie lleva el destello). */
@@ -307,7 +407,7 @@
         pens.setAttribute("role", "status"); pens.setAttribute("aria-label", msn ? "Alma está escribiendo" : "Alma está pensando");
         cont.appendChild(pens); listo(); if (o.alPensando) o.alPensando(true);
       },
-      vaciar: function () { cont.innerHTML = ""; ult = null; pens = null; sepT = 0; }
+      vaciar: function () { cont.innerHTML = ""; ult = null; pens = null; sepDia = ""; pintados = {}; }
     };
     return api;
   };
@@ -349,8 +449,12 @@
     var abajo = true;
     o.hilo.addEventListener("scroll", function () { if (!pintando) abajo = o.hilo.scrollHeight - o.hilo.scrollTop - o.hilo.clientHeight < 48; }, { passive: true });
     if (window.ResizeObserver) new ResizeObserver(function () { if (abajo) o.hilo.scrollTop = o.hilo.scrollHeight; }).observe(o.hilo);
-    var tema = function (r) { if (o.alTema && r && r.ok && Object.prototype.hasOwnProperty.call(r, "temaChat")) { try { o.alTema(r.temaChat || null); } catch (x) {} } };
-    var tiempo = function (m) { var t = typeof m.ts === "number" ? m.ts : Date.parse(m.ts || ""); return isNaN(t) ? 0 : t; };
+    /* La respuesta del Hub puede traer la zona del administrador («zona»): desde ahí las horas salen en esa zona. */
+    var tema = function (r) {
+      if (r && r.ok && r.zona) zona(r.zona);
+      if (o.alTema && r && r.ok && Object.prototype.hasOwnProperty.call(r, "temaChat")) { try { o.alTema(r.temaChat || null); } catch (x) {} }
+    };
+    if (o.zona) zona(o.zona);
     var esDe = function (m, e) { var z = esfera(m.esfera); return (z ? z.n : "Propósito") === e; };
     var svg = function (p, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; };
 
@@ -380,9 +484,14 @@
       b.onclick = function () { u.cargar(); };
       return b;
     };
+    /* Cada mensaje lleva su llave (cid) desde que entra al chat: la del Hub («s:<id>») o una local («l:<n>») que no cambia
+       aunque después llegue su id. El pintor no pinta dos veces la misma llave. */
+    var nLocal = 0;
+    var llave = function (m) { if (!m.cid) m.cid = m.id ? "s:" + m.id : "l:" + (++nLocal); return m.cid; };
     var pintaUno = function (m) {
-      if (m.foto) pt.foto(m.foto, tiempo(m));
-      else if (m.de === "yo") pt.yo(m.texto, tiempo(m));
+      llave(m);
+      if (m.foto) pt.foto(m.foto, tiempo(m), m);
+      else if (m.de === "yo") pt.yo(m.texto, tiempo(m), m);
       else pt.alma(limpio(m.ui && UI().leer(m.ui) ? UI().leer(m.ui).texto : m.texto), tiempo(m), m);
     };
     /* Repinta la vista (al cargar una página o al cambiar de filtro). quieto: deja a la vista lo que estabas leyendo. */
@@ -404,8 +513,17 @@
       /* Página anterior: lo que leías se queda en su lugar. Primera carga (no había nada que leer): al final. */
       if (quieto && h0 > o.hilo.clientHeight + 4) o.hilo.scrollTop = Math.max(0, o.hilo.scrollHeight - h0 + t0); else { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; }
     };
-    /* Un mensaje nuevo (tuyo, de Alma o de la voz): a todas y, si es de la esfera filtrada (o es tuyo), a la vista. */
-    var agregar = function (m, siempre) {
+    /* Un mensaje nuevo (tuyo, de Alma o de la voz): a todas y, si es de la esfera filtrada (o es tuyo), a la vista.
+       Si ya está (repetido: su id, el eco de lo que escribiste en la llamada o su copia del Hub), no se pinta otra vez:
+       solo se le pasa lo que trae (id, hora guardada, esfera). Devuelve el mensaje que quedó en el chat. */
+    var agregar = function (m, siempre, nuevo) {
+      var ya = nuevo ? null : repetido(S.todas.msgs, m);
+      if (ya) {
+        var t0 = tiempo(ya); fundir(ya, m);
+        if (tiempo(ya) !== t0 && ya.cid) pt.retocar(ya.cid, tiempo(ya));
+        return ya;
+      }
+      llave(m);
       S.todas.msgs.push(m);
       if (S.v !== S.todas && (siempre || esDe(m, S.v.esfera))) S.v.msgs.push(m);
       fila();
@@ -413,12 +531,9 @@
         var nota = o.hilo.querySelector(".sa-chat-nota"); if (nota && !nota._fija) nota.remove();
         pintaUno(m);
       }
+      return m;
     };
-    var unir = function (lista, nuevos) {
-      var ids = {}; lista.forEach(function (m) { if (m.id) ids[m.id] = 1; });
-      var L = nuevos.filter(function (m) { return !(m.id && ids[m.id]); }).concat(lista);
-      return L.sort(function (a, b) { return tiempo(a) - tiempo(b); });
-    };
+    var unir = unirMensajes;
     var cursor = function (v) {
       if (v.antes) return v.antes;
       var t = v.msgs.length ? tiempo(v.msgs[0]) : 0; return t ? new Date(t).toISOString() : "";
@@ -481,7 +596,7 @@
       },
       esfera: function () { return S.v.esfera; },
       /* Lo tuyo, al instante (devuelve el mensaje para mandar() después). */
-      yo: function (texto) { var m = { de: "yo", texto: String(texto || "").trim(), ts: Date.now() }; if (!m.texto) return null; agregar(m, true); return m; },
+      yo: function (texto) { var m = { de: "yo", texto: String(texto || "").trim(), ts: Date.now() }; if (!m.texto) return null; agregar(m, true, true); return m; },
       /* Manda al servidor (texto puede llevar contexto extra que no se pinta). m: tu mensaje ya pintado (o null).
          accion: la action de una superficie (va por api.accion; su respuesta tiene la misma forma que la de enviar). */
       mandar: function (m, texto, accion) {
@@ -491,7 +606,7 @@
           fin();
           if (!(r && r.ok && r.alma)) { pt.pensando(false); agregar({ de: "alma", texto: errorTexto(r), ts: Date.now(), local: true }, true); return r; }
           tema(r);
-          if (m && r.yo) { m.id = r.yo.id; m.ts = r.yo.ts || m.ts; m.esfera = r.yo.esfera || ""; m.subcategoria = r.yo.subcategoria || ""; }
+          if (m && r.yo) { m.id = r.yo.id; m.ts = r.yo.ts || m.ts; m.esfera = r.yo.esfera || ""; m.subcategoria = r.yo.subcategoria || ""; if (m.cid) pt.retocar(m.cid, tiempo(m)); }
           var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [], ui: r.alma.ui || null };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
           agregar(a, true); contar();
@@ -502,10 +617,15 @@
       enviar: function (texto) { var m = u.yo(texto); return m ? u.mandar(m, m.texto) : Promise.resolve(null); },
       /* Tocar una opción de una superficie: se pinta como tu elección (userMessage) y la action va al Hub. */
       accion: function (a) { var m = u.yo(a.userMessage); return m ? u.mandar(m, m.texto, a) : Promise.resolve(null); },
-      /* Lo que se dijo por voz (la llamada se guarda sola como llamada): solo se pinta. */
-      voz: function (de, texto) { texto = String(texto || "").trim(); if (!texto) return; agregar({ de: de === "alma" ? "alma" : "yo", texto: texto, ts: Date.now(), local: true }, true); if (de === "alma" && VIG_SIGUE_RE.test(texto)) vigilar(); },
+      /* Lo que se dijo por voz (la llamada se guarda sola como llamada): solo se pinta. espera: lo que escribiste y se mandó
+         a la llamada (el texto que la llamada va a devolver como tuyo): ese eco no se pinta otra vez (repetido). */
+      voz: function (de, texto, espera) {
+        texto = String(texto || "").trim(); if (!texto) return;
+        var m = { de: de === "alma" ? "alma" : "yo", texto: texto, ts: Date.now(), local: true }; if (espera && m.de === "yo") m.espera = String(espera);
+        agregar(m, true); if (de === "alma" && VIG_SIGUE_RE.test(texto)) vigilar();
+      },
       vigilar: function () { vigilar(); },
-      foto: function (du) { agregar({ de: "yo", foto: du, ts: Date.now(), local: true }, true); },
+      foto: function (du) { agregar({ de: "yo", foto: du, ts: Date.now(), local: true }, true, true); },
       nota: function (t) { return pt.nota(t); },
       pensando: function (on) { if (!on) esperando = 0; pt.pensando(on); },
       /* Empieza limpio (al abrir de nuevo el chat): saludo y «Cargar historial». */
@@ -657,7 +777,8 @@
     return abrir;
   };
 
-  var SAChat = { UI: UI, vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera, ordenTemas: ordenTemas,
+  var SAChat = { UI: UI, vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, hora: hora, diaClave: diaClave, zona: zona,
+    repetido: repetido, fundir: fundir, unirMensajes: unirMensajes, claveEco: claveEco, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera, ordenTemas: ordenTemas,
     EMOJIS: EMOJIS, DOC_ACCEPT: DOC_ACCEPT, fijado: fijado, tipoAdjunto: tipoAdjunto, leerAdjunto: leerAdjunto, desplegable: desplegable, emojis: emojis };
   if (typeof module !== "undefined" && module.exports) module.exports = SAChat;
   raiz.SAChat = SAChat;

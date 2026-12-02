@@ -30,6 +30,14 @@ apruebas desde el celular.
 Si el código vence (10 minutos), el Kindle pide otro solo. Si pasan 30 minutos sin aprobar, toca la pantalla del Kindle.
 Desde ahí el tablero se actualiza solo (paso 7 de abajo).
 
+## Un Kindle viejo: Paperwhite 1 con 5.6.1.1 (2-dic-2026)
+Con el jailbreak clásico de NiLuJe y el hotfix universal no hay KPM ni scriptlets (un `.sh` en documents no se ve como
+libro): se usa KUAL clásico (`KUAL-KDK-2.0.azw2`) y MRPI, y KOReader se copia como carpeta. Todo lo arma
+`node kindle/koreader/armar-paquete-kindle-viejo.js` (la carpeta «Tablero para Kindle viejo» y su .zip, con su
+LEEME-PRIMERO.txt): hotfix → «Run Hotfix» → copiar el resto con el iPad → **KUAL › Pantalla Spacio › Instalar el
+Tablero** (corre el mismo libro «Instalar el Tablero») → aprobar el código como «De familia». Los certificados raíz de
+ese firmware son viejos: el tablero usa el paquete de KOReader o `config/cacert.pem` (decisión 008).
+
 ## Cómo instalar (el Kindle de Juan, como se hizo la primera vez)
 
 ### Paso 1 · Una sola vez en Cloudflare (Juan, 5 minutos)
@@ -130,7 +138,7 @@ pero manda la llave en un encabezado. Si algún día quieres compararlas, sus va
 |---|---|
 | Estado dice «Llave: no» | Revisa `pantalla.conf`: `LLAVE=kdl_…` en una sola línea, sin espacios ni comillas. |
 | `cache/registro.txt` dice «la llave no sirve» | Se revocó o se copió mal: crea otra en Ajustes → Kindle. |
-| El registro dice «SSL certificate problem» | Baja `cacert.pem` de curl.se/docs/caextract.html, cópialo a `pantalla-spacio/config/` y pon `CA=/mnt/us/extensions/pantalla-spacio/config/cacert.pem`. |
+| El registro dice «SSL certificate problem» | El tablero ya usa el paquete de certificados de KOReader (`koreader/data/ca-bundle.crt`) o `config/cacert.pem`. Si igual falla: baja `cacert.pem` de curl.se/docs/caextract.html y cópialo a `pantalla-spacio/config/` (o pon su ruta en `CA=`). Nunca se apaga la revisión de certificados. |
 | «sin wifi: se queda la última imagen» | Normal sin internet. Revisa que el modo avión esté apagado. |
 | La imagen no aparece al dormir | Prueba el camino B1 (KOReader) o mándame `cache/registro.txt`. |
 | «No se pudo actualizar: la firma no es nuestra» | El aviso del Hub no lo firmó nuestra llave: no se instala nada (está bien que se niegue). Vuelve a publicar con `node kindle/ota/empacar.js`. |

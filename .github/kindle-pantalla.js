@@ -391,7 +391,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(!/\bbash\b|\[\[|\bfunction\s|<<<|\bdeclare\b|(?:^|[;\s])local\s/.test(tc), '6 · tablero.sh sin cosas de bash');
   const conLl = t.split('\n').filter(l => /\$\{?LLAVE/.test(l) && !/^\s*#/.test(l)), malas = conLl.filter(l => !/-H "X-Kindle-Llave: \$LLAVE"/.test(l) && !/^\s*(LLAVE=|.*grep -Eq)/.test(l.trim()));
   ok(!malas.length && !/\?[^"' ]*llave=/.test(t), '6 · tablero.sh manda la llave solo con -H' + (malas.length ? ': ' + malas[0].trim() : ''));
-  const museo = t.split('\n').filter(l => /curl /.test(l) && /\$(URL|RESPALDO)/.test(l));
+  const museo = t.split('\n').filter(l => /(curl|traer) /.test(l) && /\$(URL|RESPALDO)/.test(l));   // traer = curl con --cacert (decisión 008)
   ok(museo.length >= 2 && museo.every(l => !/-H|LLAVE|\$@/.test(l)), '6 · al museo la obra se pide sin la llave ni encabezados nuestros');
   ok(/preventScreenSaver 1/.test(tc) && /preventScreenSaver 0/.test(tc) && /cargando\(\) \{ estado_powerd \| grep -q "Charging: Yes"; \}/.test(t) && /trap /.test(tc), '6 · no se duerme solo mientras carga y lo devuelve al desconectar (o al apagarlo)');
   ok(/https:\/\/www\.artic\.edu\/iiif\/2\/\*\)/.test(t) && /es_jpg/.test(t) && /es_png/.test(t), '6 · revisa que la obra venga del museo y sea JPG, y que el tablero sea PNG');

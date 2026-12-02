@@ -7,6 +7,7 @@
 #   pantalla.sh vigilar   (lo corre «encender» en segundo plano: espera a que el Kindle se duerma y renueva la imagen)
 
 DIR=$(cd "$(dirname "$0")/.." && pwd)
+RAIZ=$(cd "$DIR/../.." && pwd)
 CONF="$DIR/config/pantalla.conf"
 CACHE="$DIR/cache"
 IMG="$CACHE/pantalla.png"
@@ -33,7 +34,18 @@ cargar() {
 	CADA_CARGA=$(numero "$(leer RENOVAR_CARGANDO_MIN)" 1)
 	ESPERA_WIFI=$(numero "$(leer ESPERA_WIFI)" 40)
 	CAMINO=$(leer CAMINO); [ "$CAMINO" = "koreader" ] || CAMINO=kual
-	CA=$(leer CA)
+	elegir_ca
+}
+# Certificados (Kindle viejo, 2-dic-2026): los mismos que tablero.sh (CA= si existe, el de KOReader o config/cacert.pem).
+# Nunca -k ni --insecure. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+elegir_ca() {
+	CA=""
+	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
+		[ -n "$c" ] && [ -s "$c" ] && { CA="$c"; return 0; }
+	done
+}
+traer() {
+	if [ -n "$CA" ]; then curl --cacert "$CA" "$@"; else curl "$@"; fi
 }
 
 anotar() {
@@ -77,8 +89,7 @@ bajar() {
 	rm -f "$TMP" "$CAB"
 	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
 	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
-	[ -n "$CA" ] && set -- "$@" --cacert "$CA"
-	CODIGO=$(curl "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
 	case "$CODIGO" in
 		200)

@@ -19,6 +19,11 @@
    11. bqBuscar_ da lo mismo con las palabras ya normalizadas;
    12. opFilas_ en voz no hace la lectura honda si la cola ya trae lo que usa el agente;
    13. el cableado de la parte 3.
+   Parte 4 (2-dic-2026, ronda de 14:19-14:34 UTC):
+   14. cada vuelta del modelo queda en voz_traza (d.vd) con su segundo, la IA, sus tokens y sus herramientas;
+   15. el límite suave de la voz local: 12 s + 5 s de holgura, la propiedad lo cambia o lo apaga, enviar_a_huesped nunca;
+   16. los encargos en voz salen de la copia y se olvidan al crear uno; fuera de la voz, como siempre;
+   17. recetas: una lectura de la hoja por turno de voz y sin purga en voz; el borrador sin leer el chat; el cableado.
    node .github/voz-local-tope.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), crypto = require('crypto');
 const blob = b => ({ b, getBytes: () => b, getDataAsString: () => b.toString('utf8') });
@@ -253,5 +258,70 @@ function hoja(n) {
   ok(iRep > iC && iRep < iT && /vozBrGuardar_\(inp, outR\)/.test(ag), '13 · buscar_reservas mira primero si es la misma búsqueda y guarda su resultado');
   ok(/vozBusqueda_\(JSON\.stringify/.test(ag) && /vozBqPalabras_ : null\)/.test(ag), '13 · agBuscarReservas_ reusa la búsqueda y las palabras de las filas');
   ok(/o\.br_memo = ms\.br_memo/.test(ca) && /o\.res_grande = 1/.test(ca) && /o\.filas_hondo = 1/.test(ca), '13 · voz_traza trae br_n, br_memo, res_grande y filas_hondo');
+}
+/* 14 · cada vuelta, medida */
+{ const { X, R } = caja(); voz(R);
+  const t0 = Date.now() - 5000;
+  X.vrVuelta_(4200, { input_tokens: 900, cache_read_input_tokens: 41000, output_tokens: 180 }, t0);
+  X.vrVueltaHerr_('buscar_reservas', 6200); X.vrVueltaHerr_('ver_conversacion', 1300);
+  X.vrVuelta_(9800, { input_tokens: 7000, output_tokens: 600 }, t0);
+  const l = X.vrVueltasTexto_(X.AG_MS_.vd);
+  ok(l.length === 2 && /^1 @0\.[0-9]s ia 4\.2s \(ent 900 · cache 41000 · sal 180\) → buscar_reservas 6\.2, ver_conversacion 1\.3$/.test(l[0]), '14 · la primera vuelta: su segundo, la IA, sus tokens y sus herramientas (' + l[0] + ')');
+  ok(/^2 @\S+ ia 9\.8s \(ent 7000 · cache 0 · sal 600\)$/.test(l[1]), '14 · la segunda vuelta, sin herramientas (' + l[1] + ')');
+  for (let i = 0; i < 8; i++) X.vrVuelta_(100, {}, 0);
+  ok(X.AG_MS_.vd.length === X.VR_VUELTAS_MAX_ && X.AG_MS_.vd_mas === 4, '14 · como mucho 6 líneas; las demás solo se cuentan');
+  const { X: Y } = caja(); Y.vrVuelta_(100, {}, 0); Y.vrVueltaHerr_('x', 1);
+  ok(!Y.AG_MS_, '14 · sin cronómetro (fuera de la voz) no hace nada');
+}
+
+/* 15 · el límite suave de la voz local */
+{ const { X, R, mem } = caja(); voz(R);
+  const t0 = Date.now();
+  ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === t0 + 12000, '15 · la voz local: 12 s desde que llegó el pedido');
+  ok(X.vrSuave_({ app: 'alma' }, t0) === 0 && X.vrSuave_({ sin_audio: true }, t0) === 0, '15 · el Modo calle con audio (plazo de 15 s) no lo usa');
+  mem.CALLE_SUAVE_LOCAL_S = '20'; ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === t0 + 20000, '15 · la propiedad CALLE_SUAVE_LOCAL_S lo cambia');
+  mem.CALLE_SUAVE_LOCAL_S = '0'; ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === 0, '15 · con 0 se apaga');
+  mem.CALLE_SUAVE_LOCAL_S = '99'; ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === t0 + 12000, '15 · fuera de 8-30, los 12 s de fábrica');
+  R('AGENTE_SUAVE_ = Date.now() - 1000');   // ya pasaron los 12 s (lleva 13)
+  ok(X.vrSuaveCorta_(3000) === false, '15 · un paso que termina dentro de la holgura (16 s) todavía cabe');
+  ok(X.vrSuaveCorta_(9000) === true && X.AG_MS_.suave === 1, '15 · uno que termina a los 21 s: «Sigo en eso» ahora, y queda suave en la traza');
+  ok(X.vrSuaveCorta_(20000, 'enviar_a_huesped') === false, '15 · enviar_a_huesped nunca se corta aquí (sale en el turno, #1174)');
+  R('AGENTE_SUAVE_ = 0'); ok(X.vrSuaveCorta_(60000) === false, '15 · sin límite suave, nada cambia');
+  const { X: Y, R: RY } = caja(); RY('AGENTE_SUAVE_ = Date.now() - 9000'); ok(Y.vrSuaveCorta_(60000) === false, '15 · fuera de un turno de voz, nada cambia');
+}
+
+/* 16 · los encargos en voz, de la copia */
+{ const { X, R, cache } = caja(); const adm = { email: 'Juan@x' }; let n = 0; const armar = () => { n++; return 'ENCARGOS ' + n; };
+  ok(X.vrEncTexto_(adm, armar) === 'ENCARGOS 1' && X.vrEncTexto_(adm, armar) === 'ENCARGOS 2' && !Object.keys(cache).length, '16 · fuera de la voz: la hoja cada vez y sin copia');
+  voz(R); n = 0;
+  const a = X.vrEncTexto_(adm, armar), b = X.vrEncTexto_(adm, armar);
+  ok(a === 'ENCARGOS 1' && b === 'ENCARGOS 1' && n === 1 && X.AG_MS_.enc_copia === 1, '16 · en voz: la segunda vez sale de la copia (enc_copia)');
+  ok(X.vrEncTexto_({ email: 'otra@x' }, armar) === 'ENCARGOS 2', '16 · la copia es por persona');
+  X.vrEncOlvidar_(adm); ok(X.vrEncTexto_(adm, armar) === 'ENCARGOS 3', '16 · al crear un encargo se olvida y el próximo turno lee la hoja');
+  n = 0; X.CacheService.getScriptCache().remove(X.vrEncClave_(adm)); X.vrEncTexto_(adm, () => ''); ok(X.vrEncTexto_(adm, armar) === '' && n === 0, '16 · sin encargos («») también vale como copia');
+}
+
+/* 17 · recetas, una lectura por turno de voz · el borrador · el cableado */
+{ const { X, R } = caja(); let lecturas = 0, purgas = 0, escrituras = 0;
+  const filas = [['k1', 'a b', 'a b', '[]', '[]', 'Listo', '', '', new Date().toISOString(), '', 0, '', 'a b']];
+  X.RECETAS_HOJA_ = 'R'; X.RECETAS_CAB_ = ['clave', 'palabras', 'molde', 'vars', 'pasos', 'respuesta', 'esfera', 'subcategoria', 'creada', 'usada', 'usos', 'mia', 'pedido'];
+  X.hojaCrear_ = () => ({ getRange: (r, c, n) => ({ getValue: () => 'clave', getValues: () => { lecturas++; return filas.slice(0, n); }, setValues: () => { escrituras++; } }),
+    getLastRow: () => filas.length + 1, appendRow: () => { escrituras++; }, deleteRow: () => { purgas++; } });
+  const re = fs.readFileSync(path.join(DIR, 'recetas.js'), 'utf8'), i0 = re.indexOf('var REC_MEMO_'), i1 = re.indexOf('/* Las que no se usan en 30 días');
+  R(re.slice(i0, i1) + '\n' + re.slice(re.indexOf('function recGuardar_'), re.indexOf('/* ── Aprender')));
+  X.recFilas_(); X.recFilas_(); const fuera = lecturas;
+  voz(R); lecturas = 0; X.recFilas_(); X.recFilas_(); X.recFilas_();
+  ok(fuera === 2 && lecturas === 1, '17 · en voz, la hoja de recetas se lee una vez por turno (fuera de la voz, cada vez)');
+  X.recGuardar_({ clave: 'k2', vars: [], pasos: [] }); X.recFilas_();
+  ok(escrituras === 1 && lecturas === 2, '17 · después de guardar, la siguiente lectura es fresca');
+  ok(/if \(!recEnVoz_\(\)\) \{ try \{ recPurgar_\(\); \}/.test(re), '17 · en voz la purga espera a un turno que no sea de voz');
+  const ch = fs.readFileSync(path.join(DIR, 'chat.js'), 'utf8'), iB = ch.indexOf('function claudeBorradorResponder_('), iF = ch.indexOf('if (!tras && !b.espera && !claudeNivelPedido_(texto)', iB), iL = ch.indexOf('opFilas_(adm.email, 8)', iB);
+  ok(iF > iB && iF < iL, '17 · borrador: sin nada que ver con el borrador, sale antes de leer el chat');
+  const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), ca = fs.readFileSync(path.join(DIR, 'calle.js'), 'utf8');
+  const iVu = ag.indexOf('vrSuaveCorta_(Math.max(iaUltimaMs, 3000))'), iIa = ag.indexOf('j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600)');
+  ok(iVu > 0 && iVu < iIa && /vuelta > \(desde \|\| 0\) && typeof vrSuaveCorta_/.test(ag), '17 · el bucle mira el límite suave antes de otra vuelta (nunca antes de la primera)');
+  ok(/vrSuaveCorta_\(agHerrTarda_\(u\.name\), u\.name\)/.test(ag) && /vrVuelta_\(iaUltimaMs, j && j\.usage/.test(ag) && /vrVueltaHerr_\(u\.name/.test(ag), '17 · y antes de cada herramienta; cada vuelta y herramienta van a d.vd');
+  ok(/vrEncTexto_\(adm, armar\)/.test(ag) && /vrEncOlvidar_\(adm\)/.test(ag.slice(ag.indexOf('function encargoCrear_('))), '17 · enc sale de la copia y encargoCrear_ la olvida');
+  ok(/AGENTE_SUAVE_ = typeof vrSuave_ === 'function' \? vrSuave_\(b, t0\)/.test(ca) && /AGENTE_SUAVE_ = 0;/.test(ca) && /o\.vd = vrVueltasTexto_/.test(ca) && /o\.suave = 1/.test(ca), '17 · calle.js pone y quita el límite suave y voz_traza trae vd, suave y enc_copia');
 }
 process.exit(fallo);

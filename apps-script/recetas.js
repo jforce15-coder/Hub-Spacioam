@@ -83,12 +83,24 @@ function recDeictico_(texto) { return RECETAS_DEICTICO_.test(' ' + recNorm_(text
 /* ── La hoja ── */
 /* La hoja ya existía vacía, sin cabecera (así estaba el 3-nov): la primera receta caía en la fila 1 y recFilas_ (que lee
    desde la 2) nunca la veía. Si la fila 1 está vacía, se escribe la cabecera antes de usarla. */
+/* EN VOZ, UNA LECTURA POR TURNO (guardia 2-dic-2026, vozlocaltope.js parte 4): buscar, aprender, guardar y purgar leían la
+   hoja cada uno (prep «receta» y resto «receta» en voz_traza). En un turno de voz con plazo la hoja y sus filas se leen una
+   vez (REC_MEMO_) y se olvidan en cuanto algo escribe; la purga espera a un turno que no sea de voz. */
+var REC_MEMO_ = { sh: null, filas: null };
+function recEnVoz_() { return typeof vrTurnoVoz_ === 'function' && vrTurnoVoz_(); }
 function recHoja_() {
+  if (REC_MEMO_.sh && recEnVoz_()) return REC_MEMO_.sh;
   var sh = hojaCrear_(RECETAS_HOJA_, RECETAS_CAB_);
   if (!String(sh.getRange(1, 1).getValue() || '').trim()) { sh.getRange(1, 1, 1, RECETAS_CAB_.length).setValues([RECETAS_CAB_]); try { sh.setFrozenRows(1); } catch (e) {} }
+  if (recEnVoz_()) REC_MEMO_.sh = sh;
   return sh;
 }
 function recFilas_() {
+  if (REC_MEMO_.filas && recEnVoz_()) return REC_MEMO_.filas;
+  var f = recFilasLeer_(); if (recEnVoz_()) REC_MEMO_.filas = f;
+  return f;
+}
+function recFilasLeer_() {
   var sh = recHoja_(), n = sh.getLastRow(); if (n < 2) return [];
   return sh.getRange(2, 1, n - 1, RECETAS_CAB_.length).getValues().map(function (v, i) {
     var o = { fila: i + 2 }; RECETAS_CAB_.forEach(function (k, j) { o[k] = v[j] instanceof Date ? v[j].toISOString() : v[j]; });
@@ -101,7 +113,7 @@ function recVieja_(r, ahora) {
   var t = Math.max(new Date(r.usada).getTime() || 0, new Date(r.creada).getTime() || 0);
   return ahora - t > RECETAS_DIAS_ * 86400000;
 }
-function recBorrarFila_(sh, fila) { if (sh.deleteRow) sh.deleteRow(fila); else sh.getRange(fila, 1, 1, RECETAS_CAB_.length).setValues([RECETAS_CAB_.map(function () { return ''; })]); }
+function recBorrarFila_(sh, fila) { REC_MEMO_.filas = null; if (sh.deleteRow) sh.deleteRow(fila); else sh.getRange(fila, 1, 1, RECETAS_CAB_.length).setValues([RECETAS_CAB_.map(function () { return ''; })]); }
 /* Las que no se usan en 30 días se van (las de Juan se quedan). De abajo hacia arriba para no mover las filas. */
 function recPurgar_() {
   var sh = recHoja_(), ahora = Date.now(), viejas = recFilas_().filter(function (r) { return recVieja_(r, ahora); });
@@ -117,6 +129,7 @@ function recGuardar_(o) {
   var sh = recHoja_(), ya = recFilas_().filter(function (x) { return x.clave === o.clave; })[0];
   var fila = RECETAS_CAB_.map(function (k) { var v = o[k]; return k === 'vars' || k === 'pasos' ? JSON.stringify(v || []) : k === 'mia' ? (v ? 'si' : '') : v == null ? '' : v; });
   if (ya) sh.getRange(ya.fila, 1, 1, RECETAS_CAB_.length).setValues([fila]); else sh.appendRow(fila);
+  REC_MEMO_.filas = null;
 }
 
 /* ── Aprender: después de un turno que terminó bien ──
@@ -166,7 +179,7 @@ function recetaAprender_(adm, texto, ctx, res) {
   var o = { clave: clave, palabras: gist.map(function (p) { return p.n; }).join(' '), molde: molde.join(' '), vars: vars, pasos: pasos, respuesta: resp.slice(0, 1500),
     esfera: res.esfera || '', subcategoria: res.subcategoria || '', creada: ahora, usada: ya ? ya.usada : '', usos: ya ? ya.usos : 0, mia: !!nom || !!(ya && ya.mia), pedido: dice.slice(0, 200) };
   recGuardar_(o);   // la misma clave se reemplaza: una receta por pedido
-  try { recPurgar_(); } catch (e) {}
+  if (!recEnVoz_()) { try { recPurgar_(); } catch (e) {} }   // en voz, la purga espera a otro turno (REC_MEMO_)
   return o;
 }
 /* Aplica f a cada texto dentro de un objeto de datos (los pasos), en su lugar. */

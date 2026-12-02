@@ -286,6 +286,12 @@
     ".san-scope .san-ov-st{font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#F5F1EC;text-shadow:0 1px 6px rgba(40,30,25,.35)}",
     ".san-scope .san-ov-cap{font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#FFFDFB;text-align:center;min-height:44px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-shadow:0 1px 8px rgba(40,30,25,.45);text-wrap:balance;transition:opacity .9s cubic-bezier(.45,0,.55,1),scale 1.1s cubic-bezier(.22,.61,.36,1)}",
     ".san-scope .san-ov-cap.in{opacity:0;scale:.97;transition:none}",
+    /* El karaoke B (Juan, 2-dic-2026): la caja de vidrio con dos renglones; la palabra que suena en coral. */
+    ".san-scope .san-ov-cap.kar{display:block;-webkit-line-clamp:unset;line-clamp:unset;text-align:left;font:500 21px/1.38 'Cormorant Garamond',Georgia,serif;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:none;box-sizing:border-box;width:min(92vw,420px);margin-left:auto;margin-right:auto}",
+    ".san-scope .san-ov-cap.kar .ka{opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".san-scope .san-ov-cap.kar .kn{white-space:nowrap;overflow:hidden}",
+    ".san-scope .san-ov-cap.kar .kf{opacity:.45}",
+    ".san-scope .san-ov-cap.kar .kw{background:rgba(236,122,102,.85);border-radius:7px;padding:0 4px;margin:0 -2px}",
     ".san-scope .san-ov-btns{display:flex;gap:22px}.san-scope .san-ob[hidden]{display:none}",
     /* «Pregúntale a Alma» (antes «Chat», Juan 21-nov-2026): en dos líneas para no chocar con «Iniciar llamada». */
     ".san-scope .san-ob[data-a=\"chat\"] span{white-space:normal;width:84px;text-align:center;line-height:1.3}",
@@ -2586,6 +2592,58 @@
     if (CAP.q.length) CAP.t = setTimeout(capSig, Math.max(1700, x.length * 66));
   }
   function capQuitar() { clearTimeout(CAP.t); CAP.q = []; }
+  /* El karaoke B (Juan, 2-dic-2026, eligió B: «a veces el texto aparece muy prematuro… a veces es muy largo o no cabe…
+     como karaoke me gustaría que estuvieran haciendo highlights los textos que se van diciendo»). Con la app de iPhone y
+     ElevenLabs, lo que Alma dice llega palabra por palabra con su momento (ms desde 1970, el reloj del teléfono; alma-app
+     VozNativa.karaokeTrozo). Se ven dos renglones de hasta 30 letras: el de antes tenue y en el de ahora lo dicho, la
+     palabra que suena en coral y lo que falta tenue. Nada antes de que suene; se va 1,6 s después de la última palabra.
+     La misma regla de los renglones que la app (alma-app Alma/KaraokeReglas.swift). */
+  var KAR = { p: [], raf: 0, k: "" }, KAR_MAX = 30, KAR_QUEDA = 1600, KAR_COLA = 250;
+  function karRenglones(ps) {
+    var out = [], cur = [], largo = 0;
+    ps.forEach(function (p, i) {
+      var n = Array.from(p.t).length;
+      if (cur.length && largo + 1 + n > KAR_MAX) { out.push(cur); cur = []; largo = 0; }
+      cur.push(i); largo += (largo ? 1 : 0) + n;
+      if (/[.?!…]$/.test(p.t) && largo >= 12) { out.push(cur); cur = []; largo = 0; }
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  function karVista(ps, t) {
+    if (!ps.length || t > ps[ps.length - 1].b + KAR_QUEDA) return null;
+    var k = -1; for (var i = 0; i < ps.length; i++) if (ps[i].a <= t) k = i;
+    if (k < 0) return null;
+    var rs = karRenglones(ps), li = -1; rs.forEach(function (r, j) { if (r.indexOf(k) >= 0) li = j; });
+    if (li < 0) return null;
+    var txt = function (ix) { return ix.map(function (x) { return ps[x].t; }).join(" "); };
+    var r = rs[li], suena = t <= ps[k].b + KAR_COLA;
+    var dicho = txt(r.filter(function (x) { return x < k || (!suena && x === k); })), falta = txt(r.filter(function (x) { return x > k; }));
+    return { antes: li > 0 ? txt(rs[li - 1]) : "", dicho: dicho && (suena || falta) ? dicho + " " : dicho, ahora: suena ? ps[k].t : "", falta: falta ? " " + falta : "" };
+  }
+  function karSalir() { if (E.cap && E.cap.classList.contains("kar")) { E.cap.classList.remove("kar"); E.cap.textContent = ""; E.cap.setAttribute("aria-live", "polite"); } KAR.k = ""; }
+  function karPaso() {
+    KAR.raf = 0;
+    if ((!AL.on && !AL.min) || !E.cap) { KAR.p = []; karSalir(); return; }
+    var ahora = Date.now(), v = karVista(KAR.p, ahora);
+    if (v) {
+      var key = v.antes + "|" + v.dicho + "|" + v.ahora + "|" + v.falta;
+      if (key !== KAR.k) {
+        KAR.k = key; E.cap.classList.add("kar"); E.cap.setAttribute("aria-live", "off"); E.cap.textContent = "";
+        if (v.antes) { var a = d.createElement("div"); a.className = "ka"; a.textContent = v.antes; E.cap.appendChild(a); }
+        var n = d.createElement("div"); n.className = "kn"; n.appendChild(d.createTextNode(v.dicho));
+        if (v.ahora) { var s = d.createElement("span"); s.className = "kw"; s.textContent = v.ahora; n.appendChild(s); }
+        if (v.falta) { var f = d.createElement("span"); f.className = "kf"; f.textContent = v.falta; n.appendChild(f); }
+        E.cap.appendChild(n);
+      }
+    } else if (KAR.k) karSalir();
+    if (KAR.p.length && ahora <= KAR.p[KAR.p.length - 1].b + KAR_QUEDA) KAR.raf = requestAnimationFrame(karPaso);
+  }
+  function karaoke(e) {
+    KAR.p = ((e && e.palabras) || []).filter(function (p) { return p && typeof p.t === "string" && isFinite(p.a) && isFinite(p.b); }).slice(0, 400);
+    if (KAR.p.length) { clearTimeout(CAP.t); CAP.q = []; } else karSalir();
+    KAR.k = ""; if (!KAR.raf) KAR.raf = requestAnimationFrame(karPaso);
+  }
   function caption(t) { t = String(t).replace(/\[[^\]\n]{1,40}\]/g, "").replace(/\s{2,}/g, " ").trim(); if (!t) return; CAP.q = capTrozos(t); capSig(); }
   /* Un mensaje al hilo del chat (estilo A, SAChat.pintor). Sin las piezas, una línea de texto simple. */
   function addMsg(t, who) {
@@ -2622,10 +2680,12 @@
     var tok = AL.sesTok = (AL.sesN = (AL.sesN || 0) + 1), viva = function () { return AL.sesTok === tok; };
     var h = {
       status: function (x) { if (AL.on || AL.min) status(x); if (AL.min && !AL.on && x === "Te escucho" && !almaSesion.dicho) { almaSesion.dicho = 1; phMini("Alma te escucha"); } },
-      message: function (src, x) { if (!x || (!AL.on && !AL.min)) return;
+      /* op.sinSub: el texto va al chat pero no a los subtítulos (con el karaoke sale a tiempo con la voz). */
+      message: function (src, x, op) { if (!x || (!AL.on && !AL.min)) return;
         if (src !== "ai" && /^[\s.…]*$/.test(x)) return;   // «…»: la señal de silencio del agente, no algo que dijo la persona
         if (src !== "ai") chatQuieto();
-        if (src === "ai") { x = String(x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if (!x) return; if (!AL.chat) caption(x); addMsg(x, "a"); } else addMsg(x, "u"); },
+        if (src === "ai") { x = String(x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if (!x) return; if (!AL.chat && !(op && op.sinSub)) caption(x); addMsg(x, "a"); } else addMsg(x, "u"); },
+      karaoke: function (e) { if (AL.on || AL.min) karaoke(e); },
       ended: function () { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; return; } if (AL.on || AL.min) almaEnd(true); },
       error: function (m) { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; return; } status("No pude conectar con Alma"); capQuitar(); E.cap.textContent = m || ""; if (AL.min && !AL.on) phMini(m || "No pude conectar con Alma"); setTimeout(function () { if (AL.on || AL.min) almaEnd(true); }, 2600); }
     };

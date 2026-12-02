@@ -210,9 +210,15 @@
     if (window.ALMA_KINDLE) return window.ALMA_KINDLE(accion, extra || {});   // para probar la página con datos de ejemplo
     var ses = window.SASesion && SASesion.leer && SASesion.leer();
     if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
-    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
-      .then(function (r) { return r.json(); })
-      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+    /* Nunca se queda colgada (2-dic-2026: «Aprobando…» sin fin aunque el Hub sí aprobó): a los 40 s deja de esperar y lo dice. */
+    var corte = window.AbortController ? new AbortController() : null, reloj = corte ? setTimeout(function () { corte.abort(); }, 40000) : 0;
+    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", signal: corte ? corte.signal : undefined, body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
+      .then(function (r) { clearTimeout(reloj); return r.json(); })
+      .catch(function (e) {
+        clearTimeout(reloj);
+        if (e && e.name === "AbortError") return { ok: false, tarde: true, error: "El Hub tardó en contestar. Puede que sí lo haya hecho: mira la lista de abajo antes de intentar de nuevo." };
+        return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." };
+      });
   }
   function estado(t, cl) { var e = $("estado"); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
   function dia(t) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(t || "")); return m ? Number(m[3]) + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][Number(m[2]) - 1] : ""; }
@@ -246,7 +252,7 @@
     var b = $("k-aprobar"), nomK = $("k-nombre").value.trim(); b.disabled = true; estado("Aprobando…");
     pedir("kindleAprobar", { codigo: consultado.codigo, nombre: nomK, otro_navegador: !!(consultado.otro && $("k-otro-si").checked) }).then(function (r) {
       b.disabled = false;
-      if (!r || !r.ok) { if (r && r.consultar) reiniciar(); estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      if (!r || !r.ok) { if (r && r.consultar) reiniciar(); estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); if (r && r.tarde) { cargar(); kpCargar(); } return; }
       estado(r.tablero ? "Listo: «" + nombreDe(r.dispositivo, nomK) + "» recibe su llave en unos segundos y abre el tablero." : "Listo: «" + nombreDe(r.dispositivo, nomK) + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
       $("forma").reset(); reiniciar(); cargar();
     });
@@ -357,7 +363,7 @@
     var b = $("kp-aprobar"), nomP = $("kp-nombre").value.trim(); b.disabled = true; kpEstado("Aprobando…");
     pedir("kindlePantallaAprobar", { codigo: kpConsultado.codigo, nombre: nomP, perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;
-      if (!r || !r.ok) { if (r && r.consultar) kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      if (!r || !r.ok) { if (r && r.consultar) kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); if (r && r.tarde) { kpCargar(); cargar(); } return; }
       kpEstado(r.tablero === false ? "Listo: «" + nombreDe(r.dispositivo, nomP) + "» ya puede leer. En el Kindle toca «Ya lo aprobé»." : "Listo: «" + nombreDe(r.pantalla, nomP) + "» recibe su llave en unos segundos y abre el tablero.", "bien");
       $("kp-codigo").value = ""; $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpOlvidar(); kpCargar();
     });

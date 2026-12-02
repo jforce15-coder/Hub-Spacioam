@@ -57,6 +57,10 @@ jobs:
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs
 
+      - name: El karaoke de la llamada - nada antes de que suene, dos renglones que caben y la palabra que suena aparte
+        # 2-dic-2026 (Juan eligió B): el texto salía antes de que Alma lo dijera y a veces no cabía.
+        run: node .github/karaoke.js
+
       - name: El título y el cuerpo del PR no nombran identificadores de modelo
         run: CUERPO="$CUERPO" TITULO="$TITULO" node .github/correcciones.js --pr
 

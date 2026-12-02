@@ -36,6 +36,12 @@ var SG_SALUDOS_ = [
   ['jugueton', 'Hola, {n}. Lista para la aventura.']
 ];
 var SG_AVISO_ = 'Perdón, {n}, la llamada no se conectó bien y no te escucho. Cuelga y vuelve a llamarme, por favor.';
+/* Sigo conectando (guardia 2-dic-2026, pedido pc1796204803789): la ficha tardó 16 s, sonó el saludo y luego silencio; Juan
+   colgó a los 5 s. Si la ficha pasa de 4 s, la app dice esta frase con la voz de Alma para que no cuelgue
+   (alma-app, InicioVoz.sigoConectando). No cuenta para la versión: agregarla no regraba los 51 de antes, solo se graba
+   ella (para cambiar el texto, cámbiale también el id). Solo la recibe la app que la pide (body.conecta): una app de
+   antes no la conoce y podría sonarla como saludo. */
+var SG_CONECTA_ = { id: 'conecta', texto: 'Sigo conectando, {n}. Dame un segundito.' };
 /* Cómo suena cada tono (voice_settings de ElevenLabs). Voz nivelada (Juan, 27-nov-2026, «A»; la misma regla v_etiquetas de
    playbooks/alma.json): alegre y cálida, como con un amigo, pero pareja, sin picos ni gritos. Ningún tono baja de
    stability SG_ESTABLE_MIN_ ni sube de style SG_ESTILO_MAX_, y un saludo lleva como mucho una exclamación, al saludar
@@ -52,9 +58,10 @@ var SG_TONOS_ = {
 var SG_POR_VUELTA_ = 12, SG_TIEMPO_MS_ = 60000;
 
 function sgNombre_(t, nom) { return nom ? t.replace(/\{n\}/g, nom) : t.replace(/,? ?\{n\}/g, '').replace(/^¡?\s*!/, '¡Hola!').replace(/\s+([,.?!])/g, '$1'); }
-/* La lista para un nombre: [{ id, tono, texto }], el aviso primero. */
-function sgLista_(nom) {
+/* La lista para un nombre: [{ id, tono, texto }], el aviso primero; con conecta, Sigo conectando después del aviso. */
+function sgLista_(nom, conecta) {
   var l = [{ id: 'aviso', tono: 'aviso', texto: sgNombre_(SG_AVISO_, nom) }];
+  if (conecta) l.push({ id: SG_CONECTA_.id, tono: 'aviso', texto: sgNombre_(SG_CONECTA_.texto, nom) });
   SG_SALUDOS_.forEach(function (s, i) { l.push({ id: 's' + (i < 9 ? '0' : '') + (i + 1), tono: s[0], texto: sgNombre_(s[1], nom) }); });
   return l;
 }
@@ -92,7 +99,8 @@ function saludosGrabadosApi_(ses, body) {
   if (!ses) return { ok: false, error: VOZ_SIN_SESION_ };
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   if (!PropertiesService.getScriptProperties().getProperty('ELEVENLABS_KEY')) return { ok: false, error: 'falta ELEVENLABS_KEY' };
-  var nom = String(adm.nombre || '').trim().split(/\s+/)[0], version = sgVersion_(nom), lista = sgLista_(nom);
+  var nom = String(adm.nombre || '').trim().split(/\s+/)[0], version = sgVersion_(nom), lista = sgLista_(nom, true);
+  var pideConecta = !!(body && (body.conecta === true || body.conecta === 1 || body.conecta === '1'));
   var soltar = candadoTomar_(20000); if (!soltar) return { ok: false, error: 'ocupado' };
   var datos = {}, arch;
   try {
@@ -108,7 +116,7 @@ function saludosGrabadosApi_(ses, body) {
     if (hechos) arch.setContent(JSON.stringify(datos));
   } finally { soltar(); }
   var tiene = body && body.version === version && Array.isArray(body.tiene) ? body.tiene.map(String) : [];
-  var clips = lista.filter(function (s) { return datos.clips[s.id] && tiene.indexOf(s.id) < 0; })
+  var clips = lista.filter(function (s) { return datos.clips[s.id] && tiene.indexOf(s.id) < 0 && (pideConecta || s.id !== SG_CONECTA_.id); })
     .map(function (s) { return { id: s.id, tono: s.tono, texto: s.texto, mp3: datos.clips[s.id] }; });
   return { ok: true, version: version, total: lista.length, completo: lista.every(function (s) { return !!datos.clips[s.id]; }), clips: clips };
 }
@@ -122,7 +130,7 @@ function sgEstado_() {
   while (it.hasNext()) {
     var f = it.next(), d = {};
     try { d = JSON.parse(f.getBlob().getDataAsString() || '{}'); } catch (e) {}
-    var nom = d.nombre, total = sgLista_(nom || 'x').length, n = Object.keys(d.clips || {}).length;
+    var nom = d.nombre, total = sgLista_(nom || 'x', true).length, n = Object.keys(d.clips || {}).length;
     out.push({ archivo: f.getName(), version: d.version || '', clips: n, total: total, actualizado: f.getLastUpdated(),
       al_dia: nom === undefined ? null : d.version === sgVersion_(nom) && n === total });
   }

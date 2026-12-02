@@ -9,6 +9,8 @@
       y contesta con su ficha. Cada paso queda medido en _pasos (quien, huesped, jornada, encargo, total).
    4. Una llamada que hace Alma (saliente) no tiene tope: su encargo se lee aunque todo sea lento; _pasos no viaja a
       ElevenLabs y vozApi_ lo guarda en la traza.
+   5. Guardia 2-dic-2026: la ficha que pide la app (vozWebInicio_) también deja su línea en voz_traza (ficha_app) con cada
+      paso, los de adentro del inicio como i_…; la pedida de antemano solo si fue lenta (más de 4 s).
    node .github/voz-inicio-tope.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -85,5 +87,21 @@ function caja(o) {
   ok(cuenta.huesped === 1 && cuenta.encargo === 1 && /ENC preguntar X/.test(out.dynamic_variables.quien_llama) && !out._pasos.tope, 'saliente: sin tope, lee la reserva y el encargo');
   ok(/vozInicio_\(\{ caller_id: tel, saliente: true \}\); delete ini\._tipo; delete ini\._pasos;/.test(fuente), 'saliente: _pasos no viaja a ElevenLabs');
   ok(/out = vozInicio_\(body\); VOZ_MS_ = out\._pasos[\s\S]{0,300}delete out\._pasos; return json_\(out\)/.test(fuente), 'vozApi_ guarda los pasos en la traza y no los manda a ElevenLabs');
+}
+/* 5. La ficha de la app en voz_traza */
+{
+  const { ctx } = caja(); const guardado = {};
+  ctx.CacheService = { getScriptCache: () => ({ get: k => guardado[k] || null, put: (k, v) => { guardado[k] = v; }, remove() {} }) };
+  const m = ctx.vozWebPasos_({ admin: 5, inicio: 9100 }, { t0: 1, quien: 30, jornada: 9000, tope: 'memoria', total: 9050 });
+  ok(m.i_quien === 30 && m.i_jornada === 9000 && m.i_tope === 'memoria' && m.i_t0 === undefined && m.admin === 5, 'ficha: los pasos de adentro del inicio entran como i_… (sin t0)');
+  m.total = 16000;
+  ctx.vozWebTraza_(m, false, true, '50277778888', 'juan');
+  const t = JSON.parse(guardado.voz_traza || '[]')[0] || {};
+  ok(t.h === 'ficha_app' && t.d && t.d.i_jornada === 9000 && t.d.total === 16000 && t.ms >= 15900 && t.tipo === 'juan' && t.tel === '8888' && /tope memoria/.test(t.err), 'ficha: la de la app queda en voz_traza con cada paso, el total y el tope');
+  ctx.vozWebTraza_({ total: 900 }, true, true, '50277778888', 'juan');
+  ok(JSON.parse(guardado.voz_traza).length === 1, 'ficha: la pedida de antemano y rápida no llena la traza');
+  ctx.vozWebTraza_({ total: 7000 }, true, true, '50277778888', 'juan');
+  ok(JSON.parse(guardado.voz_traza)[0].h === 'ficha_app_antes', 'ficha: la pedida de antemano y lenta sí entra (ficha_app_antes)');
+  ok(/marca\('inicio'\); vozWebPasos_\(marcas, ini\._pasos\);/.test(fuente) && /vozWebTraza_\(marcas, ligero, app, tel, ini\._tipo\);/.test(fuente), 'ficha: vozWebInicio_ guarda los pasos del inicio y la traza');
 }
 process.exit(fallo);

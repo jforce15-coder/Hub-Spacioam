@@ -149,10 +149,20 @@ function vivoUltimaAlma_(adm, filas) {
 function vivoSiBorrador_(adm, texto, filas) {
   var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || '');
   if (!envioEsSi_(p)) return null;
-  var B = vivoBorradores_(adm); if (B.length !== 1) return null;
+  var B = vivoBorradores_(adm); if (!B.length) return null;
   var u = vivoUltimaAlma_(adm, filas);
   if (!u || Date.now() - u.ts > VIVO_PREGUNTA_MIN_ * 60000 || !VIVO_ALMA_PIDE_SI_RE_.test(u.texto)) return null;
-  return B[0];
+  return B.length === 1 ? B[0] : vivoBorradorNombrado_(B, u.texto);
+}
+/* Con varios borradores esperando, el sí es para el que nombró la pregunta de Alma («Listo para Yinghao, 1808. ¿Lo
+   envío?»). 2-dic-2026: un borrador viejo para el equipo (de hacía 11 min) quedaba esperando y el «Si» de Juan al del huésped
+   iba al modelo, que no envió (voz_traza: herr 0) y luego a segundo plano: 3 min para un mensaje. Si la pregunta nombra a
+   más de uno, o a ninguno, el modelo pregunta cuál. */
+function vivoBorradorNombrado_(B, pregunta) {
+  var por = function (f) { return (B || []).filter(function (b) { var pal = vivoPalabras_(f(b)); return pal.length && vivoCoincide_(pal, pregunta); }); };
+  var m = por(function (b) { return b.para; });   // primero por la persona; si no alcanza, también por el apartamento
+  if (m.length !== 1) m = por(function (b) { return b.para + ' ' + b.propiedad; });
+  return m.length === 1 ? m[0] : null;
 }
 /* El sí: sale ESE borrador con la herramienta de siempre (y su guardia), sin el modelo. → { hablar, texto, hechas, por } */
 function vivoSi_(adm, texto, canal, filas) {

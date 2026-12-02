@@ -173,6 +173,9 @@
   var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
   var $ = function (id) { return document.getElementById(id); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  /* El nombre que devolvió el Hub o, si la respuesta no lo trae (#1165: «Cannot read properties of undefined (reading
+     'nombre')» con una respuesta sin dispositivo ni pantalla), el que se escribió; nunca se cae la página. */
+  function nombreDe(x, escrito) { return (x && x.nombre) || escrito || "el Kindle"; }
   function pedir(accion, extra) {
     if (window.ALMA_KINDLE) return window.ALMA_KINDLE(accion, extra || {});   // para probar la página con datos de ejemplo
     var ses = window.SASesion && SASesion.leer && SASesion.leer();
@@ -210,11 +213,11 @@
   }
   function aprobar() {
     if (consultado.otro && !$("k-otro-si").checked) { estado("Lo pidió otro navegador: marca que fuiste tú para aprobarlo.", "mal"); return; }
-    var b = $("k-aprobar"); b.disabled = true; estado("Aprobando…");
-    pedir("kindleAprobar", { codigo: consultado.codigo, nombre: $("k-nombre").value.trim(), otro_navegador: !!(consultado.otro && $("k-otro-si").checked) }).then(function (r) {
+    var b = $("k-aprobar"), nomK = $("k-nombre").value.trim(); b.disabled = true; estado("Aprobando…");
+    pedir("kindleAprobar", { codigo: consultado.codigo, nombre: nomK, otro_navegador: !!(consultado.otro && $("k-otro-si").checked) }).then(function (r) {
       b.disabled = false;
       if (!r || !r.ok) { if (r && r.consultar) reiniciar(); estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
-      estado("Listo: «" + r.dispositivo.nombre + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
+      estado("Listo: «" + nombreDe(r.dispositivo, nomK) + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
       $("forma").reset(); reiniciar(); cargar();
     });
   }
@@ -233,7 +236,7 @@
         pedir("kindlePantallas", { id: d.id, pantallas: sel }).then(function (r) {
           botones.forEach(function (x) { x.disabled = false; });
           if (!r || !r.ok) { avisoEn(f, (r && r.error) || "No se pudo. Intenta de nuevo."); return; }
-          var ya = r.dispositivo.pantallas || sel;
+          var ya = (r.dispositivo && r.dispositivo.pantallas) || sel;
           PANTALLAS.forEach(function (x, i) { botones[i].setAttribute("aria-pressed", ya.indexOf(x[0]) >= 0 ? "true" : "false"); });
         });
       };
@@ -321,22 +324,22 @@
     ev.preventDefault();
     if (!kpConsultado || kpConsultado.codigo !== kpCodigo()) { kpConsultar(); return; }
     if (kpFaltaNombre()) return;
-    var b = $("kp-aprobar"); b.disabled = true; kpEstado("Aprobando…");
-    pedir("kindlePantallaAprobar", { codigo: kpConsultado.codigo, nombre: $("kp-nombre").value.trim(), perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
+    var b = $("kp-aprobar"), nomP = $("kp-nombre").value.trim(); b.disabled = true; kpEstado("Aprobando…");
+    pedir("kindlePantallaAprobar", { codigo: kpConsultado.codigo, nombre: nomP, perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;
       if (!r || !r.ok) { if (r && r.consultar) kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
-      kpEstado("Listo: «" + r.pantalla.nombre + "» recibe su llave en unos segundos y abre el tablero.", "bien");
+      kpEstado("Listo: «" + nombreDe(r.pantalla, nomP) + "» recibe su llave en unos segundos y abre el tablero.", "bien");
       $("kp-codigo").value = ""; $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpOlvidar(); kpCargar();
     });
   };
   $("kp-crear").onclick = function () {
     if (kpFaltaNombre()) return;
-    var b = $("kp-crear"); b.disabled = true; kpEstado("Creando…");
-    pedir("kindlePantallaCrear", { nombre: $("kp-nombre").value.trim(), perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
+    var b = $("kp-crear"), nomC = $("kp-nombre").value.trim(); b.disabled = true; kpEstado("Creando…");
+    pedir("kindlePantallaCrear", { nombre: nomC, perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;
-      if (!r || !r.ok) { kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      if (!r || !r.ok || !r.llave) { kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }   // sin llave no hay nada que copiar
       $("kp-llave-texto").textContent = r.llave; $("kp-llave").hidden = false;
-      kpEstado("Listo: «" + r.pantalla.nombre + "». Copia la llave ahora.", "bien"); $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpCargar();
+      kpEstado("Listo: «" + nombreDe(r.pantalla, nomC) + "». Copia la llave ahora.", "bien"); $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpCargar();
     });
   };
   /* pantalla.conf listo para copiar al Kindle: la llave no pasa por el chat ni hay que editar texto en el iPad.

@@ -720,6 +720,12 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Idioma de la respuesta al huésped, el de lo que escribió (palabras o sus letras) y no el de la reserva; la contención sale en ese idioma (dobles)
+        # 2-dic-2026: «buenos días, toda vía no va agua caliente» recibió la contención en inglés (la reserva decía zh).
+        run: node .github/idioma-huesped.js apps-script
+      - name: Esferas del reporte de consumo de IA, Huéspedes va en Propósito y la esfera de una subcategoría la dice el mapa del chat (dobles)
+        # 1-dic-2026 (#1164): «Huéspedes no debe de ir en relaciones, va en propósito pues está dentro del proyecto de Spacio AM».
+        run: node .github/uso-esferas.js apps-script
       - name: Alma manda un archivo del chat, solo de sus carpetas, primero el borrador con archivo y pie, sale con el sí de un mensaje nuevo y fuera de las 24 h lo dice (dobles)
         # 26-nov-2026 («B»): Juan quería mandarle a un propietario una presentación en PDF y Alma no podía mandar archivos.
         run: node .github/alma-archivos.js apps-script

@@ -74,7 +74,7 @@ function caja() {
   ok(/frenoC = envioFrenoPregunta_\(\)/.test(tramo("case 'encargar_conversacion':", "case 'cerrar_encargo':")), 'encargo: una pregunta no lo lanza');
   ok(/frenoR = envioFreno_\(adm\)/.test(tramo("case 'responder_correo':", "case 'enviar_correo':")), 'correo: sin su sí, borrador');
   ok(/frenoM = envioFrenoPregunta_\(\)/.test(tramo("case 'enviar_correo':", "case 'guardar_familia':")), 'correo nuevo: una pregunta no lo manda');
-  ok(/ENVIO_TURNO_ = texto;[\s\S]{0,400}opAgente_\(adm, pedido[\s\S]{0,300}finally \{ ENVIO_TURNO_ = ''; \}/.test(cod), 'opProcesar_: la guardia ve las palabras de Juan, sin notas');
+  ok(/ENVIO_TURNO_ = texto;[\s\S]{0,700}opAgente_\(adm, pedido[\s\S]{0,300}finally \{ ENVIO_TURNO_ = '';/.test(cod), 'opProcesar_: la guardia ve las palabras de Juan, sin notas');
 }
 /* ── 4. La llamada de ElevenLabs ── */
 {
@@ -293,5 +293,51 @@ function caja() {
   ok(/vozMarcar_\(convEL\)[\s\S]{0,200}vozAlColgarDesdeApi_\(convEL\)/.test(pc) && !/vozAlColgarProcesar_\(convEL, d\.transcript/.test(pc), 'el fin de llamada procesa los envíos que esperaban, una sola vez, sin creerle a la transcripción del aviso');
   const pr = (/\nfunction vozAlColgarProcesar_\(conv, tr\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
   ok(/if \(!r\.juez\.ok\) \{ vozEnvioSinSi_/.test(pr) && /vozEnvioRepetido_\(x\.tel, x\.pedido, true\)/.test(pr) && /vozSecEncolar_\(x\.tel, VOZ_ENVIO_PREFIJO_ \+ x\.pedido, false, true\)/.test(pr), 'al colgar: sin sí queda borrador; con sí sale por la cola de envíos con el freno de duplicados');
+}
+/* ── 7. La orden de Juan basta (2-dic-2026, Brunelo 1808: «necesito que le respondas…», «¿Qué le digo?», el texto,
+   «Exacto», «Si», «Si»: el mensaje salió 7 min después) ── */
+{
+  const juan = { email: 'juan@x.test', principal: true }, MIN = 60000, hace = m => new Date(Date.now() - m * MIN).toISOString();
+  const c = caja();
+  ['Exacto', 'exactamente', 'Así es', 'Eso es', 'Ándale', 'Afirmativo', 'Si', 'si', 'Sí.', 'dale sí', 'Si, por favor'].forEach(t => ok(c.envioEsSi_(t), 'es un sí: «' + t + '»'));
+  ['Exacto, pero cámbiale el saludo', 'Eso es todo lo que no quiero', 'Así es como no'].forEach(t => ok(!c.envioTurnoConfirma_(t).ok, 'un «exacto, pero…» no confirma: «' + t + '»'));
+  /* La orden con el texto: envío directo, también con «necesito que le respondas…» (el mismo juez que el freno). */
+  c.AGENTE_CANAL_ = 'calle';
+  [['Mira, dile que el calentador está debajo del lavamanos y que solo presione el botón de On', true],
+    ['Envía al huésped de Brunelo 1808: el calentador está debajo del lavamanos', true],
+    ['Necesito que le respondas al huésped del 1808 que el calentador está debajo del lavamanos', true],
+    ['Necesito que le respondas al huésped del 1808, pero muéstramelo antes', false], ['¿Le respondiste al huésped del 1808?', false]
+  ].forEach(([t, d]) => { c.ENVIO_TURNO_ = t; ok(c.envioDirecto_(juan) === d, (d ? 'directo' : 'no directo') + ': «' + t + '»'); });
+  c.ENVIO_TURNO_ = 'Necesito que le respondas al huésped del 1808 que el agua ya está\n(Nota de la app: Modo conferencia: Juan está en una reunión; contesta solo lo que te piden, corto.)';
+  ok(c.envioDirecto_(juan), 'la nota de la app no le quita la orden');
+  c.ENVIO_TURNO_ = '';
+  /* «¿Qué le digo?»: la respuesta de Juan completa su orden de antes. */
+  const ORDEN = 'Alma, necesito que le respondas al huésped del 18 08 de Brunello necesito que le digas que el agua caliente\n(Nota de la app: Modo conferencia: Juan está en una reunión.)';
+  const filas = [{ de: 'yo', ts: hace(2), texto: ORDEN }, { de: 'alma', ts: hace(1), texto: '¿Qué le digo del agua caliente?' }];
+  const TXT = 'El calentador está debajo del lavamanos o en el área de lavandería; solo tiene que presionar el botón de On';
+  ok(/^Alma, necesito que le respondas/.test(c.envioOrdenAntes_(filas, TXT)) && !/Nota de la app/.test(c.envioOrdenAntes_(filas, TXT)), 'contesta «¿Qué le digo…?»: su orden de antes sigue viva (sin la nota de la app)');
+  ok(c.envioOrdenAntes_(filas, '¿Y qué le dirías tú?') === '' && c.envioOrdenAntes_(filas, 'No, mejor espera') === '', 'una pregunta o un «no» no completan la orden');
+  ok(c.envioOrdenAntes_([{ de: 'yo', ts: hace(2), texto: '¿Qué pasó con el huésped del 1808?' }, filas[1]], TXT) === '', 'si lo de antes no era una orden, nada');
+  ok(c.envioOrdenAntes_([filas[0], { de: 'alma', ts: hace(20), texto: '¿Qué le digo?' }], TXT) === '', 'una pregunta de Alma de hace 20 min ya no cuenta');
+  ok(c.envioOrdenAntes_([filas[0], { de: 'alma', ts: hace(1), texto: 'Listo, quedó anotado.' }], TXT) === '', 'si Alma no pidió el texto, nada');
+  ok(c.envioOrdenAntes_([{ de: 'yo', ts: hace(2), texto: 'Escríbele a Flor' }, { de: 'alma', ts: hace(1), texto: '¿Qué quieres que le diga a Flor?\n\n[[conversar]]' }], 'Que mañana llego tarde') === 'Escríbele a Flor', '«¿Qué quieres que le diga…?» también');
+  c.ENVIO_TURNO_ = TXT; c.ENVIO_ORDEN_ANTES_ = c.envioOrdenAntes_(filas, TXT);
+  ok(!c.envioFreno_(juan) && c.envioDirecto_(juan), 'con la orden de antes: el freno la deja salir y es envío directo (sin borrador)');
+  ok(/el agua caliente\n/.test(c.envioPalabrasTurno_()), 'y si pasa a segundo plano, se guarda con su orden');
+  c.ENVIO_ORDEN_ANTES_ = ''; ok(!!c.envioFreno_(juan), 'sin la orden de antes, el texto solo no es un sí');
+  c.ENVIO_TURNO_ = '';
+  /* El modelo no convierte la orden en un borrador en su texto: una vuelta más para que llame la herramienta. */
+  const BORR = 'Huésped: Yinghao. Borrador:\n\n«El calentador está debajo del lavamanos.»\n\n¿Lo envío?';
+  const busco = [{ role: 'assistant', content: [{ type: 'tool_use', name: 'buscar_reservas', input: {} }] }];
+  c.ENVIO_TURNO_ = 'Mira, dile que el calentador está debajo del lavamanos';
+  ok(c.envioOrdenSinEnviar_(juan, BORR, busco), 'orden + «¿Lo envío?» sin llamar la herramienta: otra vuelta');
+  ok(!c.envioOrdenSinEnviar_(juan, BORR, busco.concat([{ role: 'assistant', content: [{ type: 'tool_use', name: 'enviar_a_huesped', input: {} }] }])), 'si llamó enviar_a_huesped (y la herramienta dejó el borrador), no');
+  ok(!c.envioOrdenSinEnviar_(juan, 'Listo, le llegó.', busco), 'sin «¿Lo envío?», no');
+  ok(!c.envioOrdenSinEnviar_({ email: 'ines@x.test', principal: false }, BORR, busco), 'otro administrador (sin envío directo): no');
+  c.ENVIO_TURNO_ = 'Hazme un borrador para el huésped del 1808'; ok(!c.envioOrdenSinEnviar_(juan, BORR, busco), 'si pidió verlo antes: no');
+  c.ENVIO_TURNO_ = '';
+  const ag = leer('agente.js'), cod = leer('Código.js');
+  ok(/envioOrdenSinEnviar_\(adm, final, msgs\)/.test(ag) && /msgs\.push\(\{ role: 'user', content: \[\{ type: 'text', text: ENVIO_ORDEN_NOTA_ \}\] \}\); final = ''; continue;/.test(ag) && /!ctx\.ordenOtra/.test(ag), 'el bucle da UNA vuelta más con ENVIO_ORDEN_NOTA_');
+  ok(/ENVIO_ORDEN_ANTES_ = envioOrdenAntes_\(previos, texto\)/.test(cod) && /finally \{ ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; \}/.test(cod), 'opProcesar_ pone (y quita) la orden de antes');
 }
 process.exit(fallo);

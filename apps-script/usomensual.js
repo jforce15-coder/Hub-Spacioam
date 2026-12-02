@@ -8,7 +8,7 @@
 var USOM_CAB_ = ['patron', 'esfera', 'subcategoria'];
 var USOM_SEMILLA_ = [
   ['Alma voz|Notas de voz|Modo conferencia', 'Esencia', 'Hablar con Alma'],
-  ['Redactar|Clasificar|Consultas|Control de calidad|decidir ruta|sin respuesta|Reviews|Hub · ajustar|^Hola', 'Relaciones', 'Huéspedes'],
+  ['Redactar|Clasificar|Consultas|Control de calidad|decidir ruta|sin respuesta|Reviews|Hub · ajustar|^Hola', 'Propósito', 'Huéspedes'],
   ['Chat operativo|^EPI', 'Propósito', 'Operación'],
   ['Mejoras|Auto mejora|Hub · redactar', 'Propósito', 'Mejora continua'],
   ['^mi ', 'Finanzas', 'Facturas']
@@ -20,8 +20,17 @@ function usoMesReglas_() {
   if (sh.getLastRow() < 2) USOM_SEMILLA_.forEach(function (f) { sh.appendRow(f); });
   return sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().filter(function (r) { return r[0]; }).map(function (r) {
     var re = null; try { re = new RegExp(String(r[0]), 'i'); } catch (e) {}
-    return { re: re, esfera: String(r[1] || 'Sin esfera'), sub: String(r[2] || 'General') };
+    var sub = String(r[2] || 'General');
+    return { re: re, esfera: usoMesEsfera_(String(r[1] || 'Sin esfera'), sub), sub: sub };
   });
+}
+/* La esfera de una subcategoría la dice el mapa del chat (CHAT_SUBCATS_, chat.js): una sola fuente. Juan (1-dic-2026, #1164):
+   «Huéspedes no debe de ir en relaciones, va en propósito pues está dentro del proyecto de Spacio AM». La hoja
+   IA_CATEGORIAS ya sembrada decía Relaciones · Huéspedes: con esto vale lo del mapa aunque la fila vieja siga así. */
+function usoMesEsfera_(esfera, sub) {
+  var M = typeof CHAT_SUBCATS_ === 'undefined' ? {} : CHAT_SUBCATS_, ks = Object.keys(M);
+  for (var i = 0; i < ks.length; i++) if ((M[ks[i]] || []).indexOf(sub) >= 0) return ks[i];
+  return esfera;
 }
 
 /* mes = 'yyyy-MM' (por omisión, el mes anterior en hora de Guatemala) */

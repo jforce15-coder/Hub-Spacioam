@@ -158,8 +158,12 @@ function hoja(n) {
   voz(R); X.AGENTE_CANAL_ = 'llamada';
   ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === false, '7 · en la llamada de ElevenLabs: como siempre');
   X.AGENTE_CANAL_ = 'calle';
-  ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === true && X.AG_MS_.envio_fondo === 1, '7 · Modo calle con su orden: por detrás (y queda envio_fondo en la traza)');
-  ok(X.vrEnvioAlFondo_(adm, { confirmado: true }) === true, '7 · el sí a un borrador: por detrás');
+  ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === false && !X.AG_MS_.envio_fondo, '7 · Modo calle con su orden y tiempo de sobra: sale aquí mismo (2-dic-2026: el segundo plano tardó 2 min en empezar)');
+  R('AGENTE_PLAZO_ = Date.now() + 3000');
+  ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === true && X.AG_MS_.envio_fondo === 1, '7 · Modo calle con su orden y el plazo casi vencido: por detrás (y queda envio_fondo en la traza)');
+  ok(X.vrEnvioAlFondo_(adm, { confirmado: true }) === true, '7 · el sí a un borrador sin tiempo: por detrás');
+  R('AGENTE_PLAZO_ = Date.now() + 30000');
+  ok(X.VR_ENVIO_EN_TURNO_MS_ >= 5000 && X.VR_ENVIO_EN_TURNO_MS_ <= 12000, '7 · el envío sale en el turno si quedan al menos VR_ENVIO_EN_TURNO_MS_ (5-12 s)');
   ok(X.vrEnvioAlFondo_(adm, { texto: 'hola', borrador: true }) === false, '7 · un borrador: aquí mismo, para leerlo en voz');
   freno = 'el mensaje de Juan es una pregunta, no un sí';
   ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === false, '7 · sin su sí: aquí mismo (queda el borrador)');

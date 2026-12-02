@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 21 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 22 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -270,8 +270,10 @@ function Tablero:onReaderReady()
 end
 
 --- Un cable (cargador o computadora): unos segundos se mira más seguido si es una computadora. No se queda con el
---- evento (los demás complementos también lo reciben).
-function Tablero:onCharging() Sistema.alConectar() end
+--- evento (los demás complementos también lo reciben). Los dos avisos del cargador ponen al día Comun.enchufado (también
+--- con un libro abierto, sin el tablero a la vista).
+function Tablero:onCharging() Comun.alCargador(true); Sistema.alConectar() end
+function Tablero:onNotCharging() Comun.alCargador(false) end
 
 --- Al dormirse, el brillo de Juan (dormido no se cuenta y KOReader no guarda el bajado); al despertar, si se ve el
 --- tablero, se cuenta otra vez. -- PROBAR EN EL KINDLE: que Suspend y Resume lleguen al complemento.
@@ -280,7 +282,7 @@ function Tablero:onResume() if App.widget then Brillo.empezar() end end
 
 --- La ayuda, con los nombres del perfil de este Kindle (Comun.titulo y Comun.nombre: el del Hub).
 local function ayuda()
-    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Mientras el Kindle carga no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
+    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Con el cargador puesto (cargando o ya lleno) no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
 · Menú de la izquierda: Inicio = el tablero; Libros, ]] .. Comun.nombre("spacio") .. [[, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
 · Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.
 · En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.
@@ -356,7 +358,7 @@ FIN_TABLERO_KOREADER
 --[[
 Tablero Spacio · lo común (Spacio AM, 29-nov-2026, Ronda 3).
 La configuración (la llave y el Worker, leídos de pantalla.conf), las carpetas, las zonas del menú, los minutos de la
-rotación, «no dormirse» mientras carga, el giro de la pantalla y la lista de libros.
+rotación, «no dormirse» mientras está enchufado (Comun.enchufado), el giro de la pantalla y la lista de libros.
 La llave de la pantalla se lee de pantalla.conf y viaja solo en el encabezado X-Kindle-Llave (tablero_red.lua). Se
 escribe una sola vez, al emparejar este Kindle (#1170 T2: Comun.guardarLlave, desde tablero_emparejar.lua), y solo cambia
 la línea LLAVE=; nunca se muestra ni va a un registro.
@@ -675,14 +677,129 @@ function Comun.esPng(ruta)
     return t ~= nil and t:sub(1, 8) == "\137PNG\r\n\26\n"
 end
 
-function Comun.cargando()
-    local Device = require("device")
-    local ok, si = pcall(function() return Device.powerd and Device.powerd:isCharging() end)
-    -- PROBAR EN EL KINDLE: que isCharging() diga sí con el cargador puesto y la batería llena.
-    return ok and si and true or false
+-- ── El cargador: Comun.enchufado() es la ÚNICA que pregunta por él (un check de .github/kindle-koreader.js prohíbe
+-- isCharging/isCharged fuera de aquí) ──
+-- Juan, 2-dic-2026: «aunque esté conectado… automáticamente se bloquea la pantalla». Con el cable puesto y la batería
+-- llena (98-100 %) el Kindle deja de cargar: isCharging() da 0 y powerd manda «notCharging» (libkoreader-input pasa los
+-- eventos charging/notCharging de com.lab126.powerd como Charging/NotCharging), y el tablero se dormía con Reposo.
+-- «Enchufado» = cargando, o con la batería llena y el cable todavía puesto.
+Comun.LLENA = 95                -- «notCharging» con esta batería o más (y sin nada del núcleo que diga otra cosa): terminó de cargar
+Comun.BAJA_DESENCHUFADO = 3     -- sin señal del cable: si la batería baja esto desde la más alta vista enchufado, se desenchufó
+Comun.FUENTES = "/sys/class/power_supply"
+Comun.CABLE_FRESCO = 10 * 60    -- lo guardado en cargador.txt vale si tiene menos de esto (KOReader que se reinicia, la OTA)
+local cable = nil               -- nil = no se sabe; { max = batería más alta vista enchufado } = enchufado; false = desenchufado
+local cable_leido, cable_guardado = false, nil   -- cable_guardado = { texto, hora } de lo último escrito en cargador.txt
+
+local function primeraLinea(ruta)
+    local f = io.open(ruta, "rb")
+    if not f then return nil end
+    local t = f:read("*l")
+    f:close()
+    return t and (t:gsub("%s+$", "")) or nil
 end
 
--- «No dormirse» mientras carga, como tablero.sh y el complemento KeepAlive de KOReader en el Kindle
+--- Lo que dice el núcleo del cable: "si" (un cargador USB o de pared «online», o una batería en Charging, Full o
+--- Not charging), "no" (una batería en Discharging y ningún cargador «online») o nil (este Kindle no lo dice).
+--- PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno
+--- (el Paperwhite 2 tiene max77696-battery/status, el mismo batt_status_file que lee KOReader).
+function Comun.senalCable()
+    local okl, lfs = pcall(require, "libs/libkoreader-lfs")
+    if not okl or type(lfs) ~= "table" or lfs.attributes(Comun.FUENTES, "mode") ~= "directory" then return nil end
+    local dice = nil
+    local okd, iter = pcall(lfs.dir, Comun.FUENTES)
+    if not okd then return nil end
+    for n in iter do
+        if n ~= "." and n ~= ".." then
+            local d = Comun.FUENTES .. "/" .. n
+            local tipo, estado = primeraLinea(d .. "/type") or "", primeraLinea(d .. "/status")
+            if (tipo:match("^USB") or tipo == "Mains") and primeraLinea(d .. "/online") == "1" then return "si" end
+            if estado == "Charging" or estado == "Full" or estado == "Not charging" then return "si" end
+            if estado == "Discharging" then dice = "no" end
+        end
+    end
+    return dice
+end
+
+local function powerd()
+    local ok, pd = pcall(function() return require("device").powerd end)
+    return ok and pd or nil
+end
+local function capacidad(pd)
+    local ok, v = pcall(function() return pd:getCapacity() end)
+    return ok and tonumber(v) or nil
+end
+local function dicePowerd(pd, f)
+    local ok, v = pcall(function() return pd[f] and pd[f](pd) end)
+    return ok and v and true or false
+end
+
+-- cargador.txt: «1 <máx>» o «0», para que un KOReader que se reinicia enchufado y lleno (la OTA) no se duerma.
+local function leerCable()
+    if cable_leido then return end
+    cable_leido = true
+    local okr, ruta = pcall(Comun.ruta, "cargador.txt")
+    if not okr then return end
+    local lfs = require("libs/libkoreader-lfs")
+    local t = lfs.attributes(ruta, "modification")
+    if not t or os.time() - t >= Comun.CABLE_FRESCO then return end
+    local txt = primeraLinea(ruta) or ""
+    if txt == "0" then cable = false
+    elseif txt:match("^1") then cable = { max = tonumber(txt:match("^1 (%d+)")) } end
+end
+local function guardarCable()
+    local txt = type(cable) == "table" and ("1" .. (cable.max and (" " .. math.floor(cable.max)) or "")) or (cable == false and "0" or nil)
+    if not txt then return end
+    -- Enchufado se reescribe cada 5 min (así sigue fresco); lo demás, solo si cambió.
+    if cable_guardado and cable_guardado.texto == txt and (txt == "0" or os.time() - cable_guardado.hora < 5 * 60) then return end
+    pcall(function() Comun.guardarArchivo(Comun.ruta("cargador.txt"), txt .. "\n") end)
+    cable_guardado = { texto = txt, hora = os.time() }
+end
+local function marcar(si, cap)
+    if si then
+        if type(cable) ~= "table" then cable = { max = cap }
+        elseif cap and (not cable.max or cap > cable.max) then cable.max = cap end
+    else
+        cable = false
+    end
+    guardarCable()
+    return si
+end
+
+--- ¿El cargador está puesto? Cargando (isCharging), lleno (isCharged), lo que dice el núcleo (Comun.senalCable) o, si
+--- nada lo dice, lo último que se supo (Charging, o NotCharging lleno) mientras la batería no baje BAJA_DESENCHUFADO.
+function Comun.enchufado()
+    local pd = powerd()
+    if not pd then return false end
+    leerCable()
+    local cap = capacidad(pd)
+    if dicePowerd(pd, "isCharging") or dicePowerd(pd, "isCharged") or Comun.senalCable() == "si" then return marcar(true, cap) end
+    if type(cable) == "table" then
+        if cap and cable.max and cap <= cable.max - Comun.BAJA_DESENCHUFADO then return marcar(false) end
+        return marcar(true, cap)
+    end
+    return false
+end
+
+--- Los eventos de KOReader: Charging (si = true) y NotCharging (si = false). NotCharging llega al desenchufar y también
+--- al terminar de cargar con el cable puesto: se decide con el núcleo y, si no dice nada, con la batería (LLENA o más:
+--- sigue enchufado y la regla de BAJA_DESENCHUFADO lo suelta si de verdad se desenchufó). Devuelve Comun.enchufado().
+--- PROBAR EN EL KINDLE: que «notCharging» llegue al llenarse con el cable puesto y al desenchufar.
+function Comun.alCargador(si)
+    local pd = powerd()
+    leerCable()
+    local cap = pd and capacidad(pd)
+    if si then cable = nil; return marcar(true, cap) end
+    local s = Comun.senalCable()
+    if s == "si" then return marcar(true, cap) end
+    if s == nil and cap and cap >= Comun.LLENA then return marcar(true, cap) end
+    marcar(false)
+    return pd ~= nil and dicePowerd(pd, "isCharging")
+end
+
+--- Para las pruebas: olvidar lo que se supo del cable.
+function Comun.olvidarCable() cable, cable_leido, cable_guardado = nil, false, nil end
+
+-- «No dormirse» mientras está enchufado, como tablero.sh y el complemento KeepAlive de KOReader en el Kindle
 -- (plugins/keepalive.koplugin: lipc-set-prop com.lab126.powerd preventScreenSaver 1 y PluginShare.keepalive).
 local despierto = nil
 function Comun.despierto(si)
@@ -1106,10 +1223,14 @@ function Red.cabecerasWorker(cfg, extra)
     local Comun = require("tablero_comun")
     local h = {
         ["X-Kindle-Llave"] = cfg.llave,
-        ["X-Kindle-Cargando"] = Comun.cargando() and "1" or "0",
+        ["X-Kindle-Cargando"] = Comun.enchufado() and "1" or "0",   -- enchufado, aunque ya esté lleno
     }
     local ok, bat = pcall(function() return require("device").powerd:getCapacity() end)
     if ok and tonumber(bat) then h["X-Kindle-Bateria"] = tostring(math.floor(tonumber(bat))) end
+    -- La versión OTA instalada (Juan, 2-dic-2026: cada cambio del tablero llega a sus dos Kindle; el Hub lo comprueba).
+    -- Solo dígitos; si no se puede leer, no va.
+    local okv, ver = pcall(function() return require("tablero_ota").versionInstalada() end)
+    if okv and tonumber(ver) and tonumber(ver) > 0 then h["X-Kindle-Version"] = tostring(math.floor(tonumber(ver))) end
     for k, v in pairs(extra or {}) do h[k] = v end
     return h
 end
@@ -1150,7 +1271,7 @@ Arreglos del Kindle (Juan, 29-nov: el menú «no está muy responsive» y los av
   X-Casa-Revisar, se le pide en segundo plano que lo corrija (si cambió, Casa se baja otra vez).
 · Si una pantalla no se pudo abrir, la nota dice por qué (lo que contestó el Hub) y el menú vuelve a donde estaba.
 Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser presionable»): en el tablero, cada
-bloque lleva a su pantalla (Comun.INICIO: Madrid, Guatemala y el clima → Ciudades; Familia; Para hoy → Enfoque; Sonando
+bloque lleva a su pantalla (Comun.INICIO: Valencia, Guatemala y el clima → Ciudades; Familia; Para hoy → Enfoque; Sonando
 → Música; Casa; Hoy en Spacio → Spacio) y ⏯ ⏭ de Sonando actúan ahí mismo, como en Música (POST /accion; luego se baja
 el tablero otra vez). La una cosa de Enfoque vive solo en el Kindle: se pinta encima del renglón «cosa» de Para hoy.
 Ronda 9 · Lectura sin internet (Juan, 30-nov-2026: «que esté todo precargado»): en la vista Lectura, una página guardada
@@ -1195,7 +1316,7 @@ local MARGEN = 28             -- píxeles de la imagen: un toque así de cerca d
 local PULSO_SEG = 0.35        -- lo que se ve marcado el botón tocado
 local BOLETO_VALE = 9 * 60    -- el boleto de Casa vale 10 min en el Hub; aquí se usa hasta 9
 local ADELANTAR_SEG = 8       -- segundos de calma antes de adelantar otra vista
-local ADELANTAR_VIEJA = { cargando = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
+local ADELANTAR_VIEJA = { enchufado = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
 local ADELANTAR_N = 4         -- cuántas de las más tocadas se adelantan
 local PARCIALES_MAX = 8       -- cada tantos cambios sin parpadeo, uno completo (limpia la tinta)
 local AL_DIA_SEG = 60         -- una imagen guardada de menos de esto no dice «Actualizando…»
@@ -1547,7 +1668,7 @@ end
 
 function Pantalla:empezar()
     UIManager:unschedule(self.tarea)
-    Comun.despierto(Comun.cargando())
+    Comun.despierto(Comun.enchufado())
     self:bajarVista()
     self:revisarEstado()   -- batería y wifi: cada minuto, si cambió
     Guardada.quizas(self)  -- Ronda 9: guardar la Lectura en segundo plano (si falta algo)
@@ -1560,7 +1681,7 @@ function Pantalla:programar(minutos)
 end
 
 function Pantalla:siguiente()
-    Comun.despierto(Comun.cargando())
+    Comun.despierto(Comun.enchufado())
     Comun.reafirmar()
     -- Juan, 29-nov (Ronda 7): «ya sea que esté conectado o no, que permanezca la rotación de tablero y arte»; leyendo un tema: sin Arte.
     if self.estado == "tablero" and not Lectura.leyendo(self) then self:bajarArte()
@@ -1722,7 +1843,7 @@ end
 --- La próxima vista para adelantar (de las ADELANTAR_N más tocadas, la primera con la imagen guardada vieja), o nil.
 function Pantalla:queAdelantar()
     local lfs = require("libs/libkoreader-lfs")
-    local vieja = Comun.cargando() and ADELANTAR_VIEJA.cargando or ADELANTAR_VIEJA.bateria
+    local vieja = Comun.enchufado() and ADELANTAR_VIEJA.enchufado or ADELANTAR_VIEJA.bateria
     for n, v in ipairs(Comun.masUsadas()) do
         if n > ADELANTAR_N then break end
         if v ~= self.vista and not (v == "lectura" and Guardada.tiene(self.lectura_nav)) then   -- Ronda 9: la Lectura sin internet no se adelanta
@@ -2044,11 +2165,13 @@ end
 -- ── Cargador, sueño y cierre ──
 
 function Pantalla:onCharging()
-    Comun.despierto(true)
+    Comun.despierto(Comun.alCargador(true))
     if self.estado == "tablero" then self:programar(self.min_tablero) end
 end
 
 function Pantalla:onNotCharging()
+    -- NotCharging llega también al llenarse con el cable puesto (Juan, 2-dic-2026): enchufado y lleno no se duerme.
+    if Comun.alCargador(false) then Comun.despierto(true); return end
     Comun.despierto(false)
     -- Con batería la rotación sigue (Ronda 7): el Arte se queda hasta su turno.
     -- Con batería, la pantalla de descanso al día (por si se duerme pronto).
@@ -4669,7 +4792,7 @@ function Lectura.bajar(p, alTerminar)
             end
             if codigo == "204" then
                 e2.revisado = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Madrid).")
+                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia).")
             end
             e2.fallo = os.time(); Lectura.guardar(e2)
             return terminar(nil, tonumber(codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez.")
@@ -4729,7 +4852,7 @@ function Lectura.abrir(app)
     end
     ruta = ruta or Comun.lecturaMasReciente()
     if ruta then return app:abrirLibro(ruta) end
-    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Madrid."
+    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia."
     if p then return p:notar(texto, 6) end
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
@@ -4753,7 +4876,7 @@ cargadas, pero los artículos completos habrá que cargarlos: eso sí está bien
   resúmenes, fotos, textos completos y el archivo) y, de las anteriores, el índice, los resúmenes y las fotos (no el texto
   completo). Las páginas van de a LOTE en un solo pedido (GET /lectura/lote: el Hub dibuja varias de una vez) y las fotos
   de una en una (GET /lectura/foto/…, la llave solo en el encabezado; el Worker nunca es un proxy abierto). Solo con wifi,
-  cargando o con BATERIA_MIN o más; una cosa a la vez, en un proceso hijo (la pantalla no se traba), y cede ante
+  enchufado o con BATERIA_MIN o más; una cosa a la vez, en un proceso hijo (la pantalla no se traba), y cede ante
   cualquier toque: espera CALMA segundos sin toques y lo que Juan abre corta la bajada en curso (se retoma después).
   Junto a cada foto se guardan sus recortes para los huecos ya conocidos (se pintan al instante, sin decodificar la foto).
 · En disco: koreader/cache/tablero-lectura/<versión>/<página>.png (+ .zonas con sus zonas y sus fotos) y las fotos al lado
@@ -4940,9 +5063,9 @@ function Guardada.hayRed()
     local ok, e = pcall(function() return require("tablero_estado").leer() end)
     return ok and type(e) == "table" and e.wifi and e.conectado and true or false
 end
---- Guardar en segundo plano: cargando, o con BATERIA_MIN o más.
+--- Guardar en segundo plano: enchufado, o con BATERIA_MIN o más.
 function Guardada.energia()
-    if Comun.cargando() then return true end
+    if Comun.enchufado() then return true end
     local ok, cap = pcall(function() return require("device").powerd:getCapacity() end)
     return ok and tonumber(cap) ~= nil and tonumber(cap) >= Guardada.BATERIA_MIN
 end
@@ -5903,8 +6026,8 @@ hacer click en el wifi para conectarse a alguna red o abrir las opciones»).
   (ktInicioHora_ de apps-script/kindletablero.js): «estado» (152 × 34 de diseño; solo se pinta) y «wifi» (124 × 90, se
   toca). El Hub dibuja ahí un respaldo con X-Kindle-Bateria; el Kindle lo tapa con el gris de la banda y pinta lo de ESE
   momento, con la misma geometría: de derecha a izquierda, el wifi (abanico lleno = conectado; oscuro y tachado = sin
-  red), la pila con su parte llena, «82 %» y un rayito si está cargando.
-· Se lee con lo que trae KOReader: Device.powerd (getCapacity, que ya guarda el valor 60 s, e isCharging) y NetworkMgr
+  red), la pila con su parte llena, «82 %» y un rayito si está enchufado (Comun.enchufado: cargando o lleno con el cable).
+· Se lee con lo que trae KOReader: Device.powerd (getCapacity, que ya guarda el valor 60 s), Comun.enchufado() y NetworkMgr
   (isWifiOn, isConnected; en Kindle: sysfsWifiOn e ifHasAnAddress). Nada va a internet.
 · Tocar el wifi abre un menú en español con lo que KOReader sí tiene en Kindle (frontend/ui/network/manager.lua y
   frontend/device/kindle/device.lua): NetworkMgr:toggleWifiOn(listo, lista, true) enciende el wifi y se conecta a una
@@ -5914,6 +6037,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local Comun = require("tablero_comun")
 local Device = require("device")
 local Font = require("ui/font")
 local TextWidget = require("ui/widget/textwidget")
@@ -5933,15 +6057,14 @@ local function red()
     if ok and type(NM) == "table" then return NM end
 end
 
---- { bateria = 0..100 o nil, cargando, wifi (encendido), conectado } en este momento.
+--- { bateria = 0..100 o nil, enchufado, wifi (encendido), conectado } en este momento.
 function Estado.leer()
-    local e = { cargando = false, wifi = false, conectado = false }
+    local e = { enchufado = false, wifi = false, conectado = false }
     local okp, pd = pcall(function() return Device.powerd or Device:getPowerDevice() end)
     if okp and pd then
         local ok1, cap = pcall(function() return pd:getCapacity() end)
         if ok1 and tonumber(cap) then e.bateria = math.max(0, math.min(100, math.floor(tonumber(cap) + 0.5))) end
-        local ok2, si = pcall(function() return pd:isCharging() end)
-        e.cargando = ok2 and si and true or false
+        e.enchufado = Comun.enchufado()   -- cargando o lleno con el cable puesto: el rayito
     end
     local NM = red()
     if NM then
@@ -5958,7 +6081,7 @@ end
 --- Lo que se ve (para repintar solo si cambió).
 function Estado.firma(e)
     if not e then return "" end
-    return tostring(e.bateria) .. (e.cargando and "c" or "") .. (e.conectado and "W" or e.wifi and "w" or "-")
+    return tostring(e.bateria) .. (e.enchufado and "c" or "") .. (e.conectado and "W" or e.wifi and "w" or "-")
 end
 
 -- ── Dibujar con rectángulos de 1 px de alto (Blitbuffer no tiene polígonos): las mismas figuras que el Hub ──
@@ -6034,13 +6157,13 @@ function Estado.pintar(bb, r, e)
     bb:paintBorder(math.floor(bx0), math.floor(cy - 7 * s), px(26), px(14), math.max(1, px(2)), CLARO, px(3))
     bb:paintRect(math.floor(bx1 - 3 * s), math.floor(cy - 3 * s), px(3), px(6), CLARO)
     if e.bateria > 0 then bb:paintRect(math.floor(bx0 + 4 * s), math.floor(cy - 3 * s), math.max(1, px(math.max(2, 18 * e.bateria / 100))), px(6), CLARO) end
-    -- «82 %» a la izquierda de la pila y, cargando, el rayito.
+    -- «82 %» a la izquierda de la pila y, enchufado, el rayito.
     local t = TextWidget:new{ text = e.bateria .. " %", face = Font:getFace("cfont", 12), fgcolor = CLARO, bold = true }   -- PROBAR EN EL KINDLE: el tamaño (el Hub usa 15)
     local ts = t:getSize()
     local tx = math.floor(bx0 - 8 * s) - ts.w
     t:paintTo(bb, tx, math.floor(cy - ts.h / 2))
     t:free()
-    if e.cargando then
+    if e.enchufado then
         local x, y, w, h = tx - 15 * s, cy - 7 * s, 9 * s, 14 * s
         local q = { 0.62, 0, 0.04, 0.58, 0.44, 0.58, 0.3, 1, 0.96, 0.4, 0.56, 0.4, 0.78, 0 }
         local pts = {}
@@ -6103,7 +6226,7 @@ function Estado.menuWifi(alCambiar)
         titulo = "Wifi apagado"
         filas = { { { text = "Encender wifi", callback = hacer(encender) } }, { { text = "Encender y elegir una red", callback = hacer(elegir) } } }
     end
-    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.cargando and ", cargando" or "") end
+    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.enchufado and ", con el cargador" or "") end
     filas[#filas + 1] = { { text = "Cerrar", callback = function() UIManager:close(dialogo) end } }
     dialogo = ButtonDialog:new{ title = titulo, title_align = "center", buttons = filas }   -- PROBAR EN EL KINDLE: un KOReader viejo no muestra «title»
     UIManager:show(dialogo)
@@ -6847,7 +6970,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 21, huella = "1911bf8756f580d176b91cbdc86340cad773e5f3b9f13088cfc9fa2b7ce34630" }
+return { version = 22, huella = "584f77d115e481d4389a5a88beb7b474b3fe9573d0c2f7597ab256a21d4e99f6" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -7540,6 +7663,8 @@ AUTO="$DIR/config/koreader.auto"
 KOREADER=/mnt/us/koreader/koreader.sh
 # La computadora (Ronda 7): en /var/tmp (tmpfs), no en /mnt/us. TABLERO_TMP y TABLERO_UDC solo los cambian las pruebas.
 USB_DIR=${TABLERO_TMP:-/var/tmp}
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 USB_UDC=${TABLERO_UDC:-/sys/class/udc}
 USB_ESTADO="$USB_DIR/tablero-usb"
 USB_CERRO="$USB_DIR/tablero-usb-cerro"
@@ -7603,10 +7728,26 @@ lanzar_koreader() {
 
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 wifi_listo() { lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED; }
-# Espera el wifi sin prenderlo ni apagarlo (cargando, el Kindle lo deja prendido).
+# Espera el wifi sin prenderlo ni apagarlo (enchufado, el Kindle lo deja prendido).
 esperar_wifi() {
 	n=0
 	while [ "$n" -lt "$ESPERA_WIFI" ]; do wifi_listo && return 0; sleep 1; n=$((n + 1)); done
@@ -7701,6 +7842,7 @@ pedir() {   # $1 = ruta del Worker («» o «arte»), $2 = archivo de salida, $3
 	set -- "$1" "$2" "$3" -s -m 110 --connect-timeout 30 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $(bateria)" -H "X-Kindle-Cargando: 1"
 	RUTA=$1; SALIDA=$2; VISTA=$3; shift 3
 	[ -n "$VISTA" ] && set -- "$@" -H "X-Kindle-Vista: $VISTA"
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
 	CODIGO=$(traer "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	case "$CODIGO" in
 		200) es_png "$TMP" || { anotar "lo que bajó de ${RUTA:-tablero} no es un PNG"; return 1; }
@@ -7749,10 +7891,10 @@ mostrar_arte() {
 }
 # Espera $1 segundos o hasta que desconecten el cargador. Si el Kindle igual se va a suspender, programa su reloj
 # interno para despertar a tiempo (como pantalla.sh).
-esperar_cargando() {
+esperar_enchufado() {
 	fin=$(( $(date +%s) + $1 ))
 	while [ "$(date +%s)" -lt "$fin" ]; do
-		cargando || return 1
+		enchufado || return 1
 		koreader_corre && return 1
 		quedan=$(( fin - $(date +%s) )); [ "$quedan" -gt 15 ] && quedan=15
 		[ "$quedan" -lt 1 ] && quedan=1
@@ -7776,10 +7918,10 @@ vigilar() {
 	mkdir -p "$OTA"; rm -f "$OTA/releer"   # este vigilante ya corre el tablero.sh de ahora
 	usb_empezar
 	if [ -n "$DESDE_OTA" ]; then   # vuelve a arrancar tras una actualización: no es un encendido ni un cargador nuevo
-		PRIMERA=0; OTA_PRENDIDO=0; cargando && { CARGA_ANTES=1; OTA_CARGA=1; }
+		PRIMERA=0; OTA_PRENDIDO=0; enchufado && { CARGA_ANTES=1; OTA_CARGA=1; }
 	fi
 	while :; do
-		C=0; cargando && C=1
+		C=0; enchufado && C=1
 		usb_turno "$C" || { sleep 5; continue; }
 		ota_turno "$C"
 		if koreader_corre; then
@@ -7808,12 +7950,12 @@ vigilar() {
 			continue
 		fi
 		PRIMERA=0; CARGA_ANTES=$C
-		if cargando; then
-			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "cargando: no se duerme"; fi
+		if enchufado; then
+			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "enchufado: no se duerme"; fi
 			esperar_wifi || anotar "sin wifi: se queda lo último"
 			mostrar_tablero
-			esperar_cargando $(( TABLERO_MIN * 60 )) || continue
-			if mostrar_arte; then esperar_cargando $(( ARTE_MIN * 60 )) || continue; fi
+			esperar_enchufado $(( TABLERO_MIN * 60 )) || continue
+			if mostrar_arte; then esperar_enchufado $(( ARTE_MIN * 60 )) || continue; fi
 		else
 			if [ "$ACT" = "1" ]; then dejar_dormir; ACT=0; anotar "con batería: vuelve lo de siempre"; fi
 			# PROBAR EN EL KINDLE: no hay evento confirmado de «cargador conectado»; se mira cada 30 s (dormido no corre).
@@ -8025,8 +8167,8 @@ case "$1" in
 		else aviso "No se pudo: revisa el wifi y la llave (Estado)."; fi ;;
 	estado)
 		V="apagado"; vivo && V="encendido"
-		C="no"; cargando && C="sí"
-		eips 1 33 "Tablero: $V · cargando: $C · batería $(bateria) %" >/dev/null 2>&1
+		C="no"; enchufado && C="sí"
+		eips 1 33 "Tablero: $V · cargador: $C · batería $(bateria) %" >/dev/null 2>&1
 		eips 1 34 "Tablero $TABLERO_MIN min · arte $ARTE_MIN min · FBInk: ${FBINK:-no}" >/dev/null 2>&1
 		eips 1 35 "$(grep 'tablero:' "$REG" 2>/dev/null | tail -n 1 | cut -c1-60)" >/dev/null 2>&1
 		eips 1 36 "Versión $(ota_dato version) · $(cut -c1-40 "$OTA/resultado" 2>/dev/null)" >/dev/null 2>&1
@@ -8067,6 +8209,8 @@ REG="$CACHE/registro.txt"
 PIDF="$CACHE/vigilar.pid"
 LINKSS=/mnt/us/linkss/screensavers
 UPSTART=/etc/upstart/pantalla-spacio.conf
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 mkdir -p "$CACHE"
 
 # ── Configuración: se LEE línea por línea (nunca se ejecuta el archivo) ──
@@ -8108,7 +8252,23 @@ aviso() { eips 1 37 "                                                  " >/dev/n
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
 en_reposo() { estado_powerd | grep -q -e "Screen Saver" -e "Ready"; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 modo_actual() { if [ -f "$CACHE/modo" ]; then cat "$CACHE/modo"; else echo mosaico; fi; }
 con_imagen() { case "$(modo_actual)" in mosaico|familia|fecha) return 0 ;; *) return 1 ;; esac; }
@@ -8134,11 +8294,12 @@ wifi_devolver() { [ "$WIFI_PRENDIDO_AQUI" = "1" ] && lipc-set-prop com.lab126.cm
 # ── Bajar la imagen del Worker. La llave va SOLO en el encabezado. ──
 bajar() {
 	if [ -z "$PUENTE" ] || ! llave_ok; then anotar "falta PUENTE o LLAVE en config/pantalla.conf"; return 2; fi
-	BAT=$(bateria); CARGA=0; cargando && CARGA=1
+	BAT=$(bateria); CARGA=0; enchufado && CARGA=1
 	PEDIDO=""; [ -f "$CACHE/modo_pedido" ] && PEDIDO=$(cat "$CACHE/modo_pedido")
 	rm -f "$TMP" "$CAB"
 	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
 	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
 	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
 	case "$CODIGO" in
@@ -8159,7 +8320,7 @@ bajar() {
 	esac
 }
 # Mientras carga con el tablero encendido (tablero.sh), el tablero manda: no se pinta encima. Con batería, nada cambia.
-tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && cargando; }
+tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && enchufado; }
 mostrar() {
 	[ "$CAMINO" = "kual" ] || return 0
 	con_imagen || return 0
@@ -8174,7 +8335,7 @@ renovar() {
 	en_reposo && mostrar
 }
 minutos_turno() {
-	if ! con_imagen; then echo 360; elif cargando; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
+	if ! con_imagen; then echo 360; elif enchufado; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
 }
 toca() {
 	ult=$(numero "$(cat "$CACHE/ultimo_intento" 2>/dev/null)" 0)
@@ -8293,12 +8454,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 21 ] || PISO=21
-      printf "version=21\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 22 ] || PISO=22
+      printf "version=22\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 21. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 22. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

@@ -245,8 +245,10 @@ function Tablero:onReaderReady()
 end
 
 --- Un cable (cargador o computadora): unos segundos se mira más seguido si es una computadora. No se queda con el
---- evento (los demás complementos también lo reciben).
-function Tablero:onCharging() Sistema.alConectar() end
+--- evento (los demás complementos también lo reciben). Los dos avisos del cargador ponen al día Comun.enchufado (también
+--- con un libro abierto, sin el tablero a la vista).
+function Tablero:onCharging() Comun.alCargador(true); Sistema.alConectar() end
+function Tablero:onNotCharging() Comun.alCargador(false) end
 
 --- Al dormirse, el brillo de Juan (dormido no se cuenta y KOReader no guarda el bajado); al despertar, si se ve el
 --- tablero, se cuenta otra vez. -- PROBAR EN EL KINDLE: que Suspend y Resume lleguen al complemento.
@@ -255,7 +257,7 @@ function Tablero:onResume() if App.widget then Brillo.empezar() end end
 
 --- La ayuda, con los nombres del perfil de este Kindle (Comun.titulo y Comun.nombre: el del Hub).
 local function ayuda()
-    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Mientras el Kindle carga no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
+    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Con el cargador puesto (cargando o ya lleno) no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
 · Menú de la izquierda: Inicio = el tablero; Libros, ]] .. Comun.nombre("spacio") .. [[, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
 · Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.
 · En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.

@@ -395,7 +395,7 @@ function Lectura.bajar(p, alTerminar)
             end
             if codigo == "204" then
                 e2.revisado = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Madrid).")
+                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia).")
             end
             e2.fallo = os.time(); Lectura.guardar(e2)
             return terminar(nil, tonumber(codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez.")
@@ -455,7 +455,7 @@ function Lectura.abrir(app)
     end
     ruta = ruta or Comun.lecturaMasReciente()
     if ruta then return app:abrirLibro(ruta) end
-    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Madrid."
+    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia."
     if p then return p:notar(texto, 6) end
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")

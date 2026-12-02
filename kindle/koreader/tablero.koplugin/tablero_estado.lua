@@ -6,8 +6,8 @@ hacer click en el wifi para conectarse a alguna red o abrir las opciones»).
   (ktInicioHora_ de apps-script/kindletablero.js): «estado» (152 × 34 de diseño; solo se pinta) y «wifi» (124 × 90, se
   toca). El Hub dibuja ahí un respaldo con X-Kindle-Bateria; el Kindle lo tapa con el gris de la banda y pinta lo de ESE
   momento, con la misma geometría: de derecha a izquierda, el wifi (abanico lleno = conectado; oscuro y tachado = sin
-  red), la pila con su parte llena, «82 %» y un rayito si está cargando.
-· Se lee con lo que trae KOReader: Device.powerd (getCapacity, que ya guarda el valor 60 s, e isCharging) y NetworkMgr
+  red), la pila con su parte llena, «82 %» y un rayito si está enchufado (Comun.enchufado: cargando o lleno con el cable).
+· Se lee con lo que trae KOReader: Device.powerd (getCapacity, que ya guarda el valor 60 s), Comun.enchufado() y NetworkMgr
   (isWifiOn, isConnected; en Kindle: sysfsWifiOn e ifHasAnAddress). Nada va a internet.
 · Tocar el wifi abre un menú en español con lo que KOReader sí tiene en Kindle (frontend/ui/network/manager.lua y
   frontend/device/kindle/device.lua): NetworkMgr:toggleWifiOn(listo, lista, true) enciende el wifi y se conecta a una
@@ -17,6 +17,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local Comun = require("tablero_comun")
 local Device = require("device")
 local Font = require("ui/font")
 local TextWidget = require("ui/widget/textwidget")
@@ -36,15 +37,14 @@ local function red()
     if ok and type(NM) == "table" then return NM end
 end
 
---- { bateria = 0..100 o nil, cargando, wifi (encendido), conectado } en este momento.
+--- { bateria = 0..100 o nil, enchufado, wifi (encendido), conectado } en este momento.
 function Estado.leer()
-    local e = { cargando = false, wifi = false, conectado = false }
+    local e = { enchufado = false, wifi = false, conectado = false }
     local okp, pd = pcall(function() return Device.powerd or Device:getPowerDevice() end)
     if okp and pd then
         local ok1, cap = pcall(function() return pd:getCapacity() end)
         if ok1 and tonumber(cap) then e.bateria = math.max(0, math.min(100, math.floor(tonumber(cap) + 0.5))) end
-        local ok2, si = pcall(function() return pd:isCharging() end)
-        e.cargando = ok2 and si and true or false
+        e.enchufado = Comun.enchufado()   -- cargando o lleno con el cable puesto: el rayito
     end
     local NM = red()
     if NM then
@@ -61,7 +61,7 @@ end
 --- Lo que se ve (para repintar solo si cambió).
 function Estado.firma(e)
     if not e then return "" end
-    return tostring(e.bateria) .. (e.cargando and "c" or "") .. (e.conectado and "W" or e.wifi and "w" or "-")
+    return tostring(e.bateria) .. (e.enchufado and "c" or "") .. (e.conectado and "W" or e.wifi and "w" or "-")
 end
 
 -- ── Dibujar con rectángulos de 1 px de alto (Blitbuffer no tiene polígonos): las mismas figuras que el Hub ──
@@ -137,13 +137,13 @@ function Estado.pintar(bb, r, e)
     bb:paintBorder(math.floor(bx0), math.floor(cy - 7 * s), px(26), px(14), math.max(1, px(2)), CLARO, px(3))
     bb:paintRect(math.floor(bx1 - 3 * s), math.floor(cy - 3 * s), px(3), px(6), CLARO)
     if e.bateria > 0 then bb:paintRect(math.floor(bx0 + 4 * s), math.floor(cy - 3 * s), math.max(1, px(math.max(2, 18 * e.bateria / 100))), px(6), CLARO) end
-    -- «82 %» a la izquierda de la pila y, cargando, el rayito.
+    -- «82 %» a la izquierda de la pila y, enchufado, el rayito.
     local t = TextWidget:new{ text = e.bateria .. " %", face = Font:getFace("cfont", 12), fgcolor = CLARO, bold = true }   -- PROBAR EN EL KINDLE: el tamaño (el Hub usa 15)
     local ts = t:getSize()
     local tx = math.floor(bx0 - 8 * s) - ts.w
     t:paintTo(bb, tx, math.floor(cy - ts.h / 2))
     t:free()
-    if e.cargando then
+    if e.enchufado then
         local x, y, w, h = tx - 15 * s, cy - 7 * s, 9 * s, 14 * s
         local q = { 0.62, 0, 0.04, 0.58, 0.44, 0.58, 0.3, 1, 0.96, 0.4, 0.56, 0.4, 0.78, 0 }
         local pts = {}
@@ -206,7 +206,7 @@ function Estado.menuWifi(alCambiar)
         titulo = "Wifi apagado"
         filas = { { { text = "Encender wifi", callback = hacer(encender) } }, { { text = "Encender y elegir una red", callback = hacer(elegir) } } }
     end
-    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.cargando and ", cargando" or "") end
+    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.enchufado and ", con el cargador" or "") end
     filas[#filas + 1] = { { text = "Cerrar", callback = function() UIManager:close(dialogo) end } }
     dialogo = ButtonDialog:new{ title = titulo, title_align = "center", buttons = filas }   -- PROBAR EN EL KINDLE: un KOReader viejo no muestra «title»
     UIManager:show(dialogo)

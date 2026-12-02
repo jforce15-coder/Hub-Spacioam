@@ -191,10 +191,14 @@ function Red.cabecerasWorker(cfg, extra)
     local Comun = require("tablero_comun")
     local h = {
         ["X-Kindle-Llave"] = cfg.llave,
-        ["X-Kindle-Cargando"] = Comun.cargando() and "1" or "0",
+        ["X-Kindle-Cargando"] = Comun.enchufado() and "1" or "0",   -- enchufado, aunque ya esté lleno
     }
     local ok, bat = pcall(function() return require("device").powerd:getCapacity() end)
     if ok and tonumber(bat) then h["X-Kindle-Bateria"] = tostring(math.floor(tonumber(bat))) end
+    -- La versión OTA instalada (Juan, 2-dic-2026: cada cambio del tablero llega a sus dos Kindle; el Hub lo comprueba).
+    -- Solo dígitos; si no se puede leer, no va.
+    local okv, ver = pcall(function() return require("tablero_ota").versionInstalada() end)
+    if okv and tonumber(ver) and tonumber(ver) > 0 then h["X-Kindle-Version"] = tostring(math.floor(tonumber(ver))) end
     for k, v in pairs(extra or {}) do h[k] = v end
     return h
 end

@@ -46,7 +46,7 @@
       (nunca uno de otro Kindle ni una dirección), revisa que la primera parte sea del tipo que dice y tiene tope por día;
       la página ve nombres y tamaños, nunca ids ni el correo entero.
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
-const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
+const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(f, 'utf8');
@@ -423,10 +423,38 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(!malas.length && !/\?[^"' ]*llave=/.test(t), '6 · tablero.sh manda la llave solo con -H' + (malas.length ? ': ' + malas[0].trim() : ''));
   const museo = t.split('\n').filter(l => /(curl|traer) /.test(l) && /\$(URL|RESPALDO)/.test(l));   // traer = curl con --cacert (decisión 008)
   ok(museo.length >= 2 && museo.every(l => !/-H|LLAVE|\$@/.test(l)), '6 · al museo la obra se pide sin la llave ni encabezados nuestros');
-  ok(/preventScreenSaver 1/.test(tc) && /preventScreenSaver 0/.test(tc) && /cargando\(\) \{ estado_powerd \| grep -q "Charging: Yes"; \}/.test(t) && /trap /.test(tc), '6 · no se duerme solo mientras carga y lo devuelve al desconectar (o al apagarlo)');
+  ok(/preventScreenSaver 1/.test(tc) && /preventScreenSaver 0/.test(tc) && /enchufado\(\) \{\n\testado_powerd \| grep -q "Charging: Yes" && return 0\n/.test(t) && /trap /.test(tc), '6 · no se duerme solo mientras carga y lo devuelve al desconectar (o al apagarlo)');
   ok(/https:\/\/www\.artic\.edu\/iiif\/2\/\*\)/.test(t) && /es_jpg/.test(t) && /es_png/.test(t), '6 · revisa que la obra venga del museo y sea JPG, y que el tablero sea PNG');
   const psh = leer(path.join(base, 'pantalla-spacio', 'bin', 'pantalla.sh'));
-  ok(/tablero_manda\(\) \{ \[ -f "\$CACHE\/tablero\.activo" \] && kill -0 [^\n]* && cargando; \}/.test(psh) && /tablero_manda && return 0/.test(psh), '6 · pantalla.sh no pinta encima del tablero, y solo mientras carga');
+  ok(/tablero_manda\(\) \{ \[ -f "\$CACHE\/tablero\.activo" \] && kill -0 [^\n]* && enchufado; \}/.test(psh) && /tablero_manda && return 0/.test(psh), '6 · pantalla.sh no pinta encima del tablero, y solo mientras carga');
+  /* El cargador (Juan, 2-dic-2026: con el cable puesto y la batería llena powerd dice «Charging: No» y se dormía): una sola
+     función enchufado(), igual en los dos scripts, pregunta por él; se corre con powerd y /sys/class/power_supply de mentira. */
+  { const fun = x => (/\n(# El cargador puesto[\s\S]*?\nenchufado\(\) \{[\s\S]*?\n\})\n/.exec(x) || [])[1];
+    const sueltos = [['tablero.sh', t], ['pantalla.sh', psh]].filter(([, x]) => /\bcargando\(\)|\bcargando\b *(&&|\|\||;)|if cargando/.test(x.replace(/^\s*#.*$/gm, '')) || (x.replace(fun(x) || '', '').match(/Charging: Yes|power_supply\/\*|FUENTES"\/\*/g) || []).length).map(([n]) => n);
+    ok(fun(t) && fun(t) === fun(psh) && !sueltos.length, '6 · tablero.sh y pantalla.sh: solo enchufado() (la misma en los dos) pregunta por el cargador; nada de cargando()' + (sueltos.length ? ': ' + sueltos.join(', ') : ''));
+    const tmpE = fs.mkdtempSync(path.join(os.tmpdir(), 'enchufado-')), binE = path.join(tmpE, 'bin'), FU = path.join(tmpE, 'ps');
+    fs.mkdirSync(binE); fs.mkdirSync(FU);
+    const powerd = txt => fs.writeFileSync(path.join(binE, 'lipc-get-prop'), '#!/bin/sh\ncase "$*" in *status*) echo "' + txt + '" ;; esac\n', { mode: 0o755 });
+    const fuente = (n, o) => { fs.mkdirSync(path.join(FU, n), { recursive: true }); for (const k in o) fs.writeFileSync(path.join(FU, n, k), o[k] + '\n'); };
+    const corre = () => { try { cp.execFileSync('sh', ['-c', 'estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }\n' + fun(t) + '\nenchufado'], { env: Object.assign({}, process.env, { PATH: binE + ':' + process.env.PATH, FUENTES: FU }), stdio: 'pipe' }); return 'sí'; } catch (e) { return 'no'; } };
+    const casos = [];
+    powerd('Charging: Yes'); casos.push(corre());                                                    // cargando
+    powerd('Charging: No'); casos.push(corre());                                                     // sin nada del núcleo: con batería
+    fuente('bat', { type: 'Battery', status: 'Full' }); casos.push(corre());                         // lleno con el cable
+    fuente('bat', { status: 'Not charging' }); casos.push(corre());                                  // cable puesto, sin cargar
+    fuente('bat', { status: 'Discharging' }); fuente('usb', { type: 'USB', online: '0' }); casos.push(corre());   // desenchufado
+    fuente('usb', { online: '1' }); casos.push(corre());                                             // un cargador USB online
+    fs.rmSync(tmpE, { recursive: true, force: true });
+    ok(casos.join() === 'sí,no,sí,sí,no,sí', '6 · enchufado(): cargando sí; con batería no; lleno («Full») o «Not charging» con el cable sí; «Discharging» sin cargador no; un cargador USB online sí (' + casos.join(' · ') + ')'); }
+  /* La versión OTA instalada viaja al Worker en X-Kindle-Version (Juan, 2-dic-2026: cada cambio llega a sus dos Kindle) */
+  { const vt = (/\nversion_tablero\(\) \{[^\n]*\}/.exec(t) || [''])[0], vp = (/\nversion_tablero\(\) \{[^\n]*\}/.exec(psh) || [''])[0];
+    const tmpV = fs.mkdtempSync(path.join(os.tmpdir(), 'version-')), pl = path.join(tmpV, 'koreader', 'plugins', 'tablero.koplugin');
+    fs.mkdirSync(pl, { recursive: true });
+    const lee = () => cp.execFileSync('sh', ['-c', vt + '\nversion_tablero'], { env: Object.assign({}, process.env, { RAIZ: tmpV }), encoding: 'utf8' }).trim();
+    const sinNada = lee(); fs.writeFileSync(path.join(pl, 'tablero_version.lua'), 'return { version = 23, huella = "ab12" }\n'); const con = lee();
+    fs.rmSync(tmpV, { recursive: true, force: true });
+    const linea = /\tVER=\$\(version_tablero\); \[ -n "\$VER" \] && set -- "\$@" -H "X-Kindle-Version: \$VER"\n/;
+    ok(vt && vt === vp && sinNada === '' && con === '23' && linea.test(t) && linea.test(psh), '6 · tablero.sh y pantalla.sh mandan X-Kindle-Version con la versión OTA instalada (solo dígitos; sin versión, no va) (' + [sinNada || '«»', con].join(' · ') + ')'); }
   let arm = 0; try { cp.execFileSync(process.execPath, [path.join(base, 'armar-instalador.js'), '--revisar'], { stdio: 'pipe' }); } catch (e) { arm = 1; }
   ok(!arm, '6 · kindle/extension/instalar-tablero.sh está al día (si no: node kindle/extension/armar-instalador.js)');
   let si = ''; try { cp.execFileSync('sh', ['-n', path.join(base, 'instalar-tablero.sh')], { stdio: 'pipe' }); } catch (e) { si = String(e.stderr || e.message).trim(); }

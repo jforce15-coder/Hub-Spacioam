@@ -17,6 +17,8 @@ REG="$CACHE/registro.txt"
 PIDF="$CACHE/vigilar.pid"
 LINKSS=/mnt/us/linkss/screensavers
 UPSTART=/etc/upstart/pantalla-spacio.conf
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 mkdir -p "$CACHE"
 
 # ── Configuración: se LEE línea por línea (nunca se ejecuta el archivo) ──
@@ -58,7 +60,23 @@ aviso() { eips 1 37 "                                                  " >/dev/n
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
 en_reposo() { estado_powerd | grep -q -e "Screen Saver" -e "Ready"; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 modo_actual() { if [ -f "$CACHE/modo" ]; then cat "$CACHE/modo"; else echo mosaico; fi; }
 con_imagen() { case "$(modo_actual)" in mosaico|familia|fecha) return 0 ;; *) return 1 ;; esac; }
@@ -84,11 +102,12 @@ wifi_devolver() { [ "$WIFI_PRENDIDO_AQUI" = "1" ] && lipc-set-prop com.lab126.cm
 # ── Bajar la imagen del Worker. La llave va SOLO en el encabezado. ──
 bajar() {
 	if [ -z "$PUENTE" ] || ! llave_ok; then anotar "falta PUENTE o LLAVE en config/pantalla.conf"; return 2; fi
-	BAT=$(bateria); CARGA=0; cargando && CARGA=1
+	BAT=$(bateria); CARGA=0; enchufado && CARGA=1
 	PEDIDO=""; [ -f "$CACHE/modo_pedido" ] && PEDIDO=$(cat "$CACHE/modo_pedido")
 	rm -f "$TMP" "$CAB"
 	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
 	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
 	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
 	case "$CODIGO" in
@@ -109,7 +128,7 @@ bajar() {
 	esac
 }
 # Mientras carga con el tablero encendido (tablero.sh), el tablero manda: no se pinta encima. Con batería, nada cambia.
-tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && cargando; }
+tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && enchufado; }
 mostrar() {
 	[ "$CAMINO" = "kual" ] || return 0
 	con_imagen || return 0
@@ -124,7 +143,7 @@ renovar() {
 	en_reposo && mostrar
 }
 minutos_turno() {
-	if ! con_imagen; then echo 360; elif cargando; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
+	if ! con_imagen; then echo 360; elif enchufado; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
 }
 toca() {
 	ult=$(numero "$(cat "$CACHE/ultimo_intento" 2>/dev/null)" 0)

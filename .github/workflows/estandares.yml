@@ -53,6 +53,10 @@ jobs:
           node .github/decisiones.js --prueba
           node .github/decisiones.js .
 
+      - name: El Hub desde KV sirve inicio.html y las demás páginas tal cual, sin redirigir (la app reconoce su inicio por la ruta)
+        # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
+        run: node .github/hub-kv.mjs
+
       - name: El título y el cuerpo del PR no nombran identificadores de modelo
         run: CUERPO="$CUERPO" TITULO="$TITULO" node .github/correcciones.js --pr
 

@@ -226,10 +226,11 @@ function bandejaPersonas_(q) {
   var ahora = Date.now(), hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
   /* Lo privado (privado.js): la única puerta decide quién ve cada conversación; una persona con UNA conversación que no
      puede ver no sale entera (familia, Relaciones y las demás esferas personales, la marca del principal y los correos). */
-  var privado = {}; filas.forEach(function (o) { try { if (privadoEs_(o.conv_id, o)) privado[o.conv_id] = 1; } catch (e) { privado[o.conv_id] = 1; } });
+  var privado = {}, porId = {}; filas.forEach(function (o) { porId[o.conv_id] = o; });
+  filas.forEach(function (o) { try { if (privadoEs_(o.conv_id, o)) privado[o.conv_id] = 1; } catch (e) { privado[o.conv_id] = 1; } });
   var ps = bandejaAgrupar_(filas, marcas).map(function (g) {
     return bandejaPersonaDe_(g, { marcas: marcas, resueltas: resueltas, alma: bandejaEnviosAlma_(), decisiones: decisiones, auto: auto, ahora: ahora, hoy: hoy, privado: privado });
-  }).filter(function (p) { return q.principal || p.convs.every(function (c) { return privadoPuedeVer_(q, c.conv_id); }); });
+  }).filter(function (p) { return q.principal || p.convs.every(function (c) { return privadoPuedeVer_(q, c.conv_id, porId[c.conv_id]); }); });
   ps = bandejaOrdenar_(ps);
   /* Momentos de la conversación (#1102 T4, momentos.js): lo que guardó la pasada de cada hora, sin IA al abrir. */
   var momentos = []; try { momentos = momentosPoner_(ps); } catch (e) { console.error('momentosPoner_: ' + e); }
@@ -368,7 +369,8 @@ function bandejaApi_(ses, b) {
   switch (op) {
     case 'lista': return bandejaPersonas_(q);
     case 'relevantes': return bandejaRelevantes_(q);   // el abanico del doble toque a la roca (#1102 T3, momentos.js)
-    case 'privado': case 'compartir': return privadoMarcarApi_(q, b, op);   // solo el principal: la vuelve privada o la comparte con alguien (privado.js)
+    case 'privado': case 'compartir': return privadoMarcarApi_(q, b, op);
+    case 'alcance': return privadoAlcanceApi_(q, b);   // { email, alcance: todo | huespedes }: solo el principal (privado.js)   // solo el principal: la vuelve privada o la comparte con alguien (privado.js)
     case 'tema_deshacer':   // «Alma lo movió de A a B» → vuelve como estaba (#1102 T6, temasorden.js); solo el principal
       if (!q.principal) return { ok: false, error: 'Solo el administrador principal.' };
       return torDeshacer_(String(b.id || ''), q.nombre);

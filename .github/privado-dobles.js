@@ -14,6 +14,8 @@ module.exports = function (ctx, o) {
     privadoFiltrar_: (q, l, convDe) => esPpal(q) ? (l || []) : (l || []).filter(x => !privada(convDe(x))),
     privadoDestinos_: (c, e) => privada(c) ? (e && e.length ? e.filter(x => x === JEFE) : [JEFE]) : e,
     privadoWa_: (c) => !privada(c),
+    privadoAbierto_: (c) => !privada(c),
+    privadoEsHuesped_: (m, c) => !privada(c),
     privadoCorreo_: (c, e) => privada(c) ? JEFE : e,
     hubApiPrivado_: () => null,
     privadoMarcarAuto_: () => false

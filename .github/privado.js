@@ -7,7 +7,11 @@
       le compartió (y solo a él); lo de Propósito, igual que antes;
    3. los avisos (privadoDestinos_, privadoWa_, privadoCorreo_): de una conversación privada solo al principal (y a los
       compartidos), nunca a «todos»; el WhatsApp solo a su número; el correo a su correo; lo de Propósito, igual;
-   4. el diseño: cada camino de PRIVADO_PUERTAS_ existe y llama a la puerta; el respaldo «reenviado a todos» del push no
+   4. el alcance «huespedes» (Juan: el otro administrador solo puede ver conversaciones con huéspedes): ve una reserva, una
+      consulta y un WhatsApp que entró como posible reserva; no ve equipo, proveedor, familia, coordinación interna, redes
+      sin reserva, lo que no tiene fila ni los correos; no recibe sus push, WhatsApp ni escalamientos; el robot solo
+      restringe y el principal siempre ve todo;
+   5. el diseño: cada camino de PRIVADO_PUERTAS_ existe y llama a la puerta; el respaldo «reenviado a todos» del push no
       corre con lo privado; y cada aviso al equipo (pushA_, avisarAdmins_, escalar_, notificar_) lleva su conversación o
       dice «sin conv» en la misma línea. Si esto falla: pasa la conversación (de.conv, el 4.º argumento o { conv }) o, si
       de verdad no es de ninguna conversación, escribe «// sin conv: por qué» en la línea de la llamada.
@@ -23,6 +27,7 @@ const PV = leer('privado.js');
 /* ── 1 a 3 · con dobles ── */
 const JUAN = { email: 'jefe@prueba', alternos: ['jefe2@prueba'], principal: true, tels: ['50255550100'] };
 const ANA = { email: 'ana@prueba', principal: false, tels: ['50255550200'] }, BETO = { email: 'beto@prueba', principal: false, tels: ['50255550300'] };
+const GABO = { email: 'gabo@prueba', principal: false, tels: ['50255551000'] };   // en las pruebas del alcance, con «huespedes»
 function caja(o) {
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, JSON, Object, String, Number, Math, Date, RegExp, Array,
@@ -31,8 +36,11 @@ function caja(o) {
     bandejaEsferaMapas_: () => ({ conv: o.conv || {}, pers: o.pers || {} }),
     contactosTodos_: () => o.contactos || [],
     personasMarcas_: () => o.marcas || {},
-    adminsOp_: () => [JUAN, ANA, BETO],
-    personasMarcar_: () => {}
+    adminsOp_: () => [JUAN, ANA, BETO, GABO],
+    personasMarcar_: () => {},
+    hubInbox_: () => o.inbox || [],
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k === 'ADMIN_ALCANCE' ? JSON.stringify(o.alcance || {}) : null), setProperty: (k, v) => { if (k === 'ADMIN_ALCANCE') o.alcance = JSON.parse(v); } }) },
+    CacheService: { getScriptCache: () => ({ remove() {} }) }
   };
   vm.createContext(ctx); vm.runInContext(PV, ctx); return ctx;
 }
@@ -91,14 +99,40 @@ ok(/"personal": true o false/.test(COD0) && /personal: actor !== 'juan' && \(r\.
 ok(COD0.indexOf('privadoMarcarAuto_(ctx.resId') > 0 && COD0.indexOf('privadoMarcarAuto_(ctx.resId') < COD0.indexOf("if (rt.urgencia === 'urgente') { try { escalar_("), 'la marca queda antes del escalamiento de ese mismo turno');
 ok(/case 'privado_ver'/.test(COD0) && /case 'privado_marcar'/.test(COD0), 'los robots privado_ver y privado_marcar existen');
 
-/* ── 4 · el diseño: todos los caminos pasan por la puerta ── */
+/* ── 4 · el alcance «huespedes» ── */
+{ const UUID = '0a1b2c3d-1111-2222-3333-444455556666';
+  const o = { contactos: [{ tel: '50255550500', tipo: 'familia' }, { tel: '50255550600', tipo: 'proveedor' }], alcance: { 'gabo@prueba': 'huespedes' },
+    inbox: [{ conv_id: 'wa:50255552000', tipo: 'reserva', wa: '50255552000' }, { conv_id: 'wa:50255552100', tipo: 'interno', wa: '50255552100' },
+      { conv_id: 'wa:50255550600', tipo: 'reserva', wa: '50255550600' }, { conv_id: 'ig:777', tipo: 'redes' }, { conv_id: 'ig:778', tipo: 'redes', codigo: 'HMX1' },
+      { conv_id: 'wa:50255550500', tipo: 'reserva' }, { conv_id: 'wa:50255550200', tipo: 'reserva' }] };
+  const g = caja(o), G = { email: 'gabo@prueba' };
+  ok(g.privadoQuien_(G).alcance === 'huespedes' && g.privadoQuien_({ tel: '+502 5555 1000' }).email === 'gabo@prueba' && g.privadoQuien_(JUAN).alcance === 'todo', 'el alcance sale de ADMIN_ALCANCE (por correo o por su teléfono); el principal siempre «todo»');
+  ok(g.privadoPuedeVer_(G, UUID) && g.privadoPuedeVer_(G, 'inq:' + UUID) && g.privadoPuedeVer_(G, 'wa:50255552000') && g.privadoPuedeVer_(G, 'ig:778'), 'alcance «huespedes»: ve una reserva, una consulta, un WhatsApp de posible reserva y una red ligada a una reserva');
+  ok(!g.privadoPuedeVer_(G, 'wa:50255552100') && !g.privadoPuedeVer_(G, 'wa:50255550600') && !g.privadoPuedeVer_(G, 'wa:50255550500') && !g.privadoPuedeVer_(G, 'wa:50255550200'), 'alcance «huespedes»: no ve coordinación interna, un proveedor, la familia ni el número de un administrador');
+  ok(!g.privadoPuedeVer_(G, 'wa:50255559998') && !g.privadoPuedeVer_(G, 'ig:777') && !g.privadoPuedeVer_(G, 'mail:a@b') && !g.privadoPuedeVer_(G, 'otra-cosa') && !g.privadoPuedeVer_(G, ''), 'alcance «huespedes»: lo dudoso, sin fila, redes sin reserva, correos o sin conversación: no');
+  ok(g.privadoPuedeVer_(ANA, 'wa:50255552100') && g.privadoPuedeVer_(ANA, 'wa:50255550600') && !g.privadoPuedeVer_(ANA, 'wa:50255550500'), 'alcance «todo» sigue igual que antes: todo menos lo privado');
+  ok(g.privadoPuedeVer_(JUAN, 'wa:50255550500') && g.privadoPuedeVer_(JUAN, 'wa:50255552100'), 'el principal ve todo');
+  ok(g.privadoDestinos_(UUID, null) === null, 'un aviso de una reserva sale a todos como siempre (todos la pueden ver)');
+  ok(JSON.stringify(g.privadoDestinos_('wa:50255550600', null)) === JSON.stringify(['jefe@prueba', 'ana@prueba', 'beto@prueba']), 'un aviso de un proveedor «a todos» ya no le llega a quien tiene alcance «huespedes»');
+  ok(JSON.stringify(g.privadoDestinos_('wa:50255550600', ['gabo@prueba'])) === '[]' && JSON.stringify(g.privadoDestinos_(UUID, ['gabo@prueba'])) === '["gabo@prueba"]', 'de turno: el escalamiento de algo que no es de huésped no le llega; el de una reserva, sí');
+  ok(JSON.stringify(g.privadoDestinos_('', null)) === JSON.stringify(['jefe@prueba', 'ana@prueba', 'beto@prueba']) && JSON.stringify(g.privadoDestinos_('', ['gabo@prueba'])) === '["gabo@prueba"]', 'un aviso «a todos» sin conversación no le llega; uno suyo (su cupo, su pedido) sí');
+  ok(!g.privadoWa_('wa:50255550600', '+502 5555 1000') && g.privadoWa_(UUID, '+502 5555 1000') && !g.privadoWa_('', '+502 5555 1000') && g.privadoWa_('wa:50255550600', '+502 5555 0200'), 'el WhatsApp de aviso: a su número solo lo de huéspedes');
+  ok(g.privadoAbierto_(UUID) && !g.privadoAbierto_('wa:50255552100') && !g.privadoAbierto_(''), 'privadoAbierto_: solo lo que todos pueden ver sale «a todos» (y el push sin el respaldo «reenviado a todos»)');
+  ok(g.hubApiPrivado_(G, { action: 'hilo', resId: 'wa:50255552100' }) && !g.hubApiPrivado_(G, { action: 'hilo', resId: UUID }) && !g.hubApiPrivado_(G, { action: 'vozTarjeta', conv_id: 'conv_01abc' }), 'la puerta del Hub le niega lo que no es de huésped y no toca los ids de las llamadas');
+  ok(g.privadoAlcanceRobot_({ email: 'ana@prueba', alcance: 'todo' }, true).ok === false && g.privadoAlcanceRobot_({ email: 'jefe@prueba', alcance: 'huespedes' }, true).ok === false && g.privadoAlcanceRobot_({ email: 'nadie@prueba', alcance: 'huespedes' }, true).ok === false, 'el robot solo restringe, y solo a un administrador que no es el principal');
+  ok(g.privadoAlcanceRobot_({ email: 'ana@prueba', alcance: 'huespedes' }, true).ok === true && o.alcance['ana@prueba'] === 'huespedes' && !g.privadoPuedeVer_(ANA, 'wa:50255552100'), 'el robot le pone «huespedes» y desde ya no ve lo demás');
+  ok(g.privadoAlcanceApi_({ principal: false }, { email: 'ana@prueba', alcance: 'todo' }).ok === false && g.privadoAlcanceApi_({ principal: true }, { email: 'ana@prueba', alcance: 'todo' }).ok === true && !o.alcance['ana@prueba'], 'volver a «todo» solo lo hace el principal');
+  const sinAl = caja({ contactos: [] });
+  ok(sinAl.privadoDestinos_('', null) === null && sinAl.privadoAbierto_('wa:50255552100'), 'sin nadie con alcance «huespedes», todo sale como antes'); }
+
+/* ── 5 · el diseño: todos los caminos pasan por la puerta ── */
 const sacar = (nombre) => { for (const f of ARCH) { const m = new RegExp('\\nfunction ' + nombre.replace(/\$/g, '\\$') + '\\(([^)]*)\\) \\{[\\s\\S]*?\\n\\}').exec('\n' + TODO[f]); if (m) return { f, src: m[0] }; } return null; };
 const puertas = (/var PRIVADO_PUERTAS_ = \[([\s\S]*?)\];/.exec(PV) || [])[1] || '';
 const nombres = (puertas.match(/'[\w$]+'/g) || []).map(x => x.slice(1, -1));
 ok(nombres.length >= 15, 'PRIVADO_PUERTAS_ lista los caminos (' + nombres.length + ')');
 nombres.forEach(n => {
   const d = sacar(n);
-  ok(d && /privado(PuedeVer|Destinos|Wa|Correo|Es|De|Filtrar|Quien)_\(|privadoConvsDe_\(/.test(d.src), n + ' existe y pasa por la puerta de lo privado' + (d ? ' (' + d.f + ')' : ''));
+  ok(d && /privado(PuedeVer|Destinos|Wa|Correo|Es|De|Filtrar|Quien|Abierto)_\(|privadoConvsDe_\(/.test(d.src), n + ' existe y pasa por la puerta de lo privado' + (d ? ' (' + d.f + ')' : ''));
 });
 ok(/hubApiPrivado_\(ses, body\)/.test(TODO['Código.js']) && TODO['Código.js'].indexOf('hubApiPrivado_(ses, body)') < TODO['Código.js'].indexOf("case 'cola':"), 'hubApi_ pasa por la puerta antes de cualquier acción');
 ok(/case 'cola': return json_\(hubCola_\(body\.horas, body\.hash, ses\)\)/.test(TODO['Código.js']), 'el «Ver todo» del Hub sabe quién mira');

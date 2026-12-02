@@ -2839,9 +2839,11 @@ function escalar_(asunto, texto, o) {
     return;
   }
   /* Informativo (sinWa): notificación del Hub y correo, sin WhatsApp. */
-  if (o.sinWa) { const tn = deTurno_(); pushA_(tn.length ? tn.map(p => p.email).filter(Boolean) : null, asunto, texto, '', { origen: 'escalado', nivel: 2, conv: o.conv }); tn.forEach(p => { if (p.email) { try { correo_(p.email, asunto, texto); } catch (e) {} } }); return; }
+  /* El alcance (privado.js): de turno solo cuenta quien puede ver esta conversación (alcance «huespedes»: solo huéspedes). */
+  const turnoVe = p => privadoPuedeVer_(p, o.conv);
+  if (o.sinWa) { const tn = deTurno_().filter(turnoVe); pushA_(tn.length ? tn.map(p => p.email).filter(Boolean) : null, asunto, texto, '', { origen: 'escalado', nivel: 2, conv: o.conv }); tn.forEach(p => { if (p.email) { try { correo_(p.email, asunto, texto); } catch (e) {} } }); return; }
   /* waPorDecision (#446 T6): el WhatsApp lo manda el aviso del caso con sus botones (decisiones.js); aquí, push y correo. */
-  const turno = deTurno_();
+  const turno = deTurno_().filter(turnoVe);
   if (!turno.length) { pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv }); return notificar_(o.waPorDecision ? '' : CFG.WHATSAPP_NOCTURNO, asunto + ' · sin nadie de turno', texto, o.conv); }
   pushA_(turno.map(p => p.email).filter(Boolean), asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv });
   turno.forEach(p => {
@@ -2870,9 +2872,9 @@ function avisarRojo_(ctx, asunto, texto, sinWa) {
    Propiedades del script: ONESIGNAL_APP_ID y ONESIGNAL_KEY (OneSignal → Settings → Keys & IDs → REST API Key).
    Cada dispositivo se vincula al correo de quien lo activó (external_id), así el aviso llega solo a quien esté de turno. */
 function pushA_(emails, titulo, cuerpo, url, de) {
-  /* Lo privado (privado.js): el aviso de una conversación privada (de.conv) va solo al principal y a quien él la compartió;
-     nunca a «todos» ni al respaldo de «todos los dispositivos». */
-  const convP = String((de && de.conv) || ''), privadoP = !!convP && privadoEs_(convP);
+  /* Lo privado y el alcance (privado.js): si no todos pueden ver esta conversación (privada, o alguien con alcance «huespedes»
+     y no es de un huésped), el aviso va solo a quien puede; nunca a «todos» ni al respaldo de «todos los dispositivos». */
+  const convP = String((de && de.conv) || ''), privadoP = !(emails && emails.length && !convP) && !privadoAbierto_(convP);
   if (privadoP) { emails = privadoDestinos_(convP, emails); if (!emails || !emails.length) { logPush_(['(privado)'], titulo, 0, '', 0, 'privado: sin destinatario'); return { ok: true, privado: true }; } }
   /* Ajustes por tipo (#551, notifajustes.js): de = { origen, nivel } ubica el aviso en su tipo. Quien lo apagó no lo recibe y
      quien eligió vista previa «nunca» o «solo desbloqueado» lo recibe sin el texto. Sin de, como siempre (p. ej. la prueba). */
@@ -2941,7 +2943,7 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     const t = sinEmoji_((quien || 'Huésped') + (propiedad ? ' · ' + propiedad : '')).slice(0, 120);
     const b = String(texto || '').replace(/\s+/g, ' ').slice(0, 240) || 'Mensaje nuevo';
     /* Lo privado (privado.js): de una conversación privada, el aviso va solo al principal (por su correo), no a todos los dispositivos. */
-    if (privadoEs_(convId)) { pushA_(null, t, b, CFG.HUB_URL + '/?conv=' + encodeURIComponent(convId), Object.assign({ origen: 'mensaje' }, de || {}, { conv: convId })); return; }
+    if (!privadoAbierto_(convId)) { pushA_(null, t, b, CFG.HUB_URL + '/?conv=' + encodeURIComponent(convId), Object.assign({ origen: 'mensaje' }, de || {}, { conv: convId })); return; }
     /* Mensajes nuevos: activado por defecto, solo se excluye a quien lo apagó. Y los ajustes por tipo (#551, notifajustes.js):
        un huésped es «Huéspedes» y Recepción, «Equipo»; quien lo apagó no lo recibe y quien lo ocultó, sin el texto. */
     const base = [[{ field: 'tag', key: 'nuevos', relation: '!=', value: '0' }], [{ field: 'tag', key: 'nuevos', relation: 'not_exists' }]];
@@ -6234,7 +6236,9 @@ function dsBotApi_(body) {
       case 'op_ultimos': return json_({ ok: true, filas: opFilas_('', 12).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico
       case 'inbox_contactos': return json_(inboxContactos_({ tel: body.tel, dias: body.dias, aplicar: !!body.aplicar }));   // conversaciones que abrió Alma y no están en la bandeja; con aplicar, las pone (no envía nada; contacto.js)
       case 'privado_ver': return json_(privadoRobot_(body, false));   // { conv | tel } → ¿es privada y por qué? Sin nombres ni textos (privado.js)
-      case 'privado_marcar': return json_(privadoRobot_(body, true));   // { conv | tel } → la vuelve privada (solo más privada: compartir es del principal en la bandeja)
+      case 'privado_marcar': return json_(privadoRobot_(body, true));
+      case 'alcance_ver': return json_(privadoAlcanceRobot_(body, false));   // el alcance de cada administrador (todo | huespedes), con el correo recortado (privado.js)
+      case 'alcance_poner': return json_(privadoAlcanceRobot_(body, true));   // { email, alcance: 'huespedes' }: el robot solo restringe; «todo» lo pone el principal   // { conv | tel } → la vuelve privada (solo más privada: compartir es del principal en la bandeja)
       case 'inbox_buscar': return json_(inboxBuscarDiag_(String(body.tel || ''), String(body.q || '')));   // diagnóstico del buscador del inbox: qué filas tienen ese número y cuáles lo mencionan (solo lectura)
       case 'diag_admin': { const tel = String(body.tel || ''), sh = ssAlma_().getSheetByName('ALMA_WHATSAPP'), n = sh.getLastRow(), v = sh.getRange(Math.max(2, n - 400), 1, Math.min(400, n - 1), WA_CAB_.length).getValues().filter(r => fin8_(r[1]) === fin8_(tel)).slice(-8);
         const a = adminPorTel_(tel); return json_({ ok: true, admin: a ? { nombre: a.nombre, principal: a.principal, tels: a.tels.length } : null, admins: adminsOp_().map(x => x.nombre + (x.principal ? ' (principal)' : '') + ' · tels ' + x.tels.length),

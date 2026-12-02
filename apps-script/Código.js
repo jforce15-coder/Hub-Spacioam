@@ -3684,14 +3684,14 @@ function hubApi_(body) {
       case 'llaveEstado': return json_(llaveEstadoApi_(ses));                               // Ajustes → Llaves: si cada llave permitida está y sus 4 últimas letras, solo el principal con sesión (llaves.js)
       case 'llaveGuardar': return json_(llaveGuardarApi_(ses, body.nombre, body.valor));      // { nombre, valor } → la guarda en las Propiedades del script; nunca devuelve el valor (llaves.js)
       case 'kindleLista': return json_(kindleListaApi_(ses));                               // Ajustes → Kindle: los Kindle emparejados, solo el principal con sesión (kindle.js · alma/kindle.html)
-      case 'kindleConsultar': return json_(kindleConsultarApi_(ses, body));                 // paso 1 de aprobar: { codigo } → quién lo pidió y cuándo, sin aprobar nada
-      case 'kindleAprobar': return json_(kindleAprobarApi_(ses, body));                     // paso 2: { codigo, nombre, otro_navegador } → el Kindle que muestra ese código lee con su llave del dispositivo
+      case 'kindleConsultar': return json_(kindleCodigoConsultarApi_(ses, body));           // paso 1 de aprobar: { codigo } → quién lo pidió y cuándo, sin aprobar nada (cualquier código: kindleemparejar.js)
+      case 'kindleAprobar': return json_(kindleCodigoAprobarApi_(ses, body));               // paso 2: { codigo, nombre, otro_navegador } → el Kindle que muestra ese código queda aprobado (navegador o tablero)
       case 'kindlePantallas': return json_(kindlePantallasApi_(ses, body));                 // { id, pantallas } → qué pantallas ve ese Kindle (por defecto todas)
       case 'kindleRevocar': return json_(kindleRevocarApi_(ses, body));                     // { id } → ese Kindle deja de leer desde ya
       case 'kindlePantallaLista': return json_(kindlePantallaListaApi_(ses));               // Ajustes → Kindle → Pantalla de bloqueo: las llaves de pantalla, su modo y «Nuestro ritmo» (kindlepantalla.js)
       case 'kindlePantallaCrear': return json_(kindlePantallaCrearApi_(ses, body));         // { nombre } → una llave nueva, se ve UNA vez (el Hub guarda su huella)
-      case 'kindlePantallaConsultar': return json_(kindlePantallaConsultarApi_(ses, body)); // { codigo } → cuándo lo pidió el tablero de un Kindle nuevo (kindleemparejar.js, #1170 T2)
-      case 'kindlePantallaAprobar': return json_(kindlePantallaAprobarApi_(ses, body));     // { codigo, nombre, perfil, perfil_nombre } → ese Kindle recibe su llave solo
+      case 'kindlePantallaConsultar': return json_(kindleCodigoConsultarApi_(ses, body));   // { codigo } → cuándo lo pidió el tablero de un Kindle nuevo (kindleemparejar.js, #1170 T2; también el del navegador)
+      case 'kindlePantallaAprobar': return json_(kindleCodigoAprobarApi_(ses, body));       // { codigo, nombre, perfil, perfil_nombre } → ese Kindle recibe su llave solo
       case 'kindlePantallaModo': return json_(kindlePantallaModoApi_(ses, body));           // { id, modo } → Mosaico, Familia, Solo fecha, Portada del libro o Apagado
       case 'kindlePantallaRevocar': return json_(kindlePantallaRevocarApi_(ses, body));     // { id } → esa pantalla ya no recibe imagen
       case 'kindlePantallaRitmo': return json_(kindlePantallaRitmoApi_(ses, body));         // { calendario } → el id de «Nuestro ritmo» compartido en modo lectura

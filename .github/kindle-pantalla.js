@@ -137,6 +137,9 @@ function caja(o) {
     casaDispRevisarToca_: () => ctx.casaToca,
     musicaControl_: (inp) => { ctx.musicaPedidos.push(inp); return { ok: true, hecho: 'En pausa.' }; },
     casaConfig_: () => ({ listo: !o.sinPuente }),
+    /* El camino del navegador (kindle.js, probado en .github/kindle.js): dobles que anotan qué tarjeta llegó a cuál. */
+    navegador: [], kindleConsultarApi_: (ses, b) => { ctx.navegador.push(['consultar', b.codigo]); return { ok: true, codigo: b.codigo, equipo: 'Kindle', pidio: '15:00', hace: 'hace 1 min', otro: false, azar: 'crypto' }; },
+    kindleAprobarApi_: (ses, b) => { ctx.navegador.push(['aprobar', b.codigo]); return { ok: true, dispositivo: { nombre: b.nombre || 'Kindle' } }; },
     claude_: (modelo, max, system, user) => { ctx.llamadasIA.push({ modelo, system, user }); return typeof ctx.respuestaIA === 'function' ? ctx.respuestaIA(user) : ctx.respuestaIA; },
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
@@ -145,7 +148,8 @@ function caja(o) {
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
   vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],
-    /function kdlSal_\(\)[\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlSeisDigitos_\(\)[^\n]*/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlHace_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0],   // las piezas del código de 6 dígitos (kindleemparejar.js) /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
+    /function kdlSal_\(\)[\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlSeisDigitos_\(\)[^\n]*/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlHace_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0],   // las piezas del código de 6 dígitos (kindleemparejar.js)
+    /function kdlCodigoLibre_\([^\n]*/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlCache_\([^\n]*/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlCodigoLeer_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0], /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
     /function casaDispControles_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0], /var CASA_DISP_MAX_ = [^\n]*/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0],
     /var CASA_COLORES_ = \[[\s\S]*?\n\];/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0]].join('\n'), ctx);
   ctx.props = props; ctx.cache = cache;
@@ -1051,6 +1055,31 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const r3 = postHub(c3, { op: 'emparejar_pedir', parte: P3 }), L3 = 'kdl_' + P3 + r3.sal;
   let ult = null; for (let i = 0; i < 201; i++) { Object.keys(c3.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c3.cache[k]; }); ult = postHub(c3, { op: 'emparejar_estado', llave: L3 }); }
   ok(ult.estado === 'vencido' && !c3.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: r3.codigo } }).ok, '12 · tope de preguntas: a las 200 de un mismo código, el código vence');
+  /* 2-dic-2026 · Un Kindle, un lugar: la misma parte que pide otro código deja libre el de antes (nunca llena el cupo sola). */
+  const c4 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), P4 = crypto.randomBytes(16).toString('hex'), pedir4 = parte => { Object.keys(c4.cache).filter(k => /^kp_min_|^kpe_min_/.test(k)).forEach(k => { delete c4.cache[k]; }); return postHub(c4, { op: 'emparejar_pedir', parte }); };
+  const r4 = []; for (let i = 0; i < 7; i++) r4.push(pedir4(P4));
+  const ult4 = r4[6], vivos4 = c4.run('kpeEsperando_(Date.now())'), otro4 = pedir4(crypto.randomBytes(16).toString('hex'));
+  const viejo4 = postHub(c4, { op: 'emparejar_estado', llave: 'kdl_' + P4 + r4[0].sal }), nuevo4 = postHub(c4, { op: 'emparejar_estado', llave: 'kdl_' + P4 + ult4.sal });
+  ok(r4.every(r => r.ok) && vivos4.length === 1 && vivos4[0].c === ult4.codigo && otro4.ok && viejo4.estado === 'vencido' && nuevo4.estado === 'esperando' && nuevo4.codigo === ult4.codigo && !JSON.stringify(c4.cache).includes(P4),
+    '12 · la misma parte pide otro código 7 veces: ocupa UN lugar (el de antes se olvida), otro Kindle sigue pudiendo pedir y el Hub nunca guarda la parte');
+  /* Cualquier código en cualquier tarjeta: el número dice de quién es (kdlCodigoLibre_) y una sola puerta lo manda a su camino. */
+  const c5 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), P5 = crypto.randomBytes(16).toString('hex'), r5 = postHub(c5, { op: 'emparejar_pedir', parte: P5 });
+  const vq = c5.run('kindleCodigoConsultarApi_(S_, B_)', { S_: J, B_: { codigo: r5.codigo } });   // escrito en «Aprobar un Kindle»
+  const va = c5.run('kindleCodigoAprobarApi_(S_, B_)', { S_: J, B_: { codigo: r5.codigo, nombre: 'Sala', otro_navegador: false } });
+  const ve = postHub(c5, { op: 'emparejar_estado', llave: 'kdl_' + P5 + r5.sal });
+  ok(vq.ok && vq.tablero === true && vq.equipo === 'Kindle con el tablero' && vq.otro === false && vq.azar === 'crypto' && /^\d{1,2}:\d\d$/.test(vq.pidio) && va.ok && va.tablero === true && va.dispositivo.nombre === 'Sala'
+    && va.pantalla.perfil.tipo === 'principal' && ve.estado === 'listo' && c5.navegador.length === 0,
+    '12 · el código del tablero escrito en «Aprobar un Kindle»: se consulta y se aprueba (perfil «Tuyo») y el Kindle oye «listo»');
+  const NAV = '246802'; c5.cache['kdl_cod_' + NAV] = JSON.stringify({ huella: 'a'.repeat(64), ts: Date.UTC(2026, 11, 2, 14, 59), equipo: 'Kindle', azar: 'crypto' });
+  const nq = c5.run('kindleCodigoConsultarApi_(S_, B_)', { S_: J, B_: { codigo: '246 802' } }), na = c5.run('kindleCodigoAprobarApi_(S_, B_)', { S_: J, B_: { codigo: NAV, nombre: 'Cuarto', perfil: 'principal' } });
+  const nx = c5.run('kindleCodigoConsultarApi_(S_, B_)', { S_: J, B_: { codigo: '135791' } }), libre = c5.run('kdlCodigoLibre_(kpeCache_(), X_)', { X_: NAV }) === false && c5.run('kdlCodigoLibre_(kpeCache_(), X_)', { X_: r4[0].codigo }) === true;
+  ok(nq.ok && nq.tablero === false && na.ok && na.tablero === false && JSON.stringify(c5.navegador) === JSON.stringify([['consultar', '246 802'], ['aprobar', NAV]]) && !nx.ok && /no existe o ya venció/.test(nx.error) && libre,
+    '12 · el código del navegador escrito en «Tablero del Kindle» va al camino del navegador; uno que no es de nadie dice «no existe»; un código tomado en un camino no sale en el otro');
+  const cod12 = leer(path.join(DIR, 'Código.js')), kdl12 = sinComentarios(leer(path.join(DIR, 'kindle.js'))), kpe12 = sinComentarios(leer(path.join(DIR, 'kindleemparejar.js')));
+  ok(/case 'kindleConsultar': return json_\(kindleCodigoConsultarApi_\(ses, body\)\)/.test(cod12) && /case 'kindleAprobar': return json_\(kindleCodigoAprobarApi_\(ses, body\)\)/.test(cod12)
+    && /case 'kindlePantallaConsultar': return json_\(kindleCodigoConsultarApi_\(ses, body\)\)/.test(cod12) && /case 'kindlePantallaAprobar': return json_\(kindleCodigoAprobarApi_\(ses, body\)\)/.test(cod12)
+    && !/json_\(kindle(Pantalla)?(Consultar|Aprobar)Api_/.test(cod12) && /if \(kdlCodigoLibre_\(cache, x6\)\) nuevo = x6/.test(kdl12) && /if \(kdlCodigoLibre_\(cache, x6\)\) codigo = x6/.test(kpe12),
+    '12 · las dos tarjetas de Ajustes → Kindle pasan por la misma puerta (kindleCodigoConsultarApi_ y kindleCodigoAprobarApi_; no llames directo a la de un camino) y los dos caminos eligen el código con kdlCodigoLibre_');
   const fuente = sinComentarios(leer(path.join(DIR, 'kindleemparejar.js')));
   ok(!/e\.parameter|console\.[a-z]+\([^)]*(llave|parte|sal)\b/.test(fuente) && (fuente.match(/put\('kpe_cod_'/g) || []).length === 1 && (fuente.match(/llavesAdmin_\(ses\)/g) || []).length === 2,
     '12 · el código: nunca la URL ni un registro con la llave, la parte o la sal; lo del código se escribe una vez (la pregunta del Kindle no pisa la consulta); Ajustes pide el principal');

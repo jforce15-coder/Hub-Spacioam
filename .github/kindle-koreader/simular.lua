@@ -353,7 +353,8 @@ local preload = {
                 registro.emparejar = registro.emparejar or {}
                 table.insert(registro.emparejar, { url = t.url, metodo = t.method, cuerpo = enviado, llave = t.headers["X-Kindle-Llave"] })
                 cab = { ["content-type"] = "application/json" }
-                if E.falla then t.sink(JSON.encode({ ok = false, error = E.falla })); t.sink(nil); return 1, 429, cab, "HTTP/1.1 429" end
+                if E.falla then local h = E.falla_http or 429; t.sink(JSON.encode({ ok = false, error = E.falla })); t.sink(nil); return 1, h, cab, "HTTP/1.1 " .. h end
+                if E.mudo then t.sink(nil); return nil, "timeout" end   -- con wifi, nadie contestó
                 if t.url == PUENTE .. "emparejar" then
                     E.n = (E.n or 0) + 1
                     E.codigo = tostring(482912 + E.n)
@@ -881,28 +882,71 @@ local pq = emp(2) or {}
 local LL2 = "kdl_" .. c1.parte .. SAL
 ok(pq.url == PUENTE .. "emparejar/estado" and pq.llave == LL2 and not pq.url:find("kdl_", 1, true) and E.estado == "codigo" and Comun.config() == nil,
     "8 · pregunta cada 5 s con la llave que armó (su parte + la sal del Hub) SOLO en X-Kindle-Llave; mientras espera, pantalla.conf no tiene llave")
--- Vence: otro código solo (con otra parte); a los 3 seguidos sin aprobar se queda quieto hasta un toque.
+-- 2-dic-2026 · Un Kindle, una parte: la parte, la sal y el código quedan en la caché del complemento (no en pantalla.conf).
+local function guardado() return Comun.leerConfTexto(Comun.leerArchivo(Comun.ruta("emparejar.txt")) or "") end
+local g1 = guardado()
+ok(g1.PARTE == c1.parte and g1.SAL == SAL and g1.CODIGO == "482913" and Comun.config() == nil, "8 · el código, la parte y la sal quedan guardados en la caché del complemento mientras espera (pantalla.conf sigue sin llave)")
+-- Reabrir KOReader mientras espera: sigue con el MISMO código (pregunta con la misma llave; no pide otro ni ocupa otro lugar del Hub).
+local nAntes = #registro.emparejar
+UIManager:close(E); correr()
+p1:onTableroSpacioAbrir(); correr()
+E = arriba()
+local posts0 = 0; for i = nAntes + 1, #registro.emparejar do if emp(i).url == PUENTE .. "emparejar" then posts0 = posts0 + 1 end end
+ok(E and E.name == "tablero_emparejar" and posts0 == 0 and emp(#registro.emparejar).url == PUENTE .. "emparejar/estado" and emp(#registro.emparejar).llave == LL2 and E.codigo == "482913" and textos(E):find("482 913", 1, true),
+    "8 · reabrir KOReader mientras espera: el mismo código y la misma llave (no pide otro código)")
+-- Vence: otro código solo, con la MISMA parte (y su sal nueva); a los 3 seguidos sin aprobar se queda quieto hasta un toque.
 HUB.emp.estado = "vencido"
 turno()
 local c2 = JSON.decode(emp(#registro.emparejar).cuerpo or "{}") or {}
-ok(E.codigo == "482914" and c2.parte and c2.parte ~= c1.parte and textos(E):find("482 914", 1, true), "8 · si el código vence, pide otro solo (con una parte nueva)")
-turno(); turno()
-local posts = 0; for _, x in ipairs(registro.emparejar) do if x.url == PUENTE .. "emparejar" then posts = posts + 1 end end
+ok(E.codigo == "482914" and c2.parte == c1.parte and textos(E):find("482 914", 1, true) and guardado().CODIGO == "482914" and guardado().PARTE == c1.parte, "8 · si el código vence, pide otro solo para la misma parte y lo guarda")
+turno(); turno(); turno()   -- reabrir empezó la cuenta de nuevo: 3 códigos desde entonces
+local posts = 0; for i = nAntes + 1, #registro.emparejar do if emp(i).url == PUENTE .. "emparejar" then posts = posts + 1 end end   -- desde que se reabrió
 local antes = #registro.emparejar
 local quieto = not turno()
 ok(quieto and posts == 3 and E.estado == "pausa" and #registro.emparejar == antes and textos(E):find("Toca la pantalla", 1, true), "8 · tope: 3 códigos seguidos sin aprobar y se queda quieto (no gasta al Hub) hasta un toque")
 HUB.emp.estado = "esperando"
 E:onToque(); correr()
-ok(E.estado == "codigo" and E.codigo == "482916", "8 · un toque pide otro código")
--- Sin red lo dice; el Hub que dice que no (el tope de códigos), también.
-SIN_RED = true; turno(); SIN_RED = false
-ok(E.estado == "sin_red" and textos(E):find("Sin internet", 1, true), "8 · sin red: «Sin internet» y vuelve a probar")
-HUB.emp.falla = "Se pidieron muchos códigos: prueba en un minuto."
+ok(E.estado == "codigo" and E.codigo == tostring(482912 + HUB.emp.n), "8 · un toque pide otro código")
+-- Lo que se ve dice la verdad: sin wifi «Sin internet»; con wifi y sin respuesta, «El Hub no contestó»; 429, «Espera unos minutos» con el texto del Hub.
+RED.con = false; SIN_RED = true; turno(); SIN_RED = false; RED.con = true
+ok(E.estado == "sin_red" and textos(E):find("Sin internet", 1, true), "8 · sin wifi: «Sin internet» y vuelve a probar")
+local llaveAntes = E.pendiente
+HUB.emp.mudo = true; E:onToque(); correr(); HUB.emp.mudo = nil
+ok(E.estado == "sin_respuesta" and textos(E):find("El Hub no contestó", 1, true) and not textos(E):find("Sin internet", 1, true), "8 · con wifi y sin respuesta: «El Hub no contestó» (no «Sin internet»)")
+HUB.emp.falla = "Hay muchos Kindle esperando su aprobación: aprueba uno o espera 10 minutos."
 E:onToque(); correr()
-ok(E.estado == "error" and textos(E):find("muchos códigos", 1, true), "8 · si el Hub dice que no, lo dice (lo que contestó)")
-HUB.emp.falla = nil
+local tf = textos(E)
+ok(E.estado == "espera" and tf:find("Espera unos minutos", 1, true) and tf:find("muchos Kindle esperando", 1, true) and not tf:find("Sin internet", 1, true) and programado(90),
+    "8 · si el Hub o el Worker contestan 429: «Espera unos minutos» con el texto del Hub, y vuelve a probar solo")
+HUB.emp.falla_http = 503; HUB.emp.falla = "El Hub está ocupado: prueba otra vez."
+E:onToque(); correr()
+ok(E.estado == "error" and textos(E):find("El Hub está ocupado", 1, true), "8 · otra respuesta con texto: lo dice tal cual (lo que contestó)")
+HUB.emp.falla, HUB.emp.falla_http = nil, nil
+ok(E.pendiente == llaveAntes and guardado().PARTE == c1.parte, "8 · tras los errores sigue con la misma llave y la misma parte (no inventa otra)")
 E:onToque(); correr()
 ok(E.estado == "codigo", "8 · un toque vuelve a probar")
+-- Aprobado mientras KOReader estaba cerrado → al reabrir pregunta con la llave guardada y oye «listo» sin pedir código.
+UIManager:close(E); correr()
+local pLlaveG = "kdl_" .. guardado().PARTE .. guardado().SAL
+HUB.emp.estado, HUB.emp.menu = "listo", "inicio:Inicio;libros:Libros;spacio:Spacio;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes;marca:Spacio"
+local nR = #registro.emparejar
+p1:onTableroSpacioAbrir(); correr(); correr()
+local postsR = 0; for i = nR + 1, #registro.emparejar do if emp(i).url == PUENTE .. "emparejar" then postsR = postsR + 1 end end
+local confR = Comun.config()
+ok(postsR == 0 and emp(nR + 1).llave == pLlaveG and confR and confR.llave == pLlaveG and Comun.leerArchivo(Comun.ruta("emparejar.txt")) == nil,
+    "8 · aprobado con KOReader cerrado → al reabrir: «listo» con la llave guardada, sin pedir código; pantalla.conf la tiene y lo guardado se borra")
+local TR = arriba(); if TR then UIManager:close(TR) end; correr(); Comun.olvidarMenu()
+-- El Hub dice que la parte no sirve (400): se olvida y la próxima vez inventa otra.
+f = io.open(TMP .. "/pantalla.conf", "wb"); f:write("# mi configuración\nPUENTE=" .. PUENTE .. "\nTABLERO_MIN=3\nLLAVE=\n"); f:close()
+HUB.emp = { sal = SAL, falla = "Falta la parte del Kindle.", falla_http = 400 }
+p1:onTableroSpacioAbrir(); correr()
+E = arriba()
+local c4 = JSON.decode(emp(#registro.emparejar).cuerpo or "{}") or {}
+ok(E.estado == "error" and Comun.leerArchivo(Comun.ruta("emparejar.txt")) == nil and E.parte == nil, "8 · si el Hub dice que la parte no sirve (400), se olvida")
+HUB.emp.falla, HUB.emp.falla_http, HUB.emp.estado = nil, nil, "esperando"
+E:onToque(); correr()
+local c5 = JSON.decode(emp(#registro.emparejar).cuerpo or "{}") or {}
+ok(E.estado == "codigo" and c5.parte and c5.parte ~= c4.parte and guardado().PARTE == c5.parte, "8 · y el pedido siguiente va con una parte nueva")
 -- Aprobado: la llave queda en pantalla.conf (solo la línea LLAVE=), el menú del perfil en el Kindle y se abre el tablero.
 local LLF = E.pendiente
 HUB.emp.estado, HUB.emp.menu = "listo", "inicio:Inicio;libros:Libros;spacio:Mi%20tablero;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes;malo:%3Cx%3E"

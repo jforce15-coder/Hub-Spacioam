@@ -70,10 +70,13 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     || /tablero_comun\.lua: if not linea:match\("\^LLAVE="\) then l\[#l \+ 1\] = linea end$/.test(u) || /tablero_comun\.lua: l\[#l \+ 1\] = "LLAVE=" \.\. llave$/.test(u) || /tablero_comun\.lua: return c ~= nil and c\.llave == llave$/.test(u));
   ok(usos.length === 6 && permitidos.length === 6, '2 · la llave se usa en un solo lugar: el encabezado X-Kindle-Llave (y al leerla de pantalla.conf o guardarla al emparejar)' + (usos.length !== permitidos.length ? ': ' + usos.filter(u => !permitidos.includes(u))[0] : ''));
   /* #1170 T2 · Emparejar: la llave que arma el Kindle (su parte + la sal del Hub) vive en self.pendiente y va SOLO en
-     X-Kindle-Llave o a Comun.guardarLlave; la parte sale de /dev/urandom (nunca math.random) y va sola en el cuerpo. */
+     X-Kindle-Llave o a Comun.guardarLlave; la parte sale de /dev/urandom (nunca math.random) y va sola en el cuerpo.
+     2-dic-2026: la parte, la sal y el código también quedan en la caché del complemento (Emparejar.guardar) para que
+     reabrir KOReader no invente otra parte; la llave se arma de ahí solo para self.pendiente. */
   { const em = codigo['tablero_emparejar.lua'] || '', lineas = em.split('\n').filter(l => /pendiente|\bllave\b/.test(l.replace(/"(?:[^"\\]|\\.)*"/g, '""'))).map(l => l.trim());   // sin mirar dentro de los textos
     const bien = [/^self\.pendiente, self\.codigo = nil, nil$/, /^if self\.pendiente then self:preguntar\(\) else self:pedirCodigo\(\) end$/, /^self\.pendiente = "kdl_" \.\. parte \.\. sal$/,
-      /^if not puente or not self\.pendiente then return self:pedirCodigo\(\) end$/, /^cabeceras = \{ \["X-Kindle-Llave"\] = self\.pendiente \},$/, /^local llave = self\.pendiente$/, /^self\.pendiente = nil$/, /^if not Comun\.guardarLlave\(llave\) then$/];
+      /^if not puente or not self\.pendiente then return self:pedirCodigo\(\) end$/, /^cabeceras = \{ \["X-Kindle-Llave"\] = self\.pendiente \},$/, /^local llave = self\.pendiente$/, /^self\.pendiente = nil$/, /^if not Comun\.guardarLlave\(llave\) then(\s+--.*)?$/,
+      /^self\.pendiente = "kdl_" \.\. g\.parte \.\. g\.sal$/, /^self\.parte, self\.pendiente, self\.codigo = nil, nil, nil$/, /^self\.pendiente, self\.parte = nil, nil$/];
     const malas = lineas.filter(l => !bien.some(r => r.test(l)));
     ok(em && lineas.length >= 8 && !malas.length && /io\.open\("\/dev\/urandom", "rb"\)/.test(em) && !/math\.random/.test(em) && /cuerpo = require\("json"\)\.encode\(\{ parte = parte \}\)/.test(em) && /url = puente \.\. "emparejar",/.test(em) && /url = puente \.\. "emparejar\/estado",/.test(em) && !/logger|print\(/.test(em),
       '2 · emparejar: la llave nueva va solo en X-Kindle-Llave y a pantalla.conf; la parte sale de /dev/urandom y va sola en el cuerpo' + (malas.length ? ': ' + malas[0] : '')); }

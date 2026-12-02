@@ -271,6 +271,8 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
 { const c = caja({ ahora: SABADO }), J = { email: JUAN.email };
   const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
   const L1 = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }).llave, L2 = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto" })', { S_: J }).llave;
+  const v0 = c.run('kpVersionesRobot_({})');
+  ok(!v0.al_dia && v0.atrasados.length === 2, '4b · si ningún Kindle mandó su versión todavía, no está «al día»');
   post({ llave: L1, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 90, cargando: 1, version: 22 });
   post({ llave: L2, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 60, cargando: 0, version: 21 });
   const vs = c.run('kpVersionesRobot_({})'), li = c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas;

@@ -79,6 +79,7 @@ local ADELANTAR_SEG = 8       -- segundos de calma antes de adelantar otra vista
 local ADELANTAR_VIEJA = { enchufado = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
 local ADELANTAR_N = 4         -- cuántas de las más tocadas se adelantan
 local PARCIALES_MAX = 8       -- cada tantos cambios sin parpadeo, uno completo (limpia la tinta)
+local CODIGO_VIGENTE = 10 * 60   -- un QR de «configurar» guardado más viejo que esto ya pudo vencer: no se muestra
 local AL_DIA_SEG = 60         -- una imagen guardada de menos de esto no dice «Actualizando…»
 local ADELANTAR_SI_TOCO = 20 * 60   -- solo se adelanta si alguien tocó la pantalla hace menos de esto (nadie mira: no gasta)
 local COSA_ALTO = 90          -- Inicio C: la zona «cosa» mide 90 de diseño; su renglón va de 26 a 82 (ktInicioParaHoy_ del Hub)
@@ -147,6 +148,13 @@ end
 function Pantalla:ultimaDe(vista)
     local ruta = archivo(vista)
     if not Comun.esPng(ruta) then return false end
+    -- El QR de «configurar» vence (30 min en el Hub, y uno recién dibujado tiene al menos 10): uno guardado más viejo
+    -- que CODIGO_VIGENTE no se muestra; se pide uno nuevo («Abriendo el código…») y, sin red, la nota dice por qué
+    -- (Juan, 2-dic-2026: el Kindle de familia mostraba el código de cuando se emparejó y el celular decía «venció»).
+    if vista == "configurar" then
+        local t = require("libs/libkoreader-lfs").attributes(ruta, "modification")
+        if not t or os.time() - t >= CODIGO_VIGENTE then return false end
+    end
     local m = leerMetaVista(vista)
     local girada = Comun.leerArchivo(Comun.ruta("tablero.giro")) == "girada" and vista == "tablero"
     if not self:ponerImagen(ruta, girada) then return false end

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 22 (las que siguen llegan solas).
+# Versión 23 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
@@ -1337,6 +1337,7 @@ local ADELANTAR_SEG = 8       -- segundos de calma antes de adelantar otra vista
 local ADELANTAR_VIEJA = { enchufado = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
 local ADELANTAR_N = 4         -- cuántas de las más tocadas se adelantan
 local PARCIALES_MAX = 8       -- cada tantos cambios sin parpadeo, uno completo (limpia la tinta)
+local CODIGO_VIGENTE = 10 * 60   -- un QR de «configurar» guardado más viejo que esto ya pudo vencer: no se muestra
 local AL_DIA_SEG = 60         -- una imagen guardada de menos de esto no dice «Actualizando…»
 local ADELANTAR_SI_TOCO = 20 * 60   -- solo se adelanta si alguien tocó la pantalla hace menos de esto (nadie mira: no gasta)
 local COSA_ALTO = 90          -- Inicio C: la zona «cosa» mide 90 de diseño; su renglón va de 26 a 82 (ktInicioParaHoy_ del Hub)
@@ -1405,6 +1406,13 @@ end
 function Pantalla:ultimaDe(vista)
     local ruta = archivo(vista)
     if not Comun.esPng(ruta) then return false end
+    -- El QR de «configurar» vence (30 min en el Hub, y uno recién dibujado tiene al menos 10): uno guardado más viejo
+    -- que CODIGO_VIGENTE no se muestra; se pide uno nuevo («Abriendo el código…») y, sin red, la nota dice por qué
+    -- (Juan, 2-dic-2026: el Kindle de familia mostraba el código de cuando se emparejó y el celular decía «venció»).
+    if vista == "configurar" then
+        local t = require("libs/libkoreader-lfs").attributes(ruta, "modification")
+        if not t or os.time() - t >= CODIGO_VIGENTE then return false end
+    end
     local m = leerMetaVista(vista)
     local girada = Comun.leerArchivo(Comun.ruta("tablero.giro")) == "girada" and vista == "tablero"
     if not self:ponerImagen(ruta, girada) then return false end
@@ -6988,7 +6996,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 22, huella = "584f77d115e481d4389a5a88beb7b474b3fe9573d0c2f7597ab256a21d4e99f6" }
+return { version = 23, huella = "6343f68e78d8f529a710a9a482fb39323c50445be4407da58bad59a6be41d1e6" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -8533,15 +8541,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 22 ] || PISO=22
-    printf "version=22\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 23 ] || PISO=23
+    printf "version=23\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 22. Desde ahora el tablero se actualiza solo."
+    echo "Versión 23. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else

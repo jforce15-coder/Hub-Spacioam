@@ -20,8 +20,8 @@ export default {
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Método no permitido', { status: 405 });
     const u = new URL(req.url);
     let p = decodeURIComponent(u.pathname);
-    if (p.endsWith('/index.html')) return Response.redirect(u.origin + p.slice(0, -10) + u.search, 307);
-    if (p.endsWith('.html') && p !== '/404.html') return Response.redirect(u.origin + p.slice(0, -5) + u.search, 307);
+    /* «/alma/inicio.html» se sirve tal cual, igual que GitHub Pages (sin redirigir a «/alma/inicio»): la app del iPhone
+       reconoce su inicio, Health y Creator por la ruta exacta. Decisión 006 (docs/decisiones/006-hub-desde-kv.md). */
     const [r, final] = await buscar(env, p);
     if (!r && final) return Response.redirect(u.origin + final + u.search, 307);
     if (!r) {

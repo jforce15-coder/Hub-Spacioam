@@ -15,6 +15,10 @@ páginas, se suben a KV.
 GitHub sigue siendo la fuente; KV es lo que se sirve. Así el Hub no depende de que GitHub publique.
 
 ## Lo que no se toca
+- No redirigir «/x.html» a «/x» ni «/x/index.html» a «/x/» (lo hacía hasta el 2-dic-2026): la app del iPhone compara la
+  ruta exacta de su inicio («/alma/inicio.html»), Health y Creator, y con la redirección abría el inicio como una página
+  más, con la barra de dirección y la pantalla «Conectando…» al llamar (Juan, 2-dic-2026, con capturas). Las dos formas
+  se sirven, como en GitHub Pages.
 - No cambiar `V` sin volver a subir todas las páginas con el prefijo nuevo.
 - No asumir que unir en GitHub ya publica las páginas: hay que subirlas a KV.
 

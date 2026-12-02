@@ -203,7 +203,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   }
   const def = post(c, { llave: L, modo: 'mosaico', ancho: 'x', alto: '' }), p = leerPng(Buffer.from(def.png, 'base64'));
   ok(p.ancho === 758 && p.alto === 1024, '1 · sin tamaño (o con uno raro) sale 758 × 1024, la pantalla del Paperwhite 2');
-  ok(/^\d\d:\d\d$/.test(def.actualizado) && c.run('kpDibujar_("fecha", 758, 1024, Date.now(), {})').textos.some(t => /^actualizado \d\d:\d\d · MAD$/.test(t)), '1 · la imagen dice «actualizado hh:mm» con la zona de Juan');
+  ok(/^\d\d:\d\d$/.test(def.actualizado) && c.run('kpDibujar_("fecha", 758, 1024, Date.now(), {})').textos.some(t => /^actualizado \d\d:\d\d · VLC$/.test(t)), '1 · la imagen dice «actualizado hh:mm» con la zona de Juan');
   ok(def.png.length < 95000, '1 · el PNG pesa poco (' + Math.round(def.png.length * 3 / 4 / 1024) + ' KB): cabe en la caché del Hub');
 }
 
@@ -219,11 +219,11 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const wmal = ['SpreadsheetApp', 'hoja_(', 'hubInbox_', 'amanoLeer_', 'amlsArmar_', 'rmesFilas_', 'hosp_', 'pendientesTodo_', 'UrlFetchApp', 'GmailApp', 'DriveApp', 'kdlAlma_', 'kdlMi_'].filter(x => wsrc.indexOf(x) >= 0);
   ok(!wmal.length && (wsrc.match(/uf_\(/g) || []).length === 1 && /uf_\('https:\/\/api\.open-meteo\.com\//.test(wsrc), '2 · los widgets solo leen el clima (Open-Meteo) y cuántos hay hoy' + (wmal.length ? ': usa ' + wmal.join(', ') : ''));
   const cw = caja({ ahora: SABADO }), wd = JSON.parse(cw.run('JSON.stringify([kpClima_("Europe/Madrid"), kpSpacioHoy_()])'));
-  const soloNum = o => Object.keys(o).every(k => typeof o[k] === 'number' || (k === 'horas' && Array.isArray(o[k]) && o[k].every(x => Array.isArray(x) && x.every(n => typeof n === 'number'))) || (k === 'ciudad' && ['Madrid', 'Guatemala'].includes(o[k])) || (k === 'cielo' && ['Despejado', 'Parcialmente nublado', 'Nublado', 'Niebla', 'Nieve', 'Tormenta', 'Lluvia', ''].includes(o[k])) || (k === 'icono' && ['sol', 'solnube', 'nube', 'lluvia'].includes(o[k])));
+  const soloNum = o => Object.keys(o).every(k => typeof o[k] === 'number' || (k === 'horas' && Array.isArray(o[k]) && o[k].every(x => Array.isArray(x) && x.every(n => typeof n === 'number'))) || (k === 'ciudad' && ['Valencia', 'Guatemala'].includes(o[k])) || (k === 'cielo' && ['Despejado', 'Parcialmente nublado', 'Nublado', 'Niebla', 'Nieve', 'Tormenta', 'Lluvia', ''].includes(o[k])) || (k === 'icono' && ['sol', 'solnube', 'nube', 'lluvia'].includes(o[k])));
   ok(soloNum(wd[0]) && wd[0].temp === 9 && wd[0].max === 12 && wd[0].lluvia === 20 && wd[0].cielo === 'Parcialmente nublado', '2 · el clima: solo números y un cielo de la lista fija');
   ok(soloNum(wd[1]) && wd[1].llegadas === 2 && wd[1].salidas === 1 && wd[1].limpiezas === 3, '2 · Hoy en Spacio: solo cuántos (2 llegadas, 1 salida, 3 limpiezas), sin nombres');
   const hz = cw.run('kpDibujar_("horizontal", 758, 1024, Date.now(), { bateria: 82 })');
-  ok(hz.w === 758 && hz.h === 1024 && hz.textos.includes('HOY EN SPACIO') && hz.textos.includes('TU SEMANA') && hz.textos.includes('MADRID') && !hz.textos.some(t => /Ana|Luis|Rosa|Flor|Brunelo/.test(t)), '2 · horizontal: girado al tamaño del Kindle, con clima, Hoy en Spacio y Tu semana; sin nombres');
+  ok(hz.w === 758 && hz.h === 1024 && hz.textos.includes('HOY EN SPACIO') && hz.textos.includes('TU SEMANA') && hz.textos.includes('VALENCIA') && !hz.textos.some(t => /Ana|Luis|Rosa|Flor|Brunelo/.test(t)), '2 · horizontal: girado al tamaño del Kindle, con clima, Hoy en Spacio y Tu semana; sin nombres');
   const hzSin = caja({ ahora: SABADO, sinClima: true }).run('kpDibujar_("horizontal", 758, 1024, Date.now(), {})').textos;
   ok(hzSin.includes('Sin clima por ahora'), '2 · horizontal sin clima: la ficha lo dice y lo demás sale');
   const rh = post(cw, { llave: cw.run('kindlePantallaCrearApi_(S_, { nombre: "K" })', { S_: { email: JUAN.email } }).llave, modo: 'horizontal' });
@@ -345,7 +345,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(rm.modo === 'mosaico' && rm.nombre === 'Tablero' && post(c, { llave: L, modo: 'reposo' }).modo === 'mosaico', '6 · Tablero y Reposo le llegan al Kindle viejo como «mosaico»');
   /* Lo dibujado: nunca nombres de huéspedes ni montos (los dobles traen Ana, Luis, Rosa, Flor, Brunelo, USD 350…) */
   /* Inicio C (Ronda 8, Juan 30-nov): SIEMPRE los mismos bloques, de día y de noche, entre semana y el fin de semana */
-  const BLOQUES = ['MADRID', 'GUATEMALA', 'FAMILIA', 'PARA HOY', 'SONANDO', 'Casa', 'HOY EN SPACIO', 'LLEGADAS', 'SALIDAS', 'LIMPIEZAS'];
+  const BLOQUES = ['VALENCIA', 'GUATEMALA', 'FAMILIA', 'PARA HOY', 'SONANDO', 'Casa', 'HOY EN SPACIO', 'LLEGADAS', 'SALIDAS', 'LIMPIEZAS'];
   const momentos = { 'lunes de día': [Date.UTC(2026, 10, 30, 8, 12), '2026-11-30'], 'sábado de noche': [Date.UTC(2026, 11, 5, 20, 30), '2026-12-05'] };
   for (const [n, [t, dia]] of Object.entries(momentos)) {
     const cc = caja({ ahora: t, dia }), tx = cc.run('kpDibujar_("tablero", 758, 1024, Date.now(), { bateria: 70 })').textos;
@@ -537,7 +537,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   c.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
   const ZON = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;
   const ESPERA = { spacio: ['LLEGADAS', 'SALIDAS', 'LIMPIEZAS', 'Brunelo 304', 'Flor'], casa: ['Sala', 'Cuarto', 'Luz sala', 'Prendida', 'Brillo', '60 %', '? sin confirmar', 'Cuarto', 'MÚSICA'], musica: ['SONANDO', 'Clair de lune', 'Debussy'],
-    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'MADRID', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
+    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'VALENCIA', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
   const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 'mt', 't0', 't1', 'a0'] };
   for (const v of Object.keys(ESPERA)) {
     const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));

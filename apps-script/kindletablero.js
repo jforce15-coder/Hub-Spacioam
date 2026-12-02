@@ -4,11 +4,11 @@
    · Tablero = Inicio (modo o vista «tablero»): mientras el Kindle carga. Menú oscuro a la izquierda (Inicio · Libros ·
      Spacio · Casa · Música · Lectura · Familia · Enfoque · Ciudades · Ajustes) y, desde el 30-nov (Ronda 8), el
      «Inicio C» que eligió Juan, SIEMPRE con los mismos bloques y todo tocable (ver INICIO C más abajo): la banda de la
-     hora (Madrid en paletas, Guatemala y el clima chicos), Familia, Para hoy (oscuro), Sonando (con ⏯ y ⏭), Casa y
+     hora (Valencia en paletas, Guatemala y el clima chicos), Familia, Para hoy (oscuro), Sonando (con ⏯ y ⏭), Casa y
      Hoy en Spacio (banda oscura con paletas, solo cantidades). Si falta un dato, el bloque dice qué falta. En un Kindle
      de familia (kindleperfil.js, 2-dic-2026) no hay «Hoy en Spacio» (d.ve_spacio falso: Casa baja hasta abajo) y el menú
      dice «Mi tablero» en lugar de Spacio (d.menu).
-   · Reposo (modo o vista «reposo»): con batería, sobrio: la hora de Madrid grande, Guatemala chica, la fecha y el mes;
+   · Reposo (modo o vista «reposo»): con batería, sobrio: la hora de Valencia grande, Guatemala chica, la fecha y el mes;
      nada que cambie seguido (se renueva cada 30 min).
    · Pie del arte (op «arte»): la pantalla blanca con una franja abajo «título · artista · año»; el Kindle pinta encima la
      obra que baja directo del museo (kindlearte.js da la dirección IIIF).
@@ -141,11 +141,11 @@ function ktReloj_(p, x, y, hhmm, w, h, gap, dos, col) {
    Para hoy y me gustaban mucho; Música sí agregarlo; el clima más pequeño; al presionar el reloj de Madrid ir a
    Ciudades; todo lo de la pantalla de inicio debe ser presionable») ═══
    SIEMPRE los mismos bloques (ya no cambian por la hora ni el día), en unidades de diseño (1024 × 758):
-     banda de la hora (oscura, arriba): Madrid en paletas con la fecha · Guatemala chico · el clima chico
+     banda de la hora (oscura, arriba): Valencia en paletas con la fecha · Guatemala chico · el clima chico
      Familia (AHORA / LUEGO de «Nuestro ritmo»)      · Para hoy (oscuro: la frase en serif y «Prioridad de hoy: …»)
      Sonando (con ⏯ y ⏭ que actúan ahí mismo)        · Casa (cuántas cosas prendidas)
                                                       · Hoy en Spacio (banda oscura con paletas: SOLO cantidades)
-   Todo se toca (lz.zonas, todas de 90 o más): Madrid, Guatemala y el clima → Ciudades (irciudades); Familia → Familia
+   Todo se toca (lz.zonas, todas de 90 o más): Valencia, Guatemala y el clima → Ciudades (irciudades); Familia → Familia
    (irfamilia); Para hoy → Enfoque (irenfoque); Sonando → Música (irmusica) salvo sus botones play|pausa y siguiente (la
    misma acción que en la pantalla Música: POST /accion); Casa → Casa (ircasa); Hoy en Spacio → Spacio (irspacio). Las
    zonas de los botones van ANTES que la del bloque: el Kindle se queda con la primera que contiene el toque.
@@ -181,18 +181,18 @@ function ktTablero_(w, h, d) {
   if (d.ve_spacio) ktInicioSpacio_(p, K.medio + g, K.casa + 12, X1, Y1, d.spacio);
   return lz;
 }
-/* La banda de la hora: Madrid en paletas con la fecha; a la derecha Guatemala chico y el clima chico. */
+/* La banda de la hora: Valencia en paletas con la fecha; a la derecha Guatemala chico y el clima chico. */
 function ktInicioHora_(p, x0, y0, x1, y1, d) {
   var col = [85, 68, 250, 17, 187], div = x0 + 560, rx = div + 28, mad = d.mad;
   ktTarjeta_(p, x0, y0, x1, y1, 34);
-  ktTit_(p, x0 + 28, y0 + 36, 'MADRID', 187);
+  ktTit_(p, x0 + 28, y0 + 36, 'VALENCIA', 187);
   p.t(div - 20, y0 + 38, ktMay_(KP_DIAS_[mad.dow - 1]) + ' ' + mad.dia + ' de ' + KP_MESES_[mad.mes - 1], 'semi', 18, 238, 'rs');
   ktReloj_(p, x0 + 28, y0 + 54, kpHhmm_(mad), 110, 136, 10, 18, col);
   p.caja(div, y0 + 18, div + 1, y1 - 18, 0, 85);
   ktTit_(p, rx, y0 + 36, 'GUATEMALA', 187);
   var gw = ktReloj_(p, rx, y0 + 52, kpHhmm_(d.gc), 34, 46, 4, 10, col);
   p.t(rx + gw + 14, y0 + 82, ktFranja_(d.gc.h), 'medio', 15, 204, 'ls');
-  var c = d.clima || { error: true }, cy = y0 + 150, ciudad = String(c.ciudad || 'Madrid').toUpperCase();
+  var c = d.clima || { error: true }, cy = y0 + 150, ciudad = String(c.ciudad || 'Valencia').toUpperCase();
   if (c.error || !isFinite(c.temp)) p.t(rx, cy + 8, 'Sin clima por ahora', 'semi', 18, 204, 'ls');
   else {
     ktIco_(p, c.icono === 'sol' && c.dia === 0 ? 'luna' : c.icono || 'nube', rx + 22, cy, 22, 250, 34);
@@ -393,14 +393,14 @@ function ktReposo_(w, h, d) {
   var papel = 245, tinta = 17, gris = 110, lz = kpLienzo_(w, h, papel), p = ktPincel_(lz), hoy = d.hoy;
   p.caja(0, 0, KT_W_, KT_H_, 0, papel);
   var M = 64, mid = 560;
-  /* Izquierda: Madrid grande, Guatemala chica */
-  p.esp(M, 120, 'MADRID', 'semi', 18, gris, 4, 'ls');
+  /* Izquierda: Valencia grande, Guatemala chica */
+  p.esp(M, 120, 'VALENCIA', 'semi', 18, gris, 4, 'ls');
   var hm = kpHhmm_(d.mad), th = Math.min(300, (mid - 48 - M) / Math.max(1, p.w(hm, 'reloj', 1)));
   p.t(M - 4, 410, hm, 'reloj', th, tinta, 'ls');
   p.caja(M, 452, mid - 48, 454, 0, 187);
   p.esp(M, 506, 'GUATEMALA', 'semi', 16, gris, 3, 'ls');
   p.t(M, 584, kpHhmm_(d.gc), 'reloj', 92, tinta, 'ls');
-  p.t(M + p.w(kpHhmm_(d.gc), 'reloj', 92) + 18, 584, 'Madrid va ' + kpDifHoras_(d) + ' h', 'medio', 20, gris, 'ls');
+  p.t(M + p.w(kpHhmm_(d.gc), 'reloj', 92) + 18, 584, 'Valencia va ' + kpDifHoras_(d) + ' h', 'medio', 20, gris, 'ls');
   /* Derecha: el día y el mes */
   p.caja(mid, 70, mid + 2, KT_H_ - 70, 0, 204);
   var x0 = mid + 48, x1 = KT_W_ - M;

@@ -1,6 +1,6 @@
 /* ═══ KINDLE · LA PANTALLA DE BLOQUEO (Juan, 28-nov-2026, #1128 T4 y T6) ════════════════════════════════════════════
    La imagen que el Kindle de Juan (Paperwhite 2, 758 × 1024, 16 grises; con jailbreak) muestra dormido. Juan eligió:
-   «Mosaico» (como su iPhone: fichas oscuras con los relojes de Guatemala «GC» y Madrid «MAD» con marcas de minutos, la
+   «Mosaico» (como su iPhone: fichas oscuras con los relojes de Guatemala «GC» y Valencia «VLC» (hora de Madrid) con marcas de minutos, la
    fecha grande, el mes y la semana), «Familia» (la rutina del día del calendario «Nuestro ritmo», con el bloque AHORA) y
    «Solo fecha». También «Portada del libro» y «Apagado»: en esos el Hub no manda imagen y el Kindle deja la suya.
    · Dónde se dibuja: AQUÍ, en Apps Script (kindlepintor.js: figuras, letras y PNG en JavaScript simple). Un Worker gratis
@@ -67,7 +67,7 @@ function kpLeer_(k, def) { try { var v = JSON.parse(PropertiesService.getScriptP
 function kpGuardar_(k, v) { PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(v)); }
 function kpPantallas_() { var l = kpLeer_(KP_PROP_, []); return Array.isArray(l) ? l : []; }
 function kpZonaJuan_() { try { return typeof calendarioZonaJuan_ === 'function' ? calendarioZonaJuan_() : KP_ZONAS_.mad; } catch (e) { return KP_ZONAS_.mad; } }
-function kpEtiquetaZona_(tz) { return tz === KP_ZONAS_.gc ? 'GC' : tz === KP_ZONAS_.mad ? 'MAD' : String(tz || '').split('/').pop().replace(/_/g, ' '); }
+function kpEtiquetaZona_(tz) { return tz === KP_ZONAS_.gc ? 'GC' : tz === KP_ZONAS_.mad ? 'VLC' : String(tz || '').split('/').pop().replace(/_/g, ' '); }
 /* La fecha y la hora de un instante en una zona: { anio, mes (1-12), dia, h, m, dow (1 lunes … 7 domingo), off (min) }. */
 function kpEn_(t, tz) {
   var s = Utilities.formatDate(new Date(t), tz, 'yyyy-MM-dd-HH-mm-u-Z').split('-'), z = s[6] === '' ? '-' + s[7] : s[6];
@@ -380,7 +380,7 @@ function kpMosaico_(w, h, d) {
   var g = 60, t = (1264 - 3 * g) / 2, r = 84, top = 150, X = k.X, Y = k.Y, S = k.S;
   var caja = function (c, f) { var x = g + c * (t + g), y = top + f * (t + g); return [X(x), Y(y), X(x + t), Y(y + t)]; };
   if (d.bateria != null) kpTexto_(lz, X(1264 - g - 8), Y(92), 'batería ' + d.bateria + ' %' + (d.cargando ? ' · cargando' : ''), 'medio', S(26), 102, 'rm');
-  [['GC', d.gc, 'Guatemala'], ['MAD', d.mad, kpDifHoras_(d) + ' h']].forEach(function (z, c) {
+  [['GC', d.gc, 'Guatemala'], ['VLC', d.mad, kpDifHoras_(d) + ' h']].forEach(function (z, c) {
     var bx = caja(c, 0), cx = (bx[0] + bx[2]) / 2; kpCaja_(lz, bx[0], bx[1], bx[2], bx[3], S(r), ficha);
     kpMarcas_(lz, k, bx, z[1].m, claro, 102);
     kpTexto_(lz, cx, bx[1] + S(150), z[0], 'semi', S(44), claro, 'mm');
@@ -426,7 +426,7 @@ function kpFamilia_(w, h, d) {
   var sub = KP_DIAS_[hoy.dow - 1] + ' ' + hoy.dia + ' de ' + KP_MESES_[hoy.mes - 1] + (todoDia ? ' · ' + todoDia.t : '');
   kpTexto_(lz, X(g), Y(185), kpRecortar_(sub, 'cursiva', S(46), S(760)), 'cursiva', S(46), gris, 'ls');
   kpTexto_(lz, X(1264 - g), Y(95), 'GC  ' + kpHhmm_(d.gc), 'semi', S(40), tinta, 'rs');
-  kpTexto_(lz, X(1264 - g), Y(150), 'MAD  ' + kpHhmm_(d.mad), 'medio', S(40), gris, 'rs');
+  kpTexto_(lz, X(1264 - g), Y(150), 'VLC  ' + kpHhmm_(d.mad), 'medio', S(40), gris, 'rs');
   kpCaja_(lz, X(g), Y(223), X(1264 - g), Y(227), 0, tinta);
   var y = 270, rh = 112, max = 10, lista = (R.hoy || []).filter(function (x) { return !x.todo; });
   if (R.estado !== 'ok' || !lista.length) {
@@ -584,7 +584,7 @@ function kindlePantallaMuestraApi_(ses, b) {
 }
 
 /* ═══ MOSAICO HORIZONTAL (Juan, 29-nov-2026: «A», logo a la derecha) ═══════════════════════════════════════════════
-   El Kindle acostado con el logo a la derecha: arriba los relojes de Guatemala y Madrid y el clima de donde está Juan;
+   El Kindle acostado con el logo a la derecha: arriba los relojes de Guatemala y Valencia y el clima de donde está Juan;
    abajo «Hoy en Spacio» (solo cuántas llegadas, salidas y limpiezas: nunca nombres) y «Tu semana». Se dibuja en
    horizontal (1680 × 1264 de diseño) y se gira para la pantalla vertical del Kindle (kpGirar_). Los datos (clima y los
    números de hoy) los trae apps-script/kindlewidgets.js, que solo devuelve números: este archivo no lee nada. */
@@ -666,7 +666,7 @@ function kpHorizontal_(w, h, d) {
   var caja = function (c, f) { var x = ox + c * (t + g), y = top + f * (t + g); return [X(x), Y(y), X(x + t), Y(y + t)]; };
   if (d.bateria != null) kpTexto_(lz, X(1680 - ox - 8), Y(58), 'batería ' + d.bateria + ' %' + (d.cargando ? ' · cargando' : ''), 'medio', S(26), 102, 'rm');
   kpHReloj_(lz, k, caja(0, 0), ['GC', d.gc, 'Guatemala'], t, claro, ficha);
-  kpHReloj_(lz, k, caja(1, 0), ['MAD', d.mad, kpDifHoras_(d) + ' h'], t, claro, ficha);
+  kpHReloj_(lz, k, caja(1, 0), ['VLC', d.mad, kpDifHoras_(d) + ' h'], t, claro, ficha);
   kpHClima_(lz, k, caja(2, 0), d.clima || { ciudad: 'Clima', error: true }, t, claro, ficha);
   if (d.ve_spacio) kpHSpacio_(lz, k, caja(0, 1), d.spacio, t, claro, ficha);   // sin Spacio (perfil de familia): Tu semana a lo ancho
   kpHSemana_(lz, k, d.ve_spacio ? ox + t + g : ox, top + t + g, ox + 3 * t + 2 * g, top + 2 * t + g, d.hoy, claro, ficha);

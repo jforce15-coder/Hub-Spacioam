@@ -20,7 +20,7 @@
    · kpClima_ suma el amanecer y el anochecer (minutos del día, números) para Ciudades.
    kindlepantalla.js y kindletablero.js no leen nada (su check lo prohíbe); .github/kindle-pantalla.js revisa que esto
    devuelva solo números o textos limpios. */
-var KP_CIUDADES_ = { 'Europe/Madrid': { n: 'Madrid', lat: 40.4168, lon: -3.7038 }, 'America/Guatemala': { n: 'Guatemala', lat: 14.6349, lon: -90.5069 } };
+var KP_CIUDADES_ = { 'Europe/Madrid': { n: 'Valencia', lat: 39.4699, lon: -0.3763 }, 'America/Guatemala': { n: 'Guatemala', lat: 14.6349, lon: -90.5069 } };
 /* Código del cielo de Open-Meteo (WMO) → { cielo, icono }. */
 function kpCielo_(c) {
   c = Number(c);

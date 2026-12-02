@@ -614,3 +614,41 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
 - Falta: lo que dibuja el mismo Kindle (el menú de Libros y el aviso «Abriendo Spacio…» de `tablero_comun.lua`) todavía
   dice «Spacio» en un Kindle de familia, hasta que el paquete reciba las etiquetas del Hub; el icono de «Mi tablero» es
   el del edificio de Spacio.
+  (Las etiquetas que dice el Kindle: hechas en T2, abajo. El icono sigue igual.)
+
+## Emparejar desde el Kindle e instalador único (Juan, 2-dic-2026, #1170 T2 y T3)
+- Tinta: «onboarding intuitivo y fácil… todo sea una sola instalación… desde el celular». Nadie copia llaves a mano; el
+  perfil se elige al aprobar; el principal aprueba con un toque en Ajustes → Kindle.
+- Historias de usuario:
+  1. Como administrador principal, copio un solo archivo («Instalar el Tablero») al Kindle ya liberado y lo abro: queda el
+     complemento del tablero y la extensión de KUAL, sin llaves.
+  2. Como administrador principal, el Kindle me muestra un código de 6 dígitos; en Ajustes → Kindle lo escribo (se
+     consulta solo: «Lo pidió un Kindle a las 15:02»), elijo «Tuyo» o «De familia» con su nombre corto y toco Aprobar.
+  3. Como dueña del Kindle, en unos segundos el Kindle abre el tablero solo; lo que dice el propio Kindle (Libros, Ajustes,
+     «Abriendo …») dice «Mi tablero» y nunca Spacio.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - El Kindle inventa su parte (16 bytes de /dev/urandom; si no puede, no pide nada) y pide el código por el Worker
+    (`POST /emparejar`, sin llave). El Hub le suma una sal de 128 bits (la de la llave del navegador, `kdlSal_`) y guarda
+    solo la huella de `kdl_ + parte + sal` con el código (10 min). La sal sale una vez; la parte nunca sale del Kindle.
+  - El Kindle pregunta cada 5 s con esa llave solo en `X-Kindle-Llave` (`GET /emparejar/estado`): esperando, vencido (pide
+    otro solo) o listo (con el menú de su perfil). Hasta que el principal aprueba, la llave no abre nada (401).
+  - Aprobar: solo el principal con su sesión, con la consulta antes (se hace sola al escribir los 6 dígitos); crea la
+    pantalla con su perfil (`kpNueva_`, la misma que «Crear llave») y borra el código.
+  - Topes: 6 códigos por minuto y 5 esperando a la vez (Hub), 200 preguntas por código; en el Kindle, 3 códigos seguidos
+    sin aprobar y se queda quieto hasta un toque.
+  - El Kindle guarda la llave cambiando solo la línea `LLAVE=` de su pantalla.conf (`Comun.guardarLlave`).
+  - Lo que dice el propio Kindle sale del menú del perfil que manda el Hub (`kpfMenuTexto_` → `X-Tablero-Menu` y la
+    respuesta «listo»; `Comun.nombre`, `Comun.marca`, `Comun.titulo`); se guarda en el Kindle para usarlo sin red.
+  - `tablero.sh encender` arranca sin llave si KOReader se abre solo (así, recién instalado, abre KOReader y busca
+    actualizaciones).
+  - Instalador único: `kindle/koreader/armar-instalador-unico.js` → `kindle/instalar-el-tablero.sh` (con `--revisar`). Lleva el
+    complemento, la extensión entera (config.xml, menú, tablero.sh, pantalla.sh) y pantalla.conf sin llave solo si no
+    existía (uno que ya existe no se toca). Los otros dos libros quedan para el Kindle de Juan.
+- Hecho: `apps-script/kindleemparejar.js` (nuevo), `kindlepantalla.js`, `kindleperfil.js`, `Código.js`,
+  `alma/kindle.html`, el Worker, `tablero_emparejar.lua` (nuevo), `tablero_comun.lua`, `tablero_red.lua`,
+  `tablero_pantalla.lua`, `tablero_ajustes.lua`, `main.lua`, `tablero.sh`. Pruebas: sección 12 de
+  `.github/kindle-pantalla.js`, la 8 de `.github/kindle-koreader/simular.lua` y las de emparejar e instalador único de
+  `.github/kindle-koreader.js`.
+- Niebla (de Juan): el nombre del complemento en el gestor de complementos de KOReader sigue «Tablero Spacio» (`_meta.lua`
+  no puede leer el perfil); un Kindle con la llave revocada dice «Crea otra en Ajustes → Kindle» en vez de volver a
+  mostrar un código.

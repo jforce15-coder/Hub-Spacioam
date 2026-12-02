@@ -37,6 +37,8 @@ el tablero otra vez). La una cosa de Enfoque vive solo en el Kindle: se pinta en
 Ronda 9 · Lectura sin internet (Juan, 30-nov-2026: «que esté todo precargado»): en la vista Lectura, una página guardada
 en el Kindle se ve al instante desde el disco (Pantalla:verGuardada) y no se pide nada; el índice se revisa detrás. La
 Lectura se guarda sola en segundo plano (tablero_guardada.lua) y el índice dice cómo va en letra chica.
+#1170 T2: cada pantalla trae el menú del perfil (X-Tablero-Menu) y queda guardado (Comun.ponerMenu): «Abriendo …» y el menú
+que dibuja el Kindle (Libros, Enfoque, Ajustes) dicen lo mismo que el Hub («Mi tablero» en un Kindle de familia).
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -493,6 +495,7 @@ function Pantalla:bajarVista(vista, como)
                 -- La misma imagen que ya se ve (la guardada): no se vuelve a pintar; solo cambian las zonas y el boleto.
                 local igual = antes ~= nil and self.mostrando == vista and not self.marcas and self.imagen ~= nil and self.girada == girada and Comun.leerArchivo(destino) == antes
                 self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time())
+                if meta.menu and meta.menu ~= "" then Comun.ponerMenu(meta.menu) end   -- #1170 T2: lo que dice el Kindle según su perfil
                 self.zonas_ancho = alto
                 guardarMetaVista(vista, meta.zonas, meta.firmas, meta.boleto, nil, meta.fotos)
                 if vista == "tablero" and meta.zonas and meta.zonas ~= "" then Comun.guardarArchivo(Comun.ruta("zonas.txt"), meta.zonas) end

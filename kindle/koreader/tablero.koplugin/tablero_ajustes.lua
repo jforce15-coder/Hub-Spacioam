@@ -10,6 +10,7 @@ los pinceles y el menú de Libros (fondo oscuro, Ajustes marcado). Una fila por 
   computadora, pasar al modo USB: Sí / No (el elegido, lleno).
 · Buscar actualización (versión N) · Explorador de archivos de KOReader (para casos raros).
 Abajo, la versión. Cada botón se toca con 90 px o más de ancho (Libros A: L.toque).
+#1170 T2: «Spacio» sale de la marca del perfil (Comun.marca: en un Kindle de familia no se dice).
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -31,12 +32,14 @@ local Ajustes = Libros:extend{
 --- Las filas, en orden. tipo «si_no»: valor() y poner(si); tipo «boton»: boton (texto) y accion().
 function Ajustes:filas()
     local app = self.app
+    local marca = Comun.marca()
+    local de = marca ~= "" and (" de " .. marca) or ""
     return {
         { titulo = "Ir al Kindle", sub = "Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender.",
           boton = "Ir al Kindle", lleno = true, accion = function() self:preguntarKindle() end },
         { titulo = "Abrir KOReader al prender y al cargar", sub = "Si dices No, el Kindle se queda con su pantalla de siempre.",
           valor = function() return Comun.autoActivo() end, poner = function(si) app:ponerAuto(si) end },
-        { titulo = "Pantalla de descanso de Spacio", sub = "Al dormirse, la hora y la fecha de Spacio.",
+        { titulo = "Pantalla de descanso" .. (de ~= "" and de or " del tablero"), sub = "Al dormirse, la hora y la fecha" .. de .. ".",
           valor = function() return Comun.descansoActivo() end, poner = function(si) Comun.descansoPoner(si) end },
         { titulo = "Bajar el brillo poco a poco", sub = "A los 10 min sin tocar baja un poco cada 5 min. Un toque lo devuelve.",
           valor = function() return require("tablero_brillo").encendido() end, poner = function(si) require("tablero_brillo").poner(si) end },
@@ -99,7 +102,7 @@ function Ajustes:armar()
             self:botonTexto(x1 - w, ty, w, bh, f.boton, f.lleno, f.accion)
         end
     end
-    self:poner(self:texto("Tablero Spacio · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
+    self:poner(self:texto(Comun.titulo() .. " · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
     self:armarMenu()
 end
 

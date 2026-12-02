@@ -1,11 +1,12 @@
-# Pantalla Spacio · configuración. Copia este archivo como «pantalla.conf» en esta misma carpeta y llena LLAVE.
-# Guárdalo con saltos de línea Unix (Notepad++ o TextEdit en texto simple). Este archivo de ejemplo nunca lleva la llave.
+# Pantalla Spacio · configuración. El libro «Instalar el Tablero» lo deja como «pantalla.conf» sin llave: la pone el
+# tablero solo cuando apruebas este Kindle en la app de Alma (Ajustes → Kindle, con el código de 6 dígitos que muestra).
+# Si lo copias a mano: saltos de línea Unix (Notepad++ o TextEdit en texto simple). Este archivo nunca trae la llave.
 
 # La dirección del Worker de Cloudflare «kindle-pantalla» (README, paso 1).
 PUENTE=https://kindle-pantalla.jforce15.workers.dev/
 
-# La llave de la pantalla: créala en la app de Alma → Ajustes → Kindle → Pantalla de bloqueo → «Crear llave»
-# y pégala después del signo =, sin espacios. Empieza con kdl_. Nunca la mandes por chat ni por correo.
+# La llave de la pantalla (empieza con kdl_): la escribe el tablero al aprobar este Kindle. Para un Kindle con la
+# extensión vieja, «Crear llave» en Ajustes → Kindle y pegarla después del =, sin espacios. Nunca por chat ni correo.
 LLAVE=
 
 # Tamaño de la pantalla (Paperwhite 2: 758 × 1024).

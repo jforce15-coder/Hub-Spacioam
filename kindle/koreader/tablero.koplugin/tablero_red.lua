@@ -27,17 +27,20 @@ local CABECERAS = {
     ["x-lectura-version"] = "lectura",       -- la Lectura de la semana (tablero_lectura.lua)
     ["x-lectura-fecha"] = "lectura_fecha",
     ["x-lectura-fotos"] = "fotos",           -- Ronda 8 · Revista: los huecos de las fotos
+    ["x-tablero-menu"] = "menu",             -- #1170 T2: las etiquetas del menú según el perfil (Comun.ponerMenu)
     ["content-type"] = "tipo",
 }
 Red.CABECERAS = CABECERAS
 local ESPERA_MAX = 150   -- segundos: el Hub tarda en dibujar (el Worker corta a los 110 s)
 
-local function limpio(v, max)
-    return (tostring(v or ""):gsub("[^%w%.,:;%-_/ ]", ""):sub(1, max or 400))
+local function limpio(v, max, fuera)
+    return (tostring(v or ""):gsub(fuera or "[^%w%.,:;%-_/ ]", ""):sub(1, max or 400))
 end
 -- Las zonas son largas (Inicio C, Ronda 8: el menú y los bloques; Casa con sus dispositivos): hasta 80 zonas como el
 -- Worker (ZONAS_OK); cortarlas en 400 dejaba botones sin zona.
-local LARGO = { zonas = 2400 }
+local LARGO = { zonas = 2400, menu = 1600 }
+-- El menú del perfil (#1170 T2) trae sus etiquetas en %XX («Mi%20tablero»): ahí sí pasa el «%».
+local FUERA = { menu = "[^%w%%:;%._%-]" }
 Red.limpio = limpio
 
 --- El texto de error que mandó el Worker (texto plano corto), limpio: una línea, sin caracteres de control, hasta 160.
@@ -55,7 +58,7 @@ function Red.metaTexto(codigo, cabeceras)
     if type(cabeceras) == "table" then
         for k, v in pairs(cabeceras) do
             local n = CABECERAS[string.lower(tostring(k))]
-            if n then l[#l + 1] = n .. "=" .. limpio(v, LARGO[n]) end
+            if n then l[#l + 1] = n .. "=" .. limpio(v, LARGO[n], FUERA[n]) end
         end
     end
     return table.concat(l, "\n") .. "\n"

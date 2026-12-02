@@ -15,7 +15,11 @@
      sesión (el Hub lo vuelve a comprobar).
      Pantalla de bloqueo (#1128 T6): crear la llave de la pantalla (se ve una vez), elegir el modo a distancia, verla y
      revocarla, y el calendario «Nuestro ritmo» (apps-script/kindlepantalla.js, acciones «kindlePantalla…»). Al crearla
-     se elige el perfil del Kindle (#1170 T1): tuyo (principal) o de familia con un nombre corto (apps-script/kindleperfil.js). -->
+     se elige el perfil del Kindle (#1170 T1): tuyo (principal) o de familia con un nombre corto (apps-script/kindleperfil.js).
+     Tablero del Kindle (#1170 T2): el Kindle con el tablero recién instalado muestra un código de 6 dígitos; al escribirlo
+     se consulta solo («kindlePantallaConsultar»: cuándo lo pidió) y «Aprobar» («kindlePantallaAprobar») lo deja con su
+     perfil: el Kindle recibe su llave solo (apps-script/kindleemparejar.js). «Crear llave» queda a mano, para un Kindle con
+     la extensión vieja. -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -102,6 +106,9 @@
   .pant .fila { display: flex; gap: 8px; flex-wrap: wrap; }
   .pant .fila button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .pant .chip { display: inline-block; margin-left: 8px; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #FBEDE8; color: var(--durazno-t); vertical-align: 2px; }
+  .mano summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 12px Montserrat, sans-serif; color: var(--suave); }
+  .mano[open] { display: grid; gap: 10px; }
+  .mano .boton { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; justify-self: start; }
   .muestra { width: 100%; max-width: 280px; aspect-ratio: 758 / 1024; border-radius: 12px; background: var(--arena); display: block; }
 </style>
 </head>
@@ -134,20 +141,28 @@
   <div class="sec"><h2>Tus Kindle</h2><p>Toca una pantalla para quitársela o dársela a ese Kindle. Revocar uno lo deja sin permiso desde ese momento: ya no lee nada.</p></div>
   <div id="lista"><div class="esq" aria-label="Cargando"><i class="e3"></i><i class="e3"></i></div></div>
 
-  <div class="sec"><h2>Pantalla de bloqueo</h2><p>La imagen del Kindle dormido (necesita el jailbreak y la extensión «Pantalla Spacio»): Mosaico, Familia o Solo fecha. Con batería se renueva cada 30 min; cargando, cada minuto. Nunca lleva datos de huéspedes ni montos.</p></div>
+  <div class="sec"><h2>Tablero del Kindle</h2><p>Un Kindle con el tablero recién instalado (libro «Instalar el Tablero») muestra un código de 6 dígitos. Escríbelo aquí, elige de quién es y toca Aprobar: el Kindle recibe su llave solo. Nadie copia llaves.</p></div>
   <form class="forma" id="kp-forma" autocomplete="off">
+    <label>Código del Kindle<input type="text" id="kp-codigo" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="000 000" enterkeyhint="next"></label>
+    <div class="quien" id="kp-quien" hidden><p class="pidio-t" id="kp-pidio"></p></div>
     <label>Nombre<input type="text" id="kp-nombre" maxlength="40" placeholder="Ej.: Kindle de la sala" enterkeyhint="done"></label>
     <div class="seg" id="kp-perfil" role="group" aria-label="De quién es este Kindle"><button type="button" data-perfil="principal" aria-pressed="true">Tuyo</button><button type="button" data-perfil="familia" aria-pressed="false">De familia</button></div>
     <label id="kp-perfil-nombre-l" hidden>Nombre corto de quien lo usa<input type="text" id="kp-perfil-nombre" maxlength="20" placeholder="Ej.: Mamá" enterkeyhint="done"></label>
     <p class="ayuda" id="kp-perfil-ayuda">Tuyo: ve todo, también Spacio, y Mis temas cambia tu Lectura.</p>
-    <button type="submit" class="principal" id="kp-crear">Crear llave</button>
-    <div class="llave" id="kp-llave" hidden>
-      <code id="kp-llave-texto"></code>
-      <div class="fila"><button type="button" class="principal" id="kp-bajar">Descargar pantalla.conf</button><button type="button" id="kp-copiar">Copiar</button></div>
-      <p class="ayuda">Descarga «pantalla.conf» (ya trae la llave) y cópialo al Kindle en extensions/pantalla-spacio/config/. Desde el iPad no hay que editar nada. Se ve solo esta vez: no la mandes por chat ni por correo.</p>
-    </div>
+    <button type="submit" class="principal" id="kp-aprobar">Aprobar</button>
     <p class="estado" id="kp-estado" role="status" aria-live="polite"></p>
+    <details class="mano" id="kp-mano">
+      <summary>Sin código: crear una llave a mano</summary>
+      <p class="ayuda">Solo para un Kindle con la extensión vieja (sin el tablero nuevo). Usa el nombre y el perfil de arriba.</p>
+      <button type="button" class="boton" id="kp-crear">Crear llave</button>
+      <div class="llave" id="kp-llave" hidden>
+        <code id="kp-llave-texto"></code>
+        <div class="fila"><button type="button" class="principal" id="kp-bajar">Descargar pantalla.conf</button><button type="button" id="kp-copiar">Copiar</button></div>
+        <p class="ayuda">Descarga «pantalla.conf» (ya trae la llave) y cópialo al Kindle en extensions/pantalla-spacio/config/. Desde el iPad no hay que editar nada. Se ve solo esta vez: no la mandes por chat ni por correo.</p>
+      </div>
+    </details>
   </form>
+  <div class="sec"><h2>Pantalla de bloqueo</h2><p>Tus Kindle con el tablero y su imagen dormido: Mosaico, Familia o Solo fecha. Con batería se renueva cada 30 min; cargando, cada minuto. Nunca lleva datos de huéspedes ni montos.</p></div>
   <div id="kp-lista" style="display:grid;gap:10px;margin-top:12px"></div>
   <div class="sec"><h2>Nuestro ritmo</h2><p>El calendario de la rutina familiar para el modo Familia. Solo se lee.</p></div>
   <div class="forma" id="kp-ritmo"></div>
@@ -276,9 +291,46 @@
       if (kpPerfil === "familia") $("kp-perfil-nombre").focus();
     };
   });
+  /* Aprobar el código del tablero (apps-script/kindleemparejar.js): al escribir los 6 dígitos se consulta solo (cuándo lo
+     pidió el Kindle; el Hub no aprueba sin esa consulta) y «Aprobar» lo deja con su perfil. */
+  var kpConsultado = null;
+  function kpCodigo() { return $("kp-codigo").value.replace(/\D/g, ""); }
+  function kpOlvidar() { kpConsultado = null; $("kp-quien").hidden = true; }
+  function kpFaltaNombre() {
+    if (kpPerfil === "familia" && !$("kp-perfil-nombre").value.trim()) { kpEstado("Escribe el nombre corto de quien lo usa.", "mal"); $("kp-perfil-nombre").focus(); return true; }
+    return false;
+  }
+  function kpConsultar() {
+    var codigo = kpCodigo();
+    if (codigo.length !== 6) { kpEstado("El código tiene 6 dígitos: el que se ve en el Kindle.", "mal"); $("kp-codigo").focus(); return; }
+    kpEstado("Buscando el código…");
+    pedir("kindlePantallaConsultar", { codigo: codigo }).then(function (r) {
+      if (kpCodigo() !== codigo) return;
+      if (!r || !r.ok) { kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      kpConsultado = r; kpEstado("");
+      $("kp-pidio").textContent = "Lo pidió un Kindle a las " + r.pidio + " (" + r.hace + ")" + (r.esperando ? " y está esperando." : ".");
+      $("kp-quien").hidden = false;
+    });
+  }
+  $("kp-codigo").oninput = function () {
+    var d = this.value.replace(/\D/g, "").slice(0, 6); this.value = d.length > 3 ? d.slice(0, 3) + " " + d.slice(3) : d;
+    if (kpConsultado && kpConsultado.codigo !== d) { kpOlvidar(); kpEstado(""); }
+    if (d.length === 6 && !kpConsultado) kpConsultar();
+  };
   $("kp-forma").onsubmit = function (ev) {
     ev.preventDefault();
-    if (kpPerfil === "familia" && !$("kp-perfil-nombre").value.trim()) { kpEstado("Escribe el nombre corto de quien lo usa.", "mal"); $("kp-perfil-nombre").focus(); return; }
+    if (!kpConsultado || kpConsultado.codigo !== kpCodigo()) { kpConsultar(); return; }
+    if (kpFaltaNombre()) return;
+    var b = $("kp-aprobar"); b.disabled = true; kpEstado("Aprobando…");
+    pedir("kindlePantallaAprobar", { codigo: kpConsultado.codigo, nombre: $("kp-nombre").value.trim(), perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
+      b.disabled = false;
+      if (!r || !r.ok) { if (r && r.consultar) kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      kpEstado("Listo: «" + r.pantalla.nombre + "» recibe su llave en unos segundos y abre el tablero.", "bien");
+      $("kp-codigo").value = ""; $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpOlvidar(); kpCargar();
+    });
+  };
+  $("kp-crear").onclick = function () {
+    if (kpFaltaNombre()) return;
     var b = $("kp-crear"); b.disabled = true; kpEstado("Creando…");
     pedir("kindlePantallaCrear", { nombre: $("kp-nombre").value.trim(), perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;

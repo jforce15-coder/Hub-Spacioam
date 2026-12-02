@@ -25,6 +25,10 @@
       principal ve Spacio (sin leer los datos de Spacio), el Inicio y la pantalla de bloqueo sin «Hoy en Spacio» (ni de la
       caché del principal), usa Casa y Música y su Mis temas no cambia la Lectura del principal; una llave vieja sin
       perfil es principal igual que antes; los permisos salen solo de kpfPerfil_.
+   12. Emparejar el tablero desde el Kindle (kindleemparejar.js, #1170 T2): pedir un código no lleva llave y tiene topes (por
+      minuto, esperando a la vez, preguntas por código); el Hub guarda solo la huella; la llave que arma el Kindle no ve
+      nada hasta que el principal (con la consulta antes) aprueba con un perfil; aprobado, el código ya no sirve y el Kindle
+      oye «listo» con el menú de su perfil.
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
@@ -121,10 +125,11 @@ function caja(o) {
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
   vm.createContext(ctx);
-  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
-  vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0], /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
+  vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],
+    /function kdlSal_\(\)[\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlSeisDigitos_\(\)[^\n]*/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlHace_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0],   // las piezas del código de 6 dígitos (kindleemparejar.js) /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
     /function casaDispControles_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0], /var CASA_DISP_MAX_ = [^\n]*/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0],
     /var CASA_COLORES_ = \[[\s\S]*?\n\];/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0]].join('\n'), ctx);
   ctx.props = props; ctx.cache = cache;
@@ -981,6 +986,57 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const anchoMenu = Math.max(c.run('ktPincel_(kpLienzo_(1024, 758, 0)).w("Mi tablero", "negra", 14)'), c.run('ktPincel_(kpLienzo_(1024, 758, 0)).w("Mi tablero", "medio", 14)'));
   ok(/menú del perfil/.test(sinMenu) && anchoMenu <= c.run('KT_MENU_W_') - 8, '11 · el menú no se dibuja sin el del perfil, y «Mi tablero» cabe en su columna (' + Math.round(anchoMenu) + ' px)');
   if (CAPTURAS) { fs.writeFileSync(path.join(CAPTURAS, 'familia-mi-tablero.png'), Buffer.from(fs1.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'familia-inicio.png'), Buffer.from(fi.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'familia-bloqueo-horizontal.png'), Buffer.from(hf.png, 'base64')); }
+}
+
+/* 12 · Emparejar el tablero desde el Kindle (kindleemparejar.js, 2-dic-2026, #1170 T2) */
+{ const J = { email: JUAN.email }, OTRO = { email: 'otro@prueba.test' };
+  const c = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0), dia: '2026-12-02' });
+  const sinTopes = () => Object.keys(c.cache).filter(k => /^kp_min_|^kpe_min_/.test(k)).forEach(k => { delete c.cache[k]; });
+  const post = x => { sinTopes(); return postHub(c, x); };
+  const PARTE = crypto.randomBytes(16).toString('hex');
+  const malo = post({ op: 'emparejar_pedir', parte: 'xyz' }), p1 = post({ op: 'emparejar_pedir', parte: PARTE, llave: 'kdl_' + 'b'.repeat(64) });
+  const LN = 'kdl_' + PARTE + p1.sal, cacheTxt = JSON.stringify(c.cache);
+  ok(malo.estado === 400 && p1.ok && /^\d{6}$/.test(p1.codigo) && /^[a-f0-9]{32}$/.test(p1.sal) && p1.vence === 600 && p1.cada === 5 && !c.props.KINDLE_PANTALLAS && !cacheTxt.includes(PARTE) && !cacheTxt.includes(LN) && !cacheTxt.includes(p1.sal),
+    '12 · pedir un código (sin llave): 6 dígitos, la sal de 128 bits una sola vez y 10 min; el Hub guarda solo la huella (ni la parte, ni la sal, ni la llave)');
+  const e1 = post({ op: 'emparejar_estado', llave: LN }), e2 = post({ op: 'emparejar_estado', llave: 'kdl_' + 'e'.repeat(64) }), e3 = post({ op: 'emparejar_estado', llave: 'no' });
+  const v1 = post({ llave: LN, vista: 'tablero', girar: '0' }), v2 = post({ llave: LN, op: 'accion', accion: 'musica', control: 'pausa' });
+  ok(e1.ok && e1.estado === 'esperando' && e1.codigo === p1.codigo && e2.estado === 'vencido' && e3.estado === 401 && v1.estado === 401 && !v1.png && v2.estado === 401 && c.musicaPedidos.length === 0,
+    '12 · el Kindle pregunta con la llave que armó: «esperando» (otra llave: «vencido»); hasta que lo aprueban esa llave no ve ni hace nada (401)');
+  /* Aprobar: solo el principal, con la consulta antes y con un perfil válido. */
+  const a0 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, perfil: 'familia', perfil_nombre: 'Ana' } });
+  const q0 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: OTRO, B_: { codigo: p1.codigo } }), q1 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: '000000' } });
+  const q2 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo.slice(0, 3) + ' ' + p1.codigo.slice(3) } });
+  post({ op: 'emparejar_estado', llave: LN }); post({ op: 'emparejar_estado', llave: LN });   // el Kindle sigue preguntando: no borra la consulta
+  const a1 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: OTRO, B_: { codigo: p1.codigo, perfil: 'principal' } }), a2 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, perfil: 'familia' } });
+  ok(!a0.ok && a0.consultar && !q0.ok && !q1.ok && /no existe o ya venció/.test(q1.error) && q2.ok && q2.codigo === p1.codigo && /^\d{1,2}:\d\d$/.test(q2.pidio) && q2.esperando === true && !a1.ok && !a2.ok && /nombre corto/.test(a2.error) && !c.props.KINDLE_PANTALLAS,
+    '12 · aprobar: solo el principal, con la consulta antes (cuándo lo pidió y si el Kindle espera) y un perfil válido; lo demás no crea nada');
+  const a3 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, nombre: 'Kindle de Ana', perfil: 'familia', perfil_nombre: 'Ana' } });
+  const guardadas = JSON.parse(c.props.KINDLE_PANTALLAS || '[]'), dA = guardadas[0] || {};
+  const q3 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo } }), a4 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, perfil: 'principal' } });
+  ok(a3.ok && a3.pantalla.perfil.tipo === 'familia' && a3.pantalla.perfil.nombre === 'Ana' && a3.pantalla.nombre === 'Kindle de Ana' && guardadas.length === 1 && dA.huella === c.run('kpHuella_(L_)', { L_: LN }) && dA.por === JUAN.email
+    && !c.props.KINDLE_PANTALLAS.includes(LN) && !q3.ok && !a4.ok && !Object.keys(c.cache).some(k => k.includes(p1.codigo)),
+    '12 · aprobado: la pantalla queda con su perfil y solo la huella de la llave; el código ya no sirve (ni para consultar ni para aprobar otra vez)');
+  const e4 = post({ op: 'emparejar_estado', llave: LN }), v3 = post({ llave: LN, vista: 'spacio', girar: '0', cargando: 1 });
+  ok(e4.ok && e4.estado === 'listo' && /(^|;)spacio:Mi%20tablero(;|$)/.test(e4.menu) && /(^|;)musica:M%C3%BAsica(;|$)/.test(e4.menu) && !/marca:/.test(e4.menu) && v3.ok && v3.png && v3.menu === e4.menu,
+    '12 · el Kindle oye «listo» con el menú de su perfil («Mi tablero», sin la marca Spacio) y desde ya su llave abre las pantallas (que traen el mismo menú)');
+  const PP = crypto.randomBytes(16).toString('hex'), pp = post({ op: 'emparejar_pedir', parte: PP });
+  c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: pp.codigo } });
+  const ap = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: pp.codigo, nombre: 'Sala' } }), ep = post({ op: 'emparejar_estado', llave: 'kdl_' + PP + pp.sal });
+  ok(ap.ok && ap.pantalla.perfil.tipo === 'principal' && ep.estado === 'listo' && /(^|;)spacio:Spacio(;|$)/.test(ep.menu) && /(^|;)marca:Spacio$/.test(ep.menu), '12 · aprobado como «Tuyo»: principal, con Spacio y la marca');
+  /* Los topes: el pedido no lleva llave. */
+  const c2 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), pedir2 = () => { Object.keys(c2.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c2.cache[k]; }); return postHub(c2, { op: 'emparejar_pedir', parte: crypto.randomBytes(16).toString('hex') }); };
+  const rmin = []; for (let i = 0; i < 7; i++) rmin.push(pedir2());
+  Object.keys(c2.cache).filter(k => /^kpe_min_/.test(k)).forEach(k => { delete c2.cache[k]; });
+  const resto = pedir2();
+  ok(rmin.slice(0, 5).every(r => r.ok) && rmin[5].estado === 429 && rmin[6].estado === 429 && /muchos códigos/.test(rmin[6].error) && /muchos Kindle esperando/.test(rmin[5].error) && resto.estado === 429 && /muchos Kindle esperando/.test(resto.error),
+    '12 · topes: 5 códigos esperando a la vez y 6 pedidos por minuto (después, 429 sin guardar nada)');
+  const c3 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), P3 = crypto.randomBytes(16).toString('hex');
+  const r3 = postHub(c3, { op: 'emparejar_pedir', parte: P3 }), L3 = 'kdl_' + P3 + r3.sal;
+  let ult = null; for (let i = 0; i < 201; i++) { Object.keys(c3.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c3.cache[k]; }); ult = postHub(c3, { op: 'emparejar_estado', llave: L3 }); }
+  ok(ult.estado === 'vencido' && !c3.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: r3.codigo } }).ok, '12 · tope de preguntas: a las 200 de un mismo código, el código vence');
+  const fuente = sinComentarios(leer(path.join(DIR, 'kindleemparejar.js')));
+  ok(!/e\.parameter|console\.[a-z]+\([^)]*(llave|parte|sal)\b/.test(fuente) && (fuente.match(/put\('kpe_cod_'/g) || []).length === 1 && (fuente.match(/llavesAdmin_\(ses\)/g) || []).length === 2,
+    '12 · el código: nunca la URL ni un registro con la llave, la parte o la sal; lo del código se escribe una vez (la pregunta del Kindle no pisa la consulta); Ajustes pide el principal');
 }
 
 process.exit(fallo);

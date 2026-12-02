@@ -347,6 +347,20 @@ local preload = {
                     local okb = b.control == "pausa" or b.control == "siguiente"
                     cuerpo = JSON.encode(okb and { ok = true, texto = "Listo: en pausa." } or { ok = false, error = "No se pudo: Spotify no respondió, prueba otra vez." })
                 end
+            elseif t.url == PUENTE .. "emparejar" or t.url == PUENTE .. "emparejar/estado" then
+                -- #1170 T2 · emparejar este Kindle (HUB.emp: la sal, el estado, el menú del perfil o un error del Hub)
+                local E = HUB.emp or {}
+                registro.emparejar = registro.emparejar or {}
+                table.insert(registro.emparejar, { url = t.url, metodo = t.method, cuerpo = enviado, llave = t.headers["X-Kindle-Llave"] })
+                cab = { ["content-type"] = "application/json" }
+                if E.falla then t.sink(JSON.encode({ ok = false, error = E.falla })); t.sink(nil); return 1, 429, cab, "HTTP/1.1 429" end
+                if t.url == PUENTE .. "emparejar" then
+                    E.n = (E.n or 0) + 1
+                    E.codigo = tostring(482912 + E.n)
+                    cuerpo = JSON.encode({ ok = true, codigo = E.codigo, sal = E.sal, vence = 600, cada = 5 })
+                elseif E.estado == "listo" then cuerpo = JSON.encode({ ok = true, estado = "listo", menu = E.menu })
+                elseif E.estado == "vencido" then cuerpo = JSON.encode({ ok = true, estado = "vencido" })
+                else cuerpo = JSON.encode({ ok = true, estado = "esperando", codigo = E.codigo, vence = 500, cada = 5 }) end
             elseif t.url == PUENTE .. "lectura.epub" then
                 -- La Lectura (Ronda 7): 204 sin ninguna, 304 si el Kindle ya tiene esa versión, 200 con el EPUB.
                 registro.lecturas = registro.lecturas or {}
@@ -416,6 +430,7 @@ local preload = {
                 local inicio = HUB.inicio and ";wifi:900,0,124,90;irciudades:112,14,560,230;irciudades:672,14,336,104;irciudades:672,118,336,126;estado:840,28,152,34;irfamilia:112,258,540,246;cosa:666,414,342,90;irenfoque:666,258,342,246;pausa:407,617,112,128;siguiente:523,617,112,128;irmusica:112,518,540,226;ircasa:666,518,342,92;irspacio:666,622,342,122" or nil
                 local extra = ({ tablero = inicio, casa = ";p0:112,4,150,56;p1:272,4,150,56;vista:800,4,90,56;actualizar:900,4,100,56;d0e:112,70,210,300;d1a:338,70,210,300", musica = ";anterior:290,440,160,160;pausa:480,440,160,160;siguiente:690,440,160,160", lectura = ";abrir:744,54,272,120;t0:112,228,440,124;t1:564,228,440,124;temas:112,14,212,96;t0p1:840,646,170,98;buscar:400,400,100,100;a0:560,400,100,100;qp1:680,400,100,100;e47t0k1:800,400,100,100;t0k1c0:800,520,100,100" })[v] or ""
                 if not HUB_VIEJO and (v == "tablero" or v == "casa" or v == "musica" or v == "lectura" or v == "spacio" or v == "familia" or v == "ciudades") then cab["X-Horizontal"] = "1"; cab["X-Tablero-Zonas"] = menu .. extra end
+                if HUB.menu and cab["X-Horizontal"] then cab["X-Tablero-Menu"] = HUB.menu end   -- #1170 T2: el menú del perfil
                 if v == "casa" then cab["X-Boleto"] = nuevoBoleto(); if not HUB_VIEJO then cab["X-Casa-Firmas"] = HUB.firmas end end
                 if v == "casa" and HUB.png_casa then cuerpo = HUB.png_casa end
                 if v == "casa" and HUB.revisar then cab["X-Casa-Revisar"] = "1"; HUB.revisar = false end   -- como el Hub: una vez y luego espera
@@ -823,18 +838,77 @@ dlg.buttons[5][1].callback()
 ok(arriba() == nil and Screen:getRotationMode() == 0 and prevent == 0, "7 · Salir a KOReader: cierra, deja dormir y devuelve la pantalla")
 
 end
--- ── 8 · Sin llave ──
+-- ── 8 · Sin llave: emparejar este Kindle (#1170 T2: un código que el principal aprueba; el Kindle guarda su llave solo) ──
 do
-f = io.open(TMP .. "/pantalla.conf", "wb"); f:write("PUENTE=" .. PUENTE .. "\nLLAVE=\n"); f:close()
-local nm, np = #registro.mensajes, #registro.pedidos
+f = io.open(TMP .. "/pantalla.conf", "wb"); f:write("# mi configuración\nPUENTE=" .. PUENTE .. "\nTABLERO_MIN=3\nLLAVE=\n"); f:close()
+local SAL = string.rep("5a", 16)
+HUB.emp = { sal = SAL }
+local np, ne = #registro.pedidos, 0
+local function emp(i) return registro.emparejar[i] end
 p1:onTableroSpacioAbrir(); correr()
-ok(#registro.pedidos == np and registro.mensajes[nm + 1] and registro.mensajes[nm + 1]:find("Instalar llave", 1, true), "8 · sin llave no pide nada y dice qué libro abrir")
-T = arriba(); T:siguiente(); correr()
-local cuenta = 0; for i = nm + 1, #registro.mensajes do if registro.mensajes[i]:find("Instalar llave", 1, true) then cuenta = cuenta + 1 end end
-ok(cuenta == 1, "8 · lo dice una sola vez (no cada 3 minutos)")
-UIManager:close(T)
-ok(prevent == 0, "8 · preventStandby y allowStandby quedan parejos")
-
+local E = arriba()
+local pe = registro.emparejar and emp(1) or {}
+local c1 = JSON.decode(pe.cuerpo or "{}") or {}
+ok(E and E.name == "tablero_emparejar" and Screen:getRotationMode() == 3 and pe.url == PUENTE .. "emparejar" and pe.metodo == "POST" and pe.llave == nil
+    and type(c1.parte) == "string" and #c1.parte == 32 and c1.parte:match("^[0-9a-f]+$") ~= nil, "8 · sin llave el tablero no abre: se ve la pantalla para emparejar y pide un código con su parte (32 hexadecimales de /dev/urandom), sin llave")
+local vistas = 0; for i = np + 1, #registro.pedidos do if registro.pedidos[i].headers["X-Kindle-Vista"] then vistas = vistas + 1 end end
+local te, be = textos(E); dibujo(be, "emparejar-codigo_1024x758")
+ok(vistas == 0 and E.estado == "codigo" and te:find("482 913", 1, true) and te:find("Ajustes → Kindle", 1, true) and #be.fuera == 0 and not te:find("kdl_", 1, true),
+    "8 · muestra el código grande («482 913») y «Ajustes → Kindle» (sin pedir ninguna pantalla ni mostrar la llave)")
+-- Lo que el Kindle tiene programado (preguntar o pedir), ya: como si pasaran los segundos.
+local function turno() local prog = false; for _, t in ipairs(cola) do if t.f == E.tarea then prog = true end end; UIManager:unschedule(E.tarea); if prog then E.tarea() end; correr(); return prog end
+turno()
+local pq = emp(2) or {}
+local LL2 = "kdl_" .. c1.parte .. SAL
+ok(pq.url == PUENTE .. "emparejar/estado" and pq.llave == LL2 and not pq.url:find("kdl_", 1, true) and E.estado == "codigo" and Comun.config() == nil,
+    "8 · pregunta cada 5 s con la llave que armó (su parte + la sal del Hub) SOLO en X-Kindle-Llave; mientras espera, pantalla.conf no tiene llave")
+-- Vence: otro código solo (con otra parte); a los 3 seguidos sin aprobar se queda quieto hasta un toque.
+HUB.emp.estado = "vencido"
+turno()
+local c2 = JSON.decode(emp(#registro.emparejar).cuerpo or "{}") or {}
+ok(E.codigo == "482914" and c2.parte and c2.parte ~= c1.parte and textos(E):find("482 914", 1, true), "8 · si el código vence, pide otro solo (con una parte nueva)")
+turno(); turno()
+local posts = 0; for _, x in ipairs(registro.emparejar) do if x.url == PUENTE .. "emparejar" then posts = posts + 1 end end
+local antes = #registro.emparejar
+local quieto = not turno()
+ok(quieto and posts == 3 and E.estado == "pausa" and #registro.emparejar == antes and textos(E):find("Toca la pantalla", 1, true), "8 · tope: 3 códigos seguidos sin aprobar y se queda quieto (no gasta al Hub) hasta un toque")
+HUB.emp.estado = "esperando"
+E:onToque(); correr()
+ok(E.estado == "codigo" and E.codigo == "482916", "8 · un toque pide otro código")
+-- Sin red lo dice; el Hub que dice que no (el tope de códigos), también.
+SIN_RED = true; turno(); SIN_RED = false
+ok(E.estado == "sin_red" and textos(E):find("Sin internet", 1, true), "8 · sin red: «Sin internet» y vuelve a probar")
+HUB.emp.falla = "Se pidieron muchos códigos: prueba en un minuto."
+E:onToque(); correr()
+ok(E.estado == "error" and textos(E):find("muchos códigos", 1, true), "8 · si el Hub dice que no, lo dice (lo que contestó)")
+HUB.emp.falla = nil
+E:onToque(); correr()
+ok(E.estado == "codigo", "8 · un toque vuelve a probar")
+-- Aprobado: la llave queda en pantalla.conf (solo la línea LLAVE=), el menú del perfil en el Kindle y se abre el tablero.
+local LLF = E.pendiente
+HUB.emp.estado, HUB.emp.menu = "listo", "inicio:Inicio;libros:Libros;spacio:Mi%20tablero;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes;malo:%3Cx%3E"
+local npt = #registro.pedidos
+turno(); correr()
+local conf = Comun.leerArchivo(TMP .. "/pantalla.conf") or ""
+local T8 = arriba()
+local pt = registro.pedidos[npt + 2] or {}
+ok(conf == "# mi configuración\nPUENTE=" .. PUENTE .. "\nTABLERO_MIN=3\nLLAVE=" .. LLF .. "\n" and Comun.config() and Comun.config().llave == LLF and E.pendiente == nil,
+    "8 · aprobado: guarda la llave en pantalla.conf cambiando solo la línea LLAVE= (lo demás igual) y la olvida de la memoria")
+ok(T8 and T8.name == "tablero_spacio" and E.vivo == false and pt.headers and pt.headers["X-Kindle-Llave"] == LLF and pt.headers["X-Kindle-Vista"] == "tablero", "8 · y abre el tablero, que ya pide con su llave nueva")
+ok(Comun.nombre("spacio") == "Mi tablero" and Comun.nombre("musica") == "Música" and Comun.marca() == "" and Comun.titulo() == "Tablero" and Comun.nombre("malo") == "Malo",
+    "8 · lo que dice el propio Kindle sale del menú de su perfil: «Mi tablero», sin la marca Spacio (lo raro no entra)")
+local Aj = require("tablero_ajustes"):new{ app = { version = function() return 9 end } }
+local ta = textos(Aj)
+ok(ta:find("Mi tablero", 1, true) and not ta:find("Spacio", 1, true) and ta:find("Pantalla de descanso del tablero", 1, true) and ta:find("Tablero · versión 9", 1, true), "8 · Ajustes (dibujado en el Kindle) dice «Mi tablero» y nunca Spacio en un Kindle de familia")
+-- El menú también llega con cada pantalla (X-Tablero-Menu): el de un principal trae Spacio y la marca.
+HUB.menu = "inicio:Inicio;libros:Libros;spacio:Spacio;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes;marca:Spacio"
+T8:bajarTablero(); correr()
+ok(Comun.nombre("spacio") == "Spacio" and Comun.marca() == "Spacio" and Comun.titulo() == "Tablero Spacio" and (Comun.leerArchivo(Comun.ruta("menu.txt")) or "") == HUB.menu, "8 · el menú del perfil llega también con el tablero (X-Tablero-Menu) y queda guardado para usarlo sin red")
+HUB.menu = nil
+UIManager:close(T8)
+Comun.olvidarMenu()
+ok(prevent == 0 and Comun.nombre("spacio") == "Spacio", "8 · preventStandby y allowStandby quedan parejos; sin menú del Hub, los nombres de siempre")
+HUB.emp = nil
 end
 -- ── 9 · Listas (Kindle) ──
 do
@@ -899,7 +973,7 @@ f = io.open(TMP .. "/pantalla.conf", "wb"); f:write("PUENTE=" .. PUENTE .. "\nLL
 local LS = Libros:new{ app = app }; correr()
 local nps = #registro.pedidos
 LS:clasificar(true); correr()
-ok(#registro.pedidos == nps and registro.mensajes[#registro.mensajes]:find("Instalar llave", 1, true), "9 · sin llave no se clasifica y dice qué hacer")
+ok(#registro.pedidos == nps and registro.mensajes[#registro.mensajes]:find("Ajustes → Kindle", 1, true), "9 · sin llave no se clasifica y dice qué hacer (aprobar este Kindle)")
 LS:onCloseWidget()
 
 end

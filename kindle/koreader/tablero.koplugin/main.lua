@@ -20,7 +20,11 @@ Tablero Spacio (Spacio AM, 29-nov-2026, Ronda 3: KOReader como «sistema» del t
   Y el brillo baja poco a poco mientras nadie toca el tablero (tablero_brillo.lua); la rotación tablero ↔ Arte sigue
   con cargador y sin cargador.
 El sistema del Kindle (KUAL «Pantalla Spacio») queda de respaldo: tablero.sh no pinta mientras KOReader está abierto. Lo instala el libro documents/instalar-koreader-spacio.sh
-(kindle/koreader/armar-instalador-koreader.js). La llave se lee de pantalla.conf; nunca se escribe aquí.
+(kindle/koreader/armar-instalador-koreader.js) o, en un Kindle nuevo, el libro único «Instalar el Tablero»
+(kindle/koreader/armar-instalador-unico.js). La llave se lee de pantalla.conf; nunca se escribe aquí.
+#1170 T2 (Juan, 2-dic-2026): sin llave, el tablero no abre: se ve la pantalla para emparejar este Kindle (un código de 6
+dígitos que el administrador principal aprueba en Ajustes → Kindle; tablero_emparejar.lua) y el Kindle guarda su llave
+solo. Lo que dice el propio Kindle («Tablero Spacio», la pantalla de descanso) sale del menú del perfil (Comun.titulo).
 --]]
 
 local Device = require("device")
@@ -44,6 +48,7 @@ local Ajustes = require("tablero_ajustes")
 local Brillo = require("tablero_brillo")
 local Sistema = require("tablero_sistema")
 local Ota = require("tablero_ota")   -- la actualización automática (confirma la versión, reinicia y «Buscar actualización»)
+local Emparejar = require("tablero_emparejar")   -- #1170 T2: sin llave, el código para aprobar este Kindle
 local Screen = Device.screen
 
 local VOLVER_HORAS = 12   -- si un libro quedó abierto más que esto, al cerrarlo ya no vuelve a Libros
@@ -96,7 +101,11 @@ function App:mostrar(Clase)
     self:ponerWidget(Clase:new{ app = self })
 end
 
-function App:abrirTablero() self:mostrar(Pantalla) end
+--- El tablero; sin llave (y con la dirección del Worker), la pantalla para emparejar este Kindle.
+function App:abrirTablero()
+    if Emparejar.hayQue() then return self:mostrar(Emparejar) end
+    self:mostrar(Pantalla)
+end
 function App:abrirLibros() self:mostrar(Libros) end
 function App:abrirEnfoque() self:mostrar(Enfoque) end
 function App:abrirAjustes() self:mostrar(Ajustes) end
@@ -106,6 +115,7 @@ function App:abrirAjustes() self:mostrar(Ajustes) end
 function App:abrirVista(vista)
     if vista == "ajustes" then return self:abrirAjustes() end
     if not Comun.esVistaHub(vista) then return end
+    if Emparejar.hayQue() then return self:mostrar(Emparejar) end
     if self.widget and self.widget.name == "tablero_spacio" and self.widget.irA then return self.widget:irA(vista) end
     self:cerrarActual()
     self:acostar()
@@ -184,8 +194,8 @@ local Tablero = WidgetContainer:extend{
 }
 
 function Tablero:onDispatcherRegisterActions()
-    Dispatcher:registerAction("tablero_spacio_abrir", { category = "none", event = "TableroSpacioAbrir", title = "Tablero Spacio", general = true })
-    Dispatcher:registerAction("tablero_spacio_libros", { category = "none", event = "TableroSpacioLibros", title = "Libros (Tablero Spacio)", general = true })
+    Dispatcher:registerAction("tablero_spacio_abrir", { category = "none", event = "TableroSpacioAbrir", title = Comun.titulo(), general = true })
+    Dispatcher:registerAction("tablero_spacio_libros", { category = "none", event = "TableroSpacioLibros", title = "Libros (" .. Comun.titulo() .. ")", general = true })
     Dispatcher:registerAction("tablero_spacio_volver", { category = "none", event = "TableroSpacioVolver", title = "← Tablero (cierra el libro)", general = true })
 end
 
@@ -241,15 +251,16 @@ function Tablero:onCharging() Sistema.alConectar() end
 function Tablero:onSuspend() Brillo.parar() end
 function Tablero:onResume() if App.widget then Brillo.empezar() end end
 
-local AYUDA = [[Tablero Spacio
-
-· El tablero del Hub, acostado con el logo a la derecha. Mientras el Kindle carga no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
-· Menú de la izquierda: Inicio = el tablero; Libros, Spacio, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
+--- La ayuda, con los nombres del perfil de este Kindle (Comun.titulo y Comun.nombre: el del Hub).
+local function ayuda()
+    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Mientras el Kindle carga no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
+· Menú de la izquierda: Inicio = el tablero; Libros, ]] .. Comun.nombre("spacio") .. [[, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
 · Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.
 · En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.
 · Al cerrar un libro vuelves al tablero. Mientras lees: «← Tablero» primero en el menú, o toca la esquina de arriba a la izquierda.
 · Si conectas la computadora, el tablero se cierra para que el Kindle abra su modo USB; al desconectar vuelve solo.
-· La llave se lee de pantalla.conf (libro «Instalar llave de la pantalla»).]]
+· La llave se lee de pantalla.conf. Un Kindle sin llave muestra un código: apruébalo en la app de Alma, Ajustes → Kindle, y el Kindle guarda su llave solo.]]
+end
 
 function Tablero:addToMainMenu(menu_items)
     local volver = {
@@ -260,8 +271,9 @@ function Tablero:addToMainMenu(menu_items)
     if self.ui and self.ui.document then
         menu_items.tablero_volver_menu = { text = volver.text, callback = volver.callback }
     end
+    local marca = Comun.marca()
     menu_items.tablero_spacio = {
-        text = "Tablero Spacio",
+        text = Comun.titulo(),
         sorting_hint = "tools",
         sub_item_table = {
             { text = "Abrir el tablero", callback = volver.callback },
@@ -275,11 +287,11 @@ function Tablero:addToMainMenu(menu_items)
                     local si = not Comun.autoActivo()
                     App:ponerAuto(si)
                     UIManager:setDirty("all", "full")
-                    UIManager:show(InfoMessage:new{ text = si and "Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla de Spacio." or "Listo: el Kindle vuelve a su sistema; KOReader se abre solo desde KUAL.", timeout = 5 })
+                    UIManager:show(InfoMessage:new{ text = si and ("Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla " .. (marca ~= "" and ("de " .. marca) or "del tablero") .. ".") or "Listo: el Kindle vuelve a su sistema; KOReader se abre solo desde KUAL.", timeout = 5 })
                 end,
             },
             {
-                text = "Pantalla de descanso de Spacio",
+                text = "Pantalla de descanso " .. (marca ~= "" and ("de " .. marca) or "del tablero"),
                 checked_func = function() return Comun.descansoActivo() end,
                 callback = function() Comun.descansoPoner(not Comun.descansoActivo()) end,
             },
@@ -305,7 +317,7 @@ function Tablero:addToMainMenu(menu_items)
             {
                 text = "Cómo se usa",
                 keep_menu_open = true,
-                callback = function() UIManager:show(InfoMessage:new{ text = AYUDA }) end,
+                callback = function() UIManager:show(InfoMessage:new{ text = ayuda() }) end,
             },
         },
     }

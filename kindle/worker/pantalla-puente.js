@@ -72,6 +72,14 @@
      GET /libros/portada/ol/<n>.jpg | /libros/portada/gb/<id>.jpg  la imagen de esa portada, bajada aquí de
                             covers.openlibrary.org o books.google.com (el Kindle no habla con otros hosts; la dirección la
                             arma el Worker, nunca el Kindle), con la llave en X-Kindle-Llave → 200 image/jpeg|png o 404.
+     POST /emparejar        (#1170 T2 · emparejar el tablero desde el Kindle) SIN llave: {"parte": 32 hexadecimales que inventó
+                            el Kindle} → el Hub (kindleemparejar.js) le da un código de 6 dígitos y su sal → JSON { ok, codigo,
+                            sal, vence (segundos), cada (segundos) }. Lo que no tiene esa forma no pasa.
+     GET /emparejar/estado  con la llave que armó el Kindle (kdl_ + parte + sal) en X-Kindle-Llave → JSON { ok, estado:
+                            esperando|vencido|listo, codigo?, vence?, cada?, menu? (con «listo»: el menú de su perfil) }. Hasta
+                            que el administrador principal aprueba el código en Ajustes → Kindle, esa llave no abre nada.
+                            En el tablero (X-Horizontal: 1) llega también X-Tablero-Menu: el menú del perfil («id:etiqueta;…»,
+                            cada etiqueta en %XX) para lo que dibuja el propio Kindle.
      GET /api/display       camino B (KOReader con el plugin de TRMNL apuntando a este Worker, «BYOS»): la llave en el
                             encabezado Access-Token → JSON { image_url, filename, refresh_rate }. La imagen se baja de
      GET /imagen/<boleto>.png  con un boleto de un solo uso que vence a los 2 minutos (nunca con la llave). */
@@ -82,6 +90,7 @@ const FIRMAS_OK = /^[0-9a-f]{6}(,[0-9a-f]{6}){0,15}$/;   // kmFirma_ de los disp
 const CASA_Z_OK = /^(d\d{1,2}([eamsrzx]|c[0-7])|revisar|actualizar)$/;   // las zonas de Casa que mandan algo (kindleacciones.js; c0…c7 = un color de la paleta fija)
 const CASA_NAV_OK = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/;   // las que solo cambian lo que se ve (kmCasaUi_; col3 = abrir los colores de la luz 3)
 const PORTADA_OK = /^(ol:\d{1,10}|gb:[A-Za-z0-9_-]{8,16})$/;   // las portadas oficiales que el Worker sabe bajar (kindleportadas.js)
+const MENU_OK = /^[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}(;[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}){0,15}$/;   // kpfMenuTexto_ (kindleperfil.js): el menú del perfil
 const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades)$/;   // KP_VISTAS_ (las pantallas del menú, Ronda 5)
 // Lectura (Ronda 7): el tema y la página que se ven, y la versión y la fecha del EPUB.
 // Ronda 8 · Revista: también la edición (e<n>), la pieza (k<m>), el archivo (a<p>) y la búsqueda (q<p>_<palabras>); lecturaNavOk_ en el Hub.
@@ -123,6 +132,7 @@ function png(b64, extra) {
   return new Response(b, { status: 200, headers: Object.assign({ 'Content-Type': 'image/png', 'Cache-Control': 'no-store' }, extra || {}) });
 }
 const num = (v, def) => (/^\d{1,4}$/.test(String(v || '')) ? String(v) : def);
+const entero = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : 0);
 
 export default {
   async fetch(request) {
@@ -145,6 +155,17 @@ export default {
       const o = j.ok ? { ok: true, texto: String(j.texto || 'Listo.'), cambio: j.cambio === true } : { ok: false, error: String(j.error || 'No se pudo: el Hub no respondió, prueba otra vez.'), refrescar: j.refrescar === true };
       if (/^[a-f0-9]{8}$/.test(String(j.boleto || ''))) o.boleto = String(j.boleto);   // el boleto nuevo de Casa
       return Response.json(o, { status: j.ok ? 200 : (j.estado || 502), headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    /* #1170 T2 · Emparejar el tablero: sin llave solo se pide un código (con la parte del Kindle); el Hub pone los topes. */
+    if (url.pathname === '/emparejar') {
+      if (request.method !== 'POST') return texto('Solo POST.', 405);
+      let b = {}; try { b = JSON.parse((await request.text()).slice(0, 300)) || {}; } catch (e) { b = {}; }
+      const parte = /^[a-f0-9]{32}$/.test(String(b.parte || '')) ? String(b.parte) : '';
+      if (!parte) return Response.json({ ok: false, error: 'Falta la parte del Kindle.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+      const j = await alHub({ op: 'emparejar_pedir', parte });
+      if (!j.ok || !/^\d{6}$/.test(String(j.codigo || '')) || !/^[a-f0-9]{32}$/.test(String(j.sal || ''))) return Response.json({ ok: false, error: String(j.error || 'No se pudo: prueba otra vez.').slice(0, 160) }, { status: j.ok ? 502 : (j.estado || 502), headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ ok: true, codigo: String(j.codigo), sal: String(j.sal), vence: entero(j.vence, 600), cada: entero(j.cada, 60) || 5 }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
     if (url.pathname === '/libros/clasificar') {
@@ -208,6 +229,17 @@ export default {
       const cada = (j.renovar && j.renovar.bateria ? j.renovar.bateria : 30) * 60;
       if (!j.boleto) return Response.json({ status: 202, refresh_rate: cada, modo: j.modo });
       return Response.json({ status: 0, image_url: url.origin + '/imagen/' + j.boleto + '.png', filename: 'spacio-' + j.modo + '-' + String(j.actualizado || '').replace(':', ''), refresh_rate: cada, update_firmware: false });
+    }
+
+    if (url.pathname === '/emparejar/estado') {
+      const llave = request.headers.get('X-Kindle-Llave') || '';
+      if (!LLAVE_OK.test(llave)) return Response.json({ ok: false, error: 'Falta la llave del Kindle en el encabezado X-Kindle-Llave.' }, { status: 401 });
+      const j = await alHub({ op: 'emparejar_estado', llave });
+      if (!j.ok) return Response.json({ ok: false, error: String(j.error || 'No se pudo.').slice(0, 160) }, { status: j.estado || 502, headers: { 'Cache-Control': 'no-store' } });
+      const estado = /^(esperando|listo|vencido)$/.test(String(j.estado || '')) ? String(j.estado) : 'vencido', o = { ok: true, estado };
+      if (estado === 'esperando' && /^\d{6}$/.test(String(j.codigo || ''))) Object.assign(o, { codigo: String(j.codigo), vence: entero(j.vence, 600), cada: entero(j.cada, 60) || 5 });
+      if (estado === 'listo' && MENU_OK.test(String(j.menu || ''))) o.menu = String(j.menu);
+      return Response.json(o, { headers: { 'Cache-Control': 'no-store' } });
     }
 
     /* Ronda 8 · Revista: la foto de una pieza guardada. La dirección la dice el Hub; el Kindle solo nombra la pieza. */
@@ -302,6 +334,7 @@ export default {
       const rot = j.rotar || {};
       const extra = { 'X-Modo': j.modo || '', 'X-Actualizado': j.actualizado || '', 'X-Rotar-Tablero': String(rot.tablero || ''), 'X-Rotar-Arte': String(rot.arte || ''), 'X-Horizontal': j.horizontal ? '1' : '0' };
       if (j.horizontal && ZONAS_OK.test(String(j.zonas || ''))) extra['X-Tablero-Zonas'] = j.zonas;
+      if (j.horizontal && MENU_OK.test(String(j.menu || ''))) extra['X-Tablero-Menu'] = j.menu;   // #1170 T2: las etiquetas del perfil
       if (/^[a-f0-9]{8}$/.test(String(j.boleto || '')) && !/^[a-f0-9]{32}$/.test(String(j.boleto))) extra['X-Boleto'] = j.boleto;   // Casa (kindleacciones.js)
       if (j.horizontal && FIRMAS_OK.test(String(j.firmas || ''))) extra['X-Casa-Firmas'] = j.firmas;
       if (j.horizontal && j.revisar === true) extra['X-Casa-Revisar'] = '1';

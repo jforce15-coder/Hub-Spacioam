@@ -97,7 +97,7 @@ function kindlePantallaPost_(e) {
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 function kpCampos_(cuerpo) {
-  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs'];
+  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs', 'parte'];
   String(cuerpo || '').split('&').forEach(function (par) {
     var i = par.indexOf('='), k = i < 0 ? par : par.slice(0, i), v = i < 0 ? '' : par.slice(i + 1);
     try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return; }
@@ -116,6 +116,10 @@ function kpResponder_(c) {
   if (n >= KP_POR_MIN_) return { ok: false, estado: 429, error: 'Demasiados pedidos: prueba en un minuto.' };
   cache.put(min, String(n + 1), 120);
   if (c.op === 'recoger') return kpRecoger_(String(c.boleto || ''));
+  /* Emparejar el tablero desde el Kindle (#1170 T2, kindleemparejar.js): pedir un código (sin llave, con sus topes) y
+     preguntar si ya lo aprobaron (con la llave que armó el Kindle, que hasta entonces no abre nada). */
+  if (c.op === 'emparejar_pedir') return kpeEmparejarPedir_(c);
+  if (c.op === 'emparejar_estado') return kpeEmparejarEstado_(String(c.llave || ''));
   var d = kpDeLlave_(String(c.llave || ''));
   if (!d) return { ok: false, estado: 401, error: 'Esta llave no es de una pantalla de bloqueo o ya se revocó. Crea otra en la app de Alma: Ajustes → Kindle.' };
   var modo = String(c.modo || '');
@@ -134,7 +138,7 @@ function kpResponder_(c) {
   if (c.op === 'arte') return kpArte_(w, h);
   if (c.op === 'lectura_lote') return kpLecturaLote_(d, String(c.navs || ''), w, h, bat, carga);   // Ronda 9: varias páginas de la Lectura en un solo pedido (Worker GET /lectura/lote)
   var vista = KP_VISTAS_.indexOf(String(c.vista || '')) >= 0 ? String(c.vista) : '', dib = vista || modo;
-  var base = { ok: true, modo: KP_MODO_KINDLE_[modo] || modo, nombre: KP_MODO_NOMBRE_[modo], renovar: KP_RENOVAR_, rotar: kpRotar_() };
+  var base = { ok: true, modo: KP_MODO_KINDLE_[modo] || modo, nombre: KP_MODO_NOMBRE_[modo], renovar: KP_RENOVAR_, rotar: kpRotar_(), menu: kpfMenuTexto_(kpfPerfil_(d)) };   // menu: X-Tablero-Menu (kindleperfil.js)
   if (vista) base.vista = vista;
   if (KP_CON_IMAGEN_.indexOf(dib) < 0) { base.png = null; return base; }
   var hz = String(c.girar) === '0' && KP_SIN_GIRAR_.indexOf(dib) >= 0;
@@ -481,18 +485,27 @@ function kindlePantallaListaApi_(ses) {
     modos: KP_MODOS_.map(function (m) { return { id: m, nombre: KP_MODO_NOMBRE_[m] }; }), renovar: KP_RENOVAR_, ritmo: ritmo };
 }
 /* { nombre, perfil (principal | familia), perfil_nombre } → una llave nueva para el archivo de configuración del Kindle.
-   Se devuelve UNA vez; el Hub guarda su huella y su perfil (kindleperfil.js). */
+   Se devuelve UNA vez; el Hub guarda su huella y su perfil (kindleperfil.js). Lo de siempre es que el Kindle se empareje
+   solo (kindleemparejar.js, #1170 T2); esta queda para un Kindle con la extensión vieja. */
 function kindlePantallaCrearApi_(ses, b) {
   var adm = llavesAdmin_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal crea la llave de la pantalla.' };
-  var pf = kpfDeAjustes_(b); if (!pf.ok) return pf;
-  var l = kpPantallas_(), vivas = l.filter(function (d) { return !d.revocado; });
-  if (vivas.length >= KP_MAX_) return { ok: false, error: 'Ya hay ' + KP_MAX_ + ' pantallas de bloqueo. Revoca una antes de crear otra.' };
   var semilla = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now();
-  var llave = 'kdl_' + kpHuella_(semilla), ahora = Date.now();
-  var nombre = String((b && b.nombre) || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Kindle';
-  var d = { id: 'p' + ahora.toString(36), nombre: nombre, huella: kpHuella_(llave), modo: 'mosaico', creado: ahora, revocado: 0, por: adm.email, perfil: pf.perfil };
+  var llave = 'kdl_' + kpHuella_(semilla), r = kpNueva_(adm, b, kpHuella_(llave));
+  if (!r.ok) return r;
+  return { ok: true, llave: llave, pantalla: kpVista_(r.d, {}) };
+}
+/* Una pantalla nueva en KINDLE_PANTALLAS (solo su huella) con el perfil que eligió el principal (kpfDeAjustes_): la usan
+   «Crear llave» y la aprobación del código de un tablero (kindlePantallaAprobarApi_). → { ok, d } o { ok: false, error }. */
+function kpNueva_(adm, b, huella) {
+  var pf = kpfDeAjustes_(b); if (!pf.ok) return pf;
+  if (!/^[a-f0-9]{64}$/.test(String(huella || ''))) return { ok: false, error: 'Esa llave no tiene la forma de siempre.' };
+  var l = kpPantallas_(), vivas = l.filter(function (d) { return !d.revocado; });
+  if (vivas.some(function (d) { return d.huella === huella; })) return { ok: false, error: 'Ese Kindle ya está aprobado.' };
+  if (vivas.length >= KP_MAX_) return { ok: false, error: 'Ya hay ' + KP_MAX_ + ' pantallas de bloqueo. Revoca una antes de crear otra.' };
+  var ahora = Date.now(), nombre = String((b && b.nombre) || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Kindle';
+  var d = { id: 'p' + ahora.toString(36), nombre: nombre, huella: huella, modo: 'mosaico', creado: ahora, revocado: 0, por: adm.email, perfil: pf.perfil };
   l = l.filter(function (x) { return !(x.revocado && ahora - x.revocado > 30 * 864e5); }); l.push(d); kpGuardar_(KP_PROP_, l);
-  return { ok: true, llave: llave, pantalla: kpVista_(d, {}) };
+  return { ok: true, d: d };
 }
 /* { id, modo } → el modo de esa pantalla (lo toma en su próxima renovación). */
 function kindlePantallaModoApi_(ses, b) {

@@ -65,8 +65,18 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
   ok(!/kdl_[a-f0-9]{8,}/.test(todo) && !/LLAVE\s*=\s*["']?kdl_/.test(todo), '2 · el complemento no tiene ninguna llave escrita');
   const codigo = Object.fromEntries(luas.map(f => [f, sinComentariosLua(fuente[f])]));
   const usos = luas.flatMap(f => codigo[f].split('\n').filter(l => /\.llave\b|\bLLAVE\b/.test(l)).map(l => f + ': ' + l.trim()));
-  const permitidos = usos.filter(u => /tablero_red\.lua: \["X-Kindle-Llave"\] = cfg\.llave,$/.test(u) || /tablero_comun\.lua: if Comun\.llaveOk\(o\.LLAVE\) then$/.test(u) || /tablero_comun\.lua: return \{ llave = o\.LLAVE, puente = o\.PUENTE \}$/.test(u));
-  ok(usos.length === 3 && permitidos.length === 3, '2 · la llave se usa en un solo lugar: el encabezado X-Kindle-Llave (y al leerla de pantalla.conf)' + (usos.length !== permitidos.length ? ': ' + usos.filter(u => !permitidos.includes(u))[0] : ''));
+  /* #1170 T2: al emparejar, Comun.guardarLlave escribe la llave una vez en pantalla.conf (solo la línea LLAVE=) y comprueba que quedó. */
+  const permitidos = usos.filter(u => /tablero_red\.lua: \["X-Kindle-Llave"\] = cfg\.llave,$/.test(u) || /tablero_comun\.lua: if Comun\.llaveOk\(o\.LLAVE\) then$/.test(u) || /tablero_comun\.lua: return \{ llave = o\.LLAVE, puente = o\.PUENTE \}$/.test(u)
+    || /tablero_comun\.lua: if not linea:match\("\^LLAVE="\) then l\[#l \+ 1\] = linea end$/.test(u) || /tablero_comun\.lua: l\[#l \+ 1\] = "LLAVE=" \.\. llave$/.test(u) || /tablero_comun\.lua: return c ~= nil and c\.llave == llave$/.test(u));
+  ok(usos.length === 6 && permitidos.length === 6, '2 · la llave se usa en un solo lugar: el encabezado X-Kindle-Llave (y al leerla de pantalla.conf o guardarla al emparejar)' + (usos.length !== permitidos.length ? ': ' + usos.filter(u => !permitidos.includes(u))[0] : ''));
+  /* #1170 T2 · Emparejar: la llave que arma el Kindle (su parte + la sal del Hub) vive en self.pendiente y va SOLO en
+     X-Kindle-Llave o a Comun.guardarLlave; la parte sale de /dev/urandom (nunca math.random) y va sola en el cuerpo. */
+  { const em = codigo['tablero_emparejar.lua'] || '', lineas = em.split('\n').filter(l => /pendiente|\bllave\b/.test(l.replace(/"(?:[^"\\]|\\.)*"/g, '""'))).map(l => l.trim());   // sin mirar dentro de los textos
+    const bien = [/^self\.pendiente, self\.codigo = nil, nil$/, /^if self\.pendiente then self:preguntar\(\) else self:pedirCodigo\(\) end$/, /^self\.pendiente = "kdl_" \.\. parte \.\. sal$/,
+      /^if not puente or not self\.pendiente then return self:pedirCodigo\(\) end$/, /^cabeceras = \{ \["X-Kindle-Llave"\] = self\.pendiente \},$/, /^local llave = self\.pendiente$/, /^self\.pendiente = nil$/, /^if not Comun\.guardarLlave\(llave\) then$/];
+    const malas = lineas.filter(l => !bien.some(r => r.test(l)));
+    ok(em && lineas.length >= 8 && !malas.length && /io\.open\("\/dev\/urandom", "rb"\)/.test(em) && !/math\.random/.test(em) && /cuerpo = require\("json"\)\.encode\(\{ parte = parte \}\)/.test(em) && /url = puente \.\. "emparejar",/.test(em) && /url = puente \.\. "emparejar\/estado",/.test(em) && !/logger|print\(/.test(em),
+      '2 · emparejar: la llave nueva va solo en X-Kindle-Llave y a pantalla.conf; la parte sale de /dev/urandom y va sola en el cuerpo' + (malas.length ? ': ' + malas[0] : '')); }
   ok(!/url\s*=[^\n]*llave/i.test(todo) && !/[?&]llave=/i.test(todo), '2 · ninguna URL lleva la llave');
   ok(/\/mnt\/us\/extensions\/pantalla-spacio\/config\/pantalla\.conf/.test(fuente['tablero_comun.lua']) && /f:read\("\*a"\)/.test(codigo['tablero_comun.lua']) && !/dofile|loadstring|loadfile/.test(codigo['tablero_comun.lua']), '2 · la llave se lee de pantalla.conf línea por línea (nunca se ejecuta el archivo)');
   ok(/url = obra\.url,\s*\n\s*cabeceras = \{\},/.test(codigo['tablero_pantalla.lua']) && /hub%\.spacioam%\.com\/arte\//.test(codigo['tablero_comun.lua']), '2 · la obra del Arte se baja del Hub sin la llave ni encabezados nuestros (y solo de hub.spacioam.com/arte)');
@@ -233,6 +243,38 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     ok(!(await pedir({ 'X-Kindle-Horizontal': '1', 'X-Kindle-Vista': 'casa' })).headers.has('X-Casa-Firmas'), '4 · Worker: unas huellas mal formadas no pasan');
     await pedir({ 'X-Kindle-Vista': 'puerta' });
     ok(new URLSearchParams(enviados[enviados.length - 1].cuerpo).get('vista') === '', '4 · Worker: una vista fuera de la lista no llega al Hub');
+    /* #1170 T2 · Emparejar: POST /emparejar sin llave (solo la parte) y GET /emparejar/estado con la llave nueva en el encabezado */
+    { const EMP = 'https://kindle-pantalla.prueba.workers.dev/emparejar', PARTE = 'c'.repeat(32), SAL = 'd'.repeat(32), ne = enviados.length;
+      respuesta = { ok: true, codigo: '482913', sal: SAL, vence: 600, cada: 5, otra: 'no pasa' };
+      const p1 = await W.fetch(new Request(EMP, { method: 'POST', body: JSON.stringify({ parte: PARTE, llave: L, nombre: 'x' }), headers: { 'Content-Type': 'application/json' } })), j1 = await p1.json(), e1 = new URLSearchParams(enviados[ne].cuerpo);
+      ok(p1.status === 200 && JSON.stringify(j1) === JSON.stringify({ ok: true, codigo: '482913', sal: SAL, vence: 600, cada: 5 }) && [...e1.keys()].sort().join() === 'kpant,op,parte' && e1.get('op') === 'emparejar_pedir' && e1.get('parte') === PARTE,
+        '4 · Worker: POST /emparejar (sin llave) pasa al Hub solo la parte del Kindle y devuelve solo código, sal, vence y cada');
+      const p2 = await W.fetch(new Request(EMP, { method: 'POST', body: JSON.stringify({ parte: 'xyz' }) })), p3 = await W.fetch(new Request(EMP)), p4 = await W.fetch(new Request(EMP + '?llave=' + L, { method: 'POST', body: JSON.stringify({ parte: PARTE }) }));
+      respuesta = { ok: true, codigo: '12', sal: SAL };
+      const p5 = await W.fetch(new Request(EMP, { method: 'POST', body: JSON.stringify({ parte: PARTE }) }));
+      respuesta = { ok: false, estado: 429, error: 'Se pidieron muchos códigos: prueba en un minuto.' };
+      const p6 = await W.fetch(new Request(EMP, { method: 'POST', body: JSON.stringify({ parte: PARTE }) })), j6 = await p6.json();
+      ok(p2.status === 400 && p3.status === 405 && p4.status === 400 && p5.status === 502 && p6.status === 429 && /muchos códigos/.test(j6.error) && enviados.length === ne + 3,
+        '4 · Worker: /emparejar solo con POST y una parte de 32 hexadecimales (lo demás ni llega al Hub); un código mal formado no pasa; el tope del Hub llega como 429');
+      const EST = EMP + '/estado', ne2 = enviados.length, LN = 'kdl_' + PARTE + SAL;
+      respuesta = { ok: true, estado: 'esperando', codigo: '482913', vence: 480, cada: 5, llave: LN };
+      const q1 = await W.fetch(new Request(EST, { headers: { 'X-Kindle-Llave': LN } })), k1 = await q1.json(), eq = new URLSearchParams(enviados[ne2].cuerpo);
+      respuesta = { ok: true, estado: 'listo', menu: 'inicio:Inicio;spacio:Mi%20tablero;musica:M%C3%BAsica' };
+      const k2 = await (await W.fetch(new Request(EST, { headers: { 'X-Kindle-Llave': LN } }))).json();
+      respuesta = { ok: true, estado: 'listo', menu: 'spacio:<b>x</b>' };
+      const k3 = await (await W.fetch(new Request(EST, { headers: { 'X-Kindle-Llave': LN } }))).json();
+      respuesta = { ok: true, estado: 'raro' };
+      const k4 = await (await W.fetch(new Request(EST, { headers: { 'X-Kindle-Llave': LN } }))).json();
+      const ne3 = enviados.length, q5 = await W.fetch(new Request(EST));
+      ok(q1.status === 200 && JSON.stringify(k1) === JSON.stringify({ ok: true, estado: 'esperando', codigo: '482913', vence: 480, cada: 5 }) && eq.get('op') === 'emparejar_estado' && eq.get('llave') === LN && !String(enviados[ne2].url).includes('kdl_')
+        && k2.estado === 'listo' && k2.menu === 'inicio:Inicio;spacio:Mi%20tablero;musica:M%C3%BAsica' && k3.estado === 'listo' && !('menu' in k3) && k4.estado === 'vencido' && q5.status === 401 && enviados.length === ne3,
+        '4 · Worker: GET /emparejar/estado pasa la llave nueva al Hub en el cuerpo (de X-Kindle-Llave, nunca en la URL) y devuelve solo el estado, el código y el menú del perfil bien formado; sin llave, 401');
+      respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84', menu: 'inicio:Inicio;spacio:Mi%20tablero;marca:Spacio' };
+      const m1 = await pedir({ 'X-Kindle-Horizontal': '1' });
+      respuesta = Object.assign({}, respuesta, { menu: 'spacio:Mi tablero' });
+      const m2 = await pedir({ 'X-Kindle-Horizontal': '1' });
+      ok(m1.headers.get('X-Tablero-Menu') === 'inicio:Inicio;spacio:Mi%20tablero;marca:Spacio' && m2.headers.get('X-Tablero-Menu') === null, '4 · Worker: el tablero trae el menú del perfil en X-Tablero-Menu (solo con la forma «id:etiqueta%XX;…»)');
+    }
     /* Ronda 7 · la Lectura: el tema y la página (X-Kindle-Lectura → nav) y GET /lectura.epub */
     {
     respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84;t0:112,228,440,124', lectura: '20261128060000' };
@@ -327,6 +369,43 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     ok(iguales && /LISTO/.test(out) && /Falta la llave/.test(out), '5 · corrido en una carpeta de mentira: instala exactamente el complemento (sin restos de la versión vieja) y avisa si falta la llave');
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+  /* #1170 T3 · El instalador único (kindle/instalar-el-tablero.sh): un solo libro con el complemento y la extensión entera,
+     sin llaves; deja pantalla.conf sin llave si no había y NUNCA toca uno que ya existe. */
+  { const UNI = path.join(RAIZ, 'kindle', 'instalar-el-tablero.sh');
+    let au = 0; try { cp.execFileSync(process.execPath, [path.join(RAIZ, 'kindle', 'koreader', 'armar-instalador-unico.js'), '--revisar'], { stdio: 'pipe' }); } catch (e) { au = 1; }
+    ok(!au, '5 · instalar-el-tablero.sh está al día (si no: node kindle/koreader/armar-instalador-unico.js)');
+    const u = fs.existsSync(UNI) ? leer(UNI) : '';
+    let sxu = ''; try { cp.execFileSync('sh', ['-n', UNI], { stdio: 'pipe' }); } catch (e) { sxu = String(e.stderr || e.message).trim(); }
+    const uSh = u.replace(/<<'(FIN_[A-Z_]+)'\n[\s\S]*?\n\1\n/g, '\n');
+    ok(!sxu && /^# Name: Instalar el Tablero$/m.test(u) && !/kdl_[a-f0-9]{8,}/.test(u) && !/\bbash\b|\[\[|<<<|\bdeclare\b/.test(uSh), '5 · instalador único: un libro («# Name: Instalar el Tablero»), shell de busybox válido y sin llaves' + (sxu ? ': ' + sxu : ''));
+    const extDe = f => leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', f)).replace(/\n$/, '');
+    ok(['config.xml', 'menu.json', 'bin/tablero.sh', 'bin/pantalla.sh', 'config/pantalla.conf.ejemplo'].every(f => u.indexOf(extDe(f)) >= 0) && luas.every(f => u.indexOf(fuente[f].replace(/\n$/, '')) >= 0),
+      '5 · instalador único: lleva cada archivo del complemento y la extensión de KUAL entera (config.xml, menú, tablero.sh, pantalla.sh y pantalla.conf sin llave), tal cual');
+    const correrEn = (tmp, conf) => {
+      fs.mkdirSync(path.join(tmp, 'koreader', 'plugins', 'tablero.koplugin'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'koreader', 'plugins', 'tablero.koplugin', 'viejo.lua'), 'viejo');
+      if (conf) { fs.mkdirSync(path.join(tmp, 'extensions', 'pantalla-spacio', 'config'), { recursive: true }); fs.writeFileSync(path.join(tmp, 'extensions', 'pantalla-spacio', 'config', 'pantalla.conf'), conf); }
+      fs.writeFileSync(path.join(tmp, 'i.sh'), u.replace(/^OUT=\/mnt\/us\//m, 'OUT=' + tmp + '/').replace(/^KO=\/mnt\/us\//m, 'KO=' + tmp + '/').replace(/^EXT=\/mnt\/us\//m, 'EXT=' + tmp + '/'));
+      try { return cp.execFileSync('sh', [path.join(tmp, 'i.sh')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }); } catch (e) { return String(e.stdout || e.message); }
+    };
+    const t1 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), o1 = correrEn(t1, null), e1 = path.join(t1, 'extensions', 'pantalla-spacio');
+    const plug1 = path.join(t1, 'koreader', 'plugins', 'tablero.koplugin'), puestos1 = fs.existsSync(plug1) ? fs.readdirSync(plug1).sort() : [];
+    const conf1 = fs.existsSync(path.join(e1, 'config', 'pantalla.conf')) ? leer(path.join(e1, 'config', 'pantalla.conf')) : '';
+    ok(puestos1.join() === luas.join() && luas.every(f => leer(path.join(plug1, f)) === fuente[f]) && ['config.xml', 'menu.json', 'bin/tablero.sh', 'bin/pantalla.sh'].every(f => fs.existsSync(path.join(e1, f)) && leer(path.join(e1, f)).replace(/\n$/, '') === extDe(f))
+      && /^PUENTE=https:\/\/[^\n]+\/$/m.test(conf1) && /^LLAVE=$/m.test(conf1) && fs.existsSync(path.join(e1, 'config', 'koreader.auto')) && /^version=\d+$/m.test(fs.existsSync(path.join(e1, 'config', 'ota.estado')) ? leer(path.join(e1, 'config', 'ota.estado')) : '')
+      && /LISTO/.test(o1) && /código de 6 dígitos/.test(o1) && /Ajustes > Kindle/.test(o1),
+      '5 · instalador único en un Kindle sin nada: pone el complemento exacto, la extensión entera, pantalla.conf con PUENTE y sin llave, KOReader al prender y la versión, y dice cómo aprobar el código');
+    const CONF = 'PUENTE=https://otro.prueba.workers.dev/\nLLAVE=kdl_' + '0'.repeat(64) + '\nTABLERO_MIN=7\n';
+    const t2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), o2 = correrEn(t2, CONF);
+    ok(leer(path.join(t2, 'extensions', 'pantalla-spacio', 'config', 'pantalla.conf')) === CONF && /ya estaba aprobado/.test(o2) && !o2.includes('kdl_'),
+      '5 · instalador único en un Kindle que ya tenía llave: pantalla.conf queda igual (la llave se conserva) y no la muestra');
+    const t3 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')); fs.writeFileSync(path.join(t3, 'i.sh'), u.replace(/^OUT=\/mnt\/us\//m, 'OUT=' + t3 + '/').replace(/^KO=\/mnt\/us\//m, 'KO=' + t3 + '/').replace(/^EXT=\/mnt\/us\//m, 'EXT=' + t3 + '/'));
+    let o3 = ''; try { o3 = cp.execFileSync('sh', [path.join(t3, 'i.sh')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { o3 = String(e.stdout || e.message); }
+    ok(/kpm install koreader/.test(o3) && !fs.existsSync(path.join(t3, 'extensions')), '5 · instalador único sin KOReader: no instala nada y dice cómo ponerlo (;kpm install koreader)');
+    for (const t of [t1, t2, t3]) fs.rmSync(t, { recursive: true, force: true });
+    /* tablero.sh arranca sin llave solo si KOReader se abre solo (ahí el tablero empareja este Kindle). */
+    const tsh2 = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'));
+    ok(/if ! llave_ok && ! auto_koreader; then aviso "Falta la llave/.test(tsh2), '5 · tablero.sh: «encender» sin llave solo con KOReader al prender y al cargar (el tablero pide el código)'); }
   /* Juan, 29-nov: al abrir un libro no debe salir el aviso técnico «Abriendo archivo '…'» (seamless = true). */
   { const m = leer(path.join(PLUG, 'main.lua')); ok(/ReaderUI:showReader\(ruta, nil, true\)/.test(m) && !/ReaderUI:showReader\(ruta\)/.test(m), 'los libros se abren sin el aviso «Abriendo archivo…» (seamless)'); }
   process.exit(fallo);

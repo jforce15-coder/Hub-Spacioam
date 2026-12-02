@@ -7,6 +7,7 @@
      Spacio. La pestaña Spacio se llama «Mi tablero» (la misma zona «spacio» del menú, otra etiqueta y otra pantalla: el
      Kindle no cambia) y el Inicio va sin «Hoy en Spacio». Mis temas no cambia la Lectura del principal (aquí se niega;
      la Lectura por perfil es T5).
+   · El perfil se elige también al aprobar el código que muestra un tablero recién instalado (kindleemparejar.js, T2).
    · Hacer algo (Casa, Música, Mis temas) pide además que la llave la haya creado el administrador principal de HOY
      (kdlMusicaDeJuan_ con su campo «por»): si cambia el principal, las llaves viejas solo miran.
    Todo sale de kpfPerfil_(d): ningún otro archivo mira d.perfil ni d.por para decidir qué se ve o qué se hace (lo revisa
@@ -56,3 +57,13 @@ function kpfDeAjustes_(b) {
 }
 /* Para la lista de Ajustes → Kindle. */
 function kpfVista_(d) { var pf = kpfPerfil_(d); return { tipo: pf.tipo, nombre: pf.nombre }; }
+/* Lo que dice el propio Kindle (#1170 T2): el menú de su perfil en una línea para el encabezado X-Tablero-Menu y para la
+   aprobación del tablero (kindleemparejar.js): «inicio:Inicio;…;spacio:Mi%20tablero;…» (cada etiqueta en %XX, así viaja
+   sin acentos) y, solo si el perfil ve Spacio, «marca:Spacio» (la palabra que el Kindle pone en Ajustes y en su menú de
+   KOReader). Libros, Enfoque, Ajustes y «Abriendo …» los dibuja el Kindle con esto (tablero_comun.lua, Comun.nombre). */
+function kpfMenuTexto_(pf) {
+  var cod = function (t) { return encodeURIComponent(t).replace(/[!'()*~]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }); };
+  var l = pf.menu.map(function (it) { return it[0] + ':' + cod(it[1]); });
+  if (pf.ve('spacio')) l.push('marca:' + cod('Spacio'));
+  return l.join(';');
+}

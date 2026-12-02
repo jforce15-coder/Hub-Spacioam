@@ -29,7 +29,7 @@ const otaSrc = leer(path.join(PLUG, 'tablero_ota.lua'));
 { const rutasLua = [...(/Ota\.RUTAS = \{([\s\S]*?)\n\}/.exec(otaSrc) || [, ''])[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
   ok(rutasLua.length === E.RUTAS.length, '0 · el Kindle y el empaquetador tienen la misma cantidad de rutas permitidas (' + rutasLua.length + ')'); }
 const tsh = leer(path.join(EXT, 'bin', 'tablero.sh')), tc = tsh.replace(/^\s*#.*$/gm, '');
-{ const otaCurl = tc.split('\n').filter(l => /curl /.test(l) && /OTA_BASE/.test(l));
+{ const otaCurl = tc.split('\n').filter(l => /(curl|traer) /.test(l) && /OTA_BASE/.test(l));   // traer = curl con --cacert (decisión 008)
   ok(otaCurl.length === 1 && otaCurl.every(l => !/-H|LLAVE|kdl_|\$@/.test(l)) && /OTA_BASE="https:\/\/hub\.spacioam\.com\/kindle\/ota\/"/.test(tsh), '0 · tablero.sh baja el aviso y el paquete de hub.spacioam.com/kindle/ota sin la llave ni encabezados nuestros');
   const llamadas = [...tc.matchAll(/ota_lua "([^"]+)"/g)].map(m => m[1]);
   ok(llamadas.length >= 3 && llamadas.every(d => d === '$PLUG' || d === '$OTA/respaldo/tablero.koplugin'), '0 · tablero.sh solo corre el tablero_ota.lua instalado (revisar, instalar) o el del respaldo (volver), nunca lo que bajó');

@@ -31,5 +31,6 @@ FBINK=
 # Segundos que espera el wifi al despertar.
 ESPERA_WIFI=40
 
-# Solo si el registro dice «SSL certificate problem»: la ruta de un cacert.pem (README, «Si algo falla»).
+# Certificados para https: si está vacío se usa el de KOReader (koreader/data/ca-bundle.crt) o config/cacert.pem.
+# Solo si el registro dice «SSL certificate problem»: la ruta de otro cacert.pem (README, «Si algo falla»).
 CA=

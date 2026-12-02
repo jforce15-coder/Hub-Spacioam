@@ -15,7 +15,7 @@
      privadoPuedeVer_(quien, conv)    ¿esta persona la puede ver? (listas, hilos, búsquedas, avisos de una persona)
      privadoDestinos_(conv, emails)   a quién le puede llegar un aviso (push, correo): el principal y los compartidos
      privadoWa_(conv, tel)            ¿este WhatsApp de aviso puede salir a este número? (solo el del principal)
-   ALCANCE de cada administrador (Juan, 2-dic-2026: «Gabriel solo puede ver conversaciones con huéspedes»): «todo» (de
+   ALCANCE de cada administrador (Juan, 2-dic-2026: el otro administrador solo puede ver conversaciones con huéspedes): «todo» (de
    fábrica: todo menos lo privado) o «huespedes»: entonces SOLO ve y SOLO recibe avisos de conversaciones con huésped
    (privadoEsHuesped_, pura; lo dudoso o sin clasificar no lo es). Vive en la propiedad del script ADMIN_ALCANCE
    ({ correo: 'huespedes' }), nunca en el repo. Lo pone el principal (bandeja op «alcance») y el robot solo puede

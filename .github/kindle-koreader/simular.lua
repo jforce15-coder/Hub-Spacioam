@@ -2258,4 +2258,18 @@ f = io.open(RZ .. "/koreader/plugins/tablero.koplugin/tablero_version.lua", "wb"
 ok(cab()["X-Kindle-Version"] == nil, "22 · si la versión no es un número, no va")
 Ota.RAIZ = raiz0
 end
+-- ── 23 · El QR de «configurar» guardado no se muestra si ya pudo vencer (Juan, 2-dic-2026: «el código ya ha expirado») ──
+do
+RED.on, RED.con, SIN_RED = true, true, false
+p1:onTableroSpacioAbrir(); correr()
+local T = arriba()
+local destino = Comun.ruta("vista-configurar.png")
+real_execute('cp "' .. Comun.ruta("tablero.png") .. '" "' .. destino .. '"')
+real_execute('touch -d "-11 minutes" "' .. destino .. '"')
+ok(T and Comun.esPng(destino) and not T:ultimaDe("configurar"), "23 · un QR de «configurar» guardado hace 11 min no se muestra: se pide uno nuevo")
+real_execute('touch "' .. destino .. '"')
+ok(T:ultimaDe("configurar") and T:ultimaDe("casa") ~= nil, "23 · uno recién bajado sí se ve al instante (y las demás vistas guardadas siguen igual)")
+os.remove(destino)
+UIManager:close(T); correr()
+end
 os.exit(fallo and 1 or 0)

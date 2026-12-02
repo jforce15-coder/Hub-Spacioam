@@ -491,8 +491,8 @@ function kpVersionesRobot_(b) {
     var x = u[d.id] || {}; return { nombre: d.nombre, version: x.v == null ? null : Number(x.v), ultimo: kpFecha2_(x.t) };
   });
   var meta = /^\d{1,4}$/.test(String((b || {}).version || '')) ? Number(b.version) : l.reduce(function (m, k) { return Math.max(m, k.version || 0); }, 0);
-  var atras = l.filter(function (k) { return !(k.version >= meta); }).map(function (k) { return k.nombre; });
-  return { ok: true, version: meta, al_dia: atras.length === 0, atrasados: atras, kindles: l };
+  var atras = l.filter(function (k) { return k.version == null || k.version < meta; }).map(function (k) { return k.nombre; });   // sin versión = atrasado (null >= 0 da true en JS)
+  return { ok: true, version: meta, al_dia: meta > 0 && atras.length === 0, atrasados: atras, kindles: l };
 }
 function kpFecha2_(t) { return t ? Utilities.formatDate(new Date(Number(t)), kpZonaJuan_(), 'yyyy-MM-dd HH:mm') : ''; }
 function kindlePantallaListaApi_(ses) {

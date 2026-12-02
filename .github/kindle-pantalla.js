@@ -1146,6 +1146,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
   const api = b => { Object.keys(c.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c.cache[k]; }); return c.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
   const sha = m => crypto.createHash('sha256').update(m.map(r => r.join('')).join('\n')).digest('hex').slice(0, 16);
+  const bol = hu => (JSON.parse(c.props.KINDLE_BOLETOS || '{}')[hu] || {}).b;   // el boleto sin usar de esa huella (no vence)
   /* El QR: el de la norma (las matrices las leyó jsQR al escribir esto: si cambian, que alguien las vuelva a leer). */
   ok(sha(c.run('kqrMatriz_("https://hub.spacioam.com/alma/kindle-bienvenida.html#b=0123456789abcdef01234567")')) === '850029767ef6f8f9' && sha(c.run('kqrMatriz_(X_)', { X_: 'a'.repeat(213) })) === '15c53ebe74e54b2f',
     '13 · el QR del Hub es el de siempre (versión 5 y versión 10, leídos con un decodificador de verdad)');
@@ -1153,7 +1154,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J }), G = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro", perfil: "familia", perfil_nombre: "Bea" })', { S_: J });
   const lista = JSON.parse(c.props.KINDLE_PANTALLAS), dF = lista.find(x => x.nombre === 'Cuarto'), dG = lista.find(x => x.nombre === 'Otro');
   ok(new Set(lista.map(x => x.id)).size === 3 && dF.id !== dG.id, '13 · cada pantalla tiene su id (también en el mismo milisegundo): es el pid de su Lectura');
-  const vf = post({ llave: F.llave, vista: 'configurar', girar: '0', cargando: 1 }), b1 = c.cache['kb_ult_' + dF.huella], img = vf.png && leerPng(Buffer.from(vf.png, 'base64'));
+  const vf = post({ llave: F.llave, vista: 'configurar', girar: '0', cargando: 1 }), b1 = bol(dF.huella), img = vf.png && leerPng(Buffer.from(vf.png, 'base64'));
   const mz = c.run('kqrMatriz_(U_)', { U_: c.KB_PAGINA_ + b1 }), n = mz.length, m = Math.floor(360 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
   let iguales = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = img.px[(y0 + (y + 4) * m + (m >> 1)) * img.ancho + x0 + (x + 4) * m + (m >> 1)]; if ((v < 128) === !!mz[y][x]) iguales++; }
   let leido = null; if (jsqr && img) { const rgba = new Uint8ClampedArray(img.ancho * img.alto * 4); for (let i = 0; i < img.px.length; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = img.px[i]; rgba[4 * i + 3] = 255; } const q = jsqr(rgba, img.ancho, img.alto); leido = q && q.data; }
@@ -1161,27 +1162,44 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     '13 · un Kindle de familia ve en «configurar» el QR de la página con su boleto (cada módulo en su lugar' + (jsqr ? ', y jsQR lo lee' : '') + ')');
   const tx = c.run('kpDibujar_("configurar", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_), configurar: kbVista_(D_) })', { D_: dF }).textos.join(' · ');
   const vf2 = post({ llave: F.llave, vista: 'configurar', girar: '0' });
-  ok(/Configura tu Kindle/.test(tx) && /Este Kindle: Ana/.test(tx) && !/http|spacio|[a-f0-9]{16}/i.test(tx) && vf2.ok && c.cache['kb_ult_' + dF.huella] === b1 && !Object.values(c.cache).some(v => String(v).includes(F.llave)),
+  ok(/Configura tu Kindle/.test(tx) && /Este Kindle: Ana/.test(tx) && !/http|spacio|[a-f0-9]{16}/i.test(tx) && vf2.ok && bol(dF.huella) === b1 && !Object.values(c.cache).some(v => String(v).includes(F.llave)),
     '13 · la pantalla dice qué hacer en 3 pasos, nunca escribe la dirección, el boleto ni «Spacio»; repintar muestra el mismo boleto; la llave no queda en la caché');
   const vp = post({ llave: P.llave, vista: 'configurar', girar: '0' }), txp = c.run('kpDibujar_("configurar", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_), configurar: kbVista_(D_) })', { D_: lista.find(x => x.nombre === 'Sala') }).textos.join(' ');
-  ok(vp.ok && /para un Kindle de familia/.test(txp) && !c.cache['kb_ult_' + lista.find(x => x.nombre === 'Sala').huella], '13 · el Kindle del principal no recibe QR (lo suyo se cambia en la app de Alma)');
+  ok(vp.ok && /para un Kindle de familia/.test(txp) && !bol(lista.find(x => x.nombre === 'Sala').huella), '13 · el Kindle del principal no recibe QR (lo suyo se cambia en la app de Alma)');
   /* La página: el boleto una vez → la sesión; nada del negocio */
   const a1 = api({ accion: 'abrir', boleto: b1 }), a2 = api({ accion: 'abrir', boleto: b1 }), a3 = api({ accion: 'abrir', boleto: 'f'.repeat(24) }), a4 = api({ accion: 'abrir', boleto: '../x' });
   const txt = JSON.stringify(a1);
   ok(a1.ok && /^[a-f0-9]{40}$/.test(a1.sesion) && a1.kindle.nombre === 'Ana' && a1.lectura.temas.length >= 10 && Object.keys(a1).sort().join() === 'kindle,lectura,ok,sesion,vence'
-    && !/huella|llave|kdl_|@|\bspacio|\bSala\b|\bBea\b/i.test(txt.replace(a1.sesion, '')) && !c.cache['kb_b_' + b1] && !Object.values(c.cache).some(v => String(v).includes(a1.sesion)),
+    && !/huella|llave|kdl_|@|\bspacio|\bSala\b|\bBea\b/i.test(txt.replace(a1.sesion, '')) && bol(dF.huella) !== b1 && JSON.parse(c.props.KINDLE_BOLETOS)[dF.huella].c > 0 && !Object.values(c.cache).some(v => String(v).includes(a1.sesion)),
     '13 · abrir: el boleto se cambia por una sesión de la página (el Hub guarda solo su huella) y la página ve solo el nombre corto y su Lectura');
-  ok(!a2.ok && a2.vencido && /ya se usó o venció/.test(a2.error) && !a3.ok && a3.vencido && !a4.ok, '13 · el boleto es de un solo uso; uno inventado o mal formado no abre nada');
-  const vf3 = post({ llave: F.llave, vista: 'configurar', girar: '0' }), b2 = c.cache['kb_ult_' + dF.huella];
-  const bv = JSON.parse(c.cache['kb_b_' + b2]); bv.ts = H - 31 * 60000; c.cache['kb_b_' + b2] = JSON.stringify(bv);
-  const a5 = api({ accion: 'abrir', boleto: b2 });
-  ok(vf3.ok && b2 && b2 !== b1 && !a5.ok && a5.vencido, '13 · usado el boleto, el Kindle muestra otro; un boleto de más de 30 minutos ya no abre');
+  ok(!a2.ok && a2.vencido && /ya se usó\./.test(a2.error) && !/venci/.test(a2.error) && !a3.ok && a3.vencido && !a4.ok, '13 · el boleto es de un solo uso; uno inventado o mal formado no abre nada');
+  const vf3 = post({ llave: F.llave, vista: 'configurar', girar: '0' }), b2 = bol(dF.huella);
+  const tx3 = c.run('kpDibujar_("configurar", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_), configurar: kbVista_(D_) })', { D_: dF }).textos;
+  ok(vf3.ok && b2 && b2 !== b1 && tx3.includes('Así quedó tu Kindle') && tx3.some(t => /^TUS TEMAS DE LECTURA · \d+$/.test(t)) && tx3.includes('¿Quieres cambiar algo?') && tx3.includes('Escanéalo con el celular. Sirve una vez.')
+    && !tx3.some(t => /Configura tu Kindle|venc|http|[a-f0-9]{16}/i.test(t)),
+    '13 · usado el boleto, el Kindle muestra «Así quedó tu Kindle» (sus temas, fuentes, libros y Mi tablero) y un QR nuevo de un solo uso para cambiarla');
+  { const img3 = leerPng(Buffer.from(vf3.png, 'base64')); let leido3 = null;
+    if (jsqr) { const rgba = new Uint8ClampedArray(img3.ancho * img3.alto * 4); for (let i = 0; i < img3.px.length; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = img3.px[i]; rgba[4 * i + 3] = 255; } const q = jsqr(rgba, img3.ancho, img3.alto); leido3 = q && q.data; }
+    ok(!jsqr || leido3 === 'https://hub.spacioam.com/alma/kindle-bienvenida.html#b=' + b2, '13 · el QR para cambiarla se lee' + (jsqr ? ' (jsQR)' : ' (sin jsQR aquí)')); }
+  const reloj = c.run('Date'); c.run('Date = class extends reloj { constructor(...a) { if (a.length) super(...a); else super(' + (H + 40 * 86400000) + '); } static now() { return ' + (H + 40 * 86400000) + '; } }', { reloj });
+  const a5 = api({ accion: 'abrir', boleto: b2 }); c.run('Date = reloj', { reloj });
+  ok(a5.ok && /^[a-f0-9]{40}$/.test(a5.sesion), '13 · el boleto no vence: 40 días después todavía abre (una vez)');
   /* La sesión cambia solo la Lectura de ESE Kindle */
   c.props.LECTURA_FAVORITOS = JSON.stringify(['politica', 'fe']);
   const t1 = api({ accion: 'temas', sesion: a1.sesion, temas: ['ciencia', 'cultura', 'inventado'] }), t0 = api({ accion: 'temas', sesion: a1.sesion, temas: [] }), sx = api({ accion: 'temas', sesion: 'a'.repeat(40), temas: ['fe'] });
   ok(t1.ok && t1.guardado === 2 && JSON.parse(c.props['LECTURA_PERFIL_' + dF.id]).fav.join() === 'ciencia,cultura' && !c.props['LECTURA_PERFIL_' + dG.id] && c.props.LECTURA_FAVORITOS === JSON.stringify(['politica', 'fe'])
     && t1.lectura.temas.filter(t => t.marcado).length === 2 && !t0.ok && !sx.ok && sx.vencido,
     '13 · con la sesión, «temas» guarda en el perfil de ESE Kindle (ni en otro Kindle de familia ni en la Lectura del principal); sin sesión válida, nada');
+  { const vr = post({ llave: F.llave, vista: 'configurar', girar: '0' }), txr = c.run('kpDibujar_("configurar", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_), configurar: kbVista_(D_) })', { D_: dF }).textos;
+    const nombres = t1.lectura.temas.filter(t => t.marcado).map(t => t.nombre);
+    ok(vr.ok && txr.includes('TUS TEMAS DE LECTURA · 2') && nombres.every(n => txr.includes(n)) && txr.includes('TUS FUENTES · 0') && txr.includes('Todavía no creas tu carpeta.') && txr.includes('Todavía no lo armas.'),
+      '13 · «Así quedó tu Kindle» muestra los temas que eligió (como etiquetas) y lo que le falta');
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'familia-tu-configuracion.png'), Buffer.from(vr.png, 'base64')); }
+  { const antes = c.run('kbVista_(D_)', { D_: dG }).configurado, guardado = c.props['LECTURA_PERFIL_' + dG.id];
+    c.props['LECTURA_PERFIL_' + dG.id] = JSON.stringify({ fav: ['ciencia'], fuentes: [] });
+    const vg = c.run('kbVista_(D_)', { D_: dG });
+    ok(!antes && vg.configurado && vg.resumen.temas.length === 1, '13 · un Kindle que ya había elegido temas antes de este cambio (sin código usado) ve «Así quedó tu Kindle»');
+    if (guardado === undefined) delete c.props['LECTURA_PERFIL_' + dG.id]; else c.props['LECTURA_PERFIL_' + dG.id] = guardado; }
   const fz = api({ accion: 'fuente', sesion: a1.sesion, url: 'https://sinfeed.prueba.test/' }), ver = api({ accion: 'ver', sesion: a1.sesion });
   ok(!fz.ok && /RSS/.test(fz.error) && ver.ok && ver.lectura.fuentes.length === 0, '13 · una fuente se prueba antes de guardarse: si no es un RSS (ni anuncia uno), no entra');
   c.run('kindlePantallaRevocarApi_(S_, { id: I_ })', { S_: J, I_: dF.id });
@@ -1246,7 +1264,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const dibujar = (d, w, h) => c.run('kpDibujar_("spacio", W_, H_, Date.now(), { horizontal: W_ > H_, perfil: kpfPerfil_(D_), mi_tablero: kmtVista_(D_) })', { D_: d, W_: w, H_: h });
   const zonasIds = r => String(r.zonas || '').split(';').filter(Boolean).map(z => z.split(':')[0]);
   /* Vacío → el QR de la asesoría */
-  const v0 = post({ llave: F.llave, vista: 'spacio', girar: '0', cargando: 1 }), b0 = c.cache['kb_ult_' + dF.huella], img = v0.png && leerPng(Buffer.from(v0.png, 'base64'));
+  const v0 = post({ llave: F.llave, vista: 'spacio', girar: '0', cargando: 1 }), b0 = (JSON.parse(c.props.KINDLE_BOLETOS || '{}')[dF.huella] || {}).b, img = v0.png && leerPng(Buffer.from(v0.png, 'base64'));
   const url0 = c.KB_PAGINA_ + b0 + '&p=tablero', mz = c.run('kqrMatriz_(U_)', { U_: url0 }), n = mz.length, m = Math.floor(360 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
   let iguales = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = img.px[(y0 + (y + 4) * m + (m >> 1)) * img.ancho + x0 + (x + 4) * m + (m >> 1)]; if ((v < 128) === !!mz[y][x]) iguales++; }
   let jsqr = null; for (const r of [process.env.JSQR, 'jsqr'].filter(Boolean)) { try { jsqr = require(r); break; } catch (e) {} }
@@ -1309,7 +1327,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const d2 = JSON.parse(c2.props.KINDLE_PANTALLAS)[0];
   postHub(c2, { llave: F2.llave, vista: 'spacio', girar: '0' });
   const api2 = b => { Object.keys(c2.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c2.cache[k]; }); return c2.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
-  const S2 = api2({ accion: 'abrir', boleto: c2.cache['kb_ult_' + d2.huella] }).sesion;
+  const S2 = api2({ accion: 'abrir', boleto: (JSON.parse(c2.props.KINDLE_BOLETOS || '{}')[d2.huella] || {}).b }).sesion;
   c2.respuestaIA = () => JSON.stringify({ mensaje: '¿Y qué más?', propuesta: null });
   const rs = []; for (let i = 0; i < 9; i++) rs.push(api2({ accion: 'asesoria', sesion: S2, mensaje: 'Respuesta ' + i }));
   ok(rs.slice(0, 8).every(r => r.ok) && !rs[8].ok && /Propón mi tablero/.test(rs[8].error) && c2.llamadasIA.length === 8 && JSON.parse(c2.llamadasIA[7].user).debe_proponer === true,
@@ -1394,7 +1412,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     && val('2026-12-02 · Vasos-De-Agua', '6 vasos').fila.join() === '2026-12-02,vasos-de-agua,6,' && !val('2025-11-01 · meditar', 'sí').ok && !val('2026-12-02 · vasos-de-agua', '').ok,
     '14 · la validación de una nota: hasta mañana (zona), una fecha no es un teléfono, valor corto, id sin mayúsculas, ni de hace más de un año ni vacía');
   /* La sesión solo toca SU tablero */
-  const g0 = post({ llave: G.llave, vista: 'spacio', girar: '0' }), SG = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dG.huella] }).sesion;
+  const g0 = post({ llave: G.llave, vista: 'spacio', girar: '0' }), SG = api({ accion: 'abrir', boleto: (JSON.parse(c.props.KINDLE_BOLETOS || '{}')[dG.huella] || {}).b }).sesion;
   const vg2 = api({ accion: 'tablero', sesion: SG }), cg = api({ accion: 'tablero_crear', sesion: SG, correo: 'bea@prueba.test', hoja: cfg.hoja, pid: dF.id });
   ok(g0.ok && vg2.ok && vg2.tablero.estado === 'vacio' && !JSON.stringify(vg2).includes(cfg.hoja) && !cg.ok && /Primero arma la propuesta/.test(cg.error) && !c.props['KINDLE_MI_TABLERO_' + dG.id]
     && JSON.parse(c.props['KINDLE_MI_TABLERO_' + dF.id]).correo === 'ana.prueba@prueba.test' && c.run('kmtVista_(D_).estado', { D_: dG }) === 'vacio' && c.run('kmtDatos_(kpfPerfil_(D_)).estado', { D_: dP }) === 'no',
@@ -1464,7 +1482,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(rp.ok && rp.carpeta === false && rp.libros.length === 0 && !rpp.ok && rpp.estado === 404 && c.abiertas.length === 0, '15 · el Kindle del principal no tiene Mis libros (lista vacía; un libro, 404) y no se abre ninguna carpeta');
   /* La página: sin correo todavía, lo pide; con el de Mi tablero, lo usa */
   post({ llave: F.llave, vista: 'configurar', girar: '0' });
-  const S = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dF.huella] }).sesion, v0 = api({ accion: 'libros', sesion: S });
+  const S = api({ accion: 'abrir', boleto: (JSON.parse(c.props.KINDLE_BOLETOS || '{}')[dF.huella] || {}).b }).sesion, v0 = api({ accion: 'libros', sesion: S });
   const k0 = post({ llave: F.llave, op: 'libros_mios' });
   ok(v0.ok && v0.libros.estado === 'sin_carpeta' && v0.libros.correo === '' && v0.libros.max_mb === 60 && v0.libros.tipos.join() === 'EPUB,PDF,MOBI' && k0.ok && k0.carpeta === false && k0.libros.length === 0,
     '15 · sin carpeta todavía: la página lo dice (y pide su correo) y el Kindle recibe la lista vacía');
@@ -1475,7 +1493,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     '15 · «Crear mi carpeta» con su correo (validado): UNA carpeta «Mis libros · Ana» de la cuenta del Hub, compartida con edición a su correo; la página ve el enlace y el correo con máscara');
   c.props['KINDLE_MI_TABLERO_' + dG.id] = JSON.stringify({ hoja: 'h'.repeat(30), carpeta: '', correo: 'bea@prueba.test', bloques: [] });
   post({ llave: G.llave, vista: 'configurar', girar: '0' });
-  const SG = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dG.huella] }).sesion, vg = api({ accion: 'libros', sesion: SG }), cg = api({ accion: 'libros_crear', sesion: SG });
+  const SG = api({ accion: 'abrir', boleto: (JSON.parse(c.props.KINDLE_BOLETOS || '{}')[dG.huella] || {}).b }).sesion, vg = api({ accion: 'libros', sesion: SG }), cg = api({ accion: 'libros_crear', sesion: SG });
   const cfgG = JSON.parse(c.props['KINDLE_MIS_LIBROS_' + dG.id] || '{}'), carpG = carpetas[cfgG.carpeta] || { editores: [] };
   ok(vg.libros.estado === 'sin_carpeta' && vg.libros.correo === 'b•••@prueba.test' && cg.ok && carpG.editores.join() === 'bea@prueba.test' && cfgG.carpeta !== cfg.carpeta,
     '15 · si ya dio su correo en Mi tablero, la página lo muestra con máscara y «Crear mi carpeta» lo usa sin pedirlo otra vez');

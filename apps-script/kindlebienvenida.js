@@ -4,9 +4,13 @@
    hub.spacioam.com/alma/kindle-bienvenida.html#b=<boleto>: la configuración de ESE Kindle en 5 pasos (Bienvenida,
    Lectura, Tus libros, Mi tablero, Listo).
    · El boleto: 24 hexadecimales al azar que el Hub inventa al dibujar la vista para la llave que la pide (kbBoletoDe_),
-     atado a la huella de esa llave, de UN solo uso y que vence a los KB_BOLETO_S_. Mientras no se usa y le quede más de
-     KB_REUSAR_S_, el Kindle muestra el mismo (no se gasta uno por repintada). Va después de «#»: ningún servidor lo ve
-     en la dirección. La llave del Kindle nunca sale del Kindle.
+     atado a la huella de esa llave y de UN solo uso, SIN vencimiento (Juan, 2-dic-2026: «no debería tener límite de
+     tiempo o vencimiento, más bien debería tener uso único»): vive en la propiedad KB_PROP_ hasta que se usa, y el
+     Kindle muestra el mismo en cada repintada. Va después de «#»: ningún servidor lo ve en la dirección. La llave del
+     Kindle nunca sale del Kindle.
+   · Usado el primero, el Kindle queda «configurado» y la vista cambia (Juan eligió C con las etiquetas de A): a la
+     izquierda «Así quedó tu Kindle» (sus temas como etiquetas, sus fuentes, su carpeta de libros y Mi tablero) y a la
+     derecha un QR nuevo, también de un solo uso, para cambiarla desde el celular.
    · La página lo cambia UNA vez (accion «abrir») por una SESIÓN de la página (40 hexadecimales; el Hub guarda solo su
      huella, KB_SESION_S_). Todo lo demás va con esa sesión, que solo sirve para el Kindle del boleto.
    · Cada pedido revisa que esa pantalla siga viva (no revocada) y que su perfil permita configurarla (kpfPerfil_: solo un
@@ -21,9 +25,10 @@
    Nombres con kb. Check: .github/kindle-pantalla.js, sección 13. */
 
 var KB_PAGINA_ = 'https://hub.spacioam.com/alma/kindle-bienvenida.html#b=';
-var KB_BOLETO_S_ = 1800, KB_REUSAR_S_ = 600, KB_SESION_S_ = 7200;   // el boleto vale 30 min; se repite si le quedan más de 10; la página, 2 h
+var KB_SESION_S_ = 7200;   // la página dura 2 h; el boleto no vence (se gasta al usarlo)
+var KB_PROP_ = 'KINDLE_BOLETOS';   // { huella: { b: el boleto sin usar o '', c: cuándo se usó el primero (ms) o 0 } }
 var KB_POR_MIN_ = 40, KB_PRUEBAS_HORA_ = 20, KB_ABRIR_MIN_ = 30;
-var KB_VENCIDO_ = 'Este código ya se usó o venció. En el Kindle abre Ajustes → «Configurar desde el celular» y escanea el nuevo.';
+var KB_VENCIDO_ = 'Este código ya se usó. En el Kindle abre Ajustes → «Configurar desde el celular»: ahí está el código nuevo.';
 var KB_SIN_KINDLE_ = 'Este Kindle ya no está aprobado. Pídele al administrador principal que lo apruebe otra vez.';
 
 function kbCache_() { return CacheService.getScriptCache(); }
@@ -31,52 +36,111 @@ function kbLeer_(k) { var e = null; try { e = JSON.parse(kbCache_().get(k) || 'n
 function kbAzar_(n) { return kpHuella_(Utilities.getUuid() + Utilities.getUuid() + Date.now()).slice(0, n); }
 
 /* ── 1. El Kindle: el boleto y lo que dibuja la vista «configurar» ── */
-/* El boleto de esa pantalla: el mismo mientras no se use y le quede más de KB_REUSAR_S_; si no, uno nuevo. */
+/* Lo guardado por Kindle (solo los vivos: al guardar se olvidan los revocados). */
+function kbEstados_() {
+  var o = null; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty(KB_PROP_) || 'null'); } catch (e) { o = null; }
+  return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+}
+function kbGuardarEstados_(o) {
+  var vivas = {}, l = {};
+  kpPantallas_().forEach(function (d) { if (d && !d.revocado) vivas[d.huella] = 1; });
+  Object.keys(o).forEach(function (h) { if (vivas[h]) l[h] = { b: /^[a-f0-9]{24}$/.test(String(o[h].b || '')) ? o[h].b : '', c: Number(o[h].c) || 0 }; });
+  PropertiesService.getScriptProperties().setProperty(KB_PROP_, JSON.stringify(l));
+}
+function kbConCandado_(fn) { return typeof conCandado_ === 'function' ? conCandado_(fn, { espera: 3000, ocupado: null }) : fn(); }
+/* El boleto de esa pantalla: el mismo hasta que se use (no vence); usado, uno nuevo. null si el Hub está ocupado. */
 function kbBoletoDe_(d) {
-  var c = kbCache_(), k = 'kb_ult_' + d.huella, ya = String(c.get(k) || ''), ahora = Date.now();
-  var e = /^[a-f0-9]{24}$/.test(ya) ? kbLeer_('kb_b_' + ya) : null;
-  if (e && e.h === d.huella && ahora - Number(e.ts) < (KB_BOLETO_S_ - KB_REUSAR_S_) * 1000) return ya;
-  var b = kbAzar_(24);
-  c.put('kb_b_' + b, JSON.stringify({ h: d.huella, ts: ahora }), KB_BOLETO_S_);
-  c.put(k, b, KB_BOLETO_S_);
-  return b;
+  return kbConCandado_(function () {
+    var o = kbEstados_(), e = o[d.huella] || { b: '', c: 0 };
+    if (/^[a-f0-9]{24}$/.test(String(e.b || ''))) return e.b;
+    e.b = kbAzar_(24); o[d.huella] = e; kbGuardarEstados_(o);
+    return e.b;
+  });
+}
+/* Lo que eligió ese Kindle, para «Así quedó tu Kindle»: nombres de sus temas y fuentes, y si ya tiene carpeta y tablero. */
+function kbResumen_(pf) {
+  var r = { temas: [], fuentes: [], libros: false, tablero: false };
+  try { var l = kbDatos_(pf).lectura; r.temas = l.temas.filter(function (t) { return t.marcado; }).map(function (t) { return t.nombre; }); r.fuentes = l.fuentes.map(function (f) { return lecturaTexto_(f.nombre || '').slice(0, 48); }); } catch (e) { console.error('kbResumen_ lectura: ' + e); }
+  try { var cl = kmlCfg_(kmlPid_(pf)); r.libros = !!(cl && cl.carpeta); } catch (e) { console.error('kbResumen_ libros: ' + e); }
+  try { var ct = kmtCfg_(kmtPid_(pf)); r.tablero = !!(ct && ct.hoja && ct.carpeta && ct.bloques.length); } catch (e) { console.error('kbResumen_ tablero: ' + e); }
+  return r;
 }
 /* Lo que necesita el dibujo (kbDibujo_): con QR solo si el perfil de esa llave se configura desde el celular. */
 function kbVista_(d) {
   var pf = kpfPerfil_(d);
   if (!pf.permite('configurar')) return { ok: false, titulo: 'Configurar desde el celular', texto: 'Es para un Kindle de familia. Lo de este Kindle se cambia en la app de Alma: Ajustes → Kindle.' };
   if (!pf.puede('configurar')) return { ok: false, titulo: 'Configurar desde el celular', texto: KB_SIN_KINDLE_ };
-  return { ok: true, nombre: pf.nombre, matriz: kqrMatriz_(KB_PAGINA_ + kbBoletoDe_(d)), minutos: Math.round(KB_BOLETO_S_ / 60) };
+  var b = kbBoletoDe_(d); if (!b) return { ok: false, titulo: 'Configurar desde el celular', texto: 'No pude armar el código: prueba otra vez en un momento.' };
+  var e = kbEstados_()[d.huella] || {}, r = kbResumen_(pf), ya = false;
+  try { var lp = lecturaPerfilLeer_(lecturaPid_(pf)); ya = !!((lp.fav && lp.fav.length) || (lp.fuentes && lp.fuentes.length)); } catch (x) {}
+  // Configurado: usó un código (desde hoy) o ya había elegido algo antes de este cambio (temas, fuentes, libros o tablero).
+  var configurado = !!Number(e.c) || ya || r.libros || r.tablero;
+  return { ok: true, nombre: pf.nombre, matriz: kqrMatriz_(KB_PAGINA_ + b), configurado: configurado, resumen: configurado ? r : null };
 }
-/* La vista «configurar» (horizontal, con el menú del perfil y Ajustes marcado): a la izquierda qué hacer en 3 pasos, a la
-   derecha el QR grande sobre blanco (módulos enteros en píxeles: nítido en la tinta electrónica). Nunca escribe la
-   dirección ni el boleto. */
+/* La vista «configurar» (horizontal, con el menú del perfil y Ajustes marcado). Antes de usar el primer código: qué hacer en
+   3 pasos y el QR grande. Ya configurado (Juan, 2-dic-2026: «C» con las etiquetas y el texto de «A»): a la izquierda «Así
+   quedó tu Kindle» y a la derecha un QR nuevo para cambiarla. QR en módulos enteros (nítido en la tinta electrónica).
+   Nunca escribe la dirección ni el boleto. */
 function kbDibujo_(w, h, d) {
   var L = kmLienzo_(w, h, 'ajustes', d.menu, 255), p = L.p, v = d.configurar || { ok: false, titulo: 'Configurar desde el celular', texto: 'No pude armar el código: prueba otra vez en un momento.' };
   var X = 150;
-  p.esp(X, 96, 'CONFIGURAR', 'semi', 14, 102, 2.5, 'ls');
   if (!v.ok) {
+    p.esp(X, 96, 'CONFIGURAR', 'semi', 14, 102, 2.5, 'ls');
     p.t(X, 190, v.titulo, 'serif', 46, 17, 'ls');
     p.partir(v.texto, 'lora', 24, 760).slice(0, 4).forEach(function (l, i) { p.t(X, 270 + i * 36, l, 'lora', 24, 51, 'ls'); });
     return L.lz;
   }
-  p.t(X, 176, 'Configura tu Kindle', 'serif', 50, 17, 'ls');
-  p.t(X, 234, 'desde el celular', 'serif', 50, 17, 'ls');
-  p.caja(X, 268, X + 90, 271, 0, 187);
-  [['1', 'Abre la cámara del celular.'], ['2', 'Apunta a este código.'], ['3', 'Elige tus temas y tus fuentes.']].forEach(function (s, i) {
-    var y = 340 + i * 62;
-    p.circ(X + 18, y - 8, 18, 17); p.t(X + 18, y - 8, s[0], 'negra', 18, 255, 'mm');
-    p.t(X + 52, y, s[1], 'lora', 24, 17, 'ls');
-  });
-  p.partir('El código sirve una vez y vence en ' + v.minutos + ' minutos. Si venció, vuelve a abrir esta pantalla.', 'lorai', 18, 400).slice(0, 3)
-    .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
+  if (v.configurado && v.resumen) { kbResumenDibujo_(p, X, v.resumen); kbQr_(L, v.matriz, 840, 300, 280, ['¿Quieres cambiar algo?', 'Escanéalo con el celular. Sirve una vez.']); }
+  else {
+    p.esp(X, 96, 'CONFIGURAR', 'semi', 14, 102, 2.5, 'ls');
+    p.t(X, 176, 'Configura tu Kindle', 'serif', 50, 17, 'ls');
+    p.t(X, 234, 'desde el celular', 'serif', 50, 17, 'ls');
+    p.caja(X, 268, X + 90, 271, 0, 187);
+    [['1', 'Abre la cámara del celular.'], ['2', 'Apunta a este código.'], ['3', 'Elige tus temas y tus fuentes.']].forEach(function (s, i) {
+      var y = 340 + i * 62;
+      p.circ(X + 18, y - 8, 18, 17); p.t(X + 18, y - 8, s[0], 'negra', 18, 255, 'mm');
+      p.t(X + 52, y, s[1], 'lora', 24, 17, 'ls');
+    });
+    p.partir('El código sirve una vez. Después, aquí verás lo que elegiste y otro código para cambiarlo.', 'lorai', 18, 400).slice(0, 3)
+      .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
+    kbQr_(L, v.matriz, 830, 372, 360);
+  }
   if (v.nombre) p.t(X, 690, 'Este Kindle: ' + v.nombre, 'medio', 16, 102, 'ls');
-  kbQr_(L, v.matriz, 830, 372, 360);
   return L.lz;
+}
+/* «Así quedó tu Kindle»: sus temas como etiquetas (hasta 3 renglones; lo que no cabe, «+N»), sus fuentes, su carpeta de
+   libros y Mi tablero, con rótulos en mayúsculas y el texto en serif (como el prototipo A). Ancho: de X a X + 480. */
+function kbResumenDibujo_(p, X, r) {
+  var ANCHO = 480, y = 0;
+  p.esp(X, 60, 'AJUSTES · TU CONFIGURACIÓN', 'semi', 13, 102, 2.5, 'ls');
+  p.t(X, 118, 'Así quedó tu Kindle', 'serif', 44, 17, 'ls');
+  p.caja(X, 140, X + 90, 143, 0, 187);
+  var rotulo = function (t, yy) { p.esp(X, yy, t, 'semi', 12, 102, 2, 'ls'); };
+  rotulo('TUS TEMAS DE LECTURA · ' + r.temas.length, 186);
+  y = 200;
+  if (!r.temas.length) { p.t(X, y + 26, 'Todavía no eliges temas.', 'lora', 20, 51, 'ls'); y += 40; }
+  else {
+    var x = X, fila = 0, H = 36, sep = 8, i;
+    for (i = 0; i < r.temas.length; i++) {
+      var t = p.corta(r.temas[i], 'medio', 17, 260), cw = p.w(t, 'medio', 17) + 30;
+      if (x + cw > X + ANCHO) { fila++; x = X; }
+      if (fila > 2) break;
+      var yy = y + fila * (H + sep);
+      p.caja(x, yy, x + cw, yy + H, 18, 17); p.caja(x + 2, yy + 2, x + cw - 2, yy + H - 2, 16, 255);
+      p.t(x + cw / 2, yy + H / 2, t, 'medio', 17, 17, 'mm');
+      x += cw + sep;
+    }
+    if (i < r.temas.length) p.t(X + ANCHO, y + 2 * (H + sep) + H + 22, '+' + (r.temas.length - i) + ' más', 'medio', 15, 102, 'rs');
+    y += (Math.min(fila, 2) + 1) * (H + sep);
+  }
+  var linea = function (t, yy) { p.t(X, yy, p.corta(t, 'lora', 20, ANCHO), 'lora', 20, 34, 'ls'); };
+  rotulo('TUS FUENTES · ' + r.fuentes.length, y + 26); linea(r.fuentes.length ? r.fuentes.join(' · ') : 'Todavía ninguna.', y + 56);
+  rotulo('TUS LIBROS', y + 100); linea(r.libros ? 'Carpeta «Mis libros» lista' : 'Todavía no creas tu carpeta.', y + 130);
+  rotulo('MI TABLERO', y + 174); linea(r.tablero ? 'Listo' : 'Todavía no lo armas.', y + 204);
 }
 /* El QR grande a la derecha (también el de Mi tablero vacío, kindlemitablero.js): en píxeles enteros (cada módulo, un
    cuadrado de m × m) con 4 módulos de margen blanco, centrado en (cx, cy) de diseño y de hasta «lado» de ancho. */
-function kbQr_(L, mz, cx, cy, lado) {
+function kbQr_(L, mz, cx, cy, lado, pie) {
   var p = L.p, n = mz.length, m = Math.max(2, Math.floor(p.S(lado) / (n + 8))), tot = m * (n + 8);
   var x0 = Math.round(p.X(cx) - tot / 2), y0 = Math.round(p.Y(cy) - tot / 2);
   kpCaja_(L.lz, x0 - 2, y0 - 2, x0 + tot + 2, y0 + tot + 2, 0, 17);
@@ -89,7 +153,9 @@ function kbQr_(L, mz, cx, cy, lado) {
       x = x1;
     }
   }
-  p.t(cx, cy + tot / p.U / 2 + 40, 'Escanéalo con la cámara', 'medio', 16, 68, 'ms');
+  var yb = cy + tot / p.U / 2;
+  if (pie) { p.t(cx, yb + 40, pie[0], 'semi', 18, 17, 'ms'); p.t(cx, yb + 68, pie[1], 'lorai', 16, 68, 'ms'); }
+  else p.t(cx, yb + 40, 'Escanéalo con la cámara', 'medio', 16, 68, 'ms');
 }
 
 /* ── 2. La página del celular (doPost con kindleBienvenida, sin sesión del Hub: el boleto basta) ── */
@@ -115,10 +181,15 @@ function kbAbrir_(boleto) {
   var c = kbCache_(), min = 'kb_abrir_' + Math.floor(Date.now() / 60000), n = Number(c.get(min) || 0);
   if (n >= KB_ABRIR_MIN_) return { ok: false, error: 'Un momento: prueba otra vez en un minuto.' };
   c.put(min, String(n + 1), 120);
-  var tomar = function () { var e = kbLeer_('kb_b_' + boleto); c.remove('kb_b_' + boleto); return e; };   // de un solo uso
-  var e = typeof conCandado_ === 'function' ? conCandado_(tomar, { espera: 3000, ocupado: null }) : tomar();
-  if (!e || Date.now() - Number(e.ts) > KB_BOLETO_S_ * 1000) return { ok: false, vencido: true, error: KB_VENCIDO_ };
-  if (c.get('kb_ult_' + e.h) === boleto) c.remove('kb_ult_' + e.h);   // el Kindle mostrará uno nuevo
+  /* De un solo uso: se borra al usarlo (el Kindle mostrará uno nuevo) y su Kindle queda «configurado». */
+  var tomar = function () {
+    var o = kbEstados_(), h = Object.keys(o).filter(function (x) { return o[x] && o[x].b === boleto; })[0];
+    if (!h) return null;
+    o[h].b = ''; if (!Number(o[h].c)) o[h].c = Date.now(); kbGuardarEstados_(o);
+    return { h: h };
+  };
+  var e = kbConCandado_(tomar);
+  if (!e) return { ok: false, vencido: true, error: KB_VENCIDO_ };
   var s = kbPantalla_(e.h); if (!s.ok) return s;
   var ses = kbAzar_(40);
   c.put('kb_s_' + kpHuella_(ses), JSON.stringify({ h: e.h, ts: Date.now() }), KB_SESION_S_);

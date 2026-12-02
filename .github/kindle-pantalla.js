@@ -46,7 +46,7 @@
       (nunca uno de otro Kindle ni una dirección), revisa que la primera parte sea del tipo que dice y tiene tope por día;
       la página ve nombres y tamaños, nunca ids ni el correo entero.
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
-const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
+const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(f, 'utf8');
@@ -203,7 +203,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   }
   const def = post(c, { llave: L, modo: 'mosaico', ancho: 'x', alto: '' }), p = leerPng(Buffer.from(def.png, 'base64'));
   ok(p.ancho === 758 && p.alto === 1024, '1 · sin tamaño (o con uno raro) sale 758 × 1024, la pantalla del Paperwhite 2');
-  ok(/^\d\d:\d\d$/.test(def.actualizado) && c.run('kpDibujar_("fecha", 758, 1024, Date.now(), {})').textos.some(t => /^actualizado \d\d:\d\d · MAD$/.test(t)), '1 · la imagen dice «actualizado hh:mm» con la zona de Juan');
+  ok(/^\d\d:\d\d$/.test(def.actualizado) && c.run('kpDibujar_("fecha", 758, 1024, Date.now(), {})').textos.some(t => /^actualizado \d\d:\d\d · VLC$/.test(t)), '1 · la imagen dice «actualizado hh:mm» con la zona de Juan');
   ok(def.png.length < 95000, '1 · el PNG pesa poco (' + Math.round(def.png.length * 3 / 4 / 1024) + ' KB): cabe en la caché del Hub');
 }
 
@@ -219,11 +219,11 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const wmal = ['SpreadsheetApp', 'hoja_(', 'hubInbox_', 'amanoLeer_', 'amlsArmar_', 'rmesFilas_', 'hosp_', 'pendientesTodo_', 'UrlFetchApp', 'GmailApp', 'DriveApp', 'kdlAlma_', 'kdlMi_'].filter(x => wsrc.indexOf(x) >= 0);
   ok(!wmal.length && (wsrc.match(/uf_\(/g) || []).length === 1 && /uf_\('https:\/\/api\.open-meteo\.com\//.test(wsrc), '2 · los widgets solo leen el clima (Open-Meteo) y cuántos hay hoy' + (wmal.length ? ': usa ' + wmal.join(', ') : ''));
   const cw = caja({ ahora: SABADO }), wd = JSON.parse(cw.run('JSON.stringify([kpClima_("Europe/Madrid"), kpSpacioHoy_()])'));
-  const soloNum = o => Object.keys(o).every(k => typeof o[k] === 'number' || (k === 'horas' && Array.isArray(o[k]) && o[k].every(x => Array.isArray(x) && x.every(n => typeof n === 'number'))) || (k === 'ciudad' && ['Madrid', 'Guatemala'].includes(o[k])) || (k === 'cielo' && ['Despejado', 'Parcialmente nublado', 'Nublado', 'Niebla', 'Nieve', 'Tormenta', 'Lluvia', ''].includes(o[k])) || (k === 'icono' && ['sol', 'solnube', 'nube', 'lluvia'].includes(o[k])));
+  const soloNum = o => Object.keys(o).every(k => typeof o[k] === 'number' || (k === 'horas' && Array.isArray(o[k]) && o[k].every(x => Array.isArray(x) && x.every(n => typeof n === 'number'))) || (k === 'ciudad' && ['Valencia', 'Guatemala'].includes(o[k])) || (k === 'cielo' && ['Despejado', 'Parcialmente nublado', 'Nublado', 'Niebla', 'Nieve', 'Tormenta', 'Lluvia', ''].includes(o[k])) || (k === 'icono' && ['sol', 'solnube', 'nube', 'lluvia'].includes(o[k])));
   ok(soloNum(wd[0]) && wd[0].temp === 9 && wd[0].max === 12 && wd[0].lluvia === 20 && wd[0].cielo === 'Parcialmente nublado', '2 · el clima: solo números y un cielo de la lista fija');
   ok(soloNum(wd[1]) && wd[1].llegadas === 2 && wd[1].salidas === 1 && wd[1].limpiezas === 3, '2 · Hoy en Spacio: solo cuántos (2 llegadas, 1 salida, 3 limpiezas), sin nombres');
   const hz = cw.run('kpDibujar_("horizontal", 758, 1024, Date.now(), { bateria: 82 })');
-  ok(hz.w === 758 && hz.h === 1024 && hz.textos.includes('HOY EN SPACIO') && hz.textos.includes('TU SEMANA') && hz.textos.includes('MADRID') && !hz.textos.some(t => /Ana|Luis|Rosa|Flor|Brunelo/.test(t)), '2 · horizontal: girado al tamaño del Kindle, con clima, Hoy en Spacio y Tu semana; sin nombres');
+  ok(hz.w === 758 && hz.h === 1024 && hz.textos.includes('HOY EN SPACIO') && hz.textos.includes('TU SEMANA') && hz.textos.includes('VALENCIA') && !hz.textos.some(t => /Ana|Luis|Rosa|Flor|Brunelo/.test(t)), '2 · horizontal: girado al tamaño del Kindle, con clima, Hoy en Spacio y Tu semana; sin nombres');
   const hzSin = caja({ ahora: SABADO, sinClima: true }).run('kpDibujar_("horizontal", 758, 1024, Date.now(), {})').textos;
   ok(hzSin.includes('Sin clima por ahora'), '2 · horizontal sin clima: la ficha lo dice y lo demás sale');
   const rh = post(cw, { llave: cw.run('kindlePantallaCrearApi_(S_, { nombre: "K" })', { S_: { email: JUAN.email } }).llave, modo: 'horizontal' });
@@ -265,6 +265,25 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const conLlave = sh.split('\n').filter(l => /\$\{?LLAVE/.test(l) && !/^\s*#/.test(l));
   const malas = conLlave.filter(l => !/-H "X-Kindle-Llave: \$LLAVE"/.test(l) && !/^\s*(LLAVE=|case|\[|if|echo "\$LLAVE" \| grep|.*grep -Eq)/.test(l.trim()));
   ok(conLlave.some(l => /-H "X-Kindle-Llave: \$LLAVE"/.test(l)) && !malas.length && !/https?:\/\/[^"' ]*\$\{?LLAVE/.test(sh) && !/\?[^"' ]*llave=/.test(sh), '3 · la extensión manda la llave solo con -H (nunca en la URL)' + (malas.length ? ': ' + malas[0].trim() : ''));
+}
+
+/* 4b · La versión del tablero de cada Kindle (Juan, 2-dic-2026: «los cambios se deben reflejar en ambos Kindle») */
+{ const c = caja({ ahora: SABADO }), J = { email: JUAN.email };
+  const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
+  const L1 = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }).llave, L2 = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto" })', { S_: J }).llave;
+  post({ llave: L1, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 90, cargando: 1, version: 22 });
+  post({ llave: L2, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 60, cargando: 0, version: 21 });
+  const vs = c.run('kpVersionesRobot_({})'), li = c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas;
+  ok(vs.ok && vs.version === 22 && !vs.al_dia && vs.atrasados.join() === 'Cuarto' && li.map(p => p.version).sort().join() === '21,22' && !/kdl_|huella/.test(JSON.stringify(vs)),
+    '4b · el Hub guarda la versión de cada Kindle; kindle_versiones dice cuál está atrasado (sin llaves ni huellas)');
+  post({ llave: L2, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 60, cargando: 0, version: 22 });
+  post({ llave: L1, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 90, cargando: 1 });
+  const v2 = c.run('kpVersionesRobot_({})');
+  ok(v2.al_dia && v2.kindles.every(k => k.version === 22) && !c.run('kpVersionesRobot_({ version: 23 })').al_dia && /case 'kindle_versiones'/.test(leer(path.join(DIR, 'Código.js'))),
+    '4b · se actualiza al llegar la nueva (aunque sea dentro del mismo minuto); sin versión no se borra la que tenía; con { version } pide esa');
+  const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js'))), pag = leer(path.join(RAIZ, 'alma', 'kindle.html'));
+  ok((w.match(/X-Kindle-Bateria/g) || []).length === (w.match(/version: versionKindle\(request\)/g) || []).length && /X-Kindle-Version/.test(w) && /le falta el último cambio/.test(pag),
+    '4b · el Worker pasa X-Kindle-Version en cada llamada que lleva la batería, y la página muestra la versión y quién está atrasado');
 }
 
 /* 4 · Quién recibe imagen y quién cambia algo */
@@ -345,7 +364,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(rm.modo === 'mosaico' && rm.nombre === 'Tablero' && post(c, { llave: L, modo: 'reposo' }).modo === 'mosaico', '6 · Tablero y Reposo le llegan al Kindle viejo como «mosaico»');
   /* Lo dibujado: nunca nombres de huéspedes ni montos (los dobles traen Ana, Luis, Rosa, Flor, Brunelo, USD 350…) */
   /* Inicio C (Ronda 8, Juan 30-nov): SIEMPRE los mismos bloques, de día y de noche, entre semana y el fin de semana */
-  const BLOQUES = ['MADRID', 'GUATEMALA', 'FAMILIA', 'PARA HOY', 'SONANDO', 'Casa', 'HOY EN SPACIO', 'LLEGADAS', 'SALIDAS', 'LIMPIEZAS'];
+  const BLOQUES = ['VALENCIA', 'GUATEMALA', 'FAMILIA', 'PARA HOY', 'SONANDO', 'Casa', 'HOY EN SPACIO', 'LLEGADAS', 'SALIDAS', 'LIMPIEZAS'];
   const momentos = { 'lunes de día': [Date.UTC(2026, 10, 30, 8, 12), '2026-11-30'], 'sábado de noche': [Date.UTC(2026, 11, 5, 20, 30), '2026-12-05'] };
   for (const [n, [t, dia]] of Object.entries(momentos)) {
     const cc = caja({ ahora: t, dia }), tx = cc.run('kpDibujar_("tablero", 758, 1024, Date.now(), { bateria: 70 })').textos;
@@ -404,10 +423,38 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(!malas.length && !/\?[^"' ]*llave=/.test(t), '6 · tablero.sh manda la llave solo con -H' + (malas.length ? ': ' + malas[0].trim() : ''));
   const museo = t.split('\n').filter(l => /(curl|traer) /.test(l) && /\$(URL|RESPALDO)/.test(l));   // traer = curl con --cacert (decisión 008)
   ok(museo.length >= 2 && museo.every(l => !/-H|LLAVE|\$@/.test(l)), '6 · al museo la obra se pide sin la llave ni encabezados nuestros');
-  ok(/preventScreenSaver 1/.test(tc) && /preventScreenSaver 0/.test(tc) && /cargando\(\) \{ estado_powerd \| grep -q "Charging: Yes"; \}/.test(t) && /trap /.test(tc), '6 · no se duerme solo mientras carga y lo devuelve al desconectar (o al apagarlo)');
+  ok(/preventScreenSaver 1/.test(tc) && /preventScreenSaver 0/.test(tc) && /enchufado\(\) \{\n\testado_powerd \| grep -q "Charging: Yes" && return 0\n/.test(t) && /trap /.test(tc), '6 · no se duerme solo mientras carga y lo devuelve al desconectar (o al apagarlo)');
   ok(/https:\/\/www\.artic\.edu\/iiif\/2\/\*\)/.test(t) && /es_jpg/.test(t) && /es_png/.test(t), '6 · revisa que la obra venga del museo y sea JPG, y que el tablero sea PNG');
   const psh = leer(path.join(base, 'pantalla-spacio', 'bin', 'pantalla.sh'));
-  ok(/tablero_manda\(\) \{ \[ -f "\$CACHE\/tablero\.activo" \] && kill -0 [^\n]* && cargando; \}/.test(psh) && /tablero_manda && return 0/.test(psh), '6 · pantalla.sh no pinta encima del tablero, y solo mientras carga');
+  ok(/tablero_manda\(\) \{ \[ -f "\$CACHE\/tablero\.activo" \] && kill -0 [^\n]* && enchufado; \}/.test(psh) && /tablero_manda && return 0/.test(psh), '6 · pantalla.sh no pinta encima del tablero, y solo mientras carga');
+  /* El cargador (Juan, 2-dic-2026: con el cable puesto y la batería llena powerd dice «Charging: No» y se dormía): una sola
+     función enchufado(), igual en los dos scripts, pregunta por él; se corre con powerd y /sys/class/power_supply de mentira. */
+  { const fun = x => (/\n(# El cargador puesto[\s\S]*?\nenchufado\(\) \{[\s\S]*?\n\})\n/.exec(x) || [])[1];
+    const sueltos = [['tablero.sh', t], ['pantalla.sh', psh]].filter(([, x]) => /\bcargando\(\)|\bcargando\b *(&&|\|\||;)|if cargando/.test(x.replace(/^\s*#.*$/gm, '')) || (x.replace(fun(x) || '', '').match(/Charging: Yes|power_supply\/\*|FUENTES"\/\*/g) || []).length).map(([n]) => n);
+    ok(fun(t) && fun(t) === fun(psh) && !sueltos.length, '6 · tablero.sh y pantalla.sh: solo enchufado() (la misma en los dos) pregunta por el cargador; nada de cargando()' + (sueltos.length ? ': ' + sueltos.join(', ') : ''));
+    const tmpE = fs.mkdtempSync(path.join(os.tmpdir(), 'enchufado-')), binE = path.join(tmpE, 'bin'), FU = path.join(tmpE, 'ps');
+    fs.mkdirSync(binE); fs.mkdirSync(FU);
+    const powerd = txt => fs.writeFileSync(path.join(binE, 'lipc-get-prop'), '#!/bin/sh\ncase "$*" in *status*) echo "' + txt + '" ;; esac\n', { mode: 0o755 });
+    const fuente = (n, o) => { fs.mkdirSync(path.join(FU, n), { recursive: true }); for (const k in o) fs.writeFileSync(path.join(FU, n, k), o[k] + '\n'); };
+    const corre = () => { try { cp.execFileSync('sh', ['-c', 'estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }\n' + fun(t) + '\nenchufado'], { env: Object.assign({}, process.env, { PATH: binE + ':' + process.env.PATH, FUENTES: FU }), stdio: 'pipe' }); return 'sí'; } catch (e) { return 'no'; } };
+    const casos = [];
+    powerd('Charging: Yes'); casos.push(corre());                                                    // cargando
+    powerd('Charging: No'); casos.push(corre());                                                     // sin nada del núcleo: con batería
+    fuente('bat', { type: 'Battery', status: 'Full' }); casos.push(corre());                         // lleno con el cable
+    fuente('bat', { status: 'Not charging' }); casos.push(corre());                                  // cable puesto, sin cargar
+    fuente('bat', { status: 'Discharging' }); fuente('usb', { type: 'USB', online: '0' }); casos.push(corre());   // desenchufado
+    fuente('usb', { online: '1' }); casos.push(corre());                                             // un cargador USB online
+    fs.rmSync(tmpE, { recursive: true, force: true });
+    ok(casos.join() === 'sí,no,sí,sí,no,sí', '6 · enchufado(): cargando sí; con batería no; lleno («Full») o «Not charging» con el cable sí; «Discharging» sin cargador no; un cargador USB online sí (' + casos.join(' · ') + ')'); }
+  /* La versión OTA instalada viaja al Worker en X-Kindle-Version (Juan, 2-dic-2026: cada cambio llega a sus dos Kindle) */
+  { const vt = (/\nversion_tablero\(\) \{[^\n]*\}/.exec(t) || [''])[0], vp = (/\nversion_tablero\(\) \{[^\n]*\}/.exec(psh) || [''])[0];
+    const tmpV = fs.mkdtempSync(path.join(os.tmpdir(), 'version-')), pl = path.join(tmpV, 'koreader', 'plugins', 'tablero.koplugin');
+    fs.mkdirSync(pl, { recursive: true });
+    const lee = () => cp.execFileSync('sh', ['-c', vt + '\nversion_tablero'], { env: Object.assign({}, process.env, { RAIZ: tmpV }), encoding: 'utf8' }).trim();
+    const sinNada = lee(); fs.writeFileSync(path.join(pl, 'tablero_version.lua'), 'return { version = 23, huella = "ab12" }\n'); const con = lee();
+    fs.rmSync(tmpV, { recursive: true, force: true });
+    const linea = /\tVER=\$\(version_tablero\); \[ -n "\$VER" \] && set -- "\$@" -H "X-Kindle-Version: \$VER"\n/;
+    ok(vt && vt === vp && sinNada === '' && con === '23' && linea.test(t) && linea.test(psh), '6 · tablero.sh y pantalla.sh mandan X-Kindle-Version con la versión OTA instalada (solo dígitos; sin versión, no va) (' + [sinNada || '«»', con].join(' · ') + ')'); }
   let arm = 0; try { cp.execFileSync(process.execPath, [path.join(base, 'armar-instalador.js'), '--revisar'], { stdio: 'pipe' }); } catch (e) { arm = 1; }
   ok(!arm, '6 · kindle/extension/instalar-tablero.sh está al día (si no: node kindle/extension/armar-instalador.js)');
   let si = ''; try { cp.execFileSync('sh', ['-n', path.join(base, 'instalar-tablero.sh')], { stdio: 'pipe' }); } catch (e) { si = String(e.stderr || e.message).trim(); }
@@ -537,7 +584,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   c.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
   const ZON = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;
   const ESPERA = { spacio: ['LLEGADAS', 'SALIDAS', 'LIMPIEZAS', 'Brunelo 304', 'Flor'], casa: ['Sala', 'Cuarto', 'Luz sala', 'Prendida', 'Brillo', '60 %', '? sin confirmar', 'Cuarto', 'MÚSICA'], musica: ['SONANDO', 'Clair de lune', 'Debussy'],
-    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'MADRID', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
+    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'VALENCIA', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
   const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 'mt', 't0', 't1', 'a0'] };
   for (const v of Object.keys(ESPERA)) {
     const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));

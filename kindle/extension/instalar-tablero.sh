@@ -59,6 +59,8 @@ AUTO="$DIR/config/koreader.auto"
 KOREADER=/mnt/us/koreader/koreader.sh
 # La computadora (Ronda 7): en /var/tmp (tmpfs), no en /mnt/us. TABLERO_TMP y TABLERO_UDC solo los cambian las pruebas.
 USB_DIR=${TABLERO_TMP:-/var/tmp}
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 USB_UDC=${TABLERO_UDC:-/sys/class/udc}
 USB_ESTADO="$USB_DIR/tablero-usb"
 USB_CERRO="$USB_DIR/tablero-usb-cerro"
@@ -122,10 +124,26 @@ lanzar_koreader() {
 
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 wifi_listo() { lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED; }
-# Espera el wifi sin prenderlo ni apagarlo (cargando, el Kindle lo deja prendido).
+# Espera el wifi sin prenderlo ni apagarlo (enchufado, el Kindle lo deja prendido).
 esperar_wifi() {
 	n=0
 	while [ "$n" -lt "$ESPERA_WIFI" ]; do wifi_listo && return 0; sleep 1; n=$((n + 1)); done
@@ -220,6 +238,7 @@ pedir() {   # $1 = ruta del Worker («» o «arte»), $2 = archivo de salida, $3
 	set -- "$1" "$2" "$3" -s -m 110 --connect-timeout 30 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $(bateria)" -H "X-Kindle-Cargando: 1"
 	RUTA=$1; SALIDA=$2; VISTA=$3; shift 3
 	[ -n "$VISTA" ] && set -- "$@" -H "X-Kindle-Vista: $VISTA"
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
 	CODIGO=$(traer "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	case "$CODIGO" in
 		200) es_png "$TMP" || { anotar "lo que bajó de ${RUTA:-tablero} no es un PNG"; return 1; }
@@ -268,10 +287,10 @@ mostrar_arte() {
 }
 # Espera $1 segundos o hasta que desconecten el cargador. Si el Kindle igual se va a suspender, programa su reloj
 # interno para despertar a tiempo (como pantalla.sh).
-esperar_cargando() {
+esperar_enchufado() {
 	fin=$(( $(date +%s) + $1 ))
 	while [ "$(date +%s)" -lt "$fin" ]; do
-		cargando || return 1
+		enchufado || return 1
 		koreader_corre && return 1
 		quedan=$(( fin - $(date +%s) )); [ "$quedan" -gt 15 ] && quedan=15
 		[ "$quedan" -lt 1 ] && quedan=1
@@ -295,10 +314,10 @@ vigilar() {
 	mkdir -p "$OTA"; rm -f "$OTA/releer"   # este vigilante ya corre el tablero.sh de ahora
 	usb_empezar
 	if [ -n "$DESDE_OTA" ]; then   # vuelve a arrancar tras una actualización: no es un encendido ni un cargador nuevo
-		PRIMERA=0; OTA_PRENDIDO=0; cargando && { CARGA_ANTES=1; OTA_CARGA=1; }
+		PRIMERA=0; OTA_PRENDIDO=0; enchufado && { CARGA_ANTES=1; OTA_CARGA=1; }
 	fi
 	while :; do
-		C=0; cargando && C=1
+		C=0; enchufado && C=1
 		usb_turno "$C" || { sleep 5; continue; }
 		ota_turno "$C"
 		if koreader_corre; then
@@ -327,12 +346,12 @@ vigilar() {
 			continue
 		fi
 		PRIMERA=0; CARGA_ANTES=$C
-		if cargando; then
-			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "cargando: no se duerme"; fi
+		if enchufado; then
+			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "enchufado: no se duerme"; fi
 			esperar_wifi || anotar "sin wifi: se queda lo último"
 			mostrar_tablero
-			esperar_cargando $(( TABLERO_MIN * 60 )) || continue
-			if mostrar_arte; then esperar_cargando $(( ARTE_MIN * 60 )) || continue; fi
+			esperar_enchufado $(( TABLERO_MIN * 60 )) || continue
+			if mostrar_arte; then esperar_enchufado $(( ARTE_MIN * 60 )) || continue; fi
 		else
 			if [ "$ACT" = "1" ]; then dejar_dormir; ACT=0; anotar "con batería: vuelve lo de siempre"; fi
 			# PROBAR EN EL KINDLE: no hay evento confirmado de «cargador conectado»; se mira cada 30 s (dormido no corre).
@@ -544,8 +563,8 @@ case "$1" in
 		else aviso "No se pudo: revisa el wifi y la llave (Estado)."; fi ;;
 	estado)
 		V="apagado"; vivo && V="encendido"
-		C="no"; cargando && C="sí"
-		eips 1 33 "Tablero: $V · cargando: $C · batería $(bateria) %" >/dev/null 2>&1
+		C="no"; enchufado && C="sí"
+		eips 1 33 "Tablero: $V · cargador: $C · batería $(bateria) %" >/dev/null 2>&1
 		eips 1 34 "Tablero $TABLERO_MIN min · arte $ARTE_MIN min · FBInk: ${FBINK:-no}" >/dev/null 2>&1
 		eips 1 35 "$(grep 'tablero:' "$REG" 2>/dev/null | tail -n 1 | cut -c1-60)" >/dev/null 2>&1
 		eips 1 36 "Versión $(ota_dato version) · $(cut -c1-40 "$OTA/resultado" 2>/dev/null)" >/dev/null 2>&1
@@ -586,6 +605,8 @@ REG="$CACHE/registro.txt"
 PIDF="$CACHE/vigilar.pid"
 LINKSS=/mnt/us/linkss/screensavers
 UPSTART=/etc/upstart/pantalla-spacio.conf
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 mkdir -p "$CACHE"
 
 # ── Configuración: se LEE línea por línea (nunca se ejecuta el archivo) ──
@@ -627,7 +648,23 @@ aviso() { eips 1 37 "                                                  " >/dev/n
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
 en_reposo() { estado_powerd | grep -q -e "Screen Saver" -e "Ready"; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 modo_actual() { if [ -f "$CACHE/modo" ]; then cat "$CACHE/modo"; else echo mosaico; fi; }
 con_imagen() { case "$(modo_actual)" in mosaico|familia|fecha) return 0 ;; *) return 1 ;; esac; }
@@ -653,11 +690,12 @@ wifi_devolver() { [ "$WIFI_PRENDIDO_AQUI" = "1" ] && lipc-set-prop com.lab126.cm
 # ── Bajar la imagen del Worker. La llave va SOLO en el encabezado. ──
 bajar() {
 	if [ -z "$PUENTE" ] || ! llave_ok; then anotar "falta PUENTE o LLAVE en config/pantalla.conf"; return 2; fi
-	BAT=$(bateria); CARGA=0; cargando && CARGA=1
+	BAT=$(bateria); CARGA=0; enchufado && CARGA=1
 	PEDIDO=""; [ -f "$CACHE/modo_pedido" ] && PEDIDO=$(cat "$CACHE/modo_pedido")
 	rm -f "$TMP" "$CAB"
 	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
 	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
 	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
 	case "$CODIGO" in
@@ -678,7 +716,7 @@ bajar() {
 	esac
 }
 # Mientras carga con el tablero encendido (tablero.sh), el tablero manda: no se pinta encima. Con batería, nada cambia.
-tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && cargando; }
+tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && enchufado; }
 mostrar() {
 	[ "$CAMINO" = "kual" ] || return 0
 	con_imagen || return 0
@@ -693,7 +731,7 @@ renovar() {
 	en_reposo && mostrar
 }
 minutos_turno() {
-	if ! con_imagen; then echo 360; elif cargando; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
+	if ! con_imagen; then echo 360; elif enchufado; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
 }
 toca() {
 	ult=$(numero "$(cat "$CACHE/ultimo_intento" 2>/dev/null)" 0)

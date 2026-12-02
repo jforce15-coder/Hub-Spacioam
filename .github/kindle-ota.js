@@ -33,7 +33,7 @@ const tsh = leer(path.join(EXT, 'bin', 'tablero.sh')), tc = tsh.replace(/^\s*#.*
   ok(otaCurl.length === 1 && otaCurl.every(l => !/-H|LLAVE|kdl_|\$@/.test(l)) && /OTA_BASE="https:\/\/hub\.spacioam\.com\/kindle\/ota\/"/.test(tsh), '0 · tablero.sh baja el aviso y el paquete de hub.spacioam.com/kindle/ota sin la llave ni encabezados nuestros');
   const llamadas = [...tc.matchAll(/ota_lua "([^"]+)"/g)].map(m => m[1]);
   ok(llamadas.length >= 3 && llamadas.every(d => d === '$PLUG' || d === '$OTA/respaldo/tablero.koplugin'), '0 · tablero.sh solo corre el tablero_ota.lua instalado (revisar, instalar) o el del respaldo (volver), nunca lo que bajó');
-  ok(/while :; do\n\t\tC=0; cargando && C=1\n(\t\tusb_turno "\$C" \|\| \{ sleep 5; continue; \}\n)?\t\tota_turno "\$C"/.test(tc) && /ota_turno\(\) \{[\s\S]*?ota_cuidar[\s\S]*?OTA_PRENDIDO[\s\S]*?"\$1" = "1" \] && \[ "\$OTA_CARGA" = "0" \][\s\S]*?OTA_CADA/.test(tc),
+  ok(/while :; do\n\t\tC=0; enchufado && C=1\n(\t\tusb_turno "\$C" \|\| \{ sleep 5; continue; \}\n)?\t\tota_turno "\$C"/.test(tc) && /ota_turno\(\) \{[\s\S]*?ota_cuidar[\s\S]*?OTA_PRENDIDO[\s\S]*?"\$1" = "1" \] && \[ "\$OTA_CARGA" = "0" \][\s\S]*?OTA_CADA/.test(tc),
     '0 · el vigilante busca al prender, al conectar el cargador y cada hora, y cuida la versión pendiente en cada vuelta');
   ok(/ota_volver "KOReader no confirmó/.test(tc) && /ota_volver "KOReader no se queda abierto/.test(tc) && /ota_volver "el tablero\.sh de la versión/.test(tc), '0 · vuelve atrás sola si KOReader no confirma, no se queda abierto o el tablero.sh nuevo no arranca');
   ok(/\[ "\$ACT" = "1" \] && dejar_dormir[^\n]*\n[^\n]*\n\t\texec "\$DIR\/bin\/tablero\.sh" vigilar/.test(tc), '0 · antes de volver a arrancar con el tablero.sh nuevo, deja dormir al Kindle (el nuevo decide si carga)'); }
@@ -147,7 +147,7 @@ const estado = r => Object.fromEntries((fs.existsSync(path.join(r, EXT_REL, 'con
     'while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; -w|-m|--connect-timeout|--max-filesize|-H|-D|--cacert) shift ;; -*) ;; *) url=$1 ;; esac; shift; done',
     'f=${url##*/}; f=${f%%\\?*}', 'if [ -n "$out" ] && [ -f "$OTA_SERVIDOR/$f" ]; then cp "$OTA_SERVIDOR/$f" "$out"; printf 200; else printf 404; fi', ''].join('\n'), { mode: 0o755 });
   fs.writeFileSync(path.join(bin, 'lipc-get-prop'), '#!/bin/sh\ncase "$*" in *cmState*) echo CONNECTED ;; esac\n', { mode: 0o755 });
-  const sh = (args) => { try { return cp.execFileSync('sh', [path.join(r, EXT_REL, 'bin', 'tablero.sh')].concat(args), { env: Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, OTA_SERVIDOR: srv, SILENCIO: '1' }), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }); } catch (e) { return String(e.stdout || ''); } };
+  const sh = (args) => { try { return cp.execFileSync('sh', [path.join(r, EXT_REL, 'bin', 'tablero.sh')].concat(args), { env: Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, OTA_SERVIDOR: srv, SILENCIO: '1', TABLERO_FUENTES: path.join(TMP, 'sin-fuentes') }), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }); } catch (e) { return String(e.stdout || ''); } };
   const res = () => { const f = path.join(r, EXT_REL, 'cache', 'ota', 'resultado'); return fs.existsSync(f) ? leer(f).trim() : '(nada)'; };
   const publicar = (v, l) => { const p = firmado(v, l); fs.writeFileSync(path.join(srv, 'tablero.txt'), p.txt); fs.writeFileSync(path.join(srv, 'tablero-' + v + '.paq'), p.paq); };
   sh(['actualizar']);

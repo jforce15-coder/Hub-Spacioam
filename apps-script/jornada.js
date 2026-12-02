@@ -133,10 +133,11 @@ function jornadaPila_(n) {
   var t = String(n || '').trim(); if (!t || /@|\d{4,}/.test(t)) return '';
   return t.split(/\s+/)[0].slice(0, 20);
 }
-/* Lo que ve cada administrador: el principal todo; los demás, sin lo personal ni los correos (bandejaPersonas_). */
+/* Lo que ve cada administrador: el principal todo; los demás, sin lo personal ni los correos (bandejaPersonas_) y sin
+   nada privado (la puerta única de privado.js: familia, esferas personales, la marca del principal). */
 function jornadaPersonas_(adm) {
   var l = jornadaBandeja_().personas || [], ppal = esAdminPrincipal_(adm);
-  return l.filter(function (p) { return ppal || (!p.per && !p.mail); });
+  return l.filter(function (p) { return ppal || (!p.per && !p.mail && (!p.conv || privadoPuedeVer_(adm, p.conv))); });
 }
 
 /* ── Urgencia: la lista fija de Juan. → [{ por, texto, id? }] (vacía = sin urgencia). Sin IA ni internet. ── */

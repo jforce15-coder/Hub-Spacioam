@@ -43,7 +43,7 @@ function caja(o) {
     claude_: (m, max, sys, usr) => { modelo.push(usr); return '· Hablaron de la limpieza del 1104 y quedó pedir la factura.'; },
     USO_REF_: '', hojaCrear_: () => ({ getLastRow: () => 1, getRange: () => ({ getDisplayValues: () => [] }), appendRow() {} })
   };
-  vm.createContext(ctx);
+  vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   const voz = leer('voz.js'), saca = n => { const i = voz.indexOf(n); if (i < 0) throw new Error('falta ' + n); return i; };
   /* Del contexto reciente (voz.js) se usan tal cual las líneas con «sin verificar» y el corte de 10 min. */
   vm.runInContext(voz.slice(saca('function ctxSaludoMin_('), saca('function contextoReciente_(')), ctx);

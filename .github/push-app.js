@@ -50,7 +50,7 @@ function caja(o) {
     sinEmoji_: s => String(s || ''), s_: x => (x == null ? '' : String(x)), logPush_: (...a) => logs.push(a),
     waEnviar_: (n, t) => { wa.push({ n, t }); return { ok: true }; }
   };
-  vm.createContext(ctx);
+  vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js', 'avisowa.js', 'vivo.js', 'pushapp.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { ctx, props, cache, llamadas, logs, wa };
 }

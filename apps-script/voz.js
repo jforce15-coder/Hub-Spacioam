@@ -1818,6 +1818,8 @@ var VOZ_AVISOS_MAX_ = 10;
 function vozAvisoPoner_(adm, texto, retId, o) {
   o = o || {};
   if (!adm || !adm.email || !String(texto || '').trim()) return;
+  /* Lo privado (privado.js): el aviso de una conversación privada solo lo recibe el principal (o con quien él la compartió). */
+  if (o.conv && !privadoPuedeVer_(adm, o.conv)) return;
   var p = PropertiesService.getScriptProperties(), nuevo = null, soltar = candadoTomar_(10000, { lanzar: true });
   try {
     var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}

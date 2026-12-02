@@ -294,6 +294,9 @@ function decisionCerrar_(resId, quien) {
 function decisionApi_(ses, b) {
   b = b || {};
   var op = String(b.op || 'leer');
+  /* Lo privado (privado.js): la decisión de una conversación privada solo la ve y la elige el principal (o con quien la compartió). */
+  var resIdP = op === 'leer' ? b.resId : ((decFila_(b.id).f || {}).resId || '');
+  if (resIdP && !privadoPuedeVer_(ses, resIdP)) return op === 'leer' ? { ok: true, decision: null } : { ok: false, error: 'privado' };
   if (op === 'leer') return { ok: true, decision: decisionLeer_(b.resId) };
   if (op === 'elegir') return decisionElegir_(ses, b.id, b.opcion, b.quien);
   if (op === 'enviada') return decisionEnviada_(b.id, decQuien_(ses, b.quien));
@@ -309,7 +312,8 @@ function decTextoChat_(f) {
 }
 function decisionAvisarChat_(f) {
   var turno = []; try { turno = deTurno_().map(function (p) { return String(p.email || '').toLowerCase(); }).filter(Boolean); } catch (e) {}
-  var para = adminsOp_().filter(function (a) { return a.principal || turno.indexOf(a.email) >= 0; });
+  /* Lo privado (privado.js): de una conversación privada, solo al principal (y a quien él la compartió). */
+  var para = adminsOp_().filter(function (a) { return (a.principal || turno.indexOf(a.email) >= 0) && privadoPuedeVer_(a, f.resId); });
   var txt = decTextoChat_(f), sup = uiDecision_(f);
   para.forEach(function (a) { try { opGuardar_(a, 'alma', 'hub', txt, null, null, null, sup); } catch (e) { console.error('decision chat: ' + e); } });
 }
@@ -359,10 +363,12 @@ function decisionDesdeAccion_(adm, a, canal) {
 }
 
 /* ── WhatsApp al responsable: 3 botones de respuesta rápida (dentro de las 24 h) o, fuera, texto con el enlace al Hub. ── */
-function decResponsables_() {
-  var out = [], add = function (tel, nombre) { var n = normTel_(tel); if (n && !out.some(function (x) { return fin8_(x.wa) === fin8_(n); })) out.push({ wa: n, nombre: nombre || '' }); };
+/* resId: la conversación del caso. Si es privada (privado.js), el WhatsApp sale solo al número del principal. */
+function decResponsables_(resId) {
+  var out = [], add = function (tel, nombre) { var n = normTel_(tel); if (n && privadoWa_(resId, n) && !out.some(function (x) { return fin8_(x.wa) === fin8_(n); })) out.push({ wa: n, nombre: nombre || '' }); };
   try { deTurno_().forEach(function (p) { add(p.telefono, p.nombre); }); } catch (e) {}
   if (!out.length) add(CFG.WHATSAPP_NOCTURNO, '');
+  if (!out.length && resId && privadoEs_(resId)) { try { var jp = (adminsOp_().filter(function (a) { return a.principal; })[0] || {}).tels || []; if (jp[0]) add(jp[0], ''); } catch (e) {} }   // nadie de turno: al principal
   return out;
 }
 function decNombreWa_(wa) {
@@ -409,7 +415,7 @@ function decTextoWa_(f) {
 }
 function decisionAvisarWa_(f) {
   var ops = decOpciones_(f); if (ops.length !== 3) return;
-  decResponsables_().forEach(function (p) {
+  decResponsables_(f.resId).forEach(function (p) {
     var abierta = false; try { abierta = waVentana_(p.wa); } catch (e) {}
     if (abierta) {
       /* La misma superficie dec:<id> del chat y del Hub, por el adaptador de WhatsApp (ui.js): 3 opciones = 3 botones con
@@ -428,7 +434,7 @@ function decisionAvisarWa_(f) {
    en el siguiente intento, llegan después como cualquier caso. */
 function decEscalarTexto_(sh, f) {
   var c = decCtx_(f); if (!c.esc || c.esc_av) return false;
-  decResponsables_().forEach(function (p) { waEnviar_(p.wa, c.esc.asunto + '\n\n' + c.esc.texto + '\n\nConversación: ' + decEnlace_(f.resId)); });
+  decResponsables_(f.resId).forEach(function (p) { waEnviar_(p.wa, c.esc.asunto + '\n\n' + c.esc.texto + '\n\nConversación: ' + decEnlace_(f.resId)); });
   decEscMarcar_(f, sh);
   return true;
 }

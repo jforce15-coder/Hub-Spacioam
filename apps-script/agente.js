@@ -658,6 +658,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'ver_conversacion': {
       var rid = agResId_(inp.codigo); if (!rid) return { error: 'No encontré esa reserva en las conversaciones.' };
+      if (!privadoPuedeVer_(adm, rid)) return { error: 'Esa conversación es privada del administrador principal.' };   // privado.js
       var h = typeof vrHilo_ === 'function' ? vrHilo_(rid) : hiloConv_(rid); if (h.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + h.code + ').' };   // en voz, la copia si la bandeja no vio nada nuevo (vozlocaltope.js)
       var pr = typeof vrPromesasDe_ === 'function' ? vrPromesasDe_(rid) : hubPromesas_(false).promesas.filter(function (p) { return p.conv_id === rid; });   // solo las de esta conversación
       var entregaWa = /^wa:/.test(rid) ? waEntregaTexto_(rid.slice(3)) : '';
@@ -679,9 +680,11 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'buscar_contacto': {
       var vcM = typeof vcMedir_ === 'function' ? vcMedir_ : function (k, fn) { return fn(); };   // en voz, cada parte en voz_traza d.bc (vozcontactos.js)
       var fichas = vcM('fichas', function () { return contactoBuscar_(inp.texto); });
-      if (!fichas.length && normTel_(inp.texto) && String(inp.texto).replace(/\D/g, '').length >= 8) { try { var nueva = contactoClasificar_(normTel_(inp.texto), '', true); if (nueva) fichas = [nueva]; } catch (e) {} }
+      var telVe = function (t) { return !t || privadoPuedeVer_(adm, 'wa:' + normTel_(t)); };   // lo privado (familia, Relaciones…): solo el principal (privado.js)
+      fichas = fichas.filter(function (o) { return telVe(o.tel); });
+      if (!fichas.length && normTel_(inp.texto) && String(inp.texto).replace(/\D/g, '').length >= 8) { try { var nueva = contactoClasificar_(normTel_(inp.texto), '', true); if (nueva && telVe(nueva.tel)) fichas = [nueva]; } catch (e) {} }
       /* También quien le escribió a Alma o le contestó en 30 días (relevo.js): un contacto personal no tiene ficha (4-nov, Gustavo Peña). */
-      var recientes = []; try { recientes = vcM('recientes', function () { return contactoRecientes_(inp.texto, 30); }).filter(function (r) { return !fichas.some(function (o) { return fin8_(o.tel) === fin8_(r.numero); }); }); } catch (e) { console.error('contactoRecientes_: ' + e); }
+      var recientes = []; try { recientes = vcM('recientes', function () { return contactoRecientes_(inp.texto, 30); }).filter(function (r) { return telVe(r.numero) && !fichas.some(function (o) { return fin8_(o.tel) === fin8_(r.numero); }); }); } catch (e) { console.error('contactoRecientes_: ' + e); }
       /* «el socio de Narama 633» o solo «Narama 633»: quién es según Mi y su número (sociosmi.js). */
       var sB = null; try { sB = vcM('socio', function () { return socioDelApartamento_(inp.texto); }); } catch (e) { console.error('socioDelApartamento_: ' + e); }
       /* Con su número, lo que de verdad pasó por WhatsApp: «¿le llegó?», «¿le mandamos el mensaje al socio de…?» (entrega.js). */
@@ -698,6 +701,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'ver_imagenes': {
       var ridI = agResId_(inp.codigo); if (!ridI) return { error: 'No encontré esa conversación.' };
+      if (!privadoPuedeVer_(adm, ridI)) return { error: 'Esa conversación es privada del administrador principal.' };   // privado.js
       var hI = hiloConv_(ridI); if (hI.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + hI.code + ').' };
       var lista = [];
       (hI.hilo || []).forEach(function (m) { (m.fotos || []).forEach(function (u) { if (u) lista.push({ u: u, de: m.tipo === 'guest' ? 'huésped' : 'Spacio AM', f: String(m.created || '').slice(0, 16).replace('T', ' ') }); }); });

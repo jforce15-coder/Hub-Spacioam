@@ -491,7 +491,7 @@ function kindlePantallaListaApi_(ses) {
   if (cal) ritmo = { listo: true, nombre: kpLimpio_(cal.getName(), 40) };
   var cuenta = ''; try { cuenta = String(Session.getEffectiveUser().getEmail() || ''); } catch (e) {}
   ritmo.cuenta = cuenta;
-  return { ok: true, pantallas: kpPantallas_().filter(function (d) { return !d.revocado; }).map(function (d) { return kpVista_(d, u); }).reverse(),
+  return { ok: true, pantallas: kpPantallas_().filter(function (d) { return !d.revocado; }).map(function (d) { return kpVista_(d, u); }).reverse(), revocadas: kpRevocadas_(),
     modos: KP_MODOS_.map(function (m) { return { id: m, nombre: KP_MODO_NOMBRE_[m] }; }), renovar: KP_RENOVAR_, ritmo: ritmo };
 }
 /* { nombre, perfil (principal | familia), perfil_nombre } → una llave nueva para el archivo de configuración del Kindle.
@@ -533,6 +533,33 @@ function kindlePantallaRevocarApi_(ses, b) {
   if (!d) return { ok: false, error: 'Esa pantalla ya no está en la lista.' };
   if (!d.revocado) { d.revocado = Date.now(); kpGuardar_(KP_PROP_, l); }
   return { ok: true };
+}
+/* Deshacer un revocado (Juan, 2-dic-2026: «Revoqué mi Kindle por error»). La misma llave vuelve a abrir su pantalla
+   durante 30 días; después el Hub ya la borró y hay que emparejarlo de nuevo. Solo el principal. */
+function kindlePantallaRestaurarApi_(ses, b) {
+  if (!llavesAdmin_(ses)) return { ok: false, error: 'Solo el administrador principal restaura una pantalla.' };
+  return kpRestaurar_(String((b && b.id) || ''));
+}
+function kpRestaurar_(id) {
+  var l = kpPantallas_(), d = l.filter(function (x) { return x.id === id; })[0];
+  if (!d) return { ok: false, error: 'Esa pantalla ya no está: se borró a los 30 días. Empareja el Kindle de nuevo.' };
+  if (!d.revocado) return { ok: true, pantalla: kpVista_(d, {}) };
+  var vivas = l.filter(function (x) { return !x.revocado; });
+  if (vivas.some(function (x) { return x.huella === d.huella; })) return { ok: false, error: 'Ese Kindle ya tiene otra pantalla aprobada.' };
+  if (vivas.length >= KP_MAX_) return { ok: false, error: 'Ya hay ' + KP_MAX_ + ' pantallas de bloqueo. Revoca una antes de restaurar esta.' };
+  d.revocado = 0; kpGuardar_(KP_PROP_, l);
+  return { ok: true, pantalla: kpVista_(d, kpLeer_(KP_PROP_ULT_, {}) || {}) };
+}
+/* Las revocadas que aún se pueden restaurar (las de los últimos 30 días), sin llaves ni huellas. */
+function kpRevocadas_() {
+  var ahora = Date.now();
+  return kpPantallas_().filter(function (d) { return d.revocado && ahora - d.revocado <= 30 * 864e5; })
+    .map(function (d) { return { id: d.id, nombre: d.nombre, revocado: kpFecha2_(d.revocado) }; }).reverse();
+}
+/* Robot: { id? } → sin id, la lista de revocadas; con id, la restaura (lo pidió Juan). */
+function kpRestaurarRobot_(b) {
+  var id = String((b && b.id) || '');
+  return id ? kpRestaurar_(id) : { ok: true, revocadas: kpRevocadas_() };
 }
 /* { calendario } → el id de «Nuestro ritmo» (compartido con la cuenta del Hub). Nunca el calendario de trabajo de Juan. */
 function kindlePantallaRitmoApi_(ses, b) {

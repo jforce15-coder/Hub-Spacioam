@@ -3694,6 +3694,7 @@ function hubApi_(body) {
       case 'kindlePantallaAprobar': return json_(kindleCodigoAprobarApi_(ses, body));       // { codigo, nombre, perfil, perfil_nombre } → ese Kindle recibe su llave solo
       case 'kindlePantallaModo': return json_(kindlePantallaModoApi_(ses, body));           // { id, modo } → Mosaico, Familia, Solo fecha, Portada del libro o Apagado
       case 'kindlePantallaRevocar': return json_(kindlePantallaRevocarApi_(ses, body));     // { id } → esa pantalla ya no recibe imagen
+      case 'kindlePantallaRestaurar': return json_(kindlePantallaRestaurarApi_(ses, body)); // { id } → deshace un revocado de los últimos 30 días (la misma llave vuelve a abrir)
       case 'kindlePantallaRitmo': return json_(kindlePantallaRitmoApi_(ses, body));         // { calendario } → el id de «Nuestro ritmo» compartido en modo lectura
       case 'kindlePantallaMuestra': return json_(kindlePantallaMuestraApi_(ses, body));     // { modo } → cómo se ve (PNG en base64)
       case 'casaLista': return json_(casaListaApi_(ses));                                   // Ajustes → Casa: los comandos, el puente y el registro, solo el principal con sesión (casa.js · alma/casa.html)
@@ -6125,6 +6126,7 @@ function dsBotApi_(body) {
       case 'job_estado': return json_(jobEstado_());   // el trabajo de Google Cloud de la bandeja: la bandera y su última corrida, solo números (jobhospitable.js)
       case 'job_prender': return json_(jobPrender_(body.on));   // la bandera JOB_HOSPITABLE_ON, solo cuando Juan lo pide (jobhospitable.js)
       case 'casa_guardar': { const pc = casaPrincipal_(); return json_(pc ? casaGuardarApi_({ email: pc.email }, body) : { ok: false, error: 'sin principal' }); }   // Casa: guarda la lista de comandos que pidió Juan (mismas reglas que Ajustes → Casa; no manda nada a la casa)
+      case 'kindle_restaurar': return json_(kpRestaurarRobot_(body));   // Kindle: { id? } → sin id, las pantallas revocadas de 30 días (nombre y fecha); con id, la restaura (kindlepantalla.js)
       case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)
       case 'casa_estado': return json_(casaEstadoRobot_());   // Casa: si el puente está listo, cuántos comandos y la última prueba de vida, sin llaves (casa.js)
       case 'casa_dispositivos': return json_(casaDispRobot_());   // Casa por dispositivo: la lista (nombre en Google, etiqueta, sala, tipo) y su estado recordado; no manda nada (casadispositivos.js)

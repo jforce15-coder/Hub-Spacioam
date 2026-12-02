@@ -83,6 +83,11 @@ primeras (las demás, con el estado de la hoja), ver_conversacion usa la **copia
 adaptación sale de su copia y se cuenta en la próxima pasada. `voz_traza` desglosa el **resto** (`resto_det`: prep, jev, uso,
 cierre, receta, post y otro). `apps-script/vozlocaltope.js`.
 Evitar: «modo rápido», «streaming».
+**Límite suave** (guardia 2-dic-2026): con la voz local, después de la primera vuelta del modelo, un paso que no termina antes
+de los 12 s (+ 5 s de holgura) desde que el pedido llegó al Hub no empieza: Alma dice «Sigo en eso; te aviso al terminar» en
+ese momento y lo sigue en segundo plano (enviar_a_huesped no: sale en el turno). La propiedad `CALLE_SUAVE_LOCAL_S` lo cambia
+y 0 lo apaga. `voz_traza` trae cada **vuelta** (`vd`: su segundo, la IA, sus tokens y sus herramientas) y `suave` si cortó.
+Evitar: «timeout», «plazo corto».
 **Voz local conversacional** (24-nov-2026; Juan: «con la voz local estamos usando la voz del iPhone y por eso se escucha
 completamente robótica»): la voz local de Alma, Claudio y Maricarmen es siempre una **voz neural** del teléfono: la voz gratis
 (Pocket TTS de Kyutai, CC-BY 4.0) y, si una frase falla, Kokoro. Cada uno con su voz: Alma (gratis), latina y distinta de la

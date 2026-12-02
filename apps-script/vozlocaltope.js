@@ -214,3 +214,83 @@ function vrEnvioAlFondo_(adm, inp) {
   if (AG_MS_) AG_MS_.envio_fondo = 1;
   return true;
 }
+
+/* ═══ PARTE 4 (Juan, 2-dic-2026, ronda de 14:19-14:34 UTC, microproyecto «Guardia: la voz de respaldo» · segunda parte) ═══
+   10 de 15 respuestas de la secretaria pasaron de 15 s (33,3 / 31,7 / 24,3 / 23,1 s…). Casi todo era «agente» (el modelo
+   con sus vueltas de herramientas) y la prep (~3 s: borrador, receta, enc), y la traza no decía qué vuelta se llevó el
+   tiempo. Lo que se hizo (solo en un turno de voz con plazo; el chat y WhatsApp siguen igual):
+     10. CADA VUELTA, MEDIDA: voz_traza trae d.vd, una línea por vuelta del modelo (hasta VR_VUELTAS_MAX_): en qué segundo
+         empezó, cuánto tardó la IA, sus tokens (ent = entrada sin caché, cache = leída de la caché, sal = salida) y cada
+         herramienta de esa vuelta con sus segundos. Así se ve si la IA tarda por la entrada, por la salida o por una
+         herramienta.
+     11. «SIGO EN ESO» ANTES (Juan: «si pasa de 12 s, decir “lo sigo en segundo plano” antes en vez de al final»): con la voz
+         local (plazo de 40 s), después de la primera vuelta del modelo, un paso nuevo (otra vuelta u otra herramienta) empieza
+         solo si se espera que termine antes de los VR_SUAVE_S_ (12 s) + VR_SUAVE_HOLGURA_MS_ (5 s) desde que el pedido
+         llegó al Hub. Si no, pasa a segundo plano en ese momento (antes era a los 23-33 s) y voz_traza dice suave. Lo que
+         suele tardar cada herramienta sale de agHerrTarda_; una vuelta, de lo que tardó la anterior. La primera vuelta
+         siempre corre (sin ella no hay ni respuesta corta) y enviar_a_huesped no se corta aquí: sale en el turno (#1174).
+         La propiedad CALLE_SUAVE_LOCAL_S cambia los 12 s (8 a 30; 0 lo apaga).
+     12. LA PREP MÁS CORTA: enc (los encargos abiertos: la hoja ALMA_ENCARGOS y la entrega de cada uno) sale de una copia de
+         VR_ENC_S_ (90 s) por persona y se olvida al crear un encargo (voz_traza enc_copia); receta lee la hoja de recetas
+         una vez por turno (antes hasta 4: buscar, aprender, guardar y purgar) y la purga espera a un turno que no sea de voz;
+         borrador ya no lee el chat cuando hay un borrador para Claudio esperando y la frase no tiene nada que ver con él.
+   Check con dobles: .github/voz-local-tope.js (14 a 17). */
+var VR_SUAVE_S_ = 12;               // «si pasa de 12 s» (Juan): desde que el pedido llegó al Hub
+var VR_SUAVE_HOLGURA_MS_ = 5000;    // un paso que termina hasta 5 s después todavía cabe
+var VR_VUELTAS_MAX_ = 6;            // líneas de d.vd en voz_traza
+var VR_ENC_S_ = 90;                 // la copia de los encargos en voz (s)
+var AGENTE_SUAVE_ = 0;              // mientras corre la acción calle con la voz local: el límite suave (ms); 0 = sin él
+
+/* ── 10 · cada vuelta, medida ── */
+function vrSeg_(ms) { return Math.round((Number(ms) || 0) / 100) / 10; }
+/* Una vuelta del modelo: ms = lo que tardó la IA; usage = j.usage; t0 = cuándo llegó el pedido al Hub (0 si no se sabe). */
+function vrVuelta_(ms, usage, t0) {
+  if (typeof AG_MS_ === 'undefined' || !AG_MS_) return;
+  var l = AG_MS_.vd || (AG_MS_.vd = []); if (l.length >= VR_VUELTAS_MAX_) { AG_MS_.vd_mas = (AG_MS_.vd_mas || 0) + 1; return; }
+  var u = usage || {}, ini = Date.now() - (Number(ms) || 0);
+  l.push({ en: t0 ? vrSeg_(ini - t0) : null, ia: vrSeg_(ms), ent: Number(u.input_tokens) || 0, cache: Number(u.cache_read_input_tokens) || 0, sal: Number(u.output_tokens) || 0, h: [] });
+}
+/* Una herramienta de la última vuelta. */
+function vrVueltaHerr_(nombre, ms) {
+  if (typeof AG_MS_ === 'undefined' || !AG_MS_ || !AG_MS_.vd || !AG_MS_.vd.length) return;
+  AG_MS_.vd[AG_MS_.vd.length - 1].h.push(String(nombre || '') + ' ' + vrSeg_(ms));
+}
+/* Para voz_traza: una línea por vuelta, sin textos. «1 @3.2s ia 10.0s (ent 5200 · cache 41000 · sal 210) → buscar_reservas 6.2» */
+function vrVueltasTexto_(vd) {
+  return (vd || []).map(function (v, i) {
+    return (i + 1) + (v.en != null ? ' @' + v.en + 's' : '') + ' ia ' + v.ia + 's (ent ' + v.ent + ' · cache ' + v.cache + ' · sal ' + v.sal + ')' + (v.h && v.h.length ? ' → ' + v.h.join(', ') : '');
+  });
+}
+
+/* ── 11 · «sigo en eso» antes ── */
+/* El límite suave de este pedido (ms absolutos) o 0: solo con la voz local (app = "alma" y sin_audio, como callePlazo_). */
+function vrSuave_(b, t0) {
+  b = b || {}; if (!(b.app === 'alma' && b.sin_audio)) return 0;
+  var p = null; try { p = PropertiesService.getScriptProperties().getProperty('CALLE_SUAVE_LOCAL_S'); } catch (e) {}
+  var s = p === null || p === '' ? VR_SUAVE_S_ : Number(p);
+  if (s === 0) return 0;
+  if (!(s >= 8 && s <= 30)) s = VR_SUAVE_S_;
+  return (Number(t0) || Date.now()) + s * 1000;
+}
+/* ¿Este paso (otra vuelta o una herramienta) se pasa del límite suave? tarda = lo que se espera que tarde (ms). Si sí, queda
+   suave en la traza y el bucle corta. enviar_a_huesped nunca: sale en el turno o por vrEnvioAlFondo_. */
+function vrSuaveCorta_(tarda, nombre) {
+  if (!AGENTE_SUAVE_ || !vrTurnoVoz_() || nombre === 'enviar_a_huesped') return false;
+  if (Date.now() + Math.max(0, Number(tarda) || 0) <= AGENTE_SUAVE_ + VR_SUAVE_HOLGURA_MS_) return false;
+  if (AG_MS_) AG_MS_.suave = 1;
+  return true;
+}
+
+/* ── 12 · la prep más corta ── */
+function vrEncClave_(adm) { return 'vr_enc_' + String(adm && adm.email || '').toLowerCase().slice(0, 200); }
+/* Los encargos para el prompt: en voz, de la copia de VR_ENC_S_; fuera de la voz, como siempre. fn arma el texto. */
+function vrEncTexto_(adm, fn) {
+  if (!vrTurnoVoz_() || !adm || !adm.email) return fn();
+  var c = null, k = vrEncClave_(adm);
+  try { c = CacheService.getScriptCache(); var ya = c.get(k); if (ya !== null && ya !== undefined) { if (AG_MS_) AG_MS_.enc_copia = 1; return ya; } } catch (e) {}
+  var t = fn() || '';
+  try { if (c && t.length < 90000) c.put(k, t, VR_ENC_S_); } catch (e) {}
+  return t;
+}
+/* Un encargo nuevo o que cambió: la copia de esa persona se olvida (el próximo turno lee la hoja). */
+function vrEncOlvidar_(adm) { try { if (adm && adm.email) CacheService.getScriptCache().remove(vrEncClave_(adm)); } catch (e) {} }

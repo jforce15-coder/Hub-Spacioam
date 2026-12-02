@@ -49,6 +49,7 @@
   details.grupo .lista > div { border-top: 1px solid var(--linea); padding: 9px 0; }
   details.grupo .lista h4 { margin: 0; font: 600 13.5px/1.4 Montserrat, sans-serif; } details.grupo .lista small { color: var(--suave); font: 500 11.5px Montserrat, sans-serif; }
   .vacio { text-align: center; padding: 14px; font: 500 13px Montserrat, sans-serif; color: var(--suave); }
+  .vacio .btn { display: flex; width: fit-content; margin: 12px auto 0; }
   .conectar input { width: 100%; font: 500 15px Montserrat, sans-serif; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linea); background: #FAF8F6; margin-top: 8px; }
   .espera { margin-top: 6px; font: 500 12.5px/1.5 Montserrat, sans-serif; color: #5A5856; }
   .conectar ol, .card ol { margin: 10px 0 0; padding-left: 20px; font: 500 13px/1.6 Montserrat, sans-serif; color: #5A5856; }
@@ -283,15 +284,31 @@
     f.appendChild(bt); f.appendChild(paso); raiz.appendChild(f);
   }
 
+  /* Si no carga (ronda 2-dic-2026): el porqué en simple («red» o «HTTP 500» no le dicen nada a Juan) y «Intentar otra
+     vez»; antes quedaba el error solo, sin salida, y al volver a la app no se reintentaba. */
+  var fallo = false, ESQ = raiz.innerHTML;
+  function claro(r, porDefecto) {
+    var e = r && r.error;
+    if (e === "red") return "Sin conexión. Revisa tu internet e intenta otra vez.";
+    if (e === "timeout") return "El Hub tardó demasiado en contestar. Intenta otra vez.";
+    if (!e || /^HTTP |respuesta inválida|no_url/.test(e)) return porDefecto;
+    return e;
+  }
+  function noCargo(r) {
+    fallo = true;
+    if (D) { aviso(claro(r, "No pude actualizar tus correos.")); return; }   // lo de antes se queda a la vista
+    var v = el("div", "vacio", claro(r, "No pude cargar tus correos.")), b = boton("Intentar otra vez", "", function () { raiz.innerHTML = ESQ; cargar(); });
+    raiz.innerHTML = ""; v.appendChild(b); raiz.appendChild(v);
+  }
   function cargar() {
     if (!window.ALMA || !ALMA.correos) { raiz.innerHTML = '<div class="vacio">Abre esta página desde la app de Alma.</div>'; return; }
     ALMA.correos({ accion: "lista" }).then(function (r) {
-      if (!r || !r.ok) { raiz.innerHTML = ""; raiz.appendChild(el("div", "vacio", (r && r.error) || "No pude cargar tus correos.")); return; }
-      D = r; pintar();
-    }, function () { raiz.innerHTML = '<div class="vacio">Sin conexión. Intenta de nuevo.</div>'; });
+      if (!r || !r.ok) { noCargo(r); return; }
+      fallo = false; D = r; pintar();
+    }, function () { noCargo({ error: "red" }); });
   }
   cargar();
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && D) cargar(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && (D || fallo)) { if (!D) raiz.innerHTML = ESQ; cargar(); } });
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->

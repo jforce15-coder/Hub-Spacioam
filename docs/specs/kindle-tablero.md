@@ -171,7 +171,7 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
     4 hasta 20; 90 px o más) con ✓ en un círculo negro y borde grueso si están marcadas. Tocar una pide la misma pantalla
     con esa tarjeta cambiada (nav `mt<hex>`: la máscara, bit i = tema i; nada se guarda ni se guarda para leer sin
     internet). Abajo «N de 10 marcados» y «Listo»: zona `mg<hex>` → POST /accion `{accion: lectura_temas, z: <hex>}` (sin
-    boleto: solo una pantalla del principal, `kxDeJuan_`; el Hub lo valida contra el catálogo y el tope) y vuelve al índice
+    boleto: solo con el perfil principal, `kpfPerfil_` de `kindleperfil.js`; el Hub lo valida contra el catálogo y el tope) y vuelve al índice
     con «Listo: N temas para la Lectura del sábado.». Sin cambios, «Listo» solo vuelve.
   - **Alma**: `lectura_ajustar` con tema «+ciencia, -crianza» marca o desmarca (sin un campo nuevo: el tope de las
     herramientas del chat no sube). Robot: `lectura_temas_favoritos` (sin temas, la lista; con temas, los cambia) y
@@ -583,3 +583,263 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
   (secciones 6 y 7) y la simulación (sección 17, con dobles de PowerD y NetworkMgr).
 - Falta: publicar Apps Script, subir el paquete y probarlo en el Kindle (lo marcado «PROBAR EN EL KINDLE»: el tamaño de
   la letra de «82 %», que la lista de redes aparezca con «Elegir una red» y que un KOReader viejo muestre el título del menú).
+
+## Perfil por llave (Juan, 2-dic-2026, #1170 T1)
+- Tinta: «quiero que el Dashboard sea exactamente igual y la única diferencia: quitar Spacio…» para un segundo Kindle (de
+  familia). Para ese perfil, la pestaña Spacio se llama «Mi tablero» (su contenido es T6; ahora, el título y «Se arma en
+  un momento») y nunca hay datos de Spacio, tampoco en el Inicio («Hoy en Spacio» no va). Casa, Música, Familia y
+  Ciudades son compartidas. Mis temas desde un Kindle de familia no cambia la Lectura del principal (aquí se niega; la
+  Lectura por perfil es T5).
+- Historias de usuario:
+  1. Como administrador principal, al crear la llave en Ajustes → Kindle elijo si el Kindle es mío o de familia (con un
+     nombre corto) y lo veo en la lista; «Ver cómo se ve» lo muestra como lo ve ese perfil.
+  2. Como dueña de un Kindle de familia, donde el principal ve Spacio veo «Mi tablero», y en el Inicio no está «Hoy en
+     Spacio»; todo lo demás es igual y Casa y Música me responden.
+  3. Como dueña de un Kindle de familia, «Listo» en Mis temas no cambia la Lectura del principal.
+  4. Como administrador principal, mi Kindle de siempre (llave sin perfil) sigue igual.
+- Decisiones (mías, con el porqué):
+  - El perfil va en la llave (`perfil: { tipo, nombre }` en KINDLE_PANTALLAS) y una sola función lo lee:
+    `kpfPerfil_(d)` (`apps-script/kindleperfil.js`) da el menú con sus etiquetas, `ve(x)`, `permite(x)` y `puede(x)`
+    (lo permite el perfil Y la llave la creó el principal de hoy, como antes). Sin perfil = principal (las llaves de
+    antes); un perfil guardado raro = familia, nunca principal. `kxDeJuan_` ya no existe y ningún otro archivo mira
+    `d.perfil` ni `d.por` (lo revisa la sección 11 de `.github/kindle-pantalla.js`).
+  - Desde el servidor, sin tocar el Kindle: la zona «spacio» del menú es la misma; cambian su etiqueta (`ktMenu_` dibuja
+    siempre el menú del perfil y se niega a dibujar sin él) y su pantalla (`kmtDibujo_`, `apps-script/kindlemitablero.js`, T6). Los datos de Spacio
+    (`kmSpacio_`, `kpSpacioHoy_`) ni se leen si el perfil no los ve, y la caché de imágenes de la pantalla de bloqueo
+    separa por tipo de perfil.
+  - Sin «Hoy en Spacio», Casa baja hasta abajo en el Inicio y «Tu semana» va a lo ancho en el Mosaico horizontal.
+- Hecho (rama claude/kindle-perfiles): `kindleperfil.js` (nuevo), `kindlepantalla.js`, `kindletablero.js`,
+  `kindlemenu.js`, `kindlerevista.js`, `kindleacciones.js`, `alma/kindle.html`. Pruebas: `.github/kindle-pantalla.js`
+  (sección 11).
+- Falta: lo que dibuja el mismo Kindle (el menú de Libros y el aviso «Abriendo Spacio…» de `tablero_comun.lua`) todavía
+  dice «Spacio» en un Kindle de familia, hasta que el paquete reciba las etiquetas del Hub; el icono de «Mi tablero» es
+  el del edificio de Spacio.
+  (Las etiquetas que dice el Kindle: hechas en T2, abajo. El icono sigue igual.)
+
+## Emparejar desde el Kindle e instalador único (Juan, 2-dic-2026, #1170 T2 y T3)
+- Tinta: «onboarding intuitivo y fácil… todo sea una sola instalación… desde el celular». Nadie copia llaves a mano; el
+  perfil se elige al aprobar; el principal aprueba con un toque en Ajustes → Kindle.
+- Historias de usuario:
+  1. Como administrador principal, copio un solo archivo («Instalar el Tablero») al Kindle ya liberado y lo abro: queda el
+     complemento del tablero y la extensión de KUAL, sin llaves.
+  2. Como administrador principal, el Kindle me muestra un código de 6 dígitos; en Ajustes → Kindle lo escribo (se
+     consulta solo: «Lo pidió un Kindle a las 15:02»), elijo «Tuyo» o «De familia» con su nombre corto y toco Aprobar.
+  3. Como dueña del Kindle, en unos segundos el Kindle abre el tablero solo; lo que dice el propio Kindle (Libros, Ajustes,
+     «Abriendo …») dice «Mi tablero» y nunca Spacio.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - El Kindle inventa su parte (16 bytes de /dev/urandom; si no puede, no pide nada) y pide el código por el Worker
+    (`POST /emparejar`, sin llave). El Hub le suma una sal de 128 bits (la de la llave del navegador, `kdlSal_`) y guarda
+    solo la huella de `kdl_ + parte + sal` con el código (10 min). La sal sale una vez; la parte nunca sale del Kindle.
+  - El Kindle pregunta cada 5 s con esa llave solo en `X-Kindle-Llave` (`GET /emparejar/estado`): esperando, vencido (pide
+    otro solo) o listo (con el menú de su perfil). Hasta que el principal aprueba, la llave no abre nada (401).
+  - Aprobar: solo el principal con su sesión, con la consulta antes (se hace sola al escribir los 6 dígitos); crea la
+    pantalla con su perfil (`kpNueva_`, la misma que «Crear llave») y borra el código.
+  - Topes: 6 códigos por minuto y 5 esperando a la vez (Hub), 200 preguntas por código; en el Kindle, 3 códigos seguidos
+    sin aprobar y se queda quieto hasta un toque.
+  - El Kindle guarda la llave cambiando solo la línea `LLAVE=` de su pantalla.conf (`Comun.guardarLlave`).
+  - Lo que dice el propio Kindle sale del menú del perfil que manda el Hub (`kpfMenuTexto_` → `X-Tablero-Menu` y la
+    respuesta «listo»; `Comun.nombre`, `Comun.marca`, `Comun.titulo`); se guarda en el Kindle para usarlo sin red.
+  - `tablero.sh encender` arranca sin llave si KOReader se abre solo (así, recién instalado, abre KOReader y busca
+    actualizaciones).
+  - Instalador único: `kindle/koreader/armar-instalador-unico.js` → `kindle/instalar-el-tablero.sh` (con `--revisar`). Lleva el
+    complemento, la extensión entera (config.xml, menú, tablero.sh, pantalla.sh) y pantalla.conf sin llave solo si no
+    existía (uno que ya existe no se toca). Los otros dos libros quedan para el Kindle de Juan.
+- Hecho: `apps-script/kindleemparejar.js` (nuevo), `kindlepantalla.js`, `kindleperfil.js`, `Código.js`,
+  `alma/kindle.html`, el Worker, `tablero_emparejar.lua` (nuevo), `tablero_comun.lua`, `tablero_red.lua`,
+  `tablero_pantalla.lua`, `tablero_ajustes.lua`, `main.lua`, `tablero.sh`. Pruebas: sección 12 de
+  `.github/kindle-pantalla.js`, la 8 de `.github/kindle-koreader/simular.lua` y las de emparejar e instalador único de
+  `.github/kindle-koreader.js`.
+- Niebla (de Juan): el nombre del complemento en el gestor de complementos de KOReader sigue «Tablero Spacio» (`_meta.lua`
+  no puede leer el perfil); un Kindle con la llave revocada dice «Crea otra en Ajustes → Kindle» en vez de volver a
+  mostrar un código.
+
+## Configuración en el celular y Lectura por perfil (Juan, 2-dic-2026, #1170 T4 y T5)
+- Tinta: «onboarding intuitivo y fácil… desde el celular», «Lectura: fuentes y temas de su elección» y «La Lectura del
+  principal no cambia por el Kindle de familia».
+- Historias de usuario:
+  1. Como dueña de un Kindle de familia, al aprobarse mi Kindle (y cuando quiera, en Ajustes → «Configurar desde el
+     celular») veo un QR; lo escaneo y en el celular, sin cuentas ni contraseñas, sigo 5 pasos: Bienvenida, Lectura,
+     Tus libros, Mi tablero y Listo.
+  2. Como dueña, en Lectura marco mis temas (hasta 10) y agrego mis fuentes (nombre y dirección del sitio o de su RSS);
+     el Hub prueba cada fuente antes de guardarla y quedan en «Mis fuentes».
+  3. Como dueña, en mi Kindle la revista, el libro, la Lectura sin internet, la búsqueda y el archivo traen solo mis temas;
+     «Mis temas ›» en el Kindle guarda en mi Lectura.
+  4. Como administrador principal, mi Lectura, mis temas y el correo a Amazon no cambian por el Kindle de familia.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - Lectura por perfil (`apps-script/lectura.js`): el pid de un perfil es «principal» o el id de la pantalla de familia
+    (`kpfPerfil_(d).lectura`; el id ahora es único aunque dos se creen en el mismo milisegundo). Lo de familia vive en
+    `LECTURA_PERFIL_<pid>` = { fav, fuentes }; el principal sigue en `LECTURA_CFG` y `LECTURA_FAVORITOS` sin cambios.
+    Su catálogo: los temas de fábrica (nunca los temas que agregó el principal) y, con fuentes, «Mis fuentes» (`mf-<pid>`).
+    Sin elegir trae los temas de fábrica de familia (`LECTURA_FAV_FAMILIA_DEF_`, 2-dic-2026: Crianza y estoicismo, Vida
+    y bienestar, Ciencia y el tema nuevo «España, nómadas digitales y Nueva Zelanda»); la página los muestra marcados la
+    primera vez (`de_fabrica`) y no guarda nada hasta que ella elige; su primera fuente se suma a esos 4.
+  - Un solo armado por semana con la unión de los marcados de todos los perfiles vivos (`lecturaArmadoTemas_`): un tema
+    compartido se arma una vez; hasta 20 temas, primero los del principal. La edición guarda `perfiles` (quién marcó qué)
+    y el archivo, por edición, los ids, quién marcó qué (en números) y un titular por tema.
+  - Cada Kindle ve su vista (`lecturaVista_`): solo sus temas, numerados 0…n-1, así el Kindle no cambia. Lo que marcó al
+    armarse queda fijo toda la semana (el Kindle guarda sus páginas sin internet); un perfil que no estaba al armarse ve
+    los temas de la edición que marca ahora; una edición de antes de los perfiles es toda del principal (un Kindle de
+    familia no la ve en el archivo). El mapa sin internet sube a la versión 3 y tiene caché por perfil; el EPUB de
+    familia dice «Alma» como autor (sin «Spacio»).
+  - Configuración en el celular (`apps-script/kindlebienvenida.js`, `alma/kindle-bienvenida.html`): el Kindle pide la
+    vista «configurar» con su llave; el Hub dibuja el QR en la imagen (`apps-script/kindleqr.js`: QR de la norma, modo
+    byte, corrección M, versiones 1 a 10; sin librerías en el Kindle) con la dirección de la página y un boleto de 24
+    hexadecimales después de «#» (atado a la huella de esa llave, un solo uso, 30 min; se repite mientras no se usa). La
+    página lo cambia una vez por una sesión de 2 h (el Hub guarda solo su huella) y con ella solo ve el nombre corto y su
+    Lectura, y solo cambia sus temas y sus fuentes. Revocar el Kindle corta la página. Topes: 40 pedidos por minuto por
+    sesión, 20 fuentes probadas por hora y 30 boletos abiertos por minuto en todo el Hub. La página no carga sa-nav ni
+    pide entrar al Hub (exenta de la roca en `.github/una-roca.js`).
+  - En el Kindle: «configurar» es una vista más del Hub (`Comun.VISTAS_HUB`, el Worker la deja pasar), la abre la primera
+    fila de Ajustes en un Kindle de familia y se abre sola al terminar de emparejar uno de familia.
+- Hecho: `lectura.js`, `kindlebienvenida.js` y `kindleqr.js` (nuevos), `kindleperfil.js`, `kindleacciones.js`,
+  `kindlepantalla.js`, `kindlemenu.js`, `kindlerevista.js`, `Código.js`, el Worker, `tablero_comun.lua`,
+  `tablero_ajustes.lua`, `tablero_emparejar.lua`, `tablero_pantalla.lua`, instaladores rearmados. Pruebas: sección 12 de
+  `.github/lectura.js`, sección 13 de `.github/kindle-pantalla.js` (con jsQR si está: `JSQR=<ruta>`) y la 8 de la
+  simulación.
+- Tinta (Juan, 2-dic-2026): «Agrega algunos temas como los que sugieres. Bastante neutral. Noticias de España, de nómadas
+  digitales y Nueva Zelanda. Pero no pongas noticias con demasiada inclinación a la izquierda. Preferencia a fuentes de
+  derecha o neutrales». Tema nuevo del catálogo `espana-nomadas-nz` (6 piezas; enfoque neutral, hechos separados de la
+  opinión, sin sucesos ni farándula) con 8 fuentes probadas ese día: El Debate, The Objective, Europa Press, The Olive
+  Press, interest.co.nz, The Platform, Nomad Capitalist y Nomadic Matt. Al principal le llega a su catálogo sin marcar
+  (el catálogo suma solo los temas nuevos de fábrica); sus marcados no cambian. Los nombres de tema se cortan a 48 letras
+  (antes 40) para que este quepa entero. Pruebas: sección 12 de `.github/lectura.js`.
+- Niebla (de Juan): ¿«Mis fuentes» como
+  un solo tema o una fuente dentro de un tema del catálogo? (hoy, un tema); el Kindle de familia que cambia sus temas a
+  media semana los ve el sábado siguiente.
+
+## Mi tablero (Juan, 2-dic-2026, #1170 T6)
+- Tinta: «Nosotros hacemos hosting del tablero. Ella solo actualiza las partes relevantes. Si quiere crear un tablero hay
+  que guiarla como una asesoría y preguntarle en forma de coaching… Luego que le ponga a su Claude un custom prompt para
+  que su Claude guarde datos en una Google Sheet… Mientras esa sección esté vacía poner un código QR con un link que la
+  lleve a hacer este proceso».
+- Historias de usuario:
+  1. Como dueña de un Kindle de familia, con Mi tablero vacío veo «Arma tu tablero con Alma», 3 pasos y un QR; lo escaneo
+     y el celular abre directo la asesoría.
+  2. Como dueña, Alma me pregunta una cosa a la vez qué quiero ver cada día y cómo se mide; al final me propone de 3 a 6
+     bloques y veo cómo se verían en mi Kindle; confirmo o le pido cambios.
+  3. Como dueña, escribo mi correo de Google y recibo el enlace a mi hoja y un texto con «Copiar» para las instrucciones de
+     mi Claude, con 3 pasos (conectar Google Drive, pegar, probar).
+  4. Como dueña, lo que le cuento a mi Claude (él deja una nota en mi carpeta «Mi tablero · anotaciones») aparece en la
+     pestaña «Datos» y en Mi tablero en unos 10 minutos; antes de la primera anotación veo mis bloques vacíos y «Tu Claude
+     todavía no anotó nada».
+  5. Como administrador principal, el Kindle de familia nunca ve nada de Spacio y una sesión de la página no toca el
+     tablero de otro Kindle.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - Una sola función da los datos: `kmtDatos_(pf)` (`apps-script/kindlemitablero.js`). El id del tablero sale del perfil
+    (`kpfPerfil_(d).tablero` = id de la pantalla de familia); lo guardado va en `KINDLE_MI_TABLERO_<id>` = { hoja, correo,
+    bloques, creado, cambiado } (propiedades del script). El Kindle dibuja con los bloques guardados en el Hub, no con la
+    pestaña «Bloques» (protegida, para que su Claude la lea): el Hub solo abre la hoja cuyo id guardó y solo lee «Datos».
+  - Tipos cerrados: número (último valor y su unidad), progreso (último valor contra su meta, con barra y %), racha (días
+    seguidos con «sí» hasta hoy o hasta ayer si hoy no hay, y los últimos 7 días), lista (los últimos 3) y texto (el
+    último). Títulos de hasta 22 letras (caben enteros en la tarjeta), ids sin acentos derivados del título.
+  - Lectura de la hoja: las últimas 400 filas, caché de 10 min por Kindle; si Google falla, lo último bueno (6 h) con «No
+    pude leer tu hoja ahora: muestro lo último» y se reintenta a los 2 min. Fechas de Sheets (en la zona de la hoja) o en
+    texto (AAAA-MM-DD o D/M/AAAA); se ignoran filas sin fecha, de días futuros o de bloques que no son suyos.
+  - Kindle: la vista «spacio» de un perfil de familia (`kpMenuVista_` → `kmtVista_` → `kmtDibujo_`), horizontal (de pie
+    la gira `kpDibujar_` como las demás pantallas del menú). Sin toques propios: se actualiza tocando «Mi tablero» en el
+    menú. Vacío: el QR (`kbQr_`, el mismo de «configurar») con el boleto de la Configuración en el celular y `&p=tablero`;
+    una llave que no aprobó el principal de hoy no recibe QR.
+  - Asesoría: acciones `tablero`, `asesoria` y `tablero_crear` de `kindleBienvenidaApi_` con la sesión de la página. El
+    saludo es fijo (sin modelo). Cada respuesta va a `claude_` (modelo barato: `KINDLE_TABLERO_MODELO` o el escalón 0 de
+    Creator) con el prompt en JSON (`KMT_PROMPT_`) y la conversación; la respuesta se valida (`kmtRespuesta_`): JSON
+    inválido → «me perdí, ¿me lo repites?»; menos de 3 bloques válidos → sin propuesta. La conversación vive en la caché
+    de la sesión (2 h). Topes: 8 mensajes suyos (el 8.º ya pide proponer; después solo «Propón mi tablero»), 14 llamadas
+    por sesión, 150 por día en todo el Hub; 4 armados por sesión y 5 hojas nuevas por día. La página no manda bloques:
+    confirmar usa la propuesta guardada en la sesión.
+  - La hoja: «Mi tablero · <nombre>» de la cuenta del Hub con «Datos» (fecha, bloque, valor, nota) y «Bloques» (id,
+    título, tipo, unidad, meta, orden, cómo se mide; protegida). Se comparte con edición al correo que ella escribe
+    (validado; se guarda en propiedades; la página y el Kindle nunca lo muestran entero). Rehacer usa la misma hoja, no
+    borra «Datos» y, si cambia el correo, comparte con el nuevo y quita el anterior.
+  - Las notas (2-dic-2026; hecho verificado: el conector de Google Drive de Claude solo crea archivos, con title,
+    textContent, contentMimeType y parentId, y los lee; no edita una hoja ni le agrega filas). Al crear el tablero el Hub
+    crea también la carpeta «Mi tablero · anotaciones» con «pasadas» y «revisar» adentro, compartida con edición a su
+    correo (rehacer usa la misma y cambia el correo); sus ids van en `KINDLE_MI_TABLERO_<id>` (carpeta, pasadas, revisar).
+    Su Claude crea una nota de texto por dato: título «AAAA-MM-DD · id-del-bloque», contenido «valor | nota».
+    `kmtNotasRecoger_` las pasa a «Datos»: al leer el tablero (antes de leer la hoja) y cada 10 minutos desde procesarCola
+    (`kmtNotasSiToca_`, en lo de fondo; hasta 10 tableros por vez). Solo las de arriba de SU carpeta (id guardado; nunca
+    otra ni sus subcarpetas), solo texto plano (hasta 2 KB) o Docs (exportado como texto con la API de Drive y el permiso
+    que el Hub ya tiene: sin DocumentApp, que pediría autorizar de nuevo), hasta 25 por pasada. Se validan
+    (`kmtNotaValidar_`: fecha real, de hasta un año atrás y no después de mañana; un bloque suyo; valor de hasta 80 letras
+    y número en número y progreso; sin correos ni teléfonos; nunca una fórmula), una fila por nota en orden de fecha y de
+    creación (la más nueva del día gana), y la nota se mueve a «pasadas»; las inválidas a «revisar» (no cuentan). Nunca se
+    borra una nota; las ya pasadas se recuerdan (últimas 300, `KINDLE_MI_TABLERO_NOTAS_<id>`) por si Drive no deja moverla,
+    y un candado de caché por tablero evita dos pasadas a la vez.
+  - Prompt para su Claude (`kmtPromptClaude_`): el id de SU carpeta, cómo crear cada nota (parentId, title, textContent,
+    text/plain con disableConversionToGoogleType), cada bloque como «[id] Título · tipo: cómo se mide. Valor: …», las reglas
+    (una nota por dato, solo crear y nunca borrar, cambiar ni mover archivos, la fecha del dato, preguntar si duda, decir
+    qué anotó, sin datos de otras personas, avisar que conecte Google Drive si no puede) y al final el enlace de su hoja
+    solo para mirar (el total de un progreso). Nunca pide editar la hoja. Nada de Spacio ni del principal.
+- Hecho: `apps-script/kindlemitablero.js` (nuevo), `kindlebienvenida.js` (acciones y `kbQr_`), `kindleperfil.js`
+  (`tablero`), `kindlepantalla.js`, `kindlemenu.js`, `Código.js` (registro de IA y `kmtNotasSiToca_` en procesarCola), `alma/kindle-bienvenida.html` (paso 4).
+  Pruebas: sección 14 de `.github/kindle-pantalla.js` (con Sheets y modelo de mentira).
+- Niebla (de Juan): el diseño de las tarjetas en el Kindle y de la vista previa (uno solo, en el lenguaje del tablero; sin
+  A/B/C todavía); el icono de «Mi tablero» sigue siendo el del edificio; si Drive deja que la cuenta del Hub mueva a
+  «pasadas» una nota que creó la cuenta de ella (si no, la nota se queda arriba pero ya no cuenta dos veces); la hoja
+  sigue compartida con edición (podría bastar con ver, ahora que su Claude no escribe ahí);
+  el día de «hoy» de la racha usa la zona del Hub (no la de ella); los textos de lista y texto se ven tal cual los escribe
+  su Claude (limpios de enlaces, correos y teléfonos).
+
+## Libros desde Drive (Juan, 2-dic-2026, #1170 T7)
+- Tinta: «Libros de su elección» y «onboarding intuitivo y fácil… desde el celular».
+- Historias de usuario:
+  1. Como dueña de un Kindle de familia, en el paso «Tus libros» de la configuración en el celular escribo mi correo de
+     Google (o uso el que ya di en Mi tablero) y recibo mi carpeta «Mis libros» en Google Drive.
+  2. Como dueña, abro mi carpeta en el celular, subo un EPUB, PDF o MOBI sin DRM (hasta 60 MB) y llega solo a mi Kindle,
+     a Libros, con wifi y en unos minutos; la página me muestra lo que ya está en la carpeta (nombre y tamaño).
+  3. Como dueña, mientras llegan veo «Bajando 2 de 5» en Libros, y nada se traba.
+  4. Como dueña, si borro un libro de mi carpeta, en mi Kindle se queda; uno que ya llegó no vuelve a bajarse.
+  5. Como administrador principal, mi Kindle no cambia y ningún Kindle puede pedir un libro que no esté en SU carpeta.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - Hub (`apps-script/kindlemislibros.js`, nombres con kml): `KINDLE_MIS_LIBROS_<id de la pantalla>` = { carpeta, correo,
+    creado, cambiado }. La carpeta «Mis libros · <nombre>» es de la cuenta del Hub, compartida con edición a su correo
+    (validado con `kmtCorreo_`, en propiedades; la página solo lo ve con máscara). Cambiar de correo comparte con el nuevo
+    y quita el anterior. Topes: 5 carpetas nuevas por día en todo el Hub y 4 intentos por sesión de la página.
+  - La lista (`kmlLista_`, la única que lee la carpeta): solo la carpeta guardada (getFiles no entra a subcarpetas; nunca
+    busca), solo .epub, .pdf o .mobi con un MIME suyo (octet-stream pasa para EPUB y MOBI), de 1 byte a 60 MB, hasta 200,
+    con el nombre limpio («../a:b.epub» → «a b.epub») y sin repetir («Nombre (2).epub»). Caché de 2 min por Kindle.
+  - Un libro (`kmlParte_`): solo un id que esté en la lista de ESA llave (si no está, se lee la carpeta otra vez una vez);
+    el Hub lo baja de Drive (API v3, `alt=media` con Range, con su propio permiso) en partes de 2 MB; la primera se revisa
+    por dentro (EPUB = zip, PDF = %PDF, MOBI = BOOKMOBI; si no, 415). Tope de 1 GB por Kindle por día.
+  - Perfil: `mis_libros` en `KPF_REGLAS_` (solo familia). Ops del Kindle `libros_mios` y `libro_parte` (con `libro` y
+    `desde`); acciones de la página `libros` y `libros_crear`.
+  - Worker: `GET /libros/mios` (solo id, nombre limpio y tamaño; hasta 200) y `GET /libros/mio/<id>` con X-Libro-Desde →
+    200 con X-Libro-Desde y X-Libro-Total (la parte tiene que ser la pedida, de hasta 2 MB y dentro del libro). La llave
+    solo en X-Kindle-Llave; nunca una dirección (decisión 002).
+  - Kindle (`tablero_mislibros.lua`): solo si el menú del perfil no trae «marca» (familia). Pregunta la lista al abrir el
+    tablero o Libros y cada 30 min (tras una falla, 10 min); baja cada libro nuevo por partes a
+    documents/Mis libros/.<id>.bajando y sigue donde quedó; al completarse lo revisa por dentro y le pone su nombre. Una
+    cosa a la vez por el proceso hijo de `tablero_red.lua`, solo con wifi y cargando o con 40 % de batería, y cede 8 s ante
+    cualquier toque. 3 fallas seguidas: ese libro espera a la próxima lista; 404, 413 o 415: no se pide más mientras no
+    cambie de tamaño. Lo bajado queda por id en `mis-libros.json` (no se repite aunque se borre del Kindle); nunca borra un
+    libro terminado. Libros dice «Bajando k de n» junto a «KOReader ›» y se arma otra vez cuando llega uno.
+  - Página: el paso 2 «Tus libros» (sin «Muy pronto»): correo o el ya dado, «Crear mi carpeta», los 3 pasos (abrir,
+    subir, llegan solos), «Abrir mi carpeta», la lista con nombre y tamaño, «Ver otra vez» y «Si borras un libro de tu
+    carpeta, en tu Kindle se queda».
+- Pruebas: sección 15 de `.github/kindle-pantalla.js`, Worker (Mis libros) en `.github/kindle-koreader.js` y sección 20 de
+  la simulación. Captura: `capt-perfiles/11` a `13` (scratchpad).
+- Niebla (de Juan): si el Kindle debería bajar también mientras se lee un libro (hoy solo con el tablero o Libros abiertos); el tope de 60 MB
+  y de 1 GB por día; mostrar en la página si un libro ya llegó al Kindle (hoy no: el Hub no sabe qué bajó cada Kindle).
+
+## Paquete único sin KUAL (Juan, 2-dic-2026, #1170)
+- Hechos (kindlemodding.org, 2-dic-2026): con WinterBreak2 («hdnext») KUAL «is now obsolete and does not work»; el jailbreak
+  deja KPM (`/var/local/kmc/bin/kpm`, opciones `-y`, `update`, `install`); `;kpm install koreader` pone KOReader en
+  /mnt/us/koreader y su libro «KOReader» en documents (`kpm launch koreader --asap`); los .sh de documents se abren como
+  libros. WinterBreak2: wb2.zip de github.com/KindleModding/Winterbreak2 (release v1.1.0: solo winterbreak2/dialoger.html)
+  copiado a la raíz y https://penguins184.xyz/wb2 en el Navegador experimental.
+- Cómo funciona:
+  - Instalador único (`kindle/koreader/armar-instalador-unico.js`): sin KOReader, lo pide a KPM (`kpm -y update` y
+    `kpm -y install koreader`, lo que dice queda en instalar-el-tablero-kpm.txt); si no hay KPM o no pudo, no toca nada y
+    dice «Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro». La carpeta `extensions/pantalla-spacio`
+    sigue donde estaba (el Kindle de Juan y la actualización automática no cambian): es solo una carpeta; tablero.sh lo
+    llaman el arranque (upstart), KOReader y la OTA, nunca KUAL. Lo que dice ya no nombra a KUAL.
+  - Paquete (`kindle/koreader/armar-paquete-kindle.js [--salida] [--wb2] [--sin-red]`): «Tablero para Kindle/» con
+    README-PRIMERO.txt (5 pasos), documents/instalar-el-tablero.sh y winterbreak2/ (bajado con curl y revisado: zip de
+    verdad, todo dentro de winterbreak2/, sin «..», hasta 5 MB) y el mismo contenido en tablero-kindle.zip. Por omisión
+    fuera del repo; WinterBreak2 nunca entra al repo (hay un check).
+- Pruebas: sección 5 de `.github/kindle-koreader.js` (con y sin KOReader, KPM de mentira que instala o que falla, sin KUAL,
+  el paquete con un wb2.zip de prueba, uno malicioso y sin red).
+- PROBAR EN EL KINDLE: que kpm corra desde un libro (scriptlet) en el Paperwhite 1 con 5.6.1.1 y que la salida del libro se
+  vea en pantalla; que el arranque (`mntroot rw`) funcione como root desde el libro.
+- Niebla (de Juan): publicar tablero-kindle.zip en hub.spacioam.com/kindle/ (no publicado: falta decidir dónde se enlaza);
+  la guía de WinterBreak2 dice que con un sistema menor a 5.16.4 conviene el WinterBreak original (jailbreaks.json lo
+  pone en rango: plan B WinterBreak, ya anotado en el issue).

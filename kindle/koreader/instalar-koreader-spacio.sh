@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 18 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 19 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -44,8 +44,13 @@ Tablero Spacio (Spacio AM, 29-nov-2026, Ronda 3: KOReader como «sistema» del t
      tablero (tablero.sh). El cargador no cierra nada.
   Y el brillo baja poco a poco mientras nadie toca el tablero (tablero_brillo.lua); la rotación tablero ↔ Arte sigue
   con cargador y sin cargador.
-El sistema del Kindle (KUAL «Pantalla Spacio») queda de respaldo: tablero.sh no pinta mientras KOReader está abierto. Lo instala el libro documents/instalar-koreader-spacio.sh
-(kindle/koreader/armar-instalador-koreader.js). La llave se lee de pantalla.conf; nunca se escribe aquí.
+El sistema del Kindle (tablero.sh de la carpeta extensions/pantalla-spacio, con o sin KUAL: #1170, en un Kindle con
+WinterBreak2 no hay KUAL y la llaman el arranque, KOReader y la actualización) queda de respaldo: no pinta mientras KOReader está abierto. Lo instala el libro documents/instalar-koreader-spacio.sh
+(kindle/koreader/armar-instalador-koreader.js) o, en un Kindle nuevo, el libro único «Instalar el Tablero»
+(kindle/koreader/armar-instalador-unico.js). La llave se lee de pantalla.conf; nunca se escribe aquí.
+#1170 T2 (Juan, 2-dic-2026): sin llave, el tablero no abre: se ve la pantalla para emparejar este Kindle (un código de 6
+dígitos que el administrador principal aprueba en Ajustes → Kindle; tablero_emparejar.lua) y el Kindle guarda su llave
+solo. Lo que dice el propio Kindle («Tablero Spacio», la pantalla de descanso) sale del menú del perfil (Comun.titulo).
 --]]
 
 local Device = require("device")
@@ -65,10 +70,12 @@ local Libros = require("tablero_libros")
 local Enfoque = require("tablero_enfoque")
 local Lectura = require("tablero_lectura")   -- la Lectura de la semana: temas en el tablero y el EPUB (Ronda 7)
 require("tablero_guardada")   -- Ronda 9: la Lectura sin internet (guardada en el Kindle)
+require("tablero_mislibros")  -- #1170 T7: los libros de su carpeta de Drive llegan solos (Kindle de familia)
 local Ajustes = require("tablero_ajustes")
 local Brillo = require("tablero_brillo")
 local Sistema = require("tablero_sistema")
 local Ota = require("tablero_ota")   -- la actualización automática (confirma la versión, reinicia y «Buscar actualización»)
+local Emparejar = require("tablero_emparejar")   -- #1170 T2: sin llave, el código para aprobar este Kindle
 local Screen = Device.screen
 
 local VOLVER_HORAS = 12   -- si un libro quedó abierto más que esto, al cerrarlo ya no vuelve a Libros
@@ -121,7 +128,11 @@ function App:mostrar(Clase)
     self:ponerWidget(Clase:new{ app = self })
 end
 
-function App:abrirTablero() self:mostrar(Pantalla) end
+--- El tablero; sin llave (y con la dirección del Worker), la pantalla para emparejar este Kindle.
+function App:abrirTablero()
+    if Emparejar.hayQue() then return self:mostrar(Emparejar) end
+    self:mostrar(Pantalla)
+end
 function App:abrirLibros() self:mostrar(Libros) end
 function App:abrirEnfoque() self:mostrar(Enfoque) end
 function App:abrirAjustes() self:mostrar(Ajustes) end
@@ -131,6 +142,7 @@ function App:abrirAjustes() self:mostrar(Ajustes) end
 function App:abrirVista(vista)
     if vista == "ajustes" then return self:abrirAjustes() end
     if not Comun.esVistaHub(vista) then return end
+    if Emparejar.hayQue() then return self:mostrar(Emparejar) end
     if self.widget and self.widget.name == "tablero_spacio" and self.widget.irA then return self.widget:irA(vista) end
     self:cerrarActual()
     self:acostar()
@@ -209,8 +221,8 @@ local Tablero = WidgetContainer:extend{
 }
 
 function Tablero:onDispatcherRegisterActions()
-    Dispatcher:registerAction("tablero_spacio_abrir", { category = "none", event = "TableroSpacioAbrir", title = "Tablero Spacio", general = true })
-    Dispatcher:registerAction("tablero_spacio_libros", { category = "none", event = "TableroSpacioLibros", title = "Libros (Tablero Spacio)", general = true })
+    Dispatcher:registerAction("tablero_spacio_abrir", { category = "none", event = "TableroSpacioAbrir", title = Comun.titulo(), general = true })
+    Dispatcher:registerAction("tablero_spacio_libros", { category = "none", event = "TableroSpacioLibros", title = "Libros (" .. Comun.titulo() .. ")", general = true })
     Dispatcher:registerAction("tablero_spacio_volver", { category = "none", event = "TableroSpacioVolver", title = "← Tablero (cierra el libro)", general = true })
 end
 
@@ -266,15 +278,16 @@ function Tablero:onCharging() Sistema.alConectar() end
 function Tablero:onSuspend() Brillo.parar() end
 function Tablero:onResume() if App.widget then Brillo.empezar() end end
 
-local AYUDA = [[Tablero Spacio
-
-· El tablero del Hub, acostado con el logo a la derecha. Mientras el Kindle carga no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
-· Menú de la izquierda: Inicio = el tablero; Libros, Spacio, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
+--- La ayuda, con los nombres del perfil de este Kindle (Comun.titulo y Comun.nombre: el del Hub).
+local function ayuda()
+    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Mientras el Kindle carga no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
+· Menú de la izquierda: Inicio = el tablero; Libros, ]] .. Comun.nombre("spacio") .. [[, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
 · Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.
 · En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.
 · Al cerrar un libro vuelves al tablero. Mientras lees: «← Tablero» primero en el menú, o toca la esquina de arriba a la izquierda.
 · Si conectas la computadora, el tablero se cierra para que el Kindle abra su modo USB; al desconectar vuelve solo.
-· La llave se lee de pantalla.conf (libro «Instalar llave de la pantalla»).]]
+· La llave se lee de pantalla.conf. Un Kindle sin llave muestra un código: apruébalo en la app de Alma, Ajustes → Kindle, y el Kindle guarda su llave solo.]]
+end
 
 function Tablero:addToMainMenu(menu_items)
     local volver = {
@@ -285,8 +298,9 @@ function Tablero:addToMainMenu(menu_items)
     if self.ui and self.ui.document then
         menu_items.tablero_volver_menu = { text = volver.text, callback = volver.callback }
     end
+    local marca = Comun.marca()
     menu_items.tablero_spacio = {
-        text = "Tablero Spacio",
+        text = Comun.titulo(),
         sorting_hint = "tools",
         sub_item_table = {
             { text = "Abrir el tablero", callback = volver.callback },
@@ -300,11 +314,11 @@ function Tablero:addToMainMenu(menu_items)
                     local si = not Comun.autoActivo()
                     App:ponerAuto(si)
                     UIManager:setDirty("all", "full")
-                    UIManager:show(InfoMessage:new{ text = si and "Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla de Spacio." or "Listo: el Kindle vuelve a su sistema; KOReader se abre solo desde KUAL.", timeout = 5 })
+                    UIManager:show(InfoMessage:new{ text = si and ("Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla " .. (marca ~= "" and ("de " .. marca) or "del tablero") .. ".") or "Listo: el Kindle vuelve a su sistema; KOReader se abre desde su libro en la biblioteca (o desde KUAL, si lo tiene).", timeout = 5 })
                 end,
             },
             {
-                text = "Pantalla de descanso de Spacio",
+                text = "Pantalla de descanso " .. (marca ~= "" and ("de " .. marca) or "del tablero"),
                 checked_func = function() return Comun.descansoActivo() end,
                 callback = function() Comun.descansoPoner(not Comun.descansoActivo()) end,
             },
@@ -330,7 +344,7 @@ function Tablero:addToMainMenu(menu_items)
             {
                 text = "Cómo se usa",
                 keep_menu_open = true,
-                callback = function() UIManager:show(InfoMessage:new{ text = AYUDA }) end,
+                callback = function() UIManager:show(InfoMessage:new{ text = ayuda() }) end,
             },
         },
     }
@@ -343,8 +357,10 @@ FIN_TABLERO_KOREADER
 Tablero Spacio · lo común (Spacio AM, 29-nov-2026, Ronda 3).
 La configuración (la llave y el Worker, leídos de pantalla.conf), las carpetas, las zonas del menú, los minutos de la
 rotación, «no dormirse» mientras carga, el giro de la pantalla y la lista de libros.
-La llave de la pantalla NUNCA se escribe aquí: se lee de pantalla.conf (la pegó Juan con el libro «Instalar llave») y
-viaja solo en el encabezado X-Kindle-Llave (tablero_red.lua).
+La llave de la pantalla se lee de pantalla.conf y viaja solo en el encabezado X-Kindle-Llave (tablero_red.lua). Se
+escribe una sola vez, al emparejar este Kindle (#1170 T2: Comun.guardarLlave, desde tablero_emparejar.lua), y solo cambia
+la línea LLAVE=; nunca se muestra ni va a un registro.
+Lo que dice el propio Kindle (los nombres del menú, la marca) sale del menú del perfil que manda el Hub (Comun.ponerMenu).
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -360,7 +376,8 @@ Comun.CONFIGS = {
 Comun.EXT = "/mnt/us/extensions/pantalla-spacio"
 Comun.AUTO = Comun.EXT .. "/config/koreader.auto"
 -- Las pantallas del menú que dibuja el Hub (kindlemenu.js) y el tablero; Libros, Enfoque y Ajustes son del Kindle.
-Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true }
+-- configurar (#1170 T4): el QR de la configuración en el celular de un Kindle de familia (la abre Ajustes; no está en el menú).
+Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true, configurar = true }
 -- Los botones de Música (zonas de la pantalla Música y de Sonando en el Inicio) que el Worker acepta en POST /accion.
 Comun.CONTROLES = { anterior = true, play = true, pausa = true, siguiente = true }
 -- Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser presionable»): cada bloque del Inicio
@@ -418,7 +435,93 @@ function Comun.config()
             end
         end
     end
-    return nil, "Falta la llave de la pantalla: abre antes el libro «Instalar llave de la pantalla»."
+    return nil, "Este Kindle todavía no está aprobado: abre el tablero y aprueba su código en la app de Alma, Ajustes → Kindle."
+end
+
+--- La dirección del Worker (PUENTE) y el archivo donde está, aunque todavía no haya llave (para emparejar, #1170 T2).
+--- nil y el motivo si no hay.
+function Comun.puente()
+    for _, ruta in ipairs(Comun.CONFIGS) do
+        local f = io.open(ruta, "r")
+        if f then
+            local o = Comun.leerConfTexto(f:read("*a"))
+            f:close()
+            if Comun.puenteOk(o.PUENTE) then return o.PUENTE, ruta end
+        end
+    end
+    return nil, "Falta pantalla.conf: abre otra vez el libro «Instalar el Tablero»."
+end
+
+--- #1170 T2 · Emparejar: guarda la llave aprobada en el pantalla.conf donde está PUENTE. Cambia solo la línea LLAVE= (lo
+--- demás queda igual) y lo cambia de un golpe (archivo .nuevo y rename). Devuelve true si quedó.
+function Comun.guardarLlave(llave)
+    if not Comun.llaveOk(llave) then return false end
+    local _, ruta = Comun.puente()
+    if not ruta then return false end
+    local f = io.open(ruta, "r")
+    local texto = f and f:read("*a") or ""
+    if f then f:close() end
+    local l = {}
+    for linea in (texto:gsub("\r", "") .. "\n"):gmatch("([^\n]*)\n") do
+        if not linea:match("^LLAVE=") then l[#l + 1] = linea end
+    end
+    while #l > 0 and l[#l] == "" do l[#l] = nil end
+    l[#l + 1] = "LLAVE=" .. llave
+    if not Comun.guardarArchivo(ruta, table.concat(l, "\n") .. "\n") then return false end
+    local c = Comun.config()
+    return c ~= nil and c.llave == llave
+end
+
+-- ── Lo que dice el propio Kindle según el perfil (#1170 T2) ──
+-- El Hub manda el menú del perfil (X-Tablero-Menu, y al aprobar el código): «inicio:Inicio;…;spacio:Mi%20tablero;…» y,
+-- si ese Kindle ve Spacio, «marca:Spacio». Se guarda en menu.txt (la caché del complemento) para usarlo sin red.
+local etiquetas = nil   -- id → texto; false = no hay menú del Hub (las de Comun.NOMBRES y la marca Spacio)
+local function desdeHex(t) return (t:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)) end
+--- El texto del menú → { id = etiqueta } (solo ids conocidos y «marca»; textos de 1 a 40 letras sin controles), o nil.
+function Comun.leerMenu(texto)
+    local o, n = {}, 0
+    for id, et in tostring(texto or ""):gmatch("([a-z]+):([%w%%%._%-]+)") do
+        if Comun.NOMBRES[id] or id == "marca" then
+            local t = desdeHex(et)
+            if #t >= 1 and #t <= 40 and not t:find("[%c<>]") then o[id] = t; n = n + 1 end
+        end
+    end
+    return n > 0 and o or nil
+end
+--- Guarda el menú del perfil que mandó el Hub (si cambió). Devuelve true si se entendió.
+function Comun.ponerMenu(texto)
+    local o = Comun.leerMenu(texto)
+    if not o then return false end
+    etiquetas = o
+    pcall(function()
+        local ruta = Comun.ruta("menu.txt")
+        if Comun.leerArchivo(ruta) ~= texto then Comun.guardarArchivo(ruta, texto) end
+    end)
+    return true
+end
+local function lasEtiquetas()
+    if etiquetas == nil then
+        local ok, o = pcall(function() return Comun.leerMenu(Comun.leerArchivo(Comun.ruta("menu.txt"))) end)
+        etiquetas = (ok and o) or false
+    end
+    return etiquetas or nil
+end
+--- Olvida el menú guardado (las pruebas; y al cambiar de llave).
+function Comun.olvidarMenu()
+    etiquetas = false
+    pcall(function() os.remove(Comun.ruta("menu.txt")) end)
+end
+--- La marca que dice el propio Kindle: «Spacio» en el del principal (y si el Hub todavía no mandó el menú); nada en uno
+--- de familia.
+function Comun.marca()
+    local e = lasEtiquetas()
+    if not e then return "Spacio" end
+    return e.marca or ""
+end
+--- «Tablero Spacio» o, en un Kindle de familia, «Tablero».
+function Comun.titulo()
+    local m = Comun.marca()
+    return m ~= "" and ("Tablero " .. m) or "Tablero"
 end
 
 --- Las zonas «id:x,y,w,h;…» (ktZonasMenu_ del Hub) → lista { id, x, y, w, h }. Lo mal formado se ignora.
@@ -518,8 +621,10 @@ function Comun.masUsadas()
     return l
 end
 
+--- El nombre de una opción del menú: el del perfil (el Hub) o, sin él, el de siempre.
 function Comun.nombre(id)
-    return Comun.NOMBRES[id] or (tostring(id or ""):gsub("^%l", string.upper))
+    local e = lasEtiquetas()
+    return (e and e[id]) or Comun.NOMBRES[id] or (tostring(id or ""):gsub("^%l", string.upper))
 end
 
 --- Minutos de 1 a 120; si no, el de siempre.
@@ -837,17 +942,22 @@ local CABECERAS = {
     ["x-lectura-version"] = "lectura",       -- la Lectura de la semana (tablero_lectura.lua)
     ["x-lectura-fecha"] = "lectura_fecha",
     ["x-lectura-fotos"] = "fotos",           -- Ronda 8 · Revista: los huecos de las fotos
+    ["x-tablero-menu"] = "menu",             -- #1170 T2: las etiquetas del menú según el perfil (Comun.ponerMenu)
+    ["x-libro-desde"] = "libro_desde",       -- #1170 T7 · Mis libros: desde qué byte es la parte que llegó
+    ["x-libro-total"] = "libro_total",       -- y cuánto mide el libro entero (tablero_mislibros.lua)
     ["content-type"] = "tipo",
 }
 Red.CABECERAS = CABECERAS
 local ESPERA_MAX = 150   -- segundos: el Hub tarda en dibujar (el Worker corta a los 110 s)
 
-local function limpio(v, max)
-    return (tostring(v or ""):gsub("[^%w%.,:;%-_/ ]", ""):sub(1, max or 400))
+local function limpio(v, max, fuera)
+    return (tostring(v or ""):gsub(fuera or "[^%w%.,:;%-_/ ]", ""):sub(1, max or 400))
 end
 -- Las zonas son largas (Inicio C, Ronda 8: el menú y los bloques; Casa con sus dispositivos): hasta 80 zonas como el
 -- Worker (ZONAS_OK); cortarlas en 400 dejaba botones sin zona.
-local LARGO = { zonas = 2400 }
+local LARGO = { zonas = 2400, menu = 1600 }
+-- El menú del perfil (#1170 T2) trae sus etiquetas en %XX («Mi%20tablero»): ahí sí pasa el «%».
+local FUERA = { menu = "[^%w%%:;%._%-]" }
 Red.limpio = limpio
 
 --- El texto de error que mandó el Worker (texto plano corto), limpio: una línea, sin caracteres de control, hasta 160.
@@ -865,7 +975,7 @@ function Red.metaTexto(codigo, cabeceras)
     if type(cabeceras) == "table" then
         for k, v in pairs(cabeceras) do
             local n = CABECERAS[string.lower(tostring(k))]
-            if n then l[#l + 1] = n .. "=" .. limpio(v, LARGO[n]) end
+            if n then l[#l + 1] = n .. "=" .. limpio(v, LARGO[n], FUERA[n]) end
         end
     end
     return table.concat(l, "\n") .. "\n"
@@ -940,7 +1050,7 @@ local function terminar(o)
     if o.alListo then o.alListo(bien, meta) end
 end
 
---- o = { url, cabeceras (tabla), destino (ruta), tipo = "png"|"json"|"imagen"|"epub"|"lote", valido (opcional: function(ruta) → sí/no),
+--- o = { url, cabeceras (tabla), destino (ruta), tipo = "png"|"json"|"imagen"|"epub"|"lote"|"libro", valido (opcional: function(ruta) → sí/no),
 ---       cuerpo (opcional: POST), enHijo (opcional: function(parte), corre en el proceso hijo con lo bajado), alListo = function(ok, meta) }.
 --- Devuelve false si ya hay otra bajada en curso.
 function Red.bajar(o)
@@ -1046,6 +1156,8 @@ el tablero otra vez). La una cosa de Enfoque vive solo en el Kindle: se pinta en
 Ronda 9 · Lectura sin internet (Juan, 30-nov-2026: «que esté todo precargado»): en la vista Lectura, una página guardada
 en el Kindle se ve al instante desde el disco (Pantalla:verGuardada) y no se pide nada; el índice se revisa detrás. La
 Lectura se guarda sola en segundo plano (tablero_guardada.lua) y el índice dice cómo va en letra chica.
+#1170 T2: cada pantalla trae el menú del perfil (X-Tablero-Menu) y queda guardado (Comun.ponerMenu): «Abriendo …» y el menú
+que dibuja el Kindle (Libros, Enfoque, Ajustes) dicen lo mismo que el Hub («Mi tablero» en un Kindle de familia).
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -1066,6 +1178,7 @@ local Red = require("tablero_red")
 local Lectura = require("tablero_lectura")   -- Ronda 7: los temas de la Lectura y su EPUB
 local Estado = require("tablero_estado")     -- Ronda 8: batería y wifi en el Inicio
 local Guardada = require("tablero_guardada") -- Ronda 9: la Lectura sin internet (guardada en el Kindle)
+local MisLibros = require("tablero_mislibros") -- #1170 T7: los libros de su carpeta de Drive (Kindle de familia)
 local Screen = Device.screen
 
 local Pantalla = InputContainer:extend{
@@ -1438,6 +1551,7 @@ function Pantalla:empezar()
     self:bajarVista()
     self:revisarEstado()   -- batería y wifi: cada minuto, si cambió
     Guardada.quizas(self)  -- Ronda 9: guardar la Lectura en segundo plano (si falta algo)
+    MisLibros.quizas(self) -- #1170 T7: los libros nuevos de su carpeta de Drive (solo un Kindle de familia)
 end
 
 function Pantalla:programar(minutos)
@@ -1456,6 +1570,7 @@ function Pantalla:siguiente()
     end
     Lectura.quizas(self)   -- cada 6 h: ¿hay una Lectura nueva? (se baja cuando la red está libre)
     Guardada.quizas(self)  -- Ronda 9: ¿el mapa está viejo o falta guardar algo?
+    MisLibros.quizas(self) -- #1170 T7: ¿libros nuevos en su carpeta de Drive?
 end
 
 --- Compatibilidad: «bajar el tablero» es bajar la vista tablero.
@@ -1502,6 +1617,7 @@ function Pantalla:bajarVista(vista, como)
                 -- La misma imagen que ya se ve (la guardada): no se vuelve a pintar; solo cambian las zonas y el boleto.
                 local igual = antes ~= nil and self.mostrando == vista and not self.marcas and self.imagen ~= nil and self.girada == girada and Comun.leerArchivo(destino) == antes
                 self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time())
+                if meta.menu and meta.menu ~= "" then Comun.ponerMenu(meta.menu) end   -- #1170 T2: lo que dice el Kindle según su perfil
                 self.zonas_ancho = alto
                 guardarMetaVista(vista, meta.zonas, meta.firmas, meta.boleto, nil, meta.fotos)
                 if vista == "tablero" and meta.zonas and meta.zonas ~= "" then Comun.guardarArchivo(Comun.ruta("zonas.txt"), meta.zonas) end
@@ -1752,7 +1868,7 @@ function Pantalla:irA(vista)
         if not t or os.time() - t >= AL_DIA_SEG then self:notar("Actualizando…", "cargando") elseif self.nota then self:notar(nil) end
     else
         self:marcarMenu(desde, vista)
-        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or Comun.nombre(vista)) .. "…", "cargando")
+        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or vista == "configurar" and "el código" or Comun.nombre(vista)) .. "…", "cargando")
     end
     self:bajarVista()
 end
@@ -2737,6 +2853,9 @@ Worker van solo título, autor e ISBN (POST /libros/portadas) y la imagen la sir
 Queda en disco y se usa en vez del respaldo; la portada propia buena se queda. En el ⋮: «Usar la portada oficial» y
 «Buscar portada otra vez»; al mantener el dedo: «Buscar portadas de toda la biblioteca». El orden: lo que Juan eligió;
 si no, la propia buena, la oficial y, si no hay ninguna, la de respaldo.
+#1170 T7 · Mis libros (Juan, 2-dic-2026): en un Kindle de familia los libros que su dueña sube a su carpeta de Drive llegan
+solos a documents/Mis libros (tablero_mislibros.lua) y aquí se ven como todos los demás; arriba, «Bajando 2 de 5» mientras
+llegan, y la biblioteca se arma otra vez cuando llega uno.
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -2758,6 +2877,7 @@ local Biblio = require("tablero_biblio")
 local Comun = require("tablero_comun")
 local D = require("tablero_dibujo")
 local Red = require("tablero_red")
+local MisLibros = require("tablero_mislibros")   -- #1170 T7: los libros de su carpeta de Drive (Kindle de familia)
 local Screen = Device.screen
 
 -- Los grises (16 en el Paperwhite): fondo casi negro como el prototipo, texto blanco.
@@ -2797,6 +2917,14 @@ function Libros:init()
     -- Las portadas oficiales que falten, después de la clasificación (una bajada a la vez).
     self.oficial_inicio = function() if self.vivo then self:portadasOficiales{} end end
     UIManager:scheduleIn(2, self.oficial_inicio)
+    MisLibros.quizas(self)   -- #1170 T7: en un Kindle de familia, los libros nuevos de su carpeta de Drive llegan solos
+end
+
+--- #1170 T7 · Mis libros (tablero_mislibros.lua): llegó un libro (se vuelve a leer la biblioteca) o cambió «Bajando k de n».
+function Libros:alMisLibros(que)
+    if not self.vivo then return end
+    if que == "libro" then self.b = Biblio.cargar() end
+    if self.vista == "inicio" or que == "libro" then self:rearmar() end
 end
 
 -- ── Medidas (en proporción a la pantalla) ──
@@ -3262,6 +3390,12 @@ function Libros:armarColeccion(hh)
     local ks = k:getSize()
     self:poner(k, L.X1 - ks.w, math.floor(L.m * 0.5))
     self:boton(L.X1 - ks.w - L.m, 0, ks.w + 2 * L.m, ks.h + L.m, function() self.app:salir() end)
+    -- #1170 T7: «Bajando 2 de 5» a la izquierda de «KOReader ›» mientras llegan libros de su carpeta de Drive
+    local baj = MisLibros.texto()
+    if baj then
+        local bt = self:texto(baj, self.f.nav, SUAVE)
+        self:poner(bt, L.X1 - ks.w - 2 * L.m - bt:getSize().w, math.floor(L.m * 0.5))
+    end
     -- Izquierda: COLECCIÓN
     local lw = math.floor((L.X1 - L.X0) * 0.36)
     local lx = L.X0
@@ -3912,6 +4046,7 @@ function Libros:botonEn(pos)
 end
 
 function Libros:onToque(_, ges)
+    self.toque_t = os.time()   -- Mis libros cede mientras alguien usa la pantalla
     local b = self:botonEn(ges and ges.pos)
     if b and b.accion then b.accion() end
     return true
@@ -5319,6 +5454,9 @@ los pinceles y el menú de Libros (fondo oscuro, Ajustes marcado). Una fila por 
   computadora, pasar al modo USB: Sí / No (el elegido, lleno).
 · Buscar actualización (versión N) · Explorador de archivos de KOReader (para casos raros).
 Abajo, la versión. Cada botón se toca con 90 px o más de ancho (Libros A: L.toque).
+#1170 T2: «Spacio» sale de la marca del perfil (Comun.marca: en un Kindle de familia no se dice).
+#1170 T4: en un Kindle de familia (sin marca), la primera fila es «Configurar desde el celular»: abre la vista
+«configurar» del Hub (un QR que lleva al celular a elegir sus temas, sus fuentes y sus libros).
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -5340,12 +5478,14 @@ local Ajustes = Libros:extend{
 --- Las filas, en orden. tipo «si_no»: valor() y poner(si); tipo «boton»: boton (texto) y accion().
 function Ajustes:filas()
     local app = self.app
-    return {
+    local marca = Comun.marca()
+    local de = marca ~= "" and (" de " .. marca) or ""
+    local filas = {
         { titulo = "Ir al Kindle", sub = "Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender.",
           boton = "Ir al Kindle", lleno = true, accion = function() self:preguntarKindle() end },
         { titulo = "Abrir KOReader al prender y al cargar", sub = "Si dices No, el Kindle se queda con su pantalla de siempre.",
           valor = function() return Comun.autoActivo() end, poner = function(si) app:ponerAuto(si) end },
-        { titulo = "Pantalla de descanso de Spacio", sub = "Al dormirse, la hora y la fecha de Spacio.",
+        { titulo = "Pantalla de descanso" .. (de ~= "" and de or " del tablero"), sub = "Al dormirse, la hora y la fecha" .. de .. ".",
           valor = function() return Comun.descansoActivo() end, poner = function(si) Comun.descansoPoner(si) end },
         { titulo = "Bajar el brillo poco a poco", sub = "A los 10 min sin tocar baja un poco cada 5 min. Un toque lo devuelve.",
           valor = function() return require("tablero_brillo").encendido() end, poner = function(si) require("tablero_brillo").poner(si) end },
@@ -5356,6 +5496,11 @@ function Ajustes:filas()
         { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
           boton = "Abrir", accion = function() app:explorador() end },
     }
+    if marca == "" then   -- #1170 T4: un Kindle de familia se configura desde el celular
+        table.insert(filas, 1, { titulo = "Configurar desde el celular", sub = "Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros.",
+            boton = "Ver el código", lleno = true, accion = function() app:abrirVista("configurar") end })
+    end
+    return filas
 end
 
 function Ajustes:init()
@@ -5408,7 +5553,7 @@ function Ajustes:armar()
             self:botonTexto(x1 - w, ty, w, bh, f.boton, f.lleno, f.accion)
         end
     end
-    self:poner(self:texto("Tablero Spacio · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
+    self:poner(self:texto(Comun.titulo() .. " · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
     self:armarMenu()
 end
 
@@ -6608,7 +6753,7 @@ function Ota.alIniciar()
     if iniciado then return end
     iniciado = true
     local r = Ota.rutas()
-    if not existe(r.ext .. "/bin/tablero.sh") then return end   -- sin la extensión de KUAL no hay actualización automática
+    if not existe(r.ext .. "/bin/tablero.sh") then return end   -- sin la carpeta del tablero (con o sin KUAL) no hay actualización automática
     local cargada = Ota.versionInstalada(r)   -- la que corre en este KOReader (la del disco puede cambiar al instalar)
     local ok, v = pcall(Ota.confirmar, r)
     local UIManager = require("ui/uimanager")
@@ -6659,7 +6804,7 @@ function Ota.buscar(r)
     local InfoMessage = require("ui/widget/infomessage")
     if buscando then return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 }) end
     if not existe(r.ext .. "/bin/tablero.sh") then
-        return UIManager:show(InfoMessage:new{ text = "Falta la extensión Pantalla Spacio de KUAL: sin ella no hay actualización automática.", timeout = 5 })
+        return UIManager:show(InfoMessage:new{ text = "Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática.", timeout = 5 })
     end
     buscando = true
     os.remove(r.resultado)
@@ -6702,7 +6847,570 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 18, huella = "b53aabc7b40c1c1cb5ff243283f8d4e06f061fd53171fde323a26b2b40532324" }
+return { version = 19, huella = "e2d8082c6ed7fdbff313c778aa0a7d63ef8be394db2e3686efb021ada684a6da" }
+FIN_TABLERO_KOREADER
+    cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
+--[[
+Tablero · emparejar este Kindle (Spacio AM, Juan 2-dic-2026, #1170 T2: «onboarding intuitivo y fácil… desde el celular»).
+Sin llave en pantalla.conf, el tablero no abre: muestra un código de 6 dígitos grande y «Aprueba este Kindle en Ajustes →
+Kindle del Hub». Nadie copia llaves a mano:
+1. El Kindle inventa su PARTE: 16 bytes de /dev/urandom en hexadecimal (si no puede leerlo, no pide nada: nunca un azar
+   débil).
+2. POST {PUENTE}emparejar con {"parte": …} y SIN llave → { codigo, sal, vence, cada }. Su llave es kdl_ + parte + sal y
+   vive solo en la memoria mientras espera (self.pendiente); el Hub guarda solo su huella (apps-script/kindleemparejar.js).
+   La respuesta (con la sal) se borra del disco apenas se lee.
+3. Cada «cada» segundos pregunta GET {PUENTE}emparejar/estado con esa llave SOLO en X-Kindle-Llave (nunca en la URL ni
+   en un registro): «esperando», «vencido» (pide otro código solo) o «listo» (con el menú de su perfil).
+4. «listo»: guarda la llave en pantalla.conf (Comun.guardarLlave: solo la línea LLAVE=), el menú del perfil
+   (Comun.ponerMenu: lo que dice el propio Kindle, p. ej. «Mi tablero») y abre el tablero; en un Kindle de familia (sin
+   marca), el QR de la configuración en el celular (vista «configurar», #1170 T4).
+Topes: CODIGOS_MAX códigos seguidos sin aprobar y se queda quieto hasta un toque (no gasta al Hub si nadie mira); si la
+pantalla se cierra, deja de preguntar. Sin red lo dice y vuelve a probar a los SIN_RED_SEG.
+Mantener el dedo: Libros o Salir a KOReader.
+--]]
+
+local Blitbuffer = require("ffi/blitbuffer")
+local ButtonDialog = require("ui/widget/buttondialog")
+local Device = require("device")
+local Font = require("ui/font")
+local Geom = require("ui/geometry")
+local GestureRange = require("ui/gesturerange")
+local InputContainer = require("ui/widget/container/inputcontainer")
+local TextBoxWidget = require("ui/widget/textboxwidget")
+local TextWidget = require("ui/widget/textwidget")
+local UIManager = require("ui/uimanager")
+local Comun = require("tablero_comun")
+local Red = require("tablero_red")
+local Screen = Device.screen
+
+local Emparejar = InputContainer:extend{
+    name = "tablero_emparejar",
+    covers_fullscreen = true,
+    app = nil,
+}
+
+local CODIGOS_MAX = 3      -- códigos seguidos sin aprobar (30 min); después espera un toque
+local SIN_RED_SEG = 30     -- sin internet: vuelve a probar a los tantos segundos
+local CADA_MIN = 3         -- nunca pregunta más seguido que esto (segundos)
+local OCUPADA_SEG = 2      -- si la red está en otra cosa, vuelve a mirar a los tantos segundos
+
+--- 16 bytes de /dev/urandom en hexadecimal (la parte del Kindle), o nil si no se pudo.
+function Emparejar.azar()
+    local f = io.open("/dev/urandom", "rb")
+    if not f then return nil end
+    local b = f:read(16)
+    f:close()
+    if type(b) ~= "string" or #b ~= 16 then return nil end
+    return (b:gsub(".", function(c) return string.format("%02x", c:byte()) end))
+end
+
+--- ¿Hace falta emparejar? Sí, si no hay llave pero sí la dirección del Worker (la dejó el instalador).
+function Emparejar.hayQue()
+    return Comun.config() == nil and Comun.puente() ~= nil
+end
+
+--- «482913» → «482 913».
+function Emparejar.verCodigo(c) return tostring(c or ""):sub(1, 3) .. " " .. tostring(c or ""):sub(4, 6) end
+
+function Emparejar:init()
+    self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+    self.ges_events = {
+        Toque = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } },
+        Mantener = { GestureRange:new{ ges = "hold", range = function() return self.dimen end } },
+    }
+    self.vivo = true
+    self.codigos = 0
+    self.estado = "pidiendo"
+    self.tarea = function() self:siguiente() end
+end
+
+function Emparejar:onShow() self:pedirCodigo() end
+
+--- Lo que se ve: { titulo, codigo, texto, abajo }.
+function Emparejar:textos()
+    local e = self.estado
+    if e == "codigo" then
+        return { titulo = "Aprueba este Kindle", codigo = Emparejar.verCodigo(self.codigo),
+            texto = "En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar.",
+            abajo = "El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader." }
+    elseif e == "listo" then
+        return { titulo = "Listo", texto = Comun.marca() == "" and "Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…" or "Este Kindle ya está aprobado. Abriendo el tablero…" }
+    elseif e == "pausa" then
+        return { titulo = "Aprueba este Kindle", texto = "Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro.", abajo = "Mantén el dedo para salir a KOReader." }
+    elseif e == "sin_red" then
+        return { titulo = "Sin internet", texto = "Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+    elseif e == "error" then
+        return { titulo = "No se pudo", texto = self.error or "Algo falló. Toca la pantalla para probar otra vez.", abajo = "Mantén el dedo para salir a KOReader." }
+    end
+    return { titulo = "Aprueba este Kindle", texto = "Pidiendo un código…" }
+end
+
+function Emparejar:paintTo(bb, x, y)
+    self.dimen.x, self.dimen.y = x, y
+    local W, H = self.dimen.w, self.dimen.h
+    bb:paintRect(x, y, W, H, Blitbuffer.COLOR_WHITE)
+    local t = self:textos()
+    local ancho = math.floor(W * 0.72)
+    local function centrado(w, yy) local s = w:getSize(); w:paintTo(bb, x + math.floor((W - s.w) / 2), y + yy); local h = s.h; w:free(); return h end
+    local yy = math.floor(H * 0.14)
+    yy = yy + centrado(TextWidget:new{ text = t.titulo, face = Font:getFace("tfont", 26) }, yy) + math.floor(H * 0.05)
+    if t.codigo then
+        yy = yy + centrado(TextWidget:new{ text = t.codigo, face = Font:getFace("tfont", 64) }, yy) + math.floor(H * 0.05)
+    end
+    yy = yy + centrado(TextBoxWidget:new{ text = t.texto, face = Font:getFace("cfont", 20), width = ancho, alignment = "center" }, yy)
+    if t.abajo then
+        local w = TextBoxWidget:new{ text = t.abajo, face = Font:getFace("cfont", 14), width = ancho, alignment = "center", fgcolor = Blitbuffer.COLOR_GRAY_7 }
+        local s = w:getSize()
+        w:paintTo(bb, x + math.floor((W - s.w) / 2), y + H - s.h - math.floor(H * 0.06))
+        w:free()
+    end
+end
+
+function Emparejar:mostrar(estado)
+    self.estado = estado
+    UIManager:setDirty(self, "ui")
+end
+
+function Emparejar:programar(seg)
+    UIManager:unschedule(self.tarea)
+    if self.vivo then UIManager:scheduleIn(seg, self.tarea) end
+end
+
+--- Lo que toca ahora: pedir un código o preguntar por el de ahora.
+function Emparejar:siguiente()
+    if not self.vivo then return end
+    if self.pendiente then self:preguntar() else self:pedirCodigo() end
+end
+
+--- Lee y borra la respuesta JSON del Worker; nil si no se entiende.
+local function leerJson(ruta)
+    local t = Comun.leerArchivo(ruta)
+    os.remove(ruta)
+    if not t then return nil end
+    local ok, j = pcall(function() return require("json").decode(t) end)
+    return ok and type(j) == "table" and j or nil
+end
+
+--- Un pedido al Worker (POST si hay cuerpo). Si la red está en otra cosa, vuelve a mirar en un momento.
+function Emparejar:pedir(o)
+    o.destino, o.tipo, o.siempre = Comun.ruta("emparejar.json"), "json", true
+    local n = (self.n or 0) + 1
+    self.n = n
+    local listo = o.alListo
+    o.alListo = function(ok, meta)
+        if not self.vivo or self.n ~= n then os.remove(o.destino); return end
+        listo(ok, meta, leerJson(o.destino))
+    end
+    if not Red.bajar(o) then self:programar(OCUPADA_SEG) end
+end
+
+--- Pide un código nuevo (con una parte nueva). Lo de antes se olvida.
+function Emparejar:pedirCodigo()
+    self.pendiente, self.codigo = nil, nil
+    local puente, motivo = Comun.puente()
+    if not puente then self.error = motivo; return self:mostrar("error") end
+    if self.codigos >= CODIGOS_MAX then return self:mostrar("pausa") end
+    local parte = Emparejar.azar()
+    if not parte then self.error = "Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."; return self:mostrar("error") end
+    self.codigos = self.codigos + 1
+    self:pedir{
+        url = puente .. "emparejar",
+        cabeceras = { ["Content-Type"] = "application/json" },
+        cuerpo = require("json").encode({ parte = parte }),
+        alListo = function(ok, meta, j)
+            local sal = j and tostring(j.sal or "") or ""
+            local cod = j and tostring(j.codigo or "") or ""
+            if ok and j and j.ok and cod:match("^%d%d%d%d%d%d$") and #sal == 32 and sal:match("^[0-9a-f]+$") then
+                self.pendiente = "kdl_" .. parte .. sal
+                self.codigo, self.cada = cod, math.max(CADA_MIN, tonumber(j.cada) or 5)
+                self:mostrar("codigo")
+                return self:programar(self.cada)
+            end
+            self.codigos = self.codigos - 1   -- no llegó un código: no cuenta para el tope
+            return self:fallo(meta, j)
+        end,
+    }
+end
+
+--- ¿Ya lo aprobaron? (con la llave que armó, solo en el encabezado)
+function Emparejar:preguntar()
+    local puente = Comun.puente()
+    if not puente or not self.pendiente then return self:pedirCodigo() end
+    self:pedir{
+        url = puente .. "emparejar/estado",
+        cabeceras = { ["X-Kindle-Llave"] = self.pendiente },
+        alListo = function(ok, meta, j)
+            if not (ok and j and j.ok) then return self:fallo(meta, j) end
+            if j.estado == "listo" then return self:listo(j.menu) end
+            if j.estado == "esperando" then
+                if tostring(j.codigo or "") ~= self.codigo and tostring(j.codigo or ""):match("^%d%d%d%d%d%d$") then self.codigo = tostring(j.codigo); self:mostrar("codigo") end
+                if self.estado ~= "codigo" then self:mostrar("codigo") end
+                return self:programar(self.cada or 5)
+            end
+            return self:pedirCodigo()   -- vencido: otro código, solo
+        end,
+    }
+end
+
+--- Sin red, o el Hub dijo que no: lo dice y vuelve a probar (o espera un toque si el Hub dijo por qué).
+function Emparejar:fallo(meta, j)
+    if not tonumber(meta and meta.codigo) then
+        self:mostrar("sin_red")
+        return self:programar(SIN_RED_SEG)
+    end
+    local t = j and type(j.error) == "string" and j.error or nil
+    self.error = t and (t:gsub("%c", " "):sub(1, 160) .. " Toca la pantalla para probar otra vez.") or nil
+    self:mostrar("error")
+    return self:programar(SIN_RED_SEG)
+end
+
+--- Aprobado: la llave queda en pantalla.conf, el menú del perfil en el Kindle y se abre el tablero.
+function Emparejar:listo(menu)
+    local llave = self.pendiente
+    self.pendiente = nil
+    UIManager:unschedule(self.tarea)
+    if not Comun.guardarLlave(llave) then
+        self.error = "No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla."
+        return self:mostrar("error")
+    end
+    if menu then Comun.ponerMenu(menu) end
+    self:mostrar("listo")
+    UIManager:scheduleIn(1, function()
+        if not (self.vivo and self.app) then return end
+        if Comun.marca() == "" then self.app:abrirVista("configurar") else self.app:abrirTablero() end   -- #1170 T4: familia, al celular
+    end)
+end
+
+function Emparejar:onToque()
+    if self.estado == "pausa" or self.estado == "sin_red" or self.estado == "error" then
+        self.codigos = 0
+        self:mostrar("pidiendo")
+        self:siguiente()
+    end
+    return true
+end
+
+function Emparejar:onMantener()
+    local d
+    d = ButtonDialog:new{
+        buttons = {
+            { { text = "Libros", callback = function() UIManager:close(d); self.app:abrirLibros() end } },
+            { { text = "Salir a KOReader", callback = function() UIManager:close(d); self.app:salir() end } },
+            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+        },
+    }
+    UIManager:show(d)
+    return true
+end
+
+function Emparejar:onCloseWidget()
+    self.vivo = false
+    self.pendiente = nil
+    UIManager:unschedule(self.tarea)
+    if self.app and self.app.olvidar then self.app:olvidar(self) end
+end
+
+return Emparejar
+FIN_TABLERO_KOREADER
+    cat > "$NUEVO/tablero_mislibros.lua" <<'FIN_TABLERO_KOREADER'
+--[[
+Tablero · Mis libros desde Drive (Spacio AM, Juan 2-dic-2026, #1170 T7: «Libros de su elección»).
+En un Kindle de FAMILIA (el menú de su perfil no trae «marca»: Comun.marca() == ""), los libros que su dueña sube a su
+carpeta de Drive «Mis libros» llegan solos a documents/Mis libros, y Libros los muestra como a todos los demás.
+· La lista: Worker GET /libros/mios (la llave solo en X-Kindle-Llave) → { ok, carpeta, libros: [{ id, n, b }] }: solo ids,
+  nombres limpios (.epub, .pdf o .mobi) y tamaños; el Hub lee SOLO la carpeta de esta llave (apps-script/kindlemislibros.js).
+  Se pregunta al abrir el tablero o Libros y cada LISTA_CADA; tras una falla, a los REINTENTO.
+· Cada libro nuevo se baja por partes (GET /libros/mio/<id> con X-Libro-Desde: el Kindle solo manda el id; la dirección la
+  arma el Hub: decisión 002) a «.<id>.bajando» (oculto: Libros no lo lista) y se sigue donde quedó si algo se corta. Al
+  completarse se revisa por dentro (EPUB = zip, PDF = %PDF, MOBI = BOOKMOBI) y toma su nombre; si ya hay uno igual,
+  «Nombre (2).epub».
+· En segundo plano y sin trabar nada: una bajada a la vez en el proceso hijo de tablero_red.lua, solo con wifi y con
+  cargador o batería suficiente (como la Lectura sin internet), y cede ante cualquier toque (espera CALMA segundos sin
+  toques; lo que se abre corta la bajada y se retoma después).
+· Reintentos: una parte que falla se pide otra vez; tras FALLOS fallas seguidas ese libro espera a la próxima lista. Uno
+  que el Hub dice que no está (404), no es un libro (415) o es muy grande (413) no se pide más mientras no cambie.
+· Nunca se repite: lo bajado queda anotado por id en mis-libros.json (aunque ella lo borre del Kindle, no vuelve). Lo que
+  ella borra de su carpeta de Drive NO se borra del Kindle (este archivo nunca borra un libro terminado).
+· Libros dice «Bajando 2 de 5» mientras hay libros en camino (MisLibros.texto) y se arma otra vez cuando llega uno.
+Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
+--]]
+
+local Comun = require("tablero_comun")
+local Red = require("tablero_red")
+
+local MisLibros = {}
+MisLibros.CARPETA = "Mis libros"       -- dentro de documents
+MisLibros.LISTA_CADA = 30 * 60         -- cada cuánto se pregunta la lista
+MisLibros.REINTENTO = 10 * 60          -- tras una falla de la lista, cuánto esperar
+MisLibros.PRIMERA = 20                 -- segundos después de abrir el tablero o Libros antes de empezar
+MisLibros.CALMA = 8                    -- segundos sin toques antes de seguir bajando
+MisLibros.PAUSA = 2                    -- segundos entre una parte y la siguiente (el Hub atiende 60 pedidos por minuto)
+MisLibros.VIGILA = 60                  -- si una bajada se cortó (se abrió otra cosa), se retoma a los tantos segundos
+MisLibros.SIN_RED = 60                 -- sin wifi o sin respuesta: cada cuánto se mira otra vez
+MisLibros.SIN_ENERGIA = 300            -- sin cargador y con poca batería: cada cuánto se mira otra vez
+MisLibros.FALLOS = 3                   -- fallas seguidas de un libro antes de dejarlo para la próxima lista
+MisLibros.MAX = 60 * 1024 * 1024       -- el libro más grande (KML_MAX_BYTES_ del Hub)
+MisLibros.PARTE = 2 * 1024 * 1024      -- la parte más grande (KML_PARTE_ del Hub)
+MisLibros.MAX_LIBROS = 200
+local TIPOS = { epub = true, pdf = true, mobi = true }
+
+local memo = nil
+local function rutaEstado() return Comun.ruta("mis-libros.json") end
+local function lfs() return require("libs/libkoreader-lfs") end
+local function tamano(r) local ok, n = pcall(function() return lfs().attributes(r, "size") end); return ok and tonumber(n) or nil end
+local function existe(r) local f = r and io.open(r, "rb"); if f then f:close(); return true end; return false end
+
+function MisLibros.carpeta() return Comun.CARPETA_LIBROS .. "/" .. MisLibros.CARPETA end
+
+--- Lo que el Kindle sabe: { lista, bajados = { id → { n, b, t } }, revisado, fallo, fallas = { id → n }, saltar = { id → true },
+--- no = { id → bytes } }. JSON en la caché del complemento (nunca se ejecuta).
+function MisLibros.estado()
+    if memo then return memo end
+    local ok, o = pcall(function() return require("json").decode(Comun.leerArchivo(rutaEstado()) or "") end)
+    if not ok or type(o) ~= "table" then o = {} end
+    for _, k in ipairs({ "lista", "bajados", "fallas", "saltar", "no" }) do if type(o[k]) ~= "table" then o[k] = {} end end
+    o.revisado, o.fallo = tonumber(o.revisado) or 0, tonumber(o.fallo) or 0
+    memo = o
+    return o
+end
+function MisLibros.guardar()
+    local ok, t = pcall(require("json").encode, MisLibros.estado())
+    if ok and t then Comun.guardarArchivo(rutaEstado(), t) end
+end
+function MisLibros.olvidar() memo, MisLibros.ronda, MisLibros.en_curso = nil, nil, nil end   -- para las pruebas
+
+--- Solo un Kindle de familia (el del principal trae la marca Spacio; sin menú del Hub, tampoco).
+function MisLibros.activo() return Comun.marca() == "" end
+
+--- Un nombre que se puede poner en documents: una línea, sin carpetas ni caracteres raros, sin punto al inicio, .epub,
+--- .pdf o .mobi y de hasta 120 bytes. nil si no sirve.
+function MisLibros.nombreOk(n)
+    n = tostring(n or "")
+    if #n < 6 or #n > 120 or n:find("[%c/\\:%*%?\"<>|]") or n:sub(1, 1) == "." or n:find("..", 1, true) then return nil end
+    local ext = n:match("%.(%a+)$")
+    if not ext or not TIPOS[ext] then return nil end
+    return n
+end
+--- La respuesta de /libros/mios → la lista limpia (vacía si todavía no hay carpeta) o nil si no se entendió.
+function MisLibros.leerLista(texto)
+    local ok, j = pcall(function() return require("json").decode(tostring(texto or "")) end)
+    if not ok or type(j) ~= "table" or j.ok ~= true then return nil end
+    local l, vistos = {}, {}
+    for _, x in ipairs(type(j.libros) == "table" and j.libros or {}) do
+        if #l >= MisLibros.MAX_LIBROS then break end
+        local id, n, b = type(x) == "table" and tostring(x.id or "") or "", type(x) == "table" and MisLibros.nombreOk(x.n), type(x) == "table" and tonumber(x.b)
+        if id:match("^[%w_%-]+$") and #id >= 20 and #id <= 80 and n and b and b > 0 and b <= MisLibros.MAX and b == math.floor(b) and not vistos[id] then
+            vistos[id] = true
+            l[#l + 1] = { id = id, n = n, b = b }
+        end
+    end
+    return l
+end
+--- Los libros de la lista que faltan: ni bajados, ni dejados para la próxima lista, ni rechazados por el Hub (con ese tamaño).
+function MisLibros.pendientes(e)
+    e = e or MisLibros.estado()
+    local l = {}
+    for _, x in ipairs(e.lista) do
+        if not e.bajados[x.id] and not e.saltar[x.id] and e.no[x.id] ~= x.b then l[#l + 1] = x end
+    end
+    return l
+end
+--- «Bajando 2 de 5» mientras hay libros en camino; nil si no.
+function MisLibros.texto()
+    local r = MisLibros.ronda
+    if not r or r.hechos >= r.total then return nil end
+    return "Bajando " .. (r.hechos + 1) .. " de " .. r.total
+end
+
+-- ── En segundo plano ──
+
+local function avisar(que)
+    local h = MisLibros.host
+    if h and h.vivo and h.alMisLibros then pcall(h.alMisLibros, h, que) end
+end
+function MisLibros.luego(seg)
+    local UIManager = require("ui/uimanager")
+    MisLibros.tarea = MisLibros.tarea or function() MisLibros.paso() end
+    UIManager:unschedule(MisLibros.tarea)
+    UIManager:scheduleIn(math.max(0, seg), MisLibros.tarea)
+end
+function MisLibros.parar()
+    if MisLibros.tarea then require("ui/uimanager"):unschedule(MisLibros.tarea) end
+end
+--- Desde el tablero (al abrir y en cada vuelta) y al abrir Libros: si toca preguntar la lista o falta bajar algo, empieza
+--- en un rato. host = la pantalla de ahora (Pantalla o Libros: vivo, toque_t, alMisLibros y, si tiene, lanzar).
+function MisLibros.quizas(host)
+    if not MisLibros.activo() or not Comun.config() then return false end
+    MisLibros.host = host
+    if MisLibros.en_curso and os.time() - MisLibros.en_curso < MisLibros.VIGILA then return true end   -- ya hay una bajada en camino
+    local e, ahora = MisLibros.estado(), os.time()
+    local toca = ahora - e.revisado >= MisLibros.LISTA_CADA and ahora - e.fallo >= MisLibros.REINTENTO
+    if toca or #MisLibros.pendientes(e) > 0 then MisLibros.luego(MisLibros.PRIMERA); return true end
+    return false
+end
+--- Lanza un pedido por la pantalla de ahora (Pantalla:lanzar sabe ceder ante lo que se abre) o directo.
+local function lanzar(o)
+    local h = MisLibros.host
+    local listo = o.alListo
+    o.alListo = function(ok, meta) MisLibros.en_curso = nil; listo(ok, meta) end
+    local lanzado
+    if h and h.lanzar then lanzado = h:lanzar("libros", o) else lanzado = Red.bajar(o) end
+    MisLibros.en_curso = lanzado and os.time() or nil
+    MisLibros.luego(lanzado and MisLibros.VIGILA or 3)
+    return lanzado
+end
+
+--- Un paso: la lista si está vieja; si no, la próxima parte del próximo libro que falta.
+function MisLibros.paso()
+    local h = MisLibros.host
+    if not (h and h.vivo) or not Comun.config() or not MisLibros.activo() then return end
+    local G = require("tablero_guardada")
+    if not G.hayRed() then return MisLibros.luego(MisLibros.SIN_RED) end
+    if not G.energia() then return MisLibros.luego(MisLibros.SIN_ENERGIA) end
+    if Red.pid then return MisLibros.luego(3) end
+    local espera = MisLibros.CALMA - (os.time() - (h.toque_t or 0))
+    if espera > 0 then return MisLibros.luego(espera) end   -- cede: alguien tocó hace poco
+    local e, ahora = MisLibros.estado(), os.time()
+    if ahora - e.revisado >= MisLibros.LISTA_CADA and ahora - e.fallo >= MisLibros.REINTENTO then return MisLibros.pedirLista() end
+    local it = MisLibros.pendientes(e)[1]
+    if not it then
+        if MisLibros.ronda then
+            local antes = MisLibros.texto()
+            MisLibros.ronda = nil
+            if antes then avisar("ronda") end
+        end
+        return
+    end
+    return MisLibros.bajarParte(it)
+end
+
+function MisLibros.pedirLista()
+    local cfg = Comun.config()
+    local destino = Comun.ruta("mis-libros-lista.json")
+    lanzar{
+        url = cfg.puente .. "libros/mios",
+        cabeceras = Red.cabecerasWorker(cfg),
+        destino = destino,
+        tipo = "json",
+        alListo = function(ok, meta)
+            local e = MisLibros.estado()
+            local l = ok and MisLibros.leerLista(Comun.leerArchivo(destino)) or nil
+            os.remove(destino)
+            if not l then
+                e.fallo = os.time(); MisLibros.guardar()
+                return MisLibros.luego(tonumber(meta and meta.codigo) and MisLibros.REINTENTO or MisLibros.SIN_RED)
+            end
+            e.lista, e.revisado, e.fallo, e.fallas, e.saltar = l, os.time(), 0, {}, {}
+            MisLibros.guardar()
+            local faltan, antes = #MisLibros.pendientes(e), MisLibros.texto()
+            local r = MisLibros.ronda
+            if faltan > 0 then MisLibros.ronda = { total = (r and r.hechos or 0) + faltan, hechos = r and r.hechos or 0 }
+            else MisLibros.ronda = nil end
+            if MisLibros.texto() ~= antes then avisar("ronda") end   -- solo si cambió lo que dice Libros (cada repintada es un parpadeo)
+            MisLibros.luego(MisLibros.PAUSA)
+        end,
+    }
+end
+
+--- Suma la parte bajada al final del libro a medias (que tiene que medir justo «desde»). true si quedó bien.
+local function anexar(tmp, parte, desde)
+    if (tamano(tmp) or 0) ~= desde then return false end
+    local datos = Comun.leerArchivo(parte)
+    if not datos or #datos == 0 then return false end
+    local f = io.open(tmp, "ab")
+    if not f then return false end
+    local ok = f:write(datos)
+    f:close()
+    return ok ~= nil and tamano(tmp) == desde + #datos
+end
+--- ¿El archivo es de su tipo por dentro? EPUB = zip («PK\3\4»), PDF = «%PDF» en el primer KB, MOBI = «BOOKMOBI» en el byte 60.
+function MisLibros.formatoOk(ruta, nombre)
+    local ext = tostring(nombre or ""):match("%.(%a+)$")
+    local f = io.open(ruta, "rb")
+    if not f then return false end
+    local c = f:read(1024) or ""
+    f:close()
+    if ext == "epub" then return c:sub(1, 4) == "PK\3\4" end
+    if ext == "pdf" then return c:find("%PDF", 1, true) ~= nil end
+    if ext == "mobi" then return c:sub(61, 68) == "BOOKMOBI" end
+    return false
+end
+--- Una ruta libre en la carpeta para ese nombre: «Nombre.epub» o «Nombre (2).epub»…
+function MisLibros.rutaLibre(dir, nombre)
+    local base, ext = nombre:match("^(.*)(%.%a+)$")
+    local r = dir .. "/" .. nombre
+    local i = 2
+    while existe(r) and i < 100 do r = dir .. "/" .. base .. " (" .. i .. ")" .. ext; i = i + 1 end
+    return r
+end
+
+local function libroListo(it, tmp)
+    local e = MisLibros.estado()
+    if not MisLibros.formatoOk(tmp, it.n) then
+        os.remove(tmp)
+        e.no[it.id] = it.b
+        MisLibros.guardar()
+        return MisLibros.luego(MisLibros.PAUSA)
+    end
+    local final = MisLibros.rutaLibre(MisLibros.carpeta(), it.n)
+    if not os.rename(tmp, final) then
+        e.fallas[it.id] = (e.fallas[it.id] or 0) + 1
+        if e.fallas[it.id] >= MisLibros.FALLOS then e.saltar[it.id] = true end
+        MisLibros.guardar()
+        return MisLibros.luego(MisLibros.SIN_RED)
+    end
+    e.bajados[it.id] = { n = final:match("[^/]*$"), b = it.b, t = os.time() }
+    e.fallas[it.id] = nil
+    MisLibros.guardar()
+    if MisLibros.ronda then MisLibros.ronda.hechos = MisLibros.ronda.hechos + 1 end
+    avisar("libro")
+    MisLibros.luego(MisLibros.PAUSA)
+end
+
+--- La próxima parte de ese libro (desde lo que ya tiene el archivo a medias).
+function MisLibros.bajarParte(it)
+    local cfg = Comun.config()
+    local dir = MisLibros.carpeta()
+    if lfs().attributes(dir, "mode") ~= "directory" then lfs().mkdir(dir) end
+    local tmp = dir .. "/." .. it.id .. ".bajando"
+    local tiene = tamano(tmp) or 0
+    if tiene > it.b then os.remove(tmp); tiene = 0 end   -- el libro cambió en su carpeta: se empieza otra vez
+    if tiene == it.b then return libroListo(it, tmp) end
+    local destino = Comun.ruta("mis-libros.parte")
+    lanzar{
+        url = cfg.puente .. "libros/mio/" .. it.id,
+        cabeceras = Red.cabecerasWorker(cfg, { ["X-Libro-Desde"] = tostring(tiene) }),
+        destino = destino,
+        tipo = "libro",
+        valido = function(r) return (tamano(r) or 0) > 0 end,
+        alListo = function(ok, meta)
+            local e = MisLibros.estado()
+            local codigo = meta and meta.codigo
+            local n = tamano(destino) or 0
+            local esperado = math.min(MisLibros.PARTE, it.b - tiene)
+            if ok and tonumber(meta.libro_desde) == tiene and tonumber(meta.libro_total) == it.b and n > 0 and n <= esperado and anexar(tmp, destino, tiene) then
+                os.remove(destino)
+                if e.fallas[it.id] then e.fallas[it.id] = nil; MisLibros.guardar() end
+                if tiene + n >= it.b then return libroListo(it, tmp) end
+                return MisLibros.luego(MisLibros.PAUSA)
+            end
+            os.remove(destino)
+            if not tonumber(codigo) then return MisLibros.luego(MisLibros.SIN_RED) end   -- sin red: se sigue donde quedó
+            if codigo == "404" or codigo == "413" or codigo == "415" then
+                os.remove(tmp)
+                e.no[it.id] = it.b
+                if MisLibros.ronda then MisLibros.ronda.total = math.max(MisLibros.ronda.hechos, MisLibros.ronda.total - 1); avisar("ronda") end
+            else
+                e.fallas[it.id] = (e.fallas[it.id] or 0) + 1
+                if e.fallas[it.id] >= MisLibros.FALLOS then e.saltar[it.id] = true end
+            end
+            MisLibros.guardar()
+            MisLibros.luego(MisLibros.PAUSA)
+        end,
+    }
+end
+
+return MisLibros
 FIN_TABLERO_KOREADER
     rm -rf "$PLUG.viejo"
     [ -d "$PLUG" ] && mv "$PLUG" "$PLUG.viejo"
@@ -7178,7 +7886,9 @@ cargar
 case "$1" in
 	vigilar) vigilar ;;
 	encender)
-		if ! llave_ok; then aviso "Falta la llave en config/pantalla.conf (README)."; exit 1; fi
+		# Sin llave también arranca si KOReader se abre solo (#1170 T2): ahí el tablero muestra el código para aprobar este
+		# Kindle y guarda su llave; el vigilante abre KOReader y busca actualizaciones sin llave.
+		if ! llave_ok && ! auto_koreader; then aviso "Falta la llave en config/pantalla.conf (README)."; exit 1; fi
 		if vivo; then aviso "Tablero ya estaba encendido."; else
 			nohup "$0" vigilar >/dev/null 2>&1 &
 			aviso "Tablero encendido: se ve mientras el Kindle carga."
@@ -7466,12 +8176,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 18 ] || PISO=18
-      printf "version=18\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 19 ] || PISO=19
+      printf "version=19\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 18. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 19. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

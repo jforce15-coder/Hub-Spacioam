@@ -33,6 +33,12 @@
       se corta vence sola y la sigue el activador de respaldo; demasiadas vueltas = error sin publicar; aprender no arma;
       a lo mucho 2 por fuente si hay variedad, sin deportes ni farándula, 14 días en un tema lento sin repetir lo ya salido,
       y por qué una pieza quedó sin texto completo (HTTP 403).
+   12. (#1170 T5 · Lectura por perfil; temas de fábrica de familia, 2-dic-2026) un Kindle de familia sin elegir trae
+      Crianza y estoicismo, Vida y bienestar, Ciencia y España, nómadas digitales y Nueva Zelanda (8 fuentes); marca SUS temas (de su catálogo: sin los temas propios del
+      principal) y agrega SUS fuentes (probadas antes; «Mis fuentes»), y la Lectura del principal no cambia; un solo
+      armado con la unión (un tema compartido se arma una vez; el correo a Amazon solo con los del principal) y cada
+      perfil ve lo suyo en el índice, los temas, el EPUB, el mapa, la búsqueda, las fotos y el archivo; lo que marcó al
+      armarse queda fijo toda la semana y una edición de antes de los perfiles es toda del principal.
    node .github/lectura.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -444,7 +450,7 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     && m.ediciones.slice(1).every(e => e.temas[0].length === 2 && e.temas[0][0] === 2),
     '9 · el mapa: esta semana (páginas, dónde empieza cada pieza y su texto completo: 3 páginas o 0) y hasta 8 anteriores (sin textos completos; la que no se lee no entra), las fotos por [tema, pieza] y las páginas del archivo');
   const antes = llamadas, m2 = c.run('lecturaMapa_()');
-  ok(llamadas === antes && JSON.stringify(m2) === JSON.stringify(m) && Object.keys(c.cache).some(k => /^lectura_mapa_2_20261205060000_10$/.test(k)), '9 · el mapa queda en la caché 6 h por versión (no se vuelve a repartir)');
+  ok(llamadas === antes && JSON.stringify(m2) === JSON.stringify(m) && Object.keys(c.cache).some(k => /^lectura_mapa_3_20261205060000_10_principal_/.test(k)), '9 · el mapa queda en la caché 6 h por versión (no se vuelve a repartir)');
   ok(!/https?:|fotos\.prueba/.test(JSON.stringify(m)), '9 · el mapa no lleva las direcciones de las fotos (el Kindle las pide por [tema, pieza] al Worker)');
   const r = c.run("lecturaRobot_({ action: 'lectura_mapa' })");
   ok(r.ok && r.semana.paginas === 1 + 2 + 3 + 4 && r.semana.fotos === 1 && r.anteriores.length === 7 && r.anteriores.every(x => x.paginas === 3 && x.fotos === 1) && /case 'lectura_mapa'/.test(leer('Código.js')),
@@ -540,7 +546,7 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     && m.ediciones.slice(1).every(e => e.temas[0].length === 2 && e.temas[0][0] === 2),
     '9 · el mapa: esta semana (páginas, dónde empieza cada pieza y su texto completo: 3 páginas o 0) y hasta 8 anteriores (sin textos completos; la que no se lee no entra), las fotos por [tema, pieza] y las páginas del archivo');
   const antes = llamadas, m2 = c.run('lecturaMapa_()');
-  ok(llamadas === antes && JSON.stringify(m2) === JSON.stringify(m) && Object.keys(c.cache).some(k => /^lectura_mapa_2_20261205060000_10$/.test(k)), '9 · el mapa queda en la caché 6 h por versión (no se vuelve a repartir)');
+  ok(llamadas === antes && JSON.stringify(m2) === JSON.stringify(m) && Object.keys(c.cache).some(k => /^lectura_mapa_3_20261205060000_10_principal_/.test(k)), '9 · el mapa queda en la caché 6 h por versión (no se vuelve a repartir)');
   ok(!/https?:|fotos\.prueba/.test(JSON.stringify(m)), '9 · el mapa no lleva las direcciones de las fotos (el Kindle las pide por [tema, pieza] al Worker)');
   const r = c.run("lecturaRobot_({ action: 'lectura_mapa' })");
   ok(r.ok && r.semana.paginas === 1 + 2 + 3 + 4 && r.semana.fotos === 1 && r.anteriores.length === 7 && r.anteriores.every(x => x.paginas === 3 && x.fotos === 1) && /case 'lectura_mapa'/.test(leer('Código.js')),
@@ -641,6 +647,82 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     '11 · robot: lectura_armar con guardar empieza el armado por partes; lectura_armado dice cómo va (solo lee) y lectura_seguir corre una vuelta');
   const sinIA = cr.run("lecturaRobot_({ action: 'lectura_armar', sin_ia: true })");
   ok(sinIA.ok && sinIA.temas.length === 9 && sinIA.temas[0].por_fuente.X <= 2 && st(cr).hechos.length === 6, '11 · lectura_armar con sin_ia sigue siendo gratis y de una vuelta (no toca el armado en curso)');
+}
+
+/* 12 · Lectura por perfil (#1170 T5, Juan 2-dic-2026: «Lectura: fuentes y temas de su elección» y «La Lectura del principal
+   no cambia por el Kindle de familia») */
+{ const PANT = [{ id: 'pana', huella: 'h1', perfil: { tipo: 'familia', nombre: 'Ana' } }, { id: 'pjuan', huella: 'h2' }, { id: 'pvieja', huella: 'h3', revocado: 1, perfil: { tipo: 'familia', nombre: 'Otra' } }];
+  const pfDe = d => ({ tipo: d.perfil ? 'familia' : 'principal', lectura: d.perfil ? d.id : 'principal' });
+  const ia = u => '{"piezas":[{"n":1,"titulo":"Pieza de ' + (/Blog B/.test(u) ? 'IA' : /La revista/.test(u) ? 'Ana' : 'Renta') + '","resumen":"R."}]}';
+  const c = caja({ ia, props: { LECTURA_FAVORITOS: JSON.stringify(['renta', 'ia']), LECTURA_CORREO: 'si', KINDLE_EMAIL: 'juan_prueba@kindle.com' } });
+  c.run('1', { kpPantallas_: () => PANT, kpfPerfil_: pfDe });
+  const ANA = { lectura: 'pana' }, cfg0 = c.props.LECTURA_CFG;
+  const cat = c.run('lecturaCatalogoDe_(null, "pana").map(function (t) { return t.id; })');
+  const FAB = 'crianza,ciencia,bienestar,espana-nomadas-nz';   // en el orden del catálogo
+  ok(cat.includes('renta') && cat.includes('crianza') && cat.includes('espana-nomadas-nz') && !cat.includes('vacio') && c.run('kmLectura_({ perfil: A_ })', { A_: ANA }).elegir === false
+    && c.run('lecturaFavoritos_(null, "pana")').join() === FAB && c.run('lecturaFavoritos_(null, "pbea2")').join() === FAB && !c.props.LECTURA_PERFIL_pana,
+    '12 · el catálogo de un perfil de familia: los temas de fábrica (también el nuevo), sin los temas propios del principal; sin elegir, los 4 de fábrica de familia ya marcados (sin guardar nada)');
+  /* El armado de esta semana con un perfil de familia que no eligió: la unión trae sus 4; el principal no cambia */
+  const arm0 = c.run('lecturaArmadoTemas_(lecturaCfg_())'), favP0 = c.run('lecturaFavoritos_(null, "principal")').join();
+  ok(JSON.stringify(arm0.perfiles) === JSON.stringify({ principal: ['renta', 'ia'], pana: FAB.split(',') }) && arm0.temas.map(t => t.id).join() === 'renta,ia,' + FAB && favP0 === 'renta,ia' && c.props.LECTURA_FAVORITOS === JSON.stringify(['renta', 'ia']) && c.props.LECTURA_CFG === cfg0,
+    '12 · un perfil de familia que no eligió arma sus 4 temas de fábrica en la unión de la semana; la Lectura del principal no cambia');
+  const sinFav = caja({ props: { LECTURA_CFG: '' } }), pDef = sinFav.run('lecturaFavoritos_(null, "principal")'), tNZ = sinFav.run('lecturaCfg_().temas.filter(function (t) { return t.id === "espana-nomadas-nz"; })[0]');
+  ok(!pDef.includes('espana-nomadas-nz') && pDef.join() === 'renta,ia,crianza,finanzas,noticias,politica,trading,psicologia,fe' && sinFav.run('lecturaCfg_().temas.length') <= 20
+    && tNZ && tNZ.nombre === 'España, nómadas digitales y Nueva Zelanda' && tNZ.linea === 'Vivir y trabajar entre España y Nueva Zelanda' && tNZ.fuentes.length === 8 && tNZ.fuentes.length <= sinFav.run('LECTURA_MAX_FUENTES_')
+    && tNZ.fuentes.map(f => f.url).join() === 'https://www.eldebate.com/rss/home.xml,https://theobjective.com/feed/,https://www.europapress.es/rss/rss.aspx,https://www.theolivepress.es/feed/,https://www.interest.co.nz/rss,https://www.theplatform.kiwi/feed,https://nomadcapitalist.com/feed/,https://www.nomadicmatt.com/feed/'
+    && tNZ.fuentes.every(f => f.v === 1) && /España/.test(tNZ.enfoque) && /nómadas digitales/.test(tNZ.enfoque) && /Nueva Zelanda/.test(tNZ.enfoque) && /neutrales/.test(tNZ.enfoque) && /hechos de la opinión/.test(tNZ.enfoque) && /sucesos ni farándula/.test(tNZ.enfoque),
+    '12 · el tema nuevo «España, nómadas digitales y Nueva Zelanda»: sus 8 fuentes probadas y su enfoque (neutral, hechos separados de la opinión, sin sucesos ni farándula); al principal le llega al catálogo sin marcar');
+  const f1 = c.run('lecturaFavoritosPoner_(["ia", "crianza", "vacio"], null, "pana")'), m1 = c.run('lecturaFavoritosMascara_("3", "pana")');
+  ok(f1.ok && m1.ok && JSON.parse(c.props.LECTURA_PERFIL_pana).fav.join() === 'renta,ia' && c.props.LECTURA_FAVORITOS === JSON.stringify(['renta', 'ia']) && c.props.LECTURA_CFG === cfg0,
+    '12 · marcar temas (lista o la máscara del Kindle) guarda en LECTURA_PERFIL_<pid>; la Lectura del principal no cambia');
+  c.run('lecturaFavoritosPoner_(["ia", "crianza"], null, "pana")');
+  const pc = c.run('lecturaPerfilFuente_("pcarla", { url: "https://revista.test/feed/" })'), pcf = JSON.parse(c.props.LECTURA_PERFIL_pcarla || '{}');
+  ok(pc.ok && pc.marcado && (pcf.fav || []).length === 5 && c.run('lecturaFavoritos_(null, "pcarla")').join() === FAB + ',mf-pcarla', '12 · la primera fuente de un perfil que no eligió suma «Mis fuentes» a sus 4 de fábrica (no los borra)');
+  const fx = c.run('lecturaPerfilFuente_("pana", { url: "https://sinfeed.test/" })'), fp = c.run('lecturaPerfilFuente_("principal", { url: "https://revista.test/" })');
+  const fa = c.run('lecturaPerfilFuente_("pana", { url: "revista.test/", nombre: "La revista" })'), fb = c.run('lecturaPerfilFuente_("pana", { url: "https://revista.test/feed/" })');
+  const pa = JSON.parse(c.props.LECTURA_PERFIL_pana);
+  ok(!fx.ok && /RSS/.test(fx.error) && !fp.ok && fa.ok && fa.url === 'https://revista.test/feed/' && fa.marcado && fb.ya_estaba && pa.fuentes.length === 1 && pa.fuentes[0].v === 1 && pa.fav.join() === 'ia,crianza,mf-pana'
+    && c.run('lecturaCatalogoDe_(null, "pana")').slice(-1)[0].nombre === 'Mis fuentes' && c.props.LECTURA_CFG === cfg0,
+    '12 · sus fuentes: se prueban antes de guardarse (sin RSS, no), sin repetir, en «Mis fuentes» (marcado); el principal no se cambia por aquí');
+  /* Un solo armado con la unión */
+  const r = c.run('lecturaEnviar_({ ahora: ' + AHORA + ' })'), doc = JSON.parse(c.drive[JSON.parse(c.props.LECTURA_DOC).id].texto), ids = doc.temas.map(t => t.id);
+  const deIA = c.ia.filter(x => /Blog B/.test(x.user)).length, html = ((c.correos[0] || {}).op || {}).attachments ? c.correos[0].op.attachments[0].data : '';
+  ok(r.ok && ids.join() === 'renta,ia,crianza,mf-pana' && deIA === 1 && JSON.stringify(doc.perfiles) === JSON.stringify({ principal: ['renta', 'ia'], pana: ['ia', 'crianza', 'mf-pana'] }),
+    '12 · un solo armado con la unión de los marcados (un tema compartido se arma una vez; la pantalla revocada no cuenta) y la edición guarda quién marcó qué');
+  ok(/Pieza de Renta/.test(html) && /Pieza de IA/.test(html) && !/Pieza de Ana|Mis fuentes|Crianza/.test(html), '12 · el correo a Amazon (Kindle del principal) lleva solo los temas del principal');
+  /* Cada perfil ve lo suyo */
+  const vp = c.run('kmLectura_({})').ver, va = c.run('kmLectura_({ perfil: A_ })', { A_: ANA }).ver, ta2 = c.run('kmLectura_({ perfil: A_, nav: "t2" })', { A_: ANA }).ver, tp2 = c.run('kmLectura_({ nav: "t2" })').ver;
+  ok(vp.temas.map(t => t.nombre).join('|') === 'Renta corta y hospitalidad|IA y asistentes para negocios' && va.temas.length === 3 && va.temas[0].nombre === 'IA y asistentes para negocios' && va.temas[2].nombre === 'Mis fuentes'
+    && ta2.que === 'tema' && ta2.tema.piezas[0].titulo === 'Pieza de Ana' && tp2.que === 'indice',
+    '12 · el índice y los temas: cada perfil ve solo los suyos, numerados en su vista (t2 de Ana = «Mis fuentes»; el principal no tiene t2)');
+  const zip = x => { const z = leerZip(Buffer.from(x.epub, 'base64')); return z.map(e => e.texto).join('\n'); };
+  const ep = zip(c.run('lecturaParaKindle_("")')), ea = zip(c.run('lecturaParaKindle_("", A_)', { A_: ANA }));
+  c.run('lecturaFavoritosPoner_(["finanzas"], null, "pnadie")');
+  ok(/Pieza de Renta/.test(ep) && !/Pieza de Ana/.test(ep) && /Pieza de Ana/.test(ea) && !/Pieza de Renta/.test(ea) && !/Spacio/.test(ea) && c.run('lecturaParaKindle_("", "pnadie")').version === '',
+    '12 · el EPUB de cada perfil lleva solo sus temas y el de familia no dice «Spacio» (un perfil sin temas en la edición no recibe libro)');
+  const ba = c.run('lecturaBuscar_("revista", "pana")'), bp = c.run('lecturaBuscar_("revista")');
+  ok(ba.total >= 1 && ba.resultados[0].t === 2 && bp.total === 0 && !c.run('lecturaFotoUrl_(V_, "2", "0")', { V_: doc.version }).ok, '12 · la búsqueda y las fotos: solo lo que ve ese perfil (con el número de su vista)');
+  const e0 = c.run('lecturaIndice_()')[0], ka = c.run('kmLecturaEntrada_(E_, "pana")', { E_: e0 });
+  ok(e0.ids.join() === ids.join() && JSON.stringify(e0.pf) === JSON.stringify({ principal: [0, 1], pana: [1, 2, 3] }) && e0.tt.length === 4 && ka.titulares.join('|') === 'Pieza de IA|Pieza de Ana' && ka.piezas === 2,
+    '12 · el archivo guarda, por edición, los ids, quién marcó qué y un titular por tema: cada perfil ve sus titulares');
+  c.run('var KT_W_ = 1024, KT_H_ = 758, KR_ARCHIVO_POR_ = 3, KR_INDICE_TEMAS_ = 5; function ktPincel_(lz) { return { lz: lz }; }');
+  c.ctx.krPaginas_ = (p, v) => v.tema.piezas.map(q => ({ j: q.p }));
+  const mp = c.run('lecturaMapa_()'), ma = c.run('lecturaMapa_(A_)', { A_: ANA });
+  ok(mp.ediciones[0].temas.length === 2 && ma.ediciones[0].temas.length === 3 && Object.keys(c.cache).some(k => /^lectura_mapa_3_\d{14}_0_pana_/.test(k)), '12 · el mapa sin internet es el de cada perfil (con su caché aparte)');
+  const mtA = c.run('kmLectura_({ perfil: A_, nav: "mt" })', { A_: ANA }).ver, mtP = c.run('kmLectura_({ nav: "mt" })').ver;
+  ok(mtA.temas.slice(-1)[0].nombre === 'Mis fuentes' && !mtA.temas.some(t => t.nombre === 'Tema sin nada') && mtP.temas.some(t => t.nombre === 'Tema sin nada') && mtA.temas.filter(t => t.marcado).map(t => t.nombre).join('|') === 'IA y asistentes para negocios|Crianza y estoicismo|Mis fuentes',
+    '12 · Mis temas de cada Kindle muestra su catálogo y sus marcados');
+  /* Lo marcado al armarse queda fijo la semana; un perfil nuevo ve lo que marca ahora */
+  c.run('lecturaFavoritosPoner_(["renta"], null, "pana")');
+  PANT.push({ id: 'pbea', huella: 'h4', perfil: { tipo: 'familia', nombre: 'Bea' } });
+  c.run('lecturaFavoritosPoner_(["renta", "ia"], null, "pbea")');
+  const va2 = c.run('kmLectura_({ perfil: A_ })', { A_: ANA }).ver, vb = c.run('kmLectura_({ perfil: { lectura: "pbea" } })').ver;
+  ok(va2.temas.length === 3 && vb.temas.map(t => t.nombre).join('|') === 'Renta corta y hospitalidad|IA y asistentes para negocios', '12 · lo que marcó al armarse queda fijo toda la semana (el Kindle guarda sus páginas); un perfil que no estaba ve lo que marca ahora');
+  ok(c.run('lecturaVisibles_(["renta", "ia", "x"], null, "principal", 3).join()') === '0,1,2' && c.run('lecturaVisibles_(["renta", "ia", "x"], null, "pbea", 3).join()') === '0,1'
+    && c.run('lecturaVisibles_(null, null, "pbea", 3).length') === 0 && c.run('lecturaRealI_({ temas: [{ _i: 3 }] }, 0)') === 3 && c.run('lecturaVeEntrada_({ temas: ["a"] }, "principal")') && !c.run('lecturaVeEntrada_({ temas: ["a"] }, "pbea")'),
+    '12 · una edición de antes de los perfiles es toda del principal; un perfil de familia ve ahí sus temas de ahora (y nada en el archivo viejo)');
+  const rc = c.run('lecturaCfgVer_()');
+  ok(rc.perfiles.length === 2 && rc.perfiles[0].perfil === 'pana' && rc.perfiles[0].fuentes_propias === 1 && rc.favoritos.join() === 'renta,ia', '12 · lectura_cfg (robot, solo lee) cuenta los perfiles de familia: sus marcados y sus fuentes');
 }
 
 process.exit(fallo);

@@ -14,7 +14,8 @@
      node kindle/ota/empacar.js --nueva-version     sube la versión (tablero_version.lua) a N+1 con la huella de hoy
      node kindle/ota/empacar.js --llave-nueva       crea el par de llaves (la privada fuera del repo, chmod 600) y pone la
                                                     pública en tablero_ota.lua (no pisa una privada que ya existe)
-   Después de --nueva-version: node kindle/koreader/armar-instalador-koreader.js y node kindle/extension/armar-instalador.js. */
+   Después de --nueva-version: node kindle/koreader/armar-instalador-koreader.js, node kindle/koreader/armar-instalador-unico.js
+   (el instalador único, #1170 T3) y node kindle/extension/armar-instalador.js. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const RAIZ = path.join(__dirname, '..', '..');
 const PLUG = path.join(RAIZ, 'kindle', 'koreader', 'tablero.koplugin');

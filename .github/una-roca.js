@@ -121,7 +121,9 @@ ok(/\.san-scope\.san-hace \.san-st-spark>\.san-lg\{opacity:0/.test(NAV) && /func
 ok(/@container \(min-width:" \+ LG\.grande_desde/.test(NAV), '4 · ΛLMΛ desde 120 px; «ΛL» más chica');
 
 /* 5 · nunca sin roca */
-const NO_ROCA = /^(404|alma\/creator-prueba(-detalle)?|alma\/google|alma\/instalar|alma\/roca|privacidad|diagnostico|design-system|anillo\/index)\.html$/;
+/* alma/kindle-bienvenida (#1170 T4): la configuración en el celular de un Kindle de familia, para alguien que no es del
+   equipo: sin roca, sin menú del Hub y sin login (el boleto basta). */
+const NO_ROCA = /^(404|alma\/creator-prueba(-detalle)?|alma\/google|alma\/instalar|alma\/roca|alma\/kindle-bienvenida|privacidad|diagnostico|design-system|anillo\/index)\.html$/;
 const paginas = archivos('', [], false).filter((f) => f.endsWith('.html') && (/^alma\//.test(f) || !/\//.test(f)) && !NO_ROCA.test(f));
 const sinRoca = paginas.filter((f) => !/sa-nav\.js/.test(leer(f)));
 ok(!sinRoca.length, '5 · las páginas del equipo cargan sa-nav (la roca nunca falta; SANav.pagina si no tienen menú)' + (sinRoca.length ? ': ' + sinRoca.join(', ') : ''));

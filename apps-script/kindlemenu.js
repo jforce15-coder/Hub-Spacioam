@@ -12,11 +12,12 @@
 var KM_VISTAS_ = ['spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades'];
 var KM_DIAS_ = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
-/* El lienzo de una pantalla: fondo, menú con «sel» marcado y la lista de zonas táctiles de la pantalla. */
-function kmLienzo_(w, h, sel, fondo) {
+/* El lienzo de una pantalla: fondo, menú con «sel» marcado (menu = d.menu, el del perfil de la llave: kindleperfil.js) y la
+   lista de zonas táctiles de la pantalla. */
+function kmLienzo_(w, h, sel, menu, fondo) {
   var lz = kpLienzo_(w, h, fondo == null ? 221 : fondo), p = ktPincel_(lz);
   p.caja(0, 0, KT_W_, KT_H_, 0, fondo == null ? 221 : fondo);
-  ktMenu_(p, sel);
+  ktMenu_(p, sel, menu);
   lz.zonas = [];
   /* Una zona táctil en unidades de diseño → píxeles de la imagen (como ktZonasMenu_). */
   p.zona = function (id, x0, y0, x1, y1) { lz.zonas.push([id, Math.round(p.X(x0)), Math.round(p.Y(y0)), Math.round(p.S(x1 - x0)), Math.round(p.S(y1 - y0))]); };
@@ -38,7 +39,7 @@ function kmContador_(p, x, y, n, etiqueta, claro) {
 
 /* ── Spacio: hoy en Guatemala (como el tablero de un aeropuerto) ── */
 function kmSpacio_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'spacio'), p = L.p, X0 = L.X0, X1 = L.X1, s = d.spacio || {}, filas = (s.filas || []);
+  var L = kmLienzo_(w, h, 'spacio', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, s = d.spacio || {}, filas = (s.filas || []);
   p.caja(X0, 14, X1, 214, 22, 34);
   kmTitulo_(p, X0 + 24, 48, 'SPACIO AM · OPERACIÓN DE HOY', 221);
   p.t(X1 - 160, 48, 'GUATEMALA', 'semi', 15, 187, 'rs');
@@ -335,7 +336,7 @@ function kmCasaMusica_(p, m, toda, X0, X1, y0, y1) {
   if (dudo) p.t(X0 + 80, cy + 34, '? sin confirmar', 'medio', 15, 187, 'ls');
 }
 function kmCasa_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'casa'), p = L.p, X0 = L.X0, X1 = L.X1, c = d.casa || { lista: [], salas: [] }, l = c.lista || [], salas = c.salas || [];
+  var L = kmLienzo_(w, h, 'casa', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, c = d.casa || { lista: [], salas: [] }, l = c.lista || [], salas = c.salas || [];
   if (!l.length) {
     kmTitulo_(p, X0 + 8, 46, 'CASA');
     p.caja(X0, 70, X1, 330, 26, 255);
@@ -411,7 +412,7 @@ function kmBotonPag_(p, x0, y0, x1, y1, sig, activo) {
 /* ── Música: lo que suena y ⏮ ⏯ ⏭ ── */
 function kmPlay_(p, cx, cy, r, c) { p.poli([cx - r * 0.4, cy - r * 0.6, cx - r * 0.4, cy + r * 0.6, cx + r * 0.6, cy], c); }
 function kmMusica_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'musica'), p = L.p, X0 = L.X0, X1 = L.X1, m = d.musica || {};
+  var L = kmLienzo_(w, h, 'musica', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, m = d.musica || {};
   p.caja(X0, 14, X1, KT_H_ - 14, 26, 34);
   kmTitulo_(p, X0 + 32, 56, m.suena ? 'SONANDO' : 'MÚSICA', 187);
   if (m.donde) p.t(X1 - 32, 56, p.corta(m.donde, 'medio', 18, 360), 'medio', 18, 187, 'rs');
@@ -459,7 +460,7 @@ var KM_RITMO_AVISOS_ = {
   error: ['No pude leer «Nuestro ritmo» ahora.', 'Se vuelve a probar solo en unos minutos; tocar Familia en el menú lo prueba ya.']
 };
 function kmFamilia_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'familia'), p = L.p, X0 = L.X0, X1 = L.X1, R = d.ritmo || {};
+  var L = kmLienzo_(w, h, 'familia', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, R = d.ritmo || {};
   p.t(X0 + 8, 52, 'Nuestro ritmo', 'serif', 38, 17, 'ls');
   p.t(X1 - 8, 52, ktMay_(KP_DIAS_[d.hoy.dow - 1]) + ' ' + d.hoy.dia, 'negra', 24, 17, 'rs');
   if (R.estado !== 'ok') {
@@ -530,7 +531,7 @@ function kmCiudad_(p, x0, x1, nombre, f, clima, claro, tz, ahora) {
   }
 }
 function kmCiudades_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'ciudades'), p = L.p, X0 = L.X0, X1 = L.X1, mid = (X0 + X1) / 2;
+  var L = kmLienzo_(w, h, 'ciudades', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, mid = (X0 + X1) / 2;
   kmCiudad_(p, X0, mid - 6, 'Guatemala', d.gc, d.climaGC, true, KP_ZONAS_.gc, d.ahora);
   kmCiudad_(p, mid + 6, X1, 'Madrid', d.mad, d.climaMAD, false, KP_ZONAS_.mad, d.ahora);
   var dif = kpDifHoras_(d) + ' h', tw = p.w(dif, 'negra', 22) + 30;
@@ -538,12 +539,14 @@ function kmCiudades_dibujo_(w, h, d) {
   return L.lz;
 }
 
-/* La pantalla pedida → el lienzo horizontal (w > h), con lz.zonas. */
+/* La pantalla pedida → el lienzo horizontal (w > h), con lz.zonas. Spacio solo si el perfil lo ve (d.ve_spacio); si no,
+   Mi tablero (kindlemitablero.js, #1170 T6: sus bloques o el QR de la asesoría; kpDibujar_ ni leyó los datos de Spacio). */
 function kmDibujar_(vista, w, h, d) {
-  if (vista === 'spacio') return kmSpacio_dibujo_(w, h, d);
+  if (vista === 'spacio') return d.ve_spacio ? kmSpacio_dibujo_(w, h, d) : kmtDibujo_(w, h, d);
   if (vista === 'casa') return kmCasa_dibujo_(w, h, d);
   if (vista === 'musica') return kmMusica_dibujo_(w, h, d);
   if (vista === 'lectura') return kmLectura_dibujo_(w, h, d);
   if (vista === 'familia') return kmFamilia_dibujo_(w, h, d);
+  if (vista === 'configurar') return kbDibujo_(w, h, d);   // #1170 T4: el QR de la configuración en el celular (kindlebienvenida.js)
   return kmCiudades_dibujo_(w, h, d);
 }

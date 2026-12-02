@@ -8,7 +8,7 @@
      node kindle/koreader/armar-instalador-koreader.js --revisar  sale con 1 si el instalador no está al día (lo usa el check) */
 const fs = require('fs'), path = require('path');
 const BASE = path.join(__dirname, 'tablero.koplugin'), DESTINO = path.join(__dirname, 'instalar-koreader-spacio.sh');
-const ARCHIVOS = ['_meta.lua', 'main.lua', 'tablero_comun.lua', 'tablero_red.lua', 'tablero_pantalla.lua', 'tablero_dibujo.lua', 'tablero_biblio.lua', 'tablero_libros.lua', 'tablero_enfoque.lua', 'tablero_lectura.lua', 'tablero_guardada.lua', 'tablero_ajustes.lua', 'tablero_brillo.lua', 'tablero_sistema.lua', 'tablero_estado.lua', 'tablero_ota.lua', 'tablero_version.lua'];
+const ARCHIVOS = ['_meta.lua', 'main.lua', 'tablero_comun.lua', 'tablero_red.lua', 'tablero_pantalla.lua', 'tablero_dibujo.lua', 'tablero_biblio.lua', 'tablero_libros.lua', 'tablero_enfoque.lua', 'tablero_lectura.lua', 'tablero_guardada.lua', 'tablero_ajustes.lua', 'tablero_brillo.lua', 'tablero_sistema.lua', 'tablero_estado.lua', 'tablero_ota.lua', 'tablero_version.lua', 'tablero_emparejar.lua', 'tablero_mislibros.lua'];
 /* Ronda 5 (KOReader como pantalla por defecto): también el tablero.sh nuevo de la extensión KUAL (abre KOReader al
    prender y al cargar si existe config/koreader.auto, y no pinta mientras KOReader corre) y su menú. */
 const EXT_BASE = path.join(__dirname, '..', 'extension', 'pantalla-spacio');
@@ -19,7 +19,9 @@ const EXT_ARCHIVOS = [['bin/tablero.sh', 'FIN_TABLERO_SPACIO', true], ['bin/pant
 const VERSION = (() => { const m = /version\s*=\s*(\d+)/.exec(fs.readFileSync(path.join(BASE, 'tablero_version.lua'), 'utf8')); if (!m) throw new Error('tablero_version.lua sin versión'); return Number(m[1]); })();
 const FIN = 'FIN_TABLERO_KOREADER';
 
-function armar() {
+/* Las líneas que escriben cada archivo del complemento en "$NUEVO" (tal cual, con su fin de bloque). También las usa el
+   instalador único (kindle/koreader/armar-instalador-unico.js). */
+function bloquesPlugin() {
   const reales = fs.readdirSync(BASE).filter(f => !f.startsWith('.')).sort();
   const faltan = reales.filter(f => !ARCHIVOS.includes(f)), sobran = ARCHIVOS.filter(f => !reales.includes(f));
   if (faltan.length || sobran.length) throw new Error('ARCHIVOS no coincide con tablero.koplugin: ' + faltan.concat(sobran).join(', '));
@@ -29,14 +31,23 @@ function armar() {
     if (t.split('\n').includes(FIN)) throw new Error(FIN + ' aparece dentro de ' + f);
     bloques.push('    cat > "$NUEVO/' + f + '" <<\'' + FIN + '\'', t.replace(/\n$/, ''), FIN);
   }
-  const ext = [];
-  for (const [f, fin, ejecutable] of EXT_ARCHIVOS) {
+  return bloques;
+}
+/* Las líneas que escriben archivos de la extensión KUAL en "$EXT" (a un lado y luego mv: el sh que corre sigue con el
+   viejo). lista: [[ruta, fin de bloque, ejecutable]]; sangria: los espacios de delante. */
+function bloquesExt(lista, sangria) {
+  const ext = [], s = sangria == null ? '      ' : sangria;
+  for (const [f, fin, ejecutable] of lista) {
     const t = fs.readFileSync(path.join(EXT_BASE, f), 'utf8');
     if (t.split('\n').includes(fin)) throw new Error(fin + ' aparece dentro de ' + f);
-    ext.push('      cat > "$EXT/' + f + '.nuevo" <<\'' + fin + '\'', t.replace(/\n$/, ''), fin);
-    if (ejecutable) ext.push('      chmod +x "$EXT/' + f + '.nuevo"');
-    ext.push('      mv "$EXT/' + f + '.nuevo" "$EXT/' + f + '"');
+    ext.push(s + 'cat > "$EXT/' + f + '.nuevo" <<\'' + fin + '\'', t.replace(/\n$/, ''), fin);
+    if (ejecutable) ext.push(s + 'chmod +x "$EXT/' + f + '.nuevo"');
+    ext.push(s + 'mv "$EXT/' + f + '.nuevo" "$EXT/' + f + '"');
   }
+  return ext;
+}
+function armar() {
+  const bloques = bloquesPlugin(), ext = bloquesExt(EXT_ARCHIVOS);
   return [
     '#!/bin/sh',
     '# Name: Instalar Tablero en KOReader',
@@ -97,7 +108,7 @@ function armar() {
     ''
   ].join('\n');
 }
-module.exports = { armar, DESTINO, ARCHIVOS };
+module.exports = { armar, DESTINO, ARCHIVOS, bloquesPlugin, bloquesExt, EXT_ARCHIVOS, VERSION, FIN };
 if (require.main === module) {
   const nuevo = armar();
   if (process.argv.includes('--revisar')) { const ok = fs.existsSync(DESTINO) && fs.readFileSync(DESTINO, 'utf8') === nuevo; process.exit(ok ? 0 : 1); }

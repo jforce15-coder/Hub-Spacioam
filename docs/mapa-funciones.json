@@ -380,10 +380,31 @@
     },
     {
       "id": "kindle-pantalla-bloqueo", "funcion": "Pantalla de bloqueo del Kindle", "app": "Alma",
-      "para_juan": "En Ajustes → Kindle → Pantalla de bloqueo creo la llave, la pego en el Kindle y elijo Mosaico, Familia, Solo fecha, Portada del libro o Apagado; el Kindle dormido muestra la imagen del Hub.",
-      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión y baja a «Pantalla de bloqueo».", "Toca «Crear llave»: sale una llave kdl_… una sola vez con «Copiar».", "Toca «Ver cómo se ve»: sale la imagen del modo elegido."],
-      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#kp-nombre", "#kp-crear"]},
+      "para_juan": "Un Kindle con el tablero recién instalado me muestra un código: en Ajustes → Kindle → Tablero del Kindle lo escribo, elijo «Tuyo» o «De familia» y toco Aprobar; el Kindle recibe su llave solo. Luego elijo Mosaico, Familia, Solo fecha, Portada del libro o Apagado; el Kindle dormido muestra la imagen del Hub.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión y baja a «Tablero del Kindle».", "Escribe el código de 6 dígitos que muestra el Kindle: sale «Lo pidió un Kindle a las…».", "Elige «Tuyo» o «De familia» (con un nombre corto) y toca «Aprobar»: en unos segundos el Kindle abre el tablero (el de familia dice «Mi tablero»).", "En «Pantalla de bloqueo», ese Kindle lleva su perfil; «Ver cómo se ve» sale como lo ve ese perfil (el de familia, sin «Hoy en Spacio»)."],
+      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#kp-codigo", "#kp-perfil", "#kp-aprobar"]},
+      "revisiones": [".github/kindle-pantalla.js", ".github/kindle-koreader.js"]
+    },
+    {
+      "id": "kindle-configuracion-celular", "funcion": "Configuración en el celular (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html)",
+      "para_juan": "El Kindle de familia muestra un código QR (al aprobarlo y en Ajustes → «Configurar desde el celular»): con el celular, quien lo usa elige sus temas y sus fuentes de Lectura, crea su carpeta de «Tus libros», arma «Mi tablero» con la asesoría de Alma y termina en «Listo». Mi Lectura no cambia.",
+      "como_verificar": ["En el Kindle de familia toca Ajustes → «Configurar desde el celular»: sale el QR.", "Escanéalo con la cámara del celular: se abre «Hola, <nombre>» sin pedir entrar al Hub.", "En «Lectura» marca dos temas y toca «Guardar y seguir»: en el Kindle, Lectura → «Mis temas ›» los muestra marcados; los tuyos siguen igual.", "Vuelve a escanear el mismo código: dice que ya se usó o venció."],
+      "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
+      "revisiones": [".github/kindle-pantalla.js", ".github/lectura.js", ".github/kindle-koreader.js"]
+    },
+    {
+      "id": "kindle-mi-tablero", "funcion": "Mi tablero (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html y el Kindle)",
+      "para_juan": "En el Kindle de familia, «Mi tablero» vacío muestra un QR: en el celular Alma hace unas preguntas, propone de 3 a 6 bloques, quien lo usa confirma, escribe su correo de Google y copia el texto para su Claude. Lo que su Claude anota en la hoja aparece en el Kindle en unos 10 minutos.",
+      "como_verificar": ["En el Kindle de familia toca «Mi tablero»: sale «Arma tu tablero con Alma» y el QR.", "Escanéalo: se abre directo la asesoría con «Hola, <nombre>»; contesta 3 o 4 preguntas y toca «Propón mi tablero».", "Toca «Así me gusta», escribe el correo y «Crear mi tablero»: sale el texto para Claude con «Copiar» y «Abrir mi hoja».", "En la hoja, pestaña «Datos», agrega una fila (fecha de hoy, el id de un bloque, un valor): en unos 10 minutos el Kindle la muestra."],
+      "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
       "revisiones": [".github/kindle-pantalla.js"]
+    },
+    {
+      "id": "kindle-mis-libros", "funcion": "Mis libros (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html y el Kindle)",
+      "para_juan": "En el celular, el paso «Tus libros» crea su carpeta «Mis libros» en Google Drive (compartida con su correo). Lo que sube ahí (EPUB, PDF o MOBI sin DRM) llega solo al Kindle de familia, a Libros, en unos minutos con wifi. Lo que borra de Drive se queda en el Kindle.",
+      "como_verificar": ["Escanea el QR del Kindle de familia y avanza a «Tus libros»: pide el correo (o usa el de Mi tablero) y toca «Crear mi carpeta».", "Toca «Abrir mi carpeta» y sube un EPUB: «Ver otra vez» lo muestra con su tamaño.", "En el Kindle abre Libros: arriba dice «Bajando 1 de 1» y en unos minutos el libro aparece.", "Borra el libro de la carpeta de Drive: en el Kindle se queda."],
+      "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
+      "revisiones": [".github/kindle-pantalla.js", ".github/kindle-koreader.js"]
     },
     {
       "id": "kindle-ajustes", "funcion": "Ajustes → Kindle", "app": "Alma",

@@ -14,7 +14,23 @@ Pone en tu Kindle dormido la pantalla que arma el Hub: **Mosaico** (relojes de G
 Antes: el Kindle ya liberado (WinterBreak2), con **KUAL** (PEKI) y **MRPI** funcionando (guía del jailbreak, sección 4)
 y el modo avión apagado (el jailbreak ya bloquea las actualizaciones de Amazon).
 
-## Cómo instalar
+## Un Kindle nuevo: una sola instalación (2-dic-2026)
+Para un Kindle nuevo (por ejemplo el Paperwhite de la familia). Nadie copia llaves: el Kindle muestra un código y tú lo
+apruebas desde el celular.
+1. **Jailbreak** con WinterBreak2 (si no funciona, WinterBreak) siguiendo su guía. Deberías ver: KUAL en la biblioteca.
+2. **KUAL y MRPI** funcionando (la misma guía). Deberías ver: KUAL abre su menú.
+3. **KOReader**: en la búsqueda del Kindle escribe `;kpm install koreader` y espera. Deberías ver: KOReader en KUAL.
+4. **Copia un solo archivo**: `kindle/instalar-el-tablero.sh` del repo a la carpeta **documents** del Kindle (con la
+   computadora o con el iPad en Archivos). Expulsa y desconecta.
+5. **Ábrelo** desde la biblioteca, como un libro («Instalar el Tablero»). Deberías ver: «LISTO. Ahora:» y los pasos.
+6. En unos segundos se abre KOReader solo y el tablero muestra **un código de 6 dígitos**.
+7. **En el celular**, en la app de Alma: Ajustes → Kindle → **Tablero del Kindle**. Escribe el código (sale «Lo pidió un
+   Kindle a las…»), elige **Tuyo** o **De familia** (con un nombre corto, por ejemplo «Ana») y toca **Aprobar**.
+8. Deberías ver en el Kindle: «Listo» y el tablero. Un Kindle de familia dice «Mi tablero» donde el tuyo dice Spacio.
+Si el código vence (10 minutos), el Kindle pide otro solo. Si pasan 30 minutos sin aprobar, toca la pantalla del Kindle.
+Desde ahí el tablero se actualiza solo (paso 7 de abajo).
+
+## Cómo instalar (el Kindle de Juan, como se hizo la primera vez)
 
 ### Paso 1 · Una sola vez en Cloudflare (Juan, 5 minutos)
 1. Entra a dash.cloudflare.com → **Workers & Pages** → **Create** → **Create Worker**.

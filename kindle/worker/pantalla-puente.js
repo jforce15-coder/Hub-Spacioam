@@ -28,7 +28,8 @@
                             la zona tocada: «d3e» (dispositivo 3 del boleto + e/a/m/s/r/z/x; «d3c4» = el color 4 de la
                             paleta fija, Ronda 7) o «revisar»/«actualizar»
                             (preguntarle a Google el estado; sin boleto); cambio: true = el estado cambió, bajar Casa otra vez.
-                            X-Kindle-Vista también acepta spacio, casa, musica, lectura, familia y ciudades (con X-Boleto en Casa
+                            X-Kindle-Vista también acepta spacio, casa, musica, lectura, familia, ciudades y configurar (el QR
+                            de la configuración en el celular de un Kindle de familia, #1170 T4) (con X-Boleto en Casa
                             y X-Casa-Firmas: la huella corta de cada dispositivo, «a1b2c3,…», para reconocerlo si la lista
                             cambia). En Casa, X-Kindle-Casa (opcional: p0…p9, vista, pgant, pgsig, col<n>) cambia la pestaña, la
                             vista, la página o abre los colores de una luz antes de dibujar (no manda nada a la casa); de vuelta,
@@ -72,6 +73,21 @@
      GET /libros/portada/ol/<n>.jpg | /libros/portada/gb/<id>.jpg  la imagen de esa portada, bajada aquí de
                             covers.openlibrary.org o books.google.com (el Kindle no habla con otros hosts; la dirección la
                             arma el Worker, nunca el Kindle), con la llave en X-Kindle-Llave → 200 image/jpeg|png o 404.
+     GET /libros/mios       (#1170 T7 · Mis libros de un Kindle de familia) con la llave en X-Kindle-Llave → el Hub
+                            (kindlemislibros.js) lista SOLO la carpeta de Drive de ese Kindle → JSON { ok, carpeta, libros:
+                            [{ id, n (nombre limpio: .epub, .pdf o .mobi), b (bytes) }] } (lo que no tiene esa forma no pasa).
+     GET /libros/mio/<id>   un pedazo de ese libro (hasta 2 MB), con la llave en X-Kindle-Llave y X-Libro-Desde (el byte
+                            desde el que sigue): el Hub lo baja de Drive solo si ese id está en la carpeta de ESA llave (el
+                            Kindle nunca manda una dirección: decisión 002) → 200 application/octet-stream con X-Libro-Desde y
+                            X-Libro-Total, o el error del Hub (404 si no está, 415 si no es un libro).
+     POST /emparejar        (#1170 T2 · emparejar el tablero desde el Kindle) SIN llave: {"parte": 32 hexadecimales que inventó
+                            el Kindle} → el Hub (kindleemparejar.js) le da un código de 6 dígitos y su sal → JSON { ok, codigo,
+                            sal, vence (segundos), cada (segundos) }. Lo que no tiene esa forma no pasa.
+     GET /emparejar/estado  con la llave que armó el Kindle (kdl_ + parte + sal) en X-Kindle-Llave → JSON { ok, estado:
+                            esperando|vencido|listo, codigo?, vence?, cada?, menu? (con «listo»: el menú de su perfil) }. Hasta
+                            que el administrador principal aprueba el código en Ajustes → Kindle, esa llave no abre nada.
+                            En el tablero (X-Horizontal: 1) llega también X-Tablero-Menu: el menú del perfil («id:etiqueta;…»,
+                            cada etiqueta en %XX) para lo que dibuja el propio Kindle.
      GET /api/display       camino B (KOReader con el plugin de TRMNL apuntando a este Worker, «BYOS»): la llave en el
                             encabezado Access-Token → JSON { image_url, filename, refresh_rate }. La imagen se baja de
      GET /imagen/<boleto>.png  con un boleto de un solo uso que vence a los 2 minutos (nunca con la llave). */
@@ -82,12 +98,15 @@ const FIRMAS_OK = /^[0-9a-f]{6}(,[0-9a-f]{6}){0,15}$/;   // kmFirma_ de los disp
 const CASA_Z_OK = /^(d\d{1,2}([eamsrzx]|c[0-7])|revisar|actualizar)$/;   // las zonas de Casa que mandan algo (kindleacciones.js; c0…c7 = un color de la paleta fija)
 const CASA_NAV_OK = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/;   // las que solo cambian lo que se ve (kmCasaUi_; col3 = abrir los colores de la luz 3)
 const PORTADA_OK = /^(ol:\d{1,10}|gb:[A-Za-z0-9_-]{8,16})$/;   // las portadas oficiales que el Worker sabe bajar (kindleportadas.js)
-const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades)$/;   // KP_VISTAS_ (las pantallas del menú, Ronda 5)
+const MENU_OK = /^[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}(;[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}){0,15}$/;   // kpfMenuTexto_ (kindleperfil.js): el menú del perfil
+const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades|configurar)$/;   // KP_VISTAS_ (las pantallas del menú, Ronda 5; configurar = el QR de la configuración en el celular, #1170 T4)
 // Lectura (Ronda 7): el tema y la página que se ven, y la versión y la fecha del EPUB.
 // Ronda 8 · Revista: también la edición (e<n>), la pieza (k<m>), el archivo (a<p>) y la búsqueda (q<p>_<palabras>); lecturaNavOk_ en el Hub.
 // Leer completo (30-nov-2026): t<n>k<m>c<p> = la página p del texto completo de la pieza m.
 const LECTURA_NAV_OK = /^(?:(?:e\d{1,3})?t\d{1,2}(?:p\d{1,3}|k\d{1,2}(?:c\d{1,3})?)?|e\d{1,3}|a\d{1,3}|q\d{1,3}_[a-z0-9_]{1,40}|mt[0-9a-f]{0,5}|(?:e\d{1,3})?n)$/, LECTURA_VER_OK = /^\d{14}$/, LECTURA_FECHA_OK = /^\d{1,2}-[a-z]{3}-\d{4}$/;
 const LECTURA_FOTOS_OK = /^\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;\d{14}\.\d{1,2}\.\d{1,2}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,7}$/;
+const LIBRO_ID_OK = /^[A-Za-z0-9_-]{20,80}$/, LIBRO_NOMBRE_OK = /^[^\x00-\x1f\x7f\/\\:*?"<>|.][^\x00-\x1f\x7f\/\\:*?"<>|]{0,90}\.(epub|pdf|mobi)$/;   // Mis libros (#1170 T7, kindlemislibros.js)
+const LIBRO_MAX = 60 * 1024 * 1024, LIBRO_PARTE_MAX = 2 * 1024 * 1024, LIBROS_MAX = 200;
 const FOTO_MAX = 3000000;   // lo que el Kindle decodifica sin apuro
 const LOTE_MAX = 6;   // páginas por lote (KP_LOTE_MAX_ del Hub)
 /* El mapa de la Lectura (Ronda 9), limpio: solo enteros chicos y versiones de 14 cifras, con los tamaños de siempre. */
@@ -123,6 +142,7 @@ function png(b64, extra) {
   return new Response(b, { status: 200, headers: Object.assign({ 'Content-Type': 'image/png', 'Cache-Control': 'no-store' }, extra || {}) });
 }
 const num = (v, def) => (/^\d{1,4}$/.test(String(v || '')) ? String(v) : def);
+const entero = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : 0);
 
 export default {
   async fetch(request) {
@@ -145,6 +165,17 @@ export default {
       const o = j.ok ? { ok: true, texto: String(j.texto || 'Listo.'), cambio: j.cambio === true } : { ok: false, error: String(j.error || 'No se pudo: el Hub no respondió, prueba otra vez.'), refrescar: j.refrescar === true };
       if (/^[a-f0-9]{8}$/.test(String(j.boleto || ''))) o.boleto = String(j.boleto);   // el boleto nuevo de Casa
       return Response.json(o, { status: j.ok ? 200 : (j.estado || 502), headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    /* #1170 T2 · Emparejar el tablero: sin llave solo se pide un código (con la parte del Kindle); el Hub pone los topes. */
+    if (url.pathname === '/emparejar') {
+      if (request.method !== 'POST') return texto('Solo POST.', 405);
+      let b = {}; try { b = JSON.parse((await request.text()).slice(0, 300)) || {}; } catch (e) { b = {}; }
+      const parte = /^[a-f0-9]{32}$/.test(String(b.parte || '')) ? String(b.parte) : '';
+      if (!parte) return Response.json({ ok: false, error: 'Falta la parte del Kindle.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+      const j = await alHub({ op: 'emparejar_pedir', parte });
+      if (!j.ok || !/^\d{6}$/.test(String(j.codigo || '')) || !/^[a-f0-9]{32}$/.test(String(j.sal || ''))) return Response.json({ ok: false, error: String(j.error || 'No se pudo: prueba otra vez.').slice(0, 160) }, { status: j.ok ? 502 : (j.estado || 502), headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ ok: true, codigo: String(j.codigo), sal: String(j.sal), vence: entero(j.vence, 600), cada: entero(j.cada, 60) || 5 }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
     if (url.pathname === '/libros/clasificar') {
@@ -191,6 +222,32 @@ export default {
       return texto('Sin portada.', 404);
     }
 
+    /* #1170 T7 · Mis libros: la lista de SU carpeta y cada libro por partes. Solo ids; la dirección la arma el Hub. */
+    if (url.pathname === '/libros/mios') {
+      if (request.method !== 'GET') return texto('Solo GET.', 405);
+      const llave = request.headers.get('X-Kindle-Llave') || '';
+      if (!LLAVE_OK.test(llave)) return Response.json({ ok: false, error: 'Falta la llave de la pantalla en el encabezado X-Kindle-Llave.' }, { status: 401 });
+      const j = await alHub({ op: 'libros_mios', llave });
+      if (!j.ok) return Response.json({ ok: false, error: String(j.error || 'No se pudo.').slice(0, 160) }, { status: j.estado || 502, headers: { 'Cache-Control': 'no-store' } });
+      const libros = (Array.isArray(j.libros) ? j.libros : []).filter(x => x && LIBRO_ID_OK.test(String(x.id || '')) && LIBRO_NOMBRE_OK.test(String(x.n || '')) && Number.isInteger(x.b) && x.b > 0 && x.b <= LIBRO_MAX)
+        .slice(0, LIBROS_MAX).map(x => ({ id: String(x.id), n: String(x.n), b: x.b }));
+      return Response.json({ ok: true, carpeta: j.carpeta === true, libros }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    const mio = /^\/libros\/mio\/([A-Za-z0-9_-]{20,80})$/.exec(url.pathname);
+    if (mio) {
+      if (request.method !== 'GET') return texto('Solo GET.', 405);
+      const llave = request.headers.get('X-Kindle-Llave') || '';
+      if (!LLAVE_OK.test(llave)) return texto('Falta la llave de la pantalla en el encabezado X-Kindle-Llave.', 401);
+      const d = String(request.headers.get('X-Libro-Desde') || '0'), desde = /^\d{1,9}$/.test(d) ? Number(d) : -1;
+      if (desde < 0 || desde >= LIBRO_MAX) return texto('X-Libro-Desde raro.', 400);
+      const j = await alHub({ op: 'libro_parte', llave, libro: mio[1], desde: String(desde) });
+      if (!j.ok) return texto(String(j.error || 'No se pudo.').slice(0, 160), j.estado || 502);
+      let b; try { const bin = atob(String(j.parte || '')); b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); } catch (e) { b = null; }
+      const total = Number.isInteger(j.total) && j.total > 0 && j.total <= LIBRO_MAX ? j.total : 0;
+      if (!b || !b.length || b.length > LIBRO_PARTE_MAX || j.desde !== desde || !total || desde + b.length > total) return texto('El Hub no mandó bien el libro.', 502);
+      return new Response(b, { status: 200, headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Libro-Desde': String(desde), 'X-Libro-Total': String(total) } });
+    }
+
     if (request.method !== 'GET') return texto('Solo GET.', 405);
 
     const boleto = /^\/imagen\/([a-f0-9]{32})\.png$/.exec(url.pathname);
@@ -208,6 +265,17 @@ export default {
       const cada = (j.renovar && j.renovar.bateria ? j.renovar.bateria : 30) * 60;
       if (!j.boleto) return Response.json({ status: 202, refresh_rate: cada, modo: j.modo });
       return Response.json({ status: 0, image_url: url.origin + '/imagen/' + j.boleto + '.png', filename: 'spacio-' + j.modo + '-' + String(j.actualizado || '').replace(':', ''), refresh_rate: cada, update_firmware: false });
+    }
+
+    if (url.pathname === '/emparejar/estado') {
+      const llave = request.headers.get('X-Kindle-Llave') || '';
+      if (!LLAVE_OK.test(llave)) return Response.json({ ok: false, error: 'Falta la llave del Kindle en el encabezado X-Kindle-Llave.' }, { status: 401 });
+      const j = await alHub({ op: 'emparejar_estado', llave });
+      if (!j.ok) return Response.json({ ok: false, error: String(j.error || 'No se pudo.').slice(0, 160) }, { status: j.estado || 502, headers: { 'Cache-Control': 'no-store' } });
+      const estado = /^(esperando|listo|vencido)$/.test(String(j.estado || '')) ? String(j.estado) : 'vencido', o = { ok: true, estado };
+      if (estado === 'esperando' && /^\d{6}$/.test(String(j.codigo || ''))) Object.assign(o, { codigo: String(j.codigo), vence: entero(j.vence, 600), cada: entero(j.cada, 60) || 5 });
+      if (estado === 'listo' && MENU_OK.test(String(j.menu || ''))) o.menu = String(j.menu);
+      return Response.json(o, { headers: { 'Cache-Control': 'no-store' } });
     }
 
     /* Ronda 8 · Revista: la foto de una pieza guardada. La dirección la dice el Hub; el Kindle solo nombra la pieza. */
@@ -302,6 +370,7 @@ export default {
       const rot = j.rotar || {};
       const extra = { 'X-Modo': j.modo || '', 'X-Actualizado': j.actualizado || '', 'X-Rotar-Tablero': String(rot.tablero || ''), 'X-Rotar-Arte': String(rot.arte || ''), 'X-Horizontal': j.horizontal ? '1' : '0' };
       if (j.horizontal && ZONAS_OK.test(String(j.zonas || ''))) extra['X-Tablero-Zonas'] = j.zonas;
+      if (j.horizontal && MENU_OK.test(String(j.menu || ''))) extra['X-Tablero-Menu'] = j.menu;   // #1170 T2: las etiquetas del perfil
       if (/^[a-f0-9]{8}$/.test(String(j.boleto || '')) && !/^[a-f0-9]{32}$/.test(String(j.boleto))) extra['X-Boleto'] = j.boleto;   // Casa (kindleacciones.js)
       if (j.horizontal && FIRMAS_OK.test(String(j.firmas || ''))) extra['X-Casa-Firmas'] = j.firmas;
       if (j.horizontal && j.revisar === true) extra['X-Casa-Revisar'] = '1';

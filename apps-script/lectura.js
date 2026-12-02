@@ -135,10 +135,25 @@ var LECTURA_DEF_ = { temas: [
     { nombre: 'TLDR Design', url: 'https://tldr.tech/api/rss/design', v: 1 },
     { nombre: 'Dezeen', url: 'https://www.dezeen.com/feed/', v: 1 }] },
   { id: 'bienestar', nombre: 'Vida y bienestar', linea: 'Salud, sueño, hogar y vida diaria', enfoque: 'salud, sueño, ejercicio, hogar y vida diaria: lo útil y con evidencia, sin modas', fuentes: [
-    { nombre: 'Mashable (vida)', url: 'https://mashable.com/feeds/rss/life', v: 1 }] }
+    { nombre: 'Mashable (vida)', url: 'https://mashable.com/feeds/rss/life', v: 1 }] },
+  /* Juan, 2-dic-2026 (#1170, Kindle de familia): «Noticias de España, de nómadas digitales y Nueva Zelanda. Pero no pongas
+     noticias con demasiada inclinación a la izquierda. Preferencia a fuentes de derecha o neutrales». Las 8 fuentes se
+     probaron ese día con lectura_probar. */
+  { id: 'espana-nomadas-nz', nombre: 'España, nómadas digitales y Nueva Zelanda', piezas: 6, linea: 'Vivir y trabajar entre España y Nueva Zelanda', enfoque: 'lo importante de la semana en España (política, economía y lo que afecta a vivir allí), para nómadas digitales (visas, impuestos, ciudades y trabajo remoto) y en Nueva Zelanda (política, economía y vivir allí); hechos claros y neutrales, sin militancia ni insultos, separando los hechos de la opinión; nada de sucesos ni farándula', fuentes: [
+    { nombre: 'El Debate', url: 'https://www.eldebate.com/rss/home.xml', v: 1 },
+    { nombre: 'The Objective', url: 'https://theobjective.com/feed/', v: 1 },
+    { nombre: 'Europa Press', url: 'https://www.europapress.es/rss/rss.aspx', v: 1 },
+    { nombre: 'The Olive Press', url: 'https://www.theolivepress.es/feed/', v: 1 },
+    { nombre: 'interest.co.nz', url: 'https://www.interest.co.nz/rss', v: 1 },
+    { nombre: 'The Platform', url: 'https://www.theplatform.kiwi/feed', v: 1 },
+    { nombre: 'Nomad Capitalist', url: 'https://nomadcapitalist.com/feed/', v: 1 },
+    { nombre: 'Nomadic Matt', url: 'https://www.nomadicmatt.com/feed/', v: 1 }] }
 ] };
 /* Los marcados de fábrica (Juan, 30-nov-2026): los 5 de antes y los de las fuentes que pidió. */
 var LECTURA_FAV_DEF_ = ['renta', 'ia', 'crianza', 'finanzas', 'noticias', 'politica', 'trading', 'psicologia', 'fe'];
+/* Los marcados de fábrica de un Kindle de familia que todavía no eligió (Juan, 2-dic-2026: «Agrega algunos temas como los
+   que sugieres. Bastante neutral»). En cuanto elige (en la página o en Mis temas), manda lo suyo. */
+var LECTURA_FAV_FAMILIA_DEF_ = ['crianza', 'bienestar', 'ciencia', 'espana-nomadas-nz'];
 
 /* ── Configuración ── LECTURA_CFG = { temas, quitados } en JSON; si pasa de un valor de propiedad (9 KB), va en trozos:
    LECTURA_CFG = «trozos:<n>» y LECTURA_CFG_1 … LECTURA_CFG_<n> (se guardan juntos con setProperties). */
@@ -190,30 +205,116 @@ function lecturaTemaDe_(c, q) {
   return par.length === 1 ? par[0] : null;
 }
 
+/* ── Lectura por perfil (#1170 T5, Juan 2-dic-2026: «Lectura: fuentes y temas de su elección» y «La Lectura del principal
+   no cambia por el Kindle de familia») ──
+   Cada Kindle con perfil de familia (kpfPerfil_ de kindleperfil.js; su pid es el id de su pantalla, «p…») tiene SUS temas
+   marcados y SUS fuentes en su propia propiedad: LECTURA_PERFIL_<pid> = { fav: [ids] | null, fuentes: [{ nombre, url, v }] }.
+   El principal sigue con LECTURA_CFG y LECTURA_FAVORITOS de siempre (pid «principal»): nada de esto los toca.
+   · Su catálogo (lecturaCatalogoDe_): los temas del catálogo de fábrica (LECTURA_DEF_, con las fuentes que tengan; nunca
+     los temas propios del principal, que pueden ser del negocio) y, si agregó fuentes, su tema «Mis fuentes» (id
+     mf-<pid>, LECTURA_PROPIO_). Sus marcados, solo de ahí y hasta LECTURA_MAX_ACTIVOS_; sin elegir, los de fábrica de
+     familia (LECTURA_FAV_FAMILIA_DEF_: Crianza y estoicismo, Vida y bienestar, Ciencia y España, nómadas digitales y Nueva
+     Zelanda); en cuanto elige, los suyos.
+   · UN armado por semana con la UNIÓN de los marcados de todos (lecturaArmadoTemas_): un tema compartido se arma una vez
+     (su costo no se repite). La edición guarda quién marcó qué (doc.perfiles = { pid: [ids] }) y cada Kindle ve solo lo
+     suyo (lecturaVista_): índice, temas, mapa sin internet, EPUB, fotos y búsqueda, con sus temas numerados 0…n-1 (el
+     Kindle no cambia). Una edición de antes de los perfiles era toda del principal; un perfil que no estaba al armarla ve
+     los temas que marca ahora.
+   · Se eligen en el Kindle (Mis temas: kxAccion_ con el perfil de esa llave) o desde el celular (kindlebienvenida.js). */
+var LECTURA_PRINCIPAL_ = 'principal', LECTURA_PID_RX_ = /^p[0-9a-z]{3,15}$/, LECTURA_PROPIO_ = 'mf-';
+/* El pid de un perfil (kpfPerfil_ o el texto): «principal» o el id de la pantalla de familia. Lo raro = principal. */
+function lecturaPid_(x) { x = x && typeof x === 'object' ? x.lectura : x; return LECTURA_PID_RX_.test(String(x || '')) ? String(x) : LECTURA_PRINCIPAL_; }
+function lecturaPerfilLeer_(pid) {
+  var o = null; try { o = JSON.parse(lecturaProp_('LECTURA_PERFIL_' + pid) || 'null'); } catch (e) { o = null; }
+  o = o && typeof o === 'object' ? o : {};
+  return { fav: Array.isArray(o.fav) ? o.fav.filter(function (x) { return typeof x === 'string'; }) : null,
+    fuentes: (Array.isArray(o.fuentes) ? o.fuentes : []).filter(function (f) { return f && lecturaUrlOk_(f.url); }).slice(0, LECTURA_MAX_FUENTES_)
+      .map(function (f) { var g = { nombre: lecturaTexto_(f.nombre).slice(0, 80) || 'Fuente', url: f.url }; if (f.v) g.v = 1; return g; }) };
+}
+function lecturaPerfilGuardar_(pid, o) { PropertiesService.getScriptProperties().setProperty('LECTURA_PERFIL_' + pid, JSON.stringify({ fav: o.fav || null, fuentes: o.fuentes || [] })); }
+/* «Mis fuentes» de un perfil de familia (o null si no agregó ninguna): un tema más, solo suyo. */
+function lecturaPropio_(pid, o) {
+  o = o || lecturaPerfilLeer_(pid);
+  if (!o.fuentes.length) return null;
+  return { id: LECTURA_PROPIO_ + pid, nombre: 'Mis fuentes', linea: 'Las fuentes que agregaste tú', propio: pid, fuentes: o.fuentes.slice(),
+    enfoque: 'lo mejor de la semana en estas fuentes que eligió quien lee: lo que vale la pena leer y por qué importa; sin deportes, farándula ni escándalos' };
+}
+/* Los temas que un perfil puede marcar, en orden (la máscara de Mis temas cuenta sobre esta lista). */
+function lecturaCatalogoDe_(c, pid) {
+  c = c || lecturaCfg_(); pid = lecturaPid_(pid);
+  if (pid === LECTURA_PRINCIPAL_) return c.temas;
+  var cat = lecturaCatalogoIds_(), p = lecturaPropio_(pid), l = c.temas.filter(function (t) { return cat[t.id]; });
+  return p ? l.concat([p]) : l;
+}
+/* Los perfiles de familia vivos (pantallas no revocadas; el tipo lo dice kpfPerfil_). */
+function lecturaPerfilesVivos_() {
+  if (typeof kpPantallas_ !== 'function' || typeof kpfPerfil_ !== 'function') return [];
+  var l = [];
+  kpPantallas_().forEach(function (d) { if (!d || d.revocado) return; var pf = kpfPerfil_(d); if (pf.tipo !== 'principal' && LECTURA_PID_RX_.test(String(pf.lectura)) && l.indexOf(pf.lectura) < 0) l.push(pf.lectura); });
+  return l;
+}
+/* Una fuente propia de un perfil de familia (la configuración en el celular): { url, nombre, quitar }. Se prueba antes de
+   guardarla (lecturaProbar_, como lectura_fuente); la primera deja «Mis fuentes» marcado si queda lugar. */
+function lecturaPerfilFuente_(pid, b) {
+  pid = lecturaPid_(pid); b = b || {};
+  if (pid === LECTURA_PRINCIPAL_) return { ok: false, error: 'Las fuentes del administrador principal se cambian con Alma.' };
+  var o = lecturaPerfilLeer_(pid), url = String(b.url || '').trim(), id = LECTURA_PROPIO_ + pid;
+  if (b.quitar) {
+    var antes = o.fuentes.length;
+    o.fuentes = o.fuentes.filter(function (f) { return lecturaUrlNorm_(f.url) !== lecturaUrlNorm_(url); });
+    if (o.fuentes.length === antes) return { ok: false, error: 'No encontré esa fuente.' };
+    if (!o.fuentes.length && o.fav) o.fav = o.fav.filter(function (x) { return x !== id; });
+    lecturaPerfilGuardar_(pid, o);
+    return { ok: true, quitada: true, fuentes: o.fuentes };
+  }
+  if (!/^https?:\/\//i.test(url) && /^[^\s\/:@]+\.[a-z]{2,}(\/\S*)?$/i.test(url)) url = 'https://' + url;   // «blog.com» sin https://
+  if (!lecturaUrlOk_(url)) return { ok: false, error: 'Escribe la dirección del sitio o de su RSS (por ejemplo, https://blog.com).' };
+  if (o.fuentes.length >= LECTURA_MAX_FUENTES_) return { ok: false, error: 'Ya tienes ' + LECTURA_MAX_FUENTES_ + ' fuentes: quita una antes.' };
+  var ya = function (u) { return o.fuentes.some(function (f) { return lecturaUrlNorm_(f.url) === lecturaUrlNorm_(u); }); };
+  if (ya(url)) return { ok: true, ya_estaba: true, fuentes: o.fuentes };
+  var p = lecturaProbar_(url);
+  if (!p.ok) return { ok: false, error: p.error };
+  if (ya(p.url)) return { ok: true, ya_estaba: true, fuentes: o.fuentes };
+  var nombre = lecturaTexto_(b.nombre).slice(0, 80) || String(p.canal || '').slice(0, 80) || (/^https?:\/\/(?:www\.)?([^\/]+)/i.exec(p.url) || [])[1] || 'Fuente';
+  o.fuentes.push({ nombre: nombre, url: p.url, v: 1 });
+  var fav = o.fav && o.fav.length ? o.fav : LECTURA_FAV_FAMILIA_DEF_.slice(), marcado = fav.indexOf(id) >= 0;   // sin elegir: sus marcados de fábrica y la fuente nueva
+  if (!marcado && fav.length < LECTURA_MAX_ACTIVOS_) { o.fav = fav.concat([id]); marcado = true; }
+  lecturaPerfilGuardar_(pid, o);
+  return { ok: true, agregada: nombre, url: p.url, piezas_en_el_feed: p.items || 0, recientes: p.recientes || 0, marcado: marcado, fuentes: o.fuentes };
+}
+
 /* ── Mis temas (Ronda 10): los temas MARCADOS son los únicos que entran en la Lectura del sábado ──
    LECTURA_FAVORITOS = [ids] (JSON). Sin ella: LECTURA_FAV_DEF_ y los temas propios (los que no son del catálogo). Siempre
    en el orden del catálogo, solo ids que existen y hasta LECTURA_MAX_ACTIVOS_. Se cambian desde el Kindle («Mis temas ›»
-   del índice: kxAccion_ lectura_temas, solo la pantalla del principal), con Alma (lectura_ajustar, favoritos) o con el
-   robot (lectura_temas_favoritos). */
-function lecturaFavoritos_(c) {
-  c = c || lecturaCfg_();
+   del índice: kxAccion_ lectura_temas), con Alma (lectura_ajustar, favoritos) o con el robot (lectura_temas_favoritos).
+   pid (#1170 T5): los de un perfil de familia salen de LECTURA_PERFIL_<pid> (arriba); sin pid, los del principal. */
+function lecturaFavoritos_(c, pid) {
+  c = c || lecturaCfg_(); pid = lecturaPid_(pid);
+  if (pid !== LECTURA_PRINCIPAL_) {
+    var gp = lecturaPerfilLeer_(pid).fav;
+    if (!gp || !gp.length) gp = LECTURA_FAV_FAMILIA_DEF_;   // todavía no eligió: los de fábrica de familia
+    return lecturaCatalogoDe_(c, pid).filter(function (t) { return gp.indexOf(t.id) >= 0; }).map(function (t) { return t.id; }).slice(0, LECTURA_MAX_ACTIVOS_);
+  }
   var g = null; try { g = JSON.parse(lecturaProp_('LECTURA_FAVORITOS') || 'null'); } catch (e) { g = null; }
   var cat = lecturaCatalogoIds_(), base = Array.isArray(g) ? g : LECTURA_FAV_DEF_.concat(c.temas.filter(function (t) { return !cat[t.id]; }).map(function (t) { return t.id; }));
   var l = c.temas.filter(function (t) { return base.indexOf(t.id) >= 0; }).map(function (t) { return t.id; }).slice(0, LECTURA_MAX_ACTIVOS_);
   if (!l.length) l = c.temas.filter(function (t) { return LECTURA_FAV_DEF_.indexOf(t.id) >= 0; }).map(function (t) { return t.id; }).slice(0, LECTURA_MAX_ACTIVOS_);
   return l;
 }
-/* Los temas que entran el sábado (los marcados, en el orden del catálogo). */
-function lecturaActivos_(c) { c = c || lecturaCfg_(); var f = lecturaFavoritos_(c); return c.temas.filter(function (t) { return f.indexOf(t.id) >= 0; }); }
-/* Guarda los marcados: ids del catálogo, sin repetir, de 1 a LECTURA_MAX_ACTIVOS_. */
-function lecturaFavoritosPoner_(ids, c) {
-  c = c || lecturaCfg_();
-  var l = []; (ids || []).forEach(function (id) { if (c.temas.some(function (t) { return t.id === id; }) && l.indexOf(id) < 0) l.push(id); });
+/* Los temas que entran el sábado para ese perfil (los marcados, en el orden de su catálogo). */
+function lecturaActivos_(c, pid) { c = c || lecturaCfg_(); var f = lecturaFavoritos_(c, pid); return lecturaCatalogoDe_(c, pid).filter(function (t) { return f.indexOf(t.id) >= 0; }); }
+/* Guarda los marcados de un perfil (sin pid, el principal): ids de su catálogo, sin repetir, de 1 a LECTURA_MAX_ACTIVOS_.
+   Los de un perfil de familia van a SU propiedad: la Lectura del principal no cambia. */
+function lecturaFavoritosPoner_(ids, c, pid) {
+  c = c || lecturaCfg_(); pid = lecturaPid_(pid);
+  var lista = lecturaCatalogoDe_(c, pid), l = [];
+  (ids || []).forEach(function (id) { if (lista.some(function (t) { return t.id === id; }) && l.indexOf(id) < 0) l.push(id); });
   if (!l.length) return { ok: false, error: 'Marca al menos un tema.' };
   if (l.length > LECTURA_MAX_ACTIVOS_) return { ok: false, error: 'Son ' + l.length + ' temas: el máximo es ' + LECTURA_MAX_ACTIVOS_ + ' por semana (cada tema es un resumen más del modelo). Desmarca alguno.' };
-  l = c.temas.filter(function (t) { return l.indexOf(t.id) >= 0; }).map(function (t) { return t.id; });
-  PropertiesService.getScriptProperties().setProperty('LECTURA_FAVORITOS', JSON.stringify(l));
-  return { ok: true, favoritos: c.temas.filter(function (t) { return l.indexOf(t.id) >= 0; }).map(function (t) { return t.nombre; }), max: LECTURA_MAX_ACTIVOS_ };
+  l = lista.filter(function (t) { return l.indexOf(t.id) >= 0; }).map(function (t) { return t.id; });
+  if (pid === LECTURA_PRINCIPAL_) PropertiesService.getScriptProperties().setProperty('LECTURA_FAVORITOS', JSON.stringify(l));
+  else { var o = lecturaPerfilLeer_(pid); o.fav = l; lecturaPerfilGuardar_(pid, o); }
+  return { ok: true, favoritos: lista.filter(function (t) { return l.indexOf(t.id) >= 0; }).map(function (t) { return t.nombre; }), max: LECTURA_MAX_ACTIVOS_ };
 }
 /* Lo que dicen Alma o el robot: «política, trading» (reemplaza la lista) o «+ciencia, -crianza» (suma o quita). */
 function lecturaFavoritosCambiar_(entrada) {
@@ -228,12 +329,12 @@ function lecturaFavoritosCambiar_(entrada) {
   if (no.length) return { ok: false, error: 'No encontré ' + no.map(function (x) { return '«' + x + '»'; }).join(', ') + '.', temas: c.temas.map(function (t) { return t.nombre; }) };
   return lecturaFavoritosPoner_(l, c);
 }
-/* La máscara del Kindle (hexadecimal: el bit i = el tema i del catálogo) → los marcados. */
-function lecturaFavoritosMascara_(hex) {
+/* La máscara del Kindle (hexadecimal: el bit i = el tema i del catálogo de ese perfil) → sus marcados. */
+function lecturaFavoritosMascara_(hex, pid) {
   if (!/^[0-9a-f]{1,5}$/.test(String(hex || ''))) return { ok: false, error: 'No se pudo: vuelve a abrir Mis temas.' };
-  var c = lecturaCfg_(), m = parseInt(hex, 16);
-  if (m >= Math.pow(2, c.temas.length)) return { ok: false, error: 'Los temas cambiaron: vuelve a abrir Mis temas.' };
-  return lecturaFavoritosPoner_(c.temas.filter(function (t, i) { return m & (1 << i); }).map(function (t) { return t.id; }), c);
+  var c = lecturaCfg_(), lista = lecturaCatalogoDe_(c, pid), m = parseInt(hex, 16);
+  if (m >= Math.pow(2, lista.length)) return { ok: false, error: 'Los temas cambiaron: vuelve a abrir Mis temas.' };
+  return lecturaFavoritosPoner_(lista.filter(function (t, i) { return m & (1 << i); }).map(function (t) { return t.id; }), c, pid);
 }
 function lecturaCfgVer_() {
   var c = lecturaCfg_(), fav = lecturaFavoritos_(c), u = null; try { u = JSON.parse(lecturaProp_('LECTURA_ULTIMA') || 'null'); } catch (e) {}
@@ -243,7 +344,11 @@ function lecturaCfgVer_() {
     temas: c.temas.map(function (t) { return { id: t.id, nombre: t.nombre, linea: t.linea || '', marcado: fav.indexOf(t.id) >= 0, enfoque: t.enfoque || '', piezas: t.piezas || LECTURA_PIEZAS_, fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, url: f.url, verificado: !!f.v }; }) }; }),
     kindle_email: lecturaKindle_() !== '', remitente: yo, activador: act, apagada: lecturaProp_('LECTURA_ACTIVA') === '0', ultima: u,
     correo: lecturaCorreo_(), correo_explica: 'LECTURA_CORREO = si manda también el .html a Amazon (Send-to-Kindle); sin ella, la Lectura llega solo al tablero y a KOReader (EPUB).',
-    para_el_kindle: lecturaDocInfo_() };
+    para_el_kindle: lecturaDocInfo_(), perfiles: lecturaPerfilesVer_(c) };
+}
+/* Los perfiles de familia (#1170 T5), para el robot: cuántos temas marcó cada uno y cuántas fuentes propias tiene. */
+function lecturaPerfilesVer_(c) {
+  return lecturaPerfilesVivos_().map(function (pid) { var o = lecturaPerfilLeer_(pid); return { perfil: pid, marcados: lecturaFavoritos_(c, pid), fuentes_propias: o.fuentes.length }; });
 }
 /* El correo a Amazon: apagado salvo LECTURA_CORREO = si (Juan, 29-nov-2026, opción A: la Lectura va directo al Kindle).
    Decisión 005 (docs/decisiones/005-lectura-sin-correo-amazon.md). */
@@ -734,23 +839,45 @@ function lecturaCompletar_(temas, opc) {
   temas.forEach(function (t) { t.piezas.forEach(function (p) { delete p.pagina0; delete p.fotoAlt; }); });
   return temas;
 }
-/* La edición con los temas ya armados (en su orden): lo que guarda lecturaGuardarDoc_ y cuenta lecturaResumenCorto_. */
-function lecturaEdicionDe_(temas, ahora) {
+/* La edición con los temas ya armados (en su orden): lo que guarda lecturaGuardarDoc_ y cuenta lecturaResumenCorto_.
+   perfiles (#1170 T5): quién marcó qué ({ pid: [ids] }); el .html del correo a Amazon lleva solo los del principal. */
+function lecturaEdicionDe_(temas, ahora, perfiles) {
   var fecha = new Date(ahora), cuenta = function (f) { return temas.reduce(function (n, t) { return n + t.piezas.filter(f).length; }, 0); };
-  return { ok: true, ahora: ahora, fotos: cuenta(function (p) { return p.fw; }), completos: cuenta(function (p) { return p.completo; }), fecha: lecturaFechaLarga_(fecha), corta: lecturaFechaCorta_(fecha), semana: lecturaSemana_(fecha), temas: temas,
-    piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), html: lecturaHtml_(temas, fecha) };
+  var suyos = perfiles && Array.isArray(perfiles[LECTURA_PRINCIPAL_]) ? temas.filter(function (t) { return perfiles[LECTURA_PRINCIPAL_].indexOf(t.id) >= 0; }) : temas;
+  var r = { ok: true, ahora: ahora, fotos: cuenta(function (p) { return p.fw; }), completos: cuenta(function (p) { return p.completo; }), fecha: lecturaFechaLarga_(fecha), corta: lecturaFechaCorta_(fecha), semana: lecturaSemana_(fecha), temas: temas,
+    piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), html: lecturaHtml_(suyos, fecha) };
+  if (perfiles && typeof perfiles === 'object') r.perfiles = perfiles;
+  return r;
+}
+/* Lo que se arma esta semana (#1170 T5): la UNIÓN de los marcados del principal y de cada perfil de familia vivo, sin
+   repetir (un tema compartido se arma una vez: su costo no se repite), en el orden del catálogo con los «Mis fuentes» al
+   final; hasta LECTURA_MAX_TEMAS_ temas (primero los del principal). { temas, perfiles: { pid: [ids] } } (un perfil sin
+   temas marcados no entra). */
+function lecturaArmadoTemas_(c) {
+  c = c || lecturaCfg_();
+  var perfiles = {}, todos = c.temas.slice(), quiere = [];
+  perfiles[LECTURA_PRINCIPAL_] = lecturaFavoritos_(c, LECTURA_PRINCIPAL_);
+  lecturaPerfilesVivos_().forEach(function (pid) { var f = lecturaFavoritos_(c, pid), p = lecturaPropio_(pid); if (f.length) perfiles[pid] = f; if (p) todos.push(p); });
+  Object.keys(perfiles).forEach(function (pid) { perfiles[pid].forEach(function (id) { if (quiere.indexOf(id) < 0 && quiere.length < LECTURA_MAX_TEMAS_) quiere.push(id); }); });
+  return { temas: todos.filter(function (t) { return quiere.indexOf(t.id) >= 0; }), perfiles: perfiles };
+}
+/* Todos los temas que un armado puede necesitar, por id: el catálogo y los «Mis fuentes» de cada perfil vivo. */
+function lecturaTemasPorId_(c) {
+  var o = {}; c.temas.forEach(function (t) { o[t.id] = t; });
+  lecturaPerfilesVivos_().forEach(function (pid) { var p = lecturaPropio_(pid); if (p) o[p.id] = p; });
+  return o;
 }
 function lecturaArmar_(opc) {
   opc = opc || {};
   try { cupoFuncion_('lectura'); } catch (e) {}
-  var t0 = lecturaReloj_(), ahora = Number(opc.ahora) || lecturaReloj_(), activos = lecturaActivos_(lecturaCfg_()).slice(0, LECTURA_MAX_ACTIVOS_), memo = {};
+  var t0 = lecturaReloj_(), ahora = Number(opc.ahora) || lecturaReloj_(), arm = lecturaArmadoTemas_(lecturaCfg_()), activos = arm.temas, memo = {};
   lecturaBajarMemo_([].concat.apply([], activos.map(function (t) { return t.fuentes.slice(0, LECTURA_MAX_FUENTES_); })), memo);   // todos los feeds de una vez
   var temas = activos.map(function (t) {
     var sinIA = opc.sinIA || lecturaReloj_() - t0 > LECTURA_IA_SEG_ * 1000;
     return lecturaTemaElegir_(t, lecturaCandidatasTema_(t, memo, ahora, opc.vistos), { sinIA: sinIA });
   });
   lecturaCompletar_(temas, opc);
-  return lecturaEdicionDe_(temas, ahora);
+  return lecturaEdicionDe_(temas, ahora, arm.perfiles);
 }
 /* Lo que devuelve el robot lectura_armar: conteos y títulos, sin el documento. */
 function lecturaResumenCorto_(r) {
@@ -796,8 +923,8 @@ function lecturaHtml_(temas, fecha) {
    6 min por si la vuelta se corta) y, si tampoco, aprender (cada hora, lecturaSiToca_). La edición se GUARDA (y, con
    LECTURA_CORREO = si, se manda) solo cuando están todos los temas: nunca queda una a medias como la vigente.
    · LECTURA_ARMADO = { modo (enviar: el sábado o lectura_enviar · guardar: robot lectura_armar con guardar), semana,
-     ahora (la hora del armado: los 7 días se cuentan desde ella en todas las vueltas), temas (los marcados al empezar),
-     hechos, intentos { tema: n }, vueltas, avance (id del JSON), turno (hasta cuándo es de la vuelta que corre: dos
+     ahora (la hora del armado: los 7 días se cuentan desde ella en todas las vueltas), temas (los marcados al empezar: la unión de
+     todos los perfiles), perfiles (quién marcó qué, #1170 T5), hechos, intentos { tema: n }, vueltas, avance (id del JSON), turno (hasta cuándo es de la vuelta que corre: dos
      vueltas no se pisan; si una se cortó, vence sola) }.
    · Reintentos: si el modelo no contesta, el tema se vuelve a intentar en la vuelta siguiente; al LECTURA_INTENTOS_ sale
      con lo más nuevo (con variedad) y, si su vuelta se cortó más veces, sin texto completo ni fotos. Más de
@@ -844,10 +971,10 @@ function lecturaArmadoEmpezar_(opc) {
     return null;
   }, { espera: 5000 });
   if (ya) return lecturaArmadoSeguirAhora_(opc);
-  var activos = lecturaActivos_(lecturaCfg_()).slice(0, LECTURA_MAX_ACTIVOS_), id;
+  var arm = lecturaArmadoTemas_(lecturaCfg_()), activos = arm.temas, id;   // #1170 T5: los marcados de todos los perfiles
   try { id = DriveApp.createFile('Lectura · armado en curso · ' + semana + ' (Kindle).json', JSON.stringify({ temas: {}, vistos: lecturaVistos_(semana) }), 'application/json').getId(); }
   catch (e) { return { ok: false, error: 'No pude empezar el armado en el Drive del Hub: ' + String(e).slice(0, 160) }; }
-  lecturaArmadoPoner_({ modo: modo, semana: semana, ahora: ahora, inicio: lecturaReloj_(), temas: activos.map(function (t) { return t.id; }), hechos: [], intentos: {}, vueltas: 0, avance: id, turno: 0 });
+  lecturaArmadoPoner_({ modo: modo, semana: semana, ahora: ahora, inicio: lecturaReloj_(), temas: activos.map(function (t) { return t.id; }), perfiles: arm.perfiles, hechos: [], intentos: {}, vueltas: 0, avance: id, turno: 0 });
   return lecturaArmadoSeguirAhora_(opc);
 }
 /* Sigue el armado en curso: aquí mismo o, con opc.enCola, con el activador en un segundo (si no hay una vuelta corriendo). */
@@ -879,7 +1006,7 @@ function lecturaArmadoVuelta_() {
   lecturaSeguirProgramar_(LECTURA_TURNO_SEG_ * 1000 + 30000);   // respaldo: si esta vuelta se corta, la siguiente sale igual
   var av = lecturaDriveLeer_(st.avance);
   if (!av || typeof av.temas !== 'object' || Array.isArray(av.temas)) { av = { temas: {}, vistos: {} }; st.hechos = []; }   // el avance no se pudo leer: se rehace
-  var cfg = lecturaCfg_(), porId = {}; cfg.temas.forEach(function (t) { porId[t.id] = t; });
+  var cfg = lecturaCfg_(), porId = lecturaTemasPorId_(cfg);   // también los «Mis fuentes» de cada perfil (#1170 T5)
   st.temas = st.temas.filter(function (id) { return porId[id]; });   // un tema que se quitó a mitad del armado no se espera
   var memo = {}, guardar = function () { st.avance = lecturaDriveEscribir_(st.avance, 'Lectura · armado en curso · ' + st.semana + ' (Kindle).json', JSON.stringify(av)); };
   var pend = st.temas.filter(function (id) { return st.hechos.indexOf(id) < 0 || !av.temas[id]; });
@@ -898,7 +1025,7 @@ function lecturaArmadoVuelta_() {
   }
   var faltan = st.temas.filter(function (id) { return st.hechos.indexOf(id) < 0; });
   if (!faltan.length && lecturaReloj_() - t0 < LECTURA_PUBLICAR_SEG_ * 1000) {
-    var r = lecturaEdicionDe_(st.temas.map(function (id) { return av.temas[id]; }), st.ahora);
+    var r = lecturaEdicionDe_(st.temas.map(function (id) { return av.temas[id]; }), st.ahora, st.perfiles);
     var o = lecturaPublicar_(r, { correo: st.modo === 'enviar' });
     if (o.guardada || o.enviado || !r.piezas) { lecturaArmadoTirar_(st); o.vueltas = st.vueltas; o.minutos = Math.round((lecturaReloj_() - Number(st.inicio || t0)) / 6e4); return o; }
     st.turno = 0; lecturaArmadoPoner_(st); lecturaSeguirProgramar_(LECTURA_SEGUIR_MS_, true);   // no se pudo guardar: otra vuelta lo reintenta
@@ -973,7 +1100,7 @@ function lecturaGuardarDoc_(r) {
   var textos = {}, nt = 0, idT = '';
   r.temas.forEach(function (t, i) { t.piezas.forEach(function (p, j) { var c = lecturaLimpio_(p.completo || '', true).slice(0, LECTURA_COMPLETO_MAX_ + 100); if (c.length >= (p.video ? LECTURA_VIDEO_MIN_ : LECTURA_COMPLETO_MIN_)) { textos[i + '.' + j] = c; nt++; } }); });
   if (nt) { try { idT = DriveApp.createFile('Lectura · textos completos · ' + r.corta + ' (Kindle).json', JSON.stringify(textos), 'application/json').getId(); } catch (e) { idT = ''; console.error('lecturaGuardarDoc_ textos: ' + e); } }
-  var doc = { v: 3, version: version, ts: ts, n: n, semana: r.semana, fecha: r.fecha, corta: r.corta, desde: lecturaFechaLarga_(desde), textos: idT,
+  var doc = { v: 3, version: version, ts: ts, n: n, semana: r.semana, fecha: r.fecha, corta: r.corta, desde: lecturaFechaLarga_(desde), textos: idT, perfiles: r.perfiles || undefined,   // perfiles: quién marcó qué (#1170 T5)
     temas: r.temas.map(function (t, i) { return { id: t.id, nombre: t.nombre, piezas: t.piezas.map(function (p, j) {
       var q = { titulo: p.titulo, bajada: p.bajada || '', resumen: p.resumen, fuente: p.fuente, fecha: p.fecha, enlace: lecturaUrlOk_(p.enlace) ? p.enlace : '', completo: idT && textos[i + '.' + j] ? textos[i + '.' + j].length : 0 };
       if (p.fw && p.fh && lecturaFotoOk_(p.foto)) { q.foto = p.foto; q.fw = p.fw; q.fh = p.fh; }
@@ -1006,9 +1133,11 @@ function lecturaTextos_(d) {
   Object.keys(m).forEach(function (k) { if (typeof m[k] === 'string') lecturaCacheTexto_(v, k, m[k]); });
   return (LECTURA_TEXTOS_MEMO_[v] = m);
 }
-/* El de una pieza (caché 6 h → todos): texto o ''. Para «Leer completo» (kmLectura_). */
+/* El de una pieza (caché 6 h → todos): texto o ''. Para «Leer completo» (kmLectura_). d puede ser la vista de un perfil
+   (lecturaVista_): t es el número del tema en esa vista. */
 function lecturaTextoDe_(d, t, p) {
   if (!d || !d.textos || !/^\d{14}$/.test(String(d.version))) return '';
+  t = lecturaRealI_(d, t);
   var c = null; try { c = CacheService.getScriptCache().get('lectura_c_' + d.version + '_' + Number(t) + '_' + Number(p)); } catch (e) { c = null; }
   if (typeof c === 'string' && c) return c;
   return String(lecturaTextos_(d)[Number(t) + '.' + Number(p)] || '');
@@ -1061,8 +1190,50 @@ function lecturaEntrada_(d, id) {
   var e = { n: Number(d.n) || 1, version: String(d.version), id: id, semana: d.semana || '', ts: Number(d.ts) || 0, piezas: piezas,
     temas: (d.temas || []).map(function (t) { return String(t.nombre || '').slice(0, 60); }), titulares: tit, portada: portada };
   if (d.textos) e.textos = String(d.textos);
+  /* #1170 T5 · para que cada perfil vea solo lo suyo en el archivo: los ids de los temas, quién marcó qué (en índices) y,
+     por tema, [piezas, la primera pieza con foto o -1, el titular de la primera (corto)]. */
+  e.ids = (d.temas || []).map(function (t) { return String(t.id || ''); });
+  var pf = lecturaPfIndices_(d); if (pf) e.pf = pf;
+  e.tt = (d.temas || []).map(function (t) { var ps = t.piezas || [], f = -1; ps.some(function (q, j) { if (q.fw && q.foto) { f = j; return true; } return false; }); return [ps.length, f, String((ps[0] || {}).titulo || '').slice(0, 60)]; });
   return e;
 }
+
+/* ── Lo que ve cada perfil de una edición (#1170 T5) ── */
+/* doc.perfiles ({ pid: [ids] }) → { pid: [índices de sus temas en la edición] }, o null en una edición de antes. */
+function lecturaPfIndices_(d) {
+  if (!d || !d.perfiles || typeof d.perfiles !== 'object') return null;
+  var ids = (d.temas || []).map(function (t) { return String((t && t.id) || ''); }), o = {};
+  Object.keys(d.perfiles).forEach(function (pid) { if (Array.isArray(d.perfiles[pid])) o[pid] = d.perfiles[pid].map(function (id) { return ids.indexOf(String(id)); }).filter(function (i) { return i >= 0; }); });
+  return o;
+}
+/* Los temas de una edición que ve un perfil: sus índices en la edición, en orden, hasta LECTURA_MAX_ACTIVOS_.
+   · pf = quién marcó qué al armarla ({ pid: [índices] }): el perfil ve lo que marcó entonces (estable toda la semana:
+     el Kindle guarda sus páginas para leer sin internet).
+   · Un perfil que no estaba al armarla ve los temas de la edición que marca ahora (fav, sus marcados; ids = los ids de
+     los temas, o null en una entrada vieja del archivo: entonces nada).
+   · Una edición de antes de los perfiles (pf null) era toda del principal: él la ve entera. */
+function lecturaVisibles_(ids, pf, pid, n, fav) {
+  pid = lecturaPid_(pid);
+  var l = [];
+  if (pf && Array.isArray(pf[pid])) l = pf[pid];
+  else if (!pf && pid === LECTURA_PRINCIPAL_) for (var i = 0; i < n; i++) l.push(i);
+  else if (ids) { var f = fav || lecturaFavoritos_(null, pid); ids.forEach(function (id, k) { if (f.indexOf(id) >= 0) l.push(k); }); }
+  return l.filter(function (x, k) { return x === Math.floor(x) && x >= 0 && x < n && l.indexOf(x) === k; }).sort(function (a, b) { return a - b; }).slice(0, LECTURA_MAX_ACTIVOS_);
+}
+function lecturaVisiblesEntrada_(e, pid, fav) { return lecturaVisibles_(Array.isArray(e.ids) ? e.ids : null, e.pf && typeof e.pf === 'object' ? e.pf : null, pid, (e.temas || []).length, fav); }
+/* ¿Ese perfil ve algo de una entrada del archivo? Una de antes de los perfiles (sin pf) es toda del principal. */
+function lecturaVeEntrada_(e, pid, fav) { return !(e.pf && typeof e.pf === 'object') && lecturaPid_(pid) === LECTURA_PRINCIPAL_ || lecturaVisiblesEntrada_(e, pid, fav).length > 0; }
+/* La edición como la ve un perfil: los mismos datos con solo sus temas, numerados 0…n-1; t._i = su número en la edición
+   (para los textos completos, que se guardan por ese número). Sin pid, la del principal. */
+function lecturaVista_(d, pid, fav) {
+  if (!d || !Array.isArray(d.temas)) return d;
+  var vis = lecturaVisibles_(d.temas.map(function (t) { return String((t && t.id) || ''); }), lecturaPfIndices_(d), pid, d.temas.length, fav);
+  var o = Object.assign({}, d);
+  o.temas = vis.map(function (i) { return Object.assign({}, d.temas[i], { _i: i }); });
+  return o;
+}
+/* El número de verdad de un tema de una vista (o el mismo, en una edición sin vista). */
+function lecturaRealI_(d, t) { var x = d && d.temas && d.temas[Number(t)]; return x && x._i != null ? Number(x._i) : Number(t); }
 /* Las filas de búsqueda de una edición: título, bajada, resumen, fuente y tema y, del texto completo (textos), sus
    palabras distintas de 3 letras o más que no estén ya (en el orden en que aparecen, hasta 3000 letras por pieza). */
 var LECTURA_BUSCA_TEXTO_ = 3000;
@@ -1117,21 +1288,26 @@ function lecturaEdicion_(clave) {
 }
 /* Buscar en todas las ediciones: cada palabra (sin tildes ni mayúsculas, 2 letras o más, hasta 6) tiene que estar en el
    título, la bajada, el resumen, la fuente, el tema o el texto completo. Lo más nuevo primero; hasta 200. */
-function lecturaBuscar_(q) {
+function lecturaBuscar_(q, pid) {
   var palabras = lecturaNorm_(String(q == null ? '' : q).replace(/_/g, ' ')).split(' ').filter(function (w) { return w.length >= 2; }).slice(0, 6);
-  var idx = lecturaIndice_(), por = {};
-  idx.forEach(function (e) { por[e.n] = e; });
-  if (!palabras.length) return { ok: true, palabras: [], ediciones: idx.length, total: 0, resultados: [] };
-  var res = lecturaBusqueda_().filter(function (x) { var t = ' ' + x[4] + ' '; return por[x[0]] && palabras.every(function (w) { return t.indexOf(w) >= 0; }); });
+  /* #1170 T5: solo las ediciones y los temas que ve ese perfil; t es el número del tema en SU vista. */
+  var fav = lecturaFavoritos_(null, pid), por = {}, n = 0;
+  lecturaIndice_().forEach(function (e) {
+    var todo = !(e.pf && typeof e.pf === 'object') && lecturaPid_(pid) === LECTURA_PRINCIPAL_, vis = todo ? null : lecturaVisiblesEntrada_(e, pid, fav);   // todo: una de antes, del principal
+    if (todo || vis.length) { por[e.n] = { e: e, vis: vis }; n++; }
+  });
+  if (!palabras.length) return { ok: true, palabras: [], ediciones: n, total: 0, resultados: [] };
+  var res = lecturaBusqueda_().filter(function (x) { var t = ' ' + x[4] + ' ', v = por[x[0]]; return v && (!v.vis || v.vis.indexOf(x[1]) >= 0) && palabras.every(function (w) { return t.indexOf(w) >= 0; }); });
   res.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1] || a[2] - b[2]; });
-  return { ok: true, palabras: palabras, ediciones: idx.length, total: res.length, resultados: res.slice(0, 200).map(function (x) {
-    var e = por[x[0]]; return { n: x[0], t: x[1], p: x[2], titulo: x[3], tema: (e.temas || [])[x[1]] || '', ts: e.ts, version: e.version };
+  return { ok: true, palabras: palabras, ediciones: n, total: res.length, resultados: res.slice(0, 200).map(function (x) {
+    var v = por[x[0]], e = v.e; return { n: x[0], t: v.vis ? v.vis.indexOf(x[1]) : x[1], p: x[2], titulo: x[3], tema: (e.temas || [])[x[1]] || '', ts: e.ts, version: e.version };
   }) };
 }
-/* La dirección de la foto de una pieza de una edición guardada, para el Worker (GET /lectura/foto/…). Solo lo guardado. */
-function lecturaFotoUrl_(version, t, p) {
+/* La dirección de la foto de una pieza de una edición guardada, para el Worker (GET /lectura/foto/…). Solo lo guardado y,
+   #1170 T5, solo de un tema que ve ese perfil (t = su número en la vista del perfil). */
+function lecturaFotoUrl_(version, t, p, pid) {
   if (!/^\d{14}$/.test(String(version)) || !/^\d{1,2}$/.test(String(t)) || !/^\d{1,2}$/.test(String(p))) return { ok: false, estado: 404, error: 'Esa foto no existe.' };
-  var d = null; try { d = lecturaEdicion_(String(version)); } catch (e) { d = null; }
+  var d = null; try { d = lecturaVista_(lecturaEdicion_(String(version)), pid); } catch (e) { d = null; }
   var tema = d && (d.temas || [])[Number(t)], q = tema && (tema.piezas || [])[Number(p)];
   return q && q.fw && lecturaFotoOk_(q.foto) ? { ok: true, url: q.foto } : { ok: false, estado: 404, error: 'Esa foto no existe.' };
 }
@@ -1154,15 +1330,17 @@ function lecturaDoc_() {
 }
 
 /* ── El EPUB para KOReader (Worker GET /lectura.epub) ── tengo = la versión que el Kindle ya tiene: si es la misma, igual
-   (el Worker contesta 304 y no se arma nada). Sin Lectura guardada, version vacía (204). */
-function lecturaParaKindle_(tengo) {
-  var d = lecturaDoc_();
-  if (!d) return { ok: true, version: '' };
+   (el Worker contesta 304 y no se arma nada). Sin Lectura guardada (o sin temas de ese perfil), version vacía (204).
+   pid (#1170 T5): el libro lleva solo los temas de ese perfil (lecturaVista_; caché por versión y temas). */
+function lecturaParaKindle_(tengo, pid) {
+  var d0 = lecturaDoc_(), d = lecturaVista_(d0, pid);   // #1170 T5: solo los temas de ese perfil
+  if (!d || !d.temas.length) return { ok: true, version: '' };
   var o = { ok: true, version: d.version, fecha: d.corta };
   if (tengo && tengo === d.version) { o.igual = true; return o; }
-  var k = 'lectura_epub_' + d.version, b64 = lecturaCacheGrandeLeer_(k);
+  var familia = lecturaPid_(pid) !== LECTURA_PRINCIPAL_;   // el libro de un Kindle de familia no dice «Spacio» (su autor es «Alma»)
+  var k = 'lectura_epub_' + d.version + (d.temas.length === d0.temas.length ? '' : 'v' + d.temas.map(function (t) { return t._i; }).join('-')) + (familia ? 'f' : ''), b64 = lecturaCacheGrandeLeer_(k);
   if (!b64) {
-    b64 = Utilities.base64Encode(lecturaEpub_(d).map(function (b) { return b > 127 ? b - 256 : b; }));
+    b64 = Utilities.base64Encode(lecturaEpub_(d, familia).map(function (b) { return b > 127 ? b - 256 : b; }));
     lecturaCacheGrande_(k, b64);
   }
   o.epub = b64;
@@ -1226,7 +1404,7 @@ function lecturaZip_(archivos, ts) {
 /* El libro: portada con el índice, un XHTML por tema, nav (EPUB 3) y toc.ncx (para lectores viejos), con cada pieza en
    el índice. Cada pieza: titular, fuente y fecha, bajada, el resumen y, debajo, su TEXTO COMPLETO (Juan, 30-nov-2026:
    «en lugar de un link, el texto de los artículos»); sin enlaces ni QR. Sin texto completo, lo dice en una línea. */
-function lecturaEpub_(d) {
+function lecturaEpub_(d, familia) {
   var titulo = 'Lectura de la semana · ' + d.corta, x = lecturaX_, ts = Number(d.ts) || Date.now(), textos = {};
   try { textos = lecturaTextos_(d); } catch (e) { textos = {}; }
   var L = function (t) { return lecturaLimpio_(t, false); };
@@ -1243,7 +1421,7 @@ function lecturaEpub_(d) {
       c.push('<h3 id="p' + (j + 1) + '"' + (j ? '' : ' class="primera"') + '>' + x(L(p.titulo)) + '</h3>', '<p class="f">' + x(L(p.fuente)) + (p.video ? ' · Video en YouTube' : '') + (p.fecha ? ' · ' + x(lecturaFechaLarga_(new Date(p.fecha))) : '') + '</p>');
       if (p.bajada) c.push('<p class="b">' + x(L(p.bajada)) + '</p>');
       if (p.resumen) c.push('<p class="r">' + x(L(p.resumen)) + '</p>');
-      var ps = String(textos[i + '.' + j] || '').split('\n\n').map(L).filter(Boolean);
+      var ps = String(textos[(t._i != null ? t._i : i) + '.' + j] || '').split('\n\n').map(L).filter(Boolean);   // t._i: su número en la edición (lecturaVista_)
       if (ps.length) c.push('<p class="e">Texto completo</p>', '<div class="c">' + ps.map(function (q, k) { return '<p' + (k ? '' : ' class="p1"') + '>' + x(q) + '</p>'; }).join('\n') + '</div>', '<p class="sep">· · ·</p>');
       else c.push('<p class="nada">No se pudo traer el texto completo de esta pieza: queda el resumen.</p>');
     });
@@ -1263,7 +1441,7 @@ function lecturaEpub_(d) {
   var items = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>', '<item id="css" href="estilo.css" media-type="text/css"/>', '<item id="portada" href="portada.xhtml" media-type="application/xhtml+xml"/>']
     .concat(temas.map(function (t, i) { return '<item id="tema' + (i + 1) + '" href="tema-' + (i + 1) + '.xhtml" media-type="application/xhtml+xml"/>'; }));
   var spine = ['<itemref idref="portada"/>'].concat(temas.map(function (t, i) { return '<itemref idref="tema' + (i + 1) + '"/>'; }));
-  archivos.push(['OEBPS/content.opf', '<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="es">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n<dc:identifier id="uid">' + x(uid) + '</dc:identifier>\n<dc:title>' + x(titulo) + '</dc:title>\n<dc:creator>Alma · Spacio AM</dc:creator>\n<dc:language>es</dc:language>\n<meta property="dcterms:modified">' + new Date(ts).toISOString().slice(0, 19) + 'Z</meta>\n</metadata>\n<manifest>\n' + items.join('\n') + '\n</manifest>\n<spine toc="ncx">\n' + spine.join('\n') + '\n</spine>\n</package>\n']);
+  archivos.push(['OEBPS/content.opf', '<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="es">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n<dc:identifier id="uid">' + x(uid) + '</dc:identifier>\n<dc:title>' + x(titulo) + '</dc:title>\n<dc:creator>' + (familia ? 'Alma' : 'Alma · Spacio AM') + '</dc:creator>\n<dc:language>es</dc:language>\n<meta property="dcterms:modified">' + new Date(ts).toISOString().slice(0, 19) + 'Z</meta>\n</metadata>\n<manifest>\n' + items.join('\n') + '\n</manifest>\n<spine toc="ncx">\n' + spine.join('\n') + '\n</spine>\n</package>\n']);
   return lecturaZip_(archivos, ts);
 }
 
@@ -1469,64 +1647,78 @@ function kmLecturaPieza_(q, i, j) {
 }
 /* Mis temas (Ronda 10): todos los temas del catálogo con su línea y si están marcados (los guardados o, con hex, la
    selección que se está armando), cuántos se pueden marcar y si cambió algo. */
-function kmLecturaMisTemas_(hex) {
-  var c = lecturaCfg_(), fav = lecturaFavoritos_(c), guardada = 0, n = c.temas.length;
-  c.temas.forEach(function (t, i) { if (fav.indexOf(t.id) >= 0) guardada |= 1 << i; });
+function kmLecturaMisTemas_(hex, pid) {
+  var c = lecturaCfg_(), lista = lecturaCatalogoDe_(c, pid), fav = lecturaFavoritos_(c, pid), guardada = 0, n = lista.length;   // #1170 T5: el catálogo y los marcados de ese perfil
+  lista.forEach(function (t, i) { if (fav.indexOf(t.id) >= 0) guardada |= 1 << i; });
   var m = /^[0-9a-f]{1,5}$/.test(String(hex || '')) ? parseInt(hex, 16) & (Math.pow(2, n) - 1) : guardada;
   return { que: 'mistemas', max: LECTURA_MAX_ACTIVOS_, mascara: m, guardada: guardada, cambio: m !== guardada,
-    temas: c.temas.map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 40) || 'Tema', linea: kmLecturaTexto_(t.linea || t.enfoque, 70), marcado: !!(m & (1 << i)) }; }) };
+    temas: lista.map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', linea: kmLecturaTexto_(t.linea || t.enfoque, 70), marcado: !!(m & (1 << i)) }; }) };
 }
 /* Lo que el dibujo sabe de una edición: número, versión (para las fotos), fechas, temas y piezas. */
 function kmLecturaEdicion_(d, idx) {
   var e = (idx || []).filter(function (x) { return x.version === String(d.version); })[0];
   var ts = Number(d.ts) || (e && e.ts) || 0, r = ts ? lecturaRango_(ts) : { corto: kmLecturaTexto_(d.corta, 20), largo: kmLecturaTexto_(d.fecha, 40) };
-  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 40) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
+  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
   return { n: Number(d.n) || (e && e.n) || 1, version: String(d.version), rango: r.corto, rangoLargo: r.largo,
     piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), temas: temas };
 }
-/* Una edición del archivo para la lista (y su miniatura). */
-function kmLecturaEntrada_(e) {
-  return { n: Number(e.n) || 0, rango: e.ts ? lecturaRango_(e.ts).corto : '', piezas: Math.round(Number(e.piezas) || 0),
+/* Una edición del archivo para la lista (y su miniatura), como la ve ese perfil (#1170 T5: sus temas, sus titulares, sus
+   piezas y su foto, con el número del tema en su vista). Una entrada de antes de los perfiles, como siempre. */
+function kmLecturaEntrada_(e, pid, fav) {
+  var o = { n: Number(e.n) || 0, rango: e.ts ? lecturaRango_(e.ts).corto : '', piezas: Math.round(Number(e.piezas) || 0),
     titulares: (e.titulares || []).slice(0, 3).map(function (x) { return kmLecturaTexto_(x, 140); }).filter(Boolean),
     foto: Array.isArray(e.portada) && /^\d{14}$/.test(String(e.version)) ? [String(e.version), Number(e.portada[0]) || 0, Number(e.portada[1]) || 0] : null };
+  if (!Array.isArray(e.tt)) return o;
+  var vis = lecturaVisiblesEntrada_(e, pid, fav), tt = vis.map(function (i) { return Array.isArray(e.tt[i]) ? e.tt[i] : [0, -1, '']; });
+  o.piezas = tt.reduce(function (n, x) { return n + (Math.round(Number(x[0])) || 0); }, 0);
+  o.titulares = tt.map(function (x) { return kmLecturaTexto_(x[2], 140); }).filter(Boolean).slice(0, 3);
+  o.foto = null;
+  tt.some(function (x, k) { if (Number(x[1]) >= 0 && /^\d{14}$/.test(String(e.version))) { o.foto = [String(e.version), k, Number(x[1])]; return true; } return false; });
+  return o;
 }
 /* La Lectura de la semana para el tablero: { kindle (hay correo del Kindle), ultima: { estado, fecha, piezas }, temas:
    [nombres de la configuración], doc: { version, n, desde, fecha, corta, piezas, temas: [{ nombre, n }] } | null, ver }.
    ver.que: «indice» { ed, pre, temas, destacada, anteriores, mas } · «tema» { ed, pre, tema: { i, nombre, pagina, k,
    siguiente, piezas } } · «completo» { ed, pre, tema: { i, nombre }, pieza (con texto: el texto completo o ''), pagina }
    · «todos» { ed, pre, temas } · «archivo» { pagina, ediciones } · «busqueda» { texto, pagina, total, ediciones, resultados }.
-   pre = «» en la edición de esta semana o «e47» en otra (va delante de las zonas). */
+   pre = «» en la edición de esta semana o «e47» en otra (va delante de las zonas).
+   o.perfil (#1170 T5, kpfPerfil_ de la llave; sin él, el principal): todo sale de la vista de ese perfil (lecturaVista_):
+   sus temas, sus ediciones del archivo y su búsqueda; elegir = no marcó ningún tema todavía. */
 function kmLectura_(o) {
   o = o || {};
-  var r = { kindle: false, ultima: null, temas: [], doc: null, ver: null };
+  var pid = lecturaPid_(o.perfil), r = { kindle: false, ultima: null, temas: [], doc: null, ver: null, elegir: false }, fav = [];
   try { r.kindle = lecturaKindle_() !== ''; } catch (e) {}
-  try { r.temas = lecturaActivos_().slice(0, LECTURA_MAX_ACTIVOS_).map(function (t) { return kmLecturaTexto_(t.nombre, 34); }).filter(Boolean); } catch (e) {}
+  try { fav = lecturaFavoritos_(null, pid); r.elegir = !fav.length; r.temas = lecturaActivos_(null, pid).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t) { return kmLecturaTexto_(t.nombre, 34); }).filter(Boolean); } catch (e) {}
   var nav0 = lecturaNavOk_(String(o.nav || '')) ? String(o.nav || '') : '', mt = /^mt([0-9a-f]{0,5})$/.exec(nav0);
-  if (mt) { try { r.ver = kmLecturaMisTemas_(mt[1]); } catch (e) { console.error('kmLecturaMisTemas_: ' + e); } }
+  if (mt) { try { r.ver = kmLecturaMisTemas_(mt[1], pid); } catch (e) { console.error('kmLecturaMisTemas_: ' + e); } }
   try {
     var u = JSON.parse(PropertiesService.getScriptProperties().getProperty('LECTURA_ULTIMA') || 'null');
     if (u && u.ts) r.ultima = { estado: ['enviada', 'lista', 'sin enviar', 'error'].indexOf(u.estado) >= 0 ? u.estado : '', fecha: Date.parse(u.ts) || null, piezas: Math.round(Number(u.piezas) || 0) };
   } catch (e) {}
-  var d = null; try { d = lecturaDoc_(); } catch (e) { console.error('kmLectura_: ' + e); }
-  if (!d || !Array.isArray(d.temas) || !/^\d{14}$/.test(String(d.version))) return r;
+  var d = null; try { d = lecturaVista_(lecturaDoc_(), pid, fav); } catch (e) { console.error('kmLectura_: ' + e); }
+  if (!d || !Array.isArray(d.temas) || !d.temas.length || !/^\d{14}$/.test(String(d.version))) return r;
   var idx = []; try { idx = lecturaIndice_() || []; } catch (e) { idx = []; }
   var act = kmLecturaEdicion_(d, idx);
   r.doc = { version: act.version, n: act.n, desde: kmLecturaTexto_(d.desde, 40), fecha: kmLecturaTexto_(d.fecha, 40), corta: kmLecturaTexto_(d.corta, 20),
     rango: act.rango, piezas: act.piezas, temas: act.temas.map(function (t) { return { nombre: t.nombre, n: t.piezas.length }; }) };
   if (r.ver) return r;   // Mis temas
   var nav = lecturaNavOk_(String(o.nav || '')) ? String(o.nav || '') : '', m = LECTURA_NAV_RX_.exec(nav) || [];
-  var otras = idx.filter(function (e) { return e.version !== act.version; });
+  var otras = idx.filter(function (e) { return e.version !== act.version && lecturaVeEntrada_(e, pid, fav); });
+  var entrada = function (e) { return kmLecturaEntrada_(e, pid, fav); };
   if (m[10] !== undefined) m[1] = m[10];   // «e47n»: todos los temas de la edición 47
-  if (m[6] !== undefined) { r.ver = { que: 'archivo', pagina: Number(m[6]), ediciones: otras.map(kmLecturaEntrada_) }; return r; }
+  if (m[6] !== undefined) { r.ver = { que: 'archivo', pagina: Number(m[6]), ediciones: otras.map(entrada) }; return r; }
   if (m[7] !== undefined) {
-    var b = lecturaBuscar_(m[8]);
+    var b = lecturaBuscar_(m[8], pid);
     r.ver = { que: 'busqueda', texto: b.palabras.join(' '), pagina: Number(m[7]), total: b.total, ediciones: b.ediciones, resultados: b.resultados.map(function (x) {
       return { n: x.n, t: x.t, p: x.p, titulo: kmLecturaTexto_(x.titulo, 200) || 'Sin título', tema: kmLecturaTexto_(x.tema, 40), rango: x.ts ? lecturaRango_(x.ts).corto : '' };
     }) };
     return r;
   }
   var ed = act, dd = d;
-  if (m[1] !== undefined && Number(m[1]) !== act.n) { var d2 = null; try { d2 = lecturaEdicion_(Number(m[1])); } catch (e) { d2 = null; } if (d2) { dd = d2; ed = kmLecturaEdicion_(d2, idx); } }
+  if (m[1] !== undefined && Number(m[1]) !== act.n && otras.some(function (e) { return e.n === Number(m[1]); })) {   // solo una edición que ese perfil ve
+    var d2 = null; try { d2 = lecturaVista_(lecturaEdicion_(Number(m[1])), pid, fav); } catch (e) { d2 = null; }
+    if (d2 && d2.temas.length) { dd = d2; ed = kmLecturaEdicion_(d2, idx); }
+  }
   var pre = ed.n === act.n ? '' : 'e' + ed.n;
   if (/^(?:e\d{1,3})?n$/.test(nav)) {   // Todos los temas de la edición
     r.ver = { que: 'todos', ed: { n: ed.n, version: ed.version, rango: ed.rango, rangoLargo: ed.rangoLargo, piezas: ed.piezas }, pre: pre,
@@ -1548,7 +1740,7 @@ function kmLectura_(o) {
       k: m[4] !== undefined ? Number(m[4]) : -1, siguiente: sig, piezas: temaDe(i) } };
     return r;
   }
-  var dest = lecturaDestacada_(dd, Date.now()), antes = otras.filter(function (e) { return e.n < ed.n; }).slice(0, pre ? 2 : 3).map(kmLecturaEntrada_);
+  var dest = lecturaDestacada_(dd, Date.now()), antes = otras.filter(function (e) { return e.n < ed.n; }).slice(0, pre ? 2 : 3).map(entrada);
   r.ver = { que: 'indice', ed: { n: ed.n, version: ed.version, rango: ed.rango, rangoLargo: ed.rangoLargo, piezas: ed.piezas }, pre: pre,
     temas: ed.temas.map(function (t) { return { nombre: t.nombre, n: t.piezas.length }; }),
     destacada: dest ? Object.assign(kmLecturaPieza_(ed.temas[dest[0]].piezas[dest[1]], dest[0], dest[1]), { tema: ed.temas[dest[0]].nombre }) : null,
@@ -1567,7 +1759,7 @@ function kmLectura_(o) {
    (krPaginas_ de kindlerevista.js, que no depende del tamaño de la imagen), así «t2k3» es «t2p<inicio>» y el Kindle no
    baja dos veces la misma página. Caché de 6 h por versión (una edición guardada no cambia). Nada de esto lleva
    direcciones: las fotos se nombran por [tema, pieza] y el Worker las baja (lecturaFotoUrl_). */
-var LECTURA_MAPA_ANTES_ = 8, LECTURA_MAPA_V_ = 2;   // V_: súbelo si cambia el reparto de páginas (krPaginas_)
+var LECTURA_MAPA_ANTES_ = 8, LECTURA_MAPA_V_ = 3;   // V_: súbelo si cambia el reparto de páginas (krPaginas_) o lo que lleva (3: el de cada perfil, #1170 T5)
 /* Una edición en el mapa: sus temas (páginas, inicio de cada pieza y, si completos, las páginas del texto completo). */
 function lecturaMapaEdicion_(p, d, idx, completos) {
   var ed = kmLecturaEdicion_(d, idx), fotos = [];
@@ -1586,17 +1778,18 @@ function lecturaMapaEdicion_(p, d, idx, completos) {
   });
   return { n: ed.n, v: ed.version, temas: temas, fotos: fotos, todos: ed.temas.length > KR_INDICE_TEMAS_ ? 1 : 0 };   // todos: el índice enlaza «n»
 }
-function lecturaMapa_() {
-  var d = lecturaDoc_();
-  if (!d || !Array.isArray(d.temas) || !/^\d{14}$/.test(String(d.version))) return { ok: true, version: '' };
+function lecturaMapa_(pid) {
+  /* #1170 T5: el mapa de ESE perfil (sus temas, sus ediciones), con la caché por perfil y por sus marcados. */
+  var fav = lecturaFavoritos_(null, pid), d = lecturaVista_(lecturaDoc_(), pid, fav);
+  if (!d || !Array.isArray(d.temas) || !d.temas.length || !/^\d{14}$/.test(String(d.version))) return { ok: true, version: '' };
   var idx = []; try { idx = lecturaIndice_() || []; } catch (e) { idx = []; }
-  var act = kmLecturaEdicion_(d, idx), otras = idx.filter(function (e) { return e.version !== act.version; });
-  var clave = 'lectura_mapa_' + LECTURA_MAPA_V_ + '_' + act.version + '_' + otras.length, cache = null;
+  var act = kmLecturaEdicion_(d, idx), otras = idx.filter(function (e) { return e.version !== act.version && lecturaVeEntrada_(e, pid, fav); });
+  var clave = 'lectura_mapa_' + LECTURA_MAPA_V_ + '_' + act.version + '_' + otras.length + '_' + lecturaPid_(pid) + '_' + fav.join('.').replace(/[^a-z0-9.-]/gi, '').slice(0, 120), cache = null;
   try { cache = CacheService.getScriptCache(); var c = cache.get(clave); if (c) return JSON.parse(c); } catch (e) {}
   var p = ktPincel_({ w: KT_W_, h: KT_H_ }), eds = [lecturaMapaEdicion_(p, d, idx, true)];
   otras.filter(function (e) { return Number(e.n) < act.n; }).slice(0, LECTURA_MAPA_ANTES_).forEach(function (e) {
-    var d2 = null; try { d2 = lecturaEdicion_(e.version); } catch (x) { d2 = null; }
-    if (d2 && Array.isArray(d2.temas)) eds.push(lecturaMapaEdicion_(p, d2, idx, false));
+    var d2 = null; try { d2 = lecturaVista_(lecturaEdicion_(e.version), pid, fav); } catch (x) { d2 = null; }
+    if (d2 && Array.isArray(d2.temas) && d2.temas.length) eds.push(lecturaMapaEdicion_(p, d2, idx, false));
   });
   var o = { ok: true, version: act.version, n: act.n, archivo: Math.max(1, Math.ceil(otras.length / KR_ARCHIVO_POR_)), ediciones: eds };
   try { var t = JSON.stringify(o); if (cache && t.length < 95000) cache.put(clave, t, 21600); } catch (e) {}

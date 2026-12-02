@@ -24,6 +24,9 @@ Worker van solo título, autor e ISBN (POST /libros/portadas) y la imagen la sir
 Queda en disco y se usa en vez del respaldo; la portada propia buena se queda. En el ⋮: «Usar la portada oficial» y
 «Buscar portada otra vez»; al mantener el dedo: «Buscar portadas de toda la biblioteca». El orden: lo que Juan eligió;
 si no, la propia buena, la oficial y, si no hay ninguna, la de respaldo.
+#1170 T7 · Mis libros (Juan, 2-dic-2026): en un Kindle de familia los libros que su dueña sube a su carpeta de Drive llegan
+solos a documents/Mis libros (tablero_mislibros.lua) y aquí se ven como todos los demás; arriba, «Bajando 2 de 5» mientras
+llegan, y la biblioteca se arma otra vez cuando llega uno.
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -45,6 +48,7 @@ local Biblio = require("tablero_biblio")
 local Comun = require("tablero_comun")
 local D = require("tablero_dibujo")
 local Red = require("tablero_red")
+local MisLibros = require("tablero_mislibros")   -- #1170 T7: los libros de su carpeta de Drive (Kindle de familia)
 local Screen = Device.screen
 
 -- Los grises (16 en el Paperwhite): fondo casi negro como el prototipo, texto blanco.
@@ -84,6 +88,14 @@ function Libros:init()
     -- Las portadas oficiales que falten, después de la clasificación (una bajada a la vez).
     self.oficial_inicio = function() if self.vivo then self:portadasOficiales{} end end
     UIManager:scheduleIn(2, self.oficial_inicio)
+    MisLibros.quizas(self)   -- #1170 T7: en un Kindle de familia, los libros nuevos de su carpeta de Drive llegan solos
+end
+
+--- #1170 T7 · Mis libros (tablero_mislibros.lua): llegó un libro (se vuelve a leer la biblioteca) o cambió «Bajando k de n».
+function Libros:alMisLibros(que)
+    if not self.vivo then return end
+    if que == "libro" then self.b = Biblio.cargar() end
+    if self.vista == "inicio" or que == "libro" then self:rearmar() end
 end
 
 -- ── Medidas (en proporción a la pantalla) ──
@@ -549,6 +561,12 @@ function Libros:armarColeccion(hh)
     local ks = k:getSize()
     self:poner(k, L.X1 - ks.w, math.floor(L.m * 0.5))
     self:boton(L.X1 - ks.w - L.m, 0, ks.w + 2 * L.m, ks.h + L.m, function() self.app:salir() end)
+    -- #1170 T7: «Bajando 2 de 5» a la izquierda de «KOReader ›» mientras llegan libros de su carpeta de Drive
+    local baj = MisLibros.texto()
+    if baj then
+        local bt = self:texto(baj, self.f.nav, SUAVE)
+        self:poner(bt, L.X1 - ks.w - 2 * L.m - bt:getSize().w, math.floor(L.m * 0.5))
+    end
     -- Izquierda: COLECCIÓN
     local lw = math.floor((L.X1 - L.X0) * 0.36)
     local lx = L.X0
@@ -1199,6 +1217,7 @@ function Libros:botonEn(pos)
 end
 
 function Libros:onToque(_, ges)
+    self.toque_t = os.time()   -- Mis libros cede mientras alguien usa la pantalla
     local b = self:botonEn(ges and ges.pos)
     if b and b.accion then b.accion() end
     return true

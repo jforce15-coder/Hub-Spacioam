@@ -10,6 +10,9 @@ los pinceles y el menú de Libros (fondo oscuro, Ajustes marcado). Una fila por 
   computadora, pasar al modo USB: Sí / No (el elegido, lleno).
 · Buscar actualización (versión N) · Explorador de archivos de KOReader (para casos raros).
 Abajo, la versión. Cada botón se toca con 90 px o más de ancho (Libros A: L.toque).
+#1170 T2: «Spacio» sale de la marca del perfil (Comun.marca: en un Kindle de familia no se dice).
+#1170 T4: en un Kindle de familia (sin marca), la primera fila es «Configurar desde el celular»: abre la vista
+«configurar» del Hub (un QR que lleva al celular a elegir sus temas, sus fuentes y sus libros).
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -31,12 +34,14 @@ local Ajustes = Libros:extend{
 --- Las filas, en orden. tipo «si_no»: valor() y poner(si); tipo «boton»: boton (texto) y accion().
 function Ajustes:filas()
     local app = self.app
-    return {
+    local marca = Comun.marca()
+    local de = marca ~= "" and (" de " .. marca) or ""
+    local filas = {
         { titulo = "Ir al Kindle", sub = "Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender.",
           boton = "Ir al Kindle", lleno = true, accion = function() self:preguntarKindle() end },
         { titulo = "Abrir KOReader al prender y al cargar", sub = "Si dices No, el Kindle se queda con su pantalla de siempre.",
           valor = function() return Comun.autoActivo() end, poner = function(si) app:ponerAuto(si) end },
-        { titulo = "Pantalla de descanso de Spacio", sub = "Al dormirse, la hora y la fecha de Spacio.",
+        { titulo = "Pantalla de descanso" .. (de ~= "" and de or " del tablero"), sub = "Al dormirse, la hora y la fecha" .. de .. ".",
           valor = function() return Comun.descansoActivo() end, poner = function(si) Comun.descansoPoner(si) end },
         { titulo = "Bajar el brillo poco a poco", sub = "A los 10 min sin tocar baja un poco cada 5 min. Un toque lo devuelve.",
           valor = function() return require("tablero_brillo").encendido() end, poner = function(si) require("tablero_brillo").poner(si) end },
@@ -47,6 +52,11 @@ function Ajustes:filas()
         { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
           boton = "Abrir", accion = function() app:explorador() end },
     }
+    if marca == "" then   -- #1170 T4: un Kindle de familia se configura desde el celular
+        table.insert(filas, 1, { titulo = "Configurar desde el celular", sub = "Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros.",
+            boton = "Ver el código", lleno = true, accion = function() app:abrirVista("configurar") end })
+    end
+    return filas
 end
 
 function Ajustes:init()
@@ -99,7 +109,7 @@ function Ajustes:armar()
             self:botonTexto(x1 - w, ty, w, bh, f.boton, f.lleno, f.accion)
         end
     end
-    self:poner(self:texto("Tablero Spacio · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
+    self:poner(self:texto(Comun.titulo() .. " · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
     self:armarMenu()
 end
 

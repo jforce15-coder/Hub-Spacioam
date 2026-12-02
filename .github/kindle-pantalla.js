@@ -21,6 +21,30 @@
    10. Portadas oficiales (kindleportadas.js, Ronda 7): a Open Library y Google Books van solo título, autor e ISBN; se
       elige la mejor coincidencia (título parecido, autor, idioma), se guarda por huella y se cae a Google si Open
       Library no tiene o no contesta.
+   11. Perfil de cada llave (kindleperfil.js, 2-dic-2026, #1170 T1): una llave de familia ve «Mi tablero» donde el
+      principal ve Spacio (sin leer los datos de Spacio), el Inicio y la pantalla de bloqueo sin «Hoy en Spacio» (ni de la
+      caché del principal), usa Casa y Música y su Mis temas no cambia la Lectura del principal; una llave vieja sin
+      perfil es principal igual que antes; los permisos salen solo de kpfPerfil_.
+   12. Emparejar el tablero desde el Kindle (kindleemparejar.js, #1170 T2): pedir un código no lleva llave y tiene topes (por
+      minuto, esperando a la vez, preguntas por código); el Hub guarda solo la huella; la llave que arma el Kindle no ve
+      nada hasta que el principal (con la consulta antes) aprueba con un perfil; aprobado, el código ya no sirve y el Kindle
+      oye «listo» con el menú de su perfil.
+   13. La configuración en el celular (kindlebienvenida.js y kindleqr.js, #1170 T4): el QR (que se lee y es el de la
+      página con su boleto) solo en un Kindle de familia; el boleto es de un solo uso, vence y solo sirve para el Kindle
+      que lo mostró; la sesión de la página cambia solo la Lectura de ese Kindle y se corta si se revoca; la página no
+      muestra nada del negocio ni pide login del Hub.
+   14. Mi tablero (kindlemitablero.js, #1170 T6): vacío, el QR que abre la asesoría; con bloques y sin datos, «Tu Claude
+      todavía no anotó nada»; con datos, el último valor de cada tipo (número, progreso con barra, racha, lista, texto), de
+      pie y acostado; la hoja se lee con caché y si Google falla se ve lo último; la asesoría con el modelo (prompt en JSON,
+      respuesta validada: una inválida no rompe nada) y sus topes; la sesión solo arma el tablero de SU Kindle; el prompt
+      para su Claude lleva el id de SU carpeta, cómo titular y escribir cada nota y el id de cada bloque (nunca pide
+      editar la hoja), y nada del negocio; las notas de su carpeta (y solo de ella) pasan a «Datos» y a «pasadas», las que
+      no sirven (bloque que no existe, correo, teléfono, fecha imposible, valor que no es número) van a «revisar».
+   15. Mis libros (kindlemislibros.js, #1170 T7): la carpeta «Mis libros» se crea y se comparte con su correo (el de Mi
+      tablero o el que escribe); la lista es solo de SU carpeta (nunca subcarpetas ni otra) y de los tipos y tamaños
+      permitidos, con nombres limpios; el Hub sirve un libro por partes solo si ese id está en la carpeta de ESA llave
+      (nunca uno de otro Kindle ni una dirección), revisa que la primera parte sea del tipo que dice y tiene tope por día;
+      la página ve nombres y tamaños, nunca ids ni el correo entero.
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
@@ -117,10 +141,11 @@ function caja(o) {
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
   vm.createContext(ctx);
-  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
-  vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0], /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
+  vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],
+    /function kdlSal_\(\)[\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlSeisDigitos_\(\)[^\n]*/.exec(leer(path.join(DIR, 'kindle.js')))[0], /function kdlHace_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindle.js')))[0],   // las piezas del código de 6 dígitos (kindleemparejar.js) /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
     /function casaDispControles_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0], /var CASA_DISP_MAX_ = [^\n]*/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0],
     /var CASA_COLORES_ = \[[\s\S]*?\n\];/.exec(leer(path.join(DIR, 'casadispositivos.js')))[0]].join('\n'), ctx);
   ctx.props = props; ctx.cache = cache;
@@ -357,7 +382,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   /* Worker */
   const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
   ok(/url\.pathname === '\/arte'/.test(w) && /op: 'arte'/.test(w) && /IIIF_OK\.test/.test(w) && /X-Arte-Url/.test(w), '6 · Worker: /arte pasa la llave al Hub y solo devuelve direcciones IIIF del museo');
-  ok(/vista: VISTAS_OK\.test\(vista\)/.test(w) && /const VISTAS_OK = \/\^\(tablero\|reposo\|spacio\|casa\|musica\|lectura\|familia\|ciudades\)\$\/;/.test(w), '6 · Worker: X-Kindle-Vista solo acepta la lista cerrada (tablero, reposo y las pantallas del menú)');
+  ok(/vista: VISTAS_OK\.test\(vista\)/.test(w) && /const VISTAS_OK = \/\^\(tablero\|reposo\|spacio\|casa\|musica\|lectura\|familia\|ciudades\|configurar\)\$\/;/.test(w), '6 · Worker: X-Kindle-Vista solo acepta la lista cerrada (tablero, reposo, las pantallas del menú y configurar)');
   /* El Kindle */
   const base = path.join(RAIZ, 'kindle', 'extension'), tsh = path.join(base, 'pantalla-spacio', 'bin', 'tablero.sh'), t = leer(tsh);
   let sx = ''; try { cp.execFileSync('sh', ['-n', tsh], { stdio: 'pipe' }); } catch (e) { sx = String(e.stderr || e.message).trim(); }
@@ -911,6 +936,516 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(post(c, { op: 'portadas', libros: JSON.stringify({ libros: FOTO }) }).estado === 401 && pedir('no es json').estado === 400, '10 · sin llave no hay nada; sin libros válidos, 400');
   ok(c.run('kpoPuntaje_({ t: "Cosmos", a: "Carl Sagan" }, { t: "Cosmos", a: ["Carl Sagan"] })') > 0.9 && c.run('kpoPuntaje_({ t: "Cosmos", a: "Carl Sagan" }, { t: "Cosmos", a: ["Otro Autor"] })') === 0
     && c.run('kpoPuntaje_({ t: "Dune", a: "" }, { t: "Dune Messiah", a: ["Frank Herbert"] })') < c.run('kpoPuntaje_({ t: "Dune", a: "" }, { t: "Dune", a: ["Frank Herbert"] })'), '10 · el puntaje: mismo título y autor arriba; otro autor, cero; el título exacto gana al parecido');
+}
+
+
+/* 11 · Perfil de cada llave (kindleperfil.js, 2-dic-2026, #1170 T1) */
+{ const J = { email: JUAN.email };
+  const post = (cc, x) => { Object.keys(cc.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete cc.cache[k]; }); return postHub(cc, x); };   // sin el tope de 60 por minuto
+  const LUNES = Date.UTC(2026, 10, 30, 18, 40), c = caja({ ahora: LUNES, dia: '2026-11-30' });
+  const sinNombre = c.run('kindlePantallaCrearApi_(S_, { nombre: "K2", perfil: "familia" })', { S_: J }), raro = c.run('kindlePantallaCrearApi_(S_, { perfil: "invitado", perfil_nombre: "X" })', { S_: J });
+  ok(!sinNombre.ok && /nombre corto/.test(sinNombre.error) && !raro.ok && !c.props.KINDLE_PANTALLAS, '11 · un Kindle de familia pide su nombre corto; un perfil que no existe no crea llave');
+  const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "  <b>Mamá</b>  " })', { S_: J });
+  const LP = P.llave, LF = F.llave, lista = c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas;
+  ok(P.pantalla.perfil.tipo === 'principal' && F.pantalla.perfil.tipo === 'familia' && F.pantalla.perfil.nombre === 'bMamá/b' && lista.length === 2 && lista.some(x => x.perfil.tipo === 'familia'),
+    '11 · Ajustes → Kindle crea la llave con su perfil (principal, o familia con un nombre corto limpio) y la lista lo muestra');
+  /* Lo que lee cada vista: Spacio solo para el principal. */
+  let leidas = 0; const sp0 = c.kmSpacio_, sh0 = c.kpSpacioHoy_; c.kmSpacio_ = () => { leidas++; return sp0(); }; c.kpSpacioHoy_ = () => { leidas++; return sh0(); };
+  const zonasIds = r => String(r.zonas || '').split(';').filter(Boolean).map(z => z.split(':')[0]);
+  const dF = JSON.parse(c.props.KINDLE_PANTALLAS).find(x => x.nombre === 'Cuarto'), txF = (v, extra) => c.run('kpDibujar_(V_, 1024, 758, Date.now(), Object.assign({ horizontal: true, perfil: kpfPerfil_(D_) }, X_))', { V_: v, D_: dF, X_: extra || {} }).textos;
+  const fs1 = post(c, { llave: LF, vista: 'spacio', girar: '0', cargando: 1 }), txs = txF('spacio', { mi_tablero: c.run('kmtVista_(D_)', { D_: dF }) }), fsP = fs1.png && leerPng(Buffer.from(fs1.png, 'base64'));
+  ok(fs1.ok && fsP && fsP.ancho === 1024 && zonasIds(fs1).slice(0, 10).join() === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes' && txs.filter(t => t === 'Mi tablero').length === 1 && txs.includes('MI TABLERO') && txs.includes('con Alma')
+    && !txs.includes('Spacio') && !txs.some(t => /LLEGADAS|SALIDAS|LIMPIEZAS|Brunelo|Flor|SPACIO/.test(t)) && leidas === 0,
+    '11 · familia: la zona «spacio» del menú abre «Mi tablero» (menú y título; vacío, «Arma tu tablero con Alma»), sin un solo dato de Spacio y sin leerlos');
+  const fi = post(c, { llave: LF, vista: 'tablero', girar: '0', cargando: 1 }), fiIds = zonasIds(fi), txi = txF('tablero');
+  ok(fi.ok && !fiIds.includes('irspacio') && fiIds.includes('ircasa') && fiIds.includes('irmusica') && txi.includes('Mi tablero') && txi.includes('Casa') && !txi.some(t => /HOY EN SPACIO|LLEGADAS|LIMPIEZAS|^Spacio$/.test(t)) && leidas === 0,
+    '11 · familia: el Inicio sin «Hoy en Spacio» (ni su zona) y con «Mi tablero» en el menú; Casa, Música y lo demás iguales');
+  for (const v of ['casa', 'musica', 'lectura', 'familia', 'ciudades']) {
+    const r = post(c, { llave: LF, vista: v, girar: '0' }), t = txF(v);
+    ok(r.ok && t.includes('Mi tablero') && !t.includes('Spacio') && zonasIds(r).includes('spacio'), `11 · familia: ${v} se ve igual, con «Mi tablero» en el menú (misma zona)`);
+  }
+  /* La pantalla de bloqueo (de pie y con caché por minuto): la imagen del principal nunca le llega a la familia. */
+  const bp = post(c, { llave: LP, modo: 'tablero' }), bf = post(c, { llave: LF, modo: 'tablero' }), hp = post(c, { llave: LP, modo: 'horizontal' }), hf = post(c, { llave: LF, modo: 'horizontal' });
+  const txH = c.run('kpDibujar_("horizontal", 758, 1024, Date.now(), { perfil: kpfPerfil_(D_) })', { D_: dF }).textos;
+  ok(bp.png && bf.png && bp.png !== bf.png && hp.png !== hf.png && txH.includes('TU SEMANA') && !txH.includes('HOY EN SPACIO') && leidas === 2,
+    '11 · pantalla de bloqueo: Tablero y Mosaico horizontal de familia sin «Hoy en Spacio», aunque el principal ya dejó la suya en la caché');
+  /* Ajustes: «Ver cómo se ve» con el id muestra la del perfil de ese Kindle. */
+  const l1 = JSON.parse(c.props.KINDLE_PANTALLAS); l1.find(x => x.nombre === 'Cuarto').id = 'pfamilia'; c.props.KINDLE_PANTALLAS = JSON.stringify(l1);   // el reloj de la prueba está quieto: las dos llaves nacieron en el mismo milisegundo
+  const mF = c.run('kindlePantallaMuestraApi_(S_, B_)', { S_: J, B_: { modo: 'tablero', id: 'pfamilia' } }), mP = c.run('kindlePantallaMuestraApi_(S_, B_)', { S_: J, B_: { modo: 'tablero' } });
+  ok(mF.ok && mP.ok && mF.png === bf.png && mP.png === bp.png, '11 · Ajustes muestra cada Kindle como lo ve su perfil');
+  c.kmSpacio_ = sp0; c.kpSpacioHoy_ = sh0;
+  /* Casa y Música: compartidas. Mis temas: no cambia lo del principal. */
+  const rc = post(c, { llave: LF, vista: 'casa', girar: '0', nav: 'p1' }), ac = post(c, { llave: LF, op: 'accion', accion: 'casa', z: 'd0e', t: rc.boleto }), am = post(c, { llave: LF, op: 'accion', accion: 'musica', control: 'pausa' });
+  ok(/^[a-f0-9]{8}$/.test(rc.boleto) && ac.ok && am.ok && c.casaDispPedidos.length === 1 && c.musicaPedidos.length === 1, '11 · familia: Casa y Música funcionan (son compartidas)');
+  c.props.LECTURA_FAVORITOS = JSON.stringify(['politica', 'fe']);
+  const mt = post(c, { llave: LF, op: 'accion', accion: 'lectura_temas', z: '3' }), pidF = JSON.parse(c.props.KINDLE_PANTALLAS).find(x => x.nombre === 'Cuarto').id;
+  ok(mt.ok && /2 temas/.test(mt.texto) && c.props.LECTURA_FAVORITOS === JSON.stringify(['politica', 'fe']) && JSON.parse(c.props['LECTURA_PERFIL_' + pidF] || '{}').fav.join() === 'renta,ia',
+    '11 · familia: «Listo» de Mis temas guarda en SU perfil (#1170 T5) y la Lectura del principal no cambia');
+  /* Una llave de familia que no creó el principal de hoy: mira, pero no manda nada. */
+  const l2 = JSON.parse(c.props.KINDLE_PANTALLAS); l2.find(x => x.nombre === 'Cuarto').por = 'ana@prueba.test'; c.props.KINDLE_PANTALLAS = JSON.stringify(l2);
+  const vf = post(c, { llave: LF, op: 'accion', accion: 'musica', control: 'pausa' });
+  ok(!vf.ok && vf.estado === 403 && /principal de hoy/.test(vf.error) && c.musicaPedidos.length === 1 && post(c, { llave: LF, vista: 'casa', girar: '0' }).ok, '11 · una llave que no creó el principal de hoy no manda nada (403), aunque su perfil lo permita');
+  /* Una llave vieja (sin perfil) es principal igual que antes. */
+  const l3 = JSON.parse(c.props.KINDLE_PANTALLAS); delete l3.find(x => x.nombre === 'Sala').perfil; c.props.KINDLE_PANTALLAS = JSON.stringify(l3);
+  const vs = post(c, { llave: LP, vista: 'spacio', girar: '0' }), vi = post(c, { llave: LP, vista: 'tablero', girar: '0' }), dP = l3.find(x => x.nombre === 'Sala');
+  const txp = c.run('kpDibujar_("spacio", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_) })', { D_: dP }).textos, txpi = c.run('kpDibujar_("tablero", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_) })', { D_: dP }).textos;
+  const vm1 = post(c, { llave: LP, op: 'accion', accion: 'musica', control: 'play' });
+  ok(vs.ok && txp.includes('Spacio') && txp.includes('LLEGADAS') && !txp.includes('Mi tablero') && zonasIds(vi).includes('irspacio') && txpi.includes('HOY EN SPACIO') && vm1.ok && c.musicaPedidos.length === 2
+    && c.run('kpfPerfil_(D_).tipo', { D_: dP }) === 'principal' && c.run('kpfPerfil_(D_).puede("lectura_temas")', { D_: dP }) && c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas.find(x => x.nombre === 'Sala').perfil.tipo === 'principal',
+    '11 · una llave vieja sin perfil es principal: Spacio, «Hoy en Spacio», Música y Mis temas como antes');
+  ok(c.run('kpfPerfil_({ perfil: { tipo: "otro" } }).tipo') === 'familia' && c.run('kpfPerfil_({ perfil: "principal" }).ve("spacio")') === false,
+    '11 · un perfil guardado raro cuenta como familia (nunca como principal)');
+  /* Que el error no se pueda escribir: los permisos salen solo de kpfPerfil_ y el menú se dibuja siempre con el del perfil. */
+  const otros = ['kindlepantalla.js', 'kindleacciones.js', 'kindlemenu.js', 'kindletablero.js', 'kindlerevista.js', 'kindlewidgets.js'].map(f => [f, sinComentarios(leer(path.join(DIR, f)))]);
+  const malos = otros.filter(([, t]) => /kdlMusicaDeJuan_|kxDeJuan_|\bd\.perfil\b|\.por\b/.test(t)).map(([f]) => f);
+  ok(!malos.length, '11 · solo kindleperfil.js decide quién ve Spacio y quién manda Casa, Música o Mis temas' + (malos.length ? ': también ' + malos.join(', ') + ' (usa kpfPerfil_(d))' : ''));
+  let sinMenu = ''; try { c.run('ktMenu_(ktPincel_(kpLienzo_(1024, 758, 0)), "inicio")'); } catch (e) { sinMenu = String(e.message); }
+  const anchoMenu = Math.max(c.run('ktPincel_(kpLienzo_(1024, 758, 0)).w("Mi tablero", "negra", 14)'), c.run('ktPincel_(kpLienzo_(1024, 758, 0)).w("Mi tablero", "medio", 14)'));
+  ok(/menú del perfil/.test(sinMenu) && anchoMenu <= c.run('KT_MENU_W_') - 8, '11 · el menú no se dibuja sin el del perfil, y «Mi tablero» cabe en su columna (' + Math.round(anchoMenu) + ' px)');
+  if (CAPTURAS) { fs.writeFileSync(path.join(CAPTURAS, 'familia-mi-tablero.png'), Buffer.from(fs1.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'familia-inicio.png'), Buffer.from(fi.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'familia-bloqueo-horizontal.png'), Buffer.from(hf.png, 'base64')); }
+}
+
+/* 12 · Emparejar el tablero desde el Kindle (kindleemparejar.js, 2-dic-2026, #1170 T2) */
+{ const J = { email: JUAN.email }, OTRO = { email: 'otro@prueba.test' };
+  const c = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0), dia: '2026-12-02' });
+  const sinTopes = () => Object.keys(c.cache).filter(k => /^kp_min_|^kpe_min_/.test(k)).forEach(k => { delete c.cache[k]; });
+  const post = x => { sinTopes(); return postHub(c, x); };
+  const PARTE = crypto.randomBytes(16).toString('hex');
+  const malo = post({ op: 'emparejar_pedir', parte: 'xyz' }), p1 = post({ op: 'emparejar_pedir', parte: PARTE, llave: 'kdl_' + 'b'.repeat(64) });
+  const LN = 'kdl_' + PARTE + p1.sal, cacheTxt = JSON.stringify(c.cache);
+  ok(malo.estado === 400 && p1.ok && /^\d{6}$/.test(p1.codigo) && /^[a-f0-9]{32}$/.test(p1.sal) && p1.vence === 600 && p1.cada === 5 && !c.props.KINDLE_PANTALLAS && !cacheTxt.includes(PARTE) && !cacheTxt.includes(LN) && !cacheTxt.includes(p1.sal),
+    '12 · pedir un código (sin llave): 6 dígitos, la sal de 128 bits una sola vez y 10 min; el Hub guarda solo la huella (ni la parte, ni la sal, ni la llave)');
+  const e1 = post({ op: 'emparejar_estado', llave: LN }), e2 = post({ op: 'emparejar_estado', llave: 'kdl_' + 'e'.repeat(64) }), e3 = post({ op: 'emparejar_estado', llave: 'no' });
+  const v1 = post({ llave: LN, vista: 'tablero', girar: '0' }), v2 = post({ llave: LN, op: 'accion', accion: 'musica', control: 'pausa' });
+  ok(e1.ok && e1.estado === 'esperando' && e1.codigo === p1.codigo && e2.estado === 'vencido' && e3.estado === 401 && v1.estado === 401 && !v1.png && v2.estado === 401 && c.musicaPedidos.length === 0,
+    '12 · el Kindle pregunta con la llave que armó: «esperando» (otra llave: «vencido»); hasta que lo aprueban esa llave no ve ni hace nada (401)');
+  /* Aprobar: solo el principal, con la consulta antes y con un perfil válido. */
+  const a0 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, perfil: 'familia', perfil_nombre: 'Ana' } });
+  const q0 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: OTRO, B_: { codigo: p1.codigo } }), q1 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: '000000' } });
+  const q2 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo.slice(0, 3) + ' ' + p1.codigo.slice(3) } });
+  post({ op: 'emparejar_estado', llave: LN }); post({ op: 'emparejar_estado', llave: LN });   // el Kindle sigue preguntando: no borra la consulta
+  const a1 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: OTRO, B_: { codigo: p1.codigo, perfil: 'principal' } }), a2 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, perfil: 'familia' } });
+  ok(!a0.ok && a0.consultar && !q0.ok && !q1.ok && /no existe o ya venció/.test(q1.error) && q2.ok && q2.codigo === p1.codigo && /^\d{1,2}:\d\d$/.test(q2.pidio) && q2.esperando === true && !a1.ok && !a2.ok && /nombre corto/.test(a2.error) && !c.props.KINDLE_PANTALLAS,
+    '12 · aprobar: solo el principal, con la consulta antes (cuándo lo pidió y si el Kindle espera) y un perfil válido; lo demás no crea nada');
+  const a3 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, nombre: 'Kindle de Ana', perfil: 'familia', perfil_nombre: 'Ana' } });
+  const guardadas = JSON.parse(c.props.KINDLE_PANTALLAS || '[]'), dA = guardadas[0] || {};
+  const q3 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo } }), a4 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, perfil: 'principal' } });
+  ok(a3.ok && a3.pantalla.perfil.tipo === 'familia' && a3.pantalla.perfil.nombre === 'Ana' && a3.pantalla.nombre === 'Kindle de Ana' && guardadas.length === 1 && dA.huella === c.run('kpHuella_(L_)', { L_: LN }) && dA.por === JUAN.email
+    && !c.props.KINDLE_PANTALLAS.includes(LN) && !q3.ok && !a4.ok && !Object.keys(c.cache).some(k => k.includes(p1.codigo)),
+    '12 · aprobado: la pantalla queda con su perfil y solo la huella de la llave; el código ya no sirve (ni para consultar ni para aprobar otra vez)');
+  const e4 = post({ op: 'emparejar_estado', llave: LN }), v3 = post({ llave: LN, vista: 'spacio', girar: '0', cargando: 1 });
+  ok(e4.ok && e4.estado === 'listo' && /(^|;)spacio:Mi%20tablero(;|$)/.test(e4.menu) && /(^|;)musica:M%C3%BAsica(;|$)/.test(e4.menu) && !/marca:/.test(e4.menu) && v3.ok && v3.png && v3.menu === e4.menu,
+    '12 · el Kindle oye «listo» con el menú de su perfil («Mi tablero», sin la marca Spacio) y desde ya su llave abre las pantallas (que traen el mismo menú)');
+  const PP = crypto.randomBytes(16).toString('hex'), pp = post({ op: 'emparejar_pedir', parte: PP });
+  c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: pp.codigo } });
+  const ap = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: pp.codigo, nombre: 'Sala' } }), ep = post({ op: 'emparejar_estado', llave: 'kdl_' + PP + pp.sal });
+  ok(ap.ok && ap.pantalla.perfil.tipo === 'principal' && ep.estado === 'listo' && /(^|;)spacio:Spacio(;|$)/.test(ep.menu) && /(^|;)marca:Spacio$/.test(ep.menu), '12 · aprobado como «Tuyo»: principal, con Spacio y la marca');
+  /* Los topes: el pedido no lleva llave. */
+  const c2 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), pedir2 = () => { Object.keys(c2.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c2.cache[k]; }); return postHub(c2, { op: 'emparejar_pedir', parte: crypto.randomBytes(16).toString('hex') }); };
+  const rmin = []; for (let i = 0; i < 7; i++) rmin.push(pedir2());
+  Object.keys(c2.cache).filter(k => /^kpe_min_/.test(k)).forEach(k => { delete c2.cache[k]; });
+  const resto = pedir2();
+  ok(rmin.slice(0, 5).every(r => r.ok) && rmin[5].estado === 429 && rmin[6].estado === 429 && /muchos códigos/.test(rmin[6].error) && /muchos Kindle esperando/.test(rmin[5].error) && resto.estado === 429 && /muchos Kindle esperando/.test(resto.error),
+    '12 · topes: 5 códigos esperando a la vez y 6 pedidos por minuto (después, 429 sin guardar nada)');
+  const c3 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), P3 = crypto.randomBytes(16).toString('hex');
+  const r3 = postHub(c3, { op: 'emparejar_pedir', parte: P3 }), L3 = 'kdl_' + P3 + r3.sal;
+  let ult = null; for (let i = 0; i < 201; i++) { Object.keys(c3.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c3.cache[k]; }); ult = postHub(c3, { op: 'emparejar_estado', llave: L3 }); }
+  ok(ult.estado === 'vencido' && !c3.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: r3.codigo } }).ok, '12 · tope de preguntas: a las 200 de un mismo código, el código vence');
+  const fuente = sinComentarios(leer(path.join(DIR, 'kindleemparejar.js')));
+  ok(!/e\.parameter|console\.[a-z]+\([^)]*(llave|parte|sal)\b/.test(fuente) && (fuente.match(/put\('kpe_cod_'/g) || []).length === 1 && (fuente.match(/llavesAdmin_\(ses\)/g) || []).length === 2,
+    '12 · el código: nunca la URL ni un registro con la llave, la parte o la sal; lo del código se escribe una vez (la pregunta del Kindle no pisa la consulta); Ajustes pide el principal');
+}
+
+/* 13 · La configuración en el celular (kindlebienvenida.js, kindleqr.js; 2-dic-2026, #1170 T4) */
+{ const J = { email: JUAN.email }, H = Date.UTC(2026, 11, 2, 18, 0), c = caja({ ahora: H, dia: '2026-12-02' });
+  const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
+  const api = b => { Object.keys(c.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c.cache[k]; }); return c.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
+  const sha = m => crypto.createHash('sha256').update(m.map(r => r.join('')).join('\n')).digest('hex').slice(0, 16);
+  /* El QR: el de la norma (las matrices las leyó jsQR al escribir esto: si cambian, que alguien las vuelva a leer). */
+  ok(sha(c.run('kqrMatriz_("https://hub.spacioam.com/alma/kindle-bienvenida.html#b=0123456789abcdef01234567")')) === '850029767ef6f8f9' && sha(c.run('kqrMatriz_(X_)', { X_: 'a'.repeat(213) })) === '15c53ebe74e54b2f',
+    '13 · el QR del Hub es el de siempre (versión 5 y versión 10, leídos con un decodificador de verdad)');
+  let jsqr = null; for (const r of [process.env.JSQR, 'jsqr'].filter(Boolean)) { try { jsqr = require(r); break; } catch (e) {} }
+  const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J }), G = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro", perfil: "familia", perfil_nombre: "Bea" })', { S_: J });
+  const lista = JSON.parse(c.props.KINDLE_PANTALLAS), dF = lista.find(x => x.nombre === 'Cuarto'), dG = lista.find(x => x.nombre === 'Otro');
+  ok(new Set(lista.map(x => x.id)).size === 3 && dF.id !== dG.id, '13 · cada pantalla tiene su id (también en el mismo milisegundo): es el pid de su Lectura');
+  const vf = post({ llave: F.llave, vista: 'configurar', girar: '0', cargando: 1 }), b1 = c.cache['kb_ult_' + dF.huella], img = vf.png && leerPng(Buffer.from(vf.png, 'base64'));
+  const mz = c.run('kqrMatriz_(U_)', { U_: c.KB_PAGINA_ + b1 }), n = mz.length, m = Math.floor(360 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
+  let iguales = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = img.px[(y0 + (y + 4) * m + (m >> 1)) * img.ancho + x0 + (x + 4) * m + (m >> 1)]; if ((v < 128) === !!mz[y][x]) iguales++; }
+  let leido = null; if (jsqr && img) { const rgba = new Uint8ClampedArray(img.ancho * img.alto * 4); for (let i = 0; i < img.px.length; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = img.px[i]; rgba[4 * i + 3] = 255; } const q = jsqr(rgba, img.ancho, img.alto); leido = q && q.data; }
+  ok(vf.ok && img && img.ancho === 1024 && /^[a-f0-9]{24}$/.test(b1) && iguales === n * n && (!jsqr || leido === 'https://hub.spacioam.com/alma/kindle-bienvenida.html#b=' + b1),
+    '13 · un Kindle de familia ve en «configurar» el QR de la página con su boleto (cada módulo en su lugar' + (jsqr ? ', y jsQR lo lee' : '') + ')');
+  const tx = c.run('kpDibujar_("configurar", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_), configurar: kbVista_(D_) })', { D_: dF }).textos.join(' · ');
+  const vf2 = post({ llave: F.llave, vista: 'configurar', girar: '0' });
+  ok(/Configura tu Kindle/.test(tx) && /Este Kindle: Ana/.test(tx) && !/http|spacio|[a-f0-9]{16}/i.test(tx) && vf2.ok && c.cache['kb_ult_' + dF.huella] === b1 && !Object.values(c.cache).some(v => String(v).includes(F.llave)),
+    '13 · la pantalla dice qué hacer en 3 pasos, nunca escribe la dirección, el boleto ni «Spacio»; repintar muestra el mismo boleto; la llave no queda en la caché');
+  const vp = post({ llave: P.llave, vista: 'configurar', girar: '0' }), txp = c.run('kpDibujar_("configurar", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_), configurar: kbVista_(D_) })', { D_: lista.find(x => x.nombre === 'Sala') }).textos.join(' ');
+  ok(vp.ok && /para un Kindle de familia/.test(txp) && !c.cache['kb_ult_' + lista.find(x => x.nombre === 'Sala').huella], '13 · el Kindle del principal no recibe QR (lo suyo se cambia en la app de Alma)');
+  /* La página: el boleto una vez → la sesión; nada del negocio */
+  const a1 = api({ accion: 'abrir', boleto: b1 }), a2 = api({ accion: 'abrir', boleto: b1 }), a3 = api({ accion: 'abrir', boleto: 'f'.repeat(24) }), a4 = api({ accion: 'abrir', boleto: '../x' });
+  const txt = JSON.stringify(a1);
+  ok(a1.ok && /^[a-f0-9]{40}$/.test(a1.sesion) && a1.kindle.nombre === 'Ana' && a1.lectura.temas.length >= 10 && Object.keys(a1).sort().join() === 'kindle,lectura,ok,sesion,vence'
+    && !/huella|llave|kdl_|@|\bspacio|\bSala\b|\bBea\b/i.test(txt.replace(a1.sesion, '')) && !c.cache['kb_b_' + b1] && !Object.values(c.cache).some(v => String(v).includes(a1.sesion)),
+    '13 · abrir: el boleto se cambia por una sesión de la página (el Hub guarda solo su huella) y la página ve solo el nombre corto y su Lectura');
+  ok(!a2.ok && a2.vencido && /ya se usó o venció/.test(a2.error) && !a3.ok && a3.vencido && !a4.ok, '13 · el boleto es de un solo uso; uno inventado o mal formado no abre nada');
+  const vf3 = post({ llave: F.llave, vista: 'configurar', girar: '0' }), b2 = c.cache['kb_ult_' + dF.huella];
+  const bv = JSON.parse(c.cache['kb_b_' + b2]); bv.ts = H - 31 * 60000; c.cache['kb_b_' + b2] = JSON.stringify(bv);
+  const a5 = api({ accion: 'abrir', boleto: b2 });
+  ok(vf3.ok && b2 && b2 !== b1 && !a5.ok && a5.vencido, '13 · usado el boleto, el Kindle muestra otro; un boleto de más de 30 minutos ya no abre');
+  /* La sesión cambia solo la Lectura de ESE Kindle */
+  c.props.LECTURA_FAVORITOS = JSON.stringify(['politica', 'fe']);
+  const t1 = api({ accion: 'temas', sesion: a1.sesion, temas: ['ciencia', 'cultura', 'inventado'] }), t0 = api({ accion: 'temas', sesion: a1.sesion, temas: [] }), sx = api({ accion: 'temas', sesion: 'a'.repeat(40), temas: ['fe'] });
+  ok(t1.ok && t1.guardado === 2 && JSON.parse(c.props['LECTURA_PERFIL_' + dF.id]).fav.join() === 'ciencia,cultura' && !c.props['LECTURA_PERFIL_' + dG.id] && c.props.LECTURA_FAVORITOS === JSON.stringify(['politica', 'fe'])
+    && t1.lectura.temas.filter(t => t.marcado).length === 2 && !t0.ok && !sx.ok && sx.vencido,
+    '13 · con la sesión, «temas» guarda en el perfil de ESE Kindle (ni en otro Kindle de familia ni en la Lectura del principal); sin sesión válida, nada');
+  const fz = api({ accion: 'fuente', sesion: a1.sesion, url: 'https://sinfeed.prueba.test/' }), ver = api({ accion: 'ver', sesion: a1.sesion });
+  ok(!fz.ok && /RSS/.test(fz.error) && ver.ok && ver.lectura.fuentes.length === 0, '13 · una fuente se prueba antes de guardarse: si no es un RSS (ni anuncia uno), no entra');
+  c.run('kindlePantallaRevocarApi_(S_, { id: I_ })', { S_: J, I_: dF.id });
+  const rv = api({ accion: 'ver', sesion: a1.sesion });
+  ok(!rv.ok && rv.vencido && /ya no está aprobado/.test(rv.error), '13 · revocar el Kindle en Ajustes corta la página enseguida');
+  /* La página: sin menú ni login del Hub, nada del negocio, el boleto solo después de «#» */
+  const pag = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html')), visible = pag.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ');
+  ok(!/sa-nav\.js|alma-client\.js|sa-chat|login|contraseña|localStorage/i.test(pag) && !/spacio|huésped|reserva/i.test(visible) && /history\.replaceState/.test(pag) && /location\.hash/.test(pag) && !/location\.search/.test(pag)
+    && /kindleBienvenida/.test(pag) && [1, 2, 3, 4, 5].every(i => pag.includes('id="paso-' + i + '"')) && pag.includes('Abrir mi carpeta') && !/Muy pronto/.test(pag) && pag.includes('Empezar la asesoría')
+    && /body\.kindleBienvenida && !body\.hub/.test(leer(path.join(DIR, 'Código.js'))),
+    '13 · la página: 5 pasos, sin menú, login ni nada del negocio; el boleto se lee de «#» y se borra de la dirección; el Hub la atiende sin sesión');
+  const kp = sinComentarios(leer(path.join(DIR, 'kindlepantalla.js')));
+  ok(/lectura: dib === 'lectura' \? \{ nav: [^}]*perfil: pf \}/.test(kp) && /lecturaParaKindle_\([^\n]*kpfPerfil_\(d\)\)/.test(kp) && /lecturaFotoUrl_\([^\n]*kpfPerfil_\(d\)\)/.test(kp) && /lecturaMapa_\(kpfPerfil_\(d\)\)/.test(kp),
+    '13 · la Lectura de cada llave es la de su perfil: tablero, EPUB, fotos y mapa (#1170 T5)');
+  if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'familia-configurar.png'), Buffer.from(vf.png, 'base64'));
+}
+
+/* 14 · Mi tablero (kindlemitablero.js; 2-dic-2026, #1170 T6) */
+{ const J = { email: JUAN.email }, H = Date.UTC(2026, 11, 2, 18, 0), c = caja({ ahora: H, dia: '2026-12-02', zona: 'America/Guatemala' });
+  const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
+  const api = b => { Object.keys(c.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c.cache[k]; }); return c.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
+  /* Un Google Sheets de mentira: hojas con pestañas, filas, protección y editores; anota qué se abre y qué se crea. */
+  const hojas = {}; let nHojas = 0; c.abiertas = []; c.creadas = 0; c.googleCae = false;
+  const hojaFalsa = nombre => {
+    const id = 'hoja' + (++nHojas) + 'x'.repeat(28), tabs = {}, editores = [];
+    const pestana = n => { const t = { n, filas: [], congeladas: 0, prot: null,
+      setName(x) { delete tabs[t.n]; t.n = x; tabs[x] = t; return t; }, getLastRow: () => t.filas.length,
+      getRange: (r, col, nr, nc) => ({ setValues(v) { v.forEach((f, i) => { t.filas[r - 1 + i] = f.slice(); }); }, getValues: () => t.filas.slice(r - 1, r - 1 + nr).map(f => f.slice(col - 1, col - 1 + nc)) }),
+      setFrozenRows(k) { t.congeladas = k; }, clear() { t.filas = []; },
+      protect() { t.prot = { desc: '', eds: ['ana@prueba.test'], setDescription(d) { this.desc = d; return this; }, getEditors() { return this.eds; }, removeEditors() { this.eds = []; }, canDomainEdit: () => false }; return t.prot; } };
+      tabs[n] = t; return t; };
+    pestana('Hoja 1');
+    const ss = { id, nombre, tabs, editores, getId: () => id, getUrl: () => 'https://docs.google.com/spreadsheets/d/' + id + '/edit', getSheetByName: n => tabs[n] || null, getSheets: () => Object.values(tabs),
+      insertSheet: n => pestana(n), addEditor: e => { if (/rechazo/.test(e)) throw new Error('no'); editores.push(e); }, removeEditor: e => { editores.splice(editores.indexOf(e), 1); }, getSpreadsheetTimeZone: () => 'America/Guatemala' };
+    hojas[id] = ss; return ss;
+  };
+  c.SpreadsheetApp = { create: n => { c.creadas++; return hojaFalsa(n); }, openById: id => { c.abiertas.push(id); if (c.googleCae) throw new Error('Google no contesta'); if (!hojas[id]) throw new Error('no existe'); return hojas[id]; } };
+  /* Un Drive de mentira: carpetas con archivos (texto o Docs), editores y mover; anota qué carpeta se abre. El conector de
+     su Claude solo CREA archivos: aquí se ponen con poner(). */
+  const carpetas = {}, archivos = {}; let nCarp = 0, nArch = 0; c.carpetasAbiertas = []; c.carpetasCreadas = 0; c.exportados = [];
+  const carpetaFalsa = nombre => {
+    const id = 'carp' + (++nCarp) + 'z'.repeat(26), f = { id, nombre, archivos: [], subs: [], editores: [], getId: () => id, getName: () => nombre,
+      createFolder: n => { const s = carpetaFalsa(n); f.subs.push(s); return s; }, addEditor: e => { if (/rechazo/.test(e)) throw new Error('no'); f.editores.push(e); },
+      removeEditor: e => { f.editores.splice(f.editores.indexOf(e), 1); },
+      getFiles: () => { const l = f.archivos.slice(); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; } };
+    carpetas[id] = f; return f;
+  };
+  const poner = (carpeta, nombre, texto, op) => {
+    op = op || {}; const id = 'arch' + (++nArch) + 'y'.repeat(26), cr = op.cr || Date.now() + nArch * 1000;
+    const a = { id, nombre, texto, padre: carpeta.id, getId: () => id, getName: () => nombre, getMimeType: () => op.mime || 'text/plain', getSize: () => Buffer.byteLength(texto || ''),
+      getBlob: () => ({ getDataAsString: () => texto }), getDateCreated: () => new Date(cr),
+      moveTo: dest => { if (op.noMover) throw new Error('sin permiso para mover'); carpetas[a.padre].archivos = carpetas[a.padre].archivos.filter(x => x !== a); dest.archivos.push(a); a.padre = dest.id; } };
+    archivos[id] = a; carpeta.archivos.push(a); return a;
+  };
+  c.DriveApp = { createFolder: n => { c.carpetasCreadas++; return carpetaFalsa(n); }, getFolderById: id => { c.carpetasAbiertas.push(id); if (!carpetas[id]) throw new Error('no existe'); return carpetas[id]; } };
+  c.ScriptApp = { getOAuthToken: () => 'token-de-prueba' };
+  const ufAntes = c.uf_;
+  c.uf_ = (url, op, canal) => { const m = /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([^/?]+)\/export\?mimeType=text%2Fplain$/.exec(url); if (!m) return ufAntes(url, op, canal);
+    c.exportados.push(decodeURIComponent(m[1])); const a = archivos[decodeURIComponent(m[1])]; return { getResponseCode: () => (a ? 200 : 404), getContentText: () => (a ? a.texto : '') }; };
+  const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J }), G = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro", perfil: "familia", perfil_nombre: "Bea" })', { S_: J });
+  const lista = JSON.parse(c.props.KINDLE_PANTALLAS), dF = lista.find(x => x.nombre === 'Cuarto'), dG = lista.find(x => x.nombre === 'Otro'), dP = lista.find(x => x.nombre === 'Sala');
+  const dibujar = (d, w, h) => c.run('kpDibujar_("spacio", W_, H_, Date.now(), { horizontal: W_ > H_, perfil: kpfPerfil_(D_), mi_tablero: kmtVista_(D_) })', { D_: d, W_: w, H_: h });
+  const zonasIds = r => String(r.zonas || '').split(';').filter(Boolean).map(z => z.split(':')[0]);
+  /* Vacío → el QR de la asesoría */
+  const v0 = post({ llave: F.llave, vista: 'spacio', girar: '0', cargando: 1 }), b0 = c.cache['kb_ult_' + dF.huella], img = v0.png && leerPng(Buffer.from(v0.png, 'base64'));
+  const url0 = c.KB_PAGINA_ + b0 + '&p=tablero', mz = c.run('kqrMatriz_(U_)', { U_: url0 }), n = mz.length, m = Math.floor(360 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
+  let iguales = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = img.px[(y0 + (y + 4) * m + (m >> 1)) * img.ancho + x0 + (x + 4) * m + (m >> 1)]; if ((v < 128) === !!mz[y][x]) iguales++; }
+  let jsqr = null; for (const r of [process.env.JSQR, 'jsqr'].filter(Boolean)) { try { jsqr = require(r); break; } catch (e) {} }
+  let leido = null; if (jsqr && img) { const rgba = new Uint8ClampedArray(img.ancho * img.alto * 4); for (let i = 0; i < img.px.length; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = img.px[i]; rgba[4 * i + 3] = 255; } const q = jsqr(rgba, img.ancho, img.alto); leido = q && q.data; }
+  const tx0 = dibujar(dF, 1024, 758).textos.join(' · ');
+  ok(v0.ok && img && img.ancho === 1024 && /^[a-f0-9]{24}$/.test(b0) && iguales === n * n && (!jsqr || leido === url0) && /Arma tu tablero · con Alma/.test(tx0) && /Escanea este código/.test(tx0) && /Cuéntale a Alma/.test(tx0) && /Pega en tu Claude/.test(tx0)
+    && !/http|spacio|[a-f0-9]{16}/i.test(tx0.replace(/Mi tablero/g, '')) && zonasIds(v0).every(z => /^(inicio|libros|spacio|casa|musica|lectura|familia|enfoque|ciudades|ajustes)$/.test(z)),
+    '14 · vacío: «Arma tu tablero con Alma», 3 pasos y el QR grande de la página en la asesoría (#b=<boleto>&p=tablero' + (jsqr ? ', jsQR lo lee' : '') + '); sin dirección ni boleto escritos; solo los toques del menú');
+  const ver0 = dibujar(dF, 758, 1024);
+  ok(ver0.w === 758 && ver0.h === 1024 && ver0.textos.includes('con Alma'), '14 · vacío también de pie (758 × 1024)');
+  const lp = JSON.parse(c.props.KINDLE_PANTALLAS); lp.find(x => x.id === dF.id).por = 'otra@prueba.test'; c.props.KINDLE_PANTALLAS = JSON.stringify(lp);
+  const txNo = dibujar(lp.find(x => x.id === dF.id), 1024, 758).textos.join(' ');
+  lp.find(x => x.id === dF.id).por = JUAN.email; c.props.KINDLE_PANTALLAS = JSON.stringify(lp);
+  ok(/ya no está aprobado/.test(txNo) && !/Escanea este código/.test(txNo), '14 · vacío en una llave que no aprobó el principal de hoy: sin QR, dice qué hacer');
+  /* La página abre directo en la asesoría */
+  const a1 = api({ accion: 'abrir', boleto: b0 }), S = a1.sesion, t0 = api({ accion: 'tablero', sesion: S });
+  ok(a1.ok && t0.ok && t0.tablero.estado === 'vacio' && t0.asesoria.mensajes.length === 0 && t0.asesoria.quedan === 8, '14 · el QR de Mi tablero abre la misma página (sesión de 2 h) y la página ve que su tablero está vacío');
+  const pagB = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html')), marcadosB = a1.lectura.temas.filter(t => t.marcado).map(t => t.id);
+  ok(a1.lectura.de_fabrica === true && marcadosB.join() === 'crianza,ciencia,bienestar,espana-nomadas-nz' && a1.lectura.temas.some(t => t.nombre === 'España, nómadas digitales y Nueva Zelanda')
+    && /id="de-fabrica"/.test(pagB) && /\$\('de-fabrica'\)\.hidden = !r\.lectura\.de_fabrica/.test(pagB) && !c.props['LECTURA_PERFIL_' + dF.id],
+    '14 · la página muestra la primera vez sus 4 temas de fábrica ya marcados (Crianza, Ciencia, Bienestar y España, nómadas digitales y Nueva Zelanda) y lo dice; nada se guarda hasta que elige');
+  const e1 = api({ accion: 'asesoria', sesion: S, empezar: true });
+  ok(e1.ok && e1.asesoria.mensajes.length === 1 && /Hola, Ana/.test(e1.asesoria.mensajes[0].texto) && /\?$/.test(e1.asesoria.mensajes[0].texto) && c.llamadasIA.length === 0,
+    '14 · la asesoría empieza con el saludo de Alma y una sola pregunta (sin gastar el modelo)');
+  /* Una pregunta a la vez; el modelo recibe el prompt en JSON y la conversación */
+  c.respuestaIA = () => JSON.stringify({ mensaje: '¡Qué bonito! ¿Y cómo sabrías cada día que vas bien con eso?', propuesta: null });
+  const r1 = api({ accion: 'asesoria', sesion: S, mensaje: 'Quiero tomar más agua y leer más <b>libros</b> https://x.prueba.test' });
+  const ll = c.llamadasIA[c.llamadasIA.length - 1], sys = JSON.parse(ll.system), us = JSON.parse(ll.user);
+  ok(r1.ok && r1.alma === '¡Qué bonito! ¿Y cómo sabrías cada día que vas bien con eso?' && r1.asesoria.mensajes.length === 3 && !r1.asesoria.propuesta && r1.asesoria.quedan === 7
+    && ['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => k in sys) && Object.keys(sys.contexto.tipos_de_bloque).join() === 'numero,progreso,lista,texto,racha'
+    && us.conversacion.length === 2 && us.conversacion[1].quien === 'ella' && !/https?:|<b>/.test(us.conversacion[1].texto) && us.nombre === 'Ana' && us.debe_proponer === false,
+    '14 · cada mensaje va al modelo con el prompt en JSON (rol, tarea, contexto, pasos, restricciones, formato) y la conversación limpia (sin enlaces ni etiquetas)');
+  /* El JSON del modelo inválido no rompe nada */
+  const antes = c.llamadasIA.length;
+  for (const malo of ['no es json', '{"mensaje": ""}', '```json\n{"propuesta": {"bloques": []}}\n```', '', null]) {
+    c.respuestaIA = () => malo;
+    const rm = api({ accion: 'asesoria', sesion: S, mensaje: 'Mmm' });
+    if (!(rm.ok && /me perdí/.test(rm.alma) && !rm.asesoria.propuesta)) { ok(false, '14 · respuesta inválida del modelo: ' + JSON.stringify(malo)); }
+  }
+  c.respuestaIA = () => JSON.stringify({ mensaje: 'Te propongo esto.', propuesta: { bloques: [{ titulo: 'Agua', tipo: 'numero' }, { titulo: 'Gráfica', tipo: 'grafica' }] } });
+  const rpoco = api({ accion: 'asesoria', sesion: S, mensaje: 'Va' });
+  ok(c.llamadasIA.length === antes + 6 && rpoco.ok && !rpoco.asesoria.propuesta && rpoco.alma === 'Te propongo esto.', '14 · el JSON del modelo inválido (o con menos de 3 bloques que sirvan) no rompe nada: Alma pide repetir y no hay propuesta');
+  /* La propuesta validada en código */
+  c.respuestaIA = () => '```json\n' + JSON.stringify({ mensaje: 'Mira, así se vería. ¿Te gusta o cambiamos algo?', propuesta: { bloques: [
+    { titulo: 'Vasos de agua', tipo: 'numero', unidad: 'vasos', como: 'Cuántos vasos tomé en el día' },
+    { titulo: 'Libros del año', tipo: 'progreso', unidad: 'libros', meta: 12, como: 'Libros terminados este año' },
+    { titulo: 'Minutos de ejercicio al aire libre cada día', tipo: 'Número', unidad: 'minutos al aire libre', como: 'x'.repeat(200) },
+    { titulo: 'Meditar', tipo: 'racha', como: 'Si medité ese día' },
+    { titulo: 'Gratitud con ana@prueba.test', tipo: 'lista', como: 'Algo por lo que doy gracias' },
+    { titulo: 'Vasos de agua', tipo: 'texto' }, { titulo: 'Gráfica', tipo: 'grafica' },
+    { titulo: 'Intención', tipo: 'texto', como: 'Mi intención del día' }, { titulo: 'Ahorro', tipo: 'progreso' }] } }) + '\n```';
+  const rp = api({ accion: 'asesoria', sesion: S, proponer: true }), pr = rp.asesoria.propuesta || [];
+  ok(rp.ok && rp.nueva && pr.length === 6 && pr.every(b => ['numero', 'progreso', 'lista', 'texto', 'racha'].includes(b.tipo) && b.titulo.length <= 22 && /^[a-z0-9-]{2,24}$/.test(b.id))
+    && pr.map(b => b.id).join() === 'vasos-de-agua,libros-del-ano,minutos-de-ejercic,meditar,gratitud-con,intencion' && pr[2].titulo === 'Minutos de ejercicio' && pr[2].tipo === 'numero' && pr[2].unidad.length <= 12 && pr[2].como.length <= 90
+    && pr[1].meta === 12 && pr[3].meta === null && !/@/.test(JSON.stringify(rp)) && JSON.parse(c.llamadasIA[c.llamadasIA.length - 1].user).debe_proponer === true,
+    '14 · la propuesta se valida en código: 3 a 6 bloques de los 5 tipos, títulos de hasta 22 letras, ids únicos, sin correos ni repetidos, progreso con meta');
+  /* Topes: turnos y costo */
+  const c2 = caja({ ahora: H }); c2.SpreadsheetApp = c.SpreadsheetApp;
+  const F2 = c2.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J });
+  const d2 = JSON.parse(c2.props.KINDLE_PANTALLAS)[0];
+  postHub(c2, { llave: F2.llave, vista: 'spacio', girar: '0' });
+  const api2 = b => { Object.keys(c2.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c2.cache[k]; }); return c2.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
+  const S2 = api2({ accion: 'abrir', boleto: c2.cache['kb_ult_' + d2.huella] }).sesion;
+  c2.respuestaIA = () => JSON.stringify({ mensaje: '¿Y qué más?', propuesta: null });
+  const rs = []; for (let i = 0; i < 9; i++) rs.push(api2({ accion: 'asesoria', sesion: S2, mensaje: 'Respuesta ' + i }));
+  ok(rs.slice(0, 8).every(r => r.ok) && !rs[8].ok && /Propón mi tablero/.test(rs[8].error) && c2.llamadasIA.length === 8 && JSON.parse(c2.llamadasIA[7].user).debe_proponer === true,
+    '14 · tope de turnos: 8 mensajes suyos (en el último el modelo debe proponer); después solo «Propón mi tablero»');
+  const rq = []; for (let i = 0; i < 8; i++) rq.push(api2({ accion: 'asesoria', sesion: S2, proponer: true }));
+  ok(c2.llamadasIA.length === 14 && rq.slice(0, 6).every(r => r.ok) && !rq[6].ok && /tope de esta asesoría/.test(rq[6].error) && !rq[7].ok, '14 · tope de costo: 14 llamadas al modelo por sesión');
+  c2.cache['kmt_dia_' + c2.run('kmtHoy_()')] = '150';
+  const rd = api2({ accion: 'asesoria', sesion: S2, reiniciar: true }), rd2 = api2({ accion: 'asesoria', sesion: S2, mensaje: 'Hola' });
+  ok(rd.ok && rd.asesoria.mensajes.length === 1 && !rd2.ok && c2.llamadasIA.length === 14, '14 · tope del día en todo el Hub; reiniciar la asesoría no reinicia los topes');
+  /* Crear: la hoja, el correo, el prompt */
+  const cm = api({ accion: 'tablero_crear', sesion: S, correo: 'no-es-correo' }), cr = api({ accion: 'tablero_crear', sesion: S, correo: ' Ana.Prueba@Prueba.test ' });
+  const cfg = JSON.parse(c.props['KINDLE_MI_TABLERO_' + dF.id] || '{}'), hoja = hojas[cfg.hoja] || { tabs: {}, editores: [] }, blo = hoja.tabs.Bloques, dat = hoja.tabs.Datos;
+  ok(!cm.ok && /correo de Google/.test(cm.error) && cr.ok && cr.creado && c.creadas === 1 && /^Mi tablero · Ana$/.test(hoja.nombre) && dat && dat.filas[0].join() === 'fecha,bloque,valor,nota' && dat.congeladas === 1 && !hoja.tabs['Hoja 1']
+    && blo && blo.filas.length === 7 && blo.filas[0].slice(0, 6).join() === 'id,título,tipo,unidad,meta,orden' && blo.filas[2].slice(0, 6).join() === 'libros-del-ano,Libros del año,progreso,libros,12,2' && blo.prot && blo.prot.eds.length === 0
+    && hoja.editores.join() === 'ana.prueba@prueba.test' && cfg.correo === 'ana.prueba@prueba.test' && cfg.bloques.length === 6,
+    '14 · confirmar arma UNA hoja de la cuenta del Hub: «Datos» con su encabezado, «Bloques» protegida con los bloques, compartida con edición a su correo (validado)');
+  const carp = carpetas[cfg.carpeta] || { subs: [], editores: [] };
+  ok(c.carpetasCreadas === 1 && carp.nombre === 'Mi tablero · anotaciones' && carp.editores.join() === 'ana.prueba@prueba.test' && carp.subs.map(x => x.nombre).join() === 'pasadas,revisar'
+    && cfg.pasadas === carp.subs[0].id && cfg.revisar === carp.subs[1].id && carp.archivos.length === 0,
+    '14 · junto a la hoja, la carpeta «Mi tablero · anotaciones» (con «pasadas» y «revisar») compartida con edición a su correo; su id queda guardado');
+  const pt = cr.tablero.prompt, txtCr = JSON.stringify(cr);
+  ok(pt.includes('carpeta (parentId): ' + cfg.carpeta) && pt.includes('título (title): AAAA-MM-DD · id-del-bloque, por ejemplo: 2026-12-02 · vasos-de-agua') && pt.includes('contenido (textContent): valor | nota')
+    && pt.includes('contentMimeType): text/plain, con disableConversionToGoogleType: true') && /crea UNA nota nueva/.test(pt) && /nunca borres, cambies ni muevas archivos/.test(pt)
+    && pr.every(b => pt.includes('[' + b.id + '] ' + b.titulo)) && !/fila|agrega|pestaña «Bloques»/i.test(pt) && /\(no la edites\):\n/.test(pt) && pt.endsWith('https://docs.google.com/spreadsheets/d/' + cfg.hoja + '/edit')
+    && /Ajustes → Conectores/.test(pt) && !/spacio|juan|huésped|reserva|@|alma/i.test(pt) && !txtCr.includes('ana.prueba@prueba.test') && cr.tablero.correo === 'a•••@prueba.test' && cr.tablero.estado === 'listo',
+    '14 · el prompt para su Claude: el id de SU carpeta, el título «AAAA-MM-DD · id-del-bloque» y el contenido «valor | nota» de cada nota, el id y el título de cada bloque; nunca pide editar la hoja (su enlace va solo para mirar); nada del negocio; la página ve el correo con máscara');
+  /* Con bloques y sin datos */
+  const lz1 = dibujar(dF, 1024, 758), tx1 = lz1.textos;
+  ok(tx1.includes('Tu Claude todavía no anotó nada') && pr.every(b => tx1.includes(b.titulo)) && tx1.filter(t => t === 'sin datos todavía').length === 6 && !tx1.some(t => /@|http/.test(t)),
+    '14 · con bloques y sin datos: los 6 bloques vacíos (cada título entero: cabe en su tarjeta) y «Tu Claude todavía no anotó nada» (sin correo ni enlaces)');
+  /* Con datos de cada tipo (fechas de Sheets y de texto, ids raros, días futuros) */
+  const fecha = (y, mo, d) => new Date(Date.UTC(y, mo - 1, d, 6, 0));   // medianoche en Guatemala
+  [[fecha(2026, 11, 30), 'vasos-de-agua', 4], ['2026-12-02', 'vasos-de-agua', '6 vasos'], ['2026-12-01', 'libros-del-ano', 6], ['2026-12-02', 'libros-del-ano', '7'],
+    ['2026-12-02', 'minutos-de-ejercic', '45,5'], ['2026-11-29', 'meditar', 'sí'], ['2026-11-30', 'meditar', 'sí'], ['2026-12-01', 'meditar', 'sí'], ['2026-12-02', 'meditar', 'no'], ['2026-11-28', 'meditar', 'sí'], ['2026-11-25', 'meditar', 'sí'],
+    ['2026-12-01', 'gratitud-con', 'El café de la mañana'], ['2026-12-01', 'gratitud-con', 'Mi familia'], ['2026-12-02', 'gratitud-con', 'La lluvia'], ['30/11/2026', 'gratitud-con', 'Una caminata'],
+    ['2026-12-02', 'intencion', 'Estar presente y escuchar con calma a quien tengo enfrente'], ['2026-12-09', 'vasos-de-agua', 99], ['2026-12-02', 'otro-bloque', 'USD 350'], ['', 'vasos-de-agua', 8], ['2026-12-02', 'INTENCION ', 'Respirar']]
+    .forEach(f => dat.filas.push(f));
+  delete c.cache['kmt_f_' + dF.id];
+  const abiertas0 = c.abiertas.length, lz2 = dibujar(dF, 1024, 758), tx2 = lz2.textos, abiertas1 = c.abiertas.length;
+  const datos = c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF }), por = id => datos.bloques.find(b => b.id === id);
+  ok(datos.estado === 'datos' && por('vasos-de-agua').valor === 6 && por('vasos-de-agua').fecha === '2026-12-02' && por('libros-del-ano').valor === 7 && Math.abs(por('libros-del-ano').parte - 7 / 12) < 1e-9
+    && por('minutos-de-ejercic').valor === 45.5 && por('meditar').dias === 4 && por('meditar').semana.join() === 'false,false,true,true,true,true,false'
+    && por('gratitud-con').items.join('|') === 'La lluvia|Mi familia|El café de la mañana' && por('intencion').texto === 'Respirar',
+    '14 · cada tipo con su último valor: número, progreso contra su meta, racha en días seguidos (hasta ayer si hoy no), lista con los últimos 3 y texto con el último; ignora ids raros, días futuros y filas sin fecha');
+  ok(tx2.includes('6') && tx2.includes('vasos') && tx2.includes('7') && tx2.includes('de 12') && tx2.includes('58 %') && tx2.includes('45.5') && tx2.includes('4') && tx2.includes('días') && tx2.includes('La lluvia') && tx2.includes('Respirar')
+    && tx2.includes('Lo último que anotó tu Claude') && tx2.includes('hoy') && !tx2.some(t => /USD|350|99|@|http/.test(t)) && abiertas1 === abiertas0 + 1 && c.abiertas.every(id => id === cfg.hoja),
+    '14 · el Kindle dibuja los bloques con sus datos (nada de lo que no es un bloque suyo) y abre solo SU hoja');
+  const de = dibujar(dF, 758, 1024);
+  ok(de.w === 758 && de.h === 1024 && de.textos.includes('La lluvia') && c.abiertas.length === abiertas1, '14 · también de pie (758 × 1024), y la segunda vez sale de la caché (no vuelve a abrir la hoja)');
+  /* Google falla: lo último, sin romper */
+  delete c.cache['kmt_f_' + dF.id]; c.googleCae = true;
+  const vg = post({ llave: F.llave, vista: 'spacio', girar: '0' }), txg = dibujar(dF, 1024, 758).textos; c.googleCae = false;
+  ok(vg.ok && vg.png && txg.includes('No pude leer tu hoja ahora: muestro lo último.') && txg.includes('La lluvia'), '14 · si Google no contesta, el Kindle muestra lo último que leyó y lo dice');
+  /* Las notas de su Claude → «Datos» (solo de SU carpeta) */
+  const otra = carpetaFalsa('Otra carpeta'), ajena = poner(otra, '2026-12-02 · vasos-de-agua', '99');
+  const carpA = carpetas[cfg.carpeta], pasA = carpetas[cfg.pasadas], revA = carpetas[cfg.revisar], base = Date.now();
+  const nB = [poner(carpA, '2026-12-02 · vasos-de-agua', '8 | después de cenar\n', { cr: base + 2000 }), poner(carpA, '2026-12-02 · vasos-de-agua.txt', '7', { cr: base + 1000 }),
+    poner(carpA, '2026-12-01 · gratitud-con', 'El mar | con calma', { mime: 'application/vnd.google-apps.document', cr: base + 3000 }), poner(carpA, '2026-12-02 - intencion', '=1+1', { cr: base + 4000 })];
+  const nM = [poner(carpA, '2026-12-02 · no-existe', '5'), poner(carpA, '2026-12-02 · intencion', 'Escribirle a ana@prueba.test'), poner(carpA, '2026-12-02 · intencion', 'Llamar al +502 5555 0123'),
+    poner(carpA, '2026-13-40 · meditar', 'sí'), poner(carpA, '2026-12-02 · vasos-de-agua', 'muchos'), poner(carpA, '2026-12-09 · meditar', 'sí'), poner(carpA, 'vasos de agua', '3'), poner(carpA, '2026-12-02 · meditar', 'sí', { mime: 'image/png' })];
+  const filas0 = dat.filas.length, ab0 = c.abiertas.length; c.carpetasAbiertas = []; delete c.cache['kmt_f_' + dF.id];
+  const dn = c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF }), nuevasF = dat.filas.slice(filas0), porN = id => dn.bloques.find(b => b.id === id);
+  ok(nuevasF.length === 4 && nuevasF.map(f => f[1]).join() === 'gratitud-con,vasos-de-agua,vasos-de-agua,intencion' && nuevasF[1][2] === 7 && nuevasF[2][2] === 8 && nuevasF[2][3] === 'después de cenar' && nuevasF[3][2] === "'=1+1"
+    && porN('vasos-de-agua').valor === 8 && porN('gratitud-con').items.join('|') === 'La lluvia|El mar|Mi familia' && c.exportados.join() === nB[2].id,
+    '14 · cada nota válida de su carpeta es una fila en «Datos» (en orden de fecha y de creación: la más nueva del día gana; un Docs se lee como texto; nunca una fórmula) y el Kindle la ve enseguida');
+  ok(carpA.archivos.length === 0 && nB.every(a => a.padre === pasA.id) && nM.every(a => a.padre === revA.id) && ajena.padre === otra.id && !nuevasF.some(f => f[2] === '99' || f[2] === 99)
+    && c.carpetasAbiertas.every(id => [cfg.carpeta, cfg.pasadas, cfg.revisar].includes(id)) && !c.carpetasAbiertas.includes(otra.id) && c.abiertas.slice(ab0).every(id => id === cfg.hoja),
+    '14 · las válidas pasan a «pasadas»; las que no sirven (bloque que no existe, correo, teléfono, fecha imposible o futura, valor que no es número, título raro, otro tipo de archivo) a «revisar» y no cuentan; solo se lee SU carpeta y SU hoja; nada se borra');
+  const filas1 = dat.filas.length; delete c.cache['kmt_f_' + dF.id]; c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF });
+  const terca = poner(carpA, '2026-12-02 · intencion', 'Respirar hondo', { noMover: true });
+  delete c.cache['kmt_f_' + dF.id]; c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF }); const filas2 = dat.filas.length;
+  delete c.cache['kmt_f_' + dF.id]; c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF });
+  ok(filas2 === filas1 + 1 && dat.filas.length === filas2 && terca.padre === carpA.id && JSON.parse(c.props['KINDLE_MI_TABLERO_NOTAS_' + dF.id]).includes(terca.id),
+    '14 · leer otra vez no repite filas; una nota que Drive no deja mover se cuenta una sola vez');
+  /* Cada 10 minutos desde procesarCola (sin abrir el Kindle) */
+  const pq = poner(carpA, '2026-12-02 · meditar', 'sí'), fq = dat.filas.length;
+  delete c.cache.kmt_notas_ult; c.run('kmtNotasSiToca_()'); const fq1 = dat.filas.length; poner(carpA, '2026-12-02 · meditar', 'sí'); c.run('kmtNotasSiToca_()');
+  ok(fq1 === fq + 1 && pq.padre === pasA.id && dat.filas.length === fq1 && !c.cache['kmt_f_' + dF.id] && /kmtNotasSiToca_\(\)/.test(leer(path.join(DIR, 'Código.js'))),
+    '14 · procesarCola recoge las notas cada 10 minutos (kmtNotasSiToca_) y deja que el Kindle lea lo nuevo; antes de los 10 minutos no vuelve');
+  const val = (t, x) => c.run('kmtNotaValidar_(T_, X_, B_, "2026-12-02")', { T_: t, X_: x, B_: cfg.bloques });
+  ok(val('2026-12-03 · meditar', 'sí').ok && !val('2026-12-04 · meditar', 'sí').ok && val('2026-12-02 · intencion', 'Leer el 2026-12-01 | 3/12/2026').ok && !val('2026-12-02 · intencion', 'x'.repeat(81)).ok
+    && val('2026-12-02 · Vasos-De-Agua', '6 vasos').fila.join() === '2026-12-02,vasos-de-agua,6,' && !val('2025-11-01 · meditar', 'sí').ok && !val('2026-12-02 · vasos-de-agua', '').ok,
+    '14 · la validación de una nota: hasta mañana (zona), una fecha no es un teléfono, valor corto, id sin mayúsculas, ni de hace más de un año ni vacía');
+  /* La sesión solo toca SU tablero */
+  const g0 = post({ llave: G.llave, vista: 'spacio', girar: '0' }), SG = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dG.huella] }).sesion;
+  const vg2 = api({ accion: 'tablero', sesion: SG }), cg = api({ accion: 'tablero_crear', sesion: SG, correo: 'bea@prueba.test', hoja: cfg.hoja, pid: dF.id });
+  ok(g0.ok && vg2.ok && vg2.tablero.estado === 'vacio' && !JSON.stringify(vg2).includes(cfg.hoja) && !cg.ok && /Primero arma la propuesta/.test(cg.error) && !c.props['KINDLE_MI_TABLERO_' + dG.id]
+    && JSON.parse(c.props['KINDLE_MI_TABLERO_' + dF.id]).correo === 'ana.prueba@prueba.test' && c.run('kmtVista_(D_).estado', { D_: dG }) === 'vacio' && c.run('kmtDatos_(kpfPerfil_(D_)).estado', { D_: dP }) === 'no',
+    '14 · la sesión de otro Kindle no ve ni cambia este tablero (aunque mande su hoja o su id); el principal no tiene Mi tablero');
+  /* Rehacer: la misma hoja; otro correo: se comparte con el nuevo y se deja de compartir con el anterior */
+  c.respuestaIA = () => JSON.stringify({ mensaje: 'Listo, así.', propuesta: { bloques: [{ titulo: 'Vasos de agua', tipo: 'numero', unidad: 'vasos' }, { titulo: 'Meditar', tipo: 'racha' }, { titulo: 'Intención', tipo: 'texto' }] } });
+  api({ accion: 'asesoria', sesion: S, mensaje: 'Mejor solo tres' });
+  const cr2 = api({ accion: 'tablero_crear', sesion: S, correo: 'ana2@prueba.test' }), cfg2 = JSON.parse(c.props['KINDLE_MI_TABLERO_' + dF.id]);
+  ok(cr2.ok && c.creadas === 1 && cfg2.hoja === cfg.hoja && cfg2.bloques.length === 3 && blo.filas.length === 4 && dat.filas.length > 15 && hoja.editores.join() === 'ana2@prueba.test' && !c.cache['kmt_f_' + dF.id]
+    && c.carpetasCreadas === 1 && cfg2.carpeta === cfg.carpeta && carp.editores.join() === 'ana2@prueba.test' && carp.subs.length === 2,
+    '14 · rehacer usa la misma hoja y la misma carpeta (sin borrar lo que anotó su Claude) y cambia el correo compartido en las dos');
+  /* Tope de hojas nuevas por día */
+  c.respuestaIA = () => JSON.stringify({ mensaje: 'Así.', propuesta: { bloques: [{ titulo: 'Agua', tipo: 'numero' }, { titulo: 'Leer', tipo: 'racha' }, { titulo: 'Frase', tipo: 'texto' }] } });
+  api({ accion: 'asesoria', sesion: SG, empezar: true }); api({ accion: 'asesoria', sesion: SG, proponer: true });
+  c.props.KINDLE_MI_TABLERO_HOJAS = JSON.stringify({ d: c.run('kmtHoy_()'), n: 5 });
+  const ct = api({ accion: 'tablero_crear', sesion: SG, correo: 'bea@prueba.test' });
+  ok(!ct.ok && /muchos tableros/.test(ct.error) && c.creadas === 1 && !c.props['KINDLE_MI_TABLERO_' + dG.id], '14 · tope de hojas nuevas por día en todo el Hub');
+  /* Revocar corta la página; la fuente no abre otras hojas ni lee la URL */
+  c.run('kindlePantallaRevocarApi_(S_, { id: I_ })', { S_: J, I_: dF.id });
+  const rv = api({ accion: 'tablero', sesion: S });
+  const src = sinComentarios(leer(path.join(DIR, 'kindlemitablero.js'))), codigo = leer(path.join(DIR, 'Código.js'));
+  ok(!rv.ok && rv.vencido && (src.match(/SpreadsheetApp\.openById\(([^)]*)\)/g) || []).every(x => /openById\(hojaId\)/.test(x)) && !/e\.parameter|getActiveSpreadsheet|DriveApp\.getFiles|searchFiles/.test(src)
+    && /kmtAsesorar_: 'Kindle · asesoría de Mi tablero'/.test(codigo) && /claude_\(kmtModelo_\(\)/.test(src),
+    '14 · revocar corta la página; el Hub abre solo la hoja guardada (nunca una que le manden) y el uso del modelo queda en el registro de IA');
+  /* La página del celular */
+  const pag = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html'));
+  ok(/p=tablero/.test(pag) && /accion: 'asesoria'|accion = 'asesoria'/.test(pag) && /tablero_crear/.test(pag) && /navigator\.clipboard/.test(pag) && pag.includes('id="copiar"') && pag.includes('Así se vería en tu Kindle')
+    && !/innerHTML/.test(pag) && !/asesoria-pronto/.test(pag) && pag.includes('Ajustes → Conectores → Google Drive'),
+    '14 · la página: la asesoría (directa con p=tablero), la vista previa, el correo, el texto con «Copiar» y los pasos para conectar Google Drive; sin innerHTML');
+  if (CAPTURAS) {
+    fs.writeFileSync(path.join(CAPTURAS, 'mi-tablero-vacio-qr.png'), Buffer.from(v0.png, 'base64'));
+    fs.writeFileSync(path.join(CAPTURAS, 'mi-tablero-sin-datos.png'), Buffer.from(c.run('kpBase64_(kpPng_(L_))', { L_: lz1 }), 'base64'));
+    fs.writeFileSync(path.join(CAPTURAS, 'mi-tablero-datos.png'), Buffer.from(c.run('kpBase64_(kpPng_(L_))', { L_: lz2 }), 'base64'));
+    fs.writeFileSync(path.join(CAPTURAS, 'mi-tablero-datos-de-pie.png'), Buffer.from(c.run('kpBase64_(kpPng_(L_))', { L_: de }), 'base64'));
+  }
+}
+
+/* 15 · Mis libros (kindlemislibros.js; 2-dic-2026, #1170 T7) */
+{ const J = { email: JUAN.email }, H = Date.UTC(2026, 11, 2, 18, 0), c = caja({ ahora: H, dia: '2026-12-02', zona: 'America/Guatemala' });
+  const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
+  const api = b => { Object.keys(c.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c.cache[k]; }); return c.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
+  /* Un Drive de mentira: carpetas con archivos (y subcarpetas, que getFiles no recorre) y editores; anota qué se abre. */
+  const carpetas = {}, archivos = {}; let nC = 0, nA = 0; c.abiertas = []; c.creadas = [];
+  const carpetaFalsa = nombre => { const id = 'carp' + (++nC) + 'k'.repeat(26), f = { id, nombre, archivos: [], editores: [], getId: () => id, getName: () => nombre,
+    addEditor: e => { if (/rechazo/.test(e)) throw new Error('no'); f.editores.push(e); }, removeEditor: e => { f.editores.splice(f.editores.indexOf(e), 1); },
+    createFolder: n => carpetaFalsa(n), getFiles: () => { const l = f.archivos.slice(); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; } }; carpetas[id] = f; return f; };
+  const poner = (carpeta, nombre, datos, op) => { op = op || {}; const id = op.id || ('libro' + (++nA) + 'Q'.repeat(22)), b = Buffer.isBuffer(datos) ? datos : Buffer.from(datos);
+    const cr = H - 100000 + nA * 1000, a = { id, nombre, b, getId: () => id, getName: () => nombre, getMimeType: () => op.mime || 'application/epub+zip', getSize: () => op.tam || b.length, getDateCreated: () => new Date(cr) };
+    archivos[id] = a; carpeta.archivos.push(a); return a; };
+  c.DriveApp = { createFolder: n => { const f = carpetaFalsa(n); c.creadas.push(f); return f; }, getFolderById: id => { c.abiertas.push(id); if (!carpetas[id]) throw new Error('no existe'); return carpetas[id]; } };
+  c.ScriptApp = { getOAuthToken: () => 'token-de-prueba' };
+  c.Utilities.base64Encode = b => Buffer.from(Array.from(b, x => x & 255)).toString('base64');
+  c.bajados = []; c.googleSinRango = false;
+  const ufAntes = c.uf_;
+  c.uf_ = (url, op, canal) => {
+    const m = /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([^/?]+)\?alt=media$/.exec(url); if (!m) return ufAntes(url, op, canal);
+    const id = decodeURIComponent(m[1]), a = archivos[id], r = /^bytes=(\d+)-(\d+)$/.exec((op.headers || {}).Range || '');
+    c.bajados.push({ id, rango: (op.headers || {}).Range, auth: (op.headers || {}).Authorization, canal });
+    if (!a) return { getResponseCode: () => 404, getContent: () => [] };
+    const pedazo = c.googleSinRango || !r ? a.b : a.b.slice(Number(r[1]), Number(r[2]) + 1);
+    return { getResponseCode: () => (c.googleSinRango || !r ? 200 : 206), getContent: () => Array.from(pedazo, x => (x > 127 ? x - 256 : x)) };
+  };
+  const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J }), G = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro", perfil: "familia", perfil_nombre: "Bea" })', { S_: J });
+  const lista = JSON.parse(c.props.KINDLE_PANTALLAS), dF = lista.find(x => x.nombre === 'Cuarto'), dG = lista.find(x => x.nombre === 'Otro');
+  /* El principal: sin Mis libros */
+  const rp = post({ llave: P.llave, op: 'libros_mios' }), rpp = post({ llave: P.llave, op: 'libro_parte', libro: 'x'.repeat(30), desde: '0' });
+  ok(rp.ok && rp.carpeta === false && rp.libros.length === 0 && !rpp.ok && rpp.estado === 404 && c.abiertas.length === 0, '15 · el Kindle del principal no tiene Mis libros (lista vacía; un libro, 404) y no se abre ninguna carpeta');
+  /* La página: sin correo todavía, lo pide; con el de Mi tablero, lo usa */
+  post({ llave: F.llave, vista: 'configurar', girar: '0' });
+  const S = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dF.huella] }).sesion, v0 = api({ accion: 'libros', sesion: S });
+  const k0 = post({ llave: F.llave, op: 'libros_mios' });
+  ok(v0.ok && v0.libros.estado === 'sin_carpeta' && v0.libros.correo === '' && v0.libros.max_mb === 60 && v0.libros.tipos.join() === 'EPUB,PDF,MOBI' && k0.ok && k0.carpeta === false && k0.libros.length === 0,
+    '15 · sin carpeta todavía: la página lo dice (y pide su correo) y el Kindle recibe la lista vacía');
+  const c1 = api({ accion: 'libros_crear', sesion: S }), c2 = api({ accion: 'libros_crear', sesion: S, correo: 'no-es-correo' }), c3 = api({ accion: 'libros_crear', sesion: S, correo: ' Ana.Prueba@Prueba.test ' });
+  const cfg = JSON.parse(c.props['KINDLE_MIS_LIBROS_' + dF.id] || '{}'), carp = carpetas[cfg.carpeta] || { editores: [] };
+  ok(!c1.ok && /correo de Google/.test(c1.error) && !c2.ok && c3.ok && c3.creado && c.creadas.length === 1 && carp.nombre === 'Mis libros · Ana' && carp.editores.join() === 'ana.prueba@prueba.test'
+    && cfg.correo === 'ana.prueba@prueba.test' && c3.libros.estado === 'listo' && c3.libros.carpeta === 'https://drive.google.com/drive/folders/' + cfg.carpeta && c3.libros.correo === 'a•••@prueba.test' && !JSON.stringify(c3).includes('ana.prueba@'),
+    '15 · «Crear mi carpeta» con su correo (validado): UNA carpeta «Mis libros · Ana» de la cuenta del Hub, compartida con edición a su correo; la página ve el enlace y el correo con máscara');
+  c.props['KINDLE_MI_TABLERO_' + dG.id] = JSON.stringify({ hoja: 'h'.repeat(30), carpeta: '', correo: 'bea@prueba.test', bloques: [] });
+  post({ llave: G.llave, vista: 'configurar', girar: '0' });
+  const SG = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dG.huella] }).sesion, vg = api({ accion: 'libros', sesion: SG }), cg = api({ accion: 'libros_crear', sesion: SG });
+  const cfgG = JSON.parse(c.props['KINDLE_MIS_LIBROS_' + dG.id] || '{}'), carpG = carpetas[cfgG.carpeta] || { editores: [] };
+  ok(vg.libros.estado === 'sin_carpeta' && vg.libros.correo === 'b•••@prueba.test' && cg.ok && carpG.editores.join() === 'bea@prueba.test' && cfgG.carpeta !== cfg.carpeta,
+    '15 · si ya dio su correo en Mi tablero, la página lo muestra con máscara y «Crear mi carpeta» lo usa sin pedirlo otra vez');
+  /* Lo que hay en su carpeta: solo lo de arriba, solo libros permitidos, nombres limpios */
+  const EPUB = Buffer.concat([Buffer.from('504b0304', 'hex'), Buffer.from('e'.repeat(40))]), PDF = Buffer.from('%PDF-1.7\n' + 'p'.repeat(30)), MOBI = Buffer.concat([Buffer.alloc(60), Buffer.from('BOOKMOBI'), Buffer.from('m'.repeat(10))]);
+  const e1 = poner(carp, 'Cien años.epub', EPUB), e2 = poner(carp, 'Notas.PDF', PDF, { mime: 'application/pdf' }), e3 = poner(carp, 'Viejo.mobi', MOBI, { mime: 'application/octet-stream' });
+  const e4 = poner(carp, '../../etc/pass:wd*.epub', EPUB), e5 = poner(carp, 'Cien años.epub', EPUB);
+  const malos = [poner(carp, 'Kindle.azw3', EPUB, { mime: 'application/octet-stream' }), poner(carp, 'foto.epub', EPUB, { mime: 'image/jpeg' }), poner(carp, 'Enorme.pdf', PDF, { mime: 'application/pdf', tam: 61 * 1024 * 1024 }),
+    poner(carp, 'Un doc', EPUB, { mime: 'application/vnd.google-apps.document' }), poner(carp, 'Sin tipo.pdf', PDF, { mime: 'application/epub+zip' })];
+  const sub = carpetaFalsa('dentro'); poner(sub, 'Escondido.epub', EPUB); const ajeno = poner(carpG, 'De Bea.epub', EPUB);
+  delete c.cache['kml_l_' + dF.id]; c.abiertas = [];
+  const k1 = post({ llave: F.llave, op: 'libros_mios' }), nombres = k1.libros.map(x => x.n);
+  ok(k1.ok && k1.carpeta && nombres.join('|') === 'Cien años.epub|Notas.pdf|Viejo.mobi|etc pass wd.epub|Cien años (2).epub'
+    && k1.libros.every(x => /^[A-Za-z0-9_-]{20,80}$/.test(x.id) && Object.keys(x).sort().join() === 'b,id,n') && k1.libros[0].b === EPUB.length && !malos.some(m => k1.libros.some(x => x.id === m.id)) && !k1.libros.some(x => x.id === ajeno.id)
+    && c.abiertas.every(id => id === cfg.carpeta),
+    '15 · la lista es solo de SU carpeta (ni subcarpetas ni la de otro Kindle), solo EPUB, PDF o MOBI de verdad (extensión y tipo) y de hasta 60 MB, con nombres limpios y sin repetir');
+  /* Un libro por partes: solo un id de SU carpeta */
+  c.run('KML_PARTE_ = 16');
+  const p0 = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '0' }), p1 = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '32' }), b0 = c.bajados[0];
+  ok(p0.ok && p0.desde === 0 && p0.total === EPUB.length && Buffer.from(p0.parte, 'base64').equals(EPUB.slice(0, 16)) && p1.ok && Buffer.from(p1.parte, 'base64').equals(EPUB.slice(32))
+    && b0.id === e1.id && b0.rango === 'bytes=0-15' && b0.auth === 'Bearer token-de-prueba' && c.bajados[1].rango === 'bytes=32-43' && b0.canal === 'Kindle · Mis libros',
+    '15 · el Hub baja de Drive solo ese pedazo (Range) con su propio permiso y lo devuelve; la última parte, lo que falta');
+  c.googleSinRango = true;
+  const p2 = post({ llave: F.llave, op: 'libro_parte', libro: e2.id, desde: '16' }); c.googleSinRango = false;
+  ok(p2.ok && Buffer.from(p2.parte, 'base64').equals(PDF.slice(16, 32)), '15 · si Google manda el libro entero (sin Range), el Hub corta el pedazo pedido');
+  const nb = c.bajados.length;
+  const pa = post({ llave: F.llave, op: 'libro_parte', libro: ajeno.id, desde: '0' }), pb = post({ llave: G.llave, op: 'libro_parte', libro: e1.id, desde: '0' }), pc = post({ llave: F.llave, op: 'libro_parte', libro: malos[0].id, desde: '0' });
+  const pd = post({ llave: F.llave, op: 'libro_parte', libro: '../' + e1.id, desde: '0' }), pe = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '44' }), pf = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '-1' });
+  ok(!pa.ok && pa.estado === 404 && !pb.ok && pb.estado === 404 && !pc.ok && pc.estado === 404 && !pd.ok && !pe.ok && pe.estado === 416 && !pf.ok && c.bajados.length === nb,
+    '15 · un libro de otro Kindle (con cualquiera de las dos llaves), uno que no es libro, un id con otra forma o un «desde» fuera del libro: no se baja nada de Drive');
+  const nuevo = poner(carp, 'Recién subido.epub', EPUB), pn = post({ llave: F.llave, op: 'libro_parte', libro: nuevo.id, desde: '0' });
+  ok(pn.ok && Buffer.from(pn.parte, 'base64').equals(EPUB.slice(0, 16)), '15 · uno recién subido (que la caché todavía no tenía) se encuentra leyendo la carpeta otra vez');
+  const falso = poner(carp, 'Falso.epub', Buffer.from('esto no es un zip, es texto plano')), pz = post({ llave: F.llave, op: 'libro_parte', libro: falso.id, desde: '0' });
+  ok(!pz.ok && pz.estado === 415 && /EPUB/.test(pz.error) && c.run('kmlFormatoOk_("a.mobi", B_)', { B_: Array.from(MOBI.slice(0, 16)) }) === false && c.run('kmlFormatoOk_("a.mobi", B_)', { B_: Array.from(MOBI) }) === true,
+    '15 · la primera parte se revisa por dentro (EPUB = zip, PDF = %PDF, MOBI = BOOKMOBI): un archivo que no es lo que dice no se sirve');
+  c.cache['kml_d_' + dF.id + '_' + c.run('kmtHoy_()')] = String(1024 * 1024 * 1024);
+  const pt = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '0' }); delete c.cache['kml_d_' + dF.id + '_' + c.run('kmtHoy_()')];
+  ok(!pt.ok && pt.estado === 429, '15 · tope de 1 GB por Kindle por día');
+  /* La página: nombres y tamaños; nunca ids */
+  const v1 = api({ accion: 'libros', sesion: S }), tv = JSON.stringify(v1);
+  ok(v1.ok && v1.libros.lista.length === 7 && v1.libros.lista[0].nombre === 'Cien años.epub' && v1.libros.lista[0].tam === EPUB.length && ![e1, e2, nuevo].some(a => tv.includes(a.id)) && !tv.includes('ana.prueba@'),
+    '15 · la página ve la lista de su carpeta con nombre y tamaño (sin ids ni el correo entero)');
+  /* Otro correo: se comparte con el nuevo y se deja de compartir con el anterior; la misma carpeta */
+  const c4 = api({ accion: 'libros_crear', sesion: S, correo: 'ana2@prueba.test' });
+  ok(c4.ok && c.creadas.length === 2 && JSON.parse(c.props['KINDLE_MIS_LIBROS_' + dF.id]).carpeta === cfg.carpeta && carp.editores.join() === 'ana2@prueba.test', '15 · otro correo: la misma carpeta, compartida con el nuevo y ya no con el anterior');
+  /* Revocar corta todo; el código no busca ni abre otra cosa */
+  c.run('kindlePantallaRevocarApi_(S_, { id: I_ })', { S_: J, I_: dF.id });
+  const rv = post({ llave: F.llave, op: 'libros_mios' }), rv2 = api({ accion: 'libros', sesion: S });
+  const src = sinComentarios(leer(path.join(DIR, 'kindlemislibros.js')));
+  ok(!rv.ok && rv.estado === 401 && !rv2.ok && !/searchFiles|DriveApp\.getFiles|getFoldersByName|e\.parameter|UrlFetchApp/.test(src) && (src.match(/DriveApp\.getFolderById\(([^)]*)\)/g) || []).every(x => /getFolderById\(cfg\.carpeta\)/.test(x))
+    && /alt=media/.test(src) && !/\burl\b\s*[:=]\s*[a-z]+\.url/.test(src),
+    '15 · revocar el Kindle corta la lista y la página; el Hub solo abre la carpeta guardada (nunca busca ni usa una dirección que le manden)');
+  const pag = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html'));
+  ok(/accion: 'libros'/.test(pag) && /libros_crear/.test(pag) && pag.includes('Abrir mi carpeta') && pag.includes('Los que compras en Amazon no se pueden') && pag.includes('en tu Kindle se queda') && !/Muy pronto/.test(pag),
+    '15 · la página: «Tus libros» con su carpeta, cómo subir (EPUB, PDF o MOBI; los de Amazon no), la lista y que borrar en Drive no borra del Kindle');
 }
 
 process.exit(fallo);

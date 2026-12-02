@@ -465,7 +465,9 @@ cargar
 case "$1" in
 	vigilar) vigilar ;;
 	encender)
-		if ! llave_ok; then aviso "Falta la llave en config/pantalla.conf (README)."; exit 1; fi
+		# Sin llave también arranca si KOReader se abre solo (#1170 T2): ahí el tablero muestra el código para aprobar este
+		# Kindle y guarda su llave; el vigilante abre KOReader y busca actualizaciones sin llave.
+		if ! llave_ok && ! auto_koreader; then aviso "Falta la llave en config/pantalla.conf (README)."; exit 1; fi
 		if vivo; then aviso "Tablero ya estaba encendido."; else
 			nohup "$0" vigilar >/dev/null 2>&1 &
 			aviso "Tablero encendido: se ve mientras el Kindle carga."

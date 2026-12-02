@@ -2,8 +2,10 @@
 Tablero Spacio · lo común (Spacio AM, 29-nov-2026, Ronda 3).
 La configuración (la llave y el Worker, leídos de pantalla.conf), las carpetas, las zonas del menú, los minutos de la
 rotación, «no dormirse» mientras carga, el giro de la pantalla y la lista de libros.
-La llave de la pantalla NUNCA se escribe aquí: se lee de pantalla.conf (la pegó Juan con el libro «Instalar llave») y
-viaja solo en el encabezado X-Kindle-Llave (tablero_red.lua).
+La llave de la pantalla se lee de pantalla.conf y viaja solo en el encabezado X-Kindle-Llave (tablero_red.lua). Se
+escribe una sola vez, al emparejar este Kindle (#1170 T2: Comun.guardarLlave, desde tablero_emparejar.lua), y solo cambia
+la línea LLAVE=; nunca se muestra ni va a un registro.
+Lo que dice el propio Kindle (los nombres del menú, la marca) sale del menú del perfil que manda el Hub (Comun.ponerMenu).
 Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de KOReader.
 --]]
 
@@ -19,7 +21,8 @@ Comun.CONFIGS = {
 Comun.EXT = "/mnt/us/extensions/pantalla-spacio"
 Comun.AUTO = Comun.EXT .. "/config/koreader.auto"
 -- Las pantallas del menú que dibuja el Hub (kindlemenu.js) y el tablero; Libros, Enfoque y Ajustes son del Kindle.
-Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true }
+-- configurar (#1170 T4): el QR de la configuración en el celular de un Kindle de familia (la abre Ajustes; no está en el menú).
+Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true, configurar = true }
 -- Los botones de Música (zonas de la pantalla Música y de Sonando en el Inicio) que el Worker acepta en POST /accion.
 Comun.CONTROLES = { anterior = true, play = true, pausa = true, siguiente = true }
 -- Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser presionable»): cada bloque del Inicio
@@ -77,7 +80,93 @@ function Comun.config()
             end
         end
     end
-    return nil, "Falta la llave de la pantalla: abre antes el libro «Instalar llave de la pantalla»."
+    return nil, "Este Kindle todavía no está aprobado: abre el tablero y aprueba su código en la app de Alma, Ajustes → Kindle."
+end
+
+--- La dirección del Worker (PUENTE) y el archivo donde está, aunque todavía no haya llave (para emparejar, #1170 T2).
+--- nil y el motivo si no hay.
+function Comun.puente()
+    for _, ruta in ipairs(Comun.CONFIGS) do
+        local f = io.open(ruta, "r")
+        if f then
+            local o = Comun.leerConfTexto(f:read("*a"))
+            f:close()
+            if Comun.puenteOk(o.PUENTE) then return o.PUENTE, ruta end
+        end
+    end
+    return nil, "Falta pantalla.conf: abre otra vez el libro «Instalar el Tablero»."
+end
+
+--- #1170 T2 · Emparejar: guarda la llave aprobada en el pantalla.conf donde está PUENTE. Cambia solo la línea LLAVE= (lo
+--- demás queda igual) y lo cambia de un golpe (archivo .nuevo y rename). Devuelve true si quedó.
+function Comun.guardarLlave(llave)
+    if not Comun.llaveOk(llave) then return false end
+    local _, ruta = Comun.puente()
+    if not ruta then return false end
+    local f = io.open(ruta, "r")
+    local texto = f and f:read("*a") or ""
+    if f then f:close() end
+    local l = {}
+    for linea in (texto:gsub("\r", "") .. "\n"):gmatch("([^\n]*)\n") do
+        if not linea:match("^LLAVE=") then l[#l + 1] = linea end
+    end
+    while #l > 0 and l[#l] == "" do l[#l] = nil end
+    l[#l + 1] = "LLAVE=" .. llave
+    if not Comun.guardarArchivo(ruta, table.concat(l, "\n") .. "\n") then return false end
+    local c = Comun.config()
+    return c ~= nil and c.llave == llave
+end
+
+-- ── Lo que dice el propio Kindle según el perfil (#1170 T2) ──
+-- El Hub manda el menú del perfil (X-Tablero-Menu, y al aprobar el código): «inicio:Inicio;…;spacio:Mi%20tablero;…» y,
+-- si ese Kindle ve Spacio, «marca:Spacio». Se guarda en menu.txt (la caché del complemento) para usarlo sin red.
+local etiquetas = nil   -- id → texto; false = no hay menú del Hub (las de Comun.NOMBRES y la marca Spacio)
+local function desdeHex(t) return (t:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)) end
+--- El texto del menú → { id = etiqueta } (solo ids conocidos y «marca»; textos de 1 a 40 letras sin controles), o nil.
+function Comun.leerMenu(texto)
+    local o, n = {}, 0
+    for id, et in tostring(texto or ""):gmatch("([a-z]+):([%w%%%._%-]+)") do
+        if Comun.NOMBRES[id] or id == "marca" then
+            local t = desdeHex(et)
+            if #t >= 1 and #t <= 40 and not t:find("[%c<>]") then o[id] = t; n = n + 1 end
+        end
+    end
+    return n > 0 and o or nil
+end
+--- Guarda el menú del perfil que mandó el Hub (si cambió). Devuelve true si se entendió.
+function Comun.ponerMenu(texto)
+    local o = Comun.leerMenu(texto)
+    if not o then return false end
+    etiquetas = o
+    pcall(function()
+        local ruta = Comun.ruta("menu.txt")
+        if Comun.leerArchivo(ruta) ~= texto then Comun.guardarArchivo(ruta, texto) end
+    end)
+    return true
+end
+local function lasEtiquetas()
+    if etiquetas == nil then
+        local ok, o = pcall(function() return Comun.leerMenu(Comun.leerArchivo(Comun.ruta("menu.txt"))) end)
+        etiquetas = (ok and o) or false
+    end
+    return etiquetas or nil
+end
+--- Olvida el menú guardado (las pruebas; y al cambiar de llave).
+function Comun.olvidarMenu()
+    etiquetas = false
+    pcall(function() os.remove(Comun.ruta("menu.txt")) end)
+end
+--- La marca que dice el propio Kindle: «Spacio» en el del principal (y si el Hub todavía no mandó el menú); nada en uno
+--- de familia.
+function Comun.marca()
+    local e = lasEtiquetas()
+    if not e then return "Spacio" end
+    return e.marca or ""
+end
+--- «Tablero Spacio» o, en un Kindle de familia, «Tablero».
+function Comun.titulo()
+    local m = Comun.marca()
+    return m ~= "" and ("Tablero " .. m) or "Tablero"
 end
 
 --- Las zonas «id:x,y,w,h;…» (ktZonasMenu_ del Hub) → lista { id, x, y, w, h }. Lo mal formado se ignora.
@@ -177,8 +266,10 @@ function Comun.masUsadas()
     return l
 end
 
+--- El nombre de una opción del menú: el del perfil (el Hub) o, sin él, el de siempre.
 function Comun.nombre(id)
-    return Comun.NOMBRES[id] or (tostring(id or ""):gsub("^%l", string.upper))
+    local e = lasEtiquetas()
+    return (e and e[id]) or Comun.NOMBRES[id] or (tostring(id or ""):gsub("^%l", string.upper))
 end
 
 --- Minutos de 1 a 120; si no, el de siempre.

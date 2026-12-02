@@ -98,7 +98,7 @@ function kindlePantallaPost_(e) {
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 function kpCampos_(cuerpo) {
-  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs', 'parte', 'libro', 'desde'];
+  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs', 'parte', 'libro', 'desde', 'version'];
   String(cuerpo || '').split('&').forEach(function (par) {
     var i = par.indexOf('='), k = i < 0 ? par : par.slice(0, i), v = i < 0 ? '' : par.slice(i + 1);
     try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return; }
@@ -127,7 +127,7 @@ function kpResponder_(c) {
   if (KP_MODOS_.indexOf(modo) >= 0 && modo !== d.modo) kpCambiarModo_(d.id, modo);
   else modo = KP_MODOS_.indexOf(d.modo) >= 0 ? d.modo : 'mosaico';
   var bat = /^\d{1,3}$/.test(String(c.bateria || '')) ? Math.min(100, Number(c.bateria)) : null, carga = String(c.cargando) === '1';
-  kpMarcarUltimo_(d, bat, carga);
+  kpMarcarUltimo_(d, bat, carga, /^\d{1,4}$/.test(String(c.version || '')) ? Number(c.version) : null);   // la versión del tablero del Kindle (Worker: X-Kindle-Version)
   if (c.op === 'libros') return klClasificar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: listas y filas sugeridas
   if (c.op === 'portadas') return kpoBuscar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: portadas oficiales (kindleportadas.js)
   if (c.op === 'accion') return kxAccion_(d, c);   // los botones de Casa y Música desde KOReader (kindleacciones.js)
@@ -231,12 +231,12 @@ function kpCambiarModo_(id, modo) {
   d.modo = modo; kpGuardar_(KP_PROP_, l);
   return d;
 }
-function kpMarcarUltimo_(d, bat, carga) {
+function kpMarcarUltimo_(d, bat, carga, ver) {
   try {
     var u = kpLeer_(KP_PROP_ULT_, {}); if (!u || typeof u !== 'object') u = {};
-    var ant = u[d.id] || {};
-    if (Date.now() - Number(ant.t || 0) < KP_ULT_MIN_ * 60000 && ant.c === carga) return;
-    u[d.id] = { t: Date.now(), b: bat, c: carga }; kpGuardar_(KP_PROP_ULT_, u);
+    var ant = u[d.id] || {}, v = ver == null ? (ant.v == null ? null : ant.v) : ver;
+    if (Date.now() - Number(ant.t || 0) < KP_ULT_MIN_ * 60000 && ant.c === carga && ant.v === v) return;
+    u[d.id] = { t: Date.now(), b: bat, c: carga, v: v }; kpGuardar_(KP_PROP_ULT_, u);
   } catch (e) { console.error('kpMarcarUltimo_: ' + e); }
 }
 /* La imagen de un modo (base64), una vez por minuto: la caché la comparten los Kindle con el mismo modo, tamaño y tipo
@@ -379,7 +379,7 @@ function kpMosaico_(w, h, d) {
   kpCaja_(lz, 0, 0, w, h, 0, fondo);
   var g = 60, t = (1264 - 3 * g) / 2, r = 84, top = 150, X = k.X, Y = k.Y, S = k.S;
   var caja = function (c, f) { var x = g + c * (t + g), y = top + f * (t + g); return [X(x), Y(y), X(x + t), Y(y + t)]; };
-  if (d.bateria != null) kpTexto_(lz, X(1264 - g - 8), Y(92), 'batería ' + d.bateria + ' %' + (d.cargando ? ' · cargando' : ''), 'medio', S(26), 102, 'rm');
+  if (d.bateria != null) kpTexto_(lz, X(1264 - g - 8), Y(92), 'batería ' + d.bateria + ' %' + (d.cargando ? ' · enchufado' : ''), 'medio', S(26), 102, 'rm');
   [['GC', d.gc, 'Guatemala'], ['VLC', d.mad, kpDifHoras_(d) + ' h']].forEach(function (z, c) {
     var bx = caja(c, 0), cx = (bx[0] + bx[2]) / 2; kpCaja_(lz, bx[0], bx[1], bx[2], bx[3], S(r), ficha);
     kpMarcas_(lz, k, bx, z[1].m, claro, 102);
@@ -481,7 +481,18 @@ function kpFecha_(w, h, d) {
 function kpVista_(d, u) {
   var x = (u || {})[d.id] || {};
   return { id: d.id, nombre: d.nombre, perfil: kpfVista_(d), modo: KP_MODOS_.indexOf(d.modo) >= 0 ? d.modo : 'mosaico', creado: kpFecha2_(d.creado), revocado: !!d.revocado,
-    ultimo: kpFecha2_(x.t), bateria: x.b == null ? null : x.b, cargando: !!x.c };
+    ultimo: kpFecha2_(x.t), bateria: x.b == null ? null : x.b, cargando: !!x.c, version: x.v == null ? null : x.v };
+}
+/* Robot kindle_versiones: qué versión del tablero tiene cada Kindle vivo, para comprobar que un cambio llegó a TODOS
+   (Juan, 2-dic-2026: «cada vez que hagamos cambios en el tablero, los cambios se deben reflejar en ambos Kindle»).
+   Solo nombre, versión y cuándo se vio; nada de llaves ni huellas. al_dia = todos tienen la más alta (o la pedida). */
+function kpVersionesRobot_(b) {
+  var u = kpLeer_(KP_PROP_ULT_, {}) || {}, l = kpPantallas_().filter(function (d) { return !d.revocado; }).map(function (d) {
+    var x = u[d.id] || {}; return { nombre: d.nombre, version: x.v == null ? null : Number(x.v), ultimo: kpFecha2_(x.t) };
+  });
+  var meta = /^\d{1,4}$/.test(String((b || {}).version || '')) ? Number(b.version) : l.reduce(function (m, k) { return Math.max(m, k.version || 0); }, 0);
+  var atras = l.filter(function (k) { return !(k.version >= meta); }).map(function (k) { return k.nombre; });
+  return { ok: true, version: meta, al_dia: atras.length === 0, atrasados: atras, kindles: l };
 }
 function kpFecha2_(t) { return t ? Utilities.formatDate(new Date(Number(t)), kpZonaJuan_(), 'yyyy-MM-dd HH:mm') : ''; }
 function kindlePantallaListaApi_(ses) {
@@ -664,7 +675,7 @@ function kpHorizontal_(w, h, d) {
   var fondo = 204, ficha = 51, claro = 255, k = kpEscalaH_(w, h), lz = kpLienzo_(w, h, fondo), X = k.X, Y = k.Y, S = k.S;
   var g = 44, top = 96, t = Math.min((1680 - 4 * g) / 3, (1264 - top - 84 - g) / 2), ox = (1680 - 3 * t - 2 * g) / 2;
   var caja = function (c, f) { var x = ox + c * (t + g), y = top + f * (t + g); return [X(x), Y(y), X(x + t), Y(y + t)]; };
-  if (d.bateria != null) kpTexto_(lz, X(1680 - ox - 8), Y(58), 'batería ' + d.bateria + ' %' + (d.cargando ? ' · cargando' : ''), 'medio', S(26), 102, 'rm');
+  if (d.bateria != null) kpTexto_(lz, X(1680 - ox - 8), Y(58), 'batería ' + d.bateria + ' %' + (d.cargando ? ' · enchufado' : ''), 'medio', S(26), 102, 'rm');
   kpHReloj_(lz, k, caja(0, 0), ['GC', d.gc, 'Guatemala'], t, claro, ficha);
   kpHReloj_(lz, k, caja(1, 0), ['VLC', d.mad, kpDifHoras_(d) + ' h'], t, claro, ficha);
   kpHClima_(lz, k, caja(2, 0), d.clima || { ciudad: 'Clima', error: true }, t, claro, ficha);

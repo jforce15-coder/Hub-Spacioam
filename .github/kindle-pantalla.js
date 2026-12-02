@@ -267,6 +267,25 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(conLlave.some(l => /-H "X-Kindle-Llave: \$LLAVE"/.test(l)) && !malas.length && !/https?:\/\/[^"' ]*\$\{?LLAVE/.test(sh) && !/\?[^"' ]*llave=/.test(sh), '3 · la extensión manda la llave solo con -H (nunca en la URL)' + (malas.length ? ': ' + malas[0].trim() : ''));
 }
 
+/* 4b · La versión del tablero de cada Kindle (Juan, 2-dic-2026: «los cambios se deben reflejar en ambos Kindle») */
+{ const c = caja({ ahora: SABADO }), J = { email: JUAN.email };
+  const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
+  const L1 = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }).llave, L2 = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto" })', { S_: J }).llave;
+  post({ llave: L1, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 90, cargando: 1, version: 22 });
+  post({ llave: L2, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 60, cargando: 0, version: 21 });
+  const vs = c.run('kpVersionesRobot_({})'), li = c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas;
+  ok(vs.ok && vs.version === 22 && !vs.al_dia && vs.atrasados.join() === 'Cuarto' && li.map(p => p.version).sort().join() === '21,22' && !/kdl_|huella/.test(JSON.stringify(vs)),
+    '4b · el Hub guarda la versión de cada Kindle; kindle_versiones dice cuál está atrasado (sin llaves ni huellas)');
+  post({ llave: L2, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 60, cargando: 0, version: 22 });
+  post({ llave: L1, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 90, cargando: 1 });
+  const v2 = c.run('kpVersionesRobot_({})');
+  ok(v2.al_dia && v2.kindles.every(k => k.version === 22) && !c.run('kpVersionesRobot_({ version: 23 })').al_dia && /case 'kindle_versiones'/.test(leer(path.join(DIR, 'Código.js'))),
+    '4b · se actualiza al llegar la nueva (aunque sea dentro del mismo minuto); sin versión no se borra la que tenía; con { version } pide esa');
+  const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js'))), pag = leer(path.join(RAIZ, 'alma', 'kindle.html'));
+  ok((w.match(/X-Kindle-Bateria/g) || []).length === (w.match(/version: versionKindle\(request\)/g) || []).length && /X-Kindle-Version/.test(w) && /le falta el último cambio/.test(pag),
+    '4b · el Worker pasa X-Kindle-Version en cada llamada que lleva la batería, y la página muestra la versión y quién está atrasado');
+}
+
 /* 4 · Quién recibe imagen y quién cambia algo */
 { const c = caja({ ahora: SABADO }), J = { email: JUAN.email }, ANA = { email: 'ana@prueba.test' };
   ok(!c.run('kindlePantallaCrearApi_(S_, {})', { S_: ANA }).ok && !c.run('kindlePantallaCrearApi_(S_, {})', { S_: null }).ok, '4 · solo el principal crea la llave de la pantalla');

@@ -6127,6 +6127,7 @@ function dsBotApi_(body) {
       case 'job_prender': return json_(jobPrender_(body.on));   // la bandera JOB_HOSPITABLE_ON, solo cuando Juan lo pide (jobhospitable.js)
       case 'casa_guardar': { const pc = casaPrincipal_(); return json_(pc ? casaGuardarApi_({ email: pc.email }, body) : { ok: false, error: 'sin principal' }); }   // Casa: guarda la lista de comandos que pidió Juan (mismas reglas que Ajustes → Casa; no manda nada a la casa)
       case 'kindle_restaurar': return json_(kpRestaurarRobot_(body));   // Kindle: { id? } → sin id, las pantallas revocadas de 30 días (nombre y fecha); con id, la restaura (kindlepantalla.js)
+      case 'kindle_versiones': return json_(kpVersionesRobot_(body));   // Kindle: { version? } → la versión del tablero de cada Kindle vivo (nombre, versión, cuándo se vio) y si todos están al día (kindlepantalla.js)
       case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)
       case 'casa_estado': return json_(casaEstadoRobot_());   // Casa: si el puente está listo, cuántos comandos y la última prueba de vida, sin llaves (casa.js)
       case 'casa_dispositivos': return json_(casaDispRobot_());   // Casa por dispositivo: la lista (nombre en Google, etiqueta, sala, tipo) y su estado recordado; no manda nada (casadispositivos.js)

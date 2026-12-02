@@ -480,10 +480,13 @@
   }
   function kpPintar(r) {
     var C = $("kp-lista"); C.innerHTML = "";
+    // La versión del tablero de cada Kindle: la más alta es la de hoy; el que tenga menos todavía no recibió el último cambio.
+    var vmax = (r.pantallas || []).reduce(function (m, p) { return p.revocado ? m : Math.max(m, p.version || 0); }, 0);
     (r.pantallas || []).forEach(function (p) {
       var f = el("div", "pant"), q = el("div", "q", p.nombre), pf = p.perfil || { tipo: "principal" };
       q.appendChild(el("span", "chip", pf.tipo === "familia" ? "Familia" + (pf.nombre ? " · " + pf.nombre : "") : "Tuyo"));
-      var det = [p.ultimo ? "última vez el " + dia(p.ultimo) + " a las " + hora(p.ultimo) : "todavía no se ha conectado", p.bateria != null ? "batería " + p.bateria + " %" + (p.cargando ? " (cargando)" : "") : ""].filter(Boolean).join(" · ");
+      var det = [p.ultimo ? "última vez el " + dia(p.ultimo) + " a las " + hora(p.ultimo) : "todavía no se ha conectado", p.bateria != null ? "batería " + p.bateria + " %" + (p.cargando ? " (enchufado)" : "") : "",
+        p.version ? "versión " + p.version + (p.version < vmax ? " (le falta el último cambio)" : "") : ""].filter(Boolean).join(" · ");
       f.appendChild(q); f.appendChild(el("div", "d", det));
       f.appendChild(el("div", "rotulo", "Modo de la pantalla"));
       var guarda = el("div", "guarda"); guarda.setAttribute("role", "status"); guarda.setAttribute("aria-live", "polite");

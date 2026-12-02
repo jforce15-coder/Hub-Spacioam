@@ -142,6 +142,9 @@ function png(b64, extra) {
   return new Response(b, { status: 200, headers: Object.assign({ 'Content-Type': 'image/png', 'Cache-Control': 'no-store' }, extra || {}) });
 }
 const num = (v, def) => (/^\d{1,4}$/.test(String(v || '')) ? String(v) : def);
+// La versión del tablero que tiene el Kindle (la de la actualización automática): el Hub la muestra por Kindle para
+// comprobar que cada cambio llegó a todos (Juan, 2-dic-2026). Solo dígitos; si no viene, nada.
+const versionKindle = r => num(r.headers.get('X-Kindle-Version'), '');
 const entero = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : 0);
 
 export default {
@@ -260,7 +263,7 @@ export default {
       const llave = request.headers.get('Access-Token') || request.headers.get('X-Kindle-Llave') || '';
       if (!LLAVE_OK.test(llave)) return Response.json({ status: 500, error: 'Falta la llave de la pantalla en Access-Token.' }, { status: 401 });
       const j = await alHub({ op: 'boleto', llave, ancho: num(request.headers.get('Width'), '758'), alto: num(request.headers.get('Height'), '1024'),
-        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0' });
+        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0', version: versionKindle(request) });
       if (!j.ok) return Response.json({ status: 500, error: j.error || 'No se pudo.' }, { status: j.estado || 502 });
       const cada = (j.renovar && j.renovar.bateria ? j.renovar.bateria : 30) * 60;
       if (!j.boleto) return Response.json({ status: 202, refresh_rate: cada, modo: j.modo });
@@ -307,7 +310,7 @@ export default {
       String(request.headers.get('X-Lectura-Navs') || '').split(',').slice(0, LOTE_MAX).forEach(n => { if ((n === '-' || (LECTURA_NAV_OK.test(n) && n[0] !== 'q')) && !navs.includes(n)) navs.push(n); });
       if (!navs.length) return texto('Faltan las páginas (X-Lectura-Navs).', 400);
       const j = await alHub({ op: 'lectura_lote', llave, navs: navs.join(','), ancho: num(url.searchParams.get('ancho'), '758'), alto: num(url.searchParams.get('alto'), '1024'),
-        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0' });
+        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0', version: versionKindle(request) });
       if (!j.ok) return texto(j.error || 'No se pudo.', j.estado || 502);
       const version = LECTURA_VER_OK.test(String(j.lectura || '')) ? String(j.lectura) : '', partes = [enc.encode('LOTE1\n')];
       let n = 0;
@@ -364,7 +367,7 @@ export default {
       const nav = String(request.headers.get('X-Kindle-Casa') || '');
       const navLectura = String(request.headers.get('X-Kindle-Lectura') || '');   // Lectura (Ronda 7): tema y página
       const j = await alHub({ llave, ancho: num(url.searchParams.get('ancho'), '758'), alto: num(url.searchParams.get('alto'), '1024'),
-        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0',
+        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0', version: versionKindle(request),
         modo: /^[a-z]{3,10}$/.test(modo) ? modo : '', vista: VISTAS_OK.test(vista) ? vista : '', girar: horizontal ? '0' : '1', nav: vista === 'casa' && CASA_NAV_OK.test(nav) ? nav : vista === 'lectura' && LECTURA_NAV_OK.test(navLectura) ? navLectura : '' });
       if (!j.ok) return texto(j.error || 'No se pudo.', j.estado || 502);
       const rot = j.rotar || {};

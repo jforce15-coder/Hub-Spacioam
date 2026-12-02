@@ -1211,7 +1211,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var weebo = ''; try { var corteW = Date.now() - 6 * 3600000; weebo = agPrep_('weebo', function () { return weeboBloque_({ contexto: 'admin', principal: !!adm.principal, clave: adm.email, texto: texto, historial: previos.filter(function (m) { return m.de === 'yo' && new Date(m.ts).getTime() >= corteW; }).map(function (m) { return m.texto; }) }); }, true) || ''; } catch (e) {}
   /* Adaptación a la persona: +5 % cada 10 mensajes hasta el tope (adaptacion.js). */
   var adapt = ''; try { adapt = canal === 'segundo_plano' ? '' : agPrep_('adapt', function () { return typeof vrAdapt_ === 'function' ? vrAdapt_(adm.email, 'admin', texto) : adaptBloque_(adm.email, 'admin', texto); }, true) || ''; } catch (e) {}
-  var encV = null, encT = ''; try { encT = agPrep_('enc', function () { encV = encValores_(); return encargosTexto_(adm, encV) + encargosPedidosTexto_(adm, encV); }, true) || ''; } catch (e) { console.error('encValores_: ' + e); }   // una sola lectura de ALMA_ENCARGOS por turno
+  var encV = null, encT = ''; try { encT = agPrep_('enc', function () { var armar = function () { encV = encValores_(); return encargosTexto_(adm, encV) + encargosPedidosTexto_(adm, encV); }; return typeof vrEncTexto_ === 'function' ? vrEncTexto_(adm, armar) : armar(); }, true) || ''; } catch (e) { console.error('encValores_: ' + e); }   // una sola lectura de ALMA_ENCARGOS por turno
   var aud = audienciaDe_({ adm: adm });   // Juan: conversación personal · equipo: en nombre de la empresa (alma.json)
   var turno = AG_CORTE_CACHE_ + weebo + adapt + (typeof identidadVozRegla_ === 'function' ? identidadVozRegla_(IDENTIDAD_VOZ_) : '') + (typeof identidadPistaAlter_ === 'function' ? identidadPistaAlter_(adm, texto) : '') + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' · administrador principal (acceso total)' : ' · administrador') +
     encT + '\nCANAL: ' + (canal === 'whatsapp' ? 'WhatsApp' : canal === 'llamada' ? 'llamada de voz: tu respuesta se leerá en voz alta, así que responde en 1 a 3 frases cortas, sin listas, sin markdown, sin enlaces' : canal === 'calle' ? CALLE_REGLA_ : canal === 'segundo_plano' ? 'pedido que el administrador te hizo en una LLAMADA que ya terminó. Tu respuesta final le llega tal cual a él por WhatsApp. Si te pide que le mandes o envíes información a él, tu respuesta ES ese envío: escríbela completa y ordenada (líneas con ·), sin pedirle su número ni usar herramientas para escribirle. Si menciona imágenes o archivos que mandó un huésped, míralas con ver_imagenes antes de responder. Si algo no se pudo, dilo claro.' : 'Hub') + '\n\nNOTAS QUE TE PIDIÓ RECORDAR:\n' + (notas.join('\n') || '(ninguna)');
@@ -1295,7 +1295,11 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
          del 21-nov, en todo turno con plazo: una vuelta del completo tardó 8-12 s y empezaba con 6 s de margen). */
       var margenV = Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs);
       if ((vuelta > (desde || 0) || yaEspero || AGENTE_PLAZO_PRIMERA_) && vencido(margenV)) { var cv = cortar(); if (cv) return cv; }
+      /* Con la voz local, después de la primera vuelta: si esta ya no termina antes del límite suave, «Sigo en eso» ahora y no
+         a los 23-33 s (vozlocaltope.js, parte 4). */
+      if (vuelta > (desde || 0) && typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(Math.max(iaUltimaMs, 3000))) { var cs = cortar(); if (cs) return cs; }
       var tIa = Date.now(), j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
+      if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
       if (!j) { final = 'No pude procesarlo ahora. Intenta de nuevo en un momento.'; break; }
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });
@@ -1332,9 +1336,10 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
          enviando» y el aviso llega cuando salga (tardaba 12,6 s dentro del turno; vozlocaltope.js, guardia 26-nov-2026). */
       if (u.name === 'enviar_a_huesped' && typeof vrEnvioAlFondo_ === 'function' && vrEnvioAlFondo_(adm, u.input)) { var cf0 = cortar(resultados); if (cf0) return cf0; if (AG_MS_) AG_MS_.envio_fondo = 0; }
       if (vencido(agHerrTarda_(u.name))) { var ch = cortar(resultados); if (ch) return ch; }   // lo que falta se ejecuta en segundo plano; cuenta lo que suele tardar (agHerrTarda_)
+      if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
-      agMsHerr_(u.name, Date.now() - th, 'c');
+      agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
       if (res && /^Herramienta desconocida/.test(String(res.error || ''))) (ctx.noPudo = ctx.noPudo || []).push(u.name);   // no tiene cómo: se escala al cerrar (escalar.js)
       if (ctx.llamadas) ctx.llamadas.push({ tool: u.name, input: u.input || {}, ok: !!res && !res.error && res.ok !== false });   // para las recetas (recetas.js)
       if (res && res._imgs && res._imgs.length) {   // ver_imagenes: las fotos viajan como bloques de imagen
@@ -1456,6 +1461,7 @@ function encargoTemaCerrar_(temaId, resultado) { if (temaId) { try { temaCerrar_
 function encargoCrear_(adm, persona, tel, objetivo) {
   /* Si ya hay uno abierto del mismo administrador con la misma persona, se actualiza (seguimiento), no se duplica. */
   var ya = encargoAbierto_(tel);
+  if (typeof vrEncOlvidar_ === 'function') vrEncOlvidar_(adm);   // la copia de los encargos en voz (vozlocaltope.js, parte 4)
   if (ya && String(ya.solicitante) === String(adm.email)) { hojaEnc_().getRange(ya.fila, 7).setValue((ya.objetivo + ' || SEGUIMIENTO ' + new Date().toISOString().slice(0, 16) + ': ' + objetivo).slice(-2000)); return ya.id; }
   var id = 'en' + Date.now();
   hojaEnc_().appendRow([id, new Date().toISOString(), adm.email, adm.tels[0] || '', persona, tel, objetivo.slice(0, 2000), 'abierto', '', '', encargoTema_(adm, persona, tel, objetivo)]);

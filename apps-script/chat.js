@@ -343,6 +343,9 @@ function claudeBorradorResponder_(adm, texto, o) {
   if (!adm || !esAdminPrincipal_(adm)) return null;
   var b = claudeBorradorLeer_(adm.email); if (!b) return null;
   var tras = !!(o.desdeTarjeta || o.explicito), ultAlma = '';
+  /* Sin nada que ver con el borrador (ni con la pregunta de Alma, que solo agrega intenciones): sin leer el chat (guardia
+     2-dic-2026, prep «borrador» en voz_traza; vozlocaltope.js parte 4). Con b.espera cualquier frase puede ser lo que agrega. */
+  if (!tras && !b.espera && !claudeNivelPedido_(texto) && !microEsSubelo_(texto) && !claudeBorradorIntencion_(texto, true, b)) return null;
   if (!tras && !b.vencido) {
     try { var al = opFilas_(adm.email, 8).filter(function (m) { return m.de === 'alma'; }).pop(); ultAlma = al ? al.texto : ''; } catch (e) {}
     tras = claudeBorradorPreguntaEn_(ultAlma);

@@ -860,7 +860,10 @@ function vozInicio_(b) {
     var t1 = Date.now();
     try {
       var admI = adminPorTel_(tel) || (tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] : null);
-      var jf = admI && typeof jornadaFicha_ === 'function' ? jornadaFicha_(admI, { canal: 'llamada' }) : null;
+      /* Ficha por adelantado (fichacache.js, pedido pc1796248233843): la llamada usa la Conversación del día que dejó la
+         ficha de antemano (b.ligero) si tiene menos de FICHA_CACHE_MIN_ y nada nuevo pasó; la de antemano la vuelve a armar. */
+      var jf = !admI ? null : typeof jornadaFichaVoz_ === 'function' ? jornadaFichaVoz_(admI, { armar: !!b.ligero, pasos: pasos })
+        : typeof jornadaFicha_ === 'function' ? jornadaFicha_(admI, { canal: 'llamada' }) : null;
       var cr = admI && !jf ? contextoReciente_(admI) : null;
       var paraRapida = '';   // la Ficha de la llamada para el modelo rápido de la voz local e híbrida (vozfluida.js)
       if (jf) { ficha += jf.texto; paraRapida += jf.texto; jornadaMarcar_(admI, b.app ? 'app' : 'llamada', jf); }
@@ -1514,7 +1517,7 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   if (!uf.ok && app && !uf.sin_cupo) { el = { elevenlabs_disponible: false, elevenlabs_motivo: 'ElevenLabs no dio la URL firmada (' + String(uf.error || '').slice(0, 60) + ').' }; uf = { ok: true, url: '' }; }
   if (!uf.ok) return uf;
   var firmada = uf.url; marca('url_firmada');
-  try { ini = vozInicio_({ caller_id: tel, app: !!app }); } catch (e) {}
+  try { ini = vozInicio_({ caller_id: tel, app: !!app, ligero: !!ligero }); } catch (e) {}
   marca('inicio'); vozWebPasos_(marcas, ini._pasos);
   var nom = String(adm.nombre || '').trim().split(/\s+/)[0];
   var dv = Object.assign({}, ini.dynamic_variables || {});
@@ -1545,7 +1548,9 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   marca('personalidad');
   /* Pendientes (retomar.js; #1036 cambia #607): el saludo es el normal y Alma nunca abre con un pendiente; la ficha trae lo
      más alto de La lista para cuando él pregunte. Lo dice la app al terminar, en el Modo calle o en conferencia (lista.js). */
-  var ret = null; try { ret = retFicha_(adm, nom); } catch (e) { console.error('retFicha_: ' + e); }
+  /* La lista (retFicha_ → listaFicha_) tardaba 2-7 s sin tope: la llamada usa la que dejó la ficha de antemano (menos de
+     FICHA_CACHE_MIN_); sin ella y con el tope del inicio ya gastado, se salta (Alma la pide con secretaria si él pregunta). */
+  var ret = null; try { ret = typeof retFichaVoz_ === 'function' ? retFichaVoz_(adm, nom, { armar: !!ligero, t0: t0, marcas: marcas }) : retFicha_(adm, nom); } catch (e) { console.error('retFicha_: ' + e); }
   if (ret) {
     dv.quien_llama += ret.bloque; out.retomar_total = ret.total;
     if (ret.saludo) { out.first_message = ret.saludo; out.retomar = ret.saludo; out.saludo_tema = true; }
@@ -1612,7 +1617,7 @@ function vozWebTraza_(marcas, ligero, app, tel, tipo) {
   var t0Antes = VOZ_T0_, msAntes = VOZ_MS_;
   try {
     VOZ_T0_ = Date.now() - (marcas.total || 0); VOZ_MS_ = marcas;
-    vozTraza_('ficha_' + (app ? 'app' : 'web') + (ligero ? '_antes' : ''), { caller_id: tel }, { ok: true, caller_type: tipo, error: marcas.i_tope ? 'tope ' + marcas.i_tope : '' });
+    vozTraza_('ficha_' + (app ? 'app' : 'web') + (ligero ? '_antes' : ''), { caller_id: tel }, { ok: true, caller_type: tipo, error: marcas.i_tope ? 'tope ' + marcas.i_tope : marcas.r_tope ? 'tope retomar' : '' });
   } catch (e) {}
   VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }

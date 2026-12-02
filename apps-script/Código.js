@@ -5765,6 +5765,7 @@ function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta, ui) {
   if (!sup && de === 'alma') { try { sup = uiDeTexto_(tx, 'chat:' + id).superficie; } catch (e) { console.error('uiDeTexto_: ' + e); } }
   hojaOp_().appendRow([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema, sup ? JSON.stringify(sup) : '']);
   if (typeof fluidaHistoriaSumar_ === 'function') fluidaHistoriaSumar_(adm.email, { ts: ts, de: de, texto: tx });   // la conversación reciente de la voz rápida, al día (vozfluida.js)
+  if (typeof fichaCacheMovio_ === 'function') fichaCacheMovio_(adm.email);   // la Conversación del día guardada para la llamada ya no sirve (fichacache.js)
   return { ts: ts, id: id, de: de, canal: canal, texto: String(texto || ''), acciones: acciones || [], esfera: esf, subcategoria: sub, tarjeta: String(tarjeta || ''), tema: tema, ui: sup };
 }
 /* Llave del robot: Epi y Hola reconocen así las llamadas del Hub (servidor a servidor, sin sesión de una persona). */

@@ -271,7 +271,7 @@ function jornadaFicha_(adm, o) {
   var L = [];
   if (!o.chat) L.push('CONVERSACIÓN DEL DÍA (una sola por todos tus canales con ' + nom + '):');
   L.push(jornadaAhoraLinea_(a));
-  if (!o.sinHora && !o.chat) L.push('HORA: ' + f.hora + (f.gt ? ' en Guatemala' : ' en ' + jornadaZonaNombre_(f.zona) + ' (su zona) · ' + f.hora_gt + ' en Guatemala') + '.' + (primero ? ' Es su primer contacto del día.' : ''));
+  if (!o.sinHora && !o.chat) L.push(jornadaHoraLinea_(f, primero));
   if (dia && dia.r) L.push('RESUMEN DE HOY (de las ' + dia.hora + ', sin verificar):\n' + dia.r);
   var pc = jornadaPorCanal_(adm, f, hoy.filter(function (m) { return !o.chat || m.canal !== o.chat; }), nom); if (pc.length) L.push('LO ÚLTIMO DE CADA CANAL HOY:\n' + pc.join('\n'));
   var tm = jornadaTemas_(adm, f); if (tm.length) L.push('TEMAS DE HOY: ' + tm.join(' · ') + '.');
@@ -288,6 +288,11 @@ function jornadaFicha_(adm, o) {
   /* Lo más útil primero; lo que no cabe se queda afuera entero (nunca a medias). */
   L.forEach(function (x) { if ((t + '\n' + x).length <= JORNADA_FICHA_MAX_) { out.push(x); t = out.join('\n'); } });
   return { texto: '\n\n' + t, ahora: a, fase: f, partes: { dia: !!(dia && dia.r) || pc.length > 0 || tm.length > 0, otros: !!ot.texto, reciente: reciente, primero: primero } };
+}
+
+/* La línea de la hora (también la pone al día la ficha guardada de la llamada, fichacache.js). */
+function jornadaHoraLinea_(f, primero) {
+  return 'HORA: ' + f.hora + (f.gt ? ' en Guatemala' : ' en ' + jornadaZonaNombre_(f.zona) + ' (su zona) · ' + f.hora_gt + ' en Guatemala') + '.' + (primero ? ' Es su primer contacto del día.' : '');
 }
 
 /* ── Medición: cada inicio de interacción deja su marca (una cuenta por día, en su zona). ── */

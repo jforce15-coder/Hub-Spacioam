@@ -634,7 +634,7 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
     otro solo) o listo (con el menú de su perfil). Hasta que el principal aprueba, la llave no abre nada (401).
   - Aprobar: solo el principal con su sesión, con la consulta antes (se hace sola al escribir los 6 dígitos); crea la
     pantalla con su perfil (`kpNueva_`, la misma que «Crear llave») y borra el código.
-  - Topes: 6 códigos por minuto y 5 esperando a la vez (Hub), 200 preguntas por código; en el Kindle, 3 códigos seguidos
+  - Topes: 12 códigos por minuto y 10 esperando a la vez (Hub; eran 6 y 5 hasta el 2-dic-2026), 200 preguntas por código; en el Kindle, 3 códigos seguidos
     sin aprobar y se queda quieto hasta un toque.
   - El Kindle guarda la llave cambiando solo la línea `LLAVE=` de su pantalla.conf (`Comun.guardarLlave`).
   - Lo que dice el propio Kindle sale del menú del perfil que manda el Hub (`kpfMenuTexto_` → `X-Tablero-Menu` y la

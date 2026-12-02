@@ -47,7 +47,7 @@ function caja(o) {
     vigConvDe_: t => { const m = /conv=([^\s&]+)/.exec(String(t || '')); return m ? m[1] : ''; },
     vigCerradosLeer_: () => o.vigCerradas || [], vigReabrir_: (f, id) => ({ ok: true, fuente: f, id }), pcSucio_() { cache.pc_sucio = String(ctx._ahora); }
   };
-  vm.createContext(ctx);
+  vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   const inst = leer('instantaneas.js');
   vm.runInContext(inst.slice(inst.indexOf('function instNorm_('), inst.indexOf('/* Arma una regla de frase completa')), ctx);   // instNorm_ tal cual
   vm.runInContext(leer('lista.js'), ctx);

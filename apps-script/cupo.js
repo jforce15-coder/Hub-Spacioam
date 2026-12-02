@@ -488,7 +488,7 @@ function cupoAvisar_(texto, critico) {
     var adm = agPrincipal_(); if (!adm || !adm.email) return;
     /* En Notificaciones, sin pasar por la IA (la clasificación ya está hecha). */
     pendAvisar_(adm, texto, { origen: 'cupo', push: false, clasif: { tipo: 'aviso', area: 'proposito', proyecto: 'Spacio AM', titulo: 'Cupo de Google', resumen: texto, aviso: texto, importancia: critico ? 3 : 2, tarjeta: null, acciones: [] } });
-    try { pushA_([adm.email], 'Cupo de Google', texto, CFG.HUB_URL + '/alma/uso.html', { origen: 'cupo' }); } catch (e) { console.warn('cupo push: ' + e); }
+    try { pushA_([adm.email], 'Cupo de Google', texto, CFG.HUB_URL + '/alma/uso.html', { origen: 'cupo' }); } catch (e) { console.warn('cupo push: ' + e); }   // sin conv: el cupo de Google
     if (critico && adm.tels && adm.tels[0]) { try { waEnviar_(adm.tels[0], 'Alma · ' + texto); } catch (e) { console.warn('cupo WhatsApp: ' + e); } }
   } catch (e) { console.warn('cupoAvisar_: ' + e); } finally { CUPO_EN_AVISO_ = false; }
 }

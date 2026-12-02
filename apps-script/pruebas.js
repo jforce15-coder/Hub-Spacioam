@@ -111,7 +111,7 @@ function pruebasCerrar() {
   try {
     var adm = agPrincipal_(); if (!adm || !adm.email) return;
     pendAvisar_(adm, texto, { origen: 'pruebas', push: false, clasif: { tipo: 'aviso', area: 'proposito', proyecto: 'Spacio AM', titulo: 'Registro de pruebas', resumen: texto, aviso: texto, importancia: 2, tarjeta: null, acciones: [] } });
-    try { pushA_([adm.email], 'Registro de pruebas', texto, CFG.HUB_URL + '/alma/', { origen: 'pruebas' }); } catch (e) { console.warn('pruebas push: ' + e); }
+    try { pushA_([adm.email], 'Registro de pruebas', texto, CFG.HUB_URL + '/alma/', { origen: 'pruebas' }); } catch (e) { console.warn('pruebas push: ' + e); }   // sin conv: el registro de pruebas
   } catch (e) { console.warn('pruebasCerrar: ' + e); }
 }
 

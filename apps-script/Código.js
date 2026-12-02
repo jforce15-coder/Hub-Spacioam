@@ -1180,7 +1180,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   if (ctx.modo === 'AUTO' && !red.ok) {
     notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador retenido (' + ctx.nivel + ') · ' + ctx.propiedad,
       'No se envió automáticamente porque no pasó el control de calidad: ' + red.problema +
-      '\n\nHuésped: ' + ctx.huesped + '\nCódigo: ' + ctx.codigo + '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borrador);
+      '\n\nHuésped: ' + ctx.huesped + '\nCódigo: ' + ctx.codigo + '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borrador, ctx.resId);
     marcarTodos('borrador', ctx.nivel + ' · retenido por QA');
     return log_(ctx, borrador, 'RETENIDO por QA (no enviado): ' + red.problema);
   }
@@ -1203,7 +1203,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   if (ctx.modo === 'BORRADOR') {
     notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador (' + ctx.nivel + ') · ' + ctx.propiedad,
       'Huésped: ' + ctx.huesped + '\nPropiedad: ' + ctx.propiedad + '\nCódigo: ' + ctx.codigo +
-      '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borrador);
+      '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borrador, ctx.resId);
     marcarTodos('borrador', ctx.nivel);
     observar_(ctx, borrador); avisarSeguimiento_(ctx);
     return log_(ctx, borrador, 'borrador enviado a Juan');
@@ -1270,7 +1270,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
     set_(sh, f, { estado: 'borrador', nota: 'consulta: Hospitable no deja responderla (' + motivo + ') · responder desde la plataforma' });
     try { avisarAdmins_('ALMA · consulta sin respuesta posible por Hospitable · ' + (d.propiedad || ''),
       'Hospitable no dejó mandar la respuesta a esta consulta (' + motivo + '). Pasa con las consultas de Booking y con las que ya vencieron.\n' +
-      'Respóndela desde Airbnb o Booking. Este es el borrador de Alma:\n\n' + String(d.borrador || '').slice(0, 1500), false); } catch (e) { console.error('aviso consulta rechazada: ' + e); }
+      'Respóndela desde Airbnb o Booking. Este es el borrador de Alma:\n\n' + String(d.borrador || '').slice(0, 1500), false, d.resId); } catch (e) { console.error('aviso consulta rechazada: ' + e); }
     return log_(d, d.borrador, 'NO ENVIADO: Hospitable rechazó la consulta (' + motivo + ') · al equipo');
   }
   /* Un rechazo de Hospitable (400, 404, 409, 410, 422) no cambia con reintentar: va a «error» y al aviso ya, con su motivo. */
@@ -1381,11 +1381,12 @@ function codigoPendiente_(ctx, hilo) {
 }
 /* WhatsApp a los administradores solo para lo de verdad relevante (critico = true). Lo demás va por notificación
    del Hub y correo: Juan pidió ver en WhatsApp de ALMA solo updates importantes. */
-function avisarAdmins_(asunto, texto, critico) {
-  if (!critico) { pushA_(null, asunto, texto, '', { origen: 'huesped', nivel: 2 }); try { correo_(CFG.EMAIL_ALERTAS || Session.getEffectiveUser().getEmail(), asunto, texto); } catch (e) {} return; }
-  notificar_(CFG.WHATSAPP_NOCTURNO, asunto, texto);
-  if (CFG.WHATSAPP_RESPALDO && CFG.WHATSAPP_RESPALDO !== CFG.WHATSAPP_NOCTURNO) waEnviar_(CFG.WHATSAPP_RESPALDO, asunto + '\n\n' + texto);
-  pushA_(null, asunto, texto, '', { origen: 'huesped', nivel: 1 });
+/* conv: la conversación de la que se avisa ('' si no es de ninguna). Si es privada (privado.js), solo al principal. */
+function avisarAdmins_(asunto, texto, critico, conv) {
+  if (!critico) { pushA_(null, asunto, texto, '', { origen: 'huesped', nivel: 2, conv: conv }); try { const em = privadoCorreo_(conv, CFG.EMAIL_ALERTAS || Session.getEffectiveUser().getEmail()); if (em) correo_(em, asunto, texto); } catch (e) {} return; }
+  notificar_(CFG.WHATSAPP_NOCTURNO, asunto, texto, conv);
+  if (CFG.WHATSAPP_RESPALDO && CFG.WHATSAPP_RESPALDO !== CFG.WHATSAPP_NOCTURNO && privadoWa_(conv, CFG.WHATSAPP_RESPALDO)) waEnviar_(CFG.WHATSAPP_RESPALDO, asunto + '\n\n' + texto);
+  pushA_(null, asunto, texto, '', { origen: 'huesped', nivel: 1, conv: conv });
 }
 function manejarCodigo_(sh, lider, otros, ctx, hilo) {
   otros.forEach(f => set_(sh, f, { estado: 'agrupado', nota: 'ver fila ' + lider.fila }));
@@ -1401,7 +1402,7 @@ function manejarCodigo_(sh, lider, otros, ctx, hilo) {
   const ya = codigoAvisoAbierto_(ctx.resId);
   if (ya) { set_(sh, lider, { estado: 'escalado', nota: 'CÓDIGO · ' + ya + ' · sin aviso nuevo' }); return log_(ctx, '', 'CÓDIGO pendiente: ' + ya + ' · sin aviso nuevo'); }
   codigoAvisoMarcar_(ctx.resId, 'revision', (min + 15) * 60);
-  avisarAdmins_('🔑 ALMA · el huésped no tiene su código · ' + ctx.propiedad, alerta);
+  avisarAdmins_('🔑 ALMA · el huésped no tiene su código · ' + ctx.propiedad, alerta, false, ctx.resId);
   if (ctx.modo !== 'AUTO') { set_(sh, lider, { estado: 'escalado', nota: 'CÓDIGO pendiente · solo alerta' }); return log_(ctx, '', 'CÓDIGO pendiente: alerta a ambos administradores'); }
   const contencion = ctx.contencionReciente ? '' : contencion_(ctx.idioma, ctx.ultimosNuestros, ctx.hiloTexto);
   const env = contencion ? enviarCanal_(ctx, contencion) : { code: 204 };
@@ -1430,7 +1431,7 @@ function verificarCodigo_(sh, f) {
   const ce = codigoEmergencia_(d.propiedad, d.checkin);
   if (!ce) {
     codigoAvisoMarcar_(d.resId, 'aviso');
-    avisarAdmins_('🔑🔴 ALMA · sin código de emergencia · ' + d.propiedad, 'El huésped sigue sin su código y no encontré un código de limpieza vigente en EPI. Hay que enviarlo ya.\nHuésped: ' + d.huesped + ' · ' + d.codigo + (pin ? '\n' + pinNota_(pin, d.checkout) : ''), true);
+    avisarAdmins_('🔑🔴 ALMA · sin código de emergencia · ' + d.propiedad, 'El huésped sigue sin su código y no encontré un código de limpieza vigente en EPI. Hay que enviarlo ya.\nHuésped: ' + d.huesped + ' · ' + d.codigo + (pin ? '\n' + pinNota_(pin, d.checkout) : ''), true, d.resId);
     set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · sin código de emergencia · admins avisados' });
     return log_(d, '', 'CÓDIGO: sigue sin enviarse y no hay código de emergencia · admins avisados');
   }
@@ -1438,7 +1439,7 @@ function verificarCodigo_(sh, f) {
   const env = enviarCanal_(d, msg);
   d.emergenciaAt = new Date().toISOString();
   codigoAvisoMarcar_(d.resId, 'aviso');
-  avisarAdmins_('🔑 ALMA · código de emergencia enviado · ' + d.propiedad, 'A los ' + (cfg_('CODIGO_REVISION_MIN') || 6) + ' min el código de acceso seguía sin enviarse. ALMA envió el código de limpieza ' + ce.codigo + ' (' + ce.origen + ').\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo + '\nEnvía el código definitivo y considera rotar el de limpieza.');
+  avisarAdmins_('🔑 ALMA · código de emergencia enviado · ' + d.propiedad, 'A los ' + (cfg_('CODIGO_REVISION_MIN') || 6) + ' min el código de acceso seguía sin enviarse. ALMA envió el código de limpieza ' + ce.codigo + ' (' + ce.origen + ').\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo + '\nEnvía el código definitivo y considera rotar el de limpieza.', false, d.resId);
   set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · emergencia ' + (env.code < 300 ? 'enviada' : 'FALLÓ ' + env.code), datos: JSON.stringify(d) });
   return log_(d, msg, 'EMERGENCIA: código de limpieza enviado al huésped (' + ce.origen + ') · el código de acceso no se había enviado');
 }
@@ -1455,7 +1456,7 @@ function verificarRojo_(sh, f) {
   if (d.acceso && !d.emergenciaAt && cfg_('EMERGENCIA_MIN') > 0) {
     /* Ya tiene un código vigente y no dijo que falla: se le reenvía ESE con la frase (Juan, 12-nov), no el de emergencia. */
     if (!d.reenvioAt && codigoReenvioAntesDeEmergencia_(d, r.hilo)) {
-      escalar_('🔑 ALMA · código reenviado · ' + d.propiedad, 'El huésped no podía entrar y nadie respondió en ' + cfg_('EMERGENCIA_MIN') + ' min. Ya tenía un código vigente en su conversación: ALMA se lo reenvió (sin código de emergencia).\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo, { sinWa: true });
+      escalar_('🔑 ALMA · código reenviado · ' + d.propiedad, 'El huésped no podía entrar y nadie respondió en ' + cfg_('EMERGENCIA_MIN') + ' min. Ya tenía un código vigente en su conversación: ALMA se lo reenvió (sin código de emergencia).\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo, { sinWa: true, conv: d.resId });
       const restante = Math.max(60, cfg_('ESPERA_ROJO_SEG') - cfg_('EMERGENCIA_MIN') * 60);
       return set_(sh, f, { proximo: new Date(ahora_().getTime() + restante * 1000).toISOString(), nota: 'ROJO · código ya enviado: reenviado (sin emergencia)', datos: JSON.stringify(d) });
     }
@@ -1464,17 +1465,17 @@ function verificarRojo_(sh, f) {
       const msg = mensajeEmergencia_(d.idioma, ce.codigo);
       const env = enviarCanal_(d, msg);
       escalar_('🔑 ALMA · código de emergencia enviado · ' + d.propiedad,
-        'Nadie respondió en ' + cfg_('EMERGENCIA_MIN') + ' min y el huésped no podía entrar. ALMA le envió el código de limpieza ' + ce.codigo + ' (' + ce.origen + ').\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo + '\nRevisa que haya entrado y considera rotar el código.', { sinWa: true });
+        'Nadie respondió en ' + cfg_('EMERGENCIA_MIN') + ' min y el huésped no podía entrar. ALMA le envió el código de limpieza ' + ce.codigo + ' (' + ce.origen + ').\nHuésped: ' + d.huesped + '\nCódigo de reserva: ' + d.codigo + '\nRevisa que haya entrado y considera rotar el código.', { sinWa: true , conv: d.resId });
       d.emergenciaAt = new Date().toISOString();
       const restante = Math.max(60, cfg_('ESPERA_ROJO_SEG') - cfg_('EMERGENCIA_MIN') * 60);
       set_(sh, f, { proximo: new Date(ahora_().getTime() + restante * 1000).toISOString(), nota: 'ROJO · código de emergencia ' + (env.code < 300 ? 'enviado' : 'FALLÓ ' + env.code), datos: JSON.stringify(d) });
       return log_(d, msg, 'EMERGENCIA: código de limpieza enviado al huésped (' + ce.origen + ')');
     }
-    escalar_('🔑 ALMA · sin código de emergencia · ' + d.propiedad, 'El huésped no puede entrar y no encontré un código de limpieza vigente para esta propiedad en EPI. Hay que atenderlo ya.\nHuésped: ' + d.huesped + ' · ' + d.codigo);
+    escalar_('🔑 ALMA · sin código de emergencia · ' + d.propiedad, 'El huésped no puede entrar y no encontré un código de limpieza vigente para esta propiedad en EPI. Hay que atenderlo ya.\nHuésped: ' + d.huesped + ' · ' + d.codigo, { conv: d.resId });
   }
   escalar_('🔴🔴 ALMA ROJO SIN ATENDER · ' + d.propiedad,
     'Nadie respondió en ' + Math.round(cfg_('ESPERA_ROJO_SEG') / 60) + ' min.\nHuésped: ' + d.huesped +
-    '\nPropiedad: ' + d.propiedad + '\nCódigo: ' + d.codigo + '\nMotivo: ' + d.razon);
+    '\nPropiedad: ' + d.propiedad + '\nCódigo: ' + d.codigo + '\nMotivo: ' + d.razon, { conv: d.resId });
   set_(sh, f, { estado: 'escalado', nota: 'ROJO sin atender · respaldo avisado' });
   log_(d, '', 'ROJO sin atender: respaldo avisado');
 }
@@ -2117,6 +2118,8 @@ function clasificar_(ctx) {
   if (ctx.esWA) {
     const rt = routerWA_(ctx);
     ctx.ruta = rt.ruta; ctx.urgencia = rt.urgencia;
+    /* Vida personal o familiar de Juan: la conversación queda privada ANTES de cualquier aviso de este turno (privado.js). */
+    if (rt.personal) { try { privadoMarcarAuto_(ctx.resId, 'Alma: ' + rt.razon); } catch (e) { console.error('privadoMarcarAuto_: ' + e); } }
     try { vSet_('waruta_' + fin8_(String(ctx.resId).slice(3)), rt.ruta); } catch (e) {}
     let reglas = reglasRuta_(rt.ruta, rt.urgencia);
     if (rt.ruta !== 'huesped') {
@@ -2129,7 +2132,7 @@ function clasificar_(ctx) {
       /* Pedido de un socio que compromete fechas, costos o cambios: un tema con su apartamento que pasa por Pendientes (temas.js, #526 T4). */
       if (rt.ruta === 'socio' && rt.pedido) { try { const ts = temaSocioPedido_(ctx); if (ts) ctx.instrucciones += '\n\n' + ts; } catch (e) { console.error('temaSocioPedido_: ' + e); } }
       ctx.momento = 'ruta ' + rt.ruta + ' · ' + rt.urgencia;
-      if (rt.urgencia === 'urgente') { try { escalar_('ALMA · urgente por WhatsApp (' + rt.ruta + ') · ' + (ctx.huesped || ''), (ctx.texto || '') + '\n\nRazón: ' + rt.razon); } catch (e) {} }
+      if (rt.urgencia === 'urgente') { try { escalar_('ALMA · urgente por WhatsApp (' + rt.ruta + ') · ' + (ctx.huesped || ''), (ctx.texto || '') + '\n\nRazón: ' + rt.razon, { conv: ctx.resId }); } catch (e) {} }
       return { nivel: rt.urgencia === 'normal' ? 'VERDE' : 'AMARILLO', razon: 'ruta ' + rt.ruta + ' · ' + rt.urgencia + ' · ' + rt.razon };
     }
     ctx.instrucciones = 'RUTA: HUÉSPED / POSIBLE RESERVA · URGENCIA: ' + rt.urgencia.toUpperCase() + '.\n' + reglas + '\n' + (ctx.instrucciones || '');
@@ -2289,8 +2292,8 @@ function avisarSeguimiento_(c) {
   if (!c || !c.seguimiento) return;
   let dc = null; try { dc = decisionCrear_(c, 'seguimiento', c.seguimiento); } catch (e) { console.error('decisionCrear_ seguimiento: ' + e); }   // opciones A/B/C para el equipo (decisiones.js)
   /* La regla fija ya lo respondió (early.js, #1120): solo un aviso para organizarlo, sin pregunta. */
-  if (dc && dc.sinPregunta) return notificar_(CFG.WHATSAPP_JUAN, 'ALMA · para organizar · ' + (c.propiedad || ''), 'Solo para que lo sepas, no tienes que decidir nada: Alma ya le respondió a ' + (c.huesped || 'el huésped') + ' (' + (c.codigo || '') + ') con las reglas.\n\n' + dc.regla + '\n\nLo que queda: ' + c.seguimiento);
-  notificar_(CFG.WHATSAPP_JUAN, 'ALMA · seguimiento · ' + (c.propiedad || ''), 'El huésped ' + (c.huesped || '') + ' (' + (c.codigo || '') + ') eligió algo que requiere al equipo:\n\n' + c.seguimiento + '\n\nPregunta:\n' + (c.texto || ''));
+  if (dc && dc.sinPregunta) return notificar_(CFG.WHATSAPP_JUAN, 'ALMA · para organizar · ' + (c.propiedad || ''), 'Solo para que lo sepas, no tienes que decidir nada: Alma ya le respondió a ' + (c.huesped || 'el huésped') + ' (' + (c.codigo || '') + ') con las reglas.\n\n' + dc.regla + '\n\nLo que queda: ' + c.seguimiento, c.resId);
+  notificar_(CFG.WHATSAPP_JUAN, 'ALMA · seguimiento · ' + (c.propiedad || ''), 'El huésped ' + (c.huesped || '') + ' (' + (c.codigo || '') + ') eligió algo que requiere al equipo:\n\n' + c.seguimiento + '\n\nPregunta:\n' + (c.texto || ''), c.resId);
 }
 
 // Segunda opinión barata (Haiku): ¿el borrador inventa datos o contradice políticas/nivel?
@@ -2827,19 +2830,28 @@ function waEnviar_(numero, texto, o) {
 /* Escala a quien esté de turno ahora (correo + WhatsApp si está configurado). Sin nadie de turno → correo de alertas. */
 function escalar_(asunto, texto, o) {
   o = o || {};
+  /* o.conv: la conversación del caso. Privada (privado.js): solo al principal, nunca a quien esté de turno. */
+  if (o.conv && privadoEs_(o.conv)) {
+    pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: o.sinWa ? 2 : 1, conv: o.conv });
+    const emP = privadoCorreo_(o.conv, ''); if (emP) { try { correo_(emP, asunto, texto); } catch (e) {} }
+    const telP = ((adminsOp_().find(a => a.principal) || {}).tels || [])[0];
+    if (!o.sinWa && !o.waPorDecision && telP) waEnviar_(telP, asunto + '\n\n' + texto);
+    return;
+  }
   /* Informativo (sinWa): notificación del Hub y correo, sin WhatsApp. */
-  if (o.sinWa) { const tn = deTurno_(); pushA_(tn.length ? tn.map(p => p.email).filter(Boolean) : null, asunto, texto, '', { origen: 'escalado', nivel: 2 }); tn.forEach(p => { if (p.email) { try { correo_(p.email, asunto, texto); } catch (e) {} } }); return; }
+  if (o.sinWa) { const tn = deTurno_(); pushA_(tn.length ? tn.map(p => p.email).filter(Boolean) : null, asunto, texto, '', { origen: 'escalado', nivel: 2, conv: o.conv }); tn.forEach(p => { if (p.email) { try { correo_(p.email, asunto, texto); } catch (e) {} } }); return; }
   /* waPorDecision (#446 T6): el WhatsApp lo manda el aviso del caso con sus botones (decisiones.js); aquí, push y correo. */
   const turno = deTurno_();
-  if (!turno.length) { pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: 1 }); return notificar_(o.waPorDecision ? '' : CFG.WHATSAPP_NOCTURNO, asunto + ' · sin nadie de turno', texto); }
-  pushA_(turno.map(p => p.email).filter(Boolean), asunto, texto, '', { origen: 'escalado', nivel: 1 });
+  if (!turno.length) { pushA_(null, asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv }); return notificar_(o.waPorDecision ? '' : CFG.WHATSAPP_NOCTURNO, asunto + ' · sin nadie de turno', texto, o.conv); }
+  pushA_(turno.map(p => p.email).filter(Boolean), asunto, texto, '', { origen: 'escalado', nivel: 1, conv: o.conv });
   turno.forEach(p => {
     if (p.email) { try { correo_(p.email, asunto, texto); } catch (e) { console.error('escalar email: ' + e); } }
     if (!o.waPorDecision) waEnviar_(p.telefono, asunto + '\n\n' + texto);
   });
 }
 function avisarRojo_(ctx, asunto, texto, sinWa) {
-  if (sinWa) { pushA_(null, asunto, texto, '', { origen: 'rojo', nivel: 2 }); return; }   // seguimiento de un ROJO ya avisado: no repite el WhatsApp
+  const conv = String((ctx && (ctx.resId || ctx.conv_id)) || '');   // privado.js: una conversación privada solo se le avisa al principal
+  if (sinWa) { pushA_(null, asunto, texto, '', { origen: 'rojo', nivel: 2, conv: conv }); return; }   // seguimiento de un ROJO ya avisado: no repite el WhatsApp
   /* Escalado (#446 T6): el WhatsApp a quien está de turno lo lleva el aviso del caso, con sus botones A/B/C (decisiones.js,
      en la misma pasada de procesarCola). Aquí solo salen el push y el correo; si el caso ya estaba abierto, todo como antes. */
   const textoEsc = ctx && ctx.escalar ? texto + '\n\nEscalado por ALMA · motivo: ' + (ctx.motivoEscalar || 'urgente') : '';
@@ -2849,21 +2861,25 @@ function avisarRojo_(ctx, asunto, texto, sinWa) {
   if (dc && dc.mismo) { console.warn('avisarRojo_: mismo mensaje, caso ' + dc.id + ' ya avisado'); return; }
   /* Notificación de nivel 1 (urgente) a la app del principal (calle.js): un huésped espera al equipo. */
   try { const jefe = chatPrincipal_(); if (jefe) avisoPoner_(jefe, 'huesped_espera', { propiedad: ctx && ctx.propiedad, escalado: !!(ctx && ctx.escalar) }, '', { nivel: 1, conv: ctx && (ctx.resId || ctx.conv_id) }); } catch (e) { console.error('avisarRojo_ aviso: ' + e); }   // texto humano: avisotexto.js
-  if (ctx && ctx.escalar) return escalar_(asunto, textoEsc, { waPorDecision: !!(dc && dc.id && !dc.ya) });
-  notificar_(CFG.WHATSAPP_NOCTURNO, asunto, texto);
-  pushA_(null, asunto, texto, '', { origen: 'rojo', nivel: 1 });
+  if (ctx && ctx.escalar) return escalar_(asunto, textoEsc, { waPorDecision: !!(dc && dc.id && !dc.ya), conv: conv });
+  notificar_(CFG.WHATSAPP_NOCTURNO, asunto, texto, conv);
+  pushA_(null, asunto, texto, '', { origen: 'rojo', nivel: 1, conv: conv });
 }
 
 /* ── Push (OneSignal) ──
    Propiedades del script: ONESIGNAL_APP_ID y ONESIGNAL_KEY (OneSignal → Settings → Keys & IDs → REST API Key).
    Cada dispositivo se vincula al correo de quien lo activó (external_id), así el aviso llega solo a quien esté de turno. */
 function pushA_(emails, titulo, cuerpo, url, de) {
+  /* Lo privado (privado.js): el aviso de una conversación privada (de.conv) va solo al principal y a quien él la compartió;
+     nunca a «todos» ni al respaldo de «todos los dispositivos». */
+  const convP = String((de && de.conv) || ''), privadoP = !!convP && privadoEs_(convP);
+  if (privadoP) { emails = privadoDestinos_(convP, emails); if (!emails || !emails.length) { logPush_(['(privado)'], titulo, 0, '', 0, 'privado: sin destinatario'); return { ok: true, privado: true }; } }
   /* Ajustes por tipo (#551, notifajustes.js): de = { origen, nivel } ubica el aviso en su tipo. Quien lo apagó no lo recibe y
      quien eligió vista previa «nunca» o «solo desbloqueado» lo recibe sin el texto. Sin de, como siempre (p. ej. la prueba). */
   if (de && emails && emails.length) {
     try {
       const w = notifWebPara_(emails, de);
-      if (w.oculto.length) pushA_(w.oculto, 'Alma', NOTIF_GENERICO_, url);
+      if (w.oculto.length) pushA_(w.oculto, 'Alma', NOTIF_GENERICO_, url);   // sin conv: el texto genérico, a la lista ya filtrada
       if (!w.si.length) { if (!w.oculto.length) logPush_(emails, titulo, 0, '', 0, 'apagado en sus ajustes (' + w.tipo + ')'); return { ok: true, ajustes: w.tipo }; }
       emails = w.si;
     } catch (e) { console.error('pushA_ ajustes: ' + e); }
@@ -2884,6 +2900,7 @@ function pushA_(emails, titulo, cuerpo, url, de) {
       /* Si el correo de turno no tiene un dispositivo activo en OneSignal, el aviso no se pierde: va a todos los dispositivos del hub, con el nombre de a quién iba. */
       let j0 = {}; try { j0 = JSON.parse(r.getContentText()) || {}; } catch (e) {}
       const sinNadie = r.getResponseCode() >= 300 || !j0.id || (j0.errors && /not subscribed|invalid_aliases|no.*subscri/i.test(JSON.stringify(j0.errors)));
+      if (sinNadie && privadoP) { logPush_(emails, t, r.getResponseCode(), s_(j0.id), 0, 'privado: sin dispositivo del principal · no se reenvía a nadie'); return { ok: false, privado: true, error: 'sin dispositivo' }; }
       if (sinNadie) { logPush_(emails, t, r.getResponseCode(), s_(j0.id), 0, 'sin dispositivo para el correo · reenviado a todos'); alTodos = true; delete body.include_aliases; body.headings = { en: t, es: t }; body.contents = { en: '[Para ' + emails.join(', ') + '] ' + b, es: '[Para ' + emails.join(', ') + '] ' + b }; }
     }
     let envios = null;
@@ -2923,6 +2940,8 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     if (!app || !key) return;
     const t = sinEmoji_((quien || 'Huésped') + (propiedad ? ' · ' + propiedad : '')).slice(0, 120);
     const b = String(texto || '').replace(/\s+/g, ' ').slice(0, 240) || 'Mensaje nuevo';
+    /* Lo privado (privado.js): de una conversación privada, el aviso va solo al principal (por su correo), no a todos los dispositivos. */
+    if (privadoEs_(convId)) { pushA_(null, t, b, CFG.HUB_URL + '/?conv=' + encodeURIComponent(convId), Object.assign({ origen: 'mensaje' }, de || {}, { conv: convId })); return; }
     /* Mensajes nuevos: activado por defecto, solo se excluye a quien lo apagó. Y los ajustes por tipo (#551, notifajustes.js):
        un huésped es «Huéspedes» y Recepción, «Equipo»; quien lo apagó no lo recibe y quien lo ocultó, sin el texto. */
     const base = [[{ field: 'tag', key: 'nuevos', relation: '!=', value: '0' }], [{ field: 'tag', key: 'nuevos', relation: 'not_exists' }]];
@@ -2955,7 +2974,7 @@ function hubPushLog_(horas) {
 function hubProbarPush_(email) {
   email = String(email || '').trim().toLowerCase();
   if (!email) return { ok: false, error: 'Sin correo de sesión' };
-  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.') || { ok: false, error: 'sin respuesta' };
+  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.') || { ok: false, error: 'sin respuesta' };   // sin conv: la prueba del dispositivo
 }
 
 function hubSetEscalamiento_(lista) {
@@ -2974,10 +2993,12 @@ function hubSetEscalamiento_(lista) {
   return { ok: true, n: filas.length, deTurno: deTurno_().map(p => p.nombre || p.email) };
 }
 
-function notificar_(whatsapp, asunto, texto) {
+/* conv: la conversación de la que se avisa. Privada (privado.js): el correo va al principal y el WhatsApp solo a su número. */
+function notificar_(whatsapp, asunto, texto, conv) {
   texto = acortarEnTexto_(String(texto || ''), 'aviso');   // los enlaces largos salen cortos (enlaces.js)
+  if (whatsapp && !privadoWa_(conv, whatsapp)) whatsapp = '';
   try {
-    const email = CFG.EMAIL_ALERTAS || Session.getEffectiveUser().getEmail();
+    const email = privadoCorreo_(conv, CFG.EMAIL_ALERTAS || Session.getEffectiveUser().getEmail());
     if (email) correo_(email, asunto, texto);
   } catch (e) { console.error('email: ' + e); }
 
@@ -3097,7 +3118,7 @@ function reintentar_(sh, f, motivo, estadoBase) {
     set_(sh, f, { estado: 'error', intentos: n, nota: motivo });
     const d = f.v[C.datos] ? JSON.parse(f.v[C.datos]) : { codigo: '', propiedad: '', texto: f.v[C.texto], modo: '' };
     log_(Object.assign({}, d, { nivel: d.nivel || 'ERROR', razon: motivo }), d.borrador || '', 'ERROR tras ' + n + ' intentos — revisar manualmente');
-    notificar_(CFG.WHATSAPP_JUAN, 'ALMA · error', 'Fila ' + f.fila + ' de ALMA_COLA: ' + motivo + '\nMensaje: ' + f.v[C.texto]);
+    notificar_(CFG.WHATSAPP_JUAN, 'ALMA · error', 'Fila ' + f.fila + ' de ALMA_COLA: ' + motivo + '\nMensaje: ' + f.v[C.texto], f.v[C.reservation_id]);
     return;
   }
   set_(sh, f, { estado: estadoBase || 'pendiente', intentos: n, nota: motivo, proximo: new Date(ahora_().getTime() + 60000 * n).toISOString() });
@@ -3633,6 +3654,8 @@ function hubApi_(body) {
   }
   /* Cupo de Google (cupo.js): el canal de esta llamada y, en crítico, Alma (chat y voz) en pausa con un aviso amable. */
   cupoCanal_(cupoCanalAccion_(body.action)); cupoFuncion_('hub · ' + String(body.action || '').slice(0, 40));
+  /* Lo privado (privado.js): una acción que nombra una conversación privada solo sigue con el principal o con quien él la compartió. */
+  const privadoNo = hubApiPrivado_(ses, body); if (privadoNo) return json_(privadoNo);
   if (CUPO_ACC_ALMA_.indexOf(body.action) >= 0 && !cupoPermite_('alma')) return json_({ ok: false, error: CUPO_PAUSA_ALMA_, cupo: true });
   try {
     switch (body.action) {
@@ -3786,7 +3809,7 @@ function hubApi_(body) {
       case 'lista': return json_(listaApi_(ses, body));                                      // La lista de Alma: { op: ver | salida | reabrir | vista } (lista.js)
       case 'bandeja': return json_(bandejaApi_(ses, body));                                  // Bandeja unificada: una persona por fila, todas las redes (bandejaunica.js, #888)
       case 'adjunto': return json_(adjSubir_(ses, body));                                    // el «+» del nuevo chat: sube una foto, PDF, Word, Excel o audio para el huésped (adjuntos.js)
-      case 'promesas': return json_(hubPromesas_(!!body.todas));
+      case 'promesas': return json_(hubPromesasDe_(ses, !!body.todas));
       case 'promesaCerrar': return json_(hubPromesaCerrar_(body.id, body.quien));
       case 'decision': return json_(decisionApi_(ses, body));                                // decisión del equipo: leer, elegir o enviada (decisiones.js)
       case 'limpiezas': return json_(hubLimpiezas_(body.codigo));
@@ -3802,7 +3825,7 @@ function hubApi_(body) {
       case 'adelantar': return json_(hubAdelantar_(body.resId, body.id, body.texto));
       case 'cancelarProg': return json_(hubCancelarProg_(body.resId, body.id));
       case 'editarProg': return json_(hubEditarProg_(body.resId, body.id, body.texto, body.quien));
-      case 'cola': return json_(hubCola_(body.horas, body.hash));
+      case 'cola': return json_(hubCola_(body.horas, body.hash, ses));
       case 'probarPush': return json_(hubProbarPush_(body.email));
       case 'pushLog': return json_(hubPushLog_(body.horas));
       case 'setEscalamiento': return json_(hubSetEscalamiento_(body.lista));
@@ -4526,7 +4549,7 @@ function latido_() {
     if (hay) { PropertiesService.getScriptProperties().setProperty('ALMA_ACTIVO', '1'); procesarCola(); }
   } catch (e) { console.error('latido_: ' + e); }
 }
-function hubCola_(horas, hashPrev) {
+function hubCola_(horas, hashPrev, ses) {
   latido_();
   /* Solo lo reciente (por defecto 48 h, o los días que el Hub esté mostrando) + lo que siga vivo en la cola.
      Antes eran siempre 300 + 400 filas completas (~1 MB cada 5-10 s); lo anterior ya lo tiene el Hub de la lectura completa. */
@@ -4548,7 +4571,7 @@ function hubCola_(horas, hashPrev) {
   let auto = {}; try { auto = autoTodos_(); } catch (e) {}
   let resueltas = []; try { resueltas = resueltasVivo_(); } catch (e) { console.error('resueltasVivo_: ' + e); }
   let formsOk = []; try { formsOk = formsOk_(); } catch (e) { console.error('formsOk_: ' + e); }
-  const cola = tail(CFG.TAB_COLA, 300);
+  let cola = tail(CFG.TAB_COLA, 300);
   /* El texto del huésped ya viaja en la fila: no se repite dentro de datos. */
   cola.forEach(r => { if (r.datos && r.datos.length > 200) { try { const d = JSON.parse(r.datos); delete d.texto; r.datos = JSON.stringify(d); } catch (e) {} } });
   /* Bandeja liviana: solo lo que tuvo movimiento en la ventana (o tiene una promesa abierta), con los textos recortados.
@@ -4556,7 +4579,17 @@ function hubCola_(horas, hashPrev) {
   const corto = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
   inbox = inbox.filter(o => Math.max(actividadInbox_(o), Date.parse(o.actualizado) || 0, Date.parse(o.revisado_ts) || 0) >= lim || o.promesa_estado === 'abierta' || o.promesa_estado === 'vencida')
     .map(o => { const x = Object.assign({}, o); x.ultimo_texto = corto(o.ultimo_texto, 400); x.ultimo_auto_texto = corto(o.ultimo_auto_texto, 500); x.revision_razon = corto(o.revision_razon, 200); return x; });
-  const out = { ok: true, cola: cola, log: tail(CFG.TAB_LOG, 400), inbox: inbox, auto: auto, resueltas: resueltas, formsOk: formsOk, fotosCt: fotosCt };
+  let log = tail(CFG.TAB_LOG, 400);
+  /* Lo privado (privado.js): quien no es el principal no recibe ni la fila, ni la cola, ni el registro de esa conversación. */
+  if (!privadoQuien_(ses).principal) {
+    const ve = (c, f) => !c || privadoPuedeVer_(ses, c, f);
+    inbox = inbox.filter(o => ve(o.conv_id, o));
+    cola = cola.filter(r => ve(r.reservation_id)); log = log.filter(r => ve(r.reservation_id));
+    resueltas = resueltas.filter(r => ve(r.res_key));
+    Object.keys(fotosCt).forEach(k => { if (!ve(k)) delete fotosCt[k]; });
+    const autoV = {}; Object.keys(auto || {}).forEach(k => { if (ve(k)) autoV[k] = auto[k]; }); auto = autoV;
+  }
+  const out = { ok: true, cola: cola, log: log, inbox: inbox, auto: auto, resueltas: resueltas, formsOk: formsOk, fotosCt: fotosCt };
   /* Huella del contenido: si el Hub ya tiene exactamente esto, se responde «sin cambios» (unos bytes) y no repinta nada. */
   const huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(out), Utilities.Charset.UTF_8));
   const pulsoMs = Number(PropertiesService.getScriptProperties().getProperty('PULSO') || 0);
@@ -4797,7 +4830,7 @@ function reservaCambio_(action, d) {
   try { inboxUpsert_(id, { codigo: cod, tipo: cod ? 'reserva' : '', checkin: nuevo.checkin, checkout: nuevo.checkout, propiedad: nuevo.propiedad }); } catch (e) {}
   if (cambios.some(c => c[0] === 'solicitud' || c[0] === 'fechas' || c[0] === 'estado')) {
     let pre = {}; try { pre = preContexto_(id); } catch (e) {}
-    try { pushA_(null, 'Cambio en reserva · ' + (pre.huesped || cod || 'huésped'), cambios.map(c => c[1]).join(' · '), CFG.HUB_URL + '/?conv=' + encodeURIComponent(id), { origen: 'reserva' }); } catch (e) {}
+    try { pushA_(null, 'Cambio en reserva · ' + (pre.huesped || cod || 'huésped'), cambios.map(c => c[1]).join(' · '), CFG.HUB_URL + '/?conv=' + encodeURIComponent(id), { origen: 'reserva', conv: id }); } catch (e) {}
   }
   return 'hito: ' + cambios.length;
 }
@@ -5254,7 +5287,9 @@ function accesosPorRol_() {
 function routerWA_(ctx) {
   const actor = ctx.actor || 'externo';
   const sys = prompt_('ROUTER') + '\n\nDevuelve SOLO JSON: {"ruta":"huesped|socio|interno|estrategico|personal","urgencia":"urgente|prioridad|normal","razon":"..."' + (actor === 'propietario' ? ',"pedido":true|false}. pedido: true si el socio pide algo que compromete fechas, costos o cambios (arreglar, comprar, bloquear o mover fechas, cambiar precio o reglas, una visita); false si solo pregunta o informa.' : '}');
-  const txt = claude_(CFG.MODELO_CLASIFICADOR, 200, sys,
+  /* Lo privado (privado.js; Juan, 2-dic-2026): si la conversación es de la vida personal o familiar de Juan, queda privada sola. */
+  const sysP = sys + '\n\nAgrega también al JSON "personal": true o false. true SOLO si quien escribe no es huésped, ni interesado en reservar, ni proveedor, socio o negocio, y el tema es la vida personal o familiar de Juan (pareja, hijos, familia, un conflicto familiar o de pareja). Ante la duda, false.';
+  const txt = claude_(CFG.MODELO_CLASIFICADOR, 220, sysP,
     'QUIÉN ESCRIBE (por su número): ' + ({ juan: 'Juan Ovalle, fundador y CEO de Spacio AM', equipo: 'alguien del equipo de Spacio AM (operación, limpieza, mantenimiento, supervisión)', propietario: 'un socio / propietario de apartamentos', externo: 'número externo (huésped, interesado, proveedor u otro)' })[actor] +
     '\nRUTA ANTERIOR DE ESTA CONVERSACIÓN: ' + (ctx.rutaPrev || '(ninguna)') + '\nHORA LOCAL: ' + ctx.horaLocal +
     '\n\nMENSAJES DE ESTE TURNO:\n' + ctx.texto + '\n\nHILO RECIENTE:\n' + String(ctx.hiloTexto || '').slice(-3000), 0, ctx.fotos);
@@ -5262,7 +5297,8 @@ function routerWA_(ctx) {
   let ruta = RUTAS_.indexOf(r.ruta) >= 0 ? r.ruta : (ctx.rutaPrev || ({ juan: 'estrategico', equipo: 'interno', propietario: 'socio' })[actor] || 'huesped');
   if (actor !== 'juan' && (ruta === 'estrategico' || ruta === 'personal')) ruta = actor === 'equipo' ? 'interno' : actor === 'propietario' ? 'socio' : 'huesped';
   const urg = ['urgente', 'prioridad', 'normal'].indexOf(r.urgencia) >= 0 ? r.urgencia : 'prioridad';
-  return { ruta: ruta, urgencia: (ruta === 'estrategico' || ruta === 'personal') && urg === 'urgente' && ruta === 'estrategico' ? 'urgente' : urg, razon: s_(r.razon) || '-', pedido: actor === 'propietario' && (r.pedido === true || String(r.pedido) === 'true') };
+  return { ruta: ruta, urgencia: (ruta === 'estrategico' || ruta === 'personal') && urg === 'urgente' && ruta === 'estrategico' ? 'urgente' : urg, razon: s_(r.razon) || '-', pedido: actor === 'propietario' && (r.pedido === true || String(r.pedido) === 'true'),
+    personal: actor !== 'juan' && (r.personal === true || String(r.personal) === 'true') };
 }
 function reglasRuta_(ruta, urg) {
   if (ruta === 'estrategico' || ruta === 'personal') return prompt_('RUTA_' + ruta.toUpperCase());
@@ -6197,6 +6233,8 @@ function dsBotApi_(body) {
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)
       case 'op_ultimos': return json_({ ok: true, filas: opFilas_('', 12).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico
       case 'inbox_contactos': return json_(inboxContactos_({ tel: body.tel, dias: body.dias, aplicar: !!body.aplicar }));   // conversaciones que abrió Alma y no están en la bandeja; con aplicar, las pone (no envía nada; contacto.js)
+      case 'privado_ver': return json_(privadoRobot_(body, false));   // { conv | tel } → ¿es privada y por qué? Sin nombres ni textos (privado.js)
+      case 'privado_marcar': return json_(privadoRobot_(body, true));   // { conv | tel } → la vuelve privada (solo más privada: compartir es del principal en la bandeja)
       case 'inbox_buscar': return json_(inboxBuscarDiag_(String(body.tel || ''), String(body.q || '')));   // diagnóstico del buscador del inbox: qué filas tienen ese número y cuáles lo mencionan (solo lectura)
       case 'diag_admin': { const tel = String(body.tel || ''), sh = ssAlma_().getSheetByName('ALMA_WHATSAPP'), n = sh.getLastRow(), v = sh.getRange(Math.max(2, n - 400), 1, Math.min(400, n - 1), WA_CAB_.length).getValues().filter(r => fin8_(r[1]) === fin8_(tel)).slice(-8);
         const a = adminPorTel_(tel); return json_({ ok: true, admin: a ? { nombre: a.nombre, principal: a.principal, tels: a.tels.length } : null, admins: adminsOp_().map(x => x.nombre + (x.principal ? ' (principal)' : '') + ' · tels ' + x.tels.length),

@@ -38,10 +38,11 @@ function caja(o) {
     decisionAlResponder_: (id, q) => dec.push([id, q]),
     uf_: (url, op) => { llamadas.push({ url, op }); const r = o.uf ? o.uf(url, op) : { code: 200, body: { message_id: 'm' + llamadas.length } }; return { getResponseCode: () => r.code, getContentText: () => JSON.stringify(r.body || {}) }; },
     adminsOp_: () => o.admins || [], esAdminPrincipal_: a => !!(a && a.principal), decQuien_: s => (s && s.email) || 'Equipo',
-    bandejaEsferaMapas_: () => o.mapas || { conv: {}, pers: {} }, bandejaEsferaDe_: (m, id) => (m.conv[id] || 'proposito')
+    bandejaEsferaMapas_: () => o.mapas || { conv: {}, pers: {} }, bandejaEsferaDe_: (m, id) => (m.conv[id] || 'proposito'),
+    contactosTodos_: () => o.contactos || []   // la ficha «familia» (privado.js)
   };
   vm.createContext(ctx);
-  vm.runInContext(leer('salidahuesped.js') + '\n' + RM + '\n' + BU, ctx);
+  vm.runInContext(leer('salidahuesped.js') + '\n' + RM + '\n' + BU + '\n' + leer('privado.js'), ctx);   // la puerta de verdad de lo privado
   Object.assign(ctx, { props, hojas, cache, llamadas, vmap, inbox, dec });
   return ctx;
 }
@@ -113,6 +114,13 @@ function caja(o) {
   ok(!c.bandejaPuede_(ana, 'wa:50255550003') && c.bandejaPuede_(juan, 'wa:50255550003'), '3 · lo personal solo lo toca el principal');
   ok(!c.bandejaPuede_(ana, 'mail:a@b.com') && c.bandejaPuede_(juan, 'mail:a@b.com'), '3 · los correos, solo el principal');
   ok(c.bandejaPuede_(ana, 'ig:1') && !c.bandejaPuede_(juan, 'op:juan@x'), '3 · el equipo ve Instagram; el chat con Alma nunca entra a la bandeja');
+  /* Lo privado (privado.js, 2-dic-2026): la familia de Juan y lo que él marcó privado, solo él; y solo él lo marca o lo comparte. */
+  const c2 = caja({ admins, contactos: [{ tel: '50255550004', tipo: 'familia' }] });
+  const ana2 = c2.bandejaQuien_({ email: 'ana@x' }), juan2 = c2.bandejaQuien_({ email: 'juan@x' });
+  ok(!c2.bandejaPuede_(ana2, 'wa:50255550004') && c2.bandejaPuede_(juan2, 'wa:50255550004'), '3 · la conversación de alguien de la familia solo la toca el principal');
+  ok(c2.bandejaApi_({ email: 'ana@x' }, { op: 'privado', conv: 'wa:50255550005' }).ok === false, '3 · otro administrador no puede marcar privado');
+  ok(c2.bandejaApi_({ email: 'juan@x' }, { op: 'privado', conv: 'wa:50255550005' }).ok === true && !c2.bandejaPuede_(ana2, 'wa:50255550005'), '3 · lo que el principal marca privado deja de verlo el equipo');
+  ok(c2.bandejaApi_({ email: 'juan@x' }, { op: 'compartir', conv: 'wa:50255550005', con: 'ana@x' }).ok === true && c2.bandejaPuede_(ana2, 'wa:50255550005'), '3 · y solo si él la comparte, esa persona la vuelve a ver');
   ok(/BANDEJA_CARPETAS_\.indexOf\(String\(b\.carpeta\)\) < 0/.test(BU), '3 · solo las 6 carpetas del glosario');
 }
 

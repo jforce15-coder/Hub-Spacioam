@@ -137,7 +137,8 @@ function bandejaPersonaDe_(g, x) {
   var auto = BANDEJA_CARPETAS_.filter(function (k) { return convs.some(function (c) { return c.carpeta === k; }); })[0] || 'otro';
   var pos = 0; convs.forEach(function (c) { var p = (marcas[c.conv_id] || {}).posponer; var h = p ? t(p.valor) : 0; if (h > pos) pos = h; });
   var dec = null; convs.forEach(function (c) { var d = (x.decisiones || {})[c.conv_id]; if (d && !dec) dec = d; });
-  var pend = convs.filter(function (c) { return c.pendiente; }), personal = g.some(function (o) { return o.esfera && o.esfera !== 'proposito'; });
+  /* Personal: su esfera no es Propósito o es privada (familia, marca del principal; privado.js, que llega en x.privado). */
+  var pend = convs.filter(function (c) { return c.pendiente; }), personal = g.some(function (o) { return (o.esfera && o.esfera !== 'proposito') || (x.privado || {})[o.conv_id]; });
   var ultAct = Math.max.apply(null, convs.map(function (c) { return t(c.ultimo_ts); }).concat([0]));
   var estado = pos > ahora ? 'pospuesto' : pend.length || (dec && !dec.enviada) ? 'nuevo'
     : convs.every(function (c) { return c.resuelta || !t(c.ultimo_ts); }) || ahora - ultAct > BANDEJA_RESUELTO_MS_ ? 'resuelto' : 'esperando';
@@ -223,9 +224,12 @@ function bandejaPersonas_(q) {
   var decisiones = {}; try { var dB = decFilas_(); (typeof vigFiltrar_ === 'function' ? vigFiltrar_('decision', dB.filas) : dB.filas).forEach(function (f) { if (decViva_(f)) decisiones[f.resId] = decPublica_(f); }); } catch (e) { console.error('bandeja decisiones: ' + e); }
   var auto = {}; try { var A = autoTodos_(); Object.keys(A).forEach(function (k) { auto[k] = A[k].estado; }); } catch (e) {}
   var ahora = Date.now(), hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
+  /* Lo privado (privado.js): la única puerta decide quién ve cada conversación; una persona con UNA conversación que no
+     puede ver no sale entera (familia, Relaciones y las demás esferas personales, la marca del principal y los correos). */
+  var privado = {}; filas.forEach(function (o) { try { if (privadoEs_(o.conv_id, o)) privado[o.conv_id] = 1; } catch (e) { privado[o.conv_id] = 1; } });
   var ps = bandejaAgrupar_(filas, marcas).map(function (g) {
-    return bandejaPersonaDe_(g, { marcas: marcas, resueltas: resueltas, alma: bandejaEnviosAlma_(), decisiones: decisiones, auto: auto, ahora: ahora, hoy: hoy });
-  }).filter(function (p) { return q.principal || (!p.personal && p.canales.indexOf('correo') < 0); });
+    return bandejaPersonaDe_(g, { marcas: marcas, resueltas: resueltas, alma: bandejaEnviosAlma_(), decisiones: decisiones, auto: auto, ahora: ahora, hoy: hoy, privado: privado });
+  }).filter(function (p) { return q.principal || p.convs.every(function (c) { return privadoPuedeVer_(q, c.conv_id); }); });
   ps = bandejaOrdenar_(ps);
   /* Momentos de la conversación (#1102 T4, momentos.js): lo que guardó la pasada de cada hora, sin IA al abrir. */
   var momentos = []; try { momentos = momentosPoner_(ps); } catch (e) { console.error('momentosPoner_: ' + e); }
@@ -254,13 +258,12 @@ function bandejaEnviosAlma_() {
   return BANDEJA_ALMA_;
 }
 
-/* ¿Puede tocar esta conversación? Lo personal y los correos, solo el principal. */
+/* ¿Puede tocar esta conversación? Lo privado (personal, familia, correos, la marca del principal), solo el principal o
+   con quien él la compartió: la puerta única de privado.js. */
 function bandejaPuede_(q, conv) {
   conv = String(conv || ''); if (!conv || /^op:/.test(conv)) return false;
   if (q.principal) return true;
-  if (conv.indexOf('mail:') === 0) return false;
-  var m = {}; try { m = bandejaEsferaMapas_(); } catch (e) { return false; }
-  return bandejaEsferaDe_(m, conv) === 'proposito';
+  try { return privadoPuedeVer_(q, conv); } catch (e) { return false; }
 }
 
 /* ── El hilo mezclado de una persona (op «hilo», T3 y T6). Lo único que puede ir a internet: Hospitable (caché 60 s). ── */
@@ -365,6 +368,7 @@ function bandejaApi_(ses, b) {
   switch (op) {
     case 'lista': return bandejaPersonas_(q);
     case 'relevantes': return bandejaRelevantes_(q);   // el abanico del doble toque a la roca (#1102 T3, momentos.js)
+    case 'privado': case 'compartir': return privadoMarcarApi_(q, b, op);   // solo el principal: la vuelve privada o la comparte con alguien (privado.js)
     case 'tema_deshacer':   // «Alma lo movió de A a B» → vuelve como estaba (#1102 T6, temasorden.js); solo el principal
       if (!q.principal) return { ok: false, error: 'Solo el administrador principal.' };
       return torDeshacer_(String(b.id || ''), q.nombre);

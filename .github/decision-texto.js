@@ -65,7 +65,7 @@ function caja(clasificaSi) {
     hubResponder_: () => ({ ok: true }),
     formatearMensaje_: t => t, limpiarSalida_: t => ({ texto: t }), estilo_: () => ''
   };
-  vm.createContext(ctx);
+  vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   vm.runInContext(CANDADO_ + fs.readFileSync(path.join(DIR, 'pedidopersonal.js'), 'utf8'), ctx);   // lo personal nunca es para el caso
   vm.runInContext(fs.readFileSync(path.join(DIR, 'decisiones.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'ui.js'), 'utf8'), ctx);   // la superficie dec:<id> y el adaptador de WhatsApp (#1113)

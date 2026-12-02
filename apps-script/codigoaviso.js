@@ -154,7 +154,7 @@ function codigoReenviar_(sh, lider, otros, ctx, vig) {
   var msg = codigoReenvioTexto_(ctx.idioma, vig.codigo), env = enviarCanal_(ctx, msg), bien = env.code >= 200 && env.code < 300;
   ctx.nivel = 'VERDE'; ctx.razon = 'Pide el código y ya se le había enviado (' + vig.por_que + '): se le reenvía el mismo';
   set_(sh, lider, { estado: bien ? 'respondido' : 'escalado', nota: 'CÓDIGO · ya enviado y vigente · ' + (bien ? 'reenviado' : 'FALLÓ ' + env.code) });
-  if (!bien) avisarAdmins_('🔑 ALMA · no pude reenviar el código · ' + ctx.propiedad, 'El huésped ' + ctx.huesped + ' (' + ctx.codigo + ') pidió su código; ya se le había enviado (' + vig.por_que + ') pero el reenvío falló (' + env.code + '). Mándaselo tú.');
+  if (!bien) avisarAdmins_('🔑 ALMA · no pude reenviar el código · ' + ctx.propiedad, 'El huésped ' + ctx.huesped + ' (' + ctx.codigo + ') pidió su código; ya se le había enviado (' + vig.por_que + ') pero el reenvío falló (' + env.code + '). Mándaselo tú.', false, ctx.resId);
   return log_(ctx, msg, bien ? 'ENVIADO al huésped · código ya enviado y vigente: reenviado con la frase, sin emergencia' : 'NO ENVIADO · reenvío del código falló ' + env.code);
 }
 /* Antes del código de emergencia (verificarCodigo_ y verificarRojo_): si hay uno vigente y el huésped no dijo que falla,

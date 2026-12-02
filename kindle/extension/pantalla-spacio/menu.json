@@ -1,6 +1,7 @@
 {
 	"items": [
 		{"name": "Pantalla Spacio", "priority": 0, "items": [
+			{"name": "Instalar el Tablero", "priority": 0, "action": "bin/tablero.sh", "params": "instalar", "exitmenu": false},
 			{"name": "Encender", "priority": 1, "action": "bin/pantalla.sh", "params": "encender", "exitmenu": false},
 			{"name": "Probar ahora (10 segundos)", "priority": 2, "action": "bin/pantalla.sh", "params": "probar", "exitmenu": false},
 			{"name": "Modo", "priority": 3, "items": [

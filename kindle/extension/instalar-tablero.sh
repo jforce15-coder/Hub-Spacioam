@@ -20,7 +20,7 @@ EXT=/mnt/us/extensions/pantalla-spacio
 # (lo trae KOReader: /mnt/us/koreader/fbink) porque eips no pinta JPG.
 # La llave vive solo en config/pantalla.conf y viaja solo en el encabezado X-Kindle-Llave hacia el Worker; la obra se
 # baja DIRECTO del museo, sin llave.
-#   tablero.sh encender | apagar | probar | estado | arranque_si | arranque_no | actualizar
+#   tablero.sh encender | apagar | probar | estado | arranque_si | arranque_no | actualizar | instalar
 #   tablero.sh vigilar   (lo corre «encender» en segundo plano)
 # Ronda 5 (Juan, 29-nov: «KOReader como pantalla por defecto»): con config/koreader.auto (lo pone el complemento de
 # KOReader «Tablero Spacio» o su instalador) este vigilante ABRE KOReader al prender el Kindle (arranque_si: upstart) y
@@ -43,6 +43,7 @@ EXT=/mnt/us/extensions/pantalla-spacio
 # Decisión 001 (docs/decisiones/001-kindle-libreria-limpia.md)
 unset LD_LIBRARY_PATH LD_PRELOAD
 DIR=$(cd "$(dirname "$0")/.." && pwd)
+RAIZ=$(cd "$DIR/../.." && pwd)
 CONF="$DIR/config/pantalla.conf"
 CACHE="$DIR/cache"
 TAB="$CACHE/tablero.png"
@@ -79,11 +80,26 @@ cargar() {
 	ARTE_MIN=$(numero "$(leer ARTE_MIN)" 5)
 	ESPERA_WIFI=$(numero "$(leer ESPERA_WIFI)" 40)
 	ESPERA_ARRANQUE=$(numero "$(leer ESPERA_ARRANQUE)" 25)
-	CA=$(leer CA)
+	elegir_ca
 	FBINK=""
 	for f in "$(leer FBINK)" /var/local/kmc/bin/fbink /mnt/us/koreader/fbink /mnt/us/libkh/bin/fbink /usr/bin/fbink; do
 		[ -n "$f" ] && [ -x "$f" ] && { FBINK="$f"; break; }
 	done
+}
+
+# ── Certificados (Kindle viejo, 2-dic-2026): el firmware 5.6.1.1 trae raíces viejas y su curl no confía en el Worker
+# ni en el Hub. Se usa un paquete de certificados al día: el de CA= (si el archivo existe), el de KOReader o el
+# config/cacert.pem que trae el paquete del Kindle viejo. Nunca -k ni --insecure.
+# Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+elegir_ca() {
+	CA=""
+	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
+		[ -n "$c" ] && [ -s "$c" ] && { CA="$c"; return 0; }
+	done
+}
+# Toda bajada por https pasa por aquí (con el paquete de certificados, si hay).
+traer() {
+	if [ -n "$CA" ]; then curl --cacert "$CA" "$@"; else curl "$@"; fi
 }
 
 anotar() {
@@ -204,8 +220,7 @@ pedir() {   # $1 = ruta del Worker («» o «arte»), $2 = archivo de salida, $3
 	set -- "$1" "$2" "$3" -s -m 110 --connect-timeout 30 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $(bateria)" -H "X-Kindle-Cargando: 1"
 	RUTA=$1; SALIDA=$2; VISTA=$3; shift 3
 	[ -n "$VISTA" ] && set -- "$@" -H "X-Kindle-Vista: $VISTA"
-	[ -n "$CA" ] && set -- "$@" --cacert "$CA"
-	CODIGO=$(curl "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	CODIGO=$(traer "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	case "$CODIGO" in
 		200) es_png "$TMP" || { anotar "lo que bajó de ${RUTA:-tablero} no es un PNG"; return 1; }
 			mv "$TMP" "$SALIDA"; minutos_del_hub; return 0 ;;
@@ -228,7 +243,7 @@ mostrar_arte() {
 	# 16 grises con tramado y con su pie, a pantalla completa (hub.spacioam.com/arte/<id>.png). Sin llave y sin FBInk.
 	case "$URL" in https://hub.spacioam.com/arte/*.png)
 		rm -f "$ARTE.png"
-		curl -s -L -m 90 --connect-timeout 30 -o "$ARTE.png" "$URL" 2>>"$REG"
+		traer -s -L -m 90 --connect-timeout 30 -o "$ARTE.png" "$URL" 2>>"$REG"
 		es_png "$ARTE.png" || { anotar "no se pudo bajar la obra del Hub"; return 1; }
 		eips -f -g "$ARTE.png" >/dev/null 2>&1
 		anotar "arte: $(cabecera Arte-Titulo | cut -c1-80)"
@@ -238,10 +253,10 @@ mostrar_arte() {
 	case "$URL" in https://www.artic.edu/iiif/2/*) ;; *) anotar "la dirección de la obra no es del museo"; return 1 ;; esac
 	rm -f "$ARTE"
 	# Sin llave: al museo no va ningún encabezado nuestro.
-	curl -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$URL" 2>>"$REG"
+	traer -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$URL" 2>>"$REG"
 	if ! es_jpg "$ARTE"; then
 		anotar "el museo no dio la obra en gris; pruebo el respaldo"   # PROBAR EN EL KINDLE: que AIC acepte /90/gray.jpg
-		case "$RESPALDO" in https://www.artic.edu/iiif/2/*) curl -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$RESPALDO" 2>>"$REG" ;; esac
+		case "$RESPALDO" in https://www.artic.edu/iiif/2/*) traer -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$RESPALDO" 2>>"$REG" ;; esac
 		es_jpg "$ARTE" || { anotar "no se pudo bajar la obra"; return 1; }
 	fi
 	eips -f -g "$PIE" >/dev/null 2>&1
@@ -330,7 +345,6 @@ vigilar() {
 # instalada, el sha256 de cada archivo y que cada ruta sea de la lista, hace el respaldo e instala es tablero_ota.lua en el
 # LuaJIT de KOReader: el de la versión que YA está instalada, nunca el que recién bajó. Al Hub no va ninguna llave.
 # La versión nueva queda «pendiente» hasta que el complemento confirma que arrancó; si no, vuelve sola a la anterior.
-RAIZ=$(cd "$DIR/../.." && pwd)
 KO_DIR="$RAIZ/koreader"
 PLUG="$KO_DIR/plugins/tablero.koplugin"
 OTA="$CACHE/ota"
@@ -365,7 +379,7 @@ ota_candado() {
 }
 ota_bajar() {   # $1 = archivo del Hub, $2 = destino, $3 = tamaño máximo
 	rm -f "$2"
-	CODIGO=$(curl -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG")
+	CODIGO=$(traer -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG")
 	[ "$CODIGO" = "200" ] && [ -f "$2" ] && [ "$(wc -c < "$2")" -le "$3" ]
 }
 ota_buscar() {
@@ -499,6 +513,23 @@ case "$1" in
 			*) aviso "No se pudo actualizar: ${R#error }" ;;
 		esac ;;
 	ota_salud) echo "salud ok" ;;
+	ca)   # qué paquete de certificados usa (para las pruebas y para ver el problema del Kindle viejo)
+		echo "ca ${CA:-sistema}" ;;
+	instalar)
+		# KUAL › Pantalla Spacio › Instalar el Tablero (Kindle viejo, firmware 5.6.1.1: ahí un .sh en documents no se ve
+		# como libro). Corre el mismo libro «Instalar el Tablero» y dice en la pantalla cómo salió.
+		LIBRO=""
+		for l in "$RAIZ/documents/instalar-el-tablero.sh" "$DIR/instalar-el-tablero.sh"; do [ -f "$l" ] && { LIBRO="$l"; break; }; done
+		if [ -z "$LIBRO" ]; then aviso "Falta documents/instalar-el-tablero.sh: cópialo del paquete."; exit 1; fi
+		aviso "Instalando el Tablero (1 minuto)..."
+		SALIDA=$(sh "$LIBRO" 2>&1)
+		if echo "$SALIDA" | grep -q "^LISTO"; then
+			aviso "Tablero instalado. KOReader se abre solo y muestra un código."
+		else
+			aviso "No se pudo: $(echo "$SALIDA" | grep -m 1 "^NO" | cut -c5-60)"
+			[ -z "$SILENCIO" ] && eips 1 38 "$(echo "$SALIDA" | grep -m 1 -E "^(Copia|Escribe)" | cut -c1-50)" >/dev/null 2>&1
+			exit 1
+		fi ;;
 	usb)   # para las pruebas y para ver qué cable hay: «computadora» o «cargador o nada»
 		if usb_pc; then echo "computadora"; else echo "cargador o nada"; fi ;;
 	usb_vuelta)   # una vuelta del vigilante con $2 = 1 si carga (las pruebas, con lipc de mentira)
@@ -530,7 +561,7 @@ case "$1" in
 		echo 1 > "$AUTO"; aviso "KOReader se abrirá al prender y al cargar." ;;
 	koreader_no)
 		rm -f "$AUTO"; aviso "KOReader ya no se abre solo." ;;
-	*) echo "uso: tablero.sh encender|apagar|probar|estado|actualizar|arranque_si|arranque_no|koreader_si|koreader_no|vigilar" ;;
+	*) echo "uso: tablero.sh encender|apagar|probar|estado|actualizar|instalar|arranque_si|arranque_no|koreader_si|koreader_no|vigilar" ;;
 esac
 FIN_TABLERO_SPACIO
     chmod +x "$EXT/bin/tablero.sh.nuevo"
@@ -545,6 +576,7 @@ FIN_TABLERO_SPACIO
 #   pantalla.sh vigilar   (lo corre «encender» en segundo plano: espera a que el Kindle se duerma y renueva la imagen)
 
 DIR=$(cd "$(dirname "$0")/.." && pwd)
+RAIZ=$(cd "$DIR/../.." && pwd)
 CONF="$DIR/config/pantalla.conf"
 CACHE="$DIR/cache"
 IMG="$CACHE/pantalla.png"
@@ -571,7 +603,18 @@ cargar() {
 	CADA_CARGA=$(numero "$(leer RENOVAR_CARGANDO_MIN)" 1)
 	ESPERA_WIFI=$(numero "$(leer ESPERA_WIFI)" 40)
 	CAMINO=$(leer CAMINO); [ "$CAMINO" = "koreader" ] || CAMINO=kual
-	CA=$(leer CA)
+	elegir_ca
+}
+# Certificados (Kindle viejo, 2-dic-2026): los mismos que tablero.sh (CA= si existe, el de KOReader o config/cacert.pem).
+# Nunca -k ni --insecure. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+elegir_ca() {
+	CA=""
+	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
+		[ -n "$c" ] && [ -s "$c" ] && { CA="$c"; return 0; }
+	done
+}
+traer() {
+	if [ -n "$CA" ]; then curl --cacert "$CA" "$@"; else curl "$@"; fi
 }
 
 anotar() {
@@ -615,8 +658,7 @@ bajar() {
 	rm -f "$TMP" "$CAB"
 	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
 	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
-	[ -n "$CA" ] && set -- "$@" --cacert "$CA"
-	CODIGO=$(curl "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
 	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
 	case "$CODIGO" in
 		200)
@@ -735,6 +777,7 @@ FIN_PANTALLA_SPACIO
 {
 	"items": [
 		{"name": "Pantalla Spacio", "priority": 0, "items": [
+			{"name": "Instalar el Tablero", "priority": 0, "action": "bin/tablero.sh", "params": "instalar", "exitmenu": false},
 			{"name": "Encender", "priority": 1, "action": "bin/pantalla.sh", "params": "encender", "exitmenu": false},
 			{"name": "Probar ahora (10 segundos)", "priority": 2, "action": "bin/pantalla.sh", "params": "probar", "exitmenu": false},
 			{"name": "Modo", "priority": 3, "items": [

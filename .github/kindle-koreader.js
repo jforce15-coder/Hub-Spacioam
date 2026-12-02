@@ -433,8 +433,8 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       try { return cp.execFileSync('sh', [path.join(tmp, 'i.sh')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }); } catch (e) { return String(e.stdout || e.message); }
     };
     const t3 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), o3 = conKpm(t3, null);
-    ok(/Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro\./.test(o3) && !fs.existsSync(path.join(t3, 'extensions')) && !fs.existsSync(path.join(t3, 'koreader')),
-      '5 · instalador único sin KOReader y sin KPM: no instala nada y dice «Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro»');
+    ok(/Copia la carpeta koreader del paquete a la carpeta principal del Kindle y vuelve a abrir este libro\./.test(o3) && !/;kpm/.test(o3) && !fs.existsSync(path.join(t3, 'extensions')) && !fs.existsSync(path.join(t3, 'koreader')),
+      '5 · instalador único sin KOReader y sin KPM (Kindle viejo): no instala nada y dice que copie la carpeta koreader del paquete');
     const t4 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), KO4 = path.join(t4, 'koreader');
     const o4 = conKpm(t4, '#!/bin/sh\necho "$*" >> "' + t4 + '/kpm-llamadas"\n[ "$2" = install ] && [ "$3" = koreader ] && mkdir -p "' + KO4 + '/plugins" && echo "Installed koreader"\nexit 0\n');
     const llamadas = fs.existsSync(path.join(t4, 'kpm-llamadas')) ? leer(path.join(t4, 'kpm-llamadas')).trim().split('\n') : [], plug4 = path.join(KO4, 'plugins', 'tablero.koplugin');
@@ -444,6 +444,13 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     const t5 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), o5 = conKpm(t5, '#!/bin/sh\necho "No network"\nexit 1\n');
     ok(/KPM no pudo instalar KOReader/.test(o5) && /Escribe ;kpm install koreader/.test(o5) && !fs.existsSync(path.join(t5, 'extensions')) && !fs.existsSync(path.join(t5, 'koreader')),
       '5 · instalador único con KPM que no puede (sin wifi): no toca nada y dice el comando para la búsqueda');
+    /* Kindle viejo: KOReader ya copiado como carpeta → nunca llama a KPM (aunque exista) y sigue con todo. */
+    const t6 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-'));
+    fs.mkdirSync(path.join(t6, 'koreader', 'plugins'), { recursive: true });
+    const o6 = conKpm(t6, '#!/bin/sh\necho "$*" >> "' + t6 + '/kpm-llamadas"\nexit 0\n');
+    ok(!fs.existsSync(path.join(t6, 'kpm-llamadas')) && /LISTO/.test(o6) && fs.existsSync(path.join(t6, 'koreader', 'plugins', 'tablero.koplugin', 'main.lua')) && fs.existsSync(path.join(t6, 'extensions', 'pantalla-spacio', 'bin', 'tablero.sh')),
+      '5 · instalador único con KOReader ya copiado como carpeta: no llama a KPM y pone todo');
+    fs.rmSync(t6, { recursive: true, force: true });
     const comentariosFuera = uSh.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
     ok(!/KUAL|MRPI|mrinstaller|\/extensions\/kual/i.test(comentariosFuera) && /no necesita KUAL/.test(u) && /KOReader de tu biblioteca/.test(u),
       '5 · instalador único sin KUAL ni MRPI: no los usa ni los menciona en lo que dice (KOReader se abre solo o desde su libro)');
@@ -467,6 +474,86 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       let enRepo = ''; try { enRepo = cp.execFileSync('git', ['ls-files'], { cwd: RAIZ, encoding: 'utf8' }); } catch (e) { enRepo = ''; }
       ok(!/(^|\/)winterbreak2\/|wb2\.zip/m.test(enRepo) && !fs.existsSync(path.join(RAIZ, 'kindle', 'winterbreak2')), '5 · los archivos de WinterBreak2 (de terceros) no están en el repo');
       fs.rmSync(tp, { recursive: true, force: true }); }
+    /* Kindle viejo (2-dic-2026): KUAL › Pantalla Spacio › Instalar el Tablero corre el mismo libro (tablero.sh instalar). */
+    { const menu = JSON.parse(leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'menu.json'))).items[0].items;
+      const it = menu.find(x => x.name === 'Instalar el Tablero');
+      const ti = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-ins-')), ei = path.join(ti, 'extensions', 'pantalla-spacio');
+      fs.mkdirSync(path.join(ei, 'bin'), { recursive: true }); fs.mkdirSync(path.join(ti, 'documents'));
+      fs.copyFileSync(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'), path.join(ei, 'bin', 'tablero.sh'));
+      const correr = () => { try { return { c: 0, o: cp.execFileSync('sh', [path.join(ei, 'bin', 'tablero.sh'), 'instalar'], { encoding: 'utf8', env: Object.assign({}, process.env, { SILENCIO: '1' }), stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }) }; } catch (e) { return { c: e.status || 1, o: String(e.stdout || '') }; } };
+      const regI = () => { const f = path.join(ei, 'cache', 'registro.txt'); return fs.existsSync(f) ? leer(f) : ''; };
+      const r0 = correr(), reg0 = regI();
+      fs.writeFileSync(path.join(ti, 'documents', 'instalar-el-tablero.sh'), 'echo "== Instalar el Tablero =="\necho "NO: falta KOReader y no toqué nada."\necho "Copia la carpeta koreader del paquete a la carpeta principal del Kindle y vuelve a abrir este libro."\n');
+      const r1 = correr(), reg1 = regI();
+      fs.writeFileSync(path.join(ti, 'documents', 'instalar-el-tablero.sh'), 'echo "== Instalar el Tablero =="\necho "LISTO. Ahora:"\ntouch "' + ti + '/corrio"\n');
+      const r2 = correr(), reg2 = regI();
+      ok(it && it.action === 'bin/tablero.sh' && it.params === 'instalar' && r0.c === 1 && /Falta documents\/instalar-el-tablero\.sh/.test(reg0)
+        && r1.c === 1 && /No se pudo: falta KOReader/.test(reg1) && r2.c === 0 && fs.existsSync(path.join(ti, 'corrio')) && /Tablero instalado\. KOReader se abre solo y muestra un código\./.test(reg2),
+        '5 · Kindle viejo: KUAL › Pantalla Spacio › Instalar el Tablero corre documents/instalar-el-tablero.sh y dice abajo cómo salió (sin el libro, con KOReader faltante y listo)');
+      fs.rmSync(ti, { recursive: true, force: true }); }
+    /* Decisión 008 · Certificados: toda bajada de tablero.sh y pantalla.sh pasa por traer (con --cacert), nunca -k. */
+    { const sinCom = t => t.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
+      const malos = [];
+      for (const f of ['tablero.sh', 'pantalla.sh']) {
+        const t = sinCom(leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', f)));
+        const curls = t.split('\n').filter(l => /(^|[\s;(|&$])curl\s/.test(l));
+        if (curls.length !== 1 || !/^\s*if \[ -n "\$CA" \]; then curl --cacert "\$CA" "\$@"; else curl "\$@"; fi$/.test(curls[0])) malos.push(f + ': curl fuera de traer');
+        if (/(^|\s)(-k|--insecure)(\s|$)/m.test(t)) malos.push(f + ': -k/--insecure');
+        if (!/traer\(\) \{/.test(t) || !/"\$RAIZ\/koreader\/data\/ca-bundle\.crt" "\$DIR\/config\/cacert\.pem"/.test(t)) malos.push(f + ': sin elegir_ca');
+      }
+      ok(!malos.length, '5 · decisión 008: tablero.sh y pantalla.sh bajan todo por traer (con --cacert) y nunca apagan la revisión de certificados' + (malos.length ? ': ' + malos.join('; ') : ''));
+      const tc = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-ca-')), ec = path.join(tc, 'extensions', 'pantalla-spacio');
+      fs.mkdirSync(path.join(ec, 'bin'), { recursive: true }); fs.mkdirSync(path.join(ec, 'config'), { recursive: true });
+      fs.copyFileSync(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'), path.join(ec, 'bin', 'tablero.sh'));
+      const ca = () => { try { return cp.execFileSync('sh', [path.join(ec, 'bin', 'tablero.sh'), 'ca'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000 }).trim(); } catch (e) { return 'FALLA'; } };
+      const raiz = fs.realpathSync(tc), c0 = ca();
+      fs.writeFileSync(path.join(ec, 'config', 'cacert.pem'), 'x'); const c1 = ca();
+      fs.mkdirSync(path.join(tc, 'koreader', 'data'), { recursive: true }); fs.writeFileSync(path.join(tc, 'koreader', 'data', 'ca-bundle.crt'), 'x');
+      fs.writeFileSync(path.join(ec, 'config', 'pantalla.conf'), 'CA=/no/existe.pem\n'); const c2 = ca();
+      fs.writeFileSync(path.join(tc, 'otro.pem'), 'x'); fs.writeFileSync(path.join(ec, 'config', 'pantalla.conf'), 'CA=' + path.join(raiz, 'otro.pem') + '\n'); const c3 = ca();
+      ok(c0 === 'ca sistema' && c1 === 'ca ' + path.join(raiz, 'extensions', 'pantalla-spacio', 'config', 'cacert.pem') && c2 === 'ca ' + path.join(raiz, 'koreader', 'data', 'ca-bundle.crt') && c3 === 'ca ' + path.join(raiz, 'otro.pem'),
+        '5 · decisión 008: el paquete de certificados es el de CA= (si existe), si no el de KOReader, si no config/cacert.pem; sin ninguno, el del sistema (' + [c0, c1, c2, c3].map(x => x.replace(raiz, '…')).join(' · ') + ')');
+      fs.rmSync(tc, { recursive: true, force: true }); }
+    /* Kindle viejo · el paquete (kindle/koreader/armar-paquete-kindle-viejo.js), con fuentes de mentira (file://) */
+    if (hay('curl') && hay('tar') && hay('xz')) {
+      const V = require(path.join(RAIZ, 'kindle', 'koreader', 'armar-paquete-kindle-viejo.js')), P = require(path.join(RAIZ, 'kindle', 'koreader', 'armar-paquete-kindle.js'));
+      const tv = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-viejo-')), src = path.join(tv, 'src'); fs.mkdirSync(src);
+      const shaDe = b => require('crypto').createHash('sha256').update(b).digest('hex');
+      const hotfix = (aparatos) => { const b = Buffer.alloc(4096); b.write('SP01', 0, 'latin1'); b.write('FC04', 192, 'latin1'); b.writeUInt16LE(aparatos.length, 212); aparatos.forEach((d, k) => b.writeUInt16LE(d, 214 + 2 * k)); return b; };
+      const elf = (flags) => { const b = Buffer.alloc(64); b.writeUInt32BE(0x7f454c46, 0); b.writeUInt16LE(40, 18); b.writeUInt32LE(flags, 36); return b; };
+      const azw2 = P.escribirZip([{ nombre: 'META-INF/MANIFEST.MF', datos: Buffer.from('Manifest-Version: 1.0\nSDK-Specification-Version: 2.0\nMain-Class: com.mobileread.ixtab.kindlelauncher.KualKindlet\n') }]);
+      fs.mkdirSync(path.join(src, 'kual')); fs.writeFileSync(path.join(src, 'kual', 'KUAL-KDK-2.0.azw2'), azw2); fs.writeFileSync(path.join(src, 'kual', 'README.txt'), 'kual');
+      cp.execFileSync('tar', ['-cJf', path.join(src, 'kual.tar.xz'), '-C', path.join(src, 'kual'), 'KUAL-KDK-2.0.azw2', 'README.txt']);
+      const mrpi = P.escribirZip([{ nombre: 'VERSION', datos: Buffer.from('1.7') }].concat(['bin/mrinstaller.sh', 'config.xml', 'menu.json', 'data/mrpi-K5.tar.gz'].map(f => ({ nombre: 'extensions/MRInstaller/' + f, datos: Buffer.from(f) }))).concat([{ nombre: 'mrpackages/', datos: null }]));
+      const ko = (flags, extra) => P.escribirZip(['koreader/reader.lua', 'koreader/koreader.sh', 'koreader/data/ca-bundle.crt', 'koreader/plugins/x.koplugin/main.lua', 'extensions/koreader/menu.json', 'extensions/koreader/config.xml'].map(f => ({ nombre: f, datos: Buffer.from(f) }))
+        .concat([{ nombre: 'koreader/luajit', datos: elf(flags), ejecutable: true }]).concat(extra || []));
+      const pem = Buffer.from('## Bundle\n' + '-----BEGIN CERTIFICATE-----\nAA\n-----END CERTIFICATE-----\n'.repeat(120));
+      const fuente = (id, archivo, buf, conSuma) => { fs.writeFileSync(path.join(src, archivo), buf); const f = { id, archivo, url: 'file://' + path.join(src, archivo), min: 10, max: 10 * 1024 * 1024 };
+        if (conSuma) { fs.writeFileSync(path.join(src, archivo + '.sha256'), shaDe(buf) + '  ' + archivo + '\n'); f.suma = f.url + '.sha256'; } else f.sha256 = shaDe(buf); return f; };
+      const base = () => [fuente('hotfix', 'Update_hotfix_universal.bin', hotfix(V.PW1.concat([0x5a]))), fuente('kual', 'kual.tar.xz', fs.readFileSync(path.join(src, 'kual.tar.xz'))),
+        fuente('mrpi', 'mrpi.zip', mrpi), fuente('koreader', 'ko.zip', ko(0x5000200)), fuente('cacert', 'cacert.pem', pem, true)];
+      let r = null, err = ''; try { r = V.armar({ salida: path.join(tv, 'sal'), descargas: path.join(tv, 'd'), fuentes: base() }); } catch (e) { err = e.message; }
+      const lista = r ? r.archivos.slice().sort() : [], lee = r ? leer(path.join(r.raiz, 'LEEME-PRIMERO.txt')) : '';
+      const pasos = ['1. Copia el hotfix y actualiza', '2. Abre «Run Hotfix»', '3. Copia el resto', '4. Abre KUAL > Pantalla Spacio > Instalar el Tablero', '5. Aprueba el código como «De familia»'].map(x => lee.indexOf(x));
+      const enZip = r ? P.leerZip(fs.readFileSync(r.zip), { archivos: 5000, total: 300 * 1024 * 1024 }).map(x => x.nombre).sort() : [];
+      const conf = r ? leer(path.join(r.raiz, '3-copiar', 'extensions', 'pantalla-spacio', 'config', 'pantalla.conf')) : '';
+      const esperados = ['LEEME-PRIMERO.txt', '1-hotfix/Update_hotfix_universal.bin', '3-copiar/documents/KUAL-KDK-2.0.azw2', '3-copiar/documents/instalar-el-tablero.sh', '3-copiar/extensions/MRInstaller/bin/mrinstaller.sh',
+        '3-copiar/extensions/koreader/menu.json', '3-copiar/extensions/pantalla-spacio/bin/tablero.sh', '3-copiar/extensions/pantalla-spacio/menu.json', '3-copiar/extensions/pantalla-spacio/config.xml',
+        '3-copiar/extensions/pantalla-spacio/config/pantalla.conf', '3-copiar/extensions/pantalla-spacio/config/cacert.pem', '3-copiar/koreader/luajit', '3-copiar/koreader/data/ca-bundle.crt', '3-copiar/mrpackages/'];
+      ok(r && esperados.every(n => lista.includes(n)) && !lista.some(n => n.split('/').some(x => x.startsWith('.'))) && !lista.some(n => /VERSION$|README\.txt$|\.gitignore|\.ejemplo$/.test(n))
+        && JSON.stringify(enZip) === JSON.stringify(lista) && leer(path.join(r.raiz, '3-copiar', 'documents', 'instalar-el-tablero.sh')) === u && fs.statSync(path.join(r.raiz, '3-copiar', 'mrpackages')).isDirectory()
+        && /^LLAVE=$/m.test(conf) && /^PUENTE=https:/m.test(conf) && pasos.every((x, i) => x >= 0 && (!i || x > pasos[i - 1])) && /5\.6\.1\.1/.test(lee) && /\*\*\*\* JAILBREAK \*\*\*\*/.test(lee) && /Reemplazar/.test(lee) && /Ajustes > Kindle/.test(lee)
+        && !/kdl_|@|\+\d{6,}/.test(lee),
+        '5 · paquete del Kindle viejo: LEEME (5 pasos en orden), 1-hotfix/ y 3-copiar/ (KUAL-KDK-2.0 e instalador en documents, MRPI, KOReader, la extensión con pantalla.conf sin llave y cacert.pem, mrpackages/), el .zip igual y nada con punto' + (err ? ': ' + err : ''));
+      const falla = (cambiar, que) => { const f = base(); cambiar(f); try { V.armar({ salida: path.join(tv, 'mal'), descargas: path.join(tv, 'd-' + que), fuentes: f }); return false; } catch (e) { return new RegExp(que).test(e.message); } };
+      ok(falla(f => { f[0].sha256 = '0'.repeat(64); }, 'suma no coincide') && falla(f => { f[0] = fuente('hotfix', 'h2.bin', hotfix([0x5a])); }, 'Paperwhite 1')
+        && falla(f => { f[3] = fuente('koreader', 'ko-hf.zip', ko(0x5000400)); }, 'flotante duro') && falla(f => { f[3] = fuente('koreader', 'ko-punto.zip', ko(0x5000200, [{ nombre: 'koreader/.oculto', datos: Buffer.from('x') }])); }, 'empieza con punto')
+        && falla(f => { fs.writeFileSync(path.join(src, 'cacert.pem.sha256'), '0'.repeat(64) + '  cacert.pem\n'); }, 'suma no coincide'),
+        '5 · paquete del Kindle viejo: se niega con una suma distinta, un hotfix sin los Paperwhite 1, el KOReader de software flotante duro, algo con punto o un cacert.pem que no es el publicado');
+      fs.rmSync(tv, { recursive: true, force: true });
+      let enRepo2 = ''; try { enRepo2 = cp.execFileSync('git', ['ls-files'], { cwd: RAIZ, encoding: 'utf8' }); } catch (e) { enRepo2 = ''; }
+      ok(!/\.azw2$|Update_hotfix|mrinstaller.*\.(zip|tar)|koreader-kindle.*\.zip|cacert\.pem$/m.test(enRepo2), '5 · lo de terceros del Kindle viejo (hotfix, KUAL, MRPI, KOReader, cacert.pem) no está en el repo');
+    } else aviso('Sin curl, tar o xz: no se probó el paquete del Kindle viejo.');
     /* tablero.sh arranca sin llave solo si KOReader se abre solo (ahí el tablero empareja este Kindle). */
     const tsh2 = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'));
     ok(/if ! llave_ok && ! auto_koreader; then aviso "Falta la llave/.test(tsh2), '5 · tablero.sh: «encender» sin llave solo con KOReader al prender y al cargar (el tablero pide el código)'); }

@@ -2,8 +2,11 @@
    instalación»). Un «libro» para documents (un .sh con «# Name:» se abre como libro desde la biblioteca del Kindle: los
    scriptlets de los jailbreaks de hoy) que, en un Kindle ya liberado con WinterBreak2, instala todo de una vez:
      · KOReader, si falta: lo pide a KPM (el gestor de paquetes que deja el jailbreak, /var/local/kmc/bin/kpm: «kpm -y update»
-       y «kpm -y install koreader», con wifi). Si no hay KPM o no se pudo, no toca nada y dice «Escribe ;kpm install koreader
-       en la búsqueda y vuelve a abrir este libro»;
+       y «kpm -y install koreader», con wifi). Si KPM no pudo, no toca nada y dice «Escribe ;kpm install koreader en la
+       búsqueda y vuelve a abrir este libro». Sin KPM (el Kindle viejo, firmware 5.6.1.1 con el jailbreak clásico y KUAL,
+       2-dic-2026) no lo intenta: KOReader llega copiado como carpeta desde el paquete (armar-paquete-kindle-viejo.js); si
+       falta, dice que copie la carpeta koreader. Ahí este mismo libro lo corre KUAL › Pantalla Spacio › Instalar el Tablero
+       (tablero.sh instalar), porque en ese firmware un .sh en documents no se ve como libro;
      · el complemento tablero.koplugin en /mnt/us/koreader/plugins (cada archivo tal cual; cambia la carpeta de un golpe);
      · la carpeta del tablero /mnt/us/extensions/pantalla-spacio entera (bin/tablero.sh, bin/pantalla.sh y, por si algún día
        hay KUAL, config.xml y menu.json). NO necesita KUAL ni MRPI (#1170, 2-dic-2026: con WinterBreak2 KUAL ya no funciona):
@@ -40,6 +43,7 @@ function armar() {
     '# Author: Spacio AM',
     '# Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el',
     '# complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.',
+    '# En un Kindle viejo (5.6.1.1, sin KPM) lo corre KUAL > Pantalla Spacio > Instalar el Tablero, con KOReader ya copiado como carpeta.',
     '# Lo arma kindle/koreader/armar-instalador-unico.js: no lo edites a mano.',
     'OUT=/mnt/us/instalar-el-tablero.txt',
     'KO=/mnt/us/koreader',
@@ -58,8 +62,14 @@ function armar() {
     '  fi',
     '  if [ ! -d "$KO/plugins" ]; then',
     '    echo "NO: falta KOReader y no toqué nada."',
-    '    echo "Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro."',
+    '    if [ -x "$KPM" ]; then',
+    '      echo "Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro."',
+    '    else',
+    '      # Kindle viejo (sin KPM): KOReader se copia como carpeta desde el paquete.',
+    '      echo "Copia la carpeta koreader del paquete a la carpeta principal del Kindle y vuelve a abrir este libro."',
+    '    fi',
     '  else',
+    '    [ -f "$KO/reader.lua" ] && [ -f "$KO/koreader.sh" ] || echo "OJO: la carpeta koreader parece incompleta: si KOReader no abre, cópiala otra vez entera."',
     '    # 1. El complemento del tablero en KOReader',
     '    rm -rf "$NUEVO"',
     '    mkdir -p "$NUEVO"',

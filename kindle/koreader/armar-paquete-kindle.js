@@ -24,44 +24,49 @@ const CRC = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++
 function crc32(b) { let c = -1; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
 /* Un nombre de adentro del zip que se puede escribir: relativo, sin «..», sin «\», sin caracteres de control. */
 function nombreSeguro(n) { return !!n && !/^[\/\\]|\\|(^|\/)\.\.(\/|$)|[\x00-\x1f]|^[A-Za-z]:/.test(n); }
-/* Lee un zip → [{ nombre, datos (Buffer; null si es carpeta) }] o lanza si algo no está bien. */
-function leerZip(buf) {
+/* Lee un zip → [{ nombre, datos (Buffer; null si es carpeta), ejecutable }] o lanza si algo no está bien.
+   lim (opcional): { archivos, total } en lugar de los de WinterBreak2 (el paquete del Kindle viejo trae KOReader entero). */
+function leerZip(buf, lim) {
+  const MAX_N = (lim && lim.archivos) || WB2_ARCHIVOS, MAX_T = (lim && lim.total) || WB2_MAX;
   let e = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (buf.readUInt32LE(i) === 0x06054b50) { e = i; break; }
   if (e < 0) throw new Error('no es un zip');
   const n = buf.readUInt16LE(e + 10), cd = buf.readUInt32LE(e + 16), out = [];
-  if (n > WB2_ARCHIVOS) throw new Error('trae demasiados archivos (' + n + ')');
+  if (n > MAX_N) throw new Error('trae demasiados archivos (' + n + ')');
   let p = cd, total = 0;
   for (let k = 0; k < n; k++) {
     if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('directorio del zip roto');
     const metodo = buf.readUInt16LE(p + 10), crc = buf.readUInt32LE(p + 16), comp = buf.readUInt32LE(p + 20), tam = buf.readUInt32LE(p + 24);
     const ln = buf.readUInt16LE(p + 28), lx = buf.readUInt16LE(p + 30), lc = buf.readUInt16LE(p + 32), loc = buf.readUInt32LE(p + 42);
+    const ejecutable = !!((buf.readUInt32LE(p + 38) >>> 16) & 0o111);
     const nombre = buf.slice(p + 46, p + 46 + ln).toString('utf8');
     p += 46 + ln + lx + lc;
     if (!nombreSeguro(nombre)) throw new Error('nombre peligroso en el zip: ' + JSON.stringify(nombre));
-    total += tam; if (total > WB2_MAX) throw new Error('el zip pesa demasiado');
+    total += tam; if (total > MAX_T) throw new Error('el zip pesa demasiado');
     if (nombre.endsWith('/')) { out.push({ nombre, datos: null }); continue; }
     if (buf.readUInt32LE(loc) !== 0x04034b50) throw new Error('archivo del zip roto: ' + nombre);
     const ini = loc + 30 + buf.readUInt16LE(loc + 26) + buf.readUInt16LE(loc + 28), crudo = buf.slice(ini, ini + comp);
-    const datos = metodo === 0 ? Buffer.from(crudo) : metodo === 8 ? zlib.inflateRawSync(crudo, { maxOutputLength: WB2_MAX }) : null;
+    const datos = metodo === 0 ? Buffer.from(crudo) : metodo === 8 ? zlib.inflateRawSync(crudo, { maxOutputLength: MAX_T }) : null;
     if (!datos) throw new Error('método de compresión ' + metodo + ' no soportado: ' + nombre);
     if (datos.length !== tam || crc32(datos) !== crc) throw new Error('el contenido no coincide (CRC): ' + nombre);
-    out.push({ nombre, datos });
+    out.push({ nombre, datos, ejecutable });
   }
   return out;
 }
-/* Escribe un zip con [{ nombre, datos, ejecutable }] (deflate; carpetas implícitas). */
+/* Escribe un zip con [{ nombre, datos, ejecutable }] (deflate; carpetas implícitas). Un nombre que termina en «/» y sin
+   datos es una carpeta vacía (mrpackages/ del Kindle viejo). */
 function escribirZip(lista) {
   const locales = [], central = []; let off = 0;
   const fecha = (() => { const d = new Date(2026, 11, 2); return { t: 0, d: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() }; })();
   for (const a of lista) {
-    const nombre = Buffer.from(a.nombre, 'utf8'), comp = zlib.deflateRawSync(a.datos, { level: 9 }), crc = crc32(a.datos);
-    const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x0800, 6); h.writeUInt16LE(8, 8); h.writeUInt16LE(fecha.t, 10); h.writeUInt16LE(fecha.d, 12);
-    h.writeUInt32LE(crc, 14); h.writeUInt32LE(comp.length, 18); h.writeUInt32LE(a.datos.length, 22); h.writeUInt16LE(nombre.length, 26); h.writeUInt16LE(0, 28);
+    const datos = a.datos || Buffer.alloc(0), carpeta = a.nombre.endsWith('/');
+    const nombre = Buffer.from(a.nombre, 'utf8'), comp = carpeta ? datos : zlib.deflateRawSync(datos, { level: 9 }), crc = crc32(datos);
+    const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x0800, 6); h.writeUInt16LE(carpeta ? 0 : 8, 8); h.writeUInt16LE(fecha.t, 10); h.writeUInt16LE(fecha.d, 12);
+    h.writeUInt32LE(crc, 14); h.writeUInt32LE(comp.length, 18); h.writeUInt32LE(datos.length, 22); h.writeUInt16LE(nombre.length, 26); h.writeUInt16LE(0, 28);
     locales.push(h, nombre, comp);
-    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(0x0314, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(8, 10); c.writeUInt16LE(fecha.t, 12); c.writeUInt16LE(fecha.d, 14);
-    c.writeUInt32LE(crc, 16); c.writeUInt32LE(comp.length, 20); c.writeUInt32LE(a.datos.length, 24); c.writeUInt16LE(nombre.length, 28);
-    c.writeUInt32LE(((a.ejecutable ? 0o100755 : 0o100644) << 16) >>> 0, 38); c.writeUInt32LE(off, 42);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(0x0314, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(carpeta ? 0 : 8, 10); c.writeUInt16LE(fecha.t, 12); c.writeUInt16LE(fecha.d, 14);
+    c.writeUInt32LE(crc, 16); c.writeUInt32LE(comp.length, 20); c.writeUInt32LE(datos.length, 24); c.writeUInt16LE(nombre.length, 28);
+    c.writeUInt32LE((((carpeta ? 0o40755 : a.ejecutable ? 0o100755 : 0o100644) << 16) | (carpeta ? 0x10 : 0)) >>> 0, 38); c.writeUInt32LE(off, 42);
     central.push(c, nombre);
     off += 30 + nombre.length + comp.length;
   }
@@ -159,7 +164,7 @@ function armar(o) {
   fs.writeFileSync(zip, escribirZip(archivos));
   return { raiz, zip, wb2: !!wb2, origen, archivos: archivos.map(a => a.nombre) };
 }
-module.exports = { armar, leerZip, escribirZip, wb2De, readme, WB2_URL, CARPETA, ZIP };
+module.exports = { armar, leerZip, escribirZip, nombreSeguro, wb2De, readme, WB2_URL, CARPETA, ZIP };
 if (require.main === module) {
   const a = process.argv, val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   try {

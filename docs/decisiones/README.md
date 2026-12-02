@@ -49,3 +49,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 005 | [La Lectura no se manda a Amazon por correo](005-lectura-sin-correo-amazon.md) | vigente |
 | 006 | [hub.spacioam.com se sirve desde Cloudflare KV](006-hub-desde-kv.md) | vigente |
 | 007 | [Socios sin +1 reciben la plantilla vieja hasta que Meta apruebe la nueva](007-socios-plantilla-vieja.md) | vigente |
+| 008 | [El Kindle baja por https con su propio paquete de certificados, nunca sin revisarlos](008-kindle-certificados-propios.md) | vigente |

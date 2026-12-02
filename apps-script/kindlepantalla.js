@@ -162,7 +162,8 @@ function kpMenuVista_(d, dib, w, h, hz, bat, carga, nav, base) {
   var navCasa = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/.test(nav) ? nav : '', pf = kpfPerfil_(d);   // lo que ve y hace esta llave (kindleperfil.js)
   var lzm = kpDibujar_(dib, w, h, Date.now(), { bateria: bat, cargando: carga, horizontal: hz, perfil: pf, casa: hz && dib === 'casa' && pf.puede('casa') ? { huella: d.huella, nav: navCasa } : null,
     lectura: dib === 'lectura' ? { nav: lecturaNavOk_(nav) ? nav : '', perfil: pf } : null,   // la Lectura de ESE perfil (#1170 T5)
-    configurar: dib === 'configurar' ? kbVista_(d) : null });   // el QR de la configuración en el celular (#1170 T4, kindlebienvenida.js)
+    configurar: dib === 'configurar' ? kbVista_(d) : null,   // el QR de la configuración en el celular (#1170 T4, kindlebienvenida.js)
+    mi_tablero: dib === 'spacio' && !pf.ve('spacio') ? kmtVista_(d) : null });   // Mi tablero de ese Kindle de familia: sus bloques o el QR de la asesoría (#1170 T6, kindlemitablero.js)
   base.png = kpBase64_(kpPng_(lzm)); base.actualizado = kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())); base.ancho = w; base.alto = h; base.horizontal = hz;
   if (hz) {
     base.zonas = [ktZonasMenu_(w, h), kmZonas_(lzm)].filter(Boolean).join(';');
@@ -260,6 +261,7 @@ function kpDibujar_(modo, w, h, ahora, extra) {
     if (modo === 'musica') datos.musica = kmMusica_();
     if (modo === 'lectura') datos.lectura = kmLectura_(extra.lectura);
     if (modo === 'configurar') datos.configurar = extra.configurar || null;
+    if (modo === 'spacio' && !datos.ve_spacio) datos.mi_tablero = extra.mi_tablero || null;   // Mi tablero de ESA llave (#1170 T6, kmtVista_)
     if (modo === 'familia') datos.ritmo = kpRitmo_(ahora);
     if (modo === 'ciudades') { datos.climaGC = kpClima_(KP_ZONAS_.gc); datos.climaMAD = kpClima_(KP_ZONAS_.mad); }
     var lzm = gira(kmDibujar_(modo, W, H, datos));

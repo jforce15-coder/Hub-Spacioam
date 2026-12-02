@@ -604,7 +604,7 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
     antes); un perfil guardado raro = familia, nunca principal. `kxDeJuan_` ya no existe y ningún otro archivo mira
     `d.perfil` ni `d.por` (lo revisa la sección 11 de `.github/kindle-pantalla.js`).
   - Desde el servidor, sin tocar el Kindle: la zona «spacio» del menú es la misma; cambian su etiqueta (`ktMenu_` dibuja
-    siempre el menú del perfil y se niega a dibujar sin él) y su pantalla (`kmMiTablero_dibujo_`). Los datos de Spacio
+    siempre el menú del perfil y se niega a dibujar sin él) y su pantalla (`kmtDibujo_`, `apps-script/kindlemitablero.js`, T6). Los datos de Spacio
     (`kmSpacio_`, `kpSpacioHoy_`) ni se leen si el perfil no los ve, y la caché de imágenes de la pantalla de bloqueo
     separa por tipo de perfil.
   - Sin «Hoy en Spacio», Casa baja hasta abajo en el Inicio y «Tu semana» va a lo ancho en el Mosaico horizontal.
@@ -697,3 +697,57 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
 - Niebla (de Juan): ¿un Kindle de familia sin elegir debería traer temas de fábrica? (hoy, ninguno); ¿«Mis fuentes» como
   un solo tema o una fuente dentro de un tema del catálogo? (hoy, un tema); el Kindle de familia que cambia sus temas a
   media semana los ve el sábado siguiente.
+
+## Mi tablero (Juan, 2-dic-2026, #1170 T6)
+- Tinta: «Nosotros hacemos hosting del tablero. Ella solo actualiza las partes relevantes. Si quiere crear un tablero hay
+  que guiarla como una asesoría y preguntarle en forma de coaching… Luego que le ponga a su Claude un custom prompt para
+  que su Claude guarde datos en una Google Sheet… Mientras esa sección esté vacía poner un código QR con un link que la
+  lleve a hacer este proceso».
+- Historias de usuario:
+  1. Como dueña de un Kindle de familia, con Mi tablero vacío veo «Arma tu tablero con Alma», 3 pasos y un QR; lo escaneo
+     y el celular abre directo la asesoría.
+  2. Como dueña, Alma me pregunta una cosa a la vez qué quiero ver cada día y cómo se mide; al final me propone de 3 a 6
+     bloques y veo cómo se verían en mi Kindle; confirmo o le pido cambios.
+  3. Como dueña, escribo mi correo de Google y recibo el enlace a mi hoja y un texto con «Copiar» para las instrucciones de
+     mi Claude, con 3 pasos (conectar Google Drive, pegar, probar).
+  4. Como dueña, lo que mi Claude anota en la pestaña «Datos» aparece en Mi tablero en unos 10 minutos; antes de la primera
+     anotación veo mis bloques vacíos y «Tu Claude todavía no anotó nada».
+  5. Como administrador principal, el Kindle de familia nunca ve nada de Spacio y una sesión de la página no toca el
+     tablero de otro Kindle.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - Una sola función da los datos: `kmtDatos_(pf)` (`apps-script/kindlemitablero.js`). El id del tablero sale del perfil
+    (`kpfPerfil_(d).tablero` = id de la pantalla de familia); lo guardado va en `KINDLE_MI_TABLERO_<id>` = { hoja, correo,
+    bloques, creado, cambiado } (propiedades del script). El Kindle dibuja con los bloques guardados en el Hub, no con la
+    pestaña «Bloques» (protegida, para que su Claude la lea): el Hub solo abre la hoja cuyo id guardó y solo lee «Datos».
+  - Tipos cerrados: número (último valor y su unidad), progreso (último valor contra su meta, con barra y %), racha (días
+    seguidos con «sí» hasta hoy o hasta ayer si hoy no hay, y los últimos 7 días), lista (los últimos 3) y texto (el
+    último). Títulos de hasta 22 letras (caben enteros en la tarjeta), ids sin acentos derivados del título.
+  - Lectura de la hoja: las últimas 400 filas, caché de 10 min por Kindle; si Google falla, lo último bueno (6 h) con «No
+    pude leer tu hoja ahora: muestro lo último» y se reintenta a los 2 min. Fechas de Sheets (en la zona de la hoja) o en
+    texto (AAAA-MM-DD o D/M/AAAA); se ignoran filas sin fecha, de días futuros o de bloques que no son suyos.
+  - Kindle: la vista «spacio» de un perfil de familia (`kpMenuVista_` → `kmtVista_` → `kmtDibujo_`), horizontal (de pie
+    la gira `kpDibujar_` como las demás pantallas del menú). Sin toques propios: se actualiza tocando «Mi tablero» en el
+    menú. Vacío: el QR (`kbQr_`, el mismo de «configurar») con el boleto de la Configuración en el celular y `&p=tablero`;
+    una llave que no aprobó el principal de hoy no recibe QR.
+  - Asesoría: acciones `tablero`, `asesoria` y `tablero_crear` de `kindleBienvenidaApi_` con la sesión de la página. El
+    saludo es fijo (sin modelo). Cada respuesta va a `claude_` (modelo barato: `KINDLE_TABLERO_MODELO` o el escalón 0 de
+    Creator) con el prompt en JSON (`KMT_PROMPT_`) y la conversación; la respuesta se valida (`kmtRespuesta_`): JSON
+    inválido → «me perdí, ¿me lo repites?»; menos de 3 bloques válidos → sin propuesta. La conversación vive en la caché
+    de la sesión (2 h). Topes: 8 mensajes suyos (el 8.º ya pide proponer; después solo «Propón mi tablero»), 14 llamadas
+    por sesión, 150 por día en todo el Hub; 4 armados por sesión y 5 hojas nuevas por día. La página no manda bloques:
+    confirmar usa la propuesta guardada en la sesión.
+  - La hoja: «Mi tablero · <nombre>» de la cuenta del Hub con «Datos» (fecha, bloque, valor, nota) y «Bloques» (id,
+    título, tipo, unidad, meta, orden, cómo se mide; protegida). Se comparte con edición al correo que ella escribe
+    (validado; se guarda en propiedades; la página y el Kindle nunca lo muestran entero). Rehacer usa la misma hoja, no
+    borra «Datos» y, si cambia el correo, comparte con el nuevo y quita el anterior.
+  - Prompt para su Claude (`kmtPromptClaude_`): el enlace de su hoja, cada bloque como «[id] Título · tipo: cómo se mide.
+    Valor: …», y las reglas (solo agregar filas en «Datos», nunca tocar «Bloques», preguntar si duda, decir qué anotó, sin
+    datos de otras personas, avisar si no puede abrir la hoja). Nada de Spacio ni del principal.
+- Hecho: `apps-script/kindlemitablero.js` (nuevo), `kindlebienvenida.js` (acciones y `kbQr_`), `kindleperfil.js`
+  (`tablero`), `kindlepantalla.js`, `kindlemenu.js`, `Código.js` (registro de IA), `alma/kindle-bienvenida.html` (paso 4).
+  Pruebas: sección 14 de `.github/kindle-pantalla.js` (con Sheets y modelo de mentira).
+- Niebla (de Juan): el diseño de las tarjetas en el Kindle y de la vista previa (uno solo, en el lenguaje del tablero; sin
+  A/B/C todavía); el icono de «Mi tablero» sigue siendo el del edificio; si el conector de Google Drive de su Claude
+  puede escribir filas en una hoja (si solo lee, hará falta otro camino: p. ej. un conector de Sheets o un formulario);
+  el día de «hoy» de la racha usa la zona del Hub (no la de ella); los textos de lista y texto se ven tal cual los escribe
+  su Claude (limpios de enlaces, correos y teléfonos).

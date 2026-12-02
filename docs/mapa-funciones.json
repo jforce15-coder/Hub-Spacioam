@@ -387,10 +387,17 @@
     },
     {
       "id": "kindle-configuracion-celular", "funcion": "Configuración en el celular (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html)",
-      "para_juan": "El Kindle de familia muestra un código QR (al aprobarlo y en Ajustes → «Configurar desde el celular»): con el celular, quien lo usa elige sus temas y sus fuentes de Lectura, ve «Tus libros» y «Mi tablero» (muy pronto) y termina en «Listo». Mi Lectura no cambia.",
+      "para_juan": "El Kindle de familia muestra un código QR (al aprobarlo y en Ajustes → «Configurar desde el celular»): con el celular, quien lo usa elige sus temas y sus fuentes de Lectura, ve «Tus libros», arma «Mi tablero» con la asesoría de Alma y termina en «Listo». Mi Lectura no cambia.",
       "como_verificar": ["En el Kindle de familia toca Ajustes → «Configurar desde el celular»: sale el QR.", "Escanéalo con la cámara del celular: se abre «Hola, <nombre>» sin pedir entrar al Hub.", "En «Lectura» marca dos temas y toca «Guardar y seguir»: en el Kindle, Lectura → «Mis temas ›» los muestra marcados; los tuyos siguen igual.", "Vuelve a escanear el mismo código: dice que ya se usó o venció."],
       "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
       "revisiones": [".github/kindle-pantalla.js", ".github/lectura.js", ".github/kindle-koreader.js"]
+    },
+    {
+      "id": "kindle-mi-tablero", "funcion": "Mi tablero (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html y el Kindle)",
+      "para_juan": "En el Kindle de familia, «Mi tablero» vacío muestra un QR: en el celular Alma hace unas preguntas, propone de 3 a 6 bloques, quien lo usa confirma, escribe su correo de Google y copia el texto para su Claude. Lo que su Claude anota en la hoja aparece en el Kindle en unos 10 minutos.",
+      "como_verificar": ["En el Kindle de familia toca «Mi tablero»: sale «Arma tu tablero con Alma» y el QR.", "Escanéalo: se abre directo la asesoría con «Hola, <nombre>»; contesta 3 o 4 preguntas y toca «Propón mi tablero».", "Toca «Así me gusta», escribe el correo y «Crear mi tablero»: sale el texto para Claude con «Copiar» y «Abrir mi hoja».", "En la hoja, pestaña «Datos», agrega una fila (fecha de hoy, el id de un bloque, un valor): en unos 10 minutos el Kindle la muestra."],
+      "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
+      "revisiones": [".github/kindle-pantalla.js"]
     },
     {
       "id": "kindle-ajustes", "funcion": "Ajustes → Kindle", "app": "Alma",

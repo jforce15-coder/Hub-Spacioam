@@ -13,7 +13,8 @@
      Kindle de familia aprobado por el principal de hoy). Revocarla en Ajustes → Kindle corta la página enseguida.
    · Lo que la página ve y hace (lista cerrada, kbDatos_): el nombre corto del Kindle, el catálogo de temas de SU perfil
      con sus marcados y sus fuentes propias; guarda sus marcados (lecturaFavoritosPoner_ con su pid) y agrega o quita sus
-     fuentes (lecturaPerfilFuente_: se prueban antes). Nunca nada del negocio, ni la Lectura del principal, ni otros Kindle.
+     fuentes (lecturaPerfilFuente_: se prueban antes); y Mi tablero de ESE Kindle (#1170 T6, kindlemitablero.js: la
+     asesoría con Alma, la hoja y el texto para su Claude). Nunca nada del negocio, ni la Lectura del principal, ni otros Kindle.
    · Topes: KB_POR_MIN_ pedidos por minuto por sesión, KB_PRUEBAS_HORA_ fuentes probadas por hora por sesión y
      KB_ABRIR_MIN_ boletos abiertos por minuto en todo el Hub.
    Nombres con kb. Check: .github/kindle-pantalla.js, sección 13. */
@@ -69,9 +70,14 @@ function kbDibujo_(w, h, d) {
   p.partir('El código sirve una vez y vence en ' + v.minutos + ' minutos. Si venció, vuelve a abrir esta pantalla.', 'lorai', 18, 400).slice(0, 3)
     .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
   if (v.nombre) p.t(X, 690, 'Este Kindle: ' + v.nombre, 'medio', 16, 102, 'ls');
-  /* El QR: en píxeles enteros (cada módulo, un cuadrado de m × m) con 4 módulos de margen blanco. */
-  var mz = v.matriz, n = mz.length, lado = p.S(360), m = Math.max(2, Math.floor(lado / (n + 8))), tot = m * (n + 8);
-  var x0 = Math.round(p.X(830) - tot / 2), y0 = Math.round(p.Y(372) - tot / 2);
+  kbQr_(L, v.matriz, 830, 372, 360);
+  return L.lz;
+}
+/* El QR grande a la derecha (también el de Mi tablero vacío, kindlemitablero.js): en píxeles enteros (cada módulo, un
+   cuadrado de m × m) con 4 módulos de margen blanco, centrado en (cx, cy) de diseño y de hasta «lado» de ancho. */
+function kbQr_(L, mz, cx, cy, lado) {
+  var p = L.p, n = mz.length, m = Math.max(2, Math.floor(p.S(lado) / (n + 8))), tot = m * (n + 8);
+  var x0 = Math.round(p.X(cx) - tot / 2), y0 = Math.round(p.Y(cy) - tot / 2);
   kpCaja_(L.lz, x0 - 2, y0 - 2, x0 + tot + 2, y0 + tot + 2, 0, 17);
   kpCaja_(L.lz, x0, y0, x0 + tot, y0 + tot, 0, 255);
   for (var y = 0; y < n; y++) {
@@ -82,8 +88,7 @@ function kbDibujo_(w, h, d) {
       x = x1;
     }
   }
-  p.t(830, 372 + tot / p.U / 2 + 40, 'Escanéalo con la cámara', 'medio', 16, 68, 'ms');
-  return L.lz;
+  p.t(cx, cy + tot / p.U / 2 + 40, 'Escanéalo con la cámara', 'medio', 16, 68, 'ms');
 }
 
 /* ── 2. La página del celular (doPost con kindleBienvenida, sin sesión del Hub: el boleto basta) ── */
@@ -129,7 +134,7 @@ function kbSesion_(ses) {
   var s = kbPantalla_(e.h); if (!s.ok) return s;
   return { ok: true, pf: s.pf, h: h };
 }
-/* doPost { kindleBienvenida: 1, accion: abrir | ver | temas | fuente, boleto | sesion, … } → JSON. */
+/* doPost { kindleBienvenida: 1, accion: abrir | ver | temas | fuente | tablero | asesoria | tablero_crear, boleto | sesion, … } → JSON. */
 function kindleBienvenidaApi_(b) {
   b = b || {};
   var acc = String(b.accion || '');
@@ -138,6 +143,10 @@ function kindleBienvenidaApi_(b) {
   if (!s.ok) return s;
   var pid = lecturaPid_(s.pf);
   if (acc === 'ver') return kbDatos_(s.pf);
+  /* Mi tablero (#1170 T6, kindlemitablero.js): lo de SU Kindle (kpfPerfil_ de la sesión), nunca de otro. */
+  if (acc === 'tablero') return kmtVer_(s.pf, s.h);
+  if (acc === 'asesoria') return kmtAsesoria_(s.pf, s.h, b);
+  if (acc === 'tablero_crear') return kmtCrear_(s.pf, s.h, b);
   if (acc === 'temas') {
     var r = lecturaFavoritosPoner_(Array.isArray(b.temas) ? b.temas.slice(0, 40).map(String) : [], null, pid);
     return r.ok ? Object.assign(kbDatos_(s.pf), { guardado: r.favoritos.length }) : { ok: false, error: r.error };

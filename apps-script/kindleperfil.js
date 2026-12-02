@@ -30,6 +30,7 @@ function kpfNombre_(t) { return String(t == null ? '' : t).replace(/[<>"'`\\]/g,
 
 /* El perfil de una llave (d = la llave guardada en KINDLE_PANTALLAS; null = el administrador principal en Ajustes):
    { tipo, nombre, clave (para cachés), lectura (el pid de su Lectura: «principal» o el id de la pantalla de familia),
+   tablero (el id de su Mi tablero, #1170 T6: el id de la pantalla de familia; '' para el principal),
    menu (KT_MENU_ con sus etiquetas), ve(x), permite(x) (por el perfil), puede(x) (el perfil lo permite Y la llave es del
    principal de hoy) }. Un perfil guardado raro cuenta como familia. */
 function kpfPerfil_(d) {
@@ -37,6 +38,7 @@ function kpfPerfil_(d) {
   var reglas = KPF_REGLAS_[tipo], vigente = null;
   return {
     tipo: tipo, nombre: tipo === 'principal' ? '' : kpfNombre_(p && p.nombre), clave: tipo, lectura: tipo === 'principal' ? 'principal' : String((d && d.id) || ''),
+    tablero: tipo === 'familia' ? String((d && d.id) || '') : '',   // el id de Mi tablero (#1170 T6, kindlemitablero.js): solo familia
     menu: KT_MENU_.map(function (it) { return it[0] === 'spacio' && !reglas.ve.spacio ? [it[0], KPF_MI_TABLERO_] : [it[0], it[1]]; }),
     ve: function (x) { return reglas.ve[x] === true; },
     permite: function (x) { return reglas.hace[x] === true; },

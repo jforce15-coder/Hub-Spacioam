@@ -9,7 +9,10 @@
 <!-- La configuración en el celular de un Kindle de familia (Juan, 2-dic-2026, #1170 T4; apps-script/kindlebienvenida.js).
      La abre el QR que muestra el Kindle (Ajustes → «Configurar desde el celular»): #b=<boleto> de un solo uso. Es para
      alguien que no es del equipo: sin menú del Hub, sin entrar al Hub y sin nada del negocio; el boleto basta. Cinco pasos:
-     Bienvenida · Lectura (temas y fuentes propias) · Tus libros (muy pronto) · Mi tablero (la asesoría, muy pronto) · Listo. -->
+     Bienvenida · Lectura (temas y fuentes propias) · Tus libros (muy pronto) · Mi tablero · Listo.
+     Mi tablero (#1170 T6, apps-script/kindlemitablero.js): la asesoría con Alma (una pregunta a la vez), la vista previa de
+     los bloques, el correo para compartir la hoja y el texto para su Claude con «Copiar». El QR de Mi tablero vacío trae
+     #b=<boleto>&p=tablero y abre directo aquí. -->
 <style>
 :root{--papel:#f6f3ee;--tarjeta:#fffdf9;--tinta:#1d1b18;--suave:#6b655c;--linea:#e4ded4;--marca:#2f4a3a;--marca-suave:#e3ebe5;--aviso:#9a3b2e;--ok:#2f6b45;--sombra:0 1px 2px rgba(30,25,15,.06),0 8px 24px rgba(30,25,15,.06)}
 @media (prefers-color-scheme:dark){:root{--papel:#141311;--tarjeta:#1e1c19;--tinta:#f1ece4;--suave:#a39c90;--linea:#34302a;--marca:#9cc3a8;--marca-suave:#22302a;--aviso:#e08c7c;--ok:#8fcaa2;--sombra:none}}
@@ -71,6 +74,35 @@ p{margin:0 0 12px}
 .cargando{display:flex;align-items:center;gap:10px;color:var(--suave);padding:40px 0}
 .cargando::before{content:"";width:18px;height:18px;border-radius:9px;border:2px solid var(--linea);border-top-color:var(--marca);animation:gira 1s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
+.asesor{margin-top:6px}
+.chat{display:flex;flex-direction:column;gap:10px;margin:14px 0 6px}
+.globo{max-width:86%;padding:11px 14px;border-radius:18px;font-size:16px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
+.globo.alma{align-self:flex-start;background:var(--tarjeta);border:1px solid var(--linea);border-bottom-left-radius:6px;box-shadow:var(--sombra)}
+.globo.ella{align-self:flex-end;background:var(--marca);color:var(--papel);border-bottom-right-radius:6px}
+.globo.pensando{color:var(--suave);font-style:italic}
+.quien{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:0 0 2px 4px}
+.escribir{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+.escribir textarea{flex:1;font:inherit;font-size:16px;color:var(--tinta);background:var(--tarjeta);border:1.5px solid var(--linea);border-radius:14px;padding:12px 14px;min-height:52px;resize:none}
+.escribir textarea:focus{outline:none;border-color:var(--marca)}
+.escribir .boton{width:auto;flex:0 0 auto;padding:16px 18px}
+.enlace{display:block;font:inherit;font-size:15px;color:var(--marca);background:none;border:0;padding:12px 0;min-height:44px;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.kindle{background:#c9c6c0;border-radius:14px;padding:8px;aspect-ratio:1024/758;display:grid;gap:6px;margin-top:10px;box-shadow:inset 0 0 0 6px #2b2a28}
+.kindle div{background:#fbfaf7;color:#1b1b1b;border-radius:8px;padding:8px 9px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.kindle strong{font-size:12px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kindle small{font-size:9px;color:#777;text-transform:uppercase;letter-spacing:.06em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kindle em{font-style:normal;font-weight:700;font-size:22px;color:#bbb;margin-top:auto}
+.kindle i{display:block;height:7px;border:1.5px solid #333;border-radius:4px;margin-top:auto}
+.kindle u{display:flex;gap:3px;margin-top:auto;text-decoration:none}
+.kindle u b{width:9px;height:9px;border:1.5px solid #999;border-radius:2px}
+.bloques{list-style:none;padding:0;margin:14px 0 0}
+.bloques li{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:11px 13px;margin-bottom:8px}
+.bloques li strong{display:block;font-size:15px}
+.bloques li span{display:block;font-size:13px;color:var(--suave);margin-top:2px}
+.bloques li .etiqueta,.etiqueta{display:inline-block;margin-top:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--marca);background:var(--marca-suave);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.copiar{background:var(--tarjeta);border:1px solid var(--linea);border-radius:16px;margin-top:16px;overflow:hidden}
+.copiar pre{margin:0;padding:14px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-wrap:break-word;max-height:280px;overflow:auto;color:var(--tinta)}
+.copiar .boton{border-radius:0}
+a.boton{text-align:center;text-decoration:none;margin-top:10px}
 [hidden]{display:none !important}
 </style>
 </head>
@@ -123,13 +155,60 @@ p{margin:0 0 12px}
   </section>
 
   <section class="paso" id="paso-4">
-    <div class="ilus"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="36" rx="5"/><path d="M8 22h48M20 56h24M32 48v8"/><path d="M16 34h10M16 40h16M38 30h10v12H38z"/></svg></div>
-    <p class="kicker">Paso 3 · Mi tablero</p>
-    <h1>Mi tablero</h1>
-    <p>Una pantalla de tu Kindle hecha a tu medida: tus cosas, como tú las quieres ver.</p>
-    <p class="suave">Te acompaño con unas preguntas sencillas para saber qué te gustaría ver ahí.</p>
-    <button class="boton" id="asesoria" type="button" style="margin-top:18px">Empezar la asesoría</button>
-    <div class="pronto" id="asesoria-pronto" hidden><b>Muy pronto</b><p>La asesoría para armar tu tablero llega muy pronto. Te avisaremos en el Kindle cuando esté lista.</p><button class="boton claro" id="asesoria-volver" type="button">Volver</button></div>
+    <div id="t-inicio">
+      <div class="ilus"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="36" rx="5"/><path d="M8 22h48M20 56h24M32 48v8"/><path d="M16 34h10M16 40h16M38 30h10v12H38z"/></svg></div>
+      <p class="kicker">Paso 3 · Mi tablero</p>
+      <h1>Mi tablero</h1>
+      <p>Una pantalla de tu Kindle hecha a tu medida: tus cosas, como tú las quieres ver.</p>
+      <p class="suave">Alma te hace unas preguntas sencillas, una a la vez, para saber qué te gustaría ver ahí. Después tu Claude lo mantiene al día.</p>
+      <button class="boton" id="asesoria" type="button" style="margin-top:18px">Empezar la asesoría</button>
+      <p class="nota" id="i-nota" aria-live="polite"></p>
+    </div>
+
+    <div id="t-chat" class="asesor" hidden>
+      <p class="kicker">Paso 3 · Mi tablero</p>
+      <h1>Tu asesoría</h1>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div id="propuesta" hidden>
+        <h2>Así se vería en tu Kindle</h2>
+        <div class="kindle" id="vista-previa" aria-hidden="true"></div>
+        <ul class="bloques" id="bloques"></ul>
+        <button class="boton" id="me-gusta" type="button" style="margin-top:6px">Así me gusta</button>
+        <button class="boton claro" id="cambiar" type="button">Quiero cambiar algo</button>
+      </div>
+      <form class="escribir" id="escribir">
+        <textarea id="msg" rows="2" maxlength="400" placeholder="Escribe tu respuesta…" aria-label="Tu respuesta"></textarea>
+        <button class="boton" id="enviar" type="submit">Enviar</button>
+      </form>
+      <button class="enlace" id="proponer" type="button" hidden>Propón mi tablero con lo que ya sabes</button>
+      <p class="nota" id="t-nota" aria-live="polite"></p>
+    </div>
+
+    <div id="t-correo" hidden>
+      <p class="kicker">Paso 3 · Mi tablero</p>
+      <h1>¿A qué correo te la comparto?</h1>
+      <p class="suave">Tu tablero vive en una hoja de cálculo de Google. Te la comparto para que tu Claude pueda anotar ahí. Usa la misma cuenta de Google que vas a conectar en Claude.</p>
+      <label class="campo"><span>Tu correo de Google</span><input id="c-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="El de tu cuenta de Gmail o de Google"></label>
+      <button class="boton" id="crear" type="button" style="margin-top:14px">Crear mi tablero</button>
+      <button class="boton claro" id="volver-chat" type="button">Volver a la asesoría</button>
+      <p class="nota" id="c-nota" aria-live="polite"></p>
+    </div>
+
+    <div id="t-listo" hidden>
+      <div class="ilus"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/><path d="M21 33l7 7 15-16"/></svg></div>
+      <p class="kicker">Paso 3 · Mi tablero</p>
+      <h1>Tu tablero está listo</h1>
+      <p>Falta que tu Claude sepa dónde anotar. Se hace una sola vez:</p>
+      <ol class="lista-pasos">
+        <li><b>1</b><div><strong>Conecta Google Drive en tu Claude</strong><br><span class="suave">En la app de Claude o en claude.ai: Ajustes → Conectores → Google Drive → Conectar, con tu cuenta <span id="l-correo"></span>.</span></div></li>
+        <li><b>2</b><div><strong>Pega este texto en tu Claude</strong><br><span class="suave">Ajustes → Perfil → «Preferencias personales», o en las instrucciones de un Proyecto.</span></div></li>
+        <li><b>3</b><div><strong>Pruébalo</strong><br><span class="suave">Cuéntale a tu Claude algo de un bloque. En unos 10 minutos aparece en tu Kindle.</span></div></li>
+      </ol>
+      <div class="copiar"><pre id="prompt"></pre><button class="boton" id="copiar" type="button">Copiar</button></div>
+      <ul class="bloques" id="l-bloques"></ul>
+      <a class="boton claro" id="abrir-hoja" href="#" target="_blank" rel="noopener noreferrer">Abrir mi hoja</a>
+      <button class="enlace" id="rehacer" type="button">Rehacer mi tablero con Alma</button>
+    </div>
   </section>
 
   <section class="paso" id="paso-5">
@@ -161,6 +240,7 @@ p{margin:0 0 12px}
   /* El boleto va después de «#»: se lee y se borra de la dirección (no queda en el historial). */
   var m = /(?:^#|&)b=([a-f0-9]{24})(?:&|$)/.exec(location.hash || '');
   var boleto = m ? m[1] : '';
+  var alTablero = /(?:^#|&)p=tablero(?:&|$)/.test(location.hash || '');   // el QR de Mi tablero vacío: directo a la asesoría
   if (location.hash) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
 
   function pedir(cuerpo) {
@@ -259,9 +339,133 @@ p{margin:0 0 12px}
   });
   $('f-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f-agregar').click(); } });
 
-  /* ── Paso 4: la asesoría (por ahora, «Muy pronto») ── */
-  $('asesoria').addEventListener('click', function () { $('asesoria').hidden = true; $('asesoria-pronto').hidden = false; });
-  $('asesoria-volver').addEventListener('click', function () { $('asesoria-pronto').hidden = true; $('asesoria').hidden = false; });
+  /* ── Paso 4: Mi tablero (la asesoría con Alma, la vista previa, el correo y el texto para su Claude) ── */
+  var tab = { cargado: false, datos: null, ocupado: false, auto: false };
+  var TIPOS = { numero: 'Número', progreso: 'Progreso', lista: 'Lista', texto: 'Texto', racha: 'Racha' };
+  function vistaTablero(cual) { ['t-inicio', 't-chat', 't-correo', 't-listo'].forEach(function (id) { $(id).hidden = id !== cual; }); }
+  function tNota(id, t, c) { var n = $(id); n.textContent = t || ''; n.className = 'nota' + (c ? ' ' + c : ''); }
+  function recibirTablero(r) {
+    if (r && r.tablero) tab.datos = r;
+    return r;
+  }
+  function globo(quien, texto, extra) {
+    var d = document.createElement('div');
+    d.className = 'globo ' + quien + (extra ? ' ' + extra : '');
+    d.textContent = texto;
+    $('chat').appendChild(d);
+    return d;
+  }
+  function pintarChat() {
+    var a = tab.datos.asesoria, chat = $('chat');
+    chat.textContent = '';
+    a.mensajes.forEach(function (m) { globo(m.quien === 'ella' ? 'ella' : 'alma', m.texto); });
+    var suyos = a.mensajes.filter(function (m) { return m.quien === 'ella'; }).length;
+    $('proponer').hidden = !!a.propuesta || suyos < 3;
+    $('msg').placeholder = a.propuesta ? '¿Qué te gustaría cambiar?' : 'Escribe tu respuesta…';
+    pintarPropuesta(a.propuesta);
+  }
+  /* La vista previa: la misma rejilla del Kindle (2 columnas con 4 bloques; si no, hasta 3). */
+  function pintarPropuesta(bl) {
+    $('propuesta').hidden = !bl;
+    if (!bl) return;
+    var k = $('vista-previa'), n = bl.length, cols = n === 4 ? 2 : Math.min(3, n);
+    k.textContent = '';
+    k.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
+    k.style.gridTemplateRows = 'repeat(' + Math.ceil(n / cols) + ',1fr)';
+    bl.forEach(function (b) {
+      var c = document.createElement('div'), t = document.createElement('strong'), s = document.createElement('small');
+      t.textContent = b.titulo;
+      s.textContent = b.tipo === 'progreso' ? 'meta ' + b.meta + (b.unidad ? ' ' + b.unidad : '') : b.tipo === 'numero' ? (b.unidad || 'número') : b.tipo === 'racha' ? 'días seguidos' : 'lo último';
+      c.appendChild(t); c.appendChild(s);
+      if (b.tipo === 'progreso') c.appendChild(document.createElement('i'));
+      else if (b.tipo === 'racha') { var u = document.createElement('u'); for (var i = 0; i < 7; i++) u.appendChild(document.createElement('b')); c.appendChild(u); }
+      else { var e = document.createElement('em'); e.textContent = '–'; c.appendChild(e); }
+      k.appendChild(c);
+    });
+    listaBloques($('bloques'), bl);
+  }
+  function listaBloques(ul, bl) {
+    ul.textContent = '';
+    bl.forEach(function (b) {
+      var li = document.createElement('li'), t = document.createElement('strong'), e = document.createElement('span'), s = document.createElement('span');
+      t.textContent = b.titulo; e.className = 'etiqueta'; e.textContent = TIPOS[b.tipo] || b.tipo; t.appendChild(e);
+      s.textContent = b.como || '';
+      li.appendChild(t); if (b.como) li.appendChild(s); ul.appendChild(li);
+    });
+  }
+  function pintarListo() {
+    var t = tab.datos.tablero;
+    $('prompt').textContent = t.prompt;
+    $('l-correo').textContent = t.correo || '';
+    $('abrir-hoja').href = t.hoja || '#';
+    listaBloques($('l-bloques'), t.bloques);
+    $('copiar').textContent = 'Copiar';
+    vistaTablero('t-listo');
+  }
+  function mostrarTablero() {
+    var r = tab.datos;
+    if (r.tablero.estado === 'listo') return pintarListo();
+    if (r.asesoria.mensajes.length) { pintarChat(); return vistaTablero('t-chat'); }
+    vistaTablero('t-inicio');
+    if (tab.auto) { tab.auto = false; empezarAsesoria(); }
+  }
+  function cargarTablero() {
+    if (tab.cargado) return mostrarTablero();
+    vistaTablero('t-inicio');
+    pedir({ accion: 'tablero' }).then(function (r) {
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return tNota('i-nota', (r && r.error) || 'No pude abrir Mi tablero: prueba otra vez.', 'mal'); }
+      tab.cargado = true; recibirTablero(r); mostrarTablero();
+    });
+  }
+  function conversar(cuerpo, pensando) {
+    if (tab.ocupado) return;
+    tab.ocupado = true; $('enviar').disabled = true; tNota('t-nota', '');
+    var p = pensando ? globo('alma', 'Alma está pensando…', 'pensando') : null;
+    cuerpo.accion = 'asesoria';
+    pedir(cuerpo).then(function (r) {
+      tab.ocupado = false; $('enviar').disabled = false;
+      if (p && p.parentNode) p.parentNode.removeChild(p);
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); pintarChat(); return tNota('t-nota', (r && r.error) || 'No se pudo: prueba otra vez.', 'mal'); }
+      recibirTablero(r); pintarChat(); vistaTablero('t-chat');
+      if (r.nueva) $('propuesta').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else { var ult = $('chat').lastChild; if (ult) ult.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    });
+  }
+  function empezarAsesoria() { vistaTablero('t-chat'); $('chat').textContent = ''; conversar({ empezar: true }, true); }
+  $('asesoria').addEventListener('click', empezarAsesoria);
+  $('escribir').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = $('msg').value.trim();
+    if (!t) { tNota('t-nota', 'Escribe tu respuesta.', 'mal'); return $('msg').focus(); }
+    if (tab.ocupado) return;
+    globo('ella', t); $('msg').value = '';
+    conversar({ mensaje: t }, true);
+  });
+  $('msg').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('escribir').requestSubmit ? $('escribir').requestSubmit() : $('enviar').click(); } });
+  $('proponer').addEventListener('click', function () { conversar({ proponer: true }, true); });
+  $('cambiar').addEventListener('click', function () { $('msg').focus(); $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  $('me-gusta').addEventListener('click', function () { tNota('c-nota', ''); vistaTablero('t-correo'); window.scrollTo(0, 0); $('c-correo').focus(); });
+  $('volver-chat').addEventListener('click', function () { vistaTablero('t-chat'); });
+  $('crear').addEventListener('click', function () {
+    var c = $('c-correo').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) { tNota('c-nota', 'Escribe tu correo de Google completo.', 'mal'); return $('c-correo').focus(); }
+    if (tab.ocupado) return;
+    tab.ocupado = true; $('crear').disabled = true; $('crear').textContent = 'Armando tu hoja…'; tNota('c-nota', '');
+    pedir({ accion: 'tablero_crear', correo: c }).then(function (r) {
+      tab.ocupado = false; $('crear').disabled = false; $('crear').textContent = 'Crear mi tablero';
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return tNota('c-nota', (r && r.error) || 'No se pudo: prueba otra vez.', 'mal'); }
+      recibirTablero(r); pintarListo(); window.scrollTo(0, 0);
+    });
+  });
+  $('copiar').addEventListener('click', function () {
+    var t = $('prompt').textContent, listo = function () { $('copiar').textContent = 'Copiado ✓'; };
+    var aMano = function () {
+      var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select(); try { document.execCommand('copy'); listo(); } catch (e) { $('copiar').textContent = 'Mantén el dedo sobre el texto para copiarlo'; } document.body.removeChild(a);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(listo, aMano); else aMano();
+  });
+  $('rehacer').addEventListener('click', function () { vistaTablero('t-chat'); $('chat').textContent = ''; conversar({ reiniciar: true }, true); });
 
   /* ── Los pasos ── */
   var TEXTOS = { 1: 'Empezar', 2: 'Guardar y seguir', 3: 'Siguiente', 4: 'Siguiente', 5: 'Cerrar' };
@@ -276,6 +480,7 @@ p{margin:0 0 12px}
     $('siguiente').textContent = TEXTOS[n];
     $('siguiente').disabled = false;
     if (n === 5) pintarResumen();
+    if (n === 4) cargarTablero();
     window.scrollTo(0, 0);
   }
   function pintarResumen() {
@@ -285,7 +490,8 @@ p{margin:0 0 12px}
     fila('Temas de tu Lectura', String(n));
     fila('Tus fuentes', String(l.fuentes.length));
     fila('Tus libros', 'Muy pronto');
-    fila('Mi tablero', 'Muy pronto');
+    var t = tab.datos && tab.datos.tablero;
+    fila('Mi tablero', t && t.estado === 'listo' ? t.bloques.length + ' bloques' : 'Cuando quieras');
   }
   $('atras').addEventListener('click', function () { if (estado.paso > 1) ir(estado.paso - 1); });
   $('siguiente').addEventListener('click', function () {
@@ -316,6 +522,7 @@ p{margin:0 0 12px}
     estado.guardados = JSON.stringify(estado.marcados.slice().sort());
     $('hola').textContent = r.kindle && r.kindle.nombre ? 'Hola, ' + r.kindle.nombre : 'Hola';
     pintarTemas(); pintarFuentes();
+    if (alTablero) { tab.auto = true; return ir(4); }
     ir(1);
   }
   if (boleto) pedir({ accion: 'abrir', boleto: boleto }).then(empezar);

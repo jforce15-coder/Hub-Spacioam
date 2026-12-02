@@ -539,21 +539,10 @@ function kmCiudades_dibujo_(w, h, d) {
   return L.lz;
 }
 
-/* Mi tablero (Juan, 2-dic-2026, #1170): lo que ve un Kindle de familia donde el principal ve Spacio (la misma zona
-   «spacio» del menú). Por ahora solo el título y que se está armando (el tablero de verdad es T6); nunca datos de Spacio. */
-function kmMiTablero_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'spacio', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, cx = (X0 + X1) / 2;
-  p.caja(X0, 14, X1, KT_H_ - 14, 22, 255);
-  p.t(cx, 330, KPF_MI_TABLERO_, 'serif', 64, 17, 'mm');
-  p.caja(cx - 60, 384, cx + 60, 387, 0, 187);
-  p.t(cx, 436, 'Se arma en un momento', 'medio', 26, 68, 'mm');
-  return L.lz;
-}
-
 /* La pantalla pedida → el lienzo horizontal (w > h), con lz.zonas. Spacio solo si el perfil lo ve (d.ve_spacio); si no,
-   Mi tablero (y kpDibujar_ ni leyó los datos de Spacio). */
+   Mi tablero (kindlemitablero.js, #1170 T6: sus bloques o el QR de la asesoría; kpDibujar_ ni leyó los datos de Spacio). */
 function kmDibujar_(vista, w, h, d) {
-  if (vista === 'spacio') return d.ve_spacio ? kmSpacio_dibujo_(w, h, d) : kmMiTablero_dibujo_(w, h, d);
+  if (vista === 'spacio') return d.ve_spacio ? kmSpacio_dibujo_(w, h, d) : kmtDibujo_(w, h, d);
   if (vista === 'casa') return kmCasa_dibujo_(w, h, d);
   if (vista === 'musica') return kmMusica_dibujo_(w, h, d);
   if (vista === 'lectura') return kmLectura_dibujo_(w, h, d);

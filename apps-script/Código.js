@@ -2162,15 +2162,20 @@ function redactorPrompt_(weebo) { return promptJson_(prompt_('REDACTOR') + regla
    base de Weebo) va con la marca y lo de esta conversación, aparte. El modelo recibe el mismo texto, en el mismo orden. */
 function redactorSystem_(weebo) {
   const w = String(weebo || ''), i = w.indexOf('\n\nESTA CONVERSACIÓN:');
-  return systemEnDos_(redactorPrompt_(w), redactorPrompt_(i > 0 ? w.slice(0, i) : ''));
+  return systemEnDos_(redactorPrompt_(w), redactorPrompt_(i > 0 ? w.slice(0, i) : ''), CACHE_1H_);
 }
+/* Caché de una hora para lo fijo del redactor de huéspedes y del control de calidad (Mejora continua, 2-dic-2026).
+   Con la de 5 minutos, los mensajes de huéspedes llegan más espaciados que eso y la caché se vencía entre uno y otro:
+   en la semana se escribía más (29 % y 33 % de la entrada, a 125 % del precio) de lo que se leía (20 %). La de una hora
+   cuesta 200 % al escribirla, pero se lee casi siempre (10 %). Mismo texto, mismo modelo: solo cambia cuánto dura. */
+const CACHE_1H_ = { type: 'ephemeral', ttl: '1h' };
 /* completo y fijo: el mismo prompt en JSON, con y sin lo que cambia. Lo que comparten va a la caché; el resto, aparte. */
-function systemEnDos_(completo, fijo) {
+function systemEnDos_(completo, fijo, marca) {
   completo = String(completo || ''); fijo = String(fijo || '');
   let k = 0; const n = Math.min(completo.length, fijo.length);
   while (k < n && completo.charCodeAt(k) === fijo.charCodeAt(k)) k++;
   if (k < 4000 || k >= completo.length) return completo;
-  return [{ type: 'text', text: completo.slice(0, k), cache_control: { type: 'ephemeral' } }, { type: 'text', text: completo.slice(k) }];
+  return [{ type: 'text', text: completo.slice(0, k), cache_control: marca || { type: 'ephemeral' } }, { type: 'text', text: completo.slice(k) }];
 }
 function redactar_(ctx, correccion) {
   /* Modo Weebo con huéspedes: sensibilidad muy baja; con un socio, cercana y con su ficha como gancho (weebo.js, 17-nov-2026). */
@@ -2296,7 +2301,7 @@ function verificar_(ctx, borrador) {
      y frenaba respuestas correctas que seguían reglas que él no conocía (early check-in, guardar maletas, noche adicional). */
   /* Las REGLAS DE ALMA son iguales en cada llamada: van primero, en su propio bloque con la marca de caché (Mejora
      continua, 25-nov-2026). Antes iban a media entrada, detrás de NIVEL y HOY, y se cobraban completas cada vez. Mismo texto. */
-  const entrada = { fijo: 'REGLAS DE ALMA:\n' + prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + reglasHuespedes_('texto'),
+  const entrada = { marca: CACHE_1H_, fijo: 'REGLAS DE ALMA:\n' + prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + reglasHuespedes_('texto'),
     resto: 'NIVEL: ' + ctx.nivel + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + '\nHOY: ' + (ctx.hoy || '') + ' · HORA LOCAL: ' + (ctx.horaLocal || '?') + ' · CHECKIN: ' + (ctx.checkin || '') + ' · CHECKOUT: ' + (ctx.checkout || '') +
     '\nFORM_STATUS: ' + (ctx.formStatus || '?') + '\nCÓDIGOS YA ENVIADOS EN ESTE CHAT: ' + textoCodigos_(ctx.codigos) +
     '\n\nAVISOS INTERNOS:\n' + (ctx.instrucciones || '(ninguno)') + '\n\nBASE DE CONOCIMIENTO:\n' + (ctx.conocimiento || '(vacía)') + '\n\nMOMENTO: ' + (ctx.momento || '') +
@@ -2408,7 +2413,9 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
   /* user puede venir en dos partes {fijo, resto} (Mejora continua, 25-nov-2026): lo fijo (las reglas de Alma, igual en
      cada llamada) va primero con la marca de caché y se lee de ella al 10 % del precio; las fotos y lo de esta llamada, después. */
   const dos = user && typeof user === 'object' && user.fijo != null;
-  const content = dos ? [{ type: 'text', text: String(user.fijo), cache_control: { type: 'ephemeral' } }] : [];
+  /* user.marca (CACHE_1H_, el control de calidad): la misma marca va al system largo, porque la de una hora debe ir antes que la de 5 min. */
+  const marca = dos && user.marca ? user.marca : { type: 'ephemeral' };
+  const content = dos ? [{ type: 'text', text: String(user.fijo), cache_control: marca }] : [];
   (imagenes || []).slice(0, maxFotos || 4).map(imgBloque_).filter(Boolean).forEach(b => content.push(b));
   content.push({ type: 'text', text: dos ? String(user.resto || '') : user });
   const t0 = Date.now();
@@ -2417,7 +2424,7 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     /* temp === null: los modelos de la familia 5.5 rechazan temperature (400); va sin ella y con esfuerzo bajo (Escritura clara, Página explicativa). */
     payload: JSON.stringify(Object.assign(temp === null ? { output_config: { effort: 'low' } } : { temperature: temp === undefined ? 0.3 : temp }, { model: modelo, max_tokens: maxTokens,
-      system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: { type: 'ephemeral' } }] : system, messages: [{ role: 'user', content: content }] }))
+      system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] }))
   });
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
@@ -2442,7 +2449,10 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
-  for (let i = 0; i < nombres.length; i++) if (FUNC_IA_[nombres[i]]) return FUNC_IA_[nombres[i]];
+  /* aprender es el disparador de cada hora y corre muchas tareas (memoria, rutina de la hora, agentes…): lo que no tiene
+     nombre propio quedaba todo en «Auto mejora · comparar con el equipo» (1140 llamadas en la semana) y no se sabía qué
+     gastaba. Ahora sigue en Auto mejora, pero con la tarea que llamó (Mejora continua, 2-dic-2026). */
+  for (let i = 0; i < nombres.length; i++) if (FUNC_IA_[nombres[i]]) return nombres[i] === 'aprender' && i > 0 ? 'Auto mejora · cada hora · ' + nombres[0] : FUNC_IA_[nombres[i]];
   return nombres[0] ? 'Otro · ' + nombres[0] : 'Otro';
 }
 /* USD por millón de tokens [entrada, salida]. Se puede ajustar con la propiedad IA_PRECIOS: {"sonnet":[3,15], …}. */
@@ -2467,8 +2477,10 @@ function costoIA_(modelo, u, extra) {
   if (/scribe/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.0067;
   if (/whisper/i.test(modelo)) return (Number(extra.minutos) || 0) * 0.006;
   const p = precioIA_(modelo), pin = extra.audio ? Math.max(p[0], 0.7) : p[0];
+  /* La caché de una hora (CACHE_1H_) se escribe al 200 %; la de 5 minutos, al 125 % (usage.cache_creation las separa). */
   const cw = (Number(u.cache_creation_input_tokens) || 0), cr = Number(u.cache_read_input_tokens) || 0;
-  return ((Number(u.input_tokens) || 0) * pin + cw * pin * 1.25 + cr * pin * 0.1 + (Number(u.output_tokens) || 0) * p[1]) / 1e6;
+  const cw1h = Math.min(cw, Number((u.cache_creation || {}).ephemeral_1h_input_tokens) || 0);
+  return ((Number(u.input_tokens) || 0) * pin + (cw - cw1h) * pin * 1.25 + cw1h * pin * 2 + cr * pin * 0.1 + (Number(u.output_tokens) || 0) * p[1]) / 1e6;
 }
 function registrarUso_(o) {
   const u = o.usage || {};

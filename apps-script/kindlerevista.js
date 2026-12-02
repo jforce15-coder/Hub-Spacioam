@@ -440,7 +440,7 @@ function kmLectura_dibujo_(w, h, d) {
     p.t(128, 84, 'LECTURA', 'serif', 76, 17, 'ls'); p.caja(128, 102, 984, 104, 0, 17); p.caja(128, 107, 984, 108, 0, 17);
     var wm0 = krEnlace_(p, 984, 85, 'Mis temas', 15, 17); p.caja(984 - wm0, 94, 984 - 16, 95, 0, 119); p.zona('mt', 984 - wm0 - 24, 14, KT_W_, 104);
     p.t(128, 200, 'Todavía no hay Lectura para leer aquí', 'serif', 44, 17, 'ls');
-    p.t(128, 250, 'Llega sola cada sábado a las 7 de Madrid.', 'lora', 22, 51, 'ls');
+    p.t(128, 250, l.elegir ? 'Elige tus temas en «Mis temas ›» o desde el celular (Ajustes).' : 'Llega sola cada sábado a las 7 de Madrid.', 'lora', 22, 51, 'ls');   // elegir: un Kindle de familia sin temas (#1170 T5)
     if (l.ultima && l.ultima.estado === 'sin enviar') p.t(128, 290, 'La última semana ninguna fuente trajo nada nuevo.', 'lorai', 19, 68, 'ls');
     if ((l.temas || []).length) { krEtiqueta_(p, 128, 360, 'Los temas', 12, 51, 'ls'); l.temas.slice(0, 8).forEach(function (t, i) { p.t(128 + (i % 2) * 420, 402 + Math.floor(i / 2) * 40, p.corta(t, 'semi', 19, 400), 'semi', 19, 68, 'ls'); }); }
     return L.lz;

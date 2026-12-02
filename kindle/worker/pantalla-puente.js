@@ -28,7 +28,8 @@
                             la zona tocada: «d3e» (dispositivo 3 del boleto + e/a/m/s/r/z/x; «d3c4» = el color 4 de la
                             paleta fija, Ronda 7) o «revisar»/«actualizar»
                             (preguntarle a Google el estado; sin boleto); cambio: true = el estado cambió, bajar Casa otra vez.
-                            X-Kindle-Vista también acepta spacio, casa, musica, lectura, familia y ciudades (con X-Boleto en Casa
+                            X-Kindle-Vista también acepta spacio, casa, musica, lectura, familia, ciudades y configurar (el QR
+                            de la configuración en el celular de un Kindle de familia, #1170 T4) (con X-Boleto en Casa
                             y X-Casa-Firmas: la huella corta de cada dispositivo, «a1b2c3,…», para reconocerlo si la lista
                             cambia). En Casa, X-Kindle-Casa (opcional: p0…p9, vista, pgant, pgsig, col<n>) cambia la pestaña, la
                             vista, la página o abre los colores de una luz antes de dibujar (no manda nada a la casa); de vuelta,
@@ -91,7 +92,7 @@ const CASA_Z_OK = /^(d\d{1,2}([eamsrzx]|c[0-7])|revisar|actualizar)$/;   // las 
 const CASA_NAV_OK = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/;   // las que solo cambian lo que se ve (kmCasaUi_; col3 = abrir los colores de la luz 3)
 const PORTADA_OK = /^(ol:\d{1,10}|gb:[A-Za-z0-9_-]{8,16})$/;   // las portadas oficiales que el Worker sabe bajar (kindleportadas.js)
 const MENU_OK = /^[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}(;[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}){0,15}$/;   // kpfMenuTexto_ (kindleperfil.js): el menú del perfil
-const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades)$/;   // KP_VISTAS_ (las pantallas del menú, Ronda 5)
+const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades|configurar)$/;   // KP_VISTAS_ (las pantallas del menú, Ronda 5; configurar = el QR de la configuración en el celular, #1170 T4)
 // Lectura (Ronda 7): el tema y la página que se ven, y la versión y la fecha del EPUB.
 // Ronda 8 · Revista: también la edición (e<n>), la pieza (k<m>), el archivo (a<p>) y la búsqueda (q<p>_<palabras>); lecturaNavOk_ en el Hub.
 // Leer completo (30-nov-2026): t<n>k<m>c<p> = la página p del texto completo de la pieza m.

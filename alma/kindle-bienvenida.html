@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tu Kindle</title>
+<!-- La configuración en el celular de un Kindle de familia (Juan, 2-dic-2026, #1170 T4; apps-script/kindlebienvenida.js).
+     La abre el QR que muestra el Kindle (Ajustes → «Configurar desde el celular»): #b=<boleto> de un solo uso. Es para
+     alguien que no es del equipo: sin menú del Hub, sin entrar al Hub y sin nada del negocio; el boleto basta. Cinco pasos:
+     Bienvenida · Lectura (temas y fuentes propias) · Tus libros (muy pronto) · Mi tablero (la asesoría, muy pronto) · Listo. -->
+<style>
+:root{--papel:#f6f3ee;--tarjeta:#fffdf9;--tinta:#1d1b18;--suave:#6b655c;--linea:#e4ded4;--marca:#2f4a3a;--marca-suave:#e3ebe5;--aviso:#9a3b2e;--ok:#2f6b45;--sombra:0 1px 2px rgba(30,25,15,.06),0 8px 24px rgba(30,25,15,.06)}
+@media (prefers-color-scheme:dark){:root{--papel:#141311;--tarjeta:#1e1c19;--tinta:#f1ece4;--suave:#a39c90;--linea:#34302a;--marca:#9cc3a8;--marca-suave:#22302a;--aviso:#e08c7c;--ok:#8fcaa2;--sombra:none}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--papel);color:var(--tinta);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.marco{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 120px)}
+.puntos{display:flex;gap:6px;justify-content:center;margin:4px 0 22px}
+.puntos i{width:28px;height:4px;border-radius:2px;background:var(--linea)}
+.puntos i.ya{background:var(--marca)}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--suave);margin:0 0 6px}
+h1{font:600 30px/1.15 "New York","Iowan Old Style",Georgia,serif;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 12px}
+.suave{color:var(--suave)}
+.paso{display:none;animation:entra .28s ease-out}
+.paso.vivo{display:block}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.paso{animation:none}}
+.ilus{width:120px;height:120px;border-radius:28px;background:var(--marca-suave);display:grid;place-items:center;margin:8px 0 22px}
+.ilus svg{width:64px;height:64px;stroke:var(--marca);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lista-pasos{list-style:none;padding:0;margin:18px 0 0}
+.lista-pasos li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--linea)}
+.lista-pasos b{flex:0 0 26px;height:26px;border-radius:13px;background:var(--marca);color:var(--papel);font-size:14px;display:grid;place-items:center;margin-top:1px}
+.temas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tema{position:relative;text-align:left;background:var(--tarjeta);border:1.5px solid var(--linea);border-radius:16px;padding:12px 12px 12px 14px;min-height:92px;color:inherit;font:inherit;cursor:pointer;box-shadow:var(--sombra);transition:border-color .15s,background .15s}
+.tema strong{display:block;font-size:15px;line-height:1.25;padding-right:26px}
+.tema span{display:block;font-size:13px;color:var(--suave);margin-top:4px;line-height:1.3}
+.tema::after{content:"";position:absolute;top:11px;right:11px;width:20px;height:20px;border-radius:10px;border:1.5px solid var(--linea)}
+.tema[aria-pressed="true"]{border-color:var(--marca);background:var(--marca-suave)}
+.tema[aria-pressed="true"]::after{background:var(--marca) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--marca)}
+.cuenta{font-size:14px;color:var(--suave);margin-top:10px}
+.cuenta.mal{color:var(--aviso)}
+.fuentes{list-style:none;padding:0;margin:10px 0 0}
+.fuentes li{display:flex;align-items:center;gap:10px;background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.fuentes li div{flex:1;min-width:0}
+.fuentes li strong{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fuentes li small{display:block;color:var(--suave);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chico{font:inherit;font-size:14px;color:var(--aviso);background:none;border:0;padding:10px 4px;cursor:pointer;min-height:44px}
+.campo{display:block;margin-top:10px}
+.campo span{display:block;font-size:13px;color:var(--suave);margin-bottom:4px}
+.campo input{width:100%;font:inherit;font-size:16px;color:var(--tinta);background:var(--tarjeta);border:1.5px solid var(--linea);border-radius:12px;padding:12px 14px;min-height:48px}
+.campo input:focus{outline:none;border-color:var(--marca)}
+.nota{font-size:14px;margin-top:10px;min-height:20px}
+.nota.mal{color:var(--aviso)} .nota.bien{color:var(--ok)}
+.boton{display:block;width:100%;font-family:inherit;font-weight:600;font-size:17px;line-height:1;border-radius:14px;padding:16px;min-height:54px;border:0;cursor:pointer;background:var(--marca);color:var(--papel)}
+.boton.claro{background:var(--tarjeta);color:var(--tinta);border:1.5px solid var(--linea)}
+.boton[disabled]{opacity:.55;cursor:default}
+.boton + .boton{margin-top:10px}
+.abajo{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--papel) 70%,transparent);padding:16px 20px calc(env(safe-area-inset-bottom) + 16px)}
+.abajo .fila{max-width:560px;margin:0 auto;display:flex;gap:10px}
+.abajo .fila .boton{flex:1;margin:0}
+.abajo .fila .boton.claro{flex:0 0 32%}
+.pronto{background:var(--tarjeta);border:1px dashed var(--linea);border-radius:18px;padding:18px;margin-top:16px}
+.pronto b{display:inline-block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--marca);background:var(--marca-suave);border-radius:8px;padding:4px 8px;margin-bottom:8px}
+.resumen{background:var(--tarjeta);border:1px solid var(--linea);border-radius:18px;padding:6px 16px;margin-top:16px;box-shadow:var(--sombra)}
+.resumen div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--linea)}
+.resumen div:first-child{border-top:0}
+.resumen span{color:var(--suave)}
+.cargando{display:flex;align-items:center;gap:10px;color:var(--suave);padding:40px 0}
+.cargando::before{content:"";width:18px;height:18px;border-radius:9px;border:2px solid var(--linea);border-top-color:var(--marca);animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main class="marco" id="app">
+  <div class="cargando" id="cargando">Abriendo…</div>
+
+  <section class="paso" id="error" aria-live="polite">
+    <div class="ilus"><svg viewBox="0 0 64 64"><rect x="14" y="8" width="36" height="48" rx="5"/><path d="M24 26l16 16M40 26L24 42"/></svg></div>
+    <p class="kicker">Tu Kindle</p>
+    <h1>No se pudo abrir</h1>
+    <p id="error-texto">Escanea con la cámara el código que muestra tu Kindle.</p>
+    <p class="suave">En el Kindle: Ajustes → «Configurar desde el celular».</p>
+  </section>
+
+  <nav class="puntos" id="puntos" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></nav>
+
+  <section class="paso" id="paso-1">
+    <div class="ilus"><svg viewBox="0 0 64 64"><rect x="14" y="6" width="36" height="52" rx="5"/><path d="M21 16h22M21 24h22M21 32h14"/><circle cx="32" cy="50" r="1.5"/></svg></div>
+    <p class="kicker">Bienvenida</p>
+    <h1 id="hola">Hola</h1>
+    <p>Vamos a dejar tu Kindle a tu gusto. Son tres cosas y toma un par de minutos.</p>
+    <ol class="lista-pasos">
+      <li><b>1</b><div><strong>Tu Lectura</strong><br><span class="suave">Los temas y las fuentes que quieres leer cada semana.</span></div></li>
+      <li><b>2</b><div><strong>Tus libros</strong><br><span class="suave">Muy pronto, desde el celular.</span></div></li>
+      <li><b>3</b><div><strong>Mi tablero</strong><br><span class="suave">Una pantalla con lo que a ti te importa.</span></div></li>
+    </ol>
+  </section>
+
+  <section class="paso" id="paso-2">
+    <p class="kicker">Paso 1 · Lectura</p>
+    <h1>¿Qué te gusta leer?</h1>
+    <p class="suave">Cada sábado llega a tu Kindle una revista con lo mejor de la semana de los temas que marques.</p>
+    <div class="temas" id="temas" role="group" aria-label="Temas"></div>
+    <p class="cuenta" id="cuenta"></p>
+    <h2>Tus fuentes</h2>
+    <p class="suave">¿Un blog, una revista o un canal de YouTube que sigues? Pega su dirección y lo pruebo antes de guardarlo.</p>
+    <ul class="fuentes" id="fuentes"></ul>
+    <label class="campo"><span>Dirección del sitio o de su RSS</span><input id="f-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label>
+    <label class="campo"><span>Nombre (si quieres)</span><input id="f-nombre" type="text" autocomplete="off" maxlength="80" placeholder="Por ejemplo: Mi blog favorito"></label>
+    <button class="boton claro" id="f-agregar" type="button" style="margin-top:12px">Probar y agregar</button>
+    <p class="nota" id="f-nota" aria-live="polite"></p>
+  </section>
+
+  <section class="paso" id="paso-3">
+    <div class="ilus"><svg viewBox="0 0 64 64"><path d="M10 14c8-3 15-3 22 2v36c-7-5-14-5-22-2z"/><path d="M54 14c-8-3-15-3-22 2v36c7-5 14-5 22-2z"/></svg></div>
+    <p class="kicker">Paso 2 · Libros</p>
+    <h1>Tus libros</h1>
+    <div class="pronto"><b>Muy pronto</b><p>Muy pronto: una carpeta para subir tus libros desde el celular. Los que pongas ahí llegarán solos a tu Kindle.</p></div>
+  </section>
+
+  <section class="paso" id="paso-4">
+    <div class="ilus"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="36" rx="5"/><path d="M8 22h48M20 56h24M32 48v8"/><path d="M16 34h10M16 40h16M38 30h10v12H38z"/></svg></div>
+    <p class="kicker">Paso 3 · Mi tablero</p>
+    <h1>Mi tablero</h1>
+    <p>Una pantalla de tu Kindle hecha a tu medida: tus cosas, como tú las quieres ver.</p>
+    <p class="suave">Te acompaño con unas preguntas sencillas para saber qué te gustaría ver ahí.</p>
+    <button class="boton" id="asesoria" type="button" style="margin-top:18px">Empezar la asesoría</button>
+    <div class="pronto" id="asesoria-pronto" hidden><b>Muy pronto</b><p>La asesoría para armar tu tablero llega muy pronto. Te avisaremos en el Kindle cuando esté lista.</p><button class="boton claro" id="asesoria-volver" type="button">Volver</button></div>
+  </section>
+
+  <section class="paso" id="paso-5">
+    <div class="ilus"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/><path d="M21 33l7 7 15-16"/></svg></div>
+    <p class="kicker">Listo</p>
+    <h1>¡Tu Kindle está listo!</h1>
+    <p>Tu primera Lectura con estos temas llega el sábado.</p>
+    <div class="resumen" id="resumen"></div>
+    <p class="suave" style="margin-top:18px">Puedes volver cuando quieras: en el Kindle, Ajustes → «Configurar desde el celular».</p>
+  </section>
+</main>
+
+<div class="abajo" id="abajo" hidden>
+  <div class="fila">
+    <button class="boton claro" id="atras" type="button">Atrás</button>
+    <button class="boton" id="siguiente" type="button">Empezar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var HUB = 'https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var estado = { paso: 1, datos: null, marcados: [], guardados: '', ocupado: false };
+  var sesion = '';
+  try { sesion = sessionStorage.getItem('kb_sesion') || ''; } catch (e) {}
+
+  /* El boleto va después de «#»: se lee y se borra de la dirección (no queda en el historial). */
+  var m = /(?:^#|&)b=([a-f0-9]{24})(?:&|$)/.exec(location.hash || '');
+  var boleto = m ? m[1] : '';
+  if (location.hash) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+
+  function pedir(cuerpo) {
+    cuerpo.kindleBienvenida = 1;
+    if (cuerpo.accion !== 'abrir') cuerpo.sesion = sesion;
+    return fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpo), credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: 'No hay conexión. Revisa el internet del celular y prueba otra vez.' }; });
+  }
+  function error(texto) {
+    $('cargando').hidden = true; $('puntos').hidden = true; $('abajo').hidden = true;
+    document.querySelectorAll('.paso').forEach(function (s) { s.classList.remove('vivo'); });
+    $('error-texto').textContent = texto || 'Este código ya se usó o venció.';
+    $('error').classList.add('vivo');
+  }
+  function recibir(r) {
+    if (!r || !r.ok) {
+      if (r && r.vencido) { try { sessionStorage.removeItem('kb_sesion'); } catch (e) {} }
+      return r;
+    }
+    if (r.sesion) { sesion = r.sesion; try { sessionStorage.setItem('kb_sesion', sesion); } catch (e) {} }
+    estado.datos = r;
+    return r;
+  }
+
+  /* ── Paso 2: los temas y las fuentes ── */
+  function pintarTemas() {
+    var l = estado.datos.lectura, caja = $('temas');
+    caja.textContent = '';
+    l.temas.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'tema';
+      b.setAttribute('aria-pressed', estado.marcados.indexOf(t.id) >= 0 ? 'true' : 'false');
+      var s = document.createElement('strong'); s.textContent = t.nombre; b.appendChild(s);
+      var d = document.createElement('span'); d.textContent = t.linea || ''; b.appendChild(d);
+      b.addEventListener('click', function () {
+        var i = estado.marcados.indexOf(t.id);
+        if (i >= 0) estado.marcados.splice(i, 1); else estado.marcados.push(t.id);
+        b.setAttribute('aria-pressed', i >= 0 ? 'false' : 'true');
+        pintarCuenta();
+      });
+      caja.appendChild(b);
+    });
+    pintarCuenta();
+  }
+  function pintarCuenta() {
+    var n = estado.marcados.length, max = estado.datos.lectura.max, c = $('cuenta');
+    c.className = 'cuenta' + (n > max ? ' mal' : '');
+    c.textContent = n === 0 ? 'Marca los temas que te gustan (hasta ' + max + ').' : n > max ? 'Son ' + n + ': el máximo es ' + max + '. Desmarca alguno.' : n + (n === 1 ? ' tema marcado' : ' temas marcados') + ' de ' + max + '.';
+  }
+  function pintarFuentes() {
+    var ul = $('fuentes'); ul.textContent = '';
+    estado.datos.lectura.fuentes.forEach(function (f) {
+      var li = document.createElement('li'), d = document.createElement('div'), s = document.createElement('strong'), sm = document.createElement('small');
+      s.textContent = f.nombre; sm.textContent = f.url.replace(/^https?:\/\/(www\.)?/, '');
+      d.appendChild(s); d.appendChild(sm); li.appendChild(d);
+      var q = document.createElement('button'); q.type = 'button'; q.className = 'chico'; q.textContent = 'Quitar';
+      q.addEventListener('click', function () { cambiarFuente({ url: f.url, quitar: true }); });
+      li.appendChild(q); ul.appendChild(li);
+    });
+    var lleno = estado.datos.lectura.fuentes.length >= estado.datos.lectura.max_fuentes;
+    $('f-agregar').disabled = lleno;
+    if (lleno) nota('Ya tienes ' + estado.datos.lectura.max_fuentes + ' fuentes: quita una para agregar otra.', '');
+  }
+  function nota(t, c) { var n = $('f-nota'); n.textContent = t || ''; n.className = 'nota' + (c ? ' ' + c : ''); }
+  /* Las fuentes nuevas entran marcadas en «Mis fuentes»: los marcados de la página siguen al Hub sin perder lo que se tocó. */
+  function tomarMarcados(viejos) {
+    var propio = estado.datos.lectura.temas.filter(function (t) { return t.propio; })[0];
+    var ids = estado.datos.lectura.temas.map(function (t) { return t.id; });
+    estado.marcados = estado.marcados.filter(function (id) { return ids.indexOf(id) >= 0; });
+    if (propio && propio.marcado && viejos.indexOf(propio.id) < 0 && estado.marcados.indexOf(propio.id) < 0) estado.marcados.push(propio.id);
+  }
+  function cambiarFuente(cuerpo) {
+    if (estado.ocupado) return;
+    estado.ocupado = true; $('f-agregar').disabled = true;
+    nota(cuerpo.quitar ? 'Quitando…' : 'Probando la fuente…', '');
+    cuerpo.accion = 'fuente';
+    var viejos = estado.datos.lectura.temas.map(function (t) { return t.id; });
+    pedir(cuerpo).then(function (r) {
+      estado.ocupado = false; $('f-agregar').disabled = false;
+      r = recibir(r);
+      if (!r.ok) { if (r.vencido) return error(r.error); return nota(r.error || 'No se pudo.', 'mal'); }
+      tomarMarcados(viejos);
+      estado.guardados = JSON.stringify(estado.datos.lectura.temas.filter(function (t) { return t.marcado; }).map(function (t) { return t.id; }).sort());
+      pintarTemas(); pintarFuentes();
+      var f = r.fuente || {};
+      if (f.quitada) nota('Listo: la quité.', 'bien');
+      else if (f.ya_estaba) nota('Esa fuente ya estaba.', 'bien');
+      else { nota('Listo: agregué «' + f.agregada + '»' + (f.marcado ? ' en «Mis fuentes».' : '.'), 'bien'); $('f-url').value = ''; $('f-nombre').value = ''; }
+    });
+  }
+  $('f-agregar').addEventListener('click', function () {
+    var u = $('f-url').value.trim();
+    if (!u) { nota('Pega la dirección del sitio o de su RSS.', 'mal'); $('f-url').focus(); return; }
+    cambiarFuente({ url: u, nombre: $('f-nombre').value.trim() });
+  });
+  $('f-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f-agregar').click(); } });
+
+  /* ── Paso 4: la asesoría (por ahora, «Muy pronto») ── */
+  $('asesoria').addEventListener('click', function () { $('asesoria').hidden = true; $('asesoria-pronto').hidden = false; });
+  $('asesoria-volver').addEventListener('click', function () { $('asesoria-pronto').hidden = true; $('asesoria').hidden = false; });
+
+  /* ── Los pasos ── */
+  var TEXTOS = { 1: 'Empezar', 2: 'Guardar y seguir', 3: 'Siguiente', 4: 'Siguiente', 5: 'Cerrar' };
+  function ir(n) {
+    estado.paso = n;
+    document.querySelectorAll('.paso').forEach(function (s) { s.classList.remove('vivo'); });
+    $('paso-' + n).classList.add('vivo');
+    $('puntos').hidden = false;
+    document.querySelectorAll('#puntos i').forEach(function (i, k) { i.className = k < n ? 'ya' : ''; });
+    $('abajo').hidden = false;
+    $('atras').hidden = n === 1 || n === 5;
+    $('siguiente').textContent = TEXTOS[n];
+    $('siguiente').disabled = false;
+    if (n === 5) pintarResumen();
+    window.scrollTo(0, 0);
+  }
+  function pintarResumen() {
+    var l = estado.datos.lectura, r = $('resumen'); r.textContent = '';
+    var fila = function (a, b) { var d = document.createElement('div'), s = document.createElement('span'), x = document.createElement('strong'); s.textContent = a; x.textContent = b; d.appendChild(s); d.appendChild(x); r.appendChild(d); };
+    var n = l.temas.filter(function (t) { return t.marcado; }).length;
+    fila('Temas de tu Lectura', String(n));
+    fila('Tus fuentes', String(l.fuentes.length));
+    fila('Tus libros', 'Muy pronto');
+    fila('Mi tablero', 'Muy pronto');
+  }
+  $('atras').addEventListener('click', function () { if (estado.paso > 1) ir(estado.paso - 1); });
+  $('siguiente').addEventListener('click', function () {
+    var n = estado.paso;
+    if (n === 5) { $('paso-5').querySelector('h1').textContent = 'Ya puedes cerrar esta página'; $('abajo').hidden = true; return; }
+    if (n !== 2) return ir(n + 1);
+    var max = estado.datos.lectura.max;
+    if (!estado.marcados.length) { pintarCuenta(); $('cuenta').className = 'cuenta mal'; $('cuenta').textContent = 'Marca al menos un tema para tu Lectura.'; return; }
+    if (estado.marcados.length > max) return pintarCuenta();
+    var ahora = JSON.stringify(estado.marcados.slice().sort());
+    if (ahora === estado.guardados) return ir(3);
+    $('siguiente').disabled = true; $('siguiente').textContent = 'Guardando…';
+    pedir({ accion: 'temas', temas: estado.marcados }).then(function (r) {
+      r = recibir(r);
+      $('siguiente').disabled = false; $('siguiente').textContent = TEXTOS[2];
+      if (!r.ok) { if (r.vencido) return error(r.error); $('cuenta').className = 'cuenta mal'; $('cuenta').textContent = r.error || 'No se pudo guardar: prueba otra vez.'; return; }
+      estado.guardados = ahora;
+      ir(3);
+    });
+  });
+
+  /* ── Al abrir: el boleto (una vez) o la sesión de esta pestaña ── */
+  function empezar(r) {
+    r = recibir(r);
+    if (!r || !r.ok) return error(r && r.error);
+    $('cargando').hidden = true;
+    estado.marcados = r.lectura.temas.filter(function (t) { return t.marcado; }).map(function (t) { return t.id; });
+    estado.guardados = JSON.stringify(estado.marcados.slice().sort());
+    $('hola').textContent = r.kindle && r.kindle.nombre ? 'Hola, ' + r.kindle.nombre : 'Hola';
+    pintarTemas(); pintarFuentes();
+    ir(1);
+  }
+  if (boleto) pedir({ accion: 'abrir', boleto: boleto }).then(empezar);
+  else if (sesion) pedir({ accion: 'ver' }).then(empezar);
+  else error('Escanea con la cámara el código que muestra tu Kindle.');
+})();
+</script>
+</body>
+</html>

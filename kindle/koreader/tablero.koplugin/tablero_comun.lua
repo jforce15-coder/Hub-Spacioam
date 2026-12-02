@@ -21,7 +21,8 @@ Comun.CONFIGS = {
 Comun.EXT = "/mnt/us/extensions/pantalla-spacio"
 Comun.AUTO = Comun.EXT .. "/config/koreader.auto"
 -- Las pantallas del menú que dibuja el Hub (kindlemenu.js) y el tablero; Libros, Enfoque y Ajustes son del Kindle.
-Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true }
+-- configurar (#1170 T4): el QR de la configuración en el celular de un Kindle de familia (la abre Ajustes; no está en el menú).
+Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true, configurar = true }
 -- Los botones de Música (zonas de la pantalla Música y de Sonando en el Inicio) que el Worker acepta en POST /accion.
 Comun.CONTROLES = { anterior = true, play = true, pausa = true, siguiente = true }
 -- Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser presionable»): cada bloque del Inicio

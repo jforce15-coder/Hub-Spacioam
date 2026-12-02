@@ -652,3 +652,48 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
 - Niebla (de Juan): el nombre del complemento en el gestor de complementos de KOReader sigue «Tablero Spacio» (`_meta.lua`
   no puede leer el perfil); un Kindle con la llave revocada dice «Crea otra en Ajustes → Kindle» en vez de volver a
   mostrar un código.
+
+## Configuración en el celular y Lectura por perfil (Juan, 2-dic-2026, #1170 T4 y T5)
+- Tinta: «onboarding intuitivo y fácil… desde el celular», «Lectura: fuentes y temas de su elección» y «La Lectura del
+  principal no cambia por el Kindle de familia».
+- Historias de usuario:
+  1. Como dueña de un Kindle de familia, al aprobarse mi Kindle (y cuando quiera, en Ajustes → «Configurar desde el
+     celular») veo un QR; lo escaneo y en el celular, sin cuentas ni contraseñas, sigo 5 pasos: Bienvenida, Lectura,
+     Tus libros, Mi tablero y Listo.
+  2. Como dueña, en Lectura marco mis temas (hasta 10) y agrego mis fuentes (nombre y dirección del sitio o de su RSS);
+     el Hub prueba cada fuente antes de guardarla y quedan en «Mis fuentes».
+  3. Como dueña, en mi Kindle la revista, el libro, la Lectura sin internet, la búsqueda y el archivo traen solo mis temas;
+     «Mis temas ›» en el Kindle guarda en mi Lectura.
+  4. Como administrador principal, mi Lectura, mis temas y el correo a Amazon no cambian por el Kindle de familia.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - Lectura por perfil (`apps-script/lectura.js`): el pid de un perfil es «principal» o el id de la pantalla de familia
+    (`kpfPerfil_(d).lectura`; el id ahora es único aunque dos se creen en el mismo milisegundo). Lo de familia vive en
+    `LECTURA_PERFIL_<pid>` = { fav, fuentes }; el principal sigue en `LECTURA_CFG` y `LECTURA_FAVORITOS` sin cambios.
+    Su catálogo: los temas de fábrica (nunca los temas que agregó el principal) y, con fuentes, «Mis fuentes» (`mf-<pid>`).
+    Sin elegir no tiene temas (su Lectura dice «Elige tus temas…»).
+  - Un solo armado por semana con la unión de los marcados de todos los perfiles vivos (`lecturaArmadoTemas_`): un tema
+    compartido se arma una vez; hasta 20 temas, primero los del principal. La edición guarda `perfiles` (quién marcó qué)
+    y el archivo, por edición, los ids, quién marcó qué (en números) y un titular por tema.
+  - Cada Kindle ve su vista (`lecturaVista_`): solo sus temas, numerados 0…n-1, así el Kindle no cambia. Lo que marcó al
+    armarse queda fijo toda la semana (el Kindle guarda sus páginas sin internet); un perfil que no estaba al armarse ve
+    los temas de la edición que marca ahora; una edición de antes de los perfiles es toda del principal (un Kindle de
+    familia no la ve en el archivo). El mapa sin internet sube a la versión 3 y tiene caché por perfil; el EPUB de
+    familia dice «Alma» como autor (sin «Spacio»).
+  - Configuración en el celular (`apps-script/kindlebienvenida.js`, `alma/kindle-bienvenida.html`): el Kindle pide la
+    vista «configurar» con su llave; el Hub dibuja el QR en la imagen (`apps-script/kindleqr.js`: QR de la norma, modo
+    byte, corrección M, versiones 1 a 10; sin librerías en el Kindle) con la dirección de la página y un boleto de 24
+    hexadecimales después de «#» (atado a la huella de esa llave, un solo uso, 30 min; se repite mientras no se usa). La
+    página lo cambia una vez por una sesión de 2 h (el Hub guarda solo su huella) y con ella solo ve el nombre corto y su
+    Lectura, y solo cambia sus temas y sus fuentes. Revocar el Kindle corta la página. Topes: 40 pedidos por minuto por
+    sesión, 20 fuentes probadas por hora y 30 boletos abiertos por minuto en todo el Hub. La página no carga sa-nav ni
+    pide entrar al Hub (exenta de la roca en `.github/una-roca.js`).
+  - En el Kindle: «configurar» es una vista más del Hub (`Comun.VISTAS_HUB`, el Worker la deja pasar), la abre la primera
+    fila de Ajustes en un Kindle de familia y se abre sola al terminar de emparejar uno de familia.
+- Hecho: `lectura.js`, `kindlebienvenida.js` y `kindleqr.js` (nuevos), `kindleperfil.js`, `kindleacciones.js`,
+  `kindlepantalla.js`, `kindlemenu.js`, `kindlerevista.js`, `Código.js`, el Worker, `tablero_comun.lua`,
+  `tablero_ajustes.lua`, `tablero_emparejar.lua`, `tablero_pantalla.lua`, instaladores rearmados. Pruebas: sección 12 de
+  `.github/lectura.js`, sección 13 de `.github/kindle-pantalla.js` (con jsQR si está: `JSQR=<ruta>`) y la 8 de la
+  simulación.
+- Niebla (de Juan): ¿un Kindle de familia sin elegir debería traer temas de fábrica? (hoy, ninguno); ¿«Mis fuentes» como
+  un solo tema o una fuente dentro de un tema del catálogo? (hoy, un tema); el Kindle de familia que cambia sus temas a
+  media semana los ve el sábado siguiente.

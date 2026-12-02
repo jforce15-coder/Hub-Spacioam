@@ -376,7 +376,8 @@ Comun.CONFIGS = {
 Comun.EXT = "/mnt/us/extensions/pantalla-spacio"
 Comun.AUTO = Comun.EXT .. "/config/koreader.auto"
 -- Las pantallas del menú que dibuja el Hub (kindlemenu.js) y el tablero; Libros, Enfoque y Ajustes son del Kindle.
-Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true }
+-- configurar (#1170 T4): el QR de la configuración en el celular de un Kindle de familia (la abre Ajustes; no está en el menú).
+Comun.VISTAS_HUB = { tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true, configurar = true }
 -- Los botones de Música (zonas de la pantalla Música y de Sonando en el Inicio) que el Worker acepta en POST /accion.
 Comun.CONTROLES = { anterior = true, play = true, pausa = true, siguiente = true }
 -- Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser presionable»): cada bloque del Inicio
@@ -1862,7 +1863,7 @@ function Pantalla:irA(vista)
         if not t or os.time() - t >= AL_DIA_SEG then self:notar("Actualizando…", "cargando") elseif self.nota then self:notar(nil) end
     else
         self:marcarMenu(desde, vista)
-        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or Comun.nombre(vista)) .. "…", "cargando")
+        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or vista == "configurar" and "el código" or Comun.nombre(vista)) .. "…", "cargando")
     end
     self:bajarVista()
 end
@@ -5430,6 +5431,8 @@ los pinceles y el menú de Libros (fondo oscuro, Ajustes marcado). Una fila por 
 · Buscar actualización (versión N) · Explorador de archivos de KOReader (para casos raros).
 Abajo, la versión. Cada botón se toca con 90 px o más de ancho (Libros A: L.toque).
 #1170 T2: «Spacio» sale de la marca del perfil (Comun.marca: en un Kindle de familia no se dice).
+#1170 T4: en un Kindle de familia (sin marca), la primera fila es «Configurar desde el celular»: abre la vista
+«configurar» del Hub (un QR que lleva al celular a elegir sus temas, sus fuentes y sus libros).
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -5453,7 +5456,7 @@ function Ajustes:filas()
     local app = self.app
     local marca = Comun.marca()
     local de = marca ~= "" and (" de " .. marca) or ""
-    return {
+    local filas = {
         { titulo = "Ir al Kindle", sub = "Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender.",
           boton = "Ir al Kindle", lleno = true, accion = function() self:preguntarKindle() end },
         { titulo = "Abrir KOReader al prender y al cargar", sub = "Si dices No, el Kindle se queda con su pantalla de siempre.",
@@ -5469,6 +5472,11 @@ function Ajustes:filas()
         { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
           boton = "Abrir", accion = function() app:explorador() end },
     }
+    if marca == "" then   -- #1170 T4: un Kindle de familia se configura desde el celular
+        table.insert(filas, 1, { titulo = "Configurar desde el celular", sub = "Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros.",
+            boton = "Ver el código", lleno = true, accion = function() app:abrirVista("configurar") end })
+    end
+    return filas
 end
 
 function Ajustes:init()
@@ -6830,7 +6838,8 @@ Kindle del Hub». Nadie copia llaves a mano:
 3. Cada «cada» segundos pregunta GET {PUENTE}emparejar/estado con esa llave SOLO en X-Kindle-Llave (nunca en la URL ni
    en un registro): «esperando», «vencido» (pide otro código solo) o «listo» (con el menú de su perfil).
 4. «listo»: guarda la llave en pantalla.conf (Comun.guardarLlave: solo la línea LLAVE=), el menú del perfil
-   (Comun.ponerMenu: lo que dice el propio Kindle, p. ej. «Mi tablero») y abre el tablero.
+   (Comun.ponerMenu: lo que dice el propio Kindle, p. ej. «Mi tablero») y abre el tablero; en un Kindle de familia (sin
+   marca), el QR de la configuración en el celular (vista «configurar», #1170 T4).
 Topes: CODIGOS_MAX códigos seguidos sin aprobar y se queda quieto hasta un toque (no gasta al Hub si nadie mira); si la
 pantalla se cierra, deja de preguntar. Sin red lo dice y vuelve a probar a los SIN_RED_SEG.
 Mantener el dedo: Libros o Salir a KOReader.
@@ -6901,7 +6910,7 @@ function Emparejar:textos()
             texto = "En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar.",
             abajo = "El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader." }
     elseif e == "listo" then
-        return { titulo = "Listo", texto = "Este Kindle ya está aprobado. Abriendo el tablero…" }
+        return { titulo = "Listo", texto = Comun.marca() == "" and "Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…" or "Este Kindle ya está aprobado. Abriendo el tablero…" }
     elseif e == "pausa" then
         return { titulo = "Aprueba este Kindle", texto = "Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "sin_red" then
@@ -7042,7 +7051,10 @@ function Emparejar:listo(menu)
     end
     if menu then Comun.ponerMenu(menu) end
     self:mostrar("listo")
-    UIManager:scheduleIn(1, function() if self.vivo and self.app then self.app:abrirTablero() end end)
+    UIManager:scheduleIn(1, function()
+        if not (self.vivo and self.app) then return end
+        if Comun.marca() == "" then self.app:abrirVista("configurar") else self.app:abrirTablero() end   -- #1170 T4: familia, al celular
+    end)
 end
 
 function Emparejar:onToque()

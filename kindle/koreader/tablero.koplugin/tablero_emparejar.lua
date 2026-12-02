@@ -10,7 +10,8 @@ Kindle del Hub». Nadie copia llaves a mano:
 3. Cada «cada» segundos pregunta GET {PUENTE}emparejar/estado con esa llave SOLO en X-Kindle-Llave (nunca en la URL ni
    en un registro): «esperando», «vencido» (pide otro código solo) o «listo» (con el menú de su perfil).
 4. «listo»: guarda la llave en pantalla.conf (Comun.guardarLlave: solo la línea LLAVE=), el menú del perfil
-   (Comun.ponerMenu: lo que dice el propio Kindle, p. ej. «Mi tablero») y abre el tablero.
+   (Comun.ponerMenu: lo que dice el propio Kindle, p. ej. «Mi tablero») y abre el tablero; en un Kindle de familia (sin
+   marca), el QR de la configuración en el celular (vista «configurar», #1170 T4).
 Topes: CODIGOS_MAX códigos seguidos sin aprobar y se queda quieto hasta un toque (no gasta al Hub si nadie mira); si la
 pantalla se cierra, deja de preguntar. Sin red lo dice y vuelve a probar a los SIN_RED_SEG.
 Mantener el dedo: Libros o Salir a KOReader.
@@ -81,7 +82,7 @@ function Emparejar:textos()
             texto = "En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar.",
             abajo = "El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader." }
     elseif e == "listo" then
-        return { titulo = "Listo", texto = "Este Kindle ya está aprobado. Abriendo el tablero…" }
+        return { titulo = "Listo", texto = Comun.marca() == "" and "Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…" or "Este Kindle ya está aprobado. Abriendo el tablero…" }
     elseif e == "pausa" then
         return { titulo = "Aprueba este Kindle", texto = "Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "sin_red" then
@@ -222,7 +223,10 @@ function Emparejar:listo(menu)
     end
     if menu then Comun.ponerMenu(menu) end
     self:mostrar("listo")
-    UIManager:scheduleIn(1, function() if self.vivo and self.app then self.app:abrirTablero() end end)
+    UIManager:scheduleIn(1, function()
+        if not (self.vivo and self.app) then return end
+        if Comun.marca() == "" then self.app:abrirVista("configurar") else self.app:abrirTablero() end   -- #1170 T4: familia, al celular
+    end)
 end
 
 function Emparejar:onToque()

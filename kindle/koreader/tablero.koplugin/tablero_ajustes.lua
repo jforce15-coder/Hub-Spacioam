@@ -11,6 +11,8 @@ los pinceles y el menú de Libros (fondo oscuro, Ajustes marcado). Una fila por 
 · Buscar actualización (versión N) · Explorador de archivos de KOReader (para casos raros).
 Abajo, la versión. Cada botón se toca con 90 px o más de ancho (Libros A: L.toque).
 #1170 T2: «Spacio» sale de la marca del perfil (Comun.marca: en un Kindle de familia no se dice).
+#1170 T4: en un Kindle de familia (sin marca), la primera fila es «Configurar desde el celular»: abre la vista
+«configurar» del Hub (un QR que lleva al celular a elegir sus temas, sus fuentes y sus libros).
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -34,7 +36,7 @@ function Ajustes:filas()
     local app = self.app
     local marca = Comun.marca()
     local de = marca ~= "" and (" de " .. marca) or ""
-    return {
+    local filas = {
         { titulo = "Ir al Kindle", sub = "Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender.",
           boton = "Ir al Kindle", lleno = true, accion = function() self:preguntarKindle() end },
         { titulo = "Abrir KOReader al prender y al cargar", sub = "Si dices No, el Kindle se queda con su pantalla de siempre.",
@@ -50,6 +52,11 @@ function Ajustes:filas()
         { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
           boton = "Abrir", accion = function() app:explorador() end },
     }
+    if marca == "" then   -- #1170 T4: un Kindle de familia se configura desde el celular
+        table.insert(filas, 1, { titulo = "Configurar desde el celular", sub = "Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros.",
+            boton = "Ver el código", lleno = true, accion = function() app:abrirVista("configurar") end })
+    end
+    return filas
 end
 
 function Ajustes:init()

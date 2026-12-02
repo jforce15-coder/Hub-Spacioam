@@ -746,7 +746,7 @@ function Pantalla:irA(vista)
         if not t or os.time() - t >= AL_DIA_SEG then self:notar("Actualizando…", "cargando") elseif self.nota then self:notar(nil) end
     else
         self:marcarMenu(desde, vista)
-        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or Comun.nombre(vista)) .. "…", "cargando")
+        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or vista == "configurar" and "el código" or Comun.nombre(vista)) .. "…", "cargando")
     end
     self:bajarVista()
 end

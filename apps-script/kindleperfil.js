@@ -5,8 +5,9 @@
    · principal: todo, como siempre. Una llave sin perfil (las creadas antes del 2-dic-2026) es principal.
    · familia (con un nombre corto, el de quien lo usa): Casa, Música, Familia, Ciudades, Libros y la Lectura; NUNCA
      Spacio. La pestaña Spacio se llama «Mi tablero» (la misma zona «spacio» del menú, otra etiqueta y otra pantalla: el
-     Kindle no cambia) y el Inicio va sin «Hoy en Spacio». Mis temas no cambia la Lectura del principal (aquí se niega;
-     la Lectura por perfil es T5).
+     Kindle no cambia) y el Inicio va sin «Hoy en Spacio». Su Lectura es SUYA (#1170 T5, lectura.js: sus temas marcados
+     y sus fuentes, con su pid = el id de su pantalla, pf.lectura): Mis temas nunca cambia la del principal. Se configura
+     desde el celular con el QR de la vista «configurar» (#1170 T4, kindlebienvenida.js).
    · El perfil se elige también al aprobar el código que muestra un tablero recién instalado (kindleemparejar.js, T2).
    · Hacer algo (Casa, Música, Mis temas) pide además que la llave la haya creado el administrador principal de HOY
      (kdlMusicaDeJuan_ con su campo «por»): si cambia el principal, las llaves viejas solo miran.
@@ -19,22 +20,23 @@ var KPF_MI_TABLERO_ = 'Mi tablero';
 /* Lo que cada perfil ve (pantallas que llevan datos) y hace (acciones de POST /accion). Lo que no está, no. */
 var KPF_REGLAS_ = {
   principal: { ve: { spacio: true, casa: true, musica: true, lectura: true, familia: true, ciudades: true, libros: true },
-    hace: { casa: true, musica: true, lectura_temas: true } },
+    hace: { casa: true, musica: true, lectura_temas: true, configurar: false } },
   familia: { ve: { spacio: false, casa: true, musica: true, lectura: true, familia: true, ciudades: true, libros: true },
-    hace: { casa: true, musica: true, lectura_temas: false } }
+    hace: { casa: true, musica: true, lectura_temas: true, configurar: true } }
 };
 
 /* El nombre corto de un perfil de familia: sin etiquetas ni comillas, una línea, hasta KPF_NOMBRE_MAX_ letras. */
 function kpfNombre_(t) { return String(t == null ? '' : t).replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, KPF_NOMBRE_MAX_); }
 
 /* El perfil de una llave (d = la llave guardada en KINDLE_PANTALLAS; null = el administrador principal en Ajustes):
-   { tipo, nombre, clave (para cachés), menu (KT_MENU_ con sus etiquetas), ve(x), permite(x) (por el perfil),
-   puede(x) (el perfil lo permite Y la llave es del principal de hoy) }. Un perfil guardado raro cuenta como familia. */
+   { tipo, nombre, clave (para cachés), lectura (el pid de su Lectura: «principal» o el id de la pantalla de familia),
+   menu (KT_MENU_ con sus etiquetas), ve(x), permite(x) (por el perfil), puede(x) (el perfil lo permite Y la llave es del
+   principal de hoy) }. Un perfil guardado raro cuenta como familia. */
 function kpfPerfil_(d) {
   var p = d ? d.perfil : null, tipo = p == null ? 'principal' : p && KPF_TIPOS_.indexOf(p.tipo) >= 0 ? p.tipo : 'familia';
   var reglas = KPF_REGLAS_[tipo], vigente = null;
   return {
-    tipo: tipo, nombre: tipo === 'principal' ? '' : kpfNombre_(p && p.nombre), clave: tipo,
+    tipo: tipo, nombre: tipo === 'principal' ? '' : kpfNombre_(p && p.nombre), clave: tipo, lectura: tipo === 'principal' ? 'principal' : String((d && d.id) || ''),
     menu: KT_MENU_.map(function (it) { return it[0] === 'spacio' && !reglas.ve.spacio ? [it[0], KPF_MI_TABLERO_] : [it[0], it[1]]; }),
     ve: function (x) { return reglas.ve[x] === true; },
     permite: function (x) { return reglas.hace[x] === true; },

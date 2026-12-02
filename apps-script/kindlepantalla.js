@@ -32,19 +32,20 @@
 
 var KP_MODOS_ = ['mosaico', 'horizontal', 'tablero', 'reposo', 'familia', 'fecha', 'portada', 'apagado'];
 var KP_MODO_NOMBRE_ = { mosaico: 'Mosaico', horizontal: 'Mosaico horizontal', tablero: 'Tablero', reposo: 'Reposo', familia: 'Familia', fecha: 'Solo fecha', portada: 'Portada del libro', apagado: 'Apagado' };
-var KP_CON_IMAGEN_ = ['mosaico', 'horizontal', 'tablero', 'reposo', 'familia', 'fecha', 'spacio', 'casa', 'musica', 'lectura', 'ciudades'];
+var KP_CON_IMAGEN_ = ['mosaico', 'horizontal', 'tablero', 'reposo', 'familia', 'fecha', 'spacio', 'casa', 'musica', 'lectura', 'ciudades', 'configurar'];
 /* Tablero y Reposo (29-nov, diseño A; kindletablero.js) se eligen como modo en Ajustes, o se piden por una sola vez como
    VISTA (campo «vista», encabezado X-Kindle-Vista): así tablero.sh muestra el tablero mientras carga sin cambiar el modo
    guardado. op «arte» → la siguiente obra (kindlearte.js) y el pie para pintar debajo. */
-var KP_VISTAS_ = ['tablero', 'reposo', 'spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades'];
+var KP_VISTAS_ = ['tablero', 'reposo', 'spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades', 'configurar'];
 /* Las pantallas del menú del tablero (Ronda 5, kindlemenu.js): solo como vista, cada vez (sin caché: llevan sus zonas
-   táctiles y, Casa, el boleto de sus botones), con los datos de kindlewidgets.js. */
-var KP_MENU_ = ['spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades'];
+   táctiles y, Casa, el boleto de sus botones), con los datos de kindlewidgets.js. «configurar» (#1170 T4) no está en el
+   menú: es el QR de la configuración en el celular de un Kindle de familia (kindlebienvenida.js; lo abre Ajustes). */
+var KP_MENU_ = ['spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades', 'configurar'];
 /* SIN GIRAR (29-nov, Ronda 3: KOReader como sistema del tablero). KOReader gira la pantalla él mismo (logo a la derecha),
    así que pide el campo girar=0 (encabezado X-Kindle-Horizontal: 1 en el Worker): estos modos salen horizontales tal cual
    (w > h: el ancho y el alto del Kindle se intercambian si llegan de pie) y la respuesta trae horizontal: true y, en el
    tablero, las zonas del menú (ktZonasMenu_). Los demás modos son de pie y salen como siempre (horizontal: false). */
-var KP_SIN_GIRAR_ = ['tablero', 'reposo', 'horizontal', 'spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades'];
+var KP_SIN_GIRAR_ = ['tablero', 'reposo', 'horizontal', 'spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades', 'configurar'];
 var KP_ROTAR_ = { tablero: 3, arte: 5 };   // minutos mientras carga (Juan, 29-nov-2026: tablero 3 y arte 5); KINDLE_TABLERO_ROTAR los cambia
 /* La extensión del Kindle solo conoce sus modos (pantalla.sh: mosaico|familia|fecha…): el horizontal le llega como
    «mosaico» (lleva imagen) y se elige en Ajustes → Kindle, sin tocar el Kindle (29-nov: el iPad no abre extensions). */
@@ -130,9 +131,10 @@ function kpResponder_(c) {
   if (c.op === 'libros') return klClasificar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: listas y filas sugeridas
   if (c.op === 'portadas') return kpoBuscar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: portadas oficiales (kindleportadas.js)
   if (c.op === 'accion') return kxAccion_(d, c);   // los botones de Casa y Música desde KOReader (kindleacciones.js)
-  if (c.op === 'lectura') return lecturaParaKindle_(/^\d{14}$/.test(String(c.tengo || '')) ? String(c.tengo) : '');   // el EPUB de la Lectura para KOReader (lectura.js; Worker GET /lectura.epub)
-  if (c.op === 'lectura_foto') return lecturaFotoUrl_(String(c.tengo || ''), String(c.t || ''), String(c.i || ''));   // Ronda 8: la dirección de una foto de una edición guardada (Worker GET /lectura/foto/…)
-  if (c.op === 'lectura_mapa') return lecturaMapa_();   // Ronda 9: todo lo que el Kindle guarda para leer sin internet (lectura.js; Worker GET /lectura/mapa)
+  /* La Lectura de ESE perfil (#1170 T5): sus temas en el EPUB, sus fotos y su mapa (lectura.js, lecturaVista_). */
+  if (c.op === 'lectura') return lecturaParaKindle_(/^\d{14}$/.test(String(c.tengo || '')) ? String(c.tengo) : '', kpfPerfil_(d));   // el EPUB de la Lectura para KOReader (lectura.js; Worker GET /lectura.epub)
+  if (c.op === 'lectura_foto') return lecturaFotoUrl_(String(c.tengo || ''), String(c.t || ''), String(c.i || ''), kpfPerfil_(d));   // Ronda 8: la dirección de una foto de una edición guardada (Worker GET /lectura/foto/…)
+  if (c.op === 'lectura_mapa') return lecturaMapa_(kpfPerfil_(d));   // Ronda 9: todo lo que el Kindle guarda para leer sin internet (lectura.js; Worker GET /lectura/mapa)
   var w = Math.round(Number(c.ancho) || 758), h = Math.round(Number(c.alto) || 1024);
   if (!(w >= 300 && w <= 2000 && h >= 400 && h <= 2800)) { w = 758; h = 1024; }
   if (c.op === 'arte') return kpArte_(w, h);
@@ -159,7 +161,8 @@ function kpResponder_(c) {
 function kpMenuVista_(d, dib, w, h, hz, bat, carga, nav, base) {
   var navCasa = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/.test(nav) ? nav : '', pf = kpfPerfil_(d);   // lo que ve y hace esta llave (kindleperfil.js)
   var lzm = kpDibujar_(dib, w, h, Date.now(), { bateria: bat, cargando: carga, horizontal: hz, perfil: pf, casa: hz && dib === 'casa' && pf.puede('casa') ? { huella: d.huella, nav: navCasa } : null,
-    lectura: dib === 'lectura' ? { nav: lecturaNavOk_(nav) ? nav : '' } : null });
+    lectura: dib === 'lectura' ? { nav: lecturaNavOk_(nav) ? nav : '', perfil: pf } : null,   // la Lectura de ESE perfil (#1170 T5)
+    configurar: dib === 'configurar' ? kbVista_(d) : null });   // el QR de la configuración en el celular (#1170 T4, kindlebienvenida.js)
   base.png = kpBase64_(kpPng_(lzm)); base.actualizado = kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())); base.ancho = w; base.alto = h; base.horizontal = hz;
   if (hz) {
     base.zonas = [ktZonasMenu_(w, h), kmZonas_(lzm)].filter(Boolean).join(';');
@@ -256,6 +259,7 @@ function kpDibujar_(modo, w, h, ahora, extra) {
     if (modo === 'casa') datos.casa = kmCasa_(extra.casa);
     if (modo === 'musica') datos.musica = kmMusica_();
     if (modo === 'lectura') datos.lectura = kmLectura_(extra.lectura);
+    if (modo === 'configurar') datos.configurar = extra.configurar || null;
     if (modo === 'familia') datos.ritmo = kpRitmo_(ahora);
     if (modo === 'ciudades') { datos.climaGC = kpClima_(KP_ZONAS_.gc); datos.climaMAD = kpClima_(KP_ZONAS_.mad); }
     var lzm = gira(kmDibujar_(modo, W, H, datos));
@@ -503,7 +507,8 @@ function kpNueva_(adm, b, huella) {
   if (vivas.some(function (d) { return d.huella === huella; })) return { ok: false, error: 'Ese Kindle ya está aprobado.' };
   if (vivas.length >= KP_MAX_) return { ok: false, error: 'Ya hay ' + KP_MAX_ + ' pantallas de bloqueo. Revoca una antes de crear otra.' };
   var ahora = Date.now(), nombre = String((b && b.nombre) || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Kindle';
-  var d = { id: 'p' + ahora.toString(36), nombre: nombre, huella: huella, modo: 'mosaico', creado: ahora, revocado: 0, por: adm.email, perfil: pf.perfil };
+  var id = 'p' + ahora.toString(36); while (l.some(function (x) { return x.id === id; })) id += 'x';   // único: también es el pid de su Lectura (#1170 T5)
+  var d = { id: id, nombre: nombre, huella: huella, modo: 'mosaico', creado: ahora, revocado: 0, por: adm.email, perfil: pf.perfil };
   l = l.filter(function (x) { return !(x.revocado && ahora - x.revocado > 30 * 864e5); }); l.push(d); kpGuardar_(KP_PROP_, l);
   return { ok: true, d: d };
 }

@@ -2,9 +2,10 @@
    Las pantallas Casa y Música del tablero (kindlemenu.js) tienen botones. El complemento de KOReader manda un toque por
    el Worker (POST /accion, la llave de la pantalla solo en X-Kindle-Llave) y llega aquí por kpResponder_ (op «accion»)
    con la pantalla ya revisada. Reglas:
-   · Quién puede: lo dice el perfil de la llave (kpfPerfil_ de kindleperfil.js, 2-dic-2026): Casa y Música, el
-     principal y la familia; Mis temas, solo el principal (un Kindle de familia no cambia su Lectura). Y siempre una
-     pantalla que creó el administrador principal de HOY (su campo «por»): si cambia el principal, no hace nada.
+   · Quién puede: lo dice el perfil de la llave (kpfPerfil_ de kindleperfil.js, 2-dic-2026): Casa, Música y Mis temas,
+     el principal y la familia (Mis temas guarda en la Lectura de ESE perfil: la de un Kindle de familia nunca cambia la
+     del principal, #1170 T5). Y siempre una pantalla que creó el administrador principal de HOY (su campo «por»): si
+     cambia el principal, no hace nada.
    · Casa (Ronda 6 · Casa C, por dispositivo): el Kindle no manda un id, un nombre de Google ni una frase: manda la zona
      tocada («d3e» = el dispositivo 3 de su boleto, encender; e/a prender y apagar, m/s − y +, r/z seguir y pausar la música,
      x parar toda la casa; «d3c4» = el color 4 de la paleta fija CASA_COLORES_, Ronda 7) y el BOLETO que el Hub le dio con esa imagen (8 hexadecimales, 10 min, de un solo uso, atado a
@@ -24,14 +25,14 @@
      se puede tocar otro botón enseguida sin volver a bajar la pantalla.
    · Los textos son cortos y dicen lo que pasó: «Listo: …», «No se pudo: …», «Un momento: …».
    · Lectura · Mis temas (Ronda 10): «Listo» manda { accion: lectura_temas, z: la máscara en hexadecimal } y aquí se
-     guardan los temas marcados (lecturaFavoritosMascara_: solo temas del catálogo, de 1 a LECTURA_MAX_ACTIVOS_). Sin
-     boleto: no manda nada a la casa ni a nadie; solo con el perfil principal (kpfPerfil_).
+     guardan los temas marcados de ese perfil (lecturaFavoritosMascara_ con pf.lectura: solo temas de su catálogo, de 1
+     a LECTURA_MAX_ACTIVOS_). Sin boleto: no manda nada a la casa ni a nadie.
    Check: .github/kindle-pantalla.js (sección 9). Nombres con kx. */
 var KX_BOLETO_S_ = 600, KX_MUSICA_MIN_ = 20;
 var KX_CONTROLES_ = { anterior: 'previous', play: 'play', pausa: 'pause', siguiente: 'next' };
 var KX_ACCIONES_ = ['casa', 'musica', 'lectura_temas'];
 var KX_LLAVE_VIEJA_ = 'No se pudo: esta llave no la creó el administrador principal de hoy. Crea otra en la app de Alma: Ajustes → Kindle.';
-var KX_NO_PERFIL_ = { lectura_temas: 'No se pudo: los temas de este Kindle todavía no se guardan aparte, y la Lectura del administrador principal no cambia.' };
+var KX_NO_PERFIL_ = {};
 var KX_REFRESCAR_ = 'Actualizando Casa…';
 var KX_MUSICA_HECHO_ = { play: 'Listo: sonando.', pause: 'Listo: en pausa.', next: 'Listo: siguiente canción.', previous: 'Listo: canción anterior.' };
 
@@ -104,7 +105,7 @@ function kxAccion_(d, c) {
     return { ok: false, estado: 200, error: sinDisp ? 'No se pudo: no hay ningún Spotify despierto. Ábrelo en el teléfono y prueba otra vez.' : 'No se pudo: ' + kxMinuscula_(m.error || 'Spotify no respondió, prueba otra vez.') };
   }
   if (accion === 'lectura_temas') {   // Ronda 10 · Mis temas: «Listo» guarda los temas marcados (z = la máscara; lectura.js valida contra el catálogo)
-    var rt = lecturaFavoritosMascara_(String(c.z || ''));
+    var rt = lecturaFavoritosMascara_(String(c.z || ''), pf);   // #1170 T5: en la Lectura de ESE perfil
     if (!rt.ok) return { ok: false, estado: 200, error: 'No se pudo: ' + kxMinuscula_(rt.error) };
     return { ok: true, texto: 'Listo: ' + rt.favoritos.length + (rt.favoritos.length === 1 ? ' tema' : ' temas') + ' para la Lectura del sábado.' };
   }

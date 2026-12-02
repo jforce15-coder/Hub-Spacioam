@@ -386,6 +386,13 @@
       "revisiones": [".github/kindle-pantalla.js", ".github/kindle-koreader.js"]
     },
     {
+      "id": "kindle-configuracion-celular", "funcion": "Configuración en el celular (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html)",
+      "para_juan": "El Kindle de familia muestra un código QR (al aprobarlo y en Ajustes → «Configurar desde el celular»): con el celular, quien lo usa elige sus temas y sus fuentes de Lectura, ve «Tus libros» y «Mi tablero» (muy pronto) y termina en «Listo». Mi Lectura no cambia.",
+      "como_verificar": ["En el Kindle de familia toca Ajustes → «Configurar desde el celular»: sale el QR.", "Escanéalo con la cámara del celular: se abre «Hola, <nombre>» sin pedir entrar al Hub.", "En «Lectura» marca dos temas y toca «Guardar y seguir»: en el Kindle, Lectura → «Mis temas ›» los muestra marcados; los tuyos siguen igual.", "Vuelve a escanear el mismo código: dice que ya se usó o venció."],
+      "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
+      "revisiones": [".github/kindle-pantalla.js", ".github/lectura.js", ".github/kindle-koreader.js"]
+    },
+    {
       "id": "kindle-ajustes", "funcion": "Ajustes → Kindle", "app": "Alma",
       "para_juan": "En Ajustes → Avanzado → Kindle escribo el código que muestra el Kindle, veo quién lo pidió y lo apruebo, elijo qué pantallas ve cada Kindle y revoco el que ya no quiero.",
       "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión.", "Ves el campo del código, «Consultar» y la lista «Tus Kindle» con las pantallas de cada uno.", "Revocar uno: en el Kindle, al tocar Actualizar, dice que ya no tiene permiso."],

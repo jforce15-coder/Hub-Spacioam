@@ -558,5 +558,6 @@ function kmDibujar_(vista, w, h, d) {
   if (vista === 'musica') return kmMusica_dibujo_(w, h, d);
   if (vista === 'lectura') return kmLectura_dibujo_(w, h, d);
   if (vista === 'familia') return kmFamilia_dibujo_(w, h, d);
+  if (vista === 'configurar') return kbDibujo_(w, h, d);   // #1170 T4: el QR de la configuración en el celular (kindlebienvenida.js)
   return kmCiudades_dibujo_(w, h, d);
 }

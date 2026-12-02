@@ -894,16 +894,26 @@ local T8 = arriba()
 local pt = registro.pedidos[npt + 2] or {}
 ok(conf == "# mi configuración\nPUENTE=" .. PUENTE .. "\nTABLERO_MIN=3\nLLAVE=" .. LLF .. "\n" and Comun.config() and Comun.config().llave == LLF and E.pendiente == nil,
     "8 · aprobado: guarda la llave en pantalla.conf cambiando solo la línea LLAVE= (lo demás igual) y la olvida de la memoria")
-ok(T8 and T8.name == "tablero_spacio" and E.vivo == false and pt.headers and pt.headers["X-Kindle-Llave"] == LLF and pt.headers["X-Kindle-Vista"] == "tablero", "8 · y abre el tablero, que ya pide con su llave nueva")
+ok(T8 and T8.name == "tablero_spacio" and E.vivo == false and pt.headers and pt.headers["X-Kindle-Llave"] == LLF and pt.headers["X-Kindle-Vista"] == "configurar" and T8.vista == "configurar",
+    "8 · un Kindle de familia (sin marca) abre el QR de la configuración en el celular (vista «configurar» del Hub, #1170 T4), que ya pide con su llave nueva")
 ok(Comun.nombre("spacio") == "Mi tablero" and Comun.nombre("musica") == "Música" and Comun.marca() == "" and Comun.titulo() == "Tablero" and Comun.nombre("malo") == "Malo",
     "8 · lo que dice el propio Kindle sale del menú de su perfil: «Mi tablero», sin la marca Spacio (lo raro no entra)")
 local Aj = require("tablero_ajustes"):new{ app = { version = function() return 9 end } }
 local ta = textos(Aj)
 ok(ta:find("Mi tablero", 1, true) and not ta:find("Spacio", 1, true) and ta:find("Pantalla de descanso del tablero", 1, true) and ta:find("Tablero · versión 9", 1, true), "8 · Ajustes (dibujado en el Kindle) dice «Mi tablero» y nunca Spacio en un Kindle de familia")
+local abiertas = {}
+local Aj2 = require("tablero_ajustes"):new{ app = { version = function() return 9 end, abrirVista = function(_, v) abiertas[#abiertas + 1] = v end } }
+local f1 = Aj2:filas()[1]
+f1.accion()
+ok(ta:find("Configurar desde el celular", 1, true) and f1.titulo == "Configurar desde el celular" and abiertas[1] == "configurar",
+    "8 · Ajustes de un Kindle de familia empieza con «Configurar desde el celular», que abre el QR (vista «configurar»)")
 -- El menú también llega con cada pantalla (X-Tablero-Menu): el de un principal trae Spacio y la marca.
 HUB.menu = "inicio:Inicio;libros:Libros;spacio:Spacio;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes;marca:Spacio"
 T8:bajarTablero(); correr()
 ok(Comun.nombre("spacio") == "Spacio" and Comun.marca() == "Spacio" and Comun.titulo() == "Tablero Spacio" and (Comun.leerArchivo(Comun.ruta("menu.txt")) or "") == HUB.menu, "8 · el menú del perfil llega también con el tablero (X-Tablero-Menu) y queda guardado para usarlo sin red")
+local filasP = require("tablero_ajustes"):new{ app = { version = function() return 9 end } }:filas()
+local hayConf = false; for _, f in ipairs(filasP) do if f.titulo == "Configurar desde el celular" then hayConf = true end end
+ok(not hayConf and filasP[1].titulo == "Ir al Kindle", "8 · el Kindle del principal no tiene «Configurar desde el celular» (lo suyo se cambia en la app de Alma)")
 HUB.menu = nil
 UIManager:close(T8)
 Comun.olvidarMenu()

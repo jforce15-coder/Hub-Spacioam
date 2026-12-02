@@ -149,7 +149,7 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
        va en la nota de abajo (Pantalla:notar), nunca en una ventana de KOReader que se come el toque siguiente. */
     ok((pc.match(/InfoMessage:new/g) || []).length === 1 && /InfoMessage:new\{ text = motivo, timeout = 6 \}/.test(pc) && !/ya no vale|Vuelve a abrir Casa/i.test(pc + leer(path.join(RAIZ, 'apps-script', 'kindleacciones.js')).replace(/\/\*[\s\S]*?\*\//g, ' ')),
       '6 · en la pantalla del tablero, los avisos van en la nota de abajo (solo «falta la llave» usa una ventana) y nunca «Ese botón ya no vale»: usa Pantalla:notar');
-    ok(/Comun\.VISTAS_HUB = \{ tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true \}/.test(fuente['tablero_comun.lua']) && /tablero_enfoque/.test(fuente['main.lua']), '6 · las pantallas del Hub son la lista cerrada; Enfoque es del Kindle');
+    ok(/Comun\.VISTAS_HUB = \{ tablero = true, spacio = true, casa = true, musica = true, lectura = true, familia = true, ciudades = true, configurar = true \}/.test(fuente['tablero_comun.lua']) && /tablero_enfoque/.test(fuente['main.lua']), '6 · las pantallas del Hub son la lista cerrada (configurar: el QR de la configuración en el celular, #1170 T4); Enfoque es del Kindle');
   }
 
   /* 4 · El Worker de verdad, con un Hub de mentira */

@@ -1507,6 +1507,7 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
      voz local. Entonces no se pide la URL firmada (no sirve y tarda); con la prueba ligera (elevenlabs_probar), sí. */
   var el = { elevenlabs_disponible: true }; try { el = vozLocalFicha_(); } catch (e) { console.error('vozLocalFicha_: ' + e); }
   var sinEleven = app && el.elevenlabs_disponible === false && !el.elevenlabs_probar;
+  marca('local');
   /* Siempre con URL firmada (también la ficha «ligera» que la app web guarda): el agente pide autenticación. */
   var uf = sinEleven ? { ok: true, url: '' } : vozFirmaSinCupo_();
   /* La app de Alma sabe seguir con su voz local: si ElevenLabs no da la URL firmada (sin créditos, caído), igual recibe la ficha. */
@@ -1514,7 +1515,7 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   if (!uf.ok) return uf;
   var firmada = uf.url; marca('url_firmada');
   try { ini = vozInicio_({ caller_id: tel, app: !!app }); } catch (e) {}
-  marca('inicio');
+  marca('inicio'); vozWebPasos_(marcas, ini._pasos);
   var nom = String(adm.nombre || '').trim().split(/\s+/)[0];
   var dv = Object.assign({}, ini.dynamic_variables || {});
   dv.quien_llama = vozFichaWeb_(adm, nom, app, dv.quien_llama);
@@ -1541,6 +1542,7 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   /* Conversación continua en conferencia: cuándo cierra sola la app (confSueno_). */
   try { var cf = confSueno_(); out.conferencia_silencio_s = cf.silencio; out.conferencia_tope_s = cf.tope; } catch (e) { console.error('confSueno_: ' + e); }
   try { var pf = personalidadFicha_(adm); if (pf) { dv.quien_llama += pf.bloque + (pf.clasico_regla || ''); delete pf.bloque; delete pf.clasico_regla; Object.assign(out, pf); } } catch (e) { console.error('personalidadFicha_: ' + e); }
+  marca('personalidad');
   /* Pendientes (retomar.js; #1036 cambia #607): el saludo es el normal y Alma nunca abre con un pendiente; la ficha trae lo
      más alto de La lista para cuando él pregunte. Lo dice la app al terminar, en el Modo calle o en conferencia (lista.js). */
   var ret = null; try { ret = retFicha_(adm, nom); } catch (e) { console.error('retFicha_: ' + e); }
@@ -1562,6 +1564,7 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   /* Voz híbrida (vozhibrida.js, #1012): si va con el ajuste «auto» y si se puede encender a mano en la app. */
   if (app) { try { out.voz_hibrida = vozHibridaFicha_(adm, el.elevenlabs_disponible !== false); } catch (e) { console.error('vozHibridaFicha_: ' + e); } }
   marca('total'); vozWebTiempos_(marcas, ligero, app);
+  vozWebTraza_(marcas, ligero, app, tel, ini._tipo);
   out.tiempos = marcas;
   return out;
 }
@@ -1589,6 +1592,29 @@ function vozWebTiempos_(marcas, ligero, app) {
     l.push(Object.assign({ t: new Date().toISOString(), ligero: !!ligero, app: !!app }, marcas));
     P.setProperty('VOZWEB_TIEMPOS', JSON.stringify(l.slice(-20)));
   } catch (e) {}
+}
+/* Guardia 2-dic-2026 (pedido pc1796204803789): Juan llamó desde la app, la ficha tardó 16 s y colgó a los 5 s; voz_traza
+   no tenía nada de esa ficha (solo guardaba el webhook de inicio de ElevenLabs, no la ficha que pide la app). Ahora cada
+   ficha de la app o del Hub deja su línea en voz_traza (h «ficha_app», «ficha_web»; «…_antes» si es la pedida de
+   antemano) con cuánto tardó cada paso en d: admin, local, url_firmada, inicio y sus pasos de adentro (i_quien,
+   i_jornada, i_memoria, i_amano, i_encargo, i_total), ficha, personalidad, retomar y total. Si la app vio más segundos
+   que el total del Hub, la diferencia es el arranque en frío de Apps Script o la red (la app pone los dos en su paso).
+   La pedida de antemano (ligero; la app de Alma la pide cada 8 min mientras está abierta) solo entra si tardó más de
+   VOZ_FICHA_LENTA_MS_: así no saca de la traza (30 líneas) las herramientas de las llamadas. */
+var VOZ_FICHA_LENTA_MS_ = 4000;
+function vozWebPasos_(marcas, pasos) {
+  if (!pasos) return marcas;
+  Object.keys(pasos).forEach(function (k) { if (k !== 't0') marcas['i_' + k] = pasos[k]; });
+  return marcas;
+}
+function vozWebTraza_(marcas, ligero, app, tel, tipo) {
+  if (ligero && !((marcas.total || 0) > VOZ_FICHA_LENTA_MS_)) return;
+  var t0Antes = VOZ_T0_, msAntes = VOZ_MS_;
+  try {
+    VOZ_T0_ = Date.now() - (marcas.total || 0); VOZ_MS_ = marcas;
+    vozTraza_('ficha_' + (app ? 'app' : 'web') + (ligero ? '_antes' : ''), { caller_id: tel }, { ok: true, caller_type: tipo, error: marcas.i_tope ? 'tope ' + marcas.i_tope : '' });
+  } catch (e) {}
+  VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }
 function vozWebVincular_(ses, convId, app, b) {
   b = b || {};

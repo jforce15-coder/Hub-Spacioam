@@ -119,7 +119,7 @@ function jvAccionesHuesped_(conv, codigo) {
     if (typeof hubPromesas_ === 'function') (hubPromesas_(false).promesas || []).forEach(function (p) {
       if (!p || (String(p.conv_id) !== String(conv) && !(cod && String(p.codigo || '').toUpperCase() === cod))) return;
       var q = jvTxt_(p.que, 90); if (!q) return;
-      out.push({ t: p.estado === 'vencida' ? 'Vencida' : 'Promesa', v: q, d: vence(p.vence) ? 'vence ' + vence(p.vence) : '', tono: p.estado === 'vencida' ? 'alerta' : 'aviso' });
+      out.push({ t: p.estado === 'vencida' ? 'Vencida' : 'Promesa', v: q, d: [p.tipo_nombre || (typeof promTipoNombre_ === 'function' ? promTipoNombre_(p) : ''), vence(p.vence) ? 'vence ' + vence(p.vence) : ''].filter(Boolean).join(' · '), tono: p.estado === 'vencida' ? 'alerta' : 'aviso' });
     });
   } catch (e) { console.error('jvAccionesHuesped_ promesas: ' + e); }
   if (!TV_SIN_PEDIR_) try {

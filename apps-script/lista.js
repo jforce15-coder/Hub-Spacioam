@@ -149,8 +149,8 @@ function listaFuentes_(adm, o) {
     proms.filter(function (f) { return promViva_(f) && !(typeof promEsInterna_ === 'function' && promEsInterna_(f)); }).forEach(function (f) {
       var t = listaMs_(f.creada), v = listaMs_(f.vence), venc = f.estado === 'vencida';
       var d = porConv[String(f.conv_id)];
-      if (d) { d.vence = Math.min(d.vence || Infinity, v || Infinity); if (d.vence === Infinity) d.vence = 0; if (venc && !d.callada) d.nivel = 1; d.detalle = (d.detalle + ' · Promesa: ' + String(f.que || '')).slice(0, 300); return; }   // la misma conversación: un solo elemento
-      out.push({ id: 'pr:' + f.id, fuente: 'promesa', fid: String(f.id), titulo: (venc ? 'Promesa vencida: ' : 'Promesa: ') + String(f.que || '').slice(0, 100), detalle: String(f.texto || '').slice(0, 240),
+      if (d) { d.vence = Math.min(d.vence || Infinity, v || Infinity); if (d.vence === Infinity) d.vence = 0; if (venc && !d.callada) d.nivel = 1; d.detalle = (d.detalle + ' · Promesa (' + promTipoNombre_(f) + '): ' + String(f.que || '')).slice(0, 300); return; }   // la misma conversación: un solo elemento
+      out.push({ id: 'pr:' + f.id, fuente: 'promesa', fid: String(f.id), titulo: (venc ? 'Promesa vencida' : 'Promesa') + ' · ' + promTipoNombre_(f) + ': ' + String(f.que || '').slice(0, 100), detalle: String(f.texto || '').slice(0, 240),
         nivel: venc ? 1 : 2, vence: v, creado: t, espera: t, actividad: t, conv: String(f.conv_id || ''), url: decEnlace_(f.conv_id), tipo: 'promesa:' + (f.tipo || 'otro'),
         huesped: jornadaPilaL_(f.huesped), propiedad: String(f.propiedad || '').slice(0, 30) });
     });

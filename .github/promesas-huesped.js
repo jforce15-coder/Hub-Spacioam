@@ -160,4 +160,9 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   ok(r1.antes.vencida === 2 && r1.despues.vencida === 1, 'limpieza: 2 vencidas antes, 1 después (' + JSON.stringify(r1.despues) + ')');
   ok(JSON.stringify(r2.antes) === JSON.stringify(r2.despues), 'correrla otra vez no cambia nada');
 }
+{ /* Cada promesa dice su tipo al repasarla (Juan, 2-dic-2026): una sola función, promTipoNombre_. */
+  const c = caja(), N = c.ctx.promTipoNombre_;
+  ok(N({ que: 'Enviar la factura de noviembre' }) === 'Factura' && N({ que: 'Validar si las llaves fueron encontradas' }) === 'Objeto olvidado' && N({ que: 'el código de la puerta' }) === 'Acceso', 'tipo: se dice en palabras (Factura, Objeto olvidado, Acceso)');
+  ok(N({ tipo: 'wifi', que: 'otra cosa' }) === 'WiFi' && N('dinero') === 'Dinero' && N({ que: 'si hay televisión' }) === 'Confirmación' && N('raro') === 'Confirmación', 'tipo: usa el guardado, acepta el tipo suelto y lo demás es Confirmación');
+}
 process.exit(fallo);

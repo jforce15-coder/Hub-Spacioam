@@ -104,7 +104,7 @@ function vrPromesasDe_(rid) {
   var d = promFilas_(), mias = d.filas.filter(function (x) { return String(x.conv_id) === String(rid); });
   if (!mias.length) return [];
   var vig = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', mias, { sh: d.sh, filas: d.filas }) : mias;
-  return vig.filter(promViva_).map(function (x) { return { id: x.id, conv_id: x.conv_id, que: x.que, vence: x.vence, estado: x.estado }; });
+  return vig.filter(promViva_).map(function (x) { return { id: x.id, conv_id: x.conv_id, que: x.que, vence: x.vence, estado: x.estado, tipo_nombre: typeof promTipoNombre_ === 'function' ? promTipoNombre_(x) : '' }; });
 }
 
 /* ── 4 · la adaptación después ── */

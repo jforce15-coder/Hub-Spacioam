@@ -28,8 +28,8 @@
    Nombres con kpe. Check: .github/kindle-pantalla.js, sección 12; el Kindle: .github/kindle-koreader/simular.lua (8). */
 
 var KPE_CODIGO_S_ = 600;          // el código vale 10 min
-var KPE_PEDIR_MIN_ = 6;           // códigos pedidos por minuto, todos los Kindle juntos
-var KPE_ESPERANDO_MAX_ = 5;       // códigos esperando a la vez
+var KPE_PEDIR_MIN_ = 12;          // códigos pedidos por minuto, todos los Kindle juntos (Juan, 2-dic-2026: más holgura)
+var KPE_ESPERANDO_MAX_ = 10;      // códigos esperando a la vez (Juan, 2-dic-2026: de 5 a 10)
 var KPE_PREGUNTAS_MAX_ = 200;     // preguntas por código (cada 5 s durante 10 min son 120)
 var KPE_CADA_S_ = 5;              // cada cuánto pregunta el Kindle
 

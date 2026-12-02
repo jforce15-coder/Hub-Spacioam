@@ -1053,11 +1053,11 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(ap.ok && ap.pantalla.perfil.tipo === 'principal' && ep.estado === 'listo' && /(^|;)spacio:Spacio(;|$)/.test(ep.menu) && /(^|;)marca:Spacio$/.test(ep.menu), '12 · aprobado como «Tuyo»: principal, con Spacio y la marca');
   /* Los topes: el pedido no lleva llave. */
   const c2 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), pedir2 = () => { Object.keys(c2.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c2.cache[k]; }); return postHub(c2, { op: 'emparejar_pedir', parte: crypto.randomBytes(16).toString('hex') }); };
-  const rmin = []; for (let i = 0; i < 7; i++) rmin.push(pedir2());
+  const rmin = []; for (let i = 0; i < 13; i++) rmin.push(pedir2());
   Object.keys(c2.cache).filter(k => /^kpe_min_/.test(k)).forEach(k => { delete c2.cache[k]; });
   const resto = pedir2();
-  ok(rmin.slice(0, 5).every(r => r.ok) && rmin[5].estado === 429 && rmin[6].estado === 429 && /muchos códigos/.test(rmin[6].error) && /muchos Kindle esperando/.test(rmin[5].error) && resto.estado === 429 && /muchos Kindle esperando/.test(resto.error),
-    '12 · topes: 5 códigos esperando a la vez y 6 pedidos por minuto (después, 429 sin guardar nada)');
+  ok(rmin.slice(0, 10).every(r => r.ok) && rmin[10].estado === 429 && /muchos Kindle esperando/.test(rmin[10].error) && rmin[12].estado === 429 && /muchos códigos/.test(rmin[12].error) && resto.estado === 429 && /muchos Kindle esperando/.test(resto.error),
+    '12 · topes: 10 códigos esperando a la vez y 12 pedidos por minuto (después, 429 sin guardar nada)');
   const c3 = caja({ ahora: Date.UTC(2026, 11, 2, 15, 0) }), P3 = crypto.randomBytes(16).toString('hex');
   const r3 = postHub(c3, { op: 'emparejar_pedir', parte: P3 }), L3 = 'kdl_' + P3 + r3.sal;
   let ult = null; for (let i = 0; i < 201; i++) { Object.keys(c3.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c3.cache[k]; }); ult = postHub(c3, { op: 'emparejar_estado', llave: L3 }); }

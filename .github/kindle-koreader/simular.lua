@@ -38,6 +38,7 @@ local HUB_VIEJO = false
 local ARTE_URL = "https://hub.spacioam.com/arte/0000000a-1111-2222-3333-444455556666.png"
 -- La luz frontal de mentira (Paperwhite 2: de 0 a 24) para el brillo que baja poco a poco (Ronda 7).
 local LUZ = { nivel = 12, prendida = true, puestos = {} }
+-- Con CARGANDO = false el doble manda el aviso NotCharging como KOReader (desenchufar(): Comun.alCargador(false)).
 local POWERD = { isCharging = function() return CARGANDO end, getCapacity = function(self) return self.cap or 81 end,
     frontlightIntensity = function() return LUZ.prendida and LUZ.nivel or 0 end, isFrontlightOn = function() return LUZ.prendida end,
     setIntensity = function(_, v) LUZ.nivel = v; LUZ.puestos[#LUZ.puestos + 1] = v end }
@@ -541,6 +542,9 @@ if not okc then os.exit(1) end
 local meta = dofile(PLUGIN .. "/_meta.lua")
 ok(meta.fullname == "Tablero Spacio" and meta.name == nil, "1 · _meta.lua: nombre «Tablero Spacio» (sin «name», que KOReader ignora)")
 local Comun = require("tablero_comun")
+Comun.FUENTES = TMP .. "/power_supply"   -- el /sys/class/power_supply de mentira (el de la máquina que corre la prueba no cuenta)
+--- Desenchufar como en el Kindle: deja de cargar y llega el aviso NotCharging (a todos, también sin el tablero abierto).
+local function desenchufar(cap) if cap ~= nil then POWERD.cap = cap end; CARGANDO = false; Comun.alCargador(false) end
 Comun.CONFIGS = { TMP .. "/pantalla.conf" }
 Comun.CARPETA_LIBROS = DOCS
 Comun.PID_KUAL = TMP .. "/tablero.pid"
@@ -1762,7 +1766,7 @@ ok(T.vista == "tablero" and #T.zonas == 23 and tapa and texto and enEstado(texto
     "17 · en el Inicio el Kindle tapa la zona «estado» (840,28 · 152 × 34) con el gris de la banda y escribe «82 %» adentro")
 ok(#fuera == 0, "17 · la pila, el rayito y el wifi quedan dentro de la zona «estado» (no tapan GUATEMALA ni la hora)" .. (#fuera > 0 and (": " .. fuera[1]) or ""))
 local claro_carga = cuenta(b1, 187)
-CARGANDO = false
+desenchufar()
 local b2 = pintar()
 ok(claro_carga > cuenta(b2, 187) and cuenta(b2, 187) > 20 and cuenta(b2, 85) == 0, "17 · cargando se ve el rayito (sin cargador no); con red el wifi va lleno en gris claro")
 RED.con = false
@@ -1888,7 +1892,7 @@ Guardada.paso(T)
 local esperaRed = tareaGuardar()
 Red.pid = nil
 ok(registro.mapas == 0 and #registro.lotes == 0 and esperaToque and esperaToque > 0 and esperaToque <= Guardada.CALMA and esperaRed == 3, "18 · cede: si Juan tocó hace poco espera " .. Guardada.CALMA .. " s de calma, y si la red está ocupada no la corta (prueba en 3 s)")
-CARGANDO, POWERD.cap = false, 20
+desenchufar(20)
 Guardada.paso(T)
 local esperaBat = tareaGuardar()
 CARGANDO, POWERD.cap = true, nil
@@ -2166,7 +2170,7 @@ L.toque_t = os.time(); MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(MisLibros.CALMA), "20 · alguien tocó la pantalla: espera " .. MisLibros.CALMA .. " s sin tocar antes de seguir")
 L.toque_t = 0; RED.con = false; MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(MisLibros.SIN_RED), "20 · sin wifi no pide nada y vuelve a mirar en un minuto")
-RED.con = true; CARGANDO = false; POWERD.cap = 20; MisLibros.paso()
+RED.con = true; desenchufar(20); MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(MisLibros.SIN_ENERGIA), "20 · sin cargador y con poca batería espera")
 CARGANDO = true; POWERD.cap = nil; Red.pid = "otro"; MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(3), "20 · con otra bajada en curso (una pantalla que se abre) no lanza nada")
@@ -2189,5 +2193,69 @@ ok(programado(MisLibros.PRIMERA) and MisLibros.host == arriba(), "20 · el table
 UIManager:close(arriba())
 Comun.olvidarMenu(); HUB.mislibros = nil
 Comun.CARPETA_LIBROS = DOCS
+end
+-- ── 21 · Enchufado y lleno (Juan, 2-dic-2026: «aunque esté conectado… automáticamente se bloquea la pantalla») ──
+-- Con el cable puesto y la batería llena el Kindle deja de cargar (isCharging 0) y powerd manda notCharging: el tablero
+-- no se duerme. Solo Comun.enchufado() pregunta por el cargador.
+do
+local Red = require("tablero_red")
+local FU = Comun.FUENTES
+local function fuente(n, archivos)
+    real_execute('mkdir -p "' .. FU .. "/" .. n .. '"')
+    for k, v in pairs(archivos) do local f = io.open(FU .. "/" .. n .. "/" .. k, "wb"); f:write(v .. "\n"); f:close() end
+end
+local function sinFuentes() real_execute('rm -rf "' .. FU .. '"') end
+local function cabecera() return Red.cabecerasWorker({ llave = LLAVE })["X-Kindle-Cargando"] end
+sinFuentes(); Comun.olvidarCable(); os.remove(Comun.ruta("cargador.txt"))
+RED.on, RED.con, SIN_RED, CARGANDO, POWERD.cap = true, true, false, true, 97
+p1:onTableroSpacioAbrir(); correr()
+local T = arriba()
+ok(T and T.name == "tablero_spacio" and prevent == 1 and Comun.enchufado() and cabecera() == "1", "21 · cargando: no se duerme y manda X-Kindle-Cargando: 1")
+POWERD.cap = 99; CARGANDO = false; T:onNotCharging(); correr()
+ok(prevent == 1 and Comun.enchufado() and cabecera() == "1", "21 · lleno con el cable (isCharging 0 y llega NotCharging con 99 %): no se duerme y sigue mandando X-Kindle-Cargando: 1")
+T:siguiente(); correr(); T:siguiente(); correr()
+ok(prevent == 1 and Comun.leerArchivo(Comun.ruta("cargador.txt")) == "1 99\n", "21 · a cada vuelta de la rotación sigue despierto (y queda anotado en cargador.txt, sin nada más)")
+POWERD.cap = 97; T:siguiente(); correr()
+ok(prevent == 1 and Comun.enchufado(), "21 · la batería baja 2 puntos con el cable puesto (se mantiene sola): sigue despierto")
+POWERD.cap = 96; T:siguiente(); correr()
+ok(prevent == 0 and not Comun.enchufado() and cabecera() == "0", "21 · sin NotCharging pero la batería bajó " .. Comun.BAJA_DESENCHUFADO .. " puntos desde el máximo: se desenchufó, deja dormir y manda X-Kindle-Cargando: 0")
+CARGANDO = true; T:onCharging(); correr()
+ok(prevent == 1 and Comun.enchufado(), "21 · al conectar otra vez: no se duerme")
+POWERD.cap = 81; CARGANDO = false; T:onNotCharging(); correr()
+ok(prevent == 0 and not Comun.enchufado() and cabecera() == "0", "21 · NotCharging con 81 % (desenchufado de verdad): deja dormir como siempre")
+-- Lo que dice el núcleo (/sys/class/power_supply) manda sobre la batería
+fuente("bateria", { type = "Battery", status = "Full" }); fuente("usb", { type = "USB", online = "0" })
+ok(Comun.senalCable() == "si" and Comun.enchufado(), "21 · la batería en «Full» (el batt_status_file de KOReader): enchufado aunque isCharging diga 0")
+T:siguiente(); correr()
+ok(prevent == 1, "21 · y entonces no se duerme")
+fuente("bateria", { status = "Discharging" }); POWERD.cap = 99; T:onNotCharging(); correr()
+ok(Comun.senalCable() == "no" and prevent == 0 and not Comun.enchufado(), "21 · NotCharging con 99 % pero la batería en «Discharging» y ningún cargador online: desenchufado al momento")
+fuente("usb", { online = "1" }); T:siguiente(); correr()
+ok(Comun.senalCable() == "si" and prevent == 1, "21 · un cargador USB «online»: enchufado")
+fuente("usb", { online = "0" }); fuente("bateria", { status = "Not charging" })
+ok(Comun.enchufado(), "21 · la batería en «Not charging» (cable puesto y sin cargar): enchufado")
+sinFuentes()
+-- KOReader que se reinicia enchufado y lleno (la OTA): lo anotado hace menos de CABLE_FRESCO vale
+Comun.olvidarCable(); Comun.guardarArchivo(Comun.ruta("cargador.txt"), "1 99\n"); POWERD.cap = 99
+ok(Comun.enchufado(), "21 · KOReader reiniciado con el cable puesto y lleno: cargador.txt (fresco) dice enchufado")
+Comun.olvidarCable(); real_execute('touch -d "-20 minutes" "' .. Comun.ruta("cargador.txt") .. '"')
+ok(not Comun.enchufado(), "21 · un cargador.txt viejo no cuenta (con batería se duerme como siempre)")
+UIManager:close(T); correr()
+ok(prevent == 0, "21 · preventStandby y allowStandby quedan parejos")
+CARGANDO, POWERD.cap = true, nil; Comun.olvidarCable(); os.remove(Comun.ruta("cargador.txt"))
+end
+-- ── 22 · La versión instalada viaja al Worker (Juan, 2-dic-2026: cada cambio del tablero llega a sus dos Kindle) ──
+do
+local Red, Ota = require("tablero_red"), require("tablero_ota")
+local raiz0, RZ = Ota.RAIZ, TMP .. "/raiz-version"
+local function cab() return Red.cabecerasWorker({ llave = LLAVE }) end
+Ota.RAIZ = RZ
+ok(cab()["X-Kindle-Version"] == nil and cab()["X-Kindle-Llave"] == LLAVE, "22 · sin tablero_version.lua instalado no manda X-Kindle-Version (y lo demás va igual)")
+real_execute('mkdir -p "' .. RZ .. '/koreader/plugins/tablero.koplugin"')
+local f = io.open(RZ .. "/koreader/plugins/tablero.koplugin/tablero_version.lua", "wb"); f:write('return { version = 23, huella = "ab" }\n'); f:close()
+ok(cab()["X-Kindle-Version"] == "23", "22 · manda X-Kindle-Version con la versión OTA instalada (solo dígitos)")
+f = io.open(RZ .. "/koreader/plugins/tablero.koplugin/tablero_version.lua", "wb"); f:write('return { version = "x; rm" }\n'); f:close()
+ok(cab()["X-Kindle-Version"] == nil, "22 · si la versión no es un número, no va")
+Ota.RAIZ = raiz0
 end
 os.exit(fallo and 1 or 0)

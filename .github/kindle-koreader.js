@@ -60,6 +60,14 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     ok(!codigo && !errores.length && lineas.length >= 40, '1 · simulación con dobles de KOReader (' + lineas.filter(l => l.startsWith('✓')).length + ' revisiones)' + (errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''));
   }
 
+  /* 1 · El cargador (Juan, 2-dic-2026: con el cable puesto y la batería llena isCharging() da 0 y el tablero se dormía):
+     una sola función, Comun.enchufado() (con Comun.alCargador para los avisos Charging/NotCharging), pregunta por él. */
+  const sinCom = Object.fromEntries(luas.map(f => [f, sinComentariosLua(fuente[f])]));
+  const comunCable = (sinCom['tablero_comun.lua'] || '').replace(/\nComun\.LLENA = [\s\S]*?\nfunction Comun\.olvidarCable\b/, '');
+  const cargadorSuelto = luas.filter(f => /isCharg|power_supply|batt_status/.test(f === 'tablero_comun.lua' ? comunCable : sinCom[f]) || /Comun\.cargando\b/.test(sinCom[f]));
+  ok(!cargadorSuelto.length && /function Comun\.enchufado\(\)/.test(sinCom['tablero_comun.lua'] || ''),
+    '1 · solo Comun.enchufado() pregunta por el cargador (isCharging/isCharged); nadie más, ni Comun.cargando' + (cargadorSuelto.length ? ': ' + cargadorSuelto.join(', ') + ' (usa Comun.enchufado())' : ''));
+
   /* 2 · Sin llaves; la llave solo en el encabezado */
   const todo = luas.map(f => fuente[f]).join('\n');
   ok(!/kdl_[a-f0-9]{8,}/.test(todo) && !/LLAVE\s*=\s*["']?kdl_/.test(todo), '2 · el complemento no tiene ninguna llave escrita');
@@ -112,7 +120,7 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
 
   /* 6 · KOReader como pantalla por defecto (tablero.sh) y los botones de Casa y Música */
   { const t = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh')), tc = t.replace(/^\s*#.*$/gm, '');
-    ok(/koreader_corre\(\) \{ pidof reader\.lua >\/dev\/null 2>&1; \}/.test(tc) && /mostrar_tablero\(\) \{\n\tkoreader_corre && return 1/.test(tc) && /mostrar_arte\(\) \{\n\tkoreader_corre && return 1/.test(tc) && /cargando \|\| return 1\n\t\tkoreader_corre && return 1/.test(tc),
+    ok(/koreader_corre\(\) \{ pidof reader\.lua >\/dev\/null 2>&1; \}/.test(tc) && /mostrar_tablero\(\) \{\n\tkoreader_corre && return 1/.test(tc) && /mostrar_arte\(\) \{\n\tkoreader_corre && return 1/.test(tc) && /enchufado \|\| return 1\n\t\tkoreader_corre && return 1/.test(tc),
       '6 · tablero.sh no pinta nunca mientras KOReader corre (tablero, arte ni la espera)');
     ok(/if koreader_corre; then[\s\S]{0,300}continue/.test(tc) && /\[ "\$PRIMERA" = "1" \] \|\| \{ \[ "\$C" = "1" \] && \[ "\$CARGA_ANTES" = "0" \]; \}/.test(tc) && /auto_koreader\(\) \{ \[ -f "\$AUTO" \]/.test(tc),
       '6 · abre KOReader solo con koreader.auto, al prender (la primera vuelta) y al conectar el cargador (de no cargar a cargar): si Juan sale, no lo persigue');
@@ -124,7 +132,7 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       fs.writeFileSync(path.join(bin, 'lipc-get-prop'), '#!/bin/sh\ncase "$*" in *status*) echo "Charging: Yes" ;; *battLevel*) echo 80 ;; esac\n', { mode: 0o755 });
       fs.writeFileSync(path.join(bin, 'pidof'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
       for (const b of ['eips', 'lipc-set-prop', 'lipc-wait-event']) fs.writeFileSync(path.join(bin, b), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
-      const env = Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, TABLERO_TMP: mem, TABLERO_UDC: udc, SILENCIO: '1' });
+      const env = Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, TABLERO_TMP: mem, TABLERO_UDC: udc, TABLERO_FUENTES: path.join(tmp, 'sin-fuentes'), SILENCIO: '1' });
       const sh = a => { try { return cp.execFileSync('sh', [path.join(ext, 'bin', 'tablero.sh')].concat(a), { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }).trim(); } catch (e) { return 'FALLA ' + String(e.stderr || e.message).trim(); } };
       const reg = () => { try { return leer(path.join(ext, 'cache', 'registro.txt')); } catch (e) { return ''; } };
       const marca = path.join(mem, 'tablero-usb'), cerro = path.join(mem, 'tablero-usb-cerro'), estado = path.join(udc, 'ci_hdrc.0', 'state');

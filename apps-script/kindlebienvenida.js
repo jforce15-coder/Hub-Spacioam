@@ -14,7 +14,8 @@
    · Lo que la página ve y hace (lista cerrada, kbDatos_): el nombre corto del Kindle, el catálogo de temas de SU perfil
      con sus marcados (sin elegir todavía, los de fábrica de familia ya marcados: de_fabrica) y sus fuentes propias; guarda sus marcados (lecturaFavoritosPoner_ con su pid) y agrega o quita sus
      fuentes (lecturaPerfilFuente_: se prueban antes); y Mi tablero de ESE Kindle (#1170 T6, kindlemitablero.js: la
-     asesoría con Alma, la hoja y el texto para su Claude). Nunca nada del negocio, ni la Lectura del principal, ni otros Kindle.
+     asesoría con Alma, la hoja y el texto para su Claude); y Tus libros (#1170 T7, kindlemislibros.js: su carpeta «Mis
+     libros» y la lista de lo que ya subió). Nunca nada del negocio, ni la Lectura del principal, ni otros Kindle.
    · Topes: KB_POR_MIN_ pedidos por minuto por sesión, KB_PRUEBAS_HORA_ fuentes probadas por hora por sesión y
      KB_ABRIR_MIN_ boletos abiertos por minuto en todo el Hub.
    Nombres con kb. Check: .github/kindle-pantalla.js, sección 13. */
@@ -134,7 +135,7 @@ function kbSesion_(ses) {
   var s = kbPantalla_(e.h); if (!s.ok) return s;
   return { ok: true, pf: s.pf, h: h };
 }
-/* doPost { kindleBienvenida: 1, accion: abrir | ver | temas | fuente | tablero | asesoria | tablero_crear, boleto | sesion, … } → JSON. */
+/* doPost { kindleBienvenida: 1, accion: abrir | ver | temas | fuente | libros | libros_crear | tablero | asesoria | tablero_crear, boleto | sesion, … } → JSON. */
 function kindleBienvenidaApi_(b) {
   b = b || {};
   var acc = String(b.accion || '');
@@ -147,6 +148,9 @@ function kindleBienvenidaApi_(b) {
   if (acc === 'tablero') return kmtVer_(s.pf, s.h);
   if (acc === 'asesoria') return kmtAsesoria_(s.pf, s.h, b);
   if (acc === 'tablero_crear') return kmtCrear_(s.pf, s.h, b);
+  /* Tus libros (#1170 T7, kindlemislibros.js): la carpeta «Mis libros» de SU Kindle y lo que ya tiene. */
+  if (acc === 'libros') return kmlVer_(s.pf);
+  if (acc === 'libros_crear') return kmlCrear_(s.pf, s.h, b);
   if (acc === 'temas') {
     var r = lecturaFavoritosPoner_(Array.isArray(b.temas) ? b.temas.slice(0, 40).map(String) : [], null, pid);
     return r.ok ? Object.assign(kbDatos_(s.pf), { guardado: r.favoritos.length }) : { ok: false, error: r.error };

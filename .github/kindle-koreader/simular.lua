@@ -22,7 +22,7 @@ local PUENTE = "https://kindle-pantalla.prueba.workers.dev/"
 local PNG = "\137PNG\r\n\26\n" .. string.rep("x", 64)
 
 -- ── Dobles ──
-local registro = { pedidos = {}, mensajes = {}, sucio = {}, comandos = {}, abiertos = {}, extraer = {} }
+local registro = { pedidos = {}, mensajes = {}, sucio = {}, comandos = {}, abiertos = {}, extraer = {}, mislibros = { listas = 0, llaves = {}, urls = {}, partes = {} } }
 local real_execute = os.execute
 os.execute = function(c) registro.comandos[#registro.comandos + 1] = c; if c:match("^kill ") then return 0 end; return 0 end
 local function existe(p) local f = io.open(p, "rb"); if f then f:close(); return true end; return false end
@@ -413,6 +413,25 @@ local preload = {
                 if n == "666" then cuerpo = "<html>no es una imagen</html>" .. string.rep(" ", 2000)
                 elseif n then cuerpo = "\255\216\255\224" .. string.rep("j", 2000)
                 else cuerpo = PNG .. string.rep("p", 2000) end
+            elseif t.url == PUENTE .. "libros/mios" then
+                -- #1170 T7 · Mis libros: la lista de SU carpeta (HUB.mislibros: { id, n, datos }; sin ella, todavía no hay carpeta)
+                local M = registro.mislibros
+                M.listas = M.listas + 1; M.llaves[#M.llaves + 1] = t.headers["X-Kindle-Llave"] or ""; M.urls[#M.urls + 1] = t.url
+                if HUB.mislibros_lista_falla then t.sink("No pude leer tu carpeta."); t.sink(nil); return 1, 502, {}, "HTTP/1.1 502" end
+                local l = {}
+                for _, x in ipairs(HUB.mislibros or {}) do l[#l + 1] = { id = x.id, n = x.n, b = #x.datos } end
+                cuerpo = JSON.encode({ ok = true, carpeta = HUB.mislibros ~= nil, libros = l })
+                cab = { ["content-type"] = "application/json" }
+            elseif t.url:find(PUENTE .. "libros/mio/", 1, true) == 1 then
+                -- #1170 T7: una parte de un libro (X-Libro-Desde → X-Libro-Desde y X-Libro-Total), o una falla del Hub o de la red
+                local M, id, desde = registro.mislibros, t.url:sub(#PUENTE + 12), tonumber(t.headers["X-Libro-Desde"] or "")
+                M.partes[#M.partes + 1] = { id = id, desde = desde, llave = t.headers["X-Kindle-Llave"], url = t.url }
+                if (HUB.mislibros_fallas or 0) > 0 then HUB.mislibros_fallas = HUB.mislibros_fallas - 1; t.sink("Google no me dio el libro ahora."); t.sink(nil); return 1, 502, {}, "HTTP/1.1 502" end
+                if HUB.mislibros_cortar == id .. "@" .. tostring(desde) then HUB.mislibros_cortar = nil; return nil, "timeout" end
+                local x; for _, y in ipairs(HUB.mislibros or {}) do if y.id == id then x = y end end
+                if not x or HUB.mislibros_no == id then t.sink("Ese libro ya no está en tu carpeta."); t.sink(nil); return 1, 404, {}, "HTTP/1.1 404" end
+                cuerpo = x.datos:sub(desde + 1, desde + (HUB.mislibros_parte or 10))
+                cab = { ["X-Libro-Desde"] = tostring(desde), ["X-Libro-Total"] = tostring(#x.datos), ["content-type"] = "application/octet-stream" }
             elseif t.url:match("/arte%?json=1$") then
                 cuerpo = '{"url":"' .. ARTE_URL .. '","titulo":"Bajo la ola"}'
                 cab = { ["x-rotar-tablero"] = "2", ["x-rotar-arte"] = "4", ["content-type"] = "application/json" }
@@ -2017,5 +2036,114 @@ ok(T.nota and T.nota.texto:find("elegir Mis temas se hace con wifi", 1, true) ~=
 RED.con, SIN_RED = true, false
 UIManager:close(T)
 HUB.mapa, HUB.lectura_png = nil, nil
+end
+-- ── 20 · Mis libros (#1170 T7, Juan 2-dic-2026: «Libros de su elección»): en un Kindle de familia, los libros de su carpeta
+-- de Drive llegan solos a documents/Mis libros, en segundo plano, por partes, sin repetir y con reintentos ──
+do
+local MisLibros = require("tablero_mislibros")
+local Guardada = require("tablero_guardada")
+local Red = require("tablero_red")
+local M = registro.mislibros
+local function partesDe(id) local l = {}; for _, x in ipairs(M.partes) do if x.id == id then l[#l + 1] = tostring(x.desde) end end; return table.concat(l, ",") end
+local function leer(r) local f = io.open(r, "rb"); if not f then return nil end; local t = f:read("*a"); f:close(); return t end
+MisLibros.olvidar(); os.remove(Comun.ruta("mis-libros.json")); Guardada.olvidar()
+RED.on, RED.con, SIN_RED, CARGANDO = true, true, false, true
+HUB.mapa, HUB.lectura_png = nil, nil
+local DOCS5 = TMP .. "/documents5"; real_execute('mkdir -p "' .. DOCS5 .. '"'); Comun.CARPETA_LIBROS = DOCS5
+local DIR = DOCS5 .. "/Mis libros"
+local EPUB, PDF, MOBI = "PK\3\4" .. string.rep("e", 30), "%PDF-1.4\n" .. string.rep("p", 14), string.rep("\0", 60) .. "BOOKMOBI" .. string.rep("m", 4)
+local ID = function(c) return string.rep(c, 20) .. "_x-1" end
+HUB.mislibros = { { id = ID("a"), n = "Cien años.epub", datos = EPUB }, { id = ID("b"), n = "Notas de clase.pdf", datos = PDF }, { id = "../malo", n = "Malo.epub", datos = EPUB },
+    { id = ID("c"), n = "../../Ruta.epub", datos = EPUB }, { id = ID("d"), n = "Falso.epub", datos = "no es un zip, es texto" }, { id = ID("e"), n = "Otro.azw3", datos = EPUB } }
+-- El Kindle del principal (con la marca Spacio): no pide nada
+Comun.olvidarMenu()
+Comun.ponerMenu("inicio:Inicio;libros:Libros;spacio:Spacio;casa:Casa;ajustes:Ajustes;marca:Spacio")
+p1:onTableroSpacioLibros(); correr(true, 60)
+ok(M.listas == 0 and #M.partes == 0 and not MisLibros.activo(), "20 · el Kindle del principal no pide Mis libros (es solo de un Kindle de familia)")
+UIManager:close(arriba())
+-- Un Kindle de familia: al abrir Libros pregunta la lista y baja lo nuevo, por partes
+Comun.ponerMenu("inicio:Inicio;libros:Libros;spacio:Mi%20tablero;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes")
+ok(MisLibros.activo() and Comun.marca() == "", "20 · un Kindle de familia (su menú no trae «marca») tiene Mis libros")
+p1:onTableroSpacioLibros()
+local L = arriba()
+ok(L and L.name == "tablero_libros" and programado(MisLibros.PRIMERA) and M.listas == 0, "20 · al abrir Libros no se traba: Mis libros empieza en " .. MisLibros.PRIMERA .. " s, en segundo plano")
+correr(true, 200)
+ok(M.listas == 1 and M.llaves[1] == LLAVE and M.urls[1] == PUENTE .. "libros/mios" and not M.urls[1]:find("kdl_", 1, true), "20 · pide la lista al Worker (GET /libros/mios) con la llave solo en X-Kindle-Llave")
+local llavesBien = true; for _, x in ipairs(M.partes) do if x.llave ~= LLAVE or x.url:find("kdl_", 1, true) or x.url:find("http", 2, true) then llavesBien = false end end
+ok(partesDe(ID("a")) == "0,10,20,30" and partesDe(ID("b")) == "0,10,20" and partesDe("../malo") == "" and partesDe(ID("c")) == "" and partesDe(ID("e")) == "" and llavesBien,
+    "20 · cada libro se baja por partes (X-Libro-Desde 0, 10, 20…) con solo su id en la ruta; un id raro, un nombre con ruta o un tipo que no es libro ni se pide")
+ok(leer(DIR .. "/Cien años.epub") == EPUB and leer(DIR .. "/Notas de clase.pdf") == PDF and not leer(DIR .. "/Falso.epub") and not leer(DIR .. "/." .. ID("a") .. ".bajando"),
+    "20 · los libros quedan enteros en documents/Mis libros con su nombre; uno que no es lo que dice (un «EPUB» que no es zip) no se guarda")
+local hay = {}; for _, x in ipairs(L.b.libros) do hay[x.ruta] = true end
+ok(hay[DIR .. "/Cien años.epub"] and hay[DIR .. "/Notas de clase.pdf"], "20 · Libros los muestra como a todos los demás (la biblioteca se vuelve a leer cuando llega uno)")
+ok(MisLibros.texto() == nil, "20 · al terminar, Libros ya no dice «Bajando…»")
+MisLibros.ronda = { total = 5, hechos = 1 }
+L:rearmar()
+local bbM = nuevoBB(); L:paintTo(bbM, 0, 0)
+ok(MisLibros.texto() == "Bajando 2 de 5" and table.concat(bbM.textos, "|"):find("Bajando 2 de 5", 1, true) and #bbM.fuera == 0, "20 · mientras llegan, Libros dice «Bajando 2 de 5» arriba (sin salirse de la pantalla)")
+dibujo(bbM, "mis-libros_1024x758")
+MisLibros.ronda = nil
+-- Sin repetir: aunque ella lo borre del Kindle, no vuelve; lo que borra de Drive no se borra del Kindle
+os.remove(DIR .. "/Cien años.epub")
+local np = #M.partes
+table.remove(HUB.mislibros, 2)   -- borró «Notas de clase.pdf» de su carpeta
+MisLibros.estado().revisado = 0
+MisLibros.quizas(L); correr(true, 200)
+ok(M.listas == 2 and #M.partes == np and not leer(DIR .. "/Cien años.epub") and leer(DIR .. "/Notas de clase.pdf") == PDF,
+    "20 · con la lista otra vez: lo ya bajado no se repite (aunque se haya borrado del Kindle) y lo que ella quitó de Drive se queda en el Kindle")
+-- Reintentos: el Hub falla una vez y la red se corta a la mitad: sigue donde quedó
+HUB.mislibros[#HUB.mislibros + 1] = { id = ID("f"), n = "Seguir.epub", datos = EPUB }
+HUB.mislibros[#HUB.mislibros + 1] = { id = ID("g"), n = "Cortado.mobi", datos = MOBI }
+HUB.mislibros_fallas, HUB.mislibros_cortar = 1, ID("g") .. "@20"
+MisLibros.estado().revisado = 0
+MisLibros.quizas(L); correr(true, 300)
+ok(partesDe(ID("f")) == "0,0,10,20,30" and leer(DIR .. "/Seguir.epub") == EPUB, "20 · si el Hub falla, la parte se pide otra vez y el libro queda entero")
+ok(partesDe(ID("g")) == "0,10,20,20,30,40,50,60,70" and leer(DIR .. "/Cortado.mobi") == MOBI, "20 · si la red se corta a la mitad, sigue desde donde quedó (20) sin empezar de nuevo")
+-- Uno que el Hub ya no tiene (404) no se pide más; uno que falla siempre espera a la próxima lista
+HUB.mislibros[#HUB.mislibros + 1] = { id = ID("h"), n = "Ido.epub", datos = EPUB }
+HUB.mislibros[#HUB.mislibros + 1] = { id = ID("i"), n = "Terco.epub", datos = EPUB }
+HUB.mislibros_no, HUB.mislibros_fallas = ID("h"), 0
+MisLibros.estado().revisado = 0
+MisLibros.quizas(L); correr(true, 300)
+local nh, ni = #partesDe(ID("h")) > 0, leer(DIR .. "/Terco.epub") == EPUB
+ok(partesDe(ID("h")) == "0" and MisLibros.estado().no[ID("h")] == #EPUB and ni, "20 · un libro que el Hub dice que no está (404) se pide una vez y no más; los demás siguen")
+HUB.mislibros_no = nil
+HUB.mislibros[#HUB.mislibros + 1] = { id = ID("j"), n = "Siempre falla.epub", datos = EPUB }
+HUB.mislibros_fallas = 50
+MisLibros.estado().revisado = 0
+MisLibros.quizas(L); correr(true, 300)
+ok(partesDe(ID("j")) == "0,0,0" and MisLibros.estado().saltar[ID("j")] and not leer(DIR .. "/Siempre falla.epub"), "20 · tras " .. MisLibros.FALLOS .. " fallas seguidas, ese libro espera a la próxima lista (no insiste sin parar)")
+HUB.mislibros_fallas = 0
+-- No traba ni compite: cede ante un toque, sin wifi o con poca batería espera, y con otra bajada en curso no lanza nada
+HUB.mislibros[#HUB.mislibros + 1] = { id = ID("k"), n = "Paciencia.epub", datos = EPUB }
+MisLibros.estado().revisado = 0
+local n0 = #M.partes + M.listas
+L.toque_t = os.time(); MisLibros.paso()
+ok(#M.partes + M.listas == n0 and programado(MisLibros.CALMA), "20 · alguien tocó la pantalla: espera " .. MisLibros.CALMA .. " s sin tocar antes de seguir")
+L.toque_t = 0; RED.con = false; MisLibros.paso()
+ok(#M.partes + M.listas == n0 and programado(MisLibros.SIN_RED), "20 · sin wifi no pide nada y vuelve a mirar en un minuto")
+RED.con = true; CARGANDO = false; POWERD.cap = 20; MisLibros.paso()
+ok(#M.partes + M.listas == n0 and programado(MisLibros.SIN_ENERGIA), "20 · sin cargador y con poca batería espera")
+CARGANDO = true; POWERD.cap = nil; Red.pid = "otro"; MisLibros.paso()
+ok(#M.partes + M.listas == n0 and programado(3), "20 · con otra bajada en curso (una pantalla que se abre) no lanza nada")
+Red.pid = nil
+correr(true, 200)
+ok(leer(DIR .. "/Paciencia.epub") == EPUB, "20 · después sigue solo y el libro llega")
+-- Un nombre que ya existe: «Nombre (2).epub» (nunca pisa un libro de ella)
+local f = io.open(DIR .. "/Mío.epub", "wb"); f:write("mio"); f:close()
+HUB.mislibros[#HUB.mislibros + 1] = { id = ID("m"), n = "Mío.epub", datos = EPUB }
+MisLibros.estado().revisado = 0
+MisLibros.quizas(L); correr(true, 200)
+ok(leer(DIR .. "/Mío.epub") == "mio" and leer(DIR .. "/Mío (2).epub") == EPUB, "20 · si ya hay un libro con ese nombre, el nuevo llega como «Mío (2).epub» (nunca pisa uno)")
+local est = leer(Comun.ruta("mis-libros.json")) or ""
+ok(not est:find("kdl_", 1, true) and est:find(ID("a"), 1, true) ~= nil, "20 · lo bajado queda anotado por id en mis-libros.json (sin la llave)")
+UIManager:close(L)
+-- Desde el tablero también (al abrir), y la pantalla misma no pide libros
+MisLibros.olvidar(); MisLibros.estado().revisado = 0   -- ya toca preguntar la lista
+p1:onTableroSpacioAbrir(); correr()
+ok(programado(MisLibros.PRIMERA) and MisLibros.host == arriba(), "20 · el tablero de un Kindle de familia también lo empieza al abrirse (en segundo plano)")
+UIManager:close(arriba())
+Comun.olvidarMenu(); HUB.mislibros = nil
+Comun.CARPETA_LIBROS = DOCS
 end
 os.exit(fallo and 1 or 0)

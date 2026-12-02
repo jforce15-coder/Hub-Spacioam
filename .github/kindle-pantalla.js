@@ -40,6 +40,11 @@
       para su Claude lleva el id de SU carpeta, cómo titular y escribir cada nota y el id de cada bloque (nunca pide
       editar la hoja), y nada del negocio; las notas de su carpeta (y solo de ella) pasan a «Datos» y a «pasadas», las que
       no sirven (bloque que no existe, correo, teléfono, fecha imposible, valor que no es número) van a «revisar».
+   15. Mis libros (kindlemislibros.js, #1170 T7): la carpeta «Mis libros» se crea y se comparte con su correo (el de Mi
+      tablero o el que escribe); la lista es solo de SU carpeta (nunca subcarpetas ni otra) y de los tipos y tamaños
+      permitidos, con nombres limpios; el Hub sirve un libro por partes solo si ese id está en la carpeta de ESA llave
+      (nunca uno de otro Kindle ni una dirección), revisa que la primera parte sea del tipo que dice y tiene tope por día;
+      la página ve nombres y tamaños, nunca ids ni el correo entero.
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
@@ -136,7 +141,7 @@ function caja(o) {
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
   vm.createContext(ctx);
-  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
   vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],
@@ -1100,7 +1105,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   /* La página: sin menú ni login del Hub, nada del negocio, el boleto solo después de «#» */
   const pag = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html')), visible = pag.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ');
   ok(!/sa-nav\.js|alma-client\.js|sa-chat|login|contraseña|localStorage/i.test(pag) && !/spacio|huésped|reserva/i.test(visible) && /history\.replaceState/.test(pag) && /location\.hash/.test(pag) && !/location\.search/.test(pag)
-    && /kindleBienvenida/.test(pag) && [1, 2, 3, 4, 5].every(i => pag.includes('id="paso-' + i + '"')) && pag.includes('Muy pronto: una carpeta para subir tus libros desde el celular') && pag.includes('Empezar la asesoría')
+    && /kindleBienvenida/.test(pag) && [1, 2, 3, 4, 5].every(i => pag.includes('id="paso-' + i + '"')) && pag.includes('Abrir mi carpeta') && !/Muy pronto/.test(pag) && pag.includes('Empezar la asesoría')
     && /body\.kindleBienvenida && !body\.hub/.test(leer(path.join(DIR, 'Código.js'))),
     '13 · la página: 5 pasos, sin menú, login ni nada del negocio; el boleto se lee de «#» y se borra de la dirección; el Hub la atiende sin sesión');
   const kp = sinComentarios(leer(path.join(DIR, 'kindlepantalla.js')));
@@ -1340,6 +1345,107 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     fs.writeFileSync(path.join(CAPTURAS, 'mi-tablero-datos.png'), Buffer.from(c.run('kpBase64_(kpPng_(L_))', { L_: lz2 }), 'base64'));
     fs.writeFileSync(path.join(CAPTURAS, 'mi-tablero-datos-de-pie.png'), Buffer.from(c.run('kpBase64_(kpPng_(L_))', { L_: de }), 'base64'));
   }
+}
+
+/* 15 · Mis libros (kindlemislibros.js; 2-dic-2026, #1170 T7) */
+{ const J = { email: JUAN.email }, H = Date.UTC(2026, 11, 2, 18, 0), c = caja({ ahora: H, dia: '2026-12-02', zona: 'America/Guatemala' });
+  const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
+  const api = b => { Object.keys(c.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c.cache[k]; }); return c.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
+  /* Un Drive de mentira: carpetas con archivos (y subcarpetas, que getFiles no recorre) y editores; anota qué se abre. */
+  const carpetas = {}, archivos = {}; let nC = 0, nA = 0; c.abiertas = []; c.creadas = [];
+  const carpetaFalsa = nombre => { const id = 'carp' + (++nC) + 'k'.repeat(26), f = { id, nombre, archivos: [], editores: [], getId: () => id, getName: () => nombre,
+    addEditor: e => { if (/rechazo/.test(e)) throw new Error('no'); f.editores.push(e); }, removeEditor: e => { f.editores.splice(f.editores.indexOf(e), 1); },
+    createFolder: n => carpetaFalsa(n), getFiles: () => { const l = f.archivos.slice(); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; } }; carpetas[id] = f; return f; };
+  const poner = (carpeta, nombre, datos, op) => { op = op || {}; const id = op.id || ('libro' + (++nA) + 'Q'.repeat(22)), b = Buffer.isBuffer(datos) ? datos : Buffer.from(datos);
+    const cr = H - 100000 + nA * 1000, a = { id, nombre, b, getId: () => id, getName: () => nombre, getMimeType: () => op.mime || 'application/epub+zip', getSize: () => op.tam || b.length, getDateCreated: () => new Date(cr) };
+    archivos[id] = a; carpeta.archivos.push(a); return a; };
+  c.DriveApp = { createFolder: n => { const f = carpetaFalsa(n); c.creadas.push(f); return f; }, getFolderById: id => { c.abiertas.push(id); if (!carpetas[id]) throw new Error('no existe'); return carpetas[id]; } };
+  c.ScriptApp = { getOAuthToken: () => 'token-de-prueba' };
+  c.Utilities.base64Encode = b => Buffer.from(Array.from(b, x => x & 255)).toString('base64');
+  c.bajados = []; c.googleSinRango = false;
+  const ufAntes = c.uf_;
+  c.uf_ = (url, op, canal) => {
+    const m = /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([^/?]+)\?alt=media$/.exec(url); if (!m) return ufAntes(url, op, canal);
+    const id = decodeURIComponent(m[1]), a = archivos[id], r = /^bytes=(\d+)-(\d+)$/.exec((op.headers || {}).Range || '');
+    c.bajados.push({ id, rango: (op.headers || {}).Range, auth: (op.headers || {}).Authorization, canal });
+    if (!a) return { getResponseCode: () => 404, getContent: () => [] };
+    const pedazo = c.googleSinRango || !r ? a.b : a.b.slice(Number(r[1]), Number(r[2]) + 1);
+    return { getResponseCode: () => (c.googleSinRango || !r ? 200 : 206), getContent: () => Array.from(pedazo, x => (x > 127 ? x - 256 : x)) };
+  };
+  const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J }), G = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro", perfil: "familia", perfil_nombre: "Bea" })', { S_: J });
+  const lista = JSON.parse(c.props.KINDLE_PANTALLAS), dF = lista.find(x => x.nombre === 'Cuarto'), dG = lista.find(x => x.nombre === 'Otro');
+  /* El principal: sin Mis libros */
+  const rp = post({ llave: P.llave, op: 'libros_mios' }), rpp = post({ llave: P.llave, op: 'libro_parte', libro: 'x'.repeat(30), desde: '0' });
+  ok(rp.ok && rp.carpeta === false && rp.libros.length === 0 && !rpp.ok && rpp.estado === 404 && c.abiertas.length === 0, '15 · el Kindle del principal no tiene Mis libros (lista vacía; un libro, 404) y no se abre ninguna carpeta');
+  /* La página: sin correo todavía, lo pide; con el de Mi tablero, lo usa */
+  post({ llave: F.llave, vista: 'configurar', girar: '0' });
+  const S = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dF.huella] }).sesion, v0 = api({ accion: 'libros', sesion: S });
+  const k0 = post({ llave: F.llave, op: 'libros_mios' });
+  ok(v0.ok && v0.libros.estado === 'sin_carpeta' && v0.libros.correo === '' && v0.libros.max_mb === 60 && v0.libros.tipos.join() === 'EPUB,PDF,MOBI' && k0.ok && k0.carpeta === false && k0.libros.length === 0,
+    '15 · sin carpeta todavía: la página lo dice (y pide su correo) y el Kindle recibe la lista vacía');
+  const c1 = api({ accion: 'libros_crear', sesion: S }), c2 = api({ accion: 'libros_crear', sesion: S, correo: 'no-es-correo' }), c3 = api({ accion: 'libros_crear', sesion: S, correo: ' Ana.Prueba@Prueba.test ' });
+  const cfg = JSON.parse(c.props['KINDLE_MIS_LIBROS_' + dF.id] || '{}'), carp = carpetas[cfg.carpeta] || { editores: [] };
+  ok(!c1.ok && /correo de Google/.test(c1.error) && !c2.ok && c3.ok && c3.creado && c.creadas.length === 1 && carp.nombre === 'Mis libros · Ana' && carp.editores.join() === 'ana.prueba@prueba.test'
+    && cfg.correo === 'ana.prueba@prueba.test' && c3.libros.estado === 'listo' && c3.libros.carpeta === 'https://drive.google.com/drive/folders/' + cfg.carpeta && c3.libros.correo === 'a•••@prueba.test' && !JSON.stringify(c3).includes('ana.prueba@'),
+    '15 · «Crear mi carpeta» con su correo (validado): UNA carpeta «Mis libros · Ana» de la cuenta del Hub, compartida con edición a su correo; la página ve el enlace y el correo con máscara');
+  c.props['KINDLE_MI_TABLERO_' + dG.id] = JSON.stringify({ hoja: 'h'.repeat(30), carpeta: '', correo: 'bea@prueba.test', bloques: [] });
+  post({ llave: G.llave, vista: 'configurar', girar: '0' });
+  const SG = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dG.huella] }).sesion, vg = api({ accion: 'libros', sesion: SG }), cg = api({ accion: 'libros_crear', sesion: SG });
+  const cfgG = JSON.parse(c.props['KINDLE_MIS_LIBROS_' + dG.id] || '{}'), carpG = carpetas[cfgG.carpeta] || { editores: [] };
+  ok(vg.libros.estado === 'sin_carpeta' && vg.libros.correo === 'b•••@prueba.test' && cg.ok && carpG.editores.join() === 'bea@prueba.test' && cfgG.carpeta !== cfg.carpeta,
+    '15 · si ya dio su correo en Mi tablero, la página lo muestra con máscara y «Crear mi carpeta» lo usa sin pedirlo otra vez');
+  /* Lo que hay en su carpeta: solo lo de arriba, solo libros permitidos, nombres limpios */
+  const EPUB = Buffer.concat([Buffer.from('504b0304', 'hex'), Buffer.from('e'.repeat(40))]), PDF = Buffer.from('%PDF-1.7\n' + 'p'.repeat(30)), MOBI = Buffer.concat([Buffer.alloc(60), Buffer.from('BOOKMOBI'), Buffer.from('m'.repeat(10))]);
+  const e1 = poner(carp, 'Cien años.epub', EPUB), e2 = poner(carp, 'Notas.PDF', PDF, { mime: 'application/pdf' }), e3 = poner(carp, 'Viejo.mobi', MOBI, { mime: 'application/octet-stream' });
+  const e4 = poner(carp, '../../etc/pass:wd*.epub', EPUB), e5 = poner(carp, 'Cien años.epub', EPUB);
+  const malos = [poner(carp, 'Kindle.azw3', EPUB, { mime: 'application/octet-stream' }), poner(carp, 'foto.epub', EPUB, { mime: 'image/jpeg' }), poner(carp, 'Enorme.pdf', PDF, { mime: 'application/pdf', tam: 61 * 1024 * 1024 }),
+    poner(carp, 'Un doc', EPUB, { mime: 'application/vnd.google-apps.document' }), poner(carp, 'Sin tipo.pdf', PDF, { mime: 'application/epub+zip' })];
+  const sub = carpetaFalsa('dentro'); poner(sub, 'Escondido.epub', EPUB); const ajeno = poner(carpG, 'De Bea.epub', EPUB);
+  delete c.cache['kml_l_' + dF.id]; c.abiertas = [];
+  const k1 = post({ llave: F.llave, op: 'libros_mios' }), nombres = k1.libros.map(x => x.n);
+  ok(k1.ok && k1.carpeta && nombres.join('|') === 'Cien años.epub|Notas.pdf|Viejo.mobi|etc pass wd.epub|Cien años (2).epub'
+    && k1.libros.every(x => /^[A-Za-z0-9_-]{20,80}$/.test(x.id) && Object.keys(x).sort().join() === 'b,id,n') && k1.libros[0].b === EPUB.length && !malos.some(m => k1.libros.some(x => x.id === m.id)) && !k1.libros.some(x => x.id === ajeno.id)
+    && c.abiertas.every(id => id === cfg.carpeta),
+    '15 · la lista es solo de SU carpeta (ni subcarpetas ni la de otro Kindle), solo EPUB, PDF o MOBI de verdad (extensión y tipo) y de hasta 60 MB, con nombres limpios y sin repetir');
+  /* Un libro por partes: solo un id de SU carpeta */
+  c.run('KML_PARTE_ = 16');
+  const p0 = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '0' }), p1 = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '32' }), b0 = c.bajados[0];
+  ok(p0.ok && p0.desde === 0 && p0.total === EPUB.length && Buffer.from(p0.parte, 'base64').equals(EPUB.slice(0, 16)) && p1.ok && Buffer.from(p1.parte, 'base64').equals(EPUB.slice(32))
+    && b0.id === e1.id && b0.rango === 'bytes=0-15' && b0.auth === 'Bearer token-de-prueba' && c.bajados[1].rango === 'bytes=32-43' && b0.canal === 'Kindle · Mis libros',
+    '15 · el Hub baja de Drive solo ese pedazo (Range) con su propio permiso y lo devuelve; la última parte, lo que falta');
+  c.googleSinRango = true;
+  const p2 = post({ llave: F.llave, op: 'libro_parte', libro: e2.id, desde: '16' }); c.googleSinRango = false;
+  ok(p2.ok && Buffer.from(p2.parte, 'base64').equals(PDF.slice(16, 32)), '15 · si Google manda el libro entero (sin Range), el Hub corta el pedazo pedido');
+  const nb = c.bajados.length;
+  const pa = post({ llave: F.llave, op: 'libro_parte', libro: ajeno.id, desde: '0' }), pb = post({ llave: G.llave, op: 'libro_parte', libro: e1.id, desde: '0' }), pc = post({ llave: F.llave, op: 'libro_parte', libro: malos[0].id, desde: '0' });
+  const pd = post({ llave: F.llave, op: 'libro_parte', libro: '../' + e1.id, desde: '0' }), pe = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '44' }), pf = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '-1' });
+  ok(!pa.ok && pa.estado === 404 && !pb.ok && pb.estado === 404 && !pc.ok && pc.estado === 404 && !pd.ok && !pe.ok && pe.estado === 416 && !pf.ok && c.bajados.length === nb,
+    '15 · un libro de otro Kindle (con cualquiera de las dos llaves), uno que no es libro, un id con otra forma o un «desde» fuera del libro: no se baja nada de Drive');
+  const nuevo = poner(carp, 'Recién subido.epub', EPUB), pn = post({ llave: F.llave, op: 'libro_parte', libro: nuevo.id, desde: '0' });
+  ok(pn.ok && Buffer.from(pn.parte, 'base64').equals(EPUB.slice(0, 16)), '15 · uno recién subido (que la caché todavía no tenía) se encuentra leyendo la carpeta otra vez');
+  const falso = poner(carp, 'Falso.epub', Buffer.from('esto no es un zip, es texto plano')), pz = post({ llave: F.llave, op: 'libro_parte', libro: falso.id, desde: '0' });
+  ok(!pz.ok && pz.estado === 415 && /EPUB/.test(pz.error) && c.run('kmlFormatoOk_("a.mobi", B_)', { B_: Array.from(MOBI.slice(0, 16)) }) === false && c.run('kmlFormatoOk_("a.mobi", B_)', { B_: Array.from(MOBI) }) === true,
+    '15 · la primera parte se revisa por dentro (EPUB = zip, PDF = %PDF, MOBI = BOOKMOBI): un archivo que no es lo que dice no se sirve');
+  c.cache['kml_d_' + dF.id + '_' + c.run('kmtHoy_()')] = String(1024 * 1024 * 1024);
+  const pt = post({ llave: F.llave, op: 'libro_parte', libro: e1.id, desde: '0' }); delete c.cache['kml_d_' + dF.id + '_' + c.run('kmtHoy_()')];
+  ok(!pt.ok && pt.estado === 429, '15 · tope de 1 GB por Kindle por día');
+  /* La página: nombres y tamaños; nunca ids */
+  const v1 = api({ accion: 'libros', sesion: S }), tv = JSON.stringify(v1);
+  ok(v1.ok && v1.libros.lista.length === 7 && v1.libros.lista[0].nombre === 'Cien años.epub' && v1.libros.lista[0].tam === EPUB.length && ![e1, e2, nuevo].some(a => tv.includes(a.id)) && !tv.includes('ana.prueba@'),
+    '15 · la página ve la lista de su carpeta con nombre y tamaño (sin ids ni el correo entero)');
+  /* Otro correo: se comparte con el nuevo y se deja de compartir con el anterior; la misma carpeta */
+  const c4 = api({ accion: 'libros_crear', sesion: S, correo: 'ana2@prueba.test' });
+  ok(c4.ok && c.creadas.length === 2 && JSON.parse(c.props['KINDLE_MIS_LIBROS_' + dF.id]).carpeta === cfg.carpeta && carp.editores.join() === 'ana2@prueba.test', '15 · otro correo: la misma carpeta, compartida con el nuevo y ya no con el anterior');
+  /* Revocar corta todo; el código no busca ni abre otra cosa */
+  c.run('kindlePantallaRevocarApi_(S_, { id: I_ })', { S_: J, I_: dF.id });
+  const rv = post({ llave: F.llave, op: 'libros_mios' }), rv2 = api({ accion: 'libros', sesion: S });
+  const src = sinComentarios(leer(path.join(DIR, 'kindlemislibros.js')));
+  ok(!rv.ok && rv.estado === 401 && !rv2.ok && !/searchFiles|DriveApp\.getFiles|getFoldersByName|e\.parameter|UrlFetchApp/.test(src) && (src.match(/DriveApp\.getFolderById\(([^)]*)\)/g) || []).every(x => /getFolderById\(cfg\.carpeta\)/.test(x))
+    && /alt=media/.test(src) && !/\burl\b\s*[:=]\s*[a-z]+\.url/.test(src),
+    '15 · revocar el Kindle corta la lista y la página; el Hub solo abre la carpeta guardada (nunca busca ni usa una dirección que le manden)');
+  const pag = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html'));
+  ok(/accion: 'libros'/.test(pag) && /libros_crear/.test(pag) && pag.includes('Abrir mi carpeta') && pag.includes('Los que compras en Amazon no se pueden') && pag.includes('en tu Kindle se queda') && !/Muy pronto/.test(pag),
+    '15 · la página: «Tus libros» con su carpeta, cómo subir (EPUB, PDF o MOBI; los de Amazon no), la lista y que borrar en Drive no borra del Kindle');
 }
 
 process.exit(fallo);

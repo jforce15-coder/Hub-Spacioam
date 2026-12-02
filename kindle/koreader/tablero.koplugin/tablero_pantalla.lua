@@ -59,6 +59,7 @@ local Red = require("tablero_red")
 local Lectura = require("tablero_lectura")   -- Ronda 7: los temas de la Lectura y su EPUB
 local Estado = require("tablero_estado")     -- Ronda 8: batería y wifi en el Inicio
 local Guardada = require("tablero_guardada") -- Ronda 9: la Lectura sin internet (guardada en el Kindle)
+local MisLibros = require("tablero_mislibros") -- #1170 T7: los libros de su carpeta de Drive (Kindle de familia)
 local Screen = Device.screen
 
 local Pantalla = InputContainer:extend{
@@ -431,6 +432,7 @@ function Pantalla:empezar()
     self:bajarVista()
     self:revisarEstado()   -- batería y wifi: cada minuto, si cambió
     Guardada.quizas(self)  -- Ronda 9: guardar la Lectura en segundo plano (si falta algo)
+    MisLibros.quizas(self) -- #1170 T7: los libros nuevos de su carpeta de Drive (solo un Kindle de familia)
 end
 
 function Pantalla:programar(minutos)
@@ -449,6 +451,7 @@ function Pantalla:siguiente()
     end
     Lectura.quizas(self)   -- cada 6 h: ¿hay una Lectura nueva? (se baja cuando la red está libre)
     Guardada.quizas(self)  -- Ronda 9: ¿el mapa está viejo o falta guardar algo?
+    MisLibros.quizas(self) -- #1170 T7: ¿libros nuevos en su carpeta de Drive?
 end
 
 --- Compatibilidad: «bajar el tablero» es bajar la vista tablero.

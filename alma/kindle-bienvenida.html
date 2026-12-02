@@ -9,7 +9,10 @@
 <!-- La configuración en el celular de un Kindle de familia (Juan, 2-dic-2026, #1170 T4; apps-script/kindlebienvenida.js).
      La abre el QR que muestra el Kindle (Ajustes → «Configurar desde el celular»): #b=<boleto> de un solo uso. Es para
      alguien que no es del equipo: sin menú del Hub, sin entrar al Hub y sin nada del negocio; el boleto basta. Cinco pasos:
-     Bienvenida · Lectura (temas y fuentes propias) · Tus libros (muy pronto) · Mi tablero · Listo.
+     Bienvenida · Lectura (temas y fuentes propias) · Tus libros · Mi tablero · Listo.
+     Tus libros (#1170 T7, apps-script/kindlemislibros.js): la carpeta «Mis libros» de Google Drive de ESE Kindle (compartida
+     con su correo; si no lo dio en Mi tablero, aquí se pide), cómo subir libros y la lista de lo que ya está en la carpeta
+     (nombre y tamaño). El Kindle los baja solo.
      Mi tablero (#1170 T6, apps-script/kindlemitablero.js): la asesoría con Alma (una pregunta a la vez), la vista previa de
      los bloques, el correo para compartir la hoja y la carpeta de las notas, y el texto para su Claude con «Copiar» (su
      Claude crea una nota por dato en esa carpeta; el Hub la pasa a la hoja). El QR de Mi tablero vacío trae
@@ -66,8 +69,6 @@ p{margin:0 0 12px}
 .abajo .fila{max-width:560px;margin:0 auto;display:flex;gap:10px}
 .abajo .fila .boton{flex:1;margin:0}
 .abajo .fila .boton.claro{flex:0 0 32%}
-.pronto{background:var(--tarjeta);border:1px dashed var(--linea);border-radius:18px;padding:18px;margin-top:16px}
-.pronto b{display:inline-block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--marca);background:var(--marca-suave);border-radius:8px;padding:4px 8px;margin-bottom:8px}
 .resumen{background:var(--tarjeta);border:1px solid var(--linea);border-radius:18px;padding:6px 16px;margin-top:16px;box-shadow:var(--sombra)}
 .resumen div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--linea)}
 .resumen div:first-child{border-top:0}
@@ -128,7 +129,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     <p>Vamos a dejar tu Kindle a tu gusto. Son tres cosas y toma un par de minutos.</p>
     <ol class="lista-pasos">
       <li><b>1</b><div><strong>Tu Lectura</strong><br><span class="suave">Los temas y las fuentes que quieres leer cada semana.</span></div></li>
-      <li><b>2</b><div><strong>Tus libros</strong><br><span class="suave">Muy pronto, desde el celular.</span></div></li>
+      <li><b>2</b><div><strong>Tus libros</strong><br><span class="suave">Los subes desde el celular y llegan solos.</span></div></li>
       <li><b>3</b><div><strong>Mi tablero</strong><br><span class="suave">Una pantalla con lo que a ti te importa.</span></div></li>
     </ol>
   </section>
@@ -153,7 +154,31 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     <div class="ilus"><svg viewBox="0 0 64 64"><path d="M10 14c8-3 15-3 22 2v36c-7-5-14-5-22-2z"/><path d="M54 14c-8-3-15-3-22 2v36c7-5 14-5 22-2z"/></svg></div>
     <p class="kicker">Paso 2 · Libros</p>
     <h1>Tus libros</h1>
-    <div class="pronto"><b>Muy pronto</b><p>Muy pronto: una carpeta para subir tus libros desde el celular. Los que pongas ahí llegarán solos a tu Kindle.</p></div>
+    <p class="cargando" id="l-cargando">Abriendo tu carpeta…</p>
+    <div id="l-crear" hidden>
+      <p>Tus libros viven en una carpeta de Google Drive. Lo que subas ahí llega solo a tu Kindle.</p>
+      <div id="l-conocido" hidden>
+        <p class="suave">Te la comparto con tu cuenta <strong id="l-conocido-correo"></strong>.</p>
+        <button class="enlace" id="l-otro" type="button">Usar otro correo</button>
+      </div>
+      <label class="campo" id="l-campo"><span>Tu correo de Google</span><input id="l-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="El de tu cuenta de Gmail o de Google"></label>
+      <button class="boton" id="l-crear-btn" type="button" style="margin-top:14px">Crear mi carpeta</button>
+      <p class="nota" id="l-nota" aria-live="polite"></p>
+    </div>
+    <div id="l-listo" hidden>
+      <ol class="lista-pasos">
+        <li><b>1</b><div><strong>Abre tu carpeta</strong><br><span class="suave">«Mis libros», en Google Drive, aquí en tu celular.</span></div></li>
+        <li><b>2</b><div><strong>Sube tus libros</strong><br><span class="suave">Toca + y elige el archivo: EPUB, PDF o MOBI, de hasta <span id="l-max">60</span> MB. Los que compras en Amazon no se pueden (vienen con candado).</span></div></li>
+        <li><b>3</b><div><strong>Llegan solos a tu Kindle</strong><br><span class="suave">Con wifi, en unos minutos. Los ves en Libros.</span></div></li>
+      </ol>
+      <a class="boton" id="l-abrir" href="#" target="_blank" rel="noopener noreferrer">Abrir mi carpeta</a>
+      <h2>En tu carpeta</h2>
+      <ul class="fuentes" id="l-lista"></ul>
+      <p class="suave" id="l-vacia">Todavía no hay libros. Sube el primero y toca «Ver otra vez».</p>
+      <button class="enlace" id="l-actualizar" type="button">Ver otra vez</button>
+      <p class="suave">Si borras un libro de tu carpeta, en tu Kindle se queda.</p>
+      <p class="nota" id="l-aviso" aria-live="polite"></p>
+    </div>
   </section>
 
   <section class="paso" id="paso-4">
@@ -342,6 +367,56 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   });
   $('f-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f-agregar').click(); } });
 
+  /* ── Paso 3: Tus libros (la carpeta «Mis libros» de su Kindle en Google Drive) ── */
+  var lib = { datos: null, ocupado: false, otro: false };
+  function lNota(id, t, c) { var n = $(id); n.textContent = t || ''; n.className = 'nota' + (c ? ' ' + c : ''); }
+  function tamano(b) { b = Number(b) || 0; return b >= 1048576 ? (Math.round(b / 104857.6) / 10).toString().replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function pintarLibros() {
+    var l = lib.datos;
+    $('l-cargando').hidden = true;
+    $('l-crear').hidden = l.estado === 'listo';
+    $('l-listo').hidden = l.estado !== 'listo';
+    if (l.estado !== 'listo') {
+      var conocido = !!l.correo && !lib.otro;
+      $('l-conocido').hidden = !conocido; $('l-campo').hidden = conocido;
+      $('l-conocido-correo').textContent = l.correo || '';
+      return;
+    }
+    $('l-abrir').href = l.carpeta || '#';
+    $('l-max').textContent = String(l.max_mb || 60);
+    var ul = $('l-lista'); ul.textContent = '';
+    l.lista.forEach(function (x) {
+      var li = document.createElement('li'), d = document.createElement('div'), s = document.createElement('strong'), sm = document.createElement('small');
+      s.textContent = x.nombre; sm.textContent = tamano(x.tam);
+      d.appendChild(s); d.appendChild(sm); li.appendChild(d); ul.appendChild(li);
+    });
+    $('l-vacia').hidden = l.lista.length > 0;
+    lNota('l-aviso', l.aviso || '', l.aviso ? 'mal' : '');
+  }
+  function cargarLibros() {
+    if (lib.ocupado) return;
+    lib.ocupado = true;
+    if (!lib.datos) $('l-cargando').hidden = false;
+    pedir({ accion: 'libros' }).then(function (r) {
+      lib.ocupado = false;
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); $('l-cargando').hidden = true; return lNota('l-aviso', (r && r.error) || 'No pude abrir tu carpeta: prueba otra vez.', 'mal'); }
+      lib.datos = r.libros; pintarLibros();
+    });
+  }
+  $('l-otro').addEventListener('click', function () { lib.otro = true; pintarLibros(); $('l-correo').focus(); });
+  $('l-actualizar').addEventListener('click', function () { lNota('l-aviso', 'Mirando tu carpeta…', ''); cargarLibros(); });
+  $('l-crear-btn').addEventListener('click', function () {
+    var usarConocido = !$('l-conocido').hidden, c = usarConocido ? '' : $('l-correo').value.trim();
+    if (!usarConocido && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) { lNota('l-nota', 'Escribe tu correo de Google completo.', 'mal'); return $('l-correo').focus(); }
+    if (lib.ocupado) return;
+    lib.ocupado = true; $('l-crear-btn').disabled = true; $('l-crear-btn').textContent = 'Armando tu carpeta…'; lNota('l-nota', '');
+    pedir(c ? { accion: 'libros_crear', correo: c } : { accion: 'libros_crear' }).then(function (r) {
+      lib.ocupado = false; $('l-crear-btn').disabled = false; $('l-crear-btn').textContent = 'Crear mi carpeta';
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return lNota('l-nota', (r && r.error) || 'No se pudo: prueba otra vez.', 'mal'); }
+      lib.datos = r.libros; lib.otro = false; pintarLibros(); window.scrollTo(0, 0);
+    });
+  });
+
   /* ── Paso 4: Mi tablero (la asesoría con Alma, la vista previa, el correo y el texto para su Claude) ── */
   var tab = { cargado: false, datos: null, ocupado: false, auto: false };
   var TIPOS = { numero: 'Número', progreso: 'Progreso', lista: 'Lista', texto: 'Texto', racha: 'Racha' };
@@ -483,6 +558,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     $('siguiente').textContent = TEXTOS[n];
     $('siguiente').disabled = false;
     if (n === 5) pintarResumen();
+    if (n === 3) cargarLibros();
     if (n === 4) cargarTablero();
     window.scrollTo(0, 0);
   }
@@ -492,7 +568,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     var n = l.temas.filter(function (t) { return t.marcado; }).length;
     fila('Temas de tu Lectura', String(n));
     fila('Tus fuentes', String(l.fuentes.length));
-    fila('Tus libros', 'Muy pronto');
+    fila('Tus libros', lib.datos && lib.datos.estado === 'listo' ? (lib.datos.lista.length === 1 ? '1 libro' : lib.datos.lista.length + ' libros') : 'Cuando quieras');
     var t = tab.datos && tab.datos.tablero;
     fila('Mi tablero', t && t.estado === 'listo' ? t.bloques.length + ' bloques' : 'Cuando quieras');
   }

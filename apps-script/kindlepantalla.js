@@ -98,7 +98,7 @@ function kindlePantallaPost_(e) {
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 function kpCampos_(cuerpo) {
-  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs', 'parte'];
+  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs', 'parte', 'libro', 'desde'];
   String(cuerpo || '').split('&').forEach(function (par) {
     var i = par.indexOf('='), k = i < 0 ? par : par.slice(0, i), v = i < 0 ? '' : par.slice(i + 1);
     try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return; }
@@ -131,6 +131,10 @@ function kpResponder_(c) {
   if (c.op === 'libros') return klClasificar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: listas y filas sugeridas
   if (c.op === 'portadas') return kpoBuscar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: portadas oficiales (kindleportadas.js)
   if (c.op === 'accion') return kxAccion_(d, c);   // los botones de Casa y Música desde KOReader (kindleacciones.js)
+  /* Mis libros de un Kindle de familia (#1170 T7, kindlemislibros.js): la lista de SU carpeta y un libro por partes, solo
+     si ese id está en su carpeta (Worker GET /libros/mios y GET /libros/mio/<id>). */
+  if (c.op === 'libros_mios') return kmlParaKindle_(d);
+  if (c.op === 'libro_parte') return kmlParte_(d, String(c.libro || ''), String(c.desde || ''));
   /* La Lectura de ESE perfil (#1170 T5): sus temas en el EPUB, sus fotos y su mapa (lectura.js, lecturaVista_). */
   if (c.op === 'lectura') return lecturaParaKindle_(/^\d{14}$/.test(String(c.tengo || '')) ? String(c.tengo) : '', kpfPerfil_(d));   // el EPUB de la Lectura para KOReader (lectura.js; Worker GET /lectura.epub)
   if (c.op === 'lectura_foto') return lecturaFotoUrl_(String(c.tengo || ''), String(c.t || ''), String(c.i || ''), kpfPerfil_(d));   // Ronda 8: la dirección de una foto de una edición guardada (Worker GET /lectura/foto/…)

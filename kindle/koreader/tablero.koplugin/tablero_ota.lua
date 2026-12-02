@@ -638,7 +638,7 @@ function Ota.alIniciar()
     if iniciado then return end
     iniciado = true
     local r = Ota.rutas()
-    if not existe(r.ext .. "/bin/tablero.sh") then return end   -- sin la extensión de KUAL no hay actualización automática
+    if not existe(r.ext .. "/bin/tablero.sh") then return end   -- sin la carpeta del tablero (con o sin KUAL) no hay actualización automática
     local cargada = Ota.versionInstalada(r)   -- la que corre en este KOReader (la del disco puede cambiar al instalar)
     local ok, v = pcall(Ota.confirmar, r)
     local UIManager = require("ui/uimanager")
@@ -689,7 +689,7 @@ function Ota.buscar(r)
     local InfoMessage = require("ui/widget/infomessage")
     if buscando then return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 }) end
     if not existe(r.ext .. "/bin/tablero.sh") then
-        return UIManager:show(InfoMessage:new{ text = "Falta la extensión Pantalla Spacio de KUAL: sin ella no hay actualización automática.", timeout = 5 })
+        return UIManager:show(InfoMessage:new{ text = "Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática.", timeout = 5 })
     end
     buscando = true
     os.remove(r.resultado)

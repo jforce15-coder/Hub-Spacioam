@@ -1,16 +1,23 @@
 /* Arma kindle/instalar-el-tablero.sh: el INSTALADOR ÚNICO del tablero (Juan, 2-dic-2026, #1170 T3: «que todo sea una sola
-   instalación»). Un «libro» para documents (un .sh con «# Name:» se abre como libro desde la biblioteca del Kindle) que,
-   en un Kindle ya liberado (WinterBreak2, KUAL y MRPI) con KOReader puesto por KPM, instala todo de una vez:
+   instalación»). Un «libro» para documents (un .sh con «# Name:» se abre como libro desde la biblioteca del Kindle: los
+   scriptlets de los jailbreaks de hoy) que, en un Kindle ya liberado con WinterBreak2, instala todo de una vez:
+     · KOReader, si falta: lo pide a KPM (el gestor de paquetes que deja el jailbreak, /var/local/kmc/bin/kpm: «kpm -y update»
+       y «kpm -y install koreader», con wifi). Si no hay KPM o no se pudo, no toca nada y dice «Escribe ;kpm install koreader
+       en la búsqueda y vuelve a abrir este libro»;
      · el complemento tablero.koplugin en /mnt/us/koreader/plugins (cada archivo tal cual; cambia la carpeta de un golpe);
-     · la extensión de KUAL «Pantalla Spacio» entera en /mnt/us/extensions/pantalla-spacio (config.xml, menu.json,
-       bin/tablero.sh y bin/pantalla.sh), aunque no existiera;
+     · la carpeta del tablero /mnt/us/extensions/pantalla-spacio entera (bin/tablero.sh, bin/pantalla.sh y, por si algún día
+       hay KUAL, config.xml y menu.json). NO necesita KUAL ni MRPI (#1170, 2-dic-2026: con WinterBreak2 KUAL ya no funciona):
+       es solo una carpeta; a tablero.sh lo llaman el arranque del Kindle (upstart, «arranque_si»), KOReader (Ajustes y
+       «Buscar actualización») y la actualización automática. El Kindle de Juan (con KUAL) sigue igual;
      · config/pantalla.conf SOLO si no existe: el de ejemplo, con PUENTE y SIN llave. Uno que ya existe no se toca (si el
        Kindle ya tenía llave, la conserva);
      · KOReader como pantalla por defecto (koreader.auto, arranque al prender, el vigilante de tablero.sh) y la versión de
        la actualización automática (config/ota.estado), como el libro «Instalar Tablero en KOReader».
    NUNCA lleva llaves: al abrirse KOReader, el tablero muestra un código de 6 dígitos que el administrador principal aprueba
    en Ajustes → Kindle y el Kindle guarda su llave solo (tablero_emparejar.lua, apps-script/kindleemparejar.js).
-   Los bloques salen de armar-instalador-koreader.js (los mismos archivos que el paquete de la versión).
+   Lo que dice se ve en la pantalla (la salida del libro) y queda en /mnt/us/instalar-el-tablero.txt.
+   Los bloques salen de armar-instalador-koreader.js (los mismos archivos que el paquete de la versión). El paquete para un
+   Kindle nuevo (este libro, el README y WinterBreak2) lo arma kindle/koreader/armar-paquete-kindle.js.
      node kindle/koreader/armar-instalador-unico.js            escribe instalar-el-tablero.sh
      node kindle/koreader/armar-instalador-unico.js --revisar  sale con 1 si el instalador no está al día (lo usa el check) */
 const fs = require('fs'), path = require('path');
@@ -31,18 +38,27 @@ function armar() {
     '# Name: Instalar el Tablero',
     '# Versión ' + V + ' (las que siguen llegan solas).',
     '# Author: Spacio AM',
-    '# Instala todo de una vez en un Kindle ya liberado (KUAL y MRPI) con KOReader (;kpm install koreader): el complemento del',
-    '# tablero en KOReader y la extensión de KUAL. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.',
+    '# Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el',
+    '# complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.',
     '# Lo arma kindle/koreader/armar-instalador-unico.js: no lo edites a mano.',
     'OUT=/mnt/us/instalar-el-tablero.txt',
     'KO=/mnt/us/koreader',
     'PLUG="$KO/plugins/tablero.koplugin"',
     'NUEVO="$PLUG.nuevo"',
     'EXT=/mnt/us/extensions/pantalla-spacio',
+    'KPM=/var/local/kmc/bin/kpm',
+    'KPMLOG=/mnt/us/instalar-el-tablero-kpm.txt',
     '{',
     '  echo "== Instalar el Tablero =="',
+    '  # 0. KOReader: si falta, se lo pide a KPM (el gestor que deja el jailbreak). PROBAR EN EL KINDLE: kpm desde un libro.',
+    '  if [ ! -d "$KO/plugins" ] && [ -x "$KPM" ]; then',
+    '    echo "Falta KOReader: lo instalo con KPM (con wifi, tarda unos minutos)..."',
+    '    { "$KPM" -y update; "$KPM" -y install koreader; } > "$KPMLOG" 2>&1',
+    '    [ -d "$KO/plugins" ] && echo "KOReader: listo." || echo "KPM no pudo instalar KOReader (detalle en instalar-el-tablero-kpm.txt)."',
+    '  fi',
     '  if [ ! -d "$KO/plugins" ]; then',
-    '    echo "NO: falta KOReader. En la búsqueda del Kindle escribe ;kpm install koreader y luego abre otra vez este libro."',
+    '    echo "NO: falta KOReader y no toqué nada."',
+    '    echo "Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro."',
     '  else',
     '    # 1. El complemento del tablero en KOReader',
     '    rm -rf "$NUEVO"',
@@ -52,10 +68,10 @@ function armar() {
     '    [ -d "$PLUG" ] && mv "$PLUG" "$PLUG.viejo"',
     '    mv "$NUEVO" "$PLUG" && rm -rf "$PLUG.viejo"',
     '    echo "Complemento: $(ls "$PLUG" | wc -l) archivos."',
-    '    # 2. La extensión de KUAL (entera, aunque no estuviera)',
+    '    # 2. La carpeta del tablero (entera, aunque no estuviera; no necesita KUAL)',
     '    mkdir -p "$EXT/bin" "$EXT/config" "$EXT/cache"',
     ...KO.bloquesExt(EXT_TODO, '    '),
-    '    echo "Extensión de KUAL: lista."',
+    '    echo "Carpeta del tablero: lista."',
     '    # 3. pantalla.conf: solo si no existe, sin llave (la pone el tablero al aprobar este Kindle). Uno que ya existe no se toca.',
     '    if [ -f "$EXT/config/pantalla.conf" ]; then',
     '      echo "pantalla.conf: ya estaba (no lo toqué)."',
@@ -82,7 +98,7 @@ function armar() {
     '      echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."',
     '    else',
     '      echo "LISTO. Ahora:"',
-    '      echo "1. En unos segundos KOReader se abre solo (o ábrelo: KUAL > KOReader)."',
+    '      echo "1. En unos segundos KOReader se abre solo (o ábrelo: el libro KOReader de tu biblioteca)."',
     '      echo "2. El tablero muestra un código de 6 dígitos."',
     '      echo "3. En el celular, en la app de Alma: Ajustes > Kindle. Escribe el código, elige Tuyo o De familia y toca Aprobar."',
     '      echo "4. El Kindle recibe su llave solo y abre el tablero."',

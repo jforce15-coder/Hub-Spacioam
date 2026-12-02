@@ -778,3 +778,68 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
   sigue compartida con edición (podría bastar con ver, ahora que su Claude no escribe ahí);
   el día de «hoy» de la racha usa la zona del Hub (no la de ella); los textos de lista y texto se ven tal cual los escribe
   su Claude (limpios de enlaces, correos y teléfonos).
+
+## Libros desde Drive (Juan, 2-dic-2026, #1170 T7)
+- Tinta: «Libros de su elección» y «onboarding intuitivo y fácil… desde el celular».
+- Historias de usuario:
+  1. Como dueña de un Kindle de familia, en el paso «Tus libros» de la configuración en el celular escribo mi correo de
+     Google (o uso el que ya di en Mi tablero) y recibo mi carpeta «Mis libros» en Google Drive.
+  2. Como dueña, abro mi carpeta en el celular, subo un EPUB, PDF o MOBI sin DRM (hasta 60 MB) y llega solo a mi Kindle,
+     a Libros, con wifi y en unos minutos; la página me muestra lo que ya está en la carpeta (nombre y tamaño).
+  3. Como dueña, mientras llegan veo «Bajando 2 de 5» en Libros, y nada se traba.
+  4. Como dueña, si borro un libro de mi carpeta, en mi Kindle se queda; uno que ya llegó no vuelve a bajarse.
+  5. Como administrador principal, mi Kindle no cambia y ningún Kindle puede pedir un libro que no esté en SU carpeta.
+- Cómo funciona (decisiones mías, técnicas y de seguridad):
+  - Hub (`apps-script/kindlemislibros.js`, nombres con kml): `KINDLE_MIS_LIBROS_<id de la pantalla>` = { carpeta, correo,
+    creado, cambiado }. La carpeta «Mis libros · <nombre>» es de la cuenta del Hub, compartida con edición a su correo
+    (validado con `kmtCorreo_`, en propiedades; la página solo lo ve con máscara). Cambiar de correo comparte con el nuevo
+    y quita el anterior. Topes: 5 carpetas nuevas por día en todo el Hub y 4 intentos por sesión de la página.
+  - La lista (`kmlLista_`, la única que lee la carpeta): solo la carpeta guardada (getFiles no entra a subcarpetas; nunca
+    busca), solo .epub, .pdf o .mobi con un MIME suyo (octet-stream pasa para EPUB y MOBI), de 1 byte a 60 MB, hasta 200,
+    con el nombre limpio («../a:b.epub» → «a b.epub») y sin repetir («Nombre (2).epub»). Caché de 2 min por Kindle.
+  - Un libro (`kmlParte_`): solo un id que esté en la lista de ESA llave (si no está, se lee la carpeta otra vez una vez);
+    el Hub lo baja de Drive (API v3, `alt=media` con Range, con su propio permiso) en partes de 2 MB; la primera se revisa
+    por dentro (EPUB = zip, PDF = %PDF, MOBI = BOOKMOBI; si no, 415). Tope de 1 GB por Kindle por día.
+  - Perfil: `mis_libros` en `KPF_REGLAS_` (solo familia). Ops del Kindle `libros_mios` y `libro_parte` (con `libro` y
+    `desde`); acciones de la página `libros` y `libros_crear`.
+  - Worker: `GET /libros/mios` (solo id, nombre limpio y tamaño; hasta 200) y `GET /libros/mio/<id>` con X-Libro-Desde →
+    200 con X-Libro-Desde y X-Libro-Total (la parte tiene que ser la pedida, de hasta 2 MB y dentro del libro). La llave
+    solo en X-Kindle-Llave; nunca una dirección (decisión 002).
+  - Kindle (`tablero_mislibros.lua`): solo si el menú del perfil no trae «marca» (familia). Pregunta la lista al abrir el
+    tablero o Libros y cada 30 min (tras una falla, 10 min); baja cada libro nuevo por partes a
+    documents/Mis libros/.<id>.bajando y sigue donde quedó; al completarse lo revisa por dentro y le pone su nombre. Una
+    cosa a la vez por el proceso hijo de `tablero_red.lua`, solo con wifi y cargando o con 40 % de batería, y cede 8 s ante
+    cualquier toque. 3 fallas seguidas: ese libro espera a la próxima lista; 404, 413 o 415: no se pide más mientras no
+    cambie de tamaño. Lo bajado queda por id en `mis-libros.json` (no se repite aunque se borre del Kindle); nunca borra un
+    libro terminado. Libros dice «Bajando k de n» junto a «KOReader ›» y se arma otra vez cuando llega uno.
+  - Página: el paso 2 «Tus libros» (sin «Muy pronto»): correo o el ya dado, «Crear mi carpeta», los 3 pasos (abrir,
+    subir, llegan solos), «Abrir mi carpeta», la lista con nombre y tamaño, «Ver otra vez» y «Si borras un libro de tu
+    carpeta, en tu Kindle se queda».
+- Pruebas: sección 15 de `.github/kindle-pantalla.js`, Worker (Mis libros) en `.github/kindle-koreader.js` y sección 20 de
+  la simulación. Captura: `capt-perfiles/11` a `13` (scratchpad).
+- Niebla (de Juan): si el Kindle debería bajar también mientras se lee un libro (hoy solo con el tablero o Libros abiertos); el tope de 60 MB
+  y de 1 GB por día; mostrar en la página si un libro ya llegó al Kindle (hoy no: el Hub no sabe qué bajó cada Kindle).
+
+## Paquete único sin KUAL (Juan, 2-dic-2026, #1170)
+- Hechos (kindlemodding.org, 2-dic-2026): con WinterBreak2 («hdnext») KUAL «is now obsolete and does not work»; el jailbreak
+  deja KPM (`/var/local/kmc/bin/kpm`, opciones `-y`, `update`, `install`); `;kpm install koreader` pone KOReader en
+  /mnt/us/koreader y su libro «KOReader» en documents (`kpm launch koreader --asap`); los .sh de documents se abren como
+  libros. WinterBreak2: wb2.zip de github.com/KindleModding/Winterbreak2 (release v1.1.0: solo winterbreak2/dialoger.html)
+  copiado a la raíz y https://penguins184.xyz/wb2 en el Navegador experimental.
+- Cómo funciona:
+  - Instalador único (`kindle/koreader/armar-instalador-unico.js`): sin KOReader, lo pide a KPM (`kpm -y update` y
+    `kpm -y install koreader`, lo que dice queda en instalar-el-tablero-kpm.txt); si no hay KPM o no pudo, no toca nada y
+    dice «Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro». La carpeta `extensions/pantalla-spacio`
+    sigue donde estaba (el Kindle de Juan y la actualización automática no cambian): es solo una carpeta; tablero.sh lo
+    llaman el arranque (upstart), KOReader y la OTA, nunca KUAL. Lo que dice ya no nombra a KUAL.
+  - Paquete (`kindle/koreader/armar-paquete-kindle.js [--salida] [--wb2] [--sin-red]`): «Tablero para Kindle/» con
+    README-PRIMERO.txt (5 pasos), documents/instalar-el-tablero.sh y winterbreak2/ (bajado con curl y revisado: zip de
+    verdad, todo dentro de winterbreak2/, sin «..», hasta 5 MB) y el mismo contenido en tablero-kindle.zip. Por omisión
+    fuera del repo; WinterBreak2 nunca entra al repo (hay un check).
+- Pruebas: sección 5 de `.github/kindle-koreader.js` (con y sin KOReader, KPM de mentira que instala o que falla, sin KUAL,
+  el paquete con un wb2.zip de prueba, uno malicioso y sin red).
+- PROBAR EN EL KINDLE: que kpm corra desde un libro (scriptlet) en el Paperwhite 1 con 5.6.1.1 y que la salida del libro se
+  vea en pantalla; que el arranque (`mntroot rw`) funcione como root desde el libro.
+- Niebla (de Juan): publicar tablero-kindle.zip en hub.spacioam.com/kindle/ (no publicado: falta decidir dónde se enlaza);
+  la guía de WinterBreak2 dice que con un sistema menor a 5.16.4 conviene el WinterBreak original (jailbreaks.json lo
+  pone en rango: plan B WinterBreak, ya anotado en el issue).

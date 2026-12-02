@@ -7,7 +7,8 @@
      Spacio. La pestaña Spacio se llama «Mi tablero» (la misma zona «spacio» del menú, otra etiqueta y otra pantalla: el
      Kindle no cambia) y el Inicio va sin «Hoy en Spacio». Su Lectura es SUYA (#1170 T5, lectura.js: sus temas marcados
      y sus fuentes, con su pid = el id de su pantalla, pf.lectura): Mis temas nunca cambia la del principal. Se configura
-     desde el celular con el QR de la vista «configurar» (#1170 T4, kindlebienvenida.js).
+     desde el celular con el QR de la vista «configurar» (#1170 T4, kindlebienvenida.js). Sus libros llegan de su carpeta
+     de Drive «Mis libros» (#1170 T7, kindlemislibros.js: hace mis_libros).
    · El perfil se elige también al aprobar el código que muestra un tablero recién instalado (kindleemparejar.js, T2).
    · Hacer algo (Casa, Música, Mis temas) pide además que la llave la haya creado el administrador principal de HOY
      (kdlMusicaDeJuan_ con su campo «por»): si cambia el principal, las llaves viejas solo miran.
@@ -20,9 +21,9 @@ var KPF_MI_TABLERO_ = 'Mi tablero';
 /* Lo que cada perfil ve (pantallas que llevan datos) y hace (acciones de POST /accion). Lo que no está, no. */
 var KPF_REGLAS_ = {
   principal: { ve: { spacio: true, casa: true, musica: true, lectura: true, familia: true, ciudades: true, libros: true },
-    hace: { casa: true, musica: true, lectura_temas: true, configurar: false } },
+    hace: { casa: true, musica: true, lectura_temas: true, configurar: false, mis_libros: false } },
   familia: { ve: { spacio: false, casa: true, musica: true, lectura: true, familia: true, ciudades: true, libros: true },
-    hace: { casa: true, musica: true, lectura_temas: true, configurar: true } }
+    hace: { casa: true, musica: true, lectura_temas: true, configurar: true, mis_libros: true } }
 };
 
 /* El nombre corto de un perfil de familia: sin etiquetas ni comillas, una línea, hasta KPF_NOMBRE_MAX_ letras. */

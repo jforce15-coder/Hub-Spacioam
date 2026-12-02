@@ -28,6 +28,8 @@ local CABECERAS = {
     ["x-lectura-fecha"] = "lectura_fecha",
     ["x-lectura-fotos"] = "fotos",           -- Ronda 8 · Revista: los huecos de las fotos
     ["x-tablero-menu"] = "menu",             -- #1170 T2: las etiquetas del menú según el perfil (Comun.ponerMenu)
+    ["x-libro-desde"] = "libro_desde",       -- #1170 T7 · Mis libros: desde qué byte es la parte que llegó
+    ["x-libro-total"] = "libro_total",       -- y cuánto mide el libro entero (tablero_mislibros.lua)
     ["content-type"] = "tipo",
 }
 Red.CABECERAS = CABECERAS
@@ -133,7 +135,7 @@ local function terminar(o)
     if o.alListo then o.alListo(bien, meta) end
 end
 
---- o = { url, cabeceras (tabla), destino (ruta), tipo = "png"|"json"|"imagen"|"epub"|"lote", valido (opcional: function(ruta) → sí/no),
+--- o = { url, cabeceras (tabla), destino (ruta), tipo = "png"|"json"|"imagen"|"epub"|"lote"|"libro", valido (opcional: function(ruta) → sí/no),
 ---       cuerpo (opcional: POST), enHijo (opcional: function(parte), corre en el proceso hijo con lo bajado), alListo = function(ok, meta) }.
 --- Devuelve false si ya hay otra bajada en curso.
 function Red.bajar(o)

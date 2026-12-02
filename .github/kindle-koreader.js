@@ -340,6 +340,31 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       const l2 = await W.fetch(new Request(LOTE, { headers: { 'X-Kindle-Llave': L, 'X-Lectura-Navs': 'q0_x,../x' } })), l3 = await W.fetch(new Request(LOTE, { headers: { 'X-Lectura-Navs': 't0p0' } }));
       ok(l2.status === 400 && l3.status === 401 && enviados.length === nl + 1, '4 · Worker: un lote sin páginas válidas (400) o sin llave (401) ni llega al Hub');
     }
+    /* #1170 T7 · Mis libros: la lista de SU carpeta y cada libro por partes; solo ids, la dirección la arma el Hub */
+    { const BASE = 'https://kindle-pantalla.prueba.workers.dev/libros/', ID = 'A'.repeat(10) + 'b_c-' + '9'.repeat(14), nm = enviados.length;
+      respuesta = { ok: true, carpeta: true, otra: 'no pasa', libros: [{ id: ID, n: 'Cien años.epub', b: 1234 }, { id: '../x', n: 'Malo.epub', b: 10 }, { id: ID + 'x', n: '../../etc.epub', b: 10 },
+        { id: ID + 'y', n: '.oculto.pdf', b: 10 }, { id: ID + 'z', n: 'Libro.azw3', b: 10 }, { id: ID + 'w', n: 'Grande.pdf', b: 70 * 1024 * 1024 }, { id: ID + 'v', n: 'Bien.mobi', b: 5, url: 'https://x.test' }] };
+      const m1 = await W.fetch(new Request(BASE + 'mios', { headers: { 'X-Kindle-Llave': L } })), jm = await m1.json(), em = new URLSearchParams(enviados[nm].cuerpo);
+      ok(m1.status === 200 && jm.ok && jm.carpeta === true && !('otra' in jm) && JSON.stringify(jm.libros) === JSON.stringify([{ id: ID, n: 'Cien años.epub', b: 1234 }, { id: ID + 'v', n: 'Bien.mobi', b: 5 }])
+        && em.get('op') === 'libros_mios' && em.get('llave') === L && !String(enviados[nm].url).includes('kdl_'),
+        '4 · Worker (Mis libros): GET /libros/mios pasa la llave al Hub en el cuerpo y devuelve solo id, nombre limpio (.epub, .pdf o .mobi) y tamaño (un id raro, una ruta, un oculto, otro tipo, uno de más de 60 MB o una dirección no pasan)');
+      const DATOS = Buffer.from('PK\u0003\u0004' + 'e'.repeat(60)), n1 = enviados.length;
+      respuesta = { ok: true, desde: 20, total: 64, parte: DATOS.slice(20, 40).toString('base64'), url: 'https://x.test' };
+      const p1 = await W.fetch(new Request(BASE + 'mio/' + ID, { headers: { 'X-Kindle-Llave': L, 'X-Libro-Desde': '20' } })), bp = Buffer.from(await p1.arrayBuffer()), ep = new URLSearchParams(enviados[n1].cuerpo);
+      ok(p1.status === 200 && p1.headers.get('Content-Type') === 'application/octet-stream' && p1.headers.get('X-Libro-Desde') === '20' && p1.headers.get('X-Libro-Total') === '64' && bp.equals(DATOS.slice(20, 40))
+        && ep.get('op') === 'libro_parte' && ep.get('libro') === ID && ep.get('desde') === '20' && ep.get('llave') === L && [...ep.keys()].sort().join() === 'desde,kpant,libro,llave,op',
+        '4 · Worker (Mis libros): GET /libros/mio/<id> con X-Libro-Desde pide al Hub solo ese id y desde dónde (op «libro_parte»; nunca una dirección) y devuelve los bytes con X-Libro-Desde y X-Libro-Total');
+      const n2 = enviados.length;
+      const p2 = await W.fetch(new Request(BASE + 'mio/' + ID)), p3 = await W.fetch(new Request(BASE + 'mio/../x', { headers: { 'X-Kindle-Llave': L } })), p4 = await W.fetch(new Request(BASE + 'mio/' + ID, { headers: { 'X-Kindle-Llave': L, 'X-Libro-Desde': '-1' } }));
+      const p5 = await W.fetch(new Request(BASE + 'mios')), p6 = await W.fetch(new Request(BASE + 'mio/' + ID, { method: 'POST', headers: { 'X-Kindle-Llave': L } }));
+      ok(p2.status === 401 && p3.status === 404 && p4.status === 400 && p5.status === 401 && p6.status === 405 && enviados.length === n2, '4 · Worker (Mis libros): sin llave 401, un id con otra forma 404, un X-Libro-Desde raro 400 y sin GET 405, sin llamar al Hub');
+      const malos = [];
+      for (const r of [{ ok: true, desde: 0, total: 64, parte: DATOS.slice(20, 40).toString('base64') }, { ok: true, desde: 20, total: 30, parte: DATOS.slice(20, 40).toString('base64') }, { ok: true, desde: 20, total: 64, parte: '' },
+        { ok: true, desde: 20, total: 64, parte: Buffer.alloc(2 * 1024 * 1024 + 1).toString('base64') }, { ok: false, estado: 404, error: 'Ese libro ya no está en tu carpeta.' }, { ok: false, estado: 415, error: 'No es un EPUB.' }]) {
+        respuesta = r; malos.push((await W.fetch(new Request(BASE + 'mio/' + ID, { headers: { 'X-Kindle-Llave': L, 'X-Libro-Desde': '20' } }))).status);
+      }
+      ok(malos.join() === '502,502,502,502,404,415', '4 · Worker (Mis libros): una parte que no es la pedida, más larga que el libro, vacía o de más de 2 MB no pasa (502); los errores del Hub llegan con su código (' + malos.join() + ')');
+    }
     }
   }
 
@@ -399,10 +424,49 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     const t2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), o2 = correrEn(t2, CONF);
     ok(leer(path.join(t2, 'extensions', 'pantalla-spacio', 'config', 'pantalla.conf')) === CONF && /ya estaba aprobado/.test(o2) && !o2.includes('kdl_'),
       '5 · instalador único en un Kindle que ya tenía llave: pantalla.conf queda igual (la llave se conserva) y no la muestra');
-    const t3 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')); fs.writeFileSync(path.join(t3, 'i.sh'), u.replace(/^OUT=\/mnt\/us\//m, 'OUT=' + t3 + '/').replace(/^KO=\/mnt\/us\//m, 'KO=' + t3 + '/').replace(/^EXT=\/mnt\/us\//m, 'EXT=' + t3 + '/'));
-    let o3 = ''; try { o3 = cp.execFileSync('sh', [path.join(t3, 'i.sh')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { o3 = String(e.stdout || e.message); }
-    ok(/kpm install koreader/.test(o3) && !fs.existsSync(path.join(t3, 'extensions')), '5 · instalador único sin KOReader: no instala nada y dice cómo ponerlo (;kpm install koreader)');
-    for (const t of [t1, t2, t3]) fs.rmSync(t, { recursive: true, force: true });
+    /* #1170 · Sin KUAL (WinterBreak2): sin KOReader, el libro se lo pide a KPM; si KPM no está o no puede, no toca nada y dice el comando. */
+    const conKpm = (tmp, kpm) => {
+      const k = path.join(tmp, 'kpm');
+      if (kpm) { fs.writeFileSync(k, kpm); fs.chmodSync(k, 0o755); }
+      fs.writeFileSync(path.join(tmp, 'i.sh'), u.replace(/^OUT=\/mnt\/us\//m, 'OUT=' + tmp + '/').replace(/^KO=\/mnt\/us\//m, 'KO=' + tmp + '/').replace(/^EXT=\/mnt\/us\//m, 'EXT=' + tmp + '/')
+        .replace(/^KPM=\/var\/local\/kmc\/bin\/kpm$/m, 'KPM=' + k).replace(/^KPMLOG=\/mnt\/us\//m, 'KPMLOG=' + tmp + '/'));
+      try { return cp.execFileSync('sh', [path.join(tmp, 'i.sh')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }); } catch (e) { return String(e.stdout || e.message); }
+    };
+    const t3 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), o3 = conKpm(t3, null);
+    ok(/Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro\./.test(o3) && !fs.existsSync(path.join(t3, 'extensions')) && !fs.existsSync(path.join(t3, 'koreader')),
+      '5 · instalador único sin KOReader y sin KPM: no instala nada y dice «Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro»');
+    const t4 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), KO4 = path.join(t4, 'koreader');
+    const o4 = conKpm(t4, '#!/bin/sh\necho "$*" >> "' + t4 + '/kpm-llamadas"\n[ "$2" = install ] && [ "$3" = koreader ] && mkdir -p "' + KO4 + '/plugins" && echo "Installed koreader"\nexit 0\n');
+    const llamadas = fs.existsSync(path.join(t4, 'kpm-llamadas')) ? leer(path.join(t4, 'kpm-llamadas')).trim().split('\n') : [], plug4 = path.join(KO4, 'plugins', 'tablero.koplugin');
+    ok(llamadas.join('|') === '-y update|-y install koreader' && /KOReader: listo\./.test(o4) && /LISTO/.test(o4) && fs.existsSync(path.join(plug4, 'main.lua')) && fs.existsSync(path.join(t4, 'extensions', 'pantalla-spacio', 'bin', 'tablero.sh'))
+      && /Installed koreader/.test(fs.existsSync(path.join(t4, 'instalar-el-tablero-kpm.txt')) ? leer(path.join(t4, 'instalar-el-tablero-kpm.txt')) : ''),
+      '5 · instalador único sin KOReader y con KPM: lo instala con «kpm -y update» y «kpm -y install koreader» (lo que dice KPM queda en instalar-el-tablero-kpm.txt) y sigue con todo');
+    const t5 = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-uni-')), o5 = conKpm(t5, '#!/bin/sh\necho "No network"\nexit 1\n');
+    ok(/KPM no pudo instalar KOReader/.test(o5) && /Escribe ;kpm install koreader/.test(o5) && !fs.existsSync(path.join(t5, 'extensions')) && !fs.existsSync(path.join(t5, 'koreader')),
+      '5 · instalador único con KPM que no puede (sin wifi): no toca nada y dice el comando para la búsqueda');
+    const comentariosFuera = uSh.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
+    ok(!/KUAL|MRPI|mrinstaller|\/extensions\/kual/i.test(comentariosFuera) && /no necesita KUAL/.test(u) && /KOReader de tu biblioteca/.test(u),
+      '5 · instalador único sin KUAL ni MRPI: no los usa ni los menciona en lo que dice (KOReader se abre solo o desde su libro)');
+    for (const t of [t1, t2, t3, t4, t5]) fs.rmSync(t, { recursive: true, force: true });
+    /* #1170 · El paquete para un Kindle nuevo (kindle/koreader/armar-paquete-kindle.js): README + el libro + WinterBreak2 (de afuera, nunca en el repo) */
+    { const P = require(path.join(RAIZ, 'kindle', 'koreader', 'armar-paquete-kindle.js')), tp = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-paq-'));
+      const wb2 = path.join(tp, 'wb2.zip'); fs.writeFileSync(wb2, P.escribirZip([{ nombre: 'winterbreak2/dialoger.html', datos: Buffer.from('<html>wb2 de prueba</html>') }]));
+      const r = P.armar({ salida: path.join(tp, 'sal'), wb2 }), raiz = r.raiz, rd = leer(path.join(raiz, 'README-PRIMERO.txt'));
+      const enZip = P.leerZip(fs.readFileSync(r.zip)), nombres = enZip.map(x => x.nombre).sort();
+      const pasos = ['1. Copia todo con el cable', '2. Libera el Kindle (WinterBreak2)', '3. Reinicia el Kindle', '4. Abre el libro «Instalar el Tablero»', '5. Aprueba el código'].map(x => rd.indexOf(x));
+      ok(r.wb2 && nombres.join() === 'README-PRIMERO.txt,documents/instalar-el-tablero.sh,winterbreak2/dialoger.html' && leer(path.join(raiz, 'documents', 'instalar-el-tablero.sh')) === u
+        && enZip.find(x => x.nombre === 'documents/instalar-el-tablero.sh').datos.toString('utf8') === u && pasos.every((x, i) => x >= 0 && (!i || x > pasos[i - 1]))
+        && /penguins184\.xyz\/wb2/.test(rd) && /Navegador experimental/.test(rd) && /;kpm install koreader/.test(rd) && /Ajustes > Kindle/.test(rd) && !/KUAL|MRPI/.test(rd) && !/FALTA WINTERBREAK2/.test(rd)
+        && !/kdl_|@|\+\d{6,}/.test(rd) && !/kdl_[a-f0-9]{8,}/.test(u),
+        '5 · paquete para un Kindle nuevo: carpeta y .zip con README-PRIMERO.txt (los 5 pasos en orden), documents/instalar-el-tablero.sh (el de hoy) y winterbreak2/; sin llaves, correos ni KUAL');
+      const malo = (l) => { const z = path.join(tp, 'malo.zip'); fs.writeFileSync(z, P.escribirZip(l)); try { P.armar({ salida: path.join(tp, 'sal2'), wb2: z }); return false; } catch (e) { return true; } };
+      ok(malo([{ nombre: 'winterbreak2/../../x.sh', datos: Buffer.from('x') }]) && malo([{ nombre: 'documents/otro.sh', datos: Buffer.from('x') }]) && malo([{ nombre: '/etc/x', datos: Buffer.from('x') }]) && malo([]),
+        '5 · paquete: un wb2.zip con «..», una ruta absoluta, algo fuera de winterbreak2/ o vacío no se usa');
+      const r2 = P.armar({ salida: path.join(tp, 'sal3'), sinRed: true }), rd2 = leer(path.join(r2.raiz, 'README-PRIMERO.txt'));
+      ok(!r2.wb2 && !fs.existsSync(path.join(r2.raiz, 'winterbreak2')) && /FALTA WINTERBREAK2/.test(rd2) && rd2.includes(P.WB2_URL) && /kindlemodding\.org/.test(rd2), '5 · paquete sin red: sin winterbreak2/ y el README dice de dónde bajarlo (la release oficial)');
+      let enRepo = ''; try { enRepo = cp.execFileSync('git', ['ls-files'], { cwd: RAIZ, encoding: 'utf8' }); } catch (e) { enRepo = ''; }
+      ok(!/(^|\/)winterbreak2\/|wb2\.zip/m.test(enRepo) && !fs.existsSync(path.join(RAIZ, 'kindle', 'winterbreak2')), '5 · los archivos de WinterBreak2 (de terceros) no están en el repo');
+      fs.rmSync(tp, { recursive: true, force: true }); }
     /* tablero.sh arranca sin llave solo si KOReader se abre solo (ahí el tablero empareja este Kindle). */
     const tsh2 = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'));
     ok(/if ! llave_ok && ! auto_koreader; then aviso "Falta la llave/.test(tsh2), '5 · tablero.sh: «encender» sin llave solo con KOReader al prender y al cargar (el tablero pide el código)'); }

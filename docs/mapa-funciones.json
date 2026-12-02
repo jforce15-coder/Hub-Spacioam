@@ -387,7 +387,7 @@
     },
     {
       "id": "kindle-configuracion-celular", "funcion": "Configuración en el celular (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html)",
-      "para_juan": "El Kindle de familia muestra un código QR (al aprobarlo y en Ajustes → «Configurar desde el celular»): con el celular, quien lo usa elige sus temas y sus fuentes de Lectura, ve «Tus libros», arma «Mi tablero» con la asesoría de Alma y termina en «Listo». Mi Lectura no cambia.",
+      "para_juan": "El Kindle de familia muestra un código QR (al aprobarlo y en Ajustes → «Configurar desde el celular»): con el celular, quien lo usa elige sus temas y sus fuentes de Lectura, crea su carpeta de «Tus libros», arma «Mi tablero» con la asesoría de Alma y termina en «Listo». Mi Lectura no cambia.",
       "como_verificar": ["En el Kindle de familia toca Ajustes → «Configurar desde el celular»: sale el QR.", "Escanéalo con la cámara del celular: se abre «Hola, <nombre>» sin pedir entrar al Hub.", "En «Lectura» marca dos temas y toca «Guardar y seguir»: en el Kindle, Lectura → «Mis temas ›» los muestra marcados; los tuyos siguen igual.", "Vuelve a escanear el mismo código: dice que ya se usó o venció."],
       "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
       "revisiones": [".github/kindle-pantalla.js", ".github/lectura.js", ".github/kindle-koreader.js"]
@@ -398,6 +398,13 @@
       "como_verificar": ["En el Kindle de familia toca «Mi tablero»: sale «Arma tu tablero con Alma» y el QR.", "Escanéalo: se abre directo la asesoría con «Hola, <nombre>»; contesta 3 o 4 preguntas y toca «Propón mi tablero».", "Toca «Así me gusta», escribe el correo y «Crear mi tablero»: sale el texto para Claude con «Copiar» y «Abrir mi hoja».", "En la hoja, pestaña «Datos», agrega una fila (fecha de hoy, el id de un bloque, un valor): en unos 10 minutos el Kindle la muestra."],
       "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
       "revisiones": [".github/kindle-pantalla.js"]
+    },
+    {
+      "id": "kindle-mis-libros", "funcion": "Mis libros (Kindle de familia)", "app": "Hub (hub.spacioam.com/alma/kindle-bienvenida.html y el Kindle)",
+      "para_juan": "En el celular, el paso «Tus libros» crea su carpeta «Mis libros» en Google Drive (compartida con su correo). Lo que sube ahí (EPUB, PDF o MOBI sin DRM) llega solo al Kindle de familia, a Libros, en unos minutos con wifi. Lo que borra de Drive se queda en el Kindle.",
+      "como_verificar": ["Escanea el QR del Kindle de familia y avanza a «Tus libros»: pide el correo (o usa el de Mi tablero) y toca «Crear mi carpeta».", "Toca «Abrir mi carpeta» y sube un EPUB: «Ver otra vez» lo muestra con su tamaño.", "En el Kindle abre Libros: arriba dice «Bajando 1 de 1» y en unos minutos el libro aparece.", "Borra el libro de la carpeta de Drive: en el Kindle se queda."],
+      "bot": {"pagina": "alma/kindle-bienvenida.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#error", "#error-texto"], "texto": "Escanea con la cámara"},
+      "revisiones": [".github/kindle-pantalla.js", ".github/kindle-koreader.js"]
     },
     {
       "id": "kindle-ajustes", "funcion": "Ajustes → Kindle", "app": "Alma",

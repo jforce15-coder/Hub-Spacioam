@@ -19,7 +19,8 @@ Tablero Spacio (Spacio AM, 29-nov-2026, Ronda 3: KOReader como «sistema» del t
      tablero (tablero.sh). El cargador no cierra nada.
   Y el brillo baja poco a poco mientras nadie toca el tablero (tablero_brillo.lua); la rotación tablero ↔ Arte sigue
   con cargador y sin cargador.
-El sistema del Kindle (KUAL «Pantalla Spacio») queda de respaldo: tablero.sh no pinta mientras KOReader está abierto. Lo instala el libro documents/instalar-koreader-spacio.sh
+El sistema del Kindle (tablero.sh de la carpeta extensions/pantalla-spacio, con o sin KUAL: #1170, en un Kindle con
+WinterBreak2 no hay KUAL y la llaman el arranque, KOReader y la actualización) queda de respaldo: no pinta mientras KOReader está abierto. Lo instala el libro documents/instalar-koreader-spacio.sh
 (kindle/koreader/armar-instalador-koreader.js) o, en un Kindle nuevo, el libro único «Instalar el Tablero»
 (kindle/koreader/armar-instalador-unico.js). La llave se lee de pantalla.conf; nunca se escribe aquí.
 #1170 T2 (Juan, 2-dic-2026): sin llave, el tablero no abre: se ve la pantalla para emparejar este Kindle (un código de 6
@@ -44,6 +45,7 @@ local Libros = require("tablero_libros")
 local Enfoque = require("tablero_enfoque")
 local Lectura = require("tablero_lectura")   -- la Lectura de la semana: temas en el tablero y el EPUB (Ronda 7)
 require("tablero_guardada")   -- Ronda 9: la Lectura sin internet (guardada en el Kindle)
+require("tablero_mislibros")  -- #1170 T7: los libros de su carpeta de Drive llegan solos (Kindle de familia)
 local Ajustes = require("tablero_ajustes")
 local Brillo = require("tablero_brillo")
 local Sistema = require("tablero_sistema")
@@ -287,7 +289,7 @@ function Tablero:addToMainMenu(menu_items)
                     local si = not Comun.autoActivo()
                     App:ponerAuto(si)
                     UIManager:setDirty("all", "full")
-                    UIManager:show(InfoMessage:new{ text = si and ("Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla " .. (marca ~= "" and ("de " .. marca) or "del tablero") .. ".") or "Listo: el Kindle vuelve a su sistema; KOReader se abre solo desde KUAL.", timeout = 5 })
+                    UIManager:show(InfoMessage:new{ text = si and ("Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla " .. (marca ~= "" and ("de " .. marca) or "del tablero") .. ".") or "Listo: el Kindle vuelve a su sistema; KOReader se abre desde su libro en la biblioteca (o desde KUAL, si lo tiene).", timeout = 5 })
                 end,
             },
             {

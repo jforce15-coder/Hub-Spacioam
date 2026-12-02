@@ -19,7 +19,8 @@
      Tablero del Kindle (#1170 T2): el Kindle con el tablero recién instalado muestra un código de 6 dígitos; al escribirlo
      se consulta solo («kindlePantallaConsultar»: cuándo lo pidió) y «Aprobar» («kindlePantallaAprobar») lo deja con su
      perfil: el Kindle recibe su llave solo (apps-script/kindleemparejar.js). «Crear llave» queda a mano, para un Kindle con
-     la extensión vieja. -->
+     la extensión vieja. Las dos tarjetas aceptan cualquier código (2-dic-2026): el Hub mira de quién es y la respuesta
+     trae «tablero» (true: el del tablero; false: el del navegador) para decir lo que pasa. -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -217,7 +218,7 @@
     pedir("kindleAprobar", { codigo: consultado.codigo, nombre: nomK, otro_navegador: !!(consultado.otro && $("k-otro-si").checked) }).then(function (r) {
       b.disabled = false;
       if (!r || !r.ok) { if (r && r.consultar) reiniciar(); estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
-      estado("Listo: «" + nombreDe(r.dispositivo, nomK) + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
+      estado(r.tablero ? "Listo: «" + nombreDe(r.dispositivo, nomK) + "» recibe su llave en unos segundos y abre el tablero." : "Listo: «" + nombreDe(r.dispositivo, nomK) + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
       $("forma").reset(); reiniciar(); cargar();
     });
   }
@@ -311,7 +312,7 @@
       if (kpCodigo() !== codigo) return;
       if (!r || !r.ok) { kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
       kpConsultado = r; kpEstado("");
-      $("kp-pidio").textContent = "Lo pidió un Kindle a las " + r.pidio + " (" + r.hace + ")" + (r.esperando ? " y está esperando." : ".");
+      $("kp-pidio").textContent = "Lo pidió " + (r.tablero === false ? (r.otro ? "otro navegador (no un Kindle)" : "el navegador del Kindle") : "un Kindle") + " a las " + r.pidio + " (" + r.hace + ")" + (r.esperando ? " y está esperando." : ".");
       $("kp-quien").hidden = false;
     });
   }
@@ -328,7 +329,7 @@
     pedir("kindlePantallaAprobar", { codigo: kpConsultado.codigo, nombre: nomP, perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;
       if (!r || !r.ok) { if (r && r.consultar) kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
-      kpEstado("Listo: «" + nombreDe(r.pantalla, nomP) + "» recibe su llave en unos segundos y abre el tablero.", "bien");
+      kpEstado(r.tablero === false ? "Listo: «" + nombreDe(r.dispositivo, nomP) + "» ya puede leer. En el Kindle toca «Ya lo aprobé»." : "Listo: «" + nombreDe(r.pantalla, nomP) + "» recibe su llave en unos segundos y abre el tablero.", "bien");
       $("kp-codigo").value = ""; $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpOlvidar(); kpCargar();
     });
   };

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 20 (las que siguen llegan solas).
+# Versión 21 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
@@ -6865,7 +6865,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 20, huella = "0c33d93bf4001d191b84d8076204c8e252fdcf8e8dad98a04e6a3e6447255321" }
+return { version = 21, huella = "1911bf8756f580d176b91cbdc86340cad773e5f3b9f13088cfc9fa2b7ce34630" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -6874,14 +6874,22 @@ Sin llave en pantalla.conf, el tablero no abre: muestra un código de 6 dígitos
 Kindle del Hub». Nadie copia llaves a mano:
 1. El Kindle inventa su PARTE: 16 bytes de /dev/urandom en hexadecimal (si no puede leerlo, no pide nada: nunca un azar
    débil).
-2. POST {PUENTE}emparejar con {"parte": …} y SIN llave → { codigo, sal, vence, cada }. Su llave es kdl_ + parte + sal y
-   vive solo en la memoria mientras espera (self.pendiente); el Hub guarda solo su huella (apps-script/kindleemparejar.js).
-   La respuesta (con la sal) se borra del disco apenas se lee.
+2. POST {PUENTE}emparejar con {"parte": …} y SIN llave → { codigo, sal, vence, cada }. Su llave es kdl_ + parte + sal
+   (self.pendiente); el Hub guarda solo su huella (apps-script/kindleemparejar.js). La respuesta del Worker se borra del
+   disco apenas se lee.
 3. Cada «cada» segundos pregunta GET {PUENTE}emparejar/estado con esa llave SOLO en X-Kindle-Llave (nunca en la URL ni
-   en un registro): «esperando», «vencido» (pide otro código solo) o «listo» (con el menú de su perfil).
+   en un registro): «esperando», «vencido» (pide otro código solo, con la MISMA parte) o «listo» (con el menú de su perfil).
 4. «listo»: guarda la llave en pantalla.conf (Comun.guardarLlave: solo la línea LLAVE=), el menú del perfil
    (Comun.ponerMenu: lo que dice el propio Kindle, p. ej. «Mi tablero») y abre el tablero; en un Kindle de familia (sin
    marca), el QR de la configuración en el celular (vista «configurar», #1170 T4).
+Un Kindle, una parte (2-dic-2026: reabrir KOReader inventaba otra parte y pedía otro código, así el principal aprobaba un
+código que el Kindle ya no tenía y los 5 lugares del Hub se llenaban con un solo Kindle): la parte, la sal y el código se
+guardan en GUARDADO (la caché del complemento, el mismo disco donde queda pantalla.conf) y se reusan al reabrir, al
+reintentar tras un error y al vencer el código. Solo se olvidan con «listo» (ya está en pantalla.conf) o cuando el Hub dice
+que esa parte no sirve (400/401).
+Lo que se ve dice la verdad (2-dic-2026): 429 = «Espera unos minutos» con el texto del Hub; otra respuesta del servidor =
+su texto; «Sin internet» solo si nadie contestó y KOReader dice que el wifi no está conectado; con wifi y sin respuesta,
+«El Hub no contestó» (Emparejar.motivo).
 Topes: CODIGOS_MAX códigos seguidos sin aprobar y se queda quieto hasta un toque (no gasta al Hub si nadie mira); si la
 pantalla se cierra, deja de preguntar. Sin red lo dice y vuelve a probar a los SIN_RED_SEG.
 Mantener el dedo: Libros o Salir a KOReader.
@@ -6911,6 +6919,9 @@ local CODIGOS_MAX = 3      -- códigos seguidos sin aprobar (30 min); después e
 local SIN_RED_SEG = 30     -- sin internet: vuelve a probar a los tantos segundos
 local CADA_MIN = 3         -- nunca pregunta más seguido que esto (segundos)
 local OCUPADA_SEG = 2      -- si la red está en otra cosa, vuelve a mirar a los tantos segundos
+local ESPERA_SEG = 90      -- el Hub pidió esperar (429): vuelve a probar a los tantos segundos
+local GUARDADO = "emparejar.txt"   -- PARTE, SAL y CODIGO mientras espera (en la caché del complemento)
+local HEX32 = "^" .. string.rep("[0-9a-f]", 32) .. "$"
 
 --- 16 bytes de /dev/urandom en hexadecimal (la parte del Kindle), o nil si no se pudo.
 function Emparejar.azar()
@@ -6920,6 +6931,40 @@ function Emparejar.azar()
     f:close()
     if type(b) ~= "string" or #b ~= 16 then return nil end
     return (b:gsub(".", function(c) return string.format("%02x", c:byte()) end))
+end
+
+--- Lo que este Kindle guardó mientras espera: { parte, sal, codigo } (sal y código solo si los tres están bien formados) o nil.
+function Emparejar.leerGuardado()
+    local o = Comun.leerConfTexto(Comun.leerArchivo(Comun.ruta(GUARDADO)) or "")
+    local parte, sal, cod = tostring(o.PARTE or ""), tostring(o.SAL or ""), tostring(o.CODIGO or "")
+    if not parte:match(HEX32) then return nil end
+    if sal:match(HEX32) and cod:match("^%d%d%d%d%d%d$") then return { parte = parte, sal = sal, codigo = cod } end
+    return { parte = parte }
+end
+
+--- Guarda la parte (y, con código, su sal y su código) para reusarla si KOReader se cierra antes del «listo».
+function Emparejar.guardar(parte, sal, codigo)
+    local t = "PARTE=" .. parte .. "\n" .. (sal and ("SAL=" .. sal .. "\nCODIGO=" .. codigo .. "\n") or "")
+    return Comun.guardarArchivo(Comun.ruta(GUARDADO), t)
+end
+
+function Emparejar.olvidarGuardado() os.remove(Comun.ruta(GUARDADO)) end
+
+--- ¿KOReader dice que el wifi está conectado? (tablero_estado.lua, NetworkMgr)
+local function wifiConectado()
+    local ok, e = pcall(function() return require("tablero_estado").leer() end)
+    return ok and type(e) == "table" and e.wifi and e.conectado and true or false
+end
+
+--- Qué pasó con un pedido que no trajo lo esperado → estado, texto. Con un código HTTP contestó el servidor (nunca es
+--- «sin internet»): 429 = «espera» (el Hub o el Worker pidieron esperar) y lo demás «error», con el texto que mandaron.
+--- Sin código HTTP nadie contestó: «sin_red» si el wifi no está conectado, «sin_respuesta» si lo está.
+function Emparejar.motivo(meta, j, conectado)
+    local http = tonumber(meta and meta.codigo)
+    local t = j and type(j.error) == "string" and j.error:gsub("%c", " "):sub(1, 160) or nil
+    if http == 429 then return "espera", t end
+    if http or t then return "error", t end
+    return conectado and "sin_respuesta" or "sin_red"
 end
 
 --- ¿Hace falta emparejar? Sí, si no hay llave pero sí la dirección del Worker (la dejó el instalador).
@@ -6942,7 +6987,18 @@ function Emparejar:init()
     self.tarea = function() self:siguiente() end
 end
 
-function Emparejar:onShow() self:pedirCodigo() end
+--- Al abrir: si hay un código guardado, sigue preguntando con esa misma llave (puede que ya esté aprobado); si no, pide uno.
+function Emparejar:onShow()
+    local g = Emparejar.leerGuardado()
+    if g then self.parte = g.parte end
+    if g and g.sal then
+        self.pendiente = "kdl_" .. g.parte .. g.sal
+        self.codigo, self.cada = g.codigo, 5
+        self:mostrar("codigo")
+        return self:preguntar()
+    end
+    self:pedirCodigo()
+end
 
 --- Lo que se ve: { titulo, codigo, texto, abajo }.
 function Emparejar:textos()
@@ -6955,8 +7011,12 @@ function Emparejar:textos()
         return { titulo = "Listo", texto = Comun.marca() == "" and "Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…" or "Este Kindle ya está aprobado. Abriendo el tablero…" }
     elseif e == "pausa" then
         return { titulo = "Aprueba este Kindle", texto = "Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro.", abajo = "Mantén el dedo para salir a KOReader." }
+    elseif e == "espera" then
+        return { titulo = "Espera unos minutos", texto = (self.error or "El Hub pidió esperar un poco.") .. " Pruebo otra vez solo en un rato, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "sin_red" then
         return { titulo = "Sin internet", texto = "Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+    elseif e == "sin_respuesta" then
+        return { titulo = "El Hub no contestó", texto = "El wifi está conectado, pero el Hub no contestó. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "error" then
         return { titulo = "No se pudo", texto = self.error or "Algo falló. Toca la pantalla para probar otra vez.", abajo = "Mantén el dedo para salir a KOReader." }
     end
@@ -7022,14 +7082,16 @@ function Emparejar:pedir(o)
     if not Red.bajar(o) then self:programar(OCUPADA_SEG) end
 end
 
---- Pide un código nuevo (con una parte nueva). Lo de antes se olvida.
+--- Pide un código nuevo para su parte (la guardada; solo sin ella inventa otra). El código de antes se olvida.
 function Emparejar:pedirCodigo()
     self.pendiente, self.codigo = nil, nil
     local puente, motivo = Comun.puente()
     if not puente then self.error = motivo; return self:mostrar("error") end
     if self.codigos >= CODIGOS_MAX then return self:mostrar("pausa") end
-    local parte = Emparejar.azar()
+    local parte = self.parte or Emparejar.azar()
     if not parte then self.error = "Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."; return self:mostrar("error") end
+    self.parte = parte
+    Emparejar.guardar(parte)   -- antes de pedir: si la respuesta se pierde, el próximo pedido va con la misma parte
     self.codigos = self.codigos + 1
     self:pedir{
         url = puente .. "emparejar",
@@ -7041,6 +7103,7 @@ function Emparejar:pedirCodigo()
             if ok and j and j.ok and cod:match("^%d%d%d%d%d%d$") and #sal == 32 and sal:match("^[0-9a-f]+$") then
                 self.pendiente = "kdl_" .. parte .. sal
                 self.codigo, self.cada = cod, math.max(CADA_MIN, tonumber(j.cada) or 5)
+                Emparejar.guardar(parte, sal, cod)
                 self:mostrar("codigo")
                 return self:programar(self.cada)
             end
@@ -7062,6 +7125,7 @@ function Emparejar:preguntar()
             if j.estado == "listo" then return self:listo(j.menu) end
             if j.estado == "esperando" then
                 if tostring(j.codigo or "") ~= self.codigo and tostring(j.codigo or ""):match("^%d%d%d%d%d%d$") then self.codigo = tostring(j.codigo); self:mostrar("codigo") end
+                self.cada = math.max(CADA_MIN, tonumber(j.cada) or self.cada or 5)
                 if self.estado ~= "codigo" then self:mostrar("codigo") end
                 return self:programar(self.cada or 5)
             end
@@ -7070,27 +7134,37 @@ function Emparejar:preguntar()
     }
 end
 
---- Sin red, o el Hub dijo que no: lo dice y vuelve a probar (o espera un toque si el Hub dijo por qué).
+--- No llegó lo esperado: dice lo que de verdad pasó (Emparejar.motivo) y vuelve a probar con la MISMA llave o parte. Solo si
+--- el Hub dice que la parte o la llave no sirven (400/401) se olvidan, y el próximo pedido inventa otra.
 function Emparejar:fallo(meta, j)
-    if not tonumber(meta and meta.codigo) then
-        self:mostrar("sin_red")
-        return self:programar(SIN_RED_SEG)
+    local estado, t = Emparejar.motivo(meta, j, wifiConectado())
+    local http = tonumber(meta and meta.codigo)
+    if http == 400 or http == 401 then
+        self.parte, self.pendiente, self.codigo = nil, nil, nil
+        Emparejar.olvidarGuardado()
     end
-    local t = j and type(j.error) == "string" and j.error or nil
-    self.error = t and (t:gsub("%c", " "):sub(1, 160) .. " Toca la pantalla para probar otra vez.") or nil
-    self:mostrar("error")
+    if estado == "espera" then
+        self.error = t
+        self:mostrar("espera")
+        return self:programar(ESPERA_SEG)
+    end
+    if estado == "error" then
+        self.error = t and (t .. " Toca la pantalla para probar otra vez.") or nil
+    end
+    self:mostrar(estado)
     return self:programar(SIN_RED_SEG)
 end
 
 --- Aprobado: la llave queda en pantalla.conf, el menú del perfil en el Kindle y se abre el tablero.
 function Emparejar:listo(menu)
     local llave = self.pendiente
-    self.pendiente = nil
     UIManager:unschedule(self.tarea)
-    if not Comun.guardarLlave(llave) then
+    if not Comun.guardarLlave(llave) then   -- sigue con la misma llave (y en disco): un toque vuelve a preguntar y oye «listo» otra vez
         self.error = "No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla."
         return self:mostrar("error")
     end
+    self.pendiente, self.parte = nil, nil
+    Emparejar.olvidarGuardado()   -- ya está en pantalla.conf
     if menu then Comun.ponerMenu(menu) end
     self:mostrar("listo")
     UIManager:scheduleIn(1, function()
@@ -7100,7 +7174,7 @@ function Emparejar:listo(menu)
 end
 
 function Emparejar:onToque()
-    if self.estado == "pausa" or self.estado == "sin_red" or self.estado == "error" then
+    if self.estado == "pausa" or self.estado == "sin_red" or self.estado == "sin_respuesta" or self.estado == "espera" or self.estado == "error" then
         self.codigos = 0
         self:mostrar("pidiendo")
         self:siguiente()
@@ -8298,15 +8372,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 20 ] || PISO=20
-    printf "version=20\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 21 ] || PISO=21
+    printf "version=21\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 20. Desde ahora el tablero se actualiza solo."
+    echo "Versión 21. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else

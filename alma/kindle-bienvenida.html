@@ -281,7 +281,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   function error(texto) {
     $('cargando').hidden = true; $('puntos').hidden = true; $('abajo').hidden = true;
     document.querySelectorAll('.paso').forEach(function (s) { s.classList.remove('vivo'); });
-    $('error-texto').textContent = texto || 'Este código ya se usó o venció.';
+    $('error-texto').textContent = texto || 'Este código ya se usó.';
     $('error').classList.add('vivo');
   }
   function recibir(r) {

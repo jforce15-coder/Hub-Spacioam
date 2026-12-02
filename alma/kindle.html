@@ -398,9 +398,22 @@
           img.src = "data:image/png;base64," + x.png;
         });
       };
-      rev.onclick = function () { rev.disabled = true; pedir("kindlePantallaRevocar", { id: p.id }).then(function () { kpCargar(); }); };
+      rev.onclick = function () {
+        if (!window.confirm("¿Revocar «" + p.nombre + "»? Su pantalla deja de recibir imagen. Puedes restaurarla aquí abajo durante 30 días.")) return;
+        rev.disabled = true; pedir("kindlePantallaRevocar", { id: p.id }).then(function () { kpCargar(); });
+      };
       fila.appendChild(ver); fila.appendChild(rev); f.appendChild(fila);
       C.appendChild(f);
+    });
+    (r.revocadas || []).forEach(function (q) {
+      var f = el("div", "pant"), fila = el("div", "fila"), res = el("button", "", "Restaurar");
+      f.appendChild(el("p", "ayuda", "«" + q.nombre + "» · revocada el " + q.revocado));
+      res.type = "button"; res.setAttribute("aria-label", "Restaurar «" + q.nombre + "»");
+      res.onclick = function () {
+        res.disabled = true;
+        pedir("kindlePantallaRestaurar", { id: q.id }).then(function (x) { if (x && x.ok) kpCargar(); else { res.disabled = false; kpEstado((x && x.error) || "No se pudo.", "mal"); } });
+      };
+      fila.appendChild(res); f.appendChild(fila); C.appendChild(f);
     });
     var R = $("kp-ritmo"), ri = r.ritmo || {}; R.innerHTML = "";
     if (ri.listo) { R.appendChild(el("p", "estado bien", "Listo: leo «" + ri.nombre + "».")); }

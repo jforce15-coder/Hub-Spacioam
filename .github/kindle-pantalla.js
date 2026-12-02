@@ -281,6 +281,13 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(por.ok && por.png === null && apa.ok && apa.png === null, '4 · Portada del libro y Apagado no llevan imagen (el Kindle deja la suya)');
   ok(!post(c, { llave: L, modo: 'otro' }).png && post(c, { llave: L, modo: 'otro' }).modo === 'apagado', '4 · un modo que no existe no cambia nada');
   ok(c.run('kindlePantallaRevocarApi_(S_, B_)', { S_: J, B_: { id: cr.pantalla.id } }).ok && post(c, { llave: L }).estado === 401, '4 · revocada, ya no recibe imagen');
+  /* Deshacer un revocado (2-dic-2026): la misma llave vuelve a abrir; solo el principal; el robot lista sin llaves */
+  const rvd = c.run('kindlePantallaListaApi_(S_)', { S_: J }).revocadas || [];
+  ok(rvd.some(x => x.id === cr.pantalla.id) && !JSON.stringify(rvd).includes('kdl_') && !('huella' in rvd[0]), '4 · la revocada aparece para restaurar, sin llave ni huella');
+  ok(!c.run('kindlePantallaRestaurarApi_(S_, B_)', { S_: ANA, B_: { id: cr.pantalla.id } }).ok && post(c, { llave: L }).estado === 401, '4 · otro administrador no restaura');
+  ok(c.run('kindlePantallaRestaurarApi_(S_, B_)', { S_: J, B_: { id: cr.pantalla.id } }).ok && post(c, { llave: L }).ok, '4 · restaurada, la misma llave vuelve a recibir imagen');
+  ok(c.run('kpRestaurarRobot_({})').revocadas.every(x => x.id !== cr.pantalla.id) && /kindle_restaurar/.test(leer(path.join(DIR, 'Código.js'))), '4 · robot kindle_restaurar: ya no está entre las revocadas');
+  ok(c.run('kindlePantallaRevocarApi_(S_, B_)', { S_: J, B_: { id: cr.pantalla.id } }).ok && post(c, { llave: L }).estado === 401, '4 · revocada otra vez');
   const m = c.run('kindlePantallaMuestraApi_(S_, { modo: "mosaico" })', { S_: J });
   ok(m.ok && leerPng(Buffer.from(m.png, 'base64')).ancho === 758 && !c.run('kindlePantallaMuestraApi_(S_, {})', { S_: ANA }).ok, '4 · Ajustes muestra cómo se ve un modo (solo el principal)');
   const L2 = c.run('kindlePantallaCrearApi_(S_, {})', { S_: J }).llave, bo = post(c, { llave: L2, op: 'boleto', modo: 'mosaico' });

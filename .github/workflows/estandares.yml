@@ -726,6 +726,9 @@ jobs:
       - name: Esferas del reporte de consumo de IA, Huéspedes va en Propósito y la esfera de una subcategoría la dice el mapa del chat (dobles)
         # 1-dic-2026 (#1164): «Huéspedes no debe de ir en relaciones, va en propósito pues está dentro del proyecto de Spacio AM».
         run: node .github/uso-esferas.js apps-script
+      - name: Zona del Chat con Alma, opHilo y opEnviar traen la zona de quien mira (la de La jornada) para la hora de cada burbuja (dobles)
+        # 2-dic-2026: la página muestra la hora de cada burbuja en la zona que manda el Hub.
+        run: node .github/chat-zona.js apps-script
       - name: Alma manda un archivo del chat, solo de sus carpetas, primero el borrador con archivo y pie, sale con el sí de un mensaje nuevo y fuera de las 24 h lo dice (dobles)
         # 26-nov-2026 («B»): Juan quería mandarle a un propietario una presentación en PDF y Alma no podía mandar archivos.
         run: node .github/alma-archivos.js apps-script

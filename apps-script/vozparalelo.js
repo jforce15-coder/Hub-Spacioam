@@ -55,6 +55,18 @@ function calleParSenal_(adm, s) {
   return { ok: calleParMarcar_(adm, s.turno, s.que === 'contesto' ? 'contesto' : 'pasa', s.ya_rapida || '') };
 }
 
+/* LA SECRETARIA TOMÓ EL TURNO (2-dic-2026): si el veredicto no llegó a tiempo, la secretaria sigue y guarda lo que dijo Juan
+   (opProcesar_). Si después la rápida también contesta, guardaba OTRA VEZ su mensaje: el 30-nov, «En qué apartamento está
+   el 12 06» y «OK, dame un segundo» quedaron dos veces en el chat, con 2-4 s de diferencia, y cada uno con dos respuestas.
+   Ahora la secretaria marca el turno como suyo y calleGuardarCharla_ (calle.js) guarda de la rápida solo lo que dijo Alma. */
+function calleParTomar_(adm, turno) {
+  var k = calleParClave_(adm, turno); if (!k) return false;
+  try { CacheService.getScriptCache().put(k + '_s', '1', CALLE_PAR_TTL_S_); return true; } catch (e) { return false; }
+}
+function calleParTomada_(adm, turno) {
+  var k = calleParClave_(adm, turno); if (!k) return false;
+  try { return !!CacheService.getScriptCache().get(k + '_s'); } catch (e) { return false; }
+}
 /* La secretaria en paralelo espera el veredicto. Devuelve { que: 'contesto' | 'pasa' | 'tiempo', ya, espera (ms) }. */
 function calleParEsperar_(adm, turno, tEnvio, o) {
   o = o || {};

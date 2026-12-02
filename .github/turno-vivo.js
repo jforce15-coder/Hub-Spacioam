@@ -85,9 +85,19 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
   ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'un «sí» a otra pregunta de Alma no manda el borrador');
   c = caja({ reserva: BORR, historia: [{ de: 'alma', ts: hace(40), texto: '¿Lo envío?' }] });
   ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'un «¿Lo envío?» de hace 40 min no cuenta');
-  c = caja({ reserva: BORR, equipo: { destinos: [{ nombre: 'Flor' }], texto: 'Hola Flor' }, historia: pide });
-  ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'con dos borradores esperando, el sí va al modelo (que pregunta cuál)');
-  const r2 = c.vivoRapida_(JUAN, 'sí'); ok(!(r2 && r2.por === 'sí a un borrador'), 'con dos borradores, la respuesta rápida no lo toma como el sí a uno');
+  const sinNombre = [{ de: 'alma', ts: hace(2), texto: 'El mensaje está listo. ¿Lo envío?' }];
+  c = caja({ reserva: BORR, equipo: { destinos: [{ nombre: 'Flor' }], texto: 'Hola Flor' }, historia: sinNombre });
+  ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'con dos borradores y una pregunta que no nombra a nadie, el sí va al modelo (que pregunta cuál)');
+  const r2 = c.vivoRapida_(JUAN, 'sí'); ok(!(r2 && r2.por === 'sí a un borrador'), 'con dos borradores sin nombre, la respuesta rápida no lo toma como el sí a uno');
+  c = caja({ reserva: BORR, equipo: { destinos: [{ nombre: 'Flor' }], texto: 'Hola Flor' }, historia: [{ de: 'alma', ts: hace(2), texto: '¿Le mando a Rosa o a Flor? ¿Lo envío?' }] });
+  ok(!c.vivoSi_(JUAN, 'sí', 'calle'), 'si la pregunta nombra a los dos, tampoco');
+  /* 2-dic-2026: un borrador viejo para el equipo esperaba y el «Si» al del huésped iba al modelo (3 min para un mensaje). */
+  c = caja({ reserva: { huesped: 'Ying Prueba', propiedad: 'Z10 - Brunelo - 1808', texto: 'El calentador está debajo del lavamanos.', conv_id: 'c18' },
+    equipo: { destinos: [{ nombre: 'Gabo Técnico' }], propiedad: 'Z10 - Brunelo - 905', texto: 'Hola Gabo' }, historia: [{ de: 'alma', ts: hace(1), texto: 'Listo para Ying Prueba, 1808. ¿Lo envío?' }],
+    hechas: [{ tipo: 'mensaje', resumen: 'Mensaje al huésped · Ying', error: '' }] });
+  v = c.vivoSi_(JUAN, 'Si', 'calle');
+  ok(v && /^Listo, salió a Ying/.test(v.hablar) && c.llamadas.length === 1 && c.llamadas[0].nombre === 'enviar_a_huesped', 'con dos borradores, el «Si» va al que nombró la pregunta de Alma (el huésped), sin el modelo');
+  ok((c.vivoRapida_(JUAN, 'Si') || {}).por === 'sí a un borrador', 'y la respuesta rápida lo pasa como el sí a ese borrador');
   c = caja({ reserva: BORR, historia: pide });
   const rq = c.vivoRapida_(JUAN, 'Sí, envíalo');
   ok(rq && rq.pasar && rq.por === 'sí a un borrador' && !c.llamadas.length, 'en la respuesta rápida el sí pasa a la secretaria (no manda desde ahí)');

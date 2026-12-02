@@ -448,15 +448,21 @@ function turnoPendiente_(hilo) {
   /* Solo los programados de check-in y checkout pueden contar como respuesta, y solo si responden lo que preguntó. */
   return { pendiente: !autos.some(a => (a.plantilla === 'checkin' || a.plantilla === 'checkout' || (!a.plantilla && /hola\.spacioam\.com/i.test(a.texto))) && autoResuelve_(preg, a.texto)), turno: turno, autos: autos };
 }
-/* Idioma del texto (es/en/pt/fr) por palabras frecuentes; '' si no hay señal clara. */
+/* Idioma del texto (es/en/pt/fr) por palabras frecuentes; sin palabras que lo digan, por sus letras (ñ, ¿, ¡, tildes);
+   '' si no hay señal clara. 2-dic-2026: «buenos días, toda vía no va agua caliente» no traía ninguna palabra de la lista,
+   el idioma caía al de la reserva (zh) y la contención salió en inglés (contencion_ solo tiene ES, EN y PT). */
 function idiomaDe_(t) {
   const s = ' ' + String(t || '').toLowerCase().replace(/[^a-záéíóúñüçãõàâêôè'\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
   const c = ws => ws.reduce((n, w) => n + (s.indexOf(' ' + w + ' ') >= 0 ? 1 : 0), 0);
-  const L = [['es', c(['el', 'la', 'los', 'las', 'que', 'y', 'un', 'una', 'por', 'es', 'hola', 'gracias', 'estoy', 'tengo', 'puedo', 'dónde', 'cómo', 'qué', 'buenas', 'nos', 'mi', 'muchas', 'llegamos', 'tenemos'])],
-    ['en', c(['the', 'and', 'is', 'you', 'to', 'of', 'it', 'we', 'i', 'my', 'for', 'hi', 'hello', 'thanks', 'thank', 'can', 'what', 'where', 'how', 'please', 'there', 'our', 'are', 'not', 'will'])],
+  const L = [['es', c(['el', 'la', 'los', 'las', 'que', 'y', 'un', 'una', 'por', 'es', 'hola', 'gracias', 'estoy', 'tengo', 'puedo', 'dónde', 'cómo', 'qué', 'buenas', 'nos', 'mi', 'muchas', 'llegamos', 'tenemos',
+      'buenos', 'buen', 'días', 'hay', 'agua', 'caliente', 'todavía', 'aún', 'pero', 'con', 'del', 'muy', 'ya', 'también', 'necesito', 'baño', 'llave'])],
+    ['en', c(['the', 'and', 'is', 'you', 'to', 'of', 'it', 'we', 'i', 'my', 'for', 'hi', 'hello', 'thanks', 'thank', 'can', 'what', 'where', 'how', 'please', 'there', 'our', 'are', 'not', 'will',
+      'water', 'hot', 'have', 'has', 'this', 'that', 'with', "doesn't", "isn't", "don't", 'working', 'room', 'good', 'morning'])],
     ['pt', c(['obrigado', 'obrigada', 'você', 'não', 'olá', 'estamos', 'onde', 'nós', 'uma', 'com', 'tudo', 'bom'])],
     ['fr', c(['le', 'les', 'et', 'est', 'vous', 'merci', 'bonjour', 'nous', 'pas', 'je', 'une', 'avec', 'où'])]].sort((x, y) => y[1] - x[1]);
-  return L[0][1] > 0 && L[0][1] > L[1][1] ? L[0][0] : '';
+  if (L[0][1] > 0 && L[0][1] > L[1][1]) return L[0][0];
+  if (L[0][1] > 0) return '';   // empate entre dos idiomas: sin señal clara
+  return /[ãõç]/.test(s) ? 'pt' : /[ñ¿¡]|[áéíóú]/.test(String(t || '').toLowerCase()) ? 'es' : '';
 }
 function inboxUpsert_(convId, o) {
   if (!convId) return;
@@ -5802,9 +5808,10 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     TEMA_PISTA_ = o && o.tema ? { tema: o.tema, por: o.por || 'tarjeta' } : null;
     EQ_MOSTRAR_ = null;   // tu equipo en esferas (equipos.js, #990): este turno lo marca si habló del equipo
     ENVIO_TURNO_ = texto;   // un envío a terceros sale solo con el sí o la orden de ESTE mensaje, sin las notas (envioconfirma.js)
+    try { ENVIO_ORDEN_ANTES_ = envioOrdenAntes_(previos, texto); } catch (e) { ENVIO_ORDEN_ANTES_ = ''; console.error('envioOrdenAntes_: ' + e); }   // contesta «¿Qué le digo?»: su orden de antes sigue viva
     try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: ag.respuesta }; hechas = ag.hechas; }
     catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.' }; }
-    finally { ENVIO_TURNO_ = ''; }
+    finally { ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; }
   } else {
     const raw = claude_(CFG.MODELO_REDACTOR, 900, prompt_('OPERATIVO'), user, 0.2, fotos || []);
     try { r = JSON.parse(String(raw).match(/\{[\s\S]*\}/)[0]); } catch (e) { r = { respuesta: s_(raw) || 'No pude procesarlo. Intenta de nuevo.', acciones: [] }; }

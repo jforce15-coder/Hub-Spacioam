@@ -27,8 +27,9 @@
         fechas vuelven a ser Date). Vale VR_RES_FRESCA_S_; la pasada (procesarCola, vrReservasRefrescar_) la renueva cada
         VR_RES_REFRESCO_S_ mientras la voz la usó en las últimas VR_RES_USO_S_. Si con la copia no sale nada (una reserva
         vieja), se lee la hoja entera una vez (vrReservasCompletar_) y se busca otra vez: nunca se pierde un resultado.
-     6. ENVIAR A UN HUÉSPED, POR DETRÁS: en el Modo calle, si enviar_a_huesped va a salir de verdad (no es borrador y
-        Juan dio su sí o su orden: envioFreno_ vacío), el turno pasa a segundo plano antes de enviarlo (vrEnvioAlFondo_)
+     6. ENVIAR A UN HUÉSPED, POR DETRÁS (solo si ya no cabe; 2-dic-2026: si cabe, sale en el turno): en el Modo calle, si
+        enviar_a_huesped va a salir de verdad (no es borrador y Juan dio su sí o su orden: envioFreno_ vacío) y al plazo le
+        quedan menos de VR_ENVIO_EN_TURNO_MS_, el turno pasa a segundo plano antes de enviarlo (vrEnvioAlFondo_)
         y Alma dice CALLE_ENVIANDO_ («Lo estoy enviando; te aviso cuando salga»): nunca «enviado» antes de tiempo. El
         segundo plano lo envía con el mismo juez (las palabras de Juan se guardan al cortar) y avisa si salió o no.
    PARTE 3 (30-nov-2026, ronda de guardia de 15:24-15:35 UTC): turnos de 13-33 s; buscar_reservas 2-3 veces por turno
@@ -197,6 +198,7 @@ function vrReservasCompletar_() {
 }
 
 /* ── 6 · enviar a un huésped, por detrás ── */
+var VR_ENVIO_EN_TURNO_MS_ = 8000;   // un envío al huésped sale en el turno si quedan al menos 8 s del plazo (o lo que suele tardar, si es más)
 var CALLE_ENVIANDO_ = 'Lo estoy enviando; te aviso cuando salga.';   // todavía no salió: nada de «enviado» (Juan, 26-nov-2026)
 /* ¿Este enviar_a_huesped del Modo calle va a salir de verdad? Entonces el turno pasa a segundo plano antes de enviarlo. */
 function vrEnvioAlFondo_(adm, inp) {
@@ -205,6 +207,10 @@ function vrEnvioAlFondo_(adm, inp) {
   if (inp.borrador === true || (!String(inp.texto || '').trim() && inp.confirmado !== true)) return false;   // un borrador se lee en voz, aquí mismo
   if (String(inp.adjuntos || '').trim() && inp.confirmado !== true) return false;   // con archivo, primero el borrador (adjuntos.js)
   try { if (typeof envioFreno_ === 'function' && envioFreno_(adm)) return false; } catch (e) { return false; }   // sin su sí: queda el borrador, aquí mismo
+  /* Si cabe en el plazo, sale aquí mismo (2-dic-2026): el segundo plano espera al disparador de Apps Script, que tardó
+     120-140 s en empezar (segundo_plano_traza: espera_s) para un envío que es una sola llamada. Solo si ya no cabe, por detrás. */
+  var tarda = Math.max(VR_ENVIO_EN_TURNO_MS_, typeof agHerrTarda_ === 'function' ? agHerrTarda_('enviar_a_huesped') : 0);
+  if (AGENTE_PLAZO_ - Date.now() >= tarda) return false;
   if (AG_MS_) AG_MS_.envio_fondo = 1;
   return true;
 }

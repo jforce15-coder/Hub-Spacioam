@@ -110,4 +110,23 @@ function dobles(X, modelo) {
   const o = X.vozLocalTramos_({ rapida: 10.2, rapida_llega: 3.1, rapida_hub: 3.4, completo: 10.5, completo_llega: 2.9, completo_hub: 7.5, paralelo: true, texto: 'nada' });
   ok(o.rapida_llega === 3.1 && o.rapida_hub === 3.4 && o.completo_llega === 2.9 && o.completo_hub === 7.5 && o.paralelo === true && !('texto' in o), '7 · la llegada y lo de dentro del Hub quedan en el turno (sin textos)');
 }
+/* 8 · sin veredicto a tiempo, la secretaria toma el turno y la rápida no guarda otra vez lo que dijo Juan (30-nov-2026:
+   «En qué apartamento está el 12 06» quedó dos veces en el chat, con 2,4 s de diferencia) */
+{ const { X } = caja(); dobles(X, {}); const filas = [];
+  X.opGuardar_ = (adm, de, canal, texto) => { filas.push({ de, texto }); return { id: 'op' + filas.length }; };
+  X.calleParEsperar_ = () => ({ que: 'tiempo', ya: '', espera: 9000 });
+  X.opProcesar_ = (adm, texto) => { X.opGuardar_(adm, 'yo', 'calle', texto); X.opGuardar_(adm, 'alma', 'calle', 'Es el 1206.'); return { ok: true, respuesta: 'Es el 1206.' }; };
+  X.calle_({ email: JUAN.email }, { texto: 'En qué apartamento está el 12 06', sin_audio: true, en_paralelo: 'turno-dup1', t_envio: Date.now() });
+  ok(X.calleParTomada_(JUAN, 'turno-dup1') && !X.calleParTomada_(JUAN, 'otro-zz99'), '8 · sin veredicto a tiempo, la secretaria marca el turno como suyo');
+  const { X: Y } = caja(); const filasY = []; Y.opGuardar_ = (adm, de, canal, texto) => { filasY.push({ de, texto }); return { id: 'op' }; };
+  Y.calleParTomar_(JUAN, 'turno-dup1');
+  Y.calleGuardarCharla_(JUAN, 'En qué apartamento está el 12 06', 'El 1206 de Ignacio.', 'turno-dup1');
+  ok(filasY.length === 1 && filasY[0].de === 'alma', '8 · la rápida que contesta después guarda solo lo que dijo Alma (el mensaje de Juan no sale dos veces)');
+  Y.calleGuardarCharla_(JUAN, 'Hola', 'Hola, Juan.', 'otro-zz99');
+  ok(filasY.length === 3 && filasY[1].de === 'yo', '8 · en un turno que la secretaria no tomó, se guardan los dos como siempre');
+  Y.calleGuardarCharla_(JUAN, 'Hola', 'Hola, Juan.');
+  ok(filasY.length === 5, '8 · sin turno (la charla de la calle), como siempre');
+  const fl = fs.readFileSync(path.join(DIR, 'vozfluida.js'), 'utf8');
+  ok(/calleGuardarCharla_\(a, t, h, b\.turno\)/.test(fl) && /calleGuardarCharla_\(adm, gt, gh, b\.turno\)/.test(fl), '8 · la rápida (y su { guardar }) pasa el turno al guardar');
+}
 process.exit(fallo);

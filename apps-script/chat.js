@@ -502,7 +502,7 @@ function chatHilo_(ses, b) {
   var nom = {}; try { nom = chatTemaNombres_(); } catch (e) { console.error('chatTemaNombres_: ' + e); }
   var mov = {}; try { mov = torPorMensaje_(); } catch (e) { console.error('torPorMensaje_: ' + e); }
   p.mensajes.forEach(function (m) { if (m.tema && nom[m.tema]) m.tema_nombre = nom[m.tema]; if (mov[m.id]) m.movido = mov[m.id]; });
-  var out = { ok: true, usuario: obj.email, nombre: obj.nombre, tieneWA: (obj.tels || []).length > 0, mensajes: p.mensajes, conteo: p.conteo, hayMas: p.hayMas, antes: p.antes };
+  var out = { ok: true, usuario: obj.email, nombre: obj.nombre, tieneWA: (obj.tels || []).length > 0, mensajes: p.mensajes, conteo: p.conteo, hayMas: p.hayMas, antes: p.antes, zona: chatZona_(yo) };
   /* temas: 1 → los temas de su chat por esfera, con cuántos mensajes y el último (la pantalla los ordena: SAChat.ordenTemas). */
   if (b.temas) { try { out.temas = chatTemasDe_(filas, nom); var lig = torLigados_(); out.temas.forEach(function (t) { if (lig[t.id]) t.ligado = lig[t.id]; }); } catch (e) { console.error('chatTemasDe_: ' + e); } }
   /* El tema de la conversación (barra de lo fijado, temas.js): el del último mensaje con tema, si es de las últimas 6 h. Solo
@@ -575,13 +575,20 @@ function chatEnviar_(ses, b) {
     try {
       var out = opProcesar_(adm, b.texto, canal, [], nota, o);
       if (out && out.ok && !out.seguira) { var t = null; try { t = tvDelChat_(); } catch (e) { console.error('tvDelChat_: ' + (e.stack || e)); } if (t) out.tarjeta = t; }
-      return out;
+      return chatConZona_(out, adm);
     } finally { TV_CHAT_ = false; TV_CANDIDATA_ = null; }
   }
-  if (canal !== 'calle') return opProcesar_(adm, b.texto, canal, [], nota, o);
+  if (canal !== 'calle') return chatConZona_(opProcesar_(adm, b.texto, canal, [], nota, o), adm);
   AGENTE_APP_ = true;   // Modo calle: viene de la app de Alma (como calle_)
-  try { return opProcesar_(adm, b.texto, canal, [], nota, o); } finally { AGENTE_APP_ = false; }
+  try { return chatConZona_(opProcesar_(adm, b.texto, canal, [], nota, o), adm); } finally { AGENTE_APP_ = false; }
 }
+/* La zona horaria de quien mira el chat (2-dic-2026: la página pinta la hora de cada burbuja en su zona). La misma que usa
+   La jornada (jornadaZona_, jornada.js: la guardada, la del calendario de Juan o Guatemala); si falla, Guatemala. */
+function chatZona_(adm) {
+  try { var z = typeof jornadaZona_ === 'function' ? jornadaZona_(adm) : ''; if (z) return String(z); } catch (e) { console.error('chatZona_: ' + e); }
+  return CFG.TZ;
+}
+function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) r.zona = chatZona_(adm); return r; }
 /* opLista: un chat por persona con su último mensaje (solo el principal). Ya no hay fila «desarrollo». */
 function chatLista_(ses) {
   var yo = chatSesAdm_(ses); if (!yo) return { ok: false, error: 'session' };

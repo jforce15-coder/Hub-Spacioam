@@ -1312,6 +1312,13 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
           msgs.push({ role: 'user', content: [{ type: 'text', text: repregNota_(rep, ctx.repreg.respuesta) }] }); final = ''; continue;
         }
         if (rep) console.log('repregunta: salió repetida «' + rep.slice(0, 80) + '»');
+        /* Juan dio la orden de enviar y el modelo contestó con un borrador y «¿Lo envío?» sin llamar la herramienta: una
+           vuelta más para que la llame (envioconfirma.js, 2-dic-2026). La herramienta decide si sale o queda el borrador. */
+        var sinEnv = false; try { sinEnv = !ctx.ordenOtra && typeof envioOrdenSinEnviar_ === 'function' && envioOrdenSinEnviar_(adm, final, msgs); } catch (e) { console.error('envioOrdenSinEnviar_: ' + e); }
+        if (sinEnv && vuelta < 7 && !vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) {
+          ctx.ordenOtra = true; console.log('orden de enviar sin envío: otra vuelta');
+          msgs.push({ role: 'user', content: [{ type: 'text', text: ENVIO_ORDEN_NOTA_ }] }); final = ''; continue;
+        }
         break;
       }
     }

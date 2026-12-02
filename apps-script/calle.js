@@ -150,6 +150,7 @@ function calle_(ses, b) {
      veredicto sin la IA ni escribir nada. Si la rápida contestó, se va sin hacer nada (y sin anotarse en voz_traza). */
   if (b.en_paralelo && !b.aviso_id) {
     var par = calleParEsperar_(adm, b.en_paralelo, b.t_envio); ms.par = par.espera; ms.par_que = par.que;
+    if (par.que === 'tiempo') { try { calleParTomar_(adm, b.en_paralelo); } catch (e) { console.error('calleParTomar_: ' + e); } }   // sigue sin el veredicto: si la rápida contesta después, no guarda otra vez lo que dijo Juan
     if (par.que === 'contesto') return { ok: true, omitido: true, hablar: '', conversar: false, ms: { total: Date.now() - t0, par: par.espera, par_que: par.que, llega: ms.llega } };
     if (par.ya && !b.ya_rapida) b.ya_rapida = par.ya;   // el Hub chico ya probó el modelo rápido: la secretaria no lo repite
   }
@@ -280,9 +281,11 @@ function calleAjusteVozPedir_(adm, texto) {
   try { opGuardar_(adm, 'yo', 'calle', texto, [], CHAT_DESARROLLO_); opGuardar_(adm, 'alma', 'calle', hablar, [], CHAT_DESARROLLO_); } catch (e) { console.error('calleAjusteVozPedir_ chat: ' + e); }
   return hablar;
 }
-/* Quedan en el Chat con Alma, como todo lo de la calle. */
-function calleGuardarCharla_(adm, texto, hablar) {
-  try { opGuardar_(adm, 'yo', 'calle', texto); opGuardar_(adm, 'alma', 'calle', hablar); } catch (e) { console.error('calleGuardarCharla_: ' + e); }
+/* Quedan en el Chat con Alma, como todo lo de la calle. turno (la respuesta rápida en paralelo, vozparalelo.js): si la
+   secretaria ya tomó ese turno, ella guardó lo que dijo Juan y aquí va solo lo que dijo Alma (sin su mensaje dos veces). */
+function calleGuardarCharla_(adm, texto, hablar, turno) {
+  var soloAlma = false; try { soloAlma = !!turno && typeof calleParTomada_ === 'function' && calleParTomada_(adm, turno); } catch (e) {}
+  try { if (!soloAlma) opGuardar_(adm, 'yo', 'calle', texto); opGuardar_(adm, 'alma', 'calle', hablar); } catch (e) { console.error('calleGuardarCharla_: ' + e); }
 }
 
 /* Lo que devuelve opProcesar_ (o pendResponder_) → la frase para el oído. */

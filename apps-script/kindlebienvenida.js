@@ -12,7 +12,7 @@
    · Cada pedido revisa que esa pantalla siga viva (no revocada) y que su perfil permita configurarla (kpfPerfil_: solo un
      Kindle de familia aprobado por el principal de hoy). Revocarla en Ajustes → Kindle corta la página enseguida.
    · Lo que la página ve y hace (lista cerrada, kbDatos_): el nombre corto del Kindle, el catálogo de temas de SU perfil
-     con sus marcados y sus fuentes propias; guarda sus marcados (lecturaFavoritosPoner_ con su pid) y agrega o quita sus
+     con sus marcados (sin elegir todavía, los de fábrica de familia ya marcados: de_fabrica) y sus fuentes propias; guarda sus marcados (lecturaFavoritosPoner_ con su pid) y agrega o quita sus
      fuentes (lecturaPerfilFuente_: se prueban antes); y Mi tablero de ESE Kindle (#1170 T6, kindlemitablero.js: la
      asesoría con Alma, la hoja y el texto para su Claude). Nunca nada del negocio, ni la Lectura del principal, ni otros Kindle.
    · Topes: KB_POR_MIN_ pedidos por minuto por sesión, KB_PRUEBAS_HORA_ fuentes probadas por hora por sesión y
@@ -102,10 +102,10 @@ function kbPantalla_(huella) {
 }
 /* Lo único que la página ve: el nombre corto del Kindle y su Lectura (su catálogo con sus marcados y sus fuentes). */
 function kbDatos_(pf) {
-  var pid = lecturaPid_(pf), c = lecturaCfg_(), fav = lecturaFavoritos_(c, pid);
+  var pid = lecturaPid_(pf), c = lecturaCfg_(), fav = lecturaFavoritos_(c, pid), elegidos = lecturaPerfilLeer_(pid).fav;
   return { ok: true, kindle: { nombre: pf.nombre || '' },
-    lectura: { max: LECTURA_MAX_ACTIVOS_, max_fuentes: LECTURA_MAX_FUENTES_,
-      temas: lecturaCatalogoDe_(c, pid).map(function (t) { return { id: String(t.id), nombre: lecturaTexto_(t.nombre).slice(0, 40), linea: lecturaTexto_(t.linea || '').slice(0, 70), marcado: fav.indexOf(t.id) >= 0, propio: !!t.propio }; }),
+    lectura: { max: LECTURA_MAX_ACTIVOS_, max_fuentes: LECTURA_MAX_FUENTES_, de_fabrica: !(elegidos && elegidos.length),   // todavía no eligió: vienen marcados los de fábrica de familia
+      temas: lecturaCatalogoDe_(c, pid).map(function (t) { return { id: String(t.id), nombre: lecturaTexto_(t.nombre).slice(0, 48), linea: lecturaTexto_(t.linea || '').slice(0, 70), marcado: fav.indexOf(t.id) >= 0, propio: !!t.propio }; }),
       fuentes: lecturaPerfilLeer_(pid).fuentes.map(function (f) { return { nombre: f.nombre, url: f.url }; }) } };
 }
 /* accion «abrir»: el boleto (una vez) → la sesión de la página y sus datos. */

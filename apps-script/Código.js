@@ -893,6 +893,7 @@ function procesarCola() {
     cupoFuncion_('microRevisar_'); try { microRevisar_(); } catch (e) { console.error('microRevisar_: ' + e); }
     cupoFuncion_('socioPlantillaAsegurar_'); try { socioPlantillaAsegurar_(false); } catch (e) { console.error('socioPlantillaAsegurar_: ' + e); }   // la plantilla para socios se crea y se activa sola (socios.js)   // microproyectos «listo para unir»: ¿ya se unió en GitHub? cada 10 min (microproyectos.js)
     cupoFuncion_('seguimPlantillaAsegurar_'); try { seguimPlantillaAsegurar_(false); } catch (e) { console.error('seguimPlantillaAsegurar_: ' + e); }   // la plantilla de seguimiento para los +1 que no son socios (masuno.js, #497)
+    cupoFuncion_('kmtNotasSiToca_'); try { kmtNotasSiToca_(); } catch (e) { console.error('kmtNotasSiToca_: ' + e); }   // Mi tablero de un Kindle de familia: cada 10 min, las notas que su Claude dejó en su carpeta pasan a «Datos» (kindlemitablero.js); sin tableros, solo la caché
   }
   cupoCanal_('Epi');
   cupoFuncion_('epiSnapSiToca_'); try { epiSnapSiToca_(); } catch (e) { console.error('epiSnapSiToca_: ' + e); }   // Epi nunca se pausa; lo más lento, al final

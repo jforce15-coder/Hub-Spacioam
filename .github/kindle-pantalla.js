@@ -37,7 +37,9 @@
       todavía no anotó nada»; con datos, el último valor de cada tipo (número, progreso con barra, racha, lista, texto), de
       pie y acostado; la hoja se lee con caché y si Google falla se ve lo último; la asesoría con el modelo (prompt en JSON,
       respuesta validada: una inválida no rompe nada) y sus topes; la sesión solo arma el tablero de SU Kindle; el prompt
-      para su Claude lleva el enlace de SU hoja y el id de cada bloque, y nada del negocio.
+      para su Claude lleva el id de SU carpeta, cómo titular y escribir cada nota y el id de cada bloque (nunca pide
+      editar la hoja), y nada del negocio; las notas de su carpeta (y solo de ella) pasan a «Datos» y a «pasadas», las que
+      no sirven (bloque que no existe, correo, teléfono, fecha imposible, valor que no es número) van a «revisar».
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
@@ -1127,6 +1129,28 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     hojas[id] = ss; return ss;
   };
   c.SpreadsheetApp = { create: n => { c.creadas++; return hojaFalsa(n); }, openById: id => { c.abiertas.push(id); if (c.googleCae) throw new Error('Google no contesta'); if (!hojas[id]) throw new Error('no existe'); return hojas[id]; } };
+  /* Un Drive de mentira: carpetas con archivos (texto o Docs), editores y mover; anota qué carpeta se abre. El conector de
+     su Claude solo CREA archivos: aquí se ponen con poner(). */
+  const carpetas = {}, archivos = {}; let nCarp = 0, nArch = 0; c.carpetasAbiertas = []; c.carpetasCreadas = 0; c.exportados = [];
+  const carpetaFalsa = nombre => {
+    const id = 'carp' + (++nCarp) + 'z'.repeat(26), f = { id, nombre, archivos: [], subs: [], editores: [], getId: () => id, getName: () => nombre,
+      createFolder: n => { const s = carpetaFalsa(n); f.subs.push(s); return s; }, addEditor: e => { if (/rechazo/.test(e)) throw new Error('no'); f.editores.push(e); },
+      removeEditor: e => { f.editores.splice(f.editores.indexOf(e), 1); },
+      getFiles: () => { const l = f.archivos.slice(); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; } };
+    carpetas[id] = f; return f;
+  };
+  const poner = (carpeta, nombre, texto, op) => {
+    op = op || {}; const id = 'arch' + (++nArch) + 'y'.repeat(26), cr = op.cr || Date.now() + nArch * 1000;
+    const a = { id, nombre, texto, padre: carpeta.id, getId: () => id, getName: () => nombre, getMimeType: () => op.mime || 'text/plain', getSize: () => Buffer.byteLength(texto || ''),
+      getBlob: () => ({ getDataAsString: () => texto }), getDateCreated: () => new Date(cr),
+      moveTo: dest => { if (op.noMover) throw new Error('sin permiso para mover'); carpetas[a.padre].archivos = carpetas[a.padre].archivos.filter(x => x !== a); dest.archivos.push(a); a.padre = dest.id; } };
+    archivos[id] = a; carpeta.archivos.push(a); return a;
+  };
+  c.DriveApp = { createFolder: n => { c.carpetasCreadas++; return carpetaFalsa(n); }, getFolderById: id => { c.carpetasAbiertas.push(id); if (!carpetas[id]) throw new Error('no existe'); return carpetas[id]; } };
+  c.ScriptApp = { getOAuthToken: () => 'token-de-prueba' };
+  const ufAntes = c.uf_;
+  c.uf_ = (url, op, canal) => { const m = /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([^/?]+)\/export\?mimeType=text%2Fplain$/.exec(url); if (!m) return ufAntes(url, op, canal);
+    c.exportados.push(decodeURIComponent(m[1])); const a = archivos[decodeURIComponent(m[1])]; return { getResponseCode: () => (a ? 200 : 404), getContentText: () => (a ? a.texto : '') }; };
   const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J }), G = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro", perfil: "familia", perfil_nombre: "Bea" })', { S_: J });
   const lista = JSON.parse(c.props.KINDLE_PANTALLAS), dF = lista.find(x => x.nombre === 'Cuarto'), dG = lista.find(x => x.nombre === 'Otro'), dP = lista.find(x => x.nombre === 'Sala');
   const dibujar = (d, w, h) => c.run('kpDibujar_("spacio", W_, H_, Date.now(), { horizontal: W_ > H_, perfil: kpfPerfil_(D_), mi_tablero: kmtVista_(D_) })', { D_: d, W_: w, H_: h });
@@ -1150,6 +1174,10 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   /* La página abre directo en la asesoría */
   const a1 = api({ accion: 'abrir', boleto: b0 }), S = a1.sesion, t0 = api({ accion: 'tablero', sesion: S });
   ok(a1.ok && t0.ok && t0.tablero.estado === 'vacio' && t0.asesoria.mensajes.length === 0 && t0.asesoria.quedan === 8, '14 · el QR de Mi tablero abre la misma página (sesión de 2 h) y la página ve que su tablero está vacío');
+  const pagB = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html')), marcadosB = a1.lectura.temas.filter(t => t.marcado).map(t => t.id);
+  ok(a1.lectura.de_fabrica === true && marcadosB.join() === 'crianza,ciencia,bienestar,espana-nomadas-nz' && a1.lectura.temas.some(t => t.nombre === 'España, nómadas digitales y Nueva Zelanda')
+    && /id="de-fabrica"/.test(pagB) && /\$\('de-fabrica'\)\.hidden = !r\.lectura\.de_fabrica/.test(pagB) && !c.props['LECTURA_PERFIL_' + dF.id],
+    '14 · la página muestra la primera vez sus 4 temas de fábrica ya marcados (Crianza, Ciencia, Bienestar y España, nómadas digitales y Nueva Zelanda) y lo dice; nada se guarda hasta que elige');
   const e1 = api({ accion: 'asesoria', sesion: S, empezar: true });
   ok(e1.ok && e1.asesoria.mensajes.length === 1 && /Hola, Ana/.test(e1.asesoria.mensajes[0].texto) && /\?$/.test(e1.asesoria.mensajes[0].texto) && c.llamadasIA.length === 0,
     '14 · la asesoría empieza con el saludo de Alma y una sola pregunta (sin gastar el modelo)');
@@ -1208,10 +1236,16 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     && blo && blo.filas.length === 7 && blo.filas[0].slice(0, 6).join() === 'id,título,tipo,unidad,meta,orden' && blo.filas[2].slice(0, 6).join() === 'libros-del-ano,Libros del año,progreso,libros,12,2' && blo.prot && blo.prot.eds.length === 0
     && hoja.editores.join() === 'ana.prueba@prueba.test' && cfg.correo === 'ana.prueba@prueba.test' && cfg.bloques.length === 6,
     '14 · confirmar arma UNA hoja de la cuenta del Hub: «Datos» con su encabezado, «Bloques» protegida con los bloques, compartida con edición a su correo (validado)');
+  const carp = carpetas[cfg.carpeta] || { subs: [], editores: [] };
+  ok(c.carpetasCreadas === 1 && carp.nombre === 'Mi tablero · anotaciones' && carp.editores.join() === 'ana.prueba@prueba.test' && carp.subs.map(x => x.nombre).join() === 'pasadas,revisar'
+    && cfg.pasadas === carp.subs[0].id && cfg.revisar === carp.subs[1].id && carp.archivos.length === 0,
+    '14 · junto a la hoja, la carpeta «Mi tablero · anotaciones» (con «pasadas» y «revisar») compartida con edición a su correo; su id queda guardado');
   const pt = cr.tablero.prompt, txtCr = JSON.stringify(cr);
-  ok(pt.includes('https://docs.google.com/spreadsheets/d/' + cfg.hoja + '/edit') && pr.every(b => pt.includes('[' + b.id + '] ' + b.titulo)) && /pestaña «Datos»/.test(pt) && /Nunca cambies ni borres la pestaña «Bloques»/.test(pt) && /AAAA-MM-DD/.test(pt)
-    && /Google Drive/.test(pt) && !/spacio|juan|huésped|reserva|@|alma/i.test(pt) && !txtCr.includes('ana.prueba@prueba.test') && cr.tablero.correo === 'a•••@prueba.test' && cr.tablero.estado === 'listo',
-    '14 · el prompt para su Claude: el enlace de SU hoja, el id y el título de cada bloque, cómo anotar en «Datos» y no tocar «Bloques»; nada del negocio; la página ve el correo con máscara');
+  ok(pt.includes('carpeta (parentId): ' + cfg.carpeta) && pt.includes('título (title): AAAA-MM-DD · id-del-bloque, por ejemplo: 2026-12-02 · vasos-de-agua') && pt.includes('contenido (textContent): valor | nota')
+    && pt.includes('contentMimeType): text/plain, con disableConversionToGoogleType: true') && /crea UNA nota nueva/.test(pt) && /nunca borres, cambies ni muevas archivos/.test(pt)
+    && pr.every(b => pt.includes('[' + b.id + '] ' + b.titulo)) && !/fila|agrega|pestaña «Bloques»/i.test(pt) && /\(no la edites\):\n/.test(pt) && pt.endsWith('https://docs.google.com/spreadsheets/d/' + cfg.hoja + '/edit')
+    && /Ajustes → Conectores/.test(pt) && !/spacio|juan|huésped|reserva|@|alma/i.test(pt) && !txtCr.includes('ana.prueba@prueba.test') && cr.tablero.correo === 'a•••@prueba.test' && cr.tablero.estado === 'listo',
+    '14 · el prompt para su Claude: el id de SU carpeta, el título «AAAA-MM-DD · id-del-bloque» y el contenido «valor | nota» de cada nota, el id y el título de cada bloque; nunca pide editar la hoja (su enlace va solo para mirar); nada del negocio; la página ve el correo con máscara');
   /* Con bloques y sin datos */
   const lz1 = dibujar(dF, 1024, 758), tx1 = lz1.textos;
   ok(tx1.includes('Tu Claude todavía no anotó nada') && pr.every(b => tx1.includes(b.titulo)) && tx1.filter(t => t === 'sin datos todavía').length === 6 && !tx1.some(t => /@|http/.test(t)),
@@ -1239,6 +1273,36 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   delete c.cache['kmt_f_' + dF.id]; c.googleCae = true;
   const vg = post({ llave: F.llave, vista: 'spacio', girar: '0' }), txg = dibujar(dF, 1024, 758).textos; c.googleCae = false;
   ok(vg.ok && vg.png && txg.includes('No pude leer tu hoja ahora: muestro lo último.') && txg.includes('La lluvia'), '14 · si Google no contesta, el Kindle muestra lo último que leyó y lo dice');
+  /* Las notas de su Claude → «Datos» (solo de SU carpeta) */
+  const otra = carpetaFalsa('Otra carpeta'), ajena = poner(otra, '2026-12-02 · vasos-de-agua', '99');
+  const carpA = carpetas[cfg.carpeta], pasA = carpetas[cfg.pasadas], revA = carpetas[cfg.revisar], base = Date.now();
+  const nB = [poner(carpA, '2026-12-02 · vasos-de-agua', '8 | después de cenar\n', { cr: base + 2000 }), poner(carpA, '2026-12-02 · vasos-de-agua.txt', '7', { cr: base + 1000 }),
+    poner(carpA, '2026-12-01 · gratitud-con', 'El mar | con calma', { mime: 'application/vnd.google-apps.document', cr: base + 3000 }), poner(carpA, '2026-12-02 - intencion', '=1+1', { cr: base + 4000 })];
+  const nM = [poner(carpA, '2026-12-02 · no-existe', '5'), poner(carpA, '2026-12-02 · intencion', 'Escribirle a ana@prueba.test'), poner(carpA, '2026-12-02 · intencion', 'Llamar al +502 5555 0123'),
+    poner(carpA, '2026-13-40 · meditar', 'sí'), poner(carpA, '2026-12-02 · vasos-de-agua', 'muchos'), poner(carpA, '2026-12-09 · meditar', 'sí'), poner(carpA, 'vasos de agua', '3'), poner(carpA, '2026-12-02 · meditar', 'sí', { mime: 'image/png' })];
+  const filas0 = dat.filas.length, ab0 = c.abiertas.length; c.carpetasAbiertas = []; delete c.cache['kmt_f_' + dF.id];
+  const dn = c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF }), nuevasF = dat.filas.slice(filas0), porN = id => dn.bloques.find(b => b.id === id);
+  ok(nuevasF.length === 4 && nuevasF.map(f => f[1]).join() === 'gratitud-con,vasos-de-agua,vasos-de-agua,intencion' && nuevasF[1][2] === 7 && nuevasF[2][2] === 8 && nuevasF[2][3] === 'después de cenar' && nuevasF[3][2] === "'=1+1"
+    && porN('vasos-de-agua').valor === 8 && porN('gratitud-con').items.join('|') === 'La lluvia|El mar|Mi familia' && c.exportados.join() === nB[2].id,
+    '14 · cada nota válida de su carpeta es una fila en «Datos» (en orden de fecha y de creación: la más nueva del día gana; un Docs se lee como texto; nunca una fórmula) y el Kindle la ve enseguida');
+  ok(carpA.archivos.length === 0 && nB.every(a => a.padre === pasA.id) && nM.every(a => a.padre === revA.id) && ajena.padre === otra.id && !nuevasF.some(f => f[2] === '99' || f[2] === 99)
+    && c.carpetasAbiertas.every(id => [cfg.carpeta, cfg.pasadas, cfg.revisar].includes(id)) && !c.carpetasAbiertas.includes(otra.id) && c.abiertas.slice(ab0).every(id => id === cfg.hoja),
+    '14 · las válidas pasan a «pasadas»; las que no sirven (bloque que no existe, correo, teléfono, fecha imposible o futura, valor que no es número, título raro, otro tipo de archivo) a «revisar» y no cuentan; solo se lee SU carpeta y SU hoja; nada se borra');
+  const filas1 = dat.filas.length; delete c.cache['kmt_f_' + dF.id]; c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF });
+  const terca = poner(carpA, '2026-12-02 · intencion', 'Respirar hondo', { noMover: true });
+  delete c.cache['kmt_f_' + dF.id]; c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF }); const filas2 = dat.filas.length;
+  delete c.cache['kmt_f_' + dF.id]; c.run('kmtDatos_(kpfPerfil_(D_))', { D_: dF });
+  ok(filas2 === filas1 + 1 && dat.filas.length === filas2 && terca.padre === carpA.id && JSON.parse(c.props['KINDLE_MI_TABLERO_NOTAS_' + dF.id]).includes(terca.id),
+    '14 · leer otra vez no repite filas; una nota que Drive no deja mover se cuenta una sola vez');
+  /* Cada 10 minutos desde procesarCola (sin abrir el Kindle) */
+  const pq = poner(carpA, '2026-12-02 · meditar', 'sí'), fq = dat.filas.length;
+  delete c.cache.kmt_notas_ult; c.run('kmtNotasSiToca_()'); const fq1 = dat.filas.length; poner(carpA, '2026-12-02 · meditar', 'sí'); c.run('kmtNotasSiToca_()');
+  ok(fq1 === fq + 1 && pq.padre === pasA.id && dat.filas.length === fq1 && !c.cache['kmt_f_' + dF.id] && /kmtNotasSiToca_\(\)/.test(leer(path.join(DIR, 'Código.js'))),
+    '14 · procesarCola recoge las notas cada 10 minutos (kmtNotasSiToca_) y deja que el Kindle lea lo nuevo; antes de los 10 minutos no vuelve');
+  const val = (t, x) => c.run('kmtNotaValidar_(T_, X_, B_, "2026-12-02")', { T_: t, X_: x, B_: cfg.bloques });
+  ok(val('2026-12-03 · meditar', 'sí').ok && !val('2026-12-04 · meditar', 'sí').ok && val('2026-12-02 · intencion', 'Leer el 2026-12-01 | 3/12/2026').ok && !val('2026-12-02 · intencion', 'x'.repeat(81)).ok
+    && val('2026-12-02 · Vasos-De-Agua', '6 vasos').fila.join() === '2026-12-02,vasos-de-agua,6,' && !val('2025-11-01 · meditar', 'sí').ok && !val('2026-12-02 · vasos-de-agua', '').ok,
+    '14 · la validación de una nota: hasta mañana (zona), una fecha no es un teléfono, valor corto, id sin mayúsculas, ni de hace más de un año ni vacía');
   /* La sesión solo toca SU tablero */
   const g0 = post({ llave: G.llave, vista: 'spacio', girar: '0' }), SG = api({ accion: 'abrir', boleto: c.cache['kb_ult_' + dG.huella] }).sesion;
   const vg2 = api({ accion: 'tablero', sesion: SG }), cg = api({ accion: 'tablero_crear', sesion: SG, correo: 'bea@prueba.test', hoja: cfg.hoja, pid: dF.id });
@@ -1249,8 +1313,9 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   c.respuestaIA = () => JSON.stringify({ mensaje: 'Listo, así.', propuesta: { bloques: [{ titulo: 'Vasos de agua', tipo: 'numero', unidad: 'vasos' }, { titulo: 'Meditar', tipo: 'racha' }, { titulo: 'Intención', tipo: 'texto' }] } });
   api({ accion: 'asesoria', sesion: S, mensaje: 'Mejor solo tres' });
   const cr2 = api({ accion: 'tablero_crear', sesion: S, correo: 'ana2@prueba.test' }), cfg2 = JSON.parse(c.props['KINDLE_MI_TABLERO_' + dF.id]);
-  ok(cr2.ok && c.creadas === 1 && cfg2.hoja === cfg.hoja && cfg2.bloques.length === 3 && blo.filas.length === 4 && dat.filas.length > 15 && hoja.editores.join() === 'ana2@prueba.test' && !c.cache['kmt_f_' + dF.id],
-    '14 · rehacer usa la misma hoja (sin borrar lo que anotó su Claude) y cambia el correo compartido');
+  ok(cr2.ok && c.creadas === 1 && cfg2.hoja === cfg.hoja && cfg2.bloques.length === 3 && blo.filas.length === 4 && dat.filas.length > 15 && hoja.editores.join() === 'ana2@prueba.test' && !c.cache['kmt_f_' + dF.id]
+    && c.carpetasCreadas === 1 && cfg2.carpeta === cfg.carpeta && carp.editores.join() === 'ana2@prueba.test' && carp.subs.length === 2,
+    '14 · rehacer usa la misma hoja y la misma carpeta (sin borrar lo que anotó su Claude) y cambia el correo compartido en las dos');
   /* Tope de hojas nuevas por día */
   c.respuestaIA = () => JSON.stringify({ mensaje: 'Así.', propuesta: { bloques: [{ titulo: 'Agua', tipo: 'numero' }, { titulo: 'Leer', tipo: 'racha' }, { titulo: 'Frase', tipo: 'texto' }] } });
   api({ accion: 'asesoria', sesion: SG, empezar: true }); api({ accion: 'asesoria', sesion: SG, proponer: true });

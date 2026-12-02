@@ -135,10 +135,25 @@ var LECTURA_DEF_ = { temas: [
     { nombre: 'TLDR Design', url: 'https://tldr.tech/api/rss/design', v: 1 },
     { nombre: 'Dezeen', url: 'https://www.dezeen.com/feed/', v: 1 }] },
   { id: 'bienestar', nombre: 'Vida y bienestar', linea: 'Salud, sueño, hogar y vida diaria', enfoque: 'salud, sueño, ejercicio, hogar y vida diaria: lo útil y con evidencia, sin modas', fuentes: [
-    { nombre: 'Mashable (vida)', url: 'https://mashable.com/feeds/rss/life', v: 1 }] }
+    { nombre: 'Mashable (vida)', url: 'https://mashable.com/feeds/rss/life', v: 1 }] },
+  /* Juan, 2-dic-2026 (#1170, Kindle de familia): «Noticias de España, de nómadas digitales y Nueva Zelanda. Pero no pongas
+     noticias con demasiada inclinación a la izquierda. Preferencia a fuentes de derecha o neutrales». Las 8 fuentes se
+     probaron ese día con lectura_probar. */
+  { id: 'espana-nomadas-nz', nombre: 'España, nómadas digitales y Nueva Zelanda', piezas: 6, linea: 'Vivir y trabajar entre España y Nueva Zelanda', enfoque: 'lo importante de la semana en España (política, economía y lo que afecta a vivir allí), para nómadas digitales (visas, impuestos, ciudades y trabajo remoto) y en Nueva Zelanda (política, economía y vivir allí); hechos claros y neutrales, sin militancia ni insultos, separando los hechos de la opinión; nada de sucesos ni farándula', fuentes: [
+    { nombre: 'El Debate', url: 'https://www.eldebate.com/rss/home.xml', v: 1 },
+    { nombre: 'The Objective', url: 'https://theobjective.com/feed/', v: 1 },
+    { nombre: 'Europa Press', url: 'https://www.europapress.es/rss/rss.aspx', v: 1 },
+    { nombre: 'The Olive Press', url: 'https://www.theolivepress.es/feed/', v: 1 },
+    { nombre: 'interest.co.nz', url: 'https://www.interest.co.nz/rss', v: 1 },
+    { nombre: 'The Platform', url: 'https://www.theplatform.kiwi/feed', v: 1 },
+    { nombre: 'Nomad Capitalist', url: 'https://nomadcapitalist.com/feed/', v: 1 },
+    { nombre: 'Nomadic Matt', url: 'https://www.nomadicmatt.com/feed/', v: 1 }] }
 ] };
 /* Los marcados de fábrica (Juan, 30-nov-2026): los 5 de antes y los de las fuentes que pidió. */
 var LECTURA_FAV_DEF_ = ['renta', 'ia', 'crianza', 'finanzas', 'noticias', 'politica', 'trading', 'psicologia', 'fe'];
+/* Los marcados de fábrica de un Kindle de familia que todavía no eligió (Juan, 2-dic-2026: «Agrega algunos temas como los
+   que sugieres. Bastante neutral»). En cuanto elige (en la página o en Mis temas), manda lo suyo. */
+var LECTURA_FAV_FAMILIA_DEF_ = ['crianza', 'bienestar', 'ciencia', 'espana-nomadas-nz'];
 
 /* ── Configuración ── LECTURA_CFG = { temas, quitados } en JSON; si pasa de un valor de propiedad (9 KB), va en trozos:
    LECTURA_CFG = «trozos:<n>» y LECTURA_CFG_1 … LECTURA_CFG_<n> (se guardan juntos con setProperties). */
@@ -197,7 +212,9 @@ function lecturaTemaDe_(c, q) {
    El principal sigue con LECTURA_CFG y LECTURA_FAVORITOS de siempre (pid «principal»): nada de esto los toca.
    · Su catálogo (lecturaCatalogoDe_): los temas del catálogo de fábrica (LECTURA_DEF_, con las fuentes que tengan; nunca
      los temas propios del principal, que pueden ser del negocio) y, si agregó fuentes, su tema «Mis fuentes» (id
-     mf-<pid>, LECTURA_PROPIO_). Sus marcados, solo de ahí y hasta LECTURA_MAX_ACTIVOS_; sin elegir, ninguno.
+     mf-<pid>, LECTURA_PROPIO_). Sus marcados, solo de ahí y hasta LECTURA_MAX_ACTIVOS_; sin elegir, los de fábrica de
+     familia (LECTURA_FAV_FAMILIA_DEF_: Crianza y estoicismo, Vida y bienestar, Ciencia y España, nómadas digitales y Nueva
+     Zelanda); en cuanto elige, los suyos.
    · UN armado por semana con la UNIÓN de los marcados de todos (lecturaArmadoTemas_): un tema compartido se arma una vez
      (su costo no se repite). La edición guarda quién marcó qué (doc.perfiles = { pid: [ids] }) y cada Kindle ve solo lo
      suyo (lecturaVista_): índice, temas, mapa sin internet, EPUB, fotos y búsqueda, con sus temas numerados 0…n-1 (el
@@ -260,7 +277,7 @@ function lecturaPerfilFuente_(pid, b) {
   if (ya(p.url)) return { ok: true, ya_estaba: true, fuentes: o.fuentes };
   var nombre = lecturaTexto_(b.nombre).slice(0, 80) || String(p.canal || '').slice(0, 80) || (/^https?:\/\/(?:www\.)?([^\/]+)/i.exec(p.url) || [])[1] || 'Fuente';
   o.fuentes.push({ nombre: nombre, url: p.url, v: 1 });
-  var fav = o.fav || [], marcado = fav.indexOf(id) >= 0;
+  var fav = o.fav && o.fav.length ? o.fav : LECTURA_FAV_FAMILIA_DEF_.slice(), marcado = fav.indexOf(id) >= 0;   // sin elegir: sus marcados de fábrica y la fuente nueva
   if (!marcado && fav.length < LECTURA_MAX_ACTIVOS_) { o.fav = fav.concat([id]); marcado = true; }
   lecturaPerfilGuardar_(pid, o);
   return { ok: true, agregada: nombre, url: p.url, piezas_en_el_feed: p.items || 0, recientes: p.recientes || 0, marcado: marcado, fuentes: o.fuentes };
@@ -274,7 +291,8 @@ function lecturaPerfilFuente_(pid, b) {
 function lecturaFavoritos_(c, pid) {
   c = c || lecturaCfg_(); pid = lecturaPid_(pid);
   if (pid !== LECTURA_PRINCIPAL_) {
-    var gp = lecturaPerfilLeer_(pid).fav || [];
+    var gp = lecturaPerfilLeer_(pid).fav;
+    if (!gp || !gp.length) gp = LECTURA_FAV_FAMILIA_DEF_;   // todavía no eligió: los de fábrica de familia
     return lecturaCatalogoDe_(c, pid).filter(function (t) { return gp.indexOf(t.id) >= 0; }).map(function (t) { return t.id; }).slice(0, LECTURA_MAX_ACTIVOS_);
   }
   var g = null; try { g = JSON.parse(lecturaProp_('LECTURA_FAVORITOS') || 'null'); } catch (e) { g = null; }
@@ -1634,13 +1652,13 @@ function kmLecturaMisTemas_(hex, pid) {
   lista.forEach(function (t, i) { if (fav.indexOf(t.id) >= 0) guardada |= 1 << i; });
   var m = /^[0-9a-f]{1,5}$/.test(String(hex || '')) ? parseInt(hex, 16) & (Math.pow(2, n) - 1) : guardada;
   return { que: 'mistemas', max: LECTURA_MAX_ACTIVOS_, mascara: m, guardada: guardada, cambio: m !== guardada,
-    temas: lista.map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 40) || 'Tema', linea: kmLecturaTexto_(t.linea || t.enfoque, 70), marcado: !!(m & (1 << i)) }; }) };
+    temas: lista.map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', linea: kmLecturaTexto_(t.linea || t.enfoque, 70), marcado: !!(m & (1 << i)) }; }) };
 }
 /* Lo que el dibujo sabe de una edición: número, versión (para las fotos), fechas, temas y piezas. */
 function kmLecturaEdicion_(d, idx) {
   var e = (idx || []).filter(function (x) { return x.version === String(d.version); })[0];
   var ts = Number(d.ts) || (e && e.ts) || 0, r = ts ? lecturaRango_(ts) : { corto: kmLecturaTexto_(d.corta, 20), largo: kmLecturaTexto_(d.fecha, 40) };
-  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 40) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
+  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
   return { n: Number(d.n) || (e && e.n) || 1, version: String(d.version), rango: r.corto, rangoLargo: r.largo,
     piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), temas: temas };
 }

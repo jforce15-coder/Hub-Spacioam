@@ -5,9 +5,18 @@
    esté vacía poner un código QR con un link que la lleve a hacer este proceso».
    · LA HOJA: por cada Kindle de familia el Hub (su cuenta, dueña) crea UNA hoja «Mi tablero · <nombre>» con dos pestañas
      fijas: «Bloques» (id, título, tipo, unidad, meta, orden, cómo se mide; protegida: solo el Hub la cambia) y «Datos»
-     (fecha, bloque, valor, nota: ahí escribe su Claude). Se comparte con edición al correo de Google que ella escribe.
-     Lo que vale para el Kindle son los bloques guardados en el Hub (KINDLE_MI_TABLERO_<id de la pantalla> = { hoja,
-     correo, bloques, creado, cambiado }): el Hub nunca lee «Bloques» ni otra hoja que la suya (guarda su id).
+     (fecha, bloque, valor, nota: la escribe el Hub con las notas de su Claude). Se comparte con edición al correo de
+     Google que ella escribe. Lo que vale para el Kindle son los bloques guardados en el Hub (KINDLE_MI_TABLERO_<id de la
+     pantalla> = { hoja, carpeta, pasadas, revisar, correo, bloques, creado, cambiado }): el Hub nunca lee «Bloques» ni
+     otra hoja que la suya (guarda su id).
+   · LAS NOTAS (2-dic-2026): el conector de Google Drive de su Claude solo CREA archivos (no edita una hoja ni le agrega
+     filas). Por eso, junto a la hoja, el Hub crea la carpeta «Mi tablero · anotaciones» (con «pasadas» y «revisar»
+     adentro), compartida con edición a su correo. Su Claude deja UNA nota de texto por dato: título «AAAA-MM-DD ·
+     id-del-bloque», contenido «valor | nota». El Hub las recoge (kmtNotasRecoger_: al leer el tablero y cada 10 minutos
+     desde procesarCola con kmtNotasSiToca_), solo de ESA carpeta (su id guardado), solo texto o Docs, hasta
+     KMT_NOTAS_PASADA_ por vez; las valida (kmtNotaValidar_: fecha real, un bloque suyo, valor corto y del tipo, sin
+     correos ni teléfonos), agrega una fila por nota en «Datos» (la hoja sigue siendo la fuente visible) y mueve cada nota
+     a «pasadas»; las que no sirven van a «revisar» y no cuentan. Nunca borra una nota.
    · LA ASESORÍA (paso «Mi tablero» de la Configuración en el celular, con la misma sesión de 2 h): Alma pregunta como
      coach, una pregunta a la vez, qué quiere ver cada día y cómo se mide; al final propone de 3 a 6 bloques, la página
      muestra la vista previa y ella confirma o pide cambios. El modelo va por claude_ (la función del Hub que lo llama) con
@@ -15,8 +24,8 @@
      Kindle, sin correos, teléfonos ni enlaces). La conversación vive en la caché de esa sesión. Topes: KMT_TURNOS_
      mensajes suyos (después solo «propón»), KMT_LLAMADAS_SES_ llamadas al modelo por sesión y KMT_LLAMADAS_DIA_ en
      todo el Hub por día.
-   · EL PROMPT PARA SU CLAUDE (kmtPromptClaude_): al confirmar, el texto listo para copiar con el enlace de SU hoja y el id
-     exacto de cada bloque. Nada de Spacio ni del principal.
+   · EL PROMPT PARA SU CLAUDE (kmtPromptClaude_): al confirmar, el texto listo para copiar con el id de SU carpeta, cómo
+     crear cada nota, el id exacto de cada bloque y el enlace de su hoja (solo para mirar). Nada de Spacio ni del principal.
    · EL KINDLE (vista «spacio» de un perfil de familia): kmtVista_ → kmtDibujo_. Sin hoja o sin bloques: un QR grande que
      abre la página directo en la asesoría («Arma tu tablero con Alma»). Con bloques: cada uno con su último valor
      (progreso con barra contra su meta, racha en días seguidos, lista con los últimos 3, texto con el último); sin datos,
@@ -32,7 +41,11 @@ var KMT_TIPOS_ = ['numero', 'progreso', 'lista', 'texto', 'racha'];
 var KMT_TIPO_NOMBRE_ = { numero: 'número', progreso: 'progreso', lista: 'lista', texto: 'texto', racha: 'racha' };
 var KMT_MIN_ = 3, KMT_MAX_ = 6, KMT_TITULO_MAX_ = 22, KMT_UNIDAD_MAX_ = 12, KMT_COMO_MAX_ = 90, KMT_MSG_MAX_ = 400;
 var KMT_TURNOS_ = 8, KMT_LLAMADAS_SES_ = 14, KMT_LLAMADAS_DIA_ = 150, KMT_HOJAS_DIA_ = 5, KMT_CREAR_SES_ = 4;
-var KMT_CACHE_S_ = 600, KMT_FILAS_ = 400, KMT_ID_RX_ = /^p[0-9a-z]{3,24}$/;
+var KMT_CACHE_S_ = 600, KMT_FILAS_ = 400, KMT_ID_RX_ = /^p[0-9a-z]{3,24}$/, KMT_DRIVE_RX_ = /^[A-Za-z0-9_-]{20,80}$/;
+/* Las notas de su Claude: la carpeta y sus dos subcarpetas, cuántas por pasada, de qué tamaño y cada cuánto se recogen. */
+var KMT_CARPETA_ = 'Mi tablero · anotaciones', KMT_PASADAS_ = 'pasadas', KMT_REVISAR_ = 'revisar';
+var KMT_NOTAS_PASADA_ = 25, KMT_NOTA_BYTES_ = 2000, KMT_VALOR_MAX_ = 80, KMT_NOTA_MAX_ = 140, KMT_NOTAS_CADA_S_ = 600, KMT_NOTAS_VISTAS_ = 300, KMT_TABLEROS_PASADA_ = 10;
+var KMT_MIME_TEXTO_ = 'text/plain', KMT_MIME_DOC_ = 'application/vnd.google-apps.document';
 var KMT_PROP_ = 'KINDLE_MI_TABLERO_', KMT_HOJA_DATOS_ = 'Datos', KMT_HOJA_BLOQUES_ = 'Bloques';
 var KMT_MESES_ = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 var KMT_NO_ANOTO_ = 'Tu Claude todavía no anotó nada';
@@ -83,13 +96,14 @@ function kmtBloquesLimpios_(lista) {
   });
   return out.length >= KMT_MIN_ ? out : [];
 }
-/* Lo guardado de ese Mi tablero: { hoja, correo, bloques, creado, cambiado } (con todo validado otra vez) o null. */
+/* Lo guardado de ese Mi tablero: { hoja, carpeta, pasadas, revisar, correo, bloques, creado, cambiado } (con todo validado
+   otra vez) o null. */
 function kmtCfg_(pid) {
   if (!pid) return null;
   var o = null; try { o = JSON.parse(kmtProps_().getProperty(KMT_PROP_ + pid) || 'null'); } catch (e) { o = null; }
   if (!o || typeof o !== 'object') return null;
-  var hoja = /^[A-Za-z0-9_-]{20,80}$/.test(String(o.hoja || '')) ? String(o.hoja) : '';
-  return { hoja: hoja, correo: kmtCorreo_(o.correo), bloques: hoja ? kmtBloquesLimpios_(o.bloques) : [], creado: Number(o.creado) || 0, cambiado: Number(o.cambiado) || 0 };
+  var id = function (x) { return KMT_DRIVE_RX_.test(String(x || '')) ? String(x) : ''; }, hoja = id(o.hoja);
+  return { hoja: hoja, carpeta: id(o.carpeta), pasadas: id(o.pasadas), revisar: id(o.revisar), correo: kmtCorreo_(o.correo), bloques: hoja ? kmtBloquesLimpios_(o.bloques) : [], creado: Number(o.creado) || 0, cambiado: Number(o.cambiado) || 0 };
 }
 function kmtCorreo_(c) {
   c = String(c == null ? '' : c).trim().toLowerCase();
@@ -121,6 +135,22 @@ function kmtHojaArmar_(hojaId, correo, correoViejo, bloques, nombre) {
     if (correoViejo) { try { ss.removeEditor(correoViejo); } catch (e) { console.error('kmtHojaArmar_ quitar: ' + e); } }
   }
   return { ok: true, id: ss.getId(), url: kmtUrl_(ss.getId()), nueva: nueva };
+}
+/* La carpeta de las notas (de la cuenta del Hub): la de siempre si existe; si no, una nueva «Mi tablero · anotaciones»
+   con «pasadas» y «revisar» adentro. Se comparte con edición a ese correo (su Claude crea las notas ahí) y deja de
+   compartirse con el anterior, si cambió. ids = { carpeta, pasadas, revisar } guardados → { ok, carpeta, pasadas, revisar }
+   o { ok: false, error, carpeta… } (los ids, aunque no se haya podido compartir: la próxima vez se usa la misma). */
+function kmtCarpetaArmar_(ids, correo, correoViejo) {
+  var f = null, nueva = false;
+  if (ids.carpeta) { try { f = DriveApp.getFolderById(ids.carpeta); } catch (e) { f = null; } }
+  if (!f) { f = DriveApp.createFolder(KMT_CARPETA_); nueva = true; }
+  var sub = function (id, nombre) { var s = null; if (!nueva && id) { try { s = DriveApp.getFolderById(id); } catch (e) { s = null; } } return s || f.createFolder(nombre); };
+  var out = { ok: true, carpeta: f.getId(), pasadas: sub(ids.pasadas, KMT_PASADAS_).getId(), revisar: sub(ids.revisar, KMT_REVISAR_).getId() };
+  if (nueva || correo !== correoViejo) {
+    try { f.addEditor(correo); } catch (e) { console.error('kmtCarpetaArmar_ compartir: ' + e); return Object.assign(out, { ok: false, error: 'No pude compartir tu carpeta con ese correo. Revisa que sea tu cuenta de Google.' }); }
+    if (correoViejo && correoViejo !== correo) { try { f.removeEditor(correoViejo); } catch (e) { console.error('kmtCarpetaArmar_ quitar: ' + e); } }
+  }
+  return out;
 }
 /* Las filas de «Datos» de ESA hoja (las últimas KMT_FILAS_): { tz, filas: [[fecha, bloque, valor], …] }. Lanza si Google
    falla. Solo abre la hoja guardada en el Hub. */
@@ -171,6 +201,7 @@ function kmtFilas_(pid, cfg) {
   try { g = JSON.parse(c.get(k) || 'null'); } catch (e) { g = null; }
   if (g && g.hoja === cfg.hoja) return g;
   var r = null, ids = {}; cfg.bloques.forEach(function (b) { ids[b.id] = 1; });
+  try { kmtNotasRecoger_(pid, cfg); } catch (e) { console.error('kmtFilas_ notas: ' + e); }   // lo que su Claude dejó en su carpeta, a «Datos» antes de leer
   try { r = kmtLeerHoja_(cfg.hoja); } catch (e) { console.error('kmtFilas_: ' + e); r = null; }
   var out;
   if (r) {
@@ -405,9 +436,9 @@ function kmtAsesorar_(conv, nombre, proponer) {
 /* Lo que la página ve de su tablero (sin leer la hoja): lo guardado, el prompt y la conversación de esta sesión. */
 function kmtVer_(pf, h) {
   var pid = kmtPid_(pf); if (!pid) return { ok: false, error: 'Mi tablero es solo para un Kindle de familia.' };
-  var cfg = kmtCfg_(pid), conv = kmtConvLeer_(h), listo = !!(cfg && cfg.hoja && cfg.bloques.length);
+  var cfg = kmtCfg_(pid), conv = kmtConvLeer_(h), listo = !!(cfg && cfg.hoja && cfg.carpeta && cfg.bloques.length);
   return { ok: true, tablero: { estado: listo ? 'listo' : 'vacio', bloques: listo ? kmtBloquesVista_(cfg.bloques) : [], hoja: listo ? kmtUrl_(cfg.hoja) : '', correo: listo ? kmtMascara_(cfg.correo) : '',
-    prompt: listo ? kmtPromptClaude_(cfg.bloques, kmtUrl_(cfg.hoja)) : '' },
+    prompt: listo ? kmtPromptClaude_(cfg.bloques, kmtUrl_(cfg.hoja), cfg.carpeta) : '' },
     asesoria: { mensajes: conv.m.map(function (x) { return { quien: x[0], texto: x[1] }; }), propuesta: conv.p ? kmtBloquesVista_(conv.p) : null, quedan: Math.max(0, KMT_TURNOS_ - conv.n), tipos: KMT_TIPO_NOMBRE_ } };
 }
 function kmtBloquesVista_(l) { return l.map(function (b) { return { id: b.id, titulo: b.titulo, tipo: b.tipo, unidad: b.unidad || '', meta: b.meta, como: b.como || '' }; }); }
@@ -438,7 +469,7 @@ function kmtAsesoria_(pf, h, b) {
   return Object.assign({ ok: true, alma: r.mensaje, nueva: !!r.propuesta }, kmtVer_(pf, h));
 }
 /* accion «tablero_crear» { correo }: arma (o rehace) la hoja con la propuesta de ESTA conversación (la página no manda
-   bloques: solo confirma lo que Alma propuso), la comparte con ese correo y guarda Mi tablero. */
+   bloques: solo confirma lo que Alma propuso) y la carpeta de las notas, las comparte con ese correo y guarda Mi tablero. */
 function kmtCrear_(pf, h, b) {
   var pid = kmtPid_(pf); if (!pid) return { ok: false, error: 'Mi tablero es solo para un Kindle de familia.' };
   var conv = kmtConvLeer_(h);
@@ -447,7 +478,8 @@ function kmtCrear_(pf, h, b) {
   if (!correo) return { ok: false, error: 'Escribe tu correo de Google (el de tu cuenta de Gmail o de Google).' };
   if (conv.cr >= KMT_CREAR_SES_) return { ok: false, error: 'Ya armaste el tablero varias veces: vuelve a escanear el código más tarde.' };
   var hacer = function () {
-    var cfg = kmtCfg_(pid) || { hoja: '', correo: '', bloques: [], creado: 0 }, P = kmtProps_();
+    var cfg = kmtCfg_(pid) || { hoja: '', carpeta: '', pasadas: '', revisar: '', correo: '', bloques: [], creado: 0 }, P = kmtProps_();
+    var guardar = function (correoG, bloquesG) { P.setProperty(KMT_PROP_ + pid, JSON.stringify({ hoja: cfg.hoja, carpeta: cfg.carpeta, pasadas: cfg.pasadas, revisar: cfg.revisar, correo: correoG, bloques: bloquesG, creado: cfg.creado || Date.now(), cambiado: Date.now() })); };
     if (!cfg.hoja) {   // tope de hojas nuevas por día en todo el Hub
       var dia = kmtHoy_(), t = null; try { t = JSON.parse(P.getProperty('KINDLE_MI_TABLERO_HOJAS') || 'null'); } catch (e) { t = null; }
       var n = t && t.d === dia ? Number(t.n) || 0 : 0;
@@ -457,8 +489,13 @@ function kmtCrear_(pf, h, b) {
     var r = null;
     try { r = kmtHojaArmar_(cfg.hoja, correo, cfg.correo, conv.p, pf.nombre || ''); } catch (e) { console.error('kmtCrear_: ' + e); r = { ok: false, error: 'Google no me dejó armar la hoja ahora. Prueba otra vez en un momento.' }; }
     if (r.id && !cfg.hoja) cfg.hoja = r.id;   // aunque no se haya podido compartir: la próxima vez se usa la misma hoja
-    if (!r.ok) { if (cfg.hoja) P.setProperty(KMT_PROP_ + pid, JSON.stringify({ hoja: cfg.hoja, correo: cfg.correo, bloques: cfg.bloques, creado: cfg.creado || Date.now(), cambiado: Date.now() })); return { ok: false, error: r.error }; }
-    P.setProperty(KMT_PROP_ + pid, JSON.stringify({ hoja: r.id, correo: correo, bloques: conv.p, creado: cfg.creado || Date.now(), cambiado: Date.now() }));
+    if (!r.ok) { if (cfg.hoja) guardar(cfg.correo, cfg.bloques); return { ok: false, error: r.error }; }
+    var rc = null;
+    try { rc = kmtCarpetaArmar_(cfg, correo, cfg.correo); } catch (e) { console.error('kmtCrear_ carpeta: ' + e); rc = { ok: false, error: 'Google no me dejó armar tu carpeta ahora. Prueba otra vez en un momento.' }; }
+    if (rc.carpeta) { cfg.carpeta = rc.carpeta; cfg.pasadas = rc.pasadas; cfg.revisar = rc.revisar; }
+    if (!rc.ok) { guardar(cfg.correo, cfg.bloques); return { ok: false, error: rc.error }; }   // la hoja ya quedó compartida: el próximo intento vuelve a compartir la carpeta
+    cfg.hoja = r.id;
+    guardar(correo, conv.p);
     try { CacheService.getScriptCache().remove('kmt_f_' + pid); } catch (e) {}
     return { ok: true };
   };
@@ -467,11 +504,14 @@ function kmtCrear_(pf, h, b) {
   return r.ok ? Object.assign({ ok: true, creado: true }, kmtVer_(pf, h)) : r;
 }
 
-/* ── 5. El texto para su Claude (lo copia en sus instrucciones) ── */
-function kmtPromptClaude_(bloques, url) {
+/* ── 5. El texto para su Claude (lo copia en sus instrucciones) ──
+   Su Claude no puede editar la hoja (el conector de Google Drive solo crea archivos): por cada dato crea UNA nota de texto
+   en SU carpeta (carpetaId), con el título y el contenido que el Hub sabe leer (kmtNotaValidar_). La hoja va solo para
+   mirar lo anotado (por ejemplo, el total de un progreso). */
+function kmtPromptClaude_(bloques, url, carpetaId) {
   var valor = function (b) {
     if (b.tipo === 'numero') return 'solo el número' + (b.unidad ? ' (en ' + b.unidad + ')' : '') + ' de ese día';
-    if (b.tipo === 'progreso') return 'el total hasta ahora, solo el número (mira el último valor de este bloque en «Datos» y súmale lo nuevo)';
+    if (b.tipo === 'progreso') return 'el total hasta ahora, solo el número (si no lo sabes, mira el último valor de este bloque en la pestaña «Datos» de mi hoja y súmale lo nuevo)';
     if (b.tipo === 'racha') return 'sí, el día que lo hice';
     return 'una frase corta';
   };
@@ -480,25 +520,140 @@ function kmtPromptClaude_(bloques, url) {
     if (b.tipo === 'numero') return 'número' + (b.unidad ? ' (' + b.unidad + ')' : '');
     return KMT_TIPO_NOMBRE_[b.tipo];
   };
+  var b0 = bloques[0] || { id: 'bloque', titulo: 'Bloque', tipo: 'texto' }, ej = b0.tipo === 'numero' || b0.tipo === 'progreso' ? '6' : b0.tipo === 'racha' ? 'sí' : 'Un buen día';
   return ['Instrucciones para «Mi tablero»',
     '',
-    'Tengo una hoja de cálculo de Google que se llama «Mi tablero» y mi Kindle muestra lo que se anota en ella:',
-    url,
+    'Mi Kindle muestra «Mi tablero» con lo que anoto en mis bloques (abajo). Tú me ayudas a anotar con tu conexión a Google Drive: por cada dato que te cuente, crea UNA nota nueva (un archivo de texto) en mi carpeta «' + KMT_CARPETA_ + '». En unos 10 minutos aparece en mi Kindle.',
     '',
-    'Cuando te cuente algo de uno de mis bloques (abajo), agrega UNA fila nueva al final de la pestaña «Datos» de esa hoja, con tu conexión a Google Drive. Las columnas son:',
-    '- fecha: el día del dato, así: AAAA-MM-DD (por ejemplo, 2026-12-02)',
-    '- bloque: el id exacto del bloque (lo que va entre corchetes)',
-    '- valor: lo que dice cada bloque',
-    '- nota: opcional, muy corta',
+    'Cómo crear cada nota (con la herramienta de Google Drive que crea archivos):',
+    '- carpeta (parentId): ' + carpetaId,
+    '- título (title): AAAA-MM-DD · id-del-bloque, por ejemplo: 2026-12-02 · ' + b0.id,
+    '- contenido (textContent): valor | nota, por ejemplo: ' + ej + ' | después de cenar (la nota es opcional y muy corta; sin nota, solo el valor)',
+    '- tipo (contentMimeType): text/plain, con disableConversionToGoogleType: true',
     '',
     'Mis bloques:'].concat(bloques.map(function (b) {
     return '- [' + b.id + '] ' + b.titulo + ' · ' + tipo(b) + (b.como ? ': ' + b.como.replace(/[.]$/, '') : '') + '. Valor: ' + valor(b) + '.';
   })).concat(['',
     'Reglas:',
-    '- Nunca cambies ni borres la pestaña «Bloques» ni las filas que ya están: solo agregas filas nuevas en «Datos».',
+    '- Una nota por dato. Solo creas notas nuevas: nunca borres, cambies ni muevas archivos de la carpeta.',
+    '- La fecha es el día del dato (si te digo «ayer», usa la fecha de ayer).',
     '- Usa solo esos ids, escritos igual. Si algo no encaja en ningún bloque, no lo anotes.',
     '- Si no sé bien el valor o el día, pregúntame antes de anotar.',
-    '- Después de anotar, dime en una línea qué anotaste (por ejemplo: «Anoté 6 en ' + bloques[0].titulo + ' para hoy»).',
+    '- Después de anotar, dime en una línea qué anotaste (por ejemplo: «Anoté ' + ej + ' en ' + b0.titulo + ' para hoy»).',
     '- No anotes nombres, teléfonos ni correos de otras personas.',
-    '- Si no puedes abrir la hoja, dime que conecte Google Drive en Ajustes → Conectores.']).join('\n');
+    '- Si no puedes crear la nota, dime que conecte Google Drive en Ajustes → Conectores.',
+    '',
+    'Mi hoja, solo para mirar lo anotado (no la edites):',
+    url]).join('\n');
+}
+
+/* ── 6. Las notas de su Claude → «Datos» (kmtNotasRecoger_) ── */
+/* ¿Trae un correo o un teléfono? (una fecha como 2026-12-02 no es un teléfono). */
+function kmtTieneContacto_(s) {
+  s = String(s || '');
+  if (/\S+@\S+\.\S+/.test(s)) return true;
+  var m, rx = /\+?\d[\d\s().-]{6,}\d/g;
+  while ((m = rx.exec(s))) {
+    var t = m[0].trim();
+    if (/^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(t)) continue;
+    if (t.replace(/\D/g, '').length >= 8) return true;
+  }
+  return false;
+}
+/* Una nota (su título y su texto) → { ok, fila: [fecha, bloque, valor, nota] } o { ok: false, motivo }. Título «AAAA-MM-DD ·
+   id-del-bloque» (de un bloque suyo; una fecha real, de hasta un año atrás y no después de mañana); texto «valor | nota»
+   (valor corto y del tipo del bloque: número en número y progreso; sin correos ni teléfonos). */
+function kmtNotaValidar_(titulo, texto, bloques, hoy) {
+  var t = String(titulo == null ? '' : titulo).replace(/\.(txt|text)$/i, '').trim();
+  var m = /^(\d{4}-\d{2}-\d{2})\s*[·•|_–—-]+\s*([A-Za-z0-9][A-Za-z0-9-]{1,23})$/.exec(t);
+  if (!m) return { ok: false, motivo: 'título' };
+  var dia = m[1], id = m[2].toLowerCase(), b = null;
+  if (kmtDia_(dia, 0) !== dia || dia > kmtDia_(hoy, 1) || dia < kmtDia_(hoy, -366)) return { ok: false, motivo: 'fecha' };
+  (bloques || []).forEach(function (x) { if (x.id === id) b = x; });
+  if (!b) return { ok: false, motivo: 'bloque' };
+  var s = String(texto == null ? '' : texto).replace(/^﻿/, '').replace(/\s*\n\s*/g, ' ').trim();
+  if (kmtTieneContacto_(s)) return { ok: false, motivo: 'datos personales' };
+  var i = s.indexOf('|'), v = (i >= 0 ? s.slice(0, i) : s).trim(), nota = kmtCorto_(kmtLimpio_(i >= 0 ? s.slice(i + 1) : ''), KMT_NOTA_MAX_);
+  if (!v || v.length > KMT_VALOR_MAX_) return { ok: false, motivo: 'valor' };
+  if (b.tipo === 'numero' || b.tipo === 'progreso') {
+    var n = kmtNum_(v);
+    if (n == null) return { ok: false, motivo: 'no es un número' };
+    return { ok: true, fila: [dia, id, n, nota] };
+  }
+  v = kmtLimpio_(v, KMT_VALOR_MAX_);
+  if (!v) return { ok: false, motivo: 'valor' };
+  if (/^[=+\-@]/.test(v)) v = "'" + v;   // nunca una fórmula en la hoja
+  if (/^[=+\-@]/.test(nota)) nota = "'" + nota;
+  return { ok: true, fila: [dia, id, v, nota] };
+}
+/* El texto de una nota: texto plano (hasta KMT_NOTA_BYTES_) o un Documento de Google (si su Claude no apagó la conversión:
+   se exporta como texto con la API de Drive y el permiso que el Hub ya tiene; sin DocumentApp, que pediría un permiso
+   nuevo). Otro tipo, más grande o sin respuesta → null (va a «revisar»). */
+function kmtNotaTexto_(f) {
+  var mime = String(f.getMimeType() || '');
+  if (mime === KMT_MIME_TEXTO_) return f.getSize() > KMT_NOTA_BYTES_ ? null : f.getBlob().getDataAsString('UTF-8');
+  if (mime !== KMT_MIME_DOC_) return null;
+  var r = uf_('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.getId()) + '/export?mimeType=text%2Fplain',
+    { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }, 'Kindle · Mi tablero');
+  if (!r || r.getResponseCode() !== 200) return null;
+  var t = String(r.getContentText() || '');
+  return t.length > KMT_NOTA_BYTES_ ? null : t;
+}
+/* Agrega filas al final de «Datos» de ESA hoja (la crea con su encabezado si no está). */
+function kmtDatosAgregar_(hojaId, filas) {
+  var ss = SpreadsheetApp.openById(hojaId), sh = ss.getSheetByName(KMT_HOJA_DATOS_);
+  if (!sh) { sh = ss.insertSheet(KMT_HOJA_DATOS_); sh.getRange(1, 1, 1, 4).setValues([['fecha', 'bloque', 'valor', 'nota']]); sh.setFrozenRows(1); }
+  sh.getRange(sh.getLastRow() + 1, 1, filas.length, 4).setValues(filas);
+}
+/* Los ids de notas ya pasadas a «Datos» (las últimas KMT_NOTAS_VISTAS_): si Drive no deja moverla, no se cuenta dos veces. */
+function kmtNotasVistas_(pid) { var l = null; try { l = JSON.parse(kmtProps_().getProperty('KINDLE_MI_TABLERO_NOTAS_' + pid) || 'null'); } catch (e) { l = null; } return Array.isArray(l) ? l.filter(function (x) { return typeof x === 'string'; }) : []; }
+/* Recoge las notas de SU carpeta (la guardada en el Hub; solo las de arriba, nunca «pasadas» ni «revisar»): hasta
+   KMT_NOTAS_PASADA_, las válidas en orden (fecha y hora en que se crearon: la más nueva del día queda más abajo y gana)
+   van a «Datos» y a «pasadas»; las demás, a «revisar». Nunca borra una nota. → { ok, filas, revisar }. */
+function kmtNotasRecoger_(pid, cfg) {
+  var nada = { ok: true, filas: 0, revisar: 0 };
+  if (!pid || !cfg || !cfg.hoja || !cfg.carpeta || !cfg.bloques.length) return nada;
+  var c = CacheService.getScriptCache(), kc = 'kmt_n_' + pid;
+  if (c.get(kc)) return { ok: false, ocupado: true, filas: 0, revisar: 0 };   // otra pasada recoge ahora mismo
+  c.put(kc, '1', 120);
+  try {
+    var carpeta = DriveApp.getFolderById(cfg.carpeta), it = carpeta.getFiles(), vistas = kmtNotasVistas_(pid), hoy = kmtHoy_();
+    var buenas = [], malas = [], ya = [], n = 0;
+    while (it.hasNext() && n < KMT_NOTAS_PASADA_) {
+      var f = it.next(); n++;
+      if (vistas.indexOf(f.getId()) >= 0) { ya.push(f); continue; }
+      var tx = null; try { tx = kmtNotaTexto_(f); } catch (e) { console.error('kmtNotasRecoger_ leer: ' + e); tx = null; }
+      var v = tx == null ? { ok: false, motivo: 'tipo' } : kmtNotaValidar_(f.getName(), tx, cfg.bloques, hoy);
+      if (v.ok) { var cr = 0; try { cr = f.getDateCreated().getTime(); } catch (e) { cr = 0; } buenas.push({ f: f, fila: v.fila, cr: cr }); } else malas.push(f);
+    }
+    if (!n) return nada;
+    buenas.sort(function (a, b) { return a.fila[0] < b.fila[0] ? -1 : a.fila[0] > b.fila[0] ? 1 : a.cr - b.cr; });
+    if (buenas.length) kmtDatosAgregar_(cfg.hoja, buenas.map(function (x) { return x.fila; }));
+    var nuevas = buenas.concat(malas).map(function (x) { return x.f ? x.f.getId() : x.getId(); });
+    if (nuevas.length) kmtProps_().setProperty('KINDLE_MI_TABLERO_NOTAS_' + pid, JSON.stringify(vistas.concat(nuevas).slice(-KMT_NOTAS_VISTAS_)));
+    var mover = function (f, id, nombre) {
+      try { var dest = null; if (id) { try { dest = DriveApp.getFolderById(id); } catch (e) { dest = null; } } if (!dest) dest = carpeta.createFolder(nombre); f.moveTo(dest); }
+      catch (e) { console.error('kmtNotasRecoger_ mover: ' + e); }
+    };
+    buenas.forEach(function (x) { mover(x.f, cfg.pasadas, KMT_PASADAS_); });
+    ya.forEach(function (f) { mover(f, cfg.pasadas, KMT_PASADAS_); });
+    malas.forEach(function (f) { mover(f, cfg.revisar, KMT_REVISAR_); });
+    if (buenas.length) { try { c.remove('kmt_f_' + pid); } catch (e) {} }   // el Kindle lee lo nuevo en su próxima vuelta
+    return { ok: true, filas: buenas.length, revisar: malas.length };
+  } finally { try { c.remove(kc); } catch (e) {} }
+}
+/* procesarCola (cada minuto) → cada KMT_NOTAS_CADA_S_: las notas de cada Mi tablero vivo (pantallas de familia no
+   revocadas), hasta KMT_TABLEROS_PASADA_ por vez. Sin tableros, solo lee la caché y la lista de pantallas. */
+function kmtNotasSiToca_() {
+  var c = CacheService.getScriptCache();
+  if (c.get('kmt_notas_ult')) return;
+  c.put('kmt_notas_ult', '1', KMT_NOTAS_CADA_S_ - 30);
+  var hechos = 0;
+  (typeof kpPantallas_ === 'function' ? kpPantallas_() : []).forEach(function (d) {
+    if (!d || d.revocado || hechos >= KMT_TABLEROS_PASADA_) return;
+    var pid = kmtPid_(kpfPerfil_(d)), cfg = pid ? kmtCfg_(pid) : null;
+    if (!cfg || !cfg.carpeta) return;
+    hechos++;
+    try { kmtNotasRecoger_(pid, cfg); } catch (e) { console.error('kmtNotasSiToca_ ' + pid + ': ' + e); }
+  });
 }

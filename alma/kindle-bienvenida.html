@@ -11,7 +11,8 @@
      alguien que no es del equipo: sin menú del Hub, sin entrar al Hub y sin nada del negocio; el boleto basta. Cinco pasos:
      Bienvenida · Lectura (temas y fuentes propias) · Tus libros (muy pronto) · Mi tablero · Listo.
      Mi tablero (#1170 T6, apps-script/kindlemitablero.js): la asesoría con Alma (una pregunta a la vez), la vista previa de
-     los bloques, el correo para compartir la hoja y el texto para su Claude con «Copiar». El QR de Mi tablero vacío trae
+     los bloques, el correo para compartir la hoja y la carpeta de las notas, y el texto para su Claude con «Copiar» (su
+     Claude crea una nota por dato en esa carpeta; el Hub la pasa a la hoja). El QR de Mi tablero vacío trae
      #b=<boleto>&p=tablero y abre directo aquí. -->
 <style>
 :root{--papel:#f6f3ee;--tarjeta:#fffdf9;--tinta:#1d1b18;--suave:#6b655c;--linea:#e4ded4;--marca:#2f4a3a;--marca-suave:#e3ebe5;--aviso:#9a3b2e;--ok:#2f6b45;--sombra:0 1px 2px rgba(30,25,15,.06),0 8px 24px rgba(30,25,15,.06)}
@@ -136,6 +137,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     <p class="kicker">Paso 1 · Lectura</p>
     <h1>¿Qué te gusta leer?</h1>
     <p class="suave">Cada sábado llega a tu Kindle una revista con lo mejor de la semana de los temas que marques.</p>
+    <p class="nota bien" id="de-fabrica" hidden>Te dejé marcados unos temas para empezar. Cámbialos cuando quieras.</p>
     <div class="temas" id="temas" role="group" aria-label="Temas"></div>
     <p class="cuenta" id="cuenta"></p>
     <h2>Tus fuentes</h2>
@@ -187,7 +189,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     <div id="t-correo" hidden>
       <p class="kicker">Paso 3 · Mi tablero</p>
       <h1>¿A qué correo te la comparto?</h1>
-      <p class="suave">Tu tablero vive en una hoja de cálculo de Google. Te la comparto para que tu Claude pueda anotar ahí. Usa la misma cuenta de Google que vas a conectar en Claude.</p>
+      <p class="suave">Tu tablero vive en una hoja de cálculo de Google y tu Claude anota dejando notas en una carpeta de tu Drive. Te comparto las dos. Usa la misma cuenta de Google que vas a conectar en Claude.</p>
       <label class="campo"><span>Tu correo de Google</span><input id="c-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="El de tu cuenta de Gmail o de Google"></label>
       <button class="boton" id="crear" type="button" style="margin-top:14px">Crear mi tablero</button>
       <button class="boton claro" id="volver-chat" type="button">Volver a la asesoría</button>
@@ -199,10 +201,11 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
       <p class="kicker">Paso 3 · Mi tablero</p>
       <h1>Tu tablero está listo</h1>
       <p>Falta que tu Claude sepa dónde anotar. Se hace una sola vez:</p>
+      <p class="suave">Tu Claude no escribe en la hoja: por cada dato deja una nota corta en tu carpeta «Mi tablero · anotaciones» y yo la paso a tu hoja y a tu Kindle.</p>
       <ol class="lista-pasos">
         <li><b>1</b><div><strong>Conecta Google Drive en tu Claude</strong><br><span class="suave">En la app de Claude o en claude.ai: Ajustes → Conectores → Google Drive → Conectar, con tu cuenta <span id="l-correo"></span>.</span></div></li>
         <li><b>2</b><div><strong>Pega este texto en tu Claude</strong><br><span class="suave">Ajustes → Perfil → «Preferencias personales», o en las instrucciones de un Proyecto.</span></div></li>
-        <li><b>3</b><div><strong>Pruébalo</strong><br><span class="suave">Cuéntale a tu Claude algo de un bloque. En unos 10 minutos aparece en tu Kindle.</span></div></li>
+        <li><b>3</b><div><strong>Pruébalo</strong><br><span class="suave">Cuéntale a tu Claude algo de un bloque (por ejemplo, «hoy tomé 6 vasos de agua»). Él deja la nota y en unos 10 minutos aparece en tu Kindle.</span></div></li>
       </ol>
       <div class="copiar"><pre id="prompt"></pre><button class="boton" id="copiar" type="button">Copiar</button></div>
       <ul class="bloques" id="l-bloques"></ul>
@@ -521,6 +524,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     estado.marcados = r.lectura.temas.filter(function (t) { return t.marcado; }).map(function (t) { return t.id; });
     estado.guardados = JSON.stringify(estado.marcados.slice().sort());
     $('hola').textContent = r.kindle && r.kindle.nombre ? 'Hola, ' + r.kindle.nombre : 'Hola';
+    $('de-fabrica').hidden = !r.lectura.de_fabrica;
     pintarTemas(); pintarFuentes();
     if (alTablero) { tab.auto = true; return ir(4); }
     ir(1);

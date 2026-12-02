@@ -670,7 +670,9 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
     (`kpfPerfil_(d).lectura`; el id ahora es único aunque dos se creen en el mismo milisegundo). Lo de familia vive en
     `LECTURA_PERFIL_<pid>` = { fav, fuentes }; el principal sigue en `LECTURA_CFG` y `LECTURA_FAVORITOS` sin cambios.
     Su catálogo: los temas de fábrica (nunca los temas que agregó el principal) y, con fuentes, «Mis fuentes» (`mf-<pid>`).
-    Sin elegir no tiene temas (su Lectura dice «Elige tus temas…»).
+    Sin elegir trae los temas de fábrica de familia (`LECTURA_FAV_FAMILIA_DEF_`, 2-dic-2026: Crianza y estoicismo, Vida
+    y bienestar, Ciencia y el tema nuevo «España, nómadas digitales y Nueva Zelanda»); la página los muestra marcados la
+    primera vez (`de_fabrica`) y no guarda nada hasta que ella elige; su primera fuente se suma a esos 4.
   - Un solo armado por semana con la unión de los marcados de todos los perfiles vivos (`lecturaArmadoTemas_`): un tema
     compartido se arma una vez; hasta 20 temas, primero los del principal. La edición guarda `perfiles` (quién marcó qué)
     y el archivo, por edición, los ids, quién marcó qué (en números) y un titular por tema.
@@ -694,7 +696,14 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
   `tablero_ajustes.lua`, `tablero_emparejar.lua`, `tablero_pantalla.lua`, instaladores rearmados. Pruebas: sección 12 de
   `.github/lectura.js`, sección 13 de `.github/kindle-pantalla.js` (con jsQR si está: `JSQR=<ruta>`) y la 8 de la
   simulación.
-- Niebla (de Juan): ¿un Kindle de familia sin elegir debería traer temas de fábrica? (hoy, ninguno); ¿«Mis fuentes» como
+- Tinta (Juan, 2-dic-2026): «Agrega algunos temas como los que sugieres. Bastante neutral. Noticias de España, de nómadas
+  digitales y Nueva Zelanda. Pero no pongas noticias con demasiada inclinación a la izquierda. Preferencia a fuentes de
+  derecha o neutrales». Tema nuevo del catálogo `espana-nomadas-nz` (6 piezas; enfoque neutral, hechos separados de la
+  opinión, sin sucesos ni farándula) con 8 fuentes probadas ese día: El Debate, The Objective, Europa Press, The Olive
+  Press, interest.co.nz, The Platform, Nomad Capitalist y Nomadic Matt. Al principal le llega a su catálogo sin marcar
+  (el catálogo suma solo los temas nuevos de fábrica); sus marcados no cambian. Los nombres de tema se cortan a 48 letras
+  (antes 40) para que este quepa entero. Pruebas: sección 12 de `.github/lectura.js`.
+- Niebla (de Juan): ¿«Mis fuentes» como
   un solo tema o una fuente dentro de un tema del catálogo? (hoy, un tema); el Kindle de familia que cambia sus temas a
   media semana los ve el sábado siguiente.
 
@@ -710,8 +719,9 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
      bloques y veo cómo se verían en mi Kindle; confirmo o le pido cambios.
   3. Como dueña, escribo mi correo de Google y recibo el enlace a mi hoja y un texto con «Copiar» para las instrucciones de
      mi Claude, con 3 pasos (conectar Google Drive, pegar, probar).
-  4. Como dueña, lo que mi Claude anota en la pestaña «Datos» aparece en Mi tablero en unos 10 minutos; antes de la primera
-     anotación veo mis bloques vacíos y «Tu Claude todavía no anotó nada».
+  4. Como dueña, lo que le cuento a mi Claude (él deja una nota en mi carpeta «Mi tablero · anotaciones») aparece en la
+     pestaña «Datos» y en Mi tablero en unos 10 minutos; antes de la primera anotación veo mis bloques vacíos y «Tu Claude
+     todavía no anotó nada».
   5. Como administrador principal, el Kindle de familia nunca ve nada de Spacio y una sesión de la página no toca el
      tablero de otro Kindle.
 - Cómo funciona (decisiones mías, técnicas y de seguridad):
@@ -740,14 +750,31 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
     título, tipo, unidad, meta, orden, cómo se mide; protegida). Se comparte con edición al correo que ella escribe
     (validado; se guarda en propiedades; la página y el Kindle nunca lo muestran entero). Rehacer usa la misma hoja, no
     borra «Datos» y, si cambia el correo, comparte con el nuevo y quita el anterior.
-  - Prompt para su Claude (`kmtPromptClaude_`): el enlace de su hoja, cada bloque como «[id] Título · tipo: cómo se mide.
-    Valor: …», y las reglas (solo agregar filas en «Datos», nunca tocar «Bloques», preguntar si duda, decir qué anotó, sin
-    datos de otras personas, avisar si no puede abrir la hoja). Nada de Spacio ni del principal.
+  - Las notas (2-dic-2026; hecho verificado: el conector de Google Drive de Claude solo crea archivos, con title,
+    textContent, contentMimeType y parentId, y los lee; no edita una hoja ni le agrega filas). Al crear el tablero el Hub
+    crea también la carpeta «Mi tablero · anotaciones» con «pasadas» y «revisar» adentro, compartida con edición a su
+    correo (rehacer usa la misma y cambia el correo); sus ids van en `KINDLE_MI_TABLERO_<id>` (carpeta, pasadas, revisar).
+    Su Claude crea una nota de texto por dato: título «AAAA-MM-DD · id-del-bloque», contenido «valor | nota».
+    `kmtNotasRecoger_` las pasa a «Datos»: al leer el tablero (antes de leer la hoja) y cada 10 minutos desde procesarCola
+    (`kmtNotasSiToca_`, en lo de fondo; hasta 10 tableros por vez). Solo las de arriba de SU carpeta (id guardado; nunca
+    otra ni sus subcarpetas), solo texto plano (hasta 2 KB) o Docs (exportado como texto con la API de Drive y el permiso
+    que el Hub ya tiene: sin DocumentApp, que pediría autorizar de nuevo), hasta 25 por pasada. Se validan
+    (`kmtNotaValidar_`: fecha real, de hasta un año atrás y no después de mañana; un bloque suyo; valor de hasta 80 letras
+    y número en número y progreso; sin correos ni teléfonos; nunca una fórmula), una fila por nota en orden de fecha y de
+    creación (la más nueva del día gana), y la nota se mueve a «pasadas»; las inválidas a «revisar» (no cuentan). Nunca se
+    borra una nota; las ya pasadas se recuerdan (últimas 300, `KINDLE_MI_TABLERO_NOTAS_<id>`) por si Drive no deja moverla,
+    y un candado de caché por tablero evita dos pasadas a la vez.
+  - Prompt para su Claude (`kmtPromptClaude_`): el id de SU carpeta, cómo crear cada nota (parentId, title, textContent,
+    text/plain con disableConversionToGoogleType), cada bloque como «[id] Título · tipo: cómo se mide. Valor: …», las reglas
+    (una nota por dato, solo crear y nunca borrar, cambiar ni mover archivos, la fecha del dato, preguntar si duda, decir
+    qué anotó, sin datos de otras personas, avisar que conecte Google Drive si no puede) y al final el enlace de su hoja
+    solo para mirar (el total de un progreso). Nunca pide editar la hoja. Nada de Spacio ni del principal.
 - Hecho: `apps-script/kindlemitablero.js` (nuevo), `kindlebienvenida.js` (acciones y `kbQr_`), `kindleperfil.js`
-  (`tablero`), `kindlepantalla.js`, `kindlemenu.js`, `Código.js` (registro de IA), `alma/kindle-bienvenida.html` (paso 4).
+  (`tablero`), `kindlepantalla.js`, `kindlemenu.js`, `Código.js` (registro de IA y `kmtNotasSiToca_` en procesarCola), `alma/kindle-bienvenida.html` (paso 4).
   Pruebas: sección 14 de `.github/kindle-pantalla.js` (con Sheets y modelo de mentira).
 - Niebla (de Juan): el diseño de las tarjetas en el Kindle y de la vista previa (uno solo, en el lenguaje del tablero; sin
-  A/B/C todavía); el icono de «Mi tablero» sigue siendo el del edificio; si el conector de Google Drive de su Claude
-  puede escribir filas en una hoja (si solo lee, hará falta otro camino: p. ej. un conector de Sheets o un formulario);
+  A/B/C todavía); el icono de «Mi tablero» sigue siendo el del edificio; si Drive deja que la cuenta del Hub mueva a
+  «pasadas» una nota que creó la cuenta de ella (si no, la nota se queda arriba pero ya no cuenta dos veces); la hoja
+  sigue compartida con edición (podría bastar con ver, ahora que su Claude no escribe ahí);
   el día de «hoy» de la racha usa la zona del Hub (no la de ella); los textos de lista y texto se ven tal cual los escribe
   su Claude (limpios de enlaces, correos y teléfonos).

@@ -33,7 +33,8 @@
       se corta vence sola y la sigue el activador de respaldo; demasiadas vueltas = error sin publicar; aprender no arma;
       a lo mucho 2 por fuente si hay variedad, sin deportes ni farándula, 14 días en un tema lento sin repetir lo ya salido,
       y por qué una pieza quedó sin texto completo (HTTP 403).
-   12. (#1170 T5 · Lectura por perfil) un Kindle de familia marca SUS temas (de su catálogo: sin los temas propios del
+   12. (#1170 T5 · Lectura por perfil; temas de fábrica de familia, 2-dic-2026) un Kindle de familia sin elegir trae
+      Crianza y estoicismo, Vida y bienestar, Ciencia y España, nómadas digitales y Nueva Zelanda (8 fuentes); marca SUS temas (de su catálogo: sin los temas propios del
       principal) y agrega SUS fuentes (probadas antes; «Mis fuentes»), y la Lectura del principal no cambia; un solo
       armado con la unión (un tema compartido se arma una vez; el correo a Amazon solo con los del principal) y cada
       perfil ve lo suyo en el índice, los temas, el EPUB, el mapa, la búsqueda, las fotos y el archivo; lo que marcó al
@@ -657,12 +658,26 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   c.run('1', { kpPantallas_: () => PANT, kpfPerfil_: pfDe });
   const ANA = { lectura: 'pana' }, cfg0 = c.props.LECTURA_CFG;
   const cat = c.run('lecturaCatalogoDe_(null, "pana").map(function (t) { return t.id; })');
-  ok(cat.includes('renta') && cat.includes('crianza') && !cat.includes('vacio') && c.run('kmLectura_({ perfil: A_ })', { A_: ANA }).elegir === true && c.run('lecturaFavoritos_(null, "pana")').length === 0,
-    '12 · el catálogo de un perfil de familia: los temas de fábrica, sin los temas propios del principal; sin elegir, ningún tema marcado');
+  const FAB = 'crianza,ciencia,bienestar,espana-nomadas-nz';   // en el orden del catálogo
+  ok(cat.includes('renta') && cat.includes('crianza') && cat.includes('espana-nomadas-nz') && !cat.includes('vacio') && c.run('kmLectura_({ perfil: A_ })', { A_: ANA }).elegir === false
+    && c.run('lecturaFavoritos_(null, "pana")').join() === FAB && c.run('lecturaFavoritos_(null, "pbea2")').join() === FAB && !c.props.LECTURA_PERFIL_pana,
+    '12 · el catálogo de un perfil de familia: los temas de fábrica (también el nuevo), sin los temas propios del principal; sin elegir, los 4 de fábrica de familia ya marcados (sin guardar nada)');
+  /* El armado de esta semana con un perfil de familia que no eligió: la unión trae sus 4; el principal no cambia */
+  const arm0 = c.run('lecturaArmadoTemas_(lecturaCfg_())'), favP0 = c.run('lecturaFavoritos_(null, "principal")').join();
+  ok(JSON.stringify(arm0.perfiles) === JSON.stringify({ principal: ['renta', 'ia'], pana: FAB.split(',') }) && arm0.temas.map(t => t.id).join() === 'renta,ia,' + FAB && favP0 === 'renta,ia' && c.props.LECTURA_FAVORITOS === JSON.stringify(['renta', 'ia']) && c.props.LECTURA_CFG === cfg0,
+    '12 · un perfil de familia que no eligió arma sus 4 temas de fábrica en la unión de la semana; la Lectura del principal no cambia');
+  const sinFav = caja({ props: { LECTURA_CFG: '' } }), pDef = sinFav.run('lecturaFavoritos_(null, "principal")'), tNZ = sinFav.run('lecturaCfg_().temas.filter(function (t) { return t.id === "espana-nomadas-nz"; })[0]');
+  ok(!pDef.includes('espana-nomadas-nz') && pDef.join() === 'renta,ia,crianza,finanzas,noticias,politica,trading,psicologia,fe' && sinFav.run('lecturaCfg_().temas.length') <= 20
+    && tNZ && tNZ.nombre === 'España, nómadas digitales y Nueva Zelanda' && tNZ.linea === 'Vivir y trabajar entre España y Nueva Zelanda' && tNZ.fuentes.length === 8 && tNZ.fuentes.length <= sinFav.run('LECTURA_MAX_FUENTES_')
+    && tNZ.fuentes.map(f => f.url).join() === 'https://www.eldebate.com/rss/home.xml,https://theobjective.com/feed/,https://www.europapress.es/rss/rss.aspx,https://www.theolivepress.es/feed/,https://www.interest.co.nz/rss,https://www.theplatform.kiwi/feed,https://nomadcapitalist.com/feed/,https://www.nomadicmatt.com/feed/'
+    && tNZ.fuentes.every(f => f.v === 1) && /España/.test(tNZ.enfoque) && /nómadas digitales/.test(tNZ.enfoque) && /Nueva Zelanda/.test(tNZ.enfoque) && /neutrales/.test(tNZ.enfoque) && /hechos de la opinión/.test(tNZ.enfoque) && /sucesos ni farándula/.test(tNZ.enfoque),
+    '12 · el tema nuevo «España, nómadas digitales y Nueva Zelanda»: sus 8 fuentes probadas y su enfoque (neutral, hechos separados de la opinión, sin sucesos ni farándula); al principal le llega al catálogo sin marcar');
   const f1 = c.run('lecturaFavoritosPoner_(["ia", "crianza", "vacio"], null, "pana")'), m1 = c.run('lecturaFavoritosMascara_("3", "pana")');
   ok(f1.ok && m1.ok && JSON.parse(c.props.LECTURA_PERFIL_pana).fav.join() === 'renta,ia' && c.props.LECTURA_FAVORITOS === JSON.stringify(['renta', 'ia']) && c.props.LECTURA_CFG === cfg0,
     '12 · marcar temas (lista o la máscara del Kindle) guarda en LECTURA_PERFIL_<pid>; la Lectura del principal no cambia');
   c.run('lecturaFavoritosPoner_(["ia", "crianza"], null, "pana")');
+  const pc = c.run('lecturaPerfilFuente_("pcarla", { url: "https://revista.test/feed/" })'), pcf = JSON.parse(c.props.LECTURA_PERFIL_pcarla || '{}');
+  ok(pc.ok && pc.marcado && (pcf.fav || []).length === 5 && c.run('lecturaFavoritos_(null, "pcarla")').join() === FAB + ',mf-pcarla', '12 · la primera fuente de un perfil que no eligió suma «Mis fuentes» a sus 4 de fábrica (no los borra)');
   const fx = c.run('lecturaPerfilFuente_("pana", { url: "https://sinfeed.test/" })'), fp = c.run('lecturaPerfilFuente_("principal", { url: "https://revista.test/" })');
   const fa = c.run('lecturaPerfilFuente_("pana", { url: "revista.test/", nombre: "La revista" })'), fb = c.run('lecturaPerfilFuente_("pana", { url: "https://revista.test/feed/" })');
   const pa = JSON.parse(c.props.LECTURA_PERFIL_pana);
@@ -682,6 +697,7 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     '12 · el índice y los temas: cada perfil ve solo los suyos, numerados en su vista (t2 de Ana = «Mis fuentes»; el principal no tiene t2)');
   const zip = x => { const z = leerZip(Buffer.from(x.epub, 'base64')); return z.map(e => e.texto).join('\n'); };
   const ep = zip(c.run('lecturaParaKindle_("")')), ea = zip(c.run('lecturaParaKindle_("", A_)', { A_: ANA }));
+  c.run('lecturaFavoritosPoner_(["finanzas"], null, "pnadie")');
   ok(/Pieza de Renta/.test(ep) && !/Pieza de Ana/.test(ep) && /Pieza de Ana/.test(ea) && !/Pieza de Renta/.test(ea) && !/Spacio/.test(ea) && c.run('lecturaParaKindle_("", "pnadie")').version === '',
     '12 · el EPUB de cada perfil lleva solo sus temas y el de familia no dice «Spacio» (un perfil sin temas en la edición no recibe libro)');
   const ba = c.run('lecturaBuscar_("revista", "pana")'), bp = c.run('lecturaBuscar_("revista")');

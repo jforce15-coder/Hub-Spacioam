@@ -21,6 +21,10 @@
    10. Portadas oficiales (kindleportadas.js, Ronda 7): a Open Library y Google Books van solo título, autor e ISBN; se
       elige la mejor coincidencia (título parecido, autor, idioma), se guarda por huella y se cae a Google si Open
       Library no tiene o no contesta.
+   11. Perfil de cada llave (kindleperfil.js, 2-dic-2026, #1170 T1): una llave de familia ve «Mi tablero» donde el
+      principal ve Spacio (sin leer los datos de Spacio), el Inicio y la pantalla de bloqueo sin «Hoy en Spacio» (ni de la
+      caché del principal), usa Casa y Música y su Mis temas no cambia la Lectura del principal; una llave vieja sin
+      perfil es principal igual que antes; los permisos salen solo de kpfPerfil_.
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
@@ -117,7 +121,7 @@ function caja(o) {
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
   vm.createContext(ctx);
-  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
   vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0], /var CASA_ID_RX_ = [^\n]*/.exec(leer(path.join(DIR, 'casa.js')))[0],
@@ -911,6 +915,72 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   ok(post(c, { op: 'portadas', libros: JSON.stringify({ libros: FOTO }) }).estado === 401 && pedir('no es json').estado === 400, '10 · sin llave no hay nada; sin libros válidos, 400');
   ok(c.run('kpoPuntaje_({ t: "Cosmos", a: "Carl Sagan" }, { t: "Cosmos", a: ["Carl Sagan"] })') > 0.9 && c.run('kpoPuntaje_({ t: "Cosmos", a: "Carl Sagan" }, { t: "Cosmos", a: ["Otro Autor"] })') === 0
     && c.run('kpoPuntaje_({ t: "Dune", a: "" }, { t: "Dune Messiah", a: ["Frank Herbert"] })') < c.run('kpoPuntaje_({ t: "Dune", a: "" }, { t: "Dune", a: ["Frank Herbert"] })'), '10 · el puntaje: mismo título y autor arriba; otro autor, cero; el título exacto gana al parecido');
+}
+
+
+/* 11 · Perfil de cada llave (kindleperfil.js, 2-dic-2026, #1170 T1) */
+{ const J = { email: JUAN.email };
+  const post = (cc, x) => { Object.keys(cc.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete cc.cache[k]; }); return postHub(cc, x); };   // sin el tope de 60 por minuto
+  const LUNES = Date.UTC(2026, 10, 30, 18, 40), c = caja({ ahora: LUNES, dia: '2026-11-30' });
+  const sinNombre = c.run('kindlePantallaCrearApi_(S_, { nombre: "K2", perfil: "familia" })', { S_: J }), raro = c.run('kindlePantallaCrearApi_(S_, { perfil: "invitado", perfil_nombre: "X" })', { S_: J });
+  ok(!sinNombre.ok && /nombre corto/.test(sinNombre.error) && !raro.ok && !c.props.KINDLE_PANTALLAS, '11 · un Kindle de familia pide su nombre corto; un perfil que no existe no crea llave');
+  const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "  <b>Mamá</b>  " })', { S_: J });
+  const LP = P.llave, LF = F.llave, lista = c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas;
+  ok(P.pantalla.perfil.tipo === 'principal' && F.pantalla.perfil.tipo === 'familia' && F.pantalla.perfil.nombre === 'bMamá/b' && lista.length === 2 && lista.some(x => x.perfil.tipo === 'familia'),
+    '11 · Ajustes → Kindle crea la llave con su perfil (principal, o familia con un nombre corto limpio) y la lista lo muestra');
+  /* Lo que lee cada vista: Spacio solo para el principal. */
+  let leidas = 0; const sp0 = c.kmSpacio_, sh0 = c.kpSpacioHoy_; c.kmSpacio_ = () => { leidas++; return sp0(); }; c.kpSpacioHoy_ = () => { leidas++; return sh0(); };
+  const zonasIds = r => String(r.zonas || '').split(';').filter(Boolean).map(z => z.split(':')[0]);
+  const dF = JSON.parse(c.props.KINDLE_PANTALLAS).find(x => x.nombre === 'Cuarto'), txF = (v, extra) => c.run('kpDibujar_(V_, 1024, 758, Date.now(), Object.assign({ horizontal: true, perfil: kpfPerfil_(D_) }, X_))', { V_: v, D_: dF, X_: extra || {} }).textos;
+  const fs1 = post(c, { llave: LF, vista: 'spacio', girar: '0', cargando: 1 }), txs = txF('spacio'), fsP = fs1.png && leerPng(Buffer.from(fs1.png, 'base64'));
+  ok(fs1.ok && fsP && fsP.ancho === 1024 && zonasIds(fs1).slice(0, 10).join() === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes' && txs.filter(t => t === 'Mi tablero').length === 2 && txs.includes('Se arma en un momento')
+    && !txs.includes('Spacio') && !txs.some(t => /LLEGADAS|SALIDAS|LIMPIEZAS|Brunelo|Flor|SPACIO/.test(t)) && leidas === 0,
+    '11 · familia: la zona «spacio» del menú abre «Mi tablero» (menú y título, «Se arma en un momento»), sin un solo dato de Spacio y sin leerlos');
+  const fi = post(c, { llave: LF, vista: 'tablero', girar: '0', cargando: 1 }), fiIds = zonasIds(fi), txi = txF('tablero');
+  ok(fi.ok && !fiIds.includes('irspacio') && fiIds.includes('ircasa') && fiIds.includes('irmusica') && txi.includes('Mi tablero') && txi.includes('Casa') && !txi.some(t => /HOY EN SPACIO|LLEGADAS|LIMPIEZAS|^Spacio$/.test(t)) && leidas === 0,
+    '11 · familia: el Inicio sin «Hoy en Spacio» (ni su zona) y con «Mi tablero» en el menú; Casa, Música y lo demás iguales');
+  for (const v of ['casa', 'musica', 'lectura', 'familia', 'ciudades']) {
+    const r = post(c, { llave: LF, vista: v, girar: '0' }), t = txF(v);
+    ok(r.ok && t.includes('Mi tablero') && !t.includes('Spacio') && zonasIds(r).includes('spacio'), `11 · familia: ${v} se ve igual, con «Mi tablero» en el menú (misma zona)`);
+  }
+  /* La pantalla de bloqueo (de pie y con caché por minuto): la imagen del principal nunca le llega a la familia. */
+  const bp = post(c, { llave: LP, modo: 'tablero' }), bf = post(c, { llave: LF, modo: 'tablero' }), hp = post(c, { llave: LP, modo: 'horizontal' }), hf = post(c, { llave: LF, modo: 'horizontal' });
+  const txH = c.run('kpDibujar_("horizontal", 758, 1024, Date.now(), { perfil: kpfPerfil_(D_) })', { D_: dF }).textos;
+  ok(bp.png && bf.png && bp.png !== bf.png && hp.png !== hf.png && txH.includes('TU SEMANA') && !txH.includes('HOY EN SPACIO') && leidas === 2,
+    '11 · pantalla de bloqueo: Tablero y Mosaico horizontal de familia sin «Hoy en Spacio», aunque el principal ya dejó la suya en la caché');
+  /* Ajustes: «Ver cómo se ve» con el id muestra la del perfil de ese Kindle. */
+  const l1 = JSON.parse(c.props.KINDLE_PANTALLAS); l1.find(x => x.nombre === 'Cuarto').id = 'pfamilia'; c.props.KINDLE_PANTALLAS = JSON.stringify(l1);   // el reloj de la prueba está quieto: las dos llaves nacieron en el mismo milisegundo
+  const mF = c.run('kindlePantallaMuestraApi_(S_, B_)', { S_: J, B_: { modo: 'tablero', id: 'pfamilia' } }), mP = c.run('kindlePantallaMuestraApi_(S_, B_)', { S_: J, B_: { modo: 'tablero' } });
+  ok(mF.ok && mP.ok && mF.png === bf.png && mP.png === bp.png, '11 · Ajustes muestra cada Kindle como lo ve su perfil');
+  c.kmSpacio_ = sp0; c.kpSpacioHoy_ = sh0;
+  /* Casa y Música: compartidas. Mis temas: no cambia lo del principal. */
+  const rc = post(c, { llave: LF, vista: 'casa', girar: '0', nav: 'p1' }), ac = post(c, { llave: LF, op: 'accion', accion: 'casa', z: 'd0e', t: rc.boleto }), am = post(c, { llave: LF, op: 'accion', accion: 'musica', control: 'pausa' });
+  ok(/^[a-f0-9]{8}$/.test(rc.boleto) && ac.ok && am.ok && c.casaDispPedidos.length === 1 && c.musicaPedidos.length === 1, '11 · familia: Casa y Música funcionan (son compartidas)');
+  c.props.LECTURA_FAVORITOS = JSON.stringify(['politica', 'fe']);
+  const mt = post(c, { llave: LF, op: 'accion', accion: 'lectura_temas', z: '3' });
+  ok(!mt.ok && mt.estado === 403 && /Lectura del administrador principal no cambia/.test(mt.error) && c.props.LECTURA_FAVORITOS === JSON.stringify(['politica', 'fe']), '11 · familia: «Listo» de Mis temas no cambia la Lectura del principal');
+  /* Una llave de familia que no creó el principal de hoy: mira, pero no manda nada. */
+  const l2 = JSON.parse(c.props.KINDLE_PANTALLAS); l2.find(x => x.nombre === 'Cuarto').por = 'ana@prueba.test'; c.props.KINDLE_PANTALLAS = JSON.stringify(l2);
+  const vf = post(c, { llave: LF, op: 'accion', accion: 'musica', control: 'pausa' });
+  ok(!vf.ok && vf.estado === 403 && /principal de hoy/.test(vf.error) && c.musicaPedidos.length === 1 && post(c, { llave: LF, vista: 'casa', girar: '0' }).ok, '11 · una llave que no creó el principal de hoy no manda nada (403), aunque su perfil lo permita');
+  /* Una llave vieja (sin perfil) es principal igual que antes. */
+  const l3 = JSON.parse(c.props.KINDLE_PANTALLAS); delete l3.find(x => x.nombre === 'Sala').perfil; c.props.KINDLE_PANTALLAS = JSON.stringify(l3);
+  const vs = post(c, { llave: LP, vista: 'spacio', girar: '0' }), vi = post(c, { llave: LP, vista: 'tablero', girar: '0' }), dP = l3.find(x => x.nombre === 'Sala');
+  const txp = c.run('kpDibujar_("spacio", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_) })', { D_: dP }).textos, txpi = c.run('kpDibujar_("tablero", 1024, 758, Date.now(), { horizontal: true, perfil: kpfPerfil_(D_) })', { D_: dP }).textos;
+  const vm1 = post(c, { llave: LP, op: 'accion', accion: 'musica', control: 'play' });
+  ok(vs.ok && txp.includes('Spacio') && txp.includes('LLEGADAS') && !txp.includes('Mi tablero') && zonasIds(vi).includes('irspacio') && txpi.includes('HOY EN SPACIO') && vm1.ok && c.musicaPedidos.length === 2
+    && c.run('kpfPerfil_(D_).tipo', { D_: dP }) === 'principal' && c.run('kpfPerfil_(D_).puede("lectura_temas")', { D_: dP }) && c.run('kindlePantallaListaApi_(S_)', { S_: J }).pantallas.find(x => x.nombre === 'Sala').perfil.tipo === 'principal',
+    '11 · una llave vieja sin perfil es principal: Spacio, «Hoy en Spacio», Música y Mis temas como antes');
+  ok(c.run('kpfPerfil_({ perfil: { tipo: "otro" } }).tipo') === 'familia' && c.run('kpfPerfil_({ perfil: "principal" }).ve("spacio")') === false,
+    '11 · un perfil guardado raro cuenta como familia (nunca como principal)');
+  /* Que el error no se pueda escribir: los permisos salen solo de kpfPerfil_ y el menú se dibuja siempre con el del perfil. */
+  const otros = ['kindlepantalla.js', 'kindleacciones.js', 'kindlemenu.js', 'kindletablero.js', 'kindlerevista.js', 'kindlewidgets.js'].map(f => [f, sinComentarios(leer(path.join(DIR, f)))]);
+  const malos = otros.filter(([, t]) => /kdlMusicaDeJuan_|kxDeJuan_|\bd\.perfil\b|\.por\b/.test(t)).map(([f]) => f);
+  ok(!malos.length, '11 · solo kindleperfil.js decide quién ve Spacio y quién manda Casa, Música o Mis temas' + (malos.length ? ': también ' + malos.join(', ') + ' (usa kpfPerfil_(d))' : ''));
+  let sinMenu = ''; try { c.run('ktMenu_(ktPincel_(kpLienzo_(1024, 758, 0)), "inicio")'); } catch (e) { sinMenu = String(e.message); }
+  const anchoMenu = Math.max(c.run('ktPincel_(kpLienzo_(1024, 758, 0)).w("Mi tablero", "negra", 14)'), c.run('ktPincel_(kpLienzo_(1024, 758, 0)).w("Mi tablero", "medio", 14)'));
+  ok(/menú del perfil/.test(sinMenu) && anchoMenu <= c.run('KT_MENU_W_') - 8, '11 · el menú no se dibuja sin el del perfil, y «Mi tablero» cabe en su columna (' + Math.round(anchoMenu) + ' px)');
+  if (CAPTURAS) { fs.writeFileSync(path.join(CAPTURAS, 'familia-mi-tablero.png'), Buffer.from(fs1.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'familia-inicio.png'), Buffer.from(fi.png, 'base64')); fs.writeFileSync(path.join(CAPTURAS, 'familia-bloqueo-horizontal.png'), Buffer.from(hf.png, 'base64')); }
 }
 
 process.exit(fallo);

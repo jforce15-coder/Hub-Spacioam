@@ -5,7 +5,9 @@
      Spacio · Casa · Música · Lectura · Familia · Enfoque · Ciudades · Ajustes) y, desde el 30-nov (Ronda 8), el
      «Inicio C» que eligió Juan, SIEMPRE con los mismos bloques y todo tocable (ver INICIO C más abajo): la banda de la
      hora (Madrid en paletas, Guatemala y el clima chicos), Familia, Para hoy (oscuro), Sonando (con ⏯ y ⏭), Casa y
-     Hoy en Spacio (banda oscura con paletas, solo cantidades). Si falta un dato, el bloque dice qué falta.
+     Hoy en Spacio (banda oscura con paletas, solo cantidades). Si falta un dato, el bloque dice qué falta. En un Kindle
+     de familia (kindleperfil.js, 2-dic-2026) no hay «Hoy en Spacio» (d.ve_spacio falso: Casa baja hasta abajo) y el menú
+     dice «Mi tablero» en lugar de Spacio (d.menu).
    · Reposo (modo o vista «reposo»): con batería, sobrio: la hora de Madrid grande, Guatemala chica, la fecha y el mes;
      nada que cambie seguido (se renueva cada 30 min).
    · Pie del arte (op «arte»): la pantalla blanca con una franja abajo «título · artista · año»; el Kindle pinta encima la
@@ -166,7 +168,7 @@ function ktFranja_(h) { return h < 6 ? 'madrugada' : h < 12 ? 'mañana' : h < 19
 function ktTablero_(w, h, d) {
   var lz = kpLienzo_(w, h, 221), p = ktPincel_(lz), K = KT_INICIO_, X0 = KT_MENU_W_ + 16, X1 = KT_W_ - 16, g = 14, Y1 = KT_H_ - 14;
   p.caja(0, 0, KT_W_, KT_H_, 0, 221);
-  ktMenu_(p, 'inicio');
+  ktMenu_(p, 'inicio', d.menu);
   lz.zonas = [];
   /* Una zona táctil en unidades de diseño → píxeles de la imagen (como ktZonasMenu_ y kmLienzo_). */
   p.zona = function (id, x0, y0, x1, y1) { lz.zonas.push([id, Math.round(p.X(x0)), Math.round(p.Y(y0)), Math.round(p.S(x1 - x0)), Math.round(p.S(y1 - y0))]); };
@@ -174,8 +176,9 @@ function ktTablero_(w, h, d) {
   ktInicioFamilia_(p, X0, K.banda + g, K.medio, K.fila2, d);
   ktInicioParaHoy_(p, K.medio + g, K.banda + g, X1, K.fila2);
   ktInicioSonando_(p, X0, K.fila2 + g, K.medio, Y1, d.musica);
-  ktInicioCasa_(p, K.medio + g, K.fila2 + g, X1, K.casa, d.casa);
-  ktInicioSpacio_(p, K.medio + g, K.casa + 12, X1, Y1, d.spacio);
+  /* Sin Spacio (perfil de familia, kindleperfil.js): Casa ocupa también el lugar de «Hoy en Spacio». */
+  ktInicioCasa_(p, K.medio + g, K.fila2 + g, X1, d.ve_spacio ? K.casa : Y1, d.casa);
+  if (d.ve_spacio) ktInicioSpacio_(p, K.medio + g, K.casa + 12, X1, Y1, d.spacio);
   return lz;
 }
 /* La banda de la hora: Madrid en paletas con la fecha; a la derecha Guatemala chico y el clima chico. */
@@ -363,9 +366,13 @@ function ktInicioSpacio_(p, x0, y0, x1, y1, s) {
     p.esp(cx, y1 - 14, k[1], 'semi', 11, 68, 1.5, 'ms');
   });
 }
-function ktMenu_(p, sel) {
-  var mw = KT_MENU_W_, ih = KT_H_ / KT_MENU_.length, tinta = 17; p.caja(0, 0, mw, KT_H_, 0, 34);
-  KT_MENU_.forEach(function (it, i) {
+/* El menú de la izquierda con las etiquetas del perfil (menu = kpfPerfil_(…).menu: los mismos ids y el mismo orden que
+   KT_MENU_; para familia, «spacio» se llama «Mi tablero»). Sin menu no se dibuja: así nadie dibuja el del principal por
+   olvido en un Kindle de familia. */
+function ktMenu_(p, sel, menu) {
+  if (!Array.isArray(menu) || menu.length !== KT_MENU_.length) throw new Error('ktMenu_: falta el menú del perfil (kpfPerfil_)');
+  var mw = KT_MENU_W_, ih = KT_H_ / menu.length, tinta = 17; p.caja(0, 0, mw, KT_H_, 0, 34);
+  menu.forEach(function (it, i) {
     var cy = i * ih + ih / 2, si = it[0] === sel;
     if (si) p.caja(8, i * ih + 6, mw - 8, (i + 1) * ih - 6, 16, 238);
     ktIco_(p, it[0], mw / 2, cy - 12, 17, si ? tinta : 221, si ? 238 : 34);

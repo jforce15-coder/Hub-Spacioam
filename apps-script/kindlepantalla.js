@@ -142,7 +142,7 @@ function kpResponder_(c) {
   /* Las pantallas del menú y, sin girar (KOReader), el Inicio (Ronda 8 · Inicio C): cada vez, sin caché, con sus zonas
      (Sonando cambia con un toque de ⏯ o ⏭ y el Kindle lo vuelve a pedir enseguida). */
   if ((KP_MENU_.indexOf(dib) >= 0 && vista) || (hz && dib === 'tablero' && c.op !== 'boleto')) return kpMenuVista_(d, dib, w, h, hz, bat, carga, String(c.nav || ''), base);
-  var img = kpImagen_(dib, w, h, { bateria: bat, cargando: carga, horizontal: hz });
+  var img = kpImagen_(dib, w, h, { bateria: bat, cargando: carga, horizontal: hz, perfil: kpfPerfil_(d) });
   base.actualizado = img.actualizado; base.ancho = w; base.alto = h; base.horizontal = hz;
   if (hz && dib === 'tablero') base.zonas = ktZonasMenu_(w, h);
   if (c.op === 'boleto') { base.boleto = kpDejarBoleto_(img.png); base.png = null; } else base.png = img.png;
@@ -153,8 +153,8 @@ function kpResponder_(c) {
    versión y fotos de la Lectura). nav: Casa (pestaña, vista, página o los colores de una luz; no manda nada a la casa) o
    Lectura (índice, tema y página, archivo o búsqueda; no manda nada; lectura.js). */
 function kpMenuVista_(d, dib, w, h, hz, bat, carga, nav, base) {
-  var navCasa = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/.test(nav) ? nav : '';
-  var lzm = kpDibujar_(dib, w, h, Date.now(), { bateria: bat, cargando: carga, horizontal: hz, casa: hz && dib === 'casa' && kxDeJuan_(d) ? { huella: d.huella, nav: navCasa } : null,
+  var navCasa = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/.test(nav) ? nav : '', pf = kpfPerfil_(d);   // lo que ve y hace esta llave (kindleperfil.js)
+  var lzm = kpDibujar_(dib, w, h, Date.now(), { bateria: bat, cargando: carga, horizontal: hz, perfil: pf, casa: hz && dib === 'casa' && pf.puede('casa') ? { huella: d.huella, nav: navCasa } : null,
     lectura: dib === 'lectura' ? { nav: lecturaNavOk_(nav) ? nav : '' } : null });
   base.png = kpBase64_(kpPng_(lzm)); base.actualizado = kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())); base.ancho = w; base.alto = h; base.horizontal = hz;
   if (hz) {
@@ -162,7 +162,7 @@ function kpMenuVista_(d, dib, w, h, hz, bat, carga, nav, base) {
     if (lzm.casa_ids && lzm.casa_ids.length) { base.boleto = kxCasaBoleto_(d, lzm.casa_ids, lzm.casa_firmas); base.firmas = (lzm.casa_firmas || []).join(','); }
     if (lzm.lectura_version) base.lectura = lzm.lectura_version;   // el Kindle baja el EPUB nuevo si no lo tiene (tablero_lectura.lua)
     if (lzm.lectura_fotos) base.fotos = lzm.lectura_fotos;   // Ronda 8: los huecos de las fotos («versión.tema.pieza:x,y,w,h;…»; kindlerevista.js)
-    if (lzm.casa_visibles && typeof casaDispRevisarToca_ === 'function' && kxDeJuan_(d) && casaDispRevisarToca_(lzm.casa_visibles)) base.revisar = true;   // el Kindle pide corregir el estado (casadispositivos.js)
+    if (lzm.casa_visibles && typeof casaDispRevisarToca_ === 'function' && pf.puede('casa') && casaDispRevisarToca_(lzm.casa_visibles)) base.revisar = true;   // el Kindle pide corregir el estado (casadispositivos.js)
   }
   return base;
 }
@@ -227,25 +227,28 @@ function kpMarcarUltimo_(d, bat, carga) {
     u[d.id] = { t: Date.now(), b: bat, c: carga }; kpGuardar_(KP_PROP_ULT_, u);
   } catch (e) { console.error('kpMarcarUltimo_: ' + e); }
 }
-/* La imagen de un modo (base64), una vez por minuto: la caché la comparten los Kindle con el mismo modo y tamaño. */
+/* La imagen de un modo (base64), una vez por minuto: la caché la comparten los Kindle con el mismo modo, tamaño y tipo
+   de perfil (extra.perfil, kindleperfil.js: un Kindle de familia nunca recibe la imagen con «Hoy en Spacio»). */
 function kpImagen_(modo, w, h, extra) {
   extra = extra || {};
-  var ahora = Date.now(), tz = kpZonaJuan_(), act = kpHhmm_(kpEn_(ahora, tz));
-  var clave = ['kp_img', modo, w, h, Math.floor(ahora / 60000), extra.bateria == null ? '' : extra.bateria, extra.cargando ? 1 : 0, extra.horizontal ? 'h' : 'g'].join('_'), cache = CacheService.getScriptCache();
+  var ahora = Date.now(), tz = kpZonaJuan_(), act = kpHhmm_(kpEn_(ahora, tz)), pf = extra.perfil || kpfPerfil_(null);
+  var clave = ['kp_img', modo, pf.clave, w, h, Math.floor(ahora / 60000), extra.bateria == null ? '' : extra.bateria, extra.cargando ? 1 : 0, extra.horizontal ? 'h' : 'g'].join('_'), cache = CacheService.getScriptCache();
   try { var g = cache.get(clave); if (g) return { png: g, actualizado: act }; } catch (e) {}
-  var lz = kpDibujar_(modo, w, h, ahora, extra), b64 = kpBase64_(kpPng_(lz));
+  var lz = kpDibujar_(modo, w, h, ahora, Object.assign({}, extra, { perfil: pf })), b64 = kpBase64_(kpPng_(lz));
   if (b64.length < 95000) { try { cache.put(clave, b64, 120); } catch (e) {} }
   return { png: b64, actualizado: act, textos: lz.textos };
 }
 /* Dibuja un modo y devuelve el lienzo (las pruebas leen lienzo.textos). Con extra.horizontal (KP_SIN_GIRAR_), w × h ya es
-   horizontal y no se gira; sin él, w × h es la pantalla de pie y lo horizontal se dibuja en h × w y se gira (kpGirar_). */
+   horizontal y no se gira; sin él, w × h es la pantalla de pie y lo horizontal se dibuja en h × w y se gira (kpGirar_).
+   extra.perfil (kpfPerfil_ de la llave; sin él, el administrador principal en Ajustes) decide el menú y si hay Spacio:
+   sin «ve spacio», los datos de Spacio ni se leen (datos.ve_spacio = false) y la pestaña es «Mi tablero». */
 function kpDibujar_(modo, w, h, ahora, extra) {
   var hz = !!(extra && extra.horizontal) && KP_SIN_GIRAR_.indexOf(modo) >= 0, W = hz ? w : h, H = hz ? h : w;
-  var gira = function (lz) { return hz ? lz : kpGirar_(lz, w, h); };
+  var gira = function (lz) { return hz ? lz : kpGirar_(lz, w, h); }, pf = (extra && extra.perfil) || kpfPerfil_(null);
   var tz = kpZonaJuan_(), datos = { ahora: ahora, tz: tz, etiqueta: kpEtiquetaZona_(tz), gc: kpEn_(ahora, KP_ZONAS_.gc), mad: kpEn_(ahora, KP_ZONAS_.mad),
-    hoy: kpEn_(ahora, tz), bateria: extra && extra.bateria, cargando: !!(extra && extra.cargando) };
+    hoy: kpEn_(ahora, tz), bateria: extra && extra.bateria, cargando: !!(extra && extra.cargando), menu: pf.menu, ve_spacio: pf.ve('spacio') };
   if (KP_MENU_.indexOf(modo) >= 0 && extra && extra.vista !== false && (modo !== 'familia' || hz)) {
-    if (modo === 'spacio') datos.spacio = kmSpacio_();
+    if (modo === 'spacio' && datos.ve_spacio) datos.spacio = kmSpacio_();
     if (modo === 'casa') datos.casa = kmCasa_(extra.casa);
     if (modo === 'musica') datos.musica = kmMusica_();
     if (modo === 'lectura') datos.lectura = kmLectura_(extra.lectura);
@@ -258,10 +261,10 @@ function kpDibujar_(modo, w, h, ahora, extra) {
   }
   if (modo === 'familia') { datos.ritmo = kpRitmo_(ahora); return kpFamilia_(w, h, datos); }
   if (modo === 'fecha') return kpFecha_(w, h, datos);
-  if (modo === 'horizontal') { datos.clima = kpClima_(tz); datos.spacio = kpSpacioHoy_(); return gira(kpHorizontal_(W, H, datos)); }
+  if (modo === 'horizontal') { datos.clima = kpClima_(tz); if (datos.ve_spacio) datos.spacio = kpSpacioHoy_(); return gira(kpHorizontal_(W, H, datos)); }
   if (modo === 'tablero') {
     /* Inicio C (Ronda 8): los mismos bloques siempre; Sonando con lo de la pantalla Música, Casa solo con cuántos. */
-    datos.clima = kpClima_(tz); datos.spacio = kpSpacioHoy_(); datos.ritmo = kpRitmo_(ahora); datos.musica = kmMusica_(); datos.casa = kpCasaInicio_();
+    datos.clima = kpClima_(tz); if (datos.ve_spacio) datos.spacio = kpSpacioHoy_(); datos.ritmo = kpRitmo_(ahora); datos.musica = kmMusica_(); datos.casa = kpCasaInicio_();
     return gira(ktTablero_(W, H, datos));
   }
   if (modo === 'reposo') return gira(ktReposo_(W, H, datos));
@@ -463,7 +466,7 @@ function kpFecha_(w, h, d) {
 /* ── 4. Ajustes → Kindle → Pantalla de bloqueo (alma/kindle.html): solo el administrador principal con su sesión ── */
 function kpVista_(d, u) {
   var x = (u || {})[d.id] || {};
-  return { id: d.id, nombre: d.nombre, modo: KP_MODOS_.indexOf(d.modo) >= 0 ? d.modo : 'mosaico', creado: kpFecha2_(d.creado), revocado: !!d.revocado,
+  return { id: d.id, nombre: d.nombre, perfil: kpfVista_(d), modo: KP_MODOS_.indexOf(d.modo) >= 0 ? d.modo : 'mosaico', creado: kpFecha2_(d.creado), revocado: !!d.revocado,
     ultimo: kpFecha2_(x.t), bateria: x.b == null ? null : x.b, cargando: !!x.c };
 }
 function kpFecha2_(t) { return t ? Utilities.formatDate(new Date(Number(t)), kpZonaJuan_(), 'yyyy-MM-dd HH:mm') : ''; }
@@ -477,15 +480,17 @@ function kindlePantallaListaApi_(ses) {
   return { ok: true, pantallas: kpPantallas_().filter(function (d) { return !d.revocado; }).map(function (d) { return kpVista_(d, u); }).reverse(),
     modos: KP_MODOS_.map(function (m) { return { id: m, nombre: KP_MODO_NOMBRE_[m] }; }), renovar: KP_RENOVAR_, ritmo: ritmo };
 }
-/* { nombre } → una llave nueva para el archivo de configuración del Kindle. Se devuelve UNA vez; el Hub guarda su huella. */
+/* { nombre, perfil (principal | familia), perfil_nombre } → una llave nueva para el archivo de configuración del Kindle.
+   Se devuelve UNA vez; el Hub guarda su huella y su perfil (kindleperfil.js). */
 function kindlePantallaCrearApi_(ses, b) {
   var adm = llavesAdmin_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal crea la llave de la pantalla.' };
+  var pf = kpfDeAjustes_(b); if (!pf.ok) return pf;
   var l = kpPantallas_(), vivas = l.filter(function (d) { return !d.revocado; });
   if (vivas.length >= KP_MAX_) return { ok: false, error: 'Ya hay ' + KP_MAX_ + ' pantallas de bloqueo. Revoca una antes de crear otra.' };
   var semilla = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now();
   var llave = 'kdl_' + kpHuella_(semilla), ahora = Date.now();
   var nombre = String((b && b.nombre) || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Kindle';
-  var d = { id: 'p' + ahora.toString(36), nombre: nombre, huella: kpHuella_(llave), modo: 'mosaico', creado: ahora, revocado: 0, por: adm.email };
+  var d = { id: 'p' + ahora.toString(36), nombre: nombre, huella: kpHuella_(llave), modo: 'mosaico', creado: ahora, revocado: 0, por: adm.email, perfil: pf.perfil };
   l = l.filter(function (x) { return !(x.revocado && ahora - x.revocado > 30 * 864e5); }); l.push(d); kpGuardar_(KP_PROP_, l);
   return { ok: true, llave: llave, pantalla: kpVista_(d, {}) };
 }
@@ -517,12 +522,13 @@ function kindlePantallaRitmoApi_(ses, b) {
   PropertiesService.getScriptProperties().setProperty(KP_PROP_RITMO_, id);
   return { ok: true, nombre: kpLimpio_(cal.getName(), 40) };
 }
-/* { modo, ancho, alto } → la imagen de ese modo, para verla en Ajustes antes de elegirla. */
+/* { modo, id } → la imagen de ese modo, para verla en Ajustes antes de elegirla; con id, como la ve ese Kindle (su perfil). */
 function kindlePantallaMuestraApi_(ses, b) {
   if (!llavesAdmin_(ses)) return { ok: false, error: 'Solo el administrador principal.' };
-  var modo = String((b && b.modo) || 'mosaico');
+  var modo = String((b && b.modo) || 'mosaico'), id = String((b && b.id) || '');
   if (KP_CON_IMAGEN_.indexOf(modo) < 0) return { ok: true, modo: modo, png: null };
-  var img = kpImagen_(modo, 758, 1024, {});
+  var d = id ? kpPantallas_().filter(function (x) { return x.id === id && !x.revocado; })[0] : null;
+  var img = kpImagen_(modo, 758, 1024, { perfil: kpfPerfil_(d || null) });
   return { ok: true, modo: modo, png: img.png, actualizado: img.actualizado };
 }
 
@@ -611,8 +617,8 @@ function kpHorizontal_(w, h, d) {
   kpHReloj_(lz, k, caja(0, 0), ['GC', d.gc, 'Guatemala'], t, claro, ficha);
   kpHReloj_(lz, k, caja(1, 0), ['MAD', d.mad, kpDifHoras_(d) + ' h'], t, claro, ficha);
   kpHClima_(lz, k, caja(2, 0), d.clima || { ciudad: 'Clima', error: true }, t, claro, ficha);
-  kpHSpacio_(lz, k, caja(0, 1), d.spacio, t, claro, ficha);
-  kpHSemana_(lz, k, ox + t + g, top + t + g, ox + 3 * t + 2 * g, top + 2 * t + g, d.hoy, claro, ficha);
+  if (d.ve_spacio) kpHSpacio_(lz, k, caja(0, 1), d.spacio, t, claro, ficha);   // sin Spacio (perfil de familia): Tu semana a lo ancho
+  kpHSemana_(lz, k, d.ve_spacio ? ox + t + g : ox, top + t + g, ox + 3 * t + 2 * g, top + 2 * t + g, d.hoy, claro, ficha);
   kpTexto_(lz, w / 2, Y(1264 - 40), kpPie_(d), 'medio', S(26), 102, 'mm');
   return lz;
 }

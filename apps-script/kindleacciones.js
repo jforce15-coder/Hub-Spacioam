@@ -2,8 +2,9 @@
    Las pantallas Casa y Música del tablero (kindlemenu.js) tienen botones. El complemento de KOReader manda un toque por
    el Worker (POST /accion, la llave de la pantalla solo en X-Kindle-Llave) y llega aquí por kpResponder_ (op «accion»)
    con la pantalla ya revisada. Reglas:
-   · Solo una pantalla que creó el administrador principal de HOY (kdlMusicaDeJuan_ con su campo «por»): si cambia el
-     principal o la llave es de otro, no hace nada.
+   · Quién puede: lo dice el perfil de la llave (kpfPerfil_ de kindleperfil.js, 2-dic-2026): Casa y Música, el
+     principal y la familia; Mis temas, solo el principal (un Kindle de familia no cambia su Lectura). Y siempre una
+     pantalla que creó el administrador principal de HOY (su campo «por»): si cambia el principal, no hace nada.
    · Casa (Ronda 6 · Casa C, por dispositivo): el Kindle no manda un id, un nombre de Google ni una frase: manda la zona
      tocada («d3e» = el dispositivo 3 de su boleto, encender; e/a prender y apagar, m/s − y +, r/z seguir y pausar la música,
      x parar toda la casa; «d3c4» = el color 4 de la paleta fija CASA_COLORES_, Ronda 7) y el BOLETO que el Hub le dio con esa imagen (8 hexadecimales, 10 min, de un solo uso, atado a
@@ -24,11 +25,13 @@
    · Los textos son cortos y dicen lo que pasó: «Listo: …», «No se pudo: …», «Un momento: …».
    · Lectura · Mis temas (Ronda 10): «Listo» manda { accion: lectura_temas, z: la máscara en hexadecimal } y aquí se
      guardan los temas marcados (lecturaFavoritosMascara_: solo temas del catálogo, de 1 a LECTURA_MAX_ACTIVOS_). Sin
-     boleto: no manda nada a la casa ni a nadie; la llave tiene que ser de una pantalla del principal (kxDeJuan_).
+     boleto: no manda nada a la casa ni a nadie; solo con el perfil principal (kpfPerfil_).
    Check: .github/kindle-pantalla.js (sección 9). Nombres con kx. */
 var KX_BOLETO_S_ = 600, KX_MUSICA_MIN_ = 20;
 var KX_CONTROLES_ = { anterior: 'previous', play: 'play', pausa: 'pause', siguiente: 'next' };
-var KX_NO_ES_DE_JUAN_ = 'No se pudo: Casa y Música son del administrador principal y esta llave de pantalla no es suya.';
+var KX_ACCIONES_ = ['casa', 'musica', 'lectura_temas'];
+var KX_LLAVE_VIEJA_ = 'No se pudo: esta llave no la creó el administrador principal de hoy. Crea otra en la app de Alma: Ajustes → Kindle.';
+var KX_NO_PERFIL_ = { lectura_temas: 'No se pudo: los temas de este Kindle todavía no se guardan aparte, y la Lectura del administrador principal no cambia.' };
 var KX_REFRESCAR_ = 'Actualizando Casa…';
 var KX_MUSICA_HECHO_ = { play: 'Listo: sonando.', pause: 'Listo: en pausa.', next: 'Listo: siguiente canción.', previous: 'Listo: canción anterior.' };
 
@@ -38,7 +41,6 @@ function kxCasaBoleto_(d, ids, firmas) {
   CacheService.getScriptCache().put('kx_cb_' + t, JSON.stringify({ h: d.huella, c: ids, e: Array.isArray(firmas) ? firmas : [] }), KX_BOLETO_S_);
   return t;
 }
-function kxDeJuan_(d) { return typeof kdlMusicaDeJuan_ === 'function' && typeof kdlPrincipal_ === 'function' && kdlMusicaDeJuan_(kdlPrincipal_(), d); }
 function kxMinuscula_(t) { t = String(t || '').trim(); return t.charAt(0).toLowerCase() + t.slice(1); }
 /* Lo que hizo un toque, en simple («prendido», «brillo 60 %», «22°», «volumen 40»…). */
 var KX_HECHO_ = { encender: 'prendido', apagar: 'apagado', reanudar: 'sonando', pausa: 'en pausa', parar: 'música parada en toda la casa' };
@@ -63,8 +65,10 @@ function kxCasaRespuesta_(r) {
    «actualizar»: preguntarle a Google el estado), t (boleto) } | { accion: musica, control } →
    { ok, texto, boleto, cambio } o { ok:false, error, refrescar, boleto }. */
 function kxAccion_(d, c) {
-  if (!kxDeJuan_(d)) return { ok: false, estado: 403, error: KX_NO_ES_DE_JUAN_ };
-  var accion = String(c.accion || '');
+  var accion = String(c.accion || ''), pf = kpfPerfil_(d);
+  if (KX_ACCIONES_.indexOf(accion) < 0) return { ok: false, estado: 400, error: 'Esa acción no existe.' };
+  if (!pf.permite(accion)) return { ok: false, estado: 403, error: KX_NO_PERFIL_[accion] || 'No se pudo: este Kindle no hace eso.' };
+  if (!pf.puede(accion)) return { ok: false, estado: 403, error: KX_LLAVE_VIEJA_ };
   if (accion === 'casa') {
     var z = String(c.z || '');
     if (z === 'revisar' || z === 'actualizar') {

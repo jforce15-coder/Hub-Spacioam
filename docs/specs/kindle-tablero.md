@@ -171,7 +171,7 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
     4 hasta 20; 90 px o más) con ✓ en un círculo negro y borde grueso si están marcadas. Tocar una pide la misma pantalla
     con esa tarjeta cambiada (nav `mt<hex>`: la máscara, bit i = tema i; nada se guarda ni se guarda para leer sin
     internet). Abajo «N de 10 marcados» y «Listo»: zona `mg<hex>` → POST /accion `{accion: lectura_temas, z: <hex>}` (sin
-    boleto: solo una pantalla del principal, `kxDeJuan_`; el Hub lo valida contra el catálogo y el tope) y vuelve al índice
+    boleto: solo con el perfil principal, `kpfPerfil_` de `kindleperfil.js`; el Hub lo valida contra el catálogo y el tope) y vuelve al índice
     con «Listo: N temas para la Lectura del sábado.». Sin cambios, «Listo» solo vuelve.
   - **Alma**: `lectura_ajustar` con tema «+ciencia, -crianza» marca o desmarca (sin un campo nuevo: el tope de las
     herramientas del chat no sube). Robot: `lectura_temas_favoritos` (sin temas, la lista; con temas, los cambia) y
@@ -583,3 +583,34 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
   (secciones 6 y 7) y la simulación (sección 17, con dobles de PowerD y NetworkMgr).
 - Falta: publicar Apps Script, subir el paquete y probarlo en el Kindle (lo marcado «PROBAR EN EL KINDLE»: el tamaño de
   la letra de «82 %», que la lista de redes aparezca con «Elegir una red» y que un KOReader viejo muestre el título del menú).
+
+## Perfil por llave (Juan, 2-dic-2026, #1170 T1)
+- Tinta: «quiero que el Dashboard sea exactamente igual y la única diferencia: quitar Spacio…» para un segundo Kindle (de
+  familia). Para ese perfil, la pestaña Spacio se llama «Mi tablero» (su contenido es T6; ahora, el título y «Se arma en
+  un momento») y nunca hay datos de Spacio, tampoco en el Inicio («Hoy en Spacio» no va). Casa, Música, Familia y
+  Ciudades son compartidas. Mis temas desde un Kindle de familia no cambia la Lectura del principal (aquí se niega; la
+  Lectura por perfil es T5).
+- Historias de usuario:
+  1. Como administrador principal, al crear la llave en Ajustes → Kindle elijo si el Kindle es mío o de familia (con un
+     nombre corto) y lo veo en la lista; «Ver cómo se ve» lo muestra como lo ve ese perfil.
+  2. Como dueña de un Kindle de familia, donde el principal ve Spacio veo «Mi tablero», y en el Inicio no está «Hoy en
+     Spacio»; todo lo demás es igual y Casa y Música me responden.
+  3. Como dueña de un Kindle de familia, «Listo» en Mis temas no cambia la Lectura del principal.
+  4. Como administrador principal, mi Kindle de siempre (llave sin perfil) sigue igual.
+- Decisiones (mías, con el porqué):
+  - El perfil va en la llave (`perfil: { tipo, nombre }` en KINDLE_PANTALLAS) y una sola función lo lee:
+    `kpfPerfil_(d)` (`apps-script/kindleperfil.js`) da el menú con sus etiquetas, `ve(x)`, `permite(x)` y `puede(x)`
+    (lo permite el perfil Y la llave la creó el principal de hoy, como antes). Sin perfil = principal (las llaves de
+    antes); un perfil guardado raro = familia, nunca principal. `kxDeJuan_` ya no existe y ningún otro archivo mira
+    `d.perfil` ni `d.por` (lo revisa la sección 11 de `.github/kindle-pantalla.js`).
+  - Desde el servidor, sin tocar el Kindle: la zona «spacio» del menú es la misma; cambian su etiqueta (`ktMenu_` dibuja
+    siempre el menú del perfil y se niega a dibujar sin él) y su pantalla (`kmMiTablero_dibujo_`). Los datos de Spacio
+    (`kmSpacio_`, `kpSpacioHoy_`) ni se leen si el perfil no los ve, y la caché de imágenes de la pantalla de bloqueo
+    separa por tipo de perfil.
+  - Sin «Hoy en Spacio», Casa baja hasta abajo en el Inicio y «Tu semana» va a lo ancho en el Mosaico horizontal.
+- Hecho (rama claude/kindle-perfiles): `kindleperfil.js` (nuevo), `kindlepantalla.js`, `kindletablero.js`,
+  `kindlemenu.js`, `kindlerevista.js`, `kindleacciones.js`, `alma/kindle.html`. Pruebas: `.github/kindle-pantalla.js`
+  (sección 11).
+- Falta: lo que dibuja el mismo Kindle (el menú de Libros y el aviso «Abriendo Spacio…» de `tablero_comun.lua`) todavía
+  dice «Spacio» en un Kindle de familia, hasta que el paquete reciba las etiquetas del Hub; el icono de «Mi tablero» es
+  el del edificio de Spacio.

@@ -14,7 +14,8 @@
      «kindleConsultar», «kindleAprobar», «kindlePantallas» y «kindleRevocar». Solo el administrador principal con su
      sesión (el Hub lo vuelve a comprobar).
      Pantalla de bloqueo (#1128 T6): crear la llave de la pantalla (se ve una vez), elegir el modo a distancia, verla y
-     revocarla, y el calendario «Nuestro ritmo» (apps-script/kindlepantalla.js, acciones «kindlePantalla…»). -->
+     revocarla, y el calendario «Nuestro ritmo» (apps-script/kindlepantalla.js, acciones «kindlePantalla…»). Al crearla
+     se elige el perfil del Kindle (#1170 T1): tuyo (principal) o de familia con un nombre corto (apps-script/kindleperfil.js). -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -100,6 +101,7 @@
   .pant .seg { flex-wrap: wrap; border-radius: 18px; }
   .pant .fila { display: flex; gap: 8px; flex-wrap: wrap; }
   .pant .fila button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .pant .chip { display: inline-block; margin-left: 8px; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #FBEDE8; color: var(--durazno-t); vertical-align: 2px; }
   .muestra { width: 100%; max-width: 280px; aspect-ratio: 758 / 1024; border-radius: 12px; background: var(--arena); display: block; }
 </style>
 </head>
@@ -135,6 +137,9 @@
   <div class="sec"><h2>Pantalla de bloqueo</h2><p>La imagen del Kindle dormido (necesita el jailbreak y la extensión «Pantalla Spacio»): Mosaico, Familia o Solo fecha. Con batería se renueva cada 30 min; cargando, cada minuto. Nunca lleva datos de huéspedes ni montos.</p></div>
   <form class="forma" id="kp-forma" autocomplete="off">
     <label>Nombre<input type="text" id="kp-nombre" maxlength="40" placeholder="Ej.: Kindle de la sala" enterkeyhint="done"></label>
+    <div class="seg" id="kp-perfil" role="group" aria-label="De quién es este Kindle"><button type="button" data-perfil="principal" aria-pressed="true">Tuyo</button><button type="button" data-perfil="familia" aria-pressed="false">De familia</button></div>
+    <label id="kp-perfil-nombre-l" hidden>Nombre corto de quien lo usa<input type="text" id="kp-perfil-nombre" maxlength="20" placeholder="Ej.: Mamá" enterkeyhint="done"></label>
+    <p class="ayuda" id="kp-perfil-ayuda">Tuyo: ve todo, también Spacio, y Mis temas cambia tu Lectura.</p>
     <button type="submit" class="principal" id="kp-crear">Crear llave</button>
     <div class="llave" id="kp-llave" hidden>
       <code id="kp-llave-texto"></code>
@@ -259,14 +264,27 @@
 
   /* ── Pantalla de bloqueo (apps-script/kindlepantalla.js) ── */
   function kpEstado(t, cl) { var e = $("kp-estado"); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
+  /* El perfil del Kindle (apps-script/kindleperfil.js): tuyo (principal) o de familia con un nombre corto. */
+  var kpPerfil = "principal", KP_AYUDA = {
+    principal: "Tuyo: ve todo, también Spacio, y Mis temas cambia tu Lectura.",
+    familia: "De familia: Casa, Música, Familia, Ciudades, Libros y Lectura. En lugar de Spacio ve «Mi tablero», nunca datos de Spacio, y su Mis temas no cambia tu Lectura." };
+  Array.prototype.forEach.call($("kp-perfil").querySelectorAll("button"), function (b) {
+    b.onclick = function () {
+      kpPerfil = b.getAttribute("data-perfil");
+      Array.prototype.forEach.call($("kp-perfil").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      $("kp-perfil-nombre-l").hidden = kpPerfil !== "familia"; $("kp-perfil-ayuda").textContent = KP_AYUDA[kpPerfil];
+      if (kpPerfil === "familia") $("kp-perfil-nombre").focus();
+    };
+  });
   $("kp-forma").onsubmit = function (ev) {
     ev.preventDefault();
+    if (kpPerfil === "familia" && !$("kp-perfil-nombre").value.trim()) { kpEstado("Escribe el nombre corto de quien lo usa.", "mal"); $("kp-perfil-nombre").focus(); return; }
     var b = $("kp-crear"); b.disabled = true; kpEstado("Creando…");
-    pedir("kindlePantallaCrear", { nombre: $("kp-nombre").value.trim() }).then(function (r) {
+    pedir("kindlePantallaCrear", { nombre: $("kp-nombre").value.trim(), perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;
       if (!r || !r.ok) { kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
       $("kp-llave-texto").textContent = r.llave; $("kp-llave").hidden = false;
-      kpEstado("Listo: «" + r.pantalla.nombre + "». Copia la llave ahora.", "bien"); $("kp-nombre").value = ""; kpCargar();
+      kpEstado("Listo: «" + r.pantalla.nombre + "». Copia la llave ahora.", "bien"); $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpCargar();
     });
   };
   /* pantalla.conf listo para copiar al Kindle: la llave no pasa por el chat ni hay que editar texto en el iPad.
@@ -300,7 +318,8 @@
   function kpPintar(r) {
     var C = $("kp-lista"); C.innerHTML = "";
     (r.pantallas || []).forEach(function (p) {
-      var f = el("div", "pant"), q = el("div", "q", p.nombre);
+      var f = el("div", "pant"), q = el("div", "q", p.nombre), pf = p.perfil || { tipo: "principal" };
+      q.appendChild(el("span", "chip", pf.tipo === "familia" ? "Familia" + (pf.nombre ? " · " + pf.nombre : "") : "Tuyo"));
       var det = [p.ultimo ? "última vez el " + dia(p.ultimo) + " a las " + hora(p.ultimo) : "todavía no se ha conectado", p.bateria != null ? "batería " + p.bateria + " %" + (p.cargando ? " (cargando)" : "") : ""].filter(Boolean).join(" · ");
       f.appendChild(q); f.appendChild(el("div", "d", det));
       var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Modo de «" + p.nombre + "»");
@@ -316,7 +335,7 @@
       ver.type = rev.type = "button";
       ver.onclick = function () {
         ver.disabled = true;
-        pedir("kindlePantallaMuestra", { modo: p.modo }).then(function (x) {
+        pedir("kindlePantallaMuestra", { modo: p.modo, id: p.id }).then(function (x) {
           ver.disabled = false;
           if (!x || !x.ok) { kpEstado((x && x.error) || "No se pudo.", "mal"); return; }
           if (!x.png) { kpEstado("«" + p.modo + "» no lleva imagen: el Kindle deja la suya.", ""); return; }

@@ -432,7 +432,7 @@ function krMisTemas_(L, v) {
 
 /* La pantalla Lectura (kmDibujar_ de kindlemenu.js la pide): índice, tema, archivo o búsqueda; sin Lectura, lo dice. */
 function kmLectura_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'lectura', 255), l = d.lectura || {}, v = l.ver;
+  var L = kmLienzo_(w, h, 'lectura', d.menu, 255), l = d.lectura || {}, v = l.ver;
   L.fotos = [];
   if (v && v.que === 'mistemas') { krMisTemas_(L, v); return L.lz; }   // Ronda 10: también sin Lectura guardada
   if (!l.doc || !v) {

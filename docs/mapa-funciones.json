@@ -381,8 +381,8 @@
     {
       "id": "kindle-pantalla-bloqueo", "funcion": "Pantalla de bloqueo del Kindle", "app": "Alma",
       "para_juan": "En Ajustes → Kindle → Pantalla de bloqueo creo la llave, la pego en el Kindle y elijo Mosaico, Familia, Solo fecha, Portada del libro o Apagado; el Kindle dormido muestra la imagen del Hub.",
-      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión y baja a «Pantalla de bloqueo».", "Toca «Crear llave»: sale una llave kdl_… una sola vez con «Copiar».", "Toca «Ver cómo se ve»: sale la imagen del modo elegido."],
-      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#kp-nombre", "#kp-crear"]},
+      "como_verificar": ["Abre hub.spacioam.com/alma/kindle.html con tu sesión y baja a «Pantalla de bloqueo».", "Elige «Tuyo» o «De familia» (con un nombre corto) y toca «Crear llave»: sale una llave kdl_… una sola vez con «Copiar».", "En la lista, ese Kindle lleva su perfil; «Ver cómo se ve» sale como lo ve ese perfil (el de familia, sin «Hoy en Spacio»)."],
+      "bot": {"pagina": "alma/kindle.html", "ancho": "telefono", "ver": ["#kp-nombre", "#kp-perfil", "#kp-crear"]},
       "revisiones": [".github/kindle-pantalla.js"]
     },
     {

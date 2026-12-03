@@ -191,7 +191,7 @@
   function enInicio() { var b = document.querySelector("#dc-root .bento"); return !!(b && b.offsetParent); }
   function pedir() {
     if (pedido || !ancha()) return; pedido = true;
-    var s = document.createElement("script"); s.src = "js/hub-bento.js?v=2026-11-28-reposo"; s.async = true;
+    var s = document.createElement("script"); s.src = "js/hub-bento.js?v=2026-12-03-atardecer"; s.async = true;
     s.onload = function () { if (window.HubBento && HubBento.vigilarReposo) HubBento.vigilarReposo({ enInicio: enInicio }); };
     s.onerror = function () { pedido = false; };
     document.head.appendChild(s);

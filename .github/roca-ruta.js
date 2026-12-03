@@ -6,7 +6,8 @@
    2. rocaPasoACasa: a casa por el lado más corto, de a un punto, en la app (casa = centro) y en la web (casa = abajo al centro).
    3. rocaCambioDeTema y rocaDespedida: lo que Alma dice, detectado y no detectado.
    4. rocaTrayecto: cada estilo empieza en A y termina en B, sin saltos; el Carril se pasa un poco y frena.
-   5. rocaViaje y rocaEstilo: con reducir movimiento no hay viaje (0 ms, sin cometa); energía 0 → Carril o Flotar.
+   5. rocaViaje y rocaEstilo: con reducir movimiento no hay viaje (0 ms, sin cometa); energía 0 → Carril o Flotar (los demás
+      estilos, el tema y el choque los revisa .github/roca-estilos.js).
    6. El viaje está conectado: los tokens viajes en roca.json, SANav.rocaEnergia desde nivel_weebo, la piedra lo sigue.
    node .github/roca-ruta.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -120,8 +121,8 @@ if (viaje && VJ) {
 if (estilo && VJ) {
   const n = { carril: 0, flotar: 0 }; for (let i = 0; i < 100; i++) n[estilo(0, i / 100, VJ.estilos)]++;
   ok(n.carril === 75 && n.flotar === 25, '5 · energía 0: Carril 75 % y Flotar 25 % (' + n.carril + ' / ' + n.flotar + ')');
-  ok([1, 2, 3].every((e) => estilo(e, .1, VJ.estilos) === 'flotar' && estilo(e, .9, VJ.estilos) === 'flotar'), '5 · energía 1 a 3: Flotar (T2 suma los demás estilos)');
-  ok(estilo(9, .5, VJ.estilos) === 'flotar' && estilo(-2, .1, VJ.estilos) === 'carril', '5 · una energía fuera de 0-3 se acota');
+  ok([1, 2, 3].every((e) => [0, .1, .5, .9, .99].every((a) => VJ.estilos[e].some((f) => f[0] === estilo(e, a, VJ.estilos)))), '5 · energía 1 a 3: sale de su fila de la tabla (los estilos de T2 los revisa .github/roca-estilos.js)');
+  ok(estilo(9, .5, VJ.estilos) === estilo(3, .5, VJ.estilos) && estilo(-2, .1, VJ.estilos) === 'carril', '5 · una energía fuera de 0-3 se acota');
 }
 
 /* 6 · conectado de verdad */

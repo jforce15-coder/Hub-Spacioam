@@ -83,6 +83,10 @@ jobs:
         # 3-dic-2026 (Hub #1209 T1): Juan aprobó el prototipo; la ruta, la casa y el flote salen de funciones puras de sa-nav.
         run: node .github/roca-ruta.js .
 
+      - name: Los movimientos de la roca - el tema y la energía eligen cómo viaja, cada movimiento llega sin saltos y el choque nunca con temas calmos ni serios
+        # 3-dic-2026 (Hub #1209 T2): Juan aprobó el prototipo con los 8 movimientos, el tema de la conversación y el choque con el borde.
+        run: node .github/roca-estilos.js .
+
       - name: Ajustes a pantalla completa con Wearables, sin perder ninguna opción y lo técnico en Avanzado
         # 17-nov-2026: Juan pidió ordenar Ajustes al estilo de iOS, a pantalla completa en iPhone y iPad, y una sección Wearables.
         run: node .github/ajustes-pantalla.js .

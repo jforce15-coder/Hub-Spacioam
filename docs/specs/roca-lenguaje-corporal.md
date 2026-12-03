@@ -1,6 +1,7 @@
 # La roca: rueda, ruta y lenguaje corporal
 
-> Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`); lo demás, diseño y prototipo
+> Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`), y **los 8 movimientos con el
+> tema y el choque con el borde (§4)** también (Hub #1209 T2); lo demás, diseño y prototipo
 > (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
 > Pruebas. Cada movimiento tiene un **nombre neutro y un ícono propio** que dibuja su camino (Juan, 3-dic-2026): aquí no
 > van nombres de personajes ni películas, ni clips, sonidos o dibujos de ellos. La inspiración se anota solo en la
@@ -44,18 +45,36 @@
   cada conversación empieza en 0.
 - Con «reducir movimiento» no flota y cambia de lugar sin animación ni cometa.
 
-## 4. Cómo viaja según el Modo Weebo
-| Nivel | Estilo | Cómo se ve |
-|---|---|---|
-| 0 · centro (temas serios) | **Flotar** | Se eleva, se inclina hacia donde va, planea despacio y se asienta |
-| 1 · chispa | **Carril** | Sigue la línea en tramos rectos, frena seco en cada punto y se «revisa»; el tramo se enciende |
-| 2 · suelta | **Oruga** | Se asoma hacia donde va, duda, rueda con tropezones y llega tímida |
-| 3 · Weebo | **Divertido** | Alterna un salto con aplaste, rodar y planeo |
+## 4. Cómo viaja: el tema y el Modo Weebo (construido, Hub #1209 T1 y T2)
+**El tema manda antes que la energía.** El **tema de la conversación** se lee en el teléfono, con palabras claras de lo que
+dicen Alma y la persona, sin IA ni costo (`rocaTema`): **salud**, **familia**, **bienestar**, **crecimiento** (personal),
+**serio** (dinero, pagos, contratos, problemas, quejas, urgencias…) o **general** si nada coincide. Lo fija el último texto
+que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversación empieza en general.
 
-Construido hoy (T1): **Flotar** y **Carril** con su **cometa** (una cola corta de luz detrás, de 70 px y ~260 ms como
-mucho; nunca una línea). Mientras llegan los demás (T2), la tabla `viajes.estilos` de `ds/tokens/roca.json` pone
-energía 0 → Carril 75 % · Flotar 25 %, y energía 1 a 3 → Flotar. Cada estilo nuevo suma su trayectoria en la tabla `TR`
-de `rocaTrayecto`.
+| Cuándo | Movimiento | Cómo se ve |
+|---|---|---|
+| Hablando con Claudio | **Correteo** | Muchos pasitos rápidos y bajos; al llegar, toc-toc (dos brinquitos) |
+| Salud | **Globo** | Lento y blandito: se bambolea de un lado al otro y se infla un poco |
+| Familia, bienestar, crecimiento | **Sereno** | Muy lento, como hoja sobre agua quieta: se mece cada vez menos, respira y deja una **onda** |
+| Serio | **Carril** (85 %) o **Flotar** | Casi siempre por el Carril, con su cometa |
+| General · energía 0 | **Carril** 75 % · **Flotar** 25 % | Flotar: se eleva, se inclina hacia donde va, planea y se asienta. Carril: tramos rectos, frena seco y se «revisa» |
+| General · energía 1 | **Carril** 40 % · **Zancada** 30 % · **Globo** 30 % | Zancada: mira hacia donde va y avanza en 2 a 4 pasos largos y bajos, con pausas |
+| General · energía 2 | **Carril** 15 % · **Oruga** · **Zancada** | Oruga: se asoma, duda, rueda con tropezones y llega tímida |
+| General · energía 3 | **Revoloteo** | Sube hacia adentro de la pantalla, aletea con un temblor rápido, da un rizo chico y llega flotando |
+
+- El **Carril** deja su **cometa** (una cola corta de luz detrás, de 70 px y ~260 ms como mucho; nunca una línea). La
+  **onda** del Sereno son dos anillos muy suaves que se abren y se apagan en el mismo lienzo del cometa.
+- **Choque con el borde**: al llegar, solo con tema general, a veces (energía 1: 15 %, 2: 35 %, 3: 60 %; nunca con energía
+  0) va hacia la pared más cercana, se aplasta contra ella, se despega y vuelve a su lugar. Siempre entera dentro de la
+  pantalla. Nunca con tema serio, de salud, familia, bienestar o crecimiento, con «reducir movimiento», en el chat, mientras
+  la arrastras ni con el menú abierto.
+- En la llamada **no suena nada** (ni acorde ni toc-toc): solo el movimiento. Con «reducir movimiento», ningún estilo anima.
+- Todos los números (duraciones, alturas, pasos, la tabla por tema y por energía, la probabilidad del choque, la onda)
+  están en `ds/tokens/roca.json` → `viajes` (`estilos`, `temas`, `claudio`, `choque` y uno por movimiento).
+- En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-estilos.js`): `rocaTema`, `rocaEstiloPara`,
+  `rocaChoca`, la tabla `TR` de `rocaTrayecto` (los 8 movimientos) y `rocaChoque`. Lo de afuera: `viajeTemaDe` (lee el
+  tema), `viajeConClaudio` (la página marca `data-voz-agente="claudio"` desde `js/alma-voz.js`), `viajeChoque` y `viajeOnda`.
+- Queda para después: los invitados del mes (§4 bis), la rueda (§1) y los gestos (§5).
 
 ### 4 bis. Los invitados del mes (de temporada)
 - Cada mes trae **hasta 4 invitados**: los de la temporada más el robot del mes, que rota. En diciembre: **Noel** (tres

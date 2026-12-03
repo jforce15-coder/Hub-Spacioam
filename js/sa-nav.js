@@ -3962,6 +3962,10 @@
     portalBarrer(true);   // nunca dos piedras: si quedó un portal anterior (animación que el teléfono pausó), se quita
     var pv = d.createElement("div"); pv.className = "san-scope san-portal"; pv.setAttribute("aria-hidden", "true"); pv._t = Date.now(); pv._dir = dir;
     pv.innerHTML = piedraHTML("san-rock san-pp", "", '<div class="san-pw"></div>') + '<div class="san-pcap"></div>';
+    /* De llegada solo se mira: la pantalla de abajo ya está lista, así que los toques pasan (#1216: si el teléfono
+       tardaba en terminar la animación, la piedra tapaba Ajustes, Compañero y Archivos del inicio). La de salida sí los
+       detiene, porque la página se está yendo. */
+    if (dir === "in") pv.style.pointerEvents = "none";
     d.body.appendChild(pv);
     var rk = pv.firstChild, li = rk.querySelector(".san-st-lit"), lf = tengo0() ? Math.min(.6, litFace() * .5) : .06, sp = rk.querySelector(".san-st-spark"), pw = rk.querySelector(".san-pw"), gl = rk.querySelector(".san-st-glow"), cap = pv.lastChild; cap.textContent = o.texto || "";
     if (bl) pw.style.background = fondo;

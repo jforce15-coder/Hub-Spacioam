@@ -2234,6 +2234,7 @@ function limpiarSalida_(t) {
   let s = crudo.replace(/\[\[[\s\S]*?\]\]/g, '');
   if (tenia) s = s.replace(TOKEN_SILENCIO_, '');
   s = s.replace(/\n{3,}/g, '\n\n').trim();
+  try { s = sinVoseo_(s); } catch (e) {}   // de tú, nunca voseo (sinvoseo.js)
   const vacio = s.replace(/[\s.,;:·—\-–()\[\]"'«»]/g, '').length < 12;
   return { texto: tenia && vacio ? '' : s, silencio: tenia && vacio };
 }

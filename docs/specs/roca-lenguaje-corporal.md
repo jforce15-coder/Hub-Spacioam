@@ -2,7 +2,8 @@
 
 > Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`), **los 8 movimientos con el
 > tema y el choque con el borde (§4)** también (Hub #1209 T2) y **los gestos con su reacción (§5-§6)** también (Hub #1209
-> T3); lo demás (la rueda §1 y los invitados §4 bis), diseño y prototipo
+> T3) y **los avisos del halo (§6 bis)**, el mecanismo, también (Hub #1209 T4; falta conectar qué dato enciende cada aviso,
+> por decidir); lo demás (la rueda §1 y los invitados §4 bis), diseño y prototipo
 > (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
 > Pruebas. Cada movimiento tiene un **nombre neutro y un ícono propio** que dibuja su camino (Juan, 3-dic-2026): aquí no
 > van nombres de personajes ni películas, ni clips, sonidos o dibujos de ellos. La inspiración se anota solo en la
@@ -130,6 +131,38 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
   `rocaReacToca` (dónde va sin tapar la roca ni los subtítulos). Lo de afuera: `gestoOye` (desde `h.message`), `gestoPon`,
   `gestoPaso` (cuadro a cuadro con el viaje), `gestoTf` y `gestoLuz` (en `stoneRender`), `gestoReac` (`.san-reac`) y
   `gestoGif`. Para probarlo a mano: `SANav.rocaGesto("alegra")`.
+
+## 6 bis. Los avisos del halo — el mecanismo construido (Hub #1209 T4)
+La roca avisa **desde su halo** que hay algo para ti, con la misma roca en todas las páginas. **Sin sonido ni vibración.**
+
+| Aviso | Cómo se ve | Color (clave de halo de los tokens) |
+|---|---|---|
+| **Suave** | Un respiro de luz lento y tenue (una vez cada ~5 s) | El halo de siempre (`estados.alma`) |
+| **Importante** | Un pulso más marcado (una vez cada ~2,4 s) y el anillo teñido | Azul (`esferas.comunidad`) |
+| **Urgente** | El pulso más rápido y el más visible (~1 por segundo), sin parpadeo: nunca más de 3 por segundo ni destellos | Coral (`esferas.proposito`) |
+| **De Claudio** | El halo con el degradado de Claudio y el anillo ámbar | Ámbar (`estados.claudio`) |
+
+- **Uno solo a la vez**, por prioridad: urgente > importante > de Claudio > suave. Al cambiar, el viejo se va y el nuevo
+  entra con un fundido corto (sin saltos).
+- **Dónde**: en la roca fuera de la conversación (el botón del Hub y la roca quieta del inicio de la app, a toda luz) y en
+  la conversación (la piedra del centro, el chat y el botón minimizado con la voz) **más tenue** (45 %). Se **suma** al
+  halo, a la voz y a los gestos: una capa del color del aviso alrededor, el anillo teñido y un poco más de luz adentro;
+  nunca los tapa.
+- **Con «reducir movimiento»**: sin pulsos; el aviso es un cambio fijo de luz y color del halo.
+- **Tocar la roca** con un aviso hace lo mismo de siempre.
+- **Accesible**: el lector de pantalla dice el aviso («Alma tiene algo urgente», «Claudio tiene algo para ti»).
+- **Qué enciende cada aviso: por decidir (Juan).** Aquí solo está la puerta. La jornada de Alma (#1036) ya decidió qué es
+  urgente y que los avisos salen solo al final y tras interacción; eso no cambia: esa lógica (u otra) llama a la puerta.
+- La puerta: `SANav.rocaAviso(nivel, on, motivo)` («suave», «importante», «urgente» o «claudio»; `on` false lo quita;
+  `motivo` dice de quién es, así varias fuentes conviven y cada una quita solo el suyo) o, sin depender de que sa-nav ya
+  haya cargado, `window.dispatchEvent(new CustomEvent("sa-roca-aviso", { detail: { nivel, on, motivo } }))`.
+  `SANav.rocaAvisos()` dice cuáles están encendidos.
+- Los números (periodo, amplitud, opacidad, luz, tinte, el valor fijo con reducir movimiento, el color, el texto, lo tenue
+  en la conversación y el fundido) están en `ds/tokens/roca.json` → `avisos`.
+- En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-avisos.js`): `rocaAvisoGana` (cuál se ve) y
+  `rocaAvisoCurva` (su luz, halo y tinte en el tiempo). Lo de afuera: `avisoPon`, `avisoPaso`, `avisoBucle` (el botón),
+  `avisoPinta` (en `stoneRender` para la piedra), `avisoAria`. La roca nativa de la app (`RocaAlma.swift`) todavía no los
+  muestra.
 
 ## 7. Dónde se construye
 La roca es una sola (`js/sa-nav.js`, la misma en las páginas y, por `RocaNavegador.swift`, en la app). Las llamadas

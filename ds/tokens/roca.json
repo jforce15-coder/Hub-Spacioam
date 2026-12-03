@@ -90,6 +90,17 @@
     "nopudo": { "ms": 1200, "sacude": 5, "inclina": 4, "baja": 3, "encoge": 0.05, "luz": 0.25, "color": "proposito", "palabra": "Uy…" },
     "listo": { "ms": 700, "baja": 4, "sube": 2, "aplasta": 0.04, "luz": 0.55, "color": "finanzas", "palabra": "Listo" }
   },
+  "avisos": {
+    "_": "Los avisos del halo (Hub #1209 T4, docs/specs/roca-lenguaje-corporal.md §6 bis): la roca avisa desde su halo que hay algo, sin sonido ni vibración. Se muestra uno solo, el primero de orden que esté encendido (rocaAvisoGana). Cada uno es un respiro del halo (rocaAvisoCurva): halo = opacidad + amplitud × (1 − cos(2πt / periodo_s)) / 2 (una capa del color de su halo sobre el de siempre), luz = luz × (0,5 + 0,5 × la misma onda) (la luz de adentro) y tinte (cuánto toma el anillo su color, fijo). periodo_s nunca baja de 1/3 s (≤ 3 Hz) y la amplitud nunca pasa de 0,6: sin destellos. Con reducir movimiento la onda se queda fija en reducir (sin pulso). color: una clave de halo (estados.alma, estados.claudio, esferas.<esfera>). conversacion: cuánto se ve en la conversación (más tenue, sin tapar la voz ni los gestos). fundido_ms: entra y se va suave; cuadro_ms: cada cuánto se repinta el botón. texto: lo que lee el lector de pantalla.",
+    "orden": ["urgente", "importante", "claudio", "suave"],
+    "conversacion": 0.45,
+    "fundido_ms": 600,
+    "cuadro_ms": 33,
+    "suave": { "periodo_s": 5.2, "amplitud": 0.22, "opacidad": 0.12, "luz": 0.06, "tinte": 0.3, "reducir": 0.5, "color": "estados.alma", "texto": "Alma tiene algo para ti" },
+    "importante": { "periodo_s": 2.4, "amplitud": 0.42, "opacidad": 0.22, "luz": 0.14, "tinte": 0.75, "reducir": 0.6, "color": "esferas.comunidad", "texto": "Alma tiene algo importante" },
+    "urgente": { "periodo_s": 0.9, "amplitud": 0.5, "opacidad": 0.4, "luz": 0.22, "tinte": 1, "reducir": 0.8, "color": "esferas.proposito", "texto": "Alma tiene algo urgente" },
+    "claudio": { "periodo_s": 3.6, "amplitud": 0.3, "opacidad": 0.3, "luz": 0.1, "tinte": 1, "reducir": 0.6, "color": "estados.claudio", "texto": "Claudio tiene algo para ti" }
+  },
   "estados": {
     "reposo": "respira hacia adentro (quieta), halo .5 que respira, logo",
     "opciones": "estados 1-4 del botón: la casa o la ✕ en una capa encima; la piedra igual",
@@ -105,6 +116,7 @@
     "suelta": "SANav.roca: tamaños con nombre, halo que respira, logo",
     "portal": "140 px, halo .9, luz .55, logo",
     "reducir": "quieta, sin gelatina, halo fijo .5; los viajes cambian de lugar sin animación ni cometa",
+    "aviso": "el halo respira con el color de su aviso (avisos): suave, importante, urgente o de Claudio; uno a la vez; en la conversación más tenue; con reducir movimiento, fijo",
     "viaja": "en la conversación flota según la energía (viajes.energia) y viaja por la línea en cada cambio de tema; al despedirse vuelve a casa (centro en la app de Alma, abajo al centro en las demás páginas)"
   },
   "logo": {

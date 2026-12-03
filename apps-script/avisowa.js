@@ -7,7 +7,7 @@
    fallos, urgencias) y lo que terminó en segundo plano (aviso con `resultado`); lo de nivel 3 suelto, no.
    Una sola vez por notificación (marca `wa` en la cola, con el candado), varias juntas en un solo mensaje. Si la app la
    recoge después, igual la muestra. Corre en cada pasada de procesarCola (solo lee una propiedad; sin IA).
-   AVISO_WA = 0 en las Propiedades del script lo apaga.
+   AVISO_WA = 0 en las Propiedades del script lo apaga. Con una llamada de Alma abierta no sale: espera a que cuelgue.
    Juan, 17-nov-2026 (pedido pc1794935556577): «desactivar el envío de mensajes de unir por WhatsApp». Los avisos de unir
    (listo para unir, unido, no se pudo unir, falló la publicación, unido y entregado) ya no salen por WhatsApp: se quedan
    en la app de iPhone y en Pendientes. */
@@ -23,6 +23,9 @@ function avisoWaRespaldo_() {
   var leer = function () { var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {} return t; };
   var viejos = (leer()[jefe.email] || []).filter(function (a) { return a && !a.wa && a.ts <= corte && ahora - a.ts < 6 * 3600000; });
   if (!viejos.length) return;   // lo normal: nada que mandar, sin tocar hojas
+  /* En una llamada con Alma, nada por WhatsApp (Juan, 3-dic-2026): el sonido del mensaje caía encima de la llamada. Se queda
+     en la cola sin marca y se mira en la siguiente vuelta; al colgar la app lo toma y lo dice ella (pushAppEnLlamada_, pushapp.js). */
+  if (typeof pushAppEnLlamada_ === 'function' && pushAppEnLlamada_(jefe)) return;
   var rets = [], pends = [];
   try { rets = retLeer_(jefe); } catch (e) {}
   try { pends = pendFilas_(); } catch (e) {}

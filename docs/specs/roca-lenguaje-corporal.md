@@ -2,8 +2,8 @@
 
 > Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`), **los 8 movimientos con el
 > tema y el choque con el borde (§4)** también (Hub #1209 T2) y **los gestos con su reacción (§5-§6)** también (Hub #1209
-> T3) y **los avisos del halo (§6 bis)**, el mecanismo, también (Hub #1209 T4; falta conectar qué dato enciende cada aviso,
-> por decidir), **los invitados del mes con «Probar la roca» (§4 bis)** también (Hub #1209 T5) y **la rueda (§1)** también
+> T3) y **los avisos del halo (§6 bis)** también (Hub #1209 T4; Pendientes y Notificaciones ya los encienden en la web,
+> 3-dic-2026), **los invitados del mes con «Probar la roca» (§4 bis)** también (Hub #1209 T5) y **la rueda (§1)** también
 > (Hub #1209 T6; dónde va la rueda durante la llamada: por decidir). Diseño y prototipo (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
 > Pruebas. Cada movimiento tiene un **nombre neutro y un ícono propio** que dibuja su camino (Juan, 3-dic-2026): aquí no
 > van nombres de personajes ni películas, ni clips, sonidos o dibujos de ellos. La inspiración se anota solo en la
@@ -199,16 +199,30 @@ La roca avisa **desde su halo** que hay algo para ti, con la misma roca en todas
 - **Con «reducir movimiento»**: sin pulsos; el aviso es un cambio fijo de luz y color del halo.
 - **Tocar la roca** con un aviso hace lo mismo de siempre.
 - **Accesible**: el lector de pantalla dice el aviso («Alma tiene algo urgente», «Claudio tiene algo para ti»).
-- **Qué enciende cada aviso: por decidir (Juan).** Aquí solo está la puerta. La jornada de Alma (#1036) ya decidió qué es
-  urgente y que los avisos salen solo al final y tras interacción; eso no cambia: esa lógica (u otra) llama a la puerta.
+- **Qué los enciende: Pendientes y Notificaciones** (Juan, 3-dic-2026: «las notificaciones también deben animar el botón
+  roca»). Cada vez que la página trae Pendientes o Notificaciones, `rocaAvisoDeDatos` mira **solo lo nuevo** desde que
+  miraste y elige uno:
+  | Lo nuevo | Aviso |
+  |---|---|
+  | Algo de nivel 1 (un huésped que espera, algo escalado, una promesa vencida: el mismo nivel de la notificación hablada, `avisoNivel_`) | **Urgente** |
+  | Lo de Claude o Claudio (una pregunta de Claudio, un cambio, una sesión de Claude Code que te espera) | **De Claudio** |
+  | Lo demás de Pendientes (espera tu sí) o un aviso que pide algo de ti (nivel 2) | **Importante** |
+  | Cualquier otra notificación nueva | **Suave** |
+
+  Lo que Alma está vigilando no enciende nada (no espera tu sí). **Se apaga al abrir** Notificaciones (lo que llegó antes
+  de abrirla, la misma hora que el número de la campana, `sa_noti_visto`) o Pendientes (las tarjetas que viste,
+  `sa_pend_visto`); solo vuelve a encenderse con algo nuevo. El Hub manda el `nivel` (1, 2 o 3) en cada tarjeta y aviso
+  (`apps-script/pendientes.js`). Usa el motivo «datos»: no apaga los avisos de otras fuentes. La jornada de Alma (#1036)
+  sigue igual: lo que dice por voz y cuándo no cambia.
 - La puerta: `SANav.rocaAviso(nivel, on, motivo)` («suave», «importante», «urgente» o «claudio»; `on` false lo quita;
   `motivo` dice de quién es, así varias fuentes conviven y cada una quita solo el suyo) o, sin depender de que sa-nav ya
   haya cargado, `window.dispatchEvent(new CustomEvent("sa-roca-aviso", { detail: { nivel, on, motivo } }))`.
   `SANav.rocaAvisos()` dice cuáles están encendidos.
 - Los números (periodo, amplitud, opacidad, luz, tinte, el valor fijo con reducir movimiento, el color, el texto, lo tenue
   en la conversación y el fundido) están en `ds/tokens/roca.json` → `avisos`.
-- En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-avisos.js`): `rocaAvisoGana` (cuál se ve) y
-  `rocaAvisoCurva` (su luz, halo y tinte en el tiempo). Lo de afuera: `avisoPon`, `avisoPaso`, `avisoBucle` (el botón),
+- En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-avisos.js`): `rocaAvisoGana` (cuál se ve),
+  `rocaAvisoCurva` (su luz, halo y tinte en el tiempo) y `rocaAvisoDeDatos` (qué enciende lo nuevo de Pendientes y
+  Notificaciones; lo cablea `avisoDatos`). Lo de afuera: `avisoPon`, `avisoPaso`, `avisoBucle` (el botón),
   `avisoPinta` (en `stoneRender` para la piedra), `avisoAria`. La roca nativa de la app (`RocaAlma.swift`) todavía no los
   muestra.
 

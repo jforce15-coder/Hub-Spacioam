@@ -12,7 +12,8 @@
       ElevenLabs) y calleVoz no le pide audio;
    7. Claudio manda el guion al responder y vuelve como prueba (o como la de volver a probar si había fallado);
    8. banco de prueba (#1213): una prueba nueva se hace ahí mismo: sin «banco» o con un paso «en una llamada» o «caminando»,
-      proyecto_upsert se niega y dice qué hacer; con banco, «Probar» lo entrega a la pantalla; las viejas sin banco siguen.
+      proyecto_upsert se niega y dice qué hacer; con banco, «Probar» lo entrega a la pantalla; las viejas sin banco siguen;
+      con banco y otro estado que «por probar» (no saldría en Pruebas) también se niega.
    node .github/pruebas-guiadas.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -76,6 +77,8 @@ r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', 
 ok(!r.ok && /paso 1 pide salir de la pantalla/.test(r.error) && /simúlalo en el banco/.test(r.error) && /conversaciones de ejemplo/.test(r.error), '8 · un paso «en una llamada» o «caminando» se niega: se simula en el banco con conversaciones de ejemplo');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: Object.assign({}, GUION_B, { banco: '../x"><script>' }) });
 ok(!r.ok && /guion\.banco/.test(r.error), '8 · un banco que no es un id limpio no cuenta');
+r = U({ nombre: 'Efectos', esfera: 'Propósito', area: 'Spacio AM', estado: 'espera a Juan', que_falta: 'Juan elige A, B o C', guion: GUION_B });
+ok(!r.ok && /por probar/.test(r.error) && /Pruebas/.test(r.error), '8 · una prueba con banco guardada como «espera a Juan» se niega: no saldría en Pruebas');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION_B });
 ok(r.ok && r.proyecto.estado === 'por probar' && r.proyecto.quien_espera === 'Juan' && /Probarlo \(2 pasos\)/.test(r.proyecto.que_falta), '1 · «por probar» con su guion: espera a Juan y dice cuántos pasos');
 const ALICE = r.id;

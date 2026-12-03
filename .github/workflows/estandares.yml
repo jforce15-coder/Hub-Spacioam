@@ -79,6 +79,10 @@ jobs:
         # 26-nov-2026: Juan tocaba el centro seguido por error (en el estado 1 o el 2) y terminaba en el inicio del Hub.
         run: node .github/roca-toque.js .
 
+      - name: La ruta de la roca - viaja por la línea en cada cambio de tema, vuelve a casa paso a paso y respeta reducir movimiento
+        # 3-dic-2026 (Hub #1209 T1): Juan aprobó el prototipo; la ruta, la casa y el flote salen de funciones puras de sa-nav.
+        run: node .github/roca-ruta.js .
+
       - name: Ajustes a pantalla completa con Wearables, sin perder ninguna opción y lo técnico en Avanzado
         # 17-nov-2026: Juan pidió ordenar Ajustes al estilo de iOS, a pantalla completa en iPhone y iPad, y una sección Wearables.
         run: node .github/ajustes-pantalla.js .

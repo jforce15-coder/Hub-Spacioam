@@ -1,0 +1,142 @@
+/* La ruta de la roca (Hub #1209 T1, docs/specs/roca-lenguaje-corporal.md §2-§4): en la conversación la roca viaja por la
+   línea (las 8 posiciones del borde, en el sentido del reloj) en cada cambio de tema, flota según la energía y, al
+   despedirse, vuelve a casa paso a paso. Revisa, sin navegador, las funciones puras de js/sa-nav.js:
+   1. rocaSiguiente: el siguiente desde cada lugar; del centro a ml o mr; salto de 2 solo en la fila de arriba (tl) y la de
+      abajo (br); hacia arriba, de a 1.
+   2. rocaPasoACasa: a casa por el lado más corto, de a un punto, en la app (casa = centro) y en la web (casa = abajo al centro).
+   3. rocaCambioDeTema y rocaDespedida: lo que Alma dice, detectado y no detectado.
+   4. rocaTrayecto: cada estilo empieza en A y termina en B, sin saltos; el Carril se pasa un poco y frena.
+   5. rocaViaje y rocaEstilo: con reducir movimiento no hay viaje (0 ms, sin cometa); energía 0 → Carril o Flotar.
+   6. El viaje está conectado: los tokens viajes en roca.json, SANav.rocaEnergia desde nivel_weebo, la piedra lo sigue.
+   node .github/roca-ruta.js [raíz] */
+const fs = require('fs'), path = require('path');
+const R = process.argv[2] || path.join(__dirname, '..');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error file=js/sa-nav.js::' + m); fallo = 1; } };
+const NAV = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8');
+function fn(nombre) {
+  const i = NAV.indexOf('function ' + nombre + '(');
+  if (i < 0 || NAV.indexOf('function ' + nombre + '(', i + 1) >= 0) return null;   // una sola
+  let j = NAV.indexOf('{', i), n = 0, k = j;
+  for (; k < NAV.length; k++) { if (NAV[k] === '{') n++; else if (NAV[k] === '}' && --n === 0) break; }
+  return new Function(NAV.slice(i, k + 1) + '; return ' + nombre + ';')();
+}
+const T = JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8')), VJ = T.viajes;
+const LINEA = ['tl', 'tc', 'tr', 'mr', 'br', 'bc', 'bl', 'ml'];
+const FILA = { tl: 0, tc: 0, tr: 0, ml: 1, cc: 1, mr: 1, bl: 2, bc: 2, br: 2 };   // 0 arriba · 1 medio · 2 abajo
+
+/* 1 · el siguiente */
+const sig = fn('rocaSiguiente');
+ok(typeof sig === 'function', '1 · sa-nav.js tiene una sola rocaSiguiente');
+if (sig) {
+  const QUIERE = { tl: ['tc', 'tr'], tc: ['tr'], tr: ['mr'], mr: ['br'], br: ['bc', 'bl'], bc: ['bl'], bl: ['ml'], ml: ['tl'], cc: ['ml', 'mr'] };
+  Object.keys(QUIERE).forEach((p) => {
+    const vistos = new Set([0, .1, .3, .49, .5, .7, .99].map((a) => sig(p, a)));
+    ok([...vistos].every((x) => QUIERE[p].includes(x)) && QUIERE[p].every((x) => vistos.has(x)), `1 · desde ${p} va a ${QUIERE[p].join(' o ')} (${[...vistos].join(', ')})`);
+  });
+  let mal = [];
+  Object.keys(QUIERE).forEach((p) => [0, .25, .5, .75, .99].forEach((a) => {
+    const b = sig(p, a), ip = LINEA.indexOf(p), ib = LINEA.indexOf(b);
+    if (ip >= 0 && (ib - ip + 8) % 8 === 2 && !(p === 'tl' || p === 'br')) mal.push(p + '→' + b);   // salto de 2 fuera de arriba/abajo
+    if (FILA[b] < FILA[p] && (ip < 0 || (ib - ip + 8) % 8 !== 1)) mal.push(p + '↑' + b);            // hacia arriba, de a 1
+  }));
+  ok(!mal.length, '1 · salta 2 solo arriba (tl) y abajo (br); hacia arriba, de a 1' + (mal.length ? ': ' + mal.join(' ') : ''));
+  ok(sig('tl', .2) === 'tr' && sig('tl', .8) === 'tc' && sig('br', .2) === 'bl' && sig('br', .8) === 'bc', '1 · el salto de 2 sale la mitad de las veces (azar < .5)');
+  /* ocho cambios de tema seguidos desde el centro recorren la línea en el sentido del reloj, sin salirse */
+  let p = 'cc', paso = 0, fuera = 0; const visto = [];
+  for (let i = 0; i < 16; i++) { const b = sig(p, (i * .37) % 1); if (!LINEA.includes(b)) fuera++; visto.push(b); p = b; paso++; }
+  ok(!fuera && paso === 16, '1 · desde el centro entra a la línea y no sale de ella (' + visto.slice(0, 8).join(' ') + ' …)');
+}
+
+/* 2 · a casa por el lado más corto */
+const casa = fn('rocaPasoACasa');
+ok(typeof casa === 'function', '2 · sa-nav.js tiene una sola rocaPasoACasa');
+if (casa) {
+  const camino = (p, c) => { const r = [p]; for (let i = 0; i < 12 && p !== c; i++) { p = casa(p, c); if (!p) break; r.push(p); } return r; };
+  ok(casa('cc', 'cc') === null && casa('bc', 'bc') === null, '2 · en casa no se mueve (null)');
+  /* app: casa = centro */
+  [['tc', 'tc cc'], ['ml', 'ml cc'], ['tl', 'tl ml cc'], ['tr', 'tr mr cc'], ['br', 'br bc cc'], ['bl', 'bl bc cc']].forEach(([p, q]) =>
+    ok(camino(p, 'cc').join(' ') === q, `2 · app: de ${p} a casa (centro) = ${q} (${camino(p, 'cc').join(' ')})`));
+  /* web: casa = abajo al centro */
+  [['cc', 'cc bc'], ['bl', 'bl bc'], ['br', 'br bc'], ['ml', 'ml bl bc'], ['mr', 'mr br bc'], ['tl', 'tl ml bl bc'], ['tr', 'tr mr br bc']].forEach(([p, q]) =>
+    ok(camino(p, 'bc').join(' ') === q, `2 · web: de ${p} a casa (abajo al centro) = ${q} (${camino(p, 'bc').join(' ')})`));
+  let largo = 0;
+  LINEA.forEach((p) => { const c = camino(p, 'bc'), ip = LINEA.indexOf(p), ih = LINEA.indexOf('bc'), corto = Math.min((ih - ip + 8) % 8, (ip - ih + 8) % 8); if (c.length - 1 !== corto) largo++; });
+  ok(!largo, '2 · web: desde cualquier punto de la línea llega por el lado más corto, de a un punto');
+  let esquina = 0;
+  ['tl', 'tr', 'bl', 'br'].forEach((p) => ['cc', 'bc', 'tc'].forEach((c) => { const s = casa(p, c); if (s && !/^(tc|mr|bc|ml)$/.test(s)) esquina++; }));
+  ok(!esquina, '2 · una esquina pasa primero por el medio de al lado');
+}
+
+/* 3 · cambio de tema y despedida en lo que dice Alma */
+const tema = fn('rocaCambioDeTema'), adios = fn('rocaDespedida');
+ok(typeof tema === 'function' && typeof adios === 'function', '3 · sa-nav.js tiene una sola rocaCambioDeTema y una sola rocaDespedida');
+if (tema) {
+  ['Listo. Cambiando de tema, ¿cómo te fue con la reserva?', 'Por cierto, mañana llega un huésped a las 3.', 'Ya quedó. Otra cosa: el lunes viene la limpieza.',
+    'Perfecto. Y sobre la factura de la luz, ya la pagué.', 'OTRA COSA, mañana hay junta.', 'Bueno, en otro tema: la reunión se movió.']
+    .forEach((t) => ok(tema(t) === true, '3 · detecta el cambio de tema: «' + t + '»'));
+  ['¿Necesitas otra cosa?', 'Me gusta la playa y sobre todo el mar.', 'Lo dejé en la mesa.', 'Te lo cierto mañana.', '', null]
+    .forEach((t) => ok(tema(t) === false, '3 · no es cambio de tema: «' + t + '»'));
+}
+if (adios) {
+  ['Listo, Juan. ¡Hasta luego!', 'Que descanses.', 'Adiós, cuídate mucho.', 'Nos vemos mañana.', 'Que tengas buen día.']
+    .forEach((t) => ok(adios(t) === true, '3 · detecta la despedida: «' + t + '»'));
+  ['Hola, ¿cómo estás?', 'Ya quedó la reserva.', 'Por cierto, mañana llega un huésped.', '']
+    .forEach((t) => ok(adios(t) === false, '3 · no es despedida: «' + t + '»'));
+}
+
+/* 4 · la trayectoria empieza en A y termina en B */
+const tray = fn('rocaTrayecto');
+ok(typeof tray === 'function', '4 · sa-nav.js tiene una sola rocaTrayecto');
+if (tray) {
+  const casos = [[{ x: 60, y: 120 }, { x: 330, y: 120 }], [{ x: 330, y: 120 }, { x: 330, y: 420 }], [{ x: 195, y: 360 }, { x: 60, y: 420 }], [{ x: 330, y: 760 }, { x: 60, y: 760 }]];
+  ['flotar', 'carril'].forEach((e) => {
+    const o = Object.assign({ k: 1 }, VJ[e]);
+    casos.forEach(([A, B]) => {
+      const a = tray(e, A, B, 0, o), b = tray(e, A, B, 1, o);
+      const ini = Math.hypot(a.x - A.x, a.y - A.y) < .01 && Math.abs(a.rot) < .01 && Math.abs(a.sx - 1) < .001 && Math.abs(a.sy - 1) < .001;
+      const fin = Math.hypot(b.x - B.x, b.y - B.y) < .01 && Math.abs(b.rot) < .01 && b.sx === 1 && b.sy === 1;
+      let salto = 0, pv = a; for (let i = 1; i <= 200; i++) { const q = tray(e, A, B, i / 200, o); if (Math.hypot(q.x - pv.x, q.y - pv.y) > 30 || ![q.x, q.y, q.rot, q.sx, q.sy].every(isFinite)) salto++; pv = q; }
+      ok(ini && fin && !salto, `4 · ${e}: empieza en A (${A.x},${A.y}) y termina en B (${B.x},${B.y}), sin saltos`);
+    });
+  });
+  const A = { x: 60, y: 120 }, B = { x: 330, y: 120 }, fl = Object.assign({ k: 1 }, VJ.flotar), ca = Object.assign({ k: 1 }, VJ.carril);
+  ok(tray('flotar', A, B, .5, fl).y < A.y - 5 && tray('flotar', A, B, .5, fl).rot > 0, '4 · Flotar sube y se inclina hacia donde va');
+  let pasa = 0; for (let i = 0; i <= 100; i++) pasa = Math.max(pasa, tray('carril', A, B, i / 100, ca).x - B.x);
+  ok(pasa > 2 && pasa <= VJ.carril.pasa + .5 && tray('carril', A, B, .5, ca).y === A.y, '4 · Carril va recto por la línea, se pasa un poco (' + pasa.toFixed(1) + ' px) y frena');
+  ok(tray('zigzag', A, B, 1, {}).x === B.x, '4 · un estilo que aún no existe viaja como Flotar (punto de extensión: la tabla TR)');
+}
+
+/* 5 · cuánto dura, con cometa o no, y reducir movimiento */
+const viaje = fn('rocaViaje'), estilo = fn('rocaEstilo');
+ok(typeof viaje === 'function' && typeof estilo === 'function', '5 · sa-nav.js tiene una sola rocaViaje y una sola rocaEstilo');
+if (viaje && VJ) {
+  const rm = viaje('carril', 300, 2, 2, true, VJ);
+  ok(rm.ms === 0 && rm.cola === false, '5 · con reducir movimiento no hay viaje: cambia de lugar sin animación y sin cometa');
+  const c0 = viaje('carril', 300, 1, 0, false, VJ), f0 = viaje('flotar', 300, 1, 0, false, VJ), f3 = viaje('flotar', 300, 1, 3, false, VJ);
+  ok(c0.ms > 0 && c0.cola === true && f0.cola === false, '5 · el Carril deja cometa; Flotar no');
+  ok(f3.ms < f0.ms && f3.k > f0.k, '5 · más energía: viaja más rápido y un poco más alto (' + f0.ms + ' → ' + f3.ms + ' ms)');
+  ok(VJ.cola.px <= 70 && VJ.cola.ms <= 300, '5 · la cola del cometa es corta (≤ 70 px, ' + VJ.cola.ms + ' ms): nunca una línea');
+}
+if (estilo && VJ) {
+  const n = { carril: 0, flotar: 0 }; for (let i = 0; i < 100; i++) n[estilo(0, i / 100, VJ.estilos)]++;
+  ok(n.carril === 75 && n.flotar === 25, '5 · energía 0: Carril 75 % y Flotar 25 % (' + n.carril + ' / ' + n.flotar + ')');
+  ok([1, 2, 3].every((e) => estilo(e, .1, VJ.estilos) === 'flotar' && estilo(e, .9, VJ.estilos) === 'flotar'), '5 · energía 1 a 3: Flotar (T2 suma los demás estilos)');
+  ok(estilo(9, .5, VJ.estilos) === 'flotar' && estilo(-2, .1, VJ.estilos) === 'carril', '5 · una energía fuera de 0-3 se acota');
+}
+
+/* 6 · conectado de verdad */
+ok(VJ && /^(achica|quieta)$/.test(VJ.grande) && VJ.energia && VJ.energia.flote_px.length === 4 && VJ.energia.flote_s.length === 4 && VJ.pausa_casa_ms >= 300,
+  '6 · roca.json tiene viajes (grande «achica» o «quieta», energía 0-3 para el flote, pausa entre pasos de vuelta a casa)');
+ok(/"viajes":\{/.test(NAV), '6 · el bloque ROCA de sa-nav lleva los viajes (node tools/roca-generar.js)');
+ok(/rocaEnergia: function \(n\)/.test(NAV) && /SANav\.rocaEnergia\(PP\.vivo\.weebo\)/.test(fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8')) &&
+  /nivel_weebo: function \(p\) \{[^\n]*rocaEnergia\(p && p\.nivel\)/.test(fs.readFileSync(path.join(R, 'js/alma-voz.js'), 'utf8')),
+  '6 · la energía llega a la roca: SANav.rocaEnergia desde el evento personalidad (app) y nivel_weebo (web)');
+ok(/addMsg\(x, "a"\); viajeOye\(x\);/.test(NAV) && /function viajeOye\(x\) \{[^\n]*rocaDespedida\(x\)[^\n]*rocaCambioDeTema\(x\)/.test(NAV), '6 · lo que dice Alma pasa por viajeOye (despedirse gana a cambiar de tema)');
+ok(/viajePaso\(t\);\s*\n\s*if \(AL\.vis\) stoneRender\(\);/.test(NAV) && /var r = rocaTrayecto\(an\.estilo/.test(NAV) && /var vj = viajePt\(\); if \(vj\) return vj;/.test(NAV),
+  '6 · el viaje se muestrea cuadro a cuadro en la piedra y su lugar entra en stoneTarget');
+ok(/rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV), '6 · el flote pasa por rocaEncaje: la roca sigue entera dentro de la pantalla');
+ok(/var plan = rocaViaje\(estilo, dist, pts\.length - 1, V\.energia, RM, VJ\)/.test(NAV) && /vivo = AL\.on && [^\n]*!RM;/.test(NAV) && /va = now < V\.colaHasta && !RM/.test(NAV),
+  '6 · reducir movimiento (RM): sin animación, sin flotar y sin cometa');
+ok(/function viajePuede\(casa\) \{\s*if \([^\n]*AL\.chat[^\n]*stoneDrag[^\n]*st\.S !== 1/.test(NAV), '6 · no viaja en el chat, arrastrándola ni con el menú abierto');
+ok(/function viajeCasa\(\) \{ return AL\.esc \? "cc" : "bc"; \}/.test(NAV), '6 · casa: el centro en la app de Alma (escena), abajo al centro en las demás páginas');
+process.exit(fallo);

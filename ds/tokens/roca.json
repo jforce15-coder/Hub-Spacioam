@@ -55,6 +55,17 @@
     "inicio": [0.5, 0.42], "llamada": [0.5, 0.44], "posiciones": ["tl", "tc", "tr", "ml", "mr", "bl", "bc", "br"],
     "esquina": "br", "arriba": "tc", "pie_chat": "san-send"
   },
+  "viajes": {
+    "_": "La roca viaja por la línea (Hub #1209, docs/specs/roca-lenguaje-corporal.md §2-§4): en cada cambio de tema un punto en el sentido del reloj; al despedirse, a casa paso a paso. grande: «achica» (sale del centro al tamaño botón y lo recupera al volver) o «quieta» (no viaja mientras está grande). estilos[energía] = [[estilo, peso]…] (T2 suma los demás). Los ms son a energía 0; energia.rapidez los acorta y energia.alto sube el vuelo del viaje.",
+    "grande": "achica",
+    "estilos": [[["carril", 0.75], ["flotar", 0.25]], [["flotar", 1]], [["flotar", 1]], [["flotar", 1]]],
+    "flotar": { "ms": 1300, "ms_px": 1.1, "alto": 7, "arco": 14, "inclina": 8, "asienta": 0.04 },
+    "carril": { "ms_tramo": 520, "ms_extra": 360, "agacha": 3, "pasa": 6, "frena": 2, "inclina": 8, "estira": 0.06, "cola": true },
+    "cola": { "px": 70, "ms": 260, "alfa": 0.3 },
+    "pausa_casa_ms": 450,
+    "pausa_tema_ms": 350,
+    "energia": { "alto": [1, 1.2, 1.4, 1.6], "rapidez": [1, 1.1, 1.2, 1.35], "flote_px": [2, 3, 4, 5], "flote_s": [3.4, 2.9, 2.5, 2.1] }
+  },
   "estados": {
     "reposo": "respira hacia adentro (quieta), halo .5 que respira, logo",
     "opciones": "estados 1-4 del botón: la casa o la ✕ en una capa encima; la piedra igual",
@@ -69,7 +80,8 @@
     "ranura": "el botón a su tamaño en la barra",
     "suelta": "SANav.roca: tamaños con nombre, halo que respira, logo",
     "portal": "140 px, halo .9, luz .55, logo",
-    "reducir": "quieta, sin gelatina, halo fijo .5"
+    "reducir": "quieta, sin gelatina, halo fijo .5; los viajes cambian de lugar sin animación ni cometa",
+    "viaja": "en la conversación flota según la energía (viajes.energia) y viaja por la línea en cada cambio de tema; al despedirse vuelve a casa (centro en la app de Alma, abajo al centro en las demás páginas)"
   },
   "logo": {
     "regla": { "logo": ["reposo", "inicio", "boton", "saludo", "portal", "salud", "suelta"], "destello": ["pensando", "generando", "mejorando", "redactando", "hablando", "llamada", "escucha"] },

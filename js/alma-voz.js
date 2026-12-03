@@ -362,7 +362,7 @@
       /* mostrar_en_chat (#381): la app de iPhone la atiende en su voz nativa. Aquí, si la página no trae la suya
          (o.herramientas, p. ej. «Alma aquí»), se contesta enseguida que no se pudo: Alma lo dice por voz y nunca espera. */
       var ht = { mostrar_en_chat: function () { return "Aquí no hay chat a la vista: no se mostró. Díselo por voz, en corto, solo lo más importante."; },
-        nivel_weebo: function () {},   // medidor de la app de iPhone (#410): aquí no se muestra; no espera respuesta
+        nivel_weebo: function (p) { try { if (w.SANav && w.SANav.rocaEnergia) w.SANav.rocaEnergia(p && p.nivel); } catch (e) {} },   // el medidor (#410) es de la app de iPhone; aquí solo la energía de la roca (Hub #1209); no espera respuesta
         mostrar_gif: function (p) { if (bvActivo()) { try { w.dispatchEvent(new CustomEvent("sa-voz-gif", { detail: { idea: p && p.idea } })); } catch (e) {} } },   // el GIF de la broma: en el Bento vivo de la computadora (js/alma-gif.js); en otra página, nada
         // las tarjetas de clubes viven solo en el iPhone (voz.js, vozMostrarTarjetaClub_): aquí no hay ninguna
         mostrar_tarjeta_club: function () { return "Las tarjetas de clubes se guardan y se muestran solo en la app de Alma del iPhone: aquí no se pueden poner en pantalla. Díselo en una frase."; } };

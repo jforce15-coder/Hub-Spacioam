@@ -3451,6 +3451,7 @@ function aprender() {
   /* Los pedidos de Juan a Claudio que no salieron (sin cupo de Google u otro error): se vuelven a mandar. No es fondo (paraclaude.js). */
   try { paraClaudeReintentar_(); } catch (e) { console.error('paraClaudeReintentar_: ' + e); }
   try { vigiaDestinatarioSiToca_(); } catch (e) { console.error('vigia: ' + e); }   // Vigía · correo: el principal, 1 vez al día (vigia.js)
+  try { rspSiToca_(); } catch (e) { console.error('rspSiToca_: ' + e); }   // Respaldo diario de las Propiedades del script, sin llaves (respaldo.js)
   /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
   try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
   try { casaVidaSiToca_(); } catch (e) { console.error('casaVidaSiToca_: ' + e); }   // Casa: la llave de la casa, los lunes (casa.js, #1132)
@@ -6128,6 +6129,9 @@ function dsBotApi_(body) {
       case 'job_prender': return json_(jobPrender_(body.on));   // la bandera JOB_HOSPITABLE_ON, solo cuando Juan lo pide (jobhospitable.js)
       case 'casa_guardar': { const pc = casaPrincipal_(); return json_(pc ? casaGuardarApi_({ email: pc.email }, body) : { ok: false, error: 'sin principal' }); }   // Casa: guarda la lista de comandos que pidió Juan (mismas reglas que Ajustes → Casa; no manda nada a la casa)
       case 'kindle_restaurar': return json_(kpRestaurarRobot_(body));   // Kindle: { id? } → sin id, las pantallas revocadas de 30 días (nombre y fecha); con id, la restaura (kindlepantalla.js)
+      case 'respaldo_estado': return json_(rspEstado_());   // Respaldo diario: qué días hay (nunca nombres ni valores) (respaldo.js)
+      case 'respaldo_hacer': return json_(rspHacer_());   // Respaldo diario: uno ahora (respaldo.js)
+      case 'respaldo_restaurar': return json_(rspRestaurar_(body));   // { fecha, clave } → UNA propiedad como estaba ese día; nunca una llave (respaldo.js)
       case 'kindle_versiones': return json_(kpVersionesRobot_(body));   // Kindle: { version? } → la versión del tablero de cada Kindle vivo (nombre, versión, cuándo se vio) y si todos están al día (kindlepantalla.js)
       case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)
       case 'casa_estado': return json_(casaEstadoRobot_());   // Casa: si el puente está listo, cuántos comandos y la última prueba de vida, sin llaves (casa.js)

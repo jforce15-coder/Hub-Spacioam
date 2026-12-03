@@ -49,9 +49,9 @@
         "converger",
         "cierre"
       ],
-      "estado": "nuevo",
+      "estado": "probado",
       "usos": 1,
-      "abiertos": 1
+      "abiertos": 0
     },
     {
       "id": "evaluar-idea",

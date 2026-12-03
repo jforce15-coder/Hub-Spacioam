@@ -59,6 +59,8 @@
   piedra grande no sale del centro).
 - No viaja en el chat, con el menú abierto, mientras la arrastras ni cuando la página la puso en otro lugar (el tablero
   de la llamada). Siempre entera dentro de la pantalla (`rocaEncaje`).
+- Al ir del centro al chat o al tablero (y de vuelta) sigue las líneas, no la diagonal (Juan, 3-dic-2026): primero de
+  lado y luego abajo (cc → mr → br); al volver, primero sube y luego de lado (`rocaPrimerEje`, `piedraPorLinea`).
 - En el código: `rocaSiguiente`, `rocaPasoACasa`, `rocaCambioDeTema`, `rocaDespedida`, `rocaEstilo`, `rocaViaje` y
   `rocaTrayecto` (funciones puras de `js/sa-nav.js`; las prueba `.github/roca-ruta.js`). Hoy viaja la piedra de la
   conversación al centro (app y web); la llamada minimizada en el botón todavía no viaja.

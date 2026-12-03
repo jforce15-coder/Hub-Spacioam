@@ -52,7 +52,7 @@ function pruebaGuion_(g) {
   var pasos = (Array.isArray(g.pasos) ? g.pasos : []).map(function (p) {
     p = p || {};
     return { haces: String(p.haces || p.que_haces || '').replace(/\s+/g, ' ').trim().slice(0, 300), deberia: String(p.deberia || p.debería || p.deberia_pasar || '').replace(/\s+/g, ' ').trim().slice(0, 300),
-      donde: pruebaDonde_(p.donde), senal: String(p.senal || p.señal || '').replace(/\s+/g, ' ').trim().slice(0, 200) };
+      donde: pruebaDonde_(p.donde), senal: String(p.senal || p.señal || '').replace(/\s+/g, ' ').trim().slice(0, 200), visual: pvId_(p.visual) };   // visual: la prueba visual de ese paso (pruebavisual.js)
   });
   if (pasos.length < 2 || pasos.length > 6) return { ok: false, error: 'El guion lleva de 2 a 6 pasos.' };
   var falta = pasos.filter(function (p) { return !p.haces || !p.deberia; });
@@ -210,6 +210,7 @@ function pruebaApi_(ses, que, b) {
   if (que === 'empezar') return pruebaEmpezar_(adm, b);
   if (que === 'paso') return pruebaPaso_(adm, b);
   if (que === 'terminar') return pruebaTerminar_(adm, b);
+  if (que === 'visual') return pvLeer_(b.id);   // la prueba visual del paso (pruebavisual.js)
   return { ok: false, error: 'accion' };
 }
 function pruebaEmpezar_(adm, b) {
@@ -225,14 +226,14 @@ function pruebaEmpezar_(adm, b) {
   else {
     x = { id: 'pg' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), proyecto: m.id, nombre: m.nombre, email: adm.email, inicio: new Date().toISOString(), fin: '', estado: 'en curso',
       build: String(b.build || '').slice(0, 30), aparato: String(b.aparato || '').replace(/[^\w .,()-]/g, '').slice(0, 60),
-      pasos: pasos.map(function (p) { return { i: p.i, haces: p.haces, deberia: p.deberia, donde: p.donde, senal: p.senal, respuesta: '', nota: '', ts: 0 }; }), registro: '', resumen: '', claudio: '' };
+      pasos: pasos.map(function (p) { return { i: p.i, haces: p.haces, deberia: p.deberia, donde: p.donde, senal: p.senal, visual: p.visual || '', respuesta: '', nota: '', ts: 0 }; }), registro: '', resumen: '', claudio: '' };
     if (b.canal === 'calle') x.aparato = (x.aparato ? x.aparato + ' · ' : '') + 'Modo calle';
     pruebaGuardarFila_(x);
   }
   pruebaActivaPoner_(adm, { id: x.id, proyecto: m.id, desde: x.inicio, paso: desde, n: n, canal: b.canal === 'calle' ? 'calle' : 'app' });
   var g = m.guion || {};
   return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
-    pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', respuesta: p.respuesta || '' }; }) },
+    pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };
 }
 function pruebaSub_(m, e) {

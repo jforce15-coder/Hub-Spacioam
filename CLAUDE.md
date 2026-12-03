@@ -46,6 +46,9 @@ Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, sim
 Peligros al unir · Cómo probarlo (de 2 a 6 pasos numerados, cada uno con «Debería…»: es el guion de la **Prueba guiada**;
 hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como
 «espera a Juan» (el robot se niega). Los bots de prueba corren solos después de unir.
+**Si el cambio se ve** (una pantalla, la roca, una animación), su prueba lleva una **Prueba visual**: sube la página interactiva
+con el robot `{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` como `"visual"` en el paso del guion; Juan la toca
+dentro de la prueba guiada (`apps-script/pruebavisual.js`). Nada de textos de huéspedes ni datos reales en ella.
 
 ## 8. Retro: lo que se repite se vuelve regla
 Cuando Juan corrige lo mismo dos veces, o algo falló después de unir, agrégalo a ESTANDARES.md. **Si una máquina puede

@@ -3713,6 +3713,7 @@ function hubApi_(body) {
       case 'pruebaEmpezar': return json_(pruebaApi_(ses, 'empezar', body));                 // Pruebas guiadas (#1063): «Probar» en la pestaña Pruebas → el guion y lo que dice Alma (pruebaguiada.js)
       case 'pruebaPaso': return json_(pruebaApi_(ses, 'paso', body));                       // { prueba_id, i, respuesta | dicho, nota } → el siguiente paso
       case 'pruebaTerminar': return json_(pruebaApi_(ses, 'terminar', body));               // { prueba_id, salir? } → el registro de la prueba y a Claudio
+      case 'pruebaVisual': return json_(pruebaApi_(ses, 'visual', body));                   // { id } → la prueba visual de un paso, solo el principal (pruebavisual.js)
       case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
       case 'pendienteNota': return json_(pendNota_(ses, body));                             // Pendientes: la nota de voz de «Responder», en texto (pendientes.js)
       case 'unirPr': return json_(unirPrSes_(ses, body.ref));                                 // app de Alma: botón «Unir» de Pendientes (unir.js)
@@ -6201,6 +6202,7 @@ function dsBotApi_(body) {
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
+      case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; queda privada en Drive (pruebavisual.js)
       case 'prueba_simular': return json_(pruebaSimularRobot_(body));   // una prueba guiada de punta a punta, sin mandar nada a Claudio (seco) y cerrada al final (pruebaguiada.js)
       case 'pendientes_conteo': { const admPc = agPrincipal_(), tp = pruebaTarjetas_(admPc); return json_({ ok: true, necesita_tu_si: regLista_({ email: admPc && admPc.email, origen: REG_ORIGEN_SESION_ }).filter(regEsperaJuan_).length, pruebas: tp.total, probadas: tp.probadas.length, lista: tp.lista.map(p => ({ id: p.proyecto_id, titulo: p.titulo, estado: p.estado, linea: p.linea })) }); }   // cuántas tarjetas del registro suman a Pendientes y cuántas pruebas van aparte (pruebaguiada.js)   // crea o actualiza un proyecto de una sesión de Claude Code; nunca borra (registro.js)
       case 'micro_estado': return json_(regMicroEstado_(body));   // una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan (pregunta y opciones); nunca borra (registro.js)

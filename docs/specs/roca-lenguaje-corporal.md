@@ -3,8 +3,8 @@
 > Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`), **los 8 movimientos con el
 > tema y el choque con el borde (§4)** también (Hub #1209 T2) y **los gestos con su reacción (§5-§6)** también (Hub #1209
 > T3) y **los avisos del halo (§6 bis)**, el mecanismo, también (Hub #1209 T4; falta conectar qué dato enciende cada aviso,
-> por decidir) y **los invitados del mes con «Probar la roca» (§4 bis)** también (Hub #1209 T5); lo demás (la rueda §1),
-> diseño y prototipo (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
+> por decidir), **los invitados del mes con «Probar la roca» (§4 bis)** también (Hub #1209 T5) y **la rueda (§1)** también
+> (Hub #1209 T6; dónde va la rueda durante la llamada: por decidir). Diseño y prototipo (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
 > Pruebas. Cada movimiento tiene un **nombre neutro y un ícono propio** que dibuja su camino (Juan, 3-dic-2026): aquí no
 > van nombres de personajes ni películas, ni clips, sonidos o dibujos de ellos. La inspiración se anota solo en la
 > cartera privada (docs/specs/microproyectos.md, 8 bis). Lo revisa `.github/correcciones.js` (regla `personaje-de-cine`).
@@ -15,6 +15,31 @@
   de círculo en diagonal; en el medio de un borde, medio círculo.
 - Deslizar el dedo y soltar elige. Claudio y Maricarmen abren la llamada directa con su voz (sin pasar por Alma);
   Creator abre el Modo Creator; **Mover** deja arrastrar la roca (los iPhone actuales no miden la fuerza del dedo).
+
+### Lo construido (Hub #1209 T6)
+- **Cuándo sale**: fuera de una llamada, al mantener presionada la roca (el botón, o la piedra quieta del inicio) 420 ms.
+  **En la llamada nada cambia**: mantener minimiza o mueve como antes. **Dónde va la rueda durante la llamada: por decidir**
+  (Juan). También se abre con el teclado (tecla de menú o Mayús+F10) o con clic derecho.
+- **Qué opciones** (`rocaRuedaOpciones`): solo lo que ese lugar y esa persona pueden abrir, en orden. Alma, si la página
+  tiene su voz (o en la app). **Claudio y Creator**, solo el administrador principal (Creator sigue el permiso de hoy).
+  **Maricarmen**, solo dentro de la app de iPhone (es su voz local) y para el principal. **Mover**, siempre que la roca
+  se pueda mover. Si quedan solo Alma y Mover, sale igual; si queda solo Mover, la roca se mueve como antes, sin rueda
+  (`rocaMantener`). Una página puede quitar opciones con `rueda: { sin: [...] }` o apagarla con `rueda: false`.
+- **Dónde** (`rocaRuedaGeometria`): en el centro, rueda completa; en las 8 del borde, abanico hacia adentro. Ninguna
+  opción sale del área segura, ninguna queda a menos de 52 px de otra y ninguna tapa la roca. Los números están en
+  `ds/tokens/roca.json` → `rueda`.
+- **Elegir** (`rocaRuedaElige`): deslizar resalta, soltar abre. Soltar en el centro (zona muerta) o afuera cierra sin hacer
+  nada. Soltar sin moverse deja la rueda abierta para tocar una opción. Tocar fuera o Escape la cierra.
+- **Mover** entra al arrastre de hoy: aparecen los puntos y el próximo toque arrastra la roca (6 s para empezar).
+- **Adónde va cada opción**. En la app (las páginas por el puente `alma`, accion `rueda`; el navegador por `almaRoca`, tipo
+  `rueda`): Swift abre Alma, la llamada directa con Claudio, la de Maricarmen o el Modo Creator. En la web: Alma como
+  siempre, Claudio abre su página (`alma/claudio.html`) y Creator la suya (`alma/creator.html`); Maricarmen no sale.
+- **Cuándo la llamada es con Claudio**: la app avisa a la roca con `SANav.rocaAgente("claudio")` (marca
+  `data-voz-agente`, lo mismo que lee `viajeConClaudio`), y vuelve a `"alma"` al terminar.
+- **Accesible**: cada opción es un botón con su nombre para el lector de pantalla, dentro de un diálogo; Escape cierra y
+  el foco vuelve a la roca. Con reducir movimiento, sin animación. Sin sonido; solo una vibración corta (8 ms) al abrir.
+- Para probarla: `SANav.rocaRueda(true)` la abre, `SANav.rocaRueda("alma")` elige, `SANav.rocaRueda(false)` la cierra.
+  Lo revisa `.github/roca-rueda.js`.
 
 ## 2. Las posiciones y la ruta
 - 9 lugares: 8 en el borde (esquinas y medios) y el **centro**. Las 8 del borde forman **la línea**:
@@ -76,7 +101,7 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
 - En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-estilos.js`): `rocaTema`, `rocaEstiloPara`,
   `rocaChoca`, la tabla `TR` de `rocaTrayecto` (los 8 movimientos) y `rocaChoque`. Lo de afuera: `viajeTemaDe` (lee el
   tema), `viajeConClaudio` (la página marca `data-voz-agente="claudio"` desde `js/alma-voz.js`), `viajeChoque` y `viajeOnda`.
-- Queda para después: la rueda (§1). Los gestos (§5) ya están (T3) y los invitados (§4 bis), también (T5).
+- La rueda (§1) ya está (T6). Los gestos (§5) ya están (T3) y los invitados (§4 bis), también (T5).
 
 ### 4 bis. Los invitados del mes (de temporada) — construido (Hub #1209 T5)
 - Cada mes trae **hasta 4 invitados**: los de la temporada más el robot del mes, que rota. En diciembre: **Noel** (tres

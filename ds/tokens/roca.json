@@ -132,6 +132,27 @@
     "grunon": { "nombre": "Gruñón", "ms": 2700, "ms_px": 1.3, "atras": 4, "gira": 12, "niega": 5, "brinco": 12, "aplasta": 0.07, "luz": 0.5,
       "objeto": "M10 16 h14 a4 4 0 0 0 0 -8 a6 6 0 0 0 -11 -1 a4.5 4.5 0 0 0 -3 9z M14 13.5 q3 -2 6 0 M14 9.5 l2 1 M20 9.5 l-2 1", "corto": "De mala gana… y se ablanda.", "desc": "Avanza de mala gana, se detiene a negar… y al final se ablanda con luz cálida y un brinquito." }
   },
+  "rueda": {
+    "_": "La rueda de la roca (Hub #1209 T6, docs/specs/roca-lenguaje-corporal.md §1): fuera de una llamada, mantener presionada la roca abre la rueda para elegir con quién hablar o Mover. Las opciones (rocaRuedaOpciones) van en orden: Alma si el lugar la abre; Claudio y Creator solo para el administrador principal; Maricarmen solo dentro de la app de iPhone (es su voz local) y para el principal; Mover siempre que la roca se pueda mover. Con una sola opción (Mover) no sale la rueda: la roca se mueve como antes. Geometría (rocaRuedaGeometria): en el centro, rueda completa de radio (o el de la roca + aire, si es más grande); en las 8 del borde, un abanico hacia adentro (esquinas: cuarto de círculo en diagonal, esquina.abre radianes y esquina.radio; medio de un borde: borde.abre radianes y radio). El radio crece hasta que dos opciones queden a separa px o más (más 6 de holgura); cada opción queda dentro del área segura a margen px (abajo un poco más por su nombre). Elegir (rocaRuedaElige): nada a menos de muerta px del centro de la roca ni a más de radio + fuera; si no, la opción más cercana si está a radio × 0,9 + 10 px o menos. velo: lo oscuro detrás (0-1). ms: cuánto tarda en abrirse (sin animación con reducir movimiento). opciones: nombre, signo (lo que lleva el círculo), color (los del prototipo aprobado; el de Claudio, el de su halo) y lo que dice el lector de pantalla.",
+    "orden": ["alma", "claudio", "maricarmen", "creator", "mover"],
+    "radio": 104,
+    "aire": 44,
+    "esquina": { "radio": 150, "abre": 1.5 },
+    "borde": { "abre": 2.6 },
+    "separa": 52,
+    "margen": { "lado": 34, "arriba": 30, "abajo": 46 },
+    "muerta": 30,
+    "fuera": 72,
+    "velo": 0.42,
+    "ms": 280,
+    "opciones": {
+      "alma": { "nombre": "Alma", "signo": "A", "color": "#C9B79C", "aria": "Hablar con Alma" },
+      "claudio": { "nombre": "Claudio", "signo": "C", "color": "#F5821F", "aria": "Hablar directo con Claudio" },
+      "maricarmen": { "nombre": "Maricarmen", "signo": "M", "color": "#D49A8A", "aria": "Hablar directo con Maricarmen" },
+      "creator": { "nombre": "Creator", "signo": "✎", "color": "#A9C29A", "aria": "Abrir el Modo Creator" },
+      "mover": { "nombre": "Mover", "signo": "✥", "color": "#B8B2AA", "aria": "Mover la roca a otra posición" }
+    }
+  },
   "estados": {
     "reposo": "respira hacia adentro (quieta), halo .5 que respira, logo",
     "opciones": "estados 1-4 del botón: la casa o la ✕ en una capa encima; la piedra igual",
@@ -147,6 +168,7 @@
     "suelta": "SANav.roca: tamaños con nombre, halo que respira, logo",
     "portal": "140 px, halo .9, luz .55, logo",
     "reducir": "quieta, sin gelatina, halo fijo .5; los viajes cambian de lugar sin animación ni cometa",
+    "rueda": "fuera de una llamada, mantenerla abre la rueda (rueda): Alma, Claudio, Maricarmen, Creator y Mover según el lugar y la persona; en la llamada, mantenerla minimiza como siempre",
     "aviso": "el halo respira con el color de su aviso (avisos): suave, importante, urgente o de Claudio; uno a la vez; en la conversación más tenue; con reducir movimiento, fijo",
     "viaja": "en la conversación flota según la energía (viajes.energia) y viaja por la línea en cada cambio de tema; al despedirse vuelve a casa (centro en la app de Alma, abajo al centro en las demás páginas)",
     "invitado": "a veces, en la conversación, viaja con el movimiento sutil de un invitado del mes (uno por llamada como mucho) con su objeto chiquito al lado; completo solo en «Probar la roca»"

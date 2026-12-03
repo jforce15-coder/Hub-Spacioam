@@ -15,6 +15,7 @@
      apps-script/claudioacciones.js: acciones «claudioHilo», «claudioEscribir» y «claudioAccion». Solo el principal.
      Se ve igual en la app (iPhone y iPad: es la misma página) y en el navegador. Sin roca: es la conversación con Claudio,
      y su marca es la «C» con su halo naranja. -->
+<script>/* El atardecer de fondo: las dos fotos de Juan (3-dic-2026), una cada día; detrás del difuminado. */document.documentElement.style.setProperty("--atardecer","url(\"../assets/alma/atardecer-"+(Math.floor(Date.now()/864e5)%2?"b":"a")+".jpg\")");</script>
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #6F6867; --tenue: #A39B93; --linea: rgba(62,63,63,.10);
     --alabastro: #FAF8F6; --papel: rgba(255,255,255,.9); --c1: #FFB25E; --c2: #E66A0E; --c-t: #9A4A0B; --c-f: #FFF4EA;
@@ -23,7 +24,7 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
-    background: #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat fixed; }
+    background: #B9ABAE var(--atardecer, url("../assets/alma/atardecer-a.jpg")) center / cover no-repeat fixed; }
   body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(250,248,246,.10), rgba(250,248,246,.38) 60%, rgba(250,248,246,.55)); }
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; }

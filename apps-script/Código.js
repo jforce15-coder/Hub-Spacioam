@@ -5031,6 +5031,11 @@ function waEntrante_(m, nombre, o) {
   /* Meta / Facebook (códigos de verificación) o tipos que la API no entrega: se guardan y se ven en el hub, pero no se clasifican ni se responden. */
   const esSistema = m.type === 'unsupported' || m.type === 'system' || (Array.isArray(m.errors) && m.errors.length) || /^(facebook|meta|whatsapp|instagram)\b/i.test(s_(nombre)) || /\b(c[oó]digo de (verificaci[oó]n|confirmaci[oó]n)|verification code|is your (facebook|whatsapp|meta|instagram) code)\b/i.test(texto);
   if (esSistema) {
+    /* Cambio de número (Meta: system.type user_changed_number, el número nuevo en wa_id o new_wa_id): se guarda el nuevo
+       con el aviso y, si es una recepción, un socio o el equipo, UN aviso a Pendientes; no se cambia nada solo (entrega.js). */
+    const sis = m.type === 'system' ? (m.system || {}) : null, nuevoWa = sis ? normTel_(s_(sis.wa_id || sis.new_wa_id)) : '';
+    if (nuevoWa && fin8_(nuevoWa) !== fin8_(wa)) texto += ' · número nuevo: +' + nuevoWa;
+    if (sis && (/changed_number/.test(s_(sis.type)) || (nuevoWa && fin8_(nuevoWa) !== fin8_(wa)))) { try { waCambioNumero_(wa, nuevoWa); } catch (e) { console.error('waCambioNumero_: ' + e); } }
     hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(texto.slice(0, 4000)), s_(m.id), 'wa:' + wa, s_(m.type), 'sistema', media.join(' ')]);
     inboxUpsert_('wa:' + wa, { huesped: nombre || '+' + wa, propiedad: 'WhatsApp · Mensaje del sistema', tipo: 'sistema', canal: 'whatsapp', wa: wa, ultimo_canal: 'whatsapp',
       ultimo_texto: texto.slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });

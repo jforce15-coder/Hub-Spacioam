@@ -751,6 +751,9 @@ jobs:
       - name: Números +1, la plantilla que sí les llega antes de mandar y un solo reintento cuando Meta los bloquea por marketing (dobles)
         # 12-nov: Juan pidió que, si Meta no entrega a un número de EE. UU. por marketing, se use sola la plantilla aprobada (#497).
         run: node .github/masuno-reintento.js apps-script
+      - name: Recepción con WhatsApp caído, un solo aviso que dice a quién y sin registros a un número que ya no existe (dobles)
+        # 3-dic: una recepción cambió de WhatsApp y cada registro de ingreso le dio a Juan el mismo aviso genérico (código 131026).
+        run: node .github/recepcion-caida.js apps-script
       - name: Pedidos a Claudio que no salieron se vuelven a mandar y sin cupo Alma dice la causa real (dobles)
         # 17-nov: se acabó el cupo de Google, dos pedidos de Juan quedaron sin mandar y Alma dijo «falta CLAUDE_RUTINA_TOKEN».
         run: node .github/pedidos-reintento.js apps-script

@@ -12,6 +12,7 @@
 
 var RECEP_PLANTILLA_ = 'registro_recepcion';
 var RECEP_PLANTILLA_VIEJA_ = 'registro_ingreso';
+var RECEP_FALTA_NUEVO_ = 'falta el WhatsApp nuevo de la recepción';
 
 function recepcionEncolar_(body) {
   var code = String(body.code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
@@ -74,6 +75,13 @@ function recepcionEnviar_(code, soloA) {
     nums = telsDe_(soloA).slice(0, 1);
     if (!nums.length) return { ok: false, error: 'el número de prueba no es válido' };
   }
+  /* 3-dic: a un número de recepción caído (Meta dijo que ese WhatsApp ya no existe, o avisó que cambió de número) no se le
+     manda: fallaría otra vez. El registro queda «falta el WhatsApp nuevo de la recepción» hasta que Hola tenga el número
+     nuevo (y se reenvía desde el Hub) o pasen 7 días (entrega.js · waCaido_). */
+  var caidos = soloA ? [] : nums.filter(function (n) { try { return !!waCaido_(n); } catch (e) { return false; } });
+  nums = nums.filter(function (n) { return caidos.indexOf(n) < 0; });
+  if (!nums.length) return { ok: false, error: RECEP_FALTA_NUEVO_ };
+  var faltan = caidos.length ? RECEP_FALTA_NUEVO_ + ' (…' + caidos.map(function (n) { return n.slice(-4); }).join(', …') + ')' : '';
   var blob = Utilities.newBlob(Utilities.base64Decode(d.pdfB64), 'application/pdf', d.filename || ('Registro-' + code + '.pdf'));
   var up = uf_('https://graph.facebook.com/v21.0/' + W.phoneId + '/media', { method: 'post', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + W.token }, payload: { messaging_product: 'whatsapp', type: 'application/pdf', file: blob } });
@@ -97,7 +105,7 @@ function recepcionEnviar_(code, soloA) {
   });
   if (!soloA) recepcionRecordar_(nums, m.propiedad);
   var bien = res.filter(function (x) { return x.ok; }).length;
-  return { ok: bien > 0, enviados: bien, total: res.length, nums: res.filter(function (x) { return x.ok; }).map(function (x) { return x.n; }), plantilla: tpl, error: bien === res.length ? '' : res.filter(function (x) { return !x.ok; }).map(function (x) { return '…' + x.n.slice(-4) + ': ' + x.err; }).join(' | ') };
+  return { ok: bien > 0, enviados: bien, total: res.length, nums: res.filter(function (x) { return x.ok; }).map(function (x) { return x.n; }), plantilla: tpl, error: [bien === res.length ? '' : res.filter(function (x) { return !x.ok; }).map(function (x) { return '…' + x.n.slice(-4) + ': ' + x.err; }).join(' | '), faltan].filter(Boolean).join(' | ') };
 }
 
 function recepcionLog_(code, r) {
@@ -141,6 +149,7 @@ function recepcionDe_(wa) {
 /* La recepción respondió al número de ALMA. */
 function recepcionEntrante_(wa, nombre, texto, ts, media, msgId, rec) {
   var conv = 'wa:' + wa, edificio = (rec && rec.prop) || '';
+  try { waCaidoQuitar_(wa); } catch (e) {}   // escribió: ese WhatsApp existe (entrega.js)
   hojaWA_().appendRow([ts, wa, nombre, 'in', celdaTexto_(String(texto).slice(0, 4000)), msgId, conv, 'text', 'recepcion', (media || []).join(' ')]);
   inboxUpsert_(conv, { huesped: nombre || ('Recepción ' + edificio).trim(), propiedad: 'Recepción' + (edificio ? ' · ' + edificio : ''), tipo: 'recepcion', canal: 'whatsapp', wa: wa,
     ultimo_canal: 'whatsapp', ultimo_texto: String(texto).slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });

@@ -50,7 +50,8 @@ hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en es
 con el robot `{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` como `"visual"` en el paso del guion; Juan la toca
 dentro de la prueba guiada (`apps-script/pruebavisual.js`). Nada de textos de huéspedes ni datos reales en ella.
 La página es **una sola pantalla** en el teléfono: lo que se prueba arriba y los controles abajo en pestañas, sin bajar
-(`data-una-pantalla` y la etiqueta viewport; sin eso el robot no la guarda).
+(`data-una-pantalla` y la etiqueta viewport; sin eso el robot no la guarda). Si alguien habla en ella, que se **escuche** con la voz local:
+`parent.postMessage({tipo:"alma-voz",que:"decir",texto,id},"*")` y espera `{que:"listo",id}` (sin respuesta a `hola`, la del navegador).
 
 ## 8. Retro: lo que se repite se vuelve regla
 Cuando Juan corrige lo mismo dos veces, o algo falló después de unir, agrégalo a ESTANDARES.md. **Si una máquina puede

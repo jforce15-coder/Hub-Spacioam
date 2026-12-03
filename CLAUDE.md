@@ -46,9 +46,10 @@ Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, sim
 Peligros al unir · Cómo probarlo (de 2 a 6 pasos numerados, cada uno con «Debería…»: es el guion de la **Prueba guiada**;
 hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como
 «espera a Juan» (el robot se niega). Los bots de prueba corren solos después de unir.
-**Si el cambio se ve** (una pantalla, la roca, una animación), su prueba lleva una **Prueba visual**: sube la página interactiva
-con el robot `{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` como `"visual"` en el paso del guion; Juan la toca
-dentro de la prueba guiada (`apps-script/pruebavisual.js`). Nada de textos de huéspedes ni datos reales en ella.
+**Toda prueba se hace ahí mismo, en su banco de prueba** (#1213): parte de `docs/plantillas/banco-prueba.html` (escena arriba,
+opciones abajo; para la voz, de 3 a 4 conversaciones de ejemplo con Antes · Después), súbelo con el robot
+`{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` en `guion.banco`. Sin banco, o con un paso «en una llamada» o
+«en la calle», el robot se niega. Nada de textos de huéspedes ni datos reales en él.
 La página es **una sola pantalla** en el teléfono: lo que se prueba arriba y los controles abajo en pestañas, sin bajar
 (`data-una-pantalla` y la etiqueta viewport; sin eso el robot no la guarda). Si alguien habla en ella, que se **escuche** con la voz local:
 `parent.postMessage({tipo:"alma-voz",que:"decir",texto,id},"*")` y espera `{que:"listo",id}` (sin respuesta a `hola`, la del navegador).

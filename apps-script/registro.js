@@ -189,7 +189,7 @@ function regUpsert_(b) {
   if (b.esfera != null && b.esfera !== '' && !regEsfera_(b.esfera)) return { ok: false, error: 'Esfera no válida: usa ' + REG_ESFERAS_.join(', ') + '.' };
   if (b.estado != null && b.estado !== '' && !regEstadoNorm_(b.estado)) return { ok: false, error: 'Estado no válido: usa ' + REG_ESTADOS_.join(', ') + '.' };
   if (b.quien_espera != null && b.quien_espera !== '' && regQuien_(b.quien_espera) === null) return { ok: false, error: 'quien_espera no válido: usa ' + REG_QUIEN_.join(', ') + ' o vacío.' };
-  if (b.guion != null && b.guion !== '') { var gv = pruebaGuion_(b.guion); if (!gv.ok) return { ok: false, error: gv.error + ' Forma: {"pasos":[{"haces","deberia","donde":"app|pagina|llamada|calle|ipad","senal"}],"necesita","minutos","build"}.' }; guion = gv.guion; }
+  if (b.guion != null && b.guion !== '') { var gv = pruebaGuion_(b.guion, { banco: true }); if (!gv.ok) return { ok: false, error: gv.error + ' Forma: {"banco":"id de prueba_visual_subir","pasos":[{"haces","deberia","donde":"app|pagina|ipad","senal","visual"?}],"necesita","minutos","build"}.' }; guion = gv.guion; }   // la prueba se hace ahí mismo, en su banco (pruebaguiada.js, #1213)
   /* Pirámide, escalón 1 (#1063): lo que solo espera una prueba no se guarda como «espera a Juan» ni «listo». */
   var estB = b.estado ? regEstadoNorm_(b.estado) : '';
   if ((estB === 'espera a Juan' || estB === 'listo') && pruebaSoloProbar_(b.que_falta)) return { ok: false, error: 'Lo que falta es solo probar: usa estado «por probar» con su guion (2 a 6 pasos: haces, deberia, donde, senal; necesita, minutos y build). Así sale en la pestaña Pruebas y no suma a los pendientes de Juan.' };
@@ -218,7 +218,7 @@ function regUpsert_(b) {
         m.guion = guion; m.prueba = null; cambios.push('guion: ' + guion.pasos.length + ' pasos' + (guion.build ? ' · build ' + guion.build : ''));   // la nueva reemplaza a la vieja: no se apilan
       }
       var estF = regEstadoNorm_(m.estado);
-      if (estF === 'por probar' && !(m.guion && m.guion.pasos && m.guion.pasos.length)) return { ok: false, error: 'Una prueba («por probar») lleva su guion: {"pasos":[{"haces","deberia","donde","senal"}] (2 a 6), "necesita", "minutos", "build"}.' };
+      if (estF === 'por probar' && !(m.guion && m.guion.pasos && m.guion.pasos.length)) return { ok: false, error: 'Una prueba («por probar») lleva su guion con su banco de prueba: {"banco":"id de prueba_visual_subir","pasos":[{"haces","deberia","donde","senal"}] (2 a 6), "necesita", "minutos", "build"}.' };
       if (est === 'por probar' && b.quien_espera == null) poner('quien_espera', 'Juan', 'espera');
       if (est === 'por probar' && b.que_falta == null) poner('que_falta', 'Probarlo (' + m.guion.pasos.length + ' pasos)', 'falta');
       if (b.que_falta != null) poner('que_falta', String(b.que_falta).slice(0, 300), 'falta');

@@ -10,7 +10,9 @@
    5. lo que oye: «funcionó», «no», «algo raro» y lo que dijo después;
    6. el Modo calle: «Alma, hagamos una prueba» elige una que no pide mirar la pantalla, va con la voz local (sin audio de
       ElevenLabs) y calleVoz no le pide audio;
-   7. Claudio manda el guion al responder y vuelve como prueba (o como la de volver a probar si había fallado).
+   7. Claudio manda el guion al responder y vuelve como prueba (o como la de volver a probar si había fallado);
+   8. banco de prueba (#1213): una prueba nueva se hace ahí mismo: sin «banco» o con un paso «en una llamada» o «caminando»,
+      proyecto_upsert se niega y dice qué hacer; con banco, «Probar» lo entrega a la pantalla; las viejas sin banco siguen.
    node .github/pruebas-guiadas.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -50,6 +52,12 @@ const SES = { email: 'juan@x' };
 const API = (que, b) => { ctx.B_ = b; ctx.Q_ = que; ctx.S_ = SES; return R('pruebaApi_(S_, Q_, B_)'); };
 const GUION = { pasos: [{ haces: 'Con los AirPods puestos, di «Alice, ¿qué hora es?»', deberia: 'Alice contesta en menos de 2 segundos', donde: 'llamada', senal: 'voz_local turno' },
   { haces: 'Di «Alice, para»', deberia: 'Se calla al momento', donde: 'calle', senal: 'pasos de la app' }], necesita: 'AirPods', minutos: 3, build: '480' };
+/* La prueba nueva, ahí mismo: su banco de prueba y pasos en la pantalla (#1213). */
+const BANCO = 'bancoDePrueba123';
+const GUION_B = { banco: BANCO, pasos: [{ haces: 'En el banco toca «Pregunta la hora» y escúchala', deberia: 'Alice contesta en menos de 2 segundos', donde: 'app', senal: 'voz_local turno' },
+  { haces: 'Toca «Para»', deberia: 'Se calla al momento', donde: 'app', senal: 'pasos de la app' }], necesita: 'AirPods', minutos: 3, build: '480' };
+/* Una prueba vieja, guardada antes del banco: se escribe directo en la hoja (proyecto_upsert ya no la acepta). */
+const LEGADO = (id, g) => { ctx.G_ = g; R('var M_ = microFilasTodas_().filter(function (m) { return m.id === "' + id + '"; })[0]; M_.guion = pruebaGuion_(G_).guion; microGuardar_(M_);'); };
 
 /* 1 · upsert */
 let r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'listo', que_falta: 'Prueba de Juan con AirPods', quien_espera: 'Juan' });
@@ -63,11 +71,19 @@ ok(!r.ok && /guion/.test(r.error), '1 · «por probar» sin guion se niega');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { pasos: [{ haces: 'algo', deberia: '' }] } });
 ok(!r.ok && /2 a 6/.test(r.error), '1 · el guion lleva de 2 a 6 pasos con haces y deberia');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION });
+ok(!r.ok && /ahí mismo/.test(r.error) && /prueba_visual_subir/.test(r.error) && /banco-prueba\.html/.test(r.error) && /guion\.banco/.test(r.error), '8 · una prueba nueva sin banco se niega y dice cómo armarlo (plantilla, prueba_visual_subir, guion.banco)');
+r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: Object.assign({}, GUION, { banco: BANCO }) });
+ok(!r.ok && /paso 1 pide salir de la pantalla/.test(r.error) && /simúlalo en el banco/.test(r.error) && /conversaciones de ejemplo/.test(r.error), '8 · un paso «en una llamada» o «caminando» se niega: se simula en el banco con conversaciones de ejemplo');
+r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: Object.assign({}, GUION_B, { banco: '../x"><script>' }) });
+ok(!r.ok && /guion\.banco/.test(r.error), '8 · un banco que no es un id limpio no cuenta');
+r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION_B });
 ok(r.ok && r.proyecto.estado === 'por probar' && r.proyecto.quien_espera === 'Juan' && /Probarlo \(2 pasos\)/.test(r.proyecto.que_falta), '1 · «por probar» con su guion: espera a Juan y dice cuántos pasos');
 const ALICE = r.id;
-ok(!U({ id: ALICE, guion: Object.assign({}, GUION, { build: '470' }) }).ok, '1 · una prueba con una build más vieja no reemplaza a la nueva');
+const malB = U({ id: ALICE, guion: Object.assign({}, GUION_B, { build: '470' }) });
+ok(!malB.ok && /build más nueva/.test(malB.error), '1 · una prueba con una build más vieja no reemplaza a la nueva');
+LEGADO(ALICE, GUION);   // «Modo Alice» queda como una prueba de antes del banco (con AirPods, en una llamada y caminando)
 r = U({ nombre: 'Registro de proyectos', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar',
-  guion: { pasos: [{ haces: 'Abre alma/proyectos.html', deberia: 'Ves los proyectos por esfera', donde: 'pagina' }, { haces: 'Toca uno', deberia: 'Se abre su historial', donde: 'pagina' }] } });
+  guion: { banco: BANCO, pasos: [{ haces: 'Abre alma/proyectos.html', deberia: 'Ves los proyectos por esfera', donde: 'pagina' }, { haces: 'Toca uno', deberia: 'Se abre su historial', donde: 'pagina' }] } });
 const REG = r.id;
 
 /* 2 · no cuentan */
@@ -85,6 +101,7 @@ ok(/AL\.pend = \[\]\.concat\(r\.atencion \|\| \[\], r\.leer \|\| \[\], r\.listo 
 mem['ANILLO_APP_xxxxjuanclave'.replace('xxxx', '')] = '[]';
 let e = API('empezar', { id: 'pr:' + ALICE, aparato: 'iPhone', build: '481' });
 ok(e.ok && e.prueba.pasos.length === 2 && e.prueba.paso === 0 && /^Paso 1 de 2\. Con los AirPods puestos/.test(e.decir) && /¿Funcionó\?$/.test(e.decir), '3 · «Probar» trae el guion y lo que dice Alma en el paso 1');
+ok(e.prueba.banco === '', '8 · una prueba vieja sin banco sigue como antes (la pantalla de siempre)');
 const PID = e.prueba.id;
 ok(HOJAS.ALMA_PRUEBAS && HOJAS.ALMA_PRUEBAS.rows.length === 2, '3 · la prueba queda en la hoja privada ALMA_PRUEBAS');
 let p = API('paso', { prueba_id: PID, i: 0, dicho: 'mmm a ver' });
@@ -122,6 +139,7 @@ ok(/var instruccion = cuerpo \+ \(pantalla \? '\\n\\n' \+ pantalla : ''\) \+ \(p
 
 /* 4 · terminar: todo funcionó → se cierra sola */
 e = API('empezar', { id: REG });
+ok(e.ok && e.prueba.banco === BANCO, '8 · con banco, «Probar» entrega el banco a la pantalla');
 API('paso', { prueba_id: e.prueba.id, i: 0, respuesta: 'funciono' });
 API('paso', { prueba_id: e.prueba.id, i: 1, dicho: 'sí funcionó' });
 pedidos = [];
@@ -142,10 +160,11 @@ ok(oido('Sí funcionó pero tardó 5 segundos').respuesta === 'raro' && oido('Ra
 
 /* 6 · Modo calle */
 const prevPed = pedidos.length;
-r = U({ nombre: 'Solo pantalla', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: { pasos: [{ haces: 'Abre la página', deberia: 'Se ve', donde: 'pagina' }, { haces: 'Toca', deberia: 'Abre', donde: 'app' }] } });
+r = U({ nombre: 'Solo pantalla', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: { banco: BANCO, pasos: [{ haces: 'Abre la página', deberia: 'Se ve', donde: 'pagina' }, { haces: 'Toca', deberia: 'Abre', donde: 'app' }] } });
 ctx.D_ = 'Alma, hagamos una prueba'; let c = R('pruebaCalle_(A_, D_)');
 ok(c && /piden mirar la pantalla: esta, mejor con la app abierta/.test(c.hablar), '6 · si las que hay piden mirar la pantalla, lo dice y no la empieza');
-U({ nombre: 'Despedida única', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { pasos: [{ haces: 'Llama a Alma y despídete', deberia: 'Se despide una sola vez', donde: 'llamada' }, { haces: 'Cuelga y vuelve a llamar', deberia: 'Saluda una vez', donde: 'calle' }] } });
+r = U({ nombre: 'Despedida única', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION_B });
+LEGADO(r.id, { pasos: [{ haces: 'Llama a Alma y despídete', deberia: 'Se despide una sola vez', donde: 'llamada' }, { haces: 'Cuelga y vuelve a llamar', deberia: 'Saluda una vez', donde: 'calle' }] });   // una vieja, de antes del banco
 c = R('pruebaCalle_(A_, D_)');
 ok(c && /^Prueba de Despedida única\. Paso 1 de 2\. Llama a Alma y despídete\. Debería pasar: Se despide una sola vez\. Luego dime: Alma, funcionó, no o algo raro\.$/.test(c.hablar), '6 · «hagamos una prueba» elige una que no pide pantalla, dice el paso y cómo responder');
 ctx.D_ = 'funcionó'; c = R('pruebaCalle_(A_, D_)');

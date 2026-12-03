@@ -25,12 +25,20 @@
      (pruebaEstadoDe_): por probar · a medias · Claudio lo revisa · arreglo listo (espera tu «une») · vuelve con el
      arreglo (solo lo que falló) · probada.
    El Registro de pruebas del Modo inicio (pruebas.js, #764) es una prueba guiada más: mientras hay una prueba guiada en
-   curso, la página del inicio anota y sus eventos entran al registro de la prueba. */
+   curso, la página del inicio anota y sus eventos entran al registro de la prueba.
+   · Banco de prueba (Juan, 3-dic-2026, #1213: «estamos pidiéndole al usuario que se salga de esa pantalla… por eso no se
+     están haciendo»): toda prueba se hace AHÍ MISMO. El guion de una prueba nueva lleva «banco» (el id de una prueba visual,
+     pruebavisual.js, hecha desde docs/plantillas/banco-prueba.html): la escena arriba, las opciones y las conversaciones de
+     ejemplo abajo, y el paso con Funcionó · No · Algo raro pegado debajo (js/sa-prueba.js). proyecto_upsert se niega a un
+     guion sin banco y a un paso «en una llamada» o «caminando»: eso se simula en el banco. Las pruebas ya guardadas sin
+     banco siguen como antes. */
 
 var PRUEBA_HOJA_ = 'ALMA_PRUEBAS';
 var PRUEBA_CAB_ = ['id', 'proyecto', 'nombre', 'email', 'inicio', 'fin', 'estado', 'build', 'aparato', 'pasos', 'registro', 'resumen', 'claudio'];
 var PRUEBA_DONDE_ = { app: 'en la app', pagina: 'en la página', llamada: 'en una llamada', calle: 'caminando', ipad: 'en el iPad', otro: '' };
 var PRUEBA_PANTALLA_ = ['app', 'pagina', 'ipad'];   // pasos que piden mirar la pantalla: no van en el Modo calle
+var PRUEBA_SALE_ = ['llamada', 'calle', 'otro'];     // pasos que piden salir de la pantalla: en una prueba nueva se simulan en el banco (#1213)
+var PRUEBA_BANCO_PLANTILLA_ = 'docs/plantillas/banco-prueba.html';
 var PRUEBA_RESP_TX_ = { funciono: 'funcionó', no: 'no', raro: 'algo raro' };
 var PRUEBA_ACTIVA_S_ = 6 * 3600;                     // una prueba en curso sigue «activa» (Modo calle, Modo inicio) hasta 6 h
 var PRUEBA_REGISTRO_MAX_ = 40000;                    // lo que cabe en la celda del registro (50 000 por celda)
@@ -46,7 +54,10 @@ function pruebaDonde_(x) {
   if (/^ipad/.test(n)) return 'ipad';
   return PRUEBA_DONDE_.hasOwnProperty(n) ? n : 'otro';
 }
-function pruebaGuion_(g) {
+/* op.banco (proyecto_upsert, #1213): la prueba nueva se hace ahí mismo: lleva su banco y ningún paso pide salir de la
+   pantalla. Sin op (lo guardado, el guion de Claudio): como antes; el banco, si viene, se guarda igual. */
+function pruebaGuion_(g, op) {
+  op = op || {};
   if (typeof g === 'string') { try { g = JSON.parse(g); } catch (e) { return { ok: false, error: 'El guion no es JSON.' }; } }
   if (!g || typeof g !== 'object') return { ok: false, error: 'Falta el guion.' };
   var pasos = (Array.isArray(g.pasos) ? g.pasos : []).map(function (p) {
@@ -57,8 +68,15 @@ function pruebaGuion_(g) {
   if (pasos.length < 2 || pasos.length > 6) return { ok: false, error: 'El guion lleva de 2 a 6 pasos.' };
   var falta = pasos.filter(function (p) { return !p.haces || !p.deberia; });
   if (falta.length) return { ok: false, error: 'Cada paso lleva «haces» (qué hace Juan) y «deberia» (lo que debería pasar).' };
+  var banco = pvId_(g.banco);
+  if (op.banco) {
+    if (!banco) return { ok: false, error: 'La prueba se hace ahí mismo: sube un banco de prueba (prueba_visual_subir, parte de ' + PRUEBA_BANCO_PLANTILLA_ + ') y ponlo en guion.banco.' };
+    var sale = pasos.map(function (p, k) { return PRUEBA_SALE_.indexOf(p.donde) >= 0 ? k : -1; }).filter(function (k) { return k >= 0; });
+    if (sale.length) return { ok: false, error: 'El paso ' + (sale[0] + 1) + ' pide salir de la pantalla (' + (PRUEBA_DONDE_[pasos[sale[0]].donde] || 'fuera de la app') + '): simúlalo en el banco de prueba con conversaciones de ejemplo (' + PRUEBA_BANCO_PLANTILLA_ + '). «donde» va solo app, pagina o ipad; lo que solo se prueba en la vida real no es un paso.' };
+  }
   var o = { pasos: pasos, necesita: String(g.necesita || '').replace(/\s+/g, ' ').trim().slice(0, 120), minutos: Math.max(1, Math.min(60, Math.round(Number(g.minutos) || pasos.length * 2))),
     build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
+  if (banco) o.banco = banco;   // el banco de prueba (una prueba visual): la escena y sus opciones, arriba de la prueba guiada
   var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
   return { ok: true, guion: o };
 }
@@ -231,8 +249,9 @@ function pruebaEmpezar_(adm, b) {
     pruebaGuardarFila_(x);
   }
   pruebaActivaPoner_(adm, { id: x.id, proyecto: m.id, desde: x.inicio, paso: desde, n: n, canal: b.canal === 'calle' ? 'calle' : 'app' });
-  var g = m.guion || {};
+  var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion;
   return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
+    banco: (ng && ng.banco) || g.banco || '',   // el banco de prueba: la pantalla lo pone arriba y el paso debajo (#1213)
     pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };
 }
@@ -431,13 +450,13 @@ function pruebaSimularRobot_(b) {
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var out = { ok: true, pasos: [] }, nombre = 'Prueba simulada del robot ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
   var g = { pasos: [{ haces: 'Abre Pendientes y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
-    { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada' };
+    { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', banco: 'banco-simulado-del-robot' };
   var u = regUpsert_({ nombre: nombre, esfera: 'Propósito', area: 'Spacio AM › Pruebas del robot', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
   out.upsert = { ok: u.ok, error: u.error || '', estado: u.proyecto && u.proyecto.estado };
   if (!u.ok) return out;
   var pid = u.id, t0 = pruebaTarjetas_(adm), vista = t0.lista.filter(function (p) { return p.proyecto_id === pid; })[0];
   out.tarjeta = vista ? { estado: vista.estado, linea: vista.linea } : null;
-  var e = pruebaEmpezar_(adm, { id: pid, aparato: 'robot', build: 'simulada' }); out.empezar = { ok: e.ok, decir: e.decir, error: e.error || '' };
+  var e = pruebaEmpezar_(adm, { id: pid, aparato: 'robot', build: 'simulada' }); out.empezar = { ok: e.ok, decir: e.decir, error: e.error || '', banco: e.prueba ? e.prueba.banco : '' };
   if (!e.ok) return out;
   var pid2 = e.prueba.id;
   var r1 = pruebaPaso_(adm, { prueba_id: pid2, i: 0, dicho: b.paso1 || 'funcionó' }); out.pasos.push({ oido: b.paso1 || 'funcionó', respuesta: r1.respuesta, siguiente: r1.decir });

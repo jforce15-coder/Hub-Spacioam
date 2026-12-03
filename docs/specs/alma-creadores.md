@@ -89,3 +89,6 @@ Piezas de Alma ──▶ Creación (Modo Creator, en borrador) ──▶ Vitrina
 - **Calidad**: sin la compuerta, la Vitrina se llena de cosas que no funcionan. Por eso las fases 1 a 3 van sin dinero.
 - **Reglas de las tiendas**: si se cobra dentro de la app de iPhone, Apple cobra su parte; conviene cobrar por la web o la
   Caja de Alma. Hay que confirmarlo antes de la Fase 5.
+
+## 8. Relacionado
+- [Microproyectos](microproyectos.md): los pedazos de lo que construimos que salen a internet (Juan, 3-dic-2026).

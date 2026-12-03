@@ -90,6 +90,7 @@ jobs:
           MUDADOR_URL: ${{ secrets.MUDADOR_URL }}
           MUDADOR_LLAVE: ${{ secrets.MUDADOR_LLAVE }}
           CARPETA: ${{ steps.app.outputs.carpeta }}
+          GH_LECTURA: ${{ github.token }}   # Hub privado (Juan, 3-dic-2026): el Hub se baja con la llave del propio workflow
         run: |
           if [ -z "$MUDADOR_URL" ] || [ -z "$MUDADOR_LLAVE" ]; then
             echo "::error::Faltan los secretos MUDADOR_URL o MUDADOR_LLAVE (Settings → Secrets and variables → Actions)."; exit 1
@@ -119,7 +120,9 @@ jobs:
               for P in $(node -e "const c=require('./traslado/proyectos.json'); console.log(Object.keys(c).filter(k=>!k.startsWith('_')&&c[k].sincronizar).join(' '))"); do
                 R=$(node -e "const c=require('./traslado/proyectos.json')[process.argv[1]]; console.log(c.repo+' '+c.carpeta)" "$P")
                 REPO=${R% *}; DIR=${R#* }; rm -rf "$RUNNER_TEMP/s"
-                git clone -q --depth 1 "https://github.com/jforce15-coder/$REPO" "$RUNNER_TEMP/s" || { echo "::error::No pude bajar $REPO"; FALLO=1; continue; }
+                # El Hub (privado desde el 3-dic-2026) se baja con la llave del workflow; las apps públicas, sin llave.
+                if [ "$REPO" = "Hub-Spacioam" ]; then AUTH=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_LECTURA" | base64 -w0)"); else AUTH=(); fi
+                git "${AUTH[@]}" clone -q --depth 1 "https://github.com/jforce15-coder/$REPO" "$RUNNER_TEMP/s" || { echo "::error::No pude bajar $REPO"; FALLO=1; continue; }
                 for f in "$RUNNER_TEMP/s/$DIR"/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js || { FALLO=1; continue 2; }; done
                 SHA=$(git -C "$RUNNER_TEMP/s" rev-parse "HEAD:$DIR")   # huella de la carpeta: sin cambios en ella, sin versión nueva
                 CREA=$(node -e "console.log(require('./traslado/proyectos.json')[process.argv[1]].crear === true)" "$P")   # crear: true = proyecto sin viejo (voz-chico, vigia-correo); el Mudador no duplica

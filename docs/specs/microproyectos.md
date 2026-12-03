@@ -105,7 +105,23 @@ Eso basta para medir qué funciona.
 3. **Dónde viven**: en la cuenta de GitHub de Spacio AM o en una marca aparte para las piezas.
 4. **Primer cobro**: versión pro de una pieza, o todo gratis hasta tener la app de Alma lista para cobrar.
 
-## 8. Riesgos
+## 8. Protección (idea de Juan, 3-dic-2026: «partir el código y venderlo por pedazos nos da con qué defendernos»)
+Juan tiene razón en lo central: **publicar con fecha y vender cada pieza deja prueba de que fuimos primero**. Pero cada
+herramienta protege una cosa distinta:
+- **Derechos de autor**: nacen solos al escribir el código. Protegen el **texto** del código, no la idea (otro puede
+  escribir lo mismo a su manera). La prueba es la fecha: el historial de git y cada versión publicada. Se refuerza con un
+  sello de tiempo o un registro (en España, el Registro de la Propiedad Intelectual o un sello privado) para las piezas
+  importantes.
+- **Marca**: protege el nombre (Alma, Spacio AM) y el logo. Es lo más barato y lo que más defiende contra copias que se
+  hacen pasar por nosotros. Registrarla antes del lanzamiento.
+- **Secreto comercial**: lo rojo del semáforo (cómo se arma todo) nunca se publica; así se protege lo más valioso.
+- **Patente**: protege la invención, pero en Europa **publicar antes de pedirla la mata** (en Estados Unidos hay un año
+  de gracia). Si algo pudiera patentarse, se decide **antes** de sacarlo como microproyecto.
+- **Licencia de cada pieza**: dice qué puede hacer otro con ella (usar, adaptar, vender o no). Sin licencia clara, la
+  prueba sirve menos.
+Siguiente paso: una consulta con un abogado de propiedad intelectual (marca primero) antes del primer microproyecto.
+
+## 9. Riesgos
 - **Regalar el corazón**: el semáforo y la revisión van antes que cualquier publicación.
 - **Mantenimiento**: cada pieza pública es una promesa de actualizarla; empezar con pocas.
 - **Este mismo repo es público**: esta nota no lleva precios ni números del negocio.

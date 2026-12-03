@@ -31,7 +31,12 @@ const tools = JSON.parse(a.chat_herramientas[0]), por = {}; tools.forEach(t => {
 
 /* 4 · CONTEXTO RECIENTE de la llamada, con nombres de prueba (no son reales). */
 const JUAN = { email: 'juan@prueba', nombre: 'Juan Prueba', principal: true, tels: ['50211110000'] };
-const hace = m => new Date(Date.now() - m * 60000).toISOString();
+/* «Hace m minutos», pero nunca antes de la medianoche de hoy en Madrid ni en Guatemala: la Conversación del día cuenta
+   «hoy» en la zona de cada quien, y de 00:00 a 00:09 los mensajes de prueba caían en ayer y la revisión fallaba en cada PR
+   (3-dic-2026, 00:01 en Madrid). El orden entre ellos se conserva. */
+const desdeMedianoche = tz => { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date()).forEach(x => { p[x.type] = +x.value; }); return ((p.hour * 60 + p.minute) * 60 + p.second) * 1000; };
+const MEDIANOCHE = Date.now() - Math.min(desdeMedianoche('Europe/Madrid'), desdeMedianoche('America/Guatemala'));
+const hace = m => new Date(Math.max(Date.now() - m * 60000, MEDIANOCHE + (20 - m) * 1000)).toISOString();
 const FILAS = [
   { id: 'op1', ts: hace(9), de: 'yo', canal: 'hub', texto: 'Escríbele a la huésped Jimena que su llegada es a las 3' },
   { id: 'op2', ts: hace(8), de: 'alma', canal: 'hub', texto: 'Le llegó a Ana Prueba, la socia de Edificio Alto 633.' },

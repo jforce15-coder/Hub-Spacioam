@@ -3,7 +3,8 @@
    .github/prompts-armados.js (dobles de Google, sin red, hoja vacía):
    · voz: el prompt que se copia al agente de ElevenLabs, sin la ficha de quien llama (ficha_de_quien_llama);
    · chat_texto / whatsapp_texto / calle_texto: los bloques de system de opAgente_ con Juan en el Hub, WhatsApp y modo calle;
-   · chat_herramientas: las herramientas del chat (JSON, se mandan en cada turno);
+   · chat_herramientas: las herramientas del chat que van CARGADAS en cada turno (JSON); las de a demanda (defer_loading,
+     #1222) no entran al contexto hasta que Alma las busca, así que no cuentan;
    · redactor: lo que recibe el redactor de huéspedes (base + reglas fijas + reglas consolidadas + estilo).
    Falla si alguno pasa su tope de .github/presupuesto-prompts.json. Las mejoras y avisos de la hoja no cuentan aquí.
    node .github/presupuesto-prompts.js [carpeta apps-script]   ·   --medir imprime los tamaños de hoy, sin revisar. */
@@ -13,7 +14,8 @@ let p; try { p = require('./prompts-armados.js').armar(DIR); } catch (e) { conso
 const largo = bloques => bloques.reduce((n, b) => n + b.length, 0);
 const sinFicha = t => { try { const o = JSON.parse(t); delete o.ficha_de_quien_llama; return JSON.stringify(o); } catch (e) { return t.replace(/FICHA DE QUIEN LLAMA \(el Hub[\s\S]*$/, ''); } };
 const hoy = {};
-Object.keys(p).filter(k => k[0] !== '_').forEach(k => { hoy[k] = k === 'voz' ? sinFicha(p.voz[0]).length : largo(p[k]); });
+const cargadas = j => JSON.stringify(JSON.parse(j).filter(t => !t.defer_loading)).length;
+Object.keys(p).filter(k => k[0] !== '_').forEach(k => { hoy[k] = k === 'voz' ? sinFicha(p.voz[0]).length : k === 'chat_herramientas' ? cargadas(p[k][0]) : largo(p[k]); });
 if (process.argv.includes('--medir')) { console.log(JSON.stringify(hoy)); process.exit(0); }
 const tope = JSON.parse(fs.readFileSync(path.join(__dirname, 'presupuesto-prompts.json'), 'utf8')).topes;
 let fallo = 0;

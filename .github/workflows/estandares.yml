@@ -582,6 +582,9 @@ jobs:
       - name: Pruebas guiadas, «por probar» con su guion no cuenta en Pendientes, la prueba paso a paso, su registro solo en lo privado para Claudio y el Modo calle con la voz local (dobles)
         # 26-nov-2026 (#1063): Juan tenía 12 pendientes que solo eran «pruébalo» y no recordaba cómo probar lo que pidió.
         run: node .github/pruebas-guiadas.js apps-script
+      - name: Herramientas a demanda, en el chat por escrito van cargadas solo las fijas y las demás con el buscador; la voz y Vertex con la lista completa (dobles)
+        # 3-dic-2026 (#1222): cada mensaje mandaba las 85 herramientas completas; Claude por API iba a ~205 USD al mes.
+        run: node .github/herramientas-demanda.js apps-script
       - name: Prueba visual, la página interactiva de un cambio vive privada en Drive, solo el principal la lee, solo de su carpeta, y se abre aislada en la prueba guiada (dobles)
         # 3-dic-2026: Juan quiere ver y tocar cada cambio visual dentro de la pestaña Pruebas, como los prototipos.
         run: node .github/prueba-visual.js apps-script

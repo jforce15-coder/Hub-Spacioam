@@ -87,10 +87,11 @@ function iaCuerpoVertex_(cuerpo) {
   var c = JSON.parse(JSON.stringify(cuerpo || {}));
   delete c.model; delete c.fallbacks; c.anthropic_version = IA_VERTEX_VERSION_;
   if (Array.isArray(c.tools)) {
-    c.tools = c.tools.filter(function (t) { return !(t && t.type && /^(web_fetch|code_execution)/.test(t.type)); })
+    c.tools = (typeof agHerrCompletas_ === 'function' ? agHerrCompletas_(c.tools) : c.tools).filter(function (t) { return !(t && t.type && /^(web_fetch|code_execution)/.test(t.type)); })   // sin el buscador de herramientas ni defer_loading (#1222)
       .map(function (t) { return t && t.type && /^web_search_/.test(t.type) ? Object.assign({}, t, { type: 'web_search_20250305' }) : t; });
     if (!c.tools.length) { delete c.tools; delete c.tool_choice; }
   }
+  if (Array.isArray(c.messages) && typeof agSinBuscaHerr_ === 'function') c.messages = agSinBuscaHerr_(c.messages);   // los bloques del buscador no existen en Vertex
   return c;
 }
 /* Lo que devuelve la escalera: lo mismo que lee el código de siempre (getResponseCode, getContentText), más el peldaño. */

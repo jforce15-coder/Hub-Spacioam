@@ -136,14 +136,12 @@ function claudeMsgsCache_(messages) {
    bajo, y en la voz eso eran de 0,5 a 3 s por turno; solo con esfuerzo low, medium o high). */
 function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   opc = opc || {};
-  var key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), t0 = Date.now();
+  var t0 = Date.now();
   var cuerpo = { model: modelo, max_tokens: maxTokens || 1500, temperature: 0.2, system: claudeSystem_(system, opc.corte), messages: claudeMsgsCache_(messages), tools: tools };
   if (opc.sinTemperatura) delete cuerpo.temperature;
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
-  var r = uf_('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify(cuerpo) });
+  var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
   var tU = Date.now();
@@ -1304,6 +1302,8 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (vuelta > (desde || 0) && typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(Math.max(iaUltimaMs, 3000))) { var cs = cortar(); if (cs) return cs; }
       var tIa = Date.now(), j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
       if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
+      /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. Lo dice, guarda el pedido y lo termina cuando vuelva. */
+      if (!j && !seguir && IA_ULTIMO_ && IA_ULTIMO_.peldano === 3 && AGENTE_CANAL_ !== 'segundo_plano' && iaColaPoner_(adm, AGENTE_TEXTO_, AGENTE_CANAL_)) { final = IA_SIN_CEREBRO_; break; }
       if (!j) { final = 'No pude procesarlo ahora. Intenta de nuevo en un momento.'; break; }
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });

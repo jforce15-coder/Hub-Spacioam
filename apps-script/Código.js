@@ -2411,7 +2411,6 @@ function imgBloque_(u) {
 }
 function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
   /* system: texto (si es largo, un bloque con la marca de caché) o ya en bloques (redactorSystem_: lo fijo con la caché y lo que cambia aparte). */
-  const key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY');
   // Las fotos del huésped viajan como bloques de imagen (máx. 4, o maxFotos: la respuesta con fuentes usa 8) delante del texto.
   /* user puede venir en dos partes {fijo, resto} (Mejora continua, 25-nov-2026): lo fijo (las reglas de Alma, igual en
      cada llamada) va primero con la marca de caché y se lee de ella al 10 % del precio; las fotos y lo de esta llamada, después. */
@@ -2422,13 +2421,10 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
   (imagenes || []).slice(0, maxFotos || 4).map(imgBloque_).filter(Boolean).forEach(b => content.push(b));
   content.push({ type: 'text', text: dos ? String(user.resto || '') : user });
   const t0 = Date.now();
-  const r = uf_('https://api.anthropic.com/v1/messages', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+  const r = iaMensajes_(   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
     /* temp === null: los modelos de la familia 5.5 rechazan temperature (400); va sin ella y con esfuerzo bajo (Escritura clara, Página explicativa). */
-    payload: JSON.stringify(Object.assign(temp === null ? { output_config: { effort: 'low' } } : { temperature: temp === undefined ? 0.3 : temp }, { model: modelo, max_tokens: maxTokens,
-      system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] }))
-  });
+    Object.assign(temp === null ? { output_config: { effort: 'low' } } : { temperature: temp === undefined ? 0.3 : temp }, { model: modelo, max_tokens: maxTokens,
+      system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] }));
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
   if (r.getResponseCode() !== 200) { console.error('Claude ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300)); return ''; }
@@ -6132,6 +6128,8 @@ function dsBotApi_(body) {
       case 'respaldo_estado': return json_(rspEstado_());   // Respaldo diario: qué días hay (nunca nombres ni valores) (respaldo.js)
       case 'respaldo_hacer': return json_(rspHacer_());   // Respaldo diario: uno ahora (respaldo.js)
       case 'respaldo_restaurar': return json_(rspRestaurar_(body));   // { fecha, clave } → UNA propiedad como estaba ese día; nunca una llave (respaldo.js)
+      case 'ia_escalera_estado': return json_(iaEscaleraEstado_());   // Escalera de la IA: qué peldaño contesta hoy, desvío, cola (ia.js)
+      case 'ia_escalera_probar': return json_(iaEscaleraProbar_(body));   // { modelo? } prueba el respaldo de Google de verdad (ia.js)
       case 'kindle_versiones': return json_(kpVersionesRobot_(body));   // Kindle: { version? } → la versión del tablero de cada Kindle vivo (nombre, versión, cuándo se vio) y si todos están al día (kindlepantalla.js)
       case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)
       case 'casa_estado': return json_(casaEstadoRobot_());   // Casa: si el puente está listo, cuántos comandos y la última prueba de vida, sin llaves (casa.js)

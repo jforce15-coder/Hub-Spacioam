@@ -206,6 +206,10 @@ jobs:
         # 13-nov: la pantalla de Propiedades del script ya no deja agregar más (~50); Juan eligió guardarlas desde Ajustes (opción A).
         run: node .github/llaves.js apps-script
 
+      - name: La escalera de la IA (Claude directo, el mismo Claude por Google Cloud, modo mínimo honesto) y nadie llama a Claude por fuera (dobles)
+        # 3-dic-2026: antes, si Anthropic fallaba, Alma se quedaba sin cabeza (ia.js).
+        run: node .github/ia-escalera.js apps-script
+
       - name: Respaldo diario de las Propiedades del script, sin ninguna llave, 30 días y restaurar una propiedad (dobles)
         # 3-dic-2026: lo único del Hub sin historia eran las Propiedades del script (respaldo.js).
         run: node .github/respaldo.js apps-script

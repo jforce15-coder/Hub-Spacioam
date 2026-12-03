@@ -888,12 +888,33 @@
          ninguno. lista: niveles o { nivel }; orden = ROCA.avisos.orden (urgente > importante > claudio > suave).
        · rocaAvisoCurva(nivel, t, rm, A): el aviso en t (segundos desde que se ve): { luz, halo, tinte }. Un respiro suave
          (1 − cos) / 2 de periodo A[nivel].periodo_s (nunca más de 3 por segundo); con reducir movimiento (rm), fijo en
-         A[nivel].reducir: un cambio de luz y color sin pulso. A = ROCA.avisos; un nivel que no existe, todo en 0. ── */
+         A[nivel].reducir: un cambio de luz y color sin pulso. A = ROCA.avisos; un nivel que no existe, todo en 0.
+       · rocaAvisoDeDatos(pend, noti, visto, orden): qué aviso enciende lo que llega a Pendientes y a Notificaciones (Juan,
+         3-dic-2026: «las notificaciones también deben animar el botón roca»); null si nada. Solo lo nuevo desde que miraste:
+         en Pendientes, lo que no estaba la última vez que la abriste (visto.pend: sus ids; lo de Claude no trae hora); en
+         Notificaciones, lo que llegó después (visto.noti: la hora, la misma del número de la campana). Cada cosa da un nivel:
+           nivel 1 (urgente, avisoNivel_ del Hub) → urgente · lo de Claude o Claudio (fuente claude, pr o proyecto) → claudio ·
+           lo demás de Pendientes, o un aviso que pide algo de ti (pendiente o nivel 2) → importante · lo demás → suave.
+         Lo que Alma está vigilando no enciende nada (no espera tu sí). Gana uno (rocaAvisoGana). ── */
   function rocaAvisoGana(lista, orden) {
     orden = orden || ["urgente", "importante", "claudio", "suave"];
     var hay = (lista || []).map(function (x) { return x && typeof x === "object" ? x.nivel : x; });
     for (var i = 0; i < orden.length; i++) if (hay.indexOf(orden[i]) >= 0) return orden[i];
     return null;
+  }
+  function rocaAvisoDeDatos(pend, noti, visto, orden) {
+    visto = visto || {};
+    var vp = Array.isArray(visto.pend) ? visto.pend.map(String) : [], vn = +visto.noti || 0, hay = [];
+    var deClaude = function (x) { return /^(claude|pr|proyecto)$/.test(String(x.fuente || "")); };
+    (Array.isArray(pend) ? pend : []).forEach(function (x) {
+      if (!x || x.fuente === "vigilancia" || vp.indexOf(String(x.id)) >= 0) return;
+      hay.push(+x.nivel === 1 ? "urgente" : deClaude(x) ? "claudio" : "importante");
+    });
+    (Array.isArray(noti) ? noti : []).forEach(function (x) {
+      if (!x || !(+x.ts > vn)) return;
+      hay.push(+x.nivel === 1 ? "urgente" : deClaude(x) ? "claudio" : x.pendiente || +x.nivel === 2 ? "importante" : "suave");
+    });
+    return rocaAvisoGana(hay, orden);
   }
   function rocaAvisoCurva(nivel, t, rm, A) {
     var o = A && Object.prototype.hasOwnProperty.call(A, nivel) && A[nivel] && A[nivel].periodo_s ? A[nivel] : null;
@@ -2562,7 +2583,7 @@
   /* la página puede seguir los datos (la barra de avisos del inicio): cfg.alDatos({ pend, noti }) */
   function aviseDatos() { if (typeof cfg.alDatos === "function") { try { cfg.alDatos({ pend: AL.pendData, noti: AL.notiData }); } catch (e) {} } }
   function pendPintar() {
-    aviseDatos();
+    aviseDatos(); avisoDatos();
     var b = E.pb, n = (AL.pend || []).length, np = AL.pendData && AL.pendData.pruebas ? AL.pendData.pruebas.total || 0 : 0;
     /* las pruebas (#1063) no suman al globo, pero el botón sigue a la vista para llegar a ellas */
     b.hidden = !n && !np && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
@@ -2573,12 +2594,24 @@
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
-  function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) pendCargar(); }
+  function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) { avisoDatos(); pendCargar(); } }
   /* Con una hoja abierta (chat o pendientes), la pantalla de atrás esconde su saludo y su engrane */
   function hoja() { d.body.classList.toggle("san-hoja", !!(E.ov && (E.ov.classList.contains("pend") || E.ov.classList.contains("noti") || E.ov.classList.contains("chat")))); }
   /* Notificaciones: lo que Alma ya avisó (la app las muestra una vez; aquí se pueden volver a leer). cfg.notificaciones = { cargar() } */
   var notiT = 0;
   function notiVisto() { try { return +localStorage.getItem("sa_noti_visto") || 0; } catch (e) { return 0; } }
+  /* El aviso del halo que encienden Pendientes y Notificaciones (rocaAvisoDeDatos), con su motivo «datos»: se apaga al
+     abrir cada panel (lo que estás viendo ya está visto). Pendientes recuerda los ids que viste (sa_pend_visto). */
+  function pendVistos() { try { var l = JSON.parse(localStorage.getItem("sa_pend_visto") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function avisoDatos() {
+    if (!E.ov) return;
+    var pl = AL.pend || [];
+    if (E.ov.classList.contains("pend") && (AL.pendCargado || AL.pendFoto)) { try { localStorage.setItem("sa_pend_visto", JSON.stringify(pl.map(function (x) { return String(x && x.id); }).slice(0, 200))); } catch (e) {} }
+    if (E.ov.classList.contains("noti")) { try { localStorage.setItem("sa_noti_visto", String(Date.now())); } catch (e) {} }
+    var n = rocaAvisoDeDatos(pl, (AL.notiData && AL.notiData.items) || AL.noti || [], { pend: pendVistos(), noti: notiVisto() }, AVT.orden);
+    if (n === AL.avDatos) return;
+    AL.avDatos = n; avisoPon(n, !!n, "datos");
+  }
   function notiCargar() {
     if (!E.ov || !cfg.notificaciones || !cfg.notificaciones.cargar) return;
     clearTimeout(notiT);
@@ -2593,7 +2626,7 @@
   }
   function notiAplicar(r) { if (r && r.ok) { AL.notiCargado = true; AL.noti = r.lista || []; AL.notiData = r.items && r.areas ? r : null; notiPintar(); } }
   function notiPintar() {
-    aviseDatos();
+    aviseDatos(); avisoDatos();
     var b = E.ov.querySelector('[data-a="noti"]'), v = notiVisto(), n = ((AL.notiData && AL.notiData.items) || AL.noti || []).filter(function (x) { return x.ts > v; }).length;
     b.hidden = false; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("noti")) notiLista();

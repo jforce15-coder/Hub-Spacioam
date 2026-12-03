@@ -286,12 +286,14 @@
     ".san-scope .san-ov-st{font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#F5F1EC;text-shadow:0 1px 6px rgba(40,30,25,.35)}",
     ".san-scope .san-ov-cap{font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#FFFDFB;text-align:center;min-height:44px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-shadow:0 1px 8px rgba(40,30,25,.45);text-wrap:balance;transition:opacity .9s cubic-bezier(.45,0,.55,1),scale 1.1s cubic-bezier(.22,.61,.36,1)}",
     ".san-scope .san-ov-cap.in{opacity:0;scale:.97;transition:none}",
-    /* El karaoke B (Juan, 2-dic-2026): la caja de vidrio con dos renglones; la palabra que suena en coral. */
-    ".san-scope .san-ov-cap.kar{display:block;-webkit-line-clamp:unset;line-clamp:unset;text-align:left;font:500 21px/1.38 'Cormorant Garamond',Georgia,serif;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:none;box-sizing:border-box;width:min(92vw,420px);margin-left:auto;margin-right:auto}",
+    /* El karaoke B (Juan, 2-dic-2026): la caja de vidrio con dos renglones; la palabra que suena resaltada.
+       Con los tokens del design system (Juan, 3-dic-2026, P-2026-12-03-01): Valky, vidrio oscuro de glass.css y la palabra
+       sobre --karaoke-ahora (#B54D36, blanco encima 5.1:1; el coral de antes daba 2.6:1). */
+    ".san-scope .san-ov-cap.kar{display:block;-webkit-line-clamp:unset;line-clamp:unset;text-align:left;font:400 21px/1.38 var(--font-serif,'Valky','Cormorant Garamond',Georgia,serif);padding:14px 18px;border-radius:var(--r-lg,18px);background:var(--glass-dark-bg,rgba(28,28,32,.44));-webkit-backdrop-filter:var(--glass-dark-blur,blur(22px) saturate(170%) brightness(.92));backdrop-filter:var(--glass-dark-blur,blur(22px) saturate(170%) brightness(.92));box-shadow:var(--glass-dark-edge,inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.22));text-shadow:none;box-sizing:border-box;width:min(92vw,420px);margin-left:auto;margin-right:auto}",
     ".san-scope .san-ov-cap.kar .ka{opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".san-scope .san-ov-cap.kar .kn{white-space:nowrap;overflow:hidden}",
     ".san-scope .san-ov-cap.kar .kf{opacity:.45}",
-    ".san-scope .san-ov-cap.kar .kw{background:rgba(236,122,102,.85);border-radius:7px;padding:0 4px;margin:0 -2px}",
+    ".san-scope .san-ov-cap.kar .kw{background:var(--karaoke-ahora,#B54D36);border-radius:var(--r-sm,10px);padding:0 4px;margin:0 -2px}",
     ".san-scope .san-ov-btns{display:flex;gap:22px}.san-scope .san-ob[hidden]{display:none}",
     /* «Pregúntale a Alma» (antes «Chat», Juan 21-nov-2026): en dos líneas para no chocar con «Iniciar llamada». */
     ".san-scope .san-ob[data-a=\"chat\"] span{white-space:normal;width:84px;text-align:center;line-height:1.3}",

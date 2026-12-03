@@ -25,7 +25,7 @@ function revisar(cuerpo) {
     else if (pasos.length && /^\s{2,}\S/.test(l)) pasos[pasos.length - 1].texto += ' ' + l.trim();
   });
   if (pasos.length < 2 || pasos.length > 6) return { ok: false, error: '«Cómo probarlo» lleva de 2 a 6 pasos numerados (trae ' + pasos.length + '). ' + como };
-  const sin = pasos.filter(p => !/\bdeber[ií]a\b/i.test(p.texto) && !/^\s*(?:[-*]\s*)?deber[ií]a\b/i.test(p.sigue));
+  const sin = pasos.filter(p => !/\bdeber[ií]a[sn]?\b/i.test(p.texto) && !/^\s*(?:[-*]\s*)?deber[ií]a[sn]?\b/i.test(p.sigue));   // Debería · Deberías · Deberían
   if (sin.length) return { ok: false, error: 'En «Cómo probarlo», los pasos ' + sin.map(p => p.n).join(', ') + ' no dicen lo que debería pasar («Debería …»). ' + como };
   return { ok: true, pasos: pasos.length };
 }
@@ -40,6 +40,7 @@ function prueba() {
   ok(revisar('## Cómo probarlo\nNada que probar: solo cambia una revisión automática.\n').ok, '«Nada que probar: …» pasa');
   ok(!revisar('## Cómo probarlo\n1. a. Debería b\n2. c. Debería d\n3. e. Debería\n4. f. Debería\n5. g. Debería\n6. h. Debería\n7. i. Debería').ok, 'más de 6 pasos, falla');
   ok(revisar('## Cómo probarlo\n1. Uno. Deberia salir.\n2. Dos. Debería salir.\n\n## Otra\nx').ok, 'la sección termina en la siguiente');
+  ok(revisar('## Cómo probarlo\n1. Toca Antes. Deberías oír la diferencia.\n2. Toca Después. Deberían sonar dos voces.').ok, '«Deberías» y «Deberían» también dicen lo que debería pasar');
   return f;
 }
 

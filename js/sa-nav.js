@@ -576,6 +576,14 @@
     if (i < 0) return MED[casa] ? casa : casa[0] === "t" ? "tc" : "bc";   // del centro a la línea
     return L[(h - i + 8) % 8 <= 4 ? (i + 1) % 8 : (i + 7) % 8];
   }
+  /* rocaPrimerEje(A, B, C, min): para ir de A a B por las líneas de la pantalla y no en diagonal (Juan, 3-dic-2026), qué
+     eje se mueve primero. Saliendo del centro C: primero de lado y luego abajo o arriba (cc → mr → br); volviendo hacia el
+     centro, al revés (br → mr → cc). null = recto (en algún eje se mueve menos de min px). */
+  function rocaPrimerEje(A, B, C, min) {
+    if (!A || !B || Math.abs(B.x - A.x) < min || Math.abs(B.y - A.y) < min) return null;
+    var dA = Math.abs(A.x - C.x) + Math.abs(A.y - C.y), dB = Math.abs(B.x - C.x) + Math.abs(B.y - C.y);
+    return dB >= dA ? "x" : "y";
+  }
   function rocaCambioDeTema(texto) {
     var s = " " + String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ") + " ";
     if (/cambiando de tema|cambiemos de tema|en otro tema|pasando a otro tema|hablando de otra cosa|\bpor cierto\b/.test(s)) return true;
@@ -3656,6 +3664,16 @@
     E.scrim.style.opacity = dock.on ? "0" : "";
     alReposo([aX, aY, aS], function () { if (AL.on || AL.min) return; hideCore(false); showStone(false); });
   }
+  /* La piedra va a t por las líneas (rocaPrimerEje): un eje y, cuando ya avanzó, el otro; el tamaño cambia a la vez.
+     Con reducir movimiento o un tramo corto, recta como antes. Si algo la mueve antes del segundo tramo, no se pisa. */
+  function piedraPorLinea(t, R, dS) {
+    aS.to(t.s, R[0], dS);
+    var eje = RM ? null : rocaPrimerEje({ x: aX.x, y: aY.x }, t, { x: VW() / 2, y: VH() / 2 }, 40 * K());
+    if (!eje) { aX.to(t.x, R[0], R[1]); aY.to(t.y, R[0], R[1]); return; }
+    var uno = eje === "x" ? aX : aY, otro = eje === "x" ? aY : aX, vU = eje === "x" ? t.x : t.y, vO = eje === "x" ? t.y : t.x;
+    uno.to(vU, R[0], R[1]); otro.to(otro.x, R[0], R[1]);
+    setTimeout(function () { if (uno.t === vU) otro.to(vO, R[0], R[1]); }, R[0] * 650);
+  }
   function almaChat(on) {
     AL.chat = on; E.ov.classList.toggle("chat", on); hoja(); if (on) chatQuieto(); else clearTimeout(chatT);
     if (on) { E.chatDesde = Date.now(); E.chatContado = false; E.chatClave = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }   // una vuelta de los archivos en órbita (adjVuelta)
@@ -3665,7 +3683,7 @@
     if (AL.ses && AL.ses.chat) { try { AL.ses.chat(on); } catch (x) {} }
     /* Del chat a la voz sin llamada abierta (el chat único no la abre): empieza la llamada aquí. */
     if (!on && AL.on && !AL.sesTok && chatServidor()) { status("Conectando…"); capQuitar(); E.cap.textContent = ""; almaSesion(); }
-    var t = stoneTarget(); aX.to(t.x, RS.chat[0], RS.chat[1]); aY.to(t.y, RS.chat[0], RS.chat[1]); aS.to(t.s, RS.chat[0], on ? RS.chat[2] : RS.chat[3]);
+    var t = stoneTarget(); piedraPorLinea(t, RS.chat, on ? RS.chat[2] : RS.chat[3]);
     if (on) setTimeout(function () { var i = E.ov.querySelector(".san-in"); if (i) try { i.focus(); } catch (x) {} E.msgs.scrollTop = E.msgs.scrollHeight; }, 400);
   }
   /* Escena (inicio de la app de Alma): la piedra grande al centro, quieta hasta que se toca; tocarla (o Chat) abre la
@@ -3676,7 +3694,7 @@
   function escena(o) {
     if (!root) return false;
     viajeReset();   // la página pone la piedra en su lugar
-    if (AL.esc) { escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget(); aX.to(tn.x, RS.inicio[0], RS.inicio[1]); aY.to(tn.y, RS.inicio[0], RS.inicio[1]); aS.to(tn.s, RS.inicio[0], RS.inicio[2]); return { x: tn.x, y: tn.y, s: tn.s / PB }; }
+    if (AL.esc) { escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget(); piedraPorLinea(tn, RS.inicio, RS.inicio[2]); return { x: tn.x, y: tn.y, s: tn.s / PB }; }
     AL.escO = o || null;
     almaBuild(); AL.esc = true; root.classList.add("san-escena"); E.ov.classList.add("escena"); setS(1); clearTimeout(idleT); E.hint.classList.remove("on");
     var t = stoneTarget();

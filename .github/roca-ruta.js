@@ -8,6 +8,7 @@
    4. rocaTrayecto: cada estilo empieza en A y termina en B, sin saltos; el Carril se pasa un poco y frena.
    5. rocaViaje y rocaEstilo: con reducir movimiento no hay viaje (0 ms, sin cometa); energía 0 → Carril o Flotar (los demás
       estilos, el tema y el choque los revisa .github/roca-estilos.js).
+   7. rocaPrimerEje: del centro al chat o al tablero va por las líneas (de lado y luego abajo; al volver, al revés).
    6. El viaje está conectado: los tokens viajes en roca.json, SANav.rocaEnergia desde nivel_weebo, la piedra lo sigue.
    node .github/roca-ruta.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -140,4 +141,18 @@ ok(/var plan = rocaViaje\(estilo, dist, pts\.length - 1, V\.energia, RM, VJ\)/.t
   '6 · reducir movimiento (RM): sin animación, sin flotar y sin cometa');
 ok(/function viajePuede\(casa\) \{\s*if \([^\n]*AL\.chat[^\n]*stoneDrag[^\n]*st\.S !== 1/.test(NAV), '6 · no viaja en el chat, arrastrándola ni con el menú abierto');
 ok(/function viajeCasa\(\) \{ return AL\.esc \? "cc" : "bc"; \}/.test(NAV), '6 · casa: el centro en la app de Alma (escena), abajo al centro en las demás páginas');
+/* 7 · del centro a la esquina por las líneas (Juan, 3-dic-2026) */
+const eje = fn('rocaPrimerEje');
+ok(typeof eje === 'function', '7 · sa-nav.js tiene una sola rocaPrimerEje');
+if (eje) {
+  const C = { x: 200, y: 400 }, CC = { x: 200, y: 360 }, BR = { x: 350, y: 780 }, TL = { x: 40, y: 80 };
+  ok(eje(CC, BR, C, 40) === 'x', '7 · del centro a abajo a la derecha: primero de lado (cc → mr → br)');
+  ok(eje(BR, CC, C, 40) === 'y', '7 · de vuelta al centro: primero sube (br → mr → cc)');
+  ok(eje(CC, TL, C, 40) === 'x' && eje(TL, CC, C, 40) === 'y', '7 · igual hacia arriba a la izquierda');
+  ok(eje(CC, { x: 200, y: 120 }, C, 40) === null && eje(CC, { x: 220, y: 700 }, C, 40) === null, '7 · si en un eje casi no se mueve, va recta');
+  ok(eje(null, BR, C, 40) === null, '7 · sin punto de salida, recta');
+}
+ok(/function piedraPorLinea\(t, R, dS\) \{[^}]*RM \? null : rocaPrimerEje\(/.test(NAV), '7 · piedraPorLinea usa rocaPrimerEje y, con reducir movimiento, va recta');
+ok(/var t = stoneTarget\(\); piedraPorLinea\(t, RS\.chat,/.test(NAV) && /var tn = stoneTarget\(\); piedraPorLinea\(tn, RS\.inicio,/.test(NAV),
+  '7 · al chat (almaChat) y al tablero (escena) va por las líneas');
 process.exit(fallo);

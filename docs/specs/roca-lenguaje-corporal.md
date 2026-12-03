@@ -1,8 +1,9 @@
 # La roca: rueda, ruta y lenguaje corporal
 
 > Estado: **diseño y prototipo, nada construido** (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
-> Pruebas. Inspiración: Weebo (Flubber), M-O y Wall-E (Wall-E): robots que se comunican sin palabras, con movimiento y
-> luz. Ningún clip, sonido ni dibujo de esas películas se usa: solo la idea.
+> Pruebas. Cada movimiento tiene un **nombre neutro y un ícono propio** que dibuja su camino (Juan, 3-dic-2026): aquí no
+> van nombres de personajes ni películas, ni clips, sonidos o dibujos de ellos. La inspiración se anota solo en la
+> cartera privada (docs/specs/microproyectos.md, 8 bis). Lo revisa `.github/correcciones.js` (regla `personaje-de-cine`).
 
 ## 1. La rueda (mantener presionada la roca)
 - **En el centro**: la rueda completa alrededor de la roca (Alma, Claudio, Maricarmen, Creator, Mover).
@@ -12,7 +13,7 @@
   Creator abre el Modo Creator; **Mover** deja arrastrar la roca (los iPhone actuales no miden la fuerza del dedo).
 
 ## 2. Las posiciones y la ruta
-- 9 lugares: 8 en el borde (esquinas y medios) y el **centro**. Las 8 del borde forman **la línea** (como la de M-O):
+- 9 lugares: 8 en el borde (esquinas y medios) y el **centro**. Las 8 del borde forman **la línea**:
   la roca solo viaja por ella.
 - **Sentido del reloj**: arriba va de izquierda a derecha, baja por la derecha, abajo va de derecha a izquierda y sube por
   la izquierda.
@@ -31,9 +32,9 @@
 | Nivel | Estilo | Cómo se ve |
 |---|---|---|
 | 0 · centro (temas serios) | **Flotar** | Se eleva, se inclina hacia donde va, planea despacio y se asienta |
-| 1 · chispa | **M-O** | Sigue la línea en tramos rectos, frena seco en cada punto y se «revisa»; el tramo se enciende |
-| 2 · suelta | **Wall-E** | Se asoma hacia donde va, duda, rueda con tropezones y llega tímida |
-| 3 · Weebo | **Divertido** | Alterna salto de lámpara, rodar y planeo |
+| 1 · chispa | **Carril** | Sigue la línea en tramos rectos, frena seco en cada punto y se «revisa»; el tramo se enciende |
+| 2 · suelta | **Oruga** | Se asoma hacia donde va, duda, rueda con tropezones y llega tímida |
+| 3 · Weebo | **Divertido** | Alterna un salto con aplaste, rodar y planeo |
 
 ## 5. El lenguaje corporal (los gestos)
 | Situación | Gesto | Luz |

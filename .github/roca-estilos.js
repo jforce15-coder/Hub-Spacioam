@@ -1,7 +1,7 @@
 /* Los movimientos de la roca (Hub #1209 T2, docs/specs/roca-lenguaje-corporal.md §3-§4): la roca de la conversación viaja con
    el movimiento que piden el tema y la energía (Flotar, Carril, Oruga, Globo, Zancada, Sereno, Revoloteo, Correteo) y, al
    llegar, a veces choca con el borde. Revisa, sin navegador, las funciones puras de js/sa-nav.js:
-   1. rocaTema: los temas (salud, familia, bienestar, crecimiento, serio) en lo que se dice, y «general» si nada coincide.
+   1. rocaTema: los temas (salud, familia, fe, bienestar, crecimiento, serio) en lo que se dice, y «general» si nada coincide.
    2. rocaEstiloPara: el tema manda antes que la energía; con Claudio, Correteo; la tabla de ds/tokens/roca.json (viajes).
    3. rocaTrayecto: cada movimiento empieza en A y termina en B, sin saltos, y se ve como dice el spec.
    4. rocaViaje: cuánto dura cada uno (el Sereno, el más lento; la Zancada y el Correteo, por pasos).
@@ -29,7 +29,7 @@ function fn(nombre, deps) {
 }
 const T = JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8')), VJ = T.viajes;
 const ESTILOS = ['flotar', 'carril', 'oruga', 'globo', 'zancada', 'sereno', 'revoloteo', 'correteo'];
-const CALMOS = ['salud', 'familia', 'bienestar', 'crecimiento', 'serio'];
+const CALMOS = ['salud', 'familia', 'fe', 'bienestar', 'crecimiento', 'serio'];
 
 /* 1 · el tema de la conversación */
 const tema = fn('rocaTema');
@@ -37,6 +37,7 @@ ok(typeof tema === 'function', '1 · sa-nav.js tiene una sola rocaTema');
 if (tema) {
   [['salud', 'Me duele la cabeza desde ayer, ¿llamo al médico?'], ['salud', 'Mañana tengo cita en el hospital.'], ['salud', 'Ya te sientes mejor de la gripe?'],
     ['familia', 'Mi mamá llega el sábado con mis hermanos.'], ['familia', '¿Cómo están tus hijos?'], ['familia', 'Hoy es el cumpleaños de mi abuela y viene toda la familia.'],
+    ['fe', '¿Tú crees en Dios?'], ['fe', '¿Cuál es tu religión?'], ['fe', 'Soy creyente, voy a la iglesia los domingos.'],
     ['bienestar', 'Necesito descansar y meditar un rato.'], ['bienestar', 'Tengo mucho estrés esta semana.'], ['bienestar', 'Anoche no pude dormir.'],
     ['crecimiento', 'Quiero aprender inglés este año, es una de mis metas.'], ['crecimiento', 'Estoy creando un hábito nuevo de disciplina.'],
     ['serio', 'Hay que pagar la factura del agua.'], ['serio', 'El huésped dejó una queja por el ruido.'], ['serio', 'Esto es urgente: hay un problema con el contrato.'],
@@ -56,7 +57,7 @@ const cuenta = (f) => { const n = {}; for (let i = 0; i < 1000; i++) { const e =
 if (para) {
   ok(VJ.claudio === 'correteo' && ['general', ...CALMOS].every((t) => [0, 1, 2, 3].every((e) => para(t, e, true, .5, VJ) === 'correteo')), '2 · con Claudio siempre Correteo (cualquier tema y energía)');
   ok([0, 1, 2, 3].every((e) => [0, .5, .99].every((a) => para('salud', e, false, a, VJ) === 'globo')), '2 · salud → Globo');
-  ok(['familia', 'bienestar', 'crecimiento'].every((t) => [0, 3].every((e) => [0, .5, .99].every((a) => para(t, e, false, a, VJ) === 'sereno'))), '2 · familia, bienestar y crecimiento → Sereno');
+  ok(['familia', 'fe', 'bienestar', 'crecimiento'].every((t) => [0, 3].every((e) => [0, .5, .99].every((a) => para(t, e, false, a, VJ) === 'sereno'))), '2 · familia, fe, bienestar y crecimiento → Sereno');
   const se = cuenta((a) => para('serio', 3, false, a, VJ));
   ok(se.carril === 850 && se.flotar === 150, '2 · serio → casi siempre Carril (' + se.carril / 10 + ' % Carril, ' + (se.flotar || 0) / 10 + ' % Flotar), aunque haya energía');
   const QUIERE = [{ carril: 75, flotar: 25 }, { carril: 40, zancada: 30, globo: 30 }, { carril: 15, oruga: 42.5, zancada: 42.5 }, { revoloteo: 100 }];

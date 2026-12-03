@@ -231,7 +231,7 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
   if (AGENTE_RAPIDO_ && d.portero) { ms.portero = d.portero; if (d.jev_conf != null) ms.jev_conf = Math.round(d.jev_conf * 100) / 100; if (d.jev_ms != null) ms.jev_ms = d.jev_ms; if (d.jev_error) ms.jev_error = d.jev_error; }
   if (!d.usar) { if (AGENTE_RAPIDO_) { ms.via = 'completo'; ms.motivo = d.motivo; ms.modelo = CFG.MODELO_REDACTOR; } return null; }
   var modelo = rapidoModelo_(), hechas0 = ctx.hechas.length, llamadas0 = (ctx.llamadas || []).length, motivo = '', fin = null;
-  var herr = tools.filter(function (t) { return t.name && VOZ_RAPIDO_HERR_.indexOf(t.name) >= 0; });
+  var herr = agHerrCompletas_(tools).filter(function (t) { return t.name && VOZ_RAPIDO_HERR_.indexOf(t.name) >= 0; });   // sin defer_loading (#1222)
   var nombres = herr.map(function (t) { return t.name; });
   herr = herr.concat([RAPIDO_PASAR_]);
   var sys = system + '\n\nCAMINO RÁPIDO: en este turno solo tienes herramientas de leer (' + nombres.join(', ') + ') y pasar_al_completo. ' +

@@ -207,10 +207,23 @@
         var hd = el("div", "sap-vis-hd"); hd.appendChild(el("small", "", "Prueba visual")); var vo = el("button", "", "Volver a la prueba"); vo.type = "button"; hd.appendChild(vo); v.appendChild(hd);
         var msg = el("div", "msg", "Abriendo la prueba visual…"); v.appendChild(msg);
         root.appendChild(v); void v.offsetWidth; v.classList.add("on");
-        vo.onclick = function () { v.classList.remove("on"); setTimeout(function () { v.remove(); }, 320); };
+        var f = null;
+        /* La voz local en la prueba (Juan, 3-dic-2026: «que también se escuche»): la página aislada no ve la app; le pide a esta
+           pantalla que diga una frase con postMessage y esta la dice con la voz local de Alma (en la app, el puente; fuera, el
+           navegador). Solo se aceptan mensajes de ESE iframe y solo «hola», «decir» (hasta 400 letras) y «callar». */
+        function oir(ev) {
+          if (!f || ev.source !== f.contentWindow) return;
+          var m = ev.data; if (!m || m.tipo !== "alma-voz") return;
+          var resp = function (o) { try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-voz" }, o), "*"); } catch (e) {} };
+          if (m.que === "hola") resp({ que: "hola", ok: true });
+          else if (m.que === "callar") voz.callar();
+          else if (m.que === "decir") { var idf = String(m.id || "").slice(0, 40); voz.decir(String(m.texto || "").slice(0, 400)).then(function () { resp({ que: "listo", id: idf }); }); }
+        }
+        w.addEventListener("message", oir);
+        vo.onclick = function () { w.removeEventListener("message", oir); voz.callar(); v.classList.remove("on"); setTimeout(function () { v.remove(); }, 320); };
         Promise.resolve(api.visual(id)).then(function (r) {
           if (!r || !r.ok || !r.html) { msg.textContent = (r && r.error) || "No pude abrir la prueba visual."; return; }
-          var f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual"); f.srcdoc = r.html;
+          f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual"); f.srcdoc = r.html;
           msg.remove(); v.appendChild(f);
         }, function () { msg.textContent = "No pude abrir la prueba visual. Intenta otra vez."; });
       }

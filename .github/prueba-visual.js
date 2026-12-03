@@ -65,4 +65,7 @@ const sb = (ui.match(/setAttribute\("sandbox", "([^"]*)"\)/) || [])[1];
 ok(sb !== undefined && /allow-scripts/.test(sb) && !/allow-same-origin/.test(sb) && !/allow-top-navigation/.test(sb), 'la página se abre en un iframe aislado (sin allow-same-origin): no ve la sesión de la app');
 ok(/srcdoc = r\.html/.test(ui) && /Ver y probar en pantalla/.test(ui), 'el paso con «visual» trae «Ver y probar en pantalla»');
 
+ok(/ev\.source !== f\.contentWindow/.test(ui) && /m\.tipo !== "alma-voz"/.test(ui), 'la voz: solo se oyen mensajes del iframe de la prueba');
+ok(/voz\.decir\(String\(m\.texto \|\| ""\)\.slice\(0, 400\)\)/.test(ui) && /que: "listo"/.test(ui), 'la voz: dice la frase (hasta 400 letras) con la voz local y avisa cuando terminó');
+ok(/removeEventListener\("message", oir\); voz\.callar\(\)/.test(ui), 'la voz: al volver a la prueba se calla y deja de escuchar');
 process.exit(fallo);

@@ -3,8 +3,8 @@
 > Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`), **los 8 movimientos con el
 > tema y el choque con el borde (§4)** también (Hub #1209 T2) y **los gestos con su reacción (§5-§6)** también (Hub #1209
 > T3) y **los avisos del halo (§6 bis)**, el mecanismo, también (Hub #1209 T4; falta conectar qué dato enciende cada aviso,
-> por decidir); lo demás (la rueda §1 y los invitados §4 bis), diseño y prototipo
-> (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
+> por decidir) y **los invitados del mes con «Probar la roca» (§4 bis)** también (Hub #1209 T5); lo demás (la rueda §1),
+> diseño y prototipo (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
 > Pruebas. Cada movimiento tiene un **nombre neutro y un ícono propio** que dibuja su camino (Juan, 3-dic-2026): aquí no
 > van nombres de personajes ni películas, ni clips, sonidos o dibujos de ellos. La inspiración se anota solo en la
 > cartera privada (docs/specs/microproyectos.md, 8 bis). Lo revisa `.github/correcciones.js` (regla `personaje-de-cine`).
@@ -76,9 +76,9 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
 - En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-estilos.js`): `rocaTema`, `rocaEstiloPara`,
   `rocaChoca`, la tabla `TR` de `rocaTrayecto` (los 8 movimientos) y `rocaChoque`. Lo de afuera: `viajeTemaDe` (lee el
   tema), `viajeConClaudio` (la página marca `data-voz-agente="claudio"` desde `js/alma-voz.js`), `viajeChoque` y `viajeOnda`.
-- Queda para después: los invitados del mes (§4 bis) y la rueda (§1). Los gestos (§5) ya están (T3).
+- Queda para después: la rueda (§1). Los gestos (§5) ya están (T3) y los invitados (§4 bis), también (T5).
 
-### 4 bis. Los invitados del mes (de temporada)
+### 4 bis. Los invitados del mes (de temporada) — construido (Hub #1209 T5)
 - Cada mes trae **hasta 4 invitados**: los de la temporada más el robot del mes, que rota. En diciembre: **Noel** (tres
   rebotes de panza y un arco alto, como en trineo), **Duende** (pasitos saltados con prisa y media vuelta al llegar) y
   **Gruñón** (avanza de mala gana, niega… y al final se ablanda con luz cálida). Los demás meses se diseñan uno por uno.
@@ -86,6 +86,27 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
 - **No se sobreexplotan** (Juan, 3-dic-2026): en una conversación sale **uno solo como mucho**, cuando hay oportunidad
   (tema general y energía 2 o más) y en versión **sutil** (más corto, sin sonido ni temblor). Completo, solo al probarlo.
 - La pista del invitado es nuestra (un objeto, una adivinanza o un robot genérico), nunca la silueta de un personaje.
+- **Lo construido (T5)**: los robots que rotan son **Brinco** (dos brincos con ganas; completo, una vuelta entera),
+  **Chatarra** (avanza traqueteando y se asienta), **Esquive** (arranca rápido, esquiva de lado y frena exacto) y **Gigante**
+  (tres pasos pesados; completo, cada paso hace temblar un poco la pantalla). El robot del mes es `robots[(mes − 1) % 4]`
+  (diciembre: Gigante). Los demás meses, por ahora, solo su robot.
+- **Pesos por día en diciembre**: del 1 al 15 más el Duende; del 16 al 23 parejos; el 24 y 25 sobre todo Noel (el robot
+  nunca); desde el 26, más el robot.
+- **Cuándo sale** (`rocaInvitadoSale`): como mucho uno por llamada (se marca usado hasta colgar), solo con tema general y
+  energía 2 o más, y aun así a veces (60 %); nunca con «reducir movimiento», hablando con Claudio ni de vuelta a casa.
+- **Sutil en la conversación**: amplitudes al 55 % y un poco más corto, sin vuelta entera, sin temblor de pantalla y **sin
+  sonido**. Mientras viaja, su **objeto** (la pista A: regalo, gorro con cascabel, nubecita, huella…; dibujos propios de 34
+  × 20) va chiquito junto a la roca (aria-hidden) y se va al llegar. Noel, Duende y Gruñón encienden un poco la luz de adentro.
+- **«Probar la roca»** (Ajustes › Personalidad, **solo el administrador principal**): un escenario con la misma roca y
+  botones de 44 px o más para los 8 movimientos, los 7 invitados (sutil o completo), los 8 gestos y los 4 avisos, cada uno
+  con cómo se ve y cuándo sale. Completo, solo aquí: la vuelta entera, el temblor y, en Noel, un cascabel propio (WebAudio
+  local). Sin red y sin guardar nada. Con «reducir movimiento», los invitados no salen.
+- Los números (lista, temporada, pesos, prob, energía mínima, factor sutil, la pista y los de cada invitado con su objeto y
+  su descripción) están en `ds/tokens/roca.json` → `invitados`.
+- En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-invitados.js`): `rocaInvitadosDelMes`,
+  `rocaPesosDia`, `rocaInvitadoHoy`, `rocaInvitadoSale` y las trayectorias de cada invitado en la tabla `TR` de
+  `rocaTrayecto` (con `o.sutil`). Lo de afuera: `viajeIr` (elige al invitado), `invPista` (su objeto), `viajeLuz`, y
+  `SANav.rocaProbar(k, completo, el)` / `SANav.rocaInvitados()` para «Probar la roca» (`alma/inicio.html`).
 
 ## 5. El lenguaje corporal (los gestos) — construido (Hub #1209 T3)
 | Situación | Gesto | Luz |

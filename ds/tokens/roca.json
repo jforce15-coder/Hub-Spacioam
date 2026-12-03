@@ -101,6 +101,37 @@
     "urgente": { "periodo_s": 0.9, "amplitud": 0.5, "opacidad": 0.4, "luz": 0.22, "tinte": 1, "reducir": 0.8, "color": "esferas.proposito", "texto": "Alma tiene algo urgente" },
     "claudio": { "periodo_s": 3.6, "amplitud": 0.3, "opacidad": 0.3, "luz": 0.1, "tinte": 1, "reducir": 0.6, "color": "estados.claudio", "texto": "Claudio tiene algo para ti" }
   },
+  "invitados": {
+    "_": "Los invitados del mes (Hub #1209 T5, docs/specs/roca-lenguaje-corporal.md §4 bis): a veces, en la conversación, la roca viaja con el movimiento de un invitado. lista: los 7 (los robots que rotan y los de temporada). Cada mes (1-12) trae los de temporada[mes] más el robot del mes, robots[(mes − 1) % 4], hasta max (rocaInvitadosDelMes). pesos[mes]: cuánto sale cada uno según el día (dias [desde, hasta]; robot = el robot del mes; sin pesos, todos igual; rocaPesosDia, rocaInvitadoHoy). Sale (rocaInvitadoSale) uno por llamada como mucho, solo con los temas de temas, energía ≥ energia_min y azar < prob; nunca con reducir movimiento, hablando con Claudio ni de vuelta a casa. En la conversación va sutil: las amplitudes × sutil.factor y la duración × sutil.ms, sin giro completo, sin temblor de pantalla y sin sonido; completo solo en «Probar la roca» (Ajustes › Personalidad, solo el administrador principal). Mientras viaja, su objeto (la pista: un dibujo propio de 34 × 20, nunca la silueta de un personaje) va chiquito junto a la roca (pista.px, a pista.hueco_px del halo). Duración: ms + ms_px × distancia (o ms_paso por paso, como la Zancada); los px son a energía 0. luz: cuánto se enciende la luz de adentro. corto: lo que dice su botón en «Probar la roca»; desc: cómo se ve, abajo del escenario.",
+    "lista": ["brinco", "chatarra", "esquive", "gigante", "noel", "duende", "grunon"],
+    "robots": ["brinco", "chatarra", "esquive", "gigante"],
+    "temporada": { "12": ["noel", "duende", "grunon"] },
+    "max": 4,
+    "pesos": { "12": [
+      { "dias": [1, 15], "noel": 1, "duende": 3, "grunon": 1, "robot": 2 },
+      { "dias": [16, 23], "noel": 2, "duende": 2, "grunon": 2, "robot": 1 },
+      { "dias": [24, 25], "noel": 6, "duende": 1, "grunon": 1, "robot": 0 },
+      { "dias": [26, 31], "noel": 1, "duende": 1, "grunon": 1, "robot": 2 } ] },
+    "prob": 0.6,
+    "energia_min": 2,
+    "temas": ["general"],
+    "sutil": { "factor": 0.55, "ms": 0.85 },
+    "pista": { "px": 30, "hueco_px": 6, "alfa": 0.92 },
+    "brinco": { "nombre": "Brinco", "ms": 1000, "ms_px": 0.8, "alto": 40, "alto2": 55, "inclina": 5, "aplasta": 0.06, "vuelta": 360,
+      "objeto": "M12 8 h8 v10 h-8z M13.5 4.5 h5 v3.5 h-5z M21.5 6 l3 -1.5 M21.5 8 h4 M21.5 10 l3 1.5", "corto": "Dos brincos con ganas.", "desc": "Dos brincos con ganas y, completo, una vuelta entera al final." },
+    "chatarra": { "nombre": "Chatarra", "ms": 1300, "ms_px": 1.1, "traqueteo": 3, "gira": 5, "piezas": 22, "aplasta": 0.1,
+      "objeto": "M7 4 h7 M10.5 4 v13 M8.5 7 l4 1 M8.5 10 l4 1 M8.5 13 l4 1 M20 4 q5 1.5 0 3 q-5 1.5 0 3 q5 1.5 0 3 q-5 1.5 0 3 q5 1.5 0 3", "corto": "Avanza traqueteando.", "desc": "Avanza traqueteando, como armada con piezas sueltas, y se asienta al llegar." },
+    "esquive": { "nombre": "Esquive", "ms": 650, "ms_px": 0.5, "lado": 26, "gira": 12,
+      "objeto": "M9 10 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M14 6 h5.5 l-3.2 3.6 q4 .2 3.4 3.6 q-.8 2.6 -5.4 1.6", "corto": "Esquiva de lado y frena.", "desc": "Arranca rápido, esquiva de lado a mitad de camino y frena exacto." },
+    "gigante": { "nombre": "Gigante", "ms": 2400, "ms_px": 1.2, "pasos": 3, "alto": 10, "gira": 4, "aplasta": 0.05, "tiembla": 2,
+      "objeto": "M12 12 a5 6.5 0 1 0 10 0 a5 6.5 0 1 0 -10 0 M11 4.5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M14.6 2.6 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M18.4 2.6 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M22 4.5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0", "corto": "Tres pasos pesados.", "desc": "Tres pasos pesados y lentos; completo, cada paso hace temblar un poco la pantalla." },
+    "noel": { "nombre": "Noel", "ms": 2100, "ms_px": 1.1, "rebotes": 3, "rebote": 6, "aplasta": 0.1, "arco": 70, "inclina": 6, "luz": 0.35,
+      "objeto": "M10 9 h14 v9 h-14z M9 6 h16 v3 h-16z M17 6 v12 M17 6 q-4 -5 -6 -1 q2 2 6 1 q4 -5 6 -1 q-2 2 -6 1", "corto": "Rebotes y un arco alto.", "desc": "Tres rebotes de panza y un arco alto y tranquilo, como en trineo; completo, un cascabel al llegar." },
+    "duende": { "nombre": "Duende", "ms_paso": 200, "ms_extra": 600, "px_paso": 40, "pasos_min": 4, "pasos_max": 12, "alto": 7, "alto2": 14, "inclina": 9, "vuelta": 25, "luz": 0.25,
+      "objeto": "M9 17 h16 M11 17 Q14 9 21 4 Q22 10 23 17 M21 4 L26 8 M27.4 9.6 a1.5 1.5 0 1 0 .1 0", "corto": "Pasitos con prisa.", "desc": "Pasitos saltados con prisa, inclinada hacia adelante, y media vuelta al llegar." },
+    "grunon": { "nombre": "Gruñón", "ms": 2700, "ms_px": 1.3, "atras": 4, "gira": 12, "niega": 5, "brinco": 12, "aplasta": 0.07, "luz": 0.5,
+      "objeto": "M10 16 h14 a4 4 0 0 0 0 -8 a6 6 0 0 0 -11 -1 a4.5 4.5 0 0 0 -3 9z M14 13.5 q3 -2 6 0 M14 9.5 l2 1 M20 9.5 l-2 1", "corto": "De mala gana… y se ablanda.", "desc": "Avanza de mala gana, se detiene a negar… y al final se ablanda con luz cálida y un brinquito." }
+  },
   "estados": {
     "reposo": "respira hacia adentro (quieta), halo .5 que respira, logo",
     "opciones": "estados 1-4 del botón: la casa o la ✕ en una capa encima; la piedra igual",
@@ -117,7 +148,8 @@
     "portal": "140 px, halo .9, luz .55, logo",
     "reducir": "quieta, sin gelatina, halo fijo .5; los viajes cambian de lugar sin animación ni cometa",
     "aviso": "el halo respira con el color de su aviso (avisos): suave, importante, urgente o de Claudio; uno a la vez; en la conversación más tenue; con reducir movimiento, fijo",
-    "viaja": "en la conversación flota según la energía (viajes.energia) y viaja por la línea en cada cambio de tema; al despedirse vuelve a casa (centro en la app de Alma, abajo al centro en las demás páginas)"
+    "viaja": "en la conversación flota según la energía (viajes.energia) y viaja por la línea en cada cambio de tema; al despedirse vuelve a casa (centro en la app de Alma, abajo al centro en las demás páginas)",
+    "invitado": "a veces, en la conversación, viaja con el movimiento sutil de un invitado del mes (uno por llamada como mucho) con su objeto chiquito al lado; completo solo en «Probar la roca»"
   },
   "logo": {
     "regla": { "logo": ["reposo", "inicio", "boton", "saludo", "portal", "salud", "suelta"], "destello": ["pensando", "generando", "mejorando", "redactando", "hablando", "llamada", "escucha"] },

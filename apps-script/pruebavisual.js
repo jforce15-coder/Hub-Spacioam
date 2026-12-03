@@ -4,8 +4,9 @@
      la prueba guiada: «Ver y probar» en el paso que la lleva (campo «visual» del guion, pruebaguiada.js).
    · Vive PRIVADA en el Drive de alma@ (carpeta «Pruebas visuales de Alma»), nunca en el repo público: puede traer textos
      de ejemplo del negocio.
-   · La sube una sesión de Claude Code con el robot prueba_visual_subir { nombre, html } → { id }; ese id va en el paso del
-     guion («visual») al hacer proyecto_upsert con estado «por probar».
+   · La sube una sesión de Claude Code con el robot prueba_visual_subir { nombre, html } → { id }; ese id va en el guion
+     como su banco de prueba («banco», #1213: toda prueba se hace ahí mismo; parte de docs/plantillas/banco-prueba.html) o
+     en un paso («visual») al hacer proyecto_upsert con estado «por probar».
    · La lee solo el administrador principal (acción pruebaVisual, la misma regla que la prueba guiada) y solo si el archivo
      está en esa carpeta: con un id cualquiera no se lee otro archivo de Drive.
    · La pantalla la muestra en un iframe con sandbox SIN allow-same-origin (js/sa-prueba.js): la página corre sus scripts
@@ -45,7 +46,7 @@ function pvSubirRobot_(b) {
   if (!/\sdata-una-pantalla\b/.test(html) || !/<meta[^>]+name=["']viewport["']/i.test(html)) return { ok: false, error: 'La prueba visual tiene que verse en una sola pantalla del teléfono (390 × 664) sin bajar: lo que se prueba arriba y los controles abajo, en pestañas con filas que se deslizan de lado (en la computadora, al lado). Ponle <meta name="viewport" content="width=device-width, initial-scale=1"> y data-una-pantalla en su contenedor, con height: 100dvh y overflow: hidden en el body. La explicación larga va en una ventana aparte («Qué es y cómo probar»).' };
   var nombre = 'pv-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd-HHmm') + '-' + pvNombre_(b.nombre) + '.html';
   var f = pvCarpeta_().createFile(nombre, html, MimeType.HTML);
-  return { ok: true, id: f.getId(), nombre: nombre, uso: 'Pon este id en el paso del guion: { "haces": "…", "deberia": "…", "donde": "app", "visual": "' + f.getId() + '" }' };
+  return { ok: true, id: f.getId(), nombre: nombre, uso: 'Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso).' };
 }
 
 /* La app: pruebaVisual { id } → { ok, html, nombre } (solo el principal; lo revisa pruebaApi_). */

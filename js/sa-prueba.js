@@ -7,6 +7,12 @@
    ElevenLabs. Lo que dice cada paso sale del Hub (apps-script/pruebaguiada.js): aquí no se arma texto para la voz.
    Un paso con «visual» trae el botón «Ver y probar en pantalla»: la página interactiva del cambio (prueba visual, 3-dic-2026,
    apps-script/pruebavisual.js) a pantalla completa, en un iframe aislado, y se vuelve a la prueba.
+   Banco de prueba (Juan, 3-dic-2026, #1213: toda prueba se hace ahí mismo, sin salir de la pantalla): si la prueba trae
+   «banco», el banco ocupa la parte de arriba (el mismo iframe aislado) y debajo va el paso compacto: «Paso n de N», lo que
+   haces, «Debería…» (se pliega) y Funcionó · No · Algo raro. No hay pantalla aparte ni botón de volver. Un paso con su
+   propio «visual» lo pone arriba en lugar del banco. Sin banco, la prueba se ve como antes.
+   El puente del iframe (alma-voz) acepta en «decir» la voz de la línea: alma · claudio · maricarmen (otra cosa = alma). En
+   la app va en el campo «voz» de la acción «prueba»; fuera, se elige una voz del navegador.
    SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)? }) → Promise que se cumple al cerrar. */
 (function (w, d) {
   if (w.SAPrueba) return;
@@ -44,7 +50,21 @@
     ".sap-vis{position:fixed;inset:0;z-index:2147483001;background:#141312;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);opacity:0;transition:opacity .3s}.sap-vis.on{opacity:1}",
     ".sap-vis-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#EDEAE6}.sap-vis-hd small{flex:1;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.7}",
     ".sap-vis-hd button{border:0;border-radius:999px;padding:10px 16px;background:#FAF8F6;color:#3E3F3F;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}",
-    ".sap-vis iframe{flex:1;width:100%;border:0;background:#fff}.sap-vis .msg{margin:auto;color:#EDEAE6;font:500 14px Montserrat,system-ui,sans-serif;padding:24px;text-align:center}"
+    ".sap-vis iframe{flex:1;width:100%;border:0;background:#fff}.sap-vis .msg{margin:auto;color:#EDEAE6;font:500 14px Montserrat,system-ui,sans-serif;padding:24px;text-align:center}",
+    /* El banco de prueba (#1213): arriba el banco (aislado), abajo el paso compacto y sus tres respuestas, en una sola pantalla */
+    ".sap-hd small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
+    ".sap.sap-b .sap-hd{padding:8px 12px 6px 16px}.sap.sap-b .sap-x{width:34px;height:34px}",
+    ".sap-bn{flex:1 1 auto;min-height:0;position:relative;margin:0 10px;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 18px 40px -26px rgba(70,50,40,.45),0 1px 3px rgba(70,50,40,.06)}",
+    ".sap-bn iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}.sap-bn .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}",
+    ".sap.sap-b .sap-pg{flex:none;overflow:visible;padding:10px 14px 12px}",
+    ".sap-pn-top{display:flex;align-items:center;gap:10px;margin:0 2px 6px}.sap-pn-top .n{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A;white-space:nowrap}",
+    ".sap-pn-top .sap-barra{flex:1;margin:0;min-width:40px}.sap-pn-top .sap-barra i{height:4px}.sap-pn-top .sap-ondas{margin-left:0}",
+    ".sap-pn-top .deb{flex:none;border:0;border-radius:999px;padding:6px 10px 6px 12px;display:inline-flex;align-items:center;gap:4px;background:#EEF1F7;color:#3E4A66;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}",
+    ".sap-pn-top .deb svg{transition:transform .2s}.sap-pn-top .deb[aria-expanded=false] svg{transform:rotate(180deg)}",
+    ".sap-pn-tx{max-height:30vh;overflow:auto;-webkit-overflow-scrolling:touch}.sap-pn-tx p{margin:0 2px;font:500 15px/1.42 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
+    ".sap-pn-tx .esp{margin-top:8px;padding:9px 12px;border-radius:14px;background:#EEF1F7;color:#3E4A66;font:500 13px/1.45 Montserrat,system-ui,sans-serif}.sap-pn-tx .esp b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#55668A;margin-bottom:2px}.sap-pn-tx .esp.plegado{display:none}",
+    ".sap.sap-b .sap-nota{margin:8px 0 0}.sap.sap-b .sap-nota textarea{min-height:44px;padding:9px 12px;font-size:14px}.sap.sap-b .sap-nota .bt{margin-top:6px}",
+    ".sap.sap-b .sap-resp{margin-top:10px}.sap.sap-b .sap-resp button{flex-direction:row;justify-content:center;padding:13px 6px;border-radius:16px;gap:6px}.sap.sap-b .sap-err{margin:4px 4px 0;min-height:0}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
@@ -63,15 +83,31 @@
     if (!nativo()) { puente = false; return Promise.resolve(false); }
     return new Promise(function (ok) { esperas.hola = ok; mandar({ que: "hola" }); setTimeout(function () { if (esperas.hola) { delete esperas.hola; puente = false; ok(false); } }, 900); });
   }
+  /* Las voces locales (#1213): alma · claudio · maricarmen; cualquier otra cosa es alma. Nada de ElevenLabs. */
+  var VOCES = ["alma", "claudio", "maricarmen"];
+  function vozDe(x) { x = String(x || "").toLowerCase().trim(); return VOCES.indexOf(x) >= 0 ? x : "alma"; }
+  /* Fuera de la app: Alma y Maricarmen, dos voces de mujer distintas si el navegador tiene; Claudio, una de hombre. Si no
+     hay otra, la misma voz con otro tono. */
+  var HOMBRE = /\b(jorge|diego|juan|carlos|pablo|ra[uú]l|[aá]lvaro|alonso|enrique|andr[eé]s|miguel|antonio|jos[eé]|manuel|francisco|gonzalo|federico|tom[aá]s)\b|\bmale\b/i;
+  function vozNavegador(quien) {
+    var l = []; try { l = w.speechSynthesis.getVoices() || []; } catch (e) {}
+    var es = l.filter(function (v) { return /^es/i.test(v.lang); });
+    var hombres = es.filter(function (v) { return HOMBRE.test(v.name); }), mujeres = es.filter(function (v) { return !HOMBRE.test(v.name); });
+    if (quien === "claudio") return { v: hombres[0] || es[0] || null, tono: hombres[0] ? 1 : 0.7 };
+    if (quien === "maricarmen") return { v: mujeres[1] || mujeres[0] || es[0] || null, tono: mujeres[1] ? 1.05 : 1.25 };
+    return { v: mujeres[0] || es[0] || null, tono: 1 };
+  }
   var voz = {
-    decir: function (t) {
+    /* quien: alma (de fábrica) · claudio · maricarmen */
+    decir: function (t, quien) {
       t = String(t || "").trim(); if (!t) return Promise.resolve();
+      quien = vozDe(quien);
       return saludar().then(function (hay) {
-        if (hay) return new Promise(function (ok) { var id = "d" + (++seq); esperas[id] = function () { ok(); }; mandar({ que: "decir", texto: t, id: id });
+        if (hay) return new Promise(function (ok) { var id = "d" + (++seq); esperas[id] = function () { ok(); }; mandar({ que: "decir", texto: t, id: id, voz: quien });
           setTimeout(function () { if (esperas[id]) { delete esperas[id]; ok(); } }, 8000 + t.length * 120); });
         if (!w.speechSynthesis || !w.SpeechSynthesisUtterance) return;
         return new Promise(function (ok) {
-          try { w.speechSynthesis.cancel(); var u = new w.SpeechSynthesisUtterance(t); u.lang = "es-MX"; u.rate = 0.95; u.onend = u.onerror = function () { ok(); }; w.speechSynthesis.speak(u); }
+          try { w.speechSynthesis.cancel(); var u = new w.SpeechSynthesisUtterance(t), nv = vozNavegador(quien); u.lang = nv.v ? nv.v.lang : "es-MX"; if (nv.v) u.voice = nv.v; u.pitch = nv.tono; u.rate = 0.95; u.onend = u.onerror = function () { ok(); }; w.speechSynthesis.speak(u); }
           catch (e) { ok(); }
           setTimeout(ok, 6000 + t.length * 110);
         });
@@ -99,13 +135,13 @@
   function abrir(p, api) {
     if (!d.getElementById("sap-css")) { var cs = el("style"); cs.id = "sap-css"; cs.textContent = CSS; d.head.appendChild(cs); }
     return new Promise(function (cerrarOk) {
-      var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0 };
+      var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false, plegado: (w.innerHeight || 800) < 700 };
       var root = el("div", "sap"); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Prueba guiada: " + p.titulo);
-      root.innerHTML = '<div class="sap-hd"><small><i></i>Prueba guiada · grabando</small><button type="button" class="sap-x" aria-label="Salir de la prueba">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div><div class="sap-pg"></div>';
+      root.innerHTML = '<div class="sap-hd"><small><i></i><span>Prueba guiada · grabando</span></small><button type="button" class="sap-x" aria-label="Salir de la prueba">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div><div class="sap-pg"></div>';
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
-      var pg = root.querySelector(".sap-pg");
+      var pg = root.querySelector(".sap-pg"), rotulo = root.querySelector(".sap-hd small span"), bn = null;
       var cerrar = function () {
-        if (!S.vivo) return; S.vivo = false; voz.callar();
+        if (!S.vivo) return; S.vivo = false; quitarBanco(); voz.callar();
         root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420); cerrarOk();
       };
       root.querySelector(".sap-x").onclick = function () {
@@ -117,18 +153,44 @@
         if (!S.vivo) return;
         if (!r || !r.ok) { sub.textContent = (r && r.error) || "No pude abrir la prueba. Intenta otra vez."; return; }
         S.prueba = r.prueba; S.i = r.prueba.paso || 0; S.resp = r.prueba.pasos.map(function (x) { return x.respuesta || ""; });
+        S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";   // la prueba se hace ahí mismo, en su banco (#1213)
+        if (S.banco) { root.classList.add("sap-b"); bn = el("div", "sap-bn"); root.insertBefore(bn, pg); rotulo.textContent = r.prueba.nombre + " · grabando"; }
         pintar(); hablar(r.decir);
       }, function () { sub.textContent = "No pude abrir la prueba. Intenta otra vez."; });
 
+      function barra() {
+        var br = el("div", "sap-barra"); S.prueba.pasos.forEach(function (q, k) { br.appendChild(el("i", S.resp[k] === "funciono" ? "ok" : S.resp[k] === "raro" ? "mal" : S.resp[k] === "no" ? "no" : k === S.i ? "on" : "")); });
+        return br;
+      }
+      function ondas() { var on = el("span", "sap-ondas"); on.innerHTML = "<i></i><i></i><i></i><i></i>"; return on; }
       function pintar() {
-        var P = S.prueba, n = P.pasos.length, x = P.pasos[S.i], hechos = S.resp.filter(function (r) { return r === "funciono"; }).length;
+        var P = S.prueba, x = P.pasos[S.i];
         pg.innerHTML = "";
+        if (S.banco) pintarBanco(x); else pintarSolo(x);
+        /* Lo de los dos: la nota de «no» o «algo raro», los tres botones y el error */
+        var nt = el("div", "sap-nota"); nt.appendChild(el("label", "", "¿Qué pasó? Dímelo en una frase"));
+        var ta = el("textarea"); ta.setAttribute("aria-label", "Qué pasó"); nt.appendChild(ta);
+        var nb = el("div", "bt"), sg = el("button", "sec", "Sin nota"), gd = el("button", "", "Guardar"); sg.type = gd.type = "button"; nb.appendChild(sg); nb.appendChild(gd); nt.appendChild(nb); pg.appendChild(nt);
+        S.nota = { caja: nt, ta: ta };
+        sg.onclick = function () { responder(S.pide, "", true); };
+        gd.onclick = function () { responder(S.pide, ta.value.trim(), !ta.value.trim()); };
+        var rs = el("div", "sap-resp");
+        [["si", "funciono", '<path d="M5 12.5l4.5 4.5L19 7.5"/>', "Funcionó"], ["no", "no", '<path d="M6 6l12 12M18 6L6 18"/>', "No"], ["raro", "raro", '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>', "Algo raro"]].forEach(function (b) {
+          var bt = el("button", b[0]); bt.type = "button"; bt.innerHTML = svg(b[2], S.banco ? 18 : 22); bt.appendChild(d.createTextNode(b[3])); bt.onclick = function () { if (S.pagina) S.pagina.parar(); voz.callar(); S.turno++; responder(b[1], "", false); }; rs.appendChild(bt);
+        });
+        pg.appendChild(rs); S.botones = rs;
+        S.err = el("div", "sap-err"); pg.appendChild(S.err);
+        if (!S.banco) { var pie = el("div", "sap-pie"); pie.innerHTML = "También puedes decirlo en voz alta. Si algo falla, <b>el registro va a Claudio</b>."; pg.appendChild(pie); }
+      }
+      /* Sin banco (las pruebas de antes): el paso en grande, la roca y «Ver y probar en pantalla» si el paso lo trae */
+      function pintarSolo(x) {
+        var P = S.prueba, n = P.pasos.length, hechos = S.resp.filter(function (r) { return r === "funciono"; }).length;
         pg.appendChild(el("div", "sap-tit", P.nombre)); pg.appendChild(el("div", "sap-sub", [P.sub, P.necesita ? "con " + P.necesita : ""].filter(Boolean).join(" · ")));
-        var br = el("div", "sap-barra"); P.pasos.forEach(function (q, k) { br.appendChild(el("i", S.resp[k] === "funciono" ? "ok" : S.resp[k] === "raro" ? "mal" : S.resp[k] === "no" ? "no" : k === S.i ? "on" : "")); }); pg.appendChild(br);
+        pg.appendChild(barra());
         var nn = el("div", "sap-n"); nn.appendChild(el("span", "", "Paso " + (S.i + 1) + " de " + n)); nn.appendChild(el("span", "", hechos ? hechos + (hechos === 1 ? " funcionó" : " funcionaron") : "")); pg.appendChild(nn);
         var vz = el("div", "sap-voz"), rc = el("div", "sap-roca"); vz.appendChild(rc);
         if (w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { d: 64 }); } catch (e) {} }   // la misma piedra de Alma (una roca)
-        var lb = el("div", "lb"); lb.appendChild(d.createTextNode("Alma te guía")); var on = el("span", "sap-ondas"); on.innerHTML = "<i></i><i></i><i></i><i></i>"; lb.appendChild(on);
+        var lb = el("div", "lb"); lb.appendChild(d.createTextNode("Alma te guía")); lb.appendChild(ondas());
         var corto = x.haces.length > 70 ? x.haces.slice(0, 68) + "…" : x.haces; S.dice = el("span", "q", /«/.test(corto) ? corto : "«" + corto + "»"); lb.appendChild(S.dice); vz.appendChild(lb); pg.appendChild(vz);
         var st = el("div", "sap-step"); st.appendChild(el("div", "hz", "Qué haces" + (x.donde_tx ? " · " + x.donde_tx : ""))); st.appendChild(el("p", "", x.haces));
         var es = el("div", "esp"); es.appendChild(el("b", "", "Lo que debería pasar")); es.appendChild(d.createTextNode(x.deberia)); st.appendChild(es);
@@ -139,20 +201,19 @@
         }
         pg.appendChild(st);
         var rg = el("div", "sap-reg"); rg.appendChild(el("span", "", "Se anota")); ["Pasos de la app", "La voz", "Lo que digas", "Tiempos"].forEach(function (t) { rg.appendChild(el("i", "", t)); }); pg.appendChild(rg);
-        var nt = el("div", "sap-nota"); nt.appendChild(el("label", "", "¿Qué pasó? Dímelo en una frase"));
-        var ta = el("textarea"); ta.setAttribute("aria-label", "Qué pasó"); nt.appendChild(ta);
-        var nb = el("div", "bt"), sg = el("button", "sec", "Sin nota"), gd = el("button", "", "Guardar"); sg.type = gd.type = "button"; nb.appendChild(sg); nb.appendChild(gd); nt.appendChild(nb); pg.appendChild(nt);
-        S.nota = { caja: nt, ta: ta };
-        sg.onclick = function () { responder(S.pide, "", true); };
-        gd.onclick = function () { responder(S.pide, ta.value.trim(), !ta.value.trim()); };
-        var rs = el("div", "sap-resp");
-        [["si", "funciono", '<path d="M5 12.5l4.5 4.5L19 7.5"/>', "Funcionó"], ["no", "no", '<path d="M6 6l12 12M18 6L6 18"/>', "No"], ["raro", "raro", '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>', "Algo raro"]].forEach(function (b) {
-          var bt = el("button", b[0]); bt.type = "button"; bt.innerHTML = svg(b[2], 22); bt.appendChild(d.createTextNode(b[3])); bt.onclick = function () { voz.callar(); S.turno++; responder(b[1], "", false); }; rs.appendChild(bt);
-        });
-        pg.appendChild(rs); S.botones = rs;
-        S.err = el("div", "sap-err"); pg.appendChild(S.err);
-        var pie = el("div", "sap-pie"); pie.innerHTML = "También puedes decirlo en voz alta. Si algo falla, <b>el registro va a Claudio</b>."; pg.appendChild(pie);
       }
+      /* Con banco (#1213): arriba el banco (o el «visual» propio del paso); abajo «Paso n de N», lo que haces y «Debería…» */
+      function pintarBanco(x) {
+        var n = S.prueba.pasos.length, quiero = x.visual || S.banco;
+        if (quiero !== S.montado) { quitarBanco(); S.montado = quiero; S.pagina = montarPagina(bn, quiero, "Abriendo el banco de prueba…"); }
+        var top = el("div", "sap-pn-top"); top.appendChild(el("span", "n", "Paso " + (S.i + 1) + " de " + n)); top.appendChild(ondas()); top.appendChild(barra());
+        var db = el("button", "deb"); db.type = "button"; db.setAttribute("aria-expanded", String(!S.plegado)); db.appendChild(d.createTextNode("Debería…")); db.insertAdjacentHTML("beforeend", svg('<path d="M6 15l6-6 6 6"/>', 12)); top.appendChild(db);
+        pg.appendChild(top);
+        var tx = el("div", "sap-pn-tx"); tx.appendChild(el("p", "", x.haces));
+        var es = el("div", "esp" + (S.plegado ? " plegado" : "")); es.appendChild(el("b", "", "Debería pasar")); es.appendChild(d.createTextNode(x.deberia)); tx.appendChild(es); pg.appendChild(tx);
+        db.onclick = function () { S.plegado = !S.plegado; es.classList.toggle("plegado", S.plegado); db.setAttribute("aria-expanded", String(!S.plegado)); };
+      }
+      function quitarBanco() { if (S.pagina) { S.pagina.quitar(); S.pagina = null; } S.montado = ""; if (bn) bn.innerHTML = ""; }
       /* Alma dice el paso y luego escucha «funcionó», «no» o «algo raro» (dos intentos; los botones siempre sirven). */
       function hablar(t, intentos) {
         var mio = ++S.turno; intentos = intentos == null ? 2 : intentos;
@@ -160,7 +221,9 @@
         voz.decir(t).then(function () {
           root.classList.remove("habla");
           if (!S.vivo || mio !== S.turno || S.ocupado) return;
+          S.oyendo = true;
           return voz.escuchar(S.pide ? 12 : 8).then(function (oido) {
+            S.oyendo = false;
             if (!S.vivo || mio !== S.turno || S.ocupado || !oido) return;
             if (S.pide) { S.nota.ta.value = oido; responder(S.pide, oido, false); return; }
             S.ocupado = true;
@@ -191,6 +254,7 @@
         S.i = r.siguiente; pintar(); hablar(r.decir);
       }
       function terminar() {
+        if (S.banco) { quitarBanco(); if (bn) bn.remove(); bn = null; S.banco = ""; root.classList.remove("sap-b"); rotulo.textContent = "Prueba guiada · grabando"; }   // el resultado, como siempre
         pg.innerHTML = ""; var f = el("div", "sap-fin"); f.appendChild(el("b", "", "Guardando el registro…")); pg.appendChild(f);
         Promise.resolve(api.terminar({ prueba_id: S.prueba.id })).then(function (r) {
           if (!S.vivo) return;
@@ -201,31 +265,45 @@
           if (r && r.ok && r.decir) hablarSolo(r.decir);
         }, function () { if (S.vivo) { pg.innerHTML = ""; var g = el("div", "sap-fin"); g.appendChild(el("b", "", "No se guardó")); var c2 = el("button", "", "Cerrar"); c2.type = "button"; c2.onclick = cerrar; g.appendChild(c2); pg.appendChild(g); } });
       }
-      /* La página va en un iframe con sandbox SIN allow-same-origin: corre sus scripts pero no ve la sesión de la app. */
-      function verVisual(id) {
-        var v = el("div", "sap-vis"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Prueba visual");
-        var hd = el("div", "sap-vis-hd"); hd.appendChild(el("small", "", "Prueba visual")); var vo = el("button", "", "Volver a la prueba"); vo.type = "button"; hd.appendChild(vo); v.appendChild(hd);
-        var msg = el("div", "msg", "Abriendo la prueba visual…"); v.appendChild(msg);
-        root.appendChild(v); void v.offsetWidth; v.classList.add("on");
-        var f = null;
-        /* La voz local en la prueba (Juan, 3-dic-2026: «que también se escuche»): la página aislada no ve la app; le pide a esta
-           pantalla que diga una frase con postMessage y esta la dice con la voz local de Alma (en la app, el puente; fuera, el
-           navegador). Solo se aceptan mensajes de ESE iframe y solo «hola», «decir» (hasta 400 letras) y «callar». */
+      /* La página (prueba visual o banco de prueba) va en un iframe con sandbox SIN allow-same-origin: corre sus scripts pero
+         no ve la sesión de la app. La voz local en la página (Juan, 3-dic-2026: «que también se escuche»): la página aislada no
+         ve la app; le pide a esta pantalla que diga una frase con postMessage y esta la dice con la voz local (en la app, el
+         puente; fuera, el navegador), con la voz que pida la línea (alma · claudio · maricarmen). Solo se aceptan mensajes de
+         ESE iframe y solo «hola», «decir» (hasta 400 letras) y «callar». → { quitar(), parar() } */
+      function montarPagina(caja, id, espera) {
+        var f = null, viva = true, msg = el("div", "msg", espera || "Abriendo la prueba visual…"); caja.appendChild(msg);
+        var resp = function (o) { try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-voz" }, o), "*"); } catch (e) {} };
         function oir(ev) {
           if (!f || ev.source !== f.contentWindow) return;
           var m = ev.data; if (!m || m.tipo !== "alma-voz") return;
-          var resp = function (o) { try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-voz" }, o), "*"); } catch (e) {} };
-          if (m.que === "hola") resp({ que: "hola", ok: true });
+          if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES });
           else if (m.que === "callar") voz.callar();
-          else if (m.que === "decir") { var idf = String(m.id || "").slice(0, 40); voz.decir(String(m.texto || "").slice(0, 400)).then(function () { resp({ que: "listo", id: idf }); }); }
+          else if (m.que === "decir") {
+            /* La página habla: la guía calla y deja de escuchar (que no se oiga a sí misma como respuesta) */
+            S.turno++; if (S.oyendo || root.classList.contains("habla")) { S.oyendo = false; voz.callar(); } root.classList.remove("habla");
+            var idf = String(m.id || "").slice(0, 40); voz.decir(String(m.texto || "").slice(0, 400), m.voz).then(function () { resp({ que: "listo", id: idf }); });
+          }
         }
         w.addEventListener("message", oir);
-        vo.onclick = function () { w.removeEventListener("message", oir); voz.callar(); v.classList.remove("on"); setTimeout(function () { v.remove(); }, 320); };
         Promise.resolve(api.visual(id)).then(function (r) {
+          if (!viva) return;
           if (!r || !r.ok || !r.html) { msg.textContent = (r && r.error) || "No pude abrir la prueba visual."; return; }
           f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual"); f.srcdoc = r.html;
-          msg.remove(); v.appendChild(f);
-        }, function () { msg.textContent = "No pude abrir la prueba visual. Intenta otra vez."; });
+          msg.remove(); caja.appendChild(f);
+        }, function () { if (viva) msg.textContent = "No pude abrir la prueba visual. Intenta otra vez."; });
+        return {
+          parar: function () { if (f) resp({ que: "parar" }); },   // la prueba sigue: la conversación de ejemplo que sonaba se para
+          quitar: function () { viva = false; w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
+        };
+      }
+      /* Sin banco: «Ver y probar en pantalla» abre la prueba visual del paso a pantalla completa y se vuelve a la prueba. */
+      function verVisual(id) {
+        var v = el("div", "sap-vis"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Prueba visual");
+        var hd = el("div", "sap-vis-hd"); hd.appendChild(el("small", "", "Prueba visual")); var vo = el("button", "", "Volver a la prueba"); vo.type = "button"; hd.appendChild(vo); v.appendChild(hd);
+        var caja = el("div", ""); caja.style.cssText = "flex:1;display:flex;flex-direction:column;min-height:0"; v.appendChild(caja);
+        root.appendChild(v); void v.offsetWidth; v.classList.add("on");
+        var pv = montarPagina(caja, id);
+        vo.onclick = function () { pv.quitar(); v.classList.remove("on"); setTimeout(function () { v.remove(); }, 320); };
       }
       function hablarSolo(t) { root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
     });

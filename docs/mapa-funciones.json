@@ -381,6 +381,13 @@
       "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
     },
     {
+      "id": "banco-de-prueba", "funcion": "Banco de prueba", "app": "Alma",
+      "para_juan": "Cuando toco «Probar», la prueba se hace ahí mismo: arriba el banco con lo que cambió y sus opciones (en una de voz, conversaciones de ejemplo que oigo con las voces de Alma, Claudio o Maricarmen, con Antes y Después) y abajo el paso con Funcionó · No · Algo raro, sin salir de la pantalla.",
+      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca «Probar» en una prueba con banco.", "Arriba se ve el banco y abajo «Paso 1 de N», lo que haces, «Debería…» y Funcionó · No · Algo raro, todo sin bajar.", "Toca una conversación de ejemplo: se oye línea por línea y se resalta la que suena; Antes · Después la vuelve a decir para comparar.", "Toca Funcionó: la conversación se para y pasa al paso 2 sin salir del banco."],
+      "bot": {"pagina": "docs/plantillas/banco-prueba.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#escena", "#dock", "#conversaciones button"], "texto": "Conversaciones de ejemplo", "tocar": "#conversaciones button", "luego": ["#lineas li"]},
+      "revisiones": [".github/banco-prueba.js", ".github/pruebas-guiadas.js", ".github/prueba-visual.js"]
+    },
+    {
       "id": "kindle-pantallas", "funcion": "Pantallas del Kindle", "app": "Hub (hub.spacioam.com/kindle)",
       "para_juan": "Abro hub.spacioam.com/kindle en el navegador de mi Kindle y, ya emparejado, elijo Alma, Mi, Hola o Todo; paso de página con ‹ › y toco Actualizar.",
       "como_verificar": ["En el Kindle abre hub.spacioam.com/kindle.", "Sin emparejar se ve «Emparejar este Kindle»; tócalo y sale un código de 6 dígitos.", "En la app de Alma (Ajustes → Avanzado → Kindle) toca «Consultar» y luego «Aprobar»; en el Kindle toca «Ya lo aprobé»: sale el menú Pantallas."],

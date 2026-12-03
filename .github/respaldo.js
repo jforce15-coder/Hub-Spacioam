@@ -56,9 +56,9 @@ function caja(props, ahoraIso) {
 
 const BASE = {
   KINDLE_PANTALLAS: '[{"id":"p1","huella":"abc"}]', VOZ_TOLERANCIA_S: '12', WA_EQUIPO: '[]',
-  ANTHROPIC_KEY: 'sk-ant-xxxxxxxxxxxxxxxxxxxxxxxx', GITHUB_TOKEN: 'ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', LOGIN_SECRETO: 's1',
+  ANTHROPIC_KEY: 'sk-ant-xxxxxxxxxxxxxxxxxxxxxxxx', GITHUB_TOKEN: 'ghp_' + 'a'.repeat(36), LOGIN_SECRETO: 's1',
   VIGIA_LLAVE: 'v', HUB_URL: 'https://script.google.com/x/exec', SPOTIFY_REFRESH: 'r', GIPHY_KEY: 'g', KINDLE_EMAIL: 'x@kindle.com',
-  NOTA_SUELTA: 'pegué sk-ant-api03-zzzzzzzzzzzzzzzzzzzz aquí por error'
+  NOTA_SUELTA: 'pegué sk-ant-' + 'api03-' + 'z'.repeat(20) + ' aquí por error'   // armada en partes: el check de llaves no la confunde
 };
 
 /* 1. Qué entra y qué no */

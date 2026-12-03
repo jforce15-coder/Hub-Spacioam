@@ -67,7 +67,7 @@ ok(!/toLocale(Date|Time)?String\(/.test(SC.replace(/\/\*[\s\S]*?\*\//g, '')), '4
 ok(/var dk = msn \? diaClave\(t\) : ""/.test(SC) && !/SEP_MS/.test(SC), '4 · en el chat un separador por día (ya no cada 15 minutos)');
 ok(/h = mm \? hora\(mm\._t\) : ""; if \(h\) b\.setAttribute\("data-hora", h\)/.test(SC) && /m\._t = t;/.test(SC), '4 · la hora de la burbuja es la del mensaje (la que guarda el Hub), no la de pintar');
 ok(/if \(m && r\.yo\) \{[^\n]*pt\.retocar\(m\.cid, tiempo\(m\)\)/.test(SC), '4 · cuando el Hub guarda tu mensaje, la burbuja toma su hora');
-ok(/\.sa-chat-burbuja\[data-hora\]::after\{ content:attr\(data-hora\); float:right/.test(CSS) && /\.sa-chat-burbuja--mia\[data-hora\]::after\{ color:rgba\(255,255,255/.test(CSS), '4 · ds/chat.css pinta la hora abajo a la derecha (blanca suave en las tuyas)');
+ok(/\.sa-chat-burbuja\[data-hora\]::after\{ content:attr\(data-hora\); float:right/.test(CSS) && /\.sa-chat-burbuja--mia\[data-hora\]::after\{ color:(#FFFFFF|#fff)\b/i.test(CSS) && /\.sa-chat-burbuja--otro\[data-hora\]::after\{ color:var\(--fg-muted/.test(CSS), '4 · ds/chat.css pinta la hora abajo a la derecha (blanca en las tuyas y --fg-muted en las de Alma: se leen, P-2026-11-23-01)');
 
 if (fallo) process.exit(1);
 console.log('Un mensaje, una vez; cada uno con su hora.');

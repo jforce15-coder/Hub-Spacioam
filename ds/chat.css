@@ -230,9 +230,11 @@
 .sa-chat-hilo--msn .sa-chat-burbuja[data-hora]{ display:flow-root; }
 .sa-chat-hilo--msn .sa-chat-burbuja[data-hora]::after{ content:attr(data-hora); float:right; margin:9px -5px -6px 12px; font-size:11px; line-height:1;
   font-weight:500; letter-spacing:.02em; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--msn-tenue); pointer-events:none; }
-.sa-chat-hilo--msn .sa-chat-burbuja--mia[data-hora]::after{ color:rgba(255,255,255,.78); }
-.sa-chat-hilo--msn .sa-chat-burbuja--otro[data-hora]::after{ color:#857E79; }
-.sa-chat-hora{ font-family:var(--chat-sans); font-size:11px; line-height:1; font-weight:500; letter-spacing:.02em; font-variant-numeric:tabular-nums; color:var(--msn-tenue,#9A938E); padding:1px 8px 0; }
+/* La hora se lee (Juan, 3-dic-2026, P-2026-11-23-01): blanco pleno en las tuyas (4.7:1) y --fg-muted en las de Alma (4.7:1);
+   antes blanco al 78 % y #857E79 daban 3.5:1. */
+.sa-chat-hilo--msn .sa-chat-burbuja--mia[data-hora]::after{ color:#FFFFFF; }
+.sa-chat-hilo--msn .sa-chat-burbuja--otro[data-hora]::after{ color:var(--fg-muted,#6F6867); }
+.sa-chat-hora{ font-family:var(--chat-sans); font-size:11px; line-height:1; font-weight:500; letter-spacing:.02em; font-variant-numeric:tabular-nums; color:var(--fg-muted,#6F6867); padding:1px 8px 0; }
 .sa-chat-sep{ align-self:center; margin:10px 0 2px; font-family:var(--chat-sans); font-size:12px; font-weight:500; letter-spacing:.01em; color:var(--msn-tenue,#9A938E); font-variant-numeric:tabular-nums; }
 .sa-chat-visto{ font-family:var(--chat-sans); font-size:11.5px; color:var(--msn-tenue,#9A938E); padding:2px 6px 0 0; animation:sa-chat-entra .26s cubic-bezier(.22,.61,.36,1) both; }
 .sa-chat-puntos{ display:flex; align-items:center; gap:5px; height:42px; padding:0 17px; border-radius:22px; background:var(--msn-alma,#F1EEEA); box-sizing:border-box; }

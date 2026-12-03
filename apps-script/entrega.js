@@ -40,13 +40,14 @@ function waEntregaGuardar_(st) {
     var ks = Object.keys(m); if (ks.length > 300) ks.sort(function (a, b) { return m[a].ts - m[b].ts; }).slice(0, ks.length - 300).forEach(function (x) { delete m[x]; });
     p.setProperty('WA_ENTREGA', JSON.stringify(m));
   } finally { if (soltar) soltar(); }
+  if (est === 'delivered' || est === 'read') { try { waCaidoQuitar_(wa); } catch (e) {} }   // volvió a recibir: ya no está caído
   if (est === 'failed') {
     /* 131047 (pasaron las 24 h): no se avisa como fallo; se manda la plantilla y el mensaje sale cuando responda.
        131049 (Meta lo trató como marketing), a cualquier número: un reintento con la plantilla que sí le llega (masuno.js, #497, #1098). */
     var cod = Number((((st.errors || [])[0]) || {}).code) || 0, retomado = false;
     if (cod === 131047) { try { retomado = waRetomarFallido_(wa, s_(st.id)); } catch (e) { console.error('waRetomarFallido_: ' + e); } }
     if (cod === 131049) { try { retomado = waReintentoMasUno_(wa, s_(st.id)); } catch (e) { console.error('waReintentoMasUno_: ' + e); } }
-    if (!retomado) { try { waEntregaFallo_(wa, m[k].motivo); } catch (e) { console.error('waEntregaFallo_: ' + e); } }
+    if (!retomado) { try { waEntregaFallo_(wa, m[k].motivo, cod); } catch (e) { console.error('waEntregaFallo_: ' + e); } }
   }
 }
 function waEntrega_(wa) { var e = waEntregaMapa_()[fin8_(wa)]; return e || null; }
@@ -56,19 +57,81 @@ function waEntregaTexto_(wa) {
   return e.estado === 'read' ? 'LEÍDO el ' + f : e.estado === 'delivered' ? 'ENTREGADO el ' + f + ' (aún no lo lee)' : e.estado === 'sent' ? 'enviado el ' + f + ', sin confirmación de entrega'
     : e.estado === 'failed' ? 'NO ENTREGADO (' + f + '): ' + e.motivo : e.estado;
 }
-/* Un mensaje no llegó: queda escrito en su conversación y se le avisa a quien lo pidió (una vez cada 6 h por número). */
-function waEntregaFallo_(wa, motivo) {
-  var c = CacheService.getScriptCache(), kc = 'entrega_fallo_' + fin8_(wa); if (c.get(kc)) return; c.put(kc, '1', 21600);
+/* Un mensaje no llegó: queda escrito en su conversación y se le avisa a quien lo pidió (una vez cada 6 h por número).
+   3-dic: una recepción cambió de WhatsApp y cada registro de ingreso le daba a Juan el mismo aviso genérico («No le llegó tu
+   mensaje a +502… (+502…)»). Ahora el aviso dice a quién (la recepción de qué edificio, o el contacto por su nombre), el
+   número sale una sola vez y, con 131026 (ese WhatsApp ya no existe), el número queda caído: un solo aviso cada 7 días y
+   recepcion.js deja de mandarle registros hasta que haya uno nuevo. */
+function waEntregaFallo_(wa, motivo, cod) {
+  var caido = Number(cod) === 131026;
+  if (caido) { if (!waCaidoMarcar_(wa, motivo)) return; }
+  else { var c = CacheService.getScriptCache(), kc = 'entrega_fallo_' + fin8_(wa); if (c.get(kc)) return; c.put(kc, '1', 21600); }
   var pend = {}; try { pend = JSON.parse(PropertiesService.getScriptProperties().getProperty('WA_PEND') || '{}'); } catch (e) {}
   var P = (pend[fin8_(wa)] || [])[0] || {}, enc = null; try { enc = encargoAbierto_(wa); } catch (e) {}
-  var nombre = (enc && enc.persona && !/^\d+$/.test(String(enc.persona)) ? enc.persona : '') || P.nombre || ('+' + wa);
-  try { hojaWA_().appendRow([new Date().toISOString(), wa, nombre, 'out', '⚠ No se entregó: ' + motivo, '', 'wa:' + wa, 'sistema', 'sistema', '']); } catch (e) {}
+  var q = waQuienEs_(wa), recep = q.tipo === 'recepcion';
+  var nombre = recep ? q.nombre : (enc && enc.persona && !/^\d+$/.test(String(enc.persona)) ? enc.persona : '') || P.nombre || q.nombre;
+  var quien = nombre ? nombre + ' (+' + wa + ')' : '+' + wa;
+  try { hojaWA_().appendRow([new Date().toISOString(), wa, nombre || ('+' + wa), 'out', '⚠ No se entregó: ' + motivo, '', 'wa:' + wa, 'sistema', 'sistema', '']); } catch (e) {}
   var adm = (enc && adminPorEmail_(enc.solicitante)) || adminsOp_().filter(function (a) { return a.principal; })[0];
   if (!adm) return;
-  var txt = 'No le llegó tu mensaje a ' + nombre + ' (+' + wa + '): ' + motivo + '.\n\nNada de lo que dependía de su respuesta se ha hecho. ¿Lo intento por otra vía (correo o llamada), o prefieres escribirle tú?';
-  try { opGuardar_(adm, 'alma', 'whatsapp', txt, [{ tipo: 'mensaje', resumen: 'No entregado · ' + nombre, error: motivo }]); } catch (e) {}
+  var txt = recep && caido
+    ? 'El registro de ingreso no le llegó a ' + quien + ': ese WhatsApp ya no existe o cambió de número.\n\nLos próximos registros quedan en espera y no te vuelvo a avisar por este número. Pásame el número nuevo de la recepción.'
+    : 'No le llegó ' + (enc ? 'tu mensaje' : 'el mensaje de Alma') + ' a ' + quien + ': ' + motivo + '.\n\nNada de lo que dependía de su respuesta se ha hecho.' +
+      (caido ? ' No te vuelvo a avisar por este número en ' + WA_CAIDO_DIAS_ + ' días. ¿Tienes su número nuevo, o lo intento por otra vía (correo o llamada)?' : ' ¿Lo intento por otra vía (correo o llamada), o prefieres escribirle tú?');
+  try { opGuardar_(adm, 'alma', 'whatsapp', txt, [{ tipo: 'mensaje', resumen: 'No entregado · ' + (nombre || '+' + wa), error: motivo }]); } catch (e) {}
   if (pendAvisar_(adm, txt, { origen: 'entrega', tipo: 'atencion', fallo: motivo })) return;   // al principal: a Pendientes, no por WhatsApp
   var d = (enc && normTel_(enc.solicitante_tel)) || (adm.tels || [])[0]; if (d) { try { waEnviar_(d, txt); } catch (e) {} }
+}
+/* Quién es un número para nombrarlo en un aviso: la recepción de un edificio (Hola), alguien del equipo, una ficha de
+   contacto o un socio. { nombre, tipo } con nombre '' si no se sabe. */
+function waQuienEs_(wa) {
+  var r = null; try { r = recepcionDe_(wa); } catch (e) {}
+  if (r) return { nombre: r.prop ? 'la recepción de ' + r.prop : 'la recepción del edificio', tipo: 'recepcion' };
+  var a = null; try { a = adminPorTel_(wa); } catch (e) {}
+  if (a) return { nombre: a.nombre || '', tipo: 'equipo' };
+  var f = null; try { f = contactoFicha_(wa) || contactosConocidos_()[fin8_(wa)] || null; } catch (e) {}
+  if (f && f.nombre) return f.tipo === 'recepcion' ? { nombre: f.propiedades ? 'la recepción de ' + f.propiedades : f.nombre, tipo: 'recepcion' } : { nombre: f.nombre, tipo: String(f.tipo || 'otro') };
+  var so = false; try { so = waPropietarios_().some(function (x) { return fin8_(x) === fin8_(wa); }); } catch (e) {}
+  return { nombre: '', tipo: so ? 'socio' : '' };
+}
+
+/* ═══ NÚMEROS CAÍDOS (3-dic) ════════════════════════════════════════════════════════════════════════════════════════
+   Meta dijo 131026 (ese WhatsApp no existe o no puede recibir) o avisó que la persona cambió de número: el número queda
+   caído 7 días en WA_CAIDOS. Mientras tanto no se repite el aviso y no se le mandan registros de ingreso (recepcion.js).
+   Deja de estar caído si Meta vuelve a entregarle algo o si escribe. No cambia nada en Hola ni en los contactos. */
+var WA_CAIDO_DIAS_ = 7;
+function waCaidos_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('WA_CAIDOS') || '{}'); } catch (e) { return {}; } }
+function waCaido_(wa) { var x = waCaidos_()[fin8_(wa)]; return x && Date.now() - x.ts < WA_CAIDO_DIAS_ * 86400000 ? x : null; }
+/* true si hay que avisar: el número no estaba caído, o Meta trae un número nuevo que no se había avisado. */
+function waCaidoMarcar_(wa, motivo, nuevo) {
+  var k = fin8_(wa); if (!k) return false;
+  var ya = waCaido_(wa); nuevo = nuevo ? normTel_(nuevo) : '';
+  if (ya && (!nuevo || ya.nuevo === nuevo)) return false;
+  var m = waCaidos_(), ahora = Date.now();
+  Object.keys(m).forEach(function (x) { if (ahora - m[x].ts >= WA_CAIDO_DIAS_ * 86400000) delete m[x]; });
+  m[k] = { wa: normTel_(wa) || String(wa), ts: ahora, motivo: String(motivo || '').slice(0, 120), nuevo: nuevo || (ya && ya.nuevo) || '' };
+  var ks = Object.keys(m); if (ks.length > 100) ks.sort(function (a, b) { return m[a].ts - m[b].ts; }).slice(0, ks.length - 100).forEach(function (x) { delete m[x]; });
+  PropertiesService.getScriptProperties().setProperty('WA_CAIDOS', JSON.stringify(m));
+  return true;
+}
+function waCaidoQuitar_(wa) {
+  var m = waCaidos_(), k = fin8_(wa); if (!k || !m[k]) return;
+  delete m[k]; PropertiesService.getScriptProperties().setProperty('WA_CAIDOS', JSON.stringify(m));
+}
+/* Meta avisa que alguien cambió de WhatsApp (mensaje de sistema user_changed_number, Código.js · waEntrante_). Si es una
+   recepción, un socio o alguien del equipo: UN aviso a Pendientes con el número nuevo. No se cambia nada solo: Juan decide. */
+var WA_CAMBIO_TIPOS_ = ['recepcion', 'socio', 'potencial_socio', 'equipo'];
+function waCambioNumero_(viejo, nuevo) {
+  viejo = normTel_(viejo); nuevo = normTel_(nuevo); if (!viejo) return false;
+  if (nuevo && fin8_(nuevo) === fin8_(viejo)) nuevo = '';
+  var q = waQuienEs_(viejo); if (WA_CAMBIO_TIPOS_.indexOf(q.tipo) < 0) return false;
+  if (!waCaidoMarcar_(viejo, 'cambió de WhatsApp', nuevo)) return false;
+  var adm = adminsOp_().filter(function (a) { return a.principal; })[0]; if (!adm) return false;
+  var quien = q.nombre || ({ recepcion: 'Una recepción', socio: 'Un socio', potencial_socio: 'Un potencial socio', equipo: 'Alguien del equipo' })[q.tipo];
+  var txt = quien.charAt(0).toUpperCase() + quien.slice(1) + ' cambió de WhatsApp' + (nuevo ? ' (el nuevo es +' + nuevo + ')' : '') + '. ' +
+    (q.tipo === 'recepcion' ? 'Mientras tanto no le mando los registros de ingreso al número viejo. ' : '') +
+    (nuevo ? '¿Pongo el número nuevo?' : 'Meta no dijo cuál es el nuevo: ¿me lo pasas?');
+  return pendAvisar_(adm, txt, { origen: 'entrega', tipo: 'atencion', fallo: 'cambió de WhatsApp' });
 }
 /* Robot: plantillas (estado y categoría según Meta) y últimos estados de entrega. */
 function waDiag_() {

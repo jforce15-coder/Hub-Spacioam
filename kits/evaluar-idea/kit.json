@@ -1,0 +1,44 @@
+{
+  "id": "evaluar-idea",
+  "nombre": "Evaluar una idea",
+  "para_que": "Decidir con evidencia si una idea merece inversión antes de construir nada; si va, pasa al kit construir.",
+  "cuando": [
+    "Juan comparte una idea, un video o un repo para ver si nos sirve",
+    "una mejora grande con costo o riesgo que no se conoce",
+    "comparar opciones (modelos, proveedores, planes)"
+  ],
+  "no_cuando": [
+    "Juan ya dijo que se hace (construir)"
+  ],
+  "fases": [
+    {
+      "id": "recibir"
+    },
+    {
+      "id": "investigar"
+    },
+    {
+      "id": "definir"
+    },
+    {
+      "id": "dar-forma"
+    },
+    {
+      "id": "decidir"
+    },
+    {
+      "id": "cierre"
+    }
+  ],
+  "veredictos": {
+    "bueno": [
+      "va",
+      "se cae"
+    ],
+    "otros": [
+      "falta aclarar"
+    ]
+  },
+  "sigue_con": "construir",
+  "origen": "spec-kit (extensión assess), 3-dic-2026"
+}

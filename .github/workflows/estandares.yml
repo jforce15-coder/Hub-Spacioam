@@ -733,6 +733,9 @@ jobs:
       - name: Sin voseo, lo que dice Alma sale de tú y no toca palabras normales ni otros idiomas (dobles)
         # 3-dic-2026: Alma decía «¿Te referís…?» y «¿Tenés fe?» aunque su regla es de tú.
         run: node .github/sin-voseo.js apps-script
+      - name: Kits - recetas válidas, catálogo al día, trabajos en specs/ sin datos personales y «probado» calculado (dobles)
+        # Juan, 3-dic-2026: la idea de spec-kit, con kits que nacen según las necesidades (kits/README.md).
+        run: node tools/kits.js --revisar && node .github/kits.js
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script

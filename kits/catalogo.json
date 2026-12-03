@@ -1,0 +1,81 @@
+{
+  "_": "Lo arma node tools/kits.js --catalogo desde kits/<id>/kit.json y specs/; no se edita a mano (kits/README.md).",
+  "kits": [
+    {
+      "id": "arreglar",
+      "nombre": "Arreglar algo roto",
+      "para_que": "Encontrar la causa de algo que falla, arreglarlo en el escalón más alto de la pirámide y comprobar que el síntoma ya no pasa.",
+      "cuando": [
+        "algo que antes funcionaba y ahora falla",
+        "Alma, un bot o un aviso reporta un error",
+        "Juan corrige lo mismo por segunda vez"
+      ],
+      "no_cuando": [
+        "es algo nuevo que nunca existió (construir)"
+      ],
+      "fases": [
+        "recibir",
+        "causa",
+        "construir",
+        "verificar",
+        "cierre"
+      ],
+      "estado": "nuevo",
+      "usos": 0,
+      "abiertos": 0
+    },
+    {
+      "id": "construir",
+      "nombre": "Construir algo nuevo",
+      "para_que": "Llevar un pedido de algo nuevo (una función, una pantalla, una herramienta de Alma) desde lo que dijo Juan hasta el PR unido y comprobado.",
+      "cuando": [
+        "Juan pide algo que hoy no existe",
+        "un pedido de más de un día o de más de una pantalla (CLAUDE.md §4)",
+        "un microproyecto nuevo de Alma para Claudio"
+      ],
+      "no_cuando": [
+        "algo que antes funcionaba y ahora falla (arreglar)",
+        "todavía no se sabe si vale la pena (evaluar-idea)",
+        "un cambio chico donde todo es tinta: se construye directo, sin kit"
+      ],
+      "fases": [
+        "recibir",
+        "especificar",
+        "aclarar",
+        "planear",
+        "tareas",
+        "analizar",
+        "construir",
+        "converger",
+        "cierre"
+      ],
+      "estado": "nuevo",
+      "usos": 1,
+      "abiertos": 1
+    },
+    {
+      "id": "evaluar-idea",
+      "nombre": "Evaluar una idea",
+      "para_que": "Decidir con evidencia si una idea merece inversión antes de construir nada; si va, pasa al kit construir.",
+      "cuando": [
+        "Juan comparte una idea, un video o un repo para ver si nos sirve",
+        "una mejora grande con costo o riesgo que no se conoce",
+        "comparar opciones (modelos, proveedores, planes)"
+      ],
+      "no_cuando": [
+        "Juan ya dijo que se hace (construir)"
+      ],
+      "fases": [
+        "recibir",
+        "investigar",
+        "definir",
+        "dar-forma",
+        "decidir",
+        "cierre"
+      ],
+      "estado": "nuevo",
+      "usos": 0,
+      "abiertos": 0
+    }
+  ]
+}

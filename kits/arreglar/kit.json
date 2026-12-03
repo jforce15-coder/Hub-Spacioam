@@ -1,0 +1,40 @@
+{
+  "id": "arreglar",
+  "nombre": "Arreglar algo roto",
+  "para_que": "Encontrar la causa de algo que falla, arreglarlo en el escalón más alto de la pirámide y comprobar que el síntoma ya no pasa.",
+  "cuando": [
+    "algo que antes funcionaba y ahora falla",
+    "Alma, un bot o un aviso reporta un error",
+    "Juan corrige lo mismo por segunda vez"
+  ],
+  "no_cuando": [
+    "es algo nuevo que nunca existió (construir)"
+  ],
+  "fases": [
+    {
+      "id": "recibir"
+    },
+    {
+      "id": "causa"
+    },
+    {
+      "id": "construir"
+    },
+    {
+      "id": "verificar"
+    },
+    {
+      "id": "cierre"
+    }
+  ],
+  "veredictos": {
+    "bueno": [
+      "verificado"
+    ],
+    "otros": [
+      "parcial",
+      "falló"
+    ]
+  },
+  "origen": "spec-kit (extensión bug), 3-dic-2026"
+}

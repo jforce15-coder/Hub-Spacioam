@@ -7,3 +7,10 @@ planner. El texto está escrito de nuevo, en español, para el Hub y sus reglas 
 no se copió ningún archivo. Ningún hook, MCP ni servicio de terceros viene de ahí.
 
 everything-claude-code: MIT License, Copyright (c) 2026 Affaan Mustafa.
+
+Los kits (`kits/`, `/kit`, `/kit-nuevo`, `tools/kits.js`) toman la **idea** de spec-kit de GitHub
+(https://github.com/github/spec-kit, revisado el 3-dic-2026): procesos con fases y plantillas (Spec-Driven Development, bug
+fixing, idea assessment), una constitución y procesos propios. Las fases y las plantillas están escritas de nuevo, en
+español, para este repo; no se copió ningún archivo. No usamos su CLI (`specify`) ni sus catálogos.
+
+spec-kit: MIT License, Copyright GitHub, Inc.

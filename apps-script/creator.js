@@ -364,7 +364,9 @@ function creatorVivo_(app, archivo) {
   var k = 'creator_vivo_' + app + ':' + archivo, c = CacheService.getScriptCache(), ya = null;
   try { ya = c.get(k); } catch (e) {}
   if (ya) return { ok: true, html: ya };
-  var r = uf_('https://raw.githubusercontent.com/' + CREATOR_DUENO_ + '/' + A.repo + '/main/' + archivo, { muteHttpExceptions: true });
+  /* Con la llave del Hub (paraalma.js): el Hub es privado desde el 3-dic-2026 y raw sin llave da 404. */
+  var tok = typeof paraAlmaTok_ === 'function' ? paraAlmaTok_() : '';
+  var r = uf_('https://raw.githubusercontent.com/' + CREATOR_DUENO_ + '/' + A.repo + '/main/' + archivo, { muteHttpExceptions: true, headers: tok ? { Authorization: 'Bearer ' + tok } : {} });
   if (r.getResponseCode() !== 200) return { ok: false, error: 'No encuentro «' + archivo + '» en ' + A.t + ' (' + r.getResponseCode() + ').' };
   var html = r.getContentText();
   if (html.length > CREATOR_MAX_) return { ok: false, error: 'Esa pantalla de ' + A.t + ' es demasiado grande para el Modo Creator (más de ' + Math.round(CREATOR_MAX_ / 1000) + ' mil letras). Pídela como cambio normal.' };

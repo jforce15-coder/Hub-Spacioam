@@ -13,6 +13,9 @@
    7. Claudio manda el guion al responder y vuelve como prueba (o como la de volver a probar si había fallado);
    8. banco de prueba (#1213): una prueba nueva se hace ahí mismo: sin «banco» o con un paso «en una llamada» o «caminando»,
       proyecto_upsert se niega y dice qué hacer; con banco, «Probar» lo entrega a la pantalla; las viejas sin banco siguen.
+   9. Pruebas v2 (#1220): guion.opciones (A · B · C) se valida; elegir guarda la elección (la última vale) y se niega a
+      una opción que no existe; la nota (texto, foto o voz) queda como ajuste, la foto en una carpeta privada (sin
+      compartir) y todo vuelve en anotaciones al empezar y en el registro; la pantalla trae la barra y las opciones.
    node .github/pruebas-guiadas.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -184,6 +187,34 @@ const mp = fs.readFileSync(path.join(DIR, 'microproyectos.js'), 'utf8');
 ok(/manda «guion»/.test(mp) && /pruebaGuionDeClaudio_\(m, b\.guion\)/.test(mp) && /guion: b\.guion/.test(pc), '7 · Claudio sabe mandar el guion al responder y el Hub lo guarda');
 const voz = String(a.voz[0]);
 ok(!/prueba guiada|pruebaEmpezar|Funcionó, no o algo raro/i.test(voz), '7 · el prompt de voz no crece: el guion es un dato');
+
+/* 9 · Pruebas v2 (#1220): elegir y anotar ahí mismo */
+ok(U({ nombre: 'Opciones malas', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: Object.assign({}, GUION_B, { opciones: [{ grupo: 'menu', opciones: ['A'] }] }) }).ok === false, '9 · un grupo de opciones con una sola opción se niega');
+r = U({ nombre: 'Efectos A B C', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: Object.assign({}, GUION_B, { opciones: [{ grupo: 'menu', titulo: 'Menú', opciones: ['A · Se desliza', 'B · Se ilumina', 'C · Gajos'] }, { grupo: 'rueda', titulo: 'Rueda', opciones: [{ k: 'A', t: 'Centro' }, { k: 'B', t: 'Esquina' }] }] }) });
+const EF = r.id;
+let em = API('empezar', { id: EF });
+ok(r.ok && em.ok && em.prueba.opciones.length === 2 && em.prueba.opciones[0].opciones[1].k === 'B' && em.prueba.opciones[0].opciones[1].t === 'Se ilumina', '9 · «A · Se desliza» se guarda como { k, t } y llega al empezar');
+ok(API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'Z' }).ok === false && API('elegir', { proyecto_id: EF, grupo: 'otro', opcion: 'A' }).ok === false, '9 · elegir se niega a una opción o un grupo que no existen');
+API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'C' });
+let el9 = API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'A' });
+ok(el9.ok && el9.anotaciones.eleccion.menu.k === 'A' && /Eligió Menú: A · Se desliza/.test(el9.texto), '9 · elegir guarda; la última elección del grupo es la que vale');
+ok(API('nota', { proyecto_id: EF }).ok === false, '9 · una nota vacía se niega y dice qué mandar');
+let nt = API('nota', { proyecto_id: EF, texto: 'Que el menú se ilumine un poco más lento' });
+ok(nt.ok && nt.anotaciones.notas.length === 1 && nt.nota.texto === 'Que el menú se ilumine un poco más lento', '9 · la nota de texto queda como ajuste del proyecto');
+const creados = [], compartidos = [];
+Object.assign(ctx, { DriveApp: { getFolderById: () => { throw new Error('no'); }, createFolder: n => ({ getId: () => 'carpeta1', createFile: bl => { creados.push(bl); return { getId: () => 'arch' + creados.length, setSharing: () => compartidos.push(1) }; } }), Access: {}, Permission: {} } });
+ctx.Utilities.newBlob = (bytes, mime, nombre) => ({ bytes, mime, nombre }); ctx.Utilities.base64Decode = x => Buffer.from(x, 'base64');
+let fo = API('nota', { proyecto_id: EF, foto: Buffer.from('jpg').toString('base64'), foto_mime: 'image/jpeg' });
+ok(fo.ok && creados.length === 1 && !compartidos.length && fo.nota.adjunto.mime === 'image/jpeg' && fo.nota.texto === 'Foto' && mem.PRUEBA_NOTAS_CARPETA_ID === 'carpeta1', '9 · la foto va a la carpeta privada (sin compartir) y queda como ajuste');
+ok(API('nota', { proyecto_id: EF, foto: 'eHg=', foto_mime: 'application/pdf' }).ok === false, '9 · solo fotos o notas de voz');
+let vz = API('nota', { proyecto_id: EF, texto: 'Me gusta la B', voz: true, audio: 'eHg=', audio_mime: 'audio/mp4;codecs=mp4a' });
+ok(vz.ok && vz.nota.voz && vz.nota.adjunto.mime === 'audio/mp4', '9 · la nota de voz guarda el audio y lo que dijo');
+em = API('empezar', { id: EF });
+ok(em.prueba.anotaciones.notas.length === 3 && em.prueba.anotaciones.eleccion.menu.k === 'A', '9 · al volver a la prueba trae sus notas y la elección');
+ok(R('microAjustesJson_(microFilasTodas_().filter(function (m) { return m.id === "' + EF + '"; })[0].ajustes)').indexOf('"tipo":"eleccion"') >= 0, '9 · el ajuste guardado conserva tipo, grupo y opción');
+const ui = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-prueba.js'), 'utf8'), ini = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
+ok(/function pintarChat\(\)/.test(ui) && /function pintarOpciones\(\)/.test(ui) && /m\.que === "elegir"/.test(ui) && /api\.nota\(/.test(ui) && /api\.elegir\(/.test(ui), '9 · la pantalla trae la barra de chat, las opciones y escucha la elección del banco');
+ok(/nota: ALMA\.pruebaNota/.test(ini) && /elegir: ALMA\.pruebaElegir/.test(ini) && /pruebaNota/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'alma-client.js'), 'utf8')), '9 · inicio.html le pasa nota y elegir a la prueba');
 
 if (fallo) process.exit(1);
 console.log('Pruebas guiadas: OK.');

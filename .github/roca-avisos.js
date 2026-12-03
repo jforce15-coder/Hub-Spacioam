@@ -8,6 +8,9 @@
    5. Todo conectado: el botón del Hub (minimizado, más tenue), la piedra del centro (inicio de la app y conversación, más
       tenue) con capas que se suman (no pisan la voz ni los gestos), el evento sa-roca-aviso, el texto para el lector de
       pantalla, nada de sonido, vibración ni red, y el toque igual que siempre.
+   6. rocaAvisoDeDatos (Juan, 3-dic-2026: «las notificaciones también deben animar el botón roca»): lo nuevo de Pendientes y
+      Notificaciones enciende un aviso (nivel 1 → urgente · lo de Claude → claudio · lo que espera tu sí → importante · lo
+      demás → suave); lo ya visto no; se apaga al abrir cada panel.
    node .github/roca-avisos.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -160,4 +163,40 @@ const bloque = ini > 0 && fin > ini ? NAV.slice(ini, NAV.indexOf('\n', fin)) : '
 ok(bloque.length > 1500 && !/AudioContext|new Audio\(|\.play\(\)|oscillator|speechSynthesis|vibrate/i.test(bloque + (fuente('rocaAvisoCurva') || '')), '5 · los avisos no suenan ni vibran');
 ok(bloque && !/fetch\(|google\.script|XMLHttpRequest|sendBeacon|localStorage/.test(bloque), '5 · sin red ni nada guardado: solo la puerta');
 ok(bloque && !/addEventListener\("(pointer|click|touch|key)/.test(bloque) && !/onclick/.test(bloque), '5 · al tocar la roca con un aviso, el toque hace lo de siempre (los avisos no escuchan toques)');
+
+/* 6 · lo que llega a Pendientes y a Notificaciones enciende el aviso */
+const deDatos = fn('rocaAvisoDeDatos', ['rocaAvisoGana']);
+ok(typeof deDatos === 'function', '6 · sa-nav.js tiene una sola rocaAvisoDeDatos');
+if (deDatos) {
+  const O = A.orden, P1 = { id: 'p1', fuente: 'alma', nivel: 2, ts: 100 }, PU = { id: 'p2', fuente: 'alma', nivel: 1, ts: 100 }, PC = { id: '12', fuente: 'claude', ts: 0 },
+    PJ = { id: 'pj:x', fuente: 'proyecto', ts: 0 }, PV = { id: 'vg:1', fuente: 'vigilancia', ts: 500 };
+  const N3 = { id: 'av:a:200', ts: 200, fuente: 'aviso', nivel: 3 }, N2 = { id: 'av:b:300', ts: 300, fuente: 'aviso', nivel: 2 }, NP = { id: 'av:c:300', ts: 300, fuente: 'aviso', pendiente: true },
+    N1 = { id: 'av:d:400', ts: 400, fuente: 'aviso', nivel: 1 }, NC = { id: '13', ts: 400, fuente: 'pr' }, NV = { id: 'av:e:50', ts: 50, nivel: 1 };
+  const casos = [
+    [[], [], {}, null, 'nada → nada'], [null, undefined, null, null, 'sin datos → nada'],
+    [[P1], [], {}, 'importante', 'algo en Pendientes que espera tu sí → importante'],
+    [[PU, P1], [], {}, 'urgente', 'una tarjeta de nivel 1 (huésped que espera, escalado, promesa vencida) → urgente'],
+    [[PC], [], {}, 'claudio', 'una pregunta de Claudio → claudio'], [[PJ], [], {}, 'claudio', 'una sesión de Claude Code que espera → claudio'],
+    [[PC, P1], [], {}, 'importante', 'importante gana a claudio'],
+    [[PV], [], {}, null, 'lo que Alma está vigilando no enciende nada'],
+    [[P1, PC], [], { pend: ['p1', '12'] }, null, 'lo de Pendientes que ya viste no vuelve a encender'],
+    [[P1, PU], [], { pend: ['p1'] }, 'urgente', 'lo nuevo de Pendientes sí (aunque haya otro visto)'],
+    [[], [N3], {}, 'suave', 'una notificación nueva que no pide nada → suave'],
+    [[], [N3], { noti: 200 }, null, 'la notificación que ya viste (hora ≤ visto) no enciende'],
+    [[], [N3, N2], { noti: 250 }, 'importante', 'un aviso nuevo que pide algo (nivel 2) → importante'],
+    [[], [NP], {}, 'importante', 'un aviso que lleva a Pendientes (pendiente) → importante'],
+    [[], [N1, N3], {}, 'urgente', 'un aviso nuevo de nivel 1 → urgente'],
+    [[], [NC], {}, 'claudio', 'lo de Claude en Notificaciones → claudio'],
+    [[], [NV], { noti: 60 }, null, 'un urgente viejo, ya visto, no vuelve a encender'],
+    [[], [{ ts: 'x' }, null, 5], {}, null, 'datos raros no encienden nada'],
+    [[P1], [N1], { pend: 'nada' }, 'urgente', 'visto raro se toma como nada visto']
+  ];
+  casos.forEach(([p, n, v, q, m]) => { const r = deDatos(p, n, v, O); ok(r === q, `6 · ${m} (${r})`); });
+  ok(deDatos([PC], [N3]) === 'claudio', '6 · sin orden, el mismo de los tokens');
+}
+const avd = fuente('avisoDatos') || '', ppi = fuente('pendPintar') || '', npi = fuente('notiPintar') || '', pab = fuente('pendAbrir') || '';
+ok(/rocaAvisoDeDatos\(pl, \(AL\.notiData && AL\.notiData\.items\) \|\| AL\.noti \|\| \[\], \{ pend: pendVistos\(\), noti: notiVisto\(\) \}, AVT\.orden\)/.test(avd) && /avisoPon\(n, !!n, "datos"\)/.test(avd),
+  '6 · avisoDatos enciende o apaga el aviso con motivo «datos» (no pisa los de otras fuentes)');
+ok(/classList\.contains\("pend"\)[^\n]*sa_pend_visto/.test(avd) && /classList\.contains\("noti"\)[^\n]*sa_noti_visto/.test(avd), '6 · con Pendientes o Notificaciones abierta, lo que ves queda visto (se apaga)');
+ok(/avisoDatos\(\)/.test(ppi) && /avisoDatos\(\)/.test(npi) && /avisoDatos\(\)/.test(pab), '6 · se recalcula cada vez que llegan Pendientes o Notificaciones y al abrir Pendientes (notiAbrir pasa por notiPintar)');
 process.exit(fallo);

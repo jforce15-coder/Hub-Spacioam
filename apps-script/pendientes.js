@@ -174,6 +174,13 @@ function pendResolverRet_(ids) {
 
 /* ── La lista para la app: los de Alma + lo de Claude + los cambios abiertos, por urgencia y con conteo por esfera ── */
 var PEND_SECCION_ = { atencion: 'atencion', aviso: 'leer', hecho: 'listo' };
+/* El nivel de una tarjeta, el mismo de la notificación hablada (avisoNivel_, calle.js): 1 urgente (espera tu sí y viene de un
+   huésped en rojo, algo escalado o una promesa vencida) · 2 espera tu sí · 3 para leer. Lo usa el aviso del halo de la roca
+   (rocaAvisoDeDatos, js/sa-nav.js). */
+function pendNivel_(x) {
+  if (!x || x.tipo !== 'atencion') return 3;
+  return typeof CALLE_ORIGEN_URGENTE_ !== 'undefined' && CALLE_ORIGEN_URGENTE_.indexOf(String(x.origen)) >= 0 ? 1 : 2;
+}
 /* Todo lo de Juan (lo que Alma resolvió, lo de Claude y los cambios abiertos), cada uno con su sección. */
 function pendItems_(ses, adm, noti) {
   var ahora = Date.now(), items = [];
@@ -185,7 +192,8 @@ function pendItems_(ses, adm, noti) {
     /* Una pregunta que trae opciones en el texto se contesta en un toque, como la del chat (#567, js/sa-nav.js). */
     if (!tj && x.tipo === 'atencion') { var ops = pendOpcionesDe_(x); if (ops.length >= 2) tj = { tipo: 'pregunta', opciones: ops, esfera: '', subcategoria: x.proyecto || '' }; }
     items.push({ id: String(x.id), fuente: 'alma', seccion: PEND_SECCION_[x.tipo] || 'leer', area: x.area, proyecto: x.proyecto, titulo: x.titulo, resumen: x.resumen,
-      detalle: x.detalle, tarjeta: tj, acciones: ac, ts: x.ts, importancia: Number(x.importancia) || 2, resolver: x.tipo === 'atencion', responder: x.tipo === 'atencion', resultado: x.origen === 'segundo_plano' });
+      detalle: x.detalle, tarjeta: tj, acciones: ac, ts: x.ts, importancia: Number(x.importancia) || 2, resolver: x.tipo === 'atencion', responder: x.tipo === 'atencion', resultado: x.origen === 'segundo_plano',
+      nivel: pendNivel_(x) });
   });
   /* Lo que Alma está vigilando (vigilancias.js): «Vigilando: …» con «Dejar de vigilar». */
   try { if (!noti) vigTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ vigilancias: ' + e); }
@@ -257,11 +265,13 @@ function notificacionesArmar_(ses) {
       items.push({ id: String(x.id), ts: x.ts || Date.now(), area: x.area, proyecto: x.proyecto || '', titulo: x.titulo || '', texto: x.resumen || '', estado: x.estado || '',
         detalle: x.detalle || x.original || '', enlaces: x.enlaces || [], fuente: x.fuente, enlace: ((x.acciones || [])[0] || {}).url || '' });
     });
-    var porRet = {}, ahora = Date.now(); pendFilas_().forEach(function (r) { if (r.ret_id) porRet[String(r.ret_id)] = r; porRet[String(r.id)] = r; });   // la re-pregunta lleva el id de la tarjeta
+    var porRet = {}, ahora = Date.now(), filas = pendFilas_(), rets = []; filas.forEach(function (r) { if (r.ret_id) porRet[String(r.ret_id)] = r; porRet[String(r.id)] = r; });   // la re-pregunta lleva el id de la tarjeta
+    try { rets = retLeer_(adm); } catch (e) {}
     (base.lista || []).forEach(function (a) {
       var r = porRet[String(a.id)];
+      /* nivel: el mismo de la notificación hablada (avisoNivel_, calle.js): 1 urgente · 2 pide algo de Juan · 3 aviso. Lo usa el halo de la roca (sa-nav.js). */
       items.push({ id: 'av:' + a.id + ':' + a.ts, ts: a.ts, area: r ? r.area : '', proyecto: r ? String(r.proyecto || '') : '', titulo: r ? String(r.titulo || '') : '', texto: a.texto,
-        pendiente: !!(r && r.tipo === 'atencion' && pendVivo_(r, ahora)), fuente: 'aviso' });
+        pendiente: !!(r && r.tipo === 'atencion' && pendVivo_(r, ahora)), fuente: 'aviso', nivel: typeof avisoNivel_ === 'function' ? avisoNivel_(a, rets, filas) : Number(a.nivel) || 3 });
     });
   }
   items.sort(function (a, b) { return b.ts - a.ts; });

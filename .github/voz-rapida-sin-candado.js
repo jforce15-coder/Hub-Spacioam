@@ -148,6 +148,10 @@ ok(/agEstadosVivos_\(/.test(fnDia) && fnDia.indexOf('agEstadosVivos_(') < fnDia.
 
 /* 7. El uso de la IA, después */
 ok(!!mUso, '7 · registrarUso_ está en Código.js');
+/* Las vueltas de arriba ya dejaron filas en la caché del mismo minuto (12 o más): si los 4 lugares que se prueban al azar
+   ya están ocupados, registrarUso_ anota en la hoja (es lo correcto) y esta prueba fallaba de vez en cuando. Se empieza
+   con la caché del uso vacía para medir solo este turno. */
+Object.keys(cache).filter(k => /^usoq_/.test(k)).forEach(k => { delete cache[k]; });
 usoFilas = []; usoAppend = 0; respuestaIA = texto('Bien.'); llamar({ texto: '¿Y el clima?' });
 ok(usoAppend === 0 && usoFilas.length === 0 && Object.keys(cache).some(k => /^usoq_/.test(k)), '7 · en calleRapida el uso queda en la caché, sin abrir la hoja');
 ctx.registrarUso_({ funcion: 'Chat', modelo: 'x', usage: {}, ok: true });

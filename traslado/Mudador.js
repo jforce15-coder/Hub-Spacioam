@@ -17,7 +17,8 @@ var MUD_API_ = 'https://script.googleapis.com/v1';
 var MUD_TRAER_HORAS_ = 48;          // la llave de un solo uso vence a las 48 h
 var MUD_TRAER_INTENTOS_ = 5;        // intentos fallidos antes de quemarla
 var MUD_REGISTRO_MAX_ = 40;
-var MUD_AVISO_VERSIONES_ = 180;     // Google permite 200 versiones por proyecto
+var MUD_AVISO_VERSIONES_ = 180;     // Google guarda hasta 200 versiones por proyecto; se avisa con 180 GUARDADAS (no el número de la última:
+                                    // ese siempre sube aunque Juan borre las viejas; 3-dic-2026 el aviso decía «208 de 200» sin estar lleno)
 var MUD_PROYECTO_RE_ = /^[a-z][a-z0-9_-]{1,30}$/;
 
 /* ── Lo que Juan corre ── */
@@ -113,12 +114,12 @@ function mudPublicar_(p) {
   st.sha = String(p.sha || '');
   st.publicado = new Date().toISOString();
   mudGuardarEstado_(nombre, st);
-  var avisos = [];
-  if (ver >= MUD_AVISO_VERSIONES_) avisos.push('El proyecto lleva ' + ver + ' de 200 versiones: hay que borrar las viejas.');
+  var avisos = [], guardadas = mudVersionesGuardadas_(st.scriptId);
+  if (guardadas >= MUD_AVISO_VERSIONES_) avisos.push(mudAvisoVersiones_(nombre, guardadas, st.scriptId));
   if (!st.traido && st.viejo) avisos.push('Falta que Juan corra trasladoTraer en el proyecto nuevo (copia las Propiedades y da los permisos).');
   mudRegistrar_('publicar', nombre, true, (creado ? 'creado, ' : '') + 'versión ' + ver);
   return { ok: true, creado: creado, scriptId: st.scriptId, editar: 'https://script.google.com/d/' + st.scriptId + '/edit',
-    url: st.url, version: ver, traido: !!st.traido, avisos: avisos };
+    url: st.url, version: ver, guardadas: guardadas, traido: !!st.traido, avisos: avisos };
 }
 
 function mudArchivosValidos_(lista) {
@@ -253,6 +254,22 @@ function mudPublicarseASiMismo_() {
   return url;
 }
 
+/* ── Las versiones GUARDADAS (la API de Apps Script no tiene cómo borrarlas: solo el editor, «Historial del proyecto» →
+   «Eliminar en bloque»; por eso se cuentan y se avisa a tiempo). -1 si no se pudo contar (nunca frena la publicación). ── */
+function mudVersionesGuardadas_(scriptId) {
+  try {
+    var n = 0, token = '', vueltas = 0;
+    do {
+      var j = mudApi_('get', '/projects/' + scriptId + '/versions?pageSize=50' + (token ? '&pageToken=' + encodeURIComponent(token) : ''));
+      n += (j.versions || []).length; token = j.nextPageToken || '';
+    } while (token && ++vueltas < 10);
+    return n;
+  } catch (e) { return -1; }
+}
+function mudAvisoVersiones_(nombre, guardadas, scriptId) {
+  return 'Versiones: «' + nombre + '» tiene ' + guardadas + ' de 200 guardadas. Bórralas en el editor: Historial del proyecto → Eliminar en bloque (https://script.google.com/d/' + scriptId + '/edit).';
+}
+
 /* ── Estado y registro (sin llaves: el hash de la de un solo uso nunca sale) ── */
 function mudEstado_(nombre) {
   var t = PropertiesService.getScriptProperties().getProperty('MUD_P_' + nombre);
@@ -266,7 +283,7 @@ function mudEstadoTodo_() {
     if (k.indexOf('MUD_P_') !== 0) return;
     var s = JSON.parse(todo[k]);
     proyectos[k.slice(6)] = { scriptId: s.scriptId, url: s.url, version: s.version, sha: s.sha, publicado: s.publicado,
-      traido: s.traido || false, esperando_traer: !!s.kHash, editar: 'https://script.google.com/d/' + s.scriptId + '/edit' };
+      traido: s.traido || false, esperando_traer: !!s.kHash, editar: 'https://script.google.com/d/' + s.scriptId + '/edit', guardadas: mudVersionesGuardadas_(s.scriptId) };
   });
   var reg = [];
   try { reg = JSON.parse(todo.MUD_REGISTRO || '[]'); } catch (e) {}

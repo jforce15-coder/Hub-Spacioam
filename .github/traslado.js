@@ -80,6 +80,7 @@ delete viejo.d.TRASLADO_DIA;   // los intentos de arriba cuentan en el tope del 
 /* ── El MUDADOR ── */
 const mud = propiedades({ MUDADOR_LLAVE: 'llave-maestra', MUDADOR_URL: 'https://script.google.com/macros/s/AKfycbMUD/exec', MUDADOR_DEPLOY: 'AKfycbMUD' });
 const api = [];
+let guardadasFalsas = 3;   // cuántas versiones GUARDADAS devuelve la lista (la API no tiene cómo borrarlas)
 let proximo = 0;
 const ctxMud = Object.assign(base(), {
   PropertiesService: { getScriptProperties: () => mud.sp },
@@ -91,6 +92,8 @@ const ctxMud = Object.assign(base(), {
     api.push({ m: o.method, ruta, cuerpo, auth: o.headers && o.headers.Authorization });
     if (o.method === 'post' && ruta === '/projects') return respuesta(200, { scriptId: 'NUEVO' + (++proximo) });
     if (/\/content$/.test(ruta)) return respuesta(200, {});
+    if (o.method === 'get' && /\/versions\?/.test(ruta)) { if (guardadasFalsas < 0) return respuesta(500, {}); const pag = /pageToken=(\d+)/.exec(ruta), desde = pag ? Number(pag[1]) : 0, n = Math.min(50, guardadasFalsas - desde);
+      return respuesta(200, { versions: Array.from({ length: Math.max(0, n) }, (_, i) => ({ versionNumber: desde + i + 1 })), nextPageToken: desde + 50 < guardadasFalsas ? String(desde + 50) : undefined }); }
     if (/\/versions$/.test(ruta)) return respuesta(200, { versionNumber: api.filter(x => /\/versions$/.test(x.ruta)).length });
     if (/\/deployments/.test(ruta)) return respuesta(200, { deploymentId: 'DEP1', entryPoints: [{ entryPointType: 'WEB_APP', webApp: { url: 'https://script.google.com/macros/s/DEP1/exec' } }] });
     return respuesta(404, { error: { message: 'no' } });
@@ -206,6 +209,18 @@ for (const [copia, entrada] of [['apps-script/traslado.js', 'apps-script/Código
   ok(trig.length === 2, 'encender dos veces no duplica activadores');
   const cod = fs.readFileSync(path.join(RAIZ, 'apps-script', 'Código.js'), 'utf8');
   ok(/function procesarCola\(\) \{\s*if \([^\n]*trasladoApagado_\(\)\) return;/.test(cod) && /function aprender\(\) \{\s*if \([^\n]*trasladoApagado_\(\)\) return;/.test(cod), 'procesarCola y aprender no corren en el Hub apagado');
+}
+
+/* 7. El aviso de versiones cuenta las GUARDADAS, no el número de la última (3-dic-2026: decía «208 de 200» sin estar lleno). */
+{
+  guardadasFalsas = 20; let r = pub({ sha: 'v1', mensaje: 'pocas' });
+  ok(r.ok && r.guardadas === 20 && !(r.avisos || []).some(a => /^Versiones:/.test(a)), 'con 20 versiones guardadas no avisa, aunque el número de versión siga subiendo');
+  guardadasFalsas = 185; r = pub({ sha: 'v2', mensaje: 'muchas' });
+  ok(r.ok && r.guardadas === 185 && (r.avisos || []).some(a => /^Versiones: «docs» tiene 185 de 200/.test(a) && /Eliminar en bloque/.test(a)), 'con 185 guardadas (contadas en varias páginas) avisa con el camino para borrarlas');
+  guardadasFalsas = -1; r = pub({ sha: 'v3', mensaje: 'sin lista' });
+  ok(r.ok && r.guardadas === -1 && !(r.avisos || []).some(a => /^Versiones:/.test(a)), 'si no se puede contar, publica igual y no avisa');
+  const wf = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'traslado.yml'), 'utf8');
+  ok(/issues: write/.test(wf) && /labels=apps-script-versiones&state=open/.test(wf) && /assignees\[\]=\$GITHUB_REPOSITORY_OWNER/.test(wf), 'el workflow abre UN aviso (issue) asignado a Juan cuando faltan lugares');
 }
 
 process.exit(fallo);

@@ -75,10 +75,8 @@ function salasBuscar_(iata) {
   for (var vuelta = 0; vuelta < 2; vuelta++) {   // la búsqueda puede pausar el turno (pause_turn): se sigue una vez
     var r;
     try {
-      r = uf_('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-        payload: JSON.stringify({ model: CFG.MODELO_CLASIFICADOR, max_tokens: 1500, temperature: 0, system: SALAS_PROMPT_, messages: msgs,
-          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3, allowed_domains: ['prioritypass.com'] }] }) }, 'Viajes');
+      r = iaMensajes_({ model: CFG.MODELO_CLASIFICADOR, max_tokens: 1500, temperature: 0, system: SALAS_PROMPT_, messages: msgs,   // la escalera (ia.js)
+          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3, allowed_domains: ['prioritypass.com'] }] }, { canal: 'Viajes' });
     } catch (e) { return { ok: false, motivo: 'no se pudo llamar a Claude: ' + String(e).slice(0, 120) }; }
     try { j = JSON.parse(r.getContentText()) || {}; } catch (e) { j = {}; }
     var u = j.usage || {}; busquedas += Number((u.server_tool_use || {}).web_search_requests || 0);

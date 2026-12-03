@@ -40,7 +40,7 @@ const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'f
 /* Personajes y películas (Juan, 3-dic-2026: «no quisiera meterme en problemas» con los derechos de autor): los movimientos
    y textos de la roca usan nombres neutros; la inspiración vive solo en la cartera privada. «Weebo» queda fuera mientras
    Juan decide el nombre visible del Modo Weebo (es la palabra de weebo.js y de nivel_weebo). */
-const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|rocky|chappie|iron giant|gigante de hierro|i,? robot|flubber|pixar|disney)\b/i;
+const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|rocky|chappie|iron giant|gigante de hierro|i,? robot|flubber|pixar|disney|grinch|rudolph|frosty)\b/i;
 const CODIGO = /\.(js|mjs|html|css|yml|yaml|gs|swift|sh)$/;
 
 /* La parte de comentario de una línea de código (lo que sigue a //, /*, *, # o <!--). URLs («https://») no cuentan. */
@@ -89,7 +89,7 @@ const REGLAS = [
   { id: 'personaje-de-cine', regla: 'Ningún nombre de personaje ni película en la roca, las páginas, la app ni sus specs (derechos de autor y marcas)',
     aplica: (f) => /^(js\/|alma\/|ds\/|docs\/specs\/|docs\/GLOSARIO\.md$|[^/]+\.html$)|\.swift$/.test(f) && !/vendor\//.test(f),
     mira: (l) => PERSONAJE.test(l),
-    mensaje: 'Usa el nombre neutro del movimiento (Flotar, Revoloteo, Carril, Oruga, Globo, Zancada, Correteo; invitados del mes: Brinco, Chatarra, Esquive, Gigante) o describe cómo se mueve. Nada de nombres, clips, sonidos ni dibujos de personajes o películas: la inspiración se anota solo en la cartera privada de Juan (docs/specs/microproyectos.md, 8 bis).' },
+    mensaje: 'Usa el nombre neutro del movimiento (Flotar, Revoloteo, Carril, Oruga, Globo, Zancada, Correteo; invitados del mes: Brinco, Chatarra, Esquive, Gigante; de temporada: Noel, Duende, Gruñón) o describe cómo se mueve. Nada de nombres, clips, sonidos ni dibujos de personajes o películas: la inspiración se anota solo en la cartera privada de Juan (docs/specs/microproyectos.md, 8 bis).' },
   { id: 'eres-alma-a-mano', regla: 'Nadie escribe a mano «Eres Alma, …»: la identidad sale de la fuente única',
     aplica: (f) => /^apps-script\/.*\.js$/.test(f) && f !== 'apps-script/almafuente.js',
     mira: (l) => /Eres Alma\b/.test(l),
@@ -224,6 +224,8 @@ function prueba() {
   ok(cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'walle';  // como Wall-E"), 'personaje · un nombre de película en la roca cae');
   ok(cae('personaje-de-cine', 'docs/specs/roca.md', '| 1 | **M-O** | sigue la línea |'), 'personaje · en un spec cae');
   ok(!cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'carril';  // por la línea, frena en cada punto"), 'personaje · el nombre neutro pasa');
+  ok(cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Grinch**: avanza de mala gana'), 'personaje · un personaje de temporada cae');
+  ok(!cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Gruñón**: avanza de mala gana'), 'personaje · el invitado de temporada con nombre neutro pasa');
   ok(!cae('personaje-de-cine', 'apps-script/weebo.js', 'como Weebo en Flubber'), 'personaje · el prompt de Alma (apps-script) no se revisa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');

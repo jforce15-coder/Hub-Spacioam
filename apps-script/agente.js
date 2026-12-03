@@ -137,6 +137,7 @@ function claudeMsgsCache_(messages) {
 function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   opc = opc || {};
   var t0 = Date.now();
+  if (!agTieneBuscaHerr_(tools)) messages = agSinBuscaHerr_(messages);   // sin el buscador, fuera sus bloques (al retomar, en Vertex)
   var cuerpo = { model: modelo, max_tokens: maxTokens || 1500, temperature: 0.2, system: claudeSystem_(system, opc.corte), messages: claudeMsgsCache_(messages), tools: tools };
   if (opc.sinTemperatura) delete cuerpo.temperature;
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
@@ -150,11 +151,57 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (r.getResponseCode() !== 200) {
     var err = r.getResponseCode() + ': ' + r.getContentText().slice(0, 400); console.error('claudeTools_ ' + err);
     try { CacheService.getScriptCache().put('ag_error', err, 3600); } catch (e) {}
+    /* Herramientas a demanda (#1222): si la API no acepta el buscador o defer_loading, sigue con la lista completa (como
+       antes) y no lo vuelve a intentar en una hora. */
+    if (r.getResponseCode() === 400 && agTieneBuscaHerr_(tools) && /defer_loading|tool_search|tool_reference/i.test(r.getContentText())) {
+      try { CacheService.getScriptCache().put('ag_demanda_mal', '1', 3600); } catch (e) {}
+      return claudeTools_(modelo, system, messages, agHerrCompletas_(tools), maxTokens, opc);
+    }
     /* Si la búsqueda web no está habilitada en la cuenta de Anthropic, sigue sin ella. */
     if (/web_search/i.test(r.getContentText()) && tools.some(function (t) { return t.type && /web_search/.test(t.type); })) return claudeTools_(modelo, system, messages, tools.filter(function (t) { return !(t.type && /web_search/.test(t.type)); }), maxTokens, opc);
     return null;
   }
   return j;
+}
+
+/* ── Herramientas a demanda (Juan, 3-dic-2026, #1222) ──
+   Cada mensaje del chat mandaba las 85 herramientas completas (~45 000 caracteres) aunque usara 2 o 3: era la mayor parte
+   de la entrada que se cobra. Ahora van fijas las de todos los días (AG_NUCLEO_) y las demás con defer_loading: Alma las
+   busca con el buscador de herramientas (BM25) solo cuando las necesita. Solo por escrito (chat, WhatsApp, segundo
+   plano): la llamada y el Modo calle siguen igual por la latencia. IA_HERR_DEMANDA=0 en las Propiedades lo apaga; si la API
+   lo rechaza, claudeTools_ sigue con la lista completa (ag_demanda_mal, 1 h); en Vertex, ia.js manda la lista completa. */
+var AG_NUCLEO_ = ['buscar_reservas', 'ver_conversacion', 'buscar_todo', 'buscar_contacto', 'enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal',
+  'ver_agenda', 'crear_evento', 'ruta_del_dia', 'tareas_abiertas', 'codigo_acceso', 'programar_mensaje', 'leer_correo', 'guardar_nota', 'vigilar'];
+var AG_BUSCA_HERR_ = { type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' };
+/* La línea TUS HERRAMIENTAS HOY: sin el buscador, todas por nombre (como antes); con él, las cargadas ya están en sus
+   definiciones y se nombran solo las de a demanda, con la regla de buscarlas (así el prompt no crece). */
+function agHerrLista_(tools) {
+  var nom = function (l) { return l.map(function (t) { return t.name; }).filter(Boolean).join(', '); };
+  if (!agTieneBuscaHerr_(tools)) return nom(tools);
+  return 'las cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+}
+function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
+function agHerrCompletas_(tools) {
+  return (tools || []).filter(function (t) { return !(t && t.type && /^tool_search_tool_/.test(t.type)); })
+    .map(function (t) { if (!t || !t.defer_loading) return t; var c = Object.assign({}, t); delete c.defer_loading; return c; });
+}
+function agSinBuscaHerr_(messages) {
+  var sucio = false;
+  var out = (messages || []).map(function (m) {
+    if (!m || !Array.isArray(m.content)) return m;
+    var c = m.content.filter(function (b) { return !(b && ((b.type === 'server_tool_use' && /^tool_search_tool_/.test(String(b.name || ''))) || b.type === 'tool_search_tool_result')); });
+    if (c.length === m.content.length) return m;
+    sucio = true; return { role: m.role, content: c.length ? c : [{ type: 'text', text: '(busqué una herramienta)' }] };
+  });
+  return sucio ? out : messages;
+}
+function agHerrDemanda_(tools, canal) {
+  if (/^(llamada|calle)$/.test(String(canal || '')) || agTieneBuscaHerr_(tools)) return tools;
+  try { if (PropertiesService.getScriptProperties().getProperty('IA_HERR_DEMANDA') === '0') return tools; } catch (e) {}
+  try { if (CacheService.getScriptCache().get('ag_demanda_mal')) return tools; } catch (e) {}
+  var propias = (tools || []).filter(function (t) { return t && t.name && !t.type; });
+  if (propias.length < 20 || !propias.some(function (t) { return AG_NUCLEO_.indexOf(t.name) >= 0; })) return tools;   // pocas, o sin ninguna fija: igual que antes
+  return tools.map(function (t) { return t && t.name && !t.type && AG_NUCLEO_.indexOf(t.name) < 0 ? Object.assign({}, t, { defer_loading: true }) : t; }).concat([AG_BUSCA_HERR_]);
 }
 
 /* ── Definición de herramientas ── */
@@ -1235,7 +1282,8 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var tools = agPrep_('herr', agHerramientas_).filter(function (t) { return (AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0) && (!AGENTE_PERMITIDAS_ || AGENTE_PERMITIDAS_.indexOf(t.name) >= 0) && (!/^(calle|llamada)$/.test(canal) || AG_SOLO_ESCRITO_.indexOf(t.name) < 0); }), final = '';
   /* Primero lo que no cambia entre turnos (fuente única, trabajo, herramientas, esfera) y al final, después de
      AG_CORTE_CACHE_, lo de este turno (Weebo, adaptación, quién, encargos, canal, notas, microproyectos y la hora). */
-  var system = agPrep_('sistema', function () { return secretariaPrompt_(aud, canal); }) + '\n\nTUS HERRAMIENTAS HOY: ' + tools.map(function (t) { return t.name; }).filter(Boolean).join(', ') + '.' +
+  tools = agHerrDemanda_(tools, canal);   // herramientas a demanda (#1222)
+  var system = agPrep_('sistema', function () { return secretariaPrompt_(aud, canal); }) + '\n\nTUS HERRAMIENTAS HOY: ' + agHerrLista_(tools) + '.' +
     chatClasificarRegla_();   // chat único (chat.js): la esfera del turno viaja en la misma respuesta, sin otra llamada
   try { turno += agPrep_('tema_b', function () { return temaBloque_(adm, tsel); }, true) || ''; } catch (e) { console.error('temaBloque_: ' + e); }
   if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += agPrep_('amano', function () { return amanoBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
@@ -1308,7 +1356,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });
       usos = bloques.filter(function (b) { return b.type === 'tool_use'; });
-      if (bloques.some(function (b) { return b.type === 'server_tool_use'; })) ctx.webBusco = true;   // buscó en internet: lo que haga después depende de eso (no se aprende)
+      if (bloques.some(function (b) { return b.type === 'server_tool_use' && !/^tool_search_tool_/.test(String(b.name || '')); })) ctx.webBusco = true;   // el buscador de herramientas no cuenta (#1222)   // buscó en internet: lo que haga después depende de eso (no se aprende)
       if (j.stop_reason === 'pause_turn') continue;   // búsqueda web larga: el servidor pide continuar
       if (!usos.length || j.stop_reason !== 'tool_use') {
         final = bloques.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();

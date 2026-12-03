@@ -121,6 +121,19 @@ herramienta protege una cosa distinta:
   prueba sirve menos.
 Siguiente paso: una consulta con un abogado de propiedad intelectual (marca primero) antes del primer microproyecto.
 
+### 8 bis. La cartera de soluciones (lo que aprendemos de Apple; Juan, 3-dic-2026)
+Apple no protege «el iPhone»: protege cada solución por separado (cómo se desliza algo, cómo responde un botón), cada
+una con su fecha, y decide **antes** de mostrarla. Nuestra versión:
+1. Cada desarrollo se parte en **soluciones** (una por cosa que hace distinto, no por pantalla).
+2. Cada solución tiene su ficha en la **cartera de soluciones**: fecha, qué resuelve, qué tiene de nuevo, dónde está su
+   prototipo, si ya se publicó y qué protección conviene. La cartera es **privada** (Drive de Juan), nunca en este repo.
+3. Mientras una ficha diga «sin decidir», su detalle no entra al repo ni a un microproyecto: aquí solo va lo necesario
+   para construirla, cuando Juan dice que se construye.
+4. Para cada una se elige: patente (antes de publicar), diseño registrado de la UE (cómo se ve y se mueve; 12 meses de
+   gracia), marca (el nombre de la función), secreto comercial o microproyecto.
+5. **Ojo: este repo es público.** Lo que ya se unió aquí (p. ej. el spec de la roca) ya está publicado con fecha: sirve
+   como prueba de que fuimos primero, pero en Europa ya no se puede patentar.
+
 ## 9. Riesgos
 - **Regalar el corazón**: el semáforo y la revisión van antes que cualquier publicación.
 - **Mantenimiento**: cada pieza pública es una promesa de actualizarla; empezar con pocas.

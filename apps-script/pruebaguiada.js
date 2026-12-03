@@ -77,6 +77,8 @@ function pruebaGuion_(g, op) {
   var o = { pasos: pasos, necesita: String(g.necesita || '').replace(/\s+/g, ' ').trim().slice(0, 120), minutos: Math.max(1, Math.min(60, Math.round(Number(g.minutos) || pasos.length * 2))),
     build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
   if (banco) o.banco = banco;   // el banco de prueba (una prueba visual): la escena y sus opciones, arriba de la prueba guiada
+  var ops = pruebaOpciones_(g.opciones); if (ops.error) return { ok: false, error: ops.error };
+  if (ops.lista.length) o.opciones = ops.lista;   // lo que Juan elige ahí mismo (A · B · C u otras), Pruebas v2 (#1220)
   var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
   return { ok: true, guion: o };
 }
@@ -229,6 +231,8 @@ function pruebaApi_(ses, que, b) {
   if (que === 'paso') return pruebaPaso_(adm, b);
   if (que === 'terminar') return pruebaTerminar_(adm, b);
   if (que === 'visual') return pvLeer_(b.id);   // la prueba visual del paso (pruebavisual.js)
+  if (que === 'nota') return pruebaNota_(adm, b);       // la barra de chat de la prueba: texto, foto o nota de voz → ajuste (#1220)
+  if (que === 'elegir') return pruebaElegir_(adm, b);   // elegir A · B · C ahí mismo → ajuste (#1220)
   return { ok: false, error: 'accion' };
 }
 function pruebaEmpezar_(adm, b) {
@@ -252,6 +256,7 @@ function pruebaEmpezar_(adm, b) {
   var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion;
   return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
     banco: (ng && ng.banco) || g.banco || '',   // el banco de prueba: la pantalla lo pone arriba y el paso debajo (#1213)
+    opciones: (ng && ng.opciones) || g.opciones || [], anotaciones: pruebaAnotaciones_(m),   // Pruebas v2 (#1220)
     pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };
 }
@@ -476,3 +481,87 @@ function pruebaSimularRobot_(b) {
 function pruebaFraseClave_(t) { return 'prueba_frase_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t || '').trim().slice(0, 400), Utilities.Charset.UTF_8)).slice(0, 22); }
 function pruebaFraseLocal_(t) { try { CacheService.getScriptCache().put(pruebaFraseClave_(t), '1', 600); } catch (e) {} }
 function pruebaFraseEsLocal_(t) { try { return !!CacheService.getScriptCache().get(pruebaFraseClave_(t)); } catch (e) { return false; } }
+
+/* ── Pruebas v2 (Juan, 3-dic-2026, #1220): anotar y elegir ahí mismo ──────────────────────────────────────────────
+   La barra de chat de la prueba (texto, foto o nota de voz dictada) y la elección entre opciones (A · B · C u otras)
+   se guardan como AJUSTES del proyecto (de: juan, tipo nota | eleccion): así le llegan a la sesión de Claude
+   (proyectos_listar → anotaciones) o a Claudio, y la prueba los muestra al volver a abrirla.
+   guion.opciones = [{ grupo, titulo?, opciones: [{ k, t }] }]: hasta 3 grupos, de 2 a 6 opciones cada uno. */
+function pruebaOpciones_(x) {
+  if (x == null || x === '') return { lista: [] };
+  if (!Array.isArray(x)) x = [x];
+  if (x.length > 3) return { error: 'guion.opciones lleva como mucho 3 grupos.' };
+  var limpio = function (t, n) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, n); }, lista = [], malo = '';
+  x.forEach(function (gr, i) {
+    if (malo) return; gr = gr || {};
+    var grupo = limpio(gr.grupo || gr.id || ('g' + (i + 1)), 30).replace(/[^\wáéíóúñü -]/gi, ''), ops = Array.isArray(gr.opciones) ? gr.opciones : [];
+    ops = ops.map(function (o) {
+      if (typeof o === 'string') { var m = /^\s*([A-Za-z0-9]{1,3})\s*[·:.)-]?\s*(.*)$/.exec(o); return { k: limpio(m ? m[1] : o, 12), t: limpio(m ? m[2] : '', 60) }; }
+      o = o || {}; return { k: limpio(o.k || o.letra || o.id, 12), t: limpio(o.t || o.texto || o.nombre, 60) };
+    }).filter(function (o) { return o.k; });
+    if (ops.length < 2 || ops.length > 6) { malo = 'Cada grupo de guion.opciones lleva de 2 a 6 opciones ({ k, t }).'; return; }
+    lista.push({ grupo: grupo || ('g' + (i + 1)), titulo: limpio(gr.titulo || gr.grupo || '', 60), opciones: ops });
+  });
+  return malo ? { error: malo } : { lista: lista };
+}
+function pruebaAnotaciones_(m) {
+  var aj = (m && m.ajustes) || [], notas = [], eleccion = {};
+  aj.forEach(function (a) {
+    if (a.de !== 'juan') return;
+    if (a.tipo === 'eleccion' && a.grupo) eleccion[a.grupo] = { k: a.opcion, ts: Number(a.ts) || 0 };
+    else if (a.tipo === 'nota') notas.push({ ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz });
+  });
+  return { notas: notas.slice(-20), eleccion: eleccion };
+}
+function pruebaProyecto_(id) {
+  id = String(id || '').replace(/^pr:/, ''); if (!id) return null;
+  MICRO_LEIDAS_ = null;   // lectura fresca: se escribe con el candado
+  return microFilasTodas_().filter(function (x) { return x.id === id; })[0] || null;
+}
+/* La foto o el audio de una nota: en una carpeta PRIVADA del Drive de alma@ (no se comparte con enlace: puede traer
+   capturas con datos). Foto hasta ~4 MB (la pantalla la achica antes), audio hasta ~3 MB. */
+var PRUEBA_ARCH_MIME_ = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'audio/mp4': '.m4a', 'audio/webm': '.webm', 'audio/mpeg': '.mp3' };
+function pruebaCarpeta_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('PRUEBA_NOTAS_CARPETA_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { console.error('PRUEBA_NOTAS_CARPETA_ID inválida: ' + e); } }
+  var f = DriveApp.createFolder('Pruebas · notas de Juan (privado)'); p.setProperty('PRUEBA_NOTAS_CARPETA_ID', f.getId()); return f;
+}
+function pruebaArchivo_(data, mime, proyecto) {
+  mime = String(mime || '').split(';')[0].toLowerCase(); if (mime === 'audio/x-m4a') mime = 'audio/mp4';
+  if (!PRUEBA_ARCH_MIME_[mime]) return { error: 'Solo fotos (JPG, PNG) o notas de voz.' };
+  data = String(data || '').replace(/^data:[^,]*,/, ''); if (!data) return { error: 'El archivo está vacío.' };
+  if (data.length > (/^audio/.test(mime) ? 4200000 : 5600000)) return { error: 'El archivo es muy grande.' };
+  var nombre = (/^audio/.test(mime) ? 'nota-de-voz-' : 'foto-') + proyecto + '-' + Date.now() + PRUEBA_ARCH_MIME_[mime];
+  var f = pruebaCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(data), mime, nombre));
+  return { id: f.getId(), nombre: nombre, mime: mime };
+}
+/* { proyecto_id, texto?, foto?: base64, foto_mime?, audio?: base64, audio_mime?, voz?: true (texto dictado) } */
+function pruebaNota_(adm, b) {
+  var texto = String(b.texto || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500), adj = null;
+  if (!texto && !b.foto && !b.audio) return { ok: false, error: 'Escribe algo, o manda una foto o una nota de voz.' };
+  if (b.foto || b.audio) {
+    var pid = String(b.proyecto_id || '').replace(/[^\w-]/g, '').slice(0, 40), ar = b.foto ? pruebaArchivo_(b.foto, b.foto_mime || 'image/jpeg', pid) : pruebaArchivo_(b.audio, b.audio_mime, pid);
+    if (ar.error) return { ok: false, error: ar.error }; adj = ar;
+  }
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+    var a = { ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto || (adj ? (/^audio/.test(adj.mime) ? 'Nota de voz' : 'Foto') : '') };
+    if (adj) a.adjunto = adj; if (b.voz) a.voz = true;
+    m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
+    return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: adj, voz: !!a.voz }, anotaciones: pruebaAnotaciones_(m) };
+  } finally { if (soltar) soltar(); }
+}
+/* { proyecto_id, grupo, opcion } → se guarda, y la última elección de cada grupo es la que vale */
+function pruebaElegir_(adm, b) {
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+    var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion, grupos = (ng && ng.opciones) || g.opciones || [];
+    var gr = grupos.filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, error: 'Esa prueba no tiene ese grupo de opciones.' };
+    var op = gr.opciones.filter(function (o) { return o.k === String(b.opcion || ''); })[0]; if (!op) return { ok: false, error: 'Esa opción no existe.' };
+    var a = { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') };
+    m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
+    return { ok: true, texto: a.texto, anotaciones: pruebaAnotaciones_(m) };
+  } finally { if (soltar) soltar(); }
+}

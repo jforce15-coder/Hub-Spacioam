@@ -128,7 +128,8 @@ function regVista_(m) {
     que_falta: app ? d.falta : String(m.que_falta || ''), quien_espera: app ? d.quien : (regQuien_(m.quien_espera) || ''),
     donde: enl.map(function (u) { return { url: u, t: regEnlaceTexto_(u) }; }), actualizado: Number(m.actualizado) || 0,
     ultimo: h ? { de: h.de, texto: String(h.texto || '').slice(0, 300), ts: Number(h.ts) || 0 } : null, quien: String(m.quien || ''),
-    guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null };
+    guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null,
+    anotaciones: pruebaAnotaciones_(m) };   // lo que Juan anotó o eligió en la prueba (pruebaguiada.js, #1220)
 }
 function regAbierto_(p) { return REG_FIN_.indexOf(p.estado) < 0; }
 /* Lo que espera el sí de Juan: una prueba («por probar») espera a Juan, pero no cuenta (pruebaguiada.js). */

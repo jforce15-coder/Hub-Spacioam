@@ -3713,6 +3713,8 @@ function hubApi_(body) {
       case 'pruebaEmpezar': return json_(pruebaApi_(ses, 'empezar', body));                 // Pruebas guiadas (#1063): «Probar» en la pestaña Pruebas → el guion y lo que dice Alma (pruebaguiada.js)
       case 'pruebaPaso': return json_(pruebaApi_(ses, 'paso', body));                       // { prueba_id, i, respuesta | dicho, nota } → el siguiente paso
       case 'pruebaTerminar': return json_(pruebaApi_(ses, 'terminar', body));               // { prueba_id, salir? } → el registro de la prueba y a Claudio
+      case 'pruebaNota': return json_(pruebaApi_(ses, 'nota', body));                       // Pruebas v2 (#1220): { proyecto_id, texto, adjunto?, voz? } → ajuste de Juan
+      case 'pruebaElegir': return json_(pruebaApi_(ses, 'elegir', body));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
       case 'pruebaVisual': return json_(pruebaApi_(ses, 'visual', body));                   // { id } → la prueba visual de un paso, solo el principal (pruebavisual.js)
       case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
       case 'pendienteNota': return json_(pendNota_(ses, body));                             // Pendientes: la nota de voz de «Responder», en texto (pendientes.js)

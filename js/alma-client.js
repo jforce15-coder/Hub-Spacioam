@@ -57,7 +57,7 @@
   }
   /* Cada llamada tiene tiempo máximo: en iPhone una petición cortada al pasar a segundo plano nunca responde
      y dejaba el hub sin actualizar hasta cerrarlo. */
-  var LENTAS = { inicio: 1, pruebaTerminar: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
+  var LENTAS = { inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
   var SALEN = { responder: 1, responderWa: 1 };
   function call(action, payload) {
     if (!CFG.url) return Promise.resolve({ ok: false, error: 'no_url' });
@@ -193,7 +193,10 @@
     pruebaEmpezar: function (id) { return call('pruebaEmpezar', { id: id, aparato: /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'computadora' }); },
     pruebaPaso: function (b) { return call('pruebaPaso', b || {}); },
     pruebaTerminar: function (b) { return call('pruebaTerminar', b || {}); },
-    pruebaVisual: function (id) { return call('pruebaVisual', { id: id }); },   // la prueba visual de un paso (apps-script/pruebavisual.js)
+    pruebaVisual: function (id) { return call('pruebaVisual', { id: id }); },
+    /* Pruebas v2 (#1220): la barra de chat de la prueba (texto, foto o nota de voz) y elegir A · B · C ahí mismo → ajustes del proyecto */
+    pruebaNota: function (b) { return call('pruebaNota', b || {}); },
+    pruebaElegir: function (b) { return call('pruebaElegir', b || {}); },   // la prueba visual de un paso (apps-script/pruebavisual.js)
     /* El nuevo chat (js/sa-compositor.js): el micrófono dicta al cuadro y las plantillas personales del «+». */
     dictar: function (o) { return call('dictar', { audio: o.audio, mime: o.mime }); },
     plantillas: function (o) { return call('plantillas', o || {}); },

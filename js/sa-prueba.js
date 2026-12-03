@@ -13,7 +13,11 @@
    propio «visual» lo pone arriba en lugar del banco. Sin banco, la prueba se ve como antes.
    El puente del iframe (alma-voz) acepta en «decir» la voz de la línea: alma · claudio · maricarmen (otra cosa = alma). En
    la app va en el campo «voz» de la acción «prueba»; fuera, se elige una voz del navegador.
-   SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)? }) → Promise que se cumple al cerrar. */
+   Pruebas v2 (Juan, 3-dic-2026, #1220): debajo del paso van las OPCIONES de la prueba (guion.opciones: A · B · C u otras;
+   se elige, se guarda, se envía y queda marcada; el banco recibe la elección con alma-voz «elegir» y también puede
+   mandarla él si Juan toca la opción dentro del banco) y la BARRA DE CHAT (texto, foto o nota de voz). Todo queda como
+   ajuste del proyecto (apps-script/pruebaguiada.js: pruebaNota_, pruebaElegir_) para adaptar el pedido. Nada sale de aquí.
+   SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)?, nota(b)?, elegir(b)?, dictar({ audio, mime })? }) → Promise. */
 (function (w, d) {
   if (w.SAPrueba) return;
   var CSS = [
@@ -64,7 +68,23 @@
     ".sap-pn-tx{max-height:30vh;overflow:auto;-webkit-overflow-scrolling:touch}.sap-pn-tx p{margin:0 2px;font:500 15px/1.42 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
     ".sap-pn-tx .esp{margin-top:8px;padding:9px 12px;border-radius:14px;background:#EEF1F7;color:#3E4A66;font:500 13px/1.45 Montserrat,system-ui,sans-serif}.sap-pn-tx .esp b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#55668A;margin-bottom:2px}.sap-pn-tx .esp.plegado{display:none}",
     ".sap.sap-b .sap-nota{margin:8px 0 0}.sap.sap-b .sap-nota textarea{min-height:44px;padding:9px 12px;font-size:14px}.sap.sap-b .sap-nota .bt{margin-top:6px}",
-    ".sap.sap-b .sap-resp{margin-top:10px}.sap.sap-b .sap-resp button{flex-direction:row;justify-content:center;padding:13px 6px;border-radius:16px;gap:6px}.sap.sap-b .sap-err{margin:4px 4px 0;min-height:0}"
+    ".sap.sap-b .sap-resp{margin-top:10px}.sap.sap-b .sap-resp button{flex-direction:row;justify-content:center;padding:13px 6px;border-radius:16px;gap:6px}.sap.sap-b .sap-err{margin:4px 4px 0;min-height:0}",
+    /* Pruebas v2 (#1220): las opciones para elegir y la barra de chat (texto, foto, nota de voz) */
+    ".sap-op{margin:8px 0 0;display:grid;gap:6px}.sap-op .g{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:1px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sap-op .g::-webkit-scrollbar{display:none}",
+    ".sap-op .g b{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A;margin-right:2px}",
+    ".sap-op button{flex:none;border:1px solid #E5DED6;background:#fff;border-radius:999px;padding:7px 12px;font:700 12px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer;white-space:nowrap;transition:transform .12s,background .2s,color .2s}",
+    ".sap-op button small{font-weight:500;color:#8A8580;margin-left:5px}.sap-op button:active{transform:scale(.95)}",
+    ".sap-op button.on{background:#3E3F3F;color:#FAF8F6;border-color:#3E3F3F}.sap-op button.on small{color:#D8D2CC}.sap-op button[disabled]{opacity:.55}",
+    ".sap-op .ok{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;color:#2F6B47;margin-left:2px}",
+    ".sap-notas{margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:76px;overflow:auto;-webkit-overflow-scrolling:touch}",
+    ".sap-notas div{align-self:flex-end;max-width:88%;background:#EEF1F7;color:#3E4A66;border-radius:14px 14px 4px 14px;padding:6px 10px;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;word-break:break-word}",
+    ".sap-notas div small{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.65;margin-bottom:1px}.sap-notas img{display:block;max-width:120px;max-height:80px;border-radius:8px;margin-top:3px}",
+    ".sap-chat{margin-top:8px;display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #E5DED6;border-radius:22px;padding:3px}",
+    ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 14px/1.35 Montserrat,system-ui,sans-serif;padding:8px 6px;height:36px;max-height:84px;background:transparent;color:#3E3F3F;outline:none}",
+    ".sap-chat button{flex:none;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867;cursor:pointer}",
+    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .mic.on{background:#E9826A;color:#fff;animation:sapLat 1.1s ease-in-out infinite}",
+    "@keyframes sapLat{0%,100%{opacity:1}50%{opacity:.6}}",
+    ".sap-chat-st{font:500 11px Montserrat,system-ui,sans-serif;color:#8A8580;margin:3px 10px 0;min-height:0}.sap-chat-st:empty{display:none}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
@@ -153,6 +173,7 @@
         if (!S.vivo) return;
         if (!r || !r.ok) { sub.textContent = (r && r.error) || "No pude abrir la prueba. Intenta otra vez."; return; }
         S.prueba = r.prueba; S.i = r.prueba.paso || 0; S.resp = r.prueba.pasos.map(function (x) { return x.respuesta || ""; });
+        S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];   // Pruebas v2 (#1220)
         S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";   // la prueba se hace ahí mismo, en su banco (#1213)
         if (S.banco) { root.classList.add("sap-b"); bn = el("div", "sap-bn"); root.insertBefore(bn, pg); rotulo.textContent = r.prueba.nombre + " · grabando"; }
         pintar(); hablar(r.decir);
@@ -174,6 +195,8 @@
         S.nota = { caja: nt, ta: ta };
         sg.onclick = function () { responder(S.pide, "", true); };
         gd.onclick = function () { responder(S.pide, ta.value.trim(), !ta.value.trim()); };
+        if (S.ops.length) pg.appendChild(pintarOpciones());   // elegir ahí mismo (#1220)
+        if (api.nota) pg.appendChild(pintarChat());           // la barra de chat: lo que anotes queda como ajuste (#1220)
         var rs = el("div", "sap-resp");
         [["si", "funciono", '<path d="M5 12.5l4.5 4.5L19 7.5"/>', "Funcionó"], ["no", "no", '<path d="M6 6l12 12M18 6L6 18"/>', "No"], ["raro", "raro", '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>', "Algo raro"]].forEach(function (b) {
           var bt = el("button", b[0]); bt.type = "button"; bt.innerHTML = svg(b[2], S.banco ? 18 : 22); bt.appendChild(d.createTextNode(b[3])); bt.onclick = function () { if (S.pagina) S.pagina.parar(); voz.callar(); S.turno++; responder(b[1], "", false); }; rs.appendChild(bt);
@@ -181,6 +204,127 @@
         pg.appendChild(rs); S.botones = rs;
         S.err = el("div", "sap-err"); pg.appendChild(S.err);
         if (!S.banco) { var pie = el("div", "sap-pie"); pie.innerHTML = "También puedes decirlo en voz alta. Si algo falla, <b>el registro va a Claudio</b>."; pg.appendChild(pie); }
+      }
+      /* ── Pruebas v2 (#1220): elegir ahí mismo ── */
+      function pintarOpciones() {
+        var caja = el("div", "sap-op");
+        S.ops.forEach(function (gr) {
+          var g = el("div", "g"); g.setAttribute("role", "radiogroup"); g.setAttribute("aria-label", gr.titulo || "Elige una opción");
+          if (gr.titulo) g.appendChild(el("b", "", gr.titulo));
+          var ya = S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k;
+          gr.opciones.forEach(function (o) {
+            var b = el("button", o.k === ya ? "on" : ""); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(o.k === ya));
+            b.appendChild(d.createTextNode(o.k)); if (o.t) b.appendChild(el("small", "", o.t));
+            b.onclick = function () { elegir(gr.grupo, o.k, false); }; b.dataset.k = o.k; g.appendChild(b);
+          });
+          var ok = el("span", "ok", ya ? "✓ Elegida" : ""); g.appendChild(ok);
+          gr._g = g; gr._ok = ok; caja.appendChild(g);
+        });
+        return caja;
+      }
+      function marcar(grupo, k, txt) {
+        S.ops.forEach(function (gr) {
+          if (gr.grupo !== grupo || !gr._g) return;
+          Array.prototype.forEach.call(gr._g.querySelectorAll("button"), function (b) { var on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
+          gr._ok.textContent = txt || "";
+        });
+      }
+      /* Se marca al instante (en el banco también), se guarda y se envía; si falla, vuelve a la de antes. desdeBanco: Juan la tocó dentro del banco. */
+      function elegir(grupo, k, desdeBanco) {
+        if (!api.elegir || !S.prueba) return;
+        var antes = S.anot.eleccion[grupo] && S.anot.eleccion[grupo].k;
+        if (antes === k) { marcar(grupo, k, "✓ Elegida"); if (!desdeBanco && S.pagina && S.pagina.elegir) S.pagina.elegir(grupo, k); return; }
+        marcar(grupo, k, "Guardando…"); if (!desdeBanco && S.pagina && S.pagina.elegir) S.pagina.elegir(grupo, k);
+        Promise.resolve(api.elegir({ proyecto_id: S.prueba.proyecto_id, grupo: grupo, opcion: k })).then(function (r) {
+          if (!S.vivo) return;
+          if (!r || !r.ok) { marcar(grupo, antes, ""); if (S.err) S.err.textContent = (r && r.error) || "No se guardó la elección."; return; }
+          S.anot = r.anotaciones || S.anot; marcar(grupo, k, "✓ Enviada");
+          if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+        }, function () { if (S.vivo) { marcar(grupo, antes, ""); if (S.err) S.err.textContent = "No se guardó la elección. Intenta otra vez."; } });
+      }
+      /* ── Pruebas v2 (#1220): la barra de chat (texto, foto o nota de voz) ── */
+      function burbuja(n) {
+        var b = el("div", ""), cuando = n.ts ? new Date(n.ts) : null;
+        b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando ? " · " + cuando.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "")));
+        if (n.texto && !(n.texto === "Foto" && n.adjunto)) b.appendChild(d.createTextNode(n.texto));
+        if (n.vista) { var im = el("img"); im.src = n.vista; im.alt = "Foto anotada"; b.appendChild(im); }
+        return b;
+      }
+      function pintarChat() {
+        var cj = el("div", ""), ls = el("div", "sap-notas"); ls.setAttribute("aria-label", "Tus notas de esta prueba");
+        S.anot.notas.slice(-8).forEach(function (n) { ls.appendChild(burbuja(n)); });
+        if (S.anot.notas.length) cj.appendChild(ls);
+        var bar = el("div", "sap-chat"), inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+        var fo = el("button", "fo"); fo.type = "button"; fo.setAttribute("aria-label", "Agregar una foto"); fo.innerHTML = svg('<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/>', 20);
+        var ta = el("textarea"); ta.rows = 1; ta.placeholder = "Anota un ajuste…"; ta.setAttribute("aria-label", "Anotación de la prueba"); ta.value = S.borrador || "";
+        var mic = el("button", "mic"); mic.type = "button"; mic.setAttribute("aria-label", "Grabar una nota de voz"); mic.innerHTML = svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', 20);
+        var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Guardar la nota"); env.innerHTML = svg('<path d="M5 12h13M13 6l6 6-6 6"/>', 18); env.disabled = !ta.value.trim();
+        var st = el("div", "sap-chat-st");
+        bar.appendChild(fo); bar.appendChild(inp); bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env); cj.appendChild(bar); cj.appendChild(st);
+        var alto = function () { ta.style.height = "36px"; ta.style.height = Math.min(84, Math.max(36, ta.scrollHeight)) + "px"; };
+        ta.oninput = function () { S.borrador = ta.value; env.disabled = !ta.value.trim(); alto(); };
+        ta.onfocus = function () { voz.callar(); S.turno++; root.classList.remove("habla"); };   // escribiendo, la guía no habla ni escucha
+        function guardar(o, vista, ok) {
+          st.textContent = "Guardando…"; env.disabled = true;
+          Promise.resolve(api.nota(Object.assign({ proyecto_id: S.prueba.proyecto_id }, o))).then(function (r) {
+            if (!S.vivo) return;
+            if (!r || !r.ok) { st.textContent = (r && r.error) || "No se guardó. Intenta otra vez."; env.disabled = !ta.value.trim(); return; }
+            var n = r.nota || { ts: Date.now(), texto: o.texto || "" }; if (vista) n.vista = vista;
+            S.anot.notas.push(n); if (!ls.parentNode) cj.insertBefore(ls, bar); ls.appendChild(burbuja(n)); ls.scrollTop = ls.scrollHeight;
+            st.textContent = "Quedó como ajuste ✓"; setTimeout(function () { if (st.textContent === "Quedó como ajuste ✓") st.textContent = ""; }, 2500);
+            if (ok) ok();
+          }, function () { if (S.vivo) { st.textContent = "No se guardó. Intenta otra vez."; env.disabled = !ta.value.trim(); } });
+        }
+        env.onclick = function () { var t = ta.value.trim(); if (!t) return; guardar({ texto: t }, null, function () { ta.value = ""; S.borrador = ""; alto(); env.disabled = true; }); };
+        fo.onclick = function () { inp.click(); };
+        inp.onchange = function () {
+          var fl = inp.files && inp.files[0]; inp.value = ""; if (!fl) return;
+          st.textContent = "Preparando la foto…";
+          achicar(fl).then(function (url) { var t = ta.value.trim(); guardar({ foto: url.split(",")[1], foto_mime: "image/jpeg", texto: t }, url, function () { ta.value = ""; S.borrador = ""; alto(); }); }, function () { st.textContent = "No pude leer esa foto."; });
+        };
+        var rec = null, partes = [];
+        mic.onclick = function () {
+          if (rec) { rec.stop(); return; }
+          if (!api.dictar || !navigator.mediaDevices || !w.MediaRecorder) { st.textContent = "Aquí no puedo grabar; escríbelo."; return; }
+          voz.callar(); S.turno++; root.classList.remove("habla");
+          navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
+            var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0];
+            partes = []; rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+            rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+            rec.onstop = function () {
+              flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; rec = null; mic.classList.remove("on");
+              if (!partes.length) { st.textContent = "No se grabó nada."; return; }
+              st.textContent = "Pasándola a texto…";
+              var fr = new FileReader();
+              fr.onload = function () {
+                var b64 = String(fr.result).split(",")[1];
+                Promise.resolve(api.dictar({ audio: b64, mime: mime })).then(function (r) {
+                  var t = r && r.ok && r.texto ? String(r.texto).trim() : "";
+                  guardar({ texto: t, voz: true, audio: b64, audio_mime: mime }, null);
+                }, function () { guardar({ texto: "", voz: true, audio: b64, audio_mime: mime }, null); });
+              };
+              fr.readAsDataURL(new Blob(partes, { type: mime }));
+            };
+            rec.start(); mic.classList.add("on"); st.textContent = "Te escucho… toca el micrófono para terminar.";
+          }, function () { st.textContent = "Sin permiso del micrófono; escríbelo."; });
+        };
+        return cj;
+      }
+      /* La foto se achica (lado mayor 1600 px, JPG) antes de subirla. */
+      function achicar(fl) {
+        return new Promise(function (ok, mal) {
+          var fr = new FileReader();
+          fr.onerror = mal;
+          fr.onload = function () {
+            var im = new Image(); im.onerror = mal;
+            im.onload = function () {
+              var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = d.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+              c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", .82));
+            };
+            im.src = fr.result;
+          };
+          fr.readAsDataURL(fl);
+        });
       }
       /* Sin banco (las pruebas de antes): el paso en grande, la roca y «Ver y probar en pantalla» si el paso lo trae */
       function pintarSolo(x) {
@@ -269,7 +413,7 @@
          no ve la sesión de la app. La voz local en la página (Juan, 3-dic-2026: «que también se escuche»): la página aislada no
          ve la app; le pide a esta pantalla que diga una frase con postMessage y esta la dice con la voz local (en la app, el
          puente; fuera, el navegador), con la voz que pida la línea (alma · claudio · maricarmen). Solo se aceptan mensajes de
-         ESE iframe y solo «hola», «decir» (hasta 400 letras) y «callar». → { quitar(), parar() } */
+         ESE iframe y solo «hola», «decir» (hasta 400 letras), «callar» y «elegir» (una opción del guion). → { quitar(), parar(), elegir() } */
       function montarPagina(caja, id, espera) {
         var f = null, viva = true, msg = el("div", "msg", espera || "Abriendo la prueba visual…"); caja.appendChild(msg);
         var resp = function (o) { try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-voz" }, o), "*"); } catch (e) {} };
@@ -278,6 +422,10 @@
           var m = ev.data; if (!m || m.tipo !== "alma-voz") return;
           if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES });
           else if (m.que === "callar") voz.callar();
+          else if (m.que === "elegir") {   // Juan tocó una opción DENTRO del banco: es la misma elección (#1220)
+            var gr = (S.ops || []).filter(function (x) { return x.grupo === String(m.grupo || ""); })[0];
+            if (gr && gr.opciones.some(function (o) { return o.k === String(m.opcion || ""); })) elegir(gr.grupo, String(m.opcion), true);
+          }
           else if (m.que === "decir") {
             /* La página habla: la guía calla y deja de escuchar (que no se oiga a sí misma como respuesta) */
             S.turno++; if (S.oyendo || root.classList.contains("habla")) { S.oyendo = false; voz.callar(); } root.classList.remove("habla");
@@ -289,10 +437,14 @@
           if (!viva) return;
           if (!r || !r.ok || !r.html) { msg.textContent = (r && r.error) || "No pude abrir la prueba visual."; return; }
           f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual"); f.srcdoc = r.html;
+          f.addEventListener("load", function () {   // el banco abre en la opción ya elegida (#1220)
+            Object.keys((S.anot && S.anot.eleccion) || {}).forEach(function (g) { resp({ que: "elegir", grupo: g, opcion: S.anot.eleccion[g].k }); });
+          });
           msg.remove(); caja.appendChild(f);
         }, function () { if (viva) msg.textContent = "No pude abrir la prueba visual. Intenta otra vez."; });
         return {
           parar: function () { if (f) resp({ que: "parar" }); },   // la prueba sigue: la conversación de ejemplo que sonaba se para
+          elegir: function (grupo, k) { if (f) resp({ que: "elegir", grupo: grupo, opcion: k }); },   // el banco muestra la opción elegida (#1220)
           quitar: function () { viva = false; w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
         };
       }

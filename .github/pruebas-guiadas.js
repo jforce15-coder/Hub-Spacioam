@@ -12,7 +12,8 @@
       ElevenLabs) y calleVoz no le pide audio;
    7. Claudio manda el guion al responder y vuelve como prueba (o como la de volver a probar si había fallado);
    8. banco de prueba (#1213): una prueba nueva se hace ahí mismo: sin «banco» o con un paso «en una llamada» o «caminando»,
-      proyecto_upsert se niega y dice qué hacer; con banco, «Probar» lo entrega a la pantalla; las viejas sin banco siguen.
+      proyecto_upsert se niega y dice qué hacer; con banco, «Probar» lo entrega a la pantalla; las viejas sin banco siguen;
+      con banco y otro estado que «por probar» (no saldría en Pruebas) también se niega.
    9. Pruebas v2 (#1220): guion.opciones (A · B · C) se valida; elegir guarda la elección (la última vale) y se niega a
       una opción que no existe; la nota (texto, foto o voz) queda como ajuste, la foto en una carpeta privada (sin
       compartir) y todo vuelve en anotaciones al empezar y en el registro; la pantalla trae la barra y las opciones.
@@ -79,6 +80,8 @@ r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', 
 ok(!r.ok && /paso 1 pide salir de la pantalla/.test(r.error) && /simúlalo en el banco/.test(r.error) && /conversaciones de ejemplo/.test(r.error), '8 · un paso «en una llamada» o «caminando» se niega: se simula en el banco con conversaciones de ejemplo');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: Object.assign({}, GUION_B, { banco: '../x"><script>' }) });
 ok(!r.ok && /guion\.banco/.test(r.error), '8 · un banco que no es un id limpio no cuenta');
+r = U({ nombre: 'Efectos', esfera: 'Propósito', area: 'Spacio AM', estado: 'espera a Juan', que_falta: 'Juan elige A, B o C', guion: GUION_B });
+ok(!r.ok && /por probar/.test(r.error) && /Pruebas/.test(r.error), '8 · una prueba con banco guardada como «espera a Juan» se niega: no saldría en Pruebas');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION_B });
 ok(r.ok && r.proyecto.estado === 'por probar' && r.proyecto.quien_espera === 'Juan' && /Probarlo \(2 pasos\)/.test(r.proyecto.que_falta), '1 · «por probar» con su guion: espera a Juan y dice cuántos pasos');
 const ALICE = r.id;

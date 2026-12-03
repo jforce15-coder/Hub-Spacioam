@@ -194,6 +194,9 @@ function regUpsert_(b) {
   /* Pirámide, escalón 1 (#1063): lo que solo espera una prueba no se guarda como «espera a Juan» ni «listo». */
   var estB = b.estado ? regEstadoNorm_(b.estado) : '';
   if ((estB === 'espera a Juan' || estB === 'listo') && pruebaSoloProbar_(b.que_falta)) return { ok: false, error: 'Lo que falta es solo probar: usa estado «por probar» con su guion (2 a 6 pasos: haces, deberia, donde, senal; necesita, minutos y build). Así sale en la pestaña Pruebas y no suma a los pendientes de Juan.' };
+  /* Pirámide, escalón 1: una prueba con su banco solo sale en Pruebas si está «por probar». Guardada como «espera a Juan»
+     (p. ej. porque además hay que elegir A · B · C) no aparece en Pruebas y Juan no la encuentra (3-dic-2026). */
+  if (b.guion && typeof b.guion === 'object' && String(b.guion.banco || '').trim() && estB && estB !== 'por probar') return { ok: false, error: 'Una prueba con su banco va en estado «por probar»: solo así sale en Pruebas. Si además hay que elegir (A · B · C), se elige en el mismo banco y la respuesta llega con el resultado de la prueba.' };
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     MICRO_LEIDAS_ = null;   // con el candado: la lectura fresca

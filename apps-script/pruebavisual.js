@@ -39,6 +39,10 @@ function pvSubirRobot_(b) {
   if (!/<(html|body|main|div|svg|canvas)\b/i.test(html)) return { ok: false, error: 'Eso no parece una página HTML.' };
   if (html.length > PV_MAX_) return { ok: false, error: 'La página pesa más de 1,5 MB: achica las imágenes.' };
   if (claudioAccTieneLlave_(html)) return { ok: false, error: 'La página trae algo que parece una llave: quítalo.' };
+  /* Una sola pantalla (Juan, 3-dic-2026: «en el tiempo que me tardo en bajar la pantalla ya me perdí la mitad de la
+     animación»): lo que se prueba y sus controles se ven a la vez en el teléfono, sin bajar. La página lo promete con
+     data-una-pantalla en su contenedor y con la etiqueta viewport; si no, no se guarda. */
+  if (!/\sdata-una-pantalla\b/.test(html) || !/<meta[^>]+name=["']viewport["']/i.test(html)) return { ok: false, error: 'La prueba visual tiene que verse en una sola pantalla del teléfono (390 × 664) sin bajar: lo que se prueba arriba y los controles abajo, en pestañas con filas que se deslizan de lado (en la computadora, al lado). Ponle <meta name="viewport" content="width=device-width, initial-scale=1"> y data-una-pantalla en su contenedor, con height: 100dvh y overflow: hidden en el body. La explicación larga va en una ventana aparte («Qué es y cómo probar»).' };
   var nombre = 'pv-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd-HHmm') + '-' + pvNombre_(b.nombre) + '.html';
   var f = pvCarpeta_().createFile(nombre, html, MimeType.HTML);
   return { ok: true, id: f.getId(), nombre: nombre, uso: 'Pon este id en el paso del guion: { "haces": "…", "deberia": "…", "donde": "app", "visual": "' + f.getId() + '" }' };

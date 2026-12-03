@@ -26,7 +26,7 @@ Object.assign(ctx, {
 });
 
 /* 1. Subir */
-const html = '<!doctype html><title>Roca</title><main><div id="roca"></div><script>document.title="x"</script></main>';
+const html = '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Roca</title><main data-una-pantalla><div id="roca"></div><script>document.title="x"</script></main>';
 let r = R('pvSubirRobot_')({ nombre: 'Roca: rueda y movimiento', html });
 ok(r.ok && /^archivo\d+abcdefgh$/.test(r.id) && /^pv-2026-12-03-1300-roca-rueda-y-movimiento\.html$/.test(r.nombre), 'prueba_visual_subir guarda la página en la carpeta privada y devuelve su id');
 ok(mem.PV_CARPETA === 'carpetaPV1234' && archivos[r.id].padre === 'carpetaPV1234', 'la carpeta «Pruebas visuales de Alma» se crea una vez y se recuerda');
@@ -34,8 +34,11 @@ const id = r.id;
 ok(!R('pvSubirRobot_')({ html: '  ' }).ok, 'sin html no guarda');
 ok(!R('pvSubirRobot_')({ html: 'hola, esto es texto' }).ok, 'lo que no es una página HTML no se guarda');
 ok(!R('pvSubirRobot_')({ html: '<div>' + 'x'.repeat(1600000) + '</div>' }).ok, 'una página de más de 1,5 MB no se guarda');
+ok(!R('pvSubirRobot_')({ html: '<meta name="viewport" content="width=device-width"><main><div>larga</div></main>' }).ok, 'una página sin data-una-pantalla no se guarda (hay que bajar para probarla)');
+ok(!R('pvSubirRobot_')({ html: '<main data-una-pantalla><div>x</div></main>' }).ok, 'una página sin la etiqueta viewport no se guarda (en el teléfono se vería como de computadora)');
+ok(/una sola pantalla/.test(R('pvSubirRobot_')({ html: '<main><div>x</div></main>' }).error), 'y el error dice qué hacer');
 const llaveFalsa = 'sk-ant-' + 'api03-' + 'Q'.repeat(40);
-ok(!R('pvSubirRobot_')({ html: '<div>' + llaveFalsa + '</div>' }).ok, 'una página con algo que parece una llave no se guarda');
+ok(!R('pvSubirRobot_')({ html: '<meta name="viewport" content="x"><div data-una-pantalla>' + llaveFalsa + '</div>' }).ok, 'una página con algo que parece una llave no se guarda');
 
 /* 2. El guion */
 let g = R('pruebaGuion_')({ pasos: [{ haces: 'Abre la prueba visual y mantén presionada la roca', deberia: 'Sale la rueda', donde: 'app', visual: id }, { haces: 'Suelta en Claudio', deberia: 'Se elige Claudio', donde: 'app', visual: '../../etc"><script>' }] });

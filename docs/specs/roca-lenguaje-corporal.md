@@ -36,6 +36,15 @@
 | 2 · suelta | **Oruga** | Se asoma hacia donde va, duda, rueda con tropezones y llega tímida |
 | 3 · Weebo | **Divertido** | Alterna un salto con aplaste, rodar y planeo |
 
+### 4 bis. Los invitados del mes (de temporada)
+- Cada mes trae **hasta 4 invitados**: los de la temporada más el robot del mes, que rota. En diciembre: **Noel** (tres
+  rebotes de panza y un arco alto, como en trineo), **Duende** (pasitos saltados con prisa y media vuelta al llegar) y
+  **Gruñón** (avanza de mala gana, niega… y al final se ablanda con luz cálida). Los demás meses se diseñan uno por uno.
+- Según el **día**, unos salen más que otros (el 24 y 25 de diciembre, sobre todo Noel).
+- **No se sobreexplotan** (Juan, 3-dic-2026): en una conversación sale **uno solo como mucho**, cuando hay oportunidad
+  (tema general y energía 2 o más) y en versión **sutil** (más corto, sin sonido ni temblor). Completo, solo al probarlo.
+- La pista del invitado es nuestra (un objeto, una adivinanza o un robot genérico), nunca la silueta de un personaje.
+
 ## 5. El lenguaje corporal (los gestos)
 | Situación | Gesto | Luz |
 |---|---|---|

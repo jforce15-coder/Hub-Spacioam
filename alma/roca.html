@@ -8,7 +8,10 @@
 <!-- La roca de Alma en el navegador de la app (iPhone y iPad): la app la pone en una capa transparente encima de
      cualquier página, así es exactamente la misma de las web apps (dibujo, pulso, las 8 posiciones al mantenerla).
      Solo la roca recibe toques; lo demás pasa a la página de abajo (la app usa la zona que se le avisa aquí).
-     1 toque: vuelve al inicio (aquí no hay menú) · 2: escribe en el cuadro de texto activo o abre Alma sobre la página · 3: captura. -->
+     1 toque: vuelve al inicio (aquí no hay menú) · 2: escribe en el cuadro de texto activo o abre Alma sobre la página · 3: captura.
+     Mantenerla abre la rueda (Hub #1209 T6): lo que se elige va a la app por almaRoca ({ tipo: "rueda", que }) y, mientras
+     está abierta, la app deja tocar toda la pantalla (la zona que se le avisa es la pantalla entera). sa-sesion.js: para
+     saber si eres el administrador principal (Claudio, Maricarmen y Creator solo salen para él). -->
 <style>
   /* el mismo halo de Alma que en el inicio de la app (el de los tokens de la roca, por defecto en sa-nav): al pasar al navegador no cambia de color */
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent !important; -webkit-user-select: none; user-select: none; }
@@ -16,7 +19,8 @@
 </style>
 </head>
 <body>
-<script src="../js/sa-nav.js?v=2026-12-02-roca9"></script>
+<script src="../js/sa-sesion.js"></script>
+<script src="../js/sa-nav.js?v=2026-12-03-rueda"></script>
 <script>
 (function () {
   "use strict";
@@ -26,12 +30,14 @@
   SANav.mount({ app: "alma", home: { k: "alma", l: "Alma" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, posFija: lugar,
     alMover: function (a) { lugar = a; try { localStorage.setItem("alma_roca_pos", a); } catch (e) {} },
     alToques: function (n) { app({ tipo: "toques", n: n }); } });
-  /* Dónde está la roca (y sus puntos mientras se arrastra): la app solo deja tocar ahí. */
+  /* Dónde está la roca (y sus puntos mientras se arrastra): la app solo deja tocar ahí. Con la rueda abierta, toda la
+     pantalla (sus opciones y lo oscuro de alrededor, que la cierra al tocarlo). */
   var ult = "";
   function zona() {
     var f = document.querySelector("#sa-nav-root .san-face");
     if (f) {
-      var r = f.getBoundingClientRect(), k = [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+      var ru = document.documentElement.classList.contains("san-rueda-on");
+      var r = ru ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : f.getBoundingClientRect(), k = [r.left, r.top, r.width, r.height].map(Math.round).join(",");
       if (k !== ult) { ult = k; app({ tipo: "zona", x: r.left, y: r.top, w: r.width, h: r.height }); }
     }
     setTimeout(function () { requestAnimationFrame(zona); }, 90);

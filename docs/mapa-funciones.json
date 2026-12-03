@@ -64,6 +64,15 @@
       "revisiones": [".github/una-roca.js"]
     },
     {
+      "id": "probar-la-roca",
+      "funcion": "Probar la roca",
+      "app": "Alma",
+      "para_juan": "En Ajustes › Personalidad veo a mano cada movimiento, invitado del mes (sutil o completo), gesto y aviso de la roca, con una frase de cómo se ve y cuándo sale. Solo yo la veo.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/inicio.html y entra a Ajustes › Personalidad.", "Abajo está «Probar la roca» con la roca en su cuadro.", "Toca «Invitados», elige «Completo» y toca Noel: rebota, hace su arco y suena un cascabel.", "Con «Sutil», Noel es más chico y no suena."],
+      "sin_bot": "Solo la ve el administrador principal (necesita su sesión) y el bot entra sin sesión; la lógica la cuida la revisión con las funciones puras.",
+      "revisiones": [".github/roca-invitados.js"]
+    },
+    {
       "id": "niveles",
       "funcion": "Esferas y niveles (Tu vida)",
       "app": "Alma",

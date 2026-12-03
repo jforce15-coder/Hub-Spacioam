@@ -1,7 +1,8 @@
 # La roca: rueda, ruta y lenguaje corporal
 
-> Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`), y **los 8 movimientos con el
-> tema y el choque con el borde (§4)** también (Hub #1209 T2); lo demás, diseño y prototipo
+> Estado: **la ruta y el flote (§2-§3) ya están construidos** (Hub #1209 T1, `js/sa-nav.js`), **los 8 movimientos con el
+> tema y el choque con el borde (§4)** también (Hub #1209 T2) y **los gestos con su reacción (§5-§6)** también (Hub #1209
+> T3); lo demás (la rueda §1 y los invitados §4 bis), diseño y prototipo
 > (Juan, 3-dic-2026). Prototipo v3 en la **Prueba visual** de la pestaña
 > Pruebas. Cada movimiento tiene un **nombre neutro y un ícono propio** que dibuja su camino (Juan, 3-dic-2026): aquí no
 > van nombres de personajes ni películas, ni clips, sonidos o dibujos de ellos. La inspiración se anota solo en la
@@ -74,7 +75,7 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
 - En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-estilos.js`): `rocaTema`, `rocaEstiloPara`,
   `rocaChoca`, la tabla `TR` de `rocaTrayecto` (los 8 movimientos) y `rocaChoque`. Lo de afuera: `viajeTemaDe` (lee el
   tema), `viajeConClaudio` (la página marca `data-voz-agente="claudio"` desde `js/alma-voz.js`), `viajeChoque` y `viajeOnda`.
-- Queda para después: los invitados del mes (§4 bis), la rueda (§1) y los gestos (§5).
+- Queda para después: los invitados del mes (§4 bis) y la rueda (§1). Los gestos (§5) ya están (T3).
 
 ### 4 bis. Los invitados del mes (de temporada)
 - Cada mes trae **hasta 4 invitados**: los de la temporada más el robot del mes, que rota. En diciembre: **Noel** (tres
@@ -85,7 +86,7 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
   (tema general y energía 2 o más) y en versión **sutil** (más corto, sin sonido ni temblor). Completo, solo al probarlo.
 - La pista del invitado es nuestra (un objeto, una adivinanza o un robot genérico), nunca la silueta de un personaje.
 
-## 5. El lenguaje corporal (los gestos)
+## 5. El lenguaje corporal (los gestos) — construido (Hub #1209 T3)
 | Situación | Gesto | Luz |
 |---|---|---|
 | Empieza la conversación | Saluda: brinquito y se inclina a un lado y al otro | Cálida, un destello |
@@ -99,6 +100,18 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
 | Cambia de tema | Viaja al siguiente punto de la línea | — |
 | Se despide | Vuelve a casa paso a paso y se queda quieta | Se apaga |
 
+- **Sobre el cuerpo, sin moverse de su punto**: el gesto se suma al flote y al viaje (no los interrumpe). Un gesto a la
+  vez: el nuevo entra solo si el anterior ya pasó la mitad, y lo que quedaba del anterior se apaga suave (sin saltos).
+- **La luz**: cada gesto sube un poco el brillo y el halo de la roca (cuánto, en los tokens); el color va en su reacción.
+- **La reacción**: una tarjetita con **una palabra y un color** (el de una esfera): «¡Hola!», «Veamos…», «¿Mmm?», «¡Bien!»,
+  «Uy…», «Listo». Flota **aparte**, a 12 px o más de la roca y de los subtítulos (nunca encima), la sigue con un poco de
+  retraso y se va sola a los 2,6 s. Sale solo con energía 2 o más del Modo Weebo, salvo «no pudo», que siempre la lleva.
+  Escucha y seria no llevan reacción. No sale si hay un GIF a la vista (la ventana del GIF o la broma), en el chat ni con
+  «reducir movimiento».
+- **Dentro del chat**: no hay viaje y el gesto es solo la luz. **Con «reducir movimiento»**: solo la luz. **Sin sonido**.
+- Los números (duración, alturas, giros, luz, flote, la palabra y el color de cada uno, y la reacción) están en
+  `ds/tokens/roca.json` → `gestos`.
+
 ## 6. De dónde sale cada gesto (sin tocar ElevenLabs)
 - **Lo lee la app del texto que Alma dice** (la transcripción que ya llega): «cambiando de tema», «otra cosa» → viaja;
   una pregunta → curiosa; «listo», «ya quedó» → asiente; «no pude», «no contestó» → niega; «déjame revisar» → piensa;
@@ -106,6 +119,17 @@ que tiene uno; un cambio de tema sin tema claro vuelve a general; cada conversac
 - El nivel del Modo Weebo llega por `nivel_weebo` (ya existe).
 - Nada de herramientas nuevas en ElevenLabs ni texto nuevo en el prompt de voz (tope de 42 800 caracteres).
 - Un gesto nunca tapa la voz ni la retrasa; con «reducir movimiento» del iPhone, solo cambia la luz.
+- Cómo se lee (`rocaGesto`): de Alma, «no pude», «no encontré», «no contestó», «hubo un error» → **no pudo** (gana); el
+  saludo al empezar («hola», «buenos días») → **saluda**; «qué bien», «excelente», «felicidades», «buenas noticias» →
+  **se alegra**; «listo», «hecho», «ya quedó», «ya lo envié» → **listo** (no «¿listo…?»); «déjame revisar», «un momento»,
+  «estoy revisando» → **piensa**; si termina en «?» → **pregunta**; un tema serio (`rocaTema`) → **seria**. Al despedirse,
+  ningún gesto: vuelve a casa. Cuando la persona habla → **escucha**.
+- Nunca bloquea: lo que dice Alma va primero al subtítulo y al chat; la lectura del gesto se agenda después (`setTimeout 0`).
+- En el código (`js/sa-nav.js`, funciones puras que prueba `.github/roca-gestos.js`): `rocaGesto`, `rocaGestoCurva` (la
+  curva de cada gesto, que empieza y termina en neutro), `rocaReacSale` (si sale la reacción), `rocaReacLugar` y
+  `rocaReacToca` (dónde va sin tapar la roca ni los subtítulos). Lo de afuera: `gestoOye` (desde `h.message`), `gestoPon`,
+  `gestoPaso` (cuadro a cuadro con el viaje), `gestoTf` y `gestoLuz` (en `stoneRender`), `gestoReac` (`.san-reac`) y
+  `gestoGif`. Para probarlo a mano: `SANav.rocaGesto("alegra")`.
 
 ## 7. Dónde se construye
 La roca es una sola (`js/sa-nav.js`, la misma en las páginas y, por `RocaNavegador.swift`, en la app). Las llamadas

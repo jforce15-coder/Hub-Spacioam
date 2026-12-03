@@ -87,6 +87,10 @@ jobs:
         # 3-dic-2026 (Hub #1209 T2): Juan aprobó el prototipo con los 8 movimientos, el tema de la conversación y el choque con el borde.
         run: node .github/roca-estilos.js .
 
+      - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
+        # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
+        run: node .github/roca-gestos.js .
+
       - name: Ajustes a pantalla completa con Wearables, sin perder ninguna opción y lo técnico en Avanzado
         # 17-nov-2026: Juan pidió ordenar Ajustes al estilo de iOS, a pantalla completa en iPhone y iPad, y una sección Wearables.
         run: node .github/ajustes-pantalla.js .

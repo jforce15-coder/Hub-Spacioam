@@ -5,7 +5,9 @@
    La voz es la LOCAL de Alma: en la app de iPhone, por el puente (accion «prueba»: decir · escuchar · callar →
    AlmaPruebaGuiada.evento({ tipo: hola | dicho | oido | error })); fuera de la app, la voz del navegador. Nada de
    ElevenLabs. Lo que dice cada paso sale del Hub (apps-script/pruebaguiada.js): aquí no se arma texto para la voz.
-   SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b) }) → Promise que se cumple al cerrar. */
+   Un paso con «visual» trae el botón «Ver y probar en pantalla»: la página interactiva del cambio (prueba visual, 3-dic-2026,
+   apps-script/pruebavisual.js) a pantalla completa, en un iframe aislado, y se vuelve a la prueba.
+   SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)? }) → Promise que se cumple al cerrar. */
 (function (w, d) {
   if (w.SAPrueba) return;
   var CSS = [
@@ -35,7 +37,14 @@
     ".sap-pie{margin:12px 4px 0;text-align:center;font:500 11.5px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}.sap-pie b{color:#3E3F3F;font-weight:600}",
     ".sap-fin{margin:auto 0;text-align:center;padding:24px 12px}.sap-fin b{display:block;font:400 26px/1.2 Valky,Georgia,serif;margin-bottom:10px}.sap-fin p{margin:0 0 22px;font:500 14px/1.55 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".sap-fin button{border:0;padding:13px 22px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
-    ".sap-err{margin:8px 4px 0;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#B54D36;min-height:1em}"
+    ".sap-err{margin:8px 4px 0;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#B54D36;min-height:1em}",
+    /* La prueba visual (3-dic-2026, apps-script/pruebavisual.js): «Ver y probar» abre la página interactiva a pantalla completa */
+    ".sap-ver{margin-top:14px;width:100%;border:0;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;background:#3E3F3F;color:#FAF8F6;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:left}",
+    ".sap-ver small{display:block;margin-top:3px;font:500 11.5px Montserrat,system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:.7}.sap-ver:active{transform:scale(.98)}",
+    ".sap-vis{position:fixed;inset:0;z-index:2147483001;background:#141312;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);opacity:0;transition:opacity .3s}.sap-vis.on{opacity:1}",
+    ".sap-vis-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#EDEAE6}.sap-vis-hd small{flex:1;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.7}",
+    ".sap-vis-hd button{border:0;border-radius:999px;padding:10px 16px;background:#FAF8F6;color:#3E3F3F;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}",
+    ".sap-vis iframe{flex:1;width:100%;border:0;background:#fff}.sap-vis .msg{margin:auto;color:#EDEAE6;font:500 14px Montserrat,system-ui,sans-serif;padding:24px;text-align:center}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
@@ -122,7 +131,13 @@
         var lb = el("div", "lb"); lb.appendChild(d.createTextNode("Alma te guía")); var on = el("span", "sap-ondas"); on.innerHTML = "<i></i><i></i><i></i><i></i>"; lb.appendChild(on);
         var corto = x.haces.length > 70 ? x.haces.slice(0, 68) + "…" : x.haces; S.dice = el("span", "q", /«/.test(corto) ? corto : "«" + corto + "»"); lb.appendChild(S.dice); vz.appendChild(lb); pg.appendChild(vz);
         var st = el("div", "sap-step"); st.appendChild(el("div", "hz", "Qué haces" + (x.donde_tx ? " · " + x.donde_tx : ""))); st.appendChild(el("p", "", x.haces));
-        var es = el("div", "esp"); es.appendChild(el("b", "", "Lo que debería pasar")); es.appendChild(d.createTextNode(x.deberia)); st.appendChild(es); pg.appendChild(st);
+        var es = el("div", "esp"); es.appendChild(el("b", "", "Lo que debería pasar")); es.appendChild(d.createTextNode(x.deberia)); st.appendChild(es);
+        if (x.visual && api.visual) {   // la prueba visual de este paso: se toca con el dedo y se vuelve a la prueba
+          var vb = el("button", "sap-ver"); vb.type = "button"; vb.innerHTML = svg('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 22);
+          var vt = el("span", "", "Ver y probar en pantalla"); vt.appendChild(el("small", "", "Tócalo con el dedo; luego vuelve y dime si funcionó")); vb.appendChild(vt);
+          vb.onclick = function () { voz.callar(); S.turno++; root.classList.remove("habla"); verVisual(x.visual); }; st.appendChild(vb);
+        }
+        pg.appendChild(st);
         var rg = el("div", "sap-reg"); rg.appendChild(el("span", "", "Se anota")); ["Pasos de la app", "La voz", "Lo que digas", "Tiempos"].forEach(function (t) { rg.appendChild(el("i", "", t)); }); pg.appendChild(rg);
         var nt = el("div", "sap-nota"); nt.appendChild(el("label", "", "¿Qué pasó? Dímelo en una frase"));
         var ta = el("textarea"); ta.setAttribute("aria-label", "Qué pasó"); nt.appendChild(ta);
@@ -185,6 +200,19 @@
           var c = el("button", "", "Listo"); c.type = "button"; c.onclick = cerrar; f.appendChild(c); pg.appendChild(f);
           if (r && r.ok && r.decir) hablarSolo(r.decir);
         }, function () { if (S.vivo) { pg.innerHTML = ""; var g = el("div", "sap-fin"); g.appendChild(el("b", "", "No se guardó")); var c2 = el("button", "", "Cerrar"); c2.type = "button"; c2.onclick = cerrar; g.appendChild(c2); pg.appendChild(g); } });
+      }
+      /* La página va en un iframe con sandbox SIN allow-same-origin: corre sus scripts pero no ve la sesión de la app. */
+      function verVisual(id) {
+        var v = el("div", "sap-vis"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Prueba visual");
+        var hd = el("div", "sap-vis-hd"); hd.appendChild(el("small", "", "Prueba visual")); var vo = el("button", "", "Volver a la prueba"); vo.type = "button"; hd.appendChild(vo); v.appendChild(hd);
+        var msg = el("div", "msg", "Abriendo la prueba visual…"); v.appendChild(msg);
+        root.appendChild(v); void v.offsetWidth; v.classList.add("on");
+        vo.onclick = function () { v.classList.remove("on"); setTimeout(function () { v.remove(); }, 320); };
+        Promise.resolve(api.visual(id)).then(function (r) {
+          if (!r || !r.ok || !r.html) { msg.textContent = (r && r.error) || "No pude abrir la prueba visual."; return; }
+          var f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual"); f.srcdoc = r.html;
+          msg.remove(); v.appendChild(f);
+        }, function () { msg.textContent = "No pude abrir la prueba visual. Intenta otra vez."; });
       }
       function hablarSolo(t) { root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
     });

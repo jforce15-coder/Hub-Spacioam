@@ -193,6 +193,7 @@
     pruebaEmpezar: function (id) { return call('pruebaEmpezar', { id: id, aparato: /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'computadora' }); },
     pruebaPaso: function (b) { return call('pruebaPaso', b || {}); },
     pruebaTerminar: function (b) { return call('pruebaTerminar', b || {}); },
+    pruebaVisual: function (id) { return call('pruebaVisual', { id: id }); },   // la prueba visual de un paso (apps-script/pruebavisual.js)
     /* El nuevo chat (js/sa-compositor.js): el micrófono dicta al cuadro y las plantillas personales del «+». */
     dictar: function (o) { return call('dictar', { audio: o.audio, mime: o.mime }); },
     plantillas: function (o) { return call('plantillas', o || {}); },

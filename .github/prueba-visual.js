@@ -1,0 +1,65 @@
+/* La prueba visual (Juan, 3-dic-2026; apps-script/pruebavisual.js), con Drive y propiedades de mentira. Revisa:
+   1. prueba_visual_subir guarda el HTML en la carpeta privada y devuelve su id; se niega a lo vacío, a lo que no es HTML,
+      a lo que pesa de más y a lo que trae una llave;
+   2. el guion guarda «visual» en el paso (solo un id limpio) y la prueba guiada lo entrega a la pantalla;
+   3. pruebaVisual lo lee solo el administrador principal y solo si el archivo está en la carpeta (un id cualquiera de
+      Drive no se lee);
+   4. la pantalla (js/sa-prueba.js) abre la página en un iframe con sandbox SIN allow-same-origin.
+   node .github/prueba-visual.js [carpeta apps-script] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const { armar } = require('./prompts-armados.js');
+const a = armar(DIR), ctx = a._ctx, R = c => vm.runInContext(c, ctx);
+
+const mem = {}, archivos = {}; let nId = 0;
+function carpeta(id) { return { getId: () => id, createFile: (n, html) => { const fid = 'archivo' + (++nId) + 'abcdefgh'; archivos[fid] = { n, html, padre: id }; return { getId: () => fid }; } }; }
+Object.assign(ctx, {
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in mem ? mem[k] : null), setProperty: (k, v) => { mem[k] = String(v); } }) },
+  DriveApp: {
+    createFolder: () => carpeta('carpetaPV1234'), getFolderById: id => { if (id !== 'carpetaPV1234') throw new Error('no'); return carpeta(id); },
+    getFileById: id => { const f = archivos[id]; if (!f) throw new Error('no existe');
+      return { getName: () => f.n, getBlob: () => ({ getDataAsString: () => f.html }), getParents: () => { let d = false; return { hasNext: () => !d, next: () => { d = true; return { getId: () => f.padre }; } }; } }; }
+  },
+  MimeType: { HTML: 'text/html' },
+  Utilities: Object.assign({}, ctx.Utilities || {}, { formatDate: () => '2026-12-03-1300' })
+});
+
+/* 1. Subir */
+const html = '<!doctype html><title>Roca</title><main><div id="roca"></div><script>document.title="x"</script></main>';
+let r = R('pvSubirRobot_')({ nombre: 'Roca: rueda y movimiento', html });
+ok(r.ok && /^archivo\d+abcdefgh$/.test(r.id) && /^pv-2026-12-03-1300-roca-rueda-y-movimiento\.html$/.test(r.nombre), 'prueba_visual_subir guarda la página en la carpeta privada y devuelve su id');
+ok(mem.PV_CARPETA === 'carpetaPV1234' && archivos[r.id].padre === 'carpetaPV1234', 'la carpeta «Pruebas visuales de Alma» se crea una vez y se recuerda');
+const id = r.id;
+ok(!R('pvSubirRobot_')({ html: '  ' }).ok, 'sin html no guarda');
+ok(!R('pvSubirRobot_')({ html: 'hola, esto es texto' }).ok, 'lo que no es una página HTML no se guarda');
+ok(!R('pvSubirRobot_')({ html: '<div>' + 'x'.repeat(1600000) + '</div>' }).ok, 'una página de más de 1,5 MB no se guarda');
+const llaveFalsa = 'sk-ant-' + 'api03-' + 'Q'.repeat(40);
+ok(!R('pvSubirRobot_')({ html: '<div>' + llaveFalsa + '</div>' }).ok, 'una página con algo que parece una llave no se guarda');
+
+/* 2. El guion */
+let g = R('pruebaGuion_')({ pasos: [{ haces: 'Abre la prueba visual y mantén presionada la roca', deberia: 'Sale la rueda', donde: 'app', visual: id }, { haces: 'Suelta en Claudio', deberia: 'Se elige Claudio', donde: 'app', visual: '../../etc"><script>' }] });
+ok(g.ok && g.guion.pasos[0].visual === id, 'el guion guarda «visual» en el paso');
+ok(g.ok && g.guion.pasos[1].visual === '', 'un «visual» que no es un id limpio se descarta');
+const src = fs.readFileSync(path.join(DIR, 'pruebaguiada.js'), 'utf8');
+ok(/visual: p\.visual \|\| '', respuesta: ''/.test(src) && /donde_tx: PRUEBA_DONDE_\[p\.donde\] \|\| '', visual: p\.visual \|\| ''/.test(src), 'la prueba guiada guarda y entrega el «visual» de cada paso a la pantalla');
+
+/* 3. Leer */
+ctx.paraClaudePrincipalSes_ = s => (s === 'juan' ? { email: 'juan@x', principal: true } : null);
+r = R('pruebaApi_')('juan', 'visual', { id });
+ok(r.ok && r.html === html && r.nombre === 'roca-rueda-y-movimiento', 'el administrador principal lee la prueba visual');
+ok(!R('pruebaApi_')('otro', 'visual', { id }).ok, 'otro administrador no la lee');
+archivos.ajenoArchivo99 = { n: 'contrato.pdf', html: 'secreto', padre: 'otraCarpeta' };
+r = R('pruebaApi_')('juan', 'visual', { id: 'ajenoArchivo99' });
+ok(!r.ok && !r.html, 'un archivo de Drive fuera de la carpeta no se lee aunque tengas su id');
+ok(!R('pruebaApi_')('juan', 'visual', { id: '../x' }).ok, 'un id raro no se lee');
+const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
+ok(/case 'pruebaVisual': return json_\(pruebaApi_\(ses, 'visual', body\)\)/.test(cod) && /case 'prueba_visual_subir': return json_\(pvSubirRobot_\(body\)\)/.test(cod), 'la app pide pruebaVisual y el robot sube con prueba_visual_subir');
+
+/* 4. La pantalla */
+const ui = fs.readFileSync(path.join(DIR, '..', 'js', 'sa-prueba.js'), 'utf8');
+const sb = (ui.match(/setAttribute\("sandbox", "([^"]*)"\)/) || [])[1];
+ok(sb !== undefined && /allow-scripts/.test(sb) && !/allow-same-origin/.test(sb) && !/allow-top-navigation/.test(sb), 'la página se abre en un iframe aislado (sin allow-same-origin): no ve la sesión de la app');
+ok(/srcdoc = r\.html/.test(ui) && /Ver y probar en pantalla/.test(ui), 'el paso con «visual» trae «Ver y probar en pantalla»');
+
+process.exit(fallo);

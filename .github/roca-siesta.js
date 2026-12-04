@@ -1,6 +1,6 @@
 /* La siesta de Alma (Juan, 4-dic-2026): en el inicio, sin conversación ni toques, la roca hace microescenas
    caricaturescas por la pantalla y vuelve a su lugar. Revisa, sin navegador:
-   1. Los tiempos: la primera a los primera_s, después cada vez más y nunca más de 5 minutos.
+   1. Los tiempos: la primera a los primera_s, después cada vez más hasta 5 minutos; de la 6.ª cada 10, de la 11.ª cada 15… (tramos, tope).
    2. El pulso fuerte al volver baja hasta su ritmo de siempre.
    3. En un día no se repite ninguna escena ni el mismo recorrido dos veces seguidas (y cada día es otro orden).
    4. Cada escena (todas las combinaciones, con espejo) empieza y termina en casa, a su tamaño y derecha, sin números raros
@@ -26,7 +26,7 @@ const T = JSON.parse(leer('ds/tokens/roca.json')).siesta;
 ok(T && T.recorridos && T.recorridos.length >= 12 && T.salidas.length >= 4 && T.vueltas.length >= 4, '0 · roca.json → siesta: al menos 4 salidas, 12 recorridos y 4 vueltas', 'ds/tokens/roca.json');
 if (!T) process.exit(1);
 ok(T.recorridos.every((k) => T.ms[k] > 0 && T.nombres[k]) && T.salidas.concat(T.vueltas).every((k) => T.nombres[k]), '0 · cada pieza tiene su nombre y cada recorrido su duración', 'ds/tokens/roca.json');
-ok(T.max_s === 300 && T.esperas_s.every((s) => s <= T.max_s), '0 · nunca más de 5 minutos sin una escena (Juan)', 'ds/tokens/roca.json');
+ok(T.max_s === 300 && T.esperas_s.every((s) => s <= T.max_s) && T.tramos && T.tramos.cada === 5 && T.tramos.sube_s === 300 && T.tramos.tope_s >= 900, '0 · las primeras 5 escenas hasta cada 5 minutos; luego tramos de 5 escenas, 5 minutos más cada tramo (Juan, 4-dic-2026)', 'ds/tokens/roca.json');
 
 const espera = fn('rocaSiestaEspera'), pulso = fn('rocaSiestaPulso'), puede = fn('rocaSiestaPuede'), orden = fn('rocaSiestaOrden');
 const escena = fn('rocaSiestaEscena', ['rocaSiestaOrden']), pose = fn('rocaSiestaPose', ['rocaSiestaPoseLibre', 'rocaSiestaDentro', 'rocaSiestaSalida', 'rocaSiestaRec', 'rocaSiestaVuelta']);
@@ -35,7 +35,9 @@ if (!(espera && pulso && puede && orden && escena && pose)) process.exit(1);
 
 /* 1 · tiempos */
 const es = [0, 1, 2, 3, 4, 5, 6, 20].map((n) => espera(n, T));
-ok(es[0] === T.primera_s * 1000 && es.every((m, i) => i === 0 || m >= es[i - 1] || i === 1) && Math.max.apply(null, es) <= 300000 && es[7] === 300000, '1 · la primera a los ' + T.primera_s + ' s; después cada vez más y nunca más de 5 minutos');
+const min = (n) => espera(n, T) / 60000;
+ok(es[0] === T.primera_s * 1000 && [1, 2, 3, 4, 5].every((n) => espera(n, T) <= 300000 && (n === 1 || espera(n, T) >= espera(n - 1, T))) && min(5) === 5, '1 · la primera a los ' + T.primera_s + ' s; las primeras 5 cada vez más, hasta 5 minutos');
+ok(min(6) === 10 && min(10) === 10 && min(11) === 15 && min(15) === 15 && min(16) === 20 && min(200) === T.tramos.tope_s / 60, '1 · después de 5 escenas, cada 10 min; después de 10, cada 15; y así hasta ' + T.tramos.tope_s / 60 + ' min (Juan, 4-dic-2026)');
 /* 2 · pulso */
 ok(pulso(0, T) === T.pulso.fuerza && pulso(T.pulso.baja_s * 500, T) > 1 && pulso(T.pulso.baja_s * 500, T) < T.pulso.fuerza && pulso(T.pulso.baja_s * 1000, T) === 1 && pulso(-1, T) === 1, '2 · al volver late ' + T.pulso.fuerza + ' veces más fuerte y baja a su ritmo en ' + T.pulso.baja_s + ' s');
 /* 3 · sin repetir */

@@ -18,6 +18,8 @@
      · AlmaFisica.agarrar(el) lo suelta de su resorte: sigue al punto que le digas, sin rebote;
      · AlmaFisica.llevar(el, x, y, { ms, arco }) → Promise: lo lleva (agarrado) a ese punto de la pantalla en ms, con
        un arco de arco px hacia arriba;
+     · AlmaFisica.mover(el, x, y) lo lleva ya a ese punto (agarrado; cuadro por cuadro, como la mano de la roca);
+     · AlmaFisica.sacudir(px) un golpe en el piso: todos saltan px y caen con rebote (los agarrados no);
      · AlmaFisica.soltar(el, { volver: true, ms }) lo suelta: con volver, regresa a su lugar levitando (ms) con el mismo
        resorte y al llegar cae y rebota; con volver: false se queda donde lo dejaron (su nueva casa, hasta recargar).
    Mientras uno va agarrado los demás le abren paso: nunca se enciman dos cuerpos. */
@@ -72,7 +74,7 @@
     B.forEach(function (b) {
       var f = b.f; b.ox = f.fijo ? f.fijo.x : 0; b.oy = f.fijo ? f.fijo.y : 0; b.ag = !!f.ag;
       if (f.ag) { b.ox = f.ag.x - b.cx; b.oy = f.ag.y - b.cy; return; }   // agarrado: va a donde lo llevan
-      if (!o || !o.fuera) return;
+      if (!o || !o.fuera || (o.ignora && o.ignora.indexOf(b.el) >= 0)) return;   // lo que la escena tiene en la mano no huye de ella
       var dx = b.cx - o.x, dy = b.cy - o.y, dist = Math.hypot(dx, dy) || .01, rr = o.r + b.r + 10;
       if (dist < rr) { var m = Math.min(140, rr - dist); b.ox += dx / dist * m; b.oy += dy / dist * m; }
     });
@@ -156,6 +158,17 @@
       return new Promise(function (ok) {
         f.lleva = { x0: f.ag.x, y0: f.ag.y, x1: +x, y1: +y, t0: performance.now(), ms: Math.max(60, op.ms || 900), arco: op.arco == null ? 30 : +op.arco, listo: function () { ok(true); } };
       });
+    },
+    mover: function (el, x, y) {
+      if (!el || !F.corre || !(isFinite(x) && isFinite(y))) return false; var f = fis(el);
+      if (!f.ag) w.AlmaFisica.agarrar(el);
+      if (f.lleva) { f.lleva.listo(); f.lleva = null; }
+      f.ag = { x: +x, y: +y }; return true;
+    },
+    sacudir: function (px) {
+      if (!F.corre) return false; px = +px || 6;
+      F.els.filter(visible).forEach(function (el) { var f = fis(el); if (f.ag) return; f.y = Math.min(f.y, -px * (f.pieza ? .6 : 1)); f.v = 0; f.caida = true; });
+      return true;
     },
     soltar: function (el, op) {
       op = op || {}; if (!el || !el._fi) return false; var f = el._fi, c = el._fiCasa;

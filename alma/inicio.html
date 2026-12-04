@@ -1349,9 +1349,10 @@
      check se veía gris) y debajo de todo lo demás de la página (Ajustes, avisos, el avión). Solo el anillo, su nombre y el
      contador reciben toques: abren el chat y le preguntan a Alma qué pasó (Juan, 14-nov-2026, #539); lo demás deja pasar. */
   .pob { position: fixed; inset: 0; z-index: 891; pointer-events: none; overflow: hidden; }
-  /* La siesta (js/sa-nav.js marca data-siesta mientras la roca pasea): los satélites y las órbitas se van y vuelven con ella. */
+  /* La siesta (js/sa-nav.js marca data-siesta mientras la roca pasea): los satélites se quedan (la roca juega con ellos:
+     los agarra, los apila, los lleva en fila); solo las líneas de la órbita se aclaran. */
   .pob, #orbita { transition: opacity .35s ease; }
-  html[data-siesta] .pob, html[data-siesta] #orbita { opacity: 0; }
+  html[data-siesta] .pob .pob-orb { filter: opacity(.45); }
   .pob.contador .pob-s, .pob.contador .pob-orb, .pob.nada .pob-s, .pob.nada .pob-orb, .pob.nada .pob-n { opacity: 0 !important; }
   .pob-orb { position: absolute; left: 0; top: 0; border-radius: 50%; border: 1px dashed rgba(255,255,255,.34); opacity: 0; transition: opacity .8s ease; will-change: transform; }
   .pob-orb.lejos { border-color: rgba(255,255,255,.22); }
@@ -1772,8 +1773,8 @@
 <script src="../js/alma-voz.js?v=2026-12-03-ruta"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-04-cara"></script>
-<script src="../js/alma-fisica.js?v=2026-12-04-fisica"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-siesta2"></script>
+<script src="../js/alma-fisica.js?v=2026-12-04-siesta2"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
@@ -2761,7 +2762,8 @@ window.SAPulso = {
      la app la regresa al centro (SANav.escena(null)) si no se busca nada. */
   /* avisoDatos: false (Juan, 4-dic-2026): en el inicio el fondo, el halo y el globo de la roca abren juntos como un paquete;
      lo que llega a Pendientes no tiñe el halo (el número del botón Pendientes ya lo dice). El halo cambia solo con la conversación. */
-  /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace microescenas por la pantalla (ROCA.siesta, js/sa-nav.js). */
+  /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace escenas de los invitados del mes y juega con los botones y
+     los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). */
   SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true,
     alSoltar: NATIVA ? function (pos) { orbita(false); nativa({ accion: "navegador", pos: pos }); } : null,
     /* Alma quieta: 1 toque abre las áreas (si las hay) y otro toque las cierra; 2 toques activan la voz sin cambiar de estado (lo resuelve sa-nav.js). */

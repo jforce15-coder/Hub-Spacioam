@@ -94,7 +94,7 @@
      logo y destello) salen de ds/tokens/roca.json. sa-nav se carga suelto en otros dominios: el bloque de abajo lo escribe
      tools/roca-generar.js (y el mismo script escribe RocaTokens.swift de la app). Nunca cambies un número aquí a mano. */
   /* ROCA: GENERADO por tools/roca-generar.js desde ds/tokens/roca.json; no lo edites a mano. */
-  var ROCA = {"version":1,"material":{"alabastro":{"centro":[0.4,0.34],"paradas":[["#F7F5F2",0],["#EFECE8",0.42],["#E3DFDA",0.78],["#D3CEC8",1]]},"esfera":{"centro":[0.4,0.34],"paradas":[["#FBFAF8",0],["#F1EEEA",0.45],["#E4DFD9",0.8],["#D3CDC6",1]],"_":"las esferas, proyectos y satélites del inicio: no son roca, pero llevan su material (var(--san-esfera))"},"grano":{"opacidad":0.9,"tam_px":120},"borde":{"centro":[0.36,0.3],"brillo":[[0.28,0],[0,0.4]],"sombra":[[0,0.46],[0.045,0.74],[0.1,1]]},"luz":{"nucleo":["#FFF8EC","#FFF6E8","#FFF4E4"],"tinte":["#F2A07E","#F6B696","#FAD0B6"],"reposo":0.06,"llamada":0.32,"suelta":0.32,"portal":0.55,"chat":0.5,"boton":0.12}},"halo":{"estados":{"alma":[["#8FA5C8",0],["#B8B6C8",0.3],["#E9826A",0.56],["#E3A47F",0.74],["#A98C93",1]],"claudio":[["#FFB25E",0],["#FF9A3C",0.34],["#F5821F",0.66],["#E66A0E",1]]},"esferas":{"proposito":[["#F2B08F",0],["#E9826A",0.55],["#C9705E",1]],"relaciones":[["#F0C4C3",0],["#D99AA0",0.55],["#B06F7A",1]],"finanzas":[["#C3D9B8",0],["#8FB38C",0.55],["#5F8A5E",1]],"health":[["#F3CDA6",0],["#E3A47F",0.55],["#C47E52",1]],"comunidad":[["#C2D0E6",0],["#8FA5C8",0.55],["#5F7BA8",1]],"espiritualidad":[["#D5D1EA",0],["#A9A4CC",0.55],["#7C76A8",1]]},"anillo":{"afuera":0.047,"banda":0.029,"banda_min_px":1.2,"borde":0.0053},"brillo":{"afuera":0.505,"paradas":[[0,0.547],[0.9,0.463],[0.55,0.316],[0.2,0.158],[0,0]]},"opacidad":{"reposo":0.5,"suelta":0.42,"portal":0.9,"chat":0.5,"reducir":0.5,"respira":[0.64,1.36]}},"pulso":{"ciclo_s":3.6,"curva":"(1-cos)/2","quieta":-0.03,"llamada":0.02,"halo_en_fase":true},"gelatina":{"resorte_s":0.34,"amortiguacion":0.36,"tope":0.2,"piso":-0.025,"rebote_tope":-0.3,"rebote_piso":-0.4,"bamboleo_s":0.24,"bamboleo_amortiguacion":0.22,"bamboleo_max":0.09,"aplasta":0.85,"pico":0.16,"pico_ms":150,"golpe":1.7,"golpe_bamboleo":3.2,"estira":9,"sube":0.55,"baja":0.1,"lenta":0.04,"envolvente":0.15,"nivel":2.6,"halo_voz":2.2,"luz_voz":1.6},"resortes":{"seguir":[0.5,0.8],"pegarse":[0.25,1],"abrir":[0.74,0.72,0.66],"minimizar":[0.62,0.82,0.8],"chat":[0.6,0.78,0.76,0.7],"inicio":[0.7,0.8,0.72],"levantar":[0.4,0.85],"soltar":[0.55,0.8],"comio":[0.7,0.72,0.07],"boton":"cubic-bezier(.3,1.25,.55,1)","boton_s":0.55,"apretar":0.93,"alzar":1.07},"sombras":{"color":"#463228","lejos":{"y":0.158,"blur":0.232,"spread":-0.095,"alfa":0.45},"cerca":{"y":0.042,"blur":0.074,"spread":-0.032,"alfa":0.18},"min_d":24,"max_d":600,"fuerza":{"desde_d":74,"hasta_d":270,"min":0.6,"max":1}},"tamanos":{"inicio":{"min":190,"max":270,"ancho":0.66,"alto":0.4},"llamada":180,"tarjeta":96,"portal":140,"salud":150,"lista":84,"boton":74,"bandeja":46,"alice":230,"encajada":38,"chat":38,"mapa":34,"minimapa":18},"anclas":{"inicio":[0.5,0.42],"llamada":[0.5,0.44],"posiciones":["tl","tc","tr","ml","mr","bl","bc","br"],"esquina":"br","arriba":"tc","pie_chat":"san-send"},"viajes":{"_":"La roca viaja por la línea (Hub #1209, docs/specs/roca-lenguaje-corporal.md §2-§4): en cada cambio de tema un punto en el sentido del reloj; al despedirse, a casa paso a paso. grande: «achica» (sale del centro al tamaño botón y lo recupera al volver) o «quieta» (no viaja mientras está grande). Cómo viaja (rocaEstiloPara): con Claudio, claudio; si el tema de la conversación está en temas, temas[tema] = [[estilo, peso]…]; si no (general), estilos[energía] = [[estilo, peso]…]. Los ms son a energía 0; energia.rapidez los acorta y energia.alto sube el vuelo del viaje. ms_paso: px_paso por paso, entre pasos_min y pasos_max. choque: al llegar, prob[energía] de ir a la pared más cercana, aplastarse y volver, solo con los temas de choque.temas. En la llamada (Hub #1212): un cambio de tema es una frase de cambio (rocaCambioDeTema), un tema nuevo (otra categoría de rocaTema) o un tablero de tema nuevo; entre viaje y viaje de tema, al menos tema_min_ms (rocaTemaEspera). Con el tablero de la llamada (SANav.escena con libres) viaja solo por esos lugares y vuelve a su lugar del tablero (rocaSiguienteLibre). Flote (rocaFlotePx): energia.flote_pct del diámetro, nunca menos de energia.flote_px; cada llamada empieza con energia.inicio.","grande":"achica","estilos":[[["carril",0.75],["flotar",0.25]],[["carril",0.4],["zancada",0.3],["globo",0.3]],[["carril",0.15],["oruga",0.425],["zancada",0.425]],[["revoloteo",1]]],"temas":{"salud":[["globo",1]],"familia":[["sereno",1]],"fe":[["sereno",1]],"bienestar":[["sereno",1]],"crecimiento":[["sereno",1]],"serio":[["carril",0.85],["flotar",0.15]]},"claudio":"correteo","flotar":{"ms":1300,"ms_px":1.1,"alto":7,"arco":14,"inclina":8,"asienta":0.04},"carril":{"ms_tramo":520,"ms_extra":360,"agacha":3,"pasa":6,"frena":2,"inclina":8,"estira":0.06,"cola":true},"oruga":{"ms":1500,"ms_px":1.2,"asoma":6,"duda":14,"pasos":10,"tropiezo":4,"mece":3,"timida":3,"estira":0.08,"asienta":0.05},"globo":{"ms":2200,"ms_px":1.6,"mece":7,"bota":3,"vaivenes":4,"infla":0.05},"zancada":{"ms_paso":520,"ms_extra":700,"px_paso":90,"pasos_min":2,"pasos_max":4,"alto":16,"mira":9,"inclina":6},"sereno":{"ms":2800,"ms_px":1.8,"mece":10,"vaivenes":3,"alto":6,"inclina":4,"respira":0.045,"respira_ms":2400,"onda":{"anillos":2,"ms":2200,"separa_ms":520,"desde":0.9,"hasta":2.3,"alfa":0.28,"grosor":1.5}},"revoloteo":{"ms":1100,"ms_px":0.9,"alto":60,"rizo":16,"rizo_alto":12,"aleteo":3,"aleteos":12,"inclina":10},"correteo":{"ms_paso":70,"ms_extra":420,"px_paso":16,"pasos_min":6,"pasos_max":30,"alto":5,"inclina":4,"toc":4,"toc2":3},"choque":{"ms":1150,"prob":[0,0.15,0.35,0.6],"temas":["general"],"espera_ms":250,"atras":6,"vuelve":5,"aplasta":0.76,"estira":1.16,"max_px":140},"cola":{"px":70,"ms":260,"alfa":0.3},"pausa_casa_ms":450,"pausa_tema_ms":350,"tema_min_ms":20000,"energia":{"alto":[1,1.2,1.4,1.6],"rapidez":[1,1.1,1.2,1.35],"flote_px":[2,3,4,5],"flote_pct":[0.015,0.02,0.025,0.03],"flote_s":[3.4,2.9,2.5,2.1],"inicio":1}},"gestos":{"_":"Los gestos de la roca (Hub #1209 T3, docs/specs/roca-lenguaje-corporal.md §5-§6): cortos, sobre el cuerpo y sin moverse de su punto; se leen en el teléfono de lo que dicen Alma y la persona (rocaGesto) y su curva (rocaGestoCurva) empieza y termina en neutro. ms: cuánto dura; px a la roca botón (más grande, hasta el doble); luz: cuánto sube el brillo y el halo; flote: cuánto flota mientras dura (1 = igual). color: la esfera de halo.esferas que tiñe su reacción; palabra: la de la reacción (sin palabra, no hay reacción). Un gesto a la vez: el nuevo reemplaza al viejo solo si este pasó cambia_desde (la mitad). reaccion: la tarjetita aparte, solo con energía ≥ energia_min o en los de siempre; nunca con reducir movimiento, en el chat ni con un GIF a la vista; a hueco_px o más de la roca y del subtítulo; la sigue con sigue (por cuadro) y se va sola a los ms.","cambia_desde":0.5,"mezcla_ms":160,"reaccion":{"ms":2600,"energia_min":2,"siempre":["nopudo"],"hueco_px":12,"aire_px":8,"sigue":0.12,"alto":28,"opacidad":0.94},"saluda":{"ms":900,"alto":10,"inclina":8,"luz":0.5,"color":"health","palabra":"¡Hola!"},"escucha":{"ms":1800,"baja":3,"inclina":4,"estira":0.02,"flote":0.5,"luz":0.2,"color":"comunidad"},"piensa":{"ms":1400,"gira":9,"luz":0.35,"color":"espiritualidad","palabra":"Veamos…"},"pregunta":{"ms":1300,"inclina":12,"estira":0.08,"sube":3,"luz":0.4,"color":"comunidad","palabra":"¿Mmm?"},"alegra":{"ms":1000,"alto":14,"aplasta":0.12,"luz":0.5,"color":"finanzas","palabra":"¡Bien!"},"seria":{"ms":2600,"baja":4,"aplasta":0.03,"flote":0.2,"luz":0.15,"color":"health"},"nopudo":{"ms":1200,"sacude":5,"inclina":4,"baja":3,"encoge":0.05,"luz":0.25,"color":"proposito","palabra":"Uy…"},"listo":{"ms":700,"baja":4,"sube":2,"aplasta":0.04,"luz":0.55,"color":"finanzas","palabra":"Listo"}},"avisos":{"_":"Los avisos del halo (Hub #1209 T4, docs/specs/roca-lenguaje-corporal.md §6 bis): la roca avisa desde su halo que hay algo, sin sonido ni vibración. Se muestra uno solo, el primero de orden que esté encendido (rocaAvisoGana). Cada uno es un respiro del halo (rocaAvisoCurva): halo = opacidad + amplitud × (1 − cos(2πt / periodo_s)) / 2 (una capa del color de su halo sobre el de siempre), luz = luz × (0,5 + 0,5 × la misma onda) (la luz de adentro) y tinte (cuánto toma el anillo su color, fijo). periodo_s nunca baja de 1/3 s (≤ 3 Hz) y la amplitud nunca pasa de 0,6: sin destellos. Con reducir movimiento la onda se queda fija en reducir (sin pulso). color: una clave de halo (estados.alma, estados.claudio, esferas.<esfera>). conversacion: cuánto se ve en la conversación (más tenue, sin tapar la voz ni los gestos). fundido_ms: entra y se va suave; cuadro_ms: cada cuánto se repinta el botón. texto: lo que lee el lector de pantalla.","orden":["urgente","importante","claudio","suave"],"conversacion":0.45,"fundido_ms":600,"cuadro_ms":33,"suave":{"periodo_s":5.2,"amplitud":0.22,"opacidad":0.12,"luz":0.06,"tinte":0.3,"reducir":0.5,"color":"estados.alma","texto":"Alma tiene algo para ti"},"importante":{"periodo_s":2.4,"amplitud":0.42,"opacidad":0.22,"luz":0.14,"tinte":0.75,"reducir":0.6,"color":"esferas.comunidad","texto":"Alma tiene algo importante"},"urgente":{"periodo_s":0.9,"amplitud":0.5,"opacidad":0.4,"luz":0.22,"tinte":1,"reducir":0.8,"color":"esferas.proposito","texto":"Alma tiene algo urgente"},"claudio":{"periodo_s":3.6,"amplitud":0.3,"opacidad":0.3,"luz":0.1,"tinte":1,"reducir":0.6,"color":"estados.claudio","texto":"Claudio tiene algo para ti"}},"invitados":{"_":"Los invitados del mes (Hub #1209 T5, docs/specs/roca-lenguaje-corporal.md §4 bis): a veces, en la conversación, la roca viaja con el movimiento de un invitado. lista: los 7 (los robots que rotan y los de temporada). Cada mes (1-12) trae los de temporada[mes] más el robot del mes, robots[(mes − 1) % 4], hasta max (rocaInvitadosDelMes). pesos[mes]: cuánto sale cada uno según el día (dias [desde, hasta]; robot = el robot del mes; sin pesos, todos igual; rocaPesosDia, rocaInvitadoHoy). Sale (rocaInvitadoSale) uno por llamada como mucho, solo con los temas de temas, energía ≥ energia_min y azar < prob; nunca con reducir movimiento, hablando con Claudio ni de vuelta a casa. En la conversación va sutil: las amplitudes × sutil.factor y la duración × sutil.ms, sin giro completo, sin temblor de pantalla y sin sonido; completo solo en «Probar la roca» (Ajustes › Personalidad, solo el administrador principal). Mientras viaja, su objeto (la pista: un dibujo propio de 34 × 20, nunca la silueta de un personaje) va chiquito junto a la roca (pista.px, a pista.hueco_px del halo). Duración: ms + ms_px × distancia (o ms_paso por paso, como la Zancada); los px son a energía 0. luz: cuánto se enciende la luz de adentro. corto: lo que dice su botón en «Probar la roca»; desc: cómo se ve, abajo del escenario.","lista":["brinco","chatarra","esquive","gigante","noel","duende","grunon"],"robots":["brinco","chatarra","esquive","gigante"],"temporada":{"12":["noel","duende","grunon"]},"max":4,"pesos":{"12":[{"dias":[1,15],"noel":1,"duende":3,"grunon":1,"robot":2},{"dias":[16,23],"noel":2,"duende":2,"grunon":2,"robot":1},{"dias":[24,25],"noel":6,"duende":1,"grunon":1,"robot":0},{"dias":[26,31],"noel":1,"duende":1,"grunon":1,"robot":2}]},"prob":0.6,"energia_min":2,"temas":["general"],"sutil":{"factor":0.55,"ms":0.85},"pista":{"px":30,"hueco_px":6,"alfa":0.92},"brinco":{"nombre":"Brinco","ms":1000,"ms_px":0.8,"alto":40,"alto2":55,"inclina":5,"aplasta":0.06,"vuelta":360,"objeto":"M12 8 h8 v10 h-8z M13.5 4.5 h5 v3.5 h-5z M21.5 6 l3 -1.5 M21.5 8 h4 M21.5 10 l3 1.5","corto":"Dos brincos con ganas.","desc":"Dos brincos con ganas y, completo, una vuelta entera al final."},"chatarra":{"nombre":"Chatarra","ms":1300,"ms_px":1.1,"traqueteo":3,"gira":5,"piezas":22,"aplasta":0.1,"objeto":"M7 4 h7 M10.5 4 v13 M8.5 7 l4 1 M8.5 10 l4 1 M8.5 13 l4 1 M20 4 q5 1.5 0 3 q-5 1.5 0 3 q5 1.5 0 3 q-5 1.5 0 3 q5 1.5 0 3","corto":"Avanza traqueteando.","desc":"Avanza traqueteando, como armada con piezas sueltas, y se asienta al llegar."},"esquive":{"nombre":"Esquive","ms":650,"ms_px":0.5,"lado":26,"gira":12,"objeto":"M9 10 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M14 6 h5.5 l-3.2 3.6 q4 .2 3.4 3.6 q-.8 2.6 -5.4 1.6","corto":"Esquiva de lado y frena.","desc":"Arranca rápido, esquiva de lado a mitad de camino y frena exacto."},"gigante":{"nombre":"Gigante","ms":2400,"ms_px":1.2,"pasos":3,"alto":10,"gira":4,"aplasta":0.05,"tiembla":2,"objeto":"M12 12 a5 6.5 0 1 0 10 0 a5 6.5 0 1 0 -10 0 M11 4.5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M14.6 2.6 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M18.4 2.6 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M22 4.5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0","corto":"Tres pasos pesados.","desc":"Tres pasos pesados y lentos; completo, cada paso hace temblar un poco la pantalla."},"noel":{"nombre":"Noel","ms":2100,"ms_px":1.1,"rebotes":3,"rebote":6,"aplasta":0.1,"arco":70,"inclina":6,"luz":0.35,"objeto":"M10 9 h14 v9 h-14z M9 6 h16 v3 h-16z M17 6 v12 M17 6 q-4 -5 -6 -1 q2 2 6 1 q4 -5 6 -1 q-2 2 -6 1","corto":"Rebotes y un arco alto.","desc":"Tres rebotes de panza y un arco alto y tranquilo, como en trineo; completo, un cascabel al llegar."},"duende":{"nombre":"Duende","ms_paso":200,"ms_extra":600,"px_paso":40,"pasos_min":4,"pasos_max":12,"alto":7,"alto2":14,"inclina":9,"vuelta":25,"luz":0.25,"objeto":"M9 17 h16 M11 17 Q14 9 21 4 Q22 10 23 17 M21 4 L26 8 M27.4 9.6 a1.5 1.5 0 1 0 .1 0","corto":"Pasitos con prisa.","desc":"Pasitos saltados con prisa, inclinada hacia adelante, y media vuelta al llegar."},"grunon":{"nombre":"Gruñón","ms":2700,"ms_px":1.3,"atras":4,"gira":12,"niega":5,"brinco":12,"aplasta":0.07,"luz":0.5,"objeto":"M10 16 h14 a4 4 0 0 0 0 -8 a6 6 0 0 0 -11 -1 a4.5 4.5 0 0 0 -3 9z M14 13.5 q3 -2 6 0 M14 9.5 l2 1 M20 9.5 l-2 1","corto":"De mala gana… y se ablanda.","desc":"Avanza de mala gana, se detiene a negar… y al final se ablanda con luz cálida y un brinquito."}},"rueda":{"_":"La rueda de la roca (Hub #1209 T6, docs/specs/roca-lenguaje-corporal.md §1): fuera de una llamada, mantener presionada la roca abre la rueda para elegir con quién hablar o Mover. Las opciones (rocaRuedaOpciones) van en orden: Alma si el lugar la abre; Claudio y Creator solo para el administrador principal; Maricarmen solo dentro de la app de iPhone (es su voz local) y para el principal; Mover siempre que la roca se pueda mover. Con una sola opción (Mover) no sale la rueda: la roca se mueve como antes. Geometría (rocaRuedaGeometria): en el centro, rueda completa de radio (o el de la roca + aire, si es más grande); en las 8 del borde, un abanico hacia adentro (esquinas: cuarto de círculo en diagonal, esquina.abre radianes y esquina.radio; medio de un borde: borde.abre radianes y radio). El radio crece hasta que dos opciones queden a separa px o más (más 6 de holgura); cada opción queda dentro del área segura a margen px (abajo un poco más por su nombre). Elegir (rocaRuedaElige): nada a menos de muerta px del centro de la roca ni a más de radio + fuera; si no, la opción más cercana si está a radio × 0,9 + 10 px o menos. velo: lo oscuro detrás (0-1). ms: cuánto tarda en abrirse (sin animación con reducir movimiento). opciones: nombre, signo (lo que lleva el círculo), color (los del prototipo aprobado; el de Claudio, el de su halo) y lo que dice el lector de pantalla.","orden":["alma","claudio","maricarmen","creator","mover"],"radio":104,"aire":44,"esquina":{"radio":150,"abre":1.5},"borde":{"abre":2.6},"separa":52,"margen":{"lado":34,"arriba":30,"abajo":46},"muerta":30,"fuera":72,"velo":0.42,"ms":280,"opciones":{"alma":{"nombre":"Alma","signo":"A","color":"#C9B79C","aria":"Hablar con Alma"},"claudio":{"nombre":"Claudio","signo":"C","color":"#F5821F","aria":"Hablar directo con Claudio"},"maricarmen":{"nombre":"Maricarmen","signo":"M","color":"#D49A8A","aria":"Hablar directo con Maricarmen"},"creator":{"nombre":"Creator","signo":"✎","color":"#A9C29A","aria":"Abrir el Modo Creator"},"mover":{"nombre":"Mover","signo":"✥","color":"#B8B2AA","aria":"Mover la roca a otra posición"}}},"logo":{"regla":{"logo":["reposo","inicio","boton","saludo","portal","salud","suelta"],"destello":["pensando","generando","mejorando","redactando","hablando","llamada","escucha"]},"grande_desde":120,"trazo_min_px":1.15,"color":"#AAA198","color_chico":"#A79E95","completo":{"viewBox":[-9,-9,560,118],"d":"M-1.98 115L51 0.5L103.98 115M156.5 -5V95.5H223M283.5 115V0L333.5 45.05L383.5 0V115M438.02 115L491 0.5L543.98 115","trazo":9,"recorte":[-29,0,600,100],"ancho":0.6199},"monograma":{"viewBox":[-11,-11,182,122],"d":"M-0.75 115L51 0.58L93.48 94.5H160","trazo":11,"recorte":[-31,0,222,100],"ancho":0.455,"ancho_chico":0.5233,"chico_hasta":50}},"destello":{"viewBox":[0,0,24,24],"d":"M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z","ancho":0.22,"ancho_chico":0.3,"color":"#CBC4BC"},"siesta":{"_":"La siesta de Alma (Juan, 4-dic-2026): en el inicio, sin conversación ni toques, la roca hace microescenas caricaturescas por la pantalla y vuelve a su lugar; ahí late más fuerte (pulso.fuerza) y baja a su ritmo de siempre en pulso.baja_s. La primera escena a los primera_s; después espera esperas_s (la última se repite), nunca más de max_s (5 minutos, Juan). Cada escena es una salida, un recorrido y una vuelta (y su espejo): el orden del día es una baraja de todas las combinaciones con el día como semilla, así en un día no se repite ninguna (rocaSiestaOrden) ni sale el mismo recorrido dos veces seguidas. chico: el tamaño de la roca mientras recorre (1 = su tamaño del inicio). ms: lo que dura cada recorrido; partes: la salida y la vuelta. toque: tocar la pantalla vacía empieza una escena (como la carátula animada de un reloj), no antes de toque_min_ms de la anterior. Escenas propias, inspiradas en el movimiento de los invitados: nunca un personaje ni una escena de una película. Nunca con reducir movimiento, en la conversación, en el chat, con un panel abierto ni con la página escondida.","primera_s":45,"esperas_s":[60,120,180,240,300],"max_s":300,"pulso":{"fuerza":4,"baja_s":24},"chico":0.42,"toque":true,"toque_min_ms":2500,"partes":{"salida_ms":1300,"vuelta_ms":1700,"recorrido_ms":4600},"salidas":["encoge","rueda","despega","asoma","estira"],"recorridos":["rebote","zigzag","orbita","gigante","espiral","escondidas","persigue","baile","trineo","tropiezo","mareo","pelota","dormida","escalera"],"vueltas":["aterriza","puntitas","cae","resorte","remolino"],"ms":{"rebote":5200,"zigzag":4200,"orbita":4600,"gigante":4200,"espiral":4400,"escondidas":5600,"persigue":6000,"baile":4200,"trineo":5000,"tropiezo":4400,"mareo":4200,"pelota":4400,"dormida":7000,"escalera":4600},"nombres":{"encoge":"Se encoge y salta","rueda":"Sale rodando","despega":"Despega","asoma":"Desaparece y aparece","estira":"Se estira y bosteza","rebote":"Rebota en las paredes","zigzag":"Baja en zigzag","orbita":"Da la vuelta a la pantalla","gigante":"Tres pasos pesados","espiral":"Vuela en espiral","escondidas":"A las escondidas","persigue":"Persigue una chispa","baile":"Baila","trineo":"Trineo por arriba","tropiezo":"Tropieza y rueda","mareo":"Gira hasta marearse","pelota":"Bota como pelota","dormida":"Se duerme flotando","escalera":"Sube la escalera","aterriza":"Aterriza","puntitas":"Vuelve de puntitas","cae":"Cae del cielo","resorte":"Vuelve de un resorte","remolino":"Vuelve en remolino"}},"cara":{"_":"La cara de la roca (Juan, 4-dic-2026): al abrir el inicio, el logo ΛLMΛ en la roca. Durante los primeros minutos (espera_s y luego forma_s) se transforma despacio: las dos Λ se juntan y quedan como ojos, la L baja al centro como nariz y la M desaparece (letras: el orden de los trazos del logo completo). Al llegar saluda (saludo_s: la roca entera se mece y da un saltito; los ojos se cierran felices). La cara se queda queda_s, parpadeando de vez en cuando (parpadeo_s), y en se_va_s los ojos y la nariz se desvanecen: la roca queda lisa, sin texto, hasta la próxima vez que se abra la app. ojos y nariz: dónde terminan, en unidades del viewBox del logo completo (dx, dy desde su lugar en el logo; s y sy, su tamaño). saludo: cuánto se mece (grados), cuánto salta (px a la roca de 190) y cuántas veces. mira: cuánto miran los ojos de lado (unidades) y la roca con ellos (grados). Con reducir movimiento cambia igual, sin saludo, sin parpadeo y sin mirar.","letras":["a1","l","m","a2"],"espera_s":12,"forma_s":168,"saludo_s":3.2,"queda_s":210,"se_va_s":6,"ojos":{"a1":{"dx":82,"dy":-14,"s":0.92,"sy":0.52},"a2":{"dx":-82,"dy":-14,"s":0.92,"sy":0.52}},"nariz":{"dx":81,"dy":62,"s":0.72},"m":{"s":0.55,"hasta":0.55},"tramos":{"m":[0,0.55],"ojos":[0.08,1],"nariz":[0.3,1]},"saludo":{"mece":9,"veces":2,"salta":12,"cierra":0.35},"parpadeo_s":5.5,"parpadeo_ms":170,"mira":{"unidades":14,"inclina":2.5,"ciclo_s":17}}};
+  var ROCA = {"version":1,"material":{"alabastro":{"centro":[0.4,0.34],"paradas":[["#F7F5F2",0],["#EFECE8",0.42],["#E3DFDA",0.78],["#D3CEC8",1]]},"esfera":{"centro":[0.4,0.34],"paradas":[["#FBFAF8",0],["#F1EEEA",0.45],["#E4DFD9",0.8],["#D3CDC6",1]],"_":"las esferas, proyectos y satélites del inicio: no son roca, pero llevan su material (var(--san-esfera))"},"grano":{"opacidad":0.9,"tam_px":120},"borde":{"centro":[0.36,0.3],"brillo":[[0.28,0],[0,0.4]],"sombra":[[0,0.46],[0.045,0.74],[0.1,1]]},"luz":{"nucleo":["#FFF8EC","#FFF6E8","#FFF4E4"],"tinte":["#F2A07E","#F6B696","#FAD0B6"],"reposo":0.06,"llamada":0.32,"suelta":0.32,"portal":0.55,"chat":0.5,"boton":0.12}},"halo":{"estados":{"alma":[["#8FA5C8",0],["#B8B6C8",0.3],["#E9826A",0.56],["#E3A47F",0.74],["#A98C93",1]],"claudio":[["#FFB25E",0],["#FF9A3C",0.34],["#F5821F",0.66],["#E66A0E",1]]},"esferas":{"proposito":[["#F2B08F",0],["#E9826A",0.55],["#C9705E",1]],"relaciones":[["#F0C4C3",0],["#D99AA0",0.55],["#B06F7A",1]],"finanzas":[["#C3D9B8",0],["#8FB38C",0.55],["#5F8A5E",1]],"health":[["#F3CDA6",0],["#E3A47F",0.55],["#C47E52",1]],"comunidad":[["#C2D0E6",0],["#8FA5C8",0.55],["#5F7BA8",1]],"espiritualidad":[["#D5D1EA",0],["#A9A4CC",0.55],["#7C76A8",1]]},"anillo":{"afuera":0.047,"banda":0.029,"banda_min_px":1.2,"borde":0.0053},"brillo":{"afuera":0.505,"paradas":[[0,0.547],[0.9,0.463],[0.55,0.316],[0.2,0.158],[0,0]]},"opacidad":{"reposo":0.5,"suelta":0.42,"portal":0.9,"chat":0.5,"reducir":0.5,"respira":[0.64,1.36]}},"pulso":{"ciclo_s":3.6,"curva":"(1-cos)/2","quieta":-0.03,"llamada":0.02,"halo_en_fase":true},"gelatina":{"resorte_s":0.34,"amortiguacion":0.36,"tope":0.2,"piso":-0.025,"rebote_tope":-0.3,"rebote_piso":-0.4,"bamboleo_s":0.24,"bamboleo_amortiguacion":0.22,"bamboleo_max":0.09,"aplasta":0.85,"pico":0.16,"pico_ms":150,"golpe":1.7,"golpe_bamboleo":3.2,"estira":9,"sube":0.55,"baja":0.1,"lenta":0.04,"envolvente":0.15,"nivel":2.6,"halo_voz":2.2,"luz_voz":1.6},"resortes":{"seguir":[0.5,0.8],"pegarse":[0.25,1],"abrir":[0.74,0.72,0.66],"minimizar":[0.62,0.82,0.8],"chat":[0.6,0.78,0.76,0.7],"inicio":[0.7,0.8,0.72],"levantar":[0.4,0.85],"soltar":[0.55,0.8],"comio":[0.7,0.72,0.07],"boton":"cubic-bezier(.3,1.25,.55,1)","boton_s":0.55,"apretar":0.93,"alzar":1.07},"sombras":{"color":"#463228","lejos":{"y":0.158,"blur":0.232,"spread":-0.095,"alfa":0.45},"cerca":{"y":0.042,"blur":0.074,"spread":-0.032,"alfa":0.18},"min_d":24,"max_d":600,"fuerza":{"desde_d":74,"hasta_d":270,"min":0.6,"max":1}},"tamanos":{"inicio":{"min":190,"max":270,"ancho":0.66,"alto":0.4},"llamada":180,"tarjeta":96,"portal":140,"salud":150,"lista":84,"boton":74,"bandeja":46,"alice":230,"encajada":38,"chat":38,"mapa":34,"minimapa":18},"anclas":{"inicio":[0.5,0.42],"llamada":[0.5,0.44],"posiciones":["tl","tc","tr","ml","mr","bl","bc","br"],"esquina":"br","arriba":"tc","pie_chat":"san-send"},"viajes":{"_":"La roca viaja por la línea (Hub #1209, docs/specs/roca-lenguaje-corporal.md §2-§4): en cada cambio de tema un punto en el sentido del reloj; al despedirse, a casa paso a paso. grande: «achica» (sale del centro al tamaño botón y lo recupera al volver) o «quieta» (no viaja mientras está grande). Cómo viaja (rocaEstiloPara): con Claudio, claudio; si el tema de la conversación está en temas, temas[tema] = [[estilo, peso]…]; si no (general), estilos[energía] = [[estilo, peso]…]. Los ms son a energía 0; energia.rapidez los acorta y energia.alto sube el vuelo del viaje. ms_paso: px_paso por paso, entre pasos_min y pasos_max. choque: al llegar, prob[energía] de ir a la pared más cercana, aplastarse y volver, solo con los temas de choque.temas. En la llamada (Hub #1212): un cambio de tema es una frase de cambio (rocaCambioDeTema), un tema nuevo (otra categoría de rocaTema) o un tablero de tema nuevo; entre viaje y viaje de tema, al menos tema_min_ms (rocaTemaEspera). Con el tablero de la llamada (SANav.escena con libres) viaja solo por esos lugares y vuelve a su lugar del tablero (rocaSiguienteLibre). Flote (rocaFlotePx): energia.flote_pct del diámetro, nunca menos de energia.flote_px; cada llamada empieza con energia.inicio.","grande":"achica","estilos":[[["carril",0.75],["flotar",0.25]],[["carril",0.4],["zancada",0.3],["globo",0.3]],[["carril",0.15],["oruga",0.425],["zancada",0.425]],[["revoloteo",1]]],"temas":{"salud":[["globo",1]],"familia":[["sereno",1]],"fe":[["sereno",1]],"bienestar":[["sereno",1]],"crecimiento":[["sereno",1]],"serio":[["carril",0.85],["flotar",0.15]]},"claudio":"correteo","flotar":{"ms":1300,"ms_px":1.1,"alto":7,"arco":14,"inclina":8,"asienta":0.04},"carril":{"ms_tramo":520,"ms_extra":360,"agacha":3,"pasa":6,"frena":2,"inclina":8,"estira":0.06,"cola":true},"oruga":{"ms":1500,"ms_px":1.2,"asoma":6,"duda":14,"pasos":10,"tropiezo":4,"mece":3,"timida":3,"estira":0.08,"asienta":0.05},"globo":{"ms":2200,"ms_px":1.6,"mece":7,"bota":3,"vaivenes":4,"infla":0.05},"zancada":{"ms_paso":520,"ms_extra":700,"px_paso":90,"pasos_min":2,"pasos_max":4,"alto":16,"mira":9,"inclina":6},"sereno":{"ms":2800,"ms_px":1.8,"mece":10,"vaivenes":3,"alto":6,"inclina":4,"respira":0.045,"respira_ms":2400,"onda":{"anillos":2,"ms":2200,"separa_ms":520,"desde":0.9,"hasta":2.3,"alfa":0.28,"grosor":1.5}},"revoloteo":{"ms":1100,"ms_px":0.9,"alto":60,"rizo":16,"rizo_alto":12,"aleteo":3,"aleteos":12,"inclina":10},"correteo":{"ms_paso":70,"ms_extra":420,"px_paso":16,"pasos_min":6,"pasos_max":30,"alto":5,"inclina":4,"toc":4,"toc2":3},"choque":{"ms":1150,"prob":[0,0.15,0.35,0.6],"temas":["general"],"espera_ms":250,"atras":6,"vuelve":5,"aplasta":0.76,"estira":1.16,"max_px":140},"cola":{"px":70,"ms":260,"alfa":0.3},"pausa_casa_ms":450,"pausa_tema_ms":350,"tema_min_ms":20000,"energia":{"alto":[1,1.2,1.4,1.6],"rapidez":[1,1.1,1.2,1.35],"flote_px":[2,3,4,5],"flote_pct":[0.015,0.02,0.025,0.03],"flote_s":[3.4,2.9,2.5,2.1],"inicio":1}},"gestos":{"_":"Los gestos de la roca (Hub #1209 T3, docs/specs/roca-lenguaje-corporal.md §5-§6): cortos, sobre el cuerpo y sin moverse de su punto; se leen en el teléfono de lo que dicen Alma y la persona (rocaGesto) y su curva (rocaGestoCurva) empieza y termina en neutro. ms: cuánto dura; px a la roca botón (más grande, hasta el doble); luz: cuánto sube el brillo y el halo; flote: cuánto flota mientras dura (1 = igual). color: la esfera de halo.esferas que tiñe su reacción; palabra: la de la reacción (sin palabra, no hay reacción). Un gesto a la vez: el nuevo reemplaza al viejo solo si este pasó cambia_desde (la mitad). reaccion: la tarjetita aparte, solo con energía ≥ energia_min o en los de siempre; nunca con reducir movimiento, en el chat ni con un GIF a la vista; a hueco_px o más de la roca y del subtítulo; la sigue con sigue (por cuadro) y se va sola a los ms.","cambia_desde":0.5,"mezcla_ms":160,"reaccion":{"ms":2600,"energia_min":2,"siempre":["nopudo"],"hueco_px":12,"aire_px":8,"sigue":0.12,"alto":28,"opacidad":0.94},"saluda":{"ms":900,"alto":10,"inclina":8,"luz":0.5,"color":"health","palabra":"¡Hola!"},"escucha":{"ms":1800,"baja":3,"inclina":4,"estira":0.02,"flote":0.5,"luz":0.2,"color":"comunidad"},"piensa":{"ms":1400,"gira":9,"luz":0.35,"color":"espiritualidad","palabra":"Veamos…"},"pregunta":{"ms":1300,"inclina":12,"estira":0.08,"sube":3,"luz":0.4,"color":"comunidad","palabra":"¿Mmm?"},"alegra":{"ms":1000,"alto":14,"aplasta":0.12,"luz":0.5,"color":"finanzas","palabra":"¡Bien!"},"seria":{"ms":2600,"baja":4,"aplasta":0.03,"flote":0.2,"luz":0.15,"color":"health"},"nopudo":{"ms":1200,"sacude":5,"inclina":4,"baja":3,"encoge":0.05,"luz":0.25,"color":"proposito","palabra":"Uy…"},"listo":{"ms":700,"baja":4,"sube":2,"aplasta":0.04,"luz":0.55,"color":"finanzas","palabra":"Listo"}},"avisos":{"_":"Los avisos del halo (Hub #1209 T4, docs/specs/roca-lenguaje-corporal.md §6 bis): la roca avisa desde su halo que hay algo, sin sonido ni vibración. Se muestra uno solo, el primero de orden que esté encendido (rocaAvisoGana). Cada uno es un respiro del halo (rocaAvisoCurva): halo = opacidad + amplitud × (1 − cos(2πt / periodo_s)) / 2 (una capa del color de su halo sobre el de siempre), luz = luz × (0,5 + 0,5 × la misma onda) (la luz de adentro) y tinte (cuánto toma el anillo su color, fijo). periodo_s nunca baja de 1/3 s (≤ 3 Hz) y la amplitud nunca pasa de 0,6: sin destellos. Con reducir movimiento la onda se queda fija en reducir (sin pulso). color: una clave de halo (estados.alma, estados.claudio, esferas.<esfera>). conversacion: cuánto se ve en la conversación (más tenue, sin tapar la voz ni los gestos). fundido_ms: entra y se va suave; cuadro_ms: cada cuánto se repinta el botón. texto: lo que lee el lector de pantalla.","orden":["urgente","importante","claudio","suave"],"conversacion":0.45,"fundido_ms":600,"cuadro_ms":33,"suave":{"periodo_s":5.2,"amplitud":0.22,"opacidad":0.12,"luz":0.06,"tinte":0.3,"reducir":0.5,"color":"estados.alma","texto":"Alma tiene algo para ti"},"importante":{"periodo_s":2.4,"amplitud":0.42,"opacidad":0.22,"luz":0.14,"tinte":0.75,"reducir":0.6,"color":"esferas.comunidad","texto":"Alma tiene algo importante"},"urgente":{"periodo_s":0.9,"amplitud":0.5,"opacidad":0.4,"luz":0.22,"tinte":1,"reducir":0.8,"color":"esferas.proposito","texto":"Alma tiene algo urgente"},"claudio":{"periodo_s":3.6,"amplitud":0.3,"opacidad":0.3,"luz":0.1,"tinte":1,"reducir":0.6,"color":"estados.claudio","texto":"Claudio tiene algo para ti"}},"invitados":{"_":"Los invitados del mes (Hub #1209 T5, docs/specs/roca-lenguaje-corporal.md §4 bis): a veces, en la conversación, la roca viaja con el movimiento de un invitado. lista: los 7 (los robots que rotan y los de temporada). Cada mes (1-12) trae los de temporada[mes] más el robot del mes, robots[(mes − 1) % 4], hasta max (rocaInvitadosDelMes). pesos[mes]: cuánto sale cada uno según el día (dias [desde, hasta]; robot = el robot del mes; sin pesos, todos igual; rocaPesosDia, rocaInvitadoHoy). Sale (rocaInvitadoSale) uno por llamada como mucho, solo con los temas de temas, energía ≥ energia_min y azar < prob; nunca con reducir movimiento, hablando con Claudio ni de vuelta a casa. En la conversación va sutil: las amplitudes × sutil.factor y la duración × sutil.ms, sin giro completo, sin temblor de pantalla y sin sonido; completo solo en «Probar la roca» (Ajustes › Personalidad, solo el administrador principal). Mientras viaja, su objeto (la pista: un dibujo propio de 34 × 20, nunca la silueta de un personaje) va chiquito junto a la roca (pista.px, a pista.hueco_px del halo). Duración: ms + ms_px × distancia (o ms_paso por paso, como la Zancada); los px son a energía 0. luz: cuánto se enciende la luz de adentro. corto: lo que dice su botón en «Probar la roca»; desc: cómo se ve, abajo del escenario.","lista":["brinco","chatarra","esquive","gigante","noel","duende","grunon"],"robots":["brinco","chatarra","esquive","gigante"],"temporada":{"12":["noel","duende","grunon"]},"max":4,"pesos":{"12":[{"dias":[1,15],"noel":1,"duende":3,"grunon":1,"robot":2},{"dias":[16,23],"noel":2,"duende":2,"grunon":2,"robot":1},{"dias":[24,25],"noel":6,"duende":1,"grunon":1,"robot":0},{"dias":[26,31],"noel":1,"duende":1,"grunon":1,"robot":2}]},"prob":0.6,"energia_min":2,"temas":["general"],"sutil":{"factor":0.55,"ms":0.85},"pista":{"px":30,"hueco_px":6,"alfa":0.92},"brinco":{"nombre":"Brinco","ms":1000,"ms_px":0.8,"alto":40,"alto2":55,"inclina":5,"aplasta":0.06,"vuelta":360,"objeto":"M12 8 h8 v10 h-8z M13.5 4.5 h5 v3.5 h-5z M21.5 6 l3 -1.5 M21.5 8 h4 M21.5 10 l3 1.5","corto":"Dos brincos con ganas.","desc":"Dos brincos con ganas y, completo, una vuelta entera al final."},"chatarra":{"nombre":"Chatarra","ms":1300,"ms_px":1.1,"traqueteo":3,"gira":5,"piezas":22,"aplasta":0.1,"objeto":"M7 4 h7 M10.5 4 v13 M8.5 7 l4 1 M8.5 10 l4 1 M8.5 13 l4 1 M20 4 q5 1.5 0 3 q-5 1.5 0 3 q5 1.5 0 3 q-5 1.5 0 3 q5 1.5 0 3","corto":"Avanza traqueteando.","desc":"Avanza traqueteando, como armada con piezas sueltas, y se asienta al llegar."},"esquive":{"nombre":"Esquive","ms":650,"ms_px":0.5,"lado":26,"gira":12,"objeto":"M9 10 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M14 6 h5.5 l-3.2 3.6 q4 .2 3.4 3.6 q-.8 2.6 -5.4 1.6","corto":"Esquiva de lado y frena.","desc":"Arranca rápido, esquiva de lado a mitad de camino y frena exacto."},"gigante":{"nombre":"Gigante","ms":2400,"ms_px":1.2,"pasos":3,"alto":10,"gira":4,"aplasta":0.05,"tiembla":2,"objeto":"M12 12 a5 6.5 0 1 0 10 0 a5 6.5 0 1 0 -10 0 M11 4.5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M14.6 2.6 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M18.4 2.6 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M22 4.5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0","corto":"Tres pasos pesados.","desc":"Tres pasos pesados y lentos; completo, cada paso hace temblar un poco la pantalla."},"noel":{"nombre":"Noel","ms":2100,"ms_px":1.1,"rebotes":3,"rebote":6,"aplasta":0.1,"arco":70,"inclina":6,"luz":0.35,"objeto":"M10 9 h14 v9 h-14z M9 6 h16 v3 h-16z M17 6 v12 M17 6 q-4 -5 -6 -1 q2 2 6 1 q4 -5 6 -1 q-2 2 -6 1","corto":"Rebotes y un arco alto.","desc":"Tres rebotes de panza y un arco alto y tranquilo, como en trineo; completo, un cascabel al llegar."},"duende":{"nombre":"Duende","ms_paso":200,"ms_extra":600,"px_paso":40,"pasos_min":4,"pasos_max":12,"alto":7,"alto2":14,"inclina":9,"vuelta":25,"luz":0.25,"objeto":"M9 17 h16 M11 17 Q14 9 21 4 Q22 10 23 17 M21 4 L26 8 M27.4 9.6 a1.5 1.5 0 1 0 .1 0","corto":"Pasitos con prisa.","desc":"Pasitos saltados con prisa, inclinada hacia adelante, y media vuelta al llegar."},"grunon":{"nombre":"Gruñón","ms":2700,"ms_px":1.3,"atras":4,"gira":12,"niega":5,"brinco":12,"aplasta":0.07,"luz":0.5,"objeto":"M10 16 h14 a4 4 0 0 0 0 -8 a6 6 0 0 0 -11 -1 a4.5 4.5 0 0 0 -3 9z M14 13.5 q3 -2 6 0 M14 9.5 l2 1 M20 9.5 l-2 1","corto":"De mala gana… y se ablanda.","desc":"Avanza de mala gana, se detiene a negar… y al final se ablanda con luz cálida y un brinquito."}},"rueda":{"_":"La rueda de la roca (Hub #1209 T6, docs/specs/roca-lenguaje-corporal.md §1): fuera de una llamada, mantener presionada la roca abre la rueda para elegir con quién hablar o Mover. Las opciones (rocaRuedaOpciones) van en orden: Alma si el lugar la abre; Claudio y Creator solo para el administrador principal; Maricarmen solo dentro de la app de iPhone (es su voz local) y para el principal; Mover siempre que la roca se pueda mover. Con una sola opción (Mover) no sale la rueda: la roca se mueve como antes. Geometría (rocaRuedaGeometria): en el centro, rueda completa de radio (o el de la roca + aire, si es más grande); en las 8 del borde, un abanico hacia adentro (esquinas: cuarto de círculo en diagonal, esquina.abre radianes y esquina.radio; medio de un borde: borde.abre radianes y radio). El radio crece hasta que dos opciones queden a separa px o más (más 6 de holgura); cada opción queda dentro del área segura a margen px (abajo un poco más por su nombre). Elegir (rocaRuedaElige): nada a menos de muerta px del centro de la roca ni a más de radio + fuera; si no, la opción más cercana si está a radio × 0,9 + 10 px o menos. velo: lo oscuro detrás (0-1). ms: cuánto tarda en abrirse (sin animación con reducir movimiento). opciones: nombre, signo (lo que lleva el círculo), color (los del prototipo aprobado; el de Claudio, el de su halo) y lo que dice el lector de pantalla.","orden":["alma","claudio","maricarmen","creator","mover"],"radio":104,"aire":44,"esquina":{"radio":150,"abre":1.5},"borde":{"abre":2.6},"separa":52,"margen":{"lado":34,"arriba":30,"abajo":46},"muerta":30,"fuera":72,"velo":0.42,"ms":280,"opciones":{"alma":{"nombre":"Alma","signo":"A","color":"#C9B79C","aria":"Hablar con Alma"},"claudio":{"nombre":"Claudio","signo":"C","color":"#F5821F","aria":"Hablar directo con Claudio"},"maricarmen":{"nombre":"Maricarmen","signo":"M","color":"#D49A8A","aria":"Hablar directo con Maricarmen"},"creator":{"nombre":"Creator","signo":"✎","color":"#A9C29A","aria":"Abrir el Modo Creator"},"mover":{"nombre":"Mover","signo":"✥","color":"#B8B2AA","aria":"Mover la roca a otra posición"}}},"logo":{"regla":{"logo":["reposo","inicio","boton","saludo","portal","salud","suelta"],"destello":["pensando","generando","mejorando","redactando","hablando","llamada","escucha"]},"grande_desde":120,"trazo_min_px":1.15,"color":"#AAA198","color_chico":"#A79E95","completo":{"viewBox":[-9,-9,560,118],"d":"M-1.98 115L51 0.5L103.98 115M156.5 -5V95.5H223M283.5 115V0L333.5 45.05L383.5 0V115M438.02 115L491 0.5L543.98 115","trazo":9,"recorte":[-29,0,600,100],"ancho":0.6199},"monograma":{"viewBox":[-11,-11,182,122],"d":"M-0.75 115L51 0.58L93.48 94.5H160","trazo":11,"recorte":[-31,0,222,100],"ancho":0.455,"ancho_chico":0.5233,"chico_hasta":50}},"destello":{"viewBox":[0,0,24,24],"d":"M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z","ancho":0.22,"ancho_chico":0.3,"color":"#CBC4BC"},"siesta":{"_":"La siesta de Alma (Juan, 4-dic-2026): en el inicio, sin conversación ni toques, la roca hace microescenas por la pantalla y vuelve a su lugar; ahí late más fuerte (pulso.fuerza) y baja a su ritmo de siempre en pulso.baja_s. La primera escena a los primera_s; después espera esperas_s (la última se repite), nunca más de max_s (5 minutos, Juan). Siesta v2 (Juan, 4-dic-2026: «escenas de los robots de los movimientos, cada uno con su forma de moverse, que agarren los botones como cajas»): cada escena es de un invitado (invitados: los mismos de ROCA.invitados, con su camino: brincos, bordes, libre, piso, arco, pasitos o desgano; caminos: los números de cada uno) y casi todas agarran algo de la pantalla (objeto: un botón del inicio o un satélite de la órbita; n: cuántos) con js/alma-fisica.js; al final todo vuelve a su lugar levitando. Salen solo los invitados del mes con los pesos del día (rocaInvitadosDelMes, rocaPesosDia; el robot del mes siempre está) y el orden del día es una baraja de las combinaciones (invitado, escena, objeto entre objeto.variantes, espejo) con el día como semilla: en el día no se repite ninguna ni sale el mismo invitado dos veces seguidas (rocaSiestaOrden). chico: el tamaño de la roca mientras pasea. objeto.llevar_px: el aire entre la roca y lo que lleva; suelta_ms: cuánto levita al volver a su lugar; luz: cuánto brilla lo que toca. toque: tocar la pantalla vacía empieza una escena (como la carátula animada de un reloj), no antes de toque_min_ms de la anterior. Escenas propias en el espíritu de cada invitado: nunca un personaje, ni una toma, dibujo o sonido de una película. Nunca con reducir movimiento, en la conversación, en el chat, con un panel abierto ni con la página escondida.","primera_s":45,"esperas_s":[60,120,180,240,300],"max_s":300,"pulso":{"fuerza":4,"baja_s":24},"chico":0.42,"toque":true,"toque_min_ms":2500,"objeto":{"llevar_px":6,"suelta_ms":700,"luz":0.35,"max":3,"variantes":4},"caminos":{"brincos":{"salto_px":96,"alto":0.5,"aplasta":0.2},"bordes":{"px_s":230,"traqueteo":1.6,"gira":7},"libre":{"px_s":520,"curva":0.28,"inclina":14},"piso":{"paso_px":84,"alto":0.16,"aplasta":0.22,"tiembla":7},"arco":{"alto":0.42,"inclina":9},"pasitos":{"px_s":360,"saltito":0.12,"paso_px":26,"inclina":10},"desgano":{"px_s":210,"para":1,"niega":9}},"invitados":{"brinco":{"camino":"brincos","forma":"Solo a brincos: su piso es el borde de abajo y la parte de arriba de los botones; nunca vuela.","escenas":{"trampolin":{"ms":6400,"objeto":"boton","nombre":"Trampolín"},"pelota":{"ms":7600,"objeto":"satelite","nombre":"La pelota"},"curiosa":{"ms":6200,"objeto":"boton","nombre":"Curiosa"},"aplasta":{"ms":6000,"objeto":"boton","nombre":"Se sube encima"}}},"chatarra":{"camino":"bordes","forma":"Rueda por los bordes en líneas rectas y gira en las esquinas, traqueteando; nunca cruza por el centro.","escenas":{"caja":{"ms":11000,"objeto":"boton","nombre":"La caja"},"apila":{"ms":14000,"objeto":"satelite","n":2,"nombre":"Apila"},"barre":{"ms":8200,"objeto":null,"nombre":"Barre el borde"},"mira_el_cielo":{"ms":8600,"objeto":null,"nombre":"Mira el cielo"}}},"esquive":{"camino":"libre","forma":"Vuela libre por toda la pantalla en curvas rápidas; flota y nunca toca el piso.","escenas":{"escanea":{"ms":7400,"objeto":"boton","n":3,"nombre":"Escanea"},"persigue":{"ms":7000,"objeto":"satelite","nombre":"Persigue"},"baila":{"ms":7600,"objeto":"boton","nombre":"Baila con un botón"},"frena":{"ms":3600,"objeto":"boton","nombre":"Esquiva y frena"}}},"gigante":{"camino":"piso","forma":"Camina lento por abajo con pasos pesados que hacen saltar los botones; también sube flotando, despacio.","escenas":{"con_cuidado":{"ms":10400,"objeto":"boton","nombre":"Con cuidado"},"atrapa":{"ms":9000,"objeto":"satelite","nombre":"Atrapa"},"se_sienta":{"ms":8600,"objeto":null,"nombre":"Se sienta"},"sube":{"ms":8800,"objeto":null,"nombre":"Sube despacio"}}},"noel":{"camino":"arco","forma":"Arcos altos y tranquilos por arriba; al aterrizar rebota de panza.","escenas":{"regalo":{"ms":6400,"objeto":"boton","nombre":"El regalito"},"fila":{"ms":8400,"objeto":"satelite","n":2,"nombre":"En fila"}}},"duende":{"camino":"pasitos","forma":"Pasitos rápidos por los bordes, inclinada hacia adelante.","escenas":{"ordena":{"ms":16000,"objeto":"boton","n":3,"nombre":"Ordena en fila"},"envuelve":{"ms":7200,"objeto":"boton","nombre":"Envuelve"}}},"grunon":{"camino":"desgano","forma":"Camina de mala gana por el borde y se detiene a negar.","escenas":{"roba":{"ms":17000,"objeto":"satelite","n":2,"nombre":"Se los lleva… y los devuelve"},"empuja":{"ms":10000,"objeto":"boton","nombre":"Empuja de mala gana"}}}}},"cara":{"_":"La cara de la roca (Juan, 4-dic-2026): al abrir el inicio, el logo ΛLMΛ en la roca. Durante los primeros minutos (espera_s y luego forma_s) se transforma despacio: las dos Λ se juntan y quedan como ojos, la L baja al centro como nariz y la M desaparece (letras: el orden de los trazos del logo completo). Al llegar saluda (saludo_s: la roca entera se mece y da un saltito; los ojos se cierran felices). La cara se queda queda_s, parpadeando de vez en cuando (parpadeo_s), y en se_va_s los ojos y la nariz se desvanecen: la roca queda lisa, sin texto, hasta la próxima vez que se abra la app. ojos y nariz: dónde terminan, en unidades del viewBox del logo completo (dx, dy desde su lugar en el logo; s y sy, su tamaño). saludo: cuánto se mece (grados), cuánto salta (px a la roca de 190) y cuántas veces. mira: cuánto miran los ojos de lado (unidades) y la roca con ellos (grados). Con reducir movimiento cambia igual, sin saludo, sin parpadeo y sin mirar.","letras":["a1","l","m","a2"],"espera_s":12,"forma_s":168,"saludo_s":3.2,"queda_s":210,"se_va_s":6,"ojos":{"a1":{"dx":82,"dy":-14,"s":0.92,"sy":0.52},"a2":{"dx":-82,"dy":-14,"s":0.92,"sy":0.52}},"nariz":{"dx":81,"dy":62,"s":0.72},"m":{"s":0.55,"hasta":0.55},"tramos":{"m":[0,0.55],"ojos":[0.08,1],"nariz":[0.3,1]},"saludo":{"mece":9,"veces":2,"salta":12,"cierra":0.35},"parpadeo_s":5.5,"parpadeo_ms":170,"mira":{"unidades":14,"inclina":2.5,"ciclo_s":17}}};
   /* fin ROCA */
   var RS = ROCA.resortes, RT = ROCA.tamanos;
   function degr(ps) { return "linear-gradient(180deg," + ps.map(function (p) { return p[0] + " " + Math.round(p[1] * 100) + "%"; }).join(",") + ")"; }
@@ -625,20 +625,29 @@
   }
   /* ── LA SIESTA DE ALMA (Juan, 4-dic-2026: «un sleep mode para Alma: cada vez que no hay actividad, Alma hace animaciones
      o se mueve libre por la pantalla, muy caricaturesco»). En el inicio, sin conversación ni toques, la roca hace una
-     microescena (sale, recorre la pantalla y vuelve a su lugar); al volver late más fuerte y baja a su ritmo de siempre.
-     Entre escena y escena espera más cada vez, nunca más de 5 minutos, y en un día no repite ninguna. Escenas propias,
-     inspiradas en el movimiento de los invitados: nunca un personaje ni una escena de una película (regla PERSONAJE).
+     escena de uno de los invitados del mes (Siesta v2): sale con su forma de moverse, juega con los botones y los
+     satélites (los agarra como cajas, los apila, los hace brillar; js/alma-fisica.js) y vuelve a su lugar con todo en su
+     lugar; al volver late más fuerte y baja a su ritmo de siempre. Entre escena y escena espera más cada vez, nunca más de
+     5 minutos, y en un día no repite ninguna. Escenas propias, en el espíritu de cada invitado: nunca un personaje ni una
+     escena de una película (regla PERSONAJE).
      Tokens: ROCA.siesta. Funciones puras (las revisa .github/roca-siesta.js):
        · rocaSiestaEspera(n, T): ms hasta la escena n (0 = la primera, T.primera_s; luego T.esperas_s, la última se repite),
          nunca más de T.max_s.
        · rocaSiestaPulso(ms, T): cuánto más late ms después de volver (T.pulso.fuerza → 1 en T.pulso.baja_s).
        · rocaSiestaPuede(s): si puede empezar o seguir una escena ahora.
-       · rocaSiestaOrden(dia, T): todas las combinaciones (salida × recorrido × vuelta × espejo) barajadas con el día como
-         semilla, sin el mismo recorrido dos veces seguidas. rocaSiestaEscena(dia, i, T): la escena i del día.
-       · rocaSiestaPose(esc, u, g): dónde va la roca en u (0…1) de la escena: { x, y, rot (grados), s (1 = su tamaño), sx,
-         sy, luz, p (la chispa), z (los «z» de dormida) }. g = { hx, hy } su casa, { l, t, r, b } por dónde va su centro
-         ya chica, R su radio en casa y c su tamaño chico. Empieza y termina en casa, a su tamaño y derecha.
-         rocaSiestaSalida, rocaSiestaRec y rocaSiestaVuelta son sus tres partes. ── */
+       · rocaSiestaOrden(dia, T, IV): las escenas del día (Siesta v2, Juan, 4-dic-2026: «escenas de los robots de los
+         movimientos, cada uno con su forma de moverse, que agarren los botones como cajas»). Solo los invitados del mes
+         (rocaInvitadosDelMes, IV = ROCA.invitados; el robot del mes siempre está) con los pesos del día (rocaPesosDia).
+         Cada combinación [invitado, escena, variante del objeto, espejo] una vez, barajadas con el día como semilla y
+         sin el mismo invitado dos veces seguidas. rocaSiestaEscena(dia, i, T, IV): la escena i del día.
+       · rocaSiestaPose(esc, u, g, T): dónde va la roca en u (0…1) de la escena: { x, y, rot (grados), s (1 = su tamaño),
+         sx, sy, luz, p (la chispa), z, tiembla (0…1, el golpe de un paso pesado), o: [lo que lleva] }. o[i] es null si el
+         objeto i está en su lugar, o { x, y, ag: 1 (agarrado: va a ese punto) o 0 (solo brilla), luz }. g = { hx, hy } su
+         casa, { l, t, r, b } por dónde va su centro ya chica (b es el piso), R su radio en casa, c su tamaño chico y o
+         [{ x, y, w, h }] los objetos en su lugar. Empieza y termina en casa, a su tamaño, con todo en su lugar.
+         rocaSiestaDura(esc, g, T): cuánto dura de verdad en esa pantalla (más o menos esc.ms: lo lejos que están las cosas
+         la estira o la acorta un poco). rocaSiestaGuion arma la escena en tramos (con la forma de moverse de su invitado: rocaSiestaCamino; por los
+         bordes: rocaSiestaBorde). ── */
   function rocaSiestaEspera(n, T) {
     var e = T && T.esperas_s && T.esperas_s.length ? T.esperas_s : [300]; n = Math.max(0, Math.floor(+n) || 0);
     var s = n === 0 ? +T.primera_s : +e[Math.min(n - 1, e.length - 1)];
@@ -652,175 +661,384 @@
     s = s || {};
     return !!(s.activa && s.esc && !s.escO && !s.on && !s.chat && s.vis && s.menu === 1 && !s.arrastre && !s.rm && !s.viaje && s.visible !== false && !s.panel);
   }
-  function rocaSiestaOrden(dia, T) {
-    var S = T.salidas, R = T.recorridos, V = T.vueltas, L = [], i, j, k, e, h = 2166136261, a;
-    for (i = 0; i < S.length; i++) for (j = 0; j < R.length; j++) for (k = 0; k < V.length; k++) for (e = 0; e < 2; e++) L.push([i, j, k, e]);
+  function rocaSiestaOrden(dia, T, IV) {
+    var pz = String(dia).split("-"), mes = +pz[1], d0 = +pz[2], I = T.invitados, R = (IV && IV.robots) || [], h = 2166136261, a, i;
+    var lista = rocaInvitadosDelMes(mes, IV).filter(function (k) { return I[k]; });
+    if (!lista.length) lista = Object.keys(I);
+    var p = rocaPesosDia(mes, d0, IV), L = [], V = Math.max(1, (T.objeto && T.objeto.variantes) || 1);
     String(dia).split("").forEach(function (ch) { h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; });
     a = h;
     var azar = function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    for (i = L.length - 1; i > 0; i--) { j = Math.floor(azar() * (i + 1)); var x = L[i]; L[i] = L[j]; L[j] = x; }
-    /* Sin el mismo recorrido dos veces seguidas: en cada paso, del recorrido (distinto al anterior) al que le quedan más
-       escenas, la primera de la baraja; con los empates, el que sale antes en la baraja. Así nunca se queda trabado. */
-    var Q = R.map(function () { return []; }), out = [], ult = -1;
-    L.forEach(function (x, n) { Q[x[1]].push([x, n]); });
-    while (out.length < L.length) {
-      var mejor = -1;
-      for (j = 0; j < Q.length; j++) if (j !== ult && Q[j].length && (mejor < 0 || Q[j].length > Q[mejor].length || (Q[j].length === Q[mejor].length && Q[j][0][1] < Q[mejor][0][1]))) mejor = j;
-      if (mejor < 0) mejor = ult;   // solo queda el mismo (no pasa con recorridos parejos)
-      out.push(Q[mejor].shift()[0]); ult = mejor;
+    lista.forEach(function (k) {
+      var rob = R.indexOf(k) >= 0, w = rob ? p.robot : p[k]; w = w == null ? 1 : +w; if (rob) w = Math.max(.5, w);   // el robot del mes siempre está
+      if (!(w > 0)) return;
+      var es = Object.keys(I[k].escenas), c = [];
+      es.forEach(function (e) { var nv = I[k].escenas[e].objeto ? V : 1; for (var o = 0; o < nv; o++) for (var x = 0; x < 2; x++) c.push([k, e, o, x]); });
+      c.forEach(function (x) { L.push({ c: x, w: w / c.length }); });
+    });
+    L.forEach(function (x) { x.key = -Math.log(1 - azar() * .999999) / x.w; });   // baraja con pesos: sale antes lo que pesa más
+    L.sort(function (x, y) { return x.key - y.key; });
+    var out = [], ult = null, cu = {};
+    L.forEach(function (x) { cu[x.c[0]] = (cu[x.c[0]] || 0) + 1; });
+    while (L.length) {   // la primera de la baraja que no sea del mismo invitado que la anterior (si a uno le quedan más de la mitad, va él)
+      var urge = null; for (var k in cu) if (k !== ult && cu[k] * 2 - 1 >= L.length) urge = k;
+      for (i = 0; i < L.length && (urge ? L[i].c[0] !== urge : L[i].c[0] === ult); i++);
+      if (i >= L.length) i = 0;
+      out.push(L[i].c); ult = L[i].c[0]; cu[ult]--; L.splice(i, 1);
     }
     return out;
   }
-  function rocaSiestaEscena(dia, i, T) {
-    var L = rocaSiestaOrden(dia, T), n = L.length, c = L[((Math.floor(+i) || 0) % n + n) % n], P = T.partes;
-    var rec = T.recorridos[c[1]], mr = (T.ms && T.ms[rec]) || P.recorrido_ms, ms = P.salida_ms + mr + P.vuelta_ms;
-    return { salida: T.salidas[c[0]], recorrido: rec, vuelta: T.vueltas[c[2]], espejo: !!c[3], ms: ms, partes: [P.salida_ms / ms, (P.salida_ms + mr) / ms] };
+  function rocaSiestaEscena(dia, i, T, IV) {
+    var L = rocaSiestaOrden(dia, T, IV), n = L.length, c = L[((Math.floor(+i) || 0) % n + n) % n], I = T.invitados[c[0]], E = I.escenas[c[1]];
+    return { invitado: c[0], escena: c[1], camino: I.camino, objeto: E.objeto || null, n: E.objeto ? E.n || 1 : 0, variante: c[2], espejo: !!c[3], ms: E.ms };
   }
-  function rocaSiestaPose(esc, u, g) {
+  function rocaSiestaDura(esc, g, T) {   // cuánto dura de verdad la escena en esta pantalla (ms)
+    var Gc = esc.__g; if (!Gc || Gc.g !== g) { Gc = { g: g, S: rocaSiestaGuion(esc, g, T), ms: 0 }; Gc.S.forEach(function (s) { Gc.ms += s.ms; }); try { Object.defineProperty(esc, "__g", { value: Gc, writable: true, configurable: true }); } catch (x) {} }
+    return Gc.ms;
+  }
+  /* Alma nunca sale de la pantalla (Juan, 4-dic-2026): toda pose de la siesta pasa por aquí y la roca entera (con su
+     tamaño, su estirón y su aplastón) queda dentro del área segura. Los demás objetos sí pueden salir y volver. */
+  function rocaSiestaPose(esc, u, g, T) { return rocaSiestaDentro(rocaSiestaPoseLibre(esc, u, g, T), g); }
+  function rocaSiestaDentro(p, g) {
+    var m = g.R * g.c + 6, A = g.A || { l: g.l - m, t: g.t - m, r: g.r + m, b: g.b + m };
+    var rad = g.R * p.s * Math.max(1, p.sx, p.sy), l = A.l + rad + 2, d = A.r - rad - 2, t = A.t + rad + 2, b = A.b - rad - 2;
+    p.x = l > d ? (A.l + A.r) / 2 : Math.max(l, Math.min(d, p.x)); p.y = t > b ? (A.t + A.b) / 2 : Math.max(t, Math.min(b, p.y));
+    return p;
+  }
+  function rocaSiestaPoseLibre(esc, u, g, T) {
     u = Math.max(0, Math.min(1, +u || 0));
-    var W = g.r - g.l, Hh = g.b - g.t, sg = esc.espejo ? -1 : 1, H = { x: g.hx, y: g.hy };
-    var P = function (px, py) { return { x: esc.espejo ? g.r - px * W : g.l + px * W, y: g.t + py * Hh }; };
-    var pose = function (x, y, o) { o = o || {}; return { x: x, y: y, rot: o.rot || 0, s: o.s == null ? g.c : o.s, sx: o.sx || 1, sy: o.sy || 1, luz: o.luz || 0, p: o.p || null, z: o.z || 0 }; };
-    var f = rocaSiestaRec(esc.recorrido, P, g, sg, pose), A = f(0), B = f(1), q1 = esc.partes[0], q2 = esc.partes[1];
-    if (u >= 1) return pose(H.x, H.y, { s: 1 });
-    if (u < q1) return rocaSiestaSalida(esc.salida, u / q1, H, A, g, sg, pose);
-    if (u < q2) return f((u - q1) / (q2 - q1));
-    return rocaSiestaVuelta(esc.vuelta, (u - q2) / (1 - q2), B, H, g, sg, pose);
+    var tot = rocaSiestaDura(esc, g, T), S = esc.__g.S, n = esc.n || 0, i;
+    if (u >= 1 || !S.length) { var o = []; for (i = 0; i < n; i++) o.push(null); return { x: g.hx, y: g.hy, rot: 0, s: 1, sx: 1, sy: 1, luz: 0, p: null, z: 0, tiembla: 0, o: o }; }
+    var m = u * tot; for (i = 0; i < S.length - 1 && m > S[i].ms; i++) m -= S[i].ms;
+    return S[i].f(Math.max(0, Math.min(1, S[i].ms ? m / S[i].ms : 1)));
   }
-  function rocaSiestaSalida(k, v, H, A, g, sg, pose) {
-    var c = g.c, PI = Math.PI, sin = Math.sin, L = function (a, b, t) { return a + (b - a) * t; };
-    var sm = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    var arco = function (t, alto) { var e = sm(t); return { x: L(H.x, A.x, e), y: L(H.y, A.y, e) - alto * sin(PI * t) }; };
-    if (k === "rueda") {   // se achica y sale rodando: las vueltas justas para quedar derecha
-      var e = sm(v), vueltas = Math.max(1, Math.round(Math.abs(A.x - H.x) / (2 * PI * g.R * c))) * (A.x >= H.x ? 1 : -1);
-      return pose(L(H.x, A.x, e), L(H.y, A.y, e), { s: L(1, c, sm(v / .4)), rot: 360 * vueltas * e });
-    }
-    if (k === "despega") {   // se agacha y sale disparada en un arco alto
-      if (v < .3) { var w = sin(PI * v / .3); return pose(H.x, H.y + g.R * .08 * w, { s: L(1, c, sm(v / .3)), sx: 1 + .16 * w, sy: 1 - .2 * w }); }
-      var t = (v - .3) / .7, p = arco(t, (g.b - g.t) * .45);
-      return pose(p.x, p.y, { sx: 1 - .14 * (1 - t), sy: 1 + .22 * (1 - t), rot: sg * 8 * sin(PI * t) });
-    }
-    if (k === "asoma") {   // se hace chiquita girando y aparece con un ¡pop! donde empieza el recorrido
-      if (v < .45) { var t1 = v / .45; return pose(H.x, H.y, { s: L(1, .04, t1 * t1), rot: sg * 200 * t1 * t1 }); }
-      var t2 = (v - .45) / .55, b = 1 + 2.70158 * Math.pow(t2 - 1, 3) + 1.70158 * Math.pow(t2 - 1, 2);
-      return pose(A.x, A.y, { s: Math.max(.04, c * b), sx: 1 + .12 * sin(PI * t2), sy: 1 - .1 * sin(PI * t2) });
-    }
-    if (k === "estira") {   // se estira dos veces, como bostezando, y se va deslizando
-      if (v < .5) { var a = Math.max(0, sin(2 * PI * v / .5)); return pose(H.x, H.y - g.R * .06 * a, { s: 1, sx: 1 - .1 * a, sy: 1 + .16 * a, luz: .25 * a }); }
-      var t3 = (v - .5) / .5, e3 = sm(t3); return pose(L(H.x, A.x, e3), L(H.y, A.y, e3), { s: L(1, c, sm(t3 / .5)), rot: sg * -6 * sin(PI * t3) });
-    }
-    if (v < .35) { var t4 = v / .35, w4 = sin(PI * t4); return pose(H.x, H.y, { s: L(1, c, sm(t4)), sx: 1 + .14 * w4, sy: 1 - .18 * w4 }); }   // «encoge»
-    var t5 = (v - .35) / .65, p5 = arco(t5, (g.b - g.t) * .22);
-    return pose(p5.x, p5.y, { rot: sg * 12 * sin(PI * t5), sx: 1 - .06 * sin(PI * t5), sy: 1 + .08 * sin(PI * t5) });
-  }
-  function rocaSiestaRec(k, P, g, sg, pose) {
-    var PI = Math.PI, sin = Math.sin, cos = Math.cos, rr = g.R * g.c, W = g.r - g.l, Hh = g.b - g.t;
+  /* La escena en tramos: cada tramo dura ms (al final se estiran o se aprietan todos para que la escena dure esc.ms) y su
+     f(v) da la pose. est: dónde está cada objeto al empezar el tramo («casa»: en su lugar; «lleva»: encima de la roca;
+     «fijo»: donde lo dejó). */
+  function rocaSiestaGuion(esc, g, T) {
+    var PI = Math.PI, sin = Math.sin, cos = Math.cos, C = T.caminos || {}, OB = T.objeto || {}, lp = OB.llevar_px || 6, LZ = OB.luz || .35;
+    var sg = esc.espejo ? -1 : 1, rr = g.R * g.c, H = { x: g.hx, y: g.hy }, n = esc.n || 0, cam = esc.camino || "libre", W = g.r - g.l, Hh = g.b - g.t;
+    var Ob = []; for (var q0 = 0; q0 < n; q0++) Ob.push((g.o && g.o[q0]) || { x: g.l + W * (q0 + 1) / (n + 1), y: g.t + Hh * .3, w: 40, h: 40 });   // sin objeto real: uno de mentira (no se dibuja)
     var L = function (a, b, t) { return a + (b - a) * t; }, sm = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    var linea = function (pts, v) {   // a velocidad pareja por una línea de puntos
-      var d = [0], i; for (i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-      var m = Math.max(0, Math.min(1, v)) * d[d.length - 1]; for (i = 1; i < pts.length - 1 && d[i] < m; i++);
-      var t = d[i] > d[i - 1] ? Math.min(1, (m - d[i - 1]) / (d[i] - d[i - 1])) : 1;
-      return { x: L(pts[i - 1].x, pts[i].x, t), y: L(pts[i - 1].y, pts[i].y, t), i: i, t: t, dx: pts[i].x - pts[i - 1].x, dy: pts[i].y - pts[i - 1].y };
-    };
-    var cuadros = function (K, v) {   // [t, punto, giro, salto px, sx, sy]: de cuadro a cuadro, suave
-      for (var i = 1; i < K.length - 1 && K[i][0] < v; i++);
-      var a = K[i - 1], b = K[i], t = b[0] > a[0] ? sm((v - a[0]) / (b[0] - a[0])) : 1;
-      return pose(L(a[1].x, b[1].x, t), L(a[1].y, b[1].y, t) - (b[3] || 0) * sin(PI * t), { rot: L(a[2], b[2], t), sx: L(a[4] || 1, b[4] || 1, t), sy: L(a[5] || 1, b[5] || 1, t) });
-    };
-    if (k === "zigzag") {
-      var pz = [P(.1, 0), P(.9, .25), P(.1, .5), P(.9, .75), P(.1, 1)];
-      return function (v) { var q = linea(pz, v), w = sin(PI * q.t); return pose(q.x, q.y, { rot: (q.dx > 0 ? 1 : -1) * 14 * w, sx: 1 + .05 * w, sy: 1 - .04 * w }); };
-    }
-    if (k === "orbita") return function (v) { var a = -PI / 2 + 2 * PI * sm(v), p = P(.5 + .5 * cos(a), .5 + .5 * sin(a)); return pose(p.x, p.y, { rot: sg * 360 * sm(v) }); };
-    if (k === "gigante") return function (v) {   // tres pasos pesados: cada uno aterriza aplastándose y tiembla un poco
-      var n = 3, j = Math.min(n - 1, Math.floor(v * n)), t = v * n - j, sube = Math.min(1, t / .78), ate = t < .78 ? 0 : (t - .78) / .22, w = ate ? sin(PI * ate) : 0;
-      var p = P(L(.06 + .88 * j / n, .06 + .88 * (j + 1) / n, sm(sube)), .86 - .2 * sin(PI * sube));
-      return pose(p.x + (ate ? sin(ate * 6 * PI) * 2 * (1 - ate) : 0), p.y, { sx: 1 + .2 * w, sy: 1 - .24 * w, rot: sg * 5 * sin(PI * sube) });
-    };
-    if (k === "espiral") return function (v) { var e = sm(v), a = -PI / 2 + 4 * PI * e, r = L(.5, .08, e), p = P(.5 + r * cos(a), .5 + r * sin(a)); return pose(p.x, p.y, { rot: sg * 720 * e, luz: .3 * sin(PI * v) }); };
-    if (k === "escondidas") {   // se esconde detrás del borde, se asoma dos veces y sale de un salto
-      var A = P(.7, .45), O = P(1 + 2.2 * rr / W, .45), M = P(1 + .9 * rr / W, .45), B = P(.6, .45);
-      var K = [[0, A, 0], [.2, O, 0], [.34, O, 0], [.44, M, -14 * sg], [.52, O, 0], [.6, O, 0], [.68, M, -20 * sg], [.74, M, -20 * sg], [.88, B, 0, rr * .8, 1.08, .9], [.94, B, 0, 0, .92, 1.1], [1, B, 0]];
-      return function (v) { return cuadros(K, v); };
-    }
-    if (k === "persigue") {   // persigue una chispa en lazos hasta alcanzarla (y se ilumina)
-      var Lj = function (t) { return P(.5 + .46 * sin(3 * PI * t + .3), .5 + .46 * sin(4 * PI * t)); };
-      return function (v) {
-        var r = Lj(v * .92), r2 = Lj(v * .92 + .01), p = Lj(Math.min(1, v * .92 + .08)), fin = v > .9 ? 1 - (v - .9) / .1 : 1;
-        return pose(r.x, r.y, { rot: Math.max(-15, Math.min(15, (r2.x - r.x) * .8)) * fin, luz: v > .9 ? .45 * sin(PI * (v - .9) / .1) : 0, p: { x: p.x, y: p.y, a: v > .9 ? Math.max(0, 1 - (v - .9) / .08) : Math.min(1, v / .05) } });
-      };
-    }
-    if (k === "baile") { var C = P(.5, .55); return function (v) {
-      var env = sin(PI * v), bote = Math.abs(sin(2 * PI * 4 * v)), w = Math.pow(1 - bote, 4) * env;
-      return pose(C.x + sg * W * .12 * sin(2 * PI * 2 * v) * env, C.y - rr * .5 * bote * env, { rot: sg * 18 * sin(2 * PI * 2 * v + PI / 2) * env, sx: 1 + .12 * w, sy: 1 - .14 * w });
-    }; }
-    if (k === "trineo") return function (v) {   // tres rebotes de panza y un arco alto por arriba
-      if (v < .3) { var t = v / .3, p = P(L(0, .2, t), .4); return pose(p.x, p.y - rr * .9 * Math.abs(sin(3 * PI * t)) * (1 - .6 * t), { rot: sg * 6 * sin(3 * PI * t) }); }
-      var e = sm((v - .3) / .7), q = P(L(.2, 1, e), L(.4, .35, e) - .38 * sin(PI * e)); return pose(q.x, q.y, { rot: sg * -10 * sin(2 * PI * e), luz: .3 * sin(PI * e) });
-    };
-    if (k === "tropiezo") return function (v) {   // camina, tropieza, rueda y se sacude
-      if (v < .45) { var u = v / .45, p = P(L(.05, .45, u), .82); return pose(p.x, p.y - rr * .15 * Math.abs(sin(4 * PI * u)), { rot: sg * 6 * sin(4 * PI * u) }); }
-      if (v < .8) { var u2 = (v - .45) / .35, e = 1 - (1 - u2) * (1 - u2), p2 = P(L(.45, .85, e), .82); return pose(p2.x, p2.y, { rot: sg * 360 * e, sx: 1 + .08 * sin(PI * u2), sy: 1 - .08 * sin(PI * u2) }); }
-      var u3 = (v - .8) / .2, p3 = P(.85, .82); return pose(p3.x + sin(8 * PI * u3) * rr * .12 * (1 - u3), p3.y, { rot: sg * (360 + 8 * sin(8 * PI * u3) * (1 - u3)) });
-    };
-    if (k === "mareo") return function (v) {   // gira cada vez más rápido y se va tambaleando
-      var C = P(.5, .42), D = P(.62, .58);
-      if (v < .45) { var u = v / .45; return pose(C.x, C.y, { rot: sg * 720 * u * u, luz: .2 * u }); }
-      var u2 = (v - .45) / .55, e = sm(u2), amp = 1 - u2;
-      return pose(L(C.x, D.x, e) + sin(5 * PI * u2) * rr * .6 * amp, L(C.y, D.y, e), { rot: sg * (720 + 22 * sin(5 * PI * u2) * amp), luz: .2 * amp });
-    };
-    if (k === "pelota") {   // cae y bota cada vez más bajito, como una pelota
-      var hs = [1, .55, .3, .14], du = [1], tot = 1, i; for (i = 1; i < hs.length; i++) { du.push(2 * Math.sqrt(hs[i])); tot += du[i]; } du.push(.5); tot += .5;
-      return function (v) {
-        var m = v * tot, j = 0, alto = 0; while (j < du.length - 1 && m > du[j]) { m -= du[j]; j++; }
-        var tau = Math.min(1, m / du[j]);
-        if (j === 0) alto = 1 - tau * tau; else if (j < hs.length) { var z = 2 * tau - 1; alto = hs[j] * (1 - z * z); }
-        var p = P(L(.12, .88, v), 1 - alto), w = j < hs.length ? Math.max(0, 1 - alto * Hh / (rr * .5)) : 0;
-        return pose(p.x, p.y, { sx: 1 + .18 * w, sy: 1 - .24 * w, rot: sg * 720 * v });
-      };
-    }
-    if (k === "dormida") return function (v) {   // se queda dormida flotando hacia arriba («z z z»), despierta de golpe y cae
-      var A = P(.5, .5), T = P(.5, .1), B = P(.5, .6);
-      if (v < .72) { var u = v / .72, e = sm(u); return pose(L(A.x, T.x, e) + sin(3 * PI * u) * rr * .5, L(A.y, T.y, e), { rot: sg * 10 * sin(3 * PI * u), z: Math.min(1, u / .15, (1 - u) / .1) }); }
-      if (v < .8) { var w = sin(PI * (v - .72) / .08); return pose(T.x, T.y - rr * .3 * w, { sx: 1 - .15 * w, sy: 1 + .25 * w, luz: .5 * w }); }
-      var u3 = (v - .8) / .2, f = Math.min(1, u3 / .8), sq = u3 > .8 ? sin(PI * (u3 - .8) / .2) : 0;
-      return pose(T.x, L(T.y, B.y, f * f), { sx: 1 + .2 * sq, sy: 1 - .24 * sq });
-    };
-    if (k === "escalera") return function (v) {   // sube una escalera invisible, escalón por escalón
-      var n = 5, j = Math.min(n - 1, Math.floor(v * n)), t = v * n - j, e = sm(t), w = t > .85 ? sin(PI * (t - .85) / .15) : 0;
-      var p = P(L(.05 + .9 * j / n, .05 + .9 * (j + 1) / n, e), L(1 - j / n, 1 - (j + 1) / n, e));
-      return pose(p.x, p.y - sin(PI * t) * rr * .6, { sx: 1 + .12 * w, sy: 1 - .15 * w, rot: sg * 8 * sin(PI * t) });
-    };
-    var pu = [[.12, .15], [1, .42], [.32, 1], [0, .62], [.72, 0], [.86, .72]], pr = pu.map(function (a) { return P(a[0], a[1]); });   // «rebote»
-    return function (v) {
-      var q = linea(pr, v), seg = Math.hypot(q.dx, q.dy) || 1, sx = 1, sy = 1;
-      [[q.i, (1 - q.t) * seg], [q.i - 1, q.t * seg]].forEach(function (a) {   // se aplasta contra cada pared que toca
-        var j = a[0]; if (j <= 0 || j >= pu.length - 1) return;
-        var w = Math.max(0, 1 - a[1] / (rr * .9)); if (!w) return;
-        if (pu[j][0] === 0 || pu[j][0] === 1) { sx -= .26 * w; sy += .14 * w; } else { sy -= .26 * w; sx += .14 * w; }
+    var cl = function (p) { return { x: Math.max(g.l, Math.min(g.r, p.x)), y: Math.max(g.t, Math.min(g.b, p.y)) }; };
+    var hol = function (p, k) { var d = rr * k; return { x: Math.max(g.l + d, Math.min(g.r - d, p.x)), y: Math.max(g.t + d, Math.min(g.b - d, p.y)) }; };   // con aire para que, estirada o aplastada, siga entera en la pantalla
+    var P = function (px, py) { return { x: esc.espejo ? g.r - px * W : g.l + px * W, y: g.t + py * Hh }; };   // un punto de la pantalla (con espejo)
+    var junto = function (i) { var o = Ob[i], ld = o.x > g.hx ? -1 : 1; return cl({ x: o.x + ld * (o.w / 2 + rr + 4), y: o.y }); };   // al lado del objeto, del lado del centro
+    var arriba = function (i) { var o = Ob[i]; return cl({ x: o.x, y: o.y - o.h / 2 - rr }); };
+    var abajo = function (i) { var o = Ob[i], y = o.y + o.h / 2 + rr + 2; return y <= g.b ? { x: Math.max(g.l, Math.min(g.r, o.x)), y: y } : junto(i); };   // debajo si cabe; si no, al lado
+    var pisoObj = function (i) { return g.b + rr - Ob[i].h / 2; };   // un objeto «en el piso»: a la altura del pie de la roca
+    var est = Ob.map(function () { return { m: "casa", luz: 0 }; }), S = [], cur = { x: H.x, y: H.y }, pri = true, sAct = 1;
+    /* via: un objeto va de fr a to sin pasar por la roca (en q): sube un poquito, se desliza y baja; si al deslizarse
+       tocaría la roca, se desliza por encima de ella. */
+    var via = function (fr, to, e, q, i, hop, otros) {
+      if (Math.hypot(to.x - fr.x, to.y - fr.y) < 1) return { x: to.x, y: to.y };
+      var h2 = Ob[i].h / 2, w2 = Ob[i].w / 2, rx = rr * 1.12 + 3, hp = hop == null ? 12 : hop, Y = null;
+      var obs = [{ x: q.x, y: q.y, w: 2 * rx, h: 2 * rx }].concat(otros || []), alto = Math.min(fr.y, to.y);
+      obs.forEach(function (o) { alto = Math.min(alto, o.y - o.h / 2 - h2); });
+      var toca = function (x0, y0, x1, y1) { return obs.some(function (o) { return Math.max(x0, x1) + w2 > o.x - o.w / 2 + 1 && Math.min(x0, x1) - w2 < o.x + o.w / 2 - 1 && Math.max(y0, y1) + h2 > o.y - o.h / 2 + 1 && Math.min(y0, y1) - h2 < o.y + o.h / 2 - 1; }); };
+      [Math.min(fr.y, to.y) - hp, Math.max(fr.y, to.y) + hp, q.y - rx - h2 - lp, q.y + rx + h2 + lp, alto - hp].some(function (y) {   // por arriba, por abajo, por encima o por debajo de la roca, o por encima de todo
+        if (!toca(fr.x, fr.y, fr.x, y) && !toca(fr.x, y, to.x, y) && !toca(to.x, y, to.x, to.y)) { Y = y; return true; }
       });
-      return pose(q.x, q.y, { sx: sx, sy: sy, rot: sg * 360 * v });
+      if (Y == null) Y = Math.min(fr.y, to.y) - hp;
+      var a = Math.abs(fr.y - Y), b = Math.abs(to.x - fr.x), c = Math.abs(to.y - Y), m = sm(e) * (a + b + c);
+      if (m <= a) return { x: fr.x, y: L(fr.y, Y, a ? m / a : 1) };
+      if (m <= a + b) return { x: L(fr.x, to.x, b ? (m - a) / b : 1), y: Y };
+      return { x: to.x, y: L(Y, to.y, c ? (m - a - b) / c : 1) };
     };
+    var copia = function () { return est.map(function (e) { return { m: e.m, x: e.x, y: e.y, dx: e.dx || 0, dy: e.dy || 0, luz: e.luz || 0 }; }); };
+    var llevaPt = function (e, i, p) { return { x: p.x + (e.dx || 0), y: p.y - g.R * p.s * p.sy - Ob[i].h / 2 - lp + (e.dy || 0) }; };
+    var objDe = function (e, i, p) {
+      if (e.m === "casa") return e.luz > .005 ? { x: Ob[i].x, y: Ob[i].y, ag: 0, luz: e.luz } : null;
+      var q = e.m === "lleva" ? llevaPt(e, i, p) : { x: e.x, y: e.y }; return { x: q.x, y: q.y, ag: 1, luz: e.luz || 0 };
+    };
+    var pose = function (x, y, o) { o = o || {}; return { x: x, y: y, rot: o.rot || 0, s: o.s == null ? g.c : o.s, sx: o.sx || 1, sy: o.sy || 1, luz: o.luz || 0, p: o.p || null, z: o.z || 0, tiembla: o.tiembla || 0, o: [] }; };
+    var tramo = function (ms, fr, fo) { var E0 = copia(); S.push({ ms: Math.max(60, ms), f: function (v) { var p = fr(v); p.o = E0.map(function (e, i) { return objDe(e, i, p); }); if (fo) fo(v, p); return p; } }); };
+    /* ir: la roca va de donde está a B con la forma de moverse de su invitado (sale: se achica al salir de casa; llega:
+       recupera su tamaño al llegar). */
+    var ir = function (B, op) {
+      op = op || {}; var A = cur, k = rocaSiestaCamino(op.camino || cam, A, B, g, T, sg, op.por), sale = pri, llega = !!op.llega; pri = false; sAct = g.c; cur = { x: B.x, y: B.y };
+      tramo(k.ms * (op.lento || 1), function (v) {
+        var p = k.f(v), e0 = sm((v - .85) / .15); p.x = L(p.x, B.x, e0); p.y = L(p.y, B.y, e0);   // llega justo a B
+        var lejos = sm(Math.hypot(p.x - H.x, p.y - H.y) / (g.R * 1.2));   // grande solo cerca de casa (nunca se sale de la pantalla)
+        if (sale) p.s = L(1, g.c, Math.max(sm(v / .35), lejos)); if (llega) p.s = L(g.c, 1, Math.min(sm((v - .65) / .35), 1 - lejos));
+        if (llega && v > .65) { var e = sm((v - .65) / .35); p.rot *= 1 - e; p.sx = L(p.sx, 1, e); p.sy = L(p.sy, 1, e); }
+        return p;
+      });
+    };
+    var quieta = function (ms, fx, fo) { var A = cur, s0 = sAct; tramo(ms, function (v) { var o = fx ? fx(v) || {} : {}; if (o.s == null) o.s = s0; return pose(A.x + (o.dx || 0), A.y + (o.dy || 0), o); }, fo); };
+    var donde = function (e0, i) { return e0.m === "lleva" ? llevaPt(e0, i, pose(cur.x, cur.y)) : e0.m === "fijo" ? { x: e0.x, y: e0.y } : { x: Ob[i].x, y: Ob[i].y }; };
+    var encoge = function (ms) { var A = cur; pri = false; sAct = g.c; tramo(ms, function (v) { return pose(A.x, A.y, { s: L(1, g.c, sm(v)), sy: 1 + .06 * sin(PI * v) }); }); };   // se hace chica en su lugar
+    var agarra = function (i, op) {   // el objeto va de donde está a encima de la roca
+      op = op || {}; var from = donde(copia()[i], i), q = cur;
+      quieta(420, function (v) { var w = sin(PI * v); return { sx: 1 + .06 * w, sy: 1 - .07 * w }; }, function (v, p) { var to = llevaPt({ dx: op.dx || 0, dy: op.dy || 0 }, i, p), b = via(from, to, v, q, i, 10); p.o[i] = { x: b.x, y: b.y, ag: 1, luz: 0 }; });
+      est[i] = { m: "lleva", dx: op.dx || 0, dy: op.dy || 0, luz: 0 };
+    };
+    var deja = function (i, Q, ms) {   // de encima de la roca (o de donde esté) a Q, y se queda ahí agarrado
+      var e0 = copia()[i], fr = donde(e0, i), q = cur, E1 = copia(), ot = [];
+      E1.forEach(function (x, j) { if (j !== i && x.m === "fijo") ot.push({ x: x.x, y: x.y, w: Ob[j].w, h: Ob[j].h }); });
+      quieta(ms || 420, null, function (v, p) { var b = via(fr, Q, v, q, i, 6, ot); p.o[i] = { x: b.x, y: b.y, ag: 1, luz: e0.luz || 0 }; });
+      est[i] = { m: "fijo", x: Q.x, y: Q.y, luz: e0.luz || 0 };
+    };
+    var aCasa = function (L2, ms, hop) {   // los objetos de la lista vuelven a su lugar, uno tras otro (el de más arriba primero), levitando
+      var E0 = copia(), q = cur, n2 = L2.length, fr = L2.map(function (i) { return donde(E0[i], i); });
+      var du = L2.map(function (i, k) { return 320 + 1.6 * (Math.abs(fr[k].x - Ob[i].x) + Math.abs(fr[k].y - Ob[i].y) + 28); }), tt = 0, ac = [0];   // a su ritmo: más lejos, más tiempo
+      du.forEach(function (x) { tt += x; ac.push(tt); });
+      quieta(Math.max(ms || 0, tt), null, function (v, p) { L2.forEach(function (i, k) { var e = Math.max(0, Math.min(1, (v * tt - ac[k]) / du[k])), b = via(fr[k], Ob[i], e, q, i, hop || 14, L2.map(function (j, m) { return m === k ? null : m < k ? Ob[j] : { x: fr[m].x, y: fr[m].y, w: Ob[j].w, h: Ob[j].h }; }).filter(Boolean)); p.o[i] = { x: b.x, y: b.y, ag: 1, luz: (E0[i].luz || 0) * (1 - e) }; }); });
+      L2.forEach(function (i) { est[i] = { m: "casa", luz: 0 }; });
+    };
+    /* en L: al piso, primero de lado y luego abajo (nunca pasa por encima de lo que dejó en el piso); del piso, primero
+       arriba hasta despejar lo que hay en el piso y luego de lado. */
+    var alPiso = function (Q) { return ir(Q, { por: [{ x: Q.x, y: cur.y }] }); };
+    var delPiso = function (Q) { var yc = Math.min(Q.y, g.b - 50 - 4); return ir(Q, { por: [{ x: cur.x, y: yc }, { x: Q.x, y: yc }] }); };
+    var libre = function () {   // un lugar para esperar lejos de las casas de los objetos (mientras vuelven)
+      var M = [P(.5, .1), P(.5, .9), P(.12, .5), P(.88, .5), P(.5, .5)], mejor = M[0], md = -1;
+      M.forEach(function (q) { var d = 1e9; Ob.forEach(function (o) { d = Math.min(d, Math.hypot(o.x - q.x, o.y - q.y) - Math.max(o.w, o.h) / 2); }); if (d > md) { md = d; mejor = q; } });
+      return cl(mejor);
+    };
+    var juntoA = function (Q, i) { var ld = Q.x > cur.x ? -1 : 1; return cl({ x: Q.x + ld * (Ob[i].w / 2 + rr + 5), y: Q.y }); };   // al lado de un punto, del lado de la roca
+    var luz = function (i, x) { est[i].luz = x; };
+    var esq = function (k) { return { bl: P(0, 1), br: P(1, 1), tl: P(0, 0), tr: P(1, 0) }[k]; };
+    var rincon = function (i) {   // dejar algo en el rincón de abajo: el objeto pegado a la orilla y la roca a su lado, del lado de adentro
+      var w = Ob[i].w, x = esc.espejo ? g.r + rr - w / 2 - 2 : g.l - rr + w / 2 + 2;
+      return { o: { x: x, y: pisoObj(i) }, roca: { x: x + sg * (w / 2 + rr + 6), y: g.b } };
+    };
+    var e = esc.escena;
+    /* ── brinco: solo a brincos ── */
+    if (e === "trampolin") {
+      var A1 = arriba(0); ir(A1);
+      est[0] = { m: "fijo", x: Ob[0].x, y: Ob[0].y, luz: 0 };
+      quieta(1700, function (v) { var k = Math.min(2, Math.floor(v * 3)), t = v * 3 - k, alto = (k === 0 ? 0 : k === 1 ? 1 : .55) * rr * 2.2, w = k === 0 ? sin(PI * t) : t < .15 ? sin(PI * t / .15) : 0;
+        return { dy: k === 0 ? 0 : -alto * sin(PI * t), sx: 1 + .22 * w, sy: 1 - .26 * w, rot: k === 1 ? sg * 360 * sm(t) : 0 }; },
+        function (v, p) { var k = Math.min(2, Math.floor(v * 3)), t = v * 3 - k, w = k === 0 ? sin(PI * t) : t < .15 ? sin(PI * t / .15) : 0; p.o[0] = { x: Ob[0].x, y: Ob[0].y + 8 * w, ag: 1, luz: LZ * w }; });
+      aCasa([0], 300); ir(H, { llega: true });
+    } else if (e === "pelota") {
+      encoge(500); var o0 = Ob[0], fu = o0.x >= g.hx ? 1 : -1, fx = Math.max(g.l - rr + o0.w / 2 + 64, Math.min(g.r + rr - o0.w / 2 - 64, o0.x + fu * W * .2)), fy = pisoObj(0);
+      quieta(1000, function (v) { return { rot: fu * 10 * sin(PI * v) }; }, function (v, p) { var e2 = v * v; p.o[0] = { x: L(o0.x, fx, 1 - (1 - v) * (1 - v)), y: L(o0.y, fy, e2), ag: 1, luz: 0 }; });
+      est[0] = { m: "fijo", x: fx, y: fy, luz: 0 };
+      ir(cl({ x: fx - fu * (rr + o0.w / 2 + 3), y: g.b }));
+      var B1 = cl({ x: fx - fu * (rr + o0.w / 2 + 3) + fu * 60, y: g.b });
+      tramo(900, function (v) { var a = { x: L(fx - fu * (rr + o0.w / 2 + 3), B1.x, sm(v)), y: g.b }; return pose(a.x, a.y - rr * .5 * Math.abs(sin(2 * PI * v)), { rot: fu * 8 * sin(2 * PI * v) }); },
+        function (v, p) { p.o[0] = { x: L(fx, fx + fu * 60, sm(v)), y: fy, ag: 1, luz: 0 }; });
+      cur = B1; est[0] = { m: "fijo", x: fx + fu * 60, y: fy, luz: 0 };
+      quieta(260); aCasa([0], 900); ir(H, { llega: true });
+    } else if (e === "curiosa") {
+      var J1 = junto(0), ld = Ob[0].x > J1.x ? 1 : -1; ir(J1);
+      quieta(2200, function (v) { var env = sin(PI * v); return { rot: ld * 22 * env, dx: ld * 2 * env, s: g.c * (v > .55 && v < .8 ? .7 : 1) }; },
+        function (v, p) { var env = v > .3 && v < .62 ? sin(PI * (v - .3) / .32) : 0; if (env > .01) p.o[0] = { x: Ob[0].x + 3 * sin(v * 90) * env, y: Ob[0].y, ag: 1, luz: 0 }; });
+      ir(H, { llega: true });
+    } else if (e === "aplasta") {
+      ir(arriba(0)); est[0] = { m: "fijo", x: Ob[0].x, y: Ob[0].y, luz: 0 };
+      quieta(2200, function (v) { var w = v < .15 ? sin(PI * v / .15) : 0; return { sx: 1 + .2 * w, sy: 1 - .24 * w, rot: v > .3 ? 7 * sin(4 * PI * v) * sin(PI * (v - .3) / .7) : 0, luz: .4 * sin(PI * v) }; },
+        function (v, p) { var e2 = v < .12 ? sm(v / .12) : v > .88 ? 1 - sm((v - .88) / .12) : 1; p.o[0] = { x: Ob[0].x, y: Ob[0].y + 9 * e2, ag: 1, luz: 0 }; });
+      aCasa([0], 260); ir(H, { llega: true });
+    /* ── chatarra: por los bordes, en líneas ── */
+    } else if (e === "caja") {
+      var J2 = junto(0); ir(J2); agarra(0);
+      var R1 = rincon(0); alPiso(R1.roca); deja(0, R1.o);
+      quieta(900, function (v) { return { rot: sg * 16 * sin(PI * v), dx: sg * 6 * sin(PI * v) }; });
+      agarra(0); delPiso(J2); aCasa([0]); ir(H, { llega: true });
+    } else if (e === "apila") {
+      ir(junto(0)); agarra(0); var R2 = rincon(0); alPiso(R2.roca); deja(0, R2.o);
+      delPiso(junto(1)); agarra(1); alPiso(R2.roca);
+      deja(1, { x: R2.o.x, y: R2.o.y - Ob[0].h / 2 - Ob[1].h / 2 - 3 });
+      quieta(1000, function (v) { return { sy: 1 + .06 * sin(2 * PI * v), luz: .3 * sin(PI * v) }; });
+      aCasa([1, 0], 900); ir(H, { llega: true });
+    } else if (e === "barre") {
+      ir(esq("bl")); ir(esq("br"), { lento: 1.6 }); ir(H, { llega: true });
+    } else if (e === "mira_el_cielo") {
+      ir(esq("br")); quieta(1800, function (v) { var w = sin(PI * v); return { rot: -sg * 16 * w, luz: .45 * w, sy: 1 + .05 * w }; }); ir(esq("bl")); ir(H, { llega: true });
+    /* ── esquive: libre, en curvas ── */
+    } else if (e === "escanea") {
+      for (var k3 = 0; k3 < n; k3++) { (function (i) {
+        ir(cl({ x: Ob[i].x, y: Ob[i].y + (Ob[i].y < g.hy ? 1 : -1) * (Ob[i].h / 2 + rr + 8) }));
+        quieta(700, function (v) { return { rot: 12 * sin(2 * PI * v), luz: .3 * sin(PI * v) }; }, function (v, p) { p.o[i] = { x: Ob[i].x, y: Ob[i].y, ag: 0, luz: LZ * sin(PI * v) }; });
+      })(k3); }
+      ir(H, { llega: true });
+    } else if (e === "persigue") {
+      var C3 = P(.5, .45), a3 = Math.atan2(Ob[0].y - C3.y, Ob[0].x - C3.x) + PI, o3 = Ob[0], ad = .17, q3;   // empieza del otro lado del óvalo
+      var Lj = function (t) { var a = a3 + sg * 2 * PI * t; return cl({ x: C3.x + W * .38 * cos(a), y: C3.y + Hh * .3 * sin(a) }); };
+      ir(Lj(0)); q3 = cur; var Z0 = Lj(ad);
+      quieta(700, function (v) { return { rot: sg * 12 * sin(PI * v) }; }, function (v, p) { var b = via({ x: o3.x, y: o3.y }, Z0, v, q3, 0, 16); p.o[0] = { x: b.x, y: b.y, ag: 1, luz: 0 }; });   // el satélite se escapa
+      tramo(3000, function (v) { var a = Lj(.72 * v); return pose(a.x, a.y, { rot: sg * 10 * sin(6 * PI * v) }); },
+        function (v, p) { var b = Lj(.72 * v + ad); p.o[0] = { x: b.x, y: b.y, ag: 1, luz: 0 }; });
+      cur = Lj(.72); var Z3 = Lj(.72 + ad); est[0] = { m: "fijo", x: Z3.x, y: Z3.y, luz: LZ };
+      ir(juntoA(Z3, 0), { camino: "recto" }); agarra(0); ir(junto(0)); aCasa([0]); ir(H, { llega: true });   // lo alcanza, lo lleva junto a su lugar y lo deja
+    } else if (e === "baila") {
+      var J4 = junto(0); ir(J4); agarra(0);
+      var o4 = Ob[0], K4 = rr + o4.h / 2 + lp, ro = rr * 1.15 + Math.hypot(o4.w, o4.h) / 2 + 6, mg = ro + Math.max(o4.w, o4.h) / 2 - rr - 6;
+      var Cc = cl(P(.5, .45)), r0 = Math.hypot(J4.x - Cc.x, J4.y - Cc.y), a0 = Math.atan2(J4.y - Cc.y, J4.x - Cc.x);
+      var den = function (q) { return { x: Math.max(g.l + mg, Math.min(g.r - mg, q.x)), y: Math.max(g.t + mg, Math.min(g.b - mg, q.y)) }; };
+      var pB = function (v) { var r = L(r0, Math.max(24, r0 * .3), sin(PI * v)), a = a0 + sg * 2 * PI * sm(v), q = den({ x: Cc.x + r * cos(a), y: Cc.y + r * sin(a) }), w = sm(v / .12) * (1 - sm((v - .88) / .12)); return { x: L(J4.x, q.x, w), y: L(J4.y, q.y, w) }; };
+      tramo(3000, function (v) { var a = pB(v); return pose(a.x, a.y, { rot: sg * 360 * sm(v), luz: .3 * sin(PI * v) }); },
+        function (v, p) { var rad = v < .12 ? L(K4, ro, sm(v / .12)) : v > .88 ? L(ro, K4, sm((v - .88) / .12)) : ro, ph = -PI / 2 + sg * 2 * PI * sm((v - .12) / .76);
+          p.o[0] = { x: p.x + rad * cos(ph), y: p.y + rad * sin(ph), ag: 1, luz: LZ * .5 * sin(PI * v) }; });
+      aCasa([0], 700); ir(H, { llega: true });
+    } else if (e === "frena") {
+      var o5 = Ob[0], dx5 = o5.x - H.x, dy5 = o5.y - H.y, d5 = Math.hypot(dx5, dy5) || 1, F = cl({ x: o5.x + dx5 / d5 * (rr * 2.5 + o5.w), y: o5.y + dy5 / d5 * (rr * 2.5 + o5.h) });
+      var M5 = cl({ x: o5.x - dy5 / d5 * sg * (rr + Math.max(o5.w, o5.h) / 2 + 12), y: o5.y + dx5 / d5 * sg * (rr + Math.max(o5.w, o5.h) / 2 + 12) });
+      F = hol(F, .22); ir(M5, { lento: .5 }); ir(F, { lento: .5 }); quieta(650, function (v) { var w = sin(PI * v); return { sx: 1 + .18 * w, sy: 1 - .16 * w, rot: (dx5 > 0 ? 1 : -1) * 14 * w }; }); ir(H, { llega: true });
+    /* ── gigante: por el piso, pesado; sube flotando ── */
+    } else if (e === "con_cuidado") {
+      ir(junto(0)); agarra(0);
+      quieta(1800, function (v) { return { rot: 6 * sin(2 * PI * v), dy: -10 * sin(PI * v) }; }, function (v, p) { var lv = llevaPt({}, 0, p); p.o[0] = { x: lv.x + 6 * sin(2 * PI * v), y: lv.y - 34 * sin(PI * v), ag: 1, luz: LZ * .6 * sin(PI * v) }; });
+      aCasa([0], 700); ir(H, { llega: true });
+    } else if (e === "atrapa") {
+      var o6 = Ob[0], X6 = cl({ x: o6.x, y: g.b }); ir(X6);
+      var lv6 = { x: X6.x, y: X6.y - g.R * g.c - o6.h / 2 - lp };
+      quieta(900, function (v) { var w = v > .8 ? sin(PI * (v - .8) / .2) : 0; return { sx: 1 + .2 * w, sy: 1 - .24 * w }; }, function (v, p) { var e2 = v < .2 ? 0 : Math.pow((v - .2) / .8, 2); p.o[0] = { x: L(o6.x, lv6.x, e2), y: L(o6.y, lv6.y, e2), ag: 1, luz: 0 }; });
+      est[0] = { m: "lleva", luz: 0 };
+      ir(abajo(0)); aCasa([0], 700); ir(H, { llega: true });
+    } else if (e === "se_sienta") {
+      var E10 = hol(esq("bl"), .36); ir({ x: E10.x, y: E10.y - rr * .34 }); quieta(2000, function (v) { var w = v < .12 ? sin(PI * v / .12) : 0, sit = v > .08 && v < .85 ? 1 : 0; var sy = 1 - .26 * sit - .08 * w; return { sx: 1 + .22 * sit + .1 * w, sy: sy, dy: rr * (1 - sy), tiembla: v > .08 && v < .2 ? 1 : 0, z: v > .3 && v < .8 ? sin(PI * (v - .3) / .5) : 0 }; });
+      ir(H, { llega: true });
+    } else if (e === "sube") {
+      var X7 = P(.7, 1); ir(X7); var T7 = { x: X7.x, y: g.t }; ir(T7, { camino: "flota" });
+      quieta(1100, function (v) { return { rot: 10 * sin(2 * PI * v), luz: .3 * sin(PI * v) }; }); ir(H, { llega: true, camino: "flota" });
+    /* ── noel: arcos altos por arriba ── */
+    } else if (e === "regalo") {
+      var o8 = Ob[0], A8 = cl({ x: o8.x, y: Math.min(o8.y - o8.h / 2 - rr - 70, g.hy) }); ir(A8);
+      quieta(1300, function (v) { return { dy: -6 * sin(2 * PI * v), rot: 6 * sin(2 * PI * v), luz: .3 * sin(PI * v), p: { x: o8.x, y: L(A8.y + rr, o8.y - o8.h / 2, Math.min(1, v / .7) * Math.min(1, v / .7)), a: v < .75 ? 1 : 0 } }; },
+        function (v, p) { if (v > .7) p.o[0] = { x: o8.x, y: o8.y, ag: 0, luz: LZ * 1.4 * sin(PI * (v - .7) / .3) }; });
+      ir(H, { llega: true });
+    } else if (e === "fila") {   // los junta encima, cruza en arco y lo siguen en fila; al llegar se vuelven a juntar y regresan
+      var A9 = Hh * .12, S9 = P(0, .3), E9 = P(1, .3), lag = .2, alto9 = 30, dys = [], acu = 0;
+      var Q9 = function (t) { t = Math.max(0, Math.min(1, t)); return { x: L(S9.x, E9.x, t), y: S9.y - A9 * (1 - cos(2 * PI * t)) / 2 }; };
+      for (var k9 = 0; k9 < n; k9++) { dys.push(-(alto9 + acu)); acu += Ob[k9].h + 3; ir(junto(k9)); agarra(k9, { dy: dys[k9] }); }
+      ir(S9); var dN = lag * n;   // sale primero el de arriba y llega al último: nunca se cruzan encimados
+      tramo(4200, function (v) { var a = Q9(v * (1 + dN)); return pose(a.x, a.y, { rot: sg * 8 * sin(2 * PI * Math.min(1, v * (1 + dN))), luz: .25 * sin(PI * v) }); },
+        function (v, p) { for (var i = 0; i < n; i++) {
+          var r = n - i, s0 = lag * r, f0 = 1 + lag * (n - r + 1), z = Q9((v * (1 + dN) - s0) / (f0 - s0)), c0 = llevaPt({ dy: dys[i] }, i, p);
+          p.o[i] = { x: z.x + (c0.x - p.x), y: z.y + (c0.y - p.y), ag: 1, luz: LZ * .4 };
+        } });
+      cur = E9; ir(libre()); aCasa(Ob.map(function (x, i) { return n - 1 - i; }), 1200); ir(H, { llega: true });
+    /* ── duende: pasitos rápidos por los bordes ── */
+    } else if (e === "ordena") {
+      var xs = g.r + rr - 4, slots = [], mx = 0;   // en fila por abajo, en la orilla lejos de donde están
+      Ob.forEach(function (o) { mx += o.x / n; }); var lado = mx < (g.l + g.r) / 2 ? 1 : -1;
+      for (var k4 = 0; k4 < n; k4++) { var wq = Ob[k4].w; xs -= wq / 2; slots.push({ x: lado > 0 ? xs : g.l + g.r - xs, y: pisoObj(k4) }); xs -= wq / 2 + 10; }
+      slots.forEach(function (S1, i) { if (i) delPiso(junto(i)); else ir(junto(i)); agarra(i); alPiso(cl({ x: S1.x - lado * (rr + Ob[i].w / 2 + 6), y: g.b })); deja(i, S1, 300); });
+      quieta(700, function (v) { return { sy: 1 + .08 * sin(4 * PI * v), luz: .3 * sin(PI * v) }; });
+      delPiso(cl(P(.5, .55))); aCasa(slots.map(function (x, i) { return i; }), 1200, 12 + Math.max.apply(null, Ob.map(function (o) { return o.h; }))); ir(H, { llega: true });
+    } else if (e === "envuelve") {
+      var o10 = Ob[0], J10 = junto(0), rad = Math.max(o10.w, o10.h) / 2 + rr + 6, a10 = Math.atan2(J10.y - o10.y, J10.x - o10.x); ir(J10);
+      var pE = function (v) { var a = a10 + sg * 4 * PI * v; return cl({ x: o10.x + rad * cos(a), y: o10.y + rad * sin(a) }); };
+      tramo(2600, function (v) { var a = pE(v); return pose(a.x, a.y - rr * .2 * Math.abs(sin(10 * PI * v)), { rot: sg * 10 * sin(10 * PI * v) }); }, function (v, p) { p.o[0] = { x: o10.x, y: o10.y, ag: 0, luz: LZ * 1.3 * sm(v) * (v > .9 ? 1 - (v - .9) / .1 * .6 : 1) }; });
+      cur = pE(1); ir(H, { llega: true });
+    /* ── gruñón: de mala gana, se detiene a negar ── */
+    } else if (e === "roba") {
+      ir(junto(0)); agarra(0); ir(junto(1)); agarra(1, { dy: -(Ob[0].h + 3) });
+      ir(esq("br"));
+      quieta(1700, function (v) { var ni = v < .55 ? sin(6 * PI * v / .55) : 0, bl = v > .6 ? sin(PI * (v - .6) / .4) : 0; return { rot: 10 * ni, luz: .55 * bl, dy: -rr * .4 * (v > .8 ? sin(PI * (v - .8) / .2) : 0) }; });
+      aCasa([1, 0], 1100); ir(H, { llega: true });
+    } else if (e === "empuja") {
+      var J11 = junto(0), o11 = Ob[0], dir = o11.x >= J11.x ? 1 : -1, lim = function (x) { return Math.max(g.l - rr + o11.w / 2, Math.min(g.r + rr - o11.w / 2, x)); }, X11 = lim(o11.x + dir * 54);
+      ir(J11); est[0] = { m: "fijo", x: o11.x, y: o11.y, luz: 0 };
+      var K11 = cl({ x: J11.x + (X11 - o11.x), y: J11.y });
+      tramo(1000, function (v) { var e2 = sm(v); return pose(L(J11.x, K11.x, e2), J11.y, { rot: dir * 10 * sin(PI * v) }); }, function (v, p) { p.o[0] = { x: L(o11.x, X11, sm(v)), y: o11.y, ag: 1, luz: 0 }; });
+      cur = K11; est[0] = { m: "fijo", x: X11, y: o11.y, luz: 0 };
+      quieta(1100, function (v) { return { rot: 9 * sin(6 * PI * v) * sin(PI * v) }; });
+      ir(J11, { camino: "recto" });
+      var hb = Math.min(rr * .4, cur.y - g.t);
+      quieta(800, function (v) { return { dy: -hb * sin(PI * Math.min(1, v * 1.6)), luz: .5 * sin(PI * v) }; }, function (v, p) { var b = via({ x: X11, y: o11.y }, o11, sm(v), cur, 0, 18); p.o[0] = { x: b.x, y: b.y, ag: 1, luz: 0 }; });
+      est[0] = { m: "casa", luz: 0 }; ir(H, { llega: true });
+    } else { ir(P(.5, .2)); ir(H, { llega: true }); }
+    var tot = 0; S.forEach(function (s) { tot += s.ms; });
+    var k = Math.max(.75, Math.min(1.3, (esc.ms || tot) / (tot || 1))); S.forEach(function (s) { s.ms *= k; });   // dura más o menos lo que dice roca.json (sin correr de más)
+    return S;
   }
-  function rocaSiestaVuelta(k, v, B, H, g, sg, pose) {
-    var c = g.c, PI = Math.PI, sin = Math.sin, L = function (a, b, t) { return a + (b - a) * t; };
-    var sm = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    var atras = function (t) { return 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2); };
-    if (k === "puntitas") { var e = sm(v); return pose(L(B.x, H.x, e), L(B.y, H.y, e) - (g.b - g.t) * .04 * Math.abs(sin(4 * PI * v)), { s: L(c, 1, sm((v - .5) / .5)), rot: sg * 6 * sin(8 * PI * v) * (1 - v) }); }
-    if (k === "cae") {   // sube a ponerse encima de su lugar, cae y se aplasta al llegar
-      var top = Math.max(g.t, H.y - (g.b - g.t) * .5);
-      if (v < .35) { var t = sm(v / .35); return pose(L(B.x, H.x, t), L(B.y, top, t), { rot: sg * 10 * sin(PI * t) }); }
-      if (v < .7) { var t2 = (v - .35) / .35; return pose(H.x, L(top, H.y, t2 * t2), { sx: 1 - .1 * t2, sy: 1 + .15 * t2 }); }
-      var t3 = (v - .7) / .3, w = t3 < .5 ? sin(PI * t3 / .5) : 0;
-      return pose(H.x, H.y, { s: c + (1 - c) * atras(t3), sx: 1 + .2 * w, sy: 1 - .25 * w });
+  /* Cómo va la roca de A a B según su invitado: { ms, f(v) → pose sin objetos }. Siempre dentro de g (rocaSiestaGuion). */
+  function rocaSiestaCamino(tipo, A, B, g, T, sg, por) {
+    var PI = Math.PI, sin = Math.sin, C = (T.caminos || {})[tipo] || {}, rr = g.R * g.c, d = Math.hypot(B.x - A.x, B.y - A.y), dirx = B.x > A.x + .5 ? 1 : B.x < A.x - .5 ? -1 : sg || 1;   // de arriba abajo, hacia donde mira la escena (el espejo, al revés)
+    var L = function (a, b, t) { return a + (b - a) * t; }, sm = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    var cl = function (p) { return { x: Math.max(g.l, Math.min(g.r, p.x)), y: Math.max(g.t, Math.min(g.b, p.y)) }; };
+    var pose = function (x, y, o) { o = o || {}; var q = cl({ x: x, y: y }); return { x: q.x, y: q.y, rot: o.rot || 0, s: g.c, sx: o.sx || 1, sy: o.sy || 1, luz: o.luz || 0, p: null, z: 0, tiembla: o.tiembla || 0, o: [] }; };
+    var linea = function (pts, v) {   // a velocidad pareja por una línea de puntos
+      var dd = [0], i; for (i = 1; i < pts.length; i++) dd.push(dd[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+      var m = Math.max(0, Math.min(1, v)) * dd[dd.length - 1]; for (i = 1; i < pts.length - 1 && dd[i] < m; i++);
+      var t = dd[i] > dd[i - 1] ? Math.min(1, (m - dd[i - 1]) / (dd[i] - dd[i - 1])) : 1;
+      return { x: L(pts[i - 1].x, pts[i].x, t), y: L(pts[i - 1].y, pts[i].y, t), dx: pts[i].x - pts[i - 1].x, dy: pts[i].y - pts[i - 1].y, m: m, tot: dd[dd.length - 1] };
+    };
+    if (d < 1) return { ms: 200, f: function () { return pose(B.x, B.y); } };
+    if (tipo === "recto") return { ms: 300 + d * 5, f: function (v) { var t = sm(v); return pose(L(A.x, B.x, t), L(A.y, B.y, t), { rot: -dirx * 6 * sin(PI * v) }); } };
+    if (tipo === "brincos") {
+      var n = Math.max(1, Math.round(d / (C.salto_px || 96))), alto = rr * 2 * (C.alto || .5) + Math.min(60, d / n * .35), ap = C.aplasta || .2;
+      return { ms: n * 520, f: function (v) {
+        var j = Math.min(n - 1, Math.floor(v * n)), t = v * n - j, b = sm((j + t) / n), w = t > .85 ? sin(PI * (t - .85) / .15) : t < .1 ? sin(PI * t / .1) * .6 : 0;
+        return pose(L(A.x, B.x, b), L(A.y, B.y, b) - alto * sin(PI * t), { rot: dirx * 9 * sin(PI * t), sx: 1 + ap * w, sy: 1 - ap * 1.2 * w });
+      } };
     }
-    if (k === "resorte") { var b = atras(v); return pose(L(B.x, H.x, b), L(B.y, H.y, b), { s: L(c, 1, b), sx: 1 + .08 * sin(3 * PI * v) * (1 - v), sy: 1 - .08 * sin(3 * PI * v) * (1 - v) }); }
-    if (k === "remolino") {   // entra en remolino a su lugar mientras crece
-      var e2 = sm(v), a = 2 * PI * e2 * sg, dx = (B.x - H.x) * (1 - e2), dy = (B.y - H.y) * (1 - e2);
-      return pose(H.x + dx * Math.cos(a) - dy * sin(a), H.y + dx * sin(a) + dy * Math.cos(a), { s: L(c, 1, sm(v)), rot: sg * 360 * e2 });
+    if (tipo === "bordes" || tipo === "pasitos" || tipo === "desgano") {
+      var pts = por ? [A].concat(por, [B]) : rocaSiestaBorde(A, B, g), l0 = linea(pts, 1).tot, vel = C.px_s || 230, para = tipo === "desgano" ? (C.para || 2) : 0;
+      var ms = l0 / vel * 1000 + 300 + para * 900;
+      return { ms: ms, f: function (v) {
+        var w = v, ni = 0;
+        if (para) {   // avanza, se detiene a negar, sigue
+          var mov = .72, tramoM = mov / (para + 1), tramoP = (1 - mov) / para, acc = 0, prog = 0, k;
+          for (k = 0; k <= para; k++) {
+            if (v <= acc + tramoM) { prog = (k + (v - acc) / tramoM) / (para + 1); break; }
+            acc += tramoM; if (k < para && v <= acc + tramoP) { prog = (k + 1) / (para + 1); ni = sin(PI * (v - acc) / tramoP); break; } acc += tramoP; prog = (k + 1) / (para + 1);
+          }
+          w = prog;
+        }
+        var q = linea(pts, sm(w) * .15 + w * .85), lado = q.dx >= 0 ? 1 : -1;
+        if (tipo === "pasitos") { var ph = q.m / (C.paso_px || 26); return pose(q.x, q.y - rr * 2 * (C.saltito || .12) * Math.abs(sin(PI * ph)), { rot: lado * (C.inclina || 10) }); }
+        if (tipo === "desgano") return pose(q.x, q.y + 1.2 * sin(q.m / 7), { rot: ni * (C.niega || 9) * sin(6 * PI * v * (para + 1)) + lado * 3 });
+        return pose(q.x, q.y + (C.traqueteo || 1.6) * sin(q.m / 5), { rot: lado * (C.gira || 7) * .6 + (C.traqueteo || 1.6) * sin(q.m / 3.3) });
+      } };
     }
-    var e4 = sm(v), w4 = v > .85 ? sin(PI * (v - .85) / .15) : 0;   // «aterriza»: un arco y se aplasta al tocar su lugar
-    return pose(L(B.x, H.x, e4), L(B.y, H.y, e4) - (g.b - g.t) * .25 * sin(PI * v), { s: L(c, 1, sm((v - .6) / .4)), rot: sg * -10 * sin(PI * v), sx: 1 + .12 * w4, sy: 1 - .15 * w4 });
+    if (tipo === "piso" || tipo === "flota") {
+      var fl = g.b, pz = [], A2 = { x: A.x, y: A.y };
+      if (tipo === "flota") pz.push({ k: "flota", a: A, b: B, ms: 900 + d * 2.4 });
+      else {
+        if (A.y < fl - 2) { pz.push({ k: "baja", a: A2, b: { x: A.x, y: fl }, ms: 500 + (fl - A.y) * 1.1 }); A2 = { x: A.x, y: fl }; }
+        var dx = B.x - A2.x, np = Math.max(1, Math.round(Math.abs(dx) / (C.paso_px || 84)));
+        if (Math.abs(dx) > 2) pz.push({ k: "pasos", a: A2, b: { x: B.x, y: fl }, ms: np * 620, n: np });
+        if (B.y < fl - 2) pz.push({ k: "flota", a: { x: B.x, y: fl }, b: B, ms: 900 + (fl - B.y) * 2.4 });
+        if (!pz.length) pz.push({ k: "flota", a: A, b: B, ms: 300 });
+      }
+      var tot = 0; pz.forEach(function (x) { tot += x.ms; });
+      return { ms: tot, f: function (v) {
+        var m = v * tot, i = 0; while (i < pz.length - 1 && m > pz[i].ms) { m -= pz[i].ms; i++; }
+        var z = pz[i], t = Math.max(0, Math.min(1, m / z.ms));
+        if (z.k === "baja") { var e = t * t, w0 = t > .85 ? sin(PI * (t - .85) / .15) : 0; return pose(z.a.x, L(z.a.y, z.b.y, e), { sx: 1 + .2 * w0, sy: 1 - .24 * w0, tiembla: t > .9 ? 1 : 0 }); }
+        if (z.k === "pasos") {
+          var j = Math.min(z.n - 1, Math.floor(t * z.n)), s = t * z.n - j, sube = Math.min(1, s / .78), ate = s < .78 ? 0 : (s - .78) / .22, w = ate ? sin(PI * ate) : 0;
+          return pose(L(z.a.x, z.b.x, (j + sm(sube)) / z.n), fl - rr * 2 * (C.alto || .16) * sin(PI * sube), { sx: 1 + (C.aplasta || .22) * w, sy: 1 - (C.aplasta || .22) * 1.1 * w, rot: (z.b.x >= z.a.x ? 1 : -1) * 4 * sin(PI * sube), tiembla: ate > 0 && ate < .5 ? 1 : 0 });
+        }
+        var e3 = sm(t), sf = sg || 1; return pose(L(z.a.x, z.b.x, e3) + sf * rr * .25 * sin(2 * PI * t), L(z.a.y, z.b.y, e3), { rot: sf * 5 * sin(2 * PI * t), luz: .15 * sin(PI * t) });
+      } };
+    }
+    if (tipo === "arco") {
+      var top = Math.max(g.t, Math.min(A.y, B.y) - (C.alto || .42) * (g.b - g.t)), cy = 2 * top - (A.y + B.y) / 2, mx = (A.x + B.x) / 2;
+      return { ms: 1000 + d * 1.5, f: function (v) {
+        var t = sm(Math.min(1, v / .82)), x = (1 - t) * (1 - t) * A.x + 2 * (1 - t) * t * mx + t * t * B.x, y = (1 - t) * (1 - t) * A.y + 2 * (1 - t) * t * cy + t * t * B.y;
+        if (v <= .82) return pose(x, y, { rot: sg * (C.inclina || 9) * sin(2 * PI * t), luz: .2 * sin(PI * t) });
+        var k = (v - .82) / .18, b = Math.abs(sin(2 * PI * k)) * (1 - k), w = b < .15 ? 1 - b / .15 : 0;   // dos rebotes de panza
+        return pose(B.x, B.y - rr * .5 * b, { sx: 1 + .14 * w * (1 - k), sy: 1 - .16 * w * (1 - k) });
+      } };
+    }
+    /* «libre»: una curva que se abre de lado, inclinada hacia donde va, flotando */
+    var cu = (C.curva || .28) * d * sg, nx = -(B.y - A.y) / d, ny = (B.x - A.x) / d, M = { x: (A.x + B.x) / 2 + nx * cu, y: (A.y + B.y) / 2 + ny * cu };
+    return { ms: 300 + d / (C.px_s || 520) * 1000, f: function (v) {
+      var t = sm(v), x = (1 - t) * (1 - t) * A.x + 2 * (1 - t) * t * M.x + t * t * B.x, y = (1 - t) * (1 - t) * A.y + 2 * (1 - t) * t * M.y + t * t * B.y;
+      return pose(x, y - 4 * sin(4 * PI * v), { rot: dirx * (C.inclina || 14) * sin(PI * v) });
+    } };
+  }
+  /* Por los bordes: de A a la orilla más cercana, por la orilla (dando la vuelta por las esquinas, del lado más corto) y
+     de la orilla a B. Devuelve los puntos. */
+  function rocaSiestaBorde(A, B, g) {
+    var l = g.l, t = g.t, r = g.r, b = g.b, W = r - l, H = b - t, P = 2 * (W + H), i;
+    var c = function (x, a, z) { return Math.max(a, Math.min(z, x)); };
+    var proj = function (p) { var dl = p.x - l, dr = r - p.x, dt = p.y - t, db = b - p.y, m = Math.min(dl, dr, dt, db); if (m === dt) return { x: c(p.x, l, r), y: t }; if (m === dr) return { x: r, y: c(p.y, t, b) }; if (m === db) return { x: c(p.x, l, r), y: b }; return { x: l, y: c(p.y, t, b) }; };
+    var sDe = function (q) { if (q.y === t) return q.x - l; if (q.x === r) return W + (q.y - t); if (q.y === b) return W + H + (r - q.x); return 2 * W + H + (b - q.y); };
+    var pDe = function (s) { s = ((s % P) + P) % P; if (s <= W) return { x: l + s, y: t }; if (s <= W + H) return { x: r, y: t + s - W }; if (s <= 2 * W + H) return { x: r - (s - W - H), y: b }; return { x: l, y: b - (s - 2 * W - H) }; };
+    var a = proj(A), z = proj(B), sa = sDe(a), sz = sDe(z), dd = (((sz - sa) % P) + P) % P, dir = dd <= P / 2 ? 1 : -1, len = dir > 0 ? dd : P - dd;
+    var pts = [{ x: A.x, y: A.y }]; if (Math.hypot(A.x - a.x, A.y - a.y) > 1) pts.push(a);
+    var cs = [0, W, W + H, 2 * W + H].map(function (s) { return { off: dir > 0 ? (((s - sa) % P) + P) % P : (((sa - s) % P) + P) % P, p: pDe(s) }; }).filter(function (x) { return x.off > .5 && x.off < len - .5; });
+    cs.sort(function (x, y) { return x.off - y.off; }); for (i = 0; i < cs.length; i++) pts.push(cs[i].p);
+    if (Math.hypot(z.x - pts[pts.length - 1].x, z.y - pts[pts.length - 1].y) > 1) pts.push(z);
+    if (Math.hypot(B.x - z.x, B.y - z.y) > 1) pts.push({ x: B.x, y: B.y });
+    return pts;
   }
   function rocaCambioDeTema(texto) {
     var s = " " + String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ") + " ";
@@ -3487,15 +3705,16 @@
      si la página la pide (cfg.siesta: el inicio de la app de Alma). siestaPaso corre en cada cuadro de la roca: cuenta el
      tiempo sin actividad, empieza la escena que toca hoy (siestaSiguiente: una vez cada una en el día, por dispositivo),
      la dibuja como un transform extra (siestaTf, sin tocar los resortes: su casa sigue siendo su casa) y al terminar deja
-     el pulso fuerte (siestaK). Cualquier toque a algo de la página, una tecla, la conversación, el chat, un panel o
+     el pulso fuerte (siestaK). Lo que la escena agarra (botones y satélites, SI.objs) lo mueve js/alma-fisica.js:
+     siestaObjetos elige cuáles, siestaManos los agarra, los lleva y los suelta. Cualquier toque a algo de la página, una tecla, la conversación, el chat, un panel o
      esconder la página la cortan (vuelve suave a casa en SI_CORTE_MS) y el reloj empieza otra vez desde la primera espera.
      Tocar la pantalla vacía empieza una escena (ROCA.siesta.toque). ── */
-  var ST = ROCA.siesta, SI = { n: 0, prox: 0, esc: null, t0: 0, g: null, pose: null, corte: null, pulsoT: 0, rapido: 1, toqueT: 0, oye: false, el: null }, SI_CORTE_MS = 380;
+  var ST = ROCA.siesta, SI = { n: 0, prox: 0, esc: null, t0: 0, g: null, pose: null, corte: null, pulsoT: 0, rapido: 1, toqueT: 0, oye: false, el: null, objs: [], ag: [], tb: false }, SI_CORTE_MS = 380;
   function siestaHoy() { var f = new Date(); return f.getFullYear() + "-" + (f.getMonth() + 1) + "-" + f.getDate(); }
   function siestaSiguiente() {
     var dia = siestaHoy(), r = null; try { r = JSON.parse(localStorage.getItem("sa-siesta-dia") || "null"); } catch (x) {}   // solo el día y cuántas van
     var i = r && r.dia === dia ? Math.max(0, r.i | 0) : 0; try { localStorage.setItem("sa-siesta-dia", JSON.stringify({ dia: dia, i: i + 1 })); } catch (x) {}
-    return rocaSiestaEscena(dia, i, ST);
+    return rocaSiestaEscena(dia, i, ST, ROCA.invitados);
   }
   function siestaPuede() {
     return rocaSiestaPuede({ activa: !!(cfg && cfg.siesta), esc: AL.esc, escO: AL.escO, on: AL.on, chat: AL.chat, vis: AL.vis, menu: st.S, arrastre: !!(stoneDrag || dragging), rm: RM, viaje: !!V.anim,
@@ -3503,11 +3722,56 @@
   }
   function siestaGeo() {
     var A = areaSegura(), sp = stonePt(), R = Math.max(12, aS.x / 2), r = R * ST.chico + 6;
-    return { hx: sp.x, hy: sp.y, l: A.l + r, t: A.t + r, r: Math.max(A.l + r + 1, A.r - r), b: Math.max(A.t + r + 1, A.b - r), R: R, c: ST.chico };
+    return { hx: sp.x, hy: sp.y, l: A.l + r, t: A.t + r, r: Math.max(A.l + r + 1, A.r - r), b: Math.max(A.t + r + 1, A.b - r), R: R, c: ST.chico, A: { l: A.l, t: A.t, r: A.r, b: A.b } };
   }
   function siestaReloj(n) { SI.n = n; SI.prox = Date.now() + rocaSiestaEspera(n, ST) / SI.rapido; }
-  function siestaEmpieza(esc) { if (!esc) return false; SI.esc = esc; SI.t0 = performance.now(); SI.g = siestaGeo(); SI.corte = null; almaLoopOn(); return true; }
-  function siestaCorta() { if (SI.esc && SI.pose) SI.corte = { t0: performance.now(), p: SI.pose, g: SI.g }; SI.esc = null; }
+  /* Con qué juega la escena: n botones o satélites de js/alma-fisica.js (los botones: lo que se ve y no es grande; los
+     satélites: .pob-s .an), en orden fijo, empezando por su variante. null si no hay suficientes (la escena no sale). */
+  function siestaObjetos(esc, g) {
+    if (!esc.n) return [];
+    var AF = w.AlmaFisica; if (!AF || !AF.cuerpos) return null;
+    var vw = w.innerWidth || 390, vh = w.innerHeight || 844, rr = g.R * g.c;
+    var L = AF.cuerpos().filter(function (c) {
+      var r = c.rect, sat = !!(c.el.matches && c.el.matches(".pob-s .an"));
+      if (!r || r.width < 8 || r.width > 200 || r.height > 120 || c.agarrado) return false;
+      if (c.casa.x < 0 || c.casa.x > vw || c.casa.y < 0 || c.casa.y > vh) return false;
+      if (esc.objeto === "satelite" ? !sat : sat) return false;
+      if ((esc.escena === "trampolin" || esc.escena === "aplasta") && c.casa.y - r.height / 2 - rr < g.t) return false;   // necesita lugar arriba
+      return Math.hypot(c.casa.x - g.hx, c.casa.y - g.hy) > g.R + Math.max(r.width, r.height) / 2 - 2;   // nada debajo de la roca
+    });
+    L.sort(function (a, b) { return Math.round(a.casa.y / 40) - Math.round(b.casa.y / 40) || a.casa.x - b.casa.x; });
+    if (L.length < esc.n) return null;
+    var out = [], k0 = (esc.variante || 0) % L.length;
+    for (var i = 0; i < esc.n; i++) out.push(L[(k0 + i) % L.length]);
+    return out;
+  }
+  function siestaEmpieza(esc) {
+    if (!esc) return false;
+    var g = siestaGeo(), ob = siestaObjetos(esc, g);
+    if (!ob) return false;   // faltan botones o satélites: esta no sale
+    g.o = ob.map(function (c) { return { x: c.casa.x, y: c.casa.y, w: c.rect.width, h: c.rect.height }; });
+    siestaSuelta(0); SI.objs = ob.map(function (c) { return c.el; }); SI.ag = []; SI.tb = false;
+    SI.esc = esc; SI.dur = rocaSiestaDura(esc, g, ST); SI.t0 = performance.now(); SI.g = g; SI.corte = null; almaLoopOn(); return true;
+  }
+  function siestaCorta() { if (SI.esc && SI.pose) SI.corte = { t0: performance.now(), p: SI.pose, g: SI.g }; SI.esc = null; siestaSuelta(SI_CORTE_MS); }
+  /* Las manos de la roca: agarra lo que la pose dice (o[i].ag), lo lleva a su punto, lo hace brillar (o[i].luz) y lo
+     suelta cuando ya no lo lleva (vuelve levitando a su lugar). tiembla: el paso pesado hace saltar a los demás. */
+  function siestaManos(p) {
+    var AF = w.AlmaFisica; if (!AF || !AF.mover) return;
+    SI.objs.forEach(function (el, i) {
+      var o = p && p.o ? p.o[i] : null;
+      if (o && o.ag) { if (!SI.ag[i]) { AF.agarrar(el); SI.ag[i] = true; } AF.mover(el, o.x, o.y); }
+      else if (SI.ag[i]) { AF.soltar(el, { volver: true, ms: ST.objeto.suelta_ms }); SI.ag[i] = false; }
+      var lz = o && o.luz > .01 ? o.luz : 0, f = lz ? "brightness(" + (1 + lz).toFixed(2) + ") drop-shadow(0 0 " + (4 + 24 * lz).toFixed(1) + "px rgba(255,236,214,.95))" : "";
+      if (el._siLuz !== f) { el._siLuz = f; el.style.filter = f; }
+    });
+    var tb = !!(p && p.tiembla > .5); if (tb && !SI.tb && AF.sacudir) AF.sacudir(ST.caminos.piso.tiembla); SI.tb = tb;
+  }
+  function siestaSuelta(ms) {   // suelta todo (al terminar o al cortar): vuelve levitando a su lugar
+    var AF = w.AlmaFisica;
+    SI.objs.forEach(function (el, i) { if (SI.ag[i] && AF) AF.soltar(el, { volver: true, ms: ms || ST.objeto.suelta_ms }); if (el._siLuz) { el._siLuz = ""; el.style.filter = ""; } });
+    SI.ag = []; SI.tb = false; if (!SI.esc) SI.objs = [];
+  }
   function siestaActividad() { siestaCorta(); siestaReloj(0); }
   function siestaOir() {
     if (SI.oye) return; SI.oye = true;
@@ -3517,8 +3781,9 @@
     };
     d.addEventListener("pointerdown", function (e) {
       if (!cfg || !cfg.siesta) return;
+      if (SI.esc) { siestaActividad(); return; }   // en plena escena, un toque en cualquier lado la corta
       if (vacio(e) && ST.toque && cfg.siesta.toque !== false && siestaPuede()) {   // como la carátula de un reloj: tocar = una escena
-        if (!SI.esc && Date.now() - SI.toqueT > ST.toque_min_ms) { SI.toqueT = Date.now(); siestaEmpieza(siestaSiguiente()); }
+        if (!SI.esc && Date.now() - SI.toqueT > ST.toque_min_ms) { SI.toqueT = Date.now(); for (var k = 0; k < 6 && !siestaEmpieza(siestaSiguiente()); k++); }
         return;
       }
       siestaActividad();
@@ -3526,7 +3791,7 @@
     d.addEventListener("keydown", function () { if (cfg && cfg.siesta) siestaActividad(); }, true);
     d.addEventListener("visibilitychange", function () { if (cfg && cfg.siesta) siestaActividad(); });
   }
-  /* Lo de adorno: la chispa de «Persigue» y los «z z z» de «Dormida» (aria-hidden, sin sonido). */
+  /* Lo de adorno: la chispa del regalito y los «z z z» cuando se sienta (aria-hidden, sin sonido). */
   function siestaDeco(p) {
     if (!p || (!p.p && !p.z)) { if (SI.el) SI.el.style.opacity = "0"; return; }
     if (!SI.el) {
@@ -3547,9 +3812,9 @@
     var ahora = Date.now(), puede = siestaPuede();
     if (SI.esc && !puede) siestaCorta();
     if (SI.esc) {
-      var u = (now - SI.t0) / SI.esc.ms;
-      if (u >= 1) { SI.esc = null; SI.pose = null; SI.pulsoT = ahora; siestaReloj(SI.n + 1); }   // de vuelta en casa: late fuerte y espera más
-      else SI.pose = rocaSiestaPose(SI.esc, u, SI.g);
+      var u = (now - SI.t0) / (SI.dur || SI.esc.ms);
+      if (u >= 1) { SI.esc = null; SI.pose = null; siestaSuelta(0); SI.pulsoT = ahora; siestaReloj(SI.n + 1); }   // de vuelta en casa: late fuerte y espera más
+      else { SI.pose = rocaSiestaPose(SI.esc, u, SI.g, ST); siestaManos(SI.pose); }
     } else if (SI.corte) {   // cortada: vuelve suave a casa desde donde iba
       var c = Math.min(1, (now - SI.corte.t0) / SI_CORTE_MS), e = 1 - (1 - c) * (1 - c), p = SI.corte.p, gg = SI.corte.g, r0 = ((p.rot % 360) + 540) % 360 - 180;
       SI.g = gg; SI.pose = c >= 1 ? null : { x: p.x + (gg.hx - p.x) * e, y: p.y + (gg.hy - p.y) * e, rot: r0 * (1 - e), s: p.s + (1 - p.s) * e, sx: 1 + (p.sx - 1) * (1 - e), sy: 1 + (p.sy - 1) * (1 - e), luz: 0 };
@@ -3558,7 +3823,7 @@
       SI.pose = null;
       if (!puede) siestaReloj(0);   // en la conversación, en el chat o con un panel: el reloj vuelve a empezar
       else if (!SI.prox) siestaReloj(0);
-      else if (ahora >= SI.prox) siestaEmpieza(siestaSiguiente());
+      else if (ahora >= SI.prox) { for (var k = 0; k < 6 && !siestaEmpieza(siestaSiguiente()); k++); if (!SI.esc) siestaReloj(SI.n + 1); }   // si a una le faltan botones, la que sigue
     }
     siestaDeco(SI.esc ? SI.pose : null);
     var fuera = !!SI.pose; if (SI.fuera !== fuera) { SI.fuera = fuera; try { if (fuera) d.documentElement.setAttribute("data-siesta", ""); else d.documentElement.removeAttribute("data-siesta"); } catch (x) {} }   // la página esconde lo que orbita mientras la roca pasea
@@ -4669,21 +4934,28 @@
     /* Inicio de la app de Alma: la piedra grande al centro (quieta hasta tocarla) en vez del menú.
        Devuelve { x, y, s } de la piedra, para SANav.portal("in", { hacia }). */
     escena: function (o) { return escena(o); },
-    /* La siesta de Alma (ROCA.siesta): SANav.siesta() → { escena, n, prox_s, pulso, puede }. Para el banco de prueba:
-       { probar: { salida, recorrido, vuelta, espejo } } la hace ya (si la roca puede), { rapido: 10 } divide las esperas,
-       { despertar: true } la corta como un toque. */
+    /* La siesta de Alma (ROCA.siesta): SANav.siesta() → { escena, invitado, n, prox_s, pulso, puede, roca }. Para el banco
+       de prueba: { probar: { invitado, escena, variante, espejo } } la hace ya (si la roca puede), { siguiente: true } hace
+       la que toca hoy, { hoy: true } trae el orden del día, { geo: true } por dónde puede ir, { rapido: 10 } divide las esperas, { despertar: true } la corta
+       como un toque. roca: dónde va y su radio (los botones del inicio se apartan, menos los de la escena: ignora;
+       js/alma-fisica.js). */
     siesta: function (o) {
-      o = o || {};
+      o = o || {}; var hecho = null;
       if (o.rapido > 0) { SI.rapido = +o.rapido; siestaReloj(SI.n); }
       if (o.despertar) siestaActividad();
-      if (o.probar && ST && siestaPuede()) {
-        var P = ST.partes, k = o.probar.recorrido, mr = (ST.ms && ST.ms[k]) || P.recorrido_ms, ms = P.salida_ms + mr + P.vuelta_ms;
+      if ((o.probar || o.siguiente) && ST && siestaPuede()) {
         siestaCorta(); SI.corte = null;
-        siestaEmpieza({ salida: o.probar.salida || ST.salidas[0], recorrido: k, vuelta: o.probar.vuelta || ST.vueltas[0], espejo: !!o.probar.espejo, ms: ms, partes: [P.salida_ms / ms, (P.salida_ms + mr) / ms] });
+        if (o.siguiente) { for (var k = 0; k < 6 && !hecho; k++) { var e0 = siestaSiguiente(); if (siestaEmpieza(e0)) hecho = e0; } }
+        else {
+          var I = ST.invitados[o.probar.invitado], E = I && I.escenas[o.probar.escena];
+          if (E && siestaEmpieza({ invitado: o.probar.invitado, escena: o.probar.escena, camino: I.camino, objeto: E.objeto || null, n: E.objeto ? E.n || 1 : 0, variante: +o.probar.variante || 0, espejo: !!o.probar.espejo, ms: E.ms })) hecho = SI.esc;
+        }
       }
-      var pz = SI.pose && SI.g, sp = pz ? null : stonePt();   // roca: dónde va ahora y su radio (los botones del inicio se apartan: js/alma-fisica.js)
-      return { escena: SI.esc ? SI.esc.recorrido : null, n: SI.n, prox_s: SI.esc ? 0 : Math.max(0, Math.round((SI.prox - Date.now()) / 1000)), pulso: +siestaK().toFixed(2), puede: siestaPuede(), lista: ST,
-        roca: pz ? { x: SI.pose.x, y: SI.pose.y, r: SI.g.R * SI.pose.s * Math.max(SI.pose.sx, SI.pose.sy), fuera: true } : { x: sp.x, y: sp.y, r: Math.max(0, aS.x) / 2, fuera: false } };
+      var pz = SI.pose && SI.g, sp = pz ? null : stonePt();
+      return { escena: SI.esc ? SI.esc.escena : null, invitado: SI.esc ? SI.esc.invitado : null, hecho: !!hecho, n: SI.n, prox_s: SI.esc ? 0 : Math.max(0, Math.round((SI.prox - Date.now()) / 1000)), pulso: +siestaK().toFixed(2), puede: siestaPuede(), lista: ST,
+        hoy: o.hoy ? rocaSiestaOrden(siestaHoy(), ST, ROCA.invitados) : undefined,
+        geo: o.geo ? (SI.g || siestaGeo()) : undefined,
+        roca: pz ? { x: SI.pose.x, y: SI.pose.y, r: SI.g.R * SI.pose.s * Math.max(SI.pose.sx, SI.pose.sy), fuera: true, ignora: SI.objs } : { x: sp.x, y: sp.y, r: Math.max(0, aS.x) / 2, fuera: false, ignora: SI.objs } };
     },
     /* La cara de la roca (ROCA.cara): SANav.cara() → { fase, ms, u }. Para el banco de prueba: { ir: "logo" | "forma" |
        "saludo" | "cara" | "lisa" } salta a ese momento y { rapido: 30 } corre el reloj más rápido. */

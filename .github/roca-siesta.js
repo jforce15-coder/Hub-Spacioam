@@ -8,10 +8,11 @@
    4. Cada escena (con cada variante de objetos y con espejo, en el inicio del teléfono) empieza y termina en casa, a su
       tamaño, con todo en su lugar; sin números raros, sin saltos, dentro del área segura, y nunca dos cosas encimadas
       (ni lo que lleva con la roca ni dos cosas entre ellas).
+   4 bis. Tocar a media escena: todos vuelven a su lugar en personaje, con el camino del invitado.
    5. Cuándo no: reducir movimiento, conversación, chat, panel abierto, página escondida, el menú o una escena de la página.
    6. Nombres neutros: ningún personaje ni película (la regla PERSONAJE de .github/correcciones.js).
    7. Todo conectado: el inicio la pide, el cuadro de la roca la llama y la dibuja, las manos (js/alma-fisica.js) agarran,
-      llevan y sueltan, y un toque corta todo en 380 ms.
+      llevan y sueltan, y un toque corta todo: vuelven a casa en personaje.
    node .github/roca-siesta.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -109,6 +110,42 @@ for (const [k, e, E] of ESC) for (let v = 0; v < (E.objeto ? T.objeto.variantes 
   if (tope > 8) topa.push(nom + ' ' + tope.toFixed(0) + ' px');
   if (enc) encimados.push(nom + ' (' + enc + ' cuadros)');
 }
+/* 4 bis · tocar a media escena (Juan, 4-dic-2026: «que regresen a sus posiciones, pero todos en personaje»): desde
+   cualquier momento, la roca y lo que lleva vuelven a casa con el camino de su invitado, juntos, rápido y sin saltos;
+   Alma siempre dentro de la pantalla y al final todo en su lugar. */
+const corte = fn('rocaSiestaCorte', ['rocaSiestaCamino', 'rocaSiestaBorde', 'rocaSiestaDentro', 'rocaSiestaAndar']), camino = fn('rocaSiestaCamino', ['rocaSiestaBorde']);
+const C5 = T.corte || {}; let cMal = [], cSalto = [], cFuera = [], cDura = [], cPers = [], cEnc = [], nC = 0, cMax = 0, cMaxO = 0;
+ok(C5.rapidez >= 1.5 && C5.min_ms >= 300 && C5.max_ms <= 2400 && C5.min_ms < C5.max_ms && C5.suelta_ms > 0, '4 bis · roca.json → siesta.corte: más rápido que la escena, entre ' + C5.min_ms + ' y ' + C5.max_ms + ' ms', 'ds/tokens/roca.json');
+for (const [k, e, E] of ESC) for (let v = 0; v < (E.objeto ? T.objeto.variantes : 1); v += 2) for (const sp of [0, 1]) {
+  const esc = { invitado: k, escena: e, camino: T.invitados[k].camino, objeto: E.objeto || null, n: E.objeto ? E.n || 1 : 0, variante: v, espejo: !!sp, ms: E.ms };
+  const ob = objetos(esc, G0); if (!ob) continue; const g = Object.assign({ o: ob }, G0);
+  for (const u of [.12, .3, .5, .7, .9]) {
+    const p = pose(esc, u, g, T), K = corte(esc, p, g, T), N = Math.max(2, Math.round(K.ms / 16.7)), nom = k + '/' + e + ' v' + v + (sp ? ' espejo' : '') + ' al ' + Math.round(u * 100) + '%'; nC++;
+    if (!(K.ms >= C5.min_ms - .5 && K.ms <= C5.max_ms + .5)) cDura.push(nom + ' ' + Math.round(K.ms) + ' ms');
+    const k0 = camino(esc.camino, { x: p.x, y: p.y }, { x: g.hx, y: g.hy }, g, T, sp ? -1 : 1), m = K.f(K.sp + .5 * (1 - K.sp)), m0 = k0.f(.5);
+    if (Math.hypot(m.x - m0.x, m.y - m0.y) > 8) cPers.push(nom);
+    let prev = p, raro = false, salto = 0, saltoO = 0, fu = 0, enc = 0;
+    for (let i = 1; i <= N; i++) {
+      const q = K.f(i / N);
+      if (![q.x, q.y, q.rot, q.s, q.sx, q.sy].every(Number.isFinite) || q.s <= 0 || q.o.length !== esc.n) raro = true;
+      salto = Math.max(salto, Math.hypot(q.x - prev.x, q.y - prev.y));
+      q.o.forEach((o, j) => { const a = prev.o[j]; if (o && o.ag && !(a && a.ag) && i > 1) saltoO = 999; if (!o && a && a.ag) saltoO = Math.max(saltoO, Math.hypot(a.x - ob[j].x, a.y - ob[j].y)); if (o && o.ag && a && a.ag) saltoO = Math.max(saltoO, Math.hypot(o.x - a.x, o.y - a.y)); });
+      if (fueraDe(q, g)) fu++;
+      q.o.forEach((o, j) => { if (o && o.ag && tocaRoca(q, { x: o.x, y: o.y, w: ob[j].w, h: ob[j].h }, g) && !tocaRoca(q, ob[j], g)) enc++; });   // si su lugar está debajo de la roca, llega a él por detrás de ella
+      prev = q;
+    }
+    const z = K.f(1), y9 = K.f(.999);
+    if (raro || z.x !== g.hx || z.y !== g.hy || z.s !== 1 || !z.o.every((o) => !o) || !y9.o.every((o) => !o || !o.ag)) cMal.push(nom);
+    cMax = Math.max(cMax, salto); cMaxO = Math.max(cMaxO, saltoO); if (salto > 45 || saltoO > 66) cSalto.push(nom + ' ' + salto.toFixed(0) + ' / ' + saltoO.toFixed(0) + ' px'); if (fu) cFuera.push(nom); if (enc) cEnc.push(nom + ' (' + enc + ')');
+  }
+}
+const lst = (L) => (L.length ? ': ' + L.slice(0, process.env.TODO ? 999 : 4).join(', ') : '');
+ok(!cMal.length, '4 bis · tocar a media escena (' + nC + ' cortes): la roca vuelve a casa a su tamaño y todo lo que llevaba llega a su lugar' + lst(cMal));
+ok(!cPers.length, '4 bis · vuelve en personaje: el mismo camino de su invitado (brincos, bordes, libre…), no una línea recta' + lst(cPers));
+ok(!cDura.length, '4 bis · la vuelta dura de ' + C5.min_ms + ' a ' + C5.max_ms + ' ms' + lst(cDura));
+ok(!cSalto.length, '4 bis · sin saltos al cortar ni en la vuelta (la roca, máximo ' + cMax.toFixed(0) + ' px por cuadro; lo que lleva, ' + cMaxO.toFixed(0) + ')' + lst(cSalto));
+ok(!cFuera.length, '4 bis · Alma nunca sale de la pantalla en la vuelta' + lst(cFuera));
+ok(!cEnc.length, '4 bis · en la vuelta, lo que lleva no se le encima a la roca (salvo si su lugar está debajo de ella: llega por detrás)' + lst(cEnc));
 ok(!sinObj.length, '4 · en el inicio del teléfono hay botones y satélites para todas las escenas' + (sinObj.length ? ': faltan para ' + [...new Set(sinObj)].join(', ') : ''));
 ok(!malos.length, '4 · las ' + n4 + ' escenas (cada variante, con espejo) empiezan y terminan en casa, a su tamaño y con todo en su lugar, sin números raros' + (malos.length ? ': ' + malos.slice(0, process.env.TODO ? 999 : 4).join(', ') : ''));
 ok(!largas.length, '4 · cada escena dura más o menos lo que dice roca.json (de 0,75 a 1,3 veces)' + (largas.length ? ': ' + largas.slice(0, 4).join(', ') : ''));
@@ -135,7 +172,7 @@ ok(/ROCA\.pulso\.quieta \* J\.p \* sk/.test(NAV) && /1\.05 \* J\.p \* sk/.test(N
 ok(/rocaSiestaEscena\(dia, i, ST, ROCA\.invitados\)/.test(NAV), '7 · la escena del día sale de los invitados de la roca (ROCA.invitados)');
 ok(/SI\.pose = rocaSiestaPose\(SI\.esc, u, SI\.g, ST\); siestaManos\(SI\.pose\);/.test(NAV) && /AF\.agarrar\(el\)/.test(NAV) && /AF\.mover\(el, o\.x, o\.y\)/.test(NAV) && /AF\.soltar\(el, \{ volver: true/.test(NAV), '7 · las manos de la roca: agarra, lleva y suelta con js/alma-fisica.js (lo soltado vuelve levitando)');
 ok(/mover: function \(el, x, y\)/.test(FIS) && /sacudir: function \(px\)/.test(FIS) && /o\.ignora && o\.ignora\.indexOf\(b\.el\) >= 0/.test(FIS), '7 · js/alma-fisica.js: mover, sacudir y lo que la roca lleva no huye de ella (ignora)', 'js/alma-fisica.js');
-ok(/SI_CORTE_MS = 380/.test(NAV) && /SI\.esc = null; siestaSuelta\(SI_CORTE_MS\);/.test(NAV), '7 · un toque corta la escena: la roca y todo lo que llevaba vuelven en 380 ms');
+ok(/k: rocaSiestaCorte\(SI\.esc, SI\.pose, SI\.g, ST\)/.test(NAV) && /SI\.pose = SI\.corte\.k\.f\(c\); siestaManos\(SI\.pose\);/.test(NAV) && /if \(!SI\.esc\) return;/.test(NAV), '7 · un toque corta la escena: la roca y lo que llevaba vuelven en personaje (rocaSiestaCorte), con sus manos; otro toque no la interrumpe');
 ok(/html\[data-siesta\] \.pob/.test(INI) && !/html\[data-siesta\] \.pob[^{]*\{[^}]*opacity: 0/.test(INI) && /data-siesta/.test(NAV), '7 · los satélites se quedan a la vista mientras la roca pasea (juega con ellos)', 'alma/inicio.html');
 ok(/\.pob-s \.an, #orbita > \*/.test(INI) && /obstaculo: function/.test(INI), '7 · el inicio le pasa a la física los botones y los satélites, y dónde va la roca', 'alma/inicio.html');
 ok(/siesta: function \(o\)/.test(NAV) && /o\.probar\.invitado/.test(NAV), '7 · SANav.siesta para el banco de prueba (probar un invitado y una escena)');

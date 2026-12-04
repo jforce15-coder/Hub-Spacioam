@@ -190,6 +190,7 @@
     "pulso": { "fuerza": 4, "baja_s": 24 },
     "chico": 0.42, "toque": true, "toque_min_ms": 2500,
     "objeto": { "llevar_px": 6, "suelta_ms": 700, "luz": 0.35, "max": 3, "variantes": 4 },
+    "corte": { "_": "Juan, 4-dic-2026: «si se toca la pantalla a mitad de una escena, que todos regresen a sus posiciones, pero en personaje». Al tocar, primero lo que llevaba vuelve a su lugar con la forma de moverse de su invitado (su camino: brincos, bordes, libre…; esquiva la roca con un brinco) y después la roca vuelve a casa con ese mismo camino; todo rapidez veces más rápido que en la escena, sin pasar de px_cuadro por cuadro (lo que lleva, px_objeto), entre min_ms y max_ms. Al llegar, cada objeto se suelta con un saltito de suelta_ms. Los toques a los botones funcionan desde el primer momento.", "rapidez": 2, "min_ms": 550, "max_ms": 2200, "px_cuadro": 40, "px_objeto": 60, "suelta_ms": 120 },
     "caminos": {
       "brincos": { "salto_px": 96, "alto": 0.5, "aplasta": 0.2 },
       "bordes": { "px_s": 230, "traqueteo": 1.6, "gira": 7 },

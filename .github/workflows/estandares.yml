@@ -136,6 +136,10 @@ jobs:
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
 
+      - name: Tablero del teléfono, el bento del iPad en 2 columnas (sin la hoja de ejemplo) y la roca a la vista y tocable (dobles)
+        # 4-dic-2026: Juan «esta pantalla debe cambiarse… exactamente lo mismo que el dashboard del iPad, solo que la versión móvil».
+        run: node .github/tablero-movil.js
+
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
         run: node .github/escritorio.js apps-script

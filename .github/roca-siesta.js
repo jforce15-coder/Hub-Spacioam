@@ -195,11 +195,11 @@ const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|ro
 ok(!PERSONAJE.test(JSON.stringify(T)), '6 · nombres y descripciones de la siesta: ningún personaje ni película', 'ds/tokens/roca.json');
 /* 7 · conectado */
 ok(/siesta: true/.test(INI), '7 · el inicio de la app de Alma pide la siesta', 'alma/inicio.html');
-ok(/viajePaso\(t\);\s*siestaPaso\(t\);/.test(NAV) && /gestoTf\(\) \+ siestaTf\(\)/.test(NAV), '7 · cada cuadro de la roca corre la siesta y la dibuja encima de todo');
+ok(/viajePaso\((t|rt)\);\s*siestaPaso\((t|rt)\);/.test(NAV) && /gestoTf\(\) \+ siestaTf\(\)/.test(NAV), '7 · cada cuadro de la roca corre la siesta y la dibuja encima de todo');
 ok(/ROCA\.pulso\.quieta \* J\.p \* sk/.test(NAV) && /1\.05 \* J\.p \* sk/.test(NAV), '7 · al volver, el pulso fuerte en el tamaño y en el halo');
 ok(/rocaSiestaEscena\(dia, i, ST, ROCA\.invitados\)/.test(NAV), '7 · la escena del día sale de los invitados de la roca (ROCA.invitados)');
 ok(/SI\.pose = rocaSiestaPose\(SI\.esc, u, SI\.g, ST\); siestaManos\(SI\.pose\);/.test(NAV) && /AF\.agarrar\(el\)/.test(NAV) && /AF\.mover\(el, o\.x, o\.y\)/.test(NAV) && /AF\.soltar\(el, \{ volver: true/.test(NAV), '7 · las manos de la roca: agarra, lleva y suelta con js/alma-fisica.js (lo soltado vuelve levitando)');
-ok(/mover: function \(el, x, y\)/.test(FIS) && /sacudir: function \(px\)/.test(FIS) && /o\.ignora && o\.ignora\.indexOf\(b\.el\) >= 0/.test(FIS), '7 · js/alma-fisica.js: mover, sacudir y lo que la roca lleva no huye de ella (ignora)', 'js/alma-fisica.js');
+ok(/mover: function \(el, x, y(, op)?\)/.test(FIS) && /sacudir: function \(px\)/.test(FIS) && /o\.ignora && o\.ignora\.indexOf\(b\.el\) >= 0/.test(FIS), '7 · js/alma-fisica.js: mover, sacudir y lo que la roca lleva no huye de ella (ignora)', 'js/alma-fisica.js');
 ok(/k: rocaSiestaCorte\(SI\.esc, SI\.pose, SI\.g, ST\)/.test(NAV) && /SI\.pose = SI\.corte\.k\.f\(c\); siestaManos\(SI\.pose\);/.test(NAV) && /if \(!SI\.esc\) return;/.test(NAV), '7 · un toque corta la escena: la roca y lo que llevaba vuelven en personaje (rocaSiestaCorte), con sus manos; otro toque no la interrumpe');
 ok(/html\[data-siesta\] \.pob/.test(INI) && !/html\[data-siesta\] \.pob[^{]*\{[^}]*opacity: 0/.test(INI) && /data-siesta/.test(NAV), '7 · los satélites se quedan a la vista mientras la roca pasea (juega con ellos)', 'alma/inicio.html');
 ok(/\.pob-s \.an, #orbita > \*/.test(INI) && /obstaculo: function/.test(INI), '7 · el inicio le pasa a la física los botones y los satélites, y dónde va la roca', 'alma/inicio.html');

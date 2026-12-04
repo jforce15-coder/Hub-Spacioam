@@ -25,7 +25,7 @@ ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*, bo
   '1 · la página empieza con solo el fondo (body.abriendo esconde todo lo demás)');
 const tope = +((INI.match(/TOPE = (\d+)/) || [])[1] || 0);
 ok(tope > 0 && tope <= 2500 && /falta = \{ fuentes: 1, fondo: 1, nav: 1, datos: 1, fisica: 1 \}/.test(INI), `1 · se abre cuando están fuentes, fondo, sa-nav, datos y física, o a los ${tope} ms como mucho (≤ 2500)`);
-ok(/function abrir\(\) \{[\s\S]{0,400}AlmaFisica\.gravedad\(\)[\s\S]{0,200}requestAnimationFrame\(function \(\) \{ requestAnimationFrame\(function \(\) \{\s*b\.classList\.remove\("abriendo"/.test(INI),
+ok(/function abrir\(\) \{[\s\S]{0,900}AlmaFisica\.gravedad\(\)[\s\S]{0,200}requestAnimationFrame\(function \(\) \{ requestAnimationFrame\(function \(\) \{\s*b\.classList\.remove\("abriendo"/.test(INI),
   '1 · la caída se arma antes de mostrar (los botones ya están arriba cuando se quita abriendo)');
 ok(/AlmaApertura\.marca\("fisica"\)/.test(INI) && !/AlmaFisica\.iniciar\(\{[^}]*gravedad:/.test(INI), '1 · el drop ya no sale solo a los 900 ms: lo da la apertura');
 ok(!/SANav\.portal\("in"/.test(INI), '1 · sin el portal gigante de la roca al entrar al inicio');
@@ -43,7 +43,7 @@ ok(CAE && ORB && MAT && MAT.solido && MAT.vidrio, '2 · los números de la caíd
 if (CAE) ok(CAE.margen > 0 && /base = Math\.max\(0, b\.fondo\) \+ CAE\.margen;/.test(FIS) && /function lanzar\(f, p\) \{ f\.y = -p\.alto;/.test(FIS) &&
   /function lugar\(el\) \{ var c = w\.AlmaFisica\.caja\(el\);/.test(FIS) && !/CAE\.alto\b/.test(FIS),
   `2 · la caída empieza arriba de la pantalla: todo su alto encima del borde de arriba y ${CAE.margen} px más (nunca desde su lugar, el centro ni la roca)`);
-ok(/var velo = f\.espera > 0;[^\n]*b\.el\.style\.opacity = velo \? "0" : ""/.test(FIS), '2 · ningún botón se pinta en su lugar (ni colgado en el aire) antes de empezar a caer: mientras espera no se ve');
+ok(/var velo = f\.espera > 0( \|\| f\.oculto)?;[^\n]*b\.el\.style\.opacity = velo \? "0" : ""/.test(FIS), '2 · ningún botón se pinta en su lugar (ni colgado en el aire) antes de empezar a caer: mientras espera no se ve');
 ok(/if \(!f\.visto\) \{ f\.visto = true; if \(F\.entra && now - F\.entra < CAE\.tarde_ms/.test(FIS), '2 · lo que aparece en los primeros segundos (un botón que llega después) también entra cayendo');
 ok(/sy = f\.s \* \(1 - q\)/.test(FIS) && /b\.el\.style\.scale = p\[2\]/.test(FIS) && /sx\.toFixed\(4\) \+ " " \+ sy\.toFixed\(4\)/.test(FIS), '2 · el aplastón se dibuja (scale x y)');
 /* los materiales en la página: sólidos (blancos) y vidrio (semitransparentes) */
@@ -79,10 +79,10 @@ const LUG = (INI.match(/function lugares\(\) \{[\s\S]*?\n  \}\n/) || [''])[0], C
 ok(/caja: function \(el\)/.test(FIS) && /window\.AlmaCaja = function \(el\)/.test(INI) && LUG && CONFU && MUDOU &&
   !/\b(c|i|b|aj)\s*&&\s*\w+\.getBoundingClientRect\(\)|var r = b\.getBoundingClientRect\(\)/.test(LUG) && /AlmaCaja\(c\)/.test(CONFU) && /AlmaCaja\(c\)/.test(MUDOU) && /function visible\(c\) \{ var r = AlmaCaja\(c\);/.test(INI),
   '2 · los botones que se ubican junto a otros (Compañero, Carpeta, Navegador, Conferencia, Modo calle, Silencio) miden su lugar sin la física: no saltan');
-ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*try \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
+ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*(\/\*[\s\S]{0,600}?\*\/\s*)?try \{ if \(!\(window\.SANav && SANav\.apertura && SANav\.apertura\(\)\)\) \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
   '2 · antes de caer, cada botón ya está en su lugar (nunca cae en la esquina y salta después)');
 ok(/if \(RM \|\| F\.corre\) return !RM;/.test(FIS), '2 · con reducir movimiento la física no corre: sin caída, rebote ni levitación');
-ok(/flota: true/.test((INI.match(/SANav\.mount\(\{[^\n]*/) || [''])[0]) && /var casa = !!\(cfg && cfg\.flota\) && !AL\.on && AL\.vis && !SI\.esc;/.test(NAV) &&
+ok(/flota: true/.test((INI.match(/SANav\.mount\(\{[^\n]*/) || [''])[0]) && /var casa = !!\(cfg && cfg\.flota\) && !AL\.on && AL\.vis && !SI\.esc( && !ES\.on)?;/.test(NAV) &&
   /var vivo = \(\(AL\.on && !V\.quieta\) \|\| casa\) && [^\n]*!RM;/.test(NAV) && /rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV),
   '2 · la roca levita en su lugar del inicio (toda junta, sin cambiar de tamaño) y no con reducir movimiento');
 

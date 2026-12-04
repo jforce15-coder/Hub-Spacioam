@@ -2,7 +2,8 @@
    1. La apertura: primero solo el fondo; lo demás espera escondido hasta que la página está lista (fuentes, fondo, sa-nav,
       datos, física; tope 2,5 s) y entra una sola vez con la caída. Nada entra por su cuenta después (ni el drop a los 900 ms
       ni el portal gigante de la roca ni el fundido tarde de «Pregúntale a Alma» e «Iniciar llamada»).
-   2. La caída con gravedad: empieza arriba del borde de la pantalla (nunca desde su lugar ni desde el centro); ningún
+   2. La caída con gravedad (su cuenta, el orden y el azar: .github/caida-con-peso.js): empieza arriba del borde de la
+      pantalla (nunca desde su lugar ni desde el centro); ningún
       botón se pinta en su lugar antes de caer (mientras espera su turno no se ve); al tocar el piso se aplasta y da 1 o 2
       rebotes cortos. Dos materiales: los sólidos (chat, llamada, Tablero, Pendientes) pesan, caen más rápido y en reposo
       no levitan; los de vidrio caen más suave y levitan apenas (≤ 1,5 px), sin saltos (la fase avanza sola y los que se
@@ -37,31 +38,11 @@ ok(/@media \(prefers-reduced-motion: reduce\) \{ body\.abre > \*:not\(script\) \
 const num = (n) => { try { return eval('(' + FIS.match(new RegExp('var ' + n + ' = (\\{[\\s\\S]*?\\});'))[1] + ')'); } catch (e) { return null; } };
 const CAE = num('CAE'), ORB = num('ORBITA'), MAT = (() => { try { return eval('(' + FIS.match(/var MATERIAL = (\{[\s\S]*?\n  \});/)[1] + ')'); } catch (e) { return null; } })();
 ok(CAE && ORB && MAT && MAT.solido && MAT.vidrio, '2 · los números de la caída (CAE), de cada material (MATERIAL: solido y vidrio) y del levitar (ORBITA) están juntos en js/alma-fisica.js');
-/* la misma cuenta que paso(): cae desde arriba de la pantalla, el aire frena al liviano, rebota poco y se aplasta */
-function caer(M, fondo) {
-  let f = { y: -(fondo + CAE.margen), v: 0, q: 0, vq: 0, caida: true }, h = 1 / 240, golpes = [], maxq = 0, llega = 0, k = 0;
-  const y0 = f.y;
-  for (; k < 240 * 3; k++) {
-    if (f.caida) { f.v += M.g * h; if (M.aire && f.v > M.aire) f.v = M.aire; f.y += f.v * h; if (f.y >= 0) { f.y = 0; if (!llega) llega = k * h; golpes.push(f.v); f.vq += Math.min(M.aplasta_max, f.v * M.aplasta) * CAE.golpe; if (f.v > M.v_min) f.v = -Math.min(M.rebote_max, f.v * M.rebote); else { f.v = 0; f.caida = false; } } }
-    const aq = -CAE.aplasta_k * f.q - CAE.aplasta_c * f.vq; f.vq += aq * h; f.q += f.vq * h; maxq = Math.max(maxq, f.q);
-  }
-  return { y0, fondo, rebotes: golpes.length - 1, sy: 1 - maxq, sx: 1 + maxq * CAE.ancho, llega, quieto: !f.caida && Math.abs(f.q) < .005 };
-}
-if (CAE && MAT && MAT.solido && MAT.vidrio) {
-  ok(CAE.margen > 0 && /function arriba\(el, f, i\) \{[^\n]*return -\(Math\.max\(0, fondo\) \+ CAE\.margen \+ i \* CAE\.escalon\); \}/.test(FIS) &&
-    /gravedad: function \(\) \{[\s\S]{0,200}f\.y = arriba\(el, f, i\);/.test(FIS) && /now - F\.entra < CAE\.tarde_ms && !f\.caida\) \{ f\.y = arriba\(el, f, 0\);/.test(FIS) && !/CAE\.alto/.test(FIS),
-    `2 · la caída empieza arriba de la pantalla: todo su alto encima del borde de arriba y ${CAE.margen} px más (nunca desde su lugar, el centro ni la roca)`);
-  for (const [nm, M] of [['solido', MAT.solido], ['vidrio', MAT.vidrio]]) for (const fondo of [54, 830]) {
-    const r = caer(M, fondo);
-    ok(r.fondo + r.y0 < 0, `2 · ${nm} con el fondo a ${fondo} px: arranca con todo su cuerpo arriba del borde de la pantalla (${(r.fondo + r.y0).toFixed(0)} px)`);
-    ok(r.rebotes >= 1 && r.rebotes <= 2 && M.rebote > 0 && M.rebote < .5, `2 · ${nm} desde ${fondo} px: rebota poco (${r.rebotes} rebote(s)): material poco elástico`);
-    ok(r.sy >= .86 && r.sy <= .97 && r.sx > 1.01 && r.sx < 1.08 && r.quieto, `2 · ${nm} desde ${fondo} px: se aplasta (sy ${r.sy.toFixed(3)}, sx ${r.sx.toFixed(3)}) y en menos de 3 s queda quieto`);
-  }
-  const s8 = caer(MAT.solido, 830), v8 = caer(MAT.vidrio, 830);
-  ok(MAT.solido.g > MAT.vidrio.g && !MAT.solido.aire && MAT.vidrio.aire > 0 && s8.llega < v8.llega && MAT.solido.aplasta_max <= MAT.vidrio.aplasta_max && MAT.solido.rebote_max <= MAT.vidrio.rebote_max,
-    `2 · el sólido pesa: cae más rápido (llega en ${s8.llega.toFixed(2)} s; el vidrio, frenado por el aire, en ${v8.llega.toFixed(2)} s) y rebota menos`);
-  ok(CAE.espera * 20 <= .6, '2 · el desfase entre botones es chico (20 botones caen en menos de 0,6 s)');
-}
+/* la cuenta de la caída (peso, aire, rebote, aplastón), el orden y el azar se revisan corriendo la física de verdad en
+   .github/caida-con-peso.js; aquí, que empiece arriba de la pantalla */
+if (CAE) ok(CAE.margen > 0 && /base = Math\.max\(0, b\.fondo\) \+ CAE\.margen;/.test(FIS) && /function lanzar\(f, p\) \{ f\.y = -p\.alto;/.test(FIS) &&
+  /function lugar\(el\) \{ var c = w\.AlmaFisica\.caja\(el\);/.test(FIS) && !/CAE\.alto\b/.test(FIS),
+  `2 · la caída empieza arriba de la pantalla: todo su alto encima del borde de arriba y ${CAE.margen} px más (nunca desde su lugar, el centro ni la roca)`);
 ok(/var velo = f\.espera > 0;[^\n]*b\.el\.style\.opacity = velo \? "0" : ""/.test(FIS), '2 · ningún botón se pinta en su lugar (ni colgado en el aire) antes de empezar a caer: mientras espera no se ve');
 ok(/if \(!f\.visto\) \{ f\.visto = true; if \(F\.entra && now - F\.entra < CAE\.tarde_ms/.test(FIS), '2 · lo que aparece en los primeros segundos (un botón que llega después) también entra cayendo');
 ok(/sy = f\.s \* \(1 - q\)/.test(FIS) && /b\.el\.style\.scale = p\[2\]/.test(FIS) && /sx\.toFixed\(4\) \+ " " \+ sy\.toFixed\(4\)/.test(FIS), '2 · el aplastón se dibuja (scale x y)');

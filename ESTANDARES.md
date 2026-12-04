@@ -115,6 +115,7 @@ pirámide de [docs/PIRAMIDE.md](docs/PIRAMIDE.md): diseño → revisión automá
 - Quitar una fila o tarjeta: el hueco se cierra suave (`SAMov.quitar`), nunca un repintado que salta.
 - Resorte solo en lo que la persona mueve o toca, y se pasa como mucho un 4 %. Lo que entra solo usa `--ease`.
 - Todo respeta `prefers-reduced-motion`.
+- ✅ **La física del inicio va en datos y con la cuenta de verdad** (Juan, 4-dic-2026: «están cayendo exactamente todos a la misma velocidad»): cada material dice su masa, arrastre, rebote, aplastón y vaivén en `MATERIAL` (`js/alma-fisica.js`) y la caída se integra con el tiempo real (dt), nunca con una duración fija; la entrada sale de `planear` (orden desde la roca, azar con semilla nueva, sin huecos, 1,6 s como mucho). La revisión corre esa misma física sin navegador (`.github/caida-con-peso.js`).
 - ✅ Lo que Alma sigue trabajando (Pedidos en órbita, #509 T3) se muestra con un indicador que gira, nunca con un porcentaje inventado; el paso solo si el Hub lo sabe por la herramienta que usa. Lo que va a la app es un título de 2 o 3 palabras que resume el pedido (Juan, 14-nov-2026), ya limpio: nunca el pedido completo, teléfonos, correos, enlaces ni códigos (`.github/orbita.js`).
 
 ## Velocidad percibida

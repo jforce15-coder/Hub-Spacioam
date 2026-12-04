@@ -9,7 +9,8 @@
      · peso: al apretarlo se hunde un poco y rebota;
      · levitar: si lo dejas apretado se eleva; al soltarlo cae con gravedad y rebota hasta quedarse quieto;
      · gravedad: AlmaFisica.gravedad() los deja caer desde arriba de la pantalla (encima del borde de arriba, nunca desde
-       su lugar ni desde la roca), uno tras otro, y rebotan (la entrada);
+       su lugar ni desde la roca), con orden y azar (planear, abajo), cada uno según su peso, y rebotan (la entrada). Un
+       toque mientras cae lo asienta al instante en su lugar;
      · reposo: sin toques por reposo_s, flotan un poco más y más despacio; un toque los despierta;
      · empujar: si la roca pasa cerca (o.obstaculo() → { x, y, r, fuera }), se apartan con un empujón suave y vuelven con
        resorte. Nunca uno encima de otro: si al apartarse dos se tocarían, se separan entre ellos.
@@ -34,37 +35,92 @@
   var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
   /* Los números de la caída y de la órbita (Juan, 4-dic-2026: «al caer y llegar a su posición, un pequeño rebote, no
      demasiado porque no es un material demasiado elástico […] y la suficiente compresión […] Luego todos se quedan
-     orbitando levemente, sutilmente, con movimiento estilo Weebo»). Más rígido que la gelatina de la roca (ROCA.gelatina).
+     orbitando levemente, sutilmente, con movimiento estilo Weebo»; y «hoy por hoy están cayendo exactamente todos a la
+     misma velocidad […] algunos tienen más peso, otros tienen menos […] que primero no caigan todos exactamente al mismo
+     tiempo. Y después que haya un factor de randomness»). Más rígido que la gelatina de la roca (ROCA.gelatina).
+     La cuenta de verdad, con el paso de tiempo real (dt), nunca una fórmula fija por duración:
+       aceleración = g − (arrastre / masa) · v · |v|   →   velocidad terminal = √(g · masa / arrastre)
+     El pesado casi no siente el aire (llega antes y más rápido); el liviano llega a su velocidad terminal y baja planeando.
+     Todo en px de una pantalla de pantalla_ref px de alto: en otra pantalla g, el aire, el rebote y v_min se escalan con
+     su alto, así la caída (y su rebote) dura lo mismo en el iPhone y en el iPad.
      Lo común a todos (CAE):
-     · margen: cuántos px arriba del borde de arriba de la pantalla empieza cada uno (todo su alto afuera); escalon: px
-       más alto cada uno; espera: su desfase (s) (mientras espera no se ve: nunca queda colgado en el aire ni se pinta en
-       su lugar antes de caer); tarde_ms: lo que aparece hasta ese tiempo después de la entrada también entra cayendo;
+     · g: la gravedad (px/s²); margen: cuántos px arriba del borde de arriba de la pantalla empieza cada uno (todo su alto
+       afuera); tarde_ms: lo que aparece hasta ese tiempo después de la entrada también entra cayendo;
+     · el orden (planear): orden «roca» = sale primero lo más cerca de la roca y luego hacia afuera («arriba» = de arriba
+       abajo); escalon_s: del primero al último; y el azar de cada apertura (semilla nueva cada vez): azar_s (± en su
+       salida), azar_alto (px de más arriba), deriva (px de lado al salir, se cierra al llegar); hueco_s: nunca más que esto
+       entre dos salidas seguidas (sin huecos raros); tope_s: la apertura entera (salir, caer, rebotar y asentarse) dura
+       como mucho esto: si uno no alcanza, sale antes o desde más abajo;
+     · cierre: px antes de su lugar en que se apagan el vaivén y el giro del vidrio (llega derecho a su lugar);
      · golpe: vuelve el aplastón un empujón del resorte; aplasta_k / aplasta_c: el resorte que lo devuelve (se apaga en
        2 oscilaciones); ancho: cuánto se ensancha por lo que se aplasta.
      Lo de cada material (MATERIAL; Juan, 4-dic-2026: «los que son sólidos deben tener peso y ser afectados más por la
      gravedad […] los semitransparentes […] flotan; ligeramente nada más»):
-     · g: gravedad (px/s²); aire: la velocidad más alta (px/s) a la que cae (el aire frena al liviano; 0 = sin freno);
-     · rebote: lo que devuelve el piso, hasta rebote_max px/s (caiga de donde caiga, 1 rebote corto); v_min: por debajo
-       se queda; aplasta: cuánto se aplasta por cada px/s del golpe, hasta aplasta_max;
+     · masa y arrastre: su peso y cuánto lo frena el aire (ver la cuenta de arriba);
+     · rebote: la restitución del piso, hasta rebote_max px/s (caiga de donde caiga, rebotes cortos); v_min: por debajo
+       se asienta; posa: 1 = al asentarse sigue con su velocidad y lo recibe su resorte (el vidrio entra a levitar sin
+       salto); 0 = se queda en seco (el sólido); aplasta: cuánto se aplasta por cada px/s del golpe, hasta aplasta_max;
+     · deriva: cuánto de CAE.deriva le toca (el pesado casi no se desvía); vaiven (px) a vaiven_hz y giro (grados): el
+       vaivén de lado y el ladeo al bajar planeando (0 = cae derecho);
      · levita: px que sube y baja en reposo (0 = quieto: solo la gravedad lo mueve).
      ORBITA, lo común del levitar: reposo (cuánto más, sin toques), lento (cuánto más despacio, sin toques), x (lo ancho
      del óvalo frente a lo alto), T / T_mas (segundos de cada vuelta: cada uno el suyo, lento). */
-  var CAE = { margen: 24, escalon: 6, espera: .02, tarde_ms: 5000, golpe: 50, aplasta_k: 900, aplasta_c: 30, ancho: .55 };
+  var CAE = { g: 3400, pantalla_ref: 844, margen: 24, tarde_ms: 5000, orden: "roca", escalon_s: .24, azar_s: .08, azar_alto: 70, deriva: 16, hueco_s: .1, tope_s: 1.6,
+    cierre: 240, golpe: 50, aplasta_k: 900, aplasta_c: 30, ancho: .55 };
   var MATERIAL = {
-    solido: { g: 3600, aire: 0, rebote: .2, rebote_max: 220, v_min: 230, aplasta: .00012, aplasta_max: .07, levita: 0 },
-    vidrio: { g: 2200, aire: 1300, rebote: .3, rebote_max: 300, v_min: 140, aplasta: .00016, aplasta_max: .1, levita: 1 }
+    solido: { masa: 3, arrastre: .0016, rebote: .15, rebote_max: 150, v_min: 230, posa: 0, aplasta: .00005, aplasta_max: .095, deriva: .25, vaiven: 0, vaiven_hz: 0, giro: 0, levita: 0 },
+    vidrio: { masa: 1, arrastre: .0036, rebote: .34, rebote_max: 250, v_min: 110, posa: 1, aplasta: .00008, aplasta_max: .06, deriva: 1, vaiven: 9, vaiven_hz: .9, giro: 5, levita: 1 }
   };
   var ORBITA = { reposo: 1.3, lento: .7, x: .75, T: 7, T_mas: 4 };
-  var F = { sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0 };
+  var F = { esc: 1, semilla: 0, plan: null, sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0 };
   function material(el) { return el.getAttribute("data-material") === "solido" ? MATERIAL.solido : MATERIAL.vidrio; }
-  /* Desde dónde cae: todo su alto arriba del borde de arriba de la pantalla (y un poco más cada uno), nunca desde su lugar. */
-  function arriba(el, f, i) { var r = el.getBoundingClientRect(), fondo = r.bottom - (el._fiTxt ? f.py + f.y + (f.fy || 0) : 0); return -(Math.max(0, fondo) + CAE.margen + i * CAE.escalon); }
+  /* La escala de la pantalla: g y las velocidades van en px de una pantalla de CAE.pantalla_ref px de alto. */
+  function escala(alto) { return Math.max(.6, Math.min(2, (+alto || CAE.pantalla_ref) / CAE.pantalla_ref)); }
+  function azar(semilla) { var a = semilla >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  /* Un cuerpo nuevo, en reposo en su lugar (el mismo para la página y para simular). */
+  function nuevo(p) {
+    var ph = Math.random() * 6.28;
+    return { y: 0, v: 0, s: 1, vs: 0, q: 0, vq: 0, px: 0, py: 0, vx: 0, vy: 0, cx: 0, cr: 0, d0: 0, dx0: 0, vf: 0, caida: false, espera: 0, apr: false, lev: false, pieza: p, ag: null, lleva: null, fijo: null,
+      ph: ph, fase: ph, T: ORBITA.T + Math.random() * ORBITA.T_mas, R: (p ? .3 : 1) * (.12 + Math.random() * .2) * (Math.random() < .5 ? -1 : 1) };
+  }
+  /* Cuánto tarda en asentarse (s) si cae desde d0 px arriba de su lugar: la misma cuenta de paso(). */
+  function llegada(M, d0, e) { var f = nuevo(false), h = 1 / 240, t = 0; f.y = -d0; f.caida = true; while (f.caida && t < 5) { caer(f, h, M, e, 0); t += h; } return t; }
+  /* El plan de la entrada (puro: lo usan la página y la revisión .github/caida-con-peso.js). L: [{ x, y, fondo, solido }]
+     (su centro y su borde de abajo en su lugar, en px de la pantalla); op: { semilla, alto, ancho, centro: { x, y } }.
+     → { semilla, total, cuerpos: [{ espera (s), alto (px que cae), deriva (px), fase, llega (s, desde que sale) }] }. */
+  function planear(L, op) {
+    op = op || {}; var sem = op.semilla == null ? (Math.random() * 4294967296) >>> 0 : op.semilla >>> 0, rnd = azar(sem), e = escala(op.alto);
+    var H = +op.alto || CAE.pantalla_ref, c = op.centro || { x: (+op.ancho || 390) / 2, y: H * .42 }, n = L.length;
+    var P = L.map(function (b, i) {
+      var M = b.solido ? MATERIAL.solido : MATERIAL.vidrio, base = Math.max(0, b.fondo) + CAE.margen;
+      var p = { i: i, M: M, base: base, clave: CAE.orden === "arriba" ? b.y : Math.hypot(b.x - c.x, b.y - c.y),
+        alto: base + rnd() * CAE.azar_alto * e, deriva: (rnd() * 2 - 1) * CAE.deriva * M.deriva, fase: rnd() * 6.2832, azar: (rnd() * 2 - 1) * CAE.azar_s };
+      p.llega = llegada(M, p.alto, e); return p;
+    });
+    P.slice().sort(function (a, b) { return a.clave - b.clave; }).forEach(function (p, k) { p.espera = Math.max(0, CAE.escalon_s * (n > 1 ? k / (n - 1) : 0) + p.azar); });
+    function huecos() {   // que salga uno ya, y nunca más de hueco_s entre dos salidas seguidas
+      var S = P.slice().sort(function (a, b) { return a.espera - b.espera; }), t = 0;
+      S.forEach(function (p, k) { p.espera = k ? Math.min(p.espera, t + CAE.hueco_s) : 0; t = p.espera; });
+    }
+    huecos();
+    P.forEach(function (p) {   // el tope: si no alcanza, sale antes; y si ni así, desde más abajo (su lugar justo afuera de la pantalla)
+      if (p.espera + p.llega > CAE.tope_s) p.espera = Math.max(0, CAE.tope_s - p.llega);
+      if (p.llega > CAE.tope_s) { p.alto = p.base; p.llega = llegada(p.M, p.alto, e); }
+    });
+    huecos();
+    var total = 0; P.forEach(function (p) { total = Math.max(total, p.espera + p.llega); });
+    return { semilla: sem, total: total, cuerpos: P.map(function (p) { return { espera: p.espera, alto: p.alto, deriva: p.deriva, fase: p.fase, llega: p.llega }; }) };
+  }
+  /* Dónde está en su lugar (sin lo que le suma la física), para planear su caída. */
+  function lugar(el) { var c = w.AlmaFisica.caja(el); return { x: c.x, y: c.y, fondo: c.bottom, solido: material(el) === MATERIAL.solido }; }
+  /* Que caiga según el plan: arriba de la pantalla (todo su alto afuera), escondido mientras espera su turno. */
+  function lanzar(f, p) { f.y = -p.alto; f.d0 = p.alto; f.v = 0; f.q = f.vq = 0; f.caida = true; f.espera = p.espera; f.dx0 = p.deriva; f.vf = p.fase; f.visto = true; }
+  /* Un toque mientras cae: se asienta al instante en su lugar (y se puede usar ya). */
+  function asentar(f) { f.y = 0; f.v = 0; f.caida = false; f.espera = 0; f.d0 = 0; f.cx = f.cr = 0; f.q = f.vq = 0; }
   function fis(el) {
     if (!el._fi) {
-      var a = el.getAttribute("data-fisica"), p = a === "pieza" || a == null;
-      var ph = Math.random() * 6.28;
-      el._fi = { y: 0, v: 0, s: 1, vs: 0, q: 0, vq: 0, px: 0, py: 0, vx: 0, vy: 0, caida: false, espera: 0, apr: false, lev: false, pieza: p, ag: null, lleva: null, fijo: null,
-        ph: ph, fase: ph, T: ORBITA.T + Math.random() * ORBITA.T_mas, R: (p ? .3 : 1) * (.12 + Math.random() * .2) * (Math.random() < .5 ? -1 : 1) };
+      var a = el.getAttribute("data-fisica");
+      el._fi = nuevo(a === "pieza" || a == null);
       tocable(el, el._fi);
     }
     return el._fi;
@@ -72,6 +128,7 @@
   function tocable(el, f) {
     var tm = null;
     el.addEventListener("pointerdown", function (e) {
+      if (f.d0 || f.espera > 0) { asentar(f); return; }   // cayendo en la entrada: un toque lo asienta ya
       if (!f.pieza && e._fiPieza) return;   // apretaste una pieza: se hunde ella, no todo el bloque
       if (f.pieza) e._fiPieza = true;
       f.apr = true; clearTimeout(tm); tm = setTimeout(function () { if (f.apr) f.lev = true; }, 380);
@@ -87,18 +144,23 @@
   }
   function limpiar(el) { el.style.translate = el.style.rotate = el.style.scale = ""; el._fiTxt = ""; if (el._fiVelo) { el._fiVelo = false; el.style.opacity = ""; } }
   function visible(el) { return !!(el.isConnected && el.getClientRects().length && !el.closest("[hidden],[data-fisica-off]")); }   // data-fisica-off: una hoja cerrada, un panel escondido
-  /* El paso de un cuerpo: resorte hacia su altura (o caída con gravedad y rebote), peso al apretar y el empujón (px, py). */
-  function paso(f, dt, ox, oy, M) {
+  /* La caída de un paso h: gravedad menos el aire (según su masa), el piso con su rebote y su aplastón. */
+  function caer(f, h, M, e, obj) {
+    f.v += (CAE.g * e - M.arrastre / (M.masa * e) * f.v * Math.abs(f.v)) * h; f.y += f.v * h;
+    if (f.y >= obj) {   // tocó el piso: se aplasta según el golpe y rebota poco (material poco elástico)
+      f.y = obj; f.vq += Math.min(M.aplasta_max, f.v / e * M.aplasta) * CAE.golpe;   // velocidades en px de la pantalla de referencia
+      if (f.v > M.v_min * e) f.v = -Math.min(M.rebote_max * e, f.v * M.rebote);
+      else { if (!M.posa) f.v = 0; f.caida = false; f.d0 = 0; }   // se asienta: el sólido en seco; el vidrio sigue y lo recibe su resorte
+    }
+  }
+  /* El paso de un cuerpo: resorte hacia su altura (o caída con gravedad y rebote), peso al apretar y el empujón (px, py).
+     e: la escala de la pantalla. En la entrada (d0), el vidrio va de lado y se ladea (vaivén) y la deriva del azar se cierra
+     al llegar: los dos se apagan con el cuadrado de lo que le falta (llega a su lugar sin velocidad de lado). */
+  function paso(f, dt, ox, oy, M, e) {
     var obj = f.lev ? (f.pieza ? -6 : -14) : 0, sObj = f.lev ? (f.pieza ? 1.04 : 1.025) : (f.apr ? (f.pieza ? .94 : .965) : 1), n = Math.ceil(dt * 240), h = dt / n;
     for (var k = 0; k < n; k++) {   // pasos chicos: estable a cualquier ritmo de pantalla
       if (f.espera > 0) { f.espera -= h; continue; }
-      if (f.caida) {
-        f.v += M.g * h; if (M.aire && f.v > M.aire) f.v = M.aire; f.y += f.v * h;   // el liviano: el aire lo frena
-        if (f.y >= obj) {   // tocó el piso: se aplasta según el golpe y rebota poco (material poco elástico)
-          f.y = obj; f.vq += Math.min(M.aplasta_max, f.v * M.aplasta) * CAE.golpe;
-          if (f.v > M.v_min) f.v = -Math.min(M.rebote_max, f.v * M.rebote); else { f.v = 0; f.caida = false; }
-        }
-      }
+      if (f.caida) caer(f, h, M, e, obj);
       else { var a = 420 * (obj - f.y) - 22 * f.v; f.v += a * h; f.y += f.v * h; }
       var as = 700 * (sObj - f.s) - 26 * f.vs; f.vs += as * h; f.s += f.vs * h;
       var aq = -CAE.aplasta_k * f.q - CAE.aplasta_c * f.vq; f.vq += aq * h; f.q += f.vq * h;   // el aplastón vuelve con resorte
@@ -106,6 +168,11 @@
       var ax = kk * (ox - f.px) - cc * f.vx, ay = kk * (oy - f.py) - cc * f.vy;   // el empujón: resorte con un rebote chico
       f.vx += ax * h; f.px += f.vx * h; f.vy += ay * h; f.py += f.vy * h;
     }
+    if (f.d0 && f.espera <= 0) {
+      f.vf += dt * 6.2832 * M.vaiven_hz;
+      var falta = Math.max(0, obj - f.y), u = Math.min(1, falta / f.d0), z = Math.min(1, falta / (CAE.cierre * e));
+      f.cx = f.dx0 * u * u + M.vaiven * z * z * Math.sin(f.vf); f.cr = M.giro * z * z * Math.sin(.8 * f.vf + 1.3);
+    } else if (!f.d0) f.cx = f.cr = 0;
   }
   /* A dónde se apartan: lejos de la roca lo que haga falta para no tocarla (con aire), y entre ellos sin encimarse. */
   function apartar(B, o) {
@@ -126,7 +193,7 @@
   }
   function bucle(now) {
     if (!F.corre) return;
-    var dt = Math.min(.05, (now - F.prev) / 1000); F.prev = now;
+    var dt = Math.min(.05, (now - F.prev) / 1000); F.prev = now; F.esc = escala(w.innerHeight);
     if (now - F.escaneo > 1000) { F.escaneo = now; escanear(); }
     if (!F.reposo && Date.now() - F.ultimo > F.reposo_s * 1000) F.reposo = true;
     /* cuánto levitan y a qué ritmo: los dos cambian suave (al entrar en reposo o con un toque nada salta) */
@@ -139,8 +206,8 @@
       if (!visible(el)) { if (el._fiTxt) limpiar(el); return; }
       var f = fis(el);
       /* lo que aparece en los primeros segundos de la entrada (un botón que la app nativa muestra después) también cae */
-      if (!f.visto) { f.visto = true; if (F.entra && now - F.entra < CAE.tarde_ms && !f.caida) { f.y = arriba(el, f, 0); f.v = 0; f.caida = true; } }
-      var r = el.getBoundingClientRect(), lx = f.px + (f.fx || 0), ly = f.py + f.y + (f.fy || 0);
+      if (!f.visto) { f.visto = true; if (F.entra && now - F.entra < CAE.tarde_ms && !f.caida) lanzar(f, planear([lugar(el)], { alto: w.innerHeight, ancho: w.innerWidth }).cuerpos[0]); }
+      var r = el.getBoundingClientRect(), lx = f.px + (f.fx || 0) + (f.cx || 0), ly = f.py + f.y + (f.fy || 0);
       el._fiCasa = { x: r.left + r.width / 2 - lx, y: r.top + r.height / 2 - ly };
       B.push({ el: el, f: f, cx: r.left + r.width / 2 - lx, cy: r.top + r.height / 2 - ly, r: Math.max(r.width, r.height) / 2 });
     });
@@ -153,14 +220,14 @@
     apartar(B, o);
     var emp = 0;
     B.forEach(function (b) {
-      var f = b.f, M = material(b.el); paso(f, dt, b.ox, b.oy, M); if (Math.hypot(f.px, f.py) > 2) emp++;
+      var f = b.f, M = material(b.el); paso(f, dt, b.ox, b.oy, M, F.esc); if (Math.hypot(f.px, f.py) > 2) emp++;
       /* levitar: la fase avanza sola (nunca t × ritmo: al cambiar el ritmo con el reposo o un toque, todos saltaban) */
       var A = F.amp * M.levita * (f.pieza ? .55 : 1), th = f.fase = (f.fase + dt * 6.2832 / f.T * F.lento) % 6.2832;
       f.fx = A * ORBITA.x * Math.cos(th); f.fy = A * (Math.sin(th) + .35 * Math.sin(1.9 * th + f.ph)) / 1.35;   // un óvalo chico, cada uno a su ritmo
       var rk = Math.min(1, 80 / Math.max(40, b.r * 2));   // lo ancho (una tarjeta) se ladea menos que un botón
-      var rot = rk * (A * f.R * Math.sin(.77 * th + f.ph) + Math.max(-8, Math.min(8, f.vx * .02)));   // al empujarlo se ladea un poco
+      var rot = rk * (A * f.R * Math.sin(.77 * th + f.ph) + Math.max(-8, Math.min(8, f.vx * .02))) + f.cr;   // al empujarlo se ladea un poco; al bajar planeando, el vaivén
       var q = Math.max(-M.aplasta_max, Math.min(M.aplasta_max, f.q)), sx = f.s * (1 + q * CAE.ancho), sy = f.s * (1 - q);
-      var tx = (f.px + f.fx).toFixed(2) + "px " + (f.y + f.py + f.fy).toFixed(2) + "px|" + rot.toFixed(3) + "|" + sx.toFixed(4) + " " + sy.toFixed(4);
+      var tx = (f.px + f.fx + f.cx).toFixed(2) + "px " + (f.y + f.py + f.fy).toFixed(2) + "px|" + rot.toFixed(3) + "|" + sx.toFixed(4) + " " + sy.toFixed(4);
       var velo = f.espera > 0; if (velo !== !!b.el._fiVelo) { b.el._fiVelo = velo; b.el.style.opacity = velo ? "0" : ""; }   // aún no cae: no se ve
       if (b.el._fiTxt !== tx) { b.el._fiTxt = tx; var p = tx.split("|"); b.el.style.translate = p[0]; b.el.style.rotate = p[1] + "deg"; b.el.style.scale = p[2]; }
     });
@@ -177,16 +244,28 @@
       if (o.gravedad) setTimeout(w.AlmaFisica.gravedad, +o.gravedad || 0);
       w.requestAnimationFrame(bucle); return true;
     },
-    /* La entrada: caen desde arriba, uno tras otro, y rebotan. */
-    gravedad: function () {
-      if (!F.corre) return false; escanear(); F.entra = performance.now();
-      F.els.filter(visible).forEach(function (el, i) { var f = fis(el); f.y = arriba(el, f, i); f.v = 0; f.q = f.vq = 0; f.caida = true; f.espera = i * CAE.espera; f.visto = true; });
+    /* La entrada: caen desde arriba de la pantalla, con orden y azar (planear; semilla nueva cada vez), cada uno según su
+       peso, y rebotan. op: { semilla, centro: { x, y } (de dónde sale el orden; sin él, el centro de la roca del inicio) }. */
+    gravedad: function (op) {
+      if (!F.corre) return false; op = op || {}; escanear(); F.entra = performance.now();
+      var V = F.els.filter(visible), H = w.innerHeight, W = w.innerWidth;
+      F.plan = planear(V.map(lugar), { semilla: op.semilla, alto: H, ancho: W, centro: op.centro }); F.semilla = F.plan.semilla;
+      V.forEach(function (el, i) { lanzar(fis(el), F.plan.cuerpos[i]); });
       return true;
+    },
+    planear: planear,
+    /* Simula la caída de un cuerpo con la misma cuenta (para la revisión y los prototipos): cuadro por cuadro a fps,
+       → [{ t, x, y, rot, q, v, cae }]. op: { pantalla (px de alto), deriva, fase, fps, s }. */
+    simular: function (mat, alto, op) {
+      op = op || {}; var M = MATERIAL[mat] || MATERIAL.vidrio, e = escala(op.pantalla), f = nuevo(false), dt = 1 / (op.fps || 60), out = [];
+      lanzar(f, { alto: +alto, espera: 0, deriva: +op.deriva || 0, fase: +op.fase || 0 });
+      for (var t = dt; t <= (op.s || 3) + 1e-9; t += dt) { paso(f, dt, 0, 0, M, e); out.push({ t: t, x: f.cx, y: f.y, rot: f.cr, q: f.q, v: f.v, cae: f.caida }); }
+      return out;
     },
     caja: function (el) {
       var r = el && el.getBoundingClientRect(); if (!r) return null;
       var f = el._fiTxt ? el._fi : null, w0 = el.offsetWidth || r.width, h0 = el.offsetHeight || r.height;
-      var cx = r.left + r.width / 2 - (f ? f.px + (f.fx || 0) : 0), cy = r.top + r.height / 2 - (f ? f.py + f.y + (f.fy || 0) : 0);
+      var cx = r.left + r.width / 2 - (f ? f.px + (f.fx || 0) + (f.cx || 0) : 0), cy = r.top + r.height / 2 - (f ? f.py + f.y + (f.fy || 0) : 0);
       return { left: cx - w0 / 2, top: cy - h0 / 2, right: cx + w0 / 2, bottom: cy + h0 / 2, width: r.width ? w0 : 0, height: r.height ? h0 : 0, x: cx, y: cy };
     },
     reposo: function (s) { F.reposo = !!s; F.ultimo = s ? 0 : Date.now(); return F.reposo; },
@@ -232,6 +311,6 @@
       if (op.volver !== false) { f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, op.ms || 900); }   // vuelve levitando y al llegar cae
       return true;
     },
-    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA }; }
+    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, semilla: F.semilla, plan: F.plan }; }
   };
 })(window, document);

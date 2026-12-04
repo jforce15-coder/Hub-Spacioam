@@ -688,6 +688,9 @@ jobs:
       - name: El inicio limpio - la apertura entra una sola vez con caída, aplastón y rebote, todo orbita sutil, la barra se esconde con la roca minimizada, Notificaciones dentro de Pendientes y el bento de 2 columnas con el GIF en 1
         # 4-dic: Juan vio el inicio saltar y atorarse al abrir, botones encima de la roca minimizada, la campana suelta y el GIF a lo ancho.
         run: node .github/inicio-limpio.js .
+      - name: La caída con peso - el sólido llega antes que el vidrio, no salen todos a la vez, cada apertura con su azar, dura 1,6 s como mucho y el vidrio entra a levitar sin salto
+        # 4-dic: Juan vio todos los botones del inicio caer exactamente a la misma velocidad y al mismo tiempo.
+        run: node .github/caida-con-peso.js .
       - name: Bandeja A3, cada conversación con su esfera y su foto (o null), los colores exactos del inicio, lo personal pendiente arriba y los filtros (dobles)
         # 16-nov: Juan eligió el diseño A3 para la bandeja del Hub (#567 T1): círculos arriba con el aro partido (estado y esfera)
         # y la lista como WhatsApp con un fondo muy tenue del color exacto de su esfera.

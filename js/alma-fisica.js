@@ -29,6 +29,18 @@
      · AlmaFisica.soltar(el, { volver: true, ms }) lo suelta: con volver, regresa a su lugar levitando (ms) con el mismo
        resorte y al llegar cae y rebota; con volver: false se queda donde lo dejaron (su nueva casa, hasta recargar).
    Mientras uno va agarrado los demás le abren paso: nunca se enciman dos cuerpos.
+   Para las escenas juguetonas de la apertura (js/sa-nav.js, ROCA.apertura):
+     · AlmaFisica.gravedad({ menos: [el] }) deja caer a todos menos esos: se quedan en su lugar, escondidos, hasta que la
+       escena los mueve (mover);
+     · AlmaFisica.mover(el, x, y, { ya: true }) lo pone ahí sin viajar (la primera vez que la escena lo saca);
+     · AlmaFisica.pose(el, { rot (grados), sx, tiembla (grados, a 13 Hz), fija }) su giro y su ancho extra: fija lo sostiene;
+       sin fija, el giro vuelve a 0 con un resorte (un bamboleo);
+     · AlmaFisica.golpe(el, k) el aplastón de un choque (como al caer); AlmaFisica.soltar(el, { cae: true }) cae desde donde
+       está a su lugar con su peso y rebota; { salto: px } un saltito y a su lugar; { giro: grados/s } sale girando; { ya:
+       true } a su lugar exacto, ya.
+   El Ritmo de Alma (SANav.rocaRitmo, la única que lo calcula): lo que cae en la entrada o lo que suelta una escena va con el
+   reloj de la roca (su paso de tiempo × k): a la base de 0,6 cae más lento y CAE.tope_s se alarga con él. Lo que haces con
+   el dedo (apretar, levitar) va a tiempo real.
    La capa de vuelo (Juan, 4-dic-2026: «el botón roca siempre está visible en todas las pantallas»): lo que vuela (cae en la
    entrada, va agarrado, vuelve a su lugar o se aparta de la roca) pasa siempre por debajo de la roca, nunca por delante. Su
    capa (lo que se apila: el ancestro fijo más de afuera) baja a SANav.capa().vuelo mientras vuela y vuelve a la suya al
@@ -78,6 +90,9 @@
   };
   var ORBITA = { reposo: 1.3, lento: .7, x: .75, T: 7, T_mas: 4 };
   var F = { esc: 1, semilla: 0, plan: null, sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0, bajas: [] };
+  /* La velocidad del reloj de la roca (el Ritmo de Alma): la calcula SOLO rocaRitmo de js/sa-nav.js; aquí nunca se multiplica
+     un tiempo por otra cosa. Sin sa-nav (o con reducir movimiento, que aquí no corre), 1. */
+  function ritmo() { try { var r = w.SANav && w.SANav.rocaRitmo ? w.SANav.rocaRitmo() : null; return r && r.k > 0 ? +r.k : 1; } catch (e) { return 1; } }
   function material(el) { return el.getAttribute("data-material") === "solido" ? MATERIAL.solido : MATERIAL.vidrio; }
   /* La escala de la pantalla: g y las velocidades van en px de una pantalla de CAE.pantalla_ref px de alto. */
   function escala(alto) { return Math.max(.6, Math.min(2, (+alto || CAE.pantalla_ref) / CAE.pantalla_ref)); }
@@ -86,6 +101,7 @@
   function nuevo(p) {
     var ph = Math.random() * 6.28;
     return { y: 0, v: 0, s: 1, vs: 0, q: 0, vq: 0, px: 0, py: 0, vx: 0, vy: 0, cx: 0, cr: 0, d0: 0, dx0: 0, vf: 0, caida: false, espera: 0, apr: false, lev: false, pieza: p, ag: null, lleva: null, fijo: null,
+      rit: false, oculto: false, er: 0, erv: 0, erFija: false, esx: 1, etb: 0, et: 0,
       ph: ph, fase: ph, T: ORBITA.T + Math.random() * ORBITA.T_mas, R: (p ? .3 : 1) * (.12 + Math.random() * .2) * (Math.random() < .5 ? -1 : 1) };
   }
   /* Cuánto tarda en asentarse (s) si cae desde d0 px arriba de su lugar: la misma cuenta de paso(). */
@@ -119,9 +135,9 @@
   /* Dónde está en su lugar (sin lo que le suma la física), para planear su caída. */
   function lugar(el) { var c = w.AlmaFisica.caja(el); return { x: c.x, y: c.y, fondo: c.bottom, solido: material(el) === MATERIAL.solido }; }
   /* Que caiga según el plan: arriba de la pantalla (todo su alto afuera), escondido mientras espera su turno. */
-  function lanzar(f, p) { f.y = -p.alto; f.d0 = p.alto; f.v = 0; f.q = f.vq = 0; f.caida = true; f.espera = p.espera; f.dx0 = p.deriva; f.vf = p.fase; f.visto = true; }
+  function lanzar(f, p) { f.y = -p.alto; f.d0 = p.alto; f.v = 0; f.q = f.vq = 0; f.caida = true; f.espera = p.espera; f.dx0 = p.deriva; f.vf = p.fase; f.visto = true; f.rit = true; f.oculto = false; }
   /* Un toque mientras cae: se asienta al instante en su lugar (y se puede usar ya). */
-  function asentar(f) { f.y = 0; f.v = 0; f.caida = false; f.espera = 0; f.d0 = 0; f.cx = f.cr = 0; f.q = f.vq = 0; }
+  function asentar(f) { f.y = 0; f.v = 0; f.caida = false; f.espera = 0; f.d0 = 0; f.cx = f.cr = 0; f.q = f.vq = 0; f.rit = false; f.oculto = false; }
   /* ── La capa de vuelo ── */
   /* Lo que se apila de un cuerpo: su ancestro fijo más de afuera (o él mismo). null si es de sa-nav (la escena de la roca
      ordena lo suyo con el DOM) o si no está en una capa fija. */
@@ -195,7 +211,7 @@
     if (f.y >= obj) {   // tocó el piso: se aplasta según el golpe y rebota poco (material poco elástico)
       f.y = obj; f.vq += Math.min(M.aplasta_max, f.v / e * M.aplasta) * CAE.golpe;   // velocidades en px de la pantalla de referencia
       if (f.v > M.v_min * e) f.v = -Math.min(M.rebote_max * e, f.v * M.rebote);
-      else { if (!M.posa) f.v = 0; f.caida = false; f.d0 = 0; }   // se asienta: el sólido en seco; el vidrio sigue y lo recibe su resorte
+      else { if (!M.posa) f.v = 0; f.caida = false; f.d0 = 0; f.rit = false; }   // se asienta: el sólido en seco; el vidrio sigue y lo recibe su resorte
     }
   }
   /* El paso de un cuerpo: resorte hacia su altura (o caída con gravedad y rebote), peso al apretar y el empujón (px, py).
@@ -239,6 +255,7 @@
   function bucle(now) {
     if (!F.corre) return;
     var dt = Math.min(.05, (now - F.prev) / 1000); F.prev = now; F.esc = escala(w.innerHeight);
+    var k = ritmo(), dtR = dt * k;   // el reloj de la roca: la entrada y lo que suelta una escena (el Ritmo de Alma)
     if (now - F.escaneo > 1000) { F.escaneo = now; escanear(); }
     if (!F.reposo && Date.now() - F.ultimo > F.reposo_s * 1000) F.reposo = true;
     /* cuánto levitan y a qué ritmo: los dos cambian suave (al entrar en reposo o con un toque nada salta) */
@@ -265,15 +282,18 @@
     apartar(B, o);
     var emp = 0;
     B.forEach(function (b) {
-      var f = b.f, M = material(b.el); paso(f, dt, b.ox, b.oy, M, F.esc); if (Math.hypot(f.px, f.py) > 2) emp++;
+      var f = b.f, M = material(b.el); paso(f, f.rit || f.espera > 0 ? dtR : dt, b.ox, b.oy, M, F.esc); if (Math.hypot(f.px, f.py) > 2) emp++;
+      /* la pose de una escena: giro y ancho extra; sin fija, el giro vuelve con resorte (un bamboleo) */
+      f.et += dtR; if (!f.erFija && (f.er || f.erv)) { var ar = -170 * f.er - 11 * f.erv; f.erv += ar * dtR; f.er += f.erv * dtR; if (Math.abs(f.er) < .01 && Math.abs(f.erv) < .1) f.er = f.erv = 0; }
+      var tj = f.etb ? f.etb * Math.sin(f.et * 2 * Math.PI * 13) : 0;
       /* levitar: la fase avanza sola (nunca t × ritmo: al cambiar el ritmo con el reposo o un toque, todos saltaban) */
       var A = F.amp * M.levita * (f.pieza ? .55 : 1), th = f.fase = (f.fase + dt * 6.2832 / f.T * F.lento) % 6.2832;
       f.fx = A * ORBITA.x * Math.cos(th); f.fy = A * (Math.sin(th) + .35 * Math.sin(1.9 * th + f.ph)) / 1.35;   // un óvalo chico, cada uno a su ritmo
       var rk = Math.min(1, 80 / Math.max(40, b.r * 2));   // lo ancho (una tarjeta) se ladea menos que un botón
-      var rot = rk * (A * f.R * Math.sin(.77 * th + f.ph) + Math.max(-8, Math.min(8, f.vx * .02))) + f.cr;   // al empujarlo se ladea un poco; al bajar planeando, el vaivén
-      var q = Math.max(-M.aplasta_max, Math.min(M.aplasta_max, f.q)), sx = f.s * (1 + q * CAE.ancho), sy = f.s * (1 - q);
-      var tx = (f.px + f.fx + f.cx).toFixed(2) + "px " + (f.y + f.py + f.fy).toFixed(2) + "px|" + rot.toFixed(3) + "|" + sx.toFixed(4) + " " + sy.toFixed(4);
-      var velo = f.espera > 0; if (velo !== !!b.el._fiVelo) { b.el._fiVelo = velo; b.el.style.opacity = velo ? "0" : ""; }   // aún no cae: no se ve
+      var rot = rk * (A * f.R * Math.sin(.77 * th + f.ph) + Math.max(-8, Math.min(8, f.vx * .02))) + f.cr + f.er + tj;   // al empujarlo se ladea un poco; al bajar planeando, el vaivén; la pose de la escena
+      var q = Math.max(-M.aplasta_max, Math.min(M.aplasta_max, f.q)), sx = f.s * (1 + q * CAE.ancho) * f.esx, sy = f.s * (1 - q);
+      var tx = (f.px + f.fx + f.cx + tj * .35).toFixed(2) + "px " + (f.y + f.py + f.fy).toFixed(2) + "px|" + rot.toFixed(3) + "|" + sx.toFixed(4) + " " + sy.toFixed(4);
+      var velo = f.espera > 0 || f.oculto; if (velo !== !!b.el._fiVelo) { b.el._fiVelo = velo; b.el.style.opacity = velo ? "0" : ""; }   // aún no cae: no se ve
       if (b.el._fiTxt !== tx) { b.el._fiTxt = tx; var p = tx.split("|"); b.el.style.translate = p[0]; b.el.style.rotate = p[1] + "deg"; b.el.style.scale = p[2]; }
     });
     F.empujados = emp;
@@ -294,9 +314,10 @@
        peso, y rebotan. op: { semilla, centro: { x, y } (de dónde sale el orden; sin él, el centro de la roca del inicio) }. */
     gravedad: function (op) {
       if (!F.corre) return false; op = op || {}; escanear(); F.entra = performance.now();
-      var V = F.els.filter(visible), H = w.innerHeight, W = w.innerWidth;
+      var menos = op.menos || [], V = F.els.filter(function (el) { return visible(el) && menos.indexOf(el) < 0; }), H = w.innerHeight, W = w.innerWidth;
       F.plan = planear(V.map(lugar), { semilla: op.semilla, alto: H, ancho: W, centro: op.centro }); F.semilla = F.plan.semilla;
       V.forEach(function (el, i) { lanzar(fis(el), F.plan.cuerpos[i]); });
+      menos.forEach(function (el) { if (!el) return; var f = fis(el); asentar(f); f.visto = true; f.oculto = true; });   // los de la escena: escondidos en su lugar hasta que la escena los saca
       return true;
     },
     planear: planear,
@@ -337,12 +358,23 @@
         f.lleva = { x0: f.ag.x, y0: f.ag.y, x1: +x, y1: +y, t0: performance.now(), ms: Math.max(60, op.ms || 900), arco: op.arco == null ? 30 : +op.arco, listo: function () { ok(true); } };
       });
     },
-    mover: function (el, x, y) {
+    mover: function (el, x, y, op) {
       if (!el || !F.corre || !(isFinite(x) && isFinite(y))) return false; var f = fis(el);
       if (!f.ag) w.AlmaFisica.agarrar(el);
       if (f.lleva) { f.lleva.listo(); f.lleva = null; }
-      f.ag = { x: +x, y: +y }; return true;
+      f.ag = { x: +x, y: +y }; f.oculto = false;
+      if (op && op.ya) { var c = el._fiCasa || w.AlmaFisica.caja(el); if (c) { f.px = +x - c.x; f.py = +y - c.y; f.vx = f.vy = 0; f.y = 0; f.v = 0; f.caida = false; f.d0 = 0; } }   // ahí, sin viajar
+      return true;
     },
+    pose: function (el, o) {
+      if (!el || !F.corre) return false; var f = fis(el); o = o || {};
+      if (o.rot != null && isFinite(o.rot)) { f.er = +o.rot; f.erv = 0; }
+      if (o.sx != null && isFinite(o.sx)) f.esx = +o.sx;
+      if (o.tiembla != null && isFinite(o.tiembla)) f.etb = +o.tiembla;
+      if (o.fija != null) f.erFija = !!o.fija;
+      return true;
+    },
+    golpe: function (el, k) { if (!el || !F.corre) return false; var f = fis(el), M = material(el); f.vq += Math.min(M.aplasta_max, +k || 0) * CAE.golpe; return true; },
     sacudir: function (px) {
       if (!F.corre) return false; px = +px || 6;
       F.els.filter(visible).forEach(function (el) { var f = fis(el); if (f.ag) return; f.y = Math.min(f.y, -px * (f.pieza ? .6 : 1)); f.v = 0; f.caida = true; });
@@ -351,6 +383,14 @@
     soltar: function (el, op) {
       op = op || {}; if (!el || !el._fi) return false; var f = el._fi, c = el._fiCasa;
       if (f.lleva) { f.lleva.listo(); f.lleva = null; }
+      if (op.ya || op.cae || op.salto) {   // las escenas de la apertura: a su lugar ya, o cayendo con su peso desde donde está
+        f.ag = null; f.fijo = null; f.erFija = false; f.etb = 0; f.esx = 1; f.oculto = false; f.lev = false;
+        if (op.giro) f.erv = +op.giro;
+        if (op.ya) { asentar(f); f.px = f.py = f.vx = f.vy = 0; f.er = f.erv = 0; return true; }
+        if (op.cae) { f.y += f.py; f.py = 0; f.vy = 0; f.v = 0; f.caida = f.y < 0; f.rit = true; }   // cae a su lugar con su peso y rebota (la física de verdad)
+        if (op.salto) { f.y = Math.min(f.y, -Math.abs(+op.salto)); f.v = 0; f.caida = true; f.rit = true; }   // un saltito y a su lugar
+        return true;
+      }
       if (op.volver === false && f.ag && c) f.fijo = { x: f.ag.x - c.x, y: f.ag.y - c.y };   // su nueva casa
       else if (op.volver !== false) f.fijo = null;
       f.ag = null;

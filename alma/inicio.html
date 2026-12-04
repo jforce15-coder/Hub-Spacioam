@@ -1533,7 +1533,9 @@
     if (hecho) return; hecho = true;
     /* antes de caer, cada botón va a su lugar (los que ubica colUbicar o confUbicar): nunca cae en la esquina y salta después */
     antes.forEach(function (fn) { try { fn(); } catch (e) {} });
-    try { if (window.AlmaFisica) AlmaFisica.gravedad(); } catch (e) {}   // el drop: cada botón arriba de la pantalla (todavía escondido) y cae
+    /* el drop: cada botón arriba de la pantalla (todavía escondido) y cae. Lo decide sa-nav (SANav.apertura, ROCA.apertura):
+       4 aperturas normales y la 5.ª juguetona (Atorado → Perdido → Pelea), con el Ritmo de Alma. Sin sa-nav, la caída normal. */
+    try { if (!(window.SANav && SANav.apertura && SANav.apertura())) { if (window.AlmaFisica) AlmaFisica.gravedad(); } } catch (e) { try { AlmaFisica.gravedad(); } catch (e2) {} }
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       b.classList.remove("abriendo", "llegando"); b.classList.add("abre");
       setTimeout(function () { b.classList.remove("abre"); }, 700);
@@ -1881,8 +1883,8 @@
 <script src="../js/alma-voz.js?v=2026-12-03-ruta"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-04-caida-bajo-roca"></script>
-<script src="../js/alma-fisica.js?v=2026-12-04-caida-bajo-roca"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-juguetona-c"></script>
+<script src="../js/alma-fisica.js?v=2026-12-04-juguetona-c"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-12-04-tablero-movil"></script>

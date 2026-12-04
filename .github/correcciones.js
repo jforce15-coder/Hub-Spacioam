@@ -110,7 +110,7 @@ const REGLAS = [
   { id: 'fondo-un-lugar', regla: 'El fondo de Alma lo decide solo js/alma-fondo.js: al abrir, el fondo base; las fotos de atardecer solo en la puesta de sol (Juan, 4-dic-2026)',
     aplica: (f) => /^(alma\/.*\.html|js\/.*\.js|index\.html)$/.test(f) && f !== 'js/alma-fondo.js',
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /atardecer-["'`]\s*\+|atardecer-[ab]\.jpg/.test(codigo); },
-    mensaje: 'No elijas la foto del fondo en cada página: al abrir va siempre atardecer-difuso.jpg (el fondo base) y js/alma-fondo.js pasa despacio al fondo del momento (la puesta de sol con atardecer-a o -b, y el clima cuando Juan elija). Carga ../js/alma-fondo.js; para el halo usa SANav.fondo, que alma-fondo llama solo.' },
+    mensaje: 'No elijas la foto del fondo en cada página: al abrir va siempre atardecer-difuso.jpg (el fondo base) y js/alma-fondo.js pasa despacio al fondo del momento (la puesta de sol con atardecer-a o -b, y el clima cuando Juan elija). Carga ../js/alma-fondo.js. El halo no sigue al fondo: cambia solo con la conversación.' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),

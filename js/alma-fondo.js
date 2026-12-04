@@ -1,4 +1,6 @@
-/* El fondo de Alma: un solo lugar (inicio, claudio y google lo cargan; sa-nav toma de aquí el halo con SANav.fondo).
+/* El fondo de Alma: un solo lugar (inicio, claudio y google lo cargan). Solo el fondo: el halo no lo sigue (Juan, 4-dic-2026:
+   el fondo, el halo y el globo de la roca abren juntos como un paquete; luego el fondo va con la hora o el clima y el halo
+   cambia solo con la conversación).
    Juan, 4-dic-2026: «la pantalla de Alma al inicio siempre debe ser el fondo y el halo que teníamos seleccionado, y poco a
    poco, mientras Alma esté abierta, hace la transición hacia el fondo que se adecúe al momento». Y sus dos fotos de atardecer
    son para el atardecer (unos 40 minutos), no para todo el día.
@@ -6,7 +8,7 @@
    · Con la página abierta: a los pocos segundos pasa despacio (fundido) al fondo del momento, y vuelve igual cuando el
      momento termina. Se revisa cada minuto.
    · Momento de hoy: la puesta de sol en Valencia, de 20 minutos antes a 20 minutos después, con una de las dos fotos de
-     Juan (una cada día) y su paleta de halo (ROCA.halo.fondos.a o .b).
+     Juan (una cada día).
    · El fondo por clima y por hora del día (registro pjmx7weiwh728, Juan elige A · B · C) entra aquí como otro momento. */
 (function (w, d) {
   "use strict";
@@ -44,14 +46,13 @@
     d.body.insertBefore(capa, d.body.firstChild);
     return capa;
   }
-  /* Pasa al fondo «m» con un fundido (y el halo con él). */
+  /* Pasa al fondo «m» con un fundido. */
   function poner(m) {
     if (!m || m.clave === actual || !capaHacer()) return;
     actual = m.clave;
     if (m.clave !== "base") capa.style.backgroundImage = 'url("' + RAIZ + m.foto + '")';
     void capa.offsetWidth;
     capa.style.opacity = m.clave === "base" ? "0" : "1";
-    if (w.SANav && SANav.fondo) SANav.fondo(m.clave, FUNDIDO_MS);
   }
   function revisar() { poner(prueba ? momento(prueba) : momento()); }
 

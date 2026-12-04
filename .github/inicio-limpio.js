@@ -2,9 +2,11 @@
    1. La apertura: primero solo el fondo; lo demás espera escondido hasta que la página está lista (fuentes, fondo, sa-nav,
       datos, física; tope 2,5 s) y entra una sola vez con la caída. Nada entra por su cuenta después (ni el drop a los 900 ms
       ni el portal gigante de la roca ni el fundido tarde de «Pregúntale a Alma» e «Iniciar llamada»).
-   2. La caída con gravedad: ningún botón se pinta en su lugar antes de caer (mientras espera su turno no se ve); al tocar el
-      piso se aplasta (sy ≈ 0,9, sx ≈ 1,05) y da 1 o 2 rebotes cortos; después todos orbitan un poco (un óvalo de pocos px,
-      cada uno a su ritmo) y la roca flota en su lugar. Con reducir movimiento, nada de eso.
+   2. La caída con gravedad: empieza arriba del borde de la pantalla (nunca desde su lugar ni desde el centro); ningún
+      botón se pinta en su lugar antes de caer (mientras espera su turno no se ve); al tocar el piso se aplasta y da 1 o 2
+      rebotes cortos. Dos materiales: los sólidos (chat, llamada, Tablero, Pendientes) pesan, caen más rápido y en reposo
+      no levitan; los de vidrio caen más suave y levitan apenas (≤ 1,5 px), sin saltos (la fase avanza sola y los que se
+      ubican junto a otro miden su lugar sin la física). La roca flota en su lugar. Con reducir movimiento, nada de eso.
    3. Con la roca minimizada (tarjeta, tablero bento o Tu día) la barra Tablero/Pendientes se esconde y los botones redondos
       no se enciman con la roca ni con la píldora «en curso».
    4. Notificaciones vive dentro de Pendientes (una pestaña) y su número se suma al de Pendientes: sin botón suelto.
@@ -22,36 +24,83 @@ ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*, bo
   '1 · la página empieza con solo el fondo (body.abriendo esconde todo lo demás)');
 const tope = +((INI.match(/TOPE = (\d+)/) || [])[1] || 0);
 ok(tope > 0 && tope <= 2500 && /falta = \{ fuentes: 1, fondo: 1, nav: 1, datos: 1, fisica: 1 \}/.test(INI), `1 · se abre cuando están fuentes, fondo, sa-nav, datos y física, o a los ${tope} ms como mucho (≤ 2500)`);
-ok(/function abrir\(\) \{[\s\S]{0,120}AlmaFisica\.gravedad\(\)[\s\S]{0,200}requestAnimationFrame\(function \(\) \{ requestAnimationFrame\(function \(\) \{\s*b\.classList\.remove\("abriendo"/.test(INI),
+ok(/function abrir\(\) \{[\s\S]{0,400}AlmaFisica\.gravedad\(\)[\s\S]{0,200}requestAnimationFrame\(function \(\) \{ requestAnimationFrame\(function \(\) \{\s*b\.classList\.remove\("abriendo"/.test(INI),
   '1 · la caída se arma antes de mostrar (los botones ya están arriba cuando se quita abriendo)');
 ok(/AlmaApertura\.marca\("fisica"\)/.test(INI) && !/AlmaFisica\.iniciar\(\{[^}]*gravedad:/.test(INI), '1 · el drop ya no sale solo a los 900 ms: lo da la apertura');
 ok(!/SANav\.portal\("in"/.test(INI), '1 · sin el portal gigante de la roca al entrar al inicio');
-ok(/body:is\(\.abriendo, \.abre\) #sa-nav-root \.san-ov-ui \{ transition: none !important; \}/.test(INI), '1 · «Pregúntale a Alma» e «Iniciar llamada» no hacen su propio fundido tarde: entran con todo');
+ok(/body:is\(\.abriendo, \.abre\) #sa-nav-root \.san-ov-ui, body:is\(\.abriendo, \.abre\) \.ajustes \{ transition: none !important; \}/.test(INI), '1 · «Pregúntale a Alma», «Iniciar llamada» y los redondos de vidrio no hacen su propio fundido tarde: entran con todo');
 ok(/@media \(prefers-reduced-motion: reduce\) \{ body\.abre > \*:not\(script\) \{ animation-duration: \.25s; \} \}/.test(INI), '1 · con reducir movimiento, solo un fundido corto');
 
-/* 2 · la caída, el aplastón, el rebote y la órbita */
-const CAE = (() => { try { return eval('(' + FIS.match(/var CAE = (\{[\s\S]*?\});/)[1] + ')'); } catch (e) { return null; } })();
-const ORB = (() => { try { return eval('(' + FIS.match(/var ORBITA = (\{[\s\S]*?\});/)[1] + ')'); } catch (e) { return null; } })();
-ok(CAE && ORB, '2 · los números de la caída (CAE) y de la órbita (ORBITA) están juntos en js/alma-fisica.js');
-if (CAE) {
-  /* la misma cuenta que paso(): cae desde CAE.alto, rebota y se aplasta */
-  let f = { y: -CAE.alto, v: 0, q: 0, vq: 0, caida: true }, h = 1 / 240, golpes = [], maxq = 0;
-  for (let k = 0; k < 240 * 2; k++) {
-    if (f.caida) { f.v += CAE.g * h; f.y += f.v * h; if (f.y >= 0) { f.y = 0; golpes.push(f.v); f.vq += Math.min(CAE.aplasta_max, f.v * CAE.aplasta) * CAE.golpe; if (f.v > CAE.v_min) f.v = -f.v * CAE.rebote; else { f.v = 0; f.caida = false; } } }
+/* 2 · la caída, el aplastón, el rebote y la órbita (Juan, 4-dic-2026: «los objetos no caen desde arriba de la pantalla,
+   sino desde el centro […] Los sólidos deben tener peso […] los semitransparentes flotan, ligeramente nada más, y que no
+   haga glitch») */
+const num = (n) => { try { return eval('(' + FIS.match(new RegExp('var ' + n + ' = (\\{[\\s\\S]*?\\});'))[1] + ')'); } catch (e) { return null; } };
+const CAE = num('CAE'), ORB = num('ORBITA'), MAT = (() => { try { return eval('(' + FIS.match(/var MATERIAL = (\{[\s\S]*?\n  \});/)[1] + ')'); } catch (e) { return null; } })();
+ok(CAE && ORB && MAT && MAT.solido && MAT.vidrio, '2 · los números de la caída (CAE), de cada material (MATERIAL: solido y vidrio) y del levitar (ORBITA) están juntos en js/alma-fisica.js');
+/* la misma cuenta que paso(): cae desde arriba de la pantalla, el aire frena al liviano, rebota poco y se aplasta */
+function caer(M, fondo) {
+  let f = { y: -(fondo + CAE.margen), v: 0, q: 0, vq: 0, caida: true }, h = 1 / 240, golpes = [], maxq = 0, llega = 0, k = 0;
+  const y0 = f.y;
+  for (; k < 240 * 3; k++) {
+    if (f.caida) { f.v += M.g * h; if (M.aire && f.v > M.aire) f.v = M.aire; f.y += f.v * h; if (f.y >= 0) { f.y = 0; if (!llega) llega = k * h; golpes.push(f.v); f.vq += Math.min(M.aplasta_max, f.v * M.aplasta) * CAE.golpe; if (f.v > M.v_min) f.v = -Math.min(M.rebote_max, f.v * M.rebote); else { f.v = 0; f.caida = false; } } }
     const aq = -CAE.aplasta_k * f.q - CAE.aplasta_c * f.vq; f.vq += aq * h; f.q += f.vq * h; maxq = Math.max(maxq, f.q);
   }
-  const rebotes = golpes.length - 1, sy = 1 - maxq, sx = 1 + maxq * CAE.ancho;
-  ok(rebotes >= 1 && rebotes <= 2 && CAE.rebote > 0 && CAE.rebote < .5, `2 · al llegar rebota poco (${rebotes} rebote(s), devuelve ${CAE.rebote}): material poco elástico`);
-  ok(sy >= .86 && sy <= .95 && sx > 1.02 && sx < 1.08, `2 · al tocar el piso se aplasta (sy ${sy.toFixed(3)}, sx ${sx.toFixed(3)})`);
-  ok(!f.caida && Math.abs(f.q) < .005, '2 · y en menos de 2 s queda quieto en su lugar');
+  return { y0, fondo, rebotes: golpes.length - 1, sy: 1 - maxq, sx: 1 + maxq * CAE.ancho, llega, quieto: !f.caida && Math.abs(f.q) < .005 };
+}
+if (CAE && MAT && MAT.solido && MAT.vidrio) {
+  ok(CAE.margen > 0 && /function arriba\(el, f, i\) \{[^\n]*return -\(Math\.max\(0, fondo\) \+ CAE\.margen \+ i \* CAE\.escalon\); \}/.test(FIS) &&
+    /gravedad: function \(\) \{[\s\S]{0,200}f\.y = arriba\(el, f, i\);/.test(FIS) && /now - F\.entra < CAE\.tarde_ms && !f\.caida\) \{ f\.y = arriba\(el, f, 0\);/.test(FIS) && !/CAE\.alto/.test(FIS),
+    `2 · la caída empieza arriba de la pantalla: todo su alto encima del borde de arriba y ${CAE.margen} px más (nunca desde su lugar, el centro ni la roca)`);
+  for (const [nm, M] of [['solido', MAT.solido], ['vidrio', MAT.vidrio]]) for (const fondo of [54, 830]) {
+    const r = caer(M, fondo);
+    ok(r.fondo + r.y0 < 0, `2 · ${nm} con el fondo a ${fondo} px: arranca con todo su cuerpo arriba del borde de la pantalla (${(r.fondo + r.y0).toFixed(0)} px)`);
+    ok(r.rebotes >= 1 && r.rebotes <= 2 && M.rebote > 0 && M.rebote < .5, `2 · ${nm} desde ${fondo} px: rebota poco (${r.rebotes} rebote(s)): material poco elástico`);
+    ok(r.sy >= .86 && r.sy <= .97 && r.sx > 1.01 && r.sx < 1.08 && r.quieto, `2 · ${nm} desde ${fondo} px: se aplasta (sy ${r.sy.toFixed(3)}, sx ${r.sx.toFixed(3)}) y en menos de 3 s queda quieto`);
+  }
+  const s8 = caer(MAT.solido, 830), v8 = caer(MAT.vidrio, 830);
+  ok(MAT.solido.g > MAT.vidrio.g && !MAT.solido.aire && MAT.vidrio.aire > 0 && s8.llega < v8.llega && MAT.solido.aplasta_max <= MAT.vidrio.aplasta_max && MAT.solido.rebote_max <= MAT.vidrio.rebote_max,
+    `2 · el sólido pesa: cae más rápido (llega en ${s8.llega.toFixed(2)} s; el vidrio, frenado por el aire, en ${v8.llega.toFixed(2)} s) y rebota menos`);
   ok(CAE.espera * 20 <= .6, '2 · el desfase entre botones es chico (20 botones caen en menos de 0,6 s)');
 }
 ok(/var velo = f\.espera > 0;[^\n]*b\.el\.style\.opacity = velo \? "0" : ""/.test(FIS), '2 · ningún botón se pinta en su lugar (ni colgado en el aire) antes de empezar a caer: mientras espera no se ve');
 ok(/if \(!f\.visto\) \{ f\.visto = true; if \(F\.entra && now - F\.entra < CAE\.tarde_ms/.test(FIS), '2 · lo que aparece en los primeros segundos (un botón que llega después) también entra cayendo');
 ok(/sy = f\.s \* \(1 - q\)/.test(FIS) && /b\.el\.style\.scale = p\[2\]/.test(FIS) && /sx\.toFixed\(4\) \+ " " \+ sy\.toFixed\(4\)/.test(FIS), '2 · el aplastón se dibuja (scale x y)');
-ok(ORB && ORB.amp > 0 && ORB.amp <= 3 && ORB.x > 0 && /f\.fx = A \* ORBITA\.x \* Math\.cos\(t \* ww \+ f\.ph\)/.test(FIS) && /\(f\.px \+ f\.fx\)\.toFixed\(2\)/.test(FIS),
-  '2 · en reposo cada botón orbita un poco (un óvalo de pocos px, su propio ritmo y fase)');
-ok(/if \(RM \|\| F\.corre\) return !RM;/.test(FIS), '2 · con reducir movimiento la física no corre: sin caída, rebote ni órbita');
+/* los materiales en la página: sólidos (blancos) y vidrio (semitransparentes) */
+const solidos = [[NAV, /class="san-ob" data-a="chat" data-fisica="bloque" data-material="solido"/, 'Pregúntale a Alma'], [NAV, /class="san-ob start" data-a="start" data-fisica="bloque" data-material="solido"/, 'Iniciar llamada'],
+  [INI, /id="tb-b-tablero" data-fisica="bloque" data-material="solido"/, 'Tablero'], [INI, /id="tb-b-pend" data-fisica="bloque" data-material="solido"/, 'Pendientes']];
+const faltan = solidos.filter((x) => !x[1].test(x[0])).map((x) => x[2]);
+ok(!faltan.length, '2 · chat, llamada, Tablero y Pendientes son sólidos (data-material="solido")' + (faltan.length ? ': falta ' + faltan.join(', ') : ''));
+const vidSin = (INI.match(/<button[^>]*class="ajustes[^"]*"[^>]*data-fisica="bloque"[^>]*>/g) || []).filter((t) => !/data-material="vidrio"/.test(t)).concat((NAV.match(/<button type="button" class="san-pendb[^>]*>/g) || []).filter((t) => !/data-material="vidrio"/.test(t)));
+ok(!vidSin.length, '2 · los botones de vidrio (los .ajustes del inicio y las burbujas de sa-nav) dicen data-material="vidrio"' + (vidSin.length ? ': ' + vidSin[0].slice(0, 90) : ''));
+ok(/function material\(el\) \{ return el\.getAttribute\("data-material"\) === "solido" \? MATERIAL\.solido : MATERIAL\.vidrio; \}/.test(FIS) && /var A = F\.amp \* M\.levita \*/.test(FIS) && MAT && MAT.solido.levita === 0,
+  '2 · el sólido no levita en reposo: solo lo mueve la gravedad (MATERIAL.solido.levita = 0)');
+/* el levitar del vidrio: sutil y sin saltos. La fase avanza sola (nunca t × ritmo: al entrar en reposo o con cualquier toque
+   cambiaba el ritmo y todos los botones saltaban hasta 7 px en un cuadro) */
+ok(/th = f\.fase = \(f\.fase \+ dt \* 6\.2832 \/ f\.T \* F\.lento\) % 6\.2832/.test(FIS) && !/t \* ww/.test(FIS) && /F\.lento \+= \(objL - F\.lento\) \* Math\.min\(1, dt \* 1\.2\)/.test(FIS),
+  '2 · la fase del levitar avanza cuadro a cuadro y el ritmo cambia suave (sin saltos al entrar en reposo ni al tocar)');
+if (MAT && ORB) {
+  const A = MAT.vidrio.levita * ORB.reposo;
+  ok(MAT.vidrio.levita > 0 && A <= 1.5 && ORB.T >= 5, `2 · el vidrio levita apenas: ${MAT.vidrio.levita} px de día, ${A.toFixed(2)} px como mucho en reposo (≤ 1,5), vueltas de ${ORB.T} a ${ORB.T + ORB.T_mas} s`);
+  /* simulado a 60 cuadros por segundo, con reposo y toques de por medio: el salto más grande entre dos cuadros */
+  let amp = 1, lento = 1, fase = 1.1, T = ORB.T, prev = null, peor = 0, dt = 1 / 60;
+  for (let k = 0; k < 60 * 120; k++) {
+    const reposo = (k > 60 * 30 && k < 60 * 70) || k > 60 * 90, objA = reposo ? ORB.reposo : 1, objL = reposo ? ORB.lento : 1;
+    amp += (objA - amp) * Math.min(1, dt * 1.2); lento += (objL - lento) * Math.min(1, dt * 1.2);
+    const a = amp * MAT.vidrio.levita, th = fase = (fase + dt * 6.2832 / T * lento) % 6.2832;
+    const p = [a * ORB.x * Math.cos(th), a * (Math.sin(th) + .35 * Math.sin(1.9 * th + 1.1)) / 1.35];
+    if (prev) peor = Math.max(peor, Math.hypot(p[0] - prev[0], p[1] - prev[1])); prev = p;
+  }
+  ok(peor < .25, `2 · el levitar es suave: el salto más grande entre dos cuadros es de ${peor.toFixed(3)} px (< 0,25), con reposo y toques de por medio`);
+}
+/* ubicar un botón junto a otro midiendo el que flota lo hacía saltar cada 1,2 s (colUbicar y confUbicar escribían left/top
+   con la posición del momento): se mide su lugar sin la física (AlmaCaja → AlmaFisica.caja) */
+const LUG = (INI.match(/function lugares\(\) \{[\s\S]*?\n  \}\n/) || [''])[0], CONFU = (INI.match(/function confUbicar\(\) \{[\s\S]*?\n  \}\n/) || [''])[0], MUDOU = (INI.match(/function mudoUbicar\(\) \{[\s\S]*?\n  \}\n/) || [''])[0];
+ok(/caja: function \(el\)/.test(FIS) && /window\.AlmaCaja = function \(el\)/.test(INI) && LUG && CONFU && MUDOU &&
+  !/\b(c|i|b|aj)\s*&&\s*\w+\.getBoundingClientRect\(\)|var r = b\.getBoundingClientRect\(\)/.test(LUG) && /AlmaCaja\(c\)/.test(CONFU) && /AlmaCaja\(c\)/.test(MUDOU) && /function visible\(c\) \{ var r = AlmaCaja\(c\);/.test(INI),
+  '2 · los botones que se ubican junto a otros (Compañero, Carpeta, Navegador, Conferencia, Modo calle, Silencio) miden su lugar sin la física: no saltan');
+ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*try \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
+  '2 · antes de caer, cada botón ya está en su lugar (nunca cae en la esquina y salta después)');
+ok(/if \(RM \|\| F\.corre\) return !RM;/.test(FIS), '2 · con reducir movimiento la física no corre: sin caída, rebote ni levitación');
 ok(/flota: true/.test((INI.match(/SANav\.mount\(\{[^\n]*/) || [''])[0]) && /var casa = !!\(cfg && cfg\.flota\) && !AL\.on && AL\.vis && !SI\.esc;/.test(NAV) &&
   /var vivo = \(\(AL\.on && !V\.quieta\) \|\| casa\) && [^\n]*!RM;/.test(NAV) && /rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV),
   '2 · la roca levita en su lugar del inicio (toda junta, sin cambiar de tamaño) y no con reducir movimiento');

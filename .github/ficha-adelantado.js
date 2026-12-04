@@ -60,13 +60,14 @@ const LENTO = { jornada: 9000, lista: 7000, personalidad: 1500 };
   ok(cuenta.jornada === 1 && cuenta.lista === 1 && /JORNADA/.test(antes.dynamic_variables.quien_llama) && /LA LISTA DE ALMA/.test(antes.dynamic_variables.quien_llama), 'antemano: arma la Jornada y La lista aunque sean lentas');
   tarda(4 * 60000);
   const k0 = Object.assign({}, cuenta);
+  const hAntes = hora();   /* la hora antes y después: si cambia el minuto en medio, vale cualquiera de las dos */
   const f = ctx.vozWebInicio_(ses, false, true), q = f.dynamic_variables.quien_llama;
   ok(f.tiempos.total < 8000, 'llamada: la ficha de la app sale en menos de 8 s con Jornada y La lista lentas (' + f.tiempos.total + ' ms)');
   ok(cuenta.jornada === k0.jornada && cuenta.lista === k0.lista, 'llamada: la Jornada y La lista salen de la caché (no se arman)');
   ok(/JORNADA/.test(q) && /LA LISTA DE ALMA/.test(q) && /MEMORIA/.test(q) && /AMANO/.test(q) && f.retomar_total === 4, 'llamada: la ficha trae Jornada, La lista, memoria y A la mano');
   ok(!f.tiempos.i_tope && f.tiempos.i_jornada_cache === 1 && f.tiempos.r_cache === 1, 'llamada: sin tope y la traza dice que salió de la caché');
   const hAhora = hora();
-  ok(q.indexOf('HORA: ' + hAhora + ' en Guatemala.') >= 0 && (q.match(/HORA:/g) || []).length === 1, 'llamada: la hora de la Jornada guardada se pone al día');
+  ok([hAntes, hAhora].some((h) => q.indexOf('HORA: ' + h + ' en Guatemala.') >= 0) && (q.match(/HORA:/g) || []).length === 1, 'llamada: la hora de la Jornada guardada se pone al día');
   ok(cuenta.marca === 2, 'llamada: la Jornada guardada también cuenta su marca (jornadaMarcar_)');
 }
 /* 3. Vence, o algo nuevo en el chat. */

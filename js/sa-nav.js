@@ -2910,8 +2910,8 @@
     var ov = d.createElement("div"); ov.className = "san-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Alma");
     ov.innerHTML = '<div class="san-ov-bg"></div>' + piedraHTML("san-rock", ' aria-label="Alma"', "") +
       '<div class="san-ov-ui"><div class="san-ov-st"></div><div class="san-ov-cap" aria-live="polite"></div><div class="san-ov-btns">' +
-      '<button type="button" class="san-ob" data-a="chat" data-fisica="bloque" aria-label="Pregúntale a Alma por escrito">' + svg(P.chat, 21) + '<span>Pregúntale a Alma</span></button>' +
-      '<button type="button" class="san-ob start" data-a="start" data-fisica="bloque" aria-label="Iniciar llamada">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 21) + '<span>Iniciar llamada</span></button>' +
+      '<button type="button" class="san-ob" data-a="chat" data-fisica="bloque" data-material="solido" aria-label="Pregúntale a Alma por escrito">' + svg(P.chat, 21) + '<span>Pregúntale a Alma</span></button>' +
+      '<button type="button" class="san-ob start" data-a="start" data-fisica="bloque" data-material="solido" aria-label="Iniciar llamada">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 21) + '<span>Iniciar llamada</span></button>' +
       '<button type="button" class="san-ob end" data-a="end" aria-label="Terminar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 21) + '<span>Terminar</span></button></div>' +
       '<div class="san-ov-tip">Mantén la piedra para minimizarla · desliza hacia abajo para terminar</div></div>' +
       /* Cabecera estilo messenger (Juan, 21-nov-2026): el punto verde, «Alma» con su insignia y debajo el estado («En línea»
@@ -2943,10 +2943,10 @@
       '<button type="button" class="san-send sa-chat-roca" aria-label="Alma · un toque mejora tu texto, dos toques para hablar"></button>' +
       '<div class="san-tips" aria-hidden="true"><span>Mejorar</span></div>' +
       '<input type="file" accept="image/*" hidden class="san-file"><input type="file" accept="image/*" capture="environment" hidden class="san-camf"><input type="file" accept="' + DOC_ACCEPT + '" hidden class="san-doc"></form></div>';
-    ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb san-notib" data-a="noti" data-fisica="bloque" aria-label="Notificaciones" hidden>' + svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', 20) + '<i class="san-badge"></i></button>');
+    ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb san-notib" data-a="noti" data-fisica="bloque" data-material="vidrio" aria-label="Notificaciones" hidden>' + svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', 20) + '<i class="san-badge"></i></button>');
     ov.insertAdjacentHTML("beforeend", '<div class="san-pend san-noti" role="dialog" aria-label="Notificaciones"><header><div class="t"><b>Notificaciones</b><small>Sin nada que hacer · 3 días</small></div>' +
       '<button type="button" class="san-hb san-noti-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l san-noti-l"></div></div>');
-    ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb" data-a="pend" data-fisica="bloque" aria-label="Pendientes" hidden>' + svg('<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/>', 20) + '<i class="san-badge"></i></button>');
+    ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb" data-a="pend" data-fisica="bloque" data-material="vidrio" aria-label="Pendientes" hidden>' + svg('<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/>', 20) + '<i class="san-badge"></i></button>');
     ov.insertAdjacentHTML("beforeend", '<div class="san-pend" role="dialog" aria-label="Pendientes"><header><div class="t"><b>Pendientes</b><small>Lo que necesita tu sí</small></div>' +
       '<button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l"></div></div>');
     root.appendChild(ov);
@@ -5438,7 +5438,7 @@
       Object.assign(cfg, c);
       if (E.ov) fotoUsar(c);
       /* los botones de Pendientes y Notificaciones aparecen al instante, sin esperar a los datos; el conteo llega después y, si no hay nada, Pendientes se esconde */
-      if (E.ov) { if (c.pendientes && !AL.pendCargado && E.pb) E.pb.hidden = false; if (c.notificaciones) { var nbx = E.ov.querySelector('[data-a="noti"]'); if (nbx) nbx.hidden = false; } }
+      if (E.ov) { if (c.pendientes && !AL.pendCargado && E.pb) E.pb.hidden = false; if (c.notificaciones) { var nbx = E.ov.querySelector('[data-a="noti"]'); if (nbx) nbx.hidden = notiUnida(); } }   // con Pendientes, nunca suelto (ni un momento: la Carpeta se ubica junto a él)
       if (c.pendientes && E.ov) setTimeout(pendCargar, 0);   // nada en fila (ds/velocidad.md, regla 7)
       if (c.notificaciones && E.ov) setTimeout(notiCargar, 0);
       if (c.apps) allowed = c.apps.slice();

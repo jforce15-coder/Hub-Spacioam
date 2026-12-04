@@ -88,8 +88,8 @@ se lleva la parte mayor (ya pagó el salario y pone las herramientas); el emplea
 Decisiones en niebla de esta parte (para Juan, una por una):
 1. **¿Cuánto se lleva el empleado?** Decidido (Juan, 4-dic-2026): **20 %** de lo que gane la solución; el 80 % es de la
    empresa.
-2. **Si deja la empresa**, ¿sigue recibiendo su parte? A) sí, siempre · B) sí, por un tiempo (p. ej. 2 años) · C) no.
-   Recomendado: B.
+2. **Si deja la empresa**, ¿sigue recibiendo su parte? Decidido (Juan, 4-dic-2026): **sí, siempre**, mientras la
+   solución se siga vendiendo.
 3. **¿Cuenta lo ya hecho?** Las soluciones que el equipo ya construyó y se vendan después, ¿dan parte? Recomendado: sí,
    desde que se acuerde, sin pagos hacia atrás.
 

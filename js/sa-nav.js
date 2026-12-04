@@ -669,7 +669,16 @@
     var rec = T.recorridos[c[1]], mr = (T.ms && T.ms[rec]) || P.recorrido_ms, ms = P.salida_ms + mr + P.vuelta_ms;
     return { salida: T.salidas[c[0]], recorrido: rec, vuelta: T.vueltas[c[2]], espejo: !!c[3], ms: ms, partes: [P.salida_ms / ms, (P.salida_ms + mr) / ms] };
   }
-  function rocaSiestaPose(esc, u, g) {
+  /* Alma nunca sale de la pantalla (Juan, 4-dic-2026): toda pose de la siesta pasa por aquí y la roca entera (con su
+     tamaño, su estirón y su aplastón) queda dentro del área segura. Los demás objetos sí pueden salir y volver. */
+  function rocaSiestaPose(esc, u, g) { return rocaSiestaDentro(rocaSiestaPoseLibre(esc, u, g), g); }
+  function rocaSiestaDentro(p, g) {
+    var m = g.R * g.c + 6, A = g.A || { l: g.l - m, t: g.t - m, r: g.r + m, b: g.b + m };
+    var rad = g.R * p.s * Math.max(1, p.sx, p.sy), l = A.l + rad + 2, d = A.r - rad - 2, t = A.t + rad + 2, b = A.b - rad - 2;
+    p.x = l > d ? (A.l + A.r) / 2 : Math.max(l, Math.min(d, p.x)); p.y = t > b ? (A.t + A.b) / 2 : Math.max(t, Math.min(b, p.y));
+    return p;
+  }
+  function rocaSiestaPoseLibre(esc, u, g) {
     u = Math.max(0, Math.min(1, +u || 0));
     var W = g.r - g.l, Hh = g.b - g.t, sg = esc.espejo ? -1 : 1, H = { x: g.hx, y: g.hy };
     var P = function (px, py) { return { x: esc.espejo ? g.r - px * W : g.l + px * W, y: g.t + py * Hh }; };
@@ -731,9 +740,9 @@
       return pose(p.x + (ate ? sin(ate * 6 * PI) * 2 * (1 - ate) : 0), p.y, { sx: 1 + .2 * w, sy: 1 - .24 * w, rot: sg * 5 * sin(PI * sube) });
     };
     if (k === "espiral") return function (v) { var e = sm(v), a = -PI / 2 + 4 * PI * e, r = L(.5, .08, e), p = P(.5 + r * cos(a), .5 + r * sin(a)); return pose(p.x, p.y, { rot: sg * 720 * e, luz: .3 * sin(PI * v) }); };
-    if (k === "escondidas") {   // se esconde detrás del borde, se asoma dos veces y sale de un salto
-      var A = P(.7, .45), O = P(1 + 2.2 * rr / W, .45), M = P(1 + .9 * rr / W, .45), B = P(.6, .45);
-      var K = [[0, A, 0], [.2, O, 0], [.34, O, 0], [.44, M, -14 * sg], [.52, O, 0], [.6, O, 0], [.68, M, -20 * sg], [.74, M, -20 * sg], [.88, B, 0, rr * .8, 1.08, .9], [.94, B, 0, 0, .92, 1.1], [1, B, 0]];
+    if (k === "escondidas") {   // se aplana contra el borde para esconderse (nunca sale de la pantalla), se asoma dos veces y sale de un salto
+      var A = P(.7, .45), O = P(1, .45), M = P(.9, .45), B = P(.6, .45);
+      var K = [[0, A, 0], [.2, O, 0, 0, .5, 1.18], [.34, O, 0, 0, .5, 1.18], [.44, M, -14 * sg], [.52, O, 0, 0, .5, 1.18], [.6, O, 0, 0, .5, 1.18], [.68, M, -20 * sg], [.74, M, -20 * sg], [.88, B, 0, rr * .8, 1.08, .9], [.94, B, 0, 0, .92, 1.1], [1, B, 0]];
       return function (v) { return cuadros(K, v); };
     }
     if (k === "persigue") {   // persigue una chispa en lazos hasta alcanzarla (y se ilumina)
@@ -3457,7 +3466,7 @@
   }
   function siestaGeo() {
     var A = areaSegura(), sp = stonePt(), R = Math.max(12, aS.x / 2), r = R * ST.chico + 6;
-    return { hx: sp.x, hy: sp.y, l: A.l + r, t: A.t + r, r: Math.max(A.l + r + 1, A.r - r), b: Math.max(A.t + r + 1, A.b - r), R: R, c: ST.chico };
+    return { hx: sp.x, hy: sp.y, l: A.l + r, t: A.t + r, r: Math.max(A.l + r + 1, A.r - r), b: Math.max(A.t + r + 1, A.b - r), R: R, c: ST.chico, A: { l: A.l, t: A.t, r: A.r, b: A.b } };
   }
   function siestaReloj(n) { SI.n = n; SI.prox = Date.now() + rocaSiestaEspera(n, ST) / SI.rapido; }
   function siestaEmpieza(esc) { if (!esc) return false; SI.esc = esc; SI.t0 = performance.now(); SI.g = siestaGeo(); SI.corte = null; almaLoopOn(); return true; }

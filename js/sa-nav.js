@@ -5030,7 +5030,7 @@
         }
       }
       var pz = SI.pose && SI.g, sp = pz ? null : stonePt();
-      return { escena: SI.esc ? SI.esc.escena : null, invitado: SI.esc ? SI.esc.invitado : null, hecho: !!hecho, n: SI.n, prox_s: SI.esc ? 0 : Math.max(0, Math.round((SI.prox - Date.now()) / 1000)), pulso: +siestaK().toFixed(2), puede: siestaPuede(), lista: ST,
+      return { escena: SI.esc ? SI.esc.escena : null, invitado: SI.esc ? SI.esc.invitado : null, hecho: !!hecho, n: SI.n, lleva: SI.ag.filter(Boolean).length, vuelve: !!SI.corte, prox_s: SI.esc ? 0 : Math.max(0, Math.round((SI.prox - Date.now()) / 1000)), pulso: +siestaK().toFixed(2), puede: siestaPuede(), lista: ST,
         hoy: o.hoy ? rocaSiestaOrden(siestaHoy(), ST, ROCA.invitados) : undefined,
         geo: o.geo ? (SI.g || siestaGeo()) : undefined,
         roca: pz ? { x: SI.pose.x, y: SI.pose.y, r: SI.g.R * SI.pose.s * Math.max(SI.pose.sx, SI.pose.sy), fuera: true, ignora: SI.objs } : { x: sp.x, y: sp.y, r: Math.max(0, aS.x) / 2, fuera: false, ignora: SI.objs } };

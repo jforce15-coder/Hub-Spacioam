@@ -33,6 +33,13 @@ var PROM_TIPOS_ = [
   ['insumo', /toalla|s[aá]bana|edred[oó]n|duvet|almohad|secador|percha|\bbote\b|basura|papel|jab[oó]n|llevar|reponer/i]
 ];
 var PROM_DESPUES_ = { factura: 1, dinero: 1, olvidado: 1 };   // siguen teniendo sentido después del checkout
+/* El tipo dicho en palabras, para repasarlas (Juan, 2-dic-2026: «saber exactamente qué tipo de promesa es»). Una sola función:
+   la voz, el tablero, La lista, la tarjeta y la bandeja lo toman de aquí. Recibe la fila (usa su tipo o lo saca de «que») o el tipo. */
+var PROM_TIPO_NOMBRE_ = { acceso: 'Acceso', wifi: 'WiFi', direccion: 'Dirección', factura: 'Factura', dinero: 'Dinero', olvidado: 'Objeto olvidado', insumo: 'Insumo', confirmacion: 'Confirmación' };
+function promTipoNombre_(f) {
+  var t = f && typeof f === 'object' ? (f.tipo || promTipo_(f.que)) : String(f || '');
+  return PROM_TIPO_NOMBRE_[t] || PROM_TIPO_NOMBRE_.confirmacion;
+}
 function promTipo_(que) {
   var t = String(que || '');
   for (var i = 0; i < PROM_TIPOS_.length; i++) if (PROM_TIPOS_[i][1].test(t)) return PROM_TIPOS_[i][0];
@@ -379,7 +386,7 @@ function hubPromesas_(todas) {
   /* Antes de mostrarlas o decirlas, la vigencia (vigencia.js): lo que ya no tiene sentido se cierra con su motivo. */
   var d = promFilas_(), vig = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', d.filas, { sh: d.sh, filas: d.filas }) : d.filas;
   var f = (todas ? d.filas : vig).filter(function (x) { return todas || promViva_(x); });
-  return { ok: true, promesas: f.slice(-200).reverse().map(function (x) { return { id: x.id, creada: x.creada, conv_id: x.conv_id, huesped: x.huesped, propiedad: x.propiedad, canal: x.canal, que: x.que, vence: x.vence, estado: x.estado, origen: x.origen, motivo: x.motivo }; }) };
+  return { ok: true, promesas: f.slice(-200).reverse().map(function (x) { var tipo = x.tipo || promTipo_(x.que); return { id: x.id, creada: x.creada, conv_id: x.conv_id, huesped: x.huesped, propiedad: x.propiedad, canal: x.canal, que: x.que, vence: x.vence, estado: x.estado, origen: x.origen, motivo: x.motivo, tipo: tipo, tipo_nombre: promTipoNombre_(tipo) }; }) };
 }
 /* La lista del Hub según quién mira: lo privado solo para el principal (privado.js). */
 function hubPromesasDe_(ses, todas) {

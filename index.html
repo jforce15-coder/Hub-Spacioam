@@ -9113,7 +9113,7 @@ class Component extends DCLogic {
       } else if (enNivel(g, "AMARILLO")) {
         est = "Necesita equipo"; bg = "#B54D36"; fg = "#FFFFFF"; pr = 0.5;
         if (alma) { tipo = "alma"; texto = tema + " · ALMA respondió · necesita al equipo"; pide = true; } else { tipo = "chat"; pide = true; texto = tema + " · necesita al equipo · " + mins(tsU); }
-      } else if (promG(g)) { est = "ALMA prometió"; bg = "#B54D36"; fg = "#FFFFFF"; pr = 0.6; tipo = "chat"; pide = true; texto = "ALMA prometió: " + String(ib.promesa || "").slice(0, 110) + (String(ib.promesa_estado) === "vencida" ? " · vencida" : ""); }
+      } else if (promG(g)) { est = "ALMA prometió"; bg = "#B54D36"; fg = "#FFFFFF"; pr = 0.6; tipo = "chat"; pide = true; texto = "ALMA prometió" + (ib.promesa_tipo ? " (" + ib.promesa_tipo + ")" : "") + ": " + String(ib.promesa || "").slice(0, 110) + (String(ib.promesa_estado) === "vencida" ? " · vencida" : ""); }
       else if (t.esCola) { est = t.clasificando ? "Clasificando" : "En cola"; bg = "#F5F3F0"; fg = "#6F6867"; pr = -1;   /* mientras ALMA la trabaja, va primero en el resumen */ texto = tema + (t.clasificando ? " · " + t.clasTxt : " · ALMA lo está atendiendo"); }
       else if (sinRespG) { est = "Sin responder"; bg = "rgba(242,117,90,.16)"; fg = "#B54D36"; pr = 1; tipo = "chat"; pide = true; texto = tema + " · sin respuesta hace " + mins(tsU); }
       else if (equipo) { est = "Respondió el equipo"; bg = "rgba(61,107,82,.14)"; fg = "#3d6b52"; pr = 3; tipo = "cierre"; texto = tema + " · respondió " + quienEq; }

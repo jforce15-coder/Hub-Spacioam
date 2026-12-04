@@ -4583,7 +4583,7 @@ function hubCola_(horas, hashPrev, ses) {
      Lo anterior el Hub ya lo tiene y lo conserva (unirInbox). */
   const corto = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
   inbox = inbox.filter(o => Math.max(actividadInbox_(o), Date.parse(o.actualizado) || 0, Date.parse(o.revisado_ts) || 0) >= lim || o.promesa_estado === 'abierta' || o.promesa_estado === 'vencida')
-    .map(o => { const x = Object.assign({}, o); x.ultimo_texto = corto(o.ultimo_texto, 400); x.ultimo_auto_texto = corto(o.ultimo_auto_texto, 500); x.revision_razon = corto(o.revision_razon, 200); return x; });
+    .map(o => { const x = Object.assign({}, o); x.ultimo_texto = corto(o.ultimo_texto, 400); x.ultimo_auto_texto = corto(o.ultimo_auto_texto, 500); x.revision_razon = corto(o.revision_razon, 200); if (o.promesa && typeof promTipoNombre_ === 'function') x.promesa_tipo = promTipoNombre_({ que: o.promesa }); return x; });
   let log = tail(CFG.TAB_LOG, 400);
   /* Lo privado (privado.js): quien no es el principal no recibe ni la fila, ni la cola, ni el registro de esa conversación. */
   if (!privadoQuien_(ses).principal) {

@@ -83,6 +83,14 @@ SLs.forEach((k) => {
   let min = 9; for (let f = 0; f <= 1; f += .02) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); ['a1', 'a2'].forEach((e) => { min = Math.min(min, Math.abs(q.letras[e].sy)); }); }
   ok(saluda({ saludo: k }) > 1 && (min > .12 || T.saludos[k].ex === 'guino' || T.saludos[k].ex === 'cerrados'), '8 · saludo ' + k + ': la roca se mueve y los ojos se ven todo el saludo (alto mínimo ' + min.toFixed(2) + ')');
 });
+/* 11 · modo vivo (Juan, 4-dic-2026): cada letra llega a su lugar a saltitos y queda justo en su lugar; sin saltos si el teléfono pide menos movimiento. */
+if (T.vivo) {
+  let inc = 0, incRm = 0, sube = 0;
+  for (let s = T.espera_s; s < T.espera_s + T.forma_s; s += .05) { const q = pose(s * 1000, T, false, {}), r = pose(s * 1000, T, true, {}); inc = Math.max(inc, Math.abs(q.letras.a1.rot), Math.abs(q.letras.l.rot)); incRm = Math.max(incRm, Math.abs(r.letras.a1.rot)); }
+  const fin = pose((T.espera_s + T.forma_s) * 1000 - (T.robot ? T.robot.ms : 0) - 5, T, false, {});
+  const llega = ['a1', 'a2'].every((k) => Math.abs(fin.letras[k].dx - T.ojos[k].dx) < .5 && Math.abs(fin.letras[k].dy - T.ojos[k].dy) < .5) && Math.abs(fin.letras.l.dx - T.nariz.dx) < .5;
+  ok(inc > 4 && incRm === 0 && llega, '11 · modo vivo: las letras saltan hacia su lugar (inclinación ' + inc.toFixed(1) + '°), llegan justo a su lugar y no saltan con menos movimiento', 'ds/tokens/roca.json');
+}
 /* 10 · ojos de robot */
 const RB = T.robot, ojo = helper('rocaOjoPath');
 ok(RB && ojo && exs.every((k) => !X[k].robot || Object.keys(X[k].robot).every((q) => q in RB.neutro)), '10 · ojos de robot: tokens, rocaOjoPath y lo de cada expresión es de los ojos', 'ds/tokens/roca.json');

@@ -195,7 +195,9 @@ ok(/if \(an && !an\.choque && rocaChoca\(V\.tema, V\.energia, Math\.random\(\), 
   '6 · al llegar (no después de un choque) puede chocar, según rocaChoca');
 ok(/function viajeChoque\(\) \{\s*if \(RM \|\| V\.anim \|\| V\.casaVa \|\| V\.pend \|\| !V\.pos \|\| V\.pos === "cc" \|\| !viajePuede\(\)\) return false;/.test(NAV),
   '6 · el choque nunca con reducir movimiento, viajando, de vuelta a casa, en el centro, en el chat, arrastrándola ni con el menú abierto (viajePuede)');
-ok(/A = rocaEncaje\(aX\.x, aY\.x, r, Ar\)/.test(NAV) && /o\.estira = Math\.max\(1, Math\.min\(C\.estira,/.test(NAV), '6 · el choque sale del lugar encajado y de lado solo se estira lo que cabe');
+ok(/A = rocaEncaje\(aX\.x, aY\.x, r, areaSegura\(\)\)/.test(NAV) && /o\.estira = Math\.max\(1, Math\.min\(C\.estira,/.test(NAV), '6 · el choque sale del lugar encajado y de lado solo se estira lo que cabe');
+/* Juan, 4-dic-2026: sin margen inventado; choca y camina contra la pared de verdad (areaPared), con su borde visible. */
+ok(/Ar = areaPared\(\), rv = rocaRadioVisible\(r\)/.test(NAV) && /var A = areaPared\(\), sp = stonePt\(\)/.test(NAV) && !/R \* ST\.chico \+ 6/.test(NAV) && !/rad - 2/.test(NAV), '6 · el choque y la siesta llegan a la pared de verdad (areaPared, rocaRadioVisible), sin margen inventado');
 ok(/if \(an\.choque\) r = rocaChoque\(an\.pts\[0\], an\.choque, u, an\.o\);/.test(NAV) && /V\.ox = r\.ox \|\| 0; V\.oy = r\.oy \|\| 0;/.test(NAV) && /translate\(" \+ V\.ox\.toFixed\(2\)/.test(NAV),
   '6 · el choque se muestrea cuadro a cuadro y el aplaste queda pegado a la pared (translate en viajeTf)');
 ok(/if \(an\.estilo === "sereno" && !an\.choque\) viajeOnda\(\);/.test(NAV) && /function viajeOnda\(\) \{ if \(RM\) return;/.test(NAV) && /if \(!va && !V\.cola\.length && !V\.onda\) return;/.test(NAV) && /var OD = VJ\.sereno\.onda/.test(NAV),

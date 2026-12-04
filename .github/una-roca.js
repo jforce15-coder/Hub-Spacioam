@@ -42,7 +42,7 @@ let alDia = false; try { alDia = GEN.conBloque(NAV, T) === NAV; } catch (e) { al
 ok(alDia, '0 · el bloque ROCA de sa-nav.js es el de ds/tokens/roca.json (cámbialo en roca.json y corre «node tools/roca-generar.js»)');
 for (const k of ['material', 'halo', 'pulso', 'gelatina', 'resortes', 'sombras', 'tamanos', 'anclas', 'estados', 'logo', 'destello'])
   ok(T[k] && typeof T[k] === 'object', '0 · roca.json tiene ' + k);
-ok(T.logo && T.logo.completo && T.logo.monograma && T.logo.trazo_min_px >= 1.15 && T.logo.grande_desde === 120, '0 · roca.json: logo ΛLMΛ (desde 120 px), monograma «ΛL» y trazo óptico ≥ 1,15 px');
+ok(T.logo && T.logo.completo && T.logo.monograma && T.logo.trazo_min_px >= 1.15 && T.logo.grande_desde === 120, '0 · roca.json: logo ΛLMΛ (desde 120 px), monograma (los dos ojos Λ) y trazo óptico ≥ 1,15 px');
 /* el trazo del logo nunca baja del mínimo en el tamaño más chico donde va (encajada/chat) */
 const trazoPx = (g, D, frac) => g.trazo * D * frac / g.viewBox[2];   // el svg mide frac × D y su caja, viewBox[2] unidades
 const L = T.logo, Dch = T.tamanos.chat;

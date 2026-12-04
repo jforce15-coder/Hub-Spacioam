@@ -93,6 +93,43 @@ Decisiones en niebla de esta parte (para Juan, una por una):
 3. **¿Cuenta lo ya hecho?** Las soluciones que el equipo ya construyó y se vendan después, ¿dan parte? Recomendado: sí,
    desde que se acuerde, sin pagos hacia atrás.
 
+## 3d. La Vitrina como marketplace: cuatro maneras de crear y la parte fija de Alma (Juan, 4-dic-2026)
+Juan: «Vamos a convertirnos en Alma en un marketplace en donde Alma siempre ganará un porcentaje por ser el marketplace.»
+La **Vitrina** es ese marketplace. Reglas:
+- **La parte de Alma es fija: 20 %** de lo que gane cada creación, en cualquiera de los casos de abajo. El otro 80 % se
+  reparte según el caso.
+
+| Caso | Quién | Cómo gana |
+|---|---|---|
+| 1 · Equipo de Alma | Quienes Alma contrata (sección 3b) | Buen salario durante el **periodo de entrada**; después pasan a **creador por su cuenta** (freelance) |
+| 2 · Personas dentro de una empresa | El equipo de una empresa que usa Alma (Spacio AM es la primera, sección 3c) | Lo que desarrollan: una parte para la empresa y una para la persona |
+| 3 · Familia y amigos | Personas que Juan invita a crear (la primera la elige Juan) | **80 % para quien lo creó**, 20 % para Alma |
+| 4 · Invitación | Quien trae a otra persona o empresa | Una **regalía por invitación** que empieza en 5 % y baja mientras más gana lo invitado (abajo) |
+
+- **Regalía por invitación** (como un programa de referidos): se puede invitar a una empresa, a familia y amigos, o a
+  personas de tu equipo (tu nómina). Por cada invitado que crea y gana, quien lo invitó recibe una parte. Empieza en
+  **5 %** y baja por tramos mientras crece lo que gana esa creación; el piso es **0,5 %**, que se queda para siempre.
+  («Puedo invitar al siguiente Steve Jobs… no es que toda la vida voy a ganar 5 %.») Propuesta de tramos (en niebla),
+  cada tramo con su porcentaje, como los impuestos: hasta 10 000 USD ganados, 5 % · de 10 000 a 100 000, 3 % · de 100 000
+  a 1 millón, 1,5 % · de 1 millón en adelante, 0,5 %.
+
+**Qué se puede crear** (hoy todo se llama «proyecto»; en la Vitrina son tipos distintos):
+- **Herramienta lista**: algo ya armado, que no necesita cambios, listo para usarse.
+- **Mejora** (plugin): agrega algo a una herramienta que ya existe. Quien hace una mejora gana **solo por su mejora**,
+  nunca por la herramienta que usó de base; la herramienta original sigue ganando lo suyo (como la remezcla, sección 3).
+- **Código abierto**: todas las apps web de la Vitrina son abiertas. Así cualquiera puede hacer mejoras sobre ellas.
+  (Lo rojo del semáforo de Microproyectos nunca entra.)
+- **Qué sube**: como en LEGO, la comunidad vota, pero cuenta sobre todo el **uso activo**: quién la sigue usando, no
+  quién la descargó (responde la decisión 3 de la sección 6).
+
+Decisiones en niebla de esta parte (para Juan, una por una):
+1. **¿De dónde sale la regalía por invitación?** A) de la parte de Alma (el 20 %) · B) de la parte del creador · C) mitad
+   y mitad. Recomendado: A (el creador nunca recibe menos por haber sido invitado, y Alma paga por crecer).
+2. **Los tramos** de la regalía por invitación (la propuesta de arriba u otros).
+3. **Caso 2 con la parte de Alma**: en Spacio AM se decidió 20 % para el empleado y 80 % para la empresa. ¿Eso es del
+   80 % que queda después de Alma (el empleado recibe 16 % del total) o del total (Alma 20, empleado 20, empresa 60)?
+   Recomendado: del 80 % que queda, así la regla de Alma es la misma en todos los casos.
+
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
 2. Como creador, puedo mandar mi creación a la Vitrina con una ficha (qué hace, capturas, piezas que usa).
@@ -115,15 +152,14 @@ Decisiones en niebla de esta parte (para Juan, una por una):
 | 5 | **Dinero real** (Caja de Alma) y publicación en GitHub con autor. | Sí |
 
 ## 6. Decisiones en niebla (para Juan, una por una)
-1. **¿Quién crea primero?** A) el equipo y los socios de Spacio · B) cualquier usuario de Alma · C) desarrolladores de
-   afuera por GitHub. Recomendado: A (comunidad chica que ya conoce Alma; se abre después).
-2. **¿Cómo gana el creador?** A) un porcentaje de cada uso o suscripción · B) un pago fijo al aprobarse · C) créditos de
-   Alma. Recomendado: A, como LEGO, pero bastante más generoso que su ~1 % (las tiendas de apps dejan 70-85 % al creador).
-3. **¿Qué decide que algo sea oficial?** A) Alma (checks) + Juan · B) el uso («la uso» de N personas) + Juan · C) solo el uso.
-   Recomendado: B, igual que los 10 000 apoyos de LEGO, con la última palabra de Juan.
+1. **¿Quién crea primero?** Decidido (Juan, 4-dic-2026, sección 3d): el equipo, las personas de las empresas que usan
+   Alma, familia y amigos, y quienes ellos inviten.
+2. **¿Cómo gana el creador?** Decidido (sección 3d): un porcentaje de lo que gane su creación; Alma se queda un 20 % fijo.
+3. **¿Qué decide que algo sea oficial?** Decidido (sección 3d): los votos de la comunidad y, sobre todo, el uso activo
+   (no las descargas). La compuerta de seguridad y Juan siguen antes de que sea oficial.
 4. **¿Qué se cobra y quién paga?** (creación de pago, suscripción a Alma con todo incluido, o gratis con regalía pagada por
    Spacio). Se decide cuando exista la Fase 4.
-5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma).
+5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma) Juan, 4-dic-2026: las apps web de la Vitrina son código abierto; falta elegir la licencia exacta.
 
 ## 7. Riesgos
 - **Seguridad**: una creación de otro no puede ver llaves, datos de huéspedes ni mandar mensajes sin el sí del dueño. El

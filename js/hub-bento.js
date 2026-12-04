@@ -46,7 +46,7 @@
   var H = { d: { pend: undefined, noti: undefined, areas: undefined }, v: {}, falla: {}, pide: null, t: 0, ultimo: Date.now(), rep: null, repDesde: 0, banda: null, celdas: {}, copia: null, guarda: 0, raiz: null, mirar: false, vigila: null };
   var QUIETO = false; try { QUIETO = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-  var ATARDECER = "assets/alma/atardecer-" + (Math.floor(Date.now() / 864e5) % 2 ? "b" : "a") + ".jpg", HOY = "assets/hub-hoy-v2.jpg", INICIO_ALMA = "alma/inicio.html";
+  var ATARDECER = "assets/alma/atardecer-difuso.jpg", HOY = "assets/hub-hoy-v2.jpg", INICIO_ALMA = "alma/inicio.html";
   var DESTELLO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z"/></svg>';
 
   /* ── Vidrio líquido (glosario): vidrio claro esmerilado sobre el atardecer, con su filo de luz y su borde fino. Los

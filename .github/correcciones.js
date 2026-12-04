@@ -107,6 +107,10 @@ const REGLAS = [
     aplica: (f) => /^(apps-script\/.*\.js|playbooks\/.*\.(md|json))$/.test(f),
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /['"`]\s*¿Esto es para\b/.test(codigo) || /\b(temaPregunta_|temaPreguntaSalida_|TEMA_CANALES_PREGUNTA_|temaSePuedePreguntar_|temaDudaResolver_)\b/.test(codigo); },
     mensaje: 'No vuelvas a preguntar a qué tema va un mensaje: Juan lo pidió el 28-nov-2026 («en lugar de autoclasificar está constantemente preguntando»). Agrega la señal que falta a temaElegir_ (apps-script/temas.js): un código de reserva, un apartamento, una persona o un número; sin señal, un pedido es un tema nuevo. Si eligió mal, «es un tema nuevo» lo corrige (temaNuevoAparte_) y el apartamento se corrige solo (temaAptoCorregir_).' },
+  { id: 'fondo-un-lugar', regla: 'El fondo de Alma lo decide solo js/alma-fondo.js: al abrir, el fondo base; las fotos de atardecer solo en la puesta de sol (Juan, 4-dic-2026)',
+    aplica: (f) => /^(alma\/.*\.html|js\/.*\.js|index\.html)$/.test(f) && f !== 'js/alma-fondo.js',
+    mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /atardecer-["'`]\s*\+|atardecer-[ab]\.jpg/.test(codigo); },
+    mensaje: 'No elijas la foto del fondo en cada página: al abrir va siempre atardecer-difuso.jpg (el fondo base) y js/alma-fondo.js pasa despacio al fondo del momento (la puesta de sol con atardecer-a o -b, y el clima cuando Juan elija). Carga ../js/alma-fondo.js; para el halo usa SANav.fondo, que alma-fondo llama solo.' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -208,6 +212,10 @@ function prueba() {
   ok(cae('eres-alma-a-mano', 'apps-script/nuevo.js', "var sys = 'Eres Alma, de Spacio AM.';"), 'eres-alma · a mano cae');
   ok(!cae('eres-alma-a-mano', 'apps-script/almafuente.js', '"quien": "Eres Alma, la asistente"'), 'eres-alma · la fuente única pasa');
   ok(cae('modismo', 'apps-script/x.js', "return 'Dale, ya quedó';"), 'modismo · «Dale,» cae');
+  ok(cae('fondo-un-lugar', 'alma/x.html', 'var f = "../assets/alma/atardecer-" + (dia % 2 ? "b" : "a") + ".jpg";'), 'fondo · elegir la foto del día en una página cae');
+  ok(cae('fondo-un-lugar', 'js/x.js', 'body.style.background = "url(atardecer-a.jpg)";'), 'fondo · fijar atardecer-a en una página cae');
+  ok(!cae('fondo-un-lugar', 'js/alma-fondo.js', 'return { clave: k, foto: "atardecer-" + k + ".jpg" };'), 'fondo · js/alma-fondo.js (el único lugar) pasa');
+  ok(!cae('fondo-un-lugar', 'alma/x.html', 'background: url("../assets/alma/atardecer-difuso.jpg")'), 'fondo · el fondo base pasa');
   ok(!cae('modismo', 'apps-script/avisorespuesta.js', 'var RE = /^(sí|dale|claro)/;'), 'modismo · reconocer «dale» de Juan pasa');
   ok(cae('opciones-a-mano', 'apps-script/nuevo.js', "var m = t.match(/\\[\\[opciones\\]\\]([\\s\\S]*?)\\[\\[\\/opciones\\]\\]/);"), 'opciones · leer [[opciones]] con una regex fuera de ui.js cae');
   ok(cae('opciones-a-mano', 'alma/x.html', 'var op = SAChat.opciones(texto);'), 'opciones · SAChat.opciones en una página cae');

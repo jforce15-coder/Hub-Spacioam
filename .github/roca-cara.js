@@ -46,7 +46,7 @@ ok(pl.letras.m.o < .01, '3 · la M ya se fue cuando la cara está lista');
 ok(Math.abs(pl.letras.a1.dx - T.ojos.a1.dx) < 1 && Math.abs(pl.letras.l.dy - T.nariz.dy) < 1, '3 · ojos y nariz llegan a su lugar');
 const saluda = (op) => { let m = 0; for (let f = .05; f < 1; f += .05) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, op).roca; m = Math.max(m, Math.abs(q.dy), Math.abs(q.rot), Math.abs(q.sy - 1) * 100); } return m; };
 ok(saluda({}) > 1, '3 · al llegar, la roca entera saluda');
-let mov = 0; for (let ms = forma * 1000; ms <= fin; ms += 100) { const p = pose(ms, T, true); if (p.roca.dy || p.roca.rot || p.letras.l.rot) mov++; }
+let mov = 0; for (let ms = forma * 1000; ms <= fin; ms += 100) { const p = pose(ms, T, true); if (p.roca.dy || p.roca.rot || Math.abs(p.letras.l.rot - (T.nariz.rot || 0)) > 1e-6) mov++; /* la nariz queda en su giro de reposo */ }
 ok(mov === 0, '4 · con reducir movimiento: sin saludo, sin parpadeo y sin mirar de lado');
 /* 6 · expresiones */
 const X = T.expresiones || {}, MK = T.marcas || {}, exs = Object.keys(X).filter((k) => k !== '_');

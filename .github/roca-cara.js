@@ -90,6 +90,11 @@ if (RB && ojo) {
   const antes = pose((forma) * 1000 - RB.ms - 50, T), despues = pose((forma + T.saludo_s + 5) * 1000, T);
   ok(!antes.ojos && antes.letras.a1.o === 1, '10 · antes de la transición: las Λ como ojos');
   ok(despues.ojos && despues.ojos.a1.o > .99 && despues.letras.a1.o < .01 && despues.letras.a2.o < .01, '10 · después: ojos de robot y las Λ ya no se ven');
+  /* Juan, 4-dic-2026: los ojos van donde los de la carita feliz clásica: arriba del centro (≈ 0,3 del radio) y separados ≈ 0,27 del radio a cada lado. */
+  const VB = RT.logo.completo.viewBox, Rr = VB[2] / RT.logo.completo.ancho / 2, cxR = VB[0] + VB[2] / 2, cyR = VB[1] + VB[3] / 2;
+  const fx = (o) => (o.cx - cxR) / Rr, fy = (o) => (o.cy - cyR) / Rr, d1 = despues.ojos.a1, d2 = despues.ojos.a2;
+  const sep = (fx(d2) - fx(d1)) / 2, med = (fx(d1) + fx(d2)) / 2;
+  ok(sep > .22 && sep < .32 && Math.abs(med) < .06 && fy(d1) > -.38 && fy(d1) < -.24 && Math.abs(fy(d1) - fy(d2)) < .02, '10 · los ojos van donde los de la carita feliz (separación ' + sep.toFixed(2) + ', altura ' + fy(d1).toFixed(2) + ' del radio)', 'ds/tokens/roca.json');
   let mal = 0, salto = 0, prev = null;
   for (let ms = forma * 1000 - RB.ms; ms <= forma * 1000 + 200; ms += 20) { const q = pose(ms, T); if (!q.ojos) continue; const d = ojo(q.ojos.a1, RB.pasos); if (!/^M[-\d. L]+Z$/.test(d) || /NaN/.test(d)) mal++; const vis = q.ojos.a1.o + q.letras.a1.o; if (vis < .5) salto++; prev = q; }
   ok(!mal && !salto, '10 · la transición Λ → ojo nunca deja el ojo sin verse y su trazo es válido');

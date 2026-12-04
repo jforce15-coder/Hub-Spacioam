@@ -233,7 +233,7 @@
     "saludo_s": 3.2,
     "queda_s": 420,
     "se_va_s": 6,
-    "ojos": {"a1": {"dx": 82, "dy": -14, "s": 0.92, "sy": 0.52}, "a2": {"dx": -82, "dy": -14, "s": 0.92, "sy": 0.52}},
+    "ojos": {"a1": {"dx": 98, "dy": -140, "s": 0.92, "sy": 0.52}, "a2": {"dx": -98, "dy": -140, "s": 0.92, "sy": 0.52}},
     "nariz": {"dx": 81, "dy": 62, "s": 0.72},
     "m": {
       "_": "Juan, 4-dic-2026: «la M ya tiene forma de correo: aparecen 2 líneas, arriba y abajo, se vuelve un sobre y se va al botón de Pendientes y se fusiona con él; otras veces la M se vuelve sombrero, bigote, pelo, moño o corbata». salidas: cada salida con su peso (rocaCaraSalida). sobre: las líneas se dibujan en el tramo lineas de la forma (u); en vuela_en sale volando vuela_ms (reloj real) en un arco de arco_px hasta el botón de a y el botón late (se fusiona). accesorios: dónde queda la M (x, y en unidades del logo; sx, sy, rot) y el trazo d del accesorio, que se dibuja mientras la M se apaga en él; se va con los ojos.",

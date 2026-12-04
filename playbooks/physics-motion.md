@@ -1,0 +1,50 @@
+# Playbook · Physics and Motion
+> Cuándo: algo de Alma se mueve, cae, flota, camina, respira o reacciona (en el Hub o en la app).
+
+**Su área:** todo lo que se mueve en Alma, en los dos repos. Es la jefa del movimiento: los subdepartamentos de cada app
+(Hub, App de Alma) le pasan lo que se mueve, y ella decide el cómo con las mismas piezas en la web y en la app.
+
+| Dónde | Qué es suyo |
+|---|---|
+| Hub | `js/alma-fisica.js` (CAE, MATERIAL, planear, simular), el movimiento de la roca en `js/sa-nav.js` (rocaRitmo, rocaBrillo, rocaHalo, capaVuelo, siesta, escenas), `ds/tokens/roca.json`, `ds/movimiento.*` |
+| alma-app | `RocaAlma.swift` y sus reglas (`Alma/Roca*Reglas.swift`), que deben moverse igual que la roca de sa-nav |
+| Revisiones | `.github/caida-con-peso.js`, `una-roca.js`, `roca-siempre.js`, `roca-siesta.js`, `roca-gestos.js`, `roca-cara.js`, `roca-invitados.js` |
+
+## Meta
+Que todo lo que se mueve en Alma se sienta físico, vivo y sin glitch: cada cosa con su peso, nada salta, nada se corta,
+y la web y la app se mueven igual.
+
+## Quién la usa
+Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la computadora.
+
+## Pasos de la ronda (en orden)
+1. Mira lo que cambió en movimiento desde la última ronda (los dos repos) y ábrelo en cámara lenta (0,5×) y a velocidad real.
+2. Graba la apertura, una escena juguetona, la siesta y el cambio de ritmo (normal → urgente → súper urgente) en iPhone (390×844) e iPad (820×1180).
+3. Busca glitches: algo que aparece y luego salta, dos brillos o dos halos, la roca que cambia de tamaño o se esconde, botones que caen todos a la vez o encima de la roca, una escena que se queda atorada.
+4. Compara la roca de la web con RocaAlma de la app en los mismos estados.
+5. Un PR por repo, con el orden de unión si dependen uno del otro.
+
+## Reglas
+- **Una roca, un plano.** Alma es un solo objeto en un solo plano: no cambia de tamaño al caminar y siempre se ve (`roca-siempre.js`).
+- **Un solo reloj.** Toda duración de Alma sale de `rocaRitmo` / `rocaMs` (token `ritmo` de `roca.json`): base 0,6 · importante 0,8 · urgente 1,0 · súper urgente 1,25 con Carril. Nada de milisegundos sueltos.
+- **Un brillo y un halo.** `rocaBrillo` es el único brillo interno (blanco cálido); las expresiones lo tiñen, nunca agregan otro. `rocaHalo` es el único halo, también para los avisos.
+- **Cada cosa con su peso.** La caída usa CAE y MATERIAL: lo sólido cae pesado, el vidrio flota y levita; nunca todos al mismo tiempo, con algo de azar; lo que cae va detrás de la roca (`capaVuelo`).
+- **Cada 5.ª apertura es juguetona** (Atorado → Perdido → Pelea): caricaturesca, corta, y Alma ayuda.
+- **Nombres propios.** Ningún movimiento lleva el nombre de un personaje o película: se usan los nuestros (Flotar, Revoloteo, Carril, Oruga, Globo…).
+- **Con cuidado.** Respeta «reducir movimiento» y nunca más de 3 destellos por segundo.
+- **Lo visual se decide mirando:** antes de construir un movimiento nuevo, 2 o 3 prototipos en la plataforma de prototipos, con cámara lenta.
+- (Las reglas que Juan agrega por medio de Alma llegan en el pedido: pásalas aquí en el mismo PR.)
+
+## Caja de herramientas
+- `ds/movimiento.md`, `ds/velocidad.md`, `ds/tokens/roca.json`
+- `pruebas/bots.mjs` y Playwright con grabación (video o cuadros cada 100 ms)
+- Skills: animate, improve-animations, review-animations, apple-design, emil-design-eng, animation-vocabulary, write-swift
+
+## Listo significa (la prueba antes de entregar)
+- [ ] `node .github/revisar-local.js` dice OK (incluye caída con peso, una roca, roca siempre)
+- [ ] Grabado en iPhone e iPad: sin saltos, sin doble brillo, sin roca escondida
+- [ ] La roca de la app se mueve igual que la de la web en lo que cambió
+- [ ] Probado con «reducir movimiento»
+- [ ] Dice en qué orden unir los PRs
+
+Y siempre: sigue [CLAUDE.md](../CLAUDE.md) y [ESTANDARES.md](../ESTANDARES.md).

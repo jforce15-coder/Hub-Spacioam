@@ -41,7 +41,7 @@ corto. Nada lento (bots, navegadores, subagentes revisores) va como requisito an
 Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo lo que falla); el hook lo corre solo en cada `git push`.
 **Herramientas de la sesión** (`.claude/`): `/kit` para elegir el proceso del pedido (y `/kit-nuevo` si falta uno); `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de
 proyectos); el agente `planificador` antes de construir algo con niebla o grande; `revisor-seguridad` si tocas llaves, envíos, sesiones o
-roles; `actualizador-docs` si cambia una función o un concepto; `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
+roles; `physics-motion` si cambia cómo se mueve algo de Alma (roca, caída, escenas, ritmo); `actualizador-docs` si cambia una función o un concepto; `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
 `/learn` al cerrar una corrección de Juan.
 
 ## 7. El PR es la imagen más chica posible, con prueba

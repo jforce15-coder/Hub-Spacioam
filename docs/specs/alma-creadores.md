@@ -86,8 +86,8 @@ se lleva la parte mayor (ya pagó el salario y pone las herramientas); el emplea
   Claude por él), y la regalía se anota en el Libro.
 
 Decisiones en niebla de esta parte (para Juan, una por una):
-1. **¿Cuánto se lleva el empleado?** A) 10 % · B) 20 % · C) 30 % de lo que gane la solución (lo demás es de la empresa).
-   Recomendado: B (mayor para la empresa, y suficiente para que valga la pena crear).
+1. **¿Cuánto se lleva el empleado?** Decidido (Juan, 4-dic-2026): **20 %** de lo que gane la solución; el 80 % es de la
+   empresa.
 2. **Si deja la empresa**, ¿sigue recibiendo su parte? A) sí, siempre · B) sí, por un tiempo (p. ej. 2 años) · C) no.
    Recomendado: B.
 3. **¿Cuenta lo ya hecho?** Las soluciones que el equipo ya construyó y se vendan después, ¿dan parte? Recomendado: sí,

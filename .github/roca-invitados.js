@@ -173,7 +173,7 @@ ok(/var IV = ROCA\.invitados, INVJ = \{ energia: VJ\.energia \}; IV\.lista\.forE
 const pi = fuente('invPista') || '';
 ok(/setAttribute\("aria-hidden", "true"\)/.test(pi) && /IV\[k\]\.objeto/.test(pi) && /if \(!k \|\| AL\.chat \|\| !AL\.vis\)/.test(pi) && /invPista\(\);\s*\n\s*viajeCola\(now\);/.test(NAV),
   '7 · mientras viaja, su objeto chiquito junto a la roca (aria-hidden); en el chat o al llegar, se va');
-ok(/V\.luz = r\.luz \|\| 0;/.test(NAV) && /\+ viajeLuz\(\) \+ gestoLuz\(\)\)\.toFixed\(3\)\);/.test(NAV), '7 · la luz del invitado se suma a la luz de la roca');
+ok(/V\.luz = r\.luz \|\| 0;/.test(NAV) && /\+ viajeLuz\(\) \+ gestoLuz\(\)( \+ siestaLuz\(\))?\)\.toFixed\(3\)\);/.test(NAV), '7 · la luz del invitado se suma a la luz de la roca');
 ok(/rocaProbar: function \(k, completo, el\) \{ return rocaProbar\(k, completo, el\); \}/.test(NAV) && /rocaInvitados: function \(mes\)/.test(NAV), '7 · SANav.rocaProbar(k, completo, el) y SANav.rocaInvitados()');
 const rp = fuente('rocaProbar') || '';
 ok(/if \(tipo === "invitado" && RM\) return \{ tipo: tipo, k: k, ms: 0, reducir: true \};/.test(rp) && /if \(inv && !completo\) \{ o\.sutil = IV\.sutil\.factor;/.test(rp),

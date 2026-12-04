@@ -4367,3 +4367,64 @@
   if (d.body) iniciar(); else d.addEventListener("DOMContentLoaded", iniciar);
 })(window, document);
 })(window, document);
+
+/* ── Versión nueva sin cerrar la app (Juan, 4-dic-2026: «estoy viendo una versión anterior de Pendientes, notificaciones
+   y pruebas») ── La app de Alma deja la página abierta por días: tirar hacia abajo solo refresca los datos y la página
+   se recargaba solo si iOS la cerraba, así que Pendientes, los avisos y Pruebas seguían con el código del día en que se
+   abrió. Ahora, al volver a la página (60 s o más fuera, como mucho cada 10 min) y al tirar hacia abajo (sa-tirar.js),
+   se pide la página al servidor y se compara con la cargada: los ?v= de sus scripts y el código que va dentro de la
+   página (los <script> sin src). El tamaño no sirve: Cloudflare le agrega bytes a la página cargada y no a la pedida. Si cambió, se recarga, pero nunca en una llamada, con la voz, con un audio sonando o con algo escrito sin
+   mandar: espera a que se desocupe. Si después de recargar sigue «distinta», no vuelve a intentar (nada de bucles).
+   Solo en hub.spacioam.com. Una página puede decir que está ocupada con window.SAOcupada = function () { return true; }. */
+(function (w, d) {
+  if (w.SAVersion || !w.fetch || !w.DOMParser || location.hostname !== "hub.spacioam.com") return;
+  var CLAVE = "sa_version_recargada", fuera = 0, ultima = 0, mirando = null, pendiente = "", reloj = 0;
+  function guardado(v) { try { if (v == null) return w.sessionStorage.getItem(CLAVE) || ""; w.sessionStorage.setItem(CLAVE, v); } catch (e) {} return ""; }
+  /* Los ?v= de scripts y estilos, y el código de los <script> sin src, de un documento (el cargado o el del servidor). */
+  function partes(doc) {
+    var v = [], s = [];
+    Array.prototype.forEach.call(doc.querySelectorAll("script[src],link[href]"), function (e) { var a = e.getAttribute("src") || e.getAttribute("href") || ""; if (/[?&]v=/.test(a)) v.push(a); });
+    Array.prototype.forEach.call(doc.querySelectorAll("script:not([src])"), function (e) { var t = String(e.textContent || "").replace(/\r\n?/g, "\n").trim(); if (t) s.push(t); });
+    return { v: v, s: s };
+  }
+  /* ¿El HTML del servidor trae algo que la página cargada no tiene? (Lo que la página agrega después no cuenta.) */
+  function distinta(t) {
+    var suya = partes(new w.DOMParser().parseFromString(t, "text/html")), mia = partes(d);
+    return suya.v.some(function (x) { return mia.v.indexOf(x) < 0; }) || suya.s.some(function (x) { return mia.s.indexOf(x) < 0; });
+  }
+  function firma(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ":" + (h >>> 0).toString(36); }
+  function ocupado() {
+    try { if (typeof w.SAOcupada === "function" && w.SAOcupada()) return true; } catch (e) {}
+    try { if (typeof w.AlmaVozAqui === "function" && w.AlmaVozAqui()) return true; } catch (e) {}
+    var o = d.querySelector("#sa-nav-root .san-ov"); if (o && o.classList.contains("on")) return true;   // la llamada de Alma
+    var m = d.querySelectorAll("audio,video"); for (var i = 0; i < m.length; i++) if (!m[i].paused && !m[i].ended) return true;
+    var a = d.activeElement; if (a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.nodeName)) && String(a.isContentEditable ? a.textContent : a.value || "").trim()) return true;
+    var ts = d.querySelectorAll("textarea"); for (var j = 0; j < ts.length; j++) if (ts[j].offsetParent !== null && !ts[j].readOnly && String(ts[j].value || "").trim()) return true;   // un borrador sin mandar
+    return false;
+  }
+  function intentar() {
+    clearTimeout(reloj); if (!pendiente) return;
+    if (d.visibilityState !== "visible" || ocupado()) { reloj = setTimeout(intentar, 30000); return; }
+    guardado(pendiente); location.reload();
+  }
+  /* Pide la página al servidor; si es otra, recarga en cuanto se pueda. Devuelve una promesa con true si hay versión nueva. */
+  function revisar(ya) {
+    if (mirando) return mirando;
+    if (!ya && Date.now() - ultima < 600000) return Promise.resolve(false);
+    ultima = Date.now();
+    mirando = w.fetch(location.href.split("#")[0], { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        mirando = null; if (!t || !distinta(t)) return false;
+        var f = firma(t); if (guardado() === f) return false;   // ya se recargó por esta y sigue igual: no hay bucle
+        pendiente = f; intentar(); return true;
+      }, function () { mirando = null; return false; });
+    return mirando;
+  }
+  d.addEventListener("visibilitychange", function () {
+    if (d.visibilityState === "hidden") { fuera = Date.now(); return; }
+    if (fuera && Date.now() - fuera >= 60000) revisar();
+    if (pendiente) intentar();
+  });
+  w.SAVersion = { revisar: revisar, ocupado: ocupado, distinta: distinta };
+})(window, document);

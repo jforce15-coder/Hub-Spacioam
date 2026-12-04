@@ -104,14 +104,15 @@ La **Vitrina** es ese marketplace. Reglas:
 | 1 · Equipo de Alma | Quienes Alma contrata (sección 3b) | Buen salario durante el **periodo de entrada**; después pasan a **creador por su cuenta** (freelance) |
 | 2 · Personas dentro de una empresa | El equipo de una empresa que usa Alma (Spacio AM es la primera, sección 3c) | Lo que desarrollan: una parte para la empresa y una para la persona |
 | 3 · Familia y amigos | Personas que Juan invita a crear (la primera la elige Juan) | **80 % para quien lo creó**, 20 % para Alma |
-| 4 · Invitación | Quien trae a otra persona o empresa | Una **regalía por invitación** que empieza en 5 % y baja mientras más gana lo invitado (abajo) |
+| 4 · Invitación | Quien trae a otra persona o empresa | Una **regalía por invitación** que dura dos años y baja el segundo (abajo) |
 
 - **Regalía por invitación** (como un programa de referidos): se puede invitar a una empresa, a familia y amigos, o a
-  personas de tu equipo (tu nómina). Por cada invitado que crea y gana, quien lo invitó recibe una parte. Empieza en
-  **5 %** y baja por tramos mientras crece lo que gana esa creación; el piso es **0,5 %**, que se queda para siempre.
-  («Puedo invitar al siguiente Steve Jobs… no es que toda la vida voy a ganar 5 %.») Propuesta de tramos (en niebla),
-  cada tramo con su porcentaje, como los impuestos: hasta 10 000 USD ganados, 5 % · de 10 000 a 100 000, 3 % · de 100 000
-  a 1 millón, 1,5 % · de 1 millón en adelante, 0,5 %.
+  personas de tu equipo (tu nómina). Por cada invitado que crea y gana, quien lo invitó recibe una parte.
+  («Puedo invitar al siguiente Steve Jobs… no es que toda la vida voy a ganar 5 %.»)
+  **Por tiempo, no para siempre** (Juan, 4-dic-2026; reemplaza el piso de 0,5 % para siempre): el primer año se gana
+  una parte, el segundo año baja y desde el tercer año ya no se gana nada por las creaciones del otro.
+  Propuesta (en niebla): **año 1, 5 %** · **año 2, 2,5 %** · **desde el año 3, nada**. Los años se cuentan desde la
+  primera vez que la creación del invitado gana dinero (no desde la invitación), así nadie pierde tiempo mientras se crea.
 
 **Qué se puede crear** (hoy todo se llama «proyecto»; en la Vitrina son tipos distintos):
 - **Herramienta lista**: algo ya armado, que no necesita cambios, listo para usarse.
@@ -125,7 +126,8 @@ La **Vitrina** es ese marketplace. Reglas:
 Decisiones en niebla de esta parte (para Juan, una por una):
 1. **¿De dónde sale la regalía por invitación?** A) de la parte de Alma (el 20 %) · B) de la parte del creador · C) mitad
    y mitad. Recomendado: A (el creador nunca recibe menos por haber sido invitado, y Alma paga por crecer).
-2. **Los tramos** de la regalía por invitación (la propuesta de arriba u otros).
+2. **Cuánto por año** de la regalía por invitación (Juan ya decidió que dura dos años y baja el segundo; propuesta:
+   5 % y 2,5 %, contando desde la primera vez que gana la creación del invitado).
 3. **Caso 2 con la parte de Alma**: en Spacio AM se decidió 20 % para el empleado y 80 % para la empresa. ¿Eso es del
    80 % que queda después de Alma (el empleado recibe 16 % del total) o del total (Alma 20, empleado 20, empresa 60)?
    Recomendado: del 80 % que queda, así la regla de Alma es la misma en todos los casos.

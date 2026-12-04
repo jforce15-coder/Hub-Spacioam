@@ -211,8 +211,18 @@
     var p = at.split(" ").map(function (v) { return v === "0%" ? SX + "px" : "calc(100% - " + SX + "px)"; }).join(" ");
     return "radial-gradient(circle at " + p + ",rgba(38,36,35,.26) 0px,rgba(38,36,35,.17) 160px,rgba(38,36,35,.05) 280px,rgba(38,36,35,0) 380px)";
   };
+  /* La roca siempre visible (Juan, 4-dic-2026; ver tapaCheck): CAPA.tope es el z-index más alto que puede usar una página
+     (y lo demás de sa-nav, como el portal); cuando algo la tapa, la roca sube a CAPA.z (su --san-z), por encima del tope.
+     Las páginas lo leen con SANav.capa() o var(--sa-capa-tope). .github/roca-siempre.js revisa los números. */
+  var CAPA = { tope: 2147483600, z: 2147483620 };
   var CSS = [
     ".san-scope{--san-ink:#9C928A;--san-spark:#C9C1B8;--san-z:880;font-family:Montserrat,system-ui,-apple-system,sans-serif}",
+    ":root{--sa-capa-tope:" + CAPA.tope + ";--sa-capa-roca:" + (CAPA.z + 3) + "}",
+    /* encima (algo la tapaba): la roca y lo suyo a su capa; el velo del menú no oscurece la hoja de encima; en la escena (el
+       inicio, la llamada) solo sube la piedra: el fondo y los botones de la escena se quedan en la página y no atrapan toques */
+    ".san-scope.san-encima{--san-z:" + CAPA.z + "}.san-scope.san-encima .san-scrim{opacity:0!important}",
+    ".san-scope.san-encima .san-ov:not(.chat){pointer-events:none}.san-scope.san-encima .san-ov .san-rock{z-index:6}",
+    ".san-scope.san-encima .san-ov:not(.chat):not(.pend):not(.noti)>:not(.san-rock):not(.san-cola):not(.san-reac):not(.san-inv){visibility:hidden!important;pointer-events:none!important}",
     "#sa-nav-root[hidden]{display:none!important}",
     ".san-scope .san-scrim{position:fixed;inset:-140px;pointer-events:none;z-index:var(--san-z);opacity:.35;transition:opacity .6s cubic-bezier(.45,0,.55,1)}",
     ".san-scope .san-scrim[data-s='2']{opacity:.7}.san-scope .san-scrim[data-s='3']{opacity:.82}.san-scope .san-scrim[data-s='4']{opacity:1}.san-scope .san-scrim.moving{opacity:.2}",
@@ -556,7 +566,7 @@
     ".san-slothost{position:absolute;top:50%;width:0;height:0;visibility:visible;z-index:5;pointer-events:none}.san-slothost .san-nav{position:absolute!important;left:0!important;top:0!important;bottom:auto!important;pointer-events:auto}",
     "@media (prefers-reduced-motion:reduce){[data-sa-slot]{transition:none}}",
     /* portal: la piedra de Alma cubre la pantalla al irse a otra página y la recibe al llegar */
-    ".san-scope.san-portal{position:fixed;inset:0;z-index:2147483600;overflow:hidden;pointer-events:auto;touch-action:none}",
+    ".san-scope.san-portal{position:fixed;inset:0;z-index:" + CAPA.tope + ";overflow:hidden;pointer-events:auto;touch-action:none}",
     ".san-scope .san-rock.san-pp{--d:" + RT.portal + "px;width:" + RT.portal + "px;height:" + RT.portal + "px;margin:" + (-RT.portal / 2) + "px 0 0 " + (-RT.portal / 2) + "px;visibility:visible;--halo:" + ROCA.halo.opacidad.portal + ";--lit:" + MAT.luz.portal + ";--sombra:.6;pointer-events:none}",
     /* La roca suelta (SANav.roca): la misma piedra en otra pantalla, de su tamaño con nombre (--d), con el halo del atardecer de Alma (el del inicio) que respira; la piedra respira con el ciclo del botón (propiedad scale: no choca con el transform de quien la mueva o la agrande) */
     ".san-scope .san-rock.san-rs{position:relative;left:auto;top:auto;width:var(--d);height:var(--d);visibility:visible;pointer-events:none;cursor:default;--halo:" + ROCA.halo.opacidad.suelta + ";--lit:" + MAT.luz.suelta + ";--sombra:.85;--san-halo:" + GRAD + ";animation:san-core " + PULSO_S + " ease-in-out infinite}",
@@ -2259,7 +2269,9 @@
   function dockCheck() {
     if (!root) return;
     if (hosted && (!dock.host || !d.body.contains(dock.host))) { hosted = false; root.appendChild(E.nav); fbOn = null; dock.host = null; if (dock.hostEl) dock.hostEl.classList.remove("san-hosting"); var t0 = dockTarget(); if (t0) { px.x = px.t = t0.r.left + t0.r.width / 2; py.x = py.t = t0.r.top + t0.r.height / 2; } render(); }
+    tapaCheck(); avisosAparta();   // la roca siempre visible: antes que el encaje (con algo encima no vuelve al hueco)
     var t = (!root.hidden && !dragging) ? dockTarget() : null;
+    if (TP.on && t && !(TP.el && TP.el.contains(t.el))) t = null;   // un editor tapado no la recibe; uno dentro de la hoja, sí
     slotCheck(t); libreCheck();
     if (!t) { if (dock.el && !dragging) { if (!dock.gone) dock.gone = Date.now(); if (Date.now() - dock.gone > 1500) { dock.el = null; dock.out = false; } } if (dock.on && !dragging) setDocked(false); }
     else {
@@ -2280,7 +2292,7 @@
     }
   }
   function slotCheck(t) {
-    if (dragging || pulling || AL.on || root.hidden) return;
+    if (dragging || pulling || AL.on || root.hidden || TP.on) return;   // con algo encima no vuelve a la ranura (tapaCheck)
     var sl = (!t || dock.out) && !dock.on ? slotFor(st.anchor) : null;
     if (!sl) { if (hosted && hostKind === "slot") { hostOut(); var p = anchorPt(st.anchor); px.to(p.x, .5, .8); py.to(p.y, .5, .8); } if (slotEl) slotPull(); return; }
     slotPush(sl.el);
@@ -2310,7 +2322,7 @@
   }
   function libreCheck() {
     if (!libreHasta || Date.now() > libreHasta) { libreHasta = 0; return; }
-    if (dragging || pulling || dock.on || hosted || AL.on || root.hidden || st.S !== 1) return;
+    if (dragging || pulling || dock.on || hosted || AL.on || root.hidden || st.S !== 1 || TP.on) return;
     var els = d.querySelectorAll(LIBRE_SEL); if (!tapaAlgo(st.anchor, els)) return;
     var orden = [st.anchor].concat(LIBRE_ORDEN.filter(function (a) { return a !== st.anchor; }));
     for (var i = 1; i < orden.length; i++) if (!tapaAlgo(orden[i], els)) {
@@ -2319,6 +2331,152 @@
       geo = fanGeo(st.anchor, fanEls.length, false); kick(); return;
     }
   }
+  /* ── LA ROCA SIEMPRE VISIBLE (Juan, 4-dic-2026: «en cualquier pantalla siempre tiene que estar el botón roca de Alma
+     presente, visible. Si se pone una notificación, nunca tapa al botón roca»). Nada la tapa, por diseño:
+     · tapaCheck mira qué hay encima del centro de la roca (elementsFromPoint) en cada revisión (cambios de la página, de
+       clases o de hidden, scroll y cada 1,5 s). Si algo que no es ella la tapa, sube a su capa (san-encima, CAPA.z, por
+       encima de CAPA.tope) y, si estaba en un hueco de la página (ranura o editor), sale a su capa.
+     · Si lo que la tapa es una hoja o pantalla completa (una capa fija de al menos el 40 % de la pantalla), se va de paso
+       (no cambia su lugar guardado) a una esquina donde no hay botones de la hoja (rocaLibreEn). La piedra grande del
+       inicio primero se achica quieta al tamaño botón y después viaja; al irse la hoja, viaja de vuelta y luego crece:
+       nunca cambia de tamaño mientras se mueve. Mientras, ni pasea (siesta) ni viaja por la línea. Sigue tocable.
+     · Lo pequeño que la tapa (una barra, un aviso) no la mueve: ella queda encima. Los avisos (data-sa-aviso, o role=status
+       o alert dentro de una capa fija) se apartan solos del rectángulo de la roca (avisosAparta).
+     · Al irse lo que la tapaba, vuelve a su lugar y se queda encima un momento (mientras la hoja se desvanece); luego baja
+       a su capa de siempre y se revisa en el mismo cuadro por si otra cosa la tapa.
+     SANav.capa() da los números; SANav.tapada() el estado (lo usan .github/roca-siempre-navegador.js y los bots). ── */
+  var TP = { on: false, el: null, hoja: false, a: null, antes: null, pt: null, vuelve: 0, gen: 0 }, TP_HOJA = .4, TP_GRACIA = 750;
+  var HOJAS_NAV = ".san-pend,.san-noti", AVISO_SEL = "[data-sa-aviso],[role=status],[role=alert]";
+  /* La roca que se ve: la piedra (inicio, llamada) o el botón. En el chat la roca es la del pie del chat: ahí no se revisa. */
+  function rocaEl() {
+    if (!root || root.hidden || AL.chat) return null;
+    if (AL.vis && E.stone) return E.stone;
+    if (root.classList.contains("san-escena") || !E.face || E.face.style.visibility === "hidden") return null;
+    return E.face;
+  }
+  /* Lo de sa-nav cuenta como roca, salvo sus hojas (Pendientes, Notificaciones), que sí la pueden tapar. */
+  function deLaRoca(e) { return !!(root && (root.contains(e) || (dock.host && dock.host.contains(e))) && !(e.closest && e.closest(HOJAS_NAV))); }
+  /* La capa de algo: su hoja de sa-nav, o su ancestro fijo más de afuera (fija: true), o el hijo del body donde vive. */
+  function capaDe(e) {
+    var h = e.closest && e.closest(HOJAS_NAV); if (h && root.contains(h)) return { el: h, fija: true };
+    var fija = null, top = e;
+    for (var p = e; p && p !== d.body && p !== d.documentElement; p = p.parentElement) { top = p; var ps = getComputedStyle(p).position; if (ps === "fixed" || ps === "sticky") fija = p; }
+    return { el: fija || top, fija: !!fija };
+  }
+  /* Lo primero que tapa el punto c de la roca: lo que está antes que ella en la lista; null si nada (o si la roca no
+     recibe toques en ese punto: entonces no se puede saber y no se mueve). */
+  function tapaDe(c, roca) {
+    var L = d.elementsFromPoint ? d.elementsFromPoint(c.x, c.y) : [], i, k = -1;
+    for (i = 0; i < L.length; i++) if (L[i] === roca || roca.contains(L[i])) { k = i; break; }
+    for (i = 0; i < k; i++) if (!deLaRoca(L[i]) && L[i] !== d.body && L[i] !== d.documentElement) return L[i];
+    return null;
+  }
+  function enPunto(c, capa) { var L = d.elementsFromPoint ? d.elementsFromPoint(c.x, c.y) : []; for (var i = 0; i < L.length; i++) if (L[i] === capa || capa.contains(L[i])) return true; return false; }
+  /* ¿Hay un botón, enlace o campo (de la página o de una hoja de sa-nav) donde iría la roca? Mira lo que de verdad está
+     arriba en 5 puntos del círculo (no lo tapado). */
+  function rocaLibreEn(p, r) {
+    var pts = [[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]];
+    for (var i = 0; i < pts.length; i++) {
+      var x = p.x + pts[i][0] * r, y = p.y + pts[i][1] * r, L = d.elementsFromPoint ? d.elementsFromPoint(x, y) : [];
+      for (var j = 0; j < L.length; j++) { var e = L[j]; if (deLaRoca(e)) continue; if (e.closest && e.closest(LIBRE_SEL)) return false; break; }
+    }
+    return true;
+  }
+  /* Espera a que la roca quede quieta (un resorte en reposo) y sigue; otro movimiento de la roca cancela la espera. */
+  function cuandoQuieta(listo, fn, g) { var t0 = Date.now(); (function paso() { if (g !== TP.gen) return; if (listo() || Date.now() - t0 > 1600) { fn(); return; } requestAnimationFrame(paso); })(); }
+  /* La piedra a su lugar en dos tiempos: se achica quieta y viaja, o viaja y crece quieta. */
+  function piedraDosTiempos(t) {
+    var g = ++TP.gen, R = RS.inicio, P = RS.pegarse;   // el tamaño, con el resorte sin rebote (pegarse): quieta, sin pasarse
+    var lejos = Math.hypot(aX.x - t.x, aY.x - t.y) > 2 || Math.hypot(aX.t - t.x, aY.t - t.y) > 2, cambia = Math.abs(aS.x - t.s) > .5 || Math.abs(aS.t - t.s) > .5;
+    if (!lejos || !cambia) { piedraPorLinea(t, R, R[2]); return; }
+    if (t.s < aS.x) { aX.t = aX.x; aY.t = aY.x; aX.v = aY.v = 0; aS.to(t.s, P[0], P[1]); cuandoQuieta(function () { return aS.rest(.3); }, function () { aS.x = aS.t; aS.v = 0; piedraPorLinea(t, R, R[2]); }, g); }
+    else { aS.x = aS.t = aS.x; aS.v = 0; piedraPorLinea({ x: t.x, y: t.y, s: aS.x }, R, R[2]); cuandoQuieta(function () { return aX.rest(.5) && aY.rest(.5); }, function () { aX.x = aX.t; aY.x = aY.t; aX.v = aY.v = 0; aS.to(t.s, P[0], P[1]); }, g); }
+  }
+  /* El botón a una de las 8, de paso (no cambia el lugar guardado): si viene más grande (encajado), primero toma su tamaño. */
+  function navDosTiempos(a) {
+    var g = ++TP.gen, p = anchorPt(a, true);
+    st.anchor = a; ptsCache = null; arms = armsFor(a); placeScrim(); geo = fanGeo(a, fanEls.length, false);
+    var ir = function () { var q = anchorPt(st.anchor, true); px.to(q.x, .46, .78); py.to(q.y, .46, .78); kick(); };
+    if (Math.abs(zoom.x - K()) > .01) { px.to(px.x, .3, 1); py.to(py.x, .3, 1); zoom.to(K(), .3, .9); cuandoQuieta(function () { return zoom.rest(.01); }, ir, g); }
+    else ir();
+    return p;
+  }
+  /* A dónde se va con una hoja encima: su lugar si ya está libre (el botón, o la piedra que la página ya puso chica), o la
+     primera esquina libre; si ninguna lo está, abajo a la derecha (la piedra) o donde estaba (el botón). */
+  var TP_ESQ = ["br", "bl", "tr", "tl"];
+  function tapaLugar(piedra) {
+    var r = RT.boton * K() / 2 + 6, sp = piedra ? stonePt() : null;
+    if (!piedra && rocaLibreEn(anchorPt(st.anchor, true), r)) return st.anchor;
+    if (piedra && aS.t <= RT.boton * K() * 1.3 && rocaLibreEn(sp, r)) return "";
+    for (var i = 0; i < TP_ESQ.length; i++) if (rocaLibreEn(anchorPt(TP_ESQ[i], true), r)) return TP_ESQ[i];
+    return piedra ? "br" : st.anchor;
+  }
+  function tapaEmpieza(e) {
+    var cp = capaDe(e), rr = cp.el.getBoundingClientRect();
+    TP.on = true; TP.el = cp.el; TP.vuelve = 0;
+    TP.hoja = cp.fija && rr.width * rr.height >= TP_HOJA * VW() * VH();
+    root.classList.add("san-encima");
+    if (dock.on) setDocked(false); else if (hosted) hostOut();   // del hueco de la página a su capa
+    if (slotEl) slotPull();
+    if (!TP.hoja) return;
+    if (AL.vis && E.stone) {
+      if (cfg && cfg.siesta) siestaActividad();   // la siesta se corta: la roca no pasea con una hoja encima
+      var a = tapaLugar(true); TP.a = a;
+      if (a) { var q = anchorPt(a, true); TP.pt = { x: q.x, y: q.y, s: RT.boton * K() }; piedraDosTiempos(TP.pt); }
+    } else {
+      if (st.S !== 1) setS(1);
+      TP.antes = TP.antes || st.anchor; var b = tapaLugar(false); TP.a = b;
+      if (b !== st.anchor || Math.abs(zoom.x - K()) > .01) navDosTiempos(b);
+    }
+  }
+  /* Lo que la tapaba se fue: vuelve a su lugar (aún encima, mientras la hoja se desvanece). */
+  function tapaVuelve() {
+    TP.vuelve = Date.now() + TP_GRACIA; setTimeout(tapaSchedule, TP_GRACIA + 40);   // baja a su capa al terminar la gracia
+    if (!TP.hoja) return;
+    if (TP.pt) { TP.pt = null; if (AL.vis && E.stone) piedraDosTiempos(stoneTarget()); }
+    else if (TP.antes) { var a = TP.antes; TP.antes = null; if (st.anchor === TP.a && a !== st.anchor) navDosTiempos(a); }   // si la persona la movió, se respeta
+    TP.a = null;
+  }
+  function tapaCheck() {
+    if (!root) return;
+    if (E.stone && AL.vis && rocaEnHoja()) { if (TP.on) tapaBaja(); return; }   // Pendientes y Notificaciones ya la llevan a su ranura del encabezado, encima (rocaHoja)
+    var el = (dragging || stoneDrag || pulling) ? null : rocaEl(), r = el && el.getBoundingClientRect();
+    if (!r || !r.width) { if (TP.on && !el && !dragging && !stoneDrag && !pulling) { tapaVuelve(); tapaBaja(); } return; }
+    var c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    if (c.x < 0 || c.y < 0 || c.x > VW() || c.y > VH()) return;
+    if (TP.on) {
+      if (TP.el && TP.el.isConnected && enPunto(c, TP.el)) {
+        if (TP.vuelve) { TP.vuelve = 0; var e0 = TP.el; TP.on = false; tapaEmpieza(e0); }   // volvió la misma hoja
+        return;
+      }
+      if (!TP.vuelve) { tapaVuelve(); return; }
+      if (Date.now() < TP.vuelve) return;
+      tapaBaja();
+    }
+    var e = tapaDe(c, el); if (e) tapaEmpieza(e);
+  }
+  function tapaBaja() { TP.on = false; TP.el = null; TP.hoja = false; TP.vuelve = 0; TP.pt = null; TP.a = null; root.classList.remove("san-encima"); }
+  /* Los avisos nunca tapan la roca: si uno cae sobre ella, se corre hacia arriba o hacia abajo (lo que sea menos) con
+     translate (no toca el transform de la página) y vuelve a su lugar cuando ya no choca. */
+  function enCapaFija(e) { for (var p = e; p && p !== d.body; p = p.parentElement) { var ps = getComputedStyle(p).position; if (ps === "fixed" || ps === "sticky") return true; } return false; }
+  function avisosAparta() {
+    if (!root) return;
+    var el = rocaEl(), rc = el && el.getBoundingClientRect(), L = d.querySelectorAll(AVISO_SEL), m = 10;
+    for (var i = 0; i < L.length; i++) {
+      var a = L[i]; if (root.contains(a)) continue;
+      var dy0 = a._saAp || 0, r = a.getBoundingClientRect(), dy = 0;
+      if (rc && rc.width && r.width && r.height) {
+        var top = r.top - dy0, bot = r.bottom - dy0;
+        if (r.left < rc.right + m && r.right > rc.left - m && bot > rc.top - m && top < rc.bottom + m && (a.hasAttribute("data-sa-aviso") || enCapaFija(a))) {
+          var up = rc.top - m - bot, down = rc.bottom + m - top;
+          dy = (top + up >= 0 && (-up <= down || bot + down > VH())) ? up : down;
+        }
+      }
+      if (Math.abs(dy - dy0) > .5) { a._saAp = dy; a.style.translate = dy ? "0 " + Math.round(dy) + "px" : ""; }
+    }
+  }
+  var tapaT = 0, tapaLast = 0;
+  function tapaSchedule() { if (tapaT) return; tapaT = setTimeout(function () { tapaT = 0; tapaLast = Date.now(); requestAnimationFrame(function () { tapaCheck(); avisosAparta(); }); }, Math.max(0, 100 - (Date.now() - tapaLast))); }
   var dockLast = 0, dockT = null, dockRaf = 0, dockMO = null, dockRO = null;
   /* a lo sumo una revisión cada 120 ms, leída dentro de un cuadro (no fuerza diseño extra) */
   var dockRafAt = 0;
@@ -2330,6 +2488,10 @@
   }
   function dockWatch() {
     if (w.MutationObserver) { dockMO = new MutationObserver(dockSchedule); dockMO.observe(d.body, { childList: true, subtree: true }); }
+    /* Una hoja que se abre con una clase (o hidden, open, inert): la roca lo ve al instante (tapaCheck), sin esperar la ronda
+       de 1,5 s. Lo que cambia dentro de la roca no cuenta. */
+    if (w.MutationObserver) new MutationObserver(function (rs) { for (var i = 0; i < rs.length; i++) if (!root || !root.contains(rs[i].target)) { tapaSchedule(); return; } })
+      .observe(d.body, { attributes: true, subtree: true, attributeFilter: ["class", "hidden", "open", "inert"] });
     if (w.ResizeObserver) dockRO = new ResizeObserver(dockSchedule);
     w.addEventListener("scroll", dockSchedule, { capture: true, passive: true });
     if (w.visualViewport) { w.visualViewport.addEventListener("resize", onResize); w.visualViewport.addEventListener("scroll", dockSchedule); }
@@ -2716,7 +2878,9 @@
     });
   }
   function onResize() { if (!root) return; medir(); if (RD.on && RD.tam !== VW() + "x" + VH()) ruedaCierra();   // la rueda: solo si cambió el tamaño de verdad (girar), no por las medidas de rutina
-    if (AL.vis && (AL.on || AL.esc) && !stoneDrag) { var tg = AL.escPos && !AL.on ? escPosPt() : stoneTarget(); aX.to(tg.x, RS.seguir[0], RS.seguir[1]); aY.to(tg.y, RS.seguir[0], RS.seguir[1]); aS.to(tg.s, RS.seguir[0], RS.seguir[1]); } measureBottom(); if (dock.on) { dockSchedule(); return; } if (dragging) return; zoom.x = zoom.t = K(); var p = anchorPt(st.anchor); px.x = px.t = p.x; py.x = py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick(); }
+    if (TP.pt && TP.a) { var qa = anchorPt(TP.a, true); TP.pt = { x: qa.x, y: qa.y, s: RT.boton * K() }; }   // con una hoja encima: su esquina, medida otra vez
+    if (AL.vis && (AL.on || AL.esc) && !stoneDrag && TP.pt) piedraDosTiempos(stoneTarget());   // en dos tiempos, sin cortar el que ya va
+    else if (AL.vis && (AL.on || AL.esc) && !stoneDrag) { var tg = AL.escPos && !AL.on ? escPosPt() : stoneTarget(); aX.to(tg.x, RS.seguir[0], RS.seguir[1]); aY.to(tg.y, RS.seguir[0], RS.seguir[1]); aS.to(tg.s, RS.seguir[0], RS.seguir[1]); } measureBottom(); if (dock.on) { dockSchedule(); return; } if (dragging) return; zoom.x = zoom.t = K(); var p = anchorPt(st.anchor); px.x = px.t = p.x; py.x = py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick(); }
 
   /* El pulso (luz y tamaño) son animaciones CSS con la misma duración, montadas en el mismo instante: corren en el
      compositor, sin trabajo de JavaScript por cuadro, y siguen sincronizadas. */
@@ -4243,6 +4407,7 @@
     alReposo([aX, aY], function () { if (!rocaEnHoja()) aS.to(rocaCasa().s, R[0], R[2]); }, 2400);
   }
   function stoneTarget() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio; var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+    if (TP.pt) return TP.pt;   // una hoja encima: su esquina libre, al tamaño botón (tapaEmpieza)
     var vj = viajePt(); if (vj) return vj;   // de viaje por la línea (rocaSiguiente): su lugar, al tamaño botón
     return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) }; }
   function faceD() { return RT.boton * zoom.x; }
@@ -4294,7 +4459,7 @@
   }
   /* casa: el camino de vuelta también sigue después de colgar (la piedra de la app de Alma se queda a la vista). */
   function viajePuede(casa) {
-    return rocaPuedeViajar({ piedra: !!E.stone, vis: AL.vis, chat: AL.chat, arrastre: stoneDrag || dragging, menu: st.S !== 1, escPos: AL.escPos, esc: AL.esc, escO: AL.escO, on: AL.on, quieta: V.quieta, casa: casa });
+    return !TP.pt && rocaPuedeViajar({ piedra: !!E.stone, vis: AL.vis, chat: AL.chat, arrastre: stoneDrag || dragging, menu: st.S !== 1, escPos: AL.escPos, esc: AL.esc, escO: AL.escO, on: AL.on, quieta: V.quieta, casa: casa });
   }
   /* Con el tablero de la llamada (Hub #1212): los lugares libres que deja la página (SANav.escena con libres) y desde dónde
      sale la roca (su lugar del tablero cuenta como el punto de la línea más cercano). En casa, V.pos «cc» = su lugar del
@@ -4422,7 +4587,7 @@
     return rocaSiestaEscena(dia, i, ST, ROCA.invitados);
   }
   function siestaPuede() {
-    return rocaSiestaPuede({ activa: !!(cfg && cfg.siesta), esc: AL.esc, escO: AL.escO, on: AL.on, chat: AL.chat, vis: AL.vis, menu: st.S, arrastre: !!(stoneDrag || dragging), rm: RM, viaje: !!V.anim,
+    return !TP.pt && rocaSiestaPuede({ activa: !!(cfg && cfg.siesta), esc: AL.esc, escO: AL.escO, on: AL.on, chat: AL.chat, vis: AL.vis, menu: st.S, arrastre: !!(stoneDrag || dragging), rm: RM, viaje: !!V.anim,
       visible: d.visibilityState !== "hidden", panel: !!(E.ov && /\b(pend|noti|chat|ending)\b/.test(E.ov.className)) });
   }
   function siestaGeo() {
@@ -5309,7 +5474,7 @@
     if (enLlamada && o.tema && temaAntes && o.tema !== temaAntes) setTimeout(viajeTema, VJ.pausa_tema_ms);   // otro tablero de tema: un viaje
     if (sigue) { AL.escO = o; AL.escPos = null; var ts = stoneTarget(); if (!V.anim) piedraPorLinea(ts, RS.inicio, RS.inicio[2]); return { x: ts.x, y: ts.y, s: ts.s / PB }; }
     viajeReset();   // la página pone la piedra en su lugar
-    if (AL.esc) { escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget(); piedraPorLinea(tn, RS.inicio, RS.inicio[2]); return { x: tn.x, y: tn.y, s: tn.s / PB }; }
+    if (AL.esc) { escPiedra(); AL.escO = o || null; AL.escPos = null; E.ov.classList.remove("suelta"); if (!stoneDrag) E.ov.classList.remove("min"); var tn = stoneTarget(); piedraDosTiempos(tn); return { x: tn.x, y: tn.y, s: tn.s / PB }; }   // nunca cambia de tamaño mientras se mueve
     AL.escO = o || null;
     almaBuild(); AL.esc = true; root.classList.add("san-escena"); E.ov.classList.add("escena"); setS(1); clearTimeout(idleT); E.hint.classList.remove("on");
     var t = stoneTarget();
@@ -5783,6 +5948,11 @@
     /* Una página del equipo sin menú propio (proyectos, agentes, Claudio…): la roca de siempre, para que nunca falte (Una
        sola roca, #1067; en la app, el Navegador esconde la roca nativa en las páginas de Spacio AM porque espera esta). Solo
        en la ventana de arriba (dentro de un marco la roca es la de la página de afuera) y solo si la página no montó la suya. */
+    /* La roca siempre visible: tope = el z-index más alto que puede usar una página (sus hojas, avisos y velos van debajo:
+       z-index: var(--sa-capa-tope) o menos); roca = la capa de la roca cuando algo la tapaba. */
+    capa: function () { return { tope: CAPA.tope, roca: CAPA.z + 3 }; },
+    /* Para las revisiones y los bots: si algo la tapa, si es una hoja (entonces se fue a una esquina) y cuál. */
+    tapada: function () { var el = rocaEl(), r = el && el.getBoundingClientRect(); return { on: TP.on, hoja: TP.hoja, lugar: TP.a, encima: !!(root && root.classList.contains("san-encima")), roca: r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, tam: el === E.stone ? aS.x : faceD() } : null }; },
     pagina: function (o) {
       if (root) return false;
       try { if (w.top !== w) return false; } catch (e) { return false; }

@@ -275,6 +275,19 @@ async function recorrerFuncion(browser, base, f) {
       try { await page.locator(b.tocar).first().click({ timeout: 4000 }); await page.waitForTimeout(600); for (const s of b.luego || []) if (!(await verse(s))) falta.push('al tocar ' + b.tocar + ' no aparece ' + s); }
       catch (e) { falta.push('no se puede tocar ' + b.tocar); }
     }
+    /* La roca siempre visible (Juan, 4-dic-2026): lo de arriba en el centro de la roca es la roca; también con una hoja de
+       pantalla completa puesta encima en el z-index más alto que permite el tope (var(--sa-capa-tope)). */
+    if (b.roca_visible) {
+      const mira = () => page.evaluate(() => {
+        const t = window.SANav && window.SANav.tapada ? window.SANav.tapada() : null; if (!t || !t.roca) return 'no hay roca';
+        const e = document.elementFromPoint(t.roca.x, t.roca.y);
+        return e && e.closest('#sa-nav-root .san-rock, #sa-nav-root .san-face, .san-dockhost .san-face, .san-slothost .san-face') ? '' : 'la tapa ' + (e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') : 'nada');
+      }).catch(() => 'no se pudo medir');
+      let r = await mira(); if (r) falta.push('la roca no se ve (' + r + ')');
+      await page.evaluate(() => { const h = document.createElement('div'); h.id = 'bot-hoja'; h.style.cssText = 'position:fixed;inset:0;z-index:var(--sa-capa-tope);background:#F3EFEA'; document.body.appendChild(h); }).catch(() => {});
+      await page.waitForTimeout(1500);
+      r = await mira(); if (r) falta.push('con una hoja encima la roca no se ve (' + r + ')');
+    }
     /* Una sola roca (#1067): cuenta las rocas a la vista (la piedra de sa-nav y cualquier mini piedra vieja); más de una es un error. */
     if (b.una_roca) {
       const n = await page.evaluate(() => [...document.querySelectorAll('.san-rock, .sa-chat-avatar--alma, .sat-stone')].filter((e) => {

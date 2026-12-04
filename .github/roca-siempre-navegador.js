@@ -1,0 +1,194 @@
+/* LA ROCA SIEMPRE VISIBLE · la parte con navegador (Juan, 4-dic-2026: «en cualquier pantalla siempre tiene que estar el
+   botón roca de Alma presente, visible. Si se pone una notificación, nunca tapa al botón roca»). La parte sin navegador
+   (cada página la carga, ningún z-index pasa el tope) es .github/roca-siempre.js y corre en cada PR; esta abre las
+   pantallas de verdad y tarda (~1 min), así que no frena el PR (CLAUDE.md §6): se corre a mano y la repiten los bots
+   después de unir (docs/mapa-funciones.json, «roca-siempre»).
+   A 390 × 844 abre el inicio de Alma y cada hoja que encuentra (Ajustes, Pendientes, el Tablero, el chat, una hoja de
+   pantalla completa y un aviso puestos encima a propósito) y comprueba con elementFromPoint, en el centro de la roca,
+   que lo de arriba es la roca. Con una hoja encima, además, que la roca se fue a una esquina y no cambió de tamaño
+   mientras viajaba. Después, lo mismo en otras páginas (una hoja y un aviso encima) y que las páginas que antes no
+   tenían roca ahora la muestran.
+   Uso:  node .github/roca-siempre-navegador.js [--capturas <carpeta>]
+   Necesita playwright (npm i playwright; npx playwright install chromium). Todo lo que iría al servidor se contesta aquí
+   con datos de prueba: nada sale a internet salvo las fuentes. */
+const fs = require('fs'), path = require('path'), http = require('http');
+const { chromium } = require('playwright');
+const R = path.join(__dirname, '..');
+const ARG = process.argv.slice(2), FOTOS = ARG.includes('--capturas') ? ARG[ARG.indexOf('--capturas') + 1] : '';
+const { EXCEPCIONES } = require('./roca-siempre.js');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+function servir() {
+  return new Promise((listo) => {
+    const s = http.createServer((q, r) => {
+      let f = path.join(R, decodeURIComponent(q.url.split('?')[0]));
+      if (!f.startsWith(R)) { r.writeHead(403); return r.end(); }
+      if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+      if (!fs.existsSync(f)) { r.writeHead(404); return r.end('no existe'); }
+      r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+    });
+    s.listen(0, '127.0.0.1', () => listo({ s, base: 'http://127.0.0.1:' + s.address().port + '/' }));
+  });
+}
+const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
+async function contexto(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+  const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
+  await ctx.addInitScript((s) => { try { localStorage.setItem('sa_auth', s); } catch (e) {} }, ses);
+  await ctx.route('**/*', (route) => {
+    const q = route.request(), u = q.url(), m = q.method();
+    if (/script\.google(usercontent)?\.com/.test(u)) {
+      let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (e) {}
+      const j = b.action === 'verify' ? { ok: true, profile: PERFIL } : { ok: true, prueba: true };
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(j) });
+    }
+    if (/^https:\/\/hub\.spacioam\.com\//.test(u)) {   // esta copia, no la publicada
+      let f = path.join(R, decodeURIComponent(new URL(u).pathname));
+      if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+      if (!f.startsWith(R) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'no existe' });
+      return route.fulfill({ status: 200, contentType: TIPOS[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+    }
+    if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"prueba":true}' });
+    if (/onesignal|firebase|googletagmanager|google-analytics|elevenlabs/.test(u)) return route.abort();
+    return route.continue();
+  });
+  return ctx;
+}
+
+/* Lo de arriba en el centro de la roca: ¿es la roca? (la piedra o el botón de sa-nav) */
+const arriba = (page) => page.evaluate(() => {
+  const S = window.SANav; if (!S || !S.tapada) return { sinNav: true };
+  const t = S.tapada(); if (!t.roca) return { sinRoca: true, t };
+  const e = document.elementFromPoint(t.roca.x, t.roca.y), roca = e && e.closest('#sa-nav-root .san-rock, #sa-nav-root .san-face, .san-dockhost .san-face, .san-slothost .san-face');
+  const n = (x) => x ? x.tagName.toLowerCase() + (x.id ? '#' + x.id : '') + (typeof x.className === 'string' && x.className ? '.' + x.className.trim().split(/\s+/).slice(0, 2).join('.') : '') : '(nada)';
+  return { es: !!roca, top: n(e), t, W: innerWidth, H: innerHeight };
+});
+/* Sigue el centro y el diámetro de la roca cuadro a cuadro durante ms: ¿cambió de tamaño mientras se movía? */
+const viaje = (page, ms) => page.evaluate((ms) => new Promise((fin) => {
+  const L = [], t0 = performance.now();
+  (function paso() { const t = window.SANav.tapada(); if (t.roca) L.push(t.roca); if (performance.now() - t0 < ms) requestAnimationFrame(paso); else fin(L); })();
+}), ms);
+function sinCrecerAndando(L) {
+  for (let i = 1; i < L.length; i++) {
+    /* tam: el tamaño de la roca sin la respiración (la piedra respira igual quieta o andando) */
+    const mueve = Math.hypot(L[i].x - L[i - 1].x, L[i].y - L[i - 1].y) > 1.5, crece = Math.abs(L[i].tam - L[i - 1].tam) > 1;
+    if (mueve && crece) return { i, de: { d: L[i - 1].tam }, a: { d: L[i].tam } };
+  }
+  return null;
+}
+const esquina = (a) => a.t.roca && ((a.t.roca.x < a.W * .3 || a.t.roca.x > a.W * .7) && (a.t.roca.y < a.H * .3 || a.t.roca.y > a.H * .7));
+async function foto(page, nombre) { if (!FOTOS) return; fs.mkdirSync(FOTOS, { recursive: true }); await page.screenshot({ path: path.join(FOTOS, nombre + '.png') }); }
+const espera = (page, ms) => page.waitForTimeout(ms);
+
+/* Una hoja de pantalla completa y un aviso puestos encima a propósito, en el z-index más alto que permite el tope. */
+const ponerHoja = (page) => page.evaluate(() => {
+  const h = document.createElement('div'); h.id = 'prueba-hoja'; h.setAttribute('role', 'dialog');
+  h.style.cssText = 'position:fixed;inset:0;z-index:var(--sa-capa-tope);background:#F3EFEA;display:flex;flex-direction:column;justify-content:space-between;padding:60px 20px 40px;font:500 15px Montserrat,system-ui';
+  h.innerHTML = '<b style="font:400 30px Valky,Georgia,serif">Hoja de prueba</b><p>Una hoja de pantalla completa con el z-index más alto que puede usar una página.</p><div style="display:flex;justify-content:center"><button style="width:160px;height:48px;border-radius:24px;border:0;background:#3E3F3F;color:#fff">Listo</button></div>';
+  document.body.appendChild(h);
+});
+const quitarHoja = (page) => page.evaluate(() => { const h = document.getElementById('prueba-hoja'); if (h) h.remove(); });
+const ponerAviso = (page) => page.evaluate(() => {
+  const t = window.SANav.tapada(); if (!t.roca) return false;
+  const a = document.createElement('div'); a.id = 'prueba-aviso'; a.setAttribute('role', 'status'); a.textContent = 'Aviso de prueba: se guardó';
+  a.style.cssText = 'position:fixed;left:50%;top:' + (t.roca.y - 22) + 'px;transform:translateX(-50%);z-index:var(--sa-capa-tope);padding:12px 18px;border-radius:22px;background:#3E3F3F;color:#fff;font:500 13px Montserrat,system-ui;white-space:nowrap';
+  document.body.appendChild(a); return true;
+});
+const avisoFuera = (page) => page.evaluate(() => {
+  const a = document.getElementById('prueba-aviso'), t = window.SANav.tapada(); if (!a || !t.roca) return null;
+  const r = a.getBoundingClientRect(), c = t.roca, rr = c.d / 2;
+  return !(r.left < c.x + rr && r.right > c.x - rr && r.top < c.y + rr && r.bottom > c.y - rr);
+});
+
+(async () => {
+  const srv = await servir();
+  const browser = await chromium.launch();
+  const ctx = await contexto(browser);
+  const page = await ctx.newPage();
+  const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+
+  /* 1 · el inicio de Alma */
+  await page.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(page, 4500);
+  let a = await arriba(page);
+  ok(a.es, 'inicio: la roca se ve y nada la tapa (arriba: ' + a.top + ')');
+  const antes = a.t.roca;
+  await foto(page, '1-inicio');
+
+  /* Las hojas del inicio: se abren como las abre una persona (o, si su botón no está a la vista, con su clase) */
+  const hojas = [
+    { n: 'Ajustes', abre: async () => { await page.locator('#b-ajustes').click({ timeout: 3000, force: true }); }   /* force: el botón levita (nunca está «quieto» para Playwright) */, cierra: async () => { await page.keyboard.press('Escape'); await page.evaluate(() => { const v = document.getElementById('velo'); if (v) v.click(); }); } },
+    { n: 'Pendientes', abre: async () => { await page.evaluate(() => window.SANav.pendientes && window.SANav.pendientes()); }, cierra: async () => { await page.evaluate(() => { const x = document.querySelector('#sa-nav-root .san-pend-x'); if (x) x.click(); }); } },
+    { n: 'Tablero', abre: async () => { const b = page.locator('#tb-b-tablero, #tb-asoma').first(); if (await b.isVisible().catch(() => false)) await b.click({ timeout: 3000, force: true }); else await page.evaluate(() => { const h = document.getElementById('tb-hoja'); if (h) h.classList.add('on'); }); }, cierra: async () => { await page.evaluate(() => { const x = document.querySelector('.bvm-x'); if (x) x.click(); const c = document.getElementById('tb-cerrar'); if (c) c.click(); const h = document.getElementById('tb-hoja'); if (h) h.classList.remove('on'); }); } },   /* .bvm-x: «Volver al inicio» del Tablero del teléfono (js/alma-bento.js) */
+    { n: 'Hoja de pantalla completa (prueba)', abre: () => ponerHoja(page), cierra: () => quitarHoja(page) }
+  ];
+  for (const h of hojas) {
+    try { await h.abre(); } catch (e) { ok(false, 'inicio · ' + h.n + ': no se pudo abrir (' + e.message.split('\n')[0] + ')'); continue; }
+    const L = await viaje(page, 2400);
+    a = await arriba(page);
+    ok(a.es, 'inicio · ' + h.n + ' abierta: lo de arriba en el centro de la roca es la roca (arriba: ' + a.top + ')');
+    if (a.t.hoja) ok(esquina(a), 'inicio · ' + h.n + ': la roca se fue a una esquina (' + Math.round(a.t.roca.x) + ', ' + Math.round(a.t.roca.y) + ')');
+    const mal = sinCrecerAndando(L);
+    ok(!mal, 'inicio · ' + h.n + ': la roca no cambia de tamaño mientras se mueve' + (mal ? ' (cuadro ' + mal.i + ': ' + Math.round(mal.de.d) + ' → ' + Math.round(mal.a.d) + ' px)' : ''));
+    await foto(page, '2-inicio-' + h.n.split(' ')[0].toLowerCase());
+    await h.cierra(); await espera(page, 2600);
+  }
+  a = await arriba(page);
+  ok(a.es && !a.t.on && antes && Math.hypot(a.t.roca.x - antes.x, a.t.roca.y - antes.y) < 12, 'inicio: cerradas las hojas, la roca vuelve a su lugar y baja a su capa' + (a.es && !a.t.on && antes && Math.hypot(a.t.roca.x - antes.x, a.t.roca.y - antes.y) < 12 ? '' : ' (' + JSON.stringify({ es: a.es, top: a.top, t: a.t, antes }) + ')'));
+
+  /* El aviso encima de la roca: se aparta */
+  ok(await ponerAviso(page), 'inicio: se pone un aviso (role=status) justo encima de la roca');
+  await espera(page, 600);
+  a = await arriba(page);
+  ok(a.es, 'inicio · aviso: la roca sigue arriba (arriba: ' + a.top + ')');
+  ok(await avisoFuera(page), 'inicio · aviso: el aviso se apartó del rectángulo de la roca');
+  await foto(page, '3-inicio-aviso');
+  await page.evaluate(() => { const x = document.getElementById('prueba-aviso'); if (x) x.remove(); });
+
+  /* El chat de Alma: la roca va al pie, junto al cuadro */
+  try {
+    await page.locator('#sa-nav-root [data-a=chat]').first().click({ timeout: 3000 }); await espera(page, 1400);
+    const chat = await page.evaluate(() => { const s = document.querySelector('#sa-nav-root .san-ov .san-rock'), r = s && s.getBoundingClientRect(); if (!r || !r.width) return null; const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { es: !!(e && (s === e || s.contains(e) || e.closest('.san-send'))), top: e ? e.tagName + '.' + e.className : '' }; });
+    ok(chat && chat.es, 'inicio · chat: la roca del pie se ve' + (chat ? ' (arriba: ' + chat.top + ')' : ''));
+    await foto(page, '4-inicio-chat');
+  } catch (e) { ok(false, 'inicio · chat: no se pudo abrir (' + e.message.split('\n')[0] + ')'); }
+  await ctx.close();
+
+  /* 2 · otras páginas con la roca de siempre: una hoja y un aviso encima */
+  for (const pag of ['alma/proyectos.html', 'alma/claudio.html', 'usuarios.html']) {
+    const c2 = await contexto(browser), p2 = await c2.newPage(); p2.on('pageerror', (e) => errores.push(pag + ': ' + e.message));
+    await p2.goto(srv.base + pag, { waitUntil: 'load' }); await espera(p2, 2500);
+    let b = await arriba(p2);
+    if (b.sinNav || b.sinRoca) { ok(false, pag + ': no tiene la roca'); await c2.close(); continue; }
+    ok(b.es, pag + ': la roca se ve (arriba: ' + b.top + ')');
+    await ponerHoja(p2); const L = await viaje(p2, 1500); b = await arriba(p2);
+    ok(b.es && b.t.encima, pag + ' · hoja encima: la roca sube a su capa (arriba: ' + b.top + ')');
+    const mal = sinCrecerAndando(L); ok(!mal, pag + ' · hoja encima: la roca no cambia de tamaño mientras se mueve');
+    if (pag === 'alma/proyectos.html') await foto(p2, '5-proyectos-hoja');
+    await quitarHoja(p2); await espera(p2, 1500);
+    b = await arriba(p2); ok(b.es && !b.t.encima, pag + ': sin la hoja, la roca baja a su capa de siempre');
+    await c2.close();
+  }
+
+  /* 3 · las páginas que antes no tenían roca */
+  for (const pag of ['404.html', 'privacidad.html', 'diagnostico.html', 'design-system.html', 'alma/instalar.html', 'anillo/index.html', 'alma/creator-prueba.html']) {
+    if (EXCEPCIONES[pag]) continue;
+    const c3 = await contexto(browser), p3 = await c3.newPage(); p3.on('pageerror', (e) => errores.push(pag + ': ' + e.message));
+    try { await p3.goto(srv.base + pag, { waitUntil: 'load', timeout: 20000 }); } catch (e) {}
+    await espera(p3, 2500);
+    const b = await arriba(p3);
+    ok(b.es, pag + ': ahora tiene la roca y se ve' + (b.top ? ' (arriba: ' + b.top + ')' : b.sinNav ? ' (no carga sa-nav)' : ' (sin roca)'));
+    if (pag === 'privacidad.html' || pag === '404.html') await foto(p3, '6-' + pag.replace(/\W+/g, '-'));
+    await c3.close();
+  }
+  /* 4 · el Kindle de tinta: la roca quieta dibujada */
+  { const c4 = await contexto(browser), p4 = await c4.newPage(); await p4.goto(srv.base + 'kindle/', { waitUntil: 'load' }); await espera(p4, 800);
+    const k = await p4.evaluate(() => { const i = document.querySelector('.k-roca'); if (!i) return null; const r = i.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { w: r.width, es: !!(e && (e === i || i.contains(e))), anim: getComputedStyle(i).animationName }; });
+    ok(k && k.w > 20 && k.es && (!k.anim || k.anim === 'none'), 'kindle: la roca quieta (gris, sin pulso) se ve' + (k ? ' (' + Math.round(k.w) + ' px)' : ''));
+    await foto(p4, '7-kindle'); await c4.close(); }
+
+  ok(!errores.length, 'sin errores de JavaScript' + (errores.length ? ': ' + errores.slice(0, 3).join(' · ') : ''));
+  await browser.close(); srv.s.close();
+  if (fallo) process.exit(1);
+  console.log('La roca siempre visible (navegador).');
+})().catch((e) => { console.log('::error::' + e.message); process.exit(1); });

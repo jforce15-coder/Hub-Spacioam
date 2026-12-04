@@ -3,7 +3,9 @@
    ROCA de js/sa-nav.js y Alma/RocaTokens.swift de la app de iPhone. Nunca los edites a mano.
      node tools/roca-generar.js                         reescribe el bloque ROCA de js/sa-nav.js
      node tools/roca-generar.js --swift <archivo>        escribe RocaTokens.swift (p. ej. ../alma-app/Alma/RocaTokens.swift)
-     node tools/roca-generar.js --revisar [--swift <f>]  falla si sa-nav (o el Swift) no está al día (lo usan los checks) */
+     node tools/roca-generar.js --revisar [--swift <f>]  falla si sa-nav (o el Swift) no está al día (lo usan los checks)
+   También escribe kindle/roca.svg: la misma roca quieta y en grises para el Kindle de tinta (sin animación ni color; la
+   roca siempre visible, Juan 4-dic-2026). */
 const fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const INI = '/* ROCA: GENERADO por tools/roca-generar.js desde ds/tokens/roca.json; no lo edites a mano. */';
@@ -118,18 +120,36 @@ function swift(t) {
     '}\n';
 }
 
+/* La roca del Kindle de tinta: la misma figura al tamaño botón (piedra, anillo y los dos ojos del monograma), quieta y en
+   grises (el gris de cada color con su misma luz), sin degradados ni halo: el Paperwhite pinta 16 grises y no anima. */
+function gris(hx) { const n = parseInt(String(hx).replace('#', ''), 16), y = Math.round(.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)), h = y.toString(16).padStart(2, '0'); return '#' + h + h + h; }
+function kindleSVG(t) {
+  const a = t.halo.anillo, m = t.logo.monograma, ps = t.material.alabastro.paradas, D = t.tamanos.boton;
+  const rA = 50 + (a.afuera - a.banda / 2) * 100, ext = Math.ceil(50 + a.afuera * 100 + 2), v = [-ext, -ext, 2 * ext, 2 * ext].join(' ');
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + v + '" width="' + Math.round(D * ext / 50) + '" height="' + Math.round(D * ext / 50) + '">\n' +
+    '<!-- GENERADO por tools/roca-generar.js desde ds/tokens/roca.json: la roca quieta del Kindle de tinta. No la edites a mano. -->\n' +
+    '<circle cx="0" cy="0" r="' + rA.toFixed(2) + '" fill="none" stroke="' + gris(ps[ps.length - 1][0]) + '" stroke-width="' + (a.banda * 100).toFixed(2) + '"/>\n' +
+    '<circle cx="0" cy="0" r="50" fill="' + gris(ps[1][0]) + '" stroke="' + gris(ps[ps.length - 1][0]) + '" stroke-width="1"/>\n' +
+    '<path d="' + m.d + '" fill="none" stroke="' + gris(t.logo.color_chico) + '" stroke-width="' + m.trazo + '" stroke-linecap="butt" stroke-linejoin="miter"/>\n</svg>\n';
+}
+
 if (require.main === module) {
   const t = tokens(), arg = process.argv, iS = arg.indexOf('--swift'), fsw = iS > 0 ? arg[iS + 1] : null;
   /* En la app (testflight.yml) solo están roca.json y este script: entonces revisa solo el Swift. */
   const navF = path.join(raiz, 'js', 'sa-nav.js'), hayNav = fs.existsSync(navF), nav = hayNav ? fs.readFileSync(navF, 'utf8') : '', nuevo = hayNav ? conBloque(nav, t) : '';
   if (arg.includes('--revisar')) {
     let mal = 0;
+    const kF = path.join(raiz, 'kindle', 'roca.svg');
+    if (hayNav && fs.existsSync(path.dirname(kF)) && (!fs.existsSync(kF) || fs.readFileSync(kF, 'utf8') !== kindleSVG(t))) { console.log('::error::kindle/roca.svg no es el que sale de roca.json: corre «node tools/roca-generar.js».'); mal = 1; }
     if (hayNav && nuevo !== nav) { console.log('::error::js/sa-nav.js: el bloque ROCA no es el de ds/tokens/roca.json. No cambies números de la roca a mano: cámbialos en roca.json y corre «node tools/roca-generar.js».'); mal = 1; }
     if (fsw) { const hoy = fs.existsSync(fsw) ? fs.readFileSync(fsw, 'utf8') : ''; if (hoy !== swift(t)) { console.log('::error::' + fsw + ' no es el que sale de roca.json: corre «node tools/roca-generar.js --swift ' + fsw + '».'); mal = 1; } }
     if (mal) process.exit(1);
     console.log('✓ la roca de sa-nav' + (fsw ? ' y la de Swift salen' : ' sale') + ' de ds/tokens/roca.json'); process.exit(0);
   }
   if (fsw) { fs.writeFileSync(fsw, swift(t)); console.log(fsw + ': escrito'); }
-  else if (hayNav) { fs.writeFileSync(navF, nuevo); console.log('js/sa-nav.js: bloque ROCA al día'); }
+  else if (hayNav) {
+    fs.writeFileSync(navF, nuevo); console.log('js/sa-nav.js: bloque ROCA al día');
+    const kF = path.join(raiz, 'kindle', 'roca.svg'); if (fs.existsSync(path.dirname(kF))) { fs.writeFileSync(kF, kindleSVG(t)); console.log('kindle/roca.svg: escrito'); }
+  }
 }
-module.exports = { tokens, bloqueJS, conBloque, swift, comandos, INI, FIN };
+module.exports = { tokens, bloqueJS, conBloque, swift, comandos, kindleSVG, INI, FIN };

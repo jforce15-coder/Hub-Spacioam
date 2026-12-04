@@ -135,9 +135,11 @@
     scriptVivo = null;
     if (!x) { recoger(); return; }
     if (typeof x === 'string') {
-      var cab = $('k-cab'); if (cab) cab.parentNode.removeChild(cab);
+      var cab = $('k-cab'), roca = $('k-roca'); if (roca && roca.parentNode) roca.parentNode.removeChild(roca);
+      if (cab) cab.parentNode.removeChild(cab);
       $('k-cuerpo').style.display = 'none';
       $('k-pantalla').innerHTML = x;
+      ponerRoca(roca);
       var t = /data-titulo="([^"]*)"/.exec(x); document.title = (t ? t[1] : 'Pantallas') + ' · Kindle';
       return;
     }
@@ -150,6 +152,15 @@
     pendiente = '';
     mostrarEmparejar(AVISOS[x.aviso] || AVISOS.error);
   };
+  /* La roca siempre visible (Juan, 4-dic-2026): la roca quieta de la entrada pasa a la cabecera de la pantalla del Hub, en
+     una celda propia a la derecha (si la pantalla no trae cabecera, queda arriba a la derecha de la página). */
+  function ponerRoca(roca) {
+    if (!roca) return;
+    var fila = null, cabs = $('k-pantalla').getElementsByTagName('div');
+    for (var i = 0; i < cabs.length; i++) if (/(^|\s)cab(\s|$)/.test(cabs[i].className)) { var tr = cabs[i].getElementsByTagName('tr'); fila = tr.length ? tr[0] : null; break; }
+    if (!fila) { $('k-pantalla').insertBefore(roca, $('k-pantalla').firstChild); return; }
+    var td = document.createElement('td'); td.className = 'k-roca-td'; td.appendChild(roca); fila.appendChild(td);
+  }
   function recoger() {
     if (intento >= INTENTOS) { aviso('No pude traer la pantalla del Hub. Revisa el wifi del Kindle o espera un minuto.'); return; }
     intento++;

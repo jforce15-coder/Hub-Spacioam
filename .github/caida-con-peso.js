@@ -109,8 +109,8 @@ for (const [nm, P] of [['iPhone', TEL], ['iPad', IPAD], ['20 botones', MUCHOS]])
 ok(/V\.forEach\(function \(el, i\) \{ lanzar\(fis\(el\), F\.plan\.cuerpos\[i\]\); \}\);/.test(FIS) && /function lanzar\(f, p\) \{ f\.y = -p\.alto;/.test(FIS),
   '6 · la entrada (gravedad) lanza cada botón según el plan');
 ok(/now - F\.entra < CAE\.tarde_ms && !f\.caida\) lanzar\(f, planear\(\[lugar\(el\)\]/.test(FIS), '6 · lo que aparece tarde también cae con su peso');
-ok(/paso\(f, dt, b\.ox, b\.oy, M, F\.esc\)/.test(FIS) && /F\.esc = escala\(w\.innerHeight\)/.test(FIS), '6 · la página corre el mismo paso con la escala de su pantalla');
-ok(/var tx = \(f\.px \+ f\.fx \+ f\.cx\)/.test(FIS) && /\+ f\.cr;/.test(FIS) && /f\.px \+ \(f\.fx \|\| 0\) \+ \(f\.cx \|\| 0\)/.test(FIS),
+ok(/paso\(f, f\.rit \|\| f\.espera > 0 \? dtR : dt, b\.ox, b\.oy, M, F\.esc\)/.test(FIS) && /var k = ritmo\(\), dtR = dt \* k;/.test(FIS) && /F\.esc = escala\(w\.innerHeight\)/.test(FIS), '6 · la página corre el mismo paso con la escala de su pantalla, y la entrada con el reloj de la roca (el Ritmo de Alma, ritmo())');
+ok(/var tx = \(f\.px \+ f\.fx \+ f\.cx( \+ tj \* \.35)?\)/.test(FIS) && /\+ f\.cr( \+ f\.er \+ tj)?;/.test(FIS) && /f\.px \+ \(f\.fx \|\| 0\) \+ \(f\.cx \|\| 0\)/.test(FIS),
   '6 · se dibujan el vaivén y el giro, y caja() mide su lugar sin ellos');
 ok(/if \(f\.d0 \|\| f\.espera > 0\) \{ asentar\(f\); return; \}/.test(FIS) && /function asentar\(f\) \{ f\.y = 0; f\.v = 0; f\.caida = false; f\.espera = 0; f\.d0 = 0;/.test(FIS),
   '6 · un toque mientras cae lo asienta al instante en su lugar');

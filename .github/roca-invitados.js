@@ -163,8 +163,8 @@ ok(/if \(m\.completo && m\.k === "noel" && !m\.son && u >= \.94\) \{ m\.son = tr
 
 /* 7 · conectado de verdad */
 const vi = fuente('viajeIr') || '';
-ok(/var inv = !casa && !viajeConClaudio\(\) && rocaInvitadoSale\(V\.invUsado, V\.energia, V\.tema, RM, Math\.random\(\), IV\) \? rocaInvitadoHoy\(new Date\(\), Math\.random\(\), IV\) : null;/.test(vi) &&
-  /if \(inv\) \{ estilo = inv; V\.invUsado = true; \}/.test(vi), '7 · viajeIr: a veces un invitado de hoy (rocaInvitadoSale), nunca de vuelta a casa ni con Claudio, y queda usado');
+ok(/var inv = !casa && (!rit\.estilo && )?!viajeConClaudio\(\) && rocaInvitadoSale\(V\.invUsado, V\.energia, V\.tema, RM, Math\.random\(\), IV\) \? rocaInvitadoHoy\(new Date\(\), Math\.random\(\), IV\) : null;/.test(vi) &&
+  /if \(inv\) \{ estilo = inv; V\.invUsado = true; \}/.test(vi), '7 · viajeIr: a veces un invitado de hoy (rocaInvitadoSale), nunca de vuelta a casa, con Claudio ni en Súper urgente, y queda usado');
 ok(/if \(inv\) \{ plan = rocaViaje\(estilo, dist, 1, V\.energia, RM, INVJ\); plan\.ms = Math\.round\(plan\.ms \* IV\.sutil\.ms\); \}/.test(vi) && /if \(inv\) \{ o\.sutil = IV\.sutil\.factor;/.test(vi) && /inv: inv \};/.test(vi),
   '7 · en la conversación va sutil (o.sutil = el factor de los tokens) y más corto');
 ok(/V\.energia = VJ\.energia\.inicio != null \? \+VJ\.energia\.inicio : 0; V\.tema = "general"; V\.quieta = false; V\.pend = V\.casaVa = false; V\.invUsado = false;/.test(NAV) && (NAV.match(/V\.invUsado = false/g) || []).length === 1,

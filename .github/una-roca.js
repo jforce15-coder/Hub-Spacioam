@@ -186,7 +186,7 @@ const capas = /san-st-(glow|ring|body|lit|rim|spark)/;
 const sueltas = NAV.split('\n').filter((l) => capas.test(l) && /(\b(gl|ri|li|sp|rg)\.style\.(transform|width|height)\s*=)|querySelector\("\.san-st-(glow|ring|spark)"\)\.style\.(transform|width|height)/.test(l));
 ok(!sueltas.length, '7 · ninguna capa de la roca (halo, anillo, cara) cambia de tamaño o forma por su cuenta' + (sueltas.length ? ': ' + sueltas[0].trim().slice(0, 120) : ''));
 ok(/\.san-st-ring\{inset:calc\(" \+ kd\(/.test(NAV) && /\.san-st-glow\{inset:calc\(" \+ kd\(/.test(NAV), '7 · el halo y el anillo se miden con el diámetro de la roca (kd), no en píxeles fijos');
-ok(/E\.stone\.contains\(sv\)/.test(NAV) && /viajeTf\(\) \+ gestoTf\(\) \+ siestaTf\(\) \+ caraTf\(\)/.test(NAV), '7 · las marcas de la expresión van dentro de la roca y el estirón, la gelatina, el viaje, el gesto, la siesta y el saludo van en un solo transform');
+ok(/E\.stone\.contains\(sv\)/.test(NAV) && /viajeTf\(\) \+ gestoTf\(\) \+ siestaTf\(\) \+ escenaTf\(\) \+ caraTf\(\)/.test(NAV), '7 · las marcas de la expresión van dentro de la roca y el estirón, la gelatina, el viaje, el gesto, la siesta, la escena juguetona de la apertura y el saludo van en un solo transform');
 
 /* 8 · Un solo brillo interno (Juan, 4-dic-2026: «el glow interno… muy fuerte… muy naranja… un poquito más blanco, pero
    siempre con un tono anaranjado»; «cuando haya una animación como la de enojo, que el glow interno del botón roca, el

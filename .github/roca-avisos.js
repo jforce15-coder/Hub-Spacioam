@@ -156,8 +156,8 @@ ok(!/--halo|--lit"/.test(pi + pa + bu + ap) && /classList\.remove\("san-av"\)/.t
 ok(/function avisoColor\(n\) \{[^\n]*ROCA\.halo[^\n]*degr\(/.test(NAV), '5 · el color sale de las claves de halo de los tokens (nadie copia colores)');
 ok(/sr\.setAttribute\("role", "status"\)/.test(ar) && /AVT\[AV\.gana\]\.texto/.test(ar) && /sr\.id = "san-aviso"/.test(ar) && /ar\.setAttribute\("aria-describedby", "san-aviso"\)/.test(pi) && /\.san-scope \.san-sr\{[^\n]*clip-path:inset\(50%\)/.test(NAV),
   '5 · accesible: el texto del aviso («Alma tiene algo urgente») para el lector de pantalla, ligado al botón y a la piedra');
-ok(/w\.addEventListener\("sa-roca-aviso", function \(e\) \{[^\n]*avisoPon\(x\.nivel, x\.on, x\.motivo\)/.test(NAV), '5 · el evento sa-roca-aviso (detail { nivel, on, motivo }) usa la misma puerta');
-ok(/rocaAviso: function \(nivel, on, motivo\) \{ return avisoPon\(nivel, on, motivo\); \}/.test(NAV) && /rocaAvisos: function \(\) \{ return AV\.lista\.map\(/.test(NAV), '5 · SANav.rocaAviso(nivel, on, motivo) y SANav.rocaAvisos()');
+ok(/w\.addEventListener\("sa-roca-aviso", function \(e\) \{[^\n]*avisoPon\(x\.nivel, x\.on, x\.motivo(, x\.desde)?\)/.test(NAV), '5 · el evento sa-roca-aviso (detail { nivel, on, motivo }) usa la misma puerta');
+ok(/rocaAviso: function \(nivel, on, motivo(, desde)?\) \{ return avisoPon\(nivel, on, motivo(, desde)?\); \}/.test(NAV) && /rocaAvisos: function \(\) \{ return AV\.lista\.map\(/.test(NAV), '5 · SANav.rocaAviso(nivel, on, motivo) y SANav.rocaAvisos()');
 const ini = NAV.indexOf('── LOS AVISOS DEL HALO, el cableado'), fin = NAV.indexOf('w.addEventListener("sa-roca-aviso"');
 const bloque = ini > 0 && fin > ini ? NAV.slice(ini, NAV.indexOf('\n', fin)) : '';
 ok(bloque.length > 1500 && !/AudioContext|new Audio\(|\.play\(\)|oscillator|speechSynthesis|vibrate/i.test(bloque + (fuente('rocaAvisoCurva') || '')), '5 · los avisos no suenan ni vibran');

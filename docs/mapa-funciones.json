@@ -82,6 +82,24 @@
       "revisiones": [".github/roca-invitados.js"]
     },
     {
+      "id": "apertura-juguetona",
+      "funcion": "Escena juguetona de la apertura",
+      "app": "Alma",
+      "para_juan": "Una de cada cinco veces que abro Alma, a un botón le pasa algo al caer (se traba, se pierde o dos se pelean) y la roca lo arregla. Rotan Atorado, Perdido y Pelea. Si toco la pantalla, termina al instante y todo queda en su lugar.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/inicio.html en el teléfono (no la primera vez del día, que es la del logo ΛLMΛ).", "Ciérrala y ábrela 5 veces: 4 entran normal y la 5.ª trae una escena.", "Las siguientes 5.ª traen la que sigue: Atorado → Perdido → Pelea.", "Durante una escena toca «Pregúntale a Alma»: la escena termina y el botón funciona.", "Con «reducir movimiento» encendido en el teléfono nunca sale una escena."],
+      "sin_bot": "Sale solo en la 5.ª apertura que cuenta y nunca en la primera del día; el bot abre una vez. La lógica (el ciclo 4 + 1, la rotación y cuándo no sale) la cuida la revisión con las funciones puras, y SANav.apertura({ escena }) la muestra a mano.",
+      "revisiones": [".github/ritmo-roca.js", ".github/inicio-limpio.js"]
+    },
+    {
+      "id": "ritmo-de-alma",
+      "funcion": "Ritmo de Alma",
+      "app": "Alma, Hub y todas las páginas",
+      "para_juan": "La roca se mueve más tranquila que antes. Si está triste o con sueño va más lento; si se ríe, un poco más rápido. Con algo importante va más rápido, con algo urgente más todavía, y si un urgente lleva 15 minutos sin atender (o digo «esto es urgente») se mueve en línea recta (Carril) a toda velocidad hasta que lo atiendo.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/inicio.html: la roca y los botones se mueven más despacio que antes.", "Con un pendiente urgente nuevo, la roca se mueve más rápido.", "En una conversación di «esto es urgente»: la roca viaja en línea recta, rápido; al terminar la conversación vuelve a lo normal.", "Con «reducir movimiento» la velocidad no cambia nunca."],
+      "sin_bot": "Es una velocidad, no algo que se vea en una foto; los bots no miden tiempos. La lógica (la base, el orden calma < importante < urgente < súper, Carril y que nadie más multiplique tiempos) la cuida la revisión con las funciones puras.",
+      "revisiones": [".github/ritmo-roca.js", ".github/caida-con-peso.js"]
+    },
+    {
       "id": "niveles",
       "funcion": "Esferas y niveles (Tu vida)",
       "app": "Alma",

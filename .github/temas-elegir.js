@@ -198,7 +198,7 @@ function caja(o) {
   ok(r3.sel.id !== h || (/^ALMA: Ya salió/.test(ultAlma) && c.tema(h).espera === ''), '5 · «pásame con Claudio»: si cae en ese tema, lo último que Alma ve es «Ya salió» y nada espera el sí: no hay segundo envío');
   ok(/último: Ya salió/.test(r3.bloque), '5 · en la lista de temas Alma ve que ya salió');
   /* El código real hace lo mismo. */
-  const seg = /if \(ag && ag\.seguira\) \{[\s\S]*?return \{ ok: true, yo: yo, alma: sigue, seguira: true \};/.exec(COD);
+  const seg = /if \(ag && ag\.seguira\) (?:\{|return [^\n]*'seguira', \(\) => \{)[\s\S]*?return \{ ok: true, yo: yo, alma: sigue, seguira: true \};/.exec(COD);
   ok(seg && /temaCerrarTurno_\(adm, texto, txtSigue/.test(seg[0]) && /TEMA_ACT_ = null/.test(seg[0]), '5 · opProcesar_ (rama seguira) cierra el turno en su tema antes de devolver');
   const ret = leer('retomar.js');
   ok(/o\.tema = temaActualId_\(\{ email: o\.email \}\)/.test(sacar(ret, 'vozSeguirGuardar_')) && /temaSumarResultado_\(adm, o\.tema, r\)/.test(sacar(leer('segundoplano.js'), 'spSalida_')) && /tema: o\.tema/.test(sacar(ret, 'vozSeguirPronto')) && /orbitaEmpieza_\(o\.email, o\.pedido, 'segundo_plano', '', o\.orb, o\.tema\)/.test(ret),

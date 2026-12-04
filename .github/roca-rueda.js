@@ -149,7 +149,7 @@ ok(/m\.alma\.postMessage\(\{ accion: "rueda", que: k \}\)/.test(pu) && /m\.almaR
 const ROCAH = leer('alma/roca.html');
 ok(/san-rueda-on/.test(ROCAH) && /sa-sesion\.js/.test(ROCAH) && /d\.documentElement\.classList\.add\("san-rueda-on"\)/.test(abre), '4 · la roca del navegador de la app deja tocar toda la pantalla con la rueda abierta y sabe si eres el principal');
 ok(/rocaRueda: function \(abrir\)/.test(NAV) && /rocaAgente: function \(a\)[\s\S]{0,200}data-voz-agente/.test(NAV), '4 · SANav.rocaRueda(abrir) para probarla y SANav.rocaAgente para que la app diga cuándo la llamada es con Claudio');
-ok(/\.san-scope\.san-escena>:not\(\.san-ov\):not\(\.san-ph\):not\(\.san-rueda\)\{display:none/.test(NAV), '4 · la rueda también se ve sobre la piedra del inicio (la escena esconde lo demás, no la rueda)');
+ok(/\.san-scope\.san-escena>:not\(\.san-ov\):not\(\.san-ph\):not\(\.san-rueda\)(:not\(\.[\w-]+\))*\{display:none/.test(NAV), '4 · la rueda también se ve sobre la piedra del inicio (la escena esconde lo demás, no la rueda)');
 ok(/function onResize\(\) \{ if \(!root\) return; medir\(\); if \(RD\.on && RD\.tam !== VW\(\) \+ "x" \+ VH\(\)\) ruedaCierra\(\);/.test(NAV) && /RD\.tam = VW\(\) \+ "x" \+ VH\(\);/.test(abre), '4 · al girar o cambiar de tamaño de verdad, la rueda se cierra (las medidas de rutina no la cierran)');
 
 /* 5 · nombres neutros y docs */

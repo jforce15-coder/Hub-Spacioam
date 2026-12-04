@@ -61,7 +61,7 @@ ok(/var RS = ROCA\.resortes, RT = ROCA\.tamanos/.test(NAV) && !/aX\.to\([^)]*, \
 /* 1 · un solo dibujo */
 ok((NAV.match(/function piedraHTML\(/g) || []).length === 1, '1 · sa-nav.js tiene una sola función que dibuja la piedra (piedraHTML)');
 ok((NAV.match(/class="san-st-body"/g) || []).length === 1 && /function piedraHTML[\s\S]{0,400}class="san-st-body"/.test(NAV), '1 · el marcado de la piedra aparece una sola vez, dentro de piedraHTML');
-ok(/piedraHTML\("san-rock san-bt"/.test(NAV) && /ov\.innerHTML = [^\n]*piedraHTML\("san-rock"/.test(NAV) && /pv\.innerHTML = piedraHTML\("san-rock san-pp"/.test(NAV) && /piedraHTML\("san-rock san-rs"/.test(NAV),
+ok(/piedraHTML\("san-rock san-bt"/.test(NAV) && /ov\.innerHTML = [\s\S]{0,4000}?piedraHTML\("san-rock", \' aria-label="Alma"\'/.test(NAV) && /pv\.innerHTML = piedraHTML\("san-rock san-pp"/.test(NAV) && /piedraHTML\("san-rock san-rs"/.test(NAV),
   '1 · el botón, la llamada (centro y chat), el portal y la roca suelta usan piedraHTML');
 ok(!/san-stone|san-glowb|"san-glow\b|\.san-glow\{|san-led|san-g-spark/.test(NAV), '1 · sa-nav no tiene otra cara de botón (san-stone, san-glow, san-led)');
 const faceCss = (NAV.match(/"\.san-scope \.san-face\{[^\n]*/) || [''])[0];

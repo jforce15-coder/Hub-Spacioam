@@ -500,7 +500,7 @@ function kmFamilia_dibujo_(w, h, d) {
   return L.lz;
 }
 
-/* ── Ciudades: Guatemala (claro) y Madrid (oscuro) lado a lado ── */
+/* ── Ciudades: Guatemala (claro) y Valencia (oscuro) lado a lado ── */
 function kmCiudad_(p, x0, x1, nombre, f, clima, claro, tz, ahora) {
   var tinta = claro ? 17 : 250, gris = claro ? 102 : 170, fondo = claro ? 250 : 17;
   p.caja(x0, 14, x1, KT_H_ - 14, 26, fondo);
@@ -533,7 +533,7 @@ function kmCiudad_(p, x0, x1, nombre, f, clima, claro, tz, ahora) {
 function kmCiudades_dibujo_(w, h, d) {
   var L = kmLienzo_(w, h, 'ciudades', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, mid = (X0 + X1) / 2;
   kmCiudad_(p, X0, mid - 6, 'Guatemala', d.gc, d.climaGC, true, KP_ZONAS_.gc, d.ahora);
-  kmCiudad_(p, mid + 6, X1, 'Madrid', d.mad, d.climaMAD, false, KP_ZONAS_.mad, d.ahora);
+  kmCiudad_(p, mid + 6, X1, 'Valencia', d.mad, d.climaMAD, false, KP_ZONAS_.mad, d.ahora);
   var dif = kpDifHoras_(d) + ' h', tw = p.w(dif, 'negra', 22) + 30;
   p.caja(mid - tw / 2, 200, mid + tw / 2, 244, 22, 119); p.t(mid, 222, dif, 'negra', 22, 255, 'mm');
   return L.lz;

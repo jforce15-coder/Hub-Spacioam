@@ -12,7 +12,7 @@ cargadas, pero los artículos completos habrá que cargarlos: eso sí está bien
   resúmenes, fotos, textos completos y el archivo) y, de las anteriores, el índice, los resúmenes y las fotos (no el texto
   completo). Las páginas van de a LOTE en un solo pedido (GET /lectura/lote: el Hub dibuja varias de una vez) y las fotos
   de una en una (GET /lectura/foto/…, la llave solo en el encabezado; el Worker nunca es un proxy abierto). Solo con wifi,
-  cargando o con BATERIA_MIN o más; una cosa a la vez, en un proceso hijo (la pantalla no se traba), y cede ante
+  enchufado o con BATERIA_MIN o más; una cosa a la vez, en un proceso hijo (la pantalla no se traba), y cede ante
   cualquier toque: espera CALMA segundos sin toques y lo que Juan abre corta la bajada en curso (se retoma después).
   Junto a cada foto se guardan sus recortes para los huecos ya conocidos (se pintan al instante, sin decodificar la foto).
 · En disco: koreader/cache/tablero-lectura/<versión>/<página>.png (+ .zonas con sus zonas y sus fotos) y las fotos al lado
@@ -199,9 +199,9 @@ function Guardada.hayRed()
     local ok, e = pcall(function() return require("tablero_estado").leer() end)
     return ok and type(e) == "table" and e.wifi and e.conectado and true or false
 end
---- Guardar en segundo plano: cargando, o con BATERIA_MIN o más.
+--- Guardar en segundo plano: enchufado, o con BATERIA_MIN o más.
 function Guardada.energia()
-    if Comun.cargando() then return true end
+    if Comun.enchufado() then return true end
     local ok, cap = pcall(function() return require("device").powerd:getCapacity() end)
     return ok and tonumber(cap) ~= nil and tonumber(cap) >= Guardada.BATERIA_MIN
 end
@@ -528,6 +528,7 @@ function Guardada.bajarFoto(p, g, it)
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 marcar(g, it)
                 g.fallidas = nil
+                if p.mostrando == "lectura" then Lectura.pintarLasQueYaEstan(p, f.id) end   -- era una foto de la página que se ve: se pinta ya
             else
                 os.remove(destino)
                 local codigo = meta and meta.codigo

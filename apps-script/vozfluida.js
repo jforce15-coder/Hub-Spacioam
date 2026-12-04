@@ -243,14 +243,14 @@ function calleRapidaNucleo_(ses, b) {
   if (b.guardar && typeof b.guardar === 'object') {
     var gt = String(b.guardar.texto || '').trim().slice(0, 2000), gh = String(b.guardar.hablar || '').trim().slice(0, 600);
     if (b.turno) calleParMarcar_(adm, b.turno, 'contesto', '');   // la rápida (Hub chico o pensada antes) ya contestó: la secretaria en paralelo se va (vozparalelo.js)
-    if (gt && gh) calleGuardarCharla_(adm, gt, gh);
+    if (gt && gh) calleGuardarCharla_(adm, gt, gh, b.turno);   // con turno: si la secretaria ya lo tomó, sin el mensaje de Juan dos veces (vozparalelo.js)
     return { ok: true, guardado: !!(gt && gh) };
   }
   if (b.senal && typeof b.senal === 'object') return calleParSenal_(adm, b.senal);   // la app avisa el veredicto de una rápida que no fue de este Hub (vozparalelo.js)
   /* En especulativo no se guarda nada; con guardar_aparte (la app nueva) tampoco aquí: la app manda { guardar } en cuanto
      tiene la respuesta, en otra petición, y así esta no espera a la hoja. */
   var porGuardar = false;
-  var guardar = b.especulativo ? function () {} : b.guardar_aparte ? function () { porGuardar = true; } : function (a, t, h) { var tG = Date.now(); calleGuardarCharla_(a, t, h); ms.p.guardar = Date.now() - tG; tP = Date.now(); };
+  var guardar = b.especulativo ? function () {} : b.guardar_aparte ? function () { porGuardar = true; } : function (a, t, h) { var tG = Date.now(); calleGuardarCharla_(a, t, h, b.turno); ms.p.guardar = Date.now() - tG; tP = Date.now(); };
   var texto = String(b.texto || '').trim().slice(0, 2000), pedido = fluidaPedido_(texto);
   var fin = function (o, via) {
     if (o.hablar && b.voz_hibrida && !b.especulativo && typeof vozHibridaPoner_ === 'function') { var tH = Date.now(); vozHibridaPoner_(adm, o, t0); ms.voz = Date.now() - tH; }   // voz híbrida (#1012)

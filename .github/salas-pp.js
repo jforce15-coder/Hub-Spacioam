@@ -55,6 +55,7 @@ function caja(o) {
     }
   };
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'ia.js'), 'utf8'), ctx);   // la escalera de la IA: salasBuscar_ llama por iaMensajes_
   vm.runInContext(fs.readFileSync(path.join(DIR, 'salas.js'), 'utf8'), ctx);
   return { ctx, llamadas, cache, hoja, vaciarCache: () => Object.keys(cache).forEach((k) => delete cache[k]) };
 }

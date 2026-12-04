@@ -266,8 +266,8 @@ function kmtVista_(d, ahora) {
   var pf = kpfPerfil_(d), v = kmtDatos_(pf, ahora);
   if (v.estado !== 'vacio') return v;
   if (!pf.puede('configurar')) { v.sin_qr = KB_SIN_KINDLE_; return v; }
-  v.matriz = kqrMatriz_(KB_PAGINA_ + kbBoletoDe_(d) + '&p=tablero');
-  v.minutos = Math.round(KB_BOLETO_S_ / 60);
+  var b = kbBoletoDe_(d); if (!b) { v.sin_qr = 'No pude armar el código: prueba otra vez en un momento.'; return v; }
+  v.matriz = kqrMatriz_(KB_PAGINA_ + b + '&p=tablero');   // el mismo boleto de un solo uso (no vence) de la configuración
   return v;
 }
 
@@ -364,7 +364,7 @@ function kmtDibujoVacio_(L, v) {
     p.circ(X + 18, y - 8, 18, 17); p.t(X + 18, y - 8, s[0], 'negra', 18, 255, 'mm');
     p.t(X + 52, y, s[1], 'lora', 24, 17, 'ls');
   });
-  p.partir('Toma unos minutos. El código sirve una vez y vence en ' + v.minutos + ' minutos: si venció, vuelve a abrir Mi tablero.', 'lorai', 18, 400).slice(0, 3)
+  p.partir('Toma unos minutos. El código sirve una vez: usado, aquí aparece uno nuevo.', 'lorai', 18, 400).slice(0, 3)
     .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
   kbQr_(L, v.matriz, 830, 372, 360);
   return L.lz;

@@ -82,9 +82,9 @@ ok(/class="san-fijado"/.test(nav) && /sa_chat_fijado:/.test(nav), 'Barra de lo f
 ok(/san-cam/.test(nav) && /san-mic/.test(nav) && /san-emo/.test(nav) && /class="san-pb san-mas"/.test(nav), 'Caja en píldora: cámara, micrófono, emoji e imagen');
 ok((nav.match(/estilo: "messenger"/g) || []).length >= 2, 'El hilo del chat se pinta en estilo messenger');
 const chat = leer('js/sa-chat.js'), css = leer('ds/chat.css');
-ok(/sa-chat-sep/.test(chat) && /sa-chat-visto/.test(chat) && /sa-chat-puntos/.test(chat), 'Hilo: separadores de hora, «Visto» y tres puntos');
+ok(/sa-chat-sep/.test(chat) && /sa-chat-visto/.test(chat) && /sa-chat-puntos/.test(chat), 'Hilo: separadores de día, «Visto» y tres puntos');
 const S = require(path.join(RAIZ, 'js/sa-chat.js')), hoy = new Date();
-ok(/^Hoy a las /.test(S.separador(hoy.getTime(), hoy.getTime())) && /^Ayer a las /.test(S.separador(hoy.getTime() - 86400000, hoy.getTime())), 'Separador «Hoy a las…» y «Ayer a las…»');
+ok(S.separador(hoy.getTime(), hoy.getTime()) === 'Hoy' && S.separador(hoy.getTime() - 86400000, hoy.getTime()) === 'Ayer', 'Separador del día «Hoy» y «Ayer» (la hora va en cada burbuja, .github/chat-una-vez.js)');
 ok(/\.sa-chat-hilo--msn \.sa-chat-burbuja--mia\{[^}]*background:var\(--msn-tuya\)/.test(css.replace(/\s+/g, '')) || /sa-chat-hilo--msn .sa-chat-burbuja--mia\{ background:var\(--msn-tuya\)/.test(css), 'Tus burbujas azules con letra blanca');
 
 /* 6. El panel que la app abre encima de una página (alma/index.html) tiene lo mismo que el chat del inicio, con las piezas

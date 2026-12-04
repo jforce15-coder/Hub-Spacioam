@@ -243,7 +243,7 @@
     if (!w.SATirar && !document.getElementById('sa-tirar-js')) {
       var st = document.createElement('script');
       st.id = 'sa-tirar-js'; st.async = true;
-      st.src = 'https://hub.spacioam.com/js/sa-tirar.js?v=2026-11-27a';
+      st.src = 'https://hub.spacioam.com/js/sa-tirar.js?v=2026-12-04-version';
       (document.head || document.documentElement).appendChild(st);
     }
   } catch (e) {}

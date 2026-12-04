@@ -157,7 +157,8 @@ function listaFuentes_(adm, o) {
   } catch (e) { console.error('lista promesas: ' + e); }
   out.forEach(function (it) { it.area = listaArea_(it); it.riesgo = LISTA_RIESGO_RX_.test(it.titulo + ' ' + it.detalle); });
   /* Permisos por rol: el principal ve todo; los demás, lo operativo y lo administrativo, sin lo personal ni Desarrollo. */
-  if (!ppal) out = out.filter(function (it) { return it.area !== 'financiero' && it.fuente !== 'desarrollo' && (!it.esfera || it.esfera === 'proposito') && !/^mail:/.test(it.conv || ''); });
+  /* Lo privado de una conversación (familia, esferas personales, marca del principal, correos) pasa por la puerta única (privado.js). */
+  if (!ppal) out = out.filter(function (it) { return it.area !== 'financiero' && it.fuente !== 'desarrollo' && (!it.esfera || it.esfera === 'proposito') && (!it.conv || privadoPuedeVer_(adm, it.conv)); });
   return out;
 }
 function jornadaPilaL_(n) { return typeof jornadaPila_ === 'function' ? jornadaPila_(n) : String(n || '').split(/\s+/)[0]; }

@@ -12,6 +12,7 @@
    7. Lo que salió por push no se repite por WhatsApp; el registro no guarda el texto; todo por uf_.
    9. En una llamada (Juan, 27-nov-2026: «las notificaciones no deben cortar la llamada»): ningún push mientras la llamada
       está viva (vivoPublicar); queda en la cola y la app lo toma al colgar. Colgada, sale como siempre.
+      Tampoco el respaldo por WhatsApp (Juan, 3-dic-2026): en plena llamada no sale ni se marca; colgada, sale en la siguiente vuelta.
    10. Al tocarla (Juan, 27-nov-2026: «nos debe llevar directamente a la conversación o al ítem»): cada aviso dice a dónde
       lleva (avisoAbrir_): la conversación del huésped, la tarjeta que necesita su sí, el chat del pedido o su renglón en
       Notificaciones; igual en la local (vozAvisos) y en la push (data.alma.abrir). Ids raros, nunca.
@@ -50,7 +51,7 @@ function caja(o) {
     sinEmoji_: s => String(s || ''), s_: x => (x == null ? '' : String(x)), logPush_: (...a) => logs.push(a),
     waEnviar_: (n, t) => { wa.push({ n, t }); return { ok: true }; }
   };
-  vm.createContext(ctx);
+  vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js', 'avisowa.js', 'vivo.js', 'pushapp.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return { ctx, props, cache, llamadas, logs, wa };
 }
@@ -230,6 +231,22 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(!c.ctx.pushAppEnLlamada_(JUAN), '9 · sin noticias de la llamada en 30 s, ya terminó (la app se cerró a media llamada)');
   const v = c.ctx.vozAvisos_(SES, {});
   ok(v.avisos.some(a => a.id === 'l1' && !a.push), '9 · al colgar la app recibe el aviso guardado (sin marca de push: lo muestra ella)');
+}
+
+/* ── 9 bis. En una llamada, tampoco el respaldo por WhatsApp: no suena encima de la llamada ── */
+{
+  const c = caja();
+  const k = 'vivo_est_' + c.ctx.vivoClave_(JUAN.email);
+  c.ctx.vozAvisoPoner_(JUAN, 'Necesito que revises la factura.', 'll1', { nivel: 2 });
+  const t = JSON.parse(c.props.VOZ_AVISOS); t[JUAN.email].forEach(a => { a.ts -= 11 * 60000; }); c.props.VOZ_AVISOS = JSON.stringify(t);
+  c.cache[k] = JSON.stringify({ conv: 'conv1', estado: 'hablando', dev: 'iPhone', ts: Date.now() - 5000 });
+  c.ctx.avisoWaRespaldo_();
+  ok(!c.wa.length && cola(c).length === 1 && !cola(c)[0].wa, '9 bis · en plena llamada el aviso no sale por WhatsApp ni se marca: queda para la siguiente vuelta');
+  c.cache[k] = JSON.stringify({ conv: 'conv1', estado: 'fin', dev: 'iPhone', ts: Date.now() });
+  c.ctx.avisoWaRespaldo_();
+  ok(c.wa.length === 1 && /revises la factura/.test(c.wa[0].t) && cola(c)[0].wa, '9 bis · colgada (y la app sin recogerlo), sale por WhatsApp en la siguiente vuelta, una sola vez');
+  c.ctx.avisoWaRespaldo_();
+  ok(c.wa.length === 1, '9 bis · no se repite');
 }
 
 /* ── 10. Al tocarla: la conversación o el ítem exacto ── */

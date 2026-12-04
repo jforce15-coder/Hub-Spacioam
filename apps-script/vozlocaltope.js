@@ -27,8 +27,9 @@
         fechas vuelven a ser Date). Vale VR_RES_FRESCA_S_; la pasada (procesarCola, vrReservasRefrescar_) la renueva cada
         VR_RES_REFRESCO_S_ mientras la voz la usó en las últimas VR_RES_USO_S_. Si con la copia no sale nada (una reserva
         vieja), se lee la hoja entera una vez (vrReservasCompletar_) y se busca otra vez: nunca se pierde un resultado.
-     6. ENVIAR A UN HUÉSPED, POR DETRÁS: en el Modo calle, si enviar_a_huesped va a salir de verdad (no es borrador y
-        Juan dio su sí o su orden: envioFreno_ vacío), el turno pasa a segundo plano antes de enviarlo (vrEnvioAlFondo_)
+     6. ENVIAR A UN HUÉSPED, POR DETRÁS (solo si ya no cabe; 2-dic-2026: si cabe, sale en el turno): en el Modo calle, si
+        enviar_a_huesped va a salir de verdad (no es borrador y Juan dio su sí o su orden: envioFreno_ vacío) y al plazo le
+        quedan menos de VR_ENVIO_EN_TURNO_MS_, el turno pasa a segundo plano antes de enviarlo (vrEnvioAlFondo_)
         y Alma dice CALLE_ENVIANDO_ («Lo estoy enviando; te aviso cuando salga»): nunca «enviado» antes de tiempo. El
         segundo plano lo envía con el mismo juez (las palabras de Juan se guardan al cortar) y avisa si salió o no.
    PARTE 3 (30-nov-2026, ronda de guardia de 15:24-15:35 UTC): turnos de 13-33 s; buscar_reservas 2-3 veces por turno
@@ -42,6 +43,15 @@
      9. EL HISTORIAL DEL CHAT SIN LA LECTURA HONDA (opFilas_, Código.js): en voz, si la cola de la hoja ya trae VR_FILAS_VOZ_
         filas de la persona, no se leen las 3000 de atrás (voz_traza filas_hondo cuando sí). Y las filas de otras personas
         ya no se convierten (acciones y ui) antes de filtrarlas, en ningún canal.
+   PARTE 5 (3-dic-2026, llamadas de 21:49-21:55 UTC, ya con lo de arriba): turnos de 15,5-22,7 s; en el de 17 s el resto fue
+   8,6 s y de eso «otro» 4,5 s sin nombre; la ficha antes de llamar tardó 12,7 y 24,2 s (i_jornada 8 y 14,7 s). Lo que se hizo:
+     18. LOS TRAMOS SIN NOMBRE: vrTramo_ mide en ms.tramos lo propio de cada tramo (sin lo de adentro que ya se mide, vrMedido_)
+         y resto_det los trae por nombre: entrada (calle_ antes del agente: el estado de segundo plano, la prueba guiada, la
+         opción por voz…), rapido (el camino rápido sin Jev ni la IA), bucle (entre vueltas: repreguntas, plazos, el armado de
+         resultados), respuesta (calleRespuesta_) y seguira (pasar a segundo plano). «otro» queda para lo que de verdad sobra.
+     19. LA BANDEJA DE LA JORNADA, CON RESPALDO (jornada.js): jornadaBandeja_ (bandejaPersonas_, 5-14 s) vale 2 min; en voz
+         (la ficha y el turno de la calle) sin la copia fresca se usa la de respaldo (JORNADA_RESPALDO_S_) con los minutos al
+         día, y la pasada la renueva (jornadaBandejaRefrescar_). La ficha trae cada parte de la Jornada en i_j_*.
    Check con dobles: .github/voz-local-tope.js. */
 var VR_FILAS_VOZ_ = 24;             // el agente usa las últimas 24 filas de las 6 h (agente.js): con eso, sin la lectura honda
 var VR_BR_TOPE_MS_ = 3500;          // buscar_reservas en voz: lo en vivo corre solo hasta aquí (ms desde que empezó la búsqueda)
@@ -68,9 +78,27 @@ function vrPost_(paso, fn) {
 function vrRestoDet_(resto, ms) {
   ms = ms || {}; var post = 0; Object.keys(ms.post_det || {}).forEach(function (k) { post += Number(ms.post_det[k]) || 0; });
   var d = { prep: ms.prep || 0, jev: ms.jev_ms || 0, uso: ms.uso || 0, cierre: ms.cierre || 0, receta: ms.receta || 0, post: post };
+  Object.keys(ms.tramos || {}).forEach(function (k) { if (!(k in d)) d[k] = ms.tramos[k]; });   // entrada, rapido, bucle, respuesta, seguira (parte 5)
   var suma = 0; Object.keys(d).forEach(function (k) { d[k] = Math.max(0, Math.round(Number(d[k]) || 0)); suma += d[k]; if (!d[k]) delete d[k]; });
   d.otro = Math.max(0, Math.round((Number(resto) || 0) - suma));
   return d;
+}
+
+/* ── 18 · los tramos sin nombre (parte 5) ── */
+/* Lo que ya tiene su nombre en el cronómetro (ms): la IA, las herramientas, el uso, Jev, la prep, el cierre, la receta, lo de
+   después del agente y los tramos de abajo. Un tramo cuenta solo lo suyo: lo de adentro que ya se mide no se cuenta dos veces. */
+function vrMedido_(ms) {
+  if (!ms) return 0;
+  var suma = function (o) { var t = 0; Object.keys(o || {}).forEach(function (k) { t += Number(o[k]) || 0; }); return t; };
+  return (Number(ms.ia) || 0) + (Number(ms.herr) || 0) + (Number(ms.uso) || 0) + (Number(ms.jev_ms) || 0) + (Number(ms.prep) || 0) +
+    (Number(ms.cierre) || 0) + (Number(ms.receta) || 0) + suma(ms.post_det) + suma(ms.tramos);
+}
+/* Mide un tramo del turno de voz en ms.tramos[nombre] (ms: el cronómetro; sin él, AG_MS_). Sin cronómetro, solo corre fn. */
+function vrTramo_(nombre, fn, ms) {
+  var m = ms || (typeof AG_MS_ !== 'undefined' ? AG_MS_ : null); if (!m) return fn();
+  var t = Date.now(), antes = vrMedido_(m);
+  try { return fn(); }
+  finally { var propio = Math.max(0, Date.now() - t - (vrMedido_(m) - antes)), d = m.tramos || (m.tramos = {}); d[nombre] = (d[nombre] || 0) + propio; }
 }
 
 /* ── 2 · buscar_reservas con tope ── */
@@ -197,6 +225,7 @@ function vrReservasCompletar_() {
 }
 
 /* ── 6 · enviar a un huésped, por detrás ── */
+var VR_ENVIO_EN_TURNO_MS_ = 8000;   // un envío al huésped sale en el turno si quedan al menos 8 s del plazo (o lo que suele tardar, si es más)
 var CALLE_ENVIANDO_ = 'Lo estoy enviando; te aviso cuando salga.';   // todavía no salió: nada de «enviado» (Juan, 26-nov-2026)
 /* ¿Este enviar_a_huesped del Modo calle va a salir de verdad? Entonces el turno pasa a segundo plano antes de enviarlo. */
 function vrEnvioAlFondo_(adm, inp) {
@@ -205,6 +234,90 @@ function vrEnvioAlFondo_(adm, inp) {
   if (inp.borrador === true || (!String(inp.texto || '').trim() && inp.confirmado !== true)) return false;   // un borrador se lee en voz, aquí mismo
   if (String(inp.adjuntos || '').trim() && inp.confirmado !== true) return false;   // con archivo, primero el borrador (adjuntos.js)
   try { if (typeof envioFreno_ === 'function' && envioFreno_(adm)) return false; } catch (e) { return false; }   // sin su sí: queda el borrador, aquí mismo
+  /* Si cabe en el plazo, sale aquí mismo (2-dic-2026): el segundo plano espera al disparador de Apps Script, que tardó
+     120-140 s en empezar (segundo_plano_traza: espera_s) para un envío que es una sola llamada. Solo si ya no cabe, por detrás. */
+  var tarda = Math.max(VR_ENVIO_EN_TURNO_MS_, typeof agHerrTarda_ === 'function' ? agHerrTarda_('enviar_a_huesped') : 0);
+  if (AGENTE_PLAZO_ - Date.now() >= tarda) return false;
   if (AG_MS_) AG_MS_.envio_fondo = 1;
   return true;
 }
+
+/* ═══ PARTE 4 (Juan, 2-dic-2026, ronda de 14:19-14:34 UTC, microproyecto «Guardia: la voz de respaldo» · segunda parte) ═══
+   10 de 15 respuestas de la secretaria pasaron de 15 s (33,3 / 31,7 / 24,3 / 23,1 s…). Casi todo era «agente» (el modelo
+   con sus vueltas de herramientas) y la prep (~3 s: borrador, receta, enc), y la traza no decía qué vuelta se llevó el
+   tiempo. Lo que se hizo (solo en un turno de voz con plazo; el chat y WhatsApp siguen igual):
+     10. CADA VUELTA, MEDIDA: voz_traza trae d.vd, una línea por vuelta del modelo (hasta VR_VUELTAS_MAX_): en qué segundo
+         empezó, cuánto tardó la IA, sus tokens (ent = entrada sin caché, cache = leída de la caché, sal = salida) y cada
+         herramienta de esa vuelta con sus segundos. Así se ve si la IA tarda por la entrada, por la salida o por una
+         herramienta.
+     11. «SIGO EN ESO» ANTES (Juan: «si pasa de 12 s, decir “lo sigo en segundo plano” antes en vez de al final»): con la voz
+         local (plazo de 40 s), después de la primera vuelta del modelo, un paso nuevo (otra vuelta u otra herramienta) empieza
+         solo si se espera que termine antes de los VR_SUAVE_S_ (12 s) + VR_SUAVE_HOLGURA_MS_ (5 s) desde que el pedido
+         llegó al Hub. Si no, pasa a segundo plano en ese momento (antes era a los 23-33 s) y voz_traza dice suave. Lo que
+         suele tardar cada herramienta sale de agHerrTarda_; una vuelta, de lo que tardó la anterior. La primera vuelta
+         siempre corre (sin ella no hay ni respuesta corta) y enviar_a_huesped no se corta aquí: sale en el turno (#1174).
+         La propiedad CALLE_SUAVE_LOCAL_S cambia los 12 s (8 a 30; 0 lo apaga).
+     12. LA PREP MÁS CORTA: enc (los encargos abiertos: la hoja ALMA_ENCARGOS y la entrega de cada uno) sale de una copia de
+         VR_ENC_S_ (90 s) por persona y se olvida al crear un encargo (voz_traza enc_copia); receta lee la hoja de recetas
+         una vez por turno (antes hasta 4: buscar, aprender, guardar y purgar) y la purga espera a un turno que no sea de voz;
+         borrador ya no lee el chat cuando hay un borrador para Claudio esperando y la frase no tiene nada que ver con él.
+   Check con dobles: .github/voz-local-tope.js (14 a 17). */
+var VR_SUAVE_S_ = 12;               // «si pasa de 12 s» (Juan): desde que el pedido llegó al Hub
+var VR_SUAVE_HOLGURA_MS_ = 5000;    // un paso que termina hasta 5 s después todavía cabe
+var VR_VUELTAS_MAX_ = 6;            // líneas de d.vd en voz_traza
+var VR_ENC_S_ = 90;                 // la copia de los encargos en voz (s)
+var AGENTE_SUAVE_ = 0;              // mientras corre la acción calle con la voz local: el límite suave (ms); 0 = sin él
+
+/* ── 10 · cada vuelta, medida ── */
+function vrSeg_(ms) { return Math.round((Number(ms) || 0) / 100) / 10; }
+/* Una vuelta del modelo: ms = lo que tardó la IA; usage = j.usage; t0 = cuándo llegó el pedido al Hub (0 si no se sabe). */
+function vrVuelta_(ms, usage, t0) {
+  if (typeof AG_MS_ === 'undefined' || !AG_MS_) return;
+  var l = AG_MS_.vd || (AG_MS_.vd = []); if (l.length >= VR_VUELTAS_MAX_) { AG_MS_.vd_mas = (AG_MS_.vd_mas || 0) + 1; return; }
+  var u = usage || {}, ini = Date.now() - (Number(ms) || 0);
+  l.push({ en: t0 ? vrSeg_(ini - t0) : null, ia: vrSeg_(ms), ent: Number(u.input_tokens) || 0, cache: Number(u.cache_read_input_tokens) || 0, sal: Number(u.output_tokens) || 0, h: [] });
+}
+/* Una herramienta de la última vuelta. */
+function vrVueltaHerr_(nombre, ms) {
+  if (typeof AG_MS_ === 'undefined' || !AG_MS_ || !AG_MS_.vd || !AG_MS_.vd.length) return;
+  AG_MS_.vd[AG_MS_.vd.length - 1].h.push(String(nombre || '') + ' ' + vrSeg_(ms));
+}
+/* Para voz_traza: una línea por vuelta, sin textos. «1 @3.2s ia 10.0s (ent 5200 · cache 41000 · sal 210) → buscar_reservas 6.2» */
+function vrVueltasTexto_(vd) {
+  return (vd || []).map(function (v, i) {
+    return (i + 1) + (v.en != null ? ' @' + v.en + 's' : '') + ' ia ' + v.ia + 's (ent ' + v.ent + ' · cache ' + v.cache + ' · sal ' + v.sal + ')' + (v.h && v.h.length ? ' → ' + v.h.join(', ') : '');
+  });
+}
+
+/* ── 11 · «sigo en eso» antes ── */
+/* El límite suave de este pedido (ms absolutos) o 0: solo con la voz local (app = "alma" y sin_audio, como callePlazo_). */
+function vrSuave_(b, t0) {
+  b = b || {}; if (!(b.app === 'alma' && b.sin_audio)) return 0;
+  var p = null; try { p = PropertiesService.getScriptProperties().getProperty('CALLE_SUAVE_LOCAL_S'); } catch (e) {}
+  var s = p === null || p === '' ? VR_SUAVE_S_ : Number(p);
+  if (s === 0) return 0;
+  if (!(s >= 8 && s <= 30)) s = VR_SUAVE_S_;
+  return (Number(t0) || Date.now()) + s * 1000;
+}
+/* ¿Este paso (otra vuelta o una herramienta) se pasa del límite suave? tarda = lo que se espera que tarde (ms). Si sí, queda
+   suave en la traza y el bucle corta. enviar_a_huesped nunca: sale en el turno o por vrEnvioAlFondo_. */
+function vrSuaveCorta_(tarda, nombre) {
+  if (!AGENTE_SUAVE_ || !vrTurnoVoz_() || nombre === 'enviar_a_huesped') return false;
+  if (Date.now() + Math.max(0, Number(tarda) || 0) <= AGENTE_SUAVE_ + VR_SUAVE_HOLGURA_MS_) return false;
+  if (AG_MS_) AG_MS_.suave = 1;
+  return true;
+}
+
+/* ── 12 · la prep más corta ── */
+function vrEncClave_(adm) { return 'vr_enc_' + String(adm && adm.email || '').toLowerCase().slice(0, 200); }
+/* Los encargos para el prompt: en voz, de la copia de VR_ENC_S_; fuera de la voz, como siempre. fn arma el texto. */
+function vrEncTexto_(adm, fn) {
+  if (!vrTurnoVoz_() || !adm || !adm.email) return fn();
+  var c = null, k = vrEncClave_(adm);
+  try { c = CacheService.getScriptCache(); var ya = c.get(k); if (ya !== null && ya !== undefined) { if (AG_MS_) AG_MS_.enc_copia = 1; return ya; } } catch (e) {}
+  var t = fn() || '';
+  try { if (c && t.length < 90000) c.put(k, t, VR_ENC_S_); } catch (e) {}
+  return t;
+}
+/* Un encargo nuevo o que cambió: la copia de esa persona se olvida (el próximo turno lee la hoja). */
+function vrEncOlvidar_(adm) { try { if (adm && adm.email) CacheService.getScriptCache().remove(vrEncClave_(adm)); } catch (e) {} }

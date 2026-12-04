@@ -407,7 +407,8 @@ function cerDocPropiedad_(nombre, ctx) {
 
 /* Los playbooks del repo (main): la lista por la API de GitHub y cada .md por raw. Son internos. */
 function cerGithubCab_() {
-  var tok = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  /* Hub privado (3-dic-2026): siempre con llave; GITHUB_TOKEN primero y, si falta, GITHUB_PRS (paraAlmaToks_). */
+  var tok = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN') || (typeof paraAlmaTok_ === 'function' ? paraAlmaTok_() : '');
   return tok ? { Authorization: 'Bearer ' + tok } : {};
 }
 function cerPlaybooksLista_() {

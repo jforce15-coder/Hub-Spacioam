@@ -19,7 +19,8 @@
      Tablero del Kindle (#1170 T2): el Kindle con el tablero recién instalado muestra un código de 6 dígitos; al escribirlo
      se consulta solo («kindlePantallaConsultar»: cuándo lo pidió) y «Aprobar» («kindlePantallaAprobar») lo deja con su
      perfil: el Kindle recibe su llave solo (apps-script/kindleemparejar.js). «Crear llave» queda a mano, para un Kindle con
-     la extensión vieja. -->
+     la extensión vieja. Las dos tarjetas aceptan cualquier código (2-dic-2026): el Hub mira de quién es y la respuesta
+     trae «tablero» (true: el del tablero; false: el del navegador) para decir lo que pasa. -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -102,7 +103,36 @@
   .pant { background: var(--papel); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); display: grid; gap: 10px; }
   .pant .q { font: 600 14.5px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
   .pant .d { font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; }
-  .pant .seg { flex-wrap: wrap; border-radius: 18px; }
+  /* Modo de la pantalla: un botón con el modo de ahora y una hoja que sube para elegir (Juan, 2-dic-2026: diseño C) */
+  html, body { overflow-x: clip; }
+  #kp-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pant { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .pant > * { min-width: 0; }
+  .pant .rotulo { font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-bottom: -4px; }
+  .elegir { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--linea); background: var(--arena); color: var(--tinta); text-align: left; cursor: pointer; font: inherit; transition: transform .12s var(--ease, ease); }
+  .elegir > svg, .hoja .op > svg { width: 36px; height: 48px; display: block; }
+  .elegir b, .hoja .op b { display: block; font: 600 14.5px/1.3 Montserrat, sans-serif; }
+  .elegir small, .hoja .op small { display: block; margin-top: 2px; font: 500 12px/1.35 Montserrat, sans-serif; color: var(--suave); }
+  .elegir .cambiar { font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--durazno-t); display: flex; align-items: center; gap: 2px; }
+  .elegir:active { transform: scale(.985); }
+  .guarda { font: 500 12px/1.4 Montserrat, sans-serif; color: var(--suave); margin-top: -4px; }
+  .guarda:empty { display: none; }
+  .guarda.bien { color: #4F7A5A; } .guarda.mal { color: var(--rojo); }
+  .velo { position: fixed; inset: 0; background: rgba(40,30,25,.38); opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 30; }
+  .velo.on { opacity: 1; pointer-events: auto; }
+  .hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 760px; margin: 0 auto; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; background: var(--crema); border-radius: 24px 24px 0 0; padding: 8px 16px max(20px, env(safe-area-inset-bottom)); transform: translateY(105%); visibility: hidden; transition: transform .32s cubic-bezier(.22,.61,.36,1), visibility 0s .32s; box-shadow: 0 -20px 40px -20px rgba(70,50,40,.35); }
+  .hoja.on { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.22,.61,.36,1); }
+  .hoja .asa { width: 40px; height: 5px; border-radius: 3px; background: #D9D2CA; margin: 2px auto 12px; }
+  .hoja h3 { margin: 0; font: 400 24px/1.15 Valky, Georgia, serif; overflow-wrap: anywhere; }
+  .hoja .sub { margin: 4px 0 14px; font: 500 12.5px/1.45 Montserrat, sans-serif; color: var(--suave); }
+  .hoja .op { display: grid; grid-template-columns: 36px minmax(0, 1fr) 24px; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px; margin-bottom: 6px; border-radius: 16px; border: 1px solid transparent; background: var(--papel); color: var(--tinta); text-align: left; cursor: pointer; font: inherit; }
+  .hoja .op i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
+  .hoja .op[aria-checked="true"] { border-color: var(--durazno); background: #FFF8F5; }
+  .hoja .op[aria-checked="true"] b { color: var(--durazno-t); }
+  .hoja .op[aria-checked="true"] i { background: var(--durazno-t); }
+  .hoja .cerrar { width: 100%; min-height: 48px; margin-top: 6px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 12px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .pant .fila button.rev { background: transparent; border: 1px solid var(--linea); color: var(--rojo); }
+  @media (prefers-reduced-motion: reduce) { .hoja, .velo, .elegir { transition: none; } }
   .pant .fila { display: flex; gap: 8px; flex-wrap: wrap; }
   .pant .fila button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .pant .chip { display: inline-block; margin-left: 8px; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #FBEDE8; color: var(--durazno-t); vertical-align: 2px; }
@@ -173,13 +203,22 @@
   var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
   var $ = function (id) { return document.getElementById(id); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  /* El nombre que devolvió el Hub o, si la respuesta no lo trae (#1165: «Cannot read properties of undefined (reading
+     'nombre')» con una respuesta sin dispositivo ni pantalla), el que se escribió; nunca se cae la página. */
+  function nombreDe(x, escrito) { return (x && x.nombre) || escrito || "el Kindle"; }
   function pedir(accion, extra) {
     if (window.ALMA_KINDLE) return window.ALMA_KINDLE(accion, extra || {});   // para probar la página con datos de ejemplo
     var ses = window.SASesion && SASesion.leer && SASesion.leer();
     if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
-    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
-      .then(function (r) { return r.json(); })
-      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+    /* Nunca se queda colgada (2-dic-2026: «Aprobando…» sin fin aunque el Hub sí aprobó): a los 40 s deja de esperar y lo dice. */
+    var corte = window.AbortController ? new AbortController() : null, reloj = corte ? setTimeout(function () { corte.abort(); }, 40000) : 0;
+    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", signal: corte ? corte.signal : undefined, body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
+      .then(function (r) { clearTimeout(reloj); return r.json(); })
+      .catch(function (e) {
+        clearTimeout(reloj);
+        if (e && e.name === "AbortError") return { ok: false, tarde: true, error: "El Hub tardó en contestar. Puede que sí lo haya hecho: mira la lista de abajo antes de intentar de nuevo." };
+        return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." };
+      });
   }
   function estado(t, cl) { var e = $("estado"); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
   function dia(t) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(t || "")); return m ? Number(m[3]) + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][Number(m[2]) - 1] : ""; }
@@ -210,11 +249,11 @@
   }
   function aprobar() {
     if (consultado.otro && !$("k-otro-si").checked) { estado("Lo pidió otro navegador: marca que fuiste tú para aprobarlo.", "mal"); return; }
-    var b = $("k-aprobar"); b.disabled = true; estado("Aprobando…");
-    pedir("kindleAprobar", { codigo: consultado.codigo, nombre: $("k-nombre").value.trim(), otro_navegador: !!(consultado.otro && $("k-otro-si").checked) }).then(function (r) {
+    var b = $("k-aprobar"), nomK = $("k-nombre").value.trim(); b.disabled = true; estado("Aprobando…");
+    pedir("kindleAprobar", { codigo: consultado.codigo, nombre: nomK, otro_navegador: !!(consultado.otro && $("k-otro-si").checked) }).then(function (r) {
       b.disabled = false;
-      if (!r || !r.ok) { if (r && r.consultar) reiniciar(); estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
-      estado("Listo: «" + r.dispositivo.nombre + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
+      if (!r || !r.ok) { if (r && r.consultar) reiniciar(); estado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); if (r && r.tarde) { cargar(); kpCargar(); } return; }
+      estado(r.tablero ? "Listo: «" + nombreDe(r.dispositivo, nomK) + "» recibe su llave en unos segundos y abre el tablero." : "Listo: «" + nombreDe(r.dispositivo, nomK) + "» ya puede leer. En el Kindle toca «Ya lo aprobé».", "bien");
       $("forma").reset(); reiniciar(); cargar();
     });
   }
@@ -233,7 +272,7 @@
         pedir("kindlePantallas", { id: d.id, pantallas: sel }).then(function (r) {
           botones.forEach(function (x) { x.disabled = false; });
           if (!r || !r.ok) { avisoEn(f, (r && r.error) || "No se pudo. Intenta de nuevo."); return; }
-          var ya = r.dispositivo.pantallas || sel;
+          var ya = (r.dispositivo && r.dispositivo.pantallas) || sel;
           PANTALLAS.forEach(function (x, i) { botones[i].setAttribute("aria-pressed", ya.indexOf(x[0]) >= 0 ? "true" : "false"); });
         });
       };
@@ -308,7 +347,7 @@
       if (kpCodigo() !== codigo) return;
       if (!r || !r.ok) { kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
       kpConsultado = r; kpEstado("");
-      $("kp-pidio").textContent = "Lo pidió un Kindle a las " + r.pidio + " (" + r.hace + ")" + (r.esperando ? " y está esperando." : ".");
+      $("kp-pidio").textContent = "Lo pidió " + (r.tablero === false ? (r.otro ? "otro navegador (no un Kindle)" : "el navegador del Kindle") : "un Kindle") + " a las " + r.pidio + " (" + r.hace + ")" + (r.esperando ? " y está esperando." : ".");
       $("kp-quien").hidden = false;
     });
   }
@@ -321,22 +360,22 @@
     ev.preventDefault();
     if (!kpConsultado || kpConsultado.codigo !== kpCodigo()) { kpConsultar(); return; }
     if (kpFaltaNombre()) return;
-    var b = $("kp-aprobar"); b.disabled = true; kpEstado("Aprobando…");
-    pedir("kindlePantallaAprobar", { codigo: kpConsultado.codigo, nombre: $("kp-nombre").value.trim(), perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
+    var b = $("kp-aprobar"), nomP = $("kp-nombre").value.trim(); b.disabled = true; kpEstado("Aprobando…");
+    pedir("kindlePantallaAprobar", { codigo: kpConsultado.codigo, nombre: nomP, perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;
-      if (!r || !r.ok) { if (r && r.consultar) kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
-      kpEstado("Listo: «" + r.pantalla.nombre + "» recibe su llave en unos segundos y abre el tablero.", "bien");
+      if (!r || !r.ok) { if (r && r.consultar) kpOlvidar(); kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); if (r && r.tarde) { kpCargar(); cargar(); } return; }
+      kpEstado(r.tablero === false ? "Listo: «" + nombreDe(r.dispositivo, nomP) + "» ya puede leer. En el Kindle toca «Ya lo aprobé»." : "Listo: «" + nombreDe(r.pantalla, nomP) + "» recibe su llave en unos segundos y abre el tablero.", "bien");
       $("kp-codigo").value = ""; $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpOlvidar(); kpCargar();
     });
   };
   $("kp-crear").onclick = function () {
     if (kpFaltaNombre()) return;
-    var b = $("kp-crear"); b.disabled = true; kpEstado("Creando…");
-    pedir("kindlePantallaCrear", { nombre: $("kp-nombre").value.trim(), perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
+    var b = $("kp-crear"), nomC = $("kp-nombre").value.trim(); b.disabled = true; kpEstado("Creando…");
+    pedir("kindlePantallaCrear", { nombre: nomC, perfil: kpPerfil, perfil_nombre: $("kp-perfil-nombre").value.trim() }).then(function (r) {
       b.disabled = false;
-      if (!r || !r.ok) { kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }
+      if (!r || !r.ok || !r.llave) { kpEstado((r && r.error) || "No se pudo. Intenta de nuevo.", "mal"); return; }   // sin llave no hay nada que copiar
       $("kp-llave-texto").textContent = r.llave; $("kp-llave").hidden = false;
-      kpEstado("Listo: «" + r.pantalla.nombre + "». Copia la llave ahora.", "bien"); $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpCargar();
+      kpEstado("Listo: «" + nombreDe(r.pantalla, nomC) + "». Copia la llave ahora.", "bien"); $("kp-nombre").value = ""; $("kp-perfil-nombre").value = ""; kpCargar();
     });
   };
   /* pantalla.conf listo para copiar al Kindle: la llave no pasa por el chat ni hay que editar texto en el iPad.
@@ -367,23 +406,92 @@
     var t = $("kp-llave-texto").textContent;
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { kpEstado("Copiada.", "bien"); }, function () { kpEstado("Selecciónala y cópiala a mano.", "mal"); });
   };
+  /* Modo de la pantalla, diseño C: el botón dice el modo de ahora con su miniatura; al tocarlo sube una hoja con todos.
+     Lo elegido cambia al instante («Guardando…»); si el Hub dice que no, vuelve al de antes y dice por qué. */
+  var KP_DESC = { mosaico: "Relojes de Guatemala y Valencia, la fecha grande y la semana.", horizontal: "El mismo mosaico, con el Kindle acostado.",
+    tablero: "El inicio con su menú, para cuando está cargando.", reposo: "La hora de Valencia grande y la fecha. Sobrio.",
+    familia: "La rutina del día de «Nuestro ritmo».", fecha: "La fecha y nada más.", portada: "El Kindle muestra la portada de lo que lees.",
+    apagado: "El Hub no manda imagen: el Kindle deja la suya." };
+  var KP_MINI = {
+    mosaico: '<rect x="4" y="5" width="13" height="13" rx="3" fill="#3E3F3F"/><rect x="19" y="5" width="13" height="13" rx="3" fill="#3E3F3F"/><rect x="4" y="21" width="28" height="10" rx="2" fill="#8A8580"/><rect x="4" y="34" width="28" height="7" rx="2" fill="#C9C2BA"/>',
+    horizontal: '<g transform="translate(36 0) rotate(90)"><rect x="4" y="5" width="13" height="13" rx="3" fill="#3E3F3F"/><rect x="19" y="5" width="13" height="13" rx="3" fill="#3E3F3F"/><rect x="4" y="21" width="28" height="10" rx="2" fill="#8A8580"/></g>',
+    tablero: '<rect x="3" y="4" width="9" height="40" rx="2" fill="#3E3F3F"/><rect x="15" y="5" width="18" height="8" rx="2" fill="#8A8580"/><rect x="15" y="16" width="18" height="12" rx="2" fill="#C9C2BA"/><rect x="15" y="31" width="18" height="11" rx="2" fill="#3E3F3F"/>',
+    reposo: '<rect x="7" y="14" width="22" height="10" rx="2" fill="#3E3F3F"/><rect x="11" y="28" width="14" height="3" rx="1.5" fill="#8A8580"/>',
+    familia: '<rect x="5" y="6" width="26" height="4" rx="2" fill="#3E3F3F"/><rect x="5" y="14" width="26" height="8" rx="2" fill="#3E3F3F"/><rect x="5" y="25" width="26" height="4" rx="2" fill="#C9C2BA"/><rect x="5" y="32" width="26" height="4" rx="2" fill="#C9C2BA"/><rect x="5" y="39" width="18" height="3" rx="1.5" fill="#C9C2BA"/>',
+    fecha: '<rect x="9" y="16" width="18" height="12" rx="2" fill="#3E3F3F"/><rect x="12" y="31" width="12" height="3" rx="1.5" fill="#8A8580"/>',
+    portada: '<rect x="7" y="7" width="22" height="34" rx="2" fill="#8A8580"/><rect x="11" y="13" width="14" height="3" rx="1.5" fill="#fff"/><rect x="11" y="19" width="10" height="2" rx="1" fill="#fff"/>',
+    apagado: '<path d="M10 14l16 20M26 14L10 34" stroke="#A39B93" stroke-width="2.5" stroke-linecap="round"/>' };
+  var KP_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function kpMini(id) { return '<svg viewBox="0 0 36 48" aria-hidden="true"><rect x=".75" y=".75" width="34.5" height="46.5" rx="5" fill="#F7F5F2" stroke="#D9D2CA" stroke-width="1.5"/>' + (KP_MINI[id] || "") + "</svg>"; }
+  function kpTextos(m) { var t = el("span"); t.appendChild(el("b", "", m.nombre)); var d = KP_DESC[m.id]; if (d) t.appendChild(el("small", "", d)); return t; }
+  var kpVelo = null, kpHoja = null, kpVolver = null;
+  function kpCerrar() {
+    if (!kpHoja || !kpHoja.classList.contains("on")) return;
+    kpVelo.classList.remove("on"); kpHoja.classList.remove("on"); document.removeEventListener("keydown", kpTecla);
+    if (kpVolver) { try { kpVolver.focus(); } catch (e) {} }
+  }
+  function kpTecla(e) { if (e.key === "Escape") kpCerrar(); }
+  function kpAbrir(p, modos, actual, alElegir, origen) {
+    if (!kpHoja) {
+      kpVelo = el("div", "velo"); kpHoja = el("div", "hoja"); kpHoja.setAttribute("role", "dialog"); kpHoja.setAttribute("aria-modal", "true");
+      kpVelo.onclick = kpCerrar; document.body.appendChild(kpVelo); document.body.appendChild(kpHoja);
+    }
+    kpVolver = origen; kpHoja.innerHTML = ""; kpHoja.setAttribute("aria-label", "Modo de «" + p.nombre + "»");
+    kpHoja.appendChild(el("div", "asa")); kpHoja.appendChild(el("h3", "", "Modo de " + p.nombre));
+    kpHoja.appendChild(el("p", "sub", "Lo que muestra cuando está dormido. Toca uno y listo."));
+    var grupo = el("div"); grupo.setAttribute("role", "radiogroup"); kpHoja.appendChild(grupo);
+    var primero = null;
+    modos.forEach(function (m) {
+      var b = el("button", "op"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(m.id === actual));
+      b.innerHTML = kpMini(m.id); b.appendChild(kpTextos(m)); var i = el("i"); if (m.id === actual) i.innerHTML = KP_CHECK; b.appendChild(i);
+      b.onclick = function () {
+        [].forEach.call(grupo.children, function (x) { x.setAttribute("aria-checked", String(x === b)); x.lastChild.innerHTML = x === b ? KP_CHECK : ""; });
+        alElegir(m.id); setTimeout(kpCerrar, 160);
+      };
+      if (m.id === actual) primero = b;
+      grupo.appendChild(b);
+    });
+    var c = el("button", "cerrar", "Cerrar"); c.type = "button"; c.onclick = kpCerrar; kpHoja.appendChild(c);
+    kpVelo.classList.add("on"); kpHoja.classList.add("on"); document.addEventListener("keydown", kpTecla);
+    setTimeout(function () { try { (primero || c).focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  function kpSelector(p, modos, guarda) {
+    var b = el("button", "elegir"); b.type = "button"; b.setAttribute("aria-haspopup", "dialog");
+    var actual = p.modo, ocupado = false;
+    function pintar() {
+      var m = modos.filter(function (x) { return x.id === actual; })[0] || { id: actual, nombre: actual };
+      b.innerHTML = kpMini(m.id); b.appendChild(kpTextos(m));
+      var c = el("span", "cambiar"); c.innerHTML = 'Cambiar <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; b.appendChild(c);
+      b.setAttribute("aria-label", "Modo de «" + p.nombre + "»: " + m.nombre + ". Cambiar");
+    }
+    b.onclick = function () {
+      kpAbrir(p, modos, actual, function (id) {
+        if (id === actual || ocupado) return;
+        var antes = actual; actual = id; ocupado = true; pintar();
+        guarda.className = "guarda"; guarda.textContent = "Guardando…";
+        pedir("kindlePantallaModo", { id: p.id, modo: id }).then(function (x) {
+          ocupado = false;
+          if (x && x.ok) { p.modo = id; guarda.className = "guarda bien"; guarda.textContent = "Guardado: el Kindle lo toma en su próxima renovación."; }
+          else { actual = antes; pintar(); guarda.className = "guarda mal"; guarda.textContent = (x && x.error) || "No se pudo guardar. Prueba otra vez."; }
+        });
+      }, b);
+    };
+    pintar(); return b;
+  }
   function kpPintar(r) {
     var C = $("kp-lista"); C.innerHTML = "";
+    // La versión del tablero de cada Kindle: la más alta es la de hoy; el que tenga menos todavía no recibió el último cambio.
+    var vmax = (r.pantallas || []).reduce(function (m, p) { return p.revocado ? m : Math.max(m, p.version || 0); }, 0);
     (r.pantallas || []).forEach(function (p) {
       var f = el("div", "pant"), q = el("div", "q", p.nombre), pf = p.perfil || { tipo: "principal" };
       q.appendChild(el("span", "chip", pf.tipo === "familia" ? "Familia" + (pf.nombre ? " · " + pf.nombre : "") : "Tuyo"));
-      var det = [p.ultimo ? "última vez el " + dia(p.ultimo) + " a las " + hora(p.ultimo) : "todavía no se ha conectado", p.bateria != null ? "batería " + p.bateria + " %" + (p.cargando ? " (cargando)" : "") : ""].filter(Boolean).join(" · ");
+      var det = [p.ultimo ? "última vez el " + dia(p.ultimo) + " a las " + hora(p.ultimo) : "todavía no se ha conectado", p.bateria != null ? "batería " + p.bateria + " %" + (p.cargando ? " (enchufado)" : "") : "",
+        p.version ? "versión " + p.version + (p.version < vmax ? " (le falta el último cambio)" : "") : ""].filter(Boolean).join(" · ");
       f.appendChild(q); f.appendChild(el("div", "d", det));
-      var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Modo de «" + p.nombre + "»");
-      (r.modos || []).forEach(function (m) {
-        var b = el("button", "", m.nombre); b.type = "button"; b.setAttribute("aria-pressed", String(m.id === p.modo));
-        b.onclick = function () {
-          pedir("kindlePantallaModo", { id: p.id, modo: m.id }).then(function (x) { if (x && x.ok) kpCargar(); else kpEstado((x && x.error) || "No se pudo.", "mal"); });
-        };
-        seg.appendChild(b);
-      });
-      f.appendChild(seg);
-      var fila = el("div", "fila"), ver = el("button", "", "Ver cómo se ve"), rev = el("button", "", "Revocar"), img = null;
+      f.appendChild(el("div", "rotulo", "Modo de la pantalla"));
+      var guarda = el("div", "guarda"); guarda.setAttribute("role", "status"); guarda.setAttribute("aria-live", "polite");
+      f.appendChild(kpSelector(p, r.modos || [], guarda)); f.appendChild(guarda);
+      var fila = el("div", "fila"), ver = el("button", "", "Ver cómo se ve"), rev = el("button", "rev", "Revocar"), img = null;
       ver.type = rev.type = "button";
       ver.onclick = function () {
         ver.disabled = true;
@@ -395,9 +503,22 @@
           img.src = "data:image/png;base64," + x.png;
         });
       };
-      rev.onclick = function () { rev.disabled = true; pedir("kindlePantallaRevocar", { id: p.id }).then(function () { kpCargar(); }); };
+      rev.onclick = function () {
+        if (!window.confirm("¿Revocar «" + p.nombre + "»? Su pantalla deja de recibir imagen. Puedes restaurarla aquí abajo durante 30 días.")) return;
+        rev.disabled = true; pedir("kindlePantallaRevocar", { id: p.id }).then(function () { kpCargar(); });
+      };
       fila.appendChild(ver); fila.appendChild(rev); f.appendChild(fila);
       C.appendChild(f);
+    });
+    (r.revocadas || []).forEach(function (q) {
+      var f = el("div", "pant"), fila = el("div", "fila"), res = el("button", "", "Restaurar");
+      f.appendChild(el("p", "ayuda", "«" + q.nombre + "» · revocada el " + q.revocado));
+      res.type = "button"; res.setAttribute("aria-label", "Restaurar «" + q.nombre + "»");
+      res.onclick = function () {
+        res.disabled = true;
+        pedir("kindlePantallaRestaurar", { id: q.id }).then(function (x) { if (x && x.ok) kpCargar(); else { res.disabled = false; kpEstado((x && x.error) || "No se pudo.", "mal"); } });
+      };
+      fila.appendChild(res); f.appendChild(fila); C.appendChild(f);
     });
     var R = $("kp-ritmo"), ri = r.ritmo || {}; R.innerHTML = "";
     if (ri.listo) { R.appendChild(el("p", "estado bien", "Listo: leo «" + ri.nombre + "».")); }
@@ -425,7 +546,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-02-karaoke"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-tramos"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

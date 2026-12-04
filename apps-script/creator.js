@@ -364,7 +364,9 @@ function creatorVivo_(app, archivo) {
   var k = 'creator_vivo_' + app + ':' + archivo, c = CacheService.getScriptCache(), ya = null;
   try { ya = c.get(k); } catch (e) {}
   if (ya) return { ok: true, html: ya };
-  var r = uf_('https://raw.githubusercontent.com/' + CREATOR_DUENO_ + '/' + A.repo + '/main/' + archivo, { muteHttpExceptions: true });
+  /* Con la llave del Hub (paraalma.js): el Hub es privado desde el 3-dic-2026 y raw sin llave da 404. */
+  var tok = typeof paraAlmaTok_ === 'function' ? paraAlmaTok_() : '';
+  var r = uf_('https://raw.githubusercontent.com/' + CREATOR_DUENO_ + '/' + A.repo + '/main/' + archivo, { muteHttpExceptions: true, headers: tok ? { Authorization: 'Bearer ' + tok } : {} });
   if (r.getResponseCode() !== 200) return { ok: false, error: 'No encuentro «' + archivo + '» en ' + A.t + ' (' + r.getResponseCode() + ').' };
   var html = r.getContentText();
   if (html.length > CREATOR_MAX_) return { ok: false, error: 'Esa pantalla de ' + A.t + ' es demasiado grande para el Modo Creator (más de ' + Math.round(CREATOR_MAX_ / 1000) + ' mil letras). Pídela como cambio normal.' };
@@ -419,7 +421,7 @@ function creatorVolverABorrador_(c) { if (c.estado === CREATOR_ESTADOS_.preparan
 /* ── El cambio rápido ── */
 function creatorPedirAlModelo_(html, pedido, antes, ruta) {
   ruta = ruta || { escalon: -1, modelo: creatorModelo_() };
-  var modelo = ruta.modelo, key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), t0 = Date.now();
+  var modelo = ruta.modelo, t0 = Date.now();
   var hist = antes.length ? 'Pedidos anteriores (ya están en la pantalla): ' + antes.map(function (p) { return '«' + p + '»'; }).join(' · ') + '\n' : '';
   var cuerpo = { model: modelo, max_tokens: 6000,
     system: [{ type: 'text', text: JSON.stringify(CREATOR_PROMPT_), cache_control: { type: 'ephemeral' } }],
@@ -428,8 +430,7 @@ function creatorPedirAlModelo_(html, pedido, antes, ruta) {
   /* Si un clasificador declina, el mismo pedido sigue con otro modelo dentro de la misma llamada (fallbacks). */
   var conRespaldo = /sonnet-5-5|opus-5-5/.test(modelo);
   if (conRespaldo) cuerpo.fallbacks = 'default';
-  var mandar = function (c, beta) { var h = { 'x-api-key': key, 'anthropic-version': '2023-06-01' }; if (beta) h['anthropic-beta'] = 'server-side-fallback-2026-07-01';
-    return uf_('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: h, payload: JSON.stringify(c) }); };
+  var mandar = function (c, beta) { return iaMensajes_(c, { beta: beta ? 'server-side-fallback-2026-07-01' : '' }); };   // la escalera (ia.js)
   var r = mandar(cuerpo, conRespaldo);
   if (r.getResponseCode() === 400 && conRespaldo && /fallback/i.test(r.getContentText())) { delete cuerpo.fallbacks; r = mandar(cuerpo, false); }
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
@@ -448,10 +449,9 @@ var CREATOR_CLASIFICA_ = { rol: 'Clasificador de pedidos del Modo Creator de Spa
   pasos: ['Lee el pedido.', 'escalon 0: un cambio simple de estilo o texto (color, tamaño, texto, espacio, un ícono, ocultar algo).', 'escalon 1: un componente nuevo, una lista, una animación, lógica de la pantalla o varios cambios juntos.'],
   restricciones: ['Solo 0 o 1.', 'Si dudas, 1.'], formato_de_respuesta: 'JSON: { escalon }' };
 function creatorClasificar_(pedido) {
-  var modelo = creatorEscalonModelo_(0), key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), t0 = Date.now();
-  var r = uf_('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify({ model: modelo, max_tokens: 40, system: JSON.stringify(CREATOR_CLASIFICA_), messages: [{ role: 'user', content: 'Pedido: «' + String(pedido).slice(0, 400) + '»' }],
-      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['escalon'], properties: { escalon: { type: 'integer', enum: [0, 1] } } } } } }) });
+  var modelo = creatorEscalonModelo_(0), t0 = Date.now();
+  var r = iaMensajes_({ model: modelo, max_tokens: 40, system: JSON.stringify(CREATOR_CLASIFICA_), messages: [{ role: 'user', content: 'Pedido: «' + String(pedido).slice(0, 400) + '»' }],
+      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['escalon'], properties: { escalon: { type: 'integer', enum: [0, 1] } } } } } });   // la escalera (ia.js)
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: 'Modo Creator · enrutador', modelo: j.model || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200 }); } catch (e) {}
   if (r.getResponseCode() !== 200) return null;

@@ -64,7 +64,12 @@ function microFilasTodas_() { return microFilas_(true); }
 function microLeer_(id) { id = String(id || ''); if (!id) return null; return microFilas_().filter(function (m) { return m.id === id; })[0] || null; }
 /* Una celda guarda 50 000 caracteres: el historial se corta por en medio (el pedido original siempre se queda). */
 function microAjustesJson_(aj) {
-  aj = (aj || []).map(function (a) { return { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, 1500) }; });   // sesion: una sesión de Claude Code (registro.js)
+  aj = (aj || []).map(function (a) {
+    var o = { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, 1500) };   // sesion: una sesión de Claude Code (registro.js)
+    if (a.tipo === 'nota' || a.tipo === 'eleccion') { o.tipo = a.tipo; if (a.grupo) o.grupo = String(a.grupo).slice(0, 30); if (a.opcion) o.opcion = String(a.opcion).slice(0, 12); if (a.voz) o.voz = true;   // Pruebas v2 (#1220)
+      if (a.adjunto && a.adjunto.id) o.adjunto = { id: String(a.adjunto.id).slice(0, 80), nombre: String(a.adjunto.nombre || '').slice(0, 80), mime: String(a.adjunto.mime || '').slice(0, 60) }; }
+    return o;
+  });
   var s = JSON.stringify(aj);
   while (s.length > 45000 && aj.length > 2) { aj.splice(1, 1); s = JSON.stringify(aj); }
   return s;
@@ -188,7 +193,7 @@ var MICRO_RESPONDER_ = 'Al responder a Alma (respuesta_url) manda también «ram
   'Si Juan tiene que hacer algo él (abrir una página, copiar o pegar algo, tocar Permitir, ir a una pantalla de la app, elegir entre diseños con capturas, revisar una captura), mándalo en «acciones» (hasta 5, en orden): ' +
   '[{"tipo":"abrir_enlace|copiar_texto|pegar_en|elegir_opcion|aprobar|ver_captura|ir_a_pantalla","titulo":"corto, en imperativo","detalle":"una frase","enlace":"https://…","texto":"lo que copia","opciones":[{"t":"A · …","imagen":"https://…"}],"pantalla":"llaves|ajustes|biblioteca|conexiones|…","espera":true}]. ' +
   'Le salen como tarjetas con botón en el hilo de Claudio; con «espera» (o si es elegir_opcion), cuando toca «Hecho» te llega como ajuste y sigues. Nunca le pidas una llave ni una contraseña en el chat: usa pegar_en con «destino»: «llaves» (Ajustes → Llaves) o «github_secretos». ' +
-  'Si dejas algo que Juan tiene que probar, manda «guion» (le sale como prueba guiada, con la voz de Alma): {"pasos":[{"haces":"qué hace Juan","deberia":"lo que debería pasar","donde":"app|pagina|llamada|calle|ipad","senal":"lo que lo confirma en las trazas"}] (2 a 6 pasos), "necesita":"AirPods, iPad…","minutos":3,"build":"la build mínima"}.';
+  'Si dejas algo que Juan tiene que probar, manda «guion» (le sale como prueba guiada, con la voz de Alma): {"pasos":[{"haces":"qué hace Juan","deberia":"lo que debería pasar","donde":"app|pagina|ipad" (todo se prueba ahí mismo, en la pantalla: nada de llamadas ni de salir a la calle),"senal":"lo que lo confirma en las trazas"}] (2 a 6 pasos), "necesita":"AirPods, iPad…","minutos":3,"build":"la build mínima"}.';
 function microParaClaude_(m, o) {
   return { id: m.id, nombre: m.nombre, parte: m.parte, ajuste: !!o.ajuste, segunda_parte: !!o.segunda, issue: m.issue, pr: m.pr, rama: m.rama,
     sesion_anterior: o.sesionAnterior || '', como_seguir: o.como, como_responder: MICRO_RESPONDER_,

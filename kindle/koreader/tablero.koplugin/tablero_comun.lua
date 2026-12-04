@@ -1,7 +1,7 @@
 --[[
 Tablero Spacio · lo común (Spacio AM, 29-nov-2026, Ronda 3).
 La configuración (la llave y el Worker, leídos de pantalla.conf), las carpetas, las zonas del menú, los minutos de la
-rotación, «no dormirse» mientras carga, el giro de la pantalla y la lista de libros.
+rotación, «no dormirse» mientras está enchufado (Comun.enchufado), el giro de la pantalla y la lista de libros.
 La llave de la pantalla se lee de pantalla.conf y viaja solo en el encabezado X-Kindle-Llave (tablero_red.lua). Se
 escribe una sola vez, al emparejar este Kindle (#1170 T2: Comun.guardarLlave, desde tablero_emparejar.lua), y solo cambia
 la línea LLAVE=; nunca se muestra ni va a un registro.
@@ -179,6 +179,33 @@ function Comun.leerZonas(texto)
     return l
 end
 
+--- Las zonas del menú de la izquierda, con la misma cuenta que ktZonasMenu_ del Hub (lienzo de 1024 x 758, menú de 96 de
+--- ancho, un renglón por cada id de Comun.MENU), para una imagen acostada de w x h.
+function Comun.zonasMenu(w, h)
+    local U = math.min(w / 1024, h / 758)
+    local ox, oy, ih = (w - 1024 * U) / 2, (h - 758 * U) / 2, 758 / #Comun.MENU
+    local r = function(v) return math.floor(v + 0.5) end
+    local l = {}
+    for i, id in ipairs(Comun.MENU) do
+        local x0, y0, y1 = r(ox), r(oy + (i - 1) * ih * U), r(oy + i * ih * U)
+        l[#l + 1] = { id = id, x = x0, y = y0, w = r(ox + 96 * U) - x0, h = y1 - y0 }
+    end
+    return l
+end
+
+--- Si a una pantalla acostada del Hub le llegaron las zonas sin el menú (Juan, 4-dic-2026: «el botón de settings no
+--- funciona»: un Worker viejo tiraba TODAS las zonas de la Lectura por una sola con otra forma), se le ponen las del menú:
+--- todas las pantallas acostadas del Hub lo tienen a la izquierda. Si ya trae alguna del menú, se deja como llegó.
+function Comun.conMenu(zonas, w, h)
+    local menu = {}
+    for _, id in ipairs(Comun.MENU) do menu[id] = true end
+    for _, z in ipairs(zonas or {}) do if menu[z.id] then return zonas end end
+    local l = {}
+    for _, z in ipairs(Comun.zonasMenu(w, h)) do l[#l + 1] = z end
+    for _, z in ipairs(zonas or {}) do l[#l + 1] = z end
+    return l
+end
+
 --- La zona que contiene el punto (x, y) en píxeles de la imagen, o nil.
 function Comun.zonaEn(zonas, x, y)
     for _, z in ipairs(zonas or {}) do
@@ -320,14 +347,129 @@ function Comun.esPng(ruta)
     return t ~= nil and t:sub(1, 8) == "\137PNG\r\n\26\n"
 end
 
-function Comun.cargando()
-    local Device = require("device")
-    local ok, si = pcall(function() return Device.powerd and Device.powerd:isCharging() end)
-    -- PROBAR EN EL KINDLE: que isCharging() diga sí con el cargador puesto y la batería llena.
-    return ok and si and true or false
+-- ── El cargador: Comun.enchufado() es la ÚNICA que pregunta por él (un check de .github/kindle-koreader.js prohíbe
+-- isCharging/isCharged fuera de aquí) ──
+-- Juan, 2-dic-2026: «aunque esté conectado… automáticamente se bloquea la pantalla». Con el cable puesto y la batería
+-- llena (98-100 %) el Kindle deja de cargar: isCharging() da 0 y powerd manda «notCharging» (libkoreader-input pasa los
+-- eventos charging/notCharging de com.lab126.powerd como Charging/NotCharging), y el tablero se dormía con Reposo.
+-- «Enchufado» = cargando, o con la batería llena y el cable todavía puesto.
+Comun.LLENA = 95                -- «notCharging» con esta batería o más (y sin nada del núcleo que diga otra cosa): terminó de cargar
+Comun.BAJA_DESENCHUFADO = 3     -- sin señal del cable: si la batería baja esto desde la más alta vista enchufado, se desenchufó
+Comun.FUENTES = "/sys/class/power_supply"
+Comun.CABLE_FRESCO = 10 * 60    -- lo guardado en cargador.txt vale si tiene menos de esto (KOReader que se reinicia, la OTA)
+local cable = nil               -- nil = no se sabe; { max = batería más alta vista enchufado } = enchufado; false = desenchufado
+local cable_leido, cable_guardado = false, nil   -- cable_guardado = { texto, hora } de lo último escrito en cargador.txt
+
+local function primeraLinea(ruta)
+    local f = io.open(ruta, "rb")
+    if not f then return nil end
+    local t = f:read("*l")
+    f:close()
+    return t and (t:gsub("%s+$", "")) or nil
 end
 
--- «No dormirse» mientras carga, como tablero.sh y el complemento KeepAlive de KOReader en el Kindle
+--- Lo que dice el núcleo del cable: "si" (un cargador USB o de pared «online», o una batería en Charging, Full o
+--- Not charging), "no" (una batería en Discharging y ningún cargador «online») o nil (este Kindle no lo dice).
+--- PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno
+--- (el Paperwhite 2 tiene max77696-battery/status, el mismo batt_status_file que lee KOReader).
+function Comun.senalCable()
+    local okl, lfs = pcall(require, "libs/libkoreader-lfs")
+    if not okl or type(lfs) ~= "table" or lfs.attributes(Comun.FUENTES, "mode") ~= "directory" then return nil end
+    local dice = nil
+    local okd, iter = pcall(lfs.dir, Comun.FUENTES)
+    if not okd then return nil end
+    for n in iter do
+        if n ~= "." and n ~= ".." then
+            local d = Comun.FUENTES .. "/" .. n
+            local tipo, estado = primeraLinea(d .. "/type") or "", primeraLinea(d .. "/status")
+            if (tipo:match("^USB") or tipo == "Mains") and primeraLinea(d .. "/online") == "1" then return "si" end
+            if estado == "Charging" or estado == "Full" or estado == "Not charging" then return "si" end
+            if estado == "Discharging" then dice = "no" end
+        end
+    end
+    return dice
+end
+
+local function powerd()
+    local ok, pd = pcall(function() return require("device").powerd end)
+    return ok and pd or nil
+end
+local function capacidad(pd)
+    local ok, v = pcall(function() return pd:getCapacity() end)
+    return ok and tonumber(v) or nil
+end
+local function dicePowerd(pd, f)
+    local ok, v = pcall(function() return pd[f] and pd[f](pd) end)
+    return ok and v and true or false
+end
+
+-- cargador.txt: «1 <máx>» o «0», para que un KOReader que se reinicia enchufado y lleno (la OTA) no se duerma.
+local function leerCable()
+    if cable_leido then return end
+    cable_leido = true
+    local okr, ruta = pcall(Comun.ruta, "cargador.txt")
+    if not okr then return end
+    local lfs = require("libs/libkoreader-lfs")
+    local t = lfs.attributes(ruta, "modification")
+    if not t or os.time() - t >= Comun.CABLE_FRESCO then return end
+    local txt = primeraLinea(ruta) or ""
+    if txt == "0" then cable = false
+    elseif txt:match("^1") then cable = { max = tonumber(txt:match("^1 (%d+)")) } end
+end
+local function guardarCable()
+    local txt = type(cable) == "table" and ("1" .. (cable.max and (" " .. math.floor(cable.max)) or "")) or (cable == false and "0" or nil)
+    if not txt then return end
+    -- Enchufado se reescribe cada 5 min (así sigue fresco); lo demás, solo si cambió.
+    if cable_guardado and cable_guardado.texto == txt and (txt == "0" or os.time() - cable_guardado.hora < 5 * 60) then return end
+    pcall(function() Comun.guardarArchivo(Comun.ruta("cargador.txt"), txt .. "\n") end)
+    cable_guardado = { texto = txt, hora = os.time() }
+end
+local function marcar(si, cap)
+    if si then
+        if type(cable) ~= "table" then cable = { max = cap }
+        elseif cap and (not cable.max or cap > cable.max) then cable.max = cap end
+    else
+        cable = false
+    end
+    guardarCable()
+    return si
+end
+
+--- ¿El cargador está puesto? Cargando (isCharging), lleno (isCharged), lo que dice el núcleo (Comun.senalCable) o, si
+--- nada lo dice, lo último que se supo (Charging, o NotCharging lleno) mientras la batería no baje BAJA_DESENCHUFADO.
+function Comun.enchufado()
+    local pd = powerd()
+    if not pd then return false end
+    leerCable()
+    local cap = capacidad(pd)
+    if dicePowerd(pd, "isCharging") or dicePowerd(pd, "isCharged") or Comun.senalCable() == "si" then return marcar(true, cap) end
+    if type(cable) == "table" then
+        if cap and cable.max and cap <= cable.max - Comun.BAJA_DESENCHUFADO then return marcar(false) end
+        return marcar(true, cap)
+    end
+    return false
+end
+
+--- Los eventos de KOReader: Charging (si = true) y NotCharging (si = false). NotCharging llega al desenchufar y también
+--- al terminar de cargar con el cable puesto: se decide con el núcleo y, si no dice nada, con la batería (LLENA o más:
+--- sigue enchufado y la regla de BAJA_DESENCHUFADO lo suelta si de verdad se desenchufó). Devuelve Comun.enchufado().
+--- PROBAR EN EL KINDLE: que «notCharging» llegue al llenarse con el cable puesto y al desenchufar.
+function Comun.alCargador(si)
+    local pd = powerd()
+    leerCable()
+    local cap = pd and capacidad(pd)
+    if si then cable = nil; return marcar(true, cap) end
+    local s = Comun.senalCable()
+    if s == "si" then return marcar(true, cap) end
+    if s == nil and cap and cap >= Comun.LLENA then return marcar(true, cap) end
+    marcar(false)
+    return pd ~= nil and dicePowerd(pd, "isCharging")
+end
+
+--- Para las pruebas: olvidar lo que se supo del cable.
+function Comun.olvidarCable() cable, cable_leido, cable_guardado = nil, false, nil end
+
+-- «No dormirse» mientras está enchufado, como tablero.sh y el complemento KeepAlive de KOReader en el Kindle
 -- (plugins/keepalive.koplugin: lipc-set-prop com.lab126.powerd preventScreenSaver 1 y PluginShare.keepalive).
 local despierto = nil
 function Comun.despierto(si)

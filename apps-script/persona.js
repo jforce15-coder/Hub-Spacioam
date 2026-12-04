@@ -60,6 +60,7 @@ function almaPrompt_(canal, audiencia, o) {
     L.push('QUIÉN ERES', r(A.identidad.quien) + ' ' + r(A.identidad.caracter));
     A.identidad.como_habla.forEach(function (x) { linea(x.texto); });
     linea(A.identidad.si_preguntan_si_eres_persona);
+    linea(A.identidad.si_preguntan_creador); linea(A.identidad.si_preguntan_religion);   // Juan, 3-dic-2026
   }
   L.push('', A.prioridad.titulo.toUpperCase());
   A.prioridad.orden.forEach(function (x, i) { L.push((i + 1) + '. ' + r(x.texto)); });

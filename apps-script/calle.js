@@ -150,6 +150,7 @@ function calle_(ses, b) {
      veredicto sin la IA ni escribir nada. Si la rápida contestó, se va sin hacer nada (y sin anotarse en voz_traza). */
   if (b.en_paralelo && !b.aviso_id) {
     var par = calleParEsperar_(adm, b.en_paralelo, b.t_envio); ms.par = par.espera; ms.par_que = par.que;
+    if (par.que === 'tiempo') { try { calleParTomar_(adm, b.en_paralelo); } catch (e) { console.error('calleParTomar_: ' + e); } }   // sigue sin el veredicto: si la rápida contesta después, no guarda otra vez lo que dijo Juan
     if (par.que === 'contesto') return { ok: true, omitido: true, hablar: '', conversar: false, ms: { total: Date.now() - t0, par: par.espera, par_que: par.que, llega: ms.llega } };
     if (par.ya && !b.ya_rapida) b.ya_rapida = par.ya;   // el Hub chico ya probó el modelo rápido: la secretaria no lo repite
   }
@@ -181,6 +182,7 @@ function calle_(ses, b) {
   if (!out) {
     var plazoC = callePlazo_(b); ms.plazo = plazoC;   // la voz local espera hasta 90 s con sus frases de espera: su turno se contesta en línea (CALLE_PLAZO_LOCAL_)
     AGENTE_PLAZO_ = t0 + plazoC - calleReserva_(); AGENTE_PEDIDO_ = texto; AGENTE_APP_ = true;   // viene de la app de Alma
+    AGENTE_SUAVE_ = typeof vrSuave_ === 'function' ? vrSuave_(b, t0) : 0;   // la voz local: «Sigo en eso» si lo que sigue pasa de 12 s (vozlocaltope.js, parte 4)
     AGENTE_CONF_ = /\(Nota de la app:[^)]*Modo conferencia/i.test(texto);   // pedido en conferencia: si sigue por detrás, su resultado va al oído como nivel 1 (pendientes.js)
     if (!b.persona && b.alter) b.persona = b.alter;   // la app de Alma manda alter: "maricarmen" (alma-app #109); persona, la de #671
     AGENTE_PLAZO_PRIMERA_ = true; AGENTE_RAPIDO_ = true; AG_MS_ = ms; IDENTIDAD_VOZ_ = typeof identidadVozDe_ === 'function' ? identidadVozDe_(b.persona, adm) : '';   // Maricarmen: su nombre solo en la voz (identidad.js); el plazo también antes de la primera vuelta; el camino rápido de la voz (rapido.js)
@@ -191,12 +193,13 @@ function calle_(ses, b) {
     try {
       if (!b.aviso_id) { try { porVoz = uiCalleAccion_(adm, dicho); } catch (e) { console.error('uiCalleAccion_: ' + (e.stack || e)); } }
       if (porVoz) ms.via = 'opción por voz';
+      (ms.tramos || (ms.tramos = {})).entrada = Math.max(0, Date.now() - tA - (ms.par || 0));   // lo de calle_ antes del agente (vozlocaltope.js, parte 5)
       r = porVoz || (b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', []));
     }
     catch (e) { console.error('calle_: ' + (e.stack || e)); r = { ok: false, error: String(e) }; }
-    finally { AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
+    finally { AGENTE_PLAZO_ = 0; AGENTE_SUAVE_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, ms: calleMs_(t0, tA, ms, 0) };
-    out = calleRespuesta_(adm, r);
+    out = typeof vrTramo_ === 'function' ? vrTramo_('respuesta', function () { return calleRespuesta_(adm, r); }, ms) : calleRespuesta_(adm, r);
     if (out.seguira && ms.envio_fondo) out.hablar = CALLE_ENVIANDO_;   // el envío al huésped sigue por detrás: «Lo estoy enviando», nunca «enviado» (vozlocaltope.js)
     if (r.vivo) { ms.via = 'en vivo'; ms.motivo = r.vivo; }   // turnovivo.js
   }
@@ -232,6 +235,7 @@ function calleMs_(t0, tA, ms, voz) {
     if (typeof vrRestoDet_ === 'function') o.resto_det = vrRestoDet_(o.resto, ms); if (ms.post_det) o.post_det = ms.post_det; if (ms.br) o.br = ms.br; if (ms.bc) o.bc = ms.bc; if (ms.bc_copia) o.bc_copia = 1;   // bc: las partes de buscar_contacto (vozcontactos.js) · el resto, por tramo (guardia 26-nov-2026, vozlocaltope.js)
     if (ms.br_tope) o.br_tope = 1; if (ms.hilo_copia) o.hilo_copia = ms.hilo_copia; if (ms.adapt_copia) o.adapt_copia = 1;
     if (ms.res_copia) o.res_copia = 1; if (ms.res_hoja) o.res_hoja = 1; if (ms.envio_fondo) o.envio_fondo = 1;   // Reservas de la copia, la hoja entera de respaldo y el envío por detrás (parte 2)
+    if (ms.vd && typeof vrVueltasTexto_ === 'function') o.vd = vrVueltasTexto_(ms.vd); if (ms.vd_mas) o.vd_mas = ms.vd_mas; if (ms.suave) o.suave = 1; if (ms.enc_copia) o.enc_copia = 1;   // cada vuelta, el límite suave y la copia de los encargos (parte 4)
     if (ms.br_n) o.br_n = ms.br_n; if (ms.br_memo) o.br_memo = ms.br_memo; if (ms.res_grande) o.res_grande = 1; if (ms.filas_hondo) o.filas_hondo = 1;   // búsquedas del turno, las reusadas, la copia que no cupo y el historial hondo (parte 3)
   }
   try { console.log('calle ms ' + JSON.stringify(o)); } catch (e) {}
@@ -280,9 +284,11 @@ function calleAjusteVozPedir_(adm, texto) {
   try { opGuardar_(adm, 'yo', 'calle', texto, [], CHAT_DESARROLLO_); opGuardar_(adm, 'alma', 'calle', hablar, [], CHAT_DESARROLLO_); } catch (e) { console.error('calleAjusteVozPedir_ chat: ' + e); }
   return hablar;
 }
-/* Quedan en el Chat con Alma, como todo lo de la calle. */
-function calleGuardarCharla_(adm, texto, hablar) {
-  try { opGuardar_(adm, 'yo', 'calle', texto); opGuardar_(adm, 'alma', 'calle', hablar); } catch (e) { console.error('calleGuardarCharla_: ' + e); }
+/* Quedan en el Chat con Alma, como todo lo de la calle. turno (la respuesta rápida en paralelo, vozparalelo.js): si la
+   secretaria ya tomó ese turno, ella guardó lo que dijo Juan y aquí va solo lo que dijo Alma (sin su mensaje dos veces). */
+function calleGuardarCharla_(adm, texto, hablar, turno) {
+  var soloAlma = false; try { soloAlma = !!turno && typeof calleParTomada_ === 'function' && calleParTomada_(adm, turno); } catch (e) {}
+  try { if (!soloAlma) opGuardar_(adm, 'yo', 'calle', texto); opGuardar_(adm, 'alma', 'calle', hablar); } catch (e) { console.error('calleGuardarCharla_: ' + e); }
 }
 
 /* Lo que devuelve opProcesar_ (o pendResponder_) → la frase para el oído. */

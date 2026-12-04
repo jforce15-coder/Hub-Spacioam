@@ -42,7 +42,7 @@ function holaAccesoResolver_(ctx, pKey) {
     return true;
   }
   ctx.nivel = 'AMARILLO'; ctx.razon = 'El huésped no puede entrar a Hola y su reserva sigue sin aparecer después de sincronizar';
-  try { escalar_('Hola · el huésped no puede entrar · ' + (ctx.huesped || '') + ' · ' + (ctx.propiedad || ''), 'ALMA sincronizó Hola pero el código ' + ctx.codigo + ' sigue sin aparecer. El huésped ya recibió un mensaje de espera.\n\nhttps://hub.spacioam.com/'); } catch (e) {}
+  try { escalar_('Hola · el huésped no puede entrar · ' + (ctx.huesped || '') + ' · ' + (ctx.propiedad || ''), 'ALMA sincronizó Hola pero el código ' + ctx.codigo + ' sigue sin aparecer. El huésped ya recibió un mensaje de espera.\n\nhttps://hub.spacioam.com/', { conv: ctx.resId }); } catch (e) {}
   log_(ctx, '', 'Hola sincronizado pero la reserva no aparece · pasa al equipo');
   paso_(pKey, 'Sincronicé Hola pero la reserva sigue sin aparecer · avisé al equipo', true);
   return true;

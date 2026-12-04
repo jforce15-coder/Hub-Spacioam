@@ -19,6 +19,15 @@
    11. bqBuscar_ da lo mismo con las palabras ya normalizadas;
    12. opFilas_ en voz no hace la lectura honda si la cola ya trae lo que usa el agente;
    13. el cableado de la parte 3.
+   Parte 4 (2-dic-2026, ronda de 14:19-14:34 UTC):
+   14. cada vuelta del modelo queda en voz_traza (d.vd) con su segundo, la IA, sus tokens y sus herramientas;
+   15. el límite suave de la voz local: 12 s + 5 s de holgura, la propiedad lo cambia o lo apaga, enviar_a_huesped nunca;
+   16. los encargos en voz salen de la copia y se olvidan al crear uno; fuera de la voz, como siempre;
+   17. recetas: una lectura de la hoja por turno de voz y sin purga en voz; el borrador sin leer el chat; el cableado.
+   Parte 5 (3-dic-2026, llamadas de 21:49-21:55 UTC: «otro» de 4,5 s sin nombre, i_jornada de 8 y 14,7 s):
+   18. los tramos (entrada, rapido, bucle, respuesta, seguira) cuentan solo lo suyo y salen en resto_det; «otro» baja;
+   19. la bandeja de la Jornada en voz sale de la copia de respaldo (minutos al día) y la pasada la renueva; fuera de la
+       voz, la bandeja como siempre; la ficha mide cada parte; la frase de espera llega antes de los 25 s; el cableado.
    node .github/voz-local-tope.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), crypto = require('crypto');
 const blob = b => ({ b, getBytes: () => b, getDataAsString: () => b.toString('utf8') });
@@ -158,8 +167,12 @@ function hoja(n) {
   voz(R); X.AGENTE_CANAL_ = 'llamada';
   ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === false, '7 · en la llamada de ElevenLabs: como siempre');
   X.AGENTE_CANAL_ = 'calle';
-  ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === true && X.AG_MS_.envio_fondo === 1, '7 · Modo calle con su orden: por detrás (y queda envio_fondo en la traza)');
-  ok(X.vrEnvioAlFondo_(adm, { confirmado: true }) === true, '7 · el sí a un borrador: por detrás');
+  ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === false && !X.AG_MS_.envio_fondo, '7 · Modo calle con su orden y tiempo de sobra: sale aquí mismo (2-dic-2026: el segundo plano tardó 2 min en empezar)');
+  R('AGENTE_PLAZO_ = Date.now() + 3000');
+  ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === true && X.AG_MS_.envio_fondo === 1, '7 · Modo calle con su orden y el plazo casi vencido: por detrás (y queda envio_fondo en la traza)');
+  ok(X.vrEnvioAlFondo_(adm, { confirmado: true }) === true, '7 · el sí a un borrador sin tiempo: por detrás');
+  R('AGENTE_PLAZO_ = Date.now() + 30000');
+  ok(X.VR_ENVIO_EN_TURNO_MS_ >= 5000 && X.VR_ENVIO_EN_TURNO_MS_ <= 12000, '7 · el envío sale en el turno si quedan al menos VR_ENVIO_EN_TURNO_MS_ (5-12 s)');
   ok(X.vrEnvioAlFondo_(adm, { texto: 'hola', borrador: true }) === false, '7 · un borrador: aquí mismo, para leerlo en voz');
   freno = 'el mensaje de Juan es una pregunta, no un sí';
   ok(X.vrEnvioAlFondo_(adm, { texto: 'hola' }) === false, '7 · sin su sí: aquí mismo (queda el borrador)');
@@ -249,5 +262,110 @@ function hoja(n) {
   ok(iRep > iC && iRep < iT && /vozBrGuardar_\(inp, outR\)/.test(ag), '13 · buscar_reservas mira primero si es la misma búsqueda y guarda su resultado');
   ok(/vozBusqueda_\(JSON\.stringify/.test(ag) && /vozBqPalabras_ : null\)/.test(ag), '13 · agBuscarReservas_ reusa la búsqueda y las palabras de las filas');
   ok(/o\.br_memo = ms\.br_memo/.test(ca) && /o\.res_grande = 1/.test(ca) && /o\.filas_hondo = 1/.test(ca), '13 · voz_traza trae br_n, br_memo, res_grande y filas_hondo');
+}
+/* 14 · cada vuelta, medida */
+{ const { X, R } = caja(); voz(R);
+  const t0 = Date.now() - 5000;
+  X.vrVuelta_(4200, { input_tokens: 900, cache_read_input_tokens: 41000, output_tokens: 180 }, t0);
+  X.vrVueltaHerr_('buscar_reservas', 6200); X.vrVueltaHerr_('ver_conversacion', 1300);
+  X.vrVuelta_(9800, { input_tokens: 7000, output_tokens: 600 }, t0);
+  const l = X.vrVueltasTexto_(X.AG_MS_.vd);
+  ok(l.length === 2 && /^1 @0\.[0-9]s ia 4\.2s \(ent 900 · cache 41000 · sal 180\) → buscar_reservas 6\.2, ver_conversacion 1\.3$/.test(l[0]), '14 · la primera vuelta: su segundo, la IA, sus tokens y sus herramientas (' + l[0] + ')');
+  ok(/^2 @\S+ ia 9\.8s \(ent 7000 · cache 0 · sal 600\)$/.test(l[1]), '14 · la segunda vuelta, sin herramientas (' + l[1] + ')');
+  for (let i = 0; i < 8; i++) X.vrVuelta_(100, {}, 0);
+  ok(X.AG_MS_.vd.length === X.VR_VUELTAS_MAX_ && X.AG_MS_.vd_mas === 4, '14 · como mucho 6 líneas; las demás solo se cuentan');
+  const { X: Y } = caja(); Y.vrVuelta_(100, {}, 0); Y.vrVueltaHerr_('x', 1);
+  ok(!Y.AG_MS_, '14 · sin cronómetro (fuera de la voz) no hace nada');
+}
+
+/* 15 · el límite suave de la voz local */
+{ const { X, R, mem } = caja(); voz(R);
+  const t0 = Date.now();
+  ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === t0 + 12000, '15 · la voz local: 12 s desde que llegó el pedido');
+  ok(X.vrSuave_({ app: 'alma' }, t0) === 0 && X.vrSuave_({ sin_audio: true }, t0) === 0, '15 · el Modo calle con audio (plazo de 15 s) no lo usa');
+  mem.CALLE_SUAVE_LOCAL_S = '20'; ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === t0 + 20000, '15 · la propiedad CALLE_SUAVE_LOCAL_S lo cambia');
+  mem.CALLE_SUAVE_LOCAL_S = '0'; ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === 0, '15 · con 0 se apaga');
+  mem.CALLE_SUAVE_LOCAL_S = '99'; ok(X.vrSuave_({ app: 'alma', sin_audio: true }, t0) === t0 + 12000, '15 · fuera de 8-30, los 12 s de fábrica');
+  R('AGENTE_SUAVE_ = Date.now() - 1000');   // ya pasaron los 12 s (lleva 13)
+  ok(X.vrSuaveCorta_(3000) === false, '15 · un paso que termina dentro de la holgura (16 s) todavía cabe');
+  ok(X.vrSuaveCorta_(9000) === true && X.AG_MS_.suave === 1, '15 · uno que termina a los 21 s: «Sigo en eso» ahora, y queda suave en la traza');
+  ok(X.vrSuaveCorta_(20000, 'enviar_a_huesped') === false, '15 · enviar_a_huesped nunca se corta aquí (sale en el turno, #1174)');
+  R('AGENTE_SUAVE_ = 0'); ok(X.vrSuaveCorta_(60000) === false, '15 · sin límite suave, nada cambia');
+  const { X: Y, R: RY } = caja(); RY('AGENTE_SUAVE_ = Date.now() - 9000'); ok(Y.vrSuaveCorta_(60000) === false, '15 · fuera de un turno de voz, nada cambia');
+}
+
+/* 16 · los encargos en voz, de la copia */
+{ const { X, R, cache } = caja(); const adm = { email: 'Juan@x' }; let n = 0; const armar = () => { n++; return 'ENCARGOS ' + n; };
+  ok(X.vrEncTexto_(adm, armar) === 'ENCARGOS 1' && X.vrEncTexto_(adm, armar) === 'ENCARGOS 2' && !Object.keys(cache).length, '16 · fuera de la voz: la hoja cada vez y sin copia');
+  voz(R); n = 0;
+  const a = X.vrEncTexto_(adm, armar), b = X.vrEncTexto_(adm, armar);
+  ok(a === 'ENCARGOS 1' && b === 'ENCARGOS 1' && n === 1 && X.AG_MS_.enc_copia === 1, '16 · en voz: la segunda vez sale de la copia (enc_copia)');
+  ok(X.vrEncTexto_({ email: 'otra@x' }, armar) === 'ENCARGOS 2', '16 · la copia es por persona');
+  X.vrEncOlvidar_(adm); ok(X.vrEncTexto_(adm, armar) === 'ENCARGOS 3', '16 · al crear un encargo se olvida y el próximo turno lee la hoja');
+  n = 0; X.CacheService.getScriptCache().remove(X.vrEncClave_(adm)); X.vrEncTexto_(adm, () => ''); ok(X.vrEncTexto_(adm, armar) === '' && n === 0, '16 · sin encargos («») también vale como copia');
+}
+
+/* 17 · recetas, una lectura por turno de voz · el borrador · el cableado */
+{ const { X, R } = caja(); let lecturas = 0, purgas = 0, escrituras = 0;
+  const filas = [['k1', 'a b', 'a b', '[]', '[]', 'Listo', '', '', new Date().toISOString(), '', 0, '', 'a b']];
+  X.RECETAS_HOJA_ = 'R'; X.RECETAS_CAB_ = ['clave', 'palabras', 'molde', 'vars', 'pasos', 'respuesta', 'esfera', 'subcategoria', 'creada', 'usada', 'usos', 'mia', 'pedido'];
+  X.hojaCrear_ = () => ({ getRange: (r, c, n) => ({ getValue: () => 'clave', getValues: () => { lecturas++; return filas.slice(0, n); }, setValues: () => { escrituras++; } }),
+    getLastRow: () => filas.length + 1, appendRow: () => { escrituras++; }, deleteRow: () => { purgas++; } });
+  const re = fs.readFileSync(path.join(DIR, 'recetas.js'), 'utf8'), i0 = re.indexOf('var REC_MEMO_'), i1 = re.indexOf('/* Las que no se usan en 30 días');
+  R(re.slice(i0, i1) + '\n' + re.slice(re.indexOf('function recGuardar_'), re.indexOf('/* ── Aprender')));
+  X.recFilas_(); X.recFilas_(); const fuera = lecturas;
+  voz(R); lecturas = 0; X.recFilas_(); X.recFilas_(); X.recFilas_();
+  ok(fuera === 2 && lecturas === 1, '17 · en voz, la hoja de recetas se lee una vez por turno (fuera de la voz, cada vez)');
+  X.recGuardar_({ clave: 'k2', vars: [], pasos: [] }); X.recFilas_();
+  ok(escrituras === 1 && lecturas === 2, '17 · después de guardar, la siguiente lectura es fresca');
+  ok(/if \(!recEnVoz_\(\)\) \{ try \{ recPurgar_\(\); \}/.test(re), '17 · en voz la purga espera a un turno que no sea de voz');
+  const ch = fs.readFileSync(path.join(DIR, 'chat.js'), 'utf8'), iB = ch.indexOf('function claudeBorradorResponder_('), iF = ch.indexOf('if (!tras && !b.espera && !claudeNivelPedido_(texto)', iB), iL = ch.indexOf('opFilas_(adm.email, 8)', iB);
+  ok(iF > iB && iF < iL, '17 · borrador: sin nada que ver con el borrador, sale antes de leer el chat');
+  const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), ca = fs.readFileSync(path.join(DIR, 'calle.js'), 'utf8');
+  const iVu = ag.indexOf('vrSuaveCorta_(Math.max(iaUltimaMs, 3000))'), iIa = ag.indexOf('j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600)');
+  ok(iVu > 0 && iVu < iIa && /vuelta > \(desde \|\| 0\) && typeof vrSuaveCorta_/.test(ag), '17 · el bucle mira el límite suave antes de otra vuelta (nunca antes de la primera)');
+  ok(/vrSuaveCorta_\(agHerrTarda_\(u\.name\), u\.name\)/.test(ag) && /vrVuelta_\(iaUltimaMs, j && j\.usage/.test(ag) && /vrVueltaHerr_\(u\.name/.test(ag), '17 · y antes de cada herramienta; cada vuelta y herramienta van a d.vd');
+  ok(/vrEncTexto_\(adm, armar\)/.test(ag) && /vrEncOlvidar_\(adm\)/.test(ag.slice(ag.indexOf('function encargoCrear_('))), '17 · enc sale de la copia y encargoCrear_ la olvida');
+  ok(/AGENTE_SUAVE_ = typeof vrSuave_ === 'function' \? vrSuave_\(b, t0\)/.test(ca) && /AGENTE_SUAVE_ = 0;/.test(ca) && /o\.vd = vrVueltasTexto_/.test(ca) && /o\.suave = 1/.test(ca), '17 · calle.js pone y quita el límite suave y voz_traza trae vd, suave y enc_copia');
+}
+/* 18 · los tramos sin nombre (parte 5) */
+{ const { X, R } = caja(); voz(R);
+  const ms = X.AG_MS_, espera = n => { const t = Date.now(); while (Date.now() - t < n) {} };
+  const res = X.vrTramo_('bucle', () => { espera(40); ms.ia += 10; ms.herr += 5; X.vrTramo_('respuesta', () => { espera(20); return 1; }); return 'ok'; });
+  ok(res === 'ok' && ms.tramos.bucle >= 20 && ms.tramos.bucle < 45 && ms.tramos.respuesta >= 15, '18 · un tramo cuenta solo lo suyo (sin la IA, las herramientas ni el tramo de adentro)');
+  const d = X.vrRestoDet_(9000, { prep: 3200, post_det: { cerrar: 300 }, tramos: { entrada: 1500, bucle: 2500, respuesta: 100 } });
+  ok(d.entrada === 1500 && d.bucle === 2500 && d.respuesta === 100 && d.otro === 1400, '18 · resto_det trae los tramos por nombre y «otro» es lo que sobra');
+  ok(Object.keys(d).reduce((a, k) => a + d[k], 0) === 9000, '18 · y todo suma el resto');
+  const { X: Y } = caja(); ok(Y.vrTramo_('x', () => 5) === 5 && !Y.AG_MS_, '18 · sin cronómetro, solo corre');
+  const ca = fs.readFileSync(path.join(DIR, 'calle.js'), 'utf8'), ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), co = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
+  ok(/\.entrada = Math\.max\(0, Date\.now\(\) - tA - \(ms\.par \|\| 0\)\)/.test(ca) && /vrTramo_\('respuesta'/.test(ca), '18 · calle.js mide la entrada y la respuesta');
+  ok(/tramo\('rapido'/.test(ag) && /tramo\('bucle'/.test(ag) && /vrTramo_ : \(n, f\) => f\(\)\)\('seguira'/.test(co), '18 · agente.js mide el rápido y el bucle; Código.js, pasar a segundo plano');
+}
+
+/* 19 · la bandeja de la Jornada con respaldo (jornada.js) */
+{ const { X, R, cache } = caja(); let lecturas = 0;
+  X.CFG = { TZ: 'America/Guatemala' }; X.Utilities.formatDate = () => '2026-12-03';
+  X.bandejaPersonas_ = () => { lecturas++; return { personas: [{ nombre: 'Ana López', carpeta: 'huesped', carril: 'alma', estado: 'nuevo', minutos: 10, convs: [] }] }; };
+  X.chatPrincipal_ = () => null;
+  const jo = fs.readFileSync(path.join(DIR, 'jornada.js'), 'utf8');
+  R(jo.slice(jo.indexOf('var JORNADA_CACHE_S_'), jo.indexOf('var JORNADA_CUENTA_DIAS_')) + '\n' + jo.slice(jo.indexOf('function jornadaBandeja_'), jo.indexOf('/* Lo que ve cada administrador')));
+  X.jornadaBandeja_(); ok(lecturas === 1 && cache.jor_bandeja && cache.jor_bandeja_r, '19 · leer la bandeja deja la copia de 2 min y la de respaldo');
+  delete cache.jor_bandeja; const r0 = JSON.parse(cache.jor_bandeja_r); r0.t -= 5 * 60000; cache.jor_bandeja_r = JSON.stringify(r0);
+  X.jornadaBandeja_(); ok(lecturas === 2, '19 · fuera de la voz, sin la copia fresca se lee la bandeja como siempre');
+  delete cache.jor_bandeja; cache.jor_bandeja_r = JSON.stringify(r0); R('JORNADA_RAPIDA_ = true');
+  const rv = X.jornadaBandeja_();
+  ok(lecturas === 2 && rv.personas[0].m === 15 && X.JORNADA_RESPALDO_USO_ && cache.jor_bandeja_pide, '19 · en la ficha: la copia de respaldo, con los minutos de espera al día, y pide renovarla');
+  R('JORNADA_RAPIDA_ = false'); voz(R); delete cache.jor_bandeja_pide;
+  X.jornadaBandeja_(); ok(lecturas === 2 && cache.jor_bandeja_pide, '19 · en un turno de voz también');
+  R('AG_MS_ = null; AGENTE_PLAZO_ = 0'); ok(X.jornadaBandejaRefrescar_() === true && lecturas === 3 && !cache.jor_bandeja_pide && cache.jor_bandeja, '19 · la pasada la renueva');
+  ok(X.jornadaBandejaRefrescar_() === false && lecturas === 3, '19 · sin que la voz la haya usado, la pasada no lee nada');
+  r0.t -= 40 * 60000; delete cache.jor_bandeja; cache.jor_bandeja_r = JSON.stringify(r0); R('JORNADA_RAPIDA_ = true');
+  X.jornadaBandeja_(); ok(lecturas === 4, '19 · una copia de más de 30 min ya no vale: se lee la bandeja');
+  const vz = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8'), fc = fs.readFileSync(path.join(DIR, 'fichacache.js'), 'utf8'), co = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
+  const vh = fs.readFileSync(path.join(DIR, 'vozhibrida.js'), 'utf8'), pv = fs.readFileSync(path.join(DIR, 'privado.js'), 'utf8');
+  ok(/JORNADA_RAPIDA_ = true;/.test(vz) && /finally \{ JORNADA_RAPIDA_ = false; \}/.test(vz), '19 · la ficha de la llamada pide la Jornada con respaldo y lo apaga al terminar');
+  ok(/jornadaFicha_\(adm, \{ canal: 'llamada', pasos: o\.pasos/.test(fc) && /mide\('bandeja'/.test(jo) && /P\.j_respaldo = 1/.test(jo), '19 · la ficha trae cada parte de la Jornada (i_j_*)');
+  ok(/try \{ jornadaBandejaRefrescar_\(\); \}/.test(co) && /'jor_bandeja', 'jor_bandeja_r'/.test(pv), '19 · la pasada la renueva; cambiar el alcance borra también la de respaldo');
+  ok(/var VH_FRASES_TOPE_MS_ = 12000/.test(vh) && /> VH_FRASES_TOPE_MS_\) break/.test(vh), '19 · las frases fijas de la voz híbrida contestan antes de los 25 s de la app');
 }
 process.exit(fallo);

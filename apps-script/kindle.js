@@ -94,6 +94,9 @@ function kdlSal_() {
   return (u.slice(0, 12) + u.slice(13, 16) + u.slice(17, 32) + u.slice(32, 44) + u.slice(45, 48) + u.slice(49, 64)).slice(0, 32);
 }
 function kdlSeisDigitos_() { return String(100000 + parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 8), 16) % 900000); }
+/* Un código de 6 dígitos vale para un solo camino (2-dic-2026): libre en los dos, el del navegador (kdl_cod_) y el del
+   tablero (kpe_cod_, kindleemparejar.js). Así Ajustes → Kindle sabe de quién es solo con el número (kindleCodigoDe_). */
+function kdlCodigoLibre_(cache, x6) { return !cache.get('kdl_cod_' + x6) && !cache.get('kpe_cod_' + x6); }
 function kdlLlaveValida_(l) { return typeof l === 'string' && /^kdl_[a-f0-9]{64}$/.test(l); }
 function kdlEquipo_(ua) { ua = String(ua || ''); return /kindle/i.test(ua) ? 'Kindle' : /linux arm/i.test(ua) ? 'Kindle (probable)' : 'Otro navegador'; }
 function kdlCache_() { return CacheService.getScriptCache(); }
@@ -258,7 +261,7 @@ function kdlPedir_(c) {
   var cache = kdlCache_(), n = Number(cache.get('kdl_pedidos') || 0);
   if (n >= KDL_PEDIDOS_MAX_) return { aviso: 'muchos' };
   var nuevo = '';
-  for (var i = 0; i < 8 && !nuevo; i++) { var x6 = kdlSeisDigitos_(); if (!cache.get('kdl_cod_' + x6)) nuevo = x6; }
+  for (var i = 0; i < 8 && !nuevo; i++) { var x6 = kdlSeisDigitos_(); if (kdlCodigoLibre_(cache, x6)) nuevo = x6; }
   if (!nuevo) return { aviso: 'fallo' };
   var sal = kdlSal_(), h = kdlHuella_('kdl_' + parte + sal);
   var e = { huella: h, ts: Date.now(), equipo: kdlEquipo_(c.equipo), azar: c.azar === 'crypto' ? 'crypto' : 'debil' };

@@ -1,0 +1,163 @@
+/* La escalera de la IA (apps-script/ia.js; Juan, 3-dic-2026), con dobles: sin red, sin Anthropic ni Google de verdad. Revisa:
+   1. Claude directo contesta → peldaño 1 y Google ni se toca;
+   2. Claude caído, saturado, sin saldo o sin llave → el mismo pedido por Google Cloud (peldaño 2), con el cuerpo de Vertex
+      (sin model, con anthropic_version, sin fallbacks, búsqueda web básica, sin web_fetch) y el modelo con @ si lleva fecha;
+      un pedido mal armado (400) NO sube: fallaría igual;
+   3. 3 fallos en 5 min → desvío: la siguiente va directo a Google; en desvío, si Google falla, Claude directo otra vez;
+   4. los dos fallan → peldaño 3 (ia_caido); Google 403/404 → 30 min sin intentarlo; IA_RESPALDO = 0 lo apaga;
+   5. la reserva del cupo no es un fallo de Claude: se lanza;
+   6. la cola: guarda una vez el mismo pedido, programa el disparador y lo termina cuando vuelve la cabeza;
+   7. nadie llama a api.anthropic.com/v1/messages por fuera de ia.js; el chat usa el peldaño 3; el robot tiene sus acciones.
+   node .github/ia-escalera.js [carpeta apps-script] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+
+function caja(o) {
+  o = o || {};
+  const props = Object.assign({ ANTHROPIC_KEY: 'k', BQ_PROYECTO: 'proyecto-hub', BQ_CUENTA: '{}' }, o.props || {});
+  const cache = {}, llamadas = [], disparadores = [];
+  let ahora = Date.parse('2026-12-03T10:00:00Z');
+  const respuestas = { directo: o.directo || [], google: o.google || [] };
+  const sacar = (l, def) => (l.length > 1 ? l.shift() : l.length ? l[0] : def);
+  const ctx = {
+    console: { log() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, Error,
+    Date: class extends Date { constructor(...a) { if (a.length) super(...a); else super(ahora); } static now() { return ahora; } },
+    CFG: { MODELO_CLASIFICADOR: 'claude-haiku-4-5-20251001' },
+    CUPO_RESERVA_ERROR_: 'reserva del cupo', CUPO_RESERVA_VOZ_ERROR_: 'reserva de voz',
+    Utilities: { formatDate: () => '2026-12-03' },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
+    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
+    cerConfig_: () => (props.BQ_CUENTA ? { proyecto: props.BQ_PROYECTO, email: 'x', llave: 'y' } : null),
+    cerToken_: () => 'tok',
+    cupoCanalDe_: () => 'IA · Claude',
+    candadoTomar_: () => () => {},
+    uf_(url, op, canal) {
+      const google = /aiplatform\.googleapis\.com/.test(url);
+      llamadas.push({ url, google, cuerpo: JSON.parse(op.payload), headers: op.headers, canal });
+      const r = sacar(google ? respuestas.google : respuestas.directo, 200);
+      if (r instanceof Error) throw r;
+      const [codigo, texto] = Array.isArray(r) ? r : [r, codigo => '{}'];
+      return { getResponseCode: () => codigo, getContentText: () => (typeof texto === 'string' ? texto : '{"content":[{"type":"text","text":"ok"}]}') };
+    },
+    ScriptApp: { getProjectTriggers: () => disparadores.map(h => ({ getHandlerFunction: () => h })), deleteTrigger() {},
+      newTrigger: h => ({ timeBased: () => ({ after: () => ({ create: () => disparadores.push(h) }) }) }) }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(leer('ia.js'), ctx);
+  Object.assign(ctx, { props, cache, llamadas, disparadores, mover: ms => { ahora += ms; } });
+  return ctx;
+}
+const CUERPO = { model: 'claude-opus-5-5', max_tokens: 100, fallbacks: 'default', messages: [{ role: 'user', content: 'hola' }],
+  tools: [{ type: 'web_search_20260209', name: 'web_search' }, { type: 'web_fetch_20260209', name: 'web_fetch' }, { name: 'buscar_reservas', input_schema: {} }] };
+
+/* 1 */
+{
+  const c = caja({ directo: [200] });
+  const r = c.iaMensajes_(CUERPO);
+  ok(r.getResponseCode() === 200 && r.peldano === 1 && c.llamadas.length === 1 && !c.llamadas[0].google, '1. Claude directo contesta: peldaño 1, Google ni se toca');
+  ok(c.llamadas[0].headers['x-api-key'] === 'k' && c.llamadas[0].cuerpo.model === 'claude-opus-5-5', '1. el directo va con su llave y el cuerpo igual');
+}
+/* 2 */
+for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'caído (500)'], [401, '{}', 'sin llave (401)'], [429, '{}', 'límite (429)'],
+  [400, '{"error":{"message":"Your credit balance is too low"}}', 'sin saldo (400 de crédito)']]) {
+  const c = caja({ directo: [[cod, txt]], google: [200] });
+  const r = c.iaMensajes_(CUERPO);
+  ok(r.getResponseCode() === 200 && r.peldano === 2 && c.llamadas.length === 2 && c.llamadas[1].google, '2. Claude ' + nombre + ' → el mismo pedido por Google (peldaño 2)');
+}
+{
+  const c = caja({ directo: [new Error('Address unavailable')], google: [200] });
+  ok(c.iaMensajes_(CUERPO).peldano === 2, '2. sin red hacia Anthropic → Google');
+  const g = c.llamadas[1];
+  ok(g.url === 'https://aiplatform.googleapis.com/v1/projects/proyecto-hub/locations/global/publishers/anthropic/models/claude-opus-5-5:rawPredict', '2. la URL de Vertex: global, el proyecto del cerebro, el modelo');
+  ok(g.headers.Authorization === 'Bearer tok' && !g.headers['x-api-key'], '2. Google va con el token de la cuenta de servicio, nunca con la llave de Anthropic');
+  ok(!('model' in g.cuerpo) && g.cuerpo.anthropic_version === 'vertex-2023-10-16' && !('fallbacks' in g.cuerpo), '2. cuerpo de Vertex: sin model, con anthropic_version, sin fallbacks');
+  const t = g.cuerpo.tools.map(x => x.type || x.name);
+  ok(t.join() === 'web_search_20250305,buscar_reservas', '2. búsqueda web básica, sin web_fetch, las herramientas propias iguales (' + t.join() + ')');
+  ok(CUERPO.model === 'claude-opus-5-5' && CUERPO.tools.length === 3, '2. el cuerpo original no se toca');
+}
+{
+  const c = caja({ directo: [[400, '{"error":{"message":"messages: field required"}}']], google: [200] });
+  const r = c.iaMensajes_(CUERPO);
+  ok(r.getResponseCode() === 400 && r.peldano === 1 && c.llamadas.length === 1, '2. un pedido mal armado (400) no sube: fallaría igual en Google');
+}
+{
+  const c = caja({ props: { IA_VERTEX_MODELOS: '{"claude-sonnet-5-5":"claude-sonnet-5-5@20261001"}' } });
+  ok(c.iaModeloVertex_('claude-haiku-4-5-20251001') === 'claude-haiku-4-5@20251001', '2. un modelo con fecha va con @ en Vertex');
+  ok(c.iaModeloVertex_('claude-opus-5-5') === 'claude-opus-5-5' && c.iaModeloVertex_('claude-sonnet-5-5') === 'claude-sonnet-5-5@20261001', '2. sin fecha, igual; IA_VERTEX_MODELOS cambia uno sin tocar código');
+}
+/* 3 */
+{
+  const c = caja({ directo: [529, 529, 529, 200], google: [200] });
+  c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO);
+  ok(c.iaDesviado_() && JSON.parse(c.props.IA_ESCALERA_HOY).desvios === 1, '3. 3 fallos en 5 min → desvío anotado');
+  const n = c.llamadas.length, r = c.iaMensajes_(CUERPO);
+  ok(r.peldano === 2 && c.llamadas.length === n + 1 && c.llamadas[n].google, '3. en desvío va directo a Google, sin esperar el fallo de Claude');
+}
+{
+  const c = caja({ directo: [529, 529, 529, 200], google: [200, 200, 200, 503] });
+  c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO);
+  const r = c.iaMensajes_(CUERPO);
+  ok(r.peldano === 1 && r.getResponseCode() === 200 && !c.iaDesviado_(), '3. en desvío, si Google falla, Claude directo otra vez (y si contesta, se acaba el desvío)');
+}
+{
+  const c = caja({ directo: [529, 529, 200], google: [200] });
+  c.iaMensajes_(CUERPO); c.mover(400000); c.iaMensajes_(CUERPO);
+  ok(!c.iaDesviado_(), '3. 2 fallos separados por más de 5 min no prenden el desvío');
+}
+/* 4 */
+{
+  const c = caja({ directo: [529], google: [503] });
+  const r = c.iaMensajes_(CUERPO);
+  ok(r.peldano === 3 && r.getResponseCode() === 529 && c.iaCaido_(), '4. los dos fallan → peldaño 3 (sin cabeza), con el error de Claude');
+  ok(c.IA_ULTIMO_.peldano === 3, '4. el chat puede saber que no contestó ninguno (IA_ULTIMO_)');
+}
+{
+  const c = caja({ directo: [529], google: [[404, '{"error":{"message":"Publisher model not found"}}']] });
+  c.iaMensajes_(CUERPO); const n = c.llamadas.length; c.iaMensajes_(CUERPO);
+  ok(c.cache.ia_vertex_mal && !c.llamadas.slice(n).some(x => x.google), '4. Google 404 (Claude no activado) → 30 min sin intentarlo');
+}
+{
+  const c = caja({ directo: [529], google: [200], props: { IA_RESPALDO: '0' } });
+  ok(c.iaMensajes_(CUERPO).peldano === 3 && !c.llamadas.some(x => x.google), '4. IA_RESPALDO = 0 apaga el respaldo');
+  const c2 = caja({ directo: [529], google: [200], props: { BQ_CUENTA: '' } });
+  ok(c2.iaMensajes_(CUERPO).peldano === 3, '4. sin la cuenta del cerebro, no hay peldaño 2 (y no se rompe)');
+}
+/* 5 */
+{
+  const c = caja({ directo: [new Error('reserva del cupo')], google: [200] });
+  let lanzo = false; try { c.iaMensajes_(CUERPO); } catch (e) { lanzo = /reserva/.test(e.message); }
+  ok(lanzo && !c.llamadas.some(x => x.google), '5. la reserva del cupo se lanza como antes: no es un fallo de Claude');
+}
+/* 6 */
+{
+  const c = caja();
+  const adm = { email: 'a@x' };
+  ok(c.iaColaPoner_(adm, 'revisa los ingresos', 'chat') && c.iaColaPoner_(adm, 'revisa los ingresos', 'chat'), '6. el pedido queda en la cola');
+  ok(JSON.parse(c.props.IA_COLA).length === 1 && c.disparadores.includes('iaColaRetomar'), '6. el mismo pedido una sola vez, con su disparador');
+  ok(!c.iaColaPoner_({}, 'x') && !c.iaColaPoner_(adm, '  '), '6. sin administrador o sin pedido, no');
+}
+{
+  const c = caja({ directo: [529, 200], google: [503] });
+  const hechos = [];
+  Object.assign(c, { adminsOp_: () => [{ email: 'a@x' }], opAgente_: (adm, p) => { hechos.push(p); return { respuesta: 'listo', hechas: [] }; },
+    envioFondoPoner_() {}, envioFondoCerrar_() {}, ENVIO_FONDO_: null, spSalida_: (adm, o) => hechos.push('tarjeta:' + o.r.respuesta),
+    SP_SALIDA_: null, AGENTE_CANAL_: '', AGENTE_TEXTO_: '', AGENTE_PEDIDO_: '' });
+  c.iaColaPoner_({ email: 'a@x' }, 'revisa los ingresos', 'chat');
+  c.iaColaRetomar();   // la cabeza no volvió (529 y Google 503): vuelve a mirar
+  ok(hechos.length === 0 && JSON.parse(c.props.IA_COLA).length === 1, '6. sin cabeza todavía: el pedido sigue en la cola');
+  c.iaColaRetomar();   // volvió (200)
+  ok(hechos.join('|') === 'revisa los ingresos|tarjeta:listo' && JSON.parse(c.props.IA_COLA).length === 0, '6. volvió la cabeza: lo termina y deja la tarjeta (spSalida_)');
+}
+/* 7 */
+{
+  const otros = fs.readdirSync(DIR).filter(f => /\.js$/.test(f) && f !== 'ia.js').filter(f => /['"`]https:\/\/api\.anthropic\.com\/v1\/messages/.test(leer(f)));
+  ok(!otros.length, '7. nadie llama a api.anthropic.com/v1/messages por fuera de ia.js' + (otros.length ? ' (usa iaMensajes_ en: ' + otros.join(', ') + ')' : ''));
+  ok(/iaMensajes_\(cuerpo\)/.test(leer('agente.js')) && /IA_ULTIMO_\.peldano === 3[\s\S]{0,120}iaColaPoner_/.test(leer('agente.js')), '7. el chat usa la escalera y, sin cabeza, el peldaño 3');
+  const cod = leer('Código.js');
+  ok(["case 'ia_escalera_estado'", "case 'ia_escalera_probar'"].every(a => cod.includes(a)), '7. el robot tiene ia_escalera_estado e ia_escalera_probar');
+}
+
+if (fallo) { console.log('::error::ia-escalera: hay fallos'); process.exit(1); }
+console.log('ia-escalera: todo bien');

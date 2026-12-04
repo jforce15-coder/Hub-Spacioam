@@ -58,7 +58,7 @@ function earlyRevisar_() {
     if (ci < manana) { sh.getRange(i + 2, col('estado') + 1, 1, 2).setValues([['vencido', 'la revisión no corrió a tiempo']]); return; }
     if (ci !== manana) return;
     var d = null; try { d = disponibilidad_(String(r[col('propiedad')]), ci, '', String(r[col('codigo')])); } catch (e) {}
-    if (!d) { sh.getRange(i + 2, col('estado') + 1, 1, 2).setValues([['sin_datos', 'no se pudo leer la ocupación: lo confirma el equipo']]); try { notificar_(CFG.WHATSAPP_JUAN, 'ALMA · early check-in sin datos', 'No pude revisar la ocupación de ' + r[col('propiedad')] + ' para el early check-in de ' + r[col('huesped')] + ' (' + r[col('codigo')] + '). Confírmalo tú, por favor.'); } catch (e) {} return; }
+    if (!d) { sh.getRange(i + 2, col('estado') + 1, 1, 2).setValues([['sin_datos', 'no se pudo leer la ocupación: lo confirma el equipo']]); try { notificar_(CFG.WHATSAPP_JUAN, 'ALMA · early check-in sin datos', 'No pude revisar la ocupación de ' + r[col('propiedad')] + ' para el early check-in de ' + r[col('huesped')] + ' (' + r[col('codigo')] + '). Confírmalo tú, por favor.'); } catch (e) {} return; }   // sin conv: early check-in de una reserva (Propósito), solo a Juan
     var libre = !d.salidaMismoDia && !d.nocheAnteriorOcupada, en = String(r[col('idioma')]) === 'en';
     var nom = String(r[col('huesped')] || '').trim().split(/\s+/)[0];
     var texto = libre
@@ -73,7 +73,7 @@ function earlyRevisar_() {
                                                   : hubResponder_(String(r[col('res_id')]), texto, 'ALMA · early check-in', 'plataforma');
     } catch (e) { res = { ok: false, error: String(e) }; }
     sh.getRange(i + 2, col('estado') + 1, 1, 3).setValues([[res && res.ok ? (libre ? 'confirmado' : 'no_disponible') : 'error', res && res.ok ? (libre ? 'buena noticia enviada' : 'alternativa de maletas enviada') : String((res && res.error) || 'no salió').slice(0, 200), new Date().toISOString()]]);
-    if (!(res && res.ok)) { try { notificar_(CFG.WHATSAPP_JUAN, 'ALMA · early check-in no enviado', 'No pude avisarle a ' + r[col('huesped')] + ' (' + r[col('codigo')] + ') el resultado del early check-in (' + (libre ? 'sí se puede' : 'no se puede') + '). Escríbele desde el Hub.'); } catch (e) {} }
+    if (!(res && res.ok)) { try { notificar_(CFG.WHATSAPP_JUAN, 'ALMA · early check-in no enviado', 'No pude avisarle a ' + r[col('huesped')] + ' (' + r[col('codigo')] + ') el resultado del early check-in (' + (libre ? 'sí se puede' : 'no se puede') + '). Escríbele desde el Hub.'); } catch (e) {} }   // sin conv: early check-in de una reserva (Propósito), solo a Juan
   });
 }
 

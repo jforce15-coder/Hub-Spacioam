@@ -1,9 +1,10 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 19 (las que siguen llegan solas).
+# Versión 24 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
+# En un Kindle viejo (5.6.1.1, sin KPM) lo corre KUAL > Pantalla Spacio > Instalar el Tablero, con KOReader ya copiado como carpeta.
 # Lo arma kindle/koreader/armar-instalador-unico.js: no lo edites a mano.
 OUT=/mnt/us/instalar-el-tablero.txt
 KO=/mnt/us/koreader
@@ -22,8 +23,14 @@ KPMLOG=/mnt/us/instalar-el-tablero-kpm.txt
   fi
   if [ ! -d "$KO/plugins" ]; then
     echo "NO: falta KOReader y no toqué nada."
-    echo "Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro."
+    if [ -x "$KPM" ]; then
+      echo "Escribe ;kpm install koreader en la búsqueda y vuelve a abrir este libro."
+    else
+      # Kindle viejo (sin KPM): KOReader se copia como carpeta desde el paquete.
+      echo "Copia la carpeta koreader del paquete a la carpeta principal del Kindle y vuelve a abrir este libro."
+    fi
   else
+    [ -f "$KO/reader.lua" ] && [ -f "$KO/koreader.sh" ] || echo "OJO: la carpeta koreader parece incompleta: si KOReader no abre, cópiala otra vez entera."
     # 1. El complemento del tablero en KOReader
     rm -rf "$NUEVO"
     mkdir -p "$NUEVO"
@@ -281,8 +288,10 @@ function Tablero:onReaderReady()
 end
 
 --- Un cable (cargador o computadora): unos segundos se mira más seguido si es una computadora. No se queda con el
---- evento (los demás complementos también lo reciben).
-function Tablero:onCharging() Sistema.alConectar() end
+--- evento (los demás complementos también lo reciben). Los dos avisos del cargador ponen al día Comun.enchufado (también
+--- con un libro abierto, sin el tablero a la vista).
+function Tablero:onCharging() Comun.alCargador(true); Sistema.alConectar() end
+function Tablero:onNotCharging() Comun.alCargador(false) end
 
 --- Al dormirse, el brillo de Juan (dormido no se cuenta y KOReader no guarda el bajado); al despertar, si se ve el
 --- tablero, se cuenta otra vez. -- PROBAR EN EL KINDLE: que Suspend y Resume lleguen al complemento.
@@ -291,7 +300,7 @@ function Tablero:onResume() if App.widget then Brillo.empezar() end end
 
 --- La ayuda, con los nombres del perfil de este Kindle (Comun.titulo y Comun.nombre: el del Hub).
 local function ayuda()
-    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Mientras el Kindle carga no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
+    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Con el cargador puesto (cargando o ya lleno) no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
 · Menú de la izquierda: Inicio = el tablero; Libros, ]] .. Comun.nombre("spacio") .. [[, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
 · Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.
 · En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.
@@ -367,7 +376,7 @@ FIN_TABLERO_KOREADER
 --[[
 Tablero Spacio · lo común (Spacio AM, 29-nov-2026, Ronda 3).
 La configuración (la llave y el Worker, leídos de pantalla.conf), las carpetas, las zonas del menú, los minutos de la
-rotación, «no dormirse» mientras carga, el giro de la pantalla y la lista de libros.
+rotación, «no dormirse» mientras está enchufado (Comun.enchufado), el giro de la pantalla y la lista de libros.
 La llave de la pantalla se lee de pantalla.conf y viaja solo en el encabezado X-Kindle-Llave (tablero_red.lua). Se
 escribe una sola vez, al emparejar este Kindle (#1170 T2: Comun.guardarLlave, desde tablero_emparejar.lua), y solo cambia
 la línea LLAVE=; nunca se muestra ni va a un registro.
@@ -545,6 +554,33 @@ function Comun.leerZonas(texto)
     return l
 end
 
+--- Las zonas del menú de la izquierda, con la misma cuenta que ktZonasMenu_ del Hub (lienzo de 1024 x 758, menú de 96 de
+--- ancho, un renglón por cada id de Comun.MENU), para una imagen acostada de w x h.
+function Comun.zonasMenu(w, h)
+    local U = math.min(w / 1024, h / 758)
+    local ox, oy, ih = (w - 1024 * U) / 2, (h - 758 * U) / 2, 758 / #Comun.MENU
+    local r = function(v) return math.floor(v + 0.5) end
+    local l = {}
+    for i, id in ipairs(Comun.MENU) do
+        local x0, y0, y1 = r(ox), r(oy + (i - 1) * ih * U), r(oy + i * ih * U)
+        l[#l + 1] = { id = id, x = x0, y = y0, w = r(ox + 96 * U) - x0, h = y1 - y0 }
+    end
+    return l
+end
+
+--- Si a una pantalla acostada del Hub le llegaron las zonas sin el menú (Juan, 4-dic-2026: «el botón de settings no
+--- funciona»: un Worker viejo tiraba TODAS las zonas de la Lectura por una sola con otra forma), se le ponen las del menú:
+--- todas las pantallas acostadas del Hub lo tienen a la izquierda. Si ya trae alguna del menú, se deja como llegó.
+function Comun.conMenu(zonas, w, h)
+    local menu = {}
+    for _, id in ipairs(Comun.MENU) do menu[id] = true end
+    for _, z in ipairs(zonas or {}) do if menu[z.id] then return zonas end end
+    local l = {}
+    for _, z in ipairs(Comun.zonasMenu(w, h)) do l[#l + 1] = z end
+    for _, z in ipairs(zonas or {}) do l[#l + 1] = z end
+    return l
+end
+
 --- La zona que contiene el punto (x, y) en píxeles de la imagen, o nil.
 function Comun.zonaEn(zonas, x, y)
     for _, z in ipairs(zonas or {}) do
@@ -686,14 +722,129 @@ function Comun.esPng(ruta)
     return t ~= nil and t:sub(1, 8) == "\137PNG\r\n\26\n"
 end
 
-function Comun.cargando()
-    local Device = require("device")
-    local ok, si = pcall(function() return Device.powerd and Device.powerd:isCharging() end)
-    -- PROBAR EN EL KINDLE: que isCharging() diga sí con el cargador puesto y la batería llena.
-    return ok and si and true or false
+-- ── El cargador: Comun.enchufado() es la ÚNICA que pregunta por él (un check de .github/kindle-koreader.js prohíbe
+-- isCharging/isCharged fuera de aquí) ──
+-- Juan, 2-dic-2026: «aunque esté conectado… automáticamente se bloquea la pantalla». Con el cable puesto y la batería
+-- llena (98-100 %) el Kindle deja de cargar: isCharging() da 0 y powerd manda «notCharging» (libkoreader-input pasa los
+-- eventos charging/notCharging de com.lab126.powerd como Charging/NotCharging), y el tablero se dormía con Reposo.
+-- «Enchufado» = cargando, o con la batería llena y el cable todavía puesto.
+Comun.LLENA = 95                -- «notCharging» con esta batería o más (y sin nada del núcleo que diga otra cosa): terminó de cargar
+Comun.BAJA_DESENCHUFADO = 3     -- sin señal del cable: si la batería baja esto desde la más alta vista enchufado, se desenchufó
+Comun.FUENTES = "/sys/class/power_supply"
+Comun.CABLE_FRESCO = 10 * 60    -- lo guardado en cargador.txt vale si tiene menos de esto (KOReader que se reinicia, la OTA)
+local cable = nil               -- nil = no se sabe; { max = batería más alta vista enchufado } = enchufado; false = desenchufado
+local cable_leido, cable_guardado = false, nil   -- cable_guardado = { texto, hora } de lo último escrito en cargador.txt
+
+local function primeraLinea(ruta)
+    local f = io.open(ruta, "rb")
+    if not f then return nil end
+    local t = f:read("*l")
+    f:close()
+    return t and (t:gsub("%s+$", "")) or nil
 end
 
--- «No dormirse» mientras carga, como tablero.sh y el complemento KeepAlive de KOReader en el Kindle
+--- Lo que dice el núcleo del cable: "si" (un cargador USB o de pared «online», o una batería en Charging, Full o
+--- Not charging), "no" (una batería en Discharging y ningún cargador «online») o nil (este Kindle no lo dice).
+--- PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno
+--- (el Paperwhite 2 tiene max77696-battery/status, el mismo batt_status_file que lee KOReader).
+function Comun.senalCable()
+    local okl, lfs = pcall(require, "libs/libkoreader-lfs")
+    if not okl or type(lfs) ~= "table" or lfs.attributes(Comun.FUENTES, "mode") ~= "directory" then return nil end
+    local dice = nil
+    local okd, iter = pcall(lfs.dir, Comun.FUENTES)
+    if not okd then return nil end
+    for n in iter do
+        if n ~= "." and n ~= ".." then
+            local d = Comun.FUENTES .. "/" .. n
+            local tipo, estado = primeraLinea(d .. "/type") or "", primeraLinea(d .. "/status")
+            if (tipo:match("^USB") or tipo == "Mains") and primeraLinea(d .. "/online") == "1" then return "si" end
+            if estado == "Charging" or estado == "Full" or estado == "Not charging" then return "si" end
+            if estado == "Discharging" then dice = "no" end
+        end
+    end
+    return dice
+end
+
+local function powerd()
+    local ok, pd = pcall(function() return require("device").powerd end)
+    return ok and pd or nil
+end
+local function capacidad(pd)
+    local ok, v = pcall(function() return pd:getCapacity() end)
+    return ok and tonumber(v) or nil
+end
+local function dicePowerd(pd, f)
+    local ok, v = pcall(function() return pd[f] and pd[f](pd) end)
+    return ok and v and true or false
+end
+
+-- cargador.txt: «1 <máx>» o «0», para que un KOReader que se reinicia enchufado y lleno (la OTA) no se duerma.
+local function leerCable()
+    if cable_leido then return end
+    cable_leido = true
+    local okr, ruta = pcall(Comun.ruta, "cargador.txt")
+    if not okr then return end
+    local lfs = require("libs/libkoreader-lfs")
+    local t = lfs.attributes(ruta, "modification")
+    if not t or os.time() - t >= Comun.CABLE_FRESCO then return end
+    local txt = primeraLinea(ruta) or ""
+    if txt == "0" then cable = false
+    elseif txt:match("^1") then cable = { max = tonumber(txt:match("^1 (%d+)")) } end
+end
+local function guardarCable()
+    local txt = type(cable) == "table" and ("1" .. (cable.max and (" " .. math.floor(cable.max)) or "")) or (cable == false and "0" or nil)
+    if not txt then return end
+    -- Enchufado se reescribe cada 5 min (así sigue fresco); lo demás, solo si cambió.
+    if cable_guardado and cable_guardado.texto == txt and (txt == "0" or os.time() - cable_guardado.hora < 5 * 60) then return end
+    pcall(function() Comun.guardarArchivo(Comun.ruta("cargador.txt"), txt .. "\n") end)
+    cable_guardado = { texto = txt, hora = os.time() }
+end
+local function marcar(si, cap)
+    if si then
+        if type(cable) ~= "table" then cable = { max = cap }
+        elseif cap and (not cable.max or cap > cable.max) then cable.max = cap end
+    else
+        cable = false
+    end
+    guardarCable()
+    return si
+end
+
+--- ¿El cargador está puesto? Cargando (isCharging), lleno (isCharged), lo que dice el núcleo (Comun.senalCable) o, si
+--- nada lo dice, lo último que se supo (Charging, o NotCharging lleno) mientras la batería no baje BAJA_DESENCHUFADO.
+function Comun.enchufado()
+    local pd = powerd()
+    if not pd then return false end
+    leerCable()
+    local cap = capacidad(pd)
+    if dicePowerd(pd, "isCharging") or dicePowerd(pd, "isCharged") or Comun.senalCable() == "si" then return marcar(true, cap) end
+    if type(cable) == "table" then
+        if cap and cable.max and cap <= cable.max - Comun.BAJA_DESENCHUFADO then return marcar(false) end
+        return marcar(true, cap)
+    end
+    return false
+end
+
+--- Los eventos de KOReader: Charging (si = true) y NotCharging (si = false). NotCharging llega al desenchufar y también
+--- al terminar de cargar con el cable puesto: se decide con el núcleo y, si no dice nada, con la batería (LLENA o más:
+--- sigue enchufado y la regla de BAJA_DESENCHUFADO lo suelta si de verdad se desenchufó). Devuelve Comun.enchufado().
+--- PROBAR EN EL KINDLE: que «notCharging» llegue al llenarse con el cable puesto y al desenchufar.
+function Comun.alCargador(si)
+    local pd = powerd()
+    leerCable()
+    local cap = pd and capacidad(pd)
+    if si then cable = nil; return marcar(true, cap) end
+    local s = Comun.senalCable()
+    if s == "si" then return marcar(true, cap) end
+    if s == nil and cap and cap >= Comun.LLENA then return marcar(true, cap) end
+    marcar(false)
+    return pd ~= nil and dicePowerd(pd, "isCharging")
+end
+
+--- Para las pruebas: olvidar lo que se supo del cable.
+function Comun.olvidarCable() cable, cable_leido, cable_guardado = nil, false, nil end
+
+-- «No dormirse» mientras está enchufado, como tablero.sh y el complemento KeepAlive de KOReader en el Kindle
 -- (plugins/keepalive.koplugin: lipc-set-prop com.lab126.powerd preventScreenSaver 1 y PluginShare.keepalive).
 local despierto = nil
 function Comun.despierto(si)
@@ -1117,10 +1268,14 @@ function Red.cabecerasWorker(cfg, extra)
     local Comun = require("tablero_comun")
     local h = {
         ["X-Kindle-Llave"] = cfg.llave,
-        ["X-Kindle-Cargando"] = Comun.cargando() and "1" or "0",
+        ["X-Kindle-Cargando"] = Comun.enchufado() and "1" or "0",   -- enchufado, aunque ya esté lleno
     }
     local ok, bat = pcall(function() return require("device").powerd:getCapacity() end)
     if ok and tonumber(bat) then h["X-Kindle-Bateria"] = tostring(math.floor(tonumber(bat))) end
+    -- La versión OTA instalada (Juan, 2-dic-2026: cada cambio del tablero llega a sus dos Kindle; el Hub lo comprueba).
+    -- Solo dígitos; si no se puede leer, no va.
+    local okv, ver = pcall(function() return require("tablero_ota").versionInstalada() end)
+    if okv and tonumber(ver) and tonumber(ver) > 0 then h["X-Kindle-Version"] = tostring(math.floor(tonumber(ver))) end
     for k, v in pairs(extra or {}) do h[k] = v end
     return h
 end
@@ -1161,7 +1316,7 @@ Arreglos del Kindle (Juan, 29-nov: el menú «no está muy responsive» y los av
   X-Casa-Revisar, se le pide en segundo plano que lo corrija (si cambió, Casa se baja otra vez).
 · Si una pantalla no se pudo abrir, la nota dice por qué (lo que contestó el Hub) y el menú vuelve a donde estaba.
 Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser presionable»): en el tablero, cada
-bloque lleva a su pantalla (Comun.INICIO: Madrid, Guatemala y el clima → Ciudades; Familia; Para hoy → Enfoque; Sonando
+bloque lleva a su pantalla (Comun.INICIO: Valencia, Guatemala y el clima → Ciudades; Familia; Para hoy → Enfoque; Sonando
 → Música; Casa; Hoy en Spacio → Spacio) y ⏯ ⏭ de Sonando actúan ahí mismo, como en Música (POST /accion; luego se baja
 el tablero otra vez). La una cosa de Enfoque vive solo en el Kindle: se pinta encima del renglón «cosa» de Para hoy.
 Ronda 9 · Lectura sin internet (Juan, 30-nov-2026: «que esté todo precargado»): en la vista Lectura, una página guardada
@@ -1206,9 +1361,10 @@ local MARGEN = 28             -- píxeles de la imagen: un toque así de cerca d
 local PULSO_SEG = 0.35        -- lo que se ve marcado el botón tocado
 local BOLETO_VALE = 9 * 60    -- el boleto de Casa vale 10 min en el Hub; aquí se usa hasta 9
 local ADELANTAR_SEG = 8       -- segundos de calma antes de adelantar otra vista
-local ADELANTAR_VIEJA = { cargando = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
+local ADELANTAR_VIEJA = { enchufado = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
 local ADELANTAR_N = 4         -- cuántas de las más tocadas se adelantan
 local PARCIALES_MAX = 8       -- cada tantos cambios sin parpadeo, uno completo (limpia la tinta)
+local CODIGO_VIGENTE = 10 * 60   -- un QR de «configurar» guardado más viejo que esto ya pudo vencer: no se muestra
 local AL_DIA_SEG = 60         -- una imagen guardada de menos de esto no dice «Actualizando…»
 local ADELANTAR_SI_TOCO = 20 * 60   -- solo se adelanta si alguien tocó la pantalla hace menos de esto (nadie mira: no gasta)
 local COSA_ALTO = 90          -- Inicio C: la zona «cosa» mide 90 de diseño; su renglón va de 26 a 82 (ktInicioParaHoy_ del Hub)
@@ -1264,10 +1420,14 @@ function Pantalla:init()
     if self:ultimaDe(self.vista) then self.mostrando = self.vista end
 end
 
---- Las zonas, las huellas de Casa y el boleto de la imagen que se ve.
-function Pantalla:ponerDatos(zonas, firmas, boleto, t)
+--- Las zonas, las huellas de Casa y el boleto de la imagen que se ve. acostada: es una pantalla del Hub acostada (todas
+--- llevan el menú de la izquierda): si sus zonas llegaron sin el menú, se le ponen (Comun.conMenu).
+function Pantalla:ponerDatos(zonas, firmas, boleto, t, acostada)
     self.zonas_texto, self.firmas_texto = zonas or "", firmas or ""
     self.zonas = Comun.leerZonas(zonas)
+    if acostada then
+        self.zonas = Comun.conMenu(self.zonas, math.max(Screen:getWidth(), Screen:getHeight()), math.min(Screen:getWidth(), Screen:getHeight()))
+    end
     self.firmas = Comun.leerFirmas(firmas)
     if Comun.boletoOk(boleto) then self.boleto, self.boleto_t = boleto, tonumber(t) or os.time()
     else self.boleto, self.boleto_t = nil, nil end
@@ -1277,10 +1437,17 @@ end
 function Pantalla:ultimaDe(vista)
     local ruta = archivo(vista)
     if not Comun.esPng(ruta) then return false end
+    -- El QR de «configurar» vence (30 min en el Hub, y uno recién dibujado tiene al menos 10): uno guardado más viejo
+    -- que CODIGO_VIGENTE no se muestra; se pide uno nuevo («Abriendo el código…») y, sin red, la nota dice por qué
+    -- (Juan, 2-dic-2026: el Kindle de familia mostraba el código de cuando se emparejó y el celular decía «venció»).
+    if vista == "configurar" then
+        local t = require("libs/libkoreader-lfs").attributes(ruta, "modification")
+        if not t or os.time() - t >= CODIGO_VIGENTE then return false end
+    end
     local m = leerMetaVista(vista)
     local girada = Comun.leerArchivo(Comun.ruta("tablero.giro")) == "girada" and vista == "tablero"
     if not self:ponerImagen(ruta, girada) then return false end
-    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t)
+    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t, not girada)
     self.marcas = nil
     if vista == "lectura" then Lectura.ponerFotos(self, m.fotos, false) end   -- las fotos que ya están en el Kindle
     return true
@@ -1558,7 +1725,7 @@ end
 
 function Pantalla:empezar()
     UIManager:unschedule(self.tarea)
-    Comun.despierto(Comun.cargando())
+    Comun.despierto(Comun.enchufado())
     self:bajarVista()
     self:revisarEstado()   -- batería y wifi: cada minuto, si cambió
     Guardada.quizas(self)  -- Ronda 9: guardar la Lectura en segundo plano (si falta algo)
@@ -1571,7 +1738,7 @@ function Pantalla:programar(minutos)
 end
 
 function Pantalla:siguiente()
-    Comun.despierto(Comun.cargando())
+    Comun.despierto(Comun.enchufado())
     Comun.reafirmar()
     -- Juan, 29-nov (Ronda 7): «ya sea que esté conectado o no, que permanezca la rotación de tablero y arte»; leyendo un tema: sin Arte.
     if self.estado == "tablero" and not Lectura.leyendo(self) then self:bajarArte()
@@ -1627,7 +1794,7 @@ function Pantalla:bajarVista(vista, como)
                 if vista == "tablero" then Comun.guardarArchivo(Comun.ruta("tablero.giro"), girada and "girada" or "horizontal") end
                 -- La misma imagen que ya se ve (la guardada): no se vuelve a pintar; solo cambian las zonas y el boleto.
                 local igual = antes ~= nil and self.mostrando == vista and not self.marcas and self.imagen ~= nil and self.girada == girada and Comun.leerArchivo(destino) == antes
-                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time())
+                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time(), not girada)
                 if meta.menu and meta.menu ~= "" then Comun.ponerMenu(meta.menu) end   -- #1170 T2: lo que dice el Kindle según su perfil
                 self.zonas_ancho = alto
                 guardarMetaVista(vista, meta.zonas, meta.firmas, meta.boleto, nil, meta.fotos)
@@ -1666,7 +1833,7 @@ function Pantalla:verGuardada(ruta, zonas, fotos, como)
     if not igual and not Comun.guardarArchivo(destino, datos) then return false end
     guardarMetaVista("lectura", zonas, nil, nil, nil, fotos)
     self.zonas_ancho = math.max(Screen:getWidth(), Screen:getHeight())
-    self:ponerDatos(zonas, nil, nil)
+    self:ponerDatos(zonas, nil, nil, nil, true)
     self.estado = "tablero"
     if not igual then
         if not self:ponerImagen(destino, false) then return false end
@@ -1733,7 +1900,7 @@ end
 --- La próxima vista para adelantar (de las ADELANTAR_N más tocadas, la primera con la imagen guardada vieja), o nil.
 function Pantalla:queAdelantar()
     local lfs = require("libs/libkoreader-lfs")
-    local vieja = Comun.cargando() and ADELANTAR_VIEJA.cargando or ADELANTAR_VIEJA.bateria
+    local vieja = Comun.enchufado() and ADELANTAR_VIEJA.enchufado or ADELANTAR_VIEJA.bateria
     for n, v in ipairs(Comun.masUsadas()) do
         if n > ADELANTAR_N then break end
         if v ~= self.vista and not (v == "lectura" and Guardada.tiene(self.lectura_nav)) then   -- Ronda 9: la Lectura sin internet no se adelanta
@@ -2055,11 +2222,13 @@ end
 -- ── Cargador, sueño y cierre ──
 
 function Pantalla:onCharging()
-    Comun.despierto(true)
+    Comun.despierto(Comun.alCargador(true))
     if self.estado == "tablero" then self:programar(self.min_tablero) end
 end
 
 function Pantalla:onNotCharging()
+    -- NotCharging llega también al llenarse con el cable puesto (Juan, 2-dic-2026): enchufado y lleno no se duerme.
+    if Comun.alCargador(false) then Comun.despierto(true); return end
     Comun.despierto(false)
     -- Con batería la rotación sigue (Ronda 7): el Arte se queda hasta su turno.
     -- Con batería, la pantalla de descanso al día (por si se duerme pronto).
@@ -4600,18 +4769,36 @@ function Lectura.podarFotos()
     table.sort(l, function(a, b) return a.t > b.t end)
     for i = Lectura.FOTOS_MAX + 1, #l do os.remove(d .. "/" .. l[i].n) end
 end
---- Baja, una a la vez, las fotos que faltan de esta imagen. Si la red está ocupada espera; si Juan toca algo, se corta
---- (la página nueva trae sus propios huecos). Una foto que no llegó no se reintenta en esta misma página.
+--- Pinta las fotos de la página que se ve que ya están en el Kindle y aún no se pintaron (las bajó, por ejemplo, lo que
+--- se guarda detrás para leer sin internet). id: solo esa foto. Devuelve cuántas pintó.
+function Lectura.pintarLasQueYaEstan(p, id)
+    local n = 0
+    for _, x in ipairs(p.lectura_fotos or {}) do
+        if not x.bb and not x.no_carga and (not id or x.id == id) and existeFoto(x) then
+            if Lectura.cargarFoto(p, x) then
+                n = n + 1
+                require("ui/uimanager"):setDirty(p, "ui", x.r, true)   -- con tramado
+            else x.no_carga = true end   -- no se pudo abrir o recortar: no se reintenta en esta página
+        end
+    end
+    return n
+end
+--- Baja, una a la vez, las fotos que faltan de esta imagen. Antes pinta las que ya llegaron por otro lado. Si la red está
+--- bajando lo que se guarda detrás (p.red «guardar»), la foto que se ve va primero y lo corta (se retoma solo, Guardada.VIGILA;
+--- Juan, 4-dic-2026: «la Lectura no está actualizando las imágenes»: antes esperaba 60 s a que se desocupara y se rendía).
+--- Con la red en otra cosa (una pantalla, un botón) espera; si Juan toca algo, se corta (la página nueva trae sus propios
+--- huecos). Una foto que no llegó no se reintenta en esta misma página.
 function Lectura.bajarFotos(p, l, n)
     if not p.vivo or p.lectura_fotos ~= l or p.vista ~= "lectura" then return end
+    Lectura.pintarLasQueYaEstan(p)
     local f
     for _, x in ipairs(l) do if not x.bb and not x.fallo and not existeFoto(x) then f = x; break end end
     if not f then return end
     local cfg = Comun.config()
     if not cfg then return end
     local UIManager = require("ui/uimanager")
-    if Red.pid then
-        if (n or 0) < 30 then UIManager:scheduleIn(2, function() Lectura.bajarFotos(p, l, (n or 0) + 1) end) end
+    if Red.pid and p.red ~= "guardar" then
+        if (n or 0) < 90 then UIManager:scheduleIn(2, function() Lectura.bajarFotos(p, l, (n or 0) + 1) end) end
         return
     end
     local destino = Lectura.rutaFoto(f) .. ".bajando"
@@ -4680,7 +4867,7 @@ function Lectura.bajar(p, alTerminar)
             end
             if codigo == "204" then
                 e2.revisado = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Madrid).")
+                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia).")
             end
             e2.fallo = os.time(); Lectura.guardar(e2)
             return terminar(nil, tonumber(codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez.")
@@ -4740,7 +4927,7 @@ function Lectura.abrir(app)
     end
     ruta = ruta or Comun.lecturaMasReciente()
     if ruta then return app:abrirLibro(ruta) end
-    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Madrid."
+    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia."
     if p then return p:notar(texto, 6) end
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
@@ -4764,7 +4951,7 @@ cargadas, pero los artículos completos habrá que cargarlos: eso sí está bien
   resúmenes, fotos, textos completos y el archivo) y, de las anteriores, el índice, los resúmenes y las fotos (no el texto
   completo). Las páginas van de a LOTE en un solo pedido (GET /lectura/lote: el Hub dibuja varias de una vez) y las fotos
   de una en una (GET /lectura/foto/…, la llave solo en el encabezado; el Worker nunca es un proxy abierto). Solo con wifi,
-  cargando o con BATERIA_MIN o más; una cosa a la vez, en un proceso hijo (la pantalla no se traba), y cede ante
+  enchufado o con BATERIA_MIN o más; una cosa a la vez, en un proceso hijo (la pantalla no se traba), y cede ante
   cualquier toque: espera CALMA segundos sin toques y lo que Juan abre corta la bajada en curso (se retoma después).
   Junto a cada foto se guardan sus recortes para los huecos ya conocidos (se pintan al instante, sin decodificar la foto).
 · En disco: koreader/cache/tablero-lectura/<versión>/<página>.png (+ .zonas con sus zonas y sus fotos) y las fotos al lado
@@ -4951,9 +5138,9 @@ function Guardada.hayRed()
     local ok, e = pcall(function() return require("tablero_estado").leer() end)
     return ok and type(e) == "table" and e.wifi and e.conectado and true or false
 end
---- Guardar en segundo plano: cargando, o con BATERIA_MIN o más.
+--- Guardar en segundo plano: enchufado, o con BATERIA_MIN o más.
 function Guardada.energia()
-    if Comun.cargando() then return true end
+    if Comun.enchufado() then return true end
     local ok, cap = pcall(function() return require("device").powerd:getCapacity() end)
     return ok and tonumber(cap) ~= nil and tonumber(cap) >= Guardada.BATERIA_MIN
 end
@@ -5280,6 +5467,7 @@ function Guardada.bajarFoto(p, g, it)
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 marcar(g, it)
                 g.fallidas = nil
+                if p.mostrando == "lectura" then Lectura.pintarLasQueYaEstan(p, f.id) end   -- era una foto de la página que se ve: se pinta ya
             else
                 os.remove(destino)
                 local codigo = meta and meta.codigo
@@ -5914,8 +6102,8 @@ hacer click en el wifi para conectarse a alguna red o abrir las opciones»).
   (ktInicioHora_ de apps-script/kindletablero.js): «estado» (152 × 34 de diseño; solo se pinta) y «wifi» (124 × 90, se
   toca). El Hub dibuja ahí un respaldo con X-Kindle-Bateria; el Kindle lo tapa con el gris de la banda y pinta lo de ESE
   momento, con la misma geometría: de derecha a izquierda, el wifi (abanico lleno = conectado; oscuro y tachado = sin
-  red), la pila con su parte llena, «82 %» y un rayito si está cargando.
-· Se lee con lo que trae KOReader: Device.powerd (getCapacity, que ya guarda el valor 60 s, e isCharging) y NetworkMgr
+  red), la pila con su parte llena, «82 %» y un rayito si está enchufado (Comun.enchufado: cargando o lleno con el cable).
+· Se lee con lo que trae KOReader: Device.powerd (getCapacity, que ya guarda el valor 60 s), Comun.enchufado() y NetworkMgr
   (isWifiOn, isConnected; en Kindle: sysfsWifiOn e ifHasAnAddress). Nada va a internet.
 · Tocar el wifi abre un menú en español con lo que KOReader sí tiene en Kindle (frontend/ui/network/manager.lua y
   frontend/device/kindle/device.lua): NetworkMgr:toggleWifiOn(listo, lista, true) enciende el wifi y se conecta a una
@@ -5925,6 +6113,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 --]]
 
 local Blitbuffer = require("ffi/blitbuffer")
+local Comun = require("tablero_comun")
 local Device = require("device")
 local Font = require("ui/font")
 local TextWidget = require("ui/widget/textwidget")
@@ -5944,15 +6133,14 @@ local function red()
     if ok and type(NM) == "table" then return NM end
 end
 
---- { bateria = 0..100 o nil, cargando, wifi (encendido), conectado } en este momento.
+--- { bateria = 0..100 o nil, enchufado, wifi (encendido), conectado } en este momento.
 function Estado.leer()
-    local e = { cargando = false, wifi = false, conectado = false }
+    local e = { enchufado = false, wifi = false, conectado = false }
     local okp, pd = pcall(function() return Device.powerd or Device:getPowerDevice() end)
     if okp and pd then
         local ok1, cap = pcall(function() return pd:getCapacity() end)
         if ok1 and tonumber(cap) then e.bateria = math.max(0, math.min(100, math.floor(tonumber(cap) + 0.5))) end
-        local ok2, si = pcall(function() return pd:isCharging() end)
-        e.cargando = ok2 and si and true or false
+        e.enchufado = Comun.enchufado()   -- cargando o lleno con el cable puesto: el rayito
     end
     local NM = red()
     if NM then
@@ -5969,7 +6157,7 @@ end
 --- Lo que se ve (para repintar solo si cambió).
 function Estado.firma(e)
     if not e then return "" end
-    return tostring(e.bateria) .. (e.cargando and "c" or "") .. (e.conectado and "W" or e.wifi and "w" or "-")
+    return tostring(e.bateria) .. (e.enchufado and "c" or "") .. (e.conectado and "W" or e.wifi and "w" or "-")
 end
 
 -- ── Dibujar con rectángulos de 1 px de alto (Blitbuffer no tiene polígonos): las mismas figuras que el Hub ──
@@ -6045,13 +6233,13 @@ function Estado.pintar(bb, r, e)
     bb:paintBorder(math.floor(bx0), math.floor(cy - 7 * s), px(26), px(14), math.max(1, px(2)), CLARO, px(3))
     bb:paintRect(math.floor(bx1 - 3 * s), math.floor(cy - 3 * s), px(3), px(6), CLARO)
     if e.bateria > 0 then bb:paintRect(math.floor(bx0 + 4 * s), math.floor(cy - 3 * s), math.max(1, px(math.max(2, 18 * e.bateria / 100))), px(6), CLARO) end
-    -- «82 %» a la izquierda de la pila y, cargando, el rayito.
+    -- «82 %» a la izquierda de la pila y, enchufado, el rayito.
     local t = TextWidget:new{ text = e.bateria .. " %", face = Font:getFace("cfont", 12), fgcolor = CLARO, bold = true }   -- PROBAR EN EL KINDLE: el tamaño (el Hub usa 15)
     local ts = t:getSize()
     local tx = math.floor(bx0 - 8 * s) - ts.w
     t:paintTo(bb, tx, math.floor(cy - ts.h / 2))
     t:free()
-    if e.cargando then
+    if e.enchufado then
         local x, y, w, h = tx - 15 * s, cy - 7 * s, 9 * s, 14 * s
         local q = { 0.62, 0, 0.04, 0.58, 0.44, 0.58, 0.3, 1, 0.96, 0.4, 0.56, 0.4, 0.78, 0 }
         local pts = {}
@@ -6114,7 +6302,7 @@ function Estado.menuWifi(alCambiar)
         titulo = "Wifi apagado"
         filas = { { { text = "Encender wifi", callback = hacer(encender) } }, { { text = "Encender y elegir una red", callback = hacer(elegir) } } }
     end
-    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.cargando and ", cargando" or "") end
+    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.enchufado and ", con el cargador" or "") end
     filas[#filas + 1] = { { text = "Cerrar", callback = function() UIManager:close(dialogo) end } }
     dialogo = ButtonDialog:new{ title = titulo, title_align = "center", buttons = filas }   -- PROBAR EN EL KINDLE: un KOReader viejo no muestra «title»
     UIManager:show(dialogo)
@@ -6858,7 +7046,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 19, huella = "e2d8082c6ed7fdbff313c778aa0a7d63ef8be394db2e3686efb021ada684a6da" }
+return { version = 24, huella = "edba06e9c4b4c899b5fa7e55f1e63d7e17401161131c9d8b8a6b4055c35538d9" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -6867,14 +7055,22 @@ Sin llave en pantalla.conf, el tablero no abre: muestra un código de 6 dígitos
 Kindle del Hub». Nadie copia llaves a mano:
 1. El Kindle inventa su PARTE: 16 bytes de /dev/urandom en hexadecimal (si no puede leerlo, no pide nada: nunca un azar
    débil).
-2. POST {PUENTE}emparejar con {"parte": …} y SIN llave → { codigo, sal, vence, cada }. Su llave es kdl_ + parte + sal y
-   vive solo en la memoria mientras espera (self.pendiente); el Hub guarda solo su huella (apps-script/kindleemparejar.js).
-   La respuesta (con la sal) se borra del disco apenas se lee.
+2. POST {PUENTE}emparejar con {"parte": …} y SIN llave → { codigo, sal, vence, cada }. Su llave es kdl_ + parte + sal
+   (self.pendiente); el Hub guarda solo su huella (apps-script/kindleemparejar.js). La respuesta del Worker se borra del
+   disco apenas se lee.
 3. Cada «cada» segundos pregunta GET {PUENTE}emparejar/estado con esa llave SOLO en X-Kindle-Llave (nunca en la URL ni
-   en un registro): «esperando», «vencido» (pide otro código solo) o «listo» (con el menú de su perfil).
+   en un registro): «esperando», «vencido» (pide otro código solo, con la MISMA parte) o «listo» (con el menú de su perfil).
 4. «listo»: guarda la llave en pantalla.conf (Comun.guardarLlave: solo la línea LLAVE=), el menú del perfil
    (Comun.ponerMenu: lo que dice el propio Kindle, p. ej. «Mi tablero») y abre el tablero; en un Kindle de familia (sin
    marca), el QR de la configuración en el celular (vista «configurar», #1170 T4).
+Un Kindle, una parte (2-dic-2026: reabrir KOReader inventaba otra parte y pedía otro código, así el principal aprobaba un
+código que el Kindle ya no tenía y los 5 lugares del Hub se llenaban con un solo Kindle): la parte, la sal y el código se
+guardan en GUARDADO (la caché del complemento, el mismo disco donde queda pantalla.conf) y se reusan al reabrir, al
+reintentar tras un error y al vencer el código. Solo se olvidan con «listo» (ya está en pantalla.conf) o cuando el Hub dice
+que esa parte no sirve (400/401).
+Lo que se ve dice la verdad (2-dic-2026): 429 = «Espera unos minutos» con el texto del Hub; otra respuesta del servidor =
+su texto; «Sin internet» solo si nadie contestó y KOReader dice que el wifi no está conectado; con wifi y sin respuesta,
+«El Hub no contestó» (Emparejar.motivo).
 Topes: CODIGOS_MAX códigos seguidos sin aprobar y se queda quieto hasta un toque (no gasta al Hub si nadie mira); si la
 pantalla se cierra, deja de preguntar. Sin red lo dice y vuelve a probar a los SIN_RED_SEG.
 Mantener el dedo: Libros o Salir a KOReader.
@@ -6904,6 +7100,9 @@ local CODIGOS_MAX = 3      -- códigos seguidos sin aprobar (30 min); después e
 local SIN_RED_SEG = 30     -- sin internet: vuelve a probar a los tantos segundos
 local CADA_MIN = 3         -- nunca pregunta más seguido que esto (segundos)
 local OCUPADA_SEG = 2      -- si la red está en otra cosa, vuelve a mirar a los tantos segundos
+local ESPERA_SEG = 90      -- el Hub pidió esperar (429): vuelve a probar a los tantos segundos
+local GUARDADO = "emparejar.txt"   -- PARTE, SAL y CODIGO mientras espera (en la caché del complemento)
+local HEX32 = "^" .. string.rep("[0-9a-f]", 32) .. "$"
 
 --- 16 bytes de /dev/urandom en hexadecimal (la parte del Kindle), o nil si no se pudo.
 function Emparejar.azar()
@@ -6913,6 +7112,40 @@ function Emparejar.azar()
     f:close()
     if type(b) ~= "string" or #b ~= 16 then return nil end
     return (b:gsub(".", function(c) return string.format("%02x", c:byte()) end))
+end
+
+--- Lo que este Kindle guardó mientras espera: { parte, sal, codigo } (sal y código solo si los tres están bien formados) o nil.
+function Emparejar.leerGuardado()
+    local o = Comun.leerConfTexto(Comun.leerArchivo(Comun.ruta(GUARDADO)) or "")
+    local parte, sal, cod = tostring(o.PARTE or ""), tostring(o.SAL or ""), tostring(o.CODIGO or "")
+    if not parte:match(HEX32) then return nil end
+    if sal:match(HEX32) and cod:match("^%d%d%d%d%d%d$") then return { parte = parte, sal = sal, codigo = cod } end
+    return { parte = parte }
+end
+
+--- Guarda la parte (y, con código, su sal y su código) para reusarla si KOReader se cierra antes del «listo».
+function Emparejar.guardar(parte, sal, codigo)
+    local t = "PARTE=" .. parte .. "\n" .. (sal and ("SAL=" .. sal .. "\nCODIGO=" .. codigo .. "\n") or "")
+    return Comun.guardarArchivo(Comun.ruta(GUARDADO), t)
+end
+
+function Emparejar.olvidarGuardado() os.remove(Comun.ruta(GUARDADO)) end
+
+--- ¿KOReader dice que el wifi está conectado? (tablero_estado.lua, NetworkMgr)
+local function wifiConectado()
+    local ok, e = pcall(function() return require("tablero_estado").leer() end)
+    return ok and type(e) == "table" and e.wifi and e.conectado and true or false
+end
+
+--- Qué pasó con un pedido que no trajo lo esperado → estado, texto. Con un código HTTP contestó el servidor (nunca es
+--- «sin internet»): 429 = «espera» (el Hub o el Worker pidieron esperar) y lo demás «error», con el texto que mandaron.
+--- Sin código HTTP nadie contestó: «sin_red» si el wifi no está conectado, «sin_respuesta» si lo está.
+function Emparejar.motivo(meta, j, conectado)
+    local http = tonumber(meta and meta.codigo)
+    local t = j and type(j.error) == "string" and j.error:gsub("%c", " "):sub(1, 160) or nil
+    if http == 429 then return "espera", t end
+    if http or t then return "error", t end
+    return conectado and "sin_respuesta" or "sin_red"
 end
 
 --- ¿Hace falta emparejar? Sí, si no hay llave pero sí la dirección del Worker (la dejó el instalador).
@@ -6935,7 +7168,18 @@ function Emparejar:init()
     self.tarea = function() self:siguiente() end
 end
 
-function Emparejar:onShow() self:pedirCodigo() end
+--- Al abrir: si hay un código guardado, sigue preguntando con esa misma llave (puede que ya esté aprobado); si no, pide uno.
+function Emparejar:onShow()
+    local g = Emparejar.leerGuardado()
+    if g then self.parte = g.parte end
+    if g and g.sal then
+        self.pendiente = "kdl_" .. g.parte .. g.sal
+        self.codigo, self.cada = g.codigo, 5
+        self:mostrar("codigo")
+        return self:preguntar()
+    end
+    self:pedirCodigo()
+end
 
 --- Lo que se ve: { titulo, codigo, texto, abajo }.
 function Emparejar:textos()
@@ -6948,8 +7192,12 @@ function Emparejar:textos()
         return { titulo = "Listo", texto = Comun.marca() == "" and "Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…" or "Este Kindle ya está aprobado. Abriendo el tablero…" }
     elseif e == "pausa" then
         return { titulo = "Aprueba este Kindle", texto = "Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro.", abajo = "Mantén el dedo para salir a KOReader." }
+    elseif e == "espera" then
+        return { titulo = "Espera unos minutos", texto = (self.error or "El Hub pidió esperar un poco.") .. " Pruebo otra vez solo en un rato, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "sin_red" then
         return { titulo = "Sin internet", texto = "Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+    elseif e == "sin_respuesta" then
+        return { titulo = "El Hub no contestó", texto = "El wifi está conectado, pero el Hub no contestó. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "error" then
         return { titulo = "No se pudo", texto = self.error or "Algo falló. Toca la pantalla para probar otra vez.", abajo = "Mantén el dedo para salir a KOReader." }
     end
@@ -7015,14 +7263,16 @@ function Emparejar:pedir(o)
     if not Red.bajar(o) then self:programar(OCUPADA_SEG) end
 end
 
---- Pide un código nuevo (con una parte nueva). Lo de antes se olvida.
+--- Pide un código nuevo para su parte (la guardada; solo sin ella inventa otra). El código de antes se olvida.
 function Emparejar:pedirCodigo()
     self.pendiente, self.codigo = nil, nil
     local puente, motivo = Comun.puente()
     if not puente then self.error = motivo; return self:mostrar("error") end
     if self.codigos >= CODIGOS_MAX then return self:mostrar("pausa") end
-    local parte = Emparejar.azar()
+    local parte = self.parte or Emparejar.azar()
     if not parte then self.error = "Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."; return self:mostrar("error") end
+    self.parte = parte
+    Emparejar.guardar(parte)   -- antes de pedir: si la respuesta se pierde, el próximo pedido va con la misma parte
     self.codigos = self.codigos + 1
     self:pedir{
         url = puente .. "emparejar",
@@ -7034,6 +7284,7 @@ function Emparejar:pedirCodigo()
             if ok and j and j.ok and cod:match("^%d%d%d%d%d%d$") and #sal == 32 and sal:match("^[0-9a-f]+$") then
                 self.pendiente = "kdl_" .. parte .. sal
                 self.codigo, self.cada = cod, math.max(CADA_MIN, tonumber(j.cada) or 5)
+                Emparejar.guardar(parte, sal, cod)
                 self:mostrar("codigo")
                 return self:programar(self.cada)
             end
@@ -7055,6 +7306,7 @@ function Emparejar:preguntar()
             if j.estado == "listo" then return self:listo(j.menu) end
             if j.estado == "esperando" then
                 if tostring(j.codigo or "") ~= self.codigo and tostring(j.codigo or ""):match("^%d%d%d%d%d%d$") then self.codigo = tostring(j.codigo); self:mostrar("codigo") end
+                self.cada = math.max(CADA_MIN, tonumber(j.cada) or self.cada or 5)
                 if self.estado ~= "codigo" then self:mostrar("codigo") end
                 return self:programar(self.cada or 5)
             end
@@ -7063,27 +7315,37 @@ function Emparejar:preguntar()
     }
 end
 
---- Sin red, o el Hub dijo que no: lo dice y vuelve a probar (o espera un toque si el Hub dijo por qué).
+--- No llegó lo esperado: dice lo que de verdad pasó (Emparejar.motivo) y vuelve a probar con la MISMA llave o parte. Solo si
+--- el Hub dice que la parte o la llave no sirven (400/401) se olvidan, y el próximo pedido inventa otra.
 function Emparejar:fallo(meta, j)
-    if not tonumber(meta and meta.codigo) then
-        self:mostrar("sin_red")
-        return self:programar(SIN_RED_SEG)
+    local estado, t = Emparejar.motivo(meta, j, wifiConectado())
+    local http = tonumber(meta and meta.codigo)
+    if http == 400 or http == 401 then
+        self.parte, self.pendiente, self.codigo = nil, nil, nil
+        Emparejar.olvidarGuardado()
     end
-    local t = j and type(j.error) == "string" and j.error or nil
-    self.error = t and (t:gsub("%c", " "):sub(1, 160) .. " Toca la pantalla para probar otra vez.") or nil
-    self:mostrar("error")
+    if estado == "espera" then
+        self.error = t
+        self:mostrar("espera")
+        return self:programar(ESPERA_SEG)
+    end
+    if estado == "error" then
+        self.error = t and (t .. " Toca la pantalla para probar otra vez.") or nil
+    end
+    self:mostrar(estado)
     return self:programar(SIN_RED_SEG)
 end
 
 --- Aprobado: la llave queda en pantalla.conf, el menú del perfil en el Kindle y se abre el tablero.
 function Emparejar:listo(menu)
     local llave = self.pendiente
-    self.pendiente = nil
     UIManager:unschedule(self.tarea)
-    if not Comun.guardarLlave(llave) then
+    if not Comun.guardarLlave(llave) then   -- sigue con la misma llave (y en disco): un toque vuelve a preguntar y oye «listo» otra vez
         self.error = "No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla."
         return self:mostrar("error")
     end
+    self.pendiente, self.parte = nil, nil
+    Emparejar.olvidarGuardado()   -- ya está en pantalla.conf
     if menu then Comun.ponerMenu(menu) end
     self:mostrar("listo")
     UIManager:scheduleIn(1, function()
@@ -7093,7 +7355,7 @@ function Emparejar:listo(menu)
 end
 
 function Emparejar:onToque()
-    if self.estado == "pausa" or self.estado == "sin_red" or self.estado == "error" then
+    if self.estado == "pausa" or self.estado == "sin_red" or self.estado == "sin_respuesta" or self.estado == "espera" or self.estado == "error" then
         self.codigos = 0
         self:mostrar("pidiendo")
         self:siguiente()
@@ -7453,7 +7715,7 @@ FIN_CONFIG_SPACIO
 # (lo trae KOReader: /mnt/us/koreader/fbink) porque eips no pinta JPG.
 # La llave vive solo en config/pantalla.conf y viaja solo en el encabezado X-Kindle-Llave hacia el Worker; la obra se
 # baja DIRECTO del museo, sin llave.
-#   tablero.sh encender | apagar | probar | estado | arranque_si | arranque_no | actualizar
+#   tablero.sh encender | apagar | probar | estado | arranque_si | arranque_no | actualizar | instalar
 #   tablero.sh vigilar   (lo corre «encender» en segundo plano)
 # Ronda 5 (Juan, 29-nov: «KOReader como pantalla por defecto»): con config/koreader.auto (lo pone el complemento de
 # KOReader «Tablero Spacio» o su instalador) este vigilante ABRE KOReader al prender el Kindle (arranque_si: upstart) y
@@ -7476,6 +7738,7 @@ FIN_CONFIG_SPACIO
 # Decisión 001 (docs/decisiones/001-kindle-libreria-limpia.md)
 unset LD_LIBRARY_PATH LD_PRELOAD
 DIR=$(cd "$(dirname "$0")/.." && pwd)
+RAIZ=$(cd "$DIR/../.." && pwd)
 CONF="$DIR/config/pantalla.conf"
 CACHE="$DIR/cache"
 TAB="$CACHE/tablero.png"
@@ -7491,6 +7754,8 @@ AUTO="$DIR/config/koreader.auto"
 KOREADER=/mnt/us/koreader/koreader.sh
 # La computadora (Ronda 7): en /var/tmp (tmpfs), no en /mnt/us. TABLERO_TMP y TABLERO_UDC solo los cambian las pruebas.
 USB_DIR=${TABLERO_TMP:-/var/tmp}
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 USB_UDC=${TABLERO_UDC:-/sys/class/udc}
 USB_ESTADO="$USB_DIR/tablero-usb"
 USB_CERRO="$USB_DIR/tablero-usb-cerro"
@@ -7512,11 +7777,82 @@ cargar() {
 	ARTE_MIN=$(numero "$(leer ARTE_MIN)" 5)
 	ESPERA_WIFI=$(numero "$(leer ESPERA_WIFI)" 40)
 	ESPERA_ARRANQUE=$(numero "$(leer ESPERA_ARRANQUE)" 25)
-	CA=$(leer CA)
+	elegir_ca
 	FBINK=""
 	for f in "$(leer FBINK)" /var/local/kmc/bin/fbink /mnt/us/koreader/fbink /mnt/us/libkh/bin/fbink /usr/bin/fbink; do
 		[ -n "$f" ] && [ -x "$f" ] && { FBINK="$f"; break; }
 	done
+}
+
+# ── Certificados (Kindle viejo, 2-dic-2026): el firmware 5.6.1.1 trae raíces viejas y su curl no confía en el Worker
+# ni en el Hub. Se usa un paquete de certificados al día: el de CA= (si el archivo existe), el de KOReader o el
+# config/cacert.pem que trae el paquete del Kindle viejo. Nunca -k ni --insecure.
+# Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+# La raíz que le faltaba al Kindle viejo (Juan, 4-dic-2026: «no actualiza, código 000»). El Hub y el Worker (Cloudflare,
+# Google Trust Services) mandan su cadena hasta «GTS Root R1 firmada por GlobalSign Root CA». El curl de un Kindle viejo
+# (OpenSSL sin «alternative chains») sigue esa cadena y necesita GlobalSign Root CA, que ya no está en los paquetes de
+# Mozilla de hoy (ni en el de KOReader ni en cacert.pem): no confía y curl da 000. Se agrega solo esta raíz pública, tal
+# cual, al paquete elegido. SHA-256 EB:D4:10:40:E4:BB:3E:C7:42:C9:E3:81:D3:1E:F2:A4:1A:48:B6:68:5C:96:E7:CE:F3:C1:DF:6C:D4:33:1C:99,
+# vence el 28-ene-2028. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+raiz_globalsign() {
+	cat <<'PEM'
+-----BEGIN CERTIFICATE-----
+MIIDdTCCAl2gAwIBAgILBAAAAAABFUtaw5QwDQYJKoZIhvcNAQEFBQAwVzELMAkG
+A1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExEDAOBgNVBAsTB1Jv
+b3QgQ0ExGzAZBgNVBAMTEkdsb2JhbFNpZ24gUm9vdCBDQTAeFw05ODA5MDExMjAw
+MDBaFw0yODAxMjgxMjAwMDBaMFcxCzAJBgNVBAYTAkJFMRkwFwYDVQQKExBHbG9i
+YWxTaWduIG52LXNhMRAwDgYDVQQLEwdSb290IENBMRswGQYDVQQDExJHbG9iYWxT
+aWduIFJvb3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDaDuaZ
+jc6j40+Kfvvxi4Mla+pIH/EqsLmVEQS98GPR4mdmzxzdzxtIK+6NiY6arymAZavp
+xy0Sy6scTHAHoT0KMM0VjU/43dSMUBUc71DuxC73/OlS8pF94G3VNTCOXkNz8kHp
+1Wrjsok6Vjk4bwY8iGlbKk3Fp1S4bInMm/k8yuX9ifUSPJJ4ltbcdG6TRGHRjcdG
+snUOhugZitVtbNV4FpWi6cgKOOvyJBNPc1STE4U6G7weNLWLBYy5d4ux2x8gkasJ
+U26Qzns3dLlwR5EiUWMWea6xrkEmCMgZK9FGqkjWZCrXgzT/LCrBbBlDSgeF59N8
+9iFo7+ryUp9/k5DPAgMBAAGjQjBAMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8E
+BTADAQH/MB0GA1UdDgQWBBRge2YaRQ2XyolQL30EzTSo//z9SzANBgkqhkiG9w0B
+AQUFAAOCAQEA1nPnfE920I2/7LqivjTFKDK1fPxsnCwrvQmeU79rXqoRSLblCKOz
+yj1hTdNGCbM+w6DjY1Ub8rrvrTnhQ7k4o+YviiY776BQVvnGCv04zcQLcFGUl5gE
+38NflNUVyRRBnMRddWQVDf9VMOyGj/8N7yy5Y0b2qvzfvGn9LhJIZJrglfCm7ymP
+AbEVtQwdpf5pLGkkeB6zpxxxYu7KyJesF12KwvhHhm4qxFYxldBniYUr+WymXUad
+DKqC5JlR3XC321Y9YeRq4VzW9v493kHMB65jUr9TU/Qr6cf9tveCX4XSQRjbgbME
+HMUfpIBvFSDJ3gyICh3WZlXi/EjJKSZp4A==
+-----END CERTIFICATE-----
+PEM
+}
+elegir_ca() {
+	CA=""; CA_ORIGEN=""
+	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
+		[ -n "$c" ] && [ -s "$c" ] && { CA_ORIGEN="$c"; break; }
+	done
+	[ -n "$CA_ORIGEN" ] || return 0   # sin paquete: el del sistema (que todavía trae GlobalSign Root CA)
+	CA="$CA_ORIGEN"
+	# cache/ca-spacio.pem = el paquete elegido + raiz_globalsign; se rehace si falta o si cambió el paquete o este archivo.
+	J="$DIR/cache/ca-spacio.pem"
+	if [ ! -s "$J" ] || [ "$CA_ORIGEN" -nt "$J" ] || [ "$DIR/bin/tablero.sh" -nt "$J" ]; then
+		mkdir -p "$DIR/cache" 2>/dev/null
+		{ cat "$CA_ORIGEN"; echo; raiz_globalsign; } > "$J.tmp" 2>/dev/null && mv "$J.tmp" "$J"
+	fi
+	grep -q "BEGIN CERTIFICATE" "$J" 2>/dev/null && CA="$J"
+}
+# Por qué no se pudo bajar, en palabras: con -w '%{http_code}' curl dice 000 en toda falla de red, que no dice nada.
+# $1 = lo que devolvió curl, $2 = el código HTTP. Con un error de certificado, si el año del Kindle es de antes de 2026,
+# la causa es la fecha (un certificado «todavía no vale»).
+porque() {
+	case "$1" in
+		0) echo "código $2" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
+		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		51|58|60|77)
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
+		*) echo "código $2, error $1 de curl" ;;
+	esac
+}
+# Toda bajada por https pasa por aquí (con el paquete de certificados, si hay).
+traer() {
+	if [ -n "$CA" ]; then curl --cacert "$CA" "$@"; else curl "$@"; fi
 }
 
 anotar() {
@@ -7539,10 +7875,26 @@ lanzar_koreader() {
 
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 wifi_listo() { lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED; }
-# Espera el wifi sin prenderlo ni apagarlo (cargando, el Kindle lo deja prendido).
+# Espera el wifi sin prenderlo ni apagarlo (enchufado, el Kindle lo deja prendido).
 esperar_wifi() {
 	n=0
 	while [ "$n" -lt "$ESPERA_WIFI" ]; do wifi_listo && return 0; sleep 1; n=$((n + 1)); done
@@ -7637,14 +7989,14 @@ pedir() {   # $1 = ruta del Worker («» o «arte»), $2 = archivo de salida, $3
 	set -- "$1" "$2" "$3" -s -m 110 --connect-timeout 30 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $(bateria)" -H "X-Kindle-Cargando: 1"
 	RUTA=$1; SALIDA=$2; VISTA=$3; shift 3
 	[ -n "$VISTA" ] && set -- "$@" -H "X-Kindle-Vista: $VISTA"
-	[ -n "$CA" ] && set -- "$@" --cacert "$CA"
-	CODIGO=$(curl "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
+	CODIGO=$(traer "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG"); RC=$?
 	case "$CODIGO" in
 		200) es_png "$TMP" || { anotar "lo que bajó de ${RUTA:-tablero} no es un PNG"; return 1; }
 			mv "$TMP" "$SALIDA"; minutos_del_hub; return 0 ;;
 		204) minutos_del_hub; anotar "${RUTA:-tablero}: nada que mostrar todavía"; return 3 ;;
 		401) anotar "la llave no sirve (revocada o mal copiada): crea otra en Ajustes → Kindle"; return 2 ;;
-		*) anotar "${RUTA:-tablero}: no se pudo bajar (código $CODIGO)"; return 1 ;;
+		*) anotar "${RUTA:-tablero}: no se pudo bajar ($(porque "$RC" "$CODIGO"))"; return 1 ;;
 	esac
 }
 mostrar_tablero() {
@@ -7661,7 +8013,7 @@ mostrar_arte() {
 	# 16 grises con tramado y con su pie, a pantalla completa (hub.spacioam.com/arte/<id>.png). Sin llave y sin FBInk.
 	case "$URL" in https://hub.spacioam.com/arte/*.png)
 		rm -f "$ARTE.png"
-		curl -s -L -m 90 --connect-timeout 30 -o "$ARTE.png" "$URL" 2>>"$REG"
+		traer -s -L -m 90 --connect-timeout 30 -o "$ARTE.png" "$URL" 2>>"$REG"
 		es_png "$ARTE.png" || { anotar "no se pudo bajar la obra del Hub"; return 1; }
 		eips -f -g "$ARTE.png" >/dev/null 2>&1
 		anotar "arte: $(cabecera Arte-Titulo | cut -c1-80)"
@@ -7671,10 +8023,10 @@ mostrar_arte() {
 	case "$URL" in https://www.artic.edu/iiif/2/*) ;; *) anotar "la dirección de la obra no es del museo"; return 1 ;; esac
 	rm -f "$ARTE"
 	# Sin llave: al museo no va ningún encabezado nuestro.
-	curl -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$URL" 2>>"$REG"
+	traer -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$URL" 2>>"$REG"
 	if ! es_jpg "$ARTE"; then
 		anotar "el museo no dio la obra en gris; pruebo el respaldo"   # PROBAR EN EL KINDLE: que AIC acepte /90/gray.jpg
-		case "$RESPALDO" in https://www.artic.edu/iiif/2/*) curl -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$RESPALDO" 2>>"$REG" ;; esac
+		case "$RESPALDO" in https://www.artic.edu/iiif/2/*) traer -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$RESPALDO" 2>>"$REG" ;; esac
 		es_jpg "$ARTE" || { anotar "no se pudo bajar la obra"; return 1; }
 	fi
 	eips -f -g "$PIE" >/dev/null 2>&1
@@ -7686,10 +8038,10 @@ mostrar_arte() {
 }
 # Espera $1 segundos o hasta que desconecten el cargador. Si el Kindle igual se va a suspender, programa su reloj
 # interno para despertar a tiempo (como pantalla.sh).
-esperar_cargando() {
+esperar_enchufado() {
 	fin=$(( $(date +%s) + $1 ))
 	while [ "$(date +%s)" -lt "$fin" ]; do
-		cargando || return 1
+		enchufado || return 1
 		koreader_corre && return 1
 		quedan=$(( fin - $(date +%s) )); [ "$quedan" -gt 15 ] && quedan=15
 		[ "$quedan" -lt 1 ] && quedan=1
@@ -7713,10 +8065,10 @@ vigilar() {
 	mkdir -p "$OTA"; rm -f "$OTA/releer"   # este vigilante ya corre el tablero.sh de ahora
 	usb_empezar
 	if [ -n "$DESDE_OTA" ]; then   # vuelve a arrancar tras una actualización: no es un encendido ni un cargador nuevo
-		PRIMERA=0; OTA_PRENDIDO=0; cargando && { CARGA_ANTES=1; OTA_CARGA=1; }
+		PRIMERA=0; OTA_PRENDIDO=0; enchufado && { CARGA_ANTES=1; OTA_CARGA=1; }
 	fi
 	while :; do
-		C=0; cargando && C=1
+		C=0; enchufado && C=1
 		usb_turno "$C" || { sleep 5; continue; }
 		ota_turno "$C"
 		if koreader_corre; then
@@ -7745,12 +8097,12 @@ vigilar() {
 			continue
 		fi
 		PRIMERA=0; CARGA_ANTES=$C
-		if cargando; then
-			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "cargando: no se duerme"; fi
+		if enchufado; then
+			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "enchufado: no se duerme"; fi
 			esperar_wifi || anotar "sin wifi: se queda lo último"
 			mostrar_tablero
-			esperar_cargando $(( TABLERO_MIN * 60 )) || continue
-			if mostrar_arte; then esperar_cargando $(( ARTE_MIN * 60 )) || continue; fi
+			esperar_enchufado $(( TABLERO_MIN * 60 )) || continue
+			if mostrar_arte; then esperar_enchufado $(( ARTE_MIN * 60 )) || continue; fi
 		else
 			if [ "$ACT" = "1" ]; then dejar_dormir; ACT=0; anotar "con batería: vuelve lo de siempre"; fi
 			# PROBAR EN EL KINDLE: no hay evento confirmado de «cargador conectado»; se mira cada 30 s (dormido no corre).
@@ -7763,7 +8115,6 @@ vigilar() {
 # instalada, el sha256 de cada archivo y que cada ruta sea de la lista, hace el respaldo e instala es tablero_ota.lua en el
 # LuaJIT de KOReader: el de la versión que YA está instalada, nunca el que recién bajó. Al Hub no va ninguna llave.
 # La versión nueva queda «pendiente» hasta que el complemento confirma que arrancó; si no, vuelve sola a la anterior.
-RAIZ=$(cd "$DIR/../.." && pwd)
 KO_DIR="$RAIZ/koreader"
 PLUG="$KO_DIR/plugins/tablero.koplugin"
 OTA="$CACHE/ota"
@@ -7798,13 +8149,13 @@ ota_candado() {
 }
 ota_bajar() {   # $1 = archivo del Hub, $2 = destino, $3 = tamaño máximo
 	rm -f "$2"
-	CODIGO=$(curl -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG")
+	CODIGO=$(traer -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG"); RC=$?
 	[ "$CODIGO" = "200" ] && [ -f "$2" ] && [ "$(wc -c < "$2")" -le "$3" ]
 }
 ota_buscar() {
 	date +%s > "$OTA/ultima"
 	esperar_wifi || { ota_resultado "error sin wifi"; return 1; }
-	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión (código $CODIGO)"; return 1; }
+	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión ($(porque "$RC" "$CODIGO"))"; return 1; }
 	R=$(ota_lua "$PLUG" OTA_ORDEN=revisar OTA_MANIFIESTO="$OTA/tablero.txt")
 	case "$R" in
 		"nueva "*) ;;
@@ -7815,7 +8166,7 @@ ota_buscar() {
 	V=$2; PAQ=$3; TAM=$4
 	case "$PAQ" in tablero-[0-9]*.paq) ;; *) ota_resultado "error nombre de paquete raro"; return 1 ;; esac
 	case "$TAM" in ''|*[!0-9]*) ota_resultado "error tamaño raro"; return 1 ;; esac
-	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V (código $CODIGO)"; return 1; }
+	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V ($(porque "$RC" "$CODIGO"))"; return 1; }
 	KP=$(pidof reader.lua 2>/dev/null | cut -d' ' -f1)
 	R=$(ota_lua "$PLUG" OTA_ORDEN=instalar OTA_MANIFIESTO="$OTA/tablero.txt" OTA_PAQUETE="$OTA/paquete" OTA_KO_PID="$KP")
 	rm -f "$OTA/paquete"
@@ -7932,6 +8283,27 @@ case "$1" in
 			*) aviso "No se pudo actualizar: ${R#error }" ;;
 		esac ;;
 	ota_salud) echo "salud ok" ;;
+	ca)   # qué paquete de certificados usa (para las pruebas y para ver el problema del Kindle viejo)
+		echo "ca ${CA_ORIGEN:-sistema}" ;;
+	ca_usado)   # el archivo de certificados que de verdad se usa (el paquete + la raíz de GlobalSign)
+		echo "ca_usado ${CA:-sistema}" ;;
+	porque)   # para las pruebas: el texto de una falla de curl
+		porque "$2" "$3" ;;
+	instalar)
+		# KUAL › Pantalla Spacio › Instalar el Tablero (Kindle viejo, firmware 5.6.1.1: ahí un .sh en documents no se ve
+		# como libro). Corre el mismo libro «Instalar el Tablero» y dice en la pantalla cómo salió.
+		LIBRO=""
+		for l in "$RAIZ/documents/instalar-el-tablero.sh" "$DIR/instalar-el-tablero.sh"; do [ -f "$l" ] && { LIBRO="$l"; break; }; done
+		if [ -z "$LIBRO" ]; then aviso "Falta documents/instalar-el-tablero.sh: cópialo del paquete."; exit 1; fi
+		aviso "Instalando el Tablero (1 minuto)..."
+		SALIDA=$(sh "$LIBRO" 2>&1)
+		if echo "$SALIDA" | grep -q "^LISTO"; then
+			aviso "Tablero instalado. KOReader se abre solo y muestra un código."
+		else
+			aviso "No se pudo: $(echo "$SALIDA" | grep -m 1 "^NO" | cut -c5-60)"
+			[ -z "$SILENCIO" ] && eips 1 38 "$(echo "$SALIDA" | grep -m 1 -E "^(Copia|Escribe)" | cut -c1-50)" >/dev/null 2>&1
+			exit 1
+		fi ;;
 	usb)   # para las pruebas y para ver qué cable hay: «computadora» o «cargador o nada»
 		if usb_pc; then echo "computadora"; else echo "cargador o nada"; fi ;;
 	usb_vuelta)   # una vuelta del vigilante con $2 = 1 si carga (las pruebas, con lipc de mentira)
@@ -7946,8 +8318,8 @@ case "$1" in
 		else aviso "No se pudo: revisa el wifi y la llave (Estado)."; fi ;;
 	estado)
 		V="apagado"; vivo && V="encendido"
-		C="no"; cargando && C="sí"
-		eips 1 33 "Tablero: $V · cargando: $C · batería $(bateria) %" >/dev/null 2>&1
+		C="no"; enchufado && C="sí"
+		eips 1 33 "Tablero: $V · cargador: $C · batería $(bateria) %" >/dev/null 2>&1
 		eips 1 34 "Tablero $TABLERO_MIN min · arte $ARTE_MIN min · FBInk: ${FBINK:-no}" >/dev/null 2>&1
 		eips 1 35 "$(grep 'tablero:' "$REG" 2>/dev/null | tail -n 1 | cut -c1-60)" >/dev/null 2>&1
 		eips 1 36 "Versión $(ota_dato version) · $(cut -c1-40 "$OTA/resultado" 2>/dev/null)" >/dev/null 2>&1
@@ -7963,7 +8335,7 @@ case "$1" in
 		echo 1 > "$AUTO"; aviso "KOReader se abrirá al prender y al cargar." ;;
 	koreader_no)
 		rm -f "$AUTO"; aviso "KOReader ya no se abre solo." ;;
-	*) echo "uso: tablero.sh encender|apagar|probar|estado|actualizar|arranque_si|arranque_no|koreader_si|koreader_no|vigilar" ;;
+	*) echo "uso: tablero.sh encender|apagar|probar|estado|actualizar|instalar|arranque_si|arranque_no|koreader_si|koreader_no|vigilar" ;;
 esac
 FIN_TABLERO_SPACIO
     chmod +x "$EXT/bin/tablero.sh.nuevo"
@@ -7978,6 +8350,7 @@ FIN_TABLERO_SPACIO
 #   pantalla.sh vigilar   (lo corre «encender» en segundo plano: espera a que el Kindle se duerma y renueva la imagen)
 
 DIR=$(cd "$(dirname "$0")/.." && pwd)
+RAIZ=$(cd "$DIR/../.." && pwd)
 CONF="$DIR/config/pantalla.conf"
 CACHE="$DIR/cache"
 IMG="$CACHE/pantalla.png"
@@ -7987,6 +8360,8 @@ REG="$CACHE/registro.txt"
 PIDF="$CACHE/vigilar.pid"
 LINKSS=/mnt/us/linkss/screensavers
 UPSTART=/etc/upstart/pantalla-spacio.conf
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 mkdir -p "$CACHE"
 
 # ── Configuración: se LEE línea por línea (nunca se ejecuta el archivo) ──
@@ -8004,7 +8379,74 @@ cargar() {
 	CADA_CARGA=$(numero "$(leer RENOVAR_CARGANDO_MIN)" 1)
 	ESPERA_WIFI=$(numero "$(leer ESPERA_WIFI)" 40)
 	CAMINO=$(leer CAMINO); [ "$CAMINO" = "koreader" ] || CAMINO=kual
-	CA=$(leer CA)
+	elegir_ca
+}
+# Certificados (Kindle viejo, 2-dic-2026): los mismos que tablero.sh (CA= si existe, el de KOReader o config/cacert.pem).
+# Nunca -k ni --insecure. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+# La raíz que le faltaba al Kindle viejo (Juan, 4-dic-2026: «no actualiza, código 000»). El Hub y el Worker (Cloudflare,
+# Google Trust Services) mandan su cadena hasta «GTS Root R1 firmada por GlobalSign Root CA». El curl de un Kindle viejo
+# (OpenSSL sin «alternative chains») sigue esa cadena y necesita GlobalSign Root CA, que ya no está en los paquetes de
+# Mozilla de hoy (ni en el de KOReader ni en cacert.pem): no confía y curl da 000. Se agrega solo esta raíz pública, tal
+# cual, al paquete elegido. SHA-256 EB:D4:10:40:E4:BB:3E:C7:42:C9:E3:81:D3:1E:F2:A4:1A:48:B6:68:5C:96:E7:CE:F3:C1:DF:6C:D4:33:1C:99,
+# vence el 28-ene-2028. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+raiz_globalsign() {
+	cat <<'PEM'
+-----BEGIN CERTIFICATE-----
+MIIDdTCCAl2gAwIBAgILBAAAAAABFUtaw5QwDQYJKoZIhvcNAQEFBQAwVzELMAkG
+A1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExEDAOBgNVBAsTB1Jv
+b3QgQ0ExGzAZBgNVBAMTEkdsb2JhbFNpZ24gUm9vdCBDQTAeFw05ODA5MDExMjAw
+MDBaFw0yODAxMjgxMjAwMDBaMFcxCzAJBgNVBAYTAkJFMRkwFwYDVQQKExBHbG9i
+YWxTaWduIG52LXNhMRAwDgYDVQQLEwdSb290IENBMRswGQYDVQQDExJHbG9iYWxT
+aWduIFJvb3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDaDuaZ
+jc6j40+Kfvvxi4Mla+pIH/EqsLmVEQS98GPR4mdmzxzdzxtIK+6NiY6arymAZavp
+xy0Sy6scTHAHoT0KMM0VjU/43dSMUBUc71DuxC73/OlS8pF94G3VNTCOXkNz8kHp
+1Wrjsok6Vjk4bwY8iGlbKk3Fp1S4bInMm/k8yuX9ifUSPJJ4ltbcdG6TRGHRjcdG
+snUOhugZitVtbNV4FpWi6cgKOOvyJBNPc1STE4U6G7weNLWLBYy5d4ux2x8gkasJ
+U26Qzns3dLlwR5EiUWMWea6xrkEmCMgZK9FGqkjWZCrXgzT/LCrBbBlDSgeF59N8
+9iFo7+ryUp9/k5DPAgMBAAGjQjBAMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8E
+BTADAQH/MB0GA1UdDgQWBBRge2YaRQ2XyolQL30EzTSo//z9SzANBgkqhkiG9w0B
+AQUFAAOCAQEA1nPnfE920I2/7LqivjTFKDK1fPxsnCwrvQmeU79rXqoRSLblCKOz
+yj1hTdNGCbM+w6DjY1Ub8rrvrTnhQ7k4o+YviiY776BQVvnGCv04zcQLcFGUl5gE
+38NflNUVyRRBnMRddWQVDf9VMOyGj/8N7yy5Y0b2qvzfvGn9LhJIZJrglfCm7ymP
+AbEVtQwdpf5pLGkkeB6zpxxxYu7KyJesF12KwvhHhm4qxFYxldBniYUr+WymXUad
+DKqC5JlR3XC321Y9YeRq4VzW9v493kHMB65jUr9TU/Qr6cf9tveCX4XSQRjbgbME
+HMUfpIBvFSDJ3gyICh3WZlXi/EjJKSZp4A==
+-----END CERTIFICATE-----
+PEM
+}
+elegir_ca() {
+	CA=""; CA_ORIGEN=""
+	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
+		[ -n "$c" ] && [ -s "$c" ] && { CA_ORIGEN="$c"; break; }
+	done
+	[ -n "$CA_ORIGEN" ] || return 0   # sin paquete: el del sistema (que todavía trae GlobalSign Root CA)
+	CA="$CA_ORIGEN"
+	# cache/ca-spacio.pem = el paquete elegido + raiz_globalsign; se rehace si falta o si cambió el paquete o este archivo.
+	J="$DIR/cache/ca-spacio.pem"
+	if [ ! -s "$J" ] || [ "$CA_ORIGEN" -nt "$J" ] || [ "$DIR/bin/pantalla.sh" -nt "$J" ]; then
+		mkdir -p "$DIR/cache" 2>/dev/null
+		{ cat "$CA_ORIGEN"; echo; raiz_globalsign; } > "$J.tmp" 2>/dev/null && mv "$J.tmp" "$J"
+	fi
+	grep -q "BEGIN CERTIFICATE" "$J" 2>/dev/null && CA="$J"
+}
+# Por qué no se pudo bajar, en palabras: con -w '%{http_code}' curl dice 000 en toda falla de red, que no dice nada.
+# $1 = lo que devolvió curl, $2 = el código HTTP. Con un error de certificado, si el año del Kindle es de antes de 2026,
+# la causa es la fecha (un certificado «todavía no vale»).
+porque() {
+	case "$1" in
+		0) echo "código $2" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
+		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		51|58|60|77)
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
+		*) echo "código $2, error $1 de curl" ;;
+	esac
+}
+traer() {
+	if [ -n "$CA" ]; then curl --cacert "$CA" "$@"; else curl "$@"; fi
 }
 
 anotar() {
@@ -8017,7 +8459,23 @@ aviso() { eips 1 37 "                                                  " >/dev/n
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
 en_reposo() { estado_powerd | grep -q -e "Screen Saver" -e "Ready"; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 modo_actual() { if [ -f "$CACHE/modo" ]; then cat "$CACHE/modo"; else echo mosaico; fi; }
 con_imagen() { case "$(modo_actual)" in mosaico|familia|fecha) return 0 ;; *) return 1 ;; esac; }
@@ -8043,13 +8501,13 @@ wifi_devolver() { [ "$WIFI_PRENDIDO_AQUI" = "1" ] && lipc-set-prop com.lab126.cm
 # ── Bajar la imagen del Worker. La llave va SOLO en el encabezado. ──
 bajar() {
 	if [ -z "$PUENTE" ] || ! llave_ok; then anotar "falta PUENTE o LLAVE en config/pantalla.conf"; return 2; fi
-	BAT=$(bateria); CARGA=0; cargando && CARGA=1
+	BAT=$(bateria); CARGA=0; enchufado && CARGA=1
 	PEDIDO=""; [ -f "$CACHE/modo_pedido" ] && PEDIDO=$(cat "$CACHE/modo_pedido")
 	rm -f "$TMP" "$CAB"
 	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
 	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
-	[ -n "$CA" ] && set -- "$@" --cacert "$CA"
-	CODIGO=$(curl "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
+	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG"); RC=$?
 	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
 	case "$CODIGO" in
 		200)
@@ -8065,11 +8523,11 @@ bajar() {
 			rm -f "$CACHE/modo_pedido"
 			anotar "modo $MODO: sin imagen"; return 0 ;;
 		401) anotar "la llave no sirve (revocada o mal copiada): crea otra en Ajustes → Kindle"; return 2 ;;
-		*) anotar "no se pudo bajar (código $CODIGO)"; return 1 ;;
+		*) anotar "no se pudo bajar ($(porque "$RC" "$CODIGO"))"; return 1 ;;
 	esac
 }
 # Mientras carga con el tablero encendido (tablero.sh), el tablero manda: no se pinta encima. Con batería, nada cambia.
-tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && cargando; }
+tablero_manda() { [ -f "$CACHE/tablero.activo" ] && kill -0 "$(cat "$CACHE/tablero.activo")" 2>/dev/null && enchufado; }
 mostrar() {
 	[ "$CAMINO" = "kual" ] || return 0
 	con_imagen || return 0
@@ -8084,7 +8542,7 @@ renovar() {
 	en_reposo && mostrar
 }
 minutos_turno() {
-	if ! con_imagen; then echo 360; elif cargando; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
+	if ! con_imagen; then echo 360; elif enchufado; then echo "$CADA_CARGA"; else echo "$CADA_BAT"; fi
 }
 toca() {
 	ult=$(numero "$(cat "$CACHE/ultimo_intento" 2>/dev/null)" 0)
@@ -8168,6 +8626,7 @@ FIN_PANTALLA_SPACIO
 {
 	"items": [
 		{"name": "Pantalla Spacio", "priority": 0, "items": [
+			{"name": "Instalar el Tablero", "priority": 0, "action": "bin/tablero.sh", "params": "instalar", "exitmenu": false},
 			{"name": "Encender", "priority": 1, "action": "bin/pantalla.sh", "params": "encender", "exitmenu": false},
 			{"name": "Probar ahora (10 segundos)", "priority": 2, "action": "bin/pantalla.sh", "params": "probar", "exitmenu": false},
 			{"name": "Modo", "priority": 3, "items": [
@@ -8238,7 +8697,8 @@ FBINK=
 # Segundos que espera el wifi al despertar.
 ESPERA_WIFI=40
 
-# Solo si el registro dice «SSL certificate problem»: la ruta de un cacert.pem (README, «Si algo falla»).
+# Certificados para https: si está vacío se usa el de KOReader (koreader/data/ca-bundle.crt) o config/cacert.pem.
+# Solo si el registro dice «SSL certificate problem»: la ruta de otro cacert.pem (README, «Si algo falla»).
 CA=
 FIN_CONF_SPACIO
       mv "$EXT/config/pantalla.conf.nuevo" "$EXT/config/pantalla.conf"
@@ -8247,15 +8707,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 19 ] || PISO=19
-    printf "version=19\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 24 ] || PISO=24
+    printf "version=24\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 19. Desde ahora el tablero se actualiza solo."
+    echo "Versión 24. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else

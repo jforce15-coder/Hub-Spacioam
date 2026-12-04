@@ -53,7 +53,7 @@ function caja() {
     hiloConv_: () => ({ code: 404 }),
     formatearMensaje_: t => t, limpiarSalida_: t => ({ texto: t }), estilo_: () => ''
   };
-  vm.createContext(ctx);
+  vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   vm.runInContext(CANDADO_ + fs.readFileSync(path.join(DIR, 'decisiones.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'ui.js'), 'utf8'), ctx);   // la superficie dec:<id> y el adaptador de WhatsApp (#1113)
   /* El chat con Alma tiene sus propios dobles: aquí solo se cuenta cuántas veces se avisa. */

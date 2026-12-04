@@ -136,14 +136,13 @@ function claudeMsgsCache_(messages) {
    bajo, y en la voz eso eran de 0,5 a 3 s por turno; solo con esfuerzo low, medium o high). */
 function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   opc = opc || {};
-  var key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), t0 = Date.now();
+  var t0 = Date.now();
+  if (!agTieneBuscaHerr_(tools)) messages = agSinBuscaHerr_(messages);   // sin el buscador, fuera sus bloques (al retomar, en Vertex)
   var cuerpo = { model: modelo, max_tokens: maxTokens || 1500, temperature: 0.2, system: claudeSystem_(system, opc.corte), messages: claudeMsgsCache_(messages), tools: tools };
   if (opc.sinTemperatura) delete cuerpo.temperature;
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
-  var r = uf_('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify(cuerpo) });
+  var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
   var tU = Date.now();
@@ -152,6 +151,12 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (r.getResponseCode() !== 200) {
     var err = r.getResponseCode() + ': ' + r.getContentText().slice(0, 400); console.error('claudeTools_ ' + err);
     try { CacheService.getScriptCache().put('ag_error', err, 3600); } catch (e) {}
+    /* Herramientas a demanda (#1222): si la API no acepta el buscador o defer_loading, sigue con la lista completa (como
+       antes) y no lo vuelve a intentar en una hora. */
+    if (r.getResponseCode() === 400 && agTieneBuscaHerr_(tools) && /defer_loading|tool_search|tool_reference/i.test(r.getContentText())) {
+      try { CacheService.getScriptCache().put('ag_demanda_mal', '1', 3600); } catch (e) {}
+      return claudeTools_(modelo, system, messages, agHerrCompletas_(tools), maxTokens, opc);
+    }
     /* Si la búsqueda web no está habilitada en la cuenta de Anthropic, sigue sin ella. */
     if (/web_search/i.test(r.getContentText()) && tools.some(function (t) { return t.type && /web_search/.test(t.type); })) return claudeTools_(modelo, system, messages, tools.filter(function (t) { return !(t.type && /web_search/.test(t.type)); }), maxTokens, opc);
     return null;
@@ -159,11 +164,53 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   return j;
 }
 
+/* ── Herramientas a demanda (Juan, 3-dic-2026, #1222) ──
+   Cada mensaje del chat mandaba las 85 herramientas completas (~45 000 caracteres) aunque usara 2 o 3: era la mayor parte
+   de la entrada que se cobra. Ahora van fijas las de todos los días (AG_NUCLEO_) y las demás con defer_loading: Alma las
+   busca con el buscador de herramientas (BM25) solo cuando las necesita. Solo por escrito (chat, WhatsApp, segundo
+   plano): la llamada y el Modo calle siguen igual por la latencia. IA_HERR_DEMANDA=0 en las Propiedades lo apaga; si la API
+   lo rechaza, claudeTools_ sigue con la lista completa (ag_demanda_mal, 1 h); en Vertex, ia.js manda la lista completa. */
+var AG_NUCLEO_ = ['buscar_reservas', 'ver_conversacion', 'buscar_todo', 'buscar_contacto', 'enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal',
+  'ver_agenda', 'crear_evento', 'ruta_del_dia', 'tareas_abiertas', 'codigo_acceso', 'programar_mensaje', 'leer_correo', 'guardar_nota', 'vigilar'];
+var AG_BUSCA_HERR_ = { type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' };
+/* La línea TUS HERRAMIENTAS HOY: sin el buscador, todas por nombre (como antes); con él, las cargadas ya están en sus
+   definiciones y se nombran solo las de a demanda, con la regla de buscarlas (así el prompt no crece). */
+/* Una pista corta junto al nombre de una herramienta a demanda que Alma no buscaría sola (Juan, 4-dic-2026: kits). */
+var AG_PISTAS_ = { kit: 'pedido de varios pasos' };
+function agHerrLista_(tools) {
+  var nom = function (l) { return l.map(function (t) { return t.name && (t.name + (AG_PISTAS_[t.name] ? ' (' + AG_PISTAS_[t.name] + ')' : '')); }).filter(Boolean).join(', '); };
+  if (!agTieneBuscaHerr_(tools)) return nom(tools);
+  return 'las cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+}
+function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
+function agHerrCompletas_(tools) {
+  return (tools || []).filter(function (t) { return !(t && t.type && /^tool_search_tool_/.test(t.type)); })
+    .map(function (t) { if (!t || !t.defer_loading) return t; var c = Object.assign({}, t); delete c.defer_loading; return c; });
+}
+function agSinBuscaHerr_(messages) {
+  var sucio = false;
+  var out = (messages || []).map(function (m) {
+    if (!m || !Array.isArray(m.content)) return m;
+    var c = m.content.filter(function (b) { return !(b && ((b.type === 'server_tool_use' && /^tool_search_tool_/.test(String(b.name || ''))) || b.type === 'tool_search_tool_result')); });
+    if (c.length === m.content.length) return m;
+    sucio = true; return { role: m.role, content: c.length ? c : [{ type: 'text', text: '(busqué una herramienta)' }] };
+  });
+  return sucio ? out : messages;
+}
+function agHerrDemanda_(tools, canal) {
+  if (/^(llamada|calle)$/.test(String(canal || '')) || agTieneBuscaHerr_(tools)) return tools;
+  try { if (PropertiesService.getScriptProperties().getProperty('IA_HERR_DEMANDA') === '0') return tools; } catch (e) {}
+  try { if (CacheService.getScriptCache().get('ag_demanda_mal')) return tools; } catch (e) {}
+  var propias = (tools || []).filter(function (t) { return t && t.name && !t.type; });
+  if (propias.length < 20 || !propias.some(function (t) { return AG_NUCLEO_.indexOf(t.name) >= 0; })) return tools;   // pocas, o sin ninguna fija: igual que antes
+  return tools.map(function (t) { return t && t.name && !t.type && AG_NUCLEO_.indexOf(t.name) < 0 ? Object.assign({}, t, { defer_loading: true }) : t; }).concat([AG_BUSCA_HERR_]);
+}
+
 /* ── Definición de herramientas ── */
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina'];
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit'];
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -362,6 +409,9 @@ function agHerramientas_() {
     T('modo_clasico', '«Activa/sal del modo clásico» (o «modo táctico», «modo militar»). Solo Juan.', { encender: { type: 'boolean' } }, ['encender']),   // clasico.js
     T('gasto_alma', 'Gasto de Alma del mes y en qué se va.', {}),
     T('explicar_en_pagina', 'Página con diagrama o calculadora para entender algo; da el enlace.', { tema: AG_S_, datos: AG_S_ }, ['tema']),   // paginaexplicativa.js
+    T('kit', 'Receta con fases para un pedido de varios pasos (operación de propiedades, evaluar una idea), llevada en el registro de proyectos. lista para elegir; abrir; fase al terminar cada una; cerrar con su veredicto; falta si ningún kit cabe.',
+      { accion: s('lista, abrir, ver, fase, cerrar o falta'), kit: AG_S_, nombre: s('El pedido en pocas palabras, sin datos personales'), esfera: AG_S_, id: AG_S_, nota: AG_S_,
+        saltar: { type: 'boolean', description: 'Solo fases opcionales' }, resultado: AG_S_, veredicto: AG_S_, pedido: AG_S_ }, ['accion']),   // kitsalma.js
     T('libro', 'Libro de transacciones (sin dinero): anotar un pago o resumen de la Comisión de Alma.', { accion: { type: 'string', enum: ['anotar', 'resumen'] }, costo: { type: 'number' }, moneda: AG_S_, proveedor: AG_S_, concepto: AG_S_, propiedad: AG_S_, comision: { type: 'number' }, mes: AG_S_ }, ['accion']),   // libro.js
     /* Registro de pruebas del Modo inicio (pruebas.js, Juan 18-nov-2026, #764). */
     T('registro_de_pruebas', 'Registro de las pruebas del Modo inicio: empezar (2 h; luego avisa con el resumen), ver o parar.', { que: { type: 'string', enum: ['empezar', 'ver', 'parar'] }, horas: { type: 'number' } }, ['que']),
@@ -658,6 +708,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'ver_conversacion': {
       var rid = agResId_(inp.codigo); if (!rid) return { error: 'No encontré esa reserva en las conversaciones.' };
+      if (!privadoPuedeVer_(adm, rid)) return { error: 'Esa conversación es privada del administrador principal.' };   // privado.js
       var h = typeof vrHilo_ === 'function' ? vrHilo_(rid) : hiloConv_(rid); if (h.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + h.code + ').' };   // en voz, la copia si la bandeja no vio nada nuevo (vozlocaltope.js)
       var pr = typeof vrPromesasDe_ === 'function' ? vrPromesasDe_(rid) : hubPromesas_(false).promesas.filter(function (p) { return p.conv_id === rid; });   // solo las de esta conversación
       var entregaWa = /^wa:/.test(rid) ? waEntregaTexto_(rid.slice(3)) : '';
@@ -679,9 +730,11 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'buscar_contacto': {
       var vcM = typeof vcMedir_ === 'function' ? vcMedir_ : function (k, fn) { return fn(); };   // en voz, cada parte en voz_traza d.bc (vozcontactos.js)
       var fichas = vcM('fichas', function () { return contactoBuscar_(inp.texto); });
-      if (!fichas.length && normTel_(inp.texto) && String(inp.texto).replace(/\D/g, '').length >= 8) { try { var nueva = contactoClasificar_(normTel_(inp.texto), '', true); if (nueva) fichas = [nueva]; } catch (e) {} }
+      var telVe = function (t) { return !t || privadoPuedeVer_(adm, 'wa:' + normTel_(t)); };   // lo privado (familia, Relaciones…): solo el principal (privado.js)
+      fichas = fichas.filter(function (o) { return telVe(o.tel); });
+      if (!fichas.length && normTel_(inp.texto) && String(inp.texto).replace(/\D/g, '').length >= 8) { try { var nueva = contactoClasificar_(normTel_(inp.texto), '', true); if (nueva && telVe(nueva.tel)) fichas = [nueva]; } catch (e) {} }
       /* También quien le escribió a Alma o le contestó en 30 días (relevo.js): un contacto personal no tiene ficha (4-nov, Gustavo Peña). */
-      var recientes = []; try { recientes = vcM('recientes', function () { return contactoRecientes_(inp.texto, 30); }).filter(function (r) { return !fichas.some(function (o) { return fin8_(o.tel) === fin8_(r.numero); }); }); } catch (e) { console.error('contactoRecientes_: ' + e); }
+      var recientes = []; try { recientes = vcM('recientes', function () { return contactoRecientes_(inp.texto, 30); }).filter(function (r) { return telVe(r.numero) && !fichas.some(function (o) { return fin8_(o.tel) === fin8_(r.numero); }); }); } catch (e) { console.error('contactoRecientes_: ' + e); }
       /* «el socio de Narama 633» o solo «Narama 633»: quién es según Mi y su número (sociosmi.js). */
       var sB = null; try { sB = vcM('socio', function () { return socioDelApartamento_(inp.texto); }); } catch (e) { console.error('socioDelApartamento_: ' + e); }
       /* Con su número, lo que de verdad pasó por WhatsApp: «¿le llegó?», «¿le mandamos el mensaje al socio de…?» (entrega.js). */
@@ -698,6 +751,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'ver_imagenes': {
       var ridI = agResId_(inp.codigo); if (!ridI) return { error: 'No encontré esa conversación.' };
+      if (!privadoPuedeVer_(adm, ridI)) return { error: 'Esa conversación es privada del administrador principal.' };   // privado.js
       var hI = hiloConv_(ridI); if (hI.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + hI.code + ').' };
       var lista = [];
       (hI.hilo || []).forEach(function (m) { (m.fotos || []).forEach(function (u) { if (u) lista.push({ u: u, de: m.tipo === 'guest' ? 'huésped' : 'Spacio AM', f: String(m.created || '').slice(0, 16).replace('T', ' ') }); }); });
@@ -1087,6 +1141,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'registro_de_pruebas': return pruebasParaAlma_(adm, inp);   // pruebas.js
     case 'gasto_alma': return gastoParaAlma_(adm);   // gasto.js
+    case 'kit': { var rKit = kitAlma_(adm, inp); if (rKit.ok && /^(abrir|cerrar)$/.test(String(inp.accion))) ctx.hechas.push({ tipo: 'kit', resumen: 'Kit ' + (rKit.kit || '') + ' · ' + String(inp.accion) + ' · ' + String(inp.nombre || rKit.veredicto || '').slice(0, 60) }); return rKit; }   // kitsalma.js
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: 'Página explicativa · ' + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js
     case 'pedidos_en_orbita': { var rOr = orbitaExplicar_(adm, inp.nombre); if (rOr && rOr.ok) tvCandidata_('datos', function () { return tdPedido_(rOr); }); return rOr; }   // orbita.js; cómo va, en pantalla (tablero.js)
@@ -1211,7 +1266,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var weebo = ''; try { var corteW = Date.now() - 6 * 3600000; weebo = agPrep_('weebo', function () { return weeboBloque_({ contexto: 'admin', principal: !!adm.principal, clave: adm.email, texto: texto, historial: previos.filter(function (m) { return m.de === 'yo' && new Date(m.ts).getTime() >= corteW; }).map(function (m) { return m.texto; }) }); }, true) || ''; } catch (e) {}
   /* Adaptación a la persona: +5 % cada 10 mensajes hasta el tope (adaptacion.js). */
   var adapt = ''; try { adapt = canal === 'segundo_plano' ? '' : agPrep_('adapt', function () { return typeof vrAdapt_ === 'function' ? vrAdapt_(adm.email, 'admin', texto) : adaptBloque_(adm.email, 'admin', texto); }, true) || ''; } catch (e) {}
-  var encV = null, encT = ''; try { encT = agPrep_('enc', function () { encV = encValores_(); return encargosTexto_(adm, encV) + encargosPedidosTexto_(adm, encV); }, true) || ''; } catch (e) { console.error('encValores_: ' + e); }   // una sola lectura de ALMA_ENCARGOS por turno
+  var encV = null, encT = ''; try { encT = agPrep_('enc', function () { var armar = function () { encV = encValores_(); return encargosTexto_(adm, encV) + encargosPedidosTexto_(adm, encV); }; return typeof vrEncTexto_ === 'function' ? vrEncTexto_(adm, armar) : armar(); }, true) || ''; } catch (e) { console.error('encValores_: ' + e); }   // una sola lectura de ALMA_ENCARGOS por turno
   var aud = audienciaDe_({ adm: adm });   // Juan: conversación personal · equipo: en nombre de la empresa (alma.json)
   var turno = AG_CORTE_CACHE_ + weebo + adapt + (typeof identidadVozRegla_ === 'function' ? identidadVozRegla_(IDENTIDAD_VOZ_) : '') + (typeof identidadPistaAlter_ === 'function' ? identidadPistaAlter_(adm, texto) : '') + '\nADMINISTRADOR: ' + adm.nombre + (adm.principal ? ' · administrador principal (acceso total)' : ' · administrador') +
     encT + '\nCANAL: ' + (canal === 'whatsapp' ? 'WhatsApp' : canal === 'llamada' ? 'llamada de voz: tu respuesta se leerá en voz alta, así que responde en 1 a 3 frases cortas, sin listas, sin markdown, sin enlaces' : canal === 'calle' ? CALLE_REGLA_ : canal === 'segundo_plano' ? 'pedido que el administrador te hizo en una LLAMADA que ya terminó. Tu respuesta final le llega tal cual a él por WhatsApp. Si te pide que le mandes o envíes información a él, tu respuesta ES ese envío: escríbela completa y ordenada (líneas con ·), sin pedirle su número ni usar herramientas para escribirle. Si menciona imágenes o archivos que mandó un huésped, míralas con ver_imagenes antes de responder. Si algo no se pudo, dilo claro.' : 'Hub') + '\n\nNOTAS QUE TE PIDIÓ RECORDAR:\n' + (notas.join('\n') || '(ninguna)');
@@ -1233,7 +1288,8 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var tools = agPrep_('herr', agHerramientas_).filter(function (t) { return (AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0) && (!AGENTE_PERMITIDAS_ || AGENTE_PERMITIDAS_.indexOf(t.name) >= 0) && (!/^(calle|llamada)$/.test(canal) || AG_SOLO_ESCRITO_.indexOf(t.name) < 0); }), final = '';
   /* Primero lo que no cambia entre turnos (fuente única, trabajo, herramientas, esfera) y al final, después de
      AG_CORTE_CACHE_, lo de este turno (Weebo, adaptación, quién, encargos, canal, notas, microproyectos y la hora). */
-  var system = agPrep_('sistema', function () { return secretariaPrompt_(aud, canal); }) + '\n\nTUS HERRAMIENTAS HOY: ' + tools.map(function (t) { return t.name; }).filter(Boolean).join(', ') + '.' +
+  tools = agHerrDemanda_(tools, canal);   // herramientas a demanda (#1222)
+  var system = agPrep_('sistema', function () { return secretariaPrompt_(aud, canal); }) + '\n\nTUS HERRAMIENTAS HOY: ' + agHerrLista_(tools) + '.' +
     chatClasificarRegla_();   // chat único (chat.js): la esfera del turno viaja en la misma respuesta, sin otra llamada
   try { turno += agPrep_('tema_b', function () { return temaBloque_(adm, tsel); }, true) || ''; } catch (e) { console.error('temaBloque_: ' + e); }
   if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += agPrep_('amano', function () { return amanoBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
@@ -1254,8 +1310,9 @@ function opAgente_(adm, texto, canal, fotos, previos) {
      herramientas de leer. null = no era para él; false = no pudo y sigue el de siempre (que ya esperó: mira el plazo antes
      de su primera vuelta). */
   agPrepFin_();
-  var res = null; try { res = rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
-  if (!res) res = opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, res === false);
+  var tramo = typeof vrTramo_ === 'function' ? vrTramo_ : function (n, f) { return f(); };   // lo propio del rápido y del bucle, en resto_det (vozlocaltope.js, parte 5)
+  var res = null; try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
+  if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
   var tRec = Date.now();
   try { recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
   if (AG_MS_) AG_MS_.receta = Date.now() - tRec;   // salió bien y se puede repetir: queda como receta
@@ -1295,12 +1352,18 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
          del 21-nov, en todo turno con plazo: una vuelta del completo tardó 8-12 s y empezaba con 6 s de margen). */
       var margenV = Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs);
       if ((vuelta > (desde || 0) || yaEspero || AGENTE_PLAZO_PRIMERA_) && vencido(margenV)) { var cv = cortar(); if (cv) return cv; }
+      /* Con la voz local, después de la primera vuelta: si esta ya no termina antes del límite suave, «Sigo en eso» ahora y no
+         a los 23-33 s (vozlocaltope.js, parte 4). */
+      if (vuelta > (desde || 0) && typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(Math.max(iaUltimaMs, 3000))) { var cs = cortar(); if (cs) return cs; }
       var tIa = Date.now(), j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
+      if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
+      /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. Lo dice, guarda el pedido y lo termina cuando vuelva. */
+      if (!j && !seguir && IA_ULTIMO_ && IA_ULTIMO_.peldano === 3 && AGENTE_CANAL_ !== 'segundo_plano' && iaColaPoner_(adm, AGENTE_TEXTO_, AGENTE_CANAL_)) { final = IA_SIN_CEREBRO_; break; }
       if (!j) { final = 'No pude procesarlo ahora. Intenta de nuevo en un momento.'; break; }
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });
       usos = bloques.filter(function (b) { return b.type === 'tool_use'; });
-      if (bloques.some(function (b) { return b.type === 'server_tool_use'; })) ctx.webBusco = true;   // buscó en internet: lo que haga después depende de eso (no se aprende)
+      if (bloques.some(function (b) { return b.type === 'server_tool_use' && !/^tool_search_tool_/.test(String(b.name || '')); })) ctx.webBusco = true;   // el buscador de herramientas no cuenta (#1222)   // buscó en internet: lo que haga después depende de eso (no se aprende)
       if (j.stop_reason === 'pause_turn') continue;   // búsqueda web larga: el servidor pide continuar
       if (!usos.length || j.stop_reason !== 'tool_use') {
         final = bloques.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
@@ -1312,6 +1375,13 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
           msgs.push({ role: 'user', content: [{ type: 'text', text: repregNota_(rep, ctx.repreg.respuesta) }] }); final = ''; continue;
         }
         if (rep) console.log('repregunta: salió repetida «' + rep.slice(0, 80) + '»');
+        /* Juan dio la orden de enviar y el modelo contestó con un borrador y «¿Lo envío?» sin llamar la herramienta: una
+           vuelta más para que la llame (envioconfirma.js, 2-dic-2026). La herramienta decide si sale o queda el borrador. */
+        var sinEnv = false; try { sinEnv = !ctx.ordenOtra && typeof envioOrdenSinEnviar_ === 'function' && envioOrdenSinEnviar_(adm, final, msgs); } catch (e) { console.error('envioOrdenSinEnviar_: ' + e); }
+        if (sinEnv && vuelta < 7 && !vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) {
+          ctx.ordenOtra = true; console.log('orden de enviar sin envío: otra vuelta');
+          msgs.push({ role: 'user', content: [{ type: 'text', text: ENVIO_ORDEN_NOTA_ }] }); final = ''; continue;
+        }
         break;
       }
     }
@@ -1325,9 +1395,10 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
          enviando» y el aviso llega cuando salga (tardaba 12,6 s dentro del turno; vozlocaltope.js, guardia 26-nov-2026). */
       if (u.name === 'enviar_a_huesped' && typeof vrEnvioAlFondo_ === 'function' && vrEnvioAlFondo_(adm, u.input)) { var cf0 = cortar(resultados); if (cf0) return cf0; if (AG_MS_) AG_MS_.envio_fondo = 0; }
       if (vencido(agHerrTarda_(u.name))) { var ch = cortar(resultados); if (ch) return ch; }   // lo que falta se ejecuta en segundo plano; cuenta lo que suele tardar (agHerrTarda_)
+      if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
-      agMsHerr_(u.name, Date.now() - th, 'c');
+      agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
       if (res && /^Herramienta desconocida/.test(String(res.error || ''))) (ctx.noPudo = ctx.noPudo || []).push(u.name);   // no tiene cómo: se escala al cerrar (escalar.js)
       if (ctx.llamadas) ctx.llamadas.push({ tool: u.name, input: u.input || {}, ok: !!res && !res.error && res.ok !== false });   // para las recetas (recetas.js)
       if (res && res._imgs && res._imgs.length) {   // ver_imagenes: las fotos viajan como bloques de imagen
@@ -1349,6 +1420,7 @@ function agCerrarTurno_(adm, final, ctx) {
   /* Con el plazo de la llamada ya vencido la tarjeta no se arma (vozcierre.js): la respuesta sale sin esperarla. */
   if (!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_)) {   try { tvCandidataTema_(adm); } catch (e) { console.error('tvCandidataTema_: ' + e); } }   // en una llamada, el pedido de un socio sin otra tarjeta: su tablero (tarjeta.js)
   var respFinal = final || (ctx.hechas.length ? 'Listo.' : 'Entendido.');
+  try { respFinal = sinVoseo_(respFinal); } catch (e) { console.error('sinVoseo_: ' + e); }   // de tú, nunca voseo (sinvoseo.js; Juan, 3-dic-2026)
   try { respFinal = flPantalla_(adm, respFinal, ctx); } catch (e) { console.error('flPantalla_: ' + e); }   // fotos de un formulario de limpieza, en pantalla (formlimpieza.js)
   /* «Listo, le llegó» solo con un envío hecho en este turno (prometer.js, #583 T4): si no, «Todavía no salió: …». */
   try { respFinal = prometerFreno_(respFinal, ctx); } catch (e) { console.error('prometerFreno_: ' + e); }
@@ -1449,6 +1521,7 @@ function encargoTemaCerrar_(temaId, resultado) { if (temaId) { try { temaCerrar_
 function encargoCrear_(adm, persona, tel, objetivo) {
   /* Si ya hay uno abierto del mismo administrador con la misma persona, se actualiza (seguimiento), no se duplica. */
   var ya = encargoAbierto_(tel);
+  if (typeof vrEncOlvidar_ === 'function') vrEncOlvidar_(adm);   // la copia de los encargos en voz (vozlocaltope.js, parte 4)
   if (ya && String(ya.solicitante) === String(adm.email)) { hojaEnc_().getRange(ya.fila, 7).setValue((ya.objetivo + ' || SEGUIMIENTO ' + new Date().toISOString().slice(0, 16) + ': ' + objetivo).slice(-2000)); return ya.id; }
   var id = 'en' + Date.now();
   hojaEnc_().appendRow([id, new Date().toISOString(), adm.email, adm.tels[0] || '', persona, tel, objetivo.slice(0, 2000), 'abierto', '', '', encargoTema_(adm, persona, tel, objetivo)]);

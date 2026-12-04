@@ -174,6 +174,13 @@ async function contexto(browser, bot, conSesion) {
   return ctx;
 }
 
+/* Abrir una página: si se queda colgada una vez (#1177: Ajustes → Casa no terminó de cargar en 25 s y al repetir cargó en
+   2 s), se intenta otra vez antes de contarla como «no carga». Igual que con los 5xx: solo cuenta si sigue fallando. */
+async function abrir(page, url) {
+  try { return await page.goto(url, { waitUntil: 'load', timeout: 25000 }); }
+  catch (e) { if (!/Timeout/i.test(e.message)) throw e; await page.waitForTimeout(2000); return await page.goto(url, { waitUntil: 'load', timeout: 25000 }); }
+}
+
 async function probar(browser, base, pag, bot) {
   let sinRed = false;   // Carla apaga el internet a propósito: lo que no descarga después no es un error de la página
   const hallazgos = [], anota = (nivel, que, detalle) => {
@@ -200,7 +207,7 @@ async function probar(browser, base, pag, bot) {
       .then((o) => { if (!o.ok()) nota(o.status()); }, () => nota(st)));
   });
   const url = (VIVO ? 'https://hub.spacioam.com/' : base) + pag;
-  try { await page.goto(url, { waitUntil: 'load', timeout: 25000 }); } catch (e) { anota('grave', 'La página no carga', e.message); await ctx.close(); return hallazgos; }
+  try { await abrir(page, url); } catch (e) { anota('grave', 'La página no carga', e.message); await ctx.close(); return hallazgos; }
   await page.waitForTimeout(1500);
   /* La dirección donde quedó la página: en vivo, Cloudflare manda /alma/casa.html a /alma/casa. Si se comparaba con la
      pedida, el bot creía que se había ido, daba «atrás» y quedaba en una pestaña vacía (falsas «Pantalla en blanco»). */
@@ -260,7 +267,7 @@ async function recorrerFuncion(browser, base, f) {
   const page = await ctx.newPage();
   const verse = async (sel) => { try { await page.locator(sel).first().waitFor({ state: 'visible', timeout: 5000 }); return true; } catch (e) { return false; } };
   try {
-    await page.goto((VIVO ? 'https://hub.spacioam.com/' : base) + b.pagina, { waitUntil: 'load', timeout: 25000 });
+    await abrir(page, (VIVO ? 'https://hub.spacioam.com/' : base) + b.pagina);
     await page.waitForTimeout(1200);
     for (const s of b.ver || []) if (!(await verse(s))) falta.push('no se ve ' + s);
     if (b.texto) { const t = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => ''); if (t.toLowerCase().indexOf(b.texto.toLowerCase()) < 0) falta.push('no dice «' + b.texto + '»'); }

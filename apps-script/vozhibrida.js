@@ -31,6 +31,10 @@ var VH_USD_CREDITO_ = 0.000165;        // dólares por crédito: cost_fiat / cos
 var VH_COMPUERTA_TOPE_ = 25000;        // Juan, 24-nov-2026: la compuerta del 30-nov gasta como mucho 25 000 créditos
 var VH_COMPUERTA_HISTORIA_ = 8;        // los turnos de antes que ve la cascada en la compuerta (como FLUIDA_HISTORIA_ en una llamada)
 var VH_FRASES_MAX_ = 24, VH_FRASE_LARGO_ = 400, VH_PRIMERAS_MAX_ = 200;
+/* Guardia 3-dic-2026 (#1069, parte 5): con 20 s aquí, más la llegada (3-4,4 s) y el arranque, la respuesta llegaba después de
+   los 25 s que espera la app y no se guardaba ninguna frase de espera con la voz de Alma (la llamada quedaba sin frase).
+   Con 12 s llega a tiempo lo que alcanzó y la app pide lo que falte en otra ronda (alma-app ClaudioLocal.cargarFijas). */
+var VH_FRASES_TOPE_MS_ = 12000;
 var VH_HOJA_ = 'VOZ_POR_DIA';
 var VH_CAB_ = ['dia', 'modelo', 'canal', 'llamadas', 'minutos', 'creditos', 'creditos_llm', 'creditos_voz', 'letras_voz', 'usd', 'usd_hub',
   'primera_palabra_s', 'interrupciones', 'despedidas', 'despedida_unica_pct', 'turnos', 'tarjetas_pct', 'actualizado'];
@@ -120,7 +124,7 @@ function vozHibridaApi_(ses, b) {
   if (!l.length) return { ok: false, error: 'falta el texto' };
   var t0 = Date.now(), out = [];
   for (var i = 0; i < l.length; i++) {
-    if (Date.now() - t0 > 20000) break;   // la app espera 25 s: lo que falte lo pide después
+    if (Date.now() - t0 > VH_FRASES_TOPE_MS_) break;   // la app espera 25 s: lo que falte lo pide después
     var a = vozHibridaAudio_(l[i], 0, 'híbrida · frases');
     if (!a && CALLE_VOZ_PAUSA_) return { ok: false, error: 'sin audio', pausa: true, motivo: CALLE_VOZ_MOTIVO_ };
     out.push({ texto: l[i], audio: a || '' });

@@ -128,7 +128,18 @@ function regVista_(m) {
     que_falta: app ? d.falta : String(m.que_falta || ''), quien_espera: app ? d.quien : (regQuien_(m.quien_espera) || ''),
     donde: enl.map(function (u) { return { url: u, t: regEnlaceTexto_(u) }; }), actualizado: Number(m.actualizado) || 0,
     ultimo: h ? { de: h.de, texto: String(h.texto || '').slice(0, 300), ts: Number(h.ts) || 0 } : null, quien: String(m.quien || ''),
-    guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null };
+    guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null,
+    anotaciones: pruebaAnotaciones_(m), kit: m.kit ? { id: m.kit.id, fase: m.kit.fase, veredicto: m.kit.veredicto || '' } : null };   // lo que Juan anotó o eligió en la prueba (pruebaguiada.js, #1220)
+}
+/* El campo «kit» de una fila, limpio: ids en minúsculas con guiones, fechas o «saltada», sin texto libre. */
+function regKit_(k) {
+  var ID = /^[a-z0-9]+(-[a-z0-9]+)*$/, id = String(k.id || ''), fase = String(k.fase || ''), h = {};
+  if (!ID.test(id) || !ID.test(fase)) return null;
+  Object.keys(k.hechas || {}).forEach(function (f) { var v = String(k.hechas[f]); if (ID.test(f) && /^(\d{4}-\d{2}-\d{2}|saltada)$/.test(v)) h[f] = v; });
+  var o = { id: id, fase: fase, hechas: h };
+  if (k.veredicto) o.veredicto = String(k.veredicto).slice(0, 40);
+  if (/^(alma|sesion)$/.test(String(k.por || ''))) o.por = k.por;
+  return o;
 }
 function regAbierto_(p) { return REG_FIN_.indexOf(p.estado) < 0; }
 /* Lo que espera el sí de Juan: una prueba («por probar») espera a Juan, pero no cuenta (pruebaguiada.js). */
@@ -189,10 +200,13 @@ function regUpsert_(b) {
   if (b.esfera != null && b.esfera !== '' && !regEsfera_(b.esfera)) return { ok: false, error: 'Esfera no válida: usa ' + REG_ESFERAS_.join(', ') + '.' };
   if (b.estado != null && b.estado !== '' && !regEstadoNorm_(b.estado)) return { ok: false, error: 'Estado no válido: usa ' + REG_ESTADOS_.join(', ') + '.' };
   if (b.quien_espera != null && b.quien_espera !== '' && regQuien_(b.quien_espera) === null) return { ok: false, error: 'quien_espera no válido: usa ' + REG_QUIEN_.join(', ') + ' o vacío.' };
-  if (b.guion != null && b.guion !== '') { var gv = pruebaGuion_(b.guion); if (!gv.ok) return { ok: false, error: gv.error + ' Forma: {"pasos":[{"haces","deberia","donde":"app|pagina|llamada|calle|ipad","senal"}],"necesita","minutos","build"}.' }; guion = gv.guion; }
+  if (b.guion != null && b.guion !== '') { var gv = pruebaGuion_(b.guion, { banco: true }); if (!gv.ok) return { ok: false, error: gv.error + ' Forma: {"banco":"id de prueba_visual_subir","pasos":[{"haces","deberia","donde":"app|pagina|ipad","senal","visual"?}],"necesita","minutos","build"}.' }; guion = gv.guion; }   // la prueba se hace ahí mismo, en su banco (pruebaguiada.js, #1213)
   /* Pirámide, escalón 1 (#1063): lo que solo espera una prueba no se guarda como «espera a Juan» ni «listo». */
   var estB = b.estado ? regEstadoNorm_(b.estado) : '';
   if ((estB === 'espera a Juan' || estB === 'listo') && pruebaSoloProbar_(b.que_falta)) return { ok: false, error: 'Lo que falta es solo probar: usa estado «por probar» con su guion (2 a 6 pasos: haces, deberia, donde, senal; necesita, minutos y build). Así sale en la pestaña Pruebas y no suma a los pendientes de Juan.' };
+  /* Pirámide, escalón 1: una prueba con su banco solo sale en Pruebas si está «por probar». Guardada como «espera a Juan»
+     (p. ej. porque además hay que elegir A · B · C) no aparece en Pruebas y Juan no la encuentra (3-dic-2026). */
+  if (b.guion && typeof b.guion === 'object' && String(b.guion.banco || '').trim() && estB && estB !== 'por probar') return { ok: false, error: 'Una prueba con su banco va en estado «por probar»: solo así sale en Pruebas. Si además hay que elegir (A · B · C), se elige en el mismo banco y la respuesta llega con el resultado de la prueba.' };
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     MICRO_LEIDAS_ = null;   // con el candado: la lectura fresca
@@ -218,7 +232,7 @@ function regUpsert_(b) {
         m.guion = guion; m.prueba = null; cambios.push('guion: ' + guion.pasos.length + ' pasos' + (guion.build ? ' · build ' + guion.build : ''));   // la nueva reemplaza a la vieja: no se apilan
       }
       var estF = regEstadoNorm_(m.estado);
-      if (estF === 'por probar' && !(m.guion && m.guion.pasos && m.guion.pasos.length)) return { ok: false, error: 'Una prueba («por probar») lleva su guion: {"pasos":[{"haces","deberia","donde","senal"}] (2 a 6), "necesita", "minutos", "build"}.' };
+      if (estF === 'por probar' && !(m.guion && m.guion.pasos && m.guion.pasos.length)) return { ok: false, error: 'Una prueba («por probar») lleva su guion con su banco de prueba: {"banco":"id de prueba_visual_subir","pasos":[{"haces","deberia","donde","senal"}] (2 a 6), "necesita", "minutos", "build"}.' };
       if (est === 'por probar' && b.quien_espera == null) poner('quien_espera', 'Juan', 'espera');
       if (est === 'por probar' && b.que_falta == null) poner('que_falta', 'Probarlo (' + m.guion.pasos.length + ' pasos)', 'falta');
       if (b.que_falta != null) poner('que_falta', String(b.que_falta).slice(0, 300), 'falta');
@@ -233,6 +247,12 @@ function regUpsert_(b) {
       var antes = regDonde_(m.donde).lista, lista = b.donde_reemplazar ? dn.lista : antes.concat(dn.lista.filter(function (u) { return antes.indexOf(u) < 0; }));
       var txt = lista.slice(0, REG_DONDE_MAX_).join(', ');
       if (txt !== String(m.donde || '')) { m.donde = txt; cambios.push('dónde: ' + dn.lista.map(regEnlaceTexto_).join(', ')); }
+    }
+    /* El estado de un kit (kitsalma.js · Alma usa los kits, 4-dic-2026): kit, fase, fases hechas y veredicto. */
+    if (b.kit && typeof b.kit === 'object' && !app) {
+      var kn = regKit_(b.kit);
+      if (!kn) return { ok: false, error: 'kit va como {"id","fase","hechas":{fase:fecha},"veredicto"?} en minúsculas con guiones.' };
+      if (JSON.stringify(kn) !== JSON.stringify(m.kit || null)) { m.kit = kn; cambios.push('kit: ' + kn.id + ' · ' + (kn.veredicto || kn.fase)); }
     }
     var nota = String(b.nota || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!nota && !cambios.length && !nuevo) return { ok: true, id: m.id, sin_cambios: true, proyecto: regVista_(m) };

@@ -6,8 +6,10 @@
       (SG_ESTILO_MAX_, como mucho 0.4); lo que de verdad va a ElevenLabs al grabar también.
    3. Regrabar: un archivo de una versión vieja se vuelve a grabar entero con la lista nueva, por vueltas, y guarda el nombre.
    4. Robot saludos_estado: dice cuántos clips tiene cada archivo y si está al día, sin audio.
-   5. Sigo conectando (guardia 2-dic-2026): agregarla no cambia la versión (no se regraban los 51), se graba solo ella y
-      solo la recibe la app que la pide (conecta); una app de antes no la ve.
+   5. Sigo conectando (guardia 2-dic-2026): cuenta para la versión (3-dic-2026) y solo la recibe la app que la pide
+      (conecta); una app de antes no la ve.
+   6. «Te escucho» (Juan, 3-dic-2026): Alma ya escucha mientras conecta, así que ninguna frase grabada dice «conectando»,
+      «un momentito», «dame un segundo» ni «espera»; todas invitan a hablar con un solo tono parejo.
    node .github/saludos-nivelados.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -52,7 +54,7 @@ function nivelado(t, nom) {
 { const b = caja(), malos = [];
   ['Juan', ''].forEach(nom => b.ctx.sgLista_(nom, true).forEach(s => { if (!nivelado(s.texto, nom)) malos.push(s.id + ' «' + s.texto + '»'); }));
   ok(!malos.length, '1 · cada saludo lleva como mucho una exclamación y solo al saludar (con y sin nombre)' + (malos.length ? ': ' + malos.join(' · ') : ''));
-  ok(b.v.SG_SALUDOS_.length === 50 && b.ctx.sgLista_('Juan')[0].id === 'aviso', '1 · siguen los 50 saludos y el aviso primero');
+  ok(b.v.SG_SALUDOS_.length === 8 && b.ctx.sgLista_('Juan')[0].id === 'aviso', '1 · las 8 frases de «Te escucho» y el aviso primero');
   ok(!b.v.SG_SALUDOS_.some(x => /emocionad|jaja|\[/i.test(x[1])), '1 · sin «emocionada», risas ni etiquetas'); }
 
 /* 2 · Tonos */
@@ -60,13 +62,13 @@ function nivelado(t, nom) {
   ok(b.v.SG_ESTABLE_MIN_ >= 0.5 && b.v.SG_ESTILO_MAX_ <= 0.4, '2 · la estabilidad mínima es al menos 0.5 y el style máximo como mucho 0.4');
   const malos = Object.keys(T).filter(k => !(T[k].stability >= b.v.SG_ESTABLE_MIN_ && T[k].style <= b.v.SG_ESTILO_MAX_));
   ok(!malos.length, '2 · ningún tono baja de stability ' + b.v.SG_ESTABLE_MIN_ + ' ni sube de style ' + b.v.SG_ESTILO_MAX_ + (malos.length ? ': ' + malos.join(', ') : ''));
-  ok(['calido', 'alegre', 'tranquilo', 'ejecutivo', 'jugueton', 'aviso'].every(k => T[k]), '2 · están los seis tonos'); }
+  ok(T.aviso && T.escucha && b.v.SG_SALUDOS_.every(x => x[0] === 'escucha'), '2 · un solo tono parejo para las frases (escucha) y el del aviso'); }
 
 /* 3 · Regrabar: un archivo viejo se graba entero de nuevo, por vueltas */
 { const viejo = JSON.stringify({ version: 'viejo1', clips: { aviso: 'x', s01: 'x' } });
   const b = caja(viejo); let r, vueltas = 0, tiene = [];
   do { r = b.ctx.saludosGrabadosApi_('juan', { version: r && r.version, tiene }); tiene = tiene.concat(r.clips.map(c => c.id)); vueltas++; } while (r.ok && !r.completo && vueltas < 10);
-  ok(r.ok && r.completo && r.total === 52 && b.red.length === 52, '3 · la versión vieja se regraba entera: ' + b.red.length + ' de 52 en ' + vueltas + ' vueltas');
+  ok(r.ok && r.completo && r.total === 10 && b.red.length === 10, '3 · la versión vieja se regraba entera: ' + b.red.length + ' de 10 en ' + vueltas + ' vueltas');
   ok(r.version !== 'viejo1' && JSON.parse(b.archivo.cont).nombre === 'Juan', '3 · el archivo queda con la versión nueva y el nombre de quien llama');
   const pico = b.red.filter(x => x.cuerpo.voice_settings.stability < b.v.SG_ESTABLE_MIN_ || x.cuerpo.voice_settings.style > b.v.SG_ESTILO_MAX_);
   ok(!pico.length, '3 · lo que va a ElevenLabs respeta la estabilidad mínima y el style máximo');
@@ -76,22 +78,27 @@ function nivelado(t, nom) {
 
   /* 4 · Robot saludos_estado */
   const e = typeof b.ctx.sgEstado_ === 'function' ? b.ctx.sgEstado_() : { archivos: [] }, a = e.archivos[0];
-  ok(e.ok && a && a.clips === 52 && a.total === 52 && a.al_dia === true && !/mp3|bXAz/.test(JSON.stringify(e)), '4 · saludos_estado: 52 de 52, al día y sin audio');
+  ok(e.ok && a && a.clips === 10 && a.total === 10 && a.al_dia === true && !/mp3|bXAz/.test(JSON.stringify(e)), '4 · saludos_estado: 10 de 10, al día y sin audio');
   const cc = caja(viejo).ctx, c = typeof cc.sgEstado_ === 'function' ? cc.sgEstado_().archivos[0] : {};
   ok(c.clips === 2 && c.al_dia === null, '4 · un archivo viejo sin nombre sale como «no se sabe» (al_dia null) hasta que la app lo pida'); }
 
 /* 5 · Sigo conectando */
 { const b0 = caja(), v = b0.ctx.sgVersion_('Juan'), clips = {};
-  b0.ctx.sgLista_('Juan').forEach(s => { clips[s.id] = 'eA=='; });
-  ok(!b0.ctx.sgLista_('Juan').some(s => s.id === 'conecta'), '5 · la versión se calcula sin Sigo conectando (no regraba los 51)');
+  b0.ctx.sgLista_('Juan', true).forEach(s => { clips[s.id] = 'eA=='; });
   const b = caja(JSON.stringify({ version: v, nombre: 'Juan', clips }));
-  const tiene = Object.keys(clips);
+  const tiene = Object.keys(clips).filter(id => id !== 'conecta');
   const viejaApp = b.ctx.saludosGrabadosApi_('juan', { version: v, tiene });
-  ok(viejaApp.ok && viejaApp.version === v && b.red.length === 1 && /Sigo conectando, Juan/.test(b.red[0].cuerpo.text), '5 · se graba solo Sigo conectando (' + b.red.length + ' grabada) y la versión no cambia');
-  ok(viejaApp.completo && !viejaApp.clips.some(c => c.id === 'conecta'), '5 · una app de antes no recibe Sigo conectando (podría sonarla como saludo)');
+  ok(viejaApp.ok && viejaApp.completo && b.red.length === 0 && !viejaApp.clips.some(c => c.id === 'conecta'), '5 · una app de antes no recibe Sigo conectando (podría sonarla como saludo)');
   const nueva = b.ctx.saludosGrabadosApi_('juan', { version: v, tiene, conecta: true });
-  ok(nueva.clips.length === 1 && nueva.clips[0].id === 'conecta' && b.red.length === 1, '5 · la app nueva la pide (conecta) y la recibe sin grabar otra vez');
-  ok(nivelado(b.red[0].cuerpo.text, 'Juan'), '5 · Sigo conectando va nivelada, sin exclamaciones'); }
+  ok(nueva.clips.length === 1 && nueva.clips[0].id === 'conecta' && b.red.length === 0, '5 · la app nueva la pide (conecta) y la recibe sin grabar otra vez');
+  const otro = caja(); otro.ctx.SG_CONECTA_.texto = 'Otro texto, {n}.';
+  ok(otro.ctx.sgVersion_('Juan') !== v, '5 · cambiar el texto de Sigo conectando cambia la versión (se vuelve a grabar)'); }
+
+/* 6 · «Te escucho»: nada de esperas */
+{ const b = caja(), espera = /conectand|conecto|momentito|un momento|segundit|un segundo|ratito|espera|instante|cargando/i;
+  const malas = b.ctx.sgLista_('Juan', true).filter(s => s.id !== 'aviso' && espera.test(s.texto));
+  ok(!malas.length, '6 · ninguna frase grabada pide esperar: Alma ya escucha (di «Sí, cuéntame»)' + (malas.length ? ': ' + malas.map(s => s.id + ' «' + s.texto + '»').join(' · ') : ''));
+  ok(b.ctx.sgLista_('Juan', true).filter(s => s.id !== 'aviso').every(s => /escuch|cuént|dime/i.test(s.texto)), '6 · cada frase invita a hablar (escucho, cuéntame o dime)'); }
 
 /* El robot llama a sgEstado_ */
 { const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');

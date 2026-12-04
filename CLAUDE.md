@@ -23,6 +23,9 @@ en la pregunta) y deja que Juan elija mirándolos. Los prototipos no se unen: se
 Más de un día de trabajo o más de una pantalla → primero el **spec** en el issue: Problema · Solución · Historias de
 usuario numeradas («Como administrador, puedo…»). Luego **tickets en rebanadas verticales**: cada uno toca pantalla +
 Apps Script + hoja y se puede probar solo. Un ticket listo para el agente = sin niebla.
+**Kits** ([kits/README.md](kits/README.md), idea de spec-kit): todo pedido que no es chico entra por `/kit`, que elige el
+proceso de su tipo (construir · arreglar · evaluar-idea · los que nazcan) y deja su rastro en `specs/<fecha>-<nombre>/`.
+Si ningún kit cabe, nace uno con `/kit-nuevo` en el mismo PR (Juan, 3-dic-2026: «que sea dinámico»).
 
 ## 5. Un tanque para cada uno
 El contexto tiene una zona buena (cabeza limpia); se ensucia con logs, diffs y chats viejos. Un ticket por vez con
@@ -36,7 +39,7 @@ y un repaso propio contra el pedido y [ESTANDARES.md](ESTANDARES.md). **Después
 los bots de prueba prueban la versión publicada y, si encuentran algo, abren el aviso y Claude manda el arreglo en un PR
 corto. Nada lento (bots, navegadores, subagentes revisores) va como requisito antes de unir.
 Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo lo que falla); el hook lo corre solo en cada `git push`.
-**Herramientas de la sesión** (`.claude/`): `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de
+**Herramientas de la sesión** (`.claude/`): `/kit` para elegir el proceso del pedido (y `/kit-nuevo` si falta uno); `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de
 proyectos); el agente `planificador` antes de construir algo con niebla o grande; `revisor-seguridad` si tocas llaves, envíos, sesiones o
 roles; `actualizador-docs` si cambia una función o un concepto; `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
 `/learn` al cerrar una corrección de Juan.
@@ -46,6 +49,13 @@ Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, sim
 Peligros al unir · Cómo probarlo (de 2 a 6 pasos numerados, cada uno con «Debería…»: es el guion de la **Prueba guiada**;
 hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como
 «espera a Juan» (el robot se niega). Los bots de prueba corren solos después de unir.
+**Toda prueba se hace ahí mismo, en su banco de prueba** (#1213): parte de `docs/plantillas/banco-prueba.html` (escena arriba,
+opciones abajo; para la voz, de 3 a 4 conversaciones de ejemplo con Antes · Después), súbelo con el robot
+`{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` en `guion.banco`. Sin banco, o con un paso «en una llamada» o
+«en la calle», el robot se niega. Nada de textos de huéspedes ni datos reales en él.
+La página es **una sola pantalla** en el teléfono: lo que se prueba arriba y los controles abajo en pestañas, sin bajar
+(`data-una-pantalla` y la etiqueta viewport; sin eso el robot no la guarda). Si alguien habla en ella, que se **escuche** con la voz local:
+`parent.postMessage({tipo:"alma-voz",que:"decir",texto,id},"*")` y espera `{que:"listo",id}` (sin respuesta a `hola`, la del navegador).
 
 ## 8. Retro: lo que se repite se vuelve regla
 Cuando Juan corrige lo mismo dos veces, o algo falló después de unir, agrégalo a ESTANDARES.md. **Si una máquina puede

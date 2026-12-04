@@ -13,6 +13,10 @@
       la deja quieta con el halo fijo.
    4. Logo y destello: el logo ΛLMΛ / «ΛL» (ROCA.logo) en reposo, el destello (ROCA.destello) cuando Alma hace algo (san-hace).
    5. Nunca sin roca: las páginas del equipo cargan sa-nav (o montan la roca de siempre con SANav.pagina).
+   6. Las 9 posiciones (Juan, 2-dic-2026: «siempre debe estar en alguna de las 9 posiciones […] 8 alrededor de la pantalla y 1
+      al centro»; salía cortada arriba a la derecha, encima de la barra de estado): rocaLugar da el punto de cada una dentro
+      del área segura, rocaEncaje deja la roca entera dentro (render y stoneRender pintan solo eso, salvo con el dedo) y una
+      ranura o el botón donde se encaja solo cuentan si la roca cabe ahí entera (rocaCabe).
    (En la app de iPhone lo mismo lo revisa su robot: Alma/RocaTokens.swift sale de roca.json y solo RocaAlma.swift dibuja.)
    node .github/una-roca.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -128,6 +132,44 @@ const paginas = archivos('', [], false).filter((f) => f.endsWith('.html') && (/^
 const sinRoca = paginas.filter((f) => !/sa-nav\.js/.test(leer(f)));
 ok(!sinRoca.length, '5 · las páginas del equipo cargan sa-nav (la roca nunca falta; SANav.pagina si no tienen menú)' + (sinRoca.length ? ': ' + sinRoca.join(', ') : ''));
 ok(/pagina: function \(o\)[\s\S]{0,300}w\.top !== w/.test(NAV), '5 · SANav.pagina solo monta en la ventana de arriba (en un marco, la roca es la de afuera)');
+
+/* 6 · las 9 posiciones */
+function fnNav(nombre) {
+  const i = NAV.indexOf('function ' + nombre + '(');
+  if (i < 0 || NAV.indexOf('function ' + nombre + '(', i + 1) >= 0) return null;   // una sola
+  let n = 0, k = NAV.indexOf('{', i);
+  for (; k < NAV.length; k++) { if (NAV[k] === '{') n++; else if (NAV[k] === '}' && --n === 0) break; }
+  try { return new Function(NAV.slice(i, k + 1) + '; return ' + nombre + ';')(); } catch (e) { return null; }
+}
+const lugar = fnNav('rocaLugar'), encaje = fnNav('rocaEncaje'), cabe = fnNav('rocaCabe');
+ok(lugar && encaje && cabe, '6 · sa-nav.js tiene una sola rocaLugar, rocaEncaje y rocaCabe (puras)');
+if (lugar && encaje && cabe) {
+  /* iPhone 390 × 844: la barra de estado (47) arriba y la raya de inicio (34) abajo; iPhone SE 375 × 667 sin muesca (20 arriba) */
+  [[{ l: 0, t: 47, r: 390, b: 810 }, 'iPhone 390×844'], [{ l: 0, t: 20, r: 375, b: 667 }, 'iPhone SE 375×667'], [{ l: 47, t: 0, r: 797, b: 369 }, 'iPhone girado']].forEach(([A, nom]) => {
+    const r = 37, m = 55, nueve = ['tl', 'tc', 'tr', 'ml', 'mr', 'bl', 'bc', 'br', 'cc'];
+    const dentro = nueve.every((a) => { const p = lugar(a, A, m); return p.a === a && p.x - r >= A.l && p.x + r <= A.r && p.y - r >= A.t && p.y + r <= A.b; });
+    ok(dentro, '6 · ' + nom + ': las 9 posiciones quedan enteras dentro del área segura');
+  });
+  const A = { l: 0, t: 47, r: 390, b: 810 };
+  ok(lugar('zz', A, 55).a === 'bc' && lugar(undefined, A, 55).a === 'bc', '6 · un nombre que no es de las 9 vale «bc»');
+  const arriba = encaje(370, 10, 37, A);
+  ok(arriba.y - 37 >= A.t && arriba.x + 37 <= A.r, '6 · cortada arriba a la derecha, encima de la barra de estado → entra entera (' + Math.round(arriba.x) + ', ' + Math.round(arriba.y) + ')');
+  const p = lugar('br', A, 55), q = encaje(p.x, p.y, 37, A);
+  ok(q.x === p.x && q.y === p.y, '6 · en su lugar no se mueve');
+  const g = encaje(500, 900, 135, A);
+  ok(g.x + 135 <= A.r && g.y + 135 <= A.b && g.x - 135 >= A.l, '6 · la piedra grande tampoco sale de la pantalla');
+  ok(!cabe({ left: 300, right: 382, top: 20, bottom: 70 }, A) && cabe({ left: 300, right: 382, top: 60, bottom: 110 }, A), '6 · una ranura bajo la barra de estado no cuenta; entera dentro, sí');
+}
+ok(/var q = dragging \? \{ x: px\.x, y: py\.x \} : rocaEncaje\(px\.x, py\.x, faceD\(\) \/ 2, areaSegura\(\)\);/.test(NAV) && /E\.nav\.style\.transform = "translate\(" \+ q\.x \+ "px," \+ \(fb \? q\.y - fbTop : q\.y\)/.test(NAV),
+  '6 · el botón se pinta encajado (render → rocaEncaje), salvo con el dedo');
+ok(/function stonePt\(\) \{ return stoneDrag \? \{ x: aX\.x, y: aY\.x \} : rocaEncaje\(/.test(NAV) && /var sp = stonePt\(\);[^\n]*\n\s*s\.transform = "translate\(" \+ \(sp\.x \+ dx\)/.test(NAV),
+  '6 · la piedra se pinta encajada (stoneRender → stonePt → rocaEncaje), salvo con el dedo');
+ok((NAV.match(/transform = "translate\(" \+ \(?(px|aX)\.x/g) || []).length === 0, '6 · nadie pinta la roca con su resorte crudo (px.x, aX.x)');
+ok(/var q = rocaLugar\(a, areaSegura\(\), 60 \* K\(\)\);/.test(NAV), '6 · cada posición sale de rocaLugar (anchorPt)');
+ok(/function slotFor\(a\)[\s\S]{0,500}rocaCabe\(/.test(NAV) && /function dockTarget\(\)[\s\S]{0,900}rocaCabe\(r, areaSegura\(\)\)/.test(NAV), '6 · la ranura y el botón donde se encaja cuentan solo si la roca cabe ahí entera');
+ok(/function onResize\(\) \{ if \(!root\) return; medir\(\);/.test(NAV) && /visualViewport\.addEventListener\("scroll", onVV\)/.test(NAV) && /d\.addEventListener\("visibilitychange", function \(\) \{ if \(d\.visibilityState === "visible"\) back\(\); \}\)/.test(NAV),
+  '6 · al girar, cambiar de tamaño, abrir el teclado o volver de otra app se mide otra vez el área');
+ok(/function moveTo\(a, vx, vy, abrir, depaso\) \{\n\s*if \(ANCH\.indexOf\(a\) < 0\) a = "bc";/.test(NAV), '6 · el botón solo se mueve a una de las 8 de alrededor');
 
 /* Health */
 const H = leer('health/index.html');

@@ -101,6 +101,8 @@ function cerConvHuespedes_(ctx, desde) {
     if (!String(r.pregunta || '').trim() && !String(r.respuesta || '').trim()) return;
     var cod = String(r.codigo || r.reservation_id || '').trim(), clave = cod || ('sin-reserva-' + cerDia_(ms) + '-' + cerNorm_(r.huesped || r.propiedad || 'x').slice(0, 20));
     var g = grupos[clave] = grupos[clave] || { clave: clave, codigo: cod, huesped: '', propiedad: '', msgs: [] };
+    /* Lo privado (privado.js): una conversación privada solo la puede usar Alma con el principal. */
+    if (!g.privado && r.reservation_id) { try { g.privado = privadoEs_(String(r.reservation_id)); } catch (e) { g.privado = true; } }
     if (r.huesped) g.huesped = String(r.huesped).trim();
     if (r.propiedad) g.propiedad = String(r.propiedad).trim();
     g.msgs.push({ ms: ms, pregunta: String(r.pregunta || ''), respuesta: String(r.respuesta || ''), modo: String(r.modo || ''), corregida: String(r.corregida || '') });
@@ -161,7 +163,7 @@ function cerDocConversacion_(d, ctx) {
       poner(m.ms, /AUTO/i.test(m.modo) ? 'Alma' : /BORRADOR/i.test(m.modo) ? 'Alma (borrador)' : 'Alma (no se envió)', m.respuesta);
       poner(m.ms, 'Corrección del equipo', m.corregida && !/^(s[ií]|no|true|false|1|0)$/i.test(m.corregida.trim()) ? m.corregida : '');
     });
-    area = 'huespedes'; audiencia = CER_INTERNO_;
+    area = 'huespedes'; audiencia = g.privado ? ['principal'] : CER_INTERNO_;
   } else {
     raiz = 'Conversación con Alma · ' + String(g.nombre || '').split(/[\s@]/)[0] + (g.titulo ? ' · ' + g.titulo : '');   // la fecha va en los títulos de cada día
     g.msgs.forEach(function (m) { poner(m.ms, m.de === 'yo' ? String(g.nombre || '').split(/[\s@]/)[0] || 'Persona' : 'Alma', m.texto); });

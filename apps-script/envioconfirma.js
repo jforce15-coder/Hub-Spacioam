@@ -21,7 +21,7 @@
 
 var ENVIO_TURNO_ = '';   // lo que Juan escribió o dijo en este turno, sin notas (opProcesar_ lo pone; vacío: AGENTE_TEXTO_ sin la nota de la app)
 var ENVIO_SI_PALABRAS_ = 12;   // un sí es corto: «Sí, mándalo así como está» cabe; un párrafo no es un sí
-var ENVIO_SI_RE_ = /^(?:s[ií]+|sip|ok|okay|va|vale|claro|perfecto|adelante|dale|de acuerdo|correcto|confirmo|confirmado|procede|hazlo|enviar|env[ií]alo|env[ií]ala|env[ií]aselo|env[ií]asela|m[aá]ndalo|m[aá]ndala|m[aá]ndaselo|m[aá]ndasela|m[aá]ndale|env[ií]ale|as[ií] est[aá] bien|as[ií] (?:m[aá]ndalo|env[ií]alo)|tal cual|est[aá] bien)(?![a-záéíóúñ])/i;
+var ENVIO_SI_RE_ = /^(?:s[ií]+|sip|ok|okay|va|vale|claro|perfecto|adelante|dale|de acuerdo|correcto|exacto|exactamente|afirmativo|as[ií] es|eso es|[aá]ndale|[oó]rale|por supuesto|confirmo|confirmado|procede|hazlo|enviar|env[ií]alo|env[ií]ala|env[ií]aselo|env[ií]asela|m[aá]ndalo|m[aá]ndala|m[aá]ndaselo|m[aá]ndasela|m[aá]ndale|env[ií]ale|as[ií] est[aá] bien|as[ií] (?:m[aá]ndalo|env[ií]alo)|tal cual|est[aá] bien)(?![a-záéíóúñ])/i;
 var ENVIO_SI_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|todav[ií]a no|a[uú]n no|espera|esp[eé]rate|despu[eé]s|luego|mejor no|cambia|corrige|qu[ií]tale|agr[eé]gale|pero)(?![a-záéíóúñ])/i;
 var ENVIO_PREGUNTA_RE_ = /[¿?]|(?:^|[^a-záéíóúñ])(?:qu[eé] pas[oó]|cu[eé]nta(?:me|nos)?|en qu[eé] (?:estado|qued[oó]|va|vamos|est[aá])|c[oó]mo (?:va|vas|vamos|qued[oó])|le (?:escribiste|mandaste|enviaste|respondiste|contestaste|dijiste|avisaste)|ya (?:le )?(?:escribiste|mandaste|enviaste|sali[oó]|se (?:envi[oó]|mand[oó]))|(?:se|lo|la) (?:envi[oó]|mand[oó]|enviaste|mandaste)|alguna noticia|qu[eé] se hizo|qu[eé] hiciste|estado de)(?![a-záéíóúñ])/i;
 /* Un pedido de enviar tan claro como la orden, en subjuntivo o infinitivo («necesito que le escribas al huésped que…»). */
@@ -33,7 +33,52 @@ function envioTurnoTexto_() {
   if (ENVIO_FONDO_) return String(ENVIO_TURNO_ || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();   // segundo plano de la voz: solo lo guardado al encolar
   if (!ENVIO_TURNO_ && String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '') === 'llamada') return envioLlamadaTexto_();
   var t = String(ENVIO_TURNO_ || (typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_) || '');
-  return t.replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
+  t = t.replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
+  return ENVIO_ORDEN_ANTES_ && t ? ENVIO_ORDEN_ANTES_ + '\n' + t : t;   // su orden de hace un momento + lo que contestó a «¿Qué le digo?» (abajo)
+}
+
+/* ═══ LA ORDEN SIGUE VIVA PARA «¿QUÉ LE DIGO?» (Juan, 2-dic-2026) ═══════════════════════════════════════════════════════
+   «Cuando le hago el primer prompt ya le estoy dando un sí explícito ya que le estoy pidiendo "envía un mensaje": no debería
+   de pedirme validación o enseñarme el borrador.» Lo que pasó (2-dic, 14:28-14:36 UTC, Modo calle en conferencia): Juan
+   dijo «necesito que le respondas al huésped del 1808 … que el agua caliente» (la orden, sin el texto completo); Alma
+   preguntó «¿Qué le digo del agua caliente?»; Juan dio el texto y Alma igual le mostró un borrador y preguntó «¿Lo envío?».
+   Ahora, si el mensaje anterior de Alma (de hace ENVIO_ORDEN_ANTES_MIN_ como mucho) le pidió el texto («¿Qué le digo…?»,
+   «¿Qué le escribo…?», «¿Qué quieres que le diga?») y lo que Juan dijo justo antes era la orden de enviar, su respuesta
+   (sin pregunta, sin «no» ni «espera») completa esa orden: envioTurnoTexto_ lee las dos juntas, así el freno, el envío
+   directo (enviodirecto.js) y lo que pasa a segundo plano (envioPalabrasTurno_) ven la orden. opProcesar_ la pone. */
+var ENVIO_ORDEN_ANTES_ = '';          // la orden de Juan de hace un momento, si este mensaje contesta «¿Qué le digo?» (opProcesar_)
+var ENVIO_ORDEN_ANTES_MIN_ = 10;
+var ENVIO_PIDE_TEXTO_RE_ = /¿\s*(?:y\s+)?(?:qu[eé]\s+(?:le|les)\s+(?:digo|escribo|respondo|contesto|mando|env[ií]o|pongo|decimos|escribimos|respondemos|contestamos)|qu[eé]\s+(?:quieres|necesitas|deseas)\s+que\s+(?:le|les)\s+(?:diga|escriba|responda|conteste|mande|env[ií]e|ponga)|qu[eé]\s+(?:texto|mensaje)\s+(?:le|les)\s+(?:mando|env[ií]o|escribo|pongo))\b[^?]*\?/i;
+/* Pura. filas: el chat de quien habla (de más viejo a más nuevo, sin el mensaje de ahora); texto: lo que dice ahora.
+   → la orden de antes (sus palabras, sin notas) o ''. */
+function envioOrdenAntes_(filas, texto, ahora) {
+  var t = String(texto || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
+  if (!t || envioEsPregunta_(t) || envioTurnoConfirma_(t).por === 'Juan pide esperar o cambiar algo') return '';
+  var l = filas || [], i = l.length - 1; if (i < 1) return '';
+  var a = l[i], j = l[i - 1];
+  if (!a || a.de !== 'alma' || !j || j.de !== 'yo') return '';
+  var ts = new Date(a.ts).getTime(); if (!(ts > 0) || (ahora || Date.now()) - ts > ENVIO_ORDEN_ANTES_MIN_ * 60000) return '';
+  if (!ENVIO_PIDE_TEXTO_RE_.test(String(a.texto || '').replace(/\[\[[^\]]*\]\]/g, ''))) return '';
+  var o = String(j.texto || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
+  return envioTurnoConfirma_(o).por === 'orden de enviar' ? o : '';
+}
+
+/* ═══ LA ORDEN NO SE CONVIERTE EN BORRADOR EN EL TEXTO (Juan, 2-dic-2026) ═══════════════════════════════════════════════
+   El 2-dic a las 14:29 UTC Juan dijo «Mira, dile que el calentador está debajo del lavamanos…» (la orden, con el texto) y
+   el modelo escribió el borrador en su respuesta y preguntó «¿Lo envío?» sin llamar enviar_a_huesped (voz_traza: solo
+   buscar_reservas). Así el borrador no quedaba guardado, el «sí» siguiente no tenía qué mandar y el pedido terminó en
+   segundo plano. Ahora, si Juan dio la orden (envioDirecto_) y la respuesta pregunta «¿Lo envío?» sin que este turno haya
+   llamado una herramienta que envía, el bucle (opAgenteBucle_) le da UNA vuelta más con ENVIO_ORDEN_NOTA_: que llame la
+   herramienta sin borrador (la herramienta decide: sale, o queda el borrador si adivinó a quién). */
+var ENVIO_HERRAMIENTAS_ = ['enviar_a_huesped', 'escribir_a_equipo', 'responder_correo', 'enviar_correo', 'encargar_conversacion', 'mensaje_personal', 'enviar_archivo'];
+var ENVIO_ORDEN_NOTA_ = '(Hub: Juan ya dio la orden de enviar en su mensaje: eso es su sí. No muestres un borrador ni preguntes «¿Lo envío?». Llama ahora la herramienta que envía (enviar_a_huesped o escribir_a_equipo) con el texto, sin borrador, y di solo el resultado. Si de verdad no sabes a quién va, pregunta solo eso.)';
+/* Pura sobre lo que ya pasó en el turno: msgs del bucle (los tool_use de este turno) y la respuesta final. */
+function envioOrdenSinEnviar_(adm, final, msgs) {
+  if (!ENVIO_LO_ENVIO_RE_.test(String(final || ''))) return false;
+  if (!(typeof envioDirecto_ === 'function' && envioDirecto_(adm))) return false;
+  return !(msgs || []).some(function (m) {
+    return m && m.role === 'assistant' && Array.isArray(m.content) && m.content.some(function (b) { return b && b.type === 'tool_use' && ENVIO_HERRAMIENTAS_.indexOf(String(b.name || '')) >= 0; });
+  });
 }
 function envioEsPregunta_(t) { return ENVIO_PREGUNTA_RE_.test(String(t || '')); }
 /* ¿Es un sí explícito y corto? «Sí, mándalo», «Enviar», «Adelante». Con un «no», «espera» o «pero…», no. */

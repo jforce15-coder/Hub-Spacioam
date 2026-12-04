@@ -10,7 +10,13 @@
    5. lo que oye: «funcionó», «no», «algo raro» y lo que dijo después;
    6. el Modo calle: «Alma, hagamos una prueba» elige una que no pide mirar la pantalla, va con la voz local (sin audio de
       ElevenLabs) y calleVoz no le pide audio;
-   7. Claudio manda el guion al responder y vuelve como prueba (o como la de volver a probar si había fallado).
+   7. Claudio manda el guion al responder y vuelve como prueba (o como la de volver a probar si había fallado);
+   8. banco de prueba (#1213): una prueba nueva se hace ahí mismo: sin «banco» o con un paso «en una llamada» o «caminando»,
+      proyecto_upsert se niega y dice qué hacer; con banco, «Probar» lo entrega a la pantalla; las viejas sin banco siguen;
+      con banco y otro estado que «por probar» (no saldría en Pruebas) también se niega.
+   9. Pruebas v2 (#1220): guion.opciones (A · B · C) se valida; elegir guarda la elección (la última vale) y se niega a
+      una opción que no existe; la nota (texto, foto o voz) queda como ajuste, la foto en una carpeta privada (sin
+      compartir) y todo vuelve en anotaciones al empezar y en el registro; la pantalla trae la barra y las opciones.
    node .github/pruebas-guiadas.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -50,6 +56,12 @@ const SES = { email: 'juan@x' };
 const API = (que, b) => { ctx.B_ = b; ctx.Q_ = que; ctx.S_ = SES; return R('pruebaApi_(S_, Q_, B_)'); };
 const GUION = { pasos: [{ haces: 'Con los AirPods puestos, di «Alice, ¿qué hora es?»', deberia: 'Alice contesta en menos de 2 segundos', donde: 'llamada', senal: 'voz_local turno' },
   { haces: 'Di «Alice, para»', deberia: 'Se calla al momento', donde: 'calle', senal: 'pasos de la app' }], necesita: 'AirPods', minutos: 3, build: '480' };
+/* La prueba nueva, ahí mismo: su banco de prueba y pasos en la pantalla (#1213). */
+const BANCO = 'bancoDePrueba123';
+const GUION_B = { banco: BANCO, pasos: [{ haces: 'En el banco toca «Pregunta la hora» y escúchala', deberia: 'Alice contesta en menos de 2 segundos', donde: 'app', senal: 'voz_local turno' },
+  { haces: 'Toca «Para»', deberia: 'Se calla al momento', donde: 'app', senal: 'pasos de la app' }], necesita: 'AirPods', minutos: 3, build: '480' };
+/* Una prueba vieja, guardada antes del banco: se escribe directo en la hoja (proyecto_upsert ya no la acepta). */
+const LEGADO = (id, g) => { ctx.G_ = g; R('var M_ = microFilasTodas_().filter(function (m) { return m.id === "' + id + '"; })[0]; M_.guion = pruebaGuion_(G_).guion; microGuardar_(M_);'); };
 
 /* 1 · upsert */
 let r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'listo', que_falta: 'Prueba de Juan con AirPods', quien_espera: 'Juan' });
@@ -63,11 +75,21 @@ ok(!r.ok && /guion/.test(r.error), '1 · «por probar» sin guion se niega');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { pasos: [{ haces: 'algo', deberia: '' }] } });
 ok(!r.ok && /2 a 6/.test(r.error), '1 · el guion lleva de 2 a 6 pasos con haces y deberia');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION });
+ok(!r.ok && /ahí mismo/.test(r.error) && /prueba_visual_subir/.test(r.error) && /banco-prueba\.html/.test(r.error) && /guion\.banco/.test(r.error), '8 · una prueba nueva sin banco se niega y dice cómo armarlo (plantilla, prueba_visual_subir, guion.banco)');
+r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: Object.assign({}, GUION, { banco: BANCO }) });
+ok(!r.ok && /paso 1 pide salir de la pantalla/.test(r.error) && /simúlalo en el banco/.test(r.error) && /conversaciones de ejemplo/.test(r.error), '8 · un paso «en una llamada» o «caminando» se niega: se simula en el banco con conversaciones de ejemplo');
+r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: Object.assign({}, GUION_B, { banco: '../x"><script>' }) });
+ok(!r.ok && /guion\.banco/.test(r.error), '8 · un banco que no es un id limpio no cuenta');
+r = U({ nombre: 'Efectos', esfera: 'Propósito', area: 'Spacio AM', estado: 'espera a Juan', que_falta: 'Juan elige A, B o C', guion: GUION_B });
+ok(!r.ok && /por probar/.test(r.error) && /Pruebas/.test(r.error), '8 · una prueba con banco guardada como «espera a Juan» se niega: no saldría en Pruebas');
+r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION_B });
 ok(r.ok && r.proyecto.estado === 'por probar' && r.proyecto.quien_espera === 'Juan' && /Probarlo \(2 pasos\)/.test(r.proyecto.que_falta), '1 · «por probar» con su guion: espera a Juan y dice cuántos pasos');
 const ALICE = r.id;
-ok(!U({ id: ALICE, guion: Object.assign({}, GUION, { build: '470' }) }).ok, '1 · una prueba con una build más vieja no reemplaza a la nueva');
+const malB = U({ id: ALICE, guion: Object.assign({}, GUION_B, { build: '470' }) });
+ok(!malB.ok && /build más nueva/.test(malB.error), '1 · una prueba con una build más vieja no reemplaza a la nueva');
+LEGADO(ALICE, GUION);   // «Modo Alice» queda como una prueba de antes del banco (con AirPods, en una llamada y caminando)
 r = U({ nombre: 'Registro de proyectos', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar',
-  guion: { pasos: [{ haces: 'Abre alma/proyectos.html', deberia: 'Ves los proyectos por esfera', donde: 'pagina' }, { haces: 'Toca uno', deberia: 'Se abre su historial', donde: 'pagina' }] } });
+  guion: { banco: BANCO, pasos: [{ haces: 'Abre alma/proyectos.html', deberia: 'Ves los proyectos por esfera', donde: 'pagina' }, { haces: 'Toca uno', deberia: 'Se abre su historial', donde: 'pagina' }] } });
 const REG = r.id;
 
 /* 2 · no cuentan */
@@ -85,6 +107,7 @@ ok(/AL\.pend = \[\]\.concat\(r\.atencion \|\| \[\], r\.leer \|\| \[\], r\.listo 
 mem['ANILLO_APP_xxxxjuanclave'.replace('xxxx', '')] = '[]';
 let e = API('empezar', { id: 'pr:' + ALICE, aparato: 'iPhone', build: '481' });
 ok(e.ok && e.prueba.pasos.length === 2 && e.prueba.paso === 0 && /^Paso 1 de 2\. Con los AirPods puestos/.test(e.decir) && /¿Funcionó\?$/.test(e.decir), '3 · «Probar» trae el guion y lo que dice Alma en el paso 1');
+ok(e.prueba.banco === '', '8 · una prueba vieja sin banco sigue como antes (la pantalla de siempre)');
 const PID = e.prueba.id;
 ok(HOJAS.ALMA_PRUEBAS && HOJAS.ALMA_PRUEBAS.rows.length === 2, '3 · la prueba queda en la hoja privada ALMA_PRUEBAS');
 let p = API('paso', { prueba_id: PID, i: 0, dicho: 'mmm a ver' });
@@ -122,6 +145,7 @@ ok(/var instruccion = cuerpo \+ \(pantalla \? '\\n\\n' \+ pantalla : ''\) \+ \(p
 
 /* 4 · terminar: todo funcionó → se cierra sola */
 e = API('empezar', { id: REG });
+ok(e.ok && e.prueba.banco === BANCO, '8 · con banco, «Probar» entrega el banco a la pantalla');
 API('paso', { prueba_id: e.prueba.id, i: 0, respuesta: 'funciono' });
 API('paso', { prueba_id: e.prueba.id, i: 1, dicho: 'sí funcionó' });
 pedidos = [];
@@ -142,10 +166,11 @@ ok(oido('Sí funcionó pero tardó 5 segundos').respuesta === 'raro' && oido('Ra
 
 /* 6 · Modo calle */
 const prevPed = pedidos.length;
-r = U({ nombre: 'Solo pantalla', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: { pasos: [{ haces: 'Abre la página', deberia: 'Se ve', donde: 'pagina' }, { haces: 'Toca', deberia: 'Abre', donde: 'app' }] } });
+r = U({ nombre: 'Solo pantalla', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: { banco: BANCO, pasos: [{ haces: 'Abre la página', deberia: 'Se ve', donde: 'pagina' }, { haces: 'Toca', deberia: 'Abre', donde: 'app' }] } });
 ctx.D_ = 'Alma, hagamos una prueba'; let c = R('pruebaCalle_(A_, D_)');
 ok(c && /piden mirar la pantalla: esta, mejor con la app abierta/.test(c.hablar), '6 · si las que hay piden mirar la pantalla, lo dice y no la empieza');
-U({ nombre: 'Despedida única', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { pasos: [{ haces: 'Llama a Alma y despídete', deberia: 'Se despide una sola vez', donde: 'llamada' }, { haces: 'Cuelga y vuelve a llamar', deberia: 'Saluda una vez', donde: 'calle' }] } });
+r = U({ nombre: 'Despedida única', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: GUION_B });
+LEGADO(r.id, { pasos: [{ haces: 'Llama a Alma y despídete', deberia: 'Se despide una sola vez', donde: 'llamada' }, { haces: 'Cuelga y vuelve a llamar', deberia: 'Saluda una vez', donde: 'calle' }] });   // una vieja, de antes del banco
 c = R('pruebaCalle_(A_, D_)');
 ok(c && /^Prueba de Despedida única\. Paso 1 de 2\. Llama a Alma y despídete\. Debería pasar: Se despide una sola vez\. Luego dime: Alma, funcionó, no o algo raro\.$/.test(c.hablar), '6 · «hagamos una prueba» elige una que no pide pantalla, dice el paso y cómo responder');
 ctx.D_ = 'funcionó'; c = R('pruebaCalle_(A_, D_)');
@@ -165,6 +190,34 @@ const mp = fs.readFileSync(path.join(DIR, 'microproyectos.js'), 'utf8');
 ok(/manda «guion»/.test(mp) && /pruebaGuionDeClaudio_\(m, b\.guion\)/.test(mp) && /guion: b\.guion/.test(pc), '7 · Claudio sabe mandar el guion al responder y el Hub lo guarda');
 const voz = String(a.voz[0]);
 ok(!/prueba guiada|pruebaEmpezar|Funcionó, no o algo raro/i.test(voz), '7 · el prompt de voz no crece: el guion es un dato');
+
+/* 9 · Pruebas v2 (#1220): elegir y anotar ahí mismo */
+ok(U({ nombre: 'Opciones malas', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: Object.assign({}, GUION_B, { opciones: [{ grupo: 'menu', opciones: ['A'] }] }) }).ok === false, '9 · un grupo de opciones con una sola opción se niega');
+r = U({ nombre: 'Efectos A B C', esfera: 'Propósito', area: 'Spacio AM › Hub', estado: 'por probar', guion: Object.assign({}, GUION_B, { opciones: [{ grupo: 'menu', titulo: 'Menú', opciones: ['A · Se desliza', 'B · Se ilumina', 'C · Gajos'] }, { grupo: 'rueda', titulo: 'Rueda', opciones: [{ k: 'A', t: 'Centro' }, { k: 'B', t: 'Esquina' }] }] }) });
+const EF = r.id;
+let em = API('empezar', { id: EF });
+ok(r.ok && em.ok && em.prueba.opciones.length === 2 && em.prueba.opciones[0].opciones[1].k === 'B' && em.prueba.opciones[0].opciones[1].t === 'Se ilumina', '9 · «A · Se desliza» se guarda como { k, t } y llega al empezar');
+ok(API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'Z' }).ok === false && API('elegir', { proyecto_id: EF, grupo: 'otro', opcion: 'A' }).ok === false, '9 · elegir se niega a una opción o un grupo que no existen');
+API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'C' });
+let el9 = API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'A' });
+ok(el9.ok && el9.anotaciones.eleccion.menu.k === 'A' && /Eligió Menú: A · Se desliza/.test(el9.texto), '9 · elegir guarda; la última elección del grupo es la que vale');
+ok(API('nota', { proyecto_id: EF }).ok === false, '9 · una nota vacía se niega y dice qué mandar');
+let nt = API('nota', { proyecto_id: EF, texto: 'Que el menú se ilumine un poco más lento' });
+ok(nt.ok && nt.anotaciones.notas.length === 1 && nt.nota.texto === 'Que el menú se ilumine un poco más lento', '9 · la nota de texto queda como ajuste del proyecto');
+const creados = [], compartidos = [];
+Object.assign(ctx, { DriveApp: { getFolderById: () => { throw new Error('no'); }, createFolder: n => ({ getId: () => 'carpeta1', createFile: bl => { creados.push(bl); return { getId: () => 'arch' + creados.length, setSharing: () => compartidos.push(1) }; } }), Access: {}, Permission: {} } });
+ctx.Utilities.newBlob = (bytes, mime, nombre) => ({ bytes, mime, nombre }); ctx.Utilities.base64Decode = x => Buffer.from(x, 'base64');
+let fo = API('nota', { proyecto_id: EF, foto: Buffer.from('jpg').toString('base64'), foto_mime: 'image/jpeg' });
+ok(fo.ok && creados.length === 1 && !compartidos.length && fo.nota.adjunto.mime === 'image/jpeg' && fo.nota.texto === 'Foto' && mem.PRUEBA_NOTAS_CARPETA_ID === 'carpeta1', '9 · la foto va a la carpeta privada (sin compartir) y queda como ajuste');
+ok(API('nota', { proyecto_id: EF, foto: 'eHg=', foto_mime: 'application/pdf' }).ok === false, '9 · solo fotos o notas de voz');
+let vz = API('nota', { proyecto_id: EF, texto: 'Me gusta la B', voz: true, audio: 'eHg=', audio_mime: 'audio/mp4;codecs=mp4a' });
+ok(vz.ok && vz.nota.voz && vz.nota.adjunto.mime === 'audio/mp4', '9 · la nota de voz guarda el audio y lo que dijo');
+em = API('empezar', { id: EF });
+ok(em.prueba.anotaciones.notas.length === 3 && em.prueba.anotaciones.eleccion.menu.k === 'A', '9 · al volver a la prueba trae sus notas y la elección');
+ok(R('microAjustesJson_(microFilasTodas_().filter(function (m) { return m.id === "' + EF + '"; })[0].ajustes)').indexOf('"tipo":"eleccion"') >= 0, '9 · el ajuste guardado conserva tipo, grupo y opción');
+const ui = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-prueba.js'), 'utf8'), ini = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
+ok(/function pintarChat\(\)/.test(ui) && /function pintarOpciones\(\)/.test(ui) && /m\.que === "elegir"/.test(ui) && /api\.nota\(/.test(ui) && /api\.elegir\(/.test(ui), '9 · la pantalla trae la barra de chat, las opciones y escucha la elección del banco');
+ok(/nota: ALMA\.pruebaNota/.test(ini) && /elegir: ALMA\.pruebaElegir/.test(ini) && /pruebaNota/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'alma-client.js'), 'utf8')), '9 · inicio.html le pasa nota y elegir a la prueba');
 
 if (fallo) process.exit(1);
 console.log('Pruebas guiadas: OK.');

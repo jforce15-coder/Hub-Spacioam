@@ -38,6 +38,7 @@ local HUB_VIEJO = false
 local ARTE_URL = "https://hub.spacioam.com/arte/0000000a-1111-2222-3333-444455556666.png"
 -- La luz frontal de mentira (Paperwhite 2: de 0 a 24) para el brillo que baja poco a poco (Ronda 7).
 local LUZ = { nivel = 12, prendida = true, puestos = {} }
+-- Con CARGANDO = false el doble manda el aviso NotCharging como KOReader (desenchufar(): Comun.alCargador(false)).
 local POWERD = { isCharging = function() return CARGANDO end, getCapacity = function(self) return self.cap or 81 end,
     frontlightIntensity = function() return LUZ.prendida and LUZ.nivel or 0 end, isFrontlightOn = function() return LUZ.prendida end,
     setIntensity = function(_, v) LUZ.nivel = v; LUZ.puestos[#LUZ.puestos + 1] = v end }
@@ -353,7 +354,8 @@ local preload = {
                 registro.emparejar = registro.emparejar or {}
                 table.insert(registro.emparejar, { url = t.url, metodo = t.method, cuerpo = enviado, llave = t.headers["X-Kindle-Llave"] })
                 cab = { ["content-type"] = "application/json" }
-                if E.falla then t.sink(JSON.encode({ ok = false, error = E.falla })); t.sink(nil); return 1, 429, cab, "HTTP/1.1 429" end
+                if E.falla then local h = E.falla_http or 429; t.sink(JSON.encode({ ok = false, error = E.falla })); t.sink(nil); return 1, h, cab, "HTTP/1.1 " .. h end
+                if E.mudo then t.sink(nil); return nil, "timeout" end   -- con wifi, nadie contestó
                 if t.url == PUENTE .. "emparejar" then
                     E.n = (E.n or 0) + 1
                     E.codigo = tostring(482912 + E.n)
@@ -540,6 +542,9 @@ if not okc then os.exit(1) end
 local meta = dofile(PLUGIN .. "/_meta.lua")
 ok(meta.fullname == "Tablero Spacio" and meta.name == nil, "1 · _meta.lua: nombre «Tablero Spacio» (sin «name», que KOReader ignora)")
 local Comun = require("tablero_comun")
+Comun.FUENTES = TMP .. "/power_supply"   -- el /sys/class/power_supply de mentira (el de la máquina que corre la prueba no cuenta)
+--- Desenchufar como en el Kindle: deja de cargar y llega el aviso NotCharging (a todos, también sin el tablero abierto).
+local function desenchufar(cap) if cap ~= nil then POWERD.cap = cap end; CARGANDO = false; Comun.alCargador(false) end
 Comun.CONFIGS = { TMP .. "/pantalla.conf" }
 Comun.CARPETA_LIBROS = DOCS
 Comun.PID_KUAL = TMP .. "/tablero.pid"
@@ -556,6 +561,19 @@ ok(Comun.llaveOk(LLAVE) and not Comun.llaveOk("kdl_" .. string.rep("A", 64)) and
 ok(Comun.puenteOk(PUENTE) and not Comun.puenteOk("http://x.workers.dev/") and not Comun.puenteOk("https://x.dev/ruta?llave=1"), "2 · PUENTE solo https://host/")
 local z = Comun.leerZonas("inicio:0,0,96,84;libros:0,84,96,84;MAL:1,2;casa:0,252,0,84")
 ok(#z == 2 and z[2].id == "libros" and Comun.zonaEn(z, 10, 100).id == "libros" and Comun.zonaEn(z, 96, 10) == nil and Comun.zonaEn(z, 10, 168) == nil, "2 · zonas del Hub: se leen y se tocan (borde derecho y de abajo fuera)")
+-- El menú de la izquierda calculado en el Kindle: igual a ktZonasMenu_ del Hub (los textos son su salida para 1024 x 758,
+-- 1448 x 1072 y 1024 x 768). Y si una pantalla acostada llega sin el menú, se le pone (Juan, 4-dic-2026: «el botón de
+-- settings no funciona»: el Worker tiraba todas las zonas de la Lectura por la «n» de «N temas más»).
+local function zonasTexto(l) local t = {}; for i, z in ipairs(l) do t[i] = z.id .. ":" .. z.x .. "," .. z.y .. "," .. z.w .. "," .. z.h end; return table.concat(t, ";") end
+ok(zonasTexto(Comun.zonasMenu(1024, 758)) == "inicio:0,0,96,76;libros:0,76,96,76;spacio:0,152,96,75;casa:0,227,96,76;musica:0,303,96,76;lectura:0,379,96,76;familia:0,455,96,76;enfoque:0,531,96,75;ciudades:0,606,96,76;ajustes:0,682,96,76"
+  and zonasTexto(Comun.zonasMenu(1448, 1072)) == "inicio:0,0,136,107;libros:0,107,136,107;spacio:0,214,136,108;casa:0,322,136,107;musica:0,429,136,107;lectura:0,536,136,107;familia:0,643,136,107;enfoque:0,750,136,108;ciudades:0,858,136,107;ajustes:0,965,136,107"
+  and zonasTexto(Comun.zonasMenu(1024, 768)) == "inicio:0,5,96,76;libros:0,81,96,76;spacio:0,157,96,75;casa:0,232,96,76;musica:0,308,96,76;lectura:0,384,96,76;familia:0,460,96,76;enfoque:0,536,96,75;ciudades:0,611,96,76;ajustes:0,687,96,76",
+  "2 · el menú de la izquierda que calcula el Kindle es el mismo que dibuja el Hub (1024 x 758, 1448 x 1072 y 1024 x 768)")
+local sinMenu = Comun.conMenu(Comun.leerZonas("abrir:136,102,840,198;n:550,622,228,136"), 1024, 758)
+local conMenu = Comun.leerZonas("inicio:0,0,96,84;abrir:136,102,840,198")
+ok(#sinMenu == 12 and Comun.zonaEn(sinMenu, 40, 720).id == "ajustes" and Comun.zonaEn(sinMenu, 600, 700).id == "n" and Comun.zonaEn(sinMenu, 300, 150).id == "abrir"
+  and #Comun.conMenu(conMenu, 1024, 758) == 2 and #Comun.conMenu({}, 1024, 758) == 10,
+  "2 · una pantalla acostada sin las zonas del menú recibe las del menú (Ajustes responde) y sus botones siguen; con menú se deja como llegó")
 local zc, zn = Comun.zonaCasa("d3c4"), Comun.zonaCasa("col3")
 ok(zc and zc.i == 3 and zc.letra == "c4" and zn and zn.nav == "col3" and Comun.zonaCasa("d3c8") == nil and Comun.zonaCasa("d3c") == nil and Comun.zonaCasa("d3crojo") == nil
   and Comun.CASA_DICE.c4 == "Cambiando el color…", "2 · Casa: «d3c4» es el color 4 de la luz 3 (con boleto), «col3» solo abre sus colores, y nada fuera de c0…c7")
@@ -881,28 +899,71 @@ local pq = emp(2) or {}
 local LL2 = "kdl_" .. c1.parte .. SAL
 ok(pq.url == PUENTE .. "emparejar/estado" and pq.llave == LL2 and not pq.url:find("kdl_", 1, true) and E.estado == "codigo" and Comun.config() == nil,
     "8 · pregunta cada 5 s con la llave que armó (su parte + la sal del Hub) SOLO en X-Kindle-Llave; mientras espera, pantalla.conf no tiene llave")
--- Vence: otro código solo (con otra parte); a los 3 seguidos sin aprobar se queda quieto hasta un toque.
+-- 2-dic-2026 · Un Kindle, una parte: la parte, la sal y el código quedan en la caché del complemento (no en pantalla.conf).
+local function guardado() return Comun.leerConfTexto(Comun.leerArchivo(Comun.ruta("emparejar.txt")) or "") end
+local g1 = guardado()
+ok(g1.PARTE == c1.parte and g1.SAL == SAL and g1.CODIGO == "482913" and Comun.config() == nil, "8 · el código, la parte y la sal quedan guardados en la caché del complemento mientras espera (pantalla.conf sigue sin llave)")
+-- Reabrir KOReader mientras espera: sigue con el MISMO código (pregunta con la misma llave; no pide otro ni ocupa otro lugar del Hub).
+local nAntes = #registro.emparejar
+UIManager:close(E); correr()
+p1:onTableroSpacioAbrir(); correr()
+E = arriba()
+local posts0 = 0; for i = nAntes + 1, #registro.emparejar do if emp(i).url == PUENTE .. "emparejar" then posts0 = posts0 + 1 end end
+ok(E and E.name == "tablero_emparejar" and posts0 == 0 and emp(#registro.emparejar).url == PUENTE .. "emparejar/estado" and emp(#registro.emparejar).llave == LL2 and E.codigo == "482913" and textos(E):find("482 913", 1, true),
+    "8 · reabrir KOReader mientras espera: el mismo código y la misma llave (no pide otro código)")
+-- Vence: otro código solo, con la MISMA parte (y su sal nueva); a los 3 seguidos sin aprobar se queda quieto hasta un toque.
 HUB.emp.estado = "vencido"
 turno()
 local c2 = JSON.decode(emp(#registro.emparejar).cuerpo or "{}") or {}
-ok(E.codigo == "482914" and c2.parte and c2.parte ~= c1.parte and textos(E):find("482 914", 1, true), "8 · si el código vence, pide otro solo (con una parte nueva)")
-turno(); turno()
-local posts = 0; for _, x in ipairs(registro.emparejar) do if x.url == PUENTE .. "emparejar" then posts = posts + 1 end end
+ok(E.codigo == "482914" and c2.parte == c1.parte and textos(E):find("482 914", 1, true) and guardado().CODIGO == "482914" and guardado().PARTE == c1.parte, "8 · si el código vence, pide otro solo para la misma parte y lo guarda")
+turno(); turno(); turno()   -- reabrir empezó la cuenta de nuevo: 3 códigos desde entonces
+local posts = 0; for i = nAntes + 1, #registro.emparejar do if emp(i).url == PUENTE .. "emparejar" then posts = posts + 1 end end   -- desde que se reabrió
 local antes = #registro.emparejar
 local quieto = not turno()
 ok(quieto and posts == 3 and E.estado == "pausa" and #registro.emparejar == antes and textos(E):find("Toca la pantalla", 1, true), "8 · tope: 3 códigos seguidos sin aprobar y se queda quieto (no gasta al Hub) hasta un toque")
 HUB.emp.estado = "esperando"
 E:onToque(); correr()
-ok(E.estado == "codigo" and E.codigo == "482916", "8 · un toque pide otro código")
--- Sin red lo dice; el Hub que dice que no (el tope de códigos), también.
-SIN_RED = true; turno(); SIN_RED = false
-ok(E.estado == "sin_red" and textos(E):find("Sin internet", 1, true), "8 · sin red: «Sin internet» y vuelve a probar")
-HUB.emp.falla = "Se pidieron muchos códigos: prueba en un minuto."
+ok(E.estado == "codigo" and E.codigo == tostring(482912 + HUB.emp.n), "8 · un toque pide otro código")
+-- Lo que se ve dice la verdad: sin wifi «Sin internet»; con wifi y sin respuesta, «El Hub no contestó»; 429, «Espera unos minutos» con el texto del Hub.
+RED.con = false; SIN_RED = true; turno(); SIN_RED = false; RED.con = true
+ok(E.estado == "sin_red" and textos(E):find("Sin internet", 1, true), "8 · sin wifi: «Sin internet» y vuelve a probar")
+local llaveAntes = E.pendiente
+HUB.emp.mudo = true; E:onToque(); correr(); HUB.emp.mudo = nil
+ok(E.estado == "sin_respuesta" and textos(E):find("El Hub no contestó", 1, true) and not textos(E):find("Sin internet", 1, true), "8 · con wifi y sin respuesta: «El Hub no contestó» (no «Sin internet»)")
+HUB.emp.falla = "Hay muchos Kindle esperando su aprobación: aprueba uno o espera 10 minutos."
 E:onToque(); correr()
-ok(E.estado == "error" and textos(E):find("muchos códigos", 1, true), "8 · si el Hub dice que no, lo dice (lo que contestó)")
-HUB.emp.falla = nil
+local tf = textos(E)
+ok(E.estado == "espera" and tf:find("Espera unos minutos", 1, true) and tf:find("muchos Kindle esperando", 1, true) and not tf:find("Sin internet", 1, true) and programado(90),
+    "8 · si el Hub o el Worker contestan 429: «Espera unos minutos» con el texto del Hub, y vuelve a probar solo")
+HUB.emp.falla_http = 503; HUB.emp.falla = "El Hub está ocupado: prueba otra vez."
+E:onToque(); correr()
+ok(E.estado == "error" and textos(E):find("El Hub está ocupado", 1, true), "8 · otra respuesta con texto: lo dice tal cual (lo que contestó)")
+HUB.emp.falla, HUB.emp.falla_http = nil, nil
+ok(E.pendiente == llaveAntes and guardado().PARTE == c1.parte, "8 · tras los errores sigue con la misma llave y la misma parte (no inventa otra)")
 E:onToque(); correr()
 ok(E.estado == "codigo", "8 · un toque vuelve a probar")
+-- Aprobado mientras KOReader estaba cerrado → al reabrir pregunta con la llave guardada y oye «listo» sin pedir código.
+UIManager:close(E); correr()
+local pLlaveG = "kdl_" .. guardado().PARTE .. guardado().SAL
+HUB.emp.estado, HUB.emp.menu = "listo", "inicio:Inicio;libros:Libros;spacio:Spacio;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes;marca:Spacio"
+local nR = #registro.emparejar
+p1:onTableroSpacioAbrir(); correr(); correr()
+local postsR = 0; for i = nR + 1, #registro.emparejar do if emp(i).url == PUENTE .. "emparejar" then postsR = postsR + 1 end end
+local confR = Comun.config()
+ok(postsR == 0 and emp(nR + 1).llave == pLlaveG and confR and confR.llave == pLlaveG and Comun.leerArchivo(Comun.ruta("emparejar.txt")) == nil,
+    "8 · aprobado con KOReader cerrado → al reabrir: «listo» con la llave guardada, sin pedir código; pantalla.conf la tiene y lo guardado se borra")
+local TR = arriba(); if TR then UIManager:close(TR) end; correr(); Comun.olvidarMenu()
+-- El Hub dice que la parte no sirve (400): se olvida y la próxima vez inventa otra.
+f = io.open(TMP .. "/pantalla.conf", "wb"); f:write("# mi configuración\nPUENTE=" .. PUENTE .. "\nTABLERO_MIN=3\nLLAVE=\n"); f:close()
+HUB.emp = { sal = SAL, falla = "Falta la parte del Kindle.", falla_http = 400 }
+p1:onTableroSpacioAbrir(); correr()
+E = arriba()
+local c4 = JSON.decode(emp(#registro.emparejar).cuerpo or "{}") or {}
+ok(E.estado == "error" and Comun.leerArchivo(Comun.ruta("emparejar.txt")) == nil and E.parte == nil, "8 · si el Hub dice que la parte no sirve (400), se olvida")
+HUB.emp.falla, HUB.emp.falla_http, HUB.emp.estado = nil, nil, "esperando"
+E:onToque(); correr()
+local c5 = JSON.decode(emp(#registro.emparejar).cuerpo or "{}") or {}
+ok(E.estado == "codigo" and c5.parte and c5.parte ~= c4.parte and guardado().PARTE == c5.parte, "8 · y el pedido siguiente va con una parte nueva")
 -- Aprobado: la llave queda en pantalla.conf (solo la línea LLAVE=), el menú del perfil en el Kindle y se abre el tablero.
 local LLF = E.pendiente
 HUB.emp.estado, HUB.emp.menu = "listo", "inicio:Inicio;libros:Libros;spacio:Mi%20tablero;casa:Casa;musica:M%C3%BAsica;lectura:Lectura;familia:Familia;enfoque:Enfoque;ciudades:Ciudades;ajustes:Ajustes;malo:%3Cx%3E"
@@ -1399,6 +1460,26 @@ HUB.foto_falla = "/20261205060000/1/0.jpg"
 T:irA("lectura"); correrHasta(5)
 ok(#registro.fotos == 4 and T.lectura_fotos[1].fallo and not T.lectura_fotos[1].bb and T.lectura_fotos[2].bb, "14 · si una foto no llega (404), queda su hueco gris, sigue con la otra y no la reintenta en bucle")
 HUB.foto_falla = nil
+-- Juan, 4-dic-2026: «la Lectura no está actualizando las imágenes». (a) Una foto de la página que se ve que llega por otro
+-- lado (lo que se guarda detrás) se pinta; antes bajarFotos la saltaba porque ya estaba en disco y quedaba el hueco gris.
+Lectura.ponerFotos(T, "20261212060000.0.0:136,102,840,198", false)
+local sinPintar = T.lectura_fotos and T.lectura_fotos[1] and not T.lectura_fotos[1].bb
+local fa = io.open(carpetaF .. "/20261128060000-0-1.img", "rb"); local da = fa:read("*a"); fa:close()
+local fb = io.open(carpetaF .. "/20261212060000-0-0.img", "wb"); fb:write(da); fb:close()
+ok(sinPintar and Lectura.pintarLasQueYaEstan(T, "20261212060000-0-0") == 1 and T.lectura_fotos[1].bb and T.lectura_fotos[1].bb.w == 840,
+    "14 · una foto de la página que se ve que llega por lo que se guarda detrás se pinta ya (antes quedaba el hueco gris)")
+-- (b) Con la red bajando lo que se guarda detrás, la foto que se ve va primero (lo corta); con la red en otra cosa, espera.
+local Red = require("tablero_red")
+local nf = #registro.fotos
+Red.pid, T.red = 4242, "vista"
+Lectura.ponerFotos(T, "20261212060000.0.1:136,102,840,198", true); correrHasta(1)
+local espero = #registro.fotos == nf and T.lectura_fotos[1].bb == nil
+Red.pid, T.red = 4242, "guardar"
+Lectura.ponerFotos(T, "20261212060000.0.2:136,102,840,198", true); correrHasta(5)
+ok(espero and #registro.fotos == nf + 1 and registro.fotos[#registro.fotos].url == PUENTE .. "lectura/foto/20261212060000/0/2.jpg" and T.lectura_fotos[1].bb,
+    "14 · la foto de la página que se ve corta lo que se guarda detrás y se baja ya; si la red está en una pantalla o un botón, espera")
+Red.pid, T.red = nil, nil
+T:irA("lectura"); correrHasta(5)
 -- Buscar: el teclado de KOReader y lo escrito va como nav
 RELOJ = RELOJ + 5
 T:onToque(nil, { pos = { x = 450, y = 450 } }); correr()
@@ -1718,7 +1799,7 @@ ok(T.vista == "tablero" and #T.zonas == 23 and tapa and texto and enEstado(texto
     "17 · en el Inicio el Kindle tapa la zona «estado» (840,28 · 152 × 34) con el gris de la banda y escribe «82 %» adentro")
 ok(#fuera == 0, "17 · la pila, el rayito y el wifi quedan dentro de la zona «estado» (no tapan GUATEMALA ni la hora)" .. (#fuera > 0 and (": " .. fuera[1]) or ""))
 local claro_carga = cuenta(b1, 187)
-CARGANDO = false
+desenchufar()
 local b2 = pintar()
 ok(claro_carga > cuenta(b2, 187) and cuenta(b2, 187) > 20 and cuenta(b2, 85) == 0, "17 · cargando se ve el rayito (sin cargador no); con red el wifi va lleno en gris claro")
 RED.con = false
@@ -1844,7 +1925,7 @@ Guardada.paso(T)
 local esperaRed = tareaGuardar()
 Red.pid = nil
 ok(registro.mapas == 0 and #registro.lotes == 0 and esperaToque and esperaToque > 0 and esperaToque <= Guardada.CALMA and esperaRed == 3, "18 · cede: si Juan tocó hace poco espera " .. Guardada.CALMA .. " s de calma, y si la red está ocupada no la corta (prueba en 3 s)")
-CARGANDO, POWERD.cap = false, 20
+desenchufar(20)
 Guardada.paso(T)
 local esperaBat = tareaGuardar()
 CARGANDO, POWERD.cap = true, nil
@@ -2122,7 +2203,7 @@ L.toque_t = os.time(); MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(MisLibros.CALMA), "20 · alguien tocó la pantalla: espera " .. MisLibros.CALMA .. " s sin tocar antes de seguir")
 L.toque_t = 0; RED.con = false; MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(MisLibros.SIN_RED), "20 · sin wifi no pide nada y vuelve a mirar en un minuto")
-RED.con = true; CARGANDO = false; POWERD.cap = 20; MisLibros.paso()
+RED.con = true; desenchufar(20); MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(MisLibros.SIN_ENERGIA), "20 · sin cargador y con poca batería espera")
 CARGANDO = true; POWERD.cap = nil; Red.pid = "otro"; MisLibros.paso()
 ok(#M.partes + M.listas == n0 and programado(3), "20 · con otra bajada en curso (una pantalla que se abre) no lanza nada")
@@ -2145,5 +2226,83 @@ ok(programado(MisLibros.PRIMERA) and MisLibros.host == arriba(), "20 · el table
 UIManager:close(arriba())
 Comun.olvidarMenu(); HUB.mislibros = nil
 Comun.CARPETA_LIBROS = DOCS
+end
+-- ── 21 · Enchufado y lleno (Juan, 2-dic-2026: «aunque esté conectado… automáticamente se bloquea la pantalla») ──
+-- Con el cable puesto y la batería llena el Kindle deja de cargar (isCharging 0) y powerd manda notCharging: el tablero
+-- no se duerme. Solo Comun.enchufado() pregunta por el cargador.
+do
+local Red = require("tablero_red")
+local FU = Comun.FUENTES
+local function fuente(n, archivos)
+    real_execute('mkdir -p "' .. FU .. "/" .. n .. '"')
+    for k, v in pairs(archivos) do local f = io.open(FU .. "/" .. n .. "/" .. k, "wb"); f:write(v .. "\n"); f:close() end
+end
+local function sinFuentes() real_execute('rm -rf "' .. FU .. '"') end
+local function cabecera() return Red.cabecerasWorker({ llave = LLAVE })["X-Kindle-Cargando"] end
+sinFuentes(); Comun.olvidarCable(); os.remove(Comun.ruta("cargador.txt"))
+RED.on, RED.con, SIN_RED, CARGANDO, POWERD.cap = true, true, false, true, 97
+p1:onTableroSpacioAbrir(); correr()
+local T = arriba()
+ok(T and T.name == "tablero_spacio" and prevent == 1 and Comun.enchufado() and cabecera() == "1", "21 · cargando: no se duerme y manda X-Kindle-Cargando: 1")
+POWERD.cap = 99; CARGANDO = false; T:onNotCharging(); correr()
+ok(prevent == 1 and Comun.enchufado() and cabecera() == "1", "21 · lleno con el cable (isCharging 0 y llega NotCharging con 99 %): no se duerme y sigue mandando X-Kindle-Cargando: 1")
+T:siguiente(); correr(); T:siguiente(); correr()
+ok(prevent == 1 and Comun.leerArchivo(Comun.ruta("cargador.txt")) == "1 99\n", "21 · a cada vuelta de la rotación sigue despierto (y queda anotado en cargador.txt, sin nada más)")
+POWERD.cap = 97; T:siguiente(); correr()
+ok(prevent == 1 and Comun.enchufado(), "21 · la batería baja 2 puntos con el cable puesto (se mantiene sola): sigue despierto")
+POWERD.cap = 96; T:siguiente(); correr()
+ok(prevent == 0 and not Comun.enchufado() and cabecera() == "0", "21 · sin NotCharging pero la batería bajó " .. Comun.BAJA_DESENCHUFADO .. " puntos desde el máximo: se desenchufó, deja dormir y manda X-Kindle-Cargando: 0")
+CARGANDO = true; T:onCharging(); correr()
+ok(prevent == 1 and Comun.enchufado(), "21 · al conectar otra vez: no se duerme")
+POWERD.cap = 81; CARGANDO = false; T:onNotCharging(); correr()
+ok(prevent == 0 and not Comun.enchufado() and cabecera() == "0", "21 · NotCharging con 81 % (desenchufado de verdad): deja dormir como siempre")
+-- Lo que dice el núcleo (/sys/class/power_supply) manda sobre la batería
+fuente("bateria", { type = "Battery", status = "Full" }); fuente("usb", { type = "USB", online = "0" })
+ok(Comun.senalCable() == "si" and Comun.enchufado(), "21 · la batería en «Full» (el batt_status_file de KOReader): enchufado aunque isCharging diga 0")
+T:siguiente(); correr()
+ok(prevent == 1, "21 · y entonces no se duerme")
+fuente("bateria", { status = "Discharging" }); POWERD.cap = 99; T:onNotCharging(); correr()
+ok(Comun.senalCable() == "no" and prevent == 0 and not Comun.enchufado(), "21 · NotCharging con 99 % pero la batería en «Discharging» y ningún cargador online: desenchufado al momento")
+fuente("usb", { online = "1" }); T:siguiente(); correr()
+ok(Comun.senalCable() == "si" and prevent == 1, "21 · un cargador USB «online»: enchufado")
+fuente("usb", { online = "0" }); fuente("bateria", { status = "Not charging" })
+ok(Comun.enchufado(), "21 · la batería en «Not charging» (cable puesto y sin cargar): enchufado")
+sinFuentes()
+-- KOReader que se reinicia enchufado y lleno (la OTA): lo anotado hace menos de CABLE_FRESCO vale
+Comun.olvidarCable(); Comun.guardarArchivo(Comun.ruta("cargador.txt"), "1 99\n"); POWERD.cap = 99
+ok(Comun.enchufado(), "21 · KOReader reiniciado con el cable puesto y lleno: cargador.txt (fresco) dice enchufado")
+Comun.olvidarCable(); real_execute('touch -d "-20 minutes" "' .. Comun.ruta("cargador.txt") .. '"')
+ok(not Comun.enchufado(), "21 · un cargador.txt viejo no cuenta (con batería se duerme como siempre)")
+UIManager:close(T); correr()
+ok(prevent == 0, "21 · preventStandby y allowStandby quedan parejos")
+CARGANDO, POWERD.cap = true, nil; Comun.olvidarCable(); os.remove(Comun.ruta("cargador.txt"))
+end
+-- ── 22 · La versión instalada viaja al Worker (Juan, 2-dic-2026: cada cambio del tablero llega a sus dos Kindle) ──
+do
+local Red, Ota = require("tablero_red"), require("tablero_ota")
+local raiz0, RZ = Ota.RAIZ, TMP .. "/raiz-version"
+local function cab() return Red.cabecerasWorker({ llave = LLAVE }) end
+Ota.RAIZ = RZ
+ok(cab()["X-Kindle-Version"] == nil and cab()["X-Kindle-Llave"] == LLAVE, "22 · sin tablero_version.lua instalado no manda X-Kindle-Version (y lo demás va igual)")
+real_execute('mkdir -p "' .. RZ .. '/koreader/plugins/tablero.koplugin"')
+local f = io.open(RZ .. "/koreader/plugins/tablero.koplugin/tablero_version.lua", "wb"); f:write('return { version = 23, huella = "ab" }\n'); f:close()
+ok(cab()["X-Kindle-Version"] == "23", "22 · manda X-Kindle-Version con la versión OTA instalada (solo dígitos)")
+f = io.open(RZ .. "/koreader/plugins/tablero.koplugin/tablero_version.lua", "wb"); f:write('return { version = "x; rm" }\n'); f:close()
+ok(cab()["X-Kindle-Version"] == nil, "22 · si la versión no es un número, no va")
+Ota.RAIZ = raiz0
+end
+-- ── 23 · El QR de «configurar» guardado no se muestra si ya pudo vencer (Juan, 2-dic-2026: «el código ya ha expirado») ──
+do
+RED.on, RED.con, SIN_RED = true, true, false
+p1:onTableroSpacioAbrir(); correr()
+local T = arriba()
+local destino = Comun.ruta("vista-configurar.png")
+real_execute('cp "' .. Comun.ruta("tablero.png") .. '" "' .. destino .. '"')
+real_execute('touch -d "-11 minutes" "' .. destino .. '"')
+ok(T and Comun.esPng(destino) and not T:ultimaDe("configurar"), "23 · un QR de «configurar» guardado hace 11 min no se muestra: se pide uno nuevo")
+real_execute('touch "' .. destino .. '"')
+ok(T:ultimaDe("configurar") and T:ultimaDe("casa") ~= nil, "23 · uno recién bajado sí se ve al instante (y las demás vistas guardadas siguen igual)")
+os.remove(destino)
+UIManager:close(T); correr()
 end
 os.exit(fallo and 1 or 0)

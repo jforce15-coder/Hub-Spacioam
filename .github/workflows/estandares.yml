@@ -71,9 +71,42 @@ jobs:
         # 16-nov-2026: Juan vio rocas distintas en Health y al probar el modo anillo, y pulsos que chocaban con las órbitas.
         run: node .github/una-roca.js .
 
+      - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
+        # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
+        run: node .github/chat-una-vez.js .
+
       - name: La roca y el toque - al abrir empieza con las opciones y ningún toque simple lleva al Hub
         # 26-nov-2026: Juan tocaba el centro seguido por error (en el estado 1 o el 2) y terminaba en el inicio del Hub.
         run: node .github/roca-toque.js .
+
+      - name: La ruta de la roca - viaja por la línea en cada cambio de tema, vuelve a casa paso a paso y respeta reducir movimiento
+        # 3-dic-2026 (Hub #1209 T1): Juan aprobó el prototipo; la ruta, la casa y el flote salen de funciones puras de sa-nav.
+        run: node .github/roca-ruta.js .
+
+      - name: Los movimientos de la roca - el tema y la energía eligen cómo viaja, cada movimiento llega sin saltos y el choque nunca con temas calmos ni serios
+        # 3-dic-2026 (Hub #1209 T2): Juan aprobó el prototipo con los 8 movimientos, el tema de la conversación y el choque con el borde.
+        run: node .github/roca-estilos.js .
+
+      - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
+        # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
+        run: node .github/roca-gestos.js .
+
+      - name: Los avisos del halo - uno solo por prioridad, respiran sin saltos ni destellos (3 por segundo como mucho), fijos con reducir movimiento, se quitan por motivo y no suenan
+        # 3-dic-2026 (Hub #1209 T4): Juan aprobó los 4 avisos del halo (suave, importante, urgente, de Claudio); qué dato enciende cada uno está por decidir.
+        run: node .github/roca-avisos.js .
+
+      - name: Los invitados del mes y Probar la roca - uno por llamada y sutil, nunca con reducir movimiento ni fuera de tema general, sin sonido en la llamada, nombres neutros y Probar la roca solo para el principal
+        # 3-dic-2026 (Hub #1209 T5): Juan aprobó el prototipo con los invitados del mes (pista A, el objeto) y la sección Probar la roca en Ajustes › Personalidad.
+        run: node .github/roca-invitados.js .
+
+      - name: La siesta de Alma - microescenas sin repetir en el día, nunca más de 5 minutos entre una y otra, de casa a casa y nunca con reducir movimiento ni en la conversación
+        # 4-dic-2026: Juan pidió el modo dormido (microescenas caricaturescas cuando no hay actividad, con pausas que crecen hasta 5 minutos y sin repetir en un día).
+        run: node .github/roca-siesta.js .
+
+      - name: La rueda de la roca (mantener fuera de la llamada; opciones por permiso, dentro de la pantalla, accesible)
+        # 3-dic-2026 (Hub #1209 T6): mantener presionada la roca fuera de una llamada abre la rueda para elegir Alma,
+        # Claudio, Maricarmen, Creator o Mover; en el centro rueda completa y en el borde un abanico hacia adentro.
+        run: node .github/roca-rueda.js .
 
       - name: Ajustes a pantalla completa con Wearables, sin perder ninguna opción y lo técnico en Avanzado
         # 17-nov-2026: Juan pidió ordenar Ajustes al estilo de iOS, a pantalla completa en iPhone y iPad, y una sección Wearables.
@@ -190,6 +223,10 @@ jobs:
         # 25-nov: una llamada de un número de registros no abrió (error 1011): el Hub tardó 60 s en el webhook de inicio.
         run: node .github/voz-inicio-tope.js apps-script
 
+      - name: Ficha por adelantado, la ficha de la llamada sale en menos de 8 s aunque la Conversación del día y La lista sean lentas (dobles)
+        # 2-dic-2026 (#1193): la ficha de la app tardaba 16-18 s (Jornada 4-9 s, La lista 2-7 s sin tope).
+        run: node .github/ficha-adelantado.js apps-script
+
       - name: Huella de las herramientas de voz, solo se guarda si cada herramienta quedó en el agente; si falta alguna, la siguiente vuelta reintenta (dobles)
         # 17-nov-2026: el Hub guardó la huella sin que las 5 del anillo quedaran en ElevenLabs; voz_sync decía «sin_cambios» y hubo que forzarlas con voz_tools.
         run: node .github/voz-huella.js apps-script
@@ -197,6 +234,14 @@ jobs:
       - name: Llaves desde Ajustes, solo el principal con sesión, solo la lista permitida y nunca devuelve el valor (dobles)
         # 13-nov: la pantalla de Propiedades del script ya no deja agregar más (~50); Juan eligió guardarlas desde Ajustes (opción A).
         run: node .github/llaves.js apps-script
+
+      - name: La escalera de la IA (Claude directo, el mismo Claude por Google Cloud, modo mínimo honesto) y nadie llama a Claude por fuera (dobles)
+        # 3-dic-2026: antes, si Anthropic fallaba, Alma se quedaba sin cabeza (ia.js).
+        run: node .github/ia-escalera.js apps-script
+
+      - name: Respaldo diario de las Propiedades del script, sin ninguna llave, 30 días y restaurar una propiedad (dobles)
+        # 3-dic-2026: lo único del Hub sin historia eran las Propiedades del script (respaldo.js).
+        run: node .github/respaldo.js apps-script
 
       - name: Pantallas del Kindle, la llave del dispositivo nunca en la URL, revocada o vencida no lee, Hola sin teléfonos ni códigos ni montos, solo el principal aprueba y el JavaScript de kindle/ es ES5 (dobles)
         # 28-nov-2026, #1128: el Kindle de Juan es un Paperwhite 2 (firmware 5.12, WebKit viejo): cada pantalla la arma el Hub.
@@ -419,6 +464,9 @@ jobs:
       - name: Registro a recepción, los números salen a Meta con 502 y una sola vez (dobles)
         # 12-nov: Brunelo dijo que no recibía; en Hola había recepciones escritas sin 502 y el administrador recibía dos veces.
         run: node .github/recepcion-numeros.js apps-script
+      - name: WhatsApp nuevo de una recepción, cambia solo el teléfono viejo del edificio, «probar» no guarda y sin números enteros (dobles)
+        # 4-dic: la recepción de Andares cambió de número el 25-nov y Meta devolvía 131026; antes solo se cambiaba a mano en Hola.
+        run: node .github/recepcion-numero.js apps-script
       - name: Bandeja, la consulta que se vuelve reserva queda con código, propiedad y fechas, y la reparación corre una vez (dobles)
         # 7-nov: la fila de Oscar (Brunelo 1808) no tenía el código y Alma no encontraba su conversación; 95 filas de noviembre
         # igual, todas de consultas que se volvieron reservas. #475 lo esquivó al usarla; esto lo arregla en la fusión.
@@ -471,6 +519,9 @@ jobs:
       - name: Desliza para actualizar, uno solo por página (el de sa-tirar.js o el nativo; la página solo dice qué actualizar)
         # 27-nov-2026: al bajar la Bandeja del Hub en el iPhone salían dos íconos de actualizar encimados.
         run: node .github/tirar-unico.js
+      - name: Versión nueva sola, la página abierta se recarga con el código nuevo, nunca en una llamada ni con un borrador y sin bucles (dobles)
+        # 4-dic-2026: Juan veía una versión vieja de Pendientes, avisos y Pruebas: la app deja el inicio abierto por días.
+        run: node .github/version-nueva.js
       - name: WhatsApp a socios, el número sale de Mi, fuera de 24 h siempre plantilla, «listo» solo con el estado de Meta y si escriben se les contesta (dobles)
         # 13-nov: Juan pidió escribirle a dos socios; Alma no encontró sus números (le preguntó por el apartamento vecino),
         # dijo que ya estaba sin confirmación (no salió nada) y un socio que escribe a veces se queda sin respuesta.
@@ -541,6 +592,15 @@ jobs:
       - name: Pruebas guiadas, «por probar» con su guion no cuenta en Pendientes, la prueba paso a paso, su registro solo en lo privado para Claudio y el Modo calle con la voz local (dobles)
         # 26-nov-2026 (#1063): Juan tenía 12 pendientes que solo eran «pruébalo» y no recordaba cómo probar lo que pidió.
         run: node .github/pruebas-guiadas.js apps-script
+      - name: Herramientas a demanda, en el chat por escrito van cargadas solo las fijas y las demás con el buscador; la voz y Vertex con la lista completa (dobles)
+        # 3-dic-2026 (#1222): cada mensaje mandaba las 85 herramientas completas; Claude por API iba a ~205 USD al mes.
+        run: node .github/herramientas-demanda.js apps-script
+      - name: Prueba visual, la página interactiva de un cambio vive privada en Drive, solo el principal la lee, solo de su carpeta, y se abre aislada en la prueba guiada (dobles)
+        # 3-dic-2026: Juan quiere ver y tocar cada cambio visual dentro de la pestaña Pruebas, como los prototipos.
+        run: node .github/prueba-visual.js apps-script
+      - name: Banco de prueba, toda prueba se hace ahí mismo, la plantilla con conversaciones de ejemplo, el guion pide su banco y la prueba guiada lo pone arriba del paso (dobles)
+        # 3-dic-2026 (#1213): las pruebas pedían salir de la pantalla (llamar, caminar, abrir otra página) y no se hacían.
+        run: node .github/banco-prueba.js apps-script
       - name: Claudio local, sin ElevenLabs, con su mismo prompt, su ficha y sus herramientas, solo el principal y lo dicho limpio y corto (dobles)
         # 16-nov: Juan quiere que Claudio sea local para no gastar créditos de ElevenLabs en sesiones largas de trabajo (#629):
         # el dictado y la voz del iPhone en la app, y aquí el turno con el modelo rápido.
@@ -621,6 +681,9 @@ jobs:
         # 16-nov: Juan eligió el diseño A3 para la bandeja del Hub (#567 T1): círculos arriba con el aro partido (estado y esfera)
         # y la lista como WhatsApp con un fondo muy tenue del color exacto de su esfera.
         run: node .github/bandeja-esferas.js apps-script
+      - name: Lo privado, una sola puerta para ver y recibir avisos de una conversación privada (familia, esferas personales, marca del principal), solo el principal (dobles)
+        # 2-dic-2026: otro administrador veía y recibía avisos de una conversación personal de Juan; ahora todo pasa por privado.js.
+        run: node .github/privado.js apps-script
       - name: Bandeja unificada, una persona por fila con todas sus redes, Instagram y Messenger con su ventana y lo delicado al equipo (dobles)
         # 19-nov-2026 (#888): Juan eligió A en iPad y computadora y C en el iPhone; conexión propia con las APIs de Meta, apagada sin su llave.
         run: node .github/bandeja-unica.js apps-script
@@ -677,6 +740,15 @@ jobs:
       - name: Modo Weebo con tino (humor solo con gancho, nunca risa sola, el fijo es techo) y el GIF de la broma con rating g (dobles)
         # 16-nov: Juan: «se da una carcajada que no correspondía a nada»; en una llamada, 7 de 7 [laugh] sin chiste (tras «eh», «mmm», un corte).
         run: node .github/weebo-tino.js apps-script
+      - name: Sin voseo, lo que dice Alma sale de tú y no toca palabras normales ni otros idiomas (dobles)
+        # 3-dic-2026: Alma decía «¿Te referís…?» y «¿Tenés fe?» aunque su regla es de tú.
+        run: node .github/sin-voseo.js apps-script
+      - name: Kits - recetas válidas, catálogo al día, trabajos en specs/ sin datos personales y «probado» calculado (dobles)
+        # Juan, 3-dic-2026: la idea de spec-kit, con kits que nacen según las necesidades (kits/README.md).
+        run: node tools/kits.js --revisar && node .github/kits.js
+      - name: Alma usa los kits, elige, abre, avanza fase por fase y cierra en el registro, sin datos personales y solo el principal (dobles)
+        # 4-dic-2026: Juan aprobó que Alma también use los kits para pedidos de operación («Kits: sí»).
+        run: node .github/kits-alma.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script
@@ -695,6 +767,9 @@ jobs:
       - name: Números +1, la plantilla que sí les llega antes de mandar y un solo reintento cuando Meta los bloquea por marketing (dobles)
         # 12-nov: Juan pidió que, si Meta no entrega a un número de EE. UU. por marketing, se use sola la plantilla aprobada (#497).
         run: node .github/masuno-reintento.js apps-script
+      - name: Recepción con WhatsApp caído, un solo aviso que dice a quién y sin registros a un número que ya no existe (dobles)
+        # 3-dic: una recepción cambió de WhatsApp y cada registro de ingreso le dio a Juan el mismo aviso genérico (código 131026).
+        run: node .github/recepcion-caida.js apps-script
       - name: Pedidos a Claudio que no salieron se vuelven a mandar y sin cupo Alma dice la causa real (dobles)
         # 17-nov: se acabó el cupo de Google, dos pedidos de Juan quedaron sin mandar y Alma dijo «falta CLAUDE_RUTINA_TOKEN».
         run: node .github/pedidos-reintento.js apps-script
@@ -720,6 +795,15 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Idioma de la respuesta al huésped, el de lo que escribió (palabras o sus letras) y no el de la reserva; la contención sale en ese idioma (dobles)
+        # 2-dic-2026: «buenos días, toda vía no va agua caliente» recibió la contención en inglés (la reserva decía zh).
+        run: node .github/idioma-huesped.js apps-script
+      - name: Esferas del reporte de consumo de IA, Huéspedes va en Propósito y la esfera de una subcategoría la dice el mapa del chat (dobles)
+        # 1-dic-2026 (#1164): «Huéspedes no debe de ir en relaciones, va en propósito pues está dentro del proyecto de Spacio AM».
+        run: node .github/uso-esferas.js apps-script
+      - name: Zona del Chat con Alma, opHilo y opEnviar traen la zona de quien mira (la de La jornada) para la hora de cada burbuja (dobles)
+        # 2-dic-2026: la página muestra la hora de cada burbuja en la zona que manda el Hub.
+        run: node .github/chat-zona.js apps-script
       - name: Alma manda un archivo del chat, solo de sus carpetas, primero el borrador con archivo y pie, sale con el sí de un mensaje nuevo y fuera de las 24 h lo dice (dobles)
         # 26-nov-2026 («B»): Juan quería mandarle a un propietario una presentación en PDF y Alma no podía mandar archivos.
         run: node .github/alma-archivos.js apps-script

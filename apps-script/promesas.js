@@ -364,9 +364,10 @@ function promesasRevisar_() {
   var dV = promFilas_(), venc = (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dV.filas, { sh: dV.sh, filas: dV.filas }) : dV.filas).filter(function (f) { return f.estado === 'vencida' && f.revisada; });   // vigencia.js
   if (!venc.length) return;
   P.setProperty('PROM_ULT_AVISO', String(ahora));
-  var lineas = venc.slice(-8).reverse().map(function (f) { return '· ' + (f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 140); });
+  var vencEq = venc.filter(function (f) { return !privadoEs_(f.conv_id); });   // lo privado no va en el resumen al equipo (privado.js); al principal le llega su aviso
+  var lineas = vencEq.slice(-8).reverse().map(function (f) { return '· ' + (f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 140); });
   try { var jefe = chatPrincipal_(); if (jefe) avisoPoner_(jefe, 'promesa_vencida', { n: venc.length, que: venc[venc.length - 1].que }, '', { nivel: 1 }); } catch (e) {}   // notificación de nivel 1 (calle.js), con texto humano (avisotexto.js)
-  try { escalar_('Promesas pendientes · ' + venc.length, 'Resumen de lo que ALMA prometió, sigue teniendo sentido y nadie cumplió (' + venc.length + '):\n\n' + lineas.join('\n') + (venc.length > 8 ? '\n· …y ' + (venc.length - 8) + ' más' : '') + '\n\nSe cierran solas cuando la conversación muestra que ya se cumplió (también lo que contesten directo en Hospitable o WhatsApp), al responderle desde el Hub o al marcar la conversación como resuelta. Próximo resumen en ' + cada + ' h como mínimo.\nhttps://hub.spacioam.com/', { sinWa: true }); } catch (e) { console.error('promesas resumen: ' + e); }
+  if (vencEq.length) try { escalar_('Promesas pendientes · ' + vencEq.length, 'Resumen de lo que ALMA prometió, sigue teniendo sentido y nadie cumplió (' + vencEq.length + '):\n\n' + lineas.join('\n') + (vencEq.length > 8 ? '\n· …y ' + (vencEq.length - 8) + ' más' : '') + '\n\nSe cierran solas cuando la conversación muestra que ya se cumplió (también lo que contesten directo en Hospitable o WhatsApp), al responderle desde el Hub o al marcar la conversación como resuelta. Próximo resumen en ' + cada + ' h como mínimo.\nhttps://hub.spacioam.com/', { sinWa: true }); } catch (e) { console.error('promesas resumen: ' + e); }   // sin conv: el resumen de varias, sin las privadas
 }
 
 /* Limpieza del historial acumulado, a mano desde el editor (se puede correr las veces que haga falta: solo toca las vivas
@@ -386,6 +387,12 @@ function hubPromesas_(todas) {
   var d = promFilas_(), vig = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', d.filas, { sh: d.sh, filas: d.filas }) : d.filas;
   var f = (todas ? d.filas : vig).filter(function (x) { return todas || promViva_(x); });
   return { ok: true, promesas: f.slice(-200).reverse().map(function (x) { var tipo = x.tipo || promTipo_(x.que); return { id: x.id, creada: x.creada, conv_id: x.conv_id, huesped: x.huesped, propiedad: x.propiedad, canal: x.canal, que: x.que, vence: x.vence, estado: x.estado, origen: x.origen, motivo: x.motivo, tipo: tipo, tipo_nombre: promTipoNombre_(tipo) }; }) };
+}
+/* La lista del Hub según quién mira: lo privado solo para el principal (privado.js). */
+function hubPromesasDe_(ses, todas) {
+  var r = hubPromesas_(todas);
+  r.promesas = privadoFiltrar_(ses, r.promesas, function (p) { return p.conv_id; });
+  return r;
 }
 function hubPromesaCerrar_(id, quien) {
   var d = promFilas_(), f = d.filas.filter(function (x) { return x.id === String(id); })[0]; if (!f) return { ok: false, error: 'no existe' };

@@ -92,7 +92,7 @@ function memoriaAprender_() {
   var limite = Date.now() - 72 * 3600000, guardados = 0, revisados = 0;
   var cand = hubInbox_().filter(function (r) {
     var id = String(r.conv_id || ''), th = Date.parse(r.ultimo_host_ts || '') || 0;
-    return id && !/^(op|wa):/.test(id) && r.propiedad && th > limite && th > (hechos[id] || 0);
+    return id && !/^(op|wa):/.test(id) && r.propiedad && th > limite && th > (hechos[id] || 0) && !privadoEs_(id, r);   // lo privado no se aprende para todos (privado.js)
   }).sort(function (x, y) { return (Date.parse(y.ultimo_host_ts) || 0) - (Date.parse(x.ultimo_host_ts) || 0); });
   for (var i = 0; i < cand.length && revisados < 6; i++) {
     var r = cand[i], id = String(r.conv_id), desde = Math.max(limite, hechos[id] || 0);

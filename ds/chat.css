@@ -212,7 +212,7 @@
 
 /* ── Chat con Alma estilo messenger (Juan, 21-nov-2026): los colores claros de Alma con la estructura de un chat moderno.
    Burbujas grandes y redondeadas (las de Alma gris claro a la izquierda con su avatar en la última del grupo; las tuyas
-   azules a la derecha con letra blanca), separadores de hora al centro, «Visto» bajo tu último mensaje y «escribiendo»
+   azules a la derecha con letra blanca, cada una con su hora abajo a la derecha), un separador por día al centro, «Visto» bajo tu último mensaje y «escribiendo»
    con tres puntos. Solo en el hilo con .sa-chat-hilo--msn (SAChat.pintor con estilo "messenger"). ── */
 .sa-chat-hilo--msn{ --msn-alma:#F1EEEA; --msn-tuya:#3B6FD8; --msn-tenue:#9A938E; gap:10px; }
 .sa-chat-hilo--msn > .sa-chat-msg--sigue{ margin-top:-7px; }
@@ -224,6 +224,15 @@
 .sa-chat-hilo--msn .sa-chat-slot{ width:30px; }
 .sa-chat-hilo--msn .sa-chat-foto img{ border-radius:22px; }
 .sa-chat-hilo--msn .sa-chat-tarjeta{ border-radius:22px; box-shadow:0 1px 2px rgba(60,40,30,.05),0 8px 28px -10px rgba(60,40,30,.18); }
+/* La hora de cada burbuja (Juan, 2-dic-2026: «tipo WhatsApp»): chica, abajo a la derecha, en la última línea si cabe y si
+   no en una línea propia (float al final del texto). Sale de data-hora (SAChat.pintor): no entra al texto que se copia.
+   En las tuyas, blanca suave sobre el azul; en las de Alma, el tenue. Sin burbuja (foto, opción elegida): .sa-chat-hora. */
+.sa-chat-hilo--msn .sa-chat-burbuja[data-hora]{ display:flow-root; }
+.sa-chat-hilo--msn .sa-chat-burbuja[data-hora]::after{ content:attr(data-hora); float:right; margin:9px -5px -6px 12px; font-size:11px; line-height:1;
+  font-weight:500; letter-spacing:.02em; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--msn-tenue); pointer-events:none; }
+.sa-chat-hilo--msn .sa-chat-burbuja--mia[data-hora]::after{ color:rgba(255,255,255,.78); }
+.sa-chat-hilo--msn .sa-chat-burbuja--otro[data-hora]::after{ color:#857E79; }
+.sa-chat-hora{ font-family:var(--chat-sans); font-size:11px; line-height:1; font-weight:500; letter-spacing:.02em; font-variant-numeric:tabular-nums; color:var(--msn-tenue,#9A938E); padding:1px 8px 0; }
 .sa-chat-sep{ align-self:center; margin:10px 0 2px; font-family:var(--chat-sans); font-size:12px; font-weight:500; letter-spacing:.01em; color:var(--msn-tenue,#9A938E); font-variant-numeric:tabular-nums; }
 .sa-chat-visto{ font-family:var(--chat-sans); font-size:11.5px; color:var(--msn-tenue,#9A938E); padding:2px 6px 0 0; animation:sa-chat-entra .26s cubic-bezier(.22,.61,.36,1) both; }
 .sa-chat-puntos{ display:flex; align-items:center; gap:5px; height:42px; padding:0 17px; border-radius:22px; background:var(--msn-alma,#F1EEEA); box-sizing:border-box; }

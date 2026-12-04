@@ -315,18 +315,36 @@ function Lectura.podarFotos()
     table.sort(l, function(a, b) return a.t > b.t end)
     for i = Lectura.FOTOS_MAX + 1, #l do os.remove(d .. "/" .. l[i].n) end
 end
---- Baja, una a la vez, las fotos que faltan de esta imagen. Si la red está ocupada espera; si Juan toca algo, se corta
---- (la página nueva trae sus propios huecos). Una foto que no llegó no se reintenta en esta misma página.
+--- Pinta las fotos de la página que se ve que ya están en el Kindle y aún no se pintaron (las bajó, por ejemplo, lo que
+--- se guarda detrás para leer sin internet). id: solo esa foto. Devuelve cuántas pintó.
+function Lectura.pintarLasQueYaEstan(p, id)
+    local n = 0
+    for _, x in ipairs(p.lectura_fotos or {}) do
+        if not x.bb and not x.no_carga and (not id or x.id == id) and existeFoto(x) then
+            if Lectura.cargarFoto(p, x) then
+                n = n + 1
+                require("ui/uimanager"):setDirty(p, "ui", x.r, true)   -- con tramado
+            else x.no_carga = true end   -- no se pudo abrir o recortar: no se reintenta en esta página
+        end
+    end
+    return n
+end
+--- Baja, una a la vez, las fotos que faltan de esta imagen. Antes pinta las que ya llegaron por otro lado. Si la red está
+--- bajando lo que se guarda detrás (p.red «guardar»), la foto que se ve va primero y lo corta (se retoma solo, Guardada.VIGILA;
+--- Juan, 4-dic-2026: «la Lectura no está actualizando las imágenes»: antes esperaba 60 s a que se desocupara y se rendía).
+--- Con la red en otra cosa (una pantalla, un botón) espera; si Juan toca algo, se corta (la página nueva trae sus propios
+--- huecos). Una foto que no llegó no se reintenta en esta misma página.
 function Lectura.bajarFotos(p, l, n)
     if not p.vivo or p.lectura_fotos ~= l or p.vista ~= "lectura" then return end
+    Lectura.pintarLasQueYaEstan(p)
     local f
     for _, x in ipairs(l) do if not x.bb and not x.fallo and not existeFoto(x) then f = x; break end end
     if not f then return end
     local cfg = Comun.config()
     if not cfg then return end
     local UIManager = require("ui/uimanager")
-    if Red.pid then
-        if (n or 0) < 30 then UIManager:scheduleIn(2, function() Lectura.bajarFotos(p, l, (n or 0) + 1) end) end
+    if Red.pid and p.red ~= "guardar" then
+        if (n or 0) < 90 then UIManager:scheduleIn(2, function() Lectura.bajarFotos(p, l, (n or 0) + 1) end) end
         return
     end
     local destino = Lectura.rutaFoto(f) .. ".bajando"
@@ -395,7 +413,7 @@ function Lectura.bajar(p, alTerminar)
             end
             if codigo == "204" then
                 e2.revisado = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Madrid).")
+                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia).")
             end
             e2.fallo = os.time(); Lectura.guardar(e2)
             return terminar(nil, tonumber(codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez.")
@@ -455,7 +473,7 @@ function Lectura.abrir(app)
     end
     ruta = ruta or Comun.lecturaMasReciente()
     if ruta then return app:abrirLibro(ruta) end
-    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Madrid."
+    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia."
     if p then return p:notar(texto, 6) end
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")

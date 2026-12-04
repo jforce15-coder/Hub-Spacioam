@@ -13,7 +13,7 @@ base que cambie con el día, un menú vertical a la izquierda para pasar a otras
    imagen al Worker `kindle-pantalla` con la pantalla elegida y manda los toques (x, y) al Hub; el Hub dibuja la imagen
    (kindlepintor.js) y decide qué hace cada toque (cambiar de pantalla, botón de Casa, Música). Respaldo: las páginas
    del navegador del Kindle (kindle.js) con el mismo menú.
-2. **Pantalla de inicio base**: menú vertical a la izquierda; reloj de Madrid grande estilo *flip*; Guatemala más chico;
+2. **Pantalla de inicio base**: menú vertical a la izquierda; reloj de Valencia (hora de Madrid) grande estilo *flip*; Guatemala más chico;
    fichas que cambian según la hora y si es entre semana o fin de semana; Música solo si algo suena; Casa con botones.
 3. **Pantallas del menú**: Inicio · Spacio · Casa · Música · Lectura · Familia · Enfoque («Una sola cosa») · Ciudades.
 4. **Lectura de la semana**: temas y fuentes configurables en Ajustes → Kindle; Alma arma un libro semanal y lo manda
@@ -24,7 +24,7 @@ base que cambie con el día, un menú vertical a la izquierda para pasar a otras
 7. **Decidir desde el Kindle**: solo como respaldo (no reemplaza Pendientes de la app).
 
 ## Historias de usuario
-1. Como administrador principal, con el Kindle cargando, veo la pantalla de inicio con la hora de Madrid grande y la de
+1. Como administrador principal, con el Kindle cargando, veo la pantalla de inicio con la hora de Valencia grande y la de
    Guatemala chica, y cambia sola según el momento del día.
 2. Como administrador principal, toco un icono del menú de la izquierda y en menos de 5 s veo esa pantalla.
 3. Como administrador principal, si suena música en Spotify veo la canción y puedo pausar o pasar a la siguiente.
@@ -634,7 +634,7 @@ propiedad KINDLE_TABLERO_ROTAR hasta que Ajustes → Kindle tenga su control.
     otro solo) o listo (con el menú de su perfil). Hasta que el principal aprueba, la llave no abre nada (401).
   - Aprobar: solo el principal con su sesión, con la consulta antes (se hace sola al escribir los 6 dígitos); crea la
     pantalla con su perfil (`kpNueva_`, la misma que «Crear llave») y borra el código.
-  - Topes: 6 códigos por minuto y 5 esperando a la vez (Hub), 200 preguntas por código; en el Kindle, 3 códigos seguidos
+  - Topes: 12 códigos por minuto y 10 esperando a la vez (Hub; eran 6 y 5 hasta el 2-dic-2026), 200 preguntas por código; en el Kindle, 3 códigos seguidos
     sin aprobar y se queda quieto hasta un toque.
   - El Kindle guarda la llave cambiando solo la línea `LLAVE=` de su pantalla.conf (`Comun.guardarLlave`).
   - Lo que dice el propio Kindle sale del menú del perfil que manda el Hub (`kpfMenuTexto_` → `X-Tablero-Menu` y la

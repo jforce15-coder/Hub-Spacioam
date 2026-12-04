@@ -1,0 +1,55 @@
+{
+  "id": "construir",
+  "nombre": "Construir algo nuevo",
+  "para_que": "Llevar un pedido de algo nuevo (una función, una pantalla, una herramienta de Alma) desde lo que dijo Juan hasta el PR unido y comprobado.",
+  "cuando": [
+    "Juan pide algo que hoy no existe",
+    "un pedido de más de un día o de más de una pantalla (CLAUDE.md §4)",
+    "un microproyecto nuevo de Alma para Claudio"
+  ],
+  "no_cuando": [
+    "algo que antes funcionaba y ahora falla (arreglar)",
+    "todavía no se sabe si vale la pena (evaluar-idea)",
+    "un cambio chico donde todo es tinta: se construye directo, sin kit"
+  ],
+  "fases": [
+    {
+      "id": "recibir"
+    },
+    {
+      "id": "especificar"
+    },
+    {
+      "id": "aclarar"
+    },
+    {
+      "id": "planear"
+    },
+    {
+      "id": "tareas"
+    },
+    {
+      "id": "analizar",
+      "opcional": true
+    },
+    {
+      "id": "construir"
+    },
+    {
+      "id": "converger",
+      "repite_hasta": "convergió"
+    },
+    {
+      "id": "cierre"
+    }
+  ],
+  "veredictos": {
+    "bueno": [
+      "unido"
+    ],
+    "otros": [
+      "abandonado"
+    ]
+  },
+  "origen": "spec-kit (Spec-Driven Development), 3-dic-2026"
+}

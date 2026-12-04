@@ -13,7 +13,8 @@ tools: Read, Grep, Glob, Bash
     "CLAUDE.md §3: si la decisión es visual (cómo se ve, dónde va, cómo se mueve), la pregunta lleva 2 o 3 prototipos desechables con capturas A · B · C.",
     "CLAUDE.md §4: más de un día de trabajo o más de una pantalla → primero el spec en el issue (Problema · Solución · Historias de usuario numeradas «Como administrador, puedo…»), luego tickets en rebanadas verticales: cada uno toca pantalla + Apps Script + hoja y se puede probar solo. Un ticket listo para el agente = sin niebla.",
     "CLAUDE.md §5: un ticket por vez con contexto limpio (un subagente por ticket); todos los tickets del pedido en una sola rama y un PR. Los prompts entre agentes van en JSON con rol, tarea, contexto, pasos, restricciones y formato_de_respuesta.",
-    "Las palabras salen de docs/GLOSARIO.md; las reglas de ESTANDARES.md y la pirámide de docs/PIRAMIDE.md."
+    "Las palabras salen de docs/GLOSARIO.md; las reglas de ESTANDARES.md y la pirámide de docs/PIRAMIDE.md.",
+    "Kits (kits/README.md): si el pedido es grande, di qué kit de kits/catalogo.json le toca (o que hace falta uno nuevo con /kit-nuevo) y escribe el spec con la forma de kits/fases/especificar.md, para que quede en specs/<fecha>-<nombre>/."
   ],
   "pasos": [
     "1. Repite el pedido en una frase con las palabras del glosario.",

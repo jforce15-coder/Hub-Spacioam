@@ -31,7 +31,7 @@ Arreglos del Kindle (Juan, 29-nov: el menú «no está muy responsive» y los av
   X-Casa-Revisar, se le pide en segundo plano que lo corrija (si cambió, Casa se baja otra vez).
 · Si una pantalla no se pudo abrir, la nota dice por qué (lo que contestó el Hub) y el menú vuelve a donde estaba.
 Inicio C (Ronda 8, Juan 30-nov-2026: «todo lo de la pantalla de inicio debe ser presionable»): en el tablero, cada
-bloque lleva a su pantalla (Comun.INICIO: Madrid, Guatemala y el clima → Ciudades; Familia; Para hoy → Enfoque; Sonando
+bloque lleva a su pantalla (Comun.INICIO: Valencia, Guatemala y el clima → Ciudades; Familia; Para hoy → Enfoque; Sonando
 → Música; Casa; Hoy en Spacio → Spacio) y ⏯ ⏭ de Sonando actúan ahí mismo, como en Música (POST /accion; luego se baja
 el tablero otra vez). La una cosa de Enfoque vive solo en el Kindle: se pinta encima del renglón «cosa» de Para hoy.
 Ronda 9 · Lectura sin internet (Juan, 30-nov-2026: «que esté todo precargado»): en la vista Lectura, una página guardada
@@ -76,9 +76,10 @@ local MARGEN = 28             -- píxeles de la imagen: un toque así de cerca d
 local PULSO_SEG = 0.35        -- lo que se ve marcado el botón tocado
 local BOLETO_VALE = 9 * 60    -- el boleto de Casa vale 10 min en el Hub; aquí se usa hasta 9
 local ADELANTAR_SEG = 8       -- segundos de calma antes de adelantar otra vista
-local ADELANTAR_VIEJA = { cargando = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
+local ADELANTAR_VIEJA = { enchufado = 10 * 60, bateria = 30 * 60 }   -- una vista guardada más vieja que esto se adelanta
 local ADELANTAR_N = 4         -- cuántas de las más tocadas se adelantan
 local PARCIALES_MAX = 8       -- cada tantos cambios sin parpadeo, uno completo (limpia la tinta)
+local CODIGO_VIGENTE = 10 * 60   -- un QR de «configurar» guardado más viejo que esto ya pudo vencer: no se muestra
 local AL_DIA_SEG = 60         -- una imagen guardada de menos de esto no dice «Actualizando…»
 local ADELANTAR_SI_TOCO = 20 * 60   -- solo se adelanta si alguien tocó la pantalla hace menos de esto (nadie mira: no gasta)
 local COSA_ALTO = 90          -- Inicio C: la zona «cosa» mide 90 de diseño; su renglón va de 26 a 82 (ktInicioParaHoy_ del Hub)
@@ -134,10 +135,14 @@ function Pantalla:init()
     if self:ultimaDe(self.vista) then self.mostrando = self.vista end
 end
 
---- Las zonas, las huellas de Casa y el boleto de la imagen que se ve.
-function Pantalla:ponerDatos(zonas, firmas, boleto, t)
+--- Las zonas, las huellas de Casa y el boleto de la imagen que se ve. acostada: es una pantalla del Hub acostada (todas
+--- llevan el menú de la izquierda): si sus zonas llegaron sin el menú, se le ponen (Comun.conMenu).
+function Pantalla:ponerDatos(zonas, firmas, boleto, t, acostada)
     self.zonas_texto, self.firmas_texto = zonas or "", firmas or ""
     self.zonas = Comun.leerZonas(zonas)
+    if acostada then
+        self.zonas = Comun.conMenu(self.zonas, math.max(Screen:getWidth(), Screen:getHeight()), math.min(Screen:getWidth(), Screen:getHeight()))
+    end
     self.firmas = Comun.leerFirmas(firmas)
     if Comun.boletoOk(boleto) then self.boleto, self.boleto_t = boleto, tonumber(t) or os.time()
     else self.boleto, self.boleto_t = nil, nil end
@@ -147,10 +152,17 @@ end
 function Pantalla:ultimaDe(vista)
     local ruta = archivo(vista)
     if not Comun.esPng(ruta) then return false end
+    -- El QR de «configurar» vence (30 min en el Hub, y uno recién dibujado tiene al menos 10): uno guardado más viejo
+    -- que CODIGO_VIGENTE no se muestra; se pide uno nuevo («Abriendo el código…») y, sin red, la nota dice por qué
+    -- (Juan, 2-dic-2026: el Kindle de familia mostraba el código de cuando se emparejó y el celular decía «venció»).
+    if vista == "configurar" then
+        local t = require("libs/libkoreader-lfs").attributes(ruta, "modification")
+        if not t or os.time() - t >= CODIGO_VIGENTE then return false end
+    end
     local m = leerMetaVista(vista)
     local girada = Comun.leerArchivo(Comun.ruta("tablero.giro")) == "girada" and vista == "tablero"
     if not self:ponerImagen(ruta, girada) then return false end
-    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t)
+    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t, not girada)
     self.marcas = nil
     if vista == "lectura" then Lectura.ponerFotos(self, m.fotos, false) end   -- las fotos que ya están en el Kindle
     return true
@@ -428,7 +440,7 @@ end
 
 function Pantalla:empezar()
     UIManager:unschedule(self.tarea)
-    Comun.despierto(Comun.cargando())
+    Comun.despierto(Comun.enchufado())
     self:bajarVista()
     self:revisarEstado()   -- batería y wifi: cada minuto, si cambió
     Guardada.quizas(self)  -- Ronda 9: guardar la Lectura en segundo plano (si falta algo)
@@ -441,7 +453,7 @@ function Pantalla:programar(minutos)
 end
 
 function Pantalla:siguiente()
-    Comun.despierto(Comun.cargando())
+    Comun.despierto(Comun.enchufado())
     Comun.reafirmar()
     -- Juan, 29-nov (Ronda 7): «ya sea que esté conectado o no, que permanezca la rotación de tablero y arte»; leyendo un tema: sin Arte.
     if self.estado == "tablero" and not Lectura.leyendo(self) then self:bajarArte()
@@ -497,7 +509,7 @@ function Pantalla:bajarVista(vista, como)
                 if vista == "tablero" then Comun.guardarArchivo(Comun.ruta("tablero.giro"), girada and "girada" or "horizontal") end
                 -- La misma imagen que ya se ve (la guardada): no se vuelve a pintar; solo cambian las zonas y el boleto.
                 local igual = antes ~= nil and self.mostrando == vista and not self.marcas and self.imagen ~= nil and self.girada == girada and Comun.leerArchivo(destino) == antes
-                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time())
+                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time(), not girada)
                 if meta.menu and meta.menu ~= "" then Comun.ponerMenu(meta.menu) end   -- #1170 T2: lo que dice el Kindle según su perfil
                 self.zonas_ancho = alto
                 guardarMetaVista(vista, meta.zonas, meta.firmas, meta.boleto, nil, meta.fotos)
@@ -536,7 +548,7 @@ function Pantalla:verGuardada(ruta, zonas, fotos, como)
     if not igual and not Comun.guardarArchivo(destino, datos) then return false end
     guardarMetaVista("lectura", zonas, nil, nil, nil, fotos)
     self.zonas_ancho = math.max(Screen:getWidth(), Screen:getHeight())
-    self:ponerDatos(zonas, nil, nil)
+    self:ponerDatos(zonas, nil, nil, nil, true)
     self.estado = "tablero"
     if not igual then
         if not self:ponerImagen(destino, false) then return false end
@@ -603,7 +615,7 @@ end
 --- La próxima vista para adelantar (de las ADELANTAR_N más tocadas, la primera con la imagen guardada vieja), o nil.
 function Pantalla:queAdelantar()
     local lfs = require("libs/libkoreader-lfs")
-    local vieja = Comun.cargando() and ADELANTAR_VIEJA.cargando or ADELANTAR_VIEJA.bateria
+    local vieja = Comun.enchufado() and ADELANTAR_VIEJA.enchufado or ADELANTAR_VIEJA.bateria
     for n, v in ipairs(Comun.masUsadas()) do
         if n > ADELANTAR_N then break end
         if v ~= self.vista and not (v == "lectura" and Guardada.tiene(self.lectura_nav)) then   -- Ronda 9: la Lectura sin internet no se adelanta
@@ -925,11 +937,13 @@ end
 -- ── Cargador, sueño y cierre ──
 
 function Pantalla:onCharging()
-    Comun.despierto(true)
+    Comun.despierto(Comun.alCargador(true))
     if self.estado == "tablero" then self:programar(self.min_tablero) end
 end
 
 function Pantalla:onNotCharging()
+    -- NotCharging llega también al llenarse con el cable puesto (Juan, 2-dic-2026): enchufado y lleno no se duerme.
+    if Comun.alCargador(false) then Comun.despierto(true); return end
     Comun.despierto(false)
     -- Con batería la rotación sigue (Ronda 7): el Arte se queda hasta su turno.
     -- Con batería, la pantalla de descanso al día (por si se duerme pronto).

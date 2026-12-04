@@ -1,0 +1,21 @@
+{
+  "kit": "construir",
+  "nombre": "kits-dinamicos",
+  "abierto": "2026-12-03",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-03",
+    "especificar": "2026-12-03",
+    "aclarar": "2026-12-03",
+    "tareas": "2026-12-03",
+    "planear": "2026-12-03",
+    "construir": "2026-12-03",
+    "converger": "2026-12-03",
+    "cierre": "2026-12-03"
+  },
+  "veredicto": "unido",
+  "prs": [
+    1242
+  ],
+  "registro": "pjmx8710uf111"
+}

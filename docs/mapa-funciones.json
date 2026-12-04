@@ -64,6 +64,15 @@
       "revisiones": [".github/una-roca.js"]
     },
     {
+      "id": "probar-la-roca",
+      "funcion": "Probar la roca",
+      "app": "Alma",
+      "para_juan": "En Ajustes › Personalidad veo a mano cada movimiento, invitado del mes (sutil o completo), gesto y aviso de la roca, con una frase de cómo se ve y cuándo sale. Solo yo la veo.",
+      "como_verificar": ["Abre hub.spacioam.com/alma/inicio.html y entra a Ajustes › Personalidad.", "Abajo está «Probar la roca» con la roca en su cuadro.", "Toca «Invitados», elige «Completo» y toca Noel: rebota, hace su arco y suena un cascabel.", "Con «Sutil», Noel es más chico y no suena."],
+      "sin_bot": "Solo la ve el administrador principal (necesita su sesión) y el bot entra sin sesión; la lógica la cuida la revisión con las funciones puras.",
+      "revisiones": [".github/roca-invitados.js"]
+    },
+    {
       "id": "niveles",
       "funcion": "Esferas y niveles (Tu vida)",
       "app": "Alma",
@@ -370,6 +379,13 @@
       "como_verificar": ["En la app, abre Pendientes y toca la pestaña «Pruebas».", "Ves las pruebas por esfera › proyecto; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pruebas por probar, y la voz y el micrófono de la app.",
       "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
+    },
+    {
+      "id": "banco-de-prueba", "funcion": "Banco de prueba", "app": "Alma",
+      "para_juan": "Cuando toco «Probar», la prueba se hace ahí mismo: arriba el banco con lo que cambió y sus opciones (en una de voz, conversaciones de ejemplo que oigo con las voces de Alma, Claudio o Maricarmen, con Antes y Después) y abajo el paso con Funcionó · No · Algo raro, sin salir de la pantalla.",
+      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca «Probar» en una prueba con banco.", "Arriba se ve el banco y abajo «Paso 1 de N», lo que haces, «Debería…» y Funcionó · No · Algo raro, todo sin bajar.", "Toca una conversación de ejemplo: se oye línea por línea y se resalta la que suena; Antes · Después la vuelve a decir para comparar.", "Toca Funcionó: la conversación se para y pasa al paso 2 sin salir del banco."],
+      "bot": {"pagina": "docs/plantillas/banco-prueba.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#escena", "#dock", "#conversaciones button"], "texto": "Conversaciones de ejemplo", "tocar": "#conversaciones button", "luego": ["#lineas li"]},
+      "revisiones": [".github/banco-prueba.js", ".github/pruebas-guiadas.js", ".github/prueba-visual.js"]
     },
     {
       "id": "kindle-pantallas", "funcion": "Pantallas del Kindle", "app": "Hub (hub.spacioam.com/kindle)",

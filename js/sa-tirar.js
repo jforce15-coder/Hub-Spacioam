@@ -40,6 +40,8 @@
   }
   /* Actualiza la pantalla. Devuelve una promesa que termina cuando ya se puede quitar el indicador. */
   function refrescar(desde) {
+    /* Tirar también trae el código nuevo si lo hay (sa-nav.js · SAVersion, 4-dic-2026): recarga sola si la página cambió. */
+    try { if (w.SAVersion) w.SAVersion.revisar(true); } catch (e) {}
     try {
       if (typeof w.saRefrescar === "function") { var r = w.saRefrescar(); if (r !== false) return Promise.resolve(r).catch(function () {}); }
       var b = boton(desde);

@@ -48,6 +48,7 @@ on:
 
 permissions:
   contents: read
+  issues: write   # el aviso de versiones guardadas (paso «Avisar si faltan lugares para versiones»)
 
 concurrency:
   group: traslado
@@ -89,6 +90,7 @@ jobs:
           MUDADOR_URL: ${{ secrets.MUDADOR_URL }}
           MUDADOR_LLAVE: ${{ secrets.MUDADOR_LLAVE }}
           CARPETA: ${{ steps.app.outputs.carpeta }}
+          GH_LECTURA: ${{ github.token }}   # Hub privado (Juan, 3-dic-2026): el Hub se baja con la llave del propio workflow
         run: |
           if [ -z "$MUDADOR_URL" ] || [ -z "$MUDADOR_LLAVE" ]; then
             echo "::error::Faltan los secretos MUDADOR_URL o MUDADOR_LLAVE (Settings → Secrets and variables → Actions)."; exit 1
@@ -104,7 +106,7 @@ jobs:
               if (r.proyectos) { for (const [k,v] of Object.entries(r.proyectos)) lineas.push('- **'+k+'**: versión '+v.version+' · '+(v.traido?'Propiedades traídas':'falta trasladoTraer')+' · '+v.url+' · editar: '+v.editar);
                 lineas.push('', 'Últimos movimientos:'); for (const x of (r.registro||[]).slice(-10)) lineas.push('- '+x.t+' '+x.accion+' '+x.proyecto+' '+(x.ok?'ok':'falló')+' '+x.nota); }
               else for (const k of ['creado','sin_cambios','version','url','editar','traido']) if (k in r) lineas.push('- '+k+': '+r[k]);
-              for (const a of (r.avisos||[])) { lineas.push('- ⚠️ '+a); console.log('::warning::'+a); }
+              for (const a of (r.avisos||[])) { lineas.push('- ⚠️ '+a); console.log('::warning::'+a); if (/^Versiones:/.test(a)) fs.appendFileSync(process.env.RUNNER_TEMP+'/avisos-versiones.txt', a+'\\n'); }
               fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Traslado · '+process.env.NOMBRE+'\\n'+lineas.join('\\n')+'\\n');
               console.log(lineas.join('\\n'));
               if (!r.ok) { console.log('::error::Mudador: '+(r.error||'no')); process.exit(1); }
@@ -118,7 +120,9 @@ jobs:
               for P in $(node -e "const c=require('./traslado/proyectos.json'); console.log(Object.keys(c).filter(k=>!k.startsWith('_')&&c[k].sincronizar).join(' '))"); do
                 R=$(node -e "const c=require('./traslado/proyectos.json')[process.argv[1]]; console.log(c.repo+' '+c.carpeta)" "$P")
                 REPO=${R% *}; DIR=${R#* }; rm -rf "$RUNNER_TEMP/s"
-                git clone -q --depth 1 "https://github.com/jforce15-coder/$REPO" "$RUNNER_TEMP/s" || { echo "::error::No pude bajar $REPO"; FALLO=1; continue; }
+                # El Hub (privado desde el 3-dic-2026) se baja con la llave del workflow; las apps públicas, sin llave.
+                if [ "$REPO" = "Hub-Spacioam" ]; then AUTH=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_LECTURA" | base64 -w0)"); else AUTH=(); fi
+                git "${AUTH[@]}" clone -q --depth 1 "https://github.com/jforce15-coder/$REPO" "$RUNNER_TEMP/s" || { echo "::error::No pude bajar $REPO"; FALLO=1; continue; }
                 for f in "$RUNNER_TEMP/s/$DIR"/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js || { FALLO=1; continue 2; }; done
                 SHA=$(git -C "$RUNNER_TEMP/s" rev-parse "HEAD:$DIR")   # huella de la carpeta: sin cambios en ella, sin versión nueva
                 CREA=$(node -e "console.log(require('./traslado/proyectos.json')[process.argv[1]].crear === true)" "$P")   # crear: true = proyecto sin viejo (voz-chico, vigia-correo); el Mudador no duplica
@@ -130,3 +134,19 @@ jobs:
                      MENSAJE="$(git -C fuente log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$PROYECTO" "$CARPETA" "$SHA" "$PEDIDO" "$CREAR"
                      mandar "$PROYECTO" ;;
           esac
+
+      - name: Avisar si faltan lugares para versiones
+        # 3-dic-2026: Juan quiere que borrar versiones viejas sea rutina. Google no deja borrarlas por la API (solo el editor:
+        # Historial del proyecto → Eliminar en bloque), así que el Mudador las cuenta en cada publicación y, con 180 o más
+        # guardadas, aquí se abre UN issue asignado a Juan (si ya hay uno abierto, no se repite).
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F="$RUNNER_TEMP/avisos-versiones.txt"
+          [ -s "$F" ] || { echo "Versiones guardadas: bien."; exit 0; }
+          ABIERTO=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=apps-script-versiones&state=open" --jq 'length')
+          if [ "$ABIERTO" != "0" ]; then echo "Ya hay un aviso abierto."; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/labels" -f name=apps-script-versiones -f color=E9C27A -f description="Faltan lugares para versiones de Apps Script" >/dev/null 2>&1 || true
+          CUERPO="$(printf 'Google guarda hasta 200 versiones por proyecto y su API no deja borrarlas: se hace en el editor (1 minuto).\n\n%s\n\n1. Abre el enlace de cada proyecto.\n2. Historial del proyecto (el reloj de la izquierda).\n3. Eliminar en bloque: marca las viejas (las que no usa ninguna implementación) y borra.\n\nEste aviso lo abre solo el workflow «Traslado» al publicar; ciérralo cuando termines.' "$(sort -u "$F" | sed 's/^/- /')")"
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Borrar versiones viejas de Apps Script" -f body="$CUERPO" -f "labels[]=apps-script-versiones" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq '.html_url'

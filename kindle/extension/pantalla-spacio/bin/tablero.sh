@@ -6,7 +6,7 @@
 # (lo trae KOReader: /mnt/us/koreader/fbink) porque eips no pinta JPG.
 # La llave vive solo en config/pantalla.conf y viaja solo en el encabezado X-Kindle-Llave hacia el Worker; la obra se
 # baja DIRECTO del museo, sin llave.
-#   tablero.sh encender | apagar | probar | estado | arranque_si | arranque_no | actualizar
+#   tablero.sh encender | apagar | probar | estado | arranque_si | arranque_no | actualizar | instalar
 #   tablero.sh vigilar   (lo corre «encender» en segundo plano)
 # Ronda 5 (Juan, 29-nov: «KOReader como pantalla por defecto»): con config/koreader.auto (lo pone el complemento de
 # KOReader «Tablero Spacio» o su instalador) este vigilante ABRE KOReader al prender el Kindle (arranque_si: upstart) y
@@ -29,6 +29,7 @@
 # Decisión 001 (docs/decisiones/001-kindle-libreria-limpia.md)
 unset LD_LIBRARY_PATH LD_PRELOAD
 DIR=$(cd "$(dirname "$0")/.." && pwd)
+RAIZ=$(cd "$DIR/../.." && pwd)
 CONF="$DIR/config/pantalla.conf"
 CACHE="$DIR/cache"
 TAB="$CACHE/tablero.png"
@@ -44,6 +45,8 @@ AUTO="$DIR/config/koreader.auto"
 KOREADER=/mnt/us/koreader/koreader.sh
 # La computadora (Ronda 7): en /var/tmp (tmpfs), no en /mnt/us. TABLERO_TMP y TABLERO_UDC solo los cambian las pruebas.
 USB_DIR=${TABLERO_TMP:-/var/tmp}
+# Las fuentes de energía del núcleo (enchufado). TABLERO_FUENTES solo lo cambian las pruebas.
+FUENTES=${TABLERO_FUENTES:-/sys/class/power_supply}
 USB_UDC=${TABLERO_UDC:-/sys/class/udc}
 USB_ESTADO="$USB_DIR/tablero-usb"
 USB_CERRO="$USB_DIR/tablero-usb-cerro"
@@ -65,11 +68,82 @@ cargar() {
 	ARTE_MIN=$(numero "$(leer ARTE_MIN)" 5)
 	ESPERA_WIFI=$(numero "$(leer ESPERA_WIFI)" 40)
 	ESPERA_ARRANQUE=$(numero "$(leer ESPERA_ARRANQUE)" 25)
-	CA=$(leer CA)
+	elegir_ca
 	FBINK=""
 	for f in "$(leer FBINK)" /var/local/kmc/bin/fbink /mnt/us/koreader/fbink /mnt/us/libkh/bin/fbink /usr/bin/fbink; do
 		[ -n "$f" ] && [ -x "$f" ] && { FBINK="$f"; break; }
 	done
+}
+
+# ── Certificados (Kindle viejo, 2-dic-2026): el firmware 5.6.1.1 trae raíces viejas y su curl no confía en el Worker
+# ni en el Hub. Se usa un paquete de certificados al día: el de CA= (si el archivo existe), el de KOReader o el
+# config/cacert.pem que trae el paquete del Kindle viejo. Nunca -k ni --insecure.
+# Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+# La raíz que le faltaba al Kindle viejo (Juan, 4-dic-2026: «no actualiza, código 000»). El Hub y el Worker (Cloudflare,
+# Google Trust Services) mandan su cadena hasta «GTS Root R1 firmada por GlobalSign Root CA». El curl de un Kindle viejo
+# (OpenSSL sin «alternative chains») sigue esa cadena y necesita GlobalSign Root CA, que ya no está en los paquetes de
+# Mozilla de hoy (ni en el de KOReader ni en cacert.pem): no confía y curl da 000. Se agrega solo esta raíz pública, tal
+# cual, al paquete elegido. SHA-256 EB:D4:10:40:E4:BB:3E:C7:42:C9:E3:81:D3:1E:F2:A4:1A:48:B6:68:5C:96:E7:CE:F3:C1:DF:6C:D4:33:1C:99,
+# vence el 28-ene-2028. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+raiz_globalsign() {
+	cat <<'PEM'
+-----BEGIN CERTIFICATE-----
+MIIDdTCCAl2gAwIBAgILBAAAAAABFUtaw5QwDQYJKoZIhvcNAQEFBQAwVzELMAkG
+A1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExEDAOBgNVBAsTB1Jv
+b3QgQ0ExGzAZBgNVBAMTEkdsb2JhbFNpZ24gUm9vdCBDQTAeFw05ODA5MDExMjAw
+MDBaFw0yODAxMjgxMjAwMDBaMFcxCzAJBgNVBAYTAkJFMRkwFwYDVQQKExBHbG9i
+YWxTaWduIG52LXNhMRAwDgYDVQQLEwdSb290IENBMRswGQYDVQQDExJHbG9iYWxT
+aWduIFJvb3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDaDuaZ
+jc6j40+Kfvvxi4Mla+pIH/EqsLmVEQS98GPR4mdmzxzdzxtIK+6NiY6arymAZavp
+xy0Sy6scTHAHoT0KMM0VjU/43dSMUBUc71DuxC73/OlS8pF94G3VNTCOXkNz8kHp
+1Wrjsok6Vjk4bwY8iGlbKk3Fp1S4bInMm/k8yuX9ifUSPJJ4ltbcdG6TRGHRjcdG
+snUOhugZitVtbNV4FpWi6cgKOOvyJBNPc1STE4U6G7weNLWLBYy5d4ux2x8gkasJ
+U26Qzns3dLlwR5EiUWMWea6xrkEmCMgZK9FGqkjWZCrXgzT/LCrBbBlDSgeF59N8
+9iFo7+ryUp9/k5DPAgMBAAGjQjBAMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8E
+BTADAQH/MB0GA1UdDgQWBBRge2YaRQ2XyolQL30EzTSo//z9SzANBgkqhkiG9w0B
+AQUFAAOCAQEA1nPnfE920I2/7LqivjTFKDK1fPxsnCwrvQmeU79rXqoRSLblCKOz
+yj1hTdNGCbM+w6DjY1Ub8rrvrTnhQ7k4o+YviiY776BQVvnGCv04zcQLcFGUl5gE
+38NflNUVyRRBnMRddWQVDf9VMOyGj/8N7yy5Y0b2qvzfvGn9LhJIZJrglfCm7ymP
+AbEVtQwdpf5pLGkkeB6zpxxxYu7KyJesF12KwvhHhm4qxFYxldBniYUr+WymXUad
+DKqC5JlR3XC321Y9YeRq4VzW9v493kHMB65jUr9TU/Qr6cf9tveCX4XSQRjbgbME
+HMUfpIBvFSDJ3gyICh3WZlXi/EjJKSZp4A==
+-----END CERTIFICATE-----
+PEM
+}
+elegir_ca() {
+	CA=""; CA_ORIGEN=""
+	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
+		[ -n "$c" ] && [ -s "$c" ] && { CA_ORIGEN="$c"; break; }
+	done
+	[ -n "$CA_ORIGEN" ] || return 0   # sin paquete: el del sistema (que todavía trae GlobalSign Root CA)
+	CA="$CA_ORIGEN"
+	# cache/ca-spacio.pem = el paquete elegido + raiz_globalsign; se rehace si falta o si cambió el paquete o este archivo.
+	J="$DIR/cache/ca-spacio.pem"
+	if [ ! -s "$J" ] || [ "$CA_ORIGEN" -nt "$J" ] || [ "$DIR/bin/tablero.sh" -nt "$J" ]; then
+		mkdir -p "$DIR/cache" 2>/dev/null
+		{ cat "$CA_ORIGEN"; echo; raiz_globalsign; } > "$J.tmp" 2>/dev/null && mv "$J.tmp" "$J"
+	fi
+	grep -q "BEGIN CERTIFICATE" "$J" 2>/dev/null && CA="$J"
+}
+# Por qué no se pudo bajar, en palabras: con -w '%{http_code}' curl dice 000 en toda falla de red, que no dice nada.
+# $1 = lo que devolvió curl, $2 = el código HTTP. Con un error de certificado, si el año del Kindle es de antes de 2026,
+# la causa es la fecha (un certificado «todavía no vale»).
+porque() {
+	case "$1" in
+		0) echo "código $2" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
+		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		51|58|60|77)
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
+		*) echo "código $2, error $1 de curl" ;;
+	esac
+}
+# Toda bajada por https pasa por aquí (con el paquete de certificados, si hay).
+traer() {
+	if [ -n "$CA" ]; then curl --cacert "$CA" "$@"; else curl "$@"; fi
 }
 
 anotar() {
@@ -92,10 +166,26 @@ lanzar_koreader() {
 
 llave_ok() { echo "$LLAVE" | grep -Eq '^kdl_[a-f0-9]{64}$'; }
 estado_powerd() { lipc-get-prop com.lab126.powerd status 2>/dev/null; }
-cargando() { estado_powerd | grep -q "Charging: Yes"; }
+# El cargador puesto (Juan, 2-dic-2026: «aunque esté conectado… se bloquea la pantalla»): cargando («Charging: Yes» de
+# powerd) o lleno con el cable todavía puesto (lleno, powerd dice «Charging: No» y el Kindle se dormía). Lo segundo lo
+# dice el núcleo: un cargador USB o de pared «online», o la batería en Charging, Full o «Not charging»; lo mismo que mira
+# Comun.enchufado() del complemento de KOReader. Es la única que pregunta por el cargador (hay un check).
+# PROBAR EN EL KINDLE: qué hay en /sys/class/power_supply de este modelo y qué dice con el cable puesto y lleno.
+enchufado() {
+	estado_powerd | grep -q "Charging: Yes" && return 0
+	for ENCH_F in "$FUENTES"/*; do
+		[ -d "$ENCH_F" ] || continue
+		case "$(cat "$ENCH_F/status" 2>/dev/null)" in Charging|Full|"Not charging") return 0 ;; esac
+		case "$(cat "$ENCH_F/type" 2>/dev/null)" in USB*|Mains) [ "$(cat "$ENCH_F/online" 2>/dev/null)" = "1" ] && return 0 ;; esac
+	done
+	return 1
+}
+# La versión OTA instalada del complemento (Juan, 2-dic-2026: el Hub comprueba que cada cambio llegó a los dos Kindle);
+# solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
+version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
 wifi_listo() { lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED; }
-# Espera el wifi sin prenderlo ni apagarlo (cargando, el Kindle lo deja prendido).
+# Espera el wifi sin prenderlo ni apagarlo (enchufado, el Kindle lo deja prendido).
 esperar_wifi() {
 	n=0
 	while [ "$n" -lt "$ESPERA_WIFI" ]; do wifi_listo && return 0; sleep 1; n=$((n + 1)); done
@@ -190,14 +280,14 @@ pedir() {   # $1 = ruta del Worker («» o «arte»), $2 = archivo de salida, $3
 	set -- "$1" "$2" "$3" -s -m 110 --connect-timeout 30 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $(bateria)" -H "X-Kindle-Cargando: 1"
 	RUTA=$1; SALIDA=$2; VISTA=$3; shift 3
 	[ -n "$VISTA" ] && set -- "$@" -H "X-Kindle-Vista: $VISTA"
-	[ -n "$CA" ] && set -- "$@" --cacert "$CA"
-	CODIGO=$(curl "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
+	CODIGO=$(traer "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG"); RC=$?
 	case "$CODIGO" in
 		200) es_png "$TMP" || { anotar "lo que bajó de ${RUTA:-tablero} no es un PNG"; return 1; }
 			mv "$TMP" "$SALIDA"; minutos_del_hub; return 0 ;;
 		204) minutos_del_hub; anotar "${RUTA:-tablero}: nada que mostrar todavía"; return 3 ;;
 		401) anotar "la llave no sirve (revocada o mal copiada): crea otra en Ajustes → Kindle"; return 2 ;;
-		*) anotar "${RUTA:-tablero}: no se pudo bajar (código $CODIGO)"; return 1 ;;
+		*) anotar "${RUTA:-tablero}: no se pudo bajar ($(porque "$RC" "$CODIGO"))"; return 1 ;;
 	esac
 }
 mostrar_tablero() {
@@ -214,7 +304,7 @@ mostrar_arte() {
 	# 16 grises con tramado y con su pie, a pantalla completa (hub.spacioam.com/arte/<id>.png). Sin llave y sin FBInk.
 	case "$URL" in https://hub.spacioam.com/arte/*.png)
 		rm -f "$ARTE.png"
-		curl -s -L -m 90 --connect-timeout 30 -o "$ARTE.png" "$URL" 2>>"$REG"
+		traer -s -L -m 90 --connect-timeout 30 -o "$ARTE.png" "$URL" 2>>"$REG"
 		es_png "$ARTE.png" || { anotar "no se pudo bajar la obra del Hub"; return 1; }
 		eips -f -g "$ARTE.png" >/dev/null 2>&1
 		anotar "arte: $(cabecera Arte-Titulo | cut -c1-80)"
@@ -224,10 +314,10 @@ mostrar_arte() {
 	case "$URL" in https://www.artic.edu/iiif/2/*) ;; *) anotar "la dirección de la obra no es del museo"; return 1 ;; esac
 	rm -f "$ARTE"
 	# Sin llave: al museo no va ningún encabezado nuestro.
-	curl -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$URL" 2>>"$REG"
+	traer -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$URL" 2>>"$REG"
 	if ! es_jpg "$ARTE"; then
 		anotar "el museo no dio la obra en gris; pruebo el respaldo"   # PROBAR EN EL KINDLE: que AIC acepte /90/gray.jpg
-		case "$RESPALDO" in https://www.artic.edu/iiif/2/*) curl -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$RESPALDO" 2>>"$REG" ;; esac
+		case "$RESPALDO" in https://www.artic.edu/iiif/2/*) traer -s -L -m 60 --connect-timeout 20 -o "$ARTE" "$RESPALDO" 2>>"$REG" ;; esac
 		es_jpg "$ARTE" || { anotar "no se pudo bajar la obra"; return 1; }
 	fi
 	eips -f -g "$PIE" >/dev/null 2>&1
@@ -239,10 +329,10 @@ mostrar_arte() {
 }
 # Espera $1 segundos o hasta que desconecten el cargador. Si el Kindle igual se va a suspender, programa su reloj
 # interno para despertar a tiempo (como pantalla.sh).
-esperar_cargando() {
+esperar_enchufado() {
 	fin=$(( $(date +%s) + $1 ))
 	while [ "$(date +%s)" -lt "$fin" ]; do
-		cargando || return 1
+		enchufado || return 1
 		koreader_corre && return 1
 		quedan=$(( fin - $(date +%s) )); [ "$quedan" -gt 15 ] && quedan=15
 		[ "$quedan" -lt 1 ] && quedan=1
@@ -266,10 +356,10 @@ vigilar() {
 	mkdir -p "$OTA"; rm -f "$OTA/releer"   # este vigilante ya corre el tablero.sh de ahora
 	usb_empezar
 	if [ -n "$DESDE_OTA" ]; then   # vuelve a arrancar tras una actualización: no es un encendido ni un cargador nuevo
-		PRIMERA=0; OTA_PRENDIDO=0; cargando && { CARGA_ANTES=1; OTA_CARGA=1; }
+		PRIMERA=0; OTA_PRENDIDO=0; enchufado && { CARGA_ANTES=1; OTA_CARGA=1; }
 	fi
 	while :; do
-		C=0; cargando && C=1
+		C=0; enchufado && C=1
 		usb_turno "$C" || { sleep 5; continue; }
 		ota_turno "$C"
 		if koreader_corre; then
@@ -298,12 +388,12 @@ vigilar() {
 			continue
 		fi
 		PRIMERA=0; CARGA_ANTES=$C
-		if cargando; then
-			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "cargando: no se duerme"; fi
+		if enchufado; then
+			if [ "$ACT" = "0" ]; then no_dormir; ACT=1; anotar "enchufado: no se duerme"; fi
 			esperar_wifi || anotar "sin wifi: se queda lo último"
 			mostrar_tablero
-			esperar_cargando $(( TABLERO_MIN * 60 )) || continue
-			if mostrar_arte; then esperar_cargando $(( ARTE_MIN * 60 )) || continue; fi
+			esperar_enchufado $(( TABLERO_MIN * 60 )) || continue
+			if mostrar_arte; then esperar_enchufado $(( ARTE_MIN * 60 )) || continue; fi
 		else
 			if [ "$ACT" = "1" ]; then dejar_dormir; ACT=0; anotar "con batería: vuelve lo de siempre"; fi
 			# PROBAR EN EL KINDLE: no hay evento confirmado de «cargador conectado»; se mira cada 30 s (dormido no corre).
@@ -316,7 +406,6 @@ vigilar() {
 # instalada, el sha256 de cada archivo y que cada ruta sea de la lista, hace el respaldo e instala es tablero_ota.lua en el
 # LuaJIT de KOReader: el de la versión que YA está instalada, nunca el que recién bajó. Al Hub no va ninguna llave.
 # La versión nueva queda «pendiente» hasta que el complemento confirma que arrancó; si no, vuelve sola a la anterior.
-RAIZ=$(cd "$DIR/../.." && pwd)
 KO_DIR="$RAIZ/koreader"
 PLUG="$KO_DIR/plugins/tablero.koplugin"
 OTA="$CACHE/ota"
@@ -351,13 +440,13 @@ ota_candado() {
 }
 ota_bajar() {   # $1 = archivo del Hub, $2 = destino, $3 = tamaño máximo
 	rm -f "$2"
-	CODIGO=$(curl -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG")
+	CODIGO=$(traer -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG"); RC=$?
 	[ "$CODIGO" = "200" ] && [ -f "$2" ] && [ "$(wc -c < "$2")" -le "$3" ]
 }
 ota_buscar() {
 	date +%s > "$OTA/ultima"
 	esperar_wifi || { ota_resultado "error sin wifi"; return 1; }
-	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión (código $CODIGO)"; return 1; }
+	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión ($(porque "$RC" "$CODIGO"))"; return 1; }
 	R=$(ota_lua "$PLUG" OTA_ORDEN=revisar OTA_MANIFIESTO="$OTA/tablero.txt")
 	case "$R" in
 		"nueva "*) ;;
@@ -368,7 +457,7 @@ ota_buscar() {
 	V=$2; PAQ=$3; TAM=$4
 	case "$PAQ" in tablero-[0-9]*.paq) ;; *) ota_resultado "error nombre de paquete raro"; return 1 ;; esac
 	case "$TAM" in ''|*[!0-9]*) ota_resultado "error tamaño raro"; return 1 ;; esac
-	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V (código $CODIGO)"; return 1; }
+	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V ($(porque "$RC" "$CODIGO"))"; return 1; }
 	KP=$(pidof reader.lua 2>/dev/null | cut -d' ' -f1)
 	R=$(ota_lua "$PLUG" OTA_ORDEN=instalar OTA_MANIFIESTO="$OTA/tablero.txt" OTA_PAQUETE="$OTA/paquete" OTA_KO_PID="$KP")
 	rm -f "$OTA/paquete"
@@ -485,6 +574,27 @@ case "$1" in
 			*) aviso "No se pudo actualizar: ${R#error }" ;;
 		esac ;;
 	ota_salud) echo "salud ok" ;;
+	ca)   # qué paquete de certificados usa (para las pruebas y para ver el problema del Kindle viejo)
+		echo "ca ${CA_ORIGEN:-sistema}" ;;
+	ca_usado)   # el archivo de certificados que de verdad se usa (el paquete + la raíz de GlobalSign)
+		echo "ca_usado ${CA:-sistema}" ;;
+	porque)   # para las pruebas: el texto de una falla de curl
+		porque "$2" "$3" ;;
+	instalar)
+		# KUAL › Pantalla Spacio › Instalar el Tablero (Kindle viejo, firmware 5.6.1.1: ahí un .sh en documents no se ve
+		# como libro). Corre el mismo libro «Instalar el Tablero» y dice en la pantalla cómo salió.
+		LIBRO=""
+		for l in "$RAIZ/documents/instalar-el-tablero.sh" "$DIR/instalar-el-tablero.sh"; do [ -f "$l" ] && { LIBRO="$l"; break; }; done
+		if [ -z "$LIBRO" ]; then aviso "Falta documents/instalar-el-tablero.sh: cópialo del paquete."; exit 1; fi
+		aviso "Instalando el Tablero (1 minuto)..."
+		SALIDA=$(sh "$LIBRO" 2>&1)
+		if echo "$SALIDA" | grep -q "^LISTO"; then
+			aviso "Tablero instalado. KOReader se abre solo y muestra un código."
+		else
+			aviso "No se pudo: $(echo "$SALIDA" | grep -m 1 "^NO" | cut -c5-60)"
+			[ -z "$SILENCIO" ] && eips 1 38 "$(echo "$SALIDA" | grep -m 1 -E "^(Copia|Escribe)" | cut -c1-50)" >/dev/null 2>&1
+			exit 1
+		fi ;;
 	usb)   # para las pruebas y para ver qué cable hay: «computadora» o «cargador o nada»
 		if usb_pc; then echo "computadora"; else echo "cargador o nada"; fi ;;
 	usb_vuelta)   # una vuelta del vigilante con $2 = 1 si carga (las pruebas, con lipc de mentira)
@@ -499,8 +609,8 @@ case "$1" in
 		else aviso "No se pudo: revisa el wifi y la llave (Estado)."; fi ;;
 	estado)
 		V="apagado"; vivo && V="encendido"
-		C="no"; cargando && C="sí"
-		eips 1 33 "Tablero: $V · cargando: $C · batería $(bateria) %" >/dev/null 2>&1
+		C="no"; enchufado && C="sí"
+		eips 1 33 "Tablero: $V · cargador: $C · batería $(bateria) %" >/dev/null 2>&1
 		eips 1 34 "Tablero $TABLERO_MIN min · arte $ARTE_MIN min · FBInk: ${FBINK:-no}" >/dev/null 2>&1
 		eips 1 35 "$(grep 'tablero:' "$REG" 2>/dev/null | tail -n 1 | cut -c1-60)" >/dev/null 2>&1
 		eips 1 36 "Versión $(ota_dato version) · $(cut -c1-40 "$OTA/resultado" 2>/dev/null)" >/dev/null 2>&1
@@ -516,5 +626,5 @@ case "$1" in
 		echo 1 > "$AUTO"; aviso "KOReader se abrirá al prender y al cargar." ;;
 	koreader_no)
 		rm -f "$AUTO"; aviso "KOReader ya no se abre solo." ;;
-	*) echo "uso: tablero.sh encender|apagar|probar|estado|actualizar|arranque_si|arranque_no|koreader_si|koreader_no|vigilar" ;;
+	*) echo "uso: tablero.sh encender|apagar|probar|estado|actualizar|instalar|arranque_si|arranque_no|koreader_si|koreader_no|vigilar" ;;
 esac

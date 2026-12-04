@@ -38,6 +38,12 @@ var JORNADA_ESPERA_MAX_MIN_ = 360;
 var JORNADA_INTERACCION_MIN_ = 10;     // otro mensaje después de esto sin hablar es otra interacción
 var JORNADA_URGENTE_H_ = 2;            // «esto es urgente» vale estas horas
 var JORNADA_CACHE_S_ = 120;            // lo de la bandeja (Con otros y el huésped que espera) se lee a lo mucho cada 2 min
+/* Guardia 3-dic-2026 (#1069, parte 5): sin la copia de 2 min, leer la bandeja (bandejaPersonas_) se comía 8-14,7 s de la
+   ficha de la llamada (i_jornada, «tope memoria»). En voz (la ficha y el turno de la calle) se usa la copia de respaldo, con
+   los minutos de espera al día, y la pasada (procesarCola → jornadaBandejaRefrescar_) la renueva. Fuera de la voz, igual. */
+var JORNADA_RESPALDO_S_ = 1800;        // la copia de respaldo de la bandeja vale 30 min en voz
+var JORNADA_RAPIDA_ = false;           // la ficha de la llamada (vozInicio_) pide la Jornada: vale la copia de respaldo
+var JORNADA_RESPALDO_USO_ = false;     // esta Jornada salió de la copia de respaldo (i_j_respaldo en la ficha)
 var JORNADA_CUENTA_DIAS_ = 21;
 var JORNADA_PRIMERO_H_ = 5;            // primer contacto del día: después de las 5:00 de su zona y tras 5 h sin hablar
 var JORNADA_GENERICO_RX_ = /(?:en qu[eé] te (?:ayudo|puedo ayudar)|qu[eé] hacemos|cu[eé]ntame|aqu[ií] estoy|dime\b)/i;
@@ -115,7 +121,8 @@ function jornadaOir_(adm, texto) {
 function jornadaBandeja_() {
   var c = CacheService.getScriptCache(), h = null; try { h = JSON.parse(c.get('jor_bandeja') || 'null'); } catch (e) {}
   if (h) return h;
-  var r = { personas: [], hoy: Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd') };
+  if (jornadaEnVoz_()) { var rv = jornadaRespaldo_(c); if (rv) return rv; }
+  var r = { personas: [], hoy: Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), t: Date.now() };
   try {
     var b = bandejaPersonas_({ principal: true, nombre: 'Alma', adm: chatPrincipal_() });
     (b.personas || []).filter(function (p) { return p.carril && p.carril !== 'listo'; }).slice(0, 40).forEach(function (p) {
@@ -125,18 +132,39 @@ function jornadaBandeja_() {
         conv: String((p.convs[0] || {}).conv_id || ''), dec: !!(p.decision && !p.decision.enviada) });
     });
   } catch (e) { console.error('jornadaBandeja_: ' + e); }
-  try { c.put('jor_bandeja', JSON.stringify(r), JORNADA_CACHE_S_); } catch (e) {}
+  try { var js = JSON.stringify(r); c.put('jor_bandeja', js, JORNADA_CACHE_S_); c.put('jor_bandeja_r', js, JORNADA_RESPALDO_S_); } catch (e) {}
   return r;
+}
+/* ¿La pide la voz? (la ficha de la llamada o un turno de voz con plazo, vozlocaltope.js) */
+function jornadaEnVoz_() { return JORNADA_RAPIDA_ || (typeof vrTurnoVoz_ === 'function' && vrTurnoVoz_()); }
+/* La copia de respaldo (menos de JORNADA_RESPALDO_S_), con los minutos de espera al día; deja dicho a la pasada que la renueve. */
+function jornadaRespaldo_(c) {
+  var v = null; try { v = JSON.parse(c.get('jor_bandeja_r') || 'null'); } catch (e) {}
+  if (!v || !(v.t > Date.now() - JORNADA_RESPALDO_S_ * 1000)) return null;
+  var min = Math.max(0, Math.floor((Date.now() - v.t) / 60000));
+  (v.personas || []).forEach(function (p) { p.m = (Number(p.m) || 0) + min; });
+  JORNADA_RESPALDO_USO_ = true;
+  try { c.put('jor_bandeja_pide', String(Date.now()), JORNADA_RESPALDO_S_); } catch (e) {}
+  return v;
+}
+/* La pasada (procesarCola): si la voz usó la copia de respaldo y ya no hay una fresca, la lee otra vez (y queda de respaldo). */
+function jornadaBandejaRefrescar_() {
+  var c = CacheService.getScriptCache(); if (!c.get('jor_bandeja_pide')) return false;
+  c.remove('jor_bandeja_pide'); if (c.get('jor_bandeja')) return false;
+  var antes = JORNADA_RAPIDA_; JORNADA_RAPIDA_ = false;
+  try { jornadaBandeja_(); } finally { JORNADA_RAPIDA_ = antes; }
+  return true;
 }
 /* Solo el nombre de pila; un número o un correo no es un nombre. */
 function jornadaPila_(n) {
   var t = String(n || '').trim(); if (!t || /@|\d{4,}/.test(t)) return '';
   return t.split(/\s+/)[0].slice(0, 20);
 }
-/* Lo que ve cada administrador: el principal todo; los demás, sin lo personal ni los correos (bandejaPersonas_). */
+/* Lo que ve cada administrador: el principal todo; los demás, sin lo personal ni los correos (bandejaPersonas_) y sin
+   nada privado (la puerta única de privado.js: familia, esferas personales, la marca del principal). */
 function jornadaPersonas_(adm) {
   var l = jornadaBandeja_().personas || [], ppal = esAdminPrincipal_(adm);
-  return l.filter(function (p) { return ppal || (!p.per && !p.mail); });
+  return l.filter(function (p) { return ppal || (!p.per && !p.mail && (!p.conv || privadoPuedeVer_(adm, p.conv))); });
 }
 
 /* ── Urgencia: la lista fija de Juan. → [{ por, texto, id? }] (vacía = sin urgencia). Sin IA ni internet. ── */
@@ -260,20 +288,24 @@ function jornadaRutina_(hasta) {
    del turno del chat: su conversación ya va en los mensajes, así que ni su canal ni lo reciente se repiten) } */
 function jornadaFicha_(adm, o) {
   o = o || {}; if (!adm || !adm.email || !jornadaOn_()) return null;
+  /* Cada parte, medida en o.pasos (la ficha de la llamada: i_j_bandeja, i_j_urg, i_j_filas, i_j_dia, i_j_temas, i_j_respaldo). */
+  var P = o.pasos || null, mide = function (k, fn) { if (!P) return fn(); var t = Date.now(); try { return fn(); } finally { P['j_' + k] = (P['j_' + k] || 0) + Date.now() - t; } };
+  JORNADA_RESPALDO_USO_ = false;
   if (o.texto) jornadaOir_(adm, o.texto);
-  var f = jornadaFase_(adm), personas = jornadaPersonas_(adm), a = jornadaAhora_(adm, { fase: f, personas: personas });
-  var nom = String(adm.nombre || '').trim().split(/\s+/)[0] || 'Él', d = jornadaHoyFilas_(adm, f), hoy = d.hoy, ahora = Date.now();
-  var dia = jornadaDiaLeer_(adm); if (dia && dia.dia !== f.dia) dia = null;
+  var f = jornadaFase_(adm), personas = mide('bandeja', function () { return jornadaPersonas_(adm); }), a = mide('urg', function () { return jornadaAhora_(adm, { fase: f, personas: personas }); });
+  if (P && JORNADA_RESPALDO_USO_) P.j_respaldo = 1;
+  var nom = String(adm.nombre || '').trim().split(/\s+/)[0] || 'Él', d = mide('filas', function () { return jornadaHoyFilas_(adm, f); }), hoy = d.hoy, ahora = Date.now();
+  var dia = mide('dia', function () { return jornadaDiaLeer_(adm); }); if (dia && dia.dia !== f.dia) dia = null;
   var ult = hoy.length ? hoy[hoy.length - 1] : null, hace = ult ? Math.max(1, Math.round((ahora - Date.parse(ult.ts)) / 60000)) : 0;
   var previo = d.todas.filter(function (m) { return m.de === 'yo'; }).pop(), sinHablarH = previo ? (ahora - Date.parse(previo.ts)) / 3600000 : 99;
   var primero = f.h >= JORNADA_PRIMERO_H_ && sinHablarH >= JORNADA_PRIMERO_H_;
   var L = [];
   if (!o.chat) L.push('CONVERSACIÓN DEL DÍA (una sola por todos tus canales con ' + nom + '):');
   L.push(jornadaAhoraLinea_(a));
-  if (!o.sinHora && !o.chat) L.push('HORA: ' + f.hora + (f.gt ? ' en Guatemala' : ' en ' + jornadaZonaNombre_(f.zona) + ' (su zona) · ' + f.hora_gt + ' en Guatemala') + '.' + (primero ? ' Es su primer contacto del día.' : ''));
+  if (!o.sinHora && !o.chat) L.push(jornadaHoraLinea_(f, primero));
   if (dia && dia.r) L.push('RESUMEN DE HOY (de las ' + dia.hora + ', sin verificar):\n' + dia.r);
   var pc = jornadaPorCanal_(adm, f, hoy.filter(function (m) { return !o.chat || m.canal !== o.chat; }), nom); if (pc.length) L.push('LO ÚLTIMO DE CADA CANAL HOY:\n' + pc.join('\n'));
-  var tm = jornadaTemas_(adm, f); if (tm.length) L.push('TEMAS DE HOY: ' + tm.join(' · ') + '.');
+  var tm = mide('temas', function () { return jornadaTemas_(adm, f); }); if (tm.length) L.push('TEMAS DE HOY: ' + tm.join(' · ') + '.');
   var ot = jornadaOtros_(adm, personas); if (ot.texto) L.push('CON OTROS (lo que Alma lleva con huéspedes, equipo y socios; dilo solo si pregunta cómo va todo o si es la urgencia): ' + ot.texto + (ot.total > ot.n ? ' (y ' + (ot.total - ot.n) + ' más)' : '') + '.');
   /* Volvió a hablar enseguida (la llamada se cortó): sus últimas líneas, para seguir donde quedaron. */
   var reciente = false;
@@ -287,6 +319,11 @@ function jornadaFicha_(adm, o) {
   /* Lo más útil primero; lo que no cabe se queda afuera entero (nunca a medias). */
   L.forEach(function (x) { if ((t + '\n' + x).length <= JORNADA_FICHA_MAX_) { out.push(x); t = out.join('\n'); } });
   return { texto: '\n\n' + t, ahora: a, fase: f, partes: { dia: !!(dia && dia.r) || pc.length > 0 || tm.length > 0, otros: !!ot.texto, reciente: reciente, primero: primero } };
+}
+
+/* La línea de la hora (también la pone al día la ficha guardada de la llamada, fichacache.js). */
+function jornadaHoraLinea_(f, primero) {
+  return 'HORA: ' + f.hora + (f.gt ? ' en Guatemala' : ' en ' + jornadaZonaNombre_(f.zona) + ' (su zona) · ' + f.hora_gt + ' en Guatemala') + '.' + (primero ? ' Es su primer contacto del día.' : '');
 }
 
 /* ── Medición: cada inicio de interacción deja su marca (una cuenta por día, en su zona). ── */

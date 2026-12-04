@@ -37,6 +37,10 @@ const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'f
   'crash log', 'throttling', 'deep link', 'Alma offline', 'Claudio offline', 'voz offline', 'TTS local', 'Alma 2', 'burbuja',
   'modo debug', 'pull-to-refresh', 'scroll infinito', 'inbox unificado', 'check azul', 'URL corta', 'guardrail', 'gadgets',
   'modo sleep', 'botones rápidos', 'caja de chat', 'drill-down', 'huddle', 'companion'];
+/* Personajes y películas (Juan, 3-dic-2026: «no quisiera meterme en problemas» con los derechos de autor): los movimientos
+   y textos de la roca usan nombres neutros; la inspiración vive solo en la cartera privada. «Weebo» queda fuera mientras
+   Juan decide el nombre visible del Modo Weebo (es la palabra de weebo.js y de nivel_weebo). */
+const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|rocky|chappie|iron giant|gigante de hierro|i,? robot|flubber|pixar|disney|grinch|rudolph|frosty)\b/i;
 const CODIGO = /\.(js|mjs|html|css|yml|yaml|gs|swift|sh)$/;
 
 /* La parte de comentario de una línea de código (lo que sigue a //, /*, *, # o <!--). URLs («https://») no cuentan. */
@@ -82,6 +86,10 @@ const REGLAS = [
       return !!visible && GLOSARIO_EVITAR.some((t) => new RegExp('(^|[^\\wáéíóúñ-])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\wáéíóúñ-])', 'i').test(visible));
     },
     mensaje: 'Este texto usa una palabra de la columna «Evitar» de docs/GLOSARIO.md. Cámbiala por la palabra del glosario (p. ej. «la roca», no «burbuja»; «Pendientes», no «inbox»); si el concepto es nuevo, agrégalo al glosario en este mismo PR.' },
+  { id: 'personaje-de-cine', regla: 'Ningún nombre de personaje ni película en la roca, las páginas, la app ni sus specs (derechos de autor y marcas)',
+    aplica: (f) => /^(js\/|alma\/|ds\/|docs\/specs\/|docs\/GLOSARIO\.md$|[^/]+\.html$)|\.swift$/.test(f) && !/vendor\//.test(f),
+    mira: (l) => PERSONAJE.test(l),
+    mensaje: 'Usa el nombre neutro del movimiento (Flotar, Revoloteo, Carril, Oruga, Globo, Zancada, Correteo; invitados del mes: Brinco, Chatarra, Esquive, Gigante; de temporada: Noel, Duende, Gruñón) o describe cómo se mueve. Nada de nombres, clips, sonidos ni dibujos de personajes o películas: la inspiración se anota solo en la cartera privada de Juan (docs/specs/microproyectos.md, 8 bis).' },
   { id: 'eres-alma-a-mano', regla: 'Nadie escribe a mano «Eres Alma, …»: la identidad sale de la fuente única',
     aplica: (f) => /^apps-script\/.*\.js$/.test(f) && f !== 'apps-script/almafuente.js',
     mira: (l) => /Eres Alma\b/.test(l),
@@ -99,6 +107,14 @@ const REGLAS = [
     aplica: (f) => /^(apps-script\/.*\.js|playbooks\/.*\.(md|json))$/.test(f),
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /['"`]\s*¿Esto es para\b/.test(codigo) || /\b(temaPregunta_|temaPreguntaSalida_|TEMA_CANALES_PREGUNTA_|temaSePuedePreguntar_|temaDudaResolver_)\b/.test(codigo); },
     mensaje: 'No vuelvas a preguntar a qué tema va un mensaje: Juan lo pidió el 28-nov-2026 («en lugar de autoclasificar está constantemente preguntando»). Agrega la señal que falta a temaElegir_ (apps-script/temas.js): un código de reserva, un apartamento, una persona o un número; sin señal, un pedido es un tema nuevo. Si eligió mal, «es un tema nuevo» lo corrige (temaNuevoAparte_) y el apartamento se corrige solo (temaAptoCorregir_).' },
+  { id: 'fondo-un-lugar', regla: 'El fondo de Alma lo decide solo js/alma-fondo.js: al abrir, el fondo base; las fotos de atardecer solo en la puesta de sol (Juan, 4-dic-2026)',
+    aplica: (f) => /^(alma\/.*\.html|js\/.*\.js|index\.html)$/.test(f) && f !== 'js/alma-fondo.js',
+    mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /atardecer-["'`]\s*\+|atardecer-[ab]\.jpg/.test(codigo); },
+    mensaje: 'No elijas la foto del fondo en cada página: al abrir va siempre atardecer-difuso.jpg (el fondo base) y js/alma-fondo.js pasa despacio al fondo del momento (la puesta de sol con atardecer-a o -b, y el clima cuando Juan elija). Carga ../js/alma-fondo.js. El halo no sigue al fondo: cambia solo con la conversación.' },
+  { id: 'halo-no-fondo', regla: 'El halo de la roca sigue las emociones que Alma narra (gestos), los avisos y el agente con el que hablas; nunca el fondo, la hora ni el clima (Juan, 4-dic-2026)',
+    aplica: (f) => f === 'js/alma-fondo.js' || /clima/i.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /--san-halo|SANav\.halo|SANav\.rocaAviso|data-voz-agente|\bhalo\s*[:=(]/i.test(codigo); },
+    mensaje: 'El fondo y el clima no tocan el halo. El halo cambia solo con lo que Alma va diciendo (los gestos: rocaGesto en js/sa-nav.js), con los avisos (SANav.rocaAviso) y con el agente con el que se habla (data-voz-agente en js/alma-voz.js). Aquí cambia solo el fondo.' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -200,6 +216,14 @@ function prueba() {
   ok(cae('eres-alma-a-mano', 'apps-script/nuevo.js', "var sys = 'Eres Alma, de Spacio AM.';"), 'eres-alma · a mano cae');
   ok(!cae('eres-alma-a-mano', 'apps-script/almafuente.js', '"quien": "Eres Alma, la asistente"'), 'eres-alma · la fuente única pasa');
   ok(cae('modismo', 'apps-script/x.js', "return 'Dale, ya quedó';"), 'modismo · «Dale,» cae');
+  ok(cae('fondo-un-lugar', 'alma/x.html', 'var f = "../assets/alma/atardecer-" + (dia % 2 ? "b" : "a") + ".jpg";'), 'fondo · elegir la foto del día en una página cae');
+  ok(cae('fondo-un-lugar', 'js/x.js', 'body.style.background = "url(atardecer-a.jpg)";'), 'fondo · fijar atardecer-a en una página cae');
+  ok(!cae('fondo-un-lugar', 'js/alma-fondo.js', 'return { clave: k, foto: "atardecer-" + k + ".jpg" };'), 'fondo · js/alma-fondo.js (el único lugar) pasa');
+  ok(!cae('fondo-un-lugar', 'alma/x.html', 'background: url("../assets/alma/atardecer-difuso.jpg")'), 'fondo · el fondo base pasa');
+  ok(cae('halo-no-fondo', 'js/alma-fondo.js', 'root.style.setProperty("--san-halo", nube ? gris : azul);'), 'halo · teñir el halo desde el fondo cae');
+  ok(cae('halo-no-fondo', 'js/clima-ahora.js', 'var h = SANav.halo("lluvia");'), 'halo · pedir un halo por el clima cae');
+  ok(!cae('halo-no-fondo', 'js/alma-fondo.js', '/* el halo no lo sigue */ capa.style.opacity = 1;'), 'halo · decirlo en un comentario pasa');
+  ok(!cae('halo-no-fondo', 'js/alma-voz.js', 'r.style.setProperty("--san-halo", SANav.halo("claudio"));'), 'halo · el halo por agente en alma-voz pasa');
   ok(!cae('modismo', 'apps-script/avisorespuesta.js', 'var RE = /^(sí|dale|claro)/;'), 'modismo · reconocer «dale» de Juan pasa');
   ok(cae('opciones-a-mano', 'apps-script/nuevo.js', "var m = t.match(/\\[\\[opciones\\]\\]([\\s\\S]*?)\\[\\[\\/opciones\\]\\]/);"), 'opciones · leer [[opciones]] con una regex fuera de ui.js cae');
   ok(cae('opciones-a-mano', 'alma/x.html', 'var op = SAChat.opciones(texto);'), 'opciones · SAChat.opciones en una página cae');
@@ -213,6 +237,12 @@ function prueba() {
   ok(!cae('tema-pregunta', 'apps-script/temas.js', '   Alma preguntó «¿Esto es para <tema> o para <tema>?», luego le puso otro apartamento'), 'tema-pregunta · contarlo dentro de un comentario largo pasa');
   ok(cae('fecha-render', 'index.html', 'var f = d.toLocaleDateString("es-GT", { day: "numeric" });'), 'fecha · toLocaleDateString con opciones en index.html cae');
   ok(!cae('fecha-render', 'index.html', 'var f = self.fechaFmt("es-GT", { day: "numeric" })(d);'), 'fecha · fechaFmt pasa');
+  ok(cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'walle';  // como Wall-E"), 'personaje · un nombre de película en la roca cae');
+  ok(cae('personaje-de-cine', 'docs/specs/roca.md', '| 1 | **M-O** | sigue la línea |'), 'personaje · en un spec cae');
+  ok(!cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'carril';  // por la línea, frena en cada punto"), 'personaje · el nombre neutro pasa');
+  ok(cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Grinch**: avanza de mala gana'), 'personaje · un personaje de temporada cae');
+  ok(!cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Gruñón**: avanza de mala gana'), 'personaje · el invitado de temporada con nombre neutro pasa');
+  ok(!cae('personaje-de-cine', 'apps-script/weebo.js', 'como Weebo en Flubber'), 'personaje · el prompt de Alma (apps-script) no se revisa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');
   const c2 = revisarCommit('Usa claude-sonnet-4-5 para leer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

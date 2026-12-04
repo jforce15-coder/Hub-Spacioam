@@ -42,6 +42,14 @@ const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'f
    Juan decide el nombre visible del Modo Weebo (es la palabra de weebo.js y de nivel_weebo). */
 const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|rocky|chappie|iron giant|gigante de hierro|i,? robot|flubber|pixar|disney|grinch|rudolph|frosty)\b/i;
 const CODIGO = /\.(js|mjs|html|css|yml|yaml|gs|swift|sh)$/;
+/* Hora UTC cruda en un texto (hora-cruda): el ISO recortado a minutos, el campo de hora recortado o pegado tal cual. */
+const HORA_CRUDA = [
+  /\.slice\(\s*0\s*,\s*1[3-9]\s*\)\s*\.replace\(\s*['"]T['"]/,
+  /\b(created(_at)?|creado|creada|ultimo_(guest_|host_|auto_)?ts)\b[^;]{0,60}?\.slice\(\s*0\s*,\s*1[3-9]\s*\)/,
+  /['"]\s*\+\s*[\w.]+\.(created|created_at)\s*\+/,
+  /\(\s*[\w.]+\.(created|created_at)\s*\|\|\s*['"]{2}\s*\)\s*\+\s*['"]\s*[·:\]-]/
+];
+
 
 /* La parte de comentario de una línea de código (lo que sigue a //, /*, *, # o <!--). URLs («https://») no cuentan. */
 function comentario(linea, archivo) {
@@ -115,6 +123,10 @@ const REGLAS = [
     aplica: (f) => f === 'js/alma-fondo.js' || /clima/i.test(f),
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /--san-halo|SANav\.halo|SANav\.rocaAviso|data-voz-agente|\bhalo\s*[:=(]/i.test(codigo); },
     mensaje: 'El fondo y el clima no tocan el halo. El halo cambia solo con lo que Alma va diciendo (los gestos: rocaGesto en js/sa-nav.js), con los avisos (SANav.rocaAviso) y con el agente con el que se habla (data-voz-agente en js/alma-voz.js). Aquí cambia solo el fondo.' },
+  { id: 'hora-cruda', regla: 'Ninguna hora UTC cruda en un texto para el modelo: sale de horaParaAlma_ con su zona (4-dic-2026, Modo calle dijo «5:50 p.m.» por las 11:50 de Guatemala)',
+    aplica: (f) => /^apps-script\/.*\.js$/.test(f) && f !== 'apps-script/horaalma.js',
+    mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return HORA_CRUDA.some((r) => r.test(codigo)); },
+    mensaje: 'Las horas de Hospitable, de la bandeja y de las hojas están en UTC: recortadas («2026-12-04 17:50») o crudas («…T17:50:00Z») el modelo las lee como hora local y le dice a Juan una hora equivocada. Usa horaParaAlma_(valor) (apps-script/horaalma.js): devuelve «vie 4 dic, 11:50 a.m. hora de Guatemala»; si conoces otra zona, pásala como segundo argumento. Para comparar horas usa Date.parse, no el texto.' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -235,6 +247,14 @@ function prueba() {
   ok(cae('tema-pregunta', 'apps-script/agente.js', 'if (tsel && tsel.pregunta) return agPrepFin_(temaPreguntaSalida_(tsel));'), 'tema-pregunta · devolver la pregunta del tema cae');
   ok(!cae('tema-pregunta', 'apps-script/temas.js', '/* 27-nov: Alma preguntó «¿Esto es para Ignacio o para Centro?» */ var x = 1;'), 'tema-pregunta · contarlo en un comentario pasa');
   ok(!cae('tema-pregunta', 'apps-script/temas.js', '   Alma preguntó «¿Esto es para <tema> o para <tema>?», luego le puso otro apartamento'), 'tema-pregunta · contarlo dentro de un comentario largo pasa');
+  ok(cae('hora-cruda', 'apps-script/agente.js', "return 'HUÉSPED · ' + String(m.created || '').slice(0, 16).replace('T', ' ') + ': ' + m.texto;"), 'hora-cruda · la hora ISO recortada a minutos cae');
+  ok(cae('hora-cruda', 'apps-script/x.js', "recibido: String(x.ultimo_guest_ts || '').slice(0, 16),"), 'hora-cruda · un campo de hora recortado cae');
+  ok(cae('hora-cruda', 'apps-script/x.js', "var t = (m.tipo === 'guest' ? 'HUÉSPED' : 'NOSOTROS') + ' · ' + m.created + ': ' + m.texto;"), 'hora-cruda · m.created pegado tal cual cae');
+  ok(cae('hora-cruda', 'apps-script/x.js', "return (m.created || '') + ' · ' + m.texto;"), 'hora-cruda · (m.created || \'\') pegado cae');
+  ok(!cae('hora-cruda', 'apps-script/x.js', "return 'HUÉSPED · ' + horaParaAlma_(m.created) + ': ' + m.texto;"), 'hora-cruda · horaParaAlma_ pasa');
+  ok(!cae('hora-cruda', 'apps-script/x.js', "if (Date.parse(m.created) > desde) n++;"), 'hora-cruda · comparar con Date.parse pasa');
+  ok(!cae('hora-cruda', 'apps-script/x.js', "var dia = String(f.creada).slice(0, 10);"), 'hora-cruda · el día (slice 0, 10) para comparar pasa');
+  ok(!cae('hora-cruda', 'apps-script/horaalma.js', "/* antes: String(x.created).slice(0, 16).replace('T', ' ') */"), 'hora-cruda · horaalma.js (la fuente) pasa');
   ok(cae('fecha-render', 'index.html', 'var f = d.toLocaleDateString("es-GT", { day: "numeric" });'), 'fecha · toLocaleDateString con opciones en index.html cae');
   ok(!cae('fecha-render', 'index.html', 'var f = self.fechaFmt("es-GT", { day: "numeric" })(d);'), 'fecha · fechaFmt pasa');
   ok(cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'walle';  // como Wall-E"), 'personaje · un nombre de película en la roca cae');

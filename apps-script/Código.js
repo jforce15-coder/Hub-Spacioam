@@ -538,7 +538,7 @@ function revisarSinRespuesta_() {
       let requiere = true, razon = '';
       if (ult && ult.tipo !== 'guest' && !ult.auto) { requiere = false; razon = 'ya le respondimos después de su mensaje'; }
       else {
-        const txt = hilo.length ? hilo.map(m => (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'NOSOTROS (automático)' : 'NOSOTROS') + ' · ' + m.created + ': ' + String(m.texto || (m.fotos && m.fotos.length ? '[foto]' : '')).slice(0, 600)).join('\n') : 'HUÉSPED: ' + c.texto;
+        const txt = hilo.length ? hilo.map(m => (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'NOSOTROS (automático)' : 'NOSOTROS') + ' · ' + horaParaAlma_(m.created) + ': ' + String(m.texto || (m.fotos && m.fotos.length ? '[foto]' : '')).slice(0, 600)).join('\n') : 'HUÉSPED: ' + c.texto;
         const out = claude_(CFG.MODELO_CLASIFICADOR, 150, PROMPT_REVISAR_SR_, 'HILO (el más reciente al final):\n' + txt, 0);
         const m = String(out || '').match(/\{[\s\S]*\}/); if (!m) return; // sin respuesta del modelo: se reintenta en la próxima vuelta
         const j = JSON.parse(m[0]); requiere = j.requiere !== false; razon = String(j.razon || '').slice(0, 140);
@@ -1619,13 +1619,13 @@ function codigosEnHilo_(hilo) {
   const WIFI = /(wi-?fi|red |internet|password de la red)/i;
   hilo.filter(m => m.tipo !== 'guest').forEach(m => {
     /* El PIN de igloohome y el código que el equipo manda solo en su línea («try this one ⏎ 123456789🔒») son del apartamento. */
-    const fecha = String(m.created || '').slice(0, 16).replace('T', ' ');
+    const fecha = horaParaAlma_(m.created);
     if (/igloohome/i.test(String(m.texto || ''))) { const p = pinVigencia_([m]); if (p && p.codigo) out.apto.push({ codigo: p.codigo, fecha: fecha, auto: !!m.auto, hasta: p.texto }); return; }
     const s = String(m.texto || ''), re = /(c[oó]digo|code|clave|pin|contraseña|passcode)[^0-9\n]{0,40}?(\d{4,10}#?)/gi, vistos = []; let x;
     while ((x = re.exec(s))) {
       const antes = s.slice(Math.max(0, x.index - 90), x.index + x[0].length), cerca = s.slice(Math.max(0, x.index - 40), x.index + x[0].length + 40);
       if (WIFI.test(cerca)) continue;
-      const item = { codigo: x[2], fecha: String(m.created || '').slice(0, 16).replace('T', ' '), auto: !!m.auto };
+      const item = { codigo: x[2], fecha: fecha, auto: !!m.auto };
       const ed = ED.test(antes), ap = AP.test(antes);
       (ed && !ap ? out.edificio : ap && !ed ? out.apto : ed && ap ? (antes.search(ED) > antes.search(AP) ? out.edificio : out.apto) : out.otro).push(item);
       vistos.push(x[2]);
@@ -3351,7 +3351,7 @@ function amAppend_(o) {
 function ctxConversacion_(hilo, hastaIdx) {
   const previos = (hilo || []).slice(0, hastaIdx == null ? (hilo || []).length : hastaIdx).filter(m => String(m.texto || '').trim());
   const et = m => (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + (m.llamada ? ' · en llamada' : m.canal === 'whatsapp' ? ' · por WhatsApp' : '');
-  const txt = previos.slice(-16).map(m => '[' + et(m) + ' · ' + String(m.created || '').slice(0, 16).replace('T', ' ') + '] ' + String(m.texto).slice(0, 700)).join('\n');
+  const txt = previos.slice(-16).map(m => '[' + et(m) + ' · ' + horaParaAlma_(m.created) + '] ' + String(m.texto).slice(0, 700)).join('\n');
   const json = JSON.stringify(previos.slice(-8).map(m => ({ d: m.tipo === 'guest' ? 'g' : m.auto ? 'a' : 'e', t: String(m.texto).slice(0, 400), ts: m.created || '' })));
   return { txt: txt, json: json };
 }

@@ -53,6 +53,7 @@ function caja(o) {
   };
   vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
   vm.runInContext(CANDADO_ + fs.readFileSync(path.join(DIR, 'avisotexto.js'), 'utf8'), ctx);   // las notificaciones humanas (#509)
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'horaalma.js'), 'utf8'), ctx);   // la hora con su zona para el modelo
   vm.runInContext(fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8'), ctx);
   return { ctx, inbox, avisos, props, hoja: () => sh };
 }

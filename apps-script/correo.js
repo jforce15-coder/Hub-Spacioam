@@ -143,7 +143,7 @@ function correoRedactar_(c, h) {
     'Texto simple (sin formato), sin acortadores de enlaces y sin enlaces que no estén en el hilo o en las instrucciones. ' +
     'No firmes: la firma se agrega sola.' + (row.instruccion ? '\nINSTRUCCIONES DE JUAN: ' + row.instruccion : '');
   try { sys += audienciaBloque_('externo'); } catch (e) {}
-  var hilo = msgs.map(function (x) { return 'De: ' + x.de + ' · ' + String(x.fecha || '').slice(0, 16) + '\n' + String(x.cuerpo || '').replace(/\n>.*$/gm, '').slice(0, 3000); }).join('\n\n---\n\n');
+  var hilo = msgs.map(function (x) { return 'De: ' + x.de + ' · ' + horaParaAlma_(x.fecha) + '\n' + String(x.cuerpo || '').replace(/\n>.*$/gm, '').slice(0, 3000); }).join('\n\n---\n\n');
   var t = String(claude_(CFG.MODELO_REDACTOR, 900, sys, 'Asunto: ' + row.asunto + '\n\n' + hilo, 0.4, []) || '').trim();
   if (!t) return [];
   t = t.replace(/\n+(saludos|atentamente|un abrazo)[^\n]*\n+alma[\s\S]*$/i, '') + firma;

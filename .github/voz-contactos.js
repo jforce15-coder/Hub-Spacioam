@@ -26,13 +26,15 @@ function caja() {
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     hojaWA_: () => ({ getLastRow: () => filasWA.length + 1, getRange: () => ({ getValues: () => { lecturas.wa++; return filasWA.map(r => r.slice()); } }) }),
-    hojaEnc_: () => ({ getLastRow: () => 1 }), ENC_CAB_: [], CFG: { WHATSAPP_JUAN: '50299999999' },
+    hojaEnc_: () => ({ getLastRow: () => 1 }), ENC_CAB_: [], CFG: { WHATSAPP_JUAN: '50299999999', TZ: 'America/Guatemala' },
+    Utilities: { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * 3600000); return [g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate(), g.getUTCHours(), String(g.getUTCMinutes()).padStart(2, '0')].join('|'); } },   // horaParaAlma_ (Guatemala, UTC−6)
     adminPorTel_: () => null, relevoMapa_: () => ({}), relevoPedido_: () => '',
     fin8_: x => String(x || '').replace(/\D/g, '').slice(-8), normTel_: x => String(x || '').replace(/\D/g, ''),
     AG_MS_: null, AGENTE_PLAZO_: 0, AG_PREP_: null, VOZ_LECTURA_SEG_: 60,
     vrTurnoVoz_: function () { return !!ctx.AG_MS_ && !!ctx.AGENTE_PLAZO_; }
   };
   vm.createContext(ctx);
+  vm.runInContext(leer('horaalma.js'), ctx, { filename: 'horaalma.js' });
   vm.runInContext(leer('vozcontactos.js'), ctx, { filename: 'vozcontactos.js' });
   const rel = leer('relevo.js');
   ['relevoConversacion_', 'relevoNorm_', 'relevoCoincide_', 'contactoRecientes_', 'contactoRecientesGente_'].forEach(n => { const c = cuerpo(rel, n); if (!c) { ok(false, 'falta ' + n + ' en relevo.js'); } vm.runInContext(c, ctx); });

@@ -687,7 +687,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var ridP = agResId_(inp.codigo); if (!ridP || /^(wa|op):/.test(ridP)) return { error: 'No encontré esa reserva. Búscala antes con buscar_reservas y usa su código.' };
       var pg = hubProgramados_(ridP); if (!pg.ok) return { error: 'No pude leer los programados (' + pg.error + ').' };
       var gr = null; try { gr = hubGuestReview_(ridP); } catch (e) {}
-      return { conv_id: ridP, programados: pg.lista.map(function (m) { return { id: m.id, titulo: m.titulo, envio: String(m.envio).slice(0, 16).replace('T', ' '), texto: String(m.texto).slice(0, 160) }; }),
+      return { conv_id: ridP, programados: pg.lista.map(function (m) { return { id: m.id, titulo: m.titulo, envio: horaParaAlma_(m.envio), texto: String(m.texto).slice(0, 160) }; }),
         resena_al_huesped: gr && gr.ok && gr.existe ? { estado: gr.estado, programada: gr.programado || undefined } : undefined,
         nota: pg.lista.length ? undefined : 'No hay mensajes programados pendientes para esta reserva.' };
     }
@@ -714,7 +714,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var entregaWa = /^wa:/.test(rid) ? waEntregaTexto_(rid.slice(3)) : '';
       if (/^inq:/.test(rid)) tvCandidata_('consulta', function () { return tvConsulta_(hubInbox_().filter(function (x) { return x.conv_id === rid; })[0] || { conv_id: rid }, h.hilo); });
       else tvCandidata_('conversacion', function () { return tvConversacion_(rid, h.hilo, pr, hubInbox_()); });   // tarjeta de la llamada (tarjeta.js)
-      return { conv_id: rid, entrega_ultimo_mensaje: entregaWa || undefined, mensajes: (h.hilo || []).slice(-15).map(function (m) { return (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + (m.llamada ? ' (llamada)' : m.canal === 'whatsapp' ? ' (WhatsApp)' : '') + ' · ' + String(m.created || '').slice(0, 16).replace('T', ' ') + ': ' + String(m.texto || '').slice(0, 500) + ((m.fotos || []).length ? ' [imagen' + (m.fotos.length > 1 ? 'es: ' + m.fotos.length : '') + ' — usa ver_imagenes]' : ''); }),
+      return { conv_id: rid, entrega_ultimo_mensaje: entregaWa || undefined, mensajes: (h.hilo || []).slice(-15).map(function (m) { return (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + (m.llamada ? ' (llamada)' : m.canal === 'whatsapp' ? ' (WhatsApp)' : '') + ' · ' + horaParaAlma_(m.created) + ': ' + String(m.texto || '').slice(0, 500) + ((m.fotos || []).length ? ' [imagen' + (m.fotos.length > 1 ? 'es: ' + m.fotos.length : '') + ' — usa ver_imagenes]' : ''); }),
         promesas_abiertas: pr.map(function (p) { return (p.tipo_nombre || promTipoNombre_(p)) + ' · ' + p.que + ' (vence ' + p.vence + ')'; }) };
     }
     case 'buscar_reuniones': return { ok: true, reuniones: confBuscar_(inp.buscar, 5, !!inp.temporales) };   // conferencia.js
@@ -745,7 +745,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return { socios_del_apartamento: sociosB, recientes: recientes.length ? recientes : undefined, contactos: fichas.slice(0, 3).map(function (o, i) {
         var st = null; if (i === 0) { try { st = vcM('estado', function () { return waEstadoContacto_(o.tel); }); } catch (e) {} }   // el estado real de lo último que se le mandó (entrega.js)
         var r = { nombre: o.nombre, numero: '+' + o.tel, tipo: CONTACTO_TIPOS_[o.tipo] || o.tipo, rol: o.rol, empresa: o.empresa, propiedades: o.propiedades, estado: o.estado, resumen: o.resumen, actualizado: String(o.actualizado).slice(0, 10), entrega_ultimo_mensaje: st ? st.resumen : waEntregaTexto_(o.tel) };
-        if (i === 0) r.historial = vcM('historial', function () { return contactoHistorial_(o.tel, 40); }).map(function (m) { return m.ts.slice(0, 16).replace('T', ' ') + ' · ' + m.de + ': ' + m.texto.replace(/\s+/g, ' ').slice(0, 300); });
+        if (i === 0) r.historial = vcM('historial', function () { return contactoHistorial_(o.tel, 40); }).map(function (m) { return horaParaAlma_(m.ts) + ' · ' + m.de + ': ' + m.texto.replace(/\s+/g, ' ').slice(0, 300); });
         return r;
       }) };
     }
@@ -754,7 +754,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (!privadoPuedeVer_(adm, ridI)) return { error: 'Esa conversación es privada del administrador principal.' };   // privado.js
       var hI = hiloConv_(ridI); if (hI.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + hI.code + ').' };
       var lista = [];
-      (hI.hilo || []).forEach(function (m) { (m.fotos || []).forEach(function (u) { if (u) lista.push({ u: u, de: m.tipo === 'guest' ? 'huésped' : 'Spacio AM', f: String(m.created || '').slice(0, 16).replace('T', ' ') }); }); });
+      (hI.hilo || []).forEach(function (m) { (m.fotos || []).forEach(function (u) { if (u) lista.push({ u: u, de: m.tipo === 'guest' ? 'huésped' : 'Spacio AM', f: horaParaAlma_(m.created) }); }); });
       var n = Math.max(1, Math.min(4, Number(inp.cuantas) || 4)), ult = lista.slice(-n);
       if (!ult.length) return { ok: true, imagenes: 0, nota: 'Esa conversación no tiene imágenes.' };
       return { ok: true, imagenes: ult.length, total_en_conversacion: lista.length, detalle: ult.map(function (x, i) { return 'Imagen ' + (i + 1) + ': de ' + x.de + ', ' + x.f; }), _imgs: ult.map(function (x) { return x.u; }) };
@@ -1522,7 +1522,7 @@ function encargoCrear_(adm, persona, tel, objetivo) {
   /* Si ya hay uno abierto del mismo administrador con la misma persona, se actualiza (seguimiento), no se duplica. */
   var ya = encargoAbierto_(tel);
   if (typeof vrEncOlvidar_ === 'function') vrEncOlvidar_(adm);   // la copia de los encargos en voz (vozlocaltope.js, parte 4)
-  if (ya && String(ya.solicitante) === String(adm.email)) { hojaEnc_().getRange(ya.fila, 7).setValue((ya.objetivo + ' || SEGUIMIENTO ' + new Date().toISOString().slice(0, 16) + ': ' + objetivo).slice(-2000)); return ya.id; }
+  if (ya && String(ya.solicitante) === String(adm.email)) { hojaEnc_().getRange(ya.fila, 7).setValue((ya.objetivo + ' || SEGUIMIENTO ' + horaParaAlma_(new Date()) + ': ' + objetivo).slice(-2000)); return ya.id; }
   var id = 'en' + Date.now();
   hojaEnc_().appendRow([id, new Date().toISOString(), adm.email, adm.tels[0] || '', persona, tel, objetivo.slice(0, 2000), 'abierto', '', '', encargoTema_(adm, persona, tel, objetivo)]);
   return id;
@@ -1660,7 +1660,7 @@ function encargosPedidosTexto_(adm, vals) {
 function encargosTexto_(adm, vals) {
   var l = []; try { l = encargosDe_(adm.tels || [], vals); } catch (e) {}
   if (!l.length) return '';
-  return '\n\nENCARGOS PENDIENTES CONTIGO (' + adm.nombre + '):\n' + l.map(function (e) { var a = adminPorEmail_(e.solicitante) || {}; return '· [' + e.id + '] De parte de ' + (a.nombre || e.solicitante) + ' (' + String(e.creado instanceof Date ? e.creado.toISOString() : e.creado).slice(0, 16).replace('T', ' ') + '): ' + e.objetivo; }).join('\n') + '\n';
+  return '\n\nENCARGOS PENDIENTES CONTIGO (' + adm.nombre + '):\n' + l.map(function (e) { var a = adminPorEmail_(e.solicitante) || {}; return '· [' + e.id + '] De parte de ' + (a.nombre || e.solicitante) + ' (' + horaParaAlma_(e.creado) + '): ' + e.objetivo; }).join('\n') + '\n';
 }
 function encargoCerrar_(id, resultado, quien) {
   var sh = hojaEnc_(), n = sh.getLastRow(); if (n < 2) return { error: 'no hay encargos' };

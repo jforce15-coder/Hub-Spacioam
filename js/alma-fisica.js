@@ -1,0 +1,171 @@
+/* La física de los botones y los bloques (Juan, 4-dic-2026: «las mismas propiedades que le acabamos de poner a los bloques
+   del dashboard tienen que tener los botones de la pantalla de inicio. Exactamente los mismos»). Un solo archivo para el
+   inicio del teléfono, el tablero del iPad y el escritorio. Cada elemento con data-fisica («bloque» o «pieza»; las piezas
+   se mueven menos) es un cuerpo:
+     · flotar: sube y baja muy poco, cada uno a su ritmo (su fase), como la roca de Alma;
+     · peso: al apretarlo se hunde un poco y rebota;
+     · levitar: si lo dejas apretado se eleva; al soltarlo cae con gravedad y rebota hasta quedarse quieto;
+     · gravedad: AlmaFisica.gravedad() los deja caer desde arriba, uno tras otro, y rebotan (la entrada);
+     · reposo: sin toques por reposo_s, flotan un poco más y más despacio; un toque los despierta;
+     · empujar: si la roca pasa cerca (o.obstaculo() → { x, y, r, fuera }), se apartan con un empujón suave y vuelven con
+       resorte. Nunca uno encima de otro: si al apartarse dos se tocarían, se separan entre ellos.
+   Usa las propiedades translate, rotate y scale (no transform): se suma a lo que ya mueve la página sin pisarlo.
+   Con «reducir movimiento» no corre. AlmaFisica.iniciar({ selector, obstaculo, reposo_s, gravedad }) una vez;
+   AlmaFisica.estado() → { cuerpos, empujados, reposo }. Lo que entra por el selector sin data-fisica (p. ej. los
+   satélites de la órbita) es una pieza.
+   Para que la roca agarre cosas (las escenas de la siesta):
+     · AlmaFisica.cuerpos() → [{ el, id, rect, casa: { x, y } (su centro sin lo que le sumamos), agarrado }];
+     · AlmaFisica.agarrar(el) lo suelta de su resorte: sigue al punto que le digas, sin rebote;
+     · AlmaFisica.llevar(el, x, y, { ms, arco }) → Promise: lo lleva (agarrado) a ese punto de la pantalla en ms, con
+       un arco de arco px hacia arriba;
+     · AlmaFisica.soltar(el, { volver: true, ms }) lo suelta: con volver, regresa a su lugar levitando (ms) con el mismo
+       resorte y al llegar cae y rebota; con volver: false se queda donde lo dejaron (su nueva casa, hasta recargar).
+   Mientras uno va agarrado los demás le abren paso: nunca se enciman dos cuerpos. */
+(function (w, d) {
+  "use strict";
+  if (w.AlmaFisica) return;
+  var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var F = { sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0 };
+  function fis(el) {
+    if (!el._fi) {
+      var a = el.getAttribute("data-fisica"), p = a === "pieza" || a == null;
+      el._fi = { y: 0, v: 0, s: 1, vs: 0, px: 0, py: 0, vx: 0, vy: 0, caida: false, espera: 0, apr: false, lev: false, pieza: p, ag: null, lleva: null, fijo: null,
+        ph: Math.random() * 6.28, T: (p ? 4.6 : 6.5) + Math.random() * 3, R: (p ? .3 : 1) * (.12 + Math.random() * .2) * (Math.random() < .5 ? -1 : 1) };
+      tocable(el, el._fi);
+    }
+    return el._fi;
+  }
+  function tocable(el, f) {
+    var tm = null;
+    el.addEventListener("pointerdown", function (e) {
+      if (!f.pieza && e._fiPieza) return;   // apretaste una pieza: se hunde ella, no todo el bloque
+      if (f.pieza) e._fiPieza = true;
+      f.apr = true; clearTimeout(tm); tm = setTimeout(function () { if (f.apr) f.lev = true; }, 380);
+    });
+    var suelta = function () { f.apr = false; clearTimeout(tm); if (f.lev) { f.lev = false; f.caida = true; f.v = 0; } };
+    el.addEventListener("pointerup", suelta); el.addEventListener("pointercancel", suelta); el.addEventListener("pointerleave", suelta);
+  }
+  function escanear() {
+    var L = Array.prototype.slice.call(d.querySelectorAll(F.sel));
+    L.forEach(fis);
+    F.els.forEach(function (el) { if (L.indexOf(el) < 0) limpiar(el); });
+    F.els = L;
+  }
+  function limpiar(el) { el.style.translate = el.style.rotate = el.style.scale = ""; el._fiTxt = ""; }
+  function visible(el) { return !!(el.isConnected && el.getClientRects().length && !el.closest("[hidden],[data-fisica-off]")); }   // data-fisica-off: una hoja cerrada, un panel escondido
+  /* El paso de un cuerpo: resorte hacia su altura (o caída con gravedad y rebote), peso al apretar y el empujón (px, py). */
+  function paso(f, dt, ox, oy) {
+    var obj = f.lev ? (f.pieza ? -6 : -14) : 0, sObj = f.lev ? (f.pieza ? 1.04 : 1.025) : (f.apr ? (f.pieza ? .94 : .965) : 1), n = Math.ceil(dt * 240), h = dt / n;
+    for (var k = 0; k < n; k++) {   // pasos chicos: estable a cualquier ritmo de pantalla
+      if (f.espera > 0) { f.espera -= h; continue; }
+      if (f.caida) { f.v += 2600 * h; f.y += f.v * h; if (f.y >= obj) { f.y = obj; if (f.v > 140) f.v = -f.v * .34; else { f.v = 0; f.caida = false; } } }
+      else { var a = 420 * (obj - f.y) - 22 * f.v; f.v += a * h; f.y += f.v * h; }
+      var as = 700 * (sObj - f.s) - 26 * f.vs; f.vs += as * h; f.s += f.vs * h;
+      var kk = f.ag ? 900 : 260, cc = f.ag ? 60 : 17;   // agarrado: lo sigue de cerca, sin rebote
+      var ax = kk * (ox - f.px) - cc * f.vx, ay = kk * (oy - f.py) - cc * f.vy;   // el empujón: resorte con un rebote chico
+      f.vx += ax * h; f.px += f.vx * h; f.vy += ay * h; f.py += f.vy * h;
+    }
+  }
+  /* A dónde se apartan: lejos de la roca lo que haga falta para no tocarla (con aire), y entre ellos sin encimarse. */
+  function apartar(B, o) {
+    var i, j, q;
+    B.forEach(function (b) {
+      var f = b.f; b.ox = f.fijo ? f.fijo.x : 0; b.oy = f.fijo ? f.fijo.y : 0; b.ag = !!f.ag;
+      if (f.ag) { b.ox = f.ag.x - b.cx; b.oy = f.ag.y - b.cy; return; }   // agarrado: va a donde lo llevan
+      if (!o || !o.fuera) return;
+      var dx = b.cx - o.x, dy = b.cy - o.y, dist = Math.hypot(dx, dy) || .01, rr = o.r + b.r + 10;
+      if (dist < rr) { var m = Math.min(140, rr - dist); b.ox += dx / dist * m; b.oy += dy / dist * m; }
+    });
+    for (q = 0; q < 3; q++) for (i = 0; i < B.length; i++) for (j = i + 1; j < B.length; j++) {
+      var a = B[i], b = B[j]; if (!a.ox && !a.oy && !b.ox && !b.oy) continue; if (a.ag && b.ag) continue;
+      var d0 = Math.hypot(a.cx - b.cx, a.cy - b.cy), min = Math.min(a.r + b.r + 4, d0);   // si ya estaban más juntos, no se separan más de lo que estaban
+      var ex = (a.cx + a.ox) - (b.cx + b.ox), ey = (a.cy + a.oy) - (b.cy + b.oy), dd = Math.hypot(ex, ey) || .01;
+      if (dd < min) { var e = min - dd, ka = a.ag ? 0 : b.ag ? 1 : .5, kb = 1 - ka; a.ox += ex / dd * e * ka; a.oy += ey / dd * e * ka; b.ox -= ex / dd * e * kb; b.oy -= ey / dd * e * kb; }   // el agarrado no se mueve: los demás le abren paso
+    }
+  }
+  function bucle(now) {
+    if (!F.corre) return;
+    var dt = Math.min(.05, (now - F.prev) / 1000), t = (now - F.t0) / 1000; F.prev = now;
+    if (now - F.escaneo > 1000) { F.escaneo = now; escanear(); }
+    if (!F.reposo && Date.now() - F.ultimo > F.reposo_s * 1000) F.reposo = true;
+    var objA = F.quieto ? 0 : F.reposo ? 3.2 : 1.4; F.amp += (objA - F.amp) * Math.min(1, dt * 1.2);
+    var o = null; try { o = F.obst ? F.obst() : null; } catch (x) {}
+    /* primero leer (dónde está cada uno sin lo que le sumamos), después escribir: sin forzar el diseño a cada paso */
+    var B = [];
+    F.els.forEach(function (el) {
+      if (!visible(el)) { if (el._fiTxt) limpiar(el); return; }
+      var f = fis(el), r = el.getBoundingClientRect(), lx = f.px + (f.fx || 0), ly = f.py + f.y + (f.fy || 0);
+      el._fiCasa = { x: r.left + r.width / 2 - lx, y: r.top + r.height / 2 - ly };
+      B.push({ el: el, f: f, cx: r.left + r.width / 2 - lx, cy: r.top + r.height / 2 - ly, r: Math.max(r.width, r.height) / 2 });
+    });
+    B.forEach(function (b) {   // lo que va de viaje (llevar): el punto avanza con su curva y un arco
+      var L = b.f.lleva; if (!L) return;
+      var u = Math.min(1, (now - L.t0) / L.ms), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      b.f.ag = { x: L.x0 + (L.x1 - L.x0) * e, y: L.y0 + (L.y1 - L.y0) * e - L.arco * Math.sin(Math.PI * u) };
+      if (u >= 1) { b.f.lleva = null; L.listo(); }
+    });
+    apartar(B, o);
+    var emp = 0, lento = F.reposo ? .7 : 1;
+    B.forEach(function (b) {
+      var f = b.f; paso(f, dt, b.ox, b.oy); if (Math.hypot(f.px, f.py) > 2) emp++;
+      var ww = 6.2832 / f.T * lento, A = F.amp * (f.pieza ? .55 : 1);
+      f.fx = 0; f.fy = A * (Math.sin(t * ww + f.ph) + .35 * Math.sin(t * ww * 1.9 + f.ph * 2));
+      var rk = Math.min(1, 80 / Math.max(40, b.r * 2));   // lo ancho (una tarjeta) se ladea menos que un botón
+      var rot = rk * (A / 1.6 * f.R * Math.sin(t * ww * .77 + f.ph * 1.3) + Math.max(-8, Math.min(8, f.vx * .02)));   // al empujarlo se ladea un poco
+      var tx = f.px.toFixed(2) + "px " + (f.y + f.py + f.fy).toFixed(2) + "px|" + rot.toFixed(3) + "|" + f.s.toFixed(4);
+      if (b.el._fiTxt !== tx) { b.el._fiTxt = tx; var p = tx.split("|"); b.el.style.translate = p[0]; b.el.style.rotate = p[1] + "deg"; b.el.style.scale = p[2]; }
+    });
+    F.empujados = emp;
+    w.requestAnimationFrame(bucle);
+  }
+  function despierta() { F.ultimo = Date.now(); F.reposo = false; }
+  w.AlmaFisica = {
+    iniciar: function (o) {
+      o = o || {}; if (o.selector) F.sel = o.selector; if (o.obstaculo) F.obst = o.obstaculo; if (o.reposo_s > 0) F.reposo_s = +o.reposo_s;
+      if (RM || F.corre) return !RM;
+      d.addEventListener("pointerdown", despierta, true); d.addEventListener("keydown", despierta, true);
+      F.corre = true; F.t0 = F.prev = performance.now(); escanear();
+      if (o.gravedad) setTimeout(w.AlmaFisica.gravedad, +o.gravedad || 0);
+      w.requestAnimationFrame(bucle); return true;
+    },
+    /* La entrada: caen desde arriba, uno tras otro, y rebotan. */
+    gravedad: function () {
+      if (!F.corre) return false; escanear();
+      F.els.filter(visible).forEach(function (el, i) { var f = fis(el); f.y = -(f.pieza ? 50 : 70) - i * 12; f.v = 0; f.caida = true; f.espera = i * .05; });
+      return true;
+    },
+    reposo: function (s) { F.reposo = !!s; F.ultimo = s ? 0 : Date.now(); return F.reposo; },
+    quieto: function (s) { F.quieto = !!s; return F.quieto; },
+    levitar: function (el, ms) { if (!el || !F.corre) return; var f = fis(el); f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, ms || 1600); },
+    cuerpos: function () {
+      if (!F.corre) escanear();
+      return F.els.filter(visible).map(function (el) {
+        var f = fis(el), r = el.getBoundingClientRect();
+        return { el: el, id: el.id || el.getAttribute("data-a") || el.getAttribute("data-fisica-id") || el.className.toString().split(" ")[0], rect: r,
+          casa: el._fiCasa || { x: r.left + r.width / 2, y: r.top + r.height / 2 }, agarrado: !!f.ag };
+      });
+    },
+    agarrar: function (el) {
+      if (!el || !F.corre) return false; var f = fis(el), r = el.getBoundingClientRect();
+      f.ag = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; f.lev = false; f.caida = false; f.lleva = null; return true;
+    },
+    llevar: function (el, x, y, op) {
+      op = op || {}; if (!el || !F.corre) return Promise.resolve(false);
+      var f = fis(el); if (!f.ag) w.AlmaFisica.agarrar(el);
+      if (f.lleva) f.lleva.listo();
+      return new Promise(function (ok) {
+        f.lleva = { x0: f.ag.x, y0: f.ag.y, x1: +x, y1: +y, t0: performance.now(), ms: Math.max(60, op.ms || 900), arco: op.arco == null ? 30 : +op.arco, listo: function () { ok(true); } };
+      });
+    },
+    soltar: function (el, op) {
+      op = op || {}; if (!el || !el._fi) return false; var f = el._fi, c = el._fiCasa;
+      if (f.lleva) { f.lleva.listo(); f.lleva = null; }
+      if (op.volver === false && f.ag && c) f.fijo = { x: f.ag.x - c.x, y: f.ag.y - c.y };   // su nueva casa
+      else if (op.volver !== false) f.fijo = null;
+      f.ag = null;
+      if (op.volver !== false) { f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, op.ms || 900); }   // vuelve levitando y al llegar cae
+      return true;
+    },
+    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM }; }
+  };
+})(window, document);

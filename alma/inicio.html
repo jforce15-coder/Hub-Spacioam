@@ -1405,21 +1405,57 @@
     .pob-s .resp, .pob-s .halo, .pob-s svg.arco, .pob-n svg { animation: none; }
     .pob-s .an, .pob-s .marca, .pob-n { transition: opacity .3s ease; transform: none !important; }
   }
+  /* ── El botón del Tablero (Juan, 4-dic-2026: «un botón para el tablero en la pantalla de inicio… las mejores prácticas de
+     la zona del pulgar; la roca se queda al centro»). Tres maneras para elegir mirando (html[data-tb]): a) un botón grande
+     entre «Pregúntale a Alma» e «Iniciar llamada»; b) una barra abajo, Tablero a la izquierda y Pendientes a la derecha
+     (lo de arriba baja al pulgar); c) una tarjeta del tablero que asoma desde abajo. Tocarlo abre el tablero (#tb-hoja). */
+  html:not([data-tb="a"]) .tb-ob { display: none !important; }
+  html[data-tb="a"] .tb-ob { display: grid; width: 64px; height: 64px; margin-top: -4px; }
+  html[data-tb="a"] .tb-ob svg { color: #B3553E; }
+  .tb-barra, .tb-asoma { display: none; }
+  html[data-tb="b"] .tb-barra { display: flex; position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); gap: 12px; justify-content: space-between; pointer-events: none; }
+  .tb-barra button { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 18px; border: 0; border-radius: 28px; font: 600 14px Montserrat, system-ui, sans-serif; color: #3E3F3F; cursor: pointer;
+    background: radial-gradient(120% 120% at 50% 20%, #F4F1EE 0%, #ECE8E3 55%, #E3DED8 100%); box-shadow: 0 12px 18px -6px rgba(40,30,25,.4), 0 3px 5px rgba(40,30,25,.16), inset 0 2px 4px rgba(255,255,255,.55); }
+  .tb-barra button svg { width: 22px; height: 22px; }
+  .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #E9826A; color: #fff; font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center; }
+  .tb-barra .tb-n:empty { display: none; }
+  html[data-tb="b"] #sa-nav-root .san-pendb[data-a="pend"] { display: none !important; }
+  html[data-tb="b"] #sa-nav-root .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
+  html[data-tb="c"] .tb-asoma { display: block; position: fixed; z-index: 30; left: 12px; right: 12px; bottom: 0; height: calc(96px + env(safe-area-inset-bottom)); padding: 10px 18px 0; box-sizing: border-box; border-radius: 26px 26px 0 0; cursor: pointer; touch-action: none;
+    background: rgba(255,253,251,.72); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 -12px 30px -18px rgba(40,30,25,.45), inset 0 .5px 0 rgba(255,255,255,.8); }
+  .tb-asoma .asa { width: 38px; height: 5px; border-radius: 3px; background: rgba(62,63,63,.22); margin: 0 auto 10px; }
+  .tb-asoma b { display: block; font: 400 20px/1 Valky, Georgia, serif; color: #3E3F3F; }
+  .tb-asoma small { display: block; margin-top: 5px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #938B8A; }
+  .tb-asoma .mini { position: absolute; right: 18px; top: 22px; display: flex; gap: 6px; }
+  .tb-asoma .mini i { width: 30px; height: 30px; border-radius: 9px; background: #fff; box-shadow: 0 6px 12px -8px rgba(70,50,40,.4); }
+  .tb-asoma .mini i:nth-child(2) { background: #F6E1D6; } .tb-asoma .mini i:nth-child(3) { background: #E1E6F0; }
+  html[data-tb="c"] #sa-nav-root .san-ov-ui { top: calc(40% + min(33vw,20vh,135px) + 34px); }
+  /* El tablero en el teléfono: la misma física de los bloques (js/alma-fisica.js). */
+  .tb-hoja { position: fixed; inset: 0; z-index: 2147482000; background: #FAF8F6; display: flex; flex-direction: column; opacity: 0; transform: translateY(36px); pointer-events: none; transition: opacity .4s cubic-bezier(.45,0,.55,1), transform .55s cubic-bezier(.3,1.15,.55,1); padding: env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0); box-sizing: border-box; }
+  .tb-hoja.on { opacity: 1; transform: none; pointer-events: auto; }
+  html.tb-abierta #sa-nav-root, html.tb-abierta .ajustes, html.tb-abierta .tb-barra, html.tb-abierta .tb-asoma { visibility: hidden; }
+  .tb-hoja header { padding: 22px 20px 8px; } .tb-hoja header b { display: block; font: 400 32px/1 Valky, Georgia, serif; color: #3E3F3F; }
+  .tb-hoja header small { display: block; margin-top: 7px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #A39B93; }
+  .tb-rej { flex: 1; overflow: auto; padding: 10px 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+  .tb-b { background: #fff; border-radius: 22px; padding: 14px 16px; min-height: 92px; box-shadow: 0 20px 40px -28px rgba(70,50,40,.4); border: 0; text-align: left; font: inherit; color: #3E3F3F; cursor: pointer; }
+  .tb-b.ancho { grid-column: span 2; } .tb-b small { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #938B8A; }
+  .tb-b strong { display: block; margin-top: 8px; font: 400 30px/1.05 Valky, Georgia, serif; } .tb-b span { display: block; margin-top: 6px; font: 500 13px/1.4 Montserrat, system-ui, sans-serif; color: #6F6867; }
+  .tb-cerrar { margin: 0 16px 18px; height: 54px; border: 0; border-radius: 27px; background: #3E3F3F; color: #FFFDFB; font: 600 15px Montserrat, system-ui, sans-serif; cursor: pointer; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
 <link rel="stylesheet" href="../ds/movimiento.css">
 </head>
 <body class="llegando">
 <div class="hola" id="hola" aria-live="polite"></div>
-<button type="button" class="ajustes" id="b-ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-<button type="button" class="ajustes col comp-b" id="b-comp" aria-label="Modo compañero: mostrar aquí la llamada de tu otro dispositivo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="12" height="16" rx="2"/><rect x="16" y="8.5" width="5.5" height="11.5" rx="1.4"/><path d="M7.5 17h2"/><path d="M18 17.2h1.5"/></svg><span class="et-lado" aria-hidden="true">Compañero</span></button>
-<button type="button" class="ajustes col arch-b" id="b-arch" aria-label="Carpeta de archivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 10.5h18"/></svg><i class="arch-n" hidden></i><span class="et-lado" aria-hidden="true">Archivos</span></button>
-<button type="button" class="ajustes col nav-b" id="b-nav" aria-label="Abrir el navegador" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span class="et-lado" aria-hidden="true">Navegador</span></button>
-<button type="button" class="ajustes conf mudo" id="b-mudo" aria-label="Silenciar el micrófono" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/><path class="tacha" d="M4 4l16 16"/></svg></button>
-<button type="button" class="ajustes conf" id="b-conf" aria-label="Modo conferencia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><path d="M8 14.5a4 4 0 0 1 8 0"/><circle cx="5" cy="9.5" r="1.9"/><path d="M2 15.5a3 3 0 0 1 4.8-2.4"/><circle cx="19" cy="9.5" r="1.9"/><path d="M22 15.5a3 3 0 0 0-4.8-2.4"/><path d="M4 19h16"/></svg><span class="et-lado" aria-hidden="true">Conferencia</span></button>
+<button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<button type="button" class="ajustes col comp-b" id="b-comp" data-fisica="bloque" aria-label="Modo compañero: mostrar aquí la llamada de tu otro dispositivo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="12" height="16" rx="2"/><rect x="16" y="8.5" width="5.5" height="11.5" rx="1.4"/><path d="M7.5 17h2"/><path d="M18 17.2h1.5"/></svg><span class="et-lado" aria-hidden="true">Compañero</span></button>
+<button type="button" class="ajustes col arch-b" id="b-arch" data-fisica="bloque" aria-label="Carpeta de archivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 10.5h18"/></svg><i class="arch-n" hidden></i><span class="et-lado" aria-hidden="true">Archivos</span></button>
+<button type="button" class="ajustes col nav-b" id="b-nav" data-fisica="bloque" aria-label="Abrir el navegador" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span class="et-lado" aria-hidden="true">Navegador</span></button>
+<button type="button" class="ajustes conf mudo" id="b-mudo" data-fisica="bloque" aria-label="Silenciar el micrófono" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/><path class="tacha" d="M4 4l16 16"/></svg></button>
+<button type="button" class="ajustes conf" id="b-conf" data-fisica="bloque" aria-label="Modo conferencia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><path d="M8 14.5a4 4 0 0 1 8 0"/><circle cx="5" cy="9.5" r="1.9"/><path d="M2 15.5a3 3 0 0 1 4.8-2.4"/><circle cx="19" cy="9.5" r="1.9"/><path d="M22 15.5a3 3 0 0 0-4.8-2.4"/><path d="M4 19h16"/></svg><span class="et-lado" aria-hidden="true">Conferencia</span></button>
 <button type="button" class="calle-linea" id="calle-linea" aria-label="Probar el Modo calle" hidden><span class="f" id="calle-fase" aria-live="polite"></span><span class="e" id="calle-error" role="alert"></span></button>
-<button type="button" class="ajustes conf calle" id="b-calle" aria-label="Modo calle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.3" r="1.9"/><path d="M12.6 8.2l-1.7 6.1"/><path d="M8 12.2l2.4-3.1 2.2-.9 2.4 2.6 2.6 1"/><path d="M10.9 14.3l-2.6 6.2"/><path d="M10.9 14.3l3.1 2.4.9 4.1"/></svg><span class="et-lado" aria-hidden="true">Modo calle</span></button>
-<button type="button" class="ajustes avion" id="b-avion" aria-label="Tu viaje" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button>
+<button type="button" class="ajustes conf calle" id="b-calle" data-fisica="bloque" aria-label="Modo calle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.3" r="1.9"/><path d="M12.6 8.2l-1.7 6.1"/><path d="M8 12.2l2.4-3.1 2.2-.9 2.4 2.6 2.6 1"/><path d="M10.9 14.3l-2.6 6.2"/><path d="M10.9 14.3l3.1 2.4.9 4.1"/></svg><span class="et-lado" aria-hidden="true">Modo calle</span></button>
+<button type="button" class="ajustes avion" id="b-avion" data-fisica="bloque" aria-label="Tu viaje" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button>
 <button type="button" class="vj-vivo" id="vj-vivo" aria-label="Tu vuelo" hidden></button>
 <div class="vj-salas" id="vj-salas" hidden><button type="button" class="tab" id="vj-salas-tab" aria-expanded="false" aria-controls="vj-salas-lista"></button><div class="lista" id="vj-salas-lista"></div></div>
 <div class="lado-riel" id="riel-i" aria-hidden="true" hidden></div><div class="lado-riel" id="riel-d" aria-hidden="true" hidden></div>
@@ -1440,6 +1476,9 @@
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
+<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Pendientes<i class="tb-n" id="tb-n"></i></button></nav>
+<div class="tb-asoma" id="tb-asoma" role="button" tabindex="0" aria-label="Abrir el tablero" data-fisica="bloque"><div class="asa"></div><b>Tablero</b><small id="tb-asoma-sub">Hoy</small><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span></div>
+<div class="tb-hoja" id="tb-hoja" role="dialog" aria-label="Tablero" aria-hidden="true" data-fisica-off><header><b>Tablero</b><small id="tb-hoja-sub">Vista de ejemplo en el teléfono</small></header><div class="tb-rej" id="tb-rej"></div><button type="button" class="tb-cerrar" id="tb-cerrar" data-fisica="bloque">Volver al inicio</button></div>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1733,7 +1772,8 @@
 <script src="../js/alma-voz.js?v=2026-12-03-ruta"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-04-siesta"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-cara"></script>
+<script src="../js/alma-fisica.js?v=2026-12-04-fisica"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
@@ -5767,6 +5807,53 @@ window.SAPulso = {
       if (!activa && P.voz) { P.voz = false; anotar("voz_fin", P.hablo ? "" : "sin_conectar", ahora - (P.hablo || P.t0)); }
     }
   };
+})();
+</script>
+<script>
+/* El botón del Tablero y la física de los botones del inicio (Juan, 4-dic-2026). Elegir la manera: AlmaTablero.opcion("a" |
+   "b" | "c"). La física (js/alma-fisica.js): todos los botones del inicio con data-fisica flotan, pesan y levitan como los
+   bloques del tablero, entran con gravedad y, cuando la roca pasa cerca en una escena de la siesta, se apartan. */
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, html = document.documentElement, hoja = $("tb-hoja");
+  var GRID = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>';
+  function cuenta(sel) { var b = document.querySelector("#sa-nav-root " + sel + " .san-badge"); return b ? (b.textContent || "").trim() : ""; }
+  function pintar() {
+    var n = cuenta('[data-a="pend"]'), f = new Date();
+    $("tb-n").textContent = n;
+    $("tb-asoma-sub").textContent = "Hoy · " + (n ? n + " pendientes" : "nada pendiente");
+    var B = [["ancho", "Hoy", f.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }), f.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })],
+      ["", "Pendientes", n || "0", "Lo que espera tu respuesta"], ["", "Avisos", cuenta(".san-notib") || "0", "Lo nuevo"],
+      ["ancho", "Lo siguiente", "Tu día", "Agenda, llegadas y tareas"], ["", "Casa", "Luces", "Y el aire"], ["", "Música", "Sonando", "En tus audífonos"]];
+    $("tb-rej").innerHTML = B.map(function (b) { return '<button type="button" class="tb-b ' + b[0] + '" data-fisica="bloque"><small>' + b[1] + "</small><strong>" + b[2] + "</strong><span>" + b[3] + "</span></button>"; }).join("");
+  }
+  function abrir() {
+    pintar(); hoja.classList.add("on"); hoja.setAttribute("aria-hidden", "false"); hoja.removeAttribute("data-fisica-off"); html.classList.add("tb-abierta");
+    try { SANav.siesta({ despertar: true }); } catch (e) {}
+    setTimeout(function () { if (window.AlmaFisica) AlmaFisica.gravedad(); }, 60);
+  }
+  function cerrar() { hoja.classList.remove("on"); hoja.setAttribute("aria-hidden", "true"); hoja.setAttribute("data-fisica-off", ""); html.classList.remove("tb-abierta"); }
+  function opcion(k) { if (!/^[abc]$/.test(k)) return html.getAttribute("data-tb"); html.setAttribute("data-tb", k); pintar(); return k; }
+  setInterval(function () { if (hoja.classList.contains("on")) try { SANav.siesta({ despertar: true }); } catch (e) {} }, 10000);   // con el tablero abierto, Alma no se va de siesta
+  function boton() {   // a) el botón grande entre «Pregúntale a Alma» e «Iniciar llamada»
+    var fila = document.querySelector("#sa-nav-root .san-ov-btns"); if (!fila) return setTimeout(boton, 300);
+    if (fila.querySelector(".tb-ob")) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "san-ob tb-ob"; b.setAttribute("data-fisica", "bloque"); b.setAttribute("aria-label", "Abrir el tablero");
+    b.innerHTML = GRID + "<span>Tablero</span>"; b.onclick = abrir;
+    var st = fila.querySelector('[data-a="start"]'); fila.insertBefore(b, st);
+  }
+  boton();
+  $("tb-b-tablero").onclick = abrir; $("tb-cerrar").onclick = cerrar;
+  $("tb-b-pend").onclick = function () { var p = document.querySelector('#sa-nav-root [data-a="pend"]'); if (p) p.click(); };
+  var asoma = $("tb-asoma"), y0 = null;
+  asoma.onclick = abrir; asoma.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } };
+  asoma.addEventListener("pointerdown", function (e) { y0 = e.clientY; });
+  asoma.addEventListener("pointermove", function (e) { if (y0 != null && y0 - e.clientY > 40) { y0 = null; abrir(); } });   // subirla con el dedo
+  window.addEventListener("pointerup", function () { y0 = null; });
+  if (!html.getAttribute("data-tb")) html.setAttribute("data-tb", "b");
+  setInterval(pintar, 30000); setTimeout(pintar, 1500);
+  window.AlmaTablero = { opcion: opcion, abrir: abrir, cerrar: cerrar };
+  if (window.AlmaFisica) AlmaFisica.iniciar({ selector: "[data-fisica], .pob-s .an, #orbita > *", gravedad: 900,
+    obstaculo: function () { var s = window.SANav && SANav.siesta ? SANav.siesta() : null; return s && s.roca; } });
 })();
 </script>
 </body>

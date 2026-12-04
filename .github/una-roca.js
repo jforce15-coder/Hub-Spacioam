@@ -17,6 +17,11 @@
       al centro»; salía cortada arriba a la derecha, encima de la barra de estado): rocaLugar da el punto de cada una dentro
       del área segura, rocaEncaje deja la roca entera dentro (render y stoneRender pintan solo eso, salvo con el dedo) y una
       ranura o el botón donde se encaja solo cuentan si la roca cabe ahí entera (rocaCabe).
+   7. Un solo objeto: todas las capas crecen, se estiran y se aplastan juntas.
+   8. Un solo brillo interno (Juan, 4-dic-2026: «nunca los glow internos van a ser adicionales: siempre el del botón roca, el
+      oficial»): la única luz dentro de la piedra es la capa san-st-lit (ROCA.material.luz: blanco cálido con tono melocotón,
+      más suave); solo rocaBrillo cambia su color o su fuerza (una expresión la tiñe: enojo roja, ¡hurra! amarilla…) y
+      nadie pinta otra luz dentro de la roca (pseudo-elementos, degradados, sombras o filtros sobre sus capas).
    (En la app de iPhone lo mismo lo revisa su robot: Alma/RocaTokens.swift sale de roca.json y solo RocaAlma.swift dibuja.)
    node .github/una-roca.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -182,6 +187,44 @@ const sueltas = NAV.split('\n').filter((l) => capas.test(l) && /(\b(gl|ri|li|sp|
 ok(!sueltas.length, '7 · ninguna capa de la roca (halo, anillo, cara) cambia de tamaño o forma por su cuenta' + (sueltas.length ? ': ' + sueltas[0].trim().slice(0, 120) : ''));
 ok(/\.san-st-ring\{inset:calc\(" \+ kd\(/.test(NAV) && /\.san-st-glow\{inset:calc\(" \+ kd\(/.test(NAV), '7 · el halo y el anillo se miden con el diámetro de la roca (kd), no en píxeles fijos');
 ok(/E\.stone\.contains\(sv\)/.test(NAV) && /viajeTf\(\) \+ gestoTf\(\) \+ siestaTf\(\) \+ caraTf\(\)/.test(NAV), '7 · las marcas de la expresión van dentro de la roca y el estirón, la gelatina, el viaje, el gesto, la siesta y el saludo van en un solo transform');
+
+/* 8 · Un solo brillo interno (Juan, 4-dic-2026: «el glow interno… muy fuerte… muy naranja… un poquito más blanco, pero
+   siempre con un tono anaranjado»; «cuando haya una animación como la de enojo, que el glow interno del botón roca, el
+   oficial, se ponga rojo… nunca adicionales»). */
+const LZ = T.material.luz, rgbDe = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+ok(LZ.nucleo.length === 3 && LZ.tinte.length === 3 && LZ.fuerza > 0 && LZ.fuerza <= 0.7 && LZ.tine_nucleo >= 0 && LZ.tine_nucleo <= 1 && LZ.expresion > 0 && LZ.fundido_ms >= 200,
+  '8 · roca.json: el brillo interno tiene núcleo, tinte, fuerza (≤ 0,7: más suave que antes), tine_nucleo, expresion y fundido_ms');
+ok(LZ.tinte.every((h) => { const [r, g, b] = rgbDe(h); return r > g && g > b && b >= 0x90 && r - b <= 0x70; }),
+  '8 · roca.json: el tinte del brillo es blanco cálido con tono anaranjado (rojo > verde > azul, azul ≥ 0x90; nada de naranja saturado)');
+ok((NAV.match(/function rocaBrillo\(/g) || []).length === 1 && (NAV.match(/function rocaBrilloMezcla\(/g) || []).length === 1, '8 · sa-nav.js tiene una sola rocaBrillo (el cableado) y una sola rocaBrilloMezcla (pura)');
+const fBr = (() => { const i = NAV.indexOf('function rocaBrillo('); if (i < 0) return ''; let n = 0, k = NAV.indexOf('{', i); for (; k < NAV.length; k++) { if (NAV[k] === '{') n++; else if (NAV[k] === '}' && --n === 0) break; } return NAV.slice(i, k + 1); })();
+const fuera = NAV.replace(fBr, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n"]*$/gm, '');
+ok(fBr && /setProperty\("--san-luz-"/.test(fBr) && /setProperty\("--brillo-mas"/.test(fBr) && !/--san-luz-|--brillo-mas/.test(fuera.replace(/"var\(--san-luz-" \+ i|var\(--brillo-mas,0\)/g, '')),
+  '8 · solo rocaBrillo cambia el color (--san-luz-0…5) o la fuerza (--brillo-mas) del brillo interno: usa rocaBrillo(el, color, tine, fuerza, ms)');
+ok(!/--ex-luz|--ex-k\b|san-st-body::after/.test(NAV), '8 · sin la luz aparte de las expresiones (--ex-luz, --ex-k, .san-st-body::after): la expresión tiñe el brillo oficial con rocaBrillo');
+const capaPseudo = (NAV.match(/\.san-st-(body|lit|rim|spark)::?(after|before)\{[^"\n]*/g) || []).filter((r) => !/^\.san-st-body::before\{content:'';position:absolute;inset:0;background-image:$/.test(r));
+ok(!capaPseudo.length, '8 · ninguna capa de la roca lleva un pseudo-elemento de luz (solo el grano de la piedra); tiñe el brillo con rocaBrillo' + (capaPseudo.length ? ': ' + capaPseudo[0].slice(0, 80) : ''));
+ok((NAV.match(/background:" \+ LUZ \+ "/g) || []).length === 1 && /\.san-scope \.san-st-lit\{[^\n]*background:" \+ LUZ \+ "/.test(NAV) && /var LUZ_V = function \(i\) \{ return "var\(--san-luz-" \+ i/.test(NAV) && /var LUZ = [^\n]*LUZ_V\(0\)[^\n]*LUZ_V\(5\)/.test(NAV) && !/var LUZ = [^\n]*--san-t[0-9]/.test(NAV) && /var LUZ_OP = \.5 \* ROCA\.material\.luz\.fuerza;/.test(NAV),
+  '8 · la luz (LUZ) se pinta una sola vez, en san-st-lit, con los colores de rocaBrillo y la fuerza de los tokens (ya no la tiñe SANav.update({ tint }))');
+ok(/function caraEx\(p\) \{[\s\S]{0,700}rocaBrillo\(E\.stone, X\.luz, k, k \* X\.luz_k \* MAT\.luz\.expresion, 0\)[\s\S]{0,200}rocaBrillo\(E\.stone, null, 0, 0\)/.test(NAV),
+  '8 · cada expresión tiñe el brillo oficial con su color (rocaBrillo) y al terminar vuelve a su color de reposo con fundido');
+/* dentro de la roca nada más brilla: ni en sa-nav ni en otra página o script (marcas sin filtros ni blur) */
+const brillaDentro = (css) => (css.match(/[^{}"']*\.san-(st-[a-z]+|ex|lg|lp|ojo|acc)[^{}"']*\{[^{}]*\}/g) || []).filter((r) => /(radial-gradient\((?!white,black)|box-shadow:\s*inset|drop-shadow\(0 0 |brightness\(|feGaussianBlur|filter:\s*blur)/.test(r) && !/san-st-(ring|glow)[^{]*\{/.test(r));
+const navCss = (NAV.match(/"[^"\n]*\{[^"\n]*\}[^"\n]*"/g) || []).join('\n');
+const dentroNav = brillaDentro(navCss), dentroOtros = otros.flatMap((f) => brillaDentro(cssDe(f)).map((r) => f + ' → ' + r.trim().slice(0, 60)));
+ok(!dentroNav.length && !dentroOtros.length && !/feGaussianBlur/.test(NAV), '8 · nadie pinta luz dentro de la roca con degradados, sombras inset o filtros (tiñe el brillo oficial con rocaBrillo)' + (dentroNav.concat(dentroOtros).length ? ': ' + dentroNav.concat(dentroOtros)[0].trim().slice(0, 90) : ''));
+const tocaBrillo = otros.filter((f) => /--san-luz-|--brillo-mas|--ex-luz|san-st-lit/.test(leer(f)));
+ok(!tocaBrillo.length, '8 · ninguna otra página ni script toca el brillo interno de la roca' + (tocaBrillo.length ? ': ' + tocaBrillo.join(', ') : ''));
+const mezcla = fnNav('rocaBrilloMezcla');
+ok(!!mezcla, '8 · rocaBrilloMezcla es pura');
+if (mezcla) {
+  const hexA = (h) => rgbDe(h).join(','), base = LZ.nucleo.concat(LZ.tinte).map(hexA), roja = T.cara.expresiones.enojo.luz;
+  const m0 = mezcla(LZ, null, 1), m1 = mezcla(LZ, roja, 1), mh = mezcla(LZ, roja, .5);
+  ok(m0.join(';') === base.join(';') && mezcla(LZ, roja, 0).join(';') === base.join(';'), '8 · sin expresión, el brillo vuelve exacto a su color de reposo');
+  ok(m1.slice(3).every((c) => c === hexA(roja)) && rgbDe('#' + m1[0].split(',').map((v) => (+v).toString(16).padStart(2, '0')).join(''))[1] < rgbDe(LZ.nucleo[0])[1],
+    '8 · con enojo el brillo oficial se pone rojo (el tinte entero; el núcleo, en parte)');
+  ok(mh.slice(3).every((c, i) => c !== base[3 + i] && c !== hexA(roja)), '8 · a media expresión, a medio camino (el fundido no salta)');
+}
 
 /* Health */
 const H = leer('health/index.html');

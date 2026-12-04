@@ -167,7 +167,7 @@ ok(/var inv = !casa && !viajeConClaudio\(\) && rocaInvitadoSale\(V\.invUsado, V\
   /if \(inv\) \{ estilo = inv; V\.invUsado = true; \}/.test(vi), '7 · viajeIr: a veces un invitado de hoy (rocaInvitadoSale), nunca de vuelta a casa ni con Claudio, y queda usado');
 ok(/if \(inv\) \{ plan = rocaViaje\(estilo, dist, 1, V\.energia, RM, INVJ\); plan\.ms = Math\.round\(plan\.ms \* IV\.sutil\.ms\); \}/.test(vi) && /if \(inv\) \{ o\.sutil = IV\.sutil\.factor;/.test(vi) && /inv: inv \};/.test(vi),
   '7 · en la conversación va sutil (o.sutil = el factor de los tokens) y más corto');
-ok(/V\.energia = 0; V\.tema = "general"; V\.quieta = false; V\.pend = V\.casaVa = false; V\.invUsado = false;/.test(NAV) && (NAV.match(/V\.invUsado = false/g) || []).length === 1,
+ok(/V\.energia = VJ\.energia\.inicio != null \? \+VJ\.energia\.inicio : 0; V\.tema = "general"; V\.quieta = false; V\.pend = V\.casaVa = false; V\.invUsado = false;/.test(NAV) && (NAV.match(/V\.invUsado = false/g) || []).length === 1,
   '7 · se marca usado hasta colgar: solo una llamada nueva lo vuelve a permitir');
 ok(/var IV = ROCA\.invitados, INVJ = \{ energia: VJ\.energia \}; IV\.lista\.forEach/.test(NAV), '7 · los tiempos del invitado salen de los tokens (INVJ)');
 const pi = fuente('invPista') || '';

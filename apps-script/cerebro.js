@@ -52,7 +52,7 @@ var CER_PUBLICO_ = ['principal', 'equipo', 'asociado', 'externo'];
 var CER_AREAS_TRABAJO_ = ['operaciones', 'huespedes', 'finanzas', 'crecimiento', 'marketing', 'mantenimiento', 'desarrollo', 'archivo', 'correos', 'mejora', 'alma', 'negocio'];
 var CER_AREA_PLAYBOOK_ = { operaciones: 'operaciones', huespedes: 'huespedes', finanzas: 'finanzas', crecimiento: 'crecimiento', marketing: 'marketing',
   mantenimiento: 'mantenimiento', desarrollo: 'desarrollo', archivo: 'archivo', correos: 'correos', mejora: 'mejora', 'mejora-llamadas': 'mejora', alma: 'alma',
-  hub: 'desarrollo', api: 'desarrollo', 'app-alma': 'desarrollo', hola: 'desarrollo', epi: 'desarrollo', grow: 'desarrollo', mi: 'desarrollo', docs: 'desarrollo', readme: 'desarrollo' };
+  hub: 'desarrollo', api: 'desarrollo', 'app-alma': 'desarrollo', hola: 'desarrollo', epi: 'desarrollo', grow: 'desarrollo', mi: 'desarrollo', docs: 'desarrollo', 'physics-motion': 'desarrollo', readme: 'desarrollo' };
 var CER_AREA_NOMBRE_ = { operaciones: 'Operaciones', huespedes: 'Huéspedes', finanzas: 'Finanzas', crecimiento: 'Crecimiento', marketing: 'Marketing', mantenimiento: 'Mantenimiento',
   desarrollo: 'Desarrollo', archivo: 'Archivo', correos: 'Correos', mejora: 'Mejora continua', alma: 'Alma', negocio: 'Negocio' };
 var CER_CUAR_CAB_ = ['fecha', 'doc_id', 'fuente', 'titulo', 'motivo'];

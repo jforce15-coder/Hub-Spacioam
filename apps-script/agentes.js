@@ -62,6 +62,9 @@ var AGENTES_SEMILLA_ = [
   { id: 'dev_epi', nombre: 'Desarrollo · Epi', rol: 'Subdepartamento de Epi (operación del equipo)', app: 'Epi', horas: '10', dias: '5', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que el equipo programe, vea su ruta y reporte con fotos sin fricción desde el teléfono.' },
   { id: 'dev_grow', nombre: 'Desarrollo · Grow', rol: 'Subdepartamento de Grow (proyectos y crecimiento)', app: 'Grow', horas: '10', dias: '6', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que cada proyecto avance por sus etapas y nada se quede detenido sin que se note.' },
   { id: 'dev_mi', nombre: 'Desarrollo · Mi', rol: 'Subdepartamento de Mi (finanzas y conta)', app: 'Mi', horas: '15', dias: '1', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que facturas, conta y reportes cuadren y se lean fácil.' },
+  /* Physics and Motion (Juan, 4-dic-2026): el área que hizo la física y las animaciones de Alma pasa a ser la jefa de todo
+     lo que se mueve (roca, caída por peso, levitación, siesta, escenas juguetonas, ritmo), en el Hub y en la app. */
+  { id: 'dev_motion', nombre: 'Physics and Motion', rol: 'Jefe de Physics and Motion: física, movimiento y animación de Alma en el Hub y en la app', app: 'Physics and Motion', horas: '11', dias: '3', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que todo lo que se mueve en Alma (la roca, la caída por peso, la levitación, la siesta, las escenas juguetonas y el ritmo) se sienta físico, vivo y sin glitch, igual en el Hub y en la app.' },
   /* Equipo de mejora continua (mejora.js): cada miércoles busca cómo gastar menos sin quitar funciones ni bajar la calidad. */
   { id: 'mejora', nombre: 'Mejora continua', rol: 'Equipo de mejora continua: ahorra sin quitar funciones ni bajar la calidad', horas: '9', dias: '3', presupuesto_usd: 0, tipo: 'claude', herramientas: '',
     mision: 'Que Alma y el Hub cuesten menos cada semana (créditos de voz de ElevenLabs, modelo, lo que Alma relee en cada respuesta, la IA del Hub) sin que Juan note ningún cambio en cómo funcionan o suenan.' },
@@ -390,7 +393,8 @@ var AG_DEV_OBJETIVOS_ = [
   { app: 'Epi', que: 'epi.spacioam.com (repo Epi-spacioam): programación, rutas del día, reportes con fotos y tareas' },
   { app: 'Grow', que: 'grow.spacioam.com (repo Grow-spacioam): proyectos, etapas y visitas' },
   { app: 'Mi', que: 'mi.spacioam.com (repo mi-spacioam): facturas, conta y reportes' },
-  { app: 'Docs', que: 'docs.spacioam.com (repo Docs-spacioam): contratos y lectura de DPI' }
+  { app: 'Docs', que: 'docs.spacioam.com (repo Docs-spacioam): contratos y lectura de DPI' },
+  { app: 'Physics and Motion', que: 'todo lo que se mueve en Alma: js/alma-fisica.js, el movimiento de la roca en js/sa-nav.js, ds/tokens/roca.json y, en alma-app, RocaAlma.swift' }
 ];
 function agDesarrolloRetro_(a, adm, origen) {
   var que = [
@@ -414,7 +418,7 @@ function agDesarrolloRetro_(a, adm, origen) {
 /* Una ronda de Desarrollo. Cada subdepartamento revisa SU app con SU playbook (playbooks/<app>.md + las reglas que Juan
    agregó en la hoja); el jefe de Desarrollo, en su horario, hace la retro cada dos semanas, y por pedido de Juan hace lo
    que él diga. */
-var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs' };
+var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs', 'Physics and Motion': 'physics-motion' };
 function agDesarrolloRonda_(a, adm, origen, pedido) {
   var p = PropertiesService.getScriptProperties();
   if (!a.app && !pedido) {   // el jefe: retro una semana sí y otra no

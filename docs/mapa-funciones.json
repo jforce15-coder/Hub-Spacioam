@@ -374,9 +374,16 @@
       "revisiones": []
     },
     {
+      "id": "pendientes-temas", "funcion": "Pendientes · Todo por temas", "app": "Alma",
+      "para_juan": "Abro Pendientes y veo todo por temas, en el vidrio del tablero del iPad: arriba cuántas cosas hay por decidir, probar, leer y en curso; cada esfera es una tarjeta con sus proyectos. Al tocar algo por decidir veo qué pasaba, qué necesita de mí y qué me proponen, contesto Sí · No · Nota o lo hablo con quien lo pide (Claudio o Alma). La roca de Alma sigue a la vista arriba.",
+      "como_verificar": ["En la app, toca Pendientes: ves Temas · Tareas, las cuentas y las esferas en tarjetas de vidrio sobre el atardecer.", "La roca de Alma queda arriba, junto a cerrar; tocarla cierra Pendientes.", "Toca una esfera y luego algo por decidir: ves Qué pasaba, Qué necesito de ti, Sí · No · Nota y «Háblalo con»."],
+      "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pendientes reales; la forma y las funciones puras las cuida la revisión.",
+      "revisiones": [".github/pendientes-temas.js"]
+    },
+    {
       "id": "pruebas-guiadas", "funcion": "Pruebas guiadas", "app": "Alma",
-      "para_juan": "En Pendientes, la pestaña Pruebas me muestra lo que ya está hecho y falta que vea funcionar, sin sumar a mis pendientes; «Probar» me guía paso a paso con la voz de Alma y el registro le llega a Claudio.",
-      "como_verificar": ["En la app, abre Pendientes y toca la pestaña «Pruebas».", "Ves las pruebas por esfera › proyecto; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
+      "para_juan": "En Pendientes, la cuenta Probar me muestra lo que ya está hecho y falta que vea funcionar, sin sumar a mis pendientes; «Probar» me guía paso a paso con la voz de Alma y el registro le llega a Claudio.",
+      "como_verificar": ["En la app, abre Pendientes › Tareas (o deja prendida solo la cuenta «Probar»).", "Ves las pruebas en la tarjeta Probar; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pruebas por probar, y la voz y el micrófono de la app.",
       "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
     },

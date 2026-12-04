@@ -48,6 +48,19 @@ con esas piezas. Solo si de verdad falta algo agrega una fase propia, dentro de 
 3. **Mejora:** la última fase de todo kit es **cierre**. Ahí se anota el veredicto y qué le faltó o le sobró al kit. Si algo
    se repite, se cambia la receta (CLAUDE.md §8).
 
+## Alma también usa kits
+
+Juan, 4-dic-2026: «Kits: sí». Alma usa los kits que dicen `"para": ["alma", …]` en su `kit.json`; hoy son **operacion**
+(un pedido del día a día de varios pasos: hacer y comprobar) y **evaluar-idea**. Los de código (construir, arreglar) siguen
+siendo de las sesiones de Claude.
+
+- Alma no lee el repo: `node tools/kits.js --catalogo` también arma `apps-script/kitsdatos.js` con esos kits y el
+  «Qué hace» y «Hecha cuando» de cada fase. Por eso toda fase lleva esas dos líneas (la revisión lo pide).
+- Su herramienta `kit` (chat y WhatsApp, solo el administrador principal) elige, abre, avanza fase por fase y cierra.
+- Su trabajo vive en el **registro de proyectos** (privado), en el campo «kit» de la fila, no en `specs/`.
+- Si ningún kit cabe y el pedido se va a repetir, Alma lo anota con `falta`: queda «espera a sesión» y la próxima sesión
+  de Claude crea el kit con `/kit-nuevo`. Así el catálogo crece con lo que pide la operación.
+
 ## Reglas fijas
 
 - El repo es **público**: en `specs/` no van teléfonos, correos, nombres de huéspedes ni llaves. A cada persona se le nombra

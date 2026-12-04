@@ -739,6 +739,9 @@ jobs:
       - name: Kits - recetas válidas, catálogo al día, trabajos en specs/ sin datos personales y «probado» calculado (dobles)
         # Juan, 3-dic-2026: la idea de spec-kit, con kits que nacen según las necesidades (kits/README.md).
         run: node tools/kits.js --revisar && node .github/kits.js
+      - name: Alma usa los kits, elige, abre, avanza fase por fase y cierra en el registro, sin datos personales y solo el principal (dobles)
+        # 4-dic-2026: Juan aprobó que Alma también use los kits para pedidos de operación («Kits: sí»).
+        run: node .github/kits-alma.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script

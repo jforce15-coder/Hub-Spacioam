@@ -129,7 +129,17 @@ function regVista_(m) {
     donde: enl.map(function (u) { return { url: u, t: regEnlaceTexto_(u) }; }), actualizado: Number(m.actualizado) || 0,
     ultimo: h ? { de: h.de, texto: String(h.texto || '').slice(0, 300), ts: Number(h.ts) || 0 } : null, quien: String(m.quien || ''),
     guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null,
-    anotaciones: pruebaAnotaciones_(m) };   // lo que Juan anotó o eligió en la prueba (pruebaguiada.js, #1220)
+    anotaciones: pruebaAnotaciones_(m), kit: m.kit ? { id: m.kit.id, fase: m.kit.fase, veredicto: m.kit.veredicto || '' } : null };   // lo que Juan anotó o eligió en la prueba (pruebaguiada.js, #1220)
+}
+/* El campo «kit» de una fila, limpio: ids en minúsculas con guiones, fechas o «saltada», sin texto libre. */
+function regKit_(k) {
+  var ID = /^[a-z0-9]+(-[a-z0-9]+)*$/, id = String(k.id || ''), fase = String(k.fase || ''), h = {};
+  if (!ID.test(id) || !ID.test(fase)) return null;
+  Object.keys(k.hechas || {}).forEach(function (f) { var v = String(k.hechas[f]); if (ID.test(f) && /^(\d{4}-\d{2}-\d{2}|saltada)$/.test(v)) h[f] = v; });
+  var o = { id: id, fase: fase, hechas: h };
+  if (k.veredicto) o.veredicto = String(k.veredicto).slice(0, 40);
+  if (/^(alma|sesion)$/.test(String(k.por || ''))) o.por = k.por;
+  return o;
 }
 function regAbierto_(p) { return REG_FIN_.indexOf(p.estado) < 0; }
 /* Lo que espera el sí de Juan: una prueba («por probar») espera a Juan, pero no cuenta (pruebaguiada.js). */
@@ -237,6 +247,12 @@ function regUpsert_(b) {
       var antes = regDonde_(m.donde).lista, lista = b.donde_reemplazar ? dn.lista : antes.concat(dn.lista.filter(function (u) { return antes.indexOf(u) < 0; }));
       var txt = lista.slice(0, REG_DONDE_MAX_).join(', ');
       if (txt !== String(m.donde || '')) { m.donde = txt; cambios.push('dónde: ' + dn.lista.map(regEnlaceTexto_).join(', ')); }
+    }
+    /* El estado de un kit (kitsalma.js · Alma usa los kits, 4-dic-2026): kit, fase, fases hechas y veredicto. */
+    if (b.kit && typeof b.kit === 'object' && !app) {
+      var kn = regKit_(b.kit);
+      if (!kn) return { ok: false, error: 'kit va como {"id","fase","hechas":{fase:fecha},"veredicto"?} en minúsculas con guiones.' };
+      if (JSON.stringify(kn) !== JSON.stringify(m.kit || null)) { m.kit = kn; cambios.push('kit: ' + kn.id + ' · ' + (kn.veredicto || kn.fase)); }
     }
     var nota = String(b.nota || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!nota && !cambios.length && !nuevo) return { ok: true, id: m.id, sin_cambios: true, proyecto: regVista_(m) };

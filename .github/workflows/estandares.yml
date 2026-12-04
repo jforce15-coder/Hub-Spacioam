@@ -99,6 +99,10 @@ jobs:
         # 3-dic-2026 (Hub #1209 T5): Juan aprobó el prototipo con los invitados del mes (pista A, el objeto) y la sección Probar la roca en Ajustes › Personalidad.
         run: node .github/roca-invitados.js .
 
+      - name: La siesta de Alma - microescenas sin repetir en el día, nunca más de 5 minutos entre una y otra, de casa a casa y nunca con reducir movimiento ni en la conversación
+        # 4-dic-2026: Juan pidió el modo dormido (microescenas caricaturescas cuando no hay actividad, con pausas que crecen hasta 5 minutos y sin repetir en un día).
+        run: node .github/roca-siesta.js .
+
       - name: La rueda de la roca (mantener fuera de la llamada; opciones por permiso, dentro de la pantalla, accesible)
         # 3-dic-2026 (Hub #1209 T6): mantener presionada la roca fuera de una llamada abre la rueda para elegir Alma,
         # Claudio, Maricarmen, Creator o Mover; en el centro rueda completa y en el borde un abanico hacia adentro.

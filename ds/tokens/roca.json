@@ -183,5 +183,19 @@
     "completo": { "viewBox": [-9, -9, 560, 118], "d": "M-1.98 115L51 0.5L103.98 115M156.5 -5V95.5H223M283.5 115V0L333.5 45.05L383.5 0V115M438.02 115L491 0.5L543.98 115", "trazo": 9, "recorte": [-29, 0, 600, 100], "ancho": 0.6199 },
     "monograma": { "viewBox": [-11, -11, 182, 122], "d": "M-0.75 115L51 0.58L93.48 94.5H160", "trazo": 11, "recorte": [-31, 0, 222, 100], "ancho": 0.455, "ancho_chico": 0.5233, "chico_hasta": 50 }
   },
-  "destello": { "viewBox": [0, 0, 24, 24], "d": "M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z", "ancho": 0.22, "ancho_chico": 0.30, "color": "#CBC4BC" }
+  "destello": { "viewBox": [0, 0, 24, 24], "d": "M12 2.5c.4 4.6 1.6 6.2 7 7.5-5.4 1.3-6.6 2.9-7 9.5-.4-6.6-1.6-8.2-7-9.5 5.4-1.3 6.6-2.9 7-7.5z", "ancho": 0.22, "ancho_chico": 0.30, "color": "#CBC4BC" },
+  "siesta": {
+    "_": "La siesta de Alma (Juan, 4-dic-2026): en el inicio, sin conversación ni toques, la roca hace microescenas caricaturescas por la pantalla y vuelve a su lugar; ahí late más fuerte (pulso.fuerza) y baja a su ritmo de siempre en pulso.baja_s. La primera escena a los primera_s; después espera esperas_s (la última se repite), nunca más de max_s (5 minutos, Juan). Cada escena es una salida, un recorrido y una vuelta (y su espejo): el orden del día es una baraja de todas las combinaciones con el día como semilla, así en un día no se repite ninguna (rocaSiestaOrden) ni sale el mismo recorrido dos veces seguidas. chico: el tamaño de la roca mientras recorre (1 = su tamaño del inicio). ms: lo que dura cada recorrido; partes: la salida y la vuelta. toque: tocar la pantalla vacía empieza una escena (como la carátula animada de un reloj), no antes de toque_min_ms de la anterior. Escenas propias, inspiradas en el movimiento de los invitados: nunca un personaje ni una escena de una película. Nunca con reducir movimiento, en la conversación, en el chat, con un panel abierto ni con la página escondida.",
+    "primera_s": 45, "esperas_s": [60, 120, 180, 240, 300], "max_s": 300,
+    "pulso": { "fuerza": 4, "baja_s": 24 },
+    "chico": 0.42, "toque": true, "toque_min_ms": 2500,
+    "partes": { "salida_ms": 1300, "vuelta_ms": 1700, "recorrido_ms": 4600 },
+    "salidas": ["encoge", "rueda", "despega", "asoma", "estira"],
+    "recorridos": ["rebote", "zigzag", "orbita", "gigante", "espiral", "escondidas", "persigue", "baile", "trineo", "tropiezo", "mareo", "pelota", "dormida", "escalera"],
+    "vueltas": ["aterriza", "puntitas", "cae", "resorte", "remolino"],
+    "ms": { "rebote": 5200, "zigzag": 4200, "orbita": 4600, "gigante": 4200, "espiral": 4400, "escondidas": 5600, "persigue": 6000, "baile": 4200, "trineo": 5000, "tropiezo": 4400, "mareo": 4200, "pelota": 4400, "dormida": 7000, "escalera": 4600 },
+    "nombres": { "encoge": "Se encoge y salta", "rueda": "Sale rodando", "despega": "Despega", "asoma": "Desaparece y aparece", "estira": "Se estira y bosteza",
+      "rebote": "Rebota en las paredes", "zigzag": "Baja en zigzag", "orbita": "Da la vuelta a la pantalla", "gigante": "Tres pasos pesados", "espiral": "Vuela en espiral", "escondidas": "A las escondidas", "persigue": "Persigue una chispa", "baile": "Baila", "trineo": "Trineo por arriba", "tropiezo": "Tropieza y rueda", "mareo": "Gira hasta marearse", "pelota": "Bota como pelota", "dormida": "Se duerme flotando", "escalera": "Sube la escalera",
+      "aterriza": "Aterriza", "puntitas": "Vuelve de puntitas", "cae": "Cae del cielo", "resorte": "Vuelve de un resorte", "remolino": "Vuelve en remolino" }
+  }
 }

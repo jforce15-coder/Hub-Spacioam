@@ -137,7 +137,7 @@ ok(/rocaEnergia: function \(n\)/.test(NAV) && /SANav\.rocaEnergia\(PP\.vivo\.wee
   /nivel_weebo: function \(p\) \{[^\n]*rocaEnergia\(p && p\.nivel\)/.test(fs.readFileSync(path.join(R, 'js/alma-voz.js'), 'utf8')),
   '6 · la energía llega a la roca: SANav.rocaEnergia desde el evento personalidad (app) y nivel_weebo (web)');
 ok(/addMsg\(x, "a"\); viajeOye\(x\);/.test(NAV) && /function viajeOye\(x\) \{[^\n]*viajeTemaDe\(x\)[^\n]*rocaDespedida\(x\)/.test(NAV) && /function viajeTemaDe\(x\) \{[^\n]*rocaCambioDeTema\(x\)/.test(NAV), '6 · lo que dice Alma pasa por viajeOye (despedirse gana a cambiar de tema)');
-ok(/viajePaso\(t\);\s*\n\s*if \(AL\.vis\) stoneRender\(\);/.test(NAV) && /var r = rocaTrayecto\(an\.estilo/.test(NAV) && /var vj = viajePt\(\); if \(vj\) return vj;/.test(NAV),
+ok(/viajePaso\(t\);\s*\n(\s*siestaPaso\(t\);\s*\n)?\s*if \(AL\.vis\) stoneRender\(\);/.test(NAV) && /var r = rocaTrayecto\(an\.estilo/.test(NAV) && /var vj = viajePt\(\); if \(vj\) return vj;/.test(NAV),
   '6 · el viaje se muestrea cuadro a cuadro en la piedra y su lugar entra en stoneTarget');
 ok(/rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV), '6 · el flote pasa por rocaEncaje: la roca sigue entera dentro de la pantalla');
 ok(/var plan = rocaViaje\(estilo, dist, pts\.length - 1, V\.energia, RM, VJ\)/.test(NAV) && /vivo = AL\.on && [^\n]*!RM;/.test(NAV) && /va = now < V\.colaHasta && !RM/.test(NAV),

@@ -327,6 +327,9 @@
     /* notificaciones: la misma burbuja, junto a la de pendientes; su hoja es la misma de pendientes */
     ".san-scope .san-pendb.san-notib{left:calc(max(16px,env(safe-area-inset-left)) + 50px)}.san-scope .san-notib .san-badge:empty{display:none}",
     ".san-scope .san-ov.pend .san-noti{opacity:0;transform:translateY(24px);pointer-events:none}.san-scope .san-ov.noti .san-noti{opacity:1;transform:none;pointer-events:auto}",
+    /* Un solo botón (Juan, 4-dic-2026): la hoja de Audio es como la de Notificaciones; no se ve con Pendientes abierto */
+    ".san-scope .san-ov.pend .san-aud{opacity:0;transform:translateY(24px);pointer-events:none}.san-scope .san-ov.aud .san-aud{opacity:1;transform:none;pointer-events:auto}.san-scope .san-ov.aud .san-pendb{opacity:0;pointer-events:none}",
+    ".san-scope .san-aud .san-nt{display:flex;align-items:center;gap:14px}.san-scope .san-aud .san-nt>svg{flex:none;color:#938B8A}.san-scope .san-aud .san-nt>span.tx{flex:1;min-width:0}.san-scope .san-aud .san-nt.on{box-shadow:0 0 0 1.5px #3E3F3F,0 18px 40px -26px rgba(70,50,40,.32)}.san-scope .san-aud .san-nt.on>svg{color:#3E3F3F}.san-scope .san-aud .san-nt[disabled]{opacity:.5;cursor:default}",
     ".san-scope .san-nt{flex:none;background:#fff;border-radius:20px;padding:14px 18px;box-shadow:0 18px 40px -26px rgba(70,50,40,.32);border:0;text-align:left;cursor:pointer;width:100%;font:inherit;color:#3E3F3F}.san-scope .san-nt small{display:block;margin-bottom:4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}.san-scope .san-nt span{display:block;font:500 14px/1.5 Montserrat,system-ui,sans-serif}.san-scope .san-nt.nuevo small{color:#B54D36}",
     ".san-scope .san-nt b{display:block;margin-bottom:2px;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-nt .det{display:none;margin:10px 0 0;font:500 13.5px/1.5 Montserrat,system-ui,sans-serif;color:#6F6867;white-space:pre-wrap;overflow-wrap:anywhere}.san-scope .san-nt.abierta .det{display:block}",
     ".san-scope .san-nt .san-nt-p{display:inline-block;margin-top:8px;font:600 9.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:rgba(233,130,106,.16);color:#B3553E}",
@@ -382,6 +385,8 @@
     /* Pruebas guiadas (#1063, prototipo C): las pestañas «Necesita tu sí N | Pruebas N» y las pruebas por esfera › proyecto */
     ".san-scope .san-seg{flex:none;display:flex;margin:0 0 2px;padding:4px;border-radius:999px;background:#EFEAE4}.san-scope .san-seg button{flex:1;border:0;border-radius:999px;padding:10px 0;background:transparent;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#6F6867;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}",
     ".san-scope .san-seg button.on{background:#fff;color:#3E3F3F;box-shadow:0 4px 12px -6px rgba(60,45,35,.35)}.san-scope .san-seg i{font-style:normal;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#E9826A;color:#fff;font:600 11px/20px Montserrat,system-ui,sans-serif}.san-scope .san-seg i.gris{background:#D8D1CA;color:#5C5650}.san-scope .san-seg i:empty{display:none}",
+    /* con 4 pestañas (Tu sí · Pruebas · Notificaciones · En cola) caben en la misma píldora: un poco más juntas */
+    ".san-scope .san-seg.cuatro button{flex:1 1 auto;padding:10px 6px;gap:5px;letter-spacing:.01em;font-size:11.5px}.san-scope .san-seg.cuatro i{min-width:18px;height:18px;padding:0 5px;font-size:10px;line-height:18px}",
     ".san-scope .san-pr-in{margin:0 4px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-prg{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
     ".san-scope .san-prf{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#3E3F3F;font:inherit}.san-scope .san-prw+.san-prw{border-top:1px solid #F1ECE6}.san-scope .san-prf .cir{flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:1.5px solid #D8D1CA;display:grid;place-items:center}",
     ".san-scope .san-prf .cir.ok{border:0;background:#2F6B47;color:#fff}.san-scope .san-prf .cir.mal{border:0;background:#FBF3E2;color:#9A6B12}.san-scope .san-prf .cir.no{border:0;background:#FBEAE6;color:#B54D36}.san-scope .san-prf .tt{flex:1;min-width:0}.san-scope .san-prf .tt b{display:block;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif}.san-scope .san-prf .tt em{display:block;margin-top:2px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#8A8580}",
@@ -2153,6 +2158,10 @@
     ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb" data-a="pend" aria-label="Pendientes" hidden>' + svg('<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/>', 20) + '<i class="san-badge"></i></button>');
     ov.insertAdjacentHTML("beforeend", '<div class="san-pend" role="dialog" aria-label="Pendientes"><header><div class="t"><b>Pendientes</b><small>Lo que necesita tu sí</small></div>' +
       '<button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l"></div></div>');
+    /* Audio rápido (Juan, 4-dic-2026): en el lugar de la campana, el botón dice por dónde oyes; su hoja elige la salida y el micrófono */
+    ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb san-notib san-audb" data-a="audio" aria-label="Audio" hidden>' + svg(AUD_ICO.lentes, 20) + '</button>');
+    ov.insertAdjacentHTML("beforeend", '<div class="san-pend san-aud" role="dialog" aria-label="Audio"><header><div class="t"><b>Audio</b><small>Por dónde oyes y quién te oye</small></div>' +
+      '<button type="button" class="san-hb san-aud-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l san-aud-l"></div></div>');
     root.appendChild(ov);
     E.ov = ov; E.pb = ov.querySelector('[data-a="pend"]'); E.stone = ov.querySelector(".san-rock"); E.ost = ov.querySelector(".san-ov-st"); E.cap = ov.querySelector(".san-ov-cap"); E.msgs = ov.querySelector(".san-msgs");
     aX = S(0, true); aY = S(0, true); aS = S(0, true); aSq = S(0); aDX = S(0, true); aDY = S(0, true); aL = S(.06); aH = S(.5);
@@ -2167,6 +2176,10 @@
     var nb = ov.querySelector('[data-a="noti"]');
     nb.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); nb.addEventListener("click", function (e) { e.stopPropagation(); notiAbrir(true); });
     ov.querySelector(".san-noti-x").onclick = function () { notiAbrir(false); };
+    var ab = ov.querySelector('[data-a="audio"]');
+    ab.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); ab.addEventListener("click", function (e) { e.stopPropagation(); audAbrir(true); });
+    ov.querySelector(".san-aud-x").onclick = function () { audAbrir(false); };
+    setTimeout(audCargar, 400);
     setTimeout(notiCargar, 500);
     setTimeout(pendCargar, 300);
     ov.querySelector('[data-a="chat"]').onclick = function () { if (AL.esc && !AL.on) escActivar(true); else almaChat(true); };
@@ -2586,17 +2599,17 @@
     aviseDatos(); avisoDatos();
     var b = E.pb, n = (AL.pend || []).length, np = AL.pendData && AL.pendData.pruebas ? AL.pendData.pruebas.total || 0 : 0;
     /* las pruebas (#1063) no suman al globo, pero el botón sigue a la vista para llegar a ellas */
-    b.hidden = !n && !np && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
+    b.hidden = !n && !np && !!AL.pendCargado && !unido() && !cfg.cola; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("pend") && !pendOcupado()) pendLista();
   }
   /* mientras respondes una tarjeta (escribiendo, grabando o leyendo la confirmación) la lista no se repinta sola */
   function pendOcupado() {
-    return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
+    return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti):not(.san-aud) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
   function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) { avisoDatos(); pendCargar(); } }
   /* Con una hoja abierta (chat o pendientes), la pantalla de atrás esconde su saludo y su engrane */
-  function hoja() { d.body.classList.toggle("san-hoja", !!(E.ov && (E.ov.classList.contains("pend") || E.ov.classList.contains("noti") || E.ov.classList.contains("chat")))); }
+  function hoja() { d.body.classList.toggle("san-hoja", !!(E.ov && (E.ov.classList.contains("pend") || E.ov.classList.contains("noti") || E.ov.classList.contains("aud") || E.ov.classList.contains("chat")))); }
   /* Notificaciones: lo que Alma ya avisó (la app las muestra una vez; aquí se pueden volver a leer). cfg.notificaciones = { cargar() } */
   var notiT = 0;
   function notiVisto() { try { return +localStorage.getItem("sa_noti_visto") || 0; } catch (e) { return 0; } }
@@ -2628,8 +2641,9 @@
   function notiPintar() {
     aviseDatos(); avisoDatos();
     var b = E.ov.querySelector('[data-a="noti"]'), v = notiVisto(), n = ((AL.notiData && AL.notiData.items) || AL.noti || []).filter(function (x) { return x.ts > v; }).length;
-    b.hidden = false; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
+    b.hidden = unido(); b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("noti")) notiLista();
+    if (E.ov.classList.contains("pend") && AL.pendTab === "noti" && !pendOcupado()) pendLista();
   }
   function notiLista() {
     var l = E.ov.querySelector(".san-noti-l"), v = AL.notiVistoAntes || 0; l.innerHTML = "";
@@ -2647,8 +2661,8 @@
   }
   /* Notificaciones por esfera, igual que Pendientes: el semicírculo arriba y abajo lo que llegó, por día (lo que no pide
      nada de ti; un aviso de algo que sí lo pide lleva a Pendientes). */
-  function notiEsferas(l, D, v) {
-    pendArco(l, D, "notiFiltro", "notificaciones", notiLista);
+  function notiEsferas(l, D, v, repinta) {
+    pendArco(l, D, "notiFiltro", "notificaciones", repinta || notiLista);
     var nombre = {}; (D.areas || []).forEach(function (z) { nombre[z.k] = z.n; });
     var L = (D.items || []).filter(function (x) { return !AL.notiFiltro || x.area === AL.notiFiltro; });
     if (!L.length) { var e0 = d.createElement("div"); e0.className = "san-pend-v"; e0.textContent = AL.notiFiltro ? "Nada aquí." : "Sin notificaciones."; l.appendChild(e0); return; }
@@ -2665,7 +2679,7 @@
       if (x.enlace && !x.pendiente) { var ab = d.createElement("i"); ab.className = "san-nt-p"; ab.textContent = "Abrir"; c.appendChild(ab); }
       if (x.detalle && !x.pendiente && !x.enlace) { var dt = d.createElement("p"); dt.className = "det"; dt.textContent = x.detalle; c.appendChild(dt); }
       if (!x.copia) c.onclick = function () {   // con la copia no se decide nada
-        if (x.pendiente && cfg.pendientes) { notiAbrir(false); pendAbrir(true); return; }   // el detalle de lo que pide algo vive en Pendientes
+        if (x.pendiente && cfg.pendientes) { if (E.ov.classList.contains("pend")) { AL.pendTab = "si"; pendLista(); return; } notiAbrir(false); pendAbrir(true); return; }   // el detalle de lo que pide algo vive en Pendientes
         if (x.enlace) { if (/^https:\/\/hub\.spacioam\.com\//.test(x.enlace)) location.href = x.enlace; else w.open(x.enlace, "_blank", "noopener"); return; }   // p. ej. el reporte de llamadas
         if (x.detalle) c.classList.toggle("abierta");
       };
@@ -2722,17 +2736,105 @@
   /* Pruebas guiadas (Juan, 26-nov-2026, #1063, prototipo C): dos pestañas. «Necesita tu sí» es lo de siempre (el número,
      el arco y el globo); «Pruebas» trae lo que ya está hecho y falta ver funcionar, por esfera › proyecto, con su estado y
      «Probadas hoy». No suman a nada. «Probar» abre la prueba guiada (cfg.pruebas.abrir, js/sa-prueba.js). */
+  /* Un solo botón (Juan, 4-dic-2026: «hoy Pendientes y Notificaciones son 2 botones, vamos a unificarlo en 1»): con
+     Notificaciones (cfg.notificaciones) y lo que Alma y Claudio están haciendo (cfg.cola), Pendientes trae 4 pestañas:
+     Tu sí · Pruebas · Notificaciones · En cola. La campana ya no se ve; su lugar es del botón de Audio. */
+  function unido() { return !!(cfg.pendientes && cfg.notificaciones); }
+  function colaLista() { try { return (cfg.cola && cfg.cola.lista && cfg.cola.lista()) || []; } catch (e) { return []; } }
+  function notiNuevas() { var v = notiVisto(); return ((AL.notiData && AL.notiData.items) || AL.noti || []).filter(function (x) { return x.ts > v; }).length; }
+  var PEND_SUB = { si: "Lo que necesita tu sí", pruebas: "Lo que falta ver funcionar", noti: "Sin nada que hacer · 3 días", cola: "Lo que Alma y Claudio están haciendo" };
   function pendPestanas(l, D) {
-    var P = D.pruebas; if (!P || !cfg.pruebas) return "si";
-    var tab = AL.pendTab === "pruebas" ? "pruebas" : "si", seg = d.createElement("div"); seg.className = "san-seg"; seg.setAttribute("role", "tablist");
-    [["si", "Necesita tu sí", D.total || 0, ""], ["pruebas", "Pruebas", P.total || 0, "gris"]].forEach(function (x) {
+    var P = D.pruebas, T = [["si", unido() ? "Tu sí" : "Necesita tu sí", D.total || 0, ""]];
+    if (P && cfg.pruebas) T.push(["pruebas", "Pruebas", P.total || 0, "gris"]);
+    if (unido()) T.push(["noti", "Notificaciones", notiNuevas(), "gris"]);
+    if (cfg.cola && cfg.cola.lista) T.push(["cola", "En cola", colaLista().length, "gris"]);
+    var sub = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) header small");
+    if (T.length < 2) { if (sub) sub.textContent = PEND_SUB.si; return "si"; }
+    var tab = T.some(function (x) { return x[0] === AL.pendTab; }) ? AL.pendTab : "si", seg = d.createElement("div"); seg.className = "san-seg" + (T.length > 2 ? " cuatro" : ""); seg.setAttribute("role", "tablist");
+    T.forEach(function (x) {
       var b = d.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === x[0])); if (tab === x[0]) b.className = "on";
       b.appendChild(d.createTextNode(x[1])); var i = d.createElement("i"); if (x[3]) i.className = x[3]; i.textContent = x[2] ? String(x[2]) : ""; b.appendChild(i);
-      b.onclick = function () { if (AL.pendTab === x[0]) return; AL.pendTab = x[0]; pendLista(); };
+      b.onclick = function () {
+        if (AL.pendTab === x[0]) return; AL.pendTab = x[0];
+        if (x[0] === "noti") { AL.notiVistoAntes = notiVisto(); try { localStorage.setItem("sa_noti_visto", String(Date.now())); } catch (e) {} notiCargar(); avisoDatos(); }
+        pendLista();
+      };
       seg.appendChild(b);
     });
     l.appendChild(seg);
+    if (sub) sub.textContent = PEND_SUB[tab] || PEND_SUB.si;
     return tab;
+  }
+  /* La pestaña Notificaciones: lo mismo que la hoja de la campana (el arco de esferas y lo que llegó, por día) */
+  function notiEnPend(l) {
+    if (!AL.notiCargado) { esqueleto(l); return; }
+    fotoAviso(l, AL.notiFoto);
+    var v = AL.notiVistoAntes || 0;
+    if (AL.notiData) { notiEsferas(l, AL.notiData, v, pendLista); return; }
+    if (!(AL.noti || []).length) { var e0 = d.createElement("div"); e0.className = "san-pend-v"; e0.textContent = "Sin notificaciones."; l.appendChild(e0); return; }
+    AL.noti.forEach(function (x) {
+      var c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (x.ts > v ? " nuevo" : "");
+      var m = Math.round((Date.now() - x.ts) / 60000), sm = d.createElement("small"); sm.textContent = m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : new Date(x.ts).toLocaleDateString("es", { day: "numeric", month: "short" });
+      c.appendChild(sm); c.appendChild(textoORaya(d.createElement("span"), x.texto)); l.appendChild(c);
+    });
+  }
+  /* La pestaña En cola: lo que Alma y Claudio están haciendo (los pedidos en órbita); al tocar uno se abre lo que está pensando */
+  function colaEnPend(l) {
+    var L = colaLista(), it = d.createElement("p"); it.className = "san-pr-in"; it.textContent = "Lo que Alma y Claudio están haciendo. Toca uno para ver qué está pensando."; l.appendChild(it);
+    if (!L.length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Nada en cola."; l.appendChild(v); return; }
+    L.forEach(function (x) {
+      var c = d.createElement("button"); c.type = "button"; c.className = "san-nt"; c.setAttribute("data-id", x.id);
+      var m = x.desde ? Math.max(0, Math.round((Date.now() - x.desde) / 60000)) : -1, sm = d.createElement("small");
+      sm.textContent = [x.quien === "claudio" ? "Claudio" : "Alma", x.estado === "en_curso" ? "pensando" : x.estado === "listo" ? "listo" : x.estado === "fallo" ? "no pudo" : "en espera", m < 0 ? "" : m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : "hace " + Math.round(m / 60) + " h"].filter(Boolean).join(" · ");
+      var b = d.createElement("b"); b.textContent = x.nombre || "Pedido"; c.appendChild(sm); c.appendChild(b);
+      if (x.paso) { var sp = d.createElement("span"); sp.textContent = x.paso; c.appendChild(sp); }
+      var ch = d.createElement("i"); ch.className = "san-nt-p"; ch.textContent = "Ver qué piensa"; c.appendChild(ch);
+      c.onclick = function () { if (cfg.cola && cfg.cola.abrir) cfg.cola.abrir(x.id); };
+      l.appendChild(c);
+    });
+  }
+  /* ── Audio rápido: cfg.audio = { leer() → { ok, salida: lentes|bocina|auricular, micro: lentes|iphone, hay: { lentes } }, poner(que, valor) } ── */
+  var AUD_ICO = {
+    lentes: '<circle cx="6.5" cy="14" r="3.8"/><circle cx="17.5" cy="14" r="3.8"/><path d="M10.3 14h3.4M2.7 13l1.6-5M21.3 13l-1.6-5"/>',
+    bocina: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18.3 7a7 7 0 0 1 0 10"/>',
+    auricular: '<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.2 5.3h3.6"/>',
+    iphone: '<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/>'
+  };
+  var AUD_OP = { salida: [["lentes", "Lentes", "Los de Bluetooth"], ["bocina", "Bocina del iPhone", "Para que se oiga en el cuarto"], ["auricular", "Auricular del iPhone", "Al oído, como una llamada"]],
+    micro: [["lentes", "Micrófono de los lentes", "Te oye aunque guardes el teléfono"], ["iphone", "Micrófono del iPhone", "El más claro si lo tienes cerca"]] };
+  function audNombre(k) { var o = AUD_OP.salida.filter(function (x) { return x[0] === k; })[0]; return o ? o[1] : ""; }
+  function audPintar() {
+    var b = E.ov && E.ov.querySelector('[data-a="audio"]'); if (!b) return;
+    b.hidden = !(cfg.audio && cfg.audio.leer && AL.aud);
+    var k = AL.aud && AUD_ICO[AL.aud.salida] ? AL.aud.salida : "lentes";
+    if (b.getAttribute("data-k") !== k) { b.setAttribute("data-k", k); b.innerHTML = svg(AUD_ICO[k], 20); }
+    b.setAttribute("aria-label", "Audio: oyes por " + (audNombre(k) || "el iPhone").toLowerCase());
+  }
+  function audCargar() {
+    if (!E.ov || !(cfg.audio && cfg.audio.leer)) return;
+    Promise.resolve(cfg.audio.leer()).then(function (r) { if (r && r.ok) { AL.aud = r; audPintar(); if (E.ov.classList.contains("aud")) audLista(); } }, function () {});
+  }
+  function audAbrir(on) { if (on) { audLista(); audCargar(); } E.ov.classList.toggle("aud", on); hoja(); }
+  function audLista() {
+    var l = E.ov.querySelector(".san-aud-l"), A = AL.aud || {}, hay = A.hay || {}; l.innerHTML = "";
+    [["salida", "Escuchar por"], ["micro", "Micrófono"]].forEach(function (g) {
+      var h = d.createElement("div"); h.className = "san-sec"; var hb = d.createElement("b"); hb.textContent = g[1]; h.appendChild(hb); l.appendChild(h);
+      AUD_OP[g[0]].forEach(function (o) {
+        var falta = o[0] === "lentes" && hay.lentes === false, c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (A[g[0]] === o[0] ? " on" : "");
+        c.setAttribute("aria-pressed", String(A[g[0]] === o[0])); if (falta) c.disabled = true;
+        c.innerHTML = svg(AUD_ICO[o[0] === "iphone" ? "iphone" : o[0]], 22) + '<span class="tx"><b></b><span></span></span>';
+        c.querySelector("b").textContent = o[1]; c.querySelector(".tx>span").textContent = falta ? "No están conectados" : o[2];
+        if (A[g[0]] === o[0]) { var ch = d.createElement("i"); ch.className = "san-nt-p"; ch.textContent = "Ahora"; c.appendChild(ch); }
+        c.onclick = function () {
+          if (A[g[0]] === o[0]) return;
+          AL.aud = Object.assign({}, A, (function () { var z = {}; z[g[0]] = o[0]; return z; })()); tocado(c); audPintar(); audLista();
+          Promise.resolve(cfg.audio.poner && cfg.audio.poner(g[0], o[0])).then(function (r) { if (r && r.ok === false) { AL.aud = A; audPintar(); audLista(); } }, function () {});
+          if (g[0] === "salida") setTimeout(function () { audAbrir(false); }, 650);   // rápido: eliges y se cierra sola
+        };
+        l.appendChild(c);
+      });
+    });
+    var n = d.createElement("p"); n.className = "san-pr-in"; n.textContent = "Vale para Alma, Claudio y las llamadas. Si los lentes se desconectan, vuelve al iPhone y te avisa."; l.appendChild(n);
   }
   var PR_ICO = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', mal: '<path d="M12 8v5M12 16.5v.5"/>', no: '<path d="M7 7l10 10M17 7L7 17"/>' };
   function pruebasLista(l, P) {
@@ -2779,7 +2881,10 @@
     Promise.resolve(cfg.pruebas.abrir(p)).then(function () { pendCargar(); }, function () { pendCargar(); });
   }
   function pendListaEsferas(l, D) {
-    if (pendPestanas(l, D) === "pruebas") { pruebasLista(l, D.pruebas); return; }
+    var tab = pendPestanas(l, D);
+    if (tab === "pruebas") { pruebasLista(l, D.pruebas); return; }
+    if (tab === "noti") { notiEnPend(l); return; }
+    if (tab === "cola") { colaEnPend(l); return; }
     pendArco(l, D);
     var nombre = {}; (D.areas || []).forEach(function (z) { nombre[z.k] = z.n; });
     var hay = false;
@@ -3013,9 +3118,9 @@
     for (var i = 0; i < 3; i++) { var c = d.createElement("div"); c.className = "san-esq"; c.innerHTML = "<i></i><i></i><i></i>"; l.appendChild(c); }
   }
   function pendLista() {
-    if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq); return; }
-    if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendListaEsferas(lz, AL.pendData); lz.scrollTop = st; return; }
-    var l = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), abiertas = {}; Array.prototype.forEach.call(l.querySelectorAll(".san-pc.abierta"), function (x) { abiertas[x.getAttribute("data-id")] = 1; });
+    if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq); return; }
+    if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendListaEsferas(lz, AL.pendData); lz.scrollTop = st; return; }
+    var l = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"), abiertas = {}; Array.prototype.forEach.call(l.querySelectorAll(".san-pc.abierta"), function (x) { abiertas[x.getAttribute("data-id")] = 1; });
     l.innerHTML = "";
     if (!(AL.pend || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Todo al día."; l.appendChild(v); return; }
     AL.pend.forEach(function (p) {
@@ -4123,7 +4228,7 @@
     if (tipo === "noti") { AL.notiFiltro = area || null; if (E.ov.classList.contains("pend")) pendAbrir(false); notiAbrir(true); }
     else { AL.pendFiltro = area || null; if (E.ov.classList.contains("noti")) notiAbrir(false); pendAbrir(true); }
     setTimeout(function () {
-      var l = E.ov.querySelector(tipo === "noti" ? ".san-noti-l" : ".san-pend:not(.san-noti) .san-pend-l"), c = null;
+      var l = E.ov.querySelector(tipo === "noti" ? ".san-noti-l" : ".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"), c = null;
       Array.prototype.some.call(l.querySelectorAll("[data-id]"), function (x) { if (x.getAttribute("data-id") === String(id)) { c = x; return true; } });
       if (!c) return;
       c.classList.add("abierta", "san-visto"); try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
@@ -4246,7 +4351,8 @@
       Object.assign(cfg, c);
       if (E.ov) fotoUsar(c);
       /* los botones de Pendientes y Notificaciones aparecen al instante, sin esperar a los datos; el conteo llega después y, si no hay nada, Pendientes se esconde */
-      if (E.ov) { if (c.pendientes && !AL.pendCargado && E.pb) E.pb.hidden = false; if (c.notificaciones) { var nbx = E.ov.querySelector('[data-a="noti"]'); if (nbx) nbx.hidden = false; } }
+      if (E.ov) { if (c.pendientes && !AL.pendCargado && E.pb) E.pb.hidden = false; if (c.notificaciones) { var nbx = E.ov.querySelector('[data-a="noti"]'); if (nbx) nbx.hidden = unido(); } }
+      if (c.audio && E.ov) setTimeout(audCargar, 0);
       if (c.pendientes && E.ov) setTimeout(pendCargar, 0);   // nada en fila (ds/velocidad.md, regla 7)
       if (c.notificaciones && E.ov) setTimeout(notiCargar, 0);
       if (c.apps) allowed = c.apps.slice();

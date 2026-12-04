@@ -1727,6 +1727,7 @@
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
 <script src="../js/sa-nav.js?v=2026-12-04-version2"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
+<script src="../js/alma-piensa.js?v=2026-12-04-piensa"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-tudia.js?v=2026-11-27-tudia"></script>
@@ -1833,7 +1834,11 @@ window.SAPulso = {
       pruebas: window.SAPrueba && ALMA.pruebaEmpezar ? { abrir: function (p) { return SAPrueba.abrir(p, { empezar: function (id) { return ALMA.pruebaEmpezar(id); }, paso: function (b) { return ALMA.pruebaPaso(b); }, terminar: function (b) { return ALMA.pruebaTerminar(b); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
         nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,   // Pruebas v2 (#1220)
         dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } } : null,
-      notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") } });
+      notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") },
+      /* Un solo botón (Juan, 4-dic-2026): En cola son los pedidos en órbita; al tocar uno se abre lo que está pensando (js/alma-piensa.js) */
+      cola: window.AlmaPiensa ? { lista: function () { return window.AlmaOrbita && AlmaOrbita.lista ? AlmaOrbita.lista() : []; }, abrir: function (id) { if (window.AlmaOrbita && AlmaOrbita.abrir) AlmaOrbita.abrir(id); } } : null,
+      /* Audio rápido: el botón de arriba (donde estaba la campana); solo si la app sabe cambiar la salida */
+      audio: window.AlmaAudio && AlmaAudio.hay() ? { leer: function () { return AlmaAudio.leer(); }, poner: function (q, v) { return AlmaAudio.poner(q, v); } } : null });
     setTimeout(function () { $("b-ajustes").classList.add("on"); $("b-comp").classList.add("on"); }, 900);
     /* Tu equipo en esferas (#990, js/alma-equipo.js): al preguntar en qué trabaja el equipo, sus áreas alrededor de la roca,
        con lo que hizo cada una y lo que espera tu sí (Sí / No, las opciones de Claudio, Unir). Solo el administrador principal. */
@@ -5223,6 +5228,8 @@ window.SAPulso = {
   /* Al tocar un anillo (o su nombre), Alma explica qué pasó, qué se hizo y en qué estado va (Juan, 14-nov-2026, #539): se
      abre el chat y le llega la pregunta con el nombre del anillo; ella lo busca con pedidos_en_orbita (apps-script/orbita.js).
      El contador del tablero pregunta por todos. */
+  function quien(id) { return /^(mp|es)/.test(String(id)) ? "claudio" : "alma"; }   // mp: microproyecto de Claudio · es: escalado a Claudio · ob: Alma
+  function datoDe(x) { var p = x.p || {}; return { id: x.id, nombre: x.et.querySelector("b").textContent || p.nombre || "", paso: x.et.querySelector("small").textContent || p.paso || "", estado: x.estado, quien: p.quien || quien(x.id), desde: p.desde || 0 }; }
   function pregunta(x) {
     if (!x) return "¿Cómo van mis pedidos en órbita?";
     if (x.archivo) return "Hablemos del archivo «" + x.nombre + "». ¿Qué dice?";
@@ -5232,6 +5239,8 @@ window.SAPulso = {
   function preguntar(x) {
     if (x && x.archivo) { try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x) }); } catch (e) {} return; }
     if (x && x.saleT && x.estado !== "en_curso") { clearTimeout(x.saleT); x.saleT = setTimeout(function () { quitar(x); }, SALE_MS); }   // no se va mientras lo miras
+    /* Lo que pienso (Juan, 4-dic-2026): el anillo abre su estado, con la roca de quien lo hace y «Escucha lo que pienso» */
+    if (x && window.AlmaPiensa) { AlmaPiensa.abrir(datoDe(x)); return; }
     try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x), orbita: x ? x.id : "" }); } catch (e) {}   // con su id: va a su tema con el estado ya cargado (#583 T1)
   }
   /* El ángulo actual de un anillo (radianes): conforme a las agujas del reloj (Juan, 13-nov-2026; en pantalla la «y» crece
@@ -5270,7 +5279,7 @@ window.SAPulso = {
       var x = P.s[p.id], estado = p.estado === "listo" || p.estado === "fallo" ? p.estado : "en_curso";
       if (!x) { if (estado !== "en_curso" && VISTOS[p.id]) return; x = crear(p); if (!x) return; }
       if (x.sale) return;
-      textos(x, p);
+      textos(x, p); x.p = p;
       if (estado !== x.estado) { x.estado = estado; if (estado !== "en_curso") terminar(x); }
     });
     /* Lo que ya no viene y seguía en curso (se cayó o venció): se va sin check. */
@@ -5476,6 +5485,9 @@ window.SAPulso = {
     andar: andar,
     /* Para las capturas y las pruebas: pinta una lista de mentira (y deja de preguntarle al Hub). */
     probar: function (lista) { P.prueba = true; clearTimeout(P.t); aplicar(lista); },
+    /* La pestaña En cola de Pendientes: los pedidos (no los archivos), y abrir uno */
+    lista: function () { return Object.keys(P.s).map(function (k) { return P.s[k]; }).filter(function (x) { return !x.archivo && !x.sale; }).map(datoDe); },
+    abrir: function (id) { var x = P.s[id]; if (x && window.AlmaPiensa) AlmaPiensa.abrir(datoDe(x)); },
     /* Archivos en órbita (bloque AlmaArchivos): la lista de la órbita y el vuelo a la carpeta. */
     archivos: function (lista) { archivosAplicar(lista); },
     vuela: function (id, destino) { return vuela(id, destino); },

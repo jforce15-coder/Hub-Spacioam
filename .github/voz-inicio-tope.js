@@ -76,6 +76,9 @@ function caja(o) {
   const oj = cj.vozInicio_({ caller_id: '50277778888' });
   ok(kj.jornada === 1 && !kj.memoria && !kj.amano && !kj.encargo, 'tope: con Juan y la Jornada lenta se saltan memoria, A la mano y encargo');
   ok(/JORNADA/.test(oj.dynamic_variables.quien_llama) && oj._pasos.tope === 'memoria' && oj._pasos.jornada >= 9000, 'tope: Juan recibe su ficha y la traza dice dónde se fue el tiempo');
+  const { ctx: ca, cuenta: ka } = caja({ quien: { tipo: 'juan', nombre: 'Juan', rol: 'admin' }, lento: { jornada: 9000 } });
+  const oa = ca.vozInicio_({ caller_id: '50277778888', ligero: true });
+  ok(ka.jornada === 1 && ka.memoria === 1 && ka.amano === 1 && !oa._pasos.tope, 'tope: la ficha de antemano (ligero, nadie la espera) no se corta en memoria con la Jornada lenta (4-dic-2026)');
   const { ctx: cr, cuenta: kr } = caja({ quien: { tipo: 'juan', nombre: 'Juan', rol: 'admin' } });
   const or = cr.vozInicio_({ caller_id: '50277778888' });
   ok(kr.memoria === 1 && kr.amano === 1 && kr.encargo === 1 && /MEMORIA/.test(or.dynamic_variables.quien_llama) && /AMANO/.test(or.dynamic_variables.quien_llama), 'sin lentitud, Juan recibe Jornada, memoria y A la mano como antes');

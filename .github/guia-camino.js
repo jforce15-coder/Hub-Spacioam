@@ -92,4 +92,9 @@ const rr = G({ destino: 'Parque Central', modo: 'caminando' });
 ok(rr.pasos[1].giro === 'derecha' && rr.pasos[1].texto === 'En media cuadra, cruza a la derecha. El destino está a la izquierda.' && rr.pasos[1].antes === 50 && rr.pasos[0].giro === 'recto', 'la ruta completa manda la flecha y la anticipación');
 props.GUIA_REFERENCIAS = '0';
 ok(ctx.guiaConReferencias_([{ texto: 'a', lat: 1, lng: 1, metros: 900, tramo: '' }, { texto: 'Gira a la izquierda.', lat: 1.001, lng: 1, metros: 10 }], 'caminando').referencias === 0, 'GUIA_REFERENCIAS = 0 lo apaga');
+/* Guardia 4-dic-2026 (pedido pc1796399207361): el medio que dijo Juan llega a calcular_distancia y no se agrega el país. */
+ok(ctx.guiaModoDicho_('Navega en bicicleta a la escuela de mis hijos') === 'bici' && ctx.guiaModoDicho_('voy a pie al centro') === 'caminando' && ctx.guiaModoDicho_('voy caminando') === 'caminando', 'el medio dicho en el pedido: en bicicleta, a pie, caminando');
+ok(ctx.guiaModoDicho_('llévame a la tienda de bicis') === '' && ctx.guiaModoDicho_('cómo llego a Valencia') === '', 'sin medio dicho, nada (la tienda de bicis no cuenta)');
+ok(/travelmode=bicycling/.test(ctx.guiaComoLlegar_(null, { destino: 'Colegio', modo: ctx.guiaModoDicho_('en bici al colegio') }).google), 'en bici: el enlace sale con travelmode=bicycling');
+ok(/T\('calcular_distancia'[^\n]*modo: \{ type: 'string', enum: \['caminando', 'carro', 'bici', 'bus'\]/.test(herr) && /no agregues «Guatemala»/.test(herr) && /modo: inp\.modo \|\| guiaModoDicho_\(/.test(herr), 'calcular_distancia tiene modo, usa el dicho si el modelo no lo pasa y no agrega el país');
 process.exit(fallo);

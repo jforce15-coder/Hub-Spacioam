@@ -365,6 +365,16 @@ function guiaCamino_(ses, b) {
    vez para ese lugar (GUIA_PREF_, igual que la Guía de camino); si no hay, Maps usa el suyo. */
 var GUIA_AQUI_RX_ = /^\s*(desde\s+)?(mi ubicaci[oó]n( actual)?|aqu[ií]|donde estoy|ubicaci[oó]n actual|my location|current location)?\s*$/i;
 var GUIA_LINK_MODO_ = { caminando: ['walking', 'w'], carro: ['driving', 'd'], bici: ['bicycling', 'w'], bus: ['transit', 'r'] };
+/* El medio dicho en el pedido («en bici a la escuela», «voy caminando»), para cuando el modelo no lo pasa en modo (guardia
+   4-dic-2026, pedido pc1796399207361: Juan pidió ir EN BICICLETA y el enlace salió con travelmode=walking, el recordado,
+   porque calcular_distancia no tenía modo). Solo «en/a + medio» o «caminando/manejando»: «la tienda de bicis» no cuenta. */
+var GUIA_MODO_DICHO_RX_ = /\b(?:en|a|por)\s+(?:la\s+|el\s+|mi\s+)?(bici|bicicleta|bicis|carro|auto|coche|moto|bus|camioneta|transmetro|metro|taxi|uber|pie)\b|\b(caminando|andando|manejando|pedaleando)\b/i;
+function guiaModoDicho_(texto) {
+  var m = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(GUIA_MODO_DICHO_RX_);
+  if (!m) return '';
+  var w = m[1] || m[2];
+  return w === 'pie' ? 'caminando' : w === 'pedaleando' ? 'bici' : guiaModo_(w);
+}
 /* calcular_distancia sin propiedad (agente.js) → guiaComoLlegar_(adm, { destino, modo?, origen? }) → { ok, desde, destino, modo, google, apple, waze, como_usarlo } */
 function guiaComoLlegar_(adm, inp) {
   inp = inp || {};

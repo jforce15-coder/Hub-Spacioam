@@ -824,10 +824,15 @@ var VOZ_DESCONOCIDO_ = 'Número no identificado: puede ser un huésped. Antes de
    Cada paso queda medido en _pasos (ms) y vozApi_ lo guarda en la traza (voz_traza, d). Una llamada que hace Alma
    (b.saliente) no tiene tope: no la espera ElevenLabs y su encargo es lo que tiene que decir. */
 var VOZ_INICIO_TOPE_MS_ = 8000;
+/* La ficha de antemano (b.ligero; la app la pide cada 8 min) no la espera nadie (guardia 4-dic-2026, pedido pc1796399207361):
+   con el tope de 8 s se cortaba al llegar a memoria («tope memoria» en voz_traza, ficha_app_antes de 6 a 18 s) y la copia
+   para el modelo rápido de la voz (fluidaFichaGuardar_) quedaba sin memoria ni A la mano. Su tope es este, más largo. */
+var VOZ_INICIO_TOPE_ANTES_MS_ = 25000;
 function vozInicio_(b) {
   var tel = b.caller_id || b.from || b.from_number || '';
+  var tope = b.ligero ? VOZ_INICIO_TOPE_ANTES_MS_ : VOZ_INICIO_TOPE_MS_;
   var pasos = { t0: Date.now() }, sigue = function (paso) {
-    if (b.saliente || Date.now() - pasos.t0 <= VOZ_INICIO_TOPE_MS_) return true;
+    if (b.saliente || Date.now() - pasos.t0 <= tope) return true;
     if (!pasos.tope) pasos.tope = paso; return false;
   };
   var mide = function (k, fn) { var t = Date.now(); try { return fn(); } finally { pasos[k] = (pasos[k] || 0) + Date.now() - t; } };

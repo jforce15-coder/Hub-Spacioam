@@ -561,6 +561,19 @@ ok(Comun.llaveOk(LLAVE) and not Comun.llaveOk("kdl_" .. string.rep("A", 64)) and
 ok(Comun.puenteOk(PUENTE) and not Comun.puenteOk("http://x.workers.dev/") and not Comun.puenteOk("https://x.dev/ruta?llave=1"), "2 · PUENTE solo https://host/")
 local z = Comun.leerZonas("inicio:0,0,96,84;libros:0,84,96,84;MAL:1,2;casa:0,252,0,84")
 ok(#z == 2 and z[2].id == "libros" and Comun.zonaEn(z, 10, 100).id == "libros" and Comun.zonaEn(z, 96, 10) == nil and Comun.zonaEn(z, 10, 168) == nil, "2 · zonas del Hub: se leen y se tocan (borde derecho y de abajo fuera)")
+-- El menú de la izquierda calculado en el Kindle: igual a ktZonasMenu_ del Hub (los textos son su salida para 1024 x 758,
+-- 1448 x 1072 y 1024 x 768). Y si una pantalla acostada llega sin el menú, se le pone (Juan, 4-dic-2026: «el botón de
+-- settings no funciona»: el Worker tiraba todas las zonas de la Lectura por la «n» de «N temas más»).
+local function zonasTexto(l) local t = {}; for i, z in ipairs(l) do t[i] = z.id .. ":" .. z.x .. "," .. z.y .. "," .. z.w .. "," .. z.h end; return table.concat(t, ";") end
+ok(zonasTexto(Comun.zonasMenu(1024, 758)) == "inicio:0,0,96,76;libros:0,76,96,76;spacio:0,152,96,75;casa:0,227,96,76;musica:0,303,96,76;lectura:0,379,96,76;familia:0,455,96,76;enfoque:0,531,96,75;ciudades:0,606,96,76;ajustes:0,682,96,76"
+  and zonasTexto(Comun.zonasMenu(1448, 1072)) == "inicio:0,0,136,107;libros:0,107,136,107;spacio:0,214,136,108;casa:0,322,136,107;musica:0,429,136,107;lectura:0,536,136,107;familia:0,643,136,107;enfoque:0,750,136,108;ciudades:0,858,136,107;ajustes:0,965,136,107"
+  and zonasTexto(Comun.zonasMenu(1024, 768)) == "inicio:0,5,96,76;libros:0,81,96,76;spacio:0,157,96,75;casa:0,232,96,76;musica:0,308,96,76;lectura:0,384,96,76;familia:0,460,96,76;enfoque:0,536,96,75;ciudades:0,611,96,76;ajustes:0,687,96,76",
+  "2 · el menú de la izquierda que calcula el Kindle es el mismo que dibuja el Hub (1024 x 758, 1448 x 1072 y 1024 x 768)")
+local sinMenu = Comun.conMenu(Comun.leerZonas("abrir:136,102,840,198;n:550,622,228,136"), 1024, 758)
+local conMenu = Comun.leerZonas("inicio:0,0,96,84;abrir:136,102,840,198")
+ok(#sinMenu == 12 and Comun.zonaEn(sinMenu, 40, 720).id == "ajustes" and Comun.zonaEn(sinMenu, 600, 700).id == "n" and Comun.zonaEn(sinMenu, 300, 150).id == "abrir"
+  and #Comun.conMenu(conMenu, 1024, 758) == 2 and #Comun.conMenu({}, 1024, 758) == 10,
+  "2 · una pantalla acostada sin las zonas del menú recibe las del menú (Ajustes responde) y sus botones siguen; con menú se deja como llegó")
 local zc, zn = Comun.zonaCasa("d3c4"), Comun.zonaCasa("col3")
 ok(zc and zc.i == 3 and zc.letra == "c4" and zn and zn.nav == "col3" and Comun.zonaCasa("d3c8") == nil and Comun.zonaCasa("d3c") == nil and Comun.zonaCasa("d3crojo") == nil
   and Comun.CASA_DICE.c4 == "Cambiando el color…", "2 · Casa: «d3c4» es el color 4 de la luz 3 (con boleto), «col3» solo abre sus colores, y nada fuera de c0…c7")
@@ -1447,6 +1460,26 @@ HUB.foto_falla = "/20261205060000/1/0.jpg"
 T:irA("lectura"); correrHasta(5)
 ok(#registro.fotos == 4 and T.lectura_fotos[1].fallo and not T.lectura_fotos[1].bb and T.lectura_fotos[2].bb, "14 · si una foto no llega (404), queda su hueco gris, sigue con la otra y no la reintenta en bucle")
 HUB.foto_falla = nil
+-- Juan, 4-dic-2026: «la Lectura no está actualizando las imágenes». (a) Una foto de la página que se ve que llega por otro
+-- lado (lo que se guarda detrás) se pinta; antes bajarFotos la saltaba porque ya estaba en disco y quedaba el hueco gris.
+Lectura.ponerFotos(T, "20261212060000.0.0:136,102,840,198", false)
+local sinPintar = T.lectura_fotos and T.lectura_fotos[1] and not T.lectura_fotos[1].bb
+local fa = io.open(carpetaF .. "/20261128060000-0-1.img", "rb"); local da = fa:read("*a"); fa:close()
+local fb = io.open(carpetaF .. "/20261212060000-0-0.img", "wb"); fb:write(da); fb:close()
+ok(sinPintar and Lectura.pintarLasQueYaEstan(T, "20261212060000-0-0") == 1 and T.lectura_fotos[1].bb and T.lectura_fotos[1].bb.w == 840,
+    "14 · una foto de la página que se ve que llega por lo que se guarda detrás se pinta ya (antes quedaba el hueco gris)")
+-- (b) Con la red bajando lo que se guarda detrás, la foto que se ve va primero (lo corta); con la red en otra cosa, espera.
+local Red = require("tablero_red")
+local nf = #registro.fotos
+Red.pid, T.red = 4242, "vista"
+Lectura.ponerFotos(T, "20261212060000.0.1:136,102,840,198", true); correrHasta(1)
+local espero = #registro.fotos == nf and T.lectura_fotos[1].bb == nil
+Red.pid, T.red = 4242, "guardar"
+Lectura.ponerFotos(T, "20261212060000.0.2:136,102,840,198", true); correrHasta(5)
+ok(espero and #registro.fotos == nf + 1 and registro.fotos[#registro.fotos].url == PUENTE .. "lectura/foto/20261212060000/0/2.jpg" and T.lectura_fotos[1].bb,
+    "14 · la foto de la página que se ve corta lo que se guarda detrás y se baja ya; si la red está en una pantalla o un botón, espera")
+Red.pid, T.red = nil, nil
+T:irA("lectura"); correrHasta(5)
 -- Buscar: el teclado de KOReader y lo escrito va como nav
 RELOJ = RELOJ + 5
 T:onToque(nil, { pos = { x = 450, y = 450 } }); correr()

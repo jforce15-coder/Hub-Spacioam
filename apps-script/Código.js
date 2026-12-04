@@ -6110,6 +6110,7 @@ function dsBotApi_(body) {
       case 'vuelo_prueba': return json_(vueloPrueba_(body.numero));   // ¿AirLabs da la puerta con el plan gratis? (vuelovivo.js)
       case 'guardar_robot': PropertiesService.getScriptProperties().setProperty('ROBOT_TOKEN', String(body.token)); return json_({ ok: true });
       case 'recepcion_estado': return json_(recepcionEstado_());
+      case 'recepcion_numero': return json_(recepcionNumeroCambiar_(body));   // WhatsApp nuevo de una recepción en Hola (recepcionnumero.js)
       case 'anillo': return json_(anilloLeer_(body.n));
       case 'foto_estado': return json_(fotoEstado_());
       case 'foto_config': return json_(fotoConfig_(body));

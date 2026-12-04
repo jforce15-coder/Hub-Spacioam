@@ -93,6 +93,25 @@
     ".td-row .c{flex:none;align-self:flex-start;margin-top:6px;font:700 12px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#B54D36;background:#FDEFEB;padding:6px 10px;border-radius:999px;white-space:nowrap}",
     ".td-libre{background:rgba(255,255,255,.88);border-radius:20px;padding:16px 18px;font:500 13px Montserrat,system-ui,sans-serif;color:#3E3F3F}",
     ".td-libre b{display:block;font:400 24px/1.1 Valky,Georgia,serif;margin-bottom:4px}",
+    /* Bento real en el teléfono (Juan, 4-dic-2026): 2 columnas; lo siguiente (la tarjeta del GIF) y la celda del GIF de
+       Alma (.tvb-gif, js/alma-bento.js) siempre en 1 columna, nunca la fila completa; los renglones, en la otra. */
+    "@media (max-width:699px){",
+    ".td{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;align-content:start;gap:12px}",
+    ".td>*{grid-column:1/-1;min-width:0}",
+    ".td>.td-big,.td>.tvb-gif{grid-column:span 1;grid-row:span 2}",
+    ".td>.td-big{min-height:236px}",
+    ".td>.td-big .tx{padding:0 12px 58px 14px}",
+    ".td>.td-big .cnt{top:auto;right:auto;left:12px;bottom:14px}",
+    ".td>.td-big .tx b{font-size:22px}",
+    ".td>.tvb-gif{min-height:200px}",
+    ".td>.td-row,.td>.td-luego{grid-column:span 1}",
+    ".td>.td-row{position:relative;flex-direction:column;align-items:stretch;gap:8px;min-height:0}",
+    ".td>.td-row .v{width:auto;height:56px}",
+    ".td>.td-row .c{position:absolute;z-index:5;right:14px;top:14px;margin:0}",
+    ".td>.td-row.solo,.td>.td-luego{grid-row:span 2}",
+    ".td:has(>.tvb-gif.on)>.td-libre{grid-column:span 1}",
+    "}",
+    ".td-luego{display:flex;flex-direction:column;justify-content:center}",
     /* La hoja (B) */
     ".td-velo{position:fixed;inset:0;z-index:899;background:rgba(30,24,22,.28);opacity:0;transition:opacity .35s ease}",
     ".td-velo.on{opacity:1}",
@@ -280,10 +299,13 @@
         }
         pon(s);
         pon(grande(pro[0]));
-        pro.slice(1, 3).forEach(function (e) { pon(renglon(e)); });
+        pro.slice(1, 3).forEach(function (e) { var r = pon(renglon(e)); if (pro.length === 2) r.classList.add("solo"); });
+        /* sin otro renglón, la otra columna dice qué sigue (en el teléfono lo siguiente nunca ocupa la fila completa) */
+        if (pro.length === 1) { var lg = el("div", "td-libre td-luego"), mas = (dia.resto || []).length; lg.appendChild(el("b", "", mas ? "Y " + mas + " más" : "Después, libre")); lg.appendChild(el("span", "", mas ? "Toca «Ver todo» para verlo." : "Nada más en tu agenda hoy.")); pon(lg); }
         if (pv) pon(pv);
       } else { var lb = el("div", "td-libre"); lb.appendChild(el("b", "", "Lo que queda del día está libre")); lb.appendChild(el("span", "", "No tienes nada más en tu agenda hoy ni mañana temprano.")); pon(lb); }
     }
+    sec.appendChild(el("div", "tvb-gif"));   // la celda del GIF de Alma (js/alma-bento.js): solo se ve mientras asoma
     sec.addEventListener("pointerdown", toque, { passive: true });
     /* La cuenta regresiva sigue viva mientras el día está a la vista. */
     clearInterval(H.reloj);

@@ -111,6 +111,10 @@ const REGLAS = [
     aplica: (f) => /^(alma\/.*\.html|js\/.*\.js|index\.html)$/.test(f) && f !== 'js/alma-fondo.js',
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /atardecer-["'`]\s*\+|atardecer-[ab]\.jpg/.test(codigo); },
     mensaje: 'No elijas la foto del fondo en cada página: al abrir va siempre atardecer-difuso.jpg (el fondo base) y js/alma-fondo.js pasa despacio al fondo del momento (la puesta de sol con atardecer-a o -b, y el clima cuando Juan elija). Carga ../js/alma-fondo.js. El halo no sigue al fondo: cambia solo con la conversación.' },
+  { id: 'halo-no-fondo', regla: 'El halo de la roca sigue las emociones que Alma narra (gestos), los avisos y el agente con el que hablas; nunca el fondo, la hora ni el clima (Juan, 4-dic-2026)',
+    aplica: (f) => f === 'js/alma-fondo.js' || /clima/i.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return /--san-halo|SANav\.halo|SANav\.rocaAviso|data-voz-agente|\bhalo\s*[:=(]/i.test(codigo); },
+    mensaje: 'El fondo y el clima no tocan el halo. El halo cambia solo con lo que Alma va diciendo (los gestos: rocaGesto en js/sa-nav.js), con los avisos (SANav.rocaAviso) y con el agente con el que se habla (data-voz-agente en js/alma-voz.js). Aquí cambia solo el fondo.' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -216,6 +220,10 @@ function prueba() {
   ok(cae('fondo-un-lugar', 'js/x.js', 'body.style.background = "url(atardecer-a.jpg)";'), 'fondo · fijar atardecer-a en una página cae');
   ok(!cae('fondo-un-lugar', 'js/alma-fondo.js', 'return { clave: k, foto: "atardecer-" + k + ".jpg" };'), 'fondo · js/alma-fondo.js (el único lugar) pasa');
   ok(!cae('fondo-un-lugar', 'alma/x.html', 'background: url("../assets/alma/atardecer-difuso.jpg")'), 'fondo · el fondo base pasa');
+  ok(cae('halo-no-fondo', 'js/alma-fondo.js', 'root.style.setProperty("--san-halo", nube ? gris : azul);'), 'halo · teñir el halo desde el fondo cae');
+  ok(cae('halo-no-fondo', 'js/clima-ahora.js', 'var h = SANav.halo("lluvia");'), 'halo · pedir un halo por el clima cae');
+  ok(!cae('halo-no-fondo', 'js/alma-fondo.js', '/* el halo no lo sigue */ capa.style.opacity = 1;'), 'halo · decirlo en un comentario pasa');
+  ok(!cae('halo-no-fondo', 'js/alma-voz.js', 'r.style.setProperty("--san-halo", SANav.halo("claudio"));'), 'halo · el halo por agente en alma-voz pasa');
   ok(!cae('modismo', 'apps-script/avisorespuesta.js', 'var RE = /^(sí|dale|claro)/;'), 'modismo · reconocer «dale» de Juan pasa');
   ok(cae('opciones-a-mano', 'apps-script/nuevo.js', "var m = t.match(/\\[\\[opciones\\]\\]([\\s\\S]*?)\\[\\[\\/opciones\\]\\]/);"), 'opciones · leer [[opciones]] con una regex fuera de ui.js cae');
   ok(cae('opciones-a-mano', 'alma/x.html', 'var op = SAChat.opciones(texto);'), 'opciones · SAChat.opciones en una página cae');

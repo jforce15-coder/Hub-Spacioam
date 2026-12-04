@@ -103,6 +103,10 @@ jobs:
         # 4-dic-2026: Juan pidió el modo dormido (microescenas caricaturescas cuando no hay actividad, con pausas que crecen hasta 5 minutos y sin repetir en un día).
         run: node .github/roca-siesta.js .
 
+      - name: La cara de la roca - el logo se vuelve cara en unos 3 minutos, saluda, se queda de 3 a 4 minutos y la roca queda lisa
+        # 4-dic-2026: Juan pidió que al abrir la app las A del logo se vuelvan ojos, la L nariz y la M desaparezca.
+        run: node .github/roca-cara.js .
+
       - name: La rueda de la roca (mantener fuera de la llamada; opciones por permiso, dentro de la pantalla, accesible)
         # 3-dic-2026 (Hub #1209 T6): mantener presionada la roca fuera de una llamada abre la rueda para elegir Alma,
         # Claudio, Maricarmen, Creator o Mover; en el centro rueda completa y en el borde un abanico hacia adentro.

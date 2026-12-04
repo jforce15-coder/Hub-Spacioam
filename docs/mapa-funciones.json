@@ -46,6 +46,15 @@
       "revisiones": [".github/roca-siempre.js", ".github/roca-siempre-navegador.js"]
     },
     {
+      "id": "llamada-subtitulos",
+      "funcion": "La pantalla de la llamada: el karaoke en su lugar y la cara de la roca sigue igual",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "Cuando llamo a Alma, lo que dice sale en la caja del karaoke debajo de la roca, sin tocarla nunca, aunque sean muchas líneas; mientras sale la caja no aparece «Te escucho». Al iniciar la llamada la roca sigue con la cara que tenía (ojos, logo o nada) y, si tiene ojos, se expresa con ellos; nunca sale el destello.",
+      "como_verificar": ["Abre alma/inicio.html en el teléfono y espera a que la roca tenga ojos.", "Inicia la llamada: los ojos siguen ahí, sin destello.", "Pídele a Alma algo largo: la caja del karaoke se queda en su espacio y nunca toca la roca; «Alma habla» no se ve mientras está la caja.", "Cuando Alma calla y se va la caja, vuelve «Te escucho» en el mismo lugar."],
+      "sin_bot": "El bot genérico no puede iniciar una llamada; .github/llamada-roca-navegador.js la simula con la voz de la app (AlmaVoz.evento) y mide la caja y la roca cuadro a cuadro.",
+      "revisiones": [".github/llamada-roca.js", ".github/llamada-roca-navegador.js"]
+    },
+    {
       "id": "una-roca-inicio",
       "funcion": "Una sola roca · inicio",
       "app": "Alma",
@@ -59,7 +68,7 @@
       "funcion": "Una sola roca · chat",
       "app": "Alma",
       "para_juan": "En el chat con Alma la única roca es la del pie, junto al cuadro; arriba dice «Alma» con su punto verde y los mensajes de Alma no llevan piedrita.",
-      "como_verificar": ["Abre hub.spacioam.com/alma/index.html en el teléfono.", "Arriba: el punto verde, «Alma» y su insignia, sin piedra.", "Abajo, junto al cuadro, la roca con «ΛL»; mientras Alma piensa lleva el destello."],
+      "como_verificar": ["Abre hub.spacioam.com/alma/index.html en el teléfono.", "Arriba: el punto verde, «Alma» y su insignia, sin piedra.", "Abajo, junto al cuadro, la roca con «ΛL»; mientras Alma piensa sigue igual (sin destello)."],
       "bot": {"pagina": "alma/index.html", "ancho": "telefono", "una_roca": true},
       "revisiones": [".github/una-roca.js"]
     },

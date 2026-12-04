@@ -1883,7 +1883,7 @@
 <script src="../js/alma-voz.js?v=2026-12-03-ruta"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-04-juguetona-c"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-llamada"></script>
 <script src="../js/alma-fisica.js?v=2026-12-04-juguetona-c"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
@@ -2203,7 +2203,7 @@ window.SAPulso = {
      hoja «Tus áreas» solo se abre con «Ver … en lista». */
   var NV = { pila: [], nodos: [], esperas: [], gen: 0, loop: false, ult: 0, sel: null, quieta: false };
   var NV_NS = "http://www.w3.org/2000/svg", GOO = { esf: [], nv: [] };
-  function rocaIcono(it) {   // it: null (el destello) · { tipo: "esfera", k } · { tipo: "proy", k, p }
+  function rocaIcono(it) {   // it: null (su cara) · { tipo: "esfera", k } · { tipo: "proy", k, p }
     var r = document.querySelector("#sa-nav-root .san-ov .san-rock"), sp = r && r.querySelector(".san-st-spark"); if (!sp) return;
     var firma = it ? (it.tipo === "esfera" ? "e:" + it.k : "p:" + it.p.k) : "", ya = sp.querySelector(".esf-ico:not(.sale)");
     if (firma && (!ya || ya.getAttribute("data-k") !== firma)) {
@@ -2369,7 +2369,7 @@ window.SAPulso = {
     else seguir();
     nvCorre(); return true;
   }
-  /* De vuelta a las esferas: la roca suelta la esfera de la que venías (primero) y recupera el destello al separarse. */
+  /* De vuelta a las esferas: la roca suelta la esfera de la que venías (primero) y recupera su cara al separarse. */
   function esferasVolver(k) {
     var i = (AR.datos || []).map(function (x) { return x.k; }).indexOf(k);
     if (!NV.pila.length) document.body.classList.add("orbita-on");

@@ -120,6 +120,11 @@ jobs:
         # 4-dic-2026: Juan pidió que al abrir la app las A del logo se vuelvan ojos, la L nariz y la M desaparezca.
         run: node .github/roca-cara.js .
 
+      - name: La pantalla de la llamada - la caja del karaoke nunca toca la roca, sin «Te escucho» junto a ella, sin destello en la roca y la cara sigue igual al llamar
+        # 4-dic-2026: Juan vio la caja del karaoke encima de la roca, «Te escucho» junto con ella y el destello en lugar de los ojos al iniciar la llamada.
+        # La parte del navegador (mide la caja y la roca cuadro a cuadro) es .github/llamada-roca-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/llamada-roca.js .
+
       - name: La rueda de la roca (mantener fuera de la llamada; opciones por permiso, dentro de la pantalla, accesible)
         # 3-dic-2026 (Hub #1209 T6): mantener presionada la roca fuera de una llamada abre la rueda para elegir Alma,
         # Claudio, Maricarmen, Creator o Mover; en el centro rueda completa y en el borde un abanico hacia adentro.

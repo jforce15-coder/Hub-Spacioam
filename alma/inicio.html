@@ -1490,8 +1490,7 @@
   .bvm-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 14px; color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.22); opacity: 0; transition: opacity .5s ease .1s; }
   .bvm.on .bvm-cab, .bvm.ya .bvm-cab { opacity: 1; }
   .bvm-x { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: #3E3F3F; cursor: pointer; text-shadow: none;
-    background: linear-gradient(150deg, rgba(255,255,255,.9) 0%, rgba(255,253,251,.82) 46%, rgba(255,251,248,.86) 100%); -webkit-backdrop-filter: blur(30px) saturate(185%); backdrop-filter: blur(30px) saturate(185%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.42), 0 12px 26px -16px rgba(40,30,25,.55); }
+    background: var(--san-vidrio, rgba(255,253,251,.95)); -webkit-backdrop-filter: var(--san-vidrio-filtro); backdrop-filter: var(--san-vidrio-filtro); box-shadow: var(--san-vidrio-sombra); }   /* el vidrio de las tarjetas (tokens de js/sa-nav.js) */
   .bvm-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(112px, auto); grid-auto-flow: row dense; gap: 12px; }
   .bvm-g > [data-col="2"] { grid-column: 1 / -1; }
   .bvm.on .bv-c, .bvm.ya .bv-c { opacity: 1; transform: none; filter: none; }

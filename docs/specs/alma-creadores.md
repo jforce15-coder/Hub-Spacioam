@@ -73,6 +73,26 @@ Decisiones en niebla de esta parte (para Juan, una por una):
 4. **Lo que se crea después con las herramientas de Alma**: queda a nombre del creador, y Alma se queda la parte de la
    plataforma de cada uso (como las tiendas de apps). Falta fijar el porcentaje (decisión 2 de la sección 6).
 
+## 3c. Hoy en Spacio AM: salario fijo más una parte de lo que se vende (Juan, 4-dic-2026)
+Para el equipo de hoy, antes de la empresa de Alma: quien ya tiene salario fijo lo sigue cobrando igual, y si desarrolla
+una solución que se vende afuera, recibe además una parte de lo que esa solución gane por su uso o su éxito. La empresa
+se lleva la parte mayor (ya pagó el salario y pone las herramientas); el empleado, una parte menor.
+- **Qué se puede vender**: lo decide el **semáforo** de [Microproyectos](microproyectos.md) (sección 2). Spacio AM es
+  privado, pero lo que se construye casi siempre es técnica sin nada del negocio: conceptos, tableros, artefactos,
+  modalidades, funciones. Eso es **verde** o **amarillo** y puede salir. Lo **rojo** nunca sale ni da parte a nadie:
+  datos de huéspedes, propietarios y equipo, precios, la Caja, las llaves, los prompts y la orquestación de Alma.
+- **De quién es**: de Spacio AM. El empleado no es dueño; recibe su parte mientras la solución se venda.
+- **Quién la hizo**: la ficha de la creación dice su autor (quien la pidió y la armó, aunque la haya escrito Alma o
+  Claude por él), y la regalía se anota en el Libro.
+
+Decisiones en niebla de esta parte (para Juan, una por una):
+1. **¿Cuánto se lleva el empleado?** A) 10 % · B) 20 % · C) 30 % de lo que gane la solución (lo demás es de la empresa).
+   Recomendado: B (mayor para la empresa, y suficiente para que valga la pena crear).
+2. **Si deja la empresa**, ¿sigue recibiendo su parte? A) sí, siempre · B) sí, por un tiempo (p. ej. 2 años) · C) no.
+   Recomendado: B.
+3. **¿Cuenta lo ya hecho?** Las soluciones que el equipo ya construyó y se vendan después, ¿dan parte? Recomendado: sí,
+   desde que se acuerde, sin pagos hacia atrás.
+
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
 2. Como creador, puedo mandar mi creación a la Vitrina con una ficha (qué hace, capturas, piezas que usa).
@@ -112,6 +132,8 @@ Decisiones en niebla de esta parte (para Juan, una por una):
 - **Contratos y leyes de trabajo**: pasar de empleado a creador que gana por regalías tiene reglas en cada país (en
   España, por ejemplo, el «falso autónomo» si sigue trabajando bajo órdenes). Antes de contratar así, que lo revise un
   abogado laboral: quién es dueño de qué, cuándo cambia y cómo se paga.
+  Para el equipo de hoy (sección 3c): que quede por escrito en un anexo al contrato (la parte, qué cuenta y qué pasa si se
+  va), revisado por un abogado.
 - **Reglas de las tiendas**: si se cobra dentro de la app de iPhone, Apple cobra su parte; conviene cobrar por la web o la
   Caja de Alma. Hay que confirmarlo antes de la Fase 5.
 

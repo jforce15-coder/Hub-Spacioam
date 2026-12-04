@@ -76,6 +76,24 @@ Object.keys(S).forEach((k) => {
   ok(vio && (k !== 'sobre' || (vuela && o)), '7 · la M → ' + k + (k === 'sobre' ? ': se dibujan las 2 líneas y vuela (no se desvanece)' : ': el accesorio se dibuja'));
 });
 ok(/san-recibe/.test(NAV) && /querySelector\(SB\.a\)/.test(NAV) && T.m.sobre.a, '7 · el sobre llega al botón de Pendientes y el botón lo recibe');
+/* 7 bis · accesorios de temporada (Juan, 4-dic-2026): casi siempre sin accesorio; unos días al mes, del juego de cada persona. */
+const TP = T.m.temporada, salida = new Function((fuente('rocaElige') || '') + ';' + (fuente('rocaDiasAccesorio') || '') + ';' + (fuente('rocaCaraSalida') || '') + '; return rocaCaraSalida;')();
+ok(TP && TP.dias_al_mes >= 1 && TP.dias_al_mes <= 8 && ['alma', 'maricarmen', 'claudio'].every((p) => TP.juegos[TP.personas[p]] && TP.juegos[TP.personas[p]].every((k) => S[k] && k !== 'sobre')), '7 bis · roca.json → cara.m.temporada: de 1 a 8 días de accesorio al mes y un juego por persona con accesorios que existen', 'ds/tokens/roca.json');
+if (TP) {
+  let malos = 0, conAcc = 0, cruzados = 0;
+  for (let mes = 0; mes < 24; mes++) {
+    const ult = new Date(2026, mes + 1, 0).getDate(); let dias = 0;
+    for (let d = 1; d <= ult; d++) {
+      let acc = false;
+      for (let az = 0; az < 1; az += .05) ['alma', 'maricarmen', 'claudio'].forEach((p) => { const k = salida(az, T, new Date(2026, mes, d), p); if (k !== 'sobre') { acc = true; if (TP.juegos[TP.personas[p]].indexOf(k) < 0) cruzados++; } });
+      if (acc) dias++;
+    }
+    if (dias < 1 || dias > TP.dias_al_mes) malos++; conAcc += dias;
+  }
+  ok(!malos && conAcc > 0, '7 bis · cada mes la M sale como accesorio solo en sus días (' + (conAcc / 24).toFixed(1) + ' al mes de ' + TP.dias_al_mes + '); los demás días, sobre');
+  ok(!cruzados && TP.personas.alma === 'chica' && TP.personas.maricarmen === 'chica' && TP.personas.claudio === 'chico', '7 bis · Alma y Maricarmen son chicas, Claudio es chico, y nunca sale un accesorio de otro juego', 'ds/tokens/roca.json');
+  ok(/rocaCaraSalida\(Math\.random\(\), CT, new Date\(\), "alma"\)/.test(NAV), '7 bis · el inicio elige la salida con la fecha de hoy y la persona (Alma)');
+}
 /* 8 · saludos */
 const SLs = T.saludos.lista;
 ok(SLs.length >= 4 && SLs.every((k) => T.saludos[k] && X[T.saludos[k].ex]), '8 · ' + SLs.length + ' saludos, cada uno con su expresión', 'ds/tokens/roca.json');

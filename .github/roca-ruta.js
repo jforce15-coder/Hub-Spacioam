@@ -140,7 +140,7 @@ ok(/addMsg\(x, "a"\); viajeOye\(x\);/.test(NAV) && /function viajeOye\(x\) \{[^\
 ok(/viajePaso\(t\);\s*\n(\s*siestaPaso\(t\);\s*\n)?\s*if \(AL\.vis\) stoneRender\(\);/.test(NAV) && /var r = rocaTrayecto\(an\.estilo/.test(NAV) && /var vj = viajePt\(\); if \(vj\) return vj;/.test(NAV),
   '6 · el viaje se muestrea cuadro a cuadro en la piedra y su lugar entra en stoneTarget');
 ok(/rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV), '6 · el flote pasa por rocaEncaje: la roca sigue entera dentro de la pantalla');
-ok(/var plan = rocaViaje\(estilo, dist, pts\.length - 1, V\.energia, RM, VJ\)/.test(NAV) && /vivo = AL\.on && [^\n]*!RM;/.test(NAV) && /va = now < V\.colaHasta && !RM/.test(NAV),
+ok(/var plan = rocaViaje\(estilo, dist, pts\.length - 1, V\.energia, RM, VJ\)/.test(NAV) && /vivo = \(\(AL\.on && !V\.quieta\) \|\| casa\) && [^\n]*!RM;/.test(NAV) && /va = now < V\.colaHasta && !RM/.test(NAV),
   '6 · reducir movimiento (RM): sin animación, sin flotar y sin cometa');
 ok(/function viajePuede\(casa\) \{\s*return rocaPuedeViajar\(\{[^\n]*chat: AL\.chat[^\n]*arrastre: stoneDrag \|\| dragging[^\n]*menu: st\.S !== 1/.test(NAV), '6 · no viaja en el chat, arrastrándola ni con el menú abierto (rocaPuedeViajar)');
 ok(/function viajeCasa\(\) \{ return AL\.esc \? "cc" : "bc"; \}/.test(NAV), '6 · casa: el centro en la app de Alma (escena), abajo al centro en las demás páginas');
@@ -215,7 +215,7 @@ if (flote) {
   ok(flote(NaN, 9, E) >= 0 && flote(200, -3, E) === flote(200, 0, E), '8 · valores raros se acotan');
 }
 ok(VJ.energia.inicio === 1 && /V\.energia = VJ\.energia\.inicio != null \? \+VJ\.energia\.inicio : 0;/.test(NAV), '8 · cada llamada empieza con energía 1 (energia.inicio): se nota que flota');
-ok(/-rocaFlotePx\(aS\.x, n, en\) \* gf \* Math\.sin/.test(NAV) && /vivo = AL\.on && [^\n]*!RM;/.test(NAV), '8 · la piedra flota con rocaFlotePx de su diámetro; con reducir movimiento, no');
+ok(/-rocaFlotePx\(aS\.x, n, en\) \* gf \* Math\.sin/.test(NAV) && /vivo = \(\(AL\.on && !V\.quieta\) \|\| casa\) && [^\n]*!RM;/.test(NAV), '8 · la piedra flota con rocaFlotePx de su diámetro (en la conversación y, con cfg.flota, en su lugar del inicio); con reducir movimiento, no');
 ok(/function viajeOye\(x\) \{[^\n]*var cambio = viajeTemaDe\(x\);[^\n]*rocaDespedida\(x\)\) viajeACasa\(\); else if \(cambio\) viajeTema\(\);/.test(NAV) &&
   /if \(viajeTemaDe\(x\) && AL\.on\) viajeTema\(\);/.test(NAV), '8 · lo que dicen Alma y la persona: un tema nuevo viaja (despedirse sigue ganando)');
 ok(/rocaTemaEspera\(ahora, V\.temaT, VJ\.tema_min_ms\)\) return;/.test(NAV) && /rocaSiguienteLibre\(viajeDesde\(\), Math\.random\(\), lib\)/.test(NAV), '8 · viajeTema espera ~20 s entre viajes y usa los lugares libres del tablero');

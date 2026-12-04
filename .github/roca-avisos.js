@@ -197,6 +197,6 @@ if (deDatos) {
 const avd = fuente('avisoDatos') || '', ppi = fuente('pendPintar') || '', npi = fuente('notiPintar') || '', pab = fuente('pendAbrir') || '';
 ok(/rocaAvisoDeDatos\(pl, \(AL\.notiData && AL\.notiData\.items\) \|\| AL\.noti \|\| \[\], \{ pend: pendVistos\(\), noti: notiVisto\(\) \}, AVT\.orden\)/.test(avd) && /avisoPon\(n, !!n, "datos"\)/.test(avd),
   '6 · avisoDatos enciende o apaga el aviso con motivo «datos» (no pisa los de otras fuentes)');
-ok(/classList\.contains\("pend"\)[^\n]*sa_pend_visto/.test(avd) && /classList\.contains\("noti"\)[^\n]*sa_noti_visto/.test(avd), '6 · con Pendientes o Notificaciones abierta, lo que ves queda visto (se apaga)');
+ok(/classList\.contains\("pend"\)[^\n]*sa_pend_visto/.test(avd) && /classList\.contains\("noti"\)[^\n]*(sa_noti_visto|notiMarcar\(\))/.test(avd) && /function notiMarcar\(\) \{[^\n]*localStorage\.setItem\("sa_noti_visto"/.test(NAV), '6 · con Pendientes o Notificaciones abierta, lo que ves queda visto (se apaga)');
 ok(/avisoDatos\(\)/.test(ppi) && /avisoDatos\(\)/.test(npi) && /avisoDatos\(\)/.test(pab), '6 · se recalcula cada vez que llegan Pendientes o Notificaciones y al abrir Pendientes (notiAbrir pasa por notiPintar)');
 process.exit(fallo);

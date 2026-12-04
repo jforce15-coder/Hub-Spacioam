@@ -309,19 +309,27 @@
     pre.onerror = function () { V.pide = false; if (++V.fallos < 4) siguiente(); };
     pre.src = g.url;
   }
+  /* En el teléfono, con el tablero de la roca minimizada a la vista, el GIF es un cuadro más del bento (Juan, 4-dic-2026:
+     «la tarjeta del GIF siempre ocupa 1 de las 2 columnas, nunca la fila completa»): va en su celda .tvb-gif. */
+  function celdaGif() { return telefono() && !chatAbierto() ? d.querySelector("#sa-nav-root .san-ov .tvb.on .tvb-gif") : null; }
   function ventana(nuevo) {
     gifsCargar();
     var r = capaRaiz(); if (!r) return;
+    var celda = celdaGif();
     if (!V.el) {
       V.el = el("div", "gv"); V.el.setAttribute("role", "img"); V.el.setAttribute("aria-label", "GIF");
       var m = el("div", "gv-marco"); [0, 1].forEach(function () { var i = el("img"); i.alt = ""; i.decoding = "async"; i.referrerPolicy = "no-referrer"; m.appendChild(i); });
       V.el.appendChild(m); V.el.appendChild(el("small", "gv-cred", "GIPHY"));
     }
-    if (V.el.parentNode !== r) r.appendChild(V.el);
+    var dentro = celda || r; if (V.el.parentNode !== dentro) dentro.appendChild(V.el);
     var ahora = Date.now(), broma = ahora < V.broma || !!V.el.querySelector(".gifb");
     var p = (ahora < V.hasta && B.gifs && !escucha()) || broma ? lugar() : null, raiz = d.documentElement;
+    if (celda) p = (ahora < V.hasta && B.gifs && !escucha()) || broma ? { x: 0, y: 0, w: 0, h: 0, sinHola: false, celda: true } : null;
+    [].forEach.call(d.querySelectorAll(".tvb-gif.on"), function (c) { if (c !== celda || !p) c.classList.remove("on"); });
     if (!p) { V.el.classList.remove("on", "listo"); raiz.classList.remove("gv-sin-hola"); return; }
-    var st = V.el.style; st.left = p.x + "px"; st.top = p.y + "px"; st.width = p.w + "px"; st.height = p.h + "px";
+    var st = V.el.style;
+    if (p.celda) { st.left = st.top = "0px"; st.width = st.height = "100%"; celda.classList.add("on"); }
+    else { st.left = p.x + "px"; st.top = p.y + "px"; st.width = p.w + "px"; st.height = p.h + "px"; }
     raiz.classList.toggle("gv-sin-hola", p.sinHola);
     if (!V.url || nuevo) siguiente();
     V.el.classList.add("on");
@@ -500,7 +508,7 @@
     /* Para las pruebas: ¿se ve la ventana ahora? ¿Alma solo escucha? */
     ritmo: function () { ritmo(); ventana(); return { escucha: escucha(), visible: !!(V.el && V.el.classList.contains("on")) }; },
     asomar: function () { return asomar(); },
-    gifCabe: function () { return !!(capaRaiz() && lugar() && +getComputedStyle(B.el).opacity > .05); },
+    gifCabe: function () { return !!(capaRaiz() && (celdaGif() || lugar()) && +getComputedStyle(B.el).opacity > .05); },
     gifCuadro: function () {
       if (!w.AlmaBento.gifCabe()) return null;
       V.broma = Date.now() + 1500; ventana(); if (!V.el || !V.el.classList.contains("on")) return null;

@@ -27,11 +27,25 @@
   "use strict";
   if (w.AlmaFisica) return;
   var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /* Los números de la caída y de la órbita (Juan, 4-dic-2026: «al caer y llegar a su posición, un pequeño rebote, no
+     demasiado porque no es un material demasiado elástico […] y la suficiente compresión […] Luego todos se quedan
+     orbitando levemente, sutilmente, con movimiento estilo Weebo»). Más rígido que la gelatina de la roca (ROCA.gelatina):
+     · g: gravedad (px/s²); rebote: lo que devuelve el piso (1 o 2 rebotes cortos); v_min: por debajo, se queda;
+     · alto / alto_pieza: desde cuántos px arriba de su lugar caen; escalon: px más alto cada uno; espera: su desfase (s)
+       (mientras espera no se ve: nunca queda colgado en el aire ni se pinta en su lugar antes de caer); tarde_ms: lo que
+       aparece hasta ese tiempo después de la entrada también entra cayendo;
+     · aplasta: cuánto se aplasta por cada px/s del golpe, hasta aplasta_max (golpe lo vuelve empujón del resorte; ≈ sy .9 /
+       sx 1,05 al caer de 70 px); aplasta_k / aplasta_c: el resorte que lo devuelve (se apaga en 2 oscilaciones); ancho:
+       cuánto se ensancha por lo que se aplasta;
+     · orbita: el flotar es un óvalo chico (px): amp de día, reposo sin toques, x lo ancho del óvalo frente a lo alto. */
+  var CAE = { g: 2600, rebote: .34, v_min: 140, alto: 70, alto_pieza: 50, escalon: 4, espera: .02, tarde_ms: 5000,
+    aplasta: .00018, aplasta_max: .12, golpe: 50, aplasta_k: 900, aplasta_c: 30, ancho: .55 };
+  var ORBITA = { amp: 2, reposo: 3.2, x: .75 };
   var F = { sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0 };
   function fis(el) {
     if (!el._fi) {
       var a = el.getAttribute("data-fisica"), p = a === "pieza" || a == null;
-      el._fi = { y: 0, v: 0, s: 1, vs: 0, px: 0, py: 0, vx: 0, vy: 0, caida: false, espera: 0, apr: false, lev: false, pieza: p, ag: null, lleva: null, fijo: null,
+      el._fi = { y: 0, v: 0, s: 1, vs: 0, q: 0, vq: 0, px: 0, py: 0, vx: 0, vy: 0, caida: false, espera: 0, apr: false, lev: false, pieza: p, ag: null, lleva: null, fijo: null,
         ph: Math.random() * 6.28, T: (p ? 4.6 : 6.5) + Math.random() * 3, R: (p ? .3 : 1) * (.12 + Math.random() * .2) * (Math.random() < .5 ? -1 : 1) };
       tocable(el, el._fi);
     }
@@ -53,16 +67,23 @@
     F.els.forEach(function (el) { if (L.indexOf(el) < 0) limpiar(el); });
     F.els = L;
   }
-  function limpiar(el) { el.style.translate = el.style.rotate = el.style.scale = ""; el._fiTxt = ""; }
+  function limpiar(el) { el.style.translate = el.style.rotate = el.style.scale = ""; el._fiTxt = ""; if (el._fiVelo) { el._fiVelo = false; el.style.opacity = ""; } }
   function visible(el) { return !!(el.isConnected && el.getClientRects().length && !el.closest("[hidden],[data-fisica-off]")); }   // data-fisica-off: una hoja cerrada, un panel escondido
   /* El paso de un cuerpo: resorte hacia su altura (o caída con gravedad y rebote), peso al apretar y el empujón (px, py). */
   function paso(f, dt, ox, oy) {
     var obj = f.lev ? (f.pieza ? -6 : -14) : 0, sObj = f.lev ? (f.pieza ? 1.04 : 1.025) : (f.apr ? (f.pieza ? .94 : .965) : 1), n = Math.ceil(dt * 240), h = dt / n;
     for (var k = 0; k < n; k++) {   // pasos chicos: estable a cualquier ritmo de pantalla
       if (f.espera > 0) { f.espera -= h; continue; }
-      if (f.caida) { f.v += 2600 * h; f.y += f.v * h; if (f.y >= obj) { f.y = obj; if (f.v > 140) f.v = -f.v * .34; else { f.v = 0; f.caida = false; } } }
+      if (f.caida) {
+        f.v += CAE.g * h; f.y += f.v * h;
+        if (f.y >= obj) {   // tocó el piso: se aplasta según el golpe y rebota poco (material poco elástico)
+          f.y = obj; f.vq += Math.min(CAE.aplasta_max, f.v * CAE.aplasta) * CAE.golpe;
+          if (f.v > CAE.v_min) f.v = -f.v * CAE.rebote; else { f.v = 0; f.caida = false; }
+        }
+      }
       else { var a = 420 * (obj - f.y) - 22 * f.v; f.v += a * h; f.y += f.v * h; }
       var as = 700 * (sObj - f.s) - 26 * f.vs; f.vs += as * h; f.s += f.vs * h;
+      var aq = -CAE.aplasta_k * f.q - CAE.aplasta_c * f.vq; f.vq += aq * h; f.q += f.vq * h;   // el aplastón vuelve con resorte
       var kk = f.ag ? 900 : 260, cc = f.ag ? 60 : 17;   // agarrado: lo sigue de cerca, sin rebote
       var ax = kk * (ox - f.px) - cc * f.vx, ay = kk * (oy - f.py) - cc * f.vy;   // el empujón: resorte con un rebote chico
       f.vx += ax * h; f.px += f.vx * h; f.vy += ay * h; f.py += f.vy * h;
@@ -90,13 +111,16 @@
     var dt = Math.min(.05, (now - F.prev) / 1000), t = (now - F.t0) / 1000; F.prev = now;
     if (now - F.escaneo > 1000) { F.escaneo = now; escanear(); }
     if (!F.reposo && Date.now() - F.ultimo > F.reposo_s * 1000) F.reposo = true;
-    var objA = F.quieto ? 0 : F.reposo ? 3.2 : 1.4; F.amp += (objA - F.amp) * Math.min(1, dt * 1.2);
+    var objA = F.quieto ? 0 : F.reposo ? ORBITA.reposo : ORBITA.amp; F.amp += (objA - F.amp) * Math.min(1, dt * 1.2);
     var o = null; try { o = F.obst ? F.obst() : null; } catch (x) {}
     /* primero leer (dónde está cada uno sin lo que le sumamos), después escribir: sin forzar el diseño a cada paso */
     var B = [];
     F.els.forEach(function (el) {
       if (!visible(el)) { if (el._fiTxt) limpiar(el); return; }
-      var f = fis(el), r = el.getBoundingClientRect(), lx = f.px + (f.fx || 0), ly = f.py + f.y + (f.fy || 0);
+      var f = fis(el);
+      /* lo que aparece en los primeros segundos de la entrada (un botón que la app nativa muestra después) también cae */
+      if (!f.visto) { f.visto = true; if (F.entra && now - F.entra < CAE.tarde_ms && !f.caida) { f.y = -(f.pieza ? CAE.alto_pieza : CAE.alto); f.v = 0; f.caida = true; } }
+      var r = el.getBoundingClientRect(), lx = f.px + (f.fx || 0), ly = f.py + f.y + (f.fy || 0);
       el._fiCasa = { x: r.left + r.width / 2 - lx, y: r.top + r.height / 2 - ly };
       B.push({ el: el, f: f, cx: r.left + r.width / 2 - lx, cy: r.top + r.height / 2 - ly, r: Math.max(r.width, r.height) / 2 });
     });
@@ -111,10 +135,12 @@
     B.forEach(function (b) {
       var f = b.f; paso(f, dt, b.ox, b.oy); if (Math.hypot(f.px, f.py) > 2) emp++;
       var ww = 6.2832 / f.T * lento, A = F.amp * (f.pieza ? .55 : 1);
-      f.fx = 0; f.fy = A * (Math.sin(t * ww + f.ph) + .35 * Math.sin(t * ww * 1.9 + f.ph * 2));
+      f.fx = A * ORBITA.x * Math.cos(t * ww + f.ph); f.fy = A * (Math.sin(t * ww + f.ph) + .35 * Math.sin(t * ww * 1.9 + f.ph * 2));   // un óvalo chico, cada uno a su ritmo
       var rk = Math.min(1, 80 / Math.max(40, b.r * 2));   // lo ancho (una tarjeta) se ladea menos que un botón
       var rot = rk * (A / 1.6 * f.R * Math.sin(t * ww * .77 + f.ph * 1.3) + Math.max(-8, Math.min(8, f.vx * .02)));   // al empujarlo se ladea un poco
-      var tx = f.px.toFixed(2) + "px " + (f.y + f.py + f.fy).toFixed(2) + "px|" + rot.toFixed(3) + "|" + f.s.toFixed(4);
+      var q = Math.max(-CAE.aplasta_max, Math.min(CAE.aplasta_max, f.q)), sx = f.s * (1 + q * CAE.ancho), sy = f.s * (1 - q);
+      var tx = (f.px + f.fx).toFixed(2) + "px " + (f.y + f.py + f.fy).toFixed(2) + "px|" + rot.toFixed(3) + "|" + sx.toFixed(4) + " " + sy.toFixed(4);
+      var velo = f.espera > 0; if (velo !== !!b.el._fiVelo) { b.el._fiVelo = velo; b.el.style.opacity = velo ? "0" : ""; }   // aún no cae: no se ve
       if (b.el._fiTxt !== tx) { b.el._fiTxt = tx; var p = tx.split("|"); b.el.style.translate = p[0]; b.el.style.rotate = p[1] + "deg"; b.el.style.scale = p[2]; }
     });
     F.empujados = emp;
@@ -132,8 +158,8 @@
     },
     /* La entrada: caen desde arriba, uno tras otro, y rebotan. */
     gravedad: function () {
-      if (!F.corre) return false; escanear();
-      F.els.filter(visible).forEach(function (el, i) { var f = fis(el); f.y = -(f.pieza ? 50 : 70) - i * 12; f.v = 0; f.caida = true; f.espera = i * .05; });
+      if (!F.corre) return false; escanear(); F.entra = performance.now();
+      F.els.filter(visible).forEach(function (el, i) { var f = fis(el); f.y = -(f.pieza ? CAE.alto_pieza : CAE.alto) - i * CAE.escalon; f.v = 0; f.q = f.vq = 0; f.caida = true; f.espera = i * CAE.espera; f.visto = true; });
       return true;
     },
     reposo: function (s) { F.reposo = !!s; F.ultimo = s ? 0 : Date.now(); return F.reposo; },
@@ -179,6 +205,6 @@
       if (op.volver !== false) { f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, op.ms || 900); }   // vuelve levitando y al llegar cae
       return true;
     },
-    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM }; }
+    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, orbita: ORBITA }; }
   };
 })(window, document);

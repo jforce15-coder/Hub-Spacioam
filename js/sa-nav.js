@@ -2956,7 +2956,7 @@
     /* La burbuja se mueve con la respiración de Alma: el «click» del toque puede caer fuera de ella. Se abre al soltar. */
     var pb = ov.querySelector('[data-a="pend"]'), pbDown = false;
     pb.addEventListener("pointerdown", function (e) { e.stopPropagation(); pbDown = true; });
-    pb.addEventListener("pointerup", function (e) { e.stopPropagation(); if (pbDown) { pbDown = false; pendAbrir(true); } });
+    pb.addEventListener("pointerup", function (e) { e.stopPropagation(); if (pbDown) { pbDown = false; pendDesdeBoton(); } });
     pb.addEventListener("pointercancel", function () { pbDown = false; });
     pb.addEventListener("click", function (e) { e.stopPropagation(); });
     ov.querySelector(".san-pend-x").onclick = function () { pendAbrir(false); };
@@ -3380,9 +3380,11 @@
   function aviseDatos() { if (typeof cfg.alDatos === "function") { try { cfg.alDatos({ pend: AL.pendData, noti: AL.notiData }); } catch (e) {} } }
   function pendPintar() {
     aviseDatos(); avisoDatos();
-    var b = E.pb, n = (AL.pend || []).length, np = AL.pendData && AL.pendData.pruebas ? AL.pendData.pruebas.total || 0 : 0;
+    var b = E.pb, n0 = (AL.pend || []).length, np = AL.pendData && AL.pendData.pruebas ? AL.pendData.pruebas.total || 0 : 0;
+    /* Notificaciones va dentro de Pendientes (notiUnida): sus nuevas suman al número y el botón sigue a la vista si hay alguna */
+    var un = notiUnida(), nn = un ? notiNuevas() : 0, hayN = un && notiTodas().length > 0, n = n0 + nn;
     /* las pruebas (#1063) no suman al globo, pero el botón sigue a la vista para llegar a ellas */
-    b.hidden = !n && !np && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
+    b.hidden = !n && !np && !hayN && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("pend") && !pendOcupado()) pendLista();
   }
   /* mientras respondes una tarjeta (escribiendo, grabando o leyendo la confirmación) la lista no se repinta sola */
@@ -3390,12 +3392,26 @@
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
-  function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) { avisoDatos(); pendCargar(); } }
+  function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); } }
+  /* Notificaciones unida a Pendientes (Juan, 4-dic-2026: «Notificaciones todavía tiene su botón independiente. Ya habíamos
+     dicho que lo íbamos a unir a pendientes»): con Pendientes y Notificaciones en la misma página, la campana suelta no
+     existe; Notificaciones es una pestaña de Pendientes y sus nuevas suman al número del botón. */
+  function notiUnida() { return !!(cfg && cfg.pendientes && cfg.notificaciones); }
+  function notiTodas() { return (AL.notiData && AL.notiData.items) || AL.noti || []; }
+  function notiNuevas() { var v = notiVisto(); return notiTodas().filter(function (x) { return x.ts > v; }).length; }
+  /* El botón de Pendientes: abre en «Necesita tu sí» (o en las pruebas, si ahí estabas); si no hay nada que pida tu sí y
+     llegaron notificaciones nuevas, en Notificaciones. */
+  function pendDesdeBoton(tab) {
+    if (tab) AL.pendTab = tab;
+    else if (AL.pendTab === "noti" || (notiUnida() && !(AL.pend || []).length && notiNuevas())) AL.pendTab = notiUnida() && !(AL.pend || []).length && notiNuevas() ? "noti" : "si";
+    pendAbrir(true);
+  }
   /* Con una hoja abierta (chat o pendientes), la pantalla de atrás esconde su saludo y su engrane */
   function hoja() { d.body.classList.toggle("san-hoja", !!(E.ov && (E.ov.classList.contains("pend") || E.ov.classList.contains("noti") || E.ov.classList.contains("chat")))); }
   /* Notificaciones: lo que Alma ya avisó (la app las muestra una vez; aquí se pueden volver a leer). cfg.notificaciones = { cargar() } */
   var notiT = 0;
   function notiVisto() { try { return +localStorage.getItem("sa_noti_visto") || 0; } catch (e) { return 0; } }
+  function notiMarcar() { try { localStorage.setItem("sa_noti_visto", String(Date.now())); } catch (e) {} }   // lo nuevo ya se vio (campana o pestaña)
   /* El aviso del halo que encienden Pendientes y Notificaciones (rocaAvisoDeDatos), con su motivo «datos»: se apaga al
      abrir cada panel (lo que estás viendo ya está visto). Pendientes recuerda los ids que viste (sa_pend_visto). */
   function pendVistos() { try { var l = JSON.parse(localStorage.getItem("sa_pend_visto") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
@@ -3406,7 +3422,7 @@
     if (cfg.avisoDatos === false) { if (AL.avDatos) { AL.avDatos = null; avisoPon(null, false, "datos"); } return; }
     var pl = AL.pend || [];
     if (E.ov.classList.contains("pend") && (AL.pendCargado || AL.pendFoto)) { try { localStorage.setItem("sa_pend_visto", JSON.stringify(pl.map(function (x) { return String(x && x.id); }).slice(0, 200))); } catch (e) {} }
-    if (E.ov.classList.contains("noti")) { try { localStorage.setItem("sa_noti_visto", String(Date.now())); } catch (e) {} }
+    if (E.ov.classList.contains("noti")) { notiMarcar(); }
     var n = rocaAvisoDeDatos(pl, (AL.notiData && AL.notiData.items) || AL.noti || [], { pend: pendVistos(), noti: notiVisto() }, AVT.orden);
     if (n === AL.avDatos) return;
     AL.avDatos = n; avisoPon(n, !!n, "datos");
@@ -3427,11 +3443,12 @@
   function notiPintar() {
     aviseDatos(); avisoDatos();
     var b = E.ov.querySelector('[data-a="noti"]'), v = notiVisto(), n = ((AL.notiData && AL.notiData.items) || AL.noti || []).filter(function (x) { return x.ts > v; }).length;
-    b.hidden = false; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
+    b.hidden = notiUnida(); b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("noti")) notiLista();
+    if (notiUnida()) { pendPintar(); return; }   // la pestaña y el número viven en Pendientes
   }
-  function notiLista() {
-    var l = E.ov.querySelector(".san-noti-l"), v = AL.notiVistoAntes || 0; l.innerHTML = "";
+  function notiLista(dentro) {
+    var l = dentro || E.ov.querySelector(".san-noti-l"), v = AL.notiVistoAntes || 0; if (!dentro) l.innerHTML = "";
     if (!AL.notiCargado) { esqueleto(l); return; }   // la forma antes que el contenido (ds/velocidad.md)
     fotoAviso(l, AL.notiFoto);
     if (AL.notiData) { notiEsferas(l, AL.notiData, v); return; }
@@ -3440,14 +3457,16 @@
       var c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (x.ts > v ? " nuevo" : "");
       var m = Math.round((Date.now() - x.ts) / 60000), cu = m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : new Date(x.ts).toLocaleDateString("es", { day: "numeric", month: "short" });
       var sm = d.createElement("small"); sm.textContent = cu; var sp = textoORaya(d.createElement("span"), x.texto); c.appendChild(sm); c.appendChild(sp);
-      if (!x.copia) c.onclick = function () { notiAbrir(false); if (cfg.pendientes) pendAbrir(true); };   // el detalle vive en Pendientes
+      if (!x.copia) c.onclick = function () { notiAlSi(); };   // el detalle vive en Pendientes
       l.appendChild(c);
     });
   }
   /* Notificaciones por esfera, igual que Pendientes: el semicírculo arriba y abajo lo que llegó, por día (lo que no pide
      nada de ti; un aviso de algo que sí lo pide lleva a Pendientes). */
+  /* lo que pide algo: a «Necesita tu sí» (la pestaña de Pendientes, o el panel si no están unidas) */
+  function notiAlSi() { if (notiUnida()) { AL.pendTab = "si"; pendLista(); return; } notiAbrir(false); if (cfg.pendientes) pendAbrir(true); }
   function notiEsferas(l, D, v) {
-    pendArco(l, D, "notiFiltro", "notificaciones", notiLista);
+    pendArco(l, D, "notiFiltro", "notificaciones", notiUnida() ? pendLista : notiLista);
     var nombre = {}; (D.areas || []).forEach(function (z) { nombre[z.k] = z.n; });
     var L = (D.items || []).filter(function (x) { return !AL.notiFiltro || x.area === AL.notiFiltro; });
     if (!L.length) { var e0 = d.createElement("div"); e0.className = "san-pend-v"; e0.textContent = AL.notiFiltro ? "Nada aquí." : "Sin notificaciones."; l.appendChild(e0); return; }
@@ -3464,7 +3483,7 @@
       if (x.enlace && !x.pendiente) { var ab = d.createElement("i"); ab.className = "san-nt-p"; ab.textContent = "Abrir"; c.appendChild(ab); }
       if (x.detalle && !x.pendiente && !x.enlace) { var dt = d.createElement("p"); dt.className = "det"; dt.textContent = x.detalle; c.appendChild(dt); }
       if (!x.copia) c.onclick = function () {   // con la copia no se decide nada
-        if (x.pendiente && cfg.pendientes) { notiAbrir(false); pendAbrir(true); return; }   // el detalle de lo que pide algo vive en Pendientes
+        if (x.pendiente && cfg.pendientes) { notiAlSi(); return; }   // el detalle de lo que pide algo vive en Pendientes
         if (x.enlace) { if (/^https:\/\/hub\.spacioam\.com\//.test(x.enlace)) location.href = x.enlace; else w.open(x.enlace, "_blank", "noopener"); return; }   // p. ej. el reporte de llamadas
         if (x.detalle) c.classList.toggle("abierta");
       };
@@ -3472,7 +3491,8 @@
     });
   }
   function notiAbrir(on) {
-    if (on) { AL.notiVistoAntes = notiVisto(); try { localStorage.setItem("sa_noti_visto", String(Date.now())); } catch (e) {} notiLista(); notiCargar(); }
+    if (notiUnida()) { if (on) pendDesdeBoton("noti"); else if (AL.pendTab === "noti") pendAbrir(false); return; }
+    if (on) { AL.notiVistoAntes = notiVisto(); notiMarcar(); notiLista(); notiCargar(); }
     E.ov.classList.toggle("noti", on); hoja(); notiPintar();
   }
   var PEND_TX = { revisando: "Revisando", listo: "Listo para unir", trabajando: "En trabajo", pregunta: "Claudio pregunta", fallo: "No se pudo", publicando: "Publicando", publicado: "Unido ✓", fallo_pub: "Falló al publicar" };
@@ -3522,9 +3542,12 @@
      el arco y el globo); «Pruebas» trae lo que ya está hecho y falta ver funcionar, por esfera › proyecto, con su estado y
      «Probadas hoy». No suman a nada. «Probar» abre la prueba guiada (cfg.pruebas.abrir, js/sa-prueba.js). */
   function pendPestanas(l, D) {
-    var P = D.pruebas; if (!P || !cfg.pruebas) return "si";
-    var tab = AL.pendTab === "pruebas" ? "pruebas" : "si", seg = d.createElement("div"); seg.className = "san-seg"; seg.setAttribute("role", "tablist");
-    [["si", "Necesita tu sí", D.total || 0, ""], ["pruebas", "Pruebas", P.total || 0, "gris"]].forEach(function (x) {
+    var P = D && D.pruebas && cfg.pruebas ? D.pruebas : null, N = notiUnida(); if (!P && !N) return "si";
+    var tab = AL.pendTab === "pruebas" && P ? "pruebas" : AL.pendTab === "noti" && N ? "noti" : "si", seg = d.createElement("div"); seg.className = "san-seg"; seg.setAttribute("role", "tablist");
+    var tabs = [["si", "Necesita tu sí", (D && D.total) || (AL.pend || []).length || 0, ""]];
+    if (P) tabs.push(["pruebas", "Pruebas", P.total || 0, "gris"]);
+    if (N) tabs.push(["noti", "Notificaciones", AL.pendTab === "noti" ? 0 : notiNuevas(), ""]);   // Notificaciones, unida a Pendientes (4-dic-2026)
+    tabs.forEach(function (x) {
       var b = d.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === x[0])); if (tab === x[0]) b.className = "on";
       b.appendChild(d.createTextNode(x[1])); var i = d.createElement("i"); if (x[3]) i.className = x[3]; i.textContent = x[2] ? String(x[2]) : ""; b.appendChild(i);
       b.onclick = function () { if (AL.pendTab === x[0]) return; AL.pendTab = x[0]; pendLista(); };
@@ -3578,7 +3601,9 @@
     Promise.resolve(cfg.pruebas.abrir(p)).then(function () { pendCargar(); }, function () { pendCargar(); });
   }
   function pendListaEsferas(l, D) {
-    if (pendPestanas(l, D) === "pruebas") { pruebasLista(l, D.pruebas); return; }
+    var tb = pendPestanas(l, D);
+    if (tb === "pruebas") { pruebasLista(l, D.pruebas); return; }
+    if (tb === "noti") { pendNoti(l); return; }
     pendArco(l, D);
     var nombre = {}; (D.areas || []).forEach(function (z) { nombre[z.k] = z.n; });
     var hay = false;
@@ -3811,11 +3836,20 @@
     var a = d.createElement("div"); a.className = "san-esq-arco"; l.appendChild(a);
     for (var i = 0; i < 3; i++) { var c = d.createElement("div"); c.className = "san-esq"; c.innerHTML = "<i></i><i></i><i></i>"; l.appendChild(c); }
   }
+  /* La pestaña Notificaciones de Pendientes: lo que llegó, igual que el panel de antes; al verla, queda vista */
+  function pendNoti(l) {
+    if (!AL.notiVistoAntes || AL.notiTabVista !== true) AL.notiVistoAntes = notiVisto();
+    AL.notiTabVista = true; notiMarcar();
+    var c = d.createElement("div"); c.className = "san-noti-l"; c.style.display = "contents"; l.appendChild(c); notiLista(c);
+    setTimeout(function () { var bd = E.pb && E.pb.querySelector(".san-badge"); if (bd) { var n = (AL.pend || []).length; bd.textContent = n ? (n > 9 ? "9+" : String(n)) : ""; } avisoDatos(); }, 0);
+  }
   function pendLista() {
+    if (AL.pendTab !== "noti") AL.notiTabVista = false;
+    if (notiUnida() && AL.pendTab === "noti" && (!AL.pendCargado || !AL.pendData)) { var ln = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); ln.innerHTML = ""; pendPestanas(ln, AL.pendData); pendNoti(ln); return; }
     if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq); return; }
     if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendListaEsferas(lz, AL.pendData); lz.scrollTop = st; return; }
     var l = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), abiertas = {}; Array.prototype.forEach.call(l.querySelectorAll(".san-pc.abierta"), function (x) { abiertas[x.getAttribute("data-id")] = 1; });
-    l.innerHTML = "";
+    l.innerHTML = ""; if (notiUnida()) pendPestanas(l, null);
     if (!(AL.pend || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Todo al día."; l.appendChild(v); return; }
     AL.pend.forEach(function (p) {
       var c = d.createElement("div"); c.className = "san-pc" + (abiertas[p.id] ? " abierta" : ""); c.setAttribute("data-id", p.id);
@@ -3984,7 +4018,11 @@
   function viajeOye(x) { if (!AL.on) return; var cambio = viajeTemaDe(x); if (rocaDespedida(x)) viajeACasa(); else if (cambio) viajeTema(); }
   function viajePaso(now) {
     var dt = V.tPrev ? Math.min(.1, (now - V.tPrev) / 1000) : 0, n = clamp(V.energia, 0, 3), en = VJ.energia; V.tPrev = now;
-    var vivo = AL.on && !AL.chat && !stoneDrag && !V.quieta && !(V.anim && V.anim.choque) && !RM;   // al chocar no flota
+    /* cfg.flota (el inicio; Juan, 4-dic-2026: «la roca en su posición inicial también debe orbitar o levitar con el
+       movimiento estilo Weebo»): también flota en su lugar sin conversación, con la energía de reposo; toda la roca junta
+       (stonePt: halo, piedra y cara en un solo transform) y sin cambiar de tamaño. Nunca en la siesta. */
+    var casa = !!(cfg && cfg.flota) && !AL.on && AL.vis && !SI.esc;
+    var vivo = ((AL.on && !V.quieta) || casa) && !AL.chat && !stoneDrag && !(V.anim && V.anim.choque) && !RM;   // al chocar no flota
     var gf = gestoFlote();   // escucha: flota más lento; seria: casi no flota
     V.fase = (V.fase + dt * (.5 + .5 * gf) * 2 * Math.PI / en.flote_s[n]) % (2 * Math.PI);
     V.flote += ((vivo ? -rocaFlotePx(aS.x, n, en) * gf * Math.sin(V.fase) : 0) - V.flote) * Math.min(1, dt * 8);   // entra y se apaga suave; proporcional al tamaño (Hub #1212)
@@ -5270,10 +5308,12 @@
   /* Ver una tarjeta en su hoja: tipo "pend" o "noti", ya filtrada en su esfera, abierta y a la vista */
   function verTarjeta(tipo, id, area) {
     if (!E.ov) return;
-    if (tipo === "noti") { AL.notiFiltro = area || null; if (E.ov.classList.contains("pend")) pendAbrir(false); notiAbrir(true); }
-    else { AL.pendFiltro = area || null; if (E.ov.classList.contains("noti")) notiAbrir(false); pendAbrir(true); }
+    var un = notiUnida();
+    if (tipo === "noti" && un) { AL.notiFiltro = area || null; pendDesdeBoton("noti"); }
+    else if (tipo === "noti") { AL.notiFiltro = area || null; if (E.ov.classList.contains("pend")) pendAbrir(false); notiAbrir(true); }
+    else { AL.pendFiltro = area || null; if (E.ov.classList.contains("noti")) notiAbrir(false); pendDesdeBoton(un ? "si" : ""); }
     setTimeout(function () {
-      var l = E.ov.querySelector(tipo === "noti" ? ".san-noti-l" : ".san-pend:not(.san-noti) .san-pend-l"), c = null;
+      var l = E.ov.querySelector(tipo === "noti" && !un ? ".san-noti-l" : ".san-pend:not(.san-noti) .san-pend-l"), c = null;
       Array.prototype.some.call(l.querySelectorAll("[data-id]"), function (x) { if (x.getAttribute("data-id") === String(id)) { c = x; return true; } });
       if (!c) return;
       c.classList.add("abierta", "san-visto"); try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
@@ -5323,6 +5363,8 @@
     /* Markdown sencillo → nodos (sin HTML): SANav.md("- uno\n- dos") */
     md: function (t) { return mdNodos(t); },
     ver: verTarjeta,
+    /* Abrir Pendientes desde la página (la barra del inicio): tab «si», «pruebas» o «noti»; sin tab, como el botón */
+    pendientes: function (tab) { if (!E.ov) return false; pendDesdeBoton(tab || ""); return true; },
     /* La roca de Alma sin voz, respiración ni gelatina: centro y diámetro (px) a los que va. Las órbitas del inicio la usan
        para no seguir el pulso de la voz. null si la roca no está a la vista. */
     piedra: function () { if (!(root && E.stone && AL.vis && isFinite(aS.x))) return null; var sp = stonePt(); return { x: sp.x, y: sp.y, s: aS.x }; },

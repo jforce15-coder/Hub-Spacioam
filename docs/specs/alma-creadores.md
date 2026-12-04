@@ -169,15 +169,36 @@ lanzarla como propia.
 - Con eso, si ese ID aparece en otro código, se sabe de dónde salió. Y por secciones se sabe si copió todo, solo una
   parte o solo cambió una parte.
 
-**Aprender de otros**: estudiar LEGO Ideas y otros negocios que ya repartieron así (investigación en curso, 4-dic-2026).
+**Lo que aprendimos de otros** (investigación, 4-dic-2026):
+- **LEGO Ideas**: una idea necesita 10 000 apoyos; luego un comité decide (llegar no garantiza nada). Si sale, el creador
+  recibe 1 % de las ventas netas, 10 sets y su crédito. Buen modelo social (votos y umbral).
+- **Pagar a las mejoras que el original adopta**: no encontramos a nadie que lo haga automático; la idea de Juan es
+  nueva. Lo más cercano: Drips (el dueño fija qué porcentaje baja a lo que usa, y el dinero baja solo) y Optimism
+  RetroPGF (paga después, según el impacto ya visto; atrajo a muchos solo por el dinero).
+- **Comisiones de tiendas**: Shopify 0 % hasta el primer millón y 15 % después; Unity deja 70 % al creador.
+- **Pagar por uso**: Spotify y Deezer exigen un mínimo de oyentes y ponen tope por usuario; Kindle Unlimited pagaba por
+  páginas leídas y aparecieron granjas de clics; Roblox ya no paga por tiempo jugado, paga por usuario y retiene 60 días.
+  Para Alma: el dinero de cada usuario va solo a lo que él usó, cuenta un **día activo con una tarea terminada** (nunca
+  minutos abiertos: así lo lento no gana más), un mínimo de usuarios para cobrar y el pago retenido 30 a 60 días.
+- **Licencias**: las abiertas de verdad (MIT, GPL) no pueden prohibir una copia. Las de **código visible** (PolyForm
+  Perimeter, Functional Source License) dejan leer y modificar pero no relanzar para competir. Para las mejoras, un
+  permiso corto: el autor conserva sus derechos y deja que la base la integre.
+- **Medir cuánto innova una mejora**: contar líneas o commits engaña. Propuesta: qué funciones de la base toca (por la
+  estructura del código) más cuántos usuarios usan esa función, y el autor de la base confirma; el 20 % se reparte en
+  proporción con un piso para cada mejora.
+- **Copias**: las marcas escondidas (espacios, signos invisibles) se borran con un formateador o una IA que reescribe el
+  código; sirven de señuelo, no de prueba. Lo que sí funciona, en capas: (1) ID visible y registro con fecha de cada
+  versión, (2) huellas por sección en el servidor (dicen qué partes se copiaron), (3) comparación por estructura para la
+  copia disfrazada, (4) las marcas escondidas como extra. Más de 80 % igual = copia completa; 30 a 80 % = parcial, la
+  revisa una persona; menos = solo inspirada.
 
 Decisiones en niebla de esta parte (para Juan, una por una, después de la investigación):
-1. **Cómo se mide el uso** para pagar sin premiar lo lento (p. ej. usuarios activos que vuelven y tareas que terminan,
-   con un tope por usuario).
+1. **Cómo se mide el uso** para pagar sin premiar lo lento. Recomendado: días activos con una tarea terminada, el dinero
+   de cada usuario solo para lo que él usó, mínimo de usuarios y pago retenido 30 a 60 días.
 2. **Cómo se mide cuánto innova una mejora** para repartir el 20 %.
 3. **Abierto o visible**: «código abierto» de verdad (MIT, GPL) deja copiar y relanzar legalmente. Para prohibir copias
    hace falta una licencia que deje leer y modificar pero no relanzar (código visible). Recomendado: código visible con
-   licencia propia de la Vitrina, revisada por un abogado.
+   licencia propia de la Vitrina basada en PolyForm Perimeter, revisada por un abogado.
 4. **Qué pasa con una copia encontrada**: aviso, quitarla de la Vitrina, pasarle sus ganancias al original.
 
 ## 4. Historias de usuario

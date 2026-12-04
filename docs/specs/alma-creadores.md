@@ -51,6 +51,28 @@ Piezas de Alma ──▶ Creación (Modo Creator, en borrador) ──▶ Vitrina
   Lo que corre fuera de Alma no tiene las piezas de Alma (el robot, los datos): la versión completa se usa dentro de Alma,
   y eso es lo que se cobra.
 
+## 3b. El equipo de Alma: todos entran como creadores (Juan, 4-dic-2026)
+Juan: «Cuando Alma tenga una empresa, habrá ciertas posiciones fijas de la estructura, pero el resto van a entrar como
+desarrolladores, todos.» Es el mismo modelo de **Alma creadores**, empezando por la gente de la casa:
+- **Puestos fijos**: los pocos de la estructura (los que sostienen la empresa) tienen salario de siempre.
+- **Periodo de entrada**: todos los demás entran con salario y unas directrices, y desde el primer día tienen las
+  herramientas de Alma (el Modo Creator). Se les ponen tareas y funciones para desarrollar soluciones. Lo que crean en
+  este periodo es de Spacio AM o de Alma.
+- **Creador propio**: pasado el periodo, desarrollan sus propias soluciones y quedan **a su nombre**. Ganan como
+  cualquier creador: una **regalía** según el éxito o el uso de su creación (sección 3), por la Caja de Alma y anotada
+  en el Libro.
+- Esto responde en parte la decisión 1 (sección 6): el primer grupo de creadores es el equipo.
+
+Decisiones en niebla de esta parte (para Juan, una por una):
+1. **¿Qué pasa con el salario al terminar el periodo de entrada?** A) se acaba: solo regalías · B) baja poco a poco
+   durante unos meses mientras crecen las regalías · C) queda un salario base chico más regalías.
+   Recomendado: B (nadie queda sin ingreso el mes en que empieza a crear a su nombre).
+2. **¿Cuánto dura el periodo de entrada?** (p. ej. 3, 6 o 12 meses).
+3. **¿Lo de antes sigue pagando?** Si una creación del periodo de entrada (de Spacio AM) se usa mucho, ¿su autor recibe
+   una parte pequeña? Recomendado: sí, una parte chica, para que el periodo de entrada también cuente.
+4. **Lo que se crea después con las herramientas de Alma**: queda a nombre del creador, y Alma se queda la parte de la
+   plataforma de cada uso (como las tiendas de apps). Falta fijar el porcentaje (decisión 2 de la sección 6).
+
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
 2. Como creador, puedo mandar mi creación a la Vitrina con una ficha (qué hace, capturas, piezas que usa).
@@ -87,6 +109,9 @@ Piezas de Alma ──▶ Creación (Modo Creator, en borrador) ──▶ Vitrina
 - **Seguridad**: una creación de otro no puede ver llaves, datos de huéspedes ni mandar mensajes sin el sí del dueño. El
   arenero y la compuerta van antes que cualquier pago.
 - **Calidad**: sin la compuerta, la Vitrina se llena de cosas que no funcionan. Por eso las fases 1 a 3 van sin dinero.
+- **Contratos y leyes de trabajo**: pasar de empleado a creador que gana por regalías tiene reglas en cada país (en
+  España, por ejemplo, el «falso autónomo» si sigue trabajando bajo órdenes). Antes de contratar así, que lo revise un
+  abogado laboral: quién es dueño de qué, cuándo cambia y cómo se paga.
 - **Reglas de las tiendas**: si se cobra dentro de la app de iPhone, Apple cobra su parte; conviene cobrar por la web o la
   Caja de Alma. Hay que confirmarlo antes de la Fase 5.
 

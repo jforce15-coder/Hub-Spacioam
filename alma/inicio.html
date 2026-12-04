@@ -1433,7 +1433,8 @@
   /* ── El botón del Tablero (Juan, 4-dic-2026: «un botón para el tablero en la pantalla de inicio… las mejores prácticas de
      la zona del pulgar; la roca se queda al centro»). Tres maneras para elegir mirando (html[data-tb]): a) un botón grande
      entre «Pregúntale a Alma» e «Iniciar llamada»; b) una barra abajo, Tablero a la izquierda y Pendientes a la derecha
-     (lo de arriba baja al pulgar); c) una tarjeta del tablero que asoma desde abajo. Tocarlo abre el tablero (#tb-hoja). */
+     (lo de arriba baja al pulgar); c) una tarjeta del tablero que asoma desde abajo. Tocarlo abre el Tablero: en el teléfono, el bento
+     del iPad en 2 columnas con la roca abajo a la derecha (.bvm, más abajo); en el iPad, el bento de la roca vuelve a entrar. */
   html:not([data-tb="a"]) .tb-ob { display: none !important; }
   html[data-tb="a"] .tb-ob { display: grid; width: 64px; height: 64px; margin-top: -4px; }
   html[data-tb="a"] .tb-ob svg { color: #B3553E; }
@@ -1464,8 +1465,8 @@
   /* Y lo de Alma («Toca a Alma», Pregúntale, Iniciar llamada) nunca baja hasta la barra: en un teléfono chico (iPhone SE)
      quedaban uno encima del otro. Se ancla desde abajo: en su lugar de siempre (bajo la roca) o, si no cabe, justo sobre
      la barra (56 px más el nombre de los botones, que cuelga debajo); el subtítulo vacío no ocupa espacio y, si Alma escribe, crece hacia arriba. */
-  html[data-tb="b"]:not(.tv-on):not(.tvb-on) #sa-nav-root .san-ov-cap:empty { min-height: 0; }
-  html[data-tb="b"]:not(.tv-on):not(.tvb-on) #sa-nav-root .san-ov-ui { top: auto;
+  html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbm-on) #sa-nav-root .san-ov-cap:empty { min-height: 0; }
+  html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbm-on) #sa-nav-root .san-ov-ui { top: auto;
     bottom: max(calc(56% - min(33vw, 20vh, 135px) - 135px), calc(max(18px, env(safe-area-inset-bottom) + 8px) + 98px)); }
   html[data-tb="b"] #sa-nav-root .san-pendb[data-a="pend"] { display: none !important; }
   html[data-tb="b"] #sa-nav-root .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
@@ -1478,17 +1479,40 @@
   .tb-asoma .mini i { width: 30px; height: 30px; border-radius: 9px; background: #fff; box-shadow: 0 6px 12px -8px rgba(70,50,40,.4); }
   .tb-asoma .mini i:nth-child(2) { background: #F6E1D6; } .tb-asoma .mini i:nth-child(3) { background: #E1E6F0; }
   html[data-tb="c"] #sa-nav-root .san-ov-ui { top: calc(40% + min(33vw,20vh,135px) + 34px); }
-  /* El tablero en el teléfono: la misma física de los bloques (js/alma-fisica.js). */
-  .tb-hoja { position: fixed; inset: 0; z-index: 2147482000; background: #FAF8F6; display: flex; flex-direction: column; opacity: 0; transform: translateY(36px); pointer-events: none; transition: opacity .4s cubic-bezier(.45,0,.55,1), transform .55s cubic-bezier(.3,1.15,.55,1); padding: env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0); box-sizing: border-box; }
-  .tb-hoja.on { opacity: 1; transform: none; pointer-events: auto; }
-  html.tb-abierta #sa-nav-root, html.tb-abierta .ajustes, html.tb-abierta .tb-barra, html.tb-abierta .tb-asoma { visibility: hidden; }
-  .tb-hoja header { padding: 22px 20px 8px; } .tb-hoja header b { display: block; font: 400 32px/1 Valky, Georgia, serif; color: #3E3F3F; }
-  .tb-hoja header small { display: block; margin-top: 7px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #A39B93; }
-  .tb-rej { flex: 1; overflow: auto; padding: 10px 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
-  .tb-b { background: #fff; border-radius: 22px; padding: 14px 16px; min-height: 92px; box-shadow: 0 20px 40px -28px rgba(70,50,40,.4); border: 0; text-align: left; font: inherit; color: #3E3F3F; cursor: pointer; }
-  .tb-b.ancho { grid-column: span 2; } .tb-b small { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #938B8A; }
-  .tb-b strong { display: block; margin-top: 8px; font: 400 30px/1.05 Valky, Georgia, serif; } .tb-b span { display: block; margin-top: 6px; font: 500 13px/1.4 Montserrat, system-ui, sans-serif; color: #6F6867; }
-  .tb-cerrar { margin: 0 16px 18px; height: 54px; border: 0; border-radius: 27px; background: #3E3F3F; color: #FFFDFB; font: 600 15px Montserrat, system-ui, sans-serif; cursor: pointer; }
+  /* ── El Tablero del teléfono (Juan, 4-dic-2026: «exactamente lo mismo que el dashboard del iPad, solo que la versión
+     móvil. Mismo diseño, mismo concepto»; js/alma-bento.js, movil): las tarjetas del bento vivo del iPad (las mismas piezas,
+     el mismo vidrio, la misma entrada) en 2 columnas, sobre el atardecer y DEBAJO de la roca: la roca baja a la esquina de
+     abajo a la derecha y ahí se queda, a la vista y tocable (ley de Juan: el botón roca en toda pantalla, nada encima).
+     Lo de Alma («Pregúntale a Alma», «Iniciar llamada») va abajo a la izquierda, como en el tablero de la llamada. ── */
+  .bvm { position: absolute; left: 0; right: 0; top: max(16px, calc(env(safe-area-inset-top) + 8px)); bottom: calc(max(34px, env(safe-area-inset-bottom) + 14px) + 128px);
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; pointer-events: auto; box-sizing: border-box;
+    padding: 0 max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
+  .bvm-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 14px; color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.22); opacity: 0; transition: opacity .5s ease .1s; }
+  .bvm.on .bvm-cab, .bvm.ya .bvm-cab { opacity: 1; }
+  .bvm-x { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: #3E3F3F; cursor: pointer; text-shadow: none;
+    background: linear-gradient(150deg, rgba(255,255,255,.9) 0%, rgba(255,253,251,.82) 46%, rgba(255,251,248,.86) 100%); -webkit-backdrop-filter: blur(30px) saturate(185%); backdrop-filter: blur(30px) saturate(185%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.42), 0 12px 26px -16px rgba(40,30,25,.55); }
+  .bvm-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(112px, auto); grid-auto-flow: row dense; gap: 12px; }
+  .bvm-g > [data-col="2"] { grid-column: 1 / -1; }
+  .bvm.on .bv-c, .bvm.ya .bv-c { opacity: 1; transform: none; filter: none; }
+  .bvm.ya .bv-c { transition: none; }
+  .bvm.sale .bv-c, .bvm.sale .bvm-cab { opacity: 0; filter: none; transition: opacity .25s ease; }
+  .bvm .bv-pie { padding: 36px 14px 14px; }
+  .bvm .bv-pie b { font-size: 25px; }
+  .bvm .bv-c > .tvb-t { padding: 14px 16px; }
+  /* en una columna (~170 px) la etiqueta va arriba de su renglón y el texto en dos líneas */
+  .bvm .bv-c[data-col="1"] .tvb-l li { flex-wrap: wrap; gap: 3px 8px; }
+  .bvm .bv-c[data-col="1"] .tvb-l li > .tvb-tx { flex-basis: 100%; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  /* con el Tablero abierto: lo de Alma abajo a la izquierda (la roca, abajo a la derecha) y lo demás del inicio se aparta */
+  html.tbm-on #sa-nav-root .san-ov-ui { left: max(16px, env(safe-area-inset-left)); right: auto; top: auto; transform: none;
+    bottom: calc(max(34px, env(safe-area-inset-bottom) + 14px) + 9px); width: calc(100% - 140px); align-items: flex-start; gap: 10px; }
+  html.tbm-on #sa-nav-root .san-ov-st, html.tbm-on #sa-nav-root .san-ov-tip { display: none; }
+  html.tbm-on #sa-nav-root .san-ov-cap { min-height: 0; font-size: 13px; text-align: left; }
+  html.tbm-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
+  /* los botones de arriba (Ajustes, Carpeta…) y la barra se van del todo (visibility: con opacity 0 la barra, que va encima
+     de la capa de Alma, seguía recibiendo los toques justo encima de la roca de la esquina) */
+  html.tbm-on :is(.ajustes, .tb-barra, .tb-barra button, .tb-asoma) { visibility: hidden !important; pointer-events: none !important; }
+  html.tbm-on #sa-nav-root .san-ov-btns .tb-ob { display: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
 <link rel="stylesheet" href="../ds/movimiento.css">
@@ -1559,7 +1583,6 @@
 </div>
 <nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Pendientes<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="tb-asoma" id="tb-asoma" role="button" tabindex="0" aria-label="Abrir el tablero" data-fisica="bloque"><div class="asa"></div><b>Tablero</b><small id="tb-asoma-sub">Hoy</small><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span></div>
-<div class="tb-hoja" id="tb-hoja" role="dialog" aria-label="Tablero" aria-hidden="true" data-fisica-off><header><b>Tablero</b><small id="tb-hoja-sub">Vista de ejemplo en el teléfono</small></header><div class="tb-rej" id="tb-rej"></div><button type="button" class="tb-cerrar" id="tb-cerrar" data-fisica="bloque" data-material="solido">Volver al inicio</button></div>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1857,7 +1880,7 @@
 <script src="../js/alma-fisica.js?v=2026-12-04-fisica2"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
-<script src="../js/alma-bento.js?v=2026-12-04-bento"></script>
+<script src="../js/alma-bento.js?v=2026-12-04-tablero-movil"></script>
 <script src="../js/alma-tudia.js?v=2026-12-04-bento"></script>
 <script src="../js/alma-escritorio.js?v=2026-11-26-roca"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
@@ -1991,7 +2014,10 @@ window.SAPulso = {
     /* Bento vivo (#810): en el iPad y la computadora, el bento del Hub alrededor de la roca. Tocar una tarjeta del reposo
        abre lo suyo: Pendientes, Notificaciones o las esferas. */
     if (window.AlmaBento) AlmaBento.iniciar({ abrir: function (que) {
-      if (que === "areas") { if (!OR.abierta) orbita(true); return; }
+      /* las esferas mueven la roca: el Tablero del teléfono se guarda antes (Pendientes y Notificaciones van encima de él) */
+      if (que === "areas") { try { if (window.AlmaTablero) AlmaTablero.cerrar(true); } catch (e) {} if (!OR.abierta) orbita(true); return; }
+      /* por la puerta de sa-nav (SANav.pendientes): el click en su burbuja escondida no abre en el iPhone (se abre al soltar) */
+      if (window.SANav && SANav.pendientes && SANav.pendientes(que === "noti" ? "noti" : "")) return;
       var b = document.querySelector('#sa-nav-root .san-ov [data-a="' + (que === "noti" ? "noti" : "pend") + '"]') || document.querySelector('#sa-nav-root [data-a="' + que + '"]'); if (b) b.click();
     } });
   }
@@ -5488,7 +5514,7 @@ window.SAPulso = {
     if (!g || document.hidden) return "nada";
     if (bc.contains("san-hoja") || bc.contains("orbita-on") || (ov && /(^|\s)(chat|pend|noti)(\s|$)/.test(ov.className))) return "nada";
     if (document.querySelector("#sa-nav-root .tv-card:not(.tvb)")) return "nada";   // la tarjeta de la llamada ocupa ese lugar
-    if (document.documentElement.classList.contains("tvb-on") || g.R < 75) return "contador";   // tablero o roca minimizada
+    if (document.documentElement.classList.contains("tvb-on") || document.documentElement.classList.contains("tbm-on") || g.R < 75) return "contador";   // tablero o roca minimizada
     return "orbita";
   }
   /* Textos y botones que un nombre no debe tapar (se mide cada 600 ms, no en cada cuadro). */
@@ -5545,6 +5571,7 @@ window.SAPulso = {
       /* con la roca en la esquina del teléfono, a su izquierda están «Pregúntale a Alma» e «Iniciar llamada» (y el Silencio):
          la píldora va arriba de la roca, nunca encima de ellos (captura de Juan, 4-dic-2026) */
       if (document.documentElement.classList.contains("tvb-on") && g.W < 700) x = -1;
+      if (document.documentElement.classList.contains("tbm-on") && g.W < 700) x = -1;   // y con el Tablero del teléfono
       if (x < 10) { x = Math.max(10, Math.min(g.W - 10 - w, g.cx - w / 2)); y = g.cy - g.R - 38; }
       n.style.transform = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0)";
       n.classList.toggle("on", ids.some(function (k) { return !P.s[k].sale && !P.s[k].archivo; }));
@@ -5902,26 +5929,67 @@ window.SAPulso = {
    "b" | "c"). La física (js/alma-fisica.js): todos los botones del inicio con data-fisica flotan, pesan y levitan como los
    bloques del tablero, entran con gravedad y, cuando la roca pasa cerca en una escena de la siesta, se apartan. */
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, html = document.documentElement, hoja = $("tb-hoja");
+  var $ = function (i) { return document.getElementById(i); }, html = document.documentElement, abierto = false, pasos = [];
   var GRID = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>';
   function cuenta(sel) { var b = document.querySelector("#sa-nav-root " + sel + " .san-badge"); return b ? (b.textContent || "").trim() : ""; }
   function pintar() {
-    var n = cuenta('[data-a="pend"]'), f = new Date();
+    var n = cuenta('[data-a="pend"]');
     $("tb-n").textContent = n;
     $("tb-asoma-sub").textContent = "Hoy · " + (n ? n + " pendientes" : "nada pendiente");
-    var B = [["ancho", "Hoy", f.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }), f.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })],
-      ["", "Pendientes", n || "0", "Lo que espera tu respuesta"], ["", "Avisos", cuenta(".san-notib") || "0", "Lo nuevo"],
-      ["ancho", "Lo siguiente", "Tu día", "Agenda, llegadas y tareas"], ["", "Casa", "Luces", "Y el aire"], ["", "Música", "Sonando", "En tus audífonos"]];
-    $("tb-rej").innerHTML = B.map(function (b) { return '<button type="button" class="tb-b ' + b[0] + '" data-fisica="bloque" data-material="solido"><small>' + b[1] + "</small><strong>" + b[2] + "</strong><span>" + b[3] + "</span></button>"; }).join("");
   }
+  function ov() { return document.querySelector("#sa-nav-root .san-ov"); }
+  /* La roca con el Tablero abierto (ley de Juan, 4-dic-2026: «en cualquier pantalla… siempre tiene que estar el botón roca
+     de Alma presente y visible»): baja a la esquina de abajo a la derecha, como en el tablero de la llamada (74 px), y ahí
+     sigue siendo la roca: tocarla habla con Alma. Primero se achica en su lugar y después viaja ya chica (nunca cambia de
+     tamaño mientras se mueve); al cerrar, vuelve chica a su lugar y ahí recupera su tamaño. */
+  function esquina() {
+    var W = document.documentElement.clientWidth || innerWidth || 390, H = (window.visualViewport && visualViewport.height) || innerHeight || 800;
+    var p = document.createElement("div"); p.style.cssText = "position:fixed;visibility:hidden;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px)";
+    document.body.appendChild(p); var ab = Math.max(34, (p.offsetHeight || 0) + 14); document.body.removeChild(p);
+    return { x: (W - 18 - 37) / W, y: (H - ab - 37) / H };
+  }
+  function roca(on) {
+    pasos.forEach(clearTimeout); pasos = [];
+    if (!window.SANav || !SANav.escena) return;
+    var W = document.documentElement.clientWidth || innerWidth || 390, H = (window.visualViewport && visualViewport.height) || innerHeight || 800;
+    var e = esquina(), pd = SANav.piedra ? SANav.piedra() : null, chica = pd && pd.s < 90;
+    if (on) {
+      if (chica) { SANav.escena({ x: e.x, y: e.y, s: 74 }); return; }
+      SANav.escena({ x: pd ? pd.x / W : .5, y: pd ? pd.y / H : .42, s: 74 });   // 1) se achica en su lugar
+      pasos.push(setTimeout(function () { if (abierto) SANav.escena({ x: e.x, y: e.y, s: 74 }); }, 520));   // 2) viaja ya chica
+    } else {
+      SANav.escena({ x: .5, y: .42, s: 74 });   // 1) vuelve chica a su lugar
+      pasos.push(setTimeout(function () { if (!abierto && !document.body.classList.contains("orbita-on")) SANav.escena(null); }, 900));   // 2) ahí recupera su tamaño
+    }
+  }
+  /* En el teléfono: el bento del iPad en 2 columnas (js/alma-bento.js, movil). En el iPad y la computadora el bento ya está
+     alrededor de la roca: vuelve a entrar el del reposo. Solo con Alma quieta en el inicio (en una llamada la barra no se ve). */
   function abrir() {
-    pintar(); hoja.classList.add("on"); hoja.setAttribute("aria-hidden", "false"); hoja.removeAttribute("data-fisica-off"); html.classList.add("tb-abierta");
+    if (!window.AlmaBento) return;
+    if (AlmaBento.ancho()) { AlmaBento.mostrar(); return; }
+    var o = ov(); if (abierto || !o || !o.classList.contains("quieta") || /(^|\s)(chat|pend|noti)(\s|$)/.test(o.className)) return;
+    if (!AlmaBento.movil(true, { cerrar: cerrar })) return;
+    abierto = true; html.classList.add("tbm-on"); roca(true);
     try { SANav.siesta({ despertar: true }); } catch (e) {}
-    setTimeout(function () { if (window.AlmaFisica) AlmaFisica.gravedad(); }, 60);
   }
-  function cerrar() { hoja.classList.remove("on"); hoja.setAttribute("aria-hidden", "true"); hoja.setAttribute("data-fisica-off", ""); html.classList.remove("tb-abierta"); }
+  /* cerrar(true): otra cosa ya se llevó la roca (las esferas): el Tablero se va sin moverla */
+  function cerrar(sinRoca) {
+    if (!abierto) return;
+    abierto = false; html.classList.remove("tbm-on"); try { AlmaBento.movil(false); } catch (e) {}
+    if (sinRoca === true) { pasos.forEach(clearTimeout); pasos = []; } else roca(false);
+  }
+  /* La roca de la esquina sigue siendo la roca: un toque abre tus áreas (las esferas, que la llevan al centro) y dos toques
+     hablan con Alma. Las dos cosas guardan el Tablero; Pendientes y Notificaciones van encima de él y al cerrarlas sigue ahí. */
+  (function vigilar() {
+    var o = ov(); if (!o || !window.MutationObserver) return setTimeout(vigilar, 400);
+    new MutationObserver(function () { if (abierto && o.classList.contains("on") && !o.classList.contains("quieta") && !/(^|\s)(pend|noti)(\s|$)/.test(o.className)) cerrar(); })
+      .observe(o, { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(function () { if (abierto && document.body.classList.contains("orbita-on")) cerrar(true); })
+      .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  })();
+  addEventListener("resize", function () { if (abierto) { if (AlmaBento.ancho()) cerrar(); else if (window.SANav && SANav.escena) { var e = esquina(); SANav.escena({ x: e.x, y: e.y, s: 74 }); } } });
   function opcion(k) { if (!/^[abc]$/.test(k)) return html.getAttribute("data-tb"); html.setAttribute("data-tb", k); pintar(); return k; }
-  setInterval(function () { if (hoja.classList.contains("on")) try { SANav.siesta({ despertar: true }); } catch (e) {} }, 10000);   // con el tablero abierto, Alma no se va de siesta
+  setInterval(function () { if (abierto) try { SANav.siesta({ despertar: true }); } catch (e) {} }, 10000);   // con el tablero abierto, Alma no se va de siesta
   function boton() {   // a) el botón grande entre «Pregúntale a Alma» e «Iniciar llamada»
     var fila = document.querySelector("#sa-nav-root .san-ov-btns"); if (!fila) return setTimeout(boton, 300);
     if (fila.querySelector(".tb-ob")) return;
@@ -5945,7 +6013,7 @@ window.SAPulso = {
     });
     b.addEventListener("click", function () { if (Date.now() - ya > 700) fn(); });
   }
-  toque($("tb-b-tablero"), abrir); $("tb-cerrar").onclick = cerrar;
+  toque($("tb-b-tablero"), abrir);
   /* Pendientes de la barra: por la puerta de sa-nav (SANav.pendientes). Antes hacía click() en la burbuja escondida de
      sa-nav, que solo abre al soltar el dedo: no pasaba nada. */
   toque($("tb-b-pend"), function () { if (window.SANav && SANav.pendientes) SANav.pendientes(); });
@@ -5956,7 +6024,7 @@ window.SAPulso = {
   window.addEventListener("pointerup", function () { y0 = null; });
   if (!html.getAttribute("data-tb")) html.setAttribute("data-tb", "b");
   setInterval(pintar, 30000); setTimeout(pintar, 1500);
-  window.AlmaTablero = { opcion: opcion, abrir: abrir, cerrar: cerrar };
+  window.AlmaTablero = { opcion: opcion, abrir: abrir, cerrar: cerrar, abierto: function () { return abierto; } };
   /* La entrada (el drop) ya no va sola a los 900 ms: la da La apertura cuando todo está listo (AlmaApertura). */
   if (window.AlmaFisica) AlmaFisica.iniciar({ selector: "[data-fisica], .pob-s .an, #orbita > *",
     obstaculo: function () { var s = window.SANav && SANav.siesta ? SANav.siesta() : null; return s && s.roca; } });

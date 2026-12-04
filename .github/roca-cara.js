@@ -1,6 +1,7 @@
 /* La cara de la roca (Juan, 4-dic-2026): al abrir el inicio el logo ΛLMΛ se vuelve una cara despacio (las Λ ojos, la L
    nariz, la M desaparece), saluda, se queda unos minutos y se va: la roca queda lisa. Revisa, sin navegador:
-   1. Los tiempos: unos 3 minutos para formarse y 7 minutos de cara (Juan, 4-dic-2026: «que permanezcan 7 minutos»).
+   1. Los tiempos: se forma en el primer minuto (Juan, 4-dic-2026: «que pase en el primer minuto de iniciar sesión») y
+      7 minutos de cara (Juan, 4-dic-2026: «que permanezcan 7 minutos»).
    2. Empieza como el logo (todo en su lugar) y termina lisa (nada se ve), sin números raros en el camino.
    3. La M se va antes de que la cara esté lista; ojos y nariz llegan a su lugar.
    4. Con reducir movimiento: sin saludo de la roca, sin parpadeo y sin mirar de lado.
@@ -9,6 +10,11 @@
    7. La M sale de escena (no se desvanece): el sobre que vuela a Pendientes casi siempre, o un accesorio que se dibuja.
    8. Varios saludos: cada uno mueve la roca y los ojos nunca se aplastan del todo (antes «desaparecían»).
    9. Alma imita a su personaje: cada invitado tiene sus expresiones y su saludo.
+   13. Una vez al día (Juan, 4-dic-2026): el logo solo en la primera apertura del día; las demás empiezan con los ojos
+       redondos, sin logo, sin nariz y sin la M (rocaCaraHoy, op.formada).
+   14. El glitch de las posiciones (Juan, 4-dic-2026: «una M atrás», «una especie de uniceja», «la nariz toda mal
+       puesta»): ningún accesorio ni la M quedan entre los ojos; nunca dos M a la vez; la nariz va con los ojos, no se sale
+       de la cara y termina en su lugar; nunca dos dibujos del logo (el completo y el monograma) en la cara.
    5. Todo conectado: el logo completo tiene sus 4 letras, el inicio la pide (cara: true) y la roca la pinta en cada cuadro.
    node .github/roca-cara.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -28,7 +34,7 @@ ok(T && T.letras && T.letras.join() === 'a1,l,m,a2', '0 · roca.json → cara: l
 if (!T) process.exit(1);
 ok(RT.logo.completo.d.split(/(?=M)/).length === T.letras.length, '0 · el logo completo tiene un trazo por letra', 'ds/tokens/roca.json');
 const forma = T.espera_s + T.forma_s, queda = T.queda_s;
-ok(forma >= 150 && forma <= 210, '1 · la cara se forma en unos 3 minutos (' + forma + ' s)', 'ds/tokens/roca.json');
+ok(forma >= 20 && forma <= 60, '1 · la cara se forma en el primer minuto (' + forma + ' s)', 'ds/tokens/roca.json');
 ok(queda >= 400 && queda <= 440, '1 · la cara se queda unos 7 minutos (' + queda + ' s)', 'ds/tokens/roca.json');
 const src = fuente('rocaCaraPose'); ok(!!src, '2 · rocaCaraPose existe una sola vez');
 if (!src) process.exit(1);
@@ -137,6 +143,42 @@ if (RB && ojo) {
   SLs.forEach((k) => { let min = 9; for (let f = 0; f <= 1; f += .02) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); if (q.ojos) min = Math.min(min, q.ojos.a1.h * q.ojos.a1.o / RB.h); } ok(min > .2, '10 · saludo ' + k + ' con ojos de robot: se ven todo el saludo (' + min.toFixed(2) + ')'); });
   exs.forEach((k) => { const q = pose((forma + T.saludo_s + 20) * 1000, T, false, { ex: { nombre: k, t: 3000, dura: Infinity } }); const d = ojo(q.ojos.a1, RB.pasos) + ojo(q.ojos.a2, RB.pasos); if (/NaN/.test(d)) mal++; });
   ok(!mal, '10 · cada expresión da ojos de robot válidos');
+}
+/* 13 · una vez al día */
+const hoyF = helper('rocaCaraHoy');
+ok(!!hoyF, '13 · rocaCaraHoy existe una sola vez');
+if (hoyF) {
+  const d1 = new Date(2026, 11, 4, 0, 5), d2 = new Date(2026, 11, 4, 23, 55), d3 = new Date(2026, 11, 5, 0, 1), m1 = hoyF(d1, null).marca;
+  ok(hoyF(d1, null).primera && hoyF(d1, undefined).primera && m1 === '2026-12-04' && !hoyF(d2, m1).primera && hoyF(d3, m1).primera && hoyF(new Date(2027, 0, 4), m1).primera, '13 · la primera apertura del día ve el logo; las demás del mismo día no; al día siguiente, otra vez (fecha local)');
+  const t2f = forma * 1000; let letras = 0, sinOjos = 0;
+  ['sobre'].concat(Object.keys(T.m.accesorios)).forEach((k) => { for (let ms = t2f; ms <= t2f + (T.saludo_s + T.nariz_se_va_s + 2) * 1000; ms += 100) { const q = pose(ms, T, false, { m: k, formada: true, abre: ms - t2f }); if (q.letras.a1.o + q.letras.a2.o + q.letras.l.o + q.letras.m.o > 0 || q.m.dibuja > 0 || q.m.lineas > 0 || q.m.vuela > 0) letras++; if (ms - t2f > T.robot.abre_ms && !(q.ojos && q.ojos.a1.o > .99)) sinOjos++; } });
+  ok(!letras && !sinOjos && pose(t2f, T, false, { formada: true }).fase === 'saludo', '13 · las demás aperturas: empieza saludando con los ojos redondos, sin logo, sin nariz y sin la M');
+  ok(/rocaCaraHoy\(new Date\(\), g\)/.test(NAV) && /sa_alma_cara_dia/.test(NAV) && /formada: CA\.formada/.test(NAV), '13 · el inicio decide con la fecha de hoy y lo guardado (sa_alma_cara_dia) y pinta la cara ya formada');
+}
+/* 14 · el glitch de las posiciones */
+{
+  const caja = (d) => { const xs = [], ys = []; let x = 0, y = 0; (d.match(/[MLHVQZ][^MLHVQZ]*/g) || []).forEach((c) => { const n = (c.slice(1).match(/-?\d*\.?\d+/g) || []).map(Number); if (c[0] === 'H') x = n[0]; else if (c[0] === 'V') y = n[0]; else if (c[0] !== 'Z') for (let i = 0; i + 1 < n.length; i += 2) { x = n[i]; y = n[i + 1]; xs.push(x); ys.push(y); } xs.push(x); ys.push(y); }); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const tr = RT.logo.completo.d.split(/(?=M)/), cen = {}; T.letras.forEach((k, i) => { const op = tr[i].match(/[MLHV]/g), n = tr[i].match(/-?\d*\.?\d+/g).map(Number), xs = [], ys = []; let x = 0, y = 0, j = 0; op.forEach((o) => { if (o === 'H') x = n[j++]; else if (o === 'V') y = n[j++]; else { x = n[j++]; y = n[j++]; } xs.push(x); ys.push(Math.max(0, Math.min(100, y))); }); cen[k] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; });
+  const RBg = T.robot || { w: 60, h: 60 }, ex1 = cen.a1[0] + T.ojos.a1.dx, ex2 = cen.a2[0] + T.ojos.a2.dx, ey = cen.a1[1] + T.ojos.a1.dy;
+  const entre = [ex1 - RBg.w / 2, ey - RBg.h / 2, ex2 + RBg.w / 2, ey + RBg.h / 2];   // la franja de los ojos, de un ojo al otro
+  const cruza = (b) => b[0] < entre[2] && b[2] > entre[0] && b[1] < entre[3] && b[3] > entre[1];
+  const malos = Object.keys(T.m.accesorios).filter((k) => cruza(caja(T.m.accesorios[k].d)));
+  ok(!malos.length, '14 · ningún accesorio de la M va entre los ojos ni encima de ellos (uniceja)' + (malos.length ? ': ' + malos.join(', ') : ''), 'ds/tokens/roca.json');
+  let mEntre = 0, dosM = 0;
+  Object.keys(S).forEach((k) => { for (let ms = 0; ms <= forma * 1000 + 6000; ms += 100) { const q = pose(ms, T, false, { m: k }), e = q.letras.m; if (q.u > .5 && e.o > .05 && cruza([cen.m[0] + e.dx - 10, cen.m[1] + e.dy - 10, cen.m[0] + e.dx + 10, cen.m[1] + e.dy + 10])) mEntre++; if (q.m.dibuja > .05 && e.o > .1) dosM++; } });
+  ok(!mEntre, '14 · al final de la forma la M ya no está entre los ojos');
+  ok(!dosM, '14 · nunca dos M: la M ya se apagó cuando su accesorio se dibuja');
+  let fuera = 0, atras = 0;
+  const tA = T.espera_s * 1000, tB = forma * 1000 - (T.robot ? T.robot.ms : 0);
+  for (let ms = 0; ms <= tB; ms += 50) {
+    const q = pose(ms, T, false, {}), n = [cen.l[0] + q.letras.l.dx, cen.l[1] + q.letras.l.dy], a = [cen.a1[0] + q.letras.a1.dx, cen.a1[1] + q.letras.a1.dy], b = [cen.a2[0] + q.letras.a2.dx, cen.a2[1] + q.letras.a2.dy];
+    if (n[0] < a[0] || n[0] > b[0] || n[1] < Math.min(a[1], b[1]) - 30 || n[1] > 115) fuera++;
+    const kO = ((q.letras.a1.dy / T.ojos.a1.dy) + (q.letras.a2.dy / T.ojos.a2.dy)) / 2, kN = q.letras.l.dx / T.nariz.dx;
+    if (ms > tA && Math.abs(kN - kO) > .2) atras++;
+  }
+  const qf = pose(tB - 5, T, false, {});
+  ok(!fuera && !atras && Math.abs(qf.letras.l.dx - T.nariz.dx) < .5 && Math.abs(qf.letras.l.dy - T.nariz.dy) < .5, '14 · la nariz va con los ojos (nunca se queda atrás), no se sale de la cara y termina en su lugar');
+  ok(/\.san-cara \.san-lg-a\{display:block!important\}\.san-scope \.san-cara \.san-lg-c\{display:none!important\}/.test(NAV), '14 · en la cara solo se ve el logo completo por letras (nunca el monograma a la vez)');
 }
 /* 9 · personajes */
 const P = T.personajes || {};

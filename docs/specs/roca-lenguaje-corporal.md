@@ -54,11 +54,21 @@
 - **Cambio de tema** = un viaje al siguiente punto. Se lee en lo que Alma dice («cambiando de tema», «otra cosa:», «por
   cierto», «y sobre…»; no «¿necesitas otra cosa?» ni «y sobre todo»). La **despedida** («hasta luego», «adiós», «que
   descanses»…) gana: vuelve a casa. En la app de Alma, colgar también la regresa paso a paso.
+  **También es cambio de tema** (Hub #1212, Juan 3-dic-2026): que el tema de la conversación pase a otra categoría
+  (`rocaTema`: general → serio, salud → familia…; general → general no) o que llegue un tablero de tema nuevo (no el de
+  reposo). Entre viaje y viaje de tema pasan **al menos ~20 s** (`viajes.tema_min_ms`): no se mueve a cada frase
+  (`rocaTemaCambio`, `rocaTemaEspera`).
 - **Tamaño al viajar** (decisión de Juan pendiente; va la recomendada): al salir del centro se achica al tamaño botón y en
   casa recupera el suyo. Se cambia sin tocar código en `ds/tokens/roca.json` → `viajes.grande`: «achica» o «quieta» (la
   piedra grande no sale del centro).
-- No viaja en el chat, con el menú abierto, mientras la arrastras ni cuando la página la puso en otro lugar (el tablero
-  de la llamada). Siempre entera dentro de la pantalla (`rocaEncaje`).
+- No viaja en el chat, con el menú abierto, mientras la arrastras ni cuando la página la puso en otro lugar. Siempre entera
+  dentro de la pantalla (`rocaEncaje`).
+- **Con la tarjeta o el tablero de la llamada** (Hub #1212): la página dice qué lugares de la línea deja libres
+  (`SANav.escena({ …, libres, tema })`) y la roca viaja solo por ellos, sin tapar la tarjeta (`rocaPuedeViajar`,
+  `rocaSiguienteLibre`). Con el tablero (abajo a la derecha) viaja a abajo a la izquierda y los botones de la llamada pasan
+  a la derecha (`data-roca-lugar="bl"` en `<html>`); con la tarjeta de siempre (arriba), por la fila de arriba. Si no queda
+  nada libre más adelante, vuelve a su lugar del tablero; al despedirse, también. Sin la llamada, el tablero la ancla como
+  siempre.
 - Al ir del centro al chat o al tablero (y de vuelta) sigue las líneas, no la diagonal (Juan, 3-dic-2026): primero de
   lado y luego abajo (cc → mr → br); al volver, primero sube y luego de lado (`rocaPrimerEje`, `piedraPorLinea`).
 - En el código: `rocaSiguiente`, `rocaPasoACasa`, `rocaCambioDeTema`, `rocaDespedida`, `rocaEstilo`, `rocaViaje` y
@@ -69,9 +79,11 @@
 - En cualquier posición, mientras hay conversación, la roca **flota** (sube y baja apenas). Fuera de la conversación,
   quieta.
 - La energía la pone el **Modo Weebo** que Alma ya mide (0 a 3; en la llamada llega con `nivel_weebo`, en el chat con el
-  nivel de `weebo.js`): más nivel, flota un poco más y más rápido (de 2 a 5 px, de 3,4 a 2,1 s por vuelta) y viaja más
-  rápido. Llega a la roca con `SANav.rocaEnergia(n)` (el evento «personalidad» de la app y `nivel_weebo` en la web);
-  cada conversación empieza en 0.
+  nivel de `weebo.js`): más nivel, flota un poco más y más rápido (de 3,4 a 2,1 s por vuelta) y viaja más rápido. Cuánto
+  sube y baja es **proporcional a su tamaño** (Hub #1212): de ~1,5 % del diámetro con energía 0 a ~3 % con energía 3, nunca
+  menos de 2 a 5 px (`rocaFlotePx`, `viajes.energia.flote_pct` y `flote_px`). Llega a la roca con `SANav.rocaEnergia(n)`
+  (el evento «personalidad» de la app y `nivel_weebo` en la web); cada conversación empieza en **1** (`viajes.energia.inicio`)
+  para que el flote se note desde el principio.
 - Con «reducir movimiento» no flota y cambia de lugar sin animación ni cometa.
 
 ## 4. Cómo viaja: el tema y el Modo Weebo (construido, Hub #1209 T1 y T2)

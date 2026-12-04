@@ -949,6 +949,11 @@
   html.tvb-on #sa-nav-root .san-ov-st, html.tvb-on #sa-nav-root .san-ov-tip { display: none; }
   html.tvb-on #sa-nav-root .san-ov-cap { min-height: 0; font-size: 13px; text-align: left; text-wrap: pretty; }
   html.tvb-on #sa-nav-root .san-ov-btns { gap: 18px; }
+  /* La roca viajó abajo a la izquierda (Hub #1212, data-roca-lugar de js/sa-nav.js): lo que dice Alma y los botones pasan a la derecha. */
+  html.tvb-on #sa-nav-root .san-ov.on:not(.chat):not(.min):not(.ending) .san-ov-ui { transition: opacity 1.1s cubic-bezier(.45,0,.55,1) .55s, scale 1.3s cubic-bezier(.22,.61,.36,1) .55s, transform .5s cubic-bezier(.22,.61,.36,1); }
+  html.tvb-on[data-roca-lugar="bl"] #sa-nav-root .san-ov-ui { transform: translateX(calc(100vw - 100% - 2 * max(16px, env(safe-area-inset-left)))); align-items: flex-end; }
+  html.tvb-on[data-roca-lugar="bl"] #sa-nav-root .san-ov-cap { text-align: right; }
+  @media (prefers-reduced-motion: reduce) { html.tvb-on #sa-nav-root .san-ov.on:not(.chat):not(.min):not(.ending) .san-ov-ui { transition: opacity .2s ease; } }
   html.tvb-on .hola, html.tvb-on .vj-vivo, html.tvb-on .vj-salas, html.tvb-on .aviso, html.tvb-on .calle-linea { opacity: 0 !important; pointer-events: none !important; }
   .tvb { --r: clamp(54px, 15vw, 64px); --g: 8px; position: absolute; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 56px));
     bottom: calc(max(34px, env(safe-area-inset-bottom) + 14px) + 128px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
@@ -1725,7 +1730,7 @@
 <script src="../js/alma-voz.js?v=2026-12-03-ruta"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-04-version2"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-viaje"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-piensa.js?v=2026-12-04-piensa"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
@@ -4739,7 +4744,10 @@ window.SAPulso = {
   });
   /* ── fin del Panel de Claudio ── */
   /* Dónde va la roca: «arriba» (tarjeta de siempre: sube y se achica a 96 px) · «esquina» (tablero bento: abajo a la derecha,
-     74 px; tocarla la regresa al centro y oculta el tablero) · null (vuelve al centro). */
+     74 px; tocarla la regresa al centro y oculta el tablero) · null (vuelve al centro).
+     En la llamada la roca sigue viajando (Hub #1212): libres = los lugares de la línea que la tarjeta no tapa (arriba: la fila
+     de arriba; con el tablero: abajo a la izquierda, y sus botones pasan a la derecha con data-roca-lugar="bl"); tema = la
+     tarjeta de tema (no la de reposo): otra tarjeta de tema cuenta como cambio de tema. */
   var abajo = 0;
   function bordeAbajo() {
     if (abajo) return abajo;
@@ -4749,8 +4757,9 @@ window.SAPulso = {
   function roca(modo) {
     if (!window.SANav || !SANav.escena) return;
     var W = document.documentElement.clientWidth || window.innerWidth || 390, H = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
-    if (modo === "arriba") { var aj = $("b-ajustes"), arriba = aj ? aj.getBoundingClientRect().bottom : 60; SANav.escena({ y: (arriba + 14 + 48) / H, s: 96 }); TV.movida = modo; }
-    else if (modo === "esquina") { SANav.escena({ x: (W - 18 - 37) / W, y: (H - bordeAbajo() - 37) / H, s: 74, tocar: alTocarAlma }); TV.movida = modo; }
+    var tema = TV.t && TV.t.clave !== "reposo" ? String(TV.t.id || "") : "";
+    if (modo === "arriba") { var aj = $("b-ajustes"), arriba = aj ? aj.getBoundingClientRect().bottom : 60; SANav.escena({ y: (arriba + 14 + 48) / H, s: 96, libres: ["tl", "tc", "tr"], tema: tema }); TV.movida = modo; }
+    else if (modo === "esquina") { SANav.escena({ x: (W - 18 - 37) / W, y: (H - bordeAbajo() - 37) / H, s: 74, tocar: alTocarAlma, libres: ["bl", "br"], tema: tema }); TV.movida = modo; }
     else if (TV.movida) { TV.movida = false; SANav.escena(null); }
   }
   function rocaArriba(on) { roca(on ? "arriba" : null); }

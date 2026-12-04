@@ -144,7 +144,7 @@ const paso = fuente('gestoPaso') || '';
 ok(/GE\.mov = !RM && !AL\.chat && !stoneDrag && !\(V\.anim && V\.anim\.choque\);/.test(paso) && /return g && GE\.mov \?/.test(fuente('gestoTf') || ''),
   '5 · dentro del chat, con reducir movimiento, arrastrándola o chocando: solo la luz (sin movimiento)');
 ok(/viajeTf\(\) \+ gestoTf\(\);/.test(NAV) && /\+ gestoLuz\(\)\)\.toFixed\(3\)\);/.test(NAV) && /\+ gestoLuz\(\) \* \.8, 0, 1\.5\)/.test(NAV), '5 · el gesto se suma al transform del viaje y su luz a --lit y --halo');
-ok(/viajeCola\(now\);\s*\n\s*gestoPaso\(now\);/.test(NAV) && /var gf = gestoFlote\(\);/.test(NAV) && /-en\.flote_px\[n\] \* gf \* Math\.sin/.test(NAV), '5 · se muestrea cuadro a cuadro con el viaje y cambia el flote (escucha, seria)');
+ok(/viajeCola\(now\);\s*\n\s*gestoPaso\(now\);/.test(NAV) && /var gf = gestoFlote\(\);/.test(NAV) && /-rocaFlotePx\(aS\.x, n, en\) \* gf \* Math\.sin/.test(NAV), '5 · se muestrea cuadro a cuadro con el viaje y cambia el flote (escucha, seria)');
 const rp = fuente('gestoReacPaso') || '', rr = fuente('gestoReac') || '';
 ok(/setAttribute\("aria-hidden", "true"\)/.test(rr) && /E\.ov\.appendChild\(el\)/.test(rr) && /ROCA\.halo\.esferas\[g\.color\]/.test(rr), '5 · la reacción es .san-reac en la capa de la roca, aria-hidden, con el color de su esfera (tokens)');
 ok(/now - re\.t0 >= re\.ms \|\| AL\.chat \|\| !AL\.vis \|\| RM \|\| gestoGif\(\) \? null : rocaReacLugar\(/.test(rp) && /if \(rocaReacToca\(re\.p,/.test(rp) && /re\.p\.x \+ \(obj\.x - re\.p\.x\) \* R\.sigue/.test(rp),

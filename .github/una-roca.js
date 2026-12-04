@@ -22,6 +22,10 @@
       oficial»): la única luz dentro de la piedra es la capa san-st-lit (ROCA.material.luz: blanco cálido con tono melocotón,
       más suave); solo rocaBrillo cambia su color o su fuerza (una expresión la tiñe: enojo roja, ¡hurra! amarilla…) y
       nadie pinta otra luz dentro de la roca (pseudo-elementos, degradados, sombras o filtros sobre sus capas).
+   9. Un solo halo (Juan, 4-dic-2026: «implementemos los de un solo halo para los avisos»): el halo de afuera es el brillo
+      san-st-glow y su anillo san-st-ring, con el degradado de su estado (Alma, Claudio o la esfera). Solo rocaHalo lo tiñe
+      (--san-halo) o le sube la luz (--halo-mas): una expresión o un aviso (suave, importante, urgente, de Claudio) lo llaman
+      y nadie pinta otra capa de color en el halo o el anillo (pseudo-elementos, sombras de color, otra máscara del halo).
    (En la app de iPhone lo mismo lo revisa su robot: Alma/RocaTokens.swift sale de roca.json y solo RocaAlma.swift dibuja.)
    node .github/una-roca.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -224,6 +228,51 @@ if (mezcla) {
   ok(m1.slice(3).every((c) => c === hexA(roja)) && rgbDe('#' + m1[0].split(',').map((v) => (+v).toString(16).padStart(2, '0')).join(''))[1] < rgbDe(LZ.nucleo[0])[1],
     '8 · con enojo el brillo oficial se pone rojo (el tinte entero; el núcleo, en parte)');
   ok(mh.slice(3).every((c, i) => c !== base[3 + i] && c !== hexA(roja)), '8 · a media expresión, a medio camino (el fundido no salta)');
+}
+
+/* 9 · Un solo halo (Juan, 4-dic-2026: «implementemos los de un solo halo para los avisos»; del brillo: «nunca van a ser
+   adicionales: siempre el del botón roca, el oficial»). */
+const TH = (T.halo || {}).tine || {};
+ok(JSON.stringify(TH.orden) === '["expresion","aviso"]' && TH.mas_max > 0 && TH.mas_max <= 1.2,
+  '9 · roca.json → halo.tine: las fuentes que tiñen el halo, en orden (expresion, aviso encima) y lo más que le suben la luz (mas_max ≤ 1,2)');
+ok(['rocaHalo', 'rocaHaloMezcla', 'rocaHaloBase'].every((n) => (NAV.match(new RegExp('function ' + n + '\\(', 'g')) || []).length === 1),
+  '9 · sa-nav.js tiene una sola rocaHalo (el cableado), una sola rocaHaloMezcla (pura) y una sola rocaHaloBase');
+const fHa = (() => { const i = NAV.indexOf('function rocaHalo('); if (i < 0) return ''; let n = 0, k = NAV.indexOf('{', i); for (; k < NAV.length; k++) { if (NAV[k] === '{') n++; else if (NAV[k] === '}' && --n === 0) break; } return NAV.slice(i, k + 1); })();
+const sinHa = NAV.replace(fHa, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n"]*$/gm, '');
+const tinen = (sinHa.match(/[^\n]{0,40}(--san-halo|--halo-mas)[^\n]{0,40}/g) || []).filter((l) =>
+  !/var\(--san-halo,|var\(--halo-mas,0\)|\]\{--san-halo:" \+ degr\(ROCA\.halo\.esferas\[k\]\)|;--san-halo:" \+ GRAD \+ ";/.test(l));
+ok(fHa && /setProperty\("--san-halo", g\)/.test(fHa) && /setProperty\("--halo-mas", m\)/.test(fHa) && !tinen.length,
+  '9 · solo rocaHalo tiñe el halo (--san-halo) o le sube la luz (--halo-mas); usa rocaHalo(el, quien, colores, tine, fuerza)' + (tinen.length ? ': ' + tinen[0].trim() : ''));
+const capasHalo = (NAV.match(/"[^"\n]*(\.san-st-(glow|ring)|\.san-rock[^"{\s,]*)::?(before|after)\{[^"\n]*/g) || []);
+ok(!capasHalo.length && !/san-av::|san-av \.san-st-ring|--av-halo|--av-tinte|--san-av-g/.test(NAV),
+  '9 · ni la roca, ni su halo, ni su anillo llevan otra capa (pseudo-elementos): un aviso o una expresión tiñe el halo oficial con rocaHalo' + (capasHalo.length ? ': ' + capasHalo[0].slice(0, 90) : ''));
+ok((NAV.match(/;mask:" \+ GLOW_MASK/g) || []).length === 1 && (NAV.match(/;mask:" \+ RING_MASK/g) || []).length === 1 &&
+  (NAV.match(/class="san-st-glow"/g) || []).length === 1 && (NAV.match(/class="san-st-ring"/g) || []).length === 1,
+  '9 · un solo brillo de afuera (san-st-glow, su máscara) y un solo anillo (san-st-ring), los de piedraHTML');
+const reglasHalo = NAV.split('\n').filter((l) => /^\s*"/.test(l)).join('\n').match(/[^{}"]*\.san-st-(glow|ring)[^{}"]*\{[^{}]*\}/g) || [];
+const pintaHalo = reglasHalo.filter((r) => /(background|box-shadow|filter|border(-color)?|outline)\s*:/.test(r.slice(r.indexOf('{'))) && !/^\s*\.san-scope \.san-st-ring,\.san-scope \.san-st-glow\{position:absolute;border-radius:50%;pointer-events:none;background:var\(--san-halo," \+ GRAD \+ "\)\}/.test(r.replace(/^[\s,]*/, '')));
+ok(reglasHalo.length >= 3 && !pintaHalo.length, '9 · el color del halo y del anillo se pone en una sola regla (var(--san-halo)): nadie les pone otro fondo, sombra, filtro ni borde' + (pintaHalo.length ? ': ' + pintaHalo[0].trim().slice(0, 90) : ''));
+ok(/\.san-st-glow\{inset:[^\n]*opacity:calc\(var\(--halo\) \+ var\(--halo-mas,0\) \* max\(0, 1 - var\(--halo\)\)\)/.test(NAV) && /"@keyframes san-halo\{" \+ ROCA\.halo\.opacidad\.respira\.map\([^\n]*opacity:calc\(var\(--halo\) \* " \+ r \+ " \+ var\(--halo-mas,0\) \* max\(0, 1 - var\(--halo\) \* " \+ r \+ "\)\)/.test(NAV),
+  '9 · la luz que suben un aviso o una expresión (--halo-mas) va en el mismo brillo, también mientras respira, sin pasarse de 1 (el pulso no se aplana)');
+ok(/rocaHalo\(E\.stone, "expresion", X\.color, k, 0\)/.test(NAV) && /rocaHalo\(E\.stone, "expresion", null, 0, 0\)/.test(NAV), '9 · una expresión tiñe el halo oficial con rocaHalo y al terminar lo deja en su color de reposo');
+ok(/rocaHalo\(el, "aviso", avisoColores\(AV\.mostrado\), v\.tinte \* k, v\.halo \* k\)/.test(NAV) && /rocaHalo\(R0, "aviso", avisoColores\(av\.k\), cv\.tinte \* f, cv\.halo \* f\)/.test(NAV),
+  '9 · los avisos (suave, importante, urgente, de Claudio), también en «Probar la roca», tiñen el halo oficial con rocaHalo');
+/* fuera de sa-nav: nadie tiñe el halo de la roca ni le pone capas; solo el estado de Claudio (alma-voz.js) cambia su degradado */
+const otrosHalo = otros.filter((f) => f !== 'js/alma-voz.js' && /--san-halo|--halo-mas|san-st-glow|san-st-ring/.test(leer(f).replace(/\/\*[\s\S]*?\*\//g, '')));
+const capasFuera = otros.flatMap((f) => (cssDe(f).match(/[^{}"']*\.san-(rock|st-glow|st-ring|bt|face)[^{}"']*::?(before|after)[^{}"']*\{[^{}]*\}/g) || []).map((r) => f + ' → ' + r.trim().slice(0, 60)));
+ok(!otrosHalo.length && !capasFuera.length, '9 · ninguna otra página ni script tiñe el halo de la roca ni le suma una capa (usa SANav.rocaAviso o SANav.halo)' + (otrosHalo.concat(capasFuera).length ? ': ' + otrosHalo.concat(capasFuera)[0] : ''));
+const hMez = (() => { const a = fnNav('rocaHaloEx'), i = NAV.indexOf('function rocaHaloMezcla('); if (!a || i < 0) return null; let n = 0, k = NAV.indexOf('{', i); for (; k < NAV.length; k++) { if (NAV[k] === '{') n++; else if (NAV[k] === '}' && --n === 0) break; }
+  try { return new Function('rocaHaloEx', NAV.slice(i, k + 1) + '; return rocaHaloMezcla;')(a); } catch (e) { return null; } })();
+ok(!!hMez, '9 · rocaHaloMezcla es pura');
+if (hMez) {
+  const base = T.halo.estados.alma, urg = T.halo.esferas.proposito, enojo = T.cara.expresiones.enojo.color, J = JSON.stringify;
+  ok(J(hMez(base, [])) === J(base) && J(hMez(base, [{ colores: urg, tine: 0 }, { colores: null, tine: 1 }])) === J(base), '9 · sin tinte, el halo queda exacto en su color de reposo');
+  const u1 = hMez(base, [{ colores: urg, tine: 1 }]);
+  ok(u1.length === base.length && u1.every((p, i) => p[1] === base[i][1]) && u1[0][0].toUpperCase() === urg[0][0].toUpperCase() && u1[u1.length - 1][0].toUpperCase() === urg[urg.length - 1][0].toUpperCase(),
+    '9 · con el urgente entero, el halo y el anillo toman su color (sus mismas paradas, nada encima)');
+  ok(J(hMez(base, [{ colores: enojo, tine: 1 }, { colores: urg, tine: 1 }])) === J(u1), '9 · el aviso va encima de la expresión (con el aviso entero, se ve el aviso)');
+  const h5 = hMez(base, [{ colores: urg, tine: .5 }]);
+  ok(h5.every((p, i) => p[0] !== base[i][0] || base[i][0] === u1[i][0]) && h5.some((p, i) => p[0] !== u1[i][0]), '9 · a medio fundido, a medio camino (sin saltos)');
 }
 
 /* Health */

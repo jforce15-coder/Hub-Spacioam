@@ -100,7 +100,7 @@ function swift(t) {
     '    static let sombraCerca = (y: ' + f(S.cerca.y) + ', blur: ' + f(S.cerca.blur) + ', alfa: ' + f(S.cerca.alfa) + ')\n\n' +
     '    // Tamaños con nombre (px de la web = puntos del iPhone)\n' +
     '    enum Tam {\n' + tam + '\n        static let inicioMin: CGFloat = ' + f(t.tamanos.inicio.min) + ', inicioMax: CGFloat = ' + f(t.tamanos.inicio.max) + '\n    }\n\n' +
-    '    // Logo ΛLMΛ (piedra de ' + L.grande_desde + ' o más) y monograma «ΛL»; el destello cuando Alma hace algo\n' +
+    '    // Logo ΛLMΛ (piedra de ' + L.grande_desde + ' o más) y monograma (solo los dos ojos Λ); el destello cuando Alma hace algo\n' +
     '    static let logoGrandeDesde: CGFloat = ' + f(L.grande_desde) + '\n' +
     '    static let logoTrazoMin: CGFloat = ' + f(L.trazo_min_px) + '\n' +
     '    static let logoColor: UInt32 = ' + hex(L.color) + ', logoColorChico: UInt32 = ' + hex(L.color_chico) + '\n' +

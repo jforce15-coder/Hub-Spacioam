@@ -29,7 +29,7 @@ ok(T.recorridos.every((k) => T.ms[k] > 0 && T.nombres[k]) && T.salidas.concat(T.
 ok(T.max_s === 300 && T.esperas_s.every((s) => s <= T.max_s), '0 · nunca más de 5 minutos sin una escena (Juan)', 'ds/tokens/roca.json');
 
 const espera = fn('rocaSiestaEspera'), pulso = fn('rocaSiestaPulso'), puede = fn('rocaSiestaPuede'), orden = fn('rocaSiestaOrden');
-const escena = fn('rocaSiestaEscena', ['rocaSiestaOrden']), pose = fn('rocaSiestaPose', ['rocaSiestaSalida', 'rocaSiestaRec', 'rocaSiestaVuelta']);
+const escena = fn('rocaSiestaEscena', ['rocaSiestaOrden']), pose = fn('rocaSiestaPose', ['rocaSiestaPoseLibre', 'rocaSiestaDentro', 'rocaSiestaSalida', 'rocaSiestaRec', 'rocaSiestaVuelta']);
 ok(espera && pulso && puede && orden && escena && pose, '0 · las funciones puras de la siesta (una sola copia de cada una)');
 if (!(espera && pulso && puede && orden && escena && pose)) process.exit(1);
 
@@ -54,22 +54,26 @@ ok(JSON.stringify(escena('2026-12-4', 3, T)) === JSON.stringify(escena('2026-12-
 /* 4 · poses */
 const g = { hx: 195, hy: 350, l: 60, t: 70, r: 330, b: 780, R: 130, c: T.chico };
 const giro = (a) => Math.abs((((a % 360) + 540) % 360) - 180);
-let malos = [], saltos = [];
+let malos = [], saltos = [], afuera = [];
+const AR = { l: 0, t: 0, r: 390, b: 844 }; g.A = AR;
 for (const sa of T.salidas) for (const rc of T.recorridos) for (const vu of T.vueltas) for (const e of [0, 1]) {
   const P = T.partes, mr = T.ms[rc], ms = P.salida_ms + mr + P.vuelta_ms, esc = { salida: sa, recorrido: rc, vuelta: vu, espejo: !!e, ms: ms, partes: [P.salida_ms / ms, (P.salida_ms + mr) / ms] };
-  const a = pose(esc, 0, g), z = pose(esc, .9999, g), N = Math.round(ms / 16.7); let prev = null, raro = false, salto = 0;
+  const a = pose(esc, 0, g), z = pose(esc, .9999, g), N = Math.round(ms / 16.7); let prev = null, raro = false, salto = 0, fuera = false;
   for (let i = 0; i <= N; i++) {
     const p = pose(esc, i / N, g);
     if (![p.x, p.y, p.rot, p.s, p.sx, p.sy, p.luz].every(Number.isFinite) || p.s <= 0 || p.sx <= 0 || p.sy <= 0) raro = true;
+    const rad = g.R * p.s * Math.max(1, p.sx, p.sy); if (p.x - rad < AR.l - .5 || p.x + rad > AR.r + .5 || p.y - rad < AR.t - .5 || p.y + rad > AR.b + .5) fuera = true;
     if (prev && sa !== 'asoma') salto = Math.max(salto, Math.hypot(p.x - prev.x, p.y - prev.y));
     prev = p;
   }
   const casaA = Math.hypot(a.x - g.hx, a.y - g.hy) < .5 && Math.abs(a.s - 1) < .01 && giro(a.rot) < 1;
   const casaZ = Math.hypot(z.x - g.hx, z.y - g.hy) < 3 && Math.abs(z.s - 1) < .03 && giro(z.rot) < 3;
+  if (fuera) afuera.push(sa + '/' + rc + '/' + vu + (e ? '/espejo' : ''));
   if (raro || !casaA || !casaZ) malos.push(sa + '/' + rc + '/' + vu + (e ? '/espejo' : ''));
   if (salto > 40) saltos.push(sa + '/' + rc + '/' + vu + ' ' + salto.toFixed(0) + ' px');
 }
 ok(!malos.length, '4 · las ' + total + ' escenas empiezan y terminan en casa, a su tamaño y derecha, sin números raros' + (malos.length ? ': ' + malos.slice(0, 4).join(', ') : ''));
+ok(!afuera.length, '4 · Alma nunca sale de la pantalla: en las ' + total + ' escenas la roca entera queda dentro (Juan, 4-dic-2026)' + (afuera.length ? ': ' + afuera.slice(0, 4).join(', ') : ''));
 ok(!saltos.length, '4 · sin saltos de más de 40 px de un cuadro al siguiente' + (saltos.length ? ': ' + saltos.slice(0, 4).join(', ') : ''));
 const m = pose({ salida: 'encoge', recorrido: 'rebote', vuelta: 'aterriza', espejo: false, ms: 8000, partes: [.16, .8] }, .5, g), me = pose({ salida: 'encoge', recorrido: 'rebote', vuelta: 'aterriza', espejo: true, ms: 8000, partes: [.16, .8] }, .5, g);
 ok(Math.abs((m.x - g.l) - (g.r - me.x)) < .5 && Math.abs(m.y - me.y) < .5 && Math.abs(m.s - T.chico) < .01, '4 · el espejo es la misma escena al revés, y mientras recorre va chica (' + T.chico + ')');

@@ -1,7 +1,7 @@
 /* ═══ UNIDAD: de «edificio + unidad», el nombre de la propiedad o la unidad sola a UNA propiedad ═══════════════════
    Juan, 4-dic-2026: «yo le digo, Alma, mándame un mensaje para el huésped de <edificio> <unidad>, dile esto. Y lo que
-   no puedo creer es que no lo identifique». Las propiedades se llaman «Z10 - Edificio - 1808» (zona · edificio ·
-   unidad); Juan las dice como «Edificio 1808», «el 1808», «edificio A cuatro 304» o «la de <edificio>», y el dictado las
+   no puedo creer es que no lo identifique». Las propiedades se llaman «Z10 - Edificio - 1414» (zona · edificio ·
+   unidad); Juan las dice como «Edificio 1414», «el 1414», «edificio Q siete 207» o «la de <edificio>», y el dictado las
    cambia («EU» por «EON», «V» por «B»). La búsqueda por parecido (bqBuscar_) pedía que TODAS las palabras coincidieran:
    «huésped», una letra dicha («a cuatro») o un edificio mal oído la dejaban sin resultado o «aproximada».
    unidadResolver_(texto, nombres) es el ÚNICO lugar que convierte lo que dice Juan en una propiedad:
@@ -29,7 +29,7 @@ var UN_PREFIJOS_ = /^(edificio|edif|torre|residencial|condominio|casa)(?=[a-z0-9
 
 function unNorm_(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ''); }
 
-/* «Z10 - Edificio - 1808» → { nombre, zona: 'z10', edificio: 'Edificio', claves: ['edificio'], unidad: '1808' }.
+/* «Z10 - Edificio - 1414» → { nombre, zona: 'z10', edificio: 'Edificio', claves: ['edificio'], unidad: '1414' }.
    Sin unidad («Casa del lago», «Lago»): el nombre entero es el edificio. */
 function unidadPartes_(nombre) {
   var n = String(nombre || '').trim(), p = n.split(/\s+[-–]\s+/).map(function (x) { return x.trim(); }).filter(Boolean);

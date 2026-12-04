@@ -19,54 +19,54 @@ const fn = (src, n) => { const i = src.indexOf('function ' + n + '('); if (i < 0
 const cod = leer('Código.js'), ag = leer('agente.js'), fuentes = leer('fuentes.js');
 
 /* ── 1 · El resolvedor ── */
-const PROPS = ['Z10 - Lirio - 1808', 'Z10 - Lirio - 705', 'Z10 - Nogal - 901', 'Z4 - EdificioQ7 - 304', 'Z2 - Bernal - 1103', 'Z7 - Pino - B7',
-  'Z7 - Pino - D2', 'Z1 - Centro Sol - 1102', 'Z10 - Roble - 1102', 'Z10 - Roble - 506', 'Z14 - T9 - 703', 'Z14 - T9 - 703', 'Casa del Lago', 'Montaña - Valle - 64B'];
+const PROPS = ['Z10 - Lirio - 1414', 'Z10 - Lirio - 409', 'Z10 - Nogal - 602', 'Z4 - EdificioQ7 - 207', 'Z2 - Bernal - 1205', 'Z7 - Pino - B7',
+  'Z7 - Pino - D2', 'Z1 - Centro Sol - 1102', 'Z10 - Roble - 1102', 'Z10 - Roble - 506', 'Z14 - T9 - 808', 'Z14 - T9 - 808', 'Casa del Lago', 'Montaña - Valle - 64B'];
 const c1 = { console }; vm.createContext(c1);
 vm.runInContext(leer('buscar.js') + '\n' + leer('unidad.js'), c1);
 const R = q => c1.unidadResolver_(q, PROPS) || {};
 const es = (q, p, por) => { const r = R(q); ok(r.propiedad === p && (!por || r.por === por), '1 · «' + q + '» → ' + p + ' (' + JSON.stringify(r) + ')'); return r; };
-es('Lirio 1808', 'Z10 - Lirio - 1808', 'edificio y unidad');
-es('huésped del 1808', 'Z10 - Lirio - 1808', 'unidad');
-es('el huésped del 901 de NU', 'Z10 - Nogal - 901', 'unidad');   // el edificio mal oído: manda la unidad
-es('edificio cu siete 304', 'Z4 - EdificioQ7 - 304');
-es('huésped del edificio Q7', 'Z4 - EdificioQ7 - 304', 'edificio');   // un edificio con una sola unidad
-es('Vernal 1103', 'Z2 - Bernal - 1103', 'edificio y unidad');
+es('Lirio 1414', 'Z10 - Lirio - 1414', 'edificio y unidad');
+es('huésped del 1414', 'Z10 - Lirio - 1414', 'unidad');
+es('el huésped del 602 de NU', 'Z10 - Nogal - 602', 'unidad');   // el edificio mal oído: manda la unidad
+es('edificio cu siete 207', 'Z4 - EdificioQ7 - 207');
+es('huésped del edificio Q7', 'Z4 - EdificioQ7 - 207', 'edificio');   // un edificio con una sola unidad
+es('Vernal 1205', 'Z2 - Bernal - 1205', 'edificio y unidad');
 es('Pino be siete', 'Z7 - Pino - B7');
-es('huésped de T9', 'Z14 - T9 - 703', 'edificio');   // dos anuncios con el mismo nombre son una unidad
+es('huésped de T9', 'Z14 - T9 - 808', 'edificio');   // dos anuncios con el mismo nombre son una unidad
 es('Casa del Lago', 'Casa del Lago');
 es('Valle 64 B', 'Montaña - Valle - 64B');
-const conNombre = es('Carmela de Lirio 1808', 'Z10 - Lirio - 1808');
+const conNombre = es('Carmela de Lirio 1414', 'Z10 - Lirio - 1414');
 ok(conNombre.resto === 'carmela', '1 · lo que sobra es el nombre del huésped (' + conNombre.resto + ')');
 const varias = R('1102');
 ok(!varias.propiedad && varias.opciones && varias.opciones.length === 2, '1 · «1102» está en dos edificios: opciones, sin elegir (' + JSON.stringify(varias) + ')');
 const ed = R('huésped de Lirio');
 ok(!ed.propiedad && ed.opciones && ed.opciones.length === 2, '1 · «Lirio» (dos unidades): opciones');
-const otro = R('Roble 1808');
-ok(!otro.propiedad && otro.conflicto, '1 · «Roble 1808»: Roble existe y no tiene 1808, no adivina por la unidad (' + JSON.stringify(otro) + ')');
+const otro = R('Roble 1414');
+ok(!otro.propiedad && otro.conflicto, '1 · «Roble 1414»: Roble existe y no tiene 1414, no adivina por la unidad (' + JSON.stringify(otro) + ')');
 ok(!c1.unidadResolver_('Carmela', PROPS), '1 · un nombre solo no es una propiedad');
-ok(c1.unidadClave_('Z10 - Lirio - 1808') === c1.unidadClave_('Lirio 1808') && c1.unidadClave_('Z4 - EdificioQ7 - 304') === c1.unidadClave_('Q7 304'),
+ok(c1.unidadClave_('Z10 - Lirio - 1414') === c1.unidadClave_('Lirio 1414') && c1.unidadClave_('Z4 - EdificioQ7 - 207') === c1.unidadClave_('Q7 207'),
   '1 · el mismo apartamento con el nombre de Hospitable y el de Epi es la misma unidad');
 
 /* ── 2 · Las reservas de esa propiedad ── */
 const HOY = '2026-12-04';
 const filas = [
-  { code: 'R1', guest_first_name: 'Ana', guest_last_name: 'Uno', property_name: 'Z10 - Lirio - 1808', checkin_date: '2026-11-20', checkout_date: '2026-11-25' },
-  { code: 'R2', guest_first_name: 'Beto', guest_last_name: 'Dos', property_name: 'Z10 - Lirio - 1808', checkin_date: '2026-12-10', checkout_date: '2026-12-12' },
-  { code: 'R3', guest_first_name: 'Carmela', guest_last_name: 'Tres', property_name: 'Z10 - Lirio - 1808', checkin_date: '2026-12-02', checkout_date: '2026-12-06' },
-  { code: 'R4', guest_first_name: 'Dora', guest_last_name: 'Cuatro', property_name: 'Z10 - Lirio - 705', checkin_date: '2026-12-01', checkout_date: '2026-12-08' },
-  { code: 'R5', guest_first_name: 'Eva', guest_last_name: 'Cinco', property_name: 'Z10 - Nogal - 901', checkin_date: '2026-12-03', checkout_date: '2026-12-05' }];
+  { code: 'R1', guest_first_name: 'Ana', guest_last_name: 'Uno', property_name: 'Z10 - Lirio - 1414', checkin_date: '2026-11-20', checkout_date: '2026-11-25' },
+  { code: 'R2', guest_first_name: 'Beto', guest_last_name: 'Dos', property_name: 'Z10 - Lirio - 1414', checkin_date: '2026-12-10', checkout_date: '2026-12-12' },
+  { code: 'R3', guest_first_name: 'Carmela', guest_last_name: 'Tres', property_name: 'Z10 - Lirio - 1414', checkin_date: '2026-12-02', checkout_date: '2026-12-06' },
+  { code: 'R4', guest_first_name: 'Dora', guest_last_name: 'Cuatro', property_name: 'Z10 - Lirio - 409', checkin_date: '2026-12-01', checkout_date: '2026-12-08' },
+  { code: 'R5', guest_first_name: 'Eva', guest_last_name: 'Cinco', property_name: 'Z10 - Nogal - 602', checkin_date: '2026-12-03', checkout_date: '2026-12-05' }];
 const c2 = { console, CFG: { TAB_RESERVAS: 'Reservas', TZ: 'America/Guatemala' }, leerTabla_: () => filas,
   Utilities: { formatDate: (d) => d.toISOString().slice(0, 10) } };
 vm.createContext(c2);
 vm.runInContext([fn(cod, 's_'), fn(cod, 'fecha_'), leer('buscar.js'), leer('unidad.js'), fn(ag, 'agBuscarReservasEn_')].join('\n'), c2);
 const codigos = q => c2.agBuscarReservasEn_(q, '', false, HOY, 12).map(x => x.item.code + ':' + x.coincidencia[0]).join(',');
-const l1 = codigos('huésped de Lirio 1808');
-ok(l1 === 'R3:e,R2:e,R1:e', '2 · «huésped de Lirio 1808»: la en curso, la próxima y la última, solo de esa unidad (' + l1 + ')');
-const l2 = codigos('el del 901 de NU');
-ok(/^R5/.test(l2) && l2.split(',').length === 1, '2 · «el del 901 de NU»: la reserva del 901 (' + l2 + ')');
-const l3 = codigos('Beto del 1808');
+const l1 = codigos('huésped de Lirio 1414');
+ok(l1 === 'R3:e,R2:e,R1:e', '2 · «huésped de Lirio 1414»: la en curso, la próxima y la última, solo de esa unidad (' + l1 + ')');
+const l2 = codigos('el del 602 de NU');
+ok(/^R5/.test(l2) && l2.split(',').length === 1, '2 · «el del 602 de NU»: la reserva del 602 (' + l2 + ')');
+const l3 = codigos('Beto del 1414');
 ok(/^R2:e/.test(l3), '2 · con nombre, ese huésped primero (' + l3 + ')');
-const l4 = codigos('Pedro del 1808');
+const l4 = codigos('Pedro del 1414');
 ok(l4 === 'R3:a,R2:a,R1:a', '2 · el nombre no coincide (el dictado lo cambió): las de esa unidad, como aproximadas (' + l4 + ')');
 const l5 = codigos('Dora');
 ok(/^R4/.test(l5), '2 · sin propiedad, la búsqueda de siempre por nombre (' + l5 + ')');
@@ -75,11 +75,11 @@ ok(/unidadUltima_\(inp\.texto\)/.test(br) && /momento:/.test(br), '2 · buscar_r
 
 /* ── 3 · Buscar en las fotos de las últimas limpiezas ── */
 const reps = [
-  { id: 'a', categoria: 'Limpieza', propiedad: 'Lirio 1808', fecha: '2026-12-03', reportadoPor: 'Técnica Uno', createdAt: 3 },
-  { id: 'b', categoria: 'Limpieza', propiedad: 'Lirio 1808', fecha: '2026-11-28', reportadoPor: 'Técnica Dos', createdAt: 2 },
-  { id: 'c', categoria: 'Limpieza', propiedad: 'Lirio 1808', fecha: '2026-11-20', reportadoPor: 'Técnica Uno', createdAt: 1 },
-  { id: 'd', categoria: 'Limpieza', propiedad: 'Lirio 18080', fecha: '2026-12-03', reportadoPor: 'Otra' },
-  { id: 'e', categoria: 'Limpieza', propiedad: 'Lirio 705', fecha: '2026-12-03', reportadoPor: 'Otra' }];
+  { id: 'a', categoria: 'Limpieza', propiedad: 'Lirio 1414', fecha: '2026-12-03', reportadoPor: 'Técnica Uno', createdAt: 3 },
+  { id: 'b', categoria: 'Limpieza', propiedad: 'Lirio 1414', fecha: '2026-11-28', reportadoPor: 'Técnica Dos', createdAt: 2 },
+  { id: 'c', categoria: 'Limpieza', propiedad: 'Lirio 1414', fecha: '2026-11-20', reportadoPor: 'Técnica Uno', createdAt: 1 },
+  { id: 'd', categoria: 'Limpieza', propiedad: 'Lirio 14140', fecha: '2026-12-03', reportadoPor: 'Otra' },
+  { id: 'e', categoria: 'Limpieza', propiedad: 'Lirio 409', fecha: '2026-12-03', reportadoPor: 'Otra' }];
 const u = id => 'https://drive.google.com/uc?id=' + id;
 const full = {
   a: Object.assign({}, reps[0], { fotosCocinaGeneral: [u('COCINA_A_0001')], fotosBanos: [u('BANO_A_00001')] }),
@@ -89,30 +89,30 @@ const pedidosEpi = [], vistasIA = [], chat = [];
 let elige = 'PUERTA_B';
 const c3 = { console, CFG: { MODELO_REDACTOR: 'm', TAB_PROPIEDADES: 'P' }, AGENTE_CANAL_: 'calle',
   Utilities: { formatDate: (d, tz, f) => f === 'yyyy-MM-dd' ? HOY : HOY + ' 10:00' },
-  leerTabla_: () => [{ property_name: 'Z10 - Lirio - 1808' }, { property_name: 'Z10 - Lirio - 705' }, { property_name: 'Z10 - Roble - 1102' }],
+  leerTabla_: () => [{ property_name: 'Z10 - Lirio - 1414' }, { property_name: 'Z10 - Lirio - 409' }, { property_name: 'Z10 - Roble - 1102' }],
   epiPost_: (a, p) => { pedidosEpi.push(a + (p.id ? ':' + p.id : '')); return a === 'getAll' ? { reports: reps } : { report: full[p.id] || null }; },
   fuentesImagenes_: l => l.map(f => 'data:image/jpeg;base64,' + f.url.split('=')[1]),
   claude_: (m, t, sys, user, temp, imgs) => {
     vistasIA.push(imgs.map(x => x.split(',')[1]));
     const i = imgs.findIndex(x => x.indexOf(elige) >= 0);
-    return JSON.stringify({ foto: i + 1, se_ve: i >= 0 ? 'el número 1808 en la puerta' : '' });
+    return JSON.stringify({ foto: i + 1, se_ve: i >= 0 ? 'el número 1414 en la puerta' : '' });
   },
   opGuardar_: (adm, de, canal, texto) => chat.push(texto) };
 vm.createContext(c3);
 vm.runInContext([fn(cod, 's_'), fn(cod, 'tokProp_'), fn(cod, 'aplicaA_'), fn(fuentes, 'fuentesUrls_'), fn(fuentes, 'fuentesJson_'), leer('buscar.js'), leer('unidad.js'), leer('formlimpieza.js')].join('\n'), c3);
 const ctx = {};
-const f1 = c3.formularioLimpieza_({ propiedad: 'el 1808', buscar_foto: 'la numeración del apartamento' }, ctx);
+const f1 = c3.formularioLimpieza_({ propiedad: 'el 1414', buscar_foto: 'la numeración del apartamento' }, ctx);
 ok(f1.ok && f1.encontrado === true && /primera impresión · limpieza del 2026-11-28/.test(f1.foto) && f1._imgs && f1._imgs.length === 1,
-  '3 · encuentra la foto con la numeración en las últimas limpiezas del 1808 (' + JSON.stringify([f1.foto, f1.se_ve]) + ')');
-ok(f1.limpiezas_revisadas.length === 3 && !pedidosEpi.some(x => /:[de]$/.test(x)), '3 · solo las 3 últimas limpiezas de esa unidad (no 18080 ni 705)');
+  '3 · encuentra la foto con la numeración en las últimas limpiezas del 1414 (' + JSON.stringify([f1.foto, f1.se_ve]) + ')');
+ok(f1.limpiezas_revisadas.length === 3 && !pedidosEpi.some(x => /:[de]$/.test(x)), '3 · solo las 3 últimas limpiezas de esa unidad (no 14140 ni 409)');
 ok(vistasIA[0][0].indexOf('PUERTA') === 0 && vistasIA[0][1].indexOf('PUERTA') === 0, '3 · la entrada se revisa primero (' + vistasIA[0].join(' ') + ')');
 ok(ctx.fotosPantalla && ctx.fotosPantalla.length === 1 && ctx.fotosPantalla[0].id === 'PUERTA_B_0001' && /chat/.test(f1.en_pantalla || ''), '3 · la foto elegida va a la pantalla');
 elige = 'NADA'; vistasIA.length = 0;
-const f2 = c3.formularioLimpieza_({ propiedad: 'Lirio 1808', buscar_foto: 'la numeración' }, {});
+const f2 = c3.formularioLimpieza_({ propiedad: 'Lirio 1414', buscar_foto: 'la numeración' }, {});
 ok(f2.ok && f2.encontrado === false && f2.revisadas === 5 && /Revisé 5 fotos de las últimas 3 limpiezas/.test(f2.nota) && !f2._imgs, '3 · si no está, lo dice con cuántas revisó, sin inventar (' + f2.nota + ')');
 const f3 = c3.formularioLimpieza_({ propiedad: '1102 de la zona', buscar_foto: 'x' }, {});
 ok(f3.ok && !f3.encontrado && (f3.ambiguo || /No hay/.test(f3.nota || '')), '3 · una unidad que no tiene limpiezas no se confunde con otra');
-const f4 = c3.formularioLimpieza_({ propiedad: 'Lirio 1808' }, {});
+const f4 = c3.formularioLimpieza_({ propiedad: 'Lirio 1414' }, {});
 ok(f4.ok && f4.encontrado && f4.fecha === '2026-12-03' && f4.recientes.length === 3, '3 · sin fecha, el último formulario y las últimas limpiezas (' + f4.fecha + ')');
 const ruta = ag.slice(ag.indexOf("case 'ruta_del_dia'"), ag.indexOf("case 'tareas_abiertas'"));
 ok(/fecha: inp\.fecha \|\| ''/.test(ruta) && /buscar_foto: inp\.buscar_foto/.test(ruta), '3 · ruta_del_dia con propiedad no fija la fecha en hoy y pasa buscar_foto');

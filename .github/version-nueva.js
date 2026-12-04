@@ -49,6 +49,8 @@ function caja(o) {
   c = caja({ servidor: PAG('a') + '<p>texto nuevo</p>  ' }); await c.volver(90);
   ok(c.st.recargas === 0, 'otros bytes sin otro código ni otro ?v= no recargan');
 
+  c = caja({ servidor: PAG('b') }); c.doc.ov = { classList: { contains: k => k === 'on' || k === 'escena' || k === 'quieta' } }; await c.volver(90);
+  ok(c.st.recargas === 1, 'en el inicio, la escena de la roca quieta (sin llamada) no cuenta como ocupada');
   c = caja({ servidor: PAG('b') }); c.doc.ov = { classList: { contains: k => k === 'on' } }; await c.volver(90);
   ok(c.st.recargas === 0, 'en la llamada de Alma no recarga');
   c.doc.ov = null; c.correrTimers();

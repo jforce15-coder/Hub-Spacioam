@@ -8,6 +8,9 @@
    que lo de arriba es la roca. Con una hoja encima, además, que la roca se fue a una esquina y no cambió de tamaño
    mientras viajaba. Después, lo mismo en otras páginas (una hoja y un aviso encima) y que las páginas que antes no
    tenían roca ahora la muestran.
+   Antes, la apertura cuadro a cuadro (a 390 × 844 y a 1024 × 1366) y unas escenas de la siesta que llevan botones: en cada
+   cuadro, en el centro de la roca y en cuatro puntos de su borde, ningún botón con física (lo que cae, lo que la roca lleva)
+   está antes que la roca en elementsFromPoint (la capa de vuelo de js/alma-fisica.js y el orden de la escena de sa-nav).
    Uso:  node .github/roca-siempre-navegador.js [--capturas <carpeta>]
    Necesita playwright (npm i playwright; npx playwright install chromium). Todo lo que iría al servidor se contesta aquí
    con datos de prueba: nada sale a internet salvo las fuentes. */
@@ -32,8 +35,8 @@ function servir() {
   });
 }
 const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
-async function contexto(browser) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+async function contexto(browser, vp) {
+  const ctx = await browser.newContext({ viewport: vp || { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
   await ctx.addInitScript((s) => { try { localStorage.setItem('sa_auth', s); } catch (e) {} }, ses);
   await ctx.route('**/*', (route) => {
@@ -81,6 +84,37 @@ const esquina = (a) => a.t.roca && ((a.t.roca.x < a.W * .3 || a.t.roca.x > a.W *
 async function foto(page, nombre) { if (!FOTOS) return; fs.mkdirSync(FOTOS, { recursive: true }); await page.screenshot({ path: path.join(FOTOS, nombre + '.png') }); }
 const espera = (page, ms) => page.waitForTimeout(ms);
 
+/* Lo que tiene física (js/alma-fisica.js) y pasa por delante de la roca en el centro y en 4 puntos de su borde (60 % del
+   radio). Solo cuenta un punto donde de verdad está la roca (debajo de todo, en elementsFromPoint). Los cuerpos reciben
+   toques solo para esta prueba (pointer-events: none los esconde de elementsFromPoint, no de la vista). */
+function porDelante() {
+  const rock = document.querySelector('#sa-nav-root .san-ov .san-rock'), S = window.SANav, t = S && S.tapada ? S.tapada() : null;
+  if (!rock || !t || !t.roca || document.body.classList.contains('abriendo')) return null;
+  const r = rock.getBoundingClientRect(); if (!r.width) return null;
+  const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }, rr = r.width / 2 * .6, out = [];
+  for (const p of [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr]]) {
+    const L = document.elementsFromPoint(c.x + p[0], c.y + p[1]), k = L.findIndex((e) => e === rock || rock.contains(e));
+    if (k < 0) continue;
+    for (let i = 0; i < k; i++) {
+      const fi = L[i].closest('[data-fisica], .pob-s .an, #orbita > *');
+      if (fi && getComputedStyle(fi).opacity !== '0') { out.push(fi.id || fi.getAttribute('data-a') || String(fi.className).split(' ')[0]); break; }
+    }
+  }
+  return out;
+}
+const tocables = () => { const st = document.createElement('style'); st.id = 'prueba-tocables'; st.textContent = '[data-fisica], .pob-s .an, #orbita > * { pointer-events: auto !important; }'; (document.head || document.documentElement).appendChild(st); };
+/* La apertura cuadro a cuadro, desde que se carga la página hasta ms después. */
+const grabarApertura = ({ ms, porDelanteTxt }) => {
+  const fn = new Function('return (' + porDelanteTxt + ')')();
+  window.__apertura = []; const t0 = performance.now();
+  (function paso() {
+    if (document.head && !document.getElementById('prueba-tocables')) { const st = document.createElement('style'); st.id = 'prueba-tocables'; st.textContent = '[data-fisica], .pob-s .an, #orbita > * { pointer-events: auto !important; }'; document.head.appendChild(st); }
+    const d = document.body ? fn() : null; if (d) window.__apertura.push({ t: Math.round(performance.now() - t0), d });
+    if (performance.now() - t0 < ms) requestAnimationFrame(paso);
+  })();
+};
+const resumen = (L) => { const q = {}; L.filter((c) => c.d.length).forEach((c) => c.d.forEach((n) => { q[n] = q[n] || [c.t, c.t]; q[n][1] = c.t; })); return Object.keys(q).map((n) => n + ' (' + q[n][0] + '–' + q[n][1] + ' ms)').join(', '); };
+
 /* Una hoja de pantalla completa y un aviso puestos encima a propósito, en el z-index más alto que permite el tope. */
 const ponerHoja = (page) => page.evaluate(() => {
   const h = document.createElement('div'); h.id = 'prueba-hoja'; h.setAttribute('role', 'dialog');
@@ -107,6 +141,35 @@ const avisoFuera = (page) => page.evaluate(() => {
   const ctx = await contexto(browser);
   const page = await ctx.newPage();
   const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+
+  /* 0 · la apertura cuadro a cuadro: lo que cae pasa por debajo de la roca (la capa de vuelo), en el iPhone y en el iPad */
+  for (const vp of [{ width: 390, height: 844 }, { width: 1024, height: 1366 }]) {
+    const c0 = await contexto(browser, vp); await c0.addInitScript(grabarApertura, { ms: 7000, porDelanteTxt: porDelante.toString() });
+    const p0 = await c0.newPage(); p0.on('pageerror', (e) => errores.push('apertura: ' + e.message));
+    await p0.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(p0, 7500);
+    const L = await p0.evaluate(() => window.__apertura || []), mal = L.filter((c) => c.d.length);
+    const cayo = await p0.evaluate(() => { const e = window.AlmaFisica && AlmaFisica.estado(); return !!(e && e.plan && e.plan.cuerpos.length); });
+    ok(L.length > 60 && cayo && !mal.length, 'apertura ' + vp.width + '×' + vp.height + ': en ' + L.length + ' cuadros ningún botón pasa por delante de la roca' +
+      (!cayo ? ' (no hubo caída: AlmaFisica.gravedad no corrió)' : '') + (mal.length ? ' — en ' + mal.length + ' cuadros: ' + resumen(L) : ''));
+    ok(await p0.evaluate(() => ![...document.querySelectorAll('[style*="z-index"]')].some((e) => e.style.zIndex === String(window.SANav.capa().vuelo))), 'apertura ' + vp.width + '×' + vp.height + ': al terminar, cada capa volvió a la suya (nada se queda en la capa de vuelo)');
+    if (vp.width === 390) {
+      /* las escenas de la siesta que llevan o tocan un botón: lo que la roca tiene o toca va debajo de ella */
+      await p0.evaluate(tocables);
+      for (const e of [{ invitado: 'noel', escena: 'regalo' }, { invitado: 'noel', escena: 'regalo', variante: 1, espejo: true }, { invitado: 'brinco', escena: 'aplasta' }, { invitado: 'duende', escena: 'envuelve', variante: 1, espejo: true }]) {
+        const r = await p0.evaluate(([e, txt]) => new Promise((fin) => {
+          const fn = new Function('return (' + txt + ')')(), h = window.SANav.siesta({ probar: e }); if (!h.hecho) return fin(null);
+          const L = [], t0 = performance.now();
+          (function paso() { const S = window.SANav.siesta(), d = fn(); if (d) L.push({ t: Math.round(performance.now() - t0), d }); if ((S.escena || S.vuelve) && performance.now() - t0 < 15000) requestAnimationFrame(paso); else fin(L); })();
+        }), [e, porDelante.toString()]);
+        if (!r) { ok(false, 'siesta ' + e.invitado + '/' + e.escena + ': no salió (SANav.siesta probar)'); continue; }
+        const m = r.filter((c) => c.d.length);
+        ok(r.length > 30 && !m.length, 'siesta ' + e.invitado + '/' + e.escena + (e.espejo ? ' (espejo)' : '') + ': en ' + r.length + ' cuadros nada de lo que la roca lleva o toca pasa por delante' + (m.length ? ' — ' + resumen(r) : ''));
+        await espera(p0, 1200);
+      }
+      await foto(p0, '0-apertura-reposo');
+    }
+    await c0.close();
+  }
 
   /* 1 · el inicio de Alma */
   await page.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(page, 4500);

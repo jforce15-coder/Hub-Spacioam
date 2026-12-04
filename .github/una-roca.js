@@ -66,7 +66,7 @@ ok(/var RS = ROCA\.resortes, RT = ROCA\.tamanos/.test(NAV) && !/aX\.to\([^)]*, \
 /* 1 · un solo dibujo */
 ok((NAV.match(/function piedraHTML\(/g) || []).length === 1, '1 · sa-nav.js tiene una sola función que dibuja la piedra (piedraHTML)');
 ok((NAV.match(/class="san-st-body"/g) || []).length === 1 && /function piedraHTML[\s\S]{0,400}class="san-st-body"/.test(NAV), '1 · el marcado de la piedra aparece una sola vez, dentro de piedraHTML');
-ok(/piedraHTML\("san-rock san-bt"/.test(NAV) && /ov\.innerHTML = [^\n]*piedraHTML\("san-rock"/.test(NAV) && /pv\.innerHTML = piedraHTML\("san-rock san-pp"/.test(NAV) && /piedraHTML\("san-rock san-rs"/.test(NAV),
+ok(/piedraHTML\("san-rock san-bt"/.test(NAV) && /ov\.innerHTML = [\s\S]{0,4000}?piedraHTML\("san-rock", \' aria-label="Alma"\'/.test(NAV) && /pv\.innerHTML = piedraHTML\("san-rock san-pp"/.test(NAV) && /piedraHTML\("san-rock san-rs"/.test(NAV),
   '1 · el botón, la llamada (centro y chat), el portal y la roca suelta usan piedraHTML');
 ok(!/san-stone|san-glowb|"san-glow\b|\.san-glow\{|san-led|san-g-spark/.test(NAV), '1 · sa-nav no tiene otra cara de botón (san-stone, san-glow, san-led)');
 const faceCss = (NAV.match(/"\.san-scope \.san-face\{[^\n]*/) || [''])[0];
@@ -191,7 +191,7 @@ const capas = /san-st-(glow|ring|body|lit|rim|spark)/;
 const sueltas = NAV.split('\n').filter((l) => capas.test(l) && /(\b(gl|ri|li|sp|rg)\.style\.(transform|width|height)\s*=)|querySelector\("\.san-st-(glow|ring|spark)"\)\.style\.(transform|width|height)/.test(l));
 ok(!sueltas.length, '7 · ninguna capa de la roca (halo, anillo, cara) cambia de tamaño o forma por su cuenta' + (sueltas.length ? ': ' + sueltas[0].trim().slice(0, 120) : ''));
 ok(/\.san-st-ring\{inset:calc\(" \+ kd\(/.test(NAV) && /\.san-st-glow\{inset:calc\(" \+ kd\(/.test(NAV), '7 · el halo y el anillo se miden con el diámetro de la roca (kd), no en píxeles fijos');
-ok(/E\.stone\.contains\(sv\)/.test(NAV) && /viajeTf\(\) \+ gestoTf\(\) \+ siestaTf\(\) \+ caraTf\(\)/.test(NAV), '7 · las marcas de la expresión van dentro de la roca y el estirón, la gelatina, el viaje, el gesto, la siesta y el saludo van en un solo transform');
+ok(/E\.stone\.contains\(sv\)/.test(NAV) && /viajeTf\(\) \+ gestoTf\(\) \+ siestaTf\(\) \+ escenaTf\(\) \+ caraTf\(\)/.test(NAV), '7 · las marcas de la expresión van dentro de la roca y el estirón, la gelatina, el viaje, el gesto, la siesta, la escena juguetona de la apertura y el saludo van en un solo transform');
 
 /* 8 · Un solo brillo interno (Juan, 4-dic-2026: «el glow interno… muy fuerte… muy naranja… un poquito más blanco, pero
    siempre con un tono anaranjado»; «cuando haya una animación como la de enojo, que el glow interno del botón roca, el

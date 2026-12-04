@@ -186,5 +186,5 @@ const P = T.personajes || {};
 ok(RT.invitados.lista.every((k) => P[k] && P[k].ex.every((e) => X[e[0]]) && T.saludos[P[k].saludo]), '9 · cada invitado tiene sus expresiones y su saludo', 'ds/tokens/roca.json');
 ok(/caraPersonaje\(esc\.invitado, true\)/.test(NAV), '9 · Alma toma el personaje del invitado de la última siesta');
 ok(/cara: true/.test(INI), '5 · el inicio la pide (cara: true)', 'alma/inicio.html');
-ok(/function stoneRender\(\) \{\s*\n\s*caraPinta\(\);/.test(NAV) && /siestaTf\(\) \+ caraTf\(\);/.test(NAV) && /glifo\(ROCA\.logo\.completo, "san-lg san-lg-a", ROCA\.cara && ROCA\.cara\.letras\)/.test(NAV), '5 · la roca pinta la cara en cada cuadro y el logo completo va por letras');
+ok(/function stoneRender\(\) \{\s*\n\s*caraPinta\(\);/.test(NAV) && /siestaTf\(\) \+ (escenaTf\(\) \+ )?caraTf\(\);/.test(NAV) && /glifo\(ROCA\.logo\.completo, "san-lg san-lg-a", ROCA\.cara && ROCA\.cara\.letras\)/.test(NAV), '5 · la roca pinta la cara en cada cuadro y el logo completo va por letras');
 process.exit(fallo);

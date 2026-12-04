@@ -185,8 +185,8 @@ if (choque) {
 /* 6 · conectado de verdad */
 const VOZ = fs.readFileSync(path.join(R, 'js/alma-voz.js'), 'utf8');
 ok(/"temas":\{"salud"/.test(NAV) && /"choque":\{/.test(NAV) && /"claudio":"correteo"/.test(NAV), '6 · el bloque ROCA de sa-nav lleva temas, claudio y choque (node tools/roca-generar.js)');
-ok(/var estilo = rocaEstiloPara\(V\.tema, V\.energia, viajeConClaudio\(\), Math\.random\(\), VJ\)/.test(NAV), '6 · viajeIr elige con rocaEstiloPara (tema, energía y Claudio)');
-ok(/function viajeTemaDe\(x\) \{ var t = rocaTema\(x\)[,;]/.test(NAV) && /function viajeOye\(x\) \{[^\n]*viajeTemaDe\(x\);/.test(NAV) && /V\.quieta = false; if \(viajeTemaDe\(x\) && AL\.on\) viajeTema\(\); addMsg\(x, "u"\);/.test(NAV),
+ok(/var rit = rocaRitmoAhora\(\), estilo = rocaEstiloPara\(V\.tema, V\.energia, viajeConClaudio\(\), Math\.random\(\), VJ, rit\)/.test(NAV), '6 · viajeIr elige con rocaEstiloPara (tema, energía, Claudio y el Ritmo de Alma: Súper urgente → Carril)');
+ok(/function viajeTemaDe\(x\) \{ var t = rocaTema\(x\)[,;]/.test(NAV) && /function viajeOye\(x\) \{[^\n]*viajeTemaDe\(x\);/.test(NAV) && /V\.quieta = false; (if \(rocaUrgenteDicho\(x, ROCA\.ritmo\)\) V\.dicho = true; )?if \(viajeTemaDe\(x\) && AL\.on\) viajeTema\(\); addMsg\(x, "u"\);/.test(NAV),
   '6 · el tema se lee en lo que dice Alma y en lo que dice la persona');
 ok(/V\.energia = VJ\.energia\.inicio != null \? \+VJ\.energia\.inicio : 0; V\.tema = "general";/.test(NAV), '6 · cada conversación empieza con tema general');
 ok(/function viajeConClaudio\(\) \{[^\n]*getAttribute\("data-voz-agente"\) === "claudio"/.test(NAV) && /setAttribute\("data-voz-agente", "claudio"\)/.test(VOZ),

@@ -32,10 +32,16 @@
   body.abriendo > *, body.abriendo > * * { visibility: hidden !important; }
   body.abriendo > * { pointer-events: none !important; }
   body.abre > *:not(script) { animation: apEntra .5s cubic-bezier(.22,.61,.36,1) both; }
+  /* La roca siempre visible: el fundido de sa-nav va en sus capas (la escena de la roca, su velo), no en #sa-nav-root. Un
+     fundido en la raíz la vuelve una capa sola de z-index 0 mientras dura, y todo lo de la página (Ajustes, la barra, los
+     satélites, lo que cae) pasaba por delante de la piedra (.github/roca-siempre.js, paso 5). */
+  body.abre > #sa-nav-root { animation: none; }
+  body.abre > #sa-nav-root > * { animation: apEntra .5s cubic-bezier(.22,.61,.36,1) both; }
   /* una sola entrada: lo de debajo de la roca no hace su propio fundido tarde (cae con los demás) */
   body:is(.abriendo, .abre) #sa-nav-root .san-ov-ui, body:is(.abriendo, .abre) .ajustes { transition: none !important; }
   @keyframes apEntra { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { body.abre > *:not(script) { animation-duration: .25s; } }
+  @media (prefers-reduced-motion: reduce) { body.abre > #sa-nav-root > * { animation-duration: .25s; } }
   /* Saludo arriba: «Hola, Juan» */
   .hola { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 2147482000; text-align: center; pointer-events: none;
     font: 400 34px/1.1 Valky, Georgia, serif; color: #FFFDFB; text-shadow: 0 2px 16px rgba(60,40,40,.28);
@@ -1527,7 +1533,9 @@
     if (hecho) return; hecho = true;
     /* antes de caer, cada botón va a su lugar (los que ubica colUbicar o confUbicar): nunca cae en la esquina y salta después */
     antes.forEach(function (fn) { try { fn(); } catch (e) {} });
-    try { if (window.AlmaFisica) AlmaFisica.gravedad(); } catch (e) {}   // el drop: cada botón arriba de la pantalla (todavía escondido) y cae
+    /* el drop: cada botón arriba de la pantalla (todavía escondido) y cae. Lo decide sa-nav (SANav.apertura, ROCA.apertura):
+       4 aperturas normales y la 5.ª juguetona (Atorado → Perdido → Pelea), con el Ritmo de Alma. Sin sa-nav, la caída normal. */
+    try { if (!(window.SANav && SANav.apertura && SANav.apertura())) { if (window.AlmaFisica) AlmaFisica.gravedad(); } } catch (e) { try { AlmaFisica.gravedad(); } catch (e2) {} }
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       b.classList.remove("abriendo", "llegando"); b.classList.add("abre");
       setTimeout(function () { b.classList.remove("abre"); }, 700);
@@ -1876,7 +1884,7 @@
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
 <script src="../js/sa-nav.js?v=2026-12-04-llamada"></script>
-<script src="../js/alma-fisica.js?v=2026-12-04-caida-peso"></script>
+<script src="../js/alma-fisica.js?v=2026-12-04-juguetona-c"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-12-04-tablero-movil"></script>

@@ -110,4 +110,4 @@ ok(/CA\.ex = \{ nombre: n, t0: now, dura: Infinity, llamada: true, solo: true/.t
 ok(/caraTf\(\) \{\s*var p = CA\.pose; if \(!p \|\| !\(AL\.esc && !AL\.on\)\) return ""/.test(NAV), '5 · en la llamada la cara no mueve el cuerpo de la roca');
 
 if (fallo) { console.log('La pantalla de la llamada: revisa los ::error de arriba (Juan, 4-dic-2026).'); process.exit(1); }
-console.log('La pantalla de la llamada: subtítulos en su espacio, sin destello en la roca y la cara sigue igual.');
+console.log('La pantalla de la llamada: la caja del karaoke en su espacio, sin destello en la roca y la cara sigue igual.');

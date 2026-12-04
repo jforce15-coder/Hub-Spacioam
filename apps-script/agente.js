@@ -273,7 +273,7 @@ function agHerramientas_() {
   var T = function (name, description, props, req) { var e = { type: 'object', properties: props || {} }; if (req && req.length) e.required = req; return { name: name, description: description, input_schema: e }; };
   return [
     T('buscar_reservas', 'Reservas por huésped, código, propiedad o fecha, con su estado en Hospitable (también canceladas) y las consultas (quien escribió sin reservar). Tolera errores de escritura y de voz: manda lo que te dieron tal cual, nombre y propiedad juntos en una búsqueda, sin probar variantes. Si la coincidencia es aproximada y hay más de una, confirma cuál.',
-      { texto: s('Nombre, apellido, código o parte del nombre de la propiedad'), fecha: s('YYYY-MM-DD: reservas activas ese día (entre entrada y salida)'), solo_llegadas: { type: 'boolean', description: 'Solo las que llegan en esa fecha' },
+      { texto: s('Nombre, código, propiedad, «edificio unidad» o la unidad sola, tal cual'), fecha: s('YYYY-MM-DD: reservas activas ese día (entre entrada y salida)'), solo_llegadas: { type: 'boolean', description: 'Solo las que llegan en esa fecha' },
         consultas: { type: 'boolean', description: 'true: solo consultas, la más reciente primero («la que acaba de entrar»: sin texto)' } }),
     T('cancelaciones', 'Reservas CANCELADAS en un rango de fechas (según la fecha en que se canceló, en Hospitable en vivo). Úsala para «¿hubo cancelaciones ayer / esta semana / en los últimos 3 días?».',
       { desde: s('YYYY-MM-DD, inicio del rango (fecha de cancelación)'), hasta: s('YYYY-MM-DD, fin del rango (incluido). Si es un solo día, igual a desde') }, ['desde']),
@@ -310,8 +310,8 @@ function agHerramientas_() {
     T('escribir_a_equipo', 'Envía un WhatsApp a una persona del equipo (administradores, técnicos, limpieza) o a un socio por su nombre o «socio de <apto>».',
       { persona: AG_DEST_, propiedad: s('Apartamento del socio'), numero: AG_NUM_, texto: s('Mensaje concreto y completo'), al_responder: s('Qué debes hacer cuando responda (con todos los datos). Queda como encargo pendiente.'),
         adjuntos: AG_ADJ_, borrador: { type: 'boolean', description: 'true = solo el borrador; no sale' }, confirmado: CAL_SI_ }, ['persona', 'texto']),
-    T('ruta_del_dia', 'Ruta / programación de Epi de un día: qué propiedades tiene asignadas cada técnico (o uno en particular), con hora, tipo y orden. Con propiedad: su formulario de limpieza (comentarios, inventario, daños, fotos).',
-      { fecha: s('YYYY-MM-DD; por defecto hoy'), persona: s('Nombre del técnico'), propiedad: s(''), fotos: s('insumos, baño, todas…') }),
+    T('ruta_del_dia', 'Ruta / programación de Epi de un día: qué propiedades tiene asignadas cada técnico (o uno en particular), con hora, tipo y orden. Con propiedad: su formulario de limpieza (el último o el de fecha) y las últimas limpiezas (comentarios, inventario, daños, fotos).',
+      { fecha: s('YYYY-MM-DD; por defecto hoy'), persona: s('Nombre del técnico'), propiedad: s(''), fotos: s('insumos, baño, todas…'), buscar_foto: s('Qué encontrar en las fotos de las últimas limpiezas (ej. la numeración)') }),
     T('tareas_abiertas', 'Tareas abiertas del equipo (Hub/Epi).', {}),
     T('crear_tarea', 'Crea una tarea para el equipo.', { texto: s('Qué hay que hacer'), propiedad: s('Opcional'), quien: s('Responsable'), vence: s('YYYY-MM-DD; por defecto hoy') }, ['texto']),
     T('cerrar_tarea', 'Marca una tarea como hecha o le agrega un comentario.', { id: s('id de la tarea'), comentario: s('En vez de cerrarla, deja este comentario') }, ['id']),
@@ -380,8 +380,8 @@ function agHerramientas_() {
     T('lectura_ajustar', 'Temas y fuentes de la Lectura (Kindle); tema «+a,-b» marca. Sin datos: lista. Solo Juan.', { tema: AG_S_, url: s('RSS/web'), nombre: AG_S_, quitar: { type: 'boolean' } }),   // Ronda 10: «+a,-b» marca o desmarca en Mis temas (sin subir el tope)
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
     T('pedir_a_agente', 'Le pide trabajo a uno de tus agentes y devuelve su informe y lo que propone: operaciones, huespedes, finanzas, crecimiento (anuncios, Grow), marketing, mantenimiento, desarrollo (Claude: lo que tú no puedes, sin preguntarle a Juan) y sus apps (dev_…), mejora (gastar menos) o archivo (orden y guardado). Solo Juan.',
-      { agente: s('operaciones | huespedes | finanzas | crecimiento | marketing | mantenimiento | desarrollo | dev_hub | dev_api | dev_app | dev_hola | dev_epi | dev_grow | dev_mi | dev_docs | mejora | archivo'), pedido: s('Lo que Juan quiere que revise o haga, con sus palabras') }, ['agente']),
-    T('leer_playbook', 'Abre el playbook de un trabajo (pasos, reglas, herramientas y «listo significa»). Úsalo antes de un tema de un área o una app, o si no sabes cómo se hace. Nombres: operaciones, huespedes, finanzas, crecimiento, marketing, mantenimiento, archivo, correos, desarrollo, hub, api, app-alma, hola, epi, grow, mi, docs.',
+      { agente: s('operaciones | huespedes | finanzas | crecimiento | marketing | mantenimiento | desarrollo | dev_hub | dev_api | dev_app | dev_hola | dev_epi | dev_grow | dev_mi | dev_docs | dev_motion | mejora | archivo'), pedido: s('Lo que Juan quiere que revise o haga, con sus palabras') }, ['agente']),
+    T('leer_playbook', 'Abre el playbook de un trabajo (pasos, reglas, herramientas y «listo significa»). Úsalo antes de un tema de un área o una app, o si no sabes cómo se hace. Nombres: operaciones, huespedes, finanzas, crecimiento, marketing, mantenimiento, archivo, correos, desarrollo, hub, api, app-alma, hola, epi, grow, mi, docs, physics-motion.',
       { nombre: s('Nombre del playbook') }, ['nombre']),
     T('enviar_archivo', 'Manda en PDF al WhatsApp de Juan el reporte de actividad (tipo actividad: lo que hiciste en el chat, 3 días por defecto) o la transcripción de una llamada (tipo llamada: sin id, la última). Si da error de 24 h, pídele que escriba a Alma por WhatsApp y lo pida otra vez. Solo Juan.', { tipo: s('actividad o llamada'), dias: { type: 'number', description: 'Solo actividad: días hacia atrás (1 a 30)' }, id: s('Solo llamada: id de la conversación; vacío = la última') }, ['tipo']),
     T('unir_cambio', 'Une (publica) un cambio que Claude dejó listo: «une», «une el de la app», «une el 240», «une todo». Sin cual, devuelve la lista de cambios abiertos: dile en simple cuáles hay y pregúntale. Si uno no se pudo unir, dile por qué en una frase. Solo Juan.',
@@ -474,13 +474,25 @@ function agBuscarReservasEn_(texto, f, soloLlegadas, hoy, max) {
   });
   if (!q) return f ? enFecha.slice(0, max || 12).map(function (r) { return { item: r, puntaje: 1, coincidencia: 'exacta' }; }) : [];
   var tramo = function (r) { var ci = fecha_(r.checkin_date), co = fecha_(r.checkout_date); return ci && co && ci <= hoy && hoy <= co ? 0 : ci > hoy ? 1 : 2; };
+  var orden = function (a, b) {
+    var ta = tramo(a.item), tb = tramo(b.item);
+    return ((a.coincidencia === 'exacta' ? 0 : 1) - (b.coincidencia === 'exacta' ? 0 : 1)) || (ta - tb) ||
+      (ta === 2 ? String(fecha_(b.item.checkout_date)).localeCompare(String(fecha_(a.item.checkout_date))) : String(fecha_(a.item.checkin_date)).localeCompare(String(fecha_(b.item.checkin_date)))) ||
+      (b.puntaje - a.puntaje);
+  };
+  var deNombre = function (r) { return [r.code, r.guest_first_name, r.guest_last_name].join(' '); };
+  /* «Huésped de <edificio> <unidad>», «la de <edificio>» o la unidad sola (Juan, 4-dic-2026; unidad.js): si dice UNA
+     propiedad, solo sus reservas (la en curso, la próxima y la última, en ese orden); lo que sobra es el nombre del huésped.
+     Si el nombre no coincide (el dictado lo cambió), igual salen las de esa propiedad, como aproximadas. */
+  var un = typeof unidadDe_ === 'function' ? unidadDe_(q, Object.keys(filas.reduce(function (o, r) { var pn = s_(r.property_name); if (pn) o[pn] = 1; return o; }, {}))) : null;
+  if (un && un.propiedad) {
+    var clave = unidadClave_(un.propiedad), deProp = enFecha.filter(function (r) { return unidadClave_(s_(r.property_name)) === clave; });
+    var conNombre = un.resto ? bqBuscar_(un.resto, deProp, deNombre, 200) : deProp.map(function (r) { return { item: r, puntaje: 1, coincidencia: 'exacta' }; });
+    if (!conNombre.length) conNombre = deProp.map(function (r) { return { item: r, puntaje: 0.5, coincidencia: 'aproximada' }; });
+    return conNombre.sort(orden).slice(0, max || 12);
+  }
   return bqBuscar_(q, enFecha, function (r) { var pn = s_(r.property_name); return [r.code, r.guest_first_name, r.guest_last_name, pn, pn.replace(/\s+/g, ''), r.apartment].join(' '); }, 200, typeof vozBqPalabras_ === 'function' ? vozBqPalabras_ : null)
-    .sort(function (a, b) {
-      var ta = tramo(a.item), tb = tramo(b.item);
-      return ((a.coincidencia === 'exacta' ? 0 : 1) - (b.coincidencia === 'exacta' ? 0 : 1)) || (ta - tb) ||
-        (ta === 2 ? String(fecha_(b.item.checkout_date)).localeCompare(String(fecha_(a.item.checkout_date))) : String(fecha_(a.item.checkin_date)).localeCompare(String(fecha_(b.item.checkin_date)))) ||
-        (b.puntaje - a.puntaje);
-    }).slice(0, max || 12);
+    .sort(orden).slice(0, max || 12);
 }
 /* La reserva a la que va un mensaje cuando Juan da nombre, propiedad o apartamento en vez del código. Solo las que se
    pueden escribir: no canceladas, con conversación en la bandeja, la de hoy o las próximas (si no hay, las de las últimas
@@ -673,10 +685,16 @@ function agEjecutar_(adm, nombre, inp, ctx) {
            solo alrededor de su llegada ('corto'; la búsqueda amplia tardaba hasta 15 s en una llamada, guardia 20-nov). */
         if (!ib.conv_id) { var rcB = reservaConv_(cod, r, !/cancel/i.test(s_(r.status)) && fecha_(r.checkout_date) >= sumarDias_(hoy, -14) && (typeof vrBrVivo_ === 'function' ? vrBrVivo_(tBR0, enVivo++, 3) : enVivo++ < 3) ? 'corto' : false, inbox); ib = { conv_id: rcB.conv_id || '' }; }
         var est = agEstadoReserva_(ib.conv_id, r, typeof vrBrVivo_ === 'function' ? vrBrVivo_(tBR0, vivos++, 5) : vivos++ < 5);   // en voz: con tope de tiempo y solo las 3 primeras (vozlocaltope.js)
-        return { codigo: cod, estado: est.estado, cancelada_el: est.cancelada_el, huesped: [s_(r.guest_first_name), s_(r.guest_last_name)].join(' ').trim(), propiedad: s_(r.property_name), entrada: fecha_(r.checkin_date), salida: fecha_(r.checkout_date),
+        var ciB = fecha_(r.checkin_date), coB = fecha_(r.checkout_date);
+        return { codigo: cod, estado: est.estado, cancelada_el: est.cancelada_el, huesped: [s_(r.guest_first_name), s_(r.guest_last_name)].join(' ').trim(), propiedad: s_(r.property_name), entrada: ciB, salida: coB,
+          momento: ciB <= hoy && hoy <= coB ? 'en curso' : ciB > hoy ? 'próxima' : 'pasada',
           coincidencia: parecido[cod] || 'exacta', huespedes: s_(r.guest_count), registro: (/complet/i.test(s_(r.status_form)) || fOk.indexOf(cod) >= 0) ? 'completo' : 'pendiente', conv_id: ib.conv_id || '' };
       }).sort(function (a, b) { return (a.estado === 'cancelada') - (b.estado === 'cancelada'); }); })(), total: hits.length,
         aviso_estado: 'El campo estado viene de Hospitable en vivo para los primeros resultados. Si dice cancelada, la reserva está CANCELADA: dilo así y no la trates como activa.' };
+      /* Lo que entendió de «<edificio> <unidad>» (unidad.js): una propiedad, o las opciones para UNA pregunta. */
+      var unB = typeof unidadUltima_ === 'function' ? unidadUltima_(inp.texto) : null;
+      if (unB && unB.propiedad) outR.unidad = { propiedad: unB.propiedad, por: unB.por, nota: 'Es ' + unB.propiedad + '. Usa la reserva en curso; si no hay, la próxima; si no, la última. No preguntes la propiedad.' };
+      else if (unB && unB.opciones) outR.unidad = { opciones: unB.opciones, nota: 'Puede ser cualquiera de estas: si las reservas no lo aclaran, pregunta cuál en UNA frase con estas opciones.' };
       if (AG_MS_ && AG_MS_.br_tope) outR.nota_estado = 'Para responder rápido por voz, algunas reservas traen el estado de la hoja Reservas, no el de Hospitable en vivo. Si importa (cancelada o no), dilo así o míralo con historial_reserva.';
       medirB('vivo', Date.now() - tB);   // estado en vivo + conversaciones que faltaban (voz_traza d.br)
       if (cons.length) { outR.consultas = cons; outR.nota_consultas = 'Consultas: escribieron sin reservar. Para responder, enviar_a_huesped con su conv_id como codigo.'; }
@@ -928,7 +946,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return resE.length === 1 ? resE[0] : { ok: resE.some(function (x) { return !x.error && x.ok !== false; }), enviados: resE };
     }
     case 'ruta_del_dia': {
-      if (s_(inp.propiedad).trim()) return formularioLimpieza_({ propiedad: inp.propiedad, fecha: inp.fecha || hoy, persona: inp.persona, fotos: inp.fotos }, ctx);   // el formulario que llenaron (formlimpieza.js, #969)
+      /* El formulario que llenaron (formlimpieza.js, #969). Sin fecha, el último (antes iba la de hoy y «las últimas
+         limpiezas del <unidad>» no traía ninguno si hoy no se limpió; Juan, 4-dic-2026). */
+      if (s_(inp.propiedad).trim()) return formularioLimpieza_({ propiedad: inp.propiedad, fecha: inp.fecha || '', persona: inp.persona, fotos: inp.fotos, buscar_foto: inp.buscar_foto }, ctx);
       var cfg = ctx.cfg(), fd = String(inp.fecha || hoy).slice(0, 10), rt = agRutaTrabajos_(cfg, fd, inp.persona);
       if (rt.error) return { error: rt.error };
       tvCandidata_('datos', function () { return tdRuta_(rt, fd); });   // la ruta en pantalla, sin códigos (tablero.js, #607)

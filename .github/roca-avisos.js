@@ -6,8 +6,9 @@
    3. Con reducir movimiento: sin pulso, un cambio fijo de luz y color.
    4. La puerta: SANav.rocaAviso pone y quita por motivo (varias fuentes conviven), entra y se va con un fundido sin saltos.
    5. Todo conectado: el botón del Hub (minimizado, más tenue), la piedra del centro (inicio de la app y conversación, más
-      tenue) con capas que se suman (no pisan la voz ni los gestos), el evento sa-roca-aviso, el texto para el lector de
-      pantalla, nada de sonido, vibración ni red, y el toque igual que siempre.
+      tenue), sin capas aparte: tiñe el halo oficial y le sube la luz con rocaHalo (Juan, 4-dic-2026: un solo halo; no pisa
+      la voz ni los gestos), el evento sa-roca-aviso, el texto para el lector de pantalla, nada de sonido, vibración ni red,
+      y el toque igual que siempre.
    6. rocaAvisoDeDatos (Juan, 3-dic-2026: «las notificaciones también deben animar el botón roca»): lo nuevo de Pendientes y
       Notificaciones enciende un aviso (nivel 1 → urgente · lo de Claude → claudio · lo que espera tu sí → importante · lo
       demás → suave); lo ya visto no; se apaga al abrir cada panel.
@@ -146,14 +147,14 @@ ok(/rocaAvisoCurva\(AV\.mostrado, \(now - AV\.t0\) \/ 1000, false, AVT\)/.test(p
 ok(/avisoPinta\(E\.bt, E\.face\)/.test(bu) && /AVT\.cuadro_ms/.test(bu) && /requestAnimationFrame\(avisoBucle\)/.test(bu) && /AV\.loop = false/.test(bu), '5 · el botón del Hub lo pinta avisoBucle (y el bucle se apaga solo sin aviso)');
 ok(/E\.bt = E\.face\.querySelector\("\.san-bt"\);/.test(NAV) && /build\(\); avisoAplica\(\);/.test(NAV), '5 · el botón es la piedra de la cara (san-bt) y un aviso pedido antes de montar se ve al montar');
 const sr = fuente('stoneRender') || '';
-ok(/avisoPinta\(E\.stone, E\.stone\); var ak = AL\.on \? AVT\.conversacion : 1;/.test(sr) && /setProperty\("--av-k", ak\)/.test(sr), '5 · la piedra del centro (inicio de la app y conversación) lo pinta stoneRender, más tenue en la conversación');
-ok(new RegExp('\\.san-scope \\.san-core\\.alma-live \\.san-rock\\.san-bt\\{--av-k:" \\+ ROCA\\.avisos\\.conversacion').test(NAV), '5 · el botón minimizado con la voz, más tenue');
-ok(/\.san-scope \.san-rock\.san-av::before\{[^\n]*background:var\(--san-av-g,[^\n]*opacity:calc\(var\(--av-halo,0\) \* var\(--av-k,1\)\)[^\n]*mask:" \+ GLOW_MASK/.test(NAV) &&
-  /\.san-scope \.san-rock\.san-av \.san-st-ring::after\{[^\n]*opacity:calc\(var\(--av-tinte,0\) \* var\(--av-k,1\)\)/.test(NAV) &&
-  /\.san-scope \.san-st-lit\{[^\n]*opacity:calc\(\(var\(--lit\) \+ var\(--av-luz,0\) \* var\(--av-k,1\) \+ var\(--brillo-mas,0\)\)\*" \+ LUZ_OP \+ "\)/.test(NAV),
-  '5 · se suma en capas (el brillo del color del aviso, el anillo teñido y la luz de adentro), sin pisar --halo ni --lit de la voz y los gestos');
-ok(!/--halo|--lit"/.test(pi + pa + bu + ap) && /classList\.remove\("san-av"\)/.test(pi) && /removeProperty\(p\)/.test(pi), '5 · avisoPinta no toca --halo ni --lit y sin aviso no deja nada');
-ok(/function avisoColor\(n\) \{[^\n]*ROCA\.halo[^\n]*degr\(/.test(NAV), '5 · el color sale de las claves de halo de los tokens (nadie copia colores)');
+ok(/avisoPinta\(E\.stone, E\.stone\);/.test(sr) && /var k = \(el === E\.stone \? AL\.on : [^\n]*\) \? AVT\.conversacion : 1;/.test(pi), '5 · la piedra del centro (inicio de la app y conversación) lo pinta stoneRender, más tenue en la conversación');
+ok(/E\.core\.classList\.contains\("alma-live"\) && E\.core\.contains\(el\)\)\) \? AVT\.conversacion/.test(pi), '5 · el botón minimizado con la voz, más tenue');
+ok(/rocaHalo\(el, "aviso", avisoColores\(AV\.mostrado\), v\.tinte \* k, v\.halo \* k\);/.test(pi) && /setProperty\("--av-luz", l\)/.test(pi) &&
+  /\.san-scope \.san-st-lit\{[^\n]*opacity:calc\(\(var\(--lit\) \+ var\(--av-luz,0\) \+ var\(--brillo-mas,0\)\)\*" \+ LUZ_OP \+ "\)/.test(NAV) &&
+  !/san-av::|san-av \.san-st-ring|--av-halo|--av-tinte|--san-av-g|--av-k/.test(NAV),
+  '5 · un solo halo: el aviso tiñe el halo oficial y su anillo y le sube la luz (rocaHalo), más la luz de adentro (--av-luz); sin capas aparte (san-av::before, el anillo ::after)');
+ok(!/--halo"|--lit"/.test(pi + pa + bu + ap) && /rocaHalo\(el, "aviso", null, 0, 0\); s\.removeProperty\("--av-luz"\)/.test(pi), '5 · avisoPinta no toca --halo ni --lit y sin aviso no deja nada');
+ok(/function avisoColores\(n\) \{[^\n]*ROCA\.halo[^\n]*H\.estados\.alma; \}/.test(NAV), '5 · el color sale de las claves de halo de los tokens (nadie copia colores)');
 ok(/sr\.setAttribute\("role", "status"\)/.test(ar) && /AVT\[AV\.gana\]\.texto/.test(ar) && /sr\.id = "san-aviso"/.test(ar) && /ar\.setAttribute\("aria-describedby", "san-aviso"\)/.test(pi) && /\.san-scope \.san-sr\{[^\n]*clip-path:inset\(50%\)/.test(NAV),
   '5 · accesible: el texto del aviso («Alma tiene algo urgente») para el lector de pantalla, ligado al botón y a la piedra');
 ok(/w\.addEventListener\("sa-roca-aviso", function \(e\) \{[^\n]*avisoPon\(x\.nivel, x\.on, x\.motivo(, x\.desde)?\)/.test(NAV), '5 · el evento sa-roca-aviso (detail { nivel, on, motivo }) usa la misma puerta');

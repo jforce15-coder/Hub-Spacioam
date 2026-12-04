@@ -42,7 +42,7 @@ function jornadaFichaVoz_(adm, o) {
       return { texto: texto, ahora: v.ahora || {}, fase: f, partes: v.partes || {}, cache: true };
     }
   }
-  var jf = jornadaFicha_(adm, { canal: 'llamada' });
+  var jf = jornadaFicha_(adm, { canal: 'llamada', pasos: o.pasos || null });   // cada parte en i_j_* (jornada.js, parte 5 de la guardia)
   if (jf) fichaCacheGuardar_('jornada', adm, { texto: jf.texto, partes: jf.partes, fase: { dia: jf.fase.dia, fase: jf.fase.fase }, ahora: { mood: jf.ahora && jf.ahora.mood } });
   return jf;
 }

@@ -213,7 +213,7 @@ function privadoAlcanceGuardar_(email, alcance) {
   email = String(email || '').trim().toLowerCase(); if (!/@/.test(email) || PRIVADO_ALCANCES_.indexOf(alcance) < 0) return { ok: false, error: 'email y alcance (todo | huespedes)' };
   var t = privadoAlcances_(); if (alcance === 'todo') delete t[email]; else t[email] = alcance;
   PropertiesService.getScriptProperties().setProperty('ADMIN_ALCANCE', JSON.stringify(t)); privadoOlvidar_();
-  try { CacheService.getScriptCache().remove('jor_bandeja'); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['jor_bandeja', 'jor_bandeja_r']); } catch (e) {}   // y la de respaldo de la voz (jornada.js)
   return { ok: true, alcance: alcance };
 }
 /* Bandeja op «alcance» { email, alcance }: solo el principal, y nunca a sí mismo. */

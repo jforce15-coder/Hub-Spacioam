@@ -43,6 +43,15 @@
      9. EL HISTORIAL DEL CHAT SIN LA LECTURA HONDA (opFilas_, Código.js): en voz, si la cola de la hoja ya trae VR_FILAS_VOZ_
         filas de la persona, no se leen las 3000 de atrás (voz_traza filas_hondo cuando sí). Y las filas de otras personas
         ya no se convierten (acciones y ui) antes de filtrarlas, en ningún canal.
+   PARTE 5 (3-dic-2026, llamadas de 21:49-21:55 UTC, ya con lo de arriba): turnos de 15,5-22,7 s; en el de 17 s el resto fue
+   8,6 s y de eso «otro» 4,5 s sin nombre; la ficha antes de llamar tardó 12,7 y 24,2 s (i_jornada 8 y 14,7 s). Lo que se hizo:
+     18. LOS TRAMOS SIN NOMBRE: vrTramo_ mide en ms.tramos lo propio de cada tramo (sin lo de adentro que ya se mide, vrMedido_)
+         y resto_det los trae por nombre: entrada (calle_ antes del agente: el estado de segundo plano, la prueba guiada, la
+         opción por voz…), rapido (el camino rápido sin Jev ni la IA), bucle (entre vueltas: repreguntas, plazos, el armado de
+         resultados), respuesta (calleRespuesta_) y seguira (pasar a segundo plano). «otro» queda para lo que de verdad sobra.
+     19. LA BANDEJA DE LA JORNADA, CON RESPALDO (jornada.js): jornadaBandeja_ (bandejaPersonas_, 5-14 s) vale 2 min; en voz
+         (la ficha y el turno de la calle) sin la copia fresca se usa la de respaldo (JORNADA_RESPALDO_S_) con los minutos al
+         día, y la pasada la renueva (jornadaBandejaRefrescar_). La ficha trae cada parte de la Jornada en i_j_*.
    Check con dobles: .github/voz-local-tope.js. */
 var VR_FILAS_VOZ_ = 24;             // el agente usa las últimas 24 filas de las 6 h (agente.js): con eso, sin la lectura honda
 var VR_BR_TOPE_MS_ = 3500;          // buscar_reservas en voz: lo en vivo corre solo hasta aquí (ms desde que empezó la búsqueda)
@@ -69,9 +78,27 @@ function vrPost_(paso, fn) {
 function vrRestoDet_(resto, ms) {
   ms = ms || {}; var post = 0; Object.keys(ms.post_det || {}).forEach(function (k) { post += Number(ms.post_det[k]) || 0; });
   var d = { prep: ms.prep || 0, jev: ms.jev_ms || 0, uso: ms.uso || 0, cierre: ms.cierre || 0, receta: ms.receta || 0, post: post };
+  Object.keys(ms.tramos || {}).forEach(function (k) { if (!(k in d)) d[k] = ms.tramos[k]; });   // entrada, rapido, bucle, respuesta, seguira (parte 5)
   var suma = 0; Object.keys(d).forEach(function (k) { d[k] = Math.max(0, Math.round(Number(d[k]) || 0)); suma += d[k]; if (!d[k]) delete d[k]; });
   d.otro = Math.max(0, Math.round((Number(resto) || 0) - suma));
   return d;
+}
+
+/* ── 18 · los tramos sin nombre (parte 5) ── */
+/* Lo que ya tiene su nombre en el cronómetro (ms): la IA, las herramientas, el uso, Jev, la prep, el cierre, la receta, lo de
+   después del agente y los tramos de abajo. Un tramo cuenta solo lo suyo: lo de adentro que ya se mide no se cuenta dos veces. */
+function vrMedido_(ms) {
+  if (!ms) return 0;
+  var suma = function (o) { var t = 0; Object.keys(o || {}).forEach(function (k) { t += Number(o[k]) || 0; }); return t; };
+  return (Number(ms.ia) || 0) + (Number(ms.herr) || 0) + (Number(ms.uso) || 0) + (Number(ms.jev_ms) || 0) + (Number(ms.prep) || 0) +
+    (Number(ms.cierre) || 0) + (Number(ms.receta) || 0) + suma(ms.post_det) + suma(ms.tramos);
+}
+/* Mide un tramo del turno de voz en ms.tramos[nombre] (ms: el cronómetro; sin él, AG_MS_). Sin cronómetro, solo corre fn. */
+function vrTramo_(nombre, fn, ms) {
+  var m = ms || (typeof AG_MS_ !== 'undefined' ? AG_MS_ : null); if (!m) return fn();
+  var t = Date.now(), antes = vrMedido_(m);
+  try { return fn(); }
+  finally { var propio = Math.max(0, Date.now() - t - (vrMedido_(m) - antes)), d = m.tramos || (m.tramos = {}); d[nombre] = (d[nombre] || 0) + propio; }
 }
 
 /* ── 2 · buscar_reservas con tope ── */

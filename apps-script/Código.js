@@ -866,6 +866,7 @@ function procesarCola() {
   cupoFuncion_('chatMarcarCola_'); try { chatMarcarCola_(); } catch (e) { console.error('chatMarcarCola_: ' + e); }   // esferas que una llamada dejó para después (chat.js)
   cupoFuncion_('vrAdaptCola_'); try { vrAdaptCola_(); } catch (e) { console.error('vrAdaptCola_: ' + e); }   // la adaptación que un turno de voz dejó para después (vozlocaltope.js)
   cupoFuncion_('vrReservasRefrescar_'); try { vrReservasRefrescar_(); } catch (e) { console.error('vrReservasRefrescar_: ' + e); }   // la copia de Reservas para la voz, cada 10 min si la voz la usó (vozlocaltope.js)
+  cupoFuncion_('jornadaBandejaRefrescar_'); try { jornadaBandejaRefrescar_(); } catch (e) { console.error('jornadaBandejaRefrescar_: ' + e); }   // la bandeja de la Jornada que la voz usó de respaldo (jornada.js)
   cupoFuncion_('vozCierreProcesar_'); try { vozCierreProcesar_(); } catch (e) { console.error('vozCierreProcesar_: ' + e); }   // cierre de un turno de la secretaria que pasó el plazo (vozcierre.js; respaldo del disparador)
   cupoFuncion_('temasMigrar_'); try { temasMigrar_(); } catch (e) { console.error('temasMigrar_: ' + e); }   // una sola vez (TEMAS_V1): lo abierto de antes se liga a un tema; solo hojas (temas.js)
   cupoFuncion_('temasRenombrar_'); try { temasRenombrar_(); } catch (e) { console.error('temasRenombrar_: ' + e); }   // una sola vez (TEMAS_V2, #583): nombres cortos y legibles en temas y microproyectos (temas.js)
@@ -5876,7 +5877,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     hechas = errEpi ? [] : opEjecutar_(adm, Array.isArray(r.acciones) ? r.acciones : [], cfg, props);
   }
   /* Con plazo (modo calle, calle.js): no alcanzó el tiempo y el agente lo sigue en segundo plano (retomar.js). */
-  if (ag && ag.seguira) {
+  if (ag && ag.seguira) return (typeof vrTramo_ === 'function' ? vrTramo_ : (n, f) => f())('seguira', () => {   // pasar a segundo plano, en resto_det (vozlocaltope.js, parte 5)
     /* El tema sabe que sigue por detrás (#583 T2.4): su hilo y su último paso, y ya no espera «respuesta»; al terminar,
        vozSeguirPronto le suma lo que salió (temaSumarResultado_). */
     const txtSigue = 'Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.';
@@ -5886,7 +5887,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     const sigue = opGuardar_(adm, 'alma', canal, txtSigue, hechas, tmS ? { tema: tmS } : null);
     try { if (!/^ya:/.test(String(ag.id || ''))) vozTrabajando_(adm, 1); } catch (e) {}   // ya: el mismo pedido ya seguía por detrás (segundoplano.js)
     return { ok: true, yo: yo, alma: sigue, seguira: true };
-  }
+  });
   /* Chat único (chat.js): la esfera del turno queda en las dos filas y, si es Propósito · Desarrollo, va a Claude (o a Juan).
      Si ya pasó el plazo de la calle, la esfera se marca después para no hacerlo esperar más. */
   const medirPost = typeof vrPost_ === 'function' ? vrPost_ : (p, f) => f();   // lo de después del agente, medido en d.post_det (vozlocaltope.js)

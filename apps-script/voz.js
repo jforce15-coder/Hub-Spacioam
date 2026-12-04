@@ -862,8 +862,10 @@ function vozInicio_(b) {
       var admI = adminPorTel_(tel) || (tipo === 'juan' ? adminsOp_().filter(function (a) { return a.principal; })[0] : null);
       /* Ficha por adelantado (fichacache.js, pedido pc1796248233843): la llamada usa la Conversación del día que dejó la
          ficha de antemano (b.ligero) si tiene menos de FICHA_CACHE_MIN_ y nada nuevo pasó; la de antemano la vuelve a armar. */
-      var jf = !admI ? null : typeof jornadaFichaVoz_ === 'function' ? jornadaFichaVoz_(admI, { armar: !!b.ligero, pasos: pasos })
-        : typeof jornadaFicha_ === 'function' ? jornadaFicha_(admI, { canal: 'llamada' }) : null;
+      JORNADA_RAPIDA_ = true;   // la bandeja de la Jornada: sin la copia de 2 min, la de respaldo (jornada.js, guardia 3-dic-2026)
+      var jf = null;
+      try { jf = !admI ? null : typeof jornadaFichaVoz_ === 'function' ? jornadaFichaVoz_(admI, { armar: !!b.ligero, pasos: pasos })
+        : typeof jornadaFicha_ === 'function' ? jornadaFicha_(admI, { canal: 'llamada' }) : null; } finally { JORNADA_RAPIDA_ = false; }
       var cr = admI && !jf ? contextoReciente_(admI) : null;
       var paraRapida = '';   // la Ficha de la llamada para el modelo rápido de la voz local e híbrida (vozfluida.js)
       if (jf) { ficha += jf.texto; paraRapida += jf.texto; jornadaMarcar_(admI, b.app ? 'app' : 'llamada', jf); }

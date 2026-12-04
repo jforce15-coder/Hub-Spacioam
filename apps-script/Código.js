@@ -5417,7 +5417,7 @@ function hiloConv_(convId, hiloCliente) {
     else {
       /* Respaldo: la última copia buena o el hilo que el hub ya tiene en pantalla. */
       const rs = hiloCacheGet_(id, false), cli = Array.isArray(hiloCliente) ? hiloCliente.filter(m => m && m.texto).map(m => ({ tipo: m.tipo === 'guest' ? 'guest' : 'host', texto: String(m.texto).slice(0, 3000), created: String(m.created || ''), auto: !!m.auto, canal: m.canal || 'hospitable' })) : [];
-      if (rs && rs.length) hilo = rs; else if (cli.length) hilo = cli; else return { code: r.code, hilo: [] };
+      if (rs && rs.length) hilo = rs; else if (cli.length) hilo = cli; else return { code: r.code, hilo: [], error: r.error || '' };   // el motivo (code 0: cupo, red o tiempo) llega a ver_conversacion y a la traza de voz
     }
   }
   try { hilo = hilo.concat(waHilo_(id)); } catch (e) { console.error('waHilo_: ' + e); }

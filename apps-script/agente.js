@@ -234,6 +234,15 @@ function agMsHerr_(nombre, ms, via) {
   l.push({ h: String(nombre || ''), s: Math.round(ms / 100) / 10, v: via || 'c' });
   l.sort(function (a, b) { return b.s - a.s; }); if (l.length > 4) l.length = 4;
 }
+/* ver_conversacion sin hilo ni copia (guardia 4-dic-2026, pedido pc1796420822432): Alma decía «sin conexión» y nadie sabía
+   por qué. El motivo de hosp_ (code 0: el cupo de Google en reserva, la red o el tiempo; o el HTTP de Hospitable) va en el
+   error y, en voz, en voz_traza (hosp_err), para verlo en la próxima llamada. */
+function agHiloError_(h) {
+  var motivo = String((h && h.error) || '').replace(/\s+/g, ' ').slice(0, 80);
+  if (AG_MS_) AG_MS_.hosp_err = (h && h.code ? 'HTTP ' + h.code : 'sin respuesta') + (motivo ? ': ' + motivo : '');
+  console.warn('ver_conversacion: Hospitable ' + ((h && h.code) || 0) + ' ' + motivo);
+  return { error: h && h.code ? 'Hospitable contestó con error (HTTP ' + h.code + ')' + (motivo ? ': ' + motivo : '') + '. Intenta en un minuto.' : 'Hospitable no respondió' + (motivo ? ' (' + motivo + ')' : '') + ' y no tengo copia guardada de esa conversación. Intenta en un minuto.' };
+}
 /* Cuánto tarda una herramienta (guardia 21-nov-2026, Maricarmen parte 2): el plazo de la voz se miraba con 2,5 s de margen
    antes de cada herramienta, pero agendar_en_epi tarda ~9 s y buscar_reservas ~6 s: empezaban a tiempo y terminaban
    muy pasadas (la secretaria contestó en 26-51 s). Ahora una herramienta empieza solo si cabe lo que suele tardar:
@@ -709,7 +718,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'ver_conversacion': {
       var rid = agResId_(inp.codigo); if (!rid) return { error: 'No encontré esa reserva en las conversaciones.' };
       if (!privadoPuedeVer_(adm, rid)) return { error: 'Esa conversación es privada del administrador principal.' };   // privado.js
-      var h = typeof vrHilo_ === 'function' ? vrHilo_(rid) : hiloConv_(rid); if (h.code !== 200) return { error: 'No pude leer la conversación (HTTP ' + h.code + ').' };   // en voz, la copia si la bandeja no vio nada nuevo (vozlocaltope.js)
+      var h = typeof vrHilo_ === 'function' ? vrHilo_(rid) : hiloConv_(rid); if (h.code !== 200) return agHiloError_(h);   // en voz, la copia si la bandeja no vio nada nuevo (vozlocaltope.js)
       var pr = typeof vrPromesasDe_ === 'function' ? vrPromesasDe_(rid) : hubPromesas_(false).promesas.filter(function (p) { return p.conv_id === rid; });   // solo las de esta conversación
       var entregaWa = /^wa:/.test(rid) ? waEntregaTexto_(rid.slice(3)) : '';
       if (/^inq:/.test(rid)) tvCandidata_('consulta', function () { return tvConsulta_(hubInbox_().filter(function (x) { return x.conv_id === rid; })[0] || { conv_id: rid }, h.hilo); });

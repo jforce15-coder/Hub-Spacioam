@@ -236,6 +236,7 @@ function calleMs_(t0, tA, ms, voz) {
     if (ms.br_tope) o.br_tope = 1; if (ms.hilo_copia) o.hilo_copia = ms.hilo_copia; if (ms.adapt_copia) o.adapt_copia = 1;
     if (ms.res_copia) o.res_copia = 1; if (ms.res_hoja) o.res_hoja = 1; if (ms.envio_fondo) o.envio_fondo = 1;   // Reservas de la copia, la hoja entera de respaldo y el envío por detrás (parte 2)
     if (ms.vd && typeof vrVueltasTexto_ === 'function') o.vd = vrVueltasTexto_(ms.vd); if (ms.vd_mas) o.vd_mas = ms.vd_mas; if (ms.suave) o.suave = 1; if (ms.enc_copia) o.enc_copia = 1;   // cada vuelta, el límite suave y la copia de los encargos (parte 4)
+    if (ms.hosp_err) o.hosp_err = String(ms.hosp_err).slice(0, 100);   // ver_conversacion sin Hospitable: por qué (parte 2, 4-dic-2026)
     if (ms.br_n) o.br_n = ms.br_n; if (ms.br_memo) o.br_memo = ms.br_memo; if (ms.res_grande) o.res_grande = 1; if (ms.filas_hondo) o.filas_hondo = 1;   // búsquedas del turno, las reusadas, la copia que no cupo y el historial hondo (parte 3)
   }
   try { console.log('calle ms ' + JSON.stringify(o)); } catch (e) {}

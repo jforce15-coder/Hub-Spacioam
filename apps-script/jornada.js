@@ -149,7 +149,8 @@ function jornadaRespaldo_(c) {
 }
 /* La pasada (procesarCola): si la voz usó la copia de respaldo y ya no hay una fresca, la lee otra vez (y queda de respaldo). */
 function jornadaBandejaRefrescar_() {
-  var c = CacheService.getScriptCache(); if (!c.get('jor_bandeja_pide')) return false;
+  var c = CacheService.getScriptCache(), urg = typeof jornadaUrgRefrescar_ === 'function' ? jornadaUrgRefrescar_(c) > 0 : false;   // y lo lento de la Urgencia (parte 2, 4-dic-2026)
+  if (!c.get('jor_bandeja_pide')) return urg;
   c.remove('jor_bandeja_pide'); if (c.get('jor_bandeja')) return false;
   var antes = JORNADA_RAPIDA_; JORNADA_RAPIDA_ = false;
   try { jornadaBandeja_(); } finally { JORNADA_RAPIDA_ = antes; }
@@ -178,21 +179,78 @@ function jornadaUrgencias_(adm, o) {
   personas.filter(function (p) { return p.c === 'huesped' && p.e === 'nuevo' && p.m > JORNADA_ESPERA_MIN_ && p.m <= JORNADA_ESPERA_MAX_MIN_; }).slice(0, 2).forEach(function (p) {
     out.push({ por: 'espera', conv: p.conv, texto: (p.n || 'un huésped') + (p.ap ? ' (' + p.ap + ')' : '') + ' espera respuesta hace ' + jornadaMin_(p.m) });
   });
-  /* 2 y 3 · Tarjetas abiertas de nivel 1 (rojo, escalado, promesa vencida: avisoNivel_) y la llegada de hoy sin limpieza o
-     sin código (Red de salidas, o un caso de código o limpieza de una reserva que entra hoy). */
-  var pends = o.pends; if (!pends) { try { pends = pendFilas_(); } catch (e) { pends = []; } }
-  var urgOrig = typeof CALLE_ORIGEN_URGENTE_ !== 'undefined' ? CALLE_ORIGEN_URGENTE_ : ['rojo', 'escalado', 'promesa'];
-  var vivas = pends.filter(function (x) { return x.tipo === 'atencion' && String(x.estado) === 'abierto' && String(x.email).toLowerCase() === String(adm.email).toLowerCase() && pendVivo_(x, ahora); });
-  if (typeof vigFiltrar_ === 'function' && vivas.length) { try { vivas = vigFiltrar_('pendiente', vivas, { seco: true }); } catch (e) {} }
-  vivas.filter(function (x) { return urgOrig.indexOf(String(x.origen)) >= 0; }).slice(0, 2).forEach(function (x) { out.push({ por: 'nivel1', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
-  vivas.filter(function (x) { return String(x.origen) === 'red_salidas' && ahora - x.ts < 24 * 3600000; }).slice(0, 1).forEach(function (x) { out.push({ por: 'limpieza', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
+  /* 2 y 3 · Tarjetas abiertas de nivel 1 y la limpieza (Red de salidas): lo lento, de su copia (jornadaUrgLentas_). */
+  var le = jornadaUrgLentas_(adm, o);
+  (le.n1 || []).concat(le.limp || []).forEach(function (x) { out.push(x); });
+  /* 3 · La llegada de hoy sin limpieza o sin código (un caso de código o limpieza de una reserva que entra hoy). */
   personas.filter(function (p) { return p.c === 'huesped' && p.ci === hoy && p.k === 'toca' && /c[oó]digo|acceso|limpi|sucio/i.test(p.rz + ' ' + (p.dec ? 'decision' : '')); }).slice(0, 1).forEach(function (p) {
     out.push({ por: 'llegada', conv: p.conv, texto: (p.n || 'un huésped') + (p.ap ? ' (' + p.ap + ')' : '') + ' llega hoy y falta el código o la limpieza' });
   });
-  /* 4 · Un sistema caído: el cupo de Google se acabó, o lo marcó el robot (jornada_caido). */
-  try { if (typeof cupoNivel_ === 'function' && cupoNivel_().nivel === 'agotado') out.push({ por: 'sistema', texto: 'Google cortó el cupo del Hub' }); } catch (e) {}
+  /* 4 · Un sistema caído: el cupo de Google se acabó (de la copia), o lo marcó el robot (jornada_caido). */
+  if (le.cupo) out.push({ por: 'sistema', texto: 'Google cortó el cupo del Hub' });
   try { var cd = JSON.parse(PropertiesService.getScriptProperties().getProperty('JORNADA_CAIDO') || 'null'); if (cd && cd.hasta > ahora) out.push({ por: 'sistema', texto: String(cd.que || 'un sistema está caído').slice(0, 80) }); } catch (e) {}
   return out;
+}
+/* ── Lo lento de la Urgencia, con copia (guardia 4-dic-2026, pedido pc1796420822432, parte 2 de «Alma se queda callada») ──
+   i_j_urg tardaba 8,3 s en la ficha de antemano (21:25 y 21:34 UTC) y la Jornada también corre en el turno de la calle:
+   las tarjetas de Pendientes (pendFilas_, una lectura de hoja) y el nivel del cupo (cupoNivel_: con su caché de 5 min
+   vencida lee miles de filas y les pregunta a las otras apps). Igual que la bandeja (#1243): una copia de 2 min por
+   administrador y otra de respaldo de 30 min; en voz (la ficha o un turno con plazo) se usa la de respaldo y la pasada la
+   renueva (jornadaUrgRefrescar_). En voz el cupo sale solo de su caché: sin ella no enciende Urgencia (no se espera por él).
+   Lo de Juan («esto es urgente»), la bandeja y JORNADA_CAIDO siguen al momento. o.pends (quien ya las leyó): sin copia.
+   → { t, n1: [...], limp: [...], cupo: bool } */
+function jornadaUrgClave_(adm) { return 'jor_urgl_' + jornadaClave_(adm); }
+function jornadaUrgLentas_(adm, o) {
+  o = o || {};
+  if (o.pends) return jornadaUrgLentasArmar_(adm, o.pends, false);
+  var c = CacheService.getScriptCache(), k = jornadaUrgClave_(adm), v = null, voz = jornadaEnVoz_();
+  try { v = JSON.parse(c.get(k) || 'null'); } catch (e) {}
+  if (v) return v;
+  if (voz) {
+    var r = null; try { r = JSON.parse(c.get(k + '_r') || 'null'); } catch (e) {}
+    if (r && r.t > Date.now() - JORNADA_RESPALDO_S_ * 1000) { JORNADA_RESPALDO_USO_ = true; jornadaUrgPedir_(c, adm); return r; }
+  }
+  var pends; try { pends = pendFilas_(); } catch (e) { pends = []; }
+  var out = jornadaUrgLentasArmar_(adm, pends, voz);
+  try { var js = JSON.stringify(out); c.put(k, js, JORNADA_CACHE_S_); c.put(k + '_r', js, JORNADA_RESPALDO_S_); } catch (e) {}
+  return out;
+}
+function jornadaUrgLentasArmar_(adm, pends, soloCache) {
+  var ahora = Date.now(), out = { t: ahora, n1: [], limp: [], cupo: false };
+  var urgOrig = typeof CALLE_ORIGEN_URGENTE_ !== 'undefined' ? CALLE_ORIGEN_URGENTE_ : ['rojo', 'escalado', 'promesa'];
+  var vivas = (pends || []).filter(function (x) { return x.tipo === 'atencion' && String(x.estado) === 'abierto' && String(x.email).toLowerCase() === String(adm.email).toLowerCase() && pendVivo_(x, ahora); });
+  if (typeof vigFiltrar_ === 'function' && vivas.length) { try { vivas = vigFiltrar_('pendiente', vivas, { seco: true }); } catch (e) {} }
+  vivas.filter(function (x) { return urgOrig.indexOf(String(x.origen)) >= 0; }).slice(0, 2).forEach(function (x) { out.n1.push({ por: 'nivel1', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
+  vivas.filter(function (x) { return String(x.origen) === 'red_salidas' && ahora - x.ts < 24 * 3600000; }).slice(0, 1).forEach(function (x) { out.limp.push({ por: 'limpieza', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
+  out.cupo = jornadaCupoAgotado_(soloCache);
+  return out;
+}
+/* ¿Google cortó el cupo? Fuera de la voz, cupoNivel_ (puede leer y preguntar); en voz, solo lo que ya está en la caché. */
+function jornadaCupoAgotado_(soloCache) {
+  if (!soloCache) { try { return typeof cupoNivel_ === 'function' && cupoNivel_().nivel === 'agotado'; } catch (e) { return false; } }
+  try {
+    var c = CacheService.getScriptCache(); if (c.get('cupo_agotado')) return true;
+    var n = typeof CUPO_MEMO_ !== 'undefined' && CUPO_MEMO_ ? CUPO_MEMO_ : JSON.parse(c.get('cupo_nivel') || 'null');
+    return !!(n && n.nivel === 'agotado');
+  } catch (e) { return false; }
+}
+/* La voz usó la copia de respaldo: la pasada la renueva (la lista de quiénes, sin correos: solo su clave). */
+function jornadaUrgPedir_(c, adm) {
+  try { var l = JSON.parse(c.get('jor_urg_pide') || '[]') || [], k = jornadaClave_(adm); if (l.indexOf(k) < 0) l.push(k); c.put('jor_urg_pide', JSON.stringify(l.slice(-10)), JORNADA_RESPALDO_S_); } catch (e) {}
+}
+/* La pasada (jornadaBandejaRefrescar_): rehace la copia de cada administrador cuya voz usó la de respaldo. → cuántas */
+function jornadaUrgRefrescar_(c) {
+  var l = []; try { l = JSON.parse(c.get('jor_urg_pide') || '[]') || []; } catch (e) {}
+  if (!l.length) return 0;
+  c.remove('jor_urg_pide');
+  var antes = JORNADA_RAPIDA_, n = 0; JORNADA_RAPIDA_ = false;
+  try {
+    (adminsOp_() || []).forEach(function (a) {
+      if (!a || !a.email || l.indexOf(jornadaClave_(a)) < 0) return;
+      try { c.remove(jornadaUrgClave_(a)); jornadaUrgLentas_(a, {}); n++; } catch (e) { console.error('jornadaUrgRefrescar_: ' + e); }
+    });
+  } finally { JORNADA_RAPIDA_ = antes; }
+  return n;
 }
 function jornadaMin_(m) { m = Math.round(m); return m < 120 ? m + ' min' : Math.round(m / 60) + ' h'; }
 

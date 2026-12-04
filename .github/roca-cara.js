@@ -1,9 +1,14 @@
 /* La cara de la roca (Juan, 4-dic-2026): al abrir el inicio el logo ΛLMΛ se vuelve una cara despacio (las Λ ojos, la L
    nariz, la M desaparece), saluda, se queda unos minutos y se va: la roca queda lisa. Revisa, sin navegador:
-   1. Los tiempos: unos 3 minutos para formarse y de 3 a 4 minutos de cara (Juan).
+   1. Los tiempos: unos 3 minutos para formarse y 7 minutos de cara (Juan, 4-dic-2026: «que permanezcan 7 minutos»).
    2. Empieza como el logo (todo en su lugar) y termina lisa (nada se ve), sin números raros en el camino.
    3. La M se va antes de que la cara esté lista; ojos y nariz llegan a su lugar.
    4. Con reducir movimiento: sin saludo de la roca, sin parpadeo y sin mirar de lado.
+   6. Las expresiones (Juan, 4-dic-2026): cada una con ojos, color de adentro y de afuera y marcas que existen; las
+      marcas y el color siguen aunque la cara ya se haya ido.
+   7. La M sale de escena (no se desvanece): el sobre que vuela a Pendientes casi siempre, o un accesorio que se dibuja.
+   8. Varios saludos: cada uno mueve la roca y los ojos nunca se aplastan del todo (antes «desaparecían»).
+   9. Alma imita a su personaje: cada invitado tiene sus expresiones y su saludo.
    5. Todo conectado: el logo completo tiene sus 4 letras, el inicio la pide (cara: true) y la roca la pinta en cada cuadro.
    node .github/roca-cara.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -24,10 +29,10 @@ if (!T) process.exit(1);
 ok(RT.logo.completo.d.split(/(?=M)/).length === T.letras.length, '0 · el logo completo tiene un trazo por letra', 'ds/tokens/roca.json');
 const forma = T.espera_s + T.forma_s, queda = T.queda_s;
 ok(forma >= 150 && forma <= 210, '1 · la cara se forma en unos 3 minutos (' + forma + ' s)', 'ds/tokens/roca.json');
-ok(queda >= 180 && queda <= 240, '1 · la cara se queda de 3 a 4 minutos (' + queda + ' s)', 'ds/tokens/roca.json');
+ok(queda >= 400 && queda <= 440, '1 · la cara se queda unos 7 minutos (' + queda + ' s)', 'ds/tokens/roca.json');
 const src = fuente('rocaCaraPose'); ok(!!src, '2 · rocaCaraPose existe una sola vez');
 if (!src) process.exit(1);
-const pose = new Function(src + '; return rocaCaraPose;')();
+const pose = new Function(src + ';' + (fuente('rocaExCurva') || '') + '; return rocaCaraPose;')();
 const fin = (forma + T.queda_s + T.se_va_s) * 1000;
 const p0 = pose(0, T), pf = pose(fin + 1000, T);
 const quieta = (e) => Math.abs(e.dx) < 1e-9 && Math.abs(e.dy) < 1e-9 && Math.abs(e.sx - 1) < 1e-9 && Math.abs(e.sy - 1) < 1e-9 && e.o === 1;
@@ -39,10 +44,49 @@ ok(!raros && ['logo', 'forma', 'saludo', 'cara', 'se_va', 'lisa'].every((f) => f
 const pl = pose(forma * 1000 - 1, T);
 ok(pl.letras.m.o < .01, '3 · la M ya se fue cuando la cara está lista');
 ok(Math.abs(pl.letras.a1.dx - T.ojos.a1.dx) < 1 && Math.abs(pl.letras.l.dy - T.nariz.dy) < 1, '3 · ojos y nariz llegan a su lugar');
-const ps = pose((forma + T.saludo_s / 2) * 1000, T);
-ok(Math.abs(ps.roca.dy) > 1 || Math.abs(ps.roca.rot) > 1, '3 · al llegar, la roca entera saluda');
+const saluda = (op) => { let m = 0; for (let f = .05; f < 1; f += .05) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, op).roca; m = Math.max(m, Math.abs(q.dy), Math.abs(q.rot), Math.abs(q.sy - 1) * 100); } return m; };
+ok(saluda({}) > 1, '3 · al llegar, la roca entera saluda');
 let mov = 0; for (let ms = forma * 1000; ms <= fin; ms += 100) { const p = pose(ms, T, true); if (p.roca.dy || p.roca.rot || p.letras.l.rot) mov++; }
 ok(mov === 0, '4 · con reducir movimiento: sin saludo, sin parpadeo y sin mirar de lado');
+/* 6 · expresiones */
+const X = T.expresiones || {}, MK = T.marcas || {}, exs = Object.keys(X).filter((k) => k !== '_');
+const helper = (n) => { const f = fuente(n); return f ? new Function(f + '; return ' + n + ';')() : null; };
+const marcas = helper('rocaMarcas'), halo = helper('rocaHaloEx'), curva = helper('rocaExCurva');
+ok(exs.length >= 12 && exs.every((k) => { const e = X[k]; return e.ojos && e.ojos.a1.length === 5 && e.ojos.a2.length === 5 && e.color.length === 3 && /^#[0-9A-F]{6}$/i.test(e.luz) && e.marcas.every((m) => MK[m]); }), '6 · ' + exs.length + ' expresiones, cada una con ojos, color, luz y marcas que existen', 'ds/tokens/roca.json');
+ok(['enojo', 'llanto', 'verguenza', 'alegre', 'sueno', 'asombro', 'piensa'].every((k) => X[k]), '6 · están las del libro: enojo, llanto, vergüenza, alegría, sueño, asombro, pensando', 'ds/tokens/roca.json');
+ok(X.enojo && /^#[CDEF]/i.test(X.enojo.color[1]) && parseInt(X.enojo.luz.slice(1, 3), 16) > 200 && parseInt(X.enojo.luz.slice(3, 5), 16) < 140, '6 · con enojo se pone roja (adentro y afuera)', 'ds/tokens/roca.json');
+ok(!!marcas && !!halo && !!curva, '6 · rocaMarcas, rocaHaloEx y rocaExCurva existen una sola vez');
+if (marcas && curva && halo) {
+  const finE = (forma + T.queda_s + T.se_va_s + 30) * 1000, pl2 = pose(finE, T, false, { ex: { nombre: 'enojo', t: 2000, dura: Infinity } });
+  ok(pl2.fase === 'lisa' && pl2.ex && pl2.ex.k > .9 && marcas(X.enojo.marcas, 2000, pl2.ex.k, T).length > 0, '6 · sin ojos (lisa) la expresión sigue: color y marcas');
+  let malas = 0; exs.forEach((k) => { for (let t = 0; t < 8000; t += 97) marcas(X[k].marcas, t, 1, T).forEach((m) => { if (![m.x, m.y, m.sc, m.rot, m.o].every(Number.isFinite) || m.o < 0 || m.o > 1 || Math.hypot(m.x, m.y) > 80) malas++; }); });
+  ok(!malas, '6 · las marcas se quedan cerca de la roca y sin números raros');
+  ok(curva(0, 6500, T.ritmo) === 0 && curva(3000, 6500, T.ritmo) > .99 && curva(6500, 6500, T.ritmo) < .01, '6 · la expresión entra, se queda y sale');
+  const h0 = halo(RT.halo.estados.alma, X.enojo.color, 0), h1 = halo(RT.halo.estados.alma, X.enojo.color, 1);
+  ok(h0.every((s, i) => s[0].toLowerCase() === RT.halo.estados.alma[i][0].toLowerCase()) && h1.length === RT.halo.estados.alma.length, '6 · el halo vuelve exacto a su color sin expresión');
+  let quieto = 0; for (let ms = forma * 1000; ms <= forma * 1000 + 60000; ms += 100) { const q = pose(ms, T, true, { ex: { nombre: 'enojo', t: ms % 6000, dura: Infinity } }); if (q.roca.dy || q.roca.rot) quieto++; }
+  ok(!quieto, '6 · con reducir movimiento la expresión no mueve la roca');
+}
+/* 7 · la M */
+const S = T.m.salidas || {};
+ok(S.sobre && Object.keys(S).every((k) => k === 'sobre' || T.m.accesorios[k]) && S.sobre >= Object.keys(S).filter((k) => k !== 'sobre').reduce((a, k) => Math.max(a, S[k]), 0), '7 · la M sale casi siempre como sobre; las otras salidas son accesorios con su trazo', 'ds/tokens/roca.json');
+Object.keys(S).forEach((k) => {
+  let o = 1, vio = false, vuela = 0;
+  for (let ms = 0; ms <= forma * 1000; ms += 200) { const q = pose(ms, T, false, { m: k }); if (q.letras.m.o < .99 && q.letras.m.o > .01 && !q.m.acc && k === 'sobre') o = 0; if (k === 'sobre' && q.m.lineas > .99) vio = true; if (q.m.vuela >= 1) vuela = 1; if (k !== 'sobre' && q.m.dibuja > .99) vio = true; }
+  ok(vio && (k !== 'sobre' || (vuela && o)), '7 · la M → ' + k + (k === 'sobre' ? ': se dibujan las 2 líneas y vuela (no se desvanece)' : ': el accesorio se dibuja'));
+});
+ok(/san-recibe/.test(NAV) && /querySelector\(SB\.a\)/.test(NAV) && T.m.sobre.a, '7 · el sobre llega al botón de Pendientes y el botón lo recibe');
+/* 8 · saludos */
+const SLs = T.saludos.lista;
+ok(SLs.length >= 4 && SLs.every((k) => T.saludos[k] && X[T.saludos[k].ex]), '8 · ' + SLs.length + ' saludos, cada uno con su expresión', 'ds/tokens/roca.json');
+SLs.forEach((k) => {
+  let min = 9; for (let f = 0; f <= 1; f += .02) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); ['a1', 'a2'].forEach((e) => { min = Math.min(min, Math.abs(q.letras[e].sy)); }); }
+  ok(saluda({ saludo: k }) > 1 && (min > .12 || T.saludos[k].ex === 'guino' || T.saludos[k].ex === 'cerrados'), '8 · saludo ' + k + ': la roca se mueve y los ojos se ven todo el saludo (alto mínimo ' + min.toFixed(2) + ')');
+});
+/* 9 · personajes */
+const P = T.personajes || {};
+ok(RT.invitados.lista.every((k) => P[k] && P[k].ex.every((e) => X[e[0]]) && T.saludos[P[k].saludo]), '9 · cada invitado tiene sus expresiones y su saludo', 'ds/tokens/roca.json');
+ok(/caraPersonaje\(esc\.invitado, true\)/.test(NAV), '9 · Alma toma el personaje del invitado de la última siesta');
 ok(/cara: true/.test(INI), '5 · el inicio la pide (cara: true)', 'alma/inicio.html');
 ok(/function stoneRender\(\) \{\s*\n\s*caraPinta\(\);/.test(NAV) && /siestaTf\(\) \+ caraTf\(\);/.test(NAV) && /glifo\(ROCA\.logo\.completo, "san-lg san-lg-a", ROCA\.cara && ROCA\.cara\.letras\)/.test(NAV), '5 · la roca pinta la cara en cada cuadro y el logo completo va por letras');
 process.exit(fallo);

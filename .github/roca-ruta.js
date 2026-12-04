@@ -142,7 +142,7 @@ ok(/viajePaso\(t\);\s*\n(\s*siestaPaso\(t\);\s*\n)?\s*if \(AL\.vis\) stoneRender
 ok(/rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV), '6 · el flote pasa por rocaEncaje: la roca sigue entera dentro de la pantalla');
 ok(/var plan = rocaViaje\(estilo, dist, pts\.length - 1, V\.energia, RM, VJ\)/.test(NAV) && /vivo = \(\(AL\.on && !V\.quieta\) \|\| casa\) && [^\n]*!RM;/.test(NAV) && /va = now < V\.colaHasta && !RM/.test(NAV),
   '6 · reducir movimiento (RM): sin animación, sin flotar y sin cometa');
-ok(/function viajePuede\(casa\) \{\s*return rocaPuedeViajar\(\{[^\n]*chat: AL\.chat[^\n]*arrastre: stoneDrag \|\| dragging[^\n]*menu: st\.S !== 1/.test(NAV), '6 · no viaja en el chat, arrastrándola ni con el menú abierto (rocaPuedeViajar)');
+ok(/function viajePuede\(casa\) \{\s*return (!TP\.pt && )?rocaPuedeViajar\(\{[^\n]*chat: AL\.chat[^\n]*arrastre: stoneDrag \|\| dragging[^\n]*menu: st\.S !== 1/.test(NAV), '6 · no viaja en el chat, arrastrándola ni con el menú abierto (rocaPuedeViajar)');
 ok(/function viajeCasa\(\) \{ return AL\.esc \? "cc" : "bc"; \}/.test(NAV), '6 · casa: el centro en la app de Alma (escena), abajo al centro en las demás páginas');
 /* 7 · del centro a la esquina por las líneas (Juan, 3-dic-2026) */
 const eje = fn('rocaPrimerEje');
@@ -156,8 +156,8 @@ if (eje) {
   ok(eje(null, BR, C, 40) === null, '7 · sin punto de salida, recta');
 }
 ok(/function piedraPorLinea\(t, R, dS\) \{[^}]*RM \? null : rocaPrimerEje\(/.test(NAV), '7 · piedraPorLinea usa rocaPrimerEje y, con reducir movimiento, va recta');
-ok(/var t = stoneTarget\(\); piedraPorLinea\(t, RS\.chat,/.test(NAV) && /var tn = stoneTarget\(\); piedraPorLinea\(tn, RS\.inicio,/.test(NAV),
-  '7 · al chat (almaChat) y al tablero (escena) va por las líneas');
+ok(/var t = stoneTarget\(\); piedraPorLinea\(t, RS\.chat,/.test(NAV) && /var tn = stoneTarget\(\); piedraDosTiempos\(tn\);/.test(NAV) && /function piedraDosTiempos\(t\) \{\s*var g = \+\+TP\.gen, R = RS\.inicio,[\s\S]{0,900}piedraPorLinea\(t, R, R\[2\]\)/.test(NAV),
+  '7 · al chat (almaChat) y al tablero (escena) va por las líneas (al tablero en dos tiempos: nunca cambia de tamaño mientras se mueve)');
 
 /* 8 · en la llamada, con el tablero (Hub #1212) */
 function fns(nombres, cual) {

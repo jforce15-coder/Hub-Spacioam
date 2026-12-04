@@ -124,13 +124,13 @@ ok(/\.san-scope\.san-hace \.san-st-spark>\.san-lg\{opacity:0/.test(NAV) && /func
   '4 · destello cuando Alma hace algo (pensando, mejorando, hablando, escuchando, SANav.hace); al terminar, el logo');
 ok(/@container \(min-width:" \+ LG\.grande_desde/.test(NAV), '4 · ΛLMΛ desde 120 px; «ΛL» más chica');
 
-/* 5 · nunca sin roca */
-/* alma/kindle-bienvenida (#1170 T4): la configuración en el celular de un Kindle de familia, para alguien que no es del
-   equipo: sin roca, sin menú del Hub y sin login (el boleto basta). */
-const NO_ROCA = /^(404|alma\/creator-prueba(-detalle)?|alma\/google|alma\/instalar|alma\/roca|alma\/kindle-bienvenida|privacidad|diagnostico|design-system|anillo\/index)\.html$/;
-const paginas = archivos('', [], false).filter((f) => f.endsWith('.html') && (/^alma\//.test(f) || !/\//.test(f)) && !NO_ROCA.test(f));
+/* 5 · nunca sin roca: la lista de las pantallas sin la roca de sa-nav (y su razón) vive en .github/roca-siempre.js (la roca
+   siempre visible, Juan 4-dic-2026), que también revisa todas las demás páginas. */
+const { EXCEPCIONES: NO_ROCA, ROCA_SUELTA } = require('./roca-siempre.js');
+const paginas = archivos('', [], false).filter((f) => f.endsWith('.html') && (/^alma\//.test(f) || !/\//.test(f)) && !NO_ROCA[f]);
 const sinRoca = paginas.filter((f) => !/sa-nav\.js/.test(leer(f)));
 ok(!sinRoca.length, '5 · las páginas del equipo cargan sa-nav (la roca nunca falta; SANav.pagina si no tienen menú)' + (sinRoca.length ? ': ' + sinRoca.join(', ') : ''));
+ok(Object.keys(ROCA_SUELTA).every((f) => existe(f)), '5 · las páginas con la roca en su contenido están anotadas en roca-siempre.js');
 ok(/pagina: function \(o\)[\s\S]{0,300}w\.top !== w/.test(NAV), '5 · SANav.pagina solo monta en la ventana de arriba (en un marco, la roca es la de afuera)');
 
 /* 6 · las 9 posiciones */

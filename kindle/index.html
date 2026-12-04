@@ -5,17 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Pantallas · Kindle</title>
-<link rel="stylesheet" href="kindle.css?v=2026-11-28n">
+<link rel="stylesheet" href="kindle.css?v=2026-12-04-roca">
 <!-- Pantallas del Kindle (#1128, T1 y T2). El Kindle de Juan es un Paperwhite 2 (2013, firmware 5.12): su navegador es un
      WebKit viejo que no puede leer el Apps Script con XHR (CORS con redirección). Esta página guarda la llave del
      dispositivo en el navegador y la manda en un FORMULARIO POST al Hub, hacia el marco escondido k-envio, con un boleto de
      un solo uso; luego recoge la pantalla ya armada con un script que pide ese boleto (apps-script/kindle.js). La llave
      nunca va en la URL. Sin llave viva el Hub no arma HTML: manda una marca corta y esta página pinta el código (k-cod) o
      su aviso (k-par) con sus propios textos. ?nuevo=1 y ?olvidar=1 con llave guardada preguntan antes (k-seguro). Sin la
-     roca ni la sesión compartida de las apps: el Kindle no tiene sesión del Hub y ese navegador no las aguanta. -->
+     menú de la roca ni la sesión compartida de las apps: el Kindle no tiene sesión del Hub y ese navegador no las aguanta.
+     La roca sí está (la roca siempre visible, Juan 4-dic-2026): quieta y en grises (roca.svg, la genera
+     tools/roca-generar.js desde ds/tokens/roca.json), arriba a la derecha; kindle.js la pasa a la cabecera de cada pantalla. -->
 </head>
 <body>
-<div class="cab" id="k-cab"><h1 id="k-titulo">Pantallas</h1></div>
+<div class="cab" id="k-cab"><img class="k-roca" id="k-roca" src="roca.svg" alt="Alma" width="56" height="56"><h1 id="k-titulo">Pantallas</h1></div>
 <div id="k-pantalla"></div>
 <div class="cuerpo" id="k-cuerpo">
   <p id="k-abriendo">Abriendo…</p>
@@ -60,6 +62,6 @@
   <input type="hidden" name="i" id="f-i" value="">
   <input type="hidden" name="t" id="f-t" value="">
 </form>
-<script src="kindle.js?v=2026-11-28-casa"></script>
+<script src="kindle.js?v=2026-12-04-roca"></script>
 </body>
 </html>

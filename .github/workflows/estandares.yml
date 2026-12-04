@@ -71,6 +71,11 @@ jobs:
         # 16-nov-2026: Juan vio rocas distintas en Health y al probar el modo anillo, y pulsos que chocaban con las órbitas.
         run: node .github/una-roca.js .
 
+      - name: La roca siempre visible - toda pantalla la carga, nada fijo pasa su capa y al tapar una hoja la roca se sube sin cambiar de tamaño
+        # 4-dic-2026: Juan pidió una ley para toda pantalla: la roca siempre presente y visible; ninguna notificación la tapa.
+        # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/roca-siempre.js .
+
       - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .

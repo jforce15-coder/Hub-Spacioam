@@ -1,0 +1,114 @@
+/* LA ROCA SIEMPRE VISIBLE (Juan, 4-dic-2026): «Una regla general, una ley para cualquier pantalla […]: en cualquier
+   pantalla siempre tiene que estar el botón roca de Alma presente, visible. Si se pone una notificación, nunca tapa al
+   botón roca. […] Cualquier nuevo diseño siempre tiene que incluir al botón roca.»
+   El diseño (escalón 1 de docs/PIRAMIDE.md) está en js/sa-nav.js: la roca tiene su capa por encima de CAPA.tope y, si algo
+   la tapa, sube; con una hoja encima se va a una esquina libre (tapaCheck). Esta revisión, sin navegador y en segundos:
+   1. Toda página .html que sirve GitHub Pages carga la roca: sa-nav.js (o, en el Kindle de tinta, la roca quieta
+      kindle/roca.svg que sale de ds/tokens/roca.json), salvo las de EXCEPCIONES, cada una con su razón.
+   2. Ningún z-index fijo de una página, un script o una hoja de estilos pasa CAPA.tope (el de las hojas, los velos y los
+      avisos de la página); la capa de la roca queda arriba del tope y debajo del máximo del navegador.
+   3. El mecanismo sigue en sa-nav: tapaCheck en cada revisión y con cada cambio de clase, la capa san-encima, la esquina
+      libre en dos tiempos (nunca cambia de tamaño mientras se mueve), sin siesta ni viaje con la hoja encima, sin volver
+      a la ranura mientras está tapada, los avisos que se apartan y SANav.capa() / SANav.tapada().
+   La parte con navegador (abrir el inicio y cada hoja y mirar con elementFromPoint) es .github/roca-siempre-navegador.js:
+   tarda, así que se corre a mano y la repiten los bots después de unir (docs/mapa-funciones.json, «roca-siempre»).
+   node .github/roca-siempre.js [raíz] */
+const fs = require('fs'), path = require('path');
+
+/* Las únicas pantallas sin la roca de sa-nav, con su razón. Agregar una aquí es una decisión de Juan. */
+const EXCEPCIONES = {
+  'alma/google.html': 'Puente de «Continuar con Google»: en el mismo instante manda a Google o de vuelta a la app (alma://), dentro de la hoja segura de Safari que abre la app; no se queda en pantalla ni hay sesión todavía.',
+  'alma/kindle-bienvenida.html': 'Configuración en el celular de un Kindle de familia (#1170 T4): es para alguien que no es del equipo y Juan decidió que va sin menú del Hub ni entrar al Hub; el botón roca de sa-nav trae el menú (.github/kindle-pantalla.js, paso 13, lo prohíbe). Cómo queda la ley aquí lo decide Juan.',
+  'docs/plantillas/banco-prueba.html': 'Plantilla para las sesiones de Claude (la copian a su scratchpad); no es una pantalla de la app. La prueba guiada la muestra dentro de una página que ya tiene la roca.'
+};
+/* Cargan sa-nav pero pintan la roca dentro de su contenido (SANav.roca), sin el botón: si el botón va además, se verían dos
+   rocas a la vez (Una sola roca, #1067). Cómo queda la ley aquí lo decide Juan; mientras, quedan anotadas. */
+const ROCA_SUELTA = {
+  'alma/lista.html': 'La lista de Alma pinta la roca en el cuadro de Alma (SANav.roca, tam «lista») junto a «Recorrer»; en la app se ve dentro del navegador, que pone su roca encima (alma/roca.html).',
+  'health/index.html': 'Health pinta la roca al conectar el anillo y en Respira (SANav.roca, tam «salud»); fuera de esos momentos no hay roca a la vista.'
+};
+/* z-index por encima del tope que sí van: el aviso de error del runtime generado (js/support.js, dc-runtime) solo aparece
+   en desarrollo, cuando la plantilla tiene un error de lógica. */
+const Z_EXCEPCIONES = { 'js/support.js': 'Aviso de error del runtime generado (dc-runtime): solo en desarrollo.' };
+const NO_SON_PAGINAS = /^(apps-script|pruebas|tools|node_modules|\.github|\.claude)(\/|$)|(^|\/)\./;
+
+function revisar(R) {
+  let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+  const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+  const existe = (f) => fs.existsSync(path.join(R, f));
+  const todos = [];
+  (function andar(d) {
+    for (const f of fs.readdirSync(path.join(R, d), { withFileTypes: true })) {
+      const r = d ? d + '/' + f.name : f.name;
+      if (NO_SON_PAGINAS.test(r)) continue;
+      if (f.isDirectory()) andar(r); else if (/\.(html|js|css|mjs|jsx)$/.test(f.name)) todos.push(r);
+    }
+  })('');
+  const NAV = leer('js/sa-nav.js');
+
+  /* 1 · cada página carga la roca */
+  const paginas = todos.filter((f) => f.endsWith('.html'));
+  for (const e of Object.keys(EXCEPCIONES)) ok(existe(e) && EXCEPCIONES[e].length > 40, '1 · la excepción ' + e + ' existe y dice su razón');
+  const sinRoca = paginas.filter((f) => !EXCEPCIONES[f] && !/sa-nav\.js/.test(leer(f)) && !(f === 'kindle/index.html' && /class="k-roca"[^>]*src="roca\.svg"/.test(leer(f))));
+  ok(!sinRoca.length, '1 · las ' + paginas.length + ' páginas cargan la roca (sa-nav.js; si no tienen menú, SANav.pagina()) o están en EXCEPCIONES con su razón' +
+    (sinRoca.length ? ': ' + sinRoca.join(', ') + ' — agrega <script src="…/js/sa-nav.js?v=…"></script> y SANav.pagina() (o la roca de la página)' : ''));
+  const sinMontar = paginas.filter((f) => !EXCEPCIONES[f] && !ROCA_SUELTA[f] && /sa-nav\.js/.test(leer(f)) && !/SANav\.(pagina|mount)\(/.test(leer(f)));
+  ok(!sinMontar.length, '1 · las páginas que cargan sa-nav montan el botón roca (SANav.pagina() o SANav.mount)' + (sinMontar.length ? ': ' + sinMontar.join(', ') + ' — agrega SANav.pagina()' : ''));
+  for (const f of Object.keys(ROCA_SUELTA)) ok(existe(f) && /SANav\.roca\(/.test(leer(f)) && !/SANav\.(pagina|mount)\(/.test(leer(f)), '1 · ' + f + ' sigue con su roca de la página (anotada: ' + ROCA_SUELTA[f].slice(0, 50) + '…)');
+  /* el Kindle: la roca quieta sale de roca.json, sin animación, y pasa a la cabecera de cada pantalla */
+  const GEN = require(path.resolve(R, 'tools', 'roca-generar.js'));
+  const T = GEN.tokens(path.resolve(R, 'ds', 'tokens', 'roca.json'));
+  ok(existe('kindle/roca.svg') && leer('kindle/roca.svg') === GEN.kindleSVG(T) && !/animat|gradient/i.test(leer('kindle/roca.svg')), '1 · kindle/roca.svg es la roca quieta en grises que sale de roca.json (node tools/roca-generar.js)');
+  ok(/function ponerRoca\(roca\)/.test(leer('kindle/kindle.js')) && /ponerRoca\(roca\);/.test(leer('kindle/kindle.js')), '1 · Kindle: la roca pasa a la cabecera de cada pantalla del Hub');
+
+  /* 2 · las capas */
+  const capa = NAV.match(/var CAPA = \{ tope: (\d+), z: (\d+) \};/);
+  ok(!!capa, '2 · sa-nav define CAPA = { tope, z } (una sola vez)');
+  const TOPE = capa ? +capa[1] : 0, Z = capa ? +capa[2] : 0, MAX = 2147483647;
+  const offs = (NAV.match(/calc\(var\(--san-z\) \+ (\d+)\)/g) || []).map((x) => +x.match(/(\d+)\)$/)[1]);
+  const offMax = Math.max(0, ...offs);
+  ok(Z > TOPE && Z + offMax <= MAX, '2 · la capa de la roca (' + Z + ' … ' + (Z + offMax) + ') queda arriba del tope (' + TOPE + ') y no pasa el máximo del navegador (' + MAX + ')');
+  ok(/"\.san-scope\.san-encima\{--san-z:" \+ CAPA\.z \+ "\}/.test(NAV) && /:root\{--sa-capa-tope:" \+ CAPA\.tope/.test(NAV), '2 · encima, la roca usa CAPA.z; las páginas leen el tope en var(--sa-capa-tope)');
+  const altos = [];
+  for (const f of todos) {
+    if (Z_EXCEPCIONES[f]) continue;
+    const t = leer(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    const re = /z-index\s*:\s*(\d{4,})|zIndex\s*[:=]\s*["']?(\d{4,})/g; let m;
+    while ((m = re.exec(t))) { const n = +(m[1] || m[2]); if (n > TOPE) altos.push(f + ' (' + n + ', línea ' + t.slice(0, m.index).split('\n').length + ')'); }
+  }
+  ok(!altos.length, '2 · ningún z-index fijo pasa el tope de la página (' + TOPE + '): las hojas, velos y avisos van debajo de la roca' +
+    (altos.length ? ': ' + altos.slice(0, 8).join(' · ') + ' — usa z-index: var(--sa-capa-tope) o menos (SANav.capa().tope)' : ''));
+  for (const z of Object.keys(Z_EXCEPCIONES)) ok(existe(z), '2 · la excepción de z-index ' + z + ' existe (' + Z_EXCEPCIONES[z].slice(0, 40) + '…)');
+
+  /* 3 · el mecanismo */
+  const una = (re) => (NAV.match(re) || []).length === 1;
+  ok(una(/function tapaCheck\(\)/) && /tapaCheck\(\); avisosAparta\(\);   \/\/ la roca siempre visible/.test(NAV), '3 · tapaCheck corre en cada revisión (dockCheck), antes del encaje');
+  ok(/attributeFilter: \["class", "hidden", "open", "inert"\]/.test(NAV) && /tapaSchedule\(\)/.test(NAV), '3 · una hoja que se abre con una clase (o hidden, open, inert) se ve al instante');
+  ok(/function tapaDe\(c, roca\)[\s\S]{0,400}elementsFromPoint/.test(NAV) && /root\.classList\.add\("san-encima"\)/.test(NAV), '3 · lo que tapa el centro de la roca se mira con elementsFromPoint y la roca sube a su capa');
+  ok(/if \(dock\.on\) setDocked\(false\); else if \(hosted\) hostOut\(\);/.test(NAV) && /function slotCheck\(t\) \{\n\s*if \([^)]*TP\.on\) return;/.test(NAV) && /if \(TP\.on && t && !\(TP\.el && TP\.el\.contains\(t\.el\)\)\) t = null;/.test(NAV),
+    '3 · tapada en un hueco de la página (ranura o editor), sale a su capa y no vuelve mientras algo la tape');
+  ok(/TP\.hoja = cp\.fija && rr\.width \* rr\.height >= TP_HOJA \* VW\(\) \* VH\(\)/.test(NAV) && /var TP_ESQ = \["br", "bl", "tr", "tl"\]/.test(NAV) && /function rocaLibreEn\(p, r\)/.test(NAV),
+    '3 · con una hoja encima se va a una esquina sin botones de la hoja (rocaLibreEn)');
+  ok(/function piedraDosTiempos\(t\)[\s\S]{0,900}if \(t\.s < aS\.x\) \{[^\n]*aS\.to\(t\.s, P\[0\], P\[1\]\)[^\n]*cuandoQuieta\([^\n]*piedraPorLinea\(t, R, R\[2\]\)/.test(NAV) && /function navDosTiempos\(a\)[\s\S]{0,700}zoom\.to\(K\(\)[^\n]*cuandoQuieta/.test(NAV) && /var tn = stoneTarget\(\); piedraDosTiempos\(tn\);/.test(NAV),
+    '3 · nunca cambia de tamaño mientras se mueve: se achica quieta y viaja (o viaja y crece quieta), también cuando la página la cambia de lugar (SANav.escena)');
+  ok(/if \(TP\.pt\) return TP\.pt;/.test(NAV) && /function viajePuede\(casa\) \{\n\s*return !TP\.pt && /.test(NAV) && /function siestaPuede\(\) \{\n\s*return !TP\.pt && /.test(NAV),
+    '3 · con la hoja encima la piedra se queda en su esquina: ni siesta ni viaje por la línea');
+  ok(/\.san-scope\.san-encima \.san-ov:not\(\.chat\)\{pointer-events:none\}/.test(NAV) && /\.san-scope\.san-encima \.san-ov \.san-rock\{z-index:6\}/.test(NAV), '3 · encima, solo la piedra sube (la escena no atrapa toques) y queda sobre las hojas de sa-nav (Pendientes, Notificaciones)');
+  ok(/AVISO_SEL = "\[data-sa-aviso\],\[role=status\],\[role=alert\]"/.test(NAV) && /function avisosAparta\(\)/.test(NAV) && /a\.style\.translate = /.test(NAV), '3 · los avisos (data-sa-aviso, role=status o alert) se apartan del rectángulo de la roca');
+  ok(/capa: function \(\) \{ return \{ tope: CAPA\.tope, roca: CAPA\.z \+ 3 \}; \}/.test(NAV) && /tapada: function \(\)/.test(NAV), '3 · SANav.capa() y SANav.tapada() para las páginas, las revisiones y los bots');
+  ok(/"\.san-scope\.san-portal\{position:fixed;inset:0;z-index:" \+ CAPA\.tope/.test(NAV), '3 · el portal de la roca usa el tope (no un número suelto)');
+
+  /* 4 · los bots la repiten después de unir */
+  let mapa = null; try { mapa = JSON.parse(leer('docs/mapa-funciones.json')); } catch (e) {}
+  const f = mapa && (mapa.funciones || []).find((x) => x.id === 'roca-siempre');
+  ok(!!(f && f.bot && f.bot.roca_visible && (f.revisiones || []).includes('.github/roca-siempre.js')), '4 · el mapa de funciones tiene «roca-siempre» con roca_visible (los bots miran la roca con una hoja abierta)');
+  ok(/b\.roca_visible/.test(leer('pruebas/bots.mjs')), '4 · pruebas/bots.mjs comprueba roca_visible');
+  return fallo;
+}
+
+module.exports = { EXCEPCIONES, ROCA_SUELTA, Z_EXCEPCIONES };
+if (require.main === module) {
+  const fallo = revisar(process.argv[2] || path.join(__dirname, '..'));
+  if (fallo) process.exit(1);
+  console.log('La roca siempre visible.');
+}

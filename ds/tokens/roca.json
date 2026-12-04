@@ -320,14 +320,14 @@
       "exclama": {"nombre": "¡!", "d": "M0 -7 V1 M0 4.6 V5", "relleno": "none", "trazo": "#E9826A", "grosor": 2.2, "mov": "brinca", "ciclo_ms": 900, "copias": [[30, -46, 1.2, 0]]}
     },
     "robot": {
-      "_": "Juan, 4-dic-2026: «los ojos de Alma, como los de un robot de bolsillo que expresa todo con los ojos: empezamos con la A y se convierten en ese tipo de ojos; de momento dejamos la nariz». Técnica de ojos de pantalla (nunca su dibujo): cada ojo es un rectángulo redondeado (w × h, esquinas r, en unidades del logo) que se corta con párpados: tapa (de arriba, 0-1) con su giro ang (grados: + baja el lado de afuera, triste; − baja el de adentro, enojo), abajo (de abajo, 0-1) y feliz (el borde de abajo sube en arco: ◠). La transición dura ms y termina justo al formarse la cara: las piernas de la Λ se juntan en una raya, la raya se vuelve una píldora y la píldora se abre en el ojo con un rebote. Cada expresión trae su robot (y robot_a2 si el ojo derecho es distinto); lo que no dice es neutro.",
+      "_": "Juan, 4-dic-2026: «los ojos de Alma, como los de un robot de bolsillo que expresa todo con los ojos: empezamos con la A y se convierten en ese tipo de ojos; de momento dejamos la nariz». Juan, 4-dic-2026: «que los ojos sean más circulares»: en reposo cada ojo es un círculo (w = h, r = la mitad); solo la forma, sin la raya que une los ojos ni ningún rasgo de un personaje. Técnica de ojos de pantalla (nunca su dibujo): cada ojo es un rectángulo redondeado (w × h, esquinas r, en unidades del logo; r se recorta a la mitad del lado más corto: al estirarse con una expresión queda una píldora) que se corta con párpados: tapa (de arriba, 0-1) con su giro ang (grados: + baja el lado de afuera, triste; − baja el de adentro, enojo), abajo (de abajo, 0-1) y feliz (el borde de abajo sube en arco: ◠). La transición dura ms y termina justo al formarse la cara: las piernas de la Λ se juntan en una raya, la raya se vuelve una píldora y la píldora se abre en el ojo con un rebote. Cada expresión trae su robot (y robot_a2 si el ojo derecho es distinto); lo que no dice es neutro.",
       "ms": 1500,
       "abre_ms": 1300,
       "cerrado": 0.07,
       "parpadeos": "Juan, 4-dic-2026: de las Λ a los ojos redondos con dos parpadeos (la Λ se cierra en una raya, abre redonda, se cierra y abre); al volver Alma (un comando, una conversación) los ojos reaparecen abriendo con dos parpadeos; al irse se cierran y se apagan.",
-      "w": 64,
-      "h": 92,
-      "r": 24,
+      "w": 80,
+      "h": 80,
+      "r": 40,
       "pasos": 24,
       "neutro": {"w": 1, "h": 1, "tapa": 0, "ang": 0, "abajo": 0, "feliz": 0, "dx": 0, "dy": 0}
     }

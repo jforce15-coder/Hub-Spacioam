@@ -127,6 +127,7 @@ if (T.vivo) {
 }
 /* 10 · ojos de robot */
 const RB = T.robot, ojo = helper('rocaOjoPath');
+ok(RB && RB.w === RB.h && RB.r * 2 >= RB.w, '10 · ojos redondos (Juan, 4-dic-2026: «más circulares»): en reposo cada ojo es un círculo (w = h, r = la mitad)', 'ds/tokens/roca.json');
 ok(RB && ojo && exs.every((k) => !X[k].robot || Object.keys(X[k].robot).every((q) => q in RB.neutro)), '10 · ojos de robot: tokens, rocaOjoPath y lo de cada expresión es de los ojos', 'ds/tokens/roca.json');
 if (RB && ojo) {
   const antes = pose((forma) * 1000 - RB.ms - 50, T), despues = pose((forma + T.saludo_s + 5) * 1000, T);

@@ -1420,6 +1420,20 @@
   .tb-barra button svg { width: 22px; height: 22px; }
   .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #E9826A; color: #fff; font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center; }
   .tb-barra .tb-n:empty { display: none; }
+  /* La barra va encima de la capa de Alma (z-index 892 > 890 de .san-ov en js/sa-nav.js y 891 de los satélites): con
+     z-index 30 quedaba debajo de su fondo y nadie la podía tocar (bots de prueba, Hub #1264). Solo se ve con Alma quieta
+     en el inicio; en la llamada, el chat, Pendientes, avisos o con la roca suelta se aparta para no tapar lo de Alma. */
+  html[data-tb="b"] .tb-barra { z-index: 892; transition: opacity .3s ease; }
+  html[data-tb="b"]:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) .tb-barra,
+  html[data-tb="b"]:has(body.orbita-on) .tb-barra, html[data-tb="b"]:has(body.entrando) .tb-barra { opacity: 0; }
+  html[data-tb="b"]:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) .tb-barra button,
+  html[data-tb="b"]:has(body.orbita-on) .tb-barra button, html[data-tb="b"]:has(body.entrando) .tb-barra button { pointer-events: none; }
+  /* Y lo de Alma («Toca a Alma», Pregúntale, Iniciar llamada) nunca baja hasta la barra: en un teléfono chico (iPhone SE)
+     quedaban uno encima del otro. Se ancla desde abajo: en su lugar de siempre (bajo la roca) o, si no cabe, justo sobre
+     la barra (56 px más el nombre de los botones, que cuelga debajo); el subtítulo vacío no ocupa espacio y, si Alma escribe, crece hacia arriba. */
+  html[data-tb="b"]:not(.tv-on):not(.tvb-on) #sa-nav-root .san-ov-cap:empty { min-height: 0; }
+  html[data-tb="b"]:not(.tv-on):not(.tvb-on) #sa-nav-root .san-ov-ui { top: auto;
+    bottom: max(calc(56% - min(33vw, 20vh, 135px) - 135px), calc(max(18px, env(safe-area-inset-bottom) + 8px) + 98px)); }
   html[data-tb="b"] #sa-nav-root .san-pendb[data-a="pend"] { display: none !important; }
   html[data-tb="b"] #sa-nav-root .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
   html[data-tb="c"] .tb-asoma { display: block; position: fixed; z-index: 30; left: 12px; right: 12px; bottom: 0; height: calc(96px + env(safe-area-inset-bottom)); padding: 10px 18px 0; box-sizing: border-box; border-radius: 26px 26px 0 0; cursor: pointer; touch-action: none;

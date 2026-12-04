@@ -155,6 +155,14 @@
      así la roca de 38 px no lleva el halo de la de 190 (antes cada lugar tenía su receta). */
   function kd(k) { return "var(--d) * " + k; }
   var AN = ROCA.halo.anillo, BR = ROCA.halo.brillo, SO = ROCA.sombras, MAT = ROCA.material;
+  /* Vidrio líquido (glosario; Juan, 19-nov-2026): el material de las tarjetas del tablero (alma/inicio.html: .tvb-t, bento vivo)
+     y de Pendientes (.san-vidrio). Vive solo aquí, como tokens de :root; inicio.html los usa con var(--san-vidrio-*) y una
+     prueba (.github/pendientes-temas.js) se niega si vuelve a copiar los valores. */
+  var VIDRIO = "--san-vidrio:linear-gradient(150deg,rgba(255,255,255,.9) 0%,rgba(255,253,251,.82) 46%,rgba(255,251,248,.86) 100%);" +
+    "--san-vidrio-filtro:blur(30px) saturate(185%);" +
+    "--san-vidrio-sombra:inset 0 1px 0 rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.42),0 22px 46px -30px rgba(40,30,25,.55);" +
+    "--san-vidrio-brillo:radial-gradient(120% 60% at 0% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 58%);" +
+    "--san-atardecer:url(" + HUB + "/assets/alma/atardecer-difuso.jpg)";
   var RING_MASK = "radial-gradient(farthest-side,transparent calc(100% - " + kd(AN.afuera + AN.borde) + "),#000 calc(100% - " + kd(AN.afuera) + "),#000 calc(100% - " + kd(AN.afuera) + " + max(" + AN.banda_min_px + "px, " + kd(AN.banda) + ")),transparent 100%)";
   var GLOW_MASK = "radial-gradient(closest-side," + BR.paradas.map(function (p) { return (p[0] ? "rgba(0,0,0," + p[0] + ")" : "transparent") + " " + (p[1] ? "calc(100% - " + kd(p[1]) + ")" : "100%"); }).join(",") + ")";
   function sombra(f) { var c = hexRgb(SO.color).join(","); return [SO.lejos, SO.cerca].map(function (s) { return "0 calc(" + kd(s.y) + ") calc(" + kd(s.blur) + ") calc(" + kd(s.spread) + ") rgba(" + c + "," + +(s.alfa * (f || 1)).toFixed(3) + ")"; }).join(","); }
@@ -288,7 +296,7 @@
     ".san-scope .san-rock{position:absolute;left:0;top:0;width:0;height:0;border-radius:50%;visibility:hidden;will-change:transform;touch-action:none;cursor:pointer;pointer-events:auto;--d:" + RT.inicio.min + "px;--halo:" + ROCA.halo.opacidad.reposo + ";--lit:" + MAT.luz.reposo + ";box-shadow:" + sombra() + "}",
     HALOS,
     /* el material de las esferas del inicio (no son roca, pero son de la misma piedra): ROCA.material.esfera */
-    ":root{--san-esfera:radial-gradient(circle at " + MAT.esfera.centro[0] * 100 + "% " + MAT.esfera.centro[1] * 100 + "%," + MAT.esfera.paradas.map(function (p) { return p[0] + " " + Math.round(p[1] * 100) + "%"; }).join(",") + ")}",
+    ":root{--san-esfera:radial-gradient(circle at " + MAT.esfera.centro[0] * 100 + "% " + MAT.esfera.centro[1] * 100 + "%," + MAT.esfera.paradas.map(function (p) { return p[0] + " " + Math.round(p[1] * 100) + "%"; }).join(",") + ");" + VIDRIO + "}",
     ".san-scope .san-st-ring,.san-scope .san-st-glow{position:absolute;border-radius:50%;pointer-events:none;background:var(--san-halo," + GRAD + ")}",
     ".san-scope .san-st-ring{inset:calc(" + kd(-AN.afuera) + ");-webkit-mask:" + RING_MASK + ";mask:" + RING_MASK + "}",
     ".san-scope .san-st-glow{inset:calc(" + kd(-BR.afuera) + ");opacity:var(--halo);-webkit-mask:" + GLOW_MASK + ";mask:" + GLOW_MASK + "}",
@@ -401,6 +409,49 @@
     /* Pruebas guiadas (#1063, prototipo C): las pestañas «Necesita tu sí N | Pruebas N» y las pruebas por esfera › proyecto */
     ".san-scope .san-seg{flex:none;display:flex;margin:0 0 2px;padding:4px;border-radius:999px;background:#EFEAE4}.san-scope .san-seg button{flex:1;border:0;border-radius:999px;padding:10px 0;background:transparent;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#6F6867;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}",
     ".san-scope .san-seg button.on{background:#fff;color:#3E3F3F;box-shadow:0 4px 12px -6px rgba(60,45,35,.35)}.san-scope .san-seg i{font-style:normal;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#E9826A;color:#fff;font:600 11px/20px Montserrat,system-ui,sans-serif}.san-scope .san-seg i.gris{background:#D8D1CA;color:#5C5650}.san-scope .san-seg i:empty{display:none}",
+    /* Pendientes v2 · Todo por temas + Decidir con contexto (pendTemas, pvDecidir; Juan, 3 y 4-dic-2026). Juan, 4-dic: «igual
+       al diseño que tenemos actualmente en el tablero del iPad»: la hoja es el atardecer de Alma y todo lo de adentro es el
+       vidrio líquido del tablero (.san-vidrio, los mismos tokens --san-vidrio-* que usa alma/inicio.html), en bento: 2
+       columnas en el teléfono (data-col 1 o 2, como .tvb-g.dos) y 4 en el iPad; claves como .tvb-k, números en Valky. */
+    ".san-scope .san-vidrio{position:relative;box-sizing:border-box;border-radius:20px;background:var(--san-vidrio);-webkit-backdrop-filter:var(--san-vidrio-filtro);backdrop-filter:var(--san-vidrio-filtro);box-shadow:var(--san-vidrio-sombra)}",
+    ".san-scope .san-vidrio::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--san-vidrio-brillo);mix-blend-mode:soft-light}",
+    "@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.san-scope .san-vidrio{background:rgba(255,253,251,.95)}}",
+    "@media (prefers-reduced-transparency:reduce){.san-scope .san-vidrio{background:#FFFDFB;-webkit-backdrop-filter:none;backdrop-filter:none}}",
+    ".san-scope .san-pend.san-pv-hoja{background:#B9ABAE var(--san-atardecer) center/cover no-repeat}.san-scope .san-pv-hoja::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(40,30,25,.2),rgba(40,30,25,0) 30%)}.san-scope .san-pv-hoja>*{position:relative}",
+    ".san-scope .san-pv-hoja header b,.san-scope .san-pv-hoja header small{color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.22)}.san-scope .san-pv-hoja header small{opacity:.92}.san-scope .san-pv-hoja .san-pend-l{gap:12px;padding:6px 14px 28px}",
+    ".san-scope .san-pv-roca{flex:none;width:54px;height:54px}.san-scope .san-ov.pend .san-rock,.san-scope .san-ov.noti .san-rock{z-index:6}",
+    ".san-scope .san-pv-hoja .san-hb{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 12px 26px -14px rgba(40,30,25,.45)}",
+    ".san-scope .san-pv-k{display:flex;align-items:center;gap:7px;min-width:0;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.san-scope .san-pv-k>i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,#E9826A)}",
+    ".san-scope .san-pv-top{flex:none;display:flex;justify-content:flex-end}.san-scope .san-pv-seg{margin:0;background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}.san-scope .san-pv-seg button{flex:none;min-height:40px;padding:0 18px;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.25)}.san-scope .san-pv-seg button.on{color:#3E3F3F;text-shadow:none}",
+    ".san-scope .san-pv-cn{flex:none;display:grid;gap:10px}.san-scope .san-pv-cn button{min-height:70px;border:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;text-align:left;cursor:pointer;transition:opacity .25s,transform .18s cubic-bezier(.22,.61,.36,1);font:inherit;color:#3E3F3F}.san-scope .san-pv-cn button:active{transform:scale(.97)}.san-scope .san-pv-cn button b{font:400 28px/1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F}.san-scope .san-pv-cn button.off{opacity:.45}.san-scope .san-pv-cn button{padding:10px 10px}.san-scope .san-pv-cn .san-pv-k{letter-spacing:.05em;gap:5px;max-width:100%}@media (max-width:430px){.san-scope .san-pv-cn{gap:8px}.san-scope .san-pv-cn button{padding:10px 8px}.san-scope .san-pv-cn .san-pv-k{font-size:9px;letter-spacing:.02em;gap:4px}}",
+    ".san-scope .san-pv-g{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:10px}.san-scope .san-pv-g>[data-col='2']{grid-column:1 / -1}",
+    "@media (min-width:700px){.san-scope .san-pv-hoja .san-pend-l{padding:6px 24px 32px;gap:14px}.san-scope .san-pv-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.san-scope .san-pv-g>[data-col='2']{grid-column:span 2}.san-scope .san-pv-dec,.san-scope .san-pv-dec+*{width:100%;max-width:680px;margin-left:auto;margin-right:auto}.san-scope .san-pv-mig{width:100%;max-width:680px;margin:0 auto}}",
+    ".san-scope .san-pv-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:100%;text-align:left;border:0;padding:12px 14px 14px;font:inherit;color:#3E3F3F}.san-scope button.san-pv-card{cursor:pointer;transition:transform .18s cubic-bezier(.22,.61,.36,1)}.san-scope button.san-pv-card:active{transform:scale(.985)}",
+    ".san-scope .san-pv-kf{display:flex;align-items:center;gap:8px;min-width:0}.san-scope .san-pv-kf .san-pv-k{flex:1}.san-scope .san-pv-kf .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08);color:#3E3F3F}",
+    ".san-scope .san-pv-card h3{margin:8px 0 0;font:400 23px/1.08 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}",
+    ".san-scope .san-pv-urg{display:flex;gap:8px;align-items:center;margin:10px 0 0;padding:7px 9px;border-radius:12px;background:rgba(242,218,213,.9);font:600 12px/1.35 Montserrat,system-ui,sans-serif;color:#9E3326}.san-scope .san-pv-urg>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pv-urg .pill,.san-scope .san-pv-u{flex:none;padding:3px 8px;border-radius:999px;font:700 9px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}.san-scope .san-pv-urg .pill{color:#fff;background:#D9674F}.san-scope .san-pv-u{color:#9E3326;background:#F2DAD5}",
+    ".san-scope .san-pv-pr{display:flex;gap:9px;align-items:flex-start;padding:8px 0 0;min-width:0}.san-scope .san-pv-pr+.san-pv-pr{margin-top:8px;border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-pr>div{flex:1;min-width:0}.san-scope .san-pv-pr b{display:block;font:600 13px/1.35 Montserrat,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pv-pr em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}",
+    ".san-scope .san-pv-bd{flex:none;display:flex;gap:3px}.san-scope .san-pv-bd s{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;display:grid;place-items:center;font:700 10px Montserrat,system-ui,sans-serif;text-decoration:none;color:#fff}.san-scope .san-pv-mas{margin-top:6px;font:500 11.5px Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".san-scope .san-pv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:10px}.san-scope .san-pv-chips s{display:inline-block;padding:4px 9px;border-radius:999px;font:600 10px Montserrat,system-ui,sans-serif;text-decoration:none;white-space:nowrap;background:#F5E6BF;color:#6F5210}",
+    ".san-scope [data-t='decidir']{--tb:#F2DAD5;--tc:#9E3326}.san-scope [data-t='probar']{--tb:rgba(232,237,243,.96);--tc:#3B6691}.san-scope [data-t='leer']{--tb:#EEEAE6;--tc:#5C5650}.san-scope [data-t='curso']{--tb:#F5E6BF;--tc:#6F5210}.san-scope .san-pv-chips s[data-t]{background:var(--tb);color:var(--tc)}",
+    ".san-scope .san-pv-mig{flex:none;display:flex;align-items:center;gap:8px;font:600 13px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.25)}.san-scope .san-pv-mig button{min-height:40px;border:0;border-radius:20px;padding:0 14px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);font:600 13px Montserrat,system-ui,sans-serif;color:#3E3F3F;text-shadow:none;cursor:pointer}",
+    ".san-scope .san-pv-fila{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-kf+.san-pv-fila,.san-scope h3+.san-pv-fila{margin-top:6px}.san-scope .san-pv-card .san-pv-prg{margin:6px 0 0;background:transparent;box-shadow:none;border-radius:0;border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-card .san-pv-prg .san-prf{padding:12px 2px}.san-scope .san-pv-card .san-prw+.san-prw{border-top-color:rgba(62,63,63,.08)}",
+    ".san-scope .san-pv-row{display:flex;box-sizing:border-box;gap:11px;align-items:center;width:100%;min-height:54px;text-align:left;border:0;background:none;padding:10px 2px;cursor:pointer;font:inherit;color:#3E3F3F}.san-scope .san-pv-row>div{flex:1;min-width:0}.san-scope .san-pv-row b{display:block;font:600 13.5px/1.35 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}.san-scope .san-pv-row em{display:block;margin-top:2px;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}.san-scope .san-pv-row:disabled{cursor:default}",
+    ".san-scope .san-pv-ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font:700 11px Montserrat,system-ui,sans-serif;color:var(--tc,#fff);background:var(--tb,var(--c))}.san-scope .san-pv-fila.nuevo .san-pv-row b::after{content:'';display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#E9826A;vertical-align:2px}",
+    ".san-scope .san-pv-fila .cu{padding:0 2px 14px 43px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#55524F}.san-scope .san-pv-fila .cu p{margin:0 0 8px}.san-scope .san-pv-fila .cu .md{font-size:12.5px;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-pv-fila .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
+    ".san-scope .san-pc.san-pv-dec{padding:16px 16px 0;overflow:visible;border-radius:22px}.san-scope .san-pv-dq{display:flex;align-items:center;gap:8px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-dq>i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F2B08F,#E9826A 60%,#8FA5C8)}.san-scope .san-pv-dq.claudio>i{background:radial-gradient(circle at 35% 35%,#FFB25E,#E66A0E)}.san-scope .san-pv-dq .san-pv-u{margin-left:auto}",
+    ".san-scope .san-pv-dt{margin:10px 0 4px;font:400 27px/1.1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
+    ".san-scope .san-pv-ctx{margin:14px 0 4px;padding:2px 14px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}.san-scope .san-pv-ctx .r{padding:10px 0}.san-scope .san-pv-ctx .r+.r{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-ctx b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx p.poco{padding:10px 0;color:#6F6867;font-size:13px}",
+    ".san-scope .san-pv-dec>.cu{display:block;padding:4px 0 6px}.san-scope .san-pv-pie{position:sticky;bottom:0;z-index:5;margin:8px -16px 0;padding:14px 16px 16px;border-radius:0 0 22px 22px;background:linear-gradient(180deg,rgba(255,253,251,0),rgba(255,253,251,.94) 20px);display:flex;flex-direction:column;gap:10px}.san-scope .san-pv-pie .san-ops{margin:0}.san-scope .san-pv-pie .san-rp{padding:0}.san-scope .san-pv-pie .bt{justify-content:center}",
+    ".san-scope .san-pv-sn{display:flex;gap:8px}.san-scope .san-pv-sn button{flex:1;min-height:50px;border:0;border-radius:25px;cursor:pointer;font:600 15px Montserrat,system-ui,sans-serif;background:#fff;color:#3E3F3F;box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-pv-sn button.si{background:#3E3F3F;color:#FAF8F6;box-shadow:none}.san-scope .san-pv-sn button.nt{flex:.7;font-size:13px}.san-scope .san-pv-sn button:disabled{opacity:.5}",
+    ".san-scope .san-pv-msg{margin:0;padding:10px 14px;border-radius:14px;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-pv-msg.ok{background:#E6F2EA;color:#2F6B47}.san-scope .san-pv-msg.er{background:#FBEAE6;color:#B54D36}",
+    ".san-scope .san-pv-habla{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:0;border-radius:25px;background:rgba(255,247,239,.9);box-shadow:inset 0 0 0 1.5px rgba(230,106,14,.4);color:#9A4A0B;font:600 14px Montserrat,system-ui,sans-serif;cursor:pointer}.san-scope .san-pv-habla.alma{background:rgba(253,241,236,.9);box-shadow:inset 0 0 0 1.5px rgba(233,130,106,.5);color:#9E3326}",
+    ".san-scope .san-pv-hoja .san-pend-v{padding:22px;text-align:center;border-radius:20px;color:#fff;font:400 22px Valky,Georgia,serif;text-shadow:0 1px 8px rgba(40,30,25,.25)}",
+    /* la entrada del bento vivo (.bv-c): de a uno, de chico, borroso y transparente a su lugar; solo al abrir o cambiar de vista */
+    ".san-scope .san-pv-in{animation:sanPvIn .7s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--i,0) * 60ms)}@keyframes sanPvIn{from{opacity:0;transform:scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}",
+    "@media (prefers-reduced-motion:reduce){.san-scope .san-pv-in{animation:sanPvSuave .25s ease both}@keyframes sanPvSuave{from{opacity:0}}}",
+    /* la forma mientras llegan los datos: las cuentas y el bento, en vidrio */
+    ".san-scope .san-esq-cn{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.san-scope .san-esq-cn>i,.san-scope .san-pv-g>.san-esq{display:block;min-height:70px;border-radius:20px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}.san-scope .san-pv-g>.san-esq{min-height:130px;padding:16px}",
     ".san-scope .san-pr-in{margin:0 4px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-prg{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
     ".san-scope .san-prf{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#3E3F3F;font:inherit}.san-scope .san-prw+.san-prw{border-top:1px solid #F1ECE6}.san-scope .san-prf .cir{flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:1.5px solid #D8D1CA;display:grid;place-items:center}",
     ".san-scope .san-prf .cir.ok{border:0;background:#2F6B47;color:#fff}.san-scope .san-prf .cir.mal{border:0;background:#FBF3E2;color:#9A6B12}.san-scope .san-prf .cir.no{border:0;background:#FBEAE6;color:#B54D36}.san-scope .san-prf .tt{flex:1;min-width:0}.san-scope .san-prf .tt b{display:block;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif}.san-scope .san-prf .tt em{display:block;margin-top:2px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#8A8580}",
@@ -2958,10 +3009,10 @@
       '<input type="file" accept="image/*" hidden class="san-file"><input type="file" accept="image/*" capture="environment" hidden class="san-camf"><input type="file" accept="' + DOC_ACCEPT + '" hidden class="san-doc"></form></div>';
     ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb san-notib" data-a="noti" data-fisica="bloque" data-material="vidrio" aria-label="Notificaciones" hidden>' + svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', 20) + '<i class="san-badge"></i></button>');
     ov.insertAdjacentHTML("beforeend", '<div class="san-pend san-noti" role="dialog" aria-label="Notificaciones"><header><div class="t"><b>Notificaciones</b><small>Sin nada que hacer · 3 días</small></div>' +
-      '<button type="button" class="san-hb san-noti-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l san-noti-l"></div></div>');
+      '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-noti-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l san-noti-l"></div></div>');
     ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb" data-a="pend" data-fisica="bloque" data-material="vidrio" aria-label="Pendientes" hidden>' + svg('<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/>', 20) + '<i class="san-badge"></i></button>');
-    ov.insertAdjacentHTML("beforeend", '<div class="san-pend" role="dialog" aria-label="Pendientes"><header><div class="t"><b>Pendientes</b><small>Lo que necesita tu sí</small></div>' +
-      '<button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l"></div></div>');
+    ov.insertAdjacentHTML("beforeend", '<div class="san-pend san-pv-hoja" role="dialog" aria-label="Pendientes"><header><div class="t"><b>Pendientes</b><small>Lo que necesita tu sí</small></div>' +
+      '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l"></div></div>');
     root.appendChild(ov);
     E.ov = ov; E.pb = ov.querySelector('[data-a="pend"]'); E.stone = ov.querySelector(".san-rock"); E.ost = ov.querySelector(".san-ov-st"); E.cap = ov.querySelector(".san-ov-cap"); E.msgs = ov.querySelector(".san-msgs");
     aX = S(0, true); aY = S(0, true); aS = S(0, true); aSq = S(0); aDX = S(0, true); aDY = S(0, true); aL = S(.06); aH = S(.5);
@@ -3405,7 +3456,7 @@
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
-  function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); } }
+  function pendAbrir(on) { if (on) { AL.pvAntes = notiVisto(); PV.entrar = true; pendLista(); } else { PV.dec = null; PV.esfera = null; PV.abierto = null; } var ya = rocaEnHoja(); E.ov.classList.toggle("pend", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); } }
   /* Notificaciones unida a Pendientes (Juan, 4-dic-2026: «Notificaciones todavía tiene su botón independiente. Ya habíamos
      dicho que lo íbamos a unir a pendientes»): con Pendientes y Notificaciones en la misma página, la campana suelta no
      existe; Notificaciones es una pestaña de Pendientes y sus nuevas suman al número del botón. */
@@ -3415,6 +3466,8 @@
   /* El botón de Pendientes: abre en «Necesita tu sí» (o en las pruebas, si ahí estabas); si no hay nada que pida tu sí y
      llegaron notificaciones nuevas, en Notificaciones. */
   function pendDesdeBoton(tab) {
+    /* Pendientes v2 (pendTemas): «pruebas» y «noti» abren con solo Probar o solo Leer prendido; sin tab, todo */
+    PV.apag = tab === "pruebas" ? { decidir: 1, leer: 1, curso: 1 } : tab === "noti" ? { decidir: 1, probar: 1, curso: 1 } : {};
     if (tab) AL.pendTab = tab;
     else if (AL.pendTab === "noti" || (notiUnida() && !(AL.pend || []).length && notiNuevas())) AL.pendTab = notiUnida() && !(AL.pend || []).length && notiNuevas() ? "noti" : "si";
     pendAbrir(true);
@@ -3506,11 +3559,10 @@
   function notiAbrir(on) {
     if (notiUnida()) { if (on) pendDesdeBoton("noti"); else if (AL.pendTab === "noti") pendAbrir(false); return; }
     if (on) { AL.notiVistoAntes = notiVisto(); notiMarcar(); notiLista(); notiCargar(); }
-    E.ov.classList.toggle("noti", on); hoja(); notiPintar();
+    var ya = rocaEnHoja(); E.ov.classList.toggle("noti", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); notiPintar();
   }
   var PEND_TX = { revisando: "Revisando", listo: "Listo para unir", trabajando: "En trabajo", pregunta: "Claudio pregunta", fallo: "No se pudo", publicando: "Publicando", publicado: "Unido ✓", fallo_pub: "Falló al publicar" };
   /* ── Pendientes por esfera ── */
-  var PEND_SEC = [["atencion", "Necesita tu sí"], ["leer", "Para leer"], ["listo", "Listo hoy"]];
   /* El semicírculo de esferas con su conteo. k: dónde se guarda el filtro (pendFiltro / notiFiltro); palabra: lo que se cuenta; repinta: al elegir una esfera. */
   function pendArco(l, D, k, palabra, repinta) {
     k = k || "pendFiltro"; palabra = palabra || "pendientes"; repinta = repinta || pendLista;
@@ -3613,19 +3665,271 @@
     if (!cfg.pruebas || !cfg.pruebas.abrir) return;
     Promise.resolve(cfg.pruebas.abrir(p)).then(function () { pendCargar(); }, function () { pendCargar(); });
   }
-  function pendListaEsferas(l, D) {
-    var tb = pendPestanas(l, D);
-    if (tb === "pruebas") { pruebasLista(l, D.pruebas); return; }
-    if (tb === "noti") { pendNoti(l); return; }
-    pendArco(l, D);
-    var nombre = {}; (D.areas || []).forEach(function (z) { nombre[z.k] = z.n; });
-    var hay = false;
-    PEND_SEC.forEach(function (S) {
-      var L = (D[S[0]] || []).filter(function (p) { return !AL.pendFiltro || p.area === AL.pendFiltro; }); if (!L.length) return; hay = true;
-      var h = d.createElement("div"); h.className = "san-sec"; var hb = d.createElement("b"); hb.textContent = S[1] + " · " + L.length; h.appendChild(hb); l.appendChild(h);
-      L.forEach(function (p) { l.appendChild(pendTarjeta(p, (nombre[p.area] || "") + (p.proyecto ? " · " + p.proyecto : ""))); });
+  /* ── Pendientes v2 · Todo por temas + Decidir con contexto ─────────────────────────────────────────────────────────────
+     Juan, 3-dic-2026: «un sistema de navegación por jerarquías: ordenarlos por grandes temas, solo con el conteo de cuántos
+     hay dentro, y al abrir se expande»; eligió las tarjetas de una fila con su brief, las cuentas de arriba como filtro y el
+     cambio a la vista de tareas (prototipo «Todo por temas v2»). Juan, 4-dic-2026: «dice necesita tu sí y no me explica
+     nada… se debería poder responder por voz o hablar con Claudio o con Alma o quien sea responsable» (prototipo «Inicio:
+     un botón y audio»). Revisión: .github/pendientes-temas.js (no deja volver a la lista plana ni a un sí sin contexto).
+     · Arriba, Temas · Tareas y las cuentas Decidir · Probar · Leer · En curso: tocar una la apaga o la prende.
+     · Temas: una tarjeta por esfera (lo urgente primero) con su urgente, sus proyectos y lo que pide cada uno; al tocarla,
+       sus proyectos con cada cosa en su fila.
+     · Tareas: las cuatro listas, lo urgente primero, cada cosa con su esfera › proyecto.
+     · Decidir (pvDecidir): quién lo pide, Qué pasaba · Qué necesito de ti · Qué te propongo · Si dices sí · Si dices no,
+       Sí · No · Nota (escrita o dictada) o sus opciones, y «Háblalo con» quien lo pide: Claudio (su hilo, con la pregunta
+       ya escrita) o Alma (su chat, con la pregunta ya enviada). Probar abre la prueba guiada; Leer se abre ahí mismo; En
+       curso pregunta por el pedido. */
+  var PV_TIPOS = [["decidir", "Decidir", "#D9674F", "Sí", "por decidir"], ["probar", "Probar", "#4F6F9E", "✓", "por probar"], ["leer", "Leer", "#8E8A86", "i", "para leer"], ["curso", "En curso", "#D97A22", "●", "en curso"]];
+  var PV = { vista: "temas", apag: {}, esfera: null, dec: null, abierto: null, entrar: false };
+  try { PV.vista = localStorage.getItem("sa_pv_vista") === "tareas" ? "tareas" : "temas"; } catch (e) {}
+  /* Todo en una sola forma: { tipo, id, titulo, k (esfera), proyecto, ts, urgente, p }. Puro: lo prueba la revisión. */
+  function pvJuntar(D, noti, cola) {
+    D = D || {}; var nk = {}, L = [];
+    (D.areas || []).forEach(function (z) { nk[String(z.n || "").toLowerCase()] = z.k; });
+    var kDe = function (x) { return x.area || nk[String(x.esfera || "").toLowerCase()] || "proposito"; };
+    (D.atencion || []).forEach(function (p) { L.push({ tipo: "decidir", id: String(p.id), titulo: p.titulo, k: kDe(p), proyecto: p.proyecto || "", ts: p.ts || 0, urgente: p.nivel === 1 || p.importancia >= 3, p: p }); });
+    ((D.pruebas && D.pruebas.lista) || []).forEach(function (p) { L.push({ tipo: "probar", id: String(p.id), titulo: p.titulo, k: kDe(p), proyecto: p.proyecto || "", ts: p.ts || 0, p: p }); });
+    (noti || []).forEach(function (x) { if (x.pendiente) return; L.push({ tipo: "leer", id: String(x.id), titulo: x.titulo || x.texto, k: kDe(x), proyecto: x.proyecto || "", ts: x.ts || 0, urgente: x.nivel === 1, p: x }); });   // lo que pide algo ya está en Decidir
+    (cola || []).forEach(function (x) { L.push({ tipo: "curso", id: String(x.id), titulo: x.nombre || "Pedido en curso", k: kDe(x), proyecto: x.proyecto || "", ts: x.desde || 0, p: x }); });
+    var o = { decidir: 0, probar: 1, leer: 2, curso: 3 };
+    return L.sort(function (a, b) { return (o[a.tipo] - o[b.tipo]) || ((b.urgente ? 1 : 0) - (a.urgente ? 1 : 0)) || (b.ts - a.ts); });
+  }
+  function pvCuenta(L) { var c = { decidir: 0, probar: 0, leer: 0, curso: 0 }; L.forEach(function (x) { c[x.tipo]++; }); return c; }
+  /* Por esfera › proyecto, en el orden de las esferas; la esfera con algo urgente, primero. Puro. */
+  function pvGrupos(L, orden) {
+    var E = {}, out = [];
+    L.forEach(function (x) {
+      var g = E[x.k] || (E[x.k] = { k: x.k, items: [], proyectos: [], porP: {} }); g.items.push(x);
+      var n = x.proyecto || "Sin proyecto", pr = g.porP[n] || (g.porP[n] = { nombre: n, items: [] }); if (!pr.items.length) g.proyectos.push(pr); pr.items.push(x);
     });
-    if (!hay) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = AL.pendFiltro ? "Nada pendiente aquí." : "Todo al día."; l.appendChild(v); }
+    (orden || []).concat(Object.keys(E)).forEach(function (k) { if (E[k] && out.indexOf(E[k]) < 0) out.push(E[k]); });
+    out.forEach(function (g) { delete g.porP; g.urgente = g.items.filter(function (x) { return x.urgente && x.tipo === "decidir"; })[0] || null; });
+    return out.map(function (g, i) { return [g, i]; }).sort(function (a, b) { return ((b[0].urgente ? 1 : 0) - (a[0].urgente ? 1 : 0)) || (a[1] - b[1]); }).map(function (z) { return z[0]; });
+  }
+  /* Quién lo pide (y con quién se habla): lo de Alma y sus vigilancias, Alma; lo de Claude, los cambios y los proyectos de
+     las sesiones, Claudio. Puro. */
+  function pvQuien(p) {
+    if (p && (p.quien === "alma" || p.quien === "claudio")) return p.quien;
+    return p && (p.fuente === "alma" || /^vg:/.test(String(p.id))) ? "alma" : "claudio";
+  }
+  /* El contexto de algo que pide tu sí, con lo que ya trae la tarjeta: p.contexto si viene; si no, Qué pasaba sale de lo
+     que dijo quien lo pide (detalle u original) y Qué necesito de ti de su pregunta o su resumen; Qué te propongo, de la
+     opción recomendada. Nunca repite lo mismo dos veces. Puro. */
+  function pvContexto(p) {
+    p = p || {}; var c = p.contexto || {};
+    var plano = function (t) { return String(t || "").replace(/\[\[[\s\S]*?\]\]/g, "").replace(/[*#>`|]/g, "").replace(/\s+/g, " ").trim(); };
+    var corto = function (t, n) { if (t.length <= n) return t; var r = t.slice(0, n), i = Math.max(r.lastIndexOf(". "), r.lastIndexOf("? "), r.lastIndexOf("! ")); return i > n * .45 ? r.slice(0, i + 1) : r.replace(/\s+\S*$/, "") + "…"; };
+    var det = plano(String(p.detalle || p.original || "").replace(/^Lo último de la sesión de Claude Code:\s*/i, ""));
+    var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? p.tarjeta.opciones || [] : [];
+    var rec = ops.map(function (o) { return typeof o === "string" ? o : o && o.titulo; }).filter(function (t) { return /recomend/i.test(t || ""); })[0] || "";
+    var necesito = plano(c.necesito || p.pregunta || p.resumen), pasaba = plano(c.pasaba) || corto(det, 360);
+    if (pasaba && necesito && (pasaba === necesito || pasaba.indexOf(necesito) === 0)) pasaba = "";
+    var o = { pasaba: pasaba, necesito: necesito, propone: plano(c.propone || rec), si: plano(c.si), no: plano(c.no) };
+    o.poco = !o.pasaba && !o.propone && !o.si && !o.no;   // sin contexto: se dice, y Háblalo pide que lo explique
+    o.mas = det.length > 360;
+    return o;
+  }
+  function pvCola() { try { return (cfg.cola && cfg.cola.lista && cfg.cola.lista()) || []; } catch (e) { return []; } }
+  function pvColor(k) { var e = ROCA.halo.esferas[k] || ROCA.halo.esferas.proposito; return e[1][0]; }
+  function pvNombre(D, k) { var z = ((D && D.areas) || []).filter(function (a) { return a.k === k; })[0]; return z ? z.n : k === "espiritualidad" ? "Esencia" : k.charAt(0).toUpperCase() + k.slice(1); }
+  function pvHace(ts) { if (!ts) return ""; var m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : pendFecha(ts); }
+  function pvEl(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function pendTemas(l, D) {
+    var un = notiUnida(), hay = { decidir: true, probar: !!(D.pruebas && cfg.pruebas), leer: un, curso: !!cfg.cola };
+    if (un) notiMarcar();   // lo que ves aquí ya está visto (lo nuevo lleva su punto: AL.pvAntes, al abrir)
+    var todos = pvJuntar(D, un ? notiTodas() : [], hay.curso ? pvCola() : []).filter(function (x) { return hay[x.tipo]; });
+    if (PV.dec) { var it = todos.filter(function (x) { return x.tipo === "decidir" && x.id === PV.dec; })[0]; if (it) { pvDecidir(l, it, D); pvEntra(l); return; } PV.dec = null; }
+    var top = pvEl("div", "san-pv-top"), sg = pvEl("div", "san-seg san-pv-seg"); sg.setAttribute("role", "tablist"); sg.setAttribute("data-pv", "vista");
+    [["temas", "Temas"], ["tareas", "Tareas"]].forEach(function (v) {
+      var b = pvEl("button", PV.vista === v[0] ? "on" : "", v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(PV.vista === v[0]));
+      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} pendLista(); };
+      sg.appendChild(b);
+    });
+    top.appendChild(sg); l.appendChild(top);
+    var c = pvCuenta(todos), cn = pvEl("div", "san-pv-cn"); cn.setAttribute("data-pv", "cuentas");
+    PV_TIPOS.forEach(function (t) {
+      if (!hay[t[0]]) return;
+      var b = pvEl("button", "san-vidrio" + (PV.apag[t[0]] ? " off" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(!PV.apag[t[0]])); b.setAttribute("data-tipo", t[0]);
+      b.appendChild(pvClave(t[1], t[2])); b.appendChild(pvEl("b", "", String(c[t[0]])));
+      b.onclick = function () { tocado(b); PV.apag[t[0]] = !PV.apag[t[0]]; pendLista(); };
+      cn.appendChild(b);
+    });
+    cn.style.gridTemplateColumns = "repeat(" + cn.children.length + ",minmax(0,1fr))"; l.appendChild(cn);
+    var L = todos.filter(function (x) { return !PV.apag[x.tipo]; });
+    if (!L.length) { l.appendChild(pvEl("div", "san-pend-v", todos.length ? "Prende una de las cuentas de arriba para ver lo suyo." : "Todo al día.")); }
+    else if (PV.vista === "tareas") pvTareas(l, L, D); else pvTemasVista(l, L, D);
+    pvEntra(l);
+    setTimeout(function () { var bd = E.pb && E.pb.querySelector(".san-badge"), n = (AL.pend || []).length; if (bd) bd.textContent = n ? (n > 9 ? "9+" : String(n)) : ""; avisoDatos(); }, 0);
+  }
+  function pvBadges(items, el) { var cc = pvCuenta(items), bd = pvEl("span", "san-pv-bd"); PV_TIPOS.forEach(function (t) { if (!cc[t[0]]) return; var s = pvEl("s", "", String(cc[t[0]])); s.style.background = t[2]; s.setAttribute("aria-label", cc[t[0]] + " " + t[4]); bd.appendChild(s); }); el.appendChild(bd); }
+  /* La clave de una tarjeta, como .tvb-k del tablero: el punto de su color y la palabra en mayúsculas chicas */
+  function pvClave(txt, color) { var k = pvEl("span", "san-pv-k"), i = pvEl("i"); if (color) i.style.background = color; k.appendChild(i); k.appendChild(d.createTextNode(txt)); return k; }
+  function pvCabeza(c, txt, color, n) { var kf = pvEl("div", "san-pv-kf"); kf.appendChild(pvClave(txt, color)); if (n != null) kf.appendChild(pvEl("span", "n", String(n))); c.appendChild(kf); }
+  function pvChips(c, items) { var cc = pvCuenta(items), ch = pvEl("div", "san-pv-chips"); PV_TIPOS.forEach(function (t) { if (!cc[t[0]]) return; var s = pvEl("s", "", cc[t[0]] + " " + t[4]); s.setAttribute("data-t", t[0]); ch.appendChild(s); }); c.appendChild(ch); }
+  /* La entrada del bento vivo, de a una tarjeta; solo al abrir Pendientes o al cambiar de vista (no al refrescar) */
+  function pvEntra(l) {
+    if (!PV.entrar) return; PV.entrar = false; var i = 0;
+    Array.prototype.forEach.call(l.children, function (x) {
+      var hijos = x.classList.contains("san-pv-g") ? x.children : [x];
+      Array.prototype.forEach.call(hijos, function (y) { y.classList.add("san-pv-in"); y.style.setProperty("--i", Math.min(i++, 10)); });
+    });
+  }
+  /* Todo por temas: el bento de esferas. Una esfera con varios proyectos o algo urgente va ancha (data-col 2); las demás,
+     de a dos por fila en el teléfono (como .tvb-g.dos). Si queda una sola chica, va ancha para no dejar un hueco. */
+  function pvTemasVista(l, L, D) {
+    var orden = (D.areas || []).map(function (z) { return z.k; }), G = pvGrupos(L, orden);
+    if (PV.esfera) { var g = G.filter(function (x) { return x.k === PV.esfera; })[0]; if (g) { pvEsfera(l, g, D); return; } PV.esfera = null; }
+    var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "temas");
+    var chicas = G.filter(function (g) { return !pvAncha(g); });
+    G.forEach(function (g) {
+      var ancha = pvAncha(g) || (chicas.length % 2 === 1 && g === chicas[chicas.length - 1]);
+      var c = pvEl("button", "san-pv-card san-vidrio"); c.type = "button"; c.style.setProperty("--c", pvColor(g.k)); c.setAttribute("data-esfera", g.k); c.setAttribute("data-col", ancha ? "2" : "1");
+      pvCabeza(c, g.proyectos.length === 1 ? "1 proyecto" : g.proyectos.length + " proyectos", pvColor(g.k), g.items.length);
+      c.appendChild(pvEl("h3", "", pvNombre(D, g.k)));
+      if (g.urgente) { var u = pvEl("div", "san-pv-urg"); u.appendChild(pvEl("span", "pill", "Urgente")); u.appendChild(textoORaya(pvEl("span"), g.urgente.titulo, "60%")); c.appendChild(u); }
+      g.proyectos.slice(0, ancha ? 3 : 1).forEach(function (p) {
+        var r = pvEl("div", "san-pv-pr"), dv = pvEl("div"), nec = p.items.filter(function (x) { return x.tipo === "decidir"; })[0] || p.items[0];
+        dv.appendChild(pvEl("b", "", p.nombre)); dv.appendChild(textoORaya(pvEl("em"), nec.titulo, "70%")); r.appendChild(dv); if (ancha) pvBadges(p.items, r); c.appendChild(r);
+      });
+      var resto = g.proyectos.length - (ancha ? 3 : 1); if (resto > 0) c.appendChild(pvEl("div", "san-pv-mas", "y " + resto + " más…"));
+      pvChips(c, g.items);
+      c.onclick = function () { tocado(c); PV.esfera = g.k; PV.entrar = true; pendLista(); pvArriba(); };
+      grid.appendChild(c);
+    });
+    l.appendChild(grid);
+  }
+  function pvAncha(g) { return g.proyectos.length > 1 || !!g.urgente; }
+  function pvArriba() { var lz = E.ov && E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); if (lz) lz.scrollTop = 0; }
+  function pvEsfera(l, g, D) {
+    var mg = pvEl("div", "san-pv-mig"), vb = pvEl("button", "", "‹ Todo"); vb.type = "button"; vb.onclick = function () { PV.esfera = null; PV.entrar = true; pendLista(); };
+    mg.appendChild(vb); mg.appendChild(pvEl("span", "", "› " + pvNombre(D, g.k))); l.appendChild(mg);
+    var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "esfera");
+    g.proyectos.forEach(function (p) {
+      var c = pvEl("div", "san-pv-card san-vidrio"); c.style.setProperty("--c", pvColor(g.k)); c.setAttribute("data-col", "2");
+      pvCabeza(c, pvNombre(D, g.k), pvColor(g.k), p.items.length);
+      c.appendChild(pvEl("h3", "", p.nombre));
+      pvFilas(c, p.items, D);
+      grid.appendChild(c);
+    });
+    l.appendChild(grid);
+  }
+  function pvTareas(l, L, D) {
+    var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "tareas");
+    PV_TIPOS.forEach(function (t) {
+      var E2 = L.filter(function (x) { return x.tipo === t[0]; }); if (!E2.length) return;
+      var c = pvEl("div", "san-pv-card san-vidrio san-pv-sec"); c.setAttribute("data-col", "2"); c.setAttribute("data-tipo", t[0]);
+      pvCabeza(c, t[1], t[2], E2.length);
+      pvFilas(c, E2, D);
+      grid.appendChild(c);
+    });
+    l.appendChild(grid);
+  }
+  /* Las filas: lo de probar va junto, con la fila de siempre de las pruebas (Probar › abre la prueba guiada). */
+  function pvFilas(l, items, D) {
+    var grupo = null;
+    items.forEach(function (x) {
+      if (x.tipo === "probar") { if (!grupo) { grupo = pvEl("div", "san-prg san-pv-prg"); l.appendChild(grupo); } grupo.appendChild(pruebaFila(x.p)); return; }
+      grupo = null; l.appendChild(pvFila(x, D));
+    });
+  }
+  function pvFila(x, D) {
+    var t = PV_TIPOS.filter(function (z) { return z[0] === x.tipo; })[0], abierta = x.tipo === "leer" && PV.abierto === x.id;
+    var w2 = pvEl("div", "san-pv-fila" + (abierta ? " abierta" : "") + (x.tipo === "leer" && x.ts > (AL.pvAntes || 0) ? " nuevo" : "")); w2.setAttribute("data-id", x.id); w2.setAttribute("data-tipo", x.tipo);
+    var b = pvEl("button", "san-pv-row"); b.type = "button";
+    var ic = pvEl("span", "san-pv-ic", t[3]); ic.setAttribute("data-t", t[0]); b.appendChild(ic);
+    var dv = pvEl("div"); dv.appendChild(textoORaya(pvEl("b"), x.titulo, "62%"));
+    dv.appendChild(pvEl("em", "", [pvNombre(D, x.k) + (x.proyecto ? " › " + x.proyecto : ""), t[1], pvHace(x.ts)].filter(Boolean).join(" · ")));
+    b.appendChild(dv); if (x.urgente) b.appendChild(pvEl("span", "san-pv-u", "Urgente"));
+    w2.appendChild(b);
+    if (abierta) {
+      var p = x.p, cu = pvEl("div", "cu");
+      if (p.texto && p.texto !== x.titulo) cu.appendChild(textoORaya(pvEl("p"), p.texto));
+      if (p.detalle) { var md = mdNodos(String(p.detalle).replace(/\[\[[\s\S]*?\]\]/g, "").trim()); md.className = "md"; cu.appendChild(md); }
+      if (p.enlace) { var ab = pvEl("button", "", "Abrir"); ab.type = "button"; ab.onclick = function () { if (/^https:\/\/hub\.spacioam\.com\//.test(p.enlace)) location.href = p.enlace; else w.open(p.enlace, "_blank", "noopener"); }; cu.appendChild(ab); }
+      w2.appendChild(cu);
+    }
+    if (x.p && x.p.copia) { b.disabled = true; return w2; }   // con la copia del teléfono no se decide nada
+    b.onclick = function () {
+      tocado(b);
+      if (x.tipo === "decidir") { PV.dec = x.id; PV.entrar = true; pendLista(); pvArriba(); return; }
+      if (x.tipo === "curso") { if (cfg.cola && cfg.cola.abrir) cfg.cola.abrir(x.id); return; }
+      if (x.tipo === "leer") { PV.abierto = PV.abierto === x.id ? null : x.id; pendLista(); }
+    };
+    return w2;
+  }
+  /* Decidir con contexto: la tarjeta abierta, con quién lo pide, su contexto y lo que se puede contestar a la vista. */
+  function pvDecidir(l, x, D) {
+    var p = x.p, q = pvQuien(p), nom = q === "claudio" ? "Claudio" : "Alma", cx = pvContexto(p);
+    var mg = pvEl("div", "san-pv-mig"), vb = pvEl("button", "", "‹ Volver"); vb.type = "button"; vb.onclick = function () { PV.dec = null; PV.entrar = true; pendLista(); };
+    mg.appendChild(vb); mg.appendChild(pvEl("span", "", "› Decidir")); l.appendChild(mg);
+    var c = pvEl("div", "san-pc abierta san-vidrio san-pv-dec " + (p.estado || "")); c.setAttribute("data-id", p.id); c.setAttribute("data-pv", "decidir"); c.style.setProperty("--c", pvColor(x.k));
+    var qn = pvEl("div", "san-pv-dq " + q); qn.appendChild(pvEl("i")); qn.appendChild(pvEl("span", "", "Lo pide " + nom + (x.ts ? " · " + pvHace(x.ts) : ""))); if (x.urgente) qn.appendChild(pvEl("span", "san-pv-u", "Urgente")); c.appendChild(qn);
+    c.appendChild(textoORaya(pvEl("h2", "san-pv-dt"), p.titulo, "80%"));
+    c.appendChild(pvEl("div", "san-pv-dm", pvNombre(D, x.k) + (p.proyecto ? " › " + p.proyecto : "") + (p.etiqueta ? " · " + p.etiqueta : "")));
+    var vuelo = p.tarjeta && p.tarjeta.tipo === "vuelo", accion = (p.acciones || [])[0];
+    if (vuelo) pendTarjetaVuelo(c, p.tarjeta);
+    if (vuelo || (p.tarjeta && p.tarjeta.precio)) pendPrecio(c, p, accion);
+    var g = pvEl("div", "san-pv-ctx"); g.setAttribute("data-pv", "contexto");
+    [["Qué pasaba", cx.pasaba], ["Qué necesito de ti", cx.necesito], ["Qué te propongo", cx.propone], ["Si dices sí", cx.si], ["Si dices no", cx.no]].forEach(function (z) {
+      if (!z[1]) return; var r = pvEl("div", "r"); r.appendChild(pvEl("b", "", z[0])); r.appendChild(pvEl("p", "", z[1])); g.appendChild(r);
+    });
+    if (cx.poco) g.appendChild(pvEl("p", "poco", nom + " no dejó más contexto. Tócale «Háblalo con " + nom + "» y te lo explica antes de que decidas."));
+    c.appendChild(g);
+    var cu = pvEl("div", "cu");
+    if ((p.pasos || []).length) { var ol = pvEl("ol"); p.pasos.forEach(function (s) { ol.appendChild(pvEl("li", "", s)); }); cu.appendChild(ol); }
+    if ((p.ajustes || []).length) { var aj = pvEl("details", "og"), ul = pvEl("ul", "aj"); aj.appendChild(pvEl("summary", "", "Ajustes · " + p.ajustes.length));
+      p.ajustes.forEach(function (a) { var li = pvEl("li"); li.appendChild(pvEl("b", "", (a.de === "claude" ? "Claudio" : a.de === "sesion" ? "Claudio (sesión)" : "Tú") + (a.ts ? " · " + pendFecha(a.ts) : "") + ": ")); li.appendChild(d.createTextNode(a.texto || "")); ul.appendChild(li); });
+      aj.appendChild(ul); cu.appendChild(aj); }
+    if (p.detalle || p.original) { var og = pvEl("details", "og"); og.appendChild(pvEl("summary", "", cx.mas ? "Todo lo que dijo " + nom : "Lo que dijo " + nom)); var po = mdNodos(String(p.detalle || p.original).replace(/\[\[[\s\S]*?\]\]/g, "").trim()); po.className = "md"; og.appendChild(po); cu.appendChild(og); }
+    if (cu.childNodes.length) c.appendChild(cu);
+    /* lo que se contesta: sus opciones (la acción exacta, como siempre) o Sí · No · Nota; y «Háblalo con» quien lo pide */
+    var quita = function () { PV.dec = null; ["atencion", "leer", "listo"].forEach(function (k) { if (AL.pendData && AL.pendData[k]) AL.pendData[k] = AL.pendData[k].filter(function (z) { return z.id !== p.id; }); }); AL.pend = (AL.pend || []).filter(function (z) { return z.id !== p.id; }); pendPintar(); pendLista(); };
+    var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
+    var lu = p.ui && w.SAUi ? w.SAUi.leer(p.ui) : null;
+    if (p.ui && !w.SAUi) conUi(function (ok) { if (ok) pendPintar(); });
+    if (lu && lu.opciones.length >= 2) ops = lu.opciones;
+    var pie = pvEl("div", "san-pv-pie"); pie.setAttribute("data-pv", "responder");
+    var opsEl = ops.length >= 2 && p.responder && cfg.pendientes.responder ? pendOpciones(p, ops.slice(0, 5), quita, lu) : null;
+    var rp = p.responder && cfg.pendientes.responder ? pendResponder(p, quita) : null;
+    if (opsEl) pie.appendChild(opsEl);
+    if (rp) {
+      var sn = pvEl("div", "san-pv-sn"), msg = pvEl("p", "san-pv-msg"); msg.hidden = true;
+      var manda = function (b, t) {
+        if (b.disabled) return; tocado(b); Array.prototype.forEach.call(sn.querySelectorAll("button"), function (z) { z.disabled = true; }); msg.hidden = true;
+        Promise.resolve(cfg.pendientes.responder(p.id, t)).then(function (r) {
+          if (!r || !r.ok) { Array.prototype.forEach.call(sn.querySelectorAll("button"), function (z) { z.disabled = false; }); msg.className = "san-pv-msg er"; msg.textContent = (r && r.error) || "No se pudo enviar. Inténtalo otra vez."; msg.hidden = false; return; }
+          msg.className = "san-pv-msg ok"; msg.textContent = "✓ " + t + " · " + (r.respuesta || "Listo, se lo pasé a " + nom + "."); msg.hidden = false;
+          setTimeout(function () { quita(); setTimeout(pendCargar, 1500); }, 2400);
+        }, function () { Array.prototype.forEach.call(sn.querySelectorAll("button"), function (z) { z.disabled = false; }); });
+      };
+      if (!opsEl) { [["Sí", "si"], ["No", "no"]].forEach(function (z) { var b = pvEl("button", z[1], z[0]); b.type = "button"; b.setAttribute("data-a", z[1]); b.onclick = function () { manda(b, z[0]); }; sn.appendChild(b); }); }
+      var nt = pvEl("button", "nt", opsEl ? "Otra respuesta" : "Nota"); nt.type = "button"; nt.setAttribute("data-a", "nota"); nt.setAttribute("aria-label", "Escribir o dictar una nota");
+      nt.onclick = function () { rp.hidden = !rp.hidden; if (!rp.hidden) { try { rp.querySelector("textarea").focus(); } catch (e) {} } };
+      sn.appendChild(nt); pie.appendChild(sn); pie.appendChild(msg); pie.appendChild(rp);
+    }
+    var hb = pvEl("button", "san-pv-habla " + q); hb.type = "button"; hb.setAttribute("data-a", "hablar");
+    hb.innerHTML = svg('<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>', 18); hb.appendChild(pvEl("span", "", "Háblalo con " + nom));
+    hb.onclick = function () { tocado(hb); pvHablar(p, q, D, x.k); };
+    pie.appendChild(hb);
+    var bt = pvEl("div", "bt");
+    (vuelo || (p.tarjeta && p.tarjeta.precio) ? (p.acciones || []).slice(1) : (p.acciones || [])).forEach(function (a) { var z = pvEl("button", "sec", a.texto || "Abrir"); z.type = "button"; z.onclick = function () { if (a.chat) { tocado(z); chatEn({ esfera: a.chat.esfera, conv: a.chat.conv, url: a.url }); return; } w.open(a.url, "_blank", "noopener"); }; bt.appendChild(z); });
+    if (!p.copia) pendBotonesUnir(p, bt, cu);
+    (p.enlaces || []).forEach(function (u, i) { var z = pvEl("button", "sec", p.enlaces.length > 1 ? "Ver cambio " + (i + 1) : "Ver cambio"); z.type = "button"; z.onclick = function () { w.open(u, "_blank", "noopener"); }; bt.appendChild(z); });
+    if (p.resolver && cfg.pendientes.resolver) { var rx = pvEl("button", "sec", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); quita(); try { cfg.pendientes.resolver(p.id); } catch (e) {} }; bt.appendChild(rx); }
+    if (p.hecho && cfg.pendientes.hecho) { var hx = pvEl("button", "sec", "Ya lo hice"); hx.type = "button"; hx.onclick = function () { tocado(hx); quita(); try { cfg.pendientes.hecho(p.id); } catch (e) {} }; bt.appendChild(hx); }
+    if (bt.childNodes.length) pie.appendChild(bt);
+    if (p.copia) { pie.hidden = true; }
+    c.appendChild(pie);
+    l.appendChild(c);
+  }
+  /* «Háblalo con» quien lo pide, con el contexto del pendiente: con Claudio, su hilo (alma/claudio.html) con la pregunta ya
+     escrita (la mandas tú, por texto o dictada); con Alma, su chat con la pregunta ya enviada. Nada se decide ahí: el sí o
+     el no se dan aquí o en esa conversación. */
+  function pvHablar(p, q, D, k) {
+    var donde = [pvNombre(D, k), p.proyecto].filter(Boolean).join(" › ");
+    var tx = "Antes de decidir «" + String(p.titulo || "esto") + "»" + (donde ? " (" + donde + ")" : "") + ": cuéntame qué pasaba, qué me propones y qué pasa si digo que sí o que no. Todavía no hagas nada.";
+    if (q === "claudio") { irA(HUB + "/alma/claudio.html?t=" + encodeURIComponent((tx + " [" + p.id + "]").slice(0, 500)), false); return; }
+    chatEn({ texto: tx, url: HUB + "/alma/inicio.html" });
   }
   /* Movimiento con sentido (ds/movimiento.md): el toque se siente (regla 2) y nada salta al quitar una tarjeta (regla 6) */
   function quieto() { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
@@ -3672,7 +3976,6 @@
     /* Una pregunta con opciones: botones como la tarjeta de acción del chat. Sin opciones en la tarjeta, se leen de lo que
        dijo Claudio con SAChat.opciones (js/sa-chat.js); si no hay, queda «Responder» como siempre. */
     var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
-    if (!ops.length && p.estado === "pregunta" && p.original && w.SAChat && w.SAChat.opciones) { var so = w.SAChat.opciones(p.original); if (so) ops = so.opciones.map(function (o) { return o.titulo; }); }
     /* Con su superficie (pend:<id>, #1113): las opciones salen de ahí y la respuesta vuelve como action con la opción exacta. */
     var lu = p.ui && w.SAUi ? w.SAUi.leer(p.ui) : null;
     if (p.ui && !w.SAUi) conUi(function (ok) { if (ok) pendPintar(); });
@@ -3845,7 +4148,13 @@
   }
   /* Rápido de sentir (ds/velocidad.md): mientras llegan los datos, la forma de lo que viene en gris; nunca «Todo al día»
      antes de tiempo. */
-  function esqueleto(l) {
+  function esqueleto(l, pv) {
+    if (pv) {   // Pendientes v2: las cuentas y el bento, en vidrio
+      var cn = d.createElement("div"); cn.className = "san-esq-cn"; cn.innerHTML = "<i></i><i></i><i></i><i></i>"; l.appendChild(cn);
+      var g = d.createElement("div"); g.className = "san-pv-g"; l.appendChild(g);
+      ["2", "1", "1", "2"].forEach(function (k) { var c = d.createElement("div"); c.className = "san-esq"; c.setAttribute("data-col", k); c.innerHTML = "<i></i><i></i><i></i>"; g.appendChild(c); });
+      return;
+    }
     var a = d.createElement("div"); a.className = "san-esq-arco"; l.appendChild(a);
     for (var i = 0; i < 3; i++) { var c = d.createElement("div"); c.className = "san-esq"; c.innerHTML = "<i></i><i></i><i></i>"; l.appendChild(c); }
   }
@@ -3858,9 +4167,9 @@
   }
   function pendLista() {
     if (AL.pendTab !== "noti") AL.notiTabVista = false;
-    if (notiUnida() && AL.pendTab === "noti" && (!AL.pendCargado || !AL.pendData)) { var ln = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); ln.innerHTML = ""; pendPestanas(ln, AL.pendData); pendNoti(ln); return; }
-    if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq); return; }
-    if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendListaEsferas(lz, AL.pendData); lz.scrollTop = st; return; }
+    if (notiUnida() && AL.pendTab === "noti" && AL.pendCargado && !AL.pendData) { var ln = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); ln.innerHTML = ""; pendPestanas(ln, AL.pendData); pendNoti(ln); return; }
+    if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq, true); return; }
+    if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendTemas(lz, AL.pendData); lz.scrollTop = st; return; }
     var l = E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"), abiertas = {}; Array.prototype.forEach.call(l.querySelectorAll(".san-pc.abierta"), function (x) { abiertas[x.getAttribute("data-id")] = 1; });
     l.innerHTML = ""; if (notiUnida()) pendPestanas(l, null);
     if (!(AL.pend || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Todo al día."; l.appendChild(v); return; }
@@ -3896,7 +4205,29 @@
       c.appendChild(cu); l.appendChild(c);
     });
   }
-  function stoneTarget() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+  /* La roca nunca se tapa (Juan, 4-dic-2026: «en cualquier pantalla… siempre tiene que estar el botón roca de Alma presente
+     y visible… nunca tapa al botón roca»). Con Pendientes o Notificaciones abiertas, la roca va a su ranura del encabezado
+     (.san-pv-roca, junto a cerrar), al tamaño de la Bandeja (ROCA.tamanos.bandeja), y queda encima de la hoja (z-index) y
+     tocable: un toque cierra la hoja y la roca vuelve a su lugar. Nunca cambia de tamaño mientras se mueve: al abrir se
+     achica en su lugar y después viaja; al cerrar viaja chica y crece ya en su lugar (rocaHoja). */
+  function rocaEnHoja() { return !!(E.ov && !AL.chat && /(^|\s)(pend|noti)(\s|$)/.test(E.ov.className)); }
+  function rocaHojaPt() {
+    if (!rocaEnHoja()) return null;
+    var hj = E.ov.querySelector(E.ov.classList.contains("pend") ? ".san-pend:not(.san-noti)" : ".san-noti"), r = hj && hj.querySelector(".san-pv-roca");
+    if (!r) return null;
+    var a = r.getBoundingClientRect(), b = hj.getBoundingClientRect();   // sin el corrimiento de la hoja mientras entra (inset: 0)
+    return a.width ? { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2, s: RT.bandeja } : null;
+  }
+  function rocaCasa() { return AL.escPos && !AL.on ? escPosPt() : stoneTarget(); }
+  function rocaHoja(on) {
+    if (!E.stone || !AL.vis || stoneDrag) return;
+    viajeReset(); var R = RS.inicio;
+    if (on) { aX.to(aX.x, R[0], R[1]); aY.to(aY.x, R[0], R[1]); aS.to(RT.bandeja, R[0], R[2]);
+      alReposo([aS], function () { var t = rocaHojaPt(); if (t) piedraPorLinea({ x: t.x, y: t.y, s: aS.t }, R, R[2]); }); return; }
+    var c = rocaCasa(); piedraPorLinea({ x: c.x, y: c.y, s: aS.x }, R, R[2]);
+    alReposo([aX, aY], function () { if (!rocaEnHoja()) aS.to(rocaCasa().s, R[0], R[2]); }, 2400);
+  }
+  function stoneTarget() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio; var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
     var vj = viajePt(); if (vj) return vj;   // de viaje por la línea (rocaSiguiente): su lugar, al tamaño botón
     return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) }; }
   function faceD() { return RT.boton * zoom.x; }
@@ -4985,6 +5316,7 @@
       aSq.to(0, .5, .55); aDX.to(0, .55, .6); aDY.to(0, .55, .6);
       if (RD.on && RD.dedo) { ruedaSuelta(!!e && e.type === "pointercancel"); return; }
       if (sEnd) { sEnd = false; E.ov.classList.remove("ending"); E.ph.classList.remove("on"); almaEnd(false); }
+      else if (sMov < 12 && rocaEnHoja()) { if (E.ov.classList.contains("pend")) pendAbrir(false); else notiAbrir(false); }
       else if (AL.esc && sMov < 12) { if (AL.escPos && !AL.on) { escena(AL.escO); try { cfg.alVolver && cfg.alVolver(); } catch (x) {} } else if (!AL.on) escToque(); else if (AL.chat) almaChat(false); else if (AL.escO && typeof AL.escO.tocar === "function") { try { AL.escO.tocar(); } catch (x) {} } }
     }
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
@@ -5332,6 +5664,9 @@
     if (tipo === "noti" && un) { AL.notiFiltro = area || null; pendDesdeBoton("noti"); }
     else if (tipo === "noti") { AL.notiFiltro = area || null; if (E.ov.classList.contains("pend")) pendAbrir(false); notiAbrir(true); }
     else { AL.pendFiltro = area || null; if (E.ov.classList.contains("noti")) notiAbrir(false); pendDesdeBoton(un ? "si" : ""); }
+    /* Pendientes v2: lo que pide tu sí se abre con su contexto (pvDecidir); una notificación, abierta en Tareas › Leer */
+    if (AL.pendData && un && tipo !== "noti" && (AL.pend || []).some(function (q) { return String(q.id) === String(id); })) { PV.dec = String(id); pendLista(); return; }
+    if (AL.pendData && un && tipo === "noti") { PV.vista = "tareas"; PV.abierto = String(id); pendLista(); }
     setTimeout(function () {
       var l = E.ov.querySelector(tipo === "noti" && !un ? ".san-noti-l" : ".san-pend:not(.san-noti) .san-pend-l"), c = null;
       Array.prototype.some.call(l.querySelectorAll("[data-id]"), function (x) { if (x.getAttribute("data-id") === String(id)) { c = x; return true; } });

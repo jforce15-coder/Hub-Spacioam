@@ -95,6 +95,10 @@ jobs:
         # 3-dic-2026 (Hub #1209 T4): Juan aprobó los 4 avisos del halo (suave, importante, urgente, de Claudio); qué dato enciende cada uno está por decidir.
         run: node .github/roca-avisos.js .
 
+      - name: Pendientes v2 - Todo por temas con Decidir con contexto, en el vidrio del tablero del iPad, sin la hoja vieja y sin tapar la roca
+        # 4-dic-2026: Juan diseñó Todo por temas (3-dic), lo revisó (4-dic) y pidió el diseño del tablero del iPad; la roca siempre visible.
+        run: node .github/pendientes-temas.js .
+
       - name: Los invitados del mes y Probar la roca - uno por llamada y sutil, nunca con reducir movimiento ni fuera de tema general, sin sonido en la llamada, nombres neutros y Probar la roca solo para el principal
         # 3-dic-2026 (Hub #1209 T5): Juan aprobó el prototipo con los invitados del mes (pista A, el objeto) y la sección Probar la roca en Ajustes › Personalidad.
         run: node .github/roca-invitados.js .
@@ -131,6 +135,10 @@ jobs:
       - name: Bento vivo del iPad y la computadora, la roca de siempre, subtítulos legibles y siempre 1 imagen y 1 GIF (dobles)
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
+
+      - name: Tablero del teléfono, el bento del iPad en 2 columnas (sin la hoja de ejemplo) y la roca a la vista y tocable (dobles)
+        # 4-dic-2026: Juan «esta pantalla debe cambiarse… exactamente lo mismo que el dashboard del iPad, solo que la versión móvil».
+        run: node .github/tablero-movil.js
 
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.

@@ -108,7 +108,7 @@ ok(/\.tvb-gif \{ display: none; position: relative; min-width: 0; grid-column: s
 ok(/"\.td\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(TUD) && /"\.td>\.td-big,\.td>\.tvb-gif\{grid-column:span 1;grid-row:span 2\}"/.test(TUD), '6 · Tu día también: lo siguiente (su GIF) y el GIF de Alma en 1 de las 2 columnas');
 const gifFila = [INI, TUD].join('\n').split('\n').filter((l) => /(tvb-gif|td-big)[^{\n]*\{[^}]*grid-column:\s*(1\s*\/\s*-1|span 2)/.test(l));
 ok(!gifFila.length, '6 · la tarjeta del GIF nunca ocupa la fila completa' + (gifFila.length ? ': ' + gifFila[0].trim().slice(0, 100) : ''));
-ok(/function celdaGif\(\) \{ return telefono\(\) && !chatAbierto\(\) \? d\.querySelector\("#sa-nav-root \.san-ov \.tvb\.on \.tvb-gif"\)/.test(BEN) &&
+ok(/function celdaGif\(\) \{ return telefono\(\) && !chatAbierto\(\) \? d\.querySelector\("#sa-nav-root \.san-ov \.tvb\.on \.tvb-gif(, #sa-nav-root \.san-ov \.bvm\.on \.tvb-gif)?"\)/.test(BEN) &&
   /if \(!sinAcciones\) g\.appendChild\(el\("div", "tvb-gif"\)\);/.test(INI) && /sec\.appendChild\(el\("div", "tvb-gif"\)\)/.test(TUD),
   '6 · en el teléfono la ventana del GIF va dentro de su celda del bento (no flota encima de la roca)');
 

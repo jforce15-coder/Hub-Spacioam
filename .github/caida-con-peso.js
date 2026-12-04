@@ -1,0 +1,118 @@
+/* La caída con peso (Juan, 4-dic-2026: «hoy por hoy están cayendo exactamente todos a la misma velocidad. Recordemos que
+   algunos tienen más peso, otros tienen menos peso, unos orbitan o levitan, otros no […] que primero no caigan todos
+   exactamente al mismo tiempo. Y después que haya un factor de randomness»).
+   Sin navegador y sin copiar la cuenta: carga js/alma-fisica.js tal cual y corre su misma física (AlmaFisica.planear y
+   AlmaFisica.simular) en dos pantallas y con varias semillas.
+     1. Todo en datos: CAE (lo común) y MATERIAL (masa, arrastre, rebote, aplastón, vaivén y levitar de cada material).
+     2. El peso: desde la misma altura el sólido llega antes que el vidrio, golpea más seco (se aplasta más y rebota menos)
+        y el vidrio baja planeando (velocidad terminal más baja, con vaivén y giro que se apagan al llegar).
+     3. El orden y el azar: no salen todos a la vez, sin huecos raros, y dos semillas dan caídas distintas.
+     4. El tope: la apertura entera (salir, caer, rebotar y asentarse) dura como mucho CAE.tope_s (≤ 1,6 s), en el iPhone y
+        en el iPad, con muchas semillas y con muchos botones.
+     5. Sin saltos: el vidrio entra a levitar con la misma posición y velocidad (lo recibe su resorte), llega a su lugar
+        exacto sin velocidad de lado; el paso es de tiempo real (dt): a 30 o a 120 cuadros por segundo cae igual.
+     6. Conectado: la entrada usa el plan (semilla nueva cada vez), lo dibuja (vaivén y giro) y un toque mientras cae lo
+        asienta al instante.
+   node .github/caida-con-peso.js [raíz] */
+const fs = require('fs'), path = require('path');
+const R = process.argv[2] || path.join(__dirname, '..');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const FIS = fs.readFileSync(path.join(R, 'js/alma-fisica.js'), 'utf8');
+const w = {}; try { new Function('window', 'document', FIS)(w, {}); } catch (e) { console.log('::error::js/alma-fisica.js no carga sin navegador: ' + e.message); process.exit(1); }
+const A = w.AlmaFisica;
+if (!A || typeof A.planear !== 'function' || typeof A.simular !== 'function') { console.log('::error::AlmaFisica.planear y AlmaFisica.simular deben existir (la misma cuenta que usa la página)'); process.exit(1); }
+const E = A.estado(), CAE = E.cae, MAT = E.material, S = MAT.solido, V = MAT.vidrio;
+
+/* 1 · todo en datos */
+const campos = ['masa', 'arrastre', 'rebote', 'rebote_max', 'v_min', 'posa', 'aplasta', 'aplasta_max', 'deriva', 'vaiven', 'vaiven_hz', 'giro', 'levita'];
+const faltan = [].concat(...['solido', 'vidrio'].map((m) => campos.filter((c) => typeof (MAT[m] || {})[c] !== 'number').map((c) => m + '.' + c)));
+ok(!faltan.length, '1 · cada material dice su masa, arrastre, rebote, aplastón, vaivén y levitar (MATERIAL)' + (faltan.length ? ': falta ' + faltan.join(', ') : ''));
+const comunes = ['g', 'pantalla_ref', 'margen', 'escalon_s', 'azar_s', 'azar_alto', 'deriva', 'hueco_s', 'tope_s', 'cierre'].filter((c) => typeof CAE[c] !== 'number');
+ok(!comunes.length && /^(roca|arriba)$/.test(CAE.orden), '1 · lo común de la caída (gravedad, orden, azar, huecos y tope) está en CAE' + (comunes.length ? ': falta ' + comunes.join(', ') : ''));
+ok(!/[^.\w](3600|2200|1300)\b/.test((FIS.match(/function caer\([\s\S]*?\n  \}/) || [''])[0]), '1 · caer() no trae números sueltos de gravedad ni de aire: los lee de CAE y MATERIAL');
+
+/* 2 · el peso */
+const asienta = (fr) => { const k = fr.findIndex((x) => !x.cae); return k < 0 ? Infinity : fr[k].t; };
+const golpe = (fr) => fr.findIndex((x) => x.q > 1e-6), toca = (fr) => { const k = golpe(fr); return k < 0 ? Infinity : fr[k].t; };
+const maxq = (fr) => Math.max(...fr.map((x) => x.q));
+const rebotePx = (fr) => { const k = golpe(fr); return k < 0 ? 0 : -Math.min(0, ...fr.slice(k).map((x) => x.y)); };
+for (const pant of [844, 1366]) for (const alto of [80, 400, 900]) {
+  const h = alto * pant / 844, s = A.simular('solido', h, { pantalla: pant }), v = A.simular('vidrio', h, { pantalla: pant });
+  ok(toca(s) < toca(v) && asienta(s) < asienta(v), `2 · pantalla de ${pant} px, desde ${Math.round(h)} px: el sólido llega antes (${toca(s).toFixed(2)} s) que el vidrio (${toca(v).toFixed(2)} s)`);
+}
+{
+  const s = A.simular('solido', 850), v = A.simular('vidrio', 850);
+  const vs = Math.max(...s.map((x) => x.v)), vv = Math.max(...v.map((x) => x.v)), vt = (M) => Math.sqrt(CAE.g * M.masa / M.arrastre);
+  ok(S.masa > V.masa && vt(S) > 1.6 * vt(V) && vv < 0.75 * vs, `2 · el vidrio baja planeando: velocidad terminal ${vt(V).toFixed(0)} px/s contra ${vt(S).toFixed(0)} del sólido (llega a ${vv.toFixed(0)} y ${vs.toFixed(0)} px/s)`);
+  ok(maxq(s) > maxq(v) && rebotePx(s) < rebotePx(v) && rebotePx(s) <= 5 && S.posa === 0,
+    `2 · el sólido golpea seco: se aplasta más (${(1 - maxq(s)).toFixed(3)} contra ${(1 - maxq(v)).toFixed(3)} de alto) y casi no rebota (${rebotePx(s).toFixed(1)} px; el vidrio ${rebotePx(v).toFixed(1)} px)`);
+  for (const [nm, fr] of [['solido', s], ['vidrio', v]]) {
+    const sy = 1 - maxq(fr), rebs = fr.filter((x, i) => i && x.cae && x.v < 0 && fr[i - 1].v >= 0).length;
+    ok(sy >= .86 && sy <= .97 && rebs >= 1 && rebs <= 2 && Math.abs(fr[fr.length - 1].q) < .005, `2 · ${nm} desde 850 px: se aplasta (alto ${sy.toFixed(3)}), da ${rebs} rebote(s) corto(s) y en 3 s queda quieto`);
+  }
+  const lado = Math.max(...v.map((x) => Math.abs(x.x))), giro = Math.max(...v.map((x) => Math.abs(x.rot)));
+  ok(V.vaiven > 0 && lado > 2 && lado < 16 && giro > 1 && giro <= 8 && S.vaiven === 0 && S.giro === 0 && Math.max(...s.map((x) => Math.abs(x.x))) === 0,
+    `2 · el vidrio va de lado (${lado.toFixed(1)} px) y se ladea (${giro.toFixed(1)}°) leve al bajar; el sólido cae derecho`);
+}
+
+/* 3 · el orden y el azar (lugares neutros de un iPhone y de un iPad: 3 de vidrio y 4 sólidos) */
+const TEL = { alto: 844, ancho: 390, L: [[354, 34, 54, 0], [44, 561, 581, 0], [36, 34, 54, 0], [79, 798, 826, 1], [297, 798, 826, 1], [152, 607, 635, 1], [238, 607, 635, 1]] };
+const IPAD = { alto: 1366, ancho: 1024, L: [[988, 34, 54, 0], [60, 638, 660, 0], [60, 564, 586, 0], [79, 1320, 1348, 1], [931, 1320, 1348, 1], [469, 843, 871, 1], [555, 843, 871, 1]] };
+const MUCHOS = { alto: 844, ancho: 390, L: Array.from({ length: 20 }, (_, i) => [20 + (i % 5) * 85, 40 + Math.floor(i / 5) * 260, 70 + Math.floor(i / 5) * 260, i % 2]) };
+const lista = (P) => P.L.map(([x, y, fondo, solido]) => ({ x, y, fondo, solido: !!solido }));
+const plan = (P, semilla) => A.planear(lista(P), { semilla, alto: P.alto, ancho: P.ancho });
+for (const [nm, P] of [['iPhone', TEL], ['iPad', IPAD]]) {
+  const a = plan(P, 11), b = plan(P, 12), sa = a.cuerpos.map((c) => c.espera), dif = a.cuerpos.reduce((m, c, i) => Math.max(m, Math.abs(c.espera - b.cuerpos[i].espera), Math.abs(c.deriva - b.cuerpos[i].deriva)), 0);
+  const llegan = a.cuerpos.map((c) => +(c.espera + c.llega).toFixed(2)), salen = new Set(sa.map((x) => x.toFixed(2)));
+  ok(Math.max(...sa) - Math.min(...sa) >= .1 && salen.size >= P.L.length - 1 && new Set(llegan).size >= P.L.length - 1,
+    `3 · ${nm}: no salen todos a la vez (salidas de 0 a ${Math.max(...sa).toFixed(2)} s, ${salen.size} momentos distintos) ni llegan juntos`);
+  ok(dif > .02 && a.semilla !== b.semilla && JSON.stringify(plan(P, 11)) === JSON.stringify(a), `3 · ${nm}: dos semillas dan caídas distintas (hasta ${dif.toFixed(2)} de diferencia) y la misma semilla, la misma caída`);
+  ok(a.cuerpos.every((c, i) => c.alto >= P.L[i][2] + CAE.margen - .01), `3 · ${nm}: cada uno sale con todo su alto arriba del borde de la pantalla (y ${CAE.margen} px más)`);
+}
+{
+  const t = Array.from({ length: 6 }, () => A.planear(lista(TEL), { alto: 844, ancho: 390 }).semilla);
+  ok(new Set(t).size === t.length && /F\.plan = planear\(V\.map\(lugar\), \{ semilla: op\.semilla,/.test(FIS) && /op\.semilla == null \? \(Math\.random\(\) \* 4294967296\) >>> 0/.test(FIS),
+    '3 · cada apertura tiene semilla nueva (gravedad() sin semilla la sortea)');
+}
+
+/* 4 · el tope y los huecos, con 300 semillas en cada pantalla */
+ok(CAE.tope_s > 0 && CAE.tope_s <= 1.6, `4 · el tope de la apertura es de ${CAE.tope_s} s (≤ 1,6)`);
+for (const [nm, P] of [['iPhone', TEL], ['iPad', IPAD], ['20 botones', MUCHOS]]) {
+  let peor = 0, hueco = 0, primero = 0;
+  for (let s = 1; s <= 300; s++) {
+    const p = plan(P, s * 7919), es = p.cuerpos.map((c) => c.espera).sort((x, y) => x - y);
+    peor = Math.max(peor, p.total, ...p.cuerpos.map((c) => c.espera + c.llega)); primero = Math.max(primero, es[0]);
+    for (let i = 1; i < es.length; i++) hueco = Math.max(hueco, es[i] - es[i - 1]);
+  }
+  ok(peor <= CAE.tope_s + 1e-9, `4 · ${nm}: la apertura entera dura como mucho ${peor.toFixed(2)} s (tope ${CAE.tope_s} s)`);
+  ok(primero === 0 && hueco <= CAE.hueco_s + 1e-9, `4 · ${nm}: uno sale enseguida y nunca hay más de ${hueco.toFixed(2)} s entre dos salidas (≤ ${CAE.hueco_s})`);
+}
+{
+  const t8 = asienta(A.simular('vidrio', 850, { pantalla: 844 })), t13 = asienta(A.simular('vidrio', 850 * 1366 / 844, { pantalla: 1366 }));
+  ok(Math.abs(t8 - t13) <= .05, `4 · la caída dura lo mismo en el iPhone (${t8.toFixed(2)} s) y en el iPad (${t13.toFixed(2)} s): se escala con el alto de la pantalla`);
+}
+
+/* 5 · sin saltos */
+{
+  const fr = A.simular('vidrio', 700, { deriva: 14, fase: 1 }), k = fr.findIndex((x) => !x.cae);
+  const v0 = (fr[k - 1].y - fr[k - 2].y), v1 = (fr[k + 1].y - fr[k].y), d2 = Math.abs(v1 - (fr[k].y - fr[k - 1].y));
+  ok(k > 2 && V.posa === 1 && v1 > 0 && Math.abs(v0) > 0 && d2 < 0.8, `5 · el vidrio entra a levitar sin salto: sigue con su velocidad y lo recibe su resorte (cambio ${d2.toFixed(2)} px por cuadro)`);
+  const cerca = fr.filter((x) => x.y > -60 && x.t < fr[k].t + .5), dx = Math.max(...cerca.slice(1).map((x, i) => Math.abs(x.x - cerca[i].x)));
+  ok(Math.abs(fr[k].x) < .05 && dx < .5 && fr.slice(k).every((x) => x.x === 0 && x.rot === 0), `5 · llega a su lugar exacto: sin vaivén ni deriva al tocar (de lado, ${dx.toFixed(2)} px por cuadro como mucho cerca del piso)`);
+  const sfr = A.simular('solido', 700), ks = sfr.findIndex((x) => !x.cae);
+  ok(ks > 0 && sfr[ks].v === 0 && sfr.slice(ks).every((x) => x.y === 0), '5 · el sólido se queda en seco en su lugar (y no levita)');
+  const t30 = asienta(A.simular('vidrio', 700, { fps: 30 })), t120 = asienta(A.simular('vidrio', 700, { fps: 120 }));
+  ok(Math.abs(t30 - t120) <= 1 / 30 + 1e-9, `5 · el paso es de tiempo real: a 30 cuadros/s se asienta a los ${t30.toFixed(3)} s y a 120 a los ${t120.toFixed(3)} s`);
+}
+
+/* 6 · conectado en la página */
+ok(/V\.forEach\(function \(el, i\) \{ lanzar\(fis\(el\), F\.plan\.cuerpos\[i\]\); \}\);/.test(FIS) && /function lanzar\(f, p\) \{ f\.y = -p\.alto;/.test(FIS),
+  '6 · la entrada (gravedad) lanza cada botón según el plan');
+ok(/now - F\.entra < CAE\.tarde_ms && !f\.caida\) lanzar\(f, planear\(\[lugar\(el\)\]/.test(FIS), '6 · lo que aparece tarde también cae con su peso');
+ok(/paso\(f, dt, b\.ox, b\.oy, M, F\.esc\)/.test(FIS) && /F\.esc = escala\(w\.innerHeight\)/.test(FIS), '6 · la página corre el mismo paso con la escala de su pantalla');
+ok(/var tx = \(f\.px \+ f\.fx \+ f\.cx\)/.test(FIS) && /\+ f\.cr;/.test(FIS) && /f\.px \+ \(f\.fx \|\| 0\) \+ \(f\.cx \|\| 0\)/.test(FIS),
+  '6 · se dibujan el vaivén y el giro, y caja() mide su lugar sin ellos');
+ok(/if \(f\.d0 \|\| f\.espera > 0\) \{ asentar\(f\); return; \}/.test(FIS) && /function asentar\(f\) \{ f\.y = 0; f\.v = 0; f\.caida = false; f\.espera = 0; f\.d0 = 0;/.test(FIS),
+  '6 · un toque mientras cae lo asienta al instante en su lugar');
+
+process.exit(fallo);

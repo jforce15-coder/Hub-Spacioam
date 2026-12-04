@@ -4396,7 +4396,7 @@
   function ocupado() {
     try { if (typeof w.SAOcupada === "function" && w.SAOcupada()) return true; } catch (e) {}
     try { if (typeof w.AlmaVozAqui === "function" && w.AlmaVozAqui()) return true; } catch (e) {}
-    var o = d.querySelector("#sa-nav-root .san-ov"); if (o && o.classList.contains("on")) return true;   // la llamada de Alma
+    var o = d.querySelector("#sa-nav-root .san-ov"); if (o && o.classList.contains("on") && !o.classList.contains("quieta")) return true;   // la llamada de Alma (en el inicio la escena de la roca está «on» y «quieta» sin llamada)
     var m = d.querySelectorAll("audio,video"); for (var i = 0; i < m.length; i++) if (!m[i].paused && !m[i].ended) return true;
     var a = d.activeElement; if (a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.nodeName)) && String(a.isContentEditable ? a.textContent : a.value || "").trim()) return true;
     var ts = d.querySelectorAll("textarea"); for (var j = 0; j < ts.length; j++) if (ts[j].offsetParent !== null && !ts[j].readOnly && String(ts[j].value || "").trim()) return true;   // un borrador sin mandar

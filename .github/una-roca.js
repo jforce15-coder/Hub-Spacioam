@@ -171,6 +171,18 @@ ok(/function onResize\(\) \{ if \(!root\) return; medir\(\);/.test(NAV) && /visu
   '6 · al girar, cambiar de tamaño, abrir el teclado o volver de otra app se mide otra vez el área');
 ok(/function moveTo\(a, vx, vy, abrir, depaso\) \{\n\s*if \(ANCH\.indexOf\(a\) < 0\) a = "bc";/.test(NAV), '6 · el botón solo se mueve a una de las 8 de alrededor');
 
+/* 7 · Un solo objeto (Juan, 4-dic-2026): halo de afuera, anillo, piedra, luz de adentro y cara (ojos, nariz, M o accesorio,
+   marcas de la expresión) son una sola pieza: crecen, se achican, se estiran y se aplastan juntos con el transform de la
+   roca. Las capas no llevan tamaño ni transform propio (en la app lo revisa «Probar una sola roca»). */
+const PH = (NAV.match(/function piedraHTML\([^)]*\) \{\n\s*return '([^\n]*)/) || [])[1] || '';
+ok(['san-st-glow', 'san-st-ring', 'san-st-body', 'san-st-lit', 'san-st-rim', 'san-st-spark'].every((c) => PH.indexOf('class="' + c + '"') > 0) && /^<div class="' \+ cls/.test(PH),
+  '7 · piedraHTML arma halo, anillo, piedra, luz, borde y cara dentro de la misma roca');
+const capas = /san-st-(glow|ring|body|lit|rim|spark)/;
+const sueltas = NAV.split('\n').filter((l) => capas.test(l) && /(\b(gl|ri|li|sp|rg)\.style\.(transform|width|height)\s*=)|querySelector\("\.san-st-(glow|ring|spark)"\)\.style\.(transform|width|height)/.test(l));
+ok(!sueltas.length, '7 · ninguna capa de la roca (halo, anillo, cara) cambia de tamaño o forma por su cuenta' + (sueltas.length ? ': ' + sueltas[0].trim().slice(0, 120) : ''));
+ok(/\.san-st-ring\{inset:calc\(" \+ kd\(/.test(NAV) && /\.san-st-glow\{inset:calc\(" \+ kd\(/.test(NAV), '7 · el halo y el anillo se miden con el diámetro de la roca (kd), no en píxeles fijos');
+ok(/E\.stone\.contains\(sv\)/.test(NAV) && /viajeTf\(\) \+ gestoTf\(\) \+ siestaTf\(\) \+ caraTf\(\)/.test(NAV), '7 · las marcas de la expresión van dentro de la roca y el estirón, la gelatina, el viaje, el gesto, la siesta y el saludo van en un solo transform');
+
 /* Health */
 const H = leer('health/index.html');
 ok(/sa-nav\.js\?v=/.test(H) && /SANav\.roca\(document\.querySelector\("\.conexion \.orbe"\), \{ tam: "salud" \}\)/.test(H) && /SANav\.roca\(\$\("esfera"\), \{ tam: "salud" \}\)/.test(H), '4 · Health usa la roca de Alma (tamaño «salud») al conectar el anillo y en Respira');

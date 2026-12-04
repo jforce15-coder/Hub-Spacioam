@@ -3885,7 +3885,6 @@
     /* lo que se contesta: sus opciones (la acción exacta, como siempre) o Sí · No · Nota; y «Háblalo con» quien lo pide */
     var quita = function () { PV.dec = null; ["atencion", "leer", "listo"].forEach(function (k) { if (AL.pendData && AL.pendData[k]) AL.pendData[k] = AL.pendData[k].filter(function (z) { return z.id !== p.id; }); }); AL.pend = (AL.pend || []).filter(function (z) { return z.id !== p.id; }); pendPintar(); pendLista(); };
     var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
-    if (!ops.length && p.estado === "pregunta" && p.original && w.SAChat && w.SAChat.opciones) { var so = w.SAChat.opciones(p.original); if (so) ops = so.opciones.map(function (o) { return o.titulo; }); }
     var lu = p.ui && w.SAUi ? w.SAUi.leer(p.ui) : null;
     if (p.ui && !w.SAUi) conUi(function (ok) { if (ok) pendPintar(); });
     if (lu && lu.opciones.length >= 2) ops = lu.opciones;
@@ -3977,7 +3976,6 @@
     /* Una pregunta con opciones: botones como la tarjeta de acción del chat. Sin opciones en la tarjeta, se leen de lo que
        dijo Claudio con SAChat.opciones (js/sa-chat.js); si no hay, queda «Responder» como siempre. */
     var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
-    if (!ops.length && p.estado === "pregunta" && p.original && w.SAChat && w.SAChat.opciones) { var so = w.SAChat.opciones(p.original); if (so) ops = so.opciones.map(function (o) { return o.titulo; }); }
     /* Con su superficie (pend:<id>, #1113): las opciones salen de ahí y la respuesta vuelve como action con la opción exacta. */
     var lu = p.ui && w.SAUi ? w.SAUi.leer(p.ui) : null;
     if (p.ui && !w.SAUi) conUi(function (ok) { if (ok) pendPintar(); });

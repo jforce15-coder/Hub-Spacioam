@@ -80,9 +80,19 @@ ok(/san-recibe/.test(NAV) && /querySelector\(SB\.a\)/.test(NAV) && T.m.sobre.a, 
 const SLs = T.saludos.lista;
 ok(SLs.length >= 4 && SLs.every((k) => T.saludos[k] && X[T.saludos[k].ex]), '8 · ' + SLs.length + ' saludos, cada uno con su expresión', 'ds/tokens/roca.json');
 SLs.forEach((k) => {
-  let min = 9; for (let f = 0; f <= 1; f += .02) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); ['a1', 'a2'].forEach((e) => { min = Math.min(min, Math.abs(q.letras[e].sy)); }); }
+  let min = 9; for (let f = 0; f <= 1; f += .02) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); ['a1', 'a2'].forEach((e) => { const ro = q.ojos && q.ojos[e]; min = Math.min(min, ro && ro.o > .5 ? ro.h / T.robot.h : Math.abs(q.letras[e].sy)); }); }   // el ojo que se ve: la Λ o, ya abierto, el redondo
   ok(saluda({ saludo: k }) > 1 && (min > .12 || T.saludos[k].ex === 'guino' || T.saludos[k].ex === 'cerrados'), '8 · saludo ' + k + ': la roca se mueve y los ojos se ven todo el saludo (alto mínimo ' + min.toFixed(2) + ')');
 });
+/* 12 · Juan, 4-dic-2026: la nariz se desvanece después de llegar; de las Λ a los ojos redondos con dos parpadeos; al volver Alma, los ojos abren con dos parpadeos; al irse, se cierran y se apagan. */
+if (T.robot && T.robot.abre_ms) {
+  const RB2 = T.robot, t2 = (T.espera_s + T.forma_s) * 1000, t4 = t2 + T.queda_s * 1000, t5 = t4 + T.se_va_s * 1000;
+  const qn = pose(t2 + T.saludo_s * 1000 + (T.nariz_se_va_s + 1) * 1000, T, false, { m: 'sombrero' }), nariz = Math.max(qn.letras.l.o, qn.m.dibuja);   // con la nariz se va el accesorio de la M
+  const cierres = (f) => { let n = 0, abierto = true; for (let i = 0; i <= 400; i++) { const q = f(i / 400); const a = q && q.ojos ? q.ojos.a1.h / RB2.h : 0; if (abierto && a < .2) { n++; abierto = false; } else if (!abierto && a > .8) abierto = true; } return n; };
+  const alPasar = cierres((u) => pose(t2 - RB2.ms + u * RB2.ms, T, false, {}));
+  const alVolver = cierres((u) => pose(t2 + T.saludo_s * 1000 + 60000, T, false, { abre: u * RB2.abre_ms }));
+  const fin = pose(t5 - 10, T, false, {}).ojos, lisa = pose(t5 + 10, T, false, {}).ojos;
+  ok(nariz < .01 && alPasar === 2 && alVolver === 2 && fin && fin.a1.o < .05 && (!lisa || lisa.a1.o === 0), '12 · la nariz y el accesorio de la M se van; dos parpadeos al pasar a ojos redondos (' + alPasar + ') y al volver (' + alVolver + '); al irse se cierran y se apagan', 'ds/tokens/roca.json');
+}
 /* 11 · modo vivo (Juan, 4-dic-2026): cada letra llega a su lugar a saltitos y queda justo en su lugar; sin saltos si el teléfono pide menos movimiento. */
 if (T.vivo) {
   let inc = 0, incRm = 0, sube = 0;

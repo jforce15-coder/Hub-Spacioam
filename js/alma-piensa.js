@@ -84,8 +84,10 @@
     /* Decidir (Juan, 4-dic-2026: «necesito contexto para darle sí o no, y poder hablarlo con quien sea responsable») */
     ".ap-ctx,.ap-dec,.ap-tu,.ap-nota{display:none}",
     ".ap.dec .ap-res{display:none}.ap.dec .ap-ctx{display:block}.ap.dec .ap-dec{display:flex}",
-    ".ap.dec .ap-est{overflow:auto;-webkit-overflow-scrolling:touch;top:calc(max(14px,env(safe-area-inset-top)) + 196px)}",
-    ".ap.dec .ap-pie{margin-top:18px}",
+    ".ap.dec .ap-est{overflow:hidden;top:calc(max(14px,env(safe-area-inset-top)) + 196px)}",
+    /* el contexto se desliza por dentro; Sí · No · Háblalo quedan siempre a la vista */
+    ".ap.dec .ap-ctx{flex:0 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+    ".ap.dec .ap-pie{flex:none;margin-top:16px}",
     ".ap-ctx{margin:18px 0 0;width:100%;max-width:380px;box-sizing:border-box;text-align:left;padding:6px 16px;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 24px 50px -30px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7)}",
     ".ap-ctx div{padding:11px 0;border-top:1px solid rgba(62,63,63,.08)}.ap-ctx div:first-child{border-top:0}",
     ".ap-ctx b{display:block;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}",
@@ -228,7 +230,7 @@
     var i = 0, cur = el("span", "cur"); p.textContent = ""; var tx = d.createTextNode(""); p.appendChild(tx); p.appendChild(cur);
     return new Promise(function (ok) {
       (function paso() {
-        if (n !== A.corre) return ok();
+        if (n !== A.corre) { tx.nodeValue = t; cur.remove(); return ok(); } /* si la cortas, queda la frase entera */
         i = Math.min(t.length, i + (RM ? t.length : 2)); tx.nodeValue = t.slice(0, i);
         if (i % 24 === 0) apilar();
         if (i >= t.length) { cur.remove(); apilar(); return ok(); }
@@ -305,7 +307,7 @@
   function dicho(q, tx, n) {
     var bx = burbuja(q, 0), esc = el("div", "ap-esc"); esc.innerHTML = "<i></i><i></i><i></i>"; bx.appendChild(esc); bajar();
     return espera(RM ? 200 : 850).then(function () {
-      if (n !== A.corre) return; bx.innerHTML = ""; var pt = el("p", "ap-bt"); bx.appendChild(pt);
+      if (n !== A.corre) { bx.parentNode.remove(); return; } bx.innerHTML = ""; var pt = el("p", "ap-bt"); bx.appendChild(pt);
       return Promise.all([decir(tx, q), escribir(pt, tx, n)]);
     }).then(bajar);
   }

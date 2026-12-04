@@ -33,7 +33,7 @@
   body.abriendo > * { pointer-events: none !important; }
   body.abre > *:not(script) { animation: apEntra .5s cubic-bezier(.22,.61,.36,1) both; }
   /* una sola entrada: lo de debajo de la roca no hace su propio fundido tarde (cae con los demás) */
-  body:is(.abriendo, .abre) #sa-nav-root .san-ov-ui { transition: none !important; }
+  body:is(.abriendo, .abre) #sa-nav-root .san-ov-ui, body:is(.abriendo, .abre) .ajustes { transition: none !important; }
   @keyframes apEntra { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { body.abre > *:not(script) { animation-duration: .25s; } }
   /* Saludo arriba: «Hola, Juan» */
@@ -1499,10 +1499,12 @@
    que pase) aparece todo una sola vez. AlmaApertura.luego(fn, ms): lo que antes esperaba ms para entrar, mientras la
    página sigue escondida se hace ya (nadie lo ve) y entra con todo lo demás. */
 (function () {
-  var b = document.body, falta = { fuentes: 1, fondo: 1, nav: 1, datos: 1, fisica: 1 }, hecho = false, TOPE = 2500;
+  var b = document.body, falta = { fuentes: 1, fondo: 1, nav: 1, datos: 1, fisica: 1 }, hecho = false, TOPE = 2500, antes = [];
   function abrir() {
     if (hecho) return; hecho = true;
-    try { if (window.AlmaFisica) AlmaFisica.gravedad(); } catch (e) {}   // el drop: cada botón arriba (todavía escondido) y cae
+    /* antes de caer, cada botón va a su lugar (los que ubica colUbicar o confUbicar): nunca cae en la esquina y salta después */
+    antes.forEach(function (fn) { try { fn(); } catch (e) {} });
+    try { if (window.AlmaFisica) AlmaFisica.gravedad(); } catch (e) {}   // el drop: cada botón arriba de la pantalla (todavía escondido) y cae
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       b.classList.remove("abriendo", "llegando"); b.classList.add("abre");
       setTimeout(function () { b.classList.remove("abre"); }, 700);
@@ -1516,19 +1518,25 @@
     if (u) { var i = new Image(); i.onload = i.onerror = function () { marca("fondo"); }; i.src = u; } else marca("fondo");
   } catch (e) { marca("fondo"); }
   window.AlmaApertura = { marca: marca, abierta: function () { return hecho; },
-    luego: function (fn, ms) { if (!hecho) { fn(); return; } setTimeout(fn, ms); } };
+    luego: function (fn, ms) { if (!hecho) { fn(); return; } setTimeout(fn, ms); },
+    antes: function (fn) { if (hecho) fn(); else antes.push(fn); },
+    /* mientras abre todo está escondido (visibility): eso no cuenta como «escondido» para ubicar los botones */
+    escondido: function (el) { return getComputedStyle(el).visibility === "hidden" && !b.classList.contains("abriendo"); } };
+  /* Dónde está un botón en su lugar, sin lo que le suma la física (flotar, caer): ubicar un botón junto a otro midiendo el
+     que flota lo hacía saltar cada 1,2 s (Juan, 4-dic-2026: «la levitación está haciendo glitch»). */
+  window.AlmaCaja = function (el) { return !el ? null : window.AlmaFisica && AlmaFisica.caja ? AlmaFisica.caja(el) : el.getBoundingClientRect(); };
 })();
 </script>
 <div class="hola" id="hola" aria-live="polite"></div>
-<button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-<button type="button" class="ajustes col comp-b" id="b-comp" data-fisica="bloque" aria-label="Modo compañero: mostrar aquí la llamada de tu otro dispositivo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="12" height="16" rx="2"/><rect x="16" y="8.5" width="5.5" height="11.5" rx="1.4"/><path d="M7.5 17h2"/><path d="M18 17.2h1.5"/></svg><span class="et-lado" aria-hidden="true">Compañero</span></button>
-<button type="button" class="ajustes col arch-b" id="b-arch" data-fisica="bloque" aria-label="Carpeta de archivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 10.5h18"/></svg><i class="arch-n" hidden></i><span class="et-lado" aria-hidden="true">Archivos</span></button>
-<button type="button" class="ajustes col nav-b" id="b-nav" data-fisica="bloque" aria-label="Abrir el navegador" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span class="et-lado" aria-hidden="true">Navegador</span></button>
-<button type="button" class="ajustes conf mudo" id="b-mudo" data-fisica="bloque" aria-label="Silenciar el micrófono" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/><path class="tacha" d="M4 4l16 16"/></svg></button>
-<button type="button" class="ajustes conf" id="b-conf" data-fisica="bloque" aria-label="Modo conferencia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><path d="M8 14.5a4 4 0 0 1 8 0"/><circle cx="5" cy="9.5" r="1.9"/><path d="M2 15.5a3 3 0 0 1 4.8-2.4"/><circle cx="19" cy="9.5" r="1.9"/><path d="M22 15.5a3 3 0 0 0-4.8-2.4"/><path d="M4 19h16"/></svg><span class="et-lado" aria-hidden="true">Conferencia</span></button>
+<button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<button type="button" class="ajustes col comp-b" id="b-comp" data-fisica="bloque" data-material="vidrio" aria-label="Modo compañero: mostrar aquí la llamada de tu otro dispositivo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="12" height="16" rx="2"/><rect x="16" y="8.5" width="5.5" height="11.5" rx="1.4"/><path d="M7.5 17h2"/><path d="M18 17.2h1.5"/></svg><span class="et-lado" aria-hidden="true">Compañero</span></button>
+<button type="button" class="ajustes col arch-b" id="b-arch" data-fisica="bloque" data-material="vidrio" aria-label="Carpeta de archivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 10.5h18"/></svg><i class="arch-n" hidden></i><span class="et-lado" aria-hidden="true">Archivos</span></button>
+<button type="button" class="ajustes col nav-b" id="b-nav" data-fisica="bloque" data-material="vidrio" aria-label="Abrir el navegador" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span class="et-lado" aria-hidden="true">Navegador</span></button>
+<button type="button" class="ajustes conf mudo" id="b-mudo" data-fisica="bloque" data-material="vidrio" aria-label="Silenciar el micrófono" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/><path class="tacha" d="M4 4l16 16"/></svg></button>
+<button type="button" class="ajustes conf" id="b-conf" data-fisica="bloque" data-material="vidrio" aria-label="Modo conferencia" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><path d="M8 14.5a4 4 0 0 1 8 0"/><circle cx="5" cy="9.5" r="1.9"/><path d="M2 15.5a3 3 0 0 1 4.8-2.4"/><circle cx="19" cy="9.5" r="1.9"/><path d="M22 15.5a3 3 0 0 0-4.8-2.4"/><path d="M4 19h16"/></svg><span class="et-lado" aria-hidden="true">Conferencia</span></button>
 <button type="button" class="calle-linea" id="calle-linea" aria-label="Probar el Modo calle" hidden><span class="f" id="calle-fase" aria-live="polite"></span><span class="e" id="calle-error" role="alert"></span></button>
-<button type="button" class="ajustes conf calle" id="b-calle" data-fisica="bloque" aria-label="Modo calle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.3" r="1.9"/><path d="M12.6 8.2l-1.7 6.1"/><path d="M8 12.2l2.4-3.1 2.2-.9 2.4 2.6 2.6 1"/><path d="M10.9 14.3l-2.6 6.2"/><path d="M10.9 14.3l3.1 2.4.9 4.1"/></svg><span class="et-lado" aria-hidden="true">Modo calle</span></button>
-<button type="button" class="ajustes avion" id="b-avion" data-fisica="bloque" aria-label="Tu viaje" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button>
+<button type="button" class="ajustes conf calle" id="b-calle" data-fisica="bloque" data-material="vidrio" aria-label="Modo calle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.3" r="1.9"/><path d="M12.6 8.2l-1.7 6.1"/><path d="M8 12.2l2.4-3.1 2.2-.9 2.4 2.6 2.6 1"/><path d="M10.9 14.3l-2.6 6.2"/><path d="M10.9 14.3l3.1 2.4.9 4.1"/></svg><span class="et-lado" aria-hidden="true">Modo calle</span></button>
+<button type="button" class="ajustes avion" id="b-avion" data-fisica="bloque" data-material="vidrio" aria-label="Tu viaje" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button>
 <button type="button" class="vj-vivo" id="vj-vivo" aria-label="Tu vuelo" hidden></button>
 <div class="vj-salas" id="vj-salas" hidden><button type="button" class="tab" id="vj-salas-tab" aria-expanded="false" aria-controls="vj-salas-lista"></button><div class="lista" id="vj-salas-lista"></div></div>
 <div class="lado-riel" id="riel-i" aria-hidden="true" hidden></div><div class="lado-riel" id="riel-d" aria-hidden="true" hidden></div>
@@ -1549,9 +1557,9 @@
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Pendientes<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Pendientes<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="tb-asoma" id="tb-asoma" role="button" tabindex="0" aria-label="Abrir el tablero" data-fisica="bloque"><div class="asa"></div><b>Tablero</b><small id="tb-asoma-sub">Hoy</small><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span></div>
-<div class="tb-hoja" id="tb-hoja" role="dialog" aria-label="Tablero" aria-hidden="true" data-fisica-off><header><b>Tablero</b><small id="tb-hoja-sub">Vista de ejemplo en el teléfono</small></header><div class="tb-rej" id="tb-rej"></div><button type="button" class="tb-cerrar" id="tb-cerrar" data-fisica="bloque">Volver al inicio</button></div>
+<div class="tb-hoja" id="tb-hoja" role="dialog" aria-label="Tablero" aria-hidden="true" data-fisica-off><header><b>Tablero</b><small id="tb-hoja-sub">Vista de ejemplo en el teléfono</small></header><div class="tb-rej" id="tb-rej"></div><button type="button" class="tb-cerrar" id="tb-cerrar" data-fisica="bloque" data-material="solido">Volver al inicio</button></div>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1846,7 +1854,7 @@
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
 <script src="../js/sa-nav.js?v=2026-12-04-cara-dia"></script>
-<script src="../js/alma-fisica.js?v=2026-12-04-caida"></script>
+<script src="../js/alma-fisica.js?v=2026-12-04-fisica2"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-12-04-bento"></script>
@@ -3251,9 +3259,9 @@ window.SAPulso = {
      el modo se apague. «esc»: se silenció el inicio (no la conferencia). No se guarda: al recargar vuelve a escuchar. */
   var MUDO = { on: false, esc: false };
   function confUbicar() {
-    var b = $("b-conf"), c = document.querySelector(".san-ob.start"), r = c && c.getBoundingClientRect();
+    var b = $("b-conf"), c = document.querySelector(".san-ob.start"), r = AlmaCaja(c);
     /* va con los botones de abajo: si ellos se esconden (chat, llamada), él también */
-    var se = !r || !r.width || +getComputedStyle(c).opacity < .5 || getComputedStyle(c).visibility === "hidden";
+    var se = !r || !r.width || +getComputedStyle(c).opacity < .5 || AlmaApertura.escondido(c);
     var k = $("b-calle"); b.style.visibility = k.style.visibility = se ? "hidden" : ""; if (se) { calleLinea(); return; }
     /* dónde van: lugares() (teléfono: a la derecha de «Iniciar llamada» y el Modo calle arriba y afuera; iPad: riel derecho) */
     var L = window.AlmaLugares ? AlmaLugares() : null; if (L) [b, k].forEach(function (e) { var x = L.p[e.id]; if (x) { e.style.left = x[0] + "px"; e.style.top = x[1] + "px"; } });
@@ -3290,11 +3298,11 @@ window.SAPulso = {
   function recPintar() { var b = $("b-conf"), on = recOn(); b.classList.toggle("rec", on); b.classList.toggle("rec-mudo", on && MUDO.on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
   /* Silenciar: en espejo del botón de conferencia, a la izquierda de «Chat». Solo se ve si algo escucha (o está en mudo). */
   function mudoUbicar() {
-    var b = $("b-mudo"), c = document.querySelector('.san-ob[data-a="chat"]'), r = c && c.getBoundingClientRect();
-    var se = !(CONF.activa || ESC.escuchando || MUDO.on) || !r || !r.width || +getComputedStyle(c).opacity < .5 || getComputedStyle(c).visibility === "hidden";
+    var b = $("b-mudo"), c = document.querySelector('.san-ob[data-a="chat"]'), r = AlmaCaja(c);
+    var se = !(CONF.activa || ESC.escuchando || MUDO.on) || !r || !r.width || +getComputedStyle(c).opacity < .5 || AlmaApertura.escondido(c);
     b.style.visibility = se ? "hidden" : ""; if (se) return;
     var fila = [], obst = [];
-    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var q = o.getBoundingClientRect(); if (q.width && getComputedStyle(o).display !== "none") fila.push(q); });
+    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var q = AlmaCaja(o); if (q.width && getComputedStyle(o).display !== "none") fila.push(q); });
     [".pob.contador .pob-n.on", "#sa-nav-root .san-rock"].forEach(function (s) { var o = document.querySelector(s), q = o && o.getBoundingClientRect(); if (q && q.width) obst.push(q); });
     var x = mudoLugar(r, fila, innerWidth, obst);
     b.style.left = Math.round(x[0]) + "px"; b.style.top = Math.round(x[1]) + "px";
@@ -3367,7 +3375,7 @@ window.SAPulso = {
     } catch (e) {}
   }
   if (NATIVA) { $("b-mudo").hidden = false; setTimeout(function () { $("b-mudo").classList.add("on"); mudoUbicar(); }, 1000); setInterval(mudoUbicar, 1200); addEventListener("resize", mudoUbicar); }
-  if (NATIVA) { $("b-conf").hidden = false; setTimeout(function () { $("b-conf").classList.add("on"); confUbicar(); nativa({ accion: "conferencia", que: "estado" }); }, 1000); setInterval(confUbicar, 1200); addEventListener("resize", confUbicar); }
+  if (NATIVA) { $("b-conf").hidden = false; AlmaApertura.luego(function () { $("b-conf").classList.add("on"); confUbicar(); nativa({ accion: "conferencia", que: "estado" }); }, 1000); AlmaApertura.antes(confUbicar); setInterval(confUbicar, 1200); addEventListener("resize", confUbicar); }
   /* ── Modo calle (ModoCalle.swift): con el teléfono bloqueado y audífonos, dices «Alma» y una frase. El botón del caminante
      (Juan, 4-nov-2026): un toque y Alma escucha ya, sin «Alma» (que: "ahora"), con el Modo calle encendido o apagado. Un solo
      control (Juan, 16-nov-2026): un toque largo lo enciende o lo apaga (ya no hay interruptor en Ajustes; Siri y
@@ -5647,7 +5655,7 @@ window.SAPulso = {
   }
 
   /* ── Los botones de abajo ── */
-  function visible(c) { var r = c && c.getBoundingClientRect(); return r && r.width && +getComputedStyle(c).opacity >= .5 && getComputedStyle(c).visibility !== "hidden" ? r : null; }
+  function visible(c) { var r = AlmaCaja(c); return r && r.width && +getComputedStyle(c).opacity >= .5 && !AlmaApertura.escondido(c) ? r : null; }
   /* Dónde va cada botón chico (Juan, 18-nov-2026: «los siento muy apretados todos … en el iPad deberíamos darle amplitud»).
      Teléfono: el Silencio a la izquierda de «Chat» y Conferencia a la derecha de «Iniciar llamada», como siempre; Compañero
      arriba y afuera del Silencio y el Modo calle en espejo; la Carpeta arriba a la izquierda, junto a la campana; el
@@ -5655,7 +5663,7 @@ window.SAPulso = {
      Compañero en el riel izquierdo; Modo calle y Conferencia en el derecho, a la altura de la roca; el Silencio, junto a Chat. */
   function lugares() {
     var q = function (s) { return document.querySelector(s); }, W = innerWidth, H = innerHeight;
-    var c = q('#sa-nav-root .san-ob[data-a="chat"]'), i = q("#sa-nav-root .san-ob.start"), rc = c && c.getBoundingClientRect(), ri = i && i.getBoundingClientRect();
+    var c = q('#sa-nav-root .san-ob[data-a="chat"]'), i = q("#sa-nav-root .san-ob.start"), rc = AlmaCaja(c), ri = AlmaCaja(i);
     if (!rc || !rc.width || !ri || !ri.width) return null;
     var y0 = rc.top + rc.height / 2 - 20 + 10, mx = Math.max(16, rc.left - 70), p = { "b-mudo": [mx, y0] }, L = { ancha: W >= 700 && H >= 500, p: p, i: [], d: [] };
     var ro = q("#sa-nav-root .san-rock"), rr = ro && ro.getBoundingClientRect(), cy = rr && rr.height ? rr.top + rr.height / 2 : H * .44;
@@ -5671,12 +5679,12 @@ window.SAPulso = {
     var xc = Math.max(16, mx - 30); p["b-comp"] = [xc, y0 - 56]; p["b-calle"] = [W - xc - 40, y0 - 56];
     p["b-conf"] = [Math.min(W - 56, ri.right + 30), y0];
     var xa = 16, ya = 14;
-    document.querySelectorAll("#sa-nav-root .san-pendb").forEach(function (b) { var r = b.getBoundingClientRect(); if (r.width && r.left < W / 2) { xa = Math.max(xa, r.right + 14); ya = r.top; } });
+    document.querySelectorAll("#sa-nav-root .san-pendb").forEach(function (b) { var r = AlmaCaja(b); if (r.width && r.left < W / 2) { xa = Math.max(xa, r.right + 14); ya = r.top; } });
     p["b-arch"] = [Math.round(xa), Math.round(ya)];
     /* el Navegador: arriba, en la fila de la campana y Ajustes, a la izquierda de Ajustes (en espejo de la Carpeta). Quieto:
        no depende del tamaño de la roca (que respira y crece con la voz) ni del saludo, y queda lejos de las órbitas de los
        pedidos y de las esferas (Juan, 19-nov-2026: «está muy cerca de las órbitas… debería estar estático»). */
-    var aj = $("b-ajustes"), ra = aj && aj.getBoundingClientRect();
+    var aj = $("b-ajustes"), ra = AlmaCaja(aj);
     p["b-nav"] = [Math.round((ra && ra.width ? ra.left : W - 56) - 14 - 40), Math.round(ra && ra.width ? ra.top : ya)];
     return L;
   }
@@ -5714,7 +5722,7 @@ window.SAPulso = {
     b.addEventListener("pointerdown", function () { if (!b.classList.contains("en-riel")) return; b.classList.add("toca"); clearTimeout(t); t = setTimeout(function () { b.classList.remove("toca"); }, 1600); });
   });
   window.AlmaColUbicar = colUbicar;   // orbita() lo llama al abrir y cerrar las esferas
-  setTimeout(colUbicar, 700); setInterval(colUbicar, 1200); addEventListener("resize", colUbicar);
+  AlmaApertura.antes(colUbicar); setTimeout(colUbicar, 700); setInterval(colUbicar, 1200); addEventListener("resize", colUbicar);
   if (NATIVA) $("b-nav").hidden = false;
   /* Navegador: la búsqueda lista en la app, con Alma en tu lugar de siempre del navegador. */
   $("b-nav").onclick = function () {
@@ -5904,7 +5912,7 @@ window.SAPulso = {
     var B = [["ancho", "Hoy", f.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }), f.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })],
       ["", "Pendientes", n || "0", "Lo que espera tu respuesta"], ["", "Avisos", cuenta(".san-notib") || "0", "Lo nuevo"],
       ["ancho", "Lo siguiente", "Tu día", "Agenda, llegadas y tareas"], ["", "Casa", "Luces", "Y el aire"], ["", "Música", "Sonando", "En tus audífonos"]];
-    $("tb-rej").innerHTML = B.map(function (b) { return '<button type="button" class="tb-b ' + b[0] + '" data-fisica="bloque"><small>' + b[1] + "</small><strong>" + b[2] + "</strong><span>" + b[3] + "</span></button>"; }).join("");
+    $("tb-rej").innerHTML = B.map(function (b) { return '<button type="button" class="tb-b ' + b[0] + '" data-fisica="bloque" data-material="solido"><small>' + b[1] + "</small><strong>" + b[2] + "</strong><span>" + b[3] + "</span></button>"; }).join("");
   }
   function abrir() {
     pintar(); hoja.classList.add("on"); hoja.setAttribute("aria-hidden", "false"); hoja.removeAttribute("data-fisica-off"); html.classList.add("tb-abierta");
@@ -5917,7 +5925,7 @@ window.SAPulso = {
   function boton() {   // a) el botón grande entre «Pregúntale a Alma» e «Iniciar llamada»
     var fila = document.querySelector("#sa-nav-root .san-ov-btns"); if (!fila) return setTimeout(boton, 300);
     if (fila.querySelector(".tb-ob")) return;
-    var b = document.createElement("button"); b.type = "button"; b.className = "san-ob tb-ob"; b.setAttribute("data-fisica", "bloque"); b.setAttribute("aria-label", "Abrir el tablero");
+    var b = document.createElement("button"); b.type = "button"; b.className = "san-ob tb-ob"; b.setAttribute("data-fisica", "bloque"); b.setAttribute("data-material", "solido"); b.setAttribute("aria-label", "Abrir el tablero");
     b.innerHTML = GRID + "<span>Tablero</span>"; b.onclick = abrir;
     var st = fila.querySelector('[data-a="start"]'); fila.insertBefore(b, st);
   }

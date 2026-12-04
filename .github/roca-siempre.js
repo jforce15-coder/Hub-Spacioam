@@ -10,6 +10,11 @@
    3. El mecanismo sigue en sa-nav: tapaCheck en cada revisión y con cada cambio de clase, la capa san-encima, la esquina
       libre en dos tiempos (nunca cambia de tamaño mientras se mueve), sin siesta ni viaje con la hoja encima, sin volver
       a la ranura mientras está tapada, los avisos que se apartan y SANav.capa() / SANav.tapada().
+   5. Lo que cae o la roca lleva pasa por debajo de ella, nunca por delante (la apertura del inicio y la siesta): la capa de
+      vuelo (CAPA.base + 9, SANav.capa().vuelo) queda debajo de la escena de la roca y encima del velo de la escena;
+      js/alma-fisica.js baja ahí la capa de cada botón mientras vuela (o la roca de paseo lo tiene o lo toca) y lo devuelve
+      después; en la escena de sa-nav los botones con física van antes que la piedra en el DOM y sin z-index propio; y el
+      fundido de la apertura no va en #sa-nav-root (un fundido en la raíz la deja en z-index 0 mientras dura).
    La parte con navegador (abrir el inicio y cada hoja y mirar con elementFromPoint) es .github/roca-siempre-navegador.js:
    tarda, así que se corre a mano y la repiten los bots después de unir (docs/mapa-funciones.json, «roca-siempre»).
    node .github/roca-siempre.js [raíz] */
@@ -62,8 +67,8 @@ function revisar(R) {
   ok(/function ponerRoca\(roca\)/.test(leer('kindle/kindle.js')) && /ponerRoca\(roca\);/.test(leer('kindle/kindle.js')), '1 · Kindle: la roca pasa a la cabecera de cada pantalla del Hub');
 
   /* 2 · las capas */
-  const capa = NAV.match(/var CAPA = \{ tope: (\d+), z: (\d+) \};/);
-  ok(!!capa, '2 · sa-nav define CAPA = { tope, z } (una sola vez)');
+  const capa = NAV.match(/var CAPA = \{ tope: (\d+), z: (\d+), base: (\d+) \};/);
+  ok(!!capa, '2 · sa-nav define CAPA = { tope, z, base } (una sola vez)');
   const TOPE = capa ? +capa[1] : 0, Z = capa ? +capa[2] : 0, MAX = 2147483647;
   const offs = (NAV.match(/calc\(var\(--san-z\) \+ (\d+)\)/g) || []).map((x) => +x.match(/(\d+)\)$/)[1]);
   const offMax = Math.max(0, ...offs);
@@ -95,7 +100,7 @@ function revisar(R) {
     '3 · con la hoja encima la piedra se queda en su esquina: ni siesta ni viaje por la línea');
   ok(/\.san-scope\.san-encima \.san-ov:not\(\.chat\)\{pointer-events:none\}/.test(NAV) && /\.san-scope\.san-encima \.san-ov \.san-rock\{z-index:6\}/.test(NAV), '3 · encima, solo la piedra sube (la escena no atrapa toques) y queda sobre las hojas de sa-nav (Pendientes, Notificaciones)');
   ok(/AVISO_SEL = "\[data-sa-aviso\],\[role=status\],\[role=alert\]"/.test(NAV) && /function avisosAparta\(\)/.test(NAV) && /a\.style\.translate = /.test(NAV), '3 · los avisos (data-sa-aviso, role=status o alert) se apartan del rectángulo de la roca');
-  ok(/capa: function \(\) \{ return \{ tope: CAPA\.tope, roca: CAPA\.z \+ 3 \}; \}/.test(NAV) && /tapada: function \(\)/.test(NAV), '3 · SANav.capa() y SANav.tapada() para las páginas, las revisiones y los bots');
+  ok(/capa: function \(\) \{ return \{ tope: CAPA\.tope, roca: CAPA\.z \+ 3, vuelo: CAPA\.base \+ \d+ \}; \}/.test(NAV) && /tapada: function \(\)/.test(NAV), '3 · SANav.capa() y SANav.tapada() para las páginas, las revisiones y los bots');
   ok(/"\.san-scope\.san-portal\{position:fixed;inset:0;z-index:" \+ CAPA\.tope/.test(NAV), '3 · el portal de la roca usa el tope (no un número suelto)');
 
   /* 4 · los bots la repiten después de unir */
@@ -103,6 +108,44 @@ function revisar(R) {
   const f = mapa && (mapa.funciones || []).find((x) => x.id === 'roca-siempre');
   ok(!!(f && f.bot && f.bot.roca_visible && (f.revisiones || []).includes('.github/roca-siempre.js')), '4 · el mapa de funciones tiene «roca-siempre» con roca_visible (los bots miran la roca con una hoja abierta)');
   ok(/b\.roca_visible/.test(leer('pruebas/bots.mjs')), '4 · pruebas/bots.mjs comprueba roca_visible');
+  /* 5 · lo que cae o la roca lleva, debajo de ella (Juan, 4-dic-2026: «el botón roca siempre está visible en todas las pantallas») */
+  {
+    const BASE = capa ? +capa[3] : 0, num = (re) => { const m = NAV.match(re); return m ? +m[1] : NaN; };
+    const ov = num(/"\.san-scope \.san-ov\{position:fixed;inset:0;z-index:calc\(var\(--san-z\) \+ (\d+)\)/);
+    const vuelo = num(/capa: function \(\) \{ return \{ tope: CAPA\.tope, roca: CAPA\.z \+ 3, vuelo: CAPA\.base \+ (\d+) \}; \}/);
+    const velo = num(/"\.san-scope \.san-velo\{position:fixed;inset:0;z-index:" \+ \(CAPA\.base \+ (\d+)\)/);
+    ok(/"\.san-scope\{[^"]*--san-z:" \+ CAPA\.base \+ "/.test(NAV) && velo < vuelo && vuelo < ov && BASE + ov < TOPE,
+      '5 · las capas en orden: el velo de la escena (base + ' + velo + ') < la capa de vuelo (base + ' + vuelo + ', SANav.capa().vuelo) < la escena de la roca (base + ' + ov + ')' +
+      (velo < vuelo && vuelo < ov ? '' : ' — lo que cae tiene que ir debajo de la escena de la roca y encima de su velo'));
+    ok(/"\.san-scope \.san-ov\.escena \.san-ov-bg\{background:none\}"/.test(NAV) && /"\.san-scope\.san-escena>:not\(\.san-ov\)[^"{]*:not\(\.san-velo\)[^"{]*\{display:none/.test(NAV) &&
+      /velo\.className = "san-velo"; [^\n]*root\.appendChild\(velo\)/.test(NAV),
+      '5 · el velo de la escena va en su capa (afuera de la escena): lo que cae detrás de la roca no se oscurece al pasar ni cambia de color al llegar');
+    /* la escena de sa-nav: cada botón con física va antes que la piedra (el orden del DOM es el apilado) y sin z-index propio */
+    const build = (NAV.match(/function almaBuild\(\) \{[\s\S]*?\n  \}\n/) || [''])[0];
+    const iP = build.indexOf('piedraHTML("san-rock"'), malos = [];
+    let m; const reF = /data-fisica/g;
+    while ((m = reF.exec(build))) {
+      const linea = build.slice(build.lastIndexOf('\n', m.index) + 1, build.indexOf('\n', m.index));
+      if (!(m.index < iP || /piedraEl\.insertAdjacentHTML\("beforebegin"/.test(linea))) malos.push(((linea.match(/class="([^"]+)"/) || [])[1] || '?'));
+    }
+    ok(iP > 0 && build.indexOf('san-ov-ui') < iP && !malos.length, '5 · en la escena de la roca (almaBuild), los botones con física van antes que la piedra' + (malos.length ? ': ' + malos.join(', ') + ' — ponlos con piedraEl.insertAdjacentHTML("beforebegin", …)' : ''));
+    const clases = [...new Set([...build.matchAll(/class="([\w -]+)"[^>]*data-fisica/g)].map((x) => x[1].split(' ')[0]))];
+    const conZ = clases.filter((c) => new RegExp('"\\.san-scope \\.' + c + '\\{[^"]*z-index').test(NAV));
+    ok(clases.length >= 2 && !conZ.length, '5 · los botones con física de la escena (' + clases.join(', ') + ') no traen z-index propio (si no, el DOM no los deja debajo de la piedra)' + (conZ.length ? ': ' + conZ.join(', ') : ''));
+    /* js/alma-fisica.js: la capa de vuelo */
+    const FIS = leer('js/alma-fisica.js'), INI = leer('alma/inicio.html');
+    const vuela = (FIS.match(/function vuela\(f\) \{[^\n]*\}/) || [''])[0];
+    ok(['f.espera > 0', 'f.d0', 'f.ag', 'f.lleva', 'f.px - x0'].every((x) => vuela.includes(x)), '5 · alma-fisica: vuela lo que espera o cae (la entrada), lo agarrado o llevado y lo que está fuera de su lugar');
+    ok(/function conRoca\(b, o\) \{[\s\S]{0,120}o\.fuera[\s\S]{0,120}o\.ignora/.test(FIS), '5 · alma-fisica: con la roca de paseo (la siesta), lo que tiene en la escena o lo que toca también va debajo');
+    ok(/z = w\.SANav && w\.SANav\.capa \? \+w\.SANav\.capa\(\)\.vuelo : null/.test(FIS) && /vuela\(b\.f\) \|\| conRoca\(b, o\) \? capaDe\(b\.el\)/.test(FIS) && /capaVuelo\(B, o\);/.test(FIS) && /if \(!\(zc > z\)\) return;/.test(FIS),
+      '5 · alma-fisica: en cada cuadro la capa de lo que vuela baja a SANav.capa().vuelo (nunca sube nada) y vuelve a la suya después');
+    const zSueltos = (FIS.replace(/\/\*[\s\S]*?\*\//g, '').match(/zIndex\s*=\s*[^;]+/g) || []).filter((x) => !/^zIndex = (String\(z\)|c\._fiZ \|\| "")$/.test(x));
+    ok(!zSueltos.length, '5 · alma-fisica no pone otro z-index que la capa de vuelo' + (zSueltos.length ? ': ' + zSueltos.join(' · ') : ''));
+    ok(/d\.addEventListener\("pointerdown", toqueVuelo, true\)/.test(FIS), '5 · un toque donde va cayendo lo asienta aunque otra capa lo tape mientras vuela');
+    ok(/body\.abre > #sa-nav-root \{ animation: none; \}/.test(INI) && /body\.abre > #sa-nav-root > \* \{ animation: apEntra/.test(INI),
+      '5 · inicio: el fundido de la apertura va en las capas de sa-nav, no en #sa-nav-root (si no, la roca queda en z-index 0 mientras dura y todo pasa por delante)');
+  }
+
   return fallo;
 }
 

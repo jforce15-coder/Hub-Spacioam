@@ -8,7 +8,7 @@
    4. Cada escena (con cada variante de objetos y con espejo, en el inicio del teléfono) empieza y termina en casa, a su
       tamaño, con todo en su lugar; sin números raros, sin saltos, dentro del área segura, y nunca dos cosas encimadas
       (ni lo que lleva con la roca ni dos cosas entre ellas).
-   4 bis. Tocar a media escena: todos vuelven a su lugar en personaje, con el camino del invitado.
+   4 bis. Tocar a media escena: primero el asombro y después todos vuelven a su lugar en personaje, con el camino del invitado.
    5. Cuándo no: reducir movimiento, conversación, chat, panel abierto, página escondida, el menú o una escena de la página.
    6. Nombres neutros: ningún personaje ni película (la regla PERSONAJE de .github/correcciones.js).
    7. Todo conectado: el inicio la pide, el cuadro de la roca la llama y la dibuja, las manos (js/alma-fisica.js) agarran,
@@ -116,15 +116,17 @@ for (const [k, e, E] of ESC) for (let v = 0; v < (E.objeto ? T.objeto.variantes 
    cualquier momento, la roca y lo que lleva vuelven a casa con el camino de su invitado, juntos, rápido y sin saltos;
    Alma siempre dentro de la pantalla y al final todo en su lugar. */
 const corte = fn('rocaSiestaCorte', ['rocaSiestaCamino', 'rocaSiestaBorde', 'rocaSiestaDentro', 'rocaSiestaAndar']), camino = fn('rocaSiestaCamino', ['rocaSiestaBorde']);
-const C5 = T.corte || {}; let cMal = [], cSalto = [], cFuera = [], cDura = [], cPers = [], cEnc = [], nC = 0, cMax = 0, cMaxO = 0;
+const C5 = T.corte || {}; let cMal = [], cSalto = [], cFuera = [], cDura = [], cPers = [], cEnc = [], cAsom = [], nC = 0, cMax = 0, cMaxO = 0;
 ok(C5.rapidez >= 1.5 && C5.min_ms >= 300 && C5.max_ms <= 2400 && C5.min_ms < C5.max_ms && C5.suelta_ms > 0, '4 bis · roca.json → siesta.corte: más rápido que la escena, entre ' + C5.min_ms + ' y ' + C5.max_ms + ' ms', 'ds/tokens/roca.json');
 for (const [k, e, E] of ESC) for (let v = 0; v < (E.objeto ? T.objeto.variantes : 1); v += 2) for (const sp of [0, 1]) {
   const esc = { invitado: k, escena: e, camino: T.invitados[k].camino, objeto: E.objeto || null, n: E.objeto ? E.n || 1 : 0, variante: v, espejo: !!sp, ms: E.ms };
   const ob = objetos(esc, G0); if (!ob) continue; const g = Object.assign({ o: ob }, G0);
   for (const u of [.12, .3, .5, .7, .9]) {
     const p = pose(esc, u, g, T), K = corte(esc, p, g, T), N = Math.max(2, Math.round(K.ms / 16.7)), nom = k + '/' + e + ' v' + v + (sp ? ' espejo' : '') + ' al ' + Math.round(u * 100) + '%'; nC++;
-    if (!(K.ms >= C5.min_ms - .5 && K.ms <= C5.max_ms + .5)) cDura.push(nom + ' ' + Math.round(K.ms) + ' ms');
-    const k0 = camino(esc.camino, { x: p.x, y: p.y }, { x: g.hx, y: g.hy }, g, T, sp ? -1 : 1), m = K.f(K.sp + .5 * (1 - K.sp)), m0 = k0.f(.5);
+    const AS = C5.asombro.ms; if (!(K.ms >= C5.min_ms + AS - .5 && K.ms <= C5.max_ms + AS + .5)) cDura.push(nom + ' ' + Math.round(K.ms) + ' ms');
+    const s0 = K.f(K.a * .5), s1 = K.f(K.a * .999), sx = K.f(K.a);   // el asombro: en su lugar, con su «!», y al final justo como estaba
+    if (!(Math.abs(s0.x - p.x) < 10 && s0.y <= p.y + 10 && s0.a > .5 && s0.sy > p.sy && Math.hypot(s1.x - p.x, s1.y - p.y) < 1.5 && !sx.a && Math.hypot(sx.x - p.x, sx.y - p.y) < 6 && s0.o.every((o, j) => !o || !o.ag || o.y <= p.o[j].y + 2))) cAsom.push(nom);
+    const k0 = camino(esc.camino, { x: p.x, y: p.y }, { x: g.hx, y: g.hy }, g, T, sp ? -1 : 1), m = K.f(K.a + (1 - K.a) * (K.sp + .5 * (1 - K.sp))), m0 = k0.f(.5);
     if (Math.hypot(m.x - m0.x, m.y - m0.y) > 8) cPers.push(nom);
     let prev = p, raro = false, salto = 0, saltoO = 0, fu = 0, enc = 0;
     for (let i = 1; i <= N; i++) {
@@ -143,8 +145,9 @@ for (const [k, e, E] of ESC) for (let v = 0; v < (E.objeto ? T.objeto.variantes 
 }
 const lst = (L) => (L.length ? ': ' + L.slice(0, process.env.TODO ? 999 : 4).join(', ') : '');
 ok(!cMal.length, '4 bis · tocar a media escena (' + nC + ' cortes): la roca vuelve a casa a su tamaño y todo lo que llevaba llega a su lugar' + lst(cMal));
+ok(C5.asombro && C5.asombro.ms >= 250 && C5.asombro.ms <= 700 && !cAsom.length, '4 bis · al tocar, primero el asombro (' + (C5.asombro && C5.asombro.ms) + ' ms): se encoge, brinca estirándose con un «!» y lo que lleva brinca con ella; termina justo como estaba (Juan, 4-dic-2026)' + lst(cAsom));
 ok(!cPers.length, '4 bis · vuelve en personaje: el mismo camino de su invitado (brincos, bordes, libre…), no una línea recta' + lst(cPers));
-ok(!cDura.length, '4 bis · la vuelta dura de ' + C5.min_ms + ' a ' + C5.max_ms + ' ms' + lst(cDura));
+ok(!cDura.length, '4 bis · la vuelta dura de ' + C5.min_ms + ' a ' + C5.max_ms + ' ms, más el asombro' + lst(cDura));
 ok(!cSalto.length, '4 bis · sin saltos al cortar ni en la vuelta (la roca, máximo ' + cMax.toFixed(0) + ' px por cuadro; lo que lleva, ' + cMaxO.toFixed(0) + ')' + lst(cSalto));
 ok(!cFuera.length, '4 bis · Alma nunca sale de la pantalla en la vuelta' + lst(cFuera));
 ok(!cEnc.length, '4 bis · en la vuelta, lo que lleva no se le encima a la roca (salvo si su lugar está debajo de ella: llega por detrás)' + lst(cEnc));

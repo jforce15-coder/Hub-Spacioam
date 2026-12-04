@@ -328,7 +328,7 @@
     ".san-scope .san-pendb.san-notib{left:calc(max(16px,env(safe-area-inset-left)) + 50px)}.san-scope .san-notib .san-badge:empty{display:none}",
     ".san-scope .san-ov.pend .san-noti{opacity:0;transform:translateY(24px);pointer-events:none}.san-scope .san-ov.noti .san-noti{opacity:1;transform:none;pointer-events:auto}",
     /* Un solo botón (Juan, 4-dic-2026): la hoja de Audio es como la de Notificaciones; no se ve con Pendientes abierto */
-    ".san-scope .san-ov.pend .san-aud{opacity:0;transform:translateY(24px);pointer-events:none}.san-scope .san-ov.aud .san-aud{opacity:1;transform:none;pointer-events:auto}.san-scope .san-ov.aud .san-pendb{opacity:0;pointer-events:none}",
+    ".san-scope .san-ov.pend .san-pend.san-aud{opacity:0;transform:translateY(24px);pointer-events:none}.san-scope .san-ov.aud .san-pend.san-aud{opacity:1;transform:none;pointer-events:auto}.san-scope .san-ov.aud .san-pendb{opacity:0;pointer-events:none}",
     ".san-scope .san-aud .san-nt{display:flex;align-items:center;gap:14px}.san-scope .san-aud .san-nt>svg{flex:none;color:#938B8A}.san-scope .san-aud .san-nt>span.tx{flex:1;min-width:0}.san-scope .san-aud .san-nt.on{box-shadow:0 0 0 1.5px #3E3F3F,0 18px 40px -26px rgba(70,50,40,.32)}.san-scope .san-aud .san-nt.on>svg{color:#3E3F3F}.san-scope .san-aud .san-nt[disabled]{opacity:.5;cursor:default}",
     ".san-scope .san-nt{flex:none;background:#fff;border-radius:20px;padding:14px 18px;box-shadow:0 18px 40px -26px rgba(70,50,40,.32);border:0;text-align:left;cursor:pointer;width:100%;font:inherit;color:#3E3F3F}.san-scope .san-nt small{display:block;margin-bottom:4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}.san-scope .san-nt span{display:block;font:500 14px/1.5 Montserrat,system-ui,sans-serif}.san-scope .san-nt.nuevo small{color:#B54D36}",
     ".san-scope .san-nt b{display:block;margin-bottom:2px;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-nt .det{display:none;margin:10px 0 0;font:500 13.5px/1.5 Montserrat,system-ui,sans-serif;color:#6F6867;white-space:pre-wrap;overflow-wrap:anywhere}.san-scope .san-nt.abierta .det{display:block}",
@@ -386,7 +386,7 @@
     ".san-scope .san-seg{flex:none;display:flex;margin:0 0 2px;padding:4px;border-radius:999px;background:#EFEAE4}.san-scope .san-seg button{flex:1;border:0;border-radius:999px;padding:10px 0;background:transparent;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#6F6867;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}",
     ".san-scope .san-seg button.on{background:#fff;color:#3E3F3F;box-shadow:0 4px 12px -6px rgba(60,45,35,.35)}.san-scope .san-seg i{font-style:normal;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#E9826A;color:#fff;font:600 11px/20px Montserrat,system-ui,sans-serif}.san-scope .san-seg i.gris{background:#D8D1CA;color:#5C5650}.san-scope .san-seg i:empty{display:none}",
     /* con 4 pestañas (Tu sí · Pruebas · Notificaciones · En cola) caben en la misma píldora: un poco más juntas */
-    ".san-scope .san-seg.cuatro button{flex:1 1 auto;padding:10px 6px;gap:5px;letter-spacing:.01em;font-size:11.5px}.san-scope .san-seg.cuatro i{min-width:18px;height:18px;padding:0 5px;font-size:10px;line-height:18px}",
+    ".san-scope .san-seg.cuatro button{flex:1 1 auto;min-width:0;padding:10px 4px;gap:4px;letter-spacing:0;font-size:11px;white-space:nowrap}.san-scope .san-seg.cuatro i{min-width:18px;height:18px;padding:0 5px;font-size:10px;line-height:18px}",
     ".san-scope .san-pr-in{margin:0 4px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-prg{flex:none;background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);overflow:hidden}",
     ".san-scope .san-prf{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:transparent;text-align:left;cursor:pointer;color:#3E3F3F;font:inherit}.san-scope .san-prw+.san-prw{border-top:1px solid #F1ECE6}.san-scope .san-prf .cir{flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:1.5px solid #D8D1CA;display:grid;place-items:center}",
     ".san-scope .san-prf .cir.ok{border:0;background:#2F6B47;color:#fff}.san-scope .san-prf .cir.mal{border:0;background:#FBF3E2;color:#9A6B12}.san-scope .san-prf .cir.no{border:0;background:#FBEAE6;color:#B54D36}.san-scope .san-prf .tt{flex:1;min-width:0}.san-scope .san-prf .tt b{display:block;font:600 14.5px/1.35 Montserrat,system-ui,sans-serif}.san-scope .san-prf .tt em{display:block;margin-top:2px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#8A8580}",
@@ -2635,7 +2635,7 @@
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti):not(.san-aud) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
-  function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) { avisoDatos(); pendCargar(); } }
+  function pendAbrir(on) { if (on) pendLista(); E.ov.classList.toggle("pend", on); hoja(); if (on) { avisoDatos(); pendCargar(); if (cfg.temas) notiCargar(); } }
   /* Con una hoja abierta (chat o pendientes), la pantalla de atrás esconde su saludo y su engrane */
   function hoja() { d.body.classList.toggle("san-hoja", !!(E.ov && (E.ov.classList.contains("pend") || E.ov.classList.contains("noti") || E.ov.classList.contains("aud") || E.ov.classList.contains("chat")))); }
   /* Notificaciones: lo que Alma ya avisó (la app las muestra una vez; aquí se pueden volver a leer). cfg.notificaciones = { cargar() } */
@@ -2665,7 +2665,7 @@
       if (!(r && r.igual && AL.notiCargado)) notiAplicar(r);
     }, function () {});
   }
-  function notiAplicar(r) { if (r && r.ok) { AL.notiCargado = true; AL.noti = r.lista || []; AL.notiData = r.items && r.areas ? r : null; notiPintar(); } }
+  function notiAplicar(r) { if (r && r.ok) { AL.notiCargado = true; AL.noti = r.lista || []; AL.notiData = r.items && r.areas ? r : null; notiPintar(); if (cfg.temas && E.ov && E.ov.classList.contains("pend")) pendLista(); } }
   function notiPintar() {
     aviseDatos(); avisoDatos();
     var b = E.ov.querySelector('[data-a="noti"]'), v = notiVisto(), n = ((AL.notiData && AL.notiData.items) || AL.noti || []).filter(function (x) { return x.ts > v; }).length;
@@ -3146,6 +3146,13 @@
     for (var i = 0; i < 3; i++) { var c = d.createElement("div"); c.className = "san-esq"; c.innerHTML = "<i></i><i></i><i></i>"; l.appendChild(c); }
   }
   function pendLista() {
+    /* Todo por temas (js/alma-pendientes.js, Hub #1220): la página lo pinta con los mismos datos; aquí solo se le pasan */
+    if (cfg.temas && cfg.temas.pintar && AL.pendCargado) {
+      var lt = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"), P = cfg.pendientes || {};
+      cfg.temas.pintar(lt, { pend: AL.pendData || { atencion: AL.pend || [] }, noti: AL.noti || [], cola: colaLista(), probar: pruebaAbrir,
+        abrirCola: function (id) { if (cfg.cola && cfg.cola.abrir) cfg.cola.abrir(id); }, responder: P.responder, dictar: cfg.temas.dictar, escuchar: cfg.temas.escuchar, preguntar: cfg.temas.preguntar, repintar: pendLista });
+      return;
+    }
     if (!AL.pendCargado) { var lq = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"); lq.innerHTML = ""; esqueleto(lq); return; }
     if (AL.pendData) { var lz = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"), st = lz.scrollTop; AL.pendAb = {}; Array.prototype.forEach.call(lz.querySelectorAll(".san-pc.abierta,.san-prw.abierta"), function (x) { AL.pendAb[x.getAttribute("data-id")] = 1; }); lz.innerHTML = ""; fotoAviso(lz, AL.pendFoto); pendListaEsferas(lz, AL.pendData); lz.scrollTop = st; return; }
     var l = E.ov.querySelector(".san-pend:not(.san-noti):not(.san-aud) .san-pend-l"), abiertas = {}; Array.prototype.forEach.call(l.querySelectorAll(".san-pc.abierta"), function (x) { abiertas[x.getAttribute("data-id")] = 1; });

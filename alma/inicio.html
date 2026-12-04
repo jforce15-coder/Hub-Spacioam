@@ -1732,7 +1732,8 @@
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
 <script src="../js/sa-nav.js?v=2026-12-04-viaje"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
-<script src="../js/alma-piensa.js?v=2026-12-04-piensa"></script>
+<script src="../js/alma-piensa.js?v=2026-12-04-decidir"></script>
+<script src="../js/alma-pendientes.js?v=2026-12-04-temas"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-tudia.js?v=2026-11-27-tudia"></script>
@@ -1842,6 +1843,8 @@ window.SAPulso = {
       notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") },
       /* Un solo botón (Juan, 4-dic-2026): En cola son los pedidos en órbita; al tocar uno se abre lo que está pensando (js/alma-piensa.js) */
       cola: window.AlmaPiensa ? { lista: function () { return window.AlmaOrbita && AlmaOrbita.lista ? AlmaOrbita.lista() : []; }, abrir: function (id) { if (window.AlmaOrbita && AlmaOrbita.abrir) AlmaOrbita.abrir(id); } } : null,
+      /* Pendientes por temas (Hub #1220, js/alma-pendientes.js): Decidir abre su contexto y se puede hablar con quien lo pide */
+      temas: window.AlmaPendientes ? { pintar: function (l, o) { return AlmaPendientes.pintar(l, o); }, dictar: ALMA.dictar ? function () { return ALMA.dictar({}); } : null } : null,
       /* Audio rápido: el botón de arriba (donde estaba la campana); solo si la app sabe cambiar la salida */
       audio: window.AlmaAudio && AlmaAudio.hay() ? { leer: function () { return AlmaAudio.leer(); }, poner: function (q, v) { return AlmaAudio.poner(q, v); } } : null });
     setTimeout(function () { $("b-ajustes").classList.add("on"); $("b-comp").classList.add("on"); }, 900);

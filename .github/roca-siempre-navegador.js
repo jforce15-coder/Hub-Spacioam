@@ -119,7 +119,7 @@ const avisoFuera = (page) => page.evaluate(() => {
   const hojas = [
     { n: 'Ajustes', abre: async () => { await page.locator('#b-ajustes').click({ timeout: 3000, force: true }); }   /* force: el botón levita (nunca está «quieto» para Playwright) */, cierra: async () => { await page.keyboard.press('Escape'); await page.evaluate(() => { const v = document.getElementById('velo'); if (v) v.click(); }); } },
     { n: 'Pendientes', abre: async () => { await page.evaluate(() => window.SANav.pendientes && window.SANav.pendientes()); }, cierra: async () => { await page.evaluate(() => { const x = document.querySelector('#sa-nav-root .san-pend-x'); if (x) x.click(); }); } },
-    { n: 'Tablero', abre: async () => { const b = page.locator('#tb-b-tablero, #tb-asoma').first(); if (await b.isVisible().catch(() => false)) await b.click({ timeout: 3000, force: true }); else await page.evaluate(() => { const h = document.getElementById('tb-hoja'); if (h) h.classList.add('on'); }); }, cierra: async () => { await page.evaluate(() => { const c = document.getElementById('tb-cerrar'); if (c) c.click(); const h = document.getElementById('tb-hoja'); if (h) h.classList.remove('on'); }); } },
+    { n: 'Tablero', abre: async () => { const b = page.locator('#tb-b-tablero, #tb-asoma').first(); if (await b.isVisible().catch(() => false)) await b.click({ timeout: 3000, force: true }); else await page.evaluate(() => { const h = document.getElementById('tb-hoja'); if (h) h.classList.add('on'); }); }, cierra: async () => { await page.evaluate(() => { const x = document.querySelector('.bvm-x'); if (x) x.click(); const c = document.getElementById('tb-cerrar'); if (c) c.click(); const h = document.getElementById('tb-hoja'); if (h) h.classList.remove('on'); }); } },   /* .bvm-x: «Volver al inicio» del Tablero del teléfono (js/alma-bento.js) */
     { n: 'Hoja de pantalla completa (prueba)', abre: () => ponerHoja(page), cierra: () => quitarHoja(page) }
   ];
   for (const h of hojas) {
@@ -134,7 +134,7 @@ const avisoFuera = (page) => page.evaluate(() => {
     await h.cierra(); await espera(page, 2600);
   }
   a = await arriba(page);
-  ok(a.es && !a.t.on && antes && Math.hypot(a.t.roca.x - antes.x, a.t.roca.y - antes.y) < 12, 'inicio: cerradas las hojas, la roca vuelve a su lugar y baja a su capa');
+  ok(a.es && !a.t.on && antes && Math.hypot(a.t.roca.x - antes.x, a.t.roca.y - antes.y) < 12, 'inicio: cerradas las hojas, la roca vuelve a su lugar y baja a su capa' + (a.es && !a.t.on && antes && Math.hypot(a.t.roca.x - antes.x, a.t.roca.y - antes.y) < 12 ? '' : ' (' + JSON.stringify({ es: a.es, top: a.top, t: a.t, antes }) + ')'));
 
   /* El aviso encima de la roca: se aparta */
   ok(await ponerAviso(page), 'inicio: se pone un aviso (role=status) justo encima de la roca');

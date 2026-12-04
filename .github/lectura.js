@@ -284,7 +284,7 @@ function xmlBien(x) {
   ok(ig.igual === true && !ig.epub && c.run('lecturaParaKindle_("20000101000000")').epub, '6 · con la misma versión: «igual» (304, no se arma); con otra, el libro');
   /* La Lectura guardada: la de otra semana se queda en el archivo (Ronda 8) y se lee de la caché o del Drive. */
   const id1 = JSON.parse(c.props.LECTURA_DOC).id;
-  const g2 = c.run('LECTURA_DOC_MEMO_ = null; lecturaRobot_({ action: "lectura_armar", guardar: true })'), id2 = JSON.parse(c.props.LECTURA_DOC).id;
+  const g2 = c.run('LECTURA_DOC_MEMO_ = null; lecturaReloj_ = function () { return ' + (AHORA + 7 * 864e5) + '; }; lecturaRobot_({ action: "lectura_armar", guardar: true })')   /* la otra semana, con reloj fijo: con la hora real, el sábado de la prueba caía en la misma semana */, id2 = JSON.parse(c.props.LECTURA_DOC).id;
   ok(g2.guardada && id2 !== id1 && !c.drive[id1].papelera && !c.drive[id2].papelera, '6 · robot lectura_armar con guardar: la deja lista para el Kindle (sin correo) y la de la otra semana NO va a la papelera (queda en el archivo)');
   Object.keys(c.cache).forEach(k2 => delete c.cache[k2]);
   const d = c.run('LECTURA_DOC_MEMO_ = null; lecturaDoc_()');

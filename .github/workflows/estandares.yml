@@ -515,6 +515,9 @@ jobs:
       - name: Desliza para actualizar, uno solo por página (el de sa-tirar.js o el nativo; la página solo dice qué actualizar)
         # 27-nov-2026: al bajar la Bandeja del Hub en el iPhone salían dos íconos de actualizar encimados.
         run: node .github/tirar-unico.js
+      - name: Versión nueva sola, la página abierta se recarga con el código nuevo, nunca en una llamada ni con un borrador y sin bucles (dobles)
+        # 4-dic-2026: Juan veía una versión vieja de Pendientes, avisos y Pruebas: la app deja el inicio abierto por días.
+        run: node .github/version-nueva.js
       - name: WhatsApp a socios, el número sale de Mi, fuera de 24 h siempre plantilla, «listo» solo con el estado de Meta y si escriben se les contesta (dobles)
         # 13-nov: Juan pidió escribirle a dos socios; Alma no encontró sus números (le preguntó por el apartamento vecino),
         # dijo que ya estaba sin confirmación (no salió nada) y un socio que escribe a veces se queda sin respuesta.

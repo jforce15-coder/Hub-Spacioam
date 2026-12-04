@@ -60,7 +60,7 @@ function jvLectura_(conv, hilo, o) {
   if (o.soloCache || TV_SIN_PEDIR_ || typeof claude_ !== 'function') return null;   // lo que no se va a ver no gasta IA
   var texto = msgs.map(function (m) {
     var de = m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM';
-    return de + ' · ' + String(m.created || '').slice(0, 16).replace('T', ' ') + ': ' + tvTapar_(tvTxt_(m.texto, 360));
+    return de + ' · ' + horaParaAlma_(m.created) + ': ' + tvTapar_(tvTxt_(m.texto, 360));
   }).join('\n');
   var raw = ''; try { raw = claude_(CFG.MODELO_CLASIFICADOR, 500, JV_PROMPT_, 'CONVERSACIÓN (de la más vieja a la más nueva):\n' + texto, 0); } catch (e) { console.error('jvLectura_: ' + e); }
   var lec = jvLecturaLimpia_(raw);

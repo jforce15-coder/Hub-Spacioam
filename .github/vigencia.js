@@ -59,7 +59,7 @@ function caja(o) {
     callePendDeAviso_: (pends, id) => (pends || []).filter(x => String(x.ret_id) === String(id) || String(x.id) === String(id)).pop() || null
   };
   vm.createContext(ctx);
-  ['promesas.js', 'vigencia.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
+  ['horaalma.js', 'promesas.js', 'vigencia.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
   const prom = p => {
     const CAB = ctx.PROM_CAB_, s = ctx.hojaProm_(), id = 'pr' + s.filas.length;
     const v = Object.assign({ id, creada: iso(AHORA - 22 * H), conv_id: 'res-1', huesped: 'Huésped', propiedad: 'Z10 - Prueba - 1', canal: 'texto', que: '', vence: iso(AHORA - 10 * H), estado: 'vencida', origen: 'texto', texto: 'Lo confirmo con el equipo y te escribimos por aquí mismo.' }, p);

@@ -62,8 +62,7 @@ function relevoConversacion_(wa, n, nombre) {
     var v = typeof vcColaWA_ === 'function' ? vcColaWA_() : null;   // en voz, la cola de la hoja una sola vez por turno (vozcontactos.js)
     if (!v) { var sh = hojaWA_(), last = sh.getLastRow(); if (last < 2) return []; var desde = Math.max(2, last - 2999); v = sh.getRange(desde, 1, last - desde + 1, 9).getValues(); }
     return v.filter(function (r) { return fin8_(r[1]) === k && !/^(op|relevo|dec):/.test(String(r[6])); }).slice(-(n || 8)).map(function (r) {
-      var ts = r[0] instanceof Date ? r[0].toISOString() : String(r[0]);
-      return ts.slice(0, 16).replace('T', ' ') + ' · ' + (r[3] === 'in' ? String(nombre || r[2] || 'CONTACTO').toUpperCase() : 'ALMA') + ': ' + String(r[4] || '').replace(/^\[plantilla[^\]]*\]\s*·\s*pendiente:\s*/, '[aviso de primer contacto] ').replace(/\s+/g, ' ').slice(0, 300);
+      return horaParaAlma_(r[0]) + ' · ' + (r[3] === 'in' ? String(nombre || r[2] || 'CONTACTO').toUpperCase() : 'ALMA') + ': ' + String(r[4] || '').replace(/^\[plantilla[^\]]*\]\s*·\s*pendiente:\s*/, '[aviso de primer contacto] ').replace(/\s+/g, ' ').slice(0, 300);
     });
   } catch (e) { console.error('relevoConversacion_: ' + e); return []; }
 }

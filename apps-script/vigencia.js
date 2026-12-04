@@ -122,9 +122,9 @@ function vigIaPuede_() {
   c.n++; P.setProperty('VIG_IA_DIA', JSON.stringify(c)); return true;
 }
 function vigIa_(el, res, hilo) {
-  var linea = function (m) { return '[' + String(m.created || '').slice(0, 16).replace('T', ' ') + ' · ' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + '] ' + String(m.texto || '').replace(/\s+/g, ' ').slice(0, 400); };
+  var linea = function (m) { return '[' + horaParaAlma_(m.created) + ' · ' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + '] ' + String(m.texto || '').replace(/\s+/g, ' ').slice(0, 400); };
   var antes = hilo.filter(function (m) { return vigMs_(m.created) <= el.creada; }).slice(-4), luego = hilo.filter(function (m) { return vigMs_(m.created) > el.creada; }).slice(-16);
-  var usr = 'CASO (' + (el.fuente === 'promesa' ? 'promesa al huésped' : el.fuente === 'decision' ? 'decisión del equipo' : 'pendiente') + ', desde ' + new Date(el.creada).toISOString().slice(0, 16).replace('T', ' ') + ' UTC): ' + String(el.texto).slice(0, 500) +
+  var usr = 'CASO (' + (el.fuente === 'promesa' ? 'promesa al huésped' : el.fuente === 'decision' ? 'decisión del equipo' : 'pendiente') + ', desde ' + horaParaAlma_(el.creada) + '): ' + String(el.texto).slice(0, 500) +
     '\nRESERVA: ' + (res.status || '¿?') + ' · check-in ' + (res.checkin || '¿?') + ' · salida ' + (res.checkout || '¿?') + ' · hoy ' + (res.hoy || vigDia_(Date.now())) +
     '\n\nANTES DEL CASO:\n' + antes.map(linea).join('\n') + '\n\nDESPUÉS DEL CASO:\n' + luego.map(linea).join('\n');
   USO_REF_ = String(el.conv || '');

@@ -381,6 +381,10 @@ jobs:
         # 25-nov: Alma le dijo a Juan que un huésped necesitaba una cancelación; ya había llegado y se había hospedado (#1036).
         run: node .github/vigencia.js apps-script
 
+      - name: La hora que lee Alma, local y con su zona («vie 4 dic, 11:50 a.m. hora de Guatemala»), nunca la UTC recortada (dobles)
+        # 4-dic: Modo calle le dijo a Juan «le escribió a las 5:50 p.m.» por un mensaje de las 11:50 de Guatemala (17:50 UTC).
+        run: node .github/hora-alma.js apps-script
+
       - name: La Jornada de Alma, la fase del día en la zona de cada administrador, Urgencia solo con la lista fija y la Conversación del día en todos los canales (dobles)
         # 25-nov: 0 de 12 interacciones de Juan arrancaban con el contexto del día; cada llamada era una conversación aislada (#1036).
         run: node .github/jornada.js apps-script

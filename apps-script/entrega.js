@@ -210,10 +210,10 @@ function waEstadoResumen_(h, e, pend) {
   var fallo = h.filter(function (x) { return x.de === 'Sistema' && /No se entreg/.test(x.texto); }).pop() || null;
   if (!ult) return { enviado: false, resumen: 'NO se le ha enviado nada por WhatsApp desde el número de Alma. Si Juan cree que sí, dile que no salió nada y ofrece mandarlo ahora.' };
   var plantilla = /^\[plantilla/.test(ult.texto), est = e ? (e.estado === 'read' ? 'LEÍDO' : e.estado === 'delivered' ? 'ENTREGADO' : e.estado === 'sent' ? 'ENVIADO (sin confirmación de entrega)' : e.estado === 'failed' ? 'NO ENTREGADO: ' + e.motivo : e.estado) : 'sin confirmación de Meta';
-  var out = { enviado: true, ultimo: { cuando: String(ult.ts).slice(0, 16).replace('T', ' '), texto: String(ult.texto).slice(0, 300) }, estado_meta: est };
+  var out = { enviado: true, ultimo: { cuando: horaParaAlma_(ult.ts), texto: String(ult.texto).slice(0, 300) }, estado_meta: est };
   if (fallo && fallo.ts >= ult.ts) out.estado_meta = 'NO ENTREGADO: ' + fallo.texto.replace(/^⚠\s*No se entregó:\s*/, '');
   if (plantilla || pend.length) out.esperando = 'Le salió la plantilla (aviso para que responda); el mensaje completo sale cuando responda.' + (pend.length ? ' AÚN NO RESPONDE.' : '');
-  if (resp && resp.ts > ult.ts) out.respondio = { cuando: String(resp.ts).slice(0, 16).replace('T', ' '), texto: String(resp.texto).slice(0, 300) };
+  if (resp && resp.ts > ult.ts) out.respondio = { cuando: horaParaAlma_(resp.ts), texto: String(resp.texto).slice(0, 300) };
   out.resumen = 'Último mensaje de Alma: ' + out.ultimo.cuando + ' · estado de Meta: ' + out.estado_meta + (out.esperando ? ' · ' + out.esperando : '') + (out.respondio ? ' · respondió: «' + out.respondio.texto.slice(0, 120) + '»' : '') +
     '. Repite este estado tal cual: «le llegó» solo con ENTREGADO o LEÍDO.';
   return out;

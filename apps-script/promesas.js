@@ -226,7 +226,7 @@ function promEvidencia_(f, hilo, res) {
     if (promTs_(m.created) <= desde || !String(m.texto || '').trim()) return false;
     return !(m.tipo !== 'guest' && propia && String(m.texto).replace(/\s+/g, ' ').slice(0, 60) === propia);   // el propio mensaje de la promesa
   });
-  var ev = function (m) { return (m.created || '') + ' · ' + (m.tipo === 'guest' ? 'huésped' : m.auto ? 'automático' : 'Spacio AM') + ': ' + promSinNumeros_(m.texto); };
+  var ev = function (m) { return horaParaAlma_(m.created) + ' · ' + (m.tipo === 'guest' ? 'huésped' : m.auto ? 'automático' : 'Spacio AM') + ': ' + promSinNumeros_(m.texto); };
   for (var i = 0; i < despues.length; i++) {
     var m = despues[i], t = String(m.texto);
     if (m.tipo === 'guest') {

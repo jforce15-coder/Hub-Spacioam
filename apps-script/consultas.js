@@ -38,7 +38,7 @@ function consultasBuscar_(texto, f, inbox, hoy, max) {
 /* Lo que Alma ve de una consulta (nunca el teléfono ni el correo: Airbnb no los da y no hacen falta). */
 function consultaFicha_(x) {
   return { conv_id: String(x.conv_id), tipo: 'consulta', huesped: String(x.huesped || '').trim(), propiedad: String(x.propiedad || ''), entrada: String(x.checkin || '').slice(0, 10), salida: String(x.checkout || '').slice(0, 10),
-    canal: String(x.canal || ''), ultimo_mensaje: String(x.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 300), ultimo_de: x.ultimo_de === 'guest' ? 'huésped' : 'Spacio AM', recibido: String(x.ultimo_guest_ts || '').slice(0, 16).replace('T', ' ') };
+    canal: String(x.canal || ''), ultimo_mensaje: String(x.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 300), ultimo_de: x.ultimo_de === 'guest' ? 'huésped' : 'Spacio AM', recibido: horaParaAlma_(x.ultimo_guest_ts) };
 }
 /* A qué consulta va un mensaje. null si ninguna coincide; { error, opciones } si hay más de una. */
 function consultaElegir_(texto, inbox, hoy) {

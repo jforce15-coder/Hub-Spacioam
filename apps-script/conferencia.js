@@ -194,7 +194,7 @@ function confBuscar_(q, n, temporales) {
     var t = (r[9] + ' ' + r[8] + ' ' + r[10] + ' ' + r[5]).toLowerCase(); return !pal.length || pal.every(function (w) { return t.indexOf(w) >= 0; });
   }).slice(0, n || 5);
   if (pal.length) hall.forEach(function (r) { if (String(r[est]) === 'temporal') { sh.getRange(r.fila, est + 1).setValue('cerrada'); sh.getRange(r.fila, CONF_CAB_.indexOf('vence') + 1).setValue(''); } });
-  return hall.map(function (r) { return { fecha: String(r[2]).slice(0, 16).replace('T', ' '), tipo: r[6], esfera: r[7], proyecto: r[8], titulo: r[9], resumen: r[10], acuerdos: r[11], para_juan: r[12],
+  return hall.map(function (r) { return { fecha: horaParaAlma_(r[2]), tipo: r[6], esfera: r[7], proyecto: r[8], titulo: r[9], resumen: r[10], acuerdos: r[11], para_juan: r[12],
     temporal: String(r[est]) === 'temporal' ? 'en Temporal: se borra el ' + String(r[15]).slice(0, 10) : '' }; });
 }
 /* Una vez por hora: borra las temporales vencidas que nadie consultó (y lo que quede de su audio). */

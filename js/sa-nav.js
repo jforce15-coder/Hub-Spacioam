@@ -213,11 +213,15 @@
   };
   /* La roca siempre visible (Juan, 4-dic-2026; ver tapaCheck): CAPA.tope es el z-index más alto que puede usar una página
      (y lo demás de sa-nav, como el portal); cuando algo la tapa, la roca sube a CAPA.z (su --san-z), por encima del tope.
-     Las páginas lo leen con SANav.capa() o var(--sa-capa-tope). .github/roca-siempre.js revisa los números. */
-  var CAPA = { tope: 2147483600, z: 2147483620 };
+     Las páginas lo leen con SANav.capa() o var(--sa-capa-tope). .github/roca-siempre.js revisa los números.
+     CAPA.base es la capa de siempre de la roca (su --san-z): la escena de la roca (.san-ov) va en base + 10. Justo debajo,
+     la capa de vuelo (base + 9, SANav.capa().vuelo): lo que cae en la apertura, lo que la roca lleva en la siesta y lo que
+     vuelve a su lugar pasa por ahí (js/alma-fisica.js), debajo de la roca y nunca por delante (Juan, 4-dic-2026: «el botón
+     roca siempre está visible»). Más abajo (base + 8) el velo de la escena: así lo que vuela no se oscurece al pasar. */
+  var CAPA = { tope: 2147483600, z: 2147483620, base: 880 };
   var CSS = [
-    ".san-scope{--san-ink:#9C928A;--san-spark:#C9C1B8;--san-z:880;font-family:Montserrat,system-ui,-apple-system,sans-serif}",
-    ":root{--sa-capa-tope:" + CAPA.tope + ";--sa-capa-roca:" + (CAPA.z + 3) + "}",
+    ".san-scope{--san-ink:#9C928A;--san-spark:#C9C1B8;--san-z:" + CAPA.base + ";font-family:Montserrat,system-ui,-apple-system,sans-serif}",
+    ":root{--sa-capa-tope:" + CAPA.tope + ";--sa-capa-roca:" + (CAPA.z + 3) + ";--sa-capa-vuelo:" + (CAPA.base + 9) + "}",
     /* encima (algo la tapaba): la roca y lo suyo a su capa; el velo del menú no oscurece la hoja de encima; en la escena (el
        inicio, la llamada) solo sube la piedra: el fondo y los botones de la escena se quedan en la página y no atrapan toques */
     ".san-scope.san-encima{--san-z:" + CAPA.z + "}.san-scope.san-encima .san-scrim{opacity:0!important}",
@@ -295,16 +299,18 @@
     ".san-scope .san-ov-bg{position:absolute;inset:0;opacity:0;transition:opacity .7s cubic-bezier(.45,0,.55,1);background:linear-gradient(180deg,rgba(92,107,135,.95) 0%,rgba(158,145,158,.94) 32%,rgba(242,179,148,.94) 62%,rgba(250,166,128,.95) 100%)}",
     ".san-scope .san-ov.on .san-ov-bg{opacity:1}.san-scope .san-ov.min .san-ov-bg{opacity:.22}",
     /* escena (inicio de la app de Alma): solo la piedra con sus botones sobre el fondo de la página */
-    ".san-scope.san-escena>:not(.san-ov):not(.san-ph):not(.san-rueda){display:none!important}",   // la rueda (T6) también se ve sobre la piedra del inicio
-    ".san-scope .san-ov.escena .san-ov-bg{background:radial-gradient(circle at 50% 62%,rgba(40,30,32,.2) 0px,rgba(40,30,32,.08) 260px,rgba(40,30,32,0) 520px)}",
+    ".san-scope.san-escena>:not(.san-ov):not(.san-ph):not(.san-rueda):not(.san-velo){display:none!important}",   // la rueda (T6) también se ve sobre la piedra del inicio
+    /* el velo de la escena (la sombra suave alrededor de la piedra) va afuera de la escena, en su propia capa (CAPA.base + 8):
+       debajo de la capa de vuelo, para que lo que cae detrás de la roca no se oscurezca al pasar ni cambie de color al llegar */
+    ".san-scope .san-ov.escena .san-ov-bg{background:none}",
+    ".san-scope .san-velo{position:fixed;inset:0;z-index:" + (CAPA.base + 8) + ";pointer-events:none;opacity:0;transition:opacity .7s cubic-bezier(.45,0,.55,1);background:radial-gradient(circle at 50% 62%,rgba(40,30,32,.2) 0px,rgba(40,30,32,.08) 260px,rgba(40,30,32,0) 520px)}",
+    ".san-scope .san-ov.escena.on~.san-velo{opacity:1}.san-scope .san-ov.escena.min~.san-velo{opacity:.22}",
     ".san-scope .san-ov.escena .san-ov-tip{display:none}.san-scope .san-ov.quieta .san-ob.end{display:none}.san-scope .san-ob.start{display:none}.san-scope .san-ov.escena.quieta .san-ob.start{display:grid}.san-scope .san-ob.start svg{color:#2E9E6B}",
     "@property --halo{syntax:'<number>';inherits:true;initial-value:.5}",
     /* el cometa del Carril (viajeCola): un lienzo detrás de la piedra, sin toques */
     ".san-scope .san-cola{position:absolute;left:0;top:0;pointer-events:none}",
     /* La capa de la escena juguetona de la apertura (escenaFin, esMarca, esPolvo): debajo de la roca; nada la tapa. */
     ".san-scope .san-esc{position:absolute;inset:0;pointer-events:none;overflow:visible}",
-    /* durante la escena la roca va encima de todo lo de su capa (Pregúntale a Alma, Iniciar llamada, «Toca a Alma»): nada la tapa */
-    "html[data-apertura] .san-scope .san-ov .san-rock{z-index:6}",
     ".san-scope .san-esc-m{position:absolute;left:0;top:0;font:800 26px/1 Montserrat,system-ui,sans-serif;font-style:normal;color:#FFF8EC;text-shadow:0 0 10px rgba(242,160,126,.9),0 1px 3px rgba(70,50,40,.45);transform-origin:50% 100%;opacity:0}",
     ".san-scope .san-esc-p{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,250,244,.85);opacity:0}",
     /* la reacción de un gesto (gestoReac): una tarjetita con una palabra y el color de su esfera, aparte de la roca */
@@ -369,7 +375,7 @@
     ".san-scope .san-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#E9826A;color:#fff;font:700 9.5px/17px Montserrat,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 3px 8px -3px rgba(233,130,106,.8)}",
     /* la burbuja de pendientes: arriba a la izquierda, con el mismo diseño del botón de Ajustes (arriba a la derecha) */
     ".san-scope .san-ov.suelta .san-pendb{opacity:0!important;pointer-events:none!important}",
-    ".san-scope .san-pendb{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:3;width:40px;height:40px;margin:0;border:0;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;pointer-events:auto;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);transition:opacity .4s ease,scale .3s cubic-bezier(.3,1.35,.55,1)}",
+    ".san-scope .san-pendb{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(14px,calc(env(safe-area-inset-top) + 6px));width:40px;height:40px;margin:0;border:0;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;pointer-events:auto;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);transition:opacity .4s ease,scale .3s cubic-bezier(.3,1.35,.55,1)}",
     ".san-scope .san-pendb[hidden]{display:none}.san-scope .san-ov.chat .san-pendb,.san-scope .san-ov.pend .san-pendb,.san-scope .san-ov.noti .san-pendb{opacity:0;pointer-events:none}.san-scope .san-pendb:active{scale:.9}",
     /* notificaciones: la misma burbuja, junto a la de pendientes; su hoja es la misma de pendientes */
     ".san-scope .san-pendb.san-notib{left:calc(max(16px,env(safe-area-inset-left)) + 50px)}.san-scope .san-notib .san-badge:empty{display:none}",
@@ -3201,12 +3207,15 @@
   function almaBuild() {
     if (AL.built) return; AL.built = true;
     var ov = d.createElement("div"); ov.className = "san-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Alma");
-    ov.innerHTML = '<div class="san-ov-bg"></div>' + piedraHTML("san-rock", ' aria-label="Alma"', "") +
+    /* El orden es el apilado (la roca siempre visible): el fondo, los botones de la escena (lo que cae en la apertura) y
+       después la piedra, que queda encima de ellos; luego el chat y las hojas, que sí la tapan (y entonces ella sube). */
+    ov.innerHTML = '<div class="san-ov-bg"></div>' +
       '<div class="san-ov-ui"><div class="san-ov-st"></div><div class="san-ov-cap" aria-live="polite"></div><div class="san-ov-btns">' +
       '<button type="button" class="san-ob" data-a="chat" data-fisica="bloque" data-material="solido" aria-label="Pregúntale a Alma por escrito">' + svg(P.chat, 21) + '<span>Pregúntale a Alma</span></button>' +
       '<button type="button" class="san-ob start" data-a="start" data-fisica="bloque" data-material="solido" aria-label="Iniciar llamada">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 21) + '<span>Iniciar llamada</span></button>' +
       '<button type="button" class="san-ob end" data-a="end" aria-label="Terminar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 21) + '<span>Terminar</span></button></div>' +
       '<div class="san-ov-tip">Mantén la piedra para minimizarla · desliza hacia abajo para terminar</div></div>' +
+      piedraHTML("san-rock", ' aria-label="Alma"', "") +
       /* Cabecera estilo messenger (Juan, 21-nov-2026): el punto verde, «Alma» con su insignia y debajo el estado («En línea»
          o «Escribiendo…»); a la derecha, llamar y «⋯». Debajo, la barra de lo fijado (un tema o un pedido). Sin piedra: la
          única roca del chat es la del pie, junto al cuadro (Una sola roca, Juan 26-nov-2026, mini piedras → A). */
@@ -3236,13 +3245,16 @@
       '<button type="button" class="san-send sa-chat-roca" aria-label="Alma · un toque mejora tu texto, dos toques para hablar"></button>' +
       '<div class="san-tips" aria-hidden="true"><span>Mejorar</span></div>' +
       '<input type="file" accept="image/*" hidden class="san-file"><input type="file" accept="image/*" capture="environment" hidden class="san-camf"><input type="file" accept="' + DOC_ACCEPT + '" hidden class="san-doc"></form></div>';
-    ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb san-notib" data-a="noti" data-fisica="bloque" data-material="vidrio" aria-label="Notificaciones" hidden>' + svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', 20) + '<i class="san-badge"></i></button>');
+    /* los botones de Pendientes y Notificaciones caen y la siesta los lleva: van antes de la piedra (debajo de ella) */
+    var piedraEl = ov.querySelector(".san-rock");
+    piedraEl.insertAdjacentHTML("beforebegin", '<button type="button" class="san-pendb san-notib" data-a="noti" data-fisica="bloque" data-material="vidrio" aria-label="Notificaciones" hidden>' + svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', 20) + '<i class="san-badge"></i></button>');
     ov.insertAdjacentHTML("beforeend", '<div class="san-pend san-noti" role="dialog" aria-label="Notificaciones"><header><div class="t"><b>Notificaciones</b><small>Sin nada que hacer · 3 días</small></div>' +
       '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-noti-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l san-noti-l"></div></div>');
-    ov.insertAdjacentHTML("beforeend", '<button type="button" class="san-pendb" data-a="pend" data-fisica="bloque" data-material="vidrio" aria-label="Pendientes" hidden>' + svg('<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/>', 20) + '<i class="san-badge"></i></button>');
+    piedraEl.insertAdjacentHTML("beforebegin", '<button type="button" class="san-pendb" data-a="pend" data-fisica="bloque" data-material="vidrio" aria-label="Pendientes" hidden>' + svg('<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/>', 20) + '<i class="san-badge"></i></button>');
     ov.insertAdjacentHTML("beforeend", '<div class="san-pend san-pv-hoja" role="dialog" aria-label="Pendientes"><header><div class="t"><b>Pendientes</b><small>Lo que necesita tu sí</small></div>' +
       '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l"></div></div>');
     root.appendChild(ov);
+    var velo = d.createElement("div"); velo.className = "san-velo"; velo.setAttribute("aria-hidden", "true"); root.appendChild(velo);   // el velo de la escena, en su capa (debajo de la de vuelo)
     E.ov = ov; E.pb = ov.querySelector('[data-a="pend"]'); E.stone = ov.querySelector(".san-rock"); E.ost = ov.querySelector(".san-ov-st"); E.cap = ov.querySelector(".san-ov-cap"); E.msgs = ov.querySelector(".san-msgs");
     aX = S(0, true); aY = S(0, true); aS = S(0, true); aSq = S(0); aDX = S(0, true); aDY = S(0, true); aL = S(.06); aH = S(.5);
     ov.querySelector('[data-a="end"]').onclick = function () { almaEnd(false); };
@@ -6325,8 +6337,9 @@
        sola roca, #1067; en la app, el Navegador esconde la roca nativa en las páginas de Spacio AM porque espera esta). Solo
        en la ventana de arriba (dentro de un marco la roca es la de la página de afuera) y solo si la página no montó la suya. */
     /* La roca siempre visible: tope = el z-index más alto que puede usar una página (sus hojas, avisos y velos van debajo:
-       z-index: var(--sa-capa-tope) o menos); roca = la capa de la roca cuando algo la tapaba. */
-    capa: function () { return { tope: CAPA.tope, roca: CAPA.z + 3 }; },
+       z-index: var(--sa-capa-tope) o menos); roca = la capa de la roca cuando algo la tapaba; vuelo = la capa de lo que cae
+       o la roca lleva (js/alma-fisica.js), justo debajo de la escena de la roca. */
+    capa: function () { return { tope: CAPA.tope, roca: CAPA.z + 3, vuelo: CAPA.base + 9 }; },
     /* Para las revisiones y los bots: si algo la tapa, si es una hoja (entonces se fue a una esquina) y cuál. */
     tapada: function () { var el = rocaEl(), r = el && el.getBoundingClientRect(); return { on: TP.on, hoja: TP.hoja, lugar: TP.a, encima: !!(root && root.classList.contains("san-encima")), roca: r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, tam: el === E.stone ? aS.x : faceD() } : null }; },
     pagina: function (o) {

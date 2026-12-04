@@ -18,6 +18,9 @@
 var FL_DIAS_MAX_ = 120;   // hasta cuántos días atrás se busca un formulario
 var FL_MAX_FOTOS_ = 4;    // fotos que viajan como imagen en una vuelta
 var FL_CANALES_CHAT_ = ['hub', 'app'];   // donde las fotos salen en pantalla, debajo de la respuesta
+/* Donde la respuesta se dice en voz (llamada, Modo calle) o llega después (segundo plano): las fotos van al chat en un
+   mensaje aparte. Antes solo la llamada: en el Modo calle y en segundo plano se perdían (4-dic-2026). */
+var FL_CANALES_APARTE_ = ['llamada', 'calle', 'segundo_plano'];
 
 /* Nombre de cada sección de fotos del formulario (las de Epi: app.jsx, TRAD_SINGLE_PHOTOS y CLEANING_PHOTO_KEYS). */
 var FL_SECCIONES_ = {
@@ -78,13 +81,25 @@ function formularioLimpieza_(inp, ctx) {
   var reps;
   try { var j = epiPost_('getAll', { light: true, days: dias }); reps = (j.data || j).reports || []; }
   catch (e) { return { error: 'Epi no respondió: ' + String(e.message || e).slice(0, 150) }; }
-  var limp = reps.filter(function (r) { return r && /limpieza/i.test(s_(r.categoria)) && (!prop || aplicaA_(prop, s_(r.propiedad))); });
+  var limp = reps.filter(function (r) { return r && /limpieza/i.test(s_(r.categoria)); });
+  /* La propiedad como la dice Juan («<edificio> <unidad>», la unidad sola, el edificio mal oído): unidad.js, con los
+     nombres de Epi y los del Hub (así una unidad sin limpiezas recientes no se confunde con otra del mismo número). */
+  if (prop) {
+    var nombresE = {}; limp.forEach(function (r) { if (s_(r.propiedad)) nombresE[s_(r.propiedad)] = 1; });
+    var un = typeof unidadResolver_ === 'function' ? unidadResolver_(prop, Object.keys(nombresE).concat(typeof unidadNombres_ === 'function' ? unidadNombres_() : [])) : null;
+    if (un && un.opciones && !un.propiedad) return { ok: true, encontrado: false, ambiguo: true, opciones: un.opciones, nota: '«' + prop + '» puede ser cualquiera de estas: pregunta cuál en UNA frase.' };
+    var claveU = un && un.propiedad ? unidadClave_(un.propiedad) : '';
+    limp = limp.filter(function (r) { return claveU ? unidadClave_(s_(r.propiedad)) === claveU : aplicaA_(prop, s_(r.propiedad)); });
+  }
   var delDia = limp.filter(function (r) { return !fecha || s_(r.fecha).slice(0, 10) === fecha; });
   var recientes = prop ? limp.slice().sort(function (a, b) { return s_(b.fecha).localeCompare(s_(a.fecha)) || Number(b.createdAt || 0) - Number(a.createdAt || 0); })
     .slice(0, 8).map(function (r) { return s_(r.fecha).slice(0, 10) + ' · ' + s_(r.reportadoPor); }) : undefined;   // «¿quién limpió antes que…?»
   var suyos = delDia.filter(function (r) { return flEsDe_(r.reportadoPor, persona); });
   var nota = '';
   if (!suyos.length && delDia.length && persona) { suyos = delDia; nota = 'Ese día no hay formulario de ' + persona + ' ahí; te doy el que sí hay.'; }
+  /* «Busca en las fotos de las últimas limpiezas una donde se vea la numeración» (Juan, 4-dic-2026): lo hace la herramienta,
+     no Alma mirando de 4 en 4 (flBuscarFoto_). */
+  if (s_(inp.buscar_foto).trim() && prop) return flBuscarFoto_(suyos.length ? suyos : limp, s_(inp.buscar_foto).trim(), ctx, recientes);
   if (!suyos.length) {
     var deP = limp.filter(function (r) { return flEsDe_(r.reportadoPor, persona); }), otros = deP.length ? deP : limp;
     var cerca = otros.sort(function (a, b) { return s_(b.fecha).localeCompare(s_(a.fecha)); }).slice(0, 5)
@@ -132,13 +147,65 @@ function formularioLimpieza_(inp, ctx) {
       if (ctx && conId.length) {
         ctx.fotosPantalla = (ctx.fotosPantalla || []).concat(conId);
         var canal = String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '');
-        out.en_pantalla = FL_CANALES_CHAT_.indexOf(canal) >= 0 ? 'Las fotos ya salen en pantalla debajo de tu respuesta: no pegues enlaces; di lo que se ve.'
-          : canal === 'llamada' ? 'Las fotos quedan en su chat con Alma: díselo y cuenta lo que se ve.' : undefined;
+        out.en_pantalla = flEnPantalla_();
         if (out.en_pantalla && FL_CANALES_CHAT_.indexOf(canal) >= 0) delete out.enlaces_fotos;
       }
     }
   }
   return out;
+}
+
+/* ── Buscar algo en las fotos de las últimas limpiezas (Juan, 4-dic-2026) ──
+   «Busca los registros de limpieza del <unidad>, mira las fotos y encuentra una donde se vea la numeración. Yo lo hice
+   muy fácil entrando a Epi.» Alma solo veía hasta 4 fotos de UN formulario y solo de las secciones que nombraba («la
+   numeración» no es una sección: no traía ninguna). Ahora la herramienta toma las FL_BUSCAR_FORMS_ limpiezas más
+   recientes, ordena sus fotos por dónde suele verse (entrada y pasillo primero, FL_BUSCAR_ORDEN_), y el modelo con visión
+   del Hub (claude_, como fuentesVer_) las revisa en lotes de FL_BUSCAR_LOTE_ hasta encontrarla (máximo FL_BUSCAR_MAX_).
+   La elegida va como imagen a Alma (_imgs) y a la pantalla (ctx.fotosPantalla); las fotos son privadas: solo su id de
+   Drive, nunca a un lugar público. Si no aparece, dice cuántas revisó y de qué limpiezas, sin inventar. */
+var FL_BUSCAR_FORMS_ = 3, FL_BUSCAR_LOTE_ = 8, FL_BUSCAR_MAX_ = 40;
+var FL_BUSCAR_ORDEN_ = ['fotosPrimeraImpresion', 'fotoAntes', 'fotoDespues', 'fotosPisoComun', 'fotosTarjetas', 'fotosPisoGeneral', 'fotoUniforme',
+  'fotosSalaGeneral', 'fotosComedorGeneral', 'fotosHabitaciones', 'fotosVentanas'];
+function flBuscarFoto_(lista, que, ctx, recientes) {
+  var forms = lista.slice().sort(function (a, b) { return s_(b.fecha).localeCompare(s_(a.fecha)) || Number(b.createdAt || 0) - Number(a.createdAt || 0); }).slice(0, FL_BUSCAR_FORMS_);
+  if (!forms.length) return { ok: true, encontrado: false, nota: 'No hay formularios de limpieza recientes de esa propiedad en Epi.', recientes: recientes };
+  var reps = [];
+  forms.forEach(function (f) { try { var g = epiPost_('getReport', { id: f.id }), r = (g.data || g).report; if (r) reps.push(r); } catch (e) { console.error('flBuscarFoto_ getReport: ' + e); } });
+  if (!reps.length) return { error: 'Epi no me dio los formularios de esa propiedad.' };
+  var orden = FL_BUSCAR_ORDEN_.concat(Object.keys(FL_SECCIONES_).filter(function (k) { return FL_BUSCAR_ORDEN_.indexOf(k) < 0; }));
+  var fotos = [], fotosDe = reps.map(flFotos_);
+  orden.forEach(function (k) { reps.forEach(function (r, i) { (fotosDe[i][k] || []).forEach(function (u) { fotos.push({ url: u, etiqueta: FL_SECCIONES_[k], fecha: s_(r.fecha).slice(0, 10), quien: s_(r.reportadoPor), propiedad: s_(r.propiedad) }); }); }); });
+  var limpiezas = reps.map(function (r) { return s_(r.fecha).slice(0, 10) + ' · ' + s_(r.reportadoPor); });
+  var base = { ok: true, propiedad: s_(reps[0].propiedad), limpiezas_revisadas: limpiezas, recientes: recientes };
+  if (!fotos.length) return Object.assign(base, { encontrado: false, nota: 'Esas limpiezas no tienen fotos en Epi.' });
+  var revisadas = 0;
+  for (var i = 0; i < fotos.length && i < FL_BUSCAR_MAX_; i += FL_BUSCAR_LOTE_) {
+    var lote = fotos.slice(i, Math.min(i + FL_BUSCAR_LOTE_, FL_BUSCAR_MAX_)), imgs = fuentesImagenes_(lote), vistas = [];
+    lote.forEach(function (f, k) { if (imgs[k] && /^data:image\//.test(imgs[k])) vistas.push({ f: f, img: imgs[k] }); });
+    if (!vistas.length) continue;
+    revisadas += vistas.length;
+    var txt = claude_(CFG.MODELO_REDACTOR, 300,
+      'Miras fotos de limpieza de un apartamento de Spacio AM para encontrar UNA donde se vea lo que piden. Responde solo con lo que se ve, sin suponer: ' +
+      'si algo no se lee con claridad, no cuenta. Devuelve SOLO JSON: {"foto":<número de la foto, 0 si ninguna>,"se_ve":"lo que se lee o se ve, corto","duda":""}',
+      'BUSCO: ' + que + '\n\nFOTOS (en este orden):\n' + vistas.map(function (v, k) { return (k + 1) + '. ' + v.f.etiqueta + ' · ' + v.f.fecha; }).join('\n'),
+      0, vistas.map(function (v) { return v.img; }), FL_BUSCAR_LOTE_);
+    var j = fuentesJson_(txt), n = j && Number(j.foto);
+    if (n >= 1 && n <= vistas.length) {
+      var el = vistas[n - 1].f, out = Object.assign(base, { encontrado: true, foto: el.etiqueta + ' · limpieza del ' + el.fecha + ' · ' + el.quien, se_ve: s_(j.se_ve) || undefined, revisadas: revisadas, _imgs: [vistas[n - 1].img] });
+      var id = flDriveId_(el.url);
+      if (ctx && id) { ctx.fotosPantalla = (ctx.fotosPantalla || []).concat([{ t: que + ' · ' + el.etiqueta + ' · ' + el.fecha, id: id }]); out.en_pantalla = flEnPantalla_(); }
+      if (!out.en_pantalla) out.enlace = el.url;
+      return out;
+    }
+  }
+  return Object.assign(base, { encontrado: false, revisadas: revisadas, nota: 'Revisé ' + revisadas + ' fotos de las últimas ' + reps.length + ' limpiezas y en ninguna se ve con claridad «' + que + '».' + (fotos.length > FL_BUSCAR_MAX_ ? ' Había ' + fotos.length + ' fotos; revisé las ' + FL_BUSCAR_MAX_ + ' de entrada y áreas comunes primero.' : '') });
+}
+
+/* Qué decirle a Alma de las fotos que van a pantalla, según el canal (flPantalla_ las pone). */
+function flEnPantalla_() {
+  var canal = String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '');
+  return FL_CANALES_CHAT_.indexOf(canal) >= 0 ? 'Las fotos ya salen en pantalla debajo de tu respuesta: no pegues enlaces; di lo que se ve.'
+    : FL_CANALES_APARTE_.indexOf(canal) >= 0 ? 'Las fotos quedan en su chat con Alma: díselo y cuenta lo que se ve.' : undefined;
 }
 
 /* El id de Drive de una foto de Epi («uc?id=…», «/d/…», «thumbnail?id=…»), o ''. */
@@ -156,6 +223,6 @@ function flPantalla_(adm, texto, ctx) {
   if (!b) return texto;
   var canal = String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '');
   if (FL_CANALES_CHAT_.indexOf(canal) >= 0) return String(texto || '').trim() + '\n\n' + b;
-  if (canal === 'llamada' && adm && adm.email) { try { opGuardar_(adm, 'alma', 'hub', 'Las fotos que me pediste en la llamada:\n\n' + b, []); } catch (e) { console.error('flPantalla_: ' + e); } }
+  if (FL_CANALES_APARTE_.indexOf(canal) >= 0 && adm && adm.email) { try { opGuardar_(adm, 'alma', 'hub', 'Las fotos que me pediste:\n\n' + b, []); } catch (e) { console.error('flPantalla_: ' + e); } }
   return texto;
 }

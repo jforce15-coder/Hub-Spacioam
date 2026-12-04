@@ -40,7 +40,12 @@
        true } a su lugar exacto, ya.
    El Ritmo de Alma (SANav.rocaRitmo, la única que lo calcula): lo que cae en la entrada o lo que suelta una escena va con el
    reloj de la roca (su paso de tiempo × k): a la base de 0,6 cae más lento y CAE.tope_s se alarga con él. Lo que haces con
-   el dedo (apretar, levitar) va a tiempo real. */
+   el dedo (apretar, levitar) va a tiempo real.
+   La capa de vuelo (Juan, 4-dic-2026: «el botón roca siempre está visible en todas las pantallas»): lo que vuela (cae en la
+   entrada, va agarrado, vuelve a su lugar o se aparta de la roca) pasa siempre por debajo de la roca, nunca por delante. Su
+   capa (lo que se apila: el ancestro fijo más de afuera) baja a SANav.capa().vuelo mientras vuela y vuelve a la suya al
+   quedarse quieto (capaVuelo); lo de la escena de la roca (sa-nav) ya va debajo de la piedra por el orden del DOM. Un toque
+   donde va cayendo lo asienta aunque otra capa lo tape. */
 (function (w, d) {
   "use strict";
   if (w.AlmaFisica) return;
@@ -84,7 +89,7 @@
     vidrio: { masa: 1, arrastre: .0036, rebote: .34, rebote_max: 250, v_min: 110, posa: 1, aplasta: .00008, aplasta_max: .06, deriva: 1, vaiven: 9, vaiven_hz: .9, giro: 5, levita: 1 }
   };
   var ORBITA = { reposo: 1.3, lento: .7, x: .75, T: 7, T_mas: 4 };
-  var F = { esc: 1, semilla: 0, plan: null, sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0 };
+  var F = { esc: 1, semilla: 0, plan: null, sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0, bajas: [] };
   /* La velocidad del reloj de la roca (el Ritmo de Alma): la calcula SOLO rocaRitmo de js/sa-nav.js; aquí nunca se multiplica
      un tiempo por otra cosa. Sin sa-nav (o con reducir movimiento, que aquí no corre), 1. */
   function ritmo() { try { var r = w.SANav && w.SANav.rocaRitmo ? w.SANav.rocaRitmo() : null; return r && r.k > 0 ? +r.k : 1; } catch (e) { return 1; } }
@@ -133,6 +138,46 @@
   function lanzar(f, p) { f.y = -p.alto; f.d0 = p.alto; f.v = 0; f.q = f.vq = 0; f.caida = true; f.espera = p.espera; f.dx0 = p.deriva; f.vf = p.fase; f.visto = true; f.rit = true; f.oculto = false; }
   /* Un toque mientras cae: se asienta al instante en su lugar (y se puede usar ya). */
   function asentar(f) { f.y = 0; f.v = 0; f.caida = false; f.espera = 0; f.d0 = 0; f.cx = f.cr = 0; f.q = f.vq = 0; f.rit = false; f.oculto = false; }
+  /* ── La capa de vuelo ── */
+  /* Lo que se apila de un cuerpo: su ancestro fijo más de afuera (o él mismo). null si es de sa-nav (la escena de la roca
+     ordena lo suyo con el DOM) o si no está en una capa fija. */
+  function capaDe(el) {
+    if (el._fiCapa && el._fiCapa.contains(el) && w.getComputedStyle(el._fiCapa).position === "fixed") return el._fiCapa;   // la ya encontrada (si sigue fija)
+    var c = null;
+    for (var p = el; p && p !== d.body && p !== d.documentElement; p = p.parentElement) {
+      if (p.id === "sa-nav-root" || (p.classList && p.classList.contains("san-scope"))) { c = null; break; }
+      if (w.getComputedStyle(p).position === "fixed") c = p;
+    }
+    return (el._fiCapa = c);   // no se guarda «ninguna»: la página puede volverla fija después (p. ej. la barra del tablero)
+  }
+  /* ¿Vuela? Espera su turno o cae (la entrada), va agarrado o llevado, o está lejos de su lugar (vuelve, o se aparta de la roca). */
+  function vuela(f) { var x0 = f.fijo ? f.fijo.x : 0, y0 = f.fijo ? f.fijo.y : 0; return f.espera > 0 || !!f.d0 || !!f.ag || !!f.lleva || Math.hypot(f.px - x0, f.py - y0) > 3; }
+  /* ¿La roca, de paseo (la siesta: o.fuera), lo tiene en la escena o lo toca? Entonces también va debajo de ella. */
+  function conRoca(b, o) {
+    if (!o || !o.fuera) return false;
+    if (o.ignora && o.ignora.indexOf(b.el) >= 0) return true;
+    var f = b.f; return Math.hypot(b.cx + f.px + (f.cx || 0) - o.x, b.cy + f.py + f.y - o.y) < o.r + b.r + 12;
+  }
+  /* Las capas de lo que vuela (o de lo que la roca de paseo tiene o toca) bajan a la capa de vuelo, debajo de la roca; las
+     demás vuelven a la suya. Nunca sube nada. */
+  function capaVuelo(B, o) {
+    var z = null; try { z = w.SANav && w.SANav.capa ? +w.SANav.capa().vuelo : null; } catch (x) {}
+    var bajan = [];
+    if (z) B.forEach(function (b) { var c = vuela(b.f) || conRoca(b, o) ? capaDe(b.el) : null; if (c && bajan.indexOf(c) < 0) bajan.push(c); });
+    F.bajas = F.bajas.filter(function (c) { if (bajan.indexOf(c) >= 0) return true; c.style.zIndex = c._fiZ || ""; c._fiZ = null; return false; });
+    bajan.forEach(function (c) {
+      if (F.bajas.indexOf(c) >= 0) return;
+      var zc = parseInt(w.getComputedStyle(c).zIndex, 10); if (!(zc > z)) return;   // ya va debajo (o sin z-index): se queda como está
+      c._fiZ = c.style.zIndex; c.style.zIndex = String(z); F.bajas.push(c);
+    });
+  }
+  /* Un toque donde va cayendo un cuerpo lo asienta, aunque otra capa lo tape mientras vuela. */
+  function toqueVuelo(e) {
+    F.els.forEach(function (el) {
+      var f = el._fi; if (!f || !(f.d0 || f.espera > 0) || el.contains(e.target)) return;   // si lo tocaste a él, lo asienta su propio toque
+      var r = el.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) asentar(f);
+    });
+  }
   function fis(el) {
     if (!el._fi) {
       var a = el.getAttribute("data-fisica");
@@ -252,6 +297,7 @@
       if (b.el._fiTxt !== tx) { b.el._fiTxt = tx; var p = tx.split("|"); b.el.style.translate = p[0]; b.el.style.rotate = p[1] + "deg"; b.el.style.scale = p[2]; }
     });
     F.empujados = emp;
+    capaVuelo(B, o);   // lo que vuela, debajo de la roca
     w.requestAnimationFrame(bucle);
   }
   function despierta() { F.ultimo = Date.now(); F.reposo = false; }
@@ -259,7 +305,7 @@
     iniciar: function (o) {
       o = o || {}; if (o.selector) F.sel = o.selector; if (o.obstaculo) F.obst = o.obstaculo; if (o.reposo_s > 0) F.reposo_s = +o.reposo_s;
       if (RM || F.corre) return !RM;
-      d.addEventListener("pointerdown", despierta, true); d.addEventListener("keydown", despierta, true);
+      d.addEventListener("pointerdown", despierta, true); d.addEventListener("keydown", despierta, true); d.addEventListener("pointerdown", toqueVuelo, true);
       F.corre = true; F.t0 = F.prev = performance.now(); escanear();
       if (o.gravedad) setTimeout(w.AlmaFisica.gravedad, +o.gravedad || 0);
       w.requestAnimationFrame(bucle); return true;
@@ -351,6 +397,6 @@
       if (op.volver !== false) { f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, op.ms || 900); }   // vuelve levitando y al llegar cae
       return true;
     },
-    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, semilla: F.semilla, plan: F.plan }; }
+    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, semilla: F.semilla, plan: F.plan, bajas: F.bajas.length }; }
   };
 })(window, document);

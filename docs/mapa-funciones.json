@@ -492,6 +492,15 @@
       "como_verificar": ["En el Kindle emparejado abre hub.spacioam.com/kindle.", "Toca Casa: salen los botones agrupados por sala.", "Toca uno: arriba dice «Luz (Sala): Listo.» y en Ajustes → Casa sale en «Lo último» como Kindle."],
       "bot": null, "sin_bot": "Necesita un Kindle emparejado y el puente de la casa autorizado con la cuenta de la casa: mandaría un comando real a la casa.",
       "revisiones": [".github/casa.js", ".github/kindle.js"]
+    },
+    {
+      "id": "huesped-por-unidad",
+      "funcion": "Unidad",
+      "app": "Alma",
+      "para_juan": "Le digo a Alma «mándale un mensaje al huésped de <edificio> <unidad>» (o solo la unidad, o el edificio) y lo identifica sin preguntarme la propiedad: el que está hoy o, si no hay, el próximo. Si la unidad está en varios edificios, me pregunta una sola vez cuál. Y si le pido «busca en las últimas limpiezas de <unidad> una foto donde se vea la numeración», me la muestra.",
+      "como_verificar": ["En el chat con Alma escribe «¿quién está en <edificio> <unidad>?» con una unidad que tenga huésped hoy.", "Alma nombra al huésped de hoy sin preguntarte la propiedad.", "Escribe «busca en las últimas limpiezas de <unidad> una foto donde se vea la numeración».", "La foto sale en el chat debajo de la respuesta, con la fecha de esa limpieza."],
+      "bot": null, "sin_bot": "Necesita reservas reales de Hospitable y formularios de Epi con sesión firmada; la lógica la cuida la revisión con dobles.",
+      "revisiones": [".github/unidad-huesped.js", ".github/formulario-limpieza.js"]
     }
   ]
 }

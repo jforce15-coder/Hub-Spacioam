@@ -2722,7 +2722,7 @@ window.SAPulso = {
   /* avisoDatos: false (Juan, 4-dic-2026): en el inicio el fondo, el halo y el globo de la roca abren juntos como un paquete;
      lo que llega a Pendientes no tiñe el halo (el número del botón Pendientes ya lo dice). El halo cambia solo con la conversación. */
   /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace microescenas por la pantalla (ROCA.siesta, js/sa-nav.js). */
-  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true,
+  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true,
     alSoltar: NATIVA ? function (pos) { orbita(false); nativa({ accion: "navegador", pos: pos }); } : null,
     /* Alma quieta: 1 toque abre las áreas (si las hay) y otro toque las cierra; 2 toques activan la voz sin cambiar de estado (lo resuelve sa-nav.js). */
     alTocar: function () { if (window.AlmaEquipo && AlmaEquipo.abierta()) { AlmaEquipo.cerrar(); return true; }   // tu equipo (#990): la roca lo cierra

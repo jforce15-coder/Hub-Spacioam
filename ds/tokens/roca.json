@@ -197,5 +197,17 @@
     "nombres": { "encoge": "Se encoge y salta", "rueda": "Sale rodando", "despega": "Despega", "asoma": "Desaparece y aparece", "estira": "Se estira y bosteza",
       "rebote": "Rebota en las paredes", "zigzag": "Baja en zigzag", "orbita": "Da la vuelta a la pantalla", "gigante": "Tres pasos pesados", "espiral": "Vuela en espiral", "escondidas": "A las escondidas", "persigue": "Persigue una chispa", "baile": "Baila", "trineo": "Trineo por arriba", "tropiezo": "Tropieza y rueda", "mareo": "Gira hasta marearse", "pelota": "Bota como pelota", "dormida": "Se duerme flotando", "escalera": "Sube la escalera",
       "aterriza": "Aterriza", "puntitas": "Vuelve de puntitas", "cae": "Cae del cielo", "resorte": "Vuelve de un resorte", "remolino": "Vuelve en remolino" }
+  },
+  "cara": {
+    "_": "La cara de la roca (Juan, 4-dic-2026): al abrir el inicio, el logo ΛLMΛ en la roca. Durante los primeros minutos (espera_s y luego forma_s) se transforma despacio: las dos Λ se juntan y quedan como ojos, la L baja al centro como nariz y la M desaparece (letras: el orden de los trazos del logo completo). Al llegar saluda (saludo_s: la roca entera se mece y da un saltito; los ojos se cierran felices). La cara se queda queda_s, parpadeando de vez en cuando (parpadeo_s), y en se_va_s los ojos y la nariz se desvanecen: la roca queda lisa, sin texto, hasta la próxima vez que se abra la app. ojos y nariz: dónde terminan, en unidades del viewBox del logo completo (dx, dy desde su lugar en el logo; s y sy, su tamaño). saludo: cuánto se mece (grados), cuánto salta (px a la roca de 190) y cuántas veces. mira: cuánto miran los ojos de lado (unidades) y la roca con ellos (grados). Con reducir movimiento cambia igual, sin saludo, sin parpadeo y sin mirar.",
+    "letras": ["a1", "l", "m", "a2"],
+    "espera_s": 12, "forma_s": 168, "saludo_s": 3.2, "queda_s": 210, "se_va_s": 6,
+    "ojos": { "a1": { "dx": 82, "dy": -14, "s": 0.92, "sy": 0.52 }, "a2": { "dx": -82, "dy": -14, "s": 0.92, "sy": 0.52 } },
+    "nariz": { "dx": 81, "dy": 62, "s": 0.72 },
+    "m": { "s": 0.55, "hasta": 0.55 },
+    "tramos": { "m": [0, 0.55], "ojos": [0.08, 1], "nariz": [0.3, 1] },
+    "saludo": { "mece": 9, "veces": 2, "salta": 12, "cierra": 0.35 },
+    "parpadeo_s": 5.5, "parpadeo_ms": 170,
+    "mira": { "unidades": 14, "inclina": 2.5, "ciclo_s": 17 }
   }
 }

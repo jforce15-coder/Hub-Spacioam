@@ -83,6 +83,20 @@ SLs.forEach((k) => {
   let min = 9; for (let f = 0; f <= 1; f += .02) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); ['a1', 'a2'].forEach((e) => { min = Math.min(min, Math.abs(q.letras[e].sy)); }); }
   ok(saluda({ saludo: k }) > 1 && (min > .12 || T.saludos[k].ex === 'guino' || T.saludos[k].ex === 'cerrados'), '8 · saludo ' + k + ': la roca se mueve y los ojos se ven todo el saludo (alto mínimo ' + min.toFixed(2) + ')');
 });
+/* 10 · ojos de robot */
+const RB = T.robot, ojo = helper('rocaOjoPath');
+ok(RB && ojo && exs.every((k) => !X[k].robot || Object.keys(X[k].robot).every((q) => q in RB.neutro)), '10 · ojos de robot: tokens, rocaOjoPath y lo de cada expresión es de los ojos', 'ds/tokens/roca.json');
+if (RB && ojo) {
+  const antes = pose((forma) * 1000 - RB.ms - 50, T), despues = pose((forma + T.saludo_s + 5) * 1000, T);
+  ok(!antes.ojos && antes.letras.a1.o === 1, '10 · antes de la transición: las Λ como ojos');
+  ok(despues.ojos && despues.ojos.a1.o > .99 && despues.letras.a1.o < .01 && despues.letras.a2.o < .01, '10 · después: ojos de robot y las Λ ya no se ven');
+  let mal = 0, salto = 0, prev = null;
+  for (let ms = forma * 1000 - RB.ms; ms <= forma * 1000 + 200; ms += 20) { const q = pose(ms, T); if (!q.ojos) continue; const d = ojo(q.ojos.a1, RB.pasos); if (!/^M[-\d. L]+Z$/.test(d) || /NaN/.test(d)) mal++; const vis = q.ojos.a1.o + q.letras.a1.o; if (vis < .5) salto++; prev = q; }
+  ok(!mal && !salto, '10 · la transición Λ → ojo nunca deja el ojo sin verse y su trazo es válido');
+  SLs.forEach((k) => { let min = 9; for (let f = 0; f <= 1; f += .02) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); if (q.ojos) min = Math.min(min, q.ojos.a1.h * q.ojos.a1.o / RB.h); } ok(min > .2, '10 · saludo ' + k + ' con ojos de robot: se ven todo el saludo (' + min.toFixed(2) + ')'); });
+  exs.forEach((k) => { const q = pose((forma + T.saludo_s + 20) * 1000, T, false, { ex: { nombre: k, t: 3000, dura: Infinity } }); const d = ojo(q.ojos.a1, RB.pasos) + ojo(q.ojos.a2, RB.pasos); if (/NaN/.test(d)) mal++; });
+  ok(!mal, '10 · cada expresión da ojos de robot válidos');
+}
 /* 9 · personajes */
 const P = T.personajes || {};
 ok(RT.invitados.lista.every((k) => P[k] && P[k].ex.every((e) => X[e[0]]) && T.saludos[P[k].saludo]), '9 · cada invitado tiene sus expresiones y su saludo', 'ds/tokens/roca.json');

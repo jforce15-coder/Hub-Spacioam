@@ -11,14 +11,14 @@
 <!-- Inicio de la app de Alma (iPhone y iPad): el atardecer muy difuminado de fondo y Alma grande al centro, igual que
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
-<script>/* El atardecer de fondo: las dos fotos de Juan (3-dic-2026), una cada día; detrás del difuminado. */document.documentElement.style.setProperty("--atardecer","url(\"../assets/alma/atardecer-"+(Math.floor(Date.now()/864e5)%2?"b":"a")+".jpg\")");</script>
+<script src="../js/alma-fondo.js?v=2026-12-04-fondo-base"></script>
 <style>
   :root {
     color-scheme: light;
     /* el halo y el anillo de Alma (con los colores del fondo) salen de los tokens de la roca (ds/tokens/roca.json, sa-nav) */
   }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body { background: #B9ABAE var(--atardecer, url("../assets/alma/atardecer-a.jpg")) center / cover no-repeat fixed; -webkit-tap-highlight-color: transparent;
+  body { background: #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat fixed; -webkit-tap-highlight-color: transparent;
     font-family: Montserrat, system-ui, sans-serif; }
 
   /* Mientras la piedra de la transición vuelve a su lugar, la de la pantalla espera escondida (si no, se ven dos). */
@@ -351,7 +351,7 @@
   #panel .aj-wt.mas span { font-size: 28px; font-weight: 300; line-height: 1; }
   /* Notificaciones: la vista previa arriba (como WhatsApp): así te llega, según «En el teléfono» */
   #panel .aj-vista { margin: 0 0 22px; padding: 22px 16px 14px; border-radius: 22px; overflow: hidden; text-align: center;
-    background: var(--atardecer, url("../assets/alma/atardecer-a.jpg")) center / cover no-repeat, linear-gradient(180deg, #8FA5C8, #E9826A 60%, #A98C93); }
+    background: url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat, linear-gradient(180deg, #8FA5C8, #E9826A 60%, #A98C93); }
   #panel .aj-banner { display: flex; gap: 11px; align-items: flex-start; padding: 11px 13px; border-radius: 20px; text-align: left; color: #1E1E1E;
     background: rgba(255,255,255,.62); -webkit-backdrop-filter: blur(20px) saturate(1.8) brightness(1.06); backdrop-filter: blur(20px) saturate(1.8) brightness(1.06);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 10px 26px -14px rgba(40,30,25,.5); transition: opacity .25s ease, transform .35s cubic-bezier(.3,1.3,.55,1); }
@@ -1190,7 +1190,7 @@
   @media (prefers-reduced-motion: reduce) { .tvb-term i, .tvb-term b { transition: none; } .tvb .tvb-cif { transform: none; transition: opacity .2s ease; transition-delay: 0s; } }
   /* Modo compañero (#607 T-C1, apps-script/vivo.js): este dispositivo muestra la llamada del otro, sin audio. */
   .comp { position: fixed; inset: 0; z-index: 2147482450; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity .35s ease;
-    background: linear-gradient(180deg, rgba(40,30,32,.10), rgba(40,30,32,.30)), #B9ABAE var(--atardecer, url("../assets/alma/atardecer-a.jpg")) center / cover no-repeat; color: #fff; }
+    background: linear-gradient(180deg, rgba(40,30,32,.10), rgba(40,30,32,.30)), #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat; color: #fff; }
   .comp.on { opacity: 1; pointer-events: auto; }
   .comp-cab { display: flex; align-items: center; gap: 10px; padding: max(18px, calc(env(safe-area-inset-top) + 10px)) 80px 0 max(18px, env(safe-area-inset-left)); font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,30,25,.25); }
   .comp-cab i { width: 8px; height: 8px; border-radius: 50%; background: #E9826A; box-shadow: 0 0 0 4px rgba(233,130,106,.3); animation: compLate 1.8s ease-in-out infinite; }
@@ -1730,7 +1730,7 @@
 <script src="../js/alma-voz.js?v=2026-12-03-ruta"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-04-viaje"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-fondo-base"></script>
 <script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
 <script src="../js/alma-piensa.js?v=2026-12-04-decidir"></script>
 <script src="../js/alma-pendientes.js?v=2026-12-04-temas"></script>

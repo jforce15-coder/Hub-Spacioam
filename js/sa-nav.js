@@ -132,12 +132,22 @@
      (null vuelve al del Hub). Se aplica con variables CSS en <html> y cambia con un fundido suave. */
   /* El halo de la roca en todas las web apps: el atardecer de la app de Alma (RocaAlma.swift: azul, lavanda, coral, durazno,
      malva). Antes era un rojo-coral propio del Hub; Juan, 19-nov-2026: «que coincida con la estética y colores de la app de ALMA». */
-  /* Juan, 3-dic-2026: «si el fondo cambió, el gradiente del glow también debe cambiar». El fondo es una de dos fotos según
-     el día (la misma cuenta que --atardecer en inicio, claudio, google y hub-bento): el halo de Alma toma la paleta de esa
-     foto (ROCA.halo.fondos) y todo lo que usa estados.alma (halo, avisos, gestos, cola) la sigue desde aquí. */
-  var FONDO = Math.floor(Date.now() / 864e5) % 2 ? "b" : "a";
-  if (ROCA.halo.fondos && ROCA.halo.fondos[FONDO]) ROCA.halo.estados.alma = ROCA.halo.fondos[FONDO];
-  var GRAD = degr(ROCA.halo.estados.alma);
+  /* Juan, 3-dic-2026: «si el fondo cambió, el gradiente del glow también debe cambiar». Y 4-dic-2026: al abrir, siempre el
+     fondo base y su halo de siempre (estados.alma). js/alma-fondo.js decide el fondo del momento (hoy: la puesta de sol con
+     una foto de Juan) y llama a SANav.fondo(clave): el halo pasa despacio a la paleta de esa foto (ROCA.halo.fondos) por la
+     variable --alma-halo, y lo que lee estados.alma (avisos, gestos, cola) la sigue desde aquí. */
+  var HALO_BASE = ROCA.halo.estados.alma, haloNow = HALO_BASE.map(function (p) { return p.slice(); }), haloRaf = 0;
+  var GRAD = "var(--alma-halo," + degr(HALO_BASE) + ")";
+  function fondoHalo(clave, ms) {
+    var to = (clave !== "base" && ROCA.halo.fondos && ROCA.halo.fondos[clave]) || HALO_BASE, from = haloNow.map(function (p) { return p.slice(); }), t0 = 0, el = d.documentElement;
+    ROCA.halo.estados.alma = to; cancelAnimationFrame(haloRaf);
+    (function step(t) {
+      if (!t0) t0 = t; var p = Math.min(1, (t - t0) / (ms || 1)), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      haloNow = to.map(function (s, i) { var a = hexRgb(from[i] ? from[i][0] : s[0]), b = hexRgb(s[0]), c = mixRgb(a, b, e); return ["#" + c.map(function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }).join(""), s[1]]; });
+      el.style.setProperty("--alma-halo", degr(haloNow));
+      if (p < 1) haloRaf = requestAnimationFrame(step);
+    })(performance.now());
+  }
   /* La piedra a su tamaño (--d, en px): el halo, el anillo y la sombra son fracciones del diámetro (ROCA.halo, ROCA.sombras),
      así la roca de 38 px no lleva el halo de la de 190 (antes cada lugar tenía su receta). */
   function kd(k) { return "var(--d) * " + k; }
@@ -4484,7 +4494,9 @@
     /* Los avisos encendidos ahora: [{ nivel, motivo }], en el orden en que llegaron. */
     rocaAvisos: function () { return AV.lista.map(function (x) { return { nivel: x.nivel, motivo: x.motivo }; }); },
     /* El halo de un estado (Claudio, una esfera) como degradado de CSS, desde los tokens: nadie copia los colores. */
-    halo: function (k) { var h = ROCA.halo; return h.estados[k] ? degr(h.estados[k]) : h.esferas[k] ? degr(h.esferas[k]) : GRAD; },
+    halo: function (k) { var h = ROCA.halo; return k === "alma" ? GRAD : h.estados[k] ? degr(h.estados[k]) : h.esferas[k] ? degr(h.esferas[k]) : GRAD; },
+    /* El fondo de Alma cambió (js/alma-fondo.js): el halo pasa a su paleta en «ms». clave: "base", "a" o "b". */
+    fondo: fondoHalo,
     tokens: function () { return JSON.parse(JSON.stringify(ROCA)); },
     close: function () { if (root) setS(1); },
     tutoriales: function () { if (root) abrirTutoriales(); },

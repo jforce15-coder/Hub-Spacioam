@@ -114,11 +114,8 @@ La **Vitrina** es ese marketplace. Reglas:
   Propuesta (en niebla): **año 1, 5 %** · **año 2, 2,5 %** · **desde el año 3, nada**. Los años se cuentan desde la
   primera vez que la creación del invitado gana dinero (no desde la invitación), así nadie pierde tiempo mientras se crea.
 
-**Qué se puede crear** (hoy todo se llama «proyecto»; en la Vitrina son tipos distintos):
-- **Herramienta lista**: algo ya armado, que no necesita cambios, listo para usarse.
-- **Mejora** (plugin): agrega algo a una herramienta que ya existe. Quien hace una mejora gana **solo por su mejora**,
-  nunca por la herramienta que usó de base; la herramienta original sigue ganando lo suyo (como la remezcla, sección 3).
-- **Código abierto**: todas las apps web de la Vitrina son abiertas. Así cualquiera puede hacer mejoras sobre ellas.
+**Qué se puede crear**: soluciones, herramientas y mejoras (las tres formas de ganar, sección 3e).
+- **Código abierto**: casi todo en la Vitrina se puede leer y modificar. Así cualquiera puede hacer mejoras.
   (Lo rojo del semáforo de Microproyectos nunca entra.)
 - **Qué sube**: como en LEGO, la comunidad vota, pero cuenta sobre todo el **uso activo**: quién la sigue usando, no
   quién la descargó (responde la decisión 3 de la sección 6).
@@ -131,6 +128,57 @@ Decisiones en niebla de esta parte (para Juan, una por una):
 3. **Caso 2 con la parte de Alma**: en Spacio AM se decidió 20 % para el empleado y 80 % para la empresa. ¿Eso es del
    80 % que queda después de Alma (el empleado recibe 16 % del total) o del total (Alma 20, empleado 20, empresa 60)?
    Recomendado: del 80 % que queda, así la regla de Alma es la misma en todos los casos.
+
+## 3e. Tres formas de ganar, las mejoras, los derechos y las copias (Juan, 4-dic-2026)
+
+**Las tres formas de ganar** en la Vitrina:
+
+| Forma | Qué es | Ejemplos |
+|---|---|---|
+| 1 · **Solución** | Una app web nueva, casi siempre para un negocio: organiza la información, la conecta o ayuda a manejar el negocio | Una solución para restaurantes, una para rentas cortas |
+| 2 · **Herramienta** | Algo para cualquier uso. Son personales: cada usuario arma su propio juego y no hay dos iguales | Alma tendrá unas pocas de base (contratos, voz y clonar voz con el estudio, edición de video); la mayoría serán de otros creadores |
+| 3 · **Mejora** | Se pega a una solución o herramienta que ya existe y le da algo nuevo: otra función, otro comportamiento, otra vista | Juan prefiere que la mayoría sean gratis |
+
+**Cómo gana una mejora**:
+- La mejora gana **por lo que se hizo en la mejora**, no por la solución o herramienta de base: esa sigue siendo de su
+  autor y sigue ganando lo suyo.
+- El autor de la base **ve todas las mejoras** que se le hicieron, pero **no puede copiar** una y ponerla como suya.
+- Si una mejora tiene éxito y la base la **adopta de forma oficial**, empieza a recibir una parte automática de lo que
+  gana la base. Hasta un **20 %** de lo que gana la base se reparte entre las mejoras adoptadas (si hay 100 mejoras y se
+  adoptan 10, esas 10 se reparten esa parte).
+- Ese 20 % se reparte según **cuánto innova** cada mejora: cuántas funciones de la base cambia o agrega y qué tan
+  importantes son, no cuántas líneas escribió.
+- **Nunca cambia el dueño**: una mejora que reemplaza todo el código, o diez mejoras de la misma persona, no la vuelven
+  dueña de la base ni le pasan el 100 %.
+
+**Derechos de autor**: cada quien conserva los derechos de lo suyo. Quien trabaja en una mejora tiene los derechos de
+esa mejora; el autor de la base, los de la base.
+
+**Se gana por uso**: mientras más se usa una solución, herramienta o mejora, más gana; mientras menos, menos. Cuenta el
+**uso activo** (que la sigan usando, y cuánto), no solo las descargas. Cuidado: una app lenta pero necesaria no debe
+ganar más por tener más tiempo abierto. La forma justa de medirlo está en niebla (abajo).
+
+**Abierto, pero sin robar**: casi todo se puede leer y modificar casi por completo, sin cambiar su esencia. La
+competencia vale: alguien puede hacer algo parecido y competir. Lo que no vale es copiar una creación tal cual y
+lanzarla como propia.
+
+**La huella de cada creación** (para encontrar copias):
+- Cada creación que se arma con Alma lleva un **ID visible**.
+- Además lleva **IDs escondidos y cifrados**, repartidos en varias partes (uno al principio, uno en medio, uno al
+  final; con espacios o signos en posiciones distintas) que solo juntos forman el código.
+- Con eso, si ese ID aparece en otro código, se sabe de dónde salió. Y por secciones se sabe si copió todo, solo una
+  parte o solo cambió una parte.
+
+**Aprender de otros**: estudiar LEGO Ideas y otros negocios que ya repartieron así (investigación en curso, 4-dic-2026).
+
+Decisiones en niebla de esta parte (para Juan, una por una, después de la investigación):
+1. **Cómo se mide el uso** para pagar sin premiar lo lento (p. ej. usuarios activos que vuelven y tareas que terminan,
+   con un tope por usuario).
+2. **Cómo se mide cuánto innova una mejora** para repartir el 20 %.
+3. **Abierto o visible**: «código abierto» de verdad (MIT, GPL) deja copiar y relanzar legalmente. Para prohibir copias
+   hace falta una licencia que deje leer y modificar pero no relanzar (código visible). Recomendado: código visible con
+   licencia propia de la Vitrina, revisada por un abogado.
+4. **Qué pasa con una copia encontrada**: aviso, quitarla de la Vitrina, pasarle sus ganancias al original.
 
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
@@ -161,7 +209,7 @@ Decisiones en niebla de esta parte (para Juan, una por una):
    (no las descargas). La compuerta de seguridad y Juan siguen antes de que sea oficial.
 4. **¿Qué se cobra y quién paga?** (creación de pago, suscripción a Alma con todo incluido, o gratis con regalía pagada por
    Spacio). Se decide cuando exista la Fase 4.
-5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma) Juan, 4-dic-2026: las apps web de la Vitrina son código abierto; falta elegir la licencia exacta.
+5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma) Juan, 4-dic-2026: las apps web de la Vitrina son código abierto; falta elegir la licencia exacta. Ojo (sección 3e, decisión 3): para prohibir copias hace falta código visible, no código abierto de verdad.
 
 ## 7. Riesgos
 - **Seguridad**: una creación de otro no puede ver llaves, datos de huéspedes ni mandar mensajes sin el sí del dueño. El
@@ -172,6 +220,8 @@ Decisiones en niebla de esta parte (para Juan, una por una):
   abogado laboral: quién es dueño de qué, cuándo cambia y cómo se paga.
   Para el equipo de hoy (sección 3c): que quede por escrito en un anexo al contrato (la parte, qué cuenta y qué pasa si se
   va), revisado por un abogado.
+- **Derechos de autor y copias** (sección 3e): quién es dueño de una mejora adoptada, qué licencia deja modificar sin
+  dejar relanzar, y si la huella escondida sirve de prueba. Que lo revise un abogado de propiedad intelectual.
 - **Reglas de las tiendas**: si se cobra dentro de la app de iPhone, Apple cobra su parte; conviene cobrar por la web o la
   Caja de Alma. Hay que confirmarlo antes de la Fase 5.
 

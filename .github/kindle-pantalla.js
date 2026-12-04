@@ -51,6 +51,10 @@ const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ =
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(f, 'utf8');
 const sinComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/.*$/gm, '$1');
+/* La forma de UNA zona que deja pasar el Worker (ZONA_OK de kindle/worker/pantalla-puente.js), leída del Worker mismo: toda
+   zona que dibuja el Hub tiene que pasarla, o el Kindle la pierde (Juan, 4-dic-2026: la «n» de «N temas más» tumbaba los botones). */
+const ZONA_OK = (() => { const m = /const ZONA_OK = \/(.+?)\/;/.exec(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js'))); return m ? new RegExp(m[1]) : /^$/; })();
+const zonasPasan = z => { const l = String(z || '').split(';'); return !!z && l.length <= 80 && l.every(x => ZONA_OK.test(x)); };
 
 /* Utilities.formatDate con los patrones que usa la pantalla (yyyy MM dd HH H mm u Z), con Intl. */
 function formatDate(d, tz, f) {
@@ -476,10 +480,9 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   let iguales = 0, total = 0;
   for (let y = 0; y < 758; y += 37) for (let x = 0; x < 1024; x += 41) { total++; if (ph.px[y * 1024 + x] === pg.px[x * 758 + (757 - y)]) iguales++; }
   ok(iguales === total, `7 · la horizontal es la misma imagen que la girada, sin girar (${iguales}/${total} puntos; kpGirar_: lo de la derecha queda abajo)`);
-  const ZONAS = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;   // ZONAS_OK del Worker
   const todas = String(rh.zonas || '').split(';').map(t => { const m = /^([a-z][a-z0-9]*):(\d+),(\d+),(\d+),(\d+)$/.exec(t); return m && { id: m[1], x: +m[2], y: +m[3], w: +m[4], h: +m[5] }; });
   const zs = todas.slice(0, 10), ids = zs.map(z => z && z.id).join(',');
-  ok(ZONAS.test(rh.zonas) && ids === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes', '7 · zonas del menú: Inicio, Libros, Spacio, Casa, Música, Lectura, Familia, Enfoque, Ciudades y Ajustes al final (' + ids + ')');
+  ok(zonasPasan(rh.zonas) && ids === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes', '7 · zonas del menú: Inicio, Libros, Spacio, Casa, Música, Lectura, Familia, Enfoque, Ciudades y Ajustes al final (' + ids + ')');
   ok(zs.every((z, i) => z.x === 0 && z.w === 96 && (i === 0 ? z.y === 0 : z.y === zs[i - 1].y + zs[i - 1].h)) && zs[zs.length - 1].y + zs[zs.length - 1].h === 758, '7 · las zonas cubren el menú de arriba abajo, sin huecos ni encimarse');
   /* Inicio C (Ronda 8): todo se toca, nada de menos de 90 px, y los botones de Sonando antes que su bloque */
   const ini = todas.slice(10), iids = ini.map(z => z.id);
@@ -518,7 +521,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   /* Worker */
   const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
   ok(/request\.headers\.get\('X-Kindle-Horizontal'\) === '1'/.test(w) && /girar: horizontal \? '0' : '1'/.test(w), '7 · Worker: X-Kindle-Horizontal: 1 → girar=0 al Hub');
-  ok(/'X-Horizontal': j\.horizontal \? '1' : '0'/.test(w) && /ZONAS_OK\.test\(String\(j\.zonas/.test(w) && /extra\['X-Tablero-Zonas'\] = j\.zonas/.test(w), '7 · Worker: devuelve X-Horizontal y X-Tablero-Zonas solo si tienen la forma de ktZonasMenu_');
+  ok(/'X-Horizontal': j\.horizontal \? '1' : '0'/.test(w) && /const zonas = j\.horizontal \? zonasLimpias\(j\.zonas\) : ''/.test(w) && /if \(zonas\) extra\['X-Tablero-Zonas'\] = zonas/.test(w) && String(ZONA_OK) !== '/^$/', '7 · Worker: devuelve X-Horizontal y X-Tablero-Zonas zona por zona (una rara se queda fuera, las demás pasan)');
 }
 
 /* 8 · Libros del Kindle: listas y filas sugeridas (kindlelibros.js, 29-nov, Ronda 3 «B + C») */
@@ -584,14 +587,13 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const COMPLETO = Array.from({ length: 28 }, (_, k) => 'P' + String(k + 1).padStart(2, '0') + ' The new local models run well on a laptop, and the article explains what works, what it costs each month and which ideas could help a small rental business with its assistant. ' + (k % 3 ? 'It also compares two open models side by side.' : '')).join('\n\n') + '\n\n&lt;p&gt;Last &amp;amp; final words.&lt;/p&gt;';
   c.lecturaTextoDe_ = (d, t, p) => (Number(t) === 0 && Number(p) !== 2 ? COMPLETO : '');
   c.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
-  const ZON = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;
   const ESPERA = { spacio: ['LLEGADAS', 'SALIDAS', 'LIMPIEZAS', 'Brunelo 304', 'Flor'], casa: ['Sala', 'Cuarto', 'Luz sala', 'Prendida', 'Brillo', '60 %', '? sin confirmar', 'Cuarto', 'MÚSICA'], musica: ['SONANDO', 'Clair de lune', 'Debussy'],
     lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'VALENCIA', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
   const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 'mt', 't0', 't1', 'a0'] };
   for (const v of Object.keys(ESPERA)) {
     const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));
     const ids = String(r.zonas || '').split(';').map(z => z.split(':')[0]);
-    ok(r.ok && r.horizontal && pg && pg.ancho === 1024 && pg.alto === 758 && ZON.test(r.zonas) && ids.slice(0, 10).join() === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes' && (EXTRA[v] || []).every(x => ids.includes(x)) && ids.length === 10 + (EXTRA[v] || []).length + (v === 'lectura' ? 2 : 0),   // Lectura: más la nota destacada (t<n>k<m>) y el hueco del aviso «guardada» (Ronda 9)
+    ok(r.ok && r.horizontal && pg && pg.ancho === 1024 && pg.alto === 758 && zonasPasan(r.zonas) && ids.slice(0, 10).join() === 'inicio,libros,spacio,casa,musica,lectura,familia,enfoque,ciudades,ajustes' && (EXTRA[v] || []).every(x => ids.includes(x)) && ids.length === 10 + (EXTRA[v] || []).length + (v === 'lectura' ? 2 : 0),   // Lectura: más la nota destacada (t<n>k<m>) y el hueco del aviso «guardada» (Ronda 9)
       `9 · ${v}: horizontal 1024 × 758, con el menú y sus zonas (${ids.slice(10).join(', ') || 'sin botones'})`);
     const tx = c.run('kpDibujar_(V_, 1024, 758, Date.now(), { horizontal: true })', { V_: v }).textos, falta = ESPERA[v].filter(e => !tx.some(t => t.indexOf(e) >= 0));
     ok(!falta.length && tx.includes(({ spacio: 'Spacio', casa: 'Casa', musica: 'Música', lectura: 'Lectura', familia: 'Familia', ciudades: 'Ciudades' })[v]), `9 · ${v}: dice lo que tiene que decir` + (falta.length ? ': falta ' + falta.join(', ') : ''));
@@ -717,7 +719,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     function rc0(r) { return r.ok && !zonasDe(r).some(z => /^t\d/.test(z.id)); }
     const malos = []; [r0, a, b, u, v1, ar, q, viejo].forEach(x => x.tx.forEach(t => NUNCA.forEach(([re, w]) => { if (re.test(t)) malos.push(w + ' en «' + t + '»'); })));
     ok(!malos.length, '9 · Lectura: nada de huéspedes, correos ni teléfonos' + (malos.length ? ': ' + malos[0] : ''));
-    ok(zonasDe(ar.r).concat(zonasDe(q.r), zonasDe(viejo.r)).every(z => /^[a-z][a-z0-9]{1,11}$/.test(z.id)), '9 · Lectura: los nombres de las zonas caben en lo que acepta el Worker (hasta 12 letras y números)');
+    ok([r0, a, b, u, v1, ar, q, viejo].every(x => zonasPasan(x.r.zonas)), '9 · Lectura: todas las zonas de todas las pantallas pasan el ZONA_OK del Worker (si una no pasa, el Kindle pierde ese botón)');
     /* La foto: el Hub da la dirección solo de una pieza guardada con foto (op «lectura_foto», lo que pide el Worker) */
     const f1 = post(c, { llave: L, op: 'lectura_foto', tengo: '20261128060000', t: '0', i: '1' }), f2 = post(c, { llave: L, op: 'lectura_foto', tengo: '20261128060000', t: '0', i: '2' }),
       f3 = post(c, { llave: L, op: 'lectura_foto', tengo: '../x', t: '0', i: '1' }), f4 = post(c, { llave: 'kdl_' + '0'.repeat(64), op: 'lectura_foto', tengo: '20261128060000', t: '0', i: '1' }),
@@ -754,7 +756,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     c.LECTURA_DOC = Object.assign({}, DOC3, { version: '20261128060001', temas: DOC3.temas.concat([sinNada(3), { nombre: 'Finanzas personales', piezas: [DOC3.temas[1].piezas[0]] }, sinNada(5), { nombre: 'Política y actualidad', piezas: [DOC3.temas[1].piezas[1]] }]) });
     const i7 = ver(''), z7 = zonasDe(i7.r), zn = z7.find(z => z.id === 'n'), za = z7.find(z => z.id === 'a0');
     ok(i7.tx.includes('2 temas más') && i7.tx.includes('Archivos') && !i7.tx.includes('Todas y buscar') && zn && za && zn.w >= 90 && zn.h >= 90 && za.w >= 90 && za.h >= 90 && zn.x + zn.w <= za.x && zn.y > 600
-      && !i7.ids.some(id => /^t[5-6]$/.test(id)) && i7.ids.filter(id => /^e\d+$/.test(id)).length === 2 && !chicas(i7.r).length,
+      && !i7.ids.some(id => /^t[5-6]$/.test(id)) && i7.ids.filter(id => /^e\d+$/.test(id)).length === 2 && !chicas(i7.r).length && zonasPasan(i7.r.zonas),
       '9 · índice con 7 temas: los 5 primeros arriba y, abajo, «2 temas más» (n) al lado de «Archivos» (a0), separados y de 90 px o más; 2 ediciones anteriores en vez de 3');
     const n7 = ver('n'), tn = n7.ids.filter(id => /^t\d$/.test(id));
     ok(n7.tx.includes('Todos los temas') && n7.tx.includes('Política y actualidad') && n7.tx.includes('Tema extra 5') && tn.join() === 't0,t1,t4,t6' && n7.ids.includes('temas') && !chicas(n7.r).length,

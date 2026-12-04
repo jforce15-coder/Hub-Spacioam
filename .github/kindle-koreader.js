@@ -99,7 +99,7 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
   const nombresLua = /Comun\.NOMBRES = \{([\s\S]*?)\}/.exec(fuente['tablero_comun.lua']), idsLua = nombresLua ? [...nombresLua[1].matchAll(/(\w+) = "/g)].map(m => m[1]) : [];
   const menuLua = /Comun\.MENU = \{([^}]*)\}/.exec(fuente['tablero_comun.lua']), ordenLua = menuLua ? [...menuLua[1].matchAll(/"(\w+)"/g)].map(m => m[1]) : [];
   ok(ids.length === 10 && ids[1] === 'libros' && ids[9] === 'ajustes' && ids.join() === idsLua.join() && ids.join() === ordenLua.join(), '3 · el menú del complemento (Comun.MENU y sus nombres) es el del tablero, en el mismo orden, con Libros y con Ajustes al final (' + ids.join(', ') + ')');
-  ok(/"x-tablero-zonas"/.test(fuente['tablero_red.lua']) && /self:ponerDatos\(meta\.zonas, meta\.firmas, meta\.boleto/.test(codigo['tablero_pantalla.lua']) && /self\.zonas = Comun\.leerZonas\(zonas\)/.test(codigo['tablero_pantalla.lua']) && /\["X-Kindle-Horizontal"\] = "1"/.test(codigo['tablero_pantalla.lua']), '3 · pide el tablero sin girar (X-Kindle-Horizontal: 1) y lee las zonas de X-Tablero-Zonas');
+  ok(/"x-tablero-zonas"/.test(fuente['tablero_red.lua']) && /self:ponerDatos\(meta\.zonas, meta\.firmas, meta\.boleto, os\.time\(\), not girada\)/.test(codigo['tablero_pantalla.lua']) && /self:ponerDatos\(m\.zonas, m\.firmas, m\.boleto, m\.t, not girada\)/.test(codigo['tablero_pantalla.lua']) && /Comun\.conMenu\(self\.zonas/.test(codigo['tablero_pantalla.lua']) && /self\.zonas = Comun\.leerZonas\(zonas\)/.test(codigo['tablero_pantalla.lua']) && /\["X-Kindle-Horizontal"\] = "1"/.test(codigo['tablero_pantalla.lua']), '3 · pide el tablero sin girar (X-Kindle-Horizontal: 1), lee las zonas de X-Tablero-Zonas y, a una pantalla acostada sin menú, le pone el menú');
   const numeros = (codigo['tablero_pantalla.lua'].match(/\b(96|84|758|1024)\b/g) || []);
   ok(!numeros.length, '3 · tablero_pantalla.lua no tiene medidas del menú ni de la pantalla escritas' + (numeros.length ? ': ' + numeros.join(', ') : ''));
   ok(/preventStandby\(\)/.test(codigo['tablero_comun.lua']) && /allowStandby\(\)/.test(codigo['tablero_comun.lua']) && /preventScreenSaver 1/.test(codigo['tablero_comun.lua']) && /preventScreenSaver 0/.test(codigo['tablero_comun.lua']) && /Comun\.despierto\(false\)/.test(codigo['tablero_pantalla.lua']), '3 · mientras carga no se duerme (preventStandby y preventScreenSaver, como KeepAlive) y lo devuelve al cerrar');
@@ -188,9 +188,13 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     ok(r1.headers.get('X-Horizontal') === '1' && r1.headers.get('X-Tablero-Zonas') === 'inicio:0,0,96,84;libros:0,84,96,84' && r1.headers.get('X-Rotar-Tablero') === '3', '4 · Worker: devuelve X-Horizontal, X-Tablero-Zonas y los minutos');
     const r2 = await pedir({}), c2 = new URLSearchParams(enviados[1].cuerpo);
     ok(c2.get('girar') === '1', '4 · Worker: sin el encabezado pide girar=1 (KUAL sigue igual)');
-    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84;<script>' };
+    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: 'inicio:0,0,96,84;<script>;n:550,622,228,136;ajustes:0,682,96,76' };
     const r3 = await pedir({ 'X-Kindle-Horizontal': '1' });
-    ok(r3.headers.get('X-Tablero-Zonas') === null && r2.status === 200, '4 · Worker: unas zonas con otra forma no pasan');
+    ok(r3.headers.get('X-Tablero-Zonas') === 'inicio:0,0,96,84;n:550,622,228,136;ajustes:0,682,96,76' && r2.status === 200,
+      '4 · Worker: las zonas se revisan una por una: la de otra forma no pasa y las demás sí (Juan, 4-dic-2026: la «n» de «N temas más» dejaba la Lectura sin ningún botón, ni Ajustes)');
+    respuesta = { ok: true, modo: 'mosaico', png: PNG, horizontal: true, zonas: '<script>' };
+    const r3b = await pedir({ 'X-Kindle-Horizontal': '1' });
+    ok(r3b.headers.get('X-Tablero-Zonas') === null, '4 · Worker: sin ninguna zona buena no va el encabezado');
     const r4 = await W.fetch(new Request('https://kindle-pantalla.prueba.workers.dev/?ancho=758&llave=' + L, { headers: { 'X-Kindle-Horizontal': '1' } }));
     ok(r4.status === 400, '4 · Worker: la llave en la URL se rechaza (400)');
     /* POST /libros/clasificar */
@@ -346,7 +350,7 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       const piezas = []; let k = 6;
       while (k < bl.length) { const nl2 = bl.indexOf(10, k), cab = bl.slice(k, nl2).toString('utf8').split('\t'), n = Number(cab[4]); piezas.push({ cab, png: bl.slice(nl2 + 1, nl2 + 1 + n) }); k = nl2 + 1 + n; }
       ok(l1.status === 200 && l1.headers.get('Content-Type') === 'application/octet-stream' && bl.slice(0, 6).toString() === 'LOTE1\n' && el.get('op') === 'lectura_lote' && el.get('navs') === '-,t0p1,t0p2' && el.get('ancho') === '758' && el.get('llave') === L
-        && piezas.length === 2 && piezas[0].cab.join('|') === '-|20261128060000|inicio:0,0,96,84;guardada:440,14,300,90||' + P2.length && piezas[1].cab.slice(0, 4).join('|') === 't0p1|20261128060000||20261128060000.0.1:136,102,840,198' && piezas.every(x => x.png.equals(P2)),
+        && piezas.length === 2 && piezas[0].cab.join('|') === '-|20261128060000|inicio:0,0,96,84;guardada:440,14,300,90||' + P2.length && piezas[1].cab.slice(0, 4).join('|') === 't0p1|20261128060000|inicio:0,0,96,84|20261128060000.0.1:136,102,840,198' && piezas.every(x => x.png.equals(P2)),
         '4 · Worker: GET /lectura/lote pide las páginas al Hub en UN pedido (op «lectura_lote», hasta 6, sin búsquedas) y devuelve «LOTE1» con cada PNG y su línea nav · versión · zonas · fotos (lo mal formado, lo no pedido y lo que no es PNG no pasan)');
       const l2 = await W.fetch(new Request(LOTE, { headers: { 'X-Kindle-Llave': L, 'X-Lectura-Navs': 'q0_x,../x' } })), l3 = await W.fetch(new Request(LOTE, { headers: { 'X-Lectura-Navs': 't0p0' } }));
       ok(l2.status === 400 && l3.status === 401 && enviados.length === nl + 1, '4 · Worker: un lote sin páginas válidas (400) o sin llave (401) ni llega al Hub');
@@ -524,6 +528,22 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       fs.writeFileSync(path.join(tc, 'otro.pem'), 'x'); fs.writeFileSync(path.join(ec, 'config', 'pantalla.conf'), 'CA=' + path.join(raiz, 'otro.pem') + '\n'); const c3 = ca();
       ok(c0 === 'ca sistema' && c1 === 'ca ' + path.join(raiz, 'extensions', 'pantalla-spacio', 'config', 'cacert.pem') && c2 === 'ca ' + path.join(raiz, 'koreader', 'data', 'ca-bundle.crt') && c3 === 'ca ' + path.join(raiz, 'otro.pem'),
         '5 · decisión 008: el paquete de certificados es el de CA= (si existe), si no el de KOReader, si no config/cacert.pem; sin ninguno, el del sistema (' + [c0, c1, c2, c3].map(x => x.replace(raiz, '…')).join(' · ') + ')');
+      /* Juan, 4-dic-2026 («no actualiza, código 000»): el Kindle viejo necesita GlobalSign Root CA (la cadena de Cloudflare va
+         por «GTS Root R1 firmada por GlobalSign»), que ya no está en los paquetes de hoy. Va escrita en los dos .sh, igual y
+         con su huella; curl recibe cache/ca-spacio.pem = el paquete elegido + esa raíz. */
+      const raizDe = f => (/raiz_globalsign\(\) \{\n\tcat <<'PEM'\n(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)\nPEM\n\}/.exec(leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', f))) || [])[1] || '';
+      const rt = raizDe('tablero.sh'), rp = raizDe('pantalla.sh');
+      let huellaR = ''; try { huellaR = new (require('crypto').X509Certificate)(rt).fingerprint256; } catch (e) { huellaR = 'mala'; }
+      ok(rt && rt === rp && huellaR === 'EB:D4:10:40:E4:BB:3E:C7:42:C9:E3:81:D3:1E:F2:A4:1A:48:B6:68:5C:96:E7:CE:F3:C1:DF:6C:D4:33:1C:99',
+        '5 · decisión 008: tablero.sh y pantalla.sh traen la misma raíz GlobalSign Root CA, con su huella SHA-256 (' + huellaR.slice(0, 11) + '…)');
+      const corre = (...a) => { try { return cp.execFileSync('sh', [path.join(ec, 'bin', 'tablero.sh')].concat(a), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000 }).trim(); } catch (e) { return 'FALLA'; } };
+      fs.writeFileSync(path.join(tc, 'otro.pem'), '-----BEGIN CERTIFICATE-----\nPAQUETE\n-----END CERTIFICATE-----\n');
+      const usado = corre('ca_usado'), junto = path.join(raiz, 'extensions', 'pantalla-spacio', 'cache', 'ca-spacio.pem'), tj = fs.existsSync(junto) ? leer(junto) : '';
+      ok(usado === 'ca_usado ' + junto && tj.startsWith('-----BEGIN CERTIFICATE-----\nPAQUETE\n') && tj.includes(rt),
+        '5 · decisión 008: curl recibe cache/ca-spacio.pem, el paquete elegido con la raíz GlobalSign al final');
+      const p0 = corre('porque', '0', '503'), p6 = corre('porque', '6', '000'), p60 = corre('porque', '60', '000');
+      ok(p0 === 'código 503' && /^no se encuentra el servidor: revisa el wifi \(código 000, error 6 de curl\)$/.test(p6) && /(no confía en el certificado|la fecha del Kindle está mal).*error 60 de curl/.test(p60),
+        '5 · «código 000» ya no sale solo: dice si es el wifi, la conexión, la demora, el certificado o la fecha del Kindle');
       fs.rmSync(tc, { recursive: true, force: true }); }
     /* Kindle viejo · el paquete (kindle/koreader/armar-paquete-kindle-viejo.js), con fuentes de mentira (file://) */
     if (hay('curl') && hay('tar') && hay('xz')) {

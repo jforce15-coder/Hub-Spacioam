@@ -135,10 +135,14 @@ function Pantalla:init()
     if self:ultimaDe(self.vista) then self.mostrando = self.vista end
 end
 
---- Las zonas, las huellas de Casa y el boleto de la imagen que se ve.
-function Pantalla:ponerDatos(zonas, firmas, boleto, t)
+--- Las zonas, las huellas de Casa y el boleto de la imagen que se ve. acostada: es una pantalla del Hub acostada (todas
+--- llevan el menú de la izquierda): si sus zonas llegaron sin el menú, se le ponen (Comun.conMenu).
+function Pantalla:ponerDatos(zonas, firmas, boleto, t, acostada)
     self.zonas_texto, self.firmas_texto = zonas or "", firmas or ""
     self.zonas = Comun.leerZonas(zonas)
+    if acostada then
+        self.zonas = Comun.conMenu(self.zonas, math.max(Screen:getWidth(), Screen:getHeight()), math.min(Screen:getWidth(), Screen:getHeight()))
+    end
     self.firmas = Comun.leerFirmas(firmas)
     if Comun.boletoOk(boleto) then self.boleto, self.boleto_t = boleto, tonumber(t) or os.time()
     else self.boleto, self.boleto_t = nil, nil end
@@ -158,7 +162,7 @@ function Pantalla:ultimaDe(vista)
     local m = leerMetaVista(vista)
     local girada = Comun.leerArchivo(Comun.ruta("tablero.giro")) == "girada" and vista == "tablero"
     if not self:ponerImagen(ruta, girada) then return false end
-    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t)
+    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t, not girada)
     self.marcas = nil
     if vista == "lectura" then Lectura.ponerFotos(self, m.fotos, false) end   -- las fotos que ya están en el Kindle
     return true
@@ -505,7 +509,7 @@ function Pantalla:bajarVista(vista, como)
                 if vista == "tablero" then Comun.guardarArchivo(Comun.ruta("tablero.giro"), girada and "girada" or "horizontal") end
                 -- La misma imagen que ya se ve (la guardada): no se vuelve a pintar; solo cambian las zonas y el boleto.
                 local igual = antes ~= nil and self.mostrando == vista and not self.marcas and self.imagen ~= nil and self.girada == girada and Comun.leerArchivo(destino) == antes
-                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time())
+                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time(), not girada)
                 if meta.menu and meta.menu ~= "" then Comun.ponerMenu(meta.menu) end   -- #1170 T2: lo que dice el Kindle según su perfil
                 self.zonas_ancho = alto
                 guardarMetaVista(vista, meta.zonas, meta.firmas, meta.boleto, nil, meta.fotos)
@@ -544,7 +548,7 @@ function Pantalla:verGuardada(ruta, zonas, fotos, como)
     if not igual and not Comun.guardarArchivo(destino, datos) then return false end
     guardarMetaVista("lectura", zonas, nil, nil, nil, fotos)
     self.zonas_ancho = math.max(Screen:getWidth(), Screen:getHeight())
-    self:ponerDatos(zonas, nil, nil)
+    self:ponerDatos(zonas, nil, nil, nil, true)
     self.estado = "tablero"
     if not igual then
         if not self:ponerImagen(destino, false) then return false end

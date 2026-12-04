@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="ds/tokens/fonts.css">
 <link rel="stylesheet" href="ds/tokens/colors.css">
 <link rel="stylesheet" href="ds/tokens/typography.css">
-<!-- Página pública y propia del repo (no la toca el export de Claude Design). Sin sesión ni scripts. -->
+<!-- Página pública y propia del repo (no la toca el export de Claude Design). Sin sesión; solo carga sa-nav para la roca (la roca siempre visible). -->
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #FAFAFA; color: #3E3F3F; font-family: var(--font-sans, Montserrat, system-ui, sans-serif); font-size: 15.5px; line-height: 1.7; letter-spacing: .01em; }
@@ -94,5 +94,8 @@
 
   <footer>© Spacio AM</footer>
 </main>
+<!-- La roca siempre visible (Juan, 4-dic-2026; .github/roca-siempre.js): la roca de siempre también aquí (SANav.pagina). -->
+<script src="js/sa-nav.js?v=2026-12-04-roca-siempre-b"></script>
+<script>SANav.pagina();</script>
 </body>
 </html>

@@ -9,6 +9,7 @@
       tamaño, con todo en su lugar; sin números raros, sin saltos, dentro del área segura, y nunca dos cosas encimadas
       (ni lo que lleva con la roca ni dos cosas entre ellas).
    4 bis. Tocar a media escena: primero el asombro y después todos vuelven a su lugar en personaje, con el camino del invitado.
+   4 ter. En el mismo plano: la roca nunca cambia de tamaño mientras se mueve (escenas, vuelta tras un toque y viajes).
    5. Cuándo no: reducir movimiento, conversación, chat, panel abierto, página escondida, el menú o una escena de la página.
    6. Nombres neutros: ningún personaje ni película (la regla PERSONAJE de .github/correcciones.js).
    7. Todo conectado: el inicio la pide, el cuadro de la roca la llama y la dibuja, las manos (js/alma-fisica.js) agarran,
@@ -123,10 +124,10 @@ for (const [k, e, E] of ESC) for (let v = 0; v < (E.objeto ? T.objeto.variantes 
   const ob = objetos(esc, G0); if (!ob) continue; const g = Object.assign({ o: ob }, G0);
   for (const u of [.12, .3, .5, .7, .9]) {
     const p = pose(esc, u, g, T), K = corte(esc, p, g, T), N = Math.max(2, Math.round(K.ms / 16.7)), nom = k + '/' + e + ' v' + v + (sp ? ' espejo' : '') + ' al ' + Math.round(u * 100) + '%'; nC++;
-    const AS = C5.asombro.ms; if (!(K.ms >= C5.min_ms + AS - .5 && K.ms <= C5.max_ms + AS + .5)) cDura.push(nom + ' ' + Math.round(K.ms) + ' ms');
+    const AS = C5.asombro.ms; if (!(K.ms >= C5.min_ms + AS - .5 && K.ms <= C5.max_ms + AS + ((T.plano || {}).crece_ms || 0) + .5)) cDura.push(nom + ' ' + Math.round(K.ms) + ' ms');
     const s0 = K.f(K.a * .5), s1 = K.f(K.a * .999), sx = K.f(K.a);   // el asombro: en su lugar, con su «!», y al final justo como estaba
     if (!(Math.abs(s0.x - p.x) < 10 && s0.y <= p.y + 10 && s0.a > .5 && s0.sy > p.sy && Math.hypot(s1.x - p.x, s1.y - p.y) < 1.5 && !sx.a && Math.hypot(sx.x - p.x, sx.y - p.y) < 6 && s0.o.every((o, j) => !o || !o.ag || o.y <= p.o[j].y + 2))) cAsom.push(nom);
-    const k0 = camino(esc.camino, { x: p.x, y: p.y }, { x: g.hx, y: g.hy }, g, T, sp ? -1 : 1), m = K.f(K.a + (1 - K.a) * (K.sp + .5 * (1 - K.sp))), m0 = k0.f(.5);
+    const k0 = camino(esc.camino, { x: p.x, y: p.y }, { x: g.hx, y: g.hy }, g, T, sp ? -1 : 1), m = K.f(K.a + (1 - K.a) * (K.sp + .5 * (1 - (K.cg || 0)) * (1 - K.sp))), m0 = k0.f(.5);
     if (Math.hypot(m.x - m0.x, m.y - m0.y) > 8) cPers.push(nom);
     let prev = p, raro = false, salto = 0, saltoO = 0, fu = 0, enc = 0;
     for (let i = 1; i <= N; i++) {
@@ -161,6 +162,28 @@ ok(!encimados.length, '4 · nunca dos cosas encimadas: lo que lleva no toca la r
 const e1 = { invitado: 'gigante', escena: 'se_sienta', camino: 'piso', objeto: null, n: 0, variante: 0, espejo: false, ms: 8600 }, e2 = Object.assign({}, e1, { espejo: true });
 const m = pose(e1, .3, G0, T), me = pose(e2, .3, G0, T);
 ok(Math.abs((m.x - G0.l) - (G0.r - me.x)) < 1 && Math.abs(m.y - me.y) < 1 && Math.abs(m.s - T.chico) < .01, '4 · el espejo es la misma escena al revés, y mientras pasea va chica (' + T.chico + ')');
+/* 4 ter · en el mismo plano (Juan, 4-dic-2026: «que Alma se quede en 2 dimensiones; que no se aleje ni se acerque»): la roca
+   nunca cambia de tamaño mientras se mueve (eso se ve como ir hacia atrás). Se encoge o crece solo quieta, en su lugar:
+   en cada escena, al volver tras un toque y en los viajes. Las excepciones van con nombre en siesta.plano.excepciones. */
+const PL = T.plano || {}, EXC = PL.excepciones || [], planoV = fn('rocaPlanoViaje');
+const andaYCambia = (f, n) => { let a = f(0), malo = 0; for (let i = 1; i <= n; i++) { const b = f(i / n), mov = Math.hypot(b.x - a.x, b.y - a.y), ds = Math.abs(b.s - a.s); if (mov > 1.2 && ds > .004 && ds * 100 > mov * .02) malo++; a = b; } return malo; };
+let pMal = [], pCorte = [], nP = 0;
+for (const [k, e, E] of ESC) {
+  if (EXC.indexOf(k + '/' + e) >= 0) continue;
+  for (let v = 0; v < (E.objeto ? T.objeto.variantes : 1); v += 2) for (const sp of [0, 1]) {
+    const esc = { invitado: k, escena: e, camino: T.invitados[k].camino, objeto: E.objeto || null, n: E.objeto ? E.n || 1 : 0, variante: v, espejo: !!sp, ms: E.ms };
+    const ob = objetos(esc, G0); if (!ob) continue; const g = Object.assign({ o: ob }, G0), nom = k + '/' + e + ' v' + v + (sp ? ' espejo' : ''); nP++;
+    const malo = andaYCambia((u) => pose(esc, u, g, T), 1200); if (malo > 2) pMal.push(nom + ' (' + malo + ' cuadros)');
+    for (const u of [.12, .5, .9]) { const p = pose(esc, u, g, T), K = corte(esc, p, g, T); const m2 = andaYCambia((x) => K.f(K.a + (1 - K.a) * x), 600); if (m2 > 2) pCorte.push(nom + ' al ' + Math.round(u * 100) + '%'); }
+  }
+}
+ok(PL.encoge_ms >= 200 && PL.crece_ms >= 200 && PL.crece_ms <= 700 && Array.isArray(EXC) && EXC.length <= 3, '4 ter · roca.json → siesta.plano: se encoge y crece quieta (' + PL.encoge_ms + ' / ' + PL.crece_ms + ' ms) y casi sin excepciones (' + EXC.length + ')', 'ds/tokens/roca.json');
+ok(!pMal.length, '4 ter · en el mismo plano: en las ' + nP + ' escenas la roca no cambia de tamaño mientras camina; se encoge y crece en su lugar' + lst(pMal));
+ok(!pCorte.length, '4 ter · al volver tras un toque también: camina a su tamaño y crece ya en casa' + lst(pCorte));
+const VP = J.viajes.plano || {}, pv = planoV || (() => ({ m: -1, s: -1 })), sale = [0, .1, .2, .5, 1].map((u) => pv(u, 230, 74, .2)), llega = [0, .5, .8, .9, 1].map((u) => pv(u, 74, 230, .2));
+ok(planoV && VP.cambio_ms >= 150 && sale[1].m === 0 && sale[2].s === 74 && sale[4].m === 1 && llega[1].s === 74 && llega[2].m === 1 && llega[3].s > 74 && llega[4].s === 230 && /fc: cm \/ \(plan\.ms \+ cm\)/.test(NAV) && /rocaPlanoViaje\(u, an\.sA, an\.sB, an\.fc \|\| 0\)/.test(NAV),
+  '4 ter · los viajes también: al salir del centro se achica quieta y luego anda; al volver, anda y crece quieta (rocaPlanoViaje, viajes.plano.cambio_ms ' + VP.cambio_ms + ')');
+
 /* 5 · cuándo no */
 const base = { activa: true, esc: true, escO: null, on: false, chat: false, vis: true, menu: 1, arrastre: false, rm: false, viaje: false, visible: true, panel: false };
 ok(puede(base), '5 · en el inicio quieto, sí');

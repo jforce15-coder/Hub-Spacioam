@@ -11,7 +11,8 @@
       no lleva mini piedra; los tutoriales, el Buscador y el organigrama tampoco; la sa-chat-roca sin encajar va vacía.
    3. El pulso y la voz salen de los tokens (ciclo, curva, gelatina); la roca suelta y el botón respiran; «reducir movimiento»
       la deja quieta con el halo fijo.
-   4. Logo y destello: el logo ΛLMΛ / «ΛL» (ROCA.logo) en reposo, el destello (ROCA.destello) cuando Alma hace algo (san-hace).
+   4. El logo ΛLMΛ / «ΛL» (ROCA.logo) siempre, también cuando Alma hace algo (san-hace); la piedra nunca lleva el destello
+      (Juan, 4-dic-2026: solo es la ✕ del menú; lo revisa a fondo .github/llamada-roca.js).
    5. Nunca sin roca: las páginas del equipo cargan sa-nav (o montan la roca de siempre con SANav.pagina).
    6. Las 9 posiciones (Juan, 2-dic-2026: «siempre debe estar en alguna de las 9 posiciones […] 8 alrededor de la pantalla y 1
       al centro»; salía cortada arriba a la derecha, encima de la barra de estado): rocaLugar da el punto de cada una dentro
@@ -128,9 +129,9 @@ ok(!/data-esfera="proposito"\] \{ --san-halo/.test(INI) && /HALOS = Object\.keys
   '3 · los halos por esfera y el de Claudio salen de los tokens');
 
 /* 4 · logo y destello */
-ok(/function piedraHTML[\s\S]{0,500}LOGO \+ DEST/.test(NAV) && /var LOGO = glifo\(ROCA\.logo\.completo/.test(NAV) && /ROCA\.destello\.d/.test(NAV), '4 · la piedra lleva el logo y el destello de los tokens');
-ok(/\.san-scope\.san-hace \.san-st-spark>\.san-lg\{opacity:0/.test(NAV) && /function haceUpd\(\)/.test(NAV) && /hace\("pensando", on\)/.test(NAV) && /hace\("mejorando", true\)/.test(NAV) && /hace: function \(on\)/.test(NAV),
-  '4 · destello cuando Alma hace algo (pensando, mejorando, hablando, escuchando, SANav.hace); al terminar, el logo');
+ok(/function piedraHTML[\s\S]{0,500}<div class="san-st-spark">' \+ LOGO \+ '<\/div>'/.test(NAV) && /var LOGO = glifo\(ROCA\.logo\.completo/.test(NAV) && !/san-st-dest/.test(NAV), '4 · la piedra lleva el logo de los tokens y ningún destello');
+ok(!/\.san-hace[^"]*\.san-lg[^{]*\{[^}]*opacity:0/.test(NAV) && /function haceUpd\(\)/.test(NAV) && /hace\("pensando", on\)/.test(NAV) && /hace\("mejorando", true\)/.test(NAV) && /hace: function \(on\)/.test(NAV),
+  '4 · cuando Alma hace algo (pensando, mejorando, hablando, escuchando, SANav.hace) la cara no se esconde');
 ok(/@container \(min-width:" \+ LG\.grande_desde/.test(NAV), '4 · ΛLMΛ desde 120 px; «ΛL» más chica');
 
 /* 5 · nunca sin roca: la lista de las pantallas sin la roca de sa-nav (y su razón) vive en .github/roca-siempre.js (la roca

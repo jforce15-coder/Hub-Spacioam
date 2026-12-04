@@ -288,6 +288,12 @@
       "entra_ms": 450,
       "sale_ms": 700
     },
+    "llamada": {
+      "_": "La cara en la llamada (Juan, 4-dic-2026: «iniciar la llamada no debe interrumpir lo que se está mostrando ya en el botón roca… si tiene ojos, empieza a expresarse con los ojos; si no tiene nada, simplemente es el botón roca»). Al empezar la llamada la cara sigue como estaba (rocaCaraDespierta: la llamada sola nunca la trae ni la quita) y, mientras tenga ojos, se expresa solo con ellos: habla, la expresión de cuando Alma habla; escucha, la de cuando te escucha (null: los ojos de siempre, que parpadean y miran); k, cuánto se nota (0…1). Sin marcas, sin color y sin mover el cuerpo: nunca un cambio drástico. Lo revisa .github/llamada-roca.js.",
+      "habla": "alegre",
+      "escucha": null,
+      "k": 0.6
+    },
     "personajes": {
       "_": "Juan, 4-dic-2026: «Alma toma un personaje, el último que tuvo en la siesta, y lo imita con expresiones». Por invitado: sus expresiones con su peso (ex) y su saludo. Sin siesta todavía, el robot del mes.",
       "brinco": {"ex": [["alegre", 3], ["hurra", 2], ["risa", 1]], "saludo": "brinco"},

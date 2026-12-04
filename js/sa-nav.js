@@ -303,6 +303,8 @@
     ".san-scope .san-cola{position:absolute;left:0;top:0;pointer-events:none}",
     /* La capa de la escena juguetona de la apertura (escenaFin, esMarca, esPolvo): debajo de la roca; nada la tapa. */
     ".san-scope .san-esc{position:absolute;inset:0;pointer-events:none;overflow:visible}",
+    /* durante la escena la roca va encima de todo lo de su capa (Pregúntale a Alma, Iniciar llamada, «Toca a Alma»): nada la tapa */
+    "html[data-apertura] .san-scope .san-ov .san-rock{z-index:6}",
     ".san-scope .san-esc-m{position:absolute;left:0;top:0;font:800 26px/1 Montserrat,system-ui,sans-serif;font-style:normal;color:#FFF8EC;text-shadow:0 0 10px rgba(242,160,126,.9),0 1px 3px rgba(70,50,40,.45);transform-origin:50% 100%;opacity:0}",
     ".san-scope .san-esc-p{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,250,244,.85);opacity:0}",
     /* la reacción de un gesto (gestoReac): una tarjetita con una palabra y el color de su esfera, aparte de la roca */

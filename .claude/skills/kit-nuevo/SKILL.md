@@ -26,6 +26,8 @@ sí de Juan: nace en el PR del trabajo que lo pidió y se le dice en una línea 
      `"opcional": true` lo que a veces sobra.
    - **veredictos:** `bueno` (con cuál queda probado) y `otros`.
    - **sigue_con:** el kit que va después, si lo hay.
+   - **para:** `["sesion"]` (por omisión) si es de código; agrega `"alma"` si Alma lo puede llevar sola (operación,
+     evaluar). Un pedido que Alma anotó con «falta» (registro, espera a sesión) casi siempre lleva `"alma"`.
    - **origen:** «pedido de Juan, <fecha>» y qué lo hizo nacer.
 5. **¿Falta una fase de verdad?** Por ejemplo, «visita» para revisar un apartamento en persona, o «fotos» para la campaña.
    Escríbela en `kits/<id>/fases/<fase>.md` con la misma forma que las de `kits/fases/`: Qué hace · Hecha cuando · Deja

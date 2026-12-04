@@ -13,6 +13,9 @@
       "no_cuando": [
         "es algo nuevo que nunca existió (construir)"
       ],
+      "para": [
+        "sesion"
+      ],
       "fases": [
         "recibir",
         "causa",
@@ -37,6 +40,9 @@
         "algo que antes funcionaba y ahora falla (arreglar)",
         "todavía no se sabe si vale la pena (evaluar-idea)",
         "un cambio chico donde todo es tinta: se construye directo, sin kit"
+      ],
+      "para": [
+        "sesion"
       ],
       "fases": [
         "recibir",
@@ -65,12 +71,46 @@
       "no_cuando": [
         "Juan ya dijo que se hace (construir)"
       ],
+      "para": [
+        "sesion",
+        "alma"
+      ],
       "fases": [
         "recibir",
         "investigar",
         "definir",
         "dar-forma",
         "decidir",
+        "cierre"
+      ],
+      "estado": "nuevo",
+      "usos": 0,
+      "abiertos": 0
+    },
+    {
+      "id": "operacion",
+      "nombre": "Pedido de operación",
+      "para_que": "Llevar un pedido del día a día de las propiedades (un dato que cambió, una gestión con un proveedor, una reparación que coordinar) desde lo que dijo Juan hasta comprobar que quedó hecho.",
+      "cuando": [
+        "Juan pide algo de una propiedad, un huésped, el equipo o un proveedor que toma más de un paso",
+        "cambió un dato de operación (un número de recepción, un código, un horario) y hay que ponerlo al día donde se usa",
+        "coordinar una reparación, una compra o una visita y confirmar que pasó"
+      ],
+      "no_cuando": [
+        "cambiar el código del Hub o de la app (construir o arreglar, en una sesión de Claude)",
+        "decidir si una idea vale la pena antes de hacerla (evaluar-idea)",
+        "algo de un solo paso: se hace directo, sin kit"
+      ],
+      "para": [
+        "alma",
+        "sesion"
+      ],
+      "fases": [
+        "recibir",
+        "investigar",
+        "aclarar",
+        "hacer",
+        "comprobar",
         "cierre"
       ],
       "estado": "nuevo",

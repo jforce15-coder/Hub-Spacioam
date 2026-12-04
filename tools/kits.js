@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 /* Los kits (kits/README.md): valida las recetas, arma el catálogo y abre trabajos en specs/.
      node tools/kits.js --revisar              recetas válidas, catálogo al día, trabajos sanos y sin datos personales
-     node tools/kits.js --catalogo             vuelve a escribir kits/catalogo.json (nunca a mano)
+     node tools/kits.js --catalogo             vuelve a escribir kits/catalogo.json y apps-script/kitsdatos.js (nunca a mano)
      node tools/kits.js --abiertos             los trabajos sin veredicto, con su kit y su fase
      node tools/kits.js --nuevo <id> "<nombre>" "<para qué>"   receta nueva con fases de partida (recibir … cierre)
      node tools/kits.js --trabajo <kit> <nombre> [AAAA-MM-DD]  abre specs/<fecha>-<nombre>/ con su estado.json
-   Un kit es «probado» si tiene al menos un trabajo cerrado con un veredicto bueno; si no, «nuevo» (se calcula, no se marca). */
+   Un kit es «probado» si tiene al menos un trabajo cerrado con un veredicto bueno; si no, «nuevo» (se calcula, no se marca).
+   «para» dice quién lo usa: «sesion» (Claude Code, por omisión) y/o «alma». Los de Alma viajan dentro del Apps Script
+   (apps-script/kitsdatos.js, con el qué hace y el hecha cuando de cada fase): Alma no lee el repo (kits/README.md). */
 'use strict';
 const fs = require('fs'), path = require('path');
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TEL = /(?:\+\d[\d\s-]{7,}\d|\b\d{4}[\s-]\d{4}\b)/;   // un teléfono (+502 …, 5555-5555)
 const CORREO = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const PARA = ['sesion', 'alma'];
+const ALMA_JS = path.join('apps-script', 'kitsdatos.js');
 
 function leerJSON(f) { return JSON.parse(fs.readFileSync(f, 'utf8')); }
 function carpetas(d) { return fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(x => x.isDirectory()).map(x => x.name).sort() : []; }
@@ -39,6 +43,20 @@ function cargar(raiz) {
   return { raiz, fases, kits, trabajos };
 }
 
+function paraDe(k) { return Array.isArray(k.para) && k.para.length ? k.para : ['sesion']; }
+
+/* El archivo de una fase: la propia del kit primero, si no la que se reusa. */
+function archivoFase(c, k, id) {
+  const propia = path.join(c.raiz, 'kits', k._dir, 'fases', id + '.md');
+  return fs.existsSync(propia) ? propia : path.join(c.raiz, 'kits', 'fases', id + '.md');
+}
+/* «Qué hace» y «Hecha cuando» de una fase, como texto plano (lo que Alma lee de cada fase). */
+function textoFase(c, k, id) {
+  const f = archivoFase(c, k, id), md = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  const linea = et => { const m = md.match(new RegExp('\\*\\*' + et + ':\\*\\*\\s*(.+)')); return m ? m[1].replace(/`/g, '').trim() : ''; };
+  return { que_hace: linea('Qué hace'), hecha_cuando: linea('Hecha cuando') };
+}
+
 function esBueno(k, t) { return !!(t.veredicto && k && k.veredictos && (k.veredictos.bueno || []).includes(t.veredicto)); }
 
 /* La lista corta que lee /kit para elegir. Mismo orden siempre (por id) para que el check compare texto. */
@@ -47,11 +65,30 @@ function catalogo(c) {
     _: 'Lo arma node tools/kits.js --catalogo desde kits/<id>/kit.json y specs/; no se edita a mano (kits/README.md).',
     kits: c.kits.filter(k => !k._error).map(k => {
       const ts = c.trabajos.filter(t => t.kit === k.id);
-      return { id: k.id, nombre: k.nombre, para_que: k.para_que, cuando: k.cuando, no_cuando: k.no_cuando || [],
+      return { id: k.id, nombre: k.nombre, para_que: k.para_que, cuando: k.cuando, no_cuando: k.no_cuando || [], para: paraDe(k),
         fases: k.fases.map(f => f.id), estado: ts.some(t => esBueno(k, t)) ? 'probado' : 'nuevo',
         usos: ts.length, abiertos: ts.filter(t => !t.veredicto).length };
     })
   };
+}
+
+/* Lo que Alma lleva dentro del Apps Script: solo los kits «para» alma, con el texto de cada fase. Sus trabajos viven en el
+   registro de proyectos (privado), no en specs/ (kitsalma.js). */
+function alma(c) {
+  const cat = catalogo(c).kits;
+  return {
+    kits: c.kits.filter(k => !k._error && paraDe(k).includes('alma')).map(k => {
+      const e = cat.find(x => x.id === k.id) || {};
+      return { id: k.id, nombre: k.nombre, para_que: k.para_que, cuando: k.cuando, no_cuando: k.no_cuando || [], estado: e.estado || 'nuevo',
+        veredictos: { bueno: k.veredictos.bueno, otros: k.veredictos.otros || [] }, sigue_con: k.sigue_con || '',
+        fases: k.fases.map(f => Object.assign({ id: f.id }, f.opcional ? { opcional: true } : {}, f.repite_hasta ? { repite_hasta: f.repite_hasta } : {}, textoFase(c, k, f.id))) };
+    })
+  };
+}
+function almaJS(c) {
+  return '/* Los kits que usa Alma (kits/README.md). Lo arma node tools/kits.js --catalogo desde kits/; no se edita a mano.\n' +
+    '   La herramienta «kit» (kitsalma.js) los lee de aquí: el Apps Script no lee el repo. */\n' +
+    'var KITS_DATOS_ = ' + JSON.stringify(alma(c), null, 1) + ';\n';
 }
 
 /* Todo lo que está mal, como frases que dicen qué hacer. Vacío = OK. */
@@ -75,6 +112,12 @@ function revisar(c) {
     });
     if (k.fases[k.fases.length - 1].id !== 'cierre') mal.push(dn + ': la última fase es «cierre» (veredicto y retro del kit)');
     if (!k.veredictos || !Array.isArray(k.veredictos.bueno) || !k.veredictos.bueno.length) mal.push(dn + ': falta «veredictos.bueno» (con cuál se da por probado)');
+    if (k.para != null && (!Array.isArray(k.para) || !k.para.length || k.para.some(p => !PARA.includes(p)))) mal.push(dn + ': «para» es una lista con ' + PARA.join(' y/o '));
+    k.fases.forEach(f => {
+      if (!f || !f.id || !fs.existsSync(archivoFase(c, k, f.id))) return;
+      const t = textoFase(c, k, f.id);
+      if (!t.que_hace || !t.hecha_cuando) mal.push(path.relative(c.raiz, archivoFase(c, k, f.id)) + ': le falta la línea **Qué hace:** o **Hecha cuando:** (es lo que lee Alma)');
+    });
     if (k.sigue_con && !c.kits.some(x => x.id === k.sigue_con)) mal.push(dn + ': «sigue_con» nombra un kit que no existe: ' + k.sigue_con);
   }
   for (const t of c.trabajos) {
@@ -99,10 +142,15 @@ function revisar(c) {
   const f = path.join(c.raiz, 'kits', 'catalogo.json');
   const quiero = JSON.stringify(catalogo(c), null, 2) + '\n';
   if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== quiero) mal.push('kits/catalogo.json no está al día: corre node tools/kits.js --catalogo');
+  const fa = path.join(c.raiz, ALMA_JS);
+  if (fs.existsSync(path.join(c.raiz, 'apps-script')) && (!fs.existsSync(fa) || fs.readFileSync(fa, 'utf8') !== almaJS(c))) mal.push(ALMA_JS + ' no está al día: corre node tools/kits.js --catalogo');
   return mal;
 }
 
-function escribirCatalogo(c) { fs.writeFileSync(path.join(c.raiz, 'kits', 'catalogo.json'), JSON.stringify(catalogo(c), null, 2) + '\n'); }
+function escribirCatalogo(c) {
+  fs.writeFileSync(path.join(c.raiz, 'kits', 'catalogo.json'), JSON.stringify(catalogo(c), null, 2) + '\n');
+  if (fs.existsSync(path.join(c.raiz, 'apps-script'))) fs.writeFileSync(path.join(c.raiz, ALMA_JS), almaJS(c));
+}
 
 function nuevoKit(raiz, id, nombre, paraQue) {
   if (!ID.test(id || '')) throw new Error('el id va en minúsculas con guiones');
@@ -130,7 +178,7 @@ function abrirTrabajo(raiz, kit, nombre, fecha) {
   return 'specs/' + dir;
 }
 
-module.exports = { cargar, catalogo, revisar, nuevoKit, abrirTrabajo };
+module.exports = { cargar, catalogo, alma, almaJS, revisar, nuevoKit, abrirTrabajo };
 
 if (require.main === module) {
   const raiz = path.resolve(__dirname, '..'), [op, ...a] = process.argv.slice(2);
@@ -139,7 +187,7 @@ if (require.main === module) {
       const mal = revisar(cargar(raiz));
       if (mal.length) { console.error('Kits: ' + mal.length + ' cosa(s) que arreglar:\n- ' + mal.join('\n- ')); process.exit(1); }
       console.log('Kits OK');
-    } else if (op === '--catalogo') { escribirCatalogo(cargar(raiz)); console.log('kits/catalogo.json al día'); }
+    } else if (op === '--catalogo') { escribirCatalogo(cargar(raiz)); console.log('kits/catalogo.json y ' + ALMA_JS + ' al día'); }
     else if (op === '--abiertos') {
       const c = cargar(raiz), ab = c.trabajos.filter(t => !t._error && !t.veredicto);
       console.log(ab.length ? ab.map(t => 'specs/' + t._dir + ' · ' + t.kit + ' · fase ' + t.fase).join('\n') : 'Ningún trabajo abierto.');

@@ -1,7 +1,7 @@
 /* La siesta de Alma (Juan, 4-dic-2026), v2: en el inicio, sin conversación ni toques, la roca hace una escena de uno de
    los invitados del mes y juega con los botones y los satélites. Revisa, sin navegador:
    0. roca.json: cada invitado de la roca tiene su forma de moverse y sus escenas, con nombre, duración y lo que agarra.
-   1. Los tiempos: la primera a los primera_s, después cada vez más y nunca más de 5 minutos.
+   1. Los tiempos: la primera a los primera_s, después cada vez más hasta 5 minutos; de la 6.ª cada 10, de la 11.ª cada 15… (tramos, tope).
    2. El pulso fuerte al volver baja hasta su ritmo de siempre.
    3. El orden del día: solo los invitados del mes (el robot del mes siempre), ninguna combinación repetida en el día
       (con los pesos de diciembre), nunca el mismo invitado dos veces seguidas y cada día otro orden.
@@ -36,7 +36,7 @@ const ESC = []; Object.keys(T.invitados).forEach((k) => Object.keys(T.invitados[
 ok(Object.keys(T.invitados).every((k) => CAM.indexOf(T.invitados[k].camino) >= 0 && T.caminos[T.invitados[k].camino] && T.invitados[k].forma && Object.keys(T.invitados[k].escenas).length >= 2), '0 · cada invitado tiene su forma de moverse (camino), su descripción y al menos 2 escenas', 'ds/tokens/roca.json');
 ok(ESC.every(([, , E]) => E.ms >= 3000 && E.ms <= 20000 && E.nombre && [null, undefined, 'boton', 'satelite'].indexOf(E.objeto) >= 0 && (!E.n || E.n <= T.objeto.max)), '0 · cada escena tiene nombre, dura de 3 a 20 s y agarra un botón, un satélite o nada (como mucho ' + T.objeto.max + ')', 'ds/tokens/roca.json');
 ok(ESC.filter(([, , E]) => E.objeto).length >= ESC.length * .6, '0 · casi todas las escenas juegan con algo de la pantalla (' + ESC.filter(([, , E]) => E.objeto).length + ' de ' + ESC.length + ')', 'ds/tokens/roca.json');
-ok(T.max_s === 300 && T.esperas_s.every((s) => s <= T.max_s), '0 · nunca más de 5 minutos sin una escena (Juan)', 'ds/tokens/roca.json');
+ok(T.max_s === 300 && T.esperas_s.every((s) => s <= T.max_s) && T.tramos && T.tramos.cada === 5 && T.tramos.sube_s === 300 && T.tramos.tope_s >= 900, '0 · las primeras 5 escenas hasta cada 5 minutos; luego tramos de 5 escenas, 5 minutos más cada tramo (Juan, 4-dic-2026)', 'ds/tokens/roca.json');
 
 const espera = fn('rocaSiestaEspera'), pulso = fn('rocaSiestaPulso'), puede = fn('rocaSiestaPuede'), orden = fn('rocaSiestaOrden', ['rocaInvitadosDelMes', 'rocaPesosDia']);
 const escena = fn('rocaSiestaEscena', ['rocaSiestaOrden', 'rocaInvitadosDelMes', 'rocaPesosDia']), pose = fn('rocaSiestaPose', ['rocaSiestaPoseLibre', 'rocaSiestaDentro', 'rocaSiestaDura', 'rocaSiestaGuion', 'rocaSiestaCamino', 'rocaSiestaBorde']), dura = fn('rocaSiestaDura', ['rocaSiestaGuion', 'rocaSiestaCamino', 'rocaSiestaBorde']);
@@ -46,7 +46,9 @@ ok(!/function rocaSiesta(Salida|Rec|Vuelta)\(/.test(NAV), '0 · ya no quedan las
 
 /* 1 · tiempos */
 const es = [0, 1, 2, 3, 4, 5, 6, 20].map((n) => espera(n, T));
-ok(es[0] === T.primera_s * 1000 && es.every((m, i) => i === 0 || m >= es[i - 1] || i === 1) && Math.max.apply(null, es) <= 300000 && es[7] === 300000, '1 · la primera a los ' + T.primera_s + ' s; después cada vez más y nunca más de 5 minutos');
+const min = (n) => espera(n, T) / 60000;
+ok(es[0] === T.primera_s * 1000 && [1, 2, 3, 4, 5].every((n) => espera(n, T) <= 300000 && (n === 1 || espera(n, T) >= espera(n - 1, T))) && min(5) === 5, '1 · la primera a los ' + T.primera_s + ' s; las primeras 5 cada vez más, hasta 5 minutos');
+ok(min(6) === 10 && min(10) === 10 && min(11) === 15 && min(15) === 15 && min(16) === 20 && min(200) === T.tramos.tope_s / 60, '1 · después de 5 escenas, cada 10 min; después de 10, cada 15; y así hasta ' + T.tramos.tope_s / 60 + ' min (Juan, 4-dic-2026)');
 /* 2 · pulso */
 ok(pulso(0, T) === T.pulso.fuerza && pulso(T.pulso.baja_s * 500, T) > 1 && pulso(T.pulso.baja_s * 500, T) < T.pulso.fuerza && pulso(T.pulso.baja_s * 1000, T) === 1 && pulso(-1, T) === 1, '2 · al volver late ' + T.pulso.fuerza + ' veces más fuerte y baja a su ritmo en ' + T.pulso.baja_s + ' s');
 /* 3 · el orden del día */

@@ -8,6 +8,8 @@
       lo de otro día y lo de otro administrador no entra; quien no es el principal no ve lo personal ni los correos;
    4. la medición (jornada_medir): las interacciones por día, cuántas tenían otra antes dentro o fuera de los 60 min, el
       saludo genérico y cuántas arrancaron con la Conversación del día (la línea base: 0, porque antes no había marcas);
+   6. lo lento de la Urgencia (tarjetas de nivel 1, la limpieza y el cupo) con copia, como la bandeja: en voz se usa la de
+      respaldo (30 min) y la pasada la renueva; en voz el cupo sale solo de la caché (guardia 4-dic-2026, i_j_urg 8,3 s);
    5. los caminos: la voz, el chat, el Hub chico y Claudio la leen; Alma no abre retomando; «Tu agenda» cuenta hoy en la
       hora de Juan; la rutina de cada hora rehace el resumen (sin disparador nuevo); los robots existen; nada de esto va al
       prompt de la voz.
@@ -151,5 +153,29 @@ const fila = (ms, de, canal, texto, usuario, id) => ({ ts: new Date(ms).toISOStr
   const pb = fs.readFileSync(path.join(DIR, '..', 'playbooks', 'alma.json'), 'utf8');
   ok(!/AHORA:|Hora pico|CONVERSACIÓN DEL DÍA/.test(pb), '5 · nada de la Jornada en el prompt de la voz: va en la ficha');
   ok(!/uf_\(|UrlFetchApp|hiloConv_/.test(leer('jornada.js')), '5 · la Jornada no va a internet al empezar');
+}
+/* 6 · Lo lento de la Urgencia con copia (guardia 4-dic-2026, pedido pc1796420822432: i_j_urg tardaba 8,3 s) */
+{ const pends = [{ id: 'p1', email: JUAN.email, tipo: 'atencion', estado: 'abierto', origen: 'escalado', titulo: 'Escalado', ts: T('2026-11-25T14:00:00Z') }];
+  const c = caja({ pends }); let lecturas = 0, cupos = 0;
+  c.X.pendFilas_ = () => { lecturas++; return pends; }; c.X.cupoNivel_ = () => { cupos++; return { nivel: 'verde' }; };
+  const u = () => c.X.jornadaUrgencias_(JUAN).map(x => x.por).join();
+  ok(u() === 'nivel1' && lecturas === 1 && cupos === 1 && c.cache[c.X.jornadaUrgClave_(JUAN)] && c.cache[c.X.jornadaUrgClave_(JUAN) + '_r'], '6 · leer las tarjetas deja la copia de 2 min y la de respaldo');
+  ok(u() === 'nivel1' && lecturas === 1 && cupos === 1, '6 · con la copia de 2 min no se leen otra vez');
+  delete c.cache[c.X.jornadaUrgClave_(JUAN)];
+  ok(u() === 'nivel1' && lecturas === 2, '6 · fuera de la voz, sin la copia fresca se leen como siempre');
+  delete c.cache[c.X.jornadaUrgClave_(JUAN)]; vm.runInContext('JORNADA_RAPIDA_ = true; JORNADA_RESPALDO_USO_ = false', c.X);
+  ok(u() === 'nivel1' && lecturas === 2 && cupos === 2 && c.X.JORNADA_RESPALDO_USO_ && /\[/.test(c.cache.jor_urg_pide || ''), '6 · en voz: la copia de respaldo, sin leer la hoja ni el cupo, y pide renovarla');
+  vm.runInContext('JORNADA_RAPIDA_ = false', c.X);
+  ok(c.X.jornadaUrgRefrescar_(c.X.CacheService.getScriptCache()) === 1 && lecturas === 3 && !c.cache.jor_urg_pide && c.cache[c.X.jornadaUrgClave_(JUAN)], '6 · la pasada la renueva');
+  ok(c.X.jornadaUrgRefrescar_(c.X.CacheService.getScriptCache()) === 0 && lecturas === 3, '6 · sin que la voz la haya usado, la pasada no lee nada');
+  const r0 = JSON.parse(c.cache[c.X.jornadaUrgClave_(JUAN) + '_r']); r0.t -= 40 * 60000; c.cache[c.X.jornadaUrgClave_(JUAN) + '_r'] = JSON.stringify(r0); delete c.cache[c.X.jornadaUrgClave_(JUAN)];
+  vm.runInContext('JORNADA_RAPIDA_ = true', c.X);
+  ok(u() === 'nivel1' && lecturas === 4 && cupos === 3, '6 · una copia de más de 30 min ya no vale: se leen (y en voz el cupo no se calcula)');
+  vm.runInContext('JORNADA_RAPIDA_ = false', c.X);
+  const d = caja({ cupo: 'agotado' }); vm.runInContext('JORNADA_RAPIDA_ = true', d.X);
+  ok(d.X.jornadaUrgencias_(JUAN).length === 0, '6 · en voz, sin el cupo en la caché, no se calcula ni enciende Urgencia');
+  delete d.cache[d.X.jornadaUrgClave_(JUAN)]; delete d.cache[d.X.jornadaUrgClave_(JUAN) + '_r']; d.cache.cupo_nivel = JSON.stringify({ nivel: 'agotado' });
+  ok(d.X.jornadaUrgencias_(JUAN).map(x => x.por).join() === 'sistema', '6 · en voz, el cupo agotado de la caché sí');
+  ok(/jornadaUrgRefrescar_\(c\)/.test(leer('jornada.js')), '6 · la pasada de la bandeja también renueva la Urgencia');
 }
 process.exit(fallo);

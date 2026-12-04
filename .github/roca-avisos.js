@@ -150,7 +150,7 @@ ok(/avisoPinta\(E\.stone, E\.stone\); var ak = AL\.on \? AVT\.conversacion : 1;/
 ok(new RegExp('\\.san-scope \\.san-core\\.alma-live \\.san-rock\\.san-bt\\{--av-k:" \\+ ROCA\\.avisos\\.conversacion').test(NAV), '5 · el botón minimizado con la voz, más tenue');
 ok(/\.san-scope \.san-rock\.san-av::before\{[^\n]*background:var\(--san-av-g,[^\n]*opacity:calc\(var\(--av-halo,0\) \* var\(--av-k,1\)\)[^\n]*mask:" \+ GLOW_MASK/.test(NAV) &&
   /\.san-scope \.san-rock\.san-av \.san-st-ring::after\{[^\n]*opacity:calc\(var\(--av-tinte,0\) \* var\(--av-k,1\)\)/.test(NAV) &&
-  /\.san-scope \.san-st-lit\{[^\n]*opacity:calc\(\(var\(--lit\) \+ var\(--av-luz,0\) \* var\(--av-k,1\)\)\*\.5\)/.test(NAV),
+  /\.san-scope \.san-st-lit\{[^\n]*opacity:calc\(\(var\(--lit\) \+ var\(--av-luz,0\) \* var\(--av-k,1\) \+ var\(--brillo-mas,0\)\)\*" \+ LUZ_OP \+ "\)/.test(NAV),
   '5 · se suma en capas (el brillo del color del aviso, el anillo teñido y la luz de adentro), sin pisar --halo ni --lit de la voz y los gestos');
 ok(!/--halo|--lit"/.test(pi + pa + bu + ap) && /classList\.remove\("san-av"\)/.test(pi) && /removeProperty\(p\)/.test(pi), '5 · avisoPinta no toca --halo ni --lit y sin aviso no deja nada');
 ok(/function avisoColor\(n\) \{[^\n]*ROCA\.halo[^\n]*degr\(/.test(NAV), '5 · el color sale de las claves de halo de los tokens (nadie copia colores)');

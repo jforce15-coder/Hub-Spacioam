@@ -70,8 +70,11 @@ function swift(t) {
     '    static let bordeCentro = CGPoint(x: ' + f(M.borde.centro[0]) + ', y: ' + f(M.borde.centro[1]) + ')\n' +
     '    static let bordeBrillo: [(alfa: Double, en: Double)] = [' + M.borde.brillo.map((p) => '(' + f(p[0]) + ', ' + f(p[1]) + ')').join(', ') + ']\n' +
     '    static let bordeSombra: [(alfa: Double, en: Double)] = [' + M.borde.sombra.map((p) => '(' + f(p[0]) + ', ' + f(p[1]) + ')').join(', ') + ']\n' +
+    '    static let luzNucleo: [UInt32] = [' + M.luz.nucleo.map(hex).join(', ') + ']\n' +
     '    static let luzTinte: [UInt32] = [' + M.luz.tinte.map(hex).join(', ') + ']\n' +
-    '    static let luzReposo = ' + f(M.luz.reposo) + ', luzLlamada = ' + f(M.luz.llamada) + ', luzPortal = ' + f(M.luz.portal) + '\n\n' +
+    '    static let luzReposo = ' + f(M.luz.reposo) + ', luzLlamada = ' + f(M.luz.llamada) + ', luzPortal = ' + f(M.luz.portal) + '\n' +
+    '    /// El brillo interno (uno solo): su fuerza (multiplica toda su luz), cuánto toma el núcleo el color de una expresión y su fundido (s).\n' +
+    '    static let luzFuerza = ' + f(M.luz.fuerza) + ', luzTineNucleo = ' + f(M.luz.tine_nucleo) + ', luzFundido = ' + f(M.luz.fundido_ms / 1000) + '\n\n' +
     '    // Halo: el degradado por estado (Alma, Claudio, cada esfera), proporcional al diámetro\n' +
     '    static let haloAlma: [Parada] = ' + paradas(H.estados.alma) + '\n' +
     '    static let haloClaudio: [Parada] = ' + paradas(H.estados.claudio) + '\n' +

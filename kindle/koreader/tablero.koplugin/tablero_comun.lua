@@ -179,6 +179,33 @@ function Comun.leerZonas(texto)
     return l
 end
 
+--- Las zonas del menú de la izquierda, con la misma cuenta que ktZonasMenu_ del Hub (lienzo de 1024 x 758, menú de 96 de
+--- ancho, un renglón por cada id de Comun.MENU), para una imagen acostada de w x h.
+function Comun.zonasMenu(w, h)
+    local U = math.min(w / 1024, h / 758)
+    local ox, oy, ih = (w - 1024 * U) / 2, (h - 758 * U) / 2, 758 / #Comun.MENU
+    local r = function(v) return math.floor(v + 0.5) end
+    local l = {}
+    for i, id in ipairs(Comun.MENU) do
+        local x0, y0, y1 = r(ox), r(oy + (i - 1) * ih * U), r(oy + i * ih * U)
+        l[#l + 1] = { id = id, x = x0, y = y0, w = r(ox + 96 * U) - x0, h = y1 - y0 }
+    end
+    return l
+end
+
+--- Si a una pantalla acostada del Hub le llegaron las zonas sin el menú (Juan, 4-dic-2026: «el botón de settings no
+--- funciona»: un Worker viejo tiraba TODAS las zonas de la Lectura por una sola con otra forma), se le ponen las del menú:
+--- todas las pantallas acostadas del Hub lo tienen a la izquierda. Si ya trae alguna del menú, se deja como llegó.
+function Comun.conMenu(zonas, w, h)
+    local menu = {}
+    for _, id in ipairs(Comun.MENU) do menu[id] = true end
+    for _, z in ipairs(zonas or {}) do if menu[z.id] then return zonas end end
+    local l = {}
+    for _, z in ipairs(Comun.zonasMenu(w, h)) do l[#l + 1] = z end
+    for _, z in ipairs(zonas or {}) do l[#l + 1] = z end
+    return l
+end
+
 --- La zona que contiene el punto (x, y) en píxeles de la imagen, o nil.
 function Comun.zonaEn(zonas, x, y)
     for _, z in ipairs(zonas or {}) do

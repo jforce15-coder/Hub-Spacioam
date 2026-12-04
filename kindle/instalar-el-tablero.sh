@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 23 (las que siguen llegan solas).
+# Versión 24 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
@@ -551,6 +551,33 @@ function Comun.leerZonas(texto)
         local z = { id = id, x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h) }
         if z.w > 0 and z.h > 0 then l[#l + 1] = z end
     end
+    return l
+end
+
+--- Las zonas del menú de la izquierda, con la misma cuenta que ktZonasMenu_ del Hub (lienzo de 1024 x 758, menú de 96 de
+--- ancho, un renglón por cada id de Comun.MENU), para una imagen acostada de w x h.
+function Comun.zonasMenu(w, h)
+    local U = math.min(w / 1024, h / 758)
+    local ox, oy, ih = (w - 1024 * U) / 2, (h - 758 * U) / 2, 758 / #Comun.MENU
+    local r = function(v) return math.floor(v + 0.5) end
+    local l = {}
+    for i, id in ipairs(Comun.MENU) do
+        local x0, y0, y1 = r(ox), r(oy + (i - 1) * ih * U), r(oy + i * ih * U)
+        l[#l + 1] = { id = id, x = x0, y = y0, w = r(ox + 96 * U) - x0, h = y1 - y0 }
+    end
+    return l
+end
+
+--- Si a una pantalla acostada del Hub le llegaron las zonas sin el menú (Juan, 4-dic-2026: «el botón de settings no
+--- funciona»: un Worker viejo tiraba TODAS las zonas de la Lectura por una sola con otra forma), se le ponen las del menú:
+--- todas las pantallas acostadas del Hub lo tienen a la izquierda. Si ya trae alguna del menú, se deja como llegó.
+function Comun.conMenu(zonas, w, h)
+    local menu = {}
+    for _, id in ipairs(Comun.MENU) do menu[id] = true end
+    for _, z in ipairs(zonas or {}) do if menu[z.id] then return zonas end end
+    local l = {}
+    for _, z in ipairs(Comun.zonasMenu(w, h)) do l[#l + 1] = z end
+    for _, z in ipairs(zonas or {}) do l[#l + 1] = z end
     return l
 end
 
@@ -1393,10 +1420,14 @@ function Pantalla:init()
     if self:ultimaDe(self.vista) then self.mostrando = self.vista end
 end
 
---- Las zonas, las huellas de Casa y el boleto de la imagen que se ve.
-function Pantalla:ponerDatos(zonas, firmas, boleto, t)
+--- Las zonas, las huellas de Casa y el boleto de la imagen que se ve. acostada: es una pantalla del Hub acostada (todas
+--- llevan el menú de la izquierda): si sus zonas llegaron sin el menú, se le ponen (Comun.conMenu).
+function Pantalla:ponerDatos(zonas, firmas, boleto, t, acostada)
     self.zonas_texto, self.firmas_texto = zonas or "", firmas or ""
     self.zonas = Comun.leerZonas(zonas)
+    if acostada then
+        self.zonas = Comun.conMenu(self.zonas, math.max(Screen:getWidth(), Screen:getHeight()), math.min(Screen:getWidth(), Screen:getHeight()))
+    end
     self.firmas = Comun.leerFirmas(firmas)
     if Comun.boletoOk(boleto) then self.boleto, self.boleto_t = boleto, tonumber(t) or os.time()
     else self.boleto, self.boleto_t = nil, nil end
@@ -1416,7 +1447,7 @@ function Pantalla:ultimaDe(vista)
     local m = leerMetaVista(vista)
     local girada = Comun.leerArchivo(Comun.ruta("tablero.giro")) == "girada" and vista == "tablero"
     if not self:ponerImagen(ruta, girada) then return false end
-    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t)
+    self:ponerDatos(m.zonas, m.firmas, m.boleto, m.t, not girada)
     self.marcas = nil
     if vista == "lectura" then Lectura.ponerFotos(self, m.fotos, false) end   -- las fotos que ya están en el Kindle
     return true
@@ -1763,7 +1794,7 @@ function Pantalla:bajarVista(vista, como)
                 if vista == "tablero" then Comun.guardarArchivo(Comun.ruta("tablero.giro"), girada and "girada" or "horizontal") end
                 -- La misma imagen que ya se ve (la guardada): no se vuelve a pintar; solo cambian las zonas y el boleto.
                 local igual = antes ~= nil and self.mostrando == vista and not self.marcas and self.imagen ~= nil and self.girada == girada and Comun.leerArchivo(destino) == antes
-                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time())
+                self:ponerDatos(meta.zonas, meta.firmas, meta.boleto, os.time(), not girada)
                 if meta.menu and meta.menu ~= "" then Comun.ponerMenu(meta.menu) end   -- #1170 T2: lo que dice el Kindle según su perfil
                 self.zonas_ancho = alto
                 guardarMetaVista(vista, meta.zonas, meta.firmas, meta.boleto, nil, meta.fotos)
@@ -1802,7 +1833,7 @@ function Pantalla:verGuardada(ruta, zonas, fotos, como)
     if not igual and not Comun.guardarArchivo(destino, datos) then return false end
     guardarMetaVista("lectura", zonas, nil, nil, nil, fotos)
     self.zonas_ancho = math.max(Screen:getWidth(), Screen:getHeight())
-    self:ponerDatos(zonas, nil, nil)
+    self:ponerDatos(zonas, nil, nil, nil, true)
     self.estado = "tablero"
     if not igual then
         if not self:ponerImagen(destino, false) then return false end
@@ -4738,18 +4769,36 @@ function Lectura.podarFotos()
     table.sort(l, function(a, b) return a.t > b.t end)
     for i = Lectura.FOTOS_MAX + 1, #l do os.remove(d .. "/" .. l[i].n) end
 end
---- Baja, una a la vez, las fotos que faltan de esta imagen. Si la red está ocupada espera; si Juan toca algo, se corta
---- (la página nueva trae sus propios huecos). Una foto que no llegó no se reintenta en esta misma página.
+--- Pinta las fotos de la página que se ve que ya están en el Kindle y aún no se pintaron (las bajó, por ejemplo, lo que
+--- se guarda detrás para leer sin internet). id: solo esa foto. Devuelve cuántas pintó.
+function Lectura.pintarLasQueYaEstan(p, id)
+    local n = 0
+    for _, x in ipairs(p.lectura_fotos or {}) do
+        if not x.bb and not x.no_carga and (not id or x.id == id) and existeFoto(x) then
+            if Lectura.cargarFoto(p, x) then
+                n = n + 1
+                require("ui/uimanager"):setDirty(p, "ui", x.r, true)   -- con tramado
+            else x.no_carga = true end   -- no se pudo abrir o recortar: no se reintenta en esta página
+        end
+    end
+    return n
+end
+--- Baja, una a la vez, las fotos que faltan de esta imagen. Antes pinta las que ya llegaron por otro lado. Si la red está
+--- bajando lo que se guarda detrás (p.red «guardar»), la foto que se ve va primero y lo corta (se retoma solo, Guardada.VIGILA;
+--- Juan, 4-dic-2026: «la Lectura no está actualizando las imágenes»: antes esperaba 60 s a que se desocupara y se rendía).
+--- Con la red en otra cosa (una pantalla, un botón) espera; si Juan toca algo, se corta (la página nueva trae sus propios
+--- huecos). Una foto que no llegó no se reintenta en esta misma página.
 function Lectura.bajarFotos(p, l, n)
     if not p.vivo or p.lectura_fotos ~= l or p.vista ~= "lectura" then return end
+    Lectura.pintarLasQueYaEstan(p)
     local f
     for _, x in ipairs(l) do if not x.bb and not x.fallo and not existeFoto(x) then f = x; break end end
     if not f then return end
     local cfg = Comun.config()
     if not cfg then return end
     local UIManager = require("ui/uimanager")
-    if Red.pid then
-        if (n or 0) < 30 then UIManager:scheduleIn(2, function() Lectura.bajarFotos(p, l, (n or 0) + 1) end) end
+    if Red.pid and p.red ~= "guardar" then
+        if (n or 0) < 90 then UIManager:scheduleIn(2, function() Lectura.bajarFotos(p, l, (n or 0) + 1) end) end
         return
     end
     local destino = Lectura.rutaFoto(f) .. ".bajando"
@@ -5418,6 +5467,7 @@ function Guardada.bajarFoto(p, g, it)
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 marcar(g, it)
                 g.fallidas = nil
+                if p.mostrando == "lectura" then Lectura.pintarLasQueYaEstan(p, f.id) end   -- era una foto de la página que se ve: se pinta ya
             else
                 os.remove(destino)
                 local codigo = meta and meta.codigo
@@ -6996,7 +7046,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 23, huella = "6343f68e78d8f529a710a9a482fb39323c50445be4407da58bad59a6be41d1e6" }
+return { version = 24, huella = "edba06e9c4b4c899b5fa7e55f1e63d7e17401161131c9d8b8a6b4055c35538d9" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -7738,11 +7788,67 @@ cargar() {
 # ni en el Hub. Se usa un paquete de certificados al día: el de CA= (si el archivo existe), el de KOReader o el
 # config/cacert.pem que trae el paquete del Kindle viejo. Nunca -k ni --insecure.
 # Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+# La raíz que le faltaba al Kindle viejo (Juan, 4-dic-2026: «no actualiza, código 000»). El Hub y el Worker (Cloudflare,
+# Google Trust Services) mandan su cadena hasta «GTS Root R1 firmada por GlobalSign Root CA». El curl de un Kindle viejo
+# (OpenSSL sin «alternative chains») sigue esa cadena y necesita GlobalSign Root CA, que ya no está en los paquetes de
+# Mozilla de hoy (ni en el de KOReader ni en cacert.pem): no confía y curl da 000. Se agrega solo esta raíz pública, tal
+# cual, al paquete elegido. SHA-256 EB:D4:10:40:E4:BB:3E:C7:42:C9:E3:81:D3:1E:F2:A4:1A:48:B6:68:5C:96:E7:CE:F3:C1:DF:6C:D4:33:1C:99,
+# vence el 28-ene-2028. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+raiz_globalsign() {
+	cat <<'PEM'
+-----BEGIN CERTIFICATE-----
+MIIDdTCCAl2gAwIBAgILBAAAAAABFUtaw5QwDQYJKoZIhvcNAQEFBQAwVzELMAkG
+A1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExEDAOBgNVBAsTB1Jv
+b3QgQ0ExGzAZBgNVBAMTEkdsb2JhbFNpZ24gUm9vdCBDQTAeFw05ODA5MDExMjAw
+MDBaFw0yODAxMjgxMjAwMDBaMFcxCzAJBgNVBAYTAkJFMRkwFwYDVQQKExBHbG9i
+YWxTaWduIG52LXNhMRAwDgYDVQQLEwdSb290IENBMRswGQYDVQQDExJHbG9iYWxT
+aWduIFJvb3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDaDuaZ
+jc6j40+Kfvvxi4Mla+pIH/EqsLmVEQS98GPR4mdmzxzdzxtIK+6NiY6arymAZavp
+xy0Sy6scTHAHoT0KMM0VjU/43dSMUBUc71DuxC73/OlS8pF94G3VNTCOXkNz8kHp
+1Wrjsok6Vjk4bwY8iGlbKk3Fp1S4bInMm/k8yuX9ifUSPJJ4ltbcdG6TRGHRjcdG
+snUOhugZitVtbNV4FpWi6cgKOOvyJBNPc1STE4U6G7weNLWLBYy5d4ux2x8gkasJ
+U26Qzns3dLlwR5EiUWMWea6xrkEmCMgZK9FGqkjWZCrXgzT/LCrBbBlDSgeF59N8
+9iFo7+ryUp9/k5DPAgMBAAGjQjBAMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8E
+BTADAQH/MB0GA1UdDgQWBBRge2YaRQ2XyolQL30EzTSo//z9SzANBgkqhkiG9w0B
+AQUFAAOCAQEA1nPnfE920I2/7LqivjTFKDK1fPxsnCwrvQmeU79rXqoRSLblCKOz
+yj1hTdNGCbM+w6DjY1Ub8rrvrTnhQ7k4o+YviiY776BQVvnGCv04zcQLcFGUl5gE
+38NflNUVyRRBnMRddWQVDf9VMOyGj/8N7yy5Y0b2qvzfvGn9LhJIZJrglfCm7ymP
+AbEVtQwdpf5pLGkkeB6zpxxxYu7KyJesF12KwvhHhm4qxFYxldBniYUr+WymXUad
+DKqC5JlR3XC321Y9YeRq4VzW9v493kHMB65jUr9TU/Qr6cf9tveCX4XSQRjbgbME
+HMUfpIBvFSDJ3gyICh3WZlXi/EjJKSZp4A==
+-----END CERTIFICATE-----
+PEM
+}
 elegir_ca() {
-	CA=""
+	CA=""; CA_ORIGEN=""
 	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
-		[ -n "$c" ] && [ -s "$c" ] && { CA="$c"; return 0; }
+		[ -n "$c" ] && [ -s "$c" ] && { CA_ORIGEN="$c"; break; }
 	done
+	[ -n "$CA_ORIGEN" ] || return 0   # sin paquete: el del sistema (que todavía trae GlobalSign Root CA)
+	CA="$CA_ORIGEN"
+	# cache/ca-spacio.pem = el paquete elegido + raiz_globalsign; se rehace si falta o si cambió el paquete o este archivo.
+	J="$DIR/cache/ca-spacio.pem"
+	if [ ! -s "$J" ] || [ "$CA_ORIGEN" -nt "$J" ] || [ "$DIR/bin/tablero.sh" -nt "$J" ]; then
+		mkdir -p "$DIR/cache" 2>/dev/null
+		{ cat "$CA_ORIGEN"; echo; raiz_globalsign; } > "$J.tmp" 2>/dev/null && mv "$J.tmp" "$J"
+	fi
+	grep -q "BEGIN CERTIFICATE" "$J" 2>/dev/null && CA="$J"
+}
+# Por qué no se pudo bajar, en palabras: con -w '%{http_code}' curl dice 000 en toda falla de red, que no dice nada.
+# $1 = lo que devolvió curl, $2 = el código HTTP. Con un error de certificado, si el año del Kindle es de antes de 2026,
+# la causa es la fecha (un certificado «todavía no vale»).
+porque() {
+	case "$1" in
+		0) echo "código $2" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
+		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		51|58|60|77)
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
+		*) echo "código $2, error $1 de curl" ;;
+	esac
 }
 # Toda bajada por https pasa por aquí (con el paquete de certificados, si hay).
 traer() {
@@ -7884,13 +7990,13 @@ pedir() {   # $1 = ruta del Worker («» o «arte»), $2 = archivo de salida, $3
 	RUTA=$1; SALIDA=$2; VISTA=$3; shift 3
 	[ -n "$VISTA" ] && set -- "$@" -H "X-Kindle-Vista: $VISTA"
 	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
-	CODIGO=$(traer "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	CODIGO=$(traer "$@" "${PUENTE}${RUTA}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG"); RC=$?
 	case "$CODIGO" in
 		200) es_png "$TMP" || { anotar "lo que bajó de ${RUTA:-tablero} no es un PNG"; return 1; }
 			mv "$TMP" "$SALIDA"; minutos_del_hub; return 0 ;;
 		204) minutos_del_hub; anotar "${RUTA:-tablero}: nada que mostrar todavía"; return 3 ;;
 		401) anotar "la llave no sirve (revocada o mal copiada): crea otra en Ajustes → Kindle"; return 2 ;;
-		*) anotar "${RUTA:-tablero}: no se pudo bajar (código $CODIGO)"; return 1 ;;
+		*) anotar "${RUTA:-tablero}: no se pudo bajar ($(porque "$RC" "$CODIGO"))"; return 1 ;;
 	esac
 }
 mostrar_tablero() {
@@ -8043,13 +8149,13 @@ ota_candado() {
 }
 ota_bajar() {   # $1 = archivo del Hub, $2 = destino, $3 = tamaño máximo
 	rm -f "$2"
-	CODIGO=$(traer -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG")
+	CODIGO=$(traer -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG"); RC=$?
 	[ "$CODIGO" = "200" ] && [ -f "$2" ] && [ "$(wc -c < "$2")" -le "$3" ]
 }
 ota_buscar() {
 	date +%s > "$OTA/ultima"
 	esperar_wifi || { ota_resultado "error sin wifi"; return 1; }
-	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión (código $CODIGO)"; return 1; }
+	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión ($(porque "$RC" "$CODIGO"))"; return 1; }
 	R=$(ota_lua "$PLUG" OTA_ORDEN=revisar OTA_MANIFIESTO="$OTA/tablero.txt")
 	case "$R" in
 		"nueva "*) ;;
@@ -8060,7 +8166,7 @@ ota_buscar() {
 	V=$2; PAQ=$3; TAM=$4
 	case "$PAQ" in tablero-[0-9]*.paq) ;; *) ota_resultado "error nombre de paquete raro"; return 1 ;; esac
 	case "$TAM" in ''|*[!0-9]*) ota_resultado "error tamaño raro"; return 1 ;; esac
-	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V (código $CODIGO)"; return 1; }
+	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V ($(porque "$RC" "$CODIGO"))"; return 1; }
 	KP=$(pidof reader.lua 2>/dev/null | cut -d' ' -f1)
 	R=$(ota_lua "$PLUG" OTA_ORDEN=instalar OTA_MANIFIESTO="$OTA/tablero.txt" OTA_PAQUETE="$OTA/paquete" OTA_KO_PID="$KP")
 	rm -f "$OTA/paquete"
@@ -8178,7 +8284,11 @@ case "$1" in
 		esac ;;
 	ota_salud) echo "salud ok" ;;
 	ca)   # qué paquete de certificados usa (para las pruebas y para ver el problema del Kindle viejo)
-		echo "ca ${CA:-sistema}" ;;
+		echo "ca ${CA_ORIGEN:-sistema}" ;;
+	ca_usado)   # el archivo de certificados que de verdad se usa (el paquete + la raíz de GlobalSign)
+		echo "ca_usado ${CA:-sistema}" ;;
+	porque)   # para las pruebas: el texto de una falla de curl
+		porque "$2" "$3" ;;
 	instalar)
 		# KUAL › Pantalla Spacio › Instalar el Tablero (Kindle viejo, firmware 5.6.1.1: ahí un .sh en documents no se ve
 		# como libro). Corre el mismo libro «Instalar el Tablero» y dice en la pantalla cómo salió.
@@ -8273,11 +8383,67 @@ cargar() {
 }
 # Certificados (Kindle viejo, 2-dic-2026): los mismos que tablero.sh (CA= si existe, el de KOReader o config/cacert.pem).
 # Nunca -k ni --insecure. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+# La raíz que le faltaba al Kindle viejo (Juan, 4-dic-2026: «no actualiza, código 000»). El Hub y el Worker (Cloudflare,
+# Google Trust Services) mandan su cadena hasta «GTS Root R1 firmada por GlobalSign Root CA». El curl de un Kindle viejo
+# (OpenSSL sin «alternative chains») sigue esa cadena y necesita GlobalSign Root CA, que ya no está en los paquetes de
+# Mozilla de hoy (ni en el de KOReader ni en cacert.pem): no confía y curl da 000. Se agrega solo esta raíz pública, tal
+# cual, al paquete elegido. SHA-256 EB:D4:10:40:E4:BB:3E:C7:42:C9:E3:81:D3:1E:F2:A4:1A:48:B6:68:5C:96:E7:CE:F3:C1:DF:6C:D4:33:1C:99,
+# vence el 28-ene-2028. Decisión 008 (docs/decisiones/008-kindle-certificados-propios.md)
+raiz_globalsign() {
+	cat <<'PEM'
+-----BEGIN CERTIFICATE-----
+MIIDdTCCAl2gAwIBAgILBAAAAAABFUtaw5QwDQYJKoZIhvcNAQEFBQAwVzELMAkG
+A1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExEDAOBgNVBAsTB1Jv
+b3QgQ0ExGzAZBgNVBAMTEkdsb2JhbFNpZ24gUm9vdCBDQTAeFw05ODA5MDExMjAw
+MDBaFw0yODAxMjgxMjAwMDBaMFcxCzAJBgNVBAYTAkJFMRkwFwYDVQQKExBHbG9i
+YWxTaWduIG52LXNhMRAwDgYDVQQLEwdSb290IENBMRswGQYDVQQDExJHbG9iYWxT
+aWduIFJvb3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDaDuaZ
+jc6j40+Kfvvxi4Mla+pIH/EqsLmVEQS98GPR4mdmzxzdzxtIK+6NiY6arymAZavp
+xy0Sy6scTHAHoT0KMM0VjU/43dSMUBUc71DuxC73/OlS8pF94G3VNTCOXkNz8kHp
+1Wrjsok6Vjk4bwY8iGlbKk3Fp1S4bInMm/k8yuX9ifUSPJJ4ltbcdG6TRGHRjcdG
+snUOhugZitVtbNV4FpWi6cgKOOvyJBNPc1STE4U6G7weNLWLBYy5d4ux2x8gkasJ
+U26Qzns3dLlwR5EiUWMWea6xrkEmCMgZK9FGqkjWZCrXgzT/LCrBbBlDSgeF59N8
+9iFo7+ryUp9/k5DPAgMBAAGjQjBAMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8E
+BTADAQH/MB0GA1UdDgQWBBRge2YaRQ2XyolQL30EzTSo//z9SzANBgkqhkiG9w0B
+AQUFAAOCAQEA1nPnfE920I2/7LqivjTFKDK1fPxsnCwrvQmeU79rXqoRSLblCKOz
+yj1hTdNGCbM+w6DjY1Ub8rrvrTnhQ7k4o+YviiY776BQVvnGCv04zcQLcFGUl5gE
+38NflNUVyRRBnMRddWQVDf9VMOyGj/8N7yy5Y0b2qvzfvGn9LhJIZJrglfCm7ymP
+AbEVtQwdpf5pLGkkeB6zpxxxYu7KyJesF12KwvhHhm4qxFYxldBniYUr+WymXUad
+DKqC5JlR3XC321Y9YeRq4VzW9v493kHMB65jUr9TU/Qr6cf9tveCX4XSQRjbgbME
+HMUfpIBvFSDJ3gyICh3WZlXi/EjJKSZp4A==
+-----END CERTIFICATE-----
+PEM
+}
 elegir_ca() {
-	CA=""
+	CA=""; CA_ORIGEN=""
 	for c in "$(leer CA)" "$RAIZ/koreader/data/ca-bundle.crt" "$DIR/config/cacert.pem"; do
-		[ -n "$c" ] && [ -s "$c" ] && { CA="$c"; return 0; }
+		[ -n "$c" ] && [ -s "$c" ] && { CA_ORIGEN="$c"; break; }
 	done
+	[ -n "$CA_ORIGEN" ] || return 0   # sin paquete: el del sistema (que todavía trae GlobalSign Root CA)
+	CA="$CA_ORIGEN"
+	# cache/ca-spacio.pem = el paquete elegido + raiz_globalsign; se rehace si falta o si cambió el paquete o este archivo.
+	J="$DIR/cache/ca-spacio.pem"
+	if [ ! -s "$J" ] || [ "$CA_ORIGEN" -nt "$J" ] || [ "$DIR/bin/pantalla.sh" -nt "$J" ]; then
+		mkdir -p "$DIR/cache" 2>/dev/null
+		{ cat "$CA_ORIGEN"; echo; raiz_globalsign; } > "$J.tmp" 2>/dev/null && mv "$J.tmp" "$J"
+	fi
+	grep -q "BEGIN CERTIFICATE" "$J" 2>/dev/null && CA="$J"
+}
+# Por qué no se pudo bajar, en palabras: con -w '%{http_code}' curl dice 000 en toda falla de red, que no dice nada.
+# $1 = lo que devolvió curl, $2 = el código HTTP. Con un error de certificado, si el año del Kindle es de antes de 2026,
+# la causa es la fecha (un certificado «todavía no vale»).
+porque() {
+	case "$1" in
+		0) echo "código $2" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
+		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		51|58|60|77)
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
+		*) echo "código $2, error $1 de curl" ;;
+	esac
 }
 traer() {
 	if [ -n "$CA" ]; then curl --cacert "$CA" "$@"; else curl "$@"; fi
@@ -8341,7 +8507,7 @@ bajar() {
 	set -- -s -m 45 --connect-timeout 20 -o "$TMP" -D "$CAB" -w '%{http_code}' -H "X-Kindle-Llave: $LLAVE" -H "X-Kindle-Bateria: $BAT" -H "X-Kindle-Cargando: $CARGA"
 	[ -n "$PEDIDO" ] && set -- "$@" -H "X-Kindle-Modo: $PEDIDO"
 	VER=$(version_tablero); [ -n "$VER" ] && set -- "$@" -H "X-Kindle-Version: $VER"
-	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG")
+	CODIGO=$(traer "$@" "${PUENTE}?ancho=${ANCHO}&alto=${ALTO}" 2>>"$REG"); RC=$?
 	MODO=$(sed -n 's/^[Xx]-[Mm]odo: *//p' "$CAB" 2>/dev/null | tr -d '\r ' | tail -n 1)
 	case "$CODIGO" in
 		200)
@@ -8357,7 +8523,7 @@ bajar() {
 			rm -f "$CACHE/modo_pedido"
 			anotar "modo $MODO: sin imagen"; return 0 ;;
 		401) anotar "la llave no sirve (revocada o mal copiada): crea otra en Ajustes → Kindle"; return 2 ;;
-		*) anotar "no se pudo bajar (código $CODIGO)"; return 1 ;;
+		*) anotar "no se pudo bajar ($(porque "$RC" "$CODIGO"))"; return 1 ;;
 	esac
 }
 # Mientras carga con el tablero encendido (tablero.sh), el tablero manda: no se pinta encima. Con batería, nada cambia.
@@ -8541,15 +8707,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 23 ] || PISO=23
-    printf "version=23\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 24 ] || PISO=24
+    printf "version=24\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 23. Desde ahora el tablero se actualiza solo."
+    echo "Versión 24. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else

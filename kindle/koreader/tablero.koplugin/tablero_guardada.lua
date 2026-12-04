@@ -528,6 +528,7 @@ function Guardada.bajarFoto(p, g, it)
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 marcar(g, it)
                 g.fallidas = nil
+                if p.mostrando == "lectura" then Lectura.pintarLasQueYaEstan(p, f.id) end   -- era una foto de la página que se ve: se pinta ya
             else
                 os.remove(destino)
                 local codigo = meta and meta.codigo

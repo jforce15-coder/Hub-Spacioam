@@ -93,7 +93,12 @@
      GET /imagen/<boleto>.png  con un boleto de un solo uso que vence a los 2 minutos (nunca con la llave). */
 const HUB = 'https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec';
 const LLAVE_OK = /^kdl_[a-f0-9]{64}$/;
-const ZONAS_OK = /^[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}(;[a-z][a-z0-9]{1,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}){0,79}$/;   // ktZonasMenu_ y kmZonas_ (hasta 80: Casa con los 8 colores de dos luces)
+/* Las zonas táctiles (ktZonasMenu_ y kmZonas_): «id:x,y,w,h;…», hasta 80 (Casa con los 8 colores de dos luces). Se
+   revisan UNA POR UNA (Juan, 4-dic-2026: «el botón de settings no funciona»): antes una sola zona con otra forma (la «n»
+   de «N temas más» de la Lectura, de una letra) tiraba el encabezado entero y esa pantalla quedaba sin ningún botón, ni
+   el menú. Ahora la zona rara se queda fuera y las demás pasan. Ids de 1 a 12 letras o números. */
+const ZONA_OK = /^[a-z][a-z0-9]{0,11}:\d{1,4},\d{1,4},\d{1,4},\d{1,4}$/;
+const zonasLimpias = z => String(z || '').split(';').filter(x => ZONA_OK.test(x)).slice(0, 80).join(';');
 const FIRMAS_OK = /^[0-9a-f]{6}(,[0-9a-f]{6}){0,15}$/;   // kmFirma_ de los dispositivos de Casa (kindlewidgets.js)
 const CASA_Z_OK = /^(d\d{1,2}([eamsrzx]|c[0-7])|revisar|actualizar)$/;   // las zonas de Casa que mandan algo (kindleacciones.js; c0…c7 = un color de la paleta fija)
 const CASA_NAV_OK = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/;   // las que solo cambian lo que se ve (kmCasaUi_; col3 = abrir los colores de la luz 3)
@@ -319,7 +324,7 @@ export default {
         if (!navs.includes(nav) || typeof pg.png !== 'string') continue;
         let b; try { const bin = atob(pg.png); b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); } catch (e) { continue; }
         if (!(b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)) continue;
-        const zonas = ZONAS_OK.test(String(pg.zonas || '')) ? String(pg.zonas) : '', fotos = LECTURA_FOTOS_OK.test(String(pg.fotos || '')) ? String(pg.fotos) : '';
+        const zonas = zonasLimpias(pg.zonas), fotos = LECTURA_FOTOS_OK.test(String(pg.fotos || '')) ? String(pg.fotos) : '';
         partes.push(enc.encode([nav, version, zonas, fotos, b.length].join('\t') + '\n'), b);
         n++;
       }
@@ -372,7 +377,8 @@ export default {
       if (!j.ok) return texto(j.error || 'No se pudo.', j.estado || 502);
       const rot = j.rotar || {};
       const extra = { 'X-Modo': j.modo || '', 'X-Actualizado': j.actualizado || '', 'X-Rotar-Tablero': String(rot.tablero || ''), 'X-Rotar-Arte': String(rot.arte || ''), 'X-Horizontal': j.horizontal ? '1' : '0' };
-      if (j.horizontal && ZONAS_OK.test(String(j.zonas || ''))) extra['X-Tablero-Zonas'] = j.zonas;
+      const zonas = j.horizontal ? zonasLimpias(j.zonas) : '';
+      if (zonas) extra['X-Tablero-Zonas'] = zonas;
       if (j.horizontal && MENU_OK.test(String(j.menu || ''))) extra['X-Tablero-Menu'] = j.menu;   // #1170 T2: las etiquetas del perfil
       if (/^[a-f0-9]{8}$/.test(String(j.boleto || '')) && !/^[a-f0-9]{32}$/.test(String(j.boleto))) extra['X-Boleto'] = j.boleto;   // Casa (kindleacciones.js)
       if (j.horizontal && FIRMAS_OK.test(String(j.firmas || ''))) extra['X-Casa-Firmas'] = j.firmas;

@@ -6,7 +6,7 @@
     "esfera": { "centro": [0.40, 0.34], "paradas": [["#FBFAF8", 0], ["#F1EEEA", 0.45], ["#E4DFD9", 0.80], ["#D3CDC6", 1]], "_": "las esferas, proyectos y satélites del inicio: no son roca, pero llevan su material (var(--san-esfera))" },
     "grano": { "opacidad": 0.9, "tam_px": 120 },
     "borde": { "centro": [0.36, 0.30], "brillo": [[0.28, 0], [0, 0.40]], "sombra": [[0, 0.46], [0.045, 0.74], [0.10, 1]] },
-    "luz": { "nucleo": ["#FFF8EC", "#FFF6E8", "#FFF4E4"], "tinte": ["#F2A07E", "#F6B696", "#FAD0B6"], "reposo": 0.06, "llamada": 0.32, "suelta": 0.32, "portal": 0.55, "chat": 0.5, "boton": 0.12 }
+    "luz": { "_": "El brillo interno de la roca (Juan, 4-dic-2026: «el glow interno del botón roca está muy fuerte… muy naranja… un poquito más blanco, pero siempre con un tono anaranjado» y «nunca los glow internos van a ser adicionales: siempre el del botón roca, el oficial»). Uno solo: la capa san-st-lit de piedraHTML (en la app, el brilloInterno de RocaAlma). nucleo: su centro (blanco cálido); tinte: su color de reposo (melocotón claro, no naranja saturado); fuerza: cuánto se ve (multiplica toda su luz; antes era 1). Nadie más pinta luz dentro de la roca: una expresión (cara.expresiones, su color luz) solo lo tiñe con rocaBrillo: el tinte toma su color en la medida de la expresión, el núcleo en tine_nucleo de eso, y sube luz_k × expresion; al terminar vuelve a su color de reposo con un fundido de fundido_ms. Lo revisa .github/una-roca.js (paso 8).", "nucleo": ["#FFF8EC", "#FFF6E8", "#FFF4E4"], "tinte": ["#F6BE9A", "#F9CDB0", "#FBDCC6"], "fuerza": 0.62, "tine_nucleo": 0.55, "expresion": 0.8, "fundido_ms": 450, "reposo": 0.06, "llamada": 0.32, "suelta": 0.32, "portal": 0.55, "chat": 0.5, "boton": 0.12 }
   },
   "halo": {
     "estados": {

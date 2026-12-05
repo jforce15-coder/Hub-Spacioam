@@ -26,6 +26,8 @@ para cuando Alma ya está y siente algo (las expresiones del personaje, cada tan
 ## Lo que no se toca
 - No vuelvas a poner el saludo al empezar las aperturas con la cara formada, ni una expresión con color en el saludo o
   en la escena juguetona.
+- El parpadeo de vez en cuando (`rocaCaraPose`, `tc > pp`) empieza pasado un ciclo: sin eso, a los 2,8 s de abrir llega
+  un tercer parpadeo y ya no son «dos blinks» (pedido pc1796432650839).
 - Las expresiones del personaje que salen después (ROCA.cara.ritmo) sí llevan su color: no son el inicio.
 
 ## Dónde vive

@@ -47,7 +47,7 @@ ctx.agEjecutar_ = (adm, n) => ({ ok: true, leido: n });
 ctx.claudeTools_ = (modelo, sys, msgs, tools, max, opc) => { ia.push({ modelo, sys, msgs, tools: tools.map(t => t.name), opc }); return typeof respuestaIA === 'function' ? respuestaIA(ia.length) : respuestaIA; };
 const GUIA_RX = eval(/var GUIA_PIDE_RX_ = (\/.*\/i);/.exec(leer('guia.js'))[1]);   // la regla real de la Guía de camino
 ctx.guiaPideCamino_ = t => GUIA_RX.test(t);
-['rapido.js', 'calle.js', 'vozsecretaria.js', 'vozfluida.js', 'vozlocal.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+['rapido.js', 'solicitudtipo.js', 'calle.js', 'vozsecretaria.js', 'vozfluida.js', 'vozlocal.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 const R = c => vm.runInContext(c, ctx);
 const llamar = b => { ctx.__b = b; return R('calleRapida_({ email: "juan@x" }, __b)'); };
 const texto = t => ({ content: [{ type: 'text', text: t }], stop_reason: 'end_turn' });

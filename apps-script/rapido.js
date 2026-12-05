@@ -4,6 +4,11 @@
    siempre (3 a 8 s cada una). En una llamada (herramienta secretaria, vozSecretaria_) un pedido de LEER (reservas, fechas,
    mensajes, pendientes) lo contesta primero el modelo rápido (VOZ_RAPIDO_MODELO_) con SOLO herramientas de lectura
    (VOZ_RAPIDO_HERR_). Todo lo demás sigue con el modelo de siempre (CFG.MODELO_REDACTOR), igual que hoy.
+   · DESDE EL 5-DIC-2026 (Juan: «primero buscar, cerebro menos complejo»): es el MODO BÚSQUEDA de todos los canales de
+     Juan con herramientas (chat del Hub y de la app, WhatsApp, llamadas, voz local), no solo de una llamada. Qué va por
+     aquí lo dice el TIPO DE SOLICITUD (solicitudTipo_, solicitudtipo.js: Jev primero, las reglas de abajo de respaldo):
+     búsqueda → el rápido contesta; compuesta → el rápido solo ubica y el de siempre hace (RAPIDO_COMPUESTA_). Lo de abajo
+     sobre «reglas» describe el respaldo cuando Jev no está.
    · Quién va por el rápido: rapidoDecide_, el ÚNICO lugar donde se decide (desde T5 lo decide Jev, abajo; estas reglas
      quedan de red de seguridad y de respaldo). Por reglas va si: el interruptor está encendido, es una llamada de la
      secretaria (no la familia, sin fotos, sin una receta a medias), el pedido es corto, pregunta algo (qué, quién, cuándo, verifica, revisa, busca, «?») y NO pide hacer nada (VOZ_RAPIDO_HACER_: enviar,
@@ -25,28 +30,19 @@
      función «Voz · camino rápido» o «Voz · completo tras el rápido» (claudeTools_).
    · Propiedades del script: VOZ_RAPIDO = 0 lo apaga sin un PR; VOZ_RAPIDO_MODELO cambia el modelo rápido; VOZ_RAPIDO_MS su tope. */
 
-/* ═══ EL PORTERO JEV: decide en ~0,2 s si el pedido es de leer o de hacer (#498 T5) ═══════════════════════════════════
-   Jev (TypeSafe AI) es un modelo de decisiones: recibe el pedido y una pregunta de opciones, y contesta solo la opción.
-   · Con la llave JEV_KEY (Ajustes → Llaves, llaves.js) y VOZ_JEV distinto de '0', rapidoDecide_ le pregunta «camino»:
-     leer · hacer · otro. Va al rápido solo si dice leer con confianza ≥ JEV_UMBRAL_ Y el pedido no trae un verbo de hacer
-     (VOZ_RAPIDO_HACER_): las reglas siguen como red de seguridad y, si dicen hacer, gana hacer sin preguntarle a Jev.
+/* ═══ JEV: el modelo de decisiones (TypeSafe AI) que decide el TIPO DE SOLICITUD (#498 T5; desde el 5-dic-2026, solicitudtipo.js) ═══
+   Jev recibe el pedido y una pregunta de opciones y contesta solo la opción (~0,2 s). Desde el 5-dic-2026 la pregunta es el
+   tipo de solicitud (SOLICITUD_PREGUNTA_, solicitudtipo.js), en TODOS los canales de Juan con herramientas, y Jev decide
+   PRIMERO: las reglas de verbos quedan de respaldo y de red de seguridad después (solicitudTipo_). Aquí queda lo común:
+   · La llave JEV_KEY (Ajustes → Llaves, llaves.js); VOZ_JEV = 0 lo apaga sin un PR; JEV_MODELO cambia el modelo.
    · A Jev va solo el pedido (máx. JEV_MAX_LARGO_ letras), sin teléfonos ni correos (jevLimpiar_).
-   · Si Jev falla (sin llave, error HTTP, respuesta rara o tarda más de JEV_MS_MAX_), deciden las reglas de siempre.
-     UrlFetch no deja poner tiempo máximo: si tarda de más o falla JEV_FALLOS_MAX_ veces seguidas, se apaga solo
-     JEV_PAUSA_S_ segundos (CacheService) para no sumar espera a las llamadas.
-   · El cronómetro de la voz guarda portero (jev · reglas), jev_conf, jev_ms y jev_error; IA_USO una fila «Voz · portero
-     Jev» con sus tokens (precio estimado en precioIA_).
-   · El formato de la API viene de ejemplos públicos (jev-samples); el primer uso real lo confirma.
-   · Propiedades del script: VOZ_JEV = 0 lo apaga sin un PR; JEV_MODELO cambia el modelo (por defecto JEV_MODELO_). */
+   · Si Jev falla (sin llave, error HTTP, respuesta rara o tarda más de JEV_MS_MAX_), deciden las reglas. UrlFetch no deja
+     poner tiempo máximo: si tarda de más o falla JEV_FALLOS_MAX_ veces seguidas, se apaga solo JEV_PAUSA_S_ segundos.
+   · El cronómetro de la voz guarda portero (jev · reglas), tipo, modo, jev_conf, jev_ms y jev_error; IA_USO una fila
+     «Solicitud · tipo (Jev)» con sus tokens (precio estimado en precioIA_). Lo usan también los temas (temas.js) y los
+     microproyectos (unificar.js) con sus propias preguntas. */
 var JEV_URL_ = 'https://api.typesafe.ai/v1/systemone', JEV_MODELO_ = 'jev-1.13.0';
 var JEV_UMBRAL_ = 0.8, JEV_MS_MAX_ = 1500, JEV_FALLOS_MAX_ = 3, JEV_PAUSA_S_ = 600, JEV_MAX_LARGO_ = 600;
-var JEV_PREGUNTA_ = { camino: { type: 'choice',
-  instructions: 'Qué pide la persona a su asistente en este pedido por voz',
-  criteria: {
-    leer: 'Solo consultar datos, sin cambiar nada: reservas, fechas, quién llega o sale, mensajes, pendientes, tareas, propiedades, códigos, agenda',
-    hacer: 'Pide una acción: enviar, escribir, programar, cambiar, crear, cancelar, avisar, guardar, llamar, unir o cualquier otra cosa que cambie algo',
-    otro: 'No es claro qué pide, es un saludo o es charla'
-  } } };
 
 var VOZ_RAPIDO_MODELO_ = 'claude-haiku-5-5';
 /* Solo herramientas de leer (ninguna envía, programa, une ni escribe en hojas por pedido del modelo). Cada una pasa por
@@ -120,10 +116,15 @@ function rapidoOn_() { return String(PropertiesService.getScriptProperties().get
 function rapidoModelo_() { return String(PropertiesService.getScriptProperties().getProperty('VOZ_RAPIDO_MODELO') || '').trim() || VOZ_RAPIDO_MODELO_; }
 function rapidoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9?\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
 
-/* ¿Este pedido va por el modelo rápido? → { usar, motivo }. o: { fotos, hechas, nombrada } del turno. El único lugar. */
+/* ¿Este pedido va por el modelo rápido, y en qué modo? → { usar, motivo, tipo?, modo?, portero?, jev_* }. o: { fotos, hechas,
+   nombrada } del turno. El único lugar donde se decide la ruta; el TIPO lo decide solicitudTipo_ (solicitudtipo.js), una
+   sola vez. Desde el 5-dic-2026 vale en todos los canales de Juan con herramientas (chat del Hub y de la app, WhatsApp, la
+   secretaria y la voz local), no solo en un turno de voz; nunca en segundo plano ni con herramientas limitadas (familia).
+   modo 'busqueda': el modelo rápido lee y contesta (o pasa lo leído al de siempre). modo 'compuesta': el modelo rápido solo
+   ubica (fase 1) y el de siempre hace la acción con lo leído (fase 2). Lo demás, el de siempre como hoy. */
 function rapidoDecide_(texto, o) {
   o = o || {};
-  if (!AGENTE_RAPIDO_) return { usar: false, motivo: 'no es un turno de voz' };
+  if (typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_ === 'segundo_plano') return { usar: false, motivo: 'segundo plano' };
   if (typeof CALLE_YA_RAPIDA_ !== 'undefined' && calleYaRapidaSaltaRapido_(CALLE_YA_RAPIDA_)) return { usar: false, motivo: 'la respuesta rápida ya lo intentó (' + CALLE_YA_RAPIDA_ + ')' };   // voz local (vozsecretaria.js)
   if (!rapidoOn_()) return { usar: false, motivo: 'apagado (VOZ_RAPIDO = 0)' };
   if (AGENTE_PERMITIDAS_) return { usar: false, motivo: 'herramientas limitadas' };
@@ -135,21 +136,15 @@ function rapidoDecide_(texto, o) {
   if (typeof fluidaPedido_ === 'function') texto = fluidaPedido_(texto) || texto;
   var t = rapidoNorm_(texto);
   if (!t) return { usar: false, motivo: 'sin pedido' };
-  if (t.length > VOZ_RAPIDO_MAX_LARGO_) return { usar: false, motivo: 'pedido largo' };
-  var hacer = t.match(VOZ_RAPIDO_HACER_RE_) || t.match(VOZ_RAPIDO_HACER_EXTRA_RE_);
-  if (hacer) return { usar: false, motivo: 'pide hacer algo («' + hacer[0] + '»)', portero: 'reglas' };   // la red de seguridad: gana hacer
+  if (t.length > JEV_MAX_LARGO_) return { usar: false, motivo: 'pedido largo' };
   var ver = t.match(VOZ_RAPIDO_COMPLETO_RE_);
   if (ver) return { usar: false, motivo: 'pide fotos o pantalla («' + ver[0] + '»)', portero: 'reglas' };   // el rápido no tiene cómo mostrarlas
-  var j = jevPortero_(texto);
-  if (j.ok) {
-    var d = { portero: 'jev', jev_conf: j.confianza, jev_ms: j.ms };
-    d.usar = j.choice === 'leer' && j.confianza >= JEV_UMBRAL_;
-    d.motivo = 'Jev: ' + j.choice + ' ' + Math.round(j.confianza * 100) + ' %' + (j.choice === 'leer' && !d.usar ? ' (menos de ' + Math.round(JEV_UMBRAL_ * 100) + ' %)' : '');
-    return d;
-  }
-  var r = VOZ_RAPIDO_LEER_RE_.test(t) ? { usar: true, motivo: 'leer' } : { usar: false, motivo: 'no es una pregunta de leer' };
-  r.portero = 'reglas'; if (j.error) r.jev_error = j.error; if (j.ms != null) r.jev_ms = j.ms;
-  return r;
+  var s = solicitudTipo_(texto), d = { tipo: s.tipo, modo: solicitudModo_(s.tipo), portero: s.por };
+  if (s.conf != null) d.jev_conf = s.conf; if (s.ms != null) d.jev_ms = s.ms; if (s.error) d.jev_error = s.error;
+  d.motivo = (s.por === 'jev' ? 'Jev: ' + s.tipo + ' ' + Math.round(s.conf * 100) + ' %' : 'reglas: ' + s.tipo) + (s.red ? ' (' + s.red + ')' : '');
+  d.usar = d.modo !== 'completo';
+  if (d.modo === 'busqueda' && t.length > VOZ_RAPIDO_MAX_LARGO_) { d.usar = false; d.motivo += ' · pedido largo'; }
+  return d;
 }
 
 /* Lo que el rápido leyó y el completo puede usar tal cual, pare por lo que pare (guardia 21-nov-2026: antes solo por tiempo
@@ -209,33 +204,27 @@ function jevPreguntar_(estado, preguntas, funcion, valida) {
   try { CacheService.getScriptCache().remove('jev_fallos'); } catch (e) {}
   return Object.assign({ ok: true, ms: ms }, res);
 }
-/* Le pregunta a Jev el camino del pedido → { ok, choice, confianza, ms } o { ok: false, error, ms? }. La llave nunca sale. */
-function jevPortero_(texto) {
-  if (!jevOn_()) return { ok: false, error: 'apagado (VOZ_JEV = 0)' };
-  if (!jevKey_()) return { ok: false, error: 'sin JEV_KEY' };
-  var pedido = jevLimpiar_(texto); if (!pedido) return { ok: false, error: 'sin pedido' };
-  return jevPreguntar_({ pedido: pedido }, JEV_PREGUNTA_, 'Voz · portero Jev', function (j) {
-    var a = j && j.answers && j.answers.camino, choice = a && String(a.choice || '');
-    var conf = Number(a && a.confidence != null ? a.confidence : a && a.probabilities && a.probabilities[choice]);
-    if (!a || !JEV_PREGUNTA_.camino.criteria.hasOwnProperty(choice) || !(conf >= 0 && conf <= 1)) return null;
-    return { choice: choice, confianza: conf };
-  });
-}
-
-/* El camino rápido de un turno de voz (lo llama opAgente_ antes del bucle de siempre).
-   null: no era para el rápido · false: lo intentó y no pudo (sigue el de siempre, que ya esperó) · objeto: el turno listo. */
+/* El modo búsqueda de un turno (lo llama opAgente_ antes del bucle de siempre, en todos los canales; rapidoDecide_ dice si
+   aplica). Búsqueda: el modelo rápido lee y contesta. Compuesta: el modelo rápido solo ubica (fase 1) y el de siempre hace
+   la acción con lo leído (fase 2, rapidoReusar_), con sus confirmaciones y permisos de siempre.
+   null: no era para el rápido · false: lo intentó o era compuesta (sigue el de siempre, que ya esperó) · objeto: el turno listo. */
+var RAPIDO_COMPUESTA_ = 'SOLICITUD COMPUESTA, fase 1 (búsqueda): aquí solo ubicas con tus herramientas de leer lo que hace falta para hacer el pedido (la reserva, la persona, la propiedad, la fecha). No lo hagas ni contestes: en cuanto lo tengas, o si no hace falta buscar nada, llama pasar_al_completo; el modelo de siempre recibe lo que leíste y hace el pedido.';
 function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
-  var ms = AG_MS_ || {}, t0 = Date.now();
+  var ms = AG_MS_ || {}, t0 = Date.now(), pre = AGENTE_RAPIDO_ ? 'Voz · ' : 'Chat · ';   // en IA_USO: la voz con sus nombres de siempre
   AG_USO_FUNCION_ = '';
-  var d = rapidoDecide_(texto, o);
-  if (AGENTE_RAPIDO_ && d.portero) { ms.portero = d.portero; if (d.jev_conf != null) ms.jev_conf = Math.round(d.jev_conf * 100) / 100; if (d.jev_ms != null) ms.jev_ms = d.jev_ms; if (d.jev_error) ms.jev_error = d.jev_error; }
-  if (!d.usar) { if (AGENTE_RAPIDO_) { ms.via = 'completo'; ms.motivo = d.motivo; ms.modelo = CFG.MODELO_REDACTOR; } return null; }
+  var crudo = typeof ENVIO_TURNO_ !== 'undefined' && ENVIO_TURNO_ ? ENVIO_TURNO_ : texto;   // lo que escribió o dijo, sin las notas del Hub
+  var d = rapidoDecide_(crudo, o);
+  if (d.portero) { ms.portero = d.portero; if (d.jev_conf != null) ms.jev_conf = Math.round(d.jev_conf * 100) / 100; if (d.jev_ms != null) ms.jev_ms = d.jev_ms; if (d.jev_error) ms.jev_error = d.jev_error; }
+  if (d.tipo) { ms.tipo = d.tipo; ms.modo = d.modo; }
+  if (!d.usar) { ms.via = 'completo'; ms.motivo = d.motivo; ms.modelo = CFG.MODELO_REDACTOR; return null; }
+  var compuesta = d.modo === 'compuesta';
   var modelo = rapidoModelo_(), hechas0 = ctx.hechas.length, llamadas0 = (ctx.llamadas || []).length, motivo = '', fin = null;
   var herr = agHerrCompletas_(tools).filter(function (t) { return t.name && VOZ_RAPIDO_HERR_.indexOf(t.name) >= 0; });   // sin defer_loading (#1222)
   var nombres = herr.map(function (t) { return t.name; });
   herr = herr.concat([RAPIDO_PASAR_]);
   var sys = system + '\n\nCAMINO RÁPIDO: en este turno solo tienes herramientas de leer (' + nombres.join(', ') + ') y pasar_al_completo. ' +
-    'Si el pedido pide hacer algo, necesita otra herramienta o no lo puedes contestar con seguridad con lo que leas, llama pasar_al_completo y no respondas. Nunca digas que algo quedó hecho.';
+    (compuesta ? RAPIDO_COMPUESTA_ : 'Si el pedido pide hacer algo, necesita otra herramienta o no lo puedes contestar con seguridad con lo que leas, llama pasar_al_completo y no respondas.') + ' Nunca digas que algo quedó hecho.';
+  var pensar = typeof fluidaPensar_ === 'function' && fluidaPensar_();   // sin pensar de más: solo con VOZ_RAPIDO_PENSAR = 1 (vozfluida.js)
   var tope = rapidoMs_(); ms.rapido_tope = tope;   // el tope que de verdad usó (VOZ_RAPIDO_MS o 5 s), en voz_traza (guardia 20-nov-2026)
   var limite = t0 + tope; if (AGENTE_PLAZO_) limite = Math.min(limite, AGENTE_PLAZO_ - AGENTE_MARGEN_VUELTA_);
   var m = msgs.slice(), leido = 0, vueltaMs = 0;
@@ -245,7 +234,7 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
          8,9 corría entera (modelo + herramientas). Otra vuelta empieza solo si cabe, contando lo que tardó la anterior. */
       if (vuelta && Date.now() + vueltaMs > limite) { motivo = 'tiempo'; break; }
       var tv = Date.now();
-      var j = claudeTools_(modelo, sys, m, herr, 2000, { sinTemperatura: true, esfuerzo: 'low', funcion: 'Voz · camino rápido' });
+      var j = claudeTools_(modelo, sys, m, herr, 2000, { sinTemperatura: true, esfuerzo: 'low', sinPensar: !pensar, funcion: pre + 'camino rápido' });
       if (!j) { motivo = 'falló la API'; break; }
       if (j.stop_reason === 'refusal') { motivo = 'se negó'; break; }
       if (j.stop_reason === 'max_tokens') { motivo = 'sin tokens'; break; }
@@ -277,6 +266,7 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
     if (!motivo && fin === null) motivo = 'muchas vueltas';
   } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); motivo = 'error: ' + String(e.message || e).slice(0, 60); fin = null; }
   ms.rapido = Date.now() - t0;
+  if (compuesta && fin !== null && !motivo) { motivo = 'compuesta: lo hace el de siempre'; fin = null; }   // fase 1 nunca cierra el turno
   if (fin !== null && !motivo) { ms.via = 'rapido'; ms.motivo = d.motivo; ms.modelo = modelo; return agCerrarTurno_(adm, fin, ctx); }
   /* No pudo: el de siempre sigue desde el mismo pedido, con lo que el rápido ya leyó (rapidoReusar_): va en msgs y no se
      vuelve a leer (guardia 18-nov-2026: «rapido>completo por tiempo» hizo esperar 50 s a Juan, con 23 s de herramientas
@@ -288,7 +278,7 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
   if (typeof TV_CANDIDATA_ !== 'undefined') TV_CANDIDATA_ = null;   // la tarjeta de la llamada (tarjeta.js) la elige lo que lea el de siempre
   ms.via = 'rapido>completo'; ms.motivo = motivo; ms.modelo = CFG.MODELO_REDACTOR;
   rapidoTopeCompleto_(ms);
-  AG_USO_FUNCION_ = 'Voz · completo tras el rápido';
-  console.log('Camino rápido → completo: ' + motivo);
+  AG_USO_FUNCION_ = pre + 'completo tras el rápido';
+  console.log('Camino rápido → completo: ' + motivo + (compuesta ? ' (compuesta)' : ''));
   return false;
 }

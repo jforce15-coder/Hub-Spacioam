@@ -249,6 +249,10 @@ jobs:
         # 13-nov: decide el portero Jev (#498 T5), con dobles de su API; si falla o tarda, las reglas de antes.
         run: node .github/voz-rapido.js apps-script
 
+      - name: Tipo de solicitud (un solo clasificador, Jev primero, la compuesta empieza buscando) y Vigilante de solicitudes (dobles)
+        # Juan, 5-dic-2026: solicitudTipo_ decide una vez el tipo en todos los canales; el vigilante mide el historial sin datos personales.
+        run: node .github/solicitud-tipo.js apps-script
+
       - name: Inicio de la llamada con lecturas lentas, un número de registros no busca reserva, el encargo se lee una vez y con tope de 8 s contesta con lo que haya (dobles)
         # 25-nov: una llamada de un número de registros no abrió (error 1011): el Hub tardó 60 s en el webhook de inicio.
         run: node .github/voz-inicio-tope.js apps-script

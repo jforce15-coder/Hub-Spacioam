@@ -12,7 +12,8 @@ const RAIZ = path.join(__dirname, '..');
 const LISTA = [
   ['calle.js', ['CALLE_CLAUDIO_RE_', 'CALLE_CLAUDIO_NO_RE_', 'calleNorm_', 'calleClaudio_', 'CALLE_CHARLA_', 'calleCharla_', 'calleLimpiar_', 'calleCorto_', 'CALLE_CONFIRMA_RE_', 'calleUnaVez_']],
   ['voz.js', ['VOZ_HERRAMIENTA_RX_', 'VOZ_HERRAMIENTA_HABLADA_RX_', 'vozSinNotas_']],
-  ['rapido.js', ['VOZ_RAPIDO_HACER_', 'VOZ_RAPIDO_HACER_RE_', 'VOZ_RAPIDO_HACER_EXTRA_RE_', 'VOZ_RAPIDO_COMPLETO_RE_', 'RAPIDO_VER_RE_', 'RAPIDO_PASADO_RE_', 'rapidoSinPasado_', 'RAPIDO_AVISA_HECHO_RE_', 'rapidoAvisaHecho_', 'VOZ_RAPIDO_HECHO_RE_', 'VOZ_RAPIDO_NO_SABE_RE_', 'RAPIDO_PASAR_', 'rapidoPideHacer_', 'rapidoNorm_']],
+  ['rapido.js', ['VOZ_RAPIDO_HACER_', 'VOZ_RAPIDO_HACER_RE_', 'VOZ_RAPIDO_HACER_EXTRA_RE_', 'VOZ_RAPIDO_COMPLETO_RE_', 'RAPIDO_VER_RE_', 'RAPIDO_PASADO_RE_', 'rapidoSinPasado_', 'RAPIDO_AVISA_HECHO_RE_', 'rapidoAvisaHecho_', 'VOZ_RAPIDO_LEER_RE_', 'VOZ_RAPIDO_HECHO_RE_', 'VOZ_RAPIDO_NO_SABE_RE_', 'RAPIDO_PASAR_', 'rapidoPideHacer_', 'rapidoNorm_']],
+  ['solicitudtipo.js', ['SOLICITUD_UBICAR_RE_', 'solicitudTipoReglas_']],   // las reglas de respaldo del tipo de solicitud (fluidaDecide_ sin Jev)
   ['guia.js', ['GUIA_PIDE_RX_', 'guiaPideCamino_']],
   ['escalar.js', ['ESCALAR_A_', 'ESCALAR_VERBO_', 'ESCALAR_PROMESA_RE_', 'ESCALAR_PREGUNTA_RE_', 'ESCALAR_CAPACIDAD_RE_', 'escalarNorm_', 'escalarNoPudo_']],
   ['maricarmen.js', ['maricarmenAlter_']],

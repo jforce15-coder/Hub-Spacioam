@@ -217,9 +217,8 @@ a un negocio. Tinta (lo decidió Juan):
 - **Lo mínimo de Alma en todo proyecto: el botón roca.** Ningún proyecto de la Vitrina sale sin él.
 
 Decisiones en niebla de esta parte (para Juan, una por una):
-1. **El 100 % de la solución prehecha y el 20 % fijo de Alma** (sección 3d): ¿es el 100 % de lo que queda después de Alma (el
-   desarrollador recibe 80 % del total) o Alma no cobra nada aquí? Recomendado: 100 % de lo que queda (80 % del total), así la
-   regla de Alma es la misma en todos los casos.
+1. **El 100 % de la solución prehecha y el 20 % fijo de Alma.** Decidido (Juan, 5-dic-2026): es el 100 % de lo que queda
+   después de Alma; el desarrollador recibe el **80 % del total** y Alma su 20 % fijo, como en todos los casos.
 2. **Desarrollo por encargo: el otro 90 %**. ¿Es del negocio que pagó el trabajo (es el dueño del código) y sale del 80 % que
    queda después de Alma (negocio 72 %, desarrollador 8 %)? Recomendado: sí, del 80 %, y el negocio es el dueño.
 3. **Por traer al negocio**: ¿es la misma **regalía por invitación** de la sección 3d (dos años, baja el segundo) sobre lo que

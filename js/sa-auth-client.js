@@ -40,7 +40,7 @@
     if (r && r.ok === false && r.error === 'session' && !expirando) {
       expirando = true; sesBorrar();
       try { if (global.SA && global.SA.logout) global.SA.logout(); } catch (e) {}
-      setTimeout(function () { location.reload(); }, 50);
+      setTimeout(function () { if (global.SARecarga) global.SARecarga.recargar('sesion: el servidor dijo session (sa-auth-client)'); }, 50);
     }
     return r;
   }

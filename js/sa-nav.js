@@ -6960,7 +6960,7 @@
   function intentar() {
     clearTimeout(reloj); if (!pendiente) return;
     if (d.visibilityState !== "visible" || ocupado()) { reloj = setTimeout(intentar, 30000); return; }
-    guardado(pendiente); location.reload();
+    guardado(pendiente); if (w.SARecarga) w.SARecarga.recargar("version: la página cambió en el servidor");   // la única recarga (js/sa-sesion.js)
   }
   /* Pide la página al servidor; si es otra, recarga en cuanto se pueda. Devuelve una promesa con true si hay versión nueva. */
   function revisar(ya) {

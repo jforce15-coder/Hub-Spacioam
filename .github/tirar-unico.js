@@ -38,7 +38,7 @@ function correr(o) {
     addEventListener: (t, f) => { L[t] = f; }, querySelectorAll: () => (o.boton ? [boton] : []) };
   body.parentElement = null; de.documentElement.querySelectorAll = de.querySelectorAll; body.querySelectorAll = de.querySelectorAll;
   let recargas = 0;
-  const w = { matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ touchAction: 'auto', overflowY: 'visible' }), scrollY: 0, location: { reload: () => { recargas++; } } };
+  const w = { matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ touchAction: 'auto', overflowY: 'visible' }), scrollY: 0, location: { reload: () => { recargas++; } }, SARecarga: { recargar: () => { recargas++; } } };
   if (o.saRefrescar) w.saRefrescar = o.saRefrescar;
   const ctx = { window: w, document: de, navigator: { userAgent: 'iPhone Safari', vibrate() {} }, location: w.location, Promise, setTimeout: (f) => f(), String, Math };
   vm.createContext(ctx); vm.runInContext(SRC, ctx, { filename: 'sa-tirar.js' });

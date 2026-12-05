@@ -1685,7 +1685,9 @@
     /* La cara ya formada (op.formada: las demás aperturas del día, rocaCaraHoy): solo los ojos redondos; ni logo, ni
        nariz, ni la M. */
     if (op.formada) { L.a1.o = L.a2.o = L.l.o = L.m.o = 0; m.lineas = m.dibuja = 0; m.vuela = 0; m.acc = null; }
-    return { fase: fase, u: u, letras: L, m: m, roca: roca, ojos: rob, ex: exN ? { nombre: exN, k: exK, t: exT, solo: !!(op.ex && op.ex.solo && op.ex.nombre === exN) } : null };
+    /* Sin sol al iniciar (Juan, 5-dic-2026: «nunca iniciemos con Alma haciendo un sol»): la expresión del saludo es solo
+       de los ojos; nunca pinta la roca de amarillo con luz y destellos. Decisión 009 (docs/decisiones/009-inicio-sin-sol.md) */
+    return { fase: fase, u: u, letras: L, m: m, roca: roca, ojos: rob, ex: exN ? { nombre: exN, k: exK, t: exT, solo: fase === "saludo" || !!(op.ex && op.ex.solo && op.ex.nombre === exN) } : null };
   }
   /* El trazo de un ojo de robot (rocaCaraPose → ojos.a1/a2): rectángulo redondeado cortado por sus párpados, en unidades
      del logo. Arriba: el borde redondeado o la tapa (con su giro, + baja el lado de afuera); abajo: el borde, la tapa de
@@ -5055,7 +5057,7 @@
   function esCasa() { return ES.casa; }
   function esCara(nombre) {
     var now = rocaAhora();
-    if (nombre && CT && CT.expresiones[nombre]) CA.ex = { nombre: nombre, t0: now, dura: Infinity };
+    if (nombre && CT && CT.expresiones[nombre]) CA.ex = { nombre: nombre, t0: now, dura: Infinity, solo: true };   // la escena es parte del inicio: solo los ojos, sin sol (Decisión 009 (docs/decisiones/009-inicio-sin-sol.md))
     else if (CA.ex) CA.ex.dura = Math.max(0, now - CA.ex.t0) + CT.ritmo.sale_ms;   // se va con su fundido, sin saltos
   }
   /* Los botones de la escena (las manos de js/alma-fisica.js). b = { id, el, casa: { x, y }, w, h, p: dónde lo lleva }. */
@@ -5294,13 +5296,14 @@
     if (guarda) try { localStorage.setItem("sa_alma_personaje", k); } catch (x) {}
   }
   function caraEmpieza() {
-    /* Una vez al día: la primera apertura del día ve el logo volverse cara; las demás empiezan con la cara formada (los
-       ojos redondos abren con dos parpadeos y saluda; los mismos tiempos de ahí en adelante). */
+    /* Una vez al día: la primera apertura del día ve el logo volverse cara; las demás empiezan sin ojos y sin saludo: la
+       roca lisa, dos parpadeos y los ojos (Juan, 5-dic-2026: «en el modo de inicio, Alma siempre va a iniciar sin ojos;
+       dos blinks y mostrar los ojos»). Decisión 009 (docs/decisiones/009-inicio-sin-sol.md) */
     var g = null; try { g = localStorage.getItem("sa_alma_cara_dia"); } catch (x) {}
     var hoy = rocaCaraHoy(new Date(), g);
     CA.formada = !hoy.primera;
     if (hoy.primera) { try { localStorage.setItem("sa_alma_cara_dia", hoy.marca); } catch (x) {} }
-    else { CA.base = (CT.espera_s + CT.forma_s + (ES.on ? CT.saludo_s : 0)) * 1000; CA.abreT0 = RM ? 0 : rocaAhora(); }   // con la escena juguetona, la escena es el saludo
+    else { CA.base = (CT.espera_s + CT.forma_s + CT.saludo_s) * 1000; CA.abreT0 = RM ? 0 : rocaAhora(); }   // la cara puesta, sin saludo: solo abren los ojos
     var k = null; try { k = localStorage.getItem("sa_alma_personaje"); } catch (x) {}
     if (!k || !CT.personajes[k]) { var IVs = ROCA.invitados; k = IVs.robots[new Date().getMonth() % IVs.robots.length]; }
     caraPersonaje(k, false);

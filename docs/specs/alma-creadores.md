@@ -219,8 +219,8 @@ a un negocio. Tinta (lo decidió Juan):
 Decisiones en niebla de esta parte (para Juan, una por una):
 1. **El 100 % de la solución prehecha y el 20 % fijo de Alma.** Decidido (Juan, 5-dic-2026): es el 100 % de lo que queda
    después de Alma; el desarrollador recibe el **80 % del total** y Alma su 20 % fijo, como en todos los casos.
-2. **Desarrollo por encargo: el otro 90 %**. ¿Es del negocio que pagó el trabajo (es el dueño del código) y sale del 80 % que
-   queda después de Alma (negocio 72 %, desarrollador 8 %)? Recomendado: sí, del 80 %, y el negocio es el dueño.
+2. **Desarrollo por encargo: el otro 90 %.** Decidido (Juan, 5-dic-2026): es del negocio que pagó el trabajo (es el dueño
+   del código) y sale del 80 % que queda después de Alma: **Alma 20 %, negocio 72 %, desarrollador 8 %** del total.
 3. **Por traer al negocio**: ¿es la misma **regalía por invitación** de la sección 3d (dos años, baja el segundo) sobre lo que
    gane ese negocio en Alma, o un pago único? Recomendado: la misma regalía por invitación (una sola regla y se paga sola).
 4. **Impulso Alma**: cuánto y cuánto dura. Propuesta: +10 puntos para el desarrollador durante los primeros 12 meses de un
@@ -228,6 +228,25 @@ Decisiones en niebla de esta parte (para Juan, una por una):
    se pierde el mes que Alma deja de usarse. Sale de la parte de Alma.
 5. **Cómo se comprueba el botón roca**: que la revisión de la Vitrina (la compuerta, sección 3) no deje pasar un proyecto sin
    él y que el uso de Alma se mida por días activos, igual que el uso (sección 3e).
+
+**Privado o a la venta, y cómo se vende** (Juan, 5-dic-2026):
+- **Privado**: un negocio puede no querer vender su desarrollo y quedárselo para él. No hay problema: no entra a la Vitrina,
+  nadie más lo ve y no gana regalías (el 10 % del encargo es de lo que gane, así que tampoco hay).
+- Quien sí quiere vender elige cómo:
+
+| Cómo se vende | Qué se ofrece | Ejemplo |
+|---|---|---|
+| **Solución completa** | Todo el sistema, listo para usar | El sistema completo de una cafetería |
+| **Mejora** (lo que Juan llama plugin) | Algo que se pega a una solución o herramienta que ya existe (sección 3e) | Una vista de reservas para un sistema de restaurantes |
+| **Por módulos** | Solo una pieza suelta del sistema; el resto queda privado | Su módulo de voz, que es muy bueno y otro lo quiere usar |
+
+- **Por módulos** cuida la privacidad: no se entrega la solución completa, solo la pieza que el dueño elige vender. Cada
+  módulo gana por su uso, con la misma regla de reparto que su desarrollo (encargo, prehecha o del negocio).
+
+Decisión en niebla de esta parte:
+6. **Lo que Alma extrae para otros** (arriba: «Alma va extrayendo partes del código para que otros las usen») **en un
+   desarrollo privado**: ¿Alma puede sacar piezas sin datos del negocio, o nada sin el sí del dueño? Recomendado: nada sin el
+   sí del dueño; Alma le propone qué módulos podría vender y el dueño decide uno por uno.
 
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.

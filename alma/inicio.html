@@ -1136,6 +1136,7 @@
   .bv-tema i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #E9826A; }
   .bv-capa.on .bv-tema, .bv-capa.ya .bv-tema { opacity: 1; }
   .bv-capa.sale .bv-tema { opacity: 0; transition: opacity .2s ease; }
+  .bv-capa .bv-tema.fuera { opacity: 0; transition: opacity .6s ease; }
   html.bv-tema-on .hola { opacity: 0 !important; }
   /* Escondido con las esferas y sus niveles (#831), las hojas, el chat, Pendientes, Notificaciones y al entrar */
   body.orbita-on .bv, html:not(.bv-chat) body.san-hoja .bv, body.entrando .bv, #sa-nav-root .san-ov.pend .bv, #sa-nav-root .san-ov.noti .bv { opacity: 0; }
@@ -1523,9 +1524,10 @@
   html.tbm-on #sa-nav-root .san-ov-st, html.tbm-on #sa-nav-root .san-ov-tip { display: none; }
   html.tbm-on #sa-nav-root .san-ov-cap { min-height: 0; font-size: 13px; text-align: left; }
   html.tbm-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
-  /* los botones de arriba (Ajustes, Carpeta…) y la barra se van del todo (visibility: con opacity 0 la barra, que va encima
-     de la capa de Alma, seguía recibiendo los toques justo encima de la roca de la esquina) */
-  html.tbm-on :is(.ajustes, .tb-barra, .tb-barra button, .tb-asoma) { visibility: hidden !important; pointer-events: none !important; }
+  /* los botones de arriba (Ajustes, Carpeta…), su riel de vidrio y la barra se van del todo (visibility: con opacity 0 la
+     barra, que va encima de la capa de Alma, seguía recibiendo los toques justo encima de la roca de la esquina; sin el riel,
+     quedaba una píldora vacía sobre el tablero) */
+  html.tbm-on :is(.ajustes, .lado-riel, .tb-barra, .tb-barra button, .tb-asoma) { visibility: hidden !important; pointer-events: none !important; }
   html.tbm-on #sa-nav-root .san-ov-btns .tb-ob { display: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
@@ -1894,7 +1896,7 @@
   </form>
   <div class="err" id="err" role="alert"></div>
 </div>
-<script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-04-plataforma-pruebas"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
@@ -1904,7 +1906,7 @@
 <script src="../js/alma-fisica.js?v=2026-12-04-juguetona-c"></script>
 <script src="../js/sa-prueba.js?v=2026-12-05-armazon-mic-vivo"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
-<script src="../js/alma-bento.js?v=2026-12-04-tablero-movil"></script>
+<script src="../js/alma-bento.js?v=2026-12-05-tablero-ipad"></script>
 <script src="../js/alma-tudia.js?v=2026-12-04-bento"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -6067,11 +6069,14 @@ window.SAPulso = {
       pasos.push(setTimeout(function () { if (!abierto && !document.body.classList.contains("orbita-on")) SANav.escena(null); }, 900));   // 2) ahí recupera su tamaño
     }
   }
-  /* En el teléfono: el bento del iPad en 2 columnas (js/alma-bento.js, movil). En el iPad y la computadora el bento ya está
-     alrededor de la roca: vuelve a entrar el del reposo. Solo con Alma quieta en el inicio (en una llamada la barra no se ve). */
+  /* En el teléfono y el iPad vertical: el bento del iPad en 2 columnas (js/alma-bento.js, movil). En el iPad horizontal y la
+     computadora el bento ya está alrededor de la roca: vuelve a entrar desde ella con «● Tablero» arriba (y sin datos, la
+     imagen del día con «Todo al día»). Si ahí no quedó nada a la vista, abre el de 2 columnas: tocar Tablero nunca deja la
+     pantalla igual (Juan, 5-dic-2026: «intenté abrir el tablero en el iPad y aún no me aparece»; .github/tablero-movil.js).
+     Solo con Alma quieta en el inicio (en una llamada la barra no se ve). */
   function abrir() {
     if (!window.AlmaBento) return;
-    if (AlmaBento.ancho()) { AlmaBento.mostrar(); return; }
+    if (AlmaBento.ancho() && AlmaBento.mostrar()) return;
     var o = ov(); if (abierto || !o || !o.classList.contains("quieta") || /(^|\s)(chat|pend|noti)(\s|$)/.test(o.className)) return;
     if (!AlmaBento.movil(true, { cerrar: cerrar })) return;
     abierto = true; html.classList.add("tbm-on"); roca(true);

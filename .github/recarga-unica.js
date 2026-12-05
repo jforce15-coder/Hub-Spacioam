@@ -66,7 +66,11 @@ function pagina(o) {
   let s = pagina({ ls: r.ls, ss: r.ss, ruta: '/', nav: 'reload' });
   const us = s.caja().pop();
   ok(us.c === 'proceso_muerto' && us.d.primer_plano === true, 'la página anterior no se cerró y estaba a la vista: «proceso_muerto» en primer plano (un crash)');
-  /* La app de la pantalla de inicio se abrió de cero y la vez anterior no se cerró. */
+  /* Otra vista viva de la app (la roca en su propia vista) late hace menos de 15 s: no es la app reabierta. */
+  let t0 = pagina({ ls: almacen(Object.assign({}, s.ls._d)), ss: almacen(), ruta: '/alma/roca.html', app: true });
+  ok(t0.caja().pop().c === 'arranque', 'otra vista de la app que sigue viva (latió hace poco) no cuenta como «app_reabierta»');
+  /* La app de la pantalla de inicio se abrió de cero y la vez anterior no se cerró (calló hace 1 min). */
+  const vv = JSON.parse(s.ls.getItem('sa_caja_viva')); Object.keys(vv).forEach(k => { vv[k].b -= 60000; }); s.ls.setItem('sa_caja_viva', JSON.stringify(vv));
   let t = pagina({ ls: s.ls, ss: almacen(), ruta: '/', app: true });
   ok(t.caja().pop().c === 'app_reabierta', 'la app se abrió de cero y la vez anterior no cerró: «app_reabierta»');
   let u = pagina({ ls: t.ls, ss: almacen(), ruta: '/', nav: 'reload' });

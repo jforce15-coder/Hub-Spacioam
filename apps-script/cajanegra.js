@@ -37,7 +37,8 @@ function cajaNegraApi_(ses, body) {
   if (!ses || !ses.email) return { ok: false, error: 'session' };
   var ev = Array.isArray(body.eventos) ? body.eventos.slice(0, 30) : [];
   if (!ev.length) return { ok: true, n: 0 };
-  var quien = String(ses.rol || 'usuario').slice(0, 12), ahora = new Date();
+  var quien = 'usuario', ahora = new Date();
+  try { quien = paraClaudePrincipalSes_(ses) ? 'principal' : adminPorEmail_(ses.email) ? 'admin' : 'usuario'; } catch (e) {}
   var filas = ev.filter(function (e) { return e && CAJA_CAUSAS_.indexOf(String(e.c)) >= 0; }).map(function (e) {
     var t = Number(e.t); var hora = t > 1.6e12 && t < Date.now() + 864e5 ? new Date(t) : ahora;
     return [ahora, hora, quien, cajaLimpio_(e.a, 80), String(e.c), JSON.stringify(cajaDetalle_(e.d)), cajaLimpio_(e.v, 40)];

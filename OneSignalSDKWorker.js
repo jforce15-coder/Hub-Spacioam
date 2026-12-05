@@ -35,7 +35,11 @@ self.addEventListener("fetch", function (e) {
       return r;
     });
     e.waitUntil(red.then(function () { return put; }, function () {}));
-    var copia = function () { return caches.match(req, { ignoreSearch: nav }).then(function (m) { return m || caches.match("./"); }); };
+    /* La copia guardada de ESA página. Solo la raíz cae en la copia del inicio («./»): antes, con la red lenta (más de 3 s) o sin
+       red, cualquier página sin copia (una conversación, Epi, Pendientes) mostraba el inicio del Hub, y un script recibía el HTML
+       del inicio (5-dic-2026: «se regresa a la pantalla de inicio»). Sin copia propia, se espera a la red. */
+    var raiz = nav && /^\/(index\.html)?$/.test(url.pathname);
+    var copia = function () { return caches.match(req, { ignoreSearch: nav }).then(function (m) { return m || (raiz ? caches.match("./") : undefined); }); };
     if (nav && !/[?&]v=/.test(url.search)) {
       e.respondWith(new Promise(function (ok, no) {
         var listo = false, fin = function (r) { if (!listo && r) { listo = true; ok(r); } };
@@ -44,7 +48,7 @@ self.addEventListener("fetch", function (e) {
       }));
       return;
     }
-    e.respondWith(red.catch(copia));
+    e.respondWith(red.catch(function (x) { return copia().then(function (m) { if (m) return m; throw x; }); }));
     return;
   }
   if (/\.(png|jpe?g|webp|svg|gif|woff2?|otf|ttf)$/i.test(url.pathname)) {

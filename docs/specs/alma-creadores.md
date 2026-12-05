@@ -689,6 +689,131 @@ para entrenar ni para otras empresas, y no se le pasa a un proveedor sin su sí.
 - **Se prueba solo**: un administrador responde el cuestionario de un área → aparece el resumen → «Sí, así es» → aparece
   «instalar» o «desarrollar» con su porqué. Con un dato rojo en una respuesta, Alma no lo guarda y lo dice.
 
+## 3j. Sin suscripción: pago por uso, con un tope en dinero y proyectos por partes (Juan, 5-dic-2026)
+Juan: «En lugar de que sea una suscripción, que sea gratuito y que simplemente sea cuotas por uso… Nosotros vamos ganando
+como Alma tal vez un 30 o 40 %, tal vez un 40 % de los tokens: los tokens de Claude van a tener un sobreprecio y ese
+sobreprecio es nuestra ganancia… En su onboarding él debe poner un límite: voy a gastar como límite $200 al mes. Ya no es
+un límite de tokens, sino que es un límite monetario… Si el costo de ejecutar eso es más de lo que el usuario tiene como
+límite, que le salga un prompt: esta tarea va a costar tantos tokens adicionales. No hay que mencionar dinero, sino
+tokens. ¿Estás de acuerdo? Sí. Entonces se ejecuta… Tenemos que hacer la diferencia entre un producto final y un
+desarrollo. Es súper importante.»
+
+Ejemplo de Juan: una persona quiere una animación 3D de su personaje, con la mejor voz sincronizada y música. Alma no lo
+tiene. En la Vitrina, la herramienta con mejores resultados en animación no es buena con la voz ni con la música. Entonces
+Alma arma el pedido, lo parte en tres y usa **tres herramientas de la Vitrina**, la mejor en cada parte, con **un solo
+permiso** del usuario, y le entrega el resultado terminado, sin que él desarrolle nada.
+
+Tinta (lo decidió Juan):
+- **No hay suscripción.** Alma es **gratuita** y se paga **por uso**.
+- **El cerebro orquesta**: el modelo que la persona elige (Claude u otro, ver [Modelo de Alma](modelo-de-alma.md)) arma
+  el pedido, ve qué tiene Alma y qué hay en la Vitrina y reparte el trabajo.
+- **Proyecto por partes**: si una sola herramienta no es la mejor en todo, Alma parte el proyecto (animación, voz,
+  música, subtítulos, efectos, correcciones…) y usa la mejor herramienta de la Vitrina para cada parte, elegida por su
+  rendimiento medido (competencia justa, sección 3h).
+- **Un solo permiso por proyecto**: la persona dice sí una vez al proyecto completo, con su costo, y recibe el resultado
+  final.
+- **Alma gana un sobreprecio sobre los tokens** del cerebro (Juan habló de 30 a 40 %, más bien 40 %; el número exacto
+  es la decisión 1).
+- **El creador de cada herramienta de la Vitrina cobra de forma justa** por cada uso. Al final, todo lo paga el usuario.
+- **El tope es en dinero y lo pone el usuario** al entrar (en su bienvenida): «voy a gastar como máximo US$200 al mes».
+- **Antes de empezar, Alma calcula el costo.** Si el proyecto pasa el tope, le pregunta: «Esta tarea va a costar más de
+  lo esperado y te vas a pasar de tu límite: necesita tantos tokens más. ¿Estás de acuerdo?». Con sí, se hace; sin sí,
+  no se hace nada.
+- **Al usuario se le habla en tokens, no en dinero** (el tope sí lo pone en dinero).
+- **Producto final y desarrollo son dos caminos distintos:**
+  - **Producto final**: la persona quiere **el resultado**, lo mejor posible: un video, una imagen, un anuncio, un video
+    para redes, una página web. No hay nada que desarrollar: Alma lo hace (sola o por partes) y entrega el archivo o el
+    enlace. Es la **ejecución por resultado** (sección 3h), ahora también por partes.
+  - **Desarrollo**: la persona quiere **una herramienta** que va a seguir usando (p. ej. «una forma de ver mis fotos
+    ordenadas y que al tocarlas se vuelvan videos»). Eso es una creación: va por el Modo Creator y la Vitrina
+    (secciones 3 a 3f).
+
+### Cómo decide Alma si es producto final o desarrollo (propuesta, decisión 6)
+| Pregunta | Producto final | Desarrollo |
+|---|---|---|
+| ¿Qué se lleva la persona? | Un archivo o un enlace (video, imagen, anuncio, página) | Algo que abre y usa otra vez |
+| ¿Hay botones, datos que cambian o algo que se repite? | No | Sí |
+| ¿Termina cuando se entrega? | Sí | No: sigue viva, se mejora, se puede vender en la Vitrina |
+| Ejemplo | «Hazme un video de 30 s para Instagram de mi restaurante» | «Quiero que cada foto nueva del restaurante se vuelva un video sola» |
+Si no queda claro, Alma pregunta una sola cosa: «¿Quieres el video ya hecho o una herramienta para hacer videos cuando
+quieras?».
+
+### El flujo de un proyecto por partes
+```
+Pedido ──▶ ¿Producto final o desarrollo? ──desarrollo──▶ Modo Creator (secciones 3 a 3f)
+                 │ producto final
+                 ▼
+     El cerebro arma el pedido y lo parte (animación · voz · música · …)
+                 ▼
+     Por cada parte: ¿lo hace Alma? si no, la mejor de la Vitrina por rendimiento
+                 ▼
+     Cálculo del costo total en tokens ──▶ ¿pasa el tope del mes? ──sí──▶ «necesita tantos tokens más. ¿De acuerdo?»
+                 ▼                                                              │ «Sí»
+     Tarjeta: el resultado, las partes y quién hace cada una, los tokens,       │
+     el tiempo y qué datos salen ──▶ un solo «Sí» ◀─────────────────────────────┘
+                 ▼
+     Se aparta el costo ──▶ cada parte corre ──▶ el cerebro junta las partes y revisa
+                 ▼
+     Se entrega el resultado ──▶ se cobra lo usado ──▶ Libro ──▶ reseña
+```
+Si una parte cuesta más de lo calculado, Alma se detiene y vuelve a preguntar antes de seguir (como en la sección 3h:
+nadie cobra de más sin un nuevo sí).
+
+### Hechos para decidir (5-dic-2026)
+- **Un sobreprecio de 40 % sobre el costo deja 28,6 % del precio** para Spacio AM (1,40 → 0,40). Con 30 % deja 23 %.
+  De ahí salen el cobro con tarjeta (~3 %), lo gratis que no cobra nadie (la voz local, ver sus datos) y las
+  devoluciones cuando algo falla (Alma devuelve primero, sección 3h).
+- **No todo se mide en tokens.** El cerebro (Claude u otro modelo) sí cobra por tokens, y cada modelo a otro precio.
+  La voz de ElevenLabs cobra en créditos, el video y la imagen por generación o por segundo, y la herramienta de un
+  creador tiene su precio. Para hablarle «en tokens» a la persona hace falta una **unidad propia de Alma** con precio
+  fijo, que convierta todo eso a un solo número (decisión 2). Es la misma idea que la **Energía de Alma** de la sección 3g,
+  con otro nombre.
+- **Cobrar por uso con tarjeta**: cobros muy chicos se comen en comisiones. Lo normal es **sumar lo usado y cobrar una
+  vez al mes** (nunca pasando el tope) o **recargar por adelantado** (decisión 4).
+- **El sí de cada proyecto ya existe**: la tarjeta de la sección 3h (precio, tiempo, datos que salen) solo crece para
+  mostrar las partes.
+
+**Choques a la vista (para Juan)**:
+- **Sección 3g (planes)**: había un **plan de pago** mensual (US$29, decisión c en niebla) y un tope de Energía por plan.
+  Con esta sección **no hay plan de pago mensual**: todo es gratis más lo que se usa. No se borró 3g. Falta decidir qué
+  pasa con el **80/20 del plan gratuito** en la Vitrina, que dependía de «pasar a un plan de pago» (decisión 5).
+- **Sección 3h (ejecución por resultado)**: la tarjeta mostraba el precio **en dinero**, la decisión 6 recomendaba
+  dinero y la decisión 3 proponía el **20 %** de la Vitrina como parte de Alma. Ahora se le habla al usuario **en
+  tokens**, y lo que gana Alma por el consumo es un **sobreprecio**. Las decisiones 1 y 3 de esta sección dicen cómo
+  conviven.
+- **Sección 3h (un proveedor)**: Alma proponía **un** proveedor por pedido. Aquí puede usar **varios**, uno por parte,
+  cada uno elegido igual: el mejor por rendimiento medido.
+
+### Decisiones en niebla de esta parte (para Juan, una por una, de la más urgente a la menos)
+1. **Cuánto es el sobreprecio.** A) **40 %** sobre el costo · B) 30 % · C) distinto por tipo (más en lo barato, menos en
+   lo caro). Recomendado: **A**, lo que Juan prefirió: deja 28,6 % del precio, alcanza para el cobro con tarjeta, lo
+   gratis y las devoluciones.
+2. **Qué es un «token» para la persona.** A) **Tokens de Alma**: una unidad propia con precio fijo (p. ej. 1 000 tokens
+   de Alma = US$1, con el sobreprecio ya puesto) que cuenta todo: el cerebro, la voz, el video y las herramientas de la
+   Vitrina · B) los tokens reales del modelo, y lo demás en dinero · C) tokens reales para todo, convertidos con el
+   precio de cada modelo. Recomendado: **A**: un solo número que la persona entiende, el mismo para cualquier modelo o
+   herramienta; reemplaza la **Energía de Alma** de la sección 3g.
+3. **Cómo cobra el creador de una herramienta de la Vitrina en un proyecto.** A) **pone su precio por uso; recibe el
+   80 %** y Alma el 20 %, como en toda la Vitrina; el sobreprecio va solo sobre lo que consume el cerebro · B) recibe el
+   **100 %** de su precio y Alma le pone el mismo sobreprecio encima · C) Alma le paga lo que cuesta correrla más un
+   margen fijo. Recomendado: **A**: una sola regla para todos los creadores (sección 3d), y el sobreprecio queda para lo
+   que es consumo.
+4. **Cómo se cobra lo usado.** A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
+   proyecto · B) se **recarga por adelantado** (p. ej. US$20) y se descuenta · C) la persona elige. Recomendado: **A**:
+   es lo más parecido a «gratis y pagas lo que usas», y el tope protege a la persona; cada proyecto igual pide su sí.
+5. **Qué pasa con el 80/20 de la Vitrina sin plan de pago** (sección 3g: el creador gratuito gana 20 % hasta que paga).
+   A) **desaparece**: todos los creadores ganan el reparto normal (sección 3d) · B) el 80/20 dura hasta que el creador
+   haya gastado un mínimo en uso (p. ej. US$20 en total) · C) se queda igual, y para salir del 80/20 se paga una cuota
+   única. Recomendado: **B**: sin suscripción, el que ya usa Alma de verdad gana lo normal, y nadie vende en la Vitrina
+   gratis a costa de Spacio AM.
+6. **Cómo decide Alma entre producto final y desarrollo.** A) **con la tabla de arriba, y si no queda claro pregunta una
+   sola cosa** · B) siempre le pregunta a la persona · C) siempre propone producto final y ofrece el desarrollo después.
+   Recomendado: **A**.
+7. **Cuánto es gratis.** A) **una cantidad de tokens de Alma al mes** (p. ej. el gratuito de por vida de la sección 3g,
+   US$10 de costo) y después se paga lo que se usa · B) nada gratis: solo lo que no cuesta (voz local, ver datos) ·
+   C) gratis solo el primer mes. Recomendado: **A**: la persona prueba Alma de verdad sin tarjeta, y el costo para
+   Spacio AM ya está medido y acotado.
+
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
 2. Como creador, puedo mandar mi creación a la Vitrina con una ficha (qué hace, capturas, piezas que usa).
@@ -729,6 +854,11 @@ para entrenar ni para otras empresas, y no se le pasa a un proveedor sin su sí.
     que todos; si soy nuevo, recibo una parte pequeña de las ejecuciones mientras junto historial.
 27. Como administrador principal, veo cada mes en qué tipos una herramienta propia de Alma pierde contra una de afuera y
     decido si usamos la de afuera o mejoramos la nuestra.
+28. Como usuario, al entrar a Alma pongo mi tope del mes en dinero (p. ej. US$200) y Alma nunca lo pasa sin mi sí.
+29. Como usuario, pido un producto final (un video, una imagen, una página) y Alma me muestra en una tarjeta las partes,
+    quién hace cada una, cuántos tokens cuesta y el tiempo; digo sí una vez y recibo el resultado terminado.
+30. Como usuario, si un proyecto me va a pasar del tope, Alma me dice cuántos tokens más necesita y solo sigue si digo sí.
+31. Como usuario, cuando pido algo que voy a seguir usando, Alma me lleva al Modo Creator en vez de hacerme un producto final.
 
 ## 5. Por dónde empezar (rebanadas verticales, cada una se prueba sola)
 | Fase | Qué | Dinero |
@@ -757,6 +887,8 @@ desde la fase 1, porque solo compara con lo que ya existe.
    el gratuito lo vendido en la Vitrina reparte 80 % Spacio AM y 20 % el creador.
    En parte decidido (Juan, 5-dic-2026, sección 3h): también se cobra **por resultado**, una sola vez por ejecución,
    cuando un proveedor de la Vitrina hace en su servidor lo que Alma no tiene.
+   En parte decidido (Juan, 5-dic-2026, sección 3j): **no hay suscripción**; Alma es gratuita y se paga **por uso**, con un
+   sobreprecio sobre los tokens del cerebro y un **tope en dinero** que pone el usuario.
 5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma) Juan, 4-dic-2026: las apps web de la Vitrina son código abierto; falta elegir la licencia exacta. Ojo (sección 3e, decisión 3): para prohibir copias hace falta código visible, no código abierto de verdad.
 
 ## 7. Riesgos

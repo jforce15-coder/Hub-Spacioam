@@ -78,6 +78,10 @@ ok(fa[col('resultado')] === 'ganó' && fb[col('resultado')] === 'perdió' && fa[
 ok(fb[col('leyo_skill')] === 'sí' && fb[col('uso_script')] === 'sí' && fb[col('turnos')] === 3 && fa[col('turnos')] === 1, 'B anota que leyó la skill y usó el script; A contesta en un turno');
 ok(fb[col('objetivo')] === 1 && fa[col('objetivo')] === 0, 'el objetivo compara con lo esperado (caso c1: compuesta y urgente)');
 ok(JSON.parse(props.PRUEBA_AB).pares === 1 && JSON.parse(props.PRUEBA_AB).gasto_usd > 0, 'el par suma su gasto al estado');
+const crearHoja = ctx.hojaCrear_; ctx.hojaCrear_ = () => { throw new Error('Spreadsheets timed out'); };
+try { ctx.pabRobot_({ accion: 'correr' }); } catch (err) {}
+ctx.hojaCrear_ = crearHoja;
+ok(JSON.parse(props.PRUEBA_AB).pares === 2, 'si la hoja falla después de las llamadas, el gasto del par igual queda contado');
 ok(llamadas.every(l => /^Prueba A\/B · (agente|skill|juez)$/.test(l.opc.funcion)), 'cada llamada queda en el gasto como «Prueba A/B · …»');
 azar = 0.7; filas.length = 1;
 ctx.pabRobot_({ accion: 'correr' });

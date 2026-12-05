@@ -62,43 +62,30 @@ function vivoBorradores_(adm) {
   try { var e = equipoBorradorPendiente_(adm); if (e && e.texto) l.push({ tipo: 'equipo', para: (e.destinos || []).map(function (d) { return d.nombre; }).join(' y ') || 'el contacto', propiedad: e.propiedad || '', texto: e.texto }); } catch (x) {}
   return l;
 }
-/* Los envíos que SÍ salieron (acciones del chat, sin error), de las últimas horas: { para, resumen, ts }. */
-function vivoEnvios_(filas) {
-  var desde = Date.now() - VIVO_ENVIOS_H_ * 3600000, out = [];
-  (filas || []).forEach(function (m) {
-    if (!m || m.de !== 'alma' || !(new Date(m.ts).getTime() >= desde)) return;
-    (m.acciones || []).forEach(function (a) {
-      var r = String((a && a.resumen) || ''); if (!a || a.error || !(a.tipo === 'mensaje' || /^(Mensaje al huésped|WhatsApp a)/.test(r))) return;
-      var partes = r.split(' · '), para = a.nombre || (/^WhatsApp a /.test(r) ? partes[0].replace(/^WhatsApp a /, '') : String(partes[1] || '').split(',')[0]);
-      out.push({ para: String(para || '').trim(), resumen: r, ts: new Date(m.ts).getTime() });
-    });
-  });
-  return out;
-}
-/* La pregunta de estado contestada con hechos → { hablar (voz), texto (chat), por } o null (sigue el camino de siempre). */
+/* Los envíos que SÍ salieron (acciones del chat, sin error), de las últimas horas: { para, resumen, ts } (envioverdad.js). */
+function vivoEnvios_(filas) { return envioVerdadEnvios_(filas, Date.now() - VIVO_ENVIOS_H_ * 3600000); }
+/* La pregunta de estado contestada con hechos → { hablar (voz), texto (chat), por } o null (sigue el camino de siempre).
+   Los hechos salen de la función de verdad (envioVerdad_, envioverdad.js): el registro de envíos, la plataforma, el
+   borrador que espera su sí y lo que sigue en curso. Sin un hecho, null: nunca «no salió» por no encontrarlo. */
 function vivoEstado_(adm, texto, o) {
   o = o || {};
   if (!adm || !adm.email || !vivoPideEstado_(texto)) return null;
   var p = fluidaPedido_(texto), sujeto = (String(p).match(/«([^»]{2,120})»/) || [])[1] || (typeof temaNombreCorto_ === 'function' ? temaNombreCorto_(p, 8, 80) : p);
-  var pal = vivoPalabras_(sujeto), B = vivoBorradores_(adm), filas = [];
+  var pal = vivoPalabras_(sujeto), filas = [];
   try { filas = o.filas || opFilas_(adm.email, 80); } catch (e) {}
-  var E = vivoEnvios_(filas), eM = E.filter(function (x) { return pal.length && vivoCoincide_(pal, x.resumen); });
   var sobreEnvio = VIVO_SOBRE_ENVIO_RE_.test(vivoNorm_(p.replace(/«[^»]*»/g, ' ')));
-  var bM = B.filter(function (b) { return pal.length && vivoCoincide_(pal, b.para + ' ' + b.propiedad + ' ' + b.texto); });
-  if (!bM.length && B.length === 1 && !eM.length && sobreEnvio) bM = B;   // pregunta por un mensaje y solo uno espera su sí: se dice con a quién va
-  if (bM.length) {
-    var b = bM[0], prop = b.propiedad ? ' (' + b.propiedad + ')' : '';
+  var V = envioVerdad_(adm, pal, { filas: filas, desde: Date.now() - VIVO_ENVIOS_H_ * 3600000, borradores: true, curso: true, unico: sobreEnvio }), E = V.envios;
+  if (V.estado === 'espera_si') {
+    var b = V.borrador, prop = b.propiedad ? ' (' + b.propiedad + ')' : '';
     return { por: 'borrador esperando su sí', hablar: 'Todavía no salió: el mensaje para ' + vivoNombre1_(b.para) + ' espera tu sí. ¿Lo envío?',
       texto: 'Todavía no salió. El mensaje para ' + b.para + prop + ' espera tu sí:\n\n«' + String(b.texto).slice(0, 900) + '»\n\n¿Lo envío?' };
   }
-  if (eM.length) {
-    var x = eM[eM.length - 1];
-    return { por: 'envío hecho', hablar: 'Sí, le salió a ' + vivoNombre1_(x.para) + ' ' + vivoHace_(x.ts) + '.', texto: 'Sí, salió ' + vivoHace_(x.ts) + ': ' + x.resumen };
+  if (V.estado === 'salio') {
+    var x = V.envio, porDonde = x.fuente === 'plataforma' ? ' por la plataforma' : '';
+    return { por: 'envío hecho' + (porDonde ? ' (plataforma)' : ''), hablar: 'Sí, le salió a ' + vivoNombre1_(x.para) + porDonde + ' ' + vivoHace_(x.ts) + '.', texto: 'Sí, salió ' + vivoHace_(x.ts) + ': ' + x.resumen };
   }
-  var C = []; try { C = spEnCurso_(adm); } catch (e) {}
-  var cM = C.filter(function (c) { return !pal.length || vivoCoincide_(pal, (c.nombre || '') + ' ' + (c.pedido || c.texto || '')); });
-  if (cM.length) {
-    var c = cM[cM.length - 1], paso = String(c.paso || '').toLowerCase(); if (!paso || paso === 'en fila') paso = 'empezando';
+  if (V.estado === 'en_curso') {
+    var c = V.curso, paso = String(c.paso || '').toLowerCase(); if (!paso || paso === 'en fila') paso = 'empezando';
     var h = 'Sigo con ' + (spNombreCorto_(c.nombre) || 'eso') + ': voy ' + paso + '. Te aviso apenas esté.';
     return { por: 'en curso', hablar: h, texto: h };
   }

@@ -46,6 +46,15 @@
       "revisiones": [".github/roca-siempre.js", ".github/roca-siempre-navegador.js"]
     },
     {
+      "id": "alma-tranquila",
+      "funcion": "Alma tranquila: Microexpresiones en reposo, Expresiones solo en la conversación y la roca quieta al colgar",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "Si no hablo con Alma, la roca está tranquila: de vez en cuando parpadea, mira de lado o sonríe suave; nunca se enoja ni se asusta sola. Sus mini escenas salen solo si toco un espacio vacío o si la dejo quieta (la siesta). En la llamada sus ojos van con lo que dice. Al tocar la roca para colgar, la roca no salta: se queda o vuelve a su lugar con su viaje suave.",
+      "como_verificar": ["Abre alma/inicio.html en el teléfono y déjalo quieto 5 minutos: solo parpadeos y gestos leves, nunca enojo ni susto.", "Toca un espacio vacío de la pantalla: sale una mini escena.", "Haz una llamada y pídele algo que salga bien o mal: los ojos van con lo que dice.", "Toca la roca para colgar: la llamada termina y la roca no salta de lugar."],
+      "sin_bot": "El bot genérico no puede iniciar una llamada; .github/colgar-roca-navegador.js la simula con la voz de la app (AlmaVoz.evento) y mide la roca cuadro a cuadro al colgar.",
+      "revisiones": [".github/alma-tranquila.js", ".github/colgar-roca-navegador.js"]
+    },
+    {
       "id": "llamada-subtitulos",
       "funcion": "La pantalla de la llamada: el karaoke en su lugar y la cara de la roca sigue igual",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

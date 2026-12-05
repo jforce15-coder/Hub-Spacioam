@@ -1079,6 +1079,14 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
     return { ok: true, en_proceso: true, resultado: 'SIGUE EN SEGUNDO PLANO (no lo vuelvas a pedir): dile solo esto, en una frase natural: «' + spE.hablar + '»' };
   }
+  /* «¿Se envió?», «¿le escribiste a …?»: lo contesta la función de verdad (envioverdad.js, Juan 5-dic-2026), no el modelo:
+     el registro de envíos, la plataforma, el borrador que espera o lo que sigue en curso. Sin un hecho, sigue como siempre. */
+  var veE = null; try { if (!/^\s*(?:Mejora para Claude|M[uú]sica:|Env[ií]aselo)/i.test(pedido)) veE = vivoEstado_(adm, pedido); } catch (e) { console.error('vivoEstado_ (llamada): ' + e); }
+  if (veE) {
+    AGENTE_APP_ = false; VOZ_MS_.via = 'estado del envío (' + veE.por + ')';
+    try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', veE.texto); } catch (e) {}
+    return { ok: true, resultado: 'ESTADO REAL (registro de envíos y plataforma): dile solo esto, en una frase natural: «' + veE.hablar + '». No digas otra cosa sobre si salió.' };
+  }
   var previos = opFilas_(adm.email, 20);
   var yoF = opGuardar_(adm, 'yo', 'llamada', pedido);
   var esApp = AGENTE_APP_; TV_CANDIDATA_ = null;   // tarjeta de la llamada (tarjeta.js): la deja agEjecutar_ en este turno

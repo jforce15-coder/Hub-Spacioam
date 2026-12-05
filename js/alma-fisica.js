@@ -399,4 +399,11 @@
     },
     estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, semilla: F.semilla, plan: F.plan, bajas: F.bajas.length }; }
   };
+  /* Una pantalla viva a la vez (Juan, 5-dic-2026: «la prueba se cae cada vez que toco una opción»): con una prueba abierta
+     encima (js/sa-prueba.js avisa «sa-tapa»), la física de lo que quedó debajo se detiene; al cerrarla sigue donde estaba. */
+  if (w.addEventListener) w.addEventListener("sa-tapa", function (e) {
+    var on = !!(e && e.detail && e.detail.on);
+    if (on && F.corre) { F.tapada = true; F.corre = false; }
+    else if (!on && F.tapada) { F.tapada = false; if (!F.corre) { F.corre = true; F.prev = performance.now(); w.requestAnimationFrame(bucle); } }
+  });
 })(window, document);

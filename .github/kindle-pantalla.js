@@ -148,7 +148,7 @@ function caja(o) {
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
   vm.createContext(ctx);
-  vm.runInContext(['kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  vm.runInContext(['horapantalla.js', 'kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
   vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],
@@ -207,7 +207,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   }
   const def = post(c, { llave: L, modo: 'mosaico', ancho: 'x', alto: '' }), p = leerPng(Buffer.from(def.png, 'base64'));
   ok(p.ancho === 758 && p.alto === 1024, '1 · sin tamaño (o con uno raro) sale 758 × 1024, la pantalla del Paperwhite 2');
-  ok(/^\d\d:\d\d$/.test(def.actualizado) && c.run('kpDibujar_("fecha", 758, 1024, Date.now(), {})').textos.some(t => /^actualizado \d\d:\d\d · VLC$/.test(t)), '1 · la imagen dice «actualizado hh:mm» con la zona de Juan');
+  ok(/^\d\d:\d\d$/.test(def.actualizado) && c.run('kpDibujar_("fecha", 758, 1024, Date.now(), {})').textos.some(t => /^actualizado \d{1,2}:\d\d [ap]\. m\. · VLC$/.test(t)), '1 · la imagen dice «actualizado 7:14 a. m.» (12 horas) con la zona de Juan');
   ok(def.png.length < 95000, '1 · el PNG pesa poco (' + Math.round(def.png.length * 3 / 4 / 1024) + ' KB): cabe en la caché del Hub');
 }
 
@@ -381,7 +381,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     ok(!faltan.length && tx.includes('Inicio') && tx.includes('Prioridad de hoy: ') && !tx.includes('TU SEMANA') && !tx.includes('LO SIGUIENTE'), `6 · Inicio C ${n}: siempre la hora, Familia, Para hoy, Sonando, Casa y Hoy en Spacio` + (faltan.length ? ': falta ' + faltan.join(', ') : ''));
   }
   const ti = caja({ ahora: Date.UTC(2026, 10, 30, 8, 12), dia: '2026-11-30' }).run('kpDibujar_("tablero", 1024, 758, Date.now(), { horizontal: true })').textos;
-  ok(ti.includes('Lunes 30 de noviembre') && ti.includes('09:30') && ti.includes('Relevo') && ti.includes('Mamá toma la mañana') && ti.includes('AHORA') && ti.includes('Juego libre afuera') && ti.includes('1 cosa prendida') && ti.includes('Clair de lune') && ti.includes('Debussy'),
+  ok(ti.includes('Lunes 30 de noviembre · mañana') && ti.includes('9:30 a. m.') && !ti.includes('09:30') && ti.includes('Relevo') && ti.includes('Mamá toma la mañana') && ti.includes('AHORA') && ti.includes('Juego libre afuera') && ti.includes('1 cosa prendida') && ti.includes('Clair de lune') && ti.includes('Debussy'),
     '6 · Inicio C: la fecha de Madrid, AHORA y LUEGO (con su nota) de «Nuestro ritmo», Sonando limpio y «1 cosa prendida»');
   const vc = caja({ ahora: Date.UTC(2026, 10, 30, 8, 12), sinCal: true, sinClima: true, sinMusica: true, sinCasa: true });
   vc.epiSnapUtil_ = () => false; vc.kdlHola_ = () => { throw new Error('sin Hola'); };
@@ -390,7 +390,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     '6 · Inicio C sin clima, calendario, Spotify, Casa ni Spacio: cada bloque dice qué falta en una línea');
   ok(['irciudades', 'irfamilia', 'irenfoque', 'irmusica', 'ircasa', 'irspacio'].every(x => vids.includes(x)) && !vids.includes('play') && !vids.includes('pausa') && !vids.includes('siguiente'), '6 · y cada bloque sigue llevando a su pantalla (sin Spotify, sin ⏯ ni ⏭)');
   const rp = caja({ ahora: SABADO }).run('kpDibujar_("reposo", 758, 1024, Date.now(), { bateria: 40 })').textos;
-  ok(rp.includes('07:14') && rp.includes('00:14') && rp.some(x => /^Sábado$/.test(x)) && !rp.some(x => /SPACIO|llegada|Sonando/i.test(x)), '6 · Reposo: la hora de Madrid, Guatemala y la fecha; nada que cambie seguido');
+  ok(rp.includes('07:14') && rp.includes('12:14') && !rp.includes('00:14') && rp.some(x => /^Sábado$/.test(x)) && !rp.some(x => /SPACIO|llegada|Sonando/i.test(x)), '6 · Reposo: la hora de Madrid, Guatemala y la fecha; nada que cambie seguido');
   if (CAPTURAS) for (const m of ['tablero', 'reposo']) fs.writeFileSync(path.join(CAPTURAS, m + '_girado_758x1024.png'), Buffer.from(c.run('kpBase64_(kpPng_(kpDibujar_(M_, 758, 1024, Date.now(), {})))', { M_: m }), 'base64'));
   /* Arte (29-nov: las obras ya preparadas viven en el Hub; el museo le niega la obra al Kindle) */
   const asrc = sinComentarios(leer(path.join(DIR, 'kindlearte.js')));
@@ -588,7 +588,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   c.lecturaTextoDe_ = (d, t, p) => (Number(t) === 0 && Number(p) !== 2 ? COMPLETO : '');
   c.props.SPOTIFY_ULTIMO_NOMBRE = 'Bocina de la sala';
   const ESPERA = { spacio: ['LLEGADAS', 'SALIDAS', 'LIMPIEZAS', 'Brunelo 304', 'Flor'], casa: ['Sala', 'Cuarto', 'Luz sala', 'Prendida', 'Brillo', '60 %', '? sin confirmar', 'Cuarto', 'MÚSICA'], musica: ['SONANDO', 'Clair de lune', 'Debussy'],
-    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'VALENCIA', 'amanece 8:12', 'anochece 17:52', 'SU DÍA'] };
+    lectura: ['LECTURA', 'Abrir en KOReader', 'Mis temas', 'EN ESTE NÚMERO', 'Renta corta y', '5 piezas', 'nada nuevo esta semana', 'Archivos', 'EDICIONES ANTERIORES'], familia: ['Nuestro ritmo', 'AHORA', 'LUEGO', 'EL RESTO DEL DÍA'], ciudades: ['GUATEMALA', 'VALENCIA', 'amanece 8:12 a. m.', 'anochece 5:52 p. m.', 'SU DÍA'] };
   const EXTRA = { casa: ['p0', 'p1', 'vista', 'actualizar', 'd2m', 'd2s', 'd2r', 'd0m', 'd0s', 'd0a'], musica: ['anterior', 'pausa', 'siguiente'], lectura: ['abrir', 'mt', 't0', 't1', 'a0'] };
   for (const v of Object.keys(ESPERA)) {
     const r = post(c, { llave: L, vista: v, ancho: 758, alto: 1024, girar: '0', cargando: 1 }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));
@@ -1090,7 +1090,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const q2 = c.run('kindlePantallaConsultarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo.slice(0, 3) + ' ' + p1.codigo.slice(3) } });
   post({ op: 'emparejar_estado', llave: LN }); post({ op: 'emparejar_estado', llave: LN });   // el Kindle sigue preguntando: no borra la consulta
   const a1 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: OTRO, B_: { codigo: p1.codigo, perfil: 'principal' } }), a2 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, perfil: 'familia' } });
-  ok(!a0.ok && a0.consultar && !q0.ok && !q1.ok && /no existe o ya venció/.test(q1.error) && q2.ok && q2.codigo === p1.codigo && /^\d{1,2}:\d\d$/.test(q2.pidio) && q2.esperando === true && !a1.ok && !a2.ok && /nombre corto/.test(a2.error) && !c.props.KINDLE_PANTALLAS,
+  ok(!a0.ok && a0.consultar && !q0.ok && !q1.ok && /no existe o ya venció/.test(q1.error) && q2.ok && q2.codigo === p1.codigo && /^\d{1,2}:\d\d [ap]\. m\.$/.test(q2.pidio) && q2.esperando === true && !a1.ok && !a2.ok && /nombre corto/.test(a2.error) && !c.props.KINDLE_PANTALLAS,
     '12 · aprobar: solo el principal, con la consulta antes (cuándo lo pidió y si el Kindle espera) y un perfil válido; lo demás no crea nada');
   const a3 = c.run('kindlePantallaAprobarApi_(S_, B_)', { S_: J, B_: { codigo: p1.codigo, nombre: 'Kindle de Ana', perfil: 'familia', perfil_nombre: 'Ana' } });
   const guardadas = JSON.parse(c.props.KINDLE_PANTALLAS || '[]'), dA = guardadas[0] || {};
@@ -1128,7 +1128,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const vq = c5.run('kindleCodigoConsultarApi_(S_, B_)', { S_: J, B_: { codigo: r5.codigo } });   // escrito en «Aprobar un Kindle»
   const va = c5.run('kindleCodigoAprobarApi_(S_, B_)', { S_: J, B_: { codigo: r5.codigo, nombre: 'Sala', otro_navegador: false } });
   const ve = postHub(c5, { op: 'emparejar_estado', llave: 'kdl_' + P5 + r5.sal });
-  ok(vq.ok && vq.tablero === true && vq.equipo === 'Kindle con el tablero' && vq.otro === false && vq.azar === 'crypto' && /^\d{1,2}:\d\d$/.test(vq.pidio) && va.ok && va.tablero === true && va.dispositivo.nombre === 'Sala'
+  ok(vq.ok && vq.tablero === true && vq.equipo === 'Kindle con el tablero' && vq.otro === false && vq.azar === 'crypto' && /^\d{1,2}:\d\d [ap]\. m\.$/.test(vq.pidio) && va.ok && va.tablero === true && va.dispositivo.nombre === 'Sala'
     && va.pantalla.perfil.tipo === 'principal' && ve.estado === 'listo' && c5.navegador.length === 0,
     '12 · el código del tablero escrito en «Aprobar un Kindle»: se consulta y se aprueba (perfil «Tuyo») y el Kindle oye «listo»');
   const NAV = '246802'; c5.cache['kdl_cod_' + NAV] = JSON.stringify({ huella: 'a'.repeat(64), ts: Date.UTC(2026, 11, 2, 14, 59), equipo: 'Kindle', azar: 'crypto' });

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#B9ABAE">
@@ -1902,9 +1903,9 @@
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-05-tranquila"></script>
+<script src="../js/sa-nav.js?v=2026-12-05-12h"></script>
 <script src="../js/alma-fisica.js?v=2026-12-05-una-pantalla-viva"></script>
-<script src="../js/sa-prueba.js?v=2026-12-05-armazon-una-pantalla-viva"></script>
+<script src="../js/sa-prueba.js?v=2026-12-05-armazon-12h"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-bento.js?v=2026-12-05-tablero-ipad"></script>
 <script src="../js/alma-tudia.js?v=2026-12-04-bento"></script>
@@ -3837,7 +3838,7 @@ window.SAPulso = {
 
   /* ── Horas: «2026-11-03T05:55:00+01:00» → lo local del aeropuerto, tal cual ── */
   function ms(iso) { return Date.parse(iso); }
-  function hora(iso) { var m = /T(\d{2}):(\d{2})/.exec(iso || ""); return m ? Number(m[1]) + ":" + m[2] : ""; }
+  function hora(iso) { var m = /T(\d{2}):(\d{2})/.exec(iso || ""); return m ? SAHora.deHm(+m[1], +m[2]) : ""; }   // la hora del aeropuerto, tal cual, en 12 horas
   function fecha(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3])) : null; }
   function diaCorto(iso) { var d = fecha(iso); return d ? DIAS[d.getUTCDay()].slice(0, 3) + " " + d.getUTCDate() + " " + MESES[d.getUTCMonth()] : ""; }
   function diaLargo(iso) { var d = fecha(iso); return d ? DIAS[d.getUTCDay()] + " " + d.getUTCDate() + " de " + MESES_L[d.getUTCMonth()] : ""; }
@@ -5254,7 +5255,7 @@ window.SAPulso = {
     document.body.appendChild(c); return c;
   }
   function dur(ms) { var s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60); return m + ":" + ("0" + (s % 60)).slice(-2); }
-  function hora(ts) { var d = new Date(ts); return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function hora(ts) { return SAHora.texto(ts); }
   /* Muestra un tablero: el de ahora o uno que ya salió (tocándolo a la derecha) */
   function mostrar(t) {
     var tab = C.capa.querySelector(".comp-tab"), nuevo = window.AlmaTarjeta && AlmaTarjeta.bento ? AlmaTarjeta.bento(t) : null;

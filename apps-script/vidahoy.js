@@ -29,7 +29,7 @@ function vidaAgenda_() {
   var evs = cal.cal.getEvents(ahora, progFecha_(pasado + ' 00:00', tz));
   var out = evs.slice(0, 6).map(function (e) {
     var a = e.getStartTime(), dia = Utilities.formatDate(a, tz, 'yyyy-MM-dd');
-    return { t: String(e.getTitle() || 'Evento').slice(0, 80), dia: dia < manana ? 'hoy' : 'mañana', h: e.isAllDayEvent() ? '' : Utilities.formatDate(a, tz, 'H:mm'),
+    return { t: String(e.getTitle() || 'Evento').slice(0, 80), dia: dia < manana ? 'hoy' : 'mañana', h: e.isAllDayEvent() ? '' : horaPantalla_(a, tz),
       fin: e.getEndTime().toISOString() };
   });
   var r = { eventos: out, hoy: hoy, zona: tz };

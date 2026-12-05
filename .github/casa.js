@@ -84,7 +84,7 @@ function caja(o) {
     tvLugar_: n => String(n || '')
   };
   vm.createContext(ctx);
-  vm.runInContext(TABLERO + '\n' + PRINCIPAL + '\n' + leer(path.join(DIR, 'kindle.js')) + '\n' + leer(path.join(DIR, 'kindlemusica.js')) + '\n' + leer(path.join(DIR, 'casa.js')) + '\n' + leer(path.join(DIR, 'casadispositivos.js')), ctx);
+  vm.runInContext(TABLERO + '\n' + PRINCIPAL + '\n' + leer(path.join(DIR, 'horapantalla.js')) + '\n' + leer(path.join(DIR, 'kindle.js')) + '\n' + leer(path.join(DIR, 'kindlemusica.js')) + '\n' + leer(path.join(DIR, 'casa.js')) + '\n' + leer(path.join(DIR, 'casadispositivos.js')), ctx);
   Object.assign(ctx, { props, cache, hojas, red, avisos, log, ponerRespuesta: f => { respuesta = f; } });
   ctx.run = (src, extra) => { Object.assign(ctx, extra || {}); return vm.runInContext(src, ctx); };
   return ctx;

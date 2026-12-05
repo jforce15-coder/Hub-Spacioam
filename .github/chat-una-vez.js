@@ -8,7 +8,7 @@
    2. SAChat.unirMensajes: una página del historial no repite lo que ya estaba y queda en orden de hora.
    3. El camino: cada mensaje lleva su llave (cid) y el pintor nunca pinta dos veces la misma; el chat único pasa por
       repetido antes de pintar; lo que escribes ahora siempre es nuevo; sa-nav le dice al chat qué texto mandó a la llamada.
-   4. Las horas: HH:MM en 24 h con formateadores reusados (nada de toLocale…String por burbuja), la hora del mensaje (la que
+   4. Las horas: de 12 horas («5:30 p. m.», js/sa-hora.js) con formateadores reusados (nada de toLocale…String por burbuja), la hora del mensaje (la que
       guarda el Hub, no la de pintar), el separador por día («Hoy», «Ayer», «lunes 30 de noviembre») y la hora en la burbuja
       sale de data-hora (no entra al texto que se copia).
    node .github/chat-una-vez.js [raíz] */
@@ -17,6 +17,7 @@ const R = process.argv[2] || path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error file=js/sa-chat.js::' + m); fallo = 1; } };
 const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
 const SC = leer('js/sa-chat.js'), NAV = leer('js/sa-nav.js'), CSS = leer('ds/chat.css');
+require(path.resolve(R, 'js', 'sa-hora.js'));   // SAHora: la hora que se ve, en 12 horas (la carga cada página en <head>)
 const S = require(path.resolve(R, 'js', 'sa-chat.js'));
 const T0 = Date.UTC(2026, 11, 2, 15, 4);
 
@@ -58,9 +59,10 @@ ok(/addMsg\(v, "u", v\);/.test(NAV) && /w\.SAChat\.repetido\(E\.dichos, mm\)/.te
 ok(!/\.unir = function|var unir = function/.test(SC), '3 · no hay otra forma de juntar el historial (unirMensajes)');
 
 /* 4 · las horas */
-ok(/^\d{2}:\d{2}$/.test(S.hora(T0)) && S.hora(Date.UTC(2026, 11, 2, 21, 7)).length === 5, '4 · la hora es HH:MM en 24 h (' + S.hora(T0) + ')');
+const nb = (x) => String(x).replace(/\u00a0/g, ' ');
+ok(/^\d{1,2}:\d{2} [ap]\. m\.$/.test(nb(S.hora(T0))) && /^\d{1,2}:\d{2} [ap]\. m\.$/.test(nb(S.hora(Date.UTC(2026, 11, 2, 21, 7)))), '4 · la hora es de 12 horas, «5:30 p. m.» (Juan, 5-dic-2026: ' + nb(S.hora(T0)) + ')');
 const z0 = S.zona(); S.zona('Europe/Madrid'); const hM = S.hora(T0); S.zona('America/Guatemala'); const hG = S.hora(T0); S.zona('Zona/Inventada'); const zI = S.zona(); S.zona(z0);
-ok(hM === '16:04' && hG === '09:04' && zI === 'America/Guatemala', '4 · en la zona del administrador (Madrid 16:04, Guatemala 09:04; una zona que no existe se ignora)');
+ok(nb(hM) === '4:04 p. m.' && nb(hG) === '9:04 a. m.' && zI === 'America/Guatemala', '4 · en la zona del administrador (Madrid 4:04 p. m., Guatemala 9:04 a. m.; una zona que no existe se ignora)');
 const hoy = Date.UTC(2026, 11, 2, 18), sep = (d) => { S.zona('America/Guatemala'); const r = S.separador(hoy - d * 86400000, hoy); S.zona(z0); return r; };
 ok(sep(0) === 'Hoy' && sep(1) === 'Ayer' && sep(2) === 'lunes 30 de noviembre' && /de 2025$/.test(sep(400)), '4 · el separador del día: «Hoy», «Ayer», «' + sep(2) + '» (con el año si no es este)');
 ok(!/toLocale(Date|Time)?String\(/.test(SC.replace(/\/\*[\s\S]*?\*\//g, '')), '4 · sa-chat.js no arma un formateador por burbuja (usa fmt, reusado)');

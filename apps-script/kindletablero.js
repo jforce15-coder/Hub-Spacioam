@@ -163,7 +163,6 @@ function ktPlayPausa_(p, cx, cy, r, c) {
   p.poli([cx - r * 0.95, cy - r * 0.62, cx - r * 0.95, cy + r * 0.62, cx - r * 0.05, cy], c);
   p.caja(cx + r * 0.15, cy - r * 0.62, cx + r * 0.42, cy + r * 0.62, r * 0.05, c); p.caja(cx + r * 0.6, cy - r * 0.62, cx + r * 0.87, cy + r * 0.62, r * 0.05, c);
 }
-function ktFranja_(h) { return h < 6 ? 'madrugada' : h < 12 ? 'mañana' : h < 19 ? 'tarde' : 'noche'; }
 
 function ktTablero_(w, h, d) {
   var lz = kpLienzo_(w, h, 221), p = ktPincel_(lz), K = KT_INICIO_, X0 = KT_MENU_W_ + 16, X1 = KT_W_ - 16, g = 14, Y1 = KT_H_ - 14;
@@ -186,18 +185,18 @@ function ktInicioHora_(p, x0, y0, x1, y1, d) {
   var col = [85, 68, 250, 17, 187], div = x0 + 560, rx = div + 28, mad = d.mad;
   ktTarjeta_(p, x0, y0, x1, y1, 34);
   ktTit_(p, x0 + 28, y0 + 36, 'VALENCIA', 187);
-  p.t(div - 20, y0 + 38, ktMay_(KP_DIAS_[mad.dow - 1]) + ' ' + mad.dia + ' de ' + KP_MESES_[mad.mes - 1], 'semi', 18, 238, 'rs');
+  p.t(div - 20, y0 + 38, ktMay_(KP_DIAS_[mad.dow - 1]) + ' ' + mad.dia + ' de ' + KP_MESES_[mad.mes - 1] + ' · ' + kpMomento_(mad), 'semi', 18, 238, 'rs');
   ktReloj_(p, x0 + 28, y0 + 54, kpHhmm_(mad), 110, 136, 10, 18, col);
   p.caja(div, y0 + 18, div + 1, y1 - 18, 0, 85);
   ktTit_(p, rx, y0 + 36, 'GUATEMALA', 187);
   var gw = ktReloj_(p, rx, y0 + 52, kpHhmm_(d.gc), 34, 46, 4, 10, col);
-  p.t(rx + gw + 14, y0 + 82, ktFranja_(d.gc.h), 'medio', 15, 204, 'ls');
+  p.t(rx + gw + 14, y0 + 82, kpMomento_(d.gc), 'medio', 15, 204, 'ls');
   var c = d.clima || { error: true }, cy = y0 + 150, ciudad = String(c.ciudad || 'Valencia').toUpperCase();
   if (c.error || !isFinite(c.temp)) p.t(rx, cy + 8, 'Sin clima por ahora', 'semi', 18, 204, 'ls');
   else {
     ktIco_(p, c.icono === 'sol' && c.dia === 0 ? 'luna' : c.icono || 'nube', rx + 22, cy, 22, 250, 34);
     var t = c.temp + '°', tw = p.t(rx + 54, cy + 14, t, 'negra', 34, 250, 'ls'), cx = rx + 54 + tw + 12, ancho = x1 - 20 - cx;
-    var hh = (c.horas || [])[0], linea = (isFinite(c.max) ? c.max + '°' : '–') + ' / ' + (isFinite(c.min) ? c.min + '°' : '–') + (hh ? ' · ' + hh[0] + ' h ' + hh[1] + '°' : '');
+    var hh = (c.horas || [])[0], linea = (isFinite(c.max) ? c.max + '°' : '–') + ' / ' + (isFinite(c.min) ? c.min + '°' : '–') + (hh ? ' · ' + horaPantallaHm_(hh[0], 0).replace(':00', '') + ' ' + hh[1] + '°' : '');
     p.t(cx, cy - 2, p.corta(c.cielo || '', 'medio', 15, ancho), 'medio', 15, 221, 'ls');
     p.t(cx, cy + 18, p.corta(linea, 'medio', 15, ancho), 'medio', 15, 221, 'ls');
   }
@@ -285,7 +284,7 @@ function ktInicioFamilia_(p, x0, y0, x1, y1, d) {
   }
   if (otro) {
     var oy = y0 + (luego && luego.s ? 228 : 206);
-    if (oy < y1 - 12) { p.t(ax, oy, otro.ini, 'medio', 19, 68, 'ls'); p.t(ax + 86, oy, p.corta(otro.t, 'semi', 19, bx - ax - 86), 'semi', 19, 17, 'ls'); }
+    if (oy < y1 - 12) { p.t(ax, oy, otro.ini, 'medio', 16, 68, 'ls'); p.t(ax + 86, oy, p.corta(otro.t, 'semi', 19, bx - ax - 86), 'semi', 19, 17, 'ls'); }
   }
 }
 /* Para hoy, oscuro como en Inicio A: la frase en serif; abajo, en «cosa», «Prioridad de hoy: …» (Juan, 30-nov: «Tu una cosa» confundía; el Kindle pinta la de hoy). */
@@ -394,13 +393,13 @@ function ktReposo_(w, h, d) {
   p.caja(0, 0, KT_W_, KT_H_, 0, papel);
   var M = 64, mid = 560;
   /* Izquierda: Valencia grande, Guatemala chica */
-  p.esp(M, 120, 'VALENCIA', 'semi', 18, gris, 4, 'ls');
+  p.esp(M, 120, 'VALENCIA · ' + kpMomento_(d.mad).toUpperCase(), 'semi', 18, gris, 4, 'ls');
   var hm = kpHhmm_(d.mad), th = Math.min(300, (mid - 48 - M) / Math.max(1, p.w(hm, 'reloj', 1)));
   p.t(M - 4, 410, hm, 'reloj', th, tinta, 'ls');
   p.caja(M, 452, mid - 48, 454, 0, 187);
   p.esp(M, 506, 'GUATEMALA', 'semi', 16, gris, 3, 'ls');
   p.t(M, 584, kpHhmm_(d.gc), 'reloj', 92, tinta, 'ls');
-  p.t(M + p.w(kpHhmm_(d.gc), 'reloj', 92) + 18, 584, 'Valencia va ' + kpDifHoras_(d) + ' h', 'medio', 20, gris, 'ls');
+  p.t(M + p.w(kpHhmm_(d.gc), 'reloj', 92) + 18, 584, kpMomento_(d.gc) + ' · Valencia va ' + kpDifHoras_(d) + ' h', 'medio', 20, gris, 'ls');
   /* Derecha: el día y el mes */
   p.caja(mid, 70, mid + 2, KT_H_ - 70, 0, 204);
   var x0 = mid + 48, x1 = KT_W_ - M;
@@ -413,7 +412,7 @@ function ktReposo_(w, h, d) {
     if (n === hoy.dia) { p.circ(xx, yy, 22, tinta); p.t(xx, yy, String(n), 'negra', 22, papel, 'mm'); }
     else p.t(xx, yy, String(n), 'semi', 22, n < hoy.dia ? 153 : col >= 5 ? 119 : tinta, 'mm');
   }
-  var pie = 'actualizado ' + kpHhmm_(hoy) + ' · ' + d.etiqueta + (d.bateria != null ? ' · batería ' + d.bateria + ' %' : '');
+  var pie = 'actualizado ' + kpHm_(hoy) + ' · ' + d.etiqueta + (d.bateria != null ? ' · batería ' + d.bateria + ' %' : '');
   p.t(KT_W_ / 2, KT_H_ - 28, pie, 'medio', 16, 136, 'ms');
   return lz;
 }

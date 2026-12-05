@@ -74,8 +74,13 @@ function kpEn_(t, tz) {
   var off = (z.charAt(0) === '-' ? -1 : 1) * (Number(z.slice(1, 3)) * 60 + Number(z.slice(3, 5)));
   return { anio: Number(s[0]), mes: Number(s[1]), dia: Number(s[2]), h: Number(s[3]), m: Number(s[4]), dow: Number(s[5]), off: off };
 }
-function kpHm_(f) { return f.h + ':' + ('0' + f.m).slice(-2); }
-function kpHhmm_(f) { return ('0' + f.h).slice(-2) + ':' + ('0' + f.m).slice(-2); }
+/* La hora que se ve, en 12 horas (horapantalla.js): kpHm_ «5:30 p. m.» para el texto; kpHhmm_ «05:30» para los relojes,
+   que llevan al lado su palabra del momento (kpMomento_). */
+function kpHm_(f) { return horaPantallaHm_(f.h, f.m); }
+function kpHhmm_(f) { return horaReloj_(f.h, f.m); }
+function kpMomento_(f) { return horaMomento_(f.h); }
+/* «actualizado» de la respuesta: un dato para el Worker (nombre del archivo y X-Actualizado), no se ve en la pantalla. */
+function kpHoraDato_(f) { return ('0' + f.h).slice(-2) + ':' + ('0' + f.m).slice(-2); }
 /* Un texto del calendario, limpio: sin etiquetas, correos, enlaces, montos, teléfonos ni números largos. */
 function kpLimpio_(t, n) {
   return String(t == null ? '' : t).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ')
@@ -173,7 +178,7 @@ function kpMenuTira_(d, w, h, sel) {
   for (var y = 0; y < b; y++) tira.px.set(lz.px.subarray(y * a, y * a + ancho), y * ancho);
   tira.textos = lz.textos;
   return { ok: true, modo: 'menu', vista: 'menu', horizontal: true, ancho: a, alto: b, png: kpBase64_(kpPng_(tira)), zonas: ktZonasMenu_(a, b), menu: kpfMenuTexto_(pf),
-    actualizado: kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())), rotar: kpRotar_() };
+    actualizado: kpHoraDato_(kpEn_(Date.now(), kpZonaJuan_())), rotar: kpRotar_() };
 }
 /* Una pantalla del menú (o el Inicio sin girar): cada vez, sin caché, con sus zonas (Sonando cambia con un toque de ⏯ o
    ⏭ y el Kindle lo vuelve a pedir enseguida). Deja en base el png, las zonas y lo de cada pantalla (boleto de Casa,
@@ -185,7 +190,7 @@ function kpMenuVista_(d, dib, w, h, hz, bat, carga, nav, base) {
     lectura: dib === 'lectura' ? { nav: lecturaNavOk_(nav) ? nav : '', perfil: pf } : null,   // la Lectura de ESE perfil (#1170 T5)
     configurar: dib === 'configurar' ? kbVista_(d) : null,   // el QR de la configuración en el celular (#1170 T4, kindlebienvenida.js)
     mi_tablero: dib === 'spacio' && !pf.ve('spacio') ? kmtVista_(d) : null });   // Mi tablero de ese Kindle de familia: sus bloques o el QR de la asesoría (#1170 T6, kindlemitablero.js)
-  base.png = kpBase64_(kpPng_(lzm)); base.actualizado = kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())); base.ancho = w; base.alto = h; base.horizontal = hz;
+  base.png = kpBase64_(kpPng_(lzm)); base.actualizado = kpHoraDato_(kpEn_(Date.now(), kpZonaJuan_())); base.ancho = w; base.alto = h; base.horizontal = hz;
   if (hz) {
     base.zonas = [ktZonasMenu_(w, h), kmZonas_(lzm)].filter(Boolean).join(';');
     if (lzm.casa_ids && lzm.casa_ids.length) { base.boleto = kxCasaBoleto_(d, lzm.casa_ids, lzm.casa_firmas); base.firmas = (lzm.casa_firmas || []).join(','); }
@@ -264,7 +269,7 @@ function kpMarcarUltimo_(d, bat, carga, ver, diag) {
    de perfil (extra.perfil, kindleperfil.js: un Kindle de familia nunca recibe la imagen con «Hoy en Spacio»). */
 function kpImagen_(modo, w, h, extra) {
   extra = extra || {};
-  var ahora = Date.now(), tz = kpZonaJuan_(), act = kpHhmm_(kpEn_(ahora, tz)), pf = extra.perfil || kpfPerfil_(null);
+  var ahora = Date.now(), tz = kpZonaJuan_(), act = kpHoraDato_(kpEn_(ahora, tz)), pf = extra.perfil || kpfPerfil_(null);
   var clave = ['kp_img', modo, pf.clave, w, h, Math.floor(ahora / 60000), extra.bateria == null ? '' : extra.bateria, extra.cargando ? 1 : 0, extra.horizontal ? 'h' : 'g'].join('_'), cache = CacheService.getScriptCache();
   try { var g = cache.get(clave); if (g) return { png: g, actualizado: act }; } catch (e) {}
   var lz = kpDibujar_(modo, w, h, ahora, Object.assign({}, extra, { perfil: pf })), b64 = kpBase64_(kpPng_(lz));
@@ -343,7 +348,7 @@ function kpRitmo_(ahora) {
       return (cal.getEvents(new Date(a), new Date(b)) || []).map(function (ev) {
         var t0 = ev.getStartTime().getTime(), t1 = ev.getEndTime().getTime(), todo = ev.isAllDayEvent && ev.isAllDayEvent();
         var desc = ''; try { desc = String(ev.getDescription() || '').split(/\n|<br\s*\/?>/i)[0]; } catch (x) {}
-        return { t0: t0, t1: t1, todo: !!todo, ini: todo ? '' : kpHhmm_(kpEn_(Math.max(t0, a), tz)), fin: todo ? '' : (t1 >= b ? '' : kpHhmm_(kpEn_(t1, tz))),
+        return { t0: t0, t1: t1, todo: !!todo, ini: todo ? '' : kpHm_(kpEn_(Math.max(t0, a), tz)), fin: todo ? '' : (t1 >= b ? '' : kpHm_(kpEn_(t1, tz))),
           t: kpLimpio_(ev.getTitle(), 44), s: kpLimpio_(desc, 56) };
       }).filter(function (x) { return x.t; }).sort(function (x, y) { return x.t0 - y.t0; }).slice(0, 30);
     };
@@ -392,7 +397,7 @@ function kpSemana_(hoy) {   // los 7 días (lunes a domingo) de esta semana: [{ 
   return out;
 }
 function kpDifHoras_(d) { var x = (d.mad.off - d.gc.off) / 60; return (x >= 0 ? '+' : '−') + Math.abs(x).toString().replace('.', ','); }
-function kpPie_(d) { return 'actualizado ' + kpHhmm_(d.hoy) + ' · ' + d.etiqueta; }
+function kpPie_(d) { return 'actualizado ' + kpHm_(d.hoy) + ' · ' + d.etiqueta; }
 
 /* A · Mosaico. */
 function kpMosaico_(w, h, d) {
@@ -405,9 +410,10 @@ function kpMosaico_(w, h, d) {
     var bx = caja(c, 0), cx = (bx[0] + bx[2]) / 2; kpCaja_(lz, bx[0], bx[1], bx[2], bx[3], S(r), ficha);
     kpMarcas_(lz, k, bx, z[1].m, claro, 102);
     kpTexto_(lz, cx, bx[1] + S(150), z[0], 'semi', S(44), claro, 'mm');
-    var hora = kpHm_(z[1]);
-    kpTexto_(lz, cx, bx[1] + S(t / 2 + 28), hora, 'reloj', S(hora.length <= 4 ? 250 : 205), claro, 'mm');
-    kpTexto_(lz, cx, bx[3] - S(130), z[2], 'medio', S(36), 170, 'mm');
+    var hora = kpHhmm_(z[1]);
+    kpTexto_(lz, cx, bx[1] + S(t / 2 + 28), hora, 'reloj', S(205), claro, 'mm');
+    var pie = z[2] + ' · ' + kpMomento_(z[1]);
+    kpTexto_(lz, cx, bx[3] - S(130), pie, 'medio', S(pie.length > 14 ? 28 : 36), 170, 'mm');
   });
   var hoy = d.hoy, bx = caja(0, 1), cx = (bx[0] + bx[2]) / 2;
   kpCaja_(lz, bx[0], bx[1], bx[2], bx[3], S(r), ficha);
@@ -446,8 +452,8 @@ function kpFamilia_(w, h, d) {
   var todoDia = (R.hoy || []).filter(function (x) { return x.todo; })[0];
   var sub = KP_DIAS_[hoy.dow - 1] + ' ' + hoy.dia + ' de ' + KP_MESES_[hoy.mes - 1] + (todoDia ? ' · ' + todoDia.t : '');
   kpTexto_(lz, X(g), Y(185), kpRecortar_(sub, 'cursiva', S(46), S(760)), 'cursiva', S(46), gris, 'ls');
-  kpTexto_(lz, X(1264 - g), Y(95), 'GC  ' + kpHhmm_(d.gc), 'semi', S(40), tinta, 'rs');
-  kpTexto_(lz, X(1264 - g), Y(150), 'VLC  ' + kpHhmm_(d.mad), 'medio', S(40), gris, 'rs');
+  kpTexto_(lz, X(1264 - g), Y(95), 'GC  ' + kpHm_(d.gc), 'semi', S(40), tinta, 'rs');
+  kpTexto_(lz, X(1264 - g), Y(150), 'VLC  ' + kpHm_(d.mad), 'medio', S(40), gris, 'rs');
   kpCaja_(lz, X(g), Y(223), X(1264 - g), Y(227), 0, tinta);
   var y = 270, rh = 112, max = 10, lista = (R.hoy || []).filter(function (x) { return !x.todo; });
   if (R.estado !== 'ok' || !lista.length) {
@@ -464,8 +470,8 @@ function kpFamilia_(w, h, d) {
       else if (x.paso) { c1 = 153; c2 = 153; c3 = 170; }
       else { c1 = tinta; c2 = tinta; c3 = gris; }
       if (x.sigue) kpBorde_(lz, X(g - 16), Y(top - 6), X(1264 - g + 16), Y(bot + 6), S(20), S(4), tinta);
-      kpTexto_(lz, X(g + 10), Y(top + 36), x.ini, 'semi', S(42), c1, 'lm');
-      if (x.fin) kpTexto_(lz, X(g + 10), Y(top + 80), x.fin, 'medio', S(28), c3, 'lm');
+      kpTexto_(lz, X(g + 10), Y(top + 36), x.ini, 'semi', S(31), c1, 'lm');
+      if (x.fin) kpTexto_(lz, X(g + 10), Y(top + 80), x.fin, 'medio', S(24), c3, 'lm');
       kpRaya_(lz, X(g + 190), Y(top + 6), X(g + 190), Y(bot - 6), S(3), c3);
       var etiqueta = x.ahora ? 'AHORA' : x.sigue ? 'SIGUE' : '', anchoT = 1264 - 2 * g - 240 - (etiqueta ? 150 : 0);
       kpTexto_(lz, X(g + 230), Y(top + 36), kpRecortar_(x.t, 'semi', S(46), S(anchoT)), 'semi', S(46), c2, 'lm');
@@ -515,7 +521,7 @@ function kpVersionesRobot_(b) {
   var atras = l.filter(function (k) { return k.version == null || k.version < meta; }).map(function (k) { return k.nombre; });   // sin versión = atrasado (null >= 0 da true en JS)
   return { ok: true, version: meta, al_dia: meta > 0 && atras.length === 0, atrasados: atras, kindles: l };
 }
-function kpFecha2_(t) { return t ? Utilities.formatDate(new Date(Number(t)), kpZonaJuan_(), 'yyyy-MM-dd HH:mm') : ''; }
+function kpFecha2_(t) { return t ? Utilities.formatDate(new Date(Number(t)), kpZonaJuan_(), 'yyyy-MM-dd HH:mm') : ''; }   // hora interna: alma/kindle.html la muestra con SAHora.deTexto
 function kindlePantallaListaApi_(ses) {
   if (!llavesAdmin_(ses)) return { ok: false, error: 'Solo el administrador principal ve la pantalla de bloqueo.' };
   var u = kpLeer_(KP_PROP_ULT_, {}) || {}, cal = null, ritmo = { listo: false };
@@ -643,11 +649,12 @@ function kpNubeIcono_(lz, k, cx, cy, r, color) {
 }
 function kpHFicha_(lz, k, bx, f, ficha) { kpCaja_(lz, bx[0], bx[1], bx[2], bx[3], k.S(84 * f), ficha); }
 function kpHReloj_(lz, k, bx, z, t, claro, ficha) {
-  var S = k.S, cx = (bx[0] + bx[2]) / 2, f = t / 547, hora = kpHm_(z[1]);
+  var S = k.S, cx = (bx[0] + bx[2]) / 2, f = t / 547, hora = kpHhmm_(z[1]);
   kpHFicha_(lz, k, bx, f, ficha); kpMarcas_(lz, k, bx, z[1].m, claro, 102);
   kpTexto_(lz, cx, bx[1] + S(150 * f), z[0], 'semi', S(44 * f), claro, 'mm');
-  kpTexto_(lz, cx, bx[1] + S(t / 2 + 28 * f), hora, 'reloj', S((hora.length <= 4 ? 250 : 205) * f), claro, 'mm');
-  kpTexto_(lz, cx, bx[3] - S(130 * f), z[2], 'medio', S(36 * f), 170, 'mm');
+  kpTexto_(lz, cx, bx[1] + S(t / 2 + 28 * f), hora, 'reloj', S(205 * f), claro, 'mm');
+  var pie = z[2] + ' · ' + kpMomento_(z[1]);
+  kpTexto_(lz, cx, bx[3] - S(130 * f), pie, 'medio', S((pie.length > 14 ? 28 : 36) * f), 170, 'mm');
 }
 function kpHClima_(lz, k, bx, c, t, claro, ficha) {
   var S = k.S, f = t / 547, x0 = bx[0] + S(52 * f);

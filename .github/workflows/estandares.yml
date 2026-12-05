@@ -420,6 +420,10 @@ jobs:
         # 4-dic: Modo calle le dijo a Juan «le escribió a las 5:50 p.m.» por un mensaje de las 11:50 de Guatemala (17:50 UTC).
         run: node .github/hora-alma.js apps-script
 
+      - name: Relojes en 12 horas en los tableros, el Kindle, el Hub y la app («5:30 p. m.»; los relojes «05:30» con la palabra del momento) (dobles)
+        # Juan, 5-dic-2026: «siempre formato de 12 horas». Una sola función por plataforma (js/sa-hora.js, apps-script/horapantalla.js, Comun.hora).
+        run: node .github/hora-12.js
+
       - name: La Jornada de Alma, la fase del día en la zona de cada administrador, Urgencia solo con la lista fija y la Conversación del día en todos los canales (dobles)
         # 25-nov: 0 de 12 interacciones de Juan arrancaban con el contexto del día; cada llamada era una conversación aislada (#1036).
         run: node .github/jornada.js apps-script

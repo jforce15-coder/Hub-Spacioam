@@ -308,7 +308,8 @@
     var previa = vivas[tab] || null;
     var app = false; try { app = !!(navigator.standalone || w.matchMedia('(display-mode: standalone)').matches || (w.webkit && w.webkit.messageHandlers)); } catch (e) {}
     if (nueva && app) {   // la app (pantalla de inicio o la de iPhone) se abrió de cero: ¿la vez anterior quedó sin cerrar? (en la computadora, otra pestaña viva confundiría)
-      Object.keys(vivas).forEach(function (k) { var v = vivas[k]; if (v && !v.fin && ahora() - (v.b || 0) < 86400000 && (!previa || v.b > previa.b)) previa = v; });
+      /* Otra vista viva de la app (la app de iPhone abre la roca en su propia vista) late cada 5 s: solo cuenta una callada hace 15 s o más. */
+      Object.keys(vivas).forEach(function (k) { var v = vivas[k], h = ahora() - (v && v.b || 0); if (v && !v.fin && h >= 15000 && h < 86400000 && (!previa || v.b > previa.b)) previa = v; });
     }
     var mot = jl(ss, K_MOT, null); try { ss && ss.removeItem(K_MOT); } catch (e) {}
     if (mot && ahora() - (mot.t || 0) > 60000) mot = null;

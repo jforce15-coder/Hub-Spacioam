@@ -12,6 +12,8 @@
    9. Alma imita a su personaje: cada invitado tiene sus expresiones y su saludo.
    13. Una vez al día (Juan, 4-dic-2026): el logo solo en la primera apertura del día; las demás empiezan con los ojos
        redondos, sin logo, sin nariz y sin la M (rocaCaraHoy, op.formada).
+   15. Nunca empieza con un sol (Juan, 4-dic-2026): las demás aperturas empiezan sin ojos, dos parpadeos y los ojos, sin
+       saludo ni expresión (rocaCaraBase).
    14. El glitch de las posiciones (Juan, 4-dic-2026: «una M atrás», «una especie de uniceja», «la nariz toda mal
        puesta»): ningún accesorio ni la M quedan entre los ojos; nunca dos M a la vez; la nariz va con los ojos, no se sale
        de la cara y termina en su lugar; nunca dos dibujos del logo (el completo y el monograma) en la cara.
@@ -153,7 +155,30 @@ if (hoyF) {
   ok(hoyF(d1, null).primera && hoyF(d1, undefined).primera && m1 === '2026-12-04' && !hoyF(d2, m1).primera && hoyF(d3, m1).primera && hoyF(new Date(2027, 0, 4), m1).primera, '13 · la primera apertura del día ve el logo; las demás del mismo día no; al día siguiente, otra vez (fecha local)');
   const t2f = forma * 1000; let letras = 0, sinOjos = 0;
   ['sobre'].concat(Object.keys(T.m.accesorios)).forEach((k) => { for (let ms = t2f; ms <= t2f + (T.saludo_s + T.nariz_se_va_s + 2) * 1000; ms += 100) { const q = pose(ms, T, false, { m: k, formada: true, abre: ms - t2f }); if (q.letras.a1.o + q.letras.a2.o + q.letras.l.o + q.letras.m.o > 0 || q.m.dibuja > 0 || q.m.lineas > 0 || q.m.vuela > 0) letras++; if (ms - t2f > T.robot.abre_ms && !(q.ojos && q.ojos.a1.o > .99)) sinOjos++; } });
-  ok(!letras && !sinOjos && pose(t2f, T, false, { formada: true }).fase === 'saludo', '13 · las demás aperturas: empieza saludando con los ojos redondos, sin logo, sin nariz y sin la M');
+  ok(!letras && !sinOjos, '13 · las demás aperturas: los ojos redondos, sin logo, sin nariz y sin la M');
+  /* 15 · nunca empieza con un sol (Juan, 4-dic-2026: «en el modo de inicio nunca iniciemos con Alma haciendo un sol; Alma
+     siempre va a iniciar sin ojos, hacer dos blinks y luego mostrar los ojos»). Decisión 009 (docs/decisiones/009-inicio-sin-sol.md) */
+  const baseF = helper('rocaCaraBase');
+  ok(!!baseF, '15 · rocaCaraBase existe una sola vez');
+  if (baseF) {
+    const b = baseF(false, T), R = T.robot, ex = (n) => ({ nombre: n, t: 0, dura: Infinity });
+    ok(baseF(true, T) === 0, '15 · la primera apertura del día empieza con el logo (en 0)');
+    let conEx = 0, abiertos = 0, cerrados = 0, prev = null, cambios = 0;
+    for (let a = 0; a <= R.abre_ms + 5000; a += 10) {
+      const q = pose(b + a, T, false, { formada: true, abre: a < R.abre_ms ? a : null, saludo: 'brinco' });
+      if (q.ex || q.fase === 'saludo' || q.roca.dy || q.roca.sx !== 1) conEx++;
+      const h = q.ojos ? q.ojos.a1.h * q.ojos.a1.o : 0, abierto = h > R.h * .5;
+      if (a < 40 && h > R.h * .15) abiertos++;
+      if (a >= R.abre_ms && !abierto) cerrados++;
+      if (a < R.abre_ms && prev !== null && abierto !== prev) cambios++;
+      prev = abierto;
+    }
+    ok(!conEx, '15 · las demás aperturas no empiezan saludando ni con una expresión (el «sol»: luz amarilla y destellos)');
+    ok(!abiertos, '15 · empieza sin ojos');
+    ok(cambios === 3 && !cerrados, '15 · dos parpadeos (abre, cierra, abre) y luego los ojos abiertos (' + cambios + ' cambios)');
+    ok(T.ritmo.primera_s * 1000 > R.abre_ms + 5000, '15 · la primera expresión llega después de que los ojos ya se ven', 'ds/tokens/roca.json');
+    ok(/CA\.base = rocaCaraBase\(false, CT\)/.test(NAV) && !/CA\.base = \(CT\.espera_s \+ CT\.forma_s \+ \(ES\.on/.test(NAV), '15 · el inicio empieza con rocaCaraBase (no en el saludo)');
+  }
   ok(/rocaCaraHoy\(new Date\(\), g\)/.test(NAV) && /sa_alma_cara_dia/.test(NAV) && /formada: CA\.formada/.test(NAV), '13 · el inicio decide con la fecha de hoy y lo guardado (sa_alma_cara_dia) y pinta la cara ya formada');
 }
 /* 14 · el glitch de las posiciones */

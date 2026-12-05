@@ -248,6 +248,105 @@ Decisión en niebla de esta parte:
    desarrollo privado**: ¿Alma puede sacar piezas sin datos del negocio, o nada sin el sí del dueño? Recomendado: nada sin el
    sí del dueño; Alma le propone qué módulos podría vender y el dueño decide uno por uno.
 
+## 3g. Planes: el gratuito y el de pago (Juan, 5-dic-2026)
+Juan: «Para los planes estoy pensando tener un plan gratuito. El plan gratuito tiene 2 modalidades: gratuito de por vida o
+temporal (recomendado). La idea es que las personas puedan desarrollar con ciertos límites, pero si ponen su creación en la
+Vitrina, las ganancias son 80 % para Spacio AM y 20 % para el usuario. Si la persona quiere revertir eso, debe empezar a
+pagar. El límite debe ser controlado. Suficiente para tener un par de sesiones de Creator y para temas personales.»
+
+Tinta (lo decidió Juan):
+- Hay un **plan gratuito** con dos modalidades: **de por vida** y **temporal**. El temporal es el **recomendado**.
+- En el plan gratuito se puede crear con límites. Si una creación va a la **Vitrina**, lo que gane se reparte **80 % para
+  Spacio AM y 20 % para el creador**.
+- Para cambiar ese reparto hay que **pasar a un plan de pago**.
+- El límite es **controlado** y alcanza para **un par de sesiones de Creator y temas personales** (chat, voz, Lectura,
+  correo).
+- **Choque a la vista (para Juan)**: la sección 3d dice que la parte de Alma es fija, 20 %, en todos los casos. El 80/20
+  del plan gratuito es una **excepción** a esa regla: en el gratuito, Spacio AM se queda el 80 %. No se cambió 3d; esta
+  sección dice cuándo no aplica.
+
+### Cuánto cuesta de verdad (hechos, 5-dic-2026)
+De dónde sale: el registro de cada llamada a la IA (robots `ia_cache` y `gasto`, últimos 30 días: 23 632 llamadas), el
+código del Modo Creator (`apps-script/creator.js`), el tamaño real de las pantallas (`alma/*.html`) y los precios públicos
+de cada proveedor. En los últimos 30 días nadie usó el Modo Creator con el modelo, así que su costo se calcula con lo que
+manda cada llamada y el precio público; lo demás es **medido**.
+
+**Qué gasta una sesión de Creator** (abrir una app, pedir cambios hablando, deshacer, «Preparar para publicar»):
+| Pieza | Qué llama | Costo por vez |
+|---|---|---|
+| Cada cambio | Un pedido al modelo medio con la pantalla entera (mediana de las pantallas: ~23 000 caracteres, ~7 000 tokens; las grandes, hasta ~55 000 tokens) y respuesta corta en JSON; el enrutador con el modelo básico casi no cuesta | ~US$0,03 (pantalla típica) · ~US$0,20 (pantalla grande) · ~US$0,35 si sube al modelo avanzado |
+| Cada frase con Claudio | Claudio local: el dictado del iPhone (gratis), el Hub piensa (como el Chat operativo, **medido**: US$0,034 por llamada) y habla la voz local (gratis) | ~US$0,03 |
+| Voz de ElevenLabs (si se usa en vez de la local) | Agente completo ~1 000 créditos por minuto; voz híbrida ~170 (medido, glosario «Voz híbrida»); precio público ~US$0,20 por 1 000 créditos | ~US$0,20 por minuto (completo) · ~US$0,03 por minuto (híbrida) |
+| «Preparar para publicar» | Una sesión de Claude que arma el PR con capturas. Hoy la paga el plan de Claude de la empresa; con creadores de afuera sería por tokens | ~US$1 (mediana) · hasta ~US$5 (sesión larga) |
+| Revisiones de GitHub (Actions) | Los repos de la Vitrina son públicos: los minutos son gratis | US$0 |
+
+| Sesión de Creator | Mediana | Peor caso |
+|---|---|---|
+| Qué se supone | 15 cambios en una pantalla típica, 15 frases con Claudio local, 1 publicación | 40 cambios en pantallas grandes con reintentos y algunos en el modelo avanzado, 40 frases, 30 min con el agente completo de ElevenLabs, una publicación larga |
+| Costo para Spacio AM | **~US$2** | **~US$20** |
+
+**Qué gasta una persona al mes en temas personales**:
+| Uso | Mediana | Peor caso |
+|---|---|---|
+| Chat con Alma (medido: US$0,034 por mensaje) | 150 mensajes: ~US$5 | 900 mensajes (30 al día): ~US$31 |
+| Voz | Voz local (gratis) más lo que piensa el Hub: ~US$0,60 | 60 min con el agente completo de ElevenLabs: ~US$12 |
+| Lectura (resumen de la semana, medido: ~US$0,001 cada uno) | ~US$0,05 | ~US$0,20 |
+| Correo (clasificar, medido ~US$0,004 cada uno; leer un adjunto, ~US$0,034) | 300 correos y 10 adjuntos: ~US$1,50 | 1 000 correos y 60 adjuntos: ~US$6 |
+| **Total al mes** | **~US$7** | **~US$50** |
+
+Para comparar: un usuario muy activo de hoy (el chat operativo de todos los administradores juntos) gasta del orden del peor
+caso. Lo que más pesa es el chat con el modelo y la voz de ElevenLabs; la voz local y Claudio local casi no cuestan. Si el
+chat pasa al modelo medio nuevo, cada mensaje baja cerca de un tercio (precio público más bajo).
+
+### La propuesta: tres niveles con un tope en dinero (en niebla, decisión e)
+Para que el límite sea **controlado** de verdad, cada plan tiene un **tope de costo al mes** medido con el mismo registro de
+llamadas y de créditos de voz. El usuario no ve dólares: ve su **Energía de Alma** (una barra que baja con el uso y se llena
+cada mes) y lo que le alcanza («te alcanza para ~1 sesión de Creator y ~60 mensajes»). 1 punto de energía = US$0,01 de costo
+real. Lo que no cuesta (la voz local, ver sus datos, la Vitrina, sus creaciones ya publicadas) no gasta energía.
+
+| Nivel | Energía al mes (tope de costo) | Alcanza para | Qué no incluye | Costo para Spacio AM por usuario |
+|---|---|---|---|---|
+| **Gratuito de por vida** | **1 000** (US$10) | 2 sesiones de Creator + ~150 mensajes de chat + voz local sin límite + Lectura y correo básicos | Modelo avanzado, voz de ElevenLabs | Tope US$10 al mes; estimado ~US$5 (casi nadie gasta todo) |
+| **Gratuito temporal** (recomendado) | **3 000** (US$30) durante **30 días**, una sola vez | ~6 sesiones de Creator + ~400 mensajes + ~30 min de voz híbrida + modelo avanzado con su tope diario | — | Tope US$30 una vez por persona; estimado ~US$12 |
+| **De pago** | **2 500** (US$25) cada mes, y recargas solo con un sí | ~5 sesiones de Creator + ~400 mensajes + ~60 min de voz híbrida + modelo avanzado | — | Tope US$25 al mes; estimado ~US$12 |
+
+**El control al llegar al tope** (igual en los tres):
+1. Al **80 %**: aviso claro («te queda 20 % de energía este mes; se llena el 1 de enero»).
+2. Al **100 %**: se **pausa** solo lo que cuesta (el chat con el modelo, los cambios del Modo Creator, la voz de ElevenLabs).
+   Sigue lo gratis: la voz local para cosas simples, ver sus datos, la Vitrina y **sus creaciones publicadas siguen
+   funcionando y ganando**. Nada se borra.
+3. **Nunca se cobra sin permiso**: no hay paso automático al plan de pago ni recarga automática. Cada cobro pide un sí, con
+   el monto a la vista.
+4. El tope lo hace cumplir el Hub antes de cada llamada (como el tope diario del modelo avanzado del Modo Creator), no una
+   nota: si no queda energía, la llamada no sale.
+
+### Decisiones en niebla de esta parte (para Juan, una por una, de la más urgente a la menos)
+a. **En qué se diferencian el temporal y el de por vida, y qué pasa cuando vence el temporal.**
+   A) El temporal da más por 30 días y al vencer pasa solo al de por vida; nada se borra · B) la persona elige uno al
+   entrar: el de por vida (poco, para siempre) o el temporal (más, por 30 días) y al vencer el temporal tiene que pagar o
+   se pausa · C) el temporal dura 90 días con el mismo límite que el de pago.
+   Recomendado: **A** (nadie pierde lo que creó, el recomendado es el camino normal de entrada y el gasto queda acotado).
+b. **El reparto al empezar a pagar y al dejar de pagar.** Recomendado: el reparto normal (sección 3d) vale **desde el mes
+   en que empieza a pagar en adelante**, sin cambiar lo ya ganado; si deja de pagar, **vuelve al 80/20 para lo que gane
+   después**. Lo ya ganado no cambia nunca, ni hacia atrás ni hacia adelante.
+c. **Precio del plan de pago.** A) **US$29 al mes** con tope de costo US$25 · B) US$19 con tope US$15 · C) US$49 con tope
+   US$40. Recomendado: **A**. Con la mediana medida (~US$12) queda ~US$15 de margen después del cobro con tarjeta (~US$1);
+   aun si alguien gasta todo su tope, Spacio AM no pierde (el tope siempre queda debajo del precio menos el cobro). Cobrar
+   por la web o la Caja de Alma, no dentro de la app de iPhone (Apple se quedaría 15 a 30 %; sección 7).
+d. **¿El 20 % del creador gratuito tiene un mínimo para cobrar?** Recomendado: sí, **US$10 acumulados**; lo que no llega
+   se guarda y se suma al mes siguiente, nunca se pierde, y se paga con la misma retención de 30 a 60 días de la sección
+   3e.
+e. **La unidad que ve el usuario.** A) **Energía de Alma** (una barra, con «te alcanza para…») · B) dos cuentas separadas:
+   sesiones de Creator al mes y mensajes al mes · C) solo dólares. Recomendado: **A**: es un solo número, sirve para todo
+   lo que cuesta (chat, voz, Creator) y deja el control exacto en dinero; B es fácil de leer pero la voz y el correo no
+   caben en ninguna de las dos.
+f. **Quién gasta cuando se usa una creación de otro.** Recomendado: la energía de **quien la usa**, no la del creador (si
+   no, una creación gratuita con éxito dejaría sin energía a su creador).
+g. **Cómo se combina el 80/20 del gratuito con los otros repartos** (equipo 3b, empresa 3c, encargo y prehecha 3f, mejoras
+   3e). Recomendado: el creador en plan gratuito recibe **la cuarta parte** de lo que le tocaría con plan de pago y el resto
+   va a Spacio AM (80 % → 20 % en el caso normal; un desarrollador por encargo, 8 % → 2 %). La regalía por invitación no
+   cambia: sale de la parte de Alma.
+
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
 2. Como creador, puedo mandar mi creación a la Vitrina con una ficha (qué hace, capturas, piezas que usa).
@@ -261,6 +360,10 @@ Decisión en niebla de esta parte:
 9. Como desarrollador por encargo, subo el sistema que le hice a un negocio y veo el 10 % que me toca de lo que gane.
 10. Como desarrollador, publico una solución prehecha, se la pongo a varios negocios y gano cada vez que la usan.
 11. Como desarrollador, veo si mi proyecto tiene el Impulso Alma, cuánto me suma y hasta cuándo.
+12. Como persona nueva, entro con el plan gratuito, veo mi Energía de Alma y lo que me alcanza, y recibo un aviso al 80 %.
+13. Como creador en plan gratuito, veo que lo que gana mi creación se reparte 80 % Spacio AM y 20 % para mí, y qué cambia
+    si paso a un plan de pago.
+14. Como usuario, al llegar al tope solo se pausa lo que cuesta; nunca se me cobra sin que diga que sí.
 
 ## 5. Por dónde empezar (rebanadas verticales, cada una se prueba sola)
 | Fase | Qué | Dinero |
@@ -280,6 +383,8 @@ Decisión en niebla de esta parte:
    (no las descargas). La compuerta de seguridad y Juan siguen antes de que sea oficial.
 4. **¿Qué se cobra y quién paga?** (creación de pago, suscripción a Alma con todo incluido, o gratis con regalía pagada por
    Spacio). Se decide cuando exista la Fase 4.
+   En parte decidido (Juan, 5-dic-2026, sección 3g): hay un plan gratuito (de por vida o temporal) y un plan de pago; en
+   el gratuito lo vendido en la Vitrina reparte 80 % Spacio AM y 20 % el creador.
 5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma) Juan, 4-dic-2026: las apps web de la Vitrina son código abierto; falta elegir la licencia exacta. Ojo (sección 3e, decisión 3): para prohibir copias hace falta código visible, no código abierto de verdad.
 
 ## 7. Riesgos

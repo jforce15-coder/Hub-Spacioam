@@ -63,7 +63,7 @@ ok(/case 'pruebaVisual': return json_\(pruebaApi_\(ses, 'visual', body\)\)/.test
 const ui = fs.readFileSync(path.join(DIR, '..', 'js', 'sa-prueba.js'), 'utf8');
 const sb = (ui.match(/setAttribute\("sandbox", "([^"]*)"\)/) || [])[1];
 ok(sb !== undefined && /allow-scripts/.test(sb) && !/allow-same-origin/.test(sb) && !/allow-top-navigation/.test(sb), 'la página se abre en un iframe aislado (sin allow-same-origin): no ve la sesión de la app');
-ok(/srcdoc = r\.html/.test(ui) && /Ver y probar en pantalla/.test(ui), 'el paso con «visual» trae «Ver y probar en pantalla»');
+ok(/f\.srcdoc = conAdaptador\(r\.html\)/.test(ui) && /quiero = x\.visual \|\| S\.banco/.test(ui), 'el paso con «visual» lo pone en el escenario del armazón (el archivo tal cual, más su adaptador)');
 
 ok(/ev\.source !== f\.contentWindow/.test(ui) && /m\.tipo !== "alma-voz"/.test(ui), 'la voz: solo se oyen mensajes del iframe de la prueba');
 ok(/voz\.decir\(String\(m\.texto \|\| ""\)\.slice\(0, 400\), m\.voz\)/.test(ui) && /que: "listo"/.test(ui), 'la voz: dice la frase (hasta 400 letras) con la voz local que pide la línea y avisa cuando terminó');

@@ -1,0 +1,65 @@
+/* Un solo armazón para toda prueba de Alma › Pruebas (Juan, 5-dic-2026: «está demasiado pequeña la visualización del mock. Ni
+   siquiera se pueden percibir los detalles», «en todas las pruebas debemos usar este diseño; lo único que va a cambiar es el
+   archivo a mostrar y las opciones», «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono
+   en todos lados»). Sin navegador; la parte del navegador es .github/armazon-prueba-navegador.js (la corren los bots al unir).
+   Revisa en js/sa-prueba.js:
+     1. DISEÑO: una sola función dibuja una prueba (armazon) y abrir y ver pasan por ella; no vuelven los dibujos viejos
+        (pintarSolo, pintarBanco, pintarVer, verVisual) y ninguna otra página pide la prueba visual para dibujarla aparte;
+     2. TAMAÑO: el escenario mide en 390 × 844 al menos el 60 % del alto (PROTO.telefono, nunca menos de PROTO.minimo px) y
+        en 820 × 1180 la mitad del ancho o más (PROTO.lado es lo que queda para el guion); nada más le cambia la altura;
+     3. MICRÓFONO: está arriba en toda prueba (sin «if») y en pantalla completa, y ninguna regla lo esconde;
+     4. ELEGIR: tocar una píldora solo la muestra; solo «Elegir» (confirmar) manda api.elegir y «Deshacer» manda la opción vacía;
+     5. EL BANCO se reúsa: el archivo va tal cual con su adaptador, que esconde su cabecera, su dock y su «Comenta».
+   node .github/armazon-prueba.js */
+const fs = require('fs'), path = require('path');
+const RAIZ = path.join(__dirname, '..');
+let fallo = 0; const ok = (c, m, hacer) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m + (hacer ? ' → ' + hacer : '')); fallo = 1; } };
+const UI = fs.readFileSync(path.join(RAIZ, 'js', 'sa-prueba.js'), 'utf8');
+const cuerpo = nombre => { const i = UI.indexOf('function ' + nombre + '('); if (i < 0) return ''; let n = 0, j = UI.indexOf('{', i); for (let k = j; k < UI.length; k++) { if (UI[k] === '{') n++; else if (UI[k] === '}' && --n === 0) return UI.slice(i, k + 1); } return ''; };
+const USAR = 'dibuja la prueba dentro de armazon() de js/sa-prueba.js (cada prueba solo aporta su archivo, su aparato y sus opciones)';
+
+/* 1 · Diseño: un solo armazón */
+ok((UI.match(/function armazon\(/g) || []).length === 1 && (UI.match(/= armazon\(/g) || []).length === 1, '1 · una sola función dibuja la prueba (armazon) y se llama una vez', USAR);
+ok(/ver: function \(p, api\) \{ return abrir\(p, api, true\); \}/.test(UI) && /var A = armazon\(/.test(cuerpo('abrir')), '1 · SAPrueba.abrir y SAPrueba.ver pasan por el mismo armazón', USAR);
+const viejos = ['pintarSolo', 'pintarBanco', 'pintarVer', 'verVisual'].filter(f => UI.indexOf('function ' + f + '(') >= 0).concat(['"sap-bn"', '"sap-pg"', '"sap-vis"'].filter(c => UI.indexOf(c) >= 0));
+ok(!viejos.length, '1 · no vuelven los dibujos viejos de la prueba (' + (viejos.join(', ') || 'ninguno') + ')', USAR);
+const otros = [];
+const recorrer = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const f = path.join(d, e.name); if (e.isDirectory()) { if (!/^(node_modules|\.git|apps-script|pruebas|docs)$/.test(e.name)) recorrer(f); } else if (/\.(js|html)$/.test(e.name)) otros.push(f); });
+['js', 'alma'].forEach(d => recorrer(path.join(RAIZ, d)));
+const aparte = otros.filter(f => !/sa-prueba\.js$|alma-client\.js$/.test(f)).filter(f => { const t = fs.readFileSync(f, 'utf8'); return /\.pruebaVisual\(/.test(t) && !/SAPrueba\.(abrir|ver)\(/.test(t); });
+ok(!aparte.length, '1 · ninguna otra página pide la prueba visual para dibujarla aparte (' + (aparte.map(f => path.relative(RAIZ, f)).join(', ') || 'ninguna') + ')', USAR);
+
+/* 2 · Tamaño */
+let PROTO = null; try { PROTO = Function('return ' + (UI.match(/var PROTO = (\{[^}]*\});/) || [])[1])(); } catch (e) { PROTO = null; }
+ok(PROTO && PROTO.telefono >= 0.6 && PROTO.minimo >= 320, '2 · en el teléfono el escenario mide al menos el 60 % del alto (PROTO.telefono = ' + (PROTO && PROTO.telefono) + ', mínimo ' + (PROTO && PROTO.minimo) + ' px)', 'sube PROTO.telefono a 0.6 o más');
+ok(PROTO && Math.max(PROTO.minimo, 844 * PROTO.telefono) / 844 >= 0.6, '2 · en 390 × 844 el prototipo mide ' + (PROTO ? Math.round(Math.max(PROTO.minimo, 844 * PROTO.telefono)) : '?') + ' px de alto (60 % o más)', 'sube PROTO.telefono');
+const ipad = PROTO ? (820 - 2 * 16 - 18 - PROTO.lado) / 820 : 0;
+ok(PROTO && ipad >= 0.5, '2 · en 820 × 1180 el prototipo ocupa el ' + Math.round(ipad * 100) + ' % del ancho (la mitad o más) con el guion al lado (PROTO.lado = ' + (PROTO && PROTO.lado) + ' px)', 'baja PROTO.lado');
+ok(/"\.sap-esc\{flex:none;position:relative;height:" \+ Math\.round\(PROTO\.telefono \* 100\) \+ "vh;height:" \+ Math\.round\(PROTO\.telefono \* 100\) \+ "dvh;min-height:" \+ PROTO\.minimo \+ "px/.test(UI) && /grid-template-columns:minmax\(0,1fr\) " \+ PROTO\.lado \+ "px/.test(UI), '2 · la altura del escenario y el ancho del guion salen de PROTO (no de un número suelto)', 'usa PROTO en el CSS de .sap-esc y del iPad');
+const alturas = (UI.match(/\.sap-esc\{[^}]*\bheight:[^}]*\}/g) || []).filter(r => !/height:" \+ Math\.round\(PROTO|height:auto/.test(r));
+ok(!alturas.length, '2 · ninguna otra regla le cambia la altura al escenario (' + (alturas.join(' · ') || 'ninguna') + ')', 'quita esa regla; el tamaño se cambia en PROTO');
+ok(/f\.style\.cssText = "width:" \+ a\.w \+ "px;height:" \+ a\.h \+ "px;transform:scale\(" \+ s \+ "\)"/.test(UI) && /Math\.min\(\(W - 2 \* a\.b\) \/ a\.w, \(H - 2 \* a\.b\) \/ a\.h\)/.test(UI), '2 · una pantalla sola va en el marco de su aparato, a su tamaño real y escalada para llenar el escenario');
+
+/* 3 · Micrófono en toda prueba */
+const arm = cuerpo('armazon');
+ok(/\n {8}A\.mic = boton\(acc, "sap-mic", ICO\.mic, "Grabar una nota de voz"/.test(arm), '3 · el micrófono está arriba en toda prueba (sin depender de un «if»)', 'crea el micrófono en armazon() sin condición');
+ok(/boton\(fb, "sap-mic"/.test(arm), '3 · el micrófono también está en pantalla completa');
+const esconde = (UI.match(/\.sap-(mic|acc|top)[^{"]*\{[^}]*(display:\s*none|visibility:\s*hidden|opacity:\s*0[;}])/g) || []);
+ok(!esconde.length, '3 · ninguna regla esconde el micrófono ni la barra de arriba (' + (esconde.join(' · ') || 'ninguna') + ')', 'el micrófono no se esconde: ni por foco, ni por teclado, ni por herramienta, ni por tamaño');
+const nota = cuerpo('guardarNota');
+ok(/proyecto_id: S\.prueba\.proyecto_id \|\| ""/.test(nota) && /prueba_id: String\(S\.prueba\.id/.test(nota) && /donde: contexto\(\)/.test(nota), '3 · la nota va con su proyecto o, sin proyecto, con el id de la prueba, y con lo que estaba viendo');
+
+/* 4 · Elegir: tocar solo muestra */
+const ops = cuerpo('pintarOpciones'), conf = cuerpo('confirmar'), oir = cuerpo('montarPagina');
+ok(ops && !/api\.elegir/.test(ops) && /confirmar\(gr, o\.k, bE\)/.test(ops) && /confirmar\(gr, "", bD\)/.test(ops) && /"Deshacer"/.test(ops), '4 · tocar una opción solo la muestra; «Elegir» y «Deshacer» son botones aparte', 'la píldora solo llama S.pagina.elegir (mostrar); api.elegir va solo en confirmar()');
+ok(/api\.elegir\(\{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}\)/.test(conf), '4 · solo confirmar() manda la elección al registro');
+ok(oir && !/confirmar\(|api\.elegir/.test(oir), '4 · lo que se toca dentro del banco solo se muestra (no se manda)');
+
+/* 5 · El banco se reúsa */
+ok(/f\.srcdoc = conAdaptador\(r\.html\)/.test(UI) && /main\.banco>\.cab,main\.banco>\.dock[^"]*main\.banco>\.comenta/.test(UI), '5 · el archivo va tal cual con su adaptador, que esconde su cabecera, su dock y su «Comenta»');
+ok(/tipo !== "alma-armazon"/.test(cuerpo('adaptador')) && /m\.tipo === "alma-armazon"\) \{ delBanco\(m\)/.test(UI) && /svgDe\(/.test(UI) && !/innerHTML = [^;]*\bm\./.test(UI), '5 · el adaptador habla solo con postMessage y el armazón dibuja su ícono con lista blanca (nada de su HTML entra)');
+const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8'), v = (ini.match(/js\/sa-prueba\.js\?v=([\w-]+)/) || [])[1] || '';
+ok(/armazon/.test(v), '5 · inicio.html carga la versión del armazón (sa-prueba.js?v=…-armazon…)', 'sube el ?v= de js/sa-prueba.js en alma/inicio.html');
+
+if (fallo) process.exit(1);
+console.log('Armazón de las pruebas: OK.');

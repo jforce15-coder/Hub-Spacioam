@@ -72,3 +72,8 @@ jobs:
           { cat pruebas/salida/informe.md; echo; echo "Claude: arregla lo grave y lo medio en un PR corto (sin correr los bots antes: vuelven a probar solos al unir). Capturas: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; } > /tmp/cuerpo.md
           if [ -n "$ABIERTO" ]; then gh issue edit "$ABIERTO" --body-file /tmp/cuerpo.md; gh issue comment "$ABIERTO" -b "Volvieron a probar: siguen $N problema(s) graves o medios."
           else gh issue create --title "🤖 Bots de prueba: $N problema(s) en hub.spacioam.com" --label bots-prueba --body-file /tmp/cuerpo.md; fi
+
+      - name: Armazón de la prueba en el navegador, 390 × 844 y 820 × 1180 (prototipo grande, micrófono siempre, Elegir aparte)
+        # 5-dic-2026: mide el escenario de toda prueba en el teléfono y el iPad; si falla, el arreglo va en js/sa-prueba.js.
+        if: always()
+        run: node .github/armazon-prueba-navegador.js

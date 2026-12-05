@@ -35,7 +35,7 @@ function fn(nombre, deps) {
   return new Function(fs0.join('\n') + '; return ' + nombre + ';')();
 }
 const T = JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8'));
-const RT = T.ritmo || {}, AP = T.apertura || {}, VJ = T.viajes;
+const RT = T.ritmo || {}, VJ = T.viajes; let AP = T.apertura || {};
 const ANIMOS = [null, 'nada'].concat(Object.keys(RT.animo || {}).filter((k) => k !== '_'));
 
 /* 1 · rocaRitmo */
@@ -86,6 +86,14 @@ const ap = fn('rocaApertura');
 ok(typeof ap === 'function', '4 · sa-nav.js tiene una sola rocaApertura');
 ok(AP.cada === 5 && JSON.stringify(AP.escenas) === '["atorado","perdido","pelea"]', '4 · ROCA.apertura: cada 5, Atorado → Perdido → Pelea');
 ok((AP.escenas || []).every((x) => AP[x] && new RegExp('\\b' + x + ': function \\(S, B\\)').test(fuente('esCapa') ? NAV : '')), '4 · cada escena tiene sus tokens y su función en ESCENAS');
+/* Alma tranquila (Juan, 5-dic-2026): con los tokens de verdad (al_abrir false) nunca hay escena al abrir. El ciclo se
+   sigue probando con al_abrir encendido (las escenas se quedan para el banco de prueba). */
+if (ap) {
+  const real = AP; let nr = 0, alguna = false;
+  for (let i = 1; i <= 45; i++) { const a = ap(nr, {}, real); nr = a.n; alguna = alguna || !!a.escena || a.cuenta; }
+  ok(real.al_abrir === false && !alguna, '4 · Alma tranquila: con ROCA.apertura.al_abrir false ninguna apertura es juguetona ni cuenta');
+}
+const AP0 = AP; { const c = {}; for (const q in AP0) c[q] = AP0[q]; c.al_abrir = true; AP = c; }
 if (ap) {
   let n = 0; const salen = [];
   for (let i = 1; i <= 45; i++) { const a = ap(n, {}, AP); n = a.n; salen.push(a.escena); }
@@ -102,6 +110,7 @@ if (ap) {
   ok(mix.indexOf('atorado') === 7 && mix.filter(Boolean).length === 1, '4 · las que no cuentan no corren el ciclo: la 5.ª que cuenta lleva la escena');
   ok(ap(4, {}, AP).escena === 'atorado' && ap(9, {}, AP).escena === 'perdido' && ap(14, {}, AP).escena === 'pelea' && ap('x', {}, AP).escena === null, '4 · lo guardado (sa_alma_apertura_n) dice cuál sigue; si está roto, empieza de cero');
 }
+AP = AP0;
 const emp = fuente('aperturaEmpieza') || '';
 ok(/rocaApertura\(n, est, AP\)/.test(emp) && /rm: RM/.test(emp) && /logo: logo/.test(emp) && /urgente: AV\.gana === "urgente" \|\| rit\.nivel === "super"/.test(emp), '4 · aperturaEmpieza decide con rocaApertura (reducir movimiento, logo y urgente o Súper urgente)');
 ok(/if \(a\.cuenta && \(B \|\| !a\.escena\)\)/.test(emp) && /localStorage\.setItem\("sa_alma_apertura_n"/.test(emp), '4 · guarda la cuenta solo si la apertura cuenta (y si a la escena le faltan sus botones, la próxima lo vuelve a intentar)');

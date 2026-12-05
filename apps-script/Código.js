@@ -1176,6 +1176,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   }
   if (red.ok && red.texto) { try { red.texto = escrituraClara_(red.texto, { canal: 'huesped' }); } catch (e) { console.error('escrituraClara_ huésped: ' + e); } }   // ya pasó el control de calidad; conserva datos o sale el original (escrituraclara.js)
   if (red.texto) { try { red.texto = respuestaFija_(ctx, red.texto); } catch (e) { console.error('respuestaFija_: ' + e); } }   // disculpa por la demora, piso y precio que falten, con frase fija (respuestafija.js)
+  if (red.texto) { try { const hc = horarioCuidar_(ctx, red.texto); if (hc.cambio) { red.texto = hc.texto; ctx.razon = (ctx.razon || '') + ' · horario pedido (' + hc.tipo + '): sin confirmarlo'; } } catch (e) { console.error('horarioCuidar_: ' + e); } }   // uso diurno, ingreso temprano, salida tarde: nada que suene a confirmado (horarios.js)
   if (ctx.direccion) red.texto = direccionAsegurar_(red.texto, ctx.direccion, ctx.idioma);   // también tras los retoques de arriba
   const borrador = red.texto;
   if (!borrador) return reintentar_(sh, lider, 'redactor sin respuesta');
@@ -1715,7 +1716,8 @@ function textoDisponibilidad_(d) {
       : d.nocheAnteriorOcupada ? 'la noche anterior está ocupada → NO es posible; ofrece solo guardar maletas desde las 12:00.'
       : 'no hay salida el mismo día ni ocupación la noche anterior → presenta las 3 opciones (conocimiento "Early check-in · sin salida el mismo día"); se confirma a las 21:00 del día previo, nunca antes.') +
     '\nLATE CHECKOUT: ' + (d.llegadaMismoDia ? 'HAY llegada de otro huésped el mismo día → solo guardar maletas hasta las 14:00 (conocimiento "Late checkout · con llegada el mismo día").'
-      : 'no hay llegada el mismo día → presenta las 2 opciones (conocimiento "Late checkout · sin llegada el mismo día").');
+      : 'no hay llegada el mismo día → presenta las 2 opciones (conocimiento "Late checkout · sin llegada el mismo día").') +
+    '\nUSO DIURNO (llegar y salir el mismo día, sin pasar la noche): ' + (d.salidaMismoDia || d.nocheAnteriorOcupada ? 'NO es posible; solo ingreso a las 15:00 y maletas desde las 12:00.' : 'nunca lo confirmes ni repitas el horario pedido; di solo que lo consultas con el equipo.');
 }
 
 /* Base de conocimiento: entradas activas que apliquen a todas (*) o a esta propiedad. */
@@ -4372,15 +4374,22 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const ciQ = s_(inf.checkin).slice(0, 10), coQ = s_(inf.checkout).slice(0, 10);
   let occ = { libre: null, reservas: [] }; try { occ = ocupacionFechas_(inf.propId, inf.propiedad, ciQ, coQ, ''); } catch (e) { console.error('ocupacionFechas_: ' + e); }
   if (occ.libre === false && (prog || !inqPrevio_('inq:' + inf.uuid))) return inqOcupada_(inf, base, prog, ciQ, coQ, occ, pregunta, ctrl);   // a un seguimiento no se le repite
+  /* Pedido de horario (uso diurno, ingreso temprano, salida tarde, extender): el calendario de la unidad primero y respuesta
+     fija, sin el modelo (Juan, 5-dic-2026: Alma dejó «queda anotado» un uso diurno el día que salía otro huésped; horarios.js). */
+  const segInq = !prog && inqPrevio_('inq:' + inf.uuid);
+  const ctxHor = { resId: 'inq:' + inf.uuid, consulta: true, huesped: base.huesped, propiedad: inf.propiedad, checkin: ciQ, checkout: coQ, codigo: '', idioma: inf.idioma, texto: pregunta, seguimiento: segInq,
+    hiloGuest: segInq ? (function () { try { return hiloInqLocal_('inq:' + inf.uuid).filter(m => m.tipo === 'guest').map(m => m.texto); } catch (e) { return []; } })() : [] };
+  let hor = null; try { hor = horarioAtender_(ctxHor); } catch (e) { console.error('horarioAtender_: ' + e); }
   const ficha = infoPropiedad_(inf.propiedad, inf.idioma) || '', kb = (conocimiento_(inf.propiedad) || '') + distanciaBloque_(inf.propiedad, pregunta);
-  const evalTxt = claude_(CFG.MODELO_CLASIFICADOR || CFG.MODELO_REDACTOR, 500, prompt_('INQUIRY_EVALUAR') + REGLAS_FIJAS_INQ_ + (occ.libre === true ? REGLA_INQ_LIBRE_ : ''),
+  const evalTxt = hor ? '' : claude_(CFG.MODELO_CLASIFICADOR || CFG.MODELO_REDACTOR, 500, prompt_('INQUIRY_EVALUAR') + REGLAS_FIJAS_INQ_ + (occ.libre === true ? REGLA_INQ_LIBRE_ : ''),
     'PROPIEDAD: ' + (inf.propiedad || 'sin dato') + '\nFECHAS: ' + inf.checkin + ' → ' + inf.checkout +
     (occ.libre === true ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.' : occ.libre === false ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches YA ESTÁN RESERVADAS (ya se le avisó). Nunca digas que se revisará la disponibilidad.' : '') +
     '\n\nFICHA:\n' + ficha + '\n\nBASE DE CONOCIMIENTO:\n' + kb + '\n\nMENSAJE DEL HUÉSPED:\n' + pregunta, 0);
-  let ev = null; try { ev = JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
-  const previo = !prog && inqPrevio_('inq:' + inf.uuid);
-  /* Quiere reservar: nunca queda como «sin pregunta»; se responde cómo reservar (solo, o al final de la respuesta). */
-  if (inqQuiereReservar_(pregunta)) {
+  let ev = null; try { ev = hor ? { hay_pregunta: true, puede_responder: true, pregunta: 'pide ' + (HORARIO_NOMBRE_[hor.tipo] || hor.tipo), respuesta: hor.texto, idioma: hor.idioma } : JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
+  const previo = segInq;
+  /* Quiere reservar: nunca queda como «sin pregunta»; se responde cómo reservar (solo, o al final de la respuesta). Con un
+     pedido de horario no: «para confirmar, toca Reservar» sonaría a que el horario pedido quedó aceptado. */
+  if (!hor && inqQuiereReservar_(pregunta)) {
     const idR = inqIdiomaReservar_(ev && ev.idioma || inf.idioma, pregunta);
     if (ev && ev.hay_pregunta && ev.puede_responder && s_(ev.respuesta).trim()) ev.respuesta = s_(ev.respuesta).trim() + '\n\n' + inqComoReservar_(inf.plataforma, idR, false);
     else ev = { hay_pregunta: true, puede_responder: true, pregunta: 'quiere reservar', respuesta: inqComoReservar_(inf.plataforma, idR, true), idioma: idR };
@@ -4391,6 +4400,8 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
     ? { estado: 'omitido', nota: 'inquiry sin pregunta: sigue el automático', nivel: 'INQUIRY', razon: 'Consulta sin pregunta concreta: sigue el mensaje automático de Hospitable', accion: 'sin cambios' }
     : { estado: 'omitido', nota: 'inquiry sin automático', nivel: 'AMARILLO', razon: 'Consulta sin pregunta concreta' + preaprobar, accion: 'revisar manualmente · pre-aprobar' });
   if (!ev.puede_responder || !s_(ev.respuesta).trim()) return Object.assign(base, { estado: 'omitido', nota: 'inquiry sin respuesta en la ficha', nivel: 'AMARILLO', razon: 'Pregunta sin respuesta en la ficha o la base: ' + s_(ev.pregunta).slice(0, 160) + (prog ? ' · el automático sale tal cual' : preaprobar), accion: 'revisar manualmente' });
+  /* Lo que escribió el modelo nunca deja «queda anotado» un horario pedido en el hilo (horarios.js). */
+  if (!hor) { try { ev.respuesta = horarioCuidar_(ctxHor, s_(ev.respuesta)).texto; } catch (e) { console.error('horarioCuidar_ inquiry: ' + e); } }
   /* Red de seguridad: lo privado (número de apartamento, WiFi, código) nunca sale en una consulta; esa línea se quita. */
   ev.respuesta = inqSinPrivado_(inf.propiedad, ficha, s_(ev.respuesta));
   if (!ev.respuesta) return Object.assign(base, { estado: 'omitido', nota: 'inquiry: la respuesta solo traía datos privados', nivel: 'AMARILLO', razon: 'La pregunta pide un dato privado (apartamento, WiFi o código): ' + s_(ev.pregunta).slice(0, 140) + (prog ? ' · el automático sale tal cual' : preaprobar), accion: 'revisar manualmente' });
@@ -4401,9 +4412,10 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   if (!textoEnviable_(pa.texto)) return Object.assign(base, { estado: 'omitido', nota: 'inquiry: promesa sin dueño', nivel: 'AMARILLO', razon: 'La respuesta solo prometía algo y la promesa no quedó registrada: ' + s_(ev.pregunta).slice(0, 140), accion: 'revisar manualmente' });
   ev.respuesta = pa.texto; base.promesaAsegurada = true;
   if (prog) {
-    const nuevo = String(claude_(CFG.MODELO_REDACTOR, 1400, prompt_('INQUIRY_FUSIONAR'),
+    let nuevo = String(claude_(CFG.MODELO_REDACTOR, 1400, prompt_('INQUIRY_FUSIONAR'),
       'IDIOMA: ' + idioma + '\nPREGUNTA DEL HUÉSPED:\n' + pregunta + '\n\nRESPUESTA (de la ficha):\n' + ev.respuesta + '\n\nMENSAJE AUTOMÁTICO ORIGINAL:\n' + prog.texto, 0.3) || '').trim();
     if (!nuevo || nuevo.length < prog.texto.length * 0.6 || /SIN_RESPUESTA/.test(nuevo)) return Object.assign(base, { estado: 'omitido', nota: 'fusión inválida', nivel: 'AMARILLO', razon: 'No se pudo integrar la respuesta en el automático · sale tal cual; responde "' + s_(ev.pregunta).slice(0, 100) + '" a mano', accion: 'revisar manualmente' });
+    try { const hc = horarioCuidar_(ctxHor, nuevo); if (hc.cambio) nuevo = hc.texto; } catch (e) { console.error('horarioCuidar_ fusión: ' + e); }   // la fusión tampoco confirma el horario (horarios.js)
     if (ctrl.modo === 'SOMBRA') return Object.assign(base, { estado: 'sombra', nota: 'inquiry: propuesta sin aplicar', nivel: 'VERDE', razon: 'SOMBRA · adaptaría el automático con: ' + s_(ev.pregunta), texto: nuevo, accion: 'SOMBRA · no aplicado' });
     let p = hosp_('patch', '/scheduled-messages/' + prog.id, { body: nuevo, send_now: true });
     if (p.code < 300) { try { registrarEnvioInq_('inq:' + inf.uuid, nuevo); } catch (e) {} }

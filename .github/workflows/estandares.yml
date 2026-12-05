@@ -440,6 +440,10 @@ jobs:
         # 27-nov: Juan recibió la decisión A/B/C de un early check-in con salida el mismo día; la regla ya decía «solo maletas» (#1120).
         run: node .github/early-regla.js apps-script
 
+      - name: Alma no promete horarios que chocan (uso diurno, ingreso temprano, salida tarde, extender) (dobles)
+        # 5-dic: una consulta pidió uso diurno el día que salía otro huésped y Alma contestó «queda anotado» sin mirar el calendario.
+        run: node .github/horarios-alma.js apps-script
+
       - name: Respuesta con fuentes, Alma revisa la ficha y las fotos antes de llamar al equipo (dobles)
         # 3 y 4-nov: un huésped preguntó si Ignacio 301 tiene TV en cada habitación; las fotos de limpieza lo mostraban (#446 T11).
         run: node .github/respuesta-fuentes.js apps-script

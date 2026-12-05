@@ -1709,6 +1709,11 @@
     <div class="aj-scroll">
       <h3 class="aj-titulo">Voz y modos</h3>
       <p class="aj-bajada">Cómo te escucha Alma y en qué modo trabaja.</p>
+    <p class="tit-g" id="t-modo-voz">Cómo trabaja Alma</p>
+    <div class="grupo" id="g-modo-voz">
+      <div class="fila"><span class="et n" id="et-modo-voz">Al despertarla</span><span class="sel"><select id="s-modo-voz" aria-labelledby="et-modo-voz"><option value="conversacion">Conversación</option><option value="instruccion">Instrucción</option></select></span></div>
+      <p class="nota-g" id="n-modo-voz">Conversación: Alma te escucha, te responde y trabaja contigo. Instrucción: como una nota de voz; la roca se vuelve un micrófono, Alma te escucha en silencio, lo hace y te avisa con una notificación (y en el chat). Si necesita algo de ti, te pregunta después. Las llamadas de teléfono siguen igual.</p>
+    </div>
     <div class="grupo" id="g-escucha" hidden>
       <div class="fila"><span class="et">Inicio con escucha activa</span><label class="interruptor"><input type="checkbox" id="i-escucha" aria-label="Inicio con escucha activa"><span></span></label></div>
       <p class="nota-g">Con Alma abierta en el inicio, te escucha en tu iPhone y despierta cuando dices «Alma». No graba ni guarda nada. El botón de la reunión titila en durazno mientras te escucha; tócalo para que deje de escuchar y otra vez para que vuelva.</p>
@@ -2895,6 +2900,8 @@ window.SAPulso = {
   /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace escenas de los invitados del mes y juega con los botones y
      los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). */
   SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true, flota: true,
+    /* Modo instrucción (Ajustes › Voz y modos): despertar a Alma no abre la conversación; escucha la instrucción (AlmaInstruccion, al final). */
+    instruccion: function () { if (window.AlmaInstruccion) AlmaInstruccion.escuchar(); },
     alSoltar: NATIVA ? function (pos) { orbita(false); nativa({ accion: "navegador", pos: pos }); } : null,
     /* Alma quieta: 1 toque abre las áreas (si las hay) y otro toque las cierra; 2 toques activan la voz sin cambiar de estado (lo resuelve sa-nav.js). */
     alTocar: function () { if (window.AlmaEquipo && AlmaEquipo.abierta()) { AlmaEquipo.cerrar(); return true; }   // tu equipo (#990): la roca lo cierra
@@ -3039,6 +3046,7 @@ window.SAPulso = {
     var h = ajElegido($("s-hablado")), tel = ajElegido($("s-telefono"));
     if (h || tel) ajTexto("aj-sub-avisos", "Al oído: " + (h || "—") + " · Teléfono: " + (tel || "—"));
     var v = [];
+    if ($("s-modo-voz") && $("s-modo-voz").value === "instruccion") v.push("Modo instrucción");
     if (!$("g-escucha").hidden && $("i-escucha").checked) v.push("Escucha activa");
     if (!$("g-calle").hidden) v.push("Modo calle");
     if (!$("g-conf-aj").hidden) v.push("conferencia");
@@ -3477,6 +3485,7 @@ window.SAPulso = {
       CALLE.aviso = CALLE.error = m; callePintar(CALLE.fase); cpPintar(); return;
     }
     var antes = CALLE.activa; CALLE.activa = !!e.activa; CALLE.encendiendo = !!e.encendiendo; CALLE.diag = e.diag || null;
+    if (window.SANav && SANav.rocaInstruccion) SANav.rocaInstruccion(e.instr || "");   // Modo instrucción: la app dice si la roca es micrófono o cuadrado (ModoVozReglas.swift)
     if (e.ahora && !CALLE.ahora) CALLE.ahora = true;
     if (typeof e.musica === "boolean") { $("f-calle-musica").hidden = $("n-calle-musica").hidden = false; $("i-calle-musica").checked = e.musica; }   // AudioCalle.swift
     CALLE.fase = String(e.fase || (CALLE.activa ? "esperando" : "quieta"));
@@ -6056,6 +6065,134 @@ window.SAPulso = {
   if (window.AlmaFisica) AlmaFisica.iniciar({ selector: "[data-fisica], .pob-s .an, #orbita > *",
     obstaculo: function () { var s = window.SANav && SANav.siesta ? SANav.siesta() : null; return s && s.roca; } });
   if (window.AlmaApertura) AlmaApertura.marca("fisica");
+})();
+</script>
+<script>
+/* ── MODO INSTRUCCIÓN (Juan, 5-dic-2026; apps-script/vozmodo.js) ──────────────────────────────────────────────────────────
+   «A veces el usuario no necesita una conversación, solo dar una instrucción». Ajustes › Voz y modos › «Cómo trabaja Alma»:
+   Conversación (de fábrica) o Instrucción. Se guarda en el Hub (vozModo / vozModoGuardar, un solo lugar), se le pasa a la roca
+   (SANav.modoVoz) y a la app de iPhone (puente «modoVoz»).
+   En Instrucción, despertar a Alma (la roca, cualquier camino a la voz: SANav llama a cfg.instruccion) no abre la conversación:
+     · en la app, la escucha el Modo calle una vez (que: "ahora"); la app pinta la roca (AlmaCalle.evento → e.instr) y la mueve
+       con tu voz (AlmaVozFuera), y lo que conteste Alma llega como notificación (ModoVozReglas.swift);
+     · en el navegador, aquí: suena el inicio de Alma, la roca pierde los ojos y muestra el micrófono (SANav.rocaInstruccion),
+       se mueve con tu voz (SANav.vozFuera, el canal de los avisos) y pasa al cuadrado al oír voz o a los FIN.cuadro_ms;
+       termina sola tras FIN.pausa_ms de silencio después de hablar (FIN.sin_voz_ms si no dices nada; FIN.tope_ms como mucho)
+       o tocando la roca otra vez. Suena el fin de Alma y vibra; nada de voz. Lo dicho pasa a texto (ALMA.dictar) y va al Hub
+       («calle» con instruccion: el mismo Chat con Alma y sus reglas, sin audio). La respuesta sale en un aviso corto aquí y
+       queda en el chat. Lo revisa .github/modo-instruccion.js. */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
+  function nativa(m) { try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
+  function ses() { try { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
+  /* El Hub, con la misma sesión y destino que usa ALMA (alma-client.js), sin tocar ese archivo. */
+  function hub(accion, extra) {
+    var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;
+    if (!d || !d.url) return Promise.resolve({ ok: false, error: "no_url" });
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, reloj = setTimeout(function () { if (ctl) ctl.abort(); }, 90000);
+    return fetch(d.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify(Object.assign({ hub: 1, action: accion, token: d.token, session: ses() }, extra || {})) })
+      .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(reloj); if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
+      .catch(function () { clearTimeout(reloj); return { ok: false, error: "red" }; });
+  }
+  var SONIDOS = "https://hub.spacioam.com/assets/alma/sonidos/";
+  function sonido(n) { try { var a = new Audio(SONIDOS + n + ".wav"); a.volume = 0.9; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  /* Cuándo pasa al cuadrado y cuándo termina (ms). El nivel va en las unidades de la llamada (rms × 6, como VozNativa). */
+  var FIN = { cuadro_ms: 800, voz: 0.15, pausa_ms: 1500, sin_voz_ms: 6000, tope_ms: 60000 };
+  var I = { modo: window.SANav && SANav.modoVoz ? SANav.modoVoz() : "conversacion", rec: null };
+
+  function instrPoner(m, guardar) {
+    I.modo = m === "instruccion" ? "instruccion" : "conversacion";
+    if (window.SANav && SANav.modoVoz) SANav.modoVoz(I.modo);
+    var s = $("s-modo-voz"); if (s && s.value !== I.modo) s.value = I.modo;
+    if (NATIVA) nativa({ accion: "modoVoz", que: "poner", modo: I.modo });
+    if (!guardar) return;
+    var n = $("n-modo-voz");
+    hub("vozModoGuardar", { modo: I.modo }).then(function (r) {
+      if (r && r.ok) return;
+      if (n) { n.textContent = "No se pudo guardar: " + ((r && r.error) || "sin respuesta") + ". Intenta otra vez."; n.classList.add("error"); }
+    });
+  }
+  var sel = $("s-modo-voz"); if (sel) sel.onchange = function () { instrPoner(this.value, true); };
+  hub("vozModo").then(function (r) { if (r && r.ok) instrPoner(r.modo, false); else if (NATIVA) nativa({ accion: "modoVoz", que: "poner", modo: I.modo }); });
+
+  /* El aviso corto con lo que contestó Alma (también queda en el chat). Con la página escondida, una notificación del sistema. */
+  function instrAvisar(t) {
+    t = String(t || "").trim(); if (!t) return;
+    if (document.hidden && window.Notification && Notification.permission === "granted") { try { new Notification("Alma", { body: t }); return; } catch (e) {} }
+    var a = $("instr-aviso");
+    if (!a) {
+      a = document.createElement("div"); a.id = "instr-aviso"; a.setAttribute("role", "status"); a.setAttribute("aria-live", "polite");
+      a.style.cssText = "position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147482000;max-width:min(92vw,420px);" +
+        "padding:10px 16px;border-radius:18px;background:#23211F;color:#F4F2EF;font:500 14px/1.4 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);transition:opacity .3s";
+      document.body.appendChild(a);
+    }
+    a.textContent = t; a.style.opacity = "1"; clearTimeout(a._t); a._t = setTimeout(function () { a.style.opacity = "0"; }, 7000);
+  }
+
+  function instrEscuchar() {
+    if (NATIVA) { nativa({ accion: "calle", que: "ahora" }); return; }   // la app escucha (ModoCalle, en Modo instrucción)
+    if (I.rec) { instrTerminar(); return; }   // tocar la roca otra vez = el cuadrado: termina
+    if (!navigator.mediaDevices || !window.MediaRecorder || !window.ALMA || !ALMA.dictar) { instrAvisar("Aquí no puedo grabar. Escríbeme en el chat."); return; }
+    sonido("alma-inicio");   // el sound cue: ya está grabando (dentro del toque, para que el navegador lo deje sonar)
+    var ctx = null; try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); } catch (e) { ctx = null; }
+    var R = I.rec = { partes: [], ctx: ctx, t0: Date.now(), tVoz: 0, hablo: false, raf: 0, cerrado: false };
+    if (window.SANav && SANav.rocaInstruccion) SANav.rocaInstruccion("microfono");
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
+      if (I.rec !== R) { flujo.getTracks().forEach(function (t) { t.stop(); }); return; }
+      var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0];
+      R.flujo = flujo; R.mr = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined); R.tipo = tipo;
+      R.mr.ondataavailable = function (e) { if (e.data && e.data.size) R.partes.push(e.data); };
+      R.mr.onstop = function () { instrMandar(R); };
+      R.mr.start();
+      var an = null, buf = null;
+      try { if (ctx) { var src = ctx.createMediaStreamSource(flujo); an = ctx.createAnalyser(); an.fftSize = 512; src.connect(an); buf = new Float32Array(an.fftSize); if (ctx.resume) ctx.resume(); } } catch (e) { an = null; }
+      var paso = function () {
+        if (I.rec !== R || R.cerrado) return;
+        var now = Date.now(), nivel = 0;
+        if (an) { an.getFloatTimeDomainData(buf); var s2 = 0; for (var k = 0; k < buf.length; k++) s2 += buf[k] * buf[k]; nivel = Math.sqrt(s2 / buf.length) * 6; }
+        if (window.SANav && SANav.vozFuera) SANav.vozFuera(nivel);   // la roca se mueve con tu voz (la misma gelatina)
+        if (nivel > FIN.voz) { R.hablo = true; R.tVoz = now; }
+        if (window.SANav && SANav.rocaInstruccion && (R.hablo || now - R.t0 > FIN.cuadro_ms)) SANav.rocaInstruccion("cuadrado");
+        if ((R.hablo && now - R.tVoz > FIN.pausa_ms) || (!R.hablo && now - R.t0 > FIN.sin_voz_ms) || now - R.t0 > FIN.tope_ms) { instrTerminar(); return; }
+        R.raf = requestAnimationFrame(paso);
+      };
+      R.raf = requestAnimationFrame(paso);
+    }, function () { instrSoltar(R); instrAvisar("Sin permiso del micrófono. Escríbeme en el chat."); });
+  }
+  function instrSoltar(R) {
+    R.cerrado = true; cancelAnimationFrame(R.raf);
+    if (R.flujo) R.flujo.getTracks().forEach(function (t) { t.stop(); });
+    try { if (R.ctx) R.ctx.close(); } catch (e) {}
+    if (I.rec === R) I.rec = null;
+    if (window.SANav && SANav.rocaInstruccion) SANav.rocaInstruccion("");
+  }
+  function instrTerminar() {
+    var R = I.rec; if (!R || R.cerrado) return;
+    R.cerrado = true; cancelAnimationFrame(R.raf);
+    sonido("alma-fin"); try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}   // «recibido»: el sonido de fin y una vibración
+    if (R.mr && R.mr.state !== "inactive") { try { R.mr.stop(); } catch (e) { instrSoltar(R); } } else instrSoltar(R);
+  }
+  function instrMandar(R) {
+    var mime = (R.mr && R.mr.mimeType) || R.tipo || "audio/mp4", hablo = R.hablo, partes = R.partes;
+    instrSoltar(R);
+    if (!hablo || !partes.length) return;   // no dijiste nada: nada se manda
+    var fr = new FileReader();
+    fr.onload = function () {
+      var b64 = String(fr.result).split(",")[1];
+      Promise.resolve(ALMA.dictar({ audio: b64, mime: mime })).then(function (r) {
+        var texto = r && r.ok && r.texto ? String(r.texto).trim() : "";
+        if (!texto) { instrAvisar("No te entendí. ¿Lo intentas otra vez?"); return; }
+        return hub("calle", { texto: texto, instruccion: true, sin_audio: true }).then(function (j) {
+          instrAvisar(j && j.ok ? (j.hablar || "Listo.") : (j && j.hablar) || "Tuve un problema. ¿Lo intentas otra vez?");
+        });
+      }, function () { instrAvisar("No pude pasar tu nota a texto. ¿Lo intentas otra vez?"); });
+    };
+    fr.readAsDataURL(new Blob(partes, { type: mime }));
+  }
+  window.AlmaInstruccion = { escuchar: instrEscuchar, modo: function () { return I.modo; }, poner: instrPoner };
 })();
 </script>
 </body>

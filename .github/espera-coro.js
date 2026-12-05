@@ -39,7 +39,24 @@ const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
     ok(Math.abs(R.objetivo(true, false) - Math.pow(10, -0.5)) < 1e-9, 'Alma habla: −10 dB');
     ok(Math.abs(R.objetivo(false, true) - Math.pow(10, -0.3)) < 1e-9, 'Juan habla: −6 dB');
     ok(Math.abs(R.objetivo(true, true) - Math.pow(10, -0.5)) < 1e-9, 'los dos: manda Alma');
-    ok(R.rampa(0, 1) === 1.2 && R.rampa(1, 0) === 1.2 && R.rampa(1, 0.3) === 0.25 && R.rampa(0.3, 1) === 0.6, 'rampas suaves: entra 1,2 · sale 1,2 · baja 250 ms · sube 600 ms (los mismos que la app)');
+    ok(R.rampa(0, 1) === 1.5 && R.rampa(1, 0) === 1.2 && R.rampa(1, 0.3) === 0.25 && R.rampa(0.3, 1) === 0.6, 'rampas suaves: entra 1,5 (música lo-fi) · sale 1,2 · baja 250 ms · sube 600 ms (los mismos que la app)');
+    /* Música de espera lo-fi (Juan, 4-dic-2026): no se encima con la voz, una pista por llamada, otro momento cada vez. */
+    ok(!R.puedeEntrar(t0 + 2500, t0 + 3000), 'con la voz de Alma sonando todavía, la música no entra');
+    ok(!R.puedeEntrar(t0 + 3500, t0 + 3000) && R.puedeEntrar(t0 + 4000, t0 + 3000), 'terminada la voz, espera 1 s de pausa y entra');
+    ok(R.puedeEntrar(t0, 0), 'si Alma no habló, entra a su hora');
+    ok(R.finVoz(t0, 140, true, 0) === t0 + 10000, 'la voz se estima por su texto (140 letras ≈ 10 s)');
+    ok(R.finVoz(t0, 140, false, t0 + 4000) === t0 + 4000, 'si Alma se calló antes, cuenta desde que se calló');
+    ok(R.finVoz(0, 0, false, 0) === 0, 'sin texto de Alma, no hay voz que esperar');
+    let todas = new Set(), repite = false;
+    for (let i = 0; i < 20; i++) { const a = 'espera-lofi-' + (1 + i % 4), p = R.elegirPista(a, i / 20); if (p === a || !/^espera-lofi-[1-4]$/.test(p)) repite = true; todas.add(p); }
+    ok(!repite && todas.size === 4, 'cada llamada, otra pista lo-fi que la anterior (y salen todas)');
+    ok(/^espera-lofi-/.test(R.elegirPista(null, 1)), 'el azar en 1 no se sale de la lista');
+    let m = null, cerca = false;
+    for (let i = 0; i < 30; i++) { const n = R.elegirMomento(90, m, ((i * 7) % 10) / 10); if (n < 0 || n >= 90) cerca = true; if (m != null) { const d = Math.abs(n - m); if (Math.min(d, 90 - d) < 18 - 1e-9) cerca = true; } m = n; }
+    ok(!cerca, 'cada entrada empieza en otro momento de la pista, lejos del anterior');
+    const fuente = fs.readFileSync(path.join(RAIZ, 'js', 'alma-voz.js'), 'utf8');
+    ok(/puedeEntrar\(ahora, finVoz\(\)\)/.test(fuente) && /src\.start\(0, momento\)/.test(fuente) && /pista: pista, desde:/.test(fuente), 'la espera usa la pausa tras la voz, el momento al azar y le pasa la pista a la app');
+    for (let i = 1; i <= 4; i++) ok(fs.existsSync(path.join(RAIZ, 'assets', 'alma', 'sonidos', 'espera-lofi-' + i + '.m4a')), 'está la pista espera-lofi-' + i + '.m4a');
     /* Juan, 19-nov-2026: «fade in y fade out (ease in y ease out) más suave, que no entre ni se corte de golpe» */
     ok(R.curva(0) === 0 && Math.abs(R.curva(1) - 1) < 1e-12 && Math.abs(R.curva(0.5) - 0.5) < 1e-12, 'la curva va de 0 a 1 y pasa por la mitad');
     const ini = R.curva(0.1), med = R.curva(0.55) - R.curva(0.45), fin = 1 - R.curva(0.9);

@@ -572,7 +572,8 @@ function vozDefHerramientas_(base) {
        · SE LE PUEDE INTERRUMPIR MIENTRAS TRABAJA («no, espera», «agrega esto»): interruption_mode 'allow'.
        · El tecleo suena solo mientras trabaja (tool_call_sound 'typing', siempre que corre una herramienta). Juan,
          17-nov-2026: el tecleo es para el trabajo corto; si en la app o la web la herramienta pasa de 2,5 s, el tecleo se
-         apaga y entra el coro de espera (alma-trabaja.wav: CoroTrabajo.swift · js/alma-voz.js). Por teléfono, tecleo.
+         apaga y entra el coro de espera (alma-trabaja.wav: CoroTrabajo.swift · js/alma-voz.js; desde el 4-dic-2026, la música
+         de espera lo-fi en su lugar). Por teléfono, tecleo.
          'auto' no sirve: solo suena con frase previa, y las búsquedas cortas (sin frase) quedarían mudas.
        Antes era async (la conversación seguía y la respuesta llegaba suelta) y en vivo estaba post_tool_speech, sin
        frase previa y sin poder interrumpir: Juan se quedaba en silencio hasta 60 s.

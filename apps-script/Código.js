@@ -887,6 +887,7 @@ function procesarCola() {
   cupoFuncion_('pubSoloRevisar_'); try { pubSoloRevisar_(false); } catch (e) { console.error('pubSoloRevisar_: ' + e); }   // unir = publicar: cada 30 min (CUPO_PUBLICAR_MIN) y en una sola llamada, si cambió el código de una app en main, pide el Traslado (publicarsolo.js); no se pausa
   cupoFuncion_('pagProcesar_'); try { pagProcesar_(); } catch (e) { console.error('pagProcesar_: ' + e); }   // páginas explicativas pendientes (respaldo del disparador; solo lee una propiedad si no hay; paginaexplicativa.js)
   cupoFuncion_('buzonRevisar_'); try { buzonRevisar_(false); } catch (e) { console.error('buzonRevisar_: ' + e); }   // correo a Claudio: cada 5 min, lo que Juan manda a alma@ entra a la Biblioteca de Claudio (buzon.js); sin IA
+  cupoFuncion_('ctriProgramado_'); try { ctriProgramado_(); } catch (e) { console.error('ctriProgramado_: ' + e); }   // Correo con Alma: el triage de todas las cuentas, una vez al día en Pendientes (correotriage.js); solo lee
   /* Lo de fondo (sincronizaciones y mejoras): se pausa con el cupo de Google en 60 % o más (cupo.js). */
   if (cupoPermite_('fondo')) {
     cupoCanal_('Mejoras y fondo');
@@ -6265,6 +6266,7 @@ function dsBotApi_(body) {
       case 'privado_marcar': return json_(privadoRobot_(body, true));
       case 'alcance_ver': return json_(privadoAlcanceRobot_(body, false));   // el alcance de cada administrador (todo | huespedes), con el correo recortado (privado.js)
       case 'alcance_poner': return json_(privadoAlcanceRobot_(body, true));   // { email, alcance: 'huespedes' }: el robot solo restringe; «todo» lo pone el principal   // { conv | tel } → la vuelve privada (solo más privada: compartir es del principal en la bandeja)
+      case 'correo_cuentas': case 'correo_diag': case 'correo_triage': return json_(ctriRobot_(body.action, body));   // Correo con Alma (correotriage.js): nombrar cuentas, qué llega a alma@, solo números
       case 'inbox_buscar': return json_(inboxBuscarDiag_(String(body.tel || ''), String(body.q || '')));   // diagnóstico del buscador del inbox: qué filas tienen ese número y cuáles lo mencionan (solo lectura)
       case 'diag_admin': { const tel = String(body.tel || ''), sh = ssAlma_().getSheetByName('ALMA_WHATSAPP'), n = sh.getLastRow(), v = sh.getRange(Math.max(2, n - 400), 1, Math.min(400, n - 1), WA_CAB_.length).getValues().filter(r => fin8_(r[1]) === fin8_(tel)).slice(-8);
         const a = adminPorTel_(tel); return json_({ ok: true, admin: a ? { nombre: a.nombre, principal: a.principal, tels: a.tels.length } : null, admins: adminsOp_().map(x => x.nombre + (x.principal ? ' (principal)' : '') + ' · tels ' + x.tels.length),

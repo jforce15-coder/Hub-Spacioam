@@ -15,6 +15,16 @@ del repo.
 ## Por qué
 Actualizar solo sin firma sería abrir la puerta; con firma, solo nosotros publicamos.
 
+### Quién baja (5-dic-2026)
+Juan: «se conecta al internet, pero al actualizar dice que no tiene internet»; en el otro Kindle, «código 000». curl del
+sistema fallaba donde KOReader sí tenía red. Ahora «Buscar actualización» (y la búsqueda de cada hora con KOReader abierto)
+baja el aviso y el paquete con la red de KOReader (LuaSec, `Ota.prebajar`) a `cache/ota/ko/`, y `tablero.sh` los usa si son
+de hace menos de 15 min; si no, curl como antes. **Lo bajado por quien sea pasa por la misma firma, el mismo sha256 y la
+misma versión mínima** (`tablero_ota.lua` instalado). «Sin wifi» solo si no se ve la red por ningún lado (cmState,
+KOReader, ruta por defecto) y curl no encuentra el servidor; el «código 000» ya no se muestra. Cada búsqueda deja
+`cache/ota/red.txt` (lo escribe `tablero.sh`) y el complemento lo manda al Hub en `X-Kindle-Diag` (robot
+`kindle_versiones`, campo `diag`).
+
 ## Lo que no se toca
 - No instalar nada sin firma «para probar».
 - No bajar la versión mínima ni aceptar la misma versión otra vez.

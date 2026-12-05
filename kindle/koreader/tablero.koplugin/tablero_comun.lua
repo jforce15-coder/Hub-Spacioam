@@ -140,7 +140,10 @@ function Comun.ponerMenu(texto)
     etiquetas = o
     pcall(function()
         local ruta = Comun.ruta("menu.txt")
-        if Comun.leerArchivo(ruta) ~= texto then Comun.guardarArchivo(ruta, texto) end
+        if Comun.leerArchivo(ruta) ~= texto then
+            Comun.guardarArchivo(ruta, texto)
+            Comun.olvidarTiras()   -- otras etiquetas: el menú dibujado por el Hub para Libros, Enfoque y Ajustes se pide otra vez
+        end
     end)
     return true
 end
@@ -204,6 +207,55 @@ function Comun.conMenu(zonas, w, h)
     for _, z in ipairs(Comun.zonasMenu(w, h)) do l[#l + 1] = z end
     for _, z in ipairs(zonas or {}) do l[#l + 1] = z end
     return l
+end
+
+-- ── Un solo menú (Juan, 5-dic-2026: «al presionar Enfoque se cambia el menú, se ponen otras opciones, iconos
+-- diferentes»; «no me deja hacer tap en … Ajustes») ──
+-- Libros, Enfoque y Ajustes son del Kindle, pero su menú de la izquierda es el MISMO que dibuja el Hub: la tira que el
+-- Hub dibuja con esa opción marcada (vista «menu», kpMenuTira_ de apps-script/kindlepantalla.js), guardada aquí. Mientras
+-- no llega, el Kindle lo dibuja con la misma medida y los mismos grises. Y en todas las pantallas, un toque en la franja
+-- del menú va a la opción de ese renglón por esta misma cuenta (Comun.zonasMenu), lleguen como lleguen las zonas.
+Comun.TIRAS = { libros = true, enfoque = true, ajustes = true }
+function Comun.archivoTira(sel) return Comun.ruta("menu-" .. sel .. ".png") end
+function Comun.olvidarTiras() for sel in pairs(Comun.TIRAS) do os.remove(Comun.archivoTira(sel)) end end
+
+--- El renglón del menú (una zona de Comun.zonasMenu) bajo el punto (x, y) de una imagen acostada de w × h, o nil si el
+--- punto no está en la franja del menú. Arriba del primero cuenta el primero; abajo del último, el último.
+function Comun.menuEn(w, h, x, y)
+    local zonas = Comun.zonasMenu(w, h)
+    local z1 = zonas[1]
+    if not z1 or x < 0 or x >= z1.x + z1.w then return nil end
+    for i, z in ipairs(zonas) do
+        if y < z.y + z.h or i == #zonas then return z end
+    end
+end
+
+-- ── Diagnóstico para el Hub (Juan, 5-dic-2026): lo que no se puede ver sin el Kindle en la mano. Va en X-Kindle-Diag
+-- (Red.cabecerasWorker) y el Hub lo guarda junto a la versión de ese Kindle (robot kindle_versiones). Nada personal: el
+-- resultado de la última búsqueda de actualización, cómo vio la red tablero.sh y los últimos toques (pantalla:zona@x,y).
+Comun.toques = {}
+local function diagLimpio(t, max)
+    t = tostring(t or ""):lower():gsub("á", "a"):gsub("é", "e"):gsub("í", "i"):gsub("ó", "o"):gsub("ú", "u"):gsub("ñ", "n")
+    return (t:gsub("[^a-z0-9 =:,@%._%-]", ""):sub(1, max))
+end
+function Comun.anotarToque(vista, id, x, y)
+    local t = Comun.toques
+    t[#t + 1] = diagLimpio(vista, 12) .. ":" .. diagLimpio(id or "-", 12) .. "@" .. math.floor(tonumber(x) or 0) .. "," .. math.floor(tonumber(y) or 0)
+    while #t > 6 do table.remove(t, 1) end
+end
+-- Las fotos de la Lectura (Juan, 4-dic-2026: «la lectura no está actualizando las imágenes»): cuántas llegaron, cuántas
+-- no y el último código del Worker (o «red» si no hubo respuesta).
+Comun.fotos = { si = 0, no = 0, ultimo = "-" }
+function Comun.anotarFoto(ok, meta)
+    local f = Comun.fotos
+    if ok then f.si = f.si + 1 else f.no = f.no + 1; f.ultimo = diagLimpio(meta and meta.codigo or "red", 6) end
+end
+function Comun.diag()
+    local ota = (Comun.leerArchivo(Comun.EXT .. "/cache/ota/resultado") or ""):match("^[^\n]*") or ""
+    local red = (Comun.leerArchivo(Comun.EXT .. "/cache/ota/red.txt") or ""):match("^[^\n]*") or ""
+    local f = Comun.fotos
+    return ("ota=" .. diagLimpio(ota, 90) .. ";red=" .. diagLimpio(red, 70) .. ";f=" .. f.si .. ":" .. f.no .. ":" .. f.ultimo
+        .. ";t=" .. table.concat(Comun.toques, " ")):sub(1, 300)
 end
 
 --- La zona que contiene el punto (x, y) en píxeles de la imagen, o nil.

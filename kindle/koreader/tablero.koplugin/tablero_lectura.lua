@@ -353,7 +353,8 @@ function Lectura.bajarFotos(p, l, n)
         cabeceras = Red.cabecerasWorker(cfg),
         destino = destino,
         tipo = "imagen",
-        alListo = function(ok)
+        alListo = function(ok, meta)
+            Comun.anotarFoto(ok, meta)   -- para el diagnóstico del Hub (X-Kindle-Diag)
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 Lectura.podarFotos()
                 if p.lectura_fotos == l and Lectura.cargarFoto(p, f) then UIManager:setDirty(p, "ui", f.r, true) end   -- con tramado

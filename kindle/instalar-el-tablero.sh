@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 24 (las que siguen llegan solas).
+# Versión 25 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
@@ -515,7 +515,10 @@ function Comun.ponerMenu(texto)
     etiquetas = o
     pcall(function()
         local ruta = Comun.ruta("menu.txt")
-        if Comun.leerArchivo(ruta) ~= texto then Comun.guardarArchivo(ruta, texto) end
+        if Comun.leerArchivo(ruta) ~= texto then
+            Comun.guardarArchivo(ruta, texto)
+            Comun.olvidarTiras()   -- otras etiquetas: el menú dibujado por el Hub para Libros, Enfoque y Ajustes se pide otra vez
+        end
     end)
     return true
 end
@@ -579,6 +582,55 @@ function Comun.conMenu(zonas, w, h)
     for _, z in ipairs(Comun.zonasMenu(w, h)) do l[#l + 1] = z end
     for _, z in ipairs(zonas or {}) do l[#l + 1] = z end
     return l
+end
+
+-- ── Un solo menú (Juan, 5-dic-2026: «al presionar Enfoque se cambia el menú, se ponen otras opciones, iconos
+-- diferentes»; «no me deja hacer tap en … Ajustes») ──
+-- Libros, Enfoque y Ajustes son del Kindle, pero su menú de la izquierda es el MISMO que dibuja el Hub: la tira que el
+-- Hub dibuja con esa opción marcada (vista «menu», kpMenuTira_ de apps-script/kindlepantalla.js), guardada aquí. Mientras
+-- no llega, el Kindle lo dibuja con la misma medida y los mismos grises. Y en todas las pantallas, un toque en la franja
+-- del menú va a la opción de ese renglón por esta misma cuenta (Comun.zonasMenu), lleguen como lleguen las zonas.
+Comun.TIRAS = { libros = true, enfoque = true, ajustes = true }
+function Comun.archivoTira(sel) return Comun.ruta("menu-" .. sel .. ".png") end
+function Comun.olvidarTiras() for sel in pairs(Comun.TIRAS) do os.remove(Comun.archivoTira(sel)) end end
+
+--- El renglón del menú (una zona de Comun.zonasMenu) bajo el punto (x, y) de una imagen acostada de w × h, o nil si el
+--- punto no está en la franja del menú. Arriba del primero cuenta el primero; abajo del último, el último.
+function Comun.menuEn(w, h, x, y)
+    local zonas = Comun.zonasMenu(w, h)
+    local z1 = zonas[1]
+    if not z1 or x < 0 or x >= z1.x + z1.w then return nil end
+    for i, z in ipairs(zonas) do
+        if y < z.y + z.h or i == #zonas then return z end
+    end
+end
+
+-- ── Diagnóstico para el Hub (Juan, 5-dic-2026): lo que no se puede ver sin el Kindle en la mano. Va en X-Kindle-Diag
+-- (Red.cabecerasWorker) y el Hub lo guarda junto a la versión de ese Kindle (robot kindle_versiones). Nada personal: el
+-- resultado de la última búsqueda de actualización, cómo vio la red tablero.sh y los últimos toques (pantalla:zona@x,y).
+Comun.toques = {}
+local function diagLimpio(t, max)
+    t = tostring(t or ""):lower():gsub("á", "a"):gsub("é", "e"):gsub("í", "i"):gsub("ó", "o"):gsub("ú", "u"):gsub("ñ", "n")
+    return (t:gsub("[^a-z0-9 =:,@%._%-]", ""):sub(1, max))
+end
+function Comun.anotarToque(vista, id, x, y)
+    local t = Comun.toques
+    t[#t + 1] = diagLimpio(vista, 12) .. ":" .. diagLimpio(id or "-", 12) .. "@" .. math.floor(tonumber(x) or 0) .. "," .. math.floor(tonumber(y) or 0)
+    while #t > 6 do table.remove(t, 1) end
+end
+-- Las fotos de la Lectura (Juan, 4-dic-2026: «la lectura no está actualizando las imágenes»): cuántas llegaron, cuántas
+-- no y el último código del Worker (o «red» si no hubo respuesta).
+Comun.fotos = { si = 0, no = 0, ultimo = "-" }
+function Comun.anotarFoto(ok, meta)
+    local f = Comun.fotos
+    if ok then f.si = f.si + 1 else f.no = f.no + 1; f.ultimo = diagLimpio(meta and meta.codigo or "red", 6) end
+end
+function Comun.diag()
+    local ota = (Comun.leerArchivo(Comun.EXT .. "/cache/ota/resultado") or ""):match("^[^\n]*") or ""
+    local red = (Comun.leerArchivo(Comun.EXT .. "/cache/ota/red.txt") or ""):match("^[^\n]*") or ""
+    local f = Comun.fotos
+    return ("ota=" .. diagLimpio(ota, 90) .. ";red=" .. diagLimpio(red, 70) .. ";f=" .. f.si .. ":" .. f.no .. ":" .. f.ultimo
+        .. ";t=" .. table.concat(Comun.toques, " ")):sub(1, 300)
 end
 
 --- La zona que contiene el punto (x, y) en píxeles de la imagen, o nil.
@@ -1276,6 +1328,9 @@ function Red.cabecerasWorker(cfg, extra)
     -- Solo dígitos; si no se puede leer, no va.
     local okv, ver = pcall(function() return require("tablero_ota").versionInstalada() end)
     if okv and tonumber(ver) and tonumber(ver) > 0 then h["X-Kindle-Version"] = tostring(math.floor(tonumber(ver))) end
+    -- Diagnóstico (Juan, 5-dic-2026): la última actualización, la red que vio tablero.sh y los últimos toques (Comun.diag).
+    local okd, dg = pcall(Comun.diag)
+    if okd and type(dg) == "string" and dg ~= "" then h["X-Kindle-Diag"] = dg end
     for k, v in pairs(extra or {}) do h[k] = v end
     return h
 end
@@ -1425,6 +1480,7 @@ end
 function Pantalla:ponerDatos(zonas, firmas, boleto, t, acostada)
     self.zonas_texto, self.firmas_texto = zonas or "", firmas or ""
     self.zonas = Comun.leerZonas(zonas)
+    self.con_menu = acostada and true or false   -- una pantalla acostada del Hub: el menú a la izquierda (Comun.menuEn)
     if acostada then
         self.zonas = Comun.conMenu(self.zonas, math.max(Screen:getWidth(), Screen:getHeight()), math.min(Screen:getWidth(), Screen:getHeight()))
     end
@@ -2009,6 +2065,7 @@ function Pantalla:onToque(_, ges)
         return true
     end
     local z = self:zonaTocada(ges and ges.pos)
+    if ges and ges.pos then Comun.anotarToque(self.vista, z and z.id or (self.girada and "girada" or "-"), ges.pos.x, ges.pos.y) end
     if not z then return true end
     if self:esDoble(z.id) then return true end
     local id = z.id
@@ -2200,6 +2257,10 @@ function Pantalla:zonaTocada(pos)
     if escala <= 0 then return nil end
     local x = (pos.x - self.dimen.x - self.img.x) / escala
     local y = (pos.y - self.dimen.y - self.img.y) / escala
+    -- La franja del menú va por su cuenta (la misma del Hub), no por las zonas que llegaron: así Ajustes y las demás
+    -- opciones responden siempre, también con zonas viejas, cortadas o sin el menú (Juan, 5-dic-2026).
+    local m = self.con_menu and Comun.menuEn(nativo, math.floor(self.img.h / escala + 0.5), x, y)
+    if m then return m end
     return Comun.zonaCerca(self.zonas, x, y, MARGEN)
 end
 
@@ -3120,7 +3181,10 @@ function Libros:medir()
     local L = { W = W, H = H }
     L.m = math.floor(math.min(W, H) * 0.03)
     L.g = math.floor(L.m * 0.6)
-    L.MW = math.floor(math.min(W, H) * 0.105)        -- el menú de la izquierda (80 px en 1024 × 758)
+    -- El menú de la izquierda mide lo mismo que el del Hub (96 de 1024 de diseño: Comun.zonasMenu), para que no cambie
+    -- al pasar del tablero a Libros, Enfoque o Ajustes (Juan, 5-dic-2026). De pie (sin menú del Hub), como antes.
+    L.menu = W > H and Comun.zonasMenu(W, H) or nil
+    L.MW = L.menu and (L.menu[1].x + L.menu[1].w) or math.floor(math.min(W, H) * 0.105)
     L.X0, L.X1 = L.MW + L.m, W - L.m
     L.nav = math.floor(H * 0.06)
     L.titulo_fila = math.floor(H * 0.045)
@@ -3438,25 +3502,114 @@ function Libros:portada(libro, x, y, w, h, o)
     self:boton(x, y, w, h, function() self.app:abrirLibro(libro.ruta) end, menu)
 end
 
--- ── Menú de la izquierda (el del tablero, con Libros marcado) ──
+-- ── Menú de la izquierda: el MISMO del tablero (Comun.TIRAS), con esta pantalla marcada ──
+
+local TIRA_VIEJA = 12 * 3600   -- la tira del Hub se pide otra vez cada tanto (y al cambiar las etiquetas del perfil)
+local MENU_FONDO, MENU_SEL = Blitbuffer.COLOR_GRAY_2, Blitbuffer.COLOR_GRAY_E   -- los grises de ktMenu_ del Hub (34 y 238)
+
+local function be32(t, i) local a, b, c, d = t:byte(i, i + 3); return ((a * 256 + b) * 256 + c) * 256 + d end
+
+--- Los renglones del menú: los del Hub (acostada) o, de pie, la pantalla en partes iguales. El primero llega hasta arriba
+--- y el último hasta abajo: un toque en el borde también cuenta.
+function Libros:filasMenu()
+    local L, filas = self.L, {}
+    if L.menu then
+        for i, z in ipairs(L.menu) do
+            local y0 = i == 1 and 0 or z.y
+            local y1 = i == #L.menu and L.H or z.y + z.h
+            filas[i] = { id = z.id, y = y0, h = y1 - y0, cy = z.y + z.h / 2, ih = z.h }
+        end
+    else
+        local ih = L.H / #Comun.MENU
+        for i, id in ipairs(Comun.MENU) do
+            local y0, y1 = math.floor((i - 1) * ih), math.floor(i * ih)
+            filas[i] = { id = id, y = y0, h = y1 - y0, cy = (i - 0.5) * ih, ih = ih }
+        end
+    end
+    return filas
+end
 
 function Libros:armarMenu()
     local L = self.L
-    self:rect(0, 0, L.MW, L.H, NEGRO)
-    local n = #Comun.MENU
-    local ih = L.H / n
-    for i, id in ipairs(Comun.MENU) do
-        local y0 = math.floor((i - 1) * ih)
-        local cy = math.floor(y0 + ih * 0.42)
-        local sel = id == (self.menu_sel or "libros")
-        if sel then self:rect(6, y0 + 5, L.MW - 12, math.floor(ih) - 10, BLANCO, 12) end
-        local c = sel and NEGRO or CLARO
-        local s = math.floor(math.min(L.MW, ih) * 0.15)
-        local cx = math.floor(L.MW / 2)
-        self:pieza(function(bb, ox, oy) D.icono(bb, id, ox + cx, oy + cy, s, c) end)
-        self:poner(self:texto(Comun.nombre(id), self.f.menu, c, L.MW - 6), 0, math.floor(y0 + ih * 0.66), L.MW, nil, "centro")
-        self:boton(0, y0, L.MW, ih, function() self:menuIr(id) end)
+    local sel = self.menu_sel or "libros"
+    local filas = self:filasMenu()
+    if not self:pintarTira(sel) then self:dibujarMenu(sel, filas) end
+    for _, f in ipairs(filas) do
+        self:boton(0, f.y, L.MW, f.h, function() self:menuIr(f.id) end)
+        self.botones[#self.botones].id = f.id
     end
+    self:pedirTira(sel)
+end
+
+--- ¿La tira guardada es de este tamaño de pantalla? Devuelve su ancho y alto, o nil (no está, no es PNG o es de otra
+--- pantalla o de otro giro).
+function Libros:tiraSirve(ruta)
+    local L = self.L
+    local t = Comun.leerArchivo(ruta)
+    if not t or #t < 24 or t:sub(1, 8) ~= "\137PNG\r\n\26\n" or t:sub(13, 16) ~= "IHDR" then return nil end
+    local w, h = be32(t, 17), be32(t, 21)
+    if math.abs(w - L.MW) > 1 or h ~= L.H then return nil end
+    return w, h
+end
+--- La tira del Hub guardada (Comun.archivoTira), si es de este tamaño de pantalla. Devuelve true si la pintó.
+function Libros:pintarTira(sel)
+    local L = self.L
+    if not L.menu or not Comun.TIRAS[sel] then return false end
+    local ruta = Comun.archivoTira(sel)
+    local w, h = self:tiraSirve(ruta)
+    if not w then return false end
+    local ok, img = pcall(function()
+        local i = ImageWidget:new{ file = ruta, file_do_cache = false, width = w, height = h, scale_factor = 1 }
+        i:getSize()
+        return i
+    end)
+    if not ok or not img then return false end
+    self.widgets[#self.widgets + 1] = img
+    self:rect(0, 0, L.MW, L.H, MENU_FONDO)
+    self:pieza(function(bb, ox, oy) img:paintTo(bb, ox, oy) end)
+    return true
+end
+
+--- Sin la tira del Hub (antes de la primera bajada o sin red): el menú con la misma medida y los grises del Hub.
+function Libros:dibujarMenu(sel, filas)
+    local L = self.L
+    self:rect(0, 0, L.MW, L.H, MENU_FONDO)
+    local U = L.menu and (L.MW / 96) or 1
+    for _, f in ipairs(filas) do
+        local si = f.id == sel
+        local cy = math.floor(f.cy - f.ih * 0.12)
+        if si then self:rect(math.floor(8 * U), math.floor(f.cy - f.ih / 2 + 6 * U), L.MW - math.floor(16 * U), math.floor(f.ih - 12 * U), MENU_SEL, math.floor(16 * U)) end
+        local c = si and FONDO or CLARO
+        local s = math.floor(math.min(L.MW, f.ih) * 0.15)
+        local cx, id = math.floor(L.MW / 2), f.id
+        self:pieza(function(bb, ox, oy) D.icono(bb, id, ox + cx, oy + cy, s, c) end)
+        self:poner(self:texto(Comun.nombre(id), self.f.menu, si and FONDO or SUAVE, L.MW - 6), 0, math.floor(f.cy + f.ih * 0.18), L.MW, nil, "centro")
+    end
+end
+
+--- Pide al Hub la tira del menú con esta pantalla marcada (si no está o es vieja). Una bajada a la vez: si la red está
+--- ocupada, se prueba la próxima vez que se arme la pantalla.
+function Libros:pedirTira(sel)
+    local L = self.L
+    if not L.menu or not Comun.TIRAS[sel] or self.tira_pedida then return end
+    local ruta = Comun.archivoTira(sel)
+    local t = require("libs/libkoreader-lfs").attributes(ruta, "modification")
+    if t and os.time() - t < TIRA_VIEJA and self:tiraSirve(ruta) then return end
+    local cfg = Comun.config()
+    if not cfg then return end
+    local lanzado = Red.bajar{
+        url = cfg.puente .. "?ancho=" .. math.min(L.W, L.H) .. "&alto=" .. math.max(L.W, L.H),
+        cabeceras = Red.cabecerasWorker(cfg, { ["X-Kindle-Vista"] = "menu", ["X-Kindle-Horizontal"] = "1", ["X-Kindle-Menu"] = sel }),
+        destino = ruta,
+        tipo = "png",
+        alListo = function(ok)
+            if ok and self.vivo then
+                self:armar()
+                UIManager:setDirty(self, "ui", Geom:new{ x = self.dimen.x, y = self.dimen.y, w = L.MW, h = L.H })
+            end
+        end,
+    }
+    if lanzado then self.tira_pedida = true end
 end
 
 --- Una opción del menú de la izquierda: Inicio = el tablero; Libros y Enfoque son del Kindle; lo demás, las pantallas
@@ -4228,6 +4381,7 @@ end
 function Libros:onToque(_, ges)
     self.toque_t = os.time()   -- Mis libros cede mientras alguien usa la pantalla
     local b = self:botonEn(ges and ges.pos)
+    if ges and ges.pos then Comun.anotarToque(self.menu_sel or "libros", b and (b.id or "boton") or "-", ges.pos.x, ges.pos.y) end
     if b and b.accion then b.accion() end
     return true
 end
@@ -4807,7 +4961,8 @@ function Lectura.bajarFotos(p, l, n)
         cabeceras = Red.cabecerasWorker(cfg),
         destino = destino,
         tipo = "imagen",
-        alListo = function(ok)
+        alListo = function(ok, meta)
+            Comun.anotarFoto(ok, meta)   -- para el diagnóstico del Hub (X-Kindle-Diag)
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 Lectura.podarFotos()
                 if p.lectura_fotos == l and Lectura.cargarFoto(p, f) then UIManager:setDirty(p, "ui", f.r, true) end   -- con tramado
@@ -5463,6 +5618,7 @@ function Guardada.bajarFoto(p, g, it)
         tipo = "imagen",
         enHijo = #huecos > 0 and function(parte) Lectura.recortes(parte, f.id, huecos) end or nil,   -- -- PROBAR EN EL KINDLE
         alListo = function(ok, meta)
+            Comun.anotarFoto(ok, meta)   -- para el diagnóstico del Hub (X-Kindle-Diag)
             local seguir = Guardada.PAUSA
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 marcar(g, it)
@@ -6953,6 +7109,7 @@ function Ota.alIniciar()
     iniciado = true
     local r = Ota.rutas()
     if not existe(r.ext .. "/bin/tablero.sh") then return end   -- sin la carpeta del tablero (con o sin KUAL) no hay actualización automática
+    Ota.iniciado_t = os.time()
     local cargada = Ota.versionInstalada(r)   -- la que corre en este KOReader (la del disco puede cambiar al instalar)
     local ok, v = pcall(Ota.confirmar, r)
     local UIManager = require("ui/uimanager")
@@ -6978,10 +7135,13 @@ function Ota.vigilarReinicio(r, cargada)
                 return Ota.reiniciar(pedido)
             end
         end
+        -- Cada hora también busca desde KOReader (callado): en un Kindle donde el curl de tablero.sh no llega, así llega igual.
+        if os.time() - (Ota.ultima_busqueda or Ota.iniciado_t or os.time()) >= Ota.CADA then pcall(Ota.buscar, r, true) end
         UIManager:scheduleIn(60, mirar)
     end
     UIManager:scheduleIn(60, mirar)
 end
+Ota.CADA = 3600
 
 function Ota.reiniciar(v)
     local UIManager = require("ui/uimanager")
@@ -6996,41 +7156,124 @@ end
 
 local buscando = false
 
---- «Buscar actualización» (menú del complemento): lo hace tablero.sh y aquí se espera su resultado.
-function Ota.buscar(r)
+-- ── Bajar el aviso y el paquete desde KOReader (Juan, 5-dic-2026: «se conecta al internet, pero al actualizar dice que
+-- no tiene internet»; en el otro Kindle, «código 000»). KOReader baja el tablero con LuaSec y sí tiene red; el curl del
+-- sistema que usa tablero.sh no siempre (la revisión de wifi del Kindle o sus certificados). Antes de llamar a tablero.sh,
+-- el complemento baja aquí el aviso y, si es una versión nueva, el paquete, a cache/ota/ko/; tablero.sh los usa si son
+-- de hace menos de 15 min. La firma, el sha256 y la versión se revisan igual (Ota.instalar, desde tablero.sh): bajar por
+-- otro camino no salta ninguna revisión. Sin la llave ni encabezados nuestros, como tablero.sh.
+Ota.BASE = "https://hub.spacioam.com/kindle/ota/"
+Ota.PREBAJAR_MAX = 200   -- segundos: si en este tiempo no terminó (la red ocupada o cortada), sigue tablero.sh solo
+
+--- ¿KOReader dice que hay red? (NetworkMgr: en Kindle mira la tarjeta y su dirección, no lo que dice el sistema).
+function Ota.redKo()
+    local ok, si = pcall(function()
+        local NetworkMgr = require("ui/network/manager")
+        return NetworkMgr:isWifiOn() and NetworkMgr:isConnected()
+    end)
+    return ok and si and true or false
+end
+
+--- Baja a r.dir/ko el aviso y, si trae una versión mayor que la instalada, su paquete. listo(dijo): "paquete", "igual",
+--- "sin aviso", "sin paquete" u "ocupada" (la red de KOReader estaba en otra bajada todo el rato).
+function Ota.prebajar(r, listo)
+    local UIManager = require("ui/uimanager")
+    local Red = require("tablero_red")
+    local dir = r.dir .. "/ko"
+    crearDir(dir)
+    for _, f in ipairs({ "tablero.txt" }) do os.remove(dir .. "/" .. f) end
+    sh("rm -f " .. q(dir) .. "/tablero-*.paq")
+    local terminado, inicio = false, os.time()
+    local function fin(dijo)
+        if terminado then return end
+        terminado = true
+        listo(dijo)
+    end
+    local function bajar(o, cuando_no)
+        local intento
+        intento = function()
+            if terminado then return end
+            if Red.bajar(o) then return end
+            if os.time() - inicio >= Ota.PREBAJAR_MAX then return fin(cuando_no) end
+            UIManager:scheduleIn(2, intento)
+        end
+        intento()
+    end
+    UIManager:scheduleIn(Ota.PREBAJAR_MAX, function() fin("ocupada") end)   -- una bajada que se cortó no deja esperando
+    bajar({
+        url = Ota.BASE .. "tablero.txt?t=" .. os.time(), cabeceras = {}, destino = dir .. "/tablero.txt", tipo = "ota",
+        valido = function(p) local t = leer(p); return t ~= nil and #t > 0 and #t <= Ota.MAX_AVISO and t:sub(1, 6) == "firma " end,
+        alListo = function(ok)
+            if not ok then return fin("sin aviso") end
+            -- Solo para saber qué paquete pedir (sin revisar la firma aquí: lo hace tablero_ota.lua al instalar).
+            local cuerpo = (leer(dir .. "/tablero.txt") or ""):match("^firma [0-9a-f]+\n(.*)$")
+            local m = cuerpo and Ota.leerManifiesto(cuerpo)
+            if not m then return fin("sin aviso") end   -- tablero.sh lo vuelve a bajar y dice qué tiene
+            if m.version <= Ota.piso(r) then return fin("igual") end
+            bajar({
+                url = Ota.BASE .. m.paquete, cabeceras = {}, destino = dir .. "/" .. m.paquete, tipo = "ota",
+                valido = function(p) local d = leer(p); return d ~= nil and #d == m.tam end,
+                alListo = function(ok2) fin(ok2 and "paquete" or "sin paquete") end,
+            }, "ocupada")
+        end,
+    }, "ocupada")
+end
+
+--- La orden para tablero.sh: «actualizar» en segundo plano, callado, y si KOReader ve la red, OTA_KO_RED=1.
+function Ota.orden(r, red)
+    return "SILENCIO=1 OTA_KO_RED=" .. (red and "1" or "0") .. " sh " .. q(r.ext .. "/bin/tablero.sh") .. " actualizar >/dev/null 2>&1 &"
+end
+
+--- «Buscar actualización» (menú del complemento y Ajustes): KOReader baja el aviso (y el paquete), tablero.sh revisa e
+--- instala, y aquí se espera su resultado. callado: la búsqueda de cada hora (sin avisos si no hay nada nuevo).
+function Ota.buscar(r, callado)
     r = r or Ota.rutas()
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
-    if buscando then return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 }) end
+    if buscando then
+        if callado then return end
+        return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 })
+    end
     if not existe(r.ext .. "/bin/tablero.sh") then
+        if callado then return end
         return UIManager:show(InfoMessage:new{ text = "Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática.", timeout = 5 })
     end
     buscando = true
+    Ota.ultima_busqueda = os.time()
     os.remove(r.resultado)
-    os.execute("SILENCIO=1 sh " .. q(r.ext .. "/bin/tablero.sh") .. " actualizar >/dev/null 2>&1 &")
-    local aviso = InfoMessage:new{ text = "Buscando actualización…" }
-    UIManager:show(aviso)
-    local inicio = os.time()
-    local mirar
-    mirar = function()
-        local t = leer(r.resultado)
-        if not t and os.time() - inicio < 360 then return UIManager:scheduleIn(2, mirar) end
-        buscando = false
-        UIManager:close(aviso)
-        t = tostring(t or ""):gsub("\n.*$", "")
-        local v = t:match("^instalada (%d+)$")
-        if v then
-            os.remove(r.reiniciar)
-            return Ota.reiniciar(tonumber(v))
-        end
-        local igual = t:match("^igual (%d+)$")
-        local texto
-        if igual then texto = "El tablero ya está al día (versión " .. Ota.versionInstalada(r) .. ")."
-        elseif t:match("^error ") then texto = "No se pudo actualizar: " .. t:sub(7) .. "."
-        else texto = "La búsqueda tardó demasiado. Prueba más tarde." end
-        UIManager:show(InfoMessage:new{ text = texto, timeout = 5 })
+    local aviso
+    if not callado then
+        aviso = InfoMessage:new{ text = "Buscando actualización…" }
+        UIManager:show(aviso)
     end
-    UIManager:scheduleIn(2, mirar)
+    local red = Ota.redKo()
+    Ota.prebajar(r, function(dijo)
+        Ota.anotar(r, "KOReader bajó: " .. tostring(dijo) .. " (red de KOReader: " .. (red and "sí" or "no") .. ")")
+        os.execute(Ota.orden(r, red or dijo == "paquete" or dijo == "igual"))
+        local inicio = os.time()
+        local mirar
+        mirar = function()
+            local t = leer(r.resultado)
+            if not t and os.time() - inicio < 360 then return UIManager:scheduleIn(2, mirar) end
+            buscando = false
+            if aviso then UIManager:close(aviso) end
+            t = tostring(t or ""):gsub("\n.*$", "")
+            local v = t:match("^instalada (%d+)$")
+            if callado then return end   -- la de cada hora: si instaló, vigilarReinicio reinicia cuando no haya un libro abierto
+            if v then
+                os.remove(r.reiniciar)
+                return Ota.reiniciar(tonumber(v))
+            end
+            local igual = t:match("^igual (%d+)$")
+            local texto
+            if igual then texto = "El tablero ya está al día (versión " .. Ota.versionInstalada(r) .. ")."
+            elseif t == "error sin wifi" then texto = "No se pudo actualizar: el Kindle no está conectado al wifi."
+            elseif t:match("^error ") then texto = "No se pudo actualizar: " .. t:sub(7) .. "."
+            else texto = "La búsqueda tardó demasiado. Prueba más tarde." end
+            UIManager:show(InfoMessage:new{ text = texto, timeout = 5 })
+        end
+        UIManager:scheduleIn(2, mirar)
+    end)
 end
 
 --- La opción del menú del complemento.
@@ -7046,7 +7289,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 24, huella = "edba06e9c4b4c899b5fa7e55f1e63d7e17401161131c9d8b8a6b4055c35538d9" }
+return { version = 25, huella = "72aeca8c9a11ac9bec0d908e1ccc5fbdc047fce40b0e0ed28f9f8fed8966160b" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -7836,18 +8079,19 @@ elegir_ca() {
 }
 # Por qué no se pudo bajar, en palabras: con -w '%{http_code}' curl dice 000 en toda falla de red, que no dice nada.
 # $1 = lo que devolvió curl, $2 = el código HTTP. Con un error de certificado, si el año del Kindle es de antes de 2026,
-# la causa es la fecha (un certificado «todavía no vale»).
+# la causa es la fecha (un certificado «todavía no vale»). Nunca dice «código 000» (Juan, 5-dic-2026: lo veía en los dos
+# Kindle y no dice nada): dice la causa y, entre paréntesis, el número del error de curl para el registro.
 porque() {
 	case "$1" in
 		0) echo "código $2" ;;
-		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
-		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
-		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
-		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (error 28 de curl)" ;;
+		35) echo "falló la conexión segura (error 35 de curl)" ;;
 		51|58|60|77)
-			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
-			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
-		*) echo "código $2, error $1 de curl" ;;
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (error $1 de curl)"; fi ;;
+		*) if [ "${2:-000}" = "000" ]; then echo "no hubo respuesta del servidor (error $1 de curl)"; else echo "código $2, error $1 de curl"; fi ;;
 	esac
 }
 # Toda bajada por https pasa por aquí (con el paquete de certificados, si hay).
@@ -7893,7 +8137,23 @@ enchufado() {
 # solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
 version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
-wifi_listo() { lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED; }
+# ¿Hay red? (Juan, 5-dic-2026: «se conecta al internet, pero al actualizar dice que no tiene internet»). Con KOReader
+# abierto, lo que dice el sistema del Kindle (cmState) no siempre es lo que ve KOReader, que mira la tarjeta de red. Basta
+# una de tres: cmState CONNECTED, KOReader dice que está conectado (OTA_KO_RED=1, lo pone «Buscar actualización») o el
+# núcleo tiene una ruta por defecto (/proc/net/route). Igual nunca se decide «sin wifi» sin probar: ver ota_buscar.
+wifi_listo() {
+	lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED && return 0
+	[ "$OTA_KO_RED" = "1" ] && return 0
+	ruta_red
+}
+ruta_red() { awk 'NR > 1 && $2 == "00000000" { si = 1 } END { exit !si }' "${TABLERO_RUTAS:-/proc/net/route}" 2>/dev/null; }
+# Cómo ve la red este Kindle, en una línea corta: va al registro y, por el complemento, al Hub (cache/ota/red.txt).
+red_estado() {
+	RED_CM=$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null | tr 'A-Z' 'a-z' | tr -cd 'a-z_' | cut -c1-12)
+	RED_KO=no; [ "$OTA_KO_RED" = "1" ] && RED_KO=si
+	RED_RUTA=no; ruta_red && RED_RUTA=si
+	echo "cm=${RED_CM:-nada} ko=$RED_KO ruta=$RED_RUTA"
+}
 # Espera el wifi sin prenderlo ni apagarlo (enchufado, el Kindle lo deja prendido).
 esperar_wifi() {
 	n=0
@@ -8147,26 +8407,48 @@ ota_candado() {
 	if [ $(( $(date +%s) - t )) -gt 900 ]; then rmdir "$OTA/candado" 2>/dev/null; mkdir "$OTA/candado" 2>/dev/null && return 0; fi
 	return 1
 }
+# Lo que bajó el complemento de KOReader para esta búsqueda (Ota.prebajar, con LuaSec: la misma red que trae el tablero).
+# Si es de hace menos de 15 min se usa antes que curl: en los dos Kindle de la casa curl fallaba y KOReader no (Juan,
+# 5-dic-2026). Igual pasa por la firma, el sha256 y la versión (tablero_ota.lua): bajado por quien sea, se revisa igual.
+OTA_KO="$OTA/ko"
+ko_fresco() {
+	[ -s "$OTA_KO/$1" ] || return 1
+	t=$(date -r "$OTA_KO/$1" +%s 2>/dev/null || echo 0)
+	[ $(( $(date +%s) - t )) -le 900 ]
+}
 ota_bajar() {   # $1 = archivo del Hub, $2 = destino, $3 = tamaño máximo
-	rm -f "$2"
+	rm -f "$2"; RC=0; CODIGO=""
+	n=${1%%\?*}
+	if ko_fresco "$n" && [ "$(wc -c < "$OTA_KO/$n")" -le "$3" ] && cp "$OTA_KO/$n" "$2" 2>/dev/null; then OTA_POR=ko; return 0; fi
+	OTA_POR=curl
 	CODIGO=$(traer -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG"); RC=$?
 	[ "$CODIGO" = "200" ] && [ -f "$2" ] && [ "$(wc -c < "$2")" -le "$3" ]
 }
+# La red en esta búsqueda, para el Hub (el complemento la manda en X-Kindle-Diag): cmState, KOReader, ruta y curl.
+ota_red() { echo "$(red_estado) por=${OTA_POR:-nada} curl=${RC:-0}" > "$OTA/red.txt" 2>/dev/null; }
 ota_buscar() {
 	date +%s > "$OTA/ultima"
-	esperar_wifi || { ota_resultado "error sin wifi"; return 1; }
-	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión ($(porque "$RC" "$CODIGO"))"; return 1; }
+	SIN_WIFI=""
+	if ! ko_fresco tablero.txt && ! esperar_wifi; then SIN_WIFI=1; anotar "actualización: no veo el wifi ($(red_estado)); pruebo igual"; fi
+	if ! ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536; then
+		ota_red
+		# «sin wifi» solo si de verdad no hay red: no se ve el wifi Y curl no encontró ni alcanzó el servidor.
+		if [ -n "$SIN_WIFI" ] && { [ "$RC" = "6" ] || [ "$RC" = "7" ]; }; then ota_resultado "error sin wifi"
+		else ota_resultado "error no se pudo bajar el aviso de versión ($(porque "$RC" "$CODIGO"))"; fi
+		return 1
+	fi
 	R=$(ota_lua "$PLUG" OTA_ORDEN=revisar OTA_MANIFIESTO="$OTA/tablero.txt")
 	case "$R" in
 		"nueva "*) ;;
-		"igual "*) ota_resultado "$R"; return 0 ;;
-		*) ota_resultado "${R:-error no se pudo revisar el aviso}"; return 1 ;;
+		"igual "*) ota_red; ota_resultado "$R"; return 0 ;;
+		*) ota_red; ota_resultado "${R:-error no se pudo revisar el aviso}"; return 1 ;;
 	esac
 	set -- $R
 	V=$2; PAQ=$3; TAM=$4
 	case "$PAQ" in tablero-[0-9]*.paq) ;; *) ota_resultado "error nombre de paquete raro"; return 1 ;; esac
 	case "$TAM" in ''|*[!0-9]*) ota_resultado "error tamaño raro"; return 1 ;; esac
-	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V ($(porque "$RC" "$CODIGO"))"; return 1; }
+	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { ota_red; rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V ($(porque "$RC" "$CODIGO"))"; return 1; }
+	ota_red
 	KP=$(pidof reader.lua 2>/dev/null | cut -d' ' -f1)
 	R=$(ota_lua "$PLUG" OTA_ORDEN=instalar OTA_MANIFIESTO="$OTA/tablero.txt" OTA_PAQUETE="$OTA/paquete" OTA_KO_PID="$KP")
 	rm -f "$OTA/paquete"
@@ -8289,6 +8571,9 @@ case "$1" in
 		echo "ca_usado ${CA:-sistema}" ;;
 	porque)   # para las pruebas: el texto de una falla de curl
 		porque "$2" "$3" ;;
+	red)   # para las pruebas y el registro: cómo ve la red este Kindle y si hay wifi para bajar
+		W=no; wifi_listo && W=si
+		echo "$(red_estado) wifi=$W" ;;
 	instalar)
 		# KUAL › Pantalla Spacio › Instalar el Tablero (Kindle viejo, firmware 5.6.1.1: ahí un .sh en documents no se ve
 		# como libro). Corre el mismo libro «Instalar el Tablero» y dice en la pantalla cómo salió.
@@ -8435,14 +8720,14 @@ elegir_ca() {
 porque() {
 	case "$1" in
 		0) echo "código $2" ;;
-		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
-		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
-		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
-		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (error 28 de curl)" ;;
+		35) echo "falló la conexión segura (error 35 de curl)" ;;
 		51|58|60|77)
-			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
-			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
-		*) echo "código $2, error $1 de curl" ;;
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (error $1 de curl)"; fi ;;
+		*) if [ "${2:-000}" = "000" ]; then echo "no hubo respuesta del servidor (error $1 de curl)"; else echo "código $2, error $1 de curl"; fi ;;
 	esac
 }
 traer() {
@@ -8707,15 +8992,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 24 ] || PISO=24
-    printf "version=24\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 25 ] || PISO=25
+    printf "version=25\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 24. Desde ahora el tablero se actualiza solo."
+    echo "Versión 25. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else

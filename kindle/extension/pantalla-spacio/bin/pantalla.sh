@@ -92,14 +92,14 @@ elegir_ca() {
 porque() {
 	case "$1" in
 		0) echo "código $2" ;;
-		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
-		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
-		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
-		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (error 28 de curl)" ;;
+		35) echo "falló la conexión segura (error 35 de curl)" ;;
 		51|58|60|77)
-			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
-			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
-		*) echo "código $2, error $1 de curl" ;;
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (error $1 de curl)"; fi ;;
+		*) if [ "${2:-000}" = "000" ]; then echo "no hubo respuesta del servidor (error $1 de curl)"; else echo "código $2, error $1 de curl"; fi ;;
 	esac
 }
 traer() {

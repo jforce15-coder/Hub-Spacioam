@@ -199,6 +199,9 @@ function Red.cabecerasWorker(cfg, extra)
     -- Solo dígitos; si no se puede leer, no va.
     local okv, ver = pcall(function() return require("tablero_ota").versionInstalada() end)
     if okv and tonumber(ver) and tonumber(ver) > 0 then h["X-Kindle-Version"] = tostring(math.floor(tonumber(ver))) end
+    -- Diagnóstico (Juan, 5-dic-2026): la última actualización, la red que vio tablero.sh y los últimos toques (Comun.diag).
+    local okd, dg = pcall(Comun.diag)
+    if okd and type(dg) == "string" and dg ~= "" then h["X-Kindle-Diag"] = dg end
     for k, v in pairs(extra or {}) do h[k] = v end
     return h
 end

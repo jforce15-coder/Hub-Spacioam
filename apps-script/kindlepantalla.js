@@ -98,11 +98,11 @@ function kindlePantallaPost_(e) {
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 function kpCampos_(cuerpo) {
-  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs', 'parte', 'libro', 'desde', 'version'];
+  var o = {}, nombres = ['llave', 'ancho', 'alto', 'bateria', 'cargando', 'modo', 'op', 'boleto', 'vista', 'girar', 'libros', 'forzar', 'accion', 'i', 't', 'control', 'z', 'nav', 'tengo', 'navs', 'parte', 'libro', 'desde', 'version', 'diag'];
   String(cuerpo || '').split('&').forEach(function (par) {
     var i = par.indexOf('='), k = i < 0 ? par : par.slice(0, i), v = i < 0 ? '' : par.slice(i + 1);
     try { k = decodeURIComponent(k.replace(/\+/g, ' ')); v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) { return; }
-    if (nombres.indexOf(k) >= 0 && !(k in o)) o[k] = v.slice(0, k === 'libros' ? 60000 : 100);   // libros: títulos y autores (kindlelibros.js)
+    if (nombres.indexOf(k) >= 0 && !(k in o)) o[k] = v.slice(0, k === 'libros' ? 60000 : k === 'diag' ? 300 : 100);   // libros: títulos y autores (kindlelibros.js); diag: X-Kindle-Diag
   });
   return o;
 }
@@ -127,7 +127,7 @@ function kpResponder_(c) {
   if (KP_MODOS_.indexOf(modo) >= 0 && modo !== d.modo) kpCambiarModo_(d.id, modo);
   else modo = KP_MODOS_.indexOf(d.modo) >= 0 ? d.modo : 'mosaico';
   var bat = /^\d{1,3}$/.test(String(c.bateria || '')) ? Math.min(100, Number(c.bateria)) : null, carga = String(c.cargando) === '1';
-  kpMarcarUltimo_(d, bat, carga, /^\d{1,4}$/.test(String(c.version || '')) ? Number(c.version) : null);   // la versión del tablero del Kindle (Worker: X-Kindle-Version)
+  kpMarcarUltimo_(d, bat, carga, /^\d{1,4}$/.test(String(c.version || '')) ? Number(c.version) : null, kpDiag_(c.diag));   // la versión del tablero del Kindle (Worker: X-Kindle-Version) y su diagnóstico (X-Kindle-Diag)
   if (c.op === 'libros') return klClasificar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: listas y filas sugeridas
   if (c.op === 'portadas') return kpoBuscar_(String(c.libros || ''), String(c.forzar) === '1');   // Libros del Kindle: portadas oficiales (kindleportadas.js)
   if (c.op === 'accion') return kxAccion_(d, c);   // los botones de Casa y Música desde KOReader (kindleacciones.js)
@@ -143,6 +143,7 @@ function kpResponder_(c) {
   if (!(w >= 300 && w <= 2000 && h >= 400 && h <= 2800)) { w = 758; h = 1024; }
   if (c.op === 'arte') return kpArte_(w, h);
   if (c.op === 'lectura_lote') return kpLecturaLote_(d, String(c.navs || ''), w, h, bat, carga);   // Ronda 9: varias páginas de la Lectura en un solo pedido (Worker GET /lectura/lote)
+  if (String(c.vista || '') === 'menu' && String(c.girar) === '0') return kpMenuTira_(d, w, h, String(c.nav || ''));   // la tira del menú de Libros, Enfoque y Ajustes (Kindle)
   var vista = KP_VISTAS_.indexOf(String(c.vista || '')) >= 0 ? String(c.vista) : '', dib = vista || modo;
   var base = { ok: true, modo: KP_MODO_KINDLE_[modo] || modo, nombre: KP_MODO_NOMBRE_[modo], renovar: KP_RENOVAR_, rotar: kpRotar_(), menu: kpfMenuTexto_(kpfPerfil_(d)) };   // menu: X-Tablero-Menu (kindleperfil.js)
   if (vista) base.vista = vista;
@@ -157,6 +158,22 @@ function kpResponder_(c) {
   if (hz && dib === 'tablero') base.zonas = ktZonasMenu_(w, h);
   if (c.op === 'boleto') { base.boleto = kpDejarBoleto_(img.png); base.png = null; } else base.png = img.png;
   return base;
+}
+/* El menú de la izquierda solo, con «sel» marcada (Juan, 5-dic-2026: «al presionar Enfoque se cambia el menú, se ponen
+   otras opciones, iconos diferentes»). Libros, Enfoque y Ajustes los dibuja el Kindle, pero su menú es ESTE: el mismo
+   ktMenu_ del tablero, con las etiquetas del perfil, recortado a su franja (ancho = el borde derecho de ktZonasMenu_).
+   El Kindle lo guarda y lo pinta a la izquierda (tablero_libros.lua, Libros:pintarTira). */
+var KP_TIRAS_ = ['libros', 'enfoque', 'ajustes'];
+function kpMenuTira_(d, w, h, sel) {
+  var a = Math.max(w, h), b = Math.min(w, h), pf = kpfPerfil_(d);
+  if (KP_TIRAS_.indexOf(sel) < 0) return { ok: false, estado: 400, error: 'Ese menú no existe.' };
+  var lz = kpLienzo_(a, b, 34), p = ktPincel_(lz);
+  ktMenu_(p, sel, pf.menu);
+  var ancho = Math.min(a, Math.round(p.X(KT_MENU_W_))), tira = kpLienzo_(ancho, b, 34);
+  for (var y = 0; y < b; y++) tira.px.set(lz.px.subarray(y * a, y * a + ancho), y * ancho);
+  tira.textos = lz.textos;
+  return { ok: true, modo: 'menu', vista: 'menu', horizontal: true, ancho: a, alto: b, png: kpBase64_(kpPng_(tira)), zonas: ktZonasMenu_(a, b), menu: kpfMenuTexto_(pf),
+    actualizado: kpHhmm_(kpEn_(Date.now(), kpZonaJuan_())), rotar: kpRotar_() };
 }
 /* Una pantalla del menú (o el Inicio sin girar): cada vez, sin caché, con sus zonas (Sonando cambia con un toque de ⏯ o
    ⏭ y el Kindle lo vuelve a pedir enseguida). Deja en base el png, las zonas y lo de cada pantalla (boleto de Casa,
@@ -231,12 +248,16 @@ function kpCambiarModo_(id, modo) {
   d.modo = modo; kpGuardar_(KP_PROP_, l);
   return d;
 }
-function kpMarcarUltimo_(d, bat, carga, ver) {
+/* El diagnóstico que manda el Kindle (Juan, 5-dic-2026: «al actualizar dice que no tiene internet», «no me deja hacer tap
+   en … Ajustes»): la última búsqueda de actualización, cómo vio la red tablero.sh y los últimos toques (Comun.diag del
+   complemento; el Worker ya lo limpió). Solo minúsculas, números y = : ; , @ . _ - y espacios, hasta 300; si no, nada. */
+function kpDiag_(t) { t = String(t || ''); return /^[a-z0-9 =:;,@._-]{1,300}$/.test(t) ? t : ''; }
+function kpMarcarUltimo_(d, bat, carga, ver, diag) {
   try {
     var u = kpLeer_(KP_PROP_ULT_, {}); if (!u || typeof u !== 'object') u = {};
-    var ant = u[d.id] || {}, v = ver == null ? (ant.v == null ? null : ant.v) : ver;
-    if (Date.now() - Number(ant.t || 0) < KP_ULT_MIN_ * 60000 && ant.c === carga && ant.v === v) return;
-    u[d.id] = { t: Date.now(), b: bat, c: carga, v: v }; kpGuardar_(KP_PROP_ULT_, u);
+    var ant = u[d.id] || {}, v = ver == null ? (ant.v == null ? null : ant.v) : ver, g = diag || ant.g || '';
+    if (Date.now() - Number(ant.t || 0) < KP_ULT_MIN_ * 60000 && ant.c === carga && ant.v === v && (ant.g || '') === g) return;
+    u[d.id] = { t: Date.now(), b: bat, c: carga, v: v, g: g }; kpGuardar_(KP_PROP_ULT_, u);
   } catch (e) { console.error('kpMarcarUltimo_: ' + e); }
 }
 /* La imagen de un modo (base64), una vez por minuto: la caché la comparten los Kindle con el mismo modo, tamaño y tipo
@@ -488,7 +509,7 @@ function kpVista_(d, u) {
    Solo nombre, versión y cuándo se vio; nada de llaves ni huellas. al_dia = todos tienen la más alta (o la pedida). */
 function kpVersionesRobot_(b) {
   var u = kpLeer_(KP_PROP_ULT_, {}) || {}, l = kpPantallas_().filter(function (d) { return !d.revocado; }).map(function (d) {
-    var x = u[d.id] || {}; return { nombre: d.nombre, version: x.v == null ? null : Number(x.v), ultimo: kpFecha2_(x.t) };
+    var x = u[d.id] || {}; return { nombre: d.nombre, version: x.v == null ? null : Number(x.v), ultimo: kpFecha2_(x.t), diag: x.g || '' };
   });
   var meta = /^\d{1,4}$/.test(String((b || {}).version || '')) ? Number(b.version) : l.reduce(function (m, k) { return Math.max(m, k.version || 0); }, 0);
   var atras = l.filter(function (k) { return k.version == null || k.version < meta; }).map(function (k) { return k.nombre; });   // sin versión = atrasado (null >= 0 da true en JS)

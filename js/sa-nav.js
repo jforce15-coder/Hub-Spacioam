@@ -5658,6 +5658,7 @@
     haceUpd();
     if (!AL.vis && !AL.min) { AL.loop = false; return; }
     var lv = 0; if (AL.ses && AL.ses.level) { try { lv = clamp((AL.ses.level() || 0) * GJ.nivel, 0, 1); } catch (x) {} }
+    if (!(lv > 0) && AL.vozAviso && Date.now() - AL.vozAviso.t < 300) lv = AL.vozAviso.v;   // el aviso que suena fuera de la llamada (rocaVoz)
     if (!isFinite(lv)) lv = 0;   /* un nivel inválido contagiaba a la gelatina (NaN) y la roca se quedaba quieta para siempre */
     /* Un error en un cuadro no puede cortar la cadena de cuadros: antes AL.loop quedaba en true sin nadie que lo reanudara y la roca se congelaba a media conversación. */
     try {
@@ -5675,6 +5676,16 @@
     requestAnimationFrame(almaLoop);
   }
   function almaLoopOn() { if (!AL.loop) { AL.loop = true; AL.bth = 0; jReset(); requestAnimationFrame(almaLoop); } }
+  /* LA ROCA LATE CON EL AVISO (Juan, 4-dic-2026: «las notificaciones que entren o que se hablen deben afectar los movimientos
+     de Alma… no solo cuando estemos en llamada»). La app (alma-app ModoCalle.medirNivel) manda el nivel del aviso que suena
+     fuera de la llamada con AlmaRocaVoz.nivel(v), ~22 veces por segundo, en la escala de la voz de la llamada (0…1): la misma
+     gelatina, el mismo halo y la misma respiración que cuando Alma habla en la llamada. Sin nivel en 300 ms, vuelve sola. */
+  function rocaVoz(v) {
+    v = +v; AL.vozAviso = { v: isFinite(v) ? clamp(v, 0, 1) : 0, t: Date.now() };
+    if (AL.vis || AL.min) almaLoopOn();
+    return true;
+  }
+  w.AlmaRocaVoz = { nivel: rocaVoz };
   /* ── LOS AVISOS DEL HALO, el cableado (Hub #1209 T4; las funciones puras van junto a los gestos: rocaAvisoGana y
      rocaAvisoCurva). Quien quiera avisar pide o quita un aviso con SANav.rocaAviso(nivel, on, motivo) o con el evento
      «sa-roca-aviso» en window (detail { nivel, on, motivo }: no hace falta saber si SANav ya cargó). Cada motivo es uno:
@@ -6716,6 +6727,8 @@
        quién es) deja que varias fuentes convivan: cada una quita solo el suyo. Devuelve el aviso que se ve (uno solo) o
        false si el nivel no existe. Lo mismo con window.dispatchEvent(new CustomEvent("sa-roca-aviso", { detail: { nivel, on, motivo } })). */
     rocaAviso: function (nivel, on, motivo, desde) { return avisoPon(nivel, on, motivo, desde); },
+    /* El nivel de la voz de un aviso fuera de la llamada (0…1): la roca late con él (rocaVoz; la app usa AlmaRocaVoz.nivel). */
+    rocaVoz: function (v) { return rocaVoz(v); },
     /* El Ritmo de Alma de ahora (rocaRitmo): { k (la velocidad: 1 = la de antes del 4-dic), nivel, estilo }. js/alma-fisica.js
        lo lee para la caída de los botones. */
     rocaRitmo: function () { var r = rocaRitmoAhora(); return { k: r.k, nivel: r.nivel, estilo: r.estilo }; },

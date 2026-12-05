@@ -9,7 +9,8 @@
      reflexionar; ordenado) · Descanso, 0 a 6 h de su zona (no molestar).
    · MOOD (jornadaUrgencias_): Urgencia le gana a la fase. Solo la lista fija de Juan, detectada con datos y sin IA: un
      huésped lleva más de 15 min esperando (y menos de 6 h), una llegada de hoy sin la limpieza lista o sin el código, algo escalado a nivel 1,
-     un sistema caído o Juan dijo «esto es urgente» (jornadaOir_). Lo que no está en la lista no enciende Urgencia.
+     un sistema caído o Juan dijo «esto es urgente» (jornadaOir_). Lo que no está en la lista no enciende Urgencia. La
+     limpieza de mañana, con o sin código, nunca enciende Urgencia (jornadaLimpiezaFutura_; Juan, 5-dic-2026).
    · AHORA: «mood · objetivo · ritmo · qué cuenta como terminado» va en la ficha, nunca en el prompt (tope de la voz).
    · CONVERSACIÓN DEL DÍA (jornadaFicha_, ≤ JORNADA_FICHA_MAX_): la que leen todos los canales al empezar (la llamada de la
      app, la voz local e híbrida, el teléfono, el chat, WhatsApp, el Modo calle, el Hub chico y Claudio) en lugar del
@@ -220,10 +221,26 @@ function jornadaUrgLentasArmar_(adm, pends, soloCache) {
   var urgOrig = typeof CALLE_ORIGEN_URGENTE_ !== 'undefined' ? CALLE_ORIGEN_URGENTE_ : ['rojo', 'escalado', 'promesa'];
   var vivas = (pends || []).filter(function (x) { return x.tipo === 'atencion' && String(x.estado) === 'abierto' && String(x.email).toLowerCase() === String(adm.email).toLowerCase() && pendVivo_(x, ahora); });
   if (typeof vigFiltrar_ === 'function' && vivas.length) { try { vivas = vigFiltrar_('pendiente', vivas, { seco: true }); } catch (e) {} }
+  var hoy = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd');
+  vivas = vivas.filter(function (x) { return !jornadaLimpiezaFutura_(x, hoy); });   // la limpieza de mañana nunca es Urgencia
   vivas.filter(function (x) { return urgOrig.indexOf(String(x.origen)) >= 0; }).slice(0, 2).forEach(function (x) { out.n1.push({ por: 'nivel1', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
   vivas.filter(function (x) { return String(x.origen) === 'red_salidas' && ahora - x.ts < 24 * 3600000; }).slice(0, 1).forEach(function (x) { out.limp.push({ por: 'limpieza', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
   out.cupo = jornadaCupoAgotado_(soloCache);
   return out;
+}
+/* ── La limpieza de mañana nunca es Urgencia (Juan, 5-dic-2026, pedido pc1796462050706: «una limpieza sin códigos del día
+   de mañana nunca debe ser considerada como urgente»). Una tarjeta de limpieza (la Red de salidas o una que habla de una
+   limpieza) cuya fecha es después de hoy queda en Pendientes con su notificación, pero no enciende Urgencia: falta el código
+   o la persona y hay tiempo. Mañana, a las 7:00, la Red de salidas revisa el día otra vez y esa sí cuenta (es de hoy).
+   La fecha: la primera AAAA-MM-DD de la tarjeta (la Red de salidas la pone en su detalle); sin fecha, si el título dice
+   «Mañana», el día siguiente al que se creó. Sin fecha ni «Mañana», cuenta como siempre. → true si es de un día futuro. */
+function jornadaLimpiezaFutura_(x, hoy) {
+  if (!x) return false;
+  var txt = [x.titulo, x.resumen, x.detalle].map(function (t) { return String(t || ''); }).join(' \n ');
+  if (String(x.origen) !== 'red_salidas' && !/limpi/i.test(txt)) return false;
+  var f = /\b(\d{4}-\d{2}-\d{2})\b/.exec(txt), fecha = f ? f[1] : '';
+  if (!fecha && /^\s*ma[nñ]ana\b/i.test(String(x.titulo || '')) && Number(x.ts)) fecha = Utilities.formatDate(new Date(Number(x.ts) + 24 * 3600000), CFG.TZ, 'yyyy-MM-dd');
+  return !!fecha && fecha > hoy;
 }
 /* ¿Google cortó el cupo? Fuera de la voz, cupoNivel_ (puede leer y preguntar); en voz, solo lo que ya está en la caché. */
 function jornadaCupoAgotado_(soloCache) {

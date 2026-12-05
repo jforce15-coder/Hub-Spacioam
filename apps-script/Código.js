@@ -4385,7 +4385,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
     'PROPIEDAD: ' + (inf.propiedad || 'sin dato') + '\nFECHAS: ' + inf.checkin + ' → ' + inf.checkout +
     (occ.libre === true ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches están LIBRES en esta propiedad.' : occ.libre === false ? '\nCALENDARIO (revisado ahora): del ' + ciQ + ' al ' + coQ + ' las noches YA ESTÁN RESERVADAS (ya se le avisó). Nunca digas que se revisará la disponibilidad.' : '') +
     '\n\nFICHA:\n' + ficha + '\n\nBASE DE CONOCIMIENTO:\n' + kb + '\n\nMENSAJE DEL HUÉSPED:\n' + pregunta, 0);
-  let ev = null; try { ev = hor ? { hay_pregunta: true, puede_responder: true, pregunta: 'pide ' + (HORARIO_NOMBRE_[hor.tipo] || hor.tipo), respuesta: hor.texto, idioma: hor.idioma } : JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
+  let ev = null; try { ev = hor ? { hay_pregunta: true, puede_responder: true, pregunta: 'pide ' + (HORARIO_NOMBRE_[hor.tipo] || hor.tipo), respuesta: (!prog && !segInq ? horarioSaludo_(hor.idioma, base.huesped) + '\n\n' : '') + hor.texto, idioma: hor.idioma } : JSON.parse(String(evalTxt).match(/\{[\s\S]*\}/)[0]); } catch (e) { }
   const previo = segInq;
   /* Quiere reservar: nunca queda como «sin pregunta»; se responde cómo reservar (solo, o al final de la respuesta). Con un
      pedido de horario no: «para confirmar, toca Reservar» sonaría a que el horario pedido quedó aceptado. */

@@ -119,6 +119,12 @@ function horarioTexto_(tipo, choque, idioma, seguimiento) {
     : 'Eso no lo puedo confirmar yo: se lo consulto al equipo y te escribimos por aquí mismo con la respuesta. Mientras tanto, sigue el horario de siempre: ' + base + '.';
 }
 
+/* Saludo del primer mensaje a una consulta (sin el automático de Hospitable, que ya saluda). */
+function horarioSaludo_(idioma, huesped) {
+  var nom = String(huesped || '').trim().split(/\s+/)[0] || '';
+  return idioma === 'en' ? 'Hi' + (nom ? ' ' + nom : '') + ', thanks for reaching out.' : 'Hola' + (nom ? ', ' + nom : '') + '. Gracias por escribirnos.';
+}
+
 var HORARIO_NOMBRE_ = { diurno: 'uso diurno', temprano: 'ingreso antes de las 15:00', tarde: 'salida tarde', extension: 'extender la estadía' };
 /* El motivo de la decisión del equipo (Pendientes · «Necesita tu sí»). */
 function horarioMotivo_(tipo, choque, ctx) {

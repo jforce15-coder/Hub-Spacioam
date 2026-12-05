@@ -43,8 +43,13 @@
     ".sap-roca{flex:none;width:34px;height:34px;position:relative}.sap-roca::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid #E9826A;opacity:0;transition:opacity .25s;pointer-events:none}.sap.habla .sap-roca::after{opacity:.8;animation:sapLat 1.1s ease-in-out infinite}",
     ".sap-acc{margin-left:auto;flex:none;display:flex;align-items:center;gap:2px;padding:2px 4px;border:1px solid #DDD8D2;border-radius:999px;background:#fff;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
     ".sap-acc button{flex:none;width:44px;height:40px;border:0;border-radius:999px;background:transparent;color:#23211F;display:grid;place-items:center}",
-    ".sap-acc button.on{background:#23211F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff;animation:sapLat 1.1s ease-in-out infinite}",
+    ".sap-acc button.on{background:#23211F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff}",
     "@keyframes sapLat{0%,100%{opacity:1}50%{opacity:.6}}",
+    /* El micrófono VIVO mientras graba (Juan, 5-dic-2026): se mueve y se expande con la voz como la roca (la gelatina de
+       SANav.gelatina, scale lo pone micVivo) y su ícono pasa del micrófono al cuadrado de detener, con un cambio suave.
+       Nada de barras de nivel. */
+    ".sap-mic{position:relative;transition:background-color .2s}.sap-mi{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .22s ease,transform .34s cubic-bezier(.3,1.4,.5,1)}",
+    ".sap-mi-p{opacity:.001;transform:scale(.3) rotate(-45deg)}.sap-para>.sap-mi-m{opacity:.001;transform:scale(.3)}.sap-para>.sap-mi-p{opacity:1;transform:none}",
     ".sap-aviso{position:absolute;z-index:9;right:14px;top:calc(58px + env(safe-area-inset-top,0px));max-width:calc(100% - 28px);padding:8px 14px;border-radius:16px;background:#23211F;color:#F4F2EF;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);pointer-events:none}.sap-aviso:empty{display:none}",
     ".sap-menu{position:absolute;right:14px;top:56px;z-index:8;min-width:230px;padding:6px;border:1px solid #DDD8D2;border-radius:16px;background:#fff;box-shadow:0 24px 50px -24px rgba(40,30,25,.45);display:none}.sap-menu.on{display:block}",
     ".sap-menu button{display:flex;width:100%;min-height:44px;align-items:center;gap:10px;border:0;border-radius:10px;background:transparent;padding:0 12px;color:#23211F;font:500 14px Montserrat,system-ui,sans-serif;text-align:left}.sap-menu button:active{background:#F3EFEA}",
@@ -109,19 +114,27 @@
     ".sap-chat{display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #DDD8D2;border-radius:24px;padding:3px}",
     ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 15px/1.35 Montserrat,system-ui,sans-serif;padding:10px 6px;height:42px;max-height:96px;background:transparent;color:#3E3F3F;outline:none}",
     ".sap-chat button{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867}",
-    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff;animation:sapLat 1.1s ease-in-out infinite}",
+    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff}",
     ".sap-info{font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-info p{margin:0 0 6px}.sap-info h3{margin:10px 0 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
     ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
     ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
-    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i,.sap.habla .sap-roca::after,.sap-acc .sap-mic.on,.sap-chat .sap-mic.on{animation:none}.sap-elige{animation:none}}"
+    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i,.sap.habla .sap-roca::after{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+  /* El ícono del micrófono: el micrófono y, encima, el cuadrado de detener (se ve mientras graba: .sap-para). */
+  function micIco(sz) { return '<span class="sap-mi sap-mi-m">' + svg(ICO.mic, sz) + '</span><span class="sap-mi sap-mi-p">' + svg(ICO.parar, sz) + '</span>'; }
+  /* El sonido de inicio: el mismo de cuando empieza una llamada de Alma (js/alma-voz.js, alma-inicio). */
+  var SONIDOS = "https://hub.spacioam.com/assets/alma/sonidos/";
+  function sonido(n) { try { var a = new Audio(SONIDOS + n + ".wav"); a.volume = 0.9; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+  /* Cuándo pasa al cuadrado: en cuanto se oye voz (nivel en unidades de la llamada) o a los cuadro_ms, lo que llegue antes. */
+  var MICV = { cuadro_ms: 800, voz: 0.06 };
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
   var ICO = {
     atras: '<path d="M15 5l-7 7 7 7"/>', comentar: '<path d="M4 12a8 7.5 0 1 1 3.6 6.3L4 20l1-3.6A7.3 7.3 0 0 1 4 12z"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    parar: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="currentColor" stroke="none"/>',
     compartir: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>',
     mas: '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
     grande: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>', probar: '<path d="M8 5l11 7-11 7z"/>',
@@ -319,12 +332,12 @@
     return new Promise(function (cerrarOk) {
       var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false,
         plegado: (w.innerHeight || 800) < 700, ops: [], lee: [], anot: { notas: [], eleccion: {} }, ver: {}, herr: "", modo: "", fin: false,
-        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, borrador: "" };
+        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, para: false, borrador: "" };
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
       var cerrar = function () {
-        if (!S.vivo) return; S.vivo = false; if (S.rec) { try { S.rec.stop(); } catch (e) {} } quitarBanco(); voz.callar();
+        if (!S.vivo) return; S.vivo = false; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420); cerrarOk();
       };
@@ -400,7 +413,7 @@
         w.addEventListener("resize", ajustarMarco);
         return A;
       }
-      function boton(caja, cls, ico, et, fn) { var b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = svg(ico, 21); b.onclick = fn; caja.appendChild(b); return b; }
+      function boton(caja, cls, ico, et, fn) { var b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = cls === "sap-mic" ? micIco(21) : svg(ico, 21); b.onclick = fn; caja.appendChild(b); return b; }
       function aviso(t, ms) {
         A.aviso.textContent = t || ""; clearTimeout(aviso.t);
         if (t && ms) aviso.t = setTimeout(function () { if (A.aviso.textContent === t) A.aviso.textContent = ""; }, ms);
@@ -648,7 +661,7 @@
         var bar = el("div", "sap-chat"), inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
         var fo = el("button", "fo"); fo.type = "button"; fo.setAttribute("aria-label", "Agregar una foto"); fo.innerHTML = svg(ICO.foto, 20);
         var ta = el("textarea"); ta.rows = 1; ta.placeholder = "Anota un ajuste…"; ta.setAttribute("aria-label", "Anotación de la prueba"); ta.value = S.borrador || "";
-        var mic = el("button", "sap-mic" + (S.rec ? " on" : "")); mic.type = "button"; mic.setAttribute("aria-label", "Grabar una nota de voz"); mic.innerHTML = svg(ICO.mic, 20); mic.onclick = function () { grabar(); };
+        var mic = el("button", "sap-mic" + (S.rec ? " on" : "") + (S.para ? " sap-para" : "")); mic.type = "button"; mic.setAttribute("aria-label", S.para ? "Terminar la nota de voz" : "Grabar una nota de voz"); mic.innerHTML = micIco(20); mic.onclick = function () { grabar(); };
         var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Guardar la nota"); env.innerHTML = svg(ICO.enviar, 18); env.disabled = !ta.value.trim();
         bar.appendChild(fo); bar.appendChild(inp); bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env); cj.appendChild(bar);
         var alto = function () { ta.style.height = "42px"; ta.style.height = Math.min(96, Math.max(42, ta.scrollHeight)) + "px"; };
@@ -692,12 +705,14 @@
         if (S.rec) { try { S.rec.stop(); } catch (e) {} return; }
         if (!api.dictar || !navigator.mediaDevices || !w.MediaRecorder) { aviso("Aquí no puedo grabar; escríbelo en Comentar.", 4000); modo("comenta"); return; }
         voz.callar(); S.turno++; root.classList.remove("habla");
+        sonido("alma-inicio");   // el sound cue: ya está grabando (dentro del toque, para que el teléfono lo deje sonar)
+        var ctx = null; try { var AC = w.AudioContext || w.webkitAudioContext; if (AC) ctx = new AC(); } catch (e) { ctx = null; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
           var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0];
           partes = []; var rec = S.rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
           rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
           rec.onstop = function () {
-            flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; S.rec = null; micOn(false);
+            flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; S.rec = null; micQuieto(); micOn(false);
             if (!partes.length) { aviso("No se grabó nada.", 3000); return; }
             aviso("Pasándola a texto…");
             var fr = new FileReader();
@@ -710,8 +725,36 @@
             };
             fr.readAsDataURL(new Blob(partes, { type: mime }));
           };
-          rec.start(); micOn(true); aviso("Te escucho… toca el micrófono para terminar.");
-        }, function () { aviso("Sin permiso del micrófono; escríbelo en Comentar.", 5000); });
+          rec.start(); micOn(true); micVivo(flujo, ctx); aviso("Te escucho… toca el cuadrado para terminar.");
+        }, function () { try { if (ctx) ctx.close(); } catch (e) {} aviso("Sin permiso del micrófono; escríbelo en Comentar.", 5000); });
+      }
+      /* Mientras graba, cada .sap-mic (arriba, en pantalla completa y en Comentar) se mueve con la voz de quien habla: el nivel
+         del micrófono (RMS, en las unidades de la llamada: × 6 / 2,6) entra a la misma gelatina de la roca (SANav.gelatina,
+         que con reducir movimiento no mueve nada) y, al oír voz o a los MICV.cuadro_ms, el ícono pasa al cuadrado de detener. */
+      var MV = null;
+      function micVivo(flujo, ctx) {
+        var an = null, buf = null;
+        try { if (ctx) { var src = ctx.createMediaStreamSource(flujo); an = ctx.createAnalyser(); an.fftSize = 512; src.connect(an); buf = new Float32Array(an.fftSize); if (ctx.resume) ctx.resume(); } } catch (e) { an = null; }
+        var gel = w.SANav && w.SANav.gelatina ? w.SANav.gelatina() : null, t0 = Date.now(), raf = w.requestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 16); };
+        var mv = MV = { ctx: ctx, raf: 0 };
+        var paso = function (t) {
+          if (MV !== mv || !S.rec) return;
+          var nivel = 0;
+          if (an) { an.getFloatTimeDomainData(buf); var s2 = 0; for (var k = 0; k < buf.length; k++) s2 += buf[k] * buf[k]; nivel = Math.min(1, Math.sqrt(s2 / buf.length) * 6 / 2.6); }
+          if (!S.para && (nivel > MICV.voz || Date.now() - t0 > MICV.cuadro_ms)) micPara(true);
+          var g = gel ? gel.paso(t, nivel) : null;
+          if (g) Array.prototype.forEach.call(root.querySelectorAll(".sap-mic.on"), function (b) { b.style.scale = g.sx.toFixed(4) + " " + g.sy.toFixed(4); });
+          mv.raf = raf(paso);
+        };
+        mv.raf = raf(paso);
+      }
+      function micQuieto() {
+        if (MV) { try { (w.cancelAnimationFrame || clearTimeout)(MV.raf); } catch (e) {} try { if (MV.ctx) MV.ctx.close(); } catch (e) {} MV = null; }
+        micPara(false); Array.prototype.forEach.call(root.querySelectorAll(".sap-mic"), function (b) { b.style.scale = ""; });
+      }
+      function micPara(on) {
+        S.para = on;
+        Array.prototype.forEach.call(root.querySelectorAll(".sap-mic"), function (b) { b.classList.toggle("sap-para", on); b.setAttribute("aria-label", on ? "Terminar la nota de voz" : "Grabar una nota de voz"); b.title = b.getAttribute("aria-label"); });
       }
       function micOn(on) { Array.prototype.forEach.call(root.querySelectorAll(".sap-mic"), function (b) { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); }
       function compartir() {

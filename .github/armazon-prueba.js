@@ -7,7 +7,10 @@
         (pintarSolo, pintarBanco, pintarVer, verVisual) y ninguna otra página pide la prueba visual para dibujarla aparte;
      2. TAMAÑO: el escenario mide en 390 × 844 al menos el 60 % del alto (PROTO.telefono, nunca menos de PROTO.minimo px) y
         en 820 × 1180 la mitad del ancho o más (PROTO.lado es lo que queda para el guion); nada más le cambia la altura;
-     3. MICRÓFONO: está arriba en toda prueba (sin «if») y en pantalla completa, y ninguna regla lo esconde;
+     3. MICRÓFONO: está arriba en toda prueba (sin «if») y en pantalla completa, y ninguna regla lo esconde; MIENTRAS GRABA se
+        ve que graba (Juan, 5-dic-2026: «algún indicador que se perciba que está grabando… las mismas propiedades que el botón
+        roca»): suena el inicio de Alma, se mueve con la voz con la gelatina de la roca (SANav.gelatina, no una copia) y el
+        ícono pasa del micrófono al cuadrado de detener; nada de barras de nivel ni parpadeo;
      4. ELEGIR: tocar una píldora solo la muestra (también en el banco); solo «Elegir» (confirmar) manda api.elegir y «Deshacer»
         manda la opción vacía; las píldoras y la tira envuelven, nunca se cortan; una pregunta y su pestaña del banco son una;
      5. EL BANCO se reúsa: el archivo va tal cual con su adaptador, que esconde su cabecera, su dock y su «Comenta».
@@ -47,6 +50,14 @@ ok(/\n {8}A\.mic = boton\(acc, "sap-mic", ICO\.mic, "Grabar una nota de voz"/.te
 ok(/boton\(fb, "sap-mic"/.test(arm), '3 · el micrófono también está en pantalla completa');
 const esconde = (UI.match(/\.sap-(mic|acc|top)[^{"]*\{[^}]*(display:\s*none|visibility:\s*hidden|opacity:\s*0[;}])/g) || []);
 ok(!esconde.length, '3 · ninguna regla esconde el micrófono ni la barra de arriba (' + (esconde.join(' · ') || 'ninguna') + ')', 'el micrófono no se esconde: ni por foco, ni por teclado, ni por herramienta, ni por tamaño');
+const grab = cuerpo('grabar'), vivo = cuerpo('micVivo');
+ok(/sonido\("alma-inicio"\)/.test(grab) && /micVivo\(flujo, ctx\)/.test(grab) && /micQuieto\(\)/.test(grab), '3 · al grabar suena el inicio de Alma y el micrófono queda vivo; al terminar vuelve a quieto', 'en grabar(): sonido("alma-inicio"), micVivo(flujo, ctx) al empezar y micQuieto() al parar');
+ok(/w\.SANav\.gelatina\(\)/.test(vivo) && /gel\.paso\(t, nivel\)/.test(vivo) && /b\.style\.scale = /.test(vivo) && /micPara\(true\)/.test(vivo), '3 · mientras graba se mueve con la voz con la gelatina de la roca (SANav.gelatina) y pasa al cuadrado', 'usa SANav.gelatina() en micVivo(); no inventes otro movimiento');
+ok(/function micIco\(/.test(UI) && /cls === "sap-mic" \? micIco\(21\)/.test(UI) && /mic\.innerHTML = micIco\(20\)/.test(UI) && /parar: '<rect/.test(UI), '3 · los tres micrófonos (arriba, pantalla completa y Comentar) tienen el micrófono y el cuadrado de detener', 'dibuja el ícono con micIco()');
+const nav = fs.readFileSync(path.join(RAIZ, 'js', 'sa-nav.js'), 'utf8');
+ok(/function jStep\(t, lv\) \{ jPaso\(J, t, lv\); \}/.test(nav) && /gelatina: function \(\) \{/.test(nav) && /jPaso\(g, /.test(nav), '3 · la gelatina del micrófono es la de la roca (una sola fórmula: jPaso en js/sa-nav.js)', 'no copies la fórmula: SANav.gelatina usa jPaso');
+const barras = (UI.match(/\.sap-mic[^{"]*\{[^}]*animation:/g) || []).concat(/createAnalyser[\s\S]{0,400}style\.height/.test(UI) ? ['barras de nivel'] : []);
+ok(!barras.length, '3 · el micrófono no parpadea ni dibuja barras de nivel (' + (barras.join(' · ') || 'nada') + ')', 'se mueve con la gelatina (style.scale), no con una animación fija ni barras');
 const nota = cuerpo('guardarNota');
 ok(/proyecto_id: S\.prueba\.proyecto_id \|\| ""/.test(nota) && /prueba_id: String\(S\.prueba\.id/.test(nota) && /donde: contexto\(\)/.test(nota), '3 · la nota va con su proyecto o, sin proyecto, con el id de la prueba, y con lo que estaba viendo');
 

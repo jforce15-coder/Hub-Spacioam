@@ -201,6 +201,35 @@ Decisiones en niebla de esta parte (para Juan, una por una, después de la inves
    licencia propia de la Vitrina basada en PolyForm Perimeter, revisada por un abogado.
 4. **Qué pasa con una copia encontrada**: aviso, quitarla de la Vitrina, pasarle sus ganancias al original.
 
+## 3f. Desarrolladores que trabajan para un negocio: por encargo o con una solución prehecha (Juan, 5-dic-2026)
+Juan: «Hay usuarios que diseñan sistemas, por ejemplo, para una cafetería… lo desarrollan y le entregan el software al
+cliente.» Es un quinto camino para entrar a la Vitrina: el desarrollador (o la agencia) que ya cobra por hacerle su sistema
+a un negocio. Tinta (lo decidió Juan):
+- **Por traer al negocio**: el desarrollador recibe una compensación por meter a ese negocio a Alma.
+- **Desarrollo por encargo**: el negocio le paga al desarrollador por un trabajo hecho a su medida. Como ya le pagaron, el
+  desarrollador se queda con el **10 %** de lo que gane ese proyecto en la Vitrina, si gana algo. Cuenta también cuando Alma
+  **extrae partes** del código (o la solución completa) para que otros la usen: gana por ese uso.
+- **Solución prehecha**: el desarrollador arma un diseño propio y se lo pone a varios negocios (un restaurante, otro, otro).
+  Ahí no vende un trabajo para una empresa sino una solución ya hecha: **él es el dueño** y se queda con el **100 %** de lo
+  que gane su desarrollo cuando otros lo usan.
+- **Que todo se integre con Alma**: se fomenta con un incentivo atractivo, un **Impulso Alma**: más ganancia por un tiempo.
+  El impulso se acaba si el proyecto deja de usar Alma.
+- **Lo mínimo de Alma en todo proyecto: el botón roca.** Ningún proyecto de la Vitrina sale sin él.
+
+Decisiones en niebla de esta parte (para Juan, una por una):
+1. **El 100 % de la solución prehecha y el 20 % fijo de Alma** (sección 3d): ¿es el 100 % de lo que queda después de Alma (el
+   desarrollador recibe 80 % del total) o Alma no cobra nada aquí? Recomendado: 100 % de lo que queda (80 % del total), así la
+   regla de Alma es la misma en todos los casos.
+2. **Desarrollo por encargo: el otro 90 %**. ¿Es del negocio que pagó el trabajo (es el dueño del código) y sale del 80 % que
+   queda después de Alma (negocio 72 %, desarrollador 8 %)? Recomendado: sí, del 80 %, y el negocio es el dueño.
+3. **Por traer al negocio**: ¿es la misma **regalía por invitación** de la sección 3d (dos años, baja el segundo) sobre lo que
+   gane ese negocio en Alma, o un pago único? Recomendado: la misma regalía por invitación (una sola regla y se paga sola).
+4. **Impulso Alma**: cuánto y cuánto dura. Propuesta: +10 puntos para el desarrollador durante los primeros 12 meses de un
+   proyecto que usa Alma de verdad (no solo el botón roca: al menos una pieza más, como la voz, los avisos o el robot), y
+   se pierde el mes que Alma deja de usarse. Sale de la parte de Alma.
+5. **Cómo se comprueba el botón roca**: que la revisión de la Vitrina (la compuerta, sección 3) no deje pasar un proyecto sin
+   él y que el uso de Alma se mida por días activos, igual que el uso (sección 3e).
+
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
 2. Como creador, puedo mandar mi creación a la Vitrina con una ficha (qué hace, capturas, piezas que usa).
@@ -211,6 +240,9 @@ Decisiones en niebla de esta parte (para Juan, una por una, después de la inves
 6. Como creador, veo cuántos usan mi creación y cuánto llevo ganado en regalías, y cuándo se me paga.
 7. Como creador, puedo remezclar una creación oficial; la original sigue ganando su parte.
 8. Como creador, mi creación oficial queda en GitHub con mi nombre.
+9. Como desarrollador por encargo, subo el sistema que le hice a un negocio y veo el 10 % que me toca de lo que gane.
+10. Como desarrollador, publico una solución prehecha, se la pongo a varios negocios y gano cada vez que la usan.
+11. Como desarrollador, veo si mi proyecto tiene el Impulso Alma, cuánto me suma y hasta cuándo.
 
 ## 5. Por dónde empezar (rebanadas verticales, cada una se prueba sola)
 | Fase | Qué | Dinero |

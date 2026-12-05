@@ -33,7 +33,7 @@ var SOLICITUD_PREGUNTA_ = { tipo: { type: 'choice',
   } } };
 var SOLICITUD_CACHE_S_ = 300;   // la respuesta rápida y la secretaria de la misma frase (segundos)
 /* Reglas de respaldo: un verbo de hacer más alguien o algo que hay que ubicar (el huésped, la reserva, el apartamento, «al
-   1102», el que llega o sale) es compuesta. Un número suelto no («guarda una nota: el 1102 no tiene plancha» es acción). */
+   9901», el que llega o sale) es compuesta. Un número suelto no («guarda una nota: el 9901 no tiene plancha» es acción). */
 var SOLICITUD_UBICAR_RE_ = /\b(?:apartamento|apartamentos|apto|aptos|depa|departamento|unidad|reserva|reservas|huesped|huespedes|inquilino|inquilinos|propiedad|edificio|torre|habitacion|que (?:llega|llegan|sale|salen|entra|entran|esta|estan) (?:hoy|manana|el|en)|de la reserva|del (?:huesped|apartamento|apto|depa)|al (?:apartamento |apto |depa |de )?\d{3,4})\b/;
 var SOL_MEMO_ = {};   // en esta ejecución: el mismo pedido no se pregunta dos veces
 

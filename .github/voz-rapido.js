@@ -93,9 +93,9 @@ function caja(o) {
   /* agEjecutar_ de mentira: lee sin tocar nada y cuenta lo que corre. Una de escribir deja una «hecha» (no debe correr en el rápido). */
   ctx.agEjecutar_ = (adm, nombre, inp, c) => {
     corridas.push(nombre);
-    if (nombre === 'codigo_acceso') c.hechas.push({ tipo: 'consulta', resumen: 'Código · 1102' });
+    if (nombre === 'codigo_acceso') c.hechas.push({ tipo: 'consulta', resumen: 'Código · 9901' });
     if (ESCRIBEN.indexOf(nombre) >= 0) { c.hechas.push({ tipo: 'envio', resumen: 'escribió' }); return { ok: true }; }
-    return { ok: true, reservas: [{ codigo: 'HM1', huesped: 'Mariana López', entrada: '2026-11-12' }] };
+    return { ok: true, reservas: [{ codigo: 'HM1', huesped: 'Ana Ruiz', entrada: '2026-11-12' }] };
   };
   const turno = (pedido, x) => {
     x = x || {};
@@ -108,14 +108,14 @@ function caja(o) {
   return { X: ctx, pedidos, usos, corridas, turno, jevs, logs, cache, props, de: (m) => pedidos.filter((p) => p.model === m) };
 }
 const nombres = (p) => p.tools.map((t) => t.name || t.type);
-const LEER = 'Verificar si Mariana López ya llegó';
+const LEER = 'Verificar si Ana Ruiz ya llegó';
 
 /* 1 · leer → rápido */
-{ const c = caja({ rapido: [{ thinking: 1, tools: [{ name: 'buscar_reservas', input: { texto: 'Mariana López' } }] }, { thinking: 1, text: 'Sí, Mariana López llega hoy y ya tiene su registro completo.' }] });
+{ const c = caja({ rapido: [{ thinking: 1, tools: [{ name: 'buscar_reservas', input: { texto: 'Ana Ruiz' } }] }, { thinking: 1, text: 'Sí, Ana Ruiz llega hoy y ya tiene su registro completo.' }] });
   const { r, ms } = c.turno(LEER);
   const rp = c.de(RAPIDO);
   ok(rp.length === 2 && c.de(SONNET).length === 0, '1 · un pedido de leer lo contesta el modelo rápido (2 vueltas) y el de siempre no se llama');
-  ok(r.respuesta === 'Sí, Mariana López llega hoy y ya tiene su registro completo.', '1 · la respuesta del rápido es la del turno');
+  ok(r.respuesta === 'Sí, Ana Ruiz llega hoy y ya tiene su registro completo.', '1 · la respuesta del rápido es la del turno');
   const permitidas = c.X.VOZ_RAPIDO_HERR_.concat(['pasar_al_completo']);
   ok(rp.every((p) => nombres(p).every((n) => permitidas.indexOf(n) >= 0)) && nombres(rp[0]).indexOf('enviar_a_huesped') < 0 && nombres(rp[0]).indexOf('web_search') < 0,
     '1 · el rápido recibe solo herramientas de leer y pasar_al_completo: ' + nombres(rp[0]).join(', '));
@@ -132,8 +132,8 @@ const LEER = 'Verificar si Mariana López ya llegó';
 }
 
 /* 2 · escribir → el de siempre (acción); o primero buscar y luego el de siempre (compuesta, 5-dic-2026) */
-['Escríbele a Mariana López que su código ya está en el chat', 'Programa un mensaje a Recepción Brunelo para mañana a las 8',
-  'Avísale a Lucky cuando aterrice', 'Dile a Sucely que mañana entra a las 9', 'Crea una tarea para revisar el aire del 1102'].forEach((pedido) => {
+['Escríbele a Ana Ruiz que su código ya está en el chat', 'Programa un mensaje a Recepción Brunelo para mañana a las 8',
+  'Avísale a Lucky cuando aterrice', 'Dile a Sucely que mañana entra a las 9', 'Crea una tarea para revisar el aire del 9901'].forEach((pedido) => {
   const c = caja(); const { r, ms } = c.turno(pedido);
   const s = c.de(SONNET);
   ok(c.de(RAPIDO).length === 0 && s.length === 1 && r.respuesta === 'Respuesta del de siempre.', '2 · «' + pedido + '» va directo al de siempre (' + ms.motivo + ')');
@@ -151,7 +151,7 @@ const LEER = 'Verificar si Mariana López ya llegó';
   ok(m && m.length === 3 && m[2].content[0].type === 'tool_result' && ms.reuso === 2 && c.corridas.join() === 'buscar_reservas' && s[0].temperature === 0.2 && nombres(s[0]).indexOf('enviar_a_huesped') >= 0,
     '2 · compuesta: el de siempre recibe lo leído (sin releer) con todas sus herramientas y su temperatura');
 });
-{ const c = caja({ rapido: [{ tools: [{ name: 'buscar_reservas' }] }, { text: 'La reserva es la HM1 de Mariana.' }] });
+{ const c = caja({ rapido: [{ tools: [{ name: 'buscar_reservas' }] }, { text: 'La reserva es la HM1 de Ana.' }] });
   const { r, ms } = c.turno('Mándale un mensaje al huésped del apartamento que llega hoy');
   ok(c.de(SONNET).length === 1 && r.respuesta === 'Respuesta del de siempre.' && /compuesta/.test(ms.motivo) && ms.reuso === 2,
     '2 · compuesta: aunque el rápido conteste, la fase 1 nunca cierra el turno: el de siempre hace la acción (' + ms.motivo + ')'); }
@@ -163,10 +163,10 @@ const LEER = 'Verificar si Mariana López ya llegó';
   ['pide una herramienta que no tiene', [{ tools: [{ name: 'buscar_reservas' }, { name: 'enviar_a_huesped', input: { texto: 'hola' } }] }], /pidió enviar_a_huesped/],
   ['dice que no sabe', [{ text: 'No lo sé, no estoy segura de eso.' }], /no sabe/],
   ['dice que no puede', [{ text: 'No tengo forma de revisar eso desde aquí.' }], /no pudo/],
-  ['dice que lo hizo', [{ text: 'Listo, ya le envié el mensaje a Mariana.' }], /dijo que lo hizo/],
-  ['dice que ya lo mandó', [{ text: 'Ya le mandé el código a Mariana.' }], /dijo que lo hizo/],
+  ['dice que lo hizo', [{ text: 'Listo, ya le envié el mensaje a Ana.' }], /dijo que lo hizo/],
+  ['dice que ya lo mandó', [{ text: 'Ya le mandé el código a Ana.' }], /dijo que lo hizo/],
   ['se niega', [{ text: '', stop: 'refusal' }], /se negó/],
-  ['se queda sin tokens', [{ thinking: 1, text: 'Mariana', stop: 'max_tokens' }], /sin tokens/]
+  ['se queda sin tokens', [{ thinking: 1, text: 'Ana', stop: 'max_tokens' }], /sin tokens/]
 ].forEach(([caso, rapido, re]) => {
   const c = caja({ rapido });
   const { r, ms } = c.turno(LEER);
@@ -215,7 +215,7 @@ const LEER = 'Verificar si Mariana López ya llegó';
   ok(/pidió el completo/.test(ms.motivo) && ms.reuso === 2 && m.length === 3 && m[2].content[0].type === 'tool_result' && c.corridas.join() === 'buscar_reservas' && r.respuesta === 'Respuesta del de siempre.',
     '3d · pidió el completo después de leer: el completo sigue con esa lectura, sin el pedido de pasar ni otra lectura'); }
 /* 3e · guardia 21-nov-2026: fotos o pantalla van directo al completo (el rápido se rendía tras 3,5-4,9 s) */
-['Muéstrame las fotos del 1102', '¿Qué fotos hay de la limpieza de hoy?', 'Pon en pantalla las reservas de mañana'].forEach((pedido) => {
+['Muéstrame las fotos del 9901', '¿Qué fotos hay de la limpieza de hoy?', 'Pon en pantalla las reservas de mañana'].forEach((pedido) => {
   const c = caja({ rapido: [{ text: 'no debería' }] }); const { ms } = c.turno(pedido);
   ok(c.de(RAPIDO).length === 0 && c.de(SONNET).length === 1 && ms.via === 'completo', '3e · «' + pedido + '» arranca directo con el completo (' + ms.motivo + ')');
 });
@@ -231,8 +231,8 @@ const LEER = 'Verificar si Mariana López ya llegó';
 });
 /* 4b · desde el 5-dic-2026 el modo búsqueda vale en todos los canales de Juan: en el chat, IA_USO lo dice como «Chat ·». */
 [['el Hub', { voz: false, canal: 'hub' }], ['WhatsApp', { voz: false, canal: 'whatsapp' }]].forEach(([q, x]) => {
-  const c = caja({ rapido: [{ text: 'Sí, Mariana López llega hoy.' }] }); const { r } = c.turno(LEER, x);
-  ok(c.de(RAPIDO).length === 1 && c.de(SONNET).length === 0 && r.respuesta === 'Sí, Mariana López llega hoy.', '4b · ' + q + ': una búsqueda la contesta el modelo rápido');
+  const c = caja({ rapido: [{ text: 'Sí, Ana Ruiz llega hoy.' }] }); const { r } = c.turno(LEER, x);
+  ok(c.de(RAPIDO).length === 1 && c.de(SONNET).length === 0 && r.respuesta === 'Sí, Ana Ruiz llega hoy.', '4b · ' + q + ': una búsqueda la contesta el modelo rápido');
   ok(c.usos.every((u) => u.funcion === 'Chat · camino rápido'), '4b · ' + q + ': IA_USO la marca «Chat · camino rápido» (la voz sigue con «Voz ·»)');
 });
 
@@ -273,10 +273,10 @@ const LEER = 'Verificar si Mariana López ya llegó';
 /* 5c · guardia 21-nov-2026: una herramienta empieza solo si cabe lo que suele tardar (agendar_en_epi ~9 s empezaba con
    2,5 s de margen y la secretaria contestaba a los 26-51 s); lo que tarda se aprende de las llamadas. */
 { const c = caja({ sonnet: [{ tools: [{ name: 'agendar_en_epi', input: {} }] }, { text: 'no debería llegar' }] }), t = c.X.Date.now();
-  const { r } = c.turno('Agenda en Epi la limpieza del 1102 para mañana', { plazo: t + 7000 });
+  const { r } = c.turno('Agenda en Epi la limpieza del 9901 para mañana', { plazo: t + 7000 });
   ok(r.seguira === true && c.corridas.length === 0, '5c · agendar_en_epi (~9 s) no cabe en 7 s: sigue en segundo plano antes de empezarla'); }
 { const c = caja({ sonnet: [{ tools: [{ name: 'ver_propiedad', input: {} }] }, { text: 'Listo.' }] }), t = c.X.Date.now();
-  const { r } = c.turno('Agenda en Epi la limpieza del 1102 para mañana', { plazo: t + 7000 });
+  const { r } = c.turno('Agenda en Epi la limpieza del 9901 para mañana', { plazo: t + 7000 });
   ok(!r.seguira && c.corridas.join() === 'ver_propiedad', '5c · una herramienta rápida sí cabe en 7 s y corre en la llamada'); }
 { const c = caja(); c.X.AG_MS_ = { herr: 0, nh: 0 }; c.X.agMsHerr_('ver_propiedad', 8000, 'c'); c.X.AG_MS_ = null; c.X.AG_HERR_TARDA_MEMO_ = {};
   ok(c.X.agHerrTarda_('ver_propiedad') === 8000 && c.X.agHerrTarda_('agendar_en_epi') === 9500 && c.X.agHerrTarda_('codigo_acceso') === c.X.AGENTE_MARGEN_HERR_,
@@ -304,29 +304,29 @@ const LEER = 'Verificar si Mariana López ya llegó';
   /* Lo que decide, con ejemplos de las llamadas de Juan. */
   X.AGENTE_RAPIDO_ = true;
   ['¿Quién llega hoy?', 'Verificar si Jorge Beteta ya llegó', '¿Qué tareas tengo abiertas?', '¿Hubo cancelaciones ayer?', 'Revisar los mensajes programados de la reserva HM1',
-    '¿Qué tengo en la agenda mañana?', '¿Qué dijo el último mensaje de Mariana?', '¿Cuál es el código del 1102?', 'Revisa si hay pendientes de los agentes'].forEach((p) => {
+    '¿Qué tengo en la agenda mañana?', '¿Qué dijo el último mensaje de Ana?', '¿Cuál es el código del 9901?', 'Revisa si hay pendientes de los agentes'].forEach((p) => {
     const d = X.rapidoDecide_(p, {}); ok(d.usar, '6 · leer → rápido: «' + p + '»');
   });
-  ['Mándale el código a Mariana', 'Programar un mensaje para el viernes', 'Une el cambio', 'Llama a Recepción Brunelo', 'Pon música', 'Guarda una nota: el 1102 no tiene plancha',
+  ['Mándale el código a Ana', 'Programar un mensaje para el viernes', 'Une el cambio', 'Llama a Recepción Brunelo', 'Pon música', 'Guarda una nota: el 9901 no tiene plancha',
     'Hola', 'Cuando diga «ruta», dime la ruta de Sucely'].forEach((p) => {
     const d = X.rapidoDecide_(p, { nombrada: /^cuando diga/i.test(p) }); ok(!d.usar, '6 · no es de leer → el de siempre: «' + p + '» (' + d.motivo + ')');
   });
-  ['Revisa la reserva de Mariana y escríbele que llegue a las 3', 'Mándale un mensaje al huésped del 9901', 'Avísale al 9901 que mañana cortan el agua'].forEach((p) => {
+  ['Revisa la reserva de Ana y escríbele que llegue a las 3', 'Mándale un mensaje al huésped del 9901', 'Avísale al 9901 que mañana cortan el agua'].forEach((p) => {
     const d = X.rapidoDecide_(p, {}); ok(d.usar && d.modo === 'compuesta', '6 · compuesta → primero busca: «' + p + '» (' + d.motivo + ')');
   });
 }
 
 /* 7 · Jev decide el tipo de solicitud (desde el 5-dic-2026, solicitudtipo.js) */
 const LLAVE = 'jev-llave-de-prueba-0123456789abcdef';
-const conJev = (jev, extra) => caja(Object.assign({ props: { JEV_KEY: LLAVE }, jev, rapido: [{ text: 'Sí, Mariana López llega hoy.' }] }, extra || {}));
+const conJev = (jev, extra) => caja(Object.assign({ props: { JEV_KEY: LLAVE }, jev, rapido: [{ text: 'Sí, Ana Ruiz llega hoy.' }] }, extra || {}));
 const sinLlave = (c, r, ms) => { const todo = JSON.stringify([r, ms, c.usos, c.logs, c.cache, c.pedidos]); return todo.indexOf(LLAVE) < 0; };
-{ const c = conJev([{ choice: 'busqueda', confianza: 0.93 }]); const { r, ms } = c.turno('Las llegadas de mañana en el 1102');
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.93 }]); const { r, ms } = c.turno('Las llegadas de mañana en el 9901');
   ok(c.jevs.length === 1 && c.de(RAPIDO).length === 1 && c.de(SONNET).length === 0, '7 · Jev dice búsqueda con 93 %: va al rápido aunque las reglas no vean una pregunta (' + ms.motivo + ')');
   ok(ms.via === 'rapido' && ms.portero === 'jev' && ms.tipo === 'busqueda' && ms.jev_conf === 0.93 && ms.jev_ms >= 0, '7 · el cronómetro dice que decidió Jev, su confianza y sus ms: ' + JSON.stringify({ portero: ms.portero, jev_conf: ms.jev_conf, jev_ms: ms.jev_ms }));
   const j = c.jevs[0], q = j.cuerpo.questions.tipo;
   ok(j.url === 'https://api.typesafe.ai/v1/systemone' && j.op.method === 'post' && j.op.muteHttpExceptions === true && j.op.headers.Authorization === 'Bearer ' + LLAVE && j.cuerpo.model === 'jev-1.13.0',
     '7 · llama a /v1/systemone con la llave en Authorization y el modelo jev-1.13.0');
-  ok(q.type === 'choice' && Object.keys(q.criteria).join() === 'busqueda,compuesta,accion,informacion,charla' && JSON.stringify(Object.keys(j.cuerpo.state)) === '["pedido"]' && j.cuerpo.state.pedido === 'Las llegadas de mañana en el 1102',
+  ok(q.type === 'choice' && Object.keys(q.criteria).join() === 'busqueda,compuesta,accion,informacion,charla' && JSON.stringify(Object.keys(j.cuerpo.state)) === '["pedido"]' && j.cuerpo.state.pedido === 'Las llegadas de mañana en el 9901',
     '7 · una sola pregunta «tipo» (búsqueda · compuesta · acción · información · charla) y en state solo el pedido');
   const u = c.usos.filter((x) => x.funcion === 'Solicitud · tipo (Jev)');
   ok(u.length === 1 && u[0].modelo === 'jev-1.13.0' && u[0].usage.input_tokens === 180 && u[0].ok === true && /estimado/.test(u[0].detalle), '7 · IA_USO: una fila «Solicitud · tipo (Jev)» con el modelo, sus tokens y el precio marcado como estimado');
@@ -340,7 +340,7 @@ const sinLlave = (c, r, ms) => { const todo = JSON.stringify([r, ms, c.usos, c.l
 { const c = conJev([{ choice: 'compuesta', confianza: 0.95 }], { rapido: [{ tools: [{ name: 'buscar_reservas' }] }, { tools: [{ name: 'pasar_al_completo' }] }] });
   const { ms } = c.turno('Que la del 9901 sepa lo del agua');
   ok(c.jevs.length === 1 && c.de(RAPIDO).length === 2 && c.de(SONNET).length === 1 && ms.tipo === 'compuesta' && ms.reuso === 2, '7 · Jev dice compuesta aunque las reglas no vean un verbo de hacer: busca y luego el de siempre (' + ms.motivo + ')'); }
-{ const c = conJev([{ choice: 'busqueda', confianza: 0.99 }], { rapido: [{ text: 'La reserva HM1 llega a las 3.' }] }); const { r, ms } = c.turno('Revisa la reserva de Mariana y escríbele que llegue a las 3');
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.99 }], { rapido: [{ text: 'La reserva HM1 llega a las 3.' }] }); const { r, ms } = c.turno('Revisa la reserva de Ana y escríbele que llegue a las 3');
   ok(c.jevs.length === 1 && ms.portero === 'jev' && ms.tipo === 'compuesta' && c.de(SONNET).length === 1 && r.respuesta === 'Respuesta del de siempre.', '7 · Jev se pregunta ANTES que las reglas; dijo búsqueda pero hay un verbo de hacer: es compuesta y la termina el de siempre (' + ms.motivo + ')'); }
 [['sin JEV_KEY', { props: {} }], ['VOZ_JEV = 0', { props: { JEV_KEY: LLAVE, VOZ_JEV: '0' } }]].forEach(([caso, extra]) => {
   const c = conJev([{ choice: 'accion', confianza: 0.99 }], extra); const { ms } = c.turno(LEER);
@@ -363,10 +363,10 @@ const sinLlave = (c, r, ms) => { const todo = JSON.stringify([r, ms, c.usos, c.l
   c.turno(LEER); c.turno(LEER); c.turno(LEER); const t7 = c.turno(LEER);
   ok(malos() === 6 && t7.ms.portero === 'reglas' && t7.ms.jev_error === 'en pausa' && c.cache.jev_pausa === '1', '7 · tres fallos seguidos lo apagan 10 min: el cuarto pedido ni lo llama');
   ok(c.X.JEV_PAUSA_S_ === 600 && c.X.JEV_FALLOS_MAX_ === 3 && c.X.JEV_MS_MAX_ === 1500 && c.X.JEV_UMBRAL_ === 0.8, '7 · las cifras: umbral 0,8 · 1500 ms · 3 fallos · 10 min'); }
-{ const c = conJev([{ choice: 'busqueda', confianza: 0.9 }], { props: { JEV_KEY: LLAVE, JEV_MODELO: 'jev-latest' } }); c.turno('¿Quién llega al 1102? Su número es +00 1234 5678, correo nombre@dominio.test');
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.9 }], { props: { JEV_KEY: LLAVE, JEV_MODELO: 'jev-latest' } }); c.turno('¿Quién llega al 9901? Su número es +00 1234 5678, correo nombre@dominio.test');
   const st = c.jevs[0].cuerpo.state.pedido;
   ok(c.jevs[0].cuerpo.model === 'jev-latest', '7 · JEV_MODELO cambia el modelo de Jev sin un PR');
-  ok(!/1234|5678|@|dominio/.test(st) && /\[teléfono\]/.test(st) && /\[correo\]/.test(st) && /1102/.test(st), '7 · a Jev no le llegan teléfonos ni correos (y sí el número del apartamento): «' + st + '»');
+  ok(!/1234|5678|@|dominio/.test(st) && /\[teléfono\]/.test(st) && /\[correo\]/.test(st) && /9901/.test(st), '7 · a Jev no le llegan teléfonos ni correos (y sí el número del apartamento): «' + st + '»');
   ok(c.X.jevLimpiar_('x'.repeat(2000)).length === 600, '7 · el pedido que va a Jev se corta a 600 letras'); }
 { const c = caja({ props: { JEV_KEY: LLAVE }, jev: [{ choice: 'busqueda', confianza: 0.99 }], rapido: [{ text: 'Sí, llega hoy.' }] }); const { ms } = c.turno(LEER, { voz: false, canal: 'hub' });
   ok(c.jevs.length === 1 && ms.portero === 'jev' && c.de(RAPIDO).length === 1, '7 · en el chat del Hub también decide Jev (antes nunca se llamaba fuera de la voz)'); }
@@ -383,7 +383,7 @@ const sinLlave = (c, r, ms) => { const todo = JSON.stringify([r, ms, c.usos, c.l
    0,5 s): la respuesta sale antes de 15 s desde que llegó el pedido y la esfera, el tema y lo demás quedan para después
    (vozcierre.js). Con tiempo de sobra, el cierre corre como siempre; un pedido para Claudio nunca se difiere. */
 const cierreCaja = (o) => {
-  const c = caja({ rapido: [{ text: 'Sí, Mariana López ya llegó y tiene su registro completo.' }] }), uf = c.X.uf_, X = c.X;
+  const c = caja({ rapido: [{ text: 'Sí, Ana Ruiz ya llegó y tiene su registro completo.' }] }), uf = c.X.uf_, X = c.X;
   let extra = 0; const base = X.Date.now, t = base(); X.Date.now = () => base() + extra;
   const llamadas = { turno: [], tv: 0, guardar: [], marcar: [], luego: [], triggers: [] };
   Object.assign(X, {
@@ -412,7 +412,7 @@ const cierreCaja = (o) => {
 };
 { const k = cierreCaja({ prep: 4000 }), { out, ms, llamadas, total, props, X } = k;
   const guardados = Object.keys(props).filter((p) => p.indexOf('VOZCIERRE_') === 0);
-  ok(ms.via === 'rapido' && out.ok && /Mariana/.test(out.resultado) && total < 15000,
+  ok(ms.via === 'rapido' && out.ok && /Ana/.test(out.resultado) && total < 15000,
     '8 · rápido de 5,95 s que sí contesta + cierre lento: la respuesta sale a los ' + (total / 1000) + ' s (menos de 15), sin esperar esfera ni tarjeta');
   ok(ms.diferido === 1 && llamadas.turno.length === 0 && llamadas.tv === 0 && llamadas.guardar.length === 1 && llamadas.guardar[0].de === 'alma' && guardados.length === 1 && llamadas.triggers.length === 1 && llamadas.triggers[0].getHandlerFunction() === 'vozCierrePronto',
     '8 · pasado el plazo: guarda la respuesta en el chat (el siguiente turno la ve) y deja esfera, tema y escalar para después, con su disparador');
@@ -439,7 +439,7 @@ const cierreCaja = (o) => {
    tarda 2 s de mentira: en el chat corren todas y quedan medidas; en la llamada siguiente las lentas se saltan y prep queda
    por debajo de 3 s. La primera llamada sin nada medido no pasa de 3 s + un paso. Lo que decide el tema nunca se salta. */
 const prepCaja = () => {
-  const c = caja({ rapido: [{ text: 'Sí, Mariana López ya llegó.' }, { text: 'Sí, Mariana López ya llegó.' }, { text: 'Sí, Mariana López ya llegó.' }, { text: 'Sí, Mariana López ya llegó.' }] }), X = c.X;
+  const c = caja({ rapido: [{ text: 'Sí, Ana Ruiz ya llegó.' }, { text: 'Sí, Ana Ruiz ya llegó.' }, { text: 'Sí, Ana Ruiz ya llegó.' }, { text: 'Sí, Ana Ruiz ya llegó.' }] }), X = c.X;
   let extra = 0; const base = X.Date.now; X.Date.now = () => base() + extra;
   const lenta = { v: 2000 }, corrio = [];
   const paso = (n, out) => (...a) => { corrio.push(n); extra += lenta.v; return out; };
@@ -460,7 +460,7 @@ const prepCaja = () => {
   const lentos = JSON.parse(k2.c.cache.agprep_lentos || '{}');
   ok(['receta', 'inst', 'weebo', 'adapt', 'enc', 'tema_b', 'micro', 'mf'].every((n) => lentos[n] >= 2000), '9 · los pasos de contexto lentos quedan en la caché agprep_lentos: ' + Object.keys(lentos).join(', '));
   const v = k2.turno('llamada', true);
-  ok(v.ms.prep < 3000 && v.ms.prep_salto.length === 7 && k2.corrio.join() === 'tema' && v.ms.via === 'rapido' && /Mariana/.test(v.r.respuesta),
+  ok(v.ms.prep < 3000 && v.ms.prep_salto.length === 7 && k2.corrio.join() === 'tema' && v.ms.via === 'rapido' && /Ana/.test(v.r.respuesta),
     '9 · llamada con lecturas lentas ya medidas: prep ' + v.ms.prep + ' ms (menos de 3 s), salta ' + v.ms.prep_salto.join(', ') + ' y contesta igual');
   k2.lenta.v = 100; k2.turno('hub', false); const f = k2.turno('llamada', true);
   ok(!f.ms.prep_salto && k2.corrio.indexOf('micro') >= 0 && k2.c.cache.agprep_lentos === '{}', '9 · cuando las lecturas vuelven a ser rápidas, el chat las quita de la lista y la llamada las corre otra vez');

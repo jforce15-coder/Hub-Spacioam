@@ -800,6 +800,8 @@ function lecturaResumir_(tema, cands) {
   var out = '', j = null;
   try { out = String(claude_(lecturaModelo_(), LECTURA_TOKENS_, JSON.stringify(LECTURA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaResumir_: ' + e); }
   try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
+  var cortada = 0;
+  if (!(j && Array.isArray(j.piezas))) { var res = lecturaRescatar_(out); if (res.length) { j = { piezas: res }; cortada = res.length; } }
   var usados = {}, porFuente = {}, piezas = [];
   ((j && Array.isArray(j.piezas)) ? j.piezas : []).forEach(function (p) {
     var n = Math.round(Number(p && p.n)), x = cands[n - 1];
@@ -807,11 +809,18 @@ function lecturaResumir_(tema, cands) {
     usados[n] = 1; porFuente[x.fuente] = (porFuente[x.fuente] || 0) + 1;
     piezas.push(lecturaPiezaDe_(x, { titulo: lecturaTexto_(p.titulo).slice(0, 200) || x.titulo, bajada: lecturaTexto_(p.bajada).slice(0, 200), resumen: lecturaTexto_(p.resumen).slice(0, 900) }));
   });
-  if (j && Array.isArray(j.piezas)) return { piezas: piezas, ia: true };
+  if (j && Array.isArray(j.piezas)) return cortada ? { piezas: piezas, ia: true, cortada: 'respuesta cortada (' + out.length + ' letras): se usaron las ' + cortada + ' piezas completas' } : { piezas: piezas, ia: true };
   /* Sin respuesta del modelo: lo más nuevo con su propia entradilla (y con variedad), para que el documento salga igual.
      motivo (lo dice el robot, 5-dic-2026: Anthropic y Empresas salían sin el modelo y no se sabía por qué): «sin respuesta»
      (el modelo no contestó) o «respuesta sin JSON» con cuántas letras trajo y su final (cortada por el tope de tokens). */
   return { ia: false, piezas: lecturaSinModelo_(tema, cands), motivo: !out ? 'sin respuesta del modelo' : 'respuesta sin JSON (' + out.length + ' letras; termina en «' + lecturaTexto_(out.slice(-60)) + '»)' };
+}
+/* Una respuesta cortada a la mitad (5-dic-2026: Anthropic y Empresas terminaban en «…pueden tener Cla» aun con tope de
+   4000 tokens): las piezas que sí quedaron completas ({"n":…, "titulo":…, …} enteras), cada una por su lado. */
+function lecturaRescatar_(out) {
+  var l = [];
+  (String(out || '').match(/\{\s*"n"\s*:\s*\d+[^{}]*\}/g) || []).forEach(function (x) { try { var p = JSON.parse(x); if (p && p.n != null && p.resumen) l.push(p); } catch (e) {} });
+  return l;
 }
 /* Las piezas de un tema sin el modelo: lo más nuevo, sin pasar del tope por fuente. */
 function lecturaSinModelo_(tema, cands) {
@@ -1022,6 +1031,7 @@ function lecturaTemaElegir_(t, c, opc) {
   var r = !c.cands.length ? { piezas: [], ia: false } : opc.sinIA ? { piezas: lecturaSinModelo_(t, c.cands), ia: false } : lecturaResumir_(t, c.cands);
   var o = { id: t.id, nombre: t.nombre, piezas: r.piezas, ia: r.ia, candidatas: c.cands.length, dias: c.dias, fuentes: c.fuentes };
   if (r.motivo) o.motivo = r.motivo;
+  if (r.cortada) o.cortada = r.cortada;
   return o;
 }
 /* El texto completo y las fotos de lo elegido (de uno o de todos los temas: las descargas van juntas). opc: { sinCompleto,
@@ -1088,7 +1098,7 @@ function lecturaResumenCorto_(r) {
       dias: t.dias || LECTURA_DIAS_, por_fuente: t.piezas.reduce(function (o, p) { o[p.fuente] = (o[p.fuente] || 0) + 1; return o; }, {}),
       titulos: t.piezas.map(function (p) { return p.titulo + ' · ' + p.fuente + (p.completo ? ' · texto completo ' + p.completo.length + ' letras (' + p.origen + ')' : ' · sin texto completo' + (p.sinCompleto ? ': ' + p.sinCompleto : '')); }),
       fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, ok: f.ok, items: f.items, recientes: f.recientes, notas_de_version: f.ruido || 0, ya_salieron: f.ya_salieron || 0, error: f.error }; }),
-      portada: t.interno && t.piezas[0] ? { bajada: t.piezas[0].bajada, resumen: t.piezas[0].resumen } : undefined, sin_modelo: t.motivo || undefined };
+      portada: t.interno && t.piezas[0] ? { bajada: t.piezas[0].bajada, resumen: t.piezas[0].resumen } : undefined, sin_modelo: t.motivo || undefined, cortada: t.cortada || undefined };
   }) };
 }
 

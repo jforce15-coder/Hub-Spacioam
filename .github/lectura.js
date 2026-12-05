@@ -799,6 +799,10 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   ok(c.run('lecturaSemanaCitas_(T_, C_)', { T_: 'La voz mejoró [1][2] y [3].', C_: [{ ref: 'Hub #1' }, { ref: 'App #2' }, { ref: '' }] }) === 'La voz mejoró (Hub #1, App #2) y.',
     '13 · varias citas seguidas van juntas: «(Hub #1, App #2)»');
 
+  const c7 = caja({ ia: u => /Blog A/.test(u) ? '{"piezas":[{"n":3,"titulo":"Regla nueva","bajada":"b","resumen":"Explica el registro."},{"n":1,"titulo":"Suben","resumen":"Un 8 %, y lue' : '{"piezas":[]}' });
+  const r7 = c7.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), k7 = c7.run('lecturaResumenCorto_(R_)', { R_: r7 });
+  ok(r7.temas[0].ia === true && r7.temas[0].piezas.length === 1 && r7.temas[0].piezas[0].titulo === 'Regla nueva' && r7.temas[0].piezas[0].enlace === 'https://blog-a.test/regla' && /respuesta cortada .*1 piezas completas/.test(k7.temas[0].cortada || ''),
+    '13 · una respuesta del modelo cortada a la mitad no tira el tema: usa las piezas que quedaron completas (con el enlace del feed) y el robot lo dice');
   ok(c.ia.length && c.ia.every(x => x.max >= 4000), '13 · cada pase del modelo lleva un tope de 4000 tokens o más (con 1800 la respuesta salía cortada y el tema se armaba sin el modelo)');
 
   /* Los temas nuevos del catálogo y Forrest Frank */

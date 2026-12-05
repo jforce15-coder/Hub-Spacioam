@@ -104,7 +104,7 @@ function caja(o) {
       newTrigger: h => { const a = { h, getHandlerFunction: () => h }; const b = { timeBased: () => b, onWeekDay: d => { a.dia = d; return b; }, atHour: x => { a.hora = x; return b; }, nearMinute: x => { a.min = x; return b; }, inTimezone: z => { a.zona = z; return b; }, after: x => { a.after = x; return b; }, create: () => { activadores.push(a); return a; } }; return b; } },
     uf_: (u) => { pedidos.push(u); return resp(u); },
     ufAll_: (l) => { if (o.loteFalla) throw new Error('DNS'); l.forEach(x => pedidos.push(x.url)); return l.map(x => resp(x.url)); },
-    claude_: (modelo, max, system, user, temp) => { ia.push({ modelo, system, user, temp }); return typeof o.ia === 'function' ? o.ia(user) : o.ia !== undefined ? o.ia : !/Blog A/.test(user) ? 'Nada vale la pena: {"piezas":[]}'
+    claude_: (modelo, max, system, user, temp) => { ia.push({ modelo, max, system, user, temp }); return typeof o.ia === 'function' ? o.ia(user) : o.ia !== undefined ? o.ia : !/Blog A/.test(user) ? 'Nada vale la pena: {"piezas":[]}'
       : '```json\n{"piezas":[{"n":3,"titulo":"Regla nueva","resumen":"Explica el registro."},{"n":1,"titulo":"Suben las tarifas","resumen":"Un 8 %.","enlace":"https://inventado.test"},{"n":99,"titulo":"No existe","resumen":"x"},{"n":1,"titulo":"Repetida","resumen":"x"}]}\n```'; },
     creatorEscalonModelo_: () => 'modelo-barato', cupoFuncion_() {}, cupoCanal_() {}, cupoPermite_: () => !o.sinCupo, trasladoApagado_: () => false,
     acortarEnTexto_: t => t, adminsOp_: () => [{ email: 'juan@prueba.test', principal: true }, { email: 'ana@prueba.test' }]
@@ -798,6 +798,8 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     '13 · un tema que sale sin el modelo dice por qué en el robot (sin respuesta, o una respuesta sin JSON con su final: cortada)');
   ok(c.run('lecturaSemanaCitas_(T_, C_)', { T_: 'La voz mejoró [1][2] y [3].', C_: [{ ref: 'Hub #1' }, { ref: 'App #2' }, { ref: '' }] }) === 'La voz mejoró (Hub #1, App #2) y.',
     '13 · varias citas seguidas van juntas: «(Hub #1, App #2)»');
+
+  ok(c.ia.length && c.ia.every(x => x.max >= 4000), '13 · cada pase del modelo lleva un tope de 4000 tokens o más (con 1800 la respuesta salía cortada y el tema se armaba sin el modelo)');
 
   /* Los temas nuevos del catálogo y Forrest Frank */
   const DEF = caja().run('LECTURA_DEF_.temas'), an = DEF.find(t => t.id === 'anthropic'), em = DEF.find(t => t.id === 'empresas'), fe = DEF.find(t => t.id === 'fe');

@@ -770,6 +770,10 @@ var LECTURA_PROMPT_ = {
     'Si nada vale la pena, devuelve la lista vacía.', 'Español simple, frases cortas, sin jerga.'],
   formato_de_respuesta: 'Solo JSON, sin markdown: {"piezas":[{"n":<número de la lista>,"titulo":"…","bajada":"…","resumen":"…"}]}'
 };
+/* El tope de tokens de cada pase (5-dic-2026: con 1800, Anthropic y Empresas salían cortados en la mitad del JSON, unas
+   2 500 letras, y se armaban sin el modelo; el razonamiento del modelo cuenta dentro del tope). Es un tope: se paga solo
+   lo que el modelo escribe. */
+var LECTURA_TOKENS_ = 4000, LECTURA_SEMANA_TOKENS_ = 6000;
 function lecturaModelo_() { return lecturaProp_('LECTURA_MODELO') || (typeof creatorEscalonModelo_ === 'function' ? creatorEscalonModelo_(0) : 'claude-haiku-5-5'); }
 function lecturaMaxPiezas_(tema) { return Math.max(1, Math.min(8, Number(tema && tema.piezas) || LECTURA_PIEZAS_)); }
 /* Variedad de fuentes (Juan, 30-nov-2026: Política salió toda de La Derecha Diario y Trading toda de BabyPips): cuántas
@@ -794,7 +798,7 @@ function lecturaResumir_(tema, cands) {
   var fijo = LECTURA_ENFOQUE_FIJO_[tema.id] || '';
   var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + (fijo ? '\nENFOQUE FIJO (vale siempre, por encima de lo demás): ' + fijo : '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\nMÁXIMO POR FUENTE: ' + tope + '\n\nLISTA:\n' + lista;
   var out = '', j = null;
-  try { out = String(claude_(lecturaModelo_(), 1800, JSON.stringify(LECTURA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaResumir_: ' + e); }
+  try { out = String(claude_(lecturaModelo_(), LECTURA_TOKENS_, JSON.stringify(LECTURA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaResumir_: ' + e); }
   try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
   var usados = {}, porFuente = {}, piezas = [];
   ((j && Array.isArray(j.piezas)) ? j.piezas : []).forEach(function (p) {
@@ -927,7 +931,7 @@ function lecturaSemanaModelo_(t, c) {
   }).join('\n');
   var d = c.datos, user = 'SEMANA: ' + d.total + ' cambios unidos (' + d.hub + ' en el Hub, ' + d.app + ' en la app) · ' + d.porProbar + ' por probar · ' + d.esperan + ' esperan a Juan\nLISTA:\n' + lista;
   var out = '', j = null;
-  try { out = String(claude_(lecturaModelo_(), 2600, JSON.stringify(LECTURA_SEMANA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaSemanaModelo_: ' + e); }
+  try { out = String(claude_(lecturaModelo_(), LECTURA_SEMANA_TOKENS_, JSON.stringify(LECTURA_SEMANA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaSemanaModelo_: ' + e); }
   try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
   return j && j.analisis && typeof j.analisis === 'object' ? j : null;
 }

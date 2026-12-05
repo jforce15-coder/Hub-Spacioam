@@ -46,6 +46,10 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
   `lottie-motion-design` (ritmo, curvas y coreografía; es el `motion-design` de LottieFiles con prefijo para no confundirlo con
   el de iart-ai) y `huashu-art-motion` (estilos de arte para loops y animaciones; sus cartas de series o películas no se usan:
   check PERSONAJE). **librosa** (biblioteca de Python, el instalador la agrega si puede): encuentra los golpes y el tempo de un audio.
+  **Tutoriales y explicaciones complejas** (Juan, 5-dic-2026): siempre con `vox-explainer` (explicador de 60–90 s estilo
+  collage, sobre HyperFrames) y **narrados por Alma** con su voz. Es un estilo inspirado, no de la marca: nada de logos ni
+  nombres de esa marca, ni personajes ni escenas de películas (check PERSONAJE). La narración gasta créditos de voz: di cuánto
+  antes de generarla. El video y su audio quedan privados (Drive de alma@), nunca en el repo.
   Sin Remotion (Juan, 5-dic-2026: su licencia de empresa nos limita). Solo entran fuentes MIT, Apache, BSD o ISC.
   Para la roca y las pantallas manda lo nuestro (ds/ y las piezas únicas); estas sirven para video, explicadores y referencia.
 

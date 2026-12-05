@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Habilidades del equipo Physics and Motion (Juan, 4-dic-2026): HyperFrames, Manim y Motion skills.
 # Más habilidades (Juan, 5-dic-2026): reanimate, motion-design de LottieFiles y huashu-art-motion; librosa como extra.
+# vox-explainer (Juan, 5-dic-2026): explicaciones complejas y tutoriales, narrados por Alma (Apache 2.0, de HeyGen).
 # Sin Remotion (Juan, 5-dic-2026): su licencia de empresa nos limita; si una fuente trae una habilidad de Remotion, se salta.
 # No se copian al repo (es público): cada sesión las baja de su fuente oficial, en la versión fijada aquí, y las instala
 # como habilidades de Claude en ~/.claude/skills. Solo entran fuentes con licencia MIT, Apache, BSD o ISC.
@@ -14,6 +15,7 @@ mkdir -p "$DESTINO" "$CACHE"
 # fuente | versión fijada | carpeta con las habilidades | nombre en ~/.claude/skills (solo si la fuente trae una sola)
 # · lottiefiles se instala como lottie-motion-design: «motion-design» se confunde con iart-ai/motion-design-skills.
 # · huashu-art-motion trae su SKILL.md en la raíz del repo, por eso lleva nombre propio.
+# · de hyperframes-community-skills solo entra vox-explainer.
 FUENTES="
 heygen-com/hyperframes|f78cea8ed93844ee915fe077cbf29fe55180a019|skills|
 adithya-s-k/manim_skill|cef045011722d285692e3381d12d4d637da56e18|skills|
@@ -22,6 +24,7 @@ iart-ai/motion-design-skills|b85e50c4cef5ff17aa2187a10d49d2dae9226c74|.|
 NiazMorshed2007/reanimate|3f7a55a2986a84ca2173e86ee9127eefe31d046d|skills|
 lottiefiles/motion-design-skill|d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb|skills|lottie-motion-design
 alchaincyf/huashu-art-motion|9febcecee7e146cc2785beead188a5ae0e21eb65|.|huashu-art-motion
+heygen-com/hyperframes-community-skills|ba7a0bb6d3567d124c51f6074625043bfe0b32eb|skills/vox-explainer|vox-explainer
 "
 # las de Remotion que quedaron de antes se quitan
 rm -rf "$DESTINO"/remotion-*

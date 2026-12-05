@@ -113,6 +113,16 @@ function iaDirecto_(cuerpo, opc) {
     return { codigo: r.getResponseCode(), texto: r.getContentText() };
   } catch (e) { if (iaErrorCupo_(e)) throw e; return { codigo: 0, texto: JSON.stringify({ error: { message: 'Claude directo no respondió: ' + String(e).slice(0, 160) } }) }; }
 }
+/* Contar tokens con el contador de la API (count_tokens: gratis, no responde nada; dialecto.js). Solo Claude directo: no
+   es una respuesta, no sube la escalera. → el número de tokens de entrada, o -1 si no se pudo. */
+function iaContarTokens_(cuerpo) {
+  var h = { 'x-api-key': PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), 'anthropic-version': '2023-06-01' };
+  try {
+    var r = uf_(IA_URL_ + '/count_tokens', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: h, payload: JSON.stringify(cuerpo) });
+    if (r.getResponseCode() !== 200) { console.error('count_tokens ' + r.getResponseCode() + ': ' + String(r.getContentText()).slice(0, 200)); return -1; }
+    return Number((JSON.parse(r.getContentText()) || {}).input_tokens) || 0;
+  } catch (e) { if (iaErrorCupo_(e)) throw e; return -1; }
+}
 /* Peldaño 2. → { codigo, texto }. 403 o 404 (Claude no activado en el proyecto, sin permiso): 30 min sin intentarlo. */
 function iaVertex_(c, cuerpo, opc) {
   var vc = iaCache_();

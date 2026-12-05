@@ -55,6 +55,15 @@
       "revisiones": [".github/llamada-roca.js", ".github/llamada-roca-navegador.js"]
     },
     {
+      "id": "modo-instruccion",
+      "funcion": "Modo instrucción: Alma escucha en silencio, lo hace y te avisa",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "En Ajustes › Voz y modos › «Cómo trabaja Alma» elijo Instrucción. Al despertar a Alma suena su inicio, la roca pierde los ojos y muestra el micrófono, se mueve con mi voz y pasa al cuadrado de detener; al terminar suena el fin y vibra. Alma no habla: lo hace y me avisa con una notificación (y en el chat). Con Conversación todo sigue como siempre.",
+      "como_verificar": ["En Ajustes › Voz y modos, «Cómo trabaja Alma»: Instrucción.", "Toca la roca: suena el inicio, se ve el micrófono y luego el cuadrado; la roca se mueve cuando hablas.", "Di «anota comprar pan» y calla: suena el fin, Alma no habla y te llega «Listo, anotado.» como notificación.", "Vuelve a Conversación: tocar la roca abre la llamada de siempre."],
+      "sin_bot": "Necesita el micrófono; .github/modo-instruccion-navegador.js lo prueba al unir con el micrófono falso de Chromium y el Hub simulado (en el navegador y con el puente de la app). En la app, ModoVozReglas (alma-app, Pruebas/ModoVoz).",
+      "revisiones": [".github/modo-instruccion.js", ".github/modo-instruccion-navegador.js"]
+    },
+    {
       "id": "karaoke-minimizada",
       "funcion": "El karaoke con Alma minimizada: la caja chica junto a la roca",
       "app": "Alma (la página y la app de iPhone)",

@@ -19,6 +19,11 @@
      por default el agente del teléfono»): si dos dispositivos del mismo administrador publican dos llamadas distintas a la
      vez, se queda la del iPhone. La otra recibe «ceder» al publicar y la app la cuelga (VozNativa.cederAlTelefono); lo que
      publique después esa llamada ya no pisa la del teléfono (vivo_cede_). Entre dos del mismo tipo, como antes: la última.
+   · Automático por red (Juan, 5-dic-2026: «el modo companion… aparece como encendido una vez que tanto el teléfono móvil y
+     el desktop están conectados a la misma red»): el iPhone manda la huella de su red (`red`, 16 cifras hex; nunca la
+     dirección) con vivoTelefono y vivoPublicar, y el escritorio la suya con vivoLeer. Si son iguales y el iPhone está activo,
+     vivoLeer dice `misma_red` y el escritorio muestra solo la llamada del iPhone (alma/inicio.html, js/alma-companero.js).
+     Con redes distintas, solo el Modo compañero manual de Ajustes.
    Check con dobles: .github/modo-companero.js. */
 
 var VIVO_SUBS_MAX_ = 8, VIVO_SUB_LARGO_ = 280, VIVO_SEG_ = 1800, VIVO_MIRA_SEG_ = 40, VIVO_VENCE_S_ = 600, VIVO_APP_S_ = 120, VIVO_COLGAR_SEG_ = 120;
@@ -91,7 +96,7 @@ function vivoPublicarApi_(ses, b) {
   /* Tarjeta de cada turno (tarjetaturno.js, Juan 24-nov-2026): con lo nuevo que dijo Alma, el compañero ve su tablero
      aunque la app del teléfono sea de antes y no lo pida. */
   else if (nuevos.some(function (x) { return x.de === 'alma'; }) && typeof ttDesdeVivo_ === 'function') { try { ttDesdeVivo_(adm, conv, nuevos); } catch (x) { console.error('ttDesdeVivo_: ' + x); } }
-  if (e.dev === 'iPhone') c.put('vivo_tel_' + h, JSON.stringify({ ts: ahora }), VIVO_TEL_S_);   // en una llamada, el iPhone está activo
+  if (e.dev === 'iPhone') vivoTelPoner_(c, h, b.red);   // en una llamada, el iPhone está activo (y dice en qué red)
   var r = { ok: true, mirando: !!vivoMira_(adm.email) };
   if (colgar && est !== 'fin') r.colgar = true;
   return r;
@@ -144,19 +149,33 @@ function vivoMiraLlamada_(convId, tipo) {
   return TV_TIPOS_AVISO_.indexOf(tipo) < 0 || (Array.isArray(m.tipos) && m.tipos.indexOf(tipo) >= 0);
 }
 
-/* vivoTelefono { activo }: el iPhone avisa que está activo (la app abierta o escuchando) o que dejó de estarlo. */
+/* vivoTelefono { activo, red }: el iPhone avisa que está activo (la app abierta o escuchando) o que dejó de estarlo, y en
+   qué red está (la huella; sin ella se queda la de antes). */
 function vivoTelefonoApi_(ses, b) {
   b = b || {};
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'session' };
   if (String(b.dispositivo || '') !== 'iPhone') return { ok: true, telefono: false };   // solo el teléfono manda
   var c = CacheService.getScriptCache(), h = vivoClave_(adm.email);
-  if (b.activo === false) c.remove('vivo_tel_' + h); else c.put('vivo_tel_' + h, JSON.stringify({ ts: Date.now() }), VIVO_TEL_S_);
+  if (b.activo === false) c.remove('vivo_tel_' + h); else vivoTelPoner_(c, h, b.red);
   return { ok: true, telefono: b.activo !== false };
 }
+/* La huella de la red: 16 cifras hex o nada (lo demás no se guarda) */
+function vivoRed_(r) { r = String(r || '').toLowerCase(); return /^[0-9a-f]{16}$/.test(r) ? r : ''; }
+/* El iPhone está activo (y en esta red). Si no manda huella (una app de antes, o no pudo leerla), se queda la que había. */
+function vivoTelPoner_(c, h, red) {
+  var r = vivoRed_(red), antes = r ? null : vivoLeerCache_('vivo_tel_' + h);
+  c.put('vivo_tel_' + h, JSON.stringify({ ts: Date.now(), red: r || (antes && antes.red) || '' }), VIVO_TEL_S_);
+}
+/* ¿El escritorio que pregunta está en la misma red que el iPhone activo? */
+function vivoMismaRed_(tel, red, ahora) {
+  var r = vivoRed_(red);
+  return !!(r && tel && tel.red === r && ahora - Number(tel.ts || 0) < VIVO_TEL_S_ * 1000);
+}
 
-/* vivoLeer { desde (último n de subtítulo que ya tiene), tipos, solo_estado }: lo que pasa ahora en la llamada de este
-   administrador y si su iPhone está activo (`telefono`). Con solo_estado (Una voz a la vez, sin Modo compañero) no cuenta
-   como compañero mirando y no trae subtítulos ni tablero: solo si hay llamada, desde dónde y si está viva (`fresca`). */
+/* vivoLeer { desde (último n de subtítulo que ya tiene), tipos, solo_estado, red }: lo que pasa ahora en la llamada de este
+   administrador, si su iPhone está activo (`telefono`) y si está en la misma red que quien pregunta (`misma_red`). Con
+   solo_estado (Una voz a la vez, sin Modo compañero) no cuenta como compañero mirando y no trae subtítulos ni tablero:
+   solo si hay llamada, desde dónde y si está viva (`fresca`). */
 function vivoLeerApi_(ses, b) {
   b = b || {};
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'session' };
@@ -165,12 +184,12 @@ function vivoLeerApi_(ses, b) {
   if (!solo) c.put('vivo_mira_' + h, JSON.stringify({ ts: ahora, tipos: tipos }), VIVO_MIRA_SEG_);
   var v = c.getAll(['vivo_est_' + h, 'vivo_sub_' + h, 'vivo_tv_' + h, 'vivo_tel_' + h]), js = function (k) { try { return JSON.parse(v[k] || 'null'); } catch (e) { return null; } };
   var e = js('vivo_est_' + h), s = js('vivo_sub_' + h), tv = js('vivo_tv_' + h), tel = js('vivo_tel_' + h);
-  var telefono = !!(tel && ahora - Number(tel.ts || 0) < VIVO_TEL_S_ * 1000);
-  if (!vivoViva_(e, ahora)) return { ok: true, en_llamada: false, telefono: telefono, estado: e && (e.estado === 'fin' || e.colgo) && ahora - Number(e.ts || 0) < (e.colgo ? VIVO_FIN_ESPERA_S_ * 1000 + 15000 : 15000) ? 'fin' : '' };
+  var telefono = !!(tel && ahora - Number(tel.ts || 0) < VIVO_TEL_S_ * 1000), misma = vivoMismaRed_(tel, b.red, ahora);
+  if (!vivoViva_(e, ahora)) return { ok: true, en_llamada: false, telefono: telefono, misma_red: misma, estado: e && (e.estado === 'fin' || e.colgo) && ahora - Number(e.ts || 0) < (e.colgo ? VIVO_FIN_ESPERA_S_ * 1000 + 15000 : 15000) ? 'fin' : '' };
   var fresca = ahora - Number(e.ts || 0) < VIVO_TEL_VIVA_S_ * 1000;
-  if (solo) return { ok: true, en_llamada: true, telefono: telefono, conv: e.conv, estado: e.estado, dispositivo: e.dev || '', fresca: fresca };
+  if (solo) return { ok: true, en_llamada: true, telefono: telefono, misma_red: misma, conv: e.conv, estado: e.estado, dispositivo: e.dev || '', fresca: fresca };
   var desde = Number(b.desde) || 0;
-  return { ok: true, en_llamada: true, telefono: telefono, fresca: fresca, conv: e.conv, estado: e.estado, dispositivo: e.dev || '', ts: e.ts,
+  return { ok: true, en_llamada: true, telefono: telefono, misma_red: misma, fresca: fresca, conv: e.conv, estado: e.estado, dispositivo: e.dev || '', ts: e.ts,
     subs: s && s.conv === e.conv ? s.l.filter(function (x) { return x.n > desde; }) : [],
     tarjeta: (tv && tv.conv === e.conv ? tv.t : null) || vivoReposo_(adm) };
 }

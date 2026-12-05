@@ -26,7 +26,8 @@ function caja(o) {
   };
   const win = {
     fetch: () => { st.pedidos++; return Promise.resolve({ ok: true, text: () => Promise.resolve(o.servidor || PAG('a')) }); },
-    DOMParser: function () { this.parseFromString = t => docDe(t); }, sessionStorage: { getItem: k => st.ses[k] || null, setItem: (k, v) => { st.ses[k] = v; } }, SAOcupada: null, AlmaVozAqui: null
+    DOMParser: function () { this.parseFromString = t => docDe(t); }, sessionStorage: { getItem: k => st.ses[k] || null, setItem: (k, v) => { st.ses[k] = v; } }, SAOcupada: null, AlmaVozAqui: null,
+    SARecarga: { recargar: () => { st.recargas++; } }   // la única recarga (js/sa-sesion.js)
   };
   const ctx = { window: win, document: doc, location: { hostname: o.host || 'hub.spacioam.com', href: 'https://hub.spacioam.com/alma/inicio.html#x', reload: () => { st.recargas++; } },
     Date: { now: () => st.ahora }, setTimeout: (f, ms) => { st.timers.push(f); return st.timers.length; }, clearTimeout: () => {}, sessionStorage: win.sessionStorage,

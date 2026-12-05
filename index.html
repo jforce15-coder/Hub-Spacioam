@@ -222,7 +222,7 @@
 <link rel="stylesheet" href="ds/chat.css?v=2026-12-02-horas">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-12-05-mic-vivo"></script>
+<script src="js/sa-nav.js?v=2026-12-05-recarga"></script>
 <script src="js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
@@ -4064,7 +4064,7 @@ class Component extends DCLogic {
     if (!forzar && (escribiendo || hayDraft || abierto || !(quieto || recienVuelve || document.visibilityState === "hidden"))) return false;
     try { sessionStorage.setItem(k, "1"); } catch (e) {}
     this.guardarUltima();
-    location.replace(location.pathname + "?v=" + encodeURIComponent(b));
+    SARecarga.ir(location.pathname + "?v=" + encodeURIComponent(b), "version: el Hub publicó " + b);   // la única recarga (js/sa-sesion.js)
     return true;
   }
   REANUDAR_MIN = 30;
@@ -9809,7 +9809,7 @@ class Component extends DCLogic {
       accToggle: function () { var ab = !st.accAbierto, l = (st.accSrv || {}).lista || []; self.setState({ accAbierto: ab, accExp: ab && l.length === 1 ? l[0].id : null }); if (ab) self.accionesCargar(); },   /* una sola: ya abierta, con sus botones */
       accLista: ((st.accSrv || {}).lista || []).map(function (a) { var ab = st.accExp === a.id; return { titulo: a.titulo, instruccion: a.instruccion || "Sin instrucciones.", enlace: a.enlace, hayEnlace: !!a.enlace, abierta: ab, flecha: ab ? "▲" : "▼", alternar: function () { self.setState({ accExp: ab ? null : a.id }); }, hecha: function (e) { if (window.SAMov) SAMov.pop(e && e.currentTarget); self.quitarFila(e, function (fin) { self.accionHecha(a.id, fin); }, 8); } }; }),
       mejAbierto: st.mejAbierto, mejToggleAbierto: function () { var ab = !st.mejAbierto; self.setState({ mejAbierto: ab, ctrlAbierto: false, mejConf: null }); if (ab) self.mejHistCargar(); },
-      versionNueva: st.versionNueva, recargarVersion: function () { if (!self.recargarSiSeguro(true)) location.replace(location.pathname + "?v=" + Date.now()); },
+      versionNueva: st.versionNueva, recargarVersion: function () { if (!self.recargarSiSeguro(true)) SARecarga.ir(location.pathname + "?v=" + Date.now(), "version: botón del aviso"); },
       resLineas: resLineas, resHay: !convCargando && resLineas.length > 0,
       resSub: resRecientes ? "Lo que pasó en las últimas " + ventanaH + " horas" : abiertosRes.length ? "Nada nuevo en " + ventanaH + " h · siguen abiertos" : "Nada nuevo en " + ventanaH + " h · lo último que pasó",
       briefItems: convCargando ? [] : briefItems, briefVacio: !convCargando && !!st.alma && !briefItems.length && !resLineas.length, briefHay: !convCargando && briefItems.length > 0, briefVentana: "Últimas " + ventanaH + " horas",

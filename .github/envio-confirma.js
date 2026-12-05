@@ -284,7 +284,7 @@ function caja() {
   ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo envío en cuanto colguemos.'), U('No, espera, mejor no se lo mandes.')]), 'al colgar: un «no» de Juan DESPUÉS de pedirlo lo frena');
   ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Listo.'), U('Es para otro, no para Jonathan.')]), 'al colgar: una corrección después de pedirlo lo frena');
   ok(sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U('No, gracias.')]), 'al colgar: «No, gracias» a «¿Necesitas algo más?» no frena el envío');
-  /* 5-dic 01:03 UTC: «De momento no.» a «¿Necesitas algo más?» quedó como un no al envío. */
+  /* 5-dic 01:03 UTC: un «no» con una palabra de tiempo delante, a «¿Necesitas algo más?», quedó como un no al envío. */
   ['De momento no.', 'Por ahora no, gracias', 'Ahorita no', 'Por el momento no', 'No, de momento no', 'Gracias, de momento no', 'Eso sería todo'].forEach(t =>
     ok(sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U(t)]), 'al colgar: «' + t + '» a «¿Necesitas algo más?» es cierre, no frena el envío'));
   ['De momento no lo mandes', 'Ahorita no, espera', 'Por ahora no, cámbiale el saludo'].forEach(t =>

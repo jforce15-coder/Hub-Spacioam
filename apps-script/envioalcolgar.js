@@ -58,8 +58,9 @@ function vozAlColgarSacar_(conv) {
   } finally { soltar(); }
 }
 var VOZ_ALCOLGAR_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|nop|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cancela(?:lo)?|c[aá]mbia(?:le|lo)?|corrige|corr[ií]gelo|qu[ií]tale|agr[eé]gale|equivocad[oa]|det[eé]nte|alto)(?![a-záéíóúñ])/i;
-/* «De momento no.» a «¿Necesitas algo más?» también es cierre (Juan, 4-dic-2026, #979: 5-dic 01:03 UTC el envío quedó como
-   borrador porque el cierre tenía que empezar con «no»). Antes puede ir «gracias», «bueno» u «ok». */
+/* Un «no» con una palabra de tiempo delante («Ahorita no.») a «¿Necesitas algo más?» también es cierre (Juan, 4-dic-2026,
+   #979: 5-dic 01:03 UTC el envío quedó como borrador porque el cierre tenía que empezar con «no»). Antes puede ir
+   «gracias», «bueno» u «ok». */
 var VOZ_ALCOLGAR_CIERRE_RE_ = /^(?:(?:(?:muchas )?gracias|bueno|pues|ok|okey|est[aá] bien|perfecto)[\s,.;:]+)?(?:(?:de momento|por (?:ahora|el momento|hoy|lo pronto|ahorita)|ahorita|ahora)[\s,]+no|no|nada|nop|eso es todo|es todo|eso ser[ií]a todo|ser[ií]a todo)(?![a-záéíóúñ])/i, VOZ_ALCOLGAR_DEL_ENVIO_RE_ = /mand|env[ií]|escrib|dile|dig|c[aá]mbi|corrig|cancel|equivoc|esper|qu[ií]t|agreg|agr[eé]g/i;
 /* Pura: ¿Juan dijo «no», «espera», «cámbialo»… DESPUÉS de esa herramienta (hasta el siguiente pedido de envío distinto)?
    '' si no; si sí, por qué. Un «No, gracias» corto a «¿Necesitas algo más?» es cierre de la llamada, no un no al envío. */

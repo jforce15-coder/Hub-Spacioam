@@ -50,7 +50,7 @@ function pvSubirRobot_(b) {
      sesión, y tiene su enlace directo para mandárselo a Juan. */
   try { if (b.nombre) f.setDescription(String(b.nombre).replace(/\s+/g, ' ').trim().slice(0, 90)); } catch (e) {}
   phPvRenovar_();
-  return { ok: true, id: f.getId(), nombre: nombre, enlace: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + f.getId(), uso: 'Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso).' };
+  return { ok: true, id: f.getId(), nombre: nombre, enlace: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + f.getId(), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso).' };
 }
 
 /* La app: pruebaVisual { id } → { ok, html, nombre } (solo el principal; lo revisa pruebaApi_). */

@@ -175,6 +175,11 @@ if (T.robot && T.robot.abre_ms) {
   const fin = pose(t3 + AB + 500, T, false, { formada: true, abre: AB + 500 });
   ok(p0f.fase === 'cara' && (!p0f.ojos || p0f.ojos.a1.o < .05), '15 · empieza sin ojos y sin saludo (fase ' + p0f.fase + ')');
   ok(n === 1 && vio && saluda < 1 && fin.ojos && fin.ojos.a1.o > .99 && fin.ojos.a1.h > .8 * T.robot.h, '15 · dos parpadeos y los ojos se quedan abiertos, sin brincos (' + (n + 1) + ' aperturas de ojo)');
+  /* Solo dos (pedido pc1796432650839): el parpadeo de vez en cuando no llega justo después; antes, uno más a los 2,8 s. */
+  let extra = 0, ab2 = true;
+  for (let a = AB; a <= AB + 5000; a += 10) { const q = pose(t3 + a, T, false, { formada: true, abre: a < AB ? a : null }), h = q.ojos ? q.ojos.a1.h * q.ojos.a1.o / T.robot.h : 0; if (h < .5 && ab2) extra++; ab2 = h >= .5; }
+  ok(!extra, '15 · al abrir son solo dos parpadeos: el de vez en cuando llega pasado un ciclo (' + extra + ' de más en 5 s)');
+  ok(/o\.dia === "otra"\) \{ CA\.base = ms = t2 \+ CT\.saludo_s \* 1000/.test(NAV), '15 · el banco de prueba ({ dia: "otra" }) empieza igual que la app: pasado el saludo');
   let color = 0;
   SLs.forEach((k) => { for (let f = .05; f < 1; f += .05) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); if (q.ex && !q.ex.solo) color++; } });
   ok(!color, '15 · el saludo nunca pinta la roca (sin sol): su expresión es solo de los ojos');

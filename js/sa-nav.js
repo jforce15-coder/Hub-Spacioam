@@ -1631,7 +1631,7 @@
     }
     if ((fase === "cara" || fase === "se_va") && !rm) {
       var tc = ms - t3, pp = T.parpadeo_s * 1000, ph = (tc + pp / 2) % pp;
-      if (ph < T.parpadeo_ms && exK < .05) cierra = .85 * sin(PI * ph / T.parpadeo_ms);   // parpadea de vez en cuando (no con una expresión)
+      if (tc > pp && ph < T.parpadeo_ms && exK < .05) cierra = .85 * sin(PI * ph / T.parpadeo_ms);   // parpadea de vez en cuando (no con una expresión); el primero, pasado un ciclo: al abrir son solo dos parpadeos. Decisión 009 (docs/decisiones/009-inicio-sin-sol.md)
       mira = sin(2 * PI * tc / (T.mira.ciclo_s * 1000)) * sm(tc / 1500) * (1 - exK);   // mira de lado despacio, y la roca con ella
     }
     var va = fase === "se_va" ? sm((ms - t4) / (t5 - t4)) : fase === "lisa" ? 1 : 0;
@@ -5653,12 +5653,25 @@
     el.style.transform = "translate(" + (re.p.x - re.w / 2).toFixed(1) + "px," + (re.p.y - re.h / 2).toFixed(1) + "px)";
     if (!el.classList.contains("on")) el.classList.add("on");
   }
-  /* respiración de la piedra: el mismo ciclo del menú más el volumen real de la voz de Alma (solo mientras hay llamada) */
+  /* UN SOLO CANAL DE VOZ (Juan, 4-dic-2026, Hub #1308: «las notificaciones que entren o que se hablen deben afectar los
+     movimientos de Alma… y no solo cuando estemos en llamada»). Fuera de una llamada, la app de iPhone dice los avisos con la
+     voz de Alma (alma-app ModoCalle) y manda su nivel aquí, en las mismas unidades que el de la llamada (VozNativa: rms × 6;
+     la llamada lo divide entre 2,6). La roca se mueve igual que cuando Alma habla en la llamada: la misma gelatina (jStep);
+     sin roca grande a la vista, el botón crece y se bambolea como minimizada. Lo de la llamada siempre gana (AL.ses). */
+  var VF = { v: 0, t: 0, on: false };
+  var VF_VIVO = 300, VF_ASIENTA = 1500;   // ms: el nivel vale este rato; después la gelatina se asienta y suelta el botón
+  function vozFuera(v) {
+    VF.v = clamp((+v || 0) / 2.6, 0, 1); if (!isFinite(VF.v)) VF.v = 0;
+    VF.t = Date.now(); VF.on = true; almaLoopOn();
+  }
+  function vozFueraSigue() { return VF.on && Date.now() - VF.t < VF_ASIENTA; }
+  function vozFueraSuelta() { if (!VF.on) return; VF.on = false; VF.v = 0; if (!AL.min && !pulling && !(pullS && pullS.x) && E.body) E.body.style.scale = ""; }
+  /* respiración de la piedra: el mismo ciclo del menú más el volumen real de la voz de Alma (en llamada o, fuera, un aviso) */
   function almaLoop(t) {
     haceUpd();
-    if (!AL.vis && !AL.min) { AL.loop = false; return; }
+    if (!AL.vis && !AL.min && !vozFueraSigue()) { AL.loop = false; vozFueraSuelta(); return; }
     var lv = 0; if (AL.ses && AL.ses.level) { try { lv = clamp((AL.ses.level() || 0) * GJ.nivel, 0, 1); } catch (x) {} }
-    if (!(lv > 0) && AL.vozAviso && Date.now() - AL.vozAviso.t < 300) lv = AL.vozAviso.v;   // el aviso que suena fuera de la llamada (rocaVoz)
+    else if (VF.on && Date.now() - VF.t < VF_VIVO) lv = clamp(VF.v * GJ.nivel, 0, 1);
     if (!isFinite(lv)) lv = 0;   /* un nivel inválido contagiaba a la gelatina (NaN) y la roca se quedaba quieta para siempre */
     /* Un error en un cuadro no puede cortar la cadena de cuadros: antes AL.loop quedaba en true sin nadie que lo reanudara y la roca se congelaba a media conversación. */
     try {
@@ -5672,20 +5685,11 @@
       escenaPaso(rt);
       if (AL.vis) stoneRender();
       if (AL.min) { E.core.style.setProperty("--voice", AL.breath.toFixed(3)); if (!pulling && !pullS.x) { var bs = 1 + .015 * J.p + J.v * .75; E.body.style.scale = (bs + J.w * .8).toFixed(4) + " " + (bs - J.w * .7).toFixed(4); } }
+      else if (!AL.vis && VF.on && E.body && !pulling && !(pullS && pullS.x)) { var bf = 1 + J.v * .75; E.body.style.scale = (bf + J.w * .8).toFixed(4) + " " + (bf - J.w * .7).toFixed(4); }   // un aviso dicho fuera de la llamada (vozFuera)
     } catch (x) { jReset(); }
     requestAnimationFrame(almaLoop);
   }
   function almaLoopOn() { if (!AL.loop) { AL.loop = true; AL.bth = 0; jReset(); requestAnimationFrame(almaLoop); } }
-  /* LA ROCA LATE CON EL AVISO (Juan, 4-dic-2026: «las notificaciones que entren o que se hablen deben afectar los movimientos
-     de Alma… no solo cuando estemos en llamada»). La app (alma-app ModoCalle.medirNivel) manda el nivel del aviso que suena
-     fuera de la llamada con AlmaRocaVoz.nivel(v), ~22 veces por segundo, en la escala de la voz de la llamada (0…1): la misma
-     gelatina, el mismo halo y la misma respiración que cuando Alma habla en la llamada. Sin nivel en 300 ms, vuelve sola. */
-  function rocaVoz(v) {
-    v = +v; AL.vozAviso = { v: isFinite(v) ? clamp(v, 0, 1) : 0, t: Date.now() };
-    if (AL.vis || AL.min) almaLoopOn();
-    return true;
-  }
-  w.AlmaRocaVoz = { nivel: rocaVoz };
   /* ── LOS AVISOS DEL HALO, el cableado (Hub #1209 T4; las funciones puras van junto a los gestos: rocaAvisoGana y
      rocaAvisoCurva). Quien quiera avisar pide o quita un aviso con SANav.rocaAviso(nivel, on, motivo) o con el evento
      «sa-roca-aviso» en window (detail { nivel, on, motivo }: no hace falta saber si SANav ya cargó). Cada motivo es uno:
@@ -6527,7 +6531,11 @@
     chatPintar(function () { if (E.u) E.u.filtro(e, true); if (o.texto) chatEnviar(o.texto); });   // o.texto: lo pregunta ya (un anillo en órbita del inicio)
     return true;
   }
+  /* La app de iPhone manda aquí el nivel de la voz de Alma cuando dice un aviso fuera de la llamada (alma-app Puente →
+     AlmaVozFuera(v); también SANav.vozFuera). Ver vozFuera arriba (Hub #1308). */
+  w.AlmaVozFuera = vozFuera;
   w.SANav = {
+    vozFuera: vozFuera,
     /* Abre el Chat con Alma filtrado en una esfera: SANav.chat({ esfera: "Finanzas" }) (también para la app nativa).
        Con texto, además se lo manda a Alma: SANav.chat({ texto: "¿Qué pasó con «X»?", orbita: "mp…" }) (al tocar un pedido en
        órbita o su notificación en la app de iPhone; orbita: su id, para que vaya a su tema con el estado ya cargado, #583). */
@@ -6695,7 +6703,7 @@
         var a = { logo: 0, forma: t1 + CT.forma_s * 500, m: t1 - 300, robot: t2 - (CT.robot ? CT.robot.ms : 0) - 900, saludo: t2 - 400, cara: t2 + CT.saludo_s * 1000 + 600, lisa: t2 + (CT.queda_s + CT.se_va_s) * 1000 - 1200, sin_ojos: t2 + (CT.queda_s + CT.se_va_s) * 1000 + 400 }[o.ir];
         if (a != null) { CA.base = a; CA.t1 = now; ms = a; CA.llego = false; CA.formada = false; CA.abreT0 = 0; }
       }
-      if (o.dia === "otra") { CA.base = ms = t2; CA.t1 = now; CA.formada = true; CA.abreT0 = RM ? 0 : now; CA.llego = false; }   // como una apertura que no es la primera del día
+      if (o.dia === "otra") { CA.base = ms = t2 + CT.saludo_s * 1000; CA.t1 = now; CA.formada = true; CA.abreT0 = RM ? 0 : now; CA.llego = false; }   // como una apertura que no es la primera del día
       almaLoopOn();
       var p = rocaCaraPose(ms, CT, RM, { saludo: CA.saludo, m: CA.m, formada: CA.formada });
       return { formada: !!CA.formada, fase: p.fase, ms: Math.round(ms), u: +p.u.toFixed(3), rapido: CA.rap, total_ms: t2 + (CT.queda_s + CT.se_va_s) * 1000, ex: CA.ex ? CA.ex.nombre : null, fija: CA.fija, m: CA.m, saludo: CA.saludo, personaje: CA.pers };
@@ -6727,8 +6735,6 @@
        quién es) deja que varias fuentes convivan: cada una quita solo el suyo. Devuelve el aviso que se ve (uno solo) o
        false si el nivel no existe. Lo mismo con window.dispatchEvent(new CustomEvent("sa-roca-aviso", { detail: { nivel, on, motivo } })). */
     rocaAviso: function (nivel, on, motivo, desde) { return avisoPon(nivel, on, motivo, desde); },
-    /* El nivel de la voz de un aviso fuera de la llamada (0…1): la roca late con él (rocaVoz; la app usa AlmaRocaVoz.nivel). */
-    rocaVoz: function (v) { return rocaVoz(v); },
     /* El Ritmo de Alma de ahora (rocaRitmo): { k (la velocidad: 1 = la de antes del 4-dic), nivel, estilo }. js/alma-fisica.js
        lo lee para la caída de los botones. */
     rocaRitmo: function () { var r = rocaRitmoAhora(); return { k: r.k, nivel: r.nivel, estilo: r.estilo }; },

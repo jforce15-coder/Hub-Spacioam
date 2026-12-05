@@ -784,3 +784,4 @@ desde la fase 1, porque solo compara con lo que ya existe.
 
 ## 8. Relacionado
 - [Microproyectos](microproyectos.md): los pedazos de lo que construimos que salen a internet (Juan, 3-dic-2026).
+- [Modelo de Alma](modelo-de-alma.md): elegir con qué modelo piensa Alma, conectar el propio y la política de contenido de la Vitrina y del uso privado (Juan, 5-dic-2026).

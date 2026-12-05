@@ -366,6 +366,17 @@
     ".san-scope .san-ov-cap.kar .kn{white-space:nowrap;overflow:hidden}",
     ".san-scope .san-ov-cap.kar .kf{opacity:.45}",
     ".san-scope .san-ov-cap.kar .kw{background:rgba(236,122,102,.85);border-radius:7px;padding:0 4px;margin:0 -2px}",
+    /* El karaoke con Alma minimizada (Juan, 4-dic-2026: «cuando Alma está minimizada… el cuadro de subtítulos no se ve en la
+       pantalla»): la misma caja, más chica y en vidrio oscuro (va sobre cualquier página), junto al botón y hacia el centro de
+       la pantalla, sin tocarlo nunca (mcapLugar). Es un espejo de .san-ov-cap: lo que sale ahí sale aquí. */
+    ".san-scope .san-mcap{position:fixed;left:50%;top:0;z-index:calc(var(--san-z) + 11);width:min(360px,calc(100% - 32px));box-sizing:border-box;pointer-events:none;padding:9px 15px;border-radius:16px;background:rgba(46,42,40,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 24px -12px rgba(40,30,25,.45);color:#FFFDFB;font:500 14px/1.42 Montserrat,system-ui,sans-serif;text-align:center;opacity:0;transform:translate(-50%,6px);transition:opacity .35s cubic-bezier(.45,0,.55,1),transform .45s cubic-bezier(.22,.61,.36,1)}",
+    ".san-scope .san-mcap.on{opacity:1;transform:translate(-50%,0)}",
+    ".san-scope .san-mcap:not(.kar){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance}",
+    ".san-scope .san-mcap.kar{text-align:left;font:500 18px/1.36 'Cormorant Garamond',Georgia,serif}",
+    ".san-scope .san-mcap .ka{opacity:.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-mask-image:linear-gradient(180deg,transparent,#000 75%);mask-image:linear-gradient(180deg,transparent,#000 75%)}",
+    ".san-scope .san-mcap .kn{white-space:nowrap;overflow:hidden}.san-scope .san-mcap .kf{opacity:.5}",
+    ".san-scope .san-mcap .kw{background:rgba(236,122,102,.9);border-radius:6px;padding:0 4px;margin:0 -2px}",
+    "@media (prefers-reduced-motion:reduce){.san-scope .san-mcap{transition:opacity .01s}}",
     /* El espacio fijo de los subtítulos (Juan, 4-dic-2026: «nunca debe ni siquiera tocar Alma»; rocaSubZona y subLugar): en la
        llamada con la roca grande al centro, lo de debajo de la roca empieza en --san-pie (donde acaba la roca más grande que
        puede ponerse) y el estado o los subtítulos comparten un solo lugar de --san-sub-alto; los botones van debajo y no se
@@ -3315,7 +3326,9 @@
       '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l"></div></div>');
     root.appendChild(ov);
     var velo = d.createElement("div"); velo.className = "san-velo"; velo.setAttribute("aria-hidden", "true"); root.appendChild(velo);   // el velo de la escena, en su capa (debajo de la de vuelo)
+    var mcap = d.createElement("div"); mcap.className = "san-mcap"; mcap.setAttribute("aria-hidden", "true"); ov.appendChild(mcap); E.mcap = mcap;   // el karaoke con Alma minimizada (mcapPinta); en la capa de la llamada, que la escena del inicio no esconde
     E.ov = ov; E.pb = ov.querySelector('[data-a="pend"]'); E.stone = ov.querySelector(".san-rock"); E.ost = ov.querySelector(".san-ov-st"); E.cap = ov.querySelector(".san-ov-cap"); E.msgs = ov.querySelector(".san-msgs");
+    try { new MutationObserver(mcapPinta).observe(E.cap, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] }); } catch (x) {}
     aX = S(0, true); aY = S(0, true); aS = S(0, true); aSq = S(0); aDX = S(0, true); aDY = S(0, true); aL = S(.06); aH = S(.5);
     ov.querySelector('[data-a="end"]').onclick = function () { almaEnd(false); };
     /* La burbuja se mueve con la respiración de Alma: el «click» del toque puede caer fuera de ella. Se abre al soltar. */
@@ -5667,6 +5680,7 @@
       siestaPaso(rt);
       escenaPaso(rt);
       if (AL.vis) stoneRender();
+      if (AL.min && E.mcap && E.mcap.classList.contains("on")) mcapLugar();
       if (AL.min) { E.core.style.setProperty("--voice", AL.breath.toFixed(3)); if (!pulling && !pullS.x) { var bs = 1 + .015 * J.p + J.v * .75; E.body.style.scale = (bs + J.w * .8).toFixed(4) + " " + (bs - J.w * .7).toFixed(4); } }
     } catch (x) { jReset(); }
     requestAnimationFrame(almaLoop);
@@ -5961,6 +5975,31 @@
     if (KAR.p.length) { clearTimeout(CAP.t); CAP.q = []; } else karSalir();
     KAR.k = ""; if (!KAR.raf) KAR.raf = requestAnimationFrame(karPaso);
   }
+  /* El karaoke con Alma minimizada (Juan, 4-dic-2026: «cuando Alma está minimizada… el cuadro de subtítulos no se ve en la
+     pantalla, por lo menos en la versión móvil»). La caja grande vive en la escena de la llamada (.san-ov-ui), que se apaga al
+     minimizar; los subtítulos seguían llegando ahí, sin verse. Ahora, con Alma en el botón, la caja chica (.san-mcap) copia lo
+     que dice la grande (mismo texto, misma palabra en coral) y se pone junto al botón, hacia el centro de la pantalla:
+     encima si el botón está en la mitad de abajo, debajo si está arriba, con un hueco de MCAP_HUECO px: nunca toca la roca.
+     Una sola fuente: el karaoke y los subtítulos escriben en E.cap como siempre; esto solo lo refleja. */
+  var MCAP_HUECO = 14;
+  function mcapVisible() { return !!(E.mcap && E.cap && AL.min && !AL.on && !AL.chat && E.cap.textContent.trim()); }
+  function mcapLugar() {
+    var m = E.mcap; if (!m) return;
+    /* Donde está el botón: su lugar de las 8 (anchorPt) y su tamaño (ROCA.tamanos.boton), aunque la página lo esconda. */
+    var c = anchorPt(st.anchor, true), r = RT.boton * K() / 2, H = VH(), h = m.offsetHeight || 60, arriba = c.y > H / 2;
+    var y = arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO;
+    m.style.top = Math.round(clamp(y, 16, Math.max(16, H - 16 - h))) + "px";
+  }
+  function mcapPinta() {
+    var m = E.mcap; if (!m) return;
+    if (!mcapVisible()) { m.classList.remove("on"); return; }
+    m.classList.toggle("kar", E.cap.classList.contains("kar"));
+    var ns = []; Array.prototype.forEach.call(E.cap.childNodes, function (n) { ns.push(n.cloneNode(true)); });
+    m.textContent = ""; ns.forEach(function (n) { m.appendChild(n); });
+    mcapLugar(); m.classList.add("on");
+    /* Sin karaoke (la voz del navegador), el último subtítulo no se queda flotando sobre la página: se va solo. */
+    clearTimeout(m._t); if (!m.classList.contains("kar")) m._t = setTimeout(function () { m.classList.remove("on"); }, Math.max(4000, m.textContent.length * 70));
+  }
   function caption(t) { t = String(t).replace(/\[[^\]\n]{1,40}\]/g, "").replace(/\s{2,}/g, " ").trim(); if (!t) return; CAP.q = capTrozos(t); capSig(); }
   /* Un mensaje al hilo del chat (estilo A, SAChat.pintor). Sin las piezas, una línea de texto simple.
      espera: lo que escribiste y se mandó a la llamada; la llamada lo devuelve como «lo que dijo Juan» y ese eco no se pinta
@@ -5981,7 +6020,7 @@
 
   function almaOpen() {
     if (AL.on) return; almaBuild(); var resume = AL.min; viajeReset();
-    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live");
+    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
     pullClear(); E.body.style.scale = ""; pullS.x = pullS.t = 0;
     var r = E.face.getBoundingClientRect();
     aX.x = aX.t = r.left + r.width / 2; aY.x = aY.t = r.top + r.height / 2; aS.x = aS.t = r.width; aSq.x = aSq.t = 0; aDX.x = aDX.t = aDY.x = aDY.t = 0;
@@ -6045,7 +6084,7 @@
       if (se && !remote) { try { se.end(); } catch (x) {} }
       if (AL.chat) almaChat(false); escQuieta(); viajeACasa(); return;   // la piedra se queda a la vista: vuelve a casa paso a paso
     }
-    var wasMin = AL.min, s = AL.ses; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; jReset(); viajeReset();
+    var wasMin = AL.min, s = AL.ses; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; jReset(); viajeReset(); mcapPinta();
     if (s && !remote) { try { s.end(); } catch (x) {} }
     E.core.classList.remove("alma-live"); E.core.style.setProperty("--voice", "0"); suelta(E.body);
     if (!E.ov) return;
@@ -6206,7 +6245,7 @@
     if (dock.on || dock.el) { dock.out = true; setDocked(false); }
     var p = anchorPt(an, true); px.x = px.t = p.x; py.x = py.t = p.y; zoom.x = zoom.t = K(); arms = armsFor(an); placeScrim(); kick();
     aX.to(p.x, RS.soltar[0], RS.soltar[1], vx); aY.to(p.y, RS.soltar[0], RS.soltar[1], vy); aS.to(RT.boton * K(), RS.soltar[0], RS.soltar[1]); aL.to(.28, .55, .8); aH.to(1, .55, .45);
-    E.ov.classList.remove("on", "chat", "min"); AL.on = false; AL.min = true; AL.chat = false; E.scrim.style.opacity = "";
+    E.ov.classList.remove("on", "chat", "min"); AL.on = false; AL.min = true; AL.chat = false; E.scrim.style.opacity = ""; mcapPinta();
     if (AL.ses && AL.ses.chat) { try { AL.ses.chat(false); } catch (x) {} }
     alReposo([aX, aY, aS], function () {
       if (!AL.min) return; hideCore(false); showStone(false); E.core.classList.add("alma-live"); almaLoopOn();

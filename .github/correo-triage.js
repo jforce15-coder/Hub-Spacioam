@@ -207,6 +207,7 @@ const correos = () => [
   ok(!/@/.test(rcu), 'el robot correo_cuentas no devuelve direcciones');
   const rd = c4.ctx.ctriRobot_('correo_diag', { dirs: [HOLA, RES] });
   ok(rd.cuentas.length === 2 && rd.cuentas[0].alias_de_alma === true && rd.cuentas[1].alias_de_alma === false && typeof rd.cuentas[0].para_30d === 'number', 'el robot correo_diag dice si cada dirección es alias de alma@ y cuánto le llega');
+  ok(rd.bandeja_7d && typeof rd.bandeja_7d.de_otros === 'number' && rd.bandeja_7d.de_juan >= 1 && !/Urgente|Socio/.test(JSON.stringify(rd)), 'correo_diag cuenta la bandeja de 7 días (de Juan, nuestros, de otros) sin asuntos ni nombres');
 }
 /* Conexiones */
 {

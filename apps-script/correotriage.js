@@ -353,7 +353,13 @@ function ctriRobot_(accion, b) {
     var puentes = []; try { puentes = correoCuentas_(); } catch (e) {}
     var dirs = (Array.isArray(b.dirs) ? b.dirs : ctriCfg_().map(function (c) { return c.dir; })).map(function (d) { return String(d || '').toLowerCase(); }).filter(Boolean).slice(0, 12);
     var cuenta = function (q) { try { return (GmailApp.search(q, 0, 50) || []).length; } catch (e) { return -1; } };
-    return { ok: true, hub: correoCuentaHub_(), envia_como: alias, cuentas: dirs.map(function (d) {
+    /* La bandeja del Hub en números (sin asuntos ni nombres): qué hay en Recibidos de 7 días y por qué no entra al triage. */
+    var propiasD = correoPropias_(), miasD = [], b7 = { hilos: 0, mensajes: 0, de_juan: 0, propios: 0, de_otros: 0, fuera_de_recibidos_7d: cuenta('newer_than:7d -in:inbox -in:sent -in:chats -in:drafts') };
+    adminsOp_().forEach(function (a) { if (a.principal) [a.email].concat(a.alternos || []).forEach(function (x) { if (x) miasD.push(String(x).toLowerCase()); }); });
+    try { var hs = GmailApp.search('in:inbox newer_than:7d -in:chats', 0, CTRI_HILOS_) || []; b7.hilos = hs.length;
+      hs.forEach(function (h) { h.getMessages().forEach(function (m) { if (m.getDate().getTime() < Date.now() - 7 * 86400000) return; b7.mensajes++; var de = correoDir_(m.getFrom());
+        if (miasD.indexOf(de) >= 0) b7.de_juan++; else if (propiasD.indexOf(de) >= 0) b7.propios++; else b7.de_otros++; }); }); } catch (e) { b7.error = String(e).slice(0, 80); }
+    return { ok: true, hub: correoCuentaHub_(), envia_como: alias, bandeja_7d: b7, cuentas: dirs.map(function (d) {
       var p = puentes.filter(function (x) { return x.cuenta === d; })[0];
       return { dir: d, es_el_hub: d === correoCuentaHub_().toLowerCase(), alias_de_alma: alias.indexOf(d) >= 0, para_30d: cuenta('to:' + d + ' newer_than:30d'),
         entregado_30d: cuenta('deliveredto:' + d + ' newer_than:30d'), puente: p ? { ultima: p.ultima } : null };

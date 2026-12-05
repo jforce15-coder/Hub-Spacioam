@@ -26,7 +26,7 @@
 var PAB_HOJA_ = 'PRUEBA_AB', PAB_HOJA_COMP_ = 'PRUEBA_AB_COMPARATIVO', PAB_PROP_ = 'PRUEBA_AB';
 var PAB_CAB_ = ['id', 'fecha', 'par', 'tarea', 'caso', 'camino', 'modelo', 'ms', 'turnos', 'tokens_entrada', 'tokens_salida', 'costo_usd',
   'error', 'objetivo', 'juez_correcto', 'juez_completo', 'juez_claro', 'juez_listo', 'juez_total', 'corregir', 'resultado', 'leyo_skill', 'uso_script', 'salida'];
-var PAB_TOPE_USD_ = 9, PAB_HORAS_ = 72, PAB_POR_HORA_ = 2, PAB_PAR_MAX_USD_ = 0.25, PAB_TURNOS_ = 6, PAB_LIMPIEZA_MIN_ = 120;
+var PAB_TOPE_USD_ = 9, PAB_HORAS_ = 72, PAB_POR_HORA_ = 4, PAB_PAR_MAX_USD_ = 0.25, PAB_TURNOS_ = 6, PAB_LIMPIEZA_MIN_ = 120;
 var PAB_DELATA_ = /SKILL\.md|leer_skill|correr_script|\bskills?\b|\bscripts?\b/gi;
 
 function pabNorm_(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¿?¡!.,;:«»"]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -321,7 +321,13 @@ function pabPar_(e) {
   e.siguiente = i + 1;
   var ra, rb;
   if (Math.random() < 0.5) { ra = pabCamino_('A', t, caso); rb = pabCamino_('B', t, caso); } else { rb = pabCamino_('B', t, caso); ra = pabCamino_('A', t, caso); }
-  var juez = pabJuez_(t, caso, ra, rb), par = 'par' + Date.now(), fecha = new Date().toISOString(), sh = hojaCrear_(PAB_HOJA_, PAB_CAB_);
+  var juez = pabJuez_(t, caso, ra, rb), par = 'par' + Date.now(), fecha = new Date().toISOString();
+  /* El gasto se anota antes de tocar la hoja: si la hoja tarda y la ejecución se corta, lo gastado igual cuenta para el tope. */
+  var costo = ra.costo_usd + rb.costo_usd + juez.costo_usd;
+  e.gasto_usd = Math.round(((Number(e.gasto_usd) || 0) + costo) * 1e5) / 1e5;
+  e.pares = (Number(e.pares) || 0) + 1;
+  pabGuardar_(e);
+  var sh = hojaCrear_(PAB_HOJA_, PAB_CAB_);
   [ra, rb].forEach(function (r) {
     var n = juez[r.camino] || {}, total = juez.ok ? ['correcto', 'completo', 'claro', 'listo'].reduce(function (s, k) { return s + (Number(n[k]) || 0); }, 0) : '';
     var fila = { id: par + r.camino, fecha: fecha, par: par, tarea: t.id, caso: caso.id, camino: r.camino, modelo: r.modelo, ms: r.ms, turnos: r.turnos,
@@ -332,9 +338,6 @@ function pabPar_(e) {
       leyo_skill: r.camino === 'B' ? (r.leyo_skill ? 'sí' : 'no') : '', uso_script: r.camino === 'B' ? (r.uso_script ? 'sí' : 'no') : '', salida: String(r.salida || '').slice(0, 1500) };
     sh.appendRow(PAB_CAB_.map(function (k) { return fila[k]; }));
   });
-  var costo = ra.costo_usd + rb.costo_usd + juez.costo_usd;
-  e.gasto_usd = Math.round(((Number(e.gasto_usd) || 0) + costo) * 1e5) / 1e5;
-  e.pares = (Number(e.pares) || 0) + 1;
   return { ok: true, tarea: t.id, caso: caso.id, costo_usd: Math.round(costo * 1e5) / 1e5, mejor: juez.mejor, porque: juez.porque,
     A: { ms: ra.ms, error: ra.error, costo_usd: ra.costo_usd }, B: { ms: rb.ms, error: rb.error, costo_usd: rb.costo_usd, leyo_skill: rb.leyo_skill, uso_script: rb.uso_script } };
 }

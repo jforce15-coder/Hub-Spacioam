@@ -17,7 +17,11 @@
    se elige, se guarda, se envía y queda marcada; el banco recibe la elección con alma-voz «elegir» y también puede
    mandarla él si Juan toca la opción dentro del banco) y la BARRA DE CHAT (texto, foto o nota de voz). Todo queda como
    ajuste del proyecto (apps-script/pruebaguiada.js: pruebaNota_, pruebaElegir_) para adaptar el pedido. Nada sale de aquí.
-   SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)?, nota(b)?, elegir(b)?, dictar({ audio, mime })? }) → Promise. */
+   SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)?, nota(b)?, elegir(b)?, dictar({ audio, mime })? }) → Promise.
+   Plataforma de pruebas (Juan, 4-dic-2026, «Plataforma de prototipos A»; apps-script/pruebahistorial.js): lo que no se va a
+   probar ahora (ya probado, cerrado, una prueba de elegir o un prototipo solo para ver) se abre con SAPrueba.ver(p, { detalle(id),
+   visual(id), nota?, elegir?, dictar? }): su página arriba (el mismo iframe aislado), su estado, sus opciones y la barra de
+   chat abajo, sin pasos ni Funcionó · No · Algo raro. Nada se empieza ni se graba; elegir y anotar quedan como siempre. */
 (function (w, d) {
   if (w.SAPrueba) return;
   var CSS = [
@@ -84,7 +88,10 @@
     ".sap-chat button{flex:none;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867;cursor:pointer}",
     ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .mic.on{background:#E9826A;color:#fff;animation:sapLat 1.1s ease-in-out infinite}",
     "@keyframes sapLat{0%,100%{opacity:1}50%{opacity:.6}}",
-    ".sap-chat-st{font:500 11px Montserrat,system-ui,sans-serif;color:#8A8580;margin:3px 10px 0;min-height:0}.sap-chat-st:empty{display:none}"
+    ".sap-chat-st{font:500 11px Montserrat,system-ui,sans-serif;color:#8A8580;margin:3px 10px 0;min-height:0}.sap-chat-st:empty{display:none}",
+    /* Ver sin probar (Plataforma de pruebas, 4-dic-2026): sin el punto de «grabando», su estado y los pasos solo para leer */
+    ".sap.ver .sap-hd small i{display:none}.sap-est{margin:0 2px 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}",
+    ".sap-lee{margin:8px 0 0;padding:0 0 0 20px;font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-lee li{margin:0 0 8px}.sap-lee li small{display:block;color:#6F6867;font-size:12.5px}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
@@ -152,7 +159,7 @@
     }
   };
 
-  function abrir(p, api) {
+  function abrir(p, api, soloVer) {
     if (!d.getElementById("sap-css")) { var cs = el("style"); cs.id = "sap-css"; cs.textContent = CSS; d.head.appendChild(cs); }
     return new Promise(function (cerrarOk) {
       var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false, plegado: (w.innerHeight || 800) < 700 };
@@ -168,8 +175,20 @@
         if (S.prueba && S.resp.filter(Boolean).length < S.prueba.pasos.length) { voz.callar(); Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })).then(cerrar, cerrar); }
         else cerrar();
       };
-      pg.appendChild(el("div", "sap-tit", p.titulo)); var sub = el("div", "sap-sub", "Preparando la prueba…"); pg.appendChild(sub);
-      Promise.resolve(api.empezar(p.proyecto_id || String(p.id || "").replace(/^pr:/, ""))).then(function (r) {
+      pg.appendChild(el("div", "sap-tit", p.titulo)); var sub = el("div", "sap-sub", soloVer ? "Abriendo…" : "Preparando la prueba…"); pg.appendChild(sub);
+      if (soloVer) {   // ver sin probar (Plataforma de pruebas): nada se empieza ni se graba
+        root.classList.add("ver"); rotulo.textContent = p.titulo || "Prueba";
+        Promise.resolve(api.detalle(String(p.id || ""))).then(function (r) {
+          if (!S.vivo) return;
+          if (!r || !r.ok || !r.prueba) { sub.textContent = (r && r.error) || "No pude abrir la prueba. Intenta otra vez."; return; }
+          S.prueba = r.prueba; S.lee = r.prueba.pasos || []; S.prueba.pasos = []; S.resp = [];
+          S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
+          S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";
+          if (S.banco) { root.classList.add("sap-b"); bn = el("div", "sap-bn"); root.insertBefore(bn, pg); }
+          rotulo.textContent = r.prueba.nombre || p.titulo || "Prueba";
+          pintarVer();
+        }, function () { sub.textContent = "No pude abrir la prueba. Intenta otra vez."; });
+      } else Promise.resolve(api.empezar(p.proyecto_id || String(p.id || "").replace(/^pr:/, ""))).then(function (r) {
         if (!S.vivo) return;
         if (!r || !r.ok) { sub.textContent = (r && r.error) || "No pude abrir la prueba. Intenta otra vez."; return; }
         S.prueba = r.prueba; S.i = r.prueba.paso || 0; S.resp = r.prueba.pasos.map(function (x) { return x.respuesta || ""; });
@@ -204,6 +223,23 @@
         pg.appendChild(rs); S.botones = rs;
         S.err = el("div", "sap-err"); pg.appendChild(S.err);
         if (!S.banco) { var pie = el("div", "sap-pie"); pie.innerHTML = "También puedes decirlo en voz alta. Si algo falla, <b>el registro va a Claudio</b>."; pg.appendChild(pie); }
+      }
+      /* Ver sin probar: la página arriba (si tiene) y abajo su estado, los pasos para leer (si no tiene página), sus opciones
+         y la barra de chat. Elegir y anotar solo en una prueba del registro (con proyecto). */
+      function pintarVer() {
+        var P = S.prueba; pg.innerHTML = "";
+        if (S.banco && S.montado !== S.banco) { S.montado = S.banco; S.pagina = montarPagina(bn, S.banco, "Abriendo el prototipo…"); }
+        if (!S.banco) pg.appendChild(el("div", "sap-tit", P.nombre || p.titulo));
+        if (P.linea) pg.appendChild(el("div", "sap-est", P.linea));
+        if (!S.banco && S.lee.length) {
+          var ol = el("ol", "sap-lee");
+          S.lee.forEach(function (x) { var li = el("li", "", x.haces); li.appendChild(el("small", "", "Debería: " + x.deberia)); ol.appendChild(li);
+            if (x.visual && api.visual) { var vb = el("button", "sap-ver"); vb.type = "button"; vb.appendChild(el("span", "", "Ver en pantalla")); vb.onclick = function () { verVisual(x.visual); }; li.appendChild(vb); } });
+          pg.appendChild(ol);
+        }
+        if (S.ops.length && P.proyecto_id) pg.appendChild(pintarOpciones());
+        if (api.nota && P.proyecto_id) pg.appendChild(pintarChat());
+        S.err = el("div", "sap-err"); pg.appendChild(S.err);
       }
       /* ── Pruebas v2 (#1220): elegir ahí mismo ── */
       function pintarOpciones() {
@@ -460,5 +496,5 @@
       function hablarSolo(t) { root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
     });
   }
-  w.SAPrueba = { abrir: abrir, voz: voz };
+  w.SAPrueba = { abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz };
 })(window, document);

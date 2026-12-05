@@ -196,7 +196,13 @@
     pruebaVisual: function (id) { return call('pruebaVisual', { id: id }); },
     /* Pruebas v2 (#1220): la barra de chat de la prueba (texto, foto o nota de voz) y elegir A · B · C ahí mismo → ajustes del proyecto */
     pruebaNota: function (b) { return call('pruebaNota', b || {}); },
-    pruebaElegir: function (b) { return call('pruebaElegir', b || {}); },   // la prueba visual de un paso (apps-script/pruebavisual.js)
+    pruebaElegir: function (b) { return call('pruebaElegir', b || {}); },
+    /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
+    pruebasHistorial: function () { return call('pruebasHistorial', {}); },
+    pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },
+    /* Revisado, como Gmail: lo que ya abriste (pruebas, pendientes, avisos), por administrador y por id */
+    revisados: function () { return call('revisados', {}); },
+    revisadoMarcar: function (ids) { return call('revisadoMarcar', { ids: ids }); },   // la prueba visual de un paso (apps-script/pruebavisual.js)
     /* El nuevo chat (js/sa-compositor.js): el micrófono dicta al cuadro y las plantillas personales del «+». */
     dictar: function (o) { return call('dictar', { audio: o.audio, mime: o.mime }); },
     plantillas: function (o) { return call('plantillas', o || {}); },

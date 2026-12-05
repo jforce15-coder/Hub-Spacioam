@@ -3718,6 +3718,10 @@ function hubApi_(body) {
       case 'pruebaNota': return json_(pruebaApi_(ses, 'nota', body));                       // Pruebas v2 (#1220): { proyecto_id, texto, adjunto?, voz? } → ajuste de Juan
       case 'pruebaElegir': return json_(pruebaApi_(ses, 'elegir', body));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
       case 'pruebaVisual': return json_(pruebaApi_(ses, 'visual', body));                   // { id } → la prueba visual de un paso, solo el principal (pruebavisual.js)
+      case 'pruebaDetalle': return json_(pruebaApi_(ses, 'detalle', body));                 // Plataforma de pruebas (4-dic-2026): { id: pr:… | pv:… } → su página, opciones y notas, sin empezar (pruebahistorial.js)
+      case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses));                      // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste (pruebahistorial.js)
+      case 'revisados': return json_(revisadoApi_(ses, 'leer', body));                      // Revisado (como Gmail): lo que ya abriste, por id (pruebahistorial.js)
+      case 'revisadoMarcar': return json_(revisadoApi_(ses, 'marcar', body));               // { ids } → quedan revisados para este administrador
       case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
       case 'pendienteNota': return json_(pendNota_(ses, body));                             // Pendientes: la nota de voz de «Responder», en texto (pendientes.js)
       case 'unirPr': return json_(unirPrSes_(ses, body.ref));                                 // app de Alma: botón «Unir» de Pendientes (unir.js)

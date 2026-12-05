@@ -6,10 +6,14 @@
      2. el banco entra al armazón sin redibujarse: su cabecera y su dock se esconden y sus pestañas salen en la tira;
      3. el micrófono se ve en TODA prueba (con banco, sin banco, sin proyecto, en Comentar) y una nota sin proyecto se guarda;
      4. tocar una opción solo la muestra; «Elegir» la manda; «Deshacer» la quita;
-     5. pantalla completa cubre la pantalla y «Listo» vuelve; sin errores de consola.
+     5. pantalla completa cubre la pantalla y «Listo» vuelve; sin errores de consola;
+     6. una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta: tocar B la muestra en el prototipo;
+        ninguna píldora ni herramienta queda cortada (envuelven);
+     7. en la vista REAL de la app (alma/inicio.html?prueba=…, con el Hub simulado) el prototipo mide lo mismo (Juan, 5-dic-2026:
+        «no puedo tomar decisiones, a penas se mira la pantalla del mockup»).
    Necesita playwright (npm i playwright; npx playwright install chromium). La corren los bots al unir (bots-prueba.yml) y a
    mano: node .github/armazon-prueba-navegador.js */
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { try { ({ chromium } = require(path.join(__dirname, '..', 'pruebas', 'node_modules', 'playwright'))); } catch (e2) { console.log('::error::Falta playwright: npm i playwright && npx playwright install chromium'); process.exit(1); } }
 const RAIZ = path.join(__dirname, '..');
@@ -21,17 +25,20 @@ html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template
 <main class="banco" data-una-pantalla><header class="cab"><h1>Banco inventado</h1><button id="ayuda-abrir">Qué es y cómo probar</button><button id="reiniciar">Reiniciar</button></header>
 <section class="escena"><div class="tel" id="tel"></div></section>
 <nav class="dock"><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="f1"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Probar</span></button>
-<button role="tab" aria-selected="false" data-tab="f2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg><span>Color</span></button></div>
+<button role="tab" aria-selected="false" data-tab="f2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg><span>Color</span></button>
+<button role="tab" aria-selected="false" data-tab="f3"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg><span>Botón</span></button></div>
 <div class="fila on" id="f1"><button class="op" id="rec">Recorrido de ejemplo</button></div>
-<div class="fila" id="f2"><button class="op" data-c="#a33" aria-pressed="true">Rojo</button><button class="op" data-c="#33a" aria-pressed="false">Azul</button></div></nav></main>
+<div class="fila" id="f2"><button class="op" data-c="#a33" aria-pressed="true">Rojo</button><button class="op" data-c="#33a" aria-pressed="false">Azul</button></div>
+<div class="fila" id="f3"><span class="etq">Dónde va el botón</span><button class="op" data-f="A" aria-pressed="true">A · Abajo</button><button class="op" data-f="B" aria-pressed="false">B · Arriba</button><button class="op" id="simular">Simular un toque</button></div></nav></main>
 <dialog id="ayuda"><h2>Qué es y cómo probar</h2><p>Un banco inventado para la revisión.</p></dialog>
 <script>
 document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function(){document.querySelectorAll('[role=tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===t));document.getElementById(x.dataset.tab).classList.toggle('on',x===t)})}});
+document.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('tel').dataset.forma=b.dataset.f}});
 document.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-c]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('tel').style.background=b.dataset.c}});
 </script></body></html>`;
 const PLANO = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="alma:aparato" content="kindle"></head><body style="margin:0;height:100vh;background:#eee;display:grid;place-items:center"><p>Página de Kindle</p></body></html>';
 const GUION = { pasos: [{ haces: 'Toca Color y luego Azul', deberia: 'Debería verse el teléfono azul' }, { haces: 'Toca Recorrido', deberia: 'Debería moverse' }],
-  opciones: [{ grupo: 'forma', titulo: 'Dónde va el botón', opciones: [{ k: 'A', t: 'A · Abajo (recomendado)' }, { k: 'B', t: 'B · Arriba' }] }] };
+  opciones: [{ grupo: 'forma', titulo: 'Dónde va el botón', opciones: [{ k: 'A', t: 'A · Abajo (recomendado)' }, { k: 'B', t: 'B · Arriba' }, { k: 'C', t: 'C · Una opción con un nombre largo para ver que las píldoras envuelven y nunca se cortan' }] }] };
 
 function arnes() {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
@@ -59,7 +66,8 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
   const medir = p => p.evaluate(() => { const e = document.querySelector('.sap .sap-esc').getBoundingClientRect(), r = document.querySelector('.sap .sap-marco').getBoundingClientRect();
     return { ew: e.width, eh: e.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
   const mic = p => p.evaluate(() => { const b = document.querySelector('.sap-top .sap-mic'); if (!b) return false; const r = b.getBoundingClientRect(), s = getComputedStyle(b); return r.width >= 40 && r.height >= 36 && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.5 && r.top >= 0 && r.bottom <= innerHeight; });
-  for (const [W, Hh] of [[390, 844], [820, 1180]]) {
+  const cortadas = p => p.evaluate(() => [...document.querySelectorAll('.sap-op, .sap-elige, .sap-tira button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 1); }).map(e => e.textContent.trim().slice(0, 24)).join(', '));
+  for (const [W, Hh] of [[430, 932], [390, 844], [820, 1180]]) {
     const ipad = W >= 700, nom = W + '×' + Hh;
     const abre = async (k, m) => {
       const p = await b.newPage({ viewport: { width: W, height: Hh }, hasTouch: true }); p.errs = [];
@@ -78,13 +86,17 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     const esc = fr && await fr.evaluate(() => ['.cab', '.dock'].map(s => getComputedStyle(document.querySelector(s)).display));
     ok(esc && esc.every(x => x === 'none'), nom + ' · 2 · la cabecera y el dock del banco se esconden (los pone el armazón)');
     const tira = await p.$$eval('.sap-tira button', bs => bs.map(x => x.dataset.k + ':' + x.textContent.trim()));
-    ok(tira[0] === 'probar:Probar' && tira.some(t => /^d:forma/.test(t)) && tira.some(t => /^b:1:Color/.test(t)), nom + ' · 2 · la tira: Probar, la pregunta del guion y las pestañas del banco (' + tira.join(', ') + ')');
+    ok(tira[0] === 'probar:Probar' && tira.some(t => /^d:forma/.test(t)) && tira.some(t => /^b:1:Color/.test(t)) && !tira.some(t => /Botón/.test(t)), nom + ' · 2 · la tira: Probar, la pregunta del guion (junto con su pestaña del banco, sin repetirla) y las demás pestañas (' + tira.join(', ') + ')');
     ok(await mic(p), nom + ' · 3 · el micrófono se ve (con banco)');
     await p.click('.sap-tira button[data-k="b:1"]'); await p.waitForTimeout(400);
     await p.click('.sap-panel .sap-op:has-text("Azul")'); await p.waitForTimeout(400);
     ok(await fr.evaluate(() => document.getElementById('tel').style.background) === 'rgb(51, 51, 170)', nom + ' · 2 · una píldora de abajo toca el botón del banco');
     await p.click('.sap-tira button[data-k="d:forma"]'); await p.waitForTimeout(200);
-    await p.click('.sap-panel .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(200);
+    ok(await fr.evaluate(() => document.querySelector('[data-tab=f3]').getAttribute('aria-selected')) === 'true', nom + ' · 6 · la pregunta del guion abre su pestaña en el banco');
+    ok(await cortadas(p) === '', nom + ' · 6 · ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
+    ok(await p.isVisible('.sap-panel .sap-op:has-text("Simular un toque")') && (await p.$$('.sap-panel .sap-op:has-text("Abajo")')).length === 1, nom + ' · 6 · lo demás de esa pestaña sale «En el prototipo», sin repetir A · B');
+    await p.click('.sap-panel .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(500);
+    ok(await fr.evaluate(() => document.getElementById('tel').dataset.forma) === 'B', nom + ' · 6 · tocar B la muestra en el prototipo');
     ok(!(await p.evaluate(() => LOG.some(x => x[0] === 'elegir'))) && await p.isVisible('.sap-elige.si'), nom + ' · 4 · tocar una opción solo la muestra y aparece «Elegir»');
     await p.click('.sap-elige.si'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no'), nom + ' · 4 · «Elegir B» la manda y aparece «Deshacer»');
@@ -112,6 +124,41 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     ok(await mic(p) && await p.isVisible('.sap-sola'), nom + ' · 3 · sin archivo: el teléfono con la roca y el micrófono');
     await p.close();
   }
+  /* 7 · La vista REAL de la app: alma/inicio.html?prueba=pr:p1 servida de este repo, con el Hub simulado (nada sale a internet) */
+  const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2' };
+  const srv = http.createServer((q, r) => { let f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+  await new Promise(l => srv.listen(0, '127.0.0.1', l)); const base = 'http://127.0.0.1:' + srv.address().port + '/';
+  const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
+  const PR = { id: 't1', proyecto_id: 'p1', nombre: 'Prueba inventada', paso: 0, banco: 'b1', opciones: GUION.opciones, anotaciones: { notas: [], eleccion: {} }, pasos: GUION.pasos.map(x => ({ haces: x.haces, deberia: x.deberia, donde: 'app' })) };
+  const RESP = { verify: { ok: true, profile: PERFIL }, pruebasHistorial: { ok: true, tipos: [], recientes: 5, lista: [{ id: 'pr:p1', proyecto_id: 'p1', titulo: PR.nombre, estado: 'por probar', tipo: 'elegir', ts: Date.now() }] },
+    pruebaEmpezar: { ok: true, prueba: PR, decir: '' }, pruebaVisual: { ok: true, nombre: 'banco', html: BANCO }, revisados: { ok: true, mapa: {} } };
+  for (const [W, Hh] of [[430, 932], [390, 844], [820, 1180]]) {
+    const nom = 'app ' + W + '×' + Hh, ipad = W >= 700;
+    const ctx = await b.newContext({ viewport: { width: W, height: Hh }, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+    const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
+    await ctx.addInitScript(x => { try { localStorage.setItem('sa_auth', x); } catch (e) {} window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } }; }, ses);
+    await ctx.route('**/*', route => {
+      const q = route.request(), u = q.url(), m = q.method();
+      if (/script\.google(usercontent)?\.com/.test(u)) { let bd = {}; try { bd = JSON.parse(q.postData() || '{}'); } catch (e) {} return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(RESP[bd.action] || { ok: true, prueba: true }) }); }
+      if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return u.startsWith(base) ? route.continue() : route.abort();
+    });
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => { if (!/serviceWorker/.test(e.message)) errs.push(e.message); });
+    await p.goto(base + 'alma/inicio.html?prueba=pr:p1', { waitUntil: 'load' });
+    let abrio = true; try { await p.waitForSelector('.sap .sap-esc iframe', { timeout: 25000 }); } catch (e) { abrio = false; }
+    ok(abrio, nom + ' · 7 · el enlace de la prueba la abre en la app');
+    if (abrio) {
+      await p.waitForTimeout(1500);
+      const r = await medir(p);
+      if (ipad) ok(r.ew / r.W >= 0.5, nom + ' · 7 · en la app el prototipo ocupa la mitad del ancho o más (' + Math.round(r.ew / r.W * 100) + ' %)');
+      else ok(r.eh / r.Hh >= 0.6 && r.ew / r.W >= 0.9, nom + ' · 7 · en la app el prototipo usa todo el ancho y al menos el 60 % del alto (' + Math.round(r.ew) + ' × ' + Math.round(r.eh) + ', ' + Math.round(r.eh / r.Hh * 100) + ' %)');
+      ok(await mic(p), nom + ' · 7 · en la app el micrófono se ve');
+      ok(await cortadas(p) === '', nom + ' · 7 · en la app ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
+      ok(!errs.length, nom + ' · 7 · sin errores (' + errs.slice(0, 2).join(' · ') + ')');
+    }
+    await ctx.close();
+  }
+  srv.close();
   await b.close(); fs.rmSync(dir, { recursive: true, force: true });
   if (fallo) process.exit(1);
   console.log('Armazón de las pruebas en el navegador: OK.');

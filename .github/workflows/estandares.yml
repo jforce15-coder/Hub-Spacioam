@@ -528,6 +528,9 @@ jobs:
       - name: Tras una notificación, Alma solo contesta si le responden; otra plática o ruido, silencio (dobles)
         # 17-nov: Juan: en llamada o modo continuo, cualquier voz después del aviso se tomaba como su respuesta.
         run: node .github/aviso-respuesta.js apps-script
+      - name: El aviso que la app le pasa a Alma en la llamada no cuenta como palabras de Juan (dobles)
+        # 4-dic: Juan: el aviso «(Aviso de la app, no lo dije yo…)» se coló en las palabras de un pedido a Claudio.
+        run: node .github/literal-aviso.js apps-script
       - name: Ahorro del cupo de Google, conteo por función, intervalos respetados y lo del webhook en la misma vuelta (dobles)
         # 14-nov: el Hub gastaba 7 000–12 000 llamadas al día y «Huéspedes» (lo automático de procesarCola) era el 65–70 %,
         # casi plano de madrugada. Ahora cada llamada dice qué función la hizo y lo que se repetía sin necesidad se espacia.

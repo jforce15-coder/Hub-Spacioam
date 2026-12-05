@@ -57,6 +57,10 @@ jobs:
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs
 
+      - name: Enlaces universales - apple-app-site-association es JSON, trae el appID de la app y solo abre /alma/*; Pages y el KV lo sirven
+        # 5-dic-2026 (Juan): hub.spacioam.com/alma/... tocado en Mensajes, WhatsApp, Mail o Notas abre la app, no Safari.
+        run: node .github/enlaces-universales.mjs
+
       - name: El karaoke de la llamada - nada antes de que suene, dos renglones que caben y la palabra que suena aparte
         # 2-dic-2026 (Juan eligió B): el texto salía antes de que Alma lo dijera y a veces no cabía.
         run: node .github/karaoke.js

@@ -1,0 +1,5 @@
+# Jekyll de GitHub Pages: igual que sin este archivo, más la carpeta .well-known (Jekyll se salta las que empiezan con
+# punto). Ahí va apple-app-site-association: los enlaces universales de hub.spacioam.com/alma/ abren la app de Alma
+# (Juan, 5-dic-2026). Lo que se sirve en hub.spacioam.com sale del KV (decisión 006); esto deja igual el respaldo de Pages.
+include:
+  - .well-known

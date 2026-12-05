@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["P873UDT96V.com.spacioam.alma"],
+        "components": [
+          { "/": "/alma/*", "comment": "Solo /alma/ abre la app de Alma (Juan, 5-dic-2026); hola, login, kindle y lo demás siguen en Safari." }
+        ]
+      }
+    ]
+  }
+}

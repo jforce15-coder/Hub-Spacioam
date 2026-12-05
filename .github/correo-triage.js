@@ -157,7 +157,7 @@ const correos = () => [
   const nClas = c.claudes.filter(x => /^Clasificas/.test(x)).length;
   c.ctx.ctriArmar_(2);
   ok(c.claudes.filter(x => /^Clasificas/.test(x)).length === nClas, 'cada correo se clasifica una sola vez (la segunda vuelta no llama al clasificador)');
-  ok(c.ctx._busquedas.every(q => /^in:inbox newer_than:\d+d -in:chats$/.test(q)), 'lee la bandeja del Hub con una búsqueda acotada');
+  ok(c.ctx._busquedas.filter(q => /^in:inbox/.test(q)).every(q => /^in:inbox newer_than:\d+d -in:chats -from:me$/.test(q)), 'lee la bandeja del Hub con una búsqueda acotada y sin lo que manda el propio Hub (sus avisos tapaban lo de afuera)');
   /* borrado automático */
   const ix = cab.indexOf('visto'); sh.filas[1][ix] = new Date(Date.now() - 20 * 86400000).toISOString();
   const antes = sh.filas.length; c.ctx.ctriPodar_(sh);

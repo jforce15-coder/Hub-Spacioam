@@ -75,7 +75,8 @@ function ctriLeerHub_(dias) {
   var propias = correoPropias_(), mias = [];
   adminsOp_().forEach(function (a) { if (a.principal) [a.email].concat(a.alternos || []).forEach(function (d) { if (d) mias.push(String(d).toLowerCase()); }); });
   var hilos = [];
-  try { hilos = GmailApp.search('in:inbox newer_than:' + dias + 'd -in:chats', 0, CTRI_HILOS_) || []; } catch (e) { console.error('ctriLeerHub_ Gmail: ' + e); return { items: [], error: 'gmail' }; }
+  /* Sin lo que manda el propio Hub (-from:me): sus avisos llenaban los 40 hilos y tapaban lo de afuera (medido el 5-dic: 40 de 40). */
+  try { hilos = GmailApp.search('in:inbox newer_than:' + dias + 'd -in:chats -from:me', 0, CTRI_HILOS_) || []; } catch (e) { console.error('ctriLeerHub_ Gmail: ' + e); return { items: [], error: 'gmail' }; }
   var sh = hojaCtri_(), guardadas = {}, filas = agFilas_(sh, CTRI_CAB_);
   filas.forEach(function (f) { guardadas[f.id] = f; });
   var limite = Date.now() - dias * 86400000, nuevos = {}, especiales = [];

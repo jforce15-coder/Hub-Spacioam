@@ -896,6 +896,9 @@ jobs:
       - name: Turno en vivo, en Modo calle o conferencia el estado se contesta con hechos, el sí al borrador sale en el turno, la voz local con plazo largo y el chat pinta lo de segundo plano (dobles)
         # 25-nov-2026: «Me decía que estaba en eso, pero jamás me dio una respuesta»: cuatro turnos de la conferencia en segundo plano sin una vuelta del modelo.
         run: node .github/turno-vivo.js apps-script
+      - name: ¿Se envió? una sola verdad, la auditoría al colgar y el estado en cualquier canal consultan el registro de envíos y la plataforma, nunca dicen «no salió» (dobles)
+        # 5-dic-2026: «Alma me dijo 2 veces después del envío que el mensaje no se había enviado»: la auditoría miró solo la llamada y no el registro.
+        run: node .github/envio-verdad.js apps-script
       - name: Espera de Alma, tecleo para lo corto y coro de espera pasados 2,5 s; envío confirmado de fondo, sin tecleo, «lo estoy enviando» y aviso si falla (dobles)
         # 17-nov-2026 (Juan): «el typing es mientras se procesa; el eco es el sonido de espera» y «después de confirmado el envío, ya no typing».
         run: node .github/espera-coro.js apps-script

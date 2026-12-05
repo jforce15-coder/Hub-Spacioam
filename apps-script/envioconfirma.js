@@ -21,7 +21,7 @@
 
 var ENVIO_TURNO_ = '';   // lo que Juan escribió o dijo en este turno, sin notas (opProcesar_ lo pone; vacío: AGENTE_TEXTO_ sin la nota de la app)
 var ENVIO_SI_PALABRAS_ = 12;   // un sí es corto: «Sí, mándalo así como está» cabe; un párrafo no es un sí
-var ENVIO_SI_RE_ = /^(?:s[ií]+|sip|ok|okay|va|vale|claro|perfecto|adelante|dale|de acuerdo|correcto|exacto|exactamente|afirmativo|as[ií] es|eso es|[aá]ndale|[oó]rale|por supuesto|confirmo|confirmado|procede|hazlo|enviar|env[ií]alo|env[ií]ala|env[ií]aselo|env[ií]asela|m[aá]ndalo|m[aá]ndala|m[aá]ndaselo|m[aá]ndasela|m[aá]ndale|env[ií]ale|as[ií] est[aá] bien|as[ií] (?:m[aá]ndalo|env[ií]alo)|tal cual|est[aá] bien)(?![a-záéíóúñ])/i;
+var ENVIO_SI_RE_ = /^(?:s[ií]+|sip|ok|okay|okey|va|vale|claro|perfecto|adelante|dale|de acuerdo|correcto|exacto|exactamente|afirmativo|as[ií] es|eso es|[aá]ndale|[oó]rale|por supuesto|confirmo|confirmado|procede|hazlo|enviar|env[ií]alo|env[ií]ala|env[ií]aselo|env[ií]asela|m[aá]ndalo|m[aá]ndala|m[aá]ndaselo|m[aá]ndasela|m[aá]ndale|env[ií]ale|as[ií] est[aá] bien|as[ií] (?:m[aá]ndalo|env[ií]alo)|tal cual|est[aá] bien)(?![a-záéíóúñ])/i;
 var ENVIO_SI_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|todav[ií]a no|a[uú]n no|espera|esp[eé]rate|despu[eé]s|luego|mejor no|cambia|corrige|qu[ií]tale|agr[eé]gale|pero)(?![a-záéíóúñ])/i;
 var ENVIO_PREGUNTA_RE_ = /[¿?]|(?:^|[^a-záéíóúñ])(?:qu[eé] pas[oó]|cu[eé]nta(?:me|nos)?|en qu[eé] (?:estado|qued[oó]|va|vamos|est[aá])|c[oó]mo (?:va|vas|vamos|qued[oó])|le (?:escribiste|mandaste|enviaste|respondiste|contestaste|dijiste|avisaste)|ya (?:le )?(?:escribiste|mandaste|enviaste|sali[oó]|se (?:envi[oó]|mand[oó]))|(?:se|lo|la) (?:envi[oó]|mand[oó]|enviaste|mandaste)|alguna noticia|qu[eé] se hizo|qu[eé] hiciste|estado de)(?![a-záéíóúñ])/i;
 /* Un pedido de enviar tan claro como la orden, en subjuntivo o infinitivo («necesito que le escribas al huésped que…»). */
@@ -95,6 +95,16 @@ function envioEsOrden_(t) {
   var ver = typeof ENVIO_DIRECTO_VER_RE_ !== 'undefined' && ENVIO_DIRECTO_VER_RE_.test(s);
   return orden || (ENVIO_PIDE_RE_.test(s) && !ver);
 }
+/* ═══ LA MULETILLA ANTES DEL SÍ (Juan, 4-dic-2026, #979) ═══════════════════════════════════════════════════════════════
+   5-dic 01:11 UTC, en una llamada: Juan dijo «Bueno, envíalo, envíalo, envíalo.» y el envío quedó como borrador («no es un
+   sí ni una orden de enviar»): ENVIO_SI_RE_ empieza en la primera palabra y «Bueno» la tapaba. Ahora, antes de juzgar cada
+   frase, se le quitan las muletillas cortas del principio («bueno», «pues», «este,», «eh», «ah», «mmm», «entonces», «ya»,
+   «a ver», «okey»). Si no queda nada, la frase se juzga entera. «Bueno, no» sigue siendo un no. */
+var ENVIO_MULETILLA_RE_ = /^(?:(?:bueno|pues|eh+|ah+|mm+|entonces|ya|a ver|okey|oye|mira|este(?=\s*,))(?![a-záéíóúñ])[\s,.;:¡!…]*)+/i;
+function envioSinMuletilla_(f) {
+  var s = String(f || '').trim(), q = s.replace(ENVIO_MULETILLA_RE_, '').trim();
+  return q || s;
+}
 /* ¿El turno confirma un envío? → { ok, por } (por: sí, orden, llamada, pendientes, o por qué no). Pura sobre el texto. */
 function envioTurnoConfirma_(t) {
   var s = String(t || '').trim();
@@ -103,13 +113,14 @@ function envioTurnoConfirma_(t) {
   if (!s) return { ok: false, por: 'sin un mensaje de Juan en este turno' };
   /* Frase por frase: «¿Qué pasó con el mensaje? Mándalo ya» trae una orden; «¿Qué pasó…? Cuéntame…» no. */
   var frases = s.split(/\n+|(?:[?!.…]+)(?=\s|$)/).map(function (f) { return f.trim(); }).filter(Boolean);
-  if (frases.some(function (f) { return /^(?:no|pero|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cambia|c[aá]mbiale|corrige|qu[ií]tale|agr[eé]gale)(?![a-záéíóúñ])/i.test(f); })) return { ok: false, por: 'Juan pide esperar o cambiar algo' };
+  var limpias = frases.map(envioSinMuletilla_);   // «Bueno, envíalo» → «envíalo» (arriba)
+  if (limpias.some(function (f) { return /^(?:no|pero|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cambia|c[aá]mbiale|corrige|qu[ií]tale|agr[eé]gale)(?![a-záéíóúñ])/i.test(f); })) return { ok: false, por: 'Juan pide esperar o cambiar algo' };
   var pregunta = false;
   for (var i = 0; i < frases.length; i++) {
     var f = frases[i], q = s.indexOf(f) >= 0 ? s.slice(s.indexOf(f), s.indexOf(f) + f.length + 1) : f;   // con su signo de cierre
     if (envioEsPregunta_(q) || envioEsPregunta_(f)) { pregunta = true; continue; }
-    if (envioEsSi_(f)) return { ok: true, por: 'sí' };
-    if (envioEsOrden_(f)) return { ok: true, por: 'orden de enviar' };
+    if (envioEsSi_(limpias[i])) return { ok: true, por: 'sí' };
+    if (envioEsOrden_(limpias[i])) return { ok: true, por: 'orden de enviar' };
   }
   return { ok: false, por: pregunta ? 'el mensaje de Juan es una pregunta, no un sí' : 'el mensaje de Juan no es un sí ni una orden de enviar' };
 }

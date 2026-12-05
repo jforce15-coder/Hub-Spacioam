@@ -58,7 +58,9 @@ function vozAlColgarSacar_(conv) {
   } finally { soltar(); }
 }
 var VOZ_ALCOLGAR_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|nop|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cancela(?:lo)?|c[aá]mbia(?:le|lo)?|corrige|corr[ií]gelo|qu[ií]tale|agr[eé]gale|equivocad[oa]|det[eé]nte|alto)(?![a-záéíóúñ])/i;
-var VOZ_ALCOLGAR_CIERRE_RE_ = /^(?:no|nada|nop|eso es todo|es todo)(?![a-záéíóúñ])/i, VOZ_ALCOLGAR_DEL_ENVIO_RE_ = /mand|env[ií]|escrib|dile|dig|cambi|corrig|cancel|equivoc|esper/i;
+/* «De momento no.» a «¿Necesitas algo más?» también es cierre (Juan, 4-dic-2026, #979: 5-dic 01:03 UTC el envío quedó como
+   borrador porque el cierre tenía que empezar con «no»). Antes puede ir «gracias», «bueno» u «ok». */
+var VOZ_ALCOLGAR_CIERRE_RE_ = /^(?:(?:(?:muchas )?gracias|bueno|pues|ok|okey|est[aá] bien|perfecto)[\s,.;:]+)?(?:(?:de momento|por (?:ahora|el momento|hoy|lo pronto|ahorita)|ahorita|ahora)[\s,]+no|no|nada|nop|eso es todo|es todo|eso ser[ií]a todo|ser[ií]a todo)(?![a-záéíóúñ])/i, VOZ_ALCOLGAR_DEL_ENVIO_RE_ = /mand|env[ií]|escrib|dile|dig|c[aá]mbi|corrig|cancel|equivoc|esper|qu[ií]t|agreg|agr[eé]g/i;
 /* Pura: ¿Juan dijo «no», «espera», «cámbialo»… DESPUÉS de esa herramienta (hasta el siguiente pedido de envío distinto)?
    '' si no; si sí, por qué. Un «No, gracias» corto a «¿Necesitas algo más?» es cierre de la llamada, no un no al envío. */
 function vozAlColgarDespues_(tr, pedido) {
@@ -120,12 +122,24 @@ function vozAlColgarProcesar_(conv, tr) {
     var x = r.x, adm = null; try { adm = adminPorTel_(x.tel); } catch (e) {}
     if (!adm) return;
     try { vozTraza_('enviar_al_colgar', { caller_id: x.tel }, { ok: r.juez.ok, error: r.juez.ok ? '' : r.juez.por }); } catch (e) {}
-    if (!r.juez.ok) { vozEnvioSinSi_(adm, x.pedido, r.juez); return; }
+    if (!r.juez.ok) { vozEnvioSinSi_(adm, x.pedido, r.juez); vozAlColgarAvisar_(adm, x.pedido, r.juez); return; }
     if (vozEnvioRepetido_(x.tel, x.pedido, true)) return;   // ya salió uno igual en estos 10 min
     vozEnvioRepetido_(x.tel, x.pedido);
     vozSecEncolar_(x.tel, VOZ_ENVIO_PREFIJO_ + x.pedido, false, true);
   });
   return suyos.length;
+}
+/* ═══ AL COLGAR, SI QUEDÓ BORRADOR, JUAN SE ENTERA (Juan, 4-dic-2026, #979) ═══════════════════════════════════════════
+   5-dic 01:03 UTC: en la llamada Alma dijo «Lo estoy enviando», al colgar el envío quedó como borrador y solo se anotó en
+   su chat: Juan creyó que había salido. Ahora, además del borrador, le llega un aviso a Pendientes con notificación
+   (pendAvisar_, el mismo canal de vozEnvioFallo_): a quién iba, por qué no salió y que con su «sí» sale. */
+function vozAlColgarAvisoTexto_(pedido, juez) {
+  return 'No salió el mensaje que pediste en la llamada (' + String(pedido || '').slice(0, 160) + '): quedó como borrador porque ' +
+    String((juez && juez.por) || 'faltó tu sí') + '. Dime «sí» en el chat y lo envío.';
+}
+function vozAlColgarAvisar_(adm, pedido, juez) {
+  try { return pendAvisar_(adm, vozAlColgarAvisoTexto_(pedido, juez), { origen: 'segundo_plano', pedido: pedido, tipo: 'atencion', fallo: String((juez && juez.por) || '') }); }
+  catch (e) { console.error('vozAlColgarAvisar_: ' + e); return false; }
 }
 /* Respaldo si no llega el aviso de fin de llamada: lee las conversaciones ya terminadas. */
 function vozAlColgarRevisar() {

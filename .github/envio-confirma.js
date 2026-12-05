@@ -30,6 +30,12 @@ function caja() {
 /* ── 1. El texto ── */
 {
   const c = caja();
+  /* La muletilla antes del sí (5-dic 01:11 UTC: «Bueno, envíalo, envíalo, envíalo.» quedó como borrador). */
+  ['Bueno, envíalo, envíalo, envíalo.', 'Bueno, mándalo', 'Pues sí, envíalo', 'Eh, sí', 'A ver, mándalo así', 'Okey, envíalo', 'Este, sí, mándalo', 'Entonces envíalo', 'Ya, mándalo'
+  ].forEach(t => ok(c.envioTurnoConfirma_(t).ok, 'con muletilla, sí confirma: «' + t + '»'));
+  ['Bueno, no', 'Bueno, espera', 'Pues no, todavía no', 'Bueno, ¿ya salió?', 'Bueno', 'Este mensaje no me gusta', 'Bueno, sí, pero cámbiale el saludo'
+  ].forEach(t => ok(!c.envioTurnoConfirma_(t).ok, 'con muletilla, no confirma: «' + t + '»'));
+  ok(c.envioTurnoConfirma_('Bueno, no, espera').por === 'Juan pide esperar o cambiar algo', '«Bueno, no, espera» es pedir esperar');
   ['¿Qué pasó con «Mensaje a Rosa Prueba pendiente de envío»? Cuéntame qué se hizo y en qué estado quedó.',
     '¿Cómo va «Salida anticipada»? Cuéntame qué pasó, qué has hecho y en qué estado está.',
     'Alma, le escribiste al huésped de Brunelo', '¿Le mandaste el mensaje a Rosa?', 'Cuéntame en qué quedó lo de Rosa',
@@ -278,6 +284,13 @@ function caja() {
   ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo envío en cuanto colguemos.'), U('No, espera, mejor no se lo mandes.')]), 'al colgar: un «no» de Juan DESPUÉS de pedirlo lo frena');
   ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Listo.'), U('Es para otro, no para Jonathan.')]), 'al colgar: una corrección después de pedirlo lo frena');
   ok(sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U('No, gracias.')]), 'al colgar: «No, gracias» a «¿Necesitas algo más?» no frena el envío');
+  /* 5-dic 01:03 UTC: «De momento no.» a «¿Necesitas algo más?» quedó como un no al envío. */
+  ['De momento no.', 'Por ahora no, gracias', 'Ahorita no', 'Por el momento no', 'No, de momento no', 'Gracias, de momento no', 'Eso sería todo'].forEach(t =>
+    ok(sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U(t)]), 'al colgar: «' + t + '» a «¿Necesitas algo más?» es cierre, no frena el envío'));
+  ['De momento no lo mandes', 'Ahorita no, espera', 'Por ahora no, cámbiale el saludo'].forEach(t =>
+    ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U(t)]), 'al colgar: «' + t + '» sí frena el envío'));
+  ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('¿Se lo mando así?'), U('De momento no.')]), 'al colgar: «De momento no» a una pregunta del envío frena');
+  ok(sale([U('Bueno, envíalo, envíalo, envíalo.'), H(P3), U('Gracias.')]), 'al colgar: «Bueno, envíalo…» confirma (5-dic 01:11)');
   const PB = 'A Baldone 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana.', PA = 'A A4 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana.';
   const trB = [U('Sí.'), H(PB), U('No, no. Baldone no. A4, edificio A4.'), A('Corregido. ¿Lo envío?'), U('Sí.'), H(PA), U('Gracias, hasta luego.')];
   const dos = c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: PB }, { conv: 'conv_a', pedido: PA }], trB);
@@ -292,6 +305,8 @@ function caja() {
   ok(/if \(!juez\.ok && vozAlColgarEspera_\(juez\.por\) && \/\^conv_\/[\s\S]*vozAlColgarGuardar_\(b\.conv_id, tel, pedido\)\)/.test(f) && f.indexOf('vozAlColgarGuardar_') < f.indexOf('vozEnvioSinSi_(adm, pedido, juez)'), 'enviar_confirmado: sin el sí en la llamada, queda para al colgar');
   ok(/vozMarcar_\(convEL\)[\s\S]{0,200}vozAlColgarDesdeApi_\(convEL\)/.test(pc) && !/vozAlColgarProcesar_\(convEL, d\.transcript/.test(pc), 'el fin de llamada procesa los envíos que esperaban, una sola vez, sin creerle a la transcripción del aviso');
   const pr = (/\nfunction vozAlColgarProcesar_\(conv, tr\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
+  ok(/if \(!r\.juez\.ok\) \{ vozEnvioSinSi_\(adm, x\.pedido, r\.juez\); vozAlColgarAvisar_\(adm, x\.pedido, r\.juez\);/.test(pr), 'al colgar: si queda borrador, a Juan le llega un aviso (5-dic: no se enteró)');
+  ok(/No salió el mensaje[\s\S]*Pedro: llego tarde[\s\S]*Juan pide esperar[\s\S]*«sí»/.test(c.vozAlColgarAvisoTexto_('A Pedro: llego tarde', { por: 'Juan pide esperar o cambiar algo' })), 'el aviso dice qué no salió, por qué y que con su «sí» sale');
   ok(/if \(!r\.juez\.ok\) \{ vozEnvioSinSi_/.test(pr) && /vozEnvioRepetido_\(x\.tel, x\.pedido, true\)/.test(pr) && /vozSecEncolar_\(x\.tel, VOZ_ENVIO_PREFIJO_ \+ x\.pedido, false, true\)/.test(pr), 'al colgar: sin sí queda borrador; con sí sale por la cola de envíos con el freno de duplicados');
 }
 /* ── 7. La orden de Juan basta (2-dic-2026, Brunelo 1808: «necesito que le respondas…», «¿Qué le digo?», el texto,

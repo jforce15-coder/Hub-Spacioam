@@ -203,6 +203,8 @@ function calle_(ses, b) {
     if (out.seguira && ms.envio_fondo) out.hablar = CALLE_ENVIANDO_;   // el envío al huésped sigue por detrás: «Lo estoy enviando», nunca «enviado» (vozlocaltope.js)
     if (r.vivo) { ms.via = 'en vivo'; ms.motivo = r.vivo; }   // turnovivo.js
   }
+  /* El GIF de la emoción (gif.js, Juan 5-dic-2026): a veces la respuesta trae gif { emocion, idea }; la app lo pasa a la página. */
+  if (!b.aviso_id && typeof vozGifPoner_ === 'function') vozGifPoner_(adm, out, dicho);
   /* La voz de respaldo de Alma (alma-app, VozRespaldo; Juan, 17-nov-2026, #657) pide sin_audio: la dice la voz del iPhone,
      así con poca señal no se espera ni se baja el audio de ElevenLabs. */
   if (b.sin_audio) {

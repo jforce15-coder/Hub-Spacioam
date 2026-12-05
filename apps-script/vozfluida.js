@@ -253,6 +253,7 @@ function calleRapidaNucleo_(ses, b) {
   var guardar = b.especulativo ? function () {} : b.guardar_aparte ? function () { porGuardar = true; } : function (a, t, h) { var tG = Date.now(); calleGuardarCharla_(a, t, h, b.turno); ms.p.guardar = Date.now() - tG; tP = Date.now(); };
   var texto = String(b.texto || '').trim().slice(0, 2000), pedido = fluidaPedido_(texto);
   var fin = function (o, via) {
+    if (o.hablar && typeof vozGifPoner_ === 'function') vozGifPoner_(adm, o, pedido);   // el GIF de la emoción (gif.js; Juan, 5-dic-2026)
     if (o.hablar && b.voz_hibrida && !b.especulativo && typeof vozHibridaPoner_ === 'function') { var tH = Date.now(); vozHibridaPoner_(adm, o, t0); ms.voz = Date.now() - tH; }   // voz híbrida (#1012)
     if (porGuardar && o.hablar) o.por_guardar = true;
     ms.via = via; ms.total = Date.now() - t0; o.ms = ms; try { console.log('calleRapida ms ' + JSON.stringify(ms)); } catch (e) {}

@@ -13,19 +13,33 @@
    · si no hay nada a la vista, no se muestra.
    Uno a la vez: si ya hay un GIF en pantalla, el siguiente se ignora.
    De vez en cuando (Juan, 19-nov-2026: «está distrayendo mucho, sobre todo en el iPhone; debería aparecer ocasionalmente»):
-   después de una broma con GIF, las que vengan en los siguientes 5 min (10 en el teléfono) van sin GIF. Sin dependencias; no toca sa-nav.js ni alma-client.js. */
+   después de una broma con GIF, las que vengan en los siguientes 5 min (10 en el teléfono) van sin GIF. Sin dependencias; no toca sa-nav.js ni alma-client.js.
+   GIF de la emoción (Juan, 5-dic-2026): en la voz híbrida y la voz local, la respuesta del Hub trae a veces una emoción
+   (apps-script/gif.js, vozGifEmocion_) y la app manda AlmaVoz.evento({ tipo: "gif", idea, emocion }): el mismo camino y la
+   misma pausa de arriba (la única: la decide Juan). Los que no se muestran (por la pausa, sin nada a la vista u ocupada con
+   otro GIF) se cuentan aquí y viajan con el próximo pedido de GIF (saltados), para la cuenta del día (robot gif_cuenta). */
 (function () {
   "use strict";
-  var G = { activo: false, ult: 0 }, PAUSA_ANCHA = 300000, PAUSA_TEL = 600000;
+  var G = { activo: false, ult: 0 }, PAUSA_ANCHA = 300000, PAUSA_TEL = 600000, SALT = "almaGifSaltados";
+  /* Los que no se mostraron, hasta el próximo pedido al Hub (en el dispositivo; sin él, solo en memoria). */
+  var saltos = { pausa: 0, pantalla: 0, ocupado: 0 };
+  try { var gs = JSON.parse(localStorage.getItem(SALT) || "null"); if (gs) ["pausa", "pantalla", "ocupado"].forEach(function (k) { saltos[k] = Math.max(0, +gs[k] || 0); }); } catch (e) {}
+  function saltar(k) { saltos[k] = (saltos[k] || 0) + 1; try { localStorage.setItem(SALT, JSON.stringify(saltos)); } catch (e) {} }
   function pausa() { return (window.innerWidth >= 700 && window.innerHeight >= 500) ? PAUSA_ANCHA : PAUSA_TEL; }
   var QUIETO = false; try { QUIETO = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   function ses() { try { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
-  function hub(idea) {
+  function hub(idea, emocion) {
     var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;
     if (!d || !d.url) return Promise.resolve({ ok: false, error: "no_url" });
+    var van = { pausa: saltos.pausa, pantalla: saltos.pantalla, ocupado: saltos.ocupado };
     return fetch(d.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
-      body: JSON.stringify({ hub: 1, action: "gif", idea: idea, token: d.token, session: ses() }) })
-      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: "red" }; });
+      body: JSON.stringify({ hub: 1, action: "gif", idea: idea, emocion: emocion || "", saltados: van, token: d.token, session: ses() }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {   // ya los contó el Hub: se descuentan (los que llegaron mientras tanto se quedan)
+        if (r && r.error !== "Solo con el administrador principal.") { Object.keys(van).forEach(function (k) { saltos[k] = Math.max(0, saltos[k] - van[k]); }); try { localStorage.setItem(SALT, JSON.stringify(saltos)); } catch (e) {} }
+        return r;
+      })
+      .catch(function () { return { ok: false, error: "red" }; });
   }
   function visible(x) { return !!(x && x.offsetParent !== null && x.getClientRects().length); }
   function estilo() {
@@ -79,12 +93,14 @@
     m.appendChild(b); m.scrollTop = m.scrollHeight;
     setTimeout(function () { G.activo = false; }, Math.max(3, Math.min(10, +r.segundos || 6)) * 1000);
   }
-  function mostrar(idea) {
-    if (G.activo || !idea || document.visibilityState === "hidden") return;
-    if (G.ult && Date.now() - G.ult < pausa()) return;        // ocasional: esta broma va sin GIF
-    if (!cuadroDelTablero() && !chatDeLaLlamada()) return;   // nada a la vista: no se pide nada
+  function mostrar(idea, emocion) {
+    if (!idea) return;
+    if (G.activo) return saltar("ocupado");                   // ya hay un GIF en pantalla
+    if (document.visibilityState === "hidden") return saltar("pantalla");
+    if (G.ult && Date.now() - G.ult < pausa()) return saltar("pausa");        // ocasional: esta broma (o emoción) va sin GIF
+    if (!cuadroDelTablero() && !chatDeLaLlamada()) return saltar("pantalla");   // nada a la vista: no se pide nada
     G.activo = true; G.ult = Date.now();
-    hub(String(idea).slice(0, 60)).then(function (r) {
+    hub(String(idea).slice(0, 60), /^[a-z_]{2,20}$/.test(String(emocion || "")) ? String(emocion) : "").then(function (r) {
       if (!r || !r.ok || !/^https:\/\/[^\s"'<>]+$/.test(String(r.url || ""))) { G.activo = false; return; }
       estilo();
       var c = cuadroDelTablero(true); if (c && c !== true) return enCuadro(c, r);
@@ -97,7 +113,7 @@
   window.AlmaGif = {
     evento: function (e) {
       if (!e) return;
-      if (e.tipo === "gif") mostrar(e.idea);
+      if (e.tipo === "gif") mostrar(e.idea, e.emocion);
       else if (e.tipo === "estado" && e.estado !== "hablando" && e.estado !== "conectando") Array.prototype.forEach.call(document.querySelectorAll(".gifb"), function (g) { g.parentNode.removeChild(g); G.activo = false; });
     },
     /* Para las capturas y las pruebas: muestra un GIF ya resuelto, sin pedirlo al Hub */

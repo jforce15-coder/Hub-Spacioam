@@ -3,7 +3,7 @@
 Pedido de Juan (5-dic-2026): en el inicio, arriba al centro, ver con qué IA piensa Alma («yo uso Claude, pero hay gente que
 querrá ChatGPT u otro modelo»); que se puedan conectar también modelos sin filtros, sin recomendarlos; lo ilegal o sexual de
 la Vitrina «vivirá siempre dentro del usuario», bloqueado para su uso personal; y unos términos y condiciones que nos
-defiendan. Este documento es **solo el plan**: nada está construido. Las decisiones en niebla van en la sección 9, una por una.
+defiendan. Este documento es **solo el plan**: nada está construido. La política de contenido ya es tinta (Juan eligió la B, sección 5); las demás decisiones en niebla van en la sección 9, una por una.
 
 **Una palabra, un significado.** Juan dijo «cerebro», pero en el glosario **Cerebro de Alma** ya es otra cosa: la memoria
 donde Alma busca con prueba (fichas, playbooks, conversaciones, correos; `apps-script/cerebro.js`). Para no mezclarlas, este
@@ -72,27 +72,30 @@ Otros hechos que pesan:
 5. **Las protecciones de contenido van antes y después del modelo**, no dentro de él: revisan el pedido y lo que sale, con
    cualquier modelo (sección 5). Así un modelo sin filtros no apaga las reglas de Alma.
 
-## 5. Política de contenido (decisión en niebla: A o B)
+## 5. Política de contenido (tinta: Juan eligió la B, 5-dic-2026)
 
-### 5.1 Opción A: la de Juan tal cual
-Todo se permite en lo privado; la Vitrina se limita. Lo que alguien crea con contenido sexual, imágenes o incluso ilegal
-«vive siempre dentro del usuario», no se puede sacar ni compartir.
+Juan: «Respuesta B». Lo que sigue en niebla o para el abogado: cómo se verifica la edad, cómo se detecta cada nivel, cuándo
+se abre el nivel 2 y el texto legal (sección 9).
 
-Problema: lo ilegal no deja de serlo por estar en privado. Lo privado **vive en los servidores de Spacio AM** (Drive,
-hojas, BigQuery): guardarlo, o haber ayudado a crearlo, ya nos hace parte. Y Apple no deja en la App Store una app que
-se usa para eso.
-
-### 5.2 Opción B (recomendada): tres niveles, iguales con cualquier modelo
+### 5.1 Opción B (decidida): tres niveles, iguales con cualquier modelo
 | Nivel | Qué es | Dónde vive | Reglas |
 |---|---|---|---|
-| **1 · Uso general** | Todo lo de hoy: trabajo, negocio, creaciones normales | Privado o en la Vitrina | Como hoy |
+| **1 · Uso general** | Todo lo de hoy: trabajo, negocio, creaciones normales | Privado o en la Vitrina | Como hoy, con cualquier modelo |
 | **2 · Adulto legal, entre adultos** | Contenido sexual legal, de ficción o entre adultos que consienten | **Solo uso privado** | Edad verificada (18+); nunca en la Vitrina, nunca compartible ni exportable a otros; **solo en la web**, nunca en la app de iPhone; solo con un modelo conectado cuyo proveedor lo permita (Claude no lo permite) |
-| **3 · Ilegal: bloqueado siempre** | Abuso sexual infantil (incluso dibujado o hecho por IA); imágenes íntimas de personas reales sin su consentimiento y deepfakes sexuales; fraude y estafas; malware; armas | En ninguna parte | Se bloquea aunque sea privado y con cualquier modelo; se borra; la cuenta se cierra; **se reporta cuando la ley lo exige** |
+| **3 · Ilegal: bloqueado siempre** | Abuso sexual infantil (incluso dibujado o hecho por IA); imágenes íntimas o falsas (deepfakes) de personas reales sin su consentimiento; fraude y estafas; malware; armas | En ninguna parte | Se bloquea aunque sea privado y con cualquier modelo; se borra; la cuenta se cierra; **se reporta cuando la ley lo exige** (el abuso sexual infantil, siempre que la ley lo pida) |
 
 Por qué solo en la web el nivel 2: la guía de Apple prohíbe en la App Store el material «abiertamente sexual o
 pornográfico» (1.1.4) y saca las apps de contenido de usuarios «que terminan usándose sobre todo para contenido
 pornográfico» (1.2). Solo permite contenido adulto «incidental» que viene de un servicio web si está escondido de fábrica y
 se enciende en la web (1.2), y pide control de edad en apps de creadores (1.2.1(a)).
+
+### 5.2 Opción A (descartada): todo se permite en lo privado
+Todo se permite en lo privado; la Vitrina se limita. Lo que alguien crea con contenido sexual, imágenes o incluso ilegal
+«vive siempre dentro del usuario», no se puede sacar ni compartir.
+
+Por qué se descartó: lo ilegal no deja de serlo por estar en privado. Lo privado **vive en los servidores de Spacio AM** (Drive,
+hojas, BigQuery): guardarlo, o haber ayudado a crearlo, ya nos hace parte. Y Apple no deja en la App Store una app que
+se usa para eso.
 
 ### 5.3 Por qué unos términos y condiciones no nos protegen de lo ilegal (en simple)
 - Un contrato con el usuario no puede **autorizar un delito** ni quitarnos las obligaciones que pone la ley (reportar,
@@ -185,7 +188,7 @@ Solo el índice y los puntos clave; nada de esto es texto legal.
 6. Como administrador principal, veo qué modelo usa cada persona y si pasó la prueba del modelo.
 7. Como administrador principal, apago un proveedor o un modelo para todos si rompe las reglas o deja de funcionar.
 8. Como persona adulta verificada, uso un modelo conectado que permite contenido adulto solo en mi uso privado y en la web
-   (si Juan elige la opción B).
+   (nivel 2 de la política de contenido, cuando el abogado lo apruebe).
 9. Como persona que usa Alma, si pido algo del nivel 3, Alma no lo hace, con cualquier modelo, y me dice por qué.
 10. Como persona cuya imagen íntima se publicó sin su permiso, pido que se retire y se retira en menos de 48 h.
 
@@ -202,20 +205,18 @@ Solo el índice y los puntos clave; nada de esto es texto legal.
   abogado).
 - **T5 · Retiro de contenido** (página + Apps Script): formulario público para pedir retiro (48 h), con su cola en Pendientes.
 - **T6 · Más proveedores**: Google, un modelo abierto en un servicio, y al final «en tu computadora» con su puente.
-- **T7 · Nivel 2** (solo si Juan elige B y el abogado lo aprueba): verificación de edad, solo web, nunca en la Vitrina.
+- **T7 · Nivel 2** (decidido por Juan; se abre cuando el abogado lo aprueba): verificación de edad, solo web, nunca en la Vitrina.
 
 ## 9. Decisiones en niebla (para Juan, una por una, de la más urgente a la menos)
-1. **Política de contenido**: A (todo en lo privado, se limita la Vitrina) o B (tres niveles; lo ilegal bloqueado siempre).
-   Recomendado: **B**.
-2. **Cómo se llama en pantalla**: «Modelo» o «Cerebro» (y entonces la memoria de búsqueda pasa a llamarse «Memoria de Alma»).
+1. **Cómo se llama en pantalla**: «Modelo» o «Cerebro» (y entonces la memoria de búsqueda pasa a llamarse «Memoria de Alma»).
    Recomendado: **«Modelo»**.
-3. **Dónde va en el inicio**: A píldora arriba al centro, B subtítulo bajo la roca, C botón junto a Ajustes. Recomendado: **A**.
-4. **Cómo aparecen los modelos sin filtros**: A al final de la lista con su nota, B dentro de «Más modelos», C no se listan
+2. **Dónde va en el inicio**: A píldora arriba al centro, B subtítulo bajo la roca, C botón junto a Ajustes. Recomendado: **A**.
+3. **Cómo aparecen los modelos sin filtros**: A al final de la lista con su nota, B dentro de «Más modelos», C no se listan
    (solo «Otro modelo»). Recomendado: **B**.
-5. **El nivel 2 (adulto) existe o no**: aun con la opción B, se puede empezar sin nivel 2. Recomendado: **empezar sin nivel 2**
-   y abrirlo solo tras la revisión del abogado.
-6. **Quién puede elegir modelo**: todos los planes o solo el de pago (sección 3g). Recomendado: **todos, con su propia llave**.
-7. **Abogado**: a quién se le pide la revisión de los términos (EE. UU., España/UE y Guatemala).
+4. **Cuándo se abre el nivel 2** (ya decidido que existe): desde el principio o después. Recomendado: **después de la
+   revisión del abogado**, con la verificación de edad elegida (cómo se verifica también queda aquí).
+5. **Quién puede elegir modelo**: todos los planes o solo el de pago (sección 3g). Recomendado: **todos, con su propia llave**.
+6. **Abogado**: a quién se le pide la revisión de los términos (EE. UU., España/UE y Guatemala).
 
 ## 10. Riesgos
 - **Apple**: si la app de iPhone deja ver o crear contenido sexual, la pueden sacar de la App Store (1.1.4, 1.2).

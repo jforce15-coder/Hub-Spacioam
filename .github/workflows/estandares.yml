@@ -654,6 +654,9 @@ jobs:
         # 24-nov: Juan dijo que con la voz local se oye tecleo y tardan muchísimo en responder; meta: primera palabra en 2 s
         # (4 s con la secretaria). Duplex A: pensar antes con el texto parcial, solo leer y sin guardar.
         run: node .github/voz-fluida.js apps-script
+      - name: El GIF de la emoción en la voz híbrida, la regla sin IA, la respuesta rápida y la secretaria con camino al GIF, la pausa de Juan y la cuenta del día (dobles)
+        # 5-dic: desde el 30-nov la llamada era la voz híbrida y el GIF se había perdido (mostrar_gif solo existía en ElevenLabs).
+        run: node .github/voz-gif.js apps-script
       - name: La respuesta rápida no espera, sin candado, la sesión sin el candado del login, la conversación de la caché y guardar aparte (dobles)
         # 24-nov: build 443, Alma saludaba y nunca respondía: calleRapida tardaba 9-10 s y la app decía «sin internet».
         run: node .github/voz-rapida-sin-candado.js apps-script

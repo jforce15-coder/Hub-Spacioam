@@ -3675,7 +3675,7 @@ function hubApi_(body) {
       case 'vigilanciaDejar': return json_(vigDejarApi_(ses, body.id));                     // { id } → deja de vigilar
       case 'personalidad': return json_(personalidadApi_(ses));                             // Ajustes → Personalidad de Alma: adaptación y Modo Weebo, solo el principal (medidores.js)
       case 'personalidadFijar': return json_(personalidadFijarApi_(ses, body));             // { adapt_tope?, adapt_tope_huesped?, weebo_modo?, weebo_nivel? }
-      case 'gif': return json_(gifApi_(ses, body.idea));                                    // { idea } → el GIF de la broma (GIPHY rating g, nunca emoji), solo el principal (gif.js · js/alma-gif.js)
+      case 'gif': return json_(gifApi_(ses, body.idea, body));                              // { idea, emocion?, saltados? } → el GIF de la broma o de la emoción (GIPHY rating g, nunca emoji) y la cuenta del día; solo el principal (gif.js · js/alma-gif.js)
       case 'gifTemas': return json_(gifTemasApi_(ses));                                     // los GIFs de cada tema del Bento vivo (7 por tema, guardados; gif.js · js/alma-bento.js)
       case 'setControl': return json_(hubSetControl_(body.valores || {}));
       case 'tutoriales': return json_(hubTutoriales_());                                 // quién vio cada tutorial (tutoriales.js)
@@ -6237,6 +6237,7 @@ function dsBotApi_(body) {
       case 'temas_movidos': return json_(torRobot_(body));   // { dias ≤ 14 }: lo que la reclasificación de la noche movió o ligó, y si se deshizo; solo lectura (temasorden.js, #1102 T6)
       case 'temas_salud': return json_(temasSaludRobot_(body));   // { dias ≤ 7 }: por canal, filas del principal con y sin tema, y el material suelto que abrió un tema nuevo; solo números (temas.js)
       case 'gif_temas': return json_(gifTemasRobot_(body));   // Bento vivo: ver o cambiar los 7 GIFs de un tema { tema, urls | rehacer (q) | candidatos (q) } (gif.js)
+      case 'gif_cuenta': return json_(gifCuentaRobot_(body));   // { dias ≤ 14 }: GIF pedidos por día, de dónde salieron (giphy, caché, catálogo, sin GIF), por emoción y los que la página no mostró (pausa, pantalla, ocupado); solo números (gif.js)
       case 'gif_emociones': return json_(gifEmocionesRobot_(body));   // Tu día: el catálogo de GIF por emoción { emocion, candidatos (q, fotos) | urls (solo candidatas ya vistas) | quitar }; nunca se llena solo (gif.js)
       case 'tu_dia': return json_(tuDiaRobot_());   // Tu día del principal en números (sin títulos ni direcciones) (tudia.js)
       case 'amano_medir': return json_(amanoMedir_(body.dias));   // A la mano: la medición, solo números (amano.js)

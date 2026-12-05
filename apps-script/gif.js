@@ -60,19 +60,103 @@ function gifGiphy_(idea) {
   var g = aptos[Math.floor(Math.random() * Math.min(5, aptos.length))];
   return { ok: true, url: gifImagen_(g), alt: String(g.title || idea).slice(0, 80), fuente: 'giphy', credito: 'GIPHY', segundos: GIF_SEGUNDOS_ };
 }
+var GIF_DE_ = '';   // de dónde salió el último GIF de gifBuscar_: cache · giphy · catalogo · sin_gif ('' = idea que no sirve)
 function gifBuscar_(idea) {
+  GIF_DE_ = '';
   idea = gifIdea_(idea); if (!idea) return { ok: false, error: 'idea' };
   var c = null, k = 'gif_' + idea.toLowerCase().replace(/\s+/g, '_');
   try { c = JSON.parse(CacheService.getScriptCache().get(k) || 'null'); } catch (e) {}
-  if (c && c.ok) return c;
+  if (c && c.ok) { GIF_DE_ = 'cache'; return c; }
   var g = null; try { g = gifGiphy_(idea); } catch (e) { console.warn('gifGiphy_: ' + e); }
-  var r = g || gifDelCatalogo_(idea) || { ok: false, error: 'sin_gif' };
+  var cat = g ? null : gifDelCatalogo_(idea), r = g || cat || { ok: false, error: 'sin_gif' };
+  GIF_DE_ = g ? 'giphy' : cat ? 'catalogo' : 'sin_gif';
   if (g) { try { CacheService.getScriptCache().put(k, JSON.stringify(r), 21600); } catch (e) {} }
   return r;
 }
-function gifApi_(ses, idea) {
+/* gif { idea, emocion?, saltados? } (la página del inicio, js/alma-gif.js): el GIF y, de paso, la cuenta del día
+   (gifCuentaSumar_): emocion dice de dónde vino (una de VOZ_GIF_EMOCIONES_, «broma» o nada) y saltados trae los que la
+   página no mostró desde el último pedido (por la pausa, sin nada a la vista u ocupada con otro GIF). */
+function gifApi_(ses, idea, b) {
   if (!paraClaudePrincipalSes_(ses)) return { ok: false, error: 'Solo con el administrador principal.' };
-  return gifBuscar_(idea);
+  var r = gifBuscar_(idea);
+  try { gifCuentaSumar_(b || {}, GIF_DE_); } catch (e) { console.warn('gifCuentaSumar_: ' + e); }
+  return r;
+}
+
+/* ═══ GIF DE LA EMOCIÓN (la voz híbrida y la voz local; Juan, 5-dic-2026: «Sí») ═════════════════════════════════════════
+   Desde el 30-nov Juan habla con la voz híbrida: el Hub piensa con la respuesta rápida (calleRapida, vozfluida.js) o con
+   la secretaria (acción calle, calle.js) y ninguna tenía camino al GIF (mostrar_gif solo existe en el agente de
+   ElevenLabs). Ahora la respuesta trae, a veces, gif: { emocion, idea }: la emoción de una lista cerrada y su idea corta
+   en inglés para GIPHY. Lo decide ESTE código, sin otra llamada a la IA y sin tocar el prompt:
+     · Nunca con datos (un número en lo que se dijo o se contesta: horas, montos, fechas, códigos), ni con urgencias,
+       problemas, quejas, cobros, tristeza o disculpas (VOZ_GIF_NO_RE_), ni cuando pasa a la secretaria, sigue por detrás,
+       pregunta con opciones o va con Claudio. Solo con el administrador principal.
+     · Si no, la primera emoción que suena en lo que dijo Juan o en la respuesta (VOZ_GIF_SI_); «uy» solo si Juan empieza así.
+   La app (alma-app: VozFluidaReglas.gifIdea, ClaudioLocal → VozNativa.mostrarGif, la misma función que mostrar_gif) se
+   lo pasa a la página del inicio (AlmaVoz.evento «gif», js/alma-gif.js), que pide el GIF aquí (acción gif) y respeta su
+   pausa: después de un GIF, 5 min sin GIF (10 en el teléfono). La regla de la broma del agente (weebo.js) no cambia.
+   Check: .github/voz-gif.js (que la voz híbrida no pierda el camino al GIF). Glosario: «GIF de la emoción». */
+var VOZ_GIF_EMOCIONES_ = {
+  celebracion: ['celebration', 'slow clap applause', 'victory cheer'],
+  alegria:     ['happy dance', 'big smile', 'laughing together'],
+  sorpresa:    ['surprised wow', 'mind blown', 'jaw drop'],
+  ternura:     ['aww heartwarming', 'warm hug', 'sweet smile'],
+  uy:          ['oops', 'awkward smile', 'nervous laugh']
+};
+var VOZ_GIF_NO_RE_ = /\d|\b(?:urgent\w*|problema\w*|queja\w*|reclam\w*|falla\w*|fallo|fallaron|error\w*|no funciona\w*|no sirve|no abre|no puedo|no pude|no se pudo|no encontr\w*|no ha (?:respondido|contestado|llegado)|no contest\w*|se cayo|caid[oa]s?|rot[oa]s?|molest\w*|enoj\w*|preocup\w*|mal|malo|mala|grave|peligro\w*|perdi\w*|cancel\w*|reembols\w*|cobr\w*|pago\w*|pagar\w*|deuda\w*|multa\w*|denuncia\w*|policia|accidente\w*|hospital\w*|enferm\w*|murio|fallec\w*|funeral|triste\w*|lo siento|lamento|perdon\w*|disculp\w*|codigo\w*|clave\w*|contrasena|sin limpieza|esperando|todavia no|aun no|sin respuesta)\b/;
+var VOZ_GIF_SI_ = [
+  ['celebracion', /\b(?:felicidades|felicitaciones|te felicito|lo logr\w*|logramos|lo hicimos|lo conseguimos|salio perfecto|salio de maravilla|ganamos|exitazo|hurra|bravo|a celebrar|celebr\w*)\b/],
+  ['sorpresa', /\b(?:no me digas|wow|guau|increible|que sorpresa|no lo puedo creer|no te creo|impresionante|de veras)\b/],
+  ['ternura', /\b(?:que tiern[oa]|ternura|que lind[oa]|que bonit[oa]|te quiero|un abrazo|mis hijos|los ninos|mi bebe|el bebe|mi esposa|mi familia)\b/],
+  ['alegria', /\b(?:ja ja|jaja\w*|jeje\w*|que bien|que buena noticia|buenisim\w*|genial|me encanta|que alegria|que padre|que chido|feliz|felices|content[oa]s?|fantastic\w*|maravillos\w*)\b/],
+  ['uy', /^(?:uy|ups|oops|ay no|chin|chale|uf)\b/]
+];
+function vozGifNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+/* (lo que dijo Juan, lo que contesta Alma) → { emocion, idea } o null. Puro: lo prueba el check. */
+function vozGifEmocion_(pedido, hablar) {
+  var p = vozGifNorm_(pedido), h = vozGifNorm_(hablar), ambos = p + ' | ' + h;
+  if (!h || VOZ_GIF_NO_RE_.test(ambos)) return null;
+  for (var i = 0; i < VOZ_GIF_SI_.length; i++) {
+    var e = VOZ_GIF_SI_[i][0];
+    if (!VOZ_GIF_SI_[i][1].test(e === 'uy' ? p : ambos)) continue;
+    var l = VOZ_GIF_EMOCIONES_[e];
+    return { emocion: e, idea: l[gifHashN_(h) % l.length] };
+  }
+  return null;
+}
+/* La única entrada para la voz: calle_ (calle.js) y calleRapida (vozfluida.js) la llaman con su respuesta antes de
+   devolverla. o.gif solo si toca. */
+function vozGifPoner_(adm, o, pedido) {
+  try {
+    if (!o || o.ok === false || o.pasar || o.seguira || o.conversar || o.claudio || o.silencio || !String(o.hablar || '').trim()) return o;
+    if (!esAdminPrincipal_(adm)) return o;
+    var e = vozGifEmocion_(pedido, o.hablar); if (e) o.gif = e;
+  } catch (x) { console.error('vozGifPoner_: ' + x); }
+  return o;
+}
+/* La cuenta del día (propiedad GIF_CUENTA, los últimos 14 días): pedidos y de dónde salió cada GIF (giphy, cache, catalogo,
+   sin_gif), por emoción (por), y los que la página no mostró (pausa, pantalla, ocupado). Robot gif_cuenta { dias }. */
+var GIF_CUENTA_PROP_ = 'GIF_CUENTA', GIF_CUENTA_DIAS_ = 14, GIF_SALTADOS_ = ['pausa', 'pantalla', 'ocupado'];
+function gifCuentaLeer_() { try { var o = JSON.parse(PropertiesService.getScriptProperties().getProperty(GIF_CUENTA_PROP_) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function gifCuentaSumar_(b, de) {
+  b = b || {};
+  var o = gifCuentaLeer_(), dia = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), d = o[dia] || (o[dia] = {}), hubo = false;
+  var sumar = function (k, n) { n = Math.max(0, Math.min(500, Math.floor(Number(n) || 0))); if (n) { d[k] = (d[k] || 0) + n; hubo = true; } };
+  if (de) {
+    var emo = String(b.emocion || ''); emo = VOZ_GIF_EMOCIONES_[emo] || emo === 'broma' ? emo : 'otro';
+    sumar('pedidos', 1); sumar(de, 1); d.por = d.por || {}; d.por[emo] = (d.por[emo] || 0) + 1;
+  }
+  var s = b.saltados && typeof b.saltados === 'object' ? b.saltados : {};
+  GIF_SALTADOS_.forEach(function (k) { sumar(k, s[k]); });
+  if (!hubo) return;
+  Object.keys(o).sort().slice(0, -GIF_CUENTA_DIAS_).forEach(function (k) { delete o[k]; });
+  PropertiesService.getScriptProperties().setProperty(GIF_CUENTA_PROP_, JSON.stringify(o));
+}
+function gifCuentaRobot_(b) {
+  b = b || {};
+  var o = gifCuentaLeer_(), n = Math.min(GIF_CUENTA_DIAS_, Math.max(1, Math.floor(Number(b.dias) || 7)));
+  return { ok: true, emociones: Object.keys(VOZ_GIF_EMOCIONES_), dias: Object.keys(o).sort().reverse().slice(0, n).map(function (k) {
+    var d = o[k] || {}, x = { dia: k }; ['pedidos', 'giphy', 'cache', 'catalogo', 'sin_gif'].concat(GIF_SALTADOS_).forEach(function (c) { x[c] = d[c] || 0; }); x.por = d.por || {}; return x; }) };
 }
 
 /* ═══ GIFS DEL TEMA (Bento vivo, #810; Juan, 19-nov-2026) ═════════════════════════════════════════════════════════

@@ -3,7 +3,7 @@
       (0 a 6 h de su zona); Juan en España a las 07:00, 16:00, 23:00 y 03:00, y alguien en Guatemala;
    2. el mood Urgencia solo con la lista fija de Juan (un huésped espera más de 15 min, una tarjeta de nivel 1, la llegada
       de hoy sin limpieza o sin código, un sistema caído, «esto es urgente»); lo demás no lo enciende; la limpieza de
-      mañana (con o sin código) nunca (Juan, 5-dic-2026);
+      mañana sin código nunca; la que falta, sí (Juan, 5-dic-2026, #1329);
    3. la Conversación del día: ≤ 1 500 caracteres, con AHORA (mood · objetivo · ritmo · terminado), lo último de cada canal
       con «sin verificar», los temas de hoy y Con otros (nombre de pila, apartamento y estado; sin teléfonos ni correos);
       lo de otro día y lo de otro administrador no entra; quien no es el principal no ve lo personal ni los correos;
@@ -80,10 +80,11 @@ const fila = (ms, de, canal, texto, usuario, id) => ({ ts: new Date(ms).toISOStr
   const hoy = JSON.parse(JSON.stringify(base)); hoy.personas[0].reserva.checkin = '2026-11-25'; hoy.personas[0].razon = 'Falta el código de acceso';
   ok(u(hoy).join() === 'llegada', '2 · una llegada de hoy sin código (o sin limpieza) sí');
   ok(u({ cupo: 'agotado' }).join() === 'sistema', '2 · un sistema caído (el cupo de Google) sí');
-  /* La limpieza de mañana nunca es Urgencia (Juan, 5-dic-2026, pedido pc1796462050706). Hoy es 25-nov en Guatemala. */
+  /* La limpieza de mañana sin código nunca es Urgencia; la que falta, sí (Juan, 5-dic-2026, #1329). Hoy es 25-nov en Guatemala. */
   const rs = (t, det, ts) => ({ id: 'rs' + t.length, email: JUAN.email, tipo: 'atencion', estado: 'abierto', origen: 'red_salidas', titulo: t, resumen: 'Z1 - Prueba - 101 (sin persona). Confírmalas en Programación de Epi.', detalle: det, ts: ts || T('2026-11-25T14:00:00Z') });
-  ok(u({ pends: [rs('Mañana: 1 salida sin limpieza confirmada', 'Salidas del 2026-11-26: 4')] }).length === 0, '2 · la limpieza de mañana (Red de salidas de las 19:00) no es urgencia');
-  ok(u({ pends: [rs('Mañana: 1 salida sin limpieza confirmada', '')] }).length === 0, '2 · sin fecha en el detalle, «Mañana» en el título basta');
+  ok(u({ pends: [rs('Mañana: 1 salida sin limpieza confirmada', 'Salidas del 2026-11-26: 4')] }).join() === 'limpieza', '2 · la limpieza que falta mañana (Red de salidas de las 19:00) sí es urgencia (Juan: «La limpieza, sí»)');
+  ok(u({ pends: [rs('Mañana: falta el código de la limpieza', '')] }).length === 0, '2 · el código de la limpieza de mañana sin cargar no es urgencia; sin fecha, «Mañana» en el título basta');
+  ok(u({ pends: [rs('Hoy: falta el código de la limpieza', 'Limpieza del 2026-11-25')] }).join() === 'limpieza', '2 · el de hoy sigue como antes');
   ok(u({ pends: [rs('Hoy: 1 salida sin limpieza confirmada', 'Salidas del 2026-11-25: 4')] }).join() === 'limpieza', '2 · la limpieza de hoy sí');
   ok(u({ pends: [rs('Mañana: 1 salida sin limpieza confirmada', '', T('2026-11-25T01:10:00Z'))] }).join() === 'limpieza', '2 · la de «mañana» que se creó ayer a las 19:00 ya es de hoy: sí');
   ok(u({ pends: [{ id: 'p4', email: JUAN.email, tipo: 'atencion', estado: 'abierto', origen: 'escalado', titulo: 'Limpieza sin código del 2026-11-26 en el 1104', ts: Date.now() }] }).length === 0, '2 · tampoco una tarjeta escalada de una limpieza sin código de mañana');

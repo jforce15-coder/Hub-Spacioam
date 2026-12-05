@@ -952,8 +952,10 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var cfg = ctx.cfg(), fd = String(inp.fecha || hoy).slice(0, 10), rt = agRutaTrabajos_(cfg, fd, inp.persona);
       if (rt.error) return { error: rt.error };
       tvCandidata_('datos', function () { return tdRuta_(rt, fd); });   // la ruta en pantalla, sin códigos (tablero.js, #607)
-      var codDe = function (x) { try { var c = codigoEquipo_(x.propiedad, fd, cfg.schedules); return c && c.codigo ? 'código ' + c.codigo + ' (' + c.tipo + ')' : ''; } catch (e) { return ''; } };
-      return { fecha: fd, persona: rt.persona, nota: epiSnapNota_(cfg), trabajos: rt.trabajos.map(function (t) { var x = t.x; return [x.hora || '', x.tipo || '', x.propiedad || '', t.quien, x.estado === 'tentativa' ? 'tentativa' : '', x.entradaHoy ? 'tiene entrada hoy' : '', codDe(x)].filter(Boolean).join(' · '); }) };
+      /* Sin código cargado: de mañana en adelante, «no urgente» (Juan, 5-dic-2026, #1329; codigoEnRuta_ en codigos.js). */
+      var cods = rt.trabajos.map(function (t) { return codigoEnRuta_(t.x.propiedad, fd, cfg.schedules); });
+      var faltaCod = cdEsFuturo_(fd) && cods.some(function (c) { return /^sin código cargado/.test(c); });
+      return { fecha: fd, persona: rt.persona, nota: epiSnapNota_(cfg), codigos: faltaCod ? CODIGO_SIN_CARGAR_NO_URGENTE_ : undefined, trabajos: rt.trabajos.map(function (t, i) { var x = t.x; return [x.hora || '', x.tipo || '', x.propiedad || '', t.quien, x.estado === 'tentativa' ? 'tentativa' : '', x.entradaHoy ? 'tiene entrada hoy' : '', cods[i]].filter(Boolean).join(' · '); }) };
     }
     case 'tareas_abiertas': tvCandidata_('datos', function () { return tdTareas_(ctx.cfg().tareas, hoy); }); return { tareas: ctx.cfg().tareas.filter(function (t) { return t && t.id && !t.hecha; }).slice(0, 40).map(function (t) { return [t.id, t.texto, t.prop || '-', t.quien || '-', 'vence ' + (t.vence || '-')].join(' · '); }) };
     case 'crear_tarea': case 'cerrar_tarea': case 'agendar_en_epi': {

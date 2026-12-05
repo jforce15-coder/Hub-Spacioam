@@ -137,7 +137,7 @@ var CALLE_REGLA_ = 'MODO CALLE: va caminando con el teléfono bloqueado y audíf
   'Si pregunta algo, solo el dato, 12 palabras como mucho. Sin listas, markdown, enlaces ni emojis. ' +
   'Si tiene que elegir entre opciones o hace falta conversar, escribe una sola frase corta que lo introduzca y termina con una línea aparte: [[conversar]].';
 
-/* calle { texto, aviso_id?, puede_callar?, sin_audio?, persona?, alter? } (persona o alter "maricarmen" = el alter ego de voz: su nombre, identidad.js; su Weebo 3, maricarmen.js) → { ok, hablar, conversar, audio?, seguira?, claudio?, silencio?, vozMotivo?, vozPausa?, ms } */
+/* calle { texto, aviso_id?, puede_callar?, sin_audio?, instruccion? (Modo instrucción: sin audio, vozmodo.js), persona?, alter? } (persona o alter "maricarmen" = el alter ego de voz: su nombre, identidad.js; su Weebo 3, maricarmen.js) → { ok, hablar, conversar, audio?, seguira?, claudio?, silencio?, vozMotivo?, vozPausa?, ms } */
 function calle_(ses, b) {
   b = b || {};
   var t0 = PETICION_T0_ && Date.now() - PETICION_T0_ < 60000 ? PETICION_T0_ : Date.now();   // desde que llegó al Hub: lo de doPost también cuenta
@@ -209,6 +209,9 @@ function calle_(ses, b) {
   }
   /* El GIF de la emoción (gif.js, Juan 5-dic-2026): a veces la respuesta trae gif { emocion, idea }; la app lo pasa a la página. */
   if (!b.aviso_id && typeof vozGifPoner_ === 'function' && !out.gif) vozGifPoner_(adm, out, dicho);   // la rápida tardía ya trae el suyo
+  /* Modo instrucción (vozmodo.js, Juan 5-dic-2026: «Alma ya no responde: escucha, transcribe y ejecuta… tiene que ser
+     silencio»): lo mismo de arriba, pero sin voz. La app lo pone como notificación y en el chat; nada de ElevenLabs. */
+  if (b.instruccion) { out.instruccion = true; out.ms = calleMs_(t0, tA, ms, 0); return out; }
   /* La voz de respaldo de Alma (alma-app, VozRespaldo; Juan, 17-nov-2026, #657) pide sin_audio: la dice la voz del iPhone,
      así con poca señal no se espera ni se baja el audio de ElevenLabs. */
   if (b.sin_audio) {

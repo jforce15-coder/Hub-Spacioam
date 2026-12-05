@@ -8,7 +8,8 @@
      2. TAMAÑO: el escenario mide en 390 × 844 al menos el 60 % del alto (PROTO.telefono, nunca menos de PROTO.minimo px) y
         en 820 × 1180 la mitad del ancho o más (PROTO.lado es lo que queda para el guion); nada más le cambia la altura;
      3. MICRÓFONO: está arriba en toda prueba (sin «if») y en pantalla completa, y ninguna regla lo esconde;
-     4. ELEGIR: tocar una píldora solo la muestra; solo «Elegir» (confirmar) manda api.elegir y «Deshacer» manda la opción vacía;
+     4. ELEGIR: tocar una píldora solo la muestra (también en el banco); solo «Elegir» (confirmar) manda api.elegir y «Deshacer»
+        manda la opción vacía; las píldoras y la tira envuelven, nunca se cortan; una pregunta y su pestaña del banco son una;
      5. EL BANCO se reúsa: el archivo va tal cual con su adaptador, que esconde su cabecera, su dock y su «Comenta».
    node .github/armazon-prueba.js */
 const fs = require('fs'), path = require('path');
@@ -54,6 +55,11 @@ const ops = cuerpo('pintarOpciones'), conf = cuerpo('confirmar'), oir = cuerpo('
 ok(ops && !/api\.elegir/.test(ops) && /confirmar\(gr, o\.k, bE\)/.test(ops) && /confirmar\(gr, "", bD\)/.test(ops) && /"Deshacer"/.test(ops), '4 · tocar una opción solo la muestra; «Elegir» y «Deshacer» son botones aparte', 'la píldora solo llama S.pagina.elegir (mostrar); api.elegir va solo en confirmar()');
 ok(/api\.elegir\(\{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}\)/.test(conf), '4 · solo confirmar() manda la elección al registro');
 ok(oir && !/confirmar\(|api\.elegir/.test(oir), '4 · lo que se toca dentro del banco solo se muestra (no se manda)');
+
+const regla = sel => (UI.match(new RegExp('"\\' + sel + '\\{[^"]*"')) || [''])[0];
+ok(/flex-wrap:wrap/.test(regla('.sap-ops')) && !/overflow-x/.test(regla('.sap-ops')) && /white-space:normal/.test(regla('.sap-op')), '4 · las píldoras envuelven: ninguna queda cortada a la derecha (Juan, 5-dic-2026: solo se veía la A)', 'deja .sap-ops con flex-wrap:wrap y .sap-op con white-space:normal; nada de overflow-x');
+ok(/display:grid/.test(regla('.sap-tira')) && !/overflow-x/.test(regla('.sap-tira')), '4 · la tira de herramientas no se corta: si no caben, va otra fila', 'deja .sap-tira en grid con auto-fill; nada de overflow-x');
+ok(/function parear\(/.test(UI) && /S\.parTab\[i\] != null\) return;/.test(cuerpo('lista')) && /function sincronizar\(/.test(UI), '4 · una pregunta del guion y la pestaña del banco que la muestra son una sola herramienta, y tocar B la muestra en el prototipo', 'usa parear() y sincronizar() de js/sa-prueba.js');
 
 /* 5 · El banco se reúsa */
 ok(/f\.srcdoc = conAdaptador\(r\.html\)/.test(UI) && /main\.banco>\.cab,main\.banco>\.dock[^"]*main\.banco>\.comenta/.test(UI), '5 · el archivo va tal cual con su adaptador, que esconde su cabecera, su dock y su «Comenta»');

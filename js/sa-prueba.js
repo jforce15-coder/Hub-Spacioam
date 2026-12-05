@@ -69,14 +69,14 @@
     ".sap-fbar .sap-mic{padding:0}.sap-fbar .sap-mic.on{background:#E9826A;color:#fff}.sap-fbar .z{flex:none;min-width:44px;text-align:center;color:#EDEAE6;font:600 12px Montserrat,system-ui,sans-serif}.sap-fbar small{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#BDB6AF;font:500 11.5px Montserrat,system-ui,sans-serif}",
     /* Abajo, estilo CapCut: la tira de herramientas y las píldoras de la elegida */
     ".sap-lado{flex:none;display:flex;flex-direction:column;min-width:0}",
-    ".sap-tira{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;margin:10px -12px 0;border-top:1px solid #DDD8D2;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sap-tira::-webkit-scrollbar{display:none}",
-    ".sap-tira button{flex:none;position:relative;display:grid;justify-items:center;align-content:center;gap:4px;width:82px;height:64px;padding:4px;border:1px solid #DDD8D2;background:#fff;color:#6E6A65;border-radius:14px;font:600 11.5px/1.15 Montserrat,system-ui,sans-serif}",
-    ".sap-tira button span{max-width:74px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center}.sap-tira button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
+    ".sap-tira{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;padding:10px 0 4px;margin:10px 0 0;border-top:1px solid #DDD8D2}",   // nada cortado: si no caben, otra fila (Juan, 5-dic-2026)
+    ".sap-tira button{min-width:0;position:relative;display:grid;justify-items:center;align-content:center;gap:4px;height:64px;padding:4px;border:1px solid #DDD8D2;background:#fff;color:#6E6A65;border-radius:14px;font:600 11.5px/1.15 Montserrat,system-ui,sans-serif}",
+    ".sap-tira button span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center}.sap-tira button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
     ".sap-tira button[aria-selected=true]{background:#23211F;color:#F4F2EF;border-color:#23211F}.sap-tira button i{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:#2F6B47}",
     ".sap-panel{min-width:0;padding:6px 0 4px}",
-    ".sap-ops{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:4px 12px;margin:0 -12px;min-height:56px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sap-ops::-webkit-scrollbar{display:none}",
-    ".sap-ops b{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}.sap-ops .ok{flex:none;font:600 11px Montserrat,system-ui,sans-serif;color:#2F6B47}",
-    ".sap-op{flex:none;min-height:44px;white-space:nowrap;border:1px solid #DDD8D2;background:#fff;color:#23211F;border-radius:999px;padding:8px 16px;font:500 14px Montserrat,system-ui,sans-serif;transition:transform .12s}",
+    ".sap-ops{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;min-height:56px}",   // las píldoras envuelven: ninguna queda cortada
+    ".sap-ops b{flex:0 0 100%;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}.sap-ops .ok{flex:none;font:600 11px Montserrat,system-ui,sans-serif;color:#2F6B47}",
+    ".sap-op{flex:0 1 auto;max-width:100%;min-height:44px;white-space:normal;text-align:left;overflow-wrap:anywhere;border:1px solid #DDD8D2;background:#fff;color:#23211F;border-radius:999px;padding:8px 16px;font:500 14px Montserrat,system-ui,sans-serif;transition:transform .12s}",
     ".sap-op small{font-size:12px;color:#8A8580;margin-left:6px}.sap-op:active{transform:scale(.96)}.sap-op.on{background:#23211F;color:#F4F2EF;border-color:#23211F}.sap-op.on small{color:#D8D2CC}.sap-op[disabled]{opacity:.5}",
     /* Elegir · Deshacer (el bloque «elige» de los bancos): tocar una píldora solo la muestra; elegir es otro botón */
     ".sap-elige{flex:none;min-height:44px;border-radius:999px;padding:7px 15px 7px 11px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 14px Montserrat,system-ui,sans-serif;animation:sapEntra .22s cubic-bezier(.3,1.2,.5,1)}",
@@ -114,7 +114,7 @@
     ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
-    ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0 -12px;border-top:0}}",
+    ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
     "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i,.sap.habla .sap-roca::after,.sap-acc .sap-mic.on,.sap-chat .sap-mic.on{animation:none}.sap-elige{animation:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
@@ -161,6 +161,14 @@
     }
     var dock = M && M.querySelector(".dock"), cab = M && M.querySelector(".cab");
     var tabs = dock ? Array.prototype.slice.call(dock.querySelectorAll('[role="tab"]')) : [];
+    var filas = dock ? Array.prototype.slice.call(dock.querySelectorAll(".fila")) : [];
+    /* El título de la fila de cada pestaña: con él el armazón junta la pestaña con su pregunta del guion */
+    function filaDe(b, i) {
+      var id = b.getAttribute("aria-controls"), k = b.getAttribute("data-tab"), f = id ? D.getElementById(id) : null;
+      if (!f && k) f = filas.filter(function (x) { return x.getAttribute("data-grupo") === k; })[0];
+      if (!f && filas.length === tabs.length) f = filas[i];
+      var e = f && f.querySelector(".etq"); return e ? txt(e).slice(0, 60) : "";
+    }
     var esAyuda = function (b) { return /ayuda/i.test(b.id || "") || /qu[eé] es/i.test(txt(b)); };
     var botones = [];
     function ops() {
@@ -202,7 +210,7 @@
       D.head.appendChild(st);
       M.classList.remove("completa", "hoja"); D.body.classList.remove("completa");   // su «pantalla completa» propia la hace el armazón
       manda({ que: "listo", banco: true, titulo: txt(cab && cab.querySelector("h1")), ayuda: ayuda(),
-        tabs: tabs.map(function (b) { var s = b.querySelector("span"); return { t: (s ? txt(s) : txt(b)).slice(0, 40), ico: arbol(b.querySelector("svg"), 0) }; }), tab: actual(), ops: ops() });
+        tabs: tabs.map(function (b, i) { var s = b.querySelector("span"); return { t: (s ? txt(s) : txt(b)).slice(0, 40), ico: arbol(b.querySelector("svg"), 0), k: String(b.getAttribute("data-tab") || "").slice(0, 40), etq: filaDe(b, i) }; }), tab: actual(), ops: ops() });
       try { w.dispatchEvent(new Event("resize")); } catch (e) {}
       var t0 = 0;
       new w.MutationObserver(function () { clearTimeout(t0); t0 = setTimeout(informar, 90); }).observe(dock || M, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed", "aria-selected", "class", "hidden", "disabled"] });
@@ -311,7 +319,7 @@
     return new Promise(function (cerrarOk) {
       var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false,
         plegado: (w.innerHeight || 800) < 700, ops: [], lee: [], anot: { notas: [], eleccion: {} }, ver: {}, herr: "", modo: "", fin: false,
-        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], aparato: "", zoom: 1, full: false, pide: null, rec: null, borrador: "" };
+        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, borrador: "" };
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
@@ -402,7 +410,7 @@
       function montar(id) {
         if (id && id === S.montado) return;
         quitarBanco(); S.montado = id || "";
-        S.bTabs = []; S.bTab = -1; S.bOps = []; S.bProbar = -1; S.bAyuda = [];
+        S.bTabs = []; S.bTab = -1; S.bOps = []; S.bProbar = -1; S.bAyuda = []; S.par = {}; S.parTab = {};
         if (!id) { pintarSola(); return; }
         S.aparato = "banco"; ajustarMarco();
         S.pagina = montarPagina(A.pant, id, "Abriendo el prototipo…");
@@ -440,7 +448,7 @@
         var L = [];
         if (!soloVer && S.prueba && S.prueba.pasos.length) L.push({ k: "probar", t: "Probar", ico: ICO.probar });
         S.ops.forEach(function (gr) { L.push({ k: "d:" + gr.grupo, t: gr.corto || gr.titulo || "Elegir", ico: ICO.elegir, ok: !!(S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k) }); });
-        S.bTabs.forEach(function (t, i) { if (i === S.bProbar && L.length && L[0].k === "probar") return; L.push({ k: "b:" + i, t: t.t || "Opciones", arbol: t.ico }); });
+        S.bTabs.forEach(function (t, i) { if (i === S.bProbar && L.length && L[0].k === "probar") return; if (S.parTab[i] != null) return; L.push({ k: "b:" + i, t: t.t || "Opciones", arbol: t.ico }); });
         if (!S.bTabs.length && S.bOps.length) L.push({ k: "b:-1", t: "Opciones", ico: ICO.opciones });
         return L;
       }
@@ -459,7 +467,7 @@
       }
       function elegirHerr(k) {
         S.herr = k; S.modo = ""; A.com.classList.remove("on"); A.que.classList.remove("on");
-        var i = /^b:(\d+)$/.test(k) ? +k.slice(2) : k === "probar" ? S.bProbar : -1;
+        var i = tabDe(k);
         if (i >= 0 && i !== S.bTab && S.pagina) { S.bOps = []; S.pagina.armazon({ que: "tab", i: i }); }
         Array.prototype.forEach.call(A.tira.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.k === k)); });
         pintarPanel();
@@ -479,17 +487,44 @@
         if (!S.prueba) { pn.appendChild(el("div", "sap-err", "")); return; }
         var k = S.herr;
         if (k === "probar") { if (S.bProbar >= 0) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } pn.appendChild(pintarPaso()); }
-        else if (/^d:/.test(k)) { var gr = S.ops.filter(function (g) { return "d:" + g.grupo === k; })[0]; if (gr) pn.appendChild(pintarOpciones(gr)); }
+        else if (/^d:/.test(k)) { var gr = S.ops.filter(function (g) { return "d:" + g.grupo === k; })[0]; if (gr) pn.appendChild(pintarOpciones(gr)); if (gr && S.par[gr.grupo] != null) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } }
         else if (/^b:/.test(k)) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); }
         else { var pt = el("div", "sap-pt"); pt.appendChild(el("b", "", (S.prueba.linea ? S.prueba.linea + " · " : "") + "Tócalo con el dedo, como en el de verdad")); pn.appendChild(pt); }
         S.err = el("div", "sap-err"); pn.appendChild(S.err);
       }
+      /* Una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta (Juan, 5-dic-2026: «no puedo tomar
+         decisiones»): se juntan por la clave (data-tab = grupo) o por las palabras del título de su fila. */
+      function palabras(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(function (x) { return x.length > 2 && !/^(los|las|del|con|por|para|una|uno|que|sin|mas)$/.test(x); }); }
+      function parear() {
+        S.par = {}; S.parTab = {};
+        S.ops.forEach(function (gr) {
+          var q = palabras(gr.titulo || gr.corto || ""), mejor = -1, pm = 0;
+          S.bTabs.forEach(function (t, i) {
+            if (i === S.bProbar || S.parTab[i] != null) return;
+            var h = palabras((t.etq || "") + " " + (t.t || "")), n = q.filter(function (x) { return h.indexOf(x) >= 0; }).length, p = t.k && t.k === gr.grupo ? 2 : q.length ? n / q.length : 0;
+            if (p > pm) { pm = p; mejor = i; }
+          });
+          if (mejor >= 0 && pm >= 0.6) { S.par[gr.grupo] = mejor; S.parTab[mejor] = gr.grupo; }
+        });
+      }
+      function tabDe(k) { return /^b:(\d+)$/.test(k) ? +k.slice(2) : k === "probar" ? S.bProbar : /^d:/.test(k) && S.par[k.slice(2)] != null ? S.par[k.slice(2)] : -1; }
+      function letra(t) { var m = /^\s*([A-Z0-9]{1,2})\s*(·|\.|:|\)|-|–|—)\s/.exec(String(t || "")); return m ? m[1] : ""; }
+      /* El prototipo muestra la opción que se ve (o la elegida): toca su botón A · B · C dentro del banco */
+      function sincronizar(g) {
+        var i = S.par[g], k = (S.anot.eleccion[g] && S.anot.eleccion[g].k) || S.ver[g];
+        if (i == null || i !== S.bTab || !k || !S.pagina) return;
+        var o = S.bOps.filter(function (x) { return !x.etq && letra(x.t) === k; })[0];
+        if (o && !o.on && !o.dis) S.pagina.armazon({ que: "tocar", i: o.i });
+      }
       /* Las píldoras de una herramienta del banco: tocarlas toca el botón del banco */
       function pintarBOps() {
         if (!S.cajaB) return; S.cajaB.innerHTML = "";
-        var row = el("div", "sap-ops");
-        if (!S.bOps.length) row.appendChild(el("b", "", S.pagina ? "Cargando…" : ""));
-        S.bOps.forEach(function (o) {
+        var row = el("div", "sap-ops"), g = /^d:/.test(S.herr) ? S.herr.slice(2) : "", gr = g ? S.ops.filter(function (x) { return x.grupo === g; })[0] : null;
+        var L = !gr ? S.bOps : S.bOps.filter(function (o) { return !o.etq && !(letra(o.t) && gr.opciones.some(function (x) { return x.k === letra(o.t); })); });   // en una pregunta del guion, sus A · B · C son las píldoras de arriba
+        if (gr && !L.length) return;
+        if (gr) row.appendChild(el("b", "", "En el prototipo"));
+        else if (!S.bOps.length) row.appendChild(el("b", "", S.pagina ? "Cargando…" : ""));
+        L.forEach(function (o) {
           if (o.etq) { if (o.etq !== "·") row.appendChild(el("b", "", o.etq)); return; }
           var b = el("button", "sap-op" + (o.on ? " on" : "")); b.type = "button"; b.disabled = !!o.dis; b.appendChild(d.createTextNode(o.t)); if (o.sub) b.appendChild(el("small", "", o.sub));
           if (o.on) b.setAttribute("aria-pressed", "true");
@@ -504,14 +539,14 @@
           S.bTabs = (m.tabs || []).slice(0, 12); S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60); S.bAyuda = (m.ayuda || []).slice(0, 60);
           S.bProbar = -1; S.bTabs.forEach(function (t, i) { if (S.bProbar < 0 && /^probar$/i.test(String(t.t || "").trim())) S.bProbar = i; });
           if (!m.banco && S.aparato === "banco") { S.aparato = S.aparatoPag || "telefono"; ajustarMarco(); }
-          herramientas();
-          var i = /^b:(\d+)$/.test(S.herr) ? +S.herr.slice(2) : S.herr === "probar" ? S.bProbar : -1;
+          parear(); herramientas();
+          var i = tabDe(S.herr);
           if (i >= 0 && i !== S.bTab && S.pagina) S.pagina.armazon({ que: "tab", i: i });
         } else if (m.que === "ops") {
           S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60);
-          var key = m.tab === S.bProbar && S.herr === "probar" ? "probar" : "b:" + m.tab;
-          if (!S.modo && /^b:/.test(S.herr) && key !== S.herr && m.tab >= 0) { S.herr = key; herramientas(); return; }   // el banco cambió de pestaña solo
-          pintarBOps();
+          var key = m.tab === S.bProbar && S.herr === "probar" ? "probar" : S.parTab[m.tab] != null ? "d:" + S.parTab[m.tab] : "b:" + m.tab;
+          if (!S.modo && /^[bd]:/.test(S.herr) && key !== S.herr && m.tab >= 0) { S.herr = key; herramientas(); return; }   // el banco cambió de pestaña solo
+          pintarBOps(); if (S.parTab[m.tab] != null) sincronizar(S.parTab[m.tab]);
         } else if (m.que === "zoom") { S.zoom = +m.z || 1; A.z.textContent = (Math.round(S.zoom * 10) / 10).toString().replace(".", ",") + "×"; }
       }
       /* ── Una pregunta del guion (A · B · C): tocar una píldora la MUESTRA; «Elegir» la manda; «Deshacer» la quita ── */
@@ -524,7 +559,7 @@
           var on = ya ? o.k === ya : o.k === ve, b = el("button", "sap-op" + (on ? " on" : "") + (o.k === ya ? " elegida" : ""));
           b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on));
           var t = String(o.t || ""); b.textContent = !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t;
-          b.onclick = function () { if (ya) return; S.ver[g] = o.k; if (S.pagina) S.pagina.elegir(g, o.k); pintarPanel(); };   // solo la muestra
+          b.onclick = function () { if (ya) return; S.ver[g] = o.k; if (S.pagina) S.pagina.elegir(g, o.k); sincronizar(g); pintarPanel(); };   // solo la muestra
           row.appendChild(b);
           if (!ya && o.k === ve) {
             var bE = el("button", "sap-elige si"); bE.type = "button"; bE.innerHTML = svg(ICO.si, 17); bE.appendChild(el("span", "", o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta"));

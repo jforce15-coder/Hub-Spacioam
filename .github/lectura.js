@@ -32,7 +32,9 @@
       texto completo; la edición vigente no cambia hasta que están todos; el modelo que falla se reintenta, la vuelta que
       se corta vence sola y la sigue el activador de respaldo; demasiadas vueltas = error sin publicar; aprender no arma;
       a lo mucho 2 por fuente si hay variedad, sin deportes ni farándula, 14 días en un tema lento sin repetir lo ya salido,
-      y por qué una pieza quedó sin texto completo (HTTP 403).
+      y por qué una pieza quedó sin texto completo (HTTP 403). (5-dic-2026) Si el activador de la vuelta siguiente no corre
+      o no se puede crear, el respaldo de procesarCola la corre y el armado termina solo; con el cupo en pausa de fondo o
+      el Hub apagado por el traslado, lectura_armado lo dice y, con el cupo, sigue solo cuando baja.
    12. (#1170 T5 · Lectura por perfil; temas de fábrica de familia, 2-dic-2026) un Kindle de familia sin elegir trae
       Crianza y estoicismo, Vida y bienestar, Ciencia y España, nómadas digitales y Nueva Zelanda (8 fuentes); marca SUS temas (de su catálogo: sin los temas propios del
       principal) y agrega SUS fuentes (probadas antes; «Mis fuentes»), y la Lectura del principal no cambia; un solo
@@ -181,8 +183,8 @@ function caja(o) {
   ok(a1 === true && a2 === false && ct.activadores.length === 1 && t.h === 'lecturaSemanal' && t.dia === 'SATURDAY' && t.hora === 7 && t.zona === 'Europe/Madrid', '4 · el activador es uno solo: sábado a las 7 de Madrid (instalar dos veces no lo duplica)');
   ct.run("ScriptApp.newTrigger('lecturaSemanal').timeBased().create()"); ct.run('lecturaAsegurarActivador_()');
   ok(ct.activadores.length === 1, '4 · si hubiera dos, deja uno');
-  const cc = caja({ sinCupo: true }); cc.run('lecturaSemanal()');
-  ok(!Object.keys(cc.drive).length && !cc.props.LECTURA_SEMANA, '4 · sin cupo de Google no gasta la semana: aprender la manda después'); }
+  const cc = caja({ sinCupo: true }); cc.run('lecturaReloj_ = function () { return ' + AHORA + '; }; lecturaSemanal()');
+  ok(!cc.pedidos.length && !cc.ia.length && cc.props.LECTURA_ARMADO && !JSON.parse(cc.props.LECTURA_ARMADO).hechos.length, '4 · sin cupo de Google no gasta: el armado empieza sin ir a internet (queda a la vista) y sigue cuando el cupo baja'); }
 
 /* 5 · Fuentes y temas */
 { const c = caja(), cfg = () => c.run('lecturaCfg_()'), fuentes = id => cfg().temas.find(t => t.id === id).fuentes;
@@ -654,6 +656,48 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     '11 · robot: lectura_armar con guardar empieza el armado por partes; lectura_armado dice cómo va (solo lee) y lectura_seguir corre una vuelta');
   const sinIA = cr.run("lecturaRobot_({ action: 'lectura_armar', sin_ia: true })");
   ok(sinIA.ok && sinIA.temas.length === 9 && sinIA.temas[0].por_fuente.X <= 2 && st(cr).hechos.length === 6, '11 · lectura_armar con sin_ia sigue siendo gratis y de una vuelta (no toca el armado en curso)');
+
+  /* 5-dic-2026: el rearmado hizo 1 vuelta y en 29 min no hubo segunda (el activador de un solo uso no corrió). El respaldo
+     de procesarCola (lecturaRespaldo_) la corre cuando lleva más de 4 min de atraso, y el armado termina solo. */
+  reloj = H; const cp = nueva(); cp.props.LECTURA_DOC = JSON.stringify({ id: 'vieja', version: '20261128060000', semana: '2026-11-28', n: 7 });
+  cp.run("lecturaRobot_({ action: 'lectura_armar', guardar: true, de_nuevo: true })"); cp.activadores.length = 0;   // el activador se pierde: nunca corre
+  reloj += 60e3; const r0 = cp.run('lecturaRespaldo_()');
+  ok(r0 === null && st(cp).hechos.length === 3 && cp.ia.length === 3, '11 · el respaldo no se adelanta: a 1 min la vuelta siguiente todavía es del activador');
+  let vueltasResp = 0; for (let k = 0; k < 8 && cp.props.LECTURA_ARMADO; k++) { reloj += 5 * 60e3; cp.activadores.length = 0; if (cp.run('lecturaRespaldo_()')) vueltasResp++; }
+  const ultP = JSON.parse(cp.props.LECTURA_ULTIMA || '{}'), docP = cp.props.LECTURA_DOC ? JSON.parse(cp.drive[JSON.parse(cp.props.LECTURA_DOC).id] ? cp.drive[JSON.parse(cp.props.LECTURA_DOC).id].texto : '{"temas":[]}') : { temas: [] };
+  ok(!cp.props.LECTURA_ARMADO && vueltasResp >= 2 && ultP.estado === 'lista' && docP.temas.length === 9 && JSON.parse(cp.props.LECTURA_DOC).id !== 'vieja',
+    '11 · sin que el activador corra nunca, el respaldo (cada 5 min de atraso) sigue las vueltas y el armado termina y se guarda solo');
+  reloj = H; const cq = nueva(); cq.run("lecturaRobot_({ action: 'lectura_armar', guardar: true })"); cq.activadores.length = 0; reloj += 5 * 60e3; cq.run('lecturaRespaldo_()');
+  const eq = cq.run("lecturaRobot_({ action: 'lectura_armado' })");
+  ok(eq.armado.respaldos === 1 && /no salió sola/.test(eq.armado.aviso) && eq.armado.hechos === 6 && eq.armado.siguiente, '11 · lectura_armado dice que la vuelta la corrió el respaldo (aviso, respaldos) y cuándo sale la siguiente');
+  ok(/lecturaRespaldo_\(inicioCola\)/.test(leer('Código.js')), '11 · procesarCola (cada minuto) llama al respaldo de la Lectura');
+  /* El activador no se puede crear (tope de activadores del proyecto): la vuelta lo dice y el respaldo la sigue */
+  reloj = H; const cn = nueva(); cn.ctx.ScriptApp.newTrigger = () => { throw new Error('Esta secuencia de comandos tiene demasiados activadores'); };
+  cn.run("lecturaRobot_({ action: 'lectura_armar', guardar: true })"); const en = cn.run("lecturaRobot_({ action: 'lectura_armado' })");
+  ok(/No pude programar la vuelta siguiente \(Esta secuencia de comandos tiene demasiados activadores\)/.test(en.armado.aviso) && en.armado.hechos === 3, '11 · si el activador no se puede crear, lectura_armado lo dice (antes solo quedaba en el registro)');
+  for (let k = 0; k < 8 && cn.props.LECTURA_ARMADO; k++) { reloj += 5 * 60e3; cn.run('lecturaRespaldo_()'); }
+  ok(!cn.props.LECTURA_ARMADO && JSON.parse(cn.props.LECTURA_ULTIMA || '{}').estado === 'lista', '11 · sin activadores, el respaldo termina el armado igual');
+
+  /* La causa del 5-dic: el cupo de Google en pausa de fondo (64,8 %). lecturaSeguir salía mudo y sin activador, y aprender
+     tampoco llegaba a la Lectura: el armado se quedó 7 h en 9 de 12. Ahora dice «en pausa» y sigue solo cuando baja. */
+  reloj = H; let cupo = true; const cz = nueva(); cz.run('cupoPermite_ = function () { return CUPO_(); }; cupoNivel_ = function () { return { pct: 64.8 }; }', { CUPO_: () => cupo });
+  cz.run('lecturaEnviar_({ ahora: ' + H + ' })'); cupo = false; const iaAntes = cz.ia.length;
+  reloj += 60e3; cz.run('lecturaSeguir()'); const ez = cz.run("lecturaRobot_({ action: 'lectura_armado' })");
+  ok(cz.ia.length === iaAntes && ez.armado.pausa && ez.armado.pausa.motivo === 'cupo' && /cupo de Google \(65 %\)/.test(ez.armado.pausa.texto) && seguir(cz).length === 1 && seguir(cz)[0].after === 600000 && ez.armado.hechos === 3,
+    '11 · con el cupo en pausa, lecturaSeguir no arma, pero lo dice en lectura_armado («En pausa por el cupo de Google (65 %)») y se vuelve a mirar en 10 min');
+  reloj += 5 * 60e3; const rz = cz.run('lecturaRespaldo_()');
+  ok(rz === null && cz.ia.length === iaAntes, '11 · en pausa, el respaldo no se adelanta (la vuelta siguiente es a los 10 min)');
+  reloj += 6 * 60e3; cz.activadores.length = 0; cz.run('lecturaSeguir()');
+  ok(cz.ia.length === iaAntes && st(cz).pausa.motivo === 'cupo' && seguir(cz).length === 1, '11 · si sigue en pausa, lo vuelve a mirar en otros 10 min (nunca se queda sin activador)');
+  cupo = true; for (let k = 0; k < 6 && cz.props.LECTURA_ARMADO; k++) { reloj += 10 * 60e3; cz.run('lecturaSeguir()'); }
+  ok(!cz.props.LECTURA_ARMADO && JSON.parse(cz.props.LECTURA_ULTIMA || '{}').estado === 'lista' && cz.ia.length === 9, '11 · cuando el cupo baja, el armado sigue solo (sin aprender ni el robot) y se guarda');
+  /* El sábado 7:00 con el cupo en pausa: el armado empieza sin armar nada (queda a la vista) y la pausa lo dice */
+  reloj = H; const cs = nueva(); cs.run('cupoPermite_ = function () { return false; }'); cs.run('lecturaSemanal()');
+  ok(st(cs) && st(cs).hechos.length === 0 && !cs.ia.length && cs.props.LECTURA_SEMANA === '2026-12-05' && seguir(cs).length === 1, '11 · el sábado con el cupo en pausa, el armado empieza sin gastar (no va a internet) y queda a la vista');
+  cs.run('lecturaSeguir()'); ok(st(cs).pausa && st(cs).pausa.motivo === 'cupo' && !cs.ia.length, '11 · …y su primera vuelta dice que está en pausa por el cupo');
+  /* El Hub apagado por el traslado: el armado no sigue aquí, pero lo dice */
+  reloj = H; const ct2 = nueva(); ct2.run('lecturaEnviar_({ ahora: ' + H + ' })'); ct2.run('trasladoApagado_ = function () { return true; }'); reloj += 60e3; ct2.run('lecturaSeguir()');
+  ok(st(ct2).pausa && st(ct2).pausa.motivo === 'traslado' && !seguir(ct2).length && ct2.run('lecturaRespaldo_()') === null, '11 · con el Hub apagado por el traslado, lectura_armado dice «en pausa: traslado» y nada lo reprograma');
 }
 
 /* 12 · Lectura por perfil (#1170 T5, Juan 2-dic-2026: «Lectura: fuentes y temas de su elección» y «La Lectura del principal

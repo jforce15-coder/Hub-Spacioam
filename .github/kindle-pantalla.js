@@ -418,7 +418,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   /* Worker */
   const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
   ok(/url\.pathname === '\/arte'/.test(w) && /op: 'arte'/.test(w) && /IIIF_OK\.test/.test(w) && /X-Arte-Url/.test(w), '6 · Worker: /arte pasa la llave al Hub y solo devuelve direcciones IIIF del museo');
-  ok(/vista: VISTAS_OK\.test\(vista\)/.test(w) && /const VISTAS_OK = \/\^\(tablero\|reposo\|spacio\|casa\|musica\|lectura\|familia\|ciudades\|configurar\)\$\/;/.test(w), '6 · Worker: X-Kindle-Vista solo acepta la lista cerrada (tablero, reposo, las pantallas del menú y configurar)');
+  ok(/vista: VISTAS_OK\.test\(vista\)/.test(w) && /const VISTAS_OK = \/\^\(tablero\|reposo\|spacio\|casa\|musica\|lectura\|familia\|ciudades\|configurar\|menu\)\$\/;/.test(w), '6 · Worker: X-Kindle-Vista solo acepta la lista cerrada (tablero, reposo, las pantallas del menú, configurar y la tira del menú)');
   /* El Kindle */
   const base = path.join(RAIZ, 'kindle', 'extension'), tsh = path.join(base, 'pantalla-spacio', 'bin', 'tablero.sh'), t = leer(tsh);
   let sx = ''; try { cp.execFileSync('sh', ['-n', tsh], { stdio: 'pipe' }); } catch (e) { sx = String(e.stderr || e.message).trim(); }
@@ -1551,6 +1551,40 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const pag = leer(path.join(RAIZ, 'alma', 'kindle-bienvenida.html'));
   ok(/accion: 'libros'/.test(pag) && /libros_crear/.test(pag) && pag.includes('Abrir mi carpeta') && pag.includes('Los que compras en Amazon no se pueden') && pag.includes('en tu Kindle se queda') && !/Muy pronto/.test(pag),
     '15 · la página: «Tus libros» con su carpeta, cómo subir (EPUB, PDF o MOBI; los de Amazon no), la lista y que borrar en Drive no borra del Kindle');
+}
+
+/* 16 · Kindle, 5-dic-2026 (Juan: «al presionar Enfoque se cambia el menú … iconos diferentes»; «al actualizar dice que no tiene
+   internet»): la tira del menú para Libros, Enfoque y Ajustes la dibuja el Hub (el mismo ktMenu_), y el Hub guarda el
+   diagnóstico que manda el Kindle (X-Kindle-Diag) para verlo con kindle_versiones. */
+{ const c = caja({ ahora: SABADO }), J = { email: JUAN.email };
+  const post = x => { Object.keys(c.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete c.cache[k]; }); return postHub(c, x); };
+  const L = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }).llave;
+  const anchoMenu = (w, h) => { const z = String(c.run('ktZonasMenu_(W_, H_)', { W_: w, H_: h })).split(';')[0].split(':')[1].split(',').map(Number); return z[0] + z[2]; };
+  for (const [w, h] of [[1024, 758], [1448, 1072], [1236, 1648]]) {
+    for (const sel of ['libros', 'enfoque', 'ajustes']) {
+      const r = post({ llave: L, vista: 'menu', nav: sel, girar: '0', ancho: Math.min(w, h), alto: Math.max(w, h) }), pg = r.png && leerPng(Buffer.from(r.png, 'base64'));
+      const a = Math.max(w, h), b = Math.min(w, h), mw = anchoMenu(a, b);
+      ok(r.ok && r.vista === 'menu' && pg && pg.ancho === mw && pg.alto === b && zonasPasan(r.zonas) && String(r.zonas).split(';').length === 10,
+        `16 · tira del menú ${sel} en ${a} × ${b}: ${mw} de ancho (el borde de las zonas del menú) y ${b} de alto` + (pg ? ` (llegó ${pg.ancho} × ${pg.alto})` : ''));
+    }
+  }
+  const tx = c.run('kpMenuTira_({ id: "x", nombre: "x" }, 1024, 758, "enfoque").ok') && c.run('kpMenuTira_({ id: "x", nombre: "x" }, 1024, 758, "casa")');
+  ok(tx && tx.ok === false && post({ llave: L, vista: 'menu', nav: '../x', girar: '0' }).ok === false, '16 · solo hay tira para libros, enfoque y ajustes');
+  /* El mismo dibujo que el menú de las pantallas del Hub: la franja de la izquierda de Spacio es igual pixel a pixel a la tira */
+  const rs = post({ llave: L, vista: 'menu', nav: 'ajustes', girar: '0', ancho: 758, alto: 1024 }), ps = leerPng(Buffer.from(rs.png, 'base64'));
+  const lz = c.run('(function () { var lz = kpLienzo_(1024, 758, 34); ktMenu_(ktPincel_(lz), "ajustes", kpfPerfil_({ id: "x", nombre: "x" }).menu); return lz; })()');
+  let distintos = 0; for (let y = 0; y < ps.alto; y++) for (let x = 0; x < ps.ancho; x++) if (ps.px[y * ps.ancho + x] !== lz.px[y * 1024 + x]) distintos++;
+  ok(distintos === 0, '16 · la tira es el mismo ktMenu_ del tablero (0 pixeles distintos; había ' + distintos + ')');
+  /* Diagnóstico: se guarda limpio y lo devuelve kindle_versiones */
+  post({ llave: L, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 90, cargando: 1, version: 25, diag: 'ota=error sin wifi;red=cm=no ko=si ruta=si por=ko curl=0;t=menu:ajustes@20,700' });
+  const v1 = c.run('kpVersionesRobot_({})').kindles.find(k => k.nombre === 'Sala');
+  post({ llave: L, modo: 'mosaico', ancho: 758, alto: 1024, bateria: 90, cargando: 1, version: 25, diag: 'ota=<script>' });
+  const v2 = c.run('kpVersionesRobot_({})').kindles.find(k => k.nombre === 'Sala');
+  ok(v1.diag === 'ota=error sin wifi;red=cm=no ko=si ruta=si por=ko curl=0;t=menu:ajustes@20,700' && v2.diag === v1.diag,
+    '16 · el Hub guarda el diagnóstico del Kindle (última búsqueda, red, toques) y kindle_versiones lo muestra; uno con otros caracteres no entra');
+  const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
+  ok(/X-Kindle-Diag/.test(w) && /diag: /.test(w) && /X-Kindle-Menu/.test(w) && /\|menu\)/.test(w.match(/const VISTAS_OK = [^\n]*/)[0]),
+    '16 · el Worker pasa X-Kindle-Diag y la vista «menu» (con X-Kindle-Menu) al Hub');
 }
 
 process.exit(fallo);

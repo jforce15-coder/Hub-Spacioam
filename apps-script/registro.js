@@ -259,6 +259,7 @@ function regUpsert_(b) {
     m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: (nuevo ? 'Creado. ' : '') + (nota ? nota + (cambios.length ? ' · ' : '') : '') + cambios.join(' · ') }]);
     microGuardar_(m);
     var out = { ok: true, id: m.id, creado: nuevo, proyecto: regVista_(m) };
+    if (m.guion && (m.guion.pasos || []).length) out.enlace = 'https://hub.spacioam.com/alma/inicio.html?prueba=pr:' + m.id;   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
     if (dn && dn.ignorados.length) out.donde_ignorados = dn.ignorados;
     if (ignorado.length) out.nota = 'Es de Claudio de la app: ' + ignorado.join(', ') + ' los lleva su microproyecto.';
     return out;

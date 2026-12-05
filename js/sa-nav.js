@@ -476,6 +476,19 @@
     ".san-scope .san-pv-fila{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-kf+.san-pv-fila,.san-scope h3+.san-pv-fila{margin-top:6px}.san-scope .san-pv-card .san-pv-prg{margin:6px 0 0;background:transparent;box-shadow:none;border-radius:0;border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-card .san-pv-prg .san-prf{padding:12px 2px}.san-scope .san-pv-card .san-prw+.san-prw{border-top-color:rgba(62,63,63,.08)}",
     ".san-scope .san-pv-row{display:flex;box-sizing:border-box;gap:11px;align-items:center;width:100%;min-height:54px;text-align:left;border:0;background:none;padding:10px 2px;cursor:pointer;font:inherit;color:#3E3F3F}.san-scope .san-pv-row>div{flex:1;min-width:0}.san-scope .san-pv-row b{display:block;font:600 13.5px/1.35 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}.san-scope .san-pv-row em{display:block;margin-top:2px;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}.san-scope .san-pv-row:disabled{cursor:default}",
     ".san-scope .san-pv-ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font:700 11px Montserrat,system-ui,sans-serif;color:var(--tc,#fff);background:var(--tb,var(--c))}.san-scope .san-pv-fila.nuevo .san-pv-row b::after{content:'';display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#E9826A;vertical-align:2px}",
+    /* Revisado, como Gmail (4-dic-2026): lo no revisado, ink en negrita con el punto peach; lo revisado, graphite sin negrita */
+    ".san-scope .san-pv-fila.nuevo .san-pv-row b{font-weight:700;color:#3E3F3F}.san-scope .san-pv-fila.rev .san-pv-row b{font-weight:500;color:#6F6867}",
+    ".san-scope .san-prw.nuevo .san-prf .tt b{font-weight:700;color:#3E3F3F}.san-scope .san-prw.nuevo .san-prf .tt b::after{content:'';display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#E9826A;vertical-align:2px}.san-scope .san-prw.rev .san-prf .tt b{font-weight:500;color:#6F6867}",
+    /* La plataforma de pruebas: Recientes y los grupos por tipo (plegados), en el vidrio del tablero */
+    ".san-scope .san-prh-f{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;box-sizing:border-box;padding:11px 2px;border:0;border-top:1px solid rgba(62,63,63,.08);background:none;text-align:left;cursor:pointer;font:inherit;color:#3E3F3F}.san-scope .san-pv-kf+.san-prh-f,.san-scope summary+.san-prh-f{margin-top:6px}",
+    ".san-scope .san-prh-f>div{flex:1;min-width:0}.san-scope .san-prh-f b{display:block;font:500 14px/1.35 Montserrat,system-ui,sans-serif;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-prh-f.nuevo b{font-weight:700;color:#3E3F3F}",
+    ".san-scope .san-prh-f em{display:block;margin-top:2px;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}.san-scope .san-prh-f small{display:block;margin-top:2px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".san-scope .san-prh-f .pt{flex:none;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.18)}.san-scope .san-prh-f.rev .pt{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k,#8E8A86);opacity:.55}",
+    ".san-scope .san-prh-f .ir{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-f:active{transform:scale(.99)}",
+    ".san-scope .san-prh-g summary{display:flex;align-items:center;gap:8px;min-height:40px;list-style:none;cursor:pointer;color:#3E3F3F}.san-scope .san-prh-g summary::-webkit-details-marker{display:none}.san-scope .san-prh-g summary .san-pv-k{flex:1;font-size:10.5px;color:#3E3F3F}",
+    ".san-scope .san-prh-g summary .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08)}.san-scope .san-prh-g summary .nv{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-prh-g summary .nv::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#E9826A;vertical-align:0}",
+    ".san-scope .san-prh-g summary svg{flex:none;transition:transform .25s cubic-bezier(.22,.61,.36,1)}.san-scope .san-prh-g[open] summary svg{transform:rotate(180deg)}.san-scope .san-prh-otra{display:block;margin:14px auto 0;border:0;border-radius:999px;padding:11px 18px;background:#fff;color:#3E3F3F;font:600 12px Montserrat,system-ui,sans-serif;text-shadow:none;cursor:pointer}",
+    "@media (max-width:430px){.san-scope .san-pv-seg button{padding:0 13px}}",
     ".san-scope .san-pv-fila .cu{padding:0 2px 14px 43px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#55524F}.san-scope .san-pv-fila .cu p{margin:0 0 8px}.san-scope .san-pv-fila .cu .md{font-size:12.5px;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-pv-fila .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
     ".san-scope .san-pc.san-pv-dec{padding:16px 16px 0;overflow:visible;border-radius:22px}.san-scope .san-pv-dq{display:flex;align-items:center;gap:8px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-dq>i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F2B08F,#E9826A 60%,#8FA5C8)}.san-scope .san-pv-dq.claudio>i{background:radial-gradient(circle at 35% 35%,#FFB25E,#E66A0E)}.san-scope .san-pv-dq .san-pv-u{margin-left:auto}",
     ".san-scope .san-pv-dt{margin:10px 0 4px;font:400 27px/1.1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
@@ -3744,7 +3757,7 @@
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
-  function pendAbrir(on) { if (on) { AL.pvAntes = notiVisto(); PV.entrar = true; pendLista(); } else { PV.dec = null; PV.esfera = null; PV.abierto = null; } var ya = rocaEnHoja(); E.ov.classList.toggle("pend", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); } }
+  function pendAbrir(on) { if (on) { AL.pvAntes = notiVisto(); PV.entrar = true; pendLista(); } else { PV.dec = null; PV.esfera = null; PV.abierto = null; } var ya = rocaEnHoja(); E.ov.classList.toggle("pend", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); revCargar(); } }
   /* Notificaciones unida a Pendientes (Juan, 4-dic-2026: «Notificaciones todavía tiene su botón independiente. Ya habíamos
      dicho que lo íbamos a unir a pendientes»): con Pendientes y Notificaciones en la misma página, la campana suelta no
      existe; Notificaciones es una pestaña de Pendientes y sus nuevas suman al número del botón. */
@@ -3755,7 +3768,10 @@
      llegaron notificaciones nuevas, en Notificaciones. */
   function pendDesdeBoton(tab) {
     /* Pendientes v2 (pendTemas): «pruebas» y «noti» abren con solo Probar o solo Leer prendido; sin tab, todo */
-    PV.apag = tab === "pruebas" ? { decidir: 1, leer: 1, curso: 1 } : tab === "noti" ? { decidir: 1, probar: 1, curso: 1 } : {};
+    PV.apag = tab === "pruebas" && !phHay() ? { decidir: 1, leer: 1, curso: 1 } : tab === "noti" ? { decidir: 1, probar: 1, curso: 1 } : {};
+    /* La plataforma de pruebas (4-dic-2026): «pruebas» abre la vista Pruebas (Recientes y por tipo); sin tab, la de siempre */
+    if (tab === "pruebas" && phHay()) { PV.vista = "pruebas"; PV.dec = null; prHistCargar(true); }
+    else if (PV.vista === "pruebas") PV.vista = pvVistaGuardada();
     if (tab) AL.pendTab = tab;
     else if (AL.pendTab === "noti" || (notiUnida() && !(AL.pend || []).length && notiNuevas())) AL.pendTab = notiUnida() && !(AL.pend || []).length && notiNuevas() ? "noti" : "si";
     pendAbrir(true);
@@ -3926,14 +3942,14 @@
   }
   function pruebaFila(p) {
     var fila = d.createElement("div"), hecha = p.estado === "probada", probar = p.estado === "por probar";
-    fila.className = "san-prw" + (hecha ? " hecha" : "") + ((AL.pendAb || {})[p.id] ? " abierta" : ""); fila.setAttribute("data-id", p.id);
+    fila.className = "san-prw" + (hecha ? " hecha" : "") + ((AL.pendAb || {})[p.id] ? " abierta" : "") + (revEs(REV.mapa, p.id, p.desde) ? " rev" : " nuevo"); fila.setAttribute("data-id", p.id);
     var f = d.createElement("button"); f.type = "button"; f.className = "san-prf";
     var cir = d.createElement("span"), k = hecha ? "ok" : probar ? "" : p.raro === "no" ? "no" : "mal"; cir.className = "cir" + (k ? " " + k : ""); if (k) cir.innerHTML = svg(PR_ICO[k], 15);
     var tt = d.createElement("span"); tt.className = "tt"; var b = d.createElement("b"); b.textContent = p.titulo; var em = d.createElement("em"); em.textContent = p.linea || ""; tt.appendChild(b); tt.appendChild(em);
     f.appendChild(cir); f.appendChild(tt);
     if (!hecha) { var ir = d.createElement("span"); ir.className = "ir" + (probar ? "" : " ver"); ir.textContent = probar ? (p.medias ? "Seguir ›" : "Probar ›") : "Ver"; f.appendChild(ir); }
     fila.appendChild(f);
-    if (probar) { f.onclick = function () { tocado(f); pruebaAbrir(p); }; return fila; }
+    if (probar) { f.onclick = function () { tocado(f); revMarcar([p.id], fila); pruebaAbrir(p); }; return fila; }
     if (hecha) { f.disabled = true; return fila; }
     /* lo que Claudio concluyó, su arreglo (espera tu «une») y «Probar otra vez» */
     var cu = d.createElement("div"); cu.className = "cu";
@@ -3945,13 +3961,14 @@
     if (p.estado === "revisado") { var ot = d.createElement("button"); ot.type = "button"; ot.textContent = "Probar otra vez"; ot.onclick = function () { tocado(ot); pruebaAbrir(p); }; bt.appendChild(ot); }
     if (bt.children.length) cu.appendChild(bt);
     fila.appendChild(cu);
-    f.onclick = function () { fila.classList.toggle("abierta"); };
+    f.onclick = function () { revMarcar([p.id], fila); fila.classList.toggle("abierta"); };
     return fila;
   }
   /* La prueba guiada en pantalla completa (js/sa-prueba.js); al cerrarla, Pendientes se pide otra vez */
   function pruebaAbrir(p) {
     if (!cfg.pruebas || !cfg.pruebas.abrir) return;
-    Promise.resolve(cfg.pruebas.abrir(p)).then(function () { pendCargar(); }, function () { pendCargar(); });
+    var fin = function () { revMarcar([p.id]); pendCargar(); if (AL.prHist) prHistCargar(true); };   // al volver: revisada y la lista al día
+    Promise.resolve(cfg.pruebas.abrir(p)).then(fin, fin);
   }
   /* ── Pendientes v2 · Todo por temas + Decidir con contexto ─────────────────────────────────────────────────────────────
      Juan, 3-dic-2026: «un sistema de navegación por jerarquías: ordenarlos por grandes temas, solo con el conteo de cuántos
@@ -3969,7 +3986,8 @@
        curso pregunta por el pedido. */
   var PV_TIPOS = [["decidir", "Decidir", "#D9674F", "Sí", "por decidir"], ["probar", "Probar", "#4F6F9E", "✓", "por probar"], ["leer", "Leer", "#8E8A86", "i", "para leer"], ["curso", "En curso", "#D97A22", "●", "en curso"]];
   var PV = { vista: "temas", apag: {}, esfera: null, dec: null, abierto: null, entrar: false };
-  try { PV.vista = localStorage.getItem("sa_pv_vista") === "tareas" ? "tareas" : "temas"; } catch (e) {}
+  function pvVistaGuardada() { try { return localStorage.getItem("sa_pv_vista") === "tareas" ? "tareas" : "temas"; } catch (e) { return "temas"; } }
+  PV.vista = pvVistaGuardada();   // «pruebas» no se guarda: el botón de Pendientes siempre abre en Temas o Tareas
   /* Todo en una sola forma: { tipo, id, titulo, k (esfera), proyecto, ts, urgente, p }. Puro: lo prueba la revisión. */
   function pvJuntar(D, noti, cola) {
     D = D || {}; var nk = {}, L = [];
@@ -4027,13 +4045,16 @@
     if (un) notiMarcar();   // lo que ves aquí ya está visto (lo nuevo lleva su punto: AL.pvAntes, al abrir)
     var todos = pvJuntar(D, un ? notiTodas() : [], hay.curso ? pvCola() : []).filter(function (x) { return hay[x.tipo]; });
     if (PV.dec) { var it = todos.filter(function (x) { return x.tipo === "decidir" && x.id === PV.dec; })[0]; if (it) { pvDecidir(l, it, D); pvEntra(l); return; } PV.dec = null; }
+    if (PV.vista === "pruebas" && !phHay()) PV.vista = pvVistaGuardada();
     var top = pvEl("div", "san-pv-top"), sg = pvEl("div", "san-seg san-pv-seg"); sg.setAttribute("role", "tablist"); sg.setAttribute("data-pv", "vista");
-    [["temas", "Temas"], ["tareas", "Tareas"]].forEach(function (v) {
-      var b = pvEl("button", PV.vista === v[0] ? "on" : "", v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(PV.vista === v[0]));
-      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} pendLista(); };
+    [["temas", "Temas"], ["tareas", "Tareas"], ["pruebas", "Pruebas"]].forEach(function (v) {
+      if (v[0] === "pruebas" && !phHay()) return;   // la plataforma de pruebas, solo donde la página sabe abrirlas (el inicio)
+      var b = pvEl("button", PV.vista === v[0] ? "on" : "", v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(PV.vista === v[0])); b.setAttribute("data-vista", v[0]);
+      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; if (v[0] === "pruebas") prHistCargar(true); else { try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} } pendLista(); };
       sg.appendChild(b);
     });
     top.appendChild(sg); l.appendChild(top);
+    if (PV.vista === "pruebas") { pvPruebas(l); pvEntra(l); return; }
     var c = pvCuenta(todos), cn = pvEl("div", "san-pv-cn"); cn.setAttribute("data-pv", "cuentas");
     PV_TIPOS.forEach(function (t) {
       if (!hay[t[0]]) return;
@@ -4112,6 +4133,134 @@
     });
     l.appendChild(grid);
   }
+  /* ── Revisado (Juan, 4-dic-2026: «una vez que ya se revisaron, así como pasa en Gmail con el correo, tienen que cambiar de
+     color»). Lo que abres (una prueba, algo por decidir, un aviso, un pedido en curso) queda revisado: su fila baja de tono
+     (graphite, sin negrita, sin punto); lo no revisado se ve con fuerza (ink en negrita y el punto peach). Vive en el Hub
+     por administrador y por id (cfg.revisado: cargar() → { mapa, desde } · marcar(ids); apps-script/pruebahistorial.js),
+     igual en el iPhone, el iPad y la web; aquí, una copia rápida en el teléfono (sa_revisado). Una prueba que cambió después
+     de abrirla vuelve a verse nueva (su ts). Lo para leer de antes de que existiera el revisado (desde) cuenta como visto. */
+  var REV = { mapa: {}, desde: 0, cola: [], t: 0 };
+  try { var rv0 = JSON.parse(localStorage.getItem("sa_revisado") || "null"); if (rv0 && rv0.mapa) { REV.mapa = rv0.mapa; REV.desde = +rv0.desde || 0; } } catch (e) {}
+  /* Puro (lo prueba la revisión): ¿se abrió después de su último cambio? Sin ts, con haberlo abierto basta. */
+  function revEs(mapa, id, ts) { var t = mapa && mapa[id]; return !!t && (!ts || t >= ts - 1000); }
+  function revDe(x) {
+    if (!x) return false;
+    if (x.tipo === "probar") return revEs(REV.mapa, x.id, x.p && x.p.desde);
+    if (x.tipo === "leer" && !(cfg.revisado && cfg.revisado.cargar)) return revEs(REV.mapa, x.id, 0) || !(x.ts > (AL.pvAntes || 0));   // sin el Hub: lo de antes de abrir, visto
+    return revEs(REV.mapa, x.id, 0) || (x.tipo === "leer" && !!x.ts && !!REV.desde && x.ts <= REV.desde);
+  }
+  function revGuardar() {
+    try { var ks = Object.keys(REV.mapa).sort(function (a, b) { return REV.mapa[b] - REV.mapa[a]; }).slice(0, 1000), m = {}; ks.forEach(function (k) { m[k] = REV.mapa[k]; }); REV.mapa = m;
+      localStorage.setItem("sa_revisado", JSON.stringify({ mapa: m, desde: REV.desde })); } catch (e) {}
+  }
+  /* Marca al instante (la fila baja de tono ya) y se lo dice al Hub juntando los toques de medio segundo. */
+  function revMarcar(ids, el) {
+    var ahora = Date.now(); (ids || []).forEach(function (id) { if (!id) return; REV.mapa[String(id)] = ahora; if (REV.cola.indexOf(String(id)) < 0) REV.cola.push(String(id)); });
+    if (el && el.classList) { el.classList.remove("nuevo"); el.classList.add("rev"); }
+    revGuardar();
+    if (!cfg.revisado || !cfg.revisado.marcar) return;
+    clearTimeout(REV.t);
+    REV.t = setTimeout(function () {
+      var l = REV.cola.splice(0, 60); if (!l.length) return;
+      Promise.resolve(cfg.revisado.marcar(l)).then(function (r) { if (!(r && r.ok)) REV.cola = l.concat(REV.cola); }, function () { REV.cola = l.concat(REV.cola); });
+    }, 500);
+  }
+  function revCargar() {
+    if (!cfg.revisado || !cfg.revisado.cargar) return;
+    Promise.resolve(cfg.revisado.cargar()).then(function (r) {
+      if (!(r && r.ok)) return;
+      var cambio = false;
+      Object.keys(r.mapa || {}).forEach(function (k) { var t = +r.mapa[k] || 0; if (t > (REV.mapa[k] || 0)) { REV.mapa[k] = t; cambio = true; } });
+      if (r.desde && +r.desde !== REV.desde) { REV.desde = +r.desde; cambio = true; }
+      revGuardar();
+      if (REV.cola.length) revMarcar([]);   // lo que no llegó la otra vez
+      if (cambio && E.ov && E.ov.classList.contains("pend") && !pendOcupado()) pendLista();
+    }, function () {});
+  }
+  /* ── Plataforma de pruebas (Juan, 4-dic-2026: «Plataforma de prototipos A. En Alma debe abrirse en la sección de pruebas…
+     Siempre tenemos que tener hasta arriba las más recientes… que solo tuviéramos visibles las 5 más recientes y después todas
+     las demás… por tipo»). La vista Pruebas de Pendientes (Temas · Tareas · Pruebas): arriba «Recientes» (las 5 más nuevas de
+     cualquier tipo) y debajo TODAS las demás agrupadas por tipo, cada grupo plegado, de la más nueva a la más vieja. Nada se
+     borra al terminarse (el Historial de pruebas, apps-script/pruebahistorial.js). Carga perezosa: la lista trae solo título,
+     tipo, proyecto, fecha, estado y revisado; la página se pide al abrirla. «Por probar» abre la prueba guiada
+     (cfg.pruebas.abrir); lo demás se abre para ver, elegir y anotar (cfg.pruebas.ver, js/sa-prueba.js). Enlace directo:
+     alma/inicio.html?prueba=<id> (SANav.prueba). cfg.pruebas.historial() → { tipos, recientes, lista }. */
+  var PH_COLOR = { elegir: "#8C6FA8", funciona: "#4F6F9E", ver: "#8E8A86" };
+  function phHay() { return !!(cfg && cfg.pruebas && cfg.pruebas.historial && cfg.pruebas.ver); }
+  /* Puro (lo prueba la revisión): las n más recientes y las demás por tipo, en el orden de los tipos, de la más nueva a la más vieja. */
+  function phOrdenar(lista, tipos, n) {
+    var L = (lista || []).slice().sort(function (a, b) { return ((b.ts || 0) - (a.ts || 0)) || String(a.id).localeCompare(String(b.id)); });
+    var rec = L.slice(0, n == null ? 5 : n), resto = L.slice(rec.length), orden = (tipos || []).map(function (t) { return t.k; });
+    resto.forEach(function (x) { if (orden.indexOf(x.tipo) < 0) orden.push(x.tipo); });
+    return { recientes: rec, grupos: orden.map(function (k) {
+      var t = (tipos || []).filter(function (z) { return z.k === k; })[0];
+      return { k: k, n: t ? t.n : k, items: resto.filter(function (x) { return x.tipo === k; }) };
+    }).filter(function (g) { return g.items.length; }) };
+  }
+  function phRev(x) { return !!x.revisado || revEs(REV.mapa, x.id, x.ts); }
+  function phTipo(k) { var t = ((AL.prHist && AL.prHist.tipos) || []).filter(function (z) { return z.k === k; })[0]; return t ? t.n : ""; }
+  function prHistCargar(forzar) {
+    if (!phHay() || (PV.phCargando && !forzar)) return;
+    PV.phCargando = true;
+    Promise.resolve(cfg.pruebas.historial()).then(function (r) {
+      PV.phCargando = false; AL.prHist = r && r.ok ? r : { ok: false, error: (r && r.error) || "" };
+      if (E.ov && E.ov.classList.contains("pend") && PV.vista === "pruebas" && !pendOcupado()) pendLista();
+      phIrA();
+    }, function () { PV.phCargando = false; AL.prHist = AL.prHist && AL.prHist.ok ? AL.prHist : { ok: false }; if (E.ov && E.ov.classList.contains("pend") && PV.vista === "pruebas") pendLista(); phIrA(); });
+  }
+  function pvPruebas(l) {
+    var H = AL.prHist;
+    if (!H) { esqueleto(l, true); prHistCargar(); return; }
+    if (!H.ok) { var v = pvEl("div", "san-pend-v", "No pude traer tus pruebas."); var ot = pvEl("button", "san-prh-otra", "Intentar otra vez"); ot.type = "button"; ot.onclick = function () { AL.prHist = null; prHistCargar(true); pendLista(); }; v.appendChild(ot); l.appendChild(v); return; }
+    var O = phOrdenar(H.lista, H.tipos, H.recientes);
+    if (!O.recientes.length) { l.appendChild(pvEl("div", "san-pend-v", "Todavía no hay pruebas.")); return; }
+    var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "pruebas");
+    var c = pvEl("div", "san-pv-card san-vidrio san-prh"); c.setAttribute("data-col", "2"); c.setAttribute("data-ph", "recientes");
+    pvCabeza(c, "Recientes", "#3E3F3F", O.recientes.length);
+    O.recientes.forEach(function (x) { c.appendChild(phFila(x, true)); });
+    grid.appendChild(c);
+    PV.phAb = PV.phAb || {};
+    O.grupos.forEach(function (g) {
+      var dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", g.k); if (PV.phAb[g.k]) dt.open = true;
+      var sm = pvEl("summary"), nuevas = g.items.filter(function (x) { return !phRev(x); }).length;
+      sm.appendChild(pvClave(g.n, PH_COLOR[g.k] || "#8E8A86")); if (nuevas) sm.appendChild(pvEl("span", "nv", nuevas === 1 ? "1 nueva" : nuevas + " nuevas")); sm.appendChild(pvEl("span", "n", String(g.items.length)));
+      sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16));
+      dt.appendChild(sm);
+      dt.addEventListener("toggle", function () { PV.phAb[g.k] = dt.open; });
+      g.items.forEach(function (x) { dt.appendChild(phFila(x, false)); });
+      grid.appendChild(dt);
+    });
+    l.appendChild(grid);
+  }
+  function phFila(x, conTipo) {
+    var b = pvEl("button", "san-prh-f " + (phRev(x) ? "rev" : "nuevo")); b.type = "button"; b.setAttribute("data-id", x.id); b.setAttribute("data-tipo", x.tipo);
+    var pt = pvEl("i", "pt"); pt.style.setProperty("--k", PH_COLOR[x.tipo] || "#8E8A86"); b.appendChild(pt);
+    var dv = pvEl("div"); dv.appendChild(pvEl("b", "", x.titulo || "Prueba"));
+    dv.appendChild(pvEl("em", "", [conTipo ? phTipo(x.tipo) : "", x.proyecto, pvHace(x.ts)].filter(Boolean).join(" · ")));
+    if (x.linea) dv.appendChild(pvEl("small", "", x.linea));
+    b.appendChild(dv);
+    b.appendChild(pvEl("span", "ir", phProbar(x) ? (x.medias ? "Seguir ›" : "Probar ›") : "Ver ›"));
+    b.onclick = function () { tocado(b); phAbrir(x, b); };
+    return b;
+  }
+  function phProbar(x) { return !!(x.proyecto_id && (x.estado === "por probar" || x.estado === "revisado") && cfg.pruebas && cfg.pruebas.abrir); }
+  /* Abrir = revisada. «Por probar» (o «Claudio la revisó»: probar otra vez), la prueba guiada; lo demás, para ver. */
+  function phAbrir(x, el) {
+    revMarcar([x.id], el); x.revisado = true;
+    var fin = function () { revMarcar([x.id]); prHistCargar(true); pendCargar(); };
+    if (phProbar(x)) { Promise.resolve(cfg.pruebas.abrir({ id: x.id, proyecto_id: x.proyecto_id, titulo: x.titulo })).then(fin, fin); return; }
+    Promise.resolve(cfg.pruebas.ver({ id: x.id, titulo: x.titulo })).then(fin, fin);
+  }
+  /* El enlace directo (?prueba=<id>): cuando llega el historial, abre esa prueba; si no está en la lista, la pide igual. */
+  function phIrA() {
+    var id = PV.irA; if (!id || !phHay()) return;
+    var L = (AL.prHist && AL.prHist.ok && AL.prHist.lista) || [];
+    if (!AL.prHist) return;   // espera la lista
+    PV.irA = null;
+    var x = L.filter(function (z) { return z.id === id || z.id === "pr:" + id || z.id === "pv:" + id || z.proyecto_id === id; })[0];
+    if (!x) x = /^pv:/.test(id) ? { id: id, titulo: "Prototipo", estado: "visual" } : { id: /^pr:/.test(id) ? id : "pr:" + id, proyecto_id: id.replace(/^pr:/, ""), titulo: "Prueba" };
+    setTimeout(function () { phAbrir(x, E.ov && E.ov.querySelector('.san-prh-f[data-id="' + String(x.id).replace(/"/g, "") + '"]')); }, 380);
+  }
   /* Las filas: lo de probar va junto, con la fila de siempre de las pruebas (Probar › abre la prueba guiada). */
   function pvFilas(l, items, D) {
     var grupo = null;
@@ -4122,7 +4271,7 @@
   }
   function pvFila(x, D) {
     var t = PV_TIPOS.filter(function (z) { return z[0] === x.tipo; })[0], abierta = x.tipo === "leer" && PV.abierto === x.id;
-    var w2 = pvEl("div", "san-pv-fila" + (abierta ? " abierta" : "") + (x.tipo === "leer" && x.ts > (AL.pvAntes || 0) ? " nuevo" : "")); w2.setAttribute("data-id", x.id); w2.setAttribute("data-tipo", x.tipo);
+    var w2 = pvEl("div", "san-pv-fila" + (abierta ? " abierta" : "") + (revDe(x) ? " rev" : " nuevo")); w2.setAttribute("data-id", x.id); w2.setAttribute("data-tipo", x.tipo);
     var b = pvEl("button", "san-pv-row"); b.type = "button";
     var ic = pvEl("span", "san-pv-ic", t[3]); ic.setAttribute("data-t", t[0]); b.appendChild(ic);
     var dv = pvEl("div"); dv.appendChild(textoORaya(pvEl("b"), x.titulo, "62%"));
@@ -4138,7 +4287,7 @@
     }
     if (x.p && x.p.copia) { b.disabled = true; return w2; }   // con la copia del teléfono no se decide nada
     b.onclick = function () {
-      tocado(b);
+      tocado(b); revMarcar([x.id], w2);   // abierto = revisado (como un correo leído)
       if (x.tipo === "decidir") { PV.dec = x.id; PV.entrar = true; pendLista(); pvArriba(); return; }
       if (x.tipo === "curso") { if (cfg.cola && cfg.cola.abrir) cfg.cola.abrir(x.id); return; }
       if (x.tipo === "leer") { PV.abierto = PV.abierto === x.id ? null : x.id; pendLista(); }
@@ -6390,6 +6539,9 @@
     ver: verTarjeta,
     /* Abrir Pendientes desde la página (la barra del inicio): tab «si», «pruebas» o «noti»; sin tab, como el botón */
     pendientes: function (tab) { if (!E.ov) return false; pendDesdeBoton(tab || ""); return true; },
+    /* El enlace directo a una prueba (alma/inicio.html?prueba=<id>; Plataforma de pruebas, 4-dic-2026): abre Pendientes ›
+       Pruebas y esa prueba ya abierta. id: pr:<proyecto> · pv:<prueba visual> · <proyecto>. */
+    prueba: function (id) { if (!E.ov || !phHay() || !id) return false; PV.irA = String(id); pendDesdeBoton("pruebas"); return true; },
     /* La roca de Alma sin voz, respiración ni gelatina: centro y diámetro (px) a los que va. Las órbitas del inicio la usan
        para no seguir el pulso de la voz. null si la roca no está a la vista. */
     piedra: function () { if (!(root && E.stone && AL.vis && isFinite(aS.x))) return null; var sp = stonePt(); return { x: sp.x, y: sp.y, s: aS.x }; },

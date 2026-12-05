@@ -1879,13 +1879,13 @@
 </div>
 <script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
-<script src="../js/alma-client.js?v=2026-12-03-pruebas2"></script>
+<script src="../js/alma-client.js?v=2026-12-04-plataforma-pruebas"></script>
 <script src="../js/alma-voz.js?v=2026-12-03-ruta"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-04-llamada"></script>
+<script src="../js/sa-nav.js?v=2026-12-04-plataforma-pruebas"></script>
 <script src="../js/alma-fisica.js?v=2026-12-04-juguetona-c"></script>
-<script src="../js/sa-prueba.js?v=2026-12-03-pruebas2"></script>
+<script src="../js/sa-prueba.js?v=2026-12-04-plataforma-pruebas"></script>
 <script src="../js/alma-gif.js?v=2026-11-19-ritmo"></script>
 <script src="../js/alma-bento.js?v=2026-12-04-tablero-movil"></script>
 <script src="../js/alma-tudia.js?v=2026-12-04-bento"></script>
@@ -1991,10 +1991,25 @@ window.SAPulso = {
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
       pruebas: window.SAPrueba && ALMA.pruebaEmpezar ? { abrir: function (p) { return SAPrueba.abrir(p, { empezar: function (id) { return ALMA.pruebaEmpezar(id); }, paso: function (b) { return ALMA.pruebaPaso(b); }, terminar: function (b) { return ALMA.pruebaTerminar(b); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
         nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,   // Pruebas v2 (#1220)
-        dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } } : null,
+        dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); },
+        /* Plataforma de pruebas (Juan, 4-dic-2026): el historial (Recientes y por tipo) y abrir para ver, elegir y anotar sin probar */
+        historial: ALMA.pruebasHistorial ? function () { return ALMA.pruebasHistorial(); } : null,
+        ver: ALMA.pruebaDetalle ? function (p) { return SAPrueba.ver(p, { detalle: function (id) { return ALMA.pruebaDetalle(id); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
+          nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
+          dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null } : null,
+      /* Revisado, como Gmail (4-dic-2026): lo que ya abriste, en el Hub por administrador e id (apps-script/pruebahistorial.js) */
+      revisado: ALMA.revisados ? { cargar: function () { return ALMA.revisados(); }, marcar: function (ids) { return ALMA.revisadoMarcar(ids); } } : null,
       notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") },
       /* Pendientes v2 (Juan, 4-dic-2026): «En curso» son los pedidos en órbita; tocar uno pregunta por él, como el anillo */
       cola: { lista: function () { return window.AlmaOrbita && AlmaOrbita.lista ? AlmaOrbita.lista() : []; }, abrir: function (id) { if (window.AlmaOrbita && AlmaOrbita.abrir) AlmaOrbita.abrir(id); } } });
+    /* El enlace directo a una prueba (Plataforma de pruebas, 4-dic-2026): hub.spacioam.com/alma/inicio.html?prueba=<id> abre
+       Pendientes › Pruebas con esa prueba ya abierta. Una sola vez: el parámetro se quita de la dirección. */
+    var prQ = /[?&]prueba=([^&#]+)/.exec(location.search);
+    if (prQ && !conVoz.prueba && window.SANav && SANav.prueba) {
+      conVoz.prueba = true;
+      try { history.replaceState(null, "", location.pathname + location.search.replace(/([?&])prueba=[^&#]*&?/, "$1").replace(/[?&]$/, "") + location.hash); } catch (e) {}
+      AlmaApertura.luego(function () { SANav.prueba(decodeURIComponent(prQ[1])); }, 1200);
+    }
     AlmaApertura.luego(function () { $("b-ajustes").classList.add("on"); $("b-comp").classList.add("on"); }, 900);
     /* Tu equipo en esferas (#990, js/alma-equipo.js): al preguntar en qué trabaja el equipo, sus áreas alrededor de la roca,
        con lo que hizo cada una y lo que espera tu sí (Sí / No, las opciones de Claudio, Unir). Solo el administrador principal. */

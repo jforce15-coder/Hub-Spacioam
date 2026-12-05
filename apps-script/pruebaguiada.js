@@ -231,6 +231,7 @@ function pruebaApi_(ses, que, b) {
   if (que === 'paso') return pruebaPaso_(adm, b);
   if (que === 'terminar') return pruebaTerminar_(adm, b);
   if (que === 'visual') return pvLeer_(b.id);   // la prueba visual del paso (pruebavisual.js)
+  if (que === 'detalle') return pruebaDetalle_(adm, b);   // abrir sin probar: lo ya probado, lo de elegir, un prototipo (pruebahistorial.js)
   if (que === 'nota') return pruebaNota_(adm, b);       // la barra de chat de la prueba: texto, foto o nota de voz → ajuste (#1220)
   if (que === 'elegir') return pruebaElegir_(adm, b);   // elegir A · B · C ahí mismo → ajuste (#1220)
   return { ok: false, error: 'accion' };

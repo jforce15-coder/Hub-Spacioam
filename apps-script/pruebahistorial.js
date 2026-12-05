@@ -1,0 +1,170 @@
+/* ═══ PLATAFORMA DE PRUEBAS Y REVISADO (Juan, 4-dic-2026: «Plataforma de prototipos A… las pruebas van a quedarse ahí.
+   Siempre tenemos que tener hasta arriba las más recientes… las 5 más recientes y después todas las demás clasificadas…
+   por tipo» y «una vez que ya se revisaron, así como pasa en Gmail con el correo, tienen que cambiar de color») ═══════
+   · Historial de pruebas: TODAS las pruebas de Juan, no solo las que están «por probar». Nada se borra al terminarse: una
+     prueba probada, cerrada o elegida se queda (pruebaHistorial_). Salen de dos lugares:
+       1. el Registro de proyectos con su guion (pruebaguiada.js): su estado de siempre (pruebaEstadoDe_) o, si ya no está
+          viva, «probada» o «cerrada»;
+       2. las pruebas visuales que una sesión de Claude subió (pruebavisual.js) y que ningún guion usa: aparecen solas en
+          cuanto se suben (la lista de la carpeta se guarda 10 min y prueba_visual_subir la renueva).
+     Carga perezosa: la lista trae solo título, tipo, proyecto, fecha, estado y revisado; la página (el banco) se pide al
+     abrirla (pruebaDetalle_ y pruebaVisual).
+   · Tipo de prueba (docs/GLOSARIO.md), derivado de los datos, sin preguntarle nada a Juan (pruebaTipo_):
+       «Elegir diseño» (guion con opciones A · B · C), «Probar que funciona» (guion con pasos y sin opciones) y
+       «Ver en pantalla» (una prueba visual sola, sin guion).
+   · Revisado: lo que el administrador ya abrió (una prueba, un pendiente, un aviso) se ve en gris, como un correo leído
+     en Gmail. Vive aquí, por administrador y por id (hoja ALMA_REVISADO: una fila por administrador con el mapa id → hora),
+     para que se vea igual en el iPhone, el iPad y la web; la pantalla guarda una copia rápida. Una prueba que cambió
+     después de revisarla (Claudio dejó un arreglo, volvió con otro guion) vuelve a verse nueva. */
+
+var PH_TIPOS_ = [{ k: 'elegir', n: 'Elegir diseño' }, { k: 'funciona', n: 'Probar que funciona' }, { k: 'ver', n: 'Ver en pantalla' }];
+var PH_RECIENTES_ = 5;                           // arriba, las 5 más recientes de cualquier tipo
+var PH_PV_CLAVE_ = 'ph_pv_lista';                // la lista de la carpeta de pruebas visuales, guardada 10 min
+var PH_PV_MAX_ = 200;
+var PH_ROBOT_ = /Pruebas del robot/i;            // las pruebas simuladas del robot (prueba_simular) no son de Juan
+var PH_ESTADO_TX_ = { 'por probar': 'Por probar', revisa: 'Claudio la revisa', pregunta: 'Claudio te preguntó', arreglo: 'Arreglo listo',
+  revisado: 'Claudio la revisó', probada: 'Funcionó', cerrada: 'Cerrada', preparando: 'Claudio la prepara', visual: 'Para ver' };
+
+/* El tipo, de lo que trae la prueba: con opciones, elegir; con pasos, funciona; sin guion (solo la página), ver. */
+function pruebaTipo_(g) {
+  if (!g || typeof g !== 'object') return 'ver';
+  if (Array.isArray(g.opciones) && g.opciones.length) return 'elegir';
+  if (Array.isArray(g.pasos) && g.pasos.length) return 'funciona';
+  return 'ver';
+}
+/* El guion que vale ahora (el de volver a probar, si Claudio dejó uno). */
+function phGuion_(m) { var ng = m && m.prueba && m.prueba.nuevo_guion; return ng && ng.pasos ? Object.assign({}, m.guion || {}, ng) : (m && m.guion) || null; }
+/* Lo que eligió Juan, en corto: «Elegiste B» o «Elegiste B · Color: A». */
+function phEleccion_(m, g) {
+  var el = pruebaAnotaciones_(m).eleccion, ks = Object.keys(el); if (!ks.length) return '';
+  var tit = {}; ((g && g.opciones) || []).forEach(function (x) { tit[x.grupo] = x.titulo; });
+  return 'Elegiste ' + ks.map(function (k) { return (ks.length > 1 && tit[k] ? tit[k] + ': ' : '') + el[k].k; }).join(' · ');
+}
+/* ¿El microproyecto es una prueba de este administrador? (la misma regla que pruebaTarjetas_) */
+function phDeJuan_(m, email) {
+  if (!m || !m.guion || !(m.guion.pasos || []).length) return false;
+  if (PH_ROBOT_.test(String(m.area || ''))) return false;
+  return !(m.origen !== REG_ORIGEN_SESION_ && email && String(m.quien).toLowerCase() !== email);
+}
+/* Una fila del historial a partir de un proyecto con guion. */
+function phDeProyecto_(m, porId) {
+  var g = phGuion_(m), e = pruebaEstadoDe_(m, porId), v = regVista_(m), estado;
+  if (e) estado = e.k;
+  else if (m.prueba && m.prueba.estado === 'funciono') estado = 'probada';
+  else if (m.origen !== REG_ORIGEN_SESION_ ? m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido : REG_FIN_.indexOf(regEstadoNorm_(m.estado)) >= 0) estado = 'cerrada';
+  else estado = 'preparando';
+  var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.area,
+    estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0 };
+  if (g && g.banco) o.banco = true;
+  if (e && e.medias) o.medias = true;
+  var partes = [PH_ESTADO_TX_[estado] || ''];
+  if (estado === 'por probar' && e && e.medias) partes = ['Quedó en el paso ' + ((Number(e.paso) || 0) + 1)];
+  if (e && (e.k === 'revisa' || e.k === 'pregunta' || e.k === 'arreglo' || e.k === 'revisado')) partes = [pruebaLinea_({ estado: e.k, fallidos: (e.fallidos || []).map(function (i) { return i + 1; }), raro: e.raro })];
+  var ele = o.tipo === 'elegir' ? phEleccion_(m, g) : ''; if (ele) partes.push(ele);
+  o.linea = partes.filter(Boolean).join(' · ');
+  return o;
+}
+/* Las pruebas visuales de la carpeta (id, nombre, fecha), guardadas 10 min. Un nombre se lee de la descripción del archivo
+   (prueba_visual_subir la guarda tal cual la dijo la sesión) o del nombre del archivo. */
+function phPvLista_(fresca) {
+  var c = CacheService.getScriptCache();
+  if (!fresca) { try { var g = c.get(PH_PV_CLAVE_); if (g) return JSON.parse(g); } catch (e) {} }
+  var l = [];
+  try {
+    var it = pvCarpeta_().getFiles();
+    while (it.hasNext()) {
+      var f = it.next(), n = String(f.getName() || ''); if (!/\.html$/i.test(n)) continue;
+      var t = String((f.getDescription && f.getDescription()) || '').trim() || n.replace(/^pv-[\d-]+-|\.html$/g, '').replace(/-/g, ' ');
+      l.push({ id: f.getId(), n: (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 90), ts: +f.getDateCreated() || 0 });
+    }
+  } catch (e) { console.error('phPvLista_: ' + e); return []; }
+  l.sort(function (a, b) { return b.ts - a.ts; }); l = l.slice(0, PH_PV_MAX_);
+  try { c.put(PH_PV_CLAVE_, JSON.stringify(l), 600); } catch (e) {}
+  return l;
+}
+function phPvRenovar_() { try { CacheService.getScriptCache().remove(PH_PV_CLAVE_); } catch (e) {} }
+
+/* El historial completo, de la más nueva a la más vieja. Puro sobre sus entradas (lo prueba .github/pruebas-historial.js). */
+function pruebaHistorial_(adm) {
+  var todas = microFilasTodas_(), porId = {}, usados = {}, email = String(adm && adm.email || '').toLowerCase(), lista = [];
+  todas.forEach(function (m) { porId[m.id] = m; });
+  todas.forEach(function (m) {
+    [m.guion, m.prueba && m.prueba.nuevo_guion].forEach(function (g) { if (!g) return; if (g.banco) usados[g.banco] = 1; (g.pasos || []).forEach(function (p) { if (p && p.visual) usados[p.visual] = 1; }); });
+    if (!phDeJuan_(m, email)) return;
+    lista.push(phDeProyecto_(m, porId));
+  });
+  phPvLista_().forEach(function (f) {
+    if (usados[f.id]) return;   // ya es el banco de una prueba: se abre desde ella
+    lista.push({ id: 'pv:' + f.id, titulo: f.n, tipo: 'ver', esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', estado: 'visual', ts: f.ts, banco: true, linea: PH_ESTADO_TX_.visual });
+  });
+  return lista.sort(function (a, b) { return (b.ts - a.ts) || String(a.id).localeCompare(String(b.id)); });
+}
+/* La app: pruebasHistorial → { ok, tipos, recientes, lista } con «revisado» en cada una. */
+function pruebaHistorialApi_(ses) {
+  var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
+  var lista = pruebaHistorial_(adm), rev = revisadoLeer_(adm);
+  lista.forEach(function (x) { x.revisado = revisadoEs_(rev, x.id, x.ts); });
+  return { ok: true, tipos: PH_TIPOS_, recientes: PH_RECIENTES_, lista: lista };
+}
+/* Al abrir una prueba que no se va a probar ahora (ya probada, cerrada, para elegir o solo para ver): su página, sus
+   opciones y lo que Juan anotó, sin empezar una prueba guiada. { id: pr:<proyecto> | pv:<archivo> } */
+function pruebaDetalle_(adm, b) {
+  var id = String(b && b.id || '');
+  if (/^pv:/.test(id)) {
+    var fid = pvId_(id.slice(3)); if (!fid) return { ok: false, error: 'Falta la prueba.' };
+    var f = phPvLista_().filter(function (x) { return x.id === fid; })[0];
+    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: [], eleccion: {} }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
+  }
+  var todas = microFilasTodas_(), porId = {}; todas.forEach(function (x) { porId[x.id] = x; });
+  var m = porId[id.replace(/^pr:/, '')];
+  if (!m || !phDeJuan_(m, String(adm.email || '').toLowerCase())) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+  var g = phGuion_(m) || {}, h = phDeProyecto_(m, porId);
+  return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', opciones: g.opciones || [],
+    anotaciones: pruebaAnotaciones_(m), puede_probar: h.estado === 'por probar' || h.estado === 'revisado',
+    pasos: (g.pasos || []).map(function (p) { return { haces: p.haces, deberia: p.deberia, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '' }; }) } };
+}
+
+/* ── Revisado (por administrador y por id) ── */
+var REV_HOJA_ = 'ALMA_REVISADO';
+var REV_CAB_ = ['email', 'ids', 'desde', 'actualizado'];
+var REV_MAX_ = 1000;   // los 1 000 más recientes (cabe en una celda: ~30 letras cada uno)
+function revisadoHoja_() { return hojaCrear_(REV_HOJA_, REV_CAB_); }
+function revisadoId_(x) { var s = String(x == null ? '' : x).trim(); return s && s.length <= 80 && !/[\u0000-\u001F]/.test(s) ? s : ''; }
+/* { mapa: { id: ms }, desde: ms (cuando empezó a anotarse: lo para leer de antes cuenta como visto), fila } */
+function revisadoLeer_(adm) {
+  var email = String(adm && adm.email || '').toLowerCase(), sh = revisadoHoja_(), n = sh.getLastRow(), out = { mapa: {}, desde: 0, fila: 0 };
+  if (!email || n < 2) return out;
+  var v = sh.getRange(2, 1, n - 1, REV_CAB_.length).getValues();
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][0]).toLowerCase() !== email) continue;
+    out.fila = i + 2; out.desde = Number(v[i][2]) || 0;
+    try { var c = JSON.parse(String(v[i][1] || '{}')) || {}; Object.keys(c).forEach(function (k) { out.mapa[k] = parseInt(c[k], 36) * 1000; }); } catch (e) {}
+    break;
+  }
+  return out;
+}
+/* ¿Revisado? Sí si se abrió después de su último cambio (ts); sin ts, con haberlo abierto basta. */
+function revisadoEs_(rev, id, ts) { var t = rev && rev.mapa ? rev.mapa[id] : 0; return !!t && (!ts || t >= Number(ts) - 1000); }
+/* Marca ids como revisados ahora. Guarda los REV_MAX_ más recientes. */
+function revisadoMarcar_(adm, ids) {
+  var email = String(adm && adm.email || '').toLowerCase(); if (!email) return { ok: false, error: 'usuario' };
+  ids = (Array.isArray(ids) ? ids : [ids]).map(revisadoId_).filter(Boolean).slice(0, 60);
+  if (!ids.length) return { ok: true, marcados: 0 };
+  var soltar = candadoTomar_(5000); if (!soltar) return { ok: false, error: 'ocupado' };
+  try {
+    var rev = revisadoLeer_(adm), ahora = Date.now();
+    ids.forEach(function (id) { rev.mapa[id] = ahora; });
+    var ks = Object.keys(rev.mapa).sort(function (a, b) { return rev.mapa[b] - rev.mapa[a]; }).slice(0, REV_MAX_), c = {};
+    ks.forEach(function (k) { c[k] = Math.floor(rev.mapa[k] / 1000).toString(36); });
+    var fila = [email, JSON.stringify(c), rev.desde || ahora, ahora], sh = revisadoHoja_();
+    if (rev.fila) sh.getRange(rev.fila, 1, 1, REV_CAB_.length).setValues([fila]); else sh.appendRow(fila);
+    return { ok: true, marcados: ids.length };
+  } finally { soltar(); }
+}
+/* La app: revisados → { ok, mapa, desde } · revisadoMarcar { ids } → { ok }. Cada administrador, lo suyo. */
+function revisadoApi_(ses, que, b) {
+  var adm = vozWebAdmin_(ses); if (!adm || !adm.email) return { ok: false, error: 'usuario' };
+  if (que === 'marcar') return revisadoMarcar_(adm, (b && (b.ids || b.id)) || []);
+  var rev = revisadoLeer_(adm);
+  return { ok: true, mapa: rev.mapa, desde: rev.desde || Date.now() };
+}

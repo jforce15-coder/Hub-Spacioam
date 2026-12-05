@@ -26,7 +26,7 @@ function caja(o) {
   };
   const win = {
     fetch: () => { st.pedidos++; return Promise.resolve({ ok: true, text: () => Promise.resolve(o.servidor || PAG('a')) }); },
-    DOMParser: function () { this.parseFromString = t => docDe(t); }, sessionStorage: { getItem: k => st.ses[k] || null, setItem: (k, v) => { st.ses[k] = v; } }, SAOcupada: null, AlmaVozAqui: null,
+    DOMParser: function () { this.parseFromString = t => { st.armados = (st.armados || 0) + 1; return docDe(t); }; }, sessionStorage: { getItem: k => st.ses[k] || null, setItem: (k, v) => { st.ses[k] = v; } }, SAOcupada: null, AlmaVozAqui: null,
     SARecarga: { recargar: () => { st.recargas++; } }   // la única recarga (js/sa-sesion.js)
   };
   const ctx = { window: win, document: doc, location: { hostname: o.host || 'hub.spacioam.com', href: 'https://hub.spacioam.com/alma/inicio.html#x', reload: () => { st.recargas++; } },
@@ -72,6 +72,23 @@ function caja(o) {
   ok(c.st.pedidos === 1, 'pregunta como mucho cada 10 min al volver');
   c = caja({ servidor: PAG('b') }); await c.win.SAVersion.revisar(true); await c.win.SAVersion.revisar(true);
   ok(c.st.recargas >= 1 && c.st.pedidos === 2, 'al tirar hacia abajo pregunta siempre');
+
+  /* Guardia 5-dic-2026: la recarga caía encima de la conversación que Juan abría desde una notificación. */
+  c = caja({ servidor: PAG('b') }); c.doc.visibilityState = 'hidden'; c.st.oyentes.visibilitychange(); c.st.ahora += 90000;
+  c.doc.visibilityState = 'visible'; c.st.oyentes.pointerdown(); c.st.oyentes.visibilitychange(); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  ok(c.st.recargas === 0, 'si la estás tocando (menos de 20 s) no recarga');
+  c.st.ahora += 25000; c.correrTimers();
+  ok(c.st.recargas === 1, 'cuando la dejas quieta, recarga');
+  c = caja({ servidor: PAG('b') }); c.win.SAOcupada = () => true; await c.volver(90);
+  ok(c.st.recargas === 0, 'la página dice que está en uso (el Hub en una conversación o en Epi): no recarga');
+  c = caja(); await c.volver(700); await c.volver(700);
+  ok(c.st.pedidos === 2 && c.st.armados === 1, 'el mismo HTML que ya se vio igual no se vuelve a armar (memoria al volver)');
+  const HUB = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(/window\.SAOcupada = function \(\) \{ var st = self\.state; return st\.vista !== "hub" \|\| !!self\._appAbierta/.test(HUB), 'el Hub solo se deja recargar en el bento, sin una app abierta (SAOcupada)');
+  const SW = fs.readFileSync(path.join(__dirname, '..', 'OneSignalSDKWorker.js'), 'utf8');
+  ok(!/return m \|\| caches\.match\("\.\/"\)/.test(SW) && /raiz \? caches\.match\("\.\/"\)/.test(SW), 'con la red lenta, una página sin copia espera a la red: nunca muestra el inicio del Hub en su lugar (service worker)');
+  ok(/if \(r && r\.ok === false && r\.error === 'session' && !expirando && global\.SASesion && global\.SASesion\.verificar\) return r;/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-auth-client.js'), 'utf8')), 'un «session» del servidor no saca a nadie sin preguntarle al login (sa-auth-client deja que decida sa-sesion)');
+  ok(/lugarUrl\(\) \{/.test(HUB) && /u\.searchParams\.set\("conv", k\)/.test(HUB) && /this\.lugarUrl\(\);/.test(HUB), 'el Hub guarda en la dirección la conversación abierta (?conv=), así una recarga vuelve a ella');
   c = caja({ host: 'hola.spacioam.com' });
   ok(!c.win.SAVersion, 'fuera de hub.spacioam.com no hace nada');
   const T = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-tirar.js'), 'utf8');

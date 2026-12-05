@@ -179,6 +179,19 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     await ctx.close();
   }
   srv.close();
+  /* 8 · Liviana (Juan, 5-dic-2026: «la prueba del tablero hace crash»): el tope de .github/prueba-liviana.js deja pasar el banco
+     inventado y atrapa uno pesado (40 tarjetas de vidrio con will-change, como el tablero que se caía); el armazón le quita
+     will-change a toda prueba. */
+  const L = require('./prueba-liviana.js');
+  const tarjetas = Array.from({ length: 40 }, (_, i) => '<div class="vid" style="--i:' + i + '"></div>').join('');
+  const PESADO = BANCO.replace('<div class="tel" id="tel"></div>', '<div class="tel" id="tel" style="position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px">' + tarjetas + '</div>')
+    .replace('</style>', '.vid{height:40px;border-radius:10px;background:rgba(255,255,255,.3);backdrop-filter:blur(20px);will-change:transform}</style>');
+  for (const [W, Hh] of [[390, 844], [820, 1180]]) {
+    const liv = await L.medir(b, BANCO, GUION, W, Hh), pes = await L.medir(b, PESADO, GUION, W, Hh);
+    ok(liv.pasa, 'liviana ' + W + '×' + Hh + ' · 8 · el banco inventado pasa el tope (' + JSON.stringify(liv.max) + (liv.falla.concat(liv.errores).join(' · ') ? ' · ' + liv.falla.concat(liv.errores).join(' · ') : '') + ')');
+    ok(!pes.pasa && pes.falla.some(x => /^vidrio/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · una prueba con 40 tarjetas de vidrio no pasa el tope (' + JSON.stringify(pes.max) + ')');
+    ok(pes.max.capasFijas === 0, 'liviana ' + W + '×' + Hh + ' · 8 · el armazón le quita will-change a la prueba (capas fijas: ' + pes.max.capasFijas + ')');
+  }
   await b.close(); fs.rmSync(dir, { recursive: true, force: true });
   if (fallo) process.exit(1);
   console.log('Armazón de las pruebas en el navegador: OK.');

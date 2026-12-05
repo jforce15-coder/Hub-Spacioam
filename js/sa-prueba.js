@@ -162,6 +162,11 @@
   function adaptador() {
     var w = window, P = w.parent, D = document, M = D.querySelector("main.banco");
     if (P === w) return;
+    /* Liviano (Juan, 5-dic-2026: «la prueba del tablero hace crash»): will-change deja una capa de composición FIJA por
+       elemento, aunque no se mueva; con decenas de tarjetas de vidrio el iPhone o el iPad se queda sin memoria y la app se
+       reabre. Es solo una pista para el navegador: quitarla no cambia nada a la vista y lo que se anima sigue animándose.
+       El tope de lo que una prueba puede pintar a la vez lo revisa .github/prueba-liviana.js. */
+    var lv = D.createElement("style"); lv.textContent = "*,*::before,*::after{will-change:auto!important}"; (D.head || D.documentElement).appendChild(lv);
     function manda(o) { o.tipo = "alma-armazon"; try { P.postMessage(o, "*"); } catch (e) {} }
     function txt(x) { return x ? String(x.textContent || "").replace(/\s+/g, " ").trim() : ""; }
     function visible(x) { return x && !x.hidden && w.getComputedStyle(x).display !== "none"; }

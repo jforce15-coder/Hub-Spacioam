@@ -77,6 +77,9 @@ de 15 s. `apps-script/vozsecretaria.js`.
 **turno**; la secretaria llega, calienta lo que va a leer (temas, la fila WEEBO, su prompt) y espera el **veredicto** de la rápida
 en la caché: «contestó» → se va sin hacer nada; «pasa» → sigue ya llegada (una llegada al Hub menos); sin veredicto en 9 s desde
 que salió de la app, sigue sola. La app anota en cada turno la **llegada** y lo de **dentro del Hub** de cada pedido.
+Mientras la rápida del Hub piensa, su veredicto dice «curso» y la secretaria la sigue esperando (hasta 16 s desde la app).
+**Rápida tardía** (#1325 T4, 5-dic-2026): la respuesta rápida que contestó cuando la app ya no la esperaba (8 s); la
+secretaria entrega esa misma respuesta, sin la IA, y la guarda una sola vez en el Chat con Alma (via «rápida tardía»).
 `apps-script/vozparalelo.js`, alma-app `VozFluidaReglas.swift`.
 En un turno de voz, la secretaria tiene **tope**: buscar_reservas pregunta en vivo a Hospitable solo 3,5 s y para las 3
 primeras (las demás, con el estado de la hoja), ver_conversacion usa la **copia** si la bandeja no vio nada nuevo, y la

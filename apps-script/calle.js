@@ -151,13 +151,16 @@ function calle_(ses, b) {
   if (b.en_paralelo && !b.aviso_id) {
     var par = calleParEsperar_(adm, b.en_paralelo, b.t_envio); ms.par = par.espera; ms.par_que = par.que;
     if (par.que === 'tiempo') { try { calleParTomar_(adm, b.en_paralelo); } catch (e) { console.error('calleParTomar_: ' + e); } }   // sigue sin el veredicto: si la rápida contesta después, no guarda otra vez lo que dijo Juan
-    if (par.que === 'contesto') return { ok: true, omitido: true, hablar: '', conversar: false, ms: { total: Date.now() - t0, par: par.espera, par_que: par.que, llega: ms.llega } };
+    /* La rápida tardía (vozparalelo.js, parte 2): contestó cuando la app ya no la esperaba; su respuesta sale aquí. */
+    var tarde = par.que === 'contesto' && typeof calleParTarde_ === 'function' ? calleParTarde_(par, b.t_envio) : null;
+    if (par.que === 'contesto' && !tarde) return { ok: true, omitido: true, hablar: '', conversar: false, ms: { total: Date.now() - t0, par: par.espera, par_que: par.que, llega: ms.llega } };
+    if (tarde) { out = { ok: true, hablar: tarde.hablar, conversar: false }; if (tarde.gif) out.gif = tarde.gif; ms.via = 'rápida tardía'; calleGuardarCharla_(adm, (typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : '') || texto, tarde.hablar, b.en_paralelo); }   // lo que dijo Juan sin la nota de la app, como el { guardar } de la app
     if (par.ya && !b.ya_rapida) b.ya_rapida = par.ya;   // el Hub chico ya probó el modelo rápido: la secretaria no lo repite
   }
   /* Lo que Juan dijo, sin la nota que agrega la app («(Nota de la app: Modo conferencia…)»): la nota no decide la ruta
      (25-nov-2026: su «contesta solo lo que te piden» mandaba un «revisa…» al completo como «pide hacer algo»). */
   var dicho = (typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : '') || texto;
-  if (!b.aviso_id) {
+  if (!b.aviso_id && !out) {
     /* Prueba guiada (#1063, pruebaguiada.js): «Alma, hagamos una prueba» y luego «Alma, funcionó / no / algo raro», sin la
        IA. Lo dice la voz local de la app (voz_local): ni aquí ni en calleVoz se pide audio a ElevenLabs. */
     var pgC = null; if (esAdminPrincipal_(adm) && typeof pruebaCalle_ === 'function') { try { pgC = pruebaCalle_(adm, dicho); } catch (e) { console.error('pruebaCalle_: ' + (e.stack || e)); } }
@@ -186,6 +189,7 @@ function calle_(ses, b) {
     AGENTE_CONF_ = /\(Nota de la app:[^)]*Modo conferencia/i.test(texto);   // pedido en conferencia: si sigue por detrás, su resultado va al oído como nivel 1 (pendientes.js)
     if (!b.persona && b.alter) b.persona = b.alter;   // la app de Alma manda alter: "maricarmen" (alma-app #109); persona, la de #671
     AGENTE_PLAZO_PRIMERA_ = true; AGENTE_RAPIDO_ = true; AG_MS_ = ms; IDENTIDAD_VOZ_ = typeof identidadVozDe_ === 'function' ? identidadVozDe_(b.persona, adm) : '';   // Maricarmen: su nombre solo en la voz (identidad.js); el plazo también antes de la primera vuelta; el camino rápido de la voz (rapido.js)
+    var usoAntes = USO_LUEGO_; USO_LUEGO_ = true;   // el uso de la IA se anota después, como en la rápida (anotarlo en la hoja: 0,26-0,36 s por turno; #1325 T4)
     WEEBO_ALTER_ = maricarmenAlter_({ alter: b.persona }, esAdminPrincipal_(adm));   // Maricarmen (maricarmen.js): el alter ego de Alma, Weebo 3
     CALLE_YA_RAPIDA_ = b.aviso_id ? '' : (calleYaRapida_(adm, texto) || (b.ya_rapida ? String(b.ya_rapida).slice(0, 60) : '')); if (CALLE_YA_RAPIDA_) ms.ya_rapida = CALLE_YA_RAPIDA_;   // la respuesta rápida ya lo intentó: no se repite (vozsecretaria.js)
     /* «La B», «la segunda» o el título, justo después de una pregunta con opciones: cuenta como tocarla (uiCalleAccion_, ui.js). */
@@ -197,14 +201,14 @@ function calle_(ses, b) {
       r = porVoz || (b.aviso_id ? calleAviso_(ses, adm, texto, String(b.aviso_id)) : opProcesar_(adm, texto, 'calle', []));
     }
     catch (e) { console.error('calle_: ' + (e.stack || e)); r = { ok: false, error: String(e) }; }
-    finally { AGENTE_PLAZO_ = 0; AGENTE_SUAVE_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
+    finally { USO_LUEGO_ = usoAntes; AGENTE_PLAZO_ = 0; AGENTE_SUAVE_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, ms: calleMs_(t0, tA, ms, 0) };
     out = typeof vrTramo_ === 'function' ? vrTramo_('respuesta', function () { return calleRespuesta_(adm, r); }, ms) : calleRespuesta_(adm, r);
     if (out.seguira && ms.envio_fondo) out.hablar = CALLE_ENVIANDO_;   // el envío al huésped sigue por detrás: «Lo estoy enviando», nunca «enviado» (vozlocaltope.js)
     if (r.vivo) { ms.via = 'en vivo'; ms.motivo = r.vivo; }   // turnovivo.js
   }
   /* El GIF de la emoción (gif.js, Juan 5-dic-2026): a veces la respuesta trae gif { emocion, idea }; la app lo pasa a la página. */
-  if (!b.aviso_id && typeof vozGifPoner_ === 'function') vozGifPoner_(adm, out, dicho);
+  if (!b.aviso_id && typeof vozGifPoner_ === 'function' && !out.gif) vozGifPoner_(adm, out, dicho);   // la rápida tardía ya trae el suyo
   /* La voz de respaldo de Alma (alma-app, VozRespaldo; Juan, 17-nov-2026, #657) pide sin_audio: la dice la voz del iPhone,
      así con poca señal no se espera ni se baja el audio de ElevenLabs. */
   if (b.sin_audio) {
@@ -290,6 +294,9 @@ function calleAjusteVozPedir_(adm, texto) {
 /* Quedan en el Chat con Alma, como todo lo de la calle. turno (la respuesta rápida en paralelo, vozparalelo.js): si la
    secretaria ya tomó ese turno, ella guardó lo que dijo Juan y aquí va solo lo que dijo Alma (sin su mensaje dos veces). */
 function calleGuardarCharla_(adm, texto, hablar, turno) {
+  /* Una sola vez por turno: la rápida tardía la guarda la secretaria y, si la app igual la usó, también manda { guardar }. */
+  var kg = turno && typeof calleParClave_ === 'function' ? calleParClave_(adm, turno) : '';
+  if (kg) { try { var cg = CacheService.getScriptCache(); if (cg.get(kg + '_g')) return; cg.put(kg + '_g', '1', CALLE_PAR_TTL_S_); } catch (e) {} }
   var soloAlma = false; try { soloAlma = !!turno && typeof calleParTomada_ === 'function' && calleParTomada_(adm, turno); } catch (e) {}
   try { if (!soloAlma) opGuardar_(adm, 'yo', 'calle', texto); opGuardar_(adm, 'alma', 'calle', hablar); } catch (e) { console.error('calleGuardarCharla_: ' + e); }
 }

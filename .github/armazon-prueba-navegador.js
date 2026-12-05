@@ -5,6 +5,8 @@
      1. el prototipo GRANDE: en el teléfono el marco mide al menos el 60 % del alto; en el iPad, la mitad del ancho o más;
      2. el banco entra al armazón sin redibujarse: su cabecera y su dock se esconden y sus pestañas salen en la tira;
      3. el micrófono se ve en TODA prueba (con banco, sin banco, sin proyecto, en Comentar) y una nota sin proyecto se guarda;
+        al grabar (micrófono falso de Chromium) se ve que graba: suena el inicio, pasa al cuadrado y se mueve con la voz;
+        tocar el cuadrado termina y la nota se guarda;
      4. tocar una opción solo la muestra; «Elegir» la manda; «Deshacer» la quita;
      5. pantalla completa cubre la pantalla y «Listo» vuelve; sin errores de consola;
      6. una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta: tocar B la muestra en el prototipo;
@@ -42,7 +44,8 @@ const GUION = { pasos: [{ haces: 'Toca Color y luego Azul', deberia: 'Debería v
 
 function arnes() {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
-<script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'}};</script>
+<script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'},
+gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
 <script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
 var D={banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
 var el={};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
@@ -61,7 +64,8 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armazon-')), H = path.join(dir, 'arnes.html');
   fs.writeFileSync(H, arnes());
-  const b = await chromium.launch();
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const WAV = fs.readFileSync(path.join(RAIZ, 'assets', 'alma', 'sonidos', 'alma-inicio.wav'));
   /* el escenario (donde vive el prototipo) y el marco del aparato, que lo llena a lo ancho o a lo alto */
   const medir = p => p.evaluate(() => { const e = document.querySelector('.sap .sap-esc').getBoundingClientRect(), r = document.querySelector('.sap .sap-marco').getBoundingClientRect();
     return { ew: e.width, eh: e.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
@@ -122,6 +126,22 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     p = await abre('nada');
     grande(await medir(p), 'sin archivo');
     ok(await mic(p) && await p.isVisible('.sap-sola'), nom + ' · 3 · sin archivo: el teléfono con la roca y el micrófono');
+    await p.close();
+    /* El micrófono grabando: el sonido de inicio, el cuadrado y el movimiento con la voz (micrófono falso de Chromium) */
+    p = await abre('nada'); const sonidos = [];
+    await p.route('**/assets/alma/sonidos/**', r => { sonidos.push(r.request().url().split('/').pop()); r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV }); });
+    await p.click('.sap-top .sap-mic'); await p.waitForTimeout(1400);
+    const g = await p.evaluate(async () => { const b = document.querySelector('.sap-top .sap-mic'), m = b.querySelector('.sap-mi-p'), esc = new Set();
+      for (let i = 0; i < 25; i++) { esc.add(b.style.scale); await new Promise(r => setTimeout(r, 60)); }   // el micrófono falso pita cada medio segundo
+      return { on: b.classList.contains('on'), para: b.classList.contains('sap-para'), cuadro: +getComputedStyle(m).opacity, et: b.getAttribute('aria-label'), escalas: esc.size, barras: document.querySelectorAll('.sap canvas').length + b.children.length - 2 }; });
+    ok(g.on && g.para && g.cuadro > 0.9 && /Terminar/.test(g.et), nom + ' · 3 · grabando: el micrófono pasó al cuadrado de detener (' + JSON.stringify(g) + ')');
+    ok(g.escalas > 1 && g.barras === 0, nom + ' · 3 · grabando: se mueve con la voz (gelatina) y sin barras de nivel');
+    ok(sonidos.indexOf('alma-inicio.wav') >= 0, nom + ' · 3 · al empezar suena el inicio de Alma (' + (sonidos.join(', ') || 'nada') + ')');
+    await p.click('.sap-top .sap-mic'); await p.waitForTimeout(800);
+    const q2 = await p.evaluate(() => { const b = document.querySelector('.sap-top .sap-mic'); return { on: b.classList.contains('on'), para: b.classList.contains('sap-para'), escala: b.style.scale }; });
+    ok(!q2.on && !q2.para && !q2.escala, nom + ' · 3 · tocar el cuadrado termina: vuelve el micrófono quieto (' + JSON.stringify(q2) + ')');
+    ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].voz)), nom + ' · 3 · la nota de voz se guarda');
+    ok(!p.errs.length, nom + ' · 5 · sin errores al grabar (' + p.errs.slice(0, 2).join(' · ') + ')');
     await p.close();
   }
   /* 7 · La vista REAL de la app: alma/inicio.html?prueba=pr:p1 servida de este repo, con el Hub simulado (nada sale a internet) */

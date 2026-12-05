@@ -443,9 +443,9 @@
     },
     {
       "id": "armazon-de-la-prueba", "funcion": "Armazón de la prueba (un solo diseño en toda prueba)", "app": "Alma",
-      "para_juan": "Toda prueba se ve igual: el prototipo grande en su aparato, abajo la tira de herramientas y las opciones en píldoras; tocar una opción solo la muestra y «Elegir» la guarda; el micrófono siempre está arriba.",
-      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca una prueba.", "El prototipo ocupa todo el ancho y más de la mitad del alto (en el iPad, la mitad del ancho con el guion al lado).", "Toca una píldora: el prototipo cambia, pero no se guarda hasta tocar «✓ Elegir»; «Deshacer» la quita.", "El micrófono se ve arriba siempre, también en Pantalla completa."],
-      "bot": null, "sin_bot": "La prueba necesita la sesión del administrador principal; .github/armazon-prueba-navegador.js la dibuja con dobles en 390 × 844 y 820 × 1180 al unir y mide el prototipo, el micrófono y «Elegir».",
+      "para_juan": "Toda prueba se ve igual: el prototipo grande en su aparato, abajo la tira de herramientas y las opciones en píldoras; tocar una opción solo la muestra y «Elegir» la guarda; el micrófono siempre está arriba. Al grabar suena el inicio de Alma, el micrófono se vuelve un cuadrado de detener y se mueve y se expande con mi voz como la roca.",
+      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca una prueba.", "El prototipo ocupa todo el ancho y más de la mitad del alto (en el iPad, la mitad del ancho con el guion al lado).", "Toca una píldora: el prototipo cambia, pero no se guarda hasta tocar «✓ Elegir»; «Deshacer» la quita.", "El micrófono se ve arriba siempre, también en Pantalla completa.", "Toca el micrófono y habla: suena el inicio, pasa al cuadrado y se mueve con tu voz; tócalo para terminar."],
+      "bot": null, "sin_bot": "La prueba necesita la sesión del administrador principal; .github/armazon-prueba-navegador.js la dibuja con dobles en 390 × 844 y 820 × 1180 al unir y mide el prototipo, el micrófono (también grabando, con el micrófono falso de Chromium) y «Elegir».",
       "revisiones": [".github/armazon-prueba.js", ".github/armazon-prueba-navegador.js"]
     },
     {

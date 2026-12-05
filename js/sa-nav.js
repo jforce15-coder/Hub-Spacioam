@@ -3052,7 +3052,10 @@
   function jReset() { J.env = J.slow = J.v = J.vv = J.w = J.wv = 0; J.lt = 0; }
   /* Los números de la gelatina son los de ROCA.gelatina (los mismos en Swift: RocaTokens.Gelatina, RocaPulso.Gelatina). */
   var GJ = ROCA.gelatina;
-  function jStep(t, lv) {
+  function jStep(t, lv) { jPaso(J, t, lv); }
+  /* Un paso de la gelatina sobre un estado J cualquiera: el de la roca (J) o el de otro botón que se mueve con una voz
+     (SANav.gelatina: el micrófono de las pruebas, la roca en Modo instrucción). Una sola fórmula. */
+  function jPaso(J, t, lv) {
     var dt = J.lt ? Math.min(.05, (t - J.lt) / 1000) : .016; J.lt = t;
     var pe = J.env;
     J.env += (lv - J.env) * (lv > J.env ? GJ.sube : GJ.baja);          /* sube rápido, baja suave */
@@ -6766,6 +6769,24 @@
     hace: function (on) { hace("fuera", on); },
     /* La energía de la conversación (Modo Weebo 0-3, de nivel_weebo): más energía, la roca flota un poco más y más rápido
        y viaja más suelta (Hub #1209). Devuelve el nivel que quedó, o false si no es un número. */
+    /* La gelatina de la roca para otro botón que se mueve con una voz (Juan, 5-dic-2026: «ese botón puede tener las mismas
+       propiedades mientras esté grabando que el botón roca de Alma, que con la voz se mueve y se expande»). Los mismos
+       números (ROCA.gelatina) y la misma fórmula (jPaso) que la roca; estado propio. paso(t ms, nivel) con el nivel en las
+       unidades de la llamada (VozNativa: rms × 6 / 2,6) → { sx, sy, voz }: la escala de cada eje y la envolvente (0-1).
+       Con reducir movimiento, quieto: { sx: 1, sy: 1, voz }. Nunca barras de nivel. */
+    gelatina: function () {
+      var g = { env: 0, slow: 0, v: 0, vv: 0, w: 0, wv: 0, ang: 0, lt: 0, pk: 0, p: 0 };
+      return {
+        paso: function (t, nivel) {
+          var lv = clamp((+nivel || 0) * GJ.nivel, 0, 1); if (!isFinite(lv)) lv = 0;
+          jPaso(g, +t || 0, lv);
+          if (![g.env, g.slow, g.v, g.vv, g.w, g.wv].every(isFinite)) { g.env = g.slow = g.v = g.vv = g.w = g.wv = 0; g.lt = 0; }
+          if (RM) return { sx: 1, sy: 1, voz: g.env };
+          var b = 1 + g.v * .75;
+          return { sx: b + g.w * .8, sy: b - g.w * .7, voz: g.env };
+        }
+      };
+    },
     rocaEnergia: function (n) { n = Math.round(+n); if (!isFinite(n)) return false; V.energia = clamp(n, 0, 3); return V.energia; },
     /* Un gesto de la roca a mano (Hub #1209 T3: «saluda», «escucha», «piensa», «pregunta», «alegra», «seria», «nopudo», «listo»),
        con las mismas reglas que los que se leen de la conversación. Devuelve si entró. */

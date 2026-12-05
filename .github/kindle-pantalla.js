@@ -872,8 +872,11 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   { const zonasDe = r => String(r.zonas || '').split(';').filter(Boolean).map(z => { const [id, n] = z.split(':'); const [x, y, w, h] = n.split(',').map(Number); return { id, x, y, w, h }; });
     const menu = new Set(['inicio', 'libros', 'spacio', 'casa', 'musica', 'lectura', 'familia', 'enfoque', 'ciudades', 'ajustes']);
     const cruzan = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    /* Los de fábrica ya son 10 (el tope, 5-dic-2026): la prueba parte de 9 marcados para poder sumar uno y pasarse con dos. */
     const cfg0 = c.lecturaCfg_; c.lecturaCfg_ = () => JSON.parse(JSON.stringify(c.LECTURA_DEF_)); delete c.props.LECTURA_FAVORITOS;
-    const CAT = c.run('LECTURA_DEF_').temas, FAV = c.run('LECTURA_FAV_DEF_'), MAX = c.run('LECTURA_MAX_ACTIVOS_');
+    const CAT = c.run('LECTURA_DEF_').temas, MAX = c.run('LECTURA_MAX_ACTIVOS_'), FAB = c.run('lecturaFavoritos_()');
+    const FAV = FAB.filter(id => id !== 'anthropic'); c.props.LECTURA_FAVORITOS = JSON.stringify(FAV);
+    ok(FAB.length === MAX && FAB.includes('anthropic') && CAT.length <= 20, '9 · Mis temas: de fábrica van ' + MAX + ' marcados (con Anthropic y Claude) y el catálogo (' + CAT.length + ') cabe en el tope de 20');
     const ver = nav => { const r = post(c, { llave: L, vista: 'lectura', girar: '0', nav }); const tx = c.run('kpDibujar_("lectura", 1024, 758, Date.now(), { horizontal: true, lectura: { nav: N_ } })', { N_: nav }).textos; return { r, tx, z: zonasDe(r).filter(z => !menu.has(z.id)) }; };
     const i0 = ver(''), zmt = i0.z.find(z => z.id === 'mt');
     ok(zmt && zmt.h >= 90 && zmt.w >= 90 && i0.tx.includes('Mis temas') && !i0.z.some(z => z.id !== 'mt' && cruzan(z, zmt)) && i0.z.some(z => z.id === 'guardada' && z.w >= 160),
@@ -881,7 +884,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
     const m0 = ver('mt'), chips = m0.z.filter(z => /^mt[0-9a-f]+$/.test(z.id)), mask0 = CAT.reduce((m, t, i) => (FAV.includes(t.id) ? m | (1 << i) : m), 0);
     const todas = CAT.every(t => m0.tx.some(x => x.indexOf(t.nombre.split(' ')[0]) >= 0)), listo0 = m0.z.find(z => z.id === 'temas' && z.x > 700);
     ok(chips.length === CAT.length && CAT.length >= 15 && chips.every(z => z.w >= 90 && z.h >= 90) && !chips.some((a, i) => chips.some((b, j) => i !== j && cruzan(a, b))) && todas && m0.tx.includes(FAV.length + ' de ' + MAX + ' marcados') && listo0 && m0.tx.includes('Listo'),
-      '9 · Mis temas: TODOS los temas del catálogo (' + CAT.length + ') a la vista como tarjetas de 90 px o más que no se pisan; de fábrica ' + FAV.length + ' marcados; sin cambios, «Listo» vuelve al índice');
+      '9 · Mis temas: TODOS los temas del catálogo (' + CAT.length + ') a la vista como tarjetas de 90 px o más que no se pisan; con ' + FAV.length + ' marcados lo dice; sin cambios, «Listo» vuelve al índice');
     ok(chips.every((z, i) => z.id === 'mt' + (mask0 ^ (1 << i)).toString(16)), '9 · Mis temas: cada tarjeta lleva a la misma pantalla con SU tema cambiado (mt<máscara>; nada se guarda al tocar)');
     const iC = CAT.findIndex(t => t.id === 'ciencia'), iT = CAT.findIndex(t => t.id === 'tecnologia'), m1 = mask0 ^ (1 << iC), m2 = m1 ^ (1 << iT);
     const v1 = ver('mt' + m1.toString(16)), v2 = ver('mt' + m2.toString(16)), v3 = ver('mt0');

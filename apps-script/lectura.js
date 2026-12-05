@@ -36,11 +36,18 @@
      de TLDR y Mashable, con las fuentes que pidió Juan) y los temas MARCADOS (LECTURA_FAVORITOS, hasta 10): solo esos
      entran el sábado. Se eligen en el Kindle («Mis temas ›» del índice), con Alma o con el robot. Los canales de YouTube
      traen título, descripción y miniatura (lecturaVideo_), nunca el video.
+   · Nuestra semana y temas nuevos (Juan, 5-dic-2026: «siempre un análisis de la semana, qué es lo que hemos estado
+     trabajando», «todas las noticias del equipo de Anthropic» y «las empresas que están innovando… Nvidia, Vercel»):
+     la PORTADA «Nuestra semana» (más abajo, lecturaSemana…_) va siempre primero en la edición del principal y no cuenta
+     para el tope de marcados: no sale de RSS sino de los PR unidos en la semana (Hub y app) y del registro de proyectos;
+     los temas «Anthropic y Claude» y «Empresas que innovan» y Forrest Frank en «Fe y espiritualidad», como maestro de la
+     fe (LECTURA_ENFOQUE_FIJO_: vale aunque la configuración guardada tenga otro enfoque).
    Prueba: .github/lectura.js (dobles: feeds de ejemplo y claude_ falso). */
 var LECTURA_ZONA_ = 'Europe/Madrid';
 /* LECTURA_MAX_TEMAS_: temas del catálogo (todos se ven a la vez en «Mis temas» del Kindle: 3 columnas hasta 15, 4 hasta
-   20). LECTURA_MAX_ACTIVOS_: temas MARCADOS por semana (Ronda 10, costo: cada tema marcado es un pedido más al modelo). */
-var LECTURA_DIAS_ = 7, LECTURA_MAX_TEMAS_ = 20, LECTURA_MAX_ACTIVOS_ = 10, LECTURA_PIEZAS_MAX_ = 64, LECTURA_MAX_FUENTES_ = 8, LECTURA_POR_FUENTE_ = 8, LECTURA_CANDIDATAS_ = 24, LECTURA_PIEZAS_ = 5;
+   20). LECTURA_MAX_ACTIVOS_: temas MARCADOS por semana (Ronda 10, costo: cada tema marcado es un pedido más al modelo).
+   LECTURA_MAX_EDICION_: los temas de una edición que ve un perfil: sus marcados y la portada «Nuestra semana» (5-dic-2026). */
+var LECTURA_DIAS_ = 7, LECTURA_MAX_TEMAS_ = 20, LECTURA_MAX_ACTIVOS_ = 10, LECTURA_MAX_EDICION_ = LECTURA_MAX_ACTIVOS_ + 1, LECTURA_PIEZAS_MAX_ = 64, LECTURA_MAX_FUENTES_ = 8, LECTURA_POR_FUENTE_ = 8, LECTURA_CANDIDATAS_ = 24, LECTURA_PIEZAS_ = 5;
 var LECTURA_MESES_ = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 /* ── El CATÁLOGO de temas (Ronda 10 · Fuentes y Mis temas, Juan 30-nov-2026: «quiero recibir información de James Corbett,
    mundobetotv, Daily Wire, TMA, La Derecha Diario, TLDR, Jordan Peterson, The Belonging Church, Mashable» y «démosle
@@ -104,10 +111,13 @@ var LECTURA_DEF_ = { temas: [
     { nombre: 'Jordan B. Peterson (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCL_f53ZEJxp8TtlOkHwMV9Q', v: 1 },
     { nombre: 'Farnam Street', url: 'https://fs.blog/feed/', v: 1 },
     { nombre: 'James Clear', url: 'https://jamesclear.com/feed', v: 1 }] },
-  { id: 'fe', nombre: 'Fe y espiritualidad', linea: 'Prédicas y enseñanza de la iglesia que sigue Juan', enfoque: 'fe cristiana para la vida diaria: las prédicas y enseñanzas de la semana, su idea central y una forma de vivirla en la familia', fuentes: [
+  /* Forrest Frank (Juan, 5-dic-2026: «no tanto verlo como una celebridad, sino como un maestro que nos puede enseñar acerca
+     de la fe»): su canal oficial (@hiforrest, probado ese día; no tiene podcast ni blog con feed). */
+  { id: 'fe', nombre: 'Fe y espiritualidad', linea: 'Prédicas y enseñanza para vivir la fe en familia', enfoque: 'fe cristiana para la vida diaria: lo que enseñan esta semana (prédicas, estudios bíblicos, testimonios), su idea central y cómo vivirla en la familia', fuentes: [
     { nombre: 'The Belonging Co (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfGsJpAZ9t4SjJTWiM_RxYw', v: 1 },
     { nombre: 'The Belonging Co (podcast)', url: 'https://tbcopodcast.libsyn.com/rss', v: 1 },
-    { nombre: 'BibleProject (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCVfwlh9XpX2Y_tQfjeln9QA', v: 1 }] },
+    { nombre: 'BibleProject (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCVfwlh9XpX2Y_tQfjeln9QA', v: 1 },
+    { nombre: 'Forrest Frank (YouTube)', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCLtNLP4wxWCVUv8bSgIfNvw', v: 1 }] },
   { id: 'tecnologia', nombre: 'Tecnología', linea: 'Lo nuevo en apps, aparatos y empresas tech', enfoque: 'lo más importante de la semana en tecnología: productos, aparatos, apps y empresas; lo que cambia para la gente y los negocios, sin rumores ni ofertas', fuentes: [
     { nombre: 'TLDR', url: 'https://tldr.tech/api/rss/tech', v: 1 },
     { nombre: 'Mashable (tecnología)', url: 'https://mashable.com/feeds/rss/tech', v: 1 },
@@ -147,10 +157,38 @@ var LECTURA_DEF_ = { temas: [
     { nombre: 'interest.co.nz', url: 'https://www.interest.co.nz/rss', v: 1 },
     { nombre: 'The Platform', url: 'https://www.theplatform.kiwi/feed', v: 1 },
     { nombre: 'Nomad Capitalist', url: 'https://nomadcapitalist.com/feed/', v: 1 },
-    { nombre: 'Nomadic Matt', url: 'https://www.nomadicmatt.com/feed/', v: 1 }] }
+    { nombre: 'Nomadic Matt', url: 'https://www.nomadicmatt.com/feed/', v: 1 }] },
+  /* Juan, 5-dic-2026: «todas las noticias del equipo de Anthropic, si hay algún lanzamiento, algún desarrollo» y «las
+     empresas que están innovando… Nvidia, Vercel». Anthropic no tiene RSS oficial de noticias: sus noticias, ingeniería e
+     investigación van por el espejo público de Olshansk/rss-feeds (los enlaces son de anthropic.com). Todas las fuentes
+     se probaron ese día con lectura_probar. */
+  { id: 'anthropic', nombre: 'Anthropic y Claude', linea: 'Lanzamientos de Anthropic, Claude y Claude Code', enfoque: 'lanzamientos y desarrollos de Anthropic (modelos de Claude, Claude Code, agentes, la API, investigación e ingeniería): qué salió y qué podemos usar en Alma o en Spacio AM; fuera notas de versión sueltas, finanzas de la empresa y propaganda', fuentes: [
+    { nombre: 'Anthropic (noticias)', url: 'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml', v: 1 },
+    { nombre: 'Anthropic (ingeniería)', url: 'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml', v: 1 },
+    { nombre: 'Anthropic (investigación)', url: 'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml', v: 1 },
+    { nombre: 'Claude (artículos)', url: 'https://claude.com/resources/articles/rss.xml', v: 1 },
+    { nombre: 'Simon Willison (Anthropic)', url: 'https://simonwillison.net/tags/anthropic.atom', v: 1 },
+    { nombre: 'Simon Willison (Claude Code)', url: 'https://simonwillison.net/tags/claude-code.atom', v: 1 },
+    { nombre: 'TechCrunch (Anthropic)', url: 'https://techcrunch.com/tag/anthropic/feed/', v: 1 }] },
+  { id: 'empresas', nombre: 'Empresas que innovan', linea: 'NVIDIA, Vercel, OpenAI y otras que hacen algo distinto', enfoque: 'lanzamientos y movimientos de las empresas que están innovando (NVIDIA, Vercel, OpenAI, Google DeepMind, Apple, ElevenLabs, Cloudflare, Meta) que pueden servir a Alma (voz, agentes, app de iPhone, Kindle, web) o a una empresa de alquileres; fuera rumores, finanzas de la acción, notas de versión sueltas y propaganda', fuentes: [
+    { nombre: 'NVIDIA (blog)', url: 'https://blogs.nvidia.com/feed/', v: 1 },
+    { nombre: 'Vercel', url: 'https://vercel.com/atom', v: 1 },
+    { nombre: 'OpenAI (noticias)', url: 'https://openai.com/news/rss.xml', v: 1 },
+    { nombre: 'Google DeepMind', url: 'https://deepmind.google/blog/rss.xml', v: 1 },
+    { nombre: 'Apple Newsroom', url: 'https://www.apple.com/newsroom/rss-feed.rss', v: 1 },
+    { nombre: 'ElevenLabs (blog)', url: 'https://elevenlabs.io/blog/rss.xml', v: 1 },
+    { nombre: 'Cloudflare (blog)', url: 'https://blog.cloudflare.com/rss/', v: 1 },
+    { nombre: 'AI at Meta', url: 'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_meta_ai.xml', v: 1 }] }
 ] };
-/* Los marcados de fábrica (Juan, 30-nov-2026): los 5 de antes y los de las fuentes que pidió. */
-var LECTURA_FAV_DEF_ = ['renta', 'ia', 'crianza', 'finanzas', 'noticias', 'politica', 'trading', 'psicologia', 'fe'];
+/* Los marcados de fábrica (Juan, 30-nov-2026): los 5 de antes y los de las fuentes que pidió; Anthropic y Claude (5-dic-2026).
+   «Empresas que innovan» no cabe en el tope de 10: entra cuando Juan desmarque otro (Juan decide cuál). */
+var LECTURA_FAV_DEF_ = ['renta', 'ia', 'anthropic', 'crianza', 'finanzas', 'noticias', 'politica', 'trading', 'psicologia', 'fe'];
+/* El enfoque que vale SIEMPRE en un tema, aunque la configuración guardada (LECTURA_CFG) tenga otro (Juan, 5-dic-2026,
+   Forrest Frank en Fe: «orientado no tanto a verlo a él como una celebridad, sino como un maestro que nos puede enseñar
+   acerca de la fe»). Va al modelo junto al enfoque del tema (lecturaResumir_). */
+var LECTURA_ENFOQUE_FIJO_ = {
+  fe: 'Cada voz (Forrest Frank, The Belonging Co, BibleProject…) es un maestro de la fe, no una celebridad: elige lo que ENSEÑA (una prédica, un estudio, un testimonio, una reflexión sobre la Biblia) y resume qué enseña, su idea central y cómo vivirla en la familia. Fuera farándula, vida privada, giras, ventas, estrenos o videos de música sin enseñanza y noticias de celebridad.'
+};
 /* Los marcados de fábrica de un Kindle de familia que todavía no eligió (Juan, 2-dic-2026: «Agrega algunos temas como los
    que sugieres. Bastante neutral»). En cuanto elige (en la página o en Mis temas), manda lo suyo. */
 var LECTURA_FAV_FAMILIA_DEF_ = ['crianza', 'bienestar', 'ciencia', 'espana-nomadas-nz'];
@@ -552,7 +590,7 @@ function lecturaFotoInfo_(r) {
 /* A cada pieza elegida le busca y revisa su foto: la del feed y, si no sirve, og:image de su página. Deja foto (dirección),
    fw y fh (su tamaño) o nada. Tres tandas de descargas a lo mucho; nunca lanza. Devuelve cuántas quedaron con foto. */
 function lecturaFotos_(temas) {
-  var piezas = []; (temas || []).forEach(function (t) { (t.piezas || []).forEach(function (p) { piezas.push(p); }); });
+  var piezas = []; (temas || []).forEach(function (t) { (t.piezas || []).forEach(function (p) { if (!p.interno) piezas.push(p); }); });   // Nuestra semana: sin fotos
   piezas = piezas.slice(0, LECTURA_PIEZAS_MAX_);
   var probar = function (lista) {   // [{ p, u }] → anota la primera que sirve
     if (!lista.length) return;
@@ -666,6 +704,7 @@ function lecturaCompletos_(temas) {
   var falta = [];
   piezas.forEach(function (p) {
     p.completo = ''; p.origen = '';
+    if (p.interno) { p.completo = String(p.completoInterno || ''); p.origen = p.completo ? 'interno' : ''; delete p.completoInterno; return; }   // Nuestra semana: su texto ya viene de los datos
     if (p.video) { p.completo = lecturaVideoTexto_(p); p.origen = p.completo ? 'video' : ''; return; }   // un video: su descripción (nunca su página)
     var f = { ps: [], cortado: true }; try { if (p.html) f = lecturaParrafosHtml_(p.html); } catch (e) {}
     var tf = lecturaJuntar_(f.ps);
@@ -752,7 +791,8 @@ function lecturaResumir_(tema, cands) {
   var lista = cands.map(function (x, i) {
     return '[' + (i + 1) + '] ' + x.fuente + ' · ' + new Date(x.fecha).toISOString().slice(0, 10) + ' · ' + x.titulo + (x.video ? ' (video)' : '') + (x.texto ? '\n' + x.texto.slice(0, 500) : '');
   }).join('\n\n');
-  var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\nMÁXIMO POR FUENTE: ' + tope + '\n\nLISTA:\n' + lista;
+  var fijo = LECTURA_ENFOQUE_FIJO_[tema.id] || '';
+  var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + (fijo ? '\nENFOQUE FIJO (vale siempre, por encima de lo demás): ' + fijo : '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\nMÁXIMO POR FUENTE: ' + tope + '\n\nLISTA:\n' + lista;
   var out = '', j = null;
   try { out = String(claude_(lecturaModelo_(), 1800, JSON.stringify(LECTURA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaResumir_: ' + e); }
   try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
@@ -781,13 +821,157 @@ function lecturaPiezaDe_(x, m) {
   return o;
 }
 
+/* ── Nuestra semana (Juan, 5-dic-2026: «siempre un análisis de la semana, qué es lo que hemos estado trabajando») ──
+   La PORTADA de la edición del principal: va siempre primero (lecturaArmadoTemas_) y no es un tema del catálogo (no sale
+   en Mis temas ni cuenta para el tope de marcados; los Kindle de familia no la ven). No sale de RSS sino de datos de
+   adentro: los PR unidos en los 7 días en el Hub y en la app (búsqueda de GitHub con la llave de Conexiones, unirGh_) y
+   el registro de proyectos (regLista_: lo que se terminó, lo que está por probar y lo que espera la decisión de Juan).
+   Un pase del modelo barato escribe en simple qué hicimos, qué cambió para Juan, qué queda pendiente y qué decisiones
+   esperan, citando con [n]; el código cambia cada [n] por su referencia («Hub #1339») y borra cualquier número de PR o
+   dirección que el modelo escriba: los números, los títulos de las piezas y los enlaces salen de los datos, nunca del
+   modelo. Piezas: la portada «La semana en Spacio AM» (bajada con las cuentas; su texto completo, las cuatro partes y la
+   lista de lo unido) y hasta LECTURA_SEMANA_PIEZAS_ cambios elegidos (título del PR, su enlace, y como texto completo la
+   descripción del PR). Sin el modelo sale igual, con las cuentas y lo más reciente. Sin fotos. Los textos quedan en el
+   Drive privado del Hub, nunca en el repo. */
+var LECTURA_SEMANA_ID_ = 'nuestra-semana', LECTURA_SEMANA_REPOS_ = ['Hub-Spacioam', 'alma-app'], LECTURA_SEMANA_PRS_ = 300, LECTURA_SEMANA_PIEZAS_ = 5;
+var LECTURA_SEMANA_PAGINA_ = 'https://hub.spacioam.com/alma/proyectos.html';
+/* ¿Hay de dónde sacarla? En el Hub siempre (GitHub o el registro); en una prueba sin ellos, la edición no cambia. */
+function lecturaSemanaHay_() { return typeof unirGh_ === 'function' || typeof regLista_ === 'function'; }
+function lecturaSemanaTema_() {
+  return { id: LECTURA_SEMANA_ID_, nombre: 'Nuestra semana', linea: 'Lo que hicimos, lo que cambió y lo que te espera', interno: true, fuentes: [], piezas: LECTURA_SEMANA_PIEZAS_ + 1,
+    enfoque: 'lo que trabajamos en la semana en Alma y Spacio AM: qué hicimos, qué cambió para Juan, qué queda pendiente y qué decisiones lo esperan' };
+}
+function lecturaSemanaDueno_() { try { return PropertiesService.getScriptProperties().getProperty('GITHUB_DUENO') || (typeof UNIR_DUENO_ !== 'undefined' ? UNIR_DUENO_ : 'jforce15-coder'); } catch (e) { return 'jforce15-coder'; } }
+/* La descripción de un PR en texto simple: sin imágenes, código, tablas, comentarios, direcciones ni las líneas de firma. */
+function lecturaSemanaMd_(md) {
+  var s = String(md || '').replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/<img\b[^>]*>/gi, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  var ps = s.split('\n').map(function (l) {
+    l = l.trim();
+    if (!l || /^\|/.test(l) || /^[-=*_]{3,}$/.test(l) || /generated with|claude-session|co-authored-by|claude\.ai\/code/i.test(l)) return '';
+    return l.replace(/^#{1,6}\s*/, '').replace(/^[-*+]\s+(\[[ xX]\]\s*)?/, '· ').replace(/^\d+\.\s+/, '· ').replace(/`+/g, '').replace(/\*\*|__/g, '').replace(/https?:\/\/\S+/g, '').trim();
+  });
+  return lecturaLimpio_(ps.join('\n\n'), true).slice(0, 6000);
+}
+/* Los PR unidos entre desde y hasta (ms) en los repos de LECTURA_SEMANA_REPOS_, lo más nuevo primero. Nunca lanza. */
+function lecturaSemanaPrs_(desde, hasta) {
+  if (typeof unirGh_ !== 'function') return { ok: false, error: 'sin GitHub', prs: [] };
+  var dueno = lecturaSemanaDueno_(), dia = new Date(desde).toISOString().slice(0, 10), prs = [];
+  var q = 'is:pr is:merged merged:>=' + dia + ' ' + LECTURA_SEMANA_REPOS_.map(function (r) { return 'repo:' + dueno + '/' + r; }).join(' ');
+  for (var pag = 1; pag <= Math.ceil(LECTURA_SEMANA_PRS_ / 100); pag++) {
+    var s = null; try { s = unirGh_('get', '/search/issues?per_page=100&sort=created&order=desc&page=' + pag + '&q=' + encodeURIComponent(q)); } catch (e) { s = null; }
+    if (!s || s.codigo !== 200 || !s.j) { if (pag === 1) return { ok: false, error: 'GitHub no respondió (' + (s ? s.codigo : 'sin respuesta') + ')', prs: [] }; break; }
+    var items = Array.isArray(s.j.items) ? s.j.items : [];
+    items.forEach(function (it) {
+      var f = Date.parse((it.pull_request && it.pull_request.merged_at) || it.closed_at || ''), m = /repos\/[^\/]+\/([^\/]+)$/.exec(it.repository_url || '');
+      if (!isFinite(f) || f < desde || f > hasta || !m || !lecturaUrlOk_(it.html_url)) return;
+      var app = /alma-app/i.test(m[1]), ref = (app ? 'App' : 'Hub') + ' #' + Math.round(Number(it.number) || 0);
+      prs.push({ tipo: 'pr', app: app, ref: ref, titulo: lecturaTexto_(it.title).slice(0, 200), enlace: it.html_url, fecha: f, cuerpo: lecturaSemanaMd_(it.body) });
+    });
+    if (items.length < 100) break;
+  }
+  prs.sort(function (a, b) { return b.fecha - a.fecha; });
+  return { ok: true, prs: prs.slice(0, LECTURA_SEMANA_PRS_) };
+}
+/* El registro de proyectos: lo terminado en la semana, lo por probar, lo que espera a Juan y lo que está en trabajo. */
+function lecturaSemanaRegistro_(desde) {
+  if (typeof regLista_ !== 'function') return null;
+  var l = []; try { l = regLista_({ abiertos: false }) || []; } catch (e) { console.error('lecturaSemanaRegistro_: ' + e); return null; }
+  var abierto = function (p) { return ['unido', 'cerrado'].indexOf(p.estado) < 0; }, esperaJuan = function (p) { return abierto(p) && p.quien_espera === 'Juan' && p.estado !== 'por probar'; };
+  var sel = function (f, n) { return l.filter(f).slice(0, n); };
+  return { terminados: sel(function (p) { return /^(unido|cerrado|listo)$/.test(p.estado) && Number(p.actualizado) >= desde; }, 30),
+    porProbar: sel(function (p) { return abierto(p) && p.estado === 'por probar'; }, 20), esperan: sel(esperaJuan, 20),
+    enTrabajo: sel(function (p) { return abierto(p) && p.estado === 'en trabajo' && Number(p.actualizado) >= desde; }, 20) };
+}
+/* Las candidatas de Nuestra semana: { cands, fuentes, dias, datos }. Cada una lleva su referencia (ref) y su enlace de
+   los datos. */
+function lecturaSemanaCands_(ahora) {
+  var desde = ahora - LECTURA_DIAS_ * 864e5, g = lecturaSemanaPrs_(desde, ahora), reg = lecturaSemanaRegistro_(desde), cands = g.prs.slice(), vistos = {};
+  var proy = function (p, que) {
+    if (vistos[p.id]) return; vistos[p.id] = 1;
+    cands.push({ tipo: 'proyecto', ref: '', titulo: lecturaTexto_(p.nombre).slice(0, 120), enlace: LECTURA_SEMANA_PAGINA_ + '#' + encodeURIComponent(String(p.id || '')), fecha: Number(p.actualizado) || ahora,
+      estado: que, cuerpo: lecturaTexto_(p.que_falta || '').slice(0, 300) });
+  };
+  if (reg) { reg.esperan.forEach(function (p) { proy(p, 'espera tu decisión'); }); reg.porProbar.forEach(function (p) { proy(p, 'por probar'); }); reg.terminados.forEach(function (p) { proy(p, 'terminado'); }); reg.enTrabajo.forEach(function (p) { proy(p, 'en trabajo'); }); }
+  var nApp = g.prs.filter(function (x) { return x.app; }).length;
+  return { cands: cands, dias: LECTURA_DIAS_, ahora: ahora,
+    datos: { total: g.prs.length, hub: g.prs.length - nApp, app: nApp, porProbar: reg ? reg.porProbar.length : 0, esperan: reg ? reg.esperan.length : 0, terminados: reg ? reg.terminados.length : 0 },
+    fuentes: [{ nombre: 'GitHub (Hub y app)', url: '', ok: g.ok, items: g.prs.length, recientes: g.prs.length, error: g.error || '' },
+      { nombre: 'Registro de proyectos', url: '', ok: !!reg, items: cands.length - g.prs.length, recientes: cands.length - g.prs.length, error: reg ? '' : 'sin registro' }] };
+}
+var LECTURA_SEMANA_PROMPT_ = {
+  rol: 'Editor de «Nuestra semana», la portada de la Lectura del sábado de Juan. Juan es el dueño de Spacio AM (apartamentos de renta corta) y de Alma, su asistente (el Hub, la app de iPhone y el Kindle).',
+  tarea: 'Con la lista numerada de lo que unimos esta semana (cambios, PR) y del registro de proyectos, explica en simple qué hicimos, qué cambió para Juan, qué queda pendiente y qué decisiones lo esperan, y elige los cambios que más le importan.',
+  contexto: 'Juan no programa: le importa lo que ve, lo que usa, lo que le cuesta y lo que tiene que hacer. Cada elemento dice si es un cambio o un proyecto y, el proyecto, su estado.',
+  pasos: ['Lee toda la lista.', 'Agrupa por lo que se nota (Alma y su voz, la app, el Kindle, los huéspedes, el equipo, el costo), no uno por uno.',
+    'hicimos: 3 a 5 frases con lo más importante de la semana.', 'cambio: lo que Juan ya puede ver o usar distinto.', 'pendiente: lo que está por probar o todavía en trabajo.',
+    'decisiones: lo que espera su sí o su elección; si no hay ninguna, dilo.', 'Cita cada cosa con su número entre corchetes, por ejemplo [3]: el sistema pone su referencia.',
+    'Elige hasta ' + LECTURA_SEMANA_PIEZAS_ + ' cambios que más le importan a Juan; por cada uno, una bajada (una frase de 8 a 20 palabras) y un resumen de 2 a 4 líneas: qué cambió y qué nota él.'],
+  restricciones: ['Usa solo lo que dice la lista: no inventes cambios, cifras ni nombres.', 'No escribas números de PR, títulos nuevos ni direcciones: solo [n].',
+    'Nada de jerga técnica: ni archivos, ni funciones, ni código.', 'Nada de datos personales ni nombres de huéspedes.', 'Español simple, frases cortas.'],
+  formato_de_respuesta: 'Solo JSON, sin markdown: {"analisis":{"hicimos":"…","cambio":"…","pendiente":"…","decisiones":"…"},"piezas":[{"n":<número de la lista>,"bajada":"…","resumen":"…"}]}'
+};
+/* El texto del modelo con las citas de los datos: [n] → «(Hub #1339)» (o nada si es un proyecto o no existe); los números
+   de PR (#…) y las direcciones que escriba el modelo se borran. */
+function lecturaSemanaCitas_(t, cands, n) {
+  var s = lecturaTexto_(t).replace(/(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/#\s?\d+/g, ' ');
+  s = s.replace(/\[\s*(\d{1,3})\s*\]/g, function (m, i) { var x = cands[Number(i) - 1]; return x && x.ref ? '(' + x.ref + ')' : ''; }).replace(/\[[^\]]*\]/g, '');
+  return s.replace(/\(\s*\)/g, '').replace(/\s+([.,;:])/g, '$1').replace(/\s{2,}/g, ' ').trim().slice(0, n || 900);
+}
+function lecturaSemanaModelo_(t, c) {
+  var lista = c.cands.map(function (x, i) {
+    return '[' + (i + 1) + '] ' + (x.tipo === 'pr' ? 'Cambio en ' + (x.app ? 'la app' : 'el Hub') : 'Proyecto · ' + x.estado) + ' · ' + new Date(x.fecha).toISOString().slice(0, 10) + ' · ' + x.titulo + (x.cuerpo ? '\n' + x.cuerpo.replace(/\s+/g, ' ').slice(0, 120) : '');
+  }).join('\n');
+  var d = c.datos, user = 'SEMANA: ' + d.total + ' cambios unidos (' + d.hub + ' en el Hub, ' + d.app + ' en la app) · ' + d.porProbar + ' por probar · ' + d.esperan + ' esperan a Juan\nLISTA:\n' + lista;
+  var out = '', j = null;
+  try { out = String(claude_(lecturaModelo_(), 2600, JSON.stringify(LECTURA_SEMANA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaSemanaModelo_: ' + e); }
+  try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
+  return j && j.analisis && typeof j.analisis === 'object' ? j : null;
+}
+/* La pieza de la portada: el título es fijo, la bajada son las cuentas de los datos y el resumen, lo del modelo (o, sin
+   él, lo más reciente). Su texto completo: las cuatro partes y la lista de lo unido (con su referencia). */
+function lecturaSemanaPortada_(c, a) {
+  var d = c.datos, P = function (n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }, prs = c.cands.filter(function (x) { return x.tipo === 'pr'; });
+  var proys = function (est) { return c.cands.filter(function (x) { return x.tipo === 'proyecto' && x.estado === est; }).map(function (x) { return '· ' + x.titulo + (x.cuerpo ? ': ' + x.cuerpo : ''); }); };
+  var bajada = P(d.total, 'cambio unido', 'cambios unidos') + ' (' + d.hub + ' en el Hub y ' + d.app + ' en la app) · ' + d.porProbar + ' por probar · ' + P(d.esperan, 'espera', 'esperan') + ' tu decisión';
+  var txt = function (k) { return a ? lecturaSemanaCitas_(a[k], c.cands, 1500) : ''; };
+  var hicimos = txt('hicimos') || (prs.length ? 'Lo más reciente: ' + prs.slice(0, 5).map(function (x) { return x.titulo + ' (' + x.ref + ')'; }).join('; ') + '.' : 'Esta semana no se unió ningún cambio.');
+  var partes = ['Qué hicimos', hicimos, 'Qué cambió para ti', txt('cambio') || 'Mira los cambios de abajo.', 'Qué queda pendiente', txt('pendiente') || (proys('por probar').length ? 'Por probar:' : 'Nada por probar.')]
+    .concat(proys('por probar')).concat(proys('en trabajo')).concat(['Qué decisiones te esperan', txt('decisiones') || (proys('espera tu decisión').length ? 'Esperan tu decisión:' : 'Ninguna decisión te espera.')])
+    .concat(proys('espera tu decisión'));
+  if (prs.length) partes = partes.concat(['Todo lo que unimos (' + prs.length + ')']).concat(prs.map(function (x) { return '· ' + x.titulo + ' (' + x.ref + ')'; }));
+  return { titulo: 'La semana en Spacio AM', bajada: bajada.slice(0, 200), resumen: hicimos.slice(0, 900), fuente: 'GitHub y registro de proyectos', fecha: c.ahora,
+    enlace: LECTURA_SEMANA_PAGINA_, foto: '', interno: true, completoInterno: partes.join('\n\n').slice(0, LECTURA_COMPLETO_MAX_) };
+}
+/* Una pieza de un cambio o proyecto elegido: título, enlace, fecha y fuente de los datos; bajada y resumen del modelo. */
+function lecturaSemanaPieza_(x, m) {
+  m = m || {};
+  return { titulo: x.titulo, bajada: m.bajada || '', resumen: m.resumen !== undefined ? m.resumen : String(x.cuerpo || '').replace(/\s+/g, ' ').slice(0, 400),
+    fuente: x.ref ? 'Spacio AM · ' + x.ref : 'Registro de proyectos · ' + x.estado, fecha: x.fecha, enlace: x.enlace, foto: '', interno: true, completoInterno: x.cuerpo || '' };
+}
+/* La selección de Nuestra semana (lo mismo que lecturaTemaElegir_ devuelve para un tema de RSS). */
+function lecturaSemanaElegir_(t, c, opc) {
+  opc = opc || {};
+  var base = { id: t.id, nombre: t.nombre, interno: true, candidatas: c.cands.length, dias: c.dias, fuentes: c.fuentes };
+  if (!c.cands.length) return Object.assign(base, { piezas: [], ia: false });
+  var j = opc.sinIA ? null : lecturaSemanaModelo_(t, c), piezas = [lecturaSemanaPortada_(c, j && j.analisis)], usados = {};
+  ((j && Array.isArray(j.piezas)) ? j.piezas : []).forEach(function (p) {
+    var n = Math.round(Number(p && p.n)), x = c.cands[n - 1];
+    if (!x || usados[n] || piezas.length > LECTURA_SEMANA_PIEZAS_) return;
+    usados[n] = 1;
+    piezas.push(lecturaSemanaPieza_(x, { bajada: lecturaSemanaCitas_(p.bajada, c.cands, 200), resumen: lecturaSemanaCitas_(p.resumen, c.cands, 900) }));
+  });
+  if (!j) c.cands.filter(function (x) { return x.tipo === 'pr'; }).slice(0, LECTURA_SEMANA_PIEZAS_).forEach(function (x) { piezas.push(lecturaSemanaPieza_(x)); });
+  return Object.assign(base, { piezas: piezas, ia: !!j });
+}
+
 /* ── Armar ── Un tema = sus candidatas (lecturaCandidatasTema_) → la selección del modelo (lecturaResumir_) → el texto
    completo y las fotos de lo elegido (lecturaTemaElegir_ y lecturaCompletar_). Solo los temas MARCADOS (Mis temas, hasta LECTURA_MAX_ACTIVOS_:
    uno = un pedido al modelo).
    · El sábado y el robot con guardar arman POR PARTES (lecturaArmadoEmpezar_, más abajo): de a unos temas por vuelta,
      todos con el modelo y con su texto completo, y la edición se guarda solo al final.
    · lecturaArmar_(opc) arma todo en una sola vuelta, sin guardar: para probar las fuentes (robot lectura_armar con sin_ia,
-     gratis) y para las pruebas. opc: { sinIA (sin el modelo), sinFotos, sinCompleto, ahora (ms), vistos ({ enlace
+     gratis; con solo, unos temas con el modelo) y para las pruebas. opc: { sinIA (sin el modelo), solo ([ids]), sinFotos, sinCompleto, ahora (ms), vistos ({ enlace
      normalizado: 1 } que no se repiten) }. Si ya lleva LECTURA_IA_SEG_ segundos, los temas que faltan salen sin el modelo
      (lo más nuevo con su entradilla): Apps Script corta a los 6 minutos.
    Pocas piezas (Juan, 30-nov-2026: Psicología y Fe con 1): un tema con menos de LECTURA_MIN_CANDIDATAS_ candidatas en 7
@@ -805,6 +989,7 @@ function lecturaBajarMemo_(fuentes, memo) {
 }
 /* Las candidatas de un tema con lo ya bajado: { cands, fuentes (para el robot), dias (7 o 14) }. */
 function lecturaCandidatasTema_(t, memo, ahora, vistos) {
+  if (t.interno) return lecturaSemanaCands_(ahora);   // Nuestra semana: de los PR y del registro, no de RSS
   vistos = vistos || {};
   var bajadas = t.fuentes.slice(0, LECTURA_MAX_FUENTES_).map(function (f) {
     var b = memo[lecturaUrlNorm_(f.url)] || { ok: false, error: 'no se bajó', items: [] };
@@ -826,6 +1011,7 @@ function lecturaCandidatasTema_(t, memo, ahora, vistos) {
    feed (html) para lecturaCompletar_. */
 function lecturaTemaElegir_(t, c, opc) {
   opc = opc || {};
+  if (t.interno) return lecturaSemanaElegir_(t, c, opc);
   var r = !c.cands.length ? { piezas: [], ia: false } : opc.sinIA ? { piezas: lecturaSinModelo_(t, c.cands), ia: false } : lecturaResumir_(t, c.cands);
   return { id: t.id, nombre: t.nombre, piezas: r.piezas, ia: r.ia, candidatas: c.cands.length, dias: c.dias, fuentes: c.fuentes };
 }
@@ -851,26 +1037,33 @@ function lecturaEdicionDe_(temas, ahora, perfiles) {
 }
 /* Lo que se arma esta semana (#1170 T5): la UNIÓN de los marcados del principal y de cada perfil de familia vivo, sin
    repetir (un tema compartido se arma una vez: su costo no se repite), en el orden del catálogo con los «Mis fuentes» al
-   final; hasta LECTURA_MAX_TEMAS_ temas (primero los del principal). { temas, perfiles: { pid: [ids] } } (un perfil sin
+   final; hasta LECTURA_MAX_TEMAS_ temas (primero los del principal) y, delante de todo, Nuestra semana (solo del principal). { temas, perfiles: { pid: [ids] } } (un perfil sin
    temas marcados no entra). */
 function lecturaArmadoTemas_(c) {
   c = c || lecturaCfg_();
-  var perfiles = {}, todos = c.temas.slice(), quiere = [];
+  var perfiles = {}, todos = c.temas.slice(), quiere = [], sem = lecturaSemanaHay_();
   perfiles[LECTURA_PRINCIPAL_] = lecturaFavoritos_(c, LECTURA_PRINCIPAL_);
+  if (sem) { todos.unshift(lecturaSemanaTema_()); perfiles[LECTURA_PRINCIPAL_] = [LECTURA_SEMANA_ID_].concat(perfiles[LECTURA_PRINCIPAL_]); }   // Nuestra semana: la portada del principal, primero y fuera del tope
   lecturaPerfilesVivos_().forEach(function (pid) { var f = lecturaFavoritos_(c, pid), p = lecturaPropio_(pid); if (f.length) perfiles[pid] = f; if (p) todos.push(p); });
-  Object.keys(perfiles).forEach(function (pid) { perfiles[pid].forEach(function (id) { if (quiere.indexOf(id) < 0 && quiere.length < LECTURA_MAX_TEMAS_) quiere.push(id); }); });
+  Object.keys(perfiles).forEach(function (pid) { perfiles[pid].forEach(function (id) { if (quiere.indexOf(id) < 0 && quiere.length < LECTURA_MAX_TEMAS_ + (sem ? 1 : 0)) quiere.push(id); }); });
   return { temas: todos.filter(function (t) { return quiere.indexOf(t.id) >= 0; }), perfiles: perfiles };
 }
 /* Todos los temas que un armado puede necesitar, por id: el catálogo y los «Mis fuentes» de cada perfil vivo. */
 function lecturaTemasPorId_(c) {
   var o = {}; c.temas.forEach(function (t) { o[t.id] = t; });
+  if (lecturaSemanaHay_()) o[LECTURA_SEMANA_ID_] = lecturaSemanaTema_();
   lecturaPerfilesVivos_().forEach(function (pid) { var p = lecturaPropio_(pid); if (p) o[p.id] = p; });
   return o;
 }
 function lecturaArmar_(opc) {
   opc = opc || {};
   try { cupoFuncion_('lectura'); } catch (e) {}
-  var t0 = lecturaReloj_(), ahora = Number(opc.ahora) || lecturaReloj_(), arm = lecturaArmadoTemas_(lecturaCfg_()), activos = arm.temas, memo = {};
+  var t0 = lecturaReloj_(), ahora = Number(opc.ahora) || lecturaReloj_(), arm = lecturaArmadoTemas_(lecturaCfg_()), memo = {};
+  if (opc.solo) {   // robot lectura_armar con solo: esos temas (marcados o no, también Nuestra semana), para probarlos sin guardar
+    var porId = lecturaTemasPorId_(lecturaCfg_()), ids = (Array.isArray(opc.solo) ? opc.solo : String(opc.solo).split(/[,\s]+/)).filter(function (id, i, l) { return porId[id] && l.indexOf(id) === i; });
+    arm = { temas: ids.map(function (id) { return porId[id]; }), perfiles: { principal: ids } };
+  }
+  var activos = arm.temas;
   lecturaBajarMemo_([].concat.apply([], activos.map(function (t) { return t.fuentes.slice(0, LECTURA_MAX_FUENTES_); })), memo);   // todos los feeds de una vez
   var temas = activos.map(function (t) {
     var sinIA = opc.sinIA || lecturaReloj_() - t0 > LECTURA_IA_SEG_ * 1000;
@@ -885,7 +1078,8 @@ function lecturaResumenCorto_(r) {
     return { tema: t.nombre, piezas: t.piezas.length, con_foto: t.piezas.filter(function (p) { return p.fw; }).length, con_texto_completo: t.piezas.filter(function (p) { return p.completo; }).length, candidatas: t.candidatas, resumido: t.ia,
       dias: t.dias || LECTURA_DIAS_, por_fuente: t.piezas.reduce(function (o, p) { o[p.fuente] = (o[p.fuente] || 0) + 1; return o; }, {}),
       titulos: t.piezas.map(function (p) { return p.titulo + ' · ' + p.fuente + (p.completo ? ' · texto completo ' + p.completo.length + ' letras (' + p.origen + ')' : ' · sin texto completo' + (p.sinCompleto ? ': ' + p.sinCompleto : '')); }),
-      fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, ok: f.ok, items: f.items, recientes: f.recientes, notas_de_version: f.ruido || 0, ya_salieron: f.ya_salieron || 0, error: f.error }; }) };
+      fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, ok: f.ok, items: f.items, recientes: f.recientes, notas_de_version: f.ruido || 0, ya_salieron: f.ya_salieron || 0, error: f.error }; }),
+      portada: t.interno && t.piezas[0] ? { bajada: t.piezas[0].bajada, resumen: t.piezas[0].resumen } : undefined };
   }) };
 }
 
@@ -1098,7 +1292,7 @@ function lecturaGuardarDoc_(r) {
   while (idx.some(function (e) { return e.version === version; })) { ts += 1000; version = lecturaVersion_(ts); }   // dos en el mismo segundo: versiones distintas
   var n = misma ? misma.n : idx.reduce(function (m, e) { return Math.max(m, Number(e.n) || 0); }, 0) + 1;
   var textos = {}, nt = 0, idT = '';
-  r.temas.forEach(function (t, i) { t.piezas.forEach(function (p, j) { var c = lecturaLimpio_(p.completo || '', true).slice(0, LECTURA_COMPLETO_MAX_ + 100); if (c.length >= (p.video ? LECTURA_VIDEO_MIN_ : LECTURA_COMPLETO_MIN_)) { textos[i + '.' + j] = c; nt++; } }); });
+  r.temas.forEach(function (t, i) { t.piezas.forEach(function (p, j) { var c = lecturaLimpio_(p.completo || '', true).slice(0, LECTURA_COMPLETO_MAX_ + 100); if (c.length >= (p.video || p.interno ? LECTURA_VIDEO_MIN_ : LECTURA_COMPLETO_MIN_)) { textos[i + '.' + j] = c; nt++; } }); });
   if (nt) { try { idT = DriveApp.createFile('Lectura · textos completos · ' + r.corta + ' (Kindle).json', JSON.stringify(textos), 'application/json').getId(); } catch (e) { idT = ''; console.error('lecturaGuardarDoc_ textos: ' + e); } }
   var doc = { v: 3, version: version, ts: ts, n: n, semana: r.semana, fecha: r.fecha, corta: r.corta, desde: lecturaFechaLarga_(desde), textos: idT, perfiles: r.perfiles || undefined,   // perfiles: quién marcó qué (#1170 T5)
     temas: r.temas.map(function (t, i) { return { id: t.id, nombre: t.nombre, piezas: t.piezas.map(function (p, j) {
@@ -1206,7 +1400,8 @@ function lecturaPfIndices_(d) {
   Object.keys(d.perfiles).forEach(function (pid) { if (Array.isArray(d.perfiles[pid])) o[pid] = d.perfiles[pid].map(function (id) { return ids.indexOf(String(id)); }).filter(function (i) { return i >= 0; }); });
   return o;
 }
-/* Los temas de una edición que ve un perfil: sus índices en la edición, en orden, hasta LECTURA_MAX_ACTIVOS_.
+/* Los temas de una edición que ve un perfil: sus índices en la edición, en orden, hasta LECTURA_MAX_EDICION_ (sus marcados y
+   la portada «Nuestra semana» del principal).
    · pf = quién marcó qué al armarla ({ pid: [índices] }): el perfil ve lo que marcó entonces (estable toda la semana:
      el Kindle guarda sus páginas para leer sin internet).
    · Un perfil que no estaba al armarla ve los temas de la edición que marca ahora (fav, sus marcados; ids = los ids de
@@ -1218,7 +1413,7 @@ function lecturaVisibles_(ids, pf, pid, n, fav) {
   if (pf && Array.isArray(pf[pid])) l = pf[pid];
   else if (!pf && pid === LECTURA_PRINCIPAL_) for (var i = 0; i < n; i++) l.push(i);
   else if (ids) { var f = fav || lecturaFavoritos_(null, pid); ids.forEach(function (id, k) { if (f.indexOf(id) >= 0) l.push(k); }); }
-  return l.filter(function (x, k) { return x === Math.floor(x) && x >= 0 && x < n && l.indexOf(x) === k; }).sort(function (a, b) { return a - b; }).slice(0, LECTURA_MAX_ACTIVOS_);
+  return l.filter(function (x, k) { return x === Math.floor(x) && x >= 0 && x < n && l.indexOf(x) === k; }).sort(function (a, b) { return a - b; }).slice(0, LECTURA_MAX_EDICION_);
 }
 function lecturaVisiblesEntrada_(e, pid, fav) { return lecturaVisibles_(Array.isArray(e.ids) ? e.ids : null, e.pf && typeof e.pf === 'object' ? e.pf : null, pid, (e.temas || []).length, fav); }
 /* ¿Ese perfil ve algo de una entrada del archivo? Una de antes de los perfiles (sin pf) es toda del principal. */
@@ -1409,7 +1604,7 @@ function lecturaEpub_(d, familia) {
   try { textos = lecturaTextos_(d); } catch (e) { textos = {}; }
   var L = function (t) { return lecturaLimpio_(t, false); };
   var xhtml = function (t, cuerpo) { return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="es" lang="es">\n<head><meta charset="UTF-8"/><title>' + x(t) + '</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head>\n<body>\n' + cuerpo + '\n</body>\n</html>\n'; };
-  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_), archivos = [['mimetype', 'application/epub+zip'],
+  var temas = (d.temas || []).slice(0, LECTURA_MAX_EDICION_), archivos = [['mimetype', 'application/epub+zip'],
     ['META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>\n</container>\n'],
     ['OEBPS/estilo.css', 'body{font-family:serif;line-height:1.45;margin:0 3%}h1{font-size:1.6em;margin:.8em 0 .2em}h2{font-size:1.35em;border-bottom:1px solid #000;padding-bottom:.2em}h3{font-size:1.15em;margin:1.3em 0 .15em;page-break-before:always}h3.primera{page-break-before:auto}p{margin:.35em 0}.f{font-size:.85em;font-style:italic}.b{font-style:italic}.nada{font-style:italic}.r{font-size:.95em;border-left:2px solid #000;padding-left:.6em;margin:.6em 0}.e{font-size:.75em;letter-spacing:.12em;text-transform:uppercase;margin-top:1em}.c p{text-indent:1.2em;margin:0}.c p.p1{text-indent:0}.sep{text-align:center;margin:1em 0}a{color:#000}\n']];
   var indice = temas.map(function (t, i) { return '<li><a href="tema-' + (i + 1) + '.xhtml">' + x(L(t.nombre)) + '</a> (' + (t.piezas || []).length + ')</li>'; }).join('\n');
@@ -1658,7 +1853,7 @@ function kmLecturaMisTemas_(hex, pid) {
 function kmLecturaEdicion_(d, idx) {
   var e = (idx || []).filter(function (x) { return x.version === String(d.version); })[0];
   var ts = Number(d.ts) || (e && e.ts) || 0, r = ts ? lecturaRango_(ts) : { corto: kmLecturaTexto_(d.corta, 20), largo: kmLecturaTexto_(d.fecha, 40) };
-  var temas = (d.temas || []).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
+  var temas = (d.temas || []).slice(0, LECTURA_MAX_EDICION_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
   return { n: Number(d.n) || (e && e.n) || 1, version: String(d.version), rango: r.corto, rangoLargo: r.largo,
     piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), temas: temas };
 }
@@ -1808,7 +2003,7 @@ function lecturaRobot_(b) {
   switch (b.action) {
     case 'lectura_armar': {   // sin_ia: prueba las fuentes gratis, en una vuelta y sin guardar · guardar: el armado por partes (sin correo; de_nuevo tira el que haya)
       if (b.guardar && !b.sin_ia) return lecturaArmadoEmpezar_({ modo: 'guardar', deNuevo: !!b.de_nuevo });
-      return lecturaResumenCorto_(lecturaArmar_({ sinIA: !!b.sin_ia }));
+      return lecturaResumenCorto_(lecturaArmar_({ sinIA: !!b.sin_ia, solo: b.solo || null }));   // solo: «nuestra-semana, anthropic» (con el modelo, sin guardar)
     }
     case 'lectura_armado': return { ok: true, armado: lecturaArmadoInfo_(lecturaArmado_()), ultima: JSON.parse(lecturaProp_('LECTURA_ULTIMA') || 'null') };   // solo lee: cómo va el armado por partes
     case 'lectura_seguir': return lecturaArmado_() ? lecturaArmadoVuelta_() : { ok: false, error: 'No hay ninguna Lectura armándose.' };   // una vuelta ahora (si el activador no corrió)

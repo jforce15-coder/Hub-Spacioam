@@ -120,7 +120,13 @@
     var tr = function (k, dd, w, cap) { return '<g class="san-acc" data-acc="' + k + '" opacity="0"><path d="' + dd + '" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="' + cap + '" stroke-linejoin="round"/></g>'; };
     return '<path class="san-ojo" data-ojo="a1" fill="currentColor" opacity="0" d="M0 0"/><path class="san-ojo" data-ojo="a2" fill="currentColor" opacity="0" d="M0 0"/>' + tr("sobre", MM.sobre.d, g.trazo, "butt") + Object.keys(MM.accesorios).map(function (k) { return tr(k, MM.accesorios[k].d, g.trazo * .85, "round"); }).join("");
   }
-  var LOGO = glifo(ROCA.logo.completo, "san-lg san-lg-a", ROCA.cara && ROCA.cara.letras) + glifo(ROCA.logo.monograma, "san-lg san-lg-c");
+  /* Modo instrucción (Juan, 5-dic-2026: «Alma se transforma en el botón del micrófono: no cambia Alma, pero se le van los ojos,
+     el ícono del micrófono aparece en la roca… y luego de algún tiempo cambia al ícono del cuadrado»): en la misma piedra, en
+     lugar de la cara, el micrófono y el cuadrado de detener, grabados como el logo. Escondidos hasta SANav.rocaInstruccion. */
+  var MICROFONO = '<svg class="san-mi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<g class="san-mi-m"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g>' +
+    '<g class="san-mi-p"><rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="currentColor" stroke="none"/></g></svg>';
+  var LOGO = glifo(ROCA.logo.completo, "san-lg san-lg-a", ROCA.cara && ROCA.cara.letras) + glifo(ROCA.logo.monograma, "san-lg san-lg-c") + MICROFONO;
   /* UNA ROCA (Juan, 16-nov-2026: «siempre tiene que ser la misma con diferentes tamaños»): el dibujo de la piedra vive solo
      aquí. El botón de todas las web apps (encajado, en la ranura), la llamada (la piedra al centro y en el pie del chat), el
      portal entre apps y la roca suelta (SANav.roca, p. ej. Health) usan este mismo marcado, a su tamaño (--d): el halo y el
@@ -352,6 +358,11 @@
     "@container (min-width:" + LG.grande_desde + "px){.san-scope .san-lg-a{display:block}.san-scope .san-lg-c{display:none}}",
     /* Alma es una sola: con su cara (ROCA.cara), la roca lleva el mismo dibujo a cualquier tamaño (los ojos), sin logo chico aparte. */
     ".san-scope .san-cara .san-lg-a{display:block!important}.san-scope .san-cara .san-lg-c{display:none!important}",
+    /* Modo instrucción: se van la cara y el logo (con un fundido) y aparece el micrófono; con san-instr-para, el cuadrado. */
+    ".san-scope .san-mi{width:36%;height:auto;overflow:visible;color:" + LG.color + ";filter:drop-shadow(0 1px 0 rgba(255,255,255,.85)) drop-shadow(0 -.8px 0 rgba(80,70,60,.30));opacity:0;transform:scale(.6)}",
+    ".san-scope .san-mi g{transition:opacity .25s ease,transform .4s " + RS.boton + ";transform-origin:12px 12px}.san-scope .san-mi-p{opacity:0;transform:scale(.3) rotate(-45deg)}",
+    "html.san-instr .san-scope .san-st-spark>.san-lg{opacity:0!important;transform:scale(.7)}html.san-instr .san-scope .san-st-spark>.san-mi{opacity:1;transform:none}",
+    "html.san-instr-para .san-scope .san-mi-m{opacity:0;transform:scale(.3)}html.san-instr-para .san-scope .san-mi-p{opacity:1;transform:none}",
     "@container (max-width:" + LG.monograma.chico_hasta + "px){.san-scope .san-lg-c{width:" + LG.monograma.ancho_chico * 100 + "%;color:" + LG.color_chico + ";filter:drop-shadow(0 .5px 0 rgba(255,255,255,.8))}}",
     "@media (prefers-reduced-motion:reduce){.san-scope .san-st-glow{animation:none!important}.san-scope .san-st-spark,.san-scope .san-st-spark>svg{transition-duration:.01s}}",
     ".san-scope .san-ov-ui{position:absolute;left:50%;top:calc(44% + min(33vw,20vh,135px) + 34px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:16px;width:min(320px,calc(100% - 32px));opacity:0;scale:.96;transition:opacity .16s ease,scale .2s ease}",
@@ -3046,6 +3057,10 @@
        { prepare(): adelanta la conexión, start(h): Promise<{ end(), level(), sendText(t), chat(on) }> }
      h = { status(texto), message(origen 'ai'|'user', texto), ended(), error(texto) }. */
   var AL = { on: false, min: false, chat: false, ses: null, vis: false, built: false, breath: 0, loop: false };
+  /* Cómo trabaja Alma (vozmodo.js del Hub): «conversacion» (de fábrica) o «instruccion». La página lo pone con SANav.modoVoz
+     al leerlo del Hub; aquí queda una copia en el teléfono para el primer toque, antes de que conteste el Hub. */
+  var VM = { modo: "conversacion" };
+  try { if (localStorage.getItem("sa_modo_voz") === "instruccion") VM.modo = "instruccion"; } catch (x) {}
   /* Gelatina de la voz: J.v tamaño extra (resorte poco amortiguado que sigue la envolvente de la voz),
      J.w deformación (bamboleo) que se dispara en cada pico o subida brusca de la voz. */
   var J = { env: 0, slow: 0, v: 0, vv: 0, w: 0, wv: 0, ang: 0, lt: 0, pk: 0, p: 0 };
@@ -4709,13 +4724,16 @@
     var dx = aDX.x, dy = aDY.x, dd = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), st2 = Math.min(.05, dd / 1100);
     var quieta = AL.esc && !AL.on;   // inicio de la app, sin conversación: respira como el botón del Hub (escala 1 → .97)
     var sk = quieta ? siestaK() : 1;   // la siesta: al volver de una escena late más fuerte y baja a su ritmo
-    var D = Math.max(0, aS.x * (1 - .035 * aSq.x) * (AL.on ? 1 + ROCA.pulso.llamada * J.p + J.v : quieta ? 1 + ROCA.pulso.quieta * J.p * sk : 1));
+    /* Quieta pero con una voz por el canal de afuera (vozFuera: un aviso dicho por Alma o tu voz en Modo instrucción): la misma
+       gelatina de la llamada (J.v crece, J.w bambolea), encima de su respiración. */
+    var vf = quieta && vozFueraSigue() ? 1 : 0;
+    var D = Math.max(0, aS.x * (1 - .035 * aSq.x) * (AL.on ? 1 + ROCA.pulso.llamada * J.p + J.v : quieta ? 1 + ROCA.pulso.quieta * J.p * sk + vf * J.v : 1));
     /* Tamaño: mientras crece o se encoge se cambia el tamaño real (anillo y halo quedan exactos); quieta, la respiración
        va por transform (sin recalcular el diseño ni repintar las máscaras en cada cuadro). */
     var s = E.stone.style, Ds = E.stone._D || 0;
     if (!Ds || Math.abs(aS.v) > 4 || Math.abs(D - Ds) / Ds > .08) { Ds = E.stone._D = D; s.width = s.height = D + "px"; s.marginLeft = s.marginTop = (-D / 2) + "px"; s.setProperty("--d", D.toFixed(1) + "px"); }
     var kD = D / Ds;
-    var jw = AL.on ? J.w : 0;
+    var jw = AL.on || vf ? J.w : 0;
     var sp = stonePt();   // las 9 posiciones: nunca cortada (salvo con el dedo)
     s.transform = "translate(" + (sp.x + dx) + "px," + (sp.y + dy) + "px) rotate(" + ang + "rad) scale(" + (1 + st2) + "," + (1 - st2 * .6) + ") rotate(" + (-ang) + "rad)" +
       (jw ? " rotate(" + J.ang.toFixed(3) + "rad) scale(" + (1 + jw).toFixed(4) + "," + (1 - jw * GJ.aplasta).toFixed(4) + ") rotate(" + (-J.ang).toFixed(3) + "rad)" : "") +
@@ -6039,8 +6057,18 @@
   }
   function chatVaciar() { clearTimeout(pensT); E.dichos = []; if (E.u) E.u.vaciar(); else if (E.pt) E.pt.vaciar(); else E.msgs.innerHTML = ""; }
 
+  /* Modo instrucción (SANav.modoVoz): despertar a Alma no abre la conversación; la página escucha la instrucción (cfg.instruccion:
+     en la app, el Modo calle de una vez; en el navegador, la grabadora de alma/inicio.html). Los tres caminos a la voz (almaOpen,
+     almaMini y escActivar sin chat) preguntan aquí primero. */
+  function almaInstruccion() {
+    if (VM.modo !== "instruccion" || !cfg || typeof cfg.instruccion !== "function") return false;
+    try { cfg.instruccion(); } catch (x) {}
+    return true;
+  }
   function almaOpen() {
-    if (AL.on) return; almaBuild(); var resume = AL.min; viajeReset();
+    if (AL.on) return;
+    if (almaInstruccion()) return;
+    almaBuild(); var resume = AL.min; viajeReset();
     AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
     pullClear(); E.body.style.scale = ""; pullS.x = pullS.t = 0;
     var r = E.face.getBoundingClientRect();
@@ -6090,6 +6118,7 @@
      hacia el borde la termina. */
   function almaMini() {
     if (AL.on || AL.min || !almaOk()) return;
+    if (almaInstruccion()) return;
     almaBuild(); setS(1); clearTimeout(idleT);
     AL.min = true; AL.on = false; AL.chat = false; capQuitar(); E.cap.textContent = ""; chatVaciar();
     E.core.classList.add("alma-live"); almaLoopOn(); surge();
@@ -6161,6 +6190,7 @@
   function escQuieta() { E.ov.classList.add("quieta"); status("Toca a Alma"); capQuitar(); E.cap.textContent = ""; aL.to(.2, .8, .9); aH.to(.5, .8, .9); }
   function escActivar(chat) {
     if (AL.on || !almaOk()) return;
+    if (!chat && almaInstruccion()) return;
     AL.on = true; AL.chat = false; AL.mudo = false; E.ov.classList.remove("quieta", "chat");
     aSq.x = 1; aSq.to(0, .5, .55); aL.to(.5, .74, .32, 1.2); aH.to(.85, .74, .32, 1.4);
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
@@ -6786,6 +6816,19 @@
           return { sx: b + g.w * .8, sy: b - g.w * .7, voz: g.env };
         }
       };
+    },
+    /* Cómo trabaja Alma: «conversacion» o «instruccion» (vozmodo.js). Sin argumento, el de ahora. */
+    modoVoz: function (m) {
+      if (m != null) { VM.modo = m === "instruccion" ? "instruccion" : "conversacion"; try { localStorage.setItem("sa_modo_voz", VM.modo); } catch (x) {} }
+      return VM.modo;
+    },
+    /* La roca en Modo instrucción: "microfono" (se van los ojos y aparece el micrófono), "cuadrado" (el de detener) o ""
+       (vuelve su cara). Se mueve con la voz de quien habla por el mismo canal de los avisos: SANav.vozFuera(nivel). */
+    rocaInstruccion: function (estado) {
+      estado = estado === "microfono" || estado === "cuadrado" ? estado : "";
+      var r = d.documentElement; r.classList.toggle("san-instr", !!estado); r.classList.toggle("san-instr-para", estado === "cuadrado");
+      if (estado) ojosGuarda();
+      return estado;
     },
     rocaEnergia: function (n) { n = Math.round(+n); if (!isFinite(n)) return false; V.energia = clamp(n, 0, 3); return V.energia; },
     /* Un gesto de la roca a mano (Hub #1209 T3: «saluda», «escucha», «piensa», «pregunta», «alegra», «seria», «nopudo», «listo»),

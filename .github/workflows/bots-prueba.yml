@@ -77,3 +77,9 @@ jobs:
         # 5-dic-2026: mide el escenario de toda prueba en el teléfono y el iPad; si falla, el arreglo va en js/sa-prueba.js.
         if: always()
         run: node .github/armazon-prueba-navegador.js
+
+      - name: Modo instrucción en el navegador (la roca con el micrófono, silencio, la instrucción al Hub y en la app el Modo calle)
+        # 5-dic-2026: «Alma se transforma en el botón del micrófono… Tiene que ser silencio». Si falla, el arreglo va en
+        # js/sa-nav.js (almaInstruccion, rocaInstruccion) o en AlmaInstruccion de alma/inicio.html.
+        if: always()
+        run: node .github/modo-instruccion-navegador.js

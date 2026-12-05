@@ -1,6 +1,6 @@
 /* Escritorio de Alma en la computadora (Juan, 21-nov-2026, opción A de los prototipos estilo macOS).
    · Dock abajo al centro, solo en pantalla ancha con ratón: las 6 apps (Hub, Hola, Epi, Grow, Mi, Docs) y lo que tú agregues
-     (Pregúntale a Alma, Llamar a Alma, Archivos, Compañero, Ajustes). Es editable: clic derecho en el Dock (o el botón del
+     (Pregúntale a Alma, Llamar a Alma, Archivos, Ajustes). Es editable: clic derecho en el Dock (o el botón del
      final) → quitar con «−», reordenar arrastrando (o con ← →) y «+» para agregar. Se guarda por persona en el Hub
      (ALMA.dockLeer/dockGuardar, apps-script/dock.js; 23-nov-2026): igual en todas sus computadoras. Este navegador guarda
      una copia para pintar al instante; al abrir lee el Hub una vez y solo escribe cuando cambias el Dock.
@@ -22,7 +22,6 @@
     chat: '<path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l1-4A8 8 0 1 1 20 12z"/>',
     tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
     arch: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 10.5h18"/>',
-    comp: '<rect x="2.5" y="4" width="12" height="16" rx="2"/><rect x="16" y="8.5" width="5.5" height="11.5" rx="1.4"/><path d="M7.5 17h2"/><path d="M18 17.2h1.5"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
     buscar: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     casa: '<path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>',
@@ -30,7 +29,8 @@
     persona: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.3 7.5-5.3s6.3 1.7 7.5 5.3"/>',
     mas: '<path d="M12 5v14M5 12h14"/>', menos: '<path d="M6 12h12"/>', editar: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>'
   };
-  /* El catálogo del Dock: las 6 apps (van por defecto) y lo que se puede agregar. */
+  /* El catálogo del Dock: las 6 apps (van por defecto) y lo que se puede agregar. El Modo compañero ya no se agrega: es
+     automático por red y su manual está en Ajustes (Juan, 5-dic-2026); un Dock guardado con él lo pierde al normalizar. */
   var CATALOGO = [
     { k: "hub", n: "Hub", desc: "Centro", c: "#4A4B4B", i: "hub", url: HUB, app: 1 },
     { k: "hola", n: "Hola", desc: "Huéspedes", c: "#E3A47F", i: "hola", url: "https://hola.spacioam.com", app: 1 },
@@ -41,7 +41,6 @@
     { k: "preguntar", n: "Pregúntale a Alma", desc: "Chat con Alma", c: "#E9826A", i: "chat" },
     { k: "llamar", n: "Llamar a Alma", desc: "Voz", c: "#7FAE7A", i: "tel" },
     { k: "archivos", n: "Archivos", desc: "Lo que le pasaste a Alma", c: "#CDAF8C", i: "arch" },
-    { k: "companero", n: "Compañero", desc: "La llamada de tu otro dispositivo", c: "#8FA5C8", i: "comp" },
     { k: "ajustes", n: "Ajustes", desc: "Alma y tu cuenta", c: "#8A8580", i: "gear" }
   ];
   var DEF = ["hub", "hola", "epi", "grow", "mi", "docs"];
@@ -206,7 +205,6 @@
     if (k === "preguntar") { if (w.SANav && w.SANav.chat) w.SANav.chat({}); }
     else if (k === "llamar") { if (w.SANav && w.SANav.alma) w.SANav.alma(); }
     else if (k === "archivos") clic("b-arch");
-    else if (k === "companero") clic("b-comp");
     else if (k === "ajustes") clic("b-ajustes");
   }
 

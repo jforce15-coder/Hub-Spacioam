@@ -6,7 +6,7 @@
    { action: 'dockLeer' } → { ok, lista: [...] | null (nunca guardó), t }
    { action: 'dockGuardar', lista: [...] } → { ok, lista, t } */
 var DOCK_PROP_ = 'DOCK:', DOCK_MAX_ = 20;
-var DOCK_CLAVES_ = ['hub', 'hola', 'epi', 'grow', 'mi', 'docs', 'preguntar', 'llamar', 'archivos', 'companero', 'ajustes'];
+var DOCK_CLAVES_ = ['hub', 'hola', 'epi', 'grow', 'mi', 'docs', 'preguntar', 'llamar', 'archivos', 'ajustes'];   // sin «companero»: es automático (5-dic-2026)
 
 /* Quién: el correo de la sesión verificada (el del administrador si entra con un alterno). Sin sesión, nadie. */
 function dockQuien_(ses) { return typeof notifQuien_ === 'function' ? notifQuien_(ses) : String((ses && ses.email) || '').trim().toLowerCase(); }

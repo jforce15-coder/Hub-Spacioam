@@ -55,6 +55,15 @@
       "revisiones": [".github/llamada-roca.js", ".github/llamada-roca-navegador.js"]
     },
     {
+      "id": "karaoke-minimizada",
+      "funcion": "El karaoke con Alma minimizada: la caja chica junto a la roca",
+      "app": "Alma (la página y la app de iPhone)",
+      "para_juan": "Cuando minimizo a Alma en una llamada (o bajo la pantalla de la llamada en la app), lo que dice sigue saliendo en una caja chica oscura junto a la roca, hacia el centro de la pantalla, sin tocarla; cuando calla, la caja se va.",
+      "como_verificar": ["En una llamada con Alma, minimízala (en la app, la flecha ↓ de arriba).", "Pídele algo: lo que dice sale en la caja chica, con la palabra que suena en coral.", "La caja no toca la roca ni se sale de la pantalla.", "Cuando Alma calla, la caja se va."],
+      "sin_bot": "El bot genérico no puede iniciar una llamada; .github/llamada-minimizada-navegador.js la simula con la voz de la app (AlmaVoz.evento), la minimiza como el anillo y mide la caja cuadro a cuadro. En la app, KaraokeReglas.minimizadaVisible y minimizadaLugar (alma-app, Pruebas/Karaoke).",
+      "revisiones": [".github/llamada-minimizada-navegador.js"]
+    },
+    {
       "id": "una-roca-inicio",
       "funcion": "Una sola roca · inicio",
       "app": "Alma",

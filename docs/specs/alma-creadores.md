@@ -365,7 +365,10 @@ Tinta (lo decidió Juan):
 - La persona **no quiere instalar nada**: quiere un resultado, una sola vez, para algo suyo (un proyecto personal, algo que
   se le acaba de ocurrir) que no es parte de su negocio ni de sus apps. No se vuelve una herramienta ni una mejora suya.
 - **Alma primero usa lo suyo**: generar imágenes y video, apoyo con comunicaciones y sus demás herramientas.
+  Desde la **competencia justa** (abajo): lo suyo también se mide, y si una de afuera rinde mejor, conviene usar esa.
 - **Si Alma no lo tiene**, lo dice y ofrece negocios de la Vitrina que tienen esa habilidad especializada.
+  Desde la **competencia justa** (abajo): en una ejecución técnica Alma no da a escoger; propone uno, el de mejor
+  rendimiento medido.
 - **Cobro por ejecución**: un cobro único por un resultado. Se cobra y se entrega el resultado.
 - **Corre en el servidor del proveedor**, no en Alma. Alma va como **invitada**: solo pasa la información que el
   proveedor necesita para hacer el trabajo.
@@ -384,8 +387,10 @@ cumpleaños de mi mamá».
 Pedido ──▶ ¿Lo hace Alma? ──sí──▶ lo hace con sus herramientas (gasta Energía de Alma, sección 3g)
                  │ no
                  ▼
-     Tarjeta con 1 a 3 proveedores (precio, tiempo, qué datos se mandan, calificación)
-                 │ «Sí, con este»
+     Alma elige UNO por su rendimiento medido (competencia justa, abajo)
+                 ▼
+     Tarjeta: resultado esperado, precio, tiempo, qué datos se mandan
+                 │ «Sí»
                  ▼
      Se aparta el monto ──▶ se manda solo lo necesario ──▶ el proveedor lo corre en su servidor
                  │                                                     │
@@ -396,8 +401,11 @@ Pedido ──▶ ¿Lo hace Alma? ──sí──▶ lo hace con sus herramientas
 
 1. **Pedido**: la persona dice lo que quiere, como siempre (chat, voz o la app).
 2. **Alma busca en lo suyo**: si sus herramientas lo resuelven, lo hace ella y no hay ejecución por resultado.
-3. **Si no, muestra de 1 a 3 proveedores** de la Vitrina en una tarjeta: el **precio** (fijo, en dinero), el **tiempo**
-   prometido, **exactamente qué datos se van a mandar** («el video de 2 min y el idioma: inglés») y su calificación.
+3. **Si no, Alma elige un proveedor** de la Vitrina por su **rendimiento medido** (competencia justa, abajo) y lo muestra
+   en una tarjeta: el **resultado esperado**, el **precio** (fijo, en dinero), el **tiempo** prometido y **exactamente qué
+   datos se van a mandar** («el video de 2 min y el idioma: inglés»). La persona no elige entre proveedores.
+   (La primera versión de esta sección, del mismo día, mostraba de 1 a 3 proveedores para elegir; cambió con la
+   competencia justa.)
 4. **Sí del usuario** con el monto a la vista. Sin sí, no sale nada ni se cobra nada.
 5. **Se manda solo lo necesario**: los campos que el proveedor declaró, nada más. Nada rojo.
 6. **El proveedor lo corre en su servidor** y devuelve el resultado (un archivo, un texto, un enlace).
@@ -405,8 +413,8 @@ Pedido ──▶ ¿Lo hace Alma? ──sí──▶ lo hace con sus herramientas
    en el Libro con la parte de Alma y pide una reseña de una línea.
 
 **Si falla o no entrega**:
-- **No entrega a tiempo** (el tiempo prometido más un margen): se libera lo apartado, no se cobra nada y Alma ofrece el
-  siguiente proveedor.
+- **No entrega a tiempo** (el tiempo prometido más un margen): se libera lo apartado, no se cobra nada y Alma propone el
+  siguiente proveedor por rendimiento (con un nuevo sí).
 - **Entrega algo que no es lo pedido** (otro formato, vacío, roto): la persona lo dice dentro de un plazo corto; el
   proveedor tiene una sola oportunidad de rehacerlo, y si no, se devuelve todo.
 - **Necesita más datos o cuesta más** (el video era más largo): el proveedor no puede cobrar de más. Alma vuelve a
@@ -484,6 +492,78 @@ hacerlo de punta a punta y cobrar por el resultado (por reserva, por estadía, p
   legal antes de empezar.
 - Se decide después de las 7 de arriba, como una decisión aparte para Juan.
 
+### Competencia justa: Alma elige por rendimiento (Juan, 5-dic-2026)
+Juan: «Tenemos que ver la forma de hacer una competencia justa. Hacer comparaciones de modelos. Si vamos a tener un
+traductor y el usuario quiere usarlo solo una vez, puede hacer el pago único, pero ahí no le vamos a dar a escoger porque
+esto ya es un tema muy técnico. Esto va a salir automáticamente: nosotros vamos a determinar desde el código cuáles
+soluciones aplican para este tipo de servicio. Tiene que haber datos de efectividad en todas las soluciones similares, y si
+no, se les implementan.»
+
+Tinta (lo decidió Juan):
+- **En una ejecución técnica de una vez, la persona no elige proveedor.** Alma elige sola, **desde el código**, entre los
+  proveedores que aplican para ese tipo de trabajo (traducir, subtitular, quitar el fondo de una foto…).
+- **Elige por datos, no por fama**: cada proveedor tiene su **rendimiento medido** para ese tipo de trabajo.
+- **Toda solución parecida tiene que tener esos datos.** Si a un proveedor le faltan, Alma se los mide antes de
+  proponerlo (una **prueba estándar** por tipo, la misma para todos).
+- **Los mismos datos miden a Alma.** Si la herramienta propia de Alma (p. ej. su traductor) no es la mejor, y hay otra
+  hecha que rinde más, se usa la de afuera en vez de gastar tiempo en desarrollar la nuestra. Si es un trabajo de una sola
+  vez, se paga una vez y listo.
+
+**Cómo se mide** (propuesta en niebla, decisión 8): por cada tipo de trabajo hay una **prueba estándar**: unos casos fijos
+con datos de prueba inventados o públicos (nunca nada rojo), la misma rúbrica para todos y cuatro medidas:
+| Medida | Qué mira | De dónde sale |
+|---|---|---|
+| **Calidad** | Que el resultado sea bueno y el pedido | Un **juez ciego** con rúbrica fija (no sabe de quién es cada resultado) y, donde hay respuesta conocida, la comparación con lo esperado |
+| **Tiempo** | Que entregue en el tiempo que prometió | La prueba estándar y cada ejecución real |
+| **Costo** | Lo que cobra por ese trabajo | Su precio declarado en la Vitrina |
+| **Fallas** | No entregó, entregó otra cosa, hubo que rehacer o devolver | Cada ejecución real (ya se anotan en su ficha) |
+Las **reseñas** de una línea de las personas se muestran aparte; no deciden solas (se pueden inflar).
+
+**De dónde se parte (hecho, 5-dic-2026)**: la **Prueba A/B** ya hace casi todo esto con tareas internas
+(`apps-script/pruebaab.js`): la misma tarea y los mismos datos de prueba por dos caminos, un juez ciego que no sabe cuál es
+cuál (se sortea el orden y se tachan las palabras que delatan el camino), comparación con lo esperado, tiempo, costo y
+errores por corrida, un tope de gasto y el comparativo en una hoja privada. Para la competencia justa le falta: pasar de
+dos caminos a **varios proveedores**, llamar al servidor de cada uno (con el contrato de la decisión 4) en vez de a
+nuestros modelos, y guardar el resultado por proveedor y por tipo.
+
+**Dónde se usa el rendimiento**:
+- **Ejecución por resultado** (esta sección): Alma propone **uno**; no hay opciones para elegir porque es técnico.
+- **Soluciones para instalar** (sección 3i): ahí **sí** hay opciones para elegir (una empresa elige su sistema); el
+  rendimiento medido se muestra junto a cada opción para ayudar, no para decidir por la empresa.
+- **Lo propio de Alma**: sus herramientas entran a la misma prueba, sin ventaja por ser de Alma. Si pierden, Juan lo ve
+  (decisión 11).
+
+**CHOQUE con el flujo de arriba (para Juan)**: la primera versión del paso 3 mostraba **de 1 a 3 proveedores para elegir**.
+Con la competencia justa, Alma propone **uno**. Se cambió el paso 3, el diagrama y la historia 15 (la nota queda en el
+paso 3). **No cambia** la regla de siempre: nada sale ni se cobra sin el **sí** de la persona. La tarjeta muestra el
+resultado esperado, el precio, el tiempo y qué datos salen; con «No», nada sale. Propuesta: la tarjeta dice también quién
+lo hace y por qué («el mejor de 4 en subtítulos este mes»), sin botón para cambiarlo.
+
+### Decisiones en niebla de la competencia justa (siguen la numeración de esta sección)
+8. **Qué cuenta como rendimiento y quién lo mide** (decide qué se construye).
+   A) **Alma, con una prueba estándar ciega por tipo** (reusando la Prueba A/B) más las fallas y el tiempo de las
+   ejecuciones reales · B) solo las reseñas de las personas · C) lo que cada proveedor declare.
+   Recomendado: **A**. Propuesta de peso: calidad 50 %, a tiempo 25 %, fallas 25 %; el costo entra en la decisión 10. La
+   prueba se repite cada mes y cada vez que el proveedor cambia de versión. Cada proveedor ve sus medidas y el método es
+   el mismo para todos.
+9. **Cómo es justa con un proveedor nuevo, sin historial.**
+   A) **una parte pequeña de las ejecuciones va a nuevos en periodo de prueba**: entra solo si pasa la prueba estándar
+   con el mínimo; recibe, p. ej., 1 de cada 10 ejecuciones de su tipo hasta juntar 20 reales, y después compite normal ·
+   B) entra directo con la nota de su prueba estándar · C) solo entra cuando un usuario lo pide.
+   Recomendado: **A**. En periodo de prueba nunca cobra más que el que Alma habría elegido, y si falla, Alma devuelve
+   primero (como siempre).
+10. **¿Entra el precio en la elección?**
+    A) **el mejor rendimiento dentro de un precio tope** por tipo (p. ej. no más de 1,5 veces la mediana de ese tipo), y
+    si dos quedan casi iguales (a 5 puntos o menos), el más barato · B) solo el rendimiento, cueste lo que cueste ·
+    C) un solo puntaje que mezcla rendimiento y precio.
+    Recomendado: **A**: la persona no paga de más por una diferencia que no nota, y el mejor no pierde por ser un poco
+    más caro.
+11. **Cuando lo propio de Alma pierde** (p. ej. el traductor). A) **Alma avisa a Juan cada mes por tipo** («en
+    traducciones, el de afuera rinde 15 puntos más») y Juan decide: usar el de afuera o mejorar el nuestro · B) Alma
+    cambia sola al de afuera · C) Alma sigue con lo suyo mientras no falle.
+    Recomendado: **A**: usar el de afuera cambia lo que paga Spacio AM o la persona, y eso lo decide Juan. Para un
+    trabajo de una sola vez de una persona, ya vale la regla de Juan: pago único al mejor.
+
 ### Ticket inicial (rebanada vertical, solo descrito; sin dinero)
 **Una ejecución por resultado de punta a punta, simulada.** Un proveedor de prueba **nuestro** (un servidor MCP chico,
 p. ej. «quitar el fondo de una foto») y:
@@ -495,6 +575,119 @@ p. ej. «quitar el fondo de una foto») y:
   transacciones** con la parte de Alma, **sin dinero real** (como el Libro hoy).
 - **Se prueba solo**: pedir algo que Alma no tiene → aparece la tarjeta → «Sí» → llega el resultado → la fila está en el
   Libro. Con «No», nada sale. Con un dato rojo en el pedido, Alma se niega y lo dice.
+- **Con la competencia justa**: dos proveedores de prueba del mismo tipo; la Prueba A/B, ya con varios proveedores, les
+  corre la prueba estándar y la tarjeta propone solo al de mejor rendimiento. Se prueba bajando a propósito la calidad
+  de uno: Alma cambia al otro.
+
+## 3i. Cómo entra una empresa: diagnóstico por áreas (Juan, 5-dic-2026)
+Juan: «Las empresas hay dos formas de que se integren a este modelo. El primero es de que las empresas empiecen a tener una
+posición interna que se llame desarrollador de prompts o algo similar. Tenemos que tener un sistema como de mentorship en
+donde Alma vaya orientando a cada área… preguntando sobre problemas frecuentes, sistemas, áreas críticas, riesgos,
+privacidad, etcétera. Tenemos que entender primero cómo funciona… Cada área va a tener sus necesidades y al final todas se
+combinan en una combinación de web apps.»
+
+Es el caso 2 de la Vitrina (sección 3d, personas dentro de una empresa) visto desde la puerta: **cómo empieza** una empresa
+con Alma. En esta sección, «área» es siempre un **área de la empresa** (ventas, operación, limpieza, finanzas…), no un área
+de vida del glosario.
+
+Tinta (lo decidió Juan):
+- **Un puesto dentro de la empresa** que trabaja con Alma. Juan lo llamó «desarrollador de prompts o algo similar»; el
+  nombre está en niebla (decisión 3). Mientras tanto, en este plan se llama **Creador de la empresa**.
+- **Alma lo guía (mentoría)**: le va enseñando y orientando área por área, como una compañera con más experiencia.
+- **Primero entender, después proponer.** Alma recorre cada área de la empresa con **cuestionarios** sobre: problemas
+  frecuentes, sistemas que usa, partes críticas, riesgos y privacidad.
+- **Por cada área de la empresa, el sistema decide**: ¿hay una **solución ya hecha** en la Vitrina que solo se instala, o
+  hace falta una **nueva** (desarrollarla)?
+- **Cada área tiene la suya.** Ya no hace falta que todas usen lo mismo.
+- **Al final se combinan** en el conjunto de web apps de la empresa.
+- **Al terminar el análisis**, el sistema le dice a la empresa, por área: «esto ya existe, solo se instala» o «esto
+  conviene desarrollarlo».
+- **Para instalar hay opciones para elegir**: casi nunca habrá una sola solución, habrá muchas; la empresa escoge.
+- **Los ingresos son de quien desarrolló la solución que se usa** (el desarrollador o la empresa que la hizo, con las
+  reglas de las secciones 3d, 3e y 3f y la parte fija de Alma). Eso va en los **términos y condiciones**; no se le explica
+  a la empresa en medio del diagnóstico.
+
+### Los cinco pasos
+```
+Empresa entra ──▶ nombra a su Creador de la empresa ──▶ Alma lo guía
+                                                          │
+                       por cada área de la empresa ◀──────┘
+                                   │
+         Cuestionario: problemas · sistemas · partes críticas · riesgos · privacidad
+                                   │
+                  Alma entiende cómo funciona el área (y lo confirma con la empresa)
+                                   │
+             ¿Hay una solución hecha en la Vitrina? ──sí──▶ opciones para instalar (la empresa elige)
+                                   │ no
+                                   ▼
+                    Desarrollar una nueva (el Creador de la empresa con Alma, o por encargo, 3f)
+                                   │
+                  Todas las áreas ──▶ el conjunto de web apps de la empresa (una sola roca)
+```
+1. **La empresa nombra a su Creador de la empresa**: una persona de adentro que conoce el negocio. Alma lo guía en cada paso:
+   qué preguntar, cómo leer lo que sale, cómo armar en el Modo Creator.
+2. **Cuestionario por área**: Alma pregunta a la gente de cada área de la empresa (por chat, voz o formulario) sobre
+   **problemas frecuentes** (qué se repite, qué se olvida), **sistemas** (qué usan hoy: hojas, apps, papel), **partes
+   críticas** (lo que si falla para el negocio), **riesgos** y **privacidad** (qué datos son delicados: eso es lo **rojo**
+   de esa empresa y nunca sale, como el semáforo de [Microproyectos](microproyectos.md)).
+3. **Alma entiende cómo funciona el área** y se lo devuelve en simple («así entiendo que trabajan en limpieza: …»). La
+   empresa corrige. Hasta que la empresa diga «sí, así es», no se propone nada.
+4. **Por área: instalar o desarrollar.** Si en la Vitrina hay soluciones que resuelven lo de esa área, se muestran como
+   **opciones para elegir** (con su ficha, su precio y, cuando lo haya, su **rendimiento medido**, sección 3h). Si no hay,
+   se propone **desarrollar una nueva**: la arma el Creador de la empresa con Alma en el Modo Creator, o un desarrollador
+   por encargo (sección 3f).
+5. **Se combinan**: las soluciones de todas las áreas quedan como el conjunto de web apps de la empresa, conectadas entre
+   sí y con Alma (como mínimo, la roca en todas, sección 3f).
+
+**Quién gana** (letra pequeña, términos y condiciones):
+- Si la empresa **instala** una solución de la Vitrina: gana quien la desarrolló (su autor o la empresa dueña), con la
+  parte fija de Alma (sección 3d).
+- Si la empresa **desarrolla** una nueva con su Creador de la empresa: es el caso 2 (sección 3d): una parte para la
+  empresa y una para la persona, si la empresa decide venderla. Si no, queda **privada** (sección 3f) y no gana regalías.
+- Si la encarga a un desarrollador de afuera: las reglas del **desarrollo por encargo** (sección 3f).
+
+**Privacidad del diagnóstico**: lo que la empresa responde es suyo. No sale de su espacio, no va a ningún repo, no se usa
+para entrenar ni para otras empresas, y no se le pasa a un proveedor sin su sí.
+
+**Choques a la vista (para Juan)**:
+- Juan dijo «**dos formas**» de que una empresa entre, pero describió una (la del puesto interno). La segunda está en
+  niebla (decisión 1). Interpretación de Claude: **(1)** la empresa con su propio Creador de la empresa, que diagnostica y
+  desarrolla con Alma; **(2)** la empresa sin ese puesto, que solo instala soluciones hechas de la Vitrina (o las encarga
+  afuera, sección 3f), con un diagnóstico más corto que hace Alma sola.
+- En la **ejecución por resultado** (sección 3h) la persona **no elige** proveedor (competencia justa). Aquí **sí elige**:
+  instalar un sistema para un área de la empresa no es un trabajo técnico de una vez. La diferencia es a propósito.
+- La palabra «área» ya tiene un significado en el glosario (las 6 áreas de vida). Aquí se usa **área de la empresa**, y el
+  glosario las separa.
+
+### Decisiones en niebla de esta parte (para Juan, una por una, de la más urgente a la menos)
+1. **¿Cuál es la segunda forma de entrar?** A) **la empresa sin puesto interno**: solo instala soluciones hechas (o las
+   encarga afuera), con un diagnóstico corto que hace Alma sola · B) un desarrollador de afuera que entra con la empresa
+   (sección 3f) · C) otra que Juan tenía en mente.
+   Recomendado: **A** (es lo que sobra al quitar el puesto interno, y es la puerta más fácil para una empresa chica).
+2. **Qué ve la empresa al final del diagnóstico.** A) **un mapa por área**: para cada área de la empresa, «instalar»
+   (con sus opciones, precio y rendimiento) o «desarrollar» (qué haría falta, quién lo haría y cuánto tardaría), y cómo
+   se conectan al final · B) solo una lista de recomendaciones · C) un plan con un precio total.
+   Recomendado: **A**: se decide área por área y se ve el conjunto.
+3. **El nombre del puesto interno.** A) **Creador de la empresa** · B) «Desarrollador de prompts» (la palabra de Juan) ·
+   C) «Enlace de Alma».
+   Recomendado: **A**: es la misma palabra de Alma creadores y el puesto hace más que escribir prompts (diagnostica, arma
+   soluciones, cuida la privacidad). «Desarrollador» ya es Claudio y los de afuera (sección 3f); «prompt» es técnico.
+4. **Cuánto dura el diagnóstico por área.** A) **una sesión de cuestionario (unos 20 a 30 min) más una ronda de
+   preguntas de Alma; el resultado del área en 7 días o menos** · B) Alma pregunta de a poco (2 o 3 preguntas al día)
+   durante 2 semanas · C) sin límite, hasta que Alma entienda.
+   Recomendado: **A**: corto para no cansar a la gente, con un tope para que la empresa vea resultados pronto.
+
+### Ticket inicial (rebanada vertical, solo descrito; sin dinero)
+**El cuestionario de diagnóstico de un área de la empresa, probado con un área de Spacio AM** (p. ej. limpieza):
+- **Pantalla**: en el chat de Alma (o la voz), Alma hace las preguntas una por una, por los cinco temas; al final muestra
+  «así entiendo que trabajan» con «Sí, así es» y «Corregir», y después el resultado del área: «instalar» (con opciones)
+  o «desarrollar».
+- **Apps Script**: el banco de preguntas por tema, guardar las respuestas, el resumen del área y la comparación con lo
+  que ya existe (hoy, las web apps de Spacio AM y las creaciones de la Vitrina interna). La revisión de lo rojo antes de
+  guardar (sin teléfonos ni nombres de huéspedes).
+- **Hoja**: una hoja privada del diagnóstico (área, pregunta, respuesta, resumen, resultado). Nunca en el repo.
+- **Se prueba solo**: un administrador responde el cuestionario de un área → aparece el resumen → «Sí, así es» → aparece
+  «instalar» o «desarrollar» con su porqué. Con un dato rojo en una respuesta, Alma no lo guarda y lo dice.
 
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
@@ -513,9 +706,10 @@ p. ej. «quitar el fondo de una foto») y:
 13. Como creador en plan gratuito, veo que lo que gana mi creación se reparte 80 % Spacio AM y 20 % para mí, y qué cambia
     si paso a un plan de pago.
 14. Como usuario, al llegar al tope solo se pausa lo que cuesta; nunca se me cobra sin que diga que sí.
-15. Como usuario, pido un resultado que Alma no hace (p. ej. editar un video para algo personal) y veo de 1 a 3
-    proveedores con su precio, su tiempo y exactamente qué datos se mandan, sin instalar nada.
-16. Como usuario, digo «Sí, con este» y solo entonces sale la información y se aparta el monto; si no llega o no es lo
+15. Como usuario, pido un resultado que Alma no hace (p. ej. editar un video para algo personal) y veo el proveedor que
+    Alma eligió por su rendimiento, con el resultado esperado, su precio, su tiempo y exactamente qué datos se mandan, sin
+    instalar nada.
+16. Como usuario, digo «Sí» y solo entonces sale la información y se aparta el monto; si no llega o no es lo
     que pedí, no pago.
 17. Como usuario, recibo el resultado en la misma conversación, se cobra una sola vez y dejo una reseña de una línea.
 18. Como proveedor de ejecuciones, conecto mi servidor a la Vitrina declarando qué datos pido, qué entrego, mi precio y
@@ -523,6 +717,18 @@ p. ej. «quitar el fondo de una foto») y:
 19. Como proveedor de ejecuciones, veo cada ejecución, lo que gané después de la parte de Alma y cuándo se me paga.
 20. Como administrador principal, veo en el Libro cada ejecución por resultado con la parte de Alma y las fallas de cada
     proveedor.
+21. Como empresa nueva en Alma, nombro a mi Creador de la empresa y Alma lo guía paso a paso.
+22. Como Creador de la empresa, Alma me hace el cuestionario de cada área de la empresa (problemas frecuentes, sistemas,
+    partes críticas, riesgos, privacidad) y lo que respondemos nunca sale de la empresa.
+23. Como empresa, confirmo que Alma entendió cómo funciona cada área antes de que proponga nada.
+24. Como empresa, al terminar el diagnóstico veo por área si hay una solución hecha para instalar (con opciones para
+    elegir) o si conviene desarrollar una nueva, y cómo se combinan todas en mis web apps.
+25. Como usuario, en una ejecución técnica de una vez no tengo que elegir: Alma propone el proveedor de mejor rendimiento
+    medido y yo solo digo sí o no.
+26. Como proveedor de ejecuciones, veo mi rendimiento medido por tipo (calidad, tiempo, costo, fallas) con el mismo método
+    que todos; si soy nuevo, recibo una parte pequeña de las ejecuciones mientras junto historial.
+27. Como administrador principal, veo cada mes en qué tipos una herramienta propia de Alma pierde contra una de afuera y
+    decido si usamos la de afuera o mejoramos la nuestra.
 
 ## 5. Por dónde empezar (rebanadas verticales, cada una se prueba sola)
 | Fase | Qué | Dinero |
@@ -535,7 +741,9 @@ p. ej. «quitar el fondo de una foto») y:
 | 5 | **Dinero real** (Caja de Alma) y publicación en GitHub con autor. | Sí |
 
 La **ejecución por resultado** (sección 3h) empieza con su propio ticket inicial, sin dinero, junto a la fase 3; el
-cobro real llega con la fase 5.
+cobro real llega con la fase 5. La **competencia justa** se suma a ese ticket (dos proveedores de prueba del mismo tipo).
+El **diagnóstico por áreas** (sección 3i) empieza con su ticket inicial, sin dinero, con un área de Spacio AM; puede ir
+desde la fase 1, porque solo compara con lo que ya existe.
 
 ## 6. Decisiones en niebla (para Juan, una por una)
 1. **¿Quién crea primero?** Decidido (Juan, 4-dic-2026, sección 3d): el equipo, las personas de las empresas que usan
@@ -565,6 +773,12 @@ cobro real llega con la fase 5.
 - **Datos que salen a otro servidor** (sección 3h): en una ejecución por resultado la información de la persona sale a un
   servidor que Alma no controla. Por eso la tarjeta dice exactamente qué sale, nada rojo sale nunca y el proveedor firma
   que no guarda ni reusa nada. Que un abogado revise ese trato antes del primer proveedor de afuera.
+- **Datos del diagnóstico** (sección 3i): el cuestionario junta lo más delicado de una empresa (sus sistemas, sus partes
+  críticas, sus riesgos). Queda en su espacio, nunca en un repo ni para otras empresas, y pasa por la revisión de lo rojo.
+  Que un abogado revise el trato de datos antes de la primera empresa de afuera.
+- **Alma es juez y también compite** (sección 3h, competencia justa): sus herramientas compiten con los proveedores que
+  ella misma mide. Por eso el método es el mismo para todos, la prueba es ciega, cada proveedor ve sus medidas y cuando
+  Alma pierde, decide Juan.
 - **Reglas de las tiendas**: si se cobra dentro de la app de iPhone, Apple cobra su parte; conviene cobrar por la web o la
   Caja de Alma. Hay que confirmarlo antes de la Fase 5.
 

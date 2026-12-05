@@ -6187,6 +6187,7 @@ function dsBotApi_(body) {
       case 'gasto': return json_(gastoReporte_(body.mes, body.fresco || false));   // el reporte de gasto (gasto.js)
       case 'gasto_planes': return json_(body.planes ? (gastoPlanesGuardar_(body.planes), { ok: true, planes: gastoPlanes_() }) : { ok: true, planes: gastoPlanes_() });   // la tabla de planes desde los recibos: solo en la propiedad, nunca en el repo
       case 'solicitudes_tipos': return json_(vigSolRobot_(body));   // { correr?, dias?, reiniciar? }: el Vigilante de solicitudes (tipos, tiempos, propuestas) y las llamadas a Jev del mes; solo números y ejemplos sin datos personales (vigilantesolicitudes.js)
+      case 'prueba_ab': return json_(pabRobot_(body));   // la prueba A/B de skills contra agentes: iniciar, estado, correr un par, comparativo, parar (pruebaab.js)
       case 'gasto_pareto': return json_(body.sincronizar ? gastoAhorroSincronizar_(!!body.aplicar) : gastoPareto_(body.seco !== false));   // el equipo de ahorro: qué abriría (seco) o abrirlo ya; sincronizar + aplicar une solo lo que pasó la compuerta
       case 'voz_recoger': return json_(vozRecoger_(true));
       case 'voz_turnos': return json_(vozTurnos_(body.eagerness));

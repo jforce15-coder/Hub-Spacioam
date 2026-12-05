@@ -114,7 +114,8 @@ La **Vitrina** es ese marketplace. Reglas:
   Propuesta (en niebla): **año 1, 5 %** · **año 2, 2,5 %** · **desde el año 3, nada**. Los años se cuentan desde la
   primera vez que la creación del invitado gana dinero (no desde la invitación), así nadie pierde tiempo mientras se crea.
 
-**Qué se puede crear**: soluciones, herramientas y mejoras (las tres formas de ganar, sección 3e).
+**Qué se puede crear**: soluciones, herramientas y mejoras (las tres formas de ganar, sección 3e), y desde el
+5-dic-2026 la **ejecución por resultado** como cuarta forma (sección 3h).
 - **Código abierto**: casi todo en la Vitrina se puede leer y modificar. Así cualquiera puede hacer mejoras.
   (Lo rojo del semáforo de Microproyectos nunca entra.)
 - **Qué sube**: como en LEGO, la comunidad vota, pero cuenta sobre todo el **uso activo**: quién la sigue usando, no
@@ -138,6 +139,9 @@ Decisiones en niebla de esta parte (para Juan, una por una):
 | 1 · **Solución** | Una app web nueva, casi siempre para un negocio: organiza la información, la conecta o ayuda a manejar el negocio | Una solución para restaurantes, una para rentas cortas |
 | 2 · **Herramienta** | Algo para cualquier uso. Son personales: cada usuario arma su propio juego y no hay dos iguales | Alma tendrá unas pocas de base (contratos, voz y clonar voz con el estudio, edición de video); la mayoría serán de otros creadores |
 | 3 · **Mejora** | Se pega a una solución o herramienta que ya existe y le da algo nuevo: otra función, otro comportamiento, otra vista | Juan prefiere que la mayoría sean gratis |
+
+La cuarta forma, la **ejecución por resultado** (pagar una sola vez por un resultado que corre en el servidor de un
+proveedor), se agregó el 5-dic-2026 y está en la sección 3h.
 
 **Cómo gana una mejora**:
 - La mejora gana **por lo que se hizo en la mejora**, no por la solución o herramienta de base: esa sigue siendo de su
@@ -347,6 +351,151 @@ g. **Cómo se combina el 80/20 del gratuito con los otros repartos** (equipo 3b,
    va a Spacio AM (80 % → 20 % en el caso normal; un desarrollador por encargo, 8 % → 2 %). La regalía por invitación no
    cambia: sale de la parte de Alma.
 
+## 3h. Pagar por resultado (GaaS) (Juan, 5-dic-2026)
+Juan: «Tal vez un negocio, una empresa o una persona no necesitan el software para ellos utilizarlo. Sino que a veces lo
+que necesitan es simplemente ejecutar alguna tarea específica… Hay un cobro por ejecución. Es un cobro específico, una sola
+vez. Se hace el cobro, te da el resultado. El que tiene la solución lo va a ejecutar en su servidor; nosotros como invitados
+solo vamos a pasar la información que ellos necesitan.» Es el paso de **rentar herramientas** (SaaS: pagas por usar el
+software) a **rentar a quien entrega el resultado** (GaaS, agentes como servicio: pagas por el trabajo terminado).
+
+Es la **cuarta forma de ganar** de la Vitrina, junto a **solución**, **herramienta** y **mejora** (sección 3e). Se llama
+**Ejecución por resultado**; el negocio que la corre es el **Proveedor de ejecuciones**.
+
+Tinta (lo decidió Juan):
+- La persona **no quiere instalar nada**: quiere un resultado, una sola vez, para algo suyo (un proyecto personal, algo que
+  se le acaba de ocurrir) que no es parte de su negocio ni de sus apps. No se vuelve una herramienta ni una mejora suya.
+- **Alma primero usa lo suyo**: generar imágenes y video, apoyo con comunicaciones y sus demás herramientas.
+- **Si Alma no lo tiene**, lo dice y ofrece negocios de la Vitrina que tienen esa habilidad especializada.
+- **Cobro por ejecución**: un cobro único por un resultado. Se cobra y se entrega el resultado.
+- **Corre en el servidor del proveedor**, no en Alma. Alma va como **invitada**: solo pasa la información que el
+  proveedor necesita para hacer el trabajo.
+
+Ya es tinta de antes y vale aquí: nada sale a un tercero sin el **sí** del usuario para eso exacto; nunca se cobra sin un
+**sí**; lo **rojo** del semáforo de [Microproyectos](microproyectos.md) (datos de huéspedes, propietarios y equipo, llaves,
+la Caja) nunca sale; el dinero pasa por la **Caja de Alma** con Stripe y queda en el **Libro de transacciones**; si el
+proveedor falla, **Alma le devuelve al cliente y después le reclama al proveedor** ([Alma orquestadora](alma-orquestadora.md),
+sección 5, ramas 1 y 4). Es el modelo orquestador llevado a trabajos digitales: Alma trae al cliente y reparte el trabajo.
+
+### El flujo, con un ejemplo
+Ejemplo: una persona le pide a Alma «quítale el ruido de fondo a este video y ponle subtítulos en inglés; es para el
+cumpleaños de mi mamá».
+
+```
+Pedido ──▶ ¿Lo hace Alma? ──sí──▶ lo hace con sus herramientas (gasta Energía de Alma, sección 3g)
+                 │ no
+                 ▼
+     Tarjeta con 1 a 3 proveedores (precio, tiempo, qué datos se mandan, calificación)
+                 │ «Sí, con este»
+                 ▼
+     Se aparta el monto ──▶ se manda solo lo necesario ──▶ el proveedor lo corre en su servidor
+                 │                                                     │
+                 │              entrega a tiempo ◀─────────────────────┘
+                 ▼
+     Alma revisa que llegó lo pedido ──▶ se cobra lo apartado ──▶ Libro ──▶ reseña
+```
+
+1. **Pedido**: la persona dice lo que quiere, como siempre (chat, voz o la app).
+2. **Alma busca en lo suyo**: si sus herramientas lo resuelven, lo hace ella y no hay ejecución por resultado.
+3. **Si no, muestra de 1 a 3 proveedores** de la Vitrina en una tarjeta: el **precio** (fijo, en dinero), el **tiempo**
+   prometido, **exactamente qué datos se van a mandar** («el video de 2 min y el idioma: inglés») y su calificación.
+4. **Sí del usuario** con el monto a la vista. Sin sí, no sale nada ni se cobra nada.
+5. **Se manda solo lo necesario**: los campos que el proveedor declaró, nada más. Nada rojo.
+6. **El proveedor lo corre en su servidor** y devuelve el resultado (un archivo, un texto, un enlace).
+7. **Se cobra y se pide la reseña**: Alma revisa que el resultado llegó y es del tipo pedido, cobra lo apartado, lo anota
+   en el Libro con la parte de Alma y pide una reseña de una línea.
+
+**Si falla o no entrega**:
+- **No entrega a tiempo** (el tiempo prometido más un margen): se libera lo apartado, no se cobra nada y Alma ofrece el
+  siguiente proveedor.
+- **Entrega algo que no es lo pedido** (otro formato, vacío, roto): la persona lo dice dentro de un plazo corto; el
+  proveedor tiene una sola oportunidad de rehacerlo, y si no, se devuelve todo.
+- **Necesita más datos o cuesta más** (el video era más largo): el proveedor no puede cobrar de más. Alma vuelve a
+  preguntar con el nuevo monto y los nuevos datos; sin un nuevo sí, se cancela sin costo.
+- Cada falla cuenta en la ficha del proveedor; varias seguidas lo pausan en la Vitrina hasta que la compuerta lo revise.
+- Al terminar (bien o mal), el proveedor borra lo que recibió (decisión 1, abajo).
+
+**Choques a la vista (para Juan)**:
+- La sección 3 dice que una **creación** se arma *solo con piezas de Alma, sin código suelto en el servidor*, para poder
+  revisarla y medirla. Una ejecución por resultado corre **fuera**, en el servidor de otro: Alma no ve su código. No se
+  cambió la sección 3: la ejecución por resultado **no es una creación**, y la compuerta revisa otra cosa (lo que entra,
+  lo que sale, el tiempo y el precio, decisión 5).
+- La sección 3e dice que casi todo en la Vitrina es de **código visible**. El código de un proveedor de ejecuciones queda
+  privado: se vende el resultado, no el código. Es una excepción, como el desarrollo privado de la sección 3f.
+- La **edición de video** está entre las herramientas de base de Alma (sección 3e). En el ejemplo, Alma la usa primero; el
+  proveedor solo entra para lo que ella no hace (quitar ruido y subtitular, si no lo tiene).
+
+### Lo que hay en 2026 para conectar proveedores (hechos, 5-dic-2026)
+- **MCP** (Model Context Protocol) es la forma común de que un agente descubra las herramientas de otro servidor y sus
+  datos de entrada; hoy lo cuida la Agentic AI Foundation (Linux Foundation). Para trabajos largos (un video) existe la
+  extensión **Tasks** de MCP: se pide ahora y se recoge el resultado después.
+- **Cobrar por herramienta**: x402 (el pago dentro de la misma llamada, con monedas digitales; Cloudflare y Vercel tienen
+  `paidTool`), el protocolo de pagos de máquinas de Stripe (marzo de 2026) y AP2 de Google. Ninguno trae topes de gasto
+  propios: los equipos los ponen aparte.
+- Para Alma eso significa: **el contrato técnico puede ser MCP; el dinero, no**. El dinero sigue por la Caja de Alma con
+  Stripe (ya es tinta), con el sí de la persona y el Libro; el proveedor nunca le cobra directo a quien lo usa.
+
+### Decisiones en niebla de esta parte (para Juan, una por una, de la más urgente a la menos)
+1. **Qué datos salen y cómo se protegen** (decide qué se puede construir).
+   A) Alma muestra en la tarjeta **exactamente** qué manda; solo los campos que el proveedor declaró; nada rojo, nunca; el
+   proveedor **no puede guardar ni reusar** los datos (ni para entrenar) y los borra al entregar; lo firma al entrar a la
+   Vitrina · B) lo mismo, pero el proveedor puede guardar los datos un tiempo para poder rehacer · C) que cada usuario lo
+   acepte en las condiciones del proveedor.
+   Recomendado: **A**. Además, Alma pasa los datos por la misma revisión de lo rojo antes de mandarlos (si hay un teléfono
+   o un nombre de huésped, se niega y lo dice), y un enlace que vence en vez del archivo cuando se pueda.
+2. **Cuándo se cobra.** A) **se aparta al decir sí y se cobra al entregar**; si falla, se libera · B) se cobra al decir sí
+   y se devuelve si falla · C) se cobra al entregar, sin apartar.
+   Recomendado: **A** (Stripe deja autorizar ahora y cobrar después; nadie paga por algo que no llegó y el proveedor sabe
+   que el dinero está). Encaja con la rama 4 de Alma orquestadora: si algo falla, Alma devuelve primero.
+3. **La parte de Alma por ejecución.** A) **el mismo 20 %** de la Vitrina · B) un porcentaje distinto (p. ej. 10 %, como
+   el margen supuesto del Libro) · C) una tarifa fija por ejecución.
+   Recomendado: **A** (una sola regla en toda la Vitrina). Se muestra como en Alma orquestadora: «tarifa de gestión de
+   Alma», visible. El precio que ve la persona ya la incluye.
+4. **Cómo se conecta el proveedor.** A) **un servidor MCP** con un contrato estándar de la Vitrina: cada habilidad
+   declara qué datos pide, qué entrega, su **precio fijo** y su **tiempo**; los trabajos largos con Tasks · B) una API
+   simple propia (mandar pedido, preguntar estado, recoger resultado) · C) las dos: MCP de base y una API simple para
+   quien no sepa MCP.
+   Recomendado: **A**, y B solo si un buen proveedor no puede. Sin x402 ni monedas digitales: el pago va por la Caja.
+5. **Quién puede ser proveedor y cómo se aprueba.** A) **la compuerta de Alma** (sección 3): pruebas automáticas con datos
+   de prueba (lo que pide coincide con lo declarado, entrega a tiempo, el resultado es del tipo prometido, no pide nada
+   rojo) y después Juan · B) solo negocios que Juan invite al principio, con la misma compuerta · C) abierto a cualquiera.
+   Recomendado: **B y luego A**: los primeros los elige Juan; cuando la compuerta automática ya esté probada, se abre.
+   El proveedor firma el trato de datos (decisión 1) y el de reembolsos (si falla, Alma le descuenta lo devuelto).
+6. **Energía de Alma o dinero, y el plan gratuito.** A) **dinero**: lo de Alma gasta Energía (sección 3g) y una ejecución
+   por resultado se paga aparte, en dinero, con el monto a la vista · B) se paga con Energía de Alma (se compra más) ·
+   C) las dos.
+   Recomendado: **A**: la Energía mide lo que le cuesta a Spacio AM; una ejecución tiene precio de otro negocio. Quien
+   está en el plan gratuito también puede comprar ejecuciones (es una compra, no una creación; el 80/20 no aplica). Para
+   **ser proveedor** hace falta el plan de pago (corre servidores y vende a otros; así no aplica el 80/20 del gratuito).
+   Cobro por la web o la Caja, no dentro de la app de iPhone (sección 7).
+7. **¿Alma misma vende sus herramientas por resultado a quien no es usuario?** (p. ej. otra empresa le pide a Alma una
+   imagen o un video por su API). A) sí, más adelante, con el mismo contrato que los proveedores · B) solo a usuarios de
+   Alma · C) no por ahora.
+   Recomendado: **C por ahora y A después**: primero que funcione hacia adentro; después Alma es un proveedor más con sus
+   herramientas verdes (nunca lo rojo).
+
+### Lo que la idea del video sugiere para Alma (propuesta en niebla, no decisión)
+Vender a Alma hacia afuera como una **empleada que entrega resultados**, no como una herramienta que hay que aprender:
+otro administrador de rentas cortas no paga por «un chat con IA», paga por **reservas confirmadas**, por **huéspedes con
+seguimiento hasta su salida** o por el **reporte del mes listo para el socio**. El consejo es elegir un trabajo pesado,
+hacerlo de punta a punta y cobrar por el resultado (por reserva, por estadía, por reporte).
+- Encaja con lo que Alma ya hace bien en Spacio AM, y lo rojo no sale: se vende el resultado, no los prompts ni la
+  orquestación.
+- Cuidado: Alma tendría datos de huéspedes **de otro negocio**. Eso pide su propio trato de datos y su propia revisión
+  legal antes de empezar.
+- Se decide después de las 7 de arriba, como una decisión aparte para Juan.
+
+### Ticket inicial (rebanada vertical, solo descrito; sin dinero)
+**Una ejecución por resultado de punta a punta, simulada.** Un proveedor de prueba **nuestro** (un servidor MCP chico,
+p. ej. «quitar el fondo de una foto») y:
+- **Pantalla**: en el chat de Alma, la tarjeta del proveedor (precio, tiempo, los datos exactos que salen) con
+  «Sí, con este» y «No»; después, el resultado y la reseña de una línea.
+- **Apps Script**: Alma decide que no lo tiene, busca en la lista de proveedores, manda solo los campos declarados al
+  servidor del proveedor, espera el resultado y revisa que sea del tipo prometido. Se niega a mandar nada rojo.
+- **Hoja**: la lista de proveedores (habilidad, precio, tiempo, datos que pide, fallas) y una fila en el **Libro de
+  transacciones** con la parte de Alma, **sin dinero real** (como el Libro hoy).
+- **Se prueba solo**: pedir algo que Alma no tiene → aparece la tarjeta → «Sí» → llega el resultado → la fila está en el
+  Libro. Con «No», nada sale. Con un dato rojo en el pedido, Alma se niega y lo dice.
+
 ## 4. Historias de usuario
 1. Como creador, puedo armar una creación en el Modo Creator sin tocar lo en vivo ni ver datos de otros.
 2. Como creador, puedo mandar mi creación a la Vitrina con una ficha (qué hace, capturas, piezas que usa).
@@ -364,6 +513,16 @@ g. **Cómo se combina el 80/20 del gratuito con los otros repartos** (equipo 3b,
 13. Como creador en plan gratuito, veo que lo que gana mi creación se reparte 80 % Spacio AM y 20 % para mí, y qué cambia
     si paso a un plan de pago.
 14. Como usuario, al llegar al tope solo se pausa lo que cuesta; nunca se me cobra sin que diga que sí.
+15. Como usuario, pido un resultado que Alma no hace (p. ej. editar un video para algo personal) y veo de 1 a 3
+    proveedores con su precio, su tiempo y exactamente qué datos se mandan, sin instalar nada.
+16. Como usuario, digo «Sí, con este» y solo entonces sale la información y se aparta el monto; si no llega o no es lo
+    que pedí, no pago.
+17. Como usuario, recibo el resultado en la misma conversación, se cobra una sola vez y dejo una reseña de una línea.
+18. Como proveedor de ejecuciones, conecto mi servidor a la Vitrina declarando qué datos pido, qué entrego, mi precio y
+    mi tiempo, y paso la compuerta de Alma antes de recibir pedidos.
+19. Como proveedor de ejecuciones, veo cada ejecución, lo que gané después de la parte de Alma y cuándo se me paga.
+20. Como administrador principal, veo en el Libro cada ejecución por resultado con la parte de Alma y las fallas de cada
+    proveedor.
 
 ## 5. Por dónde empezar (rebanadas verticales, cada una se prueba sola)
 | Fase | Qué | Dinero |
@@ -375,6 +534,9 @@ g. **Cómo se combina el 80/20 del gratuito con los otros repartos** (equipo 3b,
 | 4 | **Regalías en el Libro** (calculadas, sin pagar): cada uso de una creación oficial anota la parte del creador. | Simulado |
 | 5 | **Dinero real** (Caja de Alma) y publicación en GitHub con autor. | Sí |
 
+La **ejecución por resultado** (sección 3h) empieza con su propio ticket inicial, sin dinero, junto a la fase 3; el
+cobro real llega con la fase 5.
+
 ## 6. Decisiones en niebla (para Juan, una por una)
 1. **¿Quién crea primero?** Decidido (Juan, 4-dic-2026, sección 3d): el equipo, las personas de las empresas que usan
    Alma, familia y amigos, y quienes ellos inviten.
@@ -385,6 +547,8 @@ g. **Cómo se combina el 80/20 del gratuito con los otros repartos** (equipo 3b,
    Spacio). Se decide cuando exista la Fase 4.
    En parte decidido (Juan, 5-dic-2026, sección 3g): hay un plan gratuito (de por vida o temporal) y un plan de pago; en
    el gratuito lo vendido en la Vitrina reparte 80 % Spacio AM y 20 % el creador.
+   En parte decidido (Juan, 5-dic-2026, sección 3h): también se cobra **por resultado**, una sola vez por ejecución,
+   cuando un proveedor de la Vitrina hace en su servidor lo que Alma no tiene.
 5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma) Juan, 4-dic-2026: las apps web de la Vitrina son código abierto; falta elegir la licencia exacta. Ojo (sección 3e, decisión 3): para prohibir copias hace falta código visible, no código abierto de verdad.
 
 ## 7. Riesgos
@@ -398,6 +562,9 @@ g. **Cómo se combina el 80/20 del gratuito con los otros repartos** (equipo 3b,
   va), revisado por un abogado.
 - **Derechos de autor y copias** (sección 3e): quién es dueño de una mejora adoptada, qué licencia deja modificar sin
   dejar relanzar, y si la huella escondida sirve de prueba. Que lo revise un abogado de propiedad intelectual.
+- **Datos que salen a otro servidor** (sección 3h): en una ejecución por resultado la información de la persona sale a un
+  servidor que Alma no controla. Por eso la tarjeta dice exactamente qué sale, nada rojo sale nunca y el proveedor firma
+  que no guarda ni reusa nada. Que un abogado revise ese trato antes del primer proveedor de afuera.
 - **Reglas de las tiendas**: si se cobra dentro de la app de iPhone, Apple cobra su parte; conviene cobrar por la web o la
   Caja de Alma. Hay que confirmarlo antes de la Fase 5.
 

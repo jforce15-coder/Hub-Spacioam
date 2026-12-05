@@ -18,7 +18,7 @@
 - `marketing` — contenido, promociones, marca, historias de huéspedes
 - `mantenimiento` — reparaciones, fallas que se repiten, preventivo, técnicos
 - `archivo` — ordenar conversaciones, archivos y correos; reglas de guardado
-- `correos` — bandeja de correos, responder hilos, desuscribir, spam
+- `correos` — resumen, hilos, desuscribir, spam
 - `desarrollo` — cambios al sistema (pedidos para Claude) y la retro
 - `mejora` — mejora continua: gastar menos sin quitar funciones ni bajar la calidad
 - `hub`, `api`, `app-alma`, `hola`, `epi`, `grow`, `mi`, `docs`, `physics-motion` — cada app y su subdepartamento de Desarrollo

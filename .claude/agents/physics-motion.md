@@ -15,7 +15,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
     "Los nombres de los movimientos son nuestros (Flotar, Revoloteo, Carril, Oruga, Globo…); un nombre de personaje o película lo rechaza el check PERSONAJE."
   ],
   "pasos": [
-    "0. Corre bash tools/motion-skills.sh para tener las habilidades del equipo (HyperFrames, Manim, Motion skills; sin Remotion) y usa la que toque: en la roca y las pantallas mandan ds/ y las piezas únicas.",
+    "0. Corre bash tools/motion-skills.sh para tener las habilidades del equipo (HyperFrames, Manim, Motion skills, reanimate, lottie-motion-design, huashu-art-motion y librosa; sin Remotion) y usa la que toque: en la roca y las pantallas mandan ds/ y las piezas únicas.",
     "1. Repite el pedido en una frase con las palabras del glosario y di qué piezas únicas vas a tocar.",
     "2. Si cambia cómo se ve o se mueve algo nuevo y Juan no lo eligió, haz 2 o 3 prototipos con cámara lenta (0,5×) y para: la elección es de Juan.",
     "3. Construye en un git worktree en el scratchpad, con los números como tokens (nunca milisegundos sueltos).",

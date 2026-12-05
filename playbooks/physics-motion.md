@@ -42,7 +42,12 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Habilidades del equipo** (Juan, 4-dic-2026): `bash tools/motion-skills.sh` las instala al empezar, en la versión fijada:
   HyperFrames (video desde HTML: `hyperframes`, `hyperframes-cli`…), Manim (`manimce-best-practices`, `manim-composer`) y Motion skills (`animation-principles`,
   `60fps-animation`, `micro-interaction`, `motion-art-direction`, `accessible-animation`, `page-transition-animation`…).
-  Sin Remotion (Juan, 5-dic-2026: su licencia de empresa nos limita). Para la roca y las pantallas manda lo nuestro (ds/ y las piezas únicas); estas sirven para video, explicadores y referencia.
+  Más habilidades (Juan, 5-dic-2026): `reanimate` (rehacer una animación de referencia cuadro por cuadro y compararla),
+  `lottie-motion-design` (ritmo, curvas y coreografía; es el `motion-design` de LottieFiles con prefijo para no confundirlo con
+  el de iart-ai) y `huashu-art-motion` (estilos de arte para loops y animaciones; sus cartas de series o películas no se usan:
+  check PERSONAJE). **librosa** (biblioteca de Python, el instalador la agrega si puede): encuentra los golpes y el tempo de un audio.
+  Sin Remotion (Juan, 5-dic-2026: su licencia de empresa nos limita). Solo entran fuentes MIT, Apache, BSD o ISC.
+  Para la roca y las pantallas manda lo nuestro (ds/ y las piezas únicas); estas sirven para video, explicadores y referencia.
 
 ## Listo significa (la prueba antes de entregar)
 - [ ] `node .github/revisar-local.js` dice OK (incluye caída con peso, una roca, roca siempre)

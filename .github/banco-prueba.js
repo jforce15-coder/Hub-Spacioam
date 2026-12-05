@@ -65,9 +65,9 @@ ok(/pruebaGuion_\(b\.guion, \{ banco: true \}\)/.test(reg), '2 · proyecto_upser
 
 /* 3 · La pantalla */
 const ui = fs.readFileSync(path.join(RAIZ, 'js', 'sa-prueba.js'), 'utf8');
-ok(/S\.banco = r\.prueba\.banco && api\.visual/.test(ui) && /el\("div", "sap-bn"\)/.test(ui) && /root\.insertBefore\(bn, pg\)/.test(ui), '3 · con banco, el banco va arriba y el paso abajo (misma pantalla)');
-ok(/quiero = x\.visual \|\| S\.banco/.test(ui), '3 · un paso con su propio «visual» lo pone arriba en lugar del banco');
-ok(/"Paso " \+ \(S\.i \+ 1\) \+ " de " \+ n/.test(ui) && /"Debería…"/.test(ui) && /"Funcionó"/.test(ui) && /"Algo raro"/.test(ui), '3 · abajo: «Paso n de N», «Debería…» y Funcionó · No · Algo raro');
+ok(/S\.banco = r\.prueba\.banco && api\.visual/.test(ui) && /montar\(quiero\); herramientas\(\)/.test(ui), '3 · con banco, el banco va en el escenario del armazón y el paso en la herramienta «Probar» (misma pantalla)');
+ok(/quiero = x\.visual \|\| S\.banco/.test(ui), '3 · un paso con su propio «visual» lo pone en el escenario en lugar del banco');
+ok(/"Paso " \+ \(S\.i \+ 1\) \+ " de " \+ n/.test(ui) && /"Debería…"/.test(ui) && /"Funcionó"/.test(ui) && /"Algo raro"/.test(ui), '3 · en «Probar»: «Paso n de N», «Debería…» y Funcionó · No · Algo raro');
 ok(/if \(S\.pagina\) S\.pagina\.parar\(\); voz\.callar\(\)/.test(ui) && /que: "parar"/.test(ui), '3 · al responder, la conversación que sonaba se para');
 ok(/var VOCES = \["alma", "claudio", "maricarmen"\]/.test(ui) && /mandar\(\{ que: "decir", texto: t, id: id, voz: quien \}\)/.test(ui) && /vozNavegador\(quien\)/.test(ui), '3 · la voz de cada línea va a la app (campo voz) o a una voz del navegador');
 ok(/S\.oyendo \|\| root\.classList\.contains\("habla"\)/.test(ui), '3 · cuando el banco habla, la guía calla y deja de escuchar');

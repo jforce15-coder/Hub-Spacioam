@@ -113,7 +113,7 @@ function pruebaDetalle_(adm, b) {
   if (/^pv:/.test(id)) {
     var fid = pvId_(id.slice(3)); if (!fid) return { ok: false, error: 'Falta la prueba.' };
     var f = phPvLista_().filter(function (x) { return x.id === fid; })[0];
-    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: [], eleccion: {} }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
+    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: pvNotas_(fid), eleccion: {} }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
   }
   var todas = microFilasTodas_(), porId = {}; todas.forEach(function (x) { porId[x.id] = x; });
   var m = porId[id.replace(/^pr:/, '')];
@@ -123,6 +123,38 @@ function pruebaDetalle_(adm, b) {
     anotaciones: pruebaAnotaciones_(m), puede_probar: h.estado === 'por probar' || h.estado === 'revisado',
     pasos: (g.pasos || []).map(function (p) { return { haces: p.haces, deberia: p.deberia, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '' }; }) } };
 }
+
+/* ── Las notas de un prototipo solo (sin proyecto): el micrófono sirve en toda prueba (Juan, 5-dic-2026: «tenemos que tener un
+   micrófono en todos lados»). Se guardan por archivo en las Propiedades del script (las 12 más recientes, cabe en una), salen
+   al volver a abrirlo y en el robot pruebas_lista para la sesión de Claude. ── */
+var PV_NOTAS_ = 'pv_notas_', PV_NOTAS_MAX_ = 12;
+function pvNotasCrudas_(fid) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PV_NOTAS_ + fid) || '[]') || []; } catch (e) { return []; } }
+function pvNotas_(fid) { return pvNotasCrudas_(fid).map(function (a) { return { ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz }; }); }
+function pvNotaGuardar_(fid, a) {
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    var l = pvNotasCrudas_(fid); l.push({ ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '' });
+    l = l.slice(-PV_NOTAS_MAX_); var s = JSON.stringify(l);
+    while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
+    PropertiesService.getScriptProperties().setProperty(PV_NOTAS_ + fid, s);
+    return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: a.adjunto || null, voz: !!a.voz }, anotaciones: { notas: pvNotas_(fid), eleccion: {} } };
+  } finally { if (soltar) soltar(); }
+}
+/* Robot: pruebas_lista → todas las pruebas de Alma › Pruebas (las del registro y los prototipos solos) con el archivo que
+   muestran y las notas de los prototipos solos. Robot: prueba_visual_leer { id } → { html } (para revisar que cada una se
+   ve bien en el armazón; .github/armazon-prueba.js). */
+function pruebasListaRobot_() {
+  var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
+  var porId = {}; microFilasTodas_().forEach(function (m) { porId[m.id] = m; });
+  return { ok: true, pruebas: pruebaHistorial_(adm).map(function (x) {
+    var o = { id: x.id, nombre: x.nombre || x.titulo || '', tipo: x.tipo, estado: x.estado }, m = /^pr:/.test(x.id) ? porId[x.id.slice(3)] : null, g = m ? phGuion_(m) || {} : {};
+    o.archivo = /^pv:/.test(x.id) ? x.id.slice(3) : g.banco || ((g.pasos || []).filter(function (p) { return p && p.visual; })[0] || {}).visual || '';
+    o.opciones = (g.opciones || []).length;
+    if (/^pv:/.test(x.id)) o.notas = pvNotasCrudas_(x.id.slice(3));
+    return o;
+  }) };
+}
+function pvLeerRobot_(b) { return pvLeer_(b && b.id); }
 
 /* ── Revisado (por administrador y por id) ── */
 var REV_HOJA_ = 'ALMA_REVISADO';

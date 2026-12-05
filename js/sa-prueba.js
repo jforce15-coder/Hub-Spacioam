@@ -1,100 +1,246 @@
-/* Spacio AM · La prueba guiada (Juan, 26-nov-2026, #1063; prototipo A).
-   «Probar» en la pestaña Pruebas de Pendientes (js/sa-nav.js) abre esta pantalla: el paso en grande, «lo que debería
-   pasar», la roca de Alma (SANav.roca, la misma piedra) diciendo el paso, «Se anota: pasos de la app, la voz, lo que
-   digas, tiempos» y los botones grandes Funcionó · No · Algo raro. Se responde con un toque o en voz alta.
-   La voz es la LOCAL de Alma: en la app de iPhone, por el puente (accion «prueba»: decir · escuchar · callar →
-   AlmaPruebaGuiada.evento({ tipo: hola | dicho | oido | error })); fuera de la app, la voz del navegador. Nada de
-   ElevenLabs. Lo que dice cada paso sale del Hub (apps-script/pruebaguiada.js): aquí no se arma texto para la voz.
-   Un paso con «visual» trae el botón «Ver y probar en pantalla»: la página interactiva del cambio (prueba visual, 3-dic-2026,
-   apps-script/pruebavisual.js) a pantalla completa, en un iframe aislado, y se vuelve a la prueba.
-   Banco de prueba (Juan, 3-dic-2026, #1213: toda prueba se hace ahí mismo, sin salir de la pantalla): si la prueba trae
-   «banco», el banco ocupa la parte de arriba (el mismo iframe aislado) y debajo va el paso compacto: «Paso n de N», lo que
-   haces, «Debería…» (se pliega) y Funcionó · No · Algo raro. No hay pantalla aparte ni botón de volver. Un paso con su
-   propio «visual» lo pone arriba en lugar del banco. Sin banco, la prueba se ve como antes.
-   El puente del iframe (alma-voz) acepta en «decir» la voz de la línea: alma · claudio · maricarmen (otra cosa = alma). En
-   la app va en el campo «voz» de la acción «prueba»; fuera, se elige una voz del navegador.
-   Pruebas v2 (Juan, 3-dic-2026, #1220): debajo del paso van las OPCIONES de la prueba (guion.opciones: A · B · C u otras;
-   se elige, se guarda, se envía y queda marcada; el banco recibe la elección con alma-voz «elegir» y también puede
-   mandarla él si Juan toca la opción dentro del banco) y la BARRA DE CHAT (texto, foto o nota de voz). Todo queda como
-   ajuste del proyecto (apps-script/pruebaguiada.js: pruebaNota_, pruebaElegir_) para adaptar el pedido. Nada sale de aquí.
+/* Spacio AM · La prueba (Alma › Pruebas): UN SOLO ARMAZÓN para toda prueba (Juan, 5-dic-2026: «Estos son los 2 prototipos que
+   me gustaron. En todas las pruebas debemos usar este diseño; lo único que va a cambiar es el archivo a mostrar y las
+   opciones» y «está demasiado pequeña la visualización del mock»). armazon() dibuja siempre lo mismo:
+     · arriba: Atrás, la roca de Alma (la misma piedra, SANav.roca) y la píldora Comentar · Micrófono · Compartir · Más;
+     · el título en serif y «Qué es y cómo probar»;
+     · el ESCENARIO, GRANDE: en el teléfono al menos PROTO.telefono de la altura de la pantalla; en el iPad, a la izquierda,
+       al menos PROTO.ipad del ancho, con el guion al lado. Un toque en «Pantalla completa» lo abre entero y se acerca con
+       dos dedos (o con − y +); se cierra con «Listo». Lo revisa .github/armazon-prueba.js;
+     · abajo, estilo CapCut: la TIRA de herramientas (mosaicos ícono + nombre que se deslizan de lado, la elegida en negro) y
+       debajo las píldoras de la herramienta elegida.
+   Cada prueba solo aporta: el ARCHIVO a mostrar (la prueba visual o el banco del guion, apps-script/pruebavisual.js), el
+   APARATO del marco (<meta name="alma:aparato" content="telefono|ipad|kindle"> en el archivo; un banco dibuja el suyo) y sus
+   HERRAMIENTAS y OPCIONES:
+     · «Probar»: la prueba guiada (Paso n de N, lo que haces, «Debería…», Funcionó · No · Algo raro), con la voz LOCAL de
+       Alma (en la app, el puente «prueba»: decir · escuchar · callar → AlmaPruebaGuiada.evento; fuera, la del navegador;
+       nada de ElevenLabs). Lo que dice cada paso sale del Hub (apps-script/pruebaguiada.js);
+     · una herramienta por cada pregunta del guion (guion.opciones: «Dónde van los botones», «Mapas»…): sus opciones son las
+       píldoras. Tocar una píldora solo la MUESTRA en el prototipo; para decidir está «✓ Elegir B» y, ya elegida, «Deshacer»
+       (Juan, 5-dic-2026: «no basta solo con seleccionar la opción»). Solo ese botón la manda al registro (api.elegir);
+     · las herramientas del banco mismo (su .dock: pestañas y filas de botones). El banco existente se reúsa, no se redibuja:
+       al abrirlo se le agrega adaptador() que esconde su cabecera y su dock, le pasa al armazón sus pestañas y botones, toca
+       el botón que Juan toca abajo y hace el acercamiento con dos dedos en pantalla completa.
+   Comentar abre la barra «Anota un ajuste» (texto, foto o nota de voz → ajuste del proyecto, apps-script/pruebaguiada.js);
+   el MICRÓFONO está siempre arriba, en toda prueba (con o sin proyecto: una prueba visual sola guarda su nota con su id).
+   La página va en un iframe con sandbox SIN allow-same-origin: corre sus scripts pero no ve la sesión ni las llaves.
    SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)?, nota(b)?, elegir(b)?, dictar({ audio, mime })? }) → Promise.
-   Plataforma de pruebas (Juan, 4-dic-2026, «Plataforma de prototipos A»; apps-script/pruebahistorial.js): lo que no se va a
-   probar ahora (ya probado, cerrado, una prueba de elegir o un prototipo solo para ver) se abre con SAPrueba.ver(p, { detalle(id),
-   visual(id), nota?, elegir?, dictar? }): su página arriba (el mismo iframe aislado), su estado, sus opciones y la barra de
-   chat abajo, sin pasos ni Funcionó · No · Algo raro. Nada se empieza ni se graba; elegir y anotar quedan como siempre. */
+   SAPrueba.ver(p, { detalle(id), visual(id), nota?, elegir?, dictar? }): lo que no se va a probar ahora (ya probado, cerrado,
+   de elegir o un prototipo solo para ver; apps-script/pruebahistorial.js), en el mismo armazón, sin «Probar» de la guía. */
 (function (w, d) {
   if (w.SAPrueba) return;
+  /* El tamaño del prototipo: en el teléfono el escenario mide al menos PROTO.telefono de la altura de la pantalla (nunca menos
+     de PROTO.minimo px); de 700 px de ancho para arriba (iPad), el guion va al lado con PROTO.lado px y el prototipo se queda
+     con el resto (la mitad o más). .github/armazon-prueba.js lo mide en 390 × 844 y 820 × 1180. */
+  var PROTO = { telefono: 0.62, ipad: 0.5, lado: 340, minimo: 340 };
+  /* El marco del aparato: tamaño de su pantalla en puntos, bisel y esquina. Un banco (main.banco) dibuja su propio aparato. */
+  var APARATOS = { telefono: { w: 390, h: 844, b: 10, r: 50 }, ipad: { w: 820, h: 1180, b: 14, r: 30 }, kindle: { w: 600, h: 800, b: 24, r: 20 } };
   var CSS = [
-    ".sap{position:fixed;inset:0;z-index:2147483000;background:#FAF8F6;color:#3E3F3F;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;opacity:0;transform:translateY(24px);transition:opacity .4s cubic-bezier(.45,0,.55,1),transform .55s cubic-bezier(.3,1.15,.55,1)}",
-    ".sap.on{opacity:1;transform:none}.sap *{box-sizing:border-box}",
-    ".sap-hd{display:flex;align-items:center;gap:10px;padding:16px 18px 2px}.sap-hd small{flex:1;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93}",
-    ".sap-hd small i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E25B4B;margin-right:8px;vertical-align:1px}",
-    ".sap-x{width:40px;height:40px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;color:#3E3F3F;box-shadow:0 12px 26px -14px rgba(60,45,35,.4),0 1px 3px rgba(60,45,35,.06);cursor:pointer}",
-    ".sap-pg{flex:1;overflow:auto;display:flex;flex-direction:column;padding:0 18px 18px;-webkit-overflow-scrolling:touch}",
-    ".sap-tit{font:400 28px/1.1 Valky,Georgia,serif;margin:4px 2px 4px}.sap-sub{margin:0 2px 16px;font:500 12px Montserrat,system-ui,sans-serif;color:#8A8580}",
-    ".sap-barra{display:flex;gap:6px;margin:0 2px 8px}.sap-barra i{flex:1;height:5px;border-radius:3px;background:#ECE6DF}.sap-barra i.ok{background:#2F6B47}.sap-barra i.mal{background:#E9C27A}.sap-barra i.no{background:#E28C78}.sap-barra i.on{background:linear-gradient(90deg,#E9C27A,#E9826A)}",
-    ".sap-n{display:flex;justify-content:space-between;margin:0 2px 14px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}",
-    ".sap-voz{display:flex;align-items:center;gap:18px;margin:6px 6px 20px 10px}.sap-roca{flex:none;width:64px;height:64px}",
-    ".sap-voz .lb{min-width:0;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#B3553E}.sap-voz .lb .q{display:block;margin-top:5px;font:500 13px/1.45 Montserrat,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#8A8580}",
-    ".sap-ondas{display:inline-flex;gap:3px;align-items:center;margin-left:6px;vertical-align:-2px;height:14px;opacity:0;transition:opacity .25s}.sap-ondas i{width:3px;height:4px;border-radius:2px;background:#E9826A}.sap.habla .sap-ondas{opacity:1}",
+    ".sap{position:fixed;inset:0;z-index:2147483000;background:#F4F2EF;color:#23211F;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box;opacity:0;transform:translateY(24px);transition:opacity .4s cubic-bezier(.45,0,.55,1),transform .55s cubic-bezier(.3,1.15,.55,1)}",
+    ".sap.on{opacity:1;transform:none}.sap *{box-sizing:border-box}.sap button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.sap button:focus-visible{outline:2px solid #E9826A;outline-offset:2px}",
+    /* Arriba: Atrás, la roca de Alma y la píldora Comentar · Micrófono · Compartir · Más */
+    ".sap-top{flex:none;position:relative;display:flex;align-items:center;gap:10px;padding:8px 14px 4px}",
+    ".sap-atras{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #DDD8D2;background:#fff;color:#23211F;display:grid;place-items:center;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
+    ".sap-roca{flex:none;width:34px;height:34px;position:relative}.sap-roca::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid #E9826A;opacity:0;transition:opacity .25s;pointer-events:none}.sap.habla .sap-roca::after{opacity:.8;animation:sapLat 1.1s ease-in-out infinite}",
+    ".sap-acc{margin-left:auto;flex:none;display:flex;align-items:center;gap:2px;padding:2px 4px;border:1px solid #DDD8D2;border-radius:999px;background:#fff;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
+    ".sap-acc button{flex:none;width:44px;height:40px;border:0;border-radius:999px;background:transparent;color:#23211F;display:grid;place-items:center}",
+    ".sap-acc button.on{background:#23211F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff;animation:sapLat 1.1s ease-in-out infinite}",
+    "@keyframes sapLat{0%,100%{opacity:1}50%{opacity:.6}}",
+    ".sap-aviso{position:absolute;z-index:9;right:14px;top:calc(58px + env(safe-area-inset-top,0px));max-width:calc(100% - 28px);padding:8px 14px;border-radius:16px;background:#23211F;color:#F4F2EF;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);pointer-events:none}.sap-aviso:empty{display:none}",
+    ".sap-menu{position:absolute;right:14px;top:56px;z-index:8;min-width:230px;padding:6px;border:1px solid #DDD8D2;border-radius:16px;background:#fff;box-shadow:0 24px 50px -24px rgba(40,30,25,.45);display:none}.sap-menu.on{display:block}",
+    ".sap-menu button{display:flex;width:100%;min-height:44px;align-items:center;gap:10px;border:0;border-radius:10px;background:transparent;padding:0 12px;color:#23211F;font:500 14px Montserrat,system-ui,sans-serif;text-align:left}.sap-menu button:active{background:#F3EFEA}",
+    /* El cuerpo: el título, el escenario y, abajo, la tira y sus opciones (se desliza si no cabe; nada tapa el prototipo) */
+    ".sap-cuerpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:0 12px 12px}",
+    ".sap-cab{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 8px}",
+    ".sap-h{margin:0;min-width:0;font:600 21px/1.15 Valky,Georgia,'Times New Roman',serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
+    ".sap-que{flex:none;min-height:44px;border:1px solid #DDD8D2;background:#fff;color:#23211F;border-radius:999px;padding:8px 14px;font:500 13px Montserrat,system-ui,sans-serif;white-space:nowrap}.sap-que.on{background:#23211F;color:#F4F2EF;border-color:#23211F}",
+    /* El escenario: el prototipo, GRANDE */
+    ".sap-esc{flex:none;position:relative;height:" + Math.round(PROTO.telefono * 100) + "vh;height:" + Math.round(PROTO.telefono * 100) + "dvh;min-height:" + PROTO.minimo + "px;display:grid;place-items:center}",
+    ".sap-marco{position:relative;overflow:hidden;width:100%;height:100%;border-radius:18px;background:#fff;box-shadow:0 18px 40px -26px rgba(70,50,40,.45),0 1px 3px rgba(70,50,40,.06)}",
+    ".sap-marco.dev{background:#232220;box-shadow:0 26px 50px -28px rgba(40,30,25,.6)}.sap-marco.dev .sap-pant{inset:auto;background:#fff}",
+    ".sap-pant{position:absolute;inset:0;overflow:hidden}.sap-pant iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;transform-origin:0 0}",
+    ".sap-pant .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}",
+    ".sap-sola{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:34px 28px;text-align:center;background:linear-gradient(#F7F5F2,#ECE6DF)}.sap-sola .r{width:110px;height:110px}",
+    ".sap-sola small{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93}.sap-sola p{margin:0;font:500 19px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
+    ".sap-grande{position:absolute;right:4px;top:4px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid rgba(221,216,210,.95);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#23211F;display:grid;place-items:center}",
+    /* Pantalla completa: el escenario lo tapa todo; se acerca con dos dedos o con − y + */
+    ".sap.full .sap-esc{position:fixed;inset:0;z-index:6;height:auto;min-height:0;background:#141312;padding:calc(60px + env(safe-area-inset-top,0px)) 6px calc(6px + env(safe-area-inset-bottom,0px))}",
+    ".sap.full .sap-grande,.sap-fbar{display:none}.sap.full .sap-fbar{position:fixed;z-index:7;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;align-items:center;gap:8px}",
+    ".sap-fbar button{flex:none;min-height:44px;min-width:44px;border:0;border-radius:999px;padding:0 14px;background:#FAF8F6;color:#23211F;font:600 13px Montserrat,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px}",
+    ".sap-fbar .sap-mic{padding:0}.sap-fbar .sap-mic.on{background:#E9826A;color:#fff}.sap-fbar .z{flex:none;min-width:44px;text-align:center;color:#EDEAE6;font:600 12px Montserrat,system-ui,sans-serif}.sap-fbar small{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#BDB6AF;font:500 11.5px Montserrat,system-ui,sans-serif}",
+    /* Abajo, estilo CapCut: la tira de herramientas y las píldoras de la elegida */
+    ".sap-lado{flex:none;display:flex;flex-direction:column;min-width:0}",
+    ".sap-tira{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;margin:10px -12px 0;border-top:1px solid #DDD8D2;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sap-tira::-webkit-scrollbar{display:none}",
+    ".sap-tira button{flex:none;position:relative;display:grid;justify-items:center;align-content:center;gap:4px;width:82px;height:64px;padding:4px;border:1px solid #DDD8D2;background:#fff;color:#6E6A65;border-radius:14px;font:600 11.5px/1.15 Montserrat,system-ui,sans-serif}",
+    ".sap-tira button span{max-width:74px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center}.sap-tira button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
+    ".sap-tira button[aria-selected=true]{background:#23211F;color:#F4F2EF;border-color:#23211F}.sap-tira button i{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:#2F6B47}",
+    ".sap-panel{min-width:0;padding:6px 0 4px}",
+    ".sap-ops{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:4px 12px;margin:0 -12px;min-height:56px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sap-ops::-webkit-scrollbar{display:none}",
+    ".sap-ops b{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}.sap-ops .ok{flex:none;font:600 11px Montserrat,system-ui,sans-serif;color:#2F6B47}",
+    ".sap-op{flex:none;min-height:44px;white-space:nowrap;border:1px solid #DDD8D2;background:#fff;color:#23211F;border-radius:999px;padding:8px 16px;font:500 14px Montserrat,system-ui,sans-serif;transition:transform .12s}",
+    ".sap-op small{font-size:12px;color:#8A8580;margin-left:6px}.sap-op:active{transform:scale(.96)}.sap-op.on{background:#23211F;color:#F4F2EF;border-color:#23211F}.sap-op.on small{color:#D8D2CC}.sap-op[disabled]{opacity:.5}",
+    /* Elegir · Deshacer (el bloque «elige» de los bancos): tocar una píldora solo la muestra; elegir es otro botón */
+    ".sap-elige{flex:none;min-height:44px;border-radius:999px;padding:7px 15px 7px 11px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 14px Montserrat,system-ui,sans-serif;animation:sapEntra .22s cubic-bezier(.3,1.2,.5,1)}",
+    ".sap-elige.si{border:1.5px solid #23211F;background:#fff;color:#23211F}.sap-elige.no{border:1px dashed #C9C2BA;background:transparent;color:#6E6A65;font-weight:500}.sap-elige[disabled]{opacity:.55}",
+    ".sap-op.elegida::after{content:'✓ elegida';margin-left:8px;font-size:12px;font-weight:600;opacity:.85}@keyframes sapEntra{from{opacity:0;transform:scale(.9)}}",
+    /* Probar: el paso de la prueba guiada */
+    ".sap-paso{background:#fff;border:1px solid #E6E0D9;border-radius:18px;padding:12px 14px 12px;margin-top:6px}",
+    ".sap-pn-top{display:flex;align-items:center;gap:10px;margin:0 0 6px}.sap-pn-top .n{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A;white-space:nowrap}",
+    ".sap-barra{flex:1;display:flex;gap:6px;min-width:40px}.sap-barra i{flex:1;height:4px;border-radius:3px;background:#ECE6DF}.sap-barra i.ok{background:#2F6B47}.sap-barra i.mal{background:#E9C27A}.sap-barra i.no{background:#E28C78}.sap-barra i.on{background:linear-gradient(90deg,#E9C27A,#E9826A)}",
+    ".sap-ondas{display:inline-flex;gap:3px;align-items:center;height:14px;opacity:0;transition:opacity .25s}.sap-ondas i{width:3px;height:4px;border-radius:2px;background:#E9826A}.sap.habla .sap-ondas{opacity:1}",
     ".sap.habla .sap-ondas i{animation:sapOnda .9s ease-in-out infinite}.sap-ondas i:nth-child(2){animation-delay:.15s!important}.sap-ondas i:nth-child(3){animation-delay:.3s!important}.sap-ondas i:nth-child(4){animation-delay:.45s!important}",
-    "@keyframes sapOnda{0%,100%{height:4px}50%{height:14px}}@media (prefers-reduced-motion:reduce){.sap.habla .sap-ondas i{animation:none;height:9px}.sap{transition:opacity .2s}}",
-    ".sap-step{background:#fff;border-radius:24px;box-shadow:0 28px 60px -30px rgba(70,50,40,.36),0 2px 6px -3px rgba(70,50,40,.07);padding:20px 20px 18px}",
-    ".sap-step .hz{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93;margin-bottom:8px}.sap-step p{margin:0;font:500 17px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
-    ".sap-step .esp{margin-top:16px;padding:12px 14px;border-radius:16px;background:#EEF1F7;color:#3E4A66;font:500 13.5px/1.5 Montserrat,system-ui,sans-serif}.sap-step .esp b{display:block;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#55668A;margin-bottom:4px}",
-    ".sap-reg{margin:18px 4px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sap-reg span{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A;margin-right:4px}.sap-reg i{font:500 11.5px Montserrat,system-ui,sans-serif;font-style:normal;padding:6px 10px;border-radius:999px;background:#F3EFEA;color:#6F6867}",
-    ".sap-nota{display:none;margin:0 0 12px}.sap-nota.on{display:block}.sap-nota label{display:block;margin:0 4px 6px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#9A6B12}",
-    ".sap-nota textarea:focus{outline:2px solid #E9826A;outline-offset:0}.sap-nota textarea{width:100%;min-height:64px;border:1px solid #E5DED6;border-radius:16px;padding:12px 14px;font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:#fff;resize:none}",
-    ".sap-nota .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.sap-nota button{border:0;padding:11px 16px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}.sap-nota button.sec{background:#F3EFEA;color:#3E3F3F}",
-    ".sap-resp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:auto}.sap-resp button{border:0;border-radius:20px;padding:16px 6px 13px;display:flex;flex-direction:column;align-items:center;gap:7px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:transform .12s}",
-    ".sap-resp button:active{transform:scale(.96)}.sap-resp .si{background:#3E3F3F;color:#FAF8F6}.sap-resp .no{background:#FBEAE6;color:#B54D36}.sap-resp .raro{background:#FBF3E2;color:#9A6B12}.sap-resp button[disabled]{opacity:.5}",
-    ".sap-pie{margin:12px 4px 0;text-align:center;font:500 11.5px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}.sap-pie b{color:#3E3F3F;font-weight:600}",
-    ".sap-fin{margin:auto 0;text-align:center;padding:24px 12px}.sap-fin b{display:block;font:400 26px/1.2 Valky,Georgia,serif;margin-bottom:10px}.sap-fin p{margin:0 0 22px;font:500 14px/1.55 Montserrat,system-ui,sans-serif;color:#6F6867}",
-    ".sap-fin button{border:0;padding:13px 22px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
-    ".sap-err{margin:8px 4px 0;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#B54D36;min-height:1em}",
-    /* La prueba visual (3-dic-2026, apps-script/pruebavisual.js): «Ver y probar» abre la página interactiva a pantalla completa */
-    ".sap-ver{margin-top:14px;width:100%;border:0;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;background:#3E3F3F;color:#FAF8F6;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:left}",
-    ".sap-ver small{display:block;margin-top:3px;font:500 11.5px Montserrat,system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:.7}.sap-ver:active{transform:scale(.98)}",
-    ".sap-vis{position:fixed;inset:0;z-index:2147483001;background:#141312;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);opacity:0;transition:opacity .3s}.sap-vis.on{opacity:1}",
-    ".sap-vis-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#EDEAE6}.sap-vis-hd small{flex:1;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.7}",
-    ".sap-vis-hd button{border:0;border-radius:999px;padding:10px 16px;background:#FAF8F6;color:#3E3F3F;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}",
-    ".sap-vis iframe{flex:1;width:100%;border:0;background:#fff}.sap-vis .msg{margin:auto;color:#EDEAE6;font:500 14px Montserrat,system-ui,sans-serif;padding:24px;text-align:center}",
-    /* El banco de prueba (#1213): arriba el banco (aislado), abajo el paso compacto y sus tres respuestas, en una sola pantalla */
-    ".sap-hd small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
-    ".sap.sap-b .sap-hd{padding:8px 12px 6px 16px}.sap.sap-b .sap-x{width:34px;height:34px}",
-    ".sap-bn{flex:1 1 auto;min-height:0;position:relative;margin:0 10px;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 18px 40px -26px rgba(70,50,40,.45),0 1px 3px rgba(70,50,40,.06)}",
-    ".sap-bn iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}.sap-bn .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}",
-    ".sap.sap-b .sap-pg{flex:none;overflow:visible;padding:10px 14px 12px}",
-    ".sap-pn-top{display:flex;align-items:center;gap:10px;margin:0 2px 6px}.sap-pn-top .n{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A;white-space:nowrap}",
-    ".sap-pn-top .sap-barra{flex:1;margin:0;min-width:40px}.sap-pn-top .sap-barra i{height:4px}.sap-pn-top .sap-ondas{margin-left:0}",
-    ".sap-pn-top .deb{flex:none;border:0;border-radius:999px;padding:6px 10px 6px 12px;display:inline-flex;align-items:center;gap:4px;background:#EEF1F7;color:#3E4A66;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}",
+    "@keyframes sapOnda{0%,100%{height:4px}50%{height:14px}}",
+    ".sap-pn-top .deb{flex:none;border:0;border-radius:999px;min-height:32px;padding:6px 10px 6px 12px;display:inline-flex;align-items:center;gap:4px;background:#EEF1F7;color:#3E4A66;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}",
     ".sap-pn-top .deb svg{transition:transform .2s}.sap-pn-top .deb[aria-expanded=false] svg{transform:rotate(180deg)}",
-    ".sap-pn-tx{max-height:30vh;overflow:auto;-webkit-overflow-scrolling:touch}.sap-pn-tx p{margin:0 2px;font:500 15px/1.42 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
-    ".sap-pn-tx .esp{margin-top:8px;padding:9px 12px;border-radius:14px;background:#EEF1F7;color:#3E4A66;font:500 13px/1.45 Montserrat,system-ui,sans-serif}.sap-pn-tx .esp b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#55668A;margin-bottom:2px}.sap-pn-tx .esp.plegado{display:none}",
-    ".sap.sap-b .sap-nota{margin:8px 0 0}.sap.sap-b .sap-nota textarea{min-height:44px;padding:9px 12px;font-size:14px}.sap.sap-b .sap-nota .bt{margin-top:6px}",
-    ".sap.sap-b .sap-resp{margin-top:10px}.sap.sap-b .sap-resp button{flex-direction:row;justify-content:center;padding:13px 6px;border-radius:16px;gap:6px}.sap.sap-b .sap-err{margin:4px 4px 0;min-height:0}",
-    /* Pruebas v2 (#1220): las opciones para elegir y la barra de chat (texto, foto, nota de voz) */
-    ".sap-op{margin:8px 0 0;display:grid;gap:6px}.sap-op .g{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:1px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sap-op .g::-webkit-scrollbar{display:none}",
-    ".sap-op .g b{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A;margin-right:2px}",
-    ".sap-op button{flex:none;border:1px solid #E5DED6;background:#fff;border-radius:999px;padding:7px 12px;font:700 12px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer;white-space:nowrap;transition:transform .12s,background .2s,color .2s}",
-    ".sap-op button small{font-weight:500;color:#8A8580;margin-left:5px}.sap-op button:active{transform:scale(.95)}",
-    ".sap-op button.on{background:#3E3F3F;color:#FAF8F6;border-color:#3E3F3F}.sap-op button.on small{color:#D8D2CC}.sap-op button[disabled]{opacity:.55}",
-    ".sap-op .ok{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;color:#2F6B47;margin-left:2px}",
-    ".sap-notas{margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:76px;overflow:auto;-webkit-overflow-scrolling:touch}",
+    ".sap-paso p{margin:0;font:500 15px/1.42 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
+    ".sap-paso .esp{margin-top:8px;padding:9px 12px;border-radius:14px;background:#EEF1F7;color:#3E4A66;font:500 13px/1.45 Montserrat,system-ui,sans-serif}.sap-paso .esp b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#55668A;margin-bottom:2px}.sap-paso .esp.plegado{display:none}",
+    ".sap-nota{display:none;margin:10px 0 0}.sap-nota.on{display:block}.sap-nota label{display:block;margin:0 4px 6px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#9A6B12}",
+    ".sap-nota textarea{width:100%;min-height:48px;border:1px solid #E5DED6;border-radius:14px;padding:10px 12px;font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:#fff;resize:none}.sap-nota textarea:focus{outline:2px solid #E9826A;outline-offset:0}",
+    ".sap-nota .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.sap-nota button{border:0;min-height:40px;padding:0 16px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}.sap-nota button.sec{background:#F3EFEA;color:#3E3F3F}",
+    ".sap-resp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}.sap-resp button{border:0;border-radius:16px;min-height:48px;padding:12px 6px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;transition:transform .12s}",
+    ".sap-resp button:active{transform:scale(.96)}.sap-resp .si{background:#3E3F3F;color:#FAF8F6}.sap-resp .no{background:#FBEAE6;color:#B54D36}.sap-resp .raro{background:#FBF3E2;color:#9A6B12}.sap-resp button[disabled]{opacity:.5}",
+    ".sap-err{margin:6px 4px 0;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#B54D36}.sap-err:empty{display:none}",
+    ".sap-fin{text-align:center;padding:18px 12px 8px}.sap-fin b{display:block;font:400 24px/1.2 Valky,Georgia,serif;margin-bottom:8px}.sap-fin p{margin:0 0 16px;font:500 14px/1.55 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".sap-fin button{border:0;min-height:44px;padding:0 22px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}",
+    /* Comentar (la barra «Anota un ajuste») y «Qué es y cómo probar»: van en el panel de abajo, nunca encima del prototipo */
+    ".sap-pt{display:flex;align-items:center;gap:8px;margin:4px 2px 6px}.sap-pt b{flex:1;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.sap-pt button{flex:none;min-height:36px;border:0;border-radius:999px;padding:0 12px;background:#F3EFEA;color:#3E3F3F;font:600 11px Montserrat,system-ui,sans-serif}",
+    ".sap-notas{display:flex;flex-direction:column;gap:4px;max-height:120px;overflow:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}",
     ".sap-notas div{align-self:flex-end;max-width:88%;background:#EEF1F7;color:#3E4A66;border-radius:14px 14px 4px 14px;padding:6px 10px;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;word-break:break-word}",
     ".sap-notas div small{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.65;margin-bottom:1px}.sap-notas img{display:block;max-width:120px;max-height:80px;border-radius:8px;margin-top:3px}",
-    ".sap-chat{margin-top:8px;display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #E5DED6;border-radius:22px;padding:3px}",
-    ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 14px/1.35 Montserrat,system-ui,sans-serif;padding:8px 6px;height:36px;max-height:84px;background:transparent;color:#3E3F3F;outline:none}",
-    ".sap-chat button{flex:none;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867;cursor:pointer}",
-    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .mic.on{background:#E9826A;color:#fff;animation:sapLat 1.1s ease-in-out infinite}",
-    "@keyframes sapLat{0%,100%{opacity:1}50%{opacity:.6}}",
-    ".sap-chat-st{font:500 11px Montserrat,system-ui,sans-serif;color:#8A8580;margin:3px 10px 0;min-height:0}.sap-chat-st:empty{display:none}",
-    /* Ver sin probar (Plataforma de pruebas, 4-dic-2026): sin el punto de «grabando», su estado y los pasos solo para leer */
-    ".sap.ver .sap-hd small i{display:none}.sap-est{margin:0 2px 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}",
-    ".sap-lee{margin:8px 0 0;padding:0 0 0 20px;font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-lee li{margin:0 0 8px}.sap-lee li small{display:block;color:#6F6867;font-size:12.5px}"
+    ".sap-chat{display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #DDD8D2;border-radius:24px;padding:3px}",
+    ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 15px/1.35 Montserrat,system-ui,sans-serif;padding:10px 6px;height:42px;max-height:96px;background:transparent;color:#3E3F3F;outline:none}",
+    ".sap-chat button{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867}",
+    ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff;animation:sapLat 1.1s ease-in-out infinite}",
+    ".sap-info{font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-info p{margin:0 0 6px}.sap-info h3{margin:10px 0 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
+    ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
+    /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
+    "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
+    ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0 -12px;border-top:0}}",
+    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i,.sap.habla .sap-roca::after,.sap-acc .sap-mic.on,.sap-chat .sap-mic.on{animation:none}.sap-elige{animation:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
+  var ICO = {
+    atras: '<path d="M15 5l-7 7 7 7"/>', comentar: '<path d="M4 12a8 7.5 0 1 1 3.6 6.3L4 20l1-3.6A7.3 7.3 0 0 1 4 12z"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    compartir: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>',
+    mas: '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
+    grande: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>', probar: '<path d="M8 5l11 7-11 7z"/>',
+    elegir: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>', opciones: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    si: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', deshacer: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    foto: '<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/>', enviar: '<path d="M5 12h13M13 6l6 6-6 6"/>',
+    cargar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>', salir: '<path d="M6 6l12 12M18 6L6 18"/>'
+  };
+  /* El ícono que manda un banco (de su pestaña) llega como árbol y se dibuja con una lista blanca: nada de su HTML entra aquí. */
+  var SVG_NS = "http://www.w3.org/2000/svg", SVG_TAGS = { svg: 1, g: 1, path: 1, circle: 1, rect: 1, line: 1, polyline: 1, polygon: 1, ellipse: 1 };
+  var SVG_ATR = ["viewBox", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "points", "x1", "y1", "x2", "y2", "transform"];
+  function svgDe(o, prof) {
+    if (!o || !SVG_TAGS[o.n] || (prof || 0) > 4) return null;
+    var x = d.createElementNS(SVG_NS, o.n);
+    SVG_ATR.forEach(function (k) { var v = o.a && o.a[k]; if (v != null && /^[\w\s.,\-#()%]{0,2000}$/.test(String(v))) x.setAttribute(k, String(v)); });
+    (o.h || []).slice(0, 40).forEach(function (c) { var y = svgDe(c, (prof || 0) + 1); if (y) x.appendChild(y); });
+    if (o.n === "svg") x.setAttribute("aria-hidden", "true");
+    return x;
+  }
+
+  /* ── El adaptador (va DENTRO del iframe del archivo): un banco existente entra al armazón sin redibujarlo. Esconde su
+     cabecera, su dock y su barra «Comenta» (eso lo pone el armazón), le pasa sus pestañas (con su ícono como árbol) y los
+     botones de la fila visible, toca el que Juan toca abajo y, en pantalla completa, acerca con dos dedos. Habla con el
+     armazón solo con postMessage { tipo: "alma-armazon" }; el armazón no lee nada más de la página. ── */
+  function adaptador() {
+    var w = window, P = w.parent, D = document, M = D.querySelector("main.banco");
+    if (P === w) return;
+    function manda(o) { o.tipo = "alma-armazon"; try { P.postMessage(o, "*"); } catch (e) {} }
+    function txt(x) { return x ? String(x.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+    function visible(x) { return x && !x.hidden && w.getComputedStyle(x).display !== "none"; }
+    function arbol(s, prof) {
+      if (!s || prof > 4) return null;
+      var o = { n: s.tagName.toLowerCase(), a: {}, h: [] };
+      ["viewBox", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "points", "x1", "y1", "x2", "y2", "transform"].forEach(function (k) { var v = s.getAttribute(k); if (v != null) o.a[k] = String(v).slice(0, 2000); });
+      Array.prototype.slice.call(s.children, 0, 40).forEach(function (c) { var h = arbol(c, prof + 1); if (h) o.h.push(h); });
+      return o;
+    }
+    var dock = M && M.querySelector(".dock"), cab = M && M.querySelector(".cab");
+    var tabs = dock ? Array.prototype.slice.call(dock.querySelectorAll('[role="tab"]')) : [];
+    var esAyuda = function (b) { return /ayuda/i.test(b.id || "") || /qu[eé] es/i.test(txt(b)); };
+    var botones = [];
+    function ops() {
+      botones = []; var out = [];
+      var pon = function (b) {
+        if (!visible(b) || /elige-btn|completa-btn/.test(b.className || "")) return;
+        var sm = b.querySelector("small"), t = txt(b), st = sm ? txt(sm) : "";
+        if (st && t.slice(-st.length) === st) t = t.slice(0, -st.length).trim();
+        out.push({ i: botones.length, t: (t || b.getAttribute("aria-label") || "").slice(0, 80), sub: st.slice(0, 80), dis: !!b.disabled,
+          on: b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-checked") === "true" || /\b(on|sel)\b/.test(b.className || "") });
+        botones.push(b);
+      };
+      if (dock) Array.prototype.forEach.call(dock.querySelectorAll(".fila"), function (f) {
+        if (!visible(f)) return;
+        Array.prototype.forEach.call(f.querySelectorAll("button, .etq"), function (x) { if (x.tagName === "BUTTON") pon(x); else if (visible(x) && txt(x)) out.push({ etq: txt(x).slice(0, 40) }); });
+      });
+      /* lo que el banco tiene fuera de sus filas (Antes · Después, Parar, Reiniciar…) también se puede tocar */
+      var extra = [];
+      if (dock) Array.prototype.forEach.call(dock.querySelectorAll("button"), function (b) { if (!b.closest(".fila") && !b.closest('[role="tablist"]') && b.getAttribute("role") !== "tab") extra.push(b); });
+      if (cab) Array.prototype.forEach.call(cab.querySelectorAll("button"), function (b) { if (!esAyuda(b)) extra.push(b); });
+      if (extra.length && out.length) out.push({ etq: "·" });
+      extra.forEach(pon);
+      return out;
+    }
+    function actual() { for (var i = 0; i < tabs.length; i++) if (tabs[i].getAttribute("aria-selected") === "true") return i; return tabs.length ? 0 : -1; }
+    function informar() { manda({ que: "ops", tab: actual(), ops: ops() }); }
+    /* «Qué es y cómo probar» del banco (su <dialog>), en líneas de texto */
+    function ayuda() {
+      var dl = D.querySelector("dialog"); if (!dl) return [];
+      var todos = Array.prototype.slice.call(dl.querySelectorAll("h1,h2,h3,h4,p,li,tr"));
+      return todos.filter(function (x) { return !todos.some(function (y) { return y !== x && x.contains(y); }); }).slice(0, 60).map(function (x) {
+        var t = x.tagName === "TR" ? Array.prototype.map.call(x.children, txt).filter(Boolean).join(": ") : txt(x);
+        return { h: /^H\d$/.test(x.tagName), t: t.slice(0, 400) };
+      }).filter(function (x) { return x.t && !/^cerrar$/i.test(x.t); });
+    }
+    if (M) {
+      var st = D.createElement("style");
+      st.textContent = "main.banco{height:100%!important;min-height:0!important;grid-template-rows:minmax(0,1fr)!important;padding:4px!important}main.banco>.cab,main.banco>.dock,main.banco.completa.hoja>.dock,main.banco>.comenta,.elige-flota,.comenta-flota,.completa-btn,.completa-salir,.completa-opc{display:none!important}main.banco>.escena{grid-row:1!important}html,body{height:100%!important;overflow:hidden!important}";
+      D.head.appendChild(st);
+      M.classList.remove("completa", "hoja"); D.body.classList.remove("completa");   // su «pantalla completa» propia la hace el armazón
+      manda({ que: "listo", banco: true, titulo: txt(cab && cab.querySelector("h1")), ayuda: ayuda(),
+        tabs: tabs.map(function (b) { var s = b.querySelector("span"); return { t: (s ? txt(s) : txt(b)).slice(0, 40), ico: arbol(b.querySelector("svg"), 0) }; }), tab: actual(), ops: ops() });
+      try { w.dispatchEvent(new Event("resize")); } catch (e) {}
+      var t0 = 0;
+      new w.MutationObserver(function () { clearTimeout(t0); t0 = setTimeout(informar, 90); }).observe(dock || M, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed", "aria-selected", "class", "hidden", "disabled"] });
+    } else manda({ que: "listo", banco: false, titulo: txt(D.querySelector("h1")) || D.title || "" });
+    /* Pantalla completa: acercar con dos dedos (y con − y + del armazón). Un dedo sigue usando el prototipo. */
+    var Z = { on: false, z: 1, x: 0, y: 0, g: null }, R = D.documentElement;
+    function poner() { R.style.transformOrigin = "0 0"; R.style.transform = Z.z === 1 ? "" : "translate(" + Z.x + "px," + Z.y + "px) scale(" + Z.z + ")"; manda({ que: "zoom", z: Z.z }); }
+    function limitar() { var W = w.innerWidth, H = w.innerHeight; Z.z = Math.max(1, Math.min(5, Z.z)); Z.x = Math.min(0, Math.max(W - W * Z.z, Z.x)); Z.y = Math.min(0, Math.max(H - H * Z.z, Z.y)); }
+    function dos(t) { var a = t[0], b = t[1]; return { d: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2 }; }
+    w.addEventListener("touchstart", function (e) { if (Z.on && e.touches.length === 2) { var g = dos(e.touches); Z.g = { d: g.d, cx: g.cx, cy: g.cy, z: Z.z, x: Z.x, y: Z.y }; } }, { passive: true });
+    w.addEventListener("touchmove", function (e) {
+      if (!Z.g || e.touches.length !== 2) return; e.preventDefault();
+      var g = dos(e.touches), px = (Z.g.cx - Z.g.x) / Z.g.z, py = (Z.g.cy - Z.g.y) / Z.g.z;
+      Z.z = Math.max(1, Math.min(5, Z.g.z * g.d / Z.g.d)); Z.x = g.cx - px * Z.z; Z.y = g.cy - py * Z.z; limitar(); poner();
+    }, { passive: false });
+    w.addEventListener("touchend", function (e) { if (e.touches.length < 2) Z.g = null; });
+    D.addEventListener("gesturestart", function (e) { if (Z.on) e.preventDefault(); });
+    w.addEventListener("message", function (ev) {
+      if (ev.source !== P) return; var m = ev.data; if (!m || m.tipo !== "alma-armazon") return;
+      if (m.que === "tab" && tabs[m.i]) { tabs[m.i].click(); setTimeout(informar, 40); }
+      else if (m.que === "tocar" && botones[m.i]) { botones[m.i].click(); setTimeout(informar, 70); }
+      else if (m.que === "zoom") {
+        if ("on" in m) { Z.on = !!m.on; if (!Z.on) { Z.z = 1; Z.x = Z.y = 0; poner(); } setTimeout(function () { try { w.dispatchEvent(new Event("resize")); } catch (e) {} }, 60); }
+        if (m.z && Z.on) { var cx = w.innerWidth / 2, cy = w.innerHeight / 2, k = m.z / Z.z; Z.x = cx - (cx - Z.x) * k; Z.y = cy - (cy - Z.y) * k; Z.z = m.z; limitar(); poner(); }
+      }
+    });
+  }
+  /* El archivo con su adaptador y su aparato */
+  function conAdaptador(html) {
+    var s = "<script>(" + String(adaptador).replace(/<\/script/gi, "<\\/script") + ")();<\/script>";
+    return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, s + "</body>") : html + s;
+  }
+  function aparatoDe(html) {
+    if (/<main\b[^>]*class=["'][^"']*\bbanco\b/i.test(html)) return "banco";   // el banco dibuja su aparato
+    var m = /<meta[^>]+name=["']alma:aparato["'][^>]*content=["'](\w+)["']/i.exec(html) || /<meta[^>]+content=["'](\w+)["'][^>]*name=["']alma:aparato["']/i.exec(html);
+    var a = m ? m[1].toLowerCase() : "telefono";
+    return APARATOS[a] || a === "ninguno" ? a : "telefono";
+  }
 
   /* ── La voz local: la app (puente «prueba») o, fuera de la app, la del navegador ── */
   var puente = null, esperas = {}, seq = 0;
@@ -159,126 +305,299 @@
     }
   };
 
+
   function abrir(p, api, soloVer) {
     if (!d.getElementById("sap-css")) { var cs = el("style"); cs.id = "sap-css"; cs.textContent = CSS; d.head.appendChild(cs); }
     return new Promise(function (cerrarOk) {
-      var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false, plegado: (w.innerHeight || 800) < 700 };
-      var root = el("div", "sap"); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Prueba guiada: " + p.titulo);
-      root.innerHTML = '<div class="sap-hd"><small><i></i><span>Prueba guiada · grabando</span></small><button type="button" class="sap-x" aria-label="Salir de la prueba">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div><div class="sap-pg"></div>';
+      var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false,
+        plegado: (w.innerHeight || 800) < 700, ops: [], lee: [], anot: { notas: [], eleccion: {} }, ver: {}, herr: "", modo: "", fin: false,
+        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], aparato: "", zoom: 1, full: false, pide: null, rec: null, borrador: "" };
+      var A = armazon(p.titulo || "Prueba");
+      var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
-      var pg = root.querySelector(".sap-pg"), rotulo = root.querySelector(".sap-hd small span"), bn = null;
       var cerrar = function () {
-        if (!S.vivo) return; S.vivo = false; quitarBanco(); voz.callar();
+        if (!S.vivo) return; S.vivo = false; if (S.rec) { try { S.rec.stop(); } catch (e) {} } quitarBanco(); voz.callar();
+        d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420); cerrarOk();
       };
-      root.querySelector(".sap-x").onclick = function () {
-        if (S.prueba && S.resp.filter(Boolean).length < S.prueba.pasos.length) { voz.callar(); Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })).then(cerrar, cerrar); }
+      function salir() {
+        if (!soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length) { voz.callar(); Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })).then(cerrar, cerrar); }
         else cerrar();
-      };
-      pg.appendChild(el("div", "sap-tit", p.titulo)); var sub = el("div", "sap-sub", soloVer ? "Abriendo…" : "Preparando la prueba…"); pg.appendChild(sub);
+      }
+      function teclas(e) { if (e.key === "Escape") { if (S.full) completa(false); else if (A.menu.classList.contains("on")) A.menu.classList.remove("on"); } }
+      d.addEventListener("keydown", teclas);
+      pintarPanel();
       if (soloVer) {   // ver sin probar (Plataforma de pruebas): nada se empieza ni se graba
-        root.classList.add("ver"); rotulo.textContent = p.titulo || "Prueba";
         Promise.resolve(api.detalle(String(p.id || ""))).then(function (r) {
           if (!S.vivo) return;
-          if (!r || !r.ok || !r.prueba) { sub.textContent = (r && r.error) || "No pude abrir la prueba. Intenta otra vez."; return; }
+          if (!r || !r.ok || !r.prueba) { aviso((r && r.error) || "No pude abrir la prueba. Intenta otra vez."); return; }
           S.prueba = r.prueba; S.lee = r.prueba.pasos || []; S.prueba.pasos = []; S.resp = [];
           S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
           S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";
-          if (S.banco) { root.classList.add("sap-b"); bn = el("div", "sap-bn"); root.insertBefore(bn, pg); }
-          rotulo.textContent = r.prueba.nombre || p.titulo || "Prueba";
-          pintarVer();
-        }, function () { sub.textContent = "No pude abrir la prueba. Intenta otra vez."; });
+          A.h.textContent = r.prueba.nombre || p.titulo || "Prueba";
+          montar(S.banco); herramientas();
+        }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
       } else Promise.resolve(api.empezar(p.proyecto_id || String(p.id || "").replace(/^pr:/, ""))).then(function (r) {
         if (!S.vivo) return;
-        if (!r || !r.ok) { sub.textContent = (r && r.error) || "No pude abrir la prueba. Intenta otra vez."; return; }
+        if (!r || !r.ok) { aviso((r && r.error) || "No pude abrir la prueba. Intenta otra vez."); return; }
         S.prueba = r.prueba; S.i = r.prueba.paso || 0; S.resp = r.prueba.pasos.map(function (x) { return x.respuesta || ""; });
         S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];   // Pruebas v2 (#1220)
         S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";   // la prueba se hace ahí mismo, en su banco (#1213)
-        if (S.banco) { root.classList.add("sap-b"); bn = el("div", "sap-bn"); root.insertBefore(bn, pg); rotulo.textContent = r.prueba.nombre + " · grabando"; }
-        pintar(); hablar(r.decir);
-      }, function () { sub.textContent = "No pude abrir la prueba. Intenta otra vez."; });
+        A.h.textContent = r.prueba.nombre || p.titulo || "Prueba";
+        var x = S.prueba.pasos[S.i] || {}, quiero = x.visual || S.banco;   // un paso con su propio «visual» lo pone en el escenario
+        montar(quiero); herramientas(); hablar(r.decir);
+      }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
 
+      /* ══ EL ARMAZÓN: el único dibujo de una prueba (arriba, título, escenario, tira y panel). Nada más dibuja una prueba. ══ */
+      function armazon(titulo) {
+        var A = {}, root = el("div", "sap" + (soloVer ? " ver" : "")); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Prueba: " + titulo);
+        A.root = root;
+        var top = el("div", "sap-top");
+        var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at);
+        var rc = el("div", "sap-roca"); top.appendChild(rc); A.roca = rc;
+        if (w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { d: 34 }); } catch (e) {} }   // la misma piedra de Alma (una roca)
+        var acc = el("div", "sap-acc");
+        A.com = boton(acc, "sap-com", ICO.comentar, "Comentar: anota un ajuste", function () { modo(S.modo === "comenta" ? "" : "comenta"); });
+        /* El MICRÓFONO, siempre: en toda prueba, sin depender del foco, del teclado, de la herramienta ni del tamaño */
+        A.mic = boton(acc, "sap-mic", ICO.mic, "Grabar una nota de voz", function () { grabar(); });
+        boton(acc, "sap-comp", ICO.compartir, "Compartir el enlace de esta prueba", function () { compartir(); });
+        A.mas = boton(acc, "sap-mas", ICO.mas, "Más", function () { A.menu.classList.toggle("on"); });
+        top.appendChild(acc);
+        var menu = el("div", "sap-menu"); menu.setAttribute("role", "menu"); A.menu = menu;
+        [[ICO.grande, "Pantalla completa", function () { completa(true); }], [ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }],
+          [ICO.elegir, "Qué es y cómo probar", function () { modo("info"); }], [ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
+          var b = el("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.innerHTML = svg(o[0], 19); b.appendChild(d.createTextNode(o[1])); b.onclick = function () { menu.classList.remove("on"); o[2](); }; menu.appendChild(b);
+        });
+        top.appendChild(menu); root.appendChild(top);
+        A.aviso = el("div", "sap-aviso"); A.aviso.setAttribute("role", "status"); A.aviso.setAttribute("aria-live", "polite"); root.appendChild(A.aviso);
+        var cu = el("div", "sap-cuerpo"); A.cuerpo = cu;
+        var cab = el("div", "sap-cab"); A.h = el("h1", "sap-h", titulo); cab.appendChild(A.h);
+        A.que = el("button", "sap-que", "Qué es y cómo probar"); A.que.type = "button"; A.que.onclick = function () { modo(S.modo === "info" ? "" : "info"); }; cab.appendChild(A.que);
+        cu.appendChild(cab);
+        /* El escenario: el marco del aparato y, dentro, el archivo. «Pantalla completa» en la esquina (fuera del aparato si cabe). */
+        var esc = el("div", "sap-esc"); A.esc = esc;
+        A.marco = el("div", "sap-marco"); A.pant = el("div", "sap-pant"); A.marco.appendChild(A.pant); esc.appendChild(A.marco);
+        var gr = el("button", "sap-grande"); gr.type = "button"; gr.setAttribute("aria-label", "Pantalla completa"); gr.title = "Pantalla completa"; gr.innerHTML = svg(ICO.grande, 18); gr.onclick = function () { completa(true); }; esc.appendChild(gr);
+        var fb = el("div", "sap-fbar"), li = el("button", "", "Listo"); li.type = "button"; li.setAttribute("aria-label", "Salir de pantalla completa"); li.onclick = function () { completa(false); }; fb.appendChild(li);
+        fb.appendChild(el("small", "", "Dos dedos para acercar"));
+        var me = el("button", "", "−"); me.type = "button"; me.setAttribute("aria-label", "Alejar"); me.onclick = function () { zoom(S.zoom - 0.5); }; fb.appendChild(me);
+        A.z = el("span", "z", "1×"); fb.appendChild(A.z);
+        var ma = el("button", "", "+"); ma.type = "button"; ma.setAttribute("aria-label", "Acercar"); ma.onclick = function () { zoom(S.zoom + 0.5); }; fb.appendChild(ma);
+        boton(fb, "sap-mic", ICO.mic, "Grabar una nota de voz", function () { grabar(); });   // el micrófono también en pantalla completa
+        esc.appendChild(fb); cu.appendChild(esc);
+        var lado = el("div", "sap-lado"); A.tira = el("div", "sap-tira"); A.tira.setAttribute("role", "tablist"); A.tira.setAttribute("aria-label", "Herramientas de la prueba");
+        A.panel = el("div", "sap-panel"); lado.appendChild(A.tira); lado.appendChild(A.panel); cu.appendChild(lado);
+        root.appendChild(cu);
+        if (w.ResizeObserver) { A.ro = new w.ResizeObserver(function () { ajustarMarco(); }); A.ro.observe(esc); }
+        w.addEventListener("resize", ajustarMarco);
+        return A;
+      }
+      function boton(caja, cls, ico, et, fn) { var b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = svg(ico, 21); b.onclick = fn; caja.appendChild(b); return b; }
+      function aviso(t, ms) {
+        A.aviso.textContent = t || ""; clearTimeout(aviso.t);
+        if (t && ms) aviso.t = setTimeout(function () { if (A.aviso.textContent === t) A.aviso.textContent = ""; }, ms);
+      }
+
+      /* ── El escenario: montar el archivo, el marco de su aparato y la pantalla completa ── */
+      function montar(id) {
+        if (id && id === S.montado) return;
+        quitarBanco(); S.montado = id || "";
+        S.bTabs = []; S.bTab = -1; S.bOps = []; S.bProbar = -1; S.bAyuda = [];
+        if (!id) { pintarSola(); return; }
+        S.aparato = "banco"; ajustarMarco();
+        S.pagina = montarPagina(A.pant, id, "Abriendo el prototipo…");
+      }
+      /* Una prueba sin archivo (de las de antes: se hace en la app misma): el teléfono con la roca y lo que haces */
+      function pintarSola() {
+        S.aparato = "telefono"; A.pant.innerHTML = "";
+        var so = el("div", "sap-sola"), r = el("div", "r"); so.appendChild(r);
+        if (w.SANav && w.SANav.roca) { try { w.SANav.roca(r, { d: 110 }); } catch (e) {} }
+        var x = S.prueba && S.prueba.pasos && S.prueba.pasos[S.i];
+        so.appendChild(el("small", "", x ? "Esta prueba se hace en la app" : "Sin prototipo"));
+        so.appendChild(el("p", "", x ? x.haces : "Esta prueba no trae pantalla para ver."));
+        A.pant.appendChild(so); S.solaTx = so.lastChild; ajustarMarco();
+      }
+      function ajustarMarco() {
+        if (!S.vivo) return;
+        var a = APARATOS[S.aparato], m = A.marco, pt = A.pant, f = pt.querySelector("iframe");
+        if (!a) { m.className = "sap-marco"; m.style.cssText = ""; pt.style.cssText = ""; if (f) f.style.cssText = ""; return; }
+        var cs = w.getComputedStyle(A.esc), W = A.esc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = A.esc.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        var s = Math.max(0.1, Math.min((W - 2 * a.b) / a.w, (H - 2 * a.b) / a.h));
+        m.className = "sap-marco dev";
+        m.style.cssText = "width:" + Math.round(a.w * s + 2 * a.b) + "px;height:" + Math.round(a.h * s + 2 * a.b) + "px;border-radius:" + Math.round(a.r * s + a.b) + "px";
+        pt.style.cssText = "left:" + a.b + "px;top:" + a.b + "px;width:" + Math.round(a.w * s) + "px;height:" + Math.round(a.h * s) + "px;border-radius:" + Math.round(a.r * s) + "px";
+        if (f) f.style.cssText = "width:" + a.w + "px;height:" + a.h + "px;transform:scale(" + s + ")";
+      }
+      function completa(on) {
+        S.full = !!on; root.classList.toggle("full", S.full); A.menu.classList.remove("on");
+        if (S.pagina) S.pagina.armazon({ que: "zoom", on: S.full });
+        S.zoom = 1; A.z.textContent = "1×"; setTimeout(ajustarMarco, 30);
+      }
+      function zoom(z) { if (!S.full || !S.pagina) return; S.pagina.armazon({ que: "zoom", z: Math.max(1, Math.min(5, z)) }); }
+
+      /* ── La tira de herramientas (estilo CapCut) ── */
+      function lista() {
+        var L = [];
+        if (!soloVer && S.prueba && S.prueba.pasos.length) L.push({ k: "probar", t: "Probar", ico: ICO.probar });
+        S.ops.forEach(function (gr) { L.push({ k: "d:" + gr.grupo, t: gr.corto || gr.titulo || "Elegir", ico: ICO.elegir, ok: !!(S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k) }); });
+        S.bTabs.forEach(function (t, i) { if (i === S.bProbar && L.length && L[0].k === "probar") return; L.push({ k: "b:" + i, t: t.t || "Opciones", arbol: t.ico }); });
+        if (!S.bTabs.length && S.bOps.length) L.push({ k: "b:-1", t: "Opciones", ico: ICO.opciones });
+        return L;
+      }
+      function herramientas() {
+        var L = lista(); A.tira.innerHTML = "";
+        if (!L.some(function (x) { return x.k === S.herr; })) S.herr = L.length ? L[0].k : "";
+        A.tira.style.display = L.length && !S.fin ? "" : "none";
+        L.forEach(function (x) {
+          var b = el("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(x.k === S.herr && !S.modo)); b.dataset.k = x.k;
+          var ic = x.arbol ? svgDe(x.arbol) : null;
+          if (ic) b.appendChild(ic); else b.insertAdjacentHTML("beforeend", svg(x.ico || ICO.opciones, 22));
+          b.appendChild(el("span", "", x.t)); if (x.ok) { var ok = el("i"); ok.setAttribute("aria-label", "elegida"); b.appendChild(ok); }
+          b.onclick = function () { elegirHerr(x.k); }; A.tira.appendChild(b);
+        });
+        pintarPanel();
+      }
+      function elegirHerr(k) {
+        S.herr = k; S.modo = ""; A.com.classList.remove("on"); A.que.classList.remove("on");
+        var i = /^b:(\d+)$/.test(k) ? +k.slice(2) : k === "probar" ? S.bProbar : -1;
+        if (i >= 0 && i !== S.bTab && S.pagina) { S.bOps = []; S.pagina.armazon({ que: "tab", i: i }); }
+        Array.prototype.forEach.call(A.tira.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.k === k)); });
+        pintarPanel();
+      }
+      function modo(m) {
+        S.modo = m; A.com.classList.toggle("on", m === "comenta"); A.que.classList.toggle("on", m === "info");
+        Array.prototype.forEach.call(A.tira.children, function (b) { b.setAttribute("aria-selected", String(!m && b.dataset.k === S.herr)); });
+        pintarPanel();
+        if (m) try { A.panel.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+      }
+      /* El panel de abajo: lo de la herramienta elegida, o Comentar, o «Qué es y cómo probar» */
+      function pintarPanel() {
+        if (S.fin) return;
+        var pn = A.panel; pn.innerHTML = ""; S.cajaB = null; S.nota = null; S.botones = null;
+        if (S.modo === "comenta") { pn.appendChild(pintarChat()); return; }
+        if (S.modo === "info") { pn.appendChild(pintarInfo()); return; }
+        if (!S.prueba) { pn.appendChild(el("div", "sap-err", "")); return; }
+        var k = S.herr;
+        if (k === "probar") { if (S.bProbar >= 0) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } pn.appendChild(pintarPaso()); }
+        else if (/^d:/.test(k)) { var gr = S.ops.filter(function (g) { return "d:" + g.grupo === k; })[0]; if (gr) pn.appendChild(pintarOpciones(gr)); }
+        else if (/^b:/.test(k)) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); }
+        else { var pt = el("div", "sap-pt"); pt.appendChild(el("b", "", (S.prueba.linea ? S.prueba.linea + " · " : "") + "Tócalo con el dedo, como en el de verdad")); pn.appendChild(pt); }
+        S.err = el("div", "sap-err"); pn.appendChild(S.err);
+      }
+      /* Las píldoras de una herramienta del banco: tocarlas toca el botón del banco */
+      function pintarBOps() {
+        if (!S.cajaB) return; S.cajaB.innerHTML = "";
+        var row = el("div", "sap-ops");
+        if (!S.bOps.length) row.appendChild(el("b", "", S.pagina ? "Cargando…" : ""));
+        S.bOps.forEach(function (o) {
+          if (o.etq) { if (o.etq !== "·") row.appendChild(el("b", "", o.etq)); return; }
+          var b = el("button", "sap-op" + (o.on ? " on" : "")); b.type = "button"; b.disabled = !!o.dis; b.appendChild(d.createTextNode(o.t)); if (o.sub) b.appendChild(el("small", "", o.sub));
+          if (o.on) b.setAttribute("aria-pressed", "true");
+          b.onclick = function () { if (S.pagina) S.pagina.armazon({ que: "tocar", i: o.i }); };
+          row.appendChild(b);
+        });
+        S.cajaB.appendChild(row);
+      }
+      /* Lo que manda el banco (adaptador): sus pestañas, sus botones, el acercamiento */
+      function delBanco(m) {
+        if (m.que === "listo") {
+          S.bTabs = (m.tabs || []).slice(0, 12); S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60); S.bAyuda = (m.ayuda || []).slice(0, 60);
+          S.bProbar = -1; S.bTabs.forEach(function (t, i) { if (S.bProbar < 0 && /^probar$/i.test(String(t.t || "").trim())) S.bProbar = i; });
+          if (!m.banco && S.aparato === "banco") { S.aparato = S.aparatoPag || "telefono"; ajustarMarco(); }
+          herramientas();
+          var i = /^b:(\d+)$/.test(S.herr) ? +S.herr.slice(2) : S.herr === "probar" ? S.bProbar : -1;
+          if (i >= 0 && i !== S.bTab && S.pagina) S.pagina.armazon({ que: "tab", i: i });
+        } else if (m.que === "ops") {
+          S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60);
+          var key = m.tab === S.bProbar && S.herr === "probar" ? "probar" : "b:" + m.tab;
+          if (!S.modo && /^b:/.test(S.herr) && key !== S.herr && m.tab >= 0) { S.herr = key; herramientas(); return; }   // el banco cambió de pestaña solo
+          pintarBOps();
+        } else if (m.que === "zoom") { S.zoom = +m.z || 1; A.z.textContent = (Math.round(S.zoom * 10) / 10).toString().replace(".", ",") + "×"; }
+      }
+      /* ── Una pregunta del guion (A · B · C): tocar una píldora la MUESTRA; «Elegir» la manda; «Deshacer» la quita ── */
+      function pintarOpciones(gr) {
+        var caja = el("div"), g = gr.grupo, ya = S.anot.eleccion[g] && S.anot.eleccion[g].k, ve = S.ver[g] || "";
+        var pt = el("div", "sap-pt"); pt.appendChild(el("b", "", gr.titulo || "Elige una opción")); caja.appendChild(pt);
+        var row = el("div", "sap-ops"); row.setAttribute("role", "radiogroup"); row.setAttribute("aria-label", gr.titulo || "Elige una opción");
+        gr.opciones.forEach(function (o) {
+          if (ya && o.k !== ya) return;   // elegida: las demás se ocultan; «Deshacer» las vuelve a mostrar
+          var on = ya ? o.k === ya : o.k === ve, b = el("button", "sap-op" + (on ? " on" : "") + (o.k === ya ? " elegida" : ""));
+          b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on));
+          var t = String(o.t || ""); b.textContent = !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t;
+          b.onclick = function () { if (ya) return; S.ver[g] = o.k; if (S.pagina) S.pagina.elegir(g, o.k); pintarPanel(); };   // solo la muestra
+          row.appendChild(b);
+          if (!ya && o.k === ve) {
+            var bE = el("button", "sap-elige si"); bE.type = "button"; bE.innerHTML = svg(ICO.si, 17); bE.appendChild(el("span", "", o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta"));
+            bE.setAttribute("aria-label", "Elegir " + b.textContent); bE.onclick = function () { confirmar(gr, o.k, bE); }; row.appendChild(bE);
+            setTimeout(function () { try { bE.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }, 30);
+          }
+          if (ya && o.k === ya) {
+            var bD = el("button", "sap-elige no"); bD.type = "button"; bD.innerHTML = svg(ICO.deshacer, 17); bD.appendChild(el("span", "", "Deshacer"));
+            bD.setAttribute("aria-label", "Deshacer la elección y volver a ver todas las opciones"); bD.onclick = function () { confirmar(gr, "", bD); }; row.appendChild(bD);
+          }
+        });
+        if (!ya && !ve) row.appendChild(el("span", "ok", "Toca una para verla"));
+        caja.appendChild(row);
+        return caja;
+      }
+      /* Solo este botón guarda en el registro (api.elegir). opcion "" = deshacer. */
+      function confirmar(gr, k, bt) {
+        var g = gr.grupo, antes = S.anot.eleccion[g] && S.anot.eleccion[g].k;
+        if (!api.elegir || !S.prueba || !S.prueba.proyecto_id) { aviso("Esta prueba no guarda elecciones.", 4000); return; }
+        bt.disabled = true; aviso("Guardando…");
+        Promise.resolve(api.elegir({ proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k })).then(function (r) {
+          if (!S.vivo) return;
+          if (!r || !r.ok) { bt.disabled = false; aviso((r && r.error) || "No se guardó la elección.", 5000); return; }
+          S.anot = r.anotaciones || S.anot; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
+          if (k) S.anot.eleccion[g] = { k: k }; else delete S.anot.eleccion[g];
+          S.ver[g] = k ? "" : antes || "";
+          aviso(k ? "Elegida: " + k + ". «Deshacer» vuelve a mostrar todas." : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
+          if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+          herramientas();
+        }, function () { if (S.vivo) { bt.disabled = false; aviso("No se guardó la elección. Intenta otra vez.", 5000); } });
+      }
+      /* ── Probar: el paso de la prueba guiada (Paso n de N, lo que haces, «Debería…», Funcionó · No · Algo raro) ── */
       function barra() {
         var br = el("div", "sap-barra"); S.prueba.pasos.forEach(function (q, k) { br.appendChild(el("i", S.resp[k] === "funciono" ? "ok" : S.resp[k] === "raro" ? "mal" : S.resp[k] === "no" ? "no" : k === S.i ? "on" : "")); });
         return br;
       }
       function ondas() { var on = el("span", "sap-ondas"); on.innerHTML = "<i></i><i></i><i></i><i></i>"; return on; }
-      function pintar() {
-        var P = S.prueba, x = P.pasos[S.i];
-        pg.innerHTML = "";
-        if (S.banco) pintarBanco(x); else pintarSolo(x);
-        /* Lo de los dos: la nota de «no» o «algo raro», los tres botones y el error */
-        var nt = el("div", "sap-nota"); nt.appendChild(el("label", "", "¿Qué pasó? Dímelo en una frase"));
+      function pintarPaso() {
+        var n = S.prueba.pasos.length, x = S.prueba.pasos[S.i], caja = el("div", "sap-paso");
+        var top = el("div", "sap-pn-top"); top.appendChild(el("span", "n", "Paso " + (S.i + 1) + " de " + n)); top.appendChild(ondas()); top.appendChild(barra());
+        var db = el("button", "deb"); db.type = "button"; db.setAttribute("aria-expanded", String(!S.plegado)); db.appendChild(d.createTextNode("Debería…")); db.insertAdjacentHTML("beforeend", svg('<path d="M6 15l6-6 6 6"/>', 12)); top.appendChild(db);
+        caja.appendChild(top); caja.appendChild(el("p", "", x.haces));
+        var es = el("div", "esp" + (S.plegado ? " plegado" : "")); es.appendChild(el("b", "", "Debería pasar")); es.appendChild(d.createTextNode(x.deberia)); caja.appendChild(es);
+        db.onclick = function () { S.plegado = !S.plegado; es.classList.toggle("plegado", S.plegado); db.setAttribute("aria-expanded", String(!S.plegado)); };
+        /* La nota de «no» o «algo raro» */
+        var nt = el("div", "sap-nota" + (S.pide ? " on" : "")); nt.appendChild(el("label", "", "¿Qué pasó? Dímelo en una frase"));
         var ta = el("textarea"); ta.setAttribute("aria-label", "Qué pasó"); nt.appendChild(ta);
-        var nb = el("div", "bt"), sg = el("button", "sec", "Sin nota"), gd = el("button", "", "Guardar"); sg.type = gd.type = "button"; nb.appendChild(sg); nb.appendChild(gd); nt.appendChild(nb); pg.appendChild(nt);
+        var nb = el("div", "bt"), sg = el("button", "sec", "Sin nota"), gd = el("button", "", "Guardar"); sg.type = gd.type = "button"; nb.appendChild(sg); nb.appendChild(gd); nt.appendChild(nb); caja.appendChild(nt);
         S.nota = { caja: nt, ta: ta };
         sg.onclick = function () { responder(S.pide, "", true); };
         gd.onclick = function () { responder(S.pide, ta.value.trim(), !ta.value.trim()); };
-        if (S.ops.length) pg.appendChild(pintarOpciones());   // elegir ahí mismo (#1220)
-        if (api.nota) pg.appendChild(pintarChat());           // la barra de chat: lo que anotes queda como ajuste (#1220)
         var rs = el("div", "sap-resp");
         [["si", "funciono", '<path d="M5 12.5l4.5 4.5L19 7.5"/>', "Funcionó"], ["no", "no", '<path d="M6 6l12 12M18 6L6 18"/>', "No"], ["raro", "raro", '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>', "Algo raro"]].forEach(function (b) {
-          var bt = el("button", b[0]); bt.type = "button"; bt.innerHTML = svg(b[2], S.banco ? 18 : 22); bt.appendChild(d.createTextNode(b[3])); bt.onclick = function () { if (S.pagina) S.pagina.parar(); voz.callar(); S.turno++; responder(b[1], "", false); }; rs.appendChild(bt);
+          var bt = el("button", b[0]); bt.type = "button"; bt.innerHTML = svg(b[2], 18); bt.appendChild(d.createTextNode(b[3])); bt.onclick = function () { if (S.pagina) S.pagina.parar(); voz.callar(); S.turno++; responder(b[1], "", false); }; rs.appendChild(bt);
         });
-        pg.appendChild(rs); S.botones = rs;
-        S.err = el("div", "sap-err"); pg.appendChild(S.err);
-        if (!S.banco) { var pie = el("div", "sap-pie"); pie.innerHTML = "También puedes decirlo en voz alta. Si algo falla, <b>el registro va a Claudio</b>."; pg.appendChild(pie); }
-      }
-      /* Ver sin probar: la página arriba (si tiene) y abajo su estado, los pasos para leer (si no tiene página), sus opciones
-         y la barra de chat. Elegir y anotar solo en una prueba del registro (con proyecto). */
-      function pintarVer() {
-        var P = S.prueba; pg.innerHTML = "";
-        if (S.banco && S.montado !== S.banco) { S.montado = S.banco; S.pagina = montarPagina(bn, S.banco, "Abriendo el prototipo…"); }
-        if (!S.banco) pg.appendChild(el("div", "sap-tit", P.nombre || p.titulo));
-        if (P.linea) pg.appendChild(el("div", "sap-est", P.linea));
-        if (!S.banco && S.lee.length) {
-          var ol = el("ol", "sap-lee");
-          S.lee.forEach(function (x) { var li = el("li", "", x.haces); li.appendChild(el("small", "", "Debería: " + x.deberia)); ol.appendChild(li);
-            if (x.visual && api.visual) { var vb = el("button", "sap-ver"); vb.type = "button"; vb.appendChild(el("span", "", "Ver en pantalla")); vb.onclick = function () { verVisual(x.visual); }; li.appendChild(vb); } });
-          pg.appendChild(ol);
-        }
-        if (S.ops.length && P.proyecto_id) pg.appendChild(pintarOpciones());
-        if (api.nota && P.proyecto_id) pg.appendChild(pintarChat());
-        S.err = el("div", "sap-err"); pg.appendChild(S.err);
-      }
-      /* ── Pruebas v2 (#1220): elegir ahí mismo ── */
-      function pintarOpciones() {
-        var caja = el("div", "sap-op");
-        S.ops.forEach(function (gr) {
-          var g = el("div", "g"); g.setAttribute("role", "radiogroup"); g.setAttribute("aria-label", gr.titulo || "Elige una opción");
-          if (gr.titulo) g.appendChild(el("b", "", gr.titulo));
-          var ya = S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k;
-          gr.opciones.forEach(function (o) {
-            var b = el("button", o.k === ya ? "on" : ""); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(o.k === ya));
-            b.appendChild(d.createTextNode(o.k)); if (o.t) b.appendChild(el("small", "", o.t));
-            b.onclick = function () { elegir(gr.grupo, o.k, false); }; b.dataset.k = o.k; g.appendChild(b);
-          });
-          var ok = el("span", "ok", ya ? "✓ Elegida" : ""); g.appendChild(ok);
-          gr._g = g; gr._ok = ok; caja.appendChild(g);
-        });
+        caja.appendChild(rs); S.botones = rs;
         return caja;
       }
-      function marcar(grupo, k, txt) {
-        S.ops.forEach(function (gr) {
-          if (gr.grupo !== grupo || !gr._g) return;
-          Array.prototype.forEach.call(gr._g.querySelectorAll("button"), function (b) { var on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
-          gr._ok.textContent = txt || "";
-        });
+      /* ── «Qué es y cómo probar»: lo que dice el banco, el estado y los pasos ── */
+      function pintarInfo() {
+        var caja = el("div", "sap-info"), pt = el("div", "sap-pt"); pt.appendChild(el("b", "", "Qué es y cómo probar"));
+        var c = el("button", "", "Cerrar"); c.type = "button"; c.onclick = function () { modo(""); }; pt.appendChild(c); caja.appendChild(pt);
+        if (S.prueba && S.prueba.linea) caja.appendChild(el("p", "", S.prueba.linea));
+        S.bAyuda.forEach(function (x) { if (!/^qu[eé] es y c[oó]mo probar$/i.test(x.t)) caja.appendChild(el(x.h ? "h3" : "p", "", x.t)); });
+        var pasos = S.prueba ? (S.prueba.pasos.length ? S.prueba.pasos : S.lee) : [];
+        if (pasos.length) {
+          caja.appendChild(el("h3", "", "Los pasos")); var ol = el("ol");
+          pasos.forEach(function (x) { var li = el("li", "", x.haces); li.appendChild(el("small", "", "Debería: " + x.deberia)); ol.appendChild(li); }); caja.appendChild(ol);
+        }
+        if (!S.bAyuda.length && !pasos.length) caja.appendChild(el("p", "", "Tócalo con el dedo, como en el de verdad. Para verlo más grande, «Pantalla completa»; con dos dedos se acerca."));
+        return caja;
       }
-      /* Se marca al instante (en el banco también), se guarda y se envía; si falla, vuelve a la de antes. desdeBanco: Juan la tocó dentro del banco. */
-      function elegir(grupo, k, desdeBanco) {
-        if (!api.elegir || !S.prueba) return;
-        var antes = S.anot.eleccion[grupo] && S.anot.eleccion[grupo].k;
-        if (antes === k) { marcar(grupo, k, "✓ Elegida"); if (!desdeBanco && S.pagina && S.pagina.elegir) S.pagina.elegir(grupo, k); return; }
-        marcar(grupo, k, "Guardando…"); if (!desdeBanco && S.pagina && S.pagina.elegir) S.pagina.elegir(grupo, k);
-        Promise.resolve(api.elegir({ proyecto_id: S.prueba.proyecto_id, grupo: grupo, opcion: k })).then(function (r) {
-          if (!S.vivo) return;
-          if (!r || !r.ok) { marcar(grupo, antes, ""); if (S.err) S.err.textContent = (r && r.error) || "No se guardó la elección."; return; }
-          S.anot = r.anotaciones || S.anot; marcar(grupo, k, "✓ Enviada");
-          if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
-        }, function () { if (S.vivo) { marcar(grupo, antes, ""); if (S.err) S.err.textContent = "No se guardó la elección. Intenta otra vez."; } });
-      }
-      /* ── Pruebas v2 (#1220): la barra de chat (texto, foto o nota de voz) ── */
+      /* ── Comentar: la barra «Anota un ajuste» (texto, foto o nota de voz) ── */
       function burbuja(n) {
         var b = el("div", ""), cuando = n.ts ? new Date(n.ts) : null;
         b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando ? " · " + cuando.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "")));
@@ -287,64 +606,85 @@
         return b;
       }
       function pintarChat() {
-        var cj = el("div", ""), ls = el("div", "sap-notas"); ls.setAttribute("aria-label", "Tus notas de esta prueba");
-        S.anot.notas.slice(-8).forEach(function (n) { ls.appendChild(burbuja(n)); });
-        if (S.anot.notas.length) cj.appendChild(ls);
+        var cj = el("div", ""), pt = el("div", "sap-pt"); pt.appendChild(el("b", "", "Comenta · queda como ajuste"));
+        var c = el("button", "", "Cerrar"); c.type = "button"; c.onclick = function () { modo(""); }; pt.appendChild(c); cj.appendChild(pt);
+        var ls = el("div", "sap-notas"); ls.setAttribute("aria-label", "Tus notas de esta prueba"); S.lsNotas = ls;
+        S.anot.notas.slice(-8).forEach(function (n) { ls.appendChild(burbuja(n)); }); cj.appendChild(ls);
         var bar = el("div", "sap-chat"), inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
-        var fo = el("button", "fo"); fo.type = "button"; fo.setAttribute("aria-label", "Agregar una foto"); fo.innerHTML = svg('<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/>', 20);
+        var fo = el("button", "fo"); fo.type = "button"; fo.setAttribute("aria-label", "Agregar una foto"); fo.innerHTML = svg(ICO.foto, 20);
         var ta = el("textarea"); ta.rows = 1; ta.placeholder = "Anota un ajuste…"; ta.setAttribute("aria-label", "Anotación de la prueba"); ta.value = S.borrador || "";
-        var mic = el("button", "mic"); mic.type = "button"; mic.setAttribute("aria-label", "Grabar una nota de voz"); mic.innerHTML = svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', 20);
-        var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Guardar la nota"); env.innerHTML = svg('<path d="M5 12h13M13 6l6 6-6 6"/>', 18); env.disabled = !ta.value.trim();
-        var st = el("div", "sap-chat-st");
-        bar.appendChild(fo); bar.appendChild(inp); bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env); cj.appendChild(bar); cj.appendChild(st);
-        var alto = function () { ta.style.height = "36px"; ta.style.height = Math.min(84, Math.max(36, ta.scrollHeight)) + "px"; };
+        var mic = el("button", "sap-mic" + (S.rec ? " on" : "")); mic.type = "button"; mic.setAttribute("aria-label", "Grabar una nota de voz"); mic.innerHTML = svg(ICO.mic, 20); mic.onclick = function () { grabar(); };
+        var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Guardar la nota"); env.innerHTML = svg(ICO.enviar, 18); env.disabled = !ta.value.trim();
+        bar.appendChild(fo); bar.appendChild(inp); bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env); cj.appendChild(bar);
+        var alto = function () { ta.style.height = "42px"; ta.style.height = Math.min(96, Math.max(42, ta.scrollHeight)) + "px"; };
         ta.oninput = function () { S.borrador = ta.value; env.disabled = !ta.value.trim(); alto(); };
         ta.onfocus = function () { voz.callar(); S.turno++; root.classList.remove("habla"); };   // escribiendo, la guía no habla ni escucha
-        function guardar(o, vista, ok) {
-          st.textContent = "Guardando…"; env.disabled = true;
-          Promise.resolve(api.nota(Object.assign({ proyecto_id: S.prueba.proyecto_id }, o))).then(function (r) {
-            if (!S.vivo) return;
-            if (!r || !r.ok) { st.textContent = (r && r.error) || "No se guardó. Intenta otra vez."; env.disabled = !ta.value.trim(); return; }
-            var n = r.nota || { ts: Date.now(), texto: o.texto || "" }; if (vista) n.vista = vista;
-            S.anot.notas.push(n); if (!ls.parentNode) cj.insertBefore(ls, bar); ls.appendChild(burbuja(n)); ls.scrollTop = ls.scrollHeight;
-            st.textContent = "Quedó como ajuste ✓"; setTimeout(function () { if (st.textContent === "Quedó como ajuste ✓") st.textContent = ""; }, 2500);
-            if (ok) ok();
-          }, function () { if (S.vivo) { st.textContent = "No se guardó. Intenta otra vez."; env.disabled = !ta.value.trim(); } });
-        }
-        env.onclick = function () { var t = ta.value.trim(); if (!t) return; guardar({ texto: t }, null, function () { ta.value = ""; S.borrador = ""; alto(); env.disabled = true; }); };
+        env.onclick = function () { var t = ta.value.trim(); if (!t) return; env.disabled = true; guardarNota({ texto: t }, null, function () { ta.value = ""; S.borrador = ""; alto(); }, function () { env.disabled = !ta.value.trim(); }); };
         fo.onclick = function () { inp.click(); };
         inp.onchange = function () {
           var fl = inp.files && inp.files[0]; inp.value = ""; if (!fl) return;
-          st.textContent = "Preparando la foto…";
-          achicar(fl).then(function (url) { var t = ta.value.trim(); guardar({ foto: url.split(",")[1], foto_mime: "image/jpeg", texto: t }, url, function () { ta.value = ""; S.borrador = ""; alto(); }); }, function () { st.textContent = "No pude leer esa foto."; });
+          aviso("Preparando la foto…");
+          achicar(fl).then(function (url) { var t = ta.value.trim(); guardarNota({ foto: url.split(",")[1], foto_mime: "image/jpeg", texto: t }, url, function () { ta.value = ""; S.borrador = ""; alto(); }); }, function () { aviso("No pude leer esa foto.", 4000); });
         };
-        var rec = null, partes = [];
-        mic.onclick = function () {
-          if (rec) { rec.stop(); return; }
-          if (!api.dictar || !navigator.mediaDevices || !w.MediaRecorder) { st.textContent = "Aquí no puedo grabar; escríbelo."; return; }
-          voz.callar(); S.turno++; root.classList.remove("habla");
-          navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
-            var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0];
-            partes = []; rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
-            rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
-            rec.onstop = function () {
-              flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; rec = null; mic.classList.remove("on");
-              if (!partes.length) { st.textContent = "No se grabó nada."; return; }
-              st.textContent = "Pasándola a texto…";
-              var fr = new FileReader();
-              fr.onload = function () {
-                var b64 = String(fr.result).split(",")[1];
-                Promise.resolve(api.dictar({ audio: b64, mime: mime })).then(function (r) {
-                  var t = r && r.ok && r.texto ? String(r.texto).trim() : "";
-                  guardar({ texto: t, voz: true, audio: b64, audio_mime: mime }, null);
-                }, function () { guardar({ texto: "", voz: true, audio: b64, audio_mime: mime }, null); });
-              };
-              fr.readAsDataURL(new Blob(partes, { type: mime }));
-            };
-            rec.start(); mic.classList.add("on"); st.textContent = "Te escucho… toca el micrófono para terminar.";
-          }, function () { st.textContent = "Sin permiso del micrófono; escríbelo."; });
-        };
+        setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (e) {} }, 60);
         return cj;
+      }
+      /* Lo que estaba viendo (va con la nota, para que el ajuste caiga en esa opción) */
+      function contexto() {
+        var t = [], tb = Array.prototype.filter.call(A.tira.children, function (b) { return b.dataset.k === S.herr; })[0];
+        if (tb) t.push(tb.textContent.trim());
+        if (/^d:/.test(S.herr)) { var g = S.herr.slice(2), k = (S.anot.eleccion[g] && S.anot.eleccion[g].k) || S.ver[g]; if (k) t.push(k); }
+        else S.bOps.forEach(function (o) { if (o.on && o.t) t.push(o.t); });
+        if (!soloVer && S.prueba && S.prueba.pasos.length) t.push("paso " + (S.i + 1));
+        return t.join(" · ").slice(0, 160);
+      }
+      function guardarNota(o, vista, ok, mal) {
+        if (!S.prueba) { aviso("Espera a que abra la prueba.", 3000); if (mal) mal(); return; }
+        if (!api.nota) { aviso("Aquí no se pueden guardar notas.", 4000); if (mal) mal(); return; }
+        aviso("Guardando…");
+        Promise.resolve(api.nota(Object.assign({ proyecto_id: S.prueba.proyecto_id || "", prueba_id: String(S.prueba.id || p.id || ""), donde: contexto() }, o))).then(function (r) {
+          if (!S.vivo) return;
+          if (!r || !r.ok) { aviso((r && r.error) || "No se guardó. Intenta otra vez.", 5000); if (mal) mal(); return; }
+          var n = r.nota || { ts: Date.now(), texto: o.texto || "" }; if (vista) n.vista = vista;
+          S.anot.notas.push(n); if (S.modo === "comenta" && S.lsNotas) { S.lsNotas.appendChild(burbuja(n)); S.lsNotas.scrollTop = S.lsNotas.scrollHeight; }
+          aviso("Quedó como ajuste ✓", 2500);
+          if (ok) ok();
+        }, function () { if (S.vivo) { aviso("No se guardó. Intenta otra vez.", 5000); if (mal) mal(); } });
+      }
+      /* El micrófono (arriba y en la barra): una nota de voz → texto → ajuste */
+      var partes = [];
+      function grabar() {
+        if (S.rec) { try { S.rec.stop(); } catch (e) {} return; }
+        if (!api.dictar || !navigator.mediaDevices || !w.MediaRecorder) { aviso("Aquí no puedo grabar; escríbelo en Comentar.", 4000); modo("comenta"); return; }
+        voz.callar(); S.turno++; root.classList.remove("habla");
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
+          var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0];
+          partes = []; var rec = S.rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+          rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+          rec.onstop = function () {
+            flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; S.rec = null; micOn(false);
+            if (!partes.length) { aviso("No se grabó nada.", 3000); return; }
+            aviso("Pasándola a texto…");
+            var fr = new FileReader();
+            fr.onload = function () {
+              var b64 = String(fr.result).split(",")[1];
+              Promise.resolve(api.dictar({ audio: b64, mime: mime })).then(function (r) {
+                var t = r && r.ok && r.texto ? String(r.texto).trim() : "";
+                guardarNota({ texto: t, voz: true, audio: b64, audio_mime: mime }, null);
+              }, function () { guardarNota({ texto: "", voz: true, audio: b64, audio_mime: mime }, null); });
+            };
+            fr.readAsDataURL(new Blob(partes, { type: mime }));
+          };
+          rec.start(); micOn(true); aviso("Te escucho… toca el micrófono para terminar.");
+        }, function () { aviso("Sin permiso del micrófono; escríbelo en Comentar.", 5000); });
+      }
+      function micOn(on) { Array.prototype.forEach.call(root.querySelectorAll(".sap-mic"), function (b) { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); }
+      function compartir() {
+        var id = S.prueba && S.prueba.proyecto_id ? S.prueba.proyecto_id : String(p.id || "").replace(/^pr:/, "");
+        var url = "https://hub.spacioam.com/alma/inicio.html?prueba=" + encodeURIComponent(id), nom = A.h.textContent;
+        if (navigator.share) { navigator.share({ title: nom, url: url }).catch(function () {}); return; }
+        var ok = function () { aviso("Enlace copiado", 2500); };
+        try { navigator.clipboard.writeText(url).then(ok, function () { aviso(url); }); } catch (e) { aviso(url); }
       }
       /* La foto se achica (lado mayor 1600 px, JPG) antes de subirla. */
       function achicar(fl) {
@@ -362,50 +702,19 @@
           fr.readAsDataURL(fl);
         });
       }
-      /* Sin banco (las pruebas de antes): el paso en grande, la roca y «Ver y probar en pantalla» si el paso lo trae */
-      function pintarSolo(x) {
-        var P = S.prueba, n = P.pasos.length, hechos = S.resp.filter(function (r) { return r === "funciono"; }).length;
-        pg.appendChild(el("div", "sap-tit", P.nombre)); pg.appendChild(el("div", "sap-sub", [P.sub, P.necesita ? "con " + P.necesita : ""].filter(Boolean).join(" · ")));
-        pg.appendChild(barra());
-        var nn = el("div", "sap-n"); nn.appendChild(el("span", "", "Paso " + (S.i + 1) + " de " + n)); nn.appendChild(el("span", "", hechos ? hechos + (hechos === 1 ? " funcionó" : " funcionaron") : "")); pg.appendChild(nn);
-        var vz = el("div", "sap-voz"), rc = el("div", "sap-roca"); vz.appendChild(rc);
-        if (w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { d: 64 }); } catch (e) {} }   // la misma piedra de Alma (una roca)
-        var lb = el("div", "lb"); lb.appendChild(d.createTextNode("Alma te guía")); lb.appendChild(ondas());
-        var corto = x.haces.length > 70 ? x.haces.slice(0, 68) + "…" : x.haces; S.dice = el("span", "q", /«/.test(corto) ? corto : "«" + corto + "»"); lb.appendChild(S.dice); vz.appendChild(lb); pg.appendChild(vz);
-        var st = el("div", "sap-step"); st.appendChild(el("div", "hz", "Qué haces" + (x.donde_tx ? " · " + x.donde_tx : ""))); st.appendChild(el("p", "", x.haces));
-        var es = el("div", "esp"); es.appendChild(el("b", "", "Lo que debería pasar")); es.appendChild(d.createTextNode(x.deberia)); st.appendChild(es);
-        if (x.visual && api.visual) {   // la prueba visual de este paso: se toca con el dedo y se vuelve a la prueba
-          var vb = el("button", "sap-ver"); vb.type = "button"; vb.innerHTML = svg('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 22);
-          var vt = el("span", "", "Ver y probar en pantalla"); vt.appendChild(el("small", "", "Tócalo con el dedo; luego vuelve y dime si funcionó")); vb.appendChild(vt);
-          vb.onclick = function () { voz.callar(); S.turno++; root.classList.remove("habla"); verVisual(x.visual); }; st.appendChild(vb);
-        }
-        pg.appendChild(st);
-        var rg = el("div", "sap-reg"); rg.appendChild(el("span", "", "Se anota")); ["Pasos de la app", "La voz", "Lo que digas", "Tiempos"].forEach(function (t) { rg.appendChild(el("i", "", t)); }); pg.appendChild(rg);
-      }
-      /* Con banco (#1213): arriba el banco (o el «visual» propio del paso); abajo «Paso n de N», lo que haces y «Debería…» */
-      function pintarBanco(x) {
-        var n = S.prueba.pasos.length, quiero = x.visual || S.banco;
-        if (quiero !== S.montado) { quitarBanco(); S.montado = quiero; S.pagina = montarPagina(bn, quiero, "Abriendo el banco de prueba…"); }
-        var top = el("div", "sap-pn-top"); top.appendChild(el("span", "n", "Paso " + (S.i + 1) + " de " + n)); top.appendChild(ondas()); top.appendChild(barra());
-        var db = el("button", "deb"); db.type = "button"; db.setAttribute("aria-expanded", String(!S.plegado)); db.appendChild(d.createTextNode("Debería…")); db.insertAdjacentHTML("beforeend", svg('<path d="M6 15l6-6 6 6"/>', 12)); top.appendChild(db);
-        pg.appendChild(top);
-        var tx = el("div", "sap-pn-tx"); tx.appendChild(el("p", "", x.haces));
-        var es = el("div", "esp" + (S.plegado ? " plegado" : "")); es.appendChild(el("b", "", "Debería pasar")); es.appendChild(d.createTextNode(x.deberia)); tx.appendChild(es); pg.appendChild(tx);
-        db.onclick = function () { S.plegado = !S.plegado; es.classList.toggle("plegado", S.plegado); db.setAttribute("aria-expanded", String(!S.plegado)); };
-      }
-      function quitarBanco() { if (S.pagina) { S.pagina.quitar(); S.pagina = null; } S.montado = ""; if (bn) bn.innerHTML = ""; }
+      function quitarBanco() { if (S.pagina) { S.pagina.quitar(); S.pagina = null; } S.montado = ""; A.pant.innerHTML = ""; }
       /* Alma dice el paso y luego escucha «funcionó», «no» o «algo raro» (dos intentos; los botones siempre sirven). */
       function hablar(t, intentos) {
         var mio = ++S.turno; intentos = intentos == null ? 2 : intentos;
         root.classList.add("habla");
         voz.decir(t).then(function () {
           root.classList.remove("habla");
-          if (!S.vivo || mio !== S.turno || S.ocupado) return;
+          if (!S.vivo || mio !== S.turno || S.ocupado || S.fin) return;
           S.oyendo = true;
           return voz.escuchar(S.pide ? 12 : 8).then(function (oido) {
             S.oyendo = false;
             if (!S.vivo || mio !== S.turno || S.ocupado || !oido) return;
-            if (S.pide) { S.nota.ta.value = oido; responder(S.pide, oido, false); return; }
+            if (S.pide) { if (S.nota) S.nota.ta.value = oido; responder(S.pide, oido, false); return; }
             S.ocupado = true;
             Promise.resolve(api.paso({ prueba_id: S.prueba.id, i: S.i, dicho: oido })).then(function (r) {
               S.ocupado = false;
@@ -416,51 +725,60 @@
           });
         });
       }
+      function botones(on) { if (S.botones) Array.prototype.forEach.call(S.botones.children, function (b) { b.disabled = !on; }); }
       function responder(resp, nota, sinNota) {
-        if (S.ocupado || !S.prueba) return;
-        S.ocupado = true; S.err.textContent = "";
-        Array.prototype.forEach.call(S.botones.children, function (b) { b.disabled = true; });
+        if (S.ocupado || !S.prueba || S.fin) return;
+        S.ocupado = true; if (S.err) S.err.textContent = ""; botones(false);
         Promise.resolve(api.paso({ prueba_id: S.prueba.id, i: S.i, respuesta: resp, nota: nota || "", sin_nota: !!sinNota })).then(function (r) {
-          S.ocupado = false; Array.prototype.forEach.call(S.botones.children, function (b) { b.disabled = false; });
+          S.ocupado = false; botones(true);
           despues(r);
-        }, function () { S.ocupado = false; Array.prototype.forEach.call(S.botones.children, function (b) { b.disabled = false; }); S.err.textContent = "No se guardó. Intenta otra vez."; });
+        }, function () { S.ocupado = false; botones(true); if (S.err) S.err.textContent = "No se guardó. Intenta otra vez."; });
       }
       function despues(r) {
         if (!S.vivo) return;
-        if (!r || !r.ok) { S.err.textContent = (r && r.error) || "No se guardó. Intenta otra vez."; return; }
-        if (r.pide_nota) { S.pide = r.respuesta; S.nota.caja.classList.add("on"); S.nota.ta.focus(); hablar(r.decir, 0); return; }
+        if (!r || !r.ok) { if (S.err) S.err.textContent = (r && r.error) || "No se guardó. Intenta otra vez."; return; }
+        if (S.herr !== "probar" || S.modo) { S.modo = ""; elegirHerr("probar"); }
+        if (r.pide_nota) { S.pide = r.respuesta; if (S.nota) { S.nota.caja.classList.add("on"); S.nota.ta.focus(); } hablar(r.decir, 0); return; }
         S.pide = null; S.resp[r.i] = r.respuesta;
         if (r.fin) { terminar(); return; }
-        S.i = r.siguiente; pintar(); hablar(r.decir);
+        S.i = r.siguiente;
+        var x = S.prueba.pasos[S.i] || {}, quiero = x.visual || S.banco;   // un paso con su propio «visual» lo pone en el escenario
+        if ((quiero || "") !== S.montado) montar(quiero); else if (!quiero && S.solaTx) S.solaTx.textContent = x.haces || "";
+        herramientas(); hablar(r.decir);
       }
       function terminar() {
-        if (S.banco) { quitarBanco(); if (bn) bn.remove(); bn = null; S.banco = ""; root.classList.remove("sap-b"); rotulo.textContent = "Prueba guiada · grabando"; }   // el resultado, como siempre
-        pg.innerHTML = ""; var f = el("div", "sap-fin"); f.appendChild(el("b", "", "Guardando el registro…")); pg.appendChild(f);
+        S.fin = true; if (S.pagina) S.pagina.parar(); A.tira.style.display = "none";
+        var pn = A.panel; pn.innerHTML = ""; var f = el("div", "sap-fin"); f.appendChild(el("b", "", "Guardando el registro…")); pn.appendChild(f);
         Promise.resolve(api.terminar({ prueba_id: S.prueba.id })).then(function (r) {
           if (!S.vivo) return;
-          pg.innerHTML = ""; f = el("div", "sap-fin");
+          pn.innerHTML = ""; f = el("div", "sap-fin");
           f.appendChild(el("b", "", r && r.ok ? (r.cerrada ? "Funcionó" : "Quedó anotado") : "No se guardó"));
           f.appendChild(el("p", "", r && r.ok ? (r.cerrada ? r.resumen + " Quedó en «Probadas hoy»." : r.resumen + " El registro va a Claudio: ves lo que concluya en la tarjeta.") : (r && r.error) || "Intenta otra vez."));
-          var c = el("button", "", "Listo"); c.type = "button"; c.onclick = cerrar; f.appendChild(c); pg.appendChild(f);
+          var c = el("button", "", "Listo"); c.type = "button"; c.onclick = cerrar; f.appendChild(c); pn.appendChild(f);
           if (r && r.ok && r.decir) hablarSolo(r.decir);
-        }, function () { if (S.vivo) { pg.innerHTML = ""; var g = el("div", "sap-fin"); g.appendChild(el("b", "", "No se guardó")); var c2 = el("button", "", "Cerrar"); c2.type = "button"; c2.onclick = cerrar; g.appendChild(c2); pg.appendChild(g); } });
+        }, function () { if (S.vivo) { pn.innerHTML = ""; var g = el("div", "sap-fin"); g.appendChild(el("b", "", "No se guardó")); var c2 = el("button", "", "Cerrar"); c2.type = "button"; c2.onclick = cerrar; g.appendChild(c2); pn.appendChild(g); } });
       }
       /* La página (prueba visual o banco de prueba) va en un iframe con sandbox SIN allow-same-origin: corre sus scripts pero
          no ve la sesión de la app. La voz local en la página (Juan, 3-dic-2026: «que también se escuche»): la página aislada no
          ve la app; le pide a esta pantalla que diga una frase con postMessage y esta la dice con la voz local (en la app, el
          puente; fuera, el navegador), con la voz que pida la línea (alma · claudio · maricarmen). Solo se aceptan mensajes de
-         ESE iframe y solo «hola», «decir» (hasta 400 letras), «callar» y «elegir» (una opción del guion). → { quitar(), parar(), elegir() } */
+         ESE iframe: con tipo «alma-voz» solo «hola», «decir» (hasta 400 letras), «callar» y «elegir» (una opción del guion, que
+         solo se MUESTRA); con tipo «alma-armazon», lo que manda su adaptador (pestañas, botones, acercamiento), que solo se
+         pinta como texto. → { quitar(), parar(), elegir(), armazon() } */
       function montarPagina(caja, id, espera) {
         var f = null, viva = true, msg = el("div", "msg", espera || "Abriendo la prueba visual…"); caja.appendChild(msg);
         var resp = function (o) { try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-voz" }, o), "*"); } catch (e) {} };
         function oir(ev) {
           if (!f || ev.source !== f.contentWindow) return;
-          var m = ev.data; if (!m || m.tipo !== "alma-voz") return;
+          var m = ev.data; if (m && m.tipo === "alma-armazon") { delBanco(m); return; }
+          if (!m || m.tipo !== "alma-voz") return;
           if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES });
           else if (m.que === "callar") voz.callar();
-          else if (m.que === "elegir") {   // Juan tocó una opción DENTRO del banco: es la misma elección (#1220)
+          else if (m.que === "elegir") {   // Juan tocó una opción DENTRO del banco: se muestra y queda lista para «Elegir» (#1220)
             var gr = (S.ops || []).filter(function (x) { return x.grupo === String(m.grupo || ""); })[0];
-            if (gr && gr.opciones.some(function (o) { return o.k === String(m.opcion || ""); })) elegir(gr.grupo, String(m.opcion), true);
+            if (gr && gr.opciones.some(function (o) { return o.k === String(m.opcion || ""); }) && !(S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k)) {
+              S.ver[gr.grupo] = String(m.opcion); if (S.herr === "d:" + gr.grupo && !S.modo) pintarPanel();
+            }
           }
           else if (m.que === "decir") {
             /* La página habla: la guía calla y deja de escuchar (que no se oiga a sí misma como respuesta) */
@@ -472,29 +790,24 @@
         Promise.resolve(api.visual(id)).then(function (r) {
           if (!viva) return;
           if (!r || !r.ok || !r.html) { msg.textContent = (r && r.error) || "No pude abrir la prueba visual."; return; }
-          f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual"); f.srcdoc = r.html;
-          f.addEventListener("load", function () {   // el banco abre en la opción ya elegida (#1220)
+          S.aparatoPag = aparatoDe(r.html); S.aparato = S.aparatoPag;
+          f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual");
+          f.srcdoc = conAdaptador(r.html);   // el archivo tal cual, más su adaptador al armazón
+          f.addEventListener("load", function () {   // el prototipo abre en la opción ya elegida (#1220)
             Object.keys((S.anot && S.anot.eleccion) || {}).forEach(function (g) { resp({ que: "elegir", grupo: g, opcion: S.anot.eleccion[g].k }); });
+            if (S.full) f.contentWindow.postMessage({ tipo: "alma-armazon", que: "zoom", on: true }, "*");
           });
-          msg.remove(); caja.appendChild(f);
+          msg.remove(); caja.appendChild(f); ajustarMarco();
         }, function () { if (viva) msg.textContent = "No pude abrir la prueba visual. Intenta otra vez."; });
         return {
           parar: function () { if (f) resp({ que: "parar" }); },   // la prueba sigue: la conversación de ejemplo que sonaba se para
-          elegir: function (grupo, k) { if (f) resp({ que: "elegir", grupo: grupo, opcion: k }); },   // el banco muestra la opción elegida (#1220)
+          elegir: function (grupo, k) { if (f) resp({ que: "elegir", grupo: grupo, opcion: k }); },   // el prototipo muestra la opción
+          armazon: function (o) { if (f) try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-armazon" }, o), "*"); } catch (e) {} },
           quitar: function () { viva = false; w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
         };
-      }
-      /* Sin banco: «Ver y probar en pantalla» abre la prueba visual del paso a pantalla completa y se vuelve a la prueba. */
-      function verVisual(id) {
-        var v = el("div", "sap-vis"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Prueba visual");
-        var hd = el("div", "sap-vis-hd"); hd.appendChild(el("small", "", "Prueba visual")); var vo = el("button", "", "Volver a la prueba"); vo.type = "button"; hd.appendChild(vo); v.appendChild(hd);
-        var caja = el("div", ""); caja.style.cssText = "flex:1;display:flex;flex-direction:column;min-height:0"; v.appendChild(caja);
-        root.appendChild(v); void v.offsetWidth; v.classList.add("on");
-        var pv = montarPagina(caja, id);
-        vo.onclick = function () { pv.quitar(); v.classList.remove("on"); setTimeout(function () { v.remove(); }, 320); };
       }
       function hablarSolo(t) { root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
     });
   }
-  w.SAPrueba = { abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz };
+  w.SAPrueba = { abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, PROTO: PROTO };
 })(window, document);

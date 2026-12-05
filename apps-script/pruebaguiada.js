@@ -509,7 +509,7 @@ function pruebaAnotaciones_(m) {
   var aj = (m && m.ajustes) || [], notas = [], eleccion = {};
   aj.forEach(function (a) {
     if (a.de !== 'juan') return;
-    if (a.tipo === 'eleccion' && a.grupo) eleccion[a.grupo] = { k: a.opcion, ts: Number(a.ts) || 0 };
+    if (a.tipo === 'eleccion' && a.grupo) { if (a.opcion) eleccion[a.grupo] = { k: a.opcion, ts: Number(a.ts) || 0 }; else delete eleccion[a.grupo]; }   // sin opción: la deshizo (5-dic-2026)
     else if (a.tipo === 'nota') notas.push({ ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz });
   });
   return { notas: notas.slice(-20), eleccion: eleccion };
@@ -536,32 +536,39 @@ function pruebaArchivo_(data, mime, proyecto) {
   var f = pruebaCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(data), mime, nombre));
   return { id: f.getId(), nombre: nombre, mime: mime };
 }
-/* { proyecto_id, texto?, foto?: base64, foto_mime?, audio?: base64, audio_mime?, voz?: true (texto dictado) } */
+/* { proyecto_id, texto?, foto?: base64, foto_mime?, audio?: base64, audio_mime?, voz?: true (texto dictado), donde? (lo que estaba
+   viendo: herramienta · opción · paso) }. Un prototipo solo (prueba_id pv:<archivo>, sin proyecto) guarda su nota con su id
+   (pvNotaGuardar_, pruebahistorial.js): el micrófono sirve en toda prueba (Juan, 5-dic-2026). */
 function pruebaNota_(adm, b) {
   var texto = String(b.texto || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500), adj = null;
   if (!texto && !b.foto && !b.audio) return { ok: false, error: 'Escribe algo, o manda una foto o una nota de voz.' };
+  var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
+  var donde = String(b.donde || '').replace(/[\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   if (b.foto || b.audio) {
-    var pid = String(b.proyecto_id || '').replace(/[^\w-]/g, '').slice(0, 40), ar = b.foto ? pruebaArchivo_(b.foto, b.foto_mime || 'image/jpeg', pid) : pruebaArchivo_(b.audio, b.audio_mime, pid);
+    var pid = String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40), ar = b.foto ? pruebaArchivo_(b.foto, b.foto_mime || 'image/jpeg', pid) : pruebaArchivo_(b.audio, b.audio_mime, pid);
     if (ar.error) return { ok: false, error: ar.error }; adj = ar;
   }
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
     var a = { ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto || (adj ? (/^audio/.test(adj.mime) ? 'Nota de voz' : 'Foto') : '') };
-    if (adj) a.adjunto = adj; if (b.voz) a.voz = true;
+    if (adj) a.adjunto = adj; if (b.voz) a.voz = true; if (donde) a.donde = donde;
+    if (pv) return pvNotaGuardar_(pv, a);
+    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
     m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
     return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: adj, voz: !!a.voz }, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }
 }
-/* { proyecto_id, grupo, opcion } → se guarda, y la última elección de cada grupo es la que vale */
+/* { proyecto_id, grupo, opcion } → se guarda, y la última elección de cada grupo es la que vale. opcion "" = «Deshacer»: la
+   pregunta vuelve a quedar sin elegir (Juan, 5-dic-2026: elegir es un botón aparte y se puede deshacer). */
 function pruebaElegir_(adm, b) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
     var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion, grupos = (ng && ng.opciones) || g.opciones || [];
     var gr = grupos.filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, error: 'Esa prueba no tiene ese grupo de opciones.' };
-    var op = gr.opciones.filter(function (o) { return o.k === String(b.opcion || ''); })[0]; if (!op) return { ok: false, error: 'Esa opción no existe.' };
-    var a = { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') };
+    var k = String(b.opcion || ''), op = k ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !op) return { ok: false, error: 'Esa opción no existe.' };
+    var a = op ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') }
+      : { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: '', texto: 'Deshizo su elección' + (gr.titulo ? ' en ' + gr.titulo : '') + ': vuelve a estar sin elegir' };
     m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
     return { ok: true, texto: a.texto, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }

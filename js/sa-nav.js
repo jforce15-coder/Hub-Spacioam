@@ -1631,7 +1631,7 @@
     }
     if ((fase === "cara" || fase === "se_va") && !rm) {
       var tc = ms - t3, pp = T.parpadeo_s * 1000, ph = (tc + pp / 2) % pp;
-      if (ph < T.parpadeo_ms && exK < .05) cierra = .85 * sin(PI * ph / T.parpadeo_ms);   // parpadea de vez en cuando (no con una expresión)
+      if (tc > pp && ph < T.parpadeo_ms && exK < .05) cierra = .85 * sin(PI * ph / T.parpadeo_ms);   // parpadea de vez en cuando (no con una expresión); el primero, pasado un ciclo: al abrir son solo dos parpadeos. Decisión 009 (docs/decisiones/009-inicio-sin-sol.md)
       mira = sin(2 * PI * tc / (T.mira.ciclo_s * 1000)) * sm(tc / 1500) * (1 - exK);   // mira de lado despacio, y la roca con ella
     }
     var va = fase === "se_va" ? sm((ms - t4) / (t5 - t4)) : fase === "lisa" ? 1 : 0;
@@ -6684,7 +6684,7 @@
         var a = { logo: 0, forma: t1 + CT.forma_s * 500, m: t1 - 300, robot: t2 - (CT.robot ? CT.robot.ms : 0) - 900, saludo: t2 - 400, cara: t2 + CT.saludo_s * 1000 + 600, lisa: t2 + (CT.queda_s + CT.se_va_s) * 1000 - 1200, sin_ojos: t2 + (CT.queda_s + CT.se_va_s) * 1000 + 400 }[o.ir];
         if (a != null) { CA.base = a; CA.t1 = now; ms = a; CA.llego = false; CA.formada = false; CA.abreT0 = 0; }
       }
-      if (o.dia === "otra") { CA.base = ms = t2; CA.t1 = now; CA.formada = true; CA.abreT0 = RM ? 0 : now; CA.llego = false; }   // como una apertura que no es la primera del día
+      if (o.dia === "otra") { CA.base = ms = t2 + CT.saludo_s * 1000; CA.t1 = now; CA.formada = true; CA.abreT0 = RM ? 0 : now; CA.llego = false; }   // como una apertura que no es la primera del día
       almaLoopOn();
       var p = rocaCaraPose(ms, CT, RM, { saludo: CA.saludo, m: CA.m, formada: CA.formada });
       return { formada: !!CA.formada, fase: p.fase, ms: Math.round(ms), u: +p.u.toFixed(3), rapido: CA.rap, total_ms: t2 + (CT.queda_s + CT.se_va_s) * 1000, ex: CA.ex ? CA.ex.nombre : null, fija: CA.fija, m: CA.m, saludo: CA.saludo, personaje: CA.pers };

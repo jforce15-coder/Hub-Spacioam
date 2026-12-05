@@ -909,6 +909,9 @@ function procesarCola() {
   cupoFuncion_('amanoPrepararSiToca_'); try { amanoPrepararSiToca_(); } catch (e) { console.error('amanoPrepararSiToca_: ' + e); }   // A la mano: prepara lo cercano con la copia de Epi; sin internet para la limpieza (amano.js)
   cupoCanal_('Voz');
   cupoFuncion_('vozChicoSiToca_'); try { vozChicoSiToca_(); } catch (e) { console.error('vozChicoSiToca_: ' + e); }   // el Hub chico de la voz: su paquete si cambió (o cada 10 min) y su cola de tiempos y uso (vozchico.js)
+  /* Lectura de la semana: si la vuelta siguiente del armado por partes lleva más de 4 min de atraso (su activador no corrió),
+     la corre aquí; con el cupo en pausa solo lo anota. Sin armado solo lee una propiedad; al final, para no atrasar nada (lectura.js). */
+  cupoFuncion_('lecturaRespaldo_'); try { lecturaRespaldo_(inicioCola); } catch (e) { console.error('lecturaRespaldo_: ' + e); }
 }
 function procesarColaNucleo_() {
   const props = PropertiesService.getScriptProperties();

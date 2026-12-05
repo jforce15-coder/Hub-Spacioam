@@ -1133,17 +1133,24 @@ function lecturaHtml_(temas, fecha) {
    Cada vuelta (una ejecución de Apps Script, que corta a los 6 min) arma temas mientras lleve menos de LECTURA_VUELTA_SEG_
    segundos: cada uno con el modelo, su texto completo y sus fotos, y lo guarda en el AVANCE (un JSON en el Drive del Hub).
    Lo que falta sigue en la vuelta siguiente: el activador de un solo uso lecturaSeguir (en 1 min; uno de respaldo a los
-   6 min por si la vuelta se corta) y, si tampoco, aprender (cada hora, lecturaSiToca_). La edición se GUARDA (y, con
+   6 min por si la vuelta se corta) y, si tampoco, el respaldo de procesarCola (lecturaRespaldo_: cada minuto mira si la
+   vuelta siguiente lleva más de 4 min de atraso y la corre ahí). La edición se GUARDA (y, con
    LECTURA_CORREO = si, se manda) solo cuando están todos los temas: nunca queda una a medias como la vigente.
    · LECTURA_ARMADO = { modo (enviar: el sábado o lectura_enviar · guardar: robot lectura_armar con guardar), semana,
      ahora (la hora del armado: los 7 días se cuentan desde ella en todas las vueltas), temas (los marcados al empezar: la unión de
      todos los perfiles), perfiles (quién marcó qué, #1170 T5), hechos, intentos { tema: n }, vueltas, avance (id del JSON), turno (hasta cuándo es de la vuelta que corre: dos
-     vueltas no se pisan; si una se cortó, vence sola) }.
+     vueltas no se pisan; si una se cortó, vence sola), sigue (cuándo sale la vuelta siguiente), pausa { motivo, texto, desde }
+     (5-dic-2026: con el cupo de Google en pausa de fondo o el Hub apagado por el traslado, el armado lo dice en vez de
+     quedarse mudo), aviso (lo que falló al programar la vuelta siguiente), respaldos (cuántas corrió el respaldo) }.
+   · Pausa por cupo (5-dic-2026: el armado del sábado se quedó 7 h en 9 de 12 temas): lecturaSeguir no arma con el cupo en
+     pausa de fondo; lo anota en la pausa y se vuelve a programar en LECTURA_PAUSA_MS_ (10 min): sigue sola cuando el cupo
+     baja, sin esperar a aprender (que con el cupo en pausa tampoco llega a la Lectura).
    · Reintentos: si el modelo no contesta, el tema se vuelve a intentar en la vuelta siguiente; al LECTURA_INTENTOS_ sale
      con lo más nuevo (con variedad) y, si su vuelta se cortó más veces, sin texto completo ni fotos. Más de
      LECTURA_VUELTAS_MAX_ vueltas = se deja (LECTURA_ULTIMA «error») sin tocar la edición vigente.
    · Un armado de otra semana o de hace más de 2 días se tira al empezar otro. */
 var LECTURA_VUELTA_SEG_ = 120, LECTURA_PUBLICAR_SEG_ = 240, LECTURA_TURNO_SEG_ = 330, LECTURA_SEGUIR_MS_ = 60000, LECTURA_INTENTOS_ = 3, LECTURA_VUELTAS_MAX_ = 15, LECTURA_ARMADO_VIEJO_ = 2 * 864e5;
+var LECTURA_PAUSA_MS_ = 10 * 60000, LECTURA_TARDE_MS_ = 4 * 60000, LECTURA_RESPALDO_SEG_ = 120;
 function lecturaArmado_() { try { var s = JSON.parse(lecturaProp_('LECTURA_ARMADO') || 'null'); return s && s.avance && Array.isArray(s.temas) ? s : null; } catch (e) { return null; } }
 function lecturaArmadoPoner_(st) { var P = PropertiesService.getScriptProperties(); if (st) P.setProperty('LECTURA_ARMADO', JSON.stringify(st)); else P.deleteProperty('LECTURA_ARMADO'); }
 /* Lo que dice el robot (lectura_armado) del armado en curso, o null. */
@@ -1151,7 +1158,8 @@ function lecturaArmadoInfo_(st) {
   if (!st) return null;
   var ahora = lecturaReloj_();
   return { modo: st.modo, semana: st.semana, temas: st.temas.length, hechos: st.hechos.length, faltan: st.temas.filter(function (id) { return st.hechos.indexOf(id) < 0; }),
-    vueltas: st.vueltas || 0, minutos: Math.round((ahora - Number(st.inicio || ahora)) / 6e4), corriendo: Number(st.turno || 0) > ahora, intentos: st.intentos || {} };
+    vueltas: st.vueltas || 0, minutos: Math.round((ahora - Number(st.inicio || ahora)) / 6e4), corriendo: Number(st.turno || 0) > ahora, intentos: st.intentos || {},
+    siguiente: st.sigue ? new Date(Number(st.sigue)).toISOString() : '', pausa: st.pausa || null, aviso: st.aviso || '', respaldos: st.respaldos || 0 };
 }
 /* Tira el armado (su avance va a la papelera) y su activador. */
 function lecturaArmadoTirar_(st) {
@@ -1194,16 +1202,18 @@ function lecturaArmadoEmpezar_(opc) {
 function lecturaArmadoSeguirAhora_(opc) {
   if (!(opc && opc.enCola)) return lecturaArmadoVuelta_();
   var st = lecturaArmado_();
-  if (st && Number(st.turno || 0) <= lecturaReloj_()) lecturaSeguirProgramar_(1000);
+  if (st && Number(st.turno || 0) <= lecturaReloj_()) { lecturaSeguirAnotar_(st, 1000, lecturaSeguirProgramar_(1000)); lecturaArmadoPoner_(st); }
   return { ok: true, armando: true, armado: lecturaArmadoInfo_(st) };
 }
-/* Una vuelta. Devuelve el resultado de la edición si quedó guardada, o { ok, armando: true, armado } si sigue. */
-function lecturaArmadoVuelta_() {
-  var t0 = lecturaReloj_();
+/* Una vuelta. Devuelve el resultado de la edición si quedó guardada, o { ok, armando: true, armado } si sigue.
+   opc.gastado (ms): lo que la ejecución ya lleva (el respaldo de procesarCola): se descuenta del tiempo de la vuelta. */
+function lecturaArmadoVuelta_(opc) {
+  var t1 = lecturaReloj_(), t0 = t1 - Math.max(0, Number(opc && opc.gastado) || 0);
   var st = conCandado_(function () {
     var s = lecturaArmado_(); if (!s) return null;
-    if (Number(s.turno || 0) > t0) return 'ocupado';
-    s.turno = t0 + LECTURA_TURNO_SEG_ * 1000; s.vueltas = (Number(s.vueltas) || 0) + 1; s.intentos = s.intentos || {};
+    if (Number(s.turno || 0) > t1) return 'ocupado';
+    s.turno = t1 + LECTURA_TURNO_SEG_ * 1000; s.sigue = s.turno + 30000; s.vueltas = (Number(s.vueltas) || 0) + 1; s.intentos = s.intentos || {};
+    delete s.pausa; if (opc && opc.respaldo) { s.respaldos = (Number(s.respaldos) || 0) + 1; s.aviso = opc.respaldo; }
     lecturaArmadoPoner_(s); return s;
   }, { espera: 5000, ocupado: 'ocupado' });
   if (!st) return { ok: false, error: 'No hay ninguna Lectura armándose.' };
@@ -1216,7 +1226,8 @@ function lecturaArmadoVuelta_() {
     console.error('Lectura de la semana: ' + motivo);
     return { ok: false, error: motivo };
   }
-  lecturaSeguirProgramar_(LECTURA_TURNO_SEG_ * 1000 + 30000);   // respaldo: si esta vuelta se corta, la siguiente sale igual
+  var errResp = lecturaSeguirProgramar_(LECTURA_TURNO_SEG_ * 1000 + 30000);   // respaldo: si esta vuelta se corta, la siguiente sale igual
+  if (errResp) { st.aviso = lecturaAvisoTexto_(errResp); lecturaArmadoPoner_(st); }
   var av = lecturaDriveLeer_(st.avance);
   if (!av || typeof av.temas !== 'object' || Array.isArray(av.temas)) { av = { temas: {}, vistos: {} }; st.hechos = []; }   // el avance no se pudo leer: se rehace
   var cfg = lecturaCfg_(), porId = lecturaTemasPorId_(cfg);   // también los «Mis fuentes» de cada perfil (#1170 T5)
@@ -1241,29 +1252,69 @@ function lecturaArmadoVuelta_() {
     var r = lecturaEdicionDe_(st.temas.map(function (id) { return av.temas[id]; }), st.ahora, st.perfiles);
     var o = lecturaPublicar_(r, { correo: st.modo === 'enviar' });
     if (o.guardada || o.enviado || !r.piezas) { lecturaArmadoTirar_(st); o.vueltas = st.vueltas; o.minutos = Math.round((lecturaReloj_() - Number(st.inicio || t0)) / 6e4); return o; }
-    st.turno = 0; lecturaArmadoPoner_(st); lecturaSeguirProgramar_(LECTURA_SEGUIR_MS_, true);   // no se pudo guardar: otra vuelta lo reintenta
+    st.turno = 0; lecturaSeguirAnotar_(st, LECTURA_SEGUIR_MS_, lecturaSeguirProgramar_(LECTURA_SEGUIR_MS_, true)); lecturaArmadoPoner_(st);   // no se pudo guardar: otra vuelta lo reintenta
     o.armando = true; o.armado = lecturaArmadoInfo_(st); return o;
   }
-  st.turno = 0; lecturaArmadoPoner_(st); lecturaSeguirProgramar_(LECTURA_SEGUIR_MS_, true);
+  st.turno = 0; lecturaSeguirAnotar_(st, LECTURA_SEGUIR_MS_, lecturaSeguirProgramar_(LECTURA_SEGUIR_MS_, true)); lecturaArmadoPoner_(st);
   return { ok: true, armando: true, armado: lecturaArmadoInfo_(st) };
 }
-/* El activador de un solo uso de la vuelta siguiente: uno solo (reemplazar = el que haya se cambia por uno en ms). */
+/* El activador de un solo uso de la vuelta siguiente: uno solo (reemplazar = el que haya se cambia por uno en ms).
+   Devuelve '' si quedó programado, o el error (p. ej. el tope de activadores del proyecto): quien llama lo anota. */
 function lecturaSeguirProgramar_(ms, reemplazar) {
   try {
     var ya = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'lecturaSeguir'; });
-    if (ya.length && !reemplazar) return;
+    if (ya.length && !reemplazar) return '';
     ya.forEach(function (t) { ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger('lecturaSeguir').timeBased().after(ms).create();
-  } catch (e) { console.error('lecturaSeguirProgramar_: ' + e); }
+    return '';
+  } catch (e) { console.error('lecturaSeguirProgramar_: ' + e); return String(e && e.message || e).slice(0, 160) || 'error'; }
+}
+function lecturaAvisoTexto_(err) { return 'No pude programar la vuelta siguiente (' + err + '); el respaldo la corre en unos minutos.'; }
+/* Anota en el armado cuándo sale la vuelta siguiente y si su activador no se pudo programar (no guarda: quien llama guarda). */
+function lecturaSeguirAnotar_(st, ms, err) { st.sigue = lecturaReloj_() + ms; if (err) st.aviso = lecturaAvisoTexto_(err); else if (/^No pude programar/.test(st.aviso || '')) delete st.aviso; }
+/* El armado no puede seguir ahora (motivo 'cupo': pausa de fondo; 'traslado': este Hub está apagado): lo anota para que
+   lectura_armado lo diga y, con el cupo, se vuelve a mirar en LECTURA_PAUSA_MS_. Devuelve lo que dice el robot. */
+function lecturaPausar_(motivo) {
+  var pct = null;
+  if (motivo === 'cupo') { try { pct = Math.round(cupoNivel_().pct); } catch (e) {} }
+  var texto = motivo === 'traslado' ? 'En pausa: este Hub está apagado por el traslado a Workspace; el armado no sigue aquí.'
+    : 'En pausa por el cupo de Google' + (pct != null ? ' (' + pct + ' %)' : '') + ': lo de fondo se pausa desde el 60 %. Sigue sola cuando baje; lo vuelvo a mirar cada ' + Math.round(LECTURA_PAUSA_MS_ / 60000) + ' min.';
+  var err = motivo === 'cupo' ? lecturaSeguirProgramar_(LECTURA_PAUSA_MS_, true) : '';
+  var st = conCandado_(function () {
+    var s = lecturaArmado_(); if (!s || Number(s.turno || 0) > lecturaReloj_()) return s;
+    var ahora = new Date(lecturaReloj_()).toISOString();
+    s.pausa = { motivo: motivo, texto: texto, desde: s.pausa && s.pausa.motivo === motivo ? s.pausa.desde : ahora, visto: ahora };
+    if (motivo === 'cupo') lecturaSeguirAnotar_(s, LECTURA_PAUSA_MS_, err); else s.sigue = 0;
+    lecturaArmadoPoner_(s); return s;
+  }, { espera: 5000, ocupado: null });
+  console.log('Lectura de la semana: ' + texto);
+  return { ok: true, armando: true, pausa: true, armado: lecturaArmadoInfo_(st || lecturaArmado_()) };
+}
+/* El respaldo de la vuelta siguiente (procesarCola, cada minuto; 5-dic-2026: el activador de un solo uso no corrió y el
+   armado se quedó 29 min sin segunda vuelta). Sin armado solo lee una propiedad. Si la vuelta siguiente lleva más de
+   LECTURA_TARDE_MS_ de atraso: con el cupo en pausa lo anota (lecturaPausar_); si no, la corre aquí mismo (si la pasada
+   de procesarCola lleva menos de LECTURA_RESPALDO_SEG_; si no, en la pasada siguiente). inicio = Date.now() de la pasada. */
+function lecturaRespaldo_(inicio) {
+  if (!lecturaProp_('LECTURA_ARMADO')) return null;
+  var st = lecturaArmado_(), ahora = lecturaReloj_();
+  if (!st || Number(st.turno || 0) > ahora || ahora < Number(st.sigue || 0) + LECTURA_TARDE_MS_) return null;
+  if (st.pausa && st.pausa.motivo === 'traslado') return null;
+  cupoCanal_('Mejoras y fondo'); cupoFuncion_('lectura');
+  if (!cupoPermite_('fondo')) return lecturaPausar_('cupo');
+  var gastado = inicio ? Math.max(0, Date.now() - inicio) : 0;
+  if (gastado > LECTURA_RESPALDO_SEG_ * 1000) return null;
+  var tarde = Math.round((ahora - Number(st.sigue || ahora)) / 60000);
+  console.error('Lectura de la semana: la vuelta siguiente no salió sola (' + tarde + ' min tarde); la corre el respaldo.');
+  return lecturaArmadoVuelta_({ gastado: gastado, respaldo: 'La vuelta siguiente no salió sola (su activador no corrió; ' + tarde + ' min tarde): la corrió el respaldo de procesarCola.' });
 }
 function lecturaSeguirQuitar_() { try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'lecturaSeguir'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {} }
 /* El activador de la vuelta siguiente (lo programa lecturaArmadoVuelta_). */
 function lecturaSeguir() {
   lecturaSeguirQuitar_();
-  if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;
   if (!lecturaArmado_()) return;
+  if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) { lecturaPausar_('traslado'); return; }
   cupoCanal_('Mejoras y fondo'); cupoFuncion_('lectura');
-  if (!cupoPermite_('fondo')) { console.log('Lectura de la semana: armado en pausa por cupo; aprender lo sigue más tarde.'); return; }
+  if (!cupoPermite_('fondo')) { lecturaPausar_('cupo'); return; }   // antes salía mudo y sin activador: el armado se quedaba hasta que aprender pasara con el cupo en verde
   lecturaArmadoVuelta_();
 }
 
@@ -1682,8 +1733,9 @@ function lecturaSiToca_(ahora, opc) {
 function lecturaSemanal() {
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;
   cupoCanal_('Mejoras y fondo'); cupoFuncion_('lectura');
-  if (!cupoPermite_('fondo')) { console.log('Lectura de la semana: en pausa por cupo; aprender la manda más tarde.'); return; }
-  lecturaSiToca_();
+  /* Con el cupo en pausa de fondo, empieza el armado sin armar nada (enCola): queda a la vista en lectura_armado, con su
+     pausa, y sigue solo cuando el cupo baja (lecturaSeguir). Empezarlo no va a internet. */
+  lecturaSiToca_(null, cupoPermite_('fondo') ? {} : { enCola: true });
 }
 /* Idempotente: deja exactamente un activador lecturaSemanal. true si lo creó. */
 function lecturaAsegurarActivador_() {

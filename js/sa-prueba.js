@@ -120,6 +120,8 @@
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
     ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
+    /* Una pantalla viva a la vez: con la prueba abierta, lo de debajo no se pinta (ver tapar()) */
+    "html.sap-tapa body>:not(.sap),html.sap-tapa body>:not(.sap) *{visibility:hidden!important;animation-play-state:paused!important}",
     "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i,.sap.habla .sap-roca::after{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
@@ -332,6 +334,20 @@
   };
 
 
+  /* UNA PANTALLA VIVA A LA VEZ (Juan, 5-dic-2026: «la prueba del tablero se cae cada vez que toco una opción»). La prueba
+     se abre ENCIMA de la página que la llama (alma/inicio.html con Pendientes), en el mismo proceso que el prototipo. Sin
+     esto, debajo del armazón seguían pintándose el inicio entero y Pendientes (18 vidrios y ~130 MB de capas a 2x en el
+     iPad, más a 3x en el iPhone) y su física cuadro a cuadro: dos pantallas vivas a la vez, y el iPhone o el iPad mataba la
+     página. Ya abierta (cuando terminó de aparecer), lo de debajo pasa a visibility: hidden (no se pinta ni ocupa capas;
+     su estado y su lugar quedan igual) y se avisa «sa-tapa» para que sus bucles se detengan (js/alma-fisica.js). Al
+     cerrar, vuelve tal cual. Lo revisa .github/prueba-liviana.js (capas de toda la página, a la escala del aparato). */
+  var TAPA = 0;
+  function tapar(on) {
+    TAPA = Math.max(0, TAPA + (on ? 1 : -1));
+    d.documentElement.classList.toggle("sap-tapa", TAPA > 0);
+    try { w.dispatchEvent(new CustomEvent("sa-tapa", { detail: { on: TAPA > 0 } })); } catch (e) {}
+  }
+
   function abrir(p, api, soloVer) {
     if (!d.getElementById("sap-css")) { var cs = el("style"); cs.id = "sap-css"; cs.textContent = CSS; d.head.appendChild(cs); }
     return new Promise(function (cerrarOk) {
@@ -341,9 +357,11 @@
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
+      setTimeout(function () { if (S.vivo && !S.tapa) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
       var cerrar = function () {
         if (!S.vivo) return; S.vivo = false; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
+        if (S.tapa) { S.tapa = false; tapar(false); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
         root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420); cerrarOk();
       };
       function salir() {

@@ -12,7 +12,10 @@
      6. una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta: tocar B la muestra en el prototipo;
         ninguna píldora ni herramienta queda cortada (envuelven);
      7. en la vista REAL de la app (alma/inicio.html?prueba=…, con el Hub simulado) el prototipo mide lo mismo (Juan, 5-dic-2026:
-        «no puedo tomar decisiones, a penas se mira la pantalla del mockup»).
+        «no puedo tomar decisiones, a penas se mira la pantalla del mockup»); y una sola pantalla viva: con la prueba abierta lo
+        de debajo (el inicio y Pendientes) no se pinta y su física se detiene; al salir vuelve (Juan, 5-dic-2026: «se cae cada
+        vez que toco una opción»);
+     8. el tope de .github/prueba-liviana.js deja pasar una prueba liviana y atrapa una pesada (vidrio y una sombra gigante).
    Necesita playwright (npm i playwright; npx playwright install chromium). La corren los bots al unir (bots-prueba.yml) y a
    mano: node .github/armazon-prueba-navegador.js */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
@@ -174,6 +177,15 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       else ok(r.eh / r.Hh >= 0.6 && r.ew / r.W >= 0.9, nom + ' · 7 · en la app el prototipo usa todo el ancho y al menos el 60 % del alto (' + Math.round(r.ew) + ' × ' + Math.round(r.eh) + ', ' + Math.round(r.eh / r.Hh * 100) + ' %)');
       ok(await mic(p), nom + ' · 7 · en la app el micrófono se ve');
       ok(await cortadas(p) === '', nom + ' · 7 · en la app ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
+      /* Una pantalla viva a la vez: lo de debajo del armazón no se pinta y la física del inicio se detiene; al salir, vuelve */
+      const tapa = await p.evaluate(() => { const otros = [].slice.call(document.body.children).filter(x => !x.classList.contains('sap') && x.getClientRects().length);
+        const vivos = otros.concat([].slice.call(document.querySelectorAll('body > :not(.sap) *'))).filter(x => getComputedStyle(x).visibility !== 'hidden').length;
+        return { clase: document.documentElement.classList.contains('sap-tapa'), otros: otros.length, vivos, fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null, sap: getComputedStyle(document.querySelector('.sap')).visibility }; });
+      ok(tapa.clase && tapa.otros > 0 && tapa.vivos === 0 && tapa.sap === 'visible', nom + ' · 7 · con la prueba abierta lo de debajo no se pinta (' + JSON.stringify(tapa) + ')');
+      ok(tapa.fisica !== true, nom + ' · 7 · con la prueba abierta la física del inicio se detiene (' + JSON.stringify(tapa) + ')');
+      await p.click('.sap-atras'); await p.waitForTimeout(700);
+      const fuera = await p.evaluate(() => ({ clase: document.documentElement.classList.contains('sap-tapa'), sap: !!document.querySelector('.sap'), fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null }));
+      ok(!fuera.clase && !fuera.sap && fuera.fisica !== false, nom + ' · 7 · al salir de la prueba el inicio vuelve a verse y a moverse (' + JSON.stringify(fuera) + ')');
       ok(!errs.length, nom + ' · 7 · sin errores (' + errs.slice(0, 2).join(' · ') + ')');
     }
     await ctx.close();
@@ -186,8 +198,12 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
   const tarjetas = Array.from({ length: 40 }, (_, i) => '<div class="vid" style="--i:' + i + '"></div>').join('');
   const PESADO = BANCO.replace('<div class="tel" id="tel"></div>', '<div class="tel" id="tel" style="position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px">' + tarjetas + '</div>')
     .replace('</style>', '.vid{height:40px;border-radius:10px;background:rgba(255,255,255,.3);backdrop-filter:blur(20px);will-change:transform}</style>');
+  /* La sombra que crece con la altura (el tablero, 5-dic-2026): al tocar B la tarjeta «cae» desde 900 px y su sombra mide miles */
+  const SOMBRA = BANCO.replace('</style>', '.cae{width:160px;height:90px;border-radius:20px;background:rgba(255,255,255,.6);backdrop-filter:blur(8px)}</style>').replace('<div class="tel" id="tel"></div>', '<div class="tel" id="tel"><div class="cae" id="cae"></div></div>')
+    .replace('</script></body>', "document.querySelectorAll('[data-f]').forEach(function(b){b.addEventListener('click',function(){var t0=performance.now();(function f(t){var a=Math.max(0,900*(1-(t-t0)/1500));var c=document.getElementById('cae');c.style.translate='0 '+(-a)+'px';c.style.boxShadow='0 '+(20+a*1.8)+'px '+(40+a*2.6)+'px -28px rgba(0,0,0,.6)';if(a>0)requestAnimationFrame(f)})(t0)})});</script></body>");
   for (const [W, Hh] of [[390, 844], [820, 1180]]) {
-    const liv = await L.medir(b, BANCO, GUION, W, Hh), pes = await L.medir(b, PESADO, GUION, W, Hh);
+    const liv = await L.medir(b, BANCO, GUION, W, Hh), pes = await L.medir(b, PESADO, GUION, W, Hh), som = await L.medir(b, SOMBRA, GUION, W, Hh);
+    ok(!som.pasa && som.falla.some(x => /^capaMayor/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · una sombra que crece con la altura en la caída no pasa el tope (' + JSON.stringify(som.max) + ')');
     ok(liv.pasa, 'liviana ' + W + '×' + Hh + ' · 8 · el banco inventado pasa el tope (' + JSON.stringify(liv.max) + (liv.falla.concat(liv.errores).join(' · ') ? ' · ' + liv.falla.concat(liv.errores).join(' · ') : '') + ')');
     ok(!pes.pasa && pes.falla.some(x => /^vidrio/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · una prueba con 40 tarjetas de vidrio no pasa el tope (' + JSON.stringify(pes.max) + ')');
     ok(pes.max.capasFijas === 0, 'liviana ' + W + '×' + Hh + ' · 8 · el armazón le quita will-change a la prueba (capas fijas: ' + pes.max.capasFijas + ')');

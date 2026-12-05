@@ -34,7 +34,7 @@ function caja(o) {
     agEjecutar_: function (adm, nombre, inp, cx) { ctx.llamadas.push({ nombre, inp, turno: ctx.AGENTE_TEXTO_, freno: ctx.envioFreno_(adm) }); (o.hechas || []).forEach(h => cx.hechas.push(h)); return o.res || { ok: true }; },
     llamadas: [] };
   vm.createContext(ctx);
-  ['enviodirecto.js', 'envioconfirma.js', 'turnovivo.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['enviodirecto.js', 'envioconfirma.js', 'envioverdad.js', 'turnovivo.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   return ctx;
 }
 const JUAN = { email: 'juan@x.test', principal: true, nombre: 'Juan' };

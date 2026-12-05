@@ -804,8 +804,10 @@ function lecturaResumir_(tema, cands) {
     piezas.push(lecturaPiezaDe_(x, { titulo: lecturaTexto_(p.titulo).slice(0, 200) || x.titulo, bajada: lecturaTexto_(p.bajada).slice(0, 200), resumen: lecturaTexto_(p.resumen).slice(0, 900) }));
   });
   if (j && Array.isArray(j.piezas)) return { piezas: piezas, ia: true };
-  /* Sin respuesta del modelo: lo más nuevo con su propia entradilla (y con variedad), para que el documento salga igual. */
-  return { ia: false, piezas: lecturaSinModelo_(tema, cands) };
+  /* Sin respuesta del modelo: lo más nuevo con su propia entradilla (y con variedad), para que el documento salga igual.
+     motivo (lo dice el robot, 5-dic-2026: Anthropic y Empresas salían sin el modelo y no se sabía por qué): «sin respuesta»
+     (el modelo no contestó) o «respuesta sin JSON» con cuántas letras trajo y su final (cortada por el tope de tokens). */
+  return { ia: false, piezas: lecturaSinModelo_(tema, cands), motivo: !out ? 'sin respuesta del modelo' : 'respuesta sin JSON (' + out.length + ' letras; termina en «' + lecturaTexto_(out.slice(-60)) + '»)' };
 }
 /* Las piezas de un tema sin el modelo: lo más nuevo, sin pasar del tope por fuente. */
 function lecturaSinModelo_(tema, cands) {
@@ -916,6 +918,7 @@ var LECTURA_SEMANA_PROMPT_ = {
 function lecturaSemanaCitas_(t, cands, n) {
   var s = lecturaTexto_(t).replace(/(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/#\s?\d+/g, ' ');
   s = s.replace(/\[\s*(\d{1,3})\s*\]/g, function (m, i) { var x = cands[Number(i) - 1]; return x && x.ref ? '(' + x.ref + ')' : ''; }).replace(/\[[^\]]*\]/g, '');
+  for (var k = 0; k < 8 && /\)\s*\(/.test(s); k++) s = s.replace(/\(([^()]*)\)\s*\(([^()]*)\)/g, '($1, $2)');   // «(Hub #1)(Hub #2)» → «(Hub #1, Hub #2)»
   return s.replace(/\(\s*\)/g, '').replace(/\s+([.,;:])/g, '$1').replace(/\s{2,}/g, ' ').trim().slice(0, n || 900);
 }
 function lecturaSemanaModelo_(t, c) {
@@ -1013,7 +1016,9 @@ function lecturaTemaElegir_(t, c, opc) {
   opc = opc || {};
   if (t.interno) return lecturaSemanaElegir_(t, c, opc);
   var r = !c.cands.length ? { piezas: [], ia: false } : opc.sinIA ? { piezas: lecturaSinModelo_(t, c.cands), ia: false } : lecturaResumir_(t, c.cands);
-  return { id: t.id, nombre: t.nombre, piezas: r.piezas, ia: r.ia, candidatas: c.cands.length, dias: c.dias, fuentes: c.fuentes };
+  var o = { id: t.id, nombre: t.nombre, piezas: r.piezas, ia: r.ia, candidatas: c.cands.length, dias: c.dias, fuentes: c.fuentes };
+  if (r.motivo) o.motivo = r.motivo;
+  return o;
 }
 /* El texto completo y las fotos de lo elegido (de uno o de todos los temas: las descargas van juntas). opc: { sinCompleto,
    sinFotos }. Nunca lanza. */
@@ -1079,7 +1084,7 @@ function lecturaResumenCorto_(r) {
       dias: t.dias || LECTURA_DIAS_, por_fuente: t.piezas.reduce(function (o, p) { o[p.fuente] = (o[p.fuente] || 0) + 1; return o; }, {}),
       titulos: t.piezas.map(function (p) { return p.titulo + ' · ' + p.fuente + (p.completo ? ' · texto completo ' + p.completo.length + ' letras (' + p.origen + ')' : ' · sin texto completo' + (p.sinCompleto ? ': ' + p.sinCompleto : '')); }),
       fuentes: t.fuentes.map(function (f) { return { nombre: f.nombre, ok: f.ok, items: f.items, recientes: f.recientes, notas_de_version: f.ruido || 0, ya_salieron: f.ya_salieron || 0, error: f.error }; }),
-      portada: t.interno && t.piezas[0] ? { bajada: t.piezas[0].bajada, resumen: t.piezas[0].resumen } : undefined };
+      portada: t.interno && t.piezas[0] ? { bajada: t.piezas[0].bajada, resumen: t.piezas[0].resumen } : undefined, sin_modelo: t.motivo || undefined };
   }) };
 }
 

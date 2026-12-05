@@ -792,6 +792,13 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   ok(g5.guardada && d5.temas[0].id === 'nuestra-semana' && d5.perfiles.principal.join() === 'nuestra-semana,renta,ia' && d5.temas[0].piezas[0].completo > 0 && /Qué hicimos/.test(tx5['0.0'] || '') && km5.temas[0].nombre === 'Nuestra semana' && ep5,
     '13 · el sábado la edición guardada trae Nuestra semana primero (con su texto completo) y el Kindle la dibuja como el primer tema');
 
+  /* Por qué un tema salió sin el modelo (lo dice el robot) y las citas juntas */
+  const c6 = caja({ ia: u => /Blog A/.test(u) ? '{"piezas":[{"n":1,"titulo":"cortad' : '' }), r6 = c6.run('lecturaResumenCorto_(lecturaArmar_({ ahora: ' + AHORA + ' }))');
+  ok(/respuesta sin JSON \(\d+ letras; termina en «.*cortad»\)/.test(r6.temas[0].sin_modelo || '') && r6.temas[1].sin_modelo === 'sin respuesta del modelo' && r6.temas[2].sin_modelo === undefined,
+    '13 · un tema que sale sin el modelo dice por qué en el robot (sin respuesta, o una respuesta sin JSON con su final: cortada)');
+  ok(c.run('lecturaSemanaCitas_(T_, C_)', { T_: 'La voz mejoró [1][2] y [3].', C_: [{ ref: 'Hub #1' }, { ref: 'App #2' }, { ref: '' }] }) === 'La voz mejoró (Hub #1, App #2) y.',
+    '13 · varias citas seguidas van juntas: «(Hub #1, App #2)»');
+
   /* Los temas nuevos del catálogo y Forrest Frank */
   const DEF = caja().run('LECTURA_DEF_.temas'), an = DEF.find(t => t.id === 'anthropic'), em = DEF.find(t => t.id === 'empresas'), fe = DEF.find(t => t.id === 'fe');
   ok(DEF.length >= 19 && DEF.length <= 20 && an && an.nombre === 'Anthropic y Claude' && an.linea && em && em.nombre === 'Empresas que innovan' && em.linea

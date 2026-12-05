@@ -6930,10 +6930,18 @@
    se pide la página al servidor y se compara con la cargada: los ?v= de sus scripts y el código que va dentro de la
    página (los <script> sin src). El tamaño no sirve: Cloudflare le agrega bytes a la página cargada y no a la pedida. Si cambió, se recarga, pero nunca en una llamada, con la voz, con un audio sonando o con algo escrito sin
    mandar: espera a que se desocupe. Si después de recargar sigue «distinta», no vuelve a intentar (nada de bucles).
-   Solo en hub.spacioam.com. Una página puede decir que está ocupada con window.SAOcupada = function () { return true; }. */
+   Solo en hub.spacioam.com. Una página puede decir que está ocupada con window.SAOcupada = function () { return true; }.
+   Guardia 5-dic-2026 (Juan: «abro una notificación, me abre la conversación, después se sale al menú y se actualiza»):
+   con decenas de publicaciones al día, casi cada vuelta recargaba la página encima de lo que Juan abría. Ahora tampoco
+   recarga si tocaste la pantalla hace menos de 20 s (estás usándola), el Hub solo se deja recargar en el bento
+   (index.html · SAOcupada) y la página guarda en su dirección la conversación abierta, así la recarga vuelve a ella.
+   Y para no gastar memoria al volver (el Hub pesa más de 1 MB): solo se arma el documento del servidor para comparar
+   cuando su huella cambió desde la última vez que se miró. */
 (function (w, d) {
   if (w.SAVersion || !w.fetch || !w.DOMParser || location.hostname !== "hub.spacioam.com") return;
-  var CLAVE = "sa_version_recargada", fuera = 0, ultima = 0, mirando = null, pendiente = "", reloj = 0;
+  var CLAVE = "sa_version_recargada", fuera = 0, ultima = 0, mirando = null, pendiente = "", reloj = 0, igual = "", toque = 0;
+  function tocar() { toque = Date.now(); }
+  d.addEventListener("pointerdown", tocar, true); d.addEventListener("keydown", tocar, true);
   function guardado(v) { try { if (v == null) return w.sessionStorage.getItem(CLAVE) || ""; w.sessionStorage.setItem(CLAVE, v); } catch (e) {} return ""; }
   /* Los ?v= de scripts y estilos, y el código de los <script> sin src, de un documento (el cargado o el del servidor). */
   function partes(doc) {
@@ -6949,6 +6957,7 @@
   }
   function firma(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ":" + (h >>> 0).toString(36); }
   function ocupado() {
+    if (toque && Date.now() - toque < 20000) return true;   // la estás usando: espera a que la dejes quieta
     try { if (typeof w.SAOcupada === "function" && w.SAOcupada()) return true; } catch (e) {}
     try { if (typeof w.AlmaVozAqui === "function" && w.AlmaVozAqui()) return true; } catch (e) {}
     var o = d.querySelector("#sa-nav-root .san-ov"); if (o && o.classList.contains("on") && !o.classList.contains("quieta")) return true;   // la llamada de Alma (en el inicio la escena de la roca está «on» y «quieta» sin llamada)
@@ -6970,8 +6979,10 @@
     mirando = w.fetch(location.href.split("#")[0], { cache: "no-store", credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : ""; })
       .then(function (t) {
-        mirando = null; if (!t || !distinta(t)) return false;
-        var f = firma(t); if (guardado() === f) return false;   // ya se recargó por esta y sigue igual: no hay bucle
+        mirando = null; if (!t) return false;
+        var f = firma(t); if (f === igual) return false;   // el mismo HTML que la última vez que se vio igual: ni se arma
+        if (!distinta(t)) { igual = f; return false; }
+        if (guardado() === f) return false;   // ya se recargó por esta y sigue igual: no hay bucle
         pendiente = f; intentar(); return true;
       }, function () { mirando = null; return false; });
     return mirando;

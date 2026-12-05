@@ -34,9 +34,13 @@
     try { localStorage.removeItem(SES_KEY); } catch (e) {}
   }
   function conSesion(r) { if (r && r.ok && r.session) sesGuardar(r.session); return r; }
-  /* Sesión rechazada por el servidor: se borra y se vuelve al login (una sola vez). */
+  /* Sesión rechazada por el servidor: se borra y se vuelve al login (una sola vez).
+     Con js/sa-sesion.js en la página (el Hub lo carga primero), la decide él: le pregunta al login antes de sacar a nadie y
+     solo cierra si el login confirma que ya no vale. Antes esto cerraba y recargaba al primer «session», aunque fuera un
+     tropiezo del servidor, y se veía como un «crash» que volvía al login (5-dic-2026). */
   var expirando = false;
   function revisarSesion(r) {
+    if (r && r.ok === false && r.error === 'session' && !expirando && global.SASesion && global.SASesion.verificar) return r;
     if (r && r.ok === false && r.error === 'session' && !expirando) {
       expirando = true; sesBorrar();
       try { if (global.SA && global.SA.logout) global.SA.logout(); } catch (e) {}

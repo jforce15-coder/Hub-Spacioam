@@ -222,10 +222,10 @@
 <link rel="stylesheet" href="ds/chat.css?v=2026-12-02-horas">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-12-05-recarga"></script>
+<script src="js/sa-nav.js?v=2026-12-05-lugar"></script>
 <script src="js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
-  <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
+  <script src="js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="js/sa-session.js?v=2026-10-18a"></script>
 <script src="js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
@@ -4064,7 +4064,8 @@ class Component extends DCLogic {
     if (!forzar && (escribiendo || hayDraft || abierto || !(quieto || recienVuelve || document.visibilityState === "hidden"))) return false;
     try { sessionStorage.setItem(k, "1"); } catch (e) {}
     this.guardarUltima();
-    SARecarga.ir(location.pathname + "?v=" + encodeURIComponent(b), "version: el Hub publicó " + b);   // la única recarga (js/sa-sesion.js)
+    var dest = location.pathname + "?v=" + encodeURIComponent(b); try { var uv = new URL(location.href); uv.searchParams.set("v", b); dest = uv.pathname + uv.search; } catch (e) {}   // con su ?conv=: vuelve a la conversación abierta
+    SARecarga.ir(dest, "version: el Hub publicó " + b);   // la única recarga (js/sa-sesion.js)
     return true;
   }
   REANUDAR_MIN = 30;
@@ -4090,6 +4091,23 @@ class Component extends DCLogic {
   guardarUltima() {
     var st = this.state, v = st.vista; if (!v || v === "login" || v === "cargando") return;
     try { localStorage.setItem("sa_ultima", JSON.stringify({ vista: v, mVista: st.mVista, hoyTab: (st.hoy || {}).tab, conv: v === "alma" && st.cronoLista === false ? (this._convSelKey || "") : "", ts: Date.now() })); } catch (e) {}
+  }
+  /* La conversación abierta queda en la dirección (?conv=…) y la caja negra sabe dónde está (Juan, 5-dic-2026: «abro una
+     notificación, me abre la conversación, después se sale al menú principal y se actualiza; hay que volver a buscarla»).
+     Así cualquier recarga (versión nueva, iOS que mata la página, deslizar) vuelve a la misma conversación. Al cerrarla, se quita.
+     El chat con Alma (op:<correo>) no va en la dirección: lleva un correo. */
+  lugarUrl() {
+    var st = this.state; if (st.abrirPend || st.vista === "cargando" || st.vista === "login") return;
+    var k = st.vista === "alma" && st.cronoLista === false ? String(this._convSelKey || "") : "";
+    if (/@/.test(k)) k = "";
+    var lugar = st.vista + (k ? ":conversacion" : "") + (this._appAbierta ? ":app" : "");
+    if (lugar !== this._lugarCaja) { this._lugarCaja = lugar; try { if (window.SACaja) SACaja.lugar(lugar); } catch (e) {} }
+    if (this.convDeUrl(location.href) === k && !/[?&]v=/.test(location.search)) return;
+    try {
+      var u = new URL(location.href); u.searchParams.delete("v");
+      if (k) u.searchParams.set("conv", k); else { u.searchParams.delete("conv"); u.searchParams.delete("esfera"); }
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) {}
   }
   rvhVisto(rid) {
     if (!this._rvhV) { try { this._rvhV = JSON.parse(localStorage.getItem("sa_rvh_visto") || "{}"); } catch (e) { this._rvhV = {}; } }
@@ -4135,6 +4153,9 @@ class Component extends DCLogic {
        dos íconos encimados. Aquí solo se dice qué actualizar: en ALMA, lo vivo y los hilos abiertos; en lo demás, lo de
        siempre (el botón Actualizar de la pantalla o recargar, devolviendo false). */
     window.saRefrescar = function () { return self.state.vista === "alma" ? self.ptrRefrescar() : false; };
+    /* Versión nueva sola (js/sa-nav.js · SAVersion) solo recarga el Hub en reposo: en el bento, sin una app (Epi, Hola…) ni una
+       ventana abierta. En una conversación o en Epi espera a que vuelvas al inicio (5-dic-2026: la recarga sacaba de ahí). */
+    window.SAOcupada = function () { var st = self.state; return st.vista !== "hub" || !!self._appAbierta || !!(st.razon || st.rvhK || st.infoSheet || st.ctrlAbierto || st.lightbox); };
     this.pildoras(); window.addEventListener("resize", function () { self.pildoras(); });
     /* Copias en el teléfono: sin sesión se borran todas; con sesión, las de otra persona y las vencidas. */
     this.copiasRevisar();
@@ -4148,7 +4169,10 @@ class Component extends DCLogic {
       if (self._ocultoTs && Date.now() - self._ocultoTs > 15000) self._volvioLargo = Date.now(); self._ocultoTs = 0;
       var u = null; try { u = JSON.parse(localStorage.getItem("sa_ultima") || "null"); } catch (e) {}
       var v = self.state.vista;
-      if (u && v && v !== "login" && v !== "cargando" && v !== "hub" && Date.now() - (u.ts || 0) > self.REANUDAR_MIN * 60000) self.setState({ vista: "hub" });
+      /* Tras 30 min sin uso vuelve al bento, salvo que la vuelta sea por una notificación o un enlace: esa conversación manda
+         (5-dic-2026: la notificación abría la conversación y esto la pisaba con el inicio). */
+      var porEnlace = !!self._irConvTs && Date.now() - self._irConvTs < 20000;
+      if (u && v && v !== "login" && v !== "cargando" && v !== "hub" && !porEnlace && Date.now() - (u.ts || 0) > self.REANUDAR_MIN * 60000) self.setState({ vista: "hub" });
     });
     /* Popups: deslizar hacia abajo (o Escape) cierra cualquiera, aunque su botón falle. */
     var cerrarDlg = function (d) {
@@ -4595,6 +4619,7 @@ class Component extends DCLogic {
   }
   componentDidUpdate(pp, ps, ancla) { if (this.state.vista === "calendario") this.cpCargar(); this.pildoras(); this.fotoEscribir(); this.navSync(); this.syncCampos(); if (this.state.vista === "alma") { this.opRefrescar(this.rol() === "admin"); this.anclarChats(); this.cargarUsuariosAcc(); this.animarVista(); this.anclarLista(ancla); this.flipListas(); } if (this.state.vista === "reviews" || this.state.vista === "hub") this.rv2Cargar();
     if (this.state.vista !== this._vistaG) { this._vistaG = this.state.vista; this.guardarUltima(); }
+    this.lugarUrl();
     if (this.state.vista === "hoy" || this.state.vista === "hub" || this.state.vista === "tareas" || this.state.vista === "accion") this.hoyCargar();
     if (this._tareasOk && this.state.tareas !== this._tareasGuardadas) { this._tareasGuardadas = this.state.tareas; this.tareasGuardar(); } }
   /* Los campos de texto no son controlados: si el estado cambió por código (limpiar, una sugerencia), se copia al campo que no está en foco. */
@@ -6119,7 +6144,7 @@ class Component extends DCLogic {
   irAConv(gk) {
     var self = this; if (!gk) return;
     if (this.state.vista === "login" || this.state.vista === "cargando") { setTimeout(function () { self.irAConv(gk); }, 600); return; }
-    try { if (/[?&]conv=/.test(location.search)) history.replaceState(null, "", location.pathname); } catch (e) {}
+    this._irConvTs = Date.now();   // abierta desde una notificación o un enlace: la vuelta de segundo plano no la pisa (ver visibilitychange)
     this.setState({ vista: "alma", notiOpen: false, ctrlAbierto: false, mejAbierto: false, autoAbierto: false, correosAbierto: false });
     if (!this.state.alma) this.almaCargar();
     this.abrirGrupo(gk);

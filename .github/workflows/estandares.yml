@@ -120,6 +120,11 @@ jobs:
         # 4-dic-2026: Juan aprobó las tres escenas juguetonas (Atorado, Perdido, Pelea) y pidió que la roca vaya a 0,6 de su velocidad, más rápida cuanto más urgente.
         run: node .github/ritmo-roca.js .
 
+      - name: Alma tranquila - fuera de la conversación solo microexpresiones leves, las mini escenas solo por inactividad o al tocar un espacio vacío, y al colgar la roca no salta
+        # 5-dic-2026: Juan vio a la roca enojarse sola después de una llamada y saltar de lugar al tocarla para colgar.
+        # La parte del navegador (mide la roca cuadro a cuadro al colgar) es .github/colgar-roca-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/alma-tranquila.js .
+
       - name: La cara de la roca - el logo se vuelve cara en unos 3 minutos, saluda, se queda de 3 a 4 minutos y la roca queda lisa
         # 4-dic-2026: Juan pidió que al abrir la app las A del logo se vuelvan ojos, la L nariz y la M desaparezca.
         run: node .github/roca-cara.js .

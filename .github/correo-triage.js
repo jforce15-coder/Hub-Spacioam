@@ -36,7 +36,7 @@ ok(!sucias.length, 'las funciones permitidas tampoco escriben en Gmail ni mandan
 ok(/GmailApp\.search\(/.test(src) && !/GmailApp\.(?!search|getAliases)\w+/.test(src), 'de GmailApp solo usa search y getAliases');
 
 /* ── Dobles ── */
-const HUB = 'alma@spacioam.com', HOLA = 'hola@spacioam.com', JUAN = 'juan@prueba.test', PERSONAL = 'personal@gmail.com', RES = 'reservas@spacioam.com';
+const HUB = 'alma@spacioam.com', HOLA = 'hola@spacioam.com', JUAN = 'juan@prueba.test', PERSONAL = 'personal@prueba.test', RES = 'reservas@spacioam.com';
 function hoja(cab) {
   let filas = [cab.slice()];
   return {

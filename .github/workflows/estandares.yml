@@ -809,6 +809,9 @@ jobs:
       - name: Alma usa los kits, elige, abre, avanza fase por fase y cierra en el registro, sin datos personales y solo el principal (dobles)
         # 4-dic-2026: Juan aprobó que Alma también use los kits para pedidos de operación («Kits: sí»).
         run: node .github/kits-alma.js apps-script
+      - name: Prueba A/B de skills contra agentes, mismas reglas en los dos caminos, juez ciego, nada se manda y tope de gasto (dobles)
+        # Juan, 5-dic-2026: comparar los dos modelos con tareas nuestras durante 3 días, con un tope de US$10.
+        run: node .github/prueba-ab.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script

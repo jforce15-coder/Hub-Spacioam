@@ -5659,11 +5659,25 @@
     el.style.transform = "translate(" + (re.p.x - re.w / 2).toFixed(1) + "px," + (re.p.y - re.h / 2).toFixed(1) + "px)";
     if (!el.classList.contains("on")) el.classList.add("on");
   }
-  /* respiración de la piedra: el mismo ciclo del menú más el volumen real de la voz de Alma (solo mientras hay llamada) */
+  /* UN SOLO CANAL DE VOZ (Juan, 4-dic-2026, Hub #1308: «las notificaciones que entren o que se hablen deben afectar los
+     movimientos de Alma… y no solo cuando estemos en llamada»). Fuera de una llamada, la app de iPhone dice los avisos con la
+     voz de Alma (alma-app ModoCalle) y manda su nivel aquí, en las mismas unidades que el de la llamada (VozNativa: rms × 6;
+     la llamada lo divide entre 2,6). La roca se mueve igual que cuando Alma habla en la llamada: la misma gelatina (jStep);
+     sin roca grande a la vista, el botón crece y se bambolea como minimizada. Lo de la llamada siempre gana (AL.ses). */
+  var VF = { v: 0, t: 0, on: false };
+  var VF_VIVO = 300, VF_ASIENTA = 1500;   // ms: el nivel vale este rato; después la gelatina se asienta y suelta el botón
+  function vozFuera(v) {
+    VF.v = clamp((+v || 0) / 2.6, 0, 1); if (!isFinite(VF.v)) VF.v = 0;
+    VF.t = Date.now(); VF.on = true; almaLoopOn();
+  }
+  function vozFueraSigue() { return VF.on && Date.now() - VF.t < VF_ASIENTA; }
+  function vozFueraSuelta() { if (!VF.on) return; VF.on = false; VF.v = 0; if (!AL.min && !pulling && !(pullS && pullS.x) && E.body) E.body.style.scale = ""; }
+  /* respiración de la piedra: el mismo ciclo del menú más el volumen real de la voz de Alma (en llamada o, fuera, un aviso) */
   function almaLoop(t) {
     haceUpd();
-    if (!AL.vis && !AL.min) { AL.loop = false; return; }
+    if (!AL.vis && !AL.min && !vozFueraSigue()) { AL.loop = false; vozFueraSuelta(); return; }
     var lv = 0; if (AL.ses && AL.ses.level) { try { lv = clamp((AL.ses.level() || 0) * GJ.nivel, 0, 1); } catch (x) {} }
+    else if (VF.on && Date.now() - VF.t < VF_VIVO) lv = clamp(VF.v * GJ.nivel, 0, 1);
     if (!isFinite(lv)) lv = 0;   /* un nivel inválido contagiaba a la gelatina (NaN) y la roca se quedaba quieta para siempre */
     /* Un error en un cuadro no puede cortar la cadena de cuadros: antes AL.loop quedaba en true sin nadie que lo reanudara y la roca se congelaba a media conversación. */
     try {
@@ -5677,6 +5691,7 @@
       escenaPaso(rt);
       if (AL.vis) stoneRender();
       if (AL.min) { E.core.style.setProperty("--voice", AL.breath.toFixed(3)); if (!pulling && !pullS.x) { var bs = 1 + .015 * J.p + J.v * .75; E.body.style.scale = (bs + J.w * .8).toFixed(4) + " " + (bs - J.w * .7).toFixed(4); } }
+      else if (!AL.vis && VF.on && E.body && !pulling && !(pullS && pullS.x)) { var bf = 1 + J.v * .75; E.body.style.scale = (bf + J.w * .8).toFixed(4) + " " + (bf - J.w * .7).toFixed(4); }   // un aviso dicho fuera de la llamada (vozFuera)
     } catch (x) { jReset(); }
     requestAnimationFrame(almaLoop);
   }
@@ -6522,7 +6537,11 @@
     chatPintar(function () { if (E.u) E.u.filtro(e, true); if (o.texto) chatEnviar(o.texto); });   // o.texto: lo pregunta ya (un anillo en órbita del inicio)
     return true;
   }
+  /* La app de iPhone manda aquí el nivel de la voz de Alma cuando dice un aviso fuera de la llamada (alma-app Puente →
+     AlmaVozFuera(v); también SANav.vozFuera). Ver vozFuera arriba (Hub #1308). */
+  w.AlmaVozFuera = vozFuera;
   w.SANav = {
+    vozFuera: vozFuera,
     /* Abre el Chat con Alma filtrado en una esfera: SANav.chat({ esfera: "Finanzas" }) (también para la app nativa).
        Con texto, además se lo manda a Alma: SANav.chat({ texto: "¿Qué pasó con «X»?", orbita: "mp…" }) (al tocar un pedido en
        órbita o su notificación en la app de iPhone; orbita: su id, para que vaya a su tema con el estado ya cargado, #583). */

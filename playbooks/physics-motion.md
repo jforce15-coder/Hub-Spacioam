@@ -40,10 +40,9 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - `pruebas/bots.mjs` y Playwright con grabación (video o cuadros cada 100 ms)
 - Skills: animate, improve-animations, review-animations, apple-design, emil-design-eng, animation-vocabulary, write-swift
 - **Habilidades del equipo** (Juan, 4-dic-2026): `bash tools/motion-skills.sh` las instala al empezar, en la versión fijada:
-  Remotion (video en React: `remotion-best-practices`, `remotion-create`, `remotion-render`…), HyperFrames (video desde HTML:
-  `hyperframes`, `hyperframes-cli`…), Manim (`manimce-best-practices`, `manim-composer`) y Motion skills (`animation-principles`,
+  HyperFrames (video desde HTML: `hyperframes`, `hyperframes-cli`…), Manim (`manimce-best-practices`, `manim-composer`) y Motion skills (`animation-principles`,
   `60fps-animation`, `micro-interaction`, `motion-art-direction`, `accessible-animation`, `page-transition-animation`…).
-  Para la roca y las pantallas manda lo nuestro (ds/ y las piezas únicas); estas sirven para video, explicadores y referencia.
+  Sin Remotion (Juan, 5-dic-2026: su licencia de empresa nos limita). Para la roca y las pantallas manda lo nuestro (ds/ y las piezas únicas); estas sirven para video, explicadores y referencia.
 
 ## Listo significa (la prueba antes de entregar)
 - [ ] `node .github/revisar-local.js` dice OK (incluye caída con peso, una roca, roca siempre)

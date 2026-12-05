@@ -1335,13 +1335,15 @@ function opAgente_(adm, texto, canal, fotos, previos) {
     try { turno += listaRecTurno_(adm); } catch (e) { console.error('listaRecTurno_: ' + e); }
   }
   system += turno + '\n\nHOY: ' + hoyTxt + ').';
-  /* Camino rápido (rapido.js, #498 T4): en una llamada, un pedido de leer lo contesta primero el modelo rápido con solo
-     herramientas de leer. null = no era para él; false = no pudo y sigue el de siempre (que ya esperó: mira el plazo antes
+  /* Modo búsqueda (rapido.js, #498 T4; desde el 5-dic-2026 en todos los canales, según el tipo de solicitud de
+     solicitudtipo.js): una búsqueda la contesta primero el modelo rápido con solo herramientas de leer; una compuesta la
+     ubica el rápido y la hace el de siempre con lo leído. null = no era para él; false = no pudo y sigue el de siempre (que ya esperó: mira el plazo antes
      de su primera vuelta). */
   agPrepFin_();
   var tramo = typeof vrTramo_ === 'function' ? vrTramo_ : function (n, f) { return f(); };   // lo propio del rápido y del bucle, en resto_det (vozlocaltope.js, parte 5)
   var res = null; try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
   if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
+  AG_USO_FUNCION_ = '';   // el nombre de IA_USO tras el modo búsqueda es solo de este turno (en el chat nadie más lo apaga)
   var tRec = Date.now();
   try { recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
   if (AG_MS_) AG_MS_.receta = Date.now() - tRec;   // salió bien y se puede repetir: queda como receta

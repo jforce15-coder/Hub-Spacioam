@@ -55,7 +55,7 @@ function escena(por) {
       R('AG_PREP_ = null');
       return { ok: true, respuesta: 'Tres llegadas hoy.' };
     } });
-  X.jevPortero_ = () => ({ ok: false, error: 'sin llave' });
+  X.solicitudJev_ = () => ({ ok: false, error: 'sin llave' });
   const pedido = '¿Quién llega hoy?';
   const rr = X.calleRapida_({ email: JUAN.email }, { texto: pedido });
   X.calleRapida_({ email: JUAN.email }, { texto: 'Quién sale', especulativo: true });

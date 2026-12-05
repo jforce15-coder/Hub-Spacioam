@@ -182,11 +182,15 @@ function fluidaPedido_(texto) { return String(texto || '').replace(/\n?\(Nota de
      · «Los pagos ya se hicieron» iba al modelo rápido: Juan avisa que algo ya pasó y hay que anotarlo (rapidoAvisaHecho_).
      · «Muéstrame los pendientes» iba como fotos: por voz, «muéstrame» solo es ver algo si nombra fotos, video o pantalla
        (RAPIDO_VER_RE_); lo demás es leer y lo contesta ella. */
-function fluidaDecide_(texto) {
+/* Tipo de solicitud (Juan, 5-dic-2026; solicitudtipo.js): tipo es el que decidió solicitudTipo_ (Jev primero); sin tipo,
+   las reglas de respaldo (solicitudTipoReglas_), así la función sigue pura para la compuerta y el check. Acción y compuesta
+   van a la secretaria (la compuesta empieza ahí buscando con el modelo rápido); búsqueda, información y charla, aquí. */
+function fluidaDecide_(texto, tipo) {
   var p = fluidaPedido_(texto); if (!p) return 'completo';
   if (typeof calleClaudio_ === 'function' && calleClaudio_(p)) return 'completo';
   if (typeof guiaPideCamino_ === 'function' && guiaPideCamino_(p)) return 'completo';
-  if (rapidoPideHacer_(rapidoSinPasado_(p)) || rapidoAvisaHecho_(p)) return 'hacer';
+  tipo = tipo || solicitudTipoReglas_(p);
+  if (tipo === 'accion' || tipo === 'compuesta') return 'hacer';
   if (RAPIDO_VER_RE_.test(rapidoNorm_(p))) return 'completo';
   return 'rapida';
 }
@@ -285,7 +289,8 @@ function calleRapidaNucleo_(ses, b) {
   /* «¿Qué día cae el 8?» / «ocho o nueve, ¿qué día cae?»: exacto, sin IA, con el mes del que se venía hablando. */
   var fch = ''; try { if (fluidaFechaPartes_(pedido)) fch = fluidaFecha_(pedido, Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), ultimaAlma()); } catch (e) {} paso('fecha');
   if (fch) { guardar(adm, texto, fch); return fin({ ok: true, hablar: fch }, 'fecha'); }
-  var camino = fluidaDecide_(texto); paso('decide');
+  var sTipo = solicitudTipo_(texto), camino = fluidaDecide_(texto, sTipo.tipo); paso('decide');   // el tipo, una vez (Jev primero; solicitudtipo.js)
+  ms.tipo = sTipo.tipo; ms.portero = sTipo.por; if (sTipo.ms != null) ms.jev_ms = sTipo.ms;
   if (camino !== 'rapida') return pasar(camino === 'hacer' ? 'hacer' : 'leer', camino);
   /* Las preguntas instantáneas (ruta, operación, una reserva, un código, tareas), sin IA. */
   try {

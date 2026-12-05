@@ -74,12 +74,23 @@ var RAPIDO_PASADO_RE_ = new RegExp('(^|[^a-záéíóúñü])' + VOZ_RAPIDO_HACER
 function rapidoSinPasado_(p) { p = String(p || ''); return /[?¿]/.test(p) ? p.toLowerCase().replace(RAPIDO_PASADO_RE_, '$1') : p; }
 var RAPIDO_AVISA_HECHO_RE_ = /\bya (?:(?:se |lo |la |los |las |le |les )?(?:hizo|hicieron|hice|pague|pagaron|resolvio|resolvieron|resolvi|termino|terminaron|termine|entrego|entregaron|deposito|depositaron|transfiri|transfirio|transfirieron)|(?:esta|estan|quedo|quedaron) (?:list|hech|pagad|resuelt|terminad|arreglad|entregad|depositad)[oa]s?)\b/;
 function rapidoAvisaHecho_(p) { p = String(p || ''); return !/[?¿]/.test(p) && RAPIDO_AVISA_HECHO_RE_.test(rapidoNorm_(p)); }
+var VOZ_RAPIDO_LEER_RE_ = /\?|\b(?:que|quien|quienes|cuando|cuanto|cuantos|cuantas|cual|cuales|donde|como|hay|tiene|tienen|tengo|llega|llegan|llego|sale|salen|salio|verifica|verificar|revisa|revisar|busca|buscar|consulta|consultar|dime|dame|ver|checa|checar|confirma|confirmar|sabes|muestrame|lee|leeme|leer|esta|estan)\b/;
 var VOZ_RAPIDO_HECHO_RE_ = /\b(?:listo|ya esta hecho|ya (?:lo |la |le |les )?(?:envie|mande|escribi|programe|agende|cree|cancele|cambie|guarde|anote|avise|uni|marque)|(?:quedo|queda|quedaron) (?:enviad|programad|agendad|cread|cancelad|guardad|anotad|cambiad|marcad|unid|listo))/;
 var VOZ_RAPIDO_NO_SABE_RE_ = /\bno (?:lo |la )?se\b|\bno estoy segura\b|\bno tengo (?:esa|ese) (?:informacion|dato)\b|\bno (?:tengo|cuento con) (?:acceso|herramienta)/;
 var RAPIDO_PASAR_ = { name: 'pasar_al_completo', description: 'Pasa este pedido al modelo completo, que tiene todas las herramientas. Úsala en vez de responder si el pedido pide hacer algo (enviar, escribir, programar, crear, cambiar, cancelar, guardar, unir), si necesitas una herramienta que no tienes o si no puedes contestarlo con seguridad con lo que leíste.',
   input_schema: { type: 'object', properties: { motivo: { type: 'string', description: 'Por qué, en pocas palabras' } }, required: [] } };
 function rapidoPideHacer_(texto) { var n = rapidoNorm_(texto); return VOZ_RAPIDO_HACER_RE_.test(n) || VOZ_RAPIDO_HACER_EXTRA_RE_.test(n); }
 function rapidoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9?\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+/* ── de apps-script/solicitudtipo.js ── */
+var SOLICITUD_UBICAR_RE_ = /\b(?:apartamento|apartamentos|apto|aptos|depa|departamento|unidad|reserva|reservas|huesped|huespedes|inquilino|inquilinos|propiedad|edificio|torre|habitacion|que (?:llega|llegan|sale|salen|entra|entran|esta|estan) (?:hoy|manana|el|en)|de la reserva|del (?:huesped|apartamento|apto|depa)|al (?:apartamento |apto |depa |de )?\d{3,4})\b/;
+function solicitudTipoReglas_(texto) {
+  var p = typeof fluidaPedido_ === 'function' ? (fluidaPedido_(texto) || texto) : texto;
+  var n = rapidoNorm_(p); if (!n) return 'charla';
+  if (rapidoPideHacer_(rapidoSinPasado_(p)) || rapidoAvisaHecho_(p)) return SOLICITUD_UBICAR_RE_.test(n) ? 'compuesta' : 'accion';
+  if (VOZ_RAPIDO_LEER_RE_.test(n)) return 'busqueda';
+  return 'charla';
+}
 
 /* ── de apps-script/guia.js ── */
 var GUIA_PIDE_RX_ = /(c[oó]mo (llego|me voy|se llega|puedo llegar|hago para llegar) (a|al|hasta|para)\b|ll[eé]vame (a|al|hasta|hacia)\b|gu[ií]ame (a|al|hasta|hacia)\b|(dame|necesito) (las )?(direcciones|indicaciones)|direcciones (a|al|para|hasta|hacia)\b|indicaciones para llegar|(activ|abr|inici|empiez|empez|arranc|pon|prend|encend|enciend)[a-zé]* (la |el )?(navegaci[oó]n|gps|gu[ií]a de camino)\b|\bnaveg(a|ar|ame|amos) (a|al|hasta|hacia)\b|(navegaci[oó]n|ruta|camino) (hacia|hasta)\b)/i;
@@ -311,11 +322,12 @@ var FLUIDA_PUENTES_ = {
   leer: ['Déjame revisar.', 'A ver, déjame ver.', 'Dame un segundo, lo busco.', 'Ya lo reviso.']
 };
 function fluidaPedido_(texto) { return String(texto || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim(); }
-function fluidaDecide_(texto) {
+function fluidaDecide_(texto, tipo) {
   var p = fluidaPedido_(texto); if (!p) return 'completo';
   if (typeof calleClaudio_ === 'function' && calleClaudio_(p)) return 'completo';
   if (typeof guiaPideCamino_ === 'function' && guiaPideCamino_(p)) return 'completo';
-  if (rapidoPideHacer_(rapidoSinPasado_(p)) || rapidoAvisaHecho_(p)) return 'hacer';
+  tipo = tipo || solicitudTipoReglas_(p);
+  if (tipo === 'accion' || tipo === 'compuesta') return 'hacer';
   if (RAPIDO_VER_RE_.test(rapidoNorm_(p))) return 'completo';
   return 'rapida';
 }

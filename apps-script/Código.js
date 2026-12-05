@@ -2447,7 +2447,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
   /* aprender es el disparador de cada hora y corre muchas tareas (memoria, rutina de la hora, agentes…): lo que no tiene
@@ -3465,7 +3465,8 @@ function aprender() {
   try { cerebroAsegurarActivador_(); } catch (e) { console.error('cerebroAsegurarActivador_: ' + e); }   // cerebro de Alma: activador de 15 min, solo si está configurado (cerebro.js)
   try { cerebroPruebaSiToca_(); } catch (e) { console.error('cerebroPruebaSiToca_: ' + e); }
   try { gastoAhorroRevisar_(); } catch (e) { console.error('gastoAhorroRevisar_: ' + e); }   // ahorro 80/20: lo que pasó la compuerta se aplica solo; lo peor se descarta (gasto.js, Juan 21-nov-2026)
-  try { gastoParetoSiToca_(); } catch (e) { console.error('gastoParetoSiToca_: ' + e); }   // equipo de ahorro Pareto 80/20: cada lunes desde las 9 (gasto.js)   // la prueba del cerebro: cada lunes desde las 7 (cerebro_prueba.js)
+  try { gastoParetoSiToca_(); } catch (e) { console.error('gastoParetoSiToca_: ' + e); }
+  try { vigSolSiToca_(); } catch (e) { console.error('vigSolSiToca_: ' + e); }   // el Vigilante de solicitudes: domingos desde las 22 h y lo que quedó a medias (vigilantesolicitudes.js)   // equipo de ahorro Pareto 80/20: cada lunes desde las 9 (gasto.js)   // la prueba del cerebro: cada lunes desde las 7 (cerebro_prueba.js)
   try { lecturaAsegurarActivador_(); lecturaSiToca_(null, { enCola: true }); } catch (e) { console.error('lectura: ' + e); }   // Lectura de la semana: el activador del sábado 7:00 de Madrid y, si no corrió, el envío del fin de semana; un armado por partes a medias sigue con su activador (lectura.js)
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
@@ -6185,6 +6186,7 @@ function dsBotApi_(body) {
       case 'pagina_explicativa': return json_(pagRobot_(body));   // crear con datos de prueba, estado, HTML o borrar (paginaexplicativa.js)
       case 'gasto': return json_(gastoReporte_(body.mes, body.fresco || false));   // el reporte de gasto (gasto.js)
       case 'gasto_planes': return json_(body.planes ? (gastoPlanesGuardar_(body.planes), { ok: true, planes: gastoPlanes_() }) : { ok: true, planes: gastoPlanes_() });   // la tabla de planes desde los recibos: solo en la propiedad, nunca en el repo
+      case 'solicitudes_tipos': return json_(vigSolRobot_(body));   // { correr?, dias?, reiniciar? }: el Vigilante de solicitudes (tipos, tiempos, propuestas) y las llamadas a Jev del mes; solo números y ejemplos sin datos personales (vigilantesolicitudes.js)
       case 'gasto_pareto': return json_(body.sincronizar ? gastoAhorroSincronizar_(!!body.aplicar) : gastoPareto_(body.seco !== false));   // el equipo de ahorro: qué abriría (seco) o abrirlo ya; sincronizar + aplicar une solo lo que pasó la compuerta
       case 'voz_recoger': return json_(vozRecoger_(true));
       case 'voz_turnos': return json_(vozTurnos_(body.eagerness));

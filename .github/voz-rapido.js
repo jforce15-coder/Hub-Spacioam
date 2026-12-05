@@ -6,16 +6,18 @@
    3. Si el rápido no puede (falla la API, pide pasar_al_completo, pide una herramienta que no tiene, dice que no sabe o
       que no puede, dice que algo quedó hecho, se niega), el turno pasa al de siempre desde el mismo pedido con lo que el
       rápido ya leyó (sin releerlo); una herramienta que no es de leer nunca corre. Fotos o pantalla: directo al de siempre.
-   4. Con el interruptor apagado (VOZ_RAPIDO = 0) todo va por el de siempre; fuera de la secretaria por voz (Hub, WhatsApp,
-      la familia) nada cambia.
+   4. Con el interruptor apagado (VOZ_RAPIDO = 0) todo va por el de siempre. Desde el 5-dic-2026 (tipo de solicitud,
+      solicitudtipo.js) el modo búsqueda vale también en el chat del Hub y WhatsApp; la familia y el segundo plano, no.
    5. Si el rápido gastó el plazo de la llamada, el de siempre no empieza otra vuelta: sigue en segundo plano. Una
       herramienta empieza solo si cabe lo que suele tardar; la secretaria tiene 15 s desde que llegó el pedido.
    6. Las herramientas del rápido existen y ninguna escribe; la decisión vive en un solo lugar; vozSecretaria_ lo enciende
       y lo apaga; el precio del modelo rápido está en la tabla.
-   7. El portero Jev (#498 T5), con una API de Jev de mentira: leer con confianza alta → rápido; leer con confianza baja,
-      hacer u otro → el de siempre; si Jev falla, tarda o contesta raro → las reglas de antes, y tras tardar o 3 fallos
-      seguidos se apaga 10 min; sin JEV_KEY o con VOZ_JEV = 0 → las reglas sin llamarlo; un verbo de hacer gana aunque Jev
-      diga leer; a Jev va solo el pedido, sin teléfonos ni correos; la llave nunca sale en registros, traza ni respuestas.
+   7. Jev decide el tipo de solicitud (#498 T5; 5-dic-2026), con una API de Jev de mentira: búsqueda con confianza alta →
+      rápido; acción, información o charla → el de siempre; compuesta → el rápido ubica y el de siempre hace; con confianza
+      baja, si falla, tarda o contesta raro → las reglas, y tras tardar o 3 fallos seguidos se apaga 10 min; sin JEV_KEY o
+      con VOZ_JEV = 0 → las reglas sin llamarlo; Jev se pregunta ANTES que las reglas y, si dice búsqueda pero hay un verbo
+      de hacer, es compuesta (nunca la cierra el rápido); a Jev va solo el pedido, sin teléfonos ni correos; la llave nunca
+      sale en registros, traza ni respuestas.
    8. Rápido lento que sí contesta + cierre lento: la respuesta sale antes de 15 s y esfera, tema y tarjeta quedan para
       después (vozcierre.js, guardia 22-nov-2026); con tiempo de sobra o un pedido para Claudio, el cierre de siempre.
    9. Lo de antes del modelo (prep) con lecturas lentas: cada paso medido en prep_det; en una llamada los pasos de contexto
@@ -49,8 +51,8 @@ function caja(o) {
     if (x.lanza) throw new Error('Address unavailable');
     if (x.http) return { getResponseCode: () => x.http, getContentText: () => '{"detail":"error"}' };
     if (x.raro) return { getResponseCode: () => 200, getContentText: () => (x.raro === 'json' ? '<html>' : JSON.stringify({ answers: { otra: {} } })) };
-    const probs = { leer: 0, hacer: 0, otro: 0 }; probs[x.choice] = x.confianza;
-    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ model: 'jev-1.13.0', answers: { camino: { type: 'choice', choice: x.choice, confidence: x.confianza, probabilities: probs } }, usage: { input_tokens: 180, output_tokens: 12 } }) };
+    const probs = { busqueda: 0, compuesta: 0, accion: 0, informacion: 0, charla: 0 }; probs[x.choice] = x.confianza;
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ model: 'jev-1.13.0', answers: { tipo: { type: 'choice', choice: x.choice, confidence: x.confianza, probabilities: probs } }, usage: { input_tokens: 180, output_tokens: 12 } }) };
   };
   const guion = { [RAPIDO]: (o.rapido || []).slice(), [SONNET]: (o.sonnet || [{ text: 'Respuesta del de siempre.' }]).slice() };
   const resp = (x, cuerpo) => {
@@ -63,12 +65,13 @@ function caja(o) {
   const ctx = {
     console: { log: (...a) => logs.push(a.join(' ')), warn: (...a) => logs.push(a.join(' ')), error: (...a) => logs.push(a.join(' ')) }, JSON, Math, String, Number, Object, Array, RegExp, Error, Date: FakeDate, isNaN, encodeURIComponent,
     CFG: { TZ: 'America/Guatemala', MODELO_REDACTOR: SONNET, MODELO_CLASIFICADOR: 'claude-haiku-4-5-20251001' },
-    Utilities: { formatDate: (d, tz, f) => (f === 'yyyy-MM-dd' ? '2026-11-12' : 'jueves 12 nov 10:00') },
+    Utilities: { formatDate: (d, tz, f) => (f === 'yyyy-MM-dd' ? '2026-11-12' : 'jueves 12 nov 10:00'), DigestAlgorithm: { MD5: 'md5' },
+      computeDigest: (a, t) => Array.from(require('crypto').createHash('md5').update(String(t)).digest()), base64EncodeWebSafe: (b) => Buffer.from(b.map((x) => x & 255)).toString('base64url') },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
     CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: (k) => { delete cache[k]; } }) },
     ahora_: () => new Date(),
     uf_: (url, op) => {
-      if (/typesafe\.ai/.test(url)) { const cuerpo = JSON.parse(op.payload); jevs.push({ url, op, cuerpo }); return jevResp(jevGuion.length ? jevGuion.shift() : { choice: 'leer', confianza: 0.95 }); }
+      if (/typesafe\.ai/.test(url)) { const cuerpo = JSON.parse(op.payload); jevs.push({ url, op, cuerpo }); return jevResp(jevGuion.length ? jevGuion.shift() : { choice: 'busqueda', confianza: 0.95 }); }
       const cuerpo = JSON.parse(op.payload); pedidos.push(cuerpo);
       const g = guion[cuerpo.model]; if (!g) throw new Error('modelo inesperado: ' + cuerpo.model);
       if (!g.length) return resp({ text: 'Fin.' }, cuerpo);
@@ -84,7 +87,7 @@ function caja(o) {
     vozSeguirGuardar_: () => 'seg-1', imgBloque_: () => null
   };
   vm.createContext(ctx);
-  ['promptjson.js', 'recetas.js', 'escalar.js', 'ia.js', 'agente.js', 'rapido.js', 'episnap.js', 'temas.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
+  ['promptjson.js', 'recetas.js', 'escalar.js', 'ia.js', 'agente.js', 'rapido.js', 'solicitudtipo.js', 'episnap.js', 'temas.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
   /* Después de cargar: estas viven en los archivos cargados y aquí van de mentira. */
   Object.assign(ctx, { recetaIntentar_: () => null, recetaAprender_: () => {}, secretariaPrompt_: () => '═══ ALMA ═══\nEres Alma, del equipo de Spacio AM.' });
   /* agEjecutar_ de mentira: lee sin tocar nada y cuenta lo que corre. Una de escribir deja una «hecha» (no debe correr en el rápido). */
@@ -96,7 +99,7 @@ function caja(o) {
   };
   const turno = (pedido, x) => {
     x = x || {};
-    ctx.AGENTE_RAPIDO_ = x.voz !== false; ctx.AGENTE_PERMITIDAS_ = x.permitidas || null;
+    ctx.AGENTE_RAPIDO_ = x.voz !== false; ctx.AGENTE_PERMITIDAS_ = x.permitidas || null; ctx.SOL_MEMO_ = {};   // cada turno es otra ejecución
     ctx.AGENTE_PLAZO_ = x.plazo || 0; ctx.AG_MS_ = { antes: 0, ia: 0, n: 0, herr: 0, nh: 0, agente: 0, despues: 0 }; const ms = ctx.AG_MS_;
     let r; try { r = ctx.opAgente_({ email: 'juan@x.com', nombre: 'Juan', principal: true }, pedido, x.canal || 'llamada', x.fotos || [], []); }
     finally { ctx.AGENTE_RAPIDO_ = false; ctx.AG_USO_FUNCION_ = ''; ctx.AGENTE_PLAZO_ = 0; ctx.AG_MS_ = null; }
@@ -128,15 +131,30 @@ const LEER = 'Verificar si Mariana López ya llegó';
   ok(c.usos.length === 2 && c.usos.every((u) => u.modelo === RAPIDO && u.funcion === 'Voz · camino rápido'), '1 · IA_USO registra el modelo rápido como «Voz · camino rápido»');
 }
 
-/* 2 · escribir → el de siempre */
-['Escríbele a Mariana López que su código ya está en el chat', 'Programa un mensaje a Recepción Brunelo para mañana a las 8', 'Cancela el recordatorio de reseña de la reserva HM1',
+/* 2 · escribir → el de siempre (acción); o primero buscar y luego el de siempre (compuesta, 5-dic-2026) */
+['Escríbele a Mariana López que su código ya está en el chat', 'Programa un mensaje a Recepción Brunelo para mañana a las 8',
   'Avísale a Lucky cuando aterrice', 'Dile a Sucely que mañana entra a las 9', 'Crea una tarea para revisar el aire del 1102'].forEach((pedido) => {
   const c = caja(); const { r, ms } = c.turno(pedido);
   const s = c.de(SONNET);
   ok(c.de(RAPIDO).length === 0 && s.length === 1 && r.respuesta === 'Respuesta del de siempre.', '2 · «' + pedido + '» va directo al de siempre (' + ms.motivo + ')');
   ok(s[0].temperature === 0.2 && !s[0].output_config && nombres(s[0]).indexOf('enviar_a_huesped') >= 0 && nombres(s[0]).indexOf('pasar_al_completo') < 0, '2 · el de siempre va como hoy: todas sus herramientas y su temperatura');
-  ok(ms.via === 'completo' && ms.modelo === SONNET && c.usos.every((u) => u.funcion === 'Chat operativo'), '2 · el cronómetro dice «completo» y IA_USO sigue como «Chat operativo»');
+  ok(ms.via === 'completo' && ms.modelo === SONNET && ms.tipo === 'accion' && c.usos.every((u) => u.funcion === 'Chat operativo'), '2 · el cronómetro dice «completo» (tipo acción) y IA_USO sigue como «Chat operativo»');
 });
+['Cancela el recordatorio de reseña de la reserva HM1', 'Mándale un mensaje al huésped del apartamento que llega hoy'].forEach((pedido) => {
+  const c = caja({ rapido: [{ tools: [{ name: 'buscar_reservas', input: { texto: 'hoy' } }] }, { tools: [{ name: 'pasar_al_completo', input: { motivo: 'ya lo ubiqué' } }] }] });
+  const { r, ms } = c.turno(pedido);
+  const s = c.de(SONNET), m = s[0] && s[0].messages;
+  ok(c.de(RAPIDO).length === 2 && s.length === 1 && r.respuesta === 'Respuesta del de siempre.' && ms.tipo === 'compuesta' && ms.modo === 'compuesta',
+    '2 · compuesta «' + pedido + '»: primero el rápido ubica, después el de siempre hace (' + ms.motivo + ')');
+  ok(/SOLICITUD COMPUESTA, fase 1/.test(c.de(RAPIDO)[0].system.map((b) => b.text).join('')) && nombres(c.de(RAPIDO)[0]).indexOf('enviar_a_huesped') < 0,
+    '2 · compuesta: la fase 1 lo sabe y solo tiene herramientas de leer');
+  ok(m && m.length === 3 && m[2].content[0].type === 'tool_result' && ms.reuso === 2 && c.corridas.join() === 'buscar_reservas' && s[0].temperature === 0.2 && nombres(s[0]).indexOf('enviar_a_huesped') >= 0,
+    '2 · compuesta: el de siempre recibe lo leído (sin releer) con todas sus herramientas y su temperatura');
+});
+{ const c = caja({ rapido: [{ tools: [{ name: 'buscar_reservas' }] }, { text: 'La reserva es la HM1 de Mariana.' }] });
+  const { r, ms } = c.turno('Mándale un mensaje al huésped del apartamento que llega hoy');
+  ok(c.de(SONNET).length === 1 && r.respuesta === 'Respuesta del de siempre.' && /compuesta/.test(ms.motivo) && ms.reuso === 2,
+    '2 · compuesta: aunque el rápido conteste, la fase 1 nunca cierra el turno: el de siempre hace la acción (' + ms.motivo + ')'); }
 
 /* 3 · el rápido no puede → el de siempre, limpio */
 [
@@ -207,9 +225,15 @@ const LEER = 'Verificar si Mariana López ya llegó';
   ok(c.de(RAPIDO).length === 0 && c.de(SONNET).length === 1 && ms.via === 'completo' && /apagado/.test(ms.motivo), '4 · VOZ_RAPIDO = 0: todo va por el de siempre (' + ms.motivo + ')'); }
 { const c = caja({ props: { VOZ_RAPIDO_MODELO: 'claude-haiku-9' }, rapido: [] }); c.X.uf_ = ((uf) => (u, op) => { const b = JSON.parse(op.payload); if (b.model === 'claude-haiku-9') b.model = RAPIDO; return uf(u, Object.assign({}, op, { payload: JSON.stringify(b) })); })(c.X.uf_);
   c.turno(LEER); ok(c.usos[0] && c.usos[0].modelo === 'claude-haiku-9', '4 · VOZ_RAPIDO_MODELO cambia el modelo rápido sin un PR'); }
-[['el Hub', { voz: false, canal: 'hub' }], ['WhatsApp', { voz: false, canal: 'whatsapp' }], ['la familia', { permitidas: ['proyectos_personales'] }], ['una llamada con fotos', { fotos: ['https://x/f.jpg'] }]].forEach(([q, x]) => {
+[['la familia', { permitidas: ['proyectos_personales'] }], ['una llamada con fotos', { fotos: ['https://x/f.jpg'] }], ['el segundo plano', { voz: false, canal: 'segundo_plano' }]].forEach(([q, x]) => {
   const c = caja({ rapido: [{ text: 'no debería' }] }); c.turno(LEER, x);
   ok(c.de(RAPIDO).length === 0 && c.de(SONNET).length === 1, '4 · ' + q + ': nada cambia, va por el de siempre');
+});
+/* 4b · desde el 5-dic-2026 el modo búsqueda vale en todos los canales de Juan: en el chat, IA_USO lo dice como «Chat ·». */
+[['el Hub', { voz: false, canal: 'hub' }], ['WhatsApp', { voz: false, canal: 'whatsapp' }]].forEach(([q, x]) => {
+  const c = caja({ rapido: [{ text: 'Sí, Mariana López llega hoy.' }] }); const { r } = c.turno(LEER, x);
+  ok(c.de(RAPIDO).length === 1 && c.de(SONNET).length === 0 && r.respuesta === 'Sí, Mariana López llega hoy.', '4b · ' + q + ': una búsqueda la contesta el modelo rápido');
+  ok(c.usos.every((u) => u.funcion === 'Chat · camino rápido'), '4b · ' + q + ': IA_USO la marca «Chat · camino rápido» (la voz sigue con «Voz ·»)');
 });
 
 /* 5 · el plazo */
@@ -284,60 +308,70 @@ const LEER = 'Verificar si Mariana López ya llegó';
     const d = X.rapidoDecide_(p, {}); ok(d.usar, '6 · leer → rápido: «' + p + '»');
   });
   ['Mándale el código a Mariana', 'Programar un mensaje para el viernes', 'Une el cambio', 'Llama a Recepción Brunelo', 'Pon música', 'Guarda una nota: el 1102 no tiene plancha',
-    'Revisa la reserva de Mariana y escríbele que llegue a las 3', 'Hola', 'Cuando diga «ruta», dime la ruta de Sucely'].forEach((p) => {
+    'Hola', 'Cuando diga «ruta», dime la ruta de Sucely'].forEach((p) => {
     const d = X.rapidoDecide_(p, { nombrada: /^cuando diga/i.test(p) }); ok(!d.usar, '6 · no es de leer → el de siempre: «' + p + '» (' + d.motivo + ')');
+  });
+  ['Revisa la reserva de Mariana y escríbele que llegue a las 3', 'Mándale un mensaje al huésped del 9901', 'Avísale al 9901 que mañana cortan el agua'].forEach((p) => {
+    const d = X.rapidoDecide_(p, {}); ok(d.usar && d.modo === 'compuesta', '6 · compuesta → primero busca: «' + p + '» (' + d.motivo + ')');
   });
 }
 
-/* 7 · el portero Jev */
+/* 7 · Jev decide el tipo de solicitud (desde el 5-dic-2026, solicitudtipo.js) */
 const LLAVE = 'jev-llave-de-prueba-0123456789abcdef';
 const conJev = (jev, extra) => caja(Object.assign({ props: { JEV_KEY: LLAVE }, jev, rapido: [{ text: 'Sí, Mariana López llega hoy.' }] }, extra || {}));
 const sinLlave = (c, r, ms) => { const todo = JSON.stringify([r, ms, c.usos, c.logs, c.cache, c.pedidos]); return todo.indexOf(LLAVE) < 0; };
-{ const c = conJev([{ choice: 'leer', confianza: 0.93 }]); const { r, ms } = c.turno('Las llegadas de mañana en el 1102');
-  ok(c.jevs.length === 1 && c.de(RAPIDO).length === 1 && c.de(SONNET).length === 0, '7 · Jev dice leer con 93 %: va al rápido aunque las reglas no vean una pregunta (' + ms.motivo + ')');
-  ok(ms.via === 'rapido' && ms.portero === 'jev' && ms.jev_conf === 0.93 && ms.jev_ms >= 0, '7 · el cronómetro dice que decidió Jev, su confianza y sus ms: ' + JSON.stringify({ portero: ms.portero, jev_conf: ms.jev_conf, jev_ms: ms.jev_ms }));
-  const j = c.jevs[0], q = j.cuerpo.questions.camino;
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.93 }]); const { r, ms } = c.turno('Las llegadas de mañana en el 1102');
+  ok(c.jevs.length === 1 && c.de(RAPIDO).length === 1 && c.de(SONNET).length === 0, '7 · Jev dice búsqueda con 93 %: va al rápido aunque las reglas no vean una pregunta (' + ms.motivo + ')');
+  ok(ms.via === 'rapido' && ms.portero === 'jev' && ms.tipo === 'busqueda' && ms.jev_conf === 0.93 && ms.jev_ms >= 0, '7 · el cronómetro dice que decidió Jev, su confianza y sus ms: ' + JSON.stringify({ portero: ms.portero, jev_conf: ms.jev_conf, jev_ms: ms.jev_ms }));
+  const j = c.jevs[0], q = j.cuerpo.questions.tipo;
   ok(j.url === 'https://api.typesafe.ai/v1/systemone' && j.op.method === 'post' && j.op.muteHttpExceptions === true && j.op.headers.Authorization === 'Bearer ' + LLAVE && j.cuerpo.model === 'jev-1.13.0',
     '7 · llama a /v1/systemone con la llave en Authorization y el modelo jev-1.13.0');
-  ok(q.type === 'choice' && Object.keys(q.criteria).join() === 'leer,hacer,otro' && JSON.stringify(Object.keys(j.cuerpo.state)) === '["pedido"]' && j.cuerpo.state.pedido === 'Las llegadas de mañana en el 1102',
-    '7 · una sola pregunta «camino» (leer · hacer · otro) y en state solo el pedido');
-  const u = c.usos.filter((x) => x.funcion === 'Voz · portero Jev');
-  ok(u.length === 1 && u[0].modelo === 'jev-1.13.0' && u[0].usage.input_tokens === 180 && u[0].ok === true && /estimado/.test(u[0].detalle), '7 · IA_USO: una fila «Voz · portero Jev» con el modelo, sus tokens y el precio marcado como estimado');
+  ok(q.type === 'choice' && Object.keys(q.criteria).join() === 'busqueda,compuesta,accion,informacion,charla' && JSON.stringify(Object.keys(j.cuerpo.state)) === '["pedido"]' && j.cuerpo.state.pedido === 'Las llegadas de mañana en el 1102',
+    '7 · una sola pregunta «tipo» (búsqueda · compuesta · acción · información · charla) y en state solo el pedido');
+  const u = c.usos.filter((x) => x.funcion === 'Solicitud · tipo (Jev)');
+  ok(u.length === 1 && u[0].modelo === 'jev-1.13.0' && u[0].usage.input_tokens === 180 && u[0].ok === true && /estimado/.test(u[0].detalle), '7 · IA_USO: una fila «Solicitud · tipo (Jev)» con el modelo, sus tokens y el precio marcado como estimado');
   ok(sinLlave(c, r, ms), '7 · la llave no aparece en la respuesta, el cronómetro, IA_USO, los registros ni la caché'); }
-[['leer con confianza baja', [{ choice: 'leer', confianza: 0.6 }], /menos de 80/], ['hacer', [{ choice: 'hacer', confianza: 0.97 }], /Jev: hacer/], ['otro', [{ choice: 'otro', confianza: 0.9 }], /Jev: otro/]].forEach(([caso, jev, re]) => {
+[['acción', [{ choice: 'accion', confianza: 0.97 }], /Jev: accion/], ['información', [{ choice: 'informacion', confianza: 0.9 }], /Jev: informacion/], ['charla', [{ choice: 'charla', confianza: 0.9 }], /Jev: charla/]].forEach(([caso, jev, re]) => {
   const c = conJev(jev); const { ms } = c.turno('¿Quién llega hoy?');
   ok(c.jevs.length === 1 && c.de(RAPIDO).length === 0 && c.de(SONNET).length === 1 && ms.via === 'completo' && ms.portero === 'jev' && re.test(ms.motivo), '7 · Jev dice ' + caso + ': va al de siempre aunque las reglas digan leer (' + ms.motivo + ')');
 });
-{ const c = conJev([{ choice: 'leer', confianza: 0.99 }]); const { ms } = c.turno('Revisa la reserva de Mariana y escríbele que llegue a las 3');
-  ok(c.de(RAPIDO).length === 0 && c.de(SONNET).length === 1 && ms.portero === 'reglas' && /pide hacer algo/.test(ms.motivo) && c.jevs.length === 0, '7 · un verbo de hacer gana aunque Jev diga leer (ni se le pregunta: ' + ms.motivo + ')'); }
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.6 }]); const { ms } = c.turno('Hola, buenos días');
+  ok(c.jevs.length === 1 && c.de(RAPIDO).length === 0 && ms.portero === 'reglas' && ms.tipo === 'charla' && /dudó/.test(ms.jev_error), '7 · Jev duda (60 %): deciden las reglas (' + ms.motivo + ')'); }
+{ const c = conJev([{ choice: 'compuesta', confianza: 0.95 }], { rapido: [{ tools: [{ name: 'buscar_reservas' }] }, { tools: [{ name: 'pasar_al_completo' }] }] });
+  const { ms } = c.turno('Que la del 9901 sepa lo del agua');
+  ok(c.jevs.length === 1 && c.de(RAPIDO).length === 2 && c.de(SONNET).length === 1 && ms.tipo === 'compuesta' && ms.reuso === 2, '7 · Jev dice compuesta aunque las reglas no vean un verbo de hacer: busca y luego el de siempre (' + ms.motivo + ')'); }
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.99 }], { rapido: [{ text: 'La reserva HM1 llega a las 3.' }] }); const { r, ms } = c.turno('Revisa la reserva de Mariana y escríbele que llegue a las 3');
+  ok(c.jevs.length === 1 && ms.portero === 'jev' && ms.tipo === 'compuesta' && c.de(SONNET).length === 1 && r.respuesta === 'Respuesta del de siempre.', '7 · Jev se pregunta ANTES que las reglas; dijo búsqueda pero hay un verbo de hacer: es compuesta y la termina el de siempre (' + ms.motivo + ')'); }
 [['sin JEV_KEY', { props: {} }], ['VOZ_JEV = 0', { props: { JEV_KEY: LLAVE, VOZ_JEV: '0' } }]].forEach(([caso, extra]) => {
-  const c = conJev([{ choice: 'hacer', confianza: 0.99 }], extra); const { ms } = c.turno(LEER);
-  ok(c.jevs.length === 0 && c.de(RAPIDO).length === 1 && ms.via === 'rapido' && ms.portero === 'reglas' && ms.motivo === 'leer', '7 · ' + caso + ': deciden las reglas de antes y Jev no se llama (' + (ms.jev_error || '') + ')');
+  const c = conJev([{ choice: 'accion', confianza: 0.99 }], extra); const { ms } = c.turno(LEER);
+  ok(c.jevs.length === 0 && c.de(RAPIDO).length === 1 && ms.via === 'rapido' && ms.portero === 'reglas' && ms.motivo === 'reglas: busqueda', '7 · ' + caso + ': deciden las reglas de antes y Jev no se llama (' + (ms.jev_error || '') + ')');
 });
 [['error HTTP 401', { http: 401 }, /HTTP 401/], ['saturado (529)', { http: 529 }, /HTTP 529/], ['no responde', { lanza: 1 }, /no respondió/], ['JSON raro', { raro: 'json' }, /respuesta rara/], ['sin la respuesta «camino»', { raro: 1 }, /respuesta rara/],
-  ['tarda 2 s', { choice: 'leer', confianza: 0.99, tarda: 2000 }, /tardó/]].forEach(([caso, jev, re]) => {
+  ['tarda 2 s', { choice: 'busqueda', confianza: 0.99, tarda: 2000 }, /tardó/]].forEach(([caso, jev, re]) => {
   const c = conJev([jev]); const { r, ms } = c.turno(LEER);
-  ok(c.jevs.length === 1 && c.de(RAPIDO).length === 1 && ms.via === 'rapido' && ms.portero === 'reglas' && ms.motivo === 'leer' && re.test(ms.jev_error), '7 · Jev ' + caso + ': deciden las reglas de antes (' + ms.jev_error + ')');
+  ok(c.jevs.length === 1 && c.de(RAPIDO).length === 1 && ms.via === 'rapido' && ms.portero === 'reglas' && ms.motivo === 'reglas: busqueda' && re.test(ms.jev_error), '7 · Jev ' + caso + ': deciden las reglas de antes (' + ms.jev_error + ')');
   const c2 = conJev([jev]); const t2 = c2.turno('Hola, buenos días');
-  ok(c2.de(SONNET).length === 1 && t2.ms.portero === 'reglas' && /no es una pregunta/.test(t2.ms.motivo), '7 · Jev ' + caso + ': y lo que las reglas no ven de leer sigue al de siempre');
-  ok(c.usos.filter((u) => u.funcion === 'Voz · portero Jev').every((u) => u.ok === false) && sinLlave(c, r, ms), '7 · Jev ' + caso + ': IA_USO lo marca fallido y la llave no sale en ningún lado');
+  ok(c2.de(SONNET).length === 1 && t2.ms.portero === 'reglas' && /charla/.test(t2.ms.motivo), '7 · Jev ' + caso + ': y lo que las reglas no ven de leer sigue al de siempre');
+  ok(c.usos.filter((u) => u.funcion === 'Solicitud · tipo (Jev)').every((u) => u.ok === false) && sinLlave(c, r, ms), '7 · Jev ' + caso + ': IA_USO lo marca fallido y la llave no sale en ningún lado');
 });
-{ const c = conJev([{ choice: 'leer', confianza: 0.95, tarda: 1600 }, { choice: 'hacer', confianza: 0.99 }]); c.turno(LEER); const { ms } = c.turno(LEER);
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.95, tarda: 1600 }, { choice: 'accion', confianza: 0.99 }]); c.turno(LEER); const { ms } = c.turno(LEER);
   ok(c.jevs.length === 1 && ms.portero === 'reglas' && ms.jev_error === 'en pausa' && c.cache.jev_pausa === '1', '7 · si Jev tardó de más, se apaga solo 10 min y la llamada siguiente no lo espera'); }
-{ const c = conJev([{ http: 500 }, { http: 500 }, { choice: 'leer', confianza: 0.95 }, { http: 500 }, { http: 500 }, { http: 500 }, { choice: 'hacer', confianza: 0.99 }]);
+{ const c = conJev([{ http: 500 }, { http: 500 }, { choice: 'busqueda', confianza: 0.95 }, { http: 500 }, { http: 500 }, { http: 500 }, { choice: 'accion', confianza: 0.99 }]);
   const malos = () => c.jevs.length;
-  c.turno(LEER); c.turno(LEER); const t3 = c.turno(LEER);   // dos fallos y uno bueno: vuelve a contar desde cero
+  c.turno(LEER); c.turno(LEER); const t3 = c.turno(LEER); Object.keys(c.cache).filter((k) => /^soltipo_/.test(k)).forEach((k) => delete c.cache[k]);   // dos fallos y uno bueno: vuelve a contar desde cero (lo que dijo Jev se guarda 5 min: se borra para seguir probando)
   ok(malos() === 3 && t3.ms.portero === 'jev' && !c.cache.jev_pausa && !c.cache.jev_fallos, '7 · un acierto de Jev borra los fallos seguidos');
   c.turno(LEER); c.turno(LEER); c.turno(LEER); const t7 = c.turno(LEER);
   ok(malos() === 6 && t7.ms.portero === 'reglas' && t7.ms.jev_error === 'en pausa' && c.cache.jev_pausa === '1', '7 · tres fallos seguidos lo apagan 10 min: el cuarto pedido ni lo llama');
   ok(c.X.JEV_PAUSA_S_ === 600 && c.X.JEV_FALLOS_MAX_ === 3 && c.X.JEV_MS_MAX_ === 1500 && c.X.JEV_UMBRAL_ === 0.8, '7 · las cifras: umbral 0,8 · 1500 ms · 3 fallos · 10 min'); }
-{ const c = conJev([{ choice: 'leer', confianza: 0.9 }], { props: { JEV_KEY: LLAVE, JEV_MODELO: 'jev-latest' } }); c.turno('¿Quién llega al 1102? Su número es +00 1234 5678, correo nombre@dominio.test');
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.9 }], { props: { JEV_KEY: LLAVE, JEV_MODELO: 'jev-latest' } }); c.turno('¿Quién llega al 1102? Su número es +00 1234 5678, correo nombre@dominio.test');
   const st = c.jevs[0].cuerpo.state.pedido;
   ok(c.jevs[0].cuerpo.model === 'jev-latest', '7 · JEV_MODELO cambia el modelo de Jev sin un PR');
   ok(!/1234|5678|@|dominio/.test(st) && /\[teléfono\]/.test(st) && /\[correo\]/.test(st) && /1102/.test(st), '7 · a Jev no le llegan teléfonos ni correos (y sí el número del apartamento): «' + st + '»');
   ok(c.X.jevLimpiar_('x'.repeat(2000)).length === 600, '7 · el pedido que va a Jev se corta a 600 letras'); }
-{ const c = caja({ props: { JEV_KEY: LLAVE }, jev: [{ choice: 'leer', confianza: 0.99 }] }); const { ms } = c.turno(LEER, { voz: false, canal: 'hub' });
-  ok(c.jevs.length === 0 && !ms.portero, '7 · fuera de la secretaria por voz Jev no se llama'); }
+{ const c = caja({ props: { JEV_KEY: LLAVE }, jev: [{ choice: 'busqueda', confianza: 0.99 }], rapido: [{ text: 'Sí, llega hoy.' }] }); const { ms } = c.turno(LEER, { voz: false, canal: 'hub' });
+  ok(c.jevs.length === 1 && ms.portero === 'jev' && c.de(RAPIDO).length === 1, '7 · en el chat del Hub también decide Jev (antes nunca se llamaba fuera de la voz)'); }
+{ const c = conJev([{ choice: 'busqueda', confianza: 0.95 }]); c.turno(LEER); const t2 = c.turno(LEER);
+  ok(c.jevs.length === 1 && t2.ms.portero === 'jev', '7 · una sola vez por solicitud: la misma frase en otra petición (la rápida y luego la secretaria) usa lo que ya dijo Jev'); }
 { const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8'), m = cod.match(/function precioIA_\(modelo\) \{[\s\S]*?\n\}/);
   const precio = vm.runInContext('(' + m[0] + ')', vm.createContext({ PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }, JSON, String, Object }));
   ok(JSON.stringify(precio('jev-1.13.0')) === '[0.042,0]' && JSON.stringify(precio('jev-latest')) === '[0.042,0]', '7 · precioIA_: Jev a 0.042 USD por millón de entrada (estimado) y la salida sin costo');

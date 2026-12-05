@@ -1642,7 +1642,7 @@
     }
     if ((fase === "cara" || fase === "se_va") && !rm) {
       var tc = ms - t3, pp = T.parpadeo_s * 1000, ph = (tc + pp / 2) % pp;
-      if (ph < T.parpadeo_ms && exK < .05) cierra = .85 * sin(PI * ph / T.parpadeo_ms);   // parpadea de vez en cuando (no con una expresión)
+      if (tc > pp && ph < T.parpadeo_ms && exK < .05) cierra = .85 * sin(PI * ph / T.parpadeo_ms);   // parpadea de vez en cuando (no con una expresión); el primero, pasado un ciclo: al abrir son solo dos parpadeos. Decisión 009 (docs/decisiones/009-inicio-sin-sol.md)
       mira = sin(2 * PI * tc / (T.mira.ciclo_s * 1000)) * sm(tc / 1500) * (1 - exK);   // mira de lado despacio, y la roca con ella
     }
     var va = fase === "se_va" ? sm((ms - t4) / (t5 - t4)) : fase === "lisa" ? 1 : 0;
@@ -1696,7 +1696,9 @@
     /* La cara ya formada (op.formada: las demás aperturas del día, rocaCaraHoy): solo los ojos redondos; ni logo, ni
        nariz, ni la M. */
     if (op.formada) { L.a1.o = L.a2.o = L.l.o = L.m.o = 0; m.lineas = m.dibuja = 0; m.vuela = 0; m.acc = null; }
-    return { fase: fase, u: u, letras: L, m: m, roca: roca, ojos: rob, ex: exN ? { nombre: exN, k: exK, t: exT, solo: !!(op.ex && op.ex.solo && op.ex.nombre === exN) } : null };
+    /* Sin sol al iniciar (Juan, 5-dic-2026: «nunca iniciemos con Alma haciendo un sol»): la expresión del saludo es solo
+       de los ojos; nunca pinta la roca de amarillo con luz y destellos. Decisión 009 (docs/decisiones/009-inicio-sin-sol.md) */
+    return { fase: fase, u: u, letras: L, m: m, roca: roca, ojos: rob, ex: exN ? { nombre: exN, k: exK, t: exT, solo: fase === "saludo" || !!(op.ex && op.ex.solo && op.ex.nombre === exN) } : null };
   }
   /* El trazo de un ojo de robot (rocaCaraPose → ojos.a1/a2): rectángulo redondeado cortado por sus párpados, en unidades
      del logo. Arriba: el borde redondeado o la tapa (con su giro, + baja el lado de afuera); abajo: el borde, la tapa de
@@ -5068,7 +5070,7 @@
   function esCasa() { return ES.casa; }
   function esCara(nombre) {
     var now = rocaAhora();
-    if (nombre && CT && CT.expresiones[nombre]) CA.ex = { nombre: nombre, t0: now, dura: Infinity };
+    if (nombre && CT && CT.expresiones[nombre]) CA.ex = { nombre: nombre, t0: now, dura: Infinity, solo: true };   // la escena es parte del inicio: solo los ojos, sin sol (Decisión 009 (docs/decisiones/009-inicio-sin-sol.md))
     else if (CA.ex) CA.ex.dura = Math.max(0, now - CA.ex.t0) + CT.ritmo.sale_ms;   // se va con su fundido, sin saltos
   }
   /* Los botones de la escena (las manos de js/alma-fisica.js). b = { id, el, casa: { x, y }, w, h, p: dónde lo lleva }. */
@@ -5307,13 +5309,14 @@
     if (guarda) try { localStorage.setItem("sa_alma_personaje", k); } catch (x) {}
   }
   function caraEmpieza() {
-    /* Una vez al día: la primera apertura del día ve el logo volverse cara; las demás empiezan con la cara formada (los
-       ojos redondos abren con dos parpadeos y saluda; los mismos tiempos de ahí en adelante). */
+    /* Una vez al día: la primera apertura del día ve el logo volverse cara; las demás empiezan sin ojos y sin saludo: la
+       roca lisa, dos parpadeos y los ojos (Juan, 5-dic-2026: «en el modo de inicio, Alma siempre va a iniciar sin ojos;
+       dos blinks y mostrar los ojos»). Decisión 009 (docs/decisiones/009-inicio-sin-sol.md) */
     var g = null; try { g = localStorage.getItem("sa_alma_cara_dia"); } catch (x) {}
     var hoy = rocaCaraHoy(new Date(), g);
     CA.formada = !hoy.primera;
     if (hoy.primera) { try { localStorage.setItem("sa_alma_cara_dia", hoy.marca); } catch (x) {} }
-    else { CA.base = (CT.espera_s + CT.forma_s + (ES.on ? CT.saludo_s : 0)) * 1000; CA.abreT0 = RM ? 0 : rocaAhora(); }   // con la escena juguetona, la escena es el saludo
+    else { CA.base = (CT.espera_s + CT.forma_s + CT.saludo_s) * 1000; CA.abreT0 = RM ? 0 : rocaAhora(); }   // la cara puesta, sin saludo: solo abren los ojos
     var k = null; try { k = localStorage.getItem("sa_alma_personaje"); } catch (x) {}
     if (!k || !CT.personajes[k]) { var IVs = ROCA.invitados; k = IVs.robots[new Date().getMonth() % IVs.robots.length]; }
     caraPersonaje(k, false);
@@ -5663,11 +5666,25 @@
     el.style.transform = "translate(" + (re.p.x - re.w / 2).toFixed(1) + "px," + (re.p.y - re.h / 2).toFixed(1) + "px)";
     if (!el.classList.contains("on")) el.classList.add("on");
   }
-  /* respiración de la piedra: el mismo ciclo del menú más el volumen real de la voz de Alma (solo mientras hay llamada) */
+  /* UN SOLO CANAL DE VOZ (Juan, 4-dic-2026, Hub #1308: «las notificaciones que entren o que se hablen deben afectar los
+     movimientos de Alma… y no solo cuando estemos en llamada»). Fuera de una llamada, la app de iPhone dice los avisos con la
+     voz de Alma (alma-app ModoCalle) y manda su nivel aquí, en las mismas unidades que el de la llamada (VozNativa: rms × 6;
+     la llamada lo divide entre 2,6). La roca se mueve igual que cuando Alma habla en la llamada: la misma gelatina (jStep);
+     sin roca grande a la vista, el botón crece y se bambolea como minimizada. Lo de la llamada siempre gana (AL.ses). */
+  var VF = { v: 0, t: 0, on: false };
+  var VF_VIVO = 300, VF_ASIENTA = 1500;   // ms: el nivel vale este rato; después la gelatina se asienta y suelta el botón
+  function vozFuera(v) {
+    VF.v = clamp((+v || 0) / 2.6, 0, 1); if (!isFinite(VF.v)) VF.v = 0;
+    VF.t = Date.now(); VF.on = true; almaLoopOn();
+  }
+  function vozFueraSigue() { return VF.on && Date.now() - VF.t < VF_ASIENTA; }
+  function vozFueraSuelta() { if (!VF.on) return; VF.on = false; VF.v = 0; if (!AL.min && !pulling && !(pullS && pullS.x) && E.body) E.body.style.scale = ""; }
+  /* respiración de la piedra: el mismo ciclo del menú más el volumen real de la voz de Alma (en llamada o, fuera, un aviso) */
   function almaLoop(t) {
     haceUpd();
-    if (!AL.vis && !AL.min) { AL.loop = false; return; }
+    if (!AL.vis && !AL.min && !vozFueraSigue()) { AL.loop = false; vozFueraSuelta(); return; }
     var lv = 0; if (AL.ses && AL.ses.level) { try { lv = clamp((AL.ses.level() || 0) * GJ.nivel, 0, 1); } catch (x) {} }
+    else if (VF.on && Date.now() - VF.t < VF_VIVO) lv = clamp(VF.v * GJ.nivel, 0, 1);
     if (!isFinite(lv)) lv = 0;   /* un nivel inválido contagiaba a la gelatina (NaN) y la roca se quedaba quieta para siempre */
     /* Un error en un cuadro no puede cortar la cadena de cuadros: antes AL.loop quedaba en true sin nadie que lo reanudara y la roca se congelaba a media conversación. */
     try {
@@ -5682,6 +5699,7 @@
       if (AL.vis) stoneRender();
       if (AL.min && E.mcap && E.mcap.classList.contains("on")) mcapLugar();
       if (AL.min) { E.core.style.setProperty("--voice", AL.breath.toFixed(3)); if (!pulling && !pullS.x) { var bs = 1 + .015 * J.p + J.v * .75; E.body.style.scale = (bs + J.w * .8).toFixed(4) + " " + (bs - J.w * .7).toFixed(4); } }
+      else if (!AL.vis && VF.on && E.body && !pulling && !(pullS && pullS.x)) { var bf = 1 + J.v * .75; E.body.style.scale = (bf + J.w * .8).toFixed(4) + " " + (bf - J.w * .7).toFixed(4); }   // un aviso dicho fuera de la llamada (vozFuera)
     } catch (x) { jReset(); }
     requestAnimationFrame(almaLoop);
   }
@@ -6552,7 +6570,11 @@
     chatPintar(function () { if (E.u) E.u.filtro(e, true); if (o.texto) chatEnviar(o.texto); });   // o.texto: lo pregunta ya (un anillo en órbita del inicio)
     return true;
   }
+  /* La app de iPhone manda aquí el nivel de la voz de Alma cuando dice un aviso fuera de la llamada (alma-app Puente →
+     AlmaVozFuera(v); también SANav.vozFuera). Ver vozFuera arriba (Hub #1308). */
+  w.AlmaVozFuera = vozFuera;
   w.SANav = {
+    vozFuera: vozFuera,
     /* Abre el Chat con Alma filtrado en una esfera: SANav.chat({ esfera: "Finanzas" }) (también para la app nativa).
        Con texto, además se lo manda a Alma: SANav.chat({ texto: "¿Qué pasó con «X»?", orbita: "mp…" }) (al tocar un pedido en
        órbita o su notificación en la app de iPhone; orbita: su id, para que vaya a su tema con el estado ya cargado, #583). */
@@ -6720,7 +6742,7 @@
         var a = { logo: 0, forma: t1 + CT.forma_s * 500, m: t1 - 300, robot: t2 - (CT.robot ? CT.robot.ms : 0) - 900, saludo: t2 - 400, cara: t2 + CT.saludo_s * 1000 + 600, lisa: t2 + (CT.queda_s + CT.se_va_s) * 1000 - 1200, sin_ojos: t2 + (CT.queda_s + CT.se_va_s) * 1000 + 400 }[o.ir];
         if (a != null) { CA.base = a; CA.t1 = now; ms = a; CA.llego = false; CA.formada = false; CA.abreT0 = 0; }
       }
-      if (o.dia === "otra") { CA.base = ms = t2; CA.t1 = now; CA.formada = true; CA.abreT0 = RM ? 0 : now; CA.llego = false; }   // como una apertura que no es la primera del día
+      if (o.dia === "otra") { CA.base = ms = t2 + CT.saludo_s * 1000; CA.t1 = now; CA.formada = true; CA.abreT0 = RM ? 0 : now; CA.llego = false; }   // como una apertura que no es la primera del día
       almaLoopOn();
       var p = rocaCaraPose(ms, CT, RM, { saludo: CA.saludo, m: CA.m, formada: CA.formada });
       return { formada: !!CA.formada, fase: p.fase, ms: Math.round(ms), u: +p.u.toFixed(3), rapido: CA.rap, total_ms: t2 + (CT.queda_s + CT.se_va_s) * 1000, ex: CA.ex ? CA.ex.nombre : null, fija: CA.fija, m: CA.m, saludo: CA.saludo, personaje: CA.pers };

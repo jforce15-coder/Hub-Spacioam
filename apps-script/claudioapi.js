@@ -106,6 +106,80 @@ function claudioApiWorkflow_(b) {
   return { ok: false, error: 'qué' };
 }
 
+/* ¿La llave de un solo uso de este pedido es la buena? Se revisa sin gastarla. */
+function claudioLlaveVale_(id, llave) {
+  if (!/^pc\d{6,20}$/.test(String(id || '')) || !llave) return false;
+  var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'); if (!sh || sh.getLastRow() < 2) return false;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues();
+  for (var k = v.length - 1; k >= 0; k--) if (String(v[k][0]) === String(id)) return !!v[k][12] && String(v[k][12]) === paraClaudeHuella_(llave);
+  return false;
+}
+
+/* ── Respaldo con tokens (Juan, 6-dic-2026, opción A: «cuando el plan esté lleno, pasa solo a todo con tokens dentro del
+   tope de $100 y avisa»). El 5-dic la rutina moría a los segundos con «límite de uso» y nadie se enteraba. Ahora:
+   - La rutina, lo primero, avisa «empecé» ({mejora:1, action:'empece', id, llave}). Si en 12 min no avisó, ni mandó plan,
+     ni respondió, se da por caída: el pedido sale por la API completo (claudioRespaldoRevisar_, cada minuto) y el plan
+     queda «lleno» 3 h: lo que llegue en ese tiempo va directo a tokens, sin esperar.
+   - Si el disparo de la rutina falla de entrada (falta su llave, 429, error), sale por la API en el acto.
+   - La respuesta a Juan lo dice («tu plan estaba lleno, lo hice con tokens»); el tope del mes manda igual.
+   Decisión 011 (docs/decisiones/011-claudio-tres-modos.md). */
+var CLAUDIO_ESPERA_PROP_ = 'CLAUDIO_RUTINA_ESPERA';   // { id: { t, nivel } }: salieron a la rutina y no han dado señal
+var CLAUDIO_ESPERA_MS_ = 12 * 60000;
+var CLAUDIO_LLENO_PROP_ = 'CLAUDIO_PLAN_LLENO_HASTA';
+var CLAUDIO_LLENO_MS_ = 3 * 3600000;
+function claudioPlanLlenoHasta_() { return Number(PropertiesService.getScriptProperties().getProperty(CLAUDIO_LLENO_PROP_) || 0); }
+function claudioPlanLleno_() { return claudioPlanLlenoHasta_() > Date.now(); }
+function claudioPlanLlenoMarcar_() { PropertiesService.getScriptProperties().setProperty(CLAUDIO_LLENO_PROP_, String(Date.now() + CLAUDIO_LLENO_MS_)); }
+function claudioEspera_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(CLAUDIO_ESPERA_PROP_) || '{}') || {}; } catch (e) { return {}; } }
+function claudioEsperaGuardar_(e) {
+  var P = PropertiesService.getScriptProperties();
+  if (Object.keys(e).length) P.setProperty(CLAUDIO_ESPERA_PROP_, JSON.stringify(e)); else P.deleteProperty(CLAUDIO_ESPERA_PROP_);
+}
+/* El pedido salió a la rutina: espera su «empecé». */
+function claudioRutinaEsperar_(id, nivel) {
+  var soltar = candadoTomar_(20000, { lanzar: true });
+  try { var e = claudioEspera_(); e[id] = { t: Date.now(), nivel: nivel }; claudioEsperaGuardar_(e); } finally { soltar(); }
+}
+/* La rutina dio señal (empecé, el plan o la respuesta): ya no hace falta el respaldo. */
+function claudioRutinaViva_(id) {
+  var e = claudioEspera_(); if (!e[id]) return;
+  var soltar = candadoTomar_(20000, { lanzar: true });
+  try { e = claudioEspera_(); delete e[id]; claudioEsperaGuardar_(e); } finally { soltar(); }
+}
+/* { mejora:1, action:'empece', id, llave }: lo primero que hace la rutina. */
+function claudioRutinaEmpece_(b) {
+  b = b || {};
+  if (!claudioLlaveVale_(b.id, b.llave)) return { ok: false, error: 'llave' };
+  claudioRutinaViva_(String(b.id));
+  return { ok: true };
+}
+/* El pedido sale por la API completo (sin «orquestar»), con el aviso para Juan. */
+function claudioRespaldo_(pedido, nivel, motivo) {
+  var p = Object.assign({}, pedido, { respaldo: String(motivo || 'el plan está lleno') }); delete p.modo; delete p.plan;
+  var r = claudioApiDisparar_(p, nivel);
+  if (r && r.ok) r.nota = 'Tu plan de Claude está lleno: lo hago con tokens (tope del mes: US$' + claudioApiTope_() + ').';
+  return r;
+}
+/* Cada minuto (procesarCola): los pedidos que la rutina no empezó en 12 min salen por la API. Sin nada esperando, solo lee una propiedad. */
+function claudioRespaldoRevisar_() {
+  var e = claudioEspera_(), ids = Object.keys(e); if (!ids.length) return;
+  var ahora = Date.now(), vencidos = [], soltar = candadoTomar_(20000, { lanzar: true });
+  try {
+    e = claudioEspera_();
+    Object.keys(e).forEach(function (id) { if (ahora - (Number(e[id].t) || 0) >= CLAUDIO_ESPERA_MS_) { vencidos.push({ id: id, nivel: e[id].nivel }); delete e[id]; } });
+    if (vencidos.length) { claudioEsperaGuardar_(e); claudioPlanLlenoMarcar_(); }
+  } finally { soltar(); }
+  vencidos.forEach(function (x) {
+    var crudo = CacheService.getScriptCache().get('claudioApi_' + x.id); if (!crudo) return;
+    var r = claudioRespaldo_(JSON.parse(crudo), x.nivel, 'la rutina del plan no empezó en 12 min (plan lleno)');
+    if (!r || !r.ok) {   // ni el plan ni los tokens: Juan se entera, nunca silencio
+      var ped = JSON.parse(crudo);
+      try { paraClaudeRespuesta_({ id: x.id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo empezar este pedido. Te dejo el motivo en el chat.',
+        detalle: 'Tu plan de Claude está lleno y tampoco salió con tokens: ' + ((r && r.error) || 'sin respuesta') + '.\nDímelo otra vez cuando quieras y lo vuelvo a intentar.' }); } catch (err) { console.error('claudioRespaldoRevisar_: ' + err); }
+    }
+  });
+}
+
 /* La rutina del plan (modo hibrido) terminó de pensar: { mejora:1, action:'ejecutar', id, llave, plan, nivel }.
    La llave del pedido se revisa sin gastarla: la usa la ejecución para responderle a Alma. */
 function claudioApiEjecutarPlan_(b) {
@@ -113,10 +187,8 @@ function claudioApiEjecutarPlan_(b) {
   var id = String(b.id || ''), plan = String(b.plan || '').trim();
   if (!/^pc\d{6,20}$/.test(id) || !b.llave) return { ok: false, error: 'pedido' };
   if (plan.length < 40) return { ok: false, error: 'el plan viene vacío' };
-  var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'); if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'pedido' };
-  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues(), fila = null;
-  for (var k = v.length - 1; k >= 0; k--) if (String(v[k][0]) === id) { fila = v[k]; break; }
-  if (!fila || !fila[12] || String(fila[12]) !== paraClaudeHuella_(b.llave)) return { ok: false, error: 'llave' };
+  if (!claudioLlaveVale_(id, b.llave)) return { ok: false, error: 'llave' };
+  claudioRutinaViva_(id);
   var crudo = CacheService.getScriptCache().get('claudioApi_' + id); if (!crudo) return { ok: false, error: 'el pedido ya no está (más de 6 h)' };
   var ped = JSON.parse(crudo); ped.plan = plan.slice(0, 20000); ped.modo = 'ejecutar';
   return claudioApiDisparar_(ped, b.nivel === 'complejo' ? 'complejo' : 'sencillo');
@@ -137,5 +209,6 @@ function claudioModoFijar_(modo) {
 function claudioApiEstado_() {
   var m = claudioApiMes_();
   return { ok: true, modo: claudioModo_(), elegido: claudioModoElegido_(), fabrica: claudioModoFabrica_(), cambio: CLAUDIO_MODO_CAMBIO_,
-    mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), tope: claudioApiTope_() };
+    mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), tope: claudioApiTope_(),
+    plan_lleno_hasta: claudioPlanLleno_() ? new Date(claudioPlanLlenoHasta_()).toISOString() : '', esperando_rutina: Object.keys(claudioEspera_()) };
 }

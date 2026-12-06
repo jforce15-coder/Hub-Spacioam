@@ -542,8 +542,10 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       ok(usado === 'ca_usado ' + junto && tj.startsWith('-----BEGIN CERTIFICATE-----\nPAQUETE\n') && tj.includes(rt),
         '5 · decisión 008: curl recibe cache/ca-spacio.pem, el paquete elegido con la raíz GlobalSign al final');
       const p0 = corre('porque', '0', '503'), p6 = corre('porque', '6', '000'), p60 = corre('porque', '60', '000');
-      ok(p0 === 'código 503' && /^no se encuentra el servidor: revisa el wifi \(código 000, error 6 de curl\)$/.test(p6) && /(no confía en el certificado|la fecha del Kindle está mal).*error 60 de curl/.test(p60),
-        '5 · «código 000» ya no sale solo: dice si es el wifi, la conexión, la demora, el certificado o la fecha del Kindle');
+      const p28 = corre('porque', '28', '000'), p99 = corre('porque', '99', '');
+      ok(p0 === 'código 503' && /^no se encuentra el servidor: revisa el wifi \(error 6 de curl\)$/.test(p6) && /(no confía en el certificado|la fecha del Kindle está mal).*error 60 de curl/.test(p60)
+        && ![p6, p60, p28, p99].some(t => /000/.test(t)) && /error 99 de curl/.test(p99),
+        '5 · el «código 000» ya no sale nunca (Juan, 5-dic-2026): dice si es el wifi, la conexión, la demora, el certificado o la fecha del Kindle, con el error de curl');
       fs.rmSync(tc, { recursive: true, force: true }); }
     /* Kindle viejo · el paquete (kindle/koreader/armar-paquete-kindle-viejo.js), con fuentes de mentira (file://) */
     if (hay('curl') && hay('tar') && hay('xz')) {

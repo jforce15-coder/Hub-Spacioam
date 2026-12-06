@@ -319,5 +319,13 @@ function vrEncTexto_(adm, fn) {
   try { if (c && t.length < 90000) c.put(k, t, VR_ENC_S_); } catch (e) {}
   return t;
 }
+/* La secretaria en paralelo, mientras espera el veredicto de la rápida (vozparalelo.js, parte 2): deja la copia lista para
+   que prep no lea ALMA_ENCARGOS (0,66-0,75 s medidos el 4-dic). Solo lee; si ya hay copia, nada. */
+function vrEncCalentar_(adm) {
+  if (!adm || !adm.email || typeof encValores_ !== 'function') return;
+  var c = CacheService.getScriptCache(), k = vrEncClave_(adm), ya = c.get(k); if (ya !== null && ya !== undefined) return;
+  var v = encValores_(), t = (encargosTexto_(adm, v) + encargosPedidosTexto_(adm, v)) || '';
+  if (t.length < 90000) c.put(k, t, VR_ENC_S_);
+}
 /* Un encargo nuevo o que cambió: la copia de esa persona se olvida (el próximo turno lee la hoja). */
 function vrEncOlvidar_(adm) { try { if (adm && adm.email) CacheService.getScriptCache().remove(vrEncClave_(adm)); } catch (e) {} }

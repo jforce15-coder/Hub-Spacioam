@@ -31,7 +31,7 @@ function notiHaceTxt(ms){
   if(min<60) return min+"m";
   var d=new Date(ms);
   var dias=(ahora-ms)/86400000;
-  if(dias<1) return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  if(dias<1) return window.SAHora.texto(d);
   return d.toLocaleDateString("es-GT",{day:"numeric",month:"short"});
 }
 var NOTI_TIPOS=[["accion","Necesita tu acción","info"],["alerta","Alertas importantes","alert"]];

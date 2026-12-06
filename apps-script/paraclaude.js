@@ -328,21 +328,36 @@ function paraClaudeLlave_(ses, llave, sencilla) {
 function paraClaudeDisparar_(pedido, nivel) {
   var p = PropertiesService.getScriptProperties(), tok = '', rutina = '', nota = '';
   nivel = claudeNivel_(nivel);
+  /* Dónde trabaja Claudio (Juan, 6-dic-2026, claudioapi.js): tokens → todo por la API; hibrido → la rutina del plan solo
+     piensa (modo «orquestar») y la API ejecuta; claude_code → todo en la rutina.
+     Decisión 011 (docs/decisiones/011-claudio-tres-modos.md). */
+  var modoC = typeof claudioModo_ === 'function' ? claudioModo_() : 'claude_code';
+  if (modoC === 'tokens') return claudioApiDisparar_(pedido, nivel);
+  /* Respaldo con tokens (Juan, 6-dic-2026, A): con el plan lleno, a la API sin esperar; si la rutina falla, también. */
+  var original = pedido, nivel0 = nivel, respaldo = function (motivo) { return claudioRespaldo_(original, nivel0, motivo); };
+  if (claudioPlanLleno_()) return respaldo('el plan está lleno');
+  if (modoC === 'hibrido') pedido = Object.assign({}, pedido, { modo: 'orquestar' });
+  try { claudioApiGuardarPedido_(pedido, nivel); } catch (e) { console.error('claudioApiGuardarPedido_: ' + e); }
   if (nivel === 'sencillo') {
     tok = p.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO'); rutina = p.getProperty('CLAUDE_RUTINA_ID_SENCILLO') || CLAUDE_RUTINA_SENCILLO_DEF_;
     if (!tok) { nivel = 'complejo'; nota = 'Fue con Opus: la tarea sencilla todavía no tiene su llave.'; console.log('paraClaudeDisparar_: sin llave de la tarea sencilla, va a la compleja'); }
   }
   if (nivel === 'complejo') { tok = p.getProperty('CLAUDE_RUTINA_TOKEN'); rutina = p.getProperty('CLAUDE_RUTINA_ID') || CLAUDE_RUTINA_DEF_; }
-  if (!tok) return { ok: false, error: 'falta CLAUDE_RUTINA_TOKEN', nivel: nivel };
+  if (!tok) return respaldo('la rutina del plan no tiene su llave');
   pedido = Object.assign({}, pedido, { nivel: nivel });
   try {
     var r = uf_('https://api.anthropic.com/v1/claude_code/routines/' + rutina + '/fire', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + tok, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01' },
       payload: JSON.stringify({ text: JSON.stringify(pedido).slice(0, 65000) }) });
     var c = r.getResponseCode(), j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
-    if (c >= 300) { console.error('Rutina Claude (' + nivel + ') ' + c + ': ' + r.getContentText().slice(0, 300)); return { ok: false, nivel: nivel, error: 'Claudio respondió ' + c + ((j.error && j.error.message) ? ' (' + String(j.error.message).slice(0, 120) + ')' : '') }; }
+    if (c >= 300) {
+      console.error('Rutina Claude (' + nivel + ') ' + c + ': ' + r.getContentText().slice(0, 300));
+      if (c === 429 || /limit|usage|quota/i.test(String((j.error && j.error.message) || ''))) claudioPlanLlenoMarcar_();
+      return respaldo('la rutina del plan respondió ' + c);
+    }
+    try { claudioRutinaEsperar_(pedido.id, nivel0); } catch (e) { console.error('claudioRutinaEsperar_: ' + e); }
     return { ok: true, url: j.claude_code_session_url || '', nivel: nivel, nota: nota };
-  } catch (e) { console.error('paraClaudeDisparar_: ' + e); return { ok: false, nivel: nivel, error: String(e).slice(0, 160) }; }
+  } catch (e) { console.error('paraClaudeDisparar_: ' + e); return respaldo('la rutina del plan no se pudo lanzar'); }
 }
 /* Claude responde (doPost con {mejora:1, action:'respuesta'}). La llave es de un solo uso: se borra al aceptarla. */
 function paraClaudeRespuesta_(b) {

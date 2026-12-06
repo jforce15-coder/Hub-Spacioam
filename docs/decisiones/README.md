@@ -51,3 +51,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 007 | [Socios sin +1 reciben la plantilla vieja hasta que Meta apruebe la nueva](007-socios-plantilla-vieja.md) | vigente |
 | 008 | [El Kindle baja por https con su propio paquete de certificados, nunca sin revisarlos](008-kindle-certificados-propios.md) | vigente |
 | 009 | [En el Modo inicio Alma nunca empieza haciendo un sol: empieza sin ojos, dos parpadeos y los ojos](009-inicio-sin-sol.md) | vigente |
+| 010 | [Los pedidos de Alma a Claudio van siempre por la API, con tope de US$100 al mes](010-claudio-por-api.md) | reemplazada por 011 |
+| 011 | [Claudio piensa en Claude Code y ejecuta con tokens; tres modos en Ajustes](011-claudio-tres-modos.md) | vigente |

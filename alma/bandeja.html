@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF8F6">
@@ -239,9 +240,9 @@
 </div>
 <div class="msg-flot" id="msgflot" role="status"></div>
 
-<script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-05-inicio-sin-sol"></script>
+<script src="../js/sa-nav.js?v=2026-12-05-12h"></script>
 <script src="../js/alma-client.js?v=2026-12-04-plataforma-pruebas"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
@@ -287,7 +288,7 @@
   function hora(ts) {
     var d = fecha(ts); if (!d) return "";
     var hoy = new Date(), ayer = new Date(Date.now() - 864e5);
-    if (d.toDateString() === hoy.toDateString()) return d.toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit" });
+    if (d.toDateString() === hoy.toDateString()) return SAHora.texto(d);
     if (d.toDateString() === ayer.toDateString()) return "Ayer";
     if (Date.now() - d < 6 * 864e5) return ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][d.getDay()];
     return d.getDate() + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][d.getMonth()];
@@ -604,7 +605,7 @@
       if (conv) { t.appendChild(el("br")); var a = el("a", "", "Abrir la reserva en el Hub"); a.href = "../?conv=" + encodeURIComponent(conv.conv_id); t.appendChild(a); }
       rs.appendChild(t); f.appendChild(rs);
     }
-    var rp = el("div"); rp.appendChild(el("h3", "", "Quién lo lleva")); rp.appendChild(el("div", "tarj", p.carril === "alma" ? "✦ Alma lo lleva" + (p.por_alma ? ": respondió ella." : ": lo está viendo.") : p.carril === "toca" ? "Te toca a ti. " + (p.razon || "") : p.estado === "pospuesto" ? "Pospuesto hasta " + (fecha(p.pospuesto_hasta) || new Date()).toLocaleString("es-GT", { weekday: "short", hour: "numeric", minute: "2-digit" }) + "." : p.carril === "espera" ? "Esperando a la otra persona." : "Resuelto."));
+    var rp = el("div"); rp.appendChild(el("h3", "", "Quién lo lleva")); rp.appendChild(el("div", "tarj", p.carril === "alma" ? "✦ Alma lo lleva" + (p.por_alma ? ": respondió ella." : ": lo está viendo.") : p.carril === "toca" ? "Te toca a ti. " + (p.razon || "") : p.estado === "pospuesto" ? "Pospuesto hasta el " + SAHora.fecha(fecha(p.pospuesto_hasta) || new Date(), "", { weekday: "short" }) + " a las " + SAHora.texto(fecha(p.pospuesto_hasta) || new Date()) : p.carril === "espera" ? "Esperando a la otra persona." : "Resuelto."));
     f.appendChild(rp);
   }
   function separar(c) { api({ op: "separar", conv: c.conv_id }).then(function (r) { if (r && r.ok) { aviso("Separada"); sel = null; $("conv").innerHTML = '<div class="vacio" style="margin:auto">Elige una persona para ver su hilo.</div>'; $("perfil").innerHTML = ""; cargar(true); } else aviso((r && r.error) || "No se pudo"); }); }

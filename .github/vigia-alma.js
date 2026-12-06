@@ -89,7 +89,7 @@ const saludes = w => w.llamadas.filter(l => l.b.salud);
     ok(k.escrituras === 2, 'sano: a los 30 min, el latido en el KV');
     const r = await W.module.exports.fetch({ method: 'GET', url: 'https://vigia-alma.x.workers.dev/estado' }, E);
     const j = JSON.parse(r.cuerpo);
-    ok(j.ok && j.estado === 'sano' && typeof j.revisado_min === 'number' && !/@|llave|token|502/.test(r.cuerpo) && r.cuerpo.indexOf(ROBOT) < 0 && r.cuerpo.indexOf(LLAVE) < 0,
+    ok(j.ok && j.estado === 'sano' && typeof j.revisado_min === 'number' && !/@|llave|token|502\d{8}/.test(r.cuerpo) && r.cuerpo.indexOf(ROBOT) < 0 && r.cuerpo.indexOf(LLAVE) < 0,
       'GET /estado: el estado y hace cuánto revisó, sin llaves, correos ni teléfonos');
     const r404 = await W.module.exports.fetch({ method: 'GET', url: 'https://vigia-alma.x.workers.dev/otra' }, E);
     ok(r404.status === 404, 'cualquier otra ruta: 404'); }

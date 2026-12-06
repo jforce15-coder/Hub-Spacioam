@@ -463,6 +463,12 @@ local preload = {
                     if HUB.lectura_fotos[n] then cab["X-Lectura-Fotos"] = HUB.lectura_fotos[n] end
                 end
                 if v ~= "lectura" and t.headers["X-Kindle-Lectura"] then registro.lectura_fuera = true end
+                if v == "menu" then   -- la tira del menú (kpMenuTira_ del Hub): un PNG de 96 × 758 (o HUB.tira_ancho)
+                    local function b32(n) return string.char(math.floor(n / 16777216) % 256, math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256) end
+                    cuerpo = PNG:sub(1, 8) .. "\0\0\0\13IHDR" .. b32(HUB.tira_ancho or 96) .. b32(758) .. string.rep("x", 32)
+                    registro.tiras = registro.tiras or {}
+                    table.insert(registro.tiras, t.headers["X-Kindle-Menu"] or "")
+                end
                 registro.vistas = registro.vistas or {}
                 table.insert(registro.vistas, v or "(sin vista)")
             end
@@ -734,6 +740,11 @@ ok(L and L.name == "tablero_libros" and T.vivo == false and prevent == 0, "4 · 
 -- ── 5 · Libros (diseño «B + C») ──
 local Biblio = require("tablero_biblio")
 local function textos(w) local b = nuevoBB(); w:paintTo(b, 0, 0); return table.concat(b.textos, " | "), b end
+--- El menú de la izquierda se ve: la tira del Hub (con «sel» marcada) o, sin ella, el dibujado con sus nombres.
+local function conMenu(b, t, sel)
+    for _, o in ipairs(b.ops) do if o[1] == "img" and o.file == Comun.archivoTira(sel) and o[2] == 0 then return true end end
+    return t:find("Inicio", 1, true) ~= nil and t:find("Ciudades", 1, true) ~= nil
+end
 local function botonCon(w, f) for _, b in ipairs(w.botones) do if f(b) then return b end end end
 ok(L.vista == "inicio" and #L.b.libros == 11 and L.b.libros[1].ruta == DOCS .. "/Zorba.epub" and L.b.libros[2].ruta == DOCS .. "/Ensayos/Montaigne.epub", "5 · 11 libros (sin .sdr, ocultos ni imágenes); lo último leído primero")
 local idsOk = true; for _, x in ipairs(L.b.libros) do if not x.id:match("^[0-9a-f]+$") or #x.id ~= 12 then idsOk = false end end
@@ -756,7 +767,54 @@ dibujo(b1, "libros-v2_1024x758")
 ok(#b1.fuera == 0, "5 · nada se sale de la pantalla (1024 × 758)" .. (b1.fuera[1] and (": " .. b1.fuera[1]) or ""))
 ok(t1:find("COLECCIÓN", 1, true) and t1:find("Lee tus libros favoritos", 1, true) and t1:find("Historias que se quedan contigo.", 1, true) and t1:find("Ver todo", 1, true) and t1:find("Listas", 1, true), "5 · B: COLECCIÓN con título, una línea, «Ver todo» y «Listas»")
 ok(t1:find("Seguir leyendo  ›", 1, true) and t1:find("42 %", 1, true) and t1:find("KOReader", 1, true), "5 · debajo la primera fila (Seguir leyendo) con el avance; «KOReader ›» para salir")
-ok(t1:find("Inicio", 1, true) and t1:find("Ciudades", 1, true), "5 · el menú del tablero a la izquierda")
+ok(conMenu(b1, t1, "libros"), "5 · el menú del tablero a la izquierda")
+-- Juan, 5-dic-2026: «al presionar Enfoque se cambia el menú, se ponen otras opciones, iconos diferentes». El menú de Libros,
+-- Enfoque y Ajustes es el del Hub: la misma medida (96 en 1024 × 758) y la tira que dibuja el Hub (vista «menu»).
+do
+    local pt
+    for _, x in ipairs(registro.pedidos) do if x.headers and x.headers["X-Kindle-Vista"] == "menu" then pt = x end end
+    ok(L.L.MW == 96 and L.L.MW == Comun.zonasMenu(1024, 758)[1].w, "5 · el menú de Libros mide lo mismo que el del Hub (96 en 1024 × 758; antes 80)")
+    ok(pt and pt.headers["X-Kindle-Menu"] == "libros" and pt.headers["X-Kindle-Horizontal"] == "1" and pt.headers["X-Kindle-Llave"] == LLAVE and pt.url == PUENTE .. "?ancho=758&alto=1024" and not pt.url:find("kdl_", 1, true),
+        "5 · pide al Hub la tira del menú con Libros marcado (X-Kindle-Vista: menu, X-Kindle-Menu: libros; la llave solo en el encabezado)")
+    local _, bt = textos(L)
+    local tira = false; for _, o in ipairs(bt.ops) do if o[1] == "img" and o.file == Comun.archivoTira("libros") and o[2] == 0 and o[4] == 96 and o[5] == 758 then tira = true end end
+    ok(tira and Comun.esPng(Comun.archivoTira("libros")), "5 · con la tira guardada, pinta la del Hub (96 × 758) a la izquierda")
+    local nt = #(registro.tiras or {})
+    L:armar(); textos(L)
+    ok(#(registro.tiras or {}) == nt, "5 · una tira guardada y de este tamaño no se vuelve a pedir")
+    -- Sin la tira (antes de la primera bajada o sin red): el menú dibujado con la misma medida y sus nombres
+    local guardada = Comun.leerArchivo(Comun.archivoTira("libros"))
+    os.remove(Comun.archivoTira("libros")); L.tira_pedida = true; L:armar()
+    local tf, bf = textos(L)
+    local fondo = false; for _, o in ipairs(bf.ops) do if o[1] == "rect" and o[2] == 0 and o[3] == 0 and o[4] == 96 and o[5] == 758 then fondo = true end end
+    ok(fondo and tf:find("Inicio", 1, true) and tf:find("Ajustes", 1, true), "5 · sin la tira del Hub, el menú se dibuja igual de ancho (96) con sus nombres")
+    -- Una tira de otro tamaño (otra pantalla, u otro Hub) no se pinta y se vuelve a pedir
+    HUB.tira_ancho = 80
+    Comun.guardarArchivo(Comun.archivoTira("libros"), PNG:sub(1, 8) .. "\0\0\0\13IHDR\0\0\0\80\0\0\2\246" .. string.rep("x", 32))
+    L.tira_pedida = nil; local nt2 = #(registro.tiras or {}); L:armar(); correr()
+    ok(#(registro.tiras or {}) == nt2 + 1, "5 · una tira de otro ancho no sirve: se pide otra")
+    HUB.tira_ancho = nil
+    Comun.guardarArchivo(Comun.archivoTira("libros"), guardada); L.tira_pedida = nil; L:armar()
+    local aj; for _, b in ipairs(L.botones) do if b.id == "ajustes" then aj = b end end
+    ok(aj and aj.g.x == 0 and aj.g.w == 96 and aj.g.y + aj.g.h == 758, "5 · el botón Ajustes de Libros cubre toda su franja (x 0-96) hasta el borde de abajo")
+    -- Los toques del menú se resuelven por la geometría del Hub, aunque falten las zonas
+    ok(Comun.menuEn(1024, 758, 90, 720).id == "ajustes" and Comun.menuEn(1024, 758, 90, 757).id == "ajustes" and Comun.menuEn(1024, 758, 5, 0).id == "inicio"
+        and Comun.menuEn(1024, 758, 96, 720) == nil and Comun.menuEn(1448, 1072, 130, 1060).id == "ajustes",
+        "5 · Comun.menuEn: x 0-95 es el menú (Ajustes hasta el borde de abajo); x 96 ya no")
+    Comun.toques = {}
+    Comun.anotarToque("menu", "ajustes", 20.7, 700)
+    for i = 1, 8 do Comun.anotarToque("libros", nil, i, i) end
+    local f0 = Comun.fotos
+    Comun.fotos = { si = 0, no = 0, ultimo = "-" }
+    Comun.anotarFoto(true); Comun.anotarFoto(false, { codigo = "502" }); Comun.anotarFoto(false, {})
+    local dg = Comun.diag()
+    Comun.fotos = f0
+    ok(#Comun.toques == 6 and dg:match("^ota=[a-z0-9 =:,@%._%-]*;red=[a-z0-9 =:,@%._%-]*;f=1:2:red;t=[a-z0-9 =:,@%._%-]*$") and #dg <= 300 and not dg:find("kdl_", 1, true),
+        "5 · el diagnóstico para el Hub (X-Kindle-Diag): última búsqueda, red, fotos de la Lectura (llegaron:no:último código) y los últimos 6 toques, solo letras limpias (" .. dg:sub(1, 90) .. ")")
+    local ch = require("tablero_red").cabecerasWorker(Comun.config(), {})
+    ok(ch["X-Kindle-Diag"] == Comun.diag(), "5 · cada pedido al Worker lleva X-Kindle-Diag")
+    Comun.toques = {}
+end
 local nimg = 0; for _, o in ipairs(b1.ops) do if o[1] == "img" then nimg = nimg + 1 end end
 local esquinas = 0; for _, o in ipairs(b1.ops) do if o[1] == "rect" and o[5] == 1 and o[4] < 10 then esquinas = esquinas + 1 end end
 ok(nimg >= 1 and esquinas > 20, "5 · la portada de CoverBrowser llena su tarjeta y las esquinas se redondean")
@@ -1521,6 +1579,18 @@ pila = {}; cola = {}
 ok(Comun.MENU[#Comun.MENU] == "ajustes" and Comun.nombre("ajustes") == "Ajustes" and not Comun.esVistaHub("ajustes"), "13 · Ajustes es la última opción del menú y es del Kindle (no la dibuja el Hub)")
 p1:onTableroSpacioAbrir(); correr()
 local T = arriba()
+-- Juan, 5-dic-2026: «no me deja hacer tap en algunos botones, por ejemplo Ajustes». La franja del menú va por la medida
+-- del Hub aunque las zonas que llegaron estén vacías, viejas o cortadas, y el borde de abajo también cuenta.
+do
+    local guardadas = T.zonas
+    T.zonas = {}
+    local z1, z2, z3 = T:zonaTocada({ x = 90, y = 757 }), T:zonaTocada({ x = 1, y = 700 }), T:zonaTocada({ x = 200, y = 700 })
+    T.zonas = { { id = "ajustes", x = 0, y = 682, w = 80, h = 50 } }
+    local z4 = T:zonaTocada({ x = 92, y = 750 })
+    T.zonas = guardadas
+    ok(z1 and z1.id == "ajustes" and z2 and z2.id == "ajustes" and z3 == nil and z4 and z4.id == "ajustes",
+        "13 · Ajustes responde en toda su franja (x 0-95, hasta el borde de abajo) aunque las zonas lleguen vacías o cortas; fuera del menú, nada")
+end
 local np = #registro.pedidos
 T:onToque(nil, { pos = { x = 40, y = 720 } }); correr()
 local A = arriba()
@@ -1531,7 +1601,7 @@ ok(#ba.fuera == 0 and ta:find("AJUSTES", 1, true) and ta:find("Ir al Kindle", 1,
     and ta:find("Bajar el brillo poco a poco", 1, true) and ta:find("pasar al modo USB", 1, true) and ta:find("Buscar actualización", 1, true) and ta:find("Explorador de archivos de KOReader", 1, true) and ta:find("versión", 1, true),
     "13 · Ajustes: Ir al Kindle, los cuatro Sí/No, Buscar actualización, el explorador y la versión (nada se sale)" .. (ba.fuera[1] and (": " .. ba.fuera[1]) or ""))
 local sies = 0; for _, t in ipairs(ba.textos) do if t == "Sí" then sies = sies + 1 end end
-ok(sies == 4 and ta:find("Ajustes", 1, true) and ta:find("Ciudades", 1, true), "13 · cuatro Sí/No y el menú de la izquierda con Ajustes marcado al final")
+ok(sies == 4 and conMenu(ba, ta, "ajustes"), "13 · cuatro Sí/No y el menú de la izquierda con Ajustes marcado al final")
 local chicos = {}
 for _, b in ipairs(A.botones) do if b.g.x > 0 and (b.g.w < 90 or b.g.h < 40) then chicos[#chicos + 1] = b.g.w .. "x" .. b.g.h end end
 ok(#chicos == 0, "13 · cada botón de Ajustes se toca con 90 px o más de ancho" .. (chicos[1] and (": " .. chicos[1]) or ""))

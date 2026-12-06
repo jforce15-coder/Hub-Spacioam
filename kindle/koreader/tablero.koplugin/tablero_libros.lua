@@ -111,7 +111,10 @@ function Libros:medir()
     local L = { W = W, H = H }
     L.m = math.floor(math.min(W, H) * 0.03)
     L.g = math.floor(L.m * 0.6)
-    L.MW = math.floor(math.min(W, H) * 0.105)        -- el menú de la izquierda (80 px en 1024 × 758)
+    -- El menú de la izquierda mide lo mismo que el del Hub (96 de 1024 de diseño: Comun.zonasMenu), para que no cambie
+    -- al pasar del tablero a Libros, Enfoque o Ajustes (Juan, 5-dic-2026). De pie (sin menú del Hub), como antes.
+    L.menu = W > H and Comun.zonasMenu(W, H) or nil
+    L.MW = L.menu and (L.menu[1].x + L.menu[1].w) or math.floor(math.min(W, H) * 0.105)
     L.X0, L.X1 = L.MW + L.m, W - L.m
     L.nav = math.floor(H * 0.06)
     L.titulo_fila = math.floor(H * 0.045)
@@ -429,25 +432,114 @@ function Libros:portada(libro, x, y, w, h, o)
     self:boton(x, y, w, h, function() self.app:abrirLibro(libro.ruta) end, menu)
 end
 
--- ── Menú de la izquierda (el del tablero, con Libros marcado) ──
+-- ── Menú de la izquierda: el MISMO del tablero (Comun.TIRAS), con esta pantalla marcada ──
+
+local TIRA_VIEJA = 12 * 3600   -- la tira del Hub se pide otra vez cada tanto (y al cambiar las etiquetas del perfil)
+local MENU_FONDO, MENU_SEL = Blitbuffer.COLOR_GRAY_2, Blitbuffer.COLOR_GRAY_E   -- los grises de ktMenu_ del Hub (34 y 238)
+
+local function be32(t, i) local a, b, c, d = t:byte(i, i + 3); return ((a * 256 + b) * 256 + c) * 256 + d end
+
+--- Los renglones del menú: los del Hub (acostada) o, de pie, la pantalla en partes iguales. El primero llega hasta arriba
+--- y el último hasta abajo: un toque en el borde también cuenta.
+function Libros:filasMenu()
+    local L, filas = self.L, {}
+    if L.menu then
+        for i, z in ipairs(L.menu) do
+            local y0 = i == 1 and 0 or z.y
+            local y1 = i == #L.menu and L.H or z.y + z.h
+            filas[i] = { id = z.id, y = y0, h = y1 - y0, cy = z.y + z.h / 2, ih = z.h }
+        end
+    else
+        local ih = L.H / #Comun.MENU
+        for i, id in ipairs(Comun.MENU) do
+            local y0, y1 = math.floor((i - 1) * ih), math.floor(i * ih)
+            filas[i] = { id = id, y = y0, h = y1 - y0, cy = (i - 0.5) * ih, ih = ih }
+        end
+    end
+    return filas
+end
 
 function Libros:armarMenu()
     local L = self.L
-    self:rect(0, 0, L.MW, L.H, NEGRO)
-    local n = #Comun.MENU
-    local ih = L.H / n
-    for i, id in ipairs(Comun.MENU) do
-        local y0 = math.floor((i - 1) * ih)
-        local cy = math.floor(y0 + ih * 0.42)
-        local sel = id == (self.menu_sel or "libros")
-        if sel then self:rect(6, y0 + 5, L.MW - 12, math.floor(ih) - 10, BLANCO, 12) end
-        local c = sel and NEGRO or CLARO
-        local s = math.floor(math.min(L.MW, ih) * 0.15)
-        local cx = math.floor(L.MW / 2)
-        self:pieza(function(bb, ox, oy) D.icono(bb, id, ox + cx, oy + cy, s, c) end)
-        self:poner(self:texto(Comun.nombre(id), self.f.menu, c, L.MW - 6), 0, math.floor(y0 + ih * 0.66), L.MW, nil, "centro")
-        self:boton(0, y0, L.MW, ih, function() self:menuIr(id) end)
+    local sel = self.menu_sel or "libros"
+    local filas = self:filasMenu()
+    if not self:pintarTira(sel) then self:dibujarMenu(sel, filas) end
+    for _, f in ipairs(filas) do
+        self:boton(0, f.y, L.MW, f.h, function() self:menuIr(f.id) end)
+        self.botones[#self.botones].id = f.id
     end
+    self:pedirTira(sel)
+end
+
+--- ¿La tira guardada es de este tamaño de pantalla? Devuelve su ancho y alto, o nil (no está, no es PNG o es de otra
+--- pantalla o de otro giro).
+function Libros:tiraSirve(ruta)
+    local L = self.L
+    local t = Comun.leerArchivo(ruta)
+    if not t or #t < 24 or t:sub(1, 8) ~= "\137PNG\r\n\26\n" or t:sub(13, 16) ~= "IHDR" then return nil end
+    local w, h = be32(t, 17), be32(t, 21)
+    if math.abs(w - L.MW) > 1 or h ~= L.H then return nil end
+    return w, h
+end
+--- La tira del Hub guardada (Comun.archivoTira), si es de este tamaño de pantalla. Devuelve true si la pintó.
+function Libros:pintarTira(sel)
+    local L = self.L
+    if not L.menu or not Comun.TIRAS[sel] then return false end
+    local ruta = Comun.archivoTira(sel)
+    local w, h = self:tiraSirve(ruta)
+    if not w then return false end
+    local ok, img = pcall(function()
+        local i = ImageWidget:new{ file = ruta, file_do_cache = false, width = w, height = h, scale_factor = 1 }
+        i:getSize()
+        return i
+    end)
+    if not ok or not img then return false end
+    self.widgets[#self.widgets + 1] = img
+    self:rect(0, 0, L.MW, L.H, MENU_FONDO)
+    self:pieza(function(bb, ox, oy) img:paintTo(bb, ox, oy) end)
+    return true
+end
+
+--- Sin la tira del Hub (antes de la primera bajada o sin red): el menú con la misma medida y los grises del Hub.
+function Libros:dibujarMenu(sel, filas)
+    local L = self.L
+    self:rect(0, 0, L.MW, L.H, MENU_FONDO)
+    local U = L.menu and (L.MW / 96) or 1
+    for _, f in ipairs(filas) do
+        local si = f.id == sel
+        local cy = math.floor(f.cy - f.ih * 0.12)
+        if si then self:rect(math.floor(8 * U), math.floor(f.cy - f.ih / 2 + 6 * U), L.MW - math.floor(16 * U), math.floor(f.ih - 12 * U), MENU_SEL, math.floor(16 * U)) end
+        local c = si and FONDO or CLARO
+        local s = math.floor(math.min(L.MW, f.ih) * 0.15)
+        local cx, id = math.floor(L.MW / 2), f.id
+        self:pieza(function(bb, ox, oy) D.icono(bb, id, ox + cx, oy + cy, s, c) end)
+        self:poner(self:texto(Comun.nombre(id), self.f.menu, si and FONDO or SUAVE, L.MW - 6), 0, math.floor(f.cy + f.ih * 0.18), L.MW, nil, "centro")
+    end
+end
+
+--- Pide al Hub la tira del menú con esta pantalla marcada (si no está o es vieja). Una bajada a la vez: si la red está
+--- ocupada, se prueba la próxima vez que se arme la pantalla.
+function Libros:pedirTira(sel)
+    local L = self.L
+    if not L.menu or not Comun.TIRAS[sel] or self.tira_pedida then return end
+    local ruta = Comun.archivoTira(sel)
+    local t = require("libs/libkoreader-lfs").attributes(ruta, "modification")
+    if t and os.time() - t < TIRA_VIEJA and self:tiraSirve(ruta) then return end
+    local cfg = Comun.config()
+    if not cfg then return end
+    local lanzado = Red.bajar{
+        url = cfg.puente .. "?ancho=" .. math.min(L.W, L.H) .. "&alto=" .. math.max(L.W, L.H),
+        cabeceras = Red.cabecerasWorker(cfg, { ["X-Kindle-Vista"] = "menu", ["X-Kindle-Horizontal"] = "1", ["X-Kindle-Menu"] = sel }),
+        destino = ruta,
+        tipo = "png",
+        alListo = function(ok)
+            if ok and self.vivo then
+                self:armar()
+                UIManager:setDirty(self, "ui", Geom:new{ x = self.dimen.x, y = self.dimen.y, w = L.MW, h = L.H })
+            end
+        end,
+    }
+    if lanzado then self.tira_pedida = true end
 end
 
 --- Una opción del menú de la izquierda: Inicio = el tablero; Libros y Enfoque son del Kindle; lo demás, las pantallas
@@ -1219,6 +1311,7 @@ end
 function Libros:onToque(_, ges)
     self.toque_t = os.time()   -- Mis libros cede mientras alguien usa la pantalla
     local b = self:botonEn(ges and ges.pos)
+    if ges and ges.pos then Comun.anotarToque(self.menu_sel or "libros", b and (b.id or "boton") or "-", ges.pos.x, ges.pos.y) end
     if b and b.accion then b.accion() end
     return true
 end

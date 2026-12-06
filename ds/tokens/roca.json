@@ -74,6 +74,7 @@
     "correteo": { "ms_paso": 70, "ms_extra": 420, "px_paso": 16, "pasos_min": 6, "pasos_max": 30, "alto": 5, "inclina": 4, "toc": 4, "toc2": 3 },
     "choque": { "ms": 1150, "prob": [0, 0.15, 0.35, 0.6], "temas": ["general"], "espera_ms": 250, "atras": 6, "vuelve": 5, "aplasta": 0.76, "estira": 1.16, "max_px": 140 },
     "cola": { "px": 70, "ms": 260, "alfa": 0.3 },
+    "colgar": { "_": "Al colgar (Juan, 5-dic-2026: «presioné el botón roca para cerrar. Primero el botón roca cambió de posición repentinamente, cosa que no debería pasar»). En la llamada, tocar la roca la cuelga (si la página no le dio otra cosa que hacer, como plegar el tablero); la roca se queda donde estaba y vuelve a su lugar con su viaje (estilo, con rocaViaje y rocaTrayecto, nunca con un resorte rápido). Mientras la llamada sigue y hasta ventana_ms después de colgar, cualquier cambio de lugar que pida la página (SANav.escena: el tablero que se va, la pestañita) también es ese viaje. Un toque a la roca hasta gracia_ms después de colgar no hace nada (era para colgar: no abre las esferas ni otra llamada). max_px_cuadro: lo más que se mueve entre dos cuadros de 60 por segundo al colgar (lo mide .github/colgar-roca-navegador.js).", "estilo": "flotar", "ventana_ms": 6000, "gracia_ms": 1500, "max_px_cuadro": 16 },
     "pausa_casa_ms": 450,
     "pausa_tema_ms": 350,
     "tema_min_ms": 20000,
@@ -194,8 +195,8 @@
     "super": { "k": 1.25, "min_sin_atender": 15, "estilo": "carril", "frase": "esto es urgente" }
   },
   "apertura": {
-    "_": "Las escenas juguetonas de la apertura del inicio (Juan, 4-dic-2026: «cada 4 animaciones hagamos una quinta que sea como una versión un poco más juguetona»; eligió las 3 del prototipo y su cámara lenta: «me gustan las aperturas juguetonas. Implementémoslas»). cada: la apertura número cada (la 5.ª) es juguetona y las otras 4 son la caída normal, estricto (localStorage sa_alma_apertura_n, rocaApertura en js/sa-nav.js); escenas: el orden en que rotan. Nunca con reducir movimiento, con la página escondida, en la conversación o el chat, con un aviso urgente, ni en la apertura con el logo ΛLMΛ (la primera del día): esas no cuentan. Cada escena: con qué botones juega (botones: ids de AlmaFisica.cuerpos), sus lugares (en px de un iPhone de 390 x 844 y se escalan con la pantalla: atorado.traba = [desde la orilla izquierda, debajo del centro de la roca] y lo demás desde ahí; perdido.cae = desde el lugar del botón, rueda = [desde la orilla derecha, debajo del botón], alcanza desde rueda y lleva desde la roca; pelea, en el medio de los dos botones: arriba, medio y sube = cuánto más abajo que ellos va la roca) y sus tiempos en ms a velocidad 1 (el Ritmo de Alma los alarga: a la base de 0,6 duran 1/0,6 más). La roca se encoge en su lugar antes de salir (ROCA.siesta.chico, plano.encoge_ms), viaja siempre de ese tamaño y crece al volver a casa (plano.crece_ms, pop); nunca cambia de tamaño mientras viaja y nada la tapa (las marcas «!», «?» y el polvo van debajo de ella). La cara es la de siempre (cara.expresiones) y el brillo, el único. Un toque salta al final (todo a su lugar); el botón tocado se queda bajo el dedo y se puede usar. tope_ms: ninguna escena dura más que esto (a velocidad 1).",
-    "cada": 5, "escenas": ["atorado", "perdido", "pelea"], "tope_ms": 6000, "fin_ms": 500,
+    "_": "Las escenas juguetonas de la apertura del inicio (Juan, 4-dic-2026: «cada 4 animaciones hagamos una quinta que sea como una versión un poco más juguetona»; eligió las 3 del prototipo y su cámara lenta: «me gustan las aperturas juguetonas. Implementémoslas»). cada: la apertura número cada (la 5.ª) es juguetona y las otras 4 son la caída normal, estricto (localStorage sa_alma_apertura_n, rocaApertura en js/sa-nav.js); escenas: el orden en que rotan. Nunca con reducir movimiento, con la página escondida, en la conversación o el chat, con un aviso urgente, ni en la apertura con el logo ΛLMΛ (la primera del día): esas no cuentan. Cada escena: con qué botones juega (botones: ids de AlmaFisica.cuerpos), sus lugares (en px de un iPhone de 390 x 844 y se escalan con la pantalla: atorado.traba = [desde la orilla izquierda, debajo del centro de la roca] y lo demás desde ahí; perdido.cae = desde el lugar del botón, rueda = [desde la orilla derecha, debajo del botón], alcanza desde rueda y lleva desde la roca; pelea, en el medio de los dos botones: arriba, medio y sube = cuánto más abajo que ellos va la roca) y sus tiempos en ms a velocidad 1 (el Ritmo de Alma los alarga: a la base de 0,6 duran 1/0,6 más). La roca se encoge en su lugar antes de salir (ROCA.siesta.chico, plano.encoge_ms), viaja siempre de ese tamaño y crece al volver a casa (plano.crece_ms, pop); nunca cambia de tamaño mientras viaja y nada la tapa (las marcas «!», «?» y el polvo van debajo de ella). La cara es la de siempre (cara.expresiones) y el brillo, el único. Un toque salta al final (todo a su lugar); el botón tocado se queda bajo el dedo y se puede usar. tope_ms: ninguna escena dura más que esto (a velocidad 1). Alma tranquila (Juan, 5-dic-2026: «Las mini animaciones que tenemos solo se ven de dos formas: haciendo tap en algún espacio vacío de la pantalla o esperando a que se ponga en modo sleep»): al_abrir false, la apertura nunca es juguetona (rocaApertura da siempre la caída normal); las escenas se quedan para el banco de prueba (SANav.apertura con escena). Lo revisa .github/alma-tranquila.js.",
+    "al_abrir": false, "cada": 5, "escenas": ["atorado", "perdido", "pelea"], "tope_ms": 6000, "fin_ms": 500,
     "marcas": { "pop_ms": 180, "chica": 0.7, "polvo_ms": 420, "polvo_px": 38 },
     "salto_px": 9, "paso_px": 55, "ladea": 6,
     "atorado": { "nombre": "Atorado", "desc": "El Tablero se traba en la orilla y tiembla; la roca toma impulso y lo empuja: cae a su lugar.", "botones": ["tb-b-tablero"],
@@ -302,22 +303,29 @@
       "guino": {"nombre": "Guiño", "ojos": {"a1": [0, 1.05, 1.15, 0, 0], "a2": [0, 1.1, -0.22, 0, 4]}, "color": ["#FBE3A0", "#F6C177", "#EFA27A"], "luz": "#FFD98A", "luz_k": 0.4, "marcas": ["destello1"], "cuerpo": {"inclina": -8}, "robot": {"feliz": 0.72}, "robot_a2": {"tapa": 0.93, "dy": 6}},
       "cerrados": {"nombre": "Ojos cerrados", "ojos": {"a1": [0, 1.05, -0.3, 0, 4], "a2": [0, 1.05, -0.3, 0, 4]}, "color": ["#F8E2C8", "#F0BE98", "#E3A47F"], "luz": "#FFE2C2", "luz_k": 0.35, "marcas": ["destello1"], "cuerpo": {}, "robot": {"feliz": 0.94, "h": 0.74, "dy": 4}}
     },
+    "grupos": {
+      "_": "Alma tranquila (Juan, 5-dic-2026: «Las animaciones deben ser expresiones únicamente cuando haya conversaciones… Alma debería tener una que otra expresión leve, pero no debería hacer randomly expresión de enojo o de susto»). Cada expresión está en uno solo de los dos grupos. leves: las Microexpresiones, lo único que la roca hace sola en reposo (solo los ojos, a medias, sin marcas, sin color y sin mover el cuerpo). conversacion: las Expresiones, que salen solo por lo que se dice en una conversación (la llamada, ROCA.cara.llamada) o dentro de una mini escena (la Siesta de Alma: por inactividad o al tocar un espacio vacío). Lo revisa .github/alma-tranquila.js.",
+      "leves": ["alegre", "cerrados", "piensa", "guino"],
+      "conversacion": ["risa", "asombro", "triste", "llanto", "enojo", "verguenza", "nervios", "sueno", "amor", "hurra", "preocupada", "berrinche"]
+    },
     "ritmo": {
-      "_": "Cada cuánto Alma hace una expresión de su personaje (cada_s, la primera a primera_s), cuánto dura (dura_s) y cuánto tarda en entrar y salir (entra_ms, sale_ms). Nunca en la conversación.",
-      "primera_s": 20,
-      "cada_s": 38,
+      "_": "Cómo entra y sale una expresión (entra_ms, sale_ms) y cuánto dura la de una mini escena o la del banco (dura_s). reposo: las Microexpresiones de Alma tranquila (Juan, 5-dic-2026): fuera de la conversación y de las escenas, solo de grupos.leves con su peso (leves), a medias (k), solo los ojos, la primera a primera_s y después una cada cada_s a hasta_s (al azar entre los dos), cada una dura_s. La elige rocaReposoEx, la única que elige la expresión de reposo. escena: la expresión del personaje dentro de su mini escena (su invitado, ROCA.cara.personajes) empieza en desde (0…1 de la escena).",
       "dura_s": 6.5,
       "entra_ms": 450,
-      "sale_ms": 700
+      "sale_ms": 700,
+      "reposo": {"leves": [["alegre", 3], ["cerrados", 3], ["piensa", 1], ["guino", 1]], "k": 0.45, "primera_s": 150, "cada_s": 120, "hasta_s": 240, "dura_s": 2.6},
+      "escena": {"desde": 0.3}
     },
     "llamada": {
       "_": "La cara en la llamada (Juan, 4-dic-2026: «iniciar la llamada no debe interrumpir lo que se está mostrando ya en el botón roca… si tiene ojos, empieza a expresarse con los ojos; si no tiene nada, simplemente es el botón roca»). Al empezar la llamada la cara sigue como estaba (rocaCaraDespierta: la llamada sola nunca la trae ni la quita) y, mientras tenga ojos, se expresa solo con ellos: habla, la expresión de cuando Alma habla; escucha, la de cuando te escucha (null: los ojos de siempre, que parpadean y miran); k, cuánto se nota (0…1). Sin marcas, sin color y sin mover el cuerpo: nunca un cambio drástico. Lo revisa .github/llamada-roca.js.",
       "habla": "alegre",
       "escucha": null,
-      "k": 0.6
+      "k": 0.6,
+      "gestos": {"_": "Alma tranquila (Juan, 5-dic-2026: «Las animaciones deben ser expresiones únicamente cuando haya conversaciones»): por lo que se dice (el gesto de rocaGesto), los ojos toman esta expresión gesto_s segundos, solo los ojos y a medias (k), y después vuelven a la de habla o escucha. Sin gesto (escucha, una frase cualquiera), la de siempre.", "saluda": "alegre", "alegra": "hurra", "listo": "alegre", "piensa": "piensa", "pregunta": "piensa", "seria": "preocupada", "nopudo": "triste"},
+      "gesto_s": 3
     },
     "personajes": {
-      "_": "Juan, 4-dic-2026: «Alma toma un personaje, el último que tuvo en la siesta, y lo imita con expresiones». Por invitado: sus expresiones con su peso (ex) y su saludo. Sin siesta todavía, el robot del mes.",
+      "_": "Juan, 4-dic-2026: «Alma toma un personaje, el último que tuvo en la siesta, y lo imita con expresiones». Por invitado: sus expresiones con su peso (ex) y su saludo. Sin siesta todavía, el robot del mes. Alma tranquila (Juan, 5-dic-2026: «no apoya la construcción del personaje que tenga tantos estados de ánimo entre conversaciones»): las expresiones del personaje salen solo DENTRO de su mini escena (la Siesta de Alma, ritmo.escena); fuera de ella, solo Microexpresiones (ritmo.reposo). El saludo es el de la primera apertura del día.",
       "brinco": {"ex": [["alegre", 3], ["hurra", 2], ["risa", 1]], "saludo": "brinco"},
       "chatarra": {"ex": [["nervios", 2], ["piensa", 2], ["asombro", 1], ["preocupada", 1]], "saludo": "mece"},
       "esquive": {"ex": [["asombro", 3], ["risa", 1], ["hurra", 1]], "saludo": "guino"},

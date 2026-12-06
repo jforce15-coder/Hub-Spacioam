@@ -398,6 +398,8 @@ function agHerramientas_() {
        caracteres por turno. La voz pide con «Mejora para Claude: …» por secretaria (voz.js). */
     T('leer_correo', 'Abre un correo de la bandeja del Hub (alma@spacioam.com, el de Juan y hola@): el hilo entero, sin citas ni firmas, y sus adjuntos (PDF, fotos, Excel). Si es largo, resume qué piden. Para mandar sus datos, mensaje_personal o enviar_correo; para contestarle a quien lo escribió, responder_correo.',
       { buscar: s('Palabras sueltas del asunto, de quién lo mandó o del texto (ej. «Casa Sol remodelación»)') }, ['buscar']),
+    T('resumen_correos', '«¿Qué hay en mis correos?»: el triage de todas sus cuentas (decisión, en cola, acciones con enlace). Solo lee.',
+      { dias: { type: 'number', description: '1 a 7; vacío = 2' } }, []),
     T('responder_correo', 'Responder en el hilo: contesta un correo (o el original de uno que Juan reenvió) a quien lo escribió, desde hola@spacioam.com. Si Juan te ordena responder en su mensaje, sale directo. Si no, te da el borrador: muéstraselo COMPLETO (para, copia, asunto y texto); con su sí, otra vez con confirmado = true y el mismo texto.',
       { buscar: s('Como en leer_correo'), texto: s('La respuesta completa, lista para salir'), adjuntos: s('Drive_id de PDF a adjuntar, con comas'), a_todos: { type: 'boolean', description: 'true solo si Juan pide copiar a todos' }, confirmado: CAL_SI_ }, ['buscar', 'texto']),
     T('enviar_correo', 'Manda un correo NUEVO a la dirección que Juan te diga (p. ej. «mándale los vuelos a hola@spacioam.com»). Solo cuando Juan lo pide. Escribe el correo completo y claro, con los datos tal cual (vuelos, horarios, enlaces).',
@@ -952,8 +954,10 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var cfg = ctx.cfg(), fd = String(inp.fecha || hoy).slice(0, 10), rt = agRutaTrabajos_(cfg, fd, inp.persona);
       if (rt.error) return { error: rt.error };
       tvCandidata_('datos', function () { return tdRuta_(rt, fd); });   // la ruta en pantalla, sin códigos (tablero.js, #607)
-      var codDe = function (x) { try { var c = codigoEquipo_(x.propiedad, fd, cfg.schedules); return c && c.codigo ? 'código ' + c.codigo + ' (' + c.tipo + ')' : ''; } catch (e) { return ''; } };
-      return { fecha: fd, persona: rt.persona, nota: epiSnapNota_(cfg), trabajos: rt.trabajos.map(function (t) { var x = t.x; return [x.hora || '', x.tipo || '', x.propiedad || '', t.quien, x.estado === 'tentativa' ? 'tentativa' : '', x.entradaHoy ? 'tiene entrada hoy' : '', codDe(x)].filter(Boolean).join(' · '); }) };
+      /* Sin código cargado: de mañana en adelante, «no urgente» (Juan, 5-dic-2026, #1329; codigoEnRuta_ en codigos.js). */
+      var cods = rt.trabajos.map(function (t) { return codigoEnRuta_(t.x.propiedad, fd, cfg.schedules); });
+      var faltaCod = cdEsFuturo_(fd) && cods.some(function (c) { return /^sin código cargado/.test(c); });
+      return { fecha: fd, persona: rt.persona, nota: epiSnapNota_(cfg), codigos: faltaCod ? CODIGO_SIN_CARGAR_NO_URGENTE_ : undefined, trabajos: rt.trabajos.map(function (t, i) { var x = t.x; return [x.hora || '', x.tipo || '', x.propiedad || '', t.quien, x.estado === 'tentativa' ? 'tentativa' : '', x.entradaHoy ? 'tiene entrada hoy' : '', cods[i]].filter(Boolean).join(' · '); }) };
     }
     case 'tareas_abiertas': tvCandidata_('datos', function () { return tdTareas_(ctx.cfg().tareas, hoy); }); return { tareas: ctx.cfg().tareas.filter(function (t) { return t && t.id && !t.hecha; }).slice(0, 40).map(function (t) { return [t.id, t.texto, t.prop || '-', t.quien || '-', 'vence ' + (t.vence || '-')].join(' · '); }) };
     case 'crear_tarea': case 'cerrar_tarea': case 'agendar_en_epi': {
@@ -1123,6 +1127,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan puede pedir que lea correos.' };
       return correoLeer_(inp.buscar);
     }
+    case 'resumen_correos': return ctriHerramienta_(adm, inp, AGENTE_CANAL_);   // correotriage.js: solo lee, nunca envía (.github/correo-triage.js)
     case 'responder_correo': {   // correohilo.js: sin el sí de Juan en un mensaje nuevo, solo devuelve el borrador
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan puede pedir que responda correos.' };
       var frenoR = envioFreno_(adm);   // sin su sí o su orden en este turno, solo el borrador (envioconfirma.js)

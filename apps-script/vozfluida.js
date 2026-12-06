@@ -301,6 +301,7 @@ function calleRapidaNucleo_(ses, b) {
   paso('inst');
   /* El modelo rápido, con lo reciente del chat y A la mano. */
   var res = '', por = '';
+  if (b.turno && !b.especulativo && typeof calleParCurso_ === 'function') { try { calleParCurso_(adm, b.turno, t0); } catch (e) {} paso('curso'); }   // la secretaria en paralelo la espera mientras piensa (vozparalelo.js, parte 2)
   try {
     AG_MS_ = ms;
     /* historia: la compuerta de la voz híbrida (vozhibrida.js) manda lo que se dijo antes en ESA llamada, como lo tendría

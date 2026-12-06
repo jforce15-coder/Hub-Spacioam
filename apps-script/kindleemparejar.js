@@ -101,7 +101,7 @@ function kindlePantallaConsultarApi_(ses, b) {
   var e = kpeLeer_(codigo); if (!e) return { ok: false, error: KPE_NO_EXISTE_ };
   var c = kpeCache_(), ahora = Date.now();
   c.put('kpe_vi_' + codigo, adm.email, kpeResta_(e, ahora));
-  return { ok: true, codigo: codigo, pidio: Utilities.formatDate(new Date(Number(e.ts)), kpZonaJuan_(), 'H:mm'), hace: kdlHace_(Number(e.ts), ahora),
+  return { ok: true, codigo: codigo, pidio: horaPantalla_(Number(e.ts), kpZonaJuan_()), hace: kdlHace_(Number(e.ts), ahora),
     esperando: Number(c.get('kpe_n_' + codigo) || 0) > 0 };
 }
 /* Paso 2: { codigo, nombre, perfil, perfil_nombre } → ese Kindle queda aprobado con su perfil; el código ya no sirve. */

@@ -140,6 +140,7 @@ end
 function Pantalla:ponerDatos(zonas, firmas, boleto, t, acostada)
     self.zonas_texto, self.firmas_texto = zonas or "", firmas or ""
     self.zonas = Comun.leerZonas(zonas)
+    self.con_menu = acostada and true or false   -- una pantalla acostada del Hub: el menú a la izquierda (Comun.menuEn)
     if acostada then
         self.zonas = Comun.conMenu(self.zonas, math.max(Screen:getWidth(), Screen:getHeight()), math.min(Screen:getWidth(), Screen:getHeight()))
     end
@@ -724,6 +725,7 @@ function Pantalla:onToque(_, ges)
         return true
     end
     local z = self:zonaTocada(ges and ges.pos)
+    if ges and ges.pos then Comun.anotarToque(self.vista, z and z.id or (self.girada and "girada" or "-"), ges.pos.x, ges.pos.y) end
     if not z then return true end
     if self:esDoble(z.id) then return true end
     local id = z.id
@@ -915,6 +917,10 @@ function Pantalla:zonaTocada(pos)
     if escala <= 0 then return nil end
     local x = (pos.x - self.dimen.x - self.img.x) / escala
     local y = (pos.y - self.dimen.y - self.img.y) / escala
+    -- La franja del menú va por su cuenta (la misma del Hub), no por las zonas que llegaron: así Ajustes y las demás
+    -- opciones responden siempre, también con zonas viejas, cortadas o sin el menú (Juan, 5-dic-2026).
+    local m = self.con_menu and Comun.menuEn(nativo, math.floor(self.img.h / escala + 0.5), x, y)
+    if m then return m end
     return Comun.zonaCerca(self.zonas, x, y, MARGEN)
 end
 

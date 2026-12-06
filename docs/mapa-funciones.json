@@ -46,6 +46,15 @@
       "revisiones": [".github/roca-siempre.js", ".github/roca-siempre-navegador.js"]
     },
     {
+      "id": "alma-tranquila",
+      "funcion": "Alma tranquila: Microexpresiones en reposo, Expresiones solo en la conversación y la roca quieta al colgar",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "Si no hablo con Alma, la roca está tranquila: de vez en cuando parpadea, mira de lado o sonríe suave; nunca se enoja ni se asusta sola. Sus mini escenas salen solo si toco un espacio vacío o si la dejo quieta (la siesta). En la llamada sus ojos van con lo que dice. Al tocar la roca para colgar, la roca no salta: se queda o vuelve a su lugar con su viaje suave.",
+      "como_verificar": ["Abre alma/inicio.html en el teléfono y déjalo quieto 5 minutos: solo parpadeos y gestos leves, nunca enojo ni susto.", "Toca un espacio vacío de la pantalla: sale una mini escena.", "Haz una llamada y pídele algo que salga bien o mal: los ojos van con lo que dice.", "Toca la roca para colgar: la llamada termina y la roca no salta de lugar."],
+      "sin_bot": "El bot genérico no puede iniciar una llamada; .github/colgar-roca-navegador.js la simula con la voz de la app (AlmaVoz.evento) y mide la roca cuadro a cuadro al colgar.",
+      "revisiones": [".github/alma-tranquila.js", ".github/colgar-roca-navegador.js"]
+    },
+    {
       "id": "llamada-subtitulos",
       "funcion": "La pantalla de la llamada: el karaoke en su lugar y la cara de la roca sigue igual",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",
@@ -53,6 +62,24 @@
       "como_verificar": ["Abre alma/inicio.html en el teléfono y espera a que la roca tenga ojos.", "Inicia la llamada: los ojos siguen ahí, sin destello.", "Pídele a Alma algo largo: la caja del karaoke se queda en su espacio y nunca toca la roca; «Alma habla» no se ve mientras está la caja.", "Cuando Alma calla y se va la caja, vuelve «Te escucho» en el mismo lugar."],
       "sin_bot": "El bot genérico no puede iniciar una llamada; .github/llamada-roca-navegador.js la simula con la voz de la app (AlmaVoz.evento) y mide la caja y la roca cuadro a cuadro.",
       "revisiones": [".github/llamada-roca.js", ".github/llamada-roca-navegador.js"]
+    },
+    {
+      "id": "modo-instruccion",
+      "funcion": "Modo instrucción: Alma escucha en silencio, lo hace y te avisa",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "En Ajustes › Voz y modos › «Cómo trabaja Alma» elijo Instrucción. Al despertar a Alma suena su inicio, la roca pierde los ojos y muestra el micrófono, se mueve con mi voz y pasa al cuadrado de detener; al terminar suena el fin y vibra. Alma no habla: lo hace y me avisa con una notificación (y en el chat). Con Conversación todo sigue como siempre.",
+      "como_verificar": ["En Ajustes › Voz y modos, «Cómo trabaja Alma»: Instrucción.", "Toca la roca: suena el inicio, se ve el micrófono y luego el cuadrado; la roca se mueve cuando hablas.", "Di «anota comprar pan» y calla: suena el fin, Alma no habla y te llega «Listo, anotado.» como notificación.", "Vuelve a Conversación: tocar la roca abre la llamada de siempre."],
+      "sin_bot": "Necesita el micrófono; .github/modo-instruccion-navegador.js lo prueba al unir con el micrófono falso de Chromium y el Hub simulado (en el navegador y con el puente de la app). En la app, ModoVozReglas (alma-app, Pruebas/ModoVoz).",
+      "revisiones": [".github/modo-instruccion.js", ".github/modo-instruccion-navegador.js"]
+    },
+    {
+      "id": "karaoke-minimizada",
+      "funcion": "El karaoke con Alma minimizada: la caja chica junto a la roca",
+      "app": "Alma (la página y la app de iPhone)",
+      "para_juan": "Cuando minimizo a Alma en una llamada (o bajo la pantalla de la llamada en la app), lo que dice sigue saliendo en una caja chica oscura junto a la roca, hacia el centro de la pantalla, sin tocarla; cuando calla, la caja se va.",
+      "como_verificar": ["En una llamada con Alma, minimízala (en la app, la flecha ↓ de arriba).", "Pídele algo: lo que dice sale en la caja chica, con la palabra que suena en coral.", "La caja no toca la roca ni se sale de la pantalla.", "Cuando Alma calla, la caja se va."],
+      "sin_bot": "El bot genérico no puede iniciar una llamada; .github/llamada-minimizada-navegador.js la simula con la voz de la app (AlmaVoz.evento), la minimiza como el anillo y mide la caja cuadro a cuadro. En la app, KaraokeReglas.minimizadaVisible y minimizadaLugar (alma-app, Pruebas/Karaoke).",
+      "revisiones": [".github/llamada-minimizada-navegador.js"]
     },
     {
       "id": "una-roca-inicio",
@@ -431,6 +458,13 @@
       "como_verificar": ["En la app, abre Pendientes › Tareas (o deja prendida solo la cuenta «Probar»).", "Ves las pruebas en la tarjeta Probar; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pruebas por probar, y la voz y el micrófono de la app.",
       "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
+    },
+    {
+      "id": "armazon-de-la-prueba", "funcion": "Armazón de la prueba (un solo diseño en toda prueba)", "app": "Alma",
+      "para_juan": "Toda prueba se ve igual: el prototipo grande en su aparato, abajo la tira de herramientas y las opciones en píldoras; tocar una opción solo la muestra y «Elegir» la guarda; el micrófono siempre está arriba. Al grabar suena el inicio de Alma, el micrófono se vuelve un cuadrado de detener y se mueve y se expande con mi voz como la roca.",
+      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca una prueba.", "El prototipo ocupa todo el ancho y más de la mitad del alto (en el iPad, la mitad del ancho con el guion al lado).", "Toca una píldora: el prototipo cambia, pero no se guarda hasta tocar «✓ Elegir»; «Deshacer» la quita.", "El micrófono se ve arriba siempre, también en Pantalla completa.", "Toca el micrófono y habla: suena el inicio, pasa al cuadrado y se mueve con tu voz; tócalo para terminar."],
+      "bot": null, "sin_bot": "La prueba necesita la sesión del administrador principal; .github/armazon-prueba-navegador.js la dibuja con dobles en 390 × 844 y 820 × 1180 al unir y mide el prototipo, el micrófono (también grabando, con el micrófono falso de Chromium) y «Elegir».",
+      "revisiones": [".github/armazon-prueba.js", ".github/armazon-prueba-navegador.js"]
     },
     {
       "id": "banco-de-prueba", "funcion": "Banco de prueba", "app": "Alma",

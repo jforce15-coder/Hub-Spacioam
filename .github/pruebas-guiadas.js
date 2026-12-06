@@ -212,11 +212,14 @@ ok(fo.ok && creados.length === 1 && !compartidos.length && fo.nota.adjunto.mime 
 ok(API('nota', { proyecto_id: EF, foto: 'eHg=', foto_mime: 'application/pdf' }).ok === false, '9 · solo fotos o notas de voz');
 let vz = API('nota', { proyecto_id: EF, texto: 'Me gusta la B', voz: true, audio: 'eHg=', audio_mime: 'audio/mp4;codecs=mp4a' });
 ok(vz.ok && vz.nota.voz && vz.nota.adjunto.mime === 'audio/mp4', '9 · la nota de voz guarda el audio y lo que dijo');
+let dh = API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: '' });
+ok(dh.ok && !dh.anotaciones.eleccion.menu, '9 · «Deshacer» (opción vacía) deja la pregunta sin elegir');
+API('elegir', { proyecto_id: EF, grupo: 'menu', opcion: 'A' });
 em = API('empezar', { id: EF });
 ok(em.prueba.anotaciones.notas.length === 3 && em.prueba.anotaciones.eleccion.menu.k === 'A', '9 · al volver a la prueba trae sus notas y la elección');
 ok(R('microAjustesJson_(microFilasTodas_().filter(function (m) { return m.id === "' + EF + '"; })[0].ajustes)').indexOf('"tipo":"eleccion"') >= 0, '9 · el ajuste guardado conserva tipo, grupo y opción');
 const ui = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-prueba.js'), 'utf8'), ini = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
-ok(/function pintarChat\(\)/.test(ui) && /function pintarOpciones\(\)/.test(ui) && /m\.que === "elegir"/.test(ui) && /api\.nota\(/.test(ui) && /api\.elegir\(/.test(ui), '9 · la pantalla trae la barra de chat, las opciones y escucha la elección del banco');
+ok(/function pintarChat\(\)/.test(ui) && /function pintarOpciones\(gr\)/.test(ui) && /m\.que === "elegir"/.test(ui) && /api\.nota\(/.test(ui) && /api\.elegir\(/.test(ui), '9 · la pantalla trae la barra de chat, las opciones y oye la opción que se toca dentro del banco');
 ok(/nota: ALMA\.pruebaNota/.test(ini) && /elegir: ALMA\.pruebaElegir/.test(ini) && /pruebaNota/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'alma-client.js'), 'utf8')), '9 · inicio.html le pasa nota y elegir a la prueba');
 
 if (fallo) process.exit(1);

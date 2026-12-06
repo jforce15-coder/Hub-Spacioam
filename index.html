@@ -2,6 +2,7 @@
 <html>
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
@@ -138,7 +139,7 @@
     var otra = u && RE[u.vista] && Date.now() - (u.ts || 0) < 30 * 60000;
     if (!s || !s.email || (s.exp && s.exp <= Date.now()) || (s.rol && s.rol !== "admin" && s.rol !== "admin2") || otra || location.search || location.hash) { quitar(); return; }
     var n = String(s.nombre || "").trim().split(/\s+/), nombre = n.slice(0, 2).join(" ") || String(s.email).split("@")[0];
-    var h = +new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Guatemala" }).format(new Date());   // la hora de Guatemala, como el saludo de React
+    var h = SAHora.partes(Date.now(), "America/Guatemala").h;   // la hora de Guatemala (0–23, para el saludo), como el saludo de React
     c.querySelector(".cs-fecha").textContent = new Intl.DateTimeFormat("es-GT", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Guatemala" }).format(new Date());
     c.querySelector("h1").textContent = (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") + ", " + nombre + ".";
     c.querySelector(".cs-yo").textContent = (((n[0] || "")[0] || "") + ((n[1] || "")[0] || "")).toUpperCase() || "SA";
@@ -191,7 +192,7 @@
   function enInicio() { var b = document.querySelector("#dc-root .bento"); return !!(b && b.offsetParent); }
   function pedir() {
     if (pedido || !ancha()) return; pedido = true;
-    var s = document.createElement("script"); s.src = "js/hub-bento.js?v=2026-12-04-fondo-base"; s.async = true;
+    var s = document.createElement("script"); s.src = "js/hub-bento.js?v=2026-12-05-12h"; s.async = true;
     s.onload = function () { if (window.HubBento && HubBento.vigilarReposo) HubBento.vigilarReposo({ enInicio: enInicio }); };
     s.onerror = function () { pedido = false; };
     document.head.appendChild(s);
@@ -222,16 +223,16 @@
 <link rel="stylesheet" href="ds/chat.css?v=2026-12-02-horas">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-12-05-inicio-sin-sol"></script>
-<script src="js/alma-voz.js?v=2026-12-03-ruta"></script>
+<script src="js/sa-nav.js?v=2026-12-05-12h"></script>
+<script src="js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
-  <script src="js/sa-auth-client.js?v=2026-11-18a"></script>
+  <script src="js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="js/sa-session.js?v=2026-10-18a"></script>
 <script src="js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
 <script src="js/sa-ui.js?v=2026-12-02-horas"></script>
-<script src="js/sa-chat.js?v=2026-12-02-horas"></script>
+<script src="js/sa-chat.js?v=2026-12-05-12h"></script>
 <script src="js/push.js?v=2026-10-18a"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
 <style>
@@ -687,7 +688,7 @@
       <div style="display:flex; align-items:center; gap:14px">
         <img src="assets/logo-wordmark.png" alt="Spacio AM" style="height:34px; width:auto; display:block">
         <span aria-hidden="true" style="width:1px; height:26px; background:#D8D4CE; display:inline-block; flex-shrink:0"></span>
-        <x-import component="NotiBell" from="./js/noti-center.js?v=2026-10-24i" total="{{ notiTotalNum }}" onOpen="{{ abrirNotis }}" hint-size="40px,40px"></x-import>
+        <x-import component="NotiBell" from="./js/noti-center.js?v=2026-12-05-12h" total="{{ notiTotalNum }}" onOpen="{{ abrirNotis }}" hint-size="40px,40px"></x-import>
       </div>
       <div style="margin-left:auto; display:flex; align-items:center; gap:10px; position:relative">
         <button onClick="{{ toggleMenu }}" aria-label="Tu cuenta" class="sa-toque" style="width:38px; height:38px; border-radius:50%; border:1px solid rgba(62,63,63,.08); background:#F5F3F0; color:#3E3F3F; font-size:12px; font-weight:600; letter-spacing:.04em; cursor:pointer; display:flex; align-items:center; justify-content:center">{{ iniciales }}</button>
@@ -3596,7 +3597,7 @@
 </sc-if>
 </sc-if>
 
-<x-import component="NotiPush" from="./js/noti-center.js?v=2026-10-24i" notis="{{ notisPush }}" store-key="hub:notiSeen" onOpen="{{ abrirNotis }}" hint-size="0px,0px"></x-import>
+<x-import component="NotiPush" from="./js/noti-center.js?v=2026-12-05-12h" notis="{{ notisPush }}" store-key="hub:notiSeen" onOpen="{{ abrirNotis }}" hint-size="0px,0px"></x-import>
 <sc-if value="{{ pushPreguntar }}" hint-placeholder-val="{{ false }}">
   <div style="position:fixed; inset:0; z-index:300; display:flex; align-items:flex-end; justify-content:center; padding:16px 16px calc(16px + env(safe-area-inset-bottom))">
     <div onClick="{{ pushAhoraNo }}" style="position:absolute; inset:0; background:rgba(62,63,63,.55); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); animation:sa-fade .18s cubic-bezier(.22,.61,.36,1) backwards"></div>
@@ -3726,7 +3727,7 @@
       <button onClick="{{ recargarVersion }}" style="flex-shrink:0; white-space:nowrap; border:none; border-radius:999px; background:#3E3F3F; color:#FAFAFA; min-height:40px; padding:0 16px; font-family:inherit; font-size:10.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; cursor:pointer" style-active="transform:scale(.97)">Recargar</button>
     </div>
   </sc-if>
-<x-import component="NotiCenter" from="./js/noti-center.js?v=2026-10-24i" open="{{ notiOpen }}" notis="{{ notisVisibles }}" onClose="{{ cerrarNotis }}" onDismiss="{{ descartarNoti }}" onSnooze="{{ posponerNoti }}" hint-size="0px,0px"></x-import>
+<x-import component="NotiCenter" from="./js/noti-center.js?v=2026-12-05-12h" open="{{ notiOpen }}" notis="{{ notisVisibles }}" onClose="{{ cerrarNotis }}" onDismiss="{{ descartarNoti }}" onSnooze="{{ posponerNoti }}" hint-size="0px,0px"></x-import>
 
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;rol&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;admin&quot;,&quot;admin2&quot;],&quot;default&quot;:&quot;admin&quot;,&quot;tsType&quot;:&quot;\&quot;admin\&quot; | \&quot;admin2\&quot;&quot;,&quot;section&quot;:&quot;Sesión&quot;},&quot;vistaInicial&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;hub&quot;],&quot;default&quot;:&quot;login&quot;,&quot;tsType&quot;:&quot;\&quot;login\&quot; | \&quot;hub\&quot;&quot;,&quot;section&quot;:&quot;Sesión&quot;},&quot;modoDemo&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Sesión&quot;},&quot;nombreAdmin&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Andrea&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Sesión&quot;},&quot;correoAdmin&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;andrea@spacioam.com&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Sesión&quot;},&quot;calendarioUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Integraciones&quot;}}">
@@ -4064,7 +4065,8 @@ class Component extends DCLogic {
     if (!forzar && (escribiendo || hayDraft || abierto || !(quieto || recienVuelve || document.visibilityState === "hidden"))) return false;
     try { sessionStorage.setItem(k, "1"); } catch (e) {}
     this.guardarUltima();
-    location.replace(location.pathname + "?v=" + encodeURIComponent(b));
+    var dest = location.pathname + "?v=" + encodeURIComponent(b); try { var uv = new URL(location.href); uv.searchParams.set("v", b); dest = uv.pathname + uv.search; } catch (e) {}   // con su ?conv=: vuelve a la conversación abierta
+    SARecarga.ir(dest, "version: el Hub publicó " + b);   // la única recarga (js/sa-sesion.js)
     return true;
   }
   REANUDAR_MIN = 30;
@@ -4090,6 +4092,23 @@ class Component extends DCLogic {
   guardarUltima() {
     var st = this.state, v = st.vista; if (!v || v === "login" || v === "cargando") return;
     try { localStorage.setItem("sa_ultima", JSON.stringify({ vista: v, mVista: st.mVista, hoyTab: (st.hoy || {}).tab, conv: v === "alma" && st.cronoLista === false ? (this._convSelKey || "") : "", ts: Date.now() })); } catch (e) {}
+  }
+  /* La conversación abierta queda en la dirección (?conv=…) y la caja negra sabe dónde está (Juan, 5-dic-2026: «abro una
+     notificación, me abre la conversación, después se sale al menú principal y se actualiza; hay que volver a buscarla»).
+     Así cualquier recarga (versión nueva, iOS que mata la página, deslizar) vuelve a la misma conversación. Al cerrarla, se quita.
+     El chat con Alma (op:<correo>) no va en la dirección: lleva un correo. */
+  lugarUrl() {
+    var st = this.state; if (st.abrirPend || st.vista === "cargando" || st.vista === "login") return;
+    var k = st.vista === "alma" && st.cronoLista === false ? String(this._convSelKey || "") : "";
+    if (/@/.test(k)) k = "";
+    var lugar = st.vista + (k ? ":conversacion" : "") + (this._appAbierta ? ":app" : "");
+    if (lugar !== this._lugarCaja) { this._lugarCaja = lugar; try { if (window.SACaja) SACaja.lugar(lugar); } catch (e) {} }
+    if (this.convDeUrl(location.href) === k && !/[?&]v=/.test(location.search)) return;
+    try {
+      var u = new URL(location.href); u.searchParams.delete("v");
+      if (k) u.searchParams.set("conv", k); else { u.searchParams.delete("conv"); u.searchParams.delete("esfera"); }
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) {}
   }
   rvhVisto(rid) {
     if (!this._rvhV) { try { this._rvhV = JSON.parse(localStorage.getItem("sa_rvh_visto") || "{}"); } catch (e) { this._rvhV = {}; } }
@@ -4135,6 +4154,9 @@ class Component extends DCLogic {
        dos íconos encimados. Aquí solo se dice qué actualizar: en ALMA, lo vivo y los hilos abiertos; en lo demás, lo de
        siempre (el botón Actualizar de la pantalla o recargar, devolviendo false). */
     window.saRefrescar = function () { return self.state.vista === "alma" ? self.ptrRefrescar() : false; };
+    /* Versión nueva sola (js/sa-nav.js · SAVersion) solo recarga el Hub en reposo: en el bento, sin una app (Epi, Hola…) ni una
+       ventana abierta. En una conversación o en Epi espera a que vuelvas al inicio (5-dic-2026: la recarga sacaba de ahí). */
+    window.SAOcupada = function () { var st = self.state; return st.vista !== "hub" || !!self._appAbierta || !!(st.razon || st.rvhK || st.infoSheet || st.ctrlAbierto || st.lightbox); };
     this.pildoras(); window.addEventListener("resize", function () { self.pildoras(); });
     /* Copias en el teléfono: sin sesión se borran todas; con sesión, las de otra persona y las vencidas. */
     this.copiasRevisar();
@@ -4148,7 +4170,10 @@ class Component extends DCLogic {
       if (self._ocultoTs && Date.now() - self._ocultoTs > 15000) self._volvioLargo = Date.now(); self._ocultoTs = 0;
       var u = null; try { u = JSON.parse(localStorage.getItem("sa_ultima") || "null"); } catch (e) {}
       var v = self.state.vista;
-      if (u && v && v !== "login" && v !== "cargando" && v !== "hub" && Date.now() - (u.ts || 0) > self.REANUDAR_MIN * 60000) self.setState({ vista: "hub" });
+      /* Tras 30 min sin uso vuelve al bento, salvo que la vuelta sea por una notificación o un enlace: esa conversación manda
+         (5-dic-2026: la notificación abría la conversación y esto la pisaba con el inicio). */
+      var porEnlace = !!self._irConvTs && Date.now() - self._irConvTs < 20000;
+      if (u && v && v !== "login" && v !== "cargando" && v !== "hub" && !porEnlace && Date.now() - (u.ts || 0) > self.REANUDAR_MIN * 60000) self.setState({ vista: "hub" });
     });
     /* Popups: deslizar hacia abajo (o Escape) cierra cualquiera, aunque su botón falle. */
     var cerrarDlg = function (d) {
@@ -4595,6 +4620,7 @@ class Component extends DCLogic {
   }
   componentDidUpdate(pp, ps, ancla) { if (this.state.vista === "calendario") this.cpCargar(); this.pildoras(); this.fotoEscribir(); this.navSync(); this.syncCampos(); if (this.state.vista === "alma") { this.opRefrescar(this.rol() === "admin"); this.anclarChats(); this.cargarUsuariosAcc(); this.animarVista(); this.anclarLista(ancla); this.flipListas(); } if (this.state.vista === "reviews" || this.state.vista === "hub") this.rv2Cargar();
     if (this.state.vista !== this._vistaG) { this._vistaG = this.state.vista; this.guardarUltima(); }
+    this.lugarUrl();
     if (this.state.vista === "hoy" || this.state.vista === "hub" || this.state.vista === "tareas" || this.state.vista === "accion") this.hoyCargar();
     if (this._tareasOk && this.state.tareas !== this._tareasGuardadas) { this._tareasGuardadas = this.state.tareas; this.tareasGuardar(); } }
   /* Los campos de texto no son controlados: si el estado cambió por código (limpiar, una sugerencia), se copia al campo que no está en foco. */
@@ -5412,7 +5438,7 @@ class Component extends DCLogic {
   hoySumDatos() {
     var S = (this.state.hoy || {}).sum; if (!S) return null;
     var h = S.h, rec = S.rec, self = this;
-    var fdt = function (v) { try { var d = new Date(v); return isNaN(d) ? "" : d.toLocaleString("es-GT", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }); } catch (e) { return ""; } };
+    var fdt = function (v) { try { var d = new Date(v); return isNaN(d) ? "" : SAHora.fecha(d, "America/Guatemala", { day: "numeric", month: "short", year: "numeric" }) + ", " + SAHora.texto(d, "America/Guatemala"); } catch (e) { return ""; } };
     var secs = [{ titulo: "Reserva", filas: [{ k: "Código", v: h.code }, { k: "Check-in", v: h.checkin ? h.checkin + " · 3:00 PM" : "" }, { k: "Check-out", v: h.checkout ? h.checkout + " · 11:00 AM" : "" }, { k: "Capacidad", v: h.maxCapacity ? "Hasta " + h.maxCapacity : "" }, { k: "Asignado a", v: h.assignedEmail || "" }] }];
     if (rec) {
       var b = rec.booker || {};
@@ -5479,7 +5505,7 @@ class Component extends DCLogic {
   abrirSubchat(o) {
     var self = this, prev = document.getElementById("sa-subchat"); if (prev) prev.remove();
     var mk = function (tag, css, txt) { var n = document.createElement(tag); if (css) n.style.cssText = css; if (txt != null) n.textContent = txt; return n; };
-    var fh = function (iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("es-GT", { timeZone: "America/Guatemala", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+    var fh = function (iso) { var d = new Date(iso); return isNaN(d) ? "" : SAHora.fecha(d, "America/Guatemala", { day: "numeric", month: "short" }) + ", " + SAHora.texto(d, "America/Guatemala"); };
     var movil = window.innerWidth < 720, esWa = o.tipo === "whatsapp";
     var fondo = mk("div", "position:fixed; inset:0; z-index:9000; background:rgba(62,63,63,.22); display:flex; justify-content:flex-end; align-items:" + (movil ? "flex-end" : "stretch") + "; animation:sa-fade .2s ease");
     fondo.id = "sa-subchat";
@@ -5636,7 +5662,7 @@ class Component extends DCLogic {
               function () { self.aviso("No se pudo generar el PDF. Intenta de nuevo."); fin(); });
     };
     if (window.SARegistroPDF) { arrancar(); return; }
-    var sc = document.createElement("script"); sc.src = "js/sa-registro-pdf.js?v=1"; sc.onload = arrancar; sc.onerror = function () { self.aviso("No se pudo cargar el generador de PDF."); fin(); };
+    var sc = document.createElement("script"); sc.src = "js/sa-registro-pdf.js?v=2026-12-05-12h"; sc.onload = arrancar; sc.onerror = function () { self.aviso("No se pudo cargar el generador de PDF."); fin(); };
     document.head.appendChild(sc);
   }
   /* Los números del día (Epi): una sola cuenta para la pantalla Hoy y para la tarjeta Hoy del inicio. */
@@ -5970,7 +5996,7 @@ class Component extends DCLogic {
     var M = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
     dia = dd === 0 ? "hoy" : dd === 1 ? "mañana" : g.getUTCDate() + " " + M[g.getUTCMonth()];
     var H = g.getUTCHours(), mi = g.getUTCMinutes();
-    return dia + " · " + ((H % 12) || 12) + ":" + (mi < 10 ? "0" : "") + mi + (H < 12 ? " am" : " pm");
+    return dia + " · " + SAHora.deHm(H, mi);
   }
   gtInput(ms) { var g = new Date(ms - 216e5); return g.toISOString().slice(0, 16); }
   /* Borradores: se guardan por conversación en este dispositivo (7 días) y vuelven al reabrirla. */
@@ -6119,7 +6145,7 @@ class Component extends DCLogic {
   irAConv(gk) {
     var self = this; if (!gk) return;
     if (this.state.vista === "login" || this.state.vista === "cargando") { setTimeout(function () { self.irAConv(gk); }, 600); return; }
-    try { if (/[?&]conv=/.test(location.search)) history.replaceState(null, "", location.pathname); } catch (e) {}
+    this._irConvTs = Date.now();   // abierta desde una notificación o un enlace: la vuelta de segundo plano no la pisa (ver visibilitychange)
     this.setState({ vista: "alma", notiOpen: false, ctrlAbierto: false, mejAbierto: false, autoAbierto: false, correosAbierto: false });
     if (!this.state.alma) this.almaCargar();
     this.abrirGrupo(gk);
@@ -6743,7 +6769,7 @@ class Component extends DCLogic {
   }
   opVals(esPrincipal) {
     var self = this, st = this.state, yo = this.opEmail(), modo = st.opModo, who = st.opDe || yo, H = st.opHilos[who] || {}, esMio = who === yo;
-    var fH = this.fechaFmt("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }), fK = this.fechaFmt("es-GT", { timeZone: "America/Guatemala" }), fL = this.fechaFmt("es-GT", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Guatemala" });
+    var fH = function (d) { return SAHora.texto(d, "America/Guatemala"); }, fK = this.fechaFmt("es-GT", { timeZone: "America/Guatemala" }), fL = this.fechaFmt("es-GT", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Guatemala" });
     var fmtH = function (t) { var d = new Date(t); return isNaN(d) ? "" : fH(d); };
     var diaK = function (t) { var d = new Date(t); return isNaN(d) ? "" : fK(d); };
     var hoyK = diaK(Date.now()), ayerK = diaK(Date.now() - 86400000);
@@ -7163,7 +7189,7 @@ class Component extends DCLogic {
     if (this.saludAlma().nivel !== antes) this.forceUpdate();
   }
   saludAlma() {
-    var ahora = Date.now(), hora = function (t) { return new Date(t).toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }); };
+    var ahora = Date.now(), hora = function (t) { return SAHora.texto(new Date(t), "America/Guatemala"); };
     if (this._vivoErrTs && ahora - this._vivoErrTs > 90000) { var desde = this._vivoOkTs || this._vivoErrTs; return { nivel: "caida", txt: "ALMA no responde · desde " + hora(desde) }; }
     if (this._pulso && ahora - this._pulso > 600000) return { nivel: "caida", txt: "ALMA detenida · su proceso no corre desde " + hora(this._pulso) };
     if (this._pulso && ahora - this._pulso > 240000) return { nivel: "retraso", txt: "ALMA con retraso · último proceso " + hora(this._pulso) };
@@ -7188,13 +7214,13 @@ class Component extends DCLogic {
       self.fotosPrecargar(data.inbox);
     };
     if (!window.ALMA) { listo(this.almaDemo(), "Datos de muestra"); return; }
-    var horaGT = function () { return new Date().toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }); };
+    var horaGT = function () { return SAHora.texto(new Date(), "America/Guatemala"); };
     if (!this._cargaT) this._cargaT = setTimeout(function () { if (self._vivoTs) return; self._vivoFallo = true; if (base && self._basePend) { self._basePend = false; listo(unir(), "Hoja de ALMA · " + horaGT()); guardar(); } else self.forceUpdate(); }, 15000);
     /* 1. Al abrir: la última lectura guardada en este dispositivo se pinta al instante. */
     if (!this.state.alma && !this._cacheLeido) {
       this._cacheLeido = true;
       /* La última lectura (hasta 24 h) se pinta al instante y luego solo se actualiza: nunca se vuelve a cargar desde cero. */
-      var pintar = function (c0) { if (c0 && c0.data && Date.now() - c0.ts < 24 * 3600000 && !self.state.alma) { self._desdeCache = true; self.setState({ alma: c0.data, almaFuente: "Última lectura " + new Date(c0.ts).toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }) + " · actualizando…" }); } };
+      var pintar = function (c0) { if (c0 && c0.data && Date.now() - c0.ts < 24 * 3600000 && !self.state.alma) { self._desdeCache = true; self.setState({ alma: c0.data, almaFuente: "Última lectura " + SAHora.texto(new Date(c0.ts), "America/Guatemala") + " · actualizando…" }); } };
       this.idb("get", "alma").then(pintar);
     }
     var guardar = function () {
@@ -7322,7 +7348,7 @@ class Component extends DCLogic {
     var usd = function (x) { x = Number(x) || 0; return "US$ " + (x === 0 ? "0.00" : x < 0.01 ? x.toFixed(4) : x < 1 ? x.toFixed(3) : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); };
     var tk = function (n) { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + " M" : n >= 1e3 ? Math.round(n / 1e3) + " k" : String(n); };
     var NOM = { ALMA: "ALMA · hub", EPI: "EPI", Hola: "Hola", mi: "mi", Docs: "Docs", Grow: "Grow" };
-    var fmtT = function (x) { var t = new Date(x); return isNaN(t) ? "" : t.toLocaleDateString("es-GT", { day: "numeric", month: "short", timeZone: "America/Guatemala" }) + " " + t.toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }); };
+    var fmtT = function (x) { var t = new Date(x); return isNaN(t) ? "" : SAHora.fecha(t, "America/Guatemala", { day: "numeric", month: "short" }) + " " + SAHora.texto(t, "America/Guatemala"); };
     var tot = d ? d.total : { usd: 0, inp: 0, out: 0, n: 0 }, maxApp = d && d.apps.length ? d.apps[0].usd || 0 : 0;
     var ant = d && d.anthropic, maxD = d ? Math.max.apply(null, d.porDia.map(function (x) { return x.usd; }).concat([0])) : 0;
     var toggle = function (k, v) { return function () { self.setState(function (s) { var r = {}; r[k] = s[k] === v ? null : v; return r; }); }; };
@@ -7411,7 +7437,7 @@ class Component extends DCLogic {
     var self = this;
     var CLAVES = { REDACTOR: "Cómo escribe", CLASIFICADOR: "Cómo clasifica", VERIFICADOR: "Control de calidad", REGLAS_EXTRA: "Avisos temporales" };
     var hist = function (clave, resumen) {
-      var cuando = new Date().toLocaleDateString("es-GT", { day: "numeric", month: "short", timeZone: "America/Guatemala" }) + " " + new Date().toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" });
+      var cuando = SAHora.fecha(new Date(), "America/Guatemala", { day: "numeric", month: "short" }) + " " + SAHora.texto(new Date(), "America/Guatemala");
       return { cuando: cuando, clave: clave, resumen: resumen };
     };
     if (pr.tipo === "dato") {
@@ -7452,7 +7478,7 @@ class Component extends DCLogic {
         var ins = (s.alma.instrucciones || []).some(function (i) { return String(i.clave).toUpperCase() === pr.clave; })
           ? s.alma.instrucciones.map(function (i) { return String(i.clave).toUpperCase() === pr.clave ? Object.assign({}, i, { prompt: nuevo }) : i; })
           : (s.alma.instrucciones || []).concat([{ clave: pr.clave, prompt: nuevo, notas: "" }]);
-        var cuando = new Date().toLocaleDateString("es-GT", { day: "numeric", month: "short", timeZone: "America/Guatemala" }) + " " + new Date().toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" });
+        var cuando = SAHora.fecha(new Date(), "America/Guatemala", { day: "numeric", month: "short" }) + " " + SAHora.texto(new Date(), "America/Guatemala");
         return { alma: Object.assign({}, s.alma, { instrucciones: ins }),
           mejorasHist: [{ cuando: cuando, clave: CLAVES[pr.clave] || pr.clave, resumen: pr.resumen }].concat(s.mejorasHist).slice(0, 6) };
       });
@@ -7611,7 +7637,7 @@ class Component extends DCLogic {
     var on = ctrl.TOGGLE === "ON", ctrlLegible = !!ctrlO.TOGGLE;
     var pillStyle = function (activo) { return activo ? { bg: "#3E3F3F", fg: "#FAFAFA" } : { bg: "transparent", fg: "#6F6867" }; };
     var TZ = "America/Guatemala";
-    var fHora = self.fechaFmt("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: TZ }), fDiaTz = self.fechaFmt("es-GT", { weekday: "short", day: "numeric", month: "short", timeZone: TZ }), fDiaLoc = self.fechaFmt("es-GT", { weekday: "short", day: "numeric", month: "short" });
+    var fHora = function (d) { return SAHora.texto(d, TZ); }, fDiaTz = self.fechaFmt("es-GT", { weekday: "short", day: "numeric", month: "short", timeZone: TZ }), fDiaLoc = self.fechaFmt("es-GT", { weekday: "short", day: "numeric", month: "short" });
     var fCortaTz = self.fechaFmt("es-GT", { day: "numeric", month: "short", timeZone: TZ }), fCortaLoc = self.fechaFmt("es-GT", { day: "numeric", month: "short" });
     var fmtHora = function (iso) { var d = new Date(iso); return isNaN(d) ? "" : fHora(d); };
     var fmtDia = function (v) {
@@ -8370,7 +8396,7 @@ class Component extends DCLogic {
             var nuevo = self.aplicarCambiosPrompt(self.promptActual(clave), lista);
             ins = (ins || []).some(function (i) { return String(i.clave).toUpperCase() === clave; }) ? ins.map(function (i) { return String(i.clave).toUpperCase() === clave ? Object.assign({}, i, { prompt: nuevo }) : i; }) : (ins || []).concat([{ clave: clave, prompt: nuevo }]);
           }
-          var cuando = new Date().toLocaleDateString("es-GT", { day: "numeric", month: "short", timeZone: "America/Guatemala" }) + " " + new Date().toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" });
+          var cuando = SAHora.fecha(new Date(), "America/Guatemala", { day: "numeric", month: "short" }) + " " + SAHora.texto(new Date(), "America/Guatemala");
           return { autoBusy: null, alma: Object.assign({}, s.alma, { automejora: am, instrucciones: ins, conocimiento: kb }),
             mejorasHist: estado === "aceptada" ? [{ cuando: cuando, clave: "Auto mejora · " + (CLAVE_LABEL[clave] || clave), resumen: r.resumen }].concat(s.mejorasHist).slice(0, 6) : s.mejorasHist };
         });
@@ -8412,9 +8438,8 @@ class Component extends DCLogic {
     var hm = function (s) { var m = String(s || "").match(/(\d{1,2}):?(\d{2})?/); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : null; };
     var LETRAS = "LMXJVSD", NOMD = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
     var diasDe = function (p) { var s = String(p.dias || "todos").toUpperCase(); return /TODOS|^\s*$/.test(s) ? LETRAS : s.replace(/[^LMXJVSD]/g, ""); };
-    var gtParts = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Guatemala", hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false }).formatToParts(new Date());
-    var gp = function (t) { return (gtParts.find(function (x) { return x.type === t; }) || {}).value; };
-    var minGT = Number(gp("hour")) % 24 * 60 + Number(gp("minute")), diaGT = "LMXJVSD"["MonTueWedThuFriSatSun".indexOf(gp("weekday")) / 3], ayerGT = LETRAS[(LETRAS.indexOf(diaGT) + 6) % 7];
+    var gt = SAHora.partes(Date.now(), "America/Guatemala");   // la hora de 0 a 23 para comparar turnos; no se pinta
+    var minGT = gt.h * 60 + gt.m, diaGT = LETRAS[gt.dow - 1], ayerGT = LETRAS[(LETRAS.indexOf(diaGT) + 6) % 7];
     var enTurno = function (p) {
       if (/^(false|no|0)$/i.test(p.activo)) return false;
       var x = hm(p.desde), y = hm(p.hasta), ds = diasDe(p); if (x == null || y == null) return false;
@@ -8853,7 +8878,7 @@ class Component extends DCLogic {
           c.hayProm = (pEst === "abierta" || pEst === "vencida") && !!ibc.promesa && !(self._promCerradas || {})[pId];
           c.promVencida = pEst === "vencida" || (!!ibc.promesa_vence && Date.parse(ibc.promesa_vence) < Date.now());
           c.promTxt = String(ibc.promesa || "");
-          c.promPlazo = c.promVencida ? "Vencida" : ibc.promesa_vence ? "Antes de las " + new Date(ibc.promesa_vence).toLocaleTimeString("es-GT", { timeZone: "America/Guatemala", hour: "2-digit", minute: "2-digit" }) : "";
+          c.promPlazo = c.promVencida ? "Vencida" : ibc.promesa_vence ? "Antes de las " + SAHora.texto(new Date(ibc.promesa_vence), "America/Guatemala") : "";
           c.promBd = c.promVencida ? "rgba(192,57,43,.45)" : "rgba(233,130,106,.5)"; c.promBg = c.promVencida ? "rgba(192,57,43,.06)" : "rgba(233,130,106,.08)"; c.promFg = c.promVencida ? "#C0392B" : "#B54D36";
           c.promCerrar = function (e) { if (e && e.stopPropagation) e.stopPropagation(); self._promCerradas = Object.assign({}, self._promCerradas); self._promCerradas[pId] = 1; self.setState({ _promTick: Date.now() }); ALMA.promesaCerrar(pId, self.quienSoy()).then(function (r) { if (!(r && r.ok)) self.aviso("No se pudo marcar como cumplida"); else self.aviso("Promesa cumplida"); }); };
           var hWa = st.almaHilos[rid] && st.almaHilos[rid].lista, conWa = !!(hWa && hWa.some(function (m) { return m.canal === "whatsapp" && !m.llamada; }));
@@ -8931,7 +8956,7 @@ class Component extends DCLogic {
           var b = ps.busy === p.id, d = new Date(p.envio), ed = (st.progEdit || {})[p.id], editando = ed != null;
           var conf = st.progConfirm === p.id, cambio = editando && ed.trim() !== String(p.texto || "").trim();
           var setEd = function (v) { self.setState(function (s) { var e = Object.assign({}, s.progEdit); if (v == null) delete e[p.id]; else e[p.id] = v; return { progEdit: e }; }); };
-          return { titulo: p.titulo, cuando: isNaN(d) ? "" : "Sale " + d.toLocaleString("es-GT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }),
+          return { titulo: p.titulo, cuando: isNaN(d) ? "" : "Sale " + SAHora.fecha(d, "America/Guatemala", { weekday: "short", day: "numeric", month: "short" }) + ", " + SAHora.texto(d, "America/Guatemala"),
             editando: editando, noEditando: !editando, texto: editando ? ed : "", setTexto: function (e) { setEd(e.target.value); },
             ayuda: p.propio ? "ALMA lo enviará a la hora indicada." : "Hospitable no permite editar un programado: al guardar se cancela allá y ALMA lo envía a la misma hora con tu texto.",
             editar: function () { setEd(String(p.texto || "")); }, cerrarEdit: function () { setEd(null); },
@@ -9055,7 +9080,7 @@ class Component extends DCLogic {
     var EST3 = { urg: ["Urgente", "#C0392B", "#FFFFFF", "#C0392B"], sin: ["Sin responder", "rgba(242,117,90,.16)", "#A8472F", "#F2755A"], eq: ["Necesita equipo", "rgba(233,130,106,.16)", "#A8472F", "#E9826A"],
       prom: ["Alma prometió", "#F5E6BF", "#6F5210", "#D4A23F"], res: ["Resuelta", "rgba(61,107,82,.14)", "#3d6b52", "#3d6b52"], cola: ["En cola", "#F5F3F0", "#6F6867", "#938B8A"] };
     /* Hora como WhatsApp: hoy la hora, ayer «Ayer», esta semana el día, antes la fecha. */
-    var fHoraA = self.fechaFmt("es-GT", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Guatemala" }), fDiaA = self.fechaFmt("en-CA", { timeZone: "America/Guatemala" });
+    var fHoraA = function (t) { return SAHora.texto(t, "America/Guatemala"); }, fDiaA = self.fechaFmt("en-CA", { timeZone: "America/Guatemala" });
     var fSemA = self.fechaFmt("es-GT", { weekday: "short", timeZone: "America/Guatemala" }), fFechaA = self.fechaFmt("es-GT", { day: "numeric", month: "short", timeZone: "America/Guatemala" });
     var horaWa = function (ts) {
       if (!ts) return ""; var dif = Math.round((Date.parse(hoyA + "T12:00:00Z") - Date.parse(fDiaA(ts) + "T12:00:00Z")) / 86400000);
@@ -9154,7 +9179,7 @@ class Component extends DCLogic {
       .filter(function (x) { return !isNaN(x.t) && x.t >= limC; }).sort(function (x, y) { return y.t - x.t; }).slice(0, 80).map(function (x) {
         var m = x.m, tp = TIPO_C[m.tipo] || TIPO_C.aviso, ab = st.correoVer === x.k, fallo = /^error/i.test(m.estado || "");
         return { tipo: tp[0], dot: tp[1], asunto: m.asunto || "(sin asunto)", para: m.para || "—", desde: m.desde || "—", estado: m.estado || "", fallo: fallo,
-          fecha: new Date(x.t).toLocaleString("es-GT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }),
+          fecha: SAHora.fecha(x.t, "America/Guatemala", { weekday: "short", day: "numeric", month: "short" }) + ", " + SAHora.texto(x.t, "America/Guatemala"),
           abierto: ab, hayHtml: ab && !!m.html, soloTexto: ab && !m.html, html: ab ? (m.html || "") : "", texto: m.texto || "",
           toggle: function () { self.setState({ correoVer: ab ? "" : x.k }); } };
       });
@@ -9664,7 +9689,7 @@ class Component extends DCLogic {
         var CL = { REDACTOR: "Cómo escribe", CLASIFICADOR: "Cómo clasifica", VERIFICADOR: "Control de calidad", REGLAS_EXTRA: "Avisos temporales", CONOCIMIENTO: "Base de conocimiento", DATO: "Dato de propiedad" };
         var OR = { hub: "Mejora", auto: "Auto mejora", historial: "Antes del historial" };
         var src = (st.mejSrv && st.mejSrv.lista) || [], n = st.mejVerTodas ? src.length : 10;
-        var fmt = function (x) { var d = new Date(x); return isNaN(d) ? String(x || "") : d.toLocaleDateString("es-GT", { day: "numeric", month: "short", timeZone: "America/Guatemala" }) + " · " + d.toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guatemala" }); };
+        var fmt = function (x) { var d = new Date(x); return isNaN(d) ? String(x || "") : SAHora.fecha(d, "America/Guatemala", { day: "numeric", month: "short" }) + " · " + SAHora.texto(d, "America/Guatemala"); };
         var upd = function (k, id, v) { self.setState(function (s) { var o = Object.assign({}, s[k]); if (v === undefined) delete o[id]; else o[id] = v; var r = {}; r[k] = o; return r; }); };
         return src.slice(0, n).map(function (m) {
           var ed = (st.mejEd || {})[m.id], ver = (st.mejVer || {})[m.id], busy = st.mejBusy === m.id;
@@ -9809,7 +9834,7 @@ class Component extends DCLogic {
       accToggle: function () { var ab = !st.accAbierto, l = (st.accSrv || {}).lista || []; self.setState({ accAbierto: ab, accExp: ab && l.length === 1 ? l[0].id : null }); if (ab) self.accionesCargar(); },   /* una sola: ya abierta, con sus botones */
       accLista: ((st.accSrv || {}).lista || []).map(function (a) { var ab = st.accExp === a.id; return { titulo: a.titulo, instruccion: a.instruccion || "Sin instrucciones.", enlace: a.enlace, hayEnlace: !!a.enlace, abierta: ab, flecha: ab ? "▲" : "▼", alternar: function () { self.setState({ accExp: ab ? null : a.id }); }, hecha: function (e) { if (window.SAMov) SAMov.pop(e && e.currentTarget); self.quitarFila(e, function (fin) { self.accionHecha(a.id, fin); }, 8); } }; }),
       mejAbierto: st.mejAbierto, mejToggleAbierto: function () { var ab = !st.mejAbierto; self.setState({ mejAbierto: ab, ctrlAbierto: false, mejConf: null }); if (ab) self.mejHistCargar(); },
-      versionNueva: st.versionNueva, recargarVersion: function () { if (!self.recargarSiSeguro(true)) location.replace(location.pathname + "?v=" + Date.now()); },
+      versionNueva: st.versionNueva, recargarVersion: function () { if (!self.recargarSiSeguro(true)) SARecarga.ir(location.pathname + "?v=" + Date.now(), "version: botón del aviso"); },
       resLineas: resLineas, resHay: !convCargando && resLineas.length > 0,
       resSub: resRecientes ? "Lo que pasó en las últimas " + ventanaH + " horas" : abiertosRes.length ? "Nada nuevo en " + ventanaH + " h · siguen abiertos" : "Nada nuevo en " + ventanaH + " h · lo último que pasó",
       briefItems: convCargando ? [] : briefItems, briefVacio: !convCargando && !!st.alma && !briefItems.length && !resLineas.length, briefHay: !convCargando && briefItems.length > 0, briefVentana: "Últimas " + ventanaH + " horas",
@@ -9847,9 +9872,8 @@ class Component extends DCLogic {
   /* ── helpers ───────────────────────────────────────────────── */
   /* Reloj fijo en Guatemala (UTC−6, sin horario de verano): nunca depende de la zona del dispositivo. */
   gtPartes(t) {
-    var p = {}; (this._gtFmt || (this._gtFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Guatemala", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hour12: false })))
-      .formatToParts(t == null ? new Date() : new Date(t)).forEach(function (x) { p[x.type] = Number(x.value); });
-    return { y: p.year, m: p.month - 1, d: p.day, h: p.hour % 24, min: p.minute };
+    var p = SAHora.partes(t == null ? Date.now() : t, "America/Guatemala");   // la hora de 0 a 23 para la lógica; se pinta con SAHora.texto
+    return { y: p.anio, m: p.mes - 1, d: p.dia, h: p.h, min: p.m };
   }
   gtHora() { return this.gtPartes().h; }
   /* "Hoy" = medianoche local de la fecha de Guatemala; las cuentas de días y getters locales quedan alineados con GT. */

@@ -53,6 +53,12 @@ jobs:
           node .github/decisiones.js --prueba
           node .github/decisiones.js .
 
+      - name: Los script escritos dentro de las páginas compilan (sin errores de sintaxis)
+        # 6-dic-2026 (Hub #1264): alma/gasto.html llegó a main con un paréntesis de más y la página dejó de funcionar.
+        run: |
+          node .github/scripts-en-linea.js --prueba
+          node .github/scripts-en-linea.js
+
       - name: El Hub desde KV sirve inicio.html y las demás páginas tal cual, sin redirigir (la app reconoce su inicio por la ruta)
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs

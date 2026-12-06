@@ -814,7 +814,8 @@ nadie cobra de más sin un nuevo sí).
    Sigue como propuesta, sin objeción de Juan: se mide con lo que el creador vende **en el mes**, y cada tramo paga su
    porcentaje solo sobre el dinero que cae en él (como los impuestos, sin saltos). Ejemplo: US$10 000 en el mes →
    600 + 1 100 + 2 000 + 1 350 = US$5 050 para el creador (50,5 %).
-4. **Cómo se cobra lo usado.** A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
+4. **Cómo se cobra lo usado.** Decidido (Juan, 6-dic-2026): **C, la persona elige**, y la opción **A** (una vez al mes, con
+   tope) viene marcada por defecto como la que recomendamos; B (recarga) queda como la otra opción. Opciones: A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
    proyecto · B) se **recarga por adelantado** (p. ej. US$20) y se descuenta · C) la persona elige. Recomendado: **A**:
    es lo más parecido a «gratis y pagas lo que usas», y el tope protege a la persona; cada proyecto igual pide su sí.
 5. **Qué pasa con el 80/20 de la Vitrina sin plan de pago** (sección 3g: el creador gratuito gana 20 % hasta que paga). Ya no aplica (3 bis = A, Juan, 6-dic-2026): todo creador va por la Escala del creador.

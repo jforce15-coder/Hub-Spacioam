@@ -319,7 +319,7 @@
       D.resumen = { personas_hoy: num(rs.personas_hoy, 0), canales_hoy: Array.isArray(rs.canales_hoy) ? rs.canales_hoy : [], respondio_alma: num(rs.respondio_alma, 0),
         te_tocan: num(rs.te_tocan, en("toca")), alma_lleva: num(rs.alma_lleva, en("alma")), esperando: num(rs.esperando, en("espera")), listo: num(rs.listo, en("listo")) };
       /* ?p=<id> (abanico de la roca y Conversaciones, #1102): abre esa persona una vez. */
-      var pq = new URLSearchParams(location.search).get("p"); if (pq && !cargar.abierta) { cargar.abierta = 1; var px = D.personas.filter(function (o) { return o.id === pq || o.convs.some(function (c) { return c.conv_id === pq; }); })[0]; if (px) { pintar(); abrir(px); return; } }
+      var pq = new URLSearchParams(location.search).get("p"); if (pq && !cargar.abierta) { cargar.abierta = 1; var pc = String(pq).toUpperCase(), px = D.personas.filter(function (o) { return o.id === pq || o.convs.some(function (c) { return c.conv_id === pq || (c.codigo && String(c.codigo).toUpperCase() === pc); }); })[0];   /* ?p=<persona | conversación | código de reserva HM…>: la notificación de la app llega con cualquiera (alma-app NotifPush.abrirConvJS) */ if (px) { pintar(); abrir(px); return; } }
       if (sel) { var s2 = D.personas.filter(function (p) { return p.id === sel.id || p.convs.some(function (c) { return sel.convs.some(function (x) { return x.conv_id === c.conv_id; }); }); })[0]; if (s2) sel = s2; }
       pintar();
     }, function () { if (!silencio) aviso("Sin conexión"); });

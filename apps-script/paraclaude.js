@@ -328,9 +328,12 @@ function paraClaudeLlave_(ses, llave, sencilla) {
 function paraClaudeDisparar_(pedido, nivel) {
   var p = PropertiesService.getScriptProperties(), tok = '', rutina = '', nota = '';
   nivel = claudeNivel_(nivel);
-  /* Claudio por API (Juan, 6-dic-2026): siempre por la API, con tope del mes; la rutina del plan solo con CLAUDIO_POR_API=no.
-     Decisión 010 (docs/decisiones/010-claudio-por-api.md). */
-  if (typeof claudioApiActivo_ === 'function' && claudioApiActivo_()) return claudioApiDisparar_(pedido, nivel);
+  /* Dónde trabaja Claudio (Juan, 6-dic-2026, claudioapi.js): tokens → todo por la API; hibrido → la rutina del plan solo
+     piensa (modo «orquestar») y la API ejecuta; claude_code → todo en la rutina.
+     Decisión 011 (docs/decisiones/011-claudio-tres-modos.md). */
+  var modoC = typeof claudioModo_ === 'function' ? claudioModo_() : 'claude_code';
+  if (modoC === 'tokens') return claudioApiDisparar_(pedido, nivel);
+  if (modoC === 'hibrido') { pedido = Object.assign({}, pedido, { modo: 'orquestar' }); try { claudioApiGuardarPedido_(pedido, nivel); } catch (e) { console.error('claudioApiGuardarPedido_: ' + e); } }
   if (nivel === 'sencillo') {
     tok = p.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO'); rutina = p.getProperty('CLAUDE_RUTINA_ID_SENCILLO') || CLAUDE_RUTINA_SENCILLO_DEF_;
     if (!tok) { nivel = 'complejo'; nota = 'Fue con Opus: la tarea sencilla todavía no tiene su llave.'; console.log('paraClaudeDisparar_: sin llave de la tarea sencilla, va a la compleja'); }

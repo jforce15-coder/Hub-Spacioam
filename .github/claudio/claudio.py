@@ -3,7 +3,7 @@
 
 Juan, 6-dic-2026: los pedidos de Alma van siempre por la API de Anthropic (se paga por uso, sin el límite semanal del
 plan), con tope de US$100 al mes que lleva el Hub (apps-script/claudioapi.js).
-Decisión 010 (docs/decisiones/010-claudio-por-api.md).
+Decisión 011 (docs/decisiones/011-claudio-tres-modos.md).
 
 Uso: claudio.py traer | trabajar | costo | fallo
 Todo llega por variables de entorno: CL_ID, CL_HUB, CL_LLAVE (la llave compartida con el Hub), ANTHROPIC_API_KEY, GH_TOKEN.

@@ -9,16 +9,32 @@
    porque el repo es público. Al terminar reporta lo que costó; si falla, el Hub le responde a Alma «No se pudo» con el
    motivo, nunca silencio.
    Tope del mes: US$100 (propiedad CLAUDIO_API_TOPE para cambiarlo). Con el tope lleno no se lanza nada y Alma lo dice.
-   Decisión 010 (docs/decisiones/010-claudio-por-api.md). ── */
+   Tres modos (Juan, 6-dic-2026: «la orquestación debe quedar dentro de Claude Code… y todo el tema de que salga, ya con
+   tokens… en la configuración deberíamos poder cambiarlo»), en Ajustes → Gasto de Alma o con la propiedad CLAUDIO_MODO:
+     claude_code · todo en la rutina del plan (como antes)
+     hibrido     · la rutina del plan piensa y arma el plan (orquestar); la API lo ejecuta (Sonnet, salvo que el plan
+                   pida complejo). La rutina le pasa el plan al Hub con {mejora:1, action:'ejecutar'} (claudioApiEjecutarPlan_).
+     tokens      · todo por la API
+   Sin elección de Juan: claude_code hasta el 6-dic-2026 y desde el 7-dic-2026 hibrido, el de fábrica («hoy todavía Claude
+   Code y automáticamente el día de mañana orquestación Claude Code y todas las ejecuciones con tokens»).
+   Decisión 011 (docs/decisiones/011-claudio-tres-modos.md). ── */
 var CLAUDIO_API_TOPE_DEF_ = 100;                  // US$ al mes (Juan, 6-dic-2026)
 var CLAUDIO_API_RESERVA_ = 3;                     // US$ que se apartan por pedido mientras corre (el costo real llega al final)
 var CLAUDIO_API_PROP_ = 'CLAUDIO_API_MES';        // { mes:'2026-12', usd, corriendo:{id:usd} }
 var CLAUDIO_API_VIDA_ = 6 * 3600;                 // el pedido espera en la caché 6 h como mucho
 var CLAUDIO_API_MODELOS_ = { sencillo: 'claude-sonnet-5-5', complejo: 'claude-opus-5-5' };
 
-/* Encendido salvo que la propiedad CLAUDIO_POR_API diga «no» (para volver a la rutina del plan). */
-function claudioApiActivo_() {
-  try { return String(PropertiesService.getScriptProperties().getProperty('CLAUDIO_POR_API') || '').trim().toLowerCase() !== 'no'; } catch (e) { return true; }
+var CLAUDIO_MODOS_ = ['claude_code', 'hibrido', 'tokens'];
+var CLAUDIO_MODO_CAMBIO_ = '2026-12-07';          // desde este día (Guatemala), el de fábrica es hibrido
+function claudioModoFabrica_() { return Utilities.formatDate(new Date(), 'America/Guatemala', 'yyyy-MM-dd') < CLAUDIO_MODO_CAMBIO_ ? 'claude_code' : 'hibrido'; }
+function claudioModoElegido_() {
+  var m = ''; try { m = String(PropertiesService.getScriptProperties().getProperty('CLAUDIO_MODO') || '').trim(); } catch (e) {}
+  return CLAUDIO_MODOS_.indexOf(m) >= 0 ? m : '';
+}
+function claudioModo_() { return claudioModoElegido_() || claudioModoFabrica_(); }
+/* Para el modo hibrido: el pedido queda guardado desde que sale a la rutina, para que la ejecución lo encuentre. */
+function claudioApiGuardarPedido_(pedido, nivel) {
+  CacheService.getScriptCache().put('claudioApi_' + pedido.id, JSON.stringify(Object.assign({}, pedido, { nivel: nivel })), CLAUDIO_API_VIDA_);
 }
 function claudioApiTope_() {
   var t = Number(PropertiesService.getScriptProperties().getProperty('CLAUDIO_API_TOPE'));
@@ -40,18 +56,18 @@ function claudioApiUsado_(m) {
 
 /* Lo llama paraClaudeDisparar_ (paraclaude.js). Devuelve lo mismo que la rutina: { ok, url, nivel, nota } o { ok:false, error }. */
 function claudioApiDisparar_(pedido, nivel) {
-  nivel = nivel === 'sencillo' ? 'sencillo' : 'complejo';
+  nivel = nivel === 'sencillo' ? 'sencillo' : 'complejo';   // pedido.plan: la ejecución de un plan que armó la rutina (modo hibrido)
   if (!pedido || !/^pc\d{6,20}$/.test(String(pedido.id || ''))) return { ok: false, nivel: nivel, error: 'pedido sin id' };
   var soltar = null;
   try {
     soltar = candadoTomar_(20000, { lanzar: true });
     var m = claudioApiMes_(), tope = claudioApiTope_(), usado = claudioApiUsado_(m);
     if (usado + CLAUDIO_API_RESERVA_ > tope) return { ok: false, nivel: nivel, error: 'se llenó el tope de Claudio de este mes (US$' + usado + ' de ' + tope + ')' };
-    CacheService.getScriptCache().put('claudioApi_' + pedido.id, JSON.stringify(Object.assign({}, pedido, { nivel: nivel })), CLAUDIO_API_VIDA_);
+    claudioApiGuardarPedido_(pedido, nivel);
     var r = paraAlmaGh_('POST', '/repos/' + PARA_ALMA_REPO_ + '/dispatches', { event_type: 'claudio', client_payload: { id: pedido.id, nivel: nivel } });
     if (!r || r.code !== 204) return { ok: false, nivel: nivel, error: 'GitHub no lanzó a Claudio (' + ((r && r.code) || 'sin respuesta') + ')' };
     m.corriendo[pedido.id] = CLAUDIO_API_RESERVA_; claudioApiMesGuardar_(m);
-    return { ok: true, nivel: nivel, url: 'https://github.com/' + PARA_ALMA_REPO_ + '/actions/workflows/claudio.yml', nota: 'Fue por la API (tope del mes: US$' + tope + ').' };
+    return { ok: true, nivel: nivel, url: 'https://github.com/' + PARA_ALMA_REPO_ + '/actions/workflows/claudio.yml', nota: (pedido.plan ? 'La ejecución' : 'Todo') + ' fue por la API (tope del mes: US$' + tope + ').' };
   } catch (e) { console.error('claudioApiDisparar_: ' + e); return { ok: false, nivel: nivel, error: String(e).slice(0, 160) }; }
   finally { if (soltar) soltar(); }
 }
@@ -90,8 +106,36 @@ function claudioApiWorkflow_(b) {
   return { ok: false, error: 'qué' };
 }
 
-/* Robot: cuánto va del mes. { action:'claudio_api' } */
+/* La rutina del plan (modo hibrido) terminó de pensar: { mejora:1, action:'ejecutar', id, llave, plan, nivel }.
+   La llave del pedido se revisa sin gastarla: la usa la ejecución para responderle a Alma. */
+function claudioApiEjecutarPlan_(b) {
+  b = b || {};
+  var id = String(b.id || ''), plan = String(b.plan || '').trim();
+  if (!/^pc\d{6,20}$/.test(id) || !b.llave) return { ok: false, error: 'pedido' };
+  if (plan.length < 40) return { ok: false, error: 'el plan viene vacío' };
+  var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'); if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'pedido' };
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues(), fila = null;
+  for (var k = v.length - 1; k >= 0; k--) if (String(v[k][0]) === id) { fila = v[k]; break; }
+  if (!fila || !fila[12] || String(fila[12]) !== paraClaudeHuella_(b.llave)) return { ok: false, error: 'llave' };
+  var crudo = CacheService.getScriptCache().get('claudioApi_' + id); if (!crudo) return { ok: false, error: 'el pedido ya no está (más de 6 h)' };
+  var ped = JSON.parse(crudo); ped.plan = plan.slice(0, 20000); ped.modo = 'ejecutar';
+  return claudioApiDisparar_(ped, b.nivel === 'complejo' ? 'complejo' : 'sencillo');
+}
+
+/* Ajustes → Gasto de Alma: el modo (solo el principal). { modo? } para cambiarlo; 'fabrica' vuelve al de fábrica. */
+function claudioModoApi_(ses, b) {
+  if (!paraClaudePrincipalSes_(ses)) return { ok: false, error: 'Solo el administrador principal cambia dónde trabaja Claudio.' };
+  return claudioModoFijar_(b && b.modo);
+}
+function claudioModoFijar_(modo) {
+  var P = PropertiesService.getScriptProperties();
+  if (modo === 'fabrica') P.deleteProperty('CLAUDIO_MODO');
+  else if (modo) { if (CLAUDIO_MODOS_.indexOf(String(modo)) < 0) return { ok: false, error: 'No conozco ese modo.' }; P.setProperty('CLAUDIO_MODO', String(modo)); }
+  return claudioApiEstado_();
+}
+/* Robot: el modo y cuánto va del mes. { action:'claudio_api' } */
 function claudioApiEstado_() {
   var m = claudioApiMes_();
-  return { ok: true, activo: claudioApiActivo_(), mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), tope: claudioApiTope_() };
+  return { ok: true, modo: claudioModo_(), elegido: claudioModoElegido_(), fabrica: claudioModoFabrica_(), cambio: CLAUDIO_MODO_CAMBIO_,
+    mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), tope: claudioApiTope_() };
 }

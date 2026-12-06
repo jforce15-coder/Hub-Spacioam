@@ -645,6 +645,9 @@ jobs:
         # 16-nov: Juan quiere ver en pantalla lo que hace desarrollo mientras habla con Claudio (#550, prototipos A y B, como el
         # panel «Agent Huddle»): sin pasos reales de la sesión de Claude, la barra es la etapa, nunca un porcentaje.
         run: node .github/panel-claudio.js apps-script
+      - name: Modos de Claudio, piensa en Claude Code y ejecuta con tokens, la llave del pedido sin gastarla, tres modos y el de fábrica (dobles)
+        # 6-dic: Juan quiere pensar en el plan y ejecutar con tokens, y poder cambiarlo en Ajustes (Decisión 011).
+        run: node .github/claudio-modos.js apps-script
       - name: Registro de proyectos, una sola hoja para Claudio de la app y las sesiones de Claude Code, upsert sin borrar, filtros, Claudio ve los dos orígenes, la vista por esfera y nada personal (dobles)
         # 24-nov-2026: Juan no veía qué quedaba pendiente entre la sesión de Claude Code y Claudio de la app.
         run: node .github/registro-proyectos.js apps-script

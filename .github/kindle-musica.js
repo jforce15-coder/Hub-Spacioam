@@ -72,7 +72,7 @@ function caja(o) {
     }
   };
   vm.createContext(ctx);
-  vm.runInContext(PRINCIPAL + '\n' + ['kindle.js', 'musica.js', 'kindlemusica.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  vm.runInContext(PRINCIPAL + '\n' + ['horapantalla.js', 'kindle.js', 'musica.js', 'kindlemusica.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
   ctx.run = (src, extra) => { Object.assign(ctx, extra || {}); return vm.runInContext(src, ctx); };
   return { ctx, props, cache, llamadas, run: ctx.run, ordenes: () => llamadas.filter(x => x.m !== 'get' && x.ruta !== 'token') };
 }

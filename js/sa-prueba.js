@@ -671,7 +671,7 @@
       /* ── Comentar: la barra «Anota un ajuste» (texto, foto o nota de voz) ── */
       function burbuja(n) {
         var b = el("div", ""), cuando = n.ts ? new Date(n.ts) : null;
-        b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando ? " · " + cuando.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "")));
+        b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando ? " · " + SAHora.texto(cuando) : "")));
         if (n.texto && !(n.texto === "Foto" && n.adjunto)) b.appendChild(d.createTextNode(n.texto));
         if (n.vista) { var im = el("img"); im.src = n.vista; im.alt = "Foto anotada"; b.appendChild(im); }
         return b;

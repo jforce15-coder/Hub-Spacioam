@@ -50,6 +50,15 @@ local function limpiar(v)
 end
 
 --- Lee un archivo «NOMBRE=valor» línea por línea (nunca lo ejecuta). La última línea de cada nombre manda.
+-- La hora que se ve, en 12 horas (Juan, 5-dic-2026): «5:30 p. m.». La misma forma que horaPantalla_ del Hub
+-- (apps-script/horapantalla.js). La hora del Kindle; os.date("%H:%M") no se usa en pantalla (revisión «hora-24»).
+function Comun.hora(t)
+    local d = os.date("*t", t or os.time())
+    local h = d.hour % 12
+    if h == 0 then h = 12 end
+    return string.format("%d:%02d %s", h, d.min, d.hour < 12 and "a. m." or "p. m.")
+end
+
 function Comun.leerConfTexto(texto)
     local o = {}
     for linea in (tostring(texto or "") .. "\n"):gmatch("([^\n]*)\n") do

@@ -214,7 +214,7 @@ function kdlMusica_(c, d) {
   var m = kdlMedidas_(c), hecho = c.m ? kdlMusicaToque_(c, d) : null, e;
   try { e = musicaEstado_(!!c.m || c.fresco === '1', !!(hecho && hecho.ok)); }
   catch (x) { console.error('kdlMusica_: ' + (x.stack || x)); e = { conectado: true, error: MUSICA_ERRORES_.caido, sonando: { hay: false }, dispositivos: [], playlists: [] }; }
-  var hora = Utilities.formatDate(new Date(), kdlZona_(), 'H:mm'), f = [];
+  var hora = horaPantalla_(Date.now(), kdlZona_()), f = [];
   if (hecho && !hecho.ok) f.push({ tipo: 'aviso', a: hecho.error });
   if (!e.conectado) return kdlDoc_(c, { titulo: 'Música', filas: f.concat([{ tipo: 'aviso', a: e.error }]), pie: { volver: true, ver: 'musica' } });
   if (e.error) f.push({ tipo: 'aviso', a: e.error });

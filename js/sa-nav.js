@@ -2883,7 +2883,7 @@
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
   }
   function convIr(url) { convCerrar(); irA(url, false); }
-  function convHora(ts) { var n = w.SABusca && w.SABusca.tsHoja ? w.SABusca.tsHoja(ts) : 0; return n ? new Date(n).toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit", hourCycle: "h23" }) : ""; }
+  function convHora(ts) { var n = w.SABusca && w.SABusca.tsHoja ? w.SABusca.tsHoja(ts) : 0; return n ? w.SAHora.texto(n) : ""; }
   function convBurbuja(b) {
     var x = d.createElement("button"); x.type = "button"; x.className = "cv-b" + (b.copia ? " cv-copia" : "");
     var av = d.createElement("span"), cn = d.createElement("span"), n = d.createElement("span"), m = d.createElement("span");
@@ -3570,7 +3570,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-02-horas", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-12-05-12h", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }

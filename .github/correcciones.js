@@ -50,10 +50,20 @@ const HORA_CRUDA = [
   /\(\s*[\w.]+\.(created|created_at)\s*\|\|\s*['"]{2}\s*\)\s*\+\s*['"]\s*[·:\]-]/
 ];
 
+/* Hora de 24 en pantalla (hora-24, Juan, 5-dic-2026: «siempre formato de 12 horas»). Lo que pinta una hora va por
+   SAHora (js/sa-hora.js), horaPantalla_/horaReloj_ (apps-script/horapantalla.js) o Comun.hora (Kindle). */
+const HORA_24 = [
+  /\bhour12\s*:\s*false\b/, /\bhourCycle\s*:\s*["']h2[34]["']/, /\.toLocaleTimeString\(/,
+  /\.toLocale(?:Date)?String\([^)]*\bhour\s*:/, /\bfechaFmt\([^)]*\bhour\s*:/, /\bIntl\.DateTimeFormat\([^)]*\bhour\s*:/,
+  /\.getHours\(\)\s*\)?\s*(?:\.slice\([^)]*\)\s*)?\+\s*["']:/, /\bformatDate\([^;]*["']H{1,2}:mm["']/, /\bos\.date\(\s*["']%H:%M["']/
+];
+const PANTALLA_HORA = (f) => (/^(js|alma|health|anillo|kindle)\/.+\.(js|jsx|html|lua)$|^[^/]+\.html$/.test(f) && !/vendor\//.test(f) && f !== 'js/sa-hora.js')
+  || /^apps-script\/(kindle\w*|vidahoy|tudia)\.js$/.test(f);
 
 /* La parte de comentario de una línea de código (lo que sigue a //, /*, *, # o <!--). URLs («https://») no cuentan. */
 function comentario(linea, archivo) {
   const t = linea.trim();
+  if (/\.lua$/.test(archivo)) { const i = linea.indexOf('--'); return i < 0 ? '' : linea.slice(i); }
   if (/^(\*|\/\*|\/\/|<!--)/.test(t)) return t;
   if (/\.(ya?ml|sh)$/.test(archivo) && /^#/.test(t)) return t;
   const m = linea.match(/(?:^|[^:\\"'])\/\/(.*)$|\/\*(.*)$|<!--(.*)$/);
@@ -127,6 +137,10 @@ const REGLAS = [
     aplica: (f) => /^apps-script\/.*\.js$/.test(f) && f !== 'apps-script/horaalma.js',
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return HORA_CRUDA.some((r) => r.test(codigo)); },
     mensaje: 'Las horas de Hospitable, de la bandeja y de las hojas están en UTC: recortadas («2026-12-04 17:50») o crudas («…T17:50:00Z») el modelo las lee como hora local y le dice a Juan una hora equivocada. Usa horaParaAlma_(valor) (apps-script/horaalma.js): devuelve «vie 4 dic, 11:50 a.m. hora de Guatemala»; si conoces otra zona, pásala como segundo argumento. Para comparar horas usa Date.parse, no el texto.' },
+  { id: 'hora-24', regla: 'Toda hora que se ve va en 12 horas («5:30 p. m.»; los relojes «05:30» con la palabra del momento): Juan, 5-dic-2026',
+    aplica: PANTALLA_HORA,
+    mira: (l, p, f) => { const c = comentario(l, f); if (/hora interna/.test(c)) return false; const codigo = c ? l.replace(c, '') : l; return HORA_24.some((r) => r.test(codigo)); },
+    mensaje: 'En pantalla las horas van en 12 horas. En una página usa SAHora.texto(fecha, zona) («5:30 p. m.»), SAHora.reloj(fecha, zona) para un reloj de paletas («05:30» y su palabra del momento) o SAHora.deTexto(«17:30») para una hora que llega escrita (js/sa-hora.js, cargado en <head>); para la lógica (comparar horas, fases del día) SAHora.partes(fecha, zona).h. En Apps Script lo que se ve sale de horaPantalla_(fecha, zona), horaPantallaHm_(h, m), horaReloj_(h, m) y horaMomento_(h) (apps-script/horapantalla.js); en el Kindle, Comun.hora(). Si la hora es un dato que nunca se ve (ordenar, un encabezado para el Worker), pon al final de la línea el comentario «hora interna: …».' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -255,6 +269,17 @@ function prueba() {
   ok(!cae('hora-cruda', 'apps-script/x.js', "if (Date.parse(m.created) > desde) n++;"), 'hora-cruda · comparar con Date.parse pasa');
   ok(!cae('hora-cruda', 'apps-script/x.js', "var dia = String(f.creada).slice(0, 10);"), 'hora-cruda · el día (slice 0, 10) para comparar pasa');
   ok(!cae('hora-cruda', 'apps-script/horaalma.js', "/* antes: String(x.created).slice(0, 16).replace('T', ' ') */"), 'hora-cruda · horaalma.js (la fuente) pasa');
+  ok(cae('hora-24', 'alma/x.html', 'var t = d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });'), 'hora-24 · toLocaleTimeString en una página cae');
+  ok(cae('hora-24', 'js/x.js', 'var f = new Intl.DateTimeFormat("es-GT", { hour: "2-digit", minute: "2-digit", hour12: false });'), 'hora-24 · hour12: false cae');
+  ok(cae('hora-24', 'index.html', 'var fH = self.fechaFmt("es-GT", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });'), 'hora-24 · hourCycle h23 en fechaFmt cae');
+  ok(cae('hora-24', 'js/x.js', 'return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);'), 'hora-24 · getHours() armado a mano cae');
+  ok(cae('hora-24', 'apps-script/kindlemenu.js', "var hora = Utilities.formatDate(new Date(), kdlZona_(), 'H:mm');"), 'hora-24 · formatDate H:mm en el Kindle cae');
+  ok(cae('hora-24', 'kindle/koreader/tablero.koplugin/tablero_x.lua', '    self:poner(self:texto(os.date("%H:%M"), self.f.nav, SUAVE), x0, y)'), 'hora-24 · os.date("%H:%M") en el Kindle cae');
+  ok(!cae('hora-24', 'js/sa-hora.js', 'var o = { hour: "numeric", hourCycle: "h23" };'), 'hora-24 · js/sa-hora.js (la fuente) pasa');
+  ok(!cae('hora-24', 'alma/x.html', 'function hora(ts) { return SAHora.texto(ts); }'), 'hora-24 · SAHora.texto pasa');
+  ok(!cae('hora-24', 'apps-script/kindle.js', "function kdlFecha_(t) { return Utilities.formatDate(new Date(t), CFG.TZ, 'yyyy-MM-dd HH:mm'); }   // hora interna: la página la muestra con SAHora.deTexto"), 'hora-24 · un dato marcado «hora interna» pasa');
+  ok(!cae('hora-24', 'apps-script/jornada.js', "hora: Utilities.formatDate(d, zona, 'HH:mm'),"), 'hora-24 · lo que lee el modelo (fuera de las pantallas) no se revisa aquí');
+  ok(!cae('hora-24', 'kindle/koreader/tablero.koplugin/tablero_x.lua', '-- antes: os.date("%H:%M")'), 'hora-24 · un comentario de Lua pasa');
   ok(cae('fecha-render', 'index.html', 'var f = d.toLocaleDateString("es-GT", { day: "numeric" });'), 'fecha · toLocaleDateString con opciones en index.html cae');
   ok(!cae('fecha-render', 'index.html', 'var f = self.fechaFmt("es-GT", { day: "numeric" })(d);'), 'fecha · fechaFmt pasa');
   ok(cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'walle';  // como Wall-E"), 'personaje · un nombre de película en la roca cae');

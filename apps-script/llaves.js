@@ -16,6 +16,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'IG_TOKEN', para: 'Instagram con inicio de sesión de Instagram: el token de la cuenta profesional (si está, Instagram sale por aquí y no por la Página)' },   // #888 T5 (redesmeta.js)
   { nombre: 'CASA_PUENTE_URL', para: 'Casa: la dirección del puente de la casa (Cloud Run puente-casa, termina en .run.app)' },   // #1132 (casa.js)
   { nombre: 'CASA_PUENTE_TOKEN', para: 'Casa: la llave del puente de la casa (la misma que casa-puente-token en Secret Manager)' },   // #1132 (casa.js)
+  { nombre: 'CLOUDFLARE_KV_TOKEN', para: 'Publicar páginas: un token de API de Cloudflare con permiso «Workers KV Storage: Edit»; con él, lo que se une en GitHub sale solo en hub.spacioam.com' },   // 6-dic-2026 (publicarkv.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor

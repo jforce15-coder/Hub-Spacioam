@@ -5606,11 +5606,16 @@ window.SAPulso = {
     if (!mejor) return null;
     var g = { cx: mejor.left + mejor.width / 2, cy: mejor.top + mejor.height / 2, R: mejor.width / 2, W: innerWidth, H: innerHeight }, a = P.geo;
     /* Con la voz la roca crece hasta 20 % y se estira (gelatina): las órbitas no la siguen (Juan, 14-nov-2026). El radio sale
-       del tamaño de la roca sin voz ni respiración (SANav.piedra); el centro, de la caja medida (el pulso crece desde el centro). */
+       del tamaño de la roca sin voz ni respiración (SANav.piedra); el centro, del mismo resorte (sin la caja medida). */
     var pz = null; try { pz = window.SANav && SANav.piedra ? SANav.piedra() : null; } catch (e) { pz = null; }
-    if (pz && pz.s > 0) g.R = pz.s / 2;
-    /* La roca respira (±3 %): las órbitas no la siguen en eso (los anillos tienen su propio pulso), solo cuando de verdad
-       se mueve o cambia de tamaño (escena, tablero, llamada). */
+    /* La separación fija (Juan, 4-dic-2026: «el pulse en el tamaño más amplio interfiere con la separación… se produce un
+       salto»): en el inicio la roca flota unos px y respira. Antes las órbitas se quedaban quietas hasta que la caja medida
+       se corría más de 6 px y entonces saltaban de golpe a la roca. Con la piedra a la vista, centro y radio salen de
+       SANav.piedra() (su resorte, sin respiración ni voz) en cada cuadro: las órbitas la acompañan suave y la separación
+       entre la órbita y la roca no cambia nunca. */
+    if (pz && pz.s > 0 && isFinite(pz.x) && isFinite(pz.y)) { g.cx = pz.x; g.cy = pz.y; g.R = pz.s / 2; P.geo = g; return g; }
+    /* Sin la piedra (solo el botón, que respira ±3 % por CSS): las órbitas no siguen la respiración de la caja medida, solo
+       cuando de verdad se mueve o cambia de tamaño. */
     if (a && Math.abs(g.R - a.R) < 10 && Math.abs(g.cx - a.cx) < 6 && Math.abs(g.cy - a.cy) < 6) { a.W = g.W; a.H = g.H; return a; }
     P.geo = g; return g;
   }

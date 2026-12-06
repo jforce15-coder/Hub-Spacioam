@@ -796,13 +796,13 @@ nadie cobra de más sin un nuevo sí).
 3. **Cómo cobra el creador de una herramienta de la Vitrina en un proyecto.** Decidido (Juan, 6-dic-2026), distinto a las
    opciones: el creador pone su precio por uso y **recibe el 60 %, que baja por escala hasta el 30 % entre más ingresos
    tenga** (la **Escala del creador**). Choca con el 80 % del creador de la sección 3d y con el 20 % del creador gratuito
-   de la sección 3g: falta decidir si la escala los reemplaza en toda la Vitrina (decisión 3 bis). En niebla: los tramos
+   de la sección 3g: la escala los reemplaza en toda la Vitrina (decisión 3 bis, A). En niebla: los tramos
    de la escala (decisión 3 ter). Las opciones que se le dieron eran: A) **pone su precio por uso; recibe el
    80 %** y Alma el 20 %, como en toda la Vitrina; el sobreprecio va solo sobre lo que consume el cerebro · B) recibe el
    **100 %** de su precio y Alma le pone el mismo sobreprecio encima · C) Alma le paga lo que cuesta correrla más un
    margen fijo. Recomendado: **A**: una sola regla para todos los creadores (sección 3d), y el sobreprecio queda para lo
    que es consumo.
-3 bis. **¿La Escala del creador reemplaza los otros repartos?** A) **sí, en toda la Vitrina**: una sola regla para
+3 bis. **¿La Escala del creador reemplaza los otros repartos?** Decidido: **A** (Juan, 6-dic-2026). A) **sí, en toda la Vitrina**: una sola regla para
    todo creador (deja sin efecto el 80/20 de la sección 3d y el 20 % del creador gratuito de la 3g, y con eso la
    decisión 5) · B) solo para el pago por uso dentro de proyectos; lo demás sigue como en 3d y 3g. Recomendado: **A**:
    dos repartos distintos para la misma herramienta confunden al creador y al cobro.
@@ -817,7 +817,7 @@ nadie cobra de más sin un nuevo sí).
 4. **Cómo se cobra lo usado.** A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
    proyecto · B) se **recarga por adelantado** (p. ej. US$20) y se descuenta · C) la persona elige. Recomendado: **A**:
    es lo más parecido a «gratis y pagas lo que usas», y el tope protege a la persona; cada proyecto igual pide su sí.
-5. **Qué pasa con el 80/20 de la Vitrina sin plan de pago** (sección 3g: el creador gratuito gana 20 % hasta que paga).
+5. **Qué pasa con el 80/20 de la Vitrina sin plan de pago** (sección 3g: el creador gratuito gana 20 % hasta que paga). Ya no aplica (3 bis = A, Juan, 6-dic-2026): todo creador va por la Escala del creador.
    A) **desaparece**: todos los creadores ganan el reparto normal (sección 3d) · B) el 80/20 dura hasta que el creador
    haya gastado un mínimo en uso (p. ej. US$20 en total) · C) se queda igual, y para salir del 80/20 se paga una cuota
    única. Recomendado: **B**: sin suscripción, el que ya usa Alma de verdad gana lo normal, y nadie vende en la Vitrina

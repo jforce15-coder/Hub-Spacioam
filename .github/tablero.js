@@ -11,6 +11,7 @@
       teléfono); el Tablero va dentro de la capa de la roca, debajo de ella.
    5. Toda hora en 12 horas: la hora de arriba sale de SAHora (js/sa-hora.js), sin formatos propios.
    6. La acción «tablero» (apps-script/tableroalma.js): solo administradores, con huella como «inicio», y su case en Código.js.
+   7. T2 · el clima: kpClima_ (sin copiarla), solo números y textos limpios; sin clima, «Sin clima por ahora».
    Con navegador (node .github/tablero.js --navegador; necesita playwright): abre el inicio a 1024 × 1366 y a 390 × 844, sin
    bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra.
    node .github/tablero.js [--navegador] */
@@ -120,12 +121,21 @@ function cajaApi(o) {
   return ctx;
 }
 {
-  const X = cajaApi({});
+  const X = cajaApi({ clima: { ciudad: 'Valencia', temp: 17.4, cielo: 'Despejado', icono: 'sol', dia: 1, max: 19, min: 9, lluvia: 10, horas: [[18, 16]], amanece: 482, anochece: 1052 } });
   const no = X.tableroAlmaApi_({ email: 'otro@x' }, {}), si = X.tableroAlmaApi_({ email: 'admin@x' }, {});
   ok(no.ok === false && si.ok === true && !!si.v, '6 · solo administradores; con su huella (v)');
   const igual = X.tableroAlmaApi_({ email: 'admin@x' }, { v: si.v });
-  ok(igual.ok && igual.igual === true, '6 · con la misma huella no viaja nada ({ ok, igual: true, v })');
+  ok(igual.ok && igual.igual === true && !igual.clima, '6 · con la misma huella no viaja nada ({ ok, igual: true, v })');
+  /* 7 · el clima limpio */
+  ok(si.clima && si.clima.temp === 17 && si.clima.icono === 'sol' && si.clima.ciudad === 'Valencia' && !('horas' in si.clima) && !('lluvia' in si.clima),
+    '7 · el clima viaja limpio: números redondos y textos (sin lo que el Tablero no pinta)');
+  const mal = cajaApi({ clima: { ciudad: '<b>x</b>', temp: 20, cielo: 'Sol"', icono: 'javascript:', max: 'x', min: null } }).tableroAlmaApi_({ email: 'admin@x' }, {});
+  ok(mal.clima && mal.clima.icono === 'nube' && !/[<>"]/.test(mal.clima.ciudad + mal.clima.cielo) && mal.clima.max === null && mal.clima.min === null, '7 · lo raro no pasa: icono conocido, sin marcas, números o nada');
+  const sin = cajaApi({ falla: true }).tableroAlmaApi_({ email: 'admin@x' }, {}), err = cajaApi({ clima: { ciudad: 'Valencia', error: true } }).tableroAlmaApi_({ email: 'admin@x' }, {});
+  ok(sin.ok && sin.clima === null && err.ok && err.clima === null, '7 · sin clima (falla o error de Open-Meteo): clima null, el resto sigue');
 }
+ok(/kpClima_\(kpZonaJuan_\(\)\)/.test(API) && !/api\.open-meteo\.com|uf_\(/.test(API), '7 · usa kpClima_ del Kindle (no la copia)');
+ok(/falta\("Sin clima por ahora\."\)/.test(TAB), '7 · sin clima, el bloque de Guatemala dice «Sin clima por ahora»');
 ok(/C\.sonando\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.casa\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.spacio\.innerHTML[^\n]*falta\(/.test(TAB),
   '3 · lo que todavía no llega dice en una línea qué falta (nunca datos de ejemplo)');
 

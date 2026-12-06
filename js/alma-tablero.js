@@ -15,7 +15,7 @@
      se elige en Ajustes del Tablero y se guarda en el aparato). En A, Guatemala y el clima van dentro de Valencia, más
      chicos y más tenues (Juan, 5-dic-2026); en el teléfono, debajo de Valencia, en el mismo bloque.
    · Datos de verdad, nunca de ejemplo: Pendientes, Notificaciones y las áreas con la vida personal (lo que ya trae la
-     acción «inicio»; sin conexión, la Copia de la última vez) y la acción «tablero» (apps-script/tableroalma.js).
+     acción «inicio»; sin conexión, la Copia de la última vez) y la acción «tablero» (apps-script/tableroalma.js: el clima).
      Lo que todavía no llega dice en una línea qué falta.
    · Las horas en 12 horas (Juan, 5-dic-2026): paletas «05:30» con la palabra del momento y textos «5:30 p. m.». Todas salen
      de la función compartida de las horas (SAHora, js/sa-hora.js, que la página carga en <head>).
@@ -339,8 +339,8 @@
     BLOQUES.forEach(function (k) { T.cards[k] = $('.tbo-c[data-k="' + k + '"]'); });
     /* Valencia y Guatemala: las paletas se arman una vez y solo giran */
     T.cards.valencia.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Valencia</span><span class="tbo-fecha"></span></div><div class="tbo-flip"></div>';
-    T.cards.guate.innerHTML = '<span class="tbo-t">Guatemala</span><div class="tbo-climaL">' + falta("Pronto: la hora de Guatemala y el clima.") + "</div>";
-    T.digV = paletas($(".tbo-flip", T.cards.valencia));
+    T.cards.guate.innerHTML = '<span class="tbo-t">Guatemala</span><div class="tbo-fila2"><div class="tbo-flip tbo-chico"></div><span class="tbo-s tbo-mom"></span></div><div class="tbo-climaL"></div>';
+    T.digV = paletas($(".tbo-flip", T.cards.valencia)); T.digG = paletas($(".tbo-flip", T.cards.guate));
     var img = T.cfg.imagen != null ? T.cfg.imagen : src ? src.replace(/js\/alma-tablero\.js.*$/, "assets/hub-hoy-v2.jpg") : "";
     T.img = /^(https?:|\.\.\/|\/)[^\s"'()<>]+$/.test(img) ? img : "";
     if (T.img) $(".tbo-fondoDia").style.backgroundImage = "url(" + T.img + ")";
@@ -403,9 +403,11 @@
     var ar = d.getElementById("tb-hora");
     if (ar && v) { var t = H.texto(ahora, ZV), html = "<b>" + horaHtml(t) + "</b><span>" + esc(fV) + "</span>"; if (ar._h !== html) { ar._h = html; ar.innerHTML = html; } }
     if (!T.el || !v || !g) return;
-    var dv = v.hhmm.replace(":", "");
+    var dv = v.hhmm.replace(":", ""), dg = g.hhmm.replace(":", "");
     dv.split("").forEach(function (c, i) { if (forzar) T.digV[i].forzar(c); else setTimeout(function () { T.digV[i].poner(c); }, i * 110); });
+    dg.split("").forEach(function (c, i) { if (forzar) T.digG[i].forzar(c); else T.digG[i].poner(c); });
     var fe = $(".tbo-fecha", T.cards.valencia), txt = fV + " · " + v.momento; if (fe.textContent !== txt) fe.textContent = txt;
+    var mo = $(".tbo-mom", T.cards.guate); if (mo.textContent !== g.momento) mo.textContent = g.momento;
   }
 
   /* ── Los datos: lo que ya trae «inicio» (SANav.datos y las áreas) ── */
@@ -482,11 +484,46 @@
     C.spacio.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Hoy en Spacio</span><span class="tbo-s">›</span></div>' + falta("Pronto: llegadas, salidas y limpiezas.");
     /* La Imagen del día: la de la marca con la fecha (la obra del día llega en T9) */
     C.imagen.innerHTML = '<div class="tbo-foto"' + (T.img ? ' style="background-image:url(' + T.img + ')"' : "") + '></div><div class="tbo-pieFoto"><span>Imagen del día</span><b>' + esc(fecha(ZV)) + "</b><small>Spacio AM</small></div>";
+    pintarClima();
   }
   function nsContar() {
     var c = T.el && $(".tbo-nsCnt"); if (!c) return;
     var n = $$(".tbo-ns li:not(.tbo-hecho)", T.cards.necesita).length; c.textContent = n ? n + (n === 1 ? " espera" : " esperan") : "todo al día";
   }
+  /* ── T2 · El clima (acción «tablero»): el del lugar de Juan, con el nombre de la ciudad ── */
+  var CIELO = {
+    sol: '<g stroke="#EBC97C" stroke-width="3" stroke-linecap="round"><path d="M26 3v6M26 43v6M3 26h6M43 26h6M9.7 9.7l4.2 4.2M38.1 38.1l4.2 4.2M9.7 42.3l4.2-4.2M38.1 13.9l4.2-4.2"/></g><circle cx="26" cy="26" r="10" fill="#EBC97C"/>',
+    solnube: '<circle cx="20" cy="20" r="9" fill="#EBC97C"/><path d="M16 40h22a8 8 0 0 0 0-16 11 11 0 0 0-21 3 7 7 0 0 0-1 13z" fill="#C9D3E3"/>',
+    nube: '<path d="M12 40h26a9 9 0 0 0 0-18 12 12 0 0 0-23 3 8 8 0 0 0-3 15z" fill="#C9D3E3"/>',
+    lluvia: '<path d="M12 32h26a9 9 0 0 0 0-18 12 12 0 0 0-23 3 8 8 0 0 0-3 15z" fill="#C9D3E3"/><path d="M18 38l-2 6M26 38l-2 6M34 38l-2 6" stroke="#9DB2D6" stroke-width="3" stroke-linecap="round"/>',
+    luna: '<path d="M32 8a18 18 0 1 0 12 30A15 15 0 0 1 32 8z" fill="#E8E1D6"/>'
+  };
+  function pintarClima() {
+    if (!T.el) return;
+    var c = T.clima, l = $(".tbo-climaL", T.cards.guate);
+    var html = !c ? falta("Sin clima por ahora.") :
+      '<div class="tbo-clima"><svg class="tbo-sol" viewBox="0 0 52 52" aria-hidden="true">' + (CIELO[c.icono === "sol" && c.dia === 0 ? "luna" : c.icono] || CIELO.nube) + "</svg>" +
+      '<span class="tbo-g">' + cuenta(Math.round(c.temp)) + "°</span>" +
+      '<span class="tbo-s">' + esc(c.cielo || "") + (c.ciudad ? " · " + esc(c.ciudad) : "") + (typeof c.max === "number" && typeof c.min === "number" ? "<br>" + c.max + "° / " + c.min + "°" : "") + "</span></div>";
+    if (l._h !== html) { l._h = html; l.innerHTML = html; }
+  }
+  function hub(action, body) {
+    if (T.cfg.hub) return Promise.resolve(T.cfg.hub(action, body));
+    var dst = w.ALMA && ALMA.destino ? ALMA.destino() : null, ses = w.SAAuth && SAAuth.session ? SAAuth.session() : null;
+    if (!dst || !dst.url || !ses) return Promise.resolve(null);
+    return fetch(dst.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
+      body: JSON.stringify(Object.assign({ hub: 1, action: action, token: dst.token, session: ses }, body || {})) }).then(function (r) { return r.json(); });
+  }
+  /* una sola llamada al abrir (y como mucho cada 10 min mientras está abierto); con la huella, si nada cambió, nada viaja */
+  function traer() {
+    if (T.trae || Date.now() - T.climaT < 600000) return;
+    T.trae = true;
+    hub("tablero", { v: T.climaV }).then(function (r) {
+      T.trae = false; if (!r || !r.ok) return; T.climaT = Date.now();
+      if (r.igual) return; T.climaV = r.v || ""; T.clima = r.clima || null; pintarClima(); contar(T.cards.guate);
+    }, function () { T.trae = false; });
+  }
+
   /* ── Acomodar los bloques ── */
   /* Dónde va cada bloque en un Inicio del tablero de W × H (sin tocar la página: también lo usan las pruebas) */
   function plano(W, H, tel) {
@@ -632,7 +669,7 @@
     html.classList.add("tbo-morf", "tbo-on"); T.el.setAttribute("aria-hidden", "false");
     colocar(); entrar(); relojes(false);
     morf(true);
-    rocaAbajo(); despierta();
+    rocaAbajo(); despierta(); traer();
   }
   /* cerrar(true): otra cosa ya se llevó la roca (las esferas): el Tablero se va sin moverla */
   function cerrar(sinRoca) {
@@ -683,7 +720,7 @@
   function arrancar() {
     toque(boton(), abrir); relojes(true); estilo(false); vigilar();
     setInterval(function () { relojes(false); }, 15000);
-    setInterval(function () { estilo(true); if (T.abierto) despierta(); }, 60000);
+    setInterval(function () { estilo(true); if (T.abierto) { despierta(); traer(); } }, 60000);
     setInterval(function () { if (T.abierto) despierta(); }, 10000);   // con el Tablero abierto, Alma no se va de siesta
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { relojes(false); estilo(false); } });
   }

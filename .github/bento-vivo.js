@@ -2,8 +2,8 @@
    1. Geometría (js/alma-bento.js, geo): en iPad horizontal y vertical y en la computadora, la roca de siempre (270 px, al
       centro) y lo de debajo (estado, subtítulo, «Chat» y «Llamada») caben en el hueco; ninguna región del bento toca el
       hueco ni los rieles (112 px de cada borde). En el teléfono no hay bento.
-   2. Siempre 1 imagen: el tema (con y sin foto, sin cuadros) y el reposo la traen; el GIF ya no va en el bento sino en
-      su ventana arriba de la roca. Sin datos de administrador no hay reposo.
+   2. Siempre 1 imagen: el tema (con y sin foto, sin cuadros) la trae; el GIF ya no va en el bento sino en su ventana
+      arriba de la roca. En reposo no hay bento: el Tablero oficial (js/alma-tablero.js) es el único tablero.
    3. GIFs del tema (apps-script/gif.js; Juan, 19-nov-2026: «GIFs de memes… no emojis»): al menos 9 temas con 7 cada uno;
       búsquedas de reacción o meme; nunca emojis (sin llave, el tema va vacío); con GIPHY, 7 distintos, todos rating g y
       ninguno sticker, guardados en la propiedad (la segunda vez no se busca); el robot solo acepta URLs de GIPHY. La página
@@ -85,27 +85,10 @@ for (const vista of [[1366, 1024], [1440, 900], [1024, 1366]]) {
   }
 }
 {
+  /* 2 · en reposo no hay bento (docs/specs/tablero-oficial.md, T1): el Tablero oficial (js/alma-tablero.js) es el único
+     tablero; el bento del reposo se retiró (nunca dos tableros vivos), con o sin datos de administrador */
   const conDatos = piezasDe(null, 1366, 1024, { datos: { pend: { atencion: [{ id: 'p1', titulo: 'Aprobar precio' }] }, noti: { items: [] } } });
-
-  ok(conDatos.cls.some((c) => /bv-marca/.test(c)) && !conDatos.cls.some((c) => /bv-gif/.test(c)) && conDatos.n >= 3, '2 · reposo: el bento del Hub con su imagen y lo de Pendientes y avisos (el GIF, en su ventana)');
-  const sin = piezasDe(null, 1366, 1024, { datos: {} });
-  ok(sin.n === 0, '2 · sin datos de administrador no hay bento en el reposo');
-}
-{
-  /* 2 · la vida personal en el reposo (Juan, 19-nov-2026, apps-script/vidahoy.js): «Tu agenda» y «Familia», después de «Necesita tu sí» */
-  const c = caja(1366, 1024, { datos: { pend: { atencion: [{ id: 'p1', titulo: 'Aprobar precio' }] }, noti: { items: [] } } });
-  const ov = nodo('div'); ov.querySelector = () => null; c.document.querySelector = (s) => (/san-ov$/.test(s) ? ov : null);
-  c.B.iniciar({});
-  c.B.areas({ ok: true, areas: [{ k: 'relaciones', n: 'Relaciones', proyectos: [] }], vida: {
-    agenda: { eventos: [{ t: 'Cena con Christine', dia: 'hoy', h: '20:00', fin: new Date(Date.now() + 3600e3).toISOString() }, { t: 'Ya pasó', dia: 'hoy', h: '7:00', fin: new Date(Date.now() - 3600e3).toISOString() }] },
-    familia: { lleva: 'Juan', casa: 'Christine', tarde: 'Ballet 7:00', frase: 'Observa más de lo que hablas.', url: 'https://thegentlestoicparent.com' } } });
-  const els = todos(ov).filter((x) => x.classList && x.classList.contains('bv-c')), cls = els.map((x) => x.children[0] && x.children[0].className || '');
-  const txt = (n) => [n.textContent].concat((n.children || []).map(txt)).join(' ');
-  const todo = els.map(txt).join(' ');
-  ok(cls.some((x) => /bv-familia/.test(x)) && /Tu agenda/.test(todo) && /Cena con Christine/.test(todo) && !/Ya pasó/.test(todo) && /Observa más/.test(todo),
-    '2 · reposo con vida personal: «Tu agenda» (sin lo que ya pasó) y «Familia» de The Gentle Stoic Parent con su frase');
-  const orden = els.map(txt).map((t) => /Necesita tu sí/.test(t) ? 'pend' : /Tu agenda/.test(t) ? 'agenda' : /Familia/.test(t) ? 'familia' : '').filter(Boolean);
-  ok(orden.length >= 3, '2 · reposo: Necesita tu sí, Tu agenda y Familia caben juntos (' + orden.join(', ') + ')');
+  ok(conDatos.n === 0 && !conDatos.B.movil && !conDatos.B.mostrar && !conDatos.B.datos, '2 · en reposo no hay bento (ni movil, mostrar ni datos): el Tablero oficial es el único tablero');
 }
 
 /* 3 · GIFs del tema */

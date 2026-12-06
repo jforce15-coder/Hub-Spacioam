@@ -18,7 +18,7 @@ const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
-const INI = leer('alma/inicio.html'), NAV = leer('js/sa-nav.js'), FIS = leer('js/alma-fisica.js'), BEN = leer('js/alma-bento.js'), TUD = leer('js/alma-tudia.js');
+const INI = leer('alma/inicio.html'), NAV = leer('js/sa-nav.js'), FIS = leer('js/alma-fisica.js'), BEN = leer('js/alma-bento.js'), TUD = leer('js/alma-tudia.js'), TAB = leer('js/alma-tablero.js');
 
 /* 1 · la apertura */
 ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*, body\.abriendo > \* \* \{ visibility: hidden !important; \}/.test(INI),
@@ -99,7 +99,7 @@ ok(/tabs\.push\(\["noti", "Notificaciones"/.test(NAV) && /function pendNoti\(l\)
 ok(/n = n0 \+ nn/.test(NAV), '4 · lo nuevo de Notificaciones se suma al número de Pendientes');
 
 /* 5 · la barra abre al soltar el dedo */
-ok(/function toque\(b, fn\)[\s\S]{0,600}pointerup/.test(INI) && /toque\(\$\("tb-b-tablero"\), abrir\)/.test(INI) && /toque\(\$\("tb-b-pend"\), function \(\) \{[^\n]*SANav\.pendientes\(\)/.test(INI),
+ok(/function toque\(b, fn\)[\s\S]{0,600}pointerup/.test(INI) && /function boton\(\) \{ return d\.getElementById\("tb-b-tablero"\); \}/.test(TAB) && /toque\(boton\(\), abrir\)/.test(TAB) && /toque\(\$\("tb-b-pend"\), function \(\) \{[^\n]*SANav\.pendientes\(\)/.test(INI),
   '5 · Tablero y Pendientes de la barra abren al soltar el dedo (no dependen del click que iOS pierde con botones que flotan)');
 
 /* 6 · bento real */

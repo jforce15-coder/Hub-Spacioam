@@ -19,8 +19,11 @@
   var src = (d.currentScript && d.currentScript.src) || "";
   var RAIZ = src ? src.replace(/js\/alma-fondo\.js.*$/, "assets/alma/") : "../assets/alma/";
 
-  /* La hora de la puesta de sol (fórmula de la NOAA, con un minuto de error): Date del día de «f». */
-  function puesta(f) {
+  /* La hora de la puesta de sol (fórmula de la NOAA, con un minuto de error): Date del día de «f». sale = true: el
+     amanecer (el estilo Automático del Tablero, js/alma-tablero.js: de la puesta al amanecer, vidrio oscuro). */
+  function puesta(f) { return sol(f, false); }
+  function amanecer(f) { return sol(f, true); }
+  function sol(f, sale) {
     var y = f.getUTCFullYear(), m = f.getUTCMonth(), di = f.getUTCDate();
     var n = Math.round((Date.UTC(y, m, di) - Date.UTC(y, 0, 1)) / 864e5) + 1, r = Math.PI / 180;
     var g = 2 * Math.PI / 365 * (n - 1 + 0.5);
@@ -28,7 +31,7 @@
     var de = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
     var c = Math.cos(90.833 * r) / (Math.cos(LAT * r) * Math.cos(de)) - Math.tan(LAT * r) * Math.tan(de);
     var ha = Math.acos(Math.max(-1, Math.min(1, c))) / r;
-    return new Date(Date.UTC(y, m, di) + (720 - 4 * (LON - ha) - eq) * 6e4);
+    return new Date(Date.UTC(y, m, di) + (720 - 4 * (LON + (sale ? ha : -ha)) - eq) * 6e4);
   }
 
   /* El fondo que toca a la hora «t» (ms; por defecto ahora): { clave: "base" | "a" | "b", foto }. */
@@ -60,6 +63,6 @@
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else arrancar();
 
   /* probar(t): ver el fondo de la hora «t» (banco de prueba); probar(null) vuelve a la hora real. */
-  w.AlmaFondo = { momento: momento, puesta: puesta, base: RAIZ + BASE, actual: function () { return actual; },
+  w.AlmaFondo = { momento: momento, puesta: puesta, amanecer: amanecer, base: RAIZ + BASE, actual: function () { return actual; },
     probar: function (t) { prueba = t == null ? null : +t; revisar(); } };
 })(window, document);

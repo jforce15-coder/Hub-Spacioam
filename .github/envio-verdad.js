@@ -42,6 +42,7 @@ function caja(o) {
     opFilas_: () => o.filas || [], hubInbox_: () => o.inbox || [], spEnCurso_: () => o.curso || [], microAbiertos_: () => [],
     reservaBorradorPendiente_: () => o.reserva || null, consultaPendiente_: () => null, equipoBorradorPendiente_: () => null,
     fluidaPedido_: t => String(t || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim(), spNombreCorto_: n => String(n || '').toLowerCase(),
+    CONTENCION_BANCO_: { ES: ['Recibido. Ya lo estamos revisando y una persona del equipo te escribe aquí en breve.'] },
     pendAvisar_: (adm, t, x) => { pend.push({ t, x }); return true; } };
   vm.createContext(ctx);
   ['enviodirecto.js', 'envioconfirma.js', 'envioverdad.js', 'turnovivo.js', 'prometer.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
@@ -57,6 +58,14 @@ function caja(o) {
 }
 
 /* ── 2 · Lo que no cuenta como «salió» ── */
+{ const ACUSE = Object.assign({}, HILO, { ultimo_texto: 'Recibido. Ya lo estamos revisando y una persona del equipo te escribe aquí en breve.' });
+  const { X, pend } = caja({ inbox: [ACUSE] });
+  ok(X.prometerAuditarLlamada_(JUAN, LLAMADA, 'conv_prueba') && pend.length === 1, '2 · el último mensaje del anfitrión es el acuse «Recibido…» de Alma: no cuenta como el envío, se abre el Pendiente');
+}
+{ const OTRO = Object.assign({}, HILO, { ultimo_texto: 'Hola Ana, el técnico regresa en un rato.' });
+  const { X, pend } = caja({ inbox: [OTRO] });
+  ok(!X.prometerAuditarLlamada_(JUAN, LLAMADA, 'conv_prueba') && !pend.length, '2 · un mensaje de verdad del anfitrión sí cuenta');
+}
 { const { X, pend } = caja({ inbox: [SIGUIENTE] });
   ok(X.prometerAuditarLlamada_(JUAN, LLAMADA, 'conv_prueba') && pend.length === 1, '2 · la siguiente reserva de la misma unidad (otro huésped) no prueba nada: hay Pendiente');
 }

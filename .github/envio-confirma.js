@@ -466,6 +466,9 @@ function caja() {
   red('sin modelo', () => {});
   red('el modelo falla', r => { r.claude_ = () => { throw new Error('sin red'); }; });
   red('el modelo no da JSON', r => { r.claude_ = () => 'no sé'; });
+  { const r = caja(), tz2 = {}; r.CacheService = { getScriptCache: () => ({ get: k => tz2[k] || null, put: (k, v) => { tz2[k] = v; } }) }; r.claude_ = () => '';
+    r.envioJuzgar_('Sí'); ok(JSON.parse(tz2.envio_juez_traza)[0].falla_modelo === 'el modelo no contestó', 'la traza dice por qué decidieron las reglas (el modelo no contestó)');
+    ok(r.ENTREGABLE_TOKENS_ >= 600, 'el modelo tiene tokens para pensar y contestar (con 160 no contestaba)'); }
   red('ENTREGABLE_MODELO = 0', r => { r.claude_ = () => R('envio', 'x'); r.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k === 'ENTREGABLE_MODELO' ? '0' : null) }) }; });
 
   /* Las dos llamadas del 6-dic (inventadas con la misma forma): 1) la orden, una nota de la app y la voz pregunta antes de la

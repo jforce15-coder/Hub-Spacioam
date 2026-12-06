@@ -101,6 +101,8 @@ function prometerSinRespaldo_(transcript) {
    no, el aviso dice «no lo encuentro», nunca «no salió». */
 var PROMETER_AUDITA_H_ = 3;
 function prometerAuditarLlamada_(adm, transcript, convId) {
+  /* El envío que esperaba al colgar ya avisó, con lo que dijo la voz (envioalcolgar.js): no otro Pendiente igual. */
+  if (typeof VOZ_ALCOLGAR_AVISADOS_ !== 'undefined' && VOZ_ALCOLGAR_AVISADOS_[String(convId || '')]) return false;
   var sin = prometerSinRespaldo_(transcript); if (!sin.length || !adm) return false;
   var desde = Date.now() - PROMETER_AUDITA_H_ * 3600000;
   sin = sin.filter(function (x) {

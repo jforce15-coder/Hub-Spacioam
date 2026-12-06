@@ -52,7 +52,7 @@ function envioVerdadEnvios_(filas, desde) {
     var t = m ? new Date(m.ts).getTime() : 0;
     if (!m || m.de !== 'alma' || !(t >= desde)) return;
     (m.acciones || []).forEach(function (a) {
-      var r = String((a && a.resumen) || ''); if (!a || a.error || !(a.tipo === 'mensaje' || /^(Mensaje al huésped|WhatsApp a)/.test(r))) return;
+      var r = String((a && a.resumen) || ''); if (!a || a.error || a.en_espera || !(a.tipo === 'mensaje' || /^(Mensaje al huésped|WhatsApp a)/.test(r))) return;
       var partes = r.split(' · '), para = a.nombre || (/^WhatsApp a /.test(r) ? partes[0].replace(/^WhatsApp a /, '') : String(partes[1] || '').split(',')[0]);
       out.push({ para: String(para || '').trim(), resumen: r, ts: t, fuente: 'registro' });
     });
@@ -85,7 +85,8 @@ function envioVerdadEsAcuse_(texto) {
 }
 
 /* ── El juez (puro): pal = palabras del sujeto; d = { envios, hilos, borradores, curso }; o = { min, unico } ──
-   → { estado: 'espera_si' | 'salio' | 'en_curso' | 'sin_registro', envio, borrador, curso } */
+   d.espera: lo que todavía está en la ventana para deshacer (envioespera.js): «en camino», nunca «salió».
+   → { estado: 'espera_si' | 'en_espera' | 'salio' | 'en_curso' | 'sin_registro', envio, borrador, espera, curso } */
 function envioVerdadDe_(pal, d, o) {
   o = o || {}; d = d || {};
   var min = o.min || 1, co = function (t) { return envioVerdadCoincide_(pal, t, min); };
@@ -99,6 +100,10 @@ function envioVerdadDe_(pal, d, o) {
   if (!bM.length && o.unico && B.length === 1 && !eM.length) bM = B;   // pregunta por un mensaje y solo uno espera su sí
   var e = eM.length ? eM[eM.length - 1] : null, b = bM[0] || null;
   if (b && !(e && b.ts && e.ts > b.ts)) return { estado: 'espera_si', borrador: b };
+  var wM = (d.espera || []).filter(function (x) { return co(x.resumen + ' ' + x.para) && (min < 2 || aEsa(x)); });
+  if (!wM.length && o.unico && (d.espera || []).length === 1 && !eM.length) wM = d.espera;
+  var w = wM.length ? wM[wM.length - 1] : null;
+  if (w && !(e && e.ts > w.ts)) return { estado: 'en_espera', espera: w };
   if (e) return { estado: 'salio', envio: e };
   var cM = (d.curso || []).filter(function (c) { return !pal.length || co((c.nombre || '') + ' ' + (c.pedido || c.texto || '')); });
   if (cM.length) return { estado: 'en_curso', curso: cM[cM.length - 1] };
@@ -115,12 +120,14 @@ function envioVerdad_(adm, sujeto, o) {
   var desde = o.desde || (Date.now() - ENVIO_VERDAD_H_ * 3600000);
   var pal = Array.isArray(sujeto) ? sujeto : envioVerdadPalabras_(sujeto);
   var filas = o.filas; if (!filas) { try { filas = opFilas_(adm.email, 120); } catch (e) { console.error('envioVerdad_ registro: ' + e); filas = []; } }
-  var d = { envios: envioVerdadEnvios_(filas, desde), hilos: [], borradores: [], curso: [] };
+  var d = { envios: envioVerdadEnvios_(filas, desde), hilos: [], borradores: [], curso: [], espera: [] };
+  /* La ventana para deshacer (envioespera.js): lo que espera es «en camino»; lo que ya salió de ahí, al registro. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md). */
+  if (typeof envioEsperaVerdad_ === 'function') { var V0 = envioEsperaVerdad_(adm, desde); d.espera = V0.pendientes; d.envios = d.envios.concat(V0.salidos).sort(function (a, b) { return a.ts - b.ts; }); }
   if (o.borradores && typeof vivoBorradores_ === 'function') { try { d.borradores = vivoBorradores_(adm); } catch (e) { console.error('envioVerdad_ borradores: ' + e); } }
   if (o.curso && typeof spEnCurso_ === 'function') { try { d.curso = spEnCurso_(adm); } catch (e) { console.error('envioVerdad_ en curso: ' + e); } }
   var v = envioVerdadDe_(pal, d, o);
   /* La plataforma solo si el registro no lo resolvió (leer la bandeja cuesta una hoja). */
-  if (v.estado !== 'salio' && v.estado !== 'espera_si' && o.plataforma !== false && pal.length && typeof hubInbox_ === 'function') {
+  if (v.estado !== 'salio' && v.estado !== 'espera_si' && v.estado !== 'en_espera' && o.plataforma !== false && pal.length && typeof hubInbox_ === 'function') {
     try { d.hilos = envioVerdadHilos_(hubInbox_(), desde); if (d.hilos.length) v = envioVerdadDe_(pal, d, o); } catch (e) { console.error('envioVerdad_ plataforma: ' + e); }
   }
   v.envios = d.envios; v.palabras = pal;

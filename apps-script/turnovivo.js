@@ -80,6 +80,10 @@ function vivoEstado_(adm, texto, o) {
     return { por: 'borrador esperando su sí', hablar: 'Todavía no salió: el mensaje para ' + vivoNombre1_(b.para) + ' espera tu sí. ¿Lo envío?',
       texto: 'Todavía no salió. El mensaje para ' + b.para + prop + ' espera tu sí:\n\n«' + String(b.texto).slice(0, 900) + '»\n\n¿Lo envío?' };
   }
+  if (V.estado === 'en_espera') {   // la ventana para deshacer (envioespera.js): todavía no salió. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md)
+    var w = V.espera, minW = Math.max(1, Math.ceil(((w.sale || Date.now()) - Date.now()) / 60000)), hW = 'Todavía no salió: el mensaje para ' + vivoNombre1_(w.para) + ' sale en ' + minW + ' min. Si cambias de idea, dime «no lo mandes».';
+    return { por: 'en la ventana para deshacer', hablar: hW, texto: hW };
+  }
   if (V.estado === 'salio') {
     var x = V.envio, porDonde = x.fuente === 'plataforma' ? ' por la plataforma' : '';
     return { por: 'envío hecho' + (porDonde ? ' (plataforma)' : ''), hablar: 'Sí, le salió a ' + vivoNombre1_(x.para) + porDonde + ' ' + vivoHace_(x.ts) + '.', texto: 'Sí, salió ' + vivoHace_(x.ts) + ': ' + x.resumen };

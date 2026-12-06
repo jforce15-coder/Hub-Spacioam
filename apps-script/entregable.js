@@ -15,6 +15,9 @@
    Las reglas viejas (envioTurnoConfirma_, envioconfirma.js) quedan SOLO de red si el modelo no contesta o está apagado
    (propiedad ENTREGABLE_MODELO = 0): una pregunta nunca envía, una orden clara envía y lo demás pregunta «¿Lo envío?».
    Decisión 012 (docs/decisiones/012-entregable-envio-o-redaccion.md).
+   Cuarto criterio, la prisa (Juan, 6-dic-2026, ventana para deshacer): lo que sale espera 2 min para poder deshacerlo; si
+   Juan pidió explícitamente que salga ya («mándalo ya mismo», «sin esperar», «es urgente»), el modelo lo razona y da ya =
+   true, y sale en el momento (envioespera.js). La red de reglas nunca da ya: espera. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md).
    Check: .github/envio-confirma.js (sección 6). */
 
 var ENTREGABLE_MODELO_ = 'claude-haiku-5-5';   // el modelo rápido (rapido.js); la propiedad ENTREGABLE_MODELO lo cambia, «0» lo apaga
@@ -22,10 +25,11 @@ var ENTREGABLE_CACHE_ = {};   // en esta ejecución: la misma conversación no s
 var ENTREGABLE_TRAZA_MAX_ = 40;
 var ENTREGABLE_TOKENS_ = 900;   // holgura: con esfuerzo bajo el modelo igual puede pensar antes del JSON (con 160 no llegaba a contestar)
 var ENTREGABLE_FALLA_ = '';   // por qué el modelo no decidió (va a la traza)
+var ENVIO_ULTIMO_JUICIO_ = null;   // el último juicio de esta ejecución: su campo ya (prisa) lo lee la ventana para deshacer (envioespera.js)
 
 var ENTREGABLE_SYSTEM_ = 'Eres el juez de envíos de Alma, la asistente de Juan (administra alquileres temporales). Lees una ' +
   'conversación entre Juan y Alma y decides si Alma debe ejecutar ya el pedido de Juan sobre un mensaje. No busques ' +
-  'palabras: razona sobre lo que Juan quiere, con estos tres criterios, en orden.\n' +
+  'palabras: razona sobre lo que Juan quiere, con estos cuatro criterios, en orden.\n' +
   '1. Resultado final. ¿Qué quiere Juan tener cuando Alma termine? Que el mensaje le llegue a otra persona (resultado ' +
   '"envio"), tener él un texto para revisarlo antes (resultado "texto"), enterarse de cómo va algo (resultado "consulta") ' +
   'u otra cosa (resultado "otro"). Si Juan pidió que el mensaje le llegue a alguien, esa ya es su instrucción: no hace falta ' +
@@ -34,8 +38,10 @@ var ENTREGABLE_SYSTEM_ = 'Eres el juez de envíos de Alma, la asistente de Juan 
   '2. Costo. ¿Ejecutarlo gasta dinero o créditos, o deja algo que no se puede deshacer? Solo entonces "costo" es true y ' +
   'Alma le pide su sí. Que el mensaje hable de algo no lo vuelve costoso: enviar un mensaje no gasta ni compromete por sí solo.\n' +
   '3. Retiro. ¿Juan, después de pedirlo, dijo que no, que espere o que lo cambie? Entonces "retirado" es true.\n' +
+  '4. Prisa. Lo que Alma envía sale a los 2 minutos para que Juan pueda deshacerlo. Solo si Juan pidió de forma explícita que ' +
+  'salga ya, sin esperar (porque es urgente o lo dijo así), "ya" es true. Que el tema sea importante no basta.\n' +
   'Si te dan el pedido, juzga solo ese pedido: si lo que Juan pidió era para otra persona o de otro asunto, el resultado es "otro". ' +
-  'Responde solo JSON: {"resultado":"envio|texto|consulta|otro","costo":false,"retirado":false,"por":"tu razonamiento en una frase corta"}';
+  'Responde solo JSON: {"resultado":"envio|texto|consulta|otro","costo":false,"retirado":false,"ya":false,"por":"tu razonamiento en una frase corta"}';
 
 /* El modelo, una vez por conversación en esta ejecución. null si no hay modelo, está apagado o no contesta. */
 function entregableModelo_(conversacion, pedido) {
@@ -49,7 +55,7 @@ function entregableModelo_(conversacion, pedido) {
   try {
     var r = claude_(modelo, ENTREGABLE_TOKENS_, ENTREGABLE_SYSTEM_, 'La conversación:\n' + conv + (pedido ? '\n\nEl pedido que Alma va a ejecutar: ' + String(pedido).slice(0, 300) : ''), null);
     var m = String(r || '').match(/\{[\s\S]*\}/), j = m ? JSON.parse(m[0]) : null;
-    if (j && /^(envio|texto|consulta|otro)$/.test(String(j.resultado || ''))) out = { resultado: String(j.resultado), costo: j.costo === true, retirado: j.retirado === true, por: String(j.por || '').slice(0, 200) };
+    if (j && /^(envio|texto|consulta|otro)$/.test(String(j.resultado || ''))) out = { resultado: String(j.resultado), costo: j.costo === true, retirado: j.retirado === true, ya: j.ya === true, por: String(j.por || '').slice(0, 200) };
     else ENTREGABLE_FALLA_ = !String(r || '').trim() ? 'el modelo no contestó' : !m ? 'el modelo no dio JSON' : 'JSON sin resultado válido';
   } catch (e) { ENTREGABLE_FALLA_ = 'error: ' + String(e).slice(0, 80); console.error('entregableModelo_: ' + e); }
   ENTREGABLE_CACHE_[clave] = out;
@@ -68,17 +74,18 @@ function entregableDe_(t, pedido, conversacion) {
       : m.resultado === 'envio' ? 'necesita su sí (gasta o no se deshace): ' + m.por
       : m.resultado === 'consulta' ? 'el mensaje de Juan es una pregunta, no un pedido de enviar: ' + m.por
       : ENVIO_POR_NADA_ + ': ' + m.por;
-    return { entregable: m.resultado, costo: m.costo, retirado: m.retirado, ok: ok, por: por, fuente: 'modelo' };
+    return { entregable: m.resultado, costo: m.costo, retirado: m.retirado, ya: ok && m.ya === true, ok: ok, por: por, fuente: 'modelo' };
   }
   /* La red (sin modelo): una pregunta nunca envía, una orden clara envía, lo demás pregunta. */
   var c = envioTurnoConfirma_(t), cp = String(c.por || '');
   return { entregable: c.ok ? 'envio' : /pregunta/.test(cp) ? 'consulta' : cp === ENVIO_POR_TEXTO_ ? 'texto' : 'otro', costo: false,
-    retirado: cp === 'Juan pide esperar o cambiar algo', ok: !!c.ok, por: cp, fuente: 'reglas' };
+    retirado: cp === 'Juan pide esperar o cambiar algo', ya: false, ok: !!c.ok, por: cp, fuente: 'reglas' };
 }
 /* El juez de las herramientas que envían (freno, llamada, segundo plano, envío directo): el entregable y su traza. */
 function envioJuzgar_(t, pedido, conversacion) {
   var d = entregableDe_(t, pedido, conversacion);
   entregableTraza_(d);
+  ENVIO_ULTIMO_JUICIO_ = d;
   return d;
 }
 /* La traza de las últimas decisiones: solo el razonamiento, nunca lo que dijo Juan. 6 h en la caché. Robot envio_juez_traza. */
@@ -86,7 +93,7 @@ function entregableTraza_(d) {
   try {
     var c = CacheService.getScriptCache(), l = [];
     try { l = JSON.parse(c.get('envio_juez_traza') || '[]'); } catch (x) {}
-    l.unshift({ t: new Date().toISOString(), fuente: d.fuente, entregable: d.entregable, costo: !!d.costo, retirado: !!d.retirado, sale: !!d.ok,
+    l.unshift({ t: new Date().toISOString(), fuente: d.fuente, entregable: d.entregable, costo: !!d.costo, retirado: !!d.retirado, sale: !!d.ok, ya: !!d.ya,
       por: String(d.por || '').slice(0, 240), falla_modelo: d.fuente === 'reglas' ? ENTREGABLE_FALLA_ || 'sin modelo' : undefined, canal: typeof AGENTE_CANAL_ === 'undefined' ? '' : String(AGENTE_CANAL_ || '') });
     c.put('envio_juez_traza', JSON.stringify(l.slice(0, ENTREGABLE_TRAZA_MAX_)), 21600);
   } catch (x) {}

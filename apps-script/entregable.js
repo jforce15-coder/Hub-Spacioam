@@ -20,6 +20,8 @@
 var ENTREGABLE_MODELO_ = 'claude-haiku-5-5';   // el modelo rápido (rapido.js); la propiedad ENTREGABLE_MODELO lo cambia, «0» lo apaga
 var ENTREGABLE_CACHE_ = {};   // en esta ejecución: la misma conversación no se le pregunta dos veces al modelo
 var ENTREGABLE_TRAZA_MAX_ = 40;
+var ENTREGABLE_TOKENS_ = 900;   // holgura: con esfuerzo bajo el modelo igual puede pensar antes del JSON (con 160 no llegaba a contestar)
+var ENTREGABLE_FALLA_ = '';   // por qué el modelo no decidió (va a la traza)
 
 var ENTREGABLE_SYSTEM_ = 'Eres el juez de envíos de Alma, la asistente de Juan (administra alquileres temporales). Lees una ' +
   'conversación entre Juan y Alma y decides si Alma debe ejecutar ya el pedido de Juan sobre un mensaje. No busques ' +
@@ -43,12 +45,13 @@ function entregableModelo_(conversacion, pedido) {
   conv = conv.slice(-2500);
   var clave = conv + '|' + String(pedido || '').slice(0, 300);
   if (Object.prototype.hasOwnProperty.call(ENTREGABLE_CACHE_, clave)) return ENTREGABLE_CACHE_[clave];
-  var out = null;
+  var out = null; ENTREGABLE_FALLA_ = '';
   try {
-    var r = claude_(modelo, 160, ENTREGABLE_SYSTEM_, 'La conversación:\n' + conv + (pedido ? '\n\nEl pedido que Alma va a ejecutar: ' + String(pedido).slice(0, 300) : ''), null);
+    var r = claude_(modelo, ENTREGABLE_TOKENS_, ENTREGABLE_SYSTEM_, 'La conversación:\n' + conv + (pedido ? '\n\nEl pedido que Alma va a ejecutar: ' + String(pedido).slice(0, 300) : ''), null);
     var m = String(r || '').match(/\{[\s\S]*\}/), j = m ? JSON.parse(m[0]) : null;
     if (j && /^(envio|texto|consulta|otro)$/.test(String(j.resultado || ''))) out = { resultado: String(j.resultado), costo: j.costo === true, retirado: j.retirado === true, por: String(j.por || '').slice(0, 200) };
-  } catch (e) { console.error('entregableModelo_: ' + e); }
+    else ENTREGABLE_FALLA_ = !String(r || '').trim() ? 'el modelo no contestó' : !m ? 'el modelo no dio JSON' : 'JSON sin resultado válido';
+  } catch (e) { ENTREGABLE_FALLA_ = 'error: ' + String(e).slice(0, 80); console.error('entregableModelo_: ' + e); }
   ENTREGABLE_CACHE_[clave] = out;
   return out;
 }
@@ -84,7 +87,7 @@ function entregableTraza_(d) {
     var c = CacheService.getScriptCache(), l = [];
     try { l = JSON.parse(c.get('envio_juez_traza') || '[]'); } catch (x) {}
     l.unshift({ t: new Date().toISOString(), fuente: d.fuente, entregable: d.entregable, costo: !!d.costo, retirado: !!d.retirado, sale: !!d.ok,
-      por: String(d.por || '').slice(0, 240), canal: typeof AGENTE_CANAL_ === 'undefined' ? '' : String(AGENTE_CANAL_ || '') });
+      por: String(d.por || '').slice(0, 240), falla_modelo: d.fuente === 'reglas' ? ENTREGABLE_FALLA_ || 'sin modelo' : undefined, canal: typeof AGENTE_CANAL_ === 'undefined' ? '' : String(AGENTE_CANAL_ || '') });
     c.put('envio_juez_traza', JSON.stringify(l.slice(0, ENTREGABLE_TRAZA_MAX_)), 21600);
   } catch (x) {}
 }

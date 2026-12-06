@@ -91,7 +91,7 @@ function kmHora_(h) {
   if (!m) return '';
   var hh = Number(m[1]), mm = Number(m[2] || 0);
   if (m[3]) { if (/p/i.test(m[3]) && hh < 12) hh += 12; if (/a/i.test(m[3]) && hh === 12) hh = 0; }
-  return hh < 24 && mm < 60 ? ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) : '';
+  return hh < 24 && mm < 60 ? ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) : '';   // hora interna (ordena la lista); kmSpacio_dibujo_ la pinta con kmHoraVer_
 }
 function kmPila_(n) { var p = kpLimpio_(n, 40).replace(/[^A-Za-zÀ-ÿñÑ' -]/g, ' ').trim().split(/\s+/)[0] || ''; return p.slice(0, 14); }
 function kmSpacio_() {

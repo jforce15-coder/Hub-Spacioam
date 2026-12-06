@@ -104,7 +104,12 @@ const CASA_Z_OK = /^(d\d{1,2}([eamsrzx]|c[0-7])|revisar|actualizar)$/;   // las 
 const CASA_NAV_OK = /^(p\d|vista|pgant|pgsig|col\d{1,2})$/;   // las que solo cambian lo que se ve (kmCasaUi_; col3 = abrir los colores de la luz 3)
 const PORTADA_OK = /^(ol:\d{1,10}|gb:[A-Za-z0-9_-]{8,16})$/;   // las portadas oficiales que el Worker sabe bajar (kindleportadas.js)
 const MENU_OK = /^[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}(;[a-z]{3,10}:[A-Za-z0-9%._-]{1,90}){0,15}$/;   // kpfMenuTexto_ (kindleperfil.js): el menú del perfil
-const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades|configurar)$/;   // KP_VISTAS_ (las pantallas del menú, Ronda 5; configurar = el QR de la configuración en el celular, #1170 T4)
+const VISTAS_OK = /^(tablero|reposo|spacio|casa|musica|lectura|familia|ciudades|configurar|menu)$/;   // KP_VISTAS_ (las pantallas del menú, Ronda 5; configurar = el QR de la configuración en el celular, #1170 T4; menu = la tira del menú de Libros, Enfoque y Ajustes, 5-dic-2026)
+const TIRA_OK = /^(libros|enfoque|ajustes)$/;   // X-Kindle-Menu: qué botón va marcado en la tira (kpMenuTira_ en el Hub)
+// El diagnóstico del Kindle (Comun.diag del complemento): la última búsqueda de actualización, la red y los últimos toques.
+// Solo minúsculas, números y = : ; , @ . _ - y espacios, hasta 300; si no, no se manda (el Hub lo vuelve a revisar).
+const DIAG_OK = /^[a-z0-9 =:;,@._-]{1,300}$/;
+const diagKindle = r => { const d = String(r.headers.get('X-Kindle-Diag') || ''); return DIAG_OK.test(d) ? d : ''; };
 // Lectura (Ronda 7): el tema y la página que se ven, y la versión y la fecha del EPUB.
 // Ronda 8 · Revista: también la edición (e<n>), la pieza (k<m>), el archivo (a<p>) y la búsqueda (q<p>_<palabras>); lecturaNavOk_ en el Hub.
 // Leer completo (30-nov-2026): t<n>k<m>c<p> = la página p del texto completo de la pieza m.
@@ -371,9 +376,11 @@ export default {
       const modo = String(request.headers.get('X-Kindle-Modo') || ''), vista = String(request.headers.get('X-Kindle-Vista') || ''), horizontal = request.headers.get('X-Kindle-Horizontal') === '1';
       const nav = String(request.headers.get('X-Kindle-Casa') || '');
       const navLectura = String(request.headers.get('X-Kindle-Lectura') || '');   // Lectura (Ronda 7): tema y página
+      const tira = String(request.headers.get('X-Kindle-Menu') || '');   // la tira del menú: qué botón va marcado
       const j = await alHub({ llave, ancho: num(url.searchParams.get('ancho'), '758'), alto: num(url.searchParams.get('alto'), '1024'),
-        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0', version: versionKindle(request),
-        modo: /^[a-z]{3,10}$/.test(modo) ? modo : '', vista: VISTAS_OK.test(vista) ? vista : '', girar: horizontal ? '0' : '1', nav: vista === 'casa' && CASA_NAV_OK.test(nav) ? nav : vista === 'lectura' && LECTURA_NAV_OK.test(navLectura) ? navLectura : '' });
+        bateria: num(request.headers.get('X-Kindle-Bateria'), ''), cargando: request.headers.get('X-Kindle-Cargando') === '1' ? '1' : '0', version: versionKindle(request), diag: diagKindle(request),
+        modo: /^[a-z]{3,10}$/.test(modo) ? modo : '', vista: VISTAS_OK.test(vista) ? vista : '', girar: horizontal ? '0' : '1',
+        nav: vista === 'casa' && CASA_NAV_OK.test(nav) ? nav : vista === 'lectura' && LECTURA_NAV_OK.test(navLectura) ? navLectura : vista === 'menu' && TIRA_OK.test(tira) ? tira : '' });
       if (!j.ok) return texto(j.error || 'No se pudo.', j.estado || 502);
       const rot = j.rotar || {};
       const extra = { 'X-Modo': j.modo || '', 'X-Actualizado': j.actualizado || '', 'X-Rotar-Tablero': String(rot.tablero || ''), 'X-Rotar-Arte': String(rot.arte || ''), 'X-Horizontal': j.horizontal ? '1' : '0' };

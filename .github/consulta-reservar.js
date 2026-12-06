@@ -21,5 +21,5 @@ ok(/Booking\.com/.test(bk) && /book directly from our listing/.test(bk), '4 · B
 ok(/Airbnb/.test(ab) && /Reservar/.test(ab), '5 · Airbnb: tocar «Reservar»');
 ok(![bk, ab].some(t => /\b\d{3,}\b|wifi|c[oó]digo|code|apartment number|we.ll send|te enviamos/i.test(t)), '6 · sin datos privados ni promesas que abran un caso');
 ok(/const esBooking = \/booking\/\.test\(inf\.plataforma/.test(src) && /if \(!prog && !esBooking && desdeMs/.test(src), '7 · Booking no espera el automático (Airbnb sí, pre-aprueba)');
-ok(/if \(inqQuiereReservar_\(pregunta\)\)/.test(src) && src.indexOf('if (inqQuiereReservar_(pregunta))') < src.indexOf("nota: 'inquiry: seguimiento sin pregunta'"), '8 · la intención de reservar se revisa antes de «seguimiento sin pregunta»');
+ok(/if \((?:!hor && )?inqQuiereReservar_\(pregunta\)\)/.test(src) && src.indexOf('inqQuiereReservar_(pregunta))') < src.indexOf("nota: 'inquiry: seguimiento sin pregunta'"), '8 · la intención de reservar se revisa antes de «seguimiento sin pregunta»');
 process.exit(fallo);

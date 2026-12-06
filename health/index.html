@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E8DCCD">
@@ -404,8 +405,8 @@
   <div><div class="esfera" id="esfera"></div><h3 id="resp-t">Inhala</h3><p id="resp-p">4 segundos</p></div>
 </div>
 
-<script src="../js/sa-nav.js?v=2026-12-05-despierta"></script>
-<script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
+<script src="../js/sa-nav.js?v=2026-12-06-despierta-12h"></script>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script>
 (function () {
   "use strict";
@@ -537,7 +538,7 @@
     // II · Descanso
     if (s && s.minutos) {
       $("v-sueno").textContent = hm(s.minutos);
-      $("v-inicio").textContent = s.inicio || "—"; $("v-fin").textContent = s.fin || "—";
+      $("v-inicio").textContent = s.inicio ? SAHora.deTexto(s.inicio) : "—"; $("v-fin").textContent = s.fin ? SAHora.deTexto(s.fin) : "—";
       var suma = { p: 0, l: 0, r: 0, d: 0 }; s.fases.forEach(function (f) { suma[f[0]] += f[1]; });
       $("p-sueno").textContent = (r ? "♥ " + Math.round(r.min) + " · " : "") + (o ? "SpO2 " + Math.round(o.prom) + " % · " : "") + "Profundo " + hm(suma.p);
       $("hipno").innerHTML = s.fases.map(function (f, i) { return '<span style="flex:' + f[1] + ';height:' + ALTO[f[0]] + '%;background:' + FASE[f[0]] + ';transition-delay:' + (i * 35) + 'ms"></span>'; }).join("");
@@ -636,7 +637,7 @@
     if (!s || !s.minutos) { abrirHoja(foto("sueno") + '<h3>Tu noche</h3><p style="color:var(--suave)">Duerme con tu anillo o tu reloj y aquí verás tus fases y cómo descansaste.</p>'); return; }
     var nombres = { p: "Profundo", l: "Ligero", r: "REM", d: "Despierto" }, suma = { d: 0, r: 0, l: 0, p: 0 }, tot = 0;
     s.fases.forEach(function (f) { suma[f[0]] += f[1]; tot += f[1]; });
-    abrirHoja(foto("sueno") + '<span class="et">Anoche · ' + s.inicio + ' – ' + s.fin + '</span><h3>Tu noche</h3><div class="grande num">' + hm(s.minutos) + '</div>' +
+    abrirHoja(foto("sueno") + '<span class="et">Anoche · ' + SAHora.deTexto(s.inicio) + ' – ' + SAHora.deTexto(s.fin) + '</span><h3>Tu noche</h3><div class="grande num">' + hm(s.minutos) + '</div>' +
       zonasHtml(["p", "l", "r", "d"].map(function (k) { var p = Math.round(suma[k] / tot * 100); return [nombres[k], hm(suma[k]) + " · " + p + " %", p, FASE[k]]; })) +
       '<div class="tresd"><div><b class="num">' + Math.round((tot - suma.d) / tot * 100) + ' %</b><span>Eficiencia</span></div><div><b class="num">' + Math.round(suma.p / tot * 100) + ' %</b><span>Profundo</span></div><div><b class="num">' + Math.round(suma.r / tot * 100) + ' %</b><span>REM</span></div></div>');
     llenarZonas();

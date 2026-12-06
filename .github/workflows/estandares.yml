@@ -120,6 +120,11 @@ jobs:
         # 4-dic-2026: Juan aprobó las tres escenas juguetonas (Atorado, Perdido, Pelea) y pidió que la roca vaya a 0,6 de su velocidad, más rápida cuanto más urgente.
         run: node .github/ritmo-roca.js .
 
+      - name: Alma tranquila - fuera de la conversación solo microexpresiones leves, las mini escenas solo por inactividad o al tocar un espacio vacío, y al colgar la roca no salta
+        # 5-dic-2026: Juan vio a la roca enojarse sola después de una llamada y saltar de lugar al tocarla para colgar.
+        # La parte del navegador (mide la roca cuadro a cuadro al colgar) es .github/colgar-roca-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/alma-tranquila.js .
+
       - name: La cara de la roca - el logo se vuelve cara en unos 3 minutos, saluda, se queda de 3 a 4 minutos y la roca queda lisa
         # 4-dic-2026: Juan pidió que al abrir la app las A del logo se vuelvan ojos, la L nariz y la M desaparezca.
         run: node .github/roca-cara.js .
@@ -415,6 +420,10 @@ jobs:
         # 4-dic: Modo calle le dijo a Juan «le escribió a las 5:50 p.m.» por un mensaje de las 11:50 de Guatemala (17:50 UTC).
         run: node .github/hora-alma.js apps-script
 
+      - name: Relojes en 12 horas en los tableros, el Kindle, el Hub y la app («5:30 p. m.»; los relojes «05:30» con la palabra del momento) (dobles)
+        # Juan, 5-dic-2026: «siempre formato de 12 horas». Una sola función por plataforma (js/sa-hora.js, apps-script/horapantalla.js, Comun.hora).
+        run: node .github/hora-12.js
+
       - name: La Jornada de Alma, la fase del día en la zona de cada administrador, Urgencia solo con la lista fija y la Conversación del día en todos los canales (dobles)
         # 25-nov: 0 de 12 interacciones de Juan arrancaban con el contexto del día; cada llamada era una conversación aislada (#1036).
         run: node .github/jornada.js apps-script
@@ -434,6 +443,10 @@ jobs:
       - name: Lo que una regla fija ya responde (early check-in, maletas, late checkout) no se le pregunta a Juan (dobles)
         # 27-nov: Juan recibió la decisión A/B/C de un early check-in con salida el mismo día; la regla ya decía «solo maletas» (#1120).
         run: node .github/early-regla.js apps-script
+
+      - name: Alma no promete horarios que chocan (uso diurno, ingreso temprano, salida tarde, extender) (dobles)
+        # 5-dic: una consulta pidió uso diurno el día que salía otro huésped y Alma contestó «queda anotado» sin mirar el calendario.
+        run: node .github/horarios-alma.js apps-script
 
       - name: Respuesta con fuentes, Alma revisa la ficha y las fotos antes de llamar al equipo (dobles)
         # 3 y 4-nov: un huésped preguntó si Ignacio 301 tiene TV en cada habitación; las fotos de limpieza lo mostraban (#446 T11).
@@ -519,6 +532,9 @@ jobs:
         # 12-nov: con una extensión el PIN de igloohome no se renueva (Estrella, Ignacio 1206; Luis, Ignacio 904) y salía el
         # código de emergencia aunque el PIN ya estaba en la conversación (9 dígitos en su línea: nadie lo veía).
         run: node .github/codigos-acceso.js apps-script
+      - name: Limpieza de mañana sin código del equipo, nunca urgente; la limpieza que falta sí (dobles)
+        # 5-dic: Juan (#1329): «una limpieza sin códigos del día de mañana nunca debe ser considerada como urgente… La limpieza, sí.»
+        run: node .github/limpieza-sin-codigo.js apps-script
       - name: Pedidos en órbita, rápido cerca y largo lejos, check que se va, sin porcentajes ni datos sensibles y sin movimiento si se pide (dobles)
         # 13-nov: Juan quiere ver en el inicio lo que Alma sigue trabajando en segundo plano (#509 T3, prototipo «C · Órbita»).
         run: node .github/orbita.js apps-script
@@ -528,6 +544,9 @@ jobs:
       - name: Tras una notificación, Alma solo contesta si le responden; otra plática o ruido, silencio (dobles)
         # 17-nov: Juan: en llamada o modo continuo, cualquier voz después del aviso se tomaba como su respuesta.
         run: node .github/aviso-respuesta.js apps-script
+      - name: El aviso que la app le pasa a Alma en la llamada no cuenta como palabras de Juan (dobles)
+        # 4-dic: Juan: el aviso «(Aviso de la app, no lo dije yo…)» se coló en las palabras de un pedido a Claudio.
+        run: node .github/literal-aviso.js apps-script
       - name: Ahorro del cupo de Google, conteo por función, intervalos respetados y lo del webhook en la misma vuelta (dobles)
         # 14-nov: el Hub gastaba 7 000–12 000 llamadas al día y «Huéspedes» (lo automático de procesarCola) era el 65–70 %,
         # casi plano de madrugada. Ahora cada llamada dice qué función la hizo y lo que se repetía sin necesidad se espacia.
@@ -563,6 +582,9 @@ jobs:
       - name: Versión nueva sola, la página abierta se recarga con el código nuevo, nunca en una llamada ni con un borrador y sin bucles (dobles)
         # 4-dic-2026: Juan veía una versión vieja de Pendientes, avisos y Pruebas: la app deja el inicio abierto por días.
         run: node .github/version-nueva.js
+      - name: Una sola Recarga (SARecarga) y la Caja negra dice por qué se cargó cada página, sin ids (dobles)
+        # 5-dic-2026: Juan veía «crashes»: la conversación se cerraba, se actualizaba y volvía al inicio; nadie sabía quién recargaba.
+        run: node .github/recarga-unica.js
       - name: WhatsApp a socios, el número sale de Mi, fuera de 24 h siempre plantilla, «listo» solo con el estado de Meta y si escriben se les contesta (dobles)
         # 13-nov: Juan pidió escribirle a dos socios; Alma no encontró sus números (le preguntó por el apartamento vecino),
         # dijo que ya estaba sin confirmación (no salió nada) y un socio que escribe a veces se queda sin respuesta.
@@ -627,6 +649,12 @@ jobs:
         # 16-nov: Juan quiere ver en pantalla lo que hace desarrollo mientras habla con Claudio (#550, prototipos A y B, como el
         # panel «Agent Huddle»): sin pasos reales de la sesión de Claude, la barra es la etapa, nunca un porcentaje.
         run: node .github/panel-claudio.js apps-script
+      - name: Modos de Claudio, piensa en Claude Code y ejecuta con tokens, la llave del pedido sin gastarla, tres modos y el de fábrica (dobles)
+        # 6-dic: Juan quiere pensar en el plan y ejecutar con tokens, y poder cambiarlo en Ajustes (Decisión 011).
+        run: node .github/claudio-modos.js apps-script
+      - name: Publicar páginas, el Hub sube a Cloudflare solo lo servido que cambió y su llave no sale del Hub (dobles)
+        # 6-dic: lo que unen Claudio por la API o Alma tiene que salir en hub.spacioam.com sin una sesión de Claude Code (Decisión 006).
+        run: node .github/publicar-kv.js apps-script
       - name: Registro de proyectos, una sola hoja para Claudio de la app y las sesiones de Claude Code, upsert sin borrar, filtros, Claudio ve los dos orígenes, la vista por esfera y nada personal (dobles)
         # 24-nov-2026: Juan no veía qué quedaba pendiente entre la sesión de Claude Code y Claudio de la app.
         run: node .github/registro-proyectos.js apps-script
@@ -646,6 +674,14 @@ jobs:
         # 4-dic-2026: Juan eligió la plataforma de prototipos A: todas sus pruebas en un solo lugar, las 5 más recientes arriba y
         # lo demás por tipo; lo que ya abrió baja de tono, como un correo leído.
         run: node .github/pruebas-historial.js apps-script
+      - name: Armazón de la prueba, un solo diseño en toda prueba, el prototipo grande, el micrófono siempre y Elegir aparte
+        # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
+        # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
+        run: node .github/armazon-prueba.js
+      - name: Modo conversación y Modo instrucción, el ajuste en un solo lugar, silencio sin ElevenLabs y la roca con el micrófono (dobles)
+        # 5-dic-2026: «A veces el usuario no necesita una conversación, solo dar una instrucción… Alma ya no responde:
+        # escucha, transcribe y ejecuta… Tiene que ser silencio. Pero el sonido del inicio de la llamada tiene que seguir».
+        run: node .github/modo-instruccion.js apps-script
       - name: Claudio local, sin ElevenLabs, con su mismo prompt, su ficha y sus herramientas, solo el principal y lo dicho limpio y corto (dobles)
         # 16-nov: Juan quiere que Claudio sea local para no gastar créditos de ElevenLabs en sesiones largas de trabajo (#629):
         # el dictado y la voz del iPhone en la app, y aquí el turno con el modelo rápido.
@@ -803,6 +839,12 @@ jobs:
       - name: Alma usa los kits, elige, abre, avanza fase por fase y cierra en el registro, sin datos personales y solo el principal (dobles)
         # 4-dic-2026: Juan aprobó que Alma también use los kits para pedidos de operación («Kits: sí»).
         run: node .github/kits-alma.js apps-script
+      - name: Prueba A/B de skills contra agentes, mismas reglas en los dos caminos, juez ciego, nada se manda y tope de gasto (dobles)
+        # Juan, 5-dic-2026: comparar los dos modelos con tareas nuestras durante 3 días, con un tope de US$10.
+        run: node .github/prueba-ab.js apps-script
+      - name: Dialecto medido, cuenta tokens con count_tokens, prueba de calidad con tope fijo de US$5 y la caché por función (dobles)
+        # Juan, 5-dic-2026: el idioma entre agentes solo cambia si se mide primero y ahorra al menos 25 % sin bajar la calidad.
+        run: node .github/dialecto.js apps-script
       - name: Saludos grabados con la voz nivelada, una exclamación como mucho y solo al saludar, ningún tono con picos (dobles)
         # 27-nov-2026: Juan aprobó la voz nivelada («A»); los tonos alegre y juguetón tenían poca estabilidad y mucho style.
         run: node .github/saludos-nivelados.js apps-script
@@ -864,6 +906,9 @@ jobs:
       - name: Turno en vivo, en Modo calle o conferencia el estado se contesta con hechos, el sí al borrador sale en el turno, la voz local con plazo largo y el chat pinta lo de segundo plano (dobles)
         # 25-nov-2026: «Me decía que estaba en eso, pero jamás me dio una respuesta»: cuatro turnos de la conferencia en segundo plano sin una vuelta del modelo.
         run: node .github/turno-vivo.js apps-script
+      - name: ¿Se envió? una sola verdad, la auditoría al colgar y el estado en cualquier canal consultan el registro de envíos y la plataforma, nunca dicen «no salió» (dobles)
+        # 5-dic-2026: «Alma me dijo 2 veces después del envío que el mensaje no se había enviado»: la auditoría miró solo la llamada y no el registro.
+        run: node .github/envio-verdad.js apps-script
       - name: Espera de Alma, tecleo para lo corto y coro de espera pasados 2,5 s; envío confirmado de fondo, sin tecleo, «lo estoy enviando» y aviso si falla (dobles)
         # 17-nov-2026 (Juan): «el typing es mientras se procesa; el eco es el sonido de espera» y «después de confirmado el envío, ya no typing».
         run: node .github/espera-coro.js apps-script
@@ -879,6 +924,9 @@ jobs:
       - name: Correo a Claudio, lo que Juan manda a alma@ (con su firma, en «Para») entra a la Biblioteca de Claudio una sola vez y nada de otros (dobles)
         # 18-nov-2026 (pedido pc1795012841121): «¿qué te parece si te mando correos a alma@spacioam.com? ¿Podrías verlo?».
         run: node .github/buzon-claudio.js apps-script
+      - name: Correo con Alma, el triage de todas las cuentas solo lee (nada que envíe, responda, reenvíe, archive ni marque como leído), con el formato de Juan y los enlaces de los datos (dobles)
+        # 5-dic-2026: «Me gustaría que también los estuvieses leyendo y dándome resúmenes, similar a como lo tenemos aquí en el chat».
+        run: node .github/correo-triage.js apps-script
       - name: La captura que Juan le mandó a Alma (30 min) llega a Claudio en la instrucción privada del pedido, nunca en el issue (dobles)
         # 18-nov-2026 (pedido pc1795009527355): «Mira esta pantalla. Hay un ícono mal posicionado.» y el pedido salió sin la captura.
         run: node .github/pantalla-claudio.js apps-script

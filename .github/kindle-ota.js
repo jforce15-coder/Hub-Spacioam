@@ -170,6 +170,39 @@ const estado = r => Object.fromEntries((fs.existsSync(path.join(r, EXT_REL, 'con
   ok(res() === 'igual 3', '2 · y la versión mala no se vuelve a bajar');
   ok(sh(['ota_salud']).trim() === 'salud ok', '2 · tablero.sh ota_salud responde');
 }
+/* 2b · Juan, 5-dic-2026: «se conecta al internet, pero al actualizar dice que no tiene internet» (y en el otro Kindle «código
+   000»). curl falla (exit 6, código 000) y el sistema no dice CONNECTED, pero KOReader sí tiene red: usa lo que bajó
+   KOReader (ota/ko) y «sin wifi» solo cuando no se ve la red por ningún lado. */
+{ const r = kindle('k2b'), srv = path.join(TMP, 'servidor-b'), bin = path.join(TMP, 'bin-b'), rutas = path.join(TMP, 'rutas');
+  fs.mkdirSync(srv); fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\necho "$*" >> "$OTA_SERVIDOR/pedidos"\nprintf 000\nexit 6\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'lipc-get-prop'), '#!/bin/sh\ncase "$*" in *cmState*) echo NA ;; esac\n', { mode: 0o755 });
+  fs.appendFileSync(path.join(r, EXT_REL, 'config', 'pantalla.conf'), 'ESPERA_WIFI=1\n');
+  const sh = (args, extra) => { try { return cp.execFileSync('sh', [path.join(r, EXT_REL, 'bin', 'tablero.sh')].concat(args), { env: Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, OTA_SERVIDOR: srv, SILENCIO: '1', TABLERO_FUENTES: path.join(TMP, 'sin-fuentes'), TABLERO_RUTAS: rutas }, extra || {}), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }); } catch (e) { return String(e.stdout || ''); } };
+  const dir = path.join(r, EXT_REL, 'cache', 'ota'), res = () => { const f = path.join(dir, 'resultado'); return fs.existsSync(f) ? leer(f).trim() : '(nada)'; };
+  const red = () => (fs.existsSync(path.join(dir, 'red.txt')) ? leer(path.join(dir, 'red.txt')).trim() : '');
+  fs.writeFileSync(rutas, 'Iface\tDestination\tGateway\n');
+  sh(['actualizar']);
+  ok(res() === 'error sin wifi' && /^cm=na ko=no ruta=no por=curl curl=6$/.test(red()), '2b · sin wifi de verdad (ni el sistema, ni KOReader, ni una ruta, y curl no encuentra el servidor): «error sin wifi» (' + res() + ' · ' + red() + ')');
+  fs.writeFileSync(rutas, 'Iface\tDestination\tGateway\nwlan0\t00000000\t0101A8C0\n');
+  sh(['actualizar']);
+  ok(res().startsWith('error no se pudo bajar el aviso de versión (no se encuentra el servidor') && !res().includes('000') && /ruta=si/.test(red()), '2b · con una ruta de salida ya no dice «sin wifi»: dice que no encontró el servidor, sin «código 000» (' + res() + ')');
+  sh(['actualizar'], { OTA_KO_RED: '1' });
+  ok(/ko=si/.test(red()), '2b · OTA_KO_RED=1 (KOReader ve el wifi) queda en el diagnóstico');
+  /* KOReader ya bajó el aviso y el paquete (Ota.prebajar): instala con eso aunque curl no ande, y la firma se revisa igual */
+  const p2 = firmado(2, version(2)), ko = path.join(dir, 'ko'); fs.mkdirSync(ko, { recursive: true });
+  fs.writeFileSync(path.join(ko, 'tablero.txt'), p2.txt); fs.writeFileSync(path.join(ko, 'tablero-2.paq'), p2.paq);
+  sh(['actualizar'], { OTA_KO_RED: '1' });
+  ok(res() === 'instalada 2' && Ota_v(r) === 2 && /por=ko/.test(red()), '2b · con lo que bajó KOReader (ota/ko) instala la versión 2 aunque curl no ande (' + res() + ')');
+  const p3 = firmado(3, version(3), { llave: otra.privateKey });
+  fs.writeFileSync(path.join(ko, 'tablero.txt'), p3.txt); fs.writeFileSync(path.join(ko, 'tablero-3.paq'), p3.paq);
+  sh(['actualizar'], { OTA_KO_RED: '1' });
+  ok(res().includes('la firma no es nuestra') && Ota_v(r) === 2, '2b · lo bajado por KOReader pasa por la misma firma: uno firmado con otra llave no se instala (' + res() + ')');
+  fs.writeFileSync(path.join(ko, 'tablero.txt'), firmado(3, version(3)).txt); fs.utimesSync(path.join(ko, 'tablero.txt'), new Date(Date.now() - 3600e3), new Date(Date.now() - 3600e3));
+  sh(['actualizar'], { OTA_KO_RED: '1' });
+  ok(Ota_v(r) === 2 && /por=curl/.test(red()), '2b · un aviso de KOReader de hace más de 15 min no se usa (vuelve a curl)');
+  ok(/^cm=\S+ ko=\S+ ruta=\S+ wifi=(si|no)$/.test(sh(['red']).trim()), '2b · tablero.sh red dice cómo ve la red (' + sh(['red']).trim() + ')');
+}
 function Ota_v(r) { const t = path.join(r, V_LUA); return fs.existsSync(t) ? Number((/version = (\d+)/.exec(leer(t)) || [0, 0])[1]) : 0; }
 
 /* 3 · Dentro de KOReader */

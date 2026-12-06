@@ -90,7 +90,7 @@ ok(/flota: true/.test((INI.match(/SANav\.mount\(\{[^\n]*/) || [''])[0]) && /var 
 ok(/html\[data-tb="b"\]:is\(\.tv-on, \.tvb-on, \[data-roca-lugar\]:not\(\[data-roca-lugar="cc"\]\)\) \.tb-barra,\n[^\n{]*\{ opacity: 0; \}/.test(INI) &&
   /html\[data-tb="b"\]:is\(\.tv-on, \.tvb-on, \[data-roca-lugar\]:not\(\[data-roca-lugar="cc"\]\)\) \.tb-barra button,\n[^\n{]*\{ pointer-events: none; \}/.test(INI),
   '3 · con la roca minimizada (tarjeta, bento o Tu día) la barra Tablero/Pendientes se esconde');
-ok(/html\.tvb-on :is\(#b-comp, #b-calle, #b-conf\) \{ opacity: 0 !important; pointer-events: none !important; \}/.test(INI), '3 · y en el teléfono los redondos que caerían encima de la roca o de la píldora también');
+ok(/html\.tvb-on :is\(#comp-ind, #b-calle, #b-conf\) \{ opacity: 0 !important; pointer-events: none !important; \}/.test(INI), '3 · y en el teléfono los redondos que caerían encima de la roca o de la píldora también');
 ok(/classList\.contains\("tvb-on"\) && g\.W < 700\) x = -1;/.test(INI), '3 · la píldora «en curso» va arriba de la roca de la esquina, nunca encima de «Pregúntale a Alma»');
 
 /* 4 · Notificaciones dentro de Pendientes */

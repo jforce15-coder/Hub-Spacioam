@@ -32,13 +32,18 @@
       texto completo; la edición vigente no cambia hasta que están todos; el modelo que falla se reintenta, la vuelta que
       se corta vence sola y la sigue el activador de respaldo; demasiadas vueltas = error sin publicar; aprender no arma;
       a lo mucho 2 por fuente si hay variedad, sin deportes ni farándula, 14 días en un tema lento sin repetir lo ya salido,
-      y por qué una pieza quedó sin texto completo (HTTP 403).
+      y por qué una pieza quedó sin texto completo (HTTP 403). (5-dic-2026) Si el activador de la vuelta siguiente no corre
+      o no se puede crear, el respaldo de procesarCola la corre y el armado termina solo; con el cupo en pausa de fondo o
+      el Hub apagado por el traslado, lectura_armado lo dice y, con el cupo, sigue solo cuando baja.
    12. (#1170 T5 · Lectura por perfil; temas de fábrica de familia, 2-dic-2026) un Kindle de familia sin elegir trae
       Crianza y estoicismo, Vida y bienestar, Ciencia y España, nómadas digitales y Nueva Zelanda (8 fuentes); marca SUS temas (de su catálogo: sin los temas propios del
       principal) y agrega SUS fuentes (probadas antes; «Mis fuentes»), y la Lectura del principal no cambia; un solo
       armado con la unión (un tema compartido se arma una vez; el correo a Amazon solo con los del principal) y cada
       perfil ve lo suyo en el índice, los temas, el EPUB, el mapa, la búsqueda, las fotos y el archivo; lo que marcó al
       armarse queda fijo toda la semana y una edición de antes de los perfiles es toda del principal.
+   13. (5-dic-2026) Nuestra semana: siempre primero y fuera del tope de 10, de los PR unidos y del registro, con las
+      citas y los enlaces de los datos (nunca del modelo), sin el modelo sale igual y un Kindle de familia no la ve; los
+      temas «Anthropic y Claude» y «Empresas que innovan» en el catálogo; Forrest Frank en Fe como maestro de la fe.
    node .github/lectura.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -101,7 +106,7 @@ function caja(o) {
       newTrigger: h => { const a = { h, getHandlerFunction: () => h }; const b = { timeBased: () => b, onWeekDay: d => { a.dia = d; return b; }, atHour: x => { a.hora = x; return b; }, nearMinute: x => { a.min = x; return b; }, inTimezone: z => { a.zona = z; return b; }, after: x => { a.after = x; return b; }, create: () => { activadores.push(a); return a; } }; return b; } },
     uf_: (u) => { pedidos.push(u); return resp(u); },
     ufAll_: (l) => { if (o.loteFalla) throw new Error('DNS'); l.forEach(x => pedidos.push(x.url)); return l.map(x => resp(x.url)); },
-    claude_: (modelo, max, system, user, temp) => { ia.push({ modelo, system, user, temp }); return typeof o.ia === 'function' ? o.ia(user) : o.ia !== undefined ? o.ia : !/Blog A/.test(user) ? 'Nada vale la pena: {"piezas":[]}'
+    claude_: (modelo, max, system, user, temp) => { ia.push({ modelo, max, system, user, temp }); return typeof o.ia === 'function' ? o.ia(user) : o.ia !== undefined ? o.ia : !/Blog A/.test(user) ? 'Nada vale la pena: {"piezas":[]}'
       : '```json\n{"piezas":[{"n":3,"titulo":"Regla nueva","resumen":"Explica el registro."},{"n":1,"titulo":"Suben las tarifas","resumen":"Un 8 %.","enlace":"https://inventado.test"},{"n":99,"titulo":"No existe","resumen":"x"},{"n":1,"titulo":"Repetida","resumen":"x"}]}\n```'; },
     creatorEscalonModelo_: () => 'modelo-barato', cupoFuncion_() {}, cupoCanal_() {}, cupoPermite_: () => !o.sinCupo, trasladoApagado_: () => false,
     acortarEnTexto_: t => t, adminsOp_: () => [{ email: 'juan@prueba.test', principal: true }, { email: 'ana@prueba.test' }]
@@ -178,8 +183,8 @@ function caja(o) {
   ok(a1 === true && a2 === false && ct.activadores.length === 1 && t.h === 'lecturaSemanal' && t.dia === 'SATURDAY' && t.hora === 7 && t.zona === 'Europe/Madrid', '4 · el activador es uno solo: sábado a las 7 de Madrid (instalar dos veces no lo duplica)');
   ct.run("ScriptApp.newTrigger('lecturaSemanal').timeBased().create()"); ct.run('lecturaAsegurarActivador_()');
   ok(ct.activadores.length === 1, '4 · si hubiera dos, deja uno');
-  const cc = caja({ sinCupo: true }); cc.run('lecturaSemanal()');
-  ok(!Object.keys(cc.drive).length && !cc.props.LECTURA_SEMANA, '4 · sin cupo de Google no gasta la semana: aprender la manda después'); }
+  const cc = caja({ sinCupo: true }); cc.run('lecturaReloj_ = function () { return ' + AHORA + '; }; lecturaSemanal()');
+  ok(!cc.pedidos.length && !cc.ia.length && cc.props.LECTURA_ARMADO && !JSON.parse(cc.props.LECTURA_ARMADO).hechos.length, '4 · sin cupo de Google no gasta: el armado empieza sin ir a internet (queda a la vista) y sigue cuando el cupo baja'); }
 
 /* 5 · Fuentes y temas */
 { const c = caja(), cfg = () => c.run('lecturaCfg_()'), fuentes = id => cfg().temas.find(t => t.id === id).fuentes;
@@ -198,6 +203,9 @@ function caja(o) {
   ok(q2.ok && !fuentes('ia').some(f => f.nombre === 'Blog A en IA'), '5 · quitar una fuente por su nombre, sin decir el tema');
   const sp = c.run("lecturaFuente_({ tema: 'ia', url: 'https://sinprobar.test/rss', sin_probar: true })");
   ok(sp.ok && sp.verificado === false && !c.pedidos.includes('https://sinprobar.test/rss'), '5 · el robot puede guardarla sin probar (sin_probar) y queda sin verificar');
+  /* Con el catálogo (19 desde el 5-dic-2026) y el tema propio de prueba son 20, el tope: uno más no entra hasta quitar otro. */
+  const lleno = c.run("lecturaTema_({ tema: 'Viajes con niños' })"); c.run("lecturaTema_({ tema: 'diseno', quitar: true })");
+  ok(!lleno.ok && /Ya hay 20 temas/.test(lleno.error), '5 · con 20 temas (el tope) no entra otro: dice que quites uno antes');
   const t1 = c.run("lecturaTema_({ tema: 'Viajes con niños', enfoque: 'destinos tranquilos' })");
   ok(t1.ok && t1.nuevo && cfg().temas.some(t => t.id === 'viajes-con-ninos' && t.enfoque === 'destinos tranquilos') && /no tiene fuentes/.test(t1.aviso), '5 · agregar un tema (avisa que le faltan fuentes)');
   const t2 = c.run("lecturaTema_({ tema: 'viajes con niños', quitar: true })");
@@ -473,8 +481,8 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   /* Los marcados: de fábrica, cambiar, el tope */
   const cf = caja({ props: { LECTURA_FAVORITOS: undefined } }); delete cf.props.LECTURA_FAVORITOS;
   const fav0 = cf.run('lecturaFavoritos_()'), FAV = cf.run('LECTURA_FAV_DEF_'), MAX = cf.run('LECTURA_MAX_ACTIVOS_');
-  ok(MAX === 10 && FAV.join() === 'renta,ia,crianza,finanzas,noticias,politica,trading,psicologia,fe' && fav0.join() === 'renta,ia,vacio,crianza,finanzas,noticias,politica,trading,psicologia,fe',
-    '10 · marcados de fábrica: los 5 de antes, política, trading, psicología y fe (y los temas propios), en el orden del catálogo; el tope es 10');
+  ok(MAX === 10 && FAV.join() === 'renta,ia,anthropic,crianza,finanzas,noticias,politica,trading,psicologia,fe' && fav0.join() === 'renta,ia,vacio,crianza,finanzas,noticias,politica,trading,psicologia,fe',
+    '10 · marcados de fábrica: los 5 de antes, Anthropic y Claude, política, trading, psicología y fe (y los temas propios), en el orden del catálogo hasta el tope de 10 (con un tema propio, el último no cabe)');
   const f1 = cf.run("lecturaFavoritosCambiar_('+ciencia, -vacio')"), f2 = cf.run("lecturaFavoritosCambiar_('+tecnologia, +negocios')"), f3 = cf.run("lecturaFavoritosCambiar_('política, Trading')"), f4 = cf.run("lecturaFavoritosCambiar_('cocina marciana')");
   ok(f1.ok && f1.favoritos.includes('Ciencia') && !f1.favoritos.includes('Tema sin nada') && !f2.ok && /máximo es 10/.test(f2.error) && f3.ok && f3.favoritos.join() === 'Política y actualidad,Trading' && JSON.parse(cf.props.LECTURA_FAVORITOS).join() === 'politica,trading' && !f4.ok && /No encontré/.test(f4.error),
     '10 · cambiar los marcados: «+tema» y «-tema» suman o quitan; una lista los reemplaza; más de 10 o un tema que no existe no se guardan');
@@ -486,7 +494,8 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   const h0 = cf.run("lecturaHerramienta_({ email: 'ana@prueba.test' }, { tema: '+ciencia' })"), h1 = cf.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, { tema: '+ciencia' })"), h2 = cf.run("lecturaHerramienta_({ email: 'juan@prueba.test', principal: true }, {})");
   ok(!h0.ok && h1.ok && h1.favoritos.includes('Ciencia') && h2.max_marcados === 10 && h2.temas.some(t => t.tema === 'Ciencia' && t.marcado) && /tema «\+a,-b» marca/.test(leer('agente.js')) && /case 'lectura_temas_favoritos'/.test(leer('Código.js')),
     '10 · Alma (lectura_ajustar con tema «+a, -b») marca o desmarca solo con Juan, y su lista dice cuáles están marcados');
-  const t1 = cf.run("lecturaTema_({ tema: 'Viajes con niños', linea: 'Destinos tranquilos' })"), cf2 = caja(); cf2.props.LECTURA_FAVORITOS = JSON.stringify(cf2.run('lecturaCfg_()').temas.slice(0, 10).map(t => t.id));
+  cf.run("lecturaTema_({ tema: 'diseno', quitar: true })");   // 20 temas = el tope: lugar para uno nuevo
+  const t1 = cf.run("lecturaTema_({ tema: 'Viajes con niños', linea: 'Destinos tranquilos' })"), cf2 = caja(); cf2.run("lecturaTema_({ tema: 'diseno', quitar: true })"); cf2.props.LECTURA_FAVORITOS = JSON.stringify(cf2.run('lecturaCfg_()').temas.slice(0, 10).map(t => t.id));
   const t2 = cf2.run("lecturaTema_({ tema: 'Viajes con niños' })");
   ok(t1.ok && t1.marcado === true && JSON.parse(cf.props.LECTURA_FAVORITOS).includes('viajes-con-ninos') && cf.run('lecturaCfg_()').temas.find(t => t.id === 'viajes-con-ninos').linea === 'Destinos tranquilos' && t2.ok && t2.marcado === false && /máximo/.test(t2.aviso_mis_temas),
     '10 · un tema nuevo entra marcado si hay lugar (si ya hay 10, lo dice)');
@@ -647,6 +656,48 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     '11 · robot: lectura_armar con guardar empieza el armado por partes; lectura_armado dice cómo va (solo lee) y lectura_seguir corre una vuelta');
   const sinIA = cr.run("lecturaRobot_({ action: 'lectura_armar', sin_ia: true })");
   ok(sinIA.ok && sinIA.temas.length === 9 && sinIA.temas[0].por_fuente.X <= 2 && st(cr).hechos.length === 6, '11 · lectura_armar con sin_ia sigue siendo gratis y de una vuelta (no toca el armado en curso)');
+
+  /* 5-dic-2026: el rearmado hizo 1 vuelta y en 29 min no hubo segunda (el activador de un solo uso no corrió). El respaldo
+     de procesarCola (lecturaRespaldo_) la corre cuando lleva más de 4 min de atraso, y el armado termina solo. */
+  reloj = H; const cp = nueva(); cp.props.LECTURA_DOC = JSON.stringify({ id: 'vieja', version: '20261128060000', semana: '2026-11-28', n: 7 });
+  cp.run("lecturaRobot_({ action: 'lectura_armar', guardar: true, de_nuevo: true })"); cp.activadores.length = 0;   // el activador se pierde: nunca corre
+  reloj += 60e3; const r0 = cp.run('lecturaRespaldo_()');
+  ok(r0 === null && st(cp).hechos.length === 3 && cp.ia.length === 3, '11 · el respaldo no se adelanta: a 1 min la vuelta siguiente todavía es del activador');
+  let vueltasResp = 0; for (let k = 0; k < 8 && cp.props.LECTURA_ARMADO; k++) { reloj += 5 * 60e3; cp.activadores.length = 0; if (cp.run('lecturaRespaldo_()')) vueltasResp++; }
+  const ultP = JSON.parse(cp.props.LECTURA_ULTIMA || '{}'), docP = cp.props.LECTURA_DOC ? JSON.parse(cp.drive[JSON.parse(cp.props.LECTURA_DOC).id] ? cp.drive[JSON.parse(cp.props.LECTURA_DOC).id].texto : '{"temas":[]}') : { temas: [] };
+  ok(!cp.props.LECTURA_ARMADO && vueltasResp >= 2 && ultP.estado === 'lista' && docP.temas.length === 9 && JSON.parse(cp.props.LECTURA_DOC).id !== 'vieja',
+    '11 · sin que el activador corra nunca, el respaldo (cada 5 min de atraso) sigue las vueltas y el armado termina y se guarda solo');
+  reloj = H; const cq = nueva(); cq.run("lecturaRobot_({ action: 'lectura_armar', guardar: true })"); cq.activadores.length = 0; reloj += 5 * 60e3; cq.run('lecturaRespaldo_()');
+  const eq = cq.run("lecturaRobot_({ action: 'lectura_armado' })");
+  ok(eq.armado.respaldos === 1 && /no salió sola/.test(eq.armado.aviso) && eq.armado.hechos === 6 && eq.armado.siguiente, '11 · lectura_armado dice que la vuelta la corrió el respaldo (aviso, respaldos) y cuándo sale la siguiente');
+  ok(/lecturaRespaldo_\(inicioCola\)/.test(leer('Código.js')), '11 · procesarCola (cada minuto) llama al respaldo de la Lectura');
+  /* El activador no se puede crear (tope de activadores del proyecto): la vuelta lo dice y el respaldo la sigue */
+  reloj = H; const cn = nueva(); cn.ctx.ScriptApp.newTrigger = () => { throw new Error('Esta secuencia de comandos tiene demasiados activadores'); };
+  cn.run("lecturaRobot_({ action: 'lectura_armar', guardar: true })"); const en = cn.run("lecturaRobot_({ action: 'lectura_armado' })");
+  ok(/No pude programar la vuelta siguiente \(Esta secuencia de comandos tiene demasiados activadores\)/.test(en.armado.aviso) && en.armado.hechos === 3, '11 · si el activador no se puede crear, lectura_armado lo dice (antes solo quedaba en el registro)');
+  for (let k = 0; k < 8 && cn.props.LECTURA_ARMADO; k++) { reloj += 5 * 60e3; cn.run('lecturaRespaldo_()'); }
+  ok(!cn.props.LECTURA_ARMADO && JSON.parse(cn.props.LECTURA_ULTIMA || '{}').estado === 'lista', '11 · sin activadores, el respaldo termina el armado igual');
+
+  /* La causa del 5-dic: el cupo de Google en pausa de fondo (64,8 %). lecturaSeguir salía mudo y sin activador, y aprender
+     tampoco llegaba a la Lectura: el armado se quedó 7 h en 9 de 12. Ahora dice «en pausa» y sigue solo cuando baja. */
+  reloj = H; let cupo = true; const cz = nueva(); cz.run('cupoPermite_ = function () { return CUPO_(); }; cupoNivel_ = function () { return { pct: 64.8 }; }', { CUPO_: () => cupo });
+  cz.run('lecturaEnviar_({ ahora: ' + H + ' })'); cupo = false; const iaAntes = cz.ia.length;
+  reloj += 60e3; cz.run('lecturaSeguir()'); const ez = cz.run("lecturaRobot_({ action: 'lectura_armado' })");
+  ok(cz.ia.length === iaAntes && ez.armado.pausa && ez.armado.pausa.motivo === 'cupo' && /cupo de Google \(65 %\)/.test(ez.armado.pausa.texto) && seguir(cz).length === 1 && seguir(cz)[0].after === 600000 && ez.armado.hechos === 3,
+    '11 · con el cupo en pausa, lecturaSeguir no arma, pero lo dice en lectura_armado («En pausa por el cupo de Google (65 %)») y se vuelve a mirar en 10 min');
+  reloj += 5 * 60e3; const rz = cz.run('lecturaRespaldo_()');
+  ok(rz === null && cz.ia.length === iaAntes, '11 · en pausa, el respaldo no se adelanta (la vuelta siguiente es a los 10 min)');
+  reloj += 6 * 60e3; cz.activadores.length = 0; cz.run('lecturaSeguir()');
+  ok(cz.ia.length === iaAntes && st(cz).pausa.motivo === 'cupo' && seguir(cz).length === 1, '11 · si sigue en pausa, lo vuelve a mirar en otros 10 min (nunca se queda sin activador)');
+  cupo = true; for (let k = 0; k < 6 && cz.props.LECTURA_ARMADO; k++) { reloj += 10 * 60e3; cz.run('lecturaSeguir()'); }
+  ok(!cz.props.LECTURA_ARMADO && JSON.parse(cz.props.LECTURA_ULTIMA || '{}').estado === 'lista' && cz.ia.length === 9, '11 · cuando el cupo baja, el armado sigue solo (sin aprender ni el robot) y se guarda');
+  /* El sábado 7:00 con el cupo en pausa: el armado empieza sin armar nada (queda a la vista) y la pausa lo dice */
+  reloj = H; const cs = nueva(); cs.run('cupoPermite_ = function () { return false; }'); cs.run('lecturaSemanal()');
+  ok(st(cs) && st(cs).hechos.length === 0 && !cs.ia.length && cs.props.LECTURA_SEMANA === '2026-12-05' && seguir(cs).length === 1, '11 · el sábado con el cupo en pausa, el armado empieza sin gastar (no va a internet) y queda a la vista');
+  cs.run('lecturaSeguir()'); ok(st(cs).pausa && st(cs).pausa.motivo === 'cupo' && !cs.ia.length, '11 · …y su primera vuelta dice que está en pausa por el cupo');
+  /* El Hub apagado por el traslado: el armado no sigue aquí, pero lo dice */
+  reloj = H; const ct2 = nueva(); ct2.run('lecturaEnviar_({ ahora: ' + H + ' })'); ct2.run('trasladoApagado_ = function () { return true; }'); reloj += 60e3; ct2.run('lecturaSeguir()');
+  ok(st(ct2).pausa && st(ct2).pausa.motivo === 'traslado' && !seguir(ct2).length && ct2.run('lecturaRespaldo_()') === null, '11 · con el Hub apagado por el traslado, lectura_armado dice «en pausa: traslado» y nada lo reprograma');
 }
 
 /* 12 · Lectura por perfil (#1170 T5, Juan 2-dic-2026: «Lectura: fuentes y temas de su elección» y «La Lectura del principal
@@ -667,7 +718,7 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   ok(JSON.stringify(arm0.perfiles) === JSON.stringify({ principal: ['renta', 'ia'], pana: FAB.split(',') }) && arm0.temas.map(t => t.id).join() === 'renta,ia,' + FAB && favP0 === 'renta,ia' && c.props.LECTURA_FAVORITOS === JSON.stringify(['renta', 'ia']) && c.props.LECTURA_CFG === cfg0,
     '12 · un perfil de familia que no eligió arma sus 4 temas de fábrica en la unión de la semana; la Lectura del principal no cambia');
   const sinFav = caja({ props: { LECTURA_CFG: '' } }), pDef = sinFav.run('lecturaFavoritos_(null, "principal")'), tNZ = sinFav.run('lecturaCfg_().temas.filter(function (t) { return t.id === "espana-nomadas-nz"; })[0]');
-  ok(!pDef.includes('espana-nomadas-nz') && pDef.join() === 'renta,ia,crianza,finanzas,noticias,politica,trading,psicologia,fe' && sinFav.run('lecturaCfg_().temas.length') <= 20
+  ok(!pDef.includes('espana-nomadas-nz') && pDef.join() === 'renta,ia,crianza,finanzas,noticias,politica,trading,psicologia,fe,anthropic' && sinFav.run('lecturaCfg_().temas.length') <= 20
     && tNZ && tNZ.nombre === 'España, nómadas digitales y Nueva Zelanda' && tNZ.linea === 'Vivir y trabajar entre España y Nueva Zelanda' && tNZ.fuentes.length === 8 && tNZ.fuentes.length <= sinFav.run('LECTURA_MAX_FUENTES_')
     && tNZ.fuentes.map(f => f.url).join() === 'https://www.eldebate.com/rss/home.xml,https://theobjective.com/feed/,https://www.europapress.es/rss/rss.aspx,https://www.theolivepress.es/feed/,https://www.interest.co.nz/rss,https://www.theplatform.kiwi/feed,https://nomadcapitalist.com/feed/,https://www.nomadicmatt.com/feed/'
     && tNZ.fuentes.every(f => f.v === 1) && /España/.test(tNZ.enfoque) && /nómadas digitales/.test(tNZ.enfoque) && /Nueva Zelanda/.test(tNZ.enfoque) && /neutrales/.test(tNZ.enfoque) && /hechos de la opinión/.test(tNZ.enfoque) && /sucesos ni farándula/.test(tNZ.enfoque),
@@ -723,6 +774,96 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     '12 · una edición de antes de los perfiles es toda del principal; un perfil de familia ve ahí sus temas de ahora (y nada en el archivo viejo)');
   const rc = c.run('lecturaCfgVer_()');
   ok(rc.perfiles.length === 2 && rc.perfiles[0].perfil === 'pana' && rc.perfiles[0].fuentes_propias === 1 && rc.favoritos.join() === 'renta,ia', '12 · lectura_cfg (robot, solo lee) cuenta los perfiles de familia: sus marcados y sus fuentes');
+}
+
+/* 13 · Nuestra semana, Anthropic y Claude, Empresas que innovan y Forrest Frank (Juan, 5-dic-2026) */
+{ const H = h => new Date(AHORA - h * 3600e3).toISOString(), pedGh = [];
+  const ITEMS = [
+    { number: 1339, title: 'Correo con Alma: el triage no cuenta lo que manda el propio Hub', html_url: 'https://github.com/dueno/Hub-Spacioam/pull/1339', repository_url: 'https://api.github.com/repos/dueno/Hub-Spacioam', pull_request: { merged_at: H(20) },
+      body: '## Resumen\nAlma ya no cuenta sus propios correos como pendientes.\n![captura](https://img.test/a.png)\n```js\nvar x = 1;\n```\n| a | b |\n- [x] Debería verse limpio\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\nhttps://claude.ai/code/session_x' },
+    { number: 250, title: 'App: la roca respira más lento', html_url: 'https://github.com/dueno/alma-app/pull/250', repository_url: 'https://api.github.com/repos/dueno/alma-app', pull_request: { merged_at: H(50) }, body: 'La roca de inicio respira más despacio.' },
+    { number: 1200, title: 'Cambio de hace nueve días', html_url: 'https://github.com/dueno/Hub-Spacioam/pull/1200', repository_url: 'https://api.github.com/repos/dueno/Hub-Spacioam', pull_request: { merged_at: H(9 * 24) }, body: 'Viejo.' }];
+  const REG = [
+    { id: 'pj1', nombre: 'Lectura: Nuestra semana', estado: 'por probar', quien_espera: 'Juan', que_falta: 'Probarlo (3 pasos)', actualizado: AHORA - 864e5 },
+    { id: 'pj2', nombre: 'Color del halo', estado: 'espera a Juan', quien_espera: 'Juan', que_falta: 'Elegir A o B', actualizado: AHORA - 20 * 864e5 },
+    { id: 'pj3', nombre: 'Algo viejo', estado: 'unido', quien_espera: '', que_falta: '', actualizado: AHORA - 30 * 864e5 }];
+  const DOBLES = { unirGh_: (m, ruta) => { pedGh.push(ruta); return { codigo: 200, j: { total_count: ITEMS.length, items: ITEMS } }; }, regLista_: () => REG.slice() };
+  const DIEZ = ['renta', 'ia', 'crianza', 'finanzas', 'noticias', 'politica', 'trading', 'psicologia', 'fe', 'anthropic'];
+  const IA = u => /^SEMANA:/.test(u) ? JSON.stringify({ analisis: { hicimos: 'Arreglamos el correo [1] y la roca [2]; mira el #999 en https://inventado.test/x. También [77].', cambio: 'La roca respira más lento [2].', pendiente: 'Probar la Lectura [4].', decisiones: 'Elegir el color del halo [3].' },
+    piezas: [{ n: 2, titulo: 'Título inventado', enlace: 'https://inventado.test', bajada: 'La roca va más calmada [2]', resumen: 'Ahora respira más despacio.' }, { n: 99, bajada: 'x', resumen: 'x' }, { n: 2, bajada: 'repetida', resumen: 'x' }, { n: 3, bajada: 'Te espera una elección', resumen: 'Elige el color del halo.' }] })
+    : '{"piezas":[]}';
+  const cfgS = { temas: [CFG_PRUEBA.temas[0]].concat(JSON.parse(JSON.stringify(caja().run('LECTURA_DEF_.temas'))).filter(t => t.id !== 'renta')) };
+  const c = caja({ props: { LECTURA_CFG: JSON.stringify(cfgS), LECTURA_FAVORITOS: JSON.stringify(DIEZ) }, ia: IA });
+  Object.assign(c.ctx, DOBLES);
+  const arm = c.run('lecturaArmadoTemas_(lecturaCfg_())'), fav = c.run('lecturaFavoritos_()'), cat = c.run('lecturaCatalogoDe_(null).map(function (t) { return t.id; })');
+  ok(arm.temas[0].id === 'nuestra-semana' && arm.perfiles.principal[0] === 'nuestra-semana' && arm.perfiles.principal.length === 11 && fav.length === 10 && !fav.includes('nuestra-semana') && !cat.includes('nuestra-semana'),
+    '13 · Nuestra semana va SIEMPRE primero en la edición del principal y no cuenta para el tope de 10 marcados (no está en Mis temas)');
+  const r = c.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), sem = r.temas[0], por = sem.piezas[0];
+  ok(sem.id === 'nuestra-semana' && sem.nombre === 'Nuestra semana' && r.temas.length === 11 && sem.ia === true && pedGh.length >= 1 && /is%3Apr%20is%3Amerged%20merged%3A%3E%3D2026-11-28/.test(pedGh[0]) && /repo%3Ajforce15-coder%2FHub-Spacioam/.test(pedGh[0]) && /repo%3Ajforce15-coder%2Falma-app/.test(pedGh[0]),
+    '13 · Nuestra semana sale de los PR unidos en 7 días en el Hub y en la app (búsqueda de GitHub) con un pase del modelo, y la edición trae los 10 marcados detrás');
+  ok(por.titulo === 'La semana en Spacio AM' && por.bajada === '2 cambios unidos (1 en el Hub y 1 en la app) · 1 por probar · 1 espera tu decisión' && por.enlace === 'https://hub.spacioam.com/alma/proyectos.html' && !por.fw,
+    '13 · la portada: título fijo y las cuentas de los datos (un PR de hace 9 días no cuenta), su enlace al registro de proyectos y sin foto');
+  const todo = JSON.stringify(sem.piezas);
+  ok(/Arreglamos el correo \(Hub #1339\) y la roca \(App #250\)/.test(por.resumen) && !/#999|inventado|\[77\]|\[\d+\]/.test(todo),
+    '13 · las citas [n] del modelo se vuelven la referencia de los datos («Hub #1339»); un número de PR, una dirección o un [n] que no existe que escriba el modelo se borran');
+  ok(sem.piezas.length === 3 && sem.piezas[1].titulo === 'App: la roca respira más lento' && sem.piezas[1].enlace === 'https://github.com/dueno/alma-app/pull/250' && sem.piezas[1].fuente === 'Spacio AM · App #250'
+    && sem.piezas[2].titulo === 'Color del halo' && sem.piezas[2].enlace === 'https://hub.spacioam.com/alma/proyectos.html#pj2' && sem.piezas.every(p => !/inventado/.test(p.enlace + p.titulo)),
+    '13 · ningún enlace ni título sale del modelo: las piezas llevan el título y el enlace del PR o del proyecto (un número inventado o repetido no entra)');
+  ok(por.completo && por.origen === 'interno' && /Qué hicimos/.test(por.completo) && /Qué decisiones te esperan/.test(por.completo) && /· Color del halo: Elegir A o B/.test(por.completo) && /· Lectura: Nuestra semana: Probarlo/.test(por.completo) && /Todo lo que unimos \(2\)/.test(por.completo)
+    && sem.piezas[1].completo === 'La roca de inicio respira más despacio.' && !c.pedidos.some(u => /github\.com|proyectos\.html/.test(u)),
+    '13 · su texto completo: qué hicimos, qué cambió, lo pendiente, lo que espera tu decisión y todo lo unido; sin bajar páginas de GitHub ni fotos');
+  const md = c.run('lecturaSemanaMd_(B_)', { B_: ITEMS[0].body });
+  ok(/Alma ya no cuenta/.test(md) && /· Debería verse limpio/.test(md) && !/img\.test|var x|Generated|claude\.ai|\|/.test(md), '13 · la descripción del PR como texto: sin capturas, código, tablas, firma ni direcciones');
+  const vis = c.run('lecturaVista_(D_, "principal", F_)', { D_: { temas: r.temas.map(t => ({ id: t.id, nombre: t.nombre, piezas: [] })), perfiles: arm.perfiles }, F_: fav });
+  ok(vis.temas.length === 11 && vis.temas[0].id === 'nuestra-semana', '13 · el principal ve en su Kindle Nuestra semana y sus 10 temas (11 en la edición)');
+  ok(!c.ia.filter(x => /^SEMANA:/.test(x.user)).some(x => /github\.com|#1339/.test(x.user)) && JSON.parse(c.ia.find(x => /^SEMANA:/.test(x.user)).system).formato_de_respuesta,
+    '13 · al modelo le llega la lista numerada sin números de PR ni direcciones, con el pedido en JSON');
+  /* Sin el modelo (o si no contesta): sale igual */
+  const c2 = caja({ props: { LECTURA_CFG: JSON.stringify(cfgS), LECTURA_FAVORITOS: '["renta"]' }, ia: 'sin json' }); Object.assign(c2.ctx, DOBLES);
+  const r2 = c2.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), s2 = r2.temas[0];
+  ok(s2.id === 'nuestra-semana' && s2.ia === false && s2.piezas[0].titulo === 'La semana en Spacio AM' && /Lo más reciente: Correo con Alma/.test(s2.piezas[0].resumen) && s2.piezas.length === 3 && s2.piezas[1].enlace === 'https://github.com/dueno/Hub-Spacioam/pull/1339',
+    '13 · sin respuesta del modelo Nuestra semana sale igual: las cuentas y lo más reciente, con sus enlaces');
+  /* Un Kindle de familia no la ve; sin GitHub ni registro (una prueba vieja), la edición no cambia */
+  ok(c.run('lecturaVista_(D_, "pana", ["crianza"])', { D_: { temas: [{ id: 'nuestra-semana', piezas: [] }, { id: 'crianza', piezas: [] }], perfiles: { principal: ['nuestra-semana'], pana: ['crianza'] } } }).temas.map(t => t.id).join() === 'crianza'
+    && !caja().run('lecturaArmadoTemas_(lecturaCfg_())').temas.some(t => t.id === 'nuestra-semana'), '13 · un Kindle de familia no ve Nuestra semana (es del negocio)');
+  const rb = c.run("lecturaRobot_({ action: 'lectura_armar', solo: 'nuestra-semana, empresas' })");
+  ok(rb.ok && rb.temas.map(t => t.tema).join() === 'Nuestra semana,Empresas que innovan' && rb.temas[0].portada && /cambios unidos/.test(rb.temas[0].portada.bajada), '13 · robot lectura_armar con solo: prueba esos temas (marcados o no) sin guardar, con la portada');
+
+  /* El sábado (armado por partes): la edición guardada la trae primero, con su texto completo, en el Kindle y en el libro */
+  const c5 = caja({ props: { LECTURA_FAVORITOS: '["renta","ia"]' }, ia: u => /^SEMANA:/.test(u) ? IA(u) : '{"piezas":[]}' }); Object.assign(c5.ctx, DOBLES);
+  const g5 = c5.run('lecturaEnviar_({ ahora: ' + AHORA + ' })'), d5 = JSON.parse(c5.drive[JSON.parse(c5.props.LECTURA_DOC).id].texto), tx5 = d5.textos ? JSON.parse(c5.drive[d5.textos].texto) : {};
+  const km5 = c5.run('kmLecturaEdicion_(lecturaVista_(lecturaDoc_(), "principal"), [])'), ep5 = c5.run('lecturaEpub_(lecturaVista_(lecturaDoc_(), "principal"))');
+  ok(g5.guardada && d5.temas[0].id === 'nuestra-semana' && d5.perfiles.principal.join() === 'nuestra-semana,renta,ia' && d5.temas[0].piezas[0].completo > 0 && /Qué hicimos/.test(tx5['0.0'] || '') && km5.temas[0].nombre === 'Nuestra semana' && ep5,
+    '13 · el sábado la edición guardada trae Nuestra semana primero (con su texto completo) y el Kindle la dibuja como el primer tema');
+
+  /* Por qué un tema salió sin el modelo (lo dice el robot) y las citas juntas */
+  const c6 = caja({ ia: u => /Blog A/.test(u) ? '{"piezas":[{"n":1,"titulo":"cortad' : '' }), r6 = c6.run('lecturaResumenCorto_(lecturaArmar_({ ahora: ' + AHORA + ' }))');
+  ok(/respuesta sin JSON \(\d+ letras; termina en «.*cortad»\)/.test(r6.temas[0].sin_modelo || '') && r6.temas[1].sin_modelo === 'sin respuesta del modelo' && r6.temas[2].sin_modelo === undefined,
+    '13 · un tema que sale sin el modelo dice por qué en el robot (sin respuesta, o una respuesta sin JSON con su final: cortada)');
+  ok(c.run('lecturaSemanaCitas_(T_, C_)', { T_: 'La voz mejoró [1][2] y [3].', C_: [{ ref: 'Hub #1' }, { ref: 'App #2' }, { ref: '' }] }) === 'La voz mejoró (Hub #1, App #2) y.',
+    '13 · varias citas seguidas van juntas: «(Hub #1, App #2)»');
+
+  const c7 = caja({ ia: u => /Blog A/.test(u) ? '{"piezas":[{"n":3,"titulo":"Regla nueva","bajada":"b","resumen":"Explica el registro."},{"n":1,"titulo":"Suben","resumen":"Un 8 %, y lue' : '{"piezas":[]}' });
+  const r7 = c7.run('lecturaArmar_({ ahora: ' + AHORA + ' })'), k7 = c7.run('lecturaResumenCorto_(R_)', { R_: r7 });
+  ok(r7.temas[0].ia === true && r7.temas[0].piezas.length === 1 && r7.temas[0].piezas[0].titulo === 'Regla nueva' && r7.temas[0].piezas[0].enlace === 'https://blog-a.test/regla' && /respuesta cortada .*1 piezas completas/.test(k7.temas[0].cortada || ''),
+    '13 · una respuesta del modelo cortada a la mitad no tira el tema: usa las piezas que quedaron completas (con el enlace del feed) y el robot lo dice');
+  ok(c.ia.length && c.ia.every(x => x.max >= 4000), '13 · cada pase del modelo lleva un tope de 4000 tokens o más (con 1800 la respuesta salía cortada y el tema se armaba sin el modelo)');
+
+  /* Los temas nuevos del catálogo y Forrest Frank */
+  const DEF = caja().run('LECTURA_DEF_.temas'), an = DEF.find(t => t.id === 'anthropic'), em = DEF.find(t => t.id === 'empresas'), fe = DEF.find(t => t.id === 'fe');
+  ok(DEF.length >= 19 && DEF.length <= 20 && an && an.nombre === 'Anthropic y Claude' && an.linea && em && em.nombre === 'Empresas que innovan' && em.linea
+    && [an, em].every(t => t.fuentes.length >= 4 && t.fuentes.length <= 8 && t.fuentes.every(f => f.v === 1 && /^https:\/\//.test(f.url))) && /NVIDIA/.test(em.enfoque) && /Vercel/.test(em.enfoque) && /rumores/.test(em.enfoque) && /Alma/.test(an.enfoque)
+    && em.fuentes.some(f => /nvidia/.test(f.url)) && em.fuentes.some(f => /vercel/.test(f.url)) && an.fuentes.some(f => /anthropic/.test(f.url)),
+    '13 · el catálogo (19, dentro del tope de 20) trae «Anthropic y Claude» y «Empresas que innovan» (NVIDIA, Vercel…), con fuentes probadas y su enfoque (qué nos sirve; fuera rumores y propaganda)');
+  const FIJO = caja().run('LECTURA_ENFOQUE_FIJO_.fe');
+  ok(fe.fuentes.some(f => f.nombre === 'Forrest Frank (YouTube)' && f.url === 'https://www.youtube.com/feeds/videos.xml?channel_id=UCLtNLP4wxWCVUv8bSgIfNvw' && f.v === 1) && fe.fuentes.length <= 8
+    && /maestro de la fe/.test(FIJO) && /no una celebridad/.test(FIJO) && /familia/.test(FIJO) && /farándula/.test(FIJO) && /vida privada/.test(FIJO) && /giras/.test(FIJO),
+    '13 · Forrest Frank (su canal oficial) va en «Fe y espiritualidad», como maestro de la fe: qué enseña, su idea central y cómo vivirla en familia; nada de farándula, vida privada ni giras');
+  const viejo = { temas: [{ id: 'fe', nombre: 'Fe y espiritualidad', enfoque: 'el enfoque viejo guardado', fuentes: [{ nombre: 'Blog A', url: 'https://blog-a.test/feed' }] }] };
+  const c3 = caja({ props: { LECTURA_CFG: JSON.stringify(viejo), LECTURA_FAVORITOS: '["fe"]' }, ia: '{"piezas":[]}' }); c3.run('lecturaArmar_({ ahora: ' + AHORA + ' })');
+  const uFe = (c3.ia.find(x => /TEMA: Fe y espiritualidad/.test(x.user)) || {}).user || '';
+  ok(/ENFOQUE: el enfoque viejo guardado/.test(uFe) && uFe.indexOf('ENFOQUE FIJO') > 0 && uFe.indexOf(FIJO) > 0 && !(c3.ia.find(x => /TEMA: Renta/.test(x.user)) || { user: '' }).user.includes('ENFOQUE FIJO'),
+    '13 · el enfoque de maestro de la fe vale para todo el tema aunque la configuración guardada tenga otro (y solo en Fe)');
 }
 
 process.exit(fallo);

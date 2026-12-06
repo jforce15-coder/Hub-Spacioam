@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF8F6">
@@ -80,7 +81,7 @@
   <div id="props"></div>
 </main>
 <div class="msg" id="msg"></div>
-<script src="../js/sa-auth-client.js?v=2026-11-18a"></script>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/alma-client.js?v=2026-12-04-plataforma-pruebas"></script>
 <script>
 (function () {
@@ -88,7 +89,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function aviso(t) { var m = $("msg"); m.textContent = t; m.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(function () { m.classList.remove("on"); }, 2600); }
-  function horas(h) { return String(h || "").split(/[,\s]+/).filter(String).map(function (x) { return x + ":00"; }).join(" · "); }
+  function horas(h) { return String(h || "").split(/[,\s]+/).filter(String).map(function (x) { return isNaN(+x) ? x : SAHora.deHm(+x, 0); }).join(" · "); }
   function dias(d) { var D = ["", "lun", "mar", "mié", "jue", "vie", "sáb", "dom"], L = String(d || "").split(/[,\s]+/).filter(String); return L.length >= 7 ? "todos los días" : L.map(function (x) { return D[+x] || x; }).join(", "); }
   function cuando(ts) { var d = new Date(ts); if (!ts || isNaN(d)) return "todavía no"; var h = (Date.now() - d) / 36e5; return h < 1 ? "hace un momento" : h < 24 ? "hace " + Math.round(h) + " h" : d.toLocaleDateString("es", { day: "numeric", month: "short" }); }
   var D = null, fallo = false, ESQ = $("equipo").innerHTML;
@@ -172,7 +173,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-05-despierta"></script>
+<script src="../js/sa-nav.js?v=2026-12-06-despierta-12h"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

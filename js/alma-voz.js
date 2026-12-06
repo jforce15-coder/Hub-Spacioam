@@ -132,8 +132,16 @@
      golpe»); −10 dB si Alma habla (250 ms, vuelve en 600 ms) y −6 dB si habla Juan. Cuenta las herramientas y para con la
      última; interrupción o colgar lo bajan en 0,35 s con la misma curva (ya no en seco). Las de fondo (enviar_confirmado, claudio_pedido) y
      las que no esperan respuesta nunca lo tocan. Igual que la app de iPhone (CoroTrabajoReglas.swift). En el navegador lo
-     toca Web Audio; dentro de la app de Alma, la app, por el puente («coro»). Por teléfono no hay coro: tecleo. */
-  var CORO = { url: SONIDOS + "alma-trabaja.wav", umbral: 2500, entra: 1.2, sale: 1.2, corte: 0.35, baja: 0.25, sube: 0.6, tope: 75e3, tecleo: 0.12, almaReciente: 8000,
+     toca Web Audio; dentro de la app de Alma, la app, por el puente («coro»). Por teléfono no hay coro: tecleo.
+     Música de espera (Juan, 4-dic-2026: «el coro lo vamos a quitar temporalmente y vamos a poner en su lugar música lo-fi
+     funky»): en vez del coro suena una de 4 canciones lo-fi (assets/alma/sonidos/musica-espera-1…4.m4a, loops sin costura,
+     −24 LUFS como el coro, hechas para Alma: sin derechos de nadie). Una canción por llamada, distinta de la anterior
+     (coroReglas.cancion; en una llamada nunca cambia el ritmo); cada vez que entra, desde otro momento (coroReglas.tramo:
+     8 tramos). Ya no se encima con el final de la voz: entra solo cuando Alma terminó su frase y pasó 1 s (coroReglas.puede);
+     si Alma da un aviso de progreso, baja mientras habla y vuelve; al terminar la última herramienta sale suave. Dentro de
+     la app va la canción en el puente («c»). CORO.musica = false vuelve al coro. Igual que CoroReglas.musica en la app. */
+  var CORO = { url: SONIDOS + "alma-trabaja.wav", musica: true, canciones: [1, 2, 3, 4].map(function (n) { return SONIDOS + "musica-espera-" + n + ".m4a"; }),
+    tramos: 8, pausa: 1000, umbral: 2500, entra: 1.2, sale: 1.2, corte: 0.35, baja: 0.25, sube: 0.6, tope: 75e3, tecleo: 0.12, almaReciente: 8000,
     sinEspera: { nivel_weebo: 1, mostrar_gif: 1, hablar_con_claudio: 1, volver_con_alma: 1, pasar_a_maricarmen: 1, mostrar_tarjeta_club: 1, mostrar_en_chat: 1, skip_turn: 1, end_call: 1,
       enviar_confirmado: 1, claudio_pedido: 1 } };
   /* Reglas puras (las prueba .github/espera-coro.js): ¿cuenta esta herramienta?, ¿suena ya? y a qué volumen. */
@@ -145,25 +153,48 @@
     /* La curva ease-in/ease-out (coseno): arranca y termina con velocidad cero. Igual que CoroReglas.curva en la app. */
     curva: function (p) { var x = Math.max(0, Math.min(1, p)); return (1 - Math.cos(Math.PI * x)) / 2; },
     /* Los puntos de una rampa de `desde` a `hacia` para setValueCurveAtTime. */
-    puntos: function (desde, hacia, n) { var a = new Float32Array(n); for (var i = 0; i < n; i++) a[i] = desde + (hacia - desde) * coroReglas.curva(i / (n - 1)); return a; }
+    puntos: function (desde, hacia, n) { var a = new Float32Array(n); for (var i = 0; i < n; i++) a[i] = desde + (hacia - desde) * coroReglas.curva(i / (n - 1)); return a; },
+    /* Música de espera: la canción de la llamada (cualquiera menos la anterior; azar en [0, 1)), el tramo desde donde entra
+       (nunca el mismo seguido) y si ya puede entrar (Alma terminó de hablar y pasó la pausa). */
+    cancion: function (anterior, n, azar) {
+      if (n <= 1) return 0; var a = Math.max(0, Math.min(0.999999, azar));
+      if (!(anterior >= 0 && anterior < n)) return Math.floor(a * n);
+      var k = Math.floor(a * (n - 1)); return k >= anterior ? k + 1 : k;
+    },
+    tramo: function (anterior, azar) { return coroReglas.cancion(anterior, CORO.tramos, azar); },
+    puede: function (ahora, finVoz) { return ahora - finVoz >= CORO.pausa; },
+    /* Cuánto dura lo que Alma dice (el texto llega al empezar a decirlo; el tecleo también suena como su voz). */
+    duraTexto: function (t) { return Math.min(20000, 300 + 65 * String(t || "").length); }
   };
-  var coroCtx = null, coroBuf = null, coroBufP = null;
+  var coroCtx = null, coroBuf = null, coroBufP = null, coroUrl = "", coroCancion = 0;
+  /* Llamada nueva: otra canción que la de la llamada anterior (se guarda en el navegador). */
+  function coroElegir() {
+    if (!CORO.musica) return;
+    var ant = null; try { var g = w.localStorage.getItem("sa_musica_espera"); if (g !== null && g !== "") ant = +g; } catch (e) {}
+    coroCancion = coroReglas.cancion(ant, CORO.canciones.length, Math.random());
+    try { w.localStorage.setItem("sa_musica_espera", String(coroCancion)); } catch (e) {}
+  }
   function enApp() { try { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); } catch (e) { return false; } }
   /* Dentro del gesto que abre la llamada (iPhone solo deja sonar audio que se despertó en un toque): el contexto y el archivo. */
   function coroPreparar() {
+    coroElegir();
     if (enApp()) return;
     try { var C = w.AudioContext || w.webkitAudioContext; if (!C) return; if (!coroCtx) coroCtx = new C(); if (coroCtx.resume) coroCtx.resume(); } catch (e) { return; }
+    var url = CORO.musica ? CORO.canciones[coroCancion] : CORO.url;
+    if (url !== coroUrl) { coroUrl = url; coroBuf = null; coroBufP = null; }
     if (coroBuf || coroBufP) return;
-    coroBufP = fetch(CORO.url).then(function (r) { if (!r.ok) throw new Error("coro " + r.status); return r.arrayBuffer(); })
+    coroBufP = fetch(url).then(function (r) { if (!r.ok) throw new Error("coro " + r.status); return r.arrayBuffer(); })
       .then(function (a) { return new Promise(function (ok, no) { coroCtx.decodeAudioData(a, ok, no); }); })
-      .then(function (b) { coroBuf = b; }, function () { coroBufP = null; });
+      .then(function (b) { if (url === coroUrl) coroBuf = b; }, function () { if (url === coroUrl) coroBufP = null; });
   }
-  /* almaHabla / juanHabla: quién habla ahora. tecleo(v): el volumen de la voz del agente (ahí viene el tecleo). */
-  function crearCoro(almaHabla, juanHabla, tecleo) {
+  /* finVoz(): cuándo termina (o terminó) lo que Alma dice. juanHabla: si Juan habla ahora. tecleo(v): el volumen de la voz
+     del agente (ahí viene el tecleo). La canción se queda toda la llamada; el tramo cambia cada vez que entra. */
+  function crearCoro(finVoz, juanHabla, tecleo) {
     var activas = {}, reloj = 0, permitido = false, sonando = false, objetivo = 0, paraEn = 0, src = null, gan = null, bajo = false;
+    var cancion = coroCancion, tramoAnt = null;
     function hay() { for (var k in activas) return true; return false; }
     function poner(v, t) {
-      if (enApp()) { try { w.webkit.messageHandlers.alma.postMessage({ accion: "voz", que: "coro", v: v, t: t }); } catch (e) {} return; }
+      if (enApp()) { try { w.webkit.messageHandlers.alma.postMessage({ accion: "voz", que: "coro", v: v, t: t, c: cancion }); } catch (e) {} return; }
       if (!gan || !coroCtx) return;
       try {
         var g = gan.gain, a = coroCtx.currentTime, d = g.value;
@@ -178,7 +209,9 @@
         if (!coroCtx || !coroBuf) return false;
         try {
           gan = coroCtx.createGain(); gan.gain.value = 0; gan.connect(coroCtx.destination);
-          src = coroCtx.createBufferSource(); src.buffer = coroBuf; src.loop = true; src.connect(gan); src.start();
+          var desde = 0;
+          if (CORO.musica) { tramoAnt = coroReglas.tramo(tramoAnt, Math.random()); desde = coroBuf.duration * tramoAnt / CORO.tramos; }
+          src = coroCtx.createBufferSource(); src.buffer = coroBuf; src.loop = true; src.connect(gan); src.start(0, desde);
         } catch (e) { return false; }
       }
       sonando = true; objetivo = 0; return true;
@@ -193,10 +226,11 @@
     function tick() {
       var ahora = Date.now();
       for (var k in activas) if (ahora - activas[k] > CORO.tope) delete activas[k];   // una respuesta que nunca llegó
-      var debe = permitido && coroReglas.debe(activas, ahora);
-      if (debe && !sonando && !arrancar()) return;
+      var debe = permitido && coroReglas.debe(activas, ahora), fin = finVoz();
+      /* Juan, 4-dic-2026: «que finalice la voz, tengamos un tiempo de espera» y después la entrada suave. */
+      if (debe && !sonando && (!coroReglas.puede(ahora, fin) || !arrancar())) return;
       if (!sonando) { if (!hay()) { clearInterval(reloj); reloj = 0; } return; }
-      var alma = almaHabla(), nuevo = debe ? coroReglas.objetivo(alma, juanHabla()) : 0;
+      var alma = ahora < fin, nuevo = debe ? coroReglas.objetivo(alma, juanHabla()) : 0;
       bajarTecleo(debe && !alma);   // el tecleo se baja mientras suena la espera; Alma hablando se oye completa
       if (nuevo !== objetivo) {
         var t = coroReglas.rampa(objetivo, nuevo);
@@ -311,9 +345,10 @@
     /* Hablar con Claudio: quién habla ahora, si está hablando (para no cortarle la frase) y la serie de la conversación
        vigente (la que se cierra al cambiar de agente no termina la llamada). */
     var agente = "alma", habla = false, callada = 0, serie = 0, cambio = false, mod = null, colgo = false, convClaudio = "";
-    /* Alma habla de verdad (no solo el tecleo, que también llega como su voz): está sonando y dijo algo hace poco. */
-    var textoAlma = 0;
-    var coro = crearCoro(function () { return habla && Date.now() - textoAlma < CORO.almaReciente; },
+    /* Alma habla de verdad (no solo el tecleo, que también llega como su voz): está sonando y dijo algo hace poco.
+       finTexto: cuándo termina lo que dijo (su texto llega al empezar; al callar, ya terminó). */
+    var textoAlma = 0, finTexto = 0;
+    var coro = crearCoro(function () { return habla ? Math.min(finTexto, textoAlma + CORO.almaReciente) : Math.min(finTexto, callada || 0); },
       function () { try { return !!vivo && vivo.getInputVolume() > 0.08; } catch (e) { return false; } },
       function (v) { try { if (vivo) vivo.setVolume({ volume: v }); } catch (e) {} });
     /* Lo que Juan respondió tocando el Panel de Claudio: Claudio lo sabe en esta misma conversación. */
@@ -354,7 +389,7 @@
         onAgentToolResponse: function (r) { if (yo !== serie || !r) return; coro.termina(r.tool_call_id);
           if (!claudio && String(r.tool_name || "") === "secretaria") tvPedir();
           if (!claudio || !convClaudio || !/^claudio_/.test(String(r.tool_name || ""))) return; avisoClaudio("herramienta", convClaudio); },
-        onMessage: function (x) { if (!x || yo !== serie) return; if (x.source === "ai") textoAlma = Date.now(); var t = x.source === "ai" ? limpiar(x.message) : x.message; if (t) { if (!claudio) { if (x.source === "ai") tvTurno(t); else tvYo = String(t); } h.message(x.source, t); if (o.alMensaje) { try { o.alMensaje(x.source, t); } catch (e) {} } } },
+        onMessage: function (x) { if (!x || yo !== serie) return; if (x.source === "ai") { textoAlma = Date.now(); finTexto = Math.max(finTexto, textoAlma) + coroReglas.duraTexto(x.message); } var t = x.source === "ai" ? limpiar(x.message) : x.message; if (t) { if (!claudio) { if (x.source === "ai") tvTurno(t); else tvYo = String(t); } h.message(x.source, t); if (o.alMensaje) { try { o.alMensaje(x.source, t); } catch (e) {} } } },
         onModeChange: function (x) { if (yo !== serie || !x) return; habla = x.mode === "speaking"; if (!habla) callada = Date.now(); if (!enChat) h.status(habla ? (claudio ? "Claudio habla" : "Alma habla") : "Te escucho"); },
         onDisconnect: function () { if (yo !== serie) return; terminada(); },
         onError: function (e) { if (yo !== serie) return; h.error(typeof e === "string" ? e : (e && e.message) || "Se perdió la conexión"); }

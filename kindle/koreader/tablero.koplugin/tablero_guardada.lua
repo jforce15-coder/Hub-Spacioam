@@ -524,6 +524,7 @@ function Guardada.bajarFoto(p, g, it)
         tipo = "imagen",
         enHijo = #huecos > 0 and function(parte) Lectura.recortes(parte, f.id, huecos) end or nil,   -- -- PROBAR EN EL KINDLE
         alListo = function(ok, meta)
+            Comun.anotarFoto(ok, meta)   -- para el diagnóstico del Hub (X-Kindle-Diag)
             local seguir = Guardada.PAUSA
             if ok and os.rename(destino, Lectura.rutaFoto(f)) then
                 marcar(g, it)

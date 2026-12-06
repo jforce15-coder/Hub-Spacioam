@@ -639,6 +639,7 @@ function Ota.alIniciar()
     iniciado = true
     local r = Ota.rutas()
     if not existe(r.ext .. "/bin/tablero.sh") then return end   -- sin la carpeta del tablero (con o sin KUAL) no hay actualización automática
+    Ota.iniciado_t = os.time()
     local cargada = Ota.versionInstalada(r)   -- la que corre en este KOReader (la del disco puede cambiar al instalar)
     local ok, v = pcall(Ota.confirmar, r)
     local UIManager = require("ui/uimanager")
@@ -664,10 +665,13 @@ function Ota.vigilarReinicio(r, cargada)
                 return Ota.reiniciar(pedido)
             end
         end
+        -- Cada hora también busca desde KOReader (callado): en un Kindle donde el curl de tablero.sh no llega, así llega igual.
+        if os.time() - (Ota.ultima_busqueda or Ota.iniciado_t or os.time()) >= Ota.CADA then pcall(Ota.buscar, r, true) end
         UIManager:scheduleIn(60, mirar)
     end
     UIManager:scheduleIn(60, mirar)
 end
+Ota.CADA = 3600
 
 function Ota.reiniciar(v)
     local UIManager = require("ui/uimanager")
@@ -682,41 +686,124 @@ end
 
 local buscando = false
 
---- «Buscar actualización» (menú del complemento): lo hace tablero.sh y aquí se espera su resultado.
-function Ota.buscar(r)
+-- ── Bajar el aviso y el paquete desde KOReader (Juan, 5-dic-2026: «se conecta al internet, pero al actualizar dice que
+-- no tiene internet»; en el otro Kindle, «código 000»). KOReader baja el tablero con LuaSec y sí tiene red; el curl del
+-- sistema que usa tablero.sh no siempre (la revisión de wifi del Kindle o sus certificados). Antes de llamar a tablero.sh,
+-- el complemento baja aquí el aviso y, si es una versión nueva, el paquete, a cache/ota/ko/; tablero.sh los usa si son
+-- de hace menos de 15 min. La firma, el sha256 y la versión se revisan igual (Ota.instalar, desde tablero.sh): bajar por
+-- otro camino no salta ninguna revisión. Sin la llave ni encabezados nuestros, como tablero.sh.
+Ota.BASE = "https://hub.spacioam.com/kindle/ota/"
+Ota.PREBAJAR_MAX = 200   -- segundos: si en este tiempo no terminó (la red ocupada o cortada), sigue tablero.sh solo
+
+--- ¿KOReader dice que hay red? (NetworkMgr: en Kindle mira la tarjeta y su dirección, no lo que dice el sistema).
+function Ota.redKo()
+    local ok, si = pcall(function()
+        local NetworkMgr = require("ui/network/manager")
+        return NetworkMgr:isWifiOn() and NetworkMgr:isConnected()
+    end)
+    return ok and si and true or false
+end
+
+--- Baja a r.dir/ko el aviso y, si trae una versión mayor que la instalada, su paquete. listo(dijo): "paquete", "igual",
+--- "sin aviso", "sin paquete" u "ocupada" (la red de KOReader estaba en otra bajada todo el rato).
+function Ota.prebajar(r, listo)
+    local UIManager = require("ui/uimanager")
+    local Red = require("tablero_red")
+    local dir = r.dir .. "/ko"
+    crearDir(dir)
+    for _, f in ipairs({ "tablero.txt" }) do os.remove(dir .. "/" .. f) end
+    sh("rm -f " .. q(dir) .. "/tablero-*.paq")
+    local terminado, inicio = false, os.time()
+    local function fin(dijo)
+        if terminado then return end
+        terminado = true
+        listo(dijo)
+    end
+    local function bajar(o, cuando_no)
+        local intento
+        intento = function()
+            if terminado then return end
+            if Red.bajar(o) then return end
+            if os.time() - inicio >= Ota.PREBAJAR_MAX then return fin(cuando_no) end
+            UIManager:scheduleIn(2, intento)
+        end
+        intento()
+    end
+    UIManager:scheduleIn(Ota.PREBAJAR_MAX, function() fin("ocupada") end)   -- una bajada que se cortó no deja esperando
+    bajar({
+        url = Ota.BASE .. "tablero.txt?t=" .. os.time(), cabeceras = {}, destino = dir .. "/tablero.txt", tipo = "ota",
+        valido = function(p) local t = leer(p); return t ~= nil and #t > 0 and #t <= Ota.MAX_AVISO and t:sub(1, 6) == "firma " end,
+        alListo = function(ok)
+            if not ok then return fin("sin aviso") end
+            -- Solo para saber qué paquete pedir (sin revisar la firma aquí: lo hace tablero_ota.lua al instalar).
+            local cuerpo = (leer(dir .. "/tablero.txt") or ""):match("^firma [0-9a-f]+\n(.*)$")
+            local m = cuerpo and Ota.leerManifiesto(cuerpo)
+            if not m then return fin("sin aviso") end   -- tablero.sh lo vuelve a bajar y dice qué tiene
+            if m.version <= Ota.piso(r) then return fin("igual") end
+            bajar({
+                url = Ota.BASE .. m.paquete, cabeceras = {}, destino = dir .. "/" .. m.paquete, tipo = "ota",
+                valido = function(p) local d = leer(p); return d ~= nil and #d == m.tam end,
+                alListo = function(ok2) fin(ok2 and "paquete" or "sin paquete") end,
+            }, "ocupada")
+        end,
+    }, "ocupada")
+end
+
+--- La orden para tablero.sh: «actualizar» en segundo plano, callado, y si KOReader ve la red, OTA_KO_RED=1.
+function Ota.orden(r, red)
+    return "SILENCIO=1 OTA_KO_RED=" .. (red and "1" or "0") .. " sh " .. q(r.ext .. "/bin/tablero.sh") .. " actualizar >/dev/null 2>&1 &"
+end
+
+--- «Buscar actualización» (menú del complemento y Ajustes): KOReader baja el aviso (y el paquete), tablero.sh revisa e
+--- instala, y aquí se espera su resultado. callado: la búsqueda de cada hora (sin avisos si no hay nada nuevo).
+function Ota.buscar(r, callado)
     r = r or Ota.rutas()
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
-    if buscando then return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 }) end
+    if buscando then
+        if callado then return end
+        return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 })
+    end
     if not existe(r.ext .. "/bin/tablero.sh") then
+        if callado then return end
         return UIManager:show(InfoMessage:new{ text = "Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática.", timeout = 5 })
     end
     buscando = true
+    Ota.ultima_busqueda = os.time()
     os.remove(r.resultado)
-    os.execute("SILENCIO=1 sh " .. q(r.ext .. "/bin/tablero.sh") .. " actualizar >/dev/null 2>&1 &")
-    local aviso = InfoMessage:new{ text = "Buscando actualización…" }
-    UIManager:show(aviso)
-    local inicio = os.time()
-    local mirar
-    mirar = function()
-        local t = leer(r.resultado)
-        if not t and os.time() - inicio < 360 then return UIManager:scheduleIn(2, mirar) end
-        buscando = false
-        UIManager:close(aviso)
-        t = tostring(t or ""):gsub("\n.*$", "")
-        local v = t:match("^instalada (%d+)$")
-        if v then
-            os.remove(r.reiniciar)
-            return Ota.reiniciar(tonumber(v))
-        end
-        local igual = t:match("^igual (%d+)$")
-        local texto
-        if igual then texto = "El tablero ya está al día (versión " .. Ota.versionInstalada(r) .. ")."
-        elseif t:match("^error ") then texto = "No se pudo actualizar: " .. t:sub(7) .. "."
-        else texto = "La búsqueda tardó demasiado. Prueba más tarde." end
-        UIManager:show(InfoMessage:new{ text = texto, timeout = 5 })
+    local aviso
+    if not callado then
+        aviso = InfoMessage:new{ text = "Buscando actualización…" }
+        UIManager:show(aviso)
     end
-    UIManager:scheduleIn(2, mirar)
+    local red = Ota.redKo()
+    Ota.prebajar(r, function(dijo)
+        Ota.anotar(r, "KOReader bajó: " .. tostring(dijo) .. " (red de KOReader: " .. (red and "sí" or "no") .. ")")
+        os.execute(Ota.orden(r, red or dijo == "paquete" or dijo == "igual"))
+        local inicio = os.time()
+        local mirar
+        mirar = function()
+            local t = leer(r.resultado)
+            if not t and os.time() - inicio < 360 then return UIManager:scheduleIn(2, mirar) end
+            buscando = false
+            if aviso then UIManager:close(aviso) end
+            t = tostring(t or ""):gsub("\n.*$", "")
+            local v = t:match("^instalada (%d+)$")
+            if callado then return end   -- la de cada hora: si instaló, vigilarReinicio reinicia cuando no haya un libro abierto
+            if v then
+                os.remove(r.reiniciar)
+                return Ota.reiniciar(tonumber(v))
+            end
+            local igual = t:match("^igual (%d+)$")
+            local texto
+            if igual then texto = "El tablero ya está al día (versión " .. Ota.versionInstalada(r) .. ")."
+            elseif t == "error sin wifi" then texto = "No se pudo actualizar: el Kindle no está conectado al wifi."
+            elseif t:match("^error ") then texto = "No se pudo actualizar: " .. t:sub(7) .. "."
+            else texto = "La búsqueda tardó demasiado. Prueba más tarde." end
+            UIManager:show(InfoMessage:new{ text = texto, timeout = 5 })
+        end
+        UIManager:scheduleIn(2, mirar)
+    end)
 end
 
 --- La opción del menú del complemento.

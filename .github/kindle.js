@@ -90,7 +90,7 @@ function caja(admins) {
     ahora_: () => new Date('2026-11-28T12:00:00Z')
   };
   vm.createContext(ctx);
-  vm.runInContext(TABLERO + '\n' + PRINCIPAL + '\n' + leer(path.join(DIR, 'reportemes.js')) + '\n' + leer(path.join(DIR, 'kindle.js')), ctx);
+  vm.runInContext(TABLERO + '\n' + PRINCIPAL + '\n' + leer(path.join(DIR, 'reportemes.js')) + '\n' + leer(path.join(DIR, 'horapantalla.js')) + '\n' + leer(path.join(DIR, 'kindle.js')), ctx);
   vm.runInContext('rmesFilas_ = function () { return FILAS_MI_; };', Object.assign(ctx, { FILAS_MI_: FILAS_MI }));
   ctx.props = props; ctx.cache = cache; ctx.filas = filas; ctx.avisos = avisos;
   ctx.run = (src, extra) => { Object.assign(ctx, extra || {}); return vm.runInContext(src, ctx); };
@@ -304,7 +304,7 @@ function entrada(o) {
   const ini = leer(path.join(RAIZ, 'alma', 'inicio.html')), pag = leer(path.join(RAIZ, 'alma', 'kindle.html'));
   ok(/id="p-kindle-f" hidden><a href="kindle\.html"/.test(ini) && /\$\("p-kindle-f"\)\.hidden = \$\("p-health-f"\)\.hidden/.test(ini), '6 · Ajustes → Avanzado → Kindle, solo con el administrador principal');
   ok(/pedir\("kindleConsultar"/.test(pag) && /pedir\("kindleAprobar"/.test(pag) && /pedir\("kindleRevocar"/.test(pag) && /pedir\("kindlePantallas"/.test(pag) && /session: ses/.test(pag) && !/localStorage|sessionStorage/.test(pag), '6 · alma/kindle.html consulta, aprueba, elige pantallas y revoca con la sesión y no guarda nada en el teléfono');
-  ok(/id="k-consultar"/.test(pag) && /id="k-aprobar"/.test(pag) && /id="k-otro-si"/.test(pag) && /"Lo pidió: " \+ r\.equipo \+ " · " \+ r\.pidio \+ " · " \+ r\.hace/.test(pag) && /otro_navegador: !!\(consultado\.otro && \$\("k-otro-si"\)\.checked\)/.test(pag) && /"Azar débil"/.test(pag), '6 · Ajustes: «Lo pidió: Kindle · 15:02 · hace 1 min», el otro navegador con su segunda confirmación y «Azar débil»');
+  ok(/id="k-consultar"/.test(pag) && /id="k-aprobar"/.test(pag) && /id="k-otro-si"/.test(pag) && /"Lo pidió: " \+ r\.equipo \+ " · " \+ r\.pidio \+ " · " \+ r\.hace/.test(pag) && /otro_navegador: !!\(consultado\.otro && \$\("k-otro-si"\)\.checked\)/.test(pag) && /"Azar débil"/.test(pag), '6 · Ajustes: «Lo pidió: Kindle · 3:02 p. m. · hace 1 min», el otro navegador con su segunda confirmación y «Azar débil»');
   const cod = leer(path.join(DIR, 'Código.js'));
   ok(/case 'kindleAprobar': return json_\(kindleCodigoAprobarApi_\(ses, body\)\)/.test(cod) && /case 'kindleConsultar': return json_\(kindleCodigoConsultarApi_\(ses, body\)\)/.test(cod) && /case 'kindlePantallas': return json_\(kindlePantallasApi_\(ses, body\)\)/.test(cod) && /case 'kindleRevocar': return json_\(kindleRevocarApi_\(ses, body\)\)/.test(cod) && /case 'kindleLista': return json_\(kindleListaApi_\(ses\)\)/.test(cod), '6 · el Hub pasa la sesión verificada a consultar, aprobar, elegir pantallas, revocar y la lista');
   const glo = leer(path.join(RAIZ, 'docs', 'GLOSARIO.md'));
@@ -378,7 +378,7 @@ function entrada(o) {
   hub(c, 'kindleConsultarApi_', { email: 'ana@prueba.test' }, { codigo: p1.cod });
   ok(hub(c, 'kindleAprobarApi_', JS, { codigo: p1.cod }).ok === false, '7 · la consulta de otro administrador no cuenta');
   const q1 = hub(c, 'kindleConsultarApi_', JS, { codigo: p1.cod });
-  ok(q1.ok && q1.equipo === 'Kindle' && /^\d\d:\d\d$/.test(q1.pidio) && q1.hace === 'ahora' && q1.otro === false && q1.azar === 'crypto' && !('huella' in q1) && !c.props.KINDLE_DISPOSITIVOS, '7 · consultar dice «Lo pidió: Kindle · ' + q1.pidio + ' · ' + q1.hace + '» y no aprueba nada');
+  ok(q1.ok && q1.equipo === 'Kindle' && /^\d{1,2}:\d\d [ap]\. m\.$/.test(q1.pidio) && q1.hace === 'ahora' && q1.otro === false && q1.azar === 'crypto' && !('huella' in q1) && !c.props.KINDLE_DISPOSITIVOS, '7 · consultar dice «Lo pidió: Kindle · ' + q1.pidio + ' · ' + q1.hace + '» y no aprueba nada');
   const pedidosAntes = Number(c.cache.kdl_pedidos || 0);
   const ap1 = hub(c, 'kindleAprobarApi_', JS, { codigo: p1.cod, nombre: 'Sala' });
   ok(ap1.ok && Number(c.cache.kdl_pedidos || 0) === pedidosAntes - 1 && !c.cache['kdl_hcod_' + crypto.createHash('sha256').update(p1.L).digest('hex')] && !c.cache['kdl_cod_' + p1.cod], '7 · consultado, se aprueba, y su código deja libre su lugar en el tope de 20');

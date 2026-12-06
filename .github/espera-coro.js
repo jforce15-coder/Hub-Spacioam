@@ -52,7 +52,29 @@ const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
     ok(/setValueCurveAtTime/.test(src2) && !/linearRampToValueAtTime/.test(src2), 'el volumen del coro sigue la curva, no la rampa lineal');
     ok(/poner\(0, CORO\.corte\)/.test(src2) && !/poner\(0, 0\.05\)/.test(src2), 'interrupción o colgar: baja en 0,35 s, no en seco');
   }
+  /* Música de espera (Juan, 4-dic-2026): lo-fi en lugar del coro, una canción por llamada, otro momento cada vez, y entra
+     solo cuando Alma terminó de hablar y pasó la pausa (antes el coro se le encimaba con las últimas palabras). */
+  if (R) {
+    ok(R.cancion && R.tramo && R.puede && R.duraTexto, 'alma-voz.js expone las reglas de la música de espera');
+    const n = 4, vistas = new Set(); let repite = false, fuera = false;
+    for (const ant of [null, 0, 1, 2, 3]) for (let i = 0; i < 50; i++) { const c = R.cancion(ant, n, i / 50); vistas.add(c); if (c === ant) repite = true; if (c < 0 || c >= n) fuera = true; }
+    ok(vistas.size === n && !repite && !fuera, 'todas las canciones pueden tocar y nunca la misma de la llamada anterior');
+    ok(R.cancion(99, n, 0.5) < n && R.cancion(null, n, 0.9999999) < n, 'con un número raro guardado igual elige una que existe');
+    const tramos = new Set(); let tRep = false;
+    for (let ant = 0; ant < 8; ant++) for (let i = 0; i < 40; i++) { const t = R.tramo(ant, i / 40); tramos.add(t); if (t === ant) tRep = true; }
+    ok(tramos.size === 8 && !tRep, 'cada vez entra desde otro momento de la canción (8 tramos, nunca el mismo seguido)');
+    const fin = 1e12;
+    ok(!R.puede(fin - 1000, fin), 'Alma todavía dice sus últimas palabras: la música no entra');
+    ok(!R.puede(fin + 500, fin), 'medio segundo después: todavía la pausa');
+    ok(R.puede(fin + 1000, fin), 'terminó la voz y pasó 1 s: entra con su fade in');
+    ok(R.duraTexto('') < R.duraTexto('Déjame revisar eso y te digo.') && R.duraTexto('x'.repeat(5000)) <= 20000, 'lo que dura una frase crece con el texto, con tope');
+  }
   const src = fs.readFileSync(path.join(RAIZ, 'js', 'alma-voz.js'), 'utf8');
+  ok(/musica: true/.test(src), 'por ahora suena la música lo-fi, no el coro (CORO.musica)');
+  for (let i = 1; i <= 4; i++) ok(fs.existsSync(path.join(RAIZ, 'assets', 'alma', 'sonidos', 'musica-espera-' + i + '.m4a')), 'la canción ' + i + ' está publicada');
+  ok(/src\.start\(0, desde\)/.test(src), 'la música entra desde el tramo elegido, no siempre desde el principio');
+  ok(/que: "coro", v: v, t: t, c: cancion/.test(src), 'dentro de la app va la canción de la llamada por el puente');
+  ok(/coroReglas\.puede\(ahora, fin\)/.test(src), 'la música espera a que termine la voz y la pausa antes de entrar');
   ok(!/tool_ids/.test(src), 'la web no cambia la lista de herramientas (el tecleo se queda)');
 }
 

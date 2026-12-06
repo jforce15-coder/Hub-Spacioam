@@ -185,6 +185,31 @@ if (T.robot && T.robot.abre_ms) {
   ok(!color, '15 · el saludo nunca pinta la roca (sin sol): su expresión es solo de los ojos');
   ok(/CA\.ex = \{ nombre: nombre, t0: now, dura: Infinity, solo: true \}/.test(fuente('esCara') || ''), '15 · la escena juguetona de la apertura: sus expresiones son solo de los ojos (esCara, solo: true)');
 }
+/* 16 · Dos aperturas que se turnan (Juan, 4-dic-2026, pedido pc1796433492580: «una segunda alternativa… que Alma esté
+   con la misma animación de dormido y se despierte, abra los ojos… ir rotando… para que se ponga una o la otra»):
+   rocaCaraApertura alterna «parpadea» y «despierta»; dormida, los ojos se ven cerrados con la expresión Sueño y sus Zzz,
+   sin color ni brincos (decisión 009); al despertar abren con dos parpadeos y se quedan. */
+if (T.aperturas && T.robot && T.robot.abre_ms) {
+  const A = T.aperturas, D = A.despierta, src16 = fuente('rocaCaraApertura');
+  ok(!!src16 && A.lista.join() === 'parpadea,despierta' && T.expresiones[D.ex] && (T.expresiones[D.ex].marcas || []).includes('zz'), '16 · roca.json → cara.aperturas: parpadea y despierta (con la expresión ' + D.ex + ' y sus Zzz)', 'ds/tokens/roca.json');
+  if (src16) {
+    const ap = new Function(src16 + '; return rocaCaraApertura;')();
+    const seq = [0, 1, 2, 3].map((i) => ap(i, T, false));
+    ok(seq.join() === 'parpadea,despierta,parpadea,despierta' && ap(1, T, true) === 'parpadea', '16 · se turnan una y la otra (' + seq.join(' → ') + '); con reducir movimiento, siempre parpadea');
+  }
+  const t3 = (forma + T.saludo_s) * 1000, AB = T.robot.abre_ms, DM = D.duerme_ms, dura = DM + T.ritmo.sale_ms;
+  const op = (t) => ({ formada: true, dormida: t < DM, abre: t - DM, ex: { nombre: D.ex, t: t, dura: dura, solo: true, marcas: true } });
+  let dormidos = 0, abiertos = 0, color = 0, brinco = 0, sinMarcas = 0;
+  for (let t = 500; t < DM; t += 50) { const q = pose(t3 + t, T, false, op(t)); if (q.ojos && q.ojos.a1.o > .99 && q.ojos.a1.h < .2 * T.robot.h) dormidos++; else abiertos++; if (q.ex && !q.ex.solo) color++; if (!(q.ex && q.ex.marcas && q.ex.nombre === D.ex)) sinMarcas++; brinco = Math.max(brinco, Math.abs(q.roca.dy) > 4 ? 1 : 0); }
+  ok(!abiertos && dormidos > 0 && !color && !sinMarcas && !brinco, '16 · dormida: los ojos se ven cerrados, con sus Zzz, sin color ni brincos');
+  let n = 0, abierto = false, vio = false;
+  for (let i = 0; i <= 400; i++) { const t = DM + i / 400 * AB, q = pose(t3 + t, T, false, op(t)), a = q.ojos ? q.ojos.a1.h * q.ojos.a1.o / T.robot.h : 0; if (a > .8) { if (!abierto && vio) n++; abierto = true; vio = true; } else if (a < .2) abierto = false; }
+  const fin = pose(t3 + DM + AB + 800, T, false, { formada: true, abre: null, ex: { nombre: D.ex, t: DM + AB + 800, dura: dura, solo: true, marcas: true } });
+  ok(n === 1 && vio && fin.ojos && fin.ojos.a1.o > .99 && fin.ojos.a1.h > .8 * T.robot.h && !(fin.ex && fin.ex.k > .01), '16 · se despierta: dos parpadeos y los ojos se quedan abiertos, ya sin la expresión');
+  const emp = fuente('caraEmpieza') || '', cap = fuente('caraApertura') || '';
+  ok(/caraApertura\(\)/.test(emp) && /rocaCaraApertura\(i, CT, RM\)/.test(cap) && /sa_alma_apertura_cara/.test(cap) && /solo: true, marcas: true/.test(cap), '16 · el inicio elige la que toca (caraApertura, sa_alma_apertura_cara) y la dormida va sin color');
+  ok(/x\.marcas\) \? rocaMarcas/.test(fuente('caraEx') || ''), '16 · caraEx dibuja las Zzz de la dormida aunque no lleve color');
+}
 /* 14 · el glitch de las posiciones */
 {
   const caja = (d) => { const xs = [], ys = []; let x = 0, y = 0; (d.match(/[MLHVQZ][^MLHVQZ]*/g) || []).forEach((c) => { const n = (c.slice(1).match(/-?\d*\.?\d+/g) || []).map(Number); if (c[0] === 'H') x = n[0]; else if (c[0] === 'V') y = n[0]; else if (c[0] !== 'Z') for (let i = 0; i + 1 < n.length; i += 2) { x = n[i]; y = n[i + 1]; xs.push(x); ys.push(y); } xs.push(x); ys.push(y); }); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };

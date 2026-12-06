@@ -274,6 +274,7 @@
     "saludo": {"mece": 9, "veces": 2, "salta": 12, "cierra": 0.35},
     "parpadeo_s": 5.5,
     "parpadeo_ms": 170,
+    "aperturas": { "_": "Juan, 4-dic-2026 (pedido pc1796433492580: «una segunda alternativa… que Alma esté con la misma animación de dormido y se despierte, abra los ojos… que tenemos que ir rotando en el modo de inicio, para que se ponga una o la otra»): las aperturas con la cara formada (todas las del día menos la primera, que es el logo ΛLMΛ) se turnan, una y la otra, en el orden de lista (rocaCaraApertura; localStorage sa_alma_apertura_cara). parpadea: la roca lisa, sin ojos, dos parpadeos y los ojos (decisión 009). despierta: Alma dormida (los ojos cerrados con la expresión ex y sus Zzz, respirando, sin color: decisión 009) durante duerme_ms; luego la expresión se va y abre los ojos con los mismos dos parpadeos. Si la tocas o le hablas dormida, se despierta ya. Con reducir movimiento, siempre parpadea.", "lista": ["parpadea", "despierta"], "despierta": { "ex": "sueno", "duerme_ms": 3500 } },
     "mira": {"unidades": 14, "inclina": 2.5, "ciclo_s": 17},
     "saludos": {
       "_": "Juan, 4-dic-2026: «debemos hacer varios saludos, no solo uno». Cada saludo es una expresión (ex) con un movimiento de toda la roca: saltos (cuántos brincos de salta px a la roca de 190, aplasta al caer), mece (grados, veces), inclina (grados), baja (px, aplasta). El saludo de cada vez es el del personaje (personajes.<invitado>.saludo). Los ojos nunca se aplastan del todo: la expresión se queda clara todo el saludo.",

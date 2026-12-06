@@ -5,7 +5,7 @@
 # El tope de US$100 al mes lo lleva el Hub; si algo falla, el Hub le dice a Juan «No se pudo» con el motivo.
 # Secretos: ANTHROPIC_API_KEY (la API), CLAUDIO_GH_TOKEN (GitHub: Hub-Spacioam y alma-app, Contents, Pull requests y
 # Workflows de lectura y escritura), PARA_ALMA_AVISO_KEY (la llave compartida con el Hub, ya existe).
-# Decisión 010 (docs/decisiones/010-claudio-por-api.md).
+# Decisión 011 (docs/decisiones/011-claudio-tres-modos.md).
 name: Claudio
 
 on:

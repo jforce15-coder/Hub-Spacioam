@@ -38,6 +38,12 @@
   .tile { background: var(--papel); border-radius: 22px; padding: 16px 18px; box-shadow: 0 22px 48px -32px rgba(70,50,40,.38); }
   .tile b { display: block; font: 300 32px/1 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .tile span { display: block; margin-top: 8px; font: 500 12.5px/1.35 Montserrat, sans-serif; color: var(--suave); }
+  /* Dónde trabaja Claudio (Juan, 6-dic-2026; Decisión 011): tres modos, uno marcado. */
+  .modos { display: grid; gap: 10px; }
+  .modo { text-align: left; width: 100%; border: 1.5px solid transparent; background: var(--papel); border-radius: 18px; padding: 14px 16px; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 18px 40px -30px rgba(70,50,40,.38); }
+  .modo b { display: block; font: 600 14px Montserrat, sans-serif; } .modo span { display: block; margin-top: 4px; font: 500 12.5px/1.45 Montserrat, sans-serif; color: var(--suave); }
+  .modo[aria-pressed="true"] { border-color: var(--durazno); } .modo[aria-pressed="true"] b::after { content: " · elegido"; color: var(--durazno-t); font-weight: 500; }
+  .modo:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
   .tile .sube { color: var(--rojo); } .tile .baja { color: var(--verde); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
   .chip { display: inline-flex; align-items: center; gap: 6px; font: 600 10px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--arena); color: var(--suave); white-space: nowrap; }
@@ -202,6 +208,7 @@
       t2.appendChild(el("span", d >= 0 ? "sube" : "baja", "mes pasado · " + (d >= 0 ? "▲ " : "▼ ") + Math.abs(pc) + " % con la proyección")); }
     else { t2.appendChild(el("b", "", "—")); t2.appendChild(el("span", "", "mes pasado: todavía sin registro (empieza a guardarse este mes)")); }
     dos.appendChild(t1); dos.appendChild(t2); C.appendChild(dos);
+    if (R.claudio) C.appendChild(claudioModos(R.claudio));
     /* 2 · en qué se va: proveedores de mayor a menor */
     C.appendChild(sec("En qué se va el gasto de Alma", "toca uno para ver el detalle"));
     var pv = el("div", "provs"); (R.proveedores || []).forEach(function (P, i) { pv.appendChild(proveedor(P, i === 0)); }); C.appendChild(pv);
@@ -234,6 +241,36 @@
     C.appendChild(el("p", "nota", "Medido: sale de un recibo o del registro de cada llamada a la IA. Estimado: calculado (reparto o tarifa). Falta dato: escribe el monto en su detalle. Actualizado " +
       new Date(R.actualizado || Date.now()).toLocaleString("es", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "."));
     requestAnimationFrame(function () { requestAnimationFrame(function () { Array.prototype.forEach.call(document.querySelectorAll(".prov .riel i"), function (i) { i.style.width = i.getAttribute("data-w"); }); }); });
+  }
+
+  /* Dónde trabaja Claudio (Decisión 011): todo en Claude Code (el plan) · piensa en Claude Code y ejecuta con tokens · todo con tokens. */
+  var MODOS = [
+    ["claude_code", "Todo en Claude Code", "Usa el plan, sin costo extra. Si el plan llega a su límite de la semana, Claudio se detiene hasta que se renueve."],
+    ["hibrido", "Piensa en Claude Code, ejecuta con tokens", "Lo caro de pensar (leer, organizar, planear) sale del plan; hacer el trabajo se paga con tokens, casi siempre con el modelo más barato."],
+    ["tokens", "Todo con tokens", "No depende del plan para nada. Es el más caro: pensar y hacer se pagan por uso."]];
+  function claudioModos(K) {
+    var caja = el("div");
+    caja.appendChild(sec("Dónde trabaja Claudio", "tope de tokens: " + usd(K.usado) + " de " + usd(K.tope) + " este mes"));
+    var l = el("div", "modos");
+    MODOS.forEach(function (M) {
+      var b = el("button", "modo"); b.type = "button"; b.setAttribute("aria-pressed", K.modo === M[0] ? "true" : "false");
+      b.appendChild(el("b", "", M[1])); b.appendChild(el("span", "", M[2]));
+      b.onclick = function () {
+        if (K.modo === M[0]) return;
+        Array.prototype.forEach.call(l.children, function (x) { x.disabled = true; });
+        pedir("claudioModo", { modo: M[0] }).then(function (r) {
+          Array.prototype.forEach.call(l.children, function (x) { x.disabled = false; });
+          if (!r || !r.ok) { nt.textContent = (r && r.error) || "No se pudo cambiar."; return; }
+          R.claudio = r; pintar();
+        });
+      };
+      l.appendChild(b);
+    });
+    caja.appendChild(l);
+    var nt = el("p", "nota", K.elegido ? "Lo elegiste tú. El de fábrica es «Piensa en Claude Code, ejecuta con tokens»." :
+      "Sin elegir: va el de fábrica" + (K.fabrica === "claude_code" ? ". Hasta el 6 de diciembre todo en Claude Code; desde el 7, piensa en Claude Code y ejecuta con tokens." : "."));
+    caja.appendChild(nt);
+    return caja;
   }
 
   function proveedor(P, top, negocio) {

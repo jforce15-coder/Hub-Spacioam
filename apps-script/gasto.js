@@ -291,7 +291,9 @@ function gastoMesGuardar_(rep) {
 /* ── Para la pantalla (solo el administrador principal) ── */
 function gastoApi_(ses, body) {
   if (!paraClaudePrincipalSes_(ses)) return { ok: false, error: 'Solo el administrador principal ve el gasto de Alma.' };
-  return gastoReporte_(body && body.mes, !!(body && body.fresco));
+  var r = gastoReporte_(body && body.mes, !!(body && body.fresco));
+  try { if (r && r.ok !== false && typeof claudioApiEstado_ === 'function') r = Object.assign({}, r, { claudio: claudioApiEstado_() }); } catch (e) { console.error('claudioApiEstado_: ' + e); }   // Dónde trabaja Claudio (claudioapi.js)
+  return r;
 }
 /* Juan escribe o corrige un monto en la pantalla: { id?, prov, nombre, tipo, usd, desde?, fecha?, fuente? } o { quitar: id }. */
 function gastoPlanFijarApi_(ses, b) {

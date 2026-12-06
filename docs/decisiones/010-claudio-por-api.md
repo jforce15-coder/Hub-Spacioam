@@ -1,5 +1,5 @@
 # 010 · Los pedidos de Alma a Claudio van siempre por la API, con tope de US$100 al mes
-**Estado:** vigente
+**Estado:** reemplazada por 011
 **Fecha:** 6-dic-2026 · **Quién decidió:** Juan
 
 ## Contexto

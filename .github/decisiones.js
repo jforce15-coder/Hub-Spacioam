@@ -35,7 +35,8 @@ function revisar(registros, codigo, indice) {
     const donde = (t.split(/^## Dónde vive\s*$/m)[1] || '').split(/^## /m)[0];
     const archivos = [...donde.matchAll(/`([^`\s]+)`/g)].map((x) => x[1]);
     if (!archivos.length) err.push(ruta + ': «Dónde vive» nombra al menos un archivo entre comillas invertidas');
-    for (const f of archivos) {
+    /* Una decisión reemplazada ya no se cuida en el código: sus archivos apuntan a la nueva (regla 3). */
+    if (!(est && est[2])) for (const f of archivos) {
       if (!(f in codigo)) { err.push(ruta + ': «Dónde vive» nombra ' + f + ' y no existe (¿se movió? corrige el registro)'); continue; }
       const p = [...codigo[f].matchAll(PUNTERO)];
       if (!p.some((x) => x[1] === n && x[2] === ruta)) err.push(f + ': le falta su línea «Decisión ' + n + ' (' + ruta + ')» junto al código que la decisión cuida (no borres el comentario que explica el rodeo)');
@@ -79,6 +80,7 @@ if (process.argv[2] === '--prueba') {
   ok(revisar(bien, { 'a.js': '// Decisión 003 (docs/decisiones/001-algo.md)' }, idx).some((e) => /otro número/.test(e)), 'prueba · el número de la línea y el del archivo tienen que coincidir');
   const viejo = { 'docs/decisiones/001-algo.md': R('001', 'reemplazada por 002'), 'docs/decisiones/002-nueva.md': R('002').replace('`a.js`', '`b.js`') };
   ok(revisar(viejo, { 'a.js': linea, 'b.js': '// Decisión 002 (docs/decisiones/002-nueva.md)' }, idx + '(002-nueva.md)').some((e) => /reemplazada por la 002/.test(e)), 'prueba · el código que apunta a una decisión reemplazada falla y dice cuál es la nueva');
+  ok(!revisar(viejo, { 'a.js': '// Decisión 002 (docs/decisiones/002-nueva.md)', 'b.js': '// Decisión 002 (docs/decisiones/002-nueva.md)' }, idx + '(002-nueva.md)').some((e) => /001/.test(e)), 'prueba · la decisión reemplazada no pide su línea vieja en el código');
   ok(revisar({ 'docs/decisiones/001-algo.md': R('001').replace('## Lo que no se toca\nx\n', '') }, { 'a.js': linea }, idx).some((e) => /Lo que no se toca/.test(e)), 'prueba · un registro sin «Lo que no se toca» falla');
   ok(revisar({ 'docs/decisiones/001-algo.md': R('001'), 'docs/decisiones/001-otra.md': R('001') }, { 'a.js': linea }, idx + '(001-otra.md)').some((e) => /ya lo usa/.test(e)), 'prueba · dos registros con el mismo número fallan');
   ok(revisar(bien, { 'a.js': linea }, '').some((e) => /la tabla no nombra/.test(e)), 'prueba · un registro que no está en la tabla del README falla');

@@ -112,6 +112,10 @@ function archivo(u) {
   await p.goto('http://sitio.local/alma/inicio.html?conv=' + encodeURIComponent('bandeja.html?p=prueba'), { waitUntil: 'load' });
   await p.waitForTimeout(2500);
   ok(await p.evaluate(() => AlmaConv.abierta() && /bandeja\.html$/.test(document.querySelector('#conv-capa iframe').contentWindow.location.pathname) && !/conv=/.test(location.search)), '5 · inicio.html?conv=… abre la conversación ahí mismo y limpia la dirección');
+  /* solo el id o el código HM (SANav.convUrl en el teléfono y la app; la app cuando iOS mató la raíz): bandeja.html?p=<id> */
+  await p.goto('http://sitio.local/alma/inicio.html?conv=HM00000000', { waitUntil: 'load' });
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => AlmaConv.abierta() && /bandeja\.html\?p=HM00000000$/.test(document.querySelector('#conv-capa iframe').contentWindow.location.pathname + document.querySelector('#conv-capa iframe').contentWindow.location.search)), '5b · inicio.html?conv=<id> abre esa conversación en bandeja.html');
   ok(!err.length, 'sin errores en la página' + (err.length ? ': ' + err.slice(0, 3).join(' | ') : ''));
   await b.close();
   if (fallo) process.exit(1); console.log('OK · inicio liviano (con navegador)');

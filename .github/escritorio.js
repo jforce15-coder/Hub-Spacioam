@@ -42,7 +42,9 @@ ok(/w\.SANav\.chat\(\{ texto: a\.chat \}\)/.test(esc), 'El buscador abre el Chat
 const F2 = N.filasBuscador('hola', { reservas: [{ codigo: 'HM12345678', huesped: 'Ana Prueba', propiedad: 'Apto 1', entrada: '2026-11-22', salida: '2026-11-24' }], propiedades: [{ nombre: 'Apto 1' }], contactos: [{ nombre: 'Beto Prueba', tipo: 'Técnico' }] });
 ok(F2[0].tipo === 'app' && F2[0].k === 'hola' && F2[1].tipo === 'preguntar', 'Una app con ese nombre exacto va primero');
 const fr = F2.find((f) => f.tipo === 'reserva');
-ok(fr && N.accionFila(fr).abrir === 'https://hub.spacioam.com/?conv=HM12345678' && /22 nov – 24 nov/.test(fr.detalle), 'La reserva abre su conversación del Hub, con sus fechas');
+globalThis.SANav = { convUrl: (id) => 'enlace-de-conv:' + id };   // el enlace lo arma SANav.convUrl (js/sa-nav.js), el único
+ok(fr && N.accionFila(fr).abrir === 'enlace-de-conv:HM12345678' && /22 nov – 24 nov/.test(fr.detalle), 'La reserva abre su conversación del Hub (SANav.convUrl), con sus fechas');
+delete globalThis.SANav;
 ok(F2.some((f) => f.tipo === 'propiedad') && F2.some((f) => f.tipo === 'contacto'), 'Propiedades y contactos en el buscador');
 ok(N.filasBuscador('  ', null).length === 0, 'Sin texto no hay filas');
 

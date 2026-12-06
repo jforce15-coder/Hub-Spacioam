@@ -315,8 +315,21 @@
     if (mot && ahora() - (mot.t || 0) > 60000) mot = null;
     var tipo = ''; try { var n = performance.getEntriesByType('navigation')[0]; tipo = n ? n.type : ''; } catch (e) {}
     if (!tipo) { try { tipo = ['navigate', 'reload', 'back_forward'][performance.navigation.type] || ''; } catch (e) {} }
+    /* La app de iPhone cambió por la vista liviana una página que iOS mató (alma-app ProcesoMuertoReglas, 6-dic-2026): la
+       dirección trae muerto=1&desde=<ruta sin ids>. La página que murió ya no pudo escribir: se anota aquí y la marca se
+       borra de la dirección (recargar no la vuelve a anotar). */
+    var muerta = null;
+    try {
+      var qm = new URLSearchParams(location.search);
+      if (qm.get('muerto') === '1') {
+        muerta = String(qm.get('desde') || '').replace(/[^A-Za-z0-9_./:-]/g, '').slice(0, 80);
+        qm.delete('muerto'); qm.delete('desde');
+        history.replaceState(history.state, '', location.pathname + (String(qm) ? '?' + qm : '') + (location.hash || ''));
+      }
+    } catch (e) {}
     var causa, det = { nav: tipo };
-    if (mot) { causa = 'recarga'; det.quien = String(mot.m || '').slice(0, 60); det.desde = mot.r; }
+    if (muerta !== null) { causa = 'proceso_muerto'; det.desde = muerta; det.app = 1; det.primer_plano = true; }
+    else if (mot) { causa = 'recarga'; det.quien = String(mot.m || '').slice(0, 60); det.desde = mot.r; }
     else if (previa && !previa.fin) {
       causa = nueva ? 'app_reabierta' : 'proceso_muerto';
       det.desde = previa.r; det.lugar_antes = previa.l || ''; det.vis_antes = previa.v || '';

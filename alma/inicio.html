@@ -1899,7 +1899,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-06-mapas2"></script>
+<script src="../js/sa-nav.js?v=2026-12-06-convliviana"></script>
 <script src="../js/alma-fisica.js?v=2026-12-05-una-pantalla-viva"></script>
 <script src="../js/sa-prueba.js?v=2026-12-05-armazon-12h"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
@@ -4520,7 +4520,7 @@ window.SAPulso = {
   /* TV.local: el Panel de Claudio que pidió esta página (la voz del navegador, sin la app): la pestañita se maneja aquí. */
   function hacer(h) {
     /* La tarjeta del chat escrito (Bento vivo): «Necesita respuesta» abre la conversación en el Hub (sin llamada que colgar). */
-    if (TV.local && h === "conv" && TV.t && TV.t.conv) { try { window.open("https://hub.spacioam.com/?conv=" + encodeURIComponent(TV.t.conv), "_blank", "noopener"); } catch (e) {} return; }
+    if (TV.local && h === "conv" && TV.t && TV.t.conv) { try { if (window.SANav && SANav.convUrl) window.open(SANav.convUrl(TV.t.conv), "_blank", "noopener"); } catch (e) {} return; }
     if (TV.local) { if (h === "abrir") { TV.vista = "abierta"; pintar(); } else if (h === "plegar") { TV.vista = "pestana"; pintar(); } return; }
     nativa({ accion: "voz", que: "tarjeta", hacer: h });
   }
@@ -6307,9 +6307,11 @@ window.AlmaConv = (function () {
     var a = e.target && e.target.closest ? e.target.closest("a#p-bandeja") : null;
     if (a && abrir(a.href)) e.preventDefault();
   }, true);
-  /* Una notificación: inicio.html?conv=… */
+  /* Una notificación: inicio.html?conv=… (una página de conversaciones, o solo el id o el código HM: SANav.convUrl en el
+     teléfono y la app, y la app cuando iOS mató la raíz del Hub, alma-app ProcesoMuertoReglas) */
   try {
     var q = new URLSearchParams(location.search), v = q.get("conv");
+    if (v && /^[A-Za-z0-9_-]{1,80}$/.test(v)) v = "bandeja.html?p=" + encodeURIComponent(v);
     if (v) {
       q.delete("conv"); history.replaceState(history.state, "", location.pathname + (String(q) ? "?" + q : "") + location.hash);
       var ir = function () { abrir(v.indexOf("/") < 0 ? "/alma/" + v : v); };

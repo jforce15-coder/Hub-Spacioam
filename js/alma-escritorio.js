@@ -97,7 +97,7 @@
     if (!f) return null;
     if (f.tipo === "preguntar") return { chat: f.pregunta };
     if (f.tipo === "app") return { abrir: f.url };
-    if (f.tipo === "reserva") return { abrir: HUB + "/?conv=" + encodeURIComponent(f.codigo) };
+    if (f.tipo === "reserva") return raiz.SANav && raiz.SANav.convUrl ? { abrir: raiz.SANav.convUrl(f.codigo) } : null;   // el enlace sale de js/sa-nav.js
     if (f.tipo === "propiedad") return { chat: "¿Cómo está " + f.nombre + "?" };
     if (f.tipo === "contacto") return { chat: "¿Qué sabes de " + f.nombre + "?" };
     return null;

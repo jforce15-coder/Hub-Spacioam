@@ -95,6 +95,23 @@ function envioEsOrden_(t) {
   var ver = typeof ENVIO_DIRECTO_VER_RE_ !== 'undefined' && ENVIO_DIRECTO_VER_RE_.test(s);
   return orden || (ENVIO_PIDE_RE_.test(s) && !ver);
 }
+/* ═══ LA ORDEN AL FINAL DEL TURNO (Juan, 6-dic-2026) ═════════════════════════════════════════════════════════════════
+   6-dic, en una llamada: Juan dijo de corrido, sin puntos, «…no quiero ni revisar el borrador ya te dije lo que tenemos
+   que enviarle mándalo tú» y el envío quedó como borrador («no es un sí ni una orden de enviar»): ENVIO_SI_RE_ solo mira
+   el principio de cada frase, y la palabra «borrador» (ENVIO_DIRECTO_VER_RE_) tapaba el «enviarle». Ahora, si la última
+   frase del turno TERMINA en la orden («mándalo», «envíaselo»… con «tú», «ya», «ahora», «por favor» detrás), es su orden.
+   No cuenta si es pregunta, si justo antes dice «no», «todavía» o «aún», si la frase la condiciona («si te parece…»,
+   «cuando llegue…», «en cuanto…»), ni si algo viene después («mándalo tú pero espera»); las reglas de alto (no, pero,
+   espera al principio de una frase) siguen igual. Ante la duda queda el borrador. */
+var ENVIO_ORDEN_COLA_RE_ = /(^|[^a-záéíóúñ])(?:m[aá]nda|env[ií]a)(?:lo|la|los|las|selo|sela|selos|selas)((?:[\s,]+(?:t[uú]|ya|ahora|ahorita|ya mismo|de una vez|por favor|porfa|as[ií]|tal cual))*)[\s.!…]*$/i;
+var ENVIO_ORDEN_COLA_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|todav[ií]a|a[uú]n|nunca|jam[aá]s)[\s,]*$/i;
+var ENVIO_ORDEN_COLA_SI_RE_ = /(?:^|[^a-záéíóúñ])(?:si|cuando|en cuanto|apenas|hasta que|antes de|despu[eé]s de|luego de)(?![a-záéíóúñ])/i;
+function envioOrdenAlFinal_(f) {
+  var s = String(f || '').trim(), m = ENVIO_ORDEN_COLA_RE_.exec(s);
+  if (!m || envioEsPregunta_(s)) return false;
+  var antes = s.slice(0, m.index + m[1].length);
+  return !ENVIO_ORDEN_COLA_NO_RE_.test(antes) && !ENVIO_ORDEN_COLA_SI_RE_.test(antes);
+}
 /* ═══ LA MULETILLA ANTES DEL SÍ (Juan, 4-dic-2026, #979) ═══════════════════════════════════════════════════════════════
    5-dic 01:11 UTC, en una llamada: Juan dijo «Bueno, envíalo, envíalo, envíalo.» y el envío quedó como borrador («no es un
    sí ni una orden de enviar»): ENVIO_SI_RE_ empieza en la primera palabra y «Bueno» la tapaba. Ahora, antes de juzgar cada
@@ -122,6 +139,8 @@ function envioTurnoConfirma_(t) {
     if (envioEsSi_(limpias[i])) return { ok: true, por: 'sí' };
     if (envioEsOrden_(limpias[i])) return { ok: true, por: 'orden de enviar' };
   }
+  var ult = frases.length - 1;   // la orden al final del turno (arriba): la última frase, sin pregunta
+  if (ult >= 0 && !envioEsPregunta_(s.slice(s.lastIndexOf(frases[ult]))) && envioOrdenAlFinal_(limpias[ult])) return { ok: true, por: 'orden de enviar' };
   return { ok: false, por: pregunta ? 'el mensaje de Juan es una pregunta, no un sí' : 'el mensaje de Juan no es un sí ni una orden de enviar' };
 }
 /* ¿Manda la guardia en este turno? Las palabras de Juan: chat (hub, app), Modo calle, WhatsApp, la llamada y lo que la app dejó por detrás. */

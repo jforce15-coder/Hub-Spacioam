@@ -35,6 +35,13 @@ function caja() {
   ].forEach(t => ok(c.envioTurnoConfirma_(t).ok, 'con muletilla, sí confirma: «' + t + '»'));
   ['Bueno, no', 'Bueno, espera', 'Pues no, todavía no', 'Bueno, ¿ya salió?', 'Bueno', 'Este mensaje no me gusta', 'Bueno, sí, pero cámbiale el saludo'
   ].forEach(t => ok(!c.envioTurnoConfirma_(t).ok, 'con muletilla, no confirma: «' + t + '»'));
+  /* La orden al final del turno (6-dic, llamada: una sola frase sin puntos que termina en «mándalo tú» quedó como borrador). */
+  ['Alma qué tal fíjate que estoy sorprendido porque te pedí que le mandaras un mensaje a Rosa Prueba del 9Z y no se ve enviado no quiero ni revisar el borrador ya te dije lo que tenemos que enviarle mándalo tú',
+    'ya te dije lo que va en el texto envíaselo ya', 'el texto está bien mándalo por favor', 'ya lo hablamos todo envíalo ahora', 'Bueno ya está claro mándalo tú.'
+  ].forEach(t => ok(c.envioTurnoConfirma_(t).ok, 'la orden al final del turno confirma: «' + t.slice(-40) + '»'));
+  ['no lo mandes tú', '¿lo mando yo o mándalo tú?', 'mándalo tú pero espera', 'ya te dije lo que va en el texto mándalo tú pero espera', 'todavía no mándalo',
+    'cuando llegue el técnico mándalo', 'ya está listo, en cuanto llegue el técnico mándalo', 'ya te dije lo que va en el texto mándalo tú. No, espera', 'no me enseñes nada mándalo tú', 'mándalo tú y luego me dices', 'el borrador que mandaste a Rosa'
+  ].forEach(t => ok(!c.envioTurnoConfirma_(t).ok, 'la orden al final no confirma: «' + t + '»'));
   ok(c.envioTurnoConfirma_('Bueno, no, espera').por === 'Juan pide esperar o cambiar algo', '«Bueno, no, espera» es pedir esperar');
   ['¿Qué pasó con «Mensaje a Rosa Prueba pendiente de envío»? Cuéntame qué se hizo y en qué estado quedó.',
     '¿Cómo va «Salida anticipada»? Cuéntame qué pasó, qué has hecho y en qué estado está.',

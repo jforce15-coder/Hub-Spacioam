@@ -23,8 +23,8 @@
         "verificar",
         "cierre"
       ],
-      "estado": "nuevo",
-      "usos": 0,
+      "estado": "probado",
+      "usos": 1,
       "abiertos": 0
     },
     {

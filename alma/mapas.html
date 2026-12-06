@@ -350,8 +350,8 @@ const LS = 'mapas:v1:';
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(LS + k) || 'null'); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(LS + k) : localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} };
 const ahora = () => new Date().toISOString();
-/* En pantalla las horas van en 12 horas («6 dic · 5:30 p. m.», SAHora del Hub; en Claude, lo mismo a mano). */
-const hora = iso => { try { const f = new Date(iso); if (window.SAHora) return SAHora.fecha(f) + ' · ' + SAHora.texto(f); return f.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }); } catch (e) { return ''; } };
+/* En pantalla las horas van en 12 horas («6 dic · 5:30 p. m.», SAHora del Hub, js/sa-hora.js en el head). */
+const hora = iso => { try { const f = new Date(iso); return window.SAHora ? SAHora.fecha(f) + ' · ' + SAHora.texto(f) : f.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
 const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'paso';
 
 const C = { db: null, com: null, dic: null, sample: null };

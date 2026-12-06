@@ -2611,6 +2611,10 @@
      primera esquina libre; si ninguna lo está, abajo a la derecha (la piedra) o donde estaba (el botón). */
   var TP_ESQ = ["br", "bl", "tr", "tl"];
   function tapaLugar(piedra) {
+    /* La hoja puede pedir su esquina (data-sa-esquina): la capa de Conversaciones del inicio pide «tl», donde sus páginas
+       dejan el hueco de la roca (no ve los botones de adentro de su iframe). */
+    var pide = TP.el && TP.el.getAttribute ? TP.el.getAttribute("data-sa-esquina") : "";
+    if (pide && TP_ESQ.indexOf(pide) >= 0) return pide;
     var r = RT.boton * K() / 2 + 6, sp = piedra ? stonePt() : null;
     if (!piedra && rocaLibreEn(anchorPt(st.anchor, true), r)) return st.anchor;
     if (piedra && aS.t <= RT.boton * K() * 1.3 && rocaLibreEn(sp, r)) return "";
@@ -2897,7 +2901,8 @@
     var el = CV.el; CV.on = false; CV.el = null; el.classList.remove("on"); d.documentElement.classList.remove("san-conv-on");
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
   }
-  function convIr(url) { convCerrar(); irA(url, false); }
+  /* La app puede abrir la conversación en su misma página (cfg.abrirConv; el inicio de Alma, #aligerar-inicio): sin cargar otra. */
+  function convIr(url) { convCerrar(); if (cfg && cfg.abrirConv) { try { if (cfg.abrirConv(url)) return; } catch (e) {} } irA(url, false); }
   function convHora(ts) { var n = w.SABusca && w.SABusca.tsHoja ? w.SABusca.tsHoja(ts) : 0; return n ? w.SAHora.texto(n) : ""; }
   function convBurbuja(b) {
     var x = d.createElement("button"); x.type = "button"; x.className = "cv-b" + (b.copia ? " cv-copia" : "");

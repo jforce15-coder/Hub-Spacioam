@@ -559,6 +559,10 @@ jobs:
         # 24-nov: «Modo inicio» era lo que más gastaba (3 549 en 24 h): Pendientes y Notificaciones le preguntaban a GitHub por
         # cada microproyecto unido de la semana. Ahora Desarrollo se arma una vez por minuto, compartido, y la app manda su huella.
         run: node .github/cupo-inicio.js apps-script
+      - name: El inicio de Alma liviano, un solo reloj, el vidrio cerrado suelta su capa y Conversaciones se abre dentro del inicio
+        # 6-dic-2026 (Juan eligió A): la caja negra decía «proceso_muerto» en el inicio; el iPhone cerraba la app por memoria.
+        # La parte del navegador (relojes, capas, abrir y cerrar Conversaciones) es «node .github/inicio-liviano.js --navegador».
+        run: node .github/inicio-liviano.js
       - name: El inicio del Hub se siente instantáneo, la banda pide al cargar y en una llamada, con lugar reservado y la copia de la última vez sin huéspedes (dobles)
         # 27-nov-2026: Juan eligió C («se ve lo de la última vez apenas atenuado… hasta que llega lo nuevo»). En el teléfono la
         # banda «Tu día» llegaba a los 7,5 s y empujaba ~620 px: esperaba el tic de un reloj y a la más lenta de 3 llamadas.

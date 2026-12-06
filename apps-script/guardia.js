@@ -161,6 +161,10 @@ function guardiaJuez_(tr, g) {
       var a = hasta.length - 1; while (a >= 0 && !(hasta[a] && hasta[a].role === 'agent' && String(hasta[a].message || '').trim())) a--;
       if (a < 0 || !GUARDIA_PIDE_SI_RE_.test(String(hasta[a].message))) j = { ok: false, por: 'su «sí» no contestaba un «¿Lo envío?»', texto: j.texto };
     }
+    /* La orden sigue viva (Juan, 6-dic-2026: «si yo le digo envía un mensaje… ni siquiera me debería preguntar»): si antes de
+       este compromiso Juan dio la orden de enviar y nada la frenó después, su «Vale» o su silencio no la borran.
+       Decisión 012 (docs/decisiones/012-entregable-envio-o-redaccion.md). */
+    if (!j.ok && typeof envioLlamadaOrdenViva_ === 'function') { var viva = envioLlamadaOrdenViva_(hasta); if (viva) j = { ok: true, por: 'orden de enviar', texto: viva }; }
     if (!j.ok) return { ok: false, por: j.por || 'no hay sí', juan: String(j.texto || '') };
     juan.push(j.texto);
   }

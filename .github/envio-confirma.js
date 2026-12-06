@@ -24,6 +24,7 @@ function caja() {
   vm.createContext(ctx);
   vm.runInContext(leer('enviodirecto.js'), ctx, { filename: 'enviodirecto.js' });
   vm.runInContext(leer('envioconfirma.js'), ctx, { filename: 'envioconfirma.js' });
+  vm.runInContext(leer('entregable.js'), ctx, { filename: 'entregable.js' });   // sin claude_: solo las reglas (el modelo, en la sección 6)
   return ctx;
 }
 
@@ -103,9 +104,13 @@ function caja() {
   ok(b.anclado && b.texto === 'Envíalo así.' && c.envioTurnoConfirma_(b.texto).ok, 'llamada: «Envíalo así.» justo antes de la herramienta sí confirma (caso real del 22-nov)');
   ok(T([U('Sí'), H('enviar_confirmado', P), A('Lo estoy enviando. ¿Algo más?'), U('¿Ya salió?')]).texto === 'Sí', 'llamada: manda lo que dijo antes de ESA herramienta, no lo que dijo después');
   ok(juzga([A('¿Lo envío?'), U('Sí, mándalo')]), 'llamada: si la herramienta todavía no aparece, lo último que dijo');
+  /* La orden sigue viva (Juan, 6-dic-2026, entregable.js): si dio la ORDEN, la pregunta de la voz no la borra; un «sí» suelto sí. */
   const e = T([U('Escríbele a Rosa que devuelva la tarjeta'), A('Este es el borrador: «Hola Rosa…». ¿Lo envío?')]);
-  ok(!e.texto && /pregunt/.test(e.por), 'llamada: la voz preguntó «¿Lo envío?» y Juan no ha contestado: no hay sí');
-  ok(!juzga([U('Escríbele a Rosa que devuelva la tarjeta'), A('¿Lo envío así?'), H('enviar_confirmado', P)]), 'llamada: la voz preguntó y llamó la herramienta sin esperar: no hay sí');
+  ok(e.texto === 'Escríbele a Rosa que devuelva la tarjeta' && e.tras_pregunta, 'llamada: Juan dio la orden y la voz igual preguntó «¿Lo envío?»: la orden sigue viva');
+  ok(juzga([U('Escríbele a Rosa que devuelva la tarjeta'), A('¿Lo envío así?'), H('enviar_confirmado', P)]), 'llamada: la orden con una pregunta de la voz sin contestar: sale (no se pide dos veces)');
+  const e2 = T([U('Sí'), A('Este es el borrador: «Hola Rosa…». ¿Lo envío?')]);
+  ok(!e2.texto && /pregunt/.test(e2.por), 'llamada: un «sí» suelto antes de la pregunta no sigue vivo: no hay sí');
+  ok(!juzga([U('Escríbele a Rosa que devuelva la tarjeta'), A('¿Lo envío así?'), U('No, espera'), H('enviar_confirmado', P)]), 'llamada: la orden y después «No, espera»: no sale');
   ok(!juzga([U('Sí'), H('enviar_confirmado', 'A Gabriel: llego tarde'), A('Lo estoy enviando. ¿Algo más?'), U('¿Qué pasó con lo de Rosa?')], P), 'llamada: el sí de otro envío no vale para este');
   ok(juzga([A('¿Lo envío?'), U('Sí'), U('mándalo')]), 'llamada: sus frases seguidas cuentan juntas');
   ok(!juzga([A('¿Lo envío?'), U('Sí, pero cámbiale el saludo'), H('enviar_confirmado', P)]), 'llamada: «sí, pero…» no confirma');
@@ -302,8 +307,11 @@ function caja() {
   const trB = [U('Sí.'), H(PB), U('No, no. Baldone no. A4, edificio A4.'), A('Corregido. ¿Lo envío?'), U('Sí.'), H(PA), U('Gracias, hasta luego.')];
   const dos = c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: PB }, { conv: 'conv_a', pedido: PA }], trB);
   ok(!dos[0].juez.ok && dos[1].juez.ok, 'al colgar: si Juan corrige la persona, la equivocada no sale y la corregida sí');
-  ['¿Se lo mando así o le agrego algo más?', '¿Lo envío o prefieres otra cosa?', '¿Quieres que le diga algo más antes de enviarlo?'].forEach(q =>
-    ok(!c.envioJuzgarTr_([U('Escríbele a Rosa que devuelva la tarjeta'), A(q), H(P1)], 'enviar_confirmado', P1).ok, 'sigue frenando: «' + q + '»'));
+  /* Tras la ORDEN, la pregunta de la voz no la borra (Juan, 6-dic-2026); tras un «sí» suelto, sigue frenando. */
+  ['¿Se lo mando así o le agrego algo más?', '¿Lo envío o prefieres otra cosa?', '¿Quieres que le diga algo más antes de enviarlo?'].forEach(q => {
+    ok(c.envioJuzgarTr_([U('Escríbele a Rosa que devuelva la tarjeta'), A(q), H(P1)], 'enviar_confirmado', P1).ok, 'la orden sigue viva tras «' + q + '»');
+    ok(!c.envioJuzgarTr_([U('Sí'), A(q), H(P1)], 'enviar_confirmado', P1).ok, 'tras un «sí» suelto sigue frenando: «' + q + '»');
+  });
   const proc = (/\nfunction vozAlColgarDesdeApi_\(conv\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
   ok(/vozAlColgarConversacion_\(conv\)/.test(proc) && /c\.nuestro \? c\.transcript : \[\]/.test(proc) && !/d\.transcript/.test(proc), 'al colgar: la transcripción se lee de ElevenLabs, terminada y de nuestro agente (nunca la del aviso)');
   ok(/vozAlColgarQuitar_\(b\.conv_id, pedido\)/.test((/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0]), 'si sale en vivo, deja de esperar al colgar (no sale dos veces)');
@@ -361,5 +369,65 @@ function caja() {
   const ag = leer('agente.js'), cod = leer('Código.js');
   ok(/envioOrdenSinEnviar_\(adm, final, msgs\)/.test(ag) && /msgs\.push\(\{ role: 'user', content: \[\{ type: 'text', text: ENVIO_ORDEN_NOTA_ \}\] \}\); final = ''; continue;/.test(ag) && /!ctx\.ordenOtra/.test(ag), 'el bucle da UNA vuelta más con ENVIO_ORDEN_NOTA_');
   ok(/ENVIO_ORDEN_ANTES_ = envioOrdenAntes_\(previos, texto\)/.test(cod) && /finally \{ ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; \}/.test(cod), 'opProcesar_ pone (y quita) la orden de antes');
+}
+/* ── 6. El entregable: el envío o la redacción (Juan, 6-dic-2026, entregable.js) ── */
+{
+  const c = caja();
+  const de = t => c.entregableDe_(t).entregable;
+  /* Las reglas solas (sin modelo). Datos inventados. */
+  const LARGA = 'Es para Rosa Prueba del 9Z ella tuvo un problema con la ducha hay que explicarle primero que nada que lamentamos mucho los inconvenientes que fue un tema de una válvula y que vamos a hablar con gerencia para darle una compensación';
+  ok(de(LARGA) === 'envio', 'orden directa larga sin puntos («hay que explicarle…»): el entregable es el envío');
+  ['Explícale a Rosa que el agua ya quedó', 'Coméntale a Axel que mañana llega el técnico', 'Infórmale al huésped del 9Z que la piscina abre a las 8', 'Necesito que le expliques a Rosa lo de la ducha',
+    'Envíalo, no necesito borrador', 'Mándaselo sin borrador', 'Ya te dije el texto, no me mandes borrador, envíaselo', 'no quiero ni ver el borrador, mándalo tú'
+  ].forEach(t => ok(de(t) === 'envio', 'envío: «' + t + '»'));
+  ['Prepárame un borrador para Rosa sobre la ducha', 'Hazme un texto para Axel y muéstramelo antes', 'Redacta algo para la huésped del 9Z', '¿Qué le dirías a Rosa?', 'Muéstramelo antes de enviarlo'
+  ].forEach(t => ok(de(t) === 'texto', 'redacción: «' + t + '»'));
+  ['¿Qué pasó con el mensaje a Rosa Prueba?', '¿Ya le escribiste a Axel?', 'Cuéntame en qué quedó lo de Rosa'
+  ].forEach(t => ok(de(t) === 'consulta', 'consulta (nunca envía): «' + t + '»'));
+  ['Crea un video del departamento 9Z para Instagram', 'Genérame unas imágenes del lobby'].forEach(t => ok(de(t) === 'costoso', 'costoso: «' + t + '»'));
+  const r = c.entregableDe_('Mándaselo a Rosa. No, espera');
+  ok(r.retirado && !r.ok, '«mándalo… no, espera»: retirado, no sale');
+  ['Sí', 'Claro', 'Está bien', 'Dale', 'Vale', 'Ok', 'Perfecto', 'Adelante', 'De acuerdo'].forEach(t => ok(c.entregableDe_(t).ok, 'sí con cualquier palabra: «' + t + '»'));
+  ok(c.envioJuzgar_('el texto quedó como lo hablamos').ok === false, 'sin modelo, lo que las reglas no deciden no sale (falla cerrado)');
+
+  /* El modelo (doble, sin red): solo opina cuando las reglas no deciden, y nunca abre una consulta, un «no» ni un texto. */
+  const m = caja(); let preguntas = 0, respuesta = '{"entregable":"envio","retirado":false,"por":"pidió que salga"}';
+  m.claude_ = (modelo, max, sys, user, temp) => { preguntas++; ok(/haiku-5-5/.test(modelo) && temp === null && /ENTREGABLE|entregable/.test(sys), 'el modelo rápido, sin temperatura, con el juez del entregable'); return respuesta; };
+  const amb = 'lo que te conté de la ducha tiene que llegarle hoy a Rosa';
+  ok(m.entregableDe_(amb).entregable === 'otro', 'las reglas no deciden: «' + amb + '»');
+  const j1 = m.envioJuzgar_(amb, 'A Rosa Prueba: lo de la ducha');
+  ok(j1.ok && /^orden de enviar/.test(j1.por) && preguntas === 1, 'el modelo entiende que el entregable es el envío: sale');
+  m.envioJuzgar_(amb, 'A Rosa Prueba: lo de la ducha'); ok(preguntas === 1, 'el mismo texto no se le pregunta dos veces');
+  ['¿Qué pasó con el mensaje a Rosa?', 'Prepárame un borrador para Rosa', 'Mándaselo. No, espera', 'Sí'].forEach(t => { const n = preguntas; m.envioJuzgar_(t); ok(preguntas === n, 'las reglas deciden solas, sin modelo: «' + t + '»'); });
+  ok(!m.envioJuzgar_('¿Qué pasó con el mensaje a Rosa?').ok, 'el modelo nunca abre una consulta');
+  respuesta = '{"entregable":"texto","retirado":false,"por":"quiere verlo"}'; ok(!m.envioJuzgar_('esto otro para Axel').ok, 'el modelo dice texto: no sale');
+  respuesta = '{"entregable":"envio","retirado":true,"por":"luego dijo que esperara"}'; ok(!m.envioJuzgar_('eso de Axel también').ok, 'el modelo dice retirado: no sale');
+  respuesta = 'no sé'; ok(!m.envioJuzgar_('y lo otro de la llave').ok, 'el modelo no contesta JSON: no sale (falla cerrado)');
+  m.claude_ = () => { throw new Error('sin red'); }; ok(!m.envioJuzgar_('lo de la llave para Rosa').ok, 'el modelo falla: no sale');
+  m.claude_ = () => { preguntas++; return '{"entregable":"envio"}'; }; m.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k === 'ENTREGABLE_MODELO' ? '0' : null) }) };
+  const n0 = preguntas; ok(!m.envioJuzgar_('otra cosa para Rosa hoy').ok && preguntas === n0, 'ENTREGABLE_MODELO = 0 lo apaga: solo las reglas');
+
+  /* Las dos llamadas del 6-dic (inventadas con la misma forma): 1) la orden, una nota de la app y la voz pregunta antes de la
+     secretaria; 2) todo de corrido y «mándalo tú» al final. */
+  const U = t => ({ role: 'user', message: t }), A = t => ({ role: 'agent', message: t });
+  const S = p => ({ role: 'agent', message: '', tool_calls: [{ tool_name: 'secretaria', params_as_json: JSON.stringify({ pedido: p }) }] });
+  const PS = 'Escribir mensaje a Rosa Prueba del 9Z: lamentamos los inconvenientes';
+  const tr1 = [A('Aquí estoy, ¿qué necesitas?'), U(LARGA), A('Entiendo. Lamentamos los inconvenientes con la ducha.'),
+    U('(No me respondiste a lo último que te dije. Si era para ti, respóndelo ahora en corto, sin preguntarme de nuevo.)'),
+    A('Voy a redactar el mensaje para Rosa. ¿Quieres que lo envíe ahora?'), S(PS)];
+  const t1 = c.envioLlamadaTurno_(tr1, 'secretaria', PS);
+  ok(t1.texto === LARGA && c.envioTurnoConfirma_(t1.texto).ok, 'llamada 1 (6-dic): la nota de la app no es Juan y la pregunta de la voz no borra su orden: sale');
+  const tr2 = [U('Alma qué tal te pedí que le mandaras un mensaje a Rosa del 9Z y no se ve enviado no quiero ni revisar el borrador ya te dije lo que tenemos que enviarle mándalo tú'), A('Ya quedó.'), { role: 'agent', message: '', tool_calls: [{ tool_name: 'enviar_confirmado', params_as_json: JSON.stringify({ pedido: 'A Rosa: el texto' }) }] }];
+  ok(c.envioJuzgarTr_(tr2, 'enviar_confirmado', 'A Rosa: el texto').ok, 'llamada 2 (6-dic): «…mándalo tú» al final, aunque nombre el borrador: sale');
+  /* Al colgar: la orden al principio, «Vale» sin pregunta antes y «Okey»: la orden sigue viva. */
+  ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Te aviso en cuanto lo tenga.'), U('Vale. Hazlo así.'), A('Perfecto.'), U('Okey.')]) === LARGA, 'al colgar: la orden del principio sigue viva tras «Vale» y «Okey»');
+  ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Listo.'), U('No, espera, todavía no')]) === '', 'al colgar: si después dijo «no, espera», la orden ya no vale');
+  ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Listo.'), U('¿Qué pasó con lo de Axel?')]) === '', 'al colgar: si después preguntó por otra cosa, la orden ya no vale');
+  ok(c.envioLlamadaOrdenViva_([U('Prepárame un borrador para Rosa'), A('Listo.'), U('Vale')]) === '', 'al colgar: pedir el texto no es una orden');
+
+  /* La voz (enviar_confirmado): su orden ya es su sí; «Lo estoy enviando», nunca «enviado». */
+  const voz = leer('voz.js'), d = (voz.match(/var VOZ_ENVIAR_DESC_ = '([^']*)'/) || [])[1] || '';
+  ok(/su orden ya es su sí/.test(d) && /No le leas un borrador ni le preguntes «¿Lo envío\?»/.test(d) && /nunca «enviado»/.test(d), 'enviar_confirmado: la orden es el sí, sin borrador ni «¿Lo envío?», y nunca «enviado»');
+  ok(/envioJuzgar_\(t\.texto, pedido\)/.test(leer('envioconfirma.js')) && /envioJuzgar_\(t\)/.test(leer('enviodirecto.js')), 'el freno, la llamada y el envío directo usan el mismo juez (entregable.js)');
 }
 process.exit(fallo);

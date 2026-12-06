@@ -25,7 +25,9 @@ var ENVIO_SI_RE_ = /^(?:s[ií]+|sip|ok|okay|okey|va|vale|claro|perfecto|adelante
 var ENVIO_SI_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|todav[ií]a no|a[uú]n no|espera|esp[eé]rate|despu[eé]s|luego|mejor no|cambia|corrige|qu[ií]tale|agr[eé]gale|pero)(?![a-záéíóúñ])/i;
 var ENVIO_PREGUNTA_RE_ = /[¿?]|(?:^|[^a-záéíóúñ])(?:qu[eé] pas[oó]|cu[eé]nta(?:me|nos)?|en qu[eé] (?:estado|qued[oó]|va|vamos|est[aá])|c[oó]mo (?:va|vas|vamos|qued[oó])|le (?:escribiste|mandaste|enviaste|respondiste|contestaste|dijiste|avisaste)|ya (?:le )?(?:escribiste|mandaste|enviaste|sali[oó]|se (?:envi[oó]|mand[oó]))|(?:se|lo|la) (?:envi[oó]|mand[oó]|enviaste|mandaste)|alguna noticia|qu[eé] se hizo|qu[eé] hiciste|estado de)(?![a-záéíóúñ])/i;
 /* Un pedido de enviar tan claro como la orden, en subjuntivo o infinitivo («necesito que le escribas al huésped que…»). */
-var ENVIO_PIDE_RE_ = /(?:^|[^a-záéíóúñ])(?:(?:que )?(?:le|les) (?:escribas|mandes|env[ií]es|digas|contestes|respondas|avises|pidas|preguntes|recuerdes|confirmes|agradezcas|encargues)|enc[aá]rga(?:le|les)|(?:escribirle|escribirles|mandarle|mandarles|enviarle|enviarles|decirle|decirles|avisarle|avisarles|contestarle|responderle|pedirle|preguntarle|recordarle|agradecerle|encargarle|encargarles))(?![a-záéíóúñ])/i;
+var ENVIO_PIDE_RE_ = /(?:^|[^a-záéíóúñ])(?:(?:que )?(?:le|les) (?:escribas|mandes|env[ií]es|digas|contestes|respondas|avises|pidas|preguntes|recuerdes|confirmes|agradezcas|encargues)|enc[aá]rga(?:le|les)|(?:escribirle|escribirles|mandarle|mandarles|enviarle|enviarles|decirle|decirles|avisarle|avisarles|contestarle|responderle|pedirle|preguntarle|recordarle|agradecerle|encargarle|encargarles|explicarle|explicarles|comentarle|comentarles|informarle|informarles|notificarle|hacerle saber|pedirle disculpas)|(?:que )?(?:le|les) (?:expliques|comentes|informes|notifiques|hagas saber))(?![a-záéíóúñ])/i;
+var ENVIO_POR_TEXTO_ = 'Juan pide el texto, no el envío';
+var ENVIO_POR_NADA_ = 'el mensaje de Juan no es un sí ni una orden de enviar';   // las reglas no deciden: ahí opina el modelo (entregable.js)   // el entregable es la redacción (entregable.js)
 
 /* Las palabras de Juan en este turno: ENVIO_TURNO_ o, si no, AGENTE_TEXTO_; sin la nota de la app ni el aviso de la llamada.
    En una llamada (canal llamada) AGENTE_TEXTO_ es lo que pidió la voz, no lo que dijo Juan: ahí se lee la transcripción. */
@@ -86,13 +88,14 @@ function envioEsSi_(t) {
   var s = String(t || '').replace(/^[\s¡!.,;:«»"'()\-–—]+/, '').trim(); if (!s || envioEsPregunta_(s)) return false;
   if (s.split(/\s+/).length > ENVIO_SI_PALABRAS_) return false;
   var cola = s.replace(ENVIO_SI_RE_, '');
+  if (typeof ENVIO_SIN_BORRADOR_RE_ !== 'undefined') cola = cola.replace(ENVIO_SIN_BORRADOR_RE_, ' ');   // «Envíalo, no necesito borrador» es su sí (6-dic-2026)
   return ENVIO_SI_RE_.test(s) && !ENVIO_SI_NO_RE_.test(cola);
 }
 /* ¿Es la orden (o un pedido igual de claro) de enviar? Sin pregunta y sin «muéstramelo antes». */
 function envioEsOrden_(t) {
   var s = String(t || '').trim(); if (!s || envioEsPregunta_(s)) return false;
   var orden = typeof envioDirectoOrden_ === 'function' && envioDirectoOrden_(s);
-  var ver = typeof ENVIO_DIRECTO_VER_RE_ !== 'undefined' && ENVIO_DIRECTO_VER_RE_.test(s);
+  var ver = typeof envioPideVer_ === 'function' && envioPideVer_(s);   // «sin borrador» no es pedirlo (enviodirecto.js)
   return orden || (ENVIO_PIDE_RE_.test(s) && !ver);
 }
 /* ═══ LA ORDEN AL FINAL DEL TURNO (Juan, 6-dic-2026) ═════════════════════════════════════════════════════════════════
@@ -132,6 +135,8 @@ function envioTurnoConfirma_(t) {
   var frases = s.split(/\n+|(?:[?!.…]+)(?=\s|$)/).map(function (f) { return f.trim(); }).filter(Boolean);
   var limpias = frases.map(envioSinMuletilla_);   // «Bueno, envíalo» → «envíalo» (arriba)
   if (limpias.some(function (f) { return /^(?:no|pero|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cambia|c[aá]mbiale|corrige|qu[ií]tale|agr[eé]gale)(?![a-záéíóúñ])/i.test(f); })) return { ok: false, por: 'Juan pide esperar o cambiar algo' };
+  /* Pide el texto para verlo antes («prepárame un borrador», «muéstramelo»): el entregable es la redacción (entregable.js). */
+  if (typeof envioPideVer_ === 'function' && envioPideVer_(s) && !frases.some(function (f) { return envioEsPregunta_(f); })) return { ok: false, por: ENVIO_POR_TEXTO_ };
   var pregunta = false;
   for (var i = 0; i < frases.length; i++) {
     var f = frases[i], q = s.indexOf(f) >= 0 ? s.slice(s.indexOf(f), s.indexOf(f) + f.length + 1) : f;   // con su signo de cierre
@@ -141,7 +146,7 @@ function envioTurnoConfirma_(t) {
   }
   var ult = frases.length - 1;   // la orden al final del turno (arriba): la última frase, sin pregunta
   if (ult >= 0 && !envioEsPregunta_(s.slice(s.lastIndexOf(frases[ult]))) && envioOrdenAlFinal_(limpias[ult])) return { ok: true, por: 'orden de enviar' };
-  return { ok: false, por: pregunta ? 'el mensaje de Juan es una pregunta, no un sí' : 'el mensaje de Juan no es un sí ni una orden de enviar' };
+  return { ok: false, por: pregunta ? 'el mensaje de Juan es una pregunta, no un sí' : ENVIO_POR_NADA_ };
 }
 /* ¿Manda la guardia en este turno? Las palabras de Juan: chat (hub, app), Modo calle, WhatsApp, la llamada y lo que la app dejó por detrás. */
 function envioGuardiaAplica_() {
@@ -154,7 +159,7 @@ function envioGuardiaAplica_() {
 function envioFreno_(adm) {
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   if (!envioGuardiaAplica_()) return '';
-  var c = envioTurnoConfirma_(envioTurnoTexto_());
+  var t = envioTurnoTexto_(), c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t) : envioTurnoConfirma_(t);   // reglas y, si no deciden, el modelo (entregable.js)
   if (!c.ok && ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(c.por);
   return c.ok ? '' : c.por;
 }
@@ -166,6 +171,7 @@ function envioFrenoPregunta_() {
   return envioEsPregunta_(envioTurnoTexto_()) ? 'el mensaje de Juan es una pregunta, no un pedido de enviar' : '';
 }
 function envioFrenoNota_(por) {
+  if (por === ENVIO_POR_TEXTO_) return 'NO SALIÓ: Juan pidió el texto, no el envío. Muéstrale a quién va y el texto; sale cuando él diga que sí (con cualquier palabra).';
   return 'Todavía NO salió (' + por + '): un envío sale solo con su sí a ESTE borrador o con su orden de enviar. Muéstrale a quién va y el texto, y pregúntale «¿Lo envío?». Nunca digas que salió.';
 }
 
@@ -202,7 +208,9 @@ function envioLlamadaPedidoDe_(c) {
 function envioLlamadaTurno_(tr, herr, pedido) {
   tr = tr || [];
   /* «...» es el silencio de Juan en la transcripción (ElevenLabs), no sus palabras. */
-  var esJuan = function (m) { return m && m.role === 'user' && !/^[\s.…]*$/.test(String(m.message || '')); };
+  /* «(No me respondiste a lo último…)» entre paréntesis es una nota de la app, no Juan (6-dic-2026): no corta su orden. */
+  var nota = function (m) { return m && m.role === 'user' && /^\s*\([\s\S]*\)\s*$/.test(String(m.message || '')); };
+  var esJuan = function (m) { return m && m.role === 'user' && !/^[\s.…]*$/.test(String(m.message || '')) && !nota(m); };
   var pn = envioLlamadaNorm_(pedido), fin = -1;
   for (var i = tr.length - 1; i >= 0 && fin < 0; i--) {
     var m = tr[i]; if (!m || m.role !== 'agent') continue;
@@ -213,10 +221,13 @@ function envioLlamadaTurno_(tr, herr, pedido) {
   /* «¿Necesitas algo más?» no pregunta por el envío (29-nov: Alma lo dijo antes de llamar la herramienta y frenó el sí). */
   for (; j >= 0 && !esJuan(tr[j]); j--) if (tr[j] && tr[j].role === 'agent' && /[¿?]/.test(String(tr[j].message || '').replace(ENVIO_PREGUNTA_NEUTRA_RE_, ''))) pregunta = true;
   if (j < 0) return { texto: '', anclado: anclado, por: 'no encontré lo que dijo Juan en la llamada' };
-  if (pregunta) return { texto: '', anclado: anclado, por: 'Alma le preguntó algo después y Juan todavía no contestó' };
   var partes = [];
-  for (; j >= 0; j--) { if (esJuan(tr[j])) partes.unshift(String(tr[j].message).trim()); else if (String((tr[j] && tr[j].message) || '').trim()) break; }
-  return { texto: partes.join('\n'), anclado: anclado, por: '' };
+  for (; j >= 0; j--) { if (esJuan(tr[j])) partes.unshift(String(tr[j].message).trim()); else if (String((tr[j] && tr[j].message) || '').trim() && !nota(tr[j])) break; }
+  /* La orden sigue viva (Juan, 6-dic-2026, entregable.js): si Juan dio la ORDEN de enviar y la voz igual preguntó «¿Lo
+     envío?», no tiene que darla dos veces. Un «sí» suelto no sigue vivo: con una pregunta sin contestar, solo la orden.
+     Decisión 012 (docs/decisiones/012-entregable-envio-o-redaccion.md). */
+  if (pregunta && envioTurnoConfirma_(partes.join('\n')).por !== 'orden de enviar') return { texto: '', anclado: anclado, por: 'Alma le preguntó algo después y Juan todavía no contestó' };
+  return { texto: partes.join('\n'), anclado: anclado, por: '', tras_pregunta: pregunta };
 }
 /* La transcripción de una conversación de ElevenLabs, o null si no se puede leer. */
 function envioLlamadaLeer_(conv) {
@@ -245,8 +256,26 @@ function envioLlamadaJuzgar_(conv, herr, pedido, reintentar) {
 function envioJuzgarTr_(tr, herr, pedido) {
   var t = envioLlamadaTurno_(tr, herr, pedido);
   if (!t.texto) return { ok: false, por: t.por, texto: '', anclado: t.anclado };
-  var c = envioTurnoConfirma_(t.texto);
+  var c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t.texto, pedido) : envioTurnoConfirma_(t.texto);   // reglas y, si no deciden, el modelo (entregable.js)
   return { ok: c.ok, por: c.por, texto: t.texto, anclado: t.anclado };
+}
+/* Pura. La orden de enviar más reciente de Juan en la llamada (hasta donde llega tr), si nada de lo que dijo después la
+   frena (no, espera, una pregunta de estado, pedir el texto). Para el «me encargo» al colgar (guardia.js): su «Vale» o su
+   silencio después de la orden no la borran (6-dic-2026). → sus palabras o ''. */
+function envioLlamadaOrdenViva_(tr) {
+  var bloques = [], cur = [];
+  (tr || []).forEach(function (m) {
+    var msg = String((m && m.message) || '').trim();
+    if (m && m.role === 'user' && msg && !/^[.…]+$/.test(msg) && !/^\([\s\S]*\)$/.test(msg)) cur.push(msg);
+    else if (msg && m && m.role === 'agent' && cur.length) { bloques.push(cur.join('\n')); cur = []; }
+  });
+  if (cur.length) bloques.push(cur.join('\n'));
+  for (var i = bloques.length - 1; i >= 0; i--) {
+    var c = envioTurnoConfirma_(bloques[i]);
+    if (c.por === 'orden de enviar') return bloques[i];
+    if (!c.ok && c.por !== ENVIO_POR_NADA_) return '';   // después dijo que no, preguntó o pidió el texto
+  }
+  return '';
 }
 /* Secretaria en vivo (canal llamada): lo que dijo Juan antes de esta secretaria. Claudio local ya trae su dictado. */
 function envioLlamadaTexto_() {
@@ -306,7 +335,7 @@ function envioPalabrasLlamada_(conv, pedido) { try { return envioJuanCorto_(envi
 /* Al ejecutar: palabras (una por pedido del grupo) → ENVIO_TURNO_ y la guardia prendida. */
 function envioFondoPoner_(palabras) {
   var l = (palabras || []).map(function (t) { return String(t == null ? '' : t).trim(); });
-  var no = l.filter(function (t) { return !envioTurnoConfirma_(t).ok; });
+  var no = l.filter(function (t) { return !(typeof envioJuzgar_ === 'function' ? envioJuzgar_(t) : envioTurnoConfirma_(t)).ok; });
   ENVIO_FONDO_ = true; ENVIO_FONDO_FRENOS_ = [];
   ENVIO_TURNO_ = l.length && !no.length ? l.join('\n') : (no[0] || '');
   return true;

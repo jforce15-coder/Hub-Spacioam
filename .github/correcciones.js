@@ -57,6 +57,8 @@ const HORA_24 = [
   /\.toLocale(?:Date)?String\([^)]*\bhour\s*:/, /\bfechaFmt\([^)]*\bhour\s*:/, /\bIntl\.DateTimeFormat\([^)]*\bhour\s*:/,
   /\.getHours\(\)\s*\)?\s*(?:\.slice\([^)]*\)\s*)?\+\s*["']:/, /\bformatDate\([^;]*["']H{1,2}:mm["']/, /\bos\.date\(\s*["']%H:%M["']/
 ];
+/* Un enlace a la raíz del Hub con una conversación armado a mano: "/?conv=", "../?conv=" o "https://…/?conv=" en una cadena. */
+const CONV_RAIZ = /["'`](?:https?:\/\/[^"'`\s]*)?(?:\.\.)?\/\?conv=/;
 const PANTALLA_HORA = (f) => (/^(js|alma|health|anillo|kindle)\/.+\.(js|jsx|html|lua)$|^[^/]+\.html$/.test(f) && !/vendor\//.test(f) && f !== 'js/sa-hora.js')
   || /^apps-script\/(kindle\w*|vidahoy|tudia)\.js$/.test(f);
 
@@ -141,6 +143,10 @@ const REGLAS = [
     aplica: PANTALLA_HORA,
     mira: (l, p, f) => { const c = comentario(l, f); if (/hora interna/.test(c)) return false; const codigo = c ? l.replace(c, '') : l; return HORA_24.some((r) => r.test(codigo)); },
     mensaje: 'En pantalla las horas van en 12 horas. En una página usa SAHora.texto(fecha, zona) («5:30 p. m.»), SAHora.reloj(fecha, zona) para un reloj de paletas («05:30» y su palabra del momento) o SAHora.deTexto(«17:30») para una hora que llega escrita (js/sa-hora.js, cargado en <head>); para la lógica (comparar horas, fases del día) SAHora.partes(fecha, zona).h. En Apps Script lo que se ve sale de horaPantalla_(fecha, zona), horaPantallaHm_(h, m), horaReloj_(h, m) y horaMomento_(h) (apps-script/horapantalla.js); en el Kindle, Comun.hora(). Si la hora es un dato que nunca se ve (ordenar, un encabezado para el Worker), pon al final de la línea el comentario «hora interna: …».' },
+  { id: 'conv-enlace', regla: 'El enlace a una conversación sale solo de SANav.convUrl (js/sa-nav.js): en el teléfono y la app va a la vista liviana (Juan, 6-dic-2026)',
+    aplica: (f) => /^(js|alma|health|anillo)\/.+\.(js|html)$|^[^/]+\.html$/.test(f) && !/vendor\//.test(f),
+    mira: (l, p, f) => CONV_RAIZ.test(l) && !(f === 'js/sa-nav.js' && /^\s*return HUB \+ "\/\?conv="/.test(l)),
+    mensaje: 'No armes «/?conv=» a mano: usa SANav.convUrl(id) (o SANav.convUrl(id, { raiz: true, esfera }) para el Chat con Alma). En el teléfono o la app lleva a la vista liviana (alma/inicio.html?conv=<id>); la raíz del Hub con una conversación hace que iOS mate la página una y otra vez («A problem repeatedly occurred»).' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -282,6 +288,13 @@ function prueba() {
   ok(!cae('hora-24', 'kindle/koreader/tablero.koplugin/tablero_x.lua', '-- antes: os.date("%H:%M")'), 'hora-24 · un comentario de Lua pasa');
   ok(cae('fecha-render', 'index.html', 'var f = d.toLocaleDateString("es-GT", { day: "numeric" });'), 'fecha · toLocaleDateString con opciones en index.html cae');
   ok(!cae('fecha-render', 'index.html', 'var f = self.fechaFmt("es-GT", { day: "numeric" })(d);'), 'fecha · fechaFmt pasa');
+  ok(cae('conv-enlace', 'js/x.js', 'window.open("https://hub.spacioam.com/?conv=" + encodeURIComponent(id));'), 'conv-enlace · el enlace a la raíz armado a mano cae');
+  ok(cae('conv-enlace', 'alma/bandeja.html', 'a.href = "../?conv=" + encodeURIComponent(c.conv_id);'), 'conv-enlace · ../?conv= en una página cae');
+  ok(cae('conv-enlace', 'js/x.js', 'var u = HUB + "/?conv=" + encodeURIComponent(f.codigo);'), 'conv-enlace · HUB + "/?conv=" fuera de convUrl cae');
+  ok(!cae('conv-enlace', 'js/sa-nav.js', '    return HUB + "/?conv=" + encodeURIComponent(id) + (o.esfera ? "&esfera=" : "");'), 'conv-enlace · convUrl (la única) pasa');
+  ok(!cae('conv-enlace', 'js/x.js', 'window.open(SANav.convUrl(f.codigo), "_blank", "noopener");'), 'conv-enlace · SANav.convUrl pasa');
+  ok(!cae('conv-enlace', 'js/x.js', '     del Hub se recargó y WebKit mostró «A problem repeatedly occurred on …/?conv=…»).'), 'conv-enlace · un comentario que lo nombra pasa');
+  ok(!cae('conv-enlace', 'apps-script/x.js', "pushA_(null, t, b, CFG.HUB_URL + '/?conv=' + id);"), 'conv-enlace · el Hub (apps-script) no se revisa aquí: la raíz se va sola a la vista liviana');
   ok(cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'walle';  // como Wall-E"), 'personaje · un nombre de película en la roca cae');
   ok(cae('personaje-de-cine', 'docs/specs/roca.md', '| 1 | **M-O** | sigue la línea |'), 'personaje · en un spec cae');
   ok(!cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'carril';  // por la línea, frena en cada punto"), 'personaje · el nombre neutro pasa');

@@ -3590,7 +3590,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-05-12h", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-12-06-convliviana", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -3670,12 +3670,32 @@
     clearTimeout(pensT); if (on) pensT = setTimeout(function () { chatPensando(false); }, 45000); hace("pensando", on);
     chatPintar(function (p) { if (p) p.pensando(on); });
   }
-  /* Una fila con «›»: el enlace en otra pestaña; la reserva, en su conversación del Hub (?conv=<código>). En el Hub mismo
-     se abre ahí (cierra el chat de la roca para dejarla a la vista). */
+  /* El enlace a una conversación: la ÚNICA forma de armarlo (Juan, 6-dic-2026: abrió una conversación en el iPhone, la raíz
+     del Hub se recargó y WebKit mostró «A problem repeatedly occurred on …/?conv=…»). La raíz (~1,2 MB) con una conversación
+     abierta hace que iOS mate la página; en el teléfono o en la app el enlace va a la vista liviana (alma/inicio.html?conv=<id>,
+     que la abre ahí mismo en bandeja.html). En pantalla ancha va a la raíz. o.raiz: siempre la raíz (el Chat con Alma,
+     op:<correo>, vive ahí); o.esfera: el filtro del Chat con Alma. La misma cuenta hace index.html al empezar (si la
+     dirección trae ?conv= en el teléfono o la app, se va a la vista liviana). Lo revisa .github/correcciones.js («conv-enlace»). */
+  var CONV_ID = /^[A-Za-z0-9_-]{1,80}$/;
+  function convLiviana() {
+    try { if (w.webkit && w.webkit.messageHandlers) return true; } catch (e) {}
+    try { return Math.min(w.screen.width || 9999, w.screen.height || 9999) < 600 || w.matchMedia("(max-width: 640px)").matches; } catch (e) { return false; }
+  }
+  function convUrl(id, o) {
+    o = o || {}; id = String(id || "");
+    if (!o.raiz && CONV_ID.test(id) && convLiviana()) return HUB + "/alma/inicio.html?conv=" + encodeURIComponent(id);
+    return HUB + "/?conv=" + encodeURIComponent(id) + (o.esfera ? "&esfera=" + encodeURIComponent(o.esfera) : "");
+  }
+  /* Una fila con «›»: el enlace en otra pestaña; la reserva, en su conversación (convUrl). En el Hub en pantalla ancha se
+     abre ahí (cierra el chat de la roca para dejarla a la vista); en el teléfono o la app, el Hub se cambia por la vista liviana. */
   function chatAbrir(f) {
     if (f.tipo === "url") { w.open(f.url, "_blank", "noopener"); return; }
-    var u = HUB + "/?conv=" + encodeURIComponent(f.codigo);
-    if (cfg.app === "hub") { almaEnd(false); try { w.dispatchEvent(new CustomEvent("sa-push-click", { detail: u })); } catch (x) {} return; }
+    var u = convUrl(f.codigo);
+    if (cfg.app === "hub") {
+      almaEnd(false);
+      if (u.indexOf(HUB + "/?") !== 0) { w.location.assign(u); return; }
+      try { w.dispatchEvent(new CustomEvent("sa-push-click", { detail: u })); } catch (x) {} return;
+    }
     w.open(u, "_blank", "noopener");
   }
   /* ── Archivo cargado (Juan, 18-nov-2026: «el archivo solo quedará cargado y el usuario tiene que dar un prompt») ──
@@ -6753,7 +6773,7 @@
   function chatEn(o) {
     o = o || {}; var e = String(o.esfera || "");
     if (cfg && cfg.app === "hub" && o.conv) {
-      var u = HUB + "/?conv=" + encodeURIComponent(o.conv) + (e ? "&esfera=" + encodeURIComponent(e) : "");
+      var u = convUrl(o.conv, { raiz: true, esfera: e });
       if (E.ov && E.ov.classList.contains("pend")) pendAbrir(false);
       try { w.dispatchEvent(new CustomEvent("sa-push-click", { detail: u })); } catch (x) {} return true;
     }
@@ -6770,6 +6790,7 @@
      AlmaVozFuera(v); también SANav.vozFuera). Ver vozFuera arriba (Hub #1308). */
   w.AlmaVozFuera = vozFuera;
   w.SANav = {
+    convUrl: convUrl,
     vozFuera: vozFuera,
     /* Abre el Chat con Alma filtrado en una esfera: SANav.chat({ esfera: "Finanzas" }) (también para la app nativa).
        Con texto, además se lo manda a Alma: SANav.chat({ texto: "¿Qué pasó con «X»?", orbita: "mp…" }) (al tocar un pedido en

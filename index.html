@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html>
 <head>
+<!-- Una conversación en el teléfono o en la app va a la vista liviana ANTES de cargar nada pesado (Juan, 6-dic-2026: la raíz
+     con ?conv= se recargaba, iOS la volvía a matar y WebKit mostró «A problem repeatedly occurred»). Misma cuenta que
+     SANav.convUrl (js/sa-nav.js): la app, o una pantalla de teléfono; solo un id limpio (op:<correo> se queda aquí). -->
+<script>(function () { try {
+  var q = new URLSearchParams(location.search), c = q.get("conv") || "";
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(c)) return;
+  var app = !!(window.webkit && window.webkit.messageHandlers);
+  var tel = Math.min(screen.width || 9999, screen.height || 9999) < 600 || window.matchMedia("(max-width: 640px)").matches;
+  if (app || tel) location.replace("alma/inicio.html?conv=" + encodeURIComponent(c));
+} catch (e) {} })();</script>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <script src="js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
@@ -223,7 +233,7 @@
 <link rel="stylesheet" href="ds/chat.css?v=2026-12-02-horas">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js"></script>
-<script src="js/sa-nav.js?v=2026-12-06-mapas2"></script>
+<script src="js/sa-nav.js?v=2026-12-06-convliviana"></script>
 <script src="js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-12-05-sesion"></script>
@@ -232,7 +242,7 @@
 <script src="js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
 <script src="js/sa-ui.js?v=2026-12-02-horas"></script>
-<script src="js/sa-chat.js?v=2026-12-05-12h"></script>
+<script src="js/sa-chat.js?v=2026-12-06-convliviana"></script>
 <script src="js/push.js?v=2026-10-18a"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
 <style>

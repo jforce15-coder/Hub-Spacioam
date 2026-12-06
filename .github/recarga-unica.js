@@ -46,6 +46,7 @@ function pagina(o) {
   win.window = win;
   const ctx = Object.assign(win, { document: doc, location: loc, navigator: { standalone: !!o.app }, Date, Math, JSON, String, Number, Array, Object, RegExp, Promise, Error, console,
     performance: { getEntriesByType: () => [{ type: o.nav || 'navigate' }] }, setTimeout: f => { (st.timers = st.timers || []).push(f); return 1; }, clearTimeout: () => {},
+    URLSearchParams, history: { state: null, replaceState: (a, b, u) => { st.direccion = u; } },
     atob: s => Buffer.from(s, 'base64').toString('binary'), escape, decodeURIComponent, encodeURIComponent, Event: function () {}, Response: function () {}, Blob: function () {} });
   vm.createContext(ctx); vm.runInContext(SES, ctx);
   const caja = () => JSON.parse(ls.getItem('sa_caja') || '[]');
@@ -57,6 +58,13 @@ function pagina(o) {
   p.fin();
   let q = pagina({ ls: p.ls, ss: p.ss, ruta: '/alma/inicio.html', search: '?conv=12345678' });
   ok(q.caja()[1].c === 'navegacion' && q.caja()[1].a === 'hub/alma/inicio.html', 'tocar un enlace: «navegacion», y la ruta va sin ?conv= ni ids');
+  /* La app de iPhone cambió por la vista liviana una página que iOS mató (alma-app ProcesoMuertoReglas): muerto=1&desde=… */
+  const m = pagina({ ruta: '/alma/inicio.html', search: '?conv=HM00000000&muerto=1&desde=hub/' });
+  const mc = m.caja()[0];
+  ok(mc.c === 'proceso_muerto' && mc.d.desde === 'hub/' && mc.d.app === 1, 'la vista liviana tras la muerte de la raíz: «proceso_muerto» desde hub/');
+  ok(m.st.direccion === '/alma/inicio.html?conv=HM00000000', 'la marca se borra de la dirección y la conversación se queda');
+  const m2 = pagina({ ruta: '/alma/inicio.html', search: '?muerto=1&desde=hub/<x>"y' });
+  ok(m2.caja()[0].d.desde === 'hub/xy', 'la ruta que llega se limpia (solo letras, números y / . _ - :)');
   q.win.SARecarga.recargar('version: la página cambió');
   ok(q.st.recargas === 1, 'SARecarga.recargar recarga');
   let r = pagina({ ls: q.ls, ss: q.ss, ruta: '/alma/inicio.html', nav: 'reload' });

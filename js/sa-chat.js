@@ -328,7 +328,7 @@
     var abrir = function (f) {
       if (o.alAbrir) { o.alAbrir(f); return; }
       if (f.tipo === "url") window.open(f.url, "_blank", "noopener");
-      else window.open("https://hub.spacioam.com/?conv=" + encodeURIComponent(f.codigo), "_blank", "noopener");
+      else if (window.SANav && window.SANav.convUrl) window.open(window.SANav.convUrl(f.codigo), "_blank", "noopener");   // la única forma de armar el enlace (js/sa-nav.js)
     };
     var api = {
       /* Lo que dice Alma: burbuja, su tarjeta de acción (si trae opciones) y sus filas con «›» (reservas y enlaces). */

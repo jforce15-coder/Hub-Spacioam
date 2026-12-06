@@ -67,10 +67,21 @@ function envioVerdadHilos_(inbox, desde) {
     var t = Date.parse(x.ultimo_host_ts || (x.ultimo_de === 'host' ? x.ultimo_ts : '') || '') || 0;
     if (!(t >= desde)) return;
     if (Math.abs((Date.parse(x.ultimo_auto_ts || '') || 0) - t) < 60000) return;   // lo último fue un automático de Hospitable, no un envío nuestro
+    if (x.ultimo_de === 'host' && envioVerdadEsAcuse_(x.ultimo_texto)) return;   // el acuse «Recibido…» de Alma no es el mensaje que se pidió (abajo)
     var quien = String(x.huesped || '').trim(), unidad = String(x.propiedad || '').trim();
     out.push({ para: quien, resumen: 'Mensaje en la plataforma · ' + quien + (unidad ? ', ' + unidad : ''), texto: quien + ' ' + unidad + ' ' + String(x.codigo || ''), ts: t, fuente: 'plataforma' });
   });
   return out;
+}
+
+/* ═══ EL ACUSE NO ES EL ENVÍO (Juan, 6-dic-2026) ═══════════════════════════════════════════════════════════════════════
+   6-dic: la huésped escribió una queja; Alma le contestó al momento el acuse de contención («Recibido. Ya lo estamos
+   revisando y una persona del equipo te escribe aquí en breve.», CONTENCION_BANCO_). Después, en una llamada, la voz dijo
+   «ya quedó enviado» del mensaje que Juan dictó, y nada salió; la auditoría al colgar vio ese acuse en la plataforma, lo
+   contó como el envío y no avisó. Ahora el último texto del anfitrión que es un acuse del banco no cuenta como «salió». */
+function envioVerdadEsAcuse_(texto) {
+  var t = String(texto || '').trim(); if (!t || typeof CONTENCION_BANCO_ === 'undefined' || !CONTENCION_BANCO_) return false;
+  return Object.keys(CONTENCION_BANCO_).some(function (k) { return (CONTENCION_BANCO_[k] || []).some(function (v) { return String(v).trim() === t; }); });
 }
 
 /* ── El juez (puro): pal = palabras del sujeto; d = { envios, hilos, borradores, curso }; o = { min, unico } ──

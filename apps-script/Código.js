@@ -3757,6 +3757,7 @@ function hubApi_(body) {
       case 'dockLeer': return json_(dockLeerApi_(ses));                                    // el Dock del escritorio de esta persona, igual en todas sus computadoras (dock.js)
       case 'dockGuardar': return json_(dockGuardarApi_(ses, body));                         // { lista } → guarda su Dock (solo cuando lo cambia)
       case 'pedidosOrbita': return json_(orbitaApi_(ses));                                // app de Alma: lo que Alma sigue trabajando, para los anillos alrededor de la roca (orbita.js)
+      case 'pedidoPensamientos': return json_(piensaApi_(ses, body));                  // app de Alma: Lo que pienso, la lista de procesos o un pedido con todo lo que se sabe (piensa.js; solo el principal)
       case 'archivosOrbita': return json_(archivosOrbitaApi_(ses, body));                  // app de Alma: Archivos en órbita y la Carpeta de archivos (archivosorbita.js)
       case 'notifAjustes': return json_(notifAjustesApi_(ses));                            // Ajustes → Notificaciones por tipo, de quien tiene la sesión (notifajustes.js · alma/avisos.html)
       case 'notifAjustesGuardar': return json_(notifAjustesGuardarApi_(ses, body));          // { tipo, ajuste } → lo guarda y deja al día sus etiquetas de OneSignal

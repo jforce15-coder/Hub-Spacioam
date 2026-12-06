@@ -341,7 +341,7 @@ function envioEsperaCierre_(texto, ctx, canal) {
   var frases = t.match(/[^.!?…]+[.!?…]*\s*/g) || [], quedan = frases.filter(function (f) { return !ENVIO_ESPERA_DICHO_RE_.test(f) || /no sali|todav[ií]a no|sale en/i.test(f); });
   t = quedan.join('').replace(/^\W*(listo|hecho|perfecto)\b[,.:!]?\s*/i, '').trim();
   if (!/sale en \d+ min/i.test(t)) t = (ENVIO_ESPERA_FRASE_ + (t ? ' ' + t : '')).trim();
-  if ((canal === 'app' || canal === 'hub') && !/\[\[opciones\]\]/i.test(t)) t += '\n[[opciones]]' + ENVIO_ESPERA_NO_ + '|' + ENVIO_ESPERA_YA_ + '[[/opciones]]';
+  if ((canal === 'app' || canal === 'hub') && !(typeof chatOpciones_ === 'function' && chatOpciones_(t))) t += '\n[[opciones]]' + ENVIO_ESPERA_NO_ + '|' + ENVIO_ESPERA_YA_ + '[[/opciones]]';
   return t;
 }
 

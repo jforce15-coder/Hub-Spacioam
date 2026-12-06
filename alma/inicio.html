@@ -1912,6 +1912,7 @@
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
+<script src="../js/alma-piensa.js?v=2026-12-06-piensa"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -5500,9 +5501,19 @@ window.SAPulso = {
     var n = x.et.querySelector("b").textContent || "Pedido en curso";
     return x.estado === "en_curso" ? "¿Cómo va «" + n + "»? Cuéntame qué pasó, qué has hecho y en qué estado está." : "¿Qué pasó con «" + n + "»? Cuéntame qué se hizo y en qué estado quedó.";
   }
+  /* Desde el 4-dic-2026 (Juan: «al hacer clic, aparece toda la información, sólo la información»), un pedido o el contador
+     abren «Lo que pienso» (js/alma-piensa.js): el pedido, escrito, con Narrar y Conversar; el contador, la lista. Los archivos
+     siguen yendo al chat. Sin esa pantalla (no cargó), queda lo de antes: la pregunta en el chat. */
+  function quien(id) { return /^(mp|es)/.test(String(id)) ? "claudio" : "alma"; }
+  function datoDe(x) {
+    var p = x.p || {};
+    return { id: x.id, nombre: x.et.querySelector("b").textContent || p.nombre || "", paso: x.et.querySelector("small").textContent || p.paso || "",
+      estado: x.estado, quien: p.quien || quien(x.id), desde: p.desde || 0 };
+  }
   function preguntar(x) {
     if (x && x.archivo) { try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x) }); } catch (e) {} return; }
     if (x && x.saleT && x.estado !== "en_curso") { clearTimeout(x.saleT); x.saleT = setTimeout(function () { quitar(x); }, SALE_MS); }   // no se va mientras lo miras
+    if (window.AlmaPiensa) { try { if (x) AlmaPiensa.abrir(datoDe(x)); else AlmaPiensa.lista(); return; } catch (e) {} }
     try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x), orbita: x ? x.id : "" }); } catch (e) {}   // con su id: va a su tema con el estado ya cargado (#583 T1)
   }
   /* El ángulo actual de un anillo (radianes): conforme a las agujas del reloj (Juan, 13-nov-2026; en pantalla la «y» crece
@@ -5541,7 +5552,7 @@ window.SAPulso = {
       var x = P.s[p.id], estado = p.estado === "listo" || p.estado === "fallo" ? p.estado : "en_curso";
       if (!x) { if (estado !== "en_curso" && VISTOS[p.id]) return; x = crear(p); if (!x) return; }
       if (x.sale) return;
-      textos(x, p);
+      textos(x, p); x.p = p;
       if (estado !== x.estado) { x.estado = estado; if (estado !== "en_curso") terminar(x); }
     });
     /* Lo que ya no viene y seguía en curso (se cayó o venció): se va sin check. */
@@ -5667,7 +5678,7 @@ window.SAPulso = {
   function cuadro(now) {
     P.raf = 0;
     var ids = Object.keys(P.s), av = avion(), c = montar(); if (!c) return;
-    if (!ids.length && !av) { c.className = "pob"; P.modo = ""; avionSuelta(); ["rapido", "largo"].forEach(function (t) { P.orb[t].classList.remove("on"); }); return; }
+    if (!ids.length && !av) { nubecita(null); c.className = "pob"; P.modo = ""; avionSuelta(); ["rapido", "largo"].forEach(function (t) { P.orb[t].classList.remove("on"); }); return; }
     if ((!RM && now - P.ult < 30) || (!ids.length && now - P.ult < (RM ? 500 : 90))) { P.raf = requestAnimationFrame(cuadro); return; }   // ~30 cuadros por segundo bastan: va muy despacio; solo el avión, ~11
     P.ult = now;
     var g = roca(), modo = queModo(g);
@@ -5687,6 +5698,9 @@ window.SAPulso = {
       n.classList.toggle("on", ids.some(function (k) { return !P.s[k].sale && !P.s[k].archivo; }));
     } else if (P.n) P.n.classList.remove("on");
     if (modo !== "orbita") avionSuelta();
+    /* la nubecita «Escucha lo que pienso» (js/alma-piensa.js): arriba de la órbita lejana; con el contador, el contador abre la lista */
+    var vivos = ids.filter(function (k) { return !P.s[k].sale && !P.s[k].archivo; }).length;
+    nubecita(modo === "orbita" && vivos ? { cx: g.cx, cy: g.cy, R: orbitas(g).largo.ry } : null, vivos);
     if (modo === "orbita") {
       var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }), usadas = { rapido: 0, largo: 0 }, pos = [];
       if (av) {
@@ -5731,6 +5745,7 @@ window.SAPulso = {
     }
     P.raf = requestAnimationFrame(cuadro);
   }
+  function nubecita(g, n) { try { if (window.AlmaPiensa && AlmaPiensa.nube) AlmaPiensa.nube(g, n); } catch (e) {} }
   function andar() { if (!P.raf && (Object.keys(P.s).length || avion())) P.raf = requestAnimationFrame(cuadro); }
   addEventListener("resize", function () { P.obstT = 0; Object.keys(P.s).forEach(function (k) { P.s[k].lw = 0; }); });
 

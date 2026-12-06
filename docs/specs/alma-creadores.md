@@ -712,8 +712,8 @@ Tinta (lo decidió Juan):
   rendimiento medido (competencia justa, sección 3h).
 - **Un solo permiso por proyecto**: la persona dice sí una vez al proyecto completo, con su costo, y recibe el resultado
   final.
-- **Alma gana un sobreprecio sobre los tokens** del cerebro (Juan habló de 30 a 40 %, más bien 40 %; el número exacto
-  es la decisión 1).
+- **Alma gana un sobreprecio de 40 % sobre los tokens** del cerebro (Juan, 6-dic-2026, decisión 1: A): si el uso
+  cuesta US$1, la persona paga US$1,40 y a Spacio AM le quedan 28,6 centavos de cada dólar.
 - **El creador de cada herramienta de la Vitrina cobra de forma justa** por cada uso. Al final, todo lo paga el usuario.
 - **El tope es en dinero y lo pone el usuario** al entrar (en su bienvenida): «voy a gastar como máximo US$200 al mes».
 - **Antes de empezar, Alma calcula el costo.** Si el proyecto pasa el tope, le pregunta: «Esta tarea va a costar más de
@@ -785,9 +785,8 @@ nadie cobra de más sin un nuevo sí).
   cada uno elegido igual: el mejor por rendimiento medido.
 
 ### Decisiones en niebla de esta parte (para Juan, una por una, de la más urgente a la menos)
-1. **Cuánto es el sobreprecio.** A) **40 %** sobre el costo · B) 30 % · C) distinto por tipo (más en lo barato, menos en
-   lo caro). Recomendado: **A**, lo que Juan prefirió: deja 28,6 % del precio, alcanza para el cobro con tarjeta, lo
-   gratis y las devoluciones.
+1. **Cuánto es el sobreprecio.** Decidido (Juan, 6-dic-2026): **A, 40 %** sobre el costo. Deja 28,6 % del precio, que
+   alcanza para el cobro con tarjeta, lo gratis y las devoluciones. (Se descartaron: B, 30 %; C, distinto por tipo.)
 2. **Qué es un «token» para la persona.** A) **Tokens de Alma**: una unidad propia con precio fijo (p. ej. 1 000 tokens
    de Alma = US$1, con el sobreprecio ya puesto) que cuenta todo: el cerebro, la voz, el video y las herramientas de la
    Vitrina · B) los tokens reales del modelo, y lo demás en dinero · C) tokens reales para todo, convertidos con el
@@ -888,7 +887,7 @@ desde la fase 1, porque solo compara con lo que ya existe.
    En parte decidido (Juan, 5-dic-2026, sección 3h): también se cobra **por resultado**, una sola vez por ejecución,
    cuando un proveedor de la Vitrina hace en su servidor lo que Alma no tiene.
    En parte decidido (Juan, 5-dic-2026, sección 3j): **no hay suscripción**; Alma es gratuita y se paga **por uso**, con un
-   sobreprecio sobre los tokens del cerebro y un **tope en dinero** que pone el usuario.
+   sobreprecio de **40 %** sobre los tokens del cerebro (Juan, 6-dic-2026) y un **tope en dinero** que pone el usuario.
 5. **Licencia en GitHub** (abierta con atribución, o abierta pero que solo corre completa dentro de Alma) Juan, 4-dic-2026: las apps web de la Vitrina son código abierto; falta elegir la licencia exacta. Ojo (sección 3e, decisión 3): para prohibir copias hace falta código visible, no código abierto de verdad.
 
 ## 7. Riesgos

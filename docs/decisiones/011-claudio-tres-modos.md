@@ -21,6 +21,10 @@ mañana orquestación Claude Code y todas las ejecuciones con tokens».
 - De fábrica: `claude_code` hasta el 6-dic-2026 y `hibrido` desde el 7-dic-2026 (Guatemala), solo, sin que nadie lo cambie.
   Lo que Juan elija gana sobre el de fábrica.
 - El tope de US$100 al mes sigue igual y cuenta solo lo que pasa por la API.
+- Respaldo con tokens (Juan, 6-dic-2026, opción A): si el plan está lleno, el pedido sale por la API completo, dentro del
+  tope, y la respuesta lo dice. La rutina avisa «empecé» (action 'empece'); sin esa señal, ni plan ni respuesta en 12 min,
+  se da por caída, sale con tokens y el plan queda «lleno» 3 h (lo que llegue va directo a tokens). Si el disparo falla
+  de entrada, sale con tokens en el acto.
 
 ## Por qué
 Pensar es lo que más tokens gasta (leer el repo, los docs, el historial); en el plan ya está pagado. Ejecutar un plan
@@ -32,6 +36,7 @@ tokens queda chico.
 - No mandes el pedido ni el plan en el repository_dispatch ni los imprimas en el workflow: el repo es público.
 - La llave del pedido se revisa en `ejecutar` sin gastarla: la usa la ejecución para responderle a Alma una sola vez.
 - No quites el aviso de fallo ni el reporte de costo.
+- No quites el «empecé» de la rutina ni la revisión de cada minuto: sin ellos, un plan lleno vuelve a callar los pedidos.
 
 ## Dónde vive
 - `apps-script/claudioapi.js`

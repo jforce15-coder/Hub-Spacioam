@@ -123,6 +123,16 @@ async function revisar(page, tapados) {
       }
       return true;
     };
+    /* Una barra fija (arriba o abajo) que tapa algo que se descubre al bajar o subir la página no lo tapa de verdad: es
+       la lista que pasa por debajo del pie (alma/mapas.html, Hub #1264). Una capa que cubre la pantalla entera sí cuenta. */
+    const fijo = (t) => { for (let x = t; x && x.nodeType === 1; x = x.parentElement) if (getComputedStyle(x).position === 'fixed') return x; return null; };
+    const seDescubre = (e, r, t) => {
+      const f = fijo(t); if (!f || f.contains(e) || fijo(e)) return false;
+      const fr = f.getBoundingClientRect(), se = document.scrollingElement || document.documentElement, c = r.top + r.height / 2;
+      if (fr.top > H / 2) return c - Math.max(0, se.scrollHeight - H - scrollY) < fr.top;   // pie: bajando la página sale de debajo
+      if (fr.bottom < H / 2) return c + scrollY > fr.bottom;                                // cabecera: subiendo sale de debajo
+      return false;
+    };
     const nombre = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (e.textContent ? ' «' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) + '»' : ''));
     if (document.documentElement.scrollWidth > W + 2)
       [...document.body.querySelectorAll('*')].filter((e) => visible(e) && e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').slice(0, 4).forEach((e) => out.desborde.push(nombre(e)));
@@ -132,7 +142,7 @@ async function revisar(page, tapados) {
       const enTexto = e.tagName === 'A' && e.closest('p, li, small, span') && !e.closest('nav');
       if (!enTexto && (r.width < 30 || r.height < 30)) out.chicos.push(nombre(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
       const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2)), t = document.elementFromPoint(x, y);
-      if (tapados && t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none') out.tapados.push(nombre(e) + ' (lo tapa ' + nombre(t) + ')');
+      if (tapados && t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none' && !seDescubre(e, r, t)) out.tapados.push(nombre(e) + ' (lo tapa ' + nombre(t) + ')');
     }
     for (const i of document.images) if (i.complete && i.naturalWidth === 0 && visible(i) && i.src) out.imagenes.push(i.src);
     for (const e of document.querySelectorAll('button, h1, h2, h3, h4, .btn')) {
@@ -143,6 +153,13 @@ async function revisar(page, tapados) {
     out.tapados = out.tapados.slice(0, 6); out.chicos = out.chicos.slice(0, 6); out.cortados = out.cortados.slice(0, 6);
     return out;
   }, tapados);
+}
+
+/* La entrada de Alma: los botones caen con peso y, mientras vuelan, su capa baja debajo de la roca a propósito
+   (js/alma-fisica.js, capaVuelo). Lo tapado se mira cuando ya aterrizaron (Hub #1264: a los 1,5 s la barra del Tablero
+   seguía en el aire y salía «tapada»). Sin física en la página, no espera nada. */
+async function asentada(page) {
+  await page.waitForFunction(() => { try { return !window.AlmaFisica || !window.AlmaFisica.estado().bajas; } catch (e) { return true; } }, null, { timeout: 8000, polling: 200 }).catch(() => {});
 }
 
 /* ── Un bot en una página ── */
@@ -209,6 +226,7 @@ async function probar(browser, base, pag, bot) {
   const url = (VIVO ? 'https://hub.spacioam.com/' : base) + pag;
   try { await abrir(page, url); } catch (e) { anota('grave', 'La página no carga', e.message); await ctx.close(); return hallazgos; }
   await page.waitForTimeout(1500);
+  await asentada(page);
   /* La dirección donde quedó la página: en vivo, Cloudflare manda /alma/casa.html a /alma/casa. Si se comparaba con la
      pedida, el bot creía que se había ido, daba «atrás» y quedaba en una pestaña vacía (falsas «Pantalla en blanco»). */
   const aqui = page.url().split('#')[0];
@@ -247,7 +265,13 @@ async function probar(browser, base, pag, bot) {
       await page.waitForTimeout(bot.estilo === 'apurado' ? 60 : 250);
       if (!page.url().startsWith(aqui)) {
         await page.goBack({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
-        if (!page.url().startsWith(aqui)) { await page.goto(aqui, { waitUntil: 'load', timeout: 25000 }).catch(() => {}); await page.waitForTimeout(400); }
+        /* Sin internet, «atrás» queda en la página de error del navegador (alma/mapas.html: Volver lleva al inicio) y el bot
+           la contaba como «Pantalla en blanco» (Hub #1264): vuelve con internet un momento y lo apaga otra vez. */
+        if (!page.url().startsWith(aqui)) {
+          if (sinRed) await ctx.setOffline(false);
+          await page.goto(aqui, { waitUntil: 'load', timeout: 25000 }).catch(() => {}); await page.waitForTimeout(400);
+          if (sinRed) await ctx.setOffline(true);
+        }
       }
     } catch (e) {}
   }
@@ -272,7 +296,17 @@ async function recorrerFuncion(browser, base, f) {
     for (const s of b.ver || []) if (!(await verse(s))) falta.push('no se ve ' + s);
     if (b.texto) { const t = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => ''); if (t.toLowerCase().indexOf(b.texto.toLowerCase()) < 0) falta.push('no dice «' + b.texto + '»'); }
     if (b.tocar && !falta.length) {
-      try { await page.locator(b.tocar).first().click({ timeout: 4000 }); await page.waitForTimeout(600); for (const s of b.luego || []) if (!(await verse(s))) falta.push('al tocar ' + b.tocar + ' no aparece ' + s); }
+      try {
+        await asentada(page);
+        /* Lo que levita con la física (Ajustes, de vidrio) se mece siempre unas décimas de píxel y Playwright espera que se
+           quede quieto (Hub #1264: «no se puede tocar #b-ajustes»). Si no se queda quieto, se toca igual, pero solo si en
+           su centro está él (que nada lo tape). */
+        const el = page.locator(b.tocar).first();
+        await el.click({ timeout: 2500 }).catch(async (e) => {
+          const suyo = await el.evaluate((n) => { const r = n.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === n || n.contains(t)); }).catch(() => false);
+          if (!suyo) throw e;
+          await el.click({ timeout: 2500, force: true });
+        }); await page.waitForTimeout(600); for (const s of b.luego || []) if (!(await verse(s))) falta.push('al tocar ' + b.tocar + ' no aparece ' + s); }
       catch (e) { falta.push('no se puede tocar ' + b.tocar); }
     }
     /* La roca siempre visible (Juan, 4-dic-2026): lo de arriba en el centro de la roca es la roca; también con una hoja de

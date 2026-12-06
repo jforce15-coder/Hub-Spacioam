@@ -175,8 +175,11 @@ html.inmersivo .pista{bottom:20px}
 
 /* Abajo: borrador, barra de voz y comentarios, Implementar */
 .pie{position:fixed;z-index:35;left:0;right:0;bottom:0;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,var(--bg) 26%)}
-html.en-mapa .pie{background:none;pointer-events:none}
-html.en-mapa .pie-in>*{pointer-events:auto}
+html.en-mapa .pie{background:none}
+/* El pie deja pasar los toques por lo que no es suyo (su degradado transparente y los huecos): las tarjetas que asoman
+   debajo se tocan (bots de prueba, Hub #1264: el pie tapaba la tarjeta de arriba). La línea de Alma (#dice) solo informa. */
+.pie,.pie-in,.dice{pointer-events:none}
+.pie-in>:not(.dice){pointer-events:auto}
 .pie-in{max-width:860px;margin:0 auto;display:grid;gap:8px}
 .borr{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 14px;display:grid;gap:6px}
 .borr-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

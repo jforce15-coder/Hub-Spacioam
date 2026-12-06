@@ -269,7 +269,7 @@
     });
     caja.appendChild(l);
     if (K.plan_lleno_hasta) caja.appendChild(el("p", "nota", "Tu plan de Claude está lleno: hasta las " + SAHora.texto(K.plan_lleno_hasta) + " todo sale con tokens, dentro del tope."));
-    var nt = el("p", "nota", K.elegido ? "Lo elegiste tú. El de fábrica es «Piensa en Claude Code, ejecuta con tokens»." :
+    var nt = el("p", "nota", (K.elegido ? "Lo elegiste tú. El de fábrica es «Piensa en Claude Code, ejecuta con tokens»." :
       "Sin elegir: va el de fábrica" + (K.fabrica === "claude_code" ? ". Hasta el 6 de diciembre todo en Claude Code; desde el 7, piensa en Claude Code y ejecuta con tokens." : ".")) +
       " Si el plan se llena, Claudio sigue solo con tokens y te avisa.");
     caja.appendChild(nt);

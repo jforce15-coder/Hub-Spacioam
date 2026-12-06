@@ -171,7 +171,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
    plano): la llamada y el Modo calle siguen igual por la latencia. IA_HERR_DEMANDA=0 en las Propiedades lo apaga; si la API
    lo rechaza, claudeTools_ sigue con la lista completa (ag_demanda_mal, 1 h); en Vertex, ia.js manda la lista completa. */
 var AG_NUCLEO_ = ['buscar_reservas', 'ver_conversacion', 'buscar_todo', 'buscar_contacto', 'enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal',
-  'ver_agenda', 'crear_evento', 'ruta_del_dia', 'tareas_abiertas', 'codigo_acceso', 'programar_mensaje', 'leer_correo', 'guardar_nota', 'vigilar'];
+  'ver_agenda', 'crear_evento', 'ruta_del_dia', 'tareas_abiertas', 'codigo_acceso', 'programar_mensaje', 'leer_correo', 'guardar_nota', 'vigilar', 'envio_en_espera'];
 var AG_BUSCA_HERR_ = { type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' };
 /* La línea TUS HERRAMIENTAS HOY: sin el buscador, todas por nombre (como antes); con él, las cargadas ya están en sus
    definiciones y se nombran solo las de a demanda, con la regla de buscarlas (así el prompt no crece). */
@@ -371,6 +371,8 @@ function agHerramientas_() {
         tipo: { type: 'string', enum: ['equipo', 'personal'], description: 'personal = de parte de Juan como su asistente, sin mencionar Spacio AM' } }, ['texto', 'cuando', 'tipo']),
     T('mensajes_programados', 'Lista los mensajes programados que aún no se envían.', {}),
     T('cancelar_programado', 'Cancela un mensaje programado.', { id: s('id del mensaje programado') }, ['id']),
+    T('envio_en_espera', 'Lo que Juan mandó enviar espera 2 min (ventana para deshacer). deshacer: no sale y queda como borrador («no lo mandes», «espera», «cancela»); ya: sale ahora; ver: lo que espera.',
+      { accion: { type: 'string', enum: ['deshacer', 'ya', 'ver'] }, id: s('id, si hay varios (nota VENTANA PARA DESHACER)') }, ['accion']),
     T('musica', 'Pone o controla música en el Spotify de Juan (solo el administrador principal): canción, artista, álbum o mood («algo tranquilo»), en el dispositivo que diga (la bocina de la sala, el teléfono…). También pausar, seguir, siguiente, anterior, volumen, qué suena y los dispositivos. Para un mood, tipo mood con una búsqueda corta («lofi focus»). Confirma en una frase qué puso y dónde.',
       { accion: { type: 'string', enum: ['poner', 'pausar', 'seguir', 'siguiente', 'anterior', 'volumen', 'que_suena', 'dispositivos'] }, consulta: s('Qué poner: canción y artista, artista, álbum o mood'),
         tipo: { type: 'string', enum: ['cancion', 'artista', 'album', 'playlist', 'mood'] }, dispositivo: s('Dónde (como lo dijo: sala, cocina, cuarto, teléfono…). Vacío = donde ya suena'), nivel: { type: 'number', description: 'Volumen 0-100' } }, ['accion']),
@@ -659,6 +661,8 @@ function agRutaTrabajos_(cfg, fd, persona) {
   return { persona: vend ? vendNombre_(vend) : 'todos', trabajos: del.map(function (x) { return { x: x, quien: nomDe(x) }; }) };
 }
 function agEjecutar_(adm, nombre, inp, ctx) {
+  /* Ventana para deshacer (envioespera.js): lo que sale por orden de Juan espera 2 min antes de salir. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md). */
+  if (typeof envioEsperaAplica_ === 'function' && !ENVIO_ESPERA_ACTIVA_ && envioEsperaAplica_(nombre)) return envioEsperaEnvolver_(adm, nombre, inp, ctx);
   inp = typeof identidadEntrada_ === 'function' ? identidadEntrada_(inp || {}) : (inp || {});   // lo que sale a otra persona va en nombre de Alma, nunca de Maricarmen (identidad.js)
   if (AGENTE_PERMITIDAS_ && AGENTE_PERMITIDAS_.indexOf(nombre) < 0) return { error: 'Esa herramienta no está disponible para esta persona.' };
   if (!AGENTE_PERMITIDAS_ && typeof amanoHerramienta_ === 'function') amanoHerramienta_(adm, nombre, inp);   // A la mano (amano.js): la herramienta acerca su tema
@@ -882,6 +886,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var r2 = inp.canal === 'whatsapp' ? hubResponderWa_(rid2, inp.texto, quien, inp.numero || '', prepH && prepH.ids) : hubResponder_(rid2, inp.texto, quien, 'plataforma', prepH && prepH.ids);
       if (!r2.ok && prepH) adjAlmaDeshacer_(prepH);
       if (r2.ok) { cH.put(kH, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, txtDup); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
+      if (r2.en_espera) envioEsperaMeta_(r2.espera_id, { cache: [kH], dup_rid: rid2, dup_txt: txtDup });   // si se deshace, se olvida (envioespera.js)
       ctx.hechas.push({ tipo: 'mensaje', canal: inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma', rol: 'huésped', huesped: elegida ? elegida.huesped : '', unidad: elegida ? elegida.propiedad : '', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + (conArch ? ' · 📄 ' + adjAlmaNombres_(adjH.items) : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
       var aQuien = elegida ? { codigo: elegida.codigo, huesped: elegida.huesped, propiedad: elegida.propiedad } : undefined;
       /* El error real, para que Alma lo repita tal cual (7-nov: dijo «no tiene conversación activa» sin que nadie lo dijera). */
@@ -930,8 +935,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
         var rw = itemsE ? adjEnviarWa_(p.tel, String(inp.texto || ''), itemsE.items, 'wa:' + normTel_(p.tel), (adm && adm.nombre) || 'Equipo')
           : waEnviarAlguien_(p.tel, String(inp.texto), { nombre: p.nombre, de: (adm && adm.nombre) || 'Spacio AM', propiedad: inp.propiedad || p.propiedad || '' }), ok = !!rw.ok;
         if (!ok) cE.remove(kE);
-        /* Confirmación real de Meta antes de decir «listo» (entrega.js). */
-        var cf = ok ? waConfirmacion_(rw, waEntregaEsperar_(p.tel, rw.id), p.nombre) : null;
+        if (rw.en_espera) envioEsperaMeta_(rw.espera_id, { cache: [kE] });   // en la ventana para deshacer: si se deshace, se olvida (envioespera.js)
+        /* Confirmación real de Meta antes de decir «listo» (entrega.js); en la ventana para deshacer todavía no hay qué confirmar. */
+        var cf = ok && !rw.en_espera ? waConfirmacion_(rw, waEntregaEsperar_(p.tel, rw.id), p.nombre) : null;
         if (cf && cf.entrega === 'sin confirmación') waVigilarAnotar_(p.tel, rw.id, p.nombre, adm);
         if (cf && !cf.ok) ok = false;
         ctx.hechas.push({ tipo: 'mensaje', canal: 'whatsapp', rol: p.rol || '', tel: normTel_(p.tel), nombre: p.nombre, propiedad: inp.propiedad || p.propiedad || '', entrega: cf ? cf.entrega : '', resumen: 'WhatsApp a ' + p.nombre + ' · ' + (cf ? cf.entrega + ' · ' : '') + (itemsE ? '📄 ' + adjAlmaNombres_(itemsE.items) + ' · ' : '') + String(inp.texto || '').slice(0, 80), error: ok ? '' : ((cf && cf.error) || rw.error || 'no salió') });
@@ -1087,6 +1093,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rpg;
     }
     case 'mensajes_programados': return { programados: progLista_(adm, false) };
+    case 'envio_en_espera': { var rEE = envioEsperaHerramienta_(adm, inp, AGENTE_CANAL_); (rEE.hechas || []).forEach(function (h) { ctx.hechas.push(h); }); delete rEE.hechas; return rEE; }   // envioespera.js
     case 'cancelar_programado': { var rc = progCancelar_(inp.id); if (rc.ok) ctx.hechas.push({ tipo: 'programado', resumen: 'Cancelado · ' + rc.cancelado }); return rc; }
     case 'proyectos_personales': return { proyectos: proyLista_() };
     case 'ver_proyecto': return proyVer_(inp.proyecto, !!inp.actualizar, adm && adm.nombre);
@@ -1277,6 +1284,8 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? agPrep_('mc', function () { return maricarmenTurno_(adm, texto, canal); }) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
   if (mc && mc.salida) return agPrepFin_(mc.salida);
   AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
+  /* Ventana para deshacer (envioespera.js): «no lo mandes», «espera», «cancela» o un botón, solos, con algo esperando: sin IA. */
+  if (!AGENTE_PERMITIDAS_ && typeof envioEsperaAtajo_ === 'function') { var eeA = null; try { eeA = envioEsperaAtajo_(adm, texto, canal); } catch (e) { console.error('envioEsperaAtajo_: ' + (e.stack || e)); } if (eeA) return agPrepFin_(eeA); }
   /* Temas (temas.js, #526): a qué tema va este mensaje. Alma elige siempre, sin preguntar (Juan, 28-nov-2026); si Juan dice
      «es un tema nuevo», el pedido que lo precedió va a su tema nuevo (tsel.texto). */
   var tsel = null; try { tsel = AGENTE_PERMITIDAS_ ? (TEMA_ACT_ = null) : agPrep_('tema', function () { return temaTurno_(adm, texto, canal); }); } catch (e) { console.error('temaTurno_: ' + (e.stack || e)); }   // la familia (herramientas limitadas) no toca los temas de Juan
@@ -1329,6 +1338,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += agPrep_('amano', function () { return amanoBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
   if (!AGENTE_PERMITIDAS_ && typeof lugaresBloque_ === 'function') { try { turno += agPrep_('lugares', function () { return lugaresBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('lugaresBloque_: ' + e); } }   // Lugares guardados (lugares.js): «al colegio de mis hijos» ya sabe a dónde; sin alias en el mensaje, nada
   try { turno += agPrep_('micro', function () { return microBloque_(adm); }, true) || ''; } catch (e) {}
+  if (!AGENTE_PERMITIDAS_ && typeof envioEsperaBloque_ === 'function') { try { turno += agPrep_('espera', function () { return envioEsperaBloque_(adm); }, true) || ''; } catch (e) { console.error('envioEsperaBloque_: ' + e); } }   // lo que todavía se puede deshacer (envioespera.js)
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
   if (!AGENTE_PERMITIDAS_ && canal !== 'llamada' && canal !== 'segundo_plano') { try { turno += agPrep_('mf', function () { return mfBloque_(adm); }, true) || ''; } catch (e) { console.error('mfBloque_: ' + e); } }
   if (canal === 'calle' && !AGENTE_PERMITIDAS_) { try { agPrep_('mf_calle', function () { mfCalle_(adm, textoPedido); }); } catch (e) { console.error('mfCalle_: ' + e); } }   // microproyectos abiertos: a cuál va un pedido para Claude, en el mismo turno (microproyectos.js)
@@ -1460,6 +1470,8 @@ function agCerrarTurno_(adm, final, ctx) {
   try { respFinal = flPantalla_(adm, respFinal, ctx); } catch (e) { console.error('flPantalla_: ' + e); }   // fotos de un formulario de limpieza, en pantalla (formlimpieza.js)
   /* «Listo, le llegó» solo con un envío hecho en este turno (prometer.js, #583 T4): si no, «Todavía no salió: …». */
   try { respFinal = prometerFreno_(respFinal, ctx); } catch (e) { console.error('prometerFreno_: ' + e); }
+  /* En la ventana para deshacer: «Sale en 2 minutos…», nunca «enviado», y en el chat los botones (envioespera.js). */
+  if (typeof envioEsperaCierre_ === 'function') { try { respFinal = envioEsperaCierre_(respFinal, ctx, AGENTE_CANAL_); } catch (e) { console.error('envioEsperaCierre_: ' + e); } }
   /* Solo lo que terminó en segundo plano va a Pendientes: lo que Juan vio en el chat o en la llamada ya lo sabe, y una
      tarjeta o notificación por cada turno era ruido (Juan, 2-nov). */
   /* Lo de la voz (vozSeguirPronto, vozSecProcesar_) sale por una sola salida que no pierde el aviso (SP_SALIDA_,
@@ -1795,6 +1807,7 @@ function pulirMsgHuesped_(texto, canal) {
 
 /* Un correo que Juan pidió mandar (enviar_correo): texto simple, desde hola@spacioam.com si el alias existe. Queda en ALMA_CORREOS. */
 function correoSimple_(para, asunto, texto) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('correoSimple_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   asunto = String(asunto || '').trim().slice(0, 150) || 'Mensaje de Alma'; texto = acortarEnTexto_(String(texto || '').trim(), 'correo');   // enlaces cortos (enlaces.js)
   if (!texto) return { error: 'Falta el texto del correo.' };
   var o = { name: 'Alma' }, yo = Session.getEffectiveUser().getEmail(), desde = yo, estado = 'enviado';

@@ -1,0 +1,71 @@
+# Claudio por API (Juan, 6-dic-2026): los pedidos que Alma le pasa a Claudio se trabajan aquí, con Claude Code y la llave
+# de la API de Anthropic (se paga por uso; sin el límite semanal del plan). Lo lanza el Hub (repository_dispatch «claudio»
+# con solo el id: apps-script/claudioapi.js) o a mano (workflow_dispatch con el id). El pedido completo lo trae del Hub con
+# la llave compartida, porque el repo es público: nada del pedido ni de la respuesta se imprime.
+# El tope de US$100 al mes lo lleva el Hub; si algo falla, el Hub le dice a Juan «No se pudo» con el motivo.
+# Secretos: ANTHROPIC_API_KEY (la API), CLAUDIO_GH_TOKEN (GitHub: Hub-Spacioam y alma-app, Contents, Pull requests y
+# Workflows de lectura y escritura), PARA_ALMA_AVISO_KEY (la llave compartida con el Hub, ya existe).
+# Decisión 010 (docs/decisiones/010-claudio-por-api.md).
+name: Claudio
+
+on:
+  repository_dispatch:
+    types: [claudio]
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'Id del pedido de Alma (pc…)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claudio-${{ github.event.client_payload.id || github.event.inputs.id }}
+  cancel-in-progress: false
+
+jobs:
+  claudio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CL_ID: ${{ github.event.client_payload.id || github.event.inputs.id }}
+      CL_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+      CL_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
+    steps:
+      - name: Revisar el id
+        run: |
+          if [ -z "$CL_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY: no hay cómo hablar con el Hub."; exit 1; fi
+          if ! printf '%s' "$CL_ID" | grep -Eq '^pc[0-9]{6,20}$'; then echo "::error::Id de pedido inválido."; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+          token: ${{ secrets.CLAUDIO_GH_TOKEN || github.token }}
+      - name: Traer el pedido
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ secrets.CLAUDIO_GH_TOKEN }}
+        run: python3 .github/claudio/claudio.py traer
+      - name: Preparar Claude Code y git
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDIO_GH_TOKEN }}
+        run: |
+          npm install -g --silent @anthropic-ai/claude-code@2.1.337
+          git config --global user.name "Claudio (Alma)"
+          git config --global user.email "claudio@users.noreply.github.com"
+          gh auth setup-git
+      - name: Claudio trabaja
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ secrets.CLAUDIO_GH_TOKEN }}
+          DISABLE_TELEMETRY: '1'
+        run: python3 .github/claudio/claudio.py trabajar
+      - name: Reportar lo que costó
+        if: always() && env.CL_LLAVE != ''
+        run: python3 .github/claudio/claudio.py costo || true
+      - name: Avisar que no se pudo
+        if: failure() && env.CL_LLAVE != ''
+        run: python3 .github/claudio/claudio.py fallo || true
+      - name: Limpiar
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/claudio"

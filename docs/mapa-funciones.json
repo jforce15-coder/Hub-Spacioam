@@ -154,13 +154,13 @@
       "revisiones": [".github/bento-vivo.js"]
     },
     {
-      "id": "tablero-movil",
-      "funcion": "Tablero del teléfono",
+      "id": "tablero",
+      "funcion": "Tablero oficial",
       "app": "Alma",
-      "para_juan": "En el iPhone toco Tablero y veo el mismo tablero del iPad en dos columnas, con mis datos de hoy; Alma se queda abajo a la derecha y la puedo tocar.",
-      "como_verificar": ["En la app de Alma en el iPhone, toca «Tablero» abajo a la izquierda.", "Salen las tarjetas del iPad: la imagen del día, Necesita tu sí, Tu agenda, Familia, Avisos y Tus áreas, en dos columnas; Alma baja a la esquina de abajo a la derecha.", "Toca «Necesita tu sí»: se abre Pendientes; al cerrarlo, el tablero sigue ahí.", "Toca la «×»: Alma vuelve a su lugar y el inicio queda como siempre."],
+      "para_juan": "Toco el botón redondo del Tablero: se estira y se vuelve el menú (a la izquierda en el iPad y la computadora, una barra abajo en el iPhone); veo Valencia con Guatemala y el clima, mi agenda, lo que necesita mi sí, los avisos y mis áreas, y Alma sigue a la vista, chiquita, en el menú.",
+      "como_verificar": ["En la app de Alma, toca el botón redondo «Tablero» (iPad: a la izquierda, a media altura; iPhone: abajo a la izquierda).", "El botón se estira y se vuelve el menú; Alma se achica en su lugar y baja a su lugar del menú, sin cambiar de tamaño mientras viaja.", "Arriba, Valencia en paletas de 12 horas con Guatemala y el clima dentro; los bloques sin datos dicen en una línea qué falta.", "Toca «‹ Alma» (o la tecla T): el menú vuelve a ser el botón redondo y Alma vuelve a su lugar con su tamaño."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
-      "revisiones": [".github/tablero-movil.js"]
+      "revisiones": [".github/tablero.js"]
     },
     {
       "id": "tu-dia",

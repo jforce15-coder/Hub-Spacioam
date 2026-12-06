@@ -1872,11 +1872,11 @@
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
-<script src="../js/alma-client.js?v=2026-12-04-plataforma-pruebas"></script>
+<script src="../js/alma-client.js?v=2026-12-06-mapas"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-06-despierta-12h"></script>
+<script src="../js/sa-nav.js?v=2026-12-06-mapas"></script>
 <script src="../js/alma-fisica.js?v=2026-12-05-una-pantalla-viva"></script>
 <script src="../js/sa-prueba.js?v=2026-12-05-armazon-12h"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
@@ -1993,6 +1993,16 @@ window.SAPulso = {
         ver: ALMA.pruebaDetalle ? function (p) { return SAPrueba.ver(p, { detalle: function (id) { return ALMA.pruebaDetalle(id); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
           nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
           dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null } : null,
+      /* Mapas, junto a Pruebas (Juan, 6-dic-2026): la lista sale de alma/mapas.json y de los borradores de Juan (apps-script/mapas.js);
+         tocar uno abre alma/mapas.html a pantalla completa en ese mapa */
+      mapas: ALMA.mapasBorradores ? { lista: function () {
+          return Promise.all([fetch("mapas.json", { cache: "no-store" }).then(function (r) { return r.json(); }), ALMA.mapasBorradores().catch(function () { return null; })]).then(function (x) {
+            var B = (x[1] && x[1].ok && x[1].borradores) || {}, vistos = {};
+            var L = ((x[0] && x[0].mapas) || []).map(function (m) { vistos[m.id] = 1; var b = B[m.id], mm = (b && b.mapa) || m; return { id: m.id, titulo: mm.titulo, esfera: mm.esfera || "Otro", resumen: mm.resumen || "", pasos: (mm.nodos || []).length, ajustes: b && b.ajustes ? b.ajustes.length : 0, enviado: !!(b && b.estado === "enviado") }; });
+            Object.keys(B).forEach(function (id) { var b = B[id]; if (vistos[id] || !b || !b.nuevo || !b.mapa) return; L.push({ id: id, titulo: b.mapa.titulo, esfera: b.mapa.esfera || "Otro", resumen: b.mapa.resumen || "", pasos: (b.mapa.nodos || []).length, ajustes: (b.ajustes || []).length, enviado: b.estado === "enviado" }); });
+            return { ok: true, mapas: L };
+          });
+        }, abrir: function (id) { location.href = "mapas.html" + (id ? "#mapa-" + encodeURIComponent(id) : ""); } } : null,
       /* Revisado, como Gmail (4-dic-2026): lo que ya abriste, en el Hub por administrador e id (apps-script/pruebahistorial.js) */
       revisado: ALMA.revisados ? { cargar: function () { return ALMA.revisados(); }, marcar: function (ids) { return ALMA.revisadoMarcar(ids); } } : null,
       notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") },

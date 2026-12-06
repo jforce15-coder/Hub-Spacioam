@@ -4145,15 +4145,18 @@
     var todos = pvJuntar(D, un ? notiTodas() : [], hay.curso ? pvCola() : []).filter(function (x) { return hay[x.tipo]; });
     if (PV.dec) { var it = todos.filter(function (x) { return x.tipo === "decidir" && x.id === PV.dec; })[0]; if (it) { pvDecidir(l, it, D); pvEntra(l); return; } PV.dec = null; }
     if (PV.vista === "pruebas" && !phHay()) PV.vista = pvVistaGuardada();
+    if (PV.vista === "mapas" && !mapHay()) PV.vista = pvVistaGuardada();
     var top = pvEl("div", "san-pv-top"), sg = pvEl("div", "san-seg san-pv-seg"); sg.setAttribute("role", "tablist"); sg.setAttribute("data-pv", "vista");
-    [["temas", "Temas"], ["tareas", "Tareas"], ["pruebas", "Pruebas"]].forEach(function (v) {
+    [["temas", "Temas"], ["tareas", "Tareas"], ["pruebas", "Pruebas"], ["mapas", "Mapas"]].forEach(function (v) {
       if (v[0] === "pruebas" && !phHay()) return;   // la plataforma de pruebas, solo donde la página sabe abrirlas (el inicio)
+      if (v[0] === "mapas" && !mapHay()) return;    // los mapas, junto a Pruebas (Juan, 6-dic-2026), solo donde la página sabe abrirlos
       var b = pvEl("button", PV.vista === v[0] ? "on" : "", v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(PV.vista === v[0])); b.setAttribute("data-vista", v[0]);
-      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; if (v[0] === "pruebas") prHistCargar(true); else { try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} } pendLista(); };
+      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; if (v[0] === "pruebas") prHistCargar(true); else if (v[0] === "mapas") mapCargar(true); else { try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} } pendLista(); };
       sg.appendChild(b);
     });
     top.appendChild(sg); l.appendChild(top);
     if (PV.vista === "pruebas") { pvPruebas(l); pvEntra(l); return; }
+    if (PV.vista === "mapas") { pvMapas(l); pvEntra(l); return; }
     var c = pvCuenta(todos), cn = pvEl("div", "san-pv-cn"); cn.setAttribute("data-pv", "cuentas");
     PV_TIPOS.forEach(function (t) {
       if (!hay[t[0]]) return;
@@ -4330,6 +4333,45 @@
       grid.appendChild(dt);
     });
     l.appendChild(grid);
+  }
+  /* Mapas (Juan, 6-dic-2026: «pongámoslo en Alma junto a Pruebas»): la librería de mapas de cómo funciona cada cosa, por
+     esfera, con su borrador si lo tiene. Tocar uno abre alma/mapas.html en ese mapa (cfg.mapas.abrir), a pantalla completa:
+     se mueve con el dedo, se acerca con dos y se anota con presión larga. cfg.mapas.lista() → { ok, mapas: [{ id, titulo,
+     esfera, resumen, pasos, ajustes, enviado }] }. */
+  function mapHay() { return !!(cfg && cfg.mapas && cfg.mapas.lista && cfg.mapas.abrir); }
+  function mapCargar(forzar) {
+    if (!mapHay() || (PV.mapCargando && !forzar)) return;
+    PV.mapCargando = true;
+    var fin = function (r) { PV.mapCargando = false; AL.mapas = r && r.ok ? r : (AL.mapas && AL.mapas.ok ? AL.mapas : { ok: false }); if (E.ov && E.ov.classList.contains("pend") && PV.vista === "mapas" && !pendOcupado()) pendLista(); };
+    Promise.resolve(cfg.mapas.lista()).then(fin, function () { fin(null); });
+  }
+  function pvMapas(l) {
+    var M = AL.mapas;
+    if (!M) { esqueleto(l, true); mapCargar(); return; }
+    if (!M.ok) { var v = pvEl("div", "san-pend-v", "No pude traer los mapas."); var ot = pvEl("button", "san-prh-otra", "Intentar otra vez"); ot.type = "button"; ot.onclick = function () { AL.mapas = null; mapCargar(true); pendLista(); }; v.appendChild(ot); l.appendChild(v); return; }
+    var L = M.mapas || []; if (!L.length) { l.appendChild(pvEl("div", "san-pend-v", "Todavía no hay mapas.")); return; }
+    var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "mapas");
+    var conB = L.filter(function (x) { return x.ajustes; }), esferas = [];
+    L.forEach(function (x) { if (esferas.indexOf(x.esfera) < 0) esferas.push(x.esfera); });
+    var tarjeta = function (titulo, items, k) {
+      var c = pvEl("div", "san-pv-card san-vidrio san-prh"); c.setAttribute("data-col", "2"); c.setAttribute("data-map", k);
+      pvCabeza(c, titulo, "#3E3F3F", items.length); items.forEach(function (x) { c.appendChild(mapFila(x)); }); grid.appendChild(c);
+    };
+    if (conB.length) tarjeta("Con borrador", conB, "borrador");
+    esferas.forEach(function (e) { tarjeta(e, L.filter(function (x) { return x.esfera === e && !x.ajustes; }), e); });
+    [].slice.call(grid.children).forEach(function (c) { if (c.querySelectorAll(".san-prh-f").length === 0) c.remove(); });
+    var todos = pvEl("button", "san-prh-otra", "Abrir la librería completa"); todos.type = "button"; todos.onclick = function () { cfg.mapas.abrir(""); };
+    l.appendChild(grid); l.appendChild(todos);
+  }
+  function mapFila(x) {
+    var b = pvEl("button", "san-prh-f " + (x.ajustes && !x.enviado ? "nuevo" : "rev")); b.type = "button"; b.setAttribute("data-id", x.id);
+    var pt = pvEl("i", "pt"); pt.style.setProperty("--k", "#E9826A"); b.appendChild(pt);
+    var dv = pvEl("div"); dv.appendChild(pvEl("b", "", x.titulo || "Mapa"));
+    dv.appendChild(pvEl("em", "", [x.pasos ? x.pasos + " pasos" : "", x.ajustes ? (x.enviado ? "enviado a Claudio" : x.ajustes === 1 ? "1 ajuste en borrador" : x.ajustes + " ajustes en borrador") : ""].filter(Boolean).join(" · ")));
+    if (x.resumen) dv.appendChild(pvEl("small", "", x.resumen.length > 110 ? x.resumen.slice(0, 108) + "…" : x.resumen));
+    b.appendChild(dv); b.appendChild(pvEl("span", "ir", "Ver ›"));
+    b.onclick = function () { tocado(b); cfg.mapas.abrir(x.id); };
+    return b;
   }
   function phFila(x, conTipo) {
     var b = pvEl("button", "san-prh-f " + (phRev(x) ? "rev" : "nuevo")); b.type = "button"; b.setAttribute("data-id", x.id); b.setAttribute("data-tipo", x.tipo);

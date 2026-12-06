@@ -369,10 +369,16 @@
     ".san-scope .san-ov.on .san-ov-ui{opacity:1;scale:1;transition:opacity 1.1s cubic-bezier(.45,0,.55,1) .55s,scale 1.3s cubic-bezier(.22,.61,.36,1) .55s}",
     ".san-scope .san-ov.chat .san-ov-ui,.san-scope .san-ov.min .san-ov-ui{opacity:0;pointer-events:none;transition:opacity .16s ease}.san-scope .san-ov.ending .san-ov-ui{opacity:.25;transition:opacity .2s ease}",
     ".san-scope .san-ov-st{font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#F5F1EC;text-shadow:0 1px 6px rgba(40,30,25,.35)}",
-    ".san-scope .san-ov-cap{font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#FFFDFB;text-align:center;min-height:44px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-shadow:0 1px 8px rgba(40,30,25,.45);text-wrap:balance;transition:opacity .9s cubic-bezier(.45,0,.55,1),scale 1.1s cubic-bezier(.22,.61,.36,1)}",
-    ".san-scope .san-ov-cap.in{opacity:0;scale:.97;transition:none}",
-    /* El karaoke B (Juan, 2-dic-2026): la caja de vidrio con dos renglones; la palabra que suena en coral. */
-    ".san-scope .san-ov-cap.kar{display:block;-webkit-line-clamp:unset;line-clamp:unset;text-align:left;font:500 21px/1.38 'Cormorant Garamond',Georgia,serif;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:none;box-sizing:border-box;width:min(92vw,420px);margin-left:auto;margin-right:auto}",
+    ".san-scope .san-ov-cap{font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#FFFDFB;text-align:center;min-height:44px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-shadow:0 1px 8px rgba(40,30,25,.45);text-wrap:balance;transition:opacity .9s cubic-bezier(.45,0,.55,1)}",
+    ".san-scope .san-ov-cap.in{opacity:0;transition:none}",
+    /* El karaoke B (Juan, 2-dic-2026): la caja de vidrio con dos renglones; la palabra que suena en coral.
+       El mismo vidrio que el botón de Silencio y los demás botones redondos del inicio (Juan, 4-dic-2026: «el cuadro de
+       subtítulos tiene que tener las mismas características que tienen los botones como el botón de mute… diseño, brillos,
+       color… y también en el tema físico y de motions»): el fondo, el esmerilado y el filo de luz de .ajustes
+       (alma/inicio.html; .github/llamada-roca.js revisa que sigan iguales). Lo físico (flotar, peso al apretarlo, levitar,
+       caer con gravedad) se lo da js/alma-fisica.js por su data-fisica="bloque" data-material="vidrio", como a los botones:
+       por eso aquí no lleva transición de scale (la física escribe translate, rotate y scale en cada cuadro). */
+    ".san-scope .san-ov-cap.kar{display:block;-webkit-line-clamp:unset;line-clamp:unset;text-align:left;font:500 21px/1.38 'Cormorant Garamond',Georgia,serif;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);text-shadow:none;box-sizing:border-box;width:min(92vw,420px);margin-left:auto;margin-right:auto}",
     ".san-scope .san-ov-cap.kar .ka{opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".san-scope .san-ov-cap.kar .kn{white-space:nowrap;overflow:hidden}",
     ".san-scope .san-ov-cap.kar .kf{opacity:.45}",
@@ -3352,7 +3358,7 @@
     /* El orden es el apilado (la roca siempre visible): el fondo, los botones de la escena (lo que cae en la apertura) y
        después la piedra, que queda encima de ellos; luego el chat y las hojas, que sí la tapan (y entonces ella sube). */
     ov.innerHTML = '<div class="san-ov-bg"></div>' +
-      '<div class="san-ov-ui"><div class="san-ov-st"></div><div class="san-ov-cap" aria-live="polite"></div><div class="san-ov-btns">' +
+      '<div class="san-ov-ui"><div class="san-ov-st"></div><div class="san-ov-cap" data-fisica="bloque" data-material="vidrio" aria-live="polite"></div><div class="san-ov-btns">' +
       '<button type="button" class="san-ob" data-a="chat" data-fisica="bloque" data-material="solido" aria-label="Pregúntale a Alma por escrito">' + svg(P.chat, 21) + '<span>Pregúntale a Alma</span></button>' +
       '<button type="button" class="san-ob start" data-a="start" data-fisica="bloque" data-material="solido" aria-label="Iniciar llamada">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 21) + '<span>Iniciar llamada</span></button>' +
       '<button type="button" class="san-ob end" data-a="end" aria-label="Terminar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 21) + '<span>Terminar</span></button></div>' +

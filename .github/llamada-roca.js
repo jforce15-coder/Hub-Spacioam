@@ -91,6 +91,19 @@ ok(/function stoneRender\(\) \{\s*caraPinta\(\); subLugar\(\);/.test(NAV) && /fu
 /* 4 · el estado y los subtítulos nunca a la vez */
 ok(/\.san-ov-ui:has\(>\.san-ov-cap:not\(:empty\)\)>\.san-ov-st\{display:none\}/.test(css), '4 · con subtítulos, «Te escucho» / «Alma habla» se va');
 
+/* 4b · el cuadro de subtítulos es un botón de vidrio más (Juan, 4-dic-2026: «las mismas características que tienen los
+   botones como el botón de mute… diseño, brillos, color… y en el tema físico y de motions»): el fondo, el esmerilado y el
+   filo de luz de .ajustes (alma/inicio.html) son los mismos, y lleva la física de vidrio (js/alma-fisica.js) */
+{
+  const INI = leer('alma/inicio.html'), aj = /\n  \.ajustes \{([^}]*)\}/.exec(INI), kc = /"\.san-scope \.san-ov-cap\.kar\{([^}]*)\}/.exec(css);
+  const prop = (txt, p) => { const m = new RegExp('(?:^|[;\\s])' + p + ':\\s*([^;]+)').exec(txt || ''); return m ? m[1].replace(/\s+/g, ' ').trim() : null; };
+  ['background', 'backdrop-filter', 'box-shadow'].forEach((p) => ok(!!aj && !!kc && prop(aj[1], p) && prop(aj[1], p) === prop(kc[1], p),
+    '4b · el cuadro de subtítulos lleva el mismo ' + p + ' que los botones de vidrio (.ajustes: ' + (aj ? prop(aj[1], p) : '?') + '); cambia los dos juntos'));
+  ok(/class="san-ov-cap" data-fisica="bloque" data-material="vidrio"/.test(NAV), '4b · el cuadro de subtítulos flota, pesa y cae como los botones de vidrio (data-fisica="bloque" data-material="vidrio")');
+  const cb = /"\.san-scope \.san-ov-cap\{([^}]*)\}/.exec(css);
+  ok(!!cb && !/transition:[^;]*scale/.test(cb[1]), '4b · sin transición de scale en el cuadro: la física escribe scale en cada cuadro (con transición se arrastra)');
+}
+
 /* 5 · la cara al iniciar la llamada */
 const fd = fuente('rocaCaraDespierta'), fe = fuente('rocaCaraLlamadaEx');
 ok(!!(fd && fe), '5 · rocaCaraDespierta y rocaCaraLlamadaEx existen una sola vez');

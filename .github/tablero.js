@@ -98,7 +98,7 @@ ok(/SANav\.escena\(\{ x: \(h\.x \+ h\.w \/ 2\) \/ W, y: \(h\.y \+ h\.h \/ 2\) \/
   '4 · la roca va al hueco del menú con su tamaño chico (74 px iPad · 46 px teléfono); SANav.escena la achica en su lugar y nunca cambia de tamaño al viajar');
 ok(/var bg = r\.querySelector\("\.san-ov-bg"\); r\.insertBefore\(T\.el, bg \? bg\.nextSibling : r\.firstChild\)/.test(TAB) && !/\.tbo\{[^}]*z-index/.test(TAB),
   '4 · el Tablero va dentro de la capa de la roca, justo encima del fondo y debajo de la roca (sin z-index propio)');
-ok(/html\.tbo-on :is\(\.ajustes, \.lado-riel, \.tb-barra, \.tb-barra button\) \{ visibility: hidden !important; pointer-events: none !important; \}/.test(INI),
+ok(/html\.tbo-on :is\(\.ajustes, \.lado-riel, \.tb-barra, \.tb-barra button[^)]*\) \{ visibility: hidden !important; pointer-events: none !important; \}/.test(INI),
   '4 · con el Tablero abierto la barra se va con visibility (con opacity seguía recibiendo toques encima de la roca)');
 
 /* 5 · 12 horas */

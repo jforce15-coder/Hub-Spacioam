@@ -1501,7 +1501,7 @@
   /* ── Con el Tablero abierto (html.tbo-on): lo del inicio se aparta; la roca sigue a la vista en su lugar del menú ── */
   html.tbo-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
   /* los botones de arriba, su riel de vidrio y la barra se van del todo (visibility: con opacity 0 seguían recibiendo toques) */
-  html.tbo-on :is(.ajustes, .lado-riel, .tb-barra, .tb-barra button) { visibility: hidden !important; pointer-events: none !important; }
+  html.tbo-on :is(.ajustes, .lado-riel, .tb-barra, .tb-barra button, .ap-nubecita) { visibility: hidden !important; pointer-events: none !important; }
   html.tbo-on #sa-nav-root :is(.san-ov-ui, .san-pendb) { visibility: hidden !important; pointer-events: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">

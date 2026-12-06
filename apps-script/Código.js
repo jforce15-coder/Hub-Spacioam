@@ -133,11 +133,15 @@ function doPost(e) {
     if (body.action === 'enlace' && !body.hub) { cupoCanal_('Otros'); return json_(enlacePublico_(body.codigo)); }   // enlace corto (pública: solo devuelve el enlace largo; la usa 404.html, enlaces.js)
     if (body.usoIA) return ok_(usoExterno_(body));                // consumo de IA que reportan EPI, Hola y las demás apps
     if (body.gspPase) return json_(familiaPase_(body));          // The Gentle Stoic Parent: usuario unificado → firma del Hub (familia.js)
+    if (body.publicar === 'kv' && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('publicarKv_'); return json_(publicarKv_(body)); }   // el workflow «Publicar páginas» al unir en main: el Hub sube a Cloudflare lo servido que cambió (llave compartida, publicarkv.js)
+    if (body.claudio && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('claudioApiWorkflow_'); return json_(claudioApiWorkflow_(body)); }   // el workflow «Claudio» pide el pedido, reporta el costo o el fallo (llave compartida, claudioapi.js)
     if (body.verVideo && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('vvApi_'); return json_(vvApi_(body)); }   // el workflow «Ver video» entrega o pide un trozo (llave compartida, vervideo.js)
     if (body.vozChico && !body.hub) { cupoCanal_('Voz'); cupoFuncion_('vozChicoApi_'); return json_(vozChicoApi_(body)); }   // el Hub chico de la voz se enlaza con un token de identidad de alma@ (vozchico.js)
     if (body.dsBot) return dsBotApi_(body);                    // revisión automática del design system (token propio)
     if (body.mejora && body.action === 'biblioteca') { cupoCanal_('Otros'); cupoFuncion_('bibliotecaClaude_'); return json_(bibliotecaClaude_(body)); }   // Claudio lee la Biblioteca de Claudio con el lector de su pedido (biblioteca.js)
-    if (body.mejora && body.action === 'respuesta') return json_(paraClaudeRespuesta_(body));   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
+    if (body.mejora && body.action === 'ejecutar') { cupoCanal_('Otros'); cupoFuncion_('claudioApiEjecutarPlan_'); return json_(claudioApiEjecutarPlan_(body)); }   // modo hibrido: la rutina del plan pasa su plan a la API (llave del pedido, sin gastarla; claudioapi.js)
+    if (body.mejora && body.action === 'empece') { cupoCanal_('Otros'); cupoFuncion_('claudioRutinaEmpece_'); return json_(claudioRutinaEmpece_(body)); }   // la rutina del plan dice «empecé»: sin esto en 12 min, el pedido sale con tokens (claudioapi.js)
+    if (body.mejora && body.action === 'respuesta') { var rRes = paraClaudeRespuesta_(body); if (rRes && rRes.ok) { try { claudioRutinaViva_(String(body.id)); } catch (e) {} } return json_(rRes); }   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
     if ((e && e.parameter && e.parameter.voz) || body.voz) { cupoCanal_('Voz'); return vozApi_(e, body); }   // ALMA voz (ElevenLabs), sección 15 (voz.js)
     if (body.correoPuente) { cupoCanal_('Otros'); return json_(correoPuente_(body)); }   // el puente de una cuenta de correo manda lo nuevo (llave propia, correo.js)
     if (body.hub) return hubApi_(body);                       // llamadas del hub (token propio, sección 10)
@@ -851,6 +855,7 @@ function procesarCola() {
   cupoFuncion_('procesarColaNucleo_'); try { procesarColaNucleo_(); } catch (e) { console.error('procesarColaNucleo_: ' + e); }
   cupoFuncion_('usoLuegoVolcar_'); try { usoLuegoVolcar_(); } catch (e) { console.error('usoLuegoVolcar_: ' + e); }   // el uso de la IA de la voz rápida, a la hoja (vozfluida.js)
   cupoFuncion_('opWaProcesar_'); try { opWaProcesar_(); } catch (e) { console.error('opWaProcesar_: ' + e); }   // respaldo si el disparador de 20 s no corrió
+  cupoFuncion_('claudioRespaldoRevisar_'); try { claudioRespaldoRevisar_(); } catch (e) { console.error('claudioRespaldoRevisar_: ' + e); }   // pedidos que la rutina del plan no empezó en 12 min: salen con tokens (claudioapi.js)
   cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
@@ -3671,6 +3676,7 @@ function hubApi_(body) {
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
       case 'gasto': return json_(gastoApi_(ses, body));                                    // Ajustes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
+      case 'claudioModo': return json_(claudioModoApi_(ses, body));   // Ajustes → Gasto de Alma: dónde trabaja Claudio (claude_code · hibrido · tokens), solo el principal (claudioapi.js)
       case 'gastoPlanFijar': return json_(gastoPlanFijarApi_(ses, body));                  // { prov, nombre, tipo, usd, … } o { quitar } → la tabla de planes (propiedad GASTO_PLANES, nunca el repo)
       case 'uso': return json_(cupoUso_(ses));                                             // Ajustes → Uso: cupo de Google e IA, solo el principal (cupo.js · alma/uso.html)
       case 'biblioteca': return json_(bibliotecaLista_(ses));                                // Ajustes → Biblioteca de Claudio: skills y documentos para Claudio (biblioteca.js · alma/biblioteca.html)
@@ -6249,6 +6255,8 @@ function dsBotApi_(body) {
       case 'micro_estado': return json_(regMicroEstado_(body));   // una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan (pregunta y opciones); nunca borra (registro.js)
       case 'kindle_arte_prueba': { if (body.rehacer) { try { PropertiesService.getScriptProperties().deleteProperty('KINDLE_ARTE_META'); CacheService.getScriptCache().remove('ka_intento'); } catch (e) {} } const c0 = kaCatalogo_(), o = kaSiguiente_(); return json_({ ok: true, en_catalogo: (c0 && c0.length) || 0, obra: o ? { titulo: o.titulo, artista: o.artista, fecha: o.fecha, url: o.url } : null }); }   // Arte del tablero: arma el catálogo si falta y da la siguiente obra (kindlearte.js); solo lectura del museo
       case 'lectura_armar': case 'lectura_enviar': case 'lectura_cfg': case 'lectura_fuente': case 'lectura_tema': case 'lectura_instalar': case 'lectura_correo': case 'lectura_archivo': case 'lectura_buscar': case 'lectura_mapa': case 'lectura_temas_favoritos': case 'lectura_probar': case 'lectura_armado': case 'lectura_seguir': return json_(lecturaRobot_(body));   // Lectura de la semana al Kindle (lectura.js, T6)
+      case 'claudio_api': return json_(claudioApiEstado_());
+      case 'claudio_modo': return json_(claudioModoFijar_(body.modo));   // { modo: claude_code|hibrido|tokens|fabrica } (claudioapi.js)   // Claudio por API: lo usado del mes y el tope (claudioapi.js)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
       case 'creator_leer': case 'creator_prueba': case 'creator_abrir': case 'creator_deshacer': return json_(creatorRobot_(body));   // Modo Creator (creator.js)
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)

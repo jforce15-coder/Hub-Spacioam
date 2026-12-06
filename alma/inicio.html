@@ -5813,14 +5813,18 @@ window.SAPulso = {
     }
     var xc = Math.max(16, mx - 30); p["comp-ind"] = [xc, y0 - 56]; p["b-calle"] = [W - xc - 40, y0 - 56];
     p["b-conf"] = [Math.min(W - 56, ri.right + 30), y0];
-    var xa = 16, ya = 14;
+    /* la Carpeta: en la fila de Ajustes, a su misma altura y en espejo (Juan, 6-dic-2026: «el botón de archivos está mal
+       ubicado en la pantalla de inicio»). Con Pendientes abajo la campana se esconde (las notificaciones van dentro de
+       Pendientes) y la Carpeta caía en un 14 fijo: en el iPhone quedaba arriba, en la zona de la hora, más alta que Ajustes
+       y el Navegador. Ahora toma la altura y el margen de Ajustes; si hay campana o Pendientes arriba, va a su derecha. */
+    var aj = $("b-ajustes"), ra = AlmaCaja(aj), hayAj = !!(ra && ra.width);
+    var xa = hayAj ? Math.max(16, W - ra.right) : 16, ya = hayAj ? ra.top : 14;
     document.querySelectorAll("#sa-nav-root .san-pendb").forEach(function (b) { var r = AlmaCaja(b); if (r.width && r.left < W / 2) { xa = Math.max(xa, r.right + 14); ya = r.top; } });
     p["b-arch"] = [Math.round(xa), Math.round(ya)];
     /* el Navegador: arriba, en la fila de la campana y Ajustes, a la izquierda de Ajustes (en espejo de la Carpeta). Quieto:
        no depende del tamaño de la roca (que respira y crece con la voz) ni del saludo, y queda lejos de las órbitas de los
        pedidos y de las esferas (Juan, 19-nov-2026: «está muy cerca de las órbitas… debería estar estático»). */
-    var aj = $("b-ajustes"), ra = AlmaCaja(aj);
-    p["b-nav"] = [Math.round((ra && ra.width ? ra.left : W - 56) - 14 - 40), Math.round(ra && ra.width ? ra.top : ya)];
+    p["b-nav"] = [Math.round((hayAj ? ra.left : W - 56) - 14 - 40), Math.round(hayAj ? ra.top : ya)];
     return L;
   }
   window.AlmaLugares = lugares;   // también lo usa confUbicar (Conferencia y Modo calle)

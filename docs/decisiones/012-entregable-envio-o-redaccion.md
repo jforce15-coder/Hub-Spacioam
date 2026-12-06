@@ -1,4 +1,4 @@
-# 012 · Un mensaje sale con la orden de Juan: se decide por el entregable, no por palabras de sí
+# 012 · Un mensaje sale con la orden de Juan: el modelo razona el entregable, no busca palabras de sí
 **Estado:** vigente
 **Fecha:** 6-dic-2026 · **Quién decidió:** Juan
 
@@ -9,33 +9,32 @@ En la segunda dijo todo de corrido y terminó en «mándalo tú» (ya arreglado 
 tipo (la primera, 2-dic, «LA ORDEN SIGUE VIVA»). Juan: «cualquier palabra vale: claro, sí, está bien… Pero si yo le digo
 "envía un mensaje" ya le estoy dando la instrucción: no me tiene que preguntar ni mandar el borrador. Distinto si le digo
 "prepárame un borrador" o "un texto": ahí el entregable es el texto. Tenemos que entender cuál es el entregable.»
+Y después: «el problema no es la lista, es un problema de razonamiento».
 
 ## Decisión
-- La guardia de envíos decide por el **entregable** del pedido: envío, redacción (texto), consulta o costoso.
-- Primero las reglas, puras y probadas (envioTurnoConfirma_). Si no deciden, el modelo rápido lee lo que dijo Juan y el
-  pedido (entregableModelo_). El modelo solo puede abrir lo que las reglas dejaron sin decidir: nunca deja salir una
-  pregunta de estado, un «no / espera / cambia» ni un pedido de texto. Si el modelo falla, no sale (falla cerrado).
-- La orden sigue viva en la llamada: si Juan dio la orden y la voz igual preguntó «¿Lo envío?», sale sin pedirla dos
-  veces. Un «sí» suelto no sigue vivo así. Al colgar, el «me encargo» usa la orden más reciente que nada frenó después.
-- «Sin borrador», «no quiero ni ver el borrador» no es pedir el texto (envioPideVer_).
-- Necesitan el sí aparte solo el dinero aplicado en la plataforma, lo que gasta créditos y lo irreversible que no es un
-  mensaje; esas herramientas tienen su propia confirmación. Un mensaje que cuenta algo de dinero sale con la orden.
-- La propiedad ENTREGABLE_MODELO cambia el modelo; «0» lo apaga (solo reglas).
+- La guardia de envíos la decide el **modelo rápido razonando**, no una lista de palabras ni de acciones. Lee la
+  conversación (lo que dijo Juan y lo que le dijo Alma, sin las notas de la app) y el pedido, con tres criterios:
+  1. **Resultado final:** ¿qué quiere Juan tener al terminar: que el mensaje le llegue a alguien (envío), un texto para
+     revisarlo (redacción), saber algo (consulta) u otra cosa? Si pidió que le llegue a alguien, esa ya es su instrucción,
+     aunque la voz le haya preguntado después.
+  2. **Costo:** ¿ejecutarlo gasta dinero o créditos, o no se puede deshacer? Solo entonces pide su sí.
+  3. **Retiro:** ¿después dijo que no, que espere o que lo cambie?
+- Su razonamiento corto queda en la traza (robot `envio_juez_traza`, 6 h, sin lo que dijo Juan) para revisar las malas.
+- Las reglas viejas (envioTurnoConfirma_) quedan **solo de red** si el modelo no contesta, falla o está apagado
+  (propiedad ENTREGABLE_MODELO = 0): una pregunta nunca envía, una orden clara envía y lo demás pregunta «¿Lo envío?».
 
 ## Por qué
 Juan ya confía en cómo redacta Alma: pedirle un segundo sí a un mensaje que él ordenó es fricción, y dejarlo como borrador
-hace que el huésped espere (el 6-dic esperó más de una hora). Las reglas solas no alcanzan para todas las formas de decir
-lo mismo; el modelo entiende el significado, pero sin poder abrir lo que las reglas ya frenan, para que el incidente del
-25-nov (una pregunta de estado que envió un borrador viejo) no vuelva.
+hace que el huésped espere (el 6-dic esperó más de una hora). Cada lista de palabras dejaba fuera la siguiente forma de
+decir lo mismo; el razonamiento sobre el resultado final no depende de cómo lo diga.
 
 ## Lo que no se toca
-- Una pregunta de estado nunca envía, aunque el modelo diga otra cosa.
-- El modelo no reemplaza a las reglas: solo decide lo que ellas dejan en «no es un sí ni una orden de enviar».
-- Sin transcripción o con el modelo caído, no sale nada (falla cerrado).
-- Un «sí» corto no sobrevive a una pregunta nueva de la voz: solo la orden.
+- Sin el modelo, una pregunta de estado nunca envía y lo que no es una orden clara pregunta (la red).
+- Lo que gasta dinero o créditos, o no se deshace, sigue pidiendo su sí.
+- Sin transcripción no se juzga la llamada: no sale (falla cerrado).
 
 ## Dónde vive
-- `apps-script/entregable.js` (entregableDe_, envioJuzgar_, entregableModelo_)
-- `apps-script/envioconfirma.js` (la orden sigue viva en la llamada, envioLlamadaOrdenViva_)
-- `apps-script/enviodirecto.js` (envioPideVer_, ENVIO_SIN_BORRADOR_RE_)
+- `apps-script/entregable.js` (ENTREGABLE_SYSTEM_, entregableDe_, envioJuzgar_, la traza)
+- `apps-script/envioconfirma.js` (la conversación de la llamada, la red sin modelo, envioLlamadaOrdenViva_)
+- `apps-script/enviodirecto.js` (el envío directo pregunta al mismo juez; envioPideVer_ en la red)
 - `apps-script/guardia.js` (el «me encargo» al colgar)

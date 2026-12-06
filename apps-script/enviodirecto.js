@@ -46,13 +46,19 @@ function envioDirecto_(adm) {
   if (canal === (typeof PARA_ALMA_CANAL_ === 'undefined' ? 'instruccion' : PARA_ALMA_CANAL_)) return false;   // una sesión de Claude (paraalma.js)
   try { if (String(PropertiesService.getScriptProperties().getProperty('ENVIO_DIRECTO') || '').trim() === '0') return false; } catch (e) {}
   var t = envioDirectoTexto_(canal);
+  /* El modelo razona el entregable sobre la conversación (entregable.js, Decisión 012): si es el envío y no gasta ni se
+     deshace, sale directo. Las reglas de abajo son solo la red si el modelo no contesta. */
+  if (typeof envioJuzgar_ === 'function') {
+    var d = envioJuzgar_(t, '', typeof envioConversacionTurno_ === 'function' ? envioConversacionTurno_(canal === 'llamada' ? '' : t) : '');
+    if (d.fuente === 'modelo') return !!d.ok;
+  }
   if (envioDirectoOrden_(t)) return true;
   /* El mismo juez que el freno (envioconfirma.js, una puerta): «necesito que le respondas al huésped…» también es la orden
      (2-dic-2026: el freno lo dejaba pasar, pero el envío directo no lo veía y quedaba el borrador del modelo). Con el
      modelo (entregable.js): si las reglas no deciden y entiende que el entregable es el envío, también es la orden. */
   if (envioPideVer_(t)) return false;
-  var j = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t) : (typeof envioTurnoConfirma_ === 'function' ? envioTurnoConfirma_(t) : { ok: false, por: '' });
-  return !!j.ok && /^orden de enviar/.test(String(j.por || ''));
+  var j = typeof envioTurnoConfirma_ === 'function' ? envioTurnoConfirma_(t) : { ok: false, por: '' };
+  return !!j.ok && j.por === 'orden de enviar';
 }
 /* Las palabras de Juan de este turno (sin las notas del Hub ni de la app, con su orden de hace un momento si contesta
    «¿Qué le digo?»: envioTurnoTexto_); en la llamada, lo que pidió la voz (como siempre: no se lee la transcripción aquí). */

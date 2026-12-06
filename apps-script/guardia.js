@@ -157,14 +157,15 @@ function guardiaJuez_(tr, g) {
   if (typeof envioJuzgarTr_ !== 'function') return { ok: false, por: 'sin el juez de envíos', juan: '' };
   for (var k = 0; k < g.dichos.length; k++) {
     var hasta = tr.slice(0, g.dichos[k].i), j = envioJuzgarTr_(hasta, '', '');
-    if (j.ok && j.por === 'sí' && !(typeof envioEsOrden_ === 'function' && envioEsOrden_(j.texto))) {
+    /* Con el modelo (j.fuente 'modelo', entregable.js) él ya leyó la conversación y razonó: lo de abajo es la red de reglas. */
+    if (j.fuente !== 'modelo' && j.ok && j.por === 'sí' && !(typeof envioEsOrden_ === 'function' && envioEsOrden_(j.texto))) {
       var a = hasta.length - 1; while (a >= 0 && !(hasta[a] && hasta[a].role === 'agent' && String(hasta[a].message || '').trim())) a--;
       if (a < 0 || !GUARDIA_PIDE_SI_RE_.test(String(hasta[a].message))) j = { ok: false, por: 'su «sí» no contestaba un «¿Lo envío?»', texto: j.texto };
     }
     /* La orden sigue viva (Juan, 6-dic-2026: «si yo le digo envía un mensaje… ni siquiera me debería preguntar»): si antes de
        este compromiso Juan dio la orden de enviar y nada la frenó después, su «Vale» o su silencio no la borran.
        Decisión 012 (docs/decisiones/012-entregable-envio-o-redaccion.md). */
-    if (!j.ok && typeof envioLlamadaOrdenViva_ === 'function') { var viva = envioLlamadaOrdenViva_(hasta); if (viva) j = { ok: true, por: 'orden de enviar', texto: viva }; }
+    if (!j.ok && j.fuente !== 'modelo' && typeof envioLlamadaOrdenViva_ === 'function') { var viva = envioLlamadaOrdenViva_(hasta); if (viva) j = { ok: true, por: 'orden de enviar', texto: viva }; }
     if (!j.ok) return { ok: false, por: j.por || 'no hay sí', juan: String(j.texto || '') };
     juan.push(j.texto);
   }

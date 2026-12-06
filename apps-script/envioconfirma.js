@@ -159,7 +159,7 @@ function envioGuardiaAplica_() {
 function envioFreno_(adm) {
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   if (!envioGuardiaAplica_()) return '';
-  var t = envioTurnoTexto_(), c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t) : envioTurnoConfirma_(t);   // reglas y, si no deciden, el modelo (entregable.js)
+  var t = envioTurnoTexto_(), c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t, '', envioConversacionTurno_(t)) : envioTurnoConfirma_(t);   // el modelo razona; las reglas, solo de red (entregable.js)
   if (!c.ok && ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(c.por);
   return c.ok ? '' : c.por;
 }
@@ -223,11 +223,24 @@ function envioLlamadaTurno_(tr, herr, pedido) {
   if (j < 0) return { texto: '', anclado: anclado, por: 'no encontré lo que dijo Juan en la llamada' };
   var partes = [];
   for (; j >= 0; j--) { if (esJuan(tr[j])) partes.unshift(String(tr[j].message).trim()); else if (String((tr[j] && tr[j].message) || '').trim() && !nota(tr[j])) break; }
+  /* conversacion: lo que lee el modelo (entregable.js), Juan y Alma hasta la herramienta, sin notas ni silencios. */
+  var conv = envioLlamadaConversacion_(tr.slice(0, fin), esJuan), juan = partes.join('\n');
   /* La orden sigue viva (Juan, 6-dic-2026, entregable.js): si Juan dio la ORDEN de enviar y la voz igual preguntó «¿Lo
-     envío?», no tiene que darla dos veces. Un «sí» suelto no sigue vivo: con una pregunta sin contestar, solo la orden.
-     Decisión 012 (docs/decisiones/012-entregable-envio-o-redaccion.md). */
-  if (pregunta && envioTurnoConfirma_(partes.join('\n')).por !== 'orden de enviar') return { texto: '', anclado: anclado, por: 'Alma le preguntó algo después y Juan todavía no contestó' };
-  return { texto: partes.join('\n'), anclado: anclado, por: '', tras_pregunta: pregunta };
+     envío?», no tiene que darla dos veces. Esto es la red sin modelo: un «sí» suelto no sigue vivo, solo la orden. El
+     modelo lee la conversación entera (juan, conversacion) y razona él. Decisión 012 (docs/decisiones/012-entregable-envio-o-redaccion.md). */
+  if (pregunta && envioTurnoConfirma_(juan).por !== 'orden de enviar') return { texto: '', anclado: anclado, por: 'Alma le preguntó algo después y Juan todavía no contestó', juan: juan, conversacion: conv, tras_pregunta: true };
+  return { texto: juan, anclado: anclado, por: '', tras_pregunta: pregunta, juan: juan, conversacion: conv };
+}
+/* Pura. Lo que se dijo en la llamada, «Juan: …» y «Alma: …», de lo último hacia atrás hasta ~2500 letras. Sin notas de la
+   app ni silencios: el modelo razona sobre la conversación, no sobre la última frase. */
+function envioLlamadaConversacion_(tr, esJuan) {
+  var l = [], n = 0;
+  for (var i = (tr || []).length - 1; i >= 0 && n < 2500; i--) {
+    var m = tr[i], msg = String((m && m.message) || '').trim(); if (!msg) continue;
+    var linea = esJuan(m) ? 'Juan: ' + msg : m.role === 'agent' ? 'Alma: ' + msg : ''; if (!linea) continue;
+    l.unshift(linea); n += linea.length;
+  }
+  return l.join('\n');
 }
 /* La transcripción de una conversación de ElevenLabs, o null si no se puede leer. */
 function envioLlamadaLeer_(conv) {
@@ -255,9 +268,11 @@ function envioLlamadaJuzgar_(conv, herr, pedido, reintentar) {
 /* Pura: el juez sobre una transcripción ya leída (también la guardia del «me encargo», guardia.js). */
 function envioJuzgarTr_(tr, herr, pedido) {
   var t = envioLlamadaTurno_(tr, herr, pedido);
-  if (!t.texto) return { ok: false, por: t.por, texto: '', anclado: t.anclado };
-  var c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t.texto, pedido) : envioTurnoConfirma_(t.texto);   // reglas y, si no deciden, el modelo (entregable.js)
-  return { ok: c.ok, por: c.por, texto: t.texto, anclado: t.anclado };
+  if (!t.juan) return { ok: false, por: t.por, texto: '', anclado: t.anclado };
+  /* El modelo razona sobre la conversación (entregable.js); sin modelo, la red: las reglas sobre lo último que dijo Juan. */
+  var c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t.texto, pedido, t.conversacion) : envioTurnoConfirma_(t.texto);
+  if (c.fuente !== 'modelo' && !t.texto) return { ok: false, por: t.por, texto: '', anclado: t.anclado, fuente: 'reglas' };
+  return { ok: !!c.ok, por: c.por, texto: t.juan, anclado: t.anclado, fuente: c.fuente || 'reglas' };
 }
 /* Pura. La orden de enviar más reciente de Juan en la llamada (hasta donde llega tr), si nada de lo que dijo después la
    frena (no, espera, una pregunta de estado, pedir el texto). Para el «me encargo» al colgar (guardia.js): su «Vale» o su
@@ -292,7 +307,8 @@ function envioLlamadaPalabras_(conv, pedido) {
   var clave = conv + '|' + (L && L.conv === conv ? L.hasta : '') + '|' + envioLlamadaNorm_(pedido).slice(0, 80);
   if (!ENVIO_LLAMADA_ || ENVIO_LLAMADA_.clave !== clave) {
     var tr = envioLlamadaLeer_(conv);
-    ENVIO_LLAMADA_ = { clave: clave, texto: tr ? envioLlamadaTurno_(tr, 'secretaria', pedido).texto : '' };
+    var lt = tr ? envioLlamadaTurno_(tr, 'secretaria', pedido) : null;
+    ENVIO_LLAMADA_ = { clave: clave, texto: lt ? lt.texto : '', juan: lt ? lt.juan || '' : '', conversacion: lt ? lt.conversacion || '' : '' };
   }
   return ENVIO_LLAMADA_.texto;
 }
@@ -300,7 +316,7 @@ function envioLlamadaPalabras_(conv, pedido) {
    (solo cuántas letras tiene), para que la respuesta no lleve datos de nadie. */
 function envioLlamadaPrueba_(b) {
   var j = envioLlamadaJuzgar_(String((b && b.conv) || ''), String((b && b.herr) || 'enviar_confirmado'), String((b && b.pedido) || ''), false);
-  return { ok: true, confirma: j.ok, por: j.por, anclado: !!j.anclado, letras_de_juan: String(j.texto || '').length, envio: 'ninguno (solo prueba)' };
+  return { ok: true, confirma: j.ok, por: j.por, fuente: j.fuente || 'reglas', anclado: !!j.anclado, letras_de_juan: String(j.texto || '').length, envio: 'ninguno (solo prueba)' };
 }
 
 /* ═══ LO QUE LA VOZ DEJA EN SEGUNDO PLANO (25-nov-2026) ════════════════════════════════════════════════════════════════
@@ -335,7 +351,7 @@ function envioPalabrasLlamada_(conv, pedido) { try { return envioJuanCorto_(envi
 /* Al ejecutar: palabras (una por pedido del grupo) → ENVIO_TURNO_ y la guardia prendida. */
 function envioFondoPoner_(palabras) {
   var l = (palabras || []).map(function (t) { return String(t == null ? '' : t).trim(); });
-  var no = l.filter(function (t) { return !(typeof envioJuzgar_ === 'function' ? envioJuzgar_(t) : envioTurnoConfirma_(t)).ok; });
+  var no = l.filter(function (t) { return !(typeof envioJuzgar_ === 'function' ? envioJuzgar_(t, '', t ? 'Juan: ' + t : '') : envioTurnoConfirma_(t)).ok; });
   ENVIO_FONDO_ = true; ENVIO_FONDO_FRENOS_ = [];
   ENVIO_TURNO_ = l.length && !no.length ? l.join('\n') : (no[0] || '');
   return true;

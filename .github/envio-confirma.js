@@ -368,66 +368,110 @@ function caja() {
   c.ENVIO_TURNO_ = '';
   const ag = leer('agente.js'), cod = leer('Código.js');
   ok(/envioOrdenSinEnviar_\(adm, final, msgs\)/.test(ag) && /msgs\.push\(\{ role: 'user', content: \[\{ type: 'text', text: ENVIO_ORDEN_NOTA_ \}\] \}\); final = ''; continue;/.test(ag) && /!ctx\.ordenOtra/.test(ag), 'el bucle da UNA vuelta más con ENVIO_ORDEN_NOTA_');
-  ok(/ENVIO_ORDEN_ANTES_ = envioOrdenAntes_\(previos, texto\)/.test(cod) && /finally \{ ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; \}/.test(cod), 'opProcesar_ pone (y quita) la orden de antes');
+  ok(/ENVIO_ORDEN_ANTES_ = envioOrdenAntes_\(previos, texto\)/.test(cod) && /finally \{ ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; ENVIO_PREVIO_ = ''; \}/.test(cod), 'opProcesar_ pone (y quita) la orden de antes');
 }
-/* ── 6. El entregable: el envío o la redacción (Juan, 6-dic-2026, entregable.js) ── */
+/* ── 6. El entregable: el modelo razona si sale (Juan, 6-dic-2026: «el problema no es la lista, es un problema de
+   razonamiento», entregable.js). Datos inventados; el modelo es un doble sin red. ── */
 {
   const c = caja();
-  const de = t => c.entregableDe_(t).entregable;
-  /* Las reglas solas (sin modelo). Datos inventados. */
-  const LARGA = 'Es para Rosa Prueba del 9Z ella tuvo un problema con la ducha hay que explicarle primero que nada que lamentamos mucho los inconvenientes que fue un tema de una válvula y que vamos a hablar con gerencia para darle una compensación';
-  ok(de(LARGA) === 'envio', 'orden directa larga sin puntos («hay que explicarle…»): el entregable es el envío');
-  ['Explícale a Rosa que el agua ya quedó', 'Coméntale a Axel que mañana llega el técnico', 'Infórmale al huésped del 9Z que la piscina abre a las 8', 'Necesito que le expliques a Rosa lo de la ducha',
-    'Envíalo, no necesito borrador', 'Mándaselo sin borrador', 'Ya te dije el texto, no me mandes borrador, envíaselo', 'no quiero ni ver el borrador, mándalo tú'
-  ].forEach(t => ok(de(t) === 'envio', 'envío: «' + t + '»'));
-  ['Prepárame un borrador para Rosa sobre la ducha', 'Hazme un texto para Axel y muéstramelo antes', 'Redacta algo para la huésped del 9Z', '¿Qué le dirías a Rosa?', 'Muéstramelo antes de enviarlo'
-  ].forEach(t => ok(de(t) === 'texto', 'redacción: «' + t + '»'));
-  ['¿Qué pasó con el mensaje a Rosa Prueba?', '¿Ya le escribiste a Axel?', 'Cuéntame en qué quedó lo de Rosa'
-  ].forEach(t => ok(de(t) === 'consulta', 'consulta (nunca envía): «' + t + '»'));
-  ['Crea un video del departamento 9Z para Instagram', 'Genérame unas imágenes del lobby'].forEach(t => ok(de(t) === 'costoso', 'costoso: «' + t + '»'));
-  const r = c.entregableDe_('Mándaselo a Rosa. No, espera');
-  ok(r.retirado && !r.ok, '«mándalo… no, espera»: retirado, no sale');
-  ['Sí', 'Claro', 'Está bien', 'Dale', 'Vale', 'Ok', 'Perfecto', 'Adelante', 'De acuerdo'].forEach(t => ok(c.entregableDe_(t).ok, 'sí con cualquier palabra: «' + t + '»'));
-  ok(c.envioJuzgar_('el texto quedó como lo hablamos').ok === false, 'sin modelo, lo que las reglas no deciden no sale (falla cerrado)');
+  /* El prompt razona con tres criterios, no con listas de palabras ni de acciones. */
+  const P = c.ENTREGABLE_SYSTEM_;
+  ok(/1\. Resultado final/.test(P) && /2\. Costo/.test(P) && /3\. Retiro/.test(P), 'el prompt del juez: los tres criterios (resultado final, costo, retiro)');
+  ok(/dinero o créditos/.test(P) && /no se puede deshacer/.test(P) && /Solo entonces/.test(P), 'criterio 2: confirma solo si gasta dinero o créditos o no se puede deshacer');
+  ok(/ya es su instrucción/.test(P) && /aunque Alma le haya preguntado después/.test(P), 'criterio 1: pedir que le llegue a alguien ya es la instrucción, aunque la voz pregunte después');
+  ok(/No busques palabras/.test(P) && !/«/.test(P) && !/video|imagen|reembolso|cobro|envíale|mándalo|dile/i.test(P), 'el prompt no enumera frases ni acciones: razona');
+  ok(/"por"/.test(P) && /"resultado"/.test(P) && /"costo"/.test(P) && /"retirado"/.test(P), 'el modelo devuelve resultado, costo, retirado y su razonamiento en «por»');
+  ok(typeof c.ENTREGABLE_COSTOSO_RE_ === 'undefined' && !/ENTREGABLE_COSTOSO_RE_/.test(leer('entregable.js')), 'no queda la lista de acciones costosas');
 
-  /* El modelo (doble, sin red): solo opina cuando las reglas no deciden, y nunca abre una consulta, un «no» ni un texto. */
-  const m = caja(); let preguntas = 0, respuesta = '{"entregable":"envio","retirado":false,"por":"pidió que salga"}';
-  m.claude_ = (modelo, max, sys, user, temp) => { preguntas++; ok(/haiku-5-5/.test(modelo) && temp === null && /ENTREGABLE|entregable/.test(sys), 'el modelo rápido, sin temperatura, con el juez del entregable'); return respuesta; };
-  const amb = 'lo que te conté de la ducha tiene que llegarle hoy a Rosa';
-  ok(m.entregableDe_(amb).entregable === 'otro', 'las reglas no deciden: «' + amb + '»');
-  const j1 = m.envioJuzgar_(amb, 'A Rosa Prueba: lo de la ducha');
-  ok(j1.ok && /^orden de enviar/.test(j1.por) && preguntas === 1, 'el modelo entiende que el entregable es el envío: sale');
-  m.envioJuzgar_(amb, 'A Rosa Prueba: lo de la ducha'); ok(preguntas === 1, 'el mismo texto no se le pregunta dos veces');
-  ['¿Qué pasó con el mensaje a Rosa?', 'Prepárame un borrador para Rosa', 'Mándaselo. No, espera', 'Sí'].forEach(t => { const n = preguntas; m.envioJuzgar_(t); ok(preguntas === n, 'las reglas deciden solas, sin modelo: «' + t + '»'); });
-  ok(!m.envioJuzgar_('¿Qué pasó con el mensaje a Rosa?').ok, 'el modelo nunca abre una consulta');
-  respuesta = '{"entregable":"texto","retirado":false,"por":"quiere verlo"}'; ok(!m.envioJuzgar_('esto otro para Axel').ok, 'el modelo dice texto: no sale');
-  respuesta = '{"entregable":"envio","retirado":true,"por":"luego dijo que esperara"}'; ok(!m.envioJuzgar_('eso de Axel también').ok, 'el modelo dice retirado: no sale');
-  respuesta = 'no sé'; ok(!m.envioJuzgar_('y lo otro de la llave').ok, 'el modelo no contesta JSON: no sale (falla cerrado)');
-  m.claude_ = () => { throw new Error('sin red'); }; ok(!m.envioJuzgar_('lo de la llave para Rosa').ok, 'el modelo falla: no sale');
-  m.claude_ = () => { preguntas++; return '{"entregable":"envio"}'; }; m.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k === 'ENTREGABLE_MODELO' ? '0' : null) }) };
-  const n0 = preguntas; ok(!m.envioJuzgar_('otra cosa para Rosa hoy').ok && preguntas === n0, 'ENTREGABLE_MODELO = 0 lo apaga: solo las reglas');
+  /* El modelo simulado: contesta según la conversación que lee (como lo haría el real con sus criterios). */
+  const m = caja(); const vistos = []; const traza = {};
+  m.CacheService = { getScriptCache: () => ({ get: k => traza[k] || null, put: (k, v) => { traza[k] = v; } }) };
+  const R = (resultado, por, extra) => JSON.stringify(Object.assign({ resultado, costo: false, retirado: false, por }, extra || {}));
+  const casos = [
+    ['Hazle saber a Rosa Prueba que ya cambiamos la válvula', R('envio', 'pide que el aviso le llegue a Rosa'), true],
+    ['Que le llegue hoy a Axel lo del check-out tardío', R('envio', 'quiere que Axel reciba el aviso hoy'), true],
+    ['Pásale a Recepción Brunelo el dato del parqueo', R('envio', 'pide pasarle el dato a recepción'), true],
+    ['Ponle por escrito a Axel lo que hablamos del ruido', R('envio', 'pide que Axel lo reciba por escrito'), true],
+    ['Respóndele al del 9Z con lo que acordamos', R('envio', 'pide responderle al huésped'), true],
+    ['Quiero ver cómo le quedaría a Rosa antes de que salga', R('texto', 'quiere revisar el texto antes'), false],
+    ['Necesito unas palabras bonitas para Axel, luego yo se las paso', R('texto', 'el resultado es un texto que él pasará'), false],
+    ['¿Rosa ya tiene lo de la válvula?', R('consulta', 'pregunta si ya llegó'), false],
+    ['Devuélvele a Rosa los 40 dólares y avísale', R('envio', 'el reembolso gasta dinero', { costo: true }), false],
+    ['Avísale a Axel que mañana pasa el técnico', R('envio', 'aviso simple, no gasta', { costo: false }), true],
+    ['Mándaselo a Rosa. Mejor no, lo vemos mañana', R('envio', 'luego lo retiró', { retirado: true }), false],
+  ];
+  m.claude_ = (modelo, max, sys, user, temp) => {
+    vistos.push(user);
+    ok(/haiku-5-5/.test(modelo) && temp === null && sys === m.ENTREGABLE_SYSTEM_, 'el modelo rápido, sin temperatura, con el prompt de criterios');
+    const k = casos.find(x => user.includes(x[0])); return k ? k[1] : R('otro', 'no hay pedido de mensaje');
+  };
+  casos.forEach(([t, , sale]) => { const d = m.envioJuzgar_(t); ok(d.fuente === 'modelo' && d.ok === sale && d.por.length > 10, (sale ? 'sale' : 'no sale') + ' (razonado por el modelo): «' + t + '» → ' + d.por); });
+  const costo = m.entregableDe_('Devuélvele a Rosa los 40 dólares y avísale');
+  ok(costo.costo && /necesita su sí/.test(costo.por), 'criterio 2: lo que gasta dinero pide su sí, con el porqué');
+  ok(m.entregableDe_('Quiero ver cómo le quedaría a Rosa antes de que salga').por.indexOf(m.ENVIO_POR_TEXTO_) === 0, 'redacción: el freno avisa que pidió el texto');
+  /* El modelo manda aunque las reglas digan otra cosa: un «Sí» que no aceptaba un envío no sale. */
+  m.claude_ = () => R('otro', 'el sí contestaba otra cosa'); ok(!m.envioJuzgar_('Sí, gracias').ok, 'el modelo decide primero: un «sí» a otra cosa no sale');
+  const n = vistos.length; m.claude_ = (a, b, s2, u) => { vistos.push(u); return R('envio', 'x'); };
+  m.envioJuzgar_('Hazle saber a Rosa Prueba que ya cambiamos la válvula'); ok(vistos.length === n, 'la misma conversación no se le pregunta dos veces');
+  m.envioJuzgar_('otra cosa', 'A Rosa: lo de la ducha', 'Juan: dile a Rosa lo de la ducha\nAlma: ¿Quieres que lo envíe ahora?\nJuan: otra cosa');
+  const u = vistos[vistos.length - 1];
+  ok(/La conversación:\nJuan: dile a Rosa/.test(u) && /Alma: ¿Quieres que lo envíe ahora\?/.test(u) && /El pedido que Alma va a ejecutar: A Rosa/.test(u), 'el modelo lee la conversación entera (Juan y Alma) y el pedido');
+  const tz = JSON.parse(traza.envio_juez_traza || '[]');
+  ok(tz.length >= casos.length && tz.every(x => x.fuente && 'sale' in x && x.por) && !JSON.stringify(tz).includes('válvula') && !JSON.stringify(tz).includes('Hazle saber'), 'la traza guarda el razonamiento de cada decisión, sin lo que dijo Juan');
+  ok(/case 'envio_juez_traza'/.test(leer('Código.js')), 'el robot lee la traza (envio_juez_traza)');
+
+  /* La red: sin modelo (no contesta, falla, no da JSON o está apagado) quedan las reglas. Una pregunta nunca envía, una orden
+     clara envía y lo demás pregunta. */
+  const LARGA = 'Es para Rosa Prueba del 9Z ella tuvo un problema con la ducha hay que explicarle primero que nada que lamentamos mucho los inconvenientes que fue un tema de una válvula y que vamos a hablar con gerencia para darle una compensación';
+  const red = (nombre, fallar) => {
+    const r = caja(); fallar(r);
+    ['¿Qué pasó con el mensaje a Rosa Prueba?', '¿Ya le escribiste a Axel?'].forEach(t => { const d = r.envioJuzgar_(t); ok(!d.ok && d.fuente === 'reglas', nombre + ': una pregunta nunca envía: «' + t + '»'); });
+    [LARGA, 'Explícale a Rosa que el agua ya quedó', 'Envíalo, no necesito borrador', 'Sí'].forEach(t => ok(r.envioJuzgar_(t).ok, nombre + ': la orden clara (o su sí) envía: «' + t.slice(0, 50) + '»'));
+    ['lo de la ducha tiene que llegarle hoy a Rosa', 'Prepárame un borrador para Rosa', 'Mándaselo a Rosa. No, espera'].forEach(t => ok(!r.envioJuzgar_(t).ok, nombre + ': lo demás pregunta «¿Lo envío?»: «' + t + '»'));
+  };
+  red('sin modelo', () => {});
+  red('el modelo falla', r => { r.claude_ = () => { throw new Error('sin red'); }; });
+  red('el modelo no da JSON', r => { r.claude_ = () => 'no sé'; });
+  red('ENTREGABLE_MODELO = 0', r => { r.claude_ = () => R('envio', 'x'); r.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k === 'ENTREGABLE_MODELO' ? '0' : null) }) }; });
 
   /* Las dos llamadas del 6-dic (inventadas con la misma forma): 1) la orden, una nota de la app y la voz pregunta antes de la
      secretaria; 2) todo de corrido y «mándalo tú» al final. */
   const U = t => ({ role: 'user', message: t }), A = t => ({ role: 'agent', message: t });
   const S = p => ({ role: 'agent', message: '', tool_calls: [{ tool_name: 'secretaria', params_as_json: JSON.stringify({ pedido: p }) }] });
   const PS = 'Escribir mensaje a Rosa Prueba del 9Z: lamentamos los inconvenientes';
-  const tr1 = [A('Aquí estoy, ¿qué necesitas?'), U(LARGA), A('Entiendo. Lamentamos los inconvenientes con la ducha.'),
-    U('(No me respondiste a lo último que te dije. Si era para ti, respóndelo ahora en corto, sin preguntarme de nuevo.)'),
+  const NOTA = '(No me respondiste a lo último que te dije. Si era para ti, respóndelo ahora en corto, sin preguntarme de nuevo.)';
+  const tr1 = [A('Aquí estoy, ¿qué necesitas?'), U(LARGA), A('Entiendo. Lamentamos los inconvenientes con la ducha.'), U(NOTA),
     A('Voy a redactar el mensaje para Rosa. ¿Quieres que lo envíe ahora?'), S(PS)];
   const t1 = c.envioLlamadaTurno_(tr1, 'secretaria', PS);
-  ok(t1.texto === LARGA && c.envioTurnoConfirma_(t1.texto).ok, 'llamada 1 (6-dic): la nota de la app no es Juan y la pregunta de la voz no borra su orden: sale');
+  ok(t1.texto === LARGA && c.envioJuzgarTr_(tr1, 'secretaria', PS).ok, 'llamada 1 (6-dic), red sin modelo: la nota de la app no es Juan y la pregunta de la voz no borra su orden');
+  ok(/^Alma: Aquí estoy/.test(t1.conversacion) && /Juan: Es para Rosa/.test(t1.conversacion) && /Alma: Voy a redactar[\s\S]*envíe ahora\?$/.test(t1.conversacion) && !/No me respondiste/.test(t1.conversacion), 'llamada 1: el modelo lee Juan y Alma hasta la herramienta, sin la nota de la app');
+  const ml = caja(); let leyo = '';
+  ml.claude_ = (a, b, s2, u) => { leyo = u; return R('envio', 'Juan pidió que le explicaran a Rosa: es su instrucción, la pregunta de Alma no la cambia'); };
+  const j1 = ml.envioJuzgarTr_(tr1, 'secretaria', PS);
+  ok(j1.ok && j1.fuente === 'modelo' && /¿Quieres que lo envíe ahora\?/.test(leyo) && /El pedido que Alma va a ejecutar/.test(leyo), 'llamada 1 con el modelo: razona sobre la conversación y sale');
+  ml.claude_ = () => R('texto', 'Juan después pidió verlo antes');
+  const tr1b = tr1.slice(0, 5).concat([U('Muéstramelo primero'), S(PS)]);
+  ok(!ml.envioJuzgarTr_(tr1b, 'secretaria', PS).ok, 'llamada con el modelo: si Juan después pide verlo, no sale');
   const tr2 = [U('Alma qué tal te pedí que le mandaras un mensaje a Rosa del 9Z y no se ve enviado no quiero ni revisar el borrador ya te dije lo que tenemos que enviarle mándalo tú'), A('Ya quedó.'), { role: 'agent', message: '', tool_calls: [{ tool_name: 'enviar_confirmado', params_as_json: JSON.stringify({ pedido: 'A Rosa: el texto' }) }] }];
-  ok(c.envioJuzgarTr_(tr2, 'enviar_confirmado', 'A Rosa: el texto').ok, 'llamada 2 (6-dic): «…mándalo tú» al final, aunque nombre el borrador: sale');
-  /* Al colgar: la orden al principio, «Vale» sin pregunta antes y «Okey»: la orden sigue viva. */
+  ok(c.envioJuzgarTr_(tr2, 'enviar_confirmado', 'A Rosa: el texto').ok, 'llamada 2 (6-dic), red sin modelo: «…mándalo tú» al final, aunque nombre el borrador: sale');
+  /* Al colgar, red sin modelo: la orden al principio, «Vale» sin pregunta antes y «Okey»: la orden sigue viva. */
   ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Te aviso en cuanto lo tenga.'), U('Vale. Hazlo así.'), A('Perfecto.'), U('Okey.')]) === LARGA, 'al colgar: la orden del principio sigue viva tras «Vale» y «Okey»');
   ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Listo.'), U('No, espera, todavía no')]) === '', 'al colgar: si después dijo «no, espera», la orden ya no vale');
   ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Listo.'), U('¿Qué pasó con lo de Axel?')]) === '', 'al colgar: si después preguntó por otra cosa, la orden ya no vale');
   ok(c.envioLlamadaOrdenViva_([U('Prepárame un borrador para Rosa'), A('Listo.'), U('Vale')]) === '', 'al colgar: pedir el texto no es una orden');
 
+  /* El chat: el modelo lee los mensajes de antes (sin notas) y lo que Juan dice ahora. */
+  const pv = c.envioPrevio_([{ de: 'yo', texto: 'Dile a Axel lo del ruido\n(Nota de la app: modo calle)' }, { de: 'alma', texto: '¿Qué le digo exactamente? [[boton:x]]' }]);
+  ok(pv === 'Juan: Dile a Axel lo del ruido\nAlma: ¿Qué le digo exactamente?', 'chat: lo de antes, Juan y Alma, sin notas de la app');
+  c.ENVIO_PREVIO_ = pv; ok(c.envioConversacionTurno_('que bajen la música') === pv + '\nJuan: que bajen la música', 'chat: el modelo lee lo de antes y lo de ahora'); c.ENVIO_PREVIO_ = '';
+  ok(/ENVIO_PREVIO_ = envioPrevio_\(previos\)/.test(leer('Código.js')), 'opProcesar_ le pasa al juez los mensajes de antes');
+
   /* La voz (enviar_confirmado): su orden ya es su sí; «Lo estoy enviando», nunca «enviado». */
   const voz = leer('voz.js'), d = (voz.match(/var VOZ_ENVIAR_DESC_ = '([^']*)'/) || [])[1] || '';
   ok(/su orden ya es su sí/.test(d) && /No le leas un borrador ni le preguntes «¿Lo envío\?»/.test(d) && /nunca «enviado»/.test(d), 'enviar_confirmado: la orden es el sí, sin borrador ni «¿Lo envío?», y nunca «enviado»');
-  ok(/envioJuzgar_\(t\.texto, pedido\)/.test(leer('envioconfirma.js')) && /envioJuzgar_\(t\)/.test(leer('enviodirecto.js')), 'el freno, la llamada y el envío directo usan el mismo juez (entregable.js)');
+  const ec = leer('envioconfirma.js'), ed = leer('enviodirecto.js'), gu = leer('guardia.js');
+  ok(/envioJuzgar_\(t\.texto, pedido, t\.conversacion\)/.test(ec) && /envioJuzgar_\(t, '', envioConversacionTurno_\(t\)\)/.test(ec) && /envioJuzgar_\(t, '',/.test(ed), 'el freno, la llamada y el envío directo usan el mismo juez con la conversación (entregable.js)');
+  ok(/if \(d\.fuente === 'modelo'\) return !!d\.ok;/.test(ed), 'envío directo: decide el modelo; las reglas solo si no contesta');
+  ok((gu.match(/j\.fuente !== 'modelo'/g) || []).length === 2, 'al colgar (guardia.js): las reglas del «sí» y de la orden viva solo de red');
 }
 process.exit(fallo);

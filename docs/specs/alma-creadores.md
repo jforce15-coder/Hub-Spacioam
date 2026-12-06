@@ -806,10 +806,14 @@ nadie cobra de más sin un nuevo sí).
    todo creador (deja sin efecto el 80/20 de la sección 3d y el 20 % del creador gratuito de la 3g, y con eso la
    decisión 5) · B) solo para el pago por uso dentro de proyectos; lo demás sigue como en 3d y 3g. Recomendado: **A**:
    dos repartos distintos para la misma herramienta confunden al creador y al cobro.
-3 ter. **Cómo son los tramos de la Escala del creador.** Propuesta: se mide con lo que el creador ganó **en el mes**, y
-   cada tramo paga su porcentaje solo sobre el dinero que cae en él (como los impuestos, sin saltos): **60 %** hasta
-   US$1 000 · **50 %** de US$1 000 a 5 000 · **40 %** de US$5 000 a 20 000 · **30 %** desde US$20 000. Alternativas:
-   B) acumulado de por vida en vez del mes · C) todo el mes paga el porcentaje del tramo al que llegó (con saltos).
+3 ter. **Cómo son los tramos de la Escala del creador.** En parte decidido (Juan, 6-dic-2026): «los rangos deben ser más
+   largos… de 1 000 a 3 000, de 3 000 a tanto, y el más de 20 000 debería ser más de 50 000. Debería ser el objetivo». Con
+   esos puntos fijos, Claude llenó los del medio bajando 5 puntos por tramo (Juan puede moverlos):
+   **60 %** hasta US$1 000 · **55 %** de 1 000 a 3 000 · **50 %** de 3 000 a 7 000 · **45 %** de 7 000 a 15 000 ·
+   **40 %** de 15 000 a 30 000 · **35 %** de 30 000 a 50 000 · **30 %** desde US$50 000 (la meta).
+   Sigue como propuesta, sin objeción de Juan: se mide con lo que el creador vende **en el mes**, y cada tramo paga su
+   porcentaje solo sobre el dinero que cae en él (como los impuestos, sin saltos). Ejemplo: US$10 000 en el mes →
+   600 + 1 100 + 2 000 + 1 350 = US$5 050 para el creador (50,5 %).
 4. **Cómo se cobra lo usado.** A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
    proyecto · B) se **recarga por adelantado** (p. ej. US$20) y se descuenta · C) la persona elige. Recomendado: **A**:
    es lo más parecido a «gratis y pagas lo que usas», y el tope protege a la persona; cada proyecto igual pide su sí.

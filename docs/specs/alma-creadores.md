@@ -787,16 +787,29 @@ nadie cobra de más sin un nuevo sí).
 ### Decisiones en niebla de esta parte (para Juan, una por una, de la más urgente a la menos)
 1. **Cuánto es el sobreprecio.** Decidido (Juan, 6-dic-2026): **A, 40 %** sobre el costo. Deja 28,6 % del precio, que
    alcanza para el cobro con tarjeta, lo gratis y las devoluciones. (Se descartaron: B, 30 %; C, distinto por tipo.)
-2. **Qué es un «token» para la persona.** A) **Tokens de Alma**: una unidad propia con precio fijo (p. ej. 1 000 tokens
+2. **Qué es un «token» para la persona.** Decidido (Juan, 6-dic-2026): **A, Tokens de Alma**. Lo que sigue queda como
+   referencia de las opciones. A) **Tokens de Alma**: una unidad propia con precio fijo (p. ej. 1 000 tokens
    de Alma = US$1, con el sobreprecio ya puesto) que cuenta todo: el cerebro, la voz, el video y las herramientas de la
    Vitrina · B) los tokens reales del modelo, y lo demás en dinero · C) tokens reales para todo, convertidos con el
    precio de cada modelo. Recomendado: **A**: un solo número que la persona entiende, el mismo para cualquier modelo o
    herramienta; reemplaza la **Energía de Alma** de la sección 3g.
-3. **Cómo cobra el creador de una herramienta de la Vitrina en un proyecto.** A) **pone su precio por uso; recibe el
+3. **Cómo cobra el creador de una herramienta de la Vitrina en un proyecto.** Decidido (Juan, 6-dic-2026), distinto a las
+   opciones: el creador pone su precio por uso y **recibe el 60 %, que baja por escala hasta el 30 % entre más ingresos
+   tenga** (la **Escala del creador**). Choca con el 80 % del creador de la sección 3d y con el 20 % del creador gratuito
+   de la sección 3g: falta decidir si la escala los reemplaza en toda la Vitrina (decisión 3 bis). En niebla: los tramos
+   de la escala (decisión 3 ter). Las opciones que se le dieron eran: A) **pone su precio por uso; recibe el
    80 %** y Alma el 20 %, como en toda la Vitrina; el sobreprecio va solo sobre lo que consume el cerebro · B) recibe el
    **100 %** de su precio y Alma le pone el mismo sobreprecio encima · C) Alma le paga lo que cuesta correrla más un
    margen fijo. Recomendado: **A**: una sola regla para todos los creadores (sección 3d), y el sobreprecio queda para lo
    que es consumo.
+3 bis. **¿La Escala del creador reemplaza los otros repartos?** A) **sí, en toda la Vitrina**: una sola regla para
+   todo creador (deja sin efecto el 80/20 de la sección 3d y el 20 % del creador gratuito de la 3g, y con eso la
+   decisión 5) · B) solo para el pago por uso dentro de proyectos; lo demás sigue como en 3d y 3g. Recomendado: **A**:
+   dos repartos distintos para la misma herramienta confunden al creador y al cobro.
+3 ter. **Cómo son los tramos de la Escala del creador.** Propuesta: se mide con lo que el creador ganó **en el mes**, y
+   cada tramo paga su porcentaje solo sobre el dinero que cae en él (como los impuestos, sin saltos): **60 %** hasta
+   US$1 000 · **50 %** de US$1 000 a 5 000 · **40 %** de US$5 000 a 20 000 · **30 %** desde US$20 000. Alternativas:
+   B) acumulado de por vida en vez del mes · C) todo el mes paga el porcentaje del tramo al que llegó (con saltos).
 4. **Cómo se cobra lo usado.** A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
    proyecto · B) se **recarga por adelantado** (p. ej. US$20) y se descuenta · C) la persona elige. Recomendado: **A**:
    es lo más parecido a «gratis y pagas lo que usas», y el tope protege a la persona; cada proyecto igual pide su sí.
@@ -858,6 +871,7 @@ nadie cobra de más sin un nuevo sí).
     quién hace cada una, cuántos tokens cuesta y el tiempo; digo sí una vez y recibo el resultado terminado.
 30. Como usuario, si un proyecto me va a pasar del tope, Alma me dice cuántos tokens más necesita y solo sigue si digo sí.
 31. Como usuario, cuando pido algo que voy a seguir usando, Alma me lleva al Modo Creator en vez de hacerme un producto final.
+32. Como creador, veo mi porcentaje del mes y cuánto me falta para el siguiente tramo de la Escala del creador.
 
 ## 5. Por dónde empezar (rebanadas verticales, cada una se prueba sola)
 | Fase | Qué | Dinero |

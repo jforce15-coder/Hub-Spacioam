@@ -50,7 +50,7 @@ var CLAUDIO_FRASE_ = 'Te lo paso.';
 var CLAUDIO_PERMISO_ = 'PUEDES PASARLO CON CLAUDIO: es el administrador principal y la app sabe cambiar a Claudio (el equipo de desarrollo).';
 var CLAUDIO_PROTECCION_NOMBRE_ = 'Instrucciones de Claudio (solo el administrador principal)';
 var CLAUDIO_REINTENTO_MS_ = 6 * 3600000;   // si crear el agente falló, se vuelve a intentar a las 6 h (no en cada vuelta)
-var CLAUDIO_HERR_ = ['claudio_pedido', 'claudio_responder', 'claudio_estado', 'claudio_unir', 'claudio_codigo', 'claudio_acciones', 'ver_video', 'claudio_creator', 'claudio_voces'];
+var CLAUDIO_HERR_ = ['claudio_pedido', 'claudio_responder', 'claudio_estado', 'claudio_unir', 'claudio_codigo', 'claudio_acciones', 'ver_video', 'claudio_creator', 'claudio_voces', 'navegador_safari'];
 var CLAUDIO_PONER_VOZ_ = 'poner_voz';       // herramienta de la app: suena una voz o un audio en la llamada (#779)
 var CLAUDIO_REPOS_ = { hub: 'Hub-Spacioam', app: 'alma-app' };
 var CLAUDIO_CODIGO_MAX_ = 2400;            // lo que vuelve de leer código: corto, es para explicarlo en voz
@@ -190,6 +190,19 @@ function claudioDefHerramientas_(base) {
         version: s('Para deshacer a una versión en particular: su número. Vacío: la anterior.'),
         dijo: s('Para publicar: las palabras exactas de Juan.') },
       ['conv_id', 'accion'], 40),
+    /* El Safari del iPad de Juan (safari.js, #1374): vincular con el código del chip y manejarlo con las reglas de las Manos de Alma. */
+    web('navegador_safari', 'Maneja el Safari del iPad de Juan (extensión Userscripts, script «Navegador · Departamento de Navegación»). estado: si está vinculado y conectado. vincular: con el código de 6 números que muestra el chip del Safari. abrir: una dirección o una búsqueda en Google. leer: título, texto y la lista de elementos con su id («7 · botón · Comprar ⚠»); úsala antes de tocar o escribir y otra vez si la página cambió. tocar / escribir: un elemento por su id. bajar, atras. ⚠ = compra, paga, envía, borra o confirma: si responde necesita_permiso, pregúntale a Juan y repite con confirmado solo con su sí. Si responde te_toca, la página es privada (contraseña, código, tarjeta o captcha): no la ves, dile «te toca a ti». Solo Juan.',
+      {
+        accion: { type: 'string', enum: ['estado', 'vincular', 'abrir', 'leer', 'tocar', 'escribir', 'bajar', 'atras', 'desvincular'], description: 'Qué hacer. Por defecto estado.' },
+        codigo: s('Para vincular: los 6 números del chip del Safari, como los dijo Juan.'),
+        url: s('Para abrir: la dirección («google.com», «https://…») o lo que hay que buscar.'),
+        para: s('Para leer: qué buscas en la página, en pocas palabras (opcional).'),
+        id: s('Para tocar o escribir: el id del elemento (de leer).'),
+        texto: s('Para escribir: lo que se escribe, o la opción que se elige, o «sí»/«no» en una casilla. Nunca contraseñas ni tarjetas.'),
+        enter: { type: 'boolean', description: 'Para escribir: true da Enter después (solo en una búsqueda).' },
+        confirmado: { type: 'boolean', description: 'true SOLO cuando Juan ya dijo que sí a lo que pidió necesita_permiso.' },
+        cuanto: { type: 'string', enum: ['poco', 'pantalla', 'subir', 'inicio', 'final'], description: 'Para bajar: poco · pantalla (por defecto) · subir · inicio · final.' } },
+      ['conv_id'], 30),
     web('claudio_voces', 'Busca voces de ElevenLabs (no las locales de Kokoro, las gratis ni la del iPhone: esas, con poner_voz) para que Juan las oiga: por nombre («la de Alma», «Rachel») o por cómo suenan («hombre tranquilo», «mujer alegre con acento mexicano»). Úsala en cuanto Juan pida oír una voz («ponme la voz de…», «cómo suena una voz de hombre tranquila»). Devuelve hasta 3 con su voice_id y deja en el hilo de Claudio una tarjeta con botón para oírlas otra vez. En la llamada, en ese mismo turno usa reproducir_voz con la primera; si quiere otra, la siguiente.',
       { buscar: s('Lo que Juan pidió de la voz, en sus palabras: el nombre o cómo quiere que suene. Vacío para ver las de la cuenta.'),
         genero: { type: 'string', enum: ['', 'mujer', 'hombre'], description: 'Si Juan dijo voz de mujer o de hombre. Vacío si no.' },
@@ -477,6 +490,7 @@ function claudioEjecutar_(adm, herr, b) {
     : herr === 'claudio_acciones' ? claudioAccionesHerr_(adm, b)   // claudioacciones.js
     : herr === 'ver_video' ? claudioVerVideo_(adm, b)   // vervideo.js
     : herr === 'claudio_creator' ? claudioCreatorHerr_(adm, b)   // creator.js
+    : herr === 'navegador_safari' ? safariHerr_(adm, b)   // safari.js (#1374)
     : herr === 'claudio_voces' ? claudioVocesHerr_(adm, b) : { ok: false, error: 'herramienta desconocida' };   // muestrasvoz.js
   if (herr === 'claudio_acciones' && out.ok) claudioPanelCandidata_('lista', '');   // en pantalla: el panel con sus acciones arriba
   var cand = CLAUDIO_PANEL_;

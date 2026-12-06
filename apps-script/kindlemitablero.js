@@ -286,7 +286,7 @@ function kmtDibujo_(w, h, d) {
   kmTitulo_(p, X0 + 8, 40, 'MI TABLERO');
   var linea = v.estado === 'sin_datos' ? KMT_NO_ANOTO_ : v.aviso ? v.aviso : 'Lo último que anotó tu Claude';
   p.t(X0 + 8, 76, p.corta(linea, 'negra', 24, 560), 'negra', 24, 17, 'ls');
-  var hora = v.leido ? kpHhmm_(kpEn_(v.leido, kmtZona_())) : '';
+  var hora = v.leido ? kpHm_(kpEn_(v.leido, kmtZona_())) : '';
   p.t(X1 - 8, 40, hora ? 'leído ' + hora : '', 'medio', 16, 102, 'rs');
   p.t(X1 - 8, 76, 'se lee cada ' + Math.round(KMT_CACHE_S_ / 60) + ' minutos', 'medio', 16, 102, 'rs');
   var n = v.bloques.length, cols = n === 4 ? 2 : Math.min(3, n), filas = Math.ceil(n / cols), g = 14, top = 96, bot = KT_H_ - 14;

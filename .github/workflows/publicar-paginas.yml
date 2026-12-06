@@ -1,0 +1,58 @@
+# Publicar páginas (Juan, 6-dic-2026): hub.spacioam.com se sirve desde Cloudflare KV (Decisión 006). Cada vez que algo
+# se une en main (Juan, Claudio por la API, Alma), este workflow le pasa al Hub el cambio y el Hub sube a KV los archivos
+# servidos que cambiaron, con su llave de Cloudflare (CLOUDFLARE_KV_TOKEN, Ajustes → Llaves): la llave no sale del Hub.
+# Aquí solo viaja la llave compartida con el Hub (PARA_ALMA_AVISO_KEY, ya existe) y el sha.
+# Decisión 006 (docs/decisiones/006-hub-desde-kv.md).
+name: Publicar páginas
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "apps-script/**"
+      - "docs/**"
+      - ".github/**"
+      - "specs/**"
+      - "kits/**"
+      - "tools/**"
+      - "trabajos/**"
+      - "playbooks/**"
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit de main a publicar (vacío: el último)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-paginas
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CL_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+      CL_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
+      SHA: ${{ github.event.inputs.sha || github.sha }}
+      ANTES: ${{ github.event.before }}
+    steps:
+      - name: El Hub sube a Cloudflare lo que cambió
+        run: |
+          if [ -z "$CL_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY."; exit 1; fi
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          cuerpo = {'publicar': 'kv', 'llave': os.environ['CL_LLAVE'], 'sha': os.environ['SHA'], 'antes': os.environ.get('ANTES') or ''}
+          req = urllib.request.Request(os.environ['CL_HUB'], data=json.dumps(cuerpo).encode(), headers={'Content-Type': 'text/plain'})
+          with urllib.request.urlopen(req, timeout=300) as r:
+              j = json.loads(r.read().decode() or '{}')
+          print('Subidos a hub.spacioam.com: %s de %s' % (j.get('subidos', 0), len(j.get('archivos') or [])))
+          for f in (j.get('archivos') or [])[:60]:
+              print('  ' + f)
+          if not j.get('ok'):
+              print('::error::No se publicó: %s %s' % (j.get('error', ''), ', '.join(j.get('errores') or [])[:400]))
+              sys.exit(1)
+          PY

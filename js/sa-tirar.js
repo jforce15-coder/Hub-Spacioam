@@ -47,7 +47,7 @@
       var b = boton(desde);
       if (b) { b.click(); return new Promise(function (r) { setTimeout(r, 900); }); }
     } catch (e) {}
-    location.reload();
+    w.SARecarga.recargar("tirar");   // la única recarga (js/sa-sesion.js, que carga este archivo)
     return new Promise(function () {});   // la página se va; el indicador se queda girando hasta entonces
   }
   w.SATirar = { refrescar: refrescar, selector: SEL };

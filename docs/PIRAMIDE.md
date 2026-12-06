@@ -41,6 +41,7 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Nadie escribe «Eres Alma, …» a mano | ✅ nuevo | `correcciones.js` |
 | Alma no dice «dale» ni «ahorita» («va» ya estaba) | ✅ nuevo | `correcciones.js` |
 | Fechas del render del Hub con `fechaFmt` | ✅ nuevo | `correcciones.js` |
+| Toda hora que se ve, en 12 horas («5:30 p. m.»; relojes «05:30» con la palabra del momento) en tableros, Kindle, Hub y app (5-dic-2026) | ◇ ✅ | una sola función por plataforma: `SAHora` (`js/sa-hora.js`), `horaPantalla_` (`apps-script/horapantalla.js`), `Comun.hora` (Kindle), `HoraReglas` (app) + regla hora-24 de `correcciones.js`, `.github/hora-12.js` y la revisión de `testflight.yml` de la app |
 | `?v=` de sa-nav.js y alma-client.js; nombres repetidos en Apps Script; `uf_`; «va»; «se lo paso a Claudio»; presupuesto y JSON del prompt; una roca; 80 reglas más con su prueba de dobles | ✅ ya estaban | `estandares.yml`, `revisar-apps-script.yml` |
 | Cada función que Juan usa se ve en su página | 🤖 nuevo | `docs/mapa-funciones.json` + bots |
 | Nada se sale en 375 px, botones tapados o chicos, errores de JavaScript, XSS | 🤖 ya estaba | `pruebas/bots.mjs` |

@@ -28,7 +28,9 @@ function kmZonas_(lz) {
   return (lz.zonas || []).map(function (z) { return z[0] + ':' + [Math.max(0, z[1]), Math.max(0, z[2]), Math.max(1, z[3]), Math.max(1, z[4])].join(','); }).join(';');
 }
 function kmTitulo_(p, x, y, t, c) { p.esp(x, y, t, 'semi', 14, c == null ? 102 : c, 2.5, 'ls'); }
-function kmHm_(min) { min = Math.round(Number(min) || 0); return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2); }
+/* «17:30» (la hora interna de la lista de Spacio) → «5:30 p. m.». */
+function kmHoraVer_(t) { var m = /^(\d\d?):(\d\d)$/.exec(String(t || '')); return m ? horaPantallaHm_(Number(m[1]), Number(m[2])) : ''; }
+function kmHm_(min) { min = Math.round(Number(min) || 0); return horaPantallaHm_(Math.floor(min / 60), min % 60); }
 /* Dos paletas (número de 0 a 99) con su etiqueta debajo. */
 function kmContador_(p, x, y, n, etiqueta, claro) {
   var t = n == null || !isFinite(n) ? '––' : ('0' + Math.min(99, Math.max(0, Math.round(n)))).slice(-2), col = [85, 68, 250, 17, 187];
@@ -42,7 +44,7 @@ function kmSpacio_dibujo_(w, h, d) {
   var L = kmLienzo_(w, h, 'spacio', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, s = d.spacio || {}, filas = (s.filas || []);
   p.caja(X0, 14, X1, 214, 22, 34);
   kmTitulo_(p, X0 + 24, 48, 'SPACIO AM · OPERACIÓN DE HOY', 221);
-  p.t(X1 - 160, 48, 'GUATEMALA', 'semi', 15, 187, 'rs');
+  p.t(X1 - 160, 48, 'GUATEMALA · ' + kpMomento_(d.gc).toUpperCase(), 'semi', 15, 187, 'rs');
   ktReloj_(p, X1 - 150, 24, kpHhmm_(d.gc), 30, 40, 3, 8, [85, 68, 250, 17, 187]);
   kmContador_(p, X0 + 40, 70, s.llegadas, 'LLEGADAS', true);
   kmContador_(p, X0 + 330, 70, s.salidas, 'SALIDAS', true);
@@ -54,7 +56,7 @@ function kmSpacio_dibujo_(w, h, d) {
   if (!filas.length) p.t(X0 + 24, 330, s.llegadas == null && s.limpiezas == null ? 'No pude leer Hola ni Epi en este momento.' : 'Hoy no hay movimientos.', 'semi', 24, 102, 'ls');
   filas.slice(0, 8).forEach(function (f, i) {
     var y = 312 + i * 52, chip = { llegada: 'LLEGADA', salida: 'SALIDA', limpieza: 'LIMPIEZA', mantenimiento: 'MANTENIMIENTO' }[f.tipo] || 'LIMPIEZA';
-    p.t(cx[0], y, f.hora || '—', 'reloj', 30, 17, 'ls');
+    p.t(cx[0], y, kmHoraVer_(f.hora) || '—', 'negra', 18, 17, 'ls');
     p.t(cx[1], y, p.corta(f.apto || '—', 'negra', 24, 220), 'negra', 24, 17, 'ls');
     var cw = p.w(chip, 'semi', 15) + 28, oscuro = f.tipo === 'llegada', borde = f.tipo === 'salida';
     if (oscuro) p.caja(cx[2], y - 24, cx[2] + cw, y + 6, 15, 17);
@@ -495,7 +497,7 @@ function kmFamilia_dibujo_(w, h, d) {
   var resto = hoy.filter(function (x) { return !x.paso && x !== ahora && x !== luego2; }).slice(0, 4);
   if (!resto.length) p.t(X0 + 28, 560, 'Nada más en el calendario.', 'medio', 22, 102, 'ls');
   resto.forEach(function (x, i) {
-    var y = 548 + i * 50; p.t(X0 + 28, y, x.ini, 'reloj', 30, 17, 'ls'); p.t(X0 + 140, y, p.corta(x.t, 'semi', 24, X1 - X0 - 180), 'semi', 24, 17, 'ls');
+    var y = 548 + i * 50; p.t(X0 + 28, y, x.ini, 'negra', 18, 17, 'ls'); p.t(X0 + 140, y, p.corta(x.t, 'semi', 24, X1 - X0 - 180), 'semi', 24, 17, 'ls');
   });
   return L.lz;
 }
@@ -505,7 +507,7 @@ function kmCiudad_(p, x0, x1, nombre, f, clima, claro, tz, ahora) {
   var tinta = claro ? 17 : 250, gris = claro ? 102 : 170, fondo = claro ? 250 : 17;
   p.caja(x0, 14, x1, KT_H_ - 14, 26, fondo);
   p.esp(x0 + 28, 66, nombre.toUpperCase(), 'negra', 22, tinta, 5, 'ls');
-  p.t(x1 - 28, 66, KM_DIAS_[f.dow % 7] + ' ' + f.dia, 'medio', 22, gris, 'rs');
+  p.t(x1 - 28, 66, KM_DIAS_[f.dow % 7] + ' ' + f.dia + ' · ' + kpMomento_(f), 'medio', 22, gris, 'rs');
   var hm = kpHhmm_(f), th = Math.min(170, (x1 - x0 - 56) / Math.max(1, p.w(hm, 'reloj', 1)));
   p.t((x0 + x1) / 2, 290, hm, 'reloj', th, tinta, 'ms');
   var c = clima || { error: true };
@@ -521,10 +523,10 @@ function kmCiudad_(p, x0, x1, nombre, f, clima, claro, tz, ahora) {
   p.borde(bx0, by, bx1, by + bh, 12, 2, gris);
   if (isFinite(c.amanece) && isFinite(c.anochece) && c.anochece > c.amanece) p.caja(bx0 + 8 + (bx1 - bx0 - 16) * c.amanece / 1440, by + 8, bx0 + 8 + (bx1 - bx0 - 16) * c.anochece / 1440, by + bh - 8, 6, claro ? 187 : 85);
   var mx = bx0 + (bx1 - bx0) * min / 1440; p.caja(mx - 2, by - 6, mx + 2, by + bh + 6, 0, tinta);
-  [0, 6, 12, 18, 24].forEach(function (hh) { p.t(bx0 + (bx1 - bx0) * hh / 24, by + bh + 26, String(hh), 'medio', 16, gris, hh === 0 ? 'ls' : hh === 24 ? 'rs' : 'ms'); });
+  [0, 6, 12, 18, 24].forEach(function (hh) { p.t(bx0 + (bx1 - bx0) * hh / 24, by + bh + 26, horaPantallaHm_(hh, 0).replace(':00', ''), 'medio', 13, gris, hh === 0 ? 'ls' : hh === 24 ? 'rs' : 'ms'); });
   if (isFinite(c.amanece) && isFinite(c.anochece)) {
-    p.t(bx0, 610, 'amanece ' + kmHm_(c.amanece), 'negra', 22, tinta, 'ls');
-    p.t(bx1, 610, 'anochece ' + kmHm_(c.anochece), 'negra', 22, tinta, 'rs');
+    p.t(bx0, 610, 'amanece ' + kmHm_(c.amanece), 'negra', 18, tinta, 'ls');
+    p.t(bx1, 610, 'anochece ' + kmHm_(c.anochece), 'negra', 18, tinta, 'rs');
     var resta = c.anochece - min, falta = c.amanece - min;
     var frase = resta > 0 && falta <= 0 ? 'Quedan ' + Math.floor(resta / 60) + ' h ' + (resta % 60) + ' min de luz' : falta > 0 ? 'Amanece en ' + Math.floor(falta / 60) + ' h ' + (falta % 60) + ' min' : 'Ya es de noche';
     p.t(bx0, 650, frase, 'medio', 21, gris, 'ls');

@@ -108,7 +108,7 @@ function kdlGuardarDispositivos_(l) {
   PropertiesService.getScriptProperties().setProperty(KDL_PROP_, JSON.stringify(l));
 }
 function kdlVivo_(d, ahora) { return !!d && !d.revocado && Number(d.vence) > (ahora || Date.now()); }
-function kdlFecha_(t) { return t ? Utilities.formatDate(new Date(Number(t)), CFG.TZ, 'yyyy-MM-dd HH:mm') : ''; }
+function kdlFecha_(t) { return t ? Utilities.formatDate(new Date(Number(t)), CFG.TZ, 'yyyy-MM-dd HH:mm') : ''; }   // hora interna: alma/kindle.html la muestra con SAHora.deTexto
 function kdlZona_() { try { return typeof calendarioZonaJuan_ === 'function' ? calendarioZonaJuan_() : CFG.TZ; } catch (e) { return CFG.TZ; } }
 
 /* Copia solo los campos de la lista cerrada, y solo texto, número o la lista que arma su propia función. */
@@ -272,7 +272,7 @@ function kdlPedir_(c) {
   return m;
 }
 function kdlMarcaCodigo_(codigo, e, todavia) {
-  return { codigo: codigo, vence: Utilities.formatDate(new Date(Number(e.ts) + KDL_CODIGO_S_ * 1000), kdlZona_(), 'H:mm'), todavia: todavia ? 1 : 0 };
+  return { codigo: codigo, vence: horaPantalla_(Number(e.ts) + KDL_CODIGO_S_ * 1000, kdlZona_()), todavia: todavia ? 1 : 0 };
 }
 /* El dispositivo de esa llave, si sigue vivo (no revocado, no vencido). */
 function kdlDispositivo_(llave) {
@@ -295,7 +295,7 @@ function kdlAvisoPrimera_(d) {
   var c = kdlCache_(); if (c.get('kdl_av_' + d.id)) return;
   c.put('kdl_av_' + d.id, '1', 21600);
   var adm = kdlPrincipal_(); if (!adm || typeof avisoPoner_ !== 'function') return;
-  try { avisoPoner_(adm, 'kindle_nuevo', { nombre: d.nombre, equipo: d.equipo || 'Kindle', hora: Utilities.formatDate(new Date(), kdlZona_(), 'H:mm') }, 'kindle_' + d.id, { nivel: 2 }); }
+  try { avisoPoner_(adm, 'kindle_nuevo', { nombre: d.nombre, equipo: d.equipo || 'Kindle', hora: horaPantalla_(Date.now(), kdlZona_()) }, 'kindle_' + d.id, { nivel: 2 }); }
   catch (e) { console.error('kdlAvisoPrimera_: ' + e); }
 }
 /* Las pantallas que ve ese Kindle (Ajustes → Kindle); sin elegir, todas. */
@@ -311,7 +311,7 @@ function kdlDatos_(p, fresco) {
   var datos = {}, nota = '';
   try { datos = p === 'alma' ? kdlAlma_() : p === 'hola' ? kdlHola_() : p === 'mi' ? kdlMi_() : kdlTodo_(); }
   catch (e) { console.error('kdlDatos_ ' + p + ': ' + e); nota = 'No pude leer esta pantalla ahora. Toca Actualizar en un momento.'; datos = {}; }
-  var r = { pantalla: p, hecho: Utilities.formatDate(new Date(), kdlZona_(), 'H:mm'), datos: datos, nota: nota };
+  var r = { pantalla: p, hecho: horaPantalla_(Date.now(), kdlZona_()), datos: datos, nota: nota };
   if (!nota) { try { c.put(k, JSON.stringify(r), KDL_RES_S_); } catch (e) {} }
   return r;
 }
@@ -555,7 +555,7 @@ function kindleConsultarApi_(ses, b) {
   var ahora = Date.now(), resta = Math.max(1, KDL_CODIGO_S_ - Math.round((ahora - Number(e.ts)) / 1000));
   e.consultado = ahora; e.consulto = adm.email;
   kdlCache_().put('kdl_cod_' + codigo, JSON.stringify(e), resta);
-  return { ok: true, codigo: codigo, equipo: kdlOtroNavegador_(e) ? 'Otro navegador' : e.equipo, pidio: Utilities.formatDate(new Date(Number(e.ts)), kdlZona_(), 'H:mm'),
+  return { ok: true, codigo: codigo, equipo: kdlOtroNavegador_(e) ? 'Otro navegador' : e.equipo, pidio: horaPantalla_(Number(e.ts), kdlZona_()),
     hace: kdlHace_(Number(e.ts), ahora), otro: kdlOtroNavegador_(e), azar: e.azar === 'crypto' ? 'crypto' : 'debil' };
 }
 function kindleListaApi_(ses) {

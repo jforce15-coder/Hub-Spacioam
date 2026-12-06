@@ -9,6 +9,8 @@
    6. Las acciones vivoPublicar y vivoLeer están en el Hub y alma/inicio.html tiene el interruptor y el espejo.
    7. El Panel de Claudio (los trabajos en curso) también llega al compañero, en la llamada que ya sigue.
    12. «Terminar» en el compañero cuelga la llamada del otro dispositivo (vivoColgar → «colgar» a la app).
+   18. Automático por red (Juan, 5-dic-2026): misma red → «auto»; el manual de Ajustes manda; en el inicio no vuelve un
+       botón Compañero que se toque (solo el indicador #comp-ind) ni en el Dock.
    node .github/modo-companero.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -122,7 +124,7 @@ const J = { email: 'juan@spacioam.com' }, A = { email: 'ana@spacioam.com' };
   ok(/vivoInicio_\(adm, convId\)/.test(voz) && /vivoFin_\(admC, convEL\)/.test(voz) && /vivoTarjeta_\(convId, t\)/.test(tj), '6 · empieza al vincular, termina al colgar y el tablero llega solo');
   const h = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
   ok(/id="i-comp"/.test(h) && /hub\("vivoLeer"/.test(h) && /AlmaTarjeta\.bento/.test(h), '6 · inicio.html: el interruptor «Modo compañero» y el espejo');
-  ok(/id="b-comp"[^>]*aria-pressed/.test(h) && /bc\.onclick = function \(\) \{ poner\(!C\.on\); \}/.test(h) && /\$\("b-comp"\)\.classList\.add\("on"\)/.test(h), '6 · inicio.html: el botón de arriba, junto a Pendientes y Notificaciones, enciende y apaga lo mismo');
+  ok(/id="i-comp"[^>]*aria-label="Modo compañero manual/.test(h) && /i\.onchange = function \(\) \{ poner\(this\.checked\); \}/.test(h), '6 · inicio.html: el interruptor manual de Ajustes enciende y apaga el modo (ya no hay botón en el inicio)');
 }
 /* 8 · retransmisión al pasar a Claudio (pedido pc1794949124807) */
 { const { X, reloj, JUAN } = caja();
@@ -260,9 +262,9 @@ const dosDev = (k) => { k.X.vozWebTel_ = (c) => (c === 'conv-ana' ? '50255550202
 /* 16 · una sola voz (Juan, 19-nov-2026: «solo debe haber un agente activo dando notificaciones (por defecto el móvil /
    audífonos), salvo que el usuario configure explícitamente la salida de audio en otro dispositivo»): el compañero no suena */
 { const h = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
-  ok(/id="i-comp-son"/.test(h) && /id="f-comp-son" hidden/.test(h), '16 · Ajustes: «Sonido de la llamada aquí», visible solo con el Modo compañero encendido');
+  ok(/id="i-comp-son"/.test(h) && /id="f-comp-son">/.test(h), '16 · Ajustes: «Sonido de la llamada aquí», siempre a la vista (vale en automático y en manual)');
   ok(/C\.sonido = false;/.test(h) && /localStorage\.getItem\(CLAVE_SON\) === "1"/.test(h), '16 · viene apagado: solo suena el dispositivo de la llamada');
-  ok(/accion: "companero", on: C\.on, otra: C\.otra, sonido: C\.on && C\.sonido/.test(h), '16 · la app recibe «sonido» (Retransmision.swift) y sin él no suena');
+  ok(/var son = C\.sonido && \(C\.on \|\| estado\(\) === "auto"\)/.test(h) && /accion: "companero", on: C\.on, otra: C\.otra, sonido: son/.test(h), '16 · la app recibe «sonido» solo con el compañero conectado (Retransmision.swift) y sin él no suena');
 }
 /* 17 · una voz a la vez (Juan, 19-nov-2026: «solo debería haber un agente por voz activo; si está activado el teléfono,
    usar por default el agente del teléfono»): el iPhone avisa que está activo y los demás lo saben sin Modo compañero */
@@ -285,7 +287,56 @@ const dosDev = (k) => { k.X.vozWebTel_ = (c) => (c === 'conv-ana' ? '50255550202
   const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8'), h = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
   const v = fs.readFileSync(path.join(__dirname, '..', 'js', 'alma-voz.js'), 'utf8');
   ok(/case 'vivoTelefono': return json_\(vivoTelefonoApi_\(ses, body\)\)/.test(cod), '17 · la acción vivoTelefono está en el Hub, con la sesión');
-  ok(/ESCRITORIO = YO !== "iPhone"/.test(h) && /hub\("vivoLeer", \{ solo_estado: 1 \}\)/.test(h) && /tel: C\.tel/.test(h) && /\(C\.on \|\| ESCRITORIO\) && C\.otra/.test(h), '17 · inicio.html: en el iPad pregunta sin Modo compañero y se lo cuenta a la app (con «tel»)');
+  ok(/ESCRITORIO = YO !== "iPhone"/.test(h) && /hub\("vivoLeer", \{ solo_estado: 1, red: C\.red \}\)/.test(h) && /tel: C\.tel/.test(h) && /\(C\.on \|\| ESCRITORIO\) && C\.otra/.test(h), '17 · inicio.html: en el iPad pregunta sin Modo compañero y se lo cuenta a la app (con «tel»)');
   ok(/unaVozOtra\(\)\]\)/.test(v) && /La llamada sigue en tu/.test(v) && /Tu iPhone tomó la llamada/.test(v), '17 · alma-voz.js: la computadora no abre otra mientras el iPhone está en una y cuelga si el iPhone la toma');
 }
-process.exit(fallo);
+/* 18 · automático por red (Juan, 5-dic-2026: «el botón va a aparecer como encendido una vez que tanto el teléfono móvil y el
+   desktop están conectados a la misma red… también es posible activar el modo companion manual, pero en la configuración») */
+{ const { X, reloj } = caja();
+  const CASA = 'd8ef79c6510b1f15', OTRA = '6a2400445e55485f';
+  X.vivoTelefonoApi_(J, { activo: true, dispositivo: 'iPhone', red: CASA });
+  ok(X.vivoLeerApi_(J, { solo_estado: 1, red: CASA }).misma_red === true, '18 · el iPhone activo y el escritorio con la misma huella de red: misma_red');
+  ok(X.vivoLeerApi_(J, { solo_estado: 1, red: OTRA }).misma_red === false, '18 · otra red: no (para eso, el manual)');
+  ok(X.vivoLeerApi_(J, { solo_estado: 1 }).misma_red === false && X.vivoLeerApi_(J, { solo_estado: 1, red: 'CASA' }).misma_red === false, '18 · sin huella (o una que no es huella): no');
+  ok(X.vivoLeerApi_(A, { solo_estado: 1, red: CASA }).misma_red === false, '18 · otro administrador en la misma red: no (cada uno lo suyo)');
+  X.vivoTelefonoApi_(J, { activo: true, dispositivo: 'iPhone' });
+  ok(X.vivoLeerApi_(J, { solo_estado: 1, red: CASA }).misma_red === true, '18 · un aviso sin huella (app de antes, o no la pudo leer) deja la de antes');
+  X.vivoTelefonoApi_(J, { activo: true, dispositivo: 'iPad', red: OTRA });
+  ok(X.vivoLeerApi_(J, { solo_estado: 1, red: CASA }).misma_red === true, '18 · solo el iPhone dice la red del teléfono');
+  X.vivoPublicarApi_(J, { conv_id: 'conv-1', estado: 'hablando', dispositivo: 'iPhone', red: OTRA });
+  let r = X.vivoLeerApi_(J, { red: OTRA });
+  ok(r.en_llamada && r.misma_red === true && X.vivoLeerApi_(J, { red: CASA }).misma_red === false, '18 · en una llamada, el iPhone dice su red al publicar (se cambió de wifi)');
+  X.vivoTelefonoApi_(J, { activo: false, dispositivo: 'iPhone' });
+  ok(X.vivoLeerApi_(J, { solo_estado: 1, red: OTRA }).misma_red === false, '18 · el iPhone ya no está activo: no');
+  X.vivoTelefonoApi_(J, { activo: true, dispositivo: 'iPhone', red: CASA });
+  reloj.ms += 3 * 60000;
+  ok(X.vivoLeerApi_(J, { solo_estado: 1, red: CASA }).misma_red === false, '18 · sin aviso del iPhone en 2,5 min: no');
+}
+{ const R = require(path.join(__dirname, '..', 'js', 'alma-companero.js'));
+  ok(R.estado({}) === 'apagado' && R.estado({ mismaRed: true }) === 'auto' && R.estado({ cerca: true }) === 'auto', '18 · estado(): misma red o red de cerca → auto; nada → apagado');
+  ok(R.estado({ manual: true }) === 'manual' && R.estado({ manual: true, mismaRed: true, cerca: true }) === 'manual', '18 · estado(): el manual de Ajustes manda');
+  ok(R.etiqueta('auto') === 'Compañero · misma red' && R.etiqueta('manual') === 'Compañero · manual' && R.etiqueta('apagado') === '', '18 · el indicador dice «misma red» o «manual»; apagado no se ve');
+  ok(R.ipDeTrace('fl=1\nh=hub.spacioam.com\nip=203.0.113.7\nts=1\n') === '203.0.113.7' && R.ipDeTrace('h=x') === '', '18 · la dirección sale de /cdn-cgi/trace');
+  ok(R.prefijo('203.0.113.7') === '203.0.113.7' && R.prefijo('::ffff:203.0.113.7') === '203.0.113.7', '18 · IPv4 entera (y dentro de IPv6)');
+  ok(R.prefijo('2001:db8:abcd:12:1::5') === '2001:0db8:abcd:0012' && R.prefijo('2001:DB8:ABCD:0012:aaaa:bbbb:cccc:dddd') === '2001:0db8:abcd:0012', '18 · IPv6: los 4 bloques de la casa (cada aparato tiene su propia dirección)');
+  ok(['999.1.1.1', '2001:db8:::1', '1:2:3:4:5:6:7:8:9', 'hola', ''].every((x) => R.prefijo(x) === ''), '18 · lo que no es una dirección: nada');
+  /* Las mismas huellas que la app (alma-app Pruebas/Retransmision): si cambian aquí, cambian allá */
+  Promise.all(['203.0.113.7', '2001:db8:abcd:12:1::5', 'hola'].map(R.huella)).then((hs) => {
+    ok(hs[0] === 'd8ef79c6510b1f15' && hs[1] === '6a2400445e55485f' && hs[2] === '', '18 · la huella (SHA-256 de «alma-red|» + el prefijo, 16 cifras): igual que la app');
+    process.exit(fallo);
+  });
+}
+{ const h = fs.readFileSync(path.join(__dirname, '..', 'alma', 'inicio.html'), 'utf8');
+  const esc = fs.readFileSync(path.join(__dirname, '..', 'js', 'alma-escritorio.js'), 'utf8'), dock = fs.readFileSync(path.join(DIR, 'dock.js'), 'utf8');
+  /* Que no vuelva un botón Compañero tocable en el inicio: el modo es automático y su manual vive en Ajustes */
+  const botones = h.match(/<button\b[^>]*>/g) || [];
+  ok(!/id="b-comp"/.test(h) && !botones.some((b) => /compa[ñn]ero|comp-b\b/i.test(b)), '18 · inicio.html: no hay un botón Compañero que se toque (va en Ajustes › Voz y modos, «Modo compañero manual»)');
+  const ind = /<(\w+)[^>]*id="comp-ind"[^>]*>/.exec(h);
+  ok(!!ind && ind[1] === 'div' && /role="status"/.test(ind[0]) && / hidden>$/.test(ind[0]), '18 · inicio.html: el indicador #comp-ind es un estado (div, role=status), apagado no se ve');
+  ok(!/\$\("comp-ind"\)\.(onclick|addEventListener)/.test(h) && /\.ajustes\.comp-ind, \.ajustes\.comp-ind\.on \{ pointer-events: none; \}/.test(h), '18 · inicio.html: el indicador no se toca');
+  ok(!/\{ k: "companero"/.test(esc) && !/'companero'/.test(dock), '18 · el Dock de la computadora ya no ofrece Compañero');
+  ok(/<script src="\.\.\/js\/alma-companero\.js\?v=/.test(h) && /RR\.estado\(\{ manual: C\.on, cerca: C\.enlace \|\| cercaVivo\(\), mismaRed: mismaRed\(\) \}\)/.test(h), '18 · inicio.html: un solo estado (js/alma-companero.js) con el manual, la red de cerca y la misma red');
+  ok(/if \(estado\(\) === "auto" && r && r\.ok && r\.en_llamada/.test(h) && /hub\("vivoLeer", \{ desde: C\.desde, tipos: TIPOS, red: C\.red \}\)/.test(h), '18 · inicio.html: el escritorio muestra solo la llamada del iPhone únicamente en la misma red');
+  ok(/fetch\("\/cdn-cgi\/trace"/.test(h) && !/[?&]ip=|"ip":|ip: /.test(h.slice(h.indexOf('Modo compañero (#607 T-C1'), h.indexOf('Pedidos en órbita'))), '18 · inicio.html: al Hub va la huella de la red, nunca la dirección');
+  ok(/e\.tipo === "enlace"\) \{ C\.enlace = !!e\.on;/.test(h), '18 · inicio.html: la red de cerca conectada (alma-app «enlace») también es «auto»');
+}

@@ -1,0 +1,54 @@
+/* Modos de Claudio (Juan, 6-dic-2026; apps-script/claudioapi.js), con dobles: el de fábrica, hibrido (la rutina solo piensa y
+   la API ejecuta el plan con la llave del pedido sin gastarla), tokens, claude_code y la elección en Ajustes.
+   node .github/claudio-modos.js [carpeta apps-script] */
+const path=require('path'),vm=require('vm');
+const {armar}=require('./prompts-armados.js');
+const a=armar(process.argv[2]||path.join(__dirname,'..','apps-script')),ctx=a._ctx,R=c=>vm.runInContext(c,ctx);
+let mem={},cache={},disp=[],fired=[];
+ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k in mem?mem[k]:null,setProperty:(k,v)=>{mem[k]=String(v)},deleteProperty:k=>{delete mem[k]}})};
+ctx.CacheService={getScriptCache:()=>({get:k=>k in cache?cache[k]:null,put:(k,v)=>{cache[k]=String(v)},remove:k=>{delete cache[k]}})};
+ctx.Utilities.computeDigest=(a,s)=>[...require('crypto').createHash('sha256').update(s).digest()];ctx.Utilities.formatDate=(d,z,f)=>new Date(d).toISOString().slice(0,f.length);ctx.candadoTomar_=()=>()=>{};
+ctx.paraAlmaGh_=(m,r,b)=>{disp.push(b);return{code:204}};
+ctx.uf_=(u,o)=>{fired.push(JSON.parse(JSON.parse(o.payload).text));return{getResponseCode:()=>200,getContentText:()=>'{"claude_code_session_url":"x"}'}};
+const huella=R("paraClaudeHuella_('LL')");
+const fila=Array(19).fill('');fila[0]='pc1234567';fila[12]=huella;
+ctx.ssAlma_=()=>({getSheetByName:()=>({getLastRow:()=>2,getRange:()=>({getValues:()=>[fila]})})});
+let fallo=0;const ok=(c,m)=>{if(c)console.log('✓ '+m);else{console.log('::error::'+m);fallo=1}};
+const fab=R('claudioModoFabrica_()');ok(['claude_code','hibrido'].includes(fab),'de fábrica: '+fab);
+mem.CLAUDE_RUTINA_TOKEN='t';
+R("claudioModoFijar_('hibrido')");ok(R('claudioModo_()')==='hibrido','elegido hibrido');
+const r1=R("paraClaudeDisparar_({id:'pc1234567',llave:'LL',instruccion:'x'},'complejo')");
+ok(r1.ok&&fired[0].modo==='orquestar'&&disp.length===0,'hibrido: la rutina recibe modo orquestar, nada a la API');
+ok(!!cache['claudioApi_pc1234567'],'hibrido: pedido guardado');
+ok(R("claudioApiEjecutarPlan_({id:'pc1234567',llave:'MAL',plan:'x'.repeat(50)})").error==='llave','ejecutar: llave mala se niega');
+const r2=R("claudioApiEjecutarPlan_({id:'pc1234567',llave:'LL',plan:'Paso 1: cambia el botón en alma/inicio.html línea 1577.'})");
+ok(r2.ok&&disp.length===1&&disp[0].client_payload.nivel==='sencillo','ejecutar: lanza la API con Sonnet');
+ok(JSON.parse(cache['claudioApi_pc1234567']).plan.startsWith('Paso 1')&&fila[12]===huella,'el plan queda en el pedido y la llave no se gasta');
+R("claudioModoFijar_('tokens')");disp=[];fired=[];
+R("paraClaudeDisparar_({id:'pc1234568',llave:'LL'},'sencillo')");ok(disp.length===1&&fired.length===0,'tokens: todo a la API');
+R("claudioModoFijar_('claude_code')");disp=[];fired=[];
+R("paraClaudeDisparar_({id:'pc1234569',llave:'LL'},'complejo')");ok(disp.length===0&&fired.length===1&&!fired[0].modo,'claude_code: todo a la rutina');
+ok(R("claudioModoFijar_('otro')").ok===false,'modo desconocido se niega');
+R("claudioModoFijar_('fabrica')");ok(R('claudioModoElegido_()')==='','fabrica borra la elección');
+// Respaldo con tokens (Juan, 6-dic-2026, A)
+R("claudioModoFijar_('hibrido')"); disp=[]; fired=[]; delete mem.CLAUDIO_RUTINA_ESPERA;
+fila[0]='pc2000001';
+R("paraClaudeDisparar_({id:'pc2000001',llave:'LL'},'sencillo')");
+ok(fired.length===1 && JSON.parse(mem.CLAUDIO_RUTINA_ESPERA||'{}').pc2000001, 'respaldo: el pedido que sale a la rutina espera su «empecé»');
+ok(R("claudioRutinaEmpece_({id:'pc2000001',llave:'MAL'})").error==='llave', 'respaldo: «empecé» con llave mala se niega');
+R("claudioRutinaEmpece_({id:'pc2000001',llave:'LL'})"); ok(!mem.CLAUDIO_RUTINA_ESPERA, 'respaldo: con «empecé» ya no espera');
+fila[0]='pc2000002'; R("paraClaudeDisparar_({id:'pc2000002',llave:'LL'},'sencillo')");
+const e2=JSON.parse(mem.CLAUDIO_RUTINA_ESPERA); e2.pc2000002.t-=13*60000; mem.CLAUDIO_RUTINA_ESPERA=JSON.stringify(e2); disp=[];
+R('claudioRespaldoRevisar_()');
+const cp=JSON.parse(cache['claudioApi_pc2000002']);
+ok(disp.length===1 && disp[0].client_payload.nivel==='sencillo' && cp.respaldo && !cp.modo, 'respaldo: sin señal en 12 min sale con tokens, completo y con el aviso');
+ok(R('claudioPlanLleno_()') && !mem.CLAUDIO_RUTINA_ESPERA, 'respaldo: el plan queda lleno y ya no espera');
+disp=[]; fired=[]; const r3=R("paraClaudeDisparar_({id:'pc2000003',llave:'LL'},'complejo')");
+ok(disp.length===1 && fired.length===0 && /lleno/.test(r3.nota), 'respaldo: con el plan lleno va directo a tokens y lo dice');
+delete mem.CLAUDIO_PLAN_LLENO_HASTA; disp=[]; fired=[];
+ctx.uf_=()=>({getResponseCode:()=>429,getContentText:()=>'{"error":{"message":"usage limit reached"}}'});
+const r4=R("paraClaudeDisparar_({id:'pc2000004',llave:'LL'},'complejo')");
+ok(r4.ok && disp.length===1 && R('claudioPlanLleno_()'), 'respaldo: si la rutina dice 429 sale con tokens en el acto');
+delete mem.CLAUDIO_PLAN_LLENO_HASTA; delete mem.CLAUDE_RUTINA_TOKEN; disp=[];
+ok(R("paraClaudeDisparar_({id:'pc2000005',llave:'LL'},'complejo')").ok && disp.length===1, 'respaldo: sin llave de la rutina, sale con tokens');
+process.exit(fallo);

@@ -9,6 +9,11 @@
       roca de Alma presente y visible»): el Tablero va DENTRO de la capa de la roca (sa-nav .san-ov), debajo de ella, sin
       z-index ni position: fixed; la roca baja a la esquina con su tamaño de botón (74 px) y, con el Tablero abierto, la
       barra (que va encima de la capa de Alma) se va con visibility, no solo con opacity (seguía tapando los toques).
+   4. Tocar Tablero en el iPad siempre deja un tablero a la vista (Juan, 5-dic-2026: «Intenté abrir el tablero en el iPad y aún
+      no me aparece»): en los tamaños del iPad (vertical y horizontal), con datos de administrador y sin datos, el botón deja
+      tarjetas a la vista: en horizontal el bento de la roca vuelve a entrar con «● Tablero» arriba; en vertical, el de 2
+      columnas. Sin datos, la imagen del día con «Todo al día» (nunca nada). Antes, en horizontal sin datos no pasaba nada y
+      con datos el bento ya estaba: tocar no cambiaba lo que se veía.
    node .github/tablero-movil.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -21,11 +26,11 @@ ok(!/Vista de ejemplo/i.test(INI) && !/id="tb-hoja"|id="tb-rej"|class="tb-b\b|\.
   '1 · sin la hoja de ejemplo: ni «Vista de ejemplo», ni #tb-hoja, ni las tarjetas fijas (usa el bento del iPad: AlmaBento.movil)');
 const TB = INI.slice(INI.indexOf('/* El botón del Tablero y la física'));
 const abrir = (TB.match(/function abrir\(\) \{[\s\S]*?\n  \}/) || [''])[0];
-ok(/AlmaBento\.ancho\(\)\) \{ AlmaBento\.mostrar\(\); return; \}/.test(abrir) && /AlmaBento\.movil\(true, \{ cerrar: cerrar \}\)/.test(abrir) && /toque\(\$\("tb-b-tablero"\), abrir\)/.test(INI),
+ok(/if \(AlmaBento\.ancho\(\) && AlmaBento\.mostrar\(\)\) return;/.test(abrir) && /AlmaBento\.movil\(true, \{ cerrar: cerrar \}\)/.test(abrir) && /toque\(\$\("tb-b-tablero"\), abrir\)/.test(INI),
   '1 · el botón Tablero: en el teléfono abre el bento del iPad en 2 columnas; en el iPad vuelve a entrar el bento de la roca');
 
 /* 2 · el mismo código del iPad */
-ok(/function movilPiezas\(\) \{\s*var pz = piezasReposo\(\)/.test(BENTO) && !/function movilPiezas[\s\S]{0,600}(lista\("|piezaFamilia\()/.test(BENTO),
+ok(/function movilPiezas\(\) \{ return piezasTablero\(\); \}/.test(BENTO) && /function piezasTablero\(\) \{ return piezasReposo\(\) \|\|/.test(BENTO) && !/function piezasTablero[^\n]*(lista\("|piezaFamilia\()/.test(BENTO),
   '2 · el teléfono usa las piezas del reposo del iPad (piezasReposo), sin armar las suyas');
 
 function nodo(tag) {
@@ -93,4 +98,23 @@ ok(/html\.tbm-on :is\([^)]*\.tb-barra, \.tb-barra button[^)]*\) \{ visibility: h
   '3 · la barra Tablero/Pendientes (encima de la capa de Alma) se va con visibility: nada recibe los toques encima de la roca');
 tel.B.movil(false);
 ok(!tel.B.movilAbierto(), '3 · AlmaBento.movil(false) lo cierra');
+
+/* 4 · tocar Tablero en el iPad siempre deja un tablero a la vista (lo mismo que abrir() de alma/inicio.html) */
+const tocarTablero = (c) => (c.B.ancho() && c.B.mostrar() ? 'bento' : c.B.movil(true, { cerrar() {} }) ? 'movil' : '');
+const textos = (n) => [n.textContent || ''].concat((n.children || []).map(textos)).join(' ');
+for (const [W, H] of [[834, 1194], [1194, 834], [820, 1180], [1180, 820], [744, 1133], [1133, 744], [1024, 1366], [1366, 1024]]) {
+  for (const con of [true, false]) {
+    const c = caja(W, H, con ? DATOS : null); c.B.iniciar({ abrir() {} }); if (con) c.B.areas(AREAS);
+    const modo = tocarTablero(c), nom = `4 · ${W}×${H} ${con ? 'con datos' : 'sin datos'}`;
+    const zona = modo === 'bento' ? buscar(c.ov, '.bv-capa').filter((x) => !x.classList.contains('sale')).pop() : modo === 'movil' ? buscar(c.ov, '.bvm')[0] : null;
+    const celdas = zona ? buscar(zona, '.bv-c') : [], img = celdas.find((x) => /bv-marca/.test((x.children[0] || {}).className || ''));
+    ok(modo && celdas.length >= (con ? 4 : 1) && img && (con || /Todo al día/.test(textos(img))),
+      `${nom}: tocar Tablero deja un tablero a la vista (${modo || 'nada'}, ${celdas.length} tarjetas${con ? '' : ', la imagen del día con «Todo al día»'})`);
+    if (modo === 'bento') {
+      const tp = buscar(zona, '.bv-tema')[0];
+      ok(tp && !tp.hidden && tp.classList.contains('tb') && /Tablero/.test(textos(tp)), `${nom}: con el bento ya alrededor de la roca, se nota que abrió («● Tablero» arriba)`);
+    }
+    ok(W >= 900 && H >= 600 ? modo === 'bento' : modo === 'movil', `${nom}: ${W >= 900 && H >= 600 ? 'el bento de la roca' : 'el Tablero de 2 columnas'}`);
+  }
+}
 process.exit(fallo);

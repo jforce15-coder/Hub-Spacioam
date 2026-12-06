@@ -26,8 +26,12 @@ function literalLlamadaPoner_(conv, copia, hasta, dicho) {
   if (dicho !== undefined) { LITERAL_LLAMADA_.dictado = true; LITERAL_LLAMADA_.texto = literalCortar_(dicho); }
 }
 
+/* El aviso que la app le pasa a Alma dentro de la llamada (alma-app MomentoAviso.mensajeEnLlamada) entra a ElevenLabs como un
+   turno del usuario, pero no lo dijo Juan (4-dic-2026: se coló en sus palabras de un pedido a Claudio). Nunca cuenta. */
+var LITERAL_AVISO_RE_ = /\(Aviso de la app, no lo dije yo[\s\S]*?(?:sigue escuchando\.\)|$)/gi;
+function literalSinAviso_(t) { return String(t || '').replace(LITERAL_AVISO_RE_, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n'); }
 function literalCortar_(t) {
-  t = String(t || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
+  t = literalSinAviso_(t).replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
   return t.length > LITERAL_MAX_ ? '…' + t.slice(-(LITERAL_MAX_ - 1)) : t;   // lo último que dijo es lo que pide
 }
 function literalNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim(); }
@@ -43,9 +47,9 @@ function literalDeLlamada_(conv, hastaMs) {
     if (r.getResponseCode() !== 200) return '';
     var d = JSON.parse(r.getContentText() || '{}'), ini = Number((d.metadata || {}).start_time_unix_secs || 0);
     var dichas = (d.transcript || []).filter(function (m) {
-      if (!m || m.role !== 'user' || !String(m.message || '').trim()) return false;
+      if (!m || m.role !== 'user' || !literalSinAviso_(m.message).trim()) return false;   // el aviso de la app no es de Juan
       return !hastaMs || !ini || (ini + Number(m.time_in_call_secs || 0)) * 1000 <= hastaMs + 2000;
-    }).map(function (m) { return String(m.message).trim(); });
+    }).map(function (m) { return literalSinAviso_(m.message).trim(); });
     return literalCortar_(dichas.slice(-LITERAL_TURNOS_).join('\n'));
   } catch (e) { console.error('literalDeLlamada_: ' + e); return ''; }
 }

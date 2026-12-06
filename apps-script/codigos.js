@@ -48,10 +48,31 @@ function codigoEquipo_(propiedad, fecha, schedules) {
   var sem = j[cdLunes_(f)], cs = sem ? String(sem[k] || '').trim() : '';
   if (cs) return { codigo: cs, tipo: 'semana', vigente: 'semana del ' + cdLunes_(f) };
   var tuvo = Object.keys(j).some(function (key) { return key !== '__cfg' && j[key] && typeof j[key] === 'object' && String(j[key][k] || '').trim(); });
-  if (tuvo) return { codigo: '', tipo: 'pendiente', nota: 'Todavía no se cargó en Epi el código de la quincena ' + q.key + ' al ' + q.hasta + ' (los anteriores ya no valen).' };
+  if (tuvo) return { codigo: '', tipo: 'pendiente', urgente: false, nota: codigoSinCargarNota_('Todavía no se cargó en Epi el código de la quincena ' + q.key + ' al ' + q.hasta + ' (los anteriores ya no valen).', f) };
   var tr = (schedules || []).filter(function (x) { return x && cdNorm_(x.propiedad) === k && String(x.fecha || '').slice(0, 10) === f && String(x.codigoAcceso || '').trim(); })[0];
   if (tr) return { codigo: String(tr.codigoAcceso).trim(), tipo: 'del trabajo programado' };
   return null;
+}
+/* ── Limpieza de mañana sin código: nunca es urgente (Juan, 5-dic-2026, pedido pc1796462110697, Hub #1329) ──
+   «Una limpieza sin códigos del día de mañana nunca debe ser considerada como urgente… eso es cuando no se tiene código,
+   es decir, que el administrador no ha puesto el código. Eso es lo que no es urgente. La limpieza, sí.»
+   El código del equipo lo carga el administrador en Epi (la quincena o el permanente). Si mañana una limpieza todavía no
+   lo tiene, es un pendiente normal: cada respuesta que lo dice trae «no urgente» (codigoSinCargarNota_) y Alma no lo trata
+   como urgencia. Lo urgente sigue siendo que falte la limpieza (Red de salidas, redsalidas.js; Urgencia de jornada.js).
+   Check con dobles: .github/limpieza-sin-codigo.js. */
+var CODIGO_SIN_CARGAR_NO_URGENTE_ = 'No es urgente: el código lo carga el administrador en Epi antes de la limpieza. Lo urgente sería que faltara la limpieza.';
+function cdHoy_() { return Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'); }
+/* ¿La fecha es de mañana en adelante? Ahí un código sin cargar nunca es urgente. */
+function cdEsFuturo_(fecha) { var f = String(fecha || '').slice(0, 10); return !!f && f > cdHoy_(); }
+/* La nota de un código que falta: de mañana en adelante, con «no es urgente». */
+function codigoSinCargarNota_(nota, fecha) { return cdEsFuturo_(fecha) ? String(nota || '') + (nota ? ' ' : '') + CODIGO_SIN_CARGAR_NO_URGENTE_ : String(nota || ''); }
+/* El código de un trabajo para la ruta del día (ruta_del_dia): «código 1234 (quincena)», nada si la propiedad no usa
+   código, y si falta, «sin código cargado» (de mañana en adelante, «sin código cargado, no urgente»). */
+function codigoEnRuta_(propiedad, fecha, schedules) {
+  var c = null; try { c = codigoEquipo_(propiedad, fecha, schedules); } catch (e) { return ''; }
+  if (c && c.codigo) return 'código ' + c.codigo + ' (' + c.tipo + ')';
+  if (c && c.tipo === 'sin código') return '';   // «no usa código» en Epi
+  return cdEsFuturo_(fecha) ? 'sin código cargado, no urgente' : 'sin código cargado';
 }
 /* Propiedades que coinciden con lo que pidió el administrador («Bonadiez 1001», «Brunelo»). */
 function cdPropiedades_(texto, nombres) {
@@ -75,8 +96,8 @@ function codigosAcceso_(inp, cfg) {
     var hits = cdPropiedades_(inp.propiedad, nombres);
     if (!hits.length) return { error: 'No encontré esa propiedad en Epi.', fecha: fecha };
     out.equipo = hits.map(function (n) {
-      var r = codigoEquipo_(n, fecha, cfg.schedules) || { codigo: '', tipo: 'sin dato', nota: 'Epi no tiene código cargado para esta propiedad.' };
-      return { propiedad: n, codigo: r.codigo, tipo: r.tipo, vigente: r.vigente || '', nota: r.nota || '' };
+      var r = codigoEquipo_(n, fecha, cfg.schedules) || { codigo: '', tipo: 'sin dato', urgente: false, nota: codigoSinCargarNota_('Epi no tiene código cargado para esta propiedad.', fecha) };
+      return { propiedad: n, codigo: r.codigo, tipo: r.tipo, vigente: r.vigente || '', nota: r.nota || '', urgente: r.codigo ? undefined : false };
     });
   }
   if (inp.codigo_reserva) {

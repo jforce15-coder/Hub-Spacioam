@@ -8,7 +8,8 @@
      2. el freno al cerrar el turno (prometerFreno_): si la respuesta dice que salió y en este turno no hubo un envío sin
         error, se cambia por «Todavía no salió: …». Un «Listo» de otra cosa que sí se hizo no se toca;
      3. al colgar una llamada (prometerAuditarLlamada_): si la voz dijo «le llegó / ya salió / le mandé» sin que la
-        secretaria devolviera antes un envío hecho, se abre un Pendiente para Juan. */
+        secretaria devolviera antes un envío hecho y la función de verdad (envioVerdad_) tampoco lo encuentra, se abre un
+        Pendiente para Juan. */
 
 /* Los hechos que son un envío de verdad (agente.js: ctx.hechas). «programado» todavía no sale; «Encargo cumplido» no es envío. */
 var PROMETER_ENVIO_TIPOS_ = { mensaje: 1, encargo: 1, archivo: 1, correo: 1, uber: 1, calendario: 1 };   // calendario: la invitación sale al crear el evento
@@ -94,8 +95,21 @@ function prometerSinRespaldo_(transcript) {
   });
   return sin;
 }
+/* Antes del Pendiente, la verdad (envioverdad.js; Juan, 5-dic-2026): la frase sin respaldo en ESTA llamada puede contar un
+   envío que salió antes (el de fondo de otra llamada, que la app abrió para contarlo). Si el registro de envíos o la
+   plataforma lo tienen de las últimas PROMETER_AUDITA_H_ horas (huésped y unidad: 2 palabras), no hay nada que avisar. Si
+   no, el aviso dice «no lo encuentro», nunca «no salió». */
+var PROMETER_AUDITA_H_ = 3;
 function prometerAuditarLlamada_(adm, transcript, convId) {
   var sin = prometerSinRespaldo_(transcript); if (!sin.length || !adm) return false;
-  var txt = 'En una llamada dije «' + sin[0].dicho + '» (al segundo ' + Math.round(sin[0].seg) + ') sin que hubiera salido ningún mensaje antes. Puede que no le haya llegado nada. Revisa: ¿lo mando?';
-  try { return !!pendAvisar_(adm, txt, { origen: 'entrega', tipo: 'atencion', fallo: 'dijo que salió sin un envío hecho', pedido: 'llamada ' + String(convId || '') }); } catch (e) { console.error('prometerAuditarLlamada_: ' + e); return false; }
+  var desde = Date.now() - PROMETER_AUDITA_H_ * 3600000;
+  sin = sin.filter(function (x) {
+    var v = envioVerdad_(adm, x.dicho, { desde: desde, min: 2 });
+    if (v.estado !== 'salio') return true;
+    console.log('prometerAuditarLlamada_: «' + x.dicho.slice(0, 80) + '» sí salió (' + v.envio.fuente + ', ' + new Date(v.envio.ts).toISOString() + ')');
+    return false;
+  });
+  if (!sin.length) return false;
+  var txt = 'En una llamada dije «' + sin[0].dicho + '» (al segundo ' + Math.round(sin[0].seg) + ') y no encuentro ese envío en el registro de envíos ni en la plataforma. Revísalo: ¿lo mando?';
+  try { return !!pendAvisar_(adm, txt, { origen: 'entrega', tipo: 'atencion', fallo: 'dijo que salió y el envío no está en el registro ni en la plataforma', pedido: 'llamada ' + String(convId || '') }); } catch (e) { console.error('prometerAuditarLlamada_: ' + e); return false; }
 }

@@ -66,7 +66,7 @@ function microLeer_(id) { id = String(id || ''); if (!id) return null; return mi
 function microAjustesJson_(aj) {
   aj = (aj || []).map(function (a) {
     var o = { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, 1500) };   // sesion: una sesión de Claude Code (registro.js)
-    if (a.tipo === 'nota' || a.tipo === 'eleccion') { o.tipo = a.tipo; if (a.grupo) o.grupo = String(a.grupo).slice(0, 30); if (a.opcion) o.opcion = String(a.opcion).slice(0, 12); if (a.voz) o.voz = true;   // Pruebas v2 (#1220)
+    if (a.tipo === 'nota' || a.tipo === 'eleccion') { o.tipo = a.tipo; if (a.grupo) o.grupo = String(a.grupo).slice(0, 30); if (a.opcion) o.opcion = String(a.opcion).slice(0, 12); if (a.voz) o.voz = true; if (a.donde) o.donde = String(a.donde).slice(0, 160);   // Pruebas v2 (#1220); donde: lo que veía (5-dic-2026)
       if (a.adjunto && a.adjunto.id) o.adjunto = { id: String(a.adjunto.id).slice(0, 80), nombre: String(a.adjunto.nombre || '').slice(0, 80), mime: String(a.adjunto.mime || '').slice(0, 60) }; }
     return o;
   });

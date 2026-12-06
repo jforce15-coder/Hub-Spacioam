@@ -1,0 +1,214 @@
+/* El armazón de las pruebas, en un navegador de verdad (Juan, 5-dic-2026: «está demasiado pequeña la visualización del mock»,
+   «en todas las pruebas debemos usar este diseño», «seleccionar una opción necesita un botón adicional» y «un micrófono en
+   todos lados»). Abre js/sa-prueba.js con datos inventados (un banco con su .cab y su .dock, una pantalla sola de Kindle, una
+   prueba sin archivo y un prototipo sin proyecto) en 390 × 844 y 820 × 1180, y revisa:
+     1. el prototipo GRANDE: en el teléfono el marco mide al menos el 60 % del alto; en el iPad, la mitad del ancho o más;
+     2. el banco entra al armazón sin redibujarse: su cabecera y su dock se esconden y sus pestañas salen en la tira;
+     3. el micrófono se ve en TODA prueba (con banco, sin banco, sin proyecto, en Comentar) y una nota sin proyecto se guarda;
+        al grabar (micrófono falso de Chromium) se ve que graba: suena el inicio, pasa al cuadrado y se mueve con la voz;
+        tocar el cuadrado termina y la nota se guarda;
+     4. tocar una opción solo la muestra; «Elegir» la manda; «Deshacer» la quita;
+     5. pantalla completa cubre la pantalla y «Listo» vuelve; sin errores de consola;
+     6. una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta: tocar B la muestra en el prototipo;
+        ninguna píldora ni herramienta queda cortada (envuelven);
+     7. en la vista REAL de la app (alma/inicio.html?prueba=…, con el Hub simulado) el prototipo mide lo mismo (Juan, 5-dic-2026:
+        «no puedo tomar decisiones, a penas se mira la pantalla del mockup»); y una sola pantalla viva: con la prueba abierta lo
+        de debajo (el inicio y Pendientes) no se pinta y su física se detiene; al salir vuelve (Juan, 5-dic-2026: «se cae cada
+        vez que toco una opción»);
+     8. el tope de .github/prueba-liviana.js deja pasar una prueba liviana y atrapa una pesada (vidrio y una sombra gigante).
+   Necesita playwright (npm i playwright; npx playwright install chromium). La corren los bots al unir (bots-prueba.yml) y a
+   mano: node .github/armazon-prueba-navegador.js */
+const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { try { ({ chromium } = require(path.join(__dirname, '..', 'pruebas', 'node_modules', 'playwright'))); } catch (e2) { console.log('::error::Falta playwright: npm i playwright && npx playwright install chromium'); process.exit(1); } }
+const RAIZ = path.join(__dirname, '..');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m + ' (arréglalo en armazon() de js/sa-prueba.js; el tamaño está en PROTO)'); fallo = 1; } };
+
+const BANCO = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}.escena{display:grid;place-items:center}
+.tel{width:200px;height:400px;border-radius:30px;background:#222}.fila{display:none}.fila.on{display:flex}</style></head><body>
+<main class="banco" data-una-pantalla><header class="cab"><h1>Banco inventado</h1><button id="ayuda-abrir">Qué es y cómo probar</button><button id="reiniciar">Reiniciar</button></header>
+<section class="escena"><div class="tel" id="tel"></div></section>
+<nav class="dock"><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="f1"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Probar</span></button>
+<button role="tab" aria-selected="false" data-tab="f2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg><span>Color</span></button>
+<button role="tab" aria-selected="false" data-tab="f3"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg><span>Botón</span></button></div>
+<div class="fila on" id="f1"><button class="op" id="rec">Recorrido de ejemplo</button></div>
+<div class="fila" id="f2"><button class="op" data-c="#a33" aria-pressed="true">Rojo</button><button class="op" data-c="#33a" aria-pressed="false">Azul</button></div>
+<div class="fila" id="f3"><span class="etq">Dónde va el botón</span><button class="op" data-f="A" aria-pressed="true">A · Abajo</button><button class="op" data-f="B" aria-pressed="false">B · Arriba</button><button class="op" id="simular">Simular un toque</button></div></nav></main>
+<dialog id="ayuda"><h2>Qué es y cómo probar</h2><p>Un banco inventado para la revisión.</p></dialog>
+<script>
+document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function(){document.querySelectorAll('[role=tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===t));document.getElementById(x.dataset.tab).classList.toggle('on',x===t)})}});
+document.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('tel').dataset.forma=b.dataset.f}});
+document.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-c]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('tel').style.background=b.dataset.c}});
+</script></body></html>`;
+const PLANO = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="alma:aparato" content="kindle"></head><body style="margin:0;height:100vh;background:#eee;display:grid;place-items:center"><p>Página de Kindle</p></body></html>';
+const GUION = { pasos: [{ haces: 'Toca Color y luego Azul', deberia: 'Debería verse el teléfono azul' }, { haces: 'Toca Recorrido', deberia: 'Debería moverse' }],
+  opciones: [{ grupo: 'forma', titulo: 'Dónde va el botón', opciones: [{ k: 'A', t: 'A · Abajo (recomendado)' }, { k: 'B', t: 'B · Arriba' }, { k: 'C', t: 'C · Una opción con un nombre largo para ver que las píldoras envuelven y nunca se cortan' }] }] };
+
+function arnes() {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+<script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'},
+gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
+<script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
+var D={banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
+var el={};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
+var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:G.opciones,anotaciones:an()}})},
+ paso:function(b){LOG.push(['paso',b]);return Promise.resolve({ok:true,i:b.i,respuesta:b.respuesta,siguiente:b.i+1,fin:b.i+1>=G.pasos.length,decir:''})},
+ terminar:function(){return Promise.resolve({ok:true,resumen:'Listo.'})},
+ visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:D.banco})},
+ detalle:function(id){var pv=k!=='bancover';return Promise.resolve({ok:true,prueba:{id:id,proyecto_id:pv?'':'p1',nombre:'Ver',linea:'Para ver',banco:'b1',opciones:pv?[]:G.opciones,anotaciones:an(),pasos:[]}})},
+ nota:function(b){LOG.push(['nota',b]);return Promise.resolve({ok:true,nota:{ts:Date.now(),texto:b.texto}})},
+ elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]={k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
+ dictar:function(){return Promise.resolve({ok:true,texto:'x'})}};
+setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='plano'||k==='pv'?'pv:abc':'pr:p1',titulo:'Prueba inventada'},api)},30);
+</script></body></html>`;
+}
+
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armazon-')), H = path.join(dir, 'arnes.html');
+  fs.writeFileSync(H, arnes());
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const WAV = fs.readFileSync(path.join(RAIZ, 'assets', 'alma', 'sonidos', 'alma-inicio.wav'));
+  /* el escenario (donde vive el prototipo) y el marco del aparato, que lo llena a lo ancho o a lo alto */
+  const medir = p => p.evaluate(() => { const e = document.querySelector('.sap .sap-esc').getBoundingClientRect(), r = document.querySelector('.sap .sap-marco').getBoundingClientRect();
+    return { ew: e.width, eh: e.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
+  const mic = p => p.evaluate(() => { const b = document.querySelector('.sap-top .sap-mic'); if (!b) return false; const r = b.getBoundingClientRect(), s = getComputedStyle(b); return r.width >= 40 && r.height >= 36 && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.5 && r.top >= 0 && r.bottom <= innerHeight; });
+  const cortadas = p => p.evaluate(() => [...document.querySelectorAll('.sap-op, .sap-elige, .sap-tira button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 1); }).map(e => e.textContent.trim().slice(0, 24)).join(', '));
+  for (const [W, Hh] of [[430, 932], [390, 844], [820, 1180]]) {
+    const ipad = W >= 700, nom = W + '×' + Hh;
+    const abre = async (k, m) => {
+      const p = await b.newPage({ viewport: { width: W, height: Hh }, hasTouch: true }); p.errs = [];
+      p.on('pageerror', e => p.errs.push(e.message)); p.on('console', x => { if (x.type() === 'error') p.errs.push(x.text()); });
+      await p.goto('file://' + H + '?k=' + k + '&m=' + (m || 'abrir')); await p.waitForTimeout(1200); return p;
+    };
+    const grande = (r, que) => {
+      if (ipad) ok(r.ew / r.W >= 0.5, nom + ' · 1 · ' + que + ': el prototipo ocupa la mitad del ancho o más (' + Math.round(r.ew / r.W * 100) + ' %)');
+      else ok(r.eh / r.Hh >= 0.6 && r.ew / r.W >= 0.9, nom + ' · 1 · ' + que + ': el prototipo usa todo el ancho y al menos el 60 % del alto (' + Math.round(r.eh / r.Hh * 100) + ' %)');
+      ok(r.llena >= 0.97, nom + ' · 1 · ' + que + ': el aparato llena su espacio a lo ancho o a lo alto (' + Math.round(r.llena * 100) + ' %)');
+    };
+    /* Con banco */
+    let p = await abre('banco');
+    grande(await medir(p), 'con banco');
+    const fr = p.frames()[1];
+    const esc = fr && await fr.evaluate(() => ['.cab', '.dock'].map(s => getComputedStyle(document.querySelector(s)).display));
+    ok(esc && esc.every(x => x === 'none'), nom + ' · 2 · la cabecera y el dock del banco se esconden (los pone el armazón)');
+    const tira = await p.$$eval('.sap-tira button', bs => bs.map(x => x.dataset.k + ':' + x.textContent.trim()));
+    ok(tira[0] === 'probar:Probar' && tira.some(t => /^d:forma/.test(t)) && tira.some(t => /^b:1:Color/.test(t)) && !tira.some(t => /Botón/.test(t)), nom + ' · 2 · la tira: Probar, la pregunta del guion (junto con su pestaña del banco, sin repetirla) y las demás pestañas (' + tira.join(', ') + ')');
+    ok(await mic(p), nom + ' · 3 · el micrófono se ve (con banco)');
+    await p.click('.sap-tira button[data-k="b:1"]'); await p.waitForTimeout(400);
+    await p.click('.sap-panel .sap-op:has-text("Azul")'); await p.waitForTimeout(400);
+    ok(await fr.evaluate(() => document.getElementById('tel').style.background) === 'rgb(51, 51, 170)', nom + ' · 2 · una píldora de abajo toca el botón del banco');
+    await p.click('.sap-tira button[data-k="d:forma"]'); await p.waitForTimeout(200);
+    ok(await fr.evaluate(() => document.querySelector('[data-tab=f3]').getAttribute('aria-selected')) === 'true', nom + ' · 6 · la pregunta del guion abre su pestaña en el banco');
+    ok(await cortadas(p) === '', nom + ' · 6 · ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
+    ok(await p.isVisible('.sap-panel .sap-op:has-text("Simular un toque")') && (await p.$$('.sap-panel .sap-op:has-text("Abajo")')).length === 1, nom + ' · 6 · lo demás de esa pestaña sale «En el prototipo», sin repetir A · B');
+    await p.click('.sap-panel .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(500);
+    ok(await fr.evaluate(() => document.getElementById('tel').dataset.forma) === 'B', nom + ' · 6 · tocar B la muestra en el prototipo');
+    ok(!(await p.evaluate(() => LOG.some(x => x[0] === 'elegir'))) && await p.isVisible('.sap-elige.si'), nom + ' · 4 · tocar una opción solo la muestra y aparece «Elegir»');
+    await p.click('.sap-elige.si'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no'), nom + ' · 4 · «Elegir B» la manda y aparece «Deshacer»');
+    await p.click('.sap-elige.no'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B",""]', nom + ' · 4 · «Deshacer» la quita');
+    await p.click('.sap-com'); await p.waitForTimeout(200);
+    ok(await mic(p) && await p.isVisible('.sap-chat .sap-mic'), nom + ' · 3 · en Comentar se ven los dos micrófonos');
+    await p.click('.sap-grande'); await p.waitForTimeout(300);
+    const fe = await p.evaluate(() => { const r = document.querySelector('.sap-esc').getBoundingClientRect(); return r.width * r.height / (innerWidth * innerHeight); });
+    ok(fe > 0.95 && await p.isVisible('.sap-fbar button:has-text("Listo")'), nom + ' · 5 · pantalla completa cubre la pantalla y trae «Listo»');
+    ok(await p.isVisible('.sap-fbar .sap-mic'), nom + ' · 3 · en pantalla completa también se ve el micrófono');
+    await p.click('.sap-fbar button:has-text("Listo")'); await p.waitForTimeout(300);
+    ok(!(await p.evaluate(() => document.querySelector('.sap').classList.contains('full'))), nom + ' · 5 · «Listo» vuelve');
+    ok(!p.errs.length, nom + ' · 5 · sin errores de consola (' + p.errs.slice(0, 2).join(' · ') + ')'); await p.close();
+    /* Una pantalla sola (Kindle), un prototipo sin proyecto, una prueba sin archivo */
+    p = await abre('plano', 'ver');
+    const r = await medir(p); grande(r, 'pantalla sola');
+    ok(await p.evaluate(() => document.querySelector('.sap-marco').classList.contains('dev')) && Math.abs(r.w / r.h - 648 / 848) < 0.05, nom + ' · 1 · la pantalla sola va en el marco de su aparato (Kindle)');
+    ok(await mic(p), nom + ' · 3 · el micrófono se ve (prototipo sin proyecto)');
+    await p.click('.sap-com'); await p.waitForTimeout(200); await p.fill('.sap-chat textarea', 'más grande'); await p.click('.sap-chat .env'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].prueba_id === 'pv:abc' && !x[1].proyecto_id)), nom + ' · 3 · la nota de un prototipo sin proyecto se manda con su id');
+    ok(!p.errs.length, nom + ' · 5 · sin errores (pantalla sola)'); await p.close();
+    p = await abre('nada');
+    grande(await medir(p), 'sin archivo');
+    ok(await mic(p) && await p.isVisible('.sap-sola'), nom + ' · 3 · sin archivo: el teléfono con la roca y el micrófono');
+    await p.close();
+    /* El micrófono grabando: el sonido de inicio, el cuadrado y el movimiento con la voz (micrófono falso de Chromium) */
+    p = await abre('nada'); const sonidos = [];
+    await p.route('**/assets/alma/sonidos/**', r => { sonidos.push(r.request().url().split('/').pop()); r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV }); });
+    await p.click('.sap-top .sap-mic'); await p.waitForTimeout(1400);
+    const g = await p.evaluate(async () => { const b = document.querySelector('.sap-top .sap-mic'), m = b.querySelector('.sap-mi-p'), esc = new Set();
+      for (let i = 0; i < 25; i++) { esc.add(b.style.scale); await new Promise(r => setTimeout(r, 60)); }   // el micrófono falso pita cada medio segundo
+      return { on: b.classList.contains('on'), para: b.classList.contains('sap-para'), cuadro: +getComputedStyle(m).opacity, et: b.getAttribute('aria-label'), escalas: esc.size, barras: document.querySelectorAll('.sap canvas').length + b.children.length - 2 }; });
+    ok(g.on && g.para && g.cuadro > 0.9 && /Terminar/.test(g.et), nom + ' · 3 · grabando: el micrófono pasó al cuadrado de detener (' + JSON.stringify(g) + ')');
+    ok(g.escalas > 1 && g.barras === 0, nom + ' · 3 · grabando: se mueve con la voz (gelatina) y sin barras de nivel');
+    ok(sonidos.indexOf('alma-inicio.wav') >= 0, nom + ' · 3 · al empezar suena el inicio de Alma (' + (sonidos.join(', ') || 'nada') + ')');
+    await p.click('.sap-top .sap-mic'); await p.waitForTimeout(800);
+    const q2 = await p.evaluate(() => { const b = document.querySelector('.sap-top .sap-mic'); return { on: b.classList.contains('on'), para: b.classList.contains('sap-para'), escala: b.style.scale }; });
+    ok(!q2.on && !q2.para && !q2.escala, nom + ' · 3 · tocar el cuadrado termina: vuelve el micrófono quieto (' + JSON.stringify(q2) + ')');
+    ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].voz)), nom + ' · 3 · la nota de voz se guarda');
+    ok(!p.errs.length, nom + ' · 5 · sin errores al grabar (' + p.errs.slice(0, 2).join(' · ') + ')');
+    await p.close();
+  }
+  /* 7 · La vista REAL de la app: alma/inicio.html?prueba=pr:p1 servida de este repo, con el Hub simulado (nada sale a internet) */
+  const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2' };
+  const srv = http.createServer((q, r) => { let f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+  await new Promise(l => srv.listen(0, '127.0.0.1', l)); const base = 'http://127.0.0.1:' + srv.address().port + '/';
+  const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
+  const PR = { id: 't1', proyecto_id: 'p1', nombre: 'Prueba inventada', paso: 0, banco: 'b1', opciones: GUION.opciones, anotaciones: { notas: [], eleccion: {} }, pasos: GUION.pasos.map(x => ({ haces: x.haces, deberia: x.deberia, donde: 'app' })) };
+  const RESP = { verify: { ok: true, profile: PERFIL }, pruebasHistorial: { ok: true, tipos: [], recientes: 5, lista: [{ id: 'pr:p1', proyecto_id: 'p1', titulo: PR.nombre, estado: 'por probar', tipo: 'elegir', ts: Date.now() }] },
+    pruebaEmpezar: { ok: true, prueba: PR, decir: '' }, pruebaVisual: { ok: true, nombre: 'banco', html: BANCO }, revisados: { ok: true, mapa: {} } };
+  for (const [W, Hh] of [[430, 932], [390, 844], [820, 1180]]) {
+    const nom = 'app ' + W + '×' + Hh, ipad = W >= 700;
+    const ctx = await b.newContext({ viewport: { width: W, height: Hh }, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+    const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
+    await ctx.addInitScript(x => { try { localStorage.setItem('sa_auth', x); } catch (e) {} window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } }; }, ses);
+    await ctx.route('**/*', route => {
+      const q = route.request(), u = q.url(), m = q.method();
+      if (/script\.google(usercontent)?\.com/.test(u)) { let bd = {}; try { bd = JSON.parse(q.postData() || '{}'); } catch (e) {} return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(RESP[bd.action] || { ok: true, prueba: true }) }); }
+      if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+      return u.startsWith(base) ? route.continue() : route.abort();
+    });
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => { if (!/serviceWorker/.test(e.message)) errs.push(e.message); });
+    await p.goto(base + 'alma/inicio.html?prueba=pr:p1', { waitUntil: 'load' });
+    let abrio = true; try { await p.waitForSelector('.sap .sap-esc iframe', { timeout: 25000 }); } catch (e) { abrio = false; }
+    ok(abrio, nom + ' · 7 · el enlace de la prueba la abre en la app');
+    if (abrio) {
+      await p.waitForTimeout(1500);
+      const r = await medir(p);
+      if (ipad) ok(r.ew / r.W >= 0.5, nom + ' · 7 · en la app el prototipo ocupa la mitad del ancho o más (' + Math.round(r.ew / r.W * 100) + ' %)');
+      else ok(r.eh / r.Hh >= 0.6 && r.ew / r.W >= 0.9, nom + ' · 7 · en la app el prototipo usa todo el ancho y al menos el 60 % del alto (' + Math.round(r.ew) + ' × ' + Math.round(r.eh) + ', ' + Math.round(r.eh / r.Hh * 100) + ' %)');
+      ok(await mic(p), nom + ' · 7 · en la app el micrófono se ve');
+      ok(await cortadas(p) === '', nom + ' · 7 · en la app ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
+      /* Una pantalla viva a la vez: lo de debajo del armazón no se pinta y la física del inicio se detiene; al salir, vuelve */
+      const tapa = await p.evaluate(() => { const otros = [].slice.call(document.body.children).filter(x => !x.classList.contains('sap') && x.getClientRects().length);
+        const vivos = otros.concat([].slice.call(document.querySelectorAll('body > :not(.sap) *'))).filter(x => getComputedStyle(x).visibility !== 'hidden').length;
+        return { clase: document.documentElement.classList.contains('sap-tapa'), otros: otros.length, vivos, fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null, sap: getComputedStyle(document.querySelector('.sap')).visibility }; });
+      ok(tapa.clase && tapa.otros > 0 && tapa.vivos === 0 && tapa.sap === 'visible', nom + ' · 7 · con la prueba abierta lo de debajo no se pinta (' + JSON.stringify(tapa) + ')');
+      ok(tapa.fisica !== true, nom + ' · 7 · con la prueba abierta la física del inicio se detiene (' + JSON.stringify(tapa) + ')');
+      await p.click('.sap-atras'); await p.waitForTimeout(700);
+      const fuera = await p.evaluate(() => ({ clase: document.documentElement.classList.contains('sap-tapa'), sap: !!document.querySelector('.sap'), fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null }));
+      ok(!fuera.clase && !fuera.sap && fuera.fisica !== false, nom + ' · 7 · al salir de la prueba el inicio vuelve a verse y a moverse (' + JSON.stringify(fuera) + ')');
+      ok(!errs.length, nom + ' · 7 · sin errores (' + errs.slice(0, 2).join(' · ') + ')');
+    }
+    await ctx.close();
+  }
+  srv.close();
+  /* 8 · Liviana (Juan, 5-dic-2026: «la prueba del tablero hace crash»): el tope de .github/prueba-liviana.js deja pasar el banco
+     inventado y atrapa uno pesado (40 tarjetas de vidrio con will-change, como el tablero que se caía); el armazón le quita
+     will-change a toda prueba. */
+  const L = require('./prueba-liviana.js');
+  const tarjetas = Array.from({ length: 40 }, (_, i) => '<div class="vid" style="--i:' + i + '"></div>').join('');
+  const PESADO = BANCO.replace('<div class="tel" id="tel"></div>', '<div class="tel" id="tel" style="position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px">' + tarjetas + '</div>')
+    .replace('</style>', '.vid{height:40px;border-radius:10px;background:rgba(255,255,255,.3);backdrop-filter:blur(20px);will-change:transform}</style>');
+  /* La sombra que crece con la altura (el tablero, 5-dic-2026): al tocar B la tarjeta «cae» desde 900 px y su sombra mide miles */
+  const SOMBRA = BANCO.replace('</style>', '.cae{width:160px;height:90px;border-radius:20px;background:rgba(255,255,255,.6);backdrop-filter:blur(8px)}</style>').replace('<div class="tel" id="tel"></div>', '<div class="tel" id="tel"><div class="cae" id="cae"></div></div>')
+    .replace('</script></body>', "document.querySelectorAll('[data-f]').forEach(function(b){b.addEventListener('click',function(){var t0=performance.now();(function f(t){var a=Math.max(0,900*(1-(t-t0)/1500));var c=document.getElementById('cae');c.style.translate='0 '+(-a)+'px';c.style.boxShadow='0 '+(20+a*1.8)+'px '+(40+a*2.6)+'px -28px rgba(0,0,0,.6)';if(a>0)requestAnimationFrame(f)})(t0)})});</script></body>");
+  for (const [W, Hh] of [[390, 844], [820, 1180]]) {
+    const liv = await L.medir(b, BANCO, GUION, W, Hh), pes = await L.medir(b, PESADO, GUION, W, Hh), som = await L.medir(b, SOMBRA, GUION, W, Hh);
+    ok(!som.pasa && som.falla.some(x => /^capaMayor/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · una sombra que crece con la altura en la caída no pasa el tope (' + JSON.stringify(som.max) + ')');
+    ok(liv.pasa, 'liviana ' + W + '×' + Hh + ' · 8 · el banco inventado pasa el tope (' + JSON.stringify(liv.max) + (liv.falla.concat(liv.errores).join(' · ') ? ' · ' + liv.falla.concat(liv.errores).join(' · ') : '') + ')');
+    ok(!pes.pasa && pes.falla.some(x => /^vidrio/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · una prueba con 40 tarjetas de vidrio no pasa el tope (' + JSON.stringify(pes.max) + ')');
+    ok(pes.max.capasFijas === 0, 'liviana ' + W + '×' + Hh + ' · 8 · el armazón le quita will-change a la prueba (capas fijas: ' + pes.max.capasFijas + ')');
+  }
+  await b.close(); fs.rmSync(dir, { recursive: true, force: true });
+  if (fallo) process.exit(1);
+  console.log('Armazón de las pruebas en el navegador: OK.');
+})();

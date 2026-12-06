@@ -127,18 +127,19 @@ elegir_ca() {
 }
 # Por qué no se pudo bajar, en palabras: con -w '%{http_code}' curl dice 000 en toda falla de red, que no dice nada.
 # $1 = lo que devolvió curl, $2 = el código HTTP. Con un error de certificado, si el año del Kindle es de antes de 2026,
-# la causa es la fecha (un certificado «todavía no vale»).
+# la causa es la fecha (un certificado «todavía no vale»). Nunca dice «código 000» (Juan, 5-dic-2026: lo veía en los dos
+# Kindle y no dice nada): dice la causa y, entre paréntesis, el número del error de curl para el registro.
 porque() {
 	case "$1" in
 		0) echo "código $2" ;;
-		6) echo "no se encuentra el servidor: revisa el wifi (código 000, error 6 de curl)" ;;
-		7) echo "no se pudo conectar con el servidor (código 000, error 7 de curl)" ;;
-		28) echo "el servidor tardó demasiado (código 000, error 28 de curl)" ;;
-		35) echo "falló la conexión segura (código 000, error 35 de curl)" ;;
+		6) echo "no se encuentra el servidor: revisa el wifi (error 6 de curl)" ;;
+		7) echo "no se pudo conectar con el servidor (error 7 de curl)" ;;
+		28) echo "el servidor tardó demasiado (error 28 de curl)" ;;
+		35) echo "falló la conexión segura (error 35 de curl)" ;;
 		51|58|60|77)
-			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (código 000, error $1 de curl)"
-			else echo "el Kindle no confía en el certificado del servidor (código 000, error $1 de curl)"; fi ;;
-		*) echo "código $2, error $1 de curl" ;;
+			if [ "$(date +%Y)" -lt 2026 ] 2>/dev/null; then echo "la fecha del Kindle está mal ($(date +%Y-%m-%d)): corrígela y prueba otra vez (error $1 de curl)"
+			else echo "el Kindle no confía en el certificado del servidor (error $1 de curl)"; fi ;;
+		*) if [ "${2:-000}" = "000" ]; then echo "no hubo respuesta del servidor (error $1 de curl)"; else echo "código $2, error $1 de curl"; fi ;;
 	esac
 }
 # Toda bajada por https pasa por aquí (con el paquete de certificados, si hay).
@@ -184,7 +185,23 @@ enchufado() {
 # solo dígitos, vacía si no hay (entonces no va el encabezado X-Kindle-Version).
 version_tablero() { sed -n 's/.*version *= *\([0-9][0-9]*\).*/\1/p' "$RAIZ/koreader/plugins/tablero.koplugin/tablero_version.lua" 2>/dev/null | head -n 1; }
 bateria() { numero "$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)" ""; }
-wifi_listo() { lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED; }
+# ¿Hay red? (Juan, 5-dic-2026: «se conecta al internet, pero al actualizar dice que no tiene internet»). Con KOReader
+# abierto, lo que dice el sistema del Kindle (cmState) no siempre es lo que ve KOReader, que mira la tarjeta de red. Basta
+# una de tres: cmState CONNECTED, KOReader dice que está conectado (OTA_KO_RED=1, lo pone «Buscar actualización») o el
+# núcleo tiene una ruta por defecto (/proc/net/route). Igual nunca se decide «sin wifi» sin probar: ver ota_buscar.
+wifi_listo() {
+	lipc-get-prop com.lab126.wifid cmState 2>/dev/null | grep -q CONNECTED && return 0
+	[ "$OTA_KO_RED" = "1" ] && return 0
+	ruta_red
+}
+ruta_red() { awk 'NR > 1 && $2 == "00000000" { si = 1 } END { exit !si }' "${TABLERO_RUTAS:-/proc/net/route}" 2>/dev/null; }
+# Cómo ve la red este Kindle, en una línea corta: va al registro y, por el complemento, al Hub (cache/ota/red.txt).
+red_estado() {
+	RED_CM=$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null | tr 'A-Z' 'a-z' | tr -cd 'a-z_' | cut -c1-12)
+	RED_KO=no; [ "$OTA_KO_RED" = "1" ] && RED_KO=si
+	RED_RUTA=no; ruta_red && RED_RUTA=si
+	echo "cm=${RED_CM:-nada} ko=$RED_KO ruta=$RED_RUTA"
+}
 # Espera el wifi sin prenderlo ni apagarlo (enchufado, el Kindle lo deja prendido).
 esperar_wifi() {
 	n=0
@@ -438,26 +455,48 @@ ota_candado() {
 	if [ $(( $(date +%s) - t )) -gt 900 ]; then rmdir "$OTA/candado" 2>/dev/null; mkdir "$OTA/candado" 2>/dev/null && return 0; fi
 	return 1
 }
+# Lo que bajó el complemento de KOReader para esta búsqueda (Ota.prebajar, con LuaSec: la misma red que trae el tablero).
+# Si es de hace menos de 15 min se usa antes que curl: en los dos Kindle de la casa curl fallaba y KOReader no (Juan,
+# 5-dic-2026). Igual pasa por la firma, el sha256 y la versión (tablero_ota.lua): bajado por quien sea, se revisa igual.
+OTA_KO="$OTA/ko"
+ko_fresco() {
+	[ -s "$OTA_KO/$1" ] || return 1
+	t=$(date -r "$OTA_KO/$1" +%s 2>/dev/null || echo 0)
+	[ $(( $(date +%s) - t )) -le 900 ]
+}
 ota_bajar() {   # $1 = archivo del Hub, $2 = destino, $3 = tamaño máximo
-	rm -f "$2"
+	rm -f "$2"; RC=0; CODIGO=""
+	n=${1%%\?*}
+	if ko_fresco "$n" && [ "$(wc -c < "$OTA_KO/$n")" -le "$3" ] && cp "$OTA_KO/$n" "$2" 2>/dev/null; then OTA_POR=ko; return 0; fi
+	OTA_POR=curl
 	CODIGO=$(traer -s -L -m 300 --connect-timeout 30 --max-filesize "$3" -o "$2" -w '%{http_code}' "${OTA_BASE}$1" 2>>"$REG"); RC=$?
 	[ "$CODIGO" = "200" ] && [ -f "$2" ] && [ "$(wc -c < "$2")" -le "$3" ]
 }
+# La red en esta búsqueda, para el Hub (el complemento la manda en X-Kindle-Diag): cmState, KOReader, ruta y curl.
+ota_red() { echo "$(red_estado) por=${OTA_POR:-nada} curl=${RC:-0}" > "$OTA/red.txt" 2>/dev/null; }
 ota_buscar() {
 	date +%s > "$OTA/ultima"
-	esperar_wifi || { ota_resultado "error sin wifi"; return 1; }
-	ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536 || { ota_resultado "error no se pudo bajar el aviso de versión ($(porque "$RC" "$CODIGO"))"; return 1; }
+	SIN_WIFI=""
+	if ! ko_fresco tablero.txt && ! esperar_wifi; then SIN_WIFI=1; anotar "actualización: no veo el wifi ($(red_estado)); pruebo igual"; fi
+	if ! ota_bajar "tablero.txt?t=$(date +%s)" "$OTA/tablero.txt" 65536; then
+		ota_red
+		# «sin wifi» solo si de verdad no hay red: no se ve el wifi Y curl no encontró ni alcanzó el servidor.
+		if [ -n "$SIN_WIFI" ] && { [ "$RC" = "6" ] || [ "$RC" = "7" ]; }; then ota_resultado "error sin wifi"
+		else ota_resultado "error no se pudo bajar el aviso de versión ($(porque "$RC" "$CODIGO"))"; fi
+		return 1
+	fi
 	R=$(ota_lua "$PLUG" OTA_ORDEN=revisar OTA_MANIFIESTO="$OTA/tablero.txt")
 	case "$R" in
 		"nueva "*) ;;
-		"igual "*) ota_resultado "$R"; return 0 ;;
-		*) ota_resultado "${R:-error no se pudo revisar el aviso}"; return 1 ;;
+		"igual "*) ota_red; ota_resultado "$R"; return 0 ;;
+		*) ota_red; ota_resultado "${R:-error no se pudo revisar el aviso}"; return 1 ;;
 	esac
 	set -- $R
 	V=$2; PAQ=$3; TAM=$4
 	case "$PAQ" in tablero-[0-9]*.paq) ;; *) ota_resultado "error nombre de paquete raro"; return 1 ;; esac
 	case "$TAM" in ''|*[!0-9]*) ota_resultado "error tamaño raro"; return 1 ;; esac
-	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V ($(porque "$RC" "$CODIGO"))"; return 1; }
+	ota_bajar "$PAQ" "$OTA/paquete" "$TAM" || { ota_red; rm -f "$OTA/paquete"; ota_resultado "error no se pudo bajar la versión $V ($(porque "$RC" "$CODIGO"))"; return 1; }
+	ota_red
 	KP=$(pidof reader.lua 2>/dev/null | cut -d' ' -f1)
 	R=$(ota_lua "$PLUG" OTA_ORDEN=instalar OTA_MANIFIESTO="$OTA/tablero.txt" OTA_PAQUETE="$OTA/paquete" OTA_KO_PID="$KP")
 	rm -f "$OTA/paquete"
@@ -580,6 +619,9 @@ case "$1" in
 		echo "ca_usado ${CA:-sistema}" ;;
 	porque)   # para las pruebas: el texto de una falla de curl
 		porque "$2" "$3" ;;
+	red)   # para las pruebas y el registro: cómo ve la red este Kindle y si hay wifi para bajar
+		W=no; wifi_listo && W=si
+		echo "$(red_estado) wifi=$W" ;;
 	instalar)
 		# KUAL › Pantalla Spacio › Instalar el Tablero (Kindle viejo, firmware 5.6.1.1: ahí un .sh en documents no se ve
 		# como libro). Corre el mismo libro «Instalar el Tablero» y dice en la pantalla cómo salió.

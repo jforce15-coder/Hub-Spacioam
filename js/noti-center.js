@@ -44,7 +44,7 @@ function notiHaceTxt(ms) {
   if (min < 60) return min + "m";
   var d = new Date(ms);
   var dias = (ahora - ms) / 86400000;
-  if (dias < 1) return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  if (dias < 1) return window.SAHora.texto(d);
   return d.toLocaleDateString("es-GT", {
     day: "numeric",
     month: "short"
@@ -429,7 +429,7 @@ function NotiCenter(props) {
       color: W + ".5)",
       fontWeight: 500
     }
-  }, "Mostrando los \xFAltimos 7 d\xEDas."), grupos.map(function (g) {
+  }, "Mostrando los últimos 7 días."), grupos.map(function (g) {
     return /*#__PURE__*/React.createElement("div", {
       key: g.key,
       style: {
@@ -524,7 +524,7 @@ function NotiCenter(props) {
           fontSize: 12.5,
           color: W + ".82)"
         }
-      }, "y ", resto.length, " m\xE1s en la lista"), /*#__PURE__*/React.createElement(Icon, {
+      }, "y ", resto.length, " más en la lista"), /*#__PURE__*/React.createElement(Icon, {
         name: "chevronRight",
         size: 16,
         stroke: W + ".6)"
@@ -825,7 +825,7 @@ function NotiToast(props) {
       color: "var(--fg-muted,#6F6867)",
       marginBottom: 2
     }
-  }, "Spacio AM \xB7 ahora"), /*#__PURE__*/React.createElement("div", {
+  }, "Spacio AM · ahora"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 13.5,
       color: "var(--ink,#3E3F3F)",

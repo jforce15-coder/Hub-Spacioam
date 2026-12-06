@@ -156,8 +156,8 @@ if (eje) {
   ok(eje(null, BR, C, 40) === null, '7 · sin punto de salida, recta');
 }
 ok(/function piedraPorLinea\(t, R, dS\) \{[^}]*RM \? null : rocaPrimerEje\(/.test(NAV), '7 · piedraPorLinea usa rocaPrimerEje y, con reducir movimiento, va recta');
-ok(/var t = stoneTarget\(\); piedraPorLinea\(t, RS\.chat,/.test(NAV) && /var tn = stoneTarget\(\); piedraDosTiempos\(tn\);/.test(NAV) && /function piedraDosTiempos\(t\) \{\s*var g = \+\+TP\.gen, R = RS\.inicio,[\s\S]{0,900}piedraPorLinea\(t, R, R\[2\]\)/.test(NAV),
-  '7 · al chat (almaChat) y al tablero (escena) va por las líneas (al tablero en dos tiempos: nunca cambia de tamaño mientras se mueve)');
+ok(/var t = stoneTarget\(\); piedraPorLinea\(t, RS\.chat,/.test(NAV) && /var tn = stoneTarget\(\);[\s\S]{0,400}\) piedraViaje\(tn\);[^\n]*\n\s*else piedraDosTiempos\(tn\);/.test(NAV) && /function piedraViaje\(t\)[\s\S]{0,1200}fc: cm \/ \(plan\.ms \+ cm\)/.test(NAV) && /function piedraDosTiempos\(t\) \{\s*var g = \+\+TP\.gen, R = RS\.inicio,[\s\S]{0,900}piedraPorLinea\(t, R, R\[2\]\)/.test(NAV),
+  '7 · al chat (almaChat) y al tablero (escena) va por las líneas (al tablero en dos tiempos, o en la llamada y al colgar con su viaje: nunca cambia de tamaño mientras se mueve)');
 
 /* 8 · en la llamada, con el tablero (Hub #1212) */
 function fns(nombres, cual) {

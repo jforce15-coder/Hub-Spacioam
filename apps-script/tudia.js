@@ -39,8 +39,8 @@ function diaJson_(k) { try { return JSON.parse(CacheService.getScriptCache().get
 function diaPon_(k, v, s) { try { CacheService.getScriptCache().put(k, JSON.stringify(v), s); } catch (e) {} }
 function diaZona_(adm) { return tvPrincipal_(adm) && typeof calendarioZonaJuan_ === 'function' ? calendarioZonaJuan_() : CFG.TZ; }
 /* «8:30» y la hora con decimales (8.5) en la zona dada. */
-function diaHm_(ms, tz) { return Utilities.formatDate(new Date(ms), tz, 'H:mm'); }
-function diaHoraDec_(ms, tz) { var p = diaHm_(ms, tz).split(':'); return Number(p[0]) + Number(p[1]) / 60; }
+function diaHm_(ms, tz) { return horaPantalla_(ms, tz); }   // lo que se ve: «5:30 p. m.» (horapantalla.js)
+function diaHoraDec_(ms, tz) { var p = horaPartes_(ms, tz); return p.h + p.m / 60; }
 
 /* ── 1. Los eventos (hoy y mañana) ── */
 /* El calendario con lo que hace falta para llegar: lugar, si se repite, la serie y el enlace al evento. Solo en la caché. */

@@ -9,7 +9,9 @@
      reflexionar; ordenado) · Descanso, 0 a 6 h de su zona (no molestar).
    · MOOD (jornadaUrgencias_): Urgencia le gana a la fase. Solo la lista fija de Juan, detectada con datos y sin IA: un
      huésped lleva más de 15 min esperando (y menos de 6 h), una llegada de hoy sin la limpieza lista o sin el código, algo escalado a nivel 1,
-     un sistema caído o Juan dijo «esto es urgente» (jornadaOir_). Lo que no está en la lista no enciende Urgencia.
+     un sistema caído o Juan dijo «esto es urgente» (jornadaOir_). Lo que no está en la lista no enciende Urgencia. Una
+     limpieza de mañana sin código (el administrador no lo ha puesto) nunca enciende Urgencia; la limpieza que falta, sí
+     (jornadaCodigoFuturo_; Juan, 5-dic-2026, #1329).
    · AHORA: «mood · objetivo · ritmo · qué cuenta como terminado» va en la ficha, nunca en el prompt (tope de la voz).
    · CONVERSACIÓN DEL DÍA (jornadaFicha_, ≤ JORNADA_FICHA_MAX_): la que leen todos los canales al empezar (la llamada de la
      app, la voz local e híbrida, el teléfono, el chat, WhatsApp, el Modo calle, el Hub chico y Claudio) en lugar del
@@ -220,10 +222,28 @@ function jornadaUrgLentasArmar_(adm, pends, soloCache) {
   var urgOrig = typeof CALLE_ORIGEN_URGENTE_ !== 'undefined' ? CALLE_ORIGEN_URGENTE_ : ['rojo', 'escalado', 'promesa'];
   var vivas = (pends || []).filter(function (x) { return x.tipo === 'atencion' && String(x.estado) === 'abierto' && String(x.email).toLowerCase() === String(adm.email).toLowerCase() && pendVivo_(x, ahora); });
   if (typeof vigFiltrar_ === 'function' && vivas.length) { try { vivas = vigFiltrar_('pendiente', vivas, { seco: true }); } catch (e) {} }
+  var hoy = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd');
+  vivas = vivas.filter(function (x) { return !jornadaCodigoFuturo_(x, hoy); });   // el código de mañana sin cargar nunca es Urgencia
   vivas.filter(function (x) { return urgOrig.indexOf(String(x.origen)) >= 0; }).slice(0, 2).forEach(function (x) { out.n1.push({ por: 'nivel1', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
   vivas.filter(function (x) { return String(x.origen) === 'red_salidas' && ahora - x.ts < 24 * 3600000; }).slice(0, 1).forEach(function (x) { out.limp.push({ por: 'limpieza', id: String(x.id), texto: String(x.titulo || x.resumen || '').slice(0, 90) }); });
   out.cupo = jornadaCupoAgotado_(soloCache);
   return out;
+}
+/* ── El código de mañana sin cargar nunca es Urgencia (Juan, 5-dic-2026, pedidos pc1796462050706 y pc1796462110697, #1329:
+   «una limpieza sin códigos del día de mañana nunca debe ser considerada como urgente… eso es cuando no se tiene código,
+   es decir, que el administrador no ha puesto el código. Eso es lo que no es urgente. La limpieza, sí.»). Una tarjeta de
+   una limpieza que habla del código (el que falta, sin cargar) con fecha después de hoy queda en Pendientes con su
+   notificación, pero no enciende Urgencia. La limpieza que falta (la Red de salidas: salida sin limpieza confirmada), de
+   hoy o de mañana, sí la enciende (#1330 la había quitado para mañana; este ajuste la devuelve).
+   La fecha: la primera AAAA-MM-DD de la tarjeta; sin fecha, si el título dice «Mañana», el día siguiente al que se creó.
+   Sin fecha ni «Mañana», cuenta como siempre. → true si es el código de una limpieza de un día futuro. */
+function jornadaCodigoFuturo_(x, hoy) {
+  if (!x) return false;
+  var txt = [x.titulo, x.resumen, x.detalle].map(function (t) { return String(t || ''); }).join(' \n ');
+  if (!/limpi/i.test(txt) || !/c[oó]digo/i.test(txt) || /sin limpieza/i.test(txt)) return false;
+  var f = /\b(\d{4}-\d{2}-\d{2})\b/.exec(txt), fecha = f ? f[1] : '';
+  if (!fecha && /^\s*ma[nñ]ana\b/i.test(String(x.titulo || '')) && Number(x.ts)) fecha = Utilities.formatDate(new Date(Number(x.ts) + 24 * 3600000), CFG.TZ, 'yyyy-MM-dd');
+  return !!fecha && fecha > hoy;
 }
 /* ¿Google cortó el cupo? Fuera de la voz, cupoNivel_ (puede leer y preguntar); en voz, solo lo que ya está en la caché. */
 function jornadaCupoAgotado_(soloCache) {

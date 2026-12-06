@@ -57,12 +57,13 @@
   }
   /* Cada llamada tiene tiempo máximo: en iPhone una petición cortada al pasar a segundo plano nunca responde
      y dejaba el hub sin actualizar hasta cerrarlo. */
-  var LENTAS = { inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
+  var LENTAS = { mapasImplementar: 1, inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
   var SALEN = { responder: 1, responderWa: 1 };
   function call(action, payload) {
     if (!CFG.url) return Promise.resolve({ ok: false, error: 'no_url' });
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, LENTAS[action] ? 60000 : 25000);
+    /* Rehacer un mapa entero (mapasAjustar) escribe todo el mapa de nuevo: puede pasar del minuto. */
+    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, action === 'mapasAjustar' ? 150000 : LENTAS[action] ? 60000 : 25000);
     /* Enviar un mensaje: keepalive hace que el pedido termine de salir aunque se cierre la pestaña o se cambie de app;
        el servidor lo envía igual y avisa a quien lo escribió si no salió (apps-script/envio.js). */
     var seguir = SALEN[action] === 1;
@@ -200,6 +201,11 @@
     /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
     pruebasHistorial: function () { return call('pruebasHistorial', {}); },
     pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },
+    /* Mapas en Alma (6-dic-2026, apps-script/mapas.js · alma/mapas.html): los borradores, rehacer el mapa e Implementar */
+    mapasBorradores: function () { return call('mapasBorradores', {}); },
+    mapasGuardar: function (o) { return call('mapasGuardar', { id: o.id, borrador: o.borrador }); },
+    mapasAjustar: function (o) { return call('mapasAjustar', { pedido: o.pedido }); },
+    mapasImplementar: function (o) { return call('mapasImplementar', { id: o.id, texto: o.texto }); },
     /* Revisado, como Gmail: lo que ya abriste (pruebas, pendientes, avisos), por administrador y por id */
     revisados: function () { return call('revisados', {}); },
     revisadoMarcar: function (ids) { return call('revisadoMarcar', { ids: ids }); },   // la prueba visual de un paso (apps-script/pruebavisual.js)

@@ -3734,6 +3734,10 @@ function hubApi_(body) {
       case 'pruebaElegir': return json_(pruebaApi_(ses, 'elegir', body));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
       case 'pruebaVisual': return json_(pruebaApi_(ses, 'visual', body));                   // { id } → la prueba visual de un paso, solo el principal (pruebavisual.js)
       case 'pruebaDetalle': return json_(pruebaApi_(ses, 'detalle', body));                 // Plataforma de pruebas (4-dic-2026): { id: pr:… | pv:… } → su página, opciones y notas, sin empezar (pruebahistorial.js)
+      case 'mapasBorradores': return json_(mapasApi_(ses, 'borradores', body));          // Mapas en Alma (6-dic-2026): los borradores de Juan, privados en el Drive de alma@ (mapas.js)
+      case 'mapasGuardar': return json_(mapasApi_(ses, 'guardar', body));                // { id, borrador | null } → guarda o borra el borrador de ese mapa
+      case 'mapasAjustar': return json_(mapasApi_(ses, 'ajustar', body));                // { pedido } → Alma rehace el mapa (el JSON que pide la página)
+      case 'mapasImplementar': return json_(mapasApi_(ses, 'implementar', body));        // { id, texto } → los ajustes del mapa como pedido nuevo para Claudio
       case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses));                      // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste (pruebahistorial.js)
       case 'revisados': return json_(revisadoApi_(ses, 'leer', body));                      // Revisado (como Gmail): lo que ya abriste, por id (pruebahistorial.js)
       case 'revisadoMarcar': return json_(revisadoApi_(ses, 'marcar', body));               // { ids } → quedan revisados para este administrador

@@ -133,6 +133,7 @@ function doPost(e) {
     if (body.action === 'enlace' && !body.hub) { cupoCanal_('Otros'); return json_(enlacePublico_(body.codigo)); }   // enlace corto (pública: solo devuelve el enlace largo; la usa 404.html, enlaces.js)
     if (body.usoIA) return ok_(usoExterno_(body));                // consumo de IA que reportan EPI, Hola y las demás apps
     if (body.gspPase) return json_(familiaPase_(body));          // The Gentle Stoic Parent: usuario unificado → firma del Hub (familia.js)
+    if (body.claudio && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('claudioApiWorkflow_'); return json_(claudioApiWorkflow_(body)); }   // el workflow «Claudio» pide el pedido, reporta el costo o el fallo (llave compartida, claudioapi.js)
     if (body.verVideo && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('vvApi_'); return json_(vvApi_(body)); }   // el workflow «Ver video» entrega o pide un trozo (llave compartida, vervideo.js)
     if (body.vozChico && !body.hub) { cupoCanal_('Voz'); cupoFuncion_('vozChicoApi_'); return json_(vozChicoApi_(body)); }   // el Hub chico de la voz se enlaza con un token de identidad de alma@ (vozchico.js)
     if (body.dsBot) return dsBotApi_(body);                    // revisión automática del design system (token propio)
@@ -6249,6 +6250,7 @@ function dsBotApi_(body) {
       case 'micro_estado': return json_(regMicroEstado_(body));   // una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan (pregunta y opciones); nunca borra (registro.js)
       case 'kindle_arte_prueba': { if (body.rehacer) { try { PropertiesService.getScriptProperties().deleteProperty('KINDLE_ARTE_META'); CacheService.getScriptCache().remove('ka_intento'); } catch (e) {} } const c0 = kaCatalogo_(), o = kaSiguiente_(); return json_({ ok: true, en_catalogo: (c0 && c0.length) || 0, obra: o ? { titulo: o.titulo, artista: o.artista, fecha: o.fecha, url: o.url } : null }); }   // Arte del tablero: arma el catálogo si falta y da la siguiente obra (kindlearte.js); solo lectura del museo
       case 'lectura_armar': case 'lectura_enviar': case 'lectura_cfg': case 'lectura_fuente': case 'lectura_tema': case 'lectura_instalar': case 'lectura_correo': case 'lectura_archivo': case 'lectura_buscar': case 'lectura_mapa': case 'lectura_temas_favoritos': case 'lectura_probar': case 'lectura_armado': case 'lectura_seguir': return json_(lecturaRobot_(body));   // Lectura de la semana al Kindle (lectura.js, T6)
+      case 'claudio_api': return json_(claudioApiEstado_());   // Claudio por API: lo usado del mes y el tope (claudioapi.js)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
       case 'creator_leer': case 'creator_prueba': case 'creator_abrir': case 'creator_deshacer': return json_(creatorRobot_(body));   // Modo Creator (creator.js)
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)

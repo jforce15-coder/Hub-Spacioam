@@ -54,3 +54,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 010 | [Los pedidos de Alma a Claudio van siempre por la API, con tope de US$100 al mes](010-claudio-por-api.md) | reemplazada por 011 |
 | 011 | [Claudio piensa en Claude Code y ejecuta con tokens; tres modos en Ajustes](011-claudio-tres-modos.md) | vigente |
 | 012 | [Un mensaje sale con la orden de Juan: el modelo razona el entregable, no busca palabras de sí](012-entregable-envio-o-redaccion.md) | vigente |
+| 013 | [Lo que Alma envía por orden de Juan sale a los 2 minutos: la ventana para deshacer](013-ventana-para-deshacer.md) | vigente |

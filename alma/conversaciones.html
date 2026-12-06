@@ -137,8 +137,8 @@
 
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-06-mapas"></script>
-<script src="../js/alma-client.js?v=2026-12-06-mapas"></script>
+<script src="../js/sa-nav.js?v=2026-12-06-mapas2"></script>
+<script src="../js/alma-client.js?v=2026-12-06-mapas2"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script src="../js/sa-ui.js?v=2026-12-02-horas"></script>
@@ -152,6 +152,8 @@
   var A = window.ALMA || null;
   function bandeja(b) { return A && A.bandeja ? A.bandeja(b) : Promise.resolve({ ok: false, error: "Abre esta página desde el Hub o la app de Alma." }); }
   var esTel = function () { return window.matchMedia("(max-width: 899px)").matches; };
+  /* Dentro de la capa del inicio (alma/inicio.html, AlmaConv) se cambia de página sin dejar paso en el historial: «atrás» cierra la capa. */
+  var irPagina = function (u) { if (window.parent !== window) location.replace(u); else location.href = u; };
   var Q = new URLSearchParams(location.search);
 
   /* ── Horas: toda hora de la hoja pasa por SABusca.tsHoja (js/sa-busca.js) ── */
@@ -272,7 +274,7 @@
     if (p.estado === "resuelto") l3.appendChild(el("span", "tag", "Resuelto"));
     if (p.sin) l3.appendChild(el("span", "badge", String(p.sin)));
     m.appendChild(l3); b.appendChild(m);
-    b.onclick = function () { if (esTel()) location.href = "bandeja.html?p=" + encodeURIComponent(p.id); else abrirPersona(p); };
+    b.onclick = function () { if (esTel()) irPagina("bandeja.html?p=" + encodeURIComponent(p.id)); else abrirPersona(p); };
     return b;
   }
   function tarTema(t) {
@@ -282,7 +284,7 @@
     var z = zDe(t.esfera), l3 = el("div", "l3"), tg = el("span", "tag"); tg.style.cssText = "color:" + z.c3 + ";background:" + z.c + "22";
     var d = el("span"); d.style.cssText = "width:7px;height:7px;border-radius:50%;background:" + z.c; tg.appendChild(d); tg.appendChild(document.createTextNode(z.n + " · Alma")); l3.appendChild(tg);
     l3.appendChild(el("span", "", t.n + (t.n === 1 ? " mensaje" : " mensajes"))); m.appendChild(l3); b.appendChild(m);
-    b.onclick = function () { S.tab = vistaB ? "todas" : "tema"; S.tema = t.id; S.esfTema = z.n; if (vistaB) { if (esTel()) { location.href = "conversaciones.html?tab=tema&tema=" + encodeURIComponent(t.id); return; } } pintar(); cargarHilo(); };
+    b.onclick = function () { S.tab = vistaB ? "todas" : "tema"; S.tema = t.id; S.esfTema = z.n; if (vistaB) { if (esTel()) { irPagina("conversaciones.html?tab=tema&tema=" + encodeURIComponent(t.id)); return; } } pintar(); cargarHilo(); };
     return b;
   }
   function pintarAhora() {

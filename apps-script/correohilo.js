@@ -358,6 +358,7 @@ function correoResponder_(adm, o) {
     nota: 'Todavía NO salió.' + (o.confirmado === true ? ' El sí tiene que llegar en un mensaje nuevo de Juan, después de ver este borrador.' : '') + ' Muéstrale a Juan el borrador COMPLETO (para, copia, asunto, texto y adjuntos) y espera su sí. Con su sí, llama otra vez con confirmado = true y el mismo texto. Si cambia algo, es un borrador nuevo.' };
 }
 function correoResponderEnviar_(b) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('correoResponderEnviar_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   b = Object.assign({}, b, { texto: acortarEnTexto_(String(b.texto || ''), 'correo') });   // ya venía corto del borrador; por si acaso (enlaces.js)
   var yo = correoCuentaHub_(), desde = yo, o = { name: 'Alma' }, estado = 'enviado', como = b.modo === 'hilo' ? 'en el mismo hilo' : 'correo nuevo con Re:';
   try { if (yo !== CFG.EMAIL_DESDE && GmailApp.getAliases().indexOf(CFG.EMAIL_DESDE) !== -1) { o.from = CFG.EMAIL_DESDE; desde = CFG.EMAIL_DESDE; } } catch (e) {}

@@ -719,9 +719,11 @@
   }
   function arrancar() {
     toque(boton(), abrir); relojes(true); estilo(false); vigilar();
-    setInterval(function () { relojes(false); }, 15000);
-    setInterval(function () { estilo(true); if (T.abierto) { despierta(); traer(); } }, 60000);
-    setInterval(function () { if (T.abierto) despierta(); }, 10000);   // con el Tablero abierto, Alma no se va de siesta
+    /* Un solo latido con el inicio de Alma (AlmaLatido, #aligerar-inicio): sin él, un setInterval de siempre. */
+    var cada = w.AlmaLatido || function (f, ms) { return setInterval(f, ms); };
+    cada(function () { relojes(false); }, 15000);
+    cada(function () { estilo(true); if (T.abierto) { despierta(); traer(); } }, 60000);
+    cada(function () { if (T.abierto) despierta(); }, 10000);   // con el Tablero abierto, Alma no se va de siesta
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { relojes(false); estilo(false); } });
   }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else setTimeout(arrancar, 0);

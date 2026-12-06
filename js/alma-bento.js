@@ -270,10 +270,12 @@
     V.el.classList.add("on");
   }
   /* la roca se mueve (al centro, a la esquina, crece con la voz) y la página cambia: la ventana la sigue */
-  setInterval(function () { if (d.visibilityState !== "hidden") { ritmo(); ventana(); } }, 500);
+  /* Un solo latido con el inicio de Alma (AlmaLatido, #aligerar-inicio): sin él, un setInterval de siempre. */
+  var cada = w.AlmaLatido || function (f, ms) { return setInterval(f, ms); };
+  cada(function () { if (d.visibilityState !== "hidden") { ritmo(); ventana(); } }, 500);
   /* en el reposo, de vez en cuando (una vez cada dos pausas); con un tema a la vista, cada pausa (45 s); nunca con la
      página escondida ni mientras Alma solo escucha */
-  setInterval(function () {
+  cada(function () {
     if (d.visibilityState === "hidden") return;
     var ahora = Date.now();
     if (V.tema === "reposo" ? ahora - Math.max(V.ult, V.desde) >= 2 * pausa() : ahora - V.ult >= pausa()) asomar();

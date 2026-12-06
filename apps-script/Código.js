@@ -859,6 +859,7 @@ function procesarCola() {
   cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
+  cupoFuncion_('envioEsperaProcesar_'); try { envioEsperaProcesar_(); } catch (e) { console.error('envioEsperaProcesar_: ' + e); }   // ventana para deshacer: lo que ya cumplió sus 2 min (envioespera.js); sin nada pendiente solo lee una propiedad
   cupoFuncion_('diaAvisosProcesar_'); try { diaAvisosProcesar_(); } catch (e) { console.error('diaAvisosProcesar_: ' + e); }   // «Avísame 10 min antes» de Tu día; sin nada pendiente solo lee una propiedad (tudia.js)
   cupoFuncion_('earlyRevisar_'); try { earlyRevisar_(); } catch (e) { console.error('earlyRevisar_: ' + e); }   // early check-in: revisión de las 21:15 (early.js)
   cupoFuncion_('extensionRevisar_'); try { extensionRevisar_(); } catch (e) { console.error('extensionRevisar_: ' + e); }   // extensión: pide el código nuevo 2 h antes de que venza el de la reserva original (codigoextension.js)
@@ -4673,6 +4674,7 @@ function hubSetAuto_(resId, on, quien) {
   return { ok: true, estado: on ? 'on' : 'off', ts: ts };
 }
 function hubResponder_(resId, texto, quien, canal, adj) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('hubResponder_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   texto = String(texto || '').trim();
   quien = String(quien || '').trim().slice(0, 80);
   /* Adjuntos del «+» (adjuntos.js): fotos por Hospitable o fotos y PDF por WhatsApp. Con adjuntos el texto puede ir vacío. */
@@ -5500,6 +5502,7 @@ function telsReserva_(resId) {
 }
 /* Escribir por WhatsApp desde la conversación de una reserva: al número indicado o al más probable. */
 function hubResponderWa_(resId, texto, quien, wa, adj) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('hubResponderWa_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   texto = String(texto || '').trim();
   const ad = adjLeer_(adj); if (!ad.ok) return { ok: false, error: ad.error };
   if (!resId || (!texto && !ad.items.length)) return { ok: false, error: 'faltan datos' };

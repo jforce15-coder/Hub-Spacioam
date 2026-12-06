@@ -101,10 +101,13 @@ function prometerSinRespaldo_(transcript) {
    no, el aviso dice «no lo encuentro», nunca «no salió». */
 var PROMETER_AUDITA_H_ = 3;
 function prometerAuditarLlamada_(adm, transcript, convId) {
+  /* El envío que esperaba al colgar ya avisó, con lo que dijo la voz (envioalcolgar.js): no otro Pendiente igual. */
+  if (typeof VOZ_ALCOLGAR_AVISADOS_ !== 'undefined' && VOZ_ALCOLGAR_AVISADOS_[String(convId || '')]) return false;
   var sin = prometerSinRespaldo_(transcript); if (!sin.length || !adm) return false;
   var desde = Date.now() - PROMETER_AUDITA_H_ * 3600000;
   sin = sin.filter(function (x) {
     var v = envioVerdad_(adm, x.dicho, { desde: desde, min: 2 });
+    if (v.estado === 'en_espera') return false;   // en la ventana para deshacer: sale en 2 min (envioespera.js). Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md)
     if (v.estado !== 'salio') return true;
     console.log('prometerAuditarLlamada_: «' + x.dicho.slice(0, 80) + '» sí salió (' + v.envio.fuente + ', ' + new Date(v.envio.ts).toISOString() + ')');
     return false;

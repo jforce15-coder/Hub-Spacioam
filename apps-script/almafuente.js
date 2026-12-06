@@ -560,12 +560,20 @@ var ALMA_FUENTE_ = {
    {
     "id": "ej_si",
     "canales": [
-     "voz",
      "chat"
     ],
     "caso": "{dueño} dice «sí, mándalo» (y tu sistema confirmó que salió)",
     "bien": "Listo, le llegó a Gabriel.",
     "mal": "Perfecto, entonces le voy a mandar a Gabriel el mensaje de… ¿te parece?"
+   },
+   {
+    "id": "ej_si_voz",
+    "canales": [
+     "voz"
+    ],
+    "caso": "{dueño} dice «mándalo tú» o pregunta si ya salió",
+    "bien": "(llamas a la herramienta) Lo estoy enviando.",
+    "mal": "Te confirmo que ya quedó enviado."
    },
    {
     "id": "ej_persona",

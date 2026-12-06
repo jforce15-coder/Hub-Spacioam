@@ -1,0 +1,15 @@
+{
+  "kit": "arreglar",
+  "nombre": "aligerar-inicio",
+  "abierto": "2026-12-06",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-06",
+    "causa": "2026-12-06",
+    "construir": "2026-12-06",
+    "verificar": "2026-12-06"
+  },
+  "veredicto": "",
+  "prs": [1394],
+  "registro": "pjmxapfdwy655"
+}

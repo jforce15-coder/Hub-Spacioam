@@ -55,6 +55,15 @@
       "revisiones": [".github/alma-tranquila.js", ".github/colgar-roca-navegador.js"]
     },
     {
+      "id": "inicio-liviano",
+      "funcion": "El inicio de Alma liviano y Conversaciones dentro del inicio",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "La app de Alma ya no se cierra sola en el inicio: lo que no se ve no gasta memoria. Al tocar una burbuja de conversación o «Todas», Conversaciones se abre encima del inicio, sin cargar otra página; «atrás» o el ✕ la cierran y vuelves al inicio al instante. Una notificación de una conversación cae ahí mismo.",
+      "como_verificar": ["Abre la app de Alma y déjala en el inicio 10 minutos: no se cierra sola.", "Doble toque a la roca y toca una burbuja: la conversación entra desde la derecha, con la roca arriba a la izquierda.", "Desliza «atrás» o toca el ✕: vuelves al inicio de una vez, sin que cargue de nuevo."],
+      "sin_bot": ".github/inicio-liviano.js --navegador abre el inicio con datos de ejemplo, cuenta relojes y capas, y abre y cierra Conversaciones (atrás, ✕ y la notificación).",
+      "revisiones": [".github/inicio-liviano.js"]
+    },
+    {
       "id": "llamada-subtitulos",
       "funcion": "La pantalla de la llamada: el karaoke en su lugar y la cara de la roca sigue igual",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

@@ -36,10 +36,14 @@ function vozAlColgarSumar_(lista, x, ahora) {
 function vozAlColgarLeer_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(VOZ_ALCOLGAR_PROP_) || '[]') || []; } catch (e) { return []; }
 }
-function vozAlColgarGuardar_(conv, tel, pedido) {
+/* envio: el texto que sale (el borrador guardado si la voz solo dijo «el borrador», vozPedidoBorrador_); pedido es lo que la
+   voz pasó a la herramienta y con eso el juez la encuentra en la transcripción. */
+function vozAlColgarGuardar_(conv, tel, pedido, envio) {
   var soltar = candadoTomar_(10000, { usuario: true }); if (!soltar) return false;
   try {
-    var l = vozAlColgarSumar_(vozAlColgarLeer_(), { conv: String(conv), tel: tel, pedido: String(pedido).slice(0, 3000), t: Date.now() }, Date.now());
+    var x = { conv: String(conv), tel: tel, pedido: String(pedido).slice(0, 3000), t: Date.now() };
+    if (envio && envio !== pedido) x.envio = String(envio).slice(0, 3000);
+    var l = vozAlColgarSumar_(vozAlColgarLeer_(), x, Date.now());
     PropertiesService.getScriptProperties().setProperty(VOZ_ALCOLGAR_PROP_, JSON.stringify(l));
   } finally { soltar(); }
   try {
@@ -119,27 +123,42 @@ function vozAlColgarDesdeApi_(conv) {
 function vozAlColgarProcesar_(conv, tr) {
   conv = String(conv || ''); if (!conv || !Array.isArray(tr)) return 0;
   var suyos = vozAlColgarSacar_(conv); if (!suyos.length) return 0;
+  var dijo = vozAlColgarDijoSalio_(tr);
   vozAlColgarJuzgar_(suyos, tr).forEach(function (r) {
-    var x = r.x, adm = null; try { adm = adminPorTel_(x.tel); } catch (e) {}
+    var x = r.x, envio = x.envio || x.pedido, adm = null; try { adm = adminPorTel_(x.tel); } catch (e) {}
     if (!adm) return;
     try { vozTraza_('enviar_al_colgar', { caller_id: x.tel }, { ok: r.juez.ok, error: r.juez.ok ? '' : r.juez.por }); } catch (e) {}
-    if (!r.juez.ok) { vozEnvioSinSi_(adm, x.pedido, r.juez); vozAlColgarAvisar_(adm, x.pedido, r.juez); return; }
-    if (vozEnvioRepetido_(x.tel, x.pedido, true)) return;   // ya salió uno igual en estos 10 min
-    vozEnvioRepetido_(x.tel, x.pedido);
-    vozSecEncolar_(x.tel, VOZ_ENVIO_PREFIJO_ + x.pedido, false, true);
+    if (!r.juez.ok) { vozAlColgarAvisar_(adm, envio, r.juez, dijo, conv); return; }
+    if (vozEnvioRepetido_(x.tel, envio, true)) return;   // ya salió uno igual en estos 10 min
+    vozEnvioRepetido_(x.tel, envio);
+    vozSecEncolar_(x.tel, VOZ_ENVIO_PREFIJO_ + envio, false, true);
   });
   return suyos.length;
 }
 /* ═══ AL COLGAR, SI QUEDÓ BORRADOR, JUAN SE ENTERA (Juan, 4-dic-2026, #979) ═══════════════════════════════════════════
    5-dic 01:03 UTC: en la llamada Alma dijo «Lo estoy enviando», al colgar el envío quedó como borrador y solo se anotó en
    su chat: Juan creyó que había salido. Ahora, además del borrador, le llega un aviso a Pendientes con notificación
-   (pendAvisar_, el mismo canal de vozEnvioFallo_): a quién iba, por qué no salió y que con su «sí» sale. */
-function vozAlColgarAvisoTexto_(pedido, juez) {
-  return 'No salió el mensaje que pediste en la llamada (' + String(pedido || '').slice(0, 160) + '): quedó como borrador porque ' +
-    String((juez && juez.por) || 'faltó tu sí') + '. Dime «sí» en el chat y lo envío.';
+   (pendAvisar_, el mismo canal de vozEnvioFallo_): a quién iba, por qué no salió y que con su «sí» sale.
+   6-dic 17:37 UTC (segunda parte): en el segundo 1, antes de cualquier herramienta, la voz dijo «ya quedó enviado»; al
+   colgar se frenó y Juan siguió creyendo que salió. Ahora el MISMO texto va a su chat (no solo «Borrador sin enviar») y,
+   si la voz dijo que salió (prometerSinRespaldo_, prometer.js), empieza diciéndolo: «En la llamada te dije que había
+   salido, pero NO salió». Con ese aviso, la auditoría de la llamada (prometerAuditarLlamada_) no abre otro igual. */
+var VOZ_ALCOLGAR_AVISADOS_ = {};   // conv → true en esta ejecución: el aviso del envío frenado ya contó lo que dijo la voz
+/* Lo que la voz dijo que ya salió sin un envío hecho antes (la primera frase), o ''. */
+function vozAlColgarDijoSalio_(tr) {
+  if (typeof prometerSinRespaldo_ !== 'function') return '';
+  try { var sin = prometerSinRespaldo_(tr || []); return sin.length ? String(sin[0].dicho || '') : ''; } catch (e) { return ''; }
 }
-function vozAlColgarAvisar_(adm, pedido, juez) {
-  try { return pendAvisar_(adm, vozAlColgarAvisoTexto_(pedido, juez), { origen: 'segundo_plano', pedido: pedido, tipo: 'atencion', fallo: String((juez && juez.por) || '') }); }
+function vozAlColgarAvisoTexto_(pedido, juez, dijo) {
+  return (dijo ? 'Ojo: en la llamada te dije «' + String(dijo).slice(0, 120) + '», pero NO salió. ' : 'No salió el mensaje que pediste en la llamada. ') +
+    'Quedó como borrador (' + String(pedido || '').slice(0, 600) + ') porque ' + String((juez && juez.por) || 'faltó tu sí') + '. Dime «sí» aquí y lo envío.';
+}
+function vozAlColgarAvisar_(adm, pedido, juez, dijo, conv) {
+  var txt = vozAlColgarAvisoTexto_(pedido, juez, dijo);
+  console.log('vozAlColgar: frenado (' + String((juez && juez.por) || '') + ')' + (dijo ? ' · la voz dijo que salió' : ''));
+  try { opGuardar_(adm, 'alma', 'llamada', txt); } catch (e) { console.error('vozAlColgarAvisar_ chat: ' + e); }   // en su chat, con el texto que de verdad iba a salir
+  if (dijo && conv) VOZ_ALCOLGAR_AVISADOS_[String(conv)] = true;
+  try { return pendAvisar_(adm, txt, { origen: 'segundo_plano', pedido: pedido, tipo: 'atencion', fallo: String((juez && juez.por) || '') }); }
   catch (e) { console.error('vozAlColgarAvisar_: ' + e); return false; }
 }
 /* Respaldo si no llega el aviso de fin de llamada: lee las conversaciones ya terminadas. */

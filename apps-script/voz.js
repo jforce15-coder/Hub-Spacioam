@@ -1583,8 +1583,8 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   marca('personalidad');
   /* Pendientes (retomar.js; #1036 cambia #607): el saludo es el normal y Alma nunca abre con un pendiente; la ficha trae lo
      más alto de La lista para cuando él pregunte. Lo dice la app al terminar, en el Modo calle o en conferencia (lista.js). */
-  /* La lista (retFicha_ → listaFicha_) tardaba 2-7 s sin tope: la llamada usa la que dejó la ficha de antemano (menos de
-     FICHA_CACHE_MIN_); sin ella y con el tope del inicio ya gastado, se salta (Alma la pide con secretaria si él pregunta). */
+  /* La lista sale siempre de su copia (hasta 30 min); la renueva la pasada (fichaListaRenovar_). Sin copia, la ficha va sin
+     ella y Alma la pide con secretaria si él pregunta (guardia 7-dic-2026, parte 2). */
   var ret = null; try { ret = typeof retFichaVoz_ === 'function' ? retFichaVoz_(adm, nom, { armar: !!ligero, t0: t0, marcas: marcas }) : retFicha_(adm, nom); } catch (e) { console.error('retFicha_: ' + e); }
   if (ret) {
     dv.quien_llama += ret.bloque; out.retomar_total = ret.total;
@@ -1652,7 +1652,7 @@ function vozWebTraza_(marcas, ligero, app, tel, tipo) {
   var t0Antes = VOZ_T0_, msAntes = VOZ_MS_;
   try {
     VOZ_T0_ = Date.now() - (marcas.total || 0); VOZ_MS_ = marcas;
-    vozTraza_('ficha_' + (app ? 'app' : 'web') + (ligero ? '_antes' : ''), { caller_id: tel }, { ok: true, caller_type: tipo, error: marcas.i_tope ? 'tope ' + marcas.i_tope : marcas.r_tope ? 'tope retomar' + (marcas.r_vieja ? ' (lista vieja)' : '') : '' });
+    vozTraza_('ficha_' + (app ? 'app' : 'web') + (ligero ? '_antes' : ''), { caller_id: tel }, { ok: true, caller_type: tipo, error: marcas.i_tope ? 'tope ' + marcas.i_tope : marcas.r_sin ? 'retomar sin copia' : marcas.r_tope ? 'tope retomar' + (marcas.r_vieja ? ' (lista vieja)' : '') : '' });
   } catch (e) {}
   VOZ_T0_ = t0Antes; VOZ_MS_ = msAntes;
 }

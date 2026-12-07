@@ -5,6 +5,7 @@
    Ahora la mide el Hub y Claudio la lee con el lector de su pedido (el mismo de la Biblioteca, solo lectura, 24 h):
      {mejora:1, action:'biblioteca', id, lector, medir:{canal:'App de Alma', desde:'2026-11-09', hasta:'2026-11-23',
       n:12, ids:[…], transcripcion:1}}
+   Para Claude (IA_USO): {…, uso:{funcion, desde, hasta, filas}} (ahorrouso.js).
    Devuelve, por llamada y en conjunto: duración, créditos y créditos por minuto, qué parte fue el LLM, tokens por turno
    (contexto repetido), turnos de relleno y skip_turn, silencios largos entre turnos y al final, tamaño de lo que
    responden las herramientas y cómo terminó. Solo GET a ElevenLabs: no cambia nada. Los números quedan en la sesión

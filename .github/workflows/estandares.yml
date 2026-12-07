@@ -347,6 +347,10 @@ jobs:
         # veredicto «peor» sale en rojo y nadie lo une (unir.js no une en «fallo»).
         run: node .github/gasto-calidad.js apps-script
 
+      - name: Ahorro · el Hub mide el uso de Claude (IA_USO) sin montos y solo para el administrador principal (dobles)
+        # 7-dic-2026 (#1440): el equipo de ahorro de Claude no podía leer IA_USO desde la nube para medir la línea base.
+        run: node .github/ahorro-uso.js apps-script
+
       - name: Reporte de llamadas mide el silencio real, los cortes reabiertos y la espera por herramienta; WhatsApp del administrador sin el retraso del disparador (dobles)
         # 7-dic-2026 (#1428): el reporte contaba la Música de espera como silencio y el disparador .after() sumaba hasta 1 min.
         run: node .github/reporte-llamadas.js apps-script

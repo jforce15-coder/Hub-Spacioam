@@ -35,10 +35,12 @@ function vozManosHerramientas_() {
       { etiqueta: s('Qué es, corto (p. ej. «Correo», «Número de reserva»).'), valor: s('El dato tal cual se pega.') }, ['etiqueta', 'valor']),
     /* Macro (alma-app: Macro.swift; Juan, 7-dic-2026): el recorrido repetido que sigue sin llamada. Cuándo y cómo se usa
        va en la ficha de la app (ManosAlma.modos), no en el prompt fijo. Solo lee; con «soy humano» espera a Juan. */
-    cliente('macro', 15, 'Recorrido repetido en el navegador de Alma, que sigue aunque Juan cuelgue: con la lista abierta (p. ej. sus pedidos), abre una por una las páginas cuyo enlace lleva el texto de enlaces, toca en cada una lo que diga tocar, y guarda fecha, monto, dirección y enlace. Va despacio; con «soy humano» o una contraseña espera a Juan. Solo lee: no compra, paga ni envía. accion: empezar (dile cuántas páginas son y que ya puede colgar) · estado (cómo va) · pausar · seguir · parar.' + solo,
-      { accion: { type: 'string', enum: ['empezar', 'estado', 'pausar', 'seguir', 'parar'], description: 'Qué hacer con el recorrido.' },
-        enlaces: s('Con empezar: el pedazo de dirección que comparten las páginas a abrir (p. ej. «order-details»). Míralo antes con leer_pagina.'),
-        tocar: s('Con empezar (opcional): el texto de lo que se toca en cada página antes de leerla, p. ej. «Dirección de entrega»; varios, separados por coma.'),
+    cliente('macro', 15, 'Recorrido repetido en el navegador de Alma, que sigue aunque Juan cuelgue. Juan lo ENSEÑA: toca el botón Macro del navegador y lo hace él una vez mientras te explica; la app te va contando cada toque suyo y lo que aparece. Mientras enseña tú solo miras y preguntas. Cuando termine, repítele en una frase lo que entendiste y usa empezar con lo que te enseñó: el recorrido abre una por una las páginas de la lista, toca en cada una lo que él tocó y guarda sus datos y el enlace. Va despacio; con «soy humano» o una contraseña espera a Juan. Solo lee: no compra, paga ni envía. accion: leccion (lo que Juan ha hecho hasta ahora) · empezar (dile cuántas páginas son y que ya puede colgar) · estado (cómo va) · pausar · seguir · parar.' + solo,
+      { accion: { type: 'string', enum: ['leccion', 'empezar', 'estado', 'pausar', 'seguir', 'parar'], description: 'Qué hacer con el recorrido.' },
+        enlaces: s('Con empezar: el pedazo de dirección que comparten las páginas a abrir (p. ej. «order-details»), como salió en el toque de Juan.'),
+        tocar: s('Con empezar (opcional): el texto de lo que Juan tocó dentro de la página antes de leerla, p. ej. «Dirección de entrega»; varios, separados por coma.'),
+        datos: s('Con empezar (opcional): los datos que Juan señaló y el texto que los anuncia en la página, así: «fecha: Entregado el; monto: Total; dirección: Dirección de entrega».'),
+        cuidados: s('Con empezar (opcional): lo que Juan dijo que hay que cuidar, en una frase; viaja con el resultado.'),
         nombre: s('Con empezar (opcional): cómo se llama el recorrido, p. ej. «Pedidos de noviembre».'),
         maximo: s('Con empezar (opcional): cuántas páginas como mucho (tope 150).') }, ['accion']),
     cliente('bajar', 6, 'Mueve la página del navegador de Alma para ver más.' + solo,

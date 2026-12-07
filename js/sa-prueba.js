@@ -979,7 +979,9 @@
         var ctx = null; try { var AC = w.AudioContext || w.webkitAudioContext; if (AC) ctx = new AC(); } catch (e) { ctx = null; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
           var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0];
-          partes = []; var rec = S.rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+          partes = []; var opc = { audioBitsPerSecond: 32000 }; if (tipo) opc.mimeType = tipo;   // voz a 32 kbps: 1 min ≈ 240 KB (el iPhone graba a más de 128 kbps y una nota larga no cabía)
+          var rec; try { rec = new w.MediaRecorder(flujo, opc); } catch (e) { rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined); }
+          S.rec = rec;
           rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
           rec.onstop = function () {
             flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; S.rec = null; micQuieto(); micOn(false);

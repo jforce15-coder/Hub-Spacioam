@@ -12,6 +12,8 @@ var ARCH_REGLAS_ = [
      celdas de Google y, al llegar, ninguna hoja acepta filas nuevas. 100 días cubren lo que se lee: usoIA (hasta 90),
      el reporte del mes anterior contra el de antes y la ronda de mejora (7). */
   { tab: 'IA_USO', dias: 100, col: 'ts' },
+  /* ALMA_RECIBOS: un recibo por pedido a la secretaria (recibos.js); el resumen lee hasta 60 días. */
+  { tab: 'ALMA_RECIBOS', dias: 60, col: 'ts' },
   /* ALMA_PUSH: el Hub solo mira las últimas 200 filas (hubPushLog_). */
   { tab: 'ALMA_PUSH', dias: 30, col: 'fecha' }
 ];

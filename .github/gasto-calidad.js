@@ -48,7 +48,7 @@ function caja(o) {
     cupoFuncion_() {}, uf_() { throw new Error('sin red en la prueba'); },
     rllModo_: c => c.src || 'llamada_app',
     cupoLeer_: () => ({}), cupoCalcular_: () => ({ nivel: 'verde', pctHoy: 10, usado: 100, limite: 20000 }),
-    microFilas_: () => [], MICRO_ESTADOS_: { unido: 'unido', cerrado: 'cerrado' }, microLeer_: () => null, unirGh_: () => ({ j: {} }),
+    microFilas_: () => [], MICRO_ESTADOS_: { unido: 'unido', cerrado: 'cerrado' }, microLeer_: () => null, unirGh_: () => ({ j: {} }), unirTocaPruebas_: () => '',
     paraClaudePrincipalSes_: s => (s === 'juan' ? { email: 'juan@x.com', principal: true } : null),
     esAdminPrincipal_: a => !!(a && a.principal), agPrincipal_: () => ({ email: 'juan@x.com', nombre: 'Juan', principal: true }),
     paraClaudeCrear_: (adm, inp) => { pedidos.push(inp); return { ok: true, issue: 'https://github.com/x/y/issues/' + pedidos.length, micro: { id: 'm' + pedidos.length } }; }

@@ -463,6 +463,9 @@ jobs:
       - name: Parqueo, Alma lee el número de espacio que Hola le muestra al huésped (dobles)
         # 7-dic: un huésped de Ignacio 1105 preguntó su número de parqueo; Alma dijo «no lo tengo» y Hola lo mostraba (parkNumber).
         run: node .github/parqueo-ficha.js apps-script
+      - name: Alma no une sola un cambio que debilita sus propias revisiones (decisión 014)
+        # 7-dic: del video de los 1 000 agentes, el verificador vale solo si el agente no lo puede editar.
+        run: node .github/verificador-intocable.js apps-script
       - name: Mapas, una propuesta del repo aparece una sola vez como borrador de Juan y no pisa el suyo (dobles)
         # 7-dic: Juan pidió que el borrador de mejoras de Alma (lo de Chase AI) aparezca en Pendientes › Mapas.
         run: node .github/mapas-propuesta.js apps-script

@@ -459,7 +459,7 @@ function gastoAhorroSincronizar_(aplicar) {
       if (auto && !d.merged_at && d.state !== 'closed') {
         var ck = null, voz = '';
         if (gastoCompuertaPasa_(v)) {
-          voz = gastoAhorroTocaVoz_(mm[1], mm[2], String(x.tipo));
+          voz = gastoAhorroTocaVoz_(mm[1], mm[2], String(x.tipo)) || unirTocaPruebas_(mm[1], mm[2]);   // toca la voz o sus propias revisiones: espera a Juan · Decisión 014 (docs/decisiones/014-verificador-intocable.md)
           if (!voz && d.head && d.head.sha) { try { ck = paraClaudeChecks_(mm[1], d.head.sha); } catch (e) {} }
         }
         var r = gastoAhorroDecidir_(d, v, ck, voz);

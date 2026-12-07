@@ -97,6 +97,39 @@ function prUnirUno_(pr) {
   return { ok: false, pr: pr.app + ' #' + pr.numero, error: por };
 }
 
+/* ═══ EL VERIFICADOR NO LO TOCA EL QUE SE VERIFICA (Juan, 7-dic-2026) ═══════════════════════════════════════════════════
+   Del video de los 1 000 agentes: una revisión en verde solo vale si el agente no la pudo editar; si no, reescribe la prueba
+   hasta que pase y el código sigue roto. Cuando Alma une SOLA (escalar.js: el pedido de Juan que necesitó un cambio;
+   gasto.js: el equipo de ahorro), un PR que borra, mueve o cambia líneas de una revisión (.github/ o Pruebas/ de la app),
+   o le agrega algo que la apaga, espera el «une» de Juan. Agregar pruebas nuevas (archivos o líneas nuevas) sí se une solo.
+   El «une» de Juan (unirCambio_ desde el chat, la voz, la app o Modo Creator) no pasa por aquí.
+   Decisión 014 (docs/decisiones/014-verificador-intocable.md) */
+var UNIR_REVISION_RE_ = /^(\.github\/|Pruebas\/)/;
+var UNIR_APAGA_RE_ = /continue-on-error|\|\|\s*true\b|^\s*if:\s*(false|\$\{\{\s*false)|\bexit\s+0\b|process\.exit\(\s*0?\s*\)|\bfallo\s*=\s*0\b/;
+/* Sin red: archivos = la lista de GitHub (/pulls/N/files). Devuelve '' o el motivo, en simple. */
+function unirPruebasTocadas_(archivos) {
+  var motivo = '';
+  (archivos || []).some(function (a) {
+    var f = String(a.filename || ''), antes = String(a.previous_filename || ''), nombre = f.split('/').pop();
+    if (!UNIR_REVISION_RE_.test(f) && !UNIR_REVISION_RE_.test(antes)) return false;
+    if (a.status === 'added') return false;   // una prueba nueva no debilita las que ya estaban
+    if (a.status === 'removed') motivo = 'borra la revisión ' + nombre;
+    else if (a.status === 'renamed' || antes) motivo = 'mueve la revisión ' + nombre;
+    else if (Number(a.deletions) > 0) motivo = 'cambia líneas de la revisión ' + nombre;
+    else if (!a.patch) motivo = 'no pude ver qué le cambia a la revisión ' + nombre;
+    else if (String(a.patch).split('\n').some(function (l) { return /^\+(?!\+\+)/.test(l) && UNIR_APAGA_RE_.test(l.slice(1)); })) motivo = 'agrega algo que apaga la revisión ' + nombre;
+    return !!motivo;
+  });
+  return motivo;
+}
+/* Con red: '' si Alma lo puede unir sola; si no, el motivo. repo = «dueño/repo». */
+function unirTocaPruebas_(repo, num) {
+  var f = unirGh_('get', '/repos/' + repo + '/pulls/' + num + '/files?per_page=100').j;
+  if (!Array.isArray(f)) return 'no pude leer sus archivos';
+  if (f.length >= 100) return 'tiene demasiados archivos para revisarlo sola';
+  return unirPruebasTocadas_(f);
+}
+
 /* Para Alma (unir_cambio) y para el botón de la app. Sin «cual»: devuelve la lista para que Alma pregunte. */
 function unirCambio_(cual) {
   var lista = prsAbiertos_(true);

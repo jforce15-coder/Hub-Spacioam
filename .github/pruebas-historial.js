@@ -141,6 +141,8 @@ ok(!!fPv && /phOrdenar\(H\.lista, H\.tipos, H\.recientes\)/.test(fPv) && /"Recie
 ok(/san-pv-fila" \+ \(abierta \? " abierta" : ""\) \+ \(revDe\(x\) \? " rev" : " nuevo"\)/.test(NAV) && /revMarcar\(\[x\.id\], w2\)/.test(NAV), '5 · las filas de Pendientes: no revisadas (nuevo) o revisadas (rev), y se marcan al abrirlas');
 ok(/revEs\(REV\.mapa, p\.id, p\.desde\) \? " rev" : " nuevo"/.test(NAV), '5 · las filas de las pruebas en Temas y Tareas también');
 ok(/\.san-prh-f\.nuevo b\{font-weight:700;color:#3E3F3F\}/.test(NAV) && /\.san-prh-f b\{[^}]*font:500[^}]*color:#6F6867/.test(NAV) && /\.san-prh-f \.pt\{[^}]*background:#E9826A/.test(NAV), '5 · como Gmail: no revisado en ink y negrita con el punto peach; revisado en graphite');
+ok(/var PH_ICONO = \{\s*app: \{ c: "#2F6B47"[^\n]*\n\s*proto: \{ c: "#7E5FA6"/.test(NAV) && /b\.appendChild\(phIcono\(phClase\(/.test(NAV) && /hd\.appendChild\(phIcono\(cl\)\)/.test(NAV) && !/conTipo/.test(NAV),
+  '5b · la clase de cada prueba es un ícono con su color, sin nombre: verde con check (prueba de resultados) y morado con lápiz (prototipo)');
 ok(/prueba: function \(id\) \{[^}]*PV\.irA = String\(id\); pendDesdeBoton\("pruebas"\)/.test(NAV) && /\[\?&\]prueba=\(\[\^&#\]\+\)/.test(INI) && /SANav\.prueba\(decodeURIComponent\(prQ\[1\]\)\)/.test(INI), '5 · ?prueba=<id> en el inicio abre Pendientes › Pruebas con esa prueba (SANav.prueba)');
 ok(/historial: ALMA\.pruebasHistorial/.test(INI) && /SAPrueba\.ver\(p,/.test(INI) && /revisado: ALMA\.revisados/.test(INI), '5 · el inicio pasa el historial, ver sin probar y el revisado');
 ok(/ver: function \(p, api\) \{ return abrir\(p, api, true\); \}/.test(PRU) && /api\.detalle\(/.test(PRU), '5 · SAPrueba.ver abre sin empezar una prueba guiada');

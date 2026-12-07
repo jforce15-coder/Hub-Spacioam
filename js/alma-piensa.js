@@ -6,7 +6,12 @@
      al tocarla, la lista: «En proceso» y «Con resultado», un renglón por pedido, y dos atajos (Pruebas · Necesita tu decisión).
    · Al tocar un renglón (o un pedido en órbita) se abre el detalle: la roca de quien lo hace (Alma o Claudio, con su halo),
      el resumen, lo que pediste, el resultado y qué falta. Todo escrito; nada suena solo.
-   · «Narrar»: sus últimos pensamientos llegan como burbujas apiladas y los dice con la voz local (SAPrueba.voz).
+   · Una sola roca (Juan, 7-dic-2026: «hay dos botones rocas y solo debe haber uno»): arriba no se dibuja otra; .ap-roca es
+     el HUECO (data-sa-hueco) donde se pone la roca viva del inicio (js/sa-nav.js, huecoDe). Un toque a ella narra los
+     pensamientos del pedido, si hay (evento «sa-roca»): sus últimos pensamientos llegan como burbujas y se dicen con la voz local.
+   · La nube «Escucha lo que pienso» (Juan, 7-dic-2026: «no iba a ser un botón, sino una nubecita, una nube como
+     semi-caricaturesca, que adentro diga escucha lo que pienso. Y al presionarla vemos todos los procesos»): la misma nube
+     en el inicio (arriba de la roca) y abajo en el pedido; al tocarla, la lista de lo que está en proceso y lo que ya terminó.
    · «Conversar»: preguntas sobre ese pedido, escritas o dictadas, sin salir de la pantalla; contesta quien lo hace.
    Datos: el Hub, acción de sesión `pedidoPensamientos` (apps-script/piensa.js, solo el administrador principal).
    Con reducir movimiento: sin nubes que se mueven ni resortes, solo fundidos. */
@@ -29,7 +34,7 @@
     ".ap-parar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:6;height:40px;border:0;border-radius:20px;padding:0 16px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}",
     ".ap.oye .ap-parar{opacity:1;pointer-events:auto}",
     /* la roca de quien lo hace: arriba; al escuchar sube y se achica */
-    ".ap-roca{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 70px);z-index:4;transform:translateX(-50%);transition:transform 1.1s cubic-bezier(.3,1.1,.5,1),top 1.1s cubic-bezier(.3,1.1,.5,1)}",
+    ".ap-roca{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 70px);z-index:4;width:140px;height:140px;transform:translateX(-50%);transition:transform 1.1s cubic-bezier(.3,1.1,.5,1),top 1.1s cubic-bezier(.3,1.1,.5,1)}",
     ".ap.oye .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 2px);transform:translateX(-50%) scale(.46)}",
     ".ap-est{position:absolute;left:0;right:0;top:calc(max(14px,env(safe-area-inset-top)) + 228px);bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 28px calc(env(safe-area-inset-bottom) + 28px);transition:opacity .6s ease,transform .8s ease}",
     ".ap.oye .ap-est{opacity:0;transform:translateY(16px);pointer-events:none}",
@@ -204,7 +209,7 @@
     ".ap-info:empty{display:none}.ap-info div{padding:11px 0;border-top:1px solid rgba(62,63,63,.08)}.ap-info div:first-child{border-top:0}",
     ".ap-info b{display:block;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}",
     ".ap-info p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:pre-line;overflow-wrap:anywhere}",
-    ".ap-dos{display:flex;gap:10px;width:100%}.ap-dos .ap-oir{flex:1}",
+    ".ap-dos{display:flex;gap:10px;width:100%;align-items:center}.ap-dos .ap-oir{flex:1}",
     ".ap-oir.otro{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
     /* conversar: escribe o dicta; la respuesta llega como burbuja y se oye */
     ".ap-tu .fila{display:flex;gap:10px;align-items:center;width:100%;max-width:520px}",
@@ -216,8 +221,19 @@
     ".ap-nubecita.on{opacity:1;pointer-events:auto}.ap-nubecita:active{scale:.95}",
     ".ap-nubecita i{width:8px;height:8px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.2)}",
     ".ap-nubecita.on i{animation:ap-late 2.4s ease-in-out infinite}@keyframes ap-late{50%{box-shadow:0 0 0 6px rgba(233,130,106,.08)}}",
-    "@media (prefers-reduced-motion:reduce){.ap-nubecita.on i{animation:none}}"
+    "@media (prefers-reduced-motion:reduce){.ap-nubecita.on i{animation:none}}",
+    /* la nube de caricatura: el dibujo detrás (SVG) y el texto adentro; en el pedido ocupa el lugar del viejo «Narrar» */
+    ".ap.pedido .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 40px)}",
+    ".ap-nubeb{position:relative;flex:1.35;min-height:76px;border:0;padding:10px 22px 12px;background:none;cursor:pointer;display:grid;place-items:center;color:#3E3F3F;font:600 14px/1.2 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}",
+    ".ap-nubeb>svg{position:absolute;inset:-6px -4px -10px;width:calc(100% + 8px);height:calc(100% + 16px);overflow:visible;filter:drop-shadow(0 14px 22px rgba(40,25,25,.28))}.ap-nubeb>span{position:relative;white-space:nowrap;font-size:13.5px}",
+    ".ap-nubeb:active{scale:.95}.ap-nubeb .ojo{fill:#E9826A}",
+    ".ap-nubecita.dib{padding:22px 28px 26px;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}.ap-nubecita.dib>svg{position:absolute;inset:-4px -6px 0;width:calc(100% + 12px);height:calc(100% + 4px);overflow:visible;filter:drop-shadow(0 10px 18px rgba(40,25,25,.25))}.ap-nubecita.dib>span,.ap-nubecita.dib>i{position:relative}"
   ];
+  /* Una nube de caricatura (bordes inflados), estirada a lo que mide su botón; con cola: dos burbujitas hacia la roca */
+  function nubeDibujo(cola) {
+    return '<svg viewBox="0 0 220 100" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(252,250,247,.96)" d="M36 84C12 86 0 64 14 50C4 32 22 14 42 22C46 4 74 -2 88 12C100 -4 130 -4 142 12C158 0 186 8 186 28C206 28 218 50 206 64C218 80 202 100 182 94C172 106 146 106 136 96C122 108 98 108 86 96C72 106 48 104 36 84Z"/>' +
+      (cola ? '<circle cx="' + (cola === "izq" ? 40 : 110) + '" cy="102" r="7" fill="rgba(252,250,247,.96)"/><circle cx="' + (cola === "izq" ? 30 : 110) + '" cy="116" r="4" fill="rgba(252,250,247,.96)"/>' : '') + '</svg>';
+  }
 
   var ICO = {
     mic: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
@@ -248,7 +264,7 @@
       '<div class="ap-atajos"><button type="button" class="pr">Pruebas</button><button type="button" class="de">Necesita tu decisión</button></div></div>' +
       '<div class="ap-roca"></div>' +
       '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><div class="ap-info"></div>' +
-      '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-oir narrar">' + ICO.oir + '<span>Narrar</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div></div>' +
+      '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-nubeb" aria-label="Escucha lo que pienso: lo que está en proceso">' + nubeDibujo("") + '<span>Escucha lo que pienso</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div></div>' +
       '<div class="ap-pila" aria-live="polite"></div><div class="ap-nubes delante"></div><div class="ap-niebla"></div>' +
       '<div class="ap-tu"><span class="lbl">Pregúntame lo que quieras de esto</span><div class="fila"><button type="button" class="mic" aria-label="Dictar">' + ICO.mic + '</button>' +
       '<input type="text" enterkeyhint="send" placeholder="Escribe tu pregunta" aria-label="Tu pregunta"><button type="button" class="env">Enviar</button></div></div>' +
@@ -257,7 +273,11 @@
     nubes($(".ap-nubes.atras", r), 6, 1); nubes($(".ap-nubes.medio", r), 4, 2); nubes($(".ap-nubes.delante", r), 5, 3);
     $(".ap-x", r).onclick = atras;
     $(".ap-parar", r).onclick = function () { parar(true); };
-    $(".ap-oir.narrar", r).onclick = function () { escuchar(); };
+    $(".ap-nubeb", r).onclick = function () { lista(); };   // la nube: todo lo que está en proceso
+    /* la roca viva en su hueco: un toque narra lo que pensó en este pedido (si hay); sus gestos los maneja ella */
+    r.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque" && r.classList.contains("pedido") && !r.classList.contains("oye") && A.dato && (A.dato.pensamientos || []).length) escuchar(); });
+    /* escuchando o conversando la roca sube y se achica: el hueco le dice su tamaño */
+    if (w.MutationObserver) new w.MutationObserver(rocaHueco).observe(r, { attributes: true, attributeFilter: ["class"] });
     $(".ap-oir.conversar", r).onclick = function () { conversar(); };
     $(".ap-otra", r).onclick = function () { escuchar(); };
     $(".ap-vol", r).onclick = function () { parar(true); };
@@ -278,11 +298,18 @@
     cerrar();
   }
 
+  /* El hueco solo existe con el pedido abierto (cerrada, la pantalla sigue en la página y no debe llamar a la roca) */
+  function rocaHueco() {
+    var r = A.root, rc = r && $(".ap-roca", r); if (!rc) return;
+    if (r.classList.contains("on") && r.classList.contains("pedido")) rc.setAttribute("data-sa-hueco", r.classList.contains("oye") ? "boton" : "portal");
+    else rc.removeAttribute("data-sa-hueco");
+  }
   function pintarEstado(x) {
     var r = A.root, q = x.quien === "claudio" ? "claudio" : "alma", hl = haloDe(q);
     r.style.setProperty("--ap-halo", hl || (q === "claudio" ? "#F5821F" : "#E9826A"));
-    var rc = $(".ap-roca", r); rc.innerHTML = "";
-    try { if (w.SANav && SANav.roca) { var st = SANav.roca(rc, { tam: "portal", hace: x.en_curso !== false }); if (w.SAPulso && st) SAPulso.enFase(st);   /* la roca oficial, sin teñirla (una-roca.js, paso 9): quien lo hace se ve en el color de la pantalla */ } } catch (e) {}
+    var rc = $(".ap-roca", r); rc.setAttribute("aria-hidden", "true"); rocaHueco();
+    /* aquí no se dibuja otra roca: viene la del inicio, viva. Solo en una página sin la roca de sa-nav se dibuja la quieta. */
+    if (!(w.SANav && SANav.tapada) && !rc.firstChild) { try { if (w.SANav && SANav.roca) SANav.roca(rc, { tam: "portal", hace: x.en_curso !== false }); } catch (e) {} }
     $(".ap-quien", r).textContent = nombre(q) + (x.en_curso === false ? (x.estado === "no se pudo" ? " no pudo terminar" : " ya terminó") : " está pensando");
     $(".ap-tit", r).textContent = x.nombre || "Pedido";
     var meta = []; if (x.paso) meta.push(x.paso); if (x.desde) meta.push("empezó " + hace(x.desde)); $(".ap-meta", r).textContent = meta.join(" · ");
@@ -291,7 +318,6 @@
     [["Lo que pediste", x.pidio], ["Resultado", x.resultado && x.resultado !== x.resumen ? x.resultado : ""], ["Qué falta", x.falta && x.falta !== "Nada" ? x.falta : ""]].forEach(function (k) {
       if (!k[1]) return; var dv = el("div"); dv.appendChild(el("b", "", k[0])); dv.appendChild(el("p", "", k[1])); inf.appendChild(dv);
     });
-    var hay = (x.pensamientos || []).length > 0, b = $(".ap-oir.narrar", r); b.disabled = !hay; $("span", b).textContent = hay ? "Narrar" : "Aún no hay nada que narrar";
   }
   function abrir(x) {
     x = x || {}; var r = montar(); A.corre++; callar(); A.hilo = [];
@@ -388,11 +414,11 @@
     if (!g || !n) { if (A.nube && A.nube.classList.contains("on")) A.nube.classList.remove("on"); return; }
     if (!A.nube) {
       if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }
-      A.nube = el("button", "ap-nubecita"); A.nube.type = "button"; A.nube.appendChild(el("i")); A.nube.appendChild(el("span", "", "Escucha lo que pienso"));
+      A.nube = el("button", "ap-nubecita dib"); A.nube.type = "button"; A.nube.innerHTML = nubeDibujo("izq"); A.nube.appendChild(el("i")); A.nube.appendChild(el("span", "", "Escucha lo que pienso"));
       A.nube.onclick = function () { lista(); }; d.body.appendChild(A.nube);
     }
     if (A.nubeN !== n) { A.nubeN = n; A.nube.setAttribute("aria-label", "Escucha lo que pienso: " + n + (n === 1 ? " pedido" : " pedidos")); }
-    var wd = A.nubeW || (A.nubeW = A.nube.offsetWidth) || 180, x = Math.max(10, Math.min(innerWidth - 10 - wd, g.cx - wd / 2)), y = Math.max(8, g.cy - g.R - 52);
+    var wd = A.nubeW || (A.nubeW = A.nube.offsetWidth) || 220, ht = A.nubeH || (A.nubeH = A.nube.offsetHeight) || 74, x = Math.max(10, Math.min(innerWidth - 10 - wd, g.cx - wd / 2)), y = Math.max(8, g.cy - g.R - ht - 14);   // la cola (dos burbujitas) apunta a la roca
     var tf = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0)";   // se llama en cada cuadro de la órbita: solo escribe si cambió
     if (tf !== A.nubeT) { A.nubeT = tf; A.nube.style.transform = tf; }
     if (!A.nube.classList.contains("on")) A.nube.classList.add("on");

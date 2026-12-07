@@ -120,22 +120,31 @@
     ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
     /* Prueba EN LA APP (Juan, 7-dic-2026, eligió A «como Lo que pienso»): sin prototipo ni marco; velo oscuro, los pasos
        numerados, «Ir a probarlo» y, al volver, Funcionó · No · Algo raro (pintarApp). */
-    ".sap.app{background:linear-gradient(180deg,#5B4446,#7A5E5B 45%,#4A3638);color:#FFFDFB}.sap.app .sap-esc,.sap.app .sap-tira,.sap.app .sap-que,.sap.app .sap-menu [data-proto]{display:none!important}",
-    ".sap.app .sap-cuerpo{display:flex;flex-direction:column}.sap.app .sap-cab{justify-content:center;text-align:center}.sap.app .sap-lado{width:100%;max-width:560px;align-self:center}",
-    ".sap-appv{display:none}.sap.app .sap-appv{display:flex;flex:none;flex-direction:column;align-items:center;text-align:center;padding:4px 8px 12px;width:100%;max-width:560px;align-self:center}",
-    ".sap-appv .etq{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.86)}.sap-appv .meta{margin-top:6px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,253,251,.62)}",
-    ".sap-appv ol{list-style:none;margin:16px 0 0;padding:0;width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px;text-align:left}",
-    ".sap-appv li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:rgba(255,253,251,.08);border:1px solid rgba(255,253,251,.14)}",
-    ".sap-appv li>i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,253,251,.16);color:#fff;font:600 12px Montserrat,system-ui,sans-serif;font-style:normal}",
-    ".sap-appv li.ok>i{background:#2F6B47}.sap-appv li.no>i{background:#B54D36}.sap-appv li.raro>i{background:#9A6B12}",
-    ".sap-appv li b{display:block;font:500 15px/1.4 Montserrat,system-ui,sans-serif;color:#FFFDFB}.sap-appv li small{display:block;margin-top:3px;font:500 12.5px/1.4 Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.72)}",
-    ".sap-apie{width:100%;max-width:520px;margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:10px}.sap-apie>p{margin:0;font:400 20px/1.25 Valky,Georgia,serif}",
-    ".sap-apie .go{border:0;min-height:50px;padding:0 30px;border-radius:999px;background:#FFFDFB;color:#3A2B2C;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}",
-    ".sap-apie .ya{border:0;min-height:44px;padding:0 14px;background:transparent;color:rgba(255,253,251,.8);font:500 13px Montserrat,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}",
-    ".sap-apie .sap-resp{width:100%;margin-top:0}.sap-apie .sap-resp button{border:1px solid rgba(255,253,251,.28);background:rgba(255,253,251,.1);color:#fff}.sap-apie .sap-resp button[disabled]{opacity:.5}",
-    ".sap-apie .cual{width:100%;display:flex;flex-direction:column;gap:8px}.sap-apie .cual button{min-height:48px;border:1px solid rgba(255,253,251,.28);background:rgba(255,253,251,.1);color:#fff;border-radius:16px;padding:10px 14px;text-align:left;font:500 14px/1.35 Montserrat,system-ui,sans-serif}",
-    ".sap-apie textarea{width:100%;min-height:64px;border:1px solid rgba(255,253,251,.3);border-radius:14px;padding:10px 12px;background:rgba(255,253,251,.1);color:#fff;font:500 15px/1.45 Montserrat,system-ui,sans-serif;resize:none}.sap-apie textarea::placeholder{color:rgba(255,253,251,.55)}",
-    ".sap-apie .bt{width:100%;display:flex;justify-content:flex-end;gap:8px}.sap-apie .bt button{border:0;min-height:44px;padding:0 18px;border-radius:999px;background:#FFFDFB;color:#3A2B2C;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}.sap-apie .bt .sec{background:rgba(255,253,251,.14);color:#fff}",
+    /* La prueba en la app se ve como «Lo que pienso» (Juan, 7-dic-2026: «a lo que yo me refería es esta pantalla»): el inicio
+       detrás, velado; la roca viva grande arriba (su hueco); el rótulo, el título en serif, la tarjeta de vidrio con los pasos
+       y abajo las píldoras (como js/alma-piensa.js). */
+    ".sap.app{background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);color:#FFFDFB}",
+    ".sap.app .sap-esc,.sap.app .sap-tira,.sap.app .sap-que,.sap.app .sap-cab,.sap.app .sap-roca,.sap.app .sap-menu [data-proto]{display:none!important}",
+    ".sap.app .sap-cuerpo{display:flex;flex-direction:column;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 14px)}.sap.app .sap-lado{width:100%;max-width:560px;align-self:center}",
+    ".sap-appv{display:none}.sap.app .sap-appv{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:560px;align-self:center}",
+    ".sap-appv .sap-roca-app{width:140px;height:140px;margin:6px 0 18px;flex:none}",
+    ".sap-appv .etq{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,253,251,.86)}",
+    ".sap-appv h2{margin:12px 0 0;font:400 30px/1.12 Valky,Georgia,serif;color:#FFFDFB;text-wrap:balance}",
+    ".sap-appv .meta{margin-top:10px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.7)}",
+    ".sap-appv .res{margin:18px 0 0;max-width:340px;font:500 15px/1.55 Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.94)}",
+    ".sap-appv ol{list-style:none;margin:16px 0 0;padding:4px 16px;width:100%;max-width:400px;box-sizing:border-box;text-align:left;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}",
+    ".sap-appv li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(62,63,63,.08)}.sap-appv li:first-child{border-top:0}",
+    ".sap-appv li>i{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;display:grid;place-items:center;background:#EFEAE4;color:#55524F;font:600 11px Montserrat,system-ui,sans-serif;font-style:normal}",
+    ".sap-appv li.ok>i{background:#2F6B47;color:#fff}.sap-appv li.no>i{background:#B54D36;color:#fff}.sap-appv li.raro>i{background:#9A6B12;color:#fff}",
+    ".sap-appv li b{display:block;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-appv li small{display:block;margin-top:3px;font:500 12.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".sap-apie{width:100%;max-width:400px;margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:12px}.sap-apie>p{margin:0;font:400 22px/1.25 Valky,Georgia,serif;color:#FFFDFB}",
+    ".sap-apie .dos{display:flex;gap:10px;width:100%}.sap-apie .dos>button{flex:1}",
+    ".sap-apie .go,.sap-apie .ya{min-height:54px;border:0;border-radius:27px;padding:0 16px;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer}.sap-apie .go{color:#3E3F3F;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(30,20,20,.55)}",
+    ".sap-apie .ya{color:#FFFDFB;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}.sap-apie .go:active,.sap-apie .ya:active{scale:.96}.sap-apie>.ya{width:100%}",
+    ".sap-apie .sap-resp{width:100%;margin-top:0}.sap-apie .sap-resp button{border-radius:27px;min-height:54px;background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}.sap-apie .sap-resp .si{background:rgba(250,248,246,.94);color:#2F6B47;box-shadow:none}.sap-apie .sap-resp button[disabled]{opacity:.5}",
+    ".sap-apie .cual{width:100%;display:flex;flex-direction:column;gap:8px}.sap-apie .cual button{min-height:50px;border:0;border-radius:20px;padding:11px 16px;text-align:left;font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.86)}",
+    ".sap-apie textarea{width:100%;box-sizing:border-box;min-height:70px;border:0;border-radius:20px;padding:12px 16px;background:rgba(250,248,246,.94);color:#3E3F3F;font:500 15px/1.45 Montserrat,system-ui,sans-serif;resize:none}.sap-apie textarea::placeholder{color:#938B8A}",
+    ".sap-apie .bt{width:100%;display:flex;gap:10px}.sap-apie .bt button{flex:1;border:0;min-height:50px;border-radius:25px;background:rgba(250,248,246,.94);color:#3E3F3F;font:600 14px Montserrat,system-ui,sans-serif}.sap-apie .bt .sec{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
     ".sap-apie .sap-err{color:#FFC9BC}.sap.app .sap-fin p{color:rgba(255,253,251,.78)}.sap.app .sap-fin button{background:#FFFDFB;color:#3A2B2C}",
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
@@ -485,7 +494,7 @@
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
-      setTimeout(function () { if (S.vivo && !S.tapa) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
+      setTimeout(function () { if (S.vivo && !S.tapa && !S.enApp) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
       setTimeout(function () { if (S.vivo) nvReintentar(api, function (t, ms) { if (S.vivo) aviso(t, ms); }); }, 1500);   // las notas de voz que no habían llegado (NV)
       /* despues: la promesa que hay que esperar antes de avisar que se cerró (salir a medias guarda en el Hub). La pantalla se
          va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
@@ -575,7 +584,8 @@
         var ma = el("button", "", "+"); ma.type = "button"; ma.setAttribute("aria-label", "Acercar"); ma.onclick = function () { zoom(S.zoom + 0.5); }; fb.appendChild(ma);
         boton(fb, "sap-mic", ICO.mic, "Grabar una nota de voz", function () { grabar(); });   // el micrófono también en pantalla completa
         esc.appendChild(fb); cu.appendChild(esc);
-        A.appv = el("div", "sap-appv"); cu.appendChild(A.appv);   // la prueba en la app: instrucciones en vez del escenario (pintarApp)
+        A.appv = el("div", "sap-appv"); cu.appendChild(A.appv);
+        A.rocaApp = el("div", "sap-roca-app"); A.rocaApp.setAttribute("aria-hidden", "true");   // en la prueba en la app, la roca viva va aquí, grande (pintarApp)   // la prueba en la app: instrucciones en vez del escenario (pintarApp)
         var lado = el("div", "sap-lado"); A.tira = el("div", "sap-tira"); A.tira.setAttribute("role", "tablist"); A.tira.setAttribute("aria-label", "Herramientas de la prueba");
         A.panel = el("div", "sap-panel"); lado.appendChild(A.tira); lado.appendChild(A.panel); cu.appendChild(lado);
         root.appendChild(cu);
@@ -623,17 +633,21 @@
       function quedan() { var L = []; (S.prueba.pasos || []).forEach(function (x, i) { if (!S.resp[i]) L.push(i); }); return L; }
       function enApp() {
         S.enApp = true; root.classList.add("app"); A.tira.style.display = "none"; pintarPanel();
+        if (S.tapa) { S.tapa = false; tapar(false); }   // detrás se ve el inicio, velado (como «Lo que pienso»)
         var n = (S.prueba.pasos.length || S.lee.length), hechos = S.resp.filter(Boolean).length;
         S.afase = soloVer ? "ver" : hechos || fui() ? "volvi" : "leer";
-        pintarApp();
+        pintarApp(); huecoEn(A.rocaApp);   // la roca viva, grande, arriba del título (sin otra piedra dibujada)
         if (S.afase === "leer") hablarSolo("Esta prueba se hace en la app. Son " + n + " pasos: léelos, toca Ir a probarlo y, cuando vuelvas, me dices cómo te fue.");
         else if (S.afase === "volvi") hablarSolo(hechos ? "¿Y lo que sigue? Dime cómo te fue." : "¿Cómo te fue? Toca funcionó, no o algo raro.");
       }
       function pintarApp() {
         var v = A.appv; v.innerHTML = "";
         var pasos = S.prueba.pasos.length ? S.prueba.pasos : S.lee, n = pasos.length, min = S.prueba.minutos || n * 2;
-        v.appendChild(el("span", "etq", "Se prueba en la app"));
+        v.appendChild(A.rocaApp);
+        v.appendChild(el("span", "etq", soloVer ? "Ya está en la app" : "Prueba en la app"));
+        v.appendChild(el("h2", "", S.prueba.nombre || A.h.textContent || "Prueba"));
         v.appendChild(el("span", "meta", n + (n === 1 ? " paso" : " pasos") + " · unos " + min + " min" + (S.prueba.necesita ? " · " + S.prueba.necesita : "")));
+        v.appendChild(el("p", "res", soloVer ? "Así se prueba." : S.afase === "leer" ? "Léelo, ve a la app a probarlo y vuelve a contarme." : "Dime cómo te fue."));
         var ol = el("ol");
         pasos.forEach(function (x, i) {
           var r = S.resp[i], li = el("li", r === "funciono" ? "ok" : r || ""), t = el("div");
@@ -648,8 +662,9 @@
         var f = S.afase, boton2 = function (cls, tx, fn) { var b = el("button", cls, tx); b.type = "button"; b.onclick = fn; return b; };
         if (f === "ver") { pie.appendChild(el("p", "", "Así se prueba")); return; }
         if (f === "leer") {
-          pie.appendChild(boton2("go", "Ir a probarlo", function () { fui(true); voz.callar(); salir(); }));
-          pie.appendChild(boton2("ya", "Ya lo probé", function () { S.afase = "volvi"; pintarPie(); hablarSolo("¿Cómo te fue?"); }));
+          var dos = el("div", "dos"); pie.appendChild(dos);
+          dos.appendChild(boton2("go", "Ir a probarlo", function () { fui(true); voz.callar(); salir(); }));
+          dos.appendChild(boton2("ya", "Ya lo probé", function () { S.afase = "volvi"; pintarApp(); hablarSolo("¿Cómo te fue?"); }));
           return;
         }
         if (f === "volvi") {
@@ -715,7 +730,7 @@
       }
       function completa(on) {
         S.full = !!on; root.classList.toggle("full", S.full); A.menu.classList.remove("on");
-        huecoEn(S.full ? A.rocaFull : A.roca);
+        huecoEn(huecoActual());
         if (S.pagina) S.pagina.armazon({ que: "zoom", on: S.full });
         S.zoom = 1; A.z.textContent = "1×"; setTimeout(ajustarMarco, 30);
       }
@@ -1170,9 +1185,10 @@
       }
       function hablarSolo(t) { if (t) S.dicho = t; root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
       /* El hueco de la roca: arriba junto a Atrás o, en pantalla completa, junto a Listo; null la suelta (al cerrar). */
+      function huecoActual() { return S.enApp ? A.rocaApp : S.full ? A.rocaFull : A.roca; }
       function huecoEn(x) {
-        [A.roca, A.rocaFull].forEach(function (h) { if (h && h !== x) h.removeAttribute("data-sa-hueco"); });
-        if (x) x.setAttribute("data-sa-hueco", "bandeja");
+        [A.roca, A.rocaFull, A.rocaApp].forEach(function (h) { if (h && h !== x) h.removeAttribute("data-sa-hueco"); });
+        if (x) x.setAttribute("data-sa-hueco", x === A.rocaApp ? "portal" : "bandeja");
         root.classList.toggle("sap-hueco", !!x);   // un cambio de clase: la roca lo ve en la próxima revisión (js/sa-nav.js tapaCheck)
       }
       /* Un toque a la roca (evento «sa-roca» de js/sa-nav.js): si Alma está hablando, se calla; si no, repite lo último que

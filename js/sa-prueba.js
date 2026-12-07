@@ -358,15 +358,21 @@
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
       setTimeout(function () { if (S.vivo && !S.tapa) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
-      var cerrar = function () {
-        if (!S.vivo) return; S.vivo = false; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+      /* despues: la promesa que hay que esperar antes de avisar que se cerró (salir a medias guarda en el Hub). La pantalla se
+         va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
+         empieza a hablar»: esperaba la respuesta del Hub, de 2 a 5 s, sin mostrar nada, y la voz seguía). */
+      var cerrar = function (despues) {
+        if (!S.vivo) return; S.vivo = false; S.turno++; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         if (S.tapa) { S.tapa = false; tapar(false); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
-        root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420); cerrarOk();
+        root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420);
+        if (despues && despues.then) { var listo = false, ok = function () { if (!listo) { listo = true; cerrarOk(); } }; despues.then(ok, ok); setTimeout(ok, 6000); }
+        else cerrarOk();
       };
       function salir() {
-        if (!soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length) { voz.callar(); Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })).then(cerrar, cerrar); }
-        else cerrar();
+        var aMedias = !soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length, guarda = null;
+        if (aMedias) { try { guarda = Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })); } catch (e) {} }
+        cerrar(guarda);
       }
       function teclas(e) { if (e.key === "Escape") { if (S.full) completa(false); else if (A.menu.classList.contains("on")) A.menu.classList.remove("on"); } }
       d.addEventListener("keydown", teclas);

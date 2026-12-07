@@ -65,6 +65,7 @@ function phDeProyecto_(m, porId) {
   var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.area,
     estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0 };
   if (g && g.banco) o.banco = true;
+  if (g && g.en_app) o.en_app = true;   // se prueba en la app misma (sin prototipo)
   if (e && e.medias) o.medias = true;
   var partes = [PH_ESTADO_TX_[estado] || ''];
   if (estado === 'por probar' && e && e.medias) partes = ['Quedó en el paso ' + ((Number(e.paso) || 0) + 1)];
@@ -154,7 +155,7 @@ function pruebaDetalle_(adm, b) {
   var m = porId[id.replace(/^pr:/, '')];
   if (!m || !phDeJuan_(m, String(adm.email || '').toLowerCase())) return { ok: false, error: 'Ya no encuentro esa prueba.' };
   var g = phGuion_(m) || {}, h = phDeProyecto_(m, porId);
-  return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', opciones: g.opciones || [],
+  return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', en_app: !!g.en_app, opciones: g.opciones || [],
     anotaciones: pruebaAnotaciones_(m), puede_probar: h.estado === 'por probar' || h.estado === 'revisado',
     pasos: (g.pasos || []).map(function (p) { return { haces: p.haces, deberia: p.deberia, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '' }; }) } };
 }

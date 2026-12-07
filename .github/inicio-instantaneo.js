@@ -348,6 +348,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
       'alma/lista.html': { '"sa_lista_vista"': [1, 'preferencia: vista de La lista'] },
       'alma/proyectos.html': { '"sa_proy_filtro"': [1, 'preferencia: filtro de proyectos'] },
       'alma/roca.html': { '"alma_roca_pos"': [1, 'preferencia: dónde va la roca'] },
+      'js/sa-prueba.js': { 'fuiClave()': [1, 'una marca «ya fui a probarlo» (1) por prueba en la app: sin datos de nadie, se borra al terminar'] },
       'kindle/kindle.js': { 'CLAVE': [1, 'propio: la llave del dispositivo del Kindle (#1128), nunca datos de nadie; la revisa .github/kindle.js'] },
       'index.html': {
         '"sa_hub"': [2, 'deuda: IndexedDB de la bandeja (copiaLimpia, por correo, 24 h, se borra al salir); trae conversaciones'],

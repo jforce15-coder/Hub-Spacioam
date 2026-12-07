@@ -118,6 +118,25 @@
     ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff}",
     ".sap-info{font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-info p{margin:0 0 6px}.sap-info h3{margin:10px 0 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
     ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
+    /* Prueba EN LA APP (Juan, 7-dic-2026, eligió A «como Lo que pienso»): sin prototipo ni marco; velo oscuro, los pasos
+       numerados, «Ir a probarlo» y, al volver, Funcionó · No · Algo raro (pintarApp). */
+    ".sap.app{background:linear-gradient(180deg,#5B4446,#7A5E5B 45%,#4A3638);color:#FFFDFB}.sap.app .sap-esc,.sap.app .sap-tira,.sap.app .sap-que,.sap.app .sap-menu [data-proto]{display:none!important}",
+    ".sap.app .sap-cuerpo{display:flex;flex-direction:column}.sap.app .sap-cab{justify-content:center;text-align:center}.sap.app .sap-lado{width:100%;max-width:560px;align-self:center}",
+    ".sap-appv{display:none}.sap.app .sap-appv{display:flex;flex:none;flex-direction:column;align-items:center;text-align:center;padding:4px 8px 12px;width:100%;max-width:560px;align-self:center}",
+    ".sap-appv .etq{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.86)}.sap-appv .meta{margin-top:6px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,253,251,.62)}",
+    ".sap-appv ol{list-style:none;margin:16px 0 0;padding:0;width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px;text-align:left}",
+    ".sap-appv li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:rgba(255,253,251,.08);border:1px solid rgba(255,253,251,.14)}",
+    ".sap-appv li>i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,253,251,.16);color:#fff;font:600 12px Montserrat,system-ui,sans-serif;font-style:normal}",
+    ".sap-appv li.ok>i{background:#2F6B47}.sap-appv li.no>i{background:#B54D36}.sap-appv li.raro>i{background:#9A6B12}",
+    ".sap-appv li b{display:block;font:500 15px/1.4 Montserrat,system-ui,sans-serif;color:#FFFDFB}.sap-appv li small{display:block;margin-top:3px;font:500 12.5px/1.4 Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.72)}",
+    ".sap-apie{width:100%;max-width:520px;margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:10px}.sap-apie>p{margin:0;font:400 20px/1.25 Valky,Georgia,serif}",
+    ".sap-apie .go{border:0;min-height:50px;padding:0 30px;border-radius:999px;background:#FFFDFB;color:#3A2B2C;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}",
+    ".sap-apie .ya{border:0;min-height:44px;padding:0 14px;background:transparent;color:rgba(255,253,251,.8);font:500 13px Montserrat,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}",
+    ".sap-apie .sap-resp{width:100%;margin-top:0}.sap-apie .sap-resp button{border:1px solid rgba(255,253,251,.28);background:rgba(255,253,251,.1);color:#fff}.sap-apie .sap-resp button[disabled]{opacity:.5}",
+    ".sap-apie .cual{width:100%;display:flex;flex-direction:column;gap:8px}.sap-apie .cual button{min-height:48px;border:1px solid rgba(255,253,251,.28);background:rgba(255,253,251,.1);color:#fff;border-radius:16px;padding:10px 14px;text-align:left;font:500 14px/1.35 Montserrat,system-ui,sans-serif}",
+    ".sap-apie textarea{width:100%;min-height:64px;border:1px solid rgba(255,253,251,.3);border-radius:14px;padding:10px 12px;background:rgba(255,253,251,.1);color:#fff;font:500 15px/1.45 Montserrat,system-ui,sans-serif;resize:none}.sap-apie textarea::placeholder{color:rgba(255,253,251,.55)}",
+    ".sap-apie .bt{width:100%;display:flex;justify-content:flex-end;gap:8px}.sap-apie .bt button{border:0;min-height:44px;padding:0 18px;border-radius:999px;background:#FFFDFB;color:#3A2B2C;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}.sap-apie .bt .sec{background:rgba(255,253,251,.14);color:#fff}",
+    ".sap-apie .sap-err{color:#FFC9BC}.sap.app .sap-fin p{color:rgba(255,253,251,.78)}.sap.app .sap-fin button{background:#FFFDFB;color:#3A2B2C}",
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
     ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
@@ -430,6 +449,7 @@
           S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
           S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";
           A.h.textContent = r.prueba.nombre || p.titulo || "Prueba";
+          if (esEnApp(r.prueba, S.lee)) { enApp(); return; }
           montar(S.banco); herramientas();
         }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
       } else Promise.resolve(api.empezar(p.proyecto_id || String(p.id || "").replace(/^pr:/, ""))).then(function (r) {
@@ -439,6 +459,7 @@
         S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];   // Pruebas v2 (#1220)
         S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";   // la prueba se hace ahí mismo, en su banco (#1213)
         A.h.textContent = r.prueba.nombre || p.titulo || "Prueba";
+        if (esEnApp(r.prueba, S.prueba.pasos)) { enApp(); return; }
         var x = S.prueba.pasos[S.i] || {}, quiero = x.visual || S.banco;   // un paso con su propio «visual» lo pone en el escenario
         montar(quiero); herramientas(); hablar(r.decir);
       }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
@@ -466,9 +487,9 @@
         A.mas = boton(acc, "sap-mas", ICO.mas, "Más", function () { A.menu.classList.toggle("on"); });
         top.appendChild(acc);
         var menu = el("div", "sap-menu"); menu.setAttribute("role", "menu"); A.menu = menu;
-        [[ICO.grande, "Pantalla completa", function () { completa(true); }], [ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }],
-          [ICO.elegir, "Qué es y cómo probar", function () { modo("info"); }], [ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
-          var b = el("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.innerHTML = svg(o[0], 19); b.appendChild(d.createTextNode(o[1])); b.onclick = function () { menu.classList.remove("on"); o[2](); }; menu.appendChild(b);
+        [[ICO.grande, "Pantalla completa", function () { completa(true); }, 1], [ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }, 1],
+          [ICO.elegir, "Qué es y cómo probar", function () { modo("info"); }, 1], [ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
+          var b = el("button"); b.type = "button"; b.setAttribute("role", "menuitem"); if (o[3]) b.setAttribute("data-proto", ""); b.innerHTML = svg(o[0], 19); b.appendChild(d.createTextNode(o[1])); b.onclick = function () { menu.classList.remove("on"); o[2](); }; menu.appendChild(b);
         });
         top.appendChild(menu); root.appendChild(top);
         A.aviso = el("div", "sap-aviso"); A.aviso.setAttribute("role", "status"); A.aviso.setAttribute("aria-live", "polite"); root.appendChild(A.aviso);
@@ -488,6 +509,7 @@
         var ma = el("button", "", "+"); ma.type = "button"; ma.setAttribute("aria-label", "Acercar"); ma.onclick = function () { zoom(S.zoom + 0.5); }; fb.appendChild(ma);
         boton(fb, "sap-mic", ICO.mic, "Grabar una nota de voz", function () { grabar(); });   // el micrófono también en pantalla completa
         esc.appendChild(fb); cu.appendChild(esc);
+        A.appv = el("div", "sap-appv"); cu.appendChild(A.appv);   // la prueba en la app: instrucciones en vez del escenario (pintarApp)
         var lado = el("div", "sap-lado"); A.tira = el("div", "sap-tira"); A.tira.setAttribute("role", "tablist"); A.tira.setAttribute("aria-label", "Herramientas de la prueba");
         A.panel = el("div", "sap-panel"); lado.appendChild(A.tira); lado.appendChild(A.panel); cu.appendChild(lado);
         root.appendChild(cu);
@@ -520,6 +542,95 @@
         so.appendChild(el("p", "", x ? x.haces : "Esta prueba no trae pantalla para ver."));
         A.pant.appendChild(so); S.solaTx = so.lastChild; ajustarMarco();
       }
+      /* ══ LA PRUEBA EN LA APP (diseño A de Juan, 7-dic-2026): lo ya hecho en la app no carga ningún prototipo. La pantalla
+         explica los pasos; «Ir a probarlo» cierra la prueba (queda a medias) y, al volver, Juan dice cómo le fue: Funcionó
+         marca todos; No o Algo raro pregunta en qué paso y qué pasó. Se reconoce por guion.en_app o, en las de antes, por no
+         traer banco ni pasos con su visual. ══ */
+      function esEnApp(pr, pasos) { return !!(pr && pr.en_app) || (!(pr && pr.banco) && !(pasos || []).some(function (x) { return x && x.visual; })); }
+      function fuiClave() { return "sap-fui:" + String((S.prueba && S.prueba.proyecto_id) || p.proyecto_id || p.id || ""); }
+      function fui(v) { try { if (v === undefined) return w.localStorage.getItem(fuiClave()) === "1"; if (v) w.localStorage.setItem(fuiClave(), "1"); else w.localStorage.removeItem(fuiClave()); } catch (e) {} return false; }
+      function quedan() { var L = []; (S.prueba.pasos || []).forEach(function (x, i) { if (!S.resp[i]) L.push(i); }); return L; }
+      function enApp() {
+        S.enApp = true; root.classList.add("app"); A.tira.style.display = "none"; pintarPanel();
+        var n = (S.prueba.pasos.length || S.lee.length), hechos = S.resp.filter(Boolean).length;
+        S.afase = soloVer ? "ver" : hechos || fui() ? "volvi" : "leer";
+        pintarApp();
+        if (S.afase === "leer") hablarSolo("Esta prueba se hace en la app. Son " + n + " pasos: léelos, toca Ir a probarlo y, cuando vuelvas, me dices cómo te fue.");
+        else if (S.afase === "volvi") hablarSolo(hechos ? "¿Y lo que sigue? Dime cómo te fue." : "¿Cómo te fue? Toca funcionó, no o algo raro.");
+      }
+      function pintarApp() {
+        var v = A.appv; v.innerHTML = "";
+        var pasos = S.prueba.pasos.length ? S.prueba.pasos : S.lee, n = pasos.length, min = S.prueba.minutos || n * 2;
+        v.appendChild(el("span", "etq", "Se prueba en la app"));
+        v.appendChild(el("span", "meta", n + (n === 1 ? " paso" : " pasos") + " · unos " + min + " min" + (S.prueba.necesita ? " · " + S.prueba.necesita : "")));
+        var ol = el("ol");
+        pasos.forEach(function (x, i) {
+          var r = S.resp[i], li = el("li", r === "funciono" ? "ok" : r || ""), t = el("div");
+          li.appendChild(el("i", "", r === "funciono" ? "✓" : r === "no" ? "✕" : r === "raro" ? "!" : String(i + 1)));
+          t.appendChild(el("b", "", x.haces)); t.appendChild(el("small", "", "Debería: " + x.deberia)); li.appendChild(t); ol.appendChild(li);
+        });
+        v.appendChild(ol);
+        S.apie = el("div", "sap-apie"); v.appendChild(S.apie); pintarPie();
+      }
+      function pintarPie() {
+        var pie = S.apie; if (!pie || S.fin) return; pie.innerHTML = "";
+        var f = S.afase, boton2 = function (cls, tx, fn) { var b = el("button", cls, tx); b.type = "button"; b.onclick = fn; return b; };
+        if (f === "ver") { pie.appendChild(el("p", "", "Así se prueba")); return; }
+        if (f === "leer") {
+          pie.appendChild(boton2("go", "Ir a probarlo", function () { fui(true); voz.callar(); salir(); }));
+          pie.appendChild(boton2("ya", "Ya lo probé", function () { S.afase = "volvi"; pintarPie(); hablarSolo("¿Cómo te fue?"); }));
+          return;
+        }
+        if (f === "volvi") {
+          pie.appendChild(el("p", "", S.resp.filter(Boolean).length ? "¿Y lo que sigue?" : "¿Cómo te fue?"));
+          var rs = el("div", "sap-resp");
+          [["si", "funciono", '<path d="M5 12.5l4.5 4.5L19 7.5"/>', "Funcionó"], ["no", "no", '<path d="M6 6l12 12M18 6L6 18"/>', "No"], ["raro", "raro", '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>', "Algo raro"]].forEach(function (b) {
+            var bt = el("button", b[0]); bt.type = "button"; bt.innerHTML = svg(b[2], 18); bt.appendChild(d.createTextNode(b[3]));
+            bt.onclick = function () { voz.callar(); S.turno++; if (b[1] === "funciono") todosBien(); else { S.amal = b[1]; var q = quedan(); if (q.length === 1) elegirPaso(q[0]); else { S.afase = "cual"; pintarPie(); hablarSolo("¿En qué paso?"); } } };
+            rs.appendChild(bt);
+          });
+          pie.appendChild(rs); S.botones = rs;
+        } else if (f === "cual") {
+          pie.appendChild(el("p", "", "¿En qué paso?"));
+          var c = el("div", "cual");
+          quedan().forEach(function (i) { c.appendChild(boton2("", (i + 1) + ". " + S.prueba.pasos[i].haces, function () { elegirPaso(i); })); });
+          pie.appendChild(c); pie.appendChild(boton2("ya", "Volver", function () { S.afase = "volvi"; pintarPie(); }));
+        } else if (f === "nota") {
+          pie.appendChild(el("p", "", "¿Qué pasó en el paso " + (S.ak + 1) + "?"));
+          var ta = el("textarea"); ta.setAttribute("aria-label", "Qué pasó"); ta.placeholder = "Dímelo en una frase"; pie.appendChild(ta);
+          var bt = el("div", "bt");
+          bt.appendChild(boton2("sec", "Sin nota", function () { guardarMal(""); }));
+          bt.appendChild(boton2("", "Guardar", function () { guardarMal(ta.value.trim()); }));
+          pie.appendChild(bt); S.botones = bt;
+          hablarSolo("¿Qué pasó? Dímelo en una frase.");
+        }
+        S.err = el("div", "sap-err"); pie.appendChild(S.err);
+      }
+      /* Los pasos se guardan uno por uno (api.paso), en orden; el último cierra la prueba (terminar). */
+      function guardarPasos(L, resp, nota) {
+        if (S.ocupado) return Promise.resolve(null);
+        S.ocupado = true; botones(false); if (S.err) S.err.textContent = "";
+        var ult = null, i = 0;
+        var uno = function () {
+          if (i >= L.length) return Promise.resolve(ult);
+          var k = L[i++], es = typeof resp === "function" ? resp(k) : resp;
+          return Promise.resolve(api.paso({ prueba_id: S.prueba.id, i: k, respuesta: es, nota: es === "funciono" ? "" : nota || "", sin_nota: es !== "funciono" && !nota })).then(function (r) {
+            if (!r || !r.ok) throw new Error((r && r.error) || "No se guardó. Intenta otra vez.");
+            S.resp[k] = r.respuesta; ult = r; return uno();
+          });
+        };
+        return uno().then(function (r) { S.ocupado = false; botones(true); return r; }, function (e) { S.ocupado = false; botones(true); if (S.err) S.err.textContent = String(e && e.message || "No se guardó. Intenta otra vez."); return null; });
+      }
+      function alFinal(r) { if (!S.vivo || !r) return; if (!quedan().length) { fui(false); pintarApp(); terminar(); } else { S.afase = "volvi"; pintarApp(); hablarSolo("¿Y lo que sigue? Dime cómo te fue."); } }
+      function todosBien() { guardarPasos(quedan(), "funciono").then(alFinal); }
+      /* No o Algo raro: lo de antes de ese paso funcionó; ese paso pide su nota */
+      function elegirPaso(k) {
+        var antes = quedan().filter(function (i) { return i < k; });
+        var sigue = function () { S.ak = k; S.afase = "nota"; pintarApp(); };
+        if (!antes.length) { sigue(); return; }
+        guardarPasos(antes, "funciono").then(function (r) { if (r && S.vivo) sigue(); });
+      }
+      function guardarMal(nota) { guardarPasos([S.ak], S.amal, nota).then(alFinal); }
       function ajustarMarco() {
         if (!S.vivo) return;
         var a = APARATOS[S.aparato], m = A.marco, pt = A.pant, f = pt.querySelector("iframe");
@@ -581,6 +692,7 @@
         if (S.modo === "comenta") { pn.appendChild(pintarChat()); return; }
         if (S.modo === "info") { pn.appendChild(pintarInfo()); return; }
         if (!S.prueba) { pn.appendChild(el("div", "sap-err", "")); return; }
+        if (S.enApp) return;   // la prueba en la app: todo está arriba (pintarApp); abajo solo Comentar
         var k = S.herr;
         if (k === "probar") { if (S.bProbar >= 0) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } pn.appendChild(pintarPaso()); }
         else if (/^d:/.test(k)) { var gr = S.ops.filter(function (g) { return "d:" + g.grupo === k; })[0]; if (gr) pn.appendChild(pintarOpciones(gr)); if (gr && S.par[gr.grupo] != null) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } }
@@ -909,7 +1021,7 @@
       }
       function terminar() {
         S.fin = true; if (S.pagina) S.pagina.parar(); A.tira.style.display = "none";
-        var pn = A.panel; pn.innerHTML = ""; var f = el("div", "sap-fin"); f.appendChild(el("b", "", "Guardando el registro…")); pn.appendChild(f);
+        var pn = S.enApp && S.apie ? S.apie : A.panel; pn.innerHTML = ""; var f = el("div", "sap-fin"); f.appendChild(el("b", "", "Guardando el registro…")); pn.appendChild(f);
         Promise.resolve(api.terminar({ prueba_id: S.prueba.id })).then(function (r) {
           if (!S.vivo) return;
           pn.innerHTML = ""; f = el("div", "sap-fin");
@@ -981,7 +1093,7 @@
         if (root.classList.contains("habla")) { S.turno++; voz.callar(); root.classList.remove("habla"); return; }
         if (!S.dicho) return;
         if (S.oyendo) { S.oyendo = false; voz.callar(); }
-        if (soloVer || S.fin || S.ocupado) hablarSolo(S.dicho); else hablar(S.dicho, 0);
+        if (soloVer || S.fin || S.ocupado || S.enApp) hablarSolo(S.dicho); else hablar(S.dicho, 0);
       }
     });
   }

@@ -31,7 +31,12 @@
      pruebavisual.js, hecha desde docs/plantillas/banco-prueba.html): la escena arriba, las opciones y las conversaciones de
      ejemplo abajo, y el paso con Funcionó · No · Algo raro pegado debajo (js/sa-prueba.js). proyecto_upsert se niega a un
      guion sin banco y a un paso «en una llamada» o «caminando»: eso se simula en el banco. Las pruebas ya guardadas sin
-     banco siguen como antes. */
+     banco siguen como antes.
+   · Prueba en la app (Juan, 7-dic-2026: «hay pruebas que realmente no son pruebas, sino cosas que ya se implementaron y que
+     el usuario tiene que probar… no es necesario cargar el prototipo»; eligió el diseño A, como «Lo que pienso»): el guion
+     lleva «en_app»: true y NINGÚN banco (proyecto_upsert se niega a juntarlos: un banco ajeno pegado a una prueba de la app
+     es justo lo que Juan vio). La pantalla (js/sa-prueba.js, pintarApp) explica los pasos, Juan sale, prueba y vuelve a
+     decir Funcionó · No · Algo raro. */
 
 var PRUEBA_HOJA_ = 'ALMA_PRUEBAS';
 var PRUEBA_CAB_ = ['id', 'proyecto', 'nombre', 'email', 'inicio', 'fin', 'estado', 'build', 'aparato', 'pasos', 'registro', 'resumen', 'claudio'];
@@ -68,8 +73,12 @@ function pruebaGuion_(g, op) {
   if (pasos.length < 2 || pasos.length > 6) return { ok: false, error: 'El guion lleva de 2 a 6 pasos.' };
   var falta = pasos.filter(function (p) { return !p.haces || !p.deberia; });
   if (falta.length) return { ok: false, error: 'Cada paso lleva «haces» (qué hace Juan) y «deberia» (lo que debería pasar).' };
-  var banco = pvId_(g.banco);
-  if (op.banco) {
+  var banco = pvId_(g.banco), enApp = g.en_app === true || g.en_app === 'true';
+  if (enApp) {
+    if (banco) return { ok: false, error: 'Una prueba en la app (en_app) no lleva banco: Juan la hace en la app misma, sin prototipo. Quita guion.banco, o quita en_app si de verdad se prueba en un banco.' };
+    var otro = pasos.map(function (p, k) { return p.donde === 'app' || p.donde === 'ipad' ? -1 : k; }).filter(function (k) { return k >= 0; });
+    if (otro.length) return { ok: false, error: 'El paso ' + (otro[0] + 1) + ' no es en la app: en una prueba en la app (en_app) cada paso va con «donde» app o ipad.' };
+  } else if (op.banco) {
     if (!banco) return { ok: false, error: 'La prueba se hace ahí mismo: sube un banco de prueba (prueba_visual_subir, parte de ' + PRUEBA_BANCO_PLANTILLA_ + ') y ponlo en guion.banco.' };
     var sale = pasos.map(function (p, k) { return PRUEBA_SALE_.indexOf(p.donde) >= 0 ? k : -1; }).filter(function (k) { return k >= 0; });
     if (sale.length) return { ok: false, error: 'El paso ' + (sale[0] + 1) + ' pide salir de la pantalla (' + (PRUEBA_DONDE_[pasos[sale[0]].donde] || 'fuera de la app') + '): simúlalo en el banco de prueba con conversaciones de ejemplo (' + PRUEBA_BANCO_PLANTILLA_ + '). «donde» va solo app, pagina o ipad; lo que solo se prueba en la vida real no es un paso.' };
@@ -77,10 +86,21 @@ function pruebaGuion_(g, op) {
   var o = { pasos: pasos, necesita: String(g.necesita || '').replace(/\s+/g, ' ').trim().slice(0, 120), minutos: Math.max(1, Math.min(60, Math.round(Number(g.minutos) || pasos.length * 2))),
     build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
   if (banco) o.banco = banco;   // el banco de prueba (una prueba visual): la escena y sus opciones, arriba de la prueba guiada
+  if (enApp) o.en_app = true;   // se hace en la app misma: la pantalla de instrucciones, sin prototipo (pintarApp)
   var ops = pruebaOpciones_(g.opciones); if (ops.error) return { ok: false, error: ops.error };
+  /* Pirámide, escalón 1 (Juan, 7-dic-2026: «me deja visualizar las opciones pero no veo ninguna opción para seleccionarla»):
+     el botón Elegir sale solo de guion.opciones. Un banco que muestra A · B · C sin sus opciones en el guion no se guarda. */
+  if (op.banco && banco && !ops.lista.length) { var abc = pruebaBancoLetras_(banco); if (abc.length >= 2) return { ok: false, error: 'El banco muestra opciones ' + abc.join(' · ') + ' pero el guion no trae guion.opciones: sin ellas Juan las ve y no las puede elegir. Agrega [{"grupo","titulo","opciones":[{"k":"A","t":"…"},…]}].' }; }
   if (ops.lista.length) o.opciones = ops.lista;   // lo que Juan elige ahí mismo (A · B · C u otras), Pruebas v2 (#1220)
   var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
   return { ok: true, guion: o };
+}
+/* Las letras A · B · C… de los botones de un banco («A · Como Lo que pienso», data-op="A"): sus opciones para elegir. */
+function pruebaBancoLetras_(banco) {
+  var r = null; try { r = pvLeer_(banco); } catch (e) {} if (!r || !r.ok) return [];
+  var vistas = {}, re = /<button\b([^>]*)>\s*(?:<[^>]+>\s*)*([A-F])\s*[·.:)\u2013\u2014-]\s/g, m;
+  while ((m = re.exec(r.html))) vistas[m[2]] = 1;
+  return Object.keys(vistas).sort();
 }
 /* «Prueba de Juan», «Llamada de prueba de Juan», «Pruébalo»…: lo que falta es SOLO probar (sin decidir, sin una llave,
    sin una fecha). proyecto_upsert se niega a guardarlo como «espera a Juan» o «listo» (pirámide, escalón 1). */
@@ -257,6 +277,7 @@ function pruebaEmpezar_(adm, b) {
   var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion;
   return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
     banco: (ng && ng.banco) || g.banco || '',   // el banco de prueba: la pantalla lo pone arriba y el paso debajo (#1213)
+    en_app: !!((ng && ng.en_app) || g.en_app),   // se hace en la app misma: instrucciones, sin prototipo
     opciones: (ng && ng.opciones) || g.opciones || [], anotaciones: pruebaAnotaciones_(m),   // Pruebas v2 (#1220)
     pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };

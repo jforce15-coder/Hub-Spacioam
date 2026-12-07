@@ -186,6 +186,10 @@ function pruebasListaRobot_() {
     o.archivo = /^pv:/.test(x.id) ? x.id.slice(3) : g.banco || ((g.pasos || []).filter(function (p) { return p && p.visual; })[0] || {}).visual || '';
     o.opciones = (g.opciones || []).length;
     if (/^pv:/.test(x.id)) o.notas = pvNotasCrudas_(x.id.slice(3));
+    /* Una prueba con banco: lo que Juan dijo o escribió en ese banco abierto solo (el enlace pv:) también cuenta (Juan,
+       7-dic-2026: «mandé varios audios con mi decisión, revísalo»: quedaron en las notas del archivo y aquí no salían). */
+    else if (o.archivo) { var nb = pvNotasCrudas_(o.archivo); if (nb.length) o.notas_banco = nb; }
+    if (m) { var an = pruebaAnotaciones_(m) || {}; if ((an.notas || []).length) o.notas = an.notas; if (an.eleccion && Object.keys(an.eleccion).length) o.eleccion = an.eleccion; }
     return o;
   }) };
 }

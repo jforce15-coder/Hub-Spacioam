@@ -47,7 +47,7 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     ok(!globales.length, '1 · ninguna variable global por error (solo G_reader_settings y lo de Lua)' + (globales.length ? ': ' + globales.slice(0, 3).join('; ') : ''));
   } else if (lua) {
     const malos = [];
-    for (const f of luas) { try { cp.execFileSync(lua, ['-e', 'assert(loadfile(arg[1]))', path.join(PLUG, f)], { stdio: 'pipe' }); } catch (e) { malos.push(f + ': ' + String(e.stderr || e.message).trim()); } }
+    for (const f of luas) { try { cp.execFileSync(lua, ['-e', 'assert(loadfile(' + JSON.stringify(path.join(PLUG, f)) + '))'], { stdio: 'pipe' }); } catch (e) { malos.push(f + ': ' + String(e.stderr || e.message).trim()); } }
     ok(!malos.length, '1 · sintaxis Lua (' + lua + ', loadfile)' + (malos.length ? ': ' + malos[0] : ''));
   } else aviso('Sin luac ni lua en esta máquina: no se revisó la sintaxis Lua ni se corrió la simulación (en el sandbox: apt-get install -y lua5.1).');
   if (lua) {

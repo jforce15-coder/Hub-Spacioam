@@ -2,16 +2,19 @@
   "kit": "construir",
   "nombre": "pestana-reportes",
   "abierto": "2026-12-07",
-  "fase": "converger",
+  "fase": "cierre",
   "hechas": {
     "recibir": "2026-12-07",
     "especificar": "2026-12-07",
     "aclarar": "2026-12-07",
     "planear": "2026-12-07",
     "tareas": "2026-12-07",
-    "construir": "2026-12-07"
+    "construir": "2026-12-07",
+    "converger": "2026-12-07"
   },
   "veredicto": null,
-  "prs": [],
+  "prs": [
+    1433
+  ],
   "registro": "pjmxd2belp113"
 }

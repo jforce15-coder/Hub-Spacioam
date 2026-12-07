@@ -6,7 +6,7 @@
        1. el Registro de proyectos con su guion (pruebaguiada.js): su estado de siempre (pruebaEstadoDe_) o, si ya no está
           viva, «probada» o «cerrada»;
        2. las pruebas visuales que una sesión de Claude subió (pruebavisual.js) y que ningún guion usa: aparecen solas en
-          cuanto se suben (la lista de la carpeta se guarda 10 min y prueba_visual_subir la renueva).
+          cuanto se suben (la lista de la carpeta se guarda 6 h y prueba_visual_subir la renueva).
      Carga perezosa: la lista trae solo título, tipo, proyecto, fecha, estado y revisado; la página (el banco) se pide al
      abrirla (pruebaDetalle_ y pruebaVisual).
    · Tipo de prueba (docs/GLOSARIO.md), derivado de los datos, sin preguntarle nada a Juan (pruebaTipo_):
@@ -19,8 +19,17 @@
 
 var PH_TIPOS_ = [{ k: 'elegir', n: 'Elegir diseño' }, { k: 'funciona', n: 'Probar que funciona' }, { k: 'ver', n: 'Ver en pantalla' }];
 var PH_RECIENTES_ = 5;                           // arriba, las 5 más recientes de cualquier tipo
-var PH_PV_CLAVE_ = 'ph_pv_lista';                // la lista de la carpeta de pruebas visuales, guardada 10 min
+var PH_PV_CLAVE_ = 'ph_pv_lista';                // la lista de la carpeta de pruebas visuales, guardada 6 h (prueba_visual_subir la renueva)
+var PH_PV_SEG_ = 21600;
 var PH_PV_MAX_ = 200;
+/* Rápido (Juan, 7-dic-2026: «está tardando mucho en cargar las pruebas… debería ya estar de hecho precargado. O por lo menos
+   una buena parte precargada, tal vez los últimos 10 de cada cosa. Y ya después el resto»). Medido: 6,5 a 11 s por llamada,
+   porque cada una leía todo el registro y la carpeta de Drive. Ahora:
+   · el historial de cada administrador se guarda 10 min en la caché (pruebaHistorialGuardado_) y vale mientras nada cambió
+     después: microGuardar_ marca pc_sucio_dev (pendcache.js) y phPvRenovar_ marca ph_sucio al subir un prototipo;
+   · la app pide primero { primeros: 10 }: las 5 Recientes y las 10 más nuevas de cada tipo, con cuántas hay en cada uno
+     (cuantos); el resto llega al abrir un grupo (js/sa-nav.js, prHistCargar). Sin primeros, la lista entera, como antes. */
+var PH_CACHE_SEG_ = 600, PH_SUCIO_ = 'ph_sucio', PH_PRIMEROS_MAX_ = 50;
 var PH_ROBOT_ = /Pruebas del robot/i;            // las pruebas simuladas del robot (prueba_simular) no son de Juan
 var PH_ESTADO_TX_ = { 'por probar': 'Por probar', revisa: 'Claudio la revisa', pregunta: 'Claudio te preguntó', arreglo: 'Arreglo listo',
   revisado: 'Claudio la revisó', probada: 'Funcionó', cerrada: 'Cerrada', preparando: 'Claudio la prepara', visual: 'Para ver' };
@@ -79,10 +88,10 @@ function phPvLista_(fresca) {
     }
   } catch (e) { console.error('phPvLista_: ' + e); return []; }
   l.sort(function (a, b) { return b.ts - a.ts; }); l = l.slice(0, PH_PV_MAX_);
-  try { c.put(PH_PV_CLAVE_, JSON.stringify(l), 600); } catch (e) {}
+  try { c.put(PH_PV_CLAVE_, JSON.stringify(l), PH_PV_SEG_); } catch (e) {}
   return l;
 }
-function phPvRenovar_() { try { CacheService.getScriptCache().remove(PH_PV_CLAVE_); } catch (e) {} }
+function phPvRenovar_() { try { var c = CacheService.getScriptCache(); c.remove(PH_PV_CLAVE_); c.put(PH_SUCIO_, String(Date.now()), 21600); } catch (e) {} }
 
 /* El historial completo, de la más nueva a la más vieja. Puro sobre sus entradas (lo prueba .github/pruebas-historial.js). */
 function pruebaHistorial_(adm) {
@@ -99,12 +108,38 @@ function pruebaHistorial_(adm) {
   });
   return lista.sort(function (a, b) { return (b.ts - a.ts) || String(a.id).localeCompare(String(b.id)); });
 }
-/* La app: pruebasHistorial → { ok, tipos, recientes, lista } con «revisado» en cada una. */
-function pruebaHistorialApi_(ses) {
+/* El historial guardado en la caché (10 min), si nada cambió después de armarlo; si no, se arma y se guarda. La hora se toma
+   ANTES de armarlo: un cambio que llega mientras se arma lo deja viejo. */
+function pruebaHistorialGuardado_(adm) {
+  var c = null, k = '';
+  try {
+    c = CacheService.getScriptCache(); k = 'ph_hist_' + vivoClave_(adm && adm.email);
+    var v = c.getAll([k, 'pc_sucio_dev', PH_SUCIO_]), s = pcLeer_(c, k, v[k]), sucio = Math.max(Number(v.pc_sucio_dev) || 0, Number(v[PH_SUCIO_]) || 0);
+    if (s && s.t > sucio && Array.isArray(s.lista)) return s.lista;
+  } catch (e) { console.warn('pruebaHistorialGuardado_ leer: ' + e); }
+  var t = Date.now(), lista = pruebaHistorial_(adm);
+  if (c && k) { try { pcGuardar_(c, k, JSON.stringify({ t: t, lista: lista }), PH_CACHE_SEG_); } catch (e) { console.warn('pruebaHistorialGuardado_: ' + e); } }
+  return lista;
+}
+/* Puro (lo prueba .github/pruebas-historial.js): de la lista ordenada, las n Recientes y las «primeros» más nuevas de cada
+   tipo entre las demás (lo que la pantalla muestra al abrir), y cuántas hay de cada tipo entre las demás (y cuántas nuevas). */
+function phPrimeros_(lista, n, primeros) {
+  var rec = lista.slice(0, n), resto = lista.slice(rec.length), van = {}, cuantos = {}, out = rec.slice();
+  resto.forEach(function (x) {
+    var q = cuantos[x.tipo] || (cuantos[x.tipo] = { n: 0, nuevas: 0 }); q.n++; if (!x.revisado) q.nuevas++;
+    if ((van[x.tipo] = (van[x.tipo] || 0) + 1) <= primeros) out.push(x);
+  });
+  return { lista: out, cuantos: cuantos, parcial: out.length < lista.length, total: lista.length };
+}
+/* La app: pruebasHistorial { primeros? } → { ok, tipos, recientes, lista } con «revisado» en cada una; con primeros, solo lo
+   de arriba (phPrimeros_) y además { parcial, cuantos, total }. */
+function pruebaHistorialApi_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
-  var lista = pruebaHistorial_(adm), rev = revisadoLeer_(adm);
+  var lista = pruebaHistorialGuardado_(adm), rev = revisadoLeer_(adm);
   lista.forEach(function (x) { x.revisado = revisadoEs_(rev, x.id, x.ts); });
-  return { ok: true, tipos: PH_TIPOS_, recientes: PH_RECIENTES_, lista: lista };
+  var out = { ok: true, tipos: PH_TIPOS_, recientes: PH_RECIENTES_, lista: lista }, primeros = Math.floor(Number(b && b.primeros) || 0);
+  if (primeros > 0) { var p = phPrimeros_(lista, PH_RECIENTES_, Math.min(primeros, PH_PRIMEROS_MAX_)); out.lista = p.lista; out.parcial = p.parcial; out.cuantos = p.cuantos; out.total = p.total; }
+  return out;
 }
 /* Al abrir una prueba que no se va a probar ahora (ya probada, cerrada, para elegir o solo para ver): su página, sus
    opciones y lo que Juan anotó, sin empezar una prueba guiada. { id: pr:<proyecto> | pv:<archivo> } */

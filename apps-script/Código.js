@@ -3754,7 +3754,7 @@ function hubApi_(body) {
       case 'mapasGuardar': return json_(mapasApi_(ses, 'guardar', body));                // { id, borrador | null } → guarda o borra el borrador de ese mapa
       case 'mapasAjustar': return json_(mapasApi_(ses, 'ajustar', body));                // { pedido } → Alma rehace el mapa (el JSON que pide la página)
       case 'mapasImplementar': return json_(mapasApi_(ses, 'implementar', body));        // { id, texto } → los ajustes del mapa como pedido nuevo para Claudio
-      case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses));                      // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste (pruebahistorial.js)
+      case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses, body));                // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste; { primeros: 10 } solo lo de arriba (pruebahistorial.js)
       case 'revisados': return json_(revisadoApi_(ses, 'leer', body));                      // Revisado (como Gmail): lo que ya abriste, por id (pruebahistorial.js)
       case 'revisadoMarcar': return json_(revisadoApi_(ses, 'marcar', body));               // { ids } → quedan revisados para este administrador
       case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)

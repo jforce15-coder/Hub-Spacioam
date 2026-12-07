@@ -512,7 +512,7 @@
     ".san-scope .san-prh-f>div{flex:1;min-width:0}.san-scope .san-prh-f b{display:block;font:500 14px/1.35 Montserrat,system-ui,sans-serif;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-prh-f.nuevo b{font-weight:700;color:#3E3F3F}",
     ".san-scope .san-prh-f em{display:block;margin-top:2px;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}.san-scope .san-prh-f small{display:block;margin-top:2px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".san-scope .san-prh-f .pt{flex:none;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.18)}.san-scope .san-prh-f.rev .pt{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k,#8E8A86);opacity:.55}",
-    ".san-scope .san-prh-f .ir{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-f:active{transform:scale(.99)}",
+    ".san-scope .san-prh-f .ir{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-f:active{transform:scale(.99)}.san-scope div.san-prh-f{cursor:default}.san-scope div.san-prh-f:active{transform:none}",
     ".san-scope .san-prh-g summary{display:flex;align-items:center;gap:8px;min-height:40px;list-style:none;cursor:pointer;color:#3E3F3F}.san-scope .san-prh-g summary::-webkit-details-marker{display:none}.san-scope .san-prh-g summary .san-pv-k{flex:1;font-size:10.5px;color:#3E3F3F}",
     ".san-scope .san-prh-g summary .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08)}.san-scope .san-prh-g summary .nv{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-prh-g summary .nv::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#E9826A;vertical-align:0}",
     ".san-scope .san-prh-g summary svg{flex:none;transition:transform .25s cubic-bezier(.22,.61,.36,1)}.san-scope .san-prh-g[open] summary svg{transform:rotate(180deg)}.san-scope .san-prh-otra{display:block;margin:14px auto 0;border:0;border-radius:999px;padding:11px 18px;background:#fff;color:#3E3F3F;font:600 12px Montserrat,system-ui,sans-serif;text-shadow:none;cursor:pointer}",
@@ -3840,6 +3840,7 @@
     Promise.resolve(cfg.pendientes.cargar()).then(function (r) {
       sondeoMarcar("pend", r);
       if (r && r.ok) AL.pendFoto = 0;   // ya es lo fresco, no la copia del teléfono
+      if (r && r.ok && r.pruebas && !AL.pvPrecargado) { AL.pvPrecargado = true; pvPrecargar(3000); }   // el inicio ya está libre: Pruebas y Mapas por detrás
       if (!(r && r.igual && AL.pendCargado)) pendAplicar(r);   // igual que lo de antes: no se repinta
       if ((AL.pend || []).some(function (q) { return q.estado === "publicando"; }) && E.ov.classList.contains("pend")) { clearTimeout(pendT); pendT = setTimeout(pendCargar, 15000); } }, function () {});
   }
@@ -3881,7 +3882,7 @@
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
-  function pendAbrir(on) { if (on) { AL.pvAntes = notiVisto(); PV.entrar = true; pendLista(); } else { PV.dec = null; PV.esfera = null; PV.abierto = null; } var ya = rocaEnHoja(); E.ov.classList.toggle("pend", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); revCargar(); } }
+  function pendAbrir(on) { if (on) { AL.pvAntes = notiVisto(); PV.entrar = true; pendLista(); } else { PV.dec = null; PV.esfera = null; PV.abierto = null; } var ya = rocaEnHoja(); E.ov.classList.toggle("pend", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); revCargar(); pvPrecargar(400); } }
   /* Notificaciones unida a Pendientes (Juan, 4-dic-2026: «Notificaciones todavía tiene su botón independiente. Ya habíamos
      dicho que lo íbamos a unir a pendientes»): con Pendientes y Notificaciones en la misma página, la campana suelta no
      existe; Notificaciones es una pestaña de Pendientes y sus nuevas suman al número del botón. */
@@ -3894,7 +3895,7 @@
     /* Pendientes v2 (pendTemas): «pruebas» y «noti» abren con solo Probar o solo Leer prendido; sin tab, todo */
     PV.apag = tab === "pruebas" && !phHay() ? { decidir: 1, leer: 1, curso: 1 } : tab === "noti" ? { decidir: 1, probar: 1, curso: 1 } : {};
     /* La plataforma de pruebas (4-dic-2026): «pruebas» abre la vista Pruebas (Recientes y por tipo); sin tab, la de siempre */
-    if (tab === "pruebas" && phHay()) { PV.vista = "pruebas"; PV.dec = null; prHistCargar(true); }
+    if (tab === "pruebas" && phHay()) { PV.vista = "pruebas"; PV.dec = null; prHistFresca(); }
     else if (PV.vista === "pruebas") PV.vista = pvVistaGuardada();
     if (tab) AL.pendTab = tab;
     else if (AL.pendTab === "noti" || (notiUnida() && !(AL.pend || []).length && notiNuevas())) AL.pendTab = notiUnida() && !(AL.pend || []).length && notiNuevas() ? "noti" : "si";
@@ -4176,7 +4177,7 @@
       if (v[0] === "pruebas" && !phHay()) return;   // la plataforma de pruebas, solo donde la página sabe abrirlas (el inicio)
       if (v[0] === "mapas" && !mapHay()) return;    // los mapas, junto a Pruebas (Juan, 6-dic-2026), solo donde la página sabe abrirlos
       var b = pvEl("button", PV.vista === v[0] ? "on" : "", v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(PV.vista === v[0])); b.setAttribute("data-vista", v[0]);
-      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; if (v[0] === "pruebas") prHistCargar(true); else if (v[0] === "mapas") mapCargar(true); else { try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} } pendLista(); };
+      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; if (v[0] === "pruebas") prHistFresca(); else if (v[0] === "mapas") mapFresca(); else { try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} } pendLista(); };
       sg.appendChild(b);
     });
     top.appendChild(sg); l.appendChild(top);
@@ -4326,19 +4327,51 @@
   }
   function phRev(x) { return !!x.revisado || revEs(REV.mapa, x.id, x.ts); }
   function phTipo(k) { var t = ((AL.prHist && AL.prHist.tipos) || []).filter(function (z) { return z.k === k; })[0]; return t ? t.n : ""; }
-  function prHistCargar(forzar) {
+  /* Rápido (Juan, 7-dic-2026: «debería ya estar de hecho precargado. O por lo menos una buena parte precargada, tal vez los
+     últimos 10 de cada cosa. Y ya después el resto»): 1) la copia de la última vez (cfg.pruebas.foto, SACopia.pruebas: sin
+     textos libres, con rayas y «actualizando…») se pinta al instante; 2) Pruebas y Mapas se piden por detrás al quedar libre
+     el inicio y al abrir Pendientes (pvPrecargar), así al tocar la pestaña ya están; 3) la primera llamada trae solo lo de
+     arriba ({ primeros: 10 }: las Recientes y las 10 más nuevas de cada tipo, con cuántas hay) y el resto llega al abrir un
+     grupo que tiene más (phTodo). La más nueva gana: una respuesta vieja que llega tarde no pisa a la nueva. */
+  var PH_PRIMEROS = 10;
+  function prHistCargar(forzar, todo) {
     if (!phHay() || (PV.phCargando && !forzar)) return;
-    PV.phCargando = true;
-    Promise.resolve(cfg.pruebas.historial()).then(function (r) {
-      PV.phCargando = false; AL.prHist = r && r.ok ? r : { ok: false, error: (r && r.error) || "" };
+    var H0 = AL.prHist, quiere = !!todo || !!(H0 && H0.ok && !H0.copia && !H0.parcial), n = PV.phN = (PV.phN || 0) + 1;   // si ya tenías todo, sigue todo
+    PV.phCargando = true; PV.phTodo = quiere;
+    var fin = function (r) {
+      if (n !== PV.phN) return;   // llegó tarde: ya hay una más nueva en camino
+      PV.phCargando = false; PV.phTodo = false; AL.prHistT = Date.now();
+      if (r && r.ok) { AL.prHist = r; AL.prHistFoto = 0; }
+      else if (!(AL.prHist && AL.prHist.ok && !AL.prHist.copia)) { AL.prHist = { ok: false, error: (r && r.error) || "" }; AL.prHistFoto = 0; }
       if (E.ov && E.ov.classList.contains("pend") && PV.vista === "pruebas" && !pendOcupado()) pendLista();
       phIrA();
-    }, function () { PV.phCargando = false; AL.prHist = AL.prHist && AL.prHist.ok ? AL.prHist : { ok: false }; if (E.ov && E.ov.classList.contains("pend") && PV.vista === "pruebas") pendLista(); phIrA(); });
+    };
+    Promise.resolve(cfg.pruebas.historial(quiere ? {} : { primeros: PH_PRIMEROS })).then(fin, function () { fin(null); });
+  }
+  /* Al tocar la pestaña: lo que ya está se pinta y, si tiene más de 20 s (o es la copia), se pide por detrás. */
+  function prHistFresca() { var H = AL.prHist; if (!H || H.copia || !H.ok || !AL.prHistT || Date.now() - AL.prHistT > 20000) prHistCargar(); }
+  /* El resto de la lista (al abrir un grupo que tiene más); solo, como mucho una vez cada 15 s si falló. */
+  function phTodo(auto) { if (PV.phTodo || (auto && PV.phTodoT && Date.now() - PV.phTodoT < 15000)) return; PV.phTodoT = Date.now(); prHistCargar(true, true); }
+  /* La copia del teléfono, la primera vez que hace falta y si todavía no llegó nada fresco. */
+  function phFoto() {
+    var f = cfg.pruebas && cfg.pruebas.foto; if (AL.prHist || AL.prHistFotoUsada || !f || !f.datos) return;
+    AL.prHistFotoUsada = true; AL.prHist = f.datos; AL.prHistFoto = f.t || 1;
+  }
+  /* Pruebas y Mapas por detrás, cuando la página está libre (sin competir con la apertura del inicio) y solo si faltan. */
+  function pvPrecargar(espera) {
+    var hazlo = function () {
+      if (d.hidden) return;
+      if (phHay() && (!AL.prHist || AL.prHist.copia || !AL.prHist.ok)) prHistCargar();
+      if (mapHay() && (!AL.mapas || AL.mapas.copia || !AL.mapas.ok)) mapCargar();
+    };
+    setTimeout(function () { if (w.requestIdleCallback) w.requestIdleCallback(hazlo, { timeout: 2500 }); else hazlo(); }, espera || 0);
   }
   function pvPruebas(l) {
+    phFoto();
     var H = AL.prHist;
     if (!H) { esqueleto(l, true); prHistCargar(); return; }
     if (!H.ok) { var v = pvEl("div", "san-pend-v", "No pude traer tus pruebas."); var ot = pvEl("button", "san-prh-otra", "Intentar otra vez"); ot.type = "button"; ot.onclick = function () { AL.prHist = null; prHistCargar(true); pendLista(); }; v.appendChild(ot); l.appendChild(v); return; }
+    if (H.copia) { fotoAviso(l, AL.prHistFoto); prHistCargar(); }
     var O = phOrdenar(H.lista, H.tipos, H.recientes);
     if (!O.recientes.length) { l.appendChild(pvEl("div", "san-pend-v", "Todavía no hay pruebas.")); return; }
     var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "pruebas");
@@ -4348,13 +4381,16 @@
     grid.appendChild(c);
     PV.phAb = PV.phAb || {};
     O.grupos.forEach(function (g) {
+      /* con la lista parcial, el número y las nuevas de todo el grupo vienen en cuantos; faltan: las que llegan al abrirlo */
+      var cu = H.parcial && H.cuantos && H.cuantos[g.k], total = cu ? Math.max(cu.n, g.items.length) : g.items.length, faltan = total > g.items.length;
       var dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", g.k); if (PV.phAb[g.k]) dt.open = true;
-      var sm = pvEl("summary"), nuevas = g.items.filter(function (x) { return !phRev(x); }).length;
-      sm.appendChild(pvClave(g.n, PH_COLOR[g.k] || "#8E8A86")); if (nuevas) sm.appendChild(pvEl("span", "nv", nuevas === 1 ? "1 nueva" : nuevas + " nuevas")); sm.appendChild(pvEl("span", "n", String(g.items.length)));
+      var sm = pvEl("summary"), nuevas = cu ? Math.max(0, cu.nuevas - g.items.filter(function (x) { return !x.revisado && phRev(x); }).length) : g.items.filter(function (x) { return !phRev(x); }).length;
+      sm.appendChild(pvClave(g.n, PH_COLOR[g.k] || "#8E8A86")); if (nuevas) sm.appendChild(pvEl("span", "nv", nuevas === 1 ? "1 nueva" : nuevas + " nuevas")); sm.appendChild(pvEl("span", "n", String(total)));
       sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16));
       dt.appendChild(sm);
-      dt.addEventListener("toggle", function () { PV.phAb[g.k] = dt.open; });
+      dt.addEventListener("toggle", function () { PV.phAb[g.k] = dt.open; if (dt.open && faltan && !H.copia) phTodo(); });
       g.items.forEach(function (x) { dt.appendChild(phFila(x, false)); });
+      if (faltan) { var mas = pvEl("div", "san-prh-f san-prh-mas"); mas.setAttribute("aria-hidden", "true"); mas.appendChild(textoORaya(pvEl("div"), null, "55%")); dt.appendChild(mas); if (dt.open && !H.copia) phTodo(true); }
       grid.appendChild(dt);
     });
     l.appendChild(grid);
@@ -4366,14 +4402,24 @@
   function mapHay() { return !!(cfg && cfg.mapas && cfg.mapas.lista && cfg.mapas.abrir); }
   function mapCargar(forzar) {
     if (!mapHay() || (PV.mapCargando && !forzar)) return;
-    PV.mapCargando = true;
-    var fin = function (r) { PV.mapCargando = false; AL.mapas = r && r.ok ? r : (AL.mapas && AL.mapas.ok ? AL.mapas : { ok: false }); if (E.ov && E.ov.classList.contains("pend") && PV.vista === "mapas" && !pendOcupado()) pendLista(); };
+    PV.mapCargando = true; var n = PV.mapN = (PV.mapN || 0) + 1;
+    var fin = function (r) {
+      if (n !== PV.mapN) return;   // llegó tarde
+      PV.mapCargando = false; AL.mapasT = Date.now();
+      if (r && r.ok) { AL.mapas = r; AL.mapasFoto = 0; } else if (!(AL.mapas && AL.mapas.ok && !AL.mapas.copia)) { AL.mapas = { ok: false }; AL.mapasFoto = 0; }
+      if (E.ov && E.ov.classList.contains("pend") && PV.vista === "mapas" && !pendOcupado()) pendLista();
+    };
     Promise.resolve(cfg.mapas.lista()).then(fin, function () { fin(null); });
   }
+  /* Como prHistFresca: lo que ya está se pinta y se pide por detrás si tiene más de 20 s (o es la copia). */
+  function mapFresca() { var M = AL.mapas; if (!M || M.copia || !M.ok || !AL.mapasT || Date.now() - AL.mapasT > 20000) mapCargar(); }
   function pvMapas(l) {
+    var f = cfg.mapas && cfg.mapas.foto;
+    if (!AL.mapas && !AL.mapasFotoUsada && f && f.datos) { AL.mapasFotoUsada = true; AL.mapas = f.datos; AL.mapasFoto = f.t || 1; }   // la copia del teléfono (SACopia.mapas)
     var M = AL.mapas;
     if (!M) { esqueleto(l, true); mapCargar(); return; }
     if (!M.ok) { var v = pvEl("div", "san-pend-v", "No pude traer los mapas."); var ot = pvEl("button", "san-prh-otra", "Intentar otra vez"); ot.type = "button"; ot.onclick = function () { AL.mapas = null; mapCargar(true); pendLista(); }; v.appendChild(ot); l.appendChild(v); return; }
+    if (M.copia) { fotoAviso(l, AL.mapasFoto); mapCargar(); }
     var L = M.mapas || []; if (!L.length) { l.appendChild(pvEl("div", "san-pend-v", "Todavía no hay mapas.")); return; }
     var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "mapas");
     var conB = L.filter(function (x) { return x.ajustes; }), esferas = [];
@@ -4383,28 +4429,31 @@
       pvCabeza(c, titulo, "#3E3F3F", items.length); items.forEach(function (x) { c.appendChild(mapFila(x)); }); grid.appendChild(c);
     };
     if (conB.length) tarjeta("Con borrador", conB, "borrador");
-    esferas.forEach(function (e) { tarjeta(e, L.filter(function (x) { return x.esfera === e && !x.ajustes; }), e); });
+    esferas.forEach(function (e) { tarjeta(e || "Otro", L.filter(function (x) { return x.esfera === e && !x.ajustes; }), e); });
     [].slice.call(grid.children).forEach(function (c) { if (c.querySelectorAll(".san-prh-f").length === 0) c.remove(); });
     var todos = pvEl("button", "san-prh-otra", "Abrir la librería completa"); todos.type = "button"; todos.onclick = function () { cfg.mapas.abrir(""); };
     l.appendChild(grid); l.appendChild(todos);
   }
   function mapFila(x) {
-    var b = pvEl("button", "san-prh-f " + (x.ajustes && !x.enviado ? "nuevo" : "rev")); b.type = "button"; b.setAttribute("data-id", x.id);
+    /* la copia del teléfono no es botón (nada se decide con ella): sin id, el título que no se guardó sale como raya */
+    var b = pvEl(x.copia ? "div" : "button", "san-prh-f " + (x.ajustes && !x.enviado ? "nuevo" : "rev")); if (!x.copia) { b.type = "button"; b.setAttribute("data-id", x.id); }
     var pt = pvEl("i", "pt"); pt.style.setProperty("--k", "#E9826A"); b.appendChild(pt);
-    var dv = pvEl("div"); dv.appendChild(pvEl("b", "", x.titulo || "Mapa"));
+    var dv = pvEl("div"); dv.appendChild(x.copia ? textoORaya(pvEl("b"), x.titulo, "62%") : pvEl("b", "", x.titulo || "Mapa"));
     dv.appendChild(pvEl("em", "", [x.pasos ? x.pasos + " pasos" : "", x.ajustes ? (x.enviado ? "enviado a Claudio" : x.ajustes === 1 ? "1 ajuste en borrador" : x.ajustes + " ajustes en borrador") : ""].filter(Boolean).join(" · ")));
     if (x.resumen) dv.appendChild(pvEl("small", "", x.resumen.length > 110 ? x.resumen.slice(0, 108) + "…" : x.resumen));
-    b.appendChild(dv); b.appendChild(pvEl("span", "ir", "Ver ›"));
+    b.appendChild(dv); if (x.copia) return b;
+    b.appendChild(pvEl("span", "ir", "Ver ›"));
     b.onclick = function () { tocado(b); cfg.mapas.abrir(x.id); };
     return b;
   }
   function phFila(x, conTipo) {
-    var b = pvEl("button", "san-prh-f " + (phRev(x) ? "rev" : "nuevo")); b.type = "button"; b.setAttribute("data-id", x.id); b.setAttribute("data-tipo", x.tipo);
+    /* la copia del teléfono (SACopia.pruebas) no es botón: sin id ni textos libres; el título y la línea salen como raya */
+    var b = pvEl(x.copia ? "div" : "button", "san-prh-f " + (phRev(x) ? "rev" : "nuevo")); if (!x.copia) { b.type = "button"; b.setAttribute("data-id", x.id); } b.setAttribute("data-tipo", x.tipo);
     var pt = pvEl("i", "pt"); pt.style.setProperty("--k", PH_COLOR[x.tipo] || "#8E8A86"); b.appendChild(pt);
-    var dv = pvEl("div"); dv.appendChild(pvEl("b", "", x.titulo || "Prueba"));
+    var dv = pvEl("div"); dv.appendChild(x.copia ? textoORaya(pvEl("b"), x.titulo, "68%") : pvEl("b", "", x.titulo || "Prueba"));
     dv.appendChild(pvEl("em", "", [conTipo ? phTipo(x.tipo) : "", x.proyecto, pvHace(x.ts)].filter(Boolean).join(" · ")));
-    if (x.linea) dv.appendChild(pvEl("small", "", x.linea));
-    b.appendChild(dv);
+    if (x.linea) dv.appendChild(pvEl("small", "", x.linea)); else if (x.copia) dv.appendChild(textoORaya(pvEl("small"), null, "40%"));
+    b.appendChild(dv); if (x.copia) return b;
     b.appendChild(pvEl("span", "ir", phProbar(x) ? (x.medias ? "Seguir ›" : "Probar ›") : "Ver ›"));
     b.onclick = function () { tocado(b); phAbrir(x, b); };
     return b;
@@ -4421,7 +4470,7 @@
   function phIrA() {
     var id = PV.irA; if (!id || !phHay()) return;
     var L = (AL.prHist && AL.prHist.ok && AL.prHist.lista) || [];
-    if (!AL.prHist) return;   // espera la lista
+    if (!AL.prHist || AL.prHist.copia) return;   // espera la lista (la fresca: la copia no tiene ids)
     PV.irA = null;
     var x = L.filter(function (z) { return z.id === id || z.id === "pr:" + id || z.id === "pv:" + id || z.proyecto_id === id; })[0];
     if (!x) x = /^pv:/.test(id) ? { id: id, titulo: "Prototipo", estado: "visual" } : { id: /^pr:/.test(id) ? id : "pr:" + id, proyecto_id: id.replace(/^pr:/, ""), titulo: "Prueba" };

@@ -199,7 +199,7 @@
     pruebaNota: function (b) { return call('pruebaNota', b || {}); },
     pruebaElegir: function (b) { return call('pruebaElegir', b || {}); },
     /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
-    pruebasHistorial: function () { return call('pruebasHistorial', {}); },
+    pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.primeros ? { primeros: o.primeros } : {}); },   // { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026)
     pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },
     /* Mapas en Alma (6-dic-2026, apps-script/mapas.js · alma/mapas.html): los borradores, rehacer el mapa e Implementar */
     mapasBorradores: function () { return call('mapasBorradores', {}); },

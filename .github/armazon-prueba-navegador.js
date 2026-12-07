@@ -88,6 +88,21 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       else ok(r.eh / r.Hh >= 0.6 && r.ew / r.W >= 0.9, nom + ' · 1 · ' + que + ': el prototipo usa todo el ancho y al menos el 60 % del alto (' + Math.round(r.eh / r.Hh * 100) + ' %)');
       ok(r.llena >= 0.97, nom + ' · 1 · ' + que + ': el aparato llena su espacio a lo ancho o a lo alto (' + Math.round(r.llena * 100) + ' %)');
     };
+    /* 6 · deslizar hacia abajo para regresar, solo desde la barra de arriba (Juan, 7-dic-2026: A) */
+    if (W === 390) {
+      const desliza = (p, sel, dy) => p.evaluate(([sel, dy]) => { const e = document.querySelector(sel), r = e.getBoundingClientRect(), x = r.left + r.width * .55, y = r.top + r.height / 2;
+        const ev = (t, yy, tg) => (tg || e).dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: yy, pointerId: 1, pointerType: 'touch' }));
+        ev('pointerdown', y); ev('pointerup', y + dy, e); }, [sel, dy]);
+      const sigue = p => p.evaluate(() => !!document.querySelector('.sap'));
+      let p = await abre('banco');
+      await desliza(p, '.sap .sap-esc', 160); await p.waitForTimeout(400);
+      ok(await sigue(p), nom + ' · 6 · deslizar hacia abajo en el prototipo NO cierra la prueba (B no)');
+      await desliza(p, '.sap .sap-top', 30); await p.waitForTimeout(400);
+      ok(await sigue(p), nom + ' · 6 · un deslizar cortito en la barra de arriba no cierra');
+      await desliza(p, '.sap .sap-top', 110); await p.waitForTimeout(700);
+      ok(!(await sigue(p)) && !p.errs.length, nom + ' · 6 · deslizar hacia abajo desde la barra de arriba regresa (A)' + (p.errs.length ? ': ' + p.errs[0] : ''));
+      await p.close();
+    }
     /* Con banco */
     let p = await abre('banco');
     grande(await medir(p), 'con banco');

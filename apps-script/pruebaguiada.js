@@ -559,25 +559,74 @@ function pruebaArchivo_(data, mime, proyecto) {
 }
 /* { proyecto_id, texto?, foto?: base64, foto_mime?, audio?: base64, audio_mime?, voz?: true (texto dictado), donde? (lo que estaba
    viendo: herramienta · opción · paso) }. Un prototipo solo (prueba_id pv:<archivo>, sin proyecto) guarda su nota con su id
-   (pvNotaGuardar_, pruebahistorial.js): el micrófono sirve en toda prueba (Juan, 5-dic-2026). */
+   (pvNotaGuardar_, pruebahistorial.js): el micrófono sirve en toda prueba (Juan, 5-dic-2026).
+   Nota de voz sin perderse (Juan, 7-dic-2026: «dice que se está guardando y se guarda en teoría, no debería de pasar esto»):
+   el teléfono manda el audio UNA vez con transcribir: true y su cid. Primero queda el audio en Drive; después se pasa a texto
+   (si falla, la nota queda igual como «Nota de voz» con su audio); el mismo cid que vuelve (reintento) no se guarda dos veces.
+   Cada intento deja su rastro sin texto ni audio (notaTraza_, robot notas_voz_diag); { traza } lo manda el teléfono cuando
+   falla de su lado (sin permiso del micrófono, nada grabado, sin red). */
 function pruebaNota_(adm, b) {
+  if (b.traza) { notaTraza_(Object.assign({ de: 'telefono' }, notaTrazaBase_(b), { etapa: String(b.traza.etapa || '').slice(0, 30), error: String(b.traza.error || '').slice(0, 160), audio: Number(b.traza.bytes) || 0 })); return { ok: true }; }
+  var r = null;
+  try { r = pruebaNotaGuardar_(adm, b); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+  notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '', repetida: !!(r && r.repetida), con_texto: !!(r && r.nota && r.nota.voz && r.nota.texto && r.nota.texto !== 'Nota de voz'), archivo: r && r.nota && r.nota.adjunto ? r.nota.adjunto.id : '' }));
+  return r;
+}
+function pruebaNotaGuardar_(adm, b) {
   var texto = String(b.texto || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500), adj = null;
   if (!texto && !b.foto && !b.audio) return { ok: false, error: 'Escribe algo, o manda una foto o una nota de voz.' };
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
   var donde = String(b.donde || '').replace(/[\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  var cid = String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
+  var ya = cid ? pruebaNotaPorCid_(b.proyecto_id, pv, cid) : null;
+  if (ya) return { ok: true, repetida: true, nota: { ts: ya.ts, texto: ya.texto, adjunto: ya.adjunto || null, voz: !!ya.voz } };
   if (b.foto || b.audio) {
     var pid = String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40), ar = b.foto ? pruebaArchivo_(b.foto, b.foto_mime || 'image/jpeg', pid) : pruebaArchivo_(b.audio, b.audio_mime, pid);
     if (ar.error) return { ok: false, error: ar.error }; adj = ar;
   }
+  if (b.audio && !texto && (b.transcribir === true || b.transcribir === 'true')) {   // el audio ya está en Drive: pasarlo a texto no lo arriesga
+    try { texto = String(transcribir_(DriveApp.getFileById(adj.id).getBlob()) || '').trim().slice(0, 1500); } catch (e) { texto = ''; }
+  }
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var a = { ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto || (adj ? (/^audio/.test(adj.mime) ? 'Nota de voz' : 'Foto') : '') };
-    if (adj) a.adjunto = adj; if (b.voz) a.voz = true; if (donde) a.donde = donde;
+    if (adj) a.adjunto = adj; if (b.voz) a.voz = true; if (donde) a.donde = donde; if (cid) a.cid = cid;
     if (pv) return pvNotaGuardar_(pv, a);
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
     m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
     return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: adj, voz: !!a.voz }, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }
+}
+/* La nota que ya llegó con ese cid (un reintento del teléfono tras perder la respuesta) */
+function pruebaNotaPorCid_(proyecto_id, pv, cid) {
+  var l = [];
+  try { if (pv) l = pvNotasCrudas_(pv); else { var m = pruebaProyecto_(proyecto_id); l = (m && m.ajustes) || []; } } catch (e) { l = []; }
+  return l.filter(function (x) { return x && x.cid === cid; })[0] || null;
+}
+var NOTA_TRAZA_ = 'nota_traza', NOTA_TRAZA_MAX_ = 40;
+function notaTrazaBase_(b) {
+  return { prueba: String(b.prueba_id || '').slice(0, 60), proyecto: String(b.proyecto_id || '').slice(0, 40), cid: String(b.cid || '').slice(0, 40),
+    audio: b.audio ? String(b.audio).length : 0, mime: String(b.audio_mime || '').split(';')[0].slice(0, 30) };
+}
+function notaTraza_(e) {
+  try {
+    var pp = PropertiesService.getScriptProperties(), l = []; try { l = JSON.parse(pp.getProperty(NOTA_TRAZA_) || '[]'); } catch (x) { l = []; }
+    e.ts = Date.now(); l.push(e); l = l.slice(-NOTA_TRAZA_MAX_); var s = JSON.stringify(l);
+    while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
+    pp.setProperty(NOTA_TRAZA_, s);
+  } catch (x) {}
+}
+/* Robot notas_voz_diag: el rastro de las últimas notas (sin texto ni audio) y los últimos archivos de la carpeta de notas
+   (nombre, tamaño, fecha): dice si el audio llegó al Hub aunque la nota no haya quedado. */
+function notasVozDiag_(n) {
+  var traza = []; try { traza = JSON.parse(PropertiesService.getScriptProperties().getProperty(NOTA_TRAZA_) || '[]'); } catch (e) {}
+  var archivos = [];
+  try {
+    var it = pruebaCarpeta_().getFiles(), todos = [];
+    while (it.hasNext() && todos.length < 400) { var f = it.next(); todos.push({ nombre: f.getName(), bytes: f.getSize(), ts: f.getDateCreated().getTime() }); }
+    todos.sort(function (a, b) { return b.ts - a.ts; }); archivos = todos.slice(0, Math.min(40, Number(n) || 15));
+  } catch (e) { archivos = [{ error: String(e.message || e).slice(0, 160) }]; }
+  return { ok: true, traza: traza.slice(-(Number(n) || 15)), archivos: archivos };
 }
 /* { proyecto_id, grupo, opcion } → se guarda, y la última elección de cada grupo es la que vale. opcion "" = «Deshacer»: la
    pregunta vuelve a quedar sin elegir (Juan, 5-dic-2026: elegir es un botón aparte y se puede deshacer). */

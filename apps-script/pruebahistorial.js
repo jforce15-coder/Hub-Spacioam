@@ -178,7 +178,7 @@ function pvNotas_(fid) { return pvNotasCrudas_(fid).map(function (a) { return { 
 function pvNotaGuardar_(fid, a) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var l = pvNotasCrudas_(fid); l.push({ ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '' });
+    var l = pvNotasCrudas_(fid); l.push({ ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined });   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
     l = l.slice(-PV_NOTAS_MAX_); var s = JSON.stringify(l);
     while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
     PropertiesService.getScriptProperties().setProperty(PV_NOTAS_ + fid, s);

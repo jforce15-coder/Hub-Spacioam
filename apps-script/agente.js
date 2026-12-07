@@ -212,7 +212,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit'];
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'navegador_safari'];
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -380,6 +380,9 @@ function agHerramientas_() {
         tipo: { type: 'string', enum: ['cancion', 'artista', 'album', 'playlist', 'mood'] }, dispositivo: s('Dónde (como lo dijo: sala, cocina, cuarto, teléfono…). Vacío = donde ya suena'), nivel: { type: 'number', description: 'Volumen 0-100' } }, ['accion']),
     /* Casa (casa.js, #1132): solo un comando de la lista de Ajustes → Casa; lo que diga Juan nunca va al Asistente. */
     T('casa_comando', 'Prende o apaga algo de la casa (lista de Casa). Sin comando: la lista. Solo Juan.', { comando: s('Etiqueta y sala') }),
+    T('navegador_safari', 'El Safari del iPad de Juan (Userscripts), no el navegador de la app. estado · vincular (los 6 números del chip) · abrir · leer (elementos con id; ⚠ = compra, paga, envía, borra o confirma) · tocar o escribir por id · bajar · atras. necesita_permiso: pregúntale y repite con confirmado solo con su sí; te_toca: «te toca a ti». Solo Juan.',
+      { accion: { type: 'string', enum: ['estado', 'vincular', 'abrir', 'leer', 'tocar', 'escribir', 'bajar', 'atras'] }, codigo: AG_S_, url: AG_S_, para: AG_S_, id: AG_S_, texto: AG_S_, enter: { type: 'boolean' },
+        confirmado: CAL_SI_, cuanto: { type: 'string', enum: ['poco', 'pantalla', 'subir', 'inicio', 'final'] } }, ['accion']),   // safari.js (#1374)
     /* Lectura de la semana (lectura.js, T6): la fuente se prueba antes de guardarla. */
     T('lectura_ajustar', 'Temas y fuentes de la Lectura (Kindle); tema «+a,-b» marca. Sin datos: lista. Solo Juan.', { tema: AG_S_, url: s('RSS/web'), nombre: AG_S_, quitar: { type: 'boolean' } }),   // Ronda 10: «+a,-b» marca o desmarca en Mis temas (sin subir el tope)
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
@@ -1107,6 +1110,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rc.length ? { conversaciones: rc } : { error: 'No encontré una conversación reciente con ' + inp.persona + '.' };
     }
     case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado || rLe.favoritos)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || (rLe.favoritos ? 'Mis temas: ' + rLe.favoritos.join(', ') : rLe.quitadas.join(', '))) }); return rLe; }   // lectura.js
+    case 'navegador_safari': return safariHerr_(adm, inp);   // safari.js (#1374): el Safari del iPad de Juan; solo el principal
     case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
     case 'pedir_a_agente': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal trabaja con los agentes.' }; var ag = agente_(inp.agente); if (!ag) return { ok: false, error: 'No tengo ese agente. Tengo: ' + agentes_().map(function (a) { return a.id; }).join(', ') }; var rAg = agenteCorrer_(ag, 'pedido', String(inp.pedido || ''));

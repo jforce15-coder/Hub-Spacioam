@@ -738,6 +738,8 @@ jobs:
         # 16-nov: Juan quiere que Claudio sea local para no gastar créditos de ElevenLabs en sesiones largas de trabajo (#629):
         # el dictado y la voz del iPhone en la app, y aquí el turno con el modelo rápido.
         run: node .github/claudio-local.js apps-script
+      - name: Navegador Safari del iPad (vincular, cola de órdenes y reglas del script)
+        run: node .github/safari-navegador.js apps-script
       - name: Respaldo de voz local, sin créditos de ElevenLabs Alma sigue con su voz local, el indicador, el tope, la prueba ligera y las alertas (dobles)
         # 23-nov: Juan quiere que al acabarse los créditos de ElevenLabs Alma pase sola a su voz local (no la del iPhone) y vuelva
         # sola al renovarse; alerta al 80 % del tope y registro de cuándo está en local.

@@ -494,7 +494,7 @@
     ".san-scope .san-pv-cn{flex:none;display:grid;gap:10px}.san-scope .san-pv-cn button{min-height:70px;border:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;text-align:left;cursor:pointer;transition:opacity .25s,transform .18s cubic-bezier(.22,.61,.36,1);font:inherit;color:#3E3F3F}.san-scope .san-pv-cn button:active{transform:scale(.97)}.san-scope .san-pv-cn button b{font:400 28px/1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F}.san-scope .san-pv-cn button.off{opacity:.45}.san-scope .san-pv-cn button{padding:10px 10px}.san-scope .san-pv-cn .san-pv-k{letter-spacing:.05em;gap:5px;max-width:100%}@media (max-width:430px){.san-scope .san-pv-cn{gap:8px}.san-scope .san-pv-cn button{padding:10px 8px}.san-scope .san-pv-cn .san-pv-k{font-size:9px;letter-spacing:.02em;gap:4px}}",
     ".san-scope .san-pv-g{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:10px}.san-scope .san-pv-g>[data-col='2']{grid-column:1 / -1}",
     /* Pruebas en dos clases: «Ya en la app» y «Prototipos», cada una con su título que cruza la cuadrícula */
-    ".san-scope .san-prh-sec{grid-column:1 / -1;margin:8px 4px -2px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.san-scope .san-prh-sec b{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-sec span{font:500 12px Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".san-scope .san-prh-sec{grid-column:1 / -1;margin:8px 4px -2px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.san-scope .san-prh-sec b{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-sec span{font:500 12px Montserrat,system-ui,sans-serif;color:#6F6867}",
     "@media (min-width:700px){.san-scope .san-pv-hoja .san-pend-l{padding:6px 24px 32px;gap:14px}.san-scope .san-pv-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.san-scope .san-pv-g>[data-col='2']{grid-column:span 2}.san-scope .san-pv-dec,.san-scope .san-pv-dec+*{width:100%;max-width:680px;margin-left:auto;margin-right:auto}.san-scope .san-pv-mig{width:100%;max-width:680px;margin:0 auto}}",
     ".san-scope .san-pv-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:100%;text-align:left;border:0;padding:12px 14px 14px;font:inherit;color:#3E3F3F}.san-scope button.san-pv-card{cursor:pointer;transition:transform .18s cubic-bezier(.22,.61,.36,1)}.san-scope button.san-pv-card:active{transform:scale(.985)}",
     ".san-scope .san-pv-kf{display:flex;align-items:center;gap:8px;min-width:0}.san-scope .san-pv-kf .san-pv-k{flex:1}.san-scope .san-pv-kf .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08);color:#3E3F3F}",
@@ -516,6 +516,7 @@
     ".san-scope .san-prh-f>div{flex:1;min-width:0}.san-scope .san-prh-f b{display:block;font:500 14px/1.35 Montserrat,system-ui,sans-serif;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-prh-f.nuevo b{font-weight:700;color:#3E3F3F}",
     ".san-scope .san-prh-f em{display:block;margin-top:2px;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}.san-scope .san-prh-f small{display:block;margin-top:2px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".san-scope .san-prh-f .pt{flex:none;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.18)}.san-scope .san-prh-f.rev .pt{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k,#8E8A86);opacity:.55}",
+    ".san-scope .san-prh-ic{flex:none;position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--k);background:var(--kf)}.san-scope .san-prh-f.rev .san-prh-ic{opacity:.62}.san-scope .san-prh-f.nuevo .san-prh-ic::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 2px rgba(255,255,255,.92)}.san-scope .san-prh-sec .san-prh-ic{width:26px;height:26px;border-radius:9px}",
     ".san-scope .san-prh-f .ir{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-f:active{transform:scale(.99)}.san-scope div.san-prh-f{cursor:default}.san-scope div.san-prh-f:active{transform:none}",
     ".san-scope .san-prh-g summary{display:flex;align-items:center;gap:8px;min-height:40px;list-style:none;cursor:pointer;color:#3E3F3F}.san-scope .san-prh-g summary::-webkit-details-marker{display:none}.san-scope .san-prh-g summary .san-pv-k{flex:1;font-size:10.5px;color:#3E3F3F}",
     ".san-scope .san-prh-g summary .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08)}.san-scope .san-prh-g summary .nv{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-prh-g summary .nv::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#E9826A;vertical-align:0}",
@@ -4382,9 +4383,20 @@
      tipo, proyecto, fecha, estado y revisado; la página se pide al abrirla. «Por probar» abre la prueba guiada
      (cfg.pruebas.abrir); lo demás se abre para ver, elegir y anotar (cfg.pruebas.ver, js/sa-prueba.js). Enlace directo:
      alma/inicio.html?prueba=<id> (SANav.prueba). cfg.pruebas.historial() → { tipos, recientes, lista }. */
-  var PH_COLOR = { app: "#2F6B47", elegir: "#8C6FA8", funciona: "#4F6F9E", ver: "#8E8A86" };
   /* Dos clases (Juan, 7-dic-2026): lo ya hecho en la app, para usarlo y decir si funciona, y los prototipos, para decidir */
   var PH_CLASES = [{ k: "app", n: "Ya en la app", sub: "Úsalo y dime si funciona" }, { k: "proto", n: "Prototipos", sub: "Para decidir antes de construir" }];
+  /* La etiqueta de cada clase es un ícono con su color, sin nombre (Juan, 7-dic-2026: «no le pondría el nombre a la etiqueta.
+     En su lugar… algún icono y algún color distinto para diferenciarlas… que se sepa que uno es prototipo y el otro es prueba
+     de resultados»). El nombre queda para VoiceOver (aria-label) y al dejar el dedo encima (title). */
+  var PH_ICONO = {
+    app: { c: "#2F6B47", f: "rgba(47,107,71,.13)", n: "Prueba de resultados: ya está en la app", d: '<circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.5 2.5 4.8-5"/>' },
+    proto: { c: "#7E5FA6", f: "rgba(126,95,166,.13)", n: "Prototipo: para decidir antes de construir", d: '<path d="M4.5 19.5l3.8-.9L18.6 8.3a2 2 0 0 0-2.9-2.9L5.4 15.7z"/><path d="M14.2 6.9l2.9 2.9"/>' }
+  };
+  function phIcono(cl) {
+    var k = PH_ICONO[cl] || PH_ICONO.proto, i = pvEl("i", "san-prh-ic");
+    i.style.setProperty("--k", k.c); i.style.setProperty("--kf", k.f); i.setAttribute("role", "img"); i.setAttribute("aria-label", k.n); i.title = k.n; i.innerHTML = svg(k.d, 17);
+    return i;
+  }
   function phClase(g, tipos) { var t = (tipos || []).filter(function (z) { return z.k === g.k; })[0]; return (t && t.clase) || (g.k === "app" ? "app" : "proto"); }
   function phHay() { return !!(cfg && cfg.pruebas && cfg.pruebas.historial && cfg.pruebas.ver); }
   /* Puro (lo prueba la revisión): las n más recientes y las demás por tipo, en el orden de los tipos, de la más nueva a la más vieja. */
@@ -4398,7 +4410,6 @@
     }).filter(function (g) { return g.items.length; }) };
   }
   function phRev(x) { return !!x.revisado || revEs(REV.mapa, x.id, x.ts); }
-  function phTipo(k) { var t = ((AL.prHist && AL.prHist.tipos) || []).filter(function (z) { return z.k === k; })[0]; return t ? t.n : ""; }
   /* Rápido (Juan, 7-dic-2026: «debería ya estar de hecho precargado. O por lo menos una buena parte precargada, tal vez los
      últimos 10 de cada cosa. Y ya después el resto»): 1) la copia de la última vez (cfg.pruebas.foto, SACopia.pruebas: sin
      textos libres, con rayas y «actualizando…») se pinta al instante; 2) Pruebas y Mapas se piden por detrás al quedar libre
@@ -4449,22 +4460,22 @@
     var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "pruebas");
     var c = pvEl("div", "san-pv-card san-vidrio san-prh"); c.setAttribute("data-col", "2"); c.setAttribute("data-ph", "recientes");
     pvCabeza(c, "Recientes", "#3E3F3F", O.recientes.length);
-    O.recientes.forEach(function (x) { c.appendChild(phFila(x, true)); });
+    O.recientes.forEach(function (x) { c.appendChild(phFila(x)); });
     grid.appendChild(c);
     PV.phAb = PV.phAb || {};
     var secVista = {};
     O.grupos.forEach(function (g) {
       var cl = phClase(g, H.tipos);
-      if (!secVista[cl]) { secVista[cl] = 1; var sc = PH_CLASES.filter(function (z) { return z.k === cl; })[0]; if (sc) { var hd = pvEl("div", "san-prh-sec"); hd.setAttribute("data-clase", cl); hd.appendChild(pvEl("b", "", sc.n)); hd.appendChild(pvEl("span", "", sc.sub)); grid.appendChild(hd); } }
+      if (!secVista[cl]) { secVista[cl] = 1; var sc = PH_CLASES.filter(function (z) { return z.k === cl; })[0]; if (sc) { var hd = pvEl("div", "san-prh-sec"); hd.setAttribute("data-clase", cl); hd.setAttribute("aria-label", sc.n); hd.appendChild(phIcono(cl)); hd.appendChild(pvEl("span", "", sc.sub)); grid.appendChild(hd); } }
       /* con la lista parcial, el número y las nuevas de todo el grupo vienen en cuantos; faltan: las que llegan al abrirlo */
       var cu = H.parcial && H.cuantos && H.cuantos[g.k], total = cu ? Math.max(cu.n, g.items.length) : g.items.length, faltan = total > g.items.length;
       var dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", g.k); if (PV.phAb[g.k]) dt.open = true;
       var sm = pvEl("summary"), nuevas = cu ? Math.max(0, cu.nuevas - g.items.filter(function (x) { return !x.revisado && phRev(x); }).length) : g.items.filter(function (x) { return !phRev(x); }).length;
-      sm.appendChild(pvClave(g.n, PH_COLOR[g.k] || "#8E8A86")); if (nuevas) sm.appendChild(pvEl("span", "nv", nuevas === 1 ? "1 nueva" : nuevas + " nuevas")); sm.appendChild(pvEl("span", "n", String(total)));
+      sm.appendChild(pvClave(g.n, (PH_ICONO[cl] || PH_ICONO.proto).c)); if (nuevas) sm.appendChild(pvEl("span", "nv", nuevas === 1 ? "1 nueva" : nuevas + " nuevas")); sm.appendChild(pvEl("span", "n", String(total)));
       sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16));
       dt.appendChild(sm);
       dt.addEventListener("toggle", function () { PV.phAb[g.k] = dt.open; if (dt.open && faltan && !H.copia) phTodo(); });
-      g.items.forEach(function (x) { dt.appendChild(phFila(x, false)); });
+      g.items.forEach(function (x) { dt.appendChild(phFila(x)); });
       if (faltan) { var mas = pvEl("div", "san-prh-f san-prh-mas"); mas.setAttribute("aria-hidden", "true"); mas.appendChild(textoORaya(pvEl("div"), null, "55%")); dt.appendChild(mas); if (dt.open && !H.copia) phTodo(true); }
       grid.appendChild(dt);
     });
@@ -4521,12 +4532,12 @@
     b.onclick = function () { tocado(b); cfg.mapas.abrir(x.id); };
     return b;
   }
-  function phFila(x, conTipo) {
+  function phFila(x) {
     /* la copia del teléfono (SACopia.pruebas) no es botón: sin id ni textos libres; el título y la línea salen como raya */
     var b = pvEl(x.copia ? "div" : "button", "san-prh-f " + (phRev(x) ? "rev" : "nuevo")); if (!x.copia) { b.type = "button"; b.setAttribute("data-id", x.id); } b.setAttribute("data-tipo", x.tipo);
-    var pt = pvEl("i", "pt"); pt.style.setProperty("--k", PH_COLOR[x.tipo] || "#8E8A86"); b.appendChild(pt);
+    b.appendChild(phIcono(phClase({ k: x.tipo }, AL.prHist && AL.prHist.tipos)));   // la clase va en el ícono, sin su nombre
     var dv = pvEl("div"); dv.appendChild(x.copia ? textoORaya(pvEl("b"), x.titulo, "68%") : pvEl("b", "", x.titulo || "Prueba"));
-    dv.appendChild(pvEl("em", "", [conTipo ? phTipo(x.tipo) : "", x.proyecto, phFecha(x)].filter(Boolean).join(" · ")));
+    dv.appendChild(pvEl("em", "", [x.proyecto, phFecha(x)].filter(Boolean).join(" · ")));
     if (x.linea) dv.appendChild(pvEl("small", "", x.linea)); else if (x.copia) dv.appendChild(textoORaya(pvEl("small"), null, "40%"));
     b.appendChild(dv); if (x.copia) return b;
     b.appendChild(pvEl("span", "ir", phProbar(x) ? (x.medias ? "Seguir ›" : "Probar ›") : "Ver ›"));

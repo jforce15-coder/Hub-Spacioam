@@ -835,7 +835,8 @@ nadie cobra de más sin un nuevo sí).
    Las opciones que se dieron eran: A) **con la tabla de arriba, y si no queda claro pregunta una
    sola cosa** · B) siempre le pregunta a la persona · C) siempre propone producto final y ofrece el desarrollo después.
    Recomendado: **A**.
-7. **Cuánto es gratis.** A) **una cantidad de tokens de Alma al mes** (p. ej. el gratuito de por vida de la sección 3g,
+7. **Cuánto es gratis.** Decidido (Juan, 7-dic-2026): **A**, una cantidad de tokens de Alma al mes sin tarjeta, y
+   después se paga lo que se usa (con el cobro de la decisión 4). Opciones: A) **una cantidad de tokens de Alma al mes** (p. ej. el gratuito de por vida de la sección 3g,
    US$10 de costo) y después se paga lo que se usa · B) nada gratis: solo lo que no cuesta (voz local, ver datos) ·
    C) gratis solo el primer mes. Recomendado: **A**: la persona prueba Alma de verdad sin tarjeta, y el costo para
    Spacio AM ya está medido y acotado.

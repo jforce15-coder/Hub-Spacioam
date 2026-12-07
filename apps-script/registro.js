@@ -229,7 +229,10 @@ function regUpsert_(b) {
       if (guion) {
         var bAntes = pruebaBuildNum_(m.guion && m.guion.build), bNueva = pruebaBuildNum_(guion.build);
         if (bAntes && bNueva && bNueva < bAntes) return { ok: false, error: 'Ya hay una prueba de este proyecto con una build más nueva (' + m.guion.build + ').' };
+        var bancoViejo = m.guion && m.guion.banco && m.guion.banco !== guion.banco ? m.guion.banco : '';
         m.guion = guion; m.prueba = null; cambios.push('guion: ' + guion.pasos.length + ' pasos' + (guion.build ? ' · build ' + guion.build : ''));   // la nueva reemplaza a la vieja: no se apilan
+        /* Su banco viejo no queda suelto en Pruebas como otro prototipo del mismo tema (Juan, 7-dic-2026): se archiva */
+        if (bancoViejo && !todas.some(function (x) { return x.id !== m.id && x.guion && x.guion.banco === bancoViejo; })) { try { pruebasArchivar_(['pv:' + bancoViejo]); cambios.push('banco viejo archivado'); } catch (e) { console.error('pruebasArchivar_: ' + e); } }
       }
       var estF = regEstadoNorm_(m.estado);
       if (estF === 'por probar' && !(m.guion && m.guion.pasos && m.guion.pasos.length)) return { ok: false, error: 'Una prueba («por probar») lleva su guion con su banco de prueba: {"banco":"id de prueba_visual_subir","pasos":[{"haces","deberia","donde","senal"}] (2 a 6), "necesita", "minutos", "build"}.' };

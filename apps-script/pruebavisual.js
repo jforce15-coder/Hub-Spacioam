@@ -32,7 +32,39 @@ function pvNombre_(t) {
   return String(t || 'prueba').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'prueba';
 }
 
-/* Robot: prueba_visual_subir { nombre, html } → { ok, id, nombre }. */
+/* ── Un prototipo por tema (Juan, 7-dic-2026: «a veces hacemos ajustes y me generas un nuevo prototipo. Cuando eso pasa,
+   debemos de actualizar el prototipo original para que no estemos teniendo 2, 3 o 4 versiones de un mismo tema… tal vez
+   vamos a tomar decisiones en pruebas antiguas de cosas que ya se corrigieron»). Pirámide, escalón 1: el robot no apila.
+   · reemplaza:<id> → ese MISMO archivo cambia de contenido: mismo id, mismo enlace y sus notas; sube arriba en Pruebas y
+     vuelve a verse nuevo. proyecto:<id del registro> hace lo mismo con el banco que ya tiene ese proyecto.
+   · Sin eso: si ya hay uno del mismo tema (el nombre sin versiones ni letras de opciones: «Roca v9» = «Roca v8 · A B C»),
+     se actualiza ese. Si hay uno parecido (2 o más palabras del tema y la mitad o más en común), se niega y dice cuáles:
+     reemplaza:<id>, o nueva:true si de verdad es otro tema.
+   · Cuando un proyecto del registro cambia de banco, el viejo se archiva solo (regUpsert_ → pruebasArchivar_). ── */
+var PV_VACIAS_ = { v: 1, version: 1, a: 1, b: 1, c: 1, d: 1, e: 1, banco: 1, liviano: 1, liviana: 1, ajustada: 1, ajustado: 1, nueva: 1, nuevo: 1, final: 1,
+  prototipo: 1, prototipos: 1, prueba: 1, y: 1, de: 1, del: 1, la: 1, el: 1, lo: 1, los: 1, las: 1, en: 1, con: 1, para: 1, que: 1, un: 1, una: 1, o: 1, al: 1, por: 1, sin: 1,
+  se: 1, su: 1, sus: 1, es: 1, como: 1, cual: 1, vs: 1 };
+function pvTema_(t) {
+  return pvNombre_(t).split('-').filter(function (w, i, l) { return w && !PV_VACIAS_[w] && !/^v?\d+$/.test(w) && l.indexOf(w) === i; }).sort();
+}
+function pvMismoTema_(a, b) { return a.length > 0 && a.join(' ') === b.join(' '); }
+function pvParecido_(a, b) {
+  var com = a.filter(function (w) { return b.indexOf(w) >= 0; }).length;
+  return com >= 2 && com * 2 >= Math.max(a.length, b.length);
+}
+/* El archivo si está en la carpeta de pruebas visuales (si no, null) */
+function pvArchivo_(id) {
+  id = pvId_(id); if (!id) return null;
+  try { var f = DriveApp.getFileById(id); return pvEnCarpeta_(f) ? f : null; } catch (e) { return null; }
+}
+/* El banco que ya tiene un proyecto del registro (guion.banco), o '' */
+function pvBancoDe_(proyecto) {
+  var id = String(proyecto || '').replace(/^pr:/, ''); if (!id) return '';
+  var m = microFilasTodas_().filter(function (x) { return x.id === id; })[0], g = m ? phGuion_(m) : null;
+  return (g && pvId_(g.banco)) || '';
+}
+
+/* Robot: prueba_visual_subir { nombre, html, reemplaza?, proyecto?, nueva? } → { ok, id, nombre, actualizada, como }. */
 function pvSubirRobot_(b) {
   b = b || {};
   var html = String(b.html || '');
@@ -44,13 +76,33 @@ function pvSubirRobot_(b) {
      animación»): lo que se prueba y sus controles se ven a la vez en el teléfono, sin bajar. La página lo promete con
      data-una-pantalla en su contenedor y con la etiqueta viewport; si no, no se guarda. */
   if (!/\sdata-una-pantalla\b/.test(html) || !/<meta[^>]+name=["']viewport["']/i.test(html)) return { ok: false, error: 'La prueba visual tiene que verse en una sola pantalla del teléfono (390 × 664) sin bajar: lo que se prueba arriba y los controles abajo, en pestañas con filas que se deslizan de lado (en la computadora, al lado). Ponle <meta name="viewport" content="width=device-width, initial-scale=1"> y data-una-pantalla en su contenedor, con height: 100dvh y overflow: hidden en el body. La explicación larga va en una ventana aparte («Qué es y cómo probar»).' };
-  var nombre = 'pv-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd-HHmm') + '-' + pvNombre_(b.nombre) + '.html';
-  var f = pvCarpeta_().createFile(nombre, html, MimeType.HTML);
+  var destino = null, como = 'nueva';
+  if (b.reemplaza) {
+    destino = pvArchivo_(b.reemplaza);
+    if (!destino) return { ok: false, error: 'No encuentro esa prueba visual para reemplazar: "reemplaza" lleva el id que dio prueba_visual_subir (o el «archivo» de pruebas_lista).' };
+    como = 'reemplaza';
+  } else if (b.proyecto) {
+    destino = pvArchivo_(pvBancoDe_(b.proyecto)); if (destino) como = 'banco del proyecto';
+  }
+  if (!destino && b.nueva !== true) {
+    var tema = pvTema_(b.nombre), igual = null, parecidas = [];
+    if (tema.length) phPvLista_(true).forEach(function (x) {
+      var t2 = pvTema_(x.n);
+      if (pvMismoTema_(tema, t2)) { if (!igual) igual = x; } else if (pvParecido_(tema, t2)) parecidas.push(x);
+    });
+    if (igual) { destino = pvArchivo_(igual.id); if (destino) como = 'mismo tema: «' + igual.n + '»'; }
+    else if (parecidas.length) return { ok: false, parecidas: parecidas.slice(0, 5).map(function (x) { return { id: x.id, nombre: x.n }; }),
+      error: 'Ya hay prototipos de un tema parecido: ' + parecidas.slice(0, 5).map(function (x) { return '«' + x.n + '» (' + x.id + ')'; }).join(', ') +
+        '. Si es el mismo tema, actualízalo con "reemplaza":"<id>" (mismo enlace; así no quedan versiones viejas en Pruebas). Si de verdad es otro tema, manda "nueva":true.' };
+  }
+  var nombre = 'pv-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd-HHmm') + '-' + pvNombre_(b.nombre) + '.html', f;
+  if (destino) { f = destino; f.setContent(html); try { f.setName(nombre); } catch (e) {} }
+  else f = pvCarpeta_().createFile(nombre, html, MimeType.HTML);
   /* Plataforma de pruebas (4-dic-2026, pruebahistorial.js): aparece sola en Pendientes › Pruebas, con el nombre que dijo la
      sesión, y tiene su enlace directo para mandárselo a Juan. */
   try { if (b.nombre) f.setDescription(String(b.nombre).replace(/\s+/g, ' ').trim().slice(0, 90)); } catch (e) {}
   phPvRenovar_();
-  return { ok: true, id: f.getId(), nombre: nombre, enlace: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + f.getId(), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso).' };
+  return { ok: true, id: f.getId(), nombre: nombre, actualizada: !!destino, como: como, enlace: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + f.getId(), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
 }
 
 /* La app: pruebaVisual { id } → { ok, html, nombre } (solo el principal; lo revisa pruebaApi_). */

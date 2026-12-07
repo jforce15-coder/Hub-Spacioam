@@ -167,7 +167,7 @@ function tdPendientes_(p) {
   cuadros.push(tdBarras_('por_esfera', 'Por esfera', Object.keys(por).map(function (a) { return { t: a, n: por[a] }; }), true, 3));
   cuadros.push(tdLista_('lista', 'Lo primero', l.map(function (x) { return { t: '', v: tdTxt_(x.titulo || x.resumen, 70), d: tdTxt_(x.area, 20) }; }), '', 2));
   return tdTablero_('pendientes', { titulo: l.length ? l.length + (l.length === 1 ? ' pendiente' : ' pendientes') : 'Nada esperando tu sí', etiqueta: 'Pendientes', cuadros: cuadros,
-    datos: [l.length + ' esperan tu sí'], detalle: l.slice(0, 8).map(function (x) { return tdTxt_(x.titulo || x.resumen, 70); }), resumen: 'lo que espera tu sí en Pendientes' });
+    datos: [l.length + ' esperan tu sí'], detalle: l.slice(0, 8).map(function (x) { return tdTxt_(x.titulo || x.resumen, 70); }), resumen: 'lo que espera tu sí en el Centro de mando' });
 }
 
 /* ── Promesas abiertas a huéspedes (hubPromesas_): cuántas, vencidas y la lista ── */

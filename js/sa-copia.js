@@ -11,8 +11,12 @@
    · Una sola puerta para escribirla: SACopia.guardar(clave, que, r) pasa r por SACopia[que] y solo escribe en una clave
      sa_foto:<app>:<versión>:… (las que borra SASesion.borrarCopias); SACopia.leer(clave) la devuelve si tiene menos de
      24 h. Cualquier otra escritura en el teléfono necesita su motivo en la lista blanca de .github/inicio-instantaneo.js.
+   · Pendientes › Pruebas y › Mapas (Juan, 7-dic-2026: «debería ya estar de hecho precargado»): de una prueba, su tipo, su
+     estado, su hora y si ya la revisaste (el título, el proyecto y la línea son texto libre: rayas); de un mapa, sus números
+     y, solo si es el publicado en el repo (alma/mapas.json, público), su título, su esfera y su resumen.
    API: SACopia.titulo(fuente, t) · SACopia.pend(r) · SACopia.noti(r) · SACopia.areas(r) · SACopia.vida(v) ·
-        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
+        SACopia.inicio(r) · SACopia.conv(r) · SACopia.viajes(r) · SACopia.personalidad(r) · SACopia.pruebas(r) · SACopia.mapas(r) ·
+        SACopia.guardar(clave, que, r) · SACopia.leer(clave) */
 (function (w) {
   "use strict";
   if (w.SACopia) return;
@@ -125,6 +129,31 @@
     Object.keys(INICIO).forEach(function (k) { var p = r[k]; if (p && cifra(p.v) !== null && num(p.t) > 0) o[k] = { v: cifra(p.v), t: num(p.t) }; });
     return o;
   }
+  /* Pendientes › Pruebas (apps-script/pruebahistorial.js, { primeros }): las Recientes y las primeras de cada tipo, sin id
+     (sin botón) ni texto libre; los tipos (nombres fijos) y cuántas hay de cada uno. */
+  var PR_TIPOS = { elegir: 1, funciona: 1, ver: 1 };
+  var PR_ESTADOS = { "por probar": 1, revisa: 1, pregunta: 1, arreglo: 1, revisado: 1, probada: 1, cerrada: 1, preparando: 1, visual: 1 };
+  function pruebas(r) {
+    if (!r || !r.ok || !Array.isArray(r.lista)) return null;
+    var cu = {};
+    Object.keys(r.cuantos || {}).forEach(function (k) { if (PR_TIPOS[k]) cu[k] = { n: num((r.cuantos[k] || {}).n), nuevas: num((r.cuantos[k] || {}).nuevas) }; });
+    return { ok: true, copia: true, recientes: num(r.recientes), parcial: !!r.parcial, total: num(r.total), cuantos: cu,
+      tipos: [].concat(r.tipos || []).slice(0, 6).filter(function (t) { return t && PR_TIPOS[t.k]; }).map(function (t) { return { k: t.k, n: txt(t.n).slice(0, 40) }; }),
+      lista: r.lista.slice(0, 60).map(function (x) {
+        x = x || {}; var o = { tipo: PR_TIPOS[x.tipo] ? x.tipo : "ver", ts: num(x.ts), revisado: !!x.revisado, titulo: null, proyecto: null, linea: null, copia: true };
+        if (PR_ESTADOS[x.estado]) o.estado = x.estado;
+        return o;
+      }) };
+  }
+  /* Pendientes › Mapas: el título, la esfera y el resumen solo del mapa publicado (publico: lo marca alma/inicio.html cuando
+     no lo cambió un borrador de Juan); de los demás, rayas. Los números (pasos, ajustes) y si se envió, siempre. */
+  function mapas(r) {
+    if (!r || !r.ok || !Array.isArray(r.mapas)) return null;
+    return { ok: true, copia: true, mapas: r.mapas.slice(0, 80).map(function (m) {
+      m = m || {}; var pub = m.publico === true;
+      return { titulo: pub ? txt(m.titulo) : null, esfera: pub ? txt(m.esfera).slice(0, 40) : "", resumen: pub ? txt(m.resumen) : null, pasos: num(m.pasos), ajustes: num(m.ajustes), enviado: !!m.enviado, copia: true };
+    }) };
+  }
   /* La única puerta para escribir y leer una copia en el teléfono. */
   var DIA = 864e5;
   function guardar(k, que, r) {
@@ -137,6 +166,6 @@
     if (!/^sa_foto:/.test(String(k || ""))) return null;
     try { var f = JSON.parse(w.localStorage.getItem(k) || "null"); return f && f.t && Date.now() - f.t < DIA && f.datos ? f : null; } catch (e) { return null; }
   }
-  var LISTA = { pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio };
-  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, guardar: guardar, leer: leer };
+  var LISTA = { pend: pend, noti: noti, areas: areas, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas };
+  w.SACopia = { titulo: titulo, txt: txt, num: num, pend: pend, noti: noti, areas: areas, vida: vida, conv: conv, viajes: viajes, personalidad: personalidad, inicio: inicio, pruebas: pruebas, mapas: mapas, guardar: guardar, leer: leer };
 })(window);

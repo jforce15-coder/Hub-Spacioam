@@ -253,9 +253,9 @@ function orbitaExplicar_(adm, buscar) {
       if (d.micro) { o.claude = d.micro; if (!o.que_pidio && d.micro.pidio) o.que_pidio = d.micro.pidio; }
       if ((d.prs || []).length) o.prs = d.prs;
       var est = d.micro ? d.micro.estado : '';
-      falta = x.estado === 'fallo' ? 'Revisar por qué no se pudo (Pendientes)'
+      falta = x.estado === 'fallo' ? 'Revisar por qué no se pudo (Centro de mando)'
         : est === MICRO_ESTADOS_.pregunta ? 'Que Juan conteste la pregunta de Claude'
-        : est === MICRO_ESTADOS_.listo && !/^(por_unir|publicando|publicado|entregando)$/.test(d.etapa || '') ? 'Que Juan lo una (Pendientes, Unir)'
+        : est === MICRO_ESTADOS_.listo && !/^(por_unir|publicando|publicado|entregando)$/.test(d.etapa || '') ? 'Que Juan lo una (Centro de mando, Unir)'
         : x.estado === 'en_curso' ? 'Nada de Juan por ahora: sigue en desarrollo' : 'Nada';
     }
     if (x.fuente !== 'desarrollo' && x.estado === 'en_curso' && Date.now() - (x.desde || 0) >= ORBITA_VIVO_MS_) {   // Apps Script lo cortó: ya no corre

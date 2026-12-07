@@ -10,7 +10,7 @@
     "chat.elegir": "Tocó una opción de una pregunta de Alma en el chat (context: { opcion (1 a 5), titulo }) o marcó varias con «Listo (N)» (context con lo marcado).",
     "decision.elegir": "Eligió A, B o C en una Decisión del equipo. context: { id, letra }",
     "decision.otra": "Escribió «Otra respuesta…» en una Decisión del equipo; queda como borrador. context: { id, texto }",
-    "pendiente.responder": "Contestó una pregunta de Pendientes con una opción. context: { id, opcion (1 a 5), titulo }"
+    "pendiente.responder": "Contestó una pregunta del Centro de mando con una opción. context: { id, opcion (1 a 5), titulo }"
   },
   "limites": {
     "opcionesMin": 2,
@@ -58,7 +58,7 @@
             "pildoras"
           ],
           "default": "lista",
-          "description": "lista: filas con ícono (chat y Pendientes). pildoras: letra y título corto (Decisión del equipo en la conversación del Hub)."
+          "description": "lista: filas con ícono (chat y Centro de mando). pildoras: letra y título corto (Decisión del equipo en la conversación del Hub)."
         },
         "resuelto": {
           "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString",

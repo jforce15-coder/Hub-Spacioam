@@ -97,7 +97,7 @@
 </main>
 <div class="msg" id="msg"></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-06-mapas2"></script>
+<script src="../js/alma-client.js?v=2026-12-07-nota-larga"></script>
 <script>
 (function () {
   "use strict";
@@ -168,7 +168,7 @@
       if (p.estado === "espera tu sí") {
         var bt = el("div", "bt"), si = el("button", "", "Sí, hazlo"), no = el("button", "no", "No");
         var decidir = function (ok) { si.disabled = no.disabled = true; ALMA.reporteLlamadas({ id: rep.id, decidir: { id: rep.id, n: p.n, si: ok } }).then(function (r) {
-          if (!r || !r.ok) { si.disabled = no.disabled = false; aviso((r && r.error) || "No se pudo"); return; } aviso(ok ? "Listo: el cambio llega a Pendientes" : "Descartada"); R = r; pintar(); }); };
+          if (!r || !r.ok) { si.disabled = no.disabled = false; aviso((r && r.error) || "No se pudo"); return; } aviso(ok ? "Listo: el cambio llega al Centro de mando" : "Descartada"); R = r; pintar(); }); };
         si.onclick = function () { decidir(true); }; no.onclick = function () { decidir(false); };
         bt.appendChild(si); bt.appendChild(no); c.appendChild(bt);
       }
@@ -238,7 +238,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-06-convliviana"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-globo-reabrir"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

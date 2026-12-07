@@ -31,7 +31,7 @@ const TEL = /\+?\d(?:[\s().-]?\d){7,}/, CORREO = /[\w.+-]+@[\w-]+\.[\w.-]+/, COD
 const SISTEMA = /^(Se registró|Necesita tu aprobación|Hay una pregunta sobre|Error|Aviso:|Notificación)|\b(Claudio|secretaria|PR\b)/i;
 /* tipo, lo que entra y lo que tiene que quedar (en la entrada o en los datos). */
 const CASOS = [
-  ['claude_pregunta', { titulo: 'Reporte de limpieza', detalle: '¿Lo quieres por propiedad o por día?' }, ['Reporte de limpieza', 'por propiedad', 'Pendientes']],
+  ['claude_pregunta', { titulo: 'Reporte de limpieza', detalle: '¿Lo quieres por propiedad o por día?' }, ['Reporte de limpieza', 'por propiedad', 'Centro de mando']],
   ['claude_listo', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'se publica solo']],
   ['claude_fallo', { titulo: 'Borrar reservas viejas', detalle: 'no se considera seguro borrar sin respaldo' }, ['Borrar reservas viejas', 'seguro']],
   ['claude_unido', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'unido']],
@@ -61,7 +61,7 @@ const CASOS = [
   ['agenda_salir', { titulo: 'Llevar a los niños al colegio', hora: '8:30', salir: '8:13', lugar: 'Colegio' }, ['Llevar a los niños', '8:13', 'Colegio']],
   ['agenda_salir', { titulo: 'Pagos de noviembre con tu socio', hora: '10:00', salir: '', lugar: '' }, ['Pagos de noviembre', '10:00']],
   ['kindle_nuevo', { nombre: 'Kindle de la sala', equipo: 'Kindle', hora: '15:02' }, ['Kindle de la sala', '15:02', 'revócalo', 'Ajustes']],
-  ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Pendientes']]
+  ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Centro de mando']]
 ];
 const tipos = new Set();
 for (const [tipo, d0, quedan] of CASOS) {

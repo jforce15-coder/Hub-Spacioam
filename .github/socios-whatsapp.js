@@ -131,7 +131,7 @@ let est = C.ctx.waEntregaEsperar_(SOC_A, 'wamid.x', 6000), cf = C.ctx.waConfirma
 ok(est && est.estado === 'sent' && cf.ok && cf.entrega === 'enviado', 'Meta dice «sent»: entrega enviado y ya puede decir que salió');
 C = caja({ alDormir: (ctx, props) => { props.WA_ENTREGA = JSON.stringify({ [ctx.fin8_(SOC_A)]: { wa: SOC_A, id: 'wamid.x', estado: 'failed', motivo: 'el número no tiene WhatsApp', ts: Date.now() } }); } });
 cf = C.ctx.waConfirmacion_({ ok: true }, C.ctx.waEntregaEsperar_(SOC_A, 'wamid.x'), 'Socio A');
-ok(!cf.ok && /NO SALIÓ/.test(cf.error) && /Pendientes/.test(cf.error), 'Meta dice «failed»: no salió, con el motivo y en Pendientes');
+ok(!cf.ok && /NO SALIÓ/.test(cf.error) && /Centro de mando/.test(cf.error), 'Meta dice «failed»: no salió, con el motivo y en el Centro de mando');
 C = caja();
 est = C.ctx.waEntregaEsperar_(SOC_A, 'wamid.y', 6000); cf = C.ctx.waConfirmacion_({ ok: true, modo: 'plantilla' }, est, 'Socio A');
 ok(est === null && cf.entrega === 'sin confirmación' && /NO digas «listo»/.test(cf.nota), 'sin estado a tiempo: nunca «listo»');

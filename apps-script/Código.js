@@ -142,7 +142,9 @@ function doPost(e) {
     if (body.mejora && body.action === 'ejecutar') { cupoCanal_('Otros'); cupoFuncion_('claudioApiEjecutarPlan_'); return json_(claudioApiEjecutarPlan_(body)); }   // modo hibrido: la rutina del plan pasa su plan a la API (llave del pedido, sin gastarla; claudioapi.js)
     if (body.mejora && body.action === 'empece') { cupoCanal_('Otros'); cupoFuncion_('claudioRutinaEmpece_'); return json_(claudioRutinaEmpece_(body)); }   // la rutina del plan dice «empecé»: sin esto en 12 min, el pedido sale con tokens (claudioapi.js)
     if (body.mejora && body.action === 'respuesta') { var rRes = paraClaudeRespuesta_(body); if (rRes && rRes.ok) { try { claudioRutinaViva_(String(body.id)); } catch (e) {} } return json_(rRes); }   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
-    if ((e && e.parameter && e.parameter.voz) || body.voz) { cupoCanal_('Voz'); return vozApi_(e, body); }   // ALMA voz (ElevenLabs), sección 15 (voz.js)
+    /* Lo de la app lleva hub:1 y nunca es la voz de ElevenLabs, aunque traiga «voz» (Juan, 7-dic-2026: sus notas de voz de las
+       pruebas llevaban voz:true, caían aquí y el Hub las rechazaba con «llave»: nunca llegaron). */
+    if ((e && e.parameter && e.parameter.voz) || (body.voz && !body.hub)) { cupoCanal_('Voz'); return vozApi_(e, body); }   // ALMA voz (ElevenLabs), sección 15 (voz.js)
     if (body.correoPuente) { cupoCanal_('Otros'); return json_(correoPuente_(body)); }   // el puente de una cuenta de correo manda lo nuevo (llave propia, correo.js)
     if (body.hub) return hubApi_(body);                       // llamadas del hub (token propio, sección 10)
     if (body.object === 'whatsapp_business_account') { cupoCanal_('WhatsApp'); return waWebhook_(body); }   // WhatsApp Cloud API (sección 11)
@@ -1263,7 +1265,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   if (typeof promesaAsegurar_ === 'function') {
     prom = promesaAsegurar_(d, d.borrador);
     if (prom.texto !== d.borrador) {
-      if (!textoEnviable_(prom.texto)) { set_(sh, f, { estado: 'borrador', nota: 'retenido: la promesa no quedó registrada y sin ella no queda respuesta · revisar en Pendientes' }); return log_(d, d.borrador, 'RETENIDO (no enviado): promesa sin dueño'); }
+      if (!textoEnviable_(prom.texto)) { set_(sh, f, { estado: 'borrador', nota: 'retenido: la promesa no quedó registrada y sin ella no queda respuesta · revisar en el Centro de mando' }); return log_(d, d.borrador, 'RETENIDO (no enviado): promesa sin dueño'); }
       d.borrador = prom.texto;
     }
     d.promesaAsegurada = true;
@@ -1272,7 +1274,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   const env = enviarCanal_(Object.assign({}, d, { cola: true }), d.borrador);
   if ((env.code < 200 || env.code >= 300) && prom && prom.promesa && !prom.promesa.repetida) { try { promesaAnular_(prom.promesa.id, 'el mensaje no salió'); } catch (e) {} }
   if (env.bloqueado === 'razonamiento') {   // traía el análisis interno de Alma y no se pudo separar: no se reintenta, queda en revisión (salidahuesped.js)
-    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en Pendientes' });
+    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en el Centro de mando' });
     return log_(d, d.borrador, 'RETENIDO (no enviado): razonamiento interno en el borrador');
   }
   /* Una consulta (inq:) que Hospitable no deja responder por la API (19 y 21-nov: dos consultas de Booking y una de Airbnb
@@ -3754,7 +3756,7 @@ function hubApi_(body) {
       case 'mapasGuardar': return json_(mapasApi_(ses, 'guardar', body));                // { id, borrador | null } → guarda o borra el borrador de ese mapa
       case 'mapasAjustar': return json_(mapasApi_(ses, 'ajustar', body));                // { pedido } → Alma rehace el mapa (el JSON que pide la página)
       case 'mapasImplementar': return json_(mapasApi_(ses, 'implementar', body));        // { id, texto } → los ajustes del mapa como pedido nuevo para Claudio
-      case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses));                      // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste (pruebahistorial.js)
+      case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses, body));                // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste; { primeros: 10 } solo lo de arriba (pruebahistorial.js)
       case 'revisados': return json_(revisadoApi_(ses, 'leer', body));                      // Revisado (como Gmail): lo que ya abriste, por id (pruebahistorial.js)
       case 'revisadoMarcar': return json_(revisadoApi_(ses, 'marcar', body));               // { ids } → quedan revisados para este administrador
       case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
@@ -4458,7 +4460,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const motivo = prog && !esBooking ? ' · PRE-APROBAR a mano: Hospitable no dejó editar el automático' : preaprobar;
   return Object.assign(base, env.code < 300
     ? { estado: 'respondido', nota: 'respuesta directa' + (motivo ? ' · falta pre-aprobar' : ''), nivel: motivo ? 'AMARILLO' : 'VERDE', razon: 'Inquiry: se respondió la pregunta con un mensaje normal' + motivo, texto: s_(ev.respuesta), accion: 'ENVIADO · respuesta a la consulta · falta pre-aprobar' }
-    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en Pendientes', nivel: 'AMARILLO', razon: 'La respuesta traía el análisis interno de Alma y no salió' + motivo, accion: 'RETENIDO (no enviado) · revisar manualmente' }
+    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en el Centro de mando', nivel: 'AMARILLO', razon: 'La respuesta traía el análisis interno de Alma y no salió' + motivo, accion: 'RETENIDO (no enviado) · revisar manualmente' }
     : { estado: 'error', nota: 'Hospitable ' + env.code, nivel: 'AMARILLO', razon: 'No se pudo enviar la respuesta a la consulta' + motivo, accion: 'revisar manualmente' });
 }
 /* Consulta en fechas ya reservadas (21-nov-2026): se responde de una vez que están ocupadas, con alternativas libres del
@@ -4486,7 +4488,7 @@ function inqOcupada_(inf, base, prog, ci, co, occ, pregunta, ctrl) {
   if (env.code < 300) { try { registrarEnvioInq_('inq:' + inf.uuid, txt); } catch (e) {} }
   return Object.assign(base, env.code < 300
     ? { estado: 'respondido', nota: 'inquiry: fechas ocupadas' + (prog ? (cancelado ? ' · automático cancelado' : ' · el automático no se pudo cancelar') : ''), nivel: prog && !cancelado ? 'AMARILLO' : 'VERDE', razon: razon + (prog && !cancelado ? ' · el automático de Hospitable sigue programado: cancélalo a mano' : ''), texto: txt, accion: 'ENVIADO · fechas ocupadas' }
-    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en Pendientes', nivel: 'AMARILLO', razon: razon + ' · la respuesta no salió', accion: 'RETENIDO (no enviado) · revisar manualmente' }
+    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en el Centro de mando', nivel: 'AMARILLO', razon: razon + ' · la respuesta no salió', accion: 'RETENIDO (no enviado) · revisar manualmente' }
     : { estado: 'error', nota: 'Hospitable ' + env.code, nivel: 'AMARILLO', razon: 'Fechas ocupadas: no se pudo enviar la respuesta a la consulta', accion: 'revisar manualmente' });
 }
 function hubProgramados_(resId) {
@@ -5973,17 +5975,35 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
    Así, varios mensajes reenviados de otro chat más la instrucción del final se leen como un solo pedido. Mientras esperan,
    viven en ALMA_WHATSAPP con autor «operativo_pend»; opWaPronto (o el disparador de cada minuto) los junta y los procesa. */
 function opAgruparSeg_() { const n = Number(PropertiesService.getScriptProperties().getProperty('OP_AGRUPAR_SEG')); return n >= 5 && n <= 120 ? n : 20; }
+/* El disparador .after() de Apps Script llega hasta ~1 min tarde y se sumaba a los 20 s; ahora se agenda antes y opWaPronto
+   espera lo que falte en la misma ejecución (opWaEsperaViva_, reporte_llamadas.js): la regla de los 20 s de silencio no
+   cambia (Mejora de llamadas, #1428). */
+var OP_WA_ADELANTO_S_ = 15;
 function opWaProgramar_(seg) {
   try {
     if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'opWaPronto')) return;
-    ScriptApp.newTrigger('opWaPronto').timeBased().after((seg || opAgruparSeg_()) * 1000 + 2000).create();
+    const ms = Math.max(5, (seg || opAgruparSeg_()) - OP_WA_ADELANTO_S_) * 1000;
+    try { CacheService.getScriptCache().put('opwa_prog', String(Date.now() + ms), 600); } catch (e) {}
+    ScriptApp.newTrigger('opWaPronto').timeBased().after(ms).create();
   } catch (e) { console.error('opWaProgramar_: ' + e); }
 }
 function opWaPronto() {
   cupoCanal_('WhatsApp'); cupoFuncion_('opWaPronto');
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'opWaPronto').forEach(t => ScriptApp.deleteTrigger(t));
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;   // Hub apagado tras el corte: no atiende la cola aunque un webhook lo despierte (trasladocorte.js)
-  opWaProcesar_();
+  /* Cuánto llegó tarde el disparador (#1428): el Reporte de llamadas saca la mediana (rllRetrasoWa_). */
+  try {
+    const cache = CacheService.getScriptCache(), prog = cache.get('opwa_prog');
+    if (prog) {
+      cache.remove('opwa_prog');
+      const props = PropertiesService.getScriptProperties();
+      let L = []; try { L = JSON.parse(props.getProperty('OP_WA_RETRASOS') || '[]'); } catch (e) {}
+      L.push([Date.now(), Math.max(0, Date.now() - Number(prog))]);
+      props.setProperty('OP_WA_RETRASOS', JSON.stringify(L.slice(-60)));
+    }
+  } catch (e) { console.error('opWaPronto retraso: ' + e); }
+  const f = opWaProcesar_(), w = opWaEsperaViva_(f || 0);
+  if (w > 0 && !(typeof trasladoApagado_ === 'function' && trasladoApagado_())) { Utilities.sleep(w); opWaProcesar_(); }
 }
 function opWaProcesar_() {
   const props = PropertiesService.getScriptProperties(); if (props.getProperty('OP_WA_PEND') !== '1') return;
@@ -6027,6 +6047,7 @@ function opWaProcesar_() {
       if (rp && rp.tema) { try { temaMarcarWA_(g.map(x => x.fila), rp.tema); } catch (e) { console.error('temaMarcarWA_: ' + e); } }
     } catch (e) { console.error('opProcesar_: ' + e); waEnviar_(wa, 'No pude procesar tu mensaje. Intenta de nuevo en un momento.'); }
   });
+  return falta;
 }
 function opEjecutar_(adm, acciones, cfg, props) {
   const out = [], hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), ymd = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : '';
@@ -6262,6 +6283,7 @@ function dsBotApi_(body) {
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
+      case 'notas_voz_diag': return json_(notasVozDiag_(body.n));   // notas de voz de las pruebas: rastro de cada intento y los últimos audios en Drive (pruebaguiada.js)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)
       case 'stt_respaldo': case 'stt_respaldo_estado': return json_(nrRobot_(body));   // manda notas guardadas por el respaldo de GitHub y lee su texto, sin entrarlas a ninguna conversación (notarespaldo.js)
       case 'calendario_estado': return json_(calendarioEstado_());
@@ -6275,6 +6297,7 @@ function dsBotApi_(body) {
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; queda privada en Drive (pruebavisual.js)
+      case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)
       case 'pruebas_lista': return json_(pruebasListaRobot_());   // Alma › Pruebas: todas (registro y prototipos solos) con su archivo y las notas de los prototipos solos (pruebahistorial.js)
       case 'prueba_visual_leer': return json_(pvLeerRobot_(body));   // { id } → { html } de una prueba visual de la carpeta (para revisar que se ve en el armazón)
       case 'prueba_simular': return json_(pruebaSimularRobot_(body));   // una prueba guiada de punta a punta, sin mandar nada a Claudio (seco) y cerrada al final (pruebaguiada.js)

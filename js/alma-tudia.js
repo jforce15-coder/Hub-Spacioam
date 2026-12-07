@@ -213,8 +213,8 @@
       var tx = el("span", "tx"); tx.appendChild(el("b", "", x.t || "")); if (x.d || x.urg) tx.appendChild(el("small", "", [x.urg ? "Urgente" : "", x.d].filter(Boolean).join(" · "))); li.appendChild(tx); ul.appendChild(li);
     });
     c.appendChild(ul);
-    if (si.n > (si.items || []).length) c.appendChild(el("small", "td-nota", "y " + (si.n - si.items.length) + " más en Pendientes"));
-    var ir = el("button", "td-ir", "Abrir Pendientes"); ir.type = "button";
+    if (si.n > (si.items || []).length) c.appendChild(el("small", "td-nota", "y " + (si.n - si.items.length) + " más en el Centro de mando"));
+    var ir = el("button", "td-ir", "Abrir el Centro de mando"); ir.type = "button";
     ir.onclick = function (e) { e.stopPropagation(); toque(); abrirPendientes(); }; c.appendChild(ir);
     return c;
   }

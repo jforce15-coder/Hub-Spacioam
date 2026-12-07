@@ -1599,7 +1599,7 @@ window.AlmaLatido = (function () {
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Pendientes<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1895,21 +1895,21 @@ window.AlmaLatido = (function () {
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
-<script src="../js/alma-client.js?v=2026-12-06-mapas2"></script>
+<script src="../js/alma-client.js?v=2026-12-07-nota-larga"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
-<script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-06-convliviana"></script>
-<script src="../js/alma-fisica.js?v=2026-12-05-una-pantalla-viva"></script>
-<script src="../js/sa-prueba.js?v=2026-12-05-armazon-12h"></script>
+<script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-globo-reabrir"></script>
+<script src="../js/alma-fisica.js?v=2026-12-07-aperturas-azar"></script>
+<script src="../js/sa-prueba.js?v=2026-12-07-armazon-nota-sin-llave"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-bento.js?v=2026-12-06-latido"></script>
-<script src="../js/alma-tablero.js?v=2026-12-06-latido"></script>
-<script src="../js/alma-tudia.js?v=2026-12-04-bento"></script>
+<script src="../js/alma-tablero.js?v=2026-12-07-centromando"></script>
+<script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
-<script src="../js/alma-piensa.js?v=2026-12-06-piensa"></script>
+<script src="../js/alma-piensa.js?v=2026-12-07-una-roca-nube"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -2005,6 +2005,8 @@ window.SAPulso = {
     /* las áreas también salen de la foto, así las esferas abren al primer toque; las frescas llegan por detrás */
     var fa = fotoLeer("areas"); if (fa && !AR.datos) { areasAplicar(fa.datos); orbitaArmar(); }
     areasIniciar();   // nada en fila (regla 7): las áreas se piden junto con pendientes y notificaciones, sin esperar
+    /* Las notas de voz que no llegaron se vuelven a mandar solas aunque no se abra ninguna prueba (js/sa-prueba.js, nvAgenda) */
+    if (window.SAPrueba && SAPrueba.notas && window.ALMA && ALMA.pruebaNota) SAPrueba.notas({ nota: function (b) { return ALMA.pruebaNota(b); } });
     if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
       resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
@@ -2012,7 +2014,10 @@ window.SAPulso = {
         nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,   // Pruebas v2 (#1220)
         dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); },
         /* Plataforma de pruebas (Juan, 4-dic-2026): el historial (Recientes y por tipo) y abrir para ver, elegir y anotar sin probar */
-        historial: ALMA.pruebasHistorial ? function () { return ALMA.pruebasHistorial(); } : null,
+        /* Rápido (7-dic-2026): { primeros: 10 } trae solo lo de arriba; su copia (SACopia.pruebas, sin textos libres) se pinta al
+           instante la próxima vez, con «actualizando…» */
+        historial: ALMA.pruebasHistorial ? function (o) { return Promise.resolve(ALMA.pruebasHistorial(o)).then(function (r) { return r && r.ok && r.parcial ? fotoGuardar("pruebas", r) : r; }); } : null,
+        foto: fotoLeer("pruebas"),
         ver: ALMA.pruebaDetalle ? function (p) { return SAPrueba.ver(p, { detalle: function (id) { return ALMA.pruebaDetalle(id); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
           nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
           dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null } : null,
@@ -2021,11 +2026,13 @@ window.SAPulso = {
       mapas: ALMA.mapasBorradores ? { lista: function () {
           return Promise.all([fetch("mapas.json", { cache: "no-store" }).then(function (r) { return r.json(); }), ALMA.mapasBorradores().catch(function () { return null; })]).then(function (x) {
             var B = (x[1] && x[1].ok && x[1].borradores) || {}, vistos = {};
-            var L = ((x[0] && x[0].mapas) || []).map(function (m) { vistos[m.id] = 1; var b = B[m.id], mm = (b && b.mapa) || m; return { id: m.id, titulo: mm.titulo, esfera: mm.esfera || "Otro", resumen: mm.resumen || "", pasos: (mm.nodos || []).length, ajustes: b && b.ajustes ? b.ajustes.length : 0, enviado: !!(b && b.estado === "enviado") }; });
+            /* publico: el título, la esfera y el resumen son los del repo (alma/mapas.json), no los de un borrador de Juan: solo eso va a la copia */
+            var L = ((x[0] && x[0].mapas) || []).map(function (m) { vistos[m.id] = 1; var b = B[m.id], mm = (b && b.mapa) || m; return { id: m.id, titulo: mm.titulo, esfera: mm.esfera || "Otro", resumen: mm.resumen || "", pasos: (mm.nodos || []).length, ajustes: b && b.ajustes ? b.ajustes.length : 0, enviado: !!(b && b.estado === "enviado"),
+              publico: mm === m || (mm.titulo === m.titulo && (mm.esfera || "Otro") === (m.esfera || "Otro") && (mm.resumen || "") === (m.resumen || "")) }; });
             Object.keys(B).forEach(function (id) { var b = B[id]; if (vistos[id] || !b || !b.nuevo || !b.mapa) return; L.push({ id: id, titulo: b.mapa.titulo, esfera: b.mapa.esfera || "Otro", resumen: b.mapa.resumen || "", pasos: (b.mapa.nodos || []).length, ajustes: (b.ajustes || []).length, enviado: b.estado === "enviado" }); });
-            return { ok: true, mapas: L };
+            return fotoGuardar("mapas", { ok: true, mapas: L });
           });
-        }, abrir: function (id) { location.href = "mapas.html" + (id ? "#mapa-" + encodeURIComponent(id) : ""); } } : null,
+        }, foto: fotoLeer("mapas"), abrir: function (id) { location.href = "mapas.html" + (id ? "#mapa-" + encodeURIComponent(id) : ""); } } : null,
       /* Revisado, como Gmail (4-dic-2026): lo que ya abriste, en el Hub por administrador e id (apps-script/pruebahistorial.js) */
       revisado: ALMA.revisados ? { cargar: function () { return ALMA.revisados(); }, marcar: function (ids) { return ALMA.revisadoMarcar(ids); } } : null,
       notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") },
@@ -2692,7 +2699,7 @@ window.SAPulso = {
       t.appendChild(el("div", "tag", "Pendiente · necesita tu sí"));
       if (SANav.tarjeta) { var sc = el("div", "san-scope"); sc.appendChild(SANav.tarjeta(it.p, a.n + (it.p.proyecto ? " · " + it.p.proyecto : ""))); t.appendChild(sc); }
       else { t.appendChild(el("h4", "", it.titulo)); if (it.p.resumen) t.appendChild(el("p", "", it.p.resumen)); }
-      boton("Ver en Pendientes", true, function () { irA("pend", it.id); }); t.appendChild(ir);
+      boton("Ver en el Centro de mando", true, function () { irA("pend", it.id); }); t.appendChild(ir);
     } else if (it.tipo === "noti") {
       var n = it.x; t.appendChild(el("div", "tag", "Aviso" + (n.ts ? " · " + cuando(n.ts) : ""))); t.appendChild(el("h4", "", it.titulo));
       if (n.titulo && n.texto) t.appendChild(el("p", "", n.texto)); if (n.detalle) t.appendChild(el("p", "", n.detalle));
@@ -2738,7 +2745,7 @@ window.SAPulso = {
       n.appendChild(el("b", "", a.titulo || "")); if (a.texto) n.appendChild(el("p", "", a.texto)); if (a.detalle) n.appendChild(el("p", "", a.detalle));
       var ir = el("div", "ir");
       if (a.enlace) { var ab = el("button", "sec", "Abrir"); ab.type = "button"; ab.onclick = function () { location.href = a.enlace; }; ir.appendChild(ab); }
-      var vb = el("button", "", a.tipo === "pend" ? "Ver en Pendientes" : "Ver en Notificaciones"); vb.type = "button";
+      var vb = el("button", "", a.tipo === "pend" ? "Ver en el Centro de mando" : "Ver en Notificaciones"); vb.type = "button";
       vb.onclick = function () { nvReset(); areasAbrir(false); orbita(false); SANav.escena(null); SANav.ver(a.tipo, a.id, a.area); };
       ir.appendChild(vb); n.appendChild(ir); cu.appendChild(n);
     });
@@ -2837,7 +2844,7 @@ window.SAPulso = {
     else { if (a.texto) c.appendChild(el("p", "tx", a.texto)); if (a.detalle) c.appendChild(el("p", "tx", a.detalle)); }
     var ir = el("div", "ir");
     if (a.enlace) { var ab = el("button", "sec", "Abrir"); ab.type = "button"; ab.onclick = function () { location.href = a.enlace; }; ir.appendChild(ab); }
-    var vb = el("button", "", a.tipo === "pend" ? "Ver en Pendientes" : "Ver en Notificaciones"); vb.type = "button";
+    var vb = el("button", "", a.tipo === "pend" ? "Ver en el Centro de mando" : "Ver en Notificaciones"); vb.type = "button";
     vb.onclick = function () { AV.abierta = false; orbita(false); SANav.escena(null); SANav.ver(a.tipo, a.id, a.area); };
     ir.appendChild(vb); c.appendChild(ir);
   }
@@ -2921,8 +2928,9 @@ window.SAPulso = {
   /* avisoDatos: false (Juan, 4-dic-2026): en el inicio el fondo, el halo y el globo de la roca abren juntos como un paquete;
      lo que llega a Pendientes no tiñe el halo (el número del botón Pendientes ya lo dice). El halo cambia solo con la conversación. */
   /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace escenas de los invitados del mes y juega con los botones y
-     los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). */
-  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true, flota: true,
+     los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). Sin flota (Juan, 7-dic-2026): en su lugar la roca
+     se queda quieta, lista para usarse, hasta la siesta o un toque en un espacio vacío. Decisión 015 (docs/decisiones/015-inicio-quieto.md) */
+  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true,
     /* Modo instrucción (Ajustes › Voz y modos): despertar a Alma no abre la conversación; escucha la instrucción (AlmaInstruccion, al final). */
     instruccion: function () { if (window.AlmaInstruccion) AlmaInstruccion.escuchar(); },
     /* Conversaciones dentro del inicio (#aligerar-inicio): las burbujas y «Todas» abren la capa de abajo (AlmaConv), no otra página. */
@@ -5628,7 +5636,7 @@ window.SAPulso = {
        del tamaño de la roca sin voz ni respiración (SANav.piedra); el centro, del mismo resorte (sin la caja medida). */
     var pz = null; try { pz = window.SANav && SANav.piedra ? SANav.piedra() : null; } catch (e) { pz = null; }
     /* La separación fija (Juan, 4-dic-2026: «el pulse en el tamaño más amplio interfiere con la separación… se produce un
-       salto»): en el inicio la roca flota unos px y respira. Antes las órbitas se quedaban quietas hasta que la caja medida
+       salto»): en el inicio la roca respira (y flota en la conversación). Antes las órbitas se quedaban quietas hasta que la caja medida
        se corría más de 6 px y entonces saltaban de golpe a la roca. Con la piedra a la vista, centro y radio salen de
        SANav.piedra() (su resorte, sin respiración ni voz) en cada cuadro: las órbitas la acompañan suave y la separación
        entre la órbita y la roca no cambia nunca. */

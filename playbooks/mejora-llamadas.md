@@ -15,9 +15,9 @@ Que las llamadas con Alma salgan bien y cuesten lo justo. Eso es: menos silencio
 ## Pasos de cada ronda
 1. Junta los números de la semana anterior (lunes a domingo) y los compara con la anterior.
 2. Propone de 3 a 6 mejoras, la más valiosa primero, cada una con la cifra que la motiva y el efecto esperado.
-3. Lo **invisible** (Juan no nota nada: contexto que sobra, cortar llamadas abiertas en silencio, reintentos, arreglos) se le pasa a Claude en un solo pedido. Claude abre UN PR que llega a Pendientes para unir.
+3. Lo **invisible** (Juan no nota nada: contexto que sobra, cortar llamadas abiertas en silencio, reintentos, arreglos) se le pasa a Claude en un solo pedido. Claude abre UN PR que llega al Centro de mando para unir.
 4. Lo **visible** (cambia lo que Juan oye o ve: voz, modelo, estilo, cuándo cuelga Alma, filtros) solo se propone. Espera su «Sí, hazlo» en el reporte, y ese sí se lo pasa a Claude.
-5. Avisa con una notificación que abre `alma/reporte.html`. Si hay propuestas visibles, también deja una tarjeta en Pendientes.
+5. Avisa con una notificación que abre `alma/reporte.html`. Si hay propuestas visibles, también deja una tarjeta en el Centro de mando.
 
 ## Reglas
 - Mide antes y después. Un cambio sin cifra no es una mejora.

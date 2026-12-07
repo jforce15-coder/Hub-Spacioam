@@ -31,7 +31,12 @@
      pruebavisual.js, hecha desde docs/plantillas/banco-prueba.html): la escena arriba, las opciones y las conversaciones de
      ejemplo abajo, y el paso con Funcionó · No · Algo raro pegado debajo (js/sa-prueba.js). proyecto_upsert se niega a un
      guion sin banco y a un paso «en una llamada» o «caminando»: eso se simula en el banco. Las pruebas ya guardadas sin
-     banco siguen como antes. */
+     banco siguen como antes.
+   · Prueba en la app (Juan, 7-dic-2026: «hay pruebas que realmente no son pruebas, sino cosas que ya se implementaron y que
+     el usuario tiene que probar… no es necesario cargar el prototipo»; eligió el diseño A, como «Lo que pienso»): el guion
+     lleva «en_app»: true y NINGÚN banco (proyecto_upsert se niega a juntarlos: un banco ajeno pegado a una prueba de la app
+     es justo lo que Juan vio). La pantalla (js/sa-prueba.js, pintarApp) explica los pasos, Juan sale, prueba y vuelve a
+     decir Funcionó · No · Algo raro. */
 
 var PRUEBA_HOJA_ = 'ALMA_PRUEBAS';
 var PRUEBA_CAB_ = ['id', 'proyecto', 'nombre', 'email', 'inicio', 'fin', 'estado', 'build', 'aparato', 'pasos', 'registro', 'resumen', 'claudio'];
@@ -68,8 +73,12 @@ function pruebaGuion_(g, op) {
   if (pasos.length < 2 || pasos.length > 6) return { ok: false, error: 'El guion lleva de 2 a 6 pasos.' };
   var falta = pasos.filter(function (p) { return !p.haces || !p.deberia; });
   if (falta.length) return { ok: false, error: 'Cada paso lleva «haces» (qué hace Juan) y «deberia» (lo que debería pasar).' };
-  var banco = pvId_(g.banco);
-  if (op.banco) {
+  var banco = pvId_(g.banco), enApp = g.en_app === true || g.en_app === 'true';
+  if (enApp) {
+    if (banco) return { ok: false, error: 'Una prueba en la app (en_app) no lleva banco: Juan la hace en la app misma, sin prototipo. Quita guion.banco, o quita en_app si de verdad se prueba en un banco.' };
+    var otro = pasos.map(function (p, k) { return p.donde === 'app' || p.donde === 'ipad' ? -1 : k; }).filter(function (k) { return k >= 0; });
+    if (otro.length) return { ok: false, error: 'El paso ' + (otro[0] + 1) + ' no es en la app: en una prueba en la app (en_app) cada paso va con «donde» app o ipad.' };
+  } else if (op.banco) {
     if (!banco) return { ok: false, error: 'La prueba se hace ahí mismo: sube un banco de prueba (prueba_visual_subir, parte de ' + PRUEBA_BANCO_PLANTILLA_ + ') y ponlo en guion.banco.' };
     var sale = pasos.map(function (p, k) { return PRUEBA_SALE_.indexOf(p.donde) >= 0 ? k : -1; }).filter(function (k) { return k >= 0; });
     if (sale.length) return { ok: false, error: 'El paso ' + (sale[0] + 1) + ' pide salir de la pantalla (' + (PRUEBA_DONDE_[pasos[sale[0]].donde] || 'fuera de la app') + '): simúlalo en el banco de prueba con conversaciones de ejemplo (' + PRUEBA_BANCO_PLANTILLA_ + '). «donde» va solo app, pagina o ipad; lo que solo se prueba en la vida real no es un paso.' };
@@ -77,10 +86,21 @@ function pruebaGuion_(g, op) {
   var o = { pasos: pasos, necesita: String(g.necesita || '').replace(/\s+/g, ' ').trim().slice(0, 120), minutos: Math.max(1, Math.min(60, Math.round(Number(g.minutos) || pasos.length * 2))),
     build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
   if (banco) o.banco = banco;   // el banco de prueba (una prueba visual): la escena y sus opciones, arriba de la prueba guiada
+  if (enApp) o.en_app = true;   // se hace en la app misma: la pantalla de instrucciones, sin prototipo (pintarApp)
   var ops = pruebaOpciones_(g.opciones); if (ops.error) return { ok: false, error: ops.error };
+  /* Pirámide, escalón 1 (Juan, 7-dic-2026: «me deja visualizar las opciones pero no veo ninguna opción para seleccionarla»):
+     el botón Elegir sale solo de guion.opciones. Un banco que muestra A · B · C sin sus opciones en el guion no se guarda. */
+  if (op.banco && banco && !ops.lista.length) { var abc = pruebaBancoLetras_(banco); if (abc.length >= 2) return { ok: false, error: 'El banco muestra opciones ' + abc.join(' · ') + ' pero el guion no trae guion.opciones: sin ellas Juan las ve y no las puede elegir. Agrega [{"grupo","titulo","opciones":[{"k":"A","t":"…"},…]}].' }; }
   if (ops.lista.length) o.opciones = ops.lista;   // lo que Juan elige ahí mismo (A · B · C u otras), Pruebas v2 (#1220)
   var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
   return { ok: true, guion: o };
+}
+/* Las letras A · B · C… de los botones de un banco («A · Como Lo que pienso», data-op="A"): sus opciones para elegir. */
+function pruebaBancoLetras_(banco) {
+  var r = null; try { r = pvLeer_(banco); } catch (e) {} if (!r || !r.ok) return [];
+  var vistas = {}, re = /<button\b([^>]*)>\s*(?:<[^>]+>\s*)*([A-F])\s*[·.:)\u2013\u2014-]\s/g, m;
+  while ((m = re.exec(r.html))) vistas[m[2]] = 1;
+  return Object.keys(vistas).sort();
 }
 /* «Prueba de Juan», «Llamada de prueba de Juan», «Pruébalo»…: lo que falta es SOLO probar (sin decidir, sin una llave,
    sin una fecha). proyecto_upsert se niega a guardarlo como «espera a Juan» o «listo» (pirámide, escalón 1). */
@@ -257,6 +277,7 @@ function pruebaEmpezar_(adm, b) {
   var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion;
   return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
     banco: (ng && ng.banco) || g.banco || '',   // el banco de prueba: la pantalla lo pone arriba y el paso debajo (#1213)
+    en_app: !!((ng && ng.en_app) || g.en_app),   // se hace en la app misma: instrucciones, sin prototipo
     opciones: (ng && ng.opciones) || g.opciones || [], anotaciones: pruebaAnotaciones_(m),   // Pruebas v2 (#1220)
     pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };
@@ -455,7 +476,7 @@ function pruebaSimularRobot_(b) {
   b = b || {};
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var out = { ok: true, pasos: [] }, nombre = 'Prueba simulada del robot ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
-  var g = { pasos: [{ haces: 'Abre Pendientes y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
+  var g = { pasos: [{ haces: 'Abre el Centro de mando y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
     { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', banco: 'banco-simulado-del-robot' };
   var u = regUpsert_({ nombre: nombre, esfera: 'Propósito', area: 'Spacio AM › Pruebas del robot', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
   out.upsert = { ok: u.ok, error: u.error || '', estado: u.proyecto && u.proyecto.estado };
@@ -520,7 +541,7 @@ function pruebaProyecto_(id) {
   return microFilasTodas_().filter(function (x) { return x.id === id; })[0] || null;
 }
 /* La foto o el audio de una nota: en una carpeta PRIVADA del Drive de alma@ (no se comparte con enlace: puede traer
-   capturas con datos). Foto hasta ~4 MB (la pantalla la achica antes), audio hasta ~3 MB. */
+   capturas con datos). Foto hasta ~4 MB (la pantalla la achica antes), audio hasta ~12 MB (el teléfono graba a 32 kbps). */
 var PRUEBA_ARCH_MIME_ = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'audio/mp4': '.m4a', 'audio/webm': '.webm', 'audio/mpeg': '.mp3' };
 function pruebaCarpeta_() {
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('PRUEBA_NOTAS_CARPETA_ID');
@@ -531,32 +552,108 @@ function pruebaArchivo_(data, mime, proyecto) {
   mime = String(mime || '').split(';')[0].toLowerCase(); if (mime === 'audio/x-m4a') mime = 'audio/mp4';
   if (!PRUEBA_ARCH_MIME_[mime]) return { error: 'Solo fotos (JPG, PNG) o notas de voz.' };
   data = String(data || '').replace(/^data:[^,]*,/, ''); if (!data) return { error: 'El archivo está vacío.' };
-  if (data.length > (/^audio/.test(mime) ? 4200000 : 5600000)) return { error: 'El archivo es muy grande.' };
+  if (data.length > (/^audio/.test(mime) ? 16000000 : 5600000)) return { error: /^audio/.test(mime) ? 'La nota de voz es muy larga (más de 10 minutos); divídela en dos.' : 'El archivo es muy grande.' };   // audio: hasta ~12 MB (Juan, 7-dic-2026: ninguna nota de voz llegó)
   var nombre = (/^audio/.test(mime) ? 'nota-de-voz-' : 'foto-') + proyecto + '-' + Date.now() + PRUEBA_ARCH_MIME_[mime];
   var f = pruebaCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(data), mime, nombre));
   return { id: f.getId(), nombre: nombre, mime: mime };
 }
 /* { proyecto_id, texto?, foto?: base64, foto_mime?, audio?: base64, audio_mime?, voz?: true (texto dictado), donde? (lo que estaba
    viendo: herramienta · opción · paso) }. Un prototipo solo (prueba_id pv:<archivo>, sin proyecto) guarda su nota con su id
-   (pvNotaGuardar_, pruebahistorial.js): el micrófono sirve en toda prueba (Juan, 5-dic-2026). */
+   (pvNotaGuardar_, pruebahistorial.js): el micrófono sirve en toda prueba (Juan, 5-dic-2026).
+   Nota de voz sin perderse (Juan, 7-dic-2026: «dice que se está guardando y se guarda en teoría, no debería de pasar esto»):
+   el teléfono manda el audio UNA vez con transcribir: true y su cid. Primero queda el audio en Drive; después se pasa a texto
+   (si falla, la nota queda igual como «Nota de voz» con su audio); el mismo cid que vuelve (reintento) no se guarda dos veces.
+   Cada intento deja su rastro sin texto ni audio (notaTraza_, robot notas_voz_diag); { traza } lo manda el teléfono cuando
+   falla de su lado (sin permiso del micrófono, nada grabado, sin red). */
 function pruebaNota_(adm, b) {
+  if (b.traza) {
+    notaTraza_(Object.assign({ de: 'telefono' }, notaTrazaBase_(b), { etapa: String(b.traza.etapa || '').slice(0, 30), error: String(b.traza.error || '').slice(0, 160), audio: Number(b.traza.bytes) || 0, intentos: Number(b.traza.intentos) || 0 }));
+    return b.traza.etapa === 'rendida' ? pruebaNotaRendida_(adm, b) : { ok: true };
+  }
+  var r = null;
+  try { r = pruebaNotaGuardar_(adm, b); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+  notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '', repetida: !!(r && r.repetida), con_texto: !!(r && r.nota && r.nota.voz && r.nota.texto && r.nota.texto !== 'Nota de voz'), archivo: r && r.nota && r.nota.adjunto ? r.nota.adjunto.id : '' }));
+  return r;
+}
+/* ── Una nota de voz que ya no llega sola se le pasa a Claudio (Juan, 7-dic-2026: «tiene que salir algún error, y
+   automáticamente debe mandársele a Claudio para que Claudio lo resuelva»). El teléfono la cuenta una vez por nota cuando
+   el Hub la rechazó 4 veces o tras 8 fallas de red o de tiempo (traza «rendida», nvRendida en js/sa-prueba.js). Sale como
+   mucho un pedido cada 6 h y unificar.js lo junta con uno abierto de lo mismo. Va sin audio ni texto (el issue es público):
+   solo el error, cuántos intentos y el tamaño; la traza completa la lee Claudio con notas_voz_diag. ── */
+function pruebaNotaRendida_(adm, b) {
+  var t = b.traza || {}, cache = CacheService.getScriptCache();
+  if (cache.get('nv_rendida')) return { ok: true, ya_pedido: true };
+  if (!esAdminPrincipal_(adm)) return { ok: true, sin_pedido: true };
+  var n = Number(t.intentos) || 0, err = String(t.error || 'sin respuesta').replace(/[\u0000-\u001F]/g, ' ').slice(0, 160), kb = Math.round((Number(t.bytes) || 0) * 3 / 4 / 1024);
+  var desde = Number(t.desde) ? Utilities.formatDate(new Date(Number(t.desde)), CFG.TZ, 'd MMM HH:mm') : '';
+  var json = { rol: 'Claudio, desarrollo del Hub de Spacio AM', tarea: 'Una nota de voz de una prueba no llega al Hub después de ' + n + ' intentos automáticos. Encuentra la causa y arréglala para que llegue sola en su próximo reintento.',
+    contexto: { ultimo_error: err, intentos: n, audio_kb: kb, grabada: desde, cid: String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40),
+      codigo: 'js/sa-prueba.js (NV: nvMandar, nvAgenda) y apps-script/pruebaguiada.js (pruebaNota_, pruebaNotaGuardar_, pruebaArchivo_)', diagnostico: 'robot {"action":"notas_voz_diag","n":40}: la traza del teléfono y del Hub' },
+    pasos: ['Lee la traza con notas_voz_diag y ubica dónde se corta (teléfono, envío, Drive, transcripción).', 'Reprodúcelo con un audio del mismo tamaño.', 'Arréglalo en un PR corto con su prueba.'],
+    restricciones: ['La nota sigue guardada en el teléfono y se vuelve a mandar sola cada 5 min: no le pidas a Juan que la grabe otra vez.', 'Repo público: nada de audio, texto de la nota ni datos personales en el issue ni en el PR.'],
+    formato_de_respuesta: 'PR con la causa, la prueba y «Debería…» en Cómo probarlo.' };
+  var r = null;
+  try { r = paraClaudeCrear_(adm, { titulo: 'Una nota de voz no llega al Hub', app: 'Hub', tipo: 'error', prioridad: 'alta', nivel: 'complejo', sinChat: true, que_quiere: JSON.stringify(json, null, 2),
+    resumen: 'Una nota de voz de una prueba no llega al Hub tras ' + n + ' intentos (' + err + ').', unificar: true, canal: 'app' }); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+  if (r && r.ok) cache.put('nv_rendida', '1', 6 * 3600);
+  notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { etapa: 'a_claudio', ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '' }));
+  return { ok: !!(r && r.ok), pedido: !!(r && r.ok), error: r && !r.ok ? String(r.error || '') : '' };
+}
+function pruebaNotaGuardar_(adm, b) {
   var texto = String(b.texto || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500), adj = null;
   if (!texto && !b.foto && !b.audio) return { ok: false, error: 'Escribe algo, o manda una foto o una nota de voz.' };
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
   var donde = String(b.donde || '').replace(/[\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  var cid = String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
+  var ya = cid ? pruebaNotaPorCid_(b.proyecto_id, pv, cid) : null;
+  if (ya) return { ok: true, repetida: true, nota: { ts: ya.ts, texto: ya.texto, adjunto: ya.adjunto || null, voz: !!ya.voz } };
   if (b.foto || b.audio) {
     var pid = String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40), ar = b.foto ? pruebaArchivo_(b.foto, b.foto_mime || 'image/jpeg', pid) : pruebaArchivo_(b.audio, b.audio_mime, pid);
     if (ar.error) return { ok: false, error: ar.error }; adj = ar;
   }
+  if (b.audio && !texto && (b.transcribir === true || b.transcribir === 'true')) {   // el audio ya está en Drive: pasarlo a texto no lo arriesga
+    try { texto = String(transcribir_(DriveApp.getFileById(adj.id).getBlob()) || '').trim().slice(0, 1500); } catch (e) { texto = ''; }
+  }
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var a = { ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto || (adj ? (/^audio/.test(adj.mime) ? 'Nota de voz' : 'Foto') : '') };
-    if (adj) a.adjunto = adj; if (b.voz) a.voz = true; if (donde) a.donde = donde;
+    if (adj) a.adjunto = adj; if (b.voz || b.nota_voz) a.voz = true; if (donde) a.donde = donde; if (cid) a.cid = cid;
     if (pv) return pvNotaGuardar_(pv, a);
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
     m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
     return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: adj, voz: !!a.voz }, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }
+}
+/* La nota que ya llegó con ese cid (un reintento del teléfono tras perder la respuesta) */
+function pruebaNotaPorCid_(proyecto_id, pv, cid) {
+  var l = [];
+  try { if (pv) l = pvNotasCrudas_(pv); else { var m = pruebaProyecto_(proyecto_id); l = (m && m.ajustes) || []; } } catch (e) { l = []; }
+  return l.filter(function (x) { return x && x.cid === cid; })[0] || null;
+}
+var NOTA_TRAZA_ = 'nota_traza', NOTA_TRAZA_MAX_ = 40;
+function notaTrazaBase_(b) {
+  return { prueba: String(b.prueba_id || '').slice(0, 60), proyecto: String(b.proyecto_id || '').slice(0, 40), cid: String(b.cid || '').slice(0, 40),
+    audio: b.audio ? String(b.audio).length : 0, mime: String(b.audio_mime || '').split(';')[0].slice(0, 30) };
+}
+function notaTraza_(e) {
+  try {
+    var pp = PropertiesService.getScriptProperties(), l = []; try { l = JSON.parse(pp.getProperty(NOTA_TRAZA_) || '[]'); } catch (x) { l = []; }
+    e.ts = Date.now(); l.push(e); l = l.slice(-NOTA_TRAZA_MAX_); var s = JSON.stringify(l);
+    while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
+    pp.setProperty(NOTA_TRAZA_, s);
+  } catch (x) {}
+}
+/* Robot notas_voz_diag: el rastro de las últimas notas (sin texto ni audio) y los últimos archivos de la carpeta de notas
+   (nombre, tamaño, fecha): dice si el audio llegó al Hub aunque la nota no haya quedado. */
+function notasVozDiag_(n) {
+  var traza = []; try { traza = JSON.parse(PropertiesService.getScriptProperties().getProperty(NOTA_TRAZA_) || '[]'); } catch (e) {}
+  var archivos = [];
+  try {
+    var it = pruebaCarpeta_().getFiles(), todos = [];
+    while (it.hasNext() && todos.length < 400) { var f = it.next(); todos.push({ nombre: f.getName(), bytes: f.getSize(), ts: f.getDateCreated().getTime() }); }
+    todos.sort(function (a, b) { return b.ts - a.ts; }); archivos = todos.slice(0, Math.min(40, Number(n) || 15));
+  } catch (e) { archivos = [{ error: String(e.message || e).slice(0, 160) }]; }
+  return { ok: true, traza: traza.slice(-(Number(n) || 15)), archivos: archivos };
 }
 /* { proyecto_id, grupo, opcion } → se guarda, y la última elección de cada grupo es la que vale. opcion "" = «Deshacer»: la
    pregunta vuelve a quedar sin elegir (Juan, 5-dic-2026: elegir es un botón aparte y se puede deshacer). */

@@ -300,7 +300,7 @@ function ctriVoz_(r) {
   if (!r.total) return 'No llegó nada nuevo a tus correos en las últimas ' + (r.dias * 24) + ' horas.';
   var t = 'En tus correos hay ' + r.total + ' cosas nuevas' + (r.piden ? '; ' + r.piden + ' necesitan algo de ti' : ' y ninguna necesita algo de ti') + '.';
   if (r.decision) t += ' Lo primero: ' + r.decision.pasaba + ' ' + r.decision.necesito;
-  return t + ' Te dejé todo con los enlaces en Pendientes.';
+  return t + ' Te dejé todo con los enlaces en el Centro de mando.';
 }
 
 /* ── La herramienta resumen_correos (chat, WhatsApp y voz del principal) ── */

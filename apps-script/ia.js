@@ -19,7 +19,7 @@ var IA_URL_ = 'https://api.anthropic.com/v1/messages';
 var IA_FALLOS_N_ = 3, IA_FALLOS_VENTANA_S_ = 300, IA_DESVIO_S_ = 600, IA_CAIDO_S_ = 600, IA_VERTEX_MAL_S_ = 1800;
 var IA_VERTEX_VERSION_ = 'vertex-2023-10-16';
 var IA_COLA_MAX_ = 10, IA_COLA_HORAS_ = 6, IA_COLA_ESPERA_MIN_ = 10, IA_COLA_POR_VEZ_ = 3;
-var IA_SIN_CEREBRO_ = 'Ahora mismo mi inteligencia no responde: ni la principal ni la de respaldo. Guardé tu pedido y lo termino en cuanto vuelva; el resultado te llega a Pendientes.';
+var IA_SIN_CEREBRO_ = 'Ahora mismo mi inteligencia no responde: ni la principal ni la de respaldo. Guardé tu pedido y lo termino en cuanto vuelva; el resultado te llega al Centro de mando.';
 var IA_ULTIMO_ = null;   // { peldano, codigo } de la última llamada de esta ejecución (lo leen el chat y el robot)
 
 /* ¿Este fallo del peldaño 1 se arregla subiendo al 2? Sí: sin red (0), la llave (401, 403), el límite (429), Anthropic

@@ -347,6 +347,10 @@ jobs:
         # veredicto «peor» sale en rojo y nadie lo une (unir.js no une en «fallo»).
         run: node .github/gasto-calidad.js apps-script
 
+      - name: Reporte de llamadas mide el silencio real, los cortes reabiertos y la espera por herramienta; WhatsApp del administrador sin el retraso del disparador (dobles)
+        # 7-dic-2026 (#1428): el reporte contaba la Música de espera como silencio y el disparador .after() sumaba hasta 1 min.
+        run: node .github/reporte-llamadas.js apps-script
+
       - name: «Cómo probarlo» en pasos numerados con lo que debería pasar (de ahí sale la prueba guiada)
         # 26-nov-2026 (#1063): la prosa libre no se podía seguir paso a paso; Alma la lee como guion de la prueba guiada.
         run: |
@@ -696,6 +700,14 @@ jobs:
         # 4-dic-2026: Juan eligió la plataforma de prototipos A: todas sus pruebas en un solo lugar, las 5 más recientes arriba y
         # lo demás por tipo; lo que ya abrió baja de tono, como un correo leído.
         run: node .github/pruebas-historial.js apps-script
+      - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
+        # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
+        # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».
+        run: node .github/notas-voz-reintento.js
+      - name: Un prototipo por tema, el mismo tema se actualiza (mismo enlace), el parecido se niega y las archivadas salen de Pruebas sin borrarse (dobles)
+        # 7-dic-2026: «debemos de actualizar el prototipo original para que no estemos teniendo 2, 3 o 4 versiones de un
+        # mismo tema… y que hagamos una limpieza para que tengamos únicamente lo relevante».
+        run: node .github/prototipo-uno-solo.js apps-script
       - name: Armazón de la prueba, un solo diseño en toda prueba, el prototipo grande, el micrófono siempre y Elegir aparte
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».

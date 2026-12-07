@@ -1,7 +1,8 @@
 /* Spacio AM · La prueba (Alma › Pruebas): UN SOLO ARMAZÓN para toda prueba (Juan, 5-dic-2026: «Estos son los 2 prototipos que
    me gustaron. En todas las pruebas debemos usar este diseño; lo único que va a cambiar es el archivo a mostrar y las
    opciones» y «está demasiado pequeña la visualización del mock»). armazon() dibuja siempre lo mismo:
-     · arriba: Atrás, la roca de Alma (la misma piedra, SANav.roca) y la píldora Comentar · Micrófono · Compartir · Más;
+     · arriba: Atrás, el HUECO de la roca de Alma (ahí se pone la roca de verdad, la del inicio: viva, tocable y que se
+       arrastra; ver «La roca de verdad» abajo) y la píldora Comentar · Micrófono · Compartir · Más;
      · el título en serif y «Qué es y cómo probar»;
      · el ESCENARIO, GRANDE: en el teléfono al menos PROTO.telefono de la altura de la pantalla; en el iPad, a la izquierda,
        al menos PROTO.ipad del ancho, con el guion al lado. Un toque en «Pantalla completa» lo abre entero y se acerca con
@@ -40,11 +41,11 @@
     /* Arriba: Atrás, la roca de Alma y la píldora Comentar · Micrófono · Compartir · Más */
     ".sap-top{flex:none;position:relative;display:flex;align-items:center;gap:10px;padding:8px 14px 4px}",
     ".sap-atras{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #DDD8D2;background:#fff;color:#23211F;display:grid;place-items:center;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
-    ".sap-roca{flex:none;width:34px;height:34px;position:relative}.sap-roca::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid #E9826A;opacity:0;transition:opacity .25s;pointer-events:none}.sap.habla .sap-roca::after{opacity:.8;animation:sapLat 1.1s ease-in-out infinite}",
+    /* El hueco de la roca: del tamaño «bandeja» de ROCA.tamanos (46 px, el de la roca en Pendientes); la roca va encima */
+    ".sap-roca{flex:none;width:46px;height:46px;margin:0 6px;position:relative}",   // con aire: la roca crece con la voz y nunca toca Atrás
     ".sap-acc{margin-left:auto;flex:none;display:flex;align-items:center;gap:2px;padding:2px 4px;border:1px solid #DDD8D2;border-radius:999px;background:#fff;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
     ".sap-acc button{flex:none;width:44px;height:40px;border:0;border-radius:999px;background:transparent;color:#23211F;display:grid;place-items:center}",
     ".sap-acc button.on{background:#23211F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff}",
-    "@keyframes sapLat{0%,100%{opacity:1}50%{opacity:.6}}",
     /* El micrófono VIVO mientras graba (Juan, 5-dic-2026): se mueve y se expande con la voz como la roca (la gelatina de
        SANav.gelatina, scale lo pone micVivo) y su ícono pasa del micrófono al cuadrado de detener, con un cambio suave.
        Nada de barras de nivel. */
@@ -64,7 +65,7 @@
     ".sap-marco.dev{background:#232220;box-shadow:0 26px 50px -28px rgba(40,30,25,.6)}.sap-marco.dev .sap-pant{inset:auto;background:#fff}",
     ".sap-pant{position:absolute;inset:0;overflow:hidden}.sap-pant iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;transform-origin:0 0}",
     ".sap-pant .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}",
-    ".sap-sola{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:34px 28px;text-align:center;background:linear-gradient(#F7F5F2,#ECE6DF)}.sap-sola .r{width:110px;height:110px}",
+    ".sap-sola{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:34px 28px;text-align:center;background:linear-gradient(#F7F5F2,#ECE6DF)}",
     ".sap-sola small{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93}.sap-sola p{margin:0;font:500 19px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
     ".sap-grande{position:absolute;right:4px;top:4px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid rgba(221,216,210,.95);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#23211F;display:grid;place-items:center}",
     /* Pantalla completa: el escenario lo tapa todo; se acerca con dos dedos o con − y + */
@@ -117,12 +118,41 @@
     ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff}",
     ".sap-info{font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-info p{margin:0 0 6px}.sap-info h3{margin:10px 0 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
     ".sap-info ol{margin:4px 0 0;padding-left:20px}.sap-info li{margin:0 0 8px}.sap-info li small{display:block;color:#6F6867;font-size:12.5px}",
+    /* Prueba EN LA APP (Juan, 7-dic-2026, eligió A «como Lo que pienso»): sin prototipo ni marco; velo oscuro, los pasos
+       numerados, «Ir a probarlo» y, al volver, Funcionó · No · Algo raro (pintarApp). */
+    /* La prueba en la app se ve como «Lo que pienso» (Juan, 7-dic-2026: «a lo que yo me refería es esta pantalla»): el inicio
+       detrás, velado; la roca viva grande arriba (su hueco); el rótulo, el título en serif, la tarjeta de vidrio con los pasos
+       y abajo las píldoras (como js/alma-piensa.js). */
+    ".sap.app{background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);color:#FFFDFB}",
+    ".sap.app .sap-esc,.sap.app .sap-tira,.sap.app .sap-que,.sap.app .sap-cab,.sap.app .sap-roca,.sap.app .sap-menu [data-proto]{display:none!important}",
+    ".sap.app .sap-cuerpo{display:flex;flex-direction:column;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 14px)}.sap.app .sap-lado{width:100%;max-width:560px;align-self:center}",
+    ".sap-appv{display:none}.sap.app .sap-appv{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:560px;align-self:center}",
+    ".sap-appv .sap-roca-app{width:140px;height:140px;margin:6px 0 18px;flex:none}",
+    ".sap-appv .etq{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,253,251,.86)}",
+    ".sap-appv h2{margin:12px 0 0;font:400 30px/1.12 Valky,Georgia,serif;color:#FFFDFB;text-wrap:balance}",
+    ".sap-appv .meta{margin-top:10px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.7)}",
+    ".sap-appv .res{margin:18px 0 0;max-width:340px;font:500 15px/1.55 Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.94)}",
+    ".sap-appv ol{list-style:none;margin:16px 0 0;padding:4px 16px;width:100%;max-width:400px;box-sizing:border-box;text-align:left;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}",
+    ".sap-appv li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(62,63,63,.08)}.sap-appv li:first-child{border-top:0}",
+    ".sap-appv li>i{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;display:grid;place-items:center;background:#EFEAE4;color:#55524F;font:600 11px Montserrat,system-ui,sans-serif;font-style:normal}",
+    ".sap-appv li.ok>i{background:#2F6B47;color:#fff}.sap-appv li.no>i{background:#B54D36;color:#fff}.sap-appv li.raro>i{background:#9A6B12;color:#fff}",
+    ".sap-appv li b{display:block;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-appv li small{display:block;margin-top:3px;font:500 12.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".sap-apie{width:100%;max-width:400px;margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:12px}.sap-apie>p{margin:0;font:400 22px/1.25 Valky,Georgia,serif;color:#FFFDFB}",
+    ".sap-apie .dos{display:flex;gap:10px;width:100%}.sap-apie .dos>button{flex:1}",
+    ".sap-apie .go,.sap-apie .ya{min-height:54px;border:0;border-radius:27px;padding:0 16px;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer}.sap-apie .go{color:#3E3F3F;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(30,20,20,.55)}",
+    ".sap-apie .ya{color:#FFFDFB;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}.sap-apie .go:active,.sap-apie .ya:active{scale:.96}.sap-apie>.ya{width:100%}",
+    ".sap-apie .sap-resp{width:100%;margin-top:0}.sap-apie .sap-resp button{border-radius:27px;min-height:54px;background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}.sap-apie .sap-resp .si{background:rgba(250,248,246,.94);color:#2F6B47;box-shadow:none}.sap-apie .sap-resp button[disabled]{opacity:.5}",
+    ".sap-apie .cual{width:100%;display:flex;flex-direction:column;gap:8px}.sap-apie .cual button{min-height:50px;border:0;border-radius:20px;padding:11px 16px;text-align:left;font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.86)}",
+    ".sap-apie textarea{width:100%;box-sizing:border-box;min-height:70px;border:0;border-radius:20px;padding:12px 16px;background:rgba(250,248,246,.94);color:#3E3F3F;font:500 15px/1.45 Montserrat,system-ui,sans-serif;resize:none}.sap-apie textarea::placeholder{color:#938B8A}",
+    ".sap-apie .bt{width:100%;display:flex;gap:10px}.sap-apie .bt button{flex:1;border:0;min-height:50px;border-radius:25px;background:rgba(250,248,246,.94);color:#3E3F3F;font:600 14px Montserrat,system-ui,sans-serif}.sap-apie .bt .sec{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
+    ".sap-apie .sap-err{color:#FFC9BC}.sap.app .sap-fin p{color:rgba(255,253,251,.78)}.sap.app .sap-fin button{background:#FFFDFB;color:#3A2B2C}",
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
     ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
     /* Una pantalla viva a la vez: con la prueba abierta, lo de debajo no se pinta (ver tapar()) */
-    "html.sap-tapa body>:not(.sap),html.sap-tapa body>:not(.sap) *{visibility:hidden!important;animation-play-state:paused!important}",
-    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i,.sap.habla .sap-roca::after{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
+    /* …salvo la roca de verdad (#sa-nav-root .san-rock): sigue visible, en su hueco y encima (la roca siempre visible) */
+    "html.sap-tapa body>:not(.sap):not(#sa-nav-root),html.sap-tapa body>:not(.sap) :not(#sa-nav-root .san-rock):not(#sa-nav-root .san-rock *){visibility:hidden!important;animation-play-state:paused!important}",
+    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   /* El ícono del micrófono: el micrófono y, encima, el cuadrado de detener (se ve mientras graba: .sap-para). */
@@ -298,12 +328,53 @@
     if (quien === "maricarmen") return { v: mujeres[1] || mujeres[0] || es[0] || null, tono: mujeres[1] ? 1.05 : 1.25 };
     return { v: mujeres[0] || es[0] || null, tono: 1 };
   }
+  /* ── LA ROCA SE MUEVE CON LO QUE DICE (Juan, 7-dic-2026: «Si Alma está leyendo algo, debería reaccionar»). Mientras Alma
+     dice algo, la roca de verdad (en el hueco de la prueba, js/sa-nav.js huecoDe) se mueve con su gelatina por el MISMO canal
+     de la voz fuera de la llamada: SANav.vozFuera, en las unidades de la app (rms × 6). Hoy ni la voz de la app (la acción
+     «prueba» de alma-app, PruebaGuiada.swift, reproduce un WAV) ni la del navegador dan su nivel: aquí se arma uno creíble
+     con las sílabas del texto (un golpe por sílaba, pausas entre palabras y más largas en las comas y los puntos). Cuando la
+     app mande el nivel real con AlmaVozFuera(v) (el mismo puente de los avisos), ese gana solo: vozFuera ignora el sintético
+     mientras llega el real. Aquí no hay que cambiar nada. Solo con la voz de Alma (Claudio y Maricarmen, en las
+     conversaciones de ejemplo, no la mueven) y nunca con «reducir movimiento». ── */
+  var SILABA = { ms: 190, varia: 0.35, palabra_ms: 70, coma_ms: 260, punto_ms: 480, pico: 1.7, piso: 0.15, forma: 0.7, cada_ms: 40 };
+  function silabas(t) {
+    var L = [];
+    String(t || "").toLowerCase().split(/(\s+|[^\sa-z0-9áéíóúüñ]+)/).forEach(function (x) {
+      if (!x) return;
+      if (/^\s+$/.test(x)) L.push({ ms: SILABA.palabra_ms, a: 0 });
+      else if (/[.!?…]/.test(x) && !/[a-z0-9áéíóúüñ]/.test(x)) L.push({ ms: SILABA.punto_ms, a: 0 });
+      else if (/[,;:]/.test(x) && !/[a-z0-9áéíóúüñ]/.test(x)) L.push({ ms: SILABA.coma_ms, a: 0 });
+      else if (/[a-z0-9áéíóúüñ]/.test(x)) {
+        var n = (x.match(/[aeiouáéíóúü]+/g) || []).length || 1;
+        for (var i = 0; i < n; i++) L.push({ ms: SILABA.ms * (1 + (Math.random() * 2 - 1) * SILABA.varia), a: 0.55 + Math.random() * 0.45 });
+      }
+    });
+    return L;
+  }
+  /* → para(): deja de moverla (solo la de este texto: si ya empezó otro, ese sigue) */
+  var vozRocaPara = null;
+  function vozRoca(t, quien) {
+    if (vozRocaPara) vozRocaPara();
+    var rm = false; try { rm = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    var L = silabas(t), tot = L.reduce(function (a, x) { return a + x.ms; }, 0);
+    if (quien !== "alma" || rm || !tot || !(w.SANav && w.SANav.vozFuera)) return function () {};
+    var t0 = Date.now(), it = setInterval(function () {
+      var u = (Date.now() - t0) % tot, i = 0; while (i < L.length - 1 && u > L[i].ms) { u -= L[i].ms; i++; }
+      var x = L[i], v = x.a ? SILABA.piso + x.a * SILABA.pico * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, u / x.ms))), SILABA.forma) : 0;
+      try { w.SANav.vozFuera(v, { sintetica: true }); } catch (e) {}
+    }, SILABA.cada_ms);
+    var para = vozRocaPara = function () { clearInterval(it); if (vozRocaPara !== para) return; vozRocaPara = null; try { w.SANav.vozFuera(0, { sintetica: true }); } catch (e) {} };
+    return para;
+  }
+  function vozRocaQuieta() { if (vozRocaPara) vozRocaPara(); }
   var voz = {
     /* quien: alma (de fábrica) · claudio · maricarmen */
     decir: function (t, quien) {
       t = String(t || "").trim(); if (!t) return Promise.resolve();
       quien = vozDe(quien);
+      var para = null;
       return saludar().then(function (hay) {
+        para = vozRoca(t, quien);   // la roca se mueve mientras lo dice (y se queda quieta al terminar, abajo)
         if (hay) return new Promise(function (ok) { var id = "d" + (++seq); esperas[id] = function () { ok(); }; mandar({ que: "decir", texto: t, id: id, voz: quien });
           setTimeout(function () { if (esperas[id]) { delete esperas[id]; ok(); } }, 8000 + t.length * 120); });
         if (!w.speechSynthesis || !w.SpeechSynthesisUtterance) return;
@@ -312,7 +383,7 @@
           catch (e) { ok(); }
           setTimeout(ok, 6000 + t.length * 110);
         });
-      });
+      }).then(function (x) { if (para) para(); return x; }, function (e) { if (para) para(); throw e; });
     },
     /* → lo que oyó ("" si nada). Fuera de la app, solo si el navegador sabe reconocer la voz. */
     escuchar: function (seg) {
@@ -328,6 +399,7 @@
       });
     },
     callar: function () {
+      vozRocaQuieta();
       Object.keys(esperas).forEach(function (k) { if (k !== "hola") { var f = esperas[k]; delete esperas[k]; try { f({}); } catch (e) {} } });
       if (puente) mandar({ que: "callar" }); else { try { if (w.speechSynthesis) w.speechSynthesis.cancel(); } catch (e) {} }
     }
@@ -348,6 +420,108 @@
     try { w.dispatchEvent(new CustomEvent("sa-tapa", { detail: { on: TAPA > 0 } })); } catch (e) {}
   }
 
+  /* ── Notas de voz que todavía no llegan al Hub (Juan, 7-dic-2026: «dice que se está guardando y se guarda en teoría, no
+     debería de pasar esto»). Cada grabación queda primero en el teléfono (IndexedDB «alma-notas-voz») y se borra de ahí
+     solo cuando el Hub dice ok. Si la red falla, tarda o se cierra la prueba, se vuelve a mandar sola (nvAgenda, abajo); su
+     cid hace que el Hub no la guarde dos veces (pruebaNota_, pruebaguiada.js).
+     Reintento solo (Juan, 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera
+     de esa pantalla… los primeros 3 intentos… un poco corta. Luego se hace una pausa, tal vez de unos 5 o 10 minutos… se
+     esperan otros 5 minutos y así… y automáticamente debe mandársele a Claudio»). Una sola agenda para todas: tras cada
+     falla espera ESPERAS[fallas − 1] (10 s, 30 s, 1 min, luego 10 min) y después CADA (5 min), sin tope; nadie la borra sin
+     el ok del Hub y ya no hay botón para reintentar. Corre con la prueba abierta o cerrada: la arranca SAPrueba.notas(api) al
+     cargar el inicio y vuelve a mirar al volver la red (online) o la app (visibilitychange). Si el Hub la rechaza 4 veces, o
+     tras 8 fallas de red o de tiempo, el teléfono se lo cuenta al Hub UNA vez por nota (traza «rendida») y el Hub se lo
+     pasa a Claudio (pruebaNotaRendida_, pruebaguiada.js); la nota sigue reintentándose mientras Claudio lo arregla. ── */
+  var NV = { mem: {}, db: null, yendo: {}, api: null, avisar: null, timer: 0, tanda: false, ESPERAS: [10e3, 30e3, 60e3, 600e3], CADA: 300e3, RINDE_RED: 8, RINDE_HUB: 4 };
+  function nvEspera(fallas) { return NV.ESPERAS[fallas - 1] || NV.CADA; }
+  function nvDb() {
+    if (!NV.db) NV.db = new Promise(function (ok) {
+      try {
+        var rq = w.indexedDB.open("alma-notas-voz", 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore("n", { keyPath: "cid" }); };
+        rq.onsuccess = function () { ok(rq.result); }; rq.onerror = rq.onblocked = function () { ok(null); };
+      } catch (e) { ok(null); }
+    });
+    return NV.db;
+  }
+  function nvGuardar(o) {
+    NV.mem[o.cid] = o;
+    return nvDb().then(function (db) {
+      if (db) return new Promise(function (ok) { try { var tx = db.transaction("n", "readwrite"); tx.objectStore("n").put(o); tx.oncomplete = tx.onerror = tx.onabort = function () { ok(); }; } catch (e) { ok(); } });
+    });
+  }
+  function nvBorrar(cid) { delete NV.mem[cid]; return nvDb().then(function (db) { if (db) { try { db.transaction("n", "readwrite").objectStore("n").delete(cid); } catch (e) {} } }); }
+  function nvTodas() {
+    var mem = function () { return Object.keys(NV.mem).map(function (k) { return NV.mem[k]; }); };
+    return nvDb().then(function (db) {
+      if (!db) return mem();
+      return new Promise(function (ok) {
+        try { var rq = db.transaction("n").objectStore("n").getAll(); rq.onsuccess = function () { var l = rq.result || [], ya = {}; l.forEach(function (x) { ya[x.cid] = 1; }); ok(l.concat(mem().filter(function (x) { return !ya[x.cid]; }))); }; rq.onerror = function () { ok(mem()); }; }
+        catch (e) { ok(mem()); }
+      });
+    });
+  }
+  function nvFallo(e) { return e === "timeout" ? "El Hub tardó demasiado." : e === "red" ? "Sin conexión." : /^HTTP/.test(String(e)) ? "El Hub no respondió (" + e + ")." : String(e || "No llegó al Hub."); }
+  /* El rastro de lo que falla del lado del teléfono (sin audio ni texto; robot notas_voz_diag) */
+  function nvRastro(api, o, etapa, error) {
+    if (!api || !api.nota) return Promise.resolve(null);
+    try { return Promise.resolve(api.nota({ traza: { etapa: etapa, error: String(error || "").slice(0, 160), bytes: o.audio ? o.audio.length : 0, intentos: o.intentos || 0, desde: o.creada || 0 }, prueba_id: o.prueba_id || "", proyecto_id: o.proyecto_id || "", cid: o.cid || "" })).then(null, function () { return null; }); } catch (e) { return Promise.resolve(null); }
+  }
+  /* Manda una nota guardada en el teléfono: ok → se borra de ahí; falla → queda, con la hora de su próximo intento */
+  function nvMandar(api, o) {
+    if (NV.yendo[o.cid]) return NV.yendo[o.cid];
+    /* La marca de nota de voz viaja como nota_voz: «voz» sola la tomaba el Hub por la voz de ElevenLabs (Código.js) */
+    var envio = Object.assign({}, o, { nota_voz: !!o.voz }); delete envio.voz;
+    var pr = Promise.resolve(api.nota(envio)).then(function (r) { return r || { ok: false, error: "" }; }, function () { return { ok: false, error: "red" }; }).then(function (r) {
+      delete NV.yendo[o.cid];
+      if (r.ok) { nvBorrar(o.cid); return r; }
+      var red = r.error === "timeout" || r.error === "red" || /^HTTP/.test(String(r.error));
+      o.intentos = (o.intentos || 0) + 1; o.proximo = Date.now() + nvEspera(o.intentos); o.ultimo = String(r.error || "sin respuesta").slice(0, 160);
+      o.rechazos = (o.rechazos || 0) + (red ? 0 : 1);
+      if (red) nvRastro(api, o, "envio", r.error);
+      return nvGuardar(o).then(function () { nvRendida(api, o); return { ok: false, error: nvFallo(r.error) }; });
+    });
+    NV.yendo[o.cid] = pr;
+    return pr;
+  }
+  /* Ya no llega sola: el Hub se lo pasa a Claudio, una vez por nota (si el aviso tampoco llega, se repite en la próxima falla) */
+  function nvRendida(api, o) {
+    if (o.escalada || ((o.rechazos || 0) < NV.RINDE_HUB && (o.intentos || 0) < NV.RINDE_RED)) return;
+    nvRastro(api, o, "rendida", o.ultimo).then(function (r) { if (r && r.ok) { o.escalada = true; nvGuardar(o); } });
+  }
+  /* La agenda: manda las que ya toca, una por una, y se despierta para la siguiente. Nunca dos tandas a la vez. */
+  function nvAgenda() {
+    clearTimeout(NV.timer);
+    if (!NV.api || NV.tanda) return;
+    nvTodas().then(function (l) {
+      if (NV.tanda) return;
+      var ya = Date.now(), prox = Infinity, toca = [];
+      l.forEach(function (o) { if (!o || !o.cid || NV.yendo[o.cid]) return; if ((o.proximo || 0) <= ya) toca.push(o); else prox = Math.min(prox, o.proximo); });
+      if (toca.length) { nvTanda(toca); return; }
+      if (prox < Infinity) { clearTimeout(NV.timer); NV.timer = setTimeout(nvAgenda, Math.max(1000, prox - ya)); }
+    });
+  }
+  function nvTanda(l) {
+    NV.tanda = true;
+    var bien = 0, api = NV.api;
+    l.reduce(function (cad, o) { return cad.then(function () { return nvMandar(api, o).then(function (r) { if (r.ok) bien++; }); }); }, Promise.resolve()).then(function () {
+      NV.tanda = false;
+      if (bien && NV.avisar) NV.avisar(bien === 1 ? "Tu nota de voz pendiente quedó guardada ✓" : "Tus " + bien + " notas de voz pendientes quedaron guardadas ✓", 5000);
+      nvAgenda();
+    });
+  }
+  /* El inicio la arranca al cargar (alma/inicio.html), sin abrir ninguna prueba */
+  function notas(api) {
+    if (!api || !api.nota) return;
+    NV.api = api;
+    if (!NV.oye) {
+      NV.oye = true;
+      w.addEventListener("online", function () { nvAgenda(); });
+      d.addEventListener("visibilitychange", function () { if (!d.hidden) nvAgenda(); });
+    }
+    clearTimeout(NV.timer); NV.timer = setTimeout(nvAgenda, 4000);
+  }
+
   function abrir(p, api, soloVer) {
     if (!d.getElementById("sap-css")) { var cs = el("style"); cs.id = "sap-css"; cs.textContent = CSS; d.head.appendChild(cs); }
     return new Promise(function (cerrarOk) {
@@ -357,16 +531,24 @@
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
-      setTimeout(function () { if (S.vivo && !S.tapa) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
-      var cerrar = function () {
-        if (!S.vivo) return; S.vivo = false; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+      setTimeout(function () { if (S.vivo && !S.tapa && !S.enApp) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
+      if (api && api.nota) { NV.api = api; NV.avisar = function (t, ms) { if (S.vivo) aviso(t, ms); }; setTimeout(nvAgenda, 1500); }   // las notas de voz que no habían llegado (NV)
+      /* despues: la promesa que hay que esperar antes de avisar que se cerró (salir a medias guarda en el Hub). La pantalla se
+         va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
+         empieza a hablar»: esperaba la respuesta del Hub, de 2 a 5 s, sin mostrar nada, y la voz seguía). */
+      var cerrar = function (despues) {
+        if (!S.vivo) return; S.vivo = false; S.turno++; NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+        huecoEn(null);   // la roca vuelve a su lugar mientras la prueba se desvanece
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         if (S.tapa) { S.tapa = false; tapar(false); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
-        root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420); cerrarOk();
+        root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420);
+        if (despues && despues.then) { var listo = false, ok = function () { if (!listo) { listo = true; cerrarOk(); } }; despues.then(ok, ok); setTimeout(ok, 6000); }
+        else cerrarOk();
       };
       function salir() {
-        if (!soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length) { voz.callar(); Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })).then(cerrar, cerrar); }
-        else cerrar();
+        var aMedias = !soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length, guarda = null;
+        if (aMedias) { try { guarda = Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })); } catch (e) {} }
+        cerrar(guarda);
       }
       function teclas(e) { if (e.key === "Escape") { if (S.full) completa(false); else if (A.menu.classList.contains("on")) A.menu.classList.remove("on"); } }
       d.addEventListener("keydown", teclas);
@@ -379,6 +561,7 @@
           S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
           S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";
           A.h.textContent = r.prueba.nombre || p.titulo || "Prueba";
+          if (esEnApp(r.prueba, S.lee)) { enApp(); return; }
           montar(S.banco); herramientas();
         }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
       } else Promise.resolve(api.empezar(p.proyecto_id || String(p.id || "").replace(/^pr:/, ""))).then(function (r) {
@@ -388,6 +571,7 @@
         S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];   // Pruebas v2 (#1220)
         S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";   // la prueba se hace ahí mismo, en su banco (#1213)
         A.h.textContent = r.prueba.nombre || p.titulo || "Prueba";
+        if (esEnApp(r.prueba, S.prueba.pasos)) { enApp(); return; }
         var x = S.prueba.pasos[S.i] || {}, quiero = x.visual || S.banco;   // un paso con su propio «visual» lo pone en el escenario
         montar(quiero); herramientas(); hablar(r.decir);
       }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
@@ -398,8 +582,15 @@
         A.root = root;
         var top = el("div", "sap-top");
         var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at);
-        var rc = el("div", "sap-roca"); top.appendChild(rc); A.roca = rc;
-        if (w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { d: 34 }); } catch (e) {} }   // la misma piedra de Alma (una roca)
+        /* LA ROCA DE VERDAD (Juan, 7-dic-2026: «Alma está como estática en esta pantalla… deberíamos de poder moverla del
+           lugar, poder interactuar con ella como lo hacemos en cualquier otra pantalla»). Aquí no se dibuja otra piedra: este
+           es su HUECO (data-sa-hueco) y la roca del inicio (js/sa-nav.js, huecoDe) viene a ponerse encima, viva: respira, se
+           mueve con lo que dice Alma (vozRoca), se arrastra y se mantiene presionada como en el inicio, y un toque llega aquí
+           como el evento «sa-roca» (rocaToque). Lo de debajo sigue sin pintarse (tapar), salvo ella. Solo si no hay roca de
+           verdad montada (una página sin sa-nav) se dibuja la piedra quieta, para que nunca falte. */
+        var rc = el("div", "sap-roca"); rc.setAttribute("data-sa-hueco", "bandeja"); rc.setAttribute("aria-hidden", "true"); top.appendChild(rc); A.roca = rc;
+        if (!(w.SANav && w.SANav.tapada) && w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { tam: "bandeja" }); } catch (e) {} }
+        root.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque") rocaToque(); });
         var acc = el("div", "sap-acc");
         A.com = boton(acc, "sap-com", ICO.comentar, "Comentar: anota un ajuste", function () { modo(S.modo === "comenta" ? "" : "comenta"); });
         /* El MICRÓFONO, siempre: en toda prueba, sin depender del foco, del teclado, de la herramienta ni del tamaño */
@@ -408,9 +599,9 @@
         A.mas = boton(acc, "sap-mas", ICO.mas, "Más", function () { A.menu.classList.toggle("on"); });
         top.appendChild(acc);
         var menu = el("div", "sap-menu"); menu.setAttribute("role", "menu"); A.menu = menu;
-        [[ICO.grande, "Pantalla completa", function () { completa(true); }], [ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }],
-          [ICO.elegir, "Qué es y cómo probar", function () { modo("info"); }], [ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
-          var b = el("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.innerHTML = svg(o[0], 19); b.appendChild(d.createTextNode(o[1])); b.onclick = function () { menu.classList.remove("on"); o[2](); }; menu.appendChild(b);
+        [[ICO.grande, "Pantalla completa", function () { completa(true); }, 1], [ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }, 1],
+          [ICO.elegir, "Qué es y cómo probar", function () { modo("info"); }, 1], [ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
+          var b = el("button"); b.type = "button"; b.setAttribute("role", "menuitem"); if (o[3]) b.setAttribute("data-proto", ""); b.innerHTML = svg(o[0], 19); b.appendChild(d.createTextNode(o[1])); b.onclick = function () { menu.classList.remove("on"); o[2](); }; menu.appendChild(b);
         });
         top.appendChild(menu); root.appendChild(top);
         A.aviso = el("div", "sap-aviso"); A.aviso.setAttribute("role", "status"); A.aviso.setAttribute("aria-live", "polite"); root.appendChild(A.aviso);
@@ -423,12 +614,15 @@
         A.marco = el("div", "sap-marco"); A.pant = el("div", "sap-pant"); A.marco.appendChild(A.pant); esc.appendChild(A.marco);
         var gr = el("button", "sap-grande"); gr.type = "button"; gr.setAttribute("aria-label", "Pantalla completa"); gr.title = "Pantalla completa"; gr.innerHTML = svg(ICO.grande, 18); gr.onclick = function () { completa(true); }; esc.appendChild(gr);
         var fb = el("div", "sap-fbar"), li = el("button", "", "Listo"); li.type = "button"; li.setAttribute("aria-label", "Salir de pantalla completa"); li.onclick = function () { completa(false); }; fb.appendChild(li);
+        A.rocaFull = el("div", "sap-roca"); A.rocaFull.setAttribute("aria-hidden", "true"); fb.appendChild(A.rocaFull);   // en pantalla completa la roca va aquí, junto a Listo (completa)
         fb.appendChild(el("small", "", "Dos dedos para acercar"));
         var me = el("button", "", "−"); me.type = "button"; me.setAttribute("aria-label", "Alejar"); me.onclick = function () { zoom(S.zoom - 0.5); }; fb.appendChild(me);
         A.z = el("span", "z", "1×"); fb.appendChild(A.z);
         var ma = el("button", "", "+"); ma.type = "button"; ma.setAttribute("aria-label", "Acercar"); ma.onclick = function () { zoom(S.zoom + 0.5); }; fb.appendChild(ma);
         boton(fb, "sap-mic", ICO.mic, "Grabar una nota de voz", function () { grabar(); });   // el micrófono también en pantalla completa
         esc.appendChild(fb); cu.appendChild(esc);
+        A.appv = el("div", "sap-appv"); cu.appendChild(A.appv);
+        A.rocaApp = el("div", "sap-roca-app"); A.rocaApp.setAttribute("aria-hidden", "true");   // en la prueba en la app, la roca viva va aquí, grande (pintarApp)   // la prueba en la app: instrucciones en vez del escenario (pintarApp)
         var lado = el("div", "sap-lado"); A.tira = el("div", "sap-tira"); A.tira.setAttribute("role", "tablist"); A.tira.setAttribute("aria-label", "Herramientas de la prueba");
         A.panel = el("div", "sap-panel"); lado.appendChild(A.tira); lado.appendChild(A.panel); cu.appendChild(lado);
         root.appendChild(cu);
@@ -451,16 +645,110 @@
         S.aparato = "banco"; ajustarMarco();
         S.pagina = montarPagina(A.pant, id, "Abriendo el prototipo…");
       }
-      /* Una prueba sin archivo (de las de antes: se hace en la app misma): el teléfono con la roca y lo que haces */
+      /* Una prueba sin archivo (de las de antes: se hace en la app misma): el teléfono con lo que haces. Sin otra piedra
+         dibujada: Alma es una sola roca y ya está arriba, viva, en su hueco. */
       function pintarSola() {
         S.aparato = "telefono"; A.pant.innerHTML = "";
-        var so = el("div", "sap-sola"), r = el("div", "r"); so.appendChild(r);
-        if (w.SANav && w.SANav.roca) { try { w.SANav.roca(r, { d: 110 }); } catch (e) {} }
+        var so = el("div", "sap-sola");
         var x = S.prueba && S.prueba.pasos && S.prueba.pasos[S.i];
         so.appendChild(el("small", "", x ? "Esta prueba se hace en la app" : "Sin prototipo"));
         so.appendChild(el("p", "", x ? x.haces : "Esta prueba no trae pantalla para ver."));
         A.pant.appendChild(so); S.solaTx = so.lastChild; ajustarMarco();
       }
+      /* ══ LA PRUEBA EN LA APP (diseño A de Juan, 7-dic-2026): lo ya hecho en la app no carga ningún prototipo. La pantalla
+         explica los pasos; «Ir a probarlo» cierra la prueba (queda a medias) y, al volver, Juan dice cómo le fue: Funcionó
+         marca todos; No o Algo raro pregunta en qué paso y qué pasó. Se reconoce por guion.en_app o, en las de antes, por no
+         traer banco ni pasos con su visual. ══ */
+      function esEnApp(pr, pasos) { return !!(pr && pr.en_app) || (!(pr && pr.banco) && !(pasos || []).some(function (x) { return x && x.visual; })); }
+      function fuiClave() { return "sap-fui:" + String((S.prueba && S.prueba.proyecto_id) || p.proyecto_id || p.id || ""); }
+      function fui(v) { try { if (v === undefined) return w.localStorage.getItem(fuiClave()) === "1"; if (v) w.localStorage.setItem(fuiClave(), "1"); else w.localStorage.removeItem(fuiClave()); } catch (e) {} return false; }
+      function quedan() { var L = []; (S.prueba.pasos || []).forEach(function (x, i) { if (!S.resp[i]) L.push(i); }); return L; }
+      function enApp() {
+        S.enApp = true; root.classList.add("app"); A.tira.style.display = "none"; pintarPanel();
+        if (S.tapa) { S.tapa = false; tapar(false); }   // detrás se ve el inicio, velado (como «Lo que pienso»)
+        var n = (S.prueba.pasos.length || S.lee.length), hechos = S.resp.filter(Boolean).length;
+        S.afase = soloVer ? "ver" : hechos || fui() ? "volvi" : "leer";
+        pintarApp(); huecoEn(A.rocaApp);   // la roca viva, grande, arriba del título (sin otra piedra dibujada)
+        if (S.afase === "leer") hablarSolo("Esta prueba se hace en la app. Son " + n + " pasos: léelos, toca Ir a probarlo y, cuando vuelvas, me dices cómo te fue.");
+        else if (S.afase === "volvi") hablarSolo(hechos ? "¿Y lo que sigue? Dime cómo te fue." : "¿Cómo te fue? Toca funcionó, no o algo raro.");
+      }
+      function pintarApp() {
+        var v = A.appv; v.innerHTML = "";
+        var pasos = S.prueba.pasos.length ? S.prueba.pasos : S.lee, n = pasos.length, min = S.prueba.minutos || n * 2;
+        v.appendChild(A.rocaApp);
+        v.appendChild(el("span", "etq", soloVer ? "Ya está en la app" : "Prueba en la app"));
+        v.appendChild(el("h2", "", S.prueba.nombre || A.h.textContent || "Prueba"));
+        v.appendChild(el("span", "meta", n + (n === 1 ? " paso" : " pasos") + " · unos " + min + " min" + (S.prueba.necesita ? " · " + S.prueba.necesita : "")));
+        v.appendChild(el("p", "res", soloVer ? "Así se prueba." : S.afase === "leer" ? "Léelo, ve a la app a probarlo y vuelve a contarme." : "Dime cómo te fue."));
+        var ol = el("ol");
+        pasos.forEach(function (x, i) {
+          var r = S.resp[i], li = el("li", r === "funciono" ? "ok" : r || ""), t = el("div");
+          li.appendChild(el("i", "", r === "funciono" ? "✓" : r === "no" ? "✕" : r === "raro" ? "!" : String(i + 1)));
+          t.appendChild(el("b", "", x.haces)); t.appendChild(el("small", "", "Debería: " + x.deberia)); li.appendChild(t); ol.appendChild(li);
+        });
+        v.appendChild(ol);
+        S.apie = el("div", "sap-apie"); v.appendChild(S.apie); pintarPie();
+      }
+      function pintarPie() {
+        var pie = S.apie; if (!pie || S.fin) return; pie.innerHTML = "";
+        var f = S.afase, boton2 = function (cls, tx, fn) { var b = el("button", cls, tx); b.type = "button"; b.onclick = fn; return b; };
+        if (f === "ver") { pie.appendChild(el("p", "", "Así se prueba")); return; }
+        if (f === "leer") {
+          var dos = el("div", "dos"); pie.appendChild(dos);
+          dos.appendChild(boton2("go", "Ir a probarlo", function () { fui(true); voz.callar(); salir(); }));
+          dos.appendChild(boton2("ya", "Ya lo probé", function () { S.afase = "volvi"; pintarApp(); hablarSolo("¿Cómo te fue?"); }));
+          return;
+        }
+        if (f === "volvi") {
+          pie.appendChild(el("p", "", S.resp.filter(Boolean).length ? "¿Y lo que sigue?" : "¿Cómo te fue?"));
+          var rs = el("div", "sap-resp");
+          [["si", "funciono", '<path d="M5 12.5l4.5 4.5L19 7.5"/>', "Funcionó"], ["no", "no", '<path d="M6 6l12 12M18 6L6 18"/>', "No"], ["raro", "raro", '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>', "Algo raro"]].forEach(function (b) {
+            var bt = el("button", b[0]); bt.type = "button"; bt.innerHTML = svg(b[2], 18); bt.appendChild(d.createTextNode(b[3]));
+            bt.onclick = function () { voz.callar(); S.turno++; if (b[1] === "funciono") todosBien(); else { S.amal = b[1]; var q = quedan(); if (q.length === 1) elegirPaso(q[0]); else { S.afase = "cual"; pintarPie(); hablarSolo("¿En qué paso?"); } } };
+            rs.appendChild(bt);
+          });
+          pie.appendChild(rs); S.botones = rs;
+        } else if (f === "cual") {
+          pie.appendChild(el("p", "", "¿En qué paso?"));
+          var c = el("div", "cual");
+          quedan().forEach(function (i) { c.appendChild(boton2("", (i + 1) + ". " + S.prueba.pasos[i].haces, function () { elegirPaso(i); })); });
+          pie.appendChild(c); pie.appendChild(boton2("ya", "Volver", function () { S.afase = "volvi"; pintarPie(); }));
+        } else if (f === "nota") {
+          pie.appendChild(el("p", "", "¿Qué pasó en el paso " + (S.ak + 1) + "?"));
+          var ta = el("textarea"); ta.setAttribute("aria-label", "Qué pasó"); ta.placeholder = "Dímelo en una frase"; pie.appendChild(ta);
+          var bt = el("div", "bt");
+          bt.appendChild(boton2("sec", "Sin nota", function () { guardarMal(""); }));
+          bt.appendChild(boton2("", "Guardar", function () { guardarMal(ta.value.trim()); }));
+          pie.appendChild(bt); S.botones = bt;
+          hablarSolo("¿Qué pasó? Dímelo en una frase.");
+        }
+        S.err = el("div", "sap-err"); pie.appendChild(S.err);
+      }
+      /* Los pasos se guardan uno por uno (api.paso), en orden; el último cierra la prueba (terminar). */
+      function guardarPasos(L, resp, nota) {
+        if (S.ocupado) return Promise.resolve(null);
+        S.ocupado = true; botones(false); if (S.err) S.err.textContent = "";
+        var ult = null, i = 0;
+        var uno = function () {
+          if (i >= L.length) return Promise.resolve(ult);
+          var k = L[i++], es = typeof resp === "function" ? resp(k) : resp;
+          return Promise.resolve(api.paso({ prueba_id: S.prueba.id, i: k, respuesta: es, nota: es === "funciono" ? "" : nota || "", sin_nota: es !== "funciono" && !nota })).then(function (r) {
+            if (!r || !r.ok) throw new Error((r && r.error) || "No se guardó. Intenta otra vez.");
+            S.resp[k] = r.respuesta; ult = r; return uno();
+          });
+        };
+        return uno().then(function (r) { S.ocupado = false; botones(true); return r; }, function (e) { S.ocupado = false; botones(true); if (S.err) S.err.textContent = String(e && e.message || "No se guardó. Intenta otra vez."); return null; });
+      }
+      function alFinal(r) { if (!S.vivo || !r) return; if (!quedan().length) { fui(false); pintarApp(); terminar(); } else { S.afase = "volvi"; pintarApp(); hablarSolo("¿Y lo que sigue? Dime cómo te fue."); } }
+      function todosBien() { guardarPasos(quedan(), "funciono").then(alFinal); }
+      /* No o Algo raro: lo de antes de ese paso funcionó; ese paso pide su nota */
+      function elegirPaso(k) {
+        var antes = quedan().filter(function (i) { return i < k; });
+        var sigue = function () { S.ak = k; S.afase = "nota"; pintarApp(); };
+        if (!antes.length) { sigue(); return; }
+        guardarPasos(antes, "funciono").then(function (r) { if (r && S.vivo) sigue(); });
+      }
+      function guardarMal(nota) { guardarPasos([S.ak], S.amal, nota).then(alFinal); }
       function ajustarMarco() {
         if (!S.vivo) return;
         var a = APARATOS[S.aparato], m = A.marco, pt = A.pant, f = pt.querySelector("iframe");
@@ -474,6 +762,7 @@
       }
       function completa(on) {
         S.full = !!on; root.classList.toggle("full", S.full); A.menu.classList.remove("on");
+        huecoEn(huecoActual());
         if (S.pagina) S.pagina.armazon({ que: "zoom", on: S.full });
         S.zoom = 1; A.z.textContent = "1×"; setTimeout(ajustarMarco, 30);
       }
@@ -521,6 +810,7 @@
         if (S.modo === "comenta") { pn.appendChild(pintarChat()); return; }
         if (S.modo === "info") { pn.appendChild(pintarInfo()); return; }
         if (!S.prueba) { pn.appendChild(el("div", "sap-err", "")); return; }
+        if (S.enApp) return;   // la prueba en la app: todo está arriba (pintarApp); abajo solo Comentar
         var k = S.herr;
         if (k === "probar") { if (S.bProbar >= 0) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } pn.appendChild(pintarPaso()); }
         else if (/^d:/.test(k)) { var gr = S.ops.filter(function (g) { return "d:" + g.grupo === k; })[0]; if (gr) pn.appendChild(pintarOpciones(gr)); if (gr && S.par[gr.grupo] != null) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } }
@@ -671,7 +961,7 @@
       /* ── Comentar: la barra «Anota un ajuste» (texto, foto o nota de voz) ── */
       function burbuja(n) {
         var b = el("div", ""), cuando = n.ts ? new Date(n.ts) : null;
-        b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando ? " · " + SAHora.texto(cuando) : "")));
+        b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando && w.SAHora ? " · " + w.SAHora.texto(cuando) : "")));
         if (n.texto && !(n.texto === "Foto" && n.adjunto)) b.appendChild(d.createTextNode(n.texto));
         if (n.vista) { var im = el("img"); im.src = n.vista; im.alt = "Foto anotada"; b.appendChild(im); }
         return b;
@@ -722,34 +1012,52 @@
           if (ok) ok();
         }, function () { if (S.vivo) { aviso("No se guardó. Intenta otra vez.", 5000); if (mal) mal(); } });
       }
-      /* El micrófono (arriba y en la barra): una nota de voz → texto → ajuste */
+      /* El micrófono (arriba y en la barra): una nota de voz → ajuste. El audio va UNA vez al Hub, que primero lo guarda en Drive
+         y después lo pasa a texto (transcribir: true); antes de mandarlo queda en el teléfono (NV), así no se pierde nunca. A
+         dónde va se decide al empezar a grabar: si se cierra la prueba a media grabación, la nota igual se guarda. */
       var partes = [];
       function grabar() {
         if (S.rec) { try { S.rec.stop(); } catch (e) {} return; }
-        if (!api.dictar || !navigator.mediaDevices || !w.MediaRecorder) { aviso("Aquí no puedo grabar; escríbelo en Comentar.", 4000); modo("comenta"); return; }
+        if (!api.nota || !navigator.mediaDevices || !w.MediaRecorder) { aviso("Aquí no puedo grabar; escríbelo en Comentar.", 4000); modo("comenta"); return; }
+        if (!S.prueba) { aviso("Espera a que abra la prueba.", 3000); return; }
+        var dest = { proyecto_id: S.prueba.proyecto_id || "", prueba_id: String(S.prueba.id || p.id || ""), donde: contexto() };
         voz.callar(); S.turno++; root.classList.remove("habla");
         sonido("alma-inicio");   // el sound cue: ya está grabando (dentro del toque, para que el teléfono lo deje sonar)
         var ctx = null; try { var AC = w.AudioContext || w.webkitAudioContext; if (AC) ctx = new AC(); } catch (e) { ctx = null; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
           var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0];
-          partes = []; var rec = S.rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+          partes = []; var opc = { audioBitsPerSecond: 32000 }; if (tipo) opc.mimeType = tipo;   // voz a 32 kbps: 1 min ≈ 240 KB (el iPhone graba a más de 128 kbps y una nota larga no cabía)
+          var rec; try { rec = new w.MediaRecorder(flujo, opc); } catch (e) { rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined); }
+          S.rec = rec;
           rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
           rec.onstop = function () {
             flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; S.rec = null; micQuieto(); micOn(false);
-            if (!partes.length) { aviso("No se grabó nada.", 3000); return; }
-            aviso("Pasándola a texto…");
+            if (!partes.length) { aviso("No se grabó nada. Intenta otra vez.", 4000); nvRastro(api, dest, "grabar", "nada grabado · " + mime); return; }
             var fr = new FileReader();
             fr.onload = function () {
-              var b64 = String(fr.result).split(",")[1];
-              Promise.resolve(api.dictar({ audio: b64, mime: mime })).then(function (r) {
-                var t = r && r.ok && r.texto ? String(r.texto).trim() : "";
-                guardarNota({ texto: t, voz: true, audio: b64, audio_mime: mime }, null);
-              }, function () { guardarNota({ texto: "", voz: true, audio: b64, audio_mime: mime }, null); });
+              var b64 = String(fr.result || "").split(",")[1] || "";
+              if (!b64) { aviso("No se grabó nada. Intenta otra vez.", 4000); nvRastro(api, dest, "grabar", "audio vacío · " + mime); return; }
+              notaVoz(dest, b64, mime);
             };
+            fr.onerror = function () { aviso("No pude leer la grabación. Intenta otra vez.", 5000); nvRastro(api, dest, "leer", String(fr.error && fr.error.name)); };
             fr.readAsDataURL(new Blob(partes, { type: mime }));
           };
           rec.start(); micOn(true); micVivo(flujo, ctx); aviso("Te escucho… toca el cuadrado para terminar.");
-        }, function () { try { if (ctx) ctx.close(); } catch (e) {} aviso("Sin permiso del micrófono; escríbelo en Comentar.", 5000); });
+        }, function (e) { try { if (ctx) ctx.close(); } catch (x) {} aviso("Sin permiso del micrófono; escríbelo en Comentar.", 5000); nvRastro(api, dest, "permiso", (e && (e.name || e.message)) || "sin permiso"); });
+      }
+      function notaVoz(dest, b64, mime) {
+        var o = Object.assign({}, dest, { texto: "", voz: true, audio: b64, audio_mime: mime, transcribir: true, cid: "nv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), creada: Date.now(), intentos: 0 });
+        if (S.vivo) aviso("Guardando tu nota de voz…");
+        nvGuardar(o).then(function () { return nvMandar(api, o); }).then(function (r) { notaVozLista(o, r); nvAgenda(); });
+      }
+      function notaVozLista(o, r) {
+        if (!S.vivo) return;   // se cerró la prueba: si no llegó, sigue en el teléfono y la agenda la manda sola (nvAgenda)
+        if (!r.ok) { aviso("Tu nota de voz no llegó todavía (" + r.error + ") Sigue guardada aquí y la vuelvo a mandar sola.", 6000); return; }
+        if (!r.repetida && S.prueba && String(S.prueba.id || p.id || "") === o.prueba_id) {
+          var n = r.nota || { ts: Date.now(), texto: "Nota de voz", voz: true };
+          S.anot.notas.push(n); if (S.modo === "comenta" && S.lsNotas) { S.lsNotas.appendChild(burbuja(n)); S.lsNotas.scrollTop = S.lsNotas.scrollHeight; }
+        }
+        aviso(r.nota && r.nota.texto && r.nota.texto !== "Nota de voz" ? "Nota de voz guardada ✓" : "Nota de voz guardada ✓ (el texto no salió; quedó el audio)", 3500);
       }
       /* Mientras graba, cada .sap-mic (arriba, en pantalla completa y en Comentar) se mueve con la voz de quien habla: el nivel
          del micrófono (RMS, en las unidades de la llamada: × 6 / 2,6) entra a la misma gelatina de la roca (SANav.gelatina,
@@ -806,7 +1114,7 @@
       function quitarBanco() { if (S.pagina) { S.pagina.quitar(); S.pagina = null; } S.montado = ""; A.pant.innerHTML = ""; }
       /* Alma dice el paso y luego escucha «funcionó», «no» o «algo raro» (dos intentos; los botones siempre sirven). */
       function hablar(t, intentos) {
-        var mio = ++S.turno; intentos = intentos == null ? 2 : intentos;
+        var mio = ++S.turno; intentos = intentos == null ? 2 : intentos; if (t) S.dicho = t;
         root.classList.add("habla");
         voz.decir(t).then(function () {
           root.classList.remove("habla");
@@ -849,7 +1157,7 @@
       }
       function terminar() {
         S.fin = true; if (S.pagina) S.pagina.parar(); A.tira.style.display = "none";
-        var pn = A.panel; pn.innerHTML = ""; var f = el("div", "sap-fin"); f.appendChild(el("b", "", "Guardando el registro…")); pn.appendChild(f);
+        var pn = S.enApp && S.apie ? S.apie : A.panel; pn.innerHTML = ""; var f = el("div", "sap-fin"); f.appendChild(el("b", "", "Guardando el registro…")); pn.appendChild(f);
         Promise.resolve(api.terminar({ prueba_id: S.prueba.id })).then(function (r) {
           if (!S.vivo) return;
           pn.innerHTML = ""; f = el("div", "sap-fin");
@@ -907,8 +1215,24 @@
           quitar: function () { viva = false; w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
         };
       }
-      function hablarSolo(t) { root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
+      function hablarSolo(t) { if (t) S.dicho = t; root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
+      /* El hueco de la roca: arriba junto a Atrás o, en pantalla completa, junto a Listo; null la suelta (al cerrar). */
+      function huecoActual() { return S.enApp ? A.rocaApp : S.full ? A.rocaFull : A.roca; }
+      function huecoEn(x) {
+        [A.roca, A.rocaFull, A.rocaApp].forEach(function (h) { if (h && h !== x) h.removeAttribute("data-sa-hueco"); });
+        if (x) x.setAttribute("data-sa-hueco", x === A.rocaApp ? "portal" : "bandeja");
+        root.classList.toggle("sap-hueco", !!x);   // un cambio de clase: la roca lo ve en la próxima revisión (js/sa-nav.js tapaCheck)
+      }
+      /* Un toque a la roca (evento «sa-roca» de js/sa-nav.js): si Alma está hablando, se calla; si no, repite lo último que
+         dijo (el paso) y vuelve a escuchar. Mantenerla presionada o arrastrarla la mueve (eso lo hace la roca sola). */
+      function rocaToque() {
+        if (!S.vivo) return;
+        if (root.classList.contains("habla")) { S.turno++; voz.callar(); root.classList.remove("habla"); return; }
+        if (!S.dicho) return;
+        if (S.oyendo) { S.oyendo = false; voz.callar(); }
+        if (soloVer || S.fin || S.ocupado || S.enApp) hablarSolo(S.dicho); else hablar(S.dicho, 0);
+      }
     });
   }
-  w.SAPrueba = { abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, PROTO: PROTO };
+  w.SAPrueba = { notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, PROTO: PROTO };
 })(window, document);

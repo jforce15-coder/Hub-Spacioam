@@ -56,8 +56,8 @@
         "cierre"
       ],
       "estado": "probado",
-      "usos": 2,
-      "abiertos": 1
+      "usos": 3,
+      "abiertos": 2
     },
     {
       "id": "evaluar-idea",

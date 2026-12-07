@@ -1,0 +1,20 @@
+{
+  "kit": "construir",
+  "nombre": "reporte-operacion",
+  "abierto": "2026-12-07",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-07",
+    "especificar": "2026-12-07",
+    "aclarar": "2026-12-07",
+    "planear": "2026-12-07",
+    "tareas": "2026-12-07",
+    "construir": "2026-12-07",
+    "converger": "2026-12-07"
+  },
+  "veredicto": null,
+  "prs": [
+    1437
+  ],
+  "registro": "pjmxdepml8454"
+}

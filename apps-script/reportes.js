@@ -6,6 +6,8 @@
      salen de ALMA_REPORTES, reporte_llamadas.js). Antes se abrían desde Ajustes → Gasto de Alma; Juan (7-dic-2026):
      «Tenemos varios reportes en el área de settings que yo creo que podríamos moverlos de ahí y pasarlos para esta nueva
      sección». En Ajustes queda solo la fila que dice que ahora están aquí.
+   · El Reporte de la operación (Spacio AM › Operación: el de ayer cada día y el del mes el día 1; reporteoperacion.js) también
+     es de siempre, pero sus entregas viven en su fila de la hoja (hoja: true) porque lo arma el Hub con código.
    · Los demás viven en la hoja ALMA_REPORTES_LISTA del libro privado (nunca en el repo): cada uno con su proyecto, tema, si
      es recurrente y cada cuánto, el pedido con que Alma lo vuelve a armar y sus entregas. Cada entrega es una página de
      ALMA_PAGINAS (paginaexplicativa.js) que NO vence (REP_NUNCA_): los reportes se guardan para siempre (Juan, 7-dic-2026).
@@ -24,8 +26,13 @@ var REP_FRECUENCIAS_ = { diaria: { n: 'cada día', dias: 1 }, semanal: { n: 'cad
 var REP_FIJOS_ = [
   { id: 'gasto', titulo: 'Gasto de Alma', proyecto: 'Alma app', tema: 'Gasto', cada: 'al día; el del mes, el día 1', abrir: 'gasto.html', linea: 'Cuánto cuesta Alma al mes y en qué se va' },
   { id: 'cupos', titulo: 'Cupos de Google e IA', proyecto: 'Alma app', tema: 'Gasto', cada: 'al momento, por hora', abrir: 'uso.html', linea: 'Cuánto queda del cupo de hoy y qué lo gasta' },
-  { id: 'llamadas', titulo: 'Calidad de las llamadas', proyecto: 'Alma app', tema: 'Voz', cada: 'cada lunes', abrir: 'reporte.html', linea: 'Cómo salieron las llamadas de la semana y qué mejorar' }
+  { id: 'llamadas', titulo: 'Calidad de las llamadas', proyecto: 'Alma app', tema: 'Voz', cada: 'cada lunes', abrir: 'reporte.html', linea: 'Cómo salieron las llamadas de la semana y qué mejorar' },
+  /* Reporte de la operación (Juan, 7-dic-2026; reporteoperacion.js): lo arma el Hub con código. hoja: sus entregas salen de su
+     fila en ALMA_REPORTES_LISTA (mismo id); no sale hasta su primera entrega y no se vuelve recurrente (ya llega solo). */
+  { id: 'operacion-dia', titulo: 'Operación de ayer', proyecto: 'Spacio AM', tema: 'Operación', cada: 'cada día a las 7', hoja: true, linea: 'Cancelaciones, huéspedes sin respuesta, promesas, entradas, limpieza, daños y consultas' },
+  { id: 'operacion-mes', titulo: 'Operación del mes', proyecto: 'Spacio AM', tema: 'Operación', cada: 'el día 1 de cada mes', hoja: true, linea: 'Los mismos indicadores del mes que cerró, comparados con el anterior' }
 ];
+function repFijo_(id) { return REP_FIJOS_.filter(function (f) { return f.id === id; })[0] || null; }
 
 function repHoja_() { return hojaCrear_(REP_HOJA_, REP_CAB_); }
 function repFilas_() { return agFilas_(repHoja_(), REP_CAB_); }
@@ -60,7 +67,7 @@ function repPaginaFija_(pagId) {
 function repEsFija_(vence) { return String(vence || '').indexOf('9999-') === 0 || (vence instanceof Date && vence.getUTCFullYear() === 9999); }
 
 /* Agrega una entrega (la página pag) a un reporte; si no existe, lo crea como único. o: { id?, titulo, proyecto, tema,
-   pedido, origen }. La página queda para siempre. → la fila. */
+   pedido, origen, nombre? (el de la entrega; otra con el mismo nombre se reemplaza), periodo? (el día o mes que cubre: ordena) }. La página queda para siempre. → la fila. */
 function repEntregar_(o, pag) {
   o = o || {};
   var r = (o.id && repFila_(o.id)) || null, ahora = new Date().toISOString();
@@ -70,7 +77,8 @@ function repEntregar_(o, pag) {
       pedido: String(o.pedido || o.titulo || '').trim().slice(0, 1200), origen: o.origen || 'alma', entregas: '[]', estado: 'activo' };
   }
   var E = repEntregas_(r);
-  if (pag && !E.some(function (x) { return x.pag === pag; })) E.push({ ts: ahora, pag: String(pag) });
+  if (o.nombre) E = E.filter(function (x) { return x.nombre !== o.nombre; });   // el mismo día armado otra vez: reemplaza su entrega
+  if (pag && !E.some(function (x) { return x.pag === pag; })) E.push(o.nombre ? { ts: ahora, pag: String(pag), nombre: String(o.nombre).slice(0, 60), periodo: String(o.periodo || '').slice(0, 10) } : { ts: ahora, pag: String(pag) });
   r.entregas = JSON.stringify(E); r.estado = 'activo';
   repGuardar_(r);
   if (pag) repPaginaFija_(pag);
@@ -91,17 +99,24 @@ function repDesdePagina_(adm, inp, pagId, origen) {
    si son recurrentes, la última entrega y las de antes (la más nueva primero). */
 function repListaDe_(filas, semanas) {
   var ts = function (x) { var n = Date.parse(x); return isNaN(n) ? 0 : n; };
+  var deHoja = function (id) { return (filas || []).filter(function (r) { return r.id === id && r.estado !== 'borrado'; })[0]; };
   var L = REP_FIJOS_.map(function (f) {
     var o = { id: f.id, titulo: f.titulo, proyecto: f.proyecto, tema: f.tema, tipo: 'recurrente', cada: f.cada, linea: f.linea, abrir: f.abrir, fijo: true, entregas: [], ultima: 0 };
+    if (f.hoja) {   // sus entregas viven en su fila de la hoja; «nuevo» se marca como en los demás (fijo: false), sin botón de recurrente
+      o.entregas = repEntregas_(deHoja(f.id)).map(function (e, i) { return { ts: ts(e.ts), abrir: 'pagina.html?id=' + encodeURIComponent(e.pag), nombre: e.nombre || '', periodo: e.periodo || '', i: i }; })
+        .sort(function (a, b) { return String(b.periodo).localeCompare(String(a.periodo)) || b.ts - a.ts || b.i - a.i; })   // el día (o mes) más nuevo primero, aunque se haya vuelto a armar uno viejo
+        .map(function (e) { return { ts: e.ts, abrir: e.abrir, nombre: e.nombre }; });
+      o.fijo = false; o.abrir = o.entregas.length ? o.entregas[0].abrir : ''; o.ultima = o.entregas.length ? o.entregas[0].ts : 0;
+    }
     if (f.id === 'llamadas') {
       o.entregas = (semanas || []).map(function (s) { return { ts: ts(s.creado), abrir: 'reporte.html?id=' + encodeURIComponent(s.id), nombre: 'Semana del ' + String(s.semana || '') }; })
         .sort(function (a, b) { return b.ts - a.ts; });
       o.ultima = o.entregas.length ? o.entregas[0].ts : 0;
     }
     return o;
-  });
+  }).filter(function (o) { return o.abrir; });   // uno de hoja sin entregas todavía no sale
   (filas || []).forEach(function (r) {
-    if (r.estado === 'borrado') return;
+    if (r.estado === 'borrado' || repFijo_(r.id)) return;
     var E = repEntregas_(r).map(function (e) { return { ts: ts(e.ts), abrir: 'pagina.html?id=' + encodeURIComponent(e.pag) }; }).sort(function (a, b) { return b.ts - a.ts; });
     if (!E.length) return;
     var rec = r.tipo === 'recurrente' && REP_FRECUENCIAS_[r.frecuencia];
@@ -117,6 +132,7 @@ function repLista_() {
 
 /* Hacerlo recurrente (o volverlo único con frecuencia ''): solo los de la hoja; los de siempre ya lo son. */
 function repRecurrente_(id, frec) {
+  if (repFijo_(id)) return { ok: false, error: 'Ese reporte ya llega solo.' };
   var r = repFila_(id); if (!r) return { ok: false, error: REP_FIJOS_.some(function (f) { return f.id === id; }) ? 'Ese reporte ya llega solo.' : 'No encontré ese reporte.' };
   frec = String(frec || '');
   if (frec && !REP_FRECUENCIAS_[frec]) return { ok: false, error: 'Cada cuánto: diaria, semanal o mensual.' };
@@ -142,7 +158,7 @@ function repPedido_(r) {
    para que un fallo no lo repita cada hora. Uno por vuelta. */
 function repRecurrentesSiToca_(ahora) {
   ahora = ahora || Date.now();
-  var r = repFilas_().filter(function (x) { return x.tipo === 'recurrente' && REP_FRECUENCIAS_[x.frecuencia] && x.estado !== 'borrado' && x.proxima && Date.parse(x.proxima) <= ahora; })[0];
+  var r = repFilas_().filter(function (x) { return x.tipo === 'recurrente' && !repFijo_(x.id) && REP_FRECUENCIAS_[x.frecuencia] && x.estado !== 'borrado' && x.proxima && Date.parse(x.proxima) <= ahora; })[0];
   if (!r) return null;
   var jefe = chatPrincipal_(); if (!jefe) return null;
   r.proxima = repProxima_(r.frecuencia, ahora); repGuardar_(r);

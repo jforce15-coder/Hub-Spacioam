@@ -460,6 +460,9 @@ jobs:
       - name: Dirección para el huésped, Alma la da de la ficha de Hola con Google Maps y Waze (dobles)
         # 27-nov: un huésped de Ignacio 1205 no encontraba el edificio y pidió la dirección; Alma mandó «puse al equipo al tanto».
         run: node .github/direccion-huesped.js apps-script
+      - name: Parqueo, Alma lee el número de espacio que Hola le muestra al huésped (dobles)
+        # 7-dic: un huésped de Ignacio 1105 preguntó su número de parqueo; Alma dijo «no lo tengo» y Hola lo mostraba (parkNumber).
+        run: node .github/parqueo-ficha.js apps-script
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
       - name: Responder en el hilo, reenvíos de Gmail, iPhone y Outlook, nada sale sin el sí, adjuntos y la búsqueda con y sin tildes (dobles)

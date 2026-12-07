@@ -1746,6 +1746,22 @@ function kbParqueo_(propiedad) {
   const gen = P.find(r => { const a = s_(r.aplica_a).trim(); return !a || a === '*'; });
   return s_((esp || gen || {}).contenido).trim();
 }
+/* La línea «Parqueo» de la ficha, leída con los mismos campos que Hola le muestra al huésped en «Ver mi espacio»
+   (Juan, 7-dic-2026: Alma le dijo a un huésped «el número de espacio no lo tengo en la ficha» y en hola.spacioam.com
+   estaba «Parqueo 13, sótano 1»). Antes se buscaba parkNum, que Hola nunca escribe (escribe parkNumber), y el filtro de
+   «Otros datos» también lo tapaba. Una sola función lee el parqueo: el número de espacio va siempre primero. */
+function parqueoFicha_(j, t) {
+  j = j || {}; t = t || {};
+  const s = x => (typeof x === 'string' || typeof x === 'number') ? String(x).replace(/\s+/g, ' ').trim() : '';
+  const partes = [];
+  const num = s(j.parkNumber) || s(j.parkNum) || s(j.parkSpot) || s(j.parkingSpot);
+  if (num) partes.push('Espacio asignado: ' + num);
+  [t.parking, j.parkNote, j.parking, j.parkingNote].forEach(x => { x = s(x); if (x) partes.push(x); });
+  if (s(j.parkExtInfo)) partes.push(s(j.parkExtInfo));
+  if (s(j.parkLink)) partes.push('Enlace para reservar y pagar: ' + s(j.parkLink));
+  /* Sin nada escrito, vacío: infoPropiedad_ cae a la base de conocimiento del edificio (precio, dónde se paga). */
+  return partes.filter((v, i, a) => a.indexOf(v) === i).join(' · ');
+}
 function conocimiento_(propiedad) {
   return kbActivas_()
     .filter(r => !/^parqueo/i.test(s_(r.tema).trim()))   // el parqueo ya viene resuelto en la ficha
@@ -1808,8 +1824,7 @@ function infoPropiedad_(nombre, idioma) {
   if (j.wifiNetBk || j.wifiPassBk) add('WiFi alterno', 'red "' + String(j.wifiNetBk || '').trim() + '", clave "' + String(j.wifiPassBk || '').trim() + '"');
   if (j.wifiNetBk2 || j.wifiPassBk2) add('WiFi alterno 2', 'red "' + String(j.wifiNetBk2 || '').trim() + '", clave "' + String(j.wifiPassBk2 || '').trim() + '"');
   add('Nota WiFi', t.wifiNote);
-  const parq = [t.parking, j.parkNote, j.parking, j.parkingNote, j.parkSpot, j.parkingSpot, j.parkNum].map(x => String(x || '').trim()).filter(Boolean);
-  add('Parqueo', parq.length ? parq.filter((v, i, a) => a.indexOf(v) === i).join(' · ') : (kbParqueo_(nombre) || 'sin dato en la ficha: no des precio ni condiciones, confírmalo con el equipo'));
+  add('Parqueo', parqueoFicha_(j, t) || kbParqueo_(nombre) || 'sin dato en la ficha: no des precio ni condiciones, confírmalo con el equipo');
   if (j.lock === 'smart') add('Cerradura', 'inteligente' + (j.smartBrand && j.smartBrand !== 'other' ? ' (' + j.smartBrand + ')' : '') + '. El código NO está aquí: llega por la plataforma un día antes.');
   else add('Cerradura', j.lock);
   add('Tip', t.tip);
@@ -1822,7 +1837,7 @@ function infoPropiedad_(nombre, idioma) {
     });
   }
   /* Todo lo demás que traiga la ficha (para no depender del anuncio). Los códigos de la puerta no se exponen aquí. */
-  const usados = /^(std|arrival|address|maps|waze|floor|unit|propType|wifi|parkNote|parking|parkingNote|parkSpot|parkingSpot|parkNum|lock|smartBrand)/;
+  const usados = /^(std|arrival|address|maps|waze|floor|unit|propType|wifi|park|hasParking|lock|smartBrand)/;   // park*: todo el parqueo ya va en la línea «Parqueo» (parqueoFicha_)
   const extra = aplanar_(Object.keys(j).filter(k => !usados.test(k)).reduce((o, k) => (o[k] = j[k], o), {}))
     .filter(x => !/^(lock|door|puerta|smart|apt|unit)\w*(code|codigo|pin)\b|^pin\b/i.test(x)).slice(0, 40);
   if (extra.length) L.push('Otros datos de la ficha:\n' + extra.map(x => '· ' + x).join('\n'));
@@ -4245,7 +4260,7 @@ function aplicarSinConfirmar_(ctx) {
   ctx.tokensPrivados = tokensPrivados_(ctx.propiedad, info, ctx.apartamento);
   ctx.propiedadPublica = [zona, edif].filter(Boolean).join(' · ') || 'Spacio AM';
   ctx.apartamento = '';
-  const parq = (info.match(/^Parqueo: (.+)$/m) || [])[1] || '', refP = (info.match(/^Referencia pública: (.+)$/m) || [])[1] || '';
+  const parq = ((info.match(/^Parqueo: (.+)$/m) || [])[1] || '').replace(/^Espacio asignado: [^·]*(· )?/, '').trim(), refP = (info.match(/^Referencia pública: (.+)$/m) || [])[1] || '';   // sin «Espacio asignado»: el número es de la reserva (parqueoFicha_)
   ctx.propiedadInfo = 'RESERVA SIN CONFIRMAR · datos que SÍ puedes compartir:\nZona: ' + (zona || '—') + '\nEdificio: ' + (edif || '—') + (piso ? '\nPiso: ' + piso : '') + (refP ? '\nReferencia pública: ' + refP : '') +
     (parq && !/\d{3,}/.test(parq) ? '\nParqueo: ' + parq : '') + '\nNo compartas número de apartamento, códigos (edificio, portería, puerta), WiFi ni pasos de acceso hasta que la reserva esté confirmada.';
 }

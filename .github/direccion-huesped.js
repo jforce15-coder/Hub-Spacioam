@@ -34,7 +34,7 @@ const FILAS = [
 const ctx = { console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, Date,
   CFG: { TAB_PROPIEDADES: 'PropiedadesInfo' }, leerTabla_: () => FILAS, kbParqueo_: () => '', prompt_: () => '', variantes_: () => [] };
 vm.createContext(ctx);
-vm.runInContext([sacar('function tokProp_('), sacar('function fichaJson_('), sacar('function infoPropiedad_('), sacar('function aplanar_('),
+vm.runInContext([sacar('function tokProp_('), sacar('function fichaJson_('), sacar('function parqueoFicha_('), sacar('function infoPropiedad_('), sacar('function aplanar_('),
   sacar('const CONTENCION_BANCO_ = {'), sacar('function contencionPool_('), sacar('function esContencion_(')].join('\n'), ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'direccion.js'), 'utf8'), ctx);
 

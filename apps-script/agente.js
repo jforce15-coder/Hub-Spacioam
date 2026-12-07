@@ -1251,6 +1251,7 @@ function agPrep_(paso, fn, opcional) {
 }
 /* Fin de prep: a la traza (d.prep, d.prep_det, d.prep_salto) y la lista de pasos lentos al día. Devuelve x tal cual. */
 function agPrepFin_(x) {
+  if (x !== undefined && typeof reciboAtajo_ === 'function') reciboAtajo_(AG_PREP_ && AG_PREP_.det, x);   // un atajo contestó sin IA: nivel 1 en el recibo (recibos.js)
   var p = AG_PREP_; AG_PREP_ = null; if (!p) return x;
   if (AG_MS_) { AG_MS_.prep = Date.now() - p.t0; AG_MS_.prep_det = p.det; if (p.salto.length) AG_MS_.prep_salto = p.salto; }
   var l = p.lentos, cambia = false;
@@ -1278,6 +1279,8 @@ function agHechasHistorial_(acciones) {
     (mal.length ? '\n[No se pudo en ese turno: ' + mal.map(function (a) { return txt(a) + ' (' + String(a.error).slice(0, 80) + ')'; }).join(' · ') + ']' : '');
 }
 function opAgente_(adm, texto, canal, fotos, previos) {
+  var rcb = typeof reciboEmpezar_ === 'function' ? reciboEmpezar_(adm, texto, canal) : null, rcbError = true;   // el recibo del pedido (recibos.js): solo anota
+  try {
   if (!(AG_PREP_ && AG_PREP_.desdeOp)) agPrepEmpezar_(canal);   // en la calle ya empezó en opProcesar_: lo de antes también cuenta   // cronómetro: lo de antes del modelo (prep y cada paso en prep_det), en voz_traza (guardias 22 y 23-nov-2026)
   /* Maricarmen en cualquier canal (maricarmen.js, #706): decide quién contesta este turno; «pásame con Maricarmen» o
      «pásame con Alma» solos se contestan al instante, sin la IA. */
@@ -1357,12 +1360,16 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   agPrepFin_();
   var tramo = typeof vrTramo_ === 'function' ? vrTramo_ : function (n, f) { return f(); };   // lo propio del rápido y del bucle, en resto_det (vozlocaltope.js, parte 5)
   var res = null; try { res = tramo('rapido', function () { return rapidoIntentar_(adm, textoPedido, system, msgs, tools, ctx, { fotos: (fotos || []).length, hechas: ctx.hechas.length, nombrada: !!nombrada }); }); } catch (e) { console.error('rapidoIntentar_: ' + (e.stack || e)); res = false; }
+  if (rcb) rcb.nivel = res ? 2 : 3;   // 2: lo contestó el rápido solo · 3: el de siempre
   if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
   AG_USO_FUNCION_ = '';   // el nombre de IA_USO tras el modo búsqueda es solo de este turno (en el chat nadie más lo apaga)
   var tRec = Date.now();
   try { recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
   if (AG_MS_) AG_MS_.receta = Date.now() - tRec;   // salió bien y se puede repetir: queda como receta
+  if (rcb) rcb.salida = res;
+  rcbError = false;
   return res;
+  } finally { if (rcb) { if (rcb.nivel === 1) rcbError = false; reciboCerrar_(rcb, rcbError); } }
 }
 /* El bucle: Claude piensa, usa herramientas y vuelve a pensar (máx. 8 vueltas). Con AGENTE_PLAZO_ (el plazo de una
    llamada, retomar.js) se detiene cuando ya no alcanza el tiempo: antes de otra vuelta de Claude (si quedan menos de

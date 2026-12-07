@@ -169,10 +169,10 @@ function waEntregaEsperar_(wa, id, ms) {
 /* Lo que la herramienta le devuelve a Alma después de mandar (r = resultado de waEnviarAlguien_ o waEnviar_). */
 function waConfirmacion_(r, est, nombre) {
   var quien = nombre || 'esa persona', plant = r && r.modo === 'plantilla';
-  if (est && est.estado === 'failed') return { ok: false, entrega: 'fallido', error: 'NO SALIÓ: Meta no lo entregó a ' + quien + ' (' + est.motivo + '). Quedó en Pendientes. Díselo así a Juan; nunca digas que se envió.' };
+  if (est && est.estado === 'failed') return { ok: false, entrega: 'fallido', error: 'NO SALIÓ: Meta no lo entregó a ' + quien + ' (' + est.motivo + '). Quedó en el Centro de mando. Díselo así a Juan; nunca digas que se envió.' };
   if (est && WA_ESTADO_PALABRA_[est.estado]) return { ok: true, entrega: WA_ESTADO_PALABRA_[est.estado],
     nota: 'Meta confirmó: ' + WA_ESTADO_PALABRA_[est.estado].toUpperCase() + '. ' + (plant ? 'No había escrito en 24 h: le salió la ' + (r.plantilla || 'plantilla') + ' pidiéndole que responda; el mensaje completo sale en cuanto responda (dilo así).' : 'Ya puedes decir que salió' + (est.estado === 'sent' ? ' (entregado todavía no: eso lo dice Meta después)' : '') + '.') };
-  return { ok: true, entrega: 'sin confirmación', nota: 'Meta recibió el pedido pero TODAVÍA NO confirma que salió. NO digas «listo», «enviado» ni «le llegó»: di que lo mandaste y que Meta aún no confirma la salida; si falla, queda en Pendientes y se lo dices.' };
+  return { ok: true, entrega: 'sin confirmación', nota: 'Meta recibió el pedido pero TODAVÍA NO confirma que salió. NO digas «listo», «enviado» ni «le llegó»: di que lo mandaste y que Meta aún no confirma la salida; si falla, queda en el Centro de mando y se lo dices.' };
 }
 /* Mandó y no hubo estado a tiempo: se vigila. Si en 10 min Meta no dice nada de ese mensaje, va a Pendientes. */
 function waVigilarAnotar_(wa, id, nombre, adm) {

@@ -176,7 +176,7 @@ function confCerrar_(c, adm, voces) {
   var detalle = TIPO + ' · ' + j.titulo + '\n\n' + j.resumen + (ac.length ? '\n\nAcuerdos:\n· ' + ac.join('\n· ') : '') + (pj.length ? '\n\nPara ti:\n· ' + pj.join('\n· ') : '');
   pendAvisar_(adm, detalle, { origen: 'conferencia', push: pj.length > 0, clasif: { tipo: pj.length ? 'atencion' : 'aviso', area: j.area, proyecto: String(j.proyecto || ''),
     titulo: TIPO + ' · ' + String(j.titulo || ''), resumen: pj.length ? 'Te toca: ' + pj.slice(0, 2).join('; ') : String(j.resumen || '').slice(0, 220),
-    aviso: 'Te dejé el resumen de la ' + TIPO.toLowerCase() + ' en Pendientes' + (pj.length ? ', con ' + pj.length + (pj.length === 1 ? ' cosa' : ' cosas') + ' para ti.' : '.'), importancia: pj.length ? 2 : 1, tarjeta: null, acciones: [] } });
+    aviso: 'Te dejé el resumen de la ' + TIPO.toLowerCase() + ' en el Centro de mando' + (pj.length ? ', con ' + pj.length + (pj.length === 1 ? ' cosa' : ' cosas') + ' para ti.' : '.'), importancia: pj.length ? 2 : 1, tarjeta: null, acciones: [] } });
   /* Varias personas (reunión): el resumen ejecutivo llega por correo (Juan, 1-nov). */
   if (voces || String(c.modo) === 'reunion') { try { confResumenCorreo_(c, j, TIPO, ac, pj); } catch (e) { console.error('confResumenCorreo_: ' + e); } }
 }

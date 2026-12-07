@@ -1263,7 +1263,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   if (typeof promesaAsegurar_ === 'function') {
     prom = promesaAsegurar_(d, d.borrador);
     if (prom.texto !== d.borrador) {
-      if (!textoEnviable_(prom.texto)) { set_(sh, f, { estado: 'borrador', nota: 'retenido: la promesa no quedó registrada y sin ella no queda respuesta · revisar en Pendientes' }); return log_(d, d.borrador, 'RETENIDO (no enviado): promesa sin dueño'); }
+      if (!textoEnviable_(prom.texto)) { set_(sh, f, { estado: 'borrador', nota: 'retenido: la promesa no quedó registrada y sin ella no queda respuesta · revisar en el Centro de mando' }); return log_(d, d.borrador, 'RETENIDO (no enviado): promesa sin dueño'); }
       d.borrador = prom.texto;
     }
     d.promesaAsegurada = true;
@@ -1272,7 +1272,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   const env = enviarCanal_(Object.assign({}, d, { cola: true }), d.borrador);
   if ((env.code < 200 || env.code >= 300) && prom && prom.promesa && !prom.promesa.repetida) { try { promesaAnular_(prom.promesa.id, 'el mensaje no salió'); } catch (e) {} }
   if (env.bloqueado === 'razonamiento') {   // traía el análisis interno de Alma y no se pudo separar: no se reintenta, queda en revisión (salidahuesped.js)
-    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en Pendientes' });
+    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en el Centro de mando' });
     return log_(d, d.borrador, 'RETENIDO (no enviado): razonamiento interno en el borrador');
   }
   /* Una consulta (inq:) que Hospitable no deja responder por la API (19 y 21-nov: dos consultas de Booking y una de Airbnb
@@ -4458,7 +4458,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const motivo = prog && !esBooking ? ' · PRE-APROBAR a mano: Hospitable no dejó editar el automático' : preaprobar;
   return Object.assign(base, env.code < 300
     ? { estado: 'respondido', nota: 'respuesta directa' + (motivo ? ' · falta pre-aprobar' : ''), nivel: motivo ? 'AMARILLO' : 'VERDE', razon: 'Inquiry: se respondió la pregunta con un mensaje normal' + motivo, texto: s_(ev.respuesta), accion: 'ENVIADO · respuesta a la consulta · falta pre-aprobar' }
-    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en Pendientes', nivel: 'AMARILLO', razon: 'La respuesta traía el análisis interno de Alma y no salió' + motivo, accion: 'RETENIDO (no enviado) · revisar manualmente' }
+    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en el Centro de mando', nivel: 'AMARILLO', razon: 'La respuesta traía el análisis interno de Alma y no salió' + motivo, accion: 'RETENIDO (no enviado) · revisar manualmente' }
     : { estado: 'error', nota: 'Hospitable ' + env.code, nivel: 'AMARILLO', razon: 'No se pudo enviar la respuesta a la consulta' + motivo, accion: 'revisar manualmente' });
 }
 /* Consulta en fechas ya reservadas (21-nov-2026): se responde de una vez que están ocupadas, con alternativas libres del
@@ -4486,7 +4486,7 @@ function inqOcupada_(inf, base, prog, ci, co, occ, pregunta, ctrl) {
   if (env.code < 300) { try { registrarEnvioInq_('inq:' + inf.uuid, txt); } catch (e) {} }
   return Object.assign(base, env.code < 300
     ? { estado: 'respondido', nota: 'inquiry: fechas ocupadas' + (prog ? (cancelado ? ' · automático cancelado' : ' · el automático no se pudo cancelar') : ''), nivel: prog && !cancelado ? 'AMARILLO' : 'VERDE', razon: razon + (prog && !cancelado ? ' · el automático de Hospitable sigue programado: cancélalo a mano' : ''), texto: txt, accion: 'ENVIADO · fechas ocupadas' }
-    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en Pendientes', nivel: 'AMARILLO', razon: razon + ' · la respuesta no salió', accion: 'RETENIDO (no enviado) · revisar manualmente' }
+    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en el Centro de mando', nivel: 'AMARILLO', razon: razon + ' · la respuesta no salió', accion: 'RETENIDO (no enviado) · revisar manualmente' }
     : { estado: 'error', nota: 'Hospitable ' + env.code, nivel: 'AMARILLO', razon: 'Fechas ocupadas: no se pudo enviar la respuesta a la consulta', accion: 'revisar manualmente' });
 }
 function hubProgramados_(resId) {

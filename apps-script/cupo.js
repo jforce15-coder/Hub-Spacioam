@@ -119,7 +119,7 @@ var CUPO_INTERVALOS_ = {
   CUPO_PUBLICAR_MIN: [30, 5, 'el respaldo de publicar: las apps ya avisan al unir'],
   /* · Cambios abiertos de GitHub en Pendientes y Notificaciones (hub · pendientes 1 498 y hub · notificaciones 1 806): la
        app pregunta cada 60–90 s y con 45 s de caché casi cada pregunta iba a GitHub (1 + una por PR). «Unir» la borra. */
-  CUPO_PRS_MIN: [3, 0.75, 'la lista de cambios de GitHub para Pendientes y Notificaciones'],
+  CUPO_PRS_MIN: [3, 0.75, 'la lista de cambios de GitHub para el Centro de mando y Notificaciones'],
   /* · Una reserva activa cuya conversación no se encuentra (sin uuid en la hoja ni en la bandeja) hacía que
        extensionRevisar_ buscara en Hospitable cada 5 min, página por página (3 606 al día). Se recuerda que no está. */
   CUPO_EXT_SIN_CONV_MIN: [180, 0, 'una reserva sin conversación no aparece en 5 min'],

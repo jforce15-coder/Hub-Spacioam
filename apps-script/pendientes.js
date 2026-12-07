@@ -301,8 +301,8 @@ function pendResponder_(ses, b) {
     }
     /* Una pregunta sin responder del chat (chat.js): es la respuesta a esa pregunta, en el mismo chat. */
     var nota = x.origen === 'pregunta'
-      ? 'Juan responde desde Pendientes a la pregunta que le dejaste en este chat: «' + String(x.detalle || x.titulo).slice(0, 1500) + '»\nAtiende su respuesta como respuesta a esa pregunta.'
-      : 'Juan responde desde Pendientes a esta tarjeta tuya: «' + x.titulo + '». ' + (x.resumen || '') + (x.detalle ? '\nLo que habías dicho: ' + String(x.detalle).slice(0, 1500) : '') +
+      ? 'Juan responde desde el Centro de mando a la pregunta que le dejaste en este chat: «' + String(x.detalle || x.titulo).slice(0, 1500) + '»\nAtiende su respuesta como respuesta a esa pregunta.'
+      : 'Juan responde desde el Centro de mando a esta tarjeta tuya: «' + x.titulo + '». ' + (x.resumen || '') + (x.detalle ? '\nLo que habías dicho: ' + String(x.detalle).slice(0, 1500) : '') +
         '\nAtiende su respuesta como siguiente paso de ese tema.';
     nota += notaUi;
     if (x.tema_id) { try { nota += temaNotaTarjeta_(String(x.tema_id)); } catch (e) {} }   // un pedido de socio: escribirle y cerrar al resolverse (temas.js)
@@ -318,12 +318,12 @@ function pendResponder_(ses, b) {
   }
   var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'), v = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, PARA_CLAUDE_CAB_.length).getValues() : [];
   var c = v.filter(function (r) { return String(r[0]) === id; })[0]; if (!c) return { ok: false, error: 'Ya no encuentro esa tarjeta.' };
-  if (c[15]) { var rm = microResponder_(adm, String(c[15]), texto); if (rm.ok) paraClaudeMarcar_(id, 'hecho', 'Juan respondió en Pendientes'); return rm; }
+  if (c[15]) { var rm = microResponder_(adm, String(c[15]), texto); if (rm.ok) paraClaudeMarcar_(id, 'hecho', 'Juan respondió en el Centro de mando'); return rm; }
   var rc = paraClaudeCrear_(adm, { titulo: tituloCorto_('Respuesta: ' + c[6], 100), app: c[3] || 'Otro', tipo: c[4] || 'mejora', prioridad: c[5] || 'normal',
-    que_quiere: texto + '\n\nEs la respuesta de Juan (desde Pendientes) a lo que le dijiste sobre «' + c[6] + '».\nLO QUE PIDIÓ: ' + String(c[7] || '').slice(0, 2500) +
+    que_quiere: texto + '\n\nEs la respuesta de Juan (desde el Centro de mando) a lo que le dijiste sobre «' + c[6] + '».\nLO QUE PIDIÓ: ' + String(c[7] || '').slice(0, 2500) +
       '\nLO QUE RESPONDISTE: ' + String(c[11] || '').slice(0, 3000) });
   if (!rc.ok) return rc;
-  paraClaudeMarcar_(id, 'hecho', 'Juan respondió en Pendientes');
+  paraClaudeMarcar_(id, 'hecho', 'Juan respondió en el Centro de mando');
   return { ok: true, a: 'claude', respuesta: rc.claude ? 'Listo, quedó tu respuesta.' : rc.nota || '' };
 }
 /* La nota de voz de «Responder»: llega en base64 y vuelve en texto, para que Juan la vea antes de enviarla. */

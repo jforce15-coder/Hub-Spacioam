@@ -26,7 +26,7 @@ var ABRE_ABIERTOS_MAX_ = 40;
    «ya quedó unido» después de que Juan lo unió) no es el resultado de un pedido reciente: no abre. */
 var ABRE_RESULTADO_ = { claude_pregunta: 'accion', claude_fallo: 'accion', claude_listo: 'termino', claude_consulta: 'termino',
   escalar_entregado: 'termino', escalar_no_publico: 'accion' };   // escalar_no_unido no abre: no pide nada a Juan (17-nov-2026)
-var ABRE_FALTA_ = { accion: 'que Juan responda o decida', unir: 'que Juan lo una (Pendientes, Unir)', termino: 'nada; solo contarle el resultado' };
+var ABRE_FALTA_ = { accion: 'que Juan responda o decida', unir: 'que Juan lo una (Centro de mando, Unir)', termino: 'nada; solo contarle el resultado' };
 var ABRE_QUE_ = { accion: 'necesita algo de Juan', unir: 'listo; falta que Juan lo una', termino: 'terminó' };
 
 /* ── El estado (un candado corto: lo de la llamada nunca espera el del script) ── */
@@ -98,7 +98,7 @@ function abreDatos_(a, o, estado) {
     que_paso: 'Abriste tú esta conversación para contarle a Juan el resultado de un pedido suyo reciente; tu primer mensaje ya se lo dijo.',
     pedido: ped ? ped.replace(/^Pedido:\s*/, '') : abreLimpio_(o.titulo || a.titulo || '', 80),
     resultado: ABRE_QUE_[estado], que_falta: ABRE_FALTA_[estado], datos: lineas,
-    como_seguir: 'No repitas lo que ya le dijiste ni saludes. Si quiere el detalle, búscalo con tus herramientas (está en Pendientes). Si te pide algo sobre esto, hazlo como siempre. Si dice que no o «luego», contesta solo «Claro, queda en Pendientes» y no digas más; no cuelgues tú: la app cierra sola. Si lo que oyes después no responde a tu aviso ni te habla a ti (otra plática, otra persona, ruido), usa skip_turn y no digas nada.'
+    como_seguir: 'No repitas lo que ya le dijiste ni saludes. Si quiere el detalle, búscalo con tus herramientas (está en el Centro de mando). Si te pide algo sobre esto, hazlo como siempre. Si dice que no o «luego», contesta solo «Claro, queda en el Centro de mando» y no digas más; no cuelgues tú: la app cierra sola. Si lo que oyes después no responde a tu aviso ni te habla a ti (otra plática, otra persona, ruido), usa skip_turn y no digas nada.'
   } };
   return { primer_mensaje: abreLimpio_(o.hablar || a.texto, ABRE_PRIMER_MAX_), contexto: 'ALMA ABRE: ' + JSON.stringify(ctx) };
 }

@@ -441,7 +441,7 @@
     /* Necesita tu sí */
     var at = x.pend ? [].concat(x.pend.atencion || []) : null;
     C.necesita.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Necesita tu sí</span>' + (at ? '<span class="tbo-pill tbo-nsCnt" style="background:var(--tbo-c3)"></span>' : "") + "</div>" +
-      (!at ? falta("Pendientes todavía no llega.") : !at.length ? falta("Nada espera tu sí.") :
+      (!at ? falta("El Centro de mando todavía no llega.") : !at.length ? falta("Nada espera tu sí.") :
         '<ul class="tbo-ns">' + at.slice(0, 4).map(function (p, i) { return '<li data-i="' + i + '"><span><em>' + esc(p.titulo || p.resumen || "Sin título") + "</em><small>" + esc(area[p.area] || "") + "</small></span>" +
           (siSimple(p) ? '<button type="button" class="tbo-si">Sí</button>' : "") + '<button type="button" class="tbo-ver">Ver</button></li>'; }).join("") + "</ul>");
     nsContar();

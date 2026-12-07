@@ -96,7 +96,7 @@ Nada de transcripciones, fotos ni resúmenes en el repo, los PRs o los issues: e
 
 ## Reglas fijas del repo
 - Todo cambio va por PR; nunca a `main` directo. Juan une: en GitHub, diciendo «une» en el chat de Claude (y Claude lo une),
-  con el botón «Unir» de Pendientes en la app de Alma o pidiéndoselo a Alma (`unir_cambio`). Nadie une sin que él lo pida.
+  con el botón «Unir» del Centro de mando en la app de Alma o pidiéndoselo a Alma (`unir_cambio`). Nadie une sin que él lo pida.
   Excepción (Juan, 12-nov-2026): «Alma une sola únicamente cuando el usuario administrador principal hace un pedido y es
   necesaria alguna mejora o cambio para poder entregar el resultado solicitado» (con las revisiones del PR en verde; si
   fallan o chocan, no une y le avisa con el enlace; `apps-script/escalar.js`). Excepción (Juan, 21-nov-2026): un PR del

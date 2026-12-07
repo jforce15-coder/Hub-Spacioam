@@ -455,7 +455,7 @@ function pruebaSimularRobot_(b) {
   b = b || {};
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var out = { ok: true, pasos: [] }, nombre = 'Prueba simulada del robot ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
-  var g = { pasos: [{ haces: 'Abre Pendientes y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
+  var g = { pasos: [{ haces: 'Abre el Centro de mando y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
     { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', banco: 'banco-simulado-del-robot' };
   var u = regUpsert_({ nombre: nombre, esfera: 'Propósito', area: 'Spacio AM › Pruebas del robot', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
   out.upsert = { ok: u.ok, error: u.error || '', estado: u.proyecto && u.proyecto.estado };

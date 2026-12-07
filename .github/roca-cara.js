@@ -1,7 +1,7 @@
 /* La cara de la roca (Juan, 4-dic-2026): al abrir el inicio el logo ΛLMΛ se vuelve una cara despacio (las Λ ojos, la L
    nariz, la M desaparece), saluda, se queda unos minutos y se va: la roca queda lisa. Revisa, sin navegador:
    1. Los tiempos: se forma en el primer minuto (Juan, 4-dic-2026: «que pase en el primer minuto de iniciar sesión») y
-      7 minutos de cara (Juan, 4-dic-2026: «que permanezcan 7 minutos»).
+      15 minutos de cara sin tocar (Juan, 7-dic-2026: «Los ojos se apagan después de 15 min sin tocar»; antes 7).
    2. Empieza como el logo (todo en su lugar) y termina lisa (nada se ve), sin números raros en el camino.
    3. La M se va antes de que la cara esté lista; ojos y nariz llegan a su lugar.
    4. Con reducir movimiento: sin saludo de la roca, sin parpadeo y sin mirar de lado.
@@ -38,7 +38,7 @@ if (!T) process.exit(1);
 ok(RT.logo.completo.d.split(/(?=M)/).length === T.letras.length, '0 · el logo completo tiene un trazo por letra', 'ds/tokens/roca.json');
 const forma = T.espera_s + T.forma_s, queda = T.queda_s;
 ok(forma >= 20 && forma <= 60, '1 · la cara se forma en el primer minuto (' + forma + ' s)', 'ds/tokens/roca.json');
-ok(queda >= 400 && queda <= 440, '1 · la cara se queda unos 7 minutos (' + queda + ' s)', 'ds/tokens/roca.json');
+ok(queda === 900, '1 · los ojos se apagan a los 15 minutos sin tocar (' + queda + ' s)', 'ds/tokens/roca.json');
 const src = fuente('rocaCaraPose'); ok(!!src, '2 · rocaCaraPose existe una sola vez');
 if (!src) process.exit(1);
 const pose = new Function(src + ';' + (fuente('rocaExCurva') || '') + '; return rocaCaraPose;')();

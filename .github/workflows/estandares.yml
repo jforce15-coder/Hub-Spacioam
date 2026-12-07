@@ -463,6 +463,9 @@ jobs:
       - name: Parqueo, Alma lee el número de espacio que Hola le muestra al huésped (dobles)
         # 7-dic: un huésped de Ignacio 1105 preguntó su número de parqueo; Alma dijo «no lo tengo» y Hola lo mostraba (parkNumber).
         run: node .github/parqueo-ficha.js apps-script
+      - name: Mapas, una propuesta del repo aparece una sola vez como borrador de Juan y no pisa el suyo (dobles)
+        # 7-dic: Juan pidió que el borrador de mejoras de Alma (lo de Chase AI) aparezca en Pendientes › Mapas.
+        run: node .github/mapas-propuesta.js apps-script
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
       - name: Responder en el hilo, reenvíos de Gmail, iPhone y Outlook, nada sale sin el sí, adjuntos y la búsqueda con y sin tildes (dobles)

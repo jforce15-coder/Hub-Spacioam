@@ -5911,7 +5911,9 @@ window.SAPulso = {
   $("b-nav").onclick = function () {
     var pos = (/(?:^|;\s*)sa_nav_pos=([a-z]{2})/.exec(document.cookie) || [])[1];
     if (["tl", "tc", "tr", "ml", "mr", "bl", "br"].indexOf(pos) < 0) pos = "br";
-    nativa({ accion: "navegador", pos: pos });
+    /* abrir: la app nueva abre el navegador de una vez, en su pestaña (Google si no hay ninguna); la de antes lo ignora y
+       deja la búsqueda lista, como siempre (Juan, 7-dic-2026). */
+    nativa({ accion: "navegador", pos: pos, abrir: true });
   };
 
   /* ── La lista: órbita y carpeta ── */

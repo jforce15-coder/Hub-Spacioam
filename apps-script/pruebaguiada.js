@@ -566,11 +566,38 @@ function pruebaArchivo_(data, mime, proyecto) {
    Cada intento deja su rastro sin texto ni audio (notaTraza_, robot notas_voz_diag); { traza } lo manda el teléfono cuando
    falla de su lado (sin permiso del micrófono, nada grabado, sin red). */
 function pruebaNota_(adm, b) {
-  if (b.traza) { notaTraza_(Object.assign({ de: 'telefono' }, notaTrazaBase_(b), { etapa: String(b.traza.etapa || '').slice(0, 30), error: String(b.traza.error || '').slice(0, 160), audio: Number(b.traza.bytes) || 0 })); return { ok: true }; }
+  if (b.traza) {
+    notaTraza_(Object.assign({ de: 'telefono' }, notaTrazaBase_(b), { etapa: String(b.traza.etapa || '').slice(0, 30), error: String(b.traza.error || '').slice(0, 160), audio: Number(b.traza.bytes) || 0, intentos: Number(b.traza.intentos) || 0 }));
+    return b.traza.etapa === 'rendida' ? pruebaNotaRendida_(adm, b) : { ok: true };
+  }
   var r = null;
   try { r = pruebaNotaGuardar_(adm, b); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
   notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '', repetida: !!(r && r.repetida), con_texto: !!(r && r.nota && r.nota.voz && r.nota.texto && r.nota.texto !== 'Nota de voz'), archivo: r && r.nota && r.nota.adjunto ? r.nota.adjunto.id : '' }));
   return r;
+}
+/* ── Una nota de voz que ya no llega sola se le pasa a Claudio (Juan, 7-dic-2026: «tiene que salir algún error, y
+   automáticamente debe mandársele a Claudio para que Claudio lo resuelva»). El teléfono la cuenta una vez por nota cuando
+   el Hub la rechazó 4 veces o tras 8 fallas de red o de tiempo (traza «rendida», nvRendida en js/sa-prueba.js). Sale como
+   mucho un pedido cada 6 h y unificar.js lo junta con uno abierto de lo mismo. Va sin audio ni texto (el issue es público):
+   solo el error, cuántos intentos y el tamaño; la traza completa la lee Claudio con notas_voz_diag. ── */
+function pruebaNotaRendida_(adm, b) {
+  var t = b.traza || {}, cache = CacheService.getScriptCache();
+  if (cache.get('nv_rendida')) return { ok: true, ya_pedido: true };
+  if (!esAdminPrincipal_(adm)) return { ok: true, sin_pedido: true };
+  var n = Number(t.intentos) || 0, err = String(t.error || 'sin respuesta').replace(/[\u0000-\u001F]/g, ' ').slice(0, 160), kb = Math.round((Number(t.bytes) || 0) * 3 / 4 / 1024);
+  var desde = Number(t.desde) ? Utilities.formatDate(new Date(Number(t.desde)), CFG.TZ, 'd MMM HH:mm') : '';
+  var json = { rol: 'Claudio, desarrollo del Hub de Spacio AM', tarea: 'Una nota de voz de una prueba no llega al Hub después de ' + n + ' intentos automáticos. Encuentra la causa y arréglala para que llegue sola en su próximo reintento.',
+    contexto: { ultimo_error: err, intentos: n, audio_kb: kb, grabada: desde, cid: String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40),
+      codigo: 'js/sa-prueba.js (NV: nvMandar, nvAgenda) y apps-script/pruebaguiada.js (pruebaNota_, pruebaNotaGuardar_, pruebaArchivo_)', diagnostico: 'robot {"action":"notas_voz_diag","n":40}: la traza del teléfono y del Hub' },
+    pasos: ['Lee la traza con notas_voz_diag y ubica dónde se corta (teléfono, envío, Drive, transcripción).', 'Reprodúcelo con un audio del mismo tamaño.', 'Arréglalo en un PR corto con su prueba.'],
+    restricciones: ['La nota sigue guardada en el teléfono y se vuelve a mandar sola cada 5 min: no le pidas a Juan que la grabe otra vez.', 'Repo público: nada de audio, texto de la nota ni datos personales en el issue ni en el PR.'],
+    formato_de_respuesta: 'PR con la causa, la prueba y «Debería…» en Cómo probarlo.' };
+  var r = null;
+  try { r = paraClaudeCrear_(adm, { titulo: 'Una nota de voz no llega al Hub', app: 'Hub', tipo: 'error', prioridad: 'alta', nivel: 'complejo', sinChat: true, que_quiere: JSON.stringify(json, null, 2),
+    resumen: 'Una nota de voz de una prueba no llega al Hub tras ' + n + ' intentos (' + err + ').', unificar: true, canal: 'app' }); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+  if (r && r.ok) cache.put('nv_rendida', '1', 6 * 3600);
+  notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { etapa: 'a_claudio', ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '' }));
+  return { ok: !!(r && r.ok), pedido: !!(r && r.ok), error: r && !r.ok ? String(r.error || '') : '' };
 }
 function pruebaNotaGuardar_(adm, b) {
   var texto = String(b.texto || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500), adj = null;

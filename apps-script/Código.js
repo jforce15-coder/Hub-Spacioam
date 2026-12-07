@@ -6276,6 +6276,7 @@ function dsBotApi_(body) {
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; queda privada en Drive (pruebavisual.js)
+      case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)
       case 'pruebas_lista': return json_(pruebasListaRobot_());   // Alma › Pruebas: todas (registro y prototipos solos) con su archivo y las notas de los prototipos solos (pruebahistorial.js)
       case 'prueba_visual_leer': return json_(pvLeerRobot_(body));   // { id } → { html } de una prueba visual de la carpeta (para revisar que se ve en el armazón)
       case 'prueba_simular': return json_(pruebaSimularRobot_(body));   // una prueba guiada de punta a punta, sin mandar nada a Claudio (seco) y cerrada al final (pruebaguiada.js)

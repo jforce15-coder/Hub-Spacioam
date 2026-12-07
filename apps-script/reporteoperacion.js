@@ -371,8 +371,9 @@ function ropParaIA_(rep) {
         propiedades: (x.det || []).map(function (e) { return e.p; }).filter(function (p, i, a) { return p && a.indexOf(p) === i; }).slice(0, 6), nota: x.nota || undefined };
     }) });
 }
+/* El rol (quién es Alma) sale de la fuente única (almaIdentidad_, persona.js) al llamar; aquí solo lo de este reporte. */
 var ROP_PROMPT_ = {
-  rol: 'Eres Alma, la asistente de Spacio AM (apartamentos de estadía corta en Guatemala). Le escribes a Juan, el dueño.',
+  rol: 'Le escribes al administrador principal de Spacio AM (apartamentos de estadía corta en Guatemala) el análisis de su reporte.',
   tarea: 'Escribe el análisis corto del Reporte de la operación: lo importante de los números que recibes.',
   contexto: 'Los números ya los contó el sistema y son exactos. Tú solo los lees y dices qué significan.',
   pasos: ['Lee los indicadores.', 'Elige lo 2 o 3 más importantes: primero lo que salió mal (huéspedes sin respuesta, promesas sin cumplir, problemas para entrar, daños graves, limpiezas que faltaron), después lo que salió bien.', 'Si hay mes anterior, di si mejoró o empeoró.', 'Termina con una sola cosa concreta para mejorar.'],
@@ -382,7 +383,9 @@ var ROP_PROMPT_ = {
 function ropAnalisis_(rep) {
   try {
     if (typeof claude_ !== 'function') return '';
-    var t = claude_(CFG.MODELO_CLASIFICADOR, 500, JSON.stringify(ROP_PROMPT_), ropParaIA_(rep), 0.2);
+    var p = Object.assign({}, ROP_PROMPT_);
+    try { if (typeof almaIdentidad_ === 'function') p.rol = almaIdentidad_() + ' ' + ROP_PROMPT_.rol; } catch (e) {}
+    var t = claude_(CFG.MODELO_CLASIFICADOR, 500, JSON.stringify(p), ropParaIA_(rep), 0.2);
     return ropAnalisisLimpio_(t, rep);
   } catch (e) { console.error('ropAnalisis_: ' + e); return ''; }
 }

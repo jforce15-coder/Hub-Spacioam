@@ -14,9 +14,9 @@
      4. ELEGIR: tocar una píldora solo la muestra (también en el banco); solo «Elegir» (confirmar) manda api.elegir y «Deshacer»
         manda la opción vacía; las píldoras y la tira envuelven, nunca se cortan; una pregunta y su pestaña del banco son una;
      5. EL BANCO se reúsa: el archivo va tal cual con su adaptador, que esconde su cabecera, su dock y su «Comenta».
-     6. DESLIZAR PARA REGRESAR (Juan, 7-dic-2026: «A»): solo desde la barra de arriba (sap-top sale; la de pantalla completa
-        vuelve), con deslizaBaja (bajar DESLIZA.px o más y más que de lado); los botones de la barra siguen siendo toques y
-        nada más de la prueba cierra al deslizar.
+     6. DESLIZAR PARA REGRESAR (Juan, 7-dic-2026: «A», solo desde la barra de arriba; y «C», como en Mi): sap-top sale y la
+        de pantalla completa vuelve; la prueba sigue al dedo y deslizaBaja cierra con un cuarto de pantalla o un tirón, más
+        hacia abajo que de lado; los botones de la barra siguen siendo toques y nada más de la prueba cierra al deslizar.
    node .github/armazon-prueba.js */
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..');
@@ -82,16 +82,21 @@ const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8'), v =
 ok(/armazon/.test(v), '5 · inicio.html carga la versión del armazón (sa-prueba.js?v=…-armazon…)', 'sube el ?v= de js/sa-prueba.js en alma/inicio.html');
 
 
-/* 6 · Deslizar hacia abajo para regresar, solo desde la barra de arriba (A) */
+/* 6 · Deslizar hacia abajo para regresar, solo desde la barra de arriba (A), siguiendo al dedo como en Mi (C) */
 {
-  const f = cuerpo('deslizaBaja'), px = +((UI.match(/var DESLIZA = \{ px: (\d+) \}/) || [])[1]);
-  const baja = f ? new Function('DESLIZA', f + '; return deslizaBaja;')({ px }) : null;
-  ok(!!baja && px >= 50 && px <= 120 && baja(px, 0) && baja(px + 30, 20) && !baja(px - 1, 0) && !baja(px, px + 5) && !baja(-px, 0),
-    '6 · deslizaBaja: bajar ' + px + ' px o más y más que de lado regresa; de lado, hacia arriba o poquito no', 'js/sa-prueba.js');
-  const usos = UI.match(/deslizarCierra\(\w+, function/g) || [];
-  ok(usos.length === 2 && /deslizarCierra\(top, function \(\) \{ salir\(\); \}\)/.test(UI) && /deslizarCierra\(fb, function \(\) \{ completa\(false\); \}\)/.test(UI),
-    '6 · solo las dos barras de arriba escuchan el deslizar (sap-top sale de la prueba; la de pantalla completa vuelve); nada más cierra al deslizar (B no)', 'usa deslizarCierra solo en la barra de arriba');
-  ok(/closest\("button,a,input,\[role=button\]"\) \? null/.test(cuerpo('deslizarCierra')), '6 · en la barra, los botones siguen siendo toques (Atrás, la píldora, Listo)');
+  const f = cuerpo('deslizaBaja'), m = UI.match(/var DESLIZA = \{ parte: ([\d.]+), tiron: ([\d.]+), min: (\d+), ms: (\d+) \}/) || [];
+  const D = { parte: +m[1], tiron: +m[2], min: +m[3], ms: +m[4] }, H = 844;
+  const baja = f ? new Function('DESLIZA', f + '; return deslizaBaja;')(D) : null;
+  ok(!!baja && D.parte >= 0.15 && D.parte <= 0.4 && D.tiron >= 0.3 && D.tiron <= 1.2 && D.min >= 10 && D.min <= 60 &&
+    baja(H * D.parte, 0, 0, H) && !baja(H * D.parte - 1, 0, 0, H) && baja(50, 5, D.tiron + .1, H) && !baja(D.min - 1, 0, 2, H) &&
+    !baja(H * .5, H * .6, 0, H) && !baja(-200, 0, -2, H) && !baja(40, 0, 0.1, H),
+    '6 · deslizaBaja: cierra con ' + Math.round(D.parte * 100) + ' % de la pantalla o un tirón de ' + D.tiron + ' px/ms (' + D.min + ' px mínimo); de lado, hacia arriba o poquito y lento no', 'js/sa-prueba.js');
+  const usos = UI.match(/deslizarCierra\(\w+, root, function/g) || [];
+  ok(usos.length === 2 && /deslizarCierra\(top, root, function \(\) \{ salir\(\); \}, \{ asoma: asoma \}\)/.test(UI) && /deslizarCierra\(fb, root, function \(\) \{ completa\(false\); \}, \{ vuelve: true, asoma: asoma \}\)/.test(UI),
+    '6 · solo las dos barras de arriba escuchan el deslizar y mueven la prueba (sap-top sale; la de pantalla completa vuelve); nada más cierra al deslizar (B no)', 'usa deslizarCierra solo en la barra de arriba');
+  const dc = cuerpo('deslizarCierra');
+  ok(/closest\("button,a,input,\[role=button\]"\)\) \{ p = null; return; \}/.test(dc), '6 · en la barra, los botones siguen siendo toques (Atrás, la píldora, Listo)');
+  ok(/pointermove/.test(dc) && /translateY\(/.test(dc) && /prefers-reduced-motion/.test(dc) && /regresa\(\)/.test(dc), '6 · C: la prueba sigue al dedo, regresa a su lugar si no cierra, y con «reducir movimiento» no se mueve');
 }
 
 if (fallo) process.exit(1);

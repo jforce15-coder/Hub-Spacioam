@@ -90,17 +90,29 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     };
     /* 6 · deslizar hacia abajo para regresar, solo desde la barra de arriba (Juan, 7-dic-2026: A) */
     if (W === 390) {
-      const desliza = (p, sel, dy) => p.evaluate(([sel, dy]) => { const e = document.querySelector(sel), r = e.getBoundingClientRect(), x = r.left + r.width * .55, y = r.top + r.height / 2;
+      const desliza = (p, sel, dy) => p.evaluate(async ([sel, dy]) => { const e = document.querySelector(sel), r = e.getBoundingClientRect(), x = r.left + r.width * .55, y = r.top + r.height / 2;
         const ev = (t, yy, tg) => (tg || e).dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: yy, pointerId: 1, pointerType: 'touch' }));
-        ev('pointerdown', y); ev('pointerup', y + dy, e); }, [sel, dy]);
+        const ms = Math.abs(dy) > 150 ? 600 : 300, n = 6;   // lento, con su tiempo entre movimientos: sin tirón (C)
+        ev('pointerdown', y); for (let i = 1; i <= n; i++) { await new Promise(r => setTimeout(r, ms / n)); e.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y + dy * i / n, pointerId: 1, pointerType: 'touch' })); }
+        ev('pointerup', y + dy, e); }, [sel, dy]);
       const sigue = p => p.evaluate(() => !!document.querySelector('.sap'));
       let p = await abre('banco');
       await desliza(p, '.sap .sap-esc', 160); await p.waitForTimeout(400);
       ok(await sigue(p), nom + ' · 6 · deslizar hacia abajo en el prototipo NO cierra la prueba (B no)');
       await desliza(p, '.sap .sap-top', 30); await p.waitForTimeout(400);
       ok(await sigue(p), nom + ' · 6 · un deslizar cortito en la barra de arriba no cierra');
-      await desliza(p, '.sap .sap-top', 110); await p.waitForTimeout(700);
-      ok(!(await sigue(p)) && !p.errs.length, nom + ' · 6 · deslizar hacia abajo desde la barra de arriba regresa (A)' + (p.errs.length ? ': ' + p.errs[0] : ''));
+      /* C: a medio camino la prueba va con el dedo y deja ver lo de abajo; si la sueltas antes, regresa y lo vuelve a tapar */
+      const dedo = (que, dy) => p.evaluate(async ([que, dy]) => { const e = document.querySelector('.sap .sap-top'), r = e.getBoundingClientRect(), x = r.left + r.width * .55, y = que === 'baja' ? (window.__y0 = r.top + r.height / 2) : window.__y0;   // al soltar, la barra ya bajó: se mide desde donde empezó
+        const ev = (t, yy) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: yy, pointerId: 1, pointerType: 'touch' }));
+        if (que === 'baja') { ev('pointerdown', y); for (let i = 1; i <= 4; i++) { await new Promise(z => setTimeout(z, 70)); ev('pointermove', y + dy * i / 4); } }
+        else { ev('pointerup', y + dy); await new Promise(z => setTimeout(z, 800)); }
+        const sap = document.querySelector('.sap'); return { ty: sap ? new DOMMatrix(getComputedStyle(sap).transform).m42 : null, tapa: document.documentElement.classList.contains('sap-tapa') }; }, [que, dy]);
+      const m1 = await dedo('baja', 140);
+      if (process.env.CAPTURA_DESLIZA) await p.screenshot({ path: process.env.CAPTURA_DESLIZA });
+      const m2 = await dedo('suelta', 140);
+      ok(m1.ty > 100 && !m1.tapa && Math.abs(m2.ty) < 2 && m2.tapa, nom + ' · 6 · C: la prueba baja con el dedo (' + Math.round(m1.ty) + ' px) y deja ver lo de abajo; soltada antes, regresa a su lugar (' + Math.round(m2.ty) + ' px)');
+      await desliza(p, '.sap .sap-top', 260); await p.waitForTimeout(800);
+      ok(!(await sigue(p)) && !p.errs.length, nom + ' · 6 · deslizar hacia abajo desde la barra de arriba regresa (A, siguiendo al dedo: C)' + (p.errs.length ? ': ' + p.errs[0] : ''));
       await p.close();
     }
     /* Con banco */

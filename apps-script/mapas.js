@@ -36,7 +36,41 @@ function mapasBorradores_() {
     var f = it.next(), m = /^borrador-([a-z0-9-]+)\.json$/.exec(f.getName()); if (!m || f.isTrashed()) continue;
     try { out[m[1]] = JSON.parse(f.getBlob().getDataAsString()); } catch (e) { console.error('mapasBorradores_ ' + m[1] + ': ' + e); }
   }
+  try { mapasSembrar_(out); } catch (e) { console.error('mapasSembrar_: ' + e); }   // una propuesta nueva del repo, como borrador
   return { ok: true, borradores: out };
+}
+
+/* PROPUESTAS (Juan, 7-dic-2026: «que el borrador de mejoras de Alma aparezca en Alma»). Un mapa de alma/mapas.json puede
+   traer «propuesta» ({ id, titulo, baseVersion, cuando, ajustes, mapa }): cambios que Claude preparó y que Juan revisa como
+   cualquier borrador (los ve en Pendientes › Mapas › Con borrador, los ajusta, los implementa o los descarta).
+   Se siembra UNA vez por propuesta (MAPAS_SEMBRADO_<mapa> = su id): si Juan la descarta, no vuelve. Si Juan ya tiene un
+   borrador de ese mapa, se espera a que lo termine. mapas.json se lee de la página publicada (caché 1 h; 5 min si falló). */
+function mapasPropuestas_() {
+  var c = CacheService.getScriptCache(), k = 'mapas_propuestas', v = c.get(k);
+  if (v) { try { return JSON.parse(v); } catch (e) {} }
+  var out = {}, bien = false;
+  try {
+    var r = uf_(CFG.HUB_URL + '/alma/mapas.json', { muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      (JSON.parse(r.getContentText()).mapas || []).forEach(function (m) {
+        var p = m && m.propuesta, id = mapasId_(m && m.id);
+        if (id && p && p.id && p.mapa && typeof p.mapa === 'object') out[id] = p;
+      });
+      bien = true;
+    }
+  } catch (e) { console.error('mapasPropuestas_: ' + e); }
+  try { c.put(k, JSON.stringify(out), bien ? 3600 : 300); } catch (e) {}
+  return out;
+}
+function mapasSembrar_(out) {
+  var P = PropertiesService.getScriptProperties(), props = mapasPropuestas_();
+  Object.keys(props).forEach(function (id) {
+    var p = props[id], clave = 'MAPAS_SEMBRADO_' + id, marca = String(p.id);
+    if (out[id] || P.getProperty(clave) === marca) return;
+    var b = { mapa: p.mapa, ajustes: Array.isArray(p.ajustes) ? p.ajustes : [], estado: 'borrador', baseVersion: String(p.baseVersion || ''),
+      cuando: String(p.cuando || new Date().toISOString()), propuesta: marca };
+    if (mapasGuardar_({ id: id, borrador: b }).ok) { P.setProperty(clave, marca); out[id] = b; }
+  });
 }
 function mapasArchivo_(id) { var it = mapasCarpeta_().getFilesByName('borrador-' + id + '.json'); return it.hasNext() ? it.next() : null; }
 

@@ -42,10 +42,14 @@ var JORNADA_URGENTE_H_ = 2;            // «esto es urgente» vale estas horas
 var JORNADA_CACHE_S_ = 120;            // lo de la bandeja (Con otros y el huésped que espera) se lee a lo mucho cada 2 min
 /* Guardia 3-dic-2026 (#1069, parte 5): sin la copia de 2 min, leer la bandeja (bandejaPersonas_) se comía 8-14,7 s de la
    ficha de la llamada (i_jornada, «tope memoria»). En voz (la ficha y el turno de la calle) se usa la copia de respaldo, con
-   los minutos de espera al día, y la pasada (procesarCola → jornadaBandejaRefrescar_) la renueva. Fuera de la voz, igual. */
+   los minutos de espera al día, y la pasada (procesarCola → jornadaBandejaRefrescar_) la renueva. Fuera de la voz, igual.
+   Parte 2 de la guardia 7-dic-2026: en voz nunca se lee en vivo; sin copia sale vacía (i_j_sin) y la pasada la renueva antes
+   de que venza (JORNADA_RENUEVA_S_, con la app abierta). */
 var JORNADA_RESPALDO_S_ = 1800;        // la copia de respaldo de la bandeja vale 30 min en voz
 var JORNADA_RAPIDA_ = false;           // la ficha de la llamada (vozInicio_) pide la Jornada: vale la copia de respaldo
 var JORNADA_RESPALDO_USO_ = false;     // esta Jornada salió de la copia de respaldo (i_j_respaldo en la ficha)
+var JORNADA_SIN_COPIA_ = false;        // en voz y sin copia: salió sin la bandeja o sin las tarjetas (i_j_sin en la ficha)
+var JORNADA_RENUEVA_S_ = 1200;         // con la app abierta, la pasada renueva la copia de respaldo pasados estos segundos
 var JORNADA_CUENTA_DIAS_ = 21;
 var JORNADA_PRIMERO_H_ = 5;            // primer contacto del día: después de las 5:00 de su zona y tras 5 h sin hablar
 var JORNADA_GENERICO_RX_ = /(?:en qu[eé] te (?:ayudo|puedo ayudar)|qu[eé] hacemos|cu[eé]ntame|aqu[ií] estoy|dime\b)/i;
@@ -123,7 +127,13 @@ function jornadaOir_(adm, texto) {
 function jornadaBandeja_() {
   var c = CacheService.getScriptCache(), h = null; try { h = JSON.parse(c.get('jor_bandeja') || 'null'); } catch (e) {}
   if (h) return h;
-  if (jornadaEnVoz_()) { var rv = jornadaRespaldo_(c); if (rv) return rv; }
+  if (jornadaEnVoz_()) {
+    var rv = jornadaRespaldo_(c); if (rv) return rv;
+    /* Sin copia, la voz no la lee en vivo (4-7 s): sale vacía y la pasada la lee (guardia 7-dic-2026, parte 2). */
+    try { c.put('jor_bandeja_pide', String(Date.now()), JORNADA_RESPALDO_S_); } catch (e) {}
+    JORNADA_SIN_COPIA_ = true;
+    return { personas: [], hoy: Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), t: 0 };
+  }
   var r = { personas: [], hoy: Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'), t: Date.now() };
   try {
     var b = bandejaPersonas_({ principal: true, nombre: 'Alma', adm: chatPrincipal_() });
@@ -149,11 +159,14 @@ function jornadaRespaldo_(c) {
   try { c.put('jor_bandeja_pide', String(Date.now()), JORNADA_RESPALDO_S_); } catch (e) {}
   return v;
 }
-/* La pasada (procesarCola): si la voz usó la copia de respaldo y ya no hay una fresca, la lee otra vez (y queda de respaldo). */
+/* La pasada (procesarCola): si la voz usó la copia de respaldo (o no la había) y ya no hay una fresca, la lee otra vez (y
+   queda de respaldo). Con la app abierta, también la renueva antes de que venza (JORNADA_RENUEVA_S_). */
 function jornadaBandejaRefrescar_() {
   var c = CacheService.getScriptCache(), urg = typeof jornadaUrgRefrescar_ === 'function' ? jornadaUrgRefrescar_(c) > 0 : false;   // y lo lento de la Urgencia (parte 2, 4-dic-2026)
-  if (!c.get('jor_bandeja_pide')) return urg;
-  c.remove('jor_bandeja_pide'); if (c.get('jor_bandeja')) return false;
+  var pide = !!c.get('jor_bandeja_pide'), vieja = false;
+  if (!pide && c.get('vc_app_abierta')) { var r = null; try { r = JSON.parse(c.get('jor_bandeja_r') || 'null'); } catch (e) {} vieja = !r || !(r.t > Date.now() - JORNADA_RENUEVA_S_ * 1000); }
+  if (!pide && !vieja) return urg;
+  if (pide) c.remove('jor_bandeja_pide'); if (c.get('jor_bandeja')) return false;
   var antes = JORNADA_RAPIDA_; JORNADA_RAPIDA_ = false;
   try { jornadaBandeja_(); } finally { JORNADA_RAPIDA_ = antes; }
   return true;
@@ -211,6 +224,8 @@ function jornadaUrgLentas_(adm, o) {
   if (voz) {
     var r = null; try { r = JSON.parse(c.get(k + '_r') || 'null'); } catch (e) {}
     if (r && r.t > Date.now() - JORNADA_RESPALDO_S_ * 1000) { JORNADA_RESPALDO_USO_ = true; jornadaUrgPedir_(c, adm); return r; }
+    jornadaUrgPedir_(c, adm); JORNADA_SIN_COPIA_ = true;   // sin copia no se lee en vivo (guardia 7-dic-2026, parte 2)
+    return { t: 0, n1: [], limp: [], cupo: jornadaCupoAgotado_(true) };
   }
   var pends; try { pends = pendFilas_(); } catch (e) { pends = []; }
   var out = jornadaUrgLentasArmar_(adm, pends, voz);
@@ -258,9 +273,16 @@ function jornadaCupoAgotado_(soloCache) {
 function jornadaUrgPedir_(c, adm) {
   try { var l = JSON.parse(c.get('jor_urg_pide') || '[]') || [], k = jornadaClave_(adm); if (l.indexOf(k) < 0) l.push(k); c.put('jor_urg_pide', JSON.stringify(l.slice(-10)), JORNADA_RESPALDO_S_); } catch (e) {}
 }
-/* La pasada (jornadaBandejaRefrescar_): rehace la copia de cada administrador cuya voz usó la de respaldo. → cuántas */
+/* La pasada (jornadaBandejaRefrescar_): rehace la copia de cada administrador cuya voz usó la de respaldo; con la app
+   abierta, también la del principal antes de que venza (JORNADA_RENUEVA_S_). → cuántas */
 function jornadaUrgRefrescar_(c) {
   var l = []; try { l = JSON.parse(c.get('jor_urg_pide') || '[]') || []; } catch (e) {}
+  if (c.get('vc_app_abierta')) {
+    try {
+      var pp = typeof chatPrincipal_ === 'function' ? chatPrincipal_() : null, rp = pp ? JSON.parse(c.get(jornadaUrgClave_(pp) + '_r') || 'null') : null;
+      if (pp && pp.email && (!rp || !(rp.t > Date.now() - JORNADA_RENUEVA_S_ * 1000)) && l.indexOf(jornadaClave_(pp)) < 0) l.push(jornadaClave_(pp));
+    } catch (e) {}
+  }
   if (!l.length) return 0;
   c.remove('jor_urg_pide');
   var antes = JORNADA_RAPIDA_, n = 0; JORNADA_RAPIDA_ = false;
@@ -366,12 +388,14 @@ function jornadaRutina_(hasta) {
    del turno del chat: su conversación ya va en los mensajes, así que ni su canal ni lo reciente se repiten) } */
 function jornadaFicha_(adm, o) {
   o = o || {}; if (!adm || !adm.email || !jornadaOn_()) return null;
-  /* Cada parte, medida en o.pasos (la ficha de la llamada: i_j_bandeja, i_j_urg, i_j_filas, i_j_dia, i_j_temas, i_j_respaldo). */
+  /* Cada parte, medida en o.pasos (la ficha de la llamada: i_j_bandeja, i_j_urg, i_j_filas, i_j_dia, i_j_temas, i_j_respaldo,
+     i_j_sin: salió sin la copia de la bandeja o de las tarjetas). */
   var P = o.pasos || null, mide = function (k, fn) { if (!P) return fn(); var t = Date.now(); try { return fn(); } finally { P['j_' + k] = (P['j_' + k] || 0) + Date.now() - t; } };
-  JORNADA_RESPALDO_USO_ = false;
+  JORNADA_RESPALDO_USO_ = false; JORNADA_SIN_COPIA_ = false;
   if (o.texto) jornadaOir_(adm, o.texto);
   var f = jornadaFase_(adm), personas = mide('bandeja', function () { return jornadaPersonas_(adm); }), a = mide('urg', function () { return jornadaAhora_(adm, { fase: f, personas: personas }); });
   if (P && JORNADA_RESPALDO_USO_) P.j_respaldo = 1;
+  if (P && JORNADA_SIN_COPIA_) P.j_sin = 1;
   var nom = String(adm.nombre || '').trim().split(/\s+/)[0] || 'Él', d = mide('filas', function () { return jornadaHoyFilas_(adm, f); }), hoy = d.hoy, ahora = Date.now();
   var dia = mide('dia', function () { return jornadaDiaLeer_(adm); }); if (dia && dia.dia !== f.dia) dia = null;
   var ult = hoy.length ? hoy[hoy.length - 1] : null, hace = ult ? Math.max(1, Math.round((ahora - Date.parse(ult.ts)) / 60000)) : 0;

@@ -5,11 +5,11 @@
    2. La ficha de la llamada, con Jornada (9 s) y La lista (7 s) lentas, sale en menos de 8 s: usa la caché, trae memoria
       y A la mano (sin tope) y la hora puesta al día.
    3. Pasados FICHA_CACHE_MIN_ (10 min), o con algo nuevo en su chat (fichaCacheMovio_), la Jornada se arma otra vez; La
-      lista sin copia y con el tope ya gastado no se arma (tope retomar).
+      lista nunca se arma en la ficha: sale de su copia (hasta 30 min) y la pasada la renueva (fichaListaRenovar_).
    4. Una Conversación del día con «CONTEXTO RECIENTE» (volvió a hablar enseguida) no se usa de la caché.
-   6. Guardia 7-dic-2026 (pc1796658549005, «retomar» 9-25 s): la de antemano no vuelve a armar La lista si la copia tiene
-      menos de 3 min; si no alcanza su plazo, no guarda nada y usa la copia vieja (hasta 30 min, r_vieja); La lista de la
-      ficha (listaFuentes_ con seco) no cierra nada por vigencia, y con el plazo vencido se corta (cortada).
+   6. Guardia 7-dic-2026 (pc1796658549005 y parte 2 pc1796669343488, «retomar» 9-25 s): la ficha nunca arma La lista; con
+      copia de más de 3 min la pide (r_pide), sin copia va sin ella (r_sin); la pasada la arma y, si no alcanza su plazo, no
+      guarda una a medias; La lista con plazo (listaFuentes_ con seco) no cierra nada por vigencia y se corta (cortada).
    node .github/ficha-adelantado.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -56,11 +56,15 @@ function caja(o) {
 const ses = { email: 'a@x' };
 const LENTO = { jornada: 9000, lista: 7000, personalidad: 1500 };
 
-/* 1 y 2. La de antemano arma y guarda; la de la llamada sale rápida y completa. */
+const ahoraEn = ctx => vm.runInContext('Date.now()', ctx);
+const renovar = ctx => ctx.fichaListaRenovar_(ahoraEn(ctx) + 30000);   // la pasada de cada minuto (procesarCola)
+
+/* 1 y 2. La de antemano arma la Jornada y pide La lista; la pasada la arma; la de la llamada sale rápida y completa. */
 {
   const { ctx, cuenta, tarda, hora } = caja({ lento: LENTO });
   const antes = ctx.vozWebInicio_(ses, true, true);
-  ok(cuenta.jornada === 1 && cuenta.lista === 1 && /JORNADA/.test(antes.dynamic_variables.quien_llama) && /LA LISTA DE ALMA/.test(antes.dynamic_variables.quien_llama), 'antemano: arma la Jornada y La lista aunque sean lentas');
+  ok(cuenta.jornada === 1 && !cuenta.lista && /JORNADA/.test(antes.dynamic_variables.quien_llama) && antes.tiempos.r_sin === 1 && antes.tiempos.r_pide === 1, 'antemano: arma la Jornada y La lista solo la pide (r_sin, r_pide)');
+  ok(renovar(ctx) === 1 && cuenta.lista === 1, 'la pasada arma La lista fuera de la ficha (fichaListaRenovar_)');
   tarda(4 * 60000);
   const k0 = Object.assign({}, cuenta);
   const hAntes = hora();   /* la hora antes y después: si cambia el minuto en medio, vale cualquiera de las dos */
@@ -76,16 +80,16 @@ const LENTO = { jornada: 9000, lista: 7000, personalidad: 1500 };
 /* 3. Vence, o algo nuevo en el chat. */
 {
   const { ctx, cuenta, tarda } = caja({ lento: LENTO });
-  ctx.vozWebInicio_(ses, true, true);
+  ctx.vozWebInicio_(ses, true, true); renovar(ctx);
   tarda(11 * 60000);
   const f = ctx.vozWebInicio_(ses, false, true);
   ok(cuenta.jornada === 2, 'vencida (11 min): la Jornada se arma otra vez');
-  ok(cuenta.lista === 1 && f.tiempos.r_tope === 1 && f.tiempos.r_vieja === 1 && f.retomar_total === 4, 'vencida y con el tope gastado: La lista no se arma y usa la copia vieja (tope retomar, lista vieja)');
+  ok(cuenta.lista === 1 && f.tiempos.r_cache === 1 && f.tiempos.r_vieja === 1 && f.tiempos.r_pide === 1 && f.retomar_total === 4, '(iv) llamada con copia de 11 min: no la arma, usa la copia (r_vieja) y la pide');
   tarda(20 * 60000);
   const fv = ctx.vozWebInicio_(ses, false, true);
-  ok(cuenta.lista === 1 && fv.tiempos.r_tope === 1 && !fv.tiempos.r_vieja && fv.retomar_total === undefined, 'copia de más de 30 min: ni se arma ni se usa');
+  ok(cuenta.lista === 1 && fv.tiempos.r_sin === 1 && fv.retomar_total === undefined, 'copia de más de 30 min: ni se arma ni se usa (r_sin)');
   const { ctx: c2, cuenta: k2, tarda: t2 } = caja({ lento: LENTO });
-  c2.vozWebInicio_(ses, true, true); t2(60000);
+  c2.vozWebInicio_(ses, true, true); renovar(c2); t2(60000);
   c2.fichaCacheMovio_('a@x'); t2(1000);
   const f2 = c2.vozWebInicio_(ses, false, true);
   ok(k2.jornada === 2 && f2.tiempos.r_cache === 1, 'algo nuevo en el chat: la Jornada se arma fresca y La lista sigue de la caché');
@@ -98,23 +102,27 @@ const LENTO = { jornada: 9000, lista: 7000, personalidad: 1500 };
   ctx.vozWebInicio_(ses, false, true);
   ok(cuenta.jornada === 2, 'volvió a hablar enseguida (CONTEXTO RECIENTE): la Jornada se arma fresca');
 }
-/* 6. «retomar» con tope y copia (guardia 7-dic-2026) */
+/* 6. La ficha nunca arma La lista: solo su copia, y la pasada la renueva (guardia 7-dic-2026, partes 1 y 2) */
 {
-  const { ctx, cuenta, cache, tarda } = caja({ lento: { lista: 20000 }, cortar: true });
-  const a = ctx.vozWebInicio_(ses, true, true);
-  ok(cuenta.lista === 1 && a.tiempos.r_tope === 1 && !a.tiempos.r_vieja && a.retomar_total === undefined && !Object.keys(cache).some(k => /^fc_lista_/.test(k)), '6b. sin copia y sin plazo: no guarda una a medias (tope retomar)');
-  const { ctx: c2, cuenta: k2, cache: m2, tarda: t2, o: o2 } = caja({});
-  const a1 = c2.vozWebInicio_(ses, true, true);
-  ok(k2.lista === 1 && a1.tiempos.r_arma >= 0, '6. la de antemano arma La lista y apunta cuánto tardó (r_arma)');
-  t2(60000);
-  const a2 = c2.vozWebInicio_(ses, true, true);
-  ok(k2.lista === 1 && a2.tiempos.r_cache === 1 && a2.retomar_total === 4, '6a. otra de antemano con copia de 1 min: no la vuelve a armar (r_cache)');
-  const guardada = m2[Object.keys(m2).find(k => /^fc_lista_/.test(k))];
-  t2(5 * 60000); o2.lento = { lista: 20000 }; o2.cortar = true;
-  const a3 = c2.vozWebInicio_(ses, true, true);
-  ok(k2.lista === 2 && a3.tiempos.r_tope === 1 && a3.tiempos.r_vieja === 1 && a3.retomar_total === 4, '6b. copia de 6 min y La lista lenta: usa la copia vieja (r_tope, r_vieja)');
-  ok(m2[Object.keys(m2).find(k => /^fc_lista_/.test(k))] === guardada, '6b. y no guarda nada nuevo');
-  ok(/'tope retomar' \+ \(marcas\.r_vieja \? ' \(lista vieja\)'/.test(leer('voz.js')), '6. la traza dice «lista vieja»');
+  const { ctx, cuenta, cache, tarda } = caja({});
+  const a0 = ctx.vozWebInicio_(ses, true, true);
+  ok(!cuenta.lista && a0.tiempos.r_sin === 1 && a0.tiempos.r_pide === 1 && a0.retomar_total === undefined && !a0.tiempos.r_arma, '(iii) sin copia: r_sin y r_pide, sin retomar_total y sin armar');
+  ok(renovar(ctx) === 1 && cuenta.lista === 1 && cache['fc_lista_a@x'] && !cache.fc_lista_pide, '(v) la pasada con pide arma una vez, guarda fc_lista_<clave> y borra fc_lista_pide');
+  ok(renovar(ctx) === 0 && cuenta.lista === 1, '(vi) con pide vacío no arma');
+  tarda(60000);
+  const a1 = ctx.vozWebInicio_(ses, true, true);
+  ok(cuenta.lista === 1 && a1.tiempos.r_cache === 1 && !a1.tiempos.r_pide && !cache.fc_lista_pide && a1.retomar_total === 4, '(i) la de antemano con copia de 1 min: r_cache y no la pide');
+  tarda(5 * 60000);
+  const a2 = ctx.vozWebInicio_(ses, true, true);
+  ok(cuenta.lista === 1 && a2.tiempos.r_cache === 1 && a2.tiempos.r_pide === 1 && !a2.tiempos.r_vieja && a2.retomar_total === 4 && cache.fc_lista_pide, '(ii) copia de 6 min: la usa, la pide y no arma La lista');
+  ok(/marcas\.r_sin \? 'retomar sin copia'/.test(leer('voz.js')), 'la traza dice «retomar sin copia»');
+  ok(/fichaListaRenovar_\(inicioCola \+ 45000\)/.test(leer('Código.js')), 'procesarCola llama fichaListaRenovar_');
+}
+/* 6b. La pasada con La lista lenta: si no alcanza su plazo no guarda una a medias y la vuelve a pedir */
+{
+  const { ctx, cuenta, cache } = caja({ lento: { lista: 40000 }, cortar: true });
+  ctx.vozWebInicio_(ses, true, true);
+  ok(renovar(ctx) === 0 && cuenta.lista === 1 && !cache['fc_lista_a@x'] && cache.fc_lista_pide, '6b. cortada: no guarda nada y la vuelve a pedir');
 }
 /* 6c. listaFuentes_ de la ficha: seco y con plazo */
 {

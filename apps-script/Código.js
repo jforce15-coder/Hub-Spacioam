@@ -876,6 +876,7 @@ function procesarCola() {
   cupoFuncion_('vrAdaptCola_'); try { vrAdaptCola_(); } catch (e) { console.error('vrAdaptCola_: ' + e); }   // la adaptación que un turno de voz dejó para después (vozlocaltope.js)
   cupoFuncion_('vrReservasRefrescar_'); try { vrReservasRefrescar_(); } catch (e) { console.error('vrReservasRefrescar_: ' + e); }   // la copia de Reservas para la voz, cada 10 min si la voz la usó (vozlocaltope.js)
   cupoFuncion_('jornadaBandejaRefrescar_'); try { jornadaBandejaRefrescar_(); } catch (e) { console.error('jornadaBandejaRefrescar_: ' + e); }   // la bandeja de la Jornada que la voz usó de respaldo (jornada.js)
+  cupoFuncion_('fichaListaRenovar_'); try { fichaListaRenovar_(inicioCola + 45000); } catch (e) { console.error('fichaListaRenovar_: ' + e); }   // La lista para la ficha de voz, fuera de la ficha (fichacache.js, guardia 7-dic-2026 parte 2)
   cupoFuncion_('vozCierreProcesar_'); try { vozCierreProcesar_(); } catch (e) { console.error('vozCierreProcesar_: ' + e); }   // cierre de un turno de la secretaria que pasó el plazo (vozcierre.js; respaldo del disparador)
   cupoFuncion_('temasMigrar_'); try { temasMigrar_(); } catch (e) { console.error('temasMigrar_: ' + e); }   // una sola vez (TEMAS_V1): lo abierto de antes se liga a un tema; solo hojas (temas.js)
   cupoFuncion_('temasRenombrar_'); try { temasRenombrar_(); } catch (e) { console.error('temasRenombrar_: ' + e); }   // una sola vez (TEMAS_V2, #583): nombres cortos y legibles en temas y microproyectos (temas.js)

@@ -201,7 +201,8 @@ function listaArmar_(adm, o) {
   var areas = LISTA_ORDEN_AREA_.map(function (k) { return { k: k, n: LISTA_AREA_NOMBRE_[k], total: visibles.filter(function (x) { return x.area === k; }).length }; });
   var cerr = (typeof vigCerradosLeer_ === 'function' ? vigCerradosLeer_() : []).filter(function (x) { return ahora - x.ts < 24 * 3600000; }).slice(-12).reverse()
     .map(function (x) { return { fuente: x.fuente, id: x.id, texto: String(x.texto || '').slice(0, 120), motivo: String(x.motivo || '').replace(/^Alma lo cerró:\s*/, ''), ts: x.ts }; });
-  var urg = []; try { urg = typeof jornadaUrgencias_ === 'function' ? jornadaUrgencias_(adm) : []; } catch (x) {}
+  /* Con plazo ya vencido no se lee la Urgencia: lee la bandeja y las tarjetas y se comía 4-7 s fuera del plazo (guardia 7-dic-2026, parte 2). */
+  var urg = []; if (!(o.hasta && Date.now() > o.hasta)) { try { urg = typeof jornadaUrgencias_ === 'function' ? jornadaUrgencias_(adm) : []; } catch (x) {} }
   return { ok: true, items: visibles.map(listaPublico_), areas: areas, total: visibles.length, esperando: esperando.map(listaPublico_).slice(0, 10),
     cerradas: cerr, urgencia: urg.length ? { texto: urg[0].texto, por: urg[0].por } : null, vista: e.vista || 'tablero', umbral: LISTA_UMBRAL_ };
 }

@@ -360,7 +360,8 @@ function hoja(n) {
   R('AG_MS_ = null; AGENTE_PLAZO_ = 0'); ok(X.jornadaBandejaRefrescar_() === true && lecturas === 3 && !cache.jor_bandeja_pide && cache.jor_bandeja, '19 · la pasada la renueva');
   ok(X.jornadaBandejaRefrescar_() === false && lecturas === 3, '19 · sin que la voz la haya usado, la pasada no lee nada');
   r0.t -= 40 * 60000; delete cache.jor_bandeja; cache.jor_bandeja_r = JSON.stringify(r0); R('JORNADA_RAPIDA_ = true');
-  X.jornadaBandeja_(); ok(lecturas === 4, '19 · una copia de más de 30 min ya no vale: se lee la bandeja');
+  delete cache.jor_bandeja_pide; const rs = X.jornadaBandeja_(); ok(lecturas === 3 && rs.personas.length === 0 && cache.jor_bandeja_pide && X.JORNADA_SIN_COPIA_, '19 · en voz, una copia de más de 30 min ya no vale: no se lee en vivo, sale vacía y la pide (guardia 7-dic-2026, parte 2)');
+  R('JORNADA_RAPIDA_ = false'); X.jornadaBandeja_(); ok(lecturas === 4, '19 · fuera de la voz, con la copia vencida se lee la bandeja');
   const vz = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8'), fc = fs.readFileSync(path.join(DIR, 'fichacache.js'), 'utf8'), co = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
   const vh = fs.readFileSync(path.join(DIR, 'vozhibrida.js'), 'utf8'), pv = fs.readFileSync(path.join(DIR, 'privado.js'), 'utf8');
   ok(/JORNADA_RAPIDA_ = true;/.test(vz) && /finally \{ JORNADA_RAPIDA_ = false; \}/.test(vz), '19 · la ficha de la llamada pide la Jornada con respaldo y lo apaga al terminar');

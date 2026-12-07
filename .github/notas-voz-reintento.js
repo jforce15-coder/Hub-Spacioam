@@ -74,6 +74,12 @@ function correr(fallas, modo) {
   delete cache.nv_rendida; const r3 = R('pruebaNota_(__adm2, __b)');
   ok(r3.ok && r3.sin_pedido && pedidos.length === 1, '3. la nota de alguien que no es el principal no abre pedido');
   ok(/"etapa":"rendida"/.test(props.nota_traza || '') , '3. la traza queda para notas_voz_diag');
+  /* El cid se guarda con la nota: el reintento del teléfono (que perdió la respuesta) no la repite (7-dic-2026: llegó 7 veces) */
+  const aj = JSON.parse(R('microAjustesJson_([{ ts: 1, de: "juan", tipo: "nota", texto: "hola", voz: true, cid: "nv9" }])'));
+  ok(aj[0].cid === 'nv9', '6. la nota guardada en el registro conserva su cid (sin él, cada reintento la guarda otra vez)');
+  c.__m = { ajustes: [{ ts: 1, de: 'juan', tipo: 'nota', texto: 'abre más lento', voz: true }, { ts: 2, de: 'juan', tipo: 'nota', texto: 'abre más lento', voz: true }, { ts: 3, de: 'juan', tipo: 'nota', texto: 'Nota de voz', voz: true }, { ts: 4, de: 'juan', tipo: 'nota', texto: 'Nota de voz', voz: true }, { ts: 5, de: 'juan', tipo: 'nota', texto: 'x', voz: true, cid: 'a' }, { ts: 6, de: 'juan', tipo: 'nota', texto: 'y', voz: true, cid: 'a' }] };
+  const an = R('pruebaAnotaciones_(__m)');
+  ok(an.notas.length === 4, '6. la misma nota de voz repetida se muestra una vez (' + an.notas.length + ' de 6; «Nota de voz» sin texto no se junta)');
 
   ok(r.log.voz === 0 && r.log.notaVoz === 11, '5. cada envío lleva nota_voz y ninguno lleva «voz» (' + r.log.voz + ' con voz, ' + r.log.notaVoz + ' con nota_voz)');
   const cod = fs.readFileSync(path.join(RAIZ, 'apps-script/Código.js'), 'utf8');

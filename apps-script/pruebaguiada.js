@@ -556,9 +556,11 @@ function pruebaOpciones_(x) {
   return malo ? { error: malo } : { lista: lista };
 }
 function pruebaAnotaciones_(m) {
-  var aj = (m && m.ajustes) || [], notas = [], eleccion = {};
+  var aj = (m && m.ajustes) || [], notas = [], eleccion = {}, vistas = {};
   aj.forEach(function (a) {
     if (a.de !== 'juan') return;
+    /* La misma nota de voz que llegó varias veces (antes de que el cid se guardara, 7-dic-2026) se muestra una vez */
+    if (a.tipo === 'nota' && a.voz) { var tx = String(a.texto || '').trim(), k = a.cid ? 'c:' + a.cid : (tx && tx !== 'Nota de voz' ? 't:' + tx : ''); if (k && vistas[k]) return; if (k) vistas[k] = 1; }
     if (a.tipo === 'eleccion' && a.grupo) { if (a.opcion) eleccion[a.grupo] = { k: a.opcion, ts: Number(a.ts) || 0 }; else delete eleccion[a.grupo]; }   // sin opción: la deshizo (5-dic-2026)
     else if (a.tipo === 'nota') notas.push({ ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz });
   });

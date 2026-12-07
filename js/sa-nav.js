@@ -493,6 +493,8 @@
     ".san-scope .san-pv-top{flex:none;display:flex;justify-content:flex-end}.san-scope .san-pv-seg{margin:0;background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}.san-scope .san-pv-seg button{flex:none;min-height:40px;padding:0 18px;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.25)}.san-scope .san-pv-seg button.on{color:#3E3F3F;text-shadow:none}",
     ".san-scope .san-pv-cn{flex:none;display:grid;gap:10px}.san-scope .san-pv-cn button{min-height:70px;border:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;text-align:left;cursor:pointer;transition:opacity .25s,transform .18s cubic-bezier(.22,.61,.36,1);font:inherit;color:#3E3F3F}.san-scope .san-pv-cn button:active{transform:scale(.97)}.san-scope .san-pv-cn button b{font:400 28px/1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F}.san-scope .san-pv-cn button.off{opacity:.45}.san-scope .san-pv-cn button{padding:10px 10px}.san-scope .san-pv-cn .san-pv-k{letter-spacing:.05em;gap:5px;max-width:100%}@media (max-width:430px){.san-scope .san-pv-cn{gap:8px}.san-scope .san-pv-cn button{padding:10px 8px}.san-scope .san-pv-cn .san-pv-k{font-size:9px;letter-spacing:.02em;gap:4px}}",
     ".san-scope .san-pv-g{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:10px}.san-scope .san-pv-g>[data-col='2']{grid-column:1 / -1}",
+    /* Pruebas en dos clases: «Ya en la app» y «Prototipos», cada una con su título que cruza la cuadrícula */
+    ".san-scope .san-prh-sec{grid-column:1 / -1;margin:8px 4px -2px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.san-scope .san-prh-sec b{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-sec span{font:500 12px Montserrat,system-ui,sans-serif;color:#6F6867}",
     "@media (min-width:700px){.san-scope .san-pv-hoja .san-pend-l{padding:6px 24px 32px;gap:14px}.san-scope .san-pv-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.san-scope .san-pv-g>[data-col='2']{grid-column:span 2}.san-scope .san-pv-dec,.san-scope .san-pv-dec+*{width:100%;max-width:680px;margin-left:auto;margin-right:auto}.san-scope .san-pv-mig{width:100%;max-width:680px;margin:0 auto}}",
     ".san-scope .san-pv-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:100%;text-align:left;border:0;padding:12px 14px 14px;font:inherit;color:#3E3F3F}.san-scope button.san-pv-card{cursor:pointer;transition:transform .18s cubic-bezier(.22,.61,.36,1)}.san-scope button.san-pv-card:active{transform:scale(.985)}",
     ".san-scope .san-pv-kf{display:flex;align-items:center;gap:8px;min-width:0}.san-scope .san-pv-kf .san-pv-k{flex:1}.san-scope .san-pv-kf .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08);color:#3E3F3F}",
@@ -4008,7 +4010,7 @@
     if (!(AL.noti || []).length) { var e0 = d.createElement("div"); e0.className = "san-pend-v"; e0.textContent = "Sin notificaciones."; l.appendChild(e0); return; }
     AL.noti.forEach(function (x) {
       var c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (x.ts > v ? " nuevo" : "");
-      var m = Math.round((Date.now() - x.ts) / 60000), cu = m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : new Date(x.ts).toLocaleDateString("es", { day: "numeric", month: "short" });
+      var cu = pvHace(x.ts);   // la misma referencia de tiempo fija que Pruebas y Pendientes
       var sm = d.createElement("small"); sm.textContent = cu; var sp = textoORaya(d.createElement("span"), x.texto); c.appendChild(sm); c.appendChild(sp);
       if (!x.copia) c.onclick = function () { notiAlSi(); };   // el detalle vive en Pendientes
       l.appendChild(c);
@@ -4028,7 +4030,7 @@
       var g = x.ts >= hoy.getTime() ? "Hoy" : x.ts >= hoy.getTime() - 864e5 ? "Ayer" : "Antes";
       if (g !== grupo) { grupo = g; var h = d.createElement("div"); h.className = "san-sec"; var hb = d.createElement("b"); hb.textContent = g; h.appendChild(hb); l.appendChild(h); }
       var c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (x.ts > v ? " nuevo" : ""); if (x.id) c.setAttribute("data-id", x.id);
-      var m = Math.round((Date.now() - x.ts) / 60000), cu = m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : new Date(x.ts).toLocaleDateString("es", { day: "numeric", month: "short" });
+      var cu = pvHace(x.ts);   // la misma referencia de tiempo fija que Pruebas y Pendientes
       var sm = d.createElement("small"); sm.textContent = [cu, nombre[x.area], x.proyecto].filter(Boolean).join(" · "); c.appendChild(sm);
       if (x.titulo || x.titulo === null) c.appendChild(textoORaya(d.createElement("b"), x.titulo, "58%"));
       c.appendChild(textoORaya(d.createElement("span"), x.texto === null ? null : x.texto || ""));
@@ -4221,7 +4223,16 @@
   function pvCola() { try { return (cfg.cola && cfg.cola.lista && cfg.cola.lista()) || []; } catch (e) { return []; } }
   function pvColor(k) { var e = ROCA.halo.esferas[k] || ROCA.halo.esferas.proposito; return e[1][0]; }
   function pvNombre(D, k) { var z = ((D && D.areas) || []).filter(function (a) { return a.k === k; })[0]; return z ? z.n : k === "espiritualidad" ? "Esencia" : k.charAt(0).toUpperCase() + k.slice(1); }
-  function pvHace(ts) { if (!ts) return ""; var m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : pendFecha(ts); }
+  /* Una referencia de tiempo fija (Juan, 7-dic-2026): «hoy 11:40 a. m.», «ayer 6:05 p. m.» o «5 dic» (y el año si es otro);
+     nada de «hace 3 h», que cambia cada vez que se mira. La misma en Pruebas, Pendientes y Avisos. */
+  function pvHace(ts) {
+    ts = Number(ts); if (!ts) return "";
+    var f = new Date(ts), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    var h = w.SAHora && w.SAHora.texto ? w.SAHora.texto(f) : f.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
+    if (ts >= hoy.getTime()) return "hoy " + h;
+    if (ts >= hoy.getTime() - 864e5) return "ayer " + h;
+    return pendFecha(ts) + (f.getFullYear() !== hoy.getFullYear() ? " " + f.getFullYear() : "");
+  }
   function pvEl(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function pendTemas(l, D) {
     var un = notiUnida(), hay = { decidir: true, probar: !!(D.pruebas && cfg.pruebas), leer: un, curso: !!cfg.cola };
@@ -4371,7 +4382,10 @@
      tipo, proyecto, fecha, estado y revisado; la página se pide al abrirla. «Por probar» abre la prueba guiada
      (cfg.pruebas.abrir); lo demás se abre para ver, elegir y anotar (cfg.pruebas.ver, js/sa-prueba.js). Enlace directo:
      alma/inicio.html?prueba=<id> (SANav.prueba). cfg.pruebas.historial() → { tipos, recientes, lista }. */
-  var PH_COLOR = { elegir: "#8C6FA8", funciona: "#4F6F9E", ver: "#8E8A86" };
+  var PH_COLOR = { app: "#2F6B47", elegir: "#8C6FA8", funciona: "#4F6F9E", ver: "#8E8A86" };
+  /* Dos clases (Juan, 7-dic-2026): lo ya hecho en la app, para usarlo y decir si funciona, y los prototipos, para decidir */
+  var PH_CLASES = [{ k: "app", n: "Ya en la app", sub: "Úsalo y dime si funciona" }, { k: "proto", n: "Prototipos", sub: "Para decidir antes de construir" }];
+  function phClase(g, tipos) { var t = (tipos || []).filter(function (z) { return z.k === g.k; })[0]; return (t && t.clase) || (g.k === "app" ? "app" : "proto"); }
   function phHay() { return !!(cfg && cfg.pruebas && cfg.pruebas.historial && cfg.pruebas.ver); }
   /* Puro (lo prueba la revisión): las n más recientes y las demás por tipo, en el orden de los tipos, de la más nueva a la más vieja. */
   function phOrdenar(lista, tipos, n) {
@@ -4438,7 +4452,10 @@
     O.recientes.forEach(function (x) { c.appendChild(phFila(x, true)); });
     grid.appendChild(c);
     PV.phAb = PV.phAb || {};
+    var secVista = {};
     O.grupos.forEach(function (g) {
+      var cl = phClase(g, H.tipos);
+      if (!secVista[cl]) { secVista[cl] = 1; var sc = PH_CLASES.filter(function (z) { return z.k === cl; })[0]; if (sc) { var hd = pvEl("div", "san-prh-sec"); hd.setAttribute("data-clase", cl); hd.appendChild(pvEl("b", "", sc.n)); hd.appendChild(pvEl("span", "", sc.sub)); grid.appendChild(hd); } }
       /* con la lista parcial, el número y las nuevas de todo el grupo vienen en cuantos; faltan: las que llegan al abrirlo */
       var cu = H.parcial && H.cuantos && H.cuantos[g.k], total = cu ? Math.max(cu.n, g.items.length) : g.items.length, faltan = total > g.items.length;
       var dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", g.k); if (PV.phAb[g.k]) dt.open = true;
@@ -4509,13 +4526,16 @@
     var b = pvEl(x.copia ? "div" : "button", "san-prh-f " + (phRev(x) ? "rev" : "nuevo")); if (!x.copia) { b.type = "button"; b.setAttribute("data-id", x.id); } b.setAttribute("data-tipo", x.tipo);
     var pt = pvEl("i", "pt"); pt.style.setProperty("--k", PH_COLOR[x.tipo] || "#8E8A86"); b.appendChild(pt);
     var dv = pvEl("div"); dv.appendChild(x.copia ? textoORaya(pvEl("b"), x.titulo, "68%") : pvEl("b", "", x.titulo || "Prueba"));
-    dv.appendChild(pvEl("em", "", [conTipo ? phTipo(x.tipo) : "", x.proyecto, pvHace(x.ts)].filter(Boolean).join(" · ")));
+    dv.appendChild(pvEl("em", "", [conTipo ? phTipo(x.tipo) : "", x.proyecto, phFecha(x)].filter(Boolean).join(" · ")));
     if (x.linea) dv.appendChild(pvEl("small", "", x.linea)); else if (x.copia) dv.appendChild(textoORaya(pvEl("small"), null, "40%"));
     b.appendChild(dv); if (x.copia) return b;
     b.appendChild(pvEl("span", "ir", phProbar(x) ? (x.medias ? "Seguir ›" : "Probar ›") : "Ver ›"));
     b.onclick = function () { tocado(b); phAbrir(x, b); };
     return b;
   }
+  /* La fecha fija de cada prueba (Juan, 7-dic-2026: «tienen que tener fechas… para poder tener una referencia de tiempo»):
+     lo ya hecho, «Lista el 7 dic»; un prototipo, «Subido el 7 dic» (x.desde del Hub; si no viene, la última vez que cambió). */
+  function phFecha(x) { var t = x.desde || x.ts; if (!t) return ""; return (x.tipo === "app" ? "Lista " : x.tipo === "ver" || x.tipo === "elegir" ? "Subido " : "") + pvHace(t); }
   function phProbar(x) { return !!(x.proyecto_id && (x.estado === "por probar" || x.estado === "revisado") && cfg.pruebas && cfg.pruebas.abrir); }
   /* Abrir = revisada. «Por probar» (o «Claudio la revisó»: probar otra vez), la prueba guiada; lo demás, para ver. */
   function phAbrir(x, el) {

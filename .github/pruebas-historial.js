@@ -76,13 +76,13 @@ ok(prob && prob.estado === 'probada' && /Funcionó/.test(prob.linea) && /Elegist
 ok(!/function\s+pruebaHistorial_[\s\S]{0,1500}(deleteRow|clearContent|\.splice\()/.test(fs.readFileSync(path.join(DIR, 'pruebahistorial.js'), 'utf8')), '1 · el historial no borra filas');
 
 /* 2 · el tipo, de los datos */
-ok(R('pruebaTipo_({ opciones: [{ grupo: "g" }], pasos: [1, 2] })') === 'elegir' && R('pruebaTipo_({ pasos: [1, 2] })') === 'funciona' && R('pruebaTipo_(null)') === 'ver', '2 · pruebaTipo_: opciones → elegir · pasos → funciona · sin guion → ver');
+ok(R('pruebaTipo_({ opciones: [{ grupo: "g" }], pasos: [1, 2] })') === 'elegir' && R('pruebaTipo_({ pasos: [1, 2], banco: "b" })') === 'funciona' && R('pruebaTipo_({ pasos: [1, 2] })') === 'app' && R('pruebaTipo_({ pasos: [1, 2], en_app: true })') === 'app' && R('pruebaTipo_(null)') === 'ver', '2 · pruebaTipo_: opciones → elegir · pasos en su banco → funciona · pasos en la app → app · sin guion → ver');
 ok(prob.tipo === 'elegir' && cerr.tipo === 'funciona', '2 · cada prueba del registro con su tipo');
 const suelta = H.lista.find(x => x.id === 'pv:' + SUELTO);
 ok(suelta && suelta.tipo === 'ver' && suelta.titulo === 'Menú de la roca', '2 · un prototipo que subió una sesión aparece solo, como «Ver en pantalla»');
 ok(!H.lista.some(x => x.id === 'pv:' + BANCO), '2 · la prueba visual que ya es el banco de una prueba no sale dos veces');
 ok(!H.lista.some(x => x.id === 'pr:' + r3.id), '2 · las pruebas simuladas del robot no salen');
-ok(Array.isArray(H.tipos) && H.tipos.map(t => t.n).join('|') === 'Elegir diseño|Probar que funciona|Ver en pantalla' && H.recientes === 5, '2 · los tipos con su nombre y las 5 recientes');
+ok(Array.isArray(H.tipos) && H.tipos.map(t => t.n).join('|') === 'Ya en la app|Elegir diseño|Probar que funciona|Ver en pantalla' && H.tipos[0].clase === 'app' && H.tipos.slice(1).every(t => t.clase === 'proto') && H.recientes === 5, '2 · los tipos con su nombre y las 5 recientes');
 
 /* 3 · orden y carga perezosa */
 ok(H.lista.every((x, i) => !i || H.lista[i - 1].ts >= x.ts), '3 · de la más nueva a la más vieja');

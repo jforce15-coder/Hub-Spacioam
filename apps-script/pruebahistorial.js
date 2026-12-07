@@ -17,7 +17,9 @@
      para que se vea igual en el iPhone, el iPad y la web; la pantalla guarda una copia rápida. Una prueba que cambió
      después de revisarla (Claudio dejó un arreglo, volvió con otro guion) vuelve a verse nueva. */
 
-var PH_TIPOS_ = [{ k: 'elegir', n: 'Elegir diseño' }, { k: 'funciona', n: 'Probar que funciona' }, { k: 'ver', n: 'Ver en pantalla' }];
+/* Dos clases (Juan, 7-dic-2026: «cosas ya implementadas que necesitamos probar como usuario, y prototipos que tenemos que
+   implementar. Son dos diferentes»): «Ya en la app» (clase app) arriba y los prototipos (clase proto) debajo. */
+var PH_TIPOS_ = [{ k: 'app', n: 'Ya en la app', clase: 'app' }, { k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'funciona', n: 'Probar que funciona', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }];
 var PH_RECIENTES_ = 5;                           // arriba, las 5 más recientes de cualquier tipo
 var PH_PV_CLAVE_ = 'ph_pv_lista';                // la lista de la carpeta de pruebas visuales, guardada 6 h (prueba_visual_subir la renueva)
 var PH_PV_SEG_ = 21600;
@@ -34,11 +36,12 @@ var PH_ROBOT_ = /Pruebas del robot/i;            // las pruebas simuladas del ro
 var PH_ESTADO_TX_ = { 'por probar': 'Por probar', revisa: 'Claudio la revisa', pregunta: 'Claudio te preguntó', arreglo: 'Arreglo listo',
   revisado: 'Claudio la revisó', probada: 'Funcionó', cerrada: 'Cerrada', preparando: 'Claudio la prepara', visual: 'Para ver' };
 
-/* El tipo, de lo que trae la prueba: con opciones, elegir; con pasos, funciona; sin guion (solo la página), ver. */
+/* El tipo, de lo que trae la prueba: con opciones, elegir; con pasos en la app (en_app, o sin banco ni visual), app; con
+   pasos en su banco, funciona; sin guion (solo la página), ver. */
 function pruebaTipo_(g) {
   if (!g || typeof g !== 'object') return 'ver';
   if (Array.isArray(g.opciones) && g.opciones.length) return 'elegir';
-  if (Array.isArray(g.pasos) && g.pasos.length) return 'funciona';
+  if (Array.isArray(g.pasos) && g.pasos.length) return g.en_app || (!g.banco && !g.pasos.some(function (p) { return p && p.visual; })) ? 'app' : 'funciona';
   return 'ver';
 }
 /* El guion que vale ahora (el de volver a probar, si Claudio dejó uno). */
@@ -56,6 +59,12 @@ function phDeJuan_(m, email) {
   return !(m.origen !== REG_ORIGEN_SESION_ && email && String(m.quien).toLowerCase() !== email);
 }
 /* Una fila del historial a partir de un proyecto con guion. */
+/* La fecha fija de una prueba (Juan, 7-dic-2026: «tienen que tener fechas. Cuándo se implementó»): cuándo quedó lista para
+   probar (el último ajuste que le puso su guion) o, si no se sabe, cuándo se pidió. No cambia con cada nota. */
+function phDesde_(m) {
+  var a = (m.ajustes || []).filter(function (x) { return /\bguion:/.test(String(x.texto || '')); }).slice(-1)[0];
+  return (a && Number(a.ts)) || Number(m.creado) || 0;
+}
 function phDeProyecto_(m, porId) {
   var g = phGuion_(m), e = pruebaEstadoDe_(m, porId), v = regVista_(m), estado;
   if (e) estado = e.k;
@@ -63,7 +72,7 @@ function phDeProyecto_(m, porId) {
   else if (m.origen !== REG_ORIGEN_SESION_ ? m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido : REG_FIN_.indexOf(regEstadoNorm_(m.estado)) >= 0) estado = 'cerrada';
   else estado = 'preparando';
   var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.area,
-    estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0 };
+    estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0, desde: phDesde_(m) };
   if (g && g.banco) o.banco = true;
   if (g && g.en_app) o.en_app = true;   // se prueba en la app misma (sin prototipo)
   if (e && e.medias) o.medias = true;

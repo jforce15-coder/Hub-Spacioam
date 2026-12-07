@@ -48,7 +48,7 @@ function caja() {
     paraClaudeCrear_: (adm, inp) => { log.claude.push({ adm, inp }); return { ok: true, id: 'pc' + log.claude.length, claude: true, issue: 'https://github.com/x/y/issues/1', micro: { id: 'mp' + log.claude.length, nombre: 'Contactos recepción Hola' }, nivel: 'complejo' }; },
     chatDesarrollo_: (adm, texto) => { log.desarrollo.push(texto); return { texto: 'Listo, quedó pedido.' }; },
     prsAbiertos_: () => Object.keys(gh.abiertos).map(u => ({ url: u, repo: u.split('/').slice(3, 5).join('/'), numero: +u.split('/').pop(), titulo: 't', estado: gh.abiertos[u] })),
-    unirCambio_: url => { log.unir.push(url); const est = gh.abiertos[url]; delete gh.abiertos[url]; gh.info[url] = { estado: 'unido', repo: url.split('/').slice(3, 5).join('/'), sha: 'sha' + url.split('/').pop() }; return est === 'listo' ? { ok: true, unidos: [{ url }], no_unidos: [] } : { ok: false, unidos: [], no_unidos: [{ error: 'no' }] }; },
+    unirTocaPruebas_: () => '', unirCambio_: url => { log.unir.push(url); const est = gh.abiertos[url]; delete gh.abiertos[url]; gh.info[url] = { estado: 'unido', repo: url.split('/').slice(3, 5).join('/'), sha: 'sha' + url.split('/').pop() }; return est === 'listo' ? { ok: true, unidos: [{ url }], no_unidos: [] } : { ok: false, unidos: [], no_unidos: [{ error: 'no' }] }; },
     paraClaudePrInfo_: url => gh.info[url] || (gh.abiertos[url] ? { estado: 'abierto' } : null),
     paraClaudeChecks_: (repo, sha) => gh.checks[sha] || null,
     opAgente_: (adm, pedido, canal) => { log.agente.push({ pedido, canal }); return { respuesta: 'Eres contacto principal en 7 apartamentos y secundario en 4: …', hechas: [{ tipo: 'consulta', resumen: 'Contactos de recepción · Hola' }] }; },

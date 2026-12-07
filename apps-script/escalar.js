@@ -191,6 +191,8 @@ function escalarUnir_(e) {
     }
     if (pr.estado !== 'listo') return escalarNoUne_(e, adm, url, pr.estado === 'fallo' ? 'sus revisiones fallaron' : pr.estado === 'choque' ? 'choca con lo último de main' : 'todavía es un borrador');
     if (/toca datos/i.test(String(pr.titulo || ''))) return escalarNoUne_(e, adm, url, 'toca datos: lo une Juan');   // Modo Creator «toca datos» (creator.js)
+    var mPr = /github\.com\/([^\/]+\/[^\/]+)\/pull\/(\d+)/.exec(String(url)), tp = mPr ? unirTocaPruebas_(mPr[1], mPr[2]) : 'no entiendo su enlace';
+    if (tp) return escalarNoUne_(e, adm, url, tp + ': lo une Juan');   // el verificador no lo toca el que se verifica (unir.js) · Decisión 014 (docs/decisiones/014-verificador-intocable.md)
     var r = unirCambio_(url);   // lo mismo que unir_cambio
     if (!r || !(r.unidos || []).length) return escalarNoUne_(e, adm, url, String(((r && r.no_unidos || [])[0] || {}).error || (r && r.error) || 'GitHub no lo dejó unir').replace(/\.$/, ''));
     e.unidos.push(url); e.unido_t = Date.now(); escalarGuardar_(e);

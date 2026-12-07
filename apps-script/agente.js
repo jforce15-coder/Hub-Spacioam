@@ -133,7 +133,9 @@ function claudeMsgsCache_(messages) {
    opc (camino rápido, rapido.js): sinTemperatura (el modelo rápido da 400 con temperature), esfuerzo (output_config.effort)
    y funcion (cómo queda en IA_USO; si no, AG_USO_FUNCION_ o «Chat operativo»). Voz rápida (vozfluida.js): corte (dónde
    termina lo que va en la caché del system) y sinPensar (thinking disabled: el modelo rápido piensa solo, aun con esfuerzo
-   bajo, y en la voz eso eran de 0,5 a 3 s por turno; solo con esfuerzo low, medium o high). */
+   bajo, y en la voz eso eran de 0,5 a 3 s por turno; solo con esfuerzo low, medium o high). opc.detalle: cómo queda en la
+   columna detalle de IA_USO; si no viene (y no hay funcion ni USO_DET_), «canal <AGENTE_CANAL_>» para que el equipo de
+   ahorro separe el chat por canal (ahorrouso.js). */
 function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   opc = opc || {};
   var t0 = Date.now();
@@ -146,7 +148,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
   var tU = Date.now();
-  try { registrarUso_({ app: 'ALMA', funcion: opc.funcion || AG_USO_FUNCION_ || 'Chat operativo', modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
+  try { registrarUso_({ app: 'ALMA', funcion: opc.funcion || AG_USO_FUNCION_ || 'Chat operativo', detalle: opc.detalle || (opc.funcion || (typeof USO_DET_ !== 'undefined' && USO_DET_) ? '' : 'canal ' + ((typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_) || '?')), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
   if (AG_MS_) AG_MS_.uso = (AG_MS_.uso || 0) + Date.now() - tU;   // lo que tarda anotar el uso en la hoja (voz rápida: ms.uso)
   if (r.getResponseCode() !== 200) {
     var err = r.getResponseCode() + ': ' + r.getContentText().slice(0, 400); console.error('claudeTools_ ' + err);

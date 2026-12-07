@@ -1,7 +1,8 @@
 /* Spacio AM · La prueba (Alma › Pruebas): UN SOLO ARMAZÓN para toda prueba (Juan, 5-dic-2026: «Estos son los 2 prototipos que
    me gustaron. En todas las pruebas debemos usar este diseño; lo único que va a cambiar es el archivo a mostrar y las
    opciones» y «está demasiado pequeña la visualización del mock»). armazon() dibuja siempre lo mismo:
-     · arriba: Atrás, la roca de Alma (la misma piedra, SANav.roca) y la píldora Comentar · Micrófono · Compartir · Más;
+     · arriba: Atrás, el HUECO de la roca de Alma (ahí se pone la roca de verdad, la del inicio: viva, tocable y que se
+       arrastra; ver «La roca de verdad» abajo) y la píldora Comentar · Micrófono · Compartir · Más;
      · el título en serif y «Qué es y cómo probar»;
      · el ESCENARIO, GRANDE: en el teléfono al menos PROTO.telefono de la altura de la pantalla; en el iPad, a la izquierda,
        al menos PROTO.ipad del ancho, con el guion al lado. Un toque en «Pantalla completa» lo abre entero y se acerca con
@@ -40,11 +41,11 @@
     /* Arriba: Atrás, la roca de Alma y la píldora Comentar · Micrófono · Compartir · Más */
     ".sap-top{flex:none;position:relative;display:flex;align-items:center;gap:10px;padding:8px 14px 4px}",
     ".sap-atras{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #DDD8D2;background:#fff;color:#23211F;display:grid;place-items:center;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
-    ".sap-roca{flex:none;width:34px;height:34px;position:relative}.sap-roca::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid #E9826A;opacity:0;transition:opacity .25s;pointer-events:none}.sap.habla .sap-roca::after{opacity:.8;animation:sapLat 1.1s ease-in-out infinite}",
+    /* El hueco de la roca: del tamaño «bandeja» de ROCA.tamanos (46 px, el de la roca en Pendientes); la roca va encima */
+    ".sap-roca{flex:none;width:46px;height:46px;margin:0 6px;position:relative}",   // con aire: la roca crece con la voz y nunca toca Atrás
     ".sap-acc{margin-left:auto;flex:none;display:flex;align-items:center;gap:2px;padding:2px 4px;border:1px solid #DDD8D2;border-radius:999px;background:#fff;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
     ".sap-acc button{flex:none;width:44px;height:40px;border:0;border-radius:999px;background:transparent;color:#23211F;display:grid;place-items:center}",
     ".sap-acc button.on{background:#23211F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff}",
-    "@keyframes sapLat{0%,100%{opacity:1}50%{opacity:.6}}",
     /* El micrófono VIVO mientras graba (Juan, 5-dic-2026): se mueve y se expande con la voz como la roca (la gelatina de
        SANav.gelatina, scale lo pone micVivo) y su ícono pasa del micrófono al cuadrado de detener, con un cambio suave.
        Nada de barras de nivel. */
@@ -64,7 +65,7 @@
     ".sap-marco.dev{background:#232220;box-shadow:0 26px 50px -28px rgba(40,30,25,.6)}.sap-marco.dev .sap-pant{inset:auto;background:#fff}",
     ".sap-pant{position:absolute;inset:0;overflow:hidden}.sap-pant iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;transform-origin:0 0}",
     ".sap-pant .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}",
-    ".sap-sola{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:34px 28px;text-align:center;background:linear-gradient(#F7F5F2,#ECE6DF)}.sap-sola .r{width:110px;height:110px}",
+    ".sap-sola{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:34px 28px;text-align:center;background:linear-gradient(#F7F5F2,#ECE6DF)}",
     ".sap-sola small{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93}.sap-sola p{margin:0;font:500 19px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F}",
     ".sap-grande{position:absolute;right:4px;top:4px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid rgba(221,216,210,.95);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#23211F;display:grid;place-items:center}",
     /* Pantalla completa: el escenario lo tapa todo; se acerca con dos dedos o con − y + */
@@ -121,8 +122,9 @@
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
     ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
     /* Una pantalla viva a la vez: con la prueba abierta, lo de debajo no se pinta (ver tapar()) */
-    "html.sap-tapa body>:not(.sap),html.sap-tapa body>:not(.sap) *{visibility:hidden!important;animation-play-state:paused!important}",
-    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i,.sap.habla .sap-roca::after{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
+    /* …salvo la roca de verdad (#sa-nav-root .san-rock): sigue visible, en su hueco y encima (la roca siempre visible) */
+    "html.sap-tapa body>:not(.sap):not(#sa-nav-root),html.sap-tapa body>:not(.sap) :not(#sa-nav-root .san-rock):not(#sa-nav-root .san-rock *){visibility:hidden!important;animation-play-state:paused!important}",
+    "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   /* El ícono del micrófono: el micrófono y, encima, el cuadrado de detener (se ve mientras graba: .sap-para). */
@@ -298,12 +300,53 @@
     if (quien === "maricarmen") return { v: mujeres[1] || mujeres[0] || es[0] || null, tono: mujeres[1] ? 1.05 : 1.25 };
     return { v: mujeres[0] || es[0] || null, tono: 1 };
   }
+  /* ── LA ROCA SE MUEVE CON LO QUE DICE (Juan, 7-dic-2026: «Si Alma está leyendo algo, debería reaccionar»). Mientras Alma
+     dice algo, la roca de verdad (en el hueco de la prueba, js/sa-nav.js huecoDe) se mueve con su gelatina por el MISMO canal
+     de la voz fuera de la llamada: SANav.vozFuera, en las unidades de la app (rms × 6). Hoy ni la voz de la app (la acción
+     «prueba» de alma-app, PruebaGuiada.swift, reproduce un WAV) ni la del navegador dan su nivel: aquí se arma uno creíble
+     con las sílabas del texto (un golpe por sílaba, pausas entre palabras y más largas en las comas y los puntos). Cuando la
+     app mande el nivel real con AlmaVozFuera(v) (el mismo puente de los avisos), ese gana solo: vozFuera ignora el sintético
+     mientras llega el real. Aquí no hay que cambiar nada. Solo con la voz de Alma (Claudio y Maricarmen, en las
+     conversaciones de ejemplo, no la mueven) y nunca con «reducir movimiento». ── */
+  var SILABA = { ms: 190, varia: 0.35, palabra_ms: 70, coma_ms: 260, punto_ms: 480, pico: 1.7, piso: 0.15, forma: 0.7, cada_ms: 40 };
+  function silabas(t) {
+    var L = [];
+    String(t || "").toLowerCase().split(/(\s+|[^\sa-z0-9áéíóúüñ]+)/).forEach(function (x) {
+      if (!x) return;
+      if (/^\s+$/.test(x)) L.push({ ms: SILABA.palabra_ms, a: 0 });
+      else if (/[.!?…]/.test(x) && !/[a-z0-9áéíóúüñ]/.test(x)) L.push({ ms: SILABA.punto_ms, a: 0 });
+      else if (/[,;:]/.test(x) && !/[a-z0-9áéíóúüñ]/.test(x)) L.push({ ms: SILABA.coma_ms, a: 0 });
+      else if (/[a-z0-9áéíóúüñ]/.test(x)) {
+        var n = (x.match(/[aeiouáéíóúü]+/g) || []).length || 1;
+        for (var i = 0; i < n; i++) L.push({ ms: SILABA.ms * (1 + (Math.random() * 2 - 1) * SILABA.varia), a: 0.55 + Math.random() * 0.45 });
+      }
+    });
+    return L;
+  }
+  /* → para(): deja de moverla (solo la de este texto: si ya empezó otro, ese sigue) */
+  var vozRocaPara = null;
+  function vozRoca(t, quien) {
+    if (vozRocaPara) vozRocaPara();
+    var rm = false; try { rm = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    var L = silabas(t), tot = L.reduce(function (a, x) { return a + x.ms; }, 0);
+    if (quien !== "alma" || rm || !tot || !(w.SANav && w.SANav.vozFuera)) return function () {};
+    var t0 = Date.now(), it = setInterval(function () {
+      var u = (Date.now() - t0) % tot, i = 0; while (i < L.length - 1 && u > L[i].ms) { u -= L[i].ms; i++; }
+      var x = L[i], v = x.a ? SILABA.piso + x.a * SILABA.pico * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, u / x.ms))), SILABA.forma) : 0;
+      try { w.SANav.vozFuera(v, { sintetica: true }); } catch (e) {}
+    }, SILABA.cada_ms);
+    var para = vozRocaPara = function () { clearInterval(it); if (vozRocaPara !== para) return; vozRocaPara = null; try { w.SANav.vozFuera(0, { sintetica: true }); } catch (e) {} };
+    return para;
+  }
+  function vozRocaQuieta() { if (vozRocaPara) vozRocaPara(); }
   var voz = {
     /* quien: alma (de fábrica) · claudio · maricarmen */
     decir: function (t, quien) {
       t = String(t || "").trim(); if (!t) return Promise.resolve();
       quien = vozDe(quien);
+      var para = null;
       return saludar().then(function (hay) {
+        para = vozRoca(t, quien);   // la roca se mueve mientras lo dice (y se queda quieta al terminar, abajo)
         if (hay) return new Promise(function (ok) { var id = "d" + (++seq); esperas[id] = function () { ok(); }; mandar({ que: "decir", texto: t, id: id, voz: quien });
           setTimeout(function () { if (esperas[id]) { delete esperas[id]; ok(); } }, 8000 + t.length * 120); });
         if (!w.speechSynthesis || !w.SpeechSynthesisUtterance) return;
@@ -312,7 +355,7 @@
           catch (e) { ok(); }
           setTimeout(ok, 6000 + t.length * 110);
         });
-      });
+      }).then(function (x) { if (para) para(); return x; }, function (e) { if (para) para(); throw e; });
     },
     /* → lo que oyó ("" si nada). Fuera de la app, solo si el navegador sabe reconocer la voz. */
     escuchar: function (seg) {
@@ -328,6 +371,7 @@
       });
     },
     callar: function () {
+      vozRocaQuieta();
       Object.keys(esperas).forEach(function (k) { if (k !== "hola") { var f = esperas[k]; delete esperas[k]; try { f({}); } catch (e) {} } });
       if (puente) mandar({ que: "callar" }); else { try { if (w.speechSynthesis) w.speechSynthesis.cancel(); } catch (e) {} }
     }
@@ -358,15 +402,22 @@
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
       setTimeout(function () { if (S.vivo && !S.tapa) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
-      var cerrar = function () {
-        if (!S.vivo) return; S.vivo = false; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+      /* despues: la promesa que hay que esperar antes de avisar que se cerró (salir a medias guarda en el Hub). La pantalla se
+         va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
+         empieza a hablar»: esperaba la respuesta del Hub, de 2 a 5 s, sin mostrar nada, y la voz seguía). */
+      var cerrar = function (despues) {
+        if (!S.vivo) return; S.vivo = false; S.turno++; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+        huecoEn(null);   // la roca vuelve a su lugar mientras la prueba se desvanece
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         if (S.tapa) { S.tapa = false; tapar(false); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
-        root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420); cerrarOk();
+        root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420);
+        if (despues && despues.then) { var listo = false, ok = function () { if (!listo) { listo = true; cerrarOk(); } }; despues.then(ok, ok); setTimeout(ok, 6000); }
+        else cerrarOk();
       };
       function salir() {
-        if (!soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length) { voz.callar(); Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })).then(cerrar, cerrar); }
-        else cerrar();
+        var aMedias = !soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length, guarda = null;
+        if (aMedias) { try { guarda = Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })); } catch (e) {} }
+        cerrar(guarda);
       }
       function teclas(e) { if (e.key === "Escape") { if (S.full) completa(false); else if (A.menu.classList.contains("on")) A.menu.classList.remove("on"); } }
       d.addEventListener("keydown", teclas);
@@ -398,8 +449,15 @@
         A.root = root;
         var top = el("div", "sap-top");
         var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at);
-        var rc = el("div", "sap-roca"); top.appendChild(rc); A.roca = rc;
-        if (w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { d: 34 }); } catch (e) {} }   // la misma piedra de Alma (una roca)
+        /* LA ROCA DE VERDAD (Juan, 7-dic-2026: «Alma está como estática en esta pantalla… deberíamos de poder moverla del
+           lugar, poder interactuar con ella como lo hacemos en cualquier otra pantalla»). Aquí no se dibuja otra piedra: este
+           es su HUECO (data-sa-hueco) y la roca del inicio (js/sa-nav.js, huecoDe) viene a ponerse encima, viva: respira, se
+           mueve con lo que dice Alma (vozRoca), se arrastra y se mantiene presionada como en el inicio, y un toque llega aquí
+           como el evento «sa-roca» (rocaToque). Lo de debajo sigue sin pintarse (tapar), salvo ella. Solo si no hay roca de
+           verdad montada (una página sin sa-nav) se dibuja la piedra quieta, para que nunca falte. */
+        var rc = el("div", "sap-roca"); rc.setAttribute("data-sa-hueco", "bandeja"); rc.setAttribute("aria-hidden", "true"); top.appendChild(rc); A.roca = rc;
+        if (!(w.SANav && w.SANav.tapada) && w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { tam: "bandeja" }); } catch (e) {} }
+        root.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque") rocaToque(); });
         var acc = el("div", "sap-acc");
         A.com = boton(acc, "sap-com", ICO.comentar, "Comentar: anota un ajuste", function () { modo(S.modo === "comenta" ? "" : "comenta"); });
         /* El MICRÓFONO, siempre: en toda prueba, sin depender del foco, del teclado, de la herramienta ni del tamaño */
@@ -423,6 +481,7 @@
         A.marco = el("div", "sap-marco"); A.pant = el("div", "sap-pant"); A.marco.appendChild(A.pant); esc.appendChild(A.marco);
         var gr = el("button", "sap-grande"); gr.type = "button"; gr.setAttribute("aria-label", "Pantalla completa"); gr.title = "Pantalla completa"; gr.innerHTML = svg(ICO.grande, 18); gr.onclick = function () { completa(true); }; esc.appendChild(gr);
         var fb = el("div", "sap-fbar"), li = el("button", "", "Listo"); li.type = "button"; li.setAttribute("aria-label", "Salir de pantalla completa"); li.onclick = function () { completa(false); }; fb.appendChild(li);
+        A.rocaFull = el("div", "sap-roca"); A.rocaFull.setAttribute("aria-hidden", "true"); fb.appendChild(A.rocaFull);   // en pantalla completa la roca va aquí, junto a Listo (completa)
         fb.appendChild(el("small", "", "Dos dedos para acercar"));
         var me = el("button", "", "−"); me.type = "button"; me.setAttribute("aria-label", "Alejar"); me.onclick = function () { zoom(S.zoom - 0.5); }; fb.appendChild(me);
         A.z = el("span", "z", "1×"); fb.appendChild(A.z);
@@ -451,11 +510,11 @@
         S.aparato = "banco"; ajustarMarco();
         S.pagina = montarPagina(A.pant, id, "Abriendo el prototipo…");
       }
-      /* Una prueba sin archivo (de las de antes: se hace en la app misma): el teléfono con la roca y lo que haces */
+      /* Una prueba sin archivo (de las de antes: se hace en la app misma): el teléfono con lo que haces. Sin otra piedra
+         dibujada: Alma es una sola roca y ya está arriba, viva, en su hueco. */
       function pintarSola() {
         S.aparato = "telefono"; A.pant.innerHTML = "";
-        var so = el("div", "sap-sola"), r = el("div", "r"); so.appendChild(r);
-        if (w.SANav && w.SANav.roca) { try { w.SANav.roca(r, { d: 110 }); } catch (e) {} }
+        var so = el("div", "sap-sola");
         var x = S.prueba && S.prueba.pasos && S.prueba.pasos[S.i];
         so.appendChild(el("small", "", x ? "Esta prueba se hace en la app" : "Sin prototipo"));
         so.appendChild(el("p", "", x ? x.haces : "Esta prueba no trae pantalla para ver."));
@@ -474,6 +533,7 @@
       }
       function completa(on) {
         S.full = !!on; root.classList.toggle("full", S.full); A.menu.classList.remove("on");
+        huecoEn(S.full ? A.rocaFull : A.roca);
         if (S.pagina) S.pagina.armazon({ que: "zoom", on: S.full });
         S.zoom = 1; A.z.textContent = "1×"; setTimeout(ajustarMarco, 30);
       }
@@ -671,7 +731,7 @@
       /* ── Comentar: la barra «Anota un ajuste» (texto, foto o nota de voz) ── */
       function burbuja(n) {
         var b = el("div", ""), cuando = n.ts ? new Date(n.ts) : null;
-        b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando ? " · " + SAHora.texto(cuando) : "")));
+        b.appendChild(el("small", "", (n.voz ? "Nota de voz" : n.adjunto && /^image/.test(n.adjunto.mime || "") ? "Foto" : "Nota") + (cuando && w.SAHora ? " · " + w.SAHora.texto(cuando) : "")));
         if (n.texto && !(n.texto === "Foto" && n.adjunto)) b.appendChild(d.createTextNode(n.texto));
         if (n.vista) { var im = el("img"); im.src = n.vista; im.alt = "Foto anotada"; b.appendChild(im); }
         return b;
@@ -806,7 +866,7 @@
       function quitarBanco() { if (S.pagina) { S.pagina.quitar(); S.pagina = null; } S.montado = ""; A.pant.innerHTML = ""; }
       /* Alma dice el paso y luego escucha «funcionó», «no» o «algo raro» (dos intentos; los botones siempre sirven). */
       function hablar(t, intentos) {
-        var mio = ++S.turno; intentos = intentos == null ? 2 : intentos;
+        var mio = ++S.turno; intentos = intentos == null ? 2 : intentos; if (t) S.dicho = t;
         root.classList.add("habla");
         voz.decir(t).then(function () {
           root.classList.remove("habla");
@@ -907,7 +967,22 @@
           quitar: function () { viva = false; w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
         };
       }
-      function hablarSolo(t) { root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
+      function hablarSolo(t) { if (t) S.dicho = t; root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
+      /* El hueco de la roca: arriba junto a Atrás o, en pantalla completa, junto a Listo; null la suelta (al cerrar). */
+      function huecoEn(x) {
+        [A.roca, A.rocaFull].forEach(function (h) { if (h && h !== x) h.removeAttribute("data-sa-hueco"); });
+        if (x) x.setAttribute("data-sa-hueco", "bandeja");
+        root.classList.toggle("sap-hueco", !!x);   // un cambio de clase: la roca lo ve en la próxima revisión (js/sa-nav.js tapaCheck)
+      }
+      /* Un toque a la roca (evento «sa-roca» de js/sa-nav.js): si Alma está hablando, se calla; si no, repite lo último que
+         dijo (el paso) y vuelve a escuchar. Mantenerla presionada o arrastrarla la mueve (eso lo hace la roca sola). */
+      function rocaToque() {
+        if (!S.vivo) return;
+        if (root.classList.contains("habla")) { S.turno++; voz.callar(); root.classList.remove("habla"); return; }
+        if (!S.dicho) return;
+        if (S.oyendo) { S.oyendo = false; voz.callar(); }
+        if (soloVer || S.fin || S.ocupado) hablarSolo(S.dicho); else hablar(S.dicho, 0);
+      }
     });
   }
   w.SAPrueba = { abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, PROTO: PROTO };

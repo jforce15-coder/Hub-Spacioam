@@ -233,6 +233,8 @@
     ".san-scope.san-encima{--san-z:" + CAPA.z + "}.san-scope.san-encima .san-scrim{opacity:0!important}",
     ".san-scope.san-encima .san-ov:not(.chat){pointer-events:none}.san-scope.san-encima .san-ov .san-rock{z-index:6}",
     ".san-scope.san-encima .san-ov:not(.chat):not(.pend):not(.noti)>:not(.san-rock):not(.san-cola):not(.san-reac):not(.san-inv){visibility:hidden!important;pointer-events:none!important}",
+    /* en el hueco de una hoja (la prueba, ver huecoDe): de la escena de debajo solo se ve la roca; ni Pendientes ni el velo suben con ella */
+    ".san-scope.san-hueco>:not(.san-ov),.san-scope.san-hueco .san-ov>:not(.san-rock){visibility:hidden!important;pointer-events:none!important}.san-scope.san-hueco .san-ov{pointer-events:none}",
     "#sa-nav-root[hidden]{display:none!important}",
     ".san-scope .san-scrim{position:fixed;inset:-140px;pointer-events:none;z-index:var(--san-z);opacity:.35;transition:opacity .6s cubic-bezier(.45,0,.55,1)}",
     ".san-scope .san-scrim[data-s='2']{opacity:.7}.san-scope .san-scrim[data-s='3']{opacity:.82}.san-scope .san-scrim[data-s='4']{opacity:1}.san-scope .san-scrim.moving{opacity:.2}",
@@ -2536,7 +2538,7 @@
      · Al irse lo que la tapaba, vuelve a su lugar y se queda encima un momento (mientras la hoja se desvanece); luego baja
        a su capa de siempre y se revisa en el mismo cuadro por si otra cosa la tapa.
      SANav.capa() da los números; SANav.tapada() el estado (lo usan .github/roca-siempre-navegador.js y los bots). ── */
-  var TP = { on: false, el: null, hoja: false, a: null, antes: null, pt: null, vuelve: 0, gen: 0 }, TP_HOJA = .4, TP_GRACIA = 750;
+  var TP = { on: false, el: null, hoja: false, a: null, antes: null, pt: null, vuelve: 0, gen: 0, hueco: null }, TP_HOJA = .4, TP_GRACIA = 750;
   var HOJAS_NAV = ".san-pend,.san-noti", AVISO_SEL = "[data-sa-aviso],[role=status],[role=alert]";
   /* La roca que se ve: la piedra (inicio, llamada) o el botón. En el chat la roca es la del pie del chat: ahí no se revisa. */
   function rocaEl() {
@@ -2621,6 +2623,57 @@
     for (var i = 0; i < TP_ESQ.length; i++) if (rocaLibreEn(anchorPt(TP_ESQ[i], true), r)) return TP_ESQ[i];
     return piedra ? "br" : st.anchor;
   }
+  /* ── EL HUECO DE LA HOJA (Juan, 7-dic-2026: «Alma está como estática en esta pantalla. No debería estar estática. Si Alma
+     está leyendo algo, debería reaccionar. Y además a Alma deberíamos de poder moverla del lugar, poder interactuar con ella
+     como lo hacemos en cualquier otra pantalla»). Una hoja que tapa la pantalla (la prueba, js/sa-prueba.js) le deja a la
+     roca un lugar suyo: un elemento con data-sa-hueco="<tamaño de ROCA.tamanos>" (bandeja si no dice). Ahí va la roca DE
+     VERDAD, no una copia: en dos tiempos (piedraDosTiempos), encima de la hoja (san-encima), a ese tamaño, y sigue viva
+     (respira y se mueve con la voz por vozFuera). De la escena de debajo no se ve nada más (san-hueco: ni Pendientes ni el
+     velo suben con ella). Los gestos son de la hoja, nunca los del inicio de debajo (nada se abre ni se llama a escondidas):
+     · un toque: la hoja recibe el evento «sa-roca» (detail { que: "toque" }) y decide qué hace;
+     · mantener presionada o arrastrar: la levantas (sin cambiar de tamaño); al soltarla va a la más cercana de las 8
+       posiciones sin un botón debajo (rocaLibreEn: nunca encima de Atrás ni le roba el toque) o vuelve a su hueco. Es de
+       paso: no cambia el lugar guardado. Si después algo tocable queda debajo, vuelve sola a su hueco (huecoSigue).
+     Sin data-sa-hueco (la hoja se está yendo) o al irse la hoja, la roca vuelve a donde estaba (huecoSuelta, tapaVuelve).
+     Lo revisa .github/armazon-prueba-navegador.js en la vista real de la app. ── */
+  function huecoDe(hoja) {
+    var h = hoja && hoja.querySelector ? hoja.querySelector("[data-sa-hueco]") : null, r = h && h.getBoundingClientRect();
+    return r && r.width && r.height ? h : null;
+  }
+  function huecoEncima() { var h = d.querySelector("[data-sa-hueco]"); return !!(h && root && !root.contains(h) && h.getBoundingClientRect().width); }
+  function huecoTam(h) { var v = RT[h && h.getAttribute("data-sa-hueco")]; return typeof v === "number" ? v : RT.bandeja; }
+  /* Dónde queda el hueco con la hoja ya en su lugar: sin el corrimiento con que la hoja entra (su translate) */
+  function huecoPt(h, hoja) {
+    var r = h.getBoundingClientRect(), dx = 0, dy = 0;
+    try { var m = w.DOMMatrixReadOnly && hoja ? new w.DOMMatrixReadOnly(getComputedStyle(hoja).transform) : null; if (m) { dx = m.m41 || 0; dy = m.m42 || 0; } } catch (x) {}
+    return { x: r.left + r.width / 2 - dx, y: r.top + r.height / 2 - dy, s: huecoTam(h) };
+  }
+  /* Libre para la roca en p: ningún botón, enlace ni campo de la hoja toca su cuadro (con aire; también en las esquinas, que
+     rocaLibreEn no mira) y nada tocable debajo de su centro. */
+  var HUECO_AIRE = 8;
+  function huecoLibre(p, s) {
+    var m = s / 2 + HUECO_AIRE, L = TP.el && TP.el.querySelectorAll ? TP.el.querySelectorAll(LIBRE_SEL) : [];
+    for (var i = 0; i < L.length; i++) {
+      var r = L[i].getBoundingClientRect();
+      if (r.width && r.height && r.left < p.x + m && r.right > p.x - m && r.top < p.y + m && r.bottom > p.y - m && getComputedStyle(L[i]).visibility !== "hidden") return false;
+    }
+    return rocaLibreEn(p, m);
+  }
+  /* En cada revisión: el hueco se mide otra vez (la hoja terminó de entrar o cambió) y, si la roca está en una de las 8 y
+     ahora hay algo tocable debajo, vuelve a su hueco. Sin hueco, la hoja la suelta. */
+  function huecoSigue() {
+    if (stoneDrag) return;
+    var h = huecoDe(TP.el); if (!h) { huecoSuelta(); return; }
+    TP.hueco = h;
+    var q = TP.a === "hueco" ? huecoPt(h, TP.el) : null;
+    if (!q && TP.pt && !huecoLibre(TP.pt, TP.pt.s)) { TP.a = "hueco"; q = huecoPt(h, TP.el); }
+    if (q && (!TP.pt || Math.hypot(q.x - TP.pt.x, q.y - TP.pt.y) > 1 || q.s !== TP.pt.s)) { TP.pt = q; piedraDosTiempos(q); }
+  }
+  function huecoSuelta() {
+    if (!TP.hueco) return; TP.hueco = null; TP.a = null; root.classList.remove("san-hueco");
+    if (TP.pt) { TP.pt = null; if (AL.vis && E.stone && !stoneDrag) piedraDosTiempos(stoneTarget()); }
+  }
+  function huecoToque() { var h = TP.el; try { if (h) h.dispatchEvent(new CustomEvent("sa-roca", { detail: { que: "toque" } })); } catch (x) {} }
   function tapaEmpieza(e) {
     var cp = capaDe(e), rr = cp.el.getBoundingClientRect();
     TP.on = true; TP.el = cp.el; TP.vuelve = 0;
@@ -2631,6 +2684,8 @@
     if (!TP.hoja) return;
     if (AL.vis && E.stone) {
       if (cfg && cfg.siesta) siestaActividad();   // la siesta se corta: la roca no pasea con una hoja encima
+      var hu = huecoDe(TP.el);   // la hoja le deja su lugar a la roca (la prueba): va ahí, viva y tocable
+      if (hu) { TP.hueco = hu; TP.a = "hueco"; root.classList.add("san-hueco"); TP.pt = huecoPt(hu, TP.el); piedraDosTiempos(TP.pt); return; }
       var a = tapaLugar(true); TP.a = a;
       if (a) { var q = anchorPt(a, true); TP.pt = { x: q.x, y: q.y, s: RT.boton * K() }; piedraDosTiempos(TP.pt); }
     } else {
@@ -2642,6 +2697,7 @@
   /* Lo que la tapaba se fue: vuelve a su lugar (aún encima, mientras la hoja se desvanece). */
   function tapaVuelve() {
     TP.vuelve = Date.now() + TP_GRACIA; setTimeout(tapaSchedule, TP_GRACIA + 40);   // baja a su capa al terminar la gracia
+    if (TP.hueco) { TP.hueco = null; root.classList.remove("san-hueco"); }   // lo de debajo vuelve a verse mientras la hoja se desvanece
     if (!TP.hoja) return;
     if (TP.pt) { TP.pt = null; if (AL.vis && E.stone) piedraDosTiempos(stoneTarget()); }
     else if (TP.antes) { var a = TP.antes; TP.antes = null; if (st.anchor === TP.a && a !== st.anchor) navDosTiempos(a); }   // si la persona la movió, se respeta
@@ -2649,7 +2705,7 @@
   }
   function tapaCheck() {
     if (!root) return;
-    if (E.stone && AL.vis && rocaEnHoja()) { if (TP.on) tapaBaja(); return; }   // Pendientes y Notificaciones ya la llevan a su ranura del encabezado, encima (rocaHoja)
+    if (E.stone && AL.vis && rocaEnHoja() && !huecoEncima()) { if (TP.on) tapaBaja(); return; }   // Pendientes y Notificaciones ya la llevan a su ranura del encabezado, encima (rocaHoja); una hoja con hueco (la prueba) se abre encima de ellas
     var el = (dragging || stoneDrag || pulling) ? null : rocaEl(), r = el && el.getBoundingClientRect();
     if (!r || !r.width) { if (TP.on && !el && !dragging && !stoneDrag && !pulling) { tapaVuelve(); tapaBaja(); } return; }
     var c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -2657,6 +2713,7 @@
     if (TP.on) {
       if (TP.el && TP.el.isConnected && enPunto(c, TP.el)) {
         if (TP.vuelve) { TP.vuelve = 0; var e0 = TP.el; TP.on = false; tapaEmpieza(e0); }   // volvió la misma hoja
+        else if (TP.hueco) huecoSigue();
         return;
       }
       if (!TP.vuelve) { tapaVuelve(); return; }
@@ -2665,7 +2722,7 @@
     }
     var e = tapaDe(c, el); if (e) tapaEmpieza(e);
   }
-  function tapaBaja() { TP.on = false; TP.el = null; TP.hoja = false; TP.vuelve = 0; TP.pt = null; TP.a = null; root.classList.remove("san-encima"); }
+  function tapaBaja() { TP.on = false; TP.el = null; TP.hoja = false; TP.vuelve = 0; TP.pt = null; TP.a = null; TP.hueco = null; root.classList.remove("san-encima", "san-hueco"); }
   /* Los avisos nunca tapan la roca: si uno cae sobre ella, se corre hacia arriba o hacia abajo (lo que sea menos) con
      translate (no toca el transform de la página) y vuelve a su lugar cuando ya no choca. */
   function enCapaFija(e) { for (var p = e; p && p !== d.body; p = p.parentElement) { var ps = getComputedStyle(p).position; if (ps === "fixed" || ps === "sticky") return true; } return false; }
@@ -3089,7 +3146,8 @@
     });
   }
   function onResize() { if (!root) return; medir(); if (RD.on && RD.tam !== VW() + "x" + VH()) ruedaCierra();   // la rueda: solo si cambió el tamaño de verdad (girar), no por las medidas de rutina
-    if (TP.pt && TP.a) { var qa = anchorPt(TP.a, true); TP.pt = { x: qa.x, y: qa.y, s: RT.boton * K() }; }   // con una hoja encima: su esquina, medida otra vez
+    if (TP.pt && TP.a && TP.hueco) { var qh = TP.a === "hueco" ? huecoPt(TP.hueco, TP.el) : anchorPt(TP.a, true); TP.pt = { x: qh.x, y: qh.y, s: TP.pt.s }; }   // en el hueco de una hoja: su lugar, medido otra vez, al mismo tamaño
+    else if (TP.pt && TP.a) { var qa = anchorPt(TP.a, true); TP.pt = { x: qa.x, y: qa.y, s: RT.boton * K() }; }   // con una hoja encima: su esquina, medida otra vez
     if (AL.vis && (AL.on || AL.esc) && !stoneDrag && TP.pt) piedraDosTiempos(stoneTarget());   // en dos tiempos, sin cortar el que ya va
     else if (AL.vis && (AL.on || AL.esc) && !stoneDrag) { var tg = AL.escPos && !AL.on ? escPosPt() : stoneTarget(); aX.to(tg.x, RS.seguir[0], RS.seguir[1]); aY.to(tg.y, RS.seguir[0], RS.seguir[1]); aS.to(tg.s, RS.seguir[0], RS.seguir[1]); } measureBottom(); if (dock.on) { dockSchedule(); return; } if (dragging) return; zoom.x = zoom.t = K(); var p = anchorPt(st.anchor); px.x = px.t = p.x; py.x = py.t = p.y; geo = fanGeo(st.anchor, fanEls.length, st.S === 2 || st.S === 4); kick(); }
 
@@ -4879,7 +4937,8 @@
     var c = rocaCasa(); piedraPorLinea({ x: c.x, y: c.y, s: aS.x }, R, R[2]);
     alReposo([aX, aY], function () { if (!rocaEnHoja()) aS.to(rocaCasa().s, R[0], R[2]); }, 2400);
   }
-  function stoneTarget() { var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+  function stoneTarget() { if (TP.hueco && TP.pt) return TP.pt;   // en el hueco de una hoja (la prueba), aunque Pendientes siga abierta debajo
+    var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
     if (TP.pt) return TP.pt;   // una hoja encima: su esquina libre, al tamaño botón (tapaEmpieza)
     var vj = viajePt(); if (vj) return vj;   // de viaje por la línea (rocaSiguiente): su lugar, al tamaño botón
     return stoneCasa(); }
@@ -5909,9 +5968,14 @@
      voz de Alma (alma-app ModoCalle) y manda su nivel aquí, en las mismas unidades que el de la llamada (VozNativa: rms × 6;
      la llamada lo divide entre 2,6). La roca se mueve igual que cuando Alma habla en la llamada: la misma gelatina (jStep);
      sin roca grande a la vista, el botón crece y se bambolea como minimizada. Lo de la llamada siempre gana (AL.ses). */
-  var VF = { v: 0, t: 0, on: false };
+  /* Un nivel sintético (o.sintetica: la prueba, js/sa-prueba.js, mientras dice algo sin nivel de verdad) cede siempre: si la
+     app manda el nivel real (AlmaVozFuera(v), sin nada más), ese gana y el sintético se ignora mientras siga llegando. */
+  var VF = { v: 0, t: 0, on: false, real: 0 };
   var VF_VIVO = 300, VF_ASIENTA = 1500;   // ms: el nivel vale este rato; después la gelatina se asienta y suelta el botón
-  function vozFuera(v) {
+  function vozFuera(v, o) {
+    var sint = !!(o && o.sintetica);
+    if (sint && Date.now() - VF.real < VF_VIVO) return;
+    if (!sint) VF.real = Date.now();
     VF.v = clamp((+v || 0) / 2.6, 0, 1); if (!isFinite(VF.v)) VF.v = 0;
     VF.t = Date.now(); VF.on = true; almaLoopOn();
   }
@@ -6425,20 +6489,22 @@
     status("Conectando…"); almaSesion(); if (chat) almaChat(true);
   }
   /* piedra pesada: cede poco, se estira poco, rebote corto · mantener = minimizar · deslizar abajo = terminar */
-  var stoneDrag = false, sHist = [], sDown = null, sLp = null, sEnd = false, sMov = 0;
+  var stoneDrag = false, sHist = [], sDown = null, sLp = null, sEnd = false, sMov = 0, sHueco = false;
   function bindStone() {
     var el = E.stone;
     el.addEventListener("pointerdown", function (e) {
       e.preventDefault(); if (RD.on) { ruedaCierra(); return; }   // con la rueda abierta, tocar la piedra la cierra
       try { el.setPointerCapture(e.pointerId); } catch (x) {}
       sDown = [e.clientX, e.clientY, aX.x, aY.x]; sMov = 0; aSq.to(1, .22, 1); clearTimeout(sLp);
-      if (RD.mover && escSuelta()) { ruedaMoverFin(); startStoneDrag(); }   // tras «Mover» en la rueda: arrastra ya
+      if (TP.hueco) sLp = setTimeout(huecoLevantar, LONG_MS);   // en el hueco de una hoja: mantener la levanta (sin la rueda del inicio)
+      else if (RD.mover && escSuelta()) { ruedaMoverFin(); startStoneDrag(); }   // tras «Mover» en la rueda: arrastra ya
       else if (!AL.chat && (!AL.esc || escSuelta() || !AL.on)) sLp = setTimeout(piedraMantener, LONG_MS);   // quieta: la rueda (Hub #1209 T6); en la llamada: minimizar
     });
     el.addEventListener("pointermove", function (e) {
       if (!sDown) return; var dx = e.clientX - sDown[0], dy = e.clientY - sDown[1];
       if (RD.on && RD.dedo) { ruedaMueve(e.clientX, e.clientY); return; }
-      if (stoneDrag) { aX.x = aX.t = sDown[2] + dx; aY.x = aY.t = sDown[3] + dy; aX.v = aY.v = 0; sHist.push({ x: aX.x, y: aY.x, t: performance.now() }); if (sHist.length > 8) sHist.shift(); markNear(aX.x, aY.x); kick(); return; }
+      if (!stoneDrag && TP.hueco && Math.hypot(dx, dy) > 10) huecoLevantar();   // en el hueco de una hoja: arrastrar la levanta ya
+      if (stoneDrag) { aX.x = aX.t = sDown[2] + dx; aY.x = aY.t = sDown[3] + dy; aX.v = aY.v = 0; sHist.push({ x: aX.x, y: aY.x, t: performance.now() }); if (sHist.length > 8) sHist.shift(); if (!sHueco) markNear(aX.x, aY.x); kick(); return; }
       var dd = Math.hypot(dx, dy) || 1; if (dd > (AL.esc ? 18 : 10)) clearTimeout(sLp); sMov = Math.max(sMov, dd);   // escena: margen para el dedo; solo mantener la mueve
       var r = rubber(dd, 22); aDX.x = aDX.t = dx / dd * r; aDY.x = aDY.t = dy / dd * r;
       sEnd = !AL.chat && (AL.on || !AL.esc) && dy > 80 && Math.abs(dx) < dy * .8; E.ov.classList.toggle("ending", sEnd);
@@ -6449,6 +6515,7 @@
       if (stoneDrag) { endStoneDrag(); return; }
       aSq.to(0, .5, .55); aDX.to(0, .55, .6); aDY.to(0, .55, .6);
       if (RD.on && RD.dedo) { ruedaSuelta(!!e && e.type === "pointercancel"); return; }
+      if (TP.hueco) { if (sMov < 12 && e && e.type !== "pointercancel") huecoToque(); return; }   // el toque es de la hoja
       if (sEnd) { sEnd = false; E.ov.classList.remove("ending"); E.ph.classList.remove("on"); almaEnd(false); }
       else if (sMov < 12 && rocaEnHoja()) { if (E.ov.classList.contains("pend")) pendAbrir(false); else notiAbrir(false); }
       else if (AL.esc && sMov < 12) {
@@ -6482,9 +6549,26 @@
     stoneDrag = false; E.dots.classList.remove("on"); ptsCache = null;
     var a = sHist[0] || { x: aX.x, y: aY.x, t: 0 }, b = sHist[sHist.length - 1] || a, dt = Math.max(16, b.t - a.t), vx = (b.x - a.x) / dt * 1000, vy = (b.y - a.y) / dt * 1000;
     if (performance.now() - b.t > 90) vx = vy = 0;
+    if (sHueco) { sHueco = false; huecoSoltar(aX.x + project(vx), aY.x + project(vy), vx, vy); return; }   // levantada en el hueco de una hoja
     var an = nearest(aX.x + project(vx), aY.x + project(vy), true);
     if (escSuelta()) { escSoltar(an, vx, vy); return; }
     minimizarEn(an, vx, vy, true);
+  }
+  /* En el hueco de una hoja (ver huecoDe): levantarla no la agranda (nunca cambia de tamaño mientras se mueve) y al soltarla
+     va al lugar libre más cercano a donde la lanzaste: su hueco o una de las 8 sin botones debajo. */
+  function huecoLevantar() {
+    if (!TP.hueco || stoneDrag) return; clearTimeout(sLp);
+    viajeReset(); stoneDrag = true; sHueco = true; sHist = []; aSq.to(0, .3, 1); aDX.x = aDX.t = aDY.x = aDY.t = 0;
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
+  }
+  function huecoSoltar(x, y, vx, vy) {
+    if (!TP.hueco) { if (AL.vis && E.stone) piedraDosTiempos(stoneTarget()); return; }   // la hoja se fue mientras la llevabas
+    var s = TP.pt ? TP.pt.s : huecoTam(TP.hueco), lugares = [{ a: "hueco", p: huecoPt(TP.hueco, TP.el) }], mejor = null, md = 1e9;
+    ANCH.forEach(function (a) { var p = anchorPt(a, true); if (huecoLibre(p, s)) lugares.push({ a: a, p: p }); });
+    lugares.forEach(function (l) { var dd = Math.hypot(l.p.x - x, l.p.y - y); if (dd < md) { md = dd; mejor = l; } });
+    TP.a = mejor.a; TP.pt = { x: mejor.p.x, y: mejor.p.y, s: s };
+    aX.to(TP.pt.x, RS.soltar[0], RS.soltar[1], vx); aY.to(TP.pt.y, RS.soltar[0], RS.soltar[1], vy); aS.to(s, RS.soltar[0], RS.soltar[1]); kick();
+    if (navigator.vibrate) try { navigator.vibrate(6); } catch (x) {}
   }
   /* cfg.alTocar(): la página puede quedarse con el toque a Alma quieta (la app abre sus áreas); devuelve true si lo tomó. */
   /* App de Alma (inicio): sin llamada, la piedra de la escena se puede llevar a una de las 8 posiciones; ahí queda como

@@ -16,7 +16,14 @@
      7. Las otras aperturas (Juan, 7-dic-2026: «3 o 4 aperturas alternativas»; ENTRADA y AlmaFisica.entrada): aparece,
         flota, decidido y globo, cada una con su carácter (decidido el más rápido, globo el más lento y blando), con orden
         y azar como la caída, lo sólido con su peso, sin saltos y llegando a su lugar exacto; sa-nav elige cuál con
-        rocaAperturaEstilo (rotan, ?apertura= o el favorito; con reducir movimiento, aparece) y se la pasa a gravedad.
+        rocaAperturaEstilo (al azar con los pesos de ROCA.apertura.estilos.pesos: Flotan la más probable, simulando 10 000
+        inicios, sin repetir la de la vez anterior salvo Flotan; ?apertura= o el favorito; con reducir movimiento, aparece)
+        y se la pasa a gravedad.
+     8. La roca entra en sintonía (Juan, 7-dic-2026: «con el botón roca debería de tener una animación de inicio que vaya en
+        sintonía»; ENTRADA.roca y AlmaFisica.entradaRoca): cada estilo con su entrada de la roca, sin saltos, sin ladearse,
+        sin cambiar de tamaño más allá de su aplastón (aparece crece desde su escala), llegando a su lugar exacto; sa-nav la
+        dibuja con el reloj de la roca (entradaTf en stoneRender) y no en la apertura juguetona ni con reducir movimiento.
+        Decisión 015 (docs/decisiones/015-inicio-quieto.md)
    node .github/caida-con-peso.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -163,11 +170,51 @@ const iSrc = (() => { const i = NAVc.indexOf('function rocaAperturaEstilo('); if
 const elige = iSrc ? new Function(iSrc + '; return rocaAperturaEstilo;')() : null;
 ok(!!elige, '7 · sa-nav.js tiene una sola rocaAperturaEstilo');
 if (elige) {
-  const AP = RT.apertura, vistos = LISTA.map((_, i) => elige(i, AP, false, null));
-  ok(vistos.join() === LISTA.join() && elige(LISTA.length, AP, false, null) === LISTA[0] && elige(2, AP, false, 'globo') === 'globo' && elige(2, AP, false, 'toString') === LISTA[2] && elige(3, AP, true, 'decidido') === 'aparece',
-    '7 · rocaAperturaEstilo: rota uno distinto en cada inicio (' + vistos.join(' → ') + '), respeta el fijo (?apertura= o el favorito) si existe y con reducir movimiento da aparece');
+  const AP = RT.apertura, ES2 = AP.estilos || {}, PE = ES2.pesos || {}, REP = ES2.repite || [];
+  /* 10 000 inicios seguidos, como en el teléfono: cada uno sabe cuál salió la vez anterior */
+  let semilla = 12345; const rnd = () => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return semilla / 2147483648; };
+  const cuenta = {}; let antes = null, repetidas = 0, malRep = 0;
+  for (let i = 0; i < 10000; i++) { const e = elige(rnd(), AP, false, null, antes); cuenta[e] = (cuenta[e] || 0) + 1; if (e === antes) { repetidas++; if (REP.indexOf(e) < 0) malRep++; } antes = e; }
+  const orden = Object.keys(cuenta).sort((x, y) => cuenta[y] - cuenta[x]), mas = orden[0];
+  ok(LISTA.every((k) => PE[k] > 0) && mas === 'flota' && LISTA.every((k) => cuenta[k] > 500) && !malRep && repetidas > 0,
+    '7 · rocaAperturaEstilo: al azar con pesos (' + LISTA.map((k) => k + ' ' + PE[k]).join(', ') + '); en 10 000 inicios Flotan sale más (' + LISTA.map((k) => k + ' ' + ((cuenta[k] || 0) / 100).toFixed(1) + ' %').join(', ') + '), todas salen y ninguna se repite seguida salvo ' + REP.join(', ') + (malRep ? ' → ' + malRep + ' repetidas que no deben' : ''), 'ds/tokens/roca.json');
+  ok(elige(.5, AP, false, 'globo', 'globo') === 'globo' && elige(.5, AP, false, 'toString', null) !== 'toString' && elige(.3, AP, true, 'decidido', null) === 'aparece' && [0, .2, .5, .8, .9999].every((a) => elige(a, AP, false, null, 'cae') !== 'cae'),
+    '7 · rocaAperturaEstilo respeta el fijo (?apertura= o el favorito) si existe, con reducir movimiento da aparece y nunca repite la de la vez anterior (salvo Flotan)');
 }
-ok(/var es = rocaAperturaEstilo\(ie, AP, RM, op\.estilo \|\| qe \|\| fav\);/.test(NAVc) && /AF\.gravedad\(\{ menos: [^\n]*estilo: es === "cae" \? null : es \}\)/.test(NAVc) && /w\.SANav\.aperturaEstilo = es;/.test(NAVc),
-  '7 · la apertura del inicio elige con rocaAperturaEstilo, se lo pasa a AlmaFisica.gravedad y lo deja en SANav.aperturaEstilo');
+ok(/var es = rocaAperturaEstilo\(Math\.random\(\), AP, RM, op\.estilo \|\| qe \|\| fav, ult\);/.test(NAVc) && /localStorage\.setItem\("sa_alma_apertura_estilo_ult", es\)/.test(NAVc) && /AF\.gravedad\(\{ menos: [^\n]*estilo: es === "cae" \? null : es \}\)/.test(NAVc) && /w\.SANav\.aperturaEstilo = es;/.test(NAVc),
+  '7 · la apertura del inicio elige con rocaAperturaEstilo (al azar, recordando la anterior), se lo pasa a AlmaFisica.gravedad y lo deja en SANav.aperturaEstilo');
+
+/* 8 · la roca entra en sintonía */
+const ROC = EN.roca || {};
+ok(typeof A.entradaRoca === 'function' && LISTA.every((k) => ROC[k]) && Object.keys(ROC).every((k) => LISTA.indexOf(k) >= 0),
+  '8 · cada estilo (' + LISTA.join(', ') + ') tiene su entrada de la roca en ENTRADA.roca y AlmaFisica.entradaRoca existe', 'js/alma-fisica.js');
+if (typeof A.entradaRoca === 'function') {
+  for (const [nm, H] of [['iPhone', 844], ['iPad', 1180]]) {
+    const e = Math.max(.6, Math.min(2, H / 844)), res = [];
+    let malo = [];
+    LISTA.forEach((es) => {
+      const d = A.entradaRoca(es, 0, e).dur, h = 1 / 120; let prev = null, salto = 0, malT = 0, lejos = 0;
+      for (let t = 0; t <= d + h; t += h) {
+        const q = A.entradaRoca(es, t, e);
+        if (prev) salto = Math.max(salto, Math.hypot(q.x - prev.x, q.y - prev.y) / e);
+        if (es !== 'aparece' && (Math.abs(q.sx - 1) > .08 || Math.abs(q.sy - 1) > .08)) malT++;
+        if (es === 'aparece' && (q.sx !== q.sy || q.sx < .85 || q.sx > 1 || q.x || q.y)) malT++;
+        if ('rot' in q && q.rot) malT++;
+        lejos = Math.max(lejos, Math.hypot(q.x, q.y)); prev = q;
+      }
+      const f = A.entradaRoca(es, d, e), i0 = A.entradaRoca(es, 0, e);
+      const fin = f.fin && !f.x && !f.y && f.sx === 1 && f.sy === 1 && f.o === 1, sale = es === 'aparece' ? i0.sx < .95 && i0.o < .05 : lejos > 30 * e;
+      if (!fin || !sale || malT || salto > 10 || !(d > .3 && d < 2.5)) malo.push(es + (fin ? '' : ' no llega exacta') + (sale ? '' : ' no se nota') + (malT ? ' cambia de tamaño o se ladea' : '') + (salto > 10 ? ' salta ' + salto.toFixed(1) + ' px' : ''));
+      res.push(es + ' ' + d.toFixed(2) + ' s');
+    });
+    ok(!malo.length, `8 · la roca entra con cada estilo (${nm}: ${res.join(', ')}): se nota, sin saltos, sin ladearse, sin cambiar de tamaño más allá del aplastón y llega a su lugar exacto` + (malo.length ? ' → ' + malo.join('; ') : ''));
+  }
+  const dR = (es) => A.entradaRoca(es, 0, 1).dur;
+  ok(dR('decidido') < dR('globo') && dR('aparece') < dR('flota') && A.entradaRoca('cae', .1, 1).y < 0 && A.entradaRoca('flota', .1, 1).y > 0 && A.entradaRoca('globo', .1, 1).y < 0,
+    '8 · en sintonía con los botones: decidido rápida, globo lenta; cae y globo bajan desde arriba, flota sube desde abajo');
+}
+const ET = (NAVc.match(/function entradaTf\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+ok(/AF\.entradaRoca\(ER\.estilo, \(rocaAhora\(\) - ER\.t0\) \/ 1000\)/.test(ET) && /\+ entradaTf\(\) \+ viajeTf\(\)/.test(NAVc) && /ER\.estilo = !RM && !B && AF && AF\.entradaRoca \? es : null; ER\.t0 = rocaAhora\(\);/.test(NAVc) && !/opacity/.test(ET),
+  '8 · conectado: aperturaEmpieza le da a la roca el mismo estilo (no en la juguetona ni con reducir movimiento) y stoneRender la dibuja con el reloj de la roca (entradaTf), sin esconderla nunca');
 
 process.exit(fallo);

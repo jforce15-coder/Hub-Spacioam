@@ -107,14 +107,34 @@
        se bambolea (bambolea grados a bambolea_hz) y se aplasta suave al asentarse (aplasta, por su aceleración).
      pesado: lo sólido (chat, llamada, Tablero, Centro de mando) va con su peso: su resorte más lento (hz_x) y más
      amortiguado (amort_mas) y se pasa menos (pasa_x). Al final de cada una, lo que queda se apaga en el último fin de la
-     duración: llega a su lugar exacto, sin salto. */
+     duración: llega a su lugar exacto, sin salto.
+     roca: la roca entra en sintonía con el estilo (Juan, 7-dic-2026: «con el botón roca debería de tener una animación de
+     inicio que vaya en sintonía a la animación de inicio que se está reproduciendo»); su pose sale de entradaRoca(estilo,
+     t, e), con el mismo reloj (el de la roca) y la misma escala de pantalla. La roca es lo más pesado: nunca se ladea y no
+     cambia de tamaño (solo su aplastón, como mucho aplasta; y aparece, que crece desde escala mientras se funde).
+     · cae: cae alto_px con la gravedad de CAE (sólida: sin aire), rebota una vez (rebote, la restitución) y se aplasta
+       aplasta en cada golpe durante golpe_s.
+     · aparece: crece desde escala a su tamaño en dur_s y se funde en la primera parte (aparece) de la duración.
+     · flota: sube desde sube_px más abajo con su resorte (hz, amort) y se asienta.
+     · decidido: baja derecho y rápido dist_px en va_s, frena en seco (se aplasta aplasta), se pasa pasa_px, rebota corto
+       (hz, amort) y se queda (frena_s).
+     · globo: baja blanda baja_px con su resorte (hz, amort), se bambolea de lado (bambolea_px a bambolea_hz; sin ladearse)
+       y se aplasta suave al asentarse (aplasta, por su aceleración). Es la apertura misma: al terminar, la roca queda quieta
+       en su lugar exacto (solo late). Decisión 015 (docs/decisiones/015-inicio-quieto.md) */
   var ENTRADA = { estilos: {
     aparece: { dur_s: .6, escalon_s: .32, azar_s: .05, escala: .92, sube_px: 10 },
     flota: { dur_s: 1.5, escalon_s: .42, azar_s: .08, sube_px: 64, hz: 1.05, amort: .5, aparece: .3, vaiven_px: 3, vaiven_hz: .7, giro: 2.5 },
     decidido: { px_s: 1700, min_s: .18, max_s: .42, escalon_s: .36, azar_s: .03, frena_s: .42, pasa_px: 8, hz: 5.5, amort: .3, inclina: 8, aplasta: .1 },
     globo: { dur_s: 1.6, escalon_s: .46, azar_s: .1, baja_px: 42, escala: .74, hz: 1.05, amort: .42, infla_hz: 1.3, infla_amort: .32, bambolea: 5, bambolea_hz: .8, aplasta: .07, aparece: .3 } },
     pesado: { hz_x: .85, amort_mas: .15, pasa_x: .7 },
-    fin: .2
+    fin: .2,
+    roca: {
+      cae: { alto_px: 150, rebote: .22, aplasta: .07, golpe_s: .1 },
+      aparece: { dur_s: .7, escala: .9, aparece: .6 },
+      flota: { dur_s: 1.7, sube_px: 48, hz: .9, amort: .55 },
+      decidido: { dist_px: 120, va_s: .16, frena_s: .45, pasa_px: 7, hz: 5.5, amort: .3, aplasta: .06 },
+      globo: { dur_s: 1.9, baja_px: 44, hz: .95, amort: .42, bambolea_px: 5, bambolea_hz: .8, aplasta: .06 }
+    }
   };
   var F = { esc: 1, semilla: 0, plan: null, sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0, bajas: [] };
   /* La velocidad del reloj de la roca (el Ritmo de Alma): la calcula SOLO rocaRitmo de js/sa-nav.js; aquí nunca se multiplica
@@ -174,6 +194,46 @@
       P.sx = s * (1 - .6 * sq); P.sy = s * (1 + sq);   // bajando acelera: se estira; al asentarse frena: se aplasta
       P.rot = E.bambolea * Math.sin(2 * Math.PI * E.bambolea_hz * t + c.fase) * Math.exp(-1.2 * t) * suave(t / .25) * apaga;
     }
+    return P;
+  }
+  /* La entrada de la roca (ENTRADA.roca): su pose t segundos (del reloj de la roca) después de empezar la apertura, con el
+     estilo de los botones. e: la escala de la pantalla (sin ella, la de esta ventana). → { x, y (px desde su lugar; + es
+     abajo), sx, sy (su aplastón: quien la dibuje lo apoya en su borde de abajo), o (opacidad propia: solo aparece), dur
+     (s), fin (ya está en su lugar exacto) }. Sin estilo conocido (o con reducir movimiento, que no la llama), en su lugar. */
+  function entradaRoca(estilo, t, e) {
+    var R = typeof estilo === "string" && Object.prototype.hasOwnProperty.call(ENTRADA.roca, estilo) ? ENTRADA.roca[estilo] : null, P = { x: 0, y: 0, sx: 1, sy: 1, o: 1, dur: 0, fin: true };
+    if (!R) return P; e = e > 0 ? e : escala(w.innerHeight); t = Math.max(0, +t || 0);
+    var dur, q = 0, g, h, tf, v1, tb;
+    if (estilo === "cae") { g = CAE.g * e; h = R.alto_px * e; tf = Math.sqrt(2 * h / g); v1 = R.rebote * g * tf; tb = 2 * v1 / g; dur = tf + tb + R.golpe_s; }
+    else if (estilo === "decidido") dur = R.va_s + R.frena_s;
+    else dur = R.dur_s;
+    P.dur = dur; if (t >= dur) return P;
+    P.fin = false;
+    var u = t / dur, apaga = 1 - suave((u - (1 - ENTRADA.fin)) / ENTRADA.fin);
+    if (estilo === "cae") {   // cae con peso, un rebote corto y se asienta; se aplasta en cada golpe
+      var gol = function (tau, k) { return tau > 0 && tau < R.golpe_s ? k * Math.sin(Math.PI * tau / R.golpe_s) : 0; };
+      if (t < tf) P.y = -h + .5 * g * t * t;
+      else if (t < tf + tb) { var tau = t - tf; P.y = -(v1 * tau - .5 * g * tau * tau); }
+      q = R.aplasta * (gol(t - tf, 1) + gol(t - tf - tb, R.rebote));
+    } else if (estilo === "aparece") {
+      var k = 1 - Math.pow(1 - u, 3); P.sx = P.sy = R.escala + (1 - R.escala) * k; P.o = suave(u / R.aparece);
+      return P;
+    } else if (estilo === "flota") {
+      P.y = R.sube_px * e * (1 - resorte(t, R.hz, R.amort).x) * apaga;
+    } else if (estilo === "decidido") {
+      if (t < R.va_s) { var v = t / R.va_s, a = .2, p = v < a ? v * v / (a * (2 - a)) : (2 * v - a) / (2 - a); P.y = -R.dist_px * e * (1 - p); }
+      else {   // frena en seco: se aplasta, se pasa un poco hacia abajo, rebota corto y se queda
+        var ta = t - R.va_s, om = 2 * Math.PI * R.hz, wd = om * Math.sqrt(1 - R.amort * R.amort), dec = Math.exp(-R.amort * om * ta) * apaga, sn = Math.sin(wd * ta);
+        P.y = R.pasa_px * e * dec * sn; q = R.aplasta * dec * Math.max(0, sn);
+      }
+    } else if (estilo === "globo") {
+      var rb = resorte(t, R.hz, R.amort), sq = R.aplasta * rb.a * apaga;
+      P.y = -R.baja_px * e * (1 - rb.x) * apaga;
+      P.x = R.bambolea_px * e * Math.sin(2 * Math.PI * R.bambolea_hz * t) * Math.exp(-1.2 * t) * suave(t / .25) * apaga;
+      P.sx = 1 - .6 * sq; P.sy = 1 + sq;   // bajando acelera: se estira; al asentarse frena: se aplasta
+      return P;
+    }
+    P.sx = 1 + q * CAE.ancho; P.sy = 1 - q;
     return P;
   }
   /* El plan de las otras aperturas: el orden de la caída (de la roca hacia afuera), su azar y lo de cada uno (de qué orilla
@@ -423,6 +483,17 @@
     planear: planear,
     /* Las otras aperturas (ENTRADA): la pose pura de un cuerpo de un plan con estilo (para la revisión y el banco). */
     entrada: entrada,
+    /* La roca entra en sintonía con el estilo (ENTRADA.roca): su pose pura (la dibuja sa-nav; la usan el banco y la revisión). */
+    entradaRoca: entradaRoca,
+    /* Dónde se ve un cuerpo ahora y dónde es su lugar, sin medir el diseño (para que los ojos de la roca sigan a lo que
+       vuelve a su lugar: la siesta de js/sa-nav.js). → { el, x, y, casa: { x, y } (su lugar, con su nueva casa si la
+       tiene), lejos (px de su lugar), agarrado } o null; sin el, la lista de todos los cuerpos que ya se dibujaron. */
+    donde: function (el) {
+      if (!el) return F.els.map(function (e) { return w.AlmaFisica.donde(e); }).filter(Boolean);
+      var f = el._fi, c = el._fiCasa; if (!f || !c || !el._fiTxt) return null;
+      var x = c.x + f.px + (f.fx || 0) + (f.cx || 0), y = c.y + f.py + f.y + (f.fy || 0) + (f.ey || 0), cx = c.x + (f.fijo ? f.fijo.x : 0), cy = c.y + (f.fijo ? f.fijo.y : 0);
+      return { el: el, x: x, y: y, casa: { x: cx, y: cy }, lejos: Math.hypot(x - cx, y - cy), agarrado: !!f.ag };
+    },
     /* Simula la caída de un cuerpo con la misma cuenta (para la revisión y los prototipos): cuadro por cuadro a fps,
        → [{ t, x, y, rot, q, v, cae }]. op: { pantalla (px de alto), deriva, fase, fps, s }. */
     simular: function (mat, alto, op) {

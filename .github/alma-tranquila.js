@@ -18,6 +18,15 @@
       hasta que entre a sleep mode por inactividad»): en el inicio, fuera de la conversación, la roca no flota, no se ladea
       con la mirada y las Microexpresiones del reposo no le mueven el cuerpo (solo respira y parpadea).
       Decisión 015 (docs/decisiones/015-inicio-quieto.md)
+   8. Quieta pero viva (Juan, 7-dic-2026: «el botón roca en el estado de cuando está en el centro y está en modo reposo o en
+      modo inicio, esperando, tiene que tener como siempre los pulse que tiene el botón roca. El glow también tiene que
+      tener su pulse»): en su lugar del inicio la roca late (su tamaño con ROCA.pulso.quieta) y su halo y su luz laten con
+      el mismo ciclo (J.p de ROCA.pulso.ciclo_s), como antes del 7-dic; la entrada de la apertura no los toca.
+   9. Los ojos siguen a lo que vuelve (Juan, 7-dic-2026: «los ojos de Alma deberían seguir los iconos, con su mirada, como
+      que los está viendo… una que otra emoción… nada muy dramático»): rocaMiraSigue mira al botón más lejos de su lugar
+      (uno a la vez, sin saltar de uno a otro), hacia arriba, abajo o a los lados; en rocaCaraPose solo se mueven los ojos
+      (la roca no se ladea) y entra y sale sin salto; siestaMira la usa en la siesta y las emociones son leves y solo de
+      los ojos.
    La parte con navegador (mide la roca cuadro a cuadro al colgar) es .github/colgar-roca-navegador.js.
    node .github/alma-tranquila.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -121,5 +130,42 @@ if (cp) {
   ok(!malas.length, '7 · las Microexpresiones del reposo (' + (RP7.leves || []).map((p) => p[0]).join(', ') + ') solo mueven los ojos, no el cuerpo' + (malas.length ? ' → mueven la roca: ' + malas.join(', ') : ''));
 }
 ok(/solo: x\.solo, reposo: true \}/.test(ag) && /reposo: !!CA\.ex\.reposo/.test(fuente('caraPinta') || ''), '7 · caraAgenda marca las Microexpresiones del reposo (reposo) y caraPinta se lo pasa a rocaCaraPose');
+
+/* 8 · quieta pero viva: el pulso y el halo */
+const sr = fuente('stoneRender') || '', jp = fuente('jPaso') || '', al = fuente('almaLoop') || '', PU = RT.pulso || {};
+ok(PU.quieta < 0 && PU.ciclo_s > 0 && /J\.p = \(1 - Math\.cos\(2 \* Math\.PI \* \(\(t % PULSE\) \/ PULSE\)\)\) \/ 2;/.test(jp) && /jStep\(t, lv\);/.test(al),
+  '8 · el pulso de la roca corre siempre (J.p con ROCA.pulso.ciclo_s ' + PU.ciclo_s + ' s, en cada cuadro de almaLoop) y quieta late ' + (PU.quieta * 100).toFixed(0) + ' %', 'ds/tokens/roca.json');
+ok(/quieta \? 1 \+ ROCA\.pulso\.quieta \* J\.p \* sk/.test(sr) && /setProperty\("--halo", clamp\(aH\.x \* \(quieta \? \.45 \+ 1\.05 \* J\.p \* sk/.test(sr) && /setProperty\("--lit", \(aL\.x \+ \(quieta \? \.35 \* J\.p \* sk/.test(sr),
+  '8 · en su lugar del inicio (quieta) la roca late con su tamaño, su halo (--halo) y su luz (--lit) en el mismo ciclo: no flota, pero el pulso y el brillo siguen como siempre');
+ok(!/J\.p|--halo|--lit|opacity/.test((NAV.match(/function entradaTf\(\) \{[\s\S]*?\n  \}/) || [''])[0]), '8 · la entrada de la roca (entradaTf) no toca el pulso, el halo, la luz ni la esconde');
+
+/* 9 · los ojos siguen a lo que vuelve */
+const ms9 = fn('rocaMiraSigue'), SG = (T.mira || {}).sigue;
+ok(!!(ms9 && SG && SG.x > 0 && SG.y > 0 && SG.suave_ms > 0 && SG.cambia > 1), '9 · una sola rocaMiraSigue y sus números en cara.mira.sigue (x, y, lejos_px, min_px, cambia, suave_ms)', TOK);
+if (ms9 && SG) {
+  const roca = { x: 195, y: 350, R: 95 };
+  const L = [{ x: 195, y: 150, lejos: 60 }, { x: 330, y: 350, lejos: 120 }, { x: 60, y: 600, lejos: 3 }];
+  const a = ms9(roca, L, SG, -1), b = ms9(roca, L, SG, 0), c = ms9(roca, [{ x: 195, y: 150, lejos: 100 }, { x: 330, y: 350, lejos: 120 }], SG, 0);
+  const d = ms9(roca, [{ x: 195, y: 150, lejos: 80 }], SG, -1), z = ms9(roca, [{ x: 10, y: 10, lejos: SG.min_px - .5 }], SG, -1), f = ms9(roca, [{ x: 60, y: 700, lejos: 40 }], SG, -1);
+  ok(a.i === 1 && a.x > .5 && Math.abs(a.y) < .05 && b.i === 1 && c.i === 0 && d.i === 0 && d.y < -.5 && Math.abs(d.x) < .05 && z.i === -1 && !z.x && !z.y && f.x < 0 && f.y > 0 && [a, b, c, d, f].every((q) => Math.hypot(q.x, q.y) <= 1 + 1e-9),
+    '9 · rocaMiraSigue mira al que está más lejos de su lugar (uno a la vez), no salta a otro salvo que esté ' + SG.cambia + ' veces más lejos, mira arriba, abajo y a los lados, y si ya llegaron todos mira al frente');
+  const cp9 = fn('rocaCaraPose', ['rocaExCurva']);
+  if (cp9) {
+    const base = (T.espera_s + T.forma_s + T.saludo_s) * 1000 + 20000, op = (m) => ({ formada: true, abre: 30000, mira: m });
+    const p0 = cp9(base, T, false, op(null)), p1 = cp9(base, T, false, op({ x: 1, y: -1, w: 1 })), pw = cp9(base, T, false, op({ x: 1, y: -1, w: 0 })), pr = cp9(base, T, true, op({ x: 1, y: -1, w: 1 }));
+    const quieto = (q) => !q.roca.dy && !q.roca.rot && Math.abs(q.roca.sx - 1) < 1e-6 && Math.abs(q.roca.sy - 1) < 1e-6;
+    let saltoMax = 0, prev = null; for (let k = 0; k <= 100; k++) { const q = cp9(base, T, false, op({ x: .8, y: .6, w: k / 100 })); if (prev) saltoMax = Math.max(saltoMax, Math.abs(q.ojos.a1.cx - prev.ojos.a1.cx) + Math.abs(q.ojos.a1.cy - prev.ojos.a1.cy)); prev = q; }
+    const pm = cp9(base, T, false, op({ x: -1, y: -1, w: 1 }));
+    ok(p1.ojos && p0.ojos && p1.ojos.a1.cx > pm.ojos.a1.cx + SG.x && p1.ojos.a1.cy < p0.ojos.a1.cy - SG.y * .5 && quieto(p1) && pw.ojos.a1.cx === p0.ojos.a1.cx && pw.ojos.a1.cy === p0.ojos.a1.cy && pr.ojos.a1.cy === cp9(base, T, true, op(null)).ojos.a1.cy && saltoMax < 2,
+      '9 · en rocaCaraPose la mirada que sigue mueve solo los ojos (de lado y arriba o abajo; la roca no se ladea), entra y sale sin salto (w) y con reducir movimiento no corre');
+  }
+  const EM = SG.emociones || {};
+  ok(EM.prob > 0 && EM.prob <= .6 && [EM.sale, EM.llega].every((k) => LEV.indexOf(k) >= 0) && EM.k <= .6 && EM.dura_s <= 3,
+    '9 · las emociones de la mirada (' + EM.sale + ', ' + EM.llega + ') son leves, a medias, cortas y no salen en todas las escenas (prob ' + EM.prob + ')', TOK);
+  const sm9 = fuente('siestaMira') || '', se9 = fuente('siestaEmocion') || '';
+  ok(/siestaMira\(now\);/.test(fuente('siestaPaso') || '') && /rocaMiraSigue\(p, L, SG|rocaMiraSigue\(p, L, T,/.test(sm9) && /AF\.donde\(\)/.test(sm9) && /!q\.agarrado/.test(sm9) && /mira: SI\.mira\.w > \.002 \? \{ x: SI\.mira\.x, y: SI\.mira\.y, w: SI\.mira\.w \}/.test(fuente('caraPinta') || '') &&
+    /reposo: true, mira: true/.test(se9) && /grupos\.leves \|\| \[\]\)\.indexOf\(n\) < 0/.test(se9),
+    '9 · conectado: la siesta (siestaPaso → siestaMira) mira con rocaMiraSigue lo que vuelve (AlmaFisica.donde, nunca lo que lleva en la mano), caraPinta se la pasa a rocaCaraPose y las emociones son solo de los ojos y solo leves');
+}
 
 process.exit(fallo);

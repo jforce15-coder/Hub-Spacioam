@@ -44,6 +44,7 @@ function caja(o) {
   const re = voz.match(/var VOZ_MEJORA_RE_ = [^\n]+\n/)[0];
   const ini = voz.indexOf('function vozParaClaude_('), fin = voz.indexOf('\n}\n', ini) + 3;
   vm.runInContext(re + voz.slice(ini, fin), ctx, { filename: 'voz.js' });
+  vm.runInContext(require('./parecido-fuente.js')(DIR), ctx, { filename: 'parecido' });
   return { ctx, props, triggers, log };
 }
 const juan = { email: 'juan@x', nombre: 'Juan', principal: true };
@@ -61,6 +62,8 @@ const juan = { email: 'juan@x', nombre: 'Juan', principal: true };
   ok(c.ctx.VOZ_MS_.via === 'claudio' && c.ctx.VOZ_MS_.pc && 'cola' in c.ctx.VOZ_MS_.pc && 'chat' in c.ctx.VOZ_MS_.pc, '1. la traza dice el camino y sus partes (d.pc)');
   c.ctx.vozParaClaude_(juan, 'Mejora para Claude: y que parpadee');
   ok(c.triggers.length === 1, '1. un solo disparador aunque pida varias cosas');
+  /* El segundo, más de un minuto después (si no, se juntan: 6.). */
+  const k2 = Object.keys(c.props).filter(k => k.indexOf('PCVOZ_') === 0).sort()[1], x2 = JSON.parse(c.props[k2]); x2.t += 70000; c.props[k2] = JSON.stringify(x2);
 
   // 3. En orden, sacado antes, con sus palabras
   c.ctx.paraClaudeVozPronto();
@@ -75,6 +78,31 @@ const juan = { email: 'juan@x', nombre: 'Juan', principal: true };
   ok(tf.length === 2 && tf[0].out.ok && tf[0].d.unificar >= 0 && tf[0].d.lanzar >= 0 && 'total' in tf[0].d && 'espera' in tf[0].d, '5. «claudio_fondo» en la traza, con sus partes (unificar, lanzar, total, espera)');
   ok(c.ctx.PC_MS_ === null && c.ctx.LITERAL_LLAMADA_ === null, '5. limpia el cronómetro y las palabras al terminar');
   ok(c.triggers.length === 0, '3. sin pendientes, no deja otro disparador');
+}
+
+// 6. Guardia 7-dic-2026 (pc1796658549005): dos encargos de la misma llamada en segundos se juntan antes de lanzar
+{
+  const pon = (c, texto, dt, email) => { const t = Date.now() - 20000 + dt; c.props['PCVOZ_' + t + '_' + Math.floor(Math.random() * 1e6)] = JSON.stringify({ email: email || 'juan@x', texto, nivel: '', t, n: 0 }); };
+  const a = caja();
+  pon(a, 'Claudio, cambia el color del botón de guardar en la página de reservas', 0);
+  pon(a, 'Claudio, cambia el color del botón de guardar en la página de reservas a verde', 14000);
+  a.ctx.paraClaudeVozProcesar_();
+  ok(a.log.mandados.length === 1 && /a verde$/.test(a.log.mandados[0].texto) && !/Y además/.test(a.log.mandados[0].texto), '6. casi iguales a 14 s: un solo encargo, con el texto más largo');
+  const tf = a.log.traza.filter(t => t.h === 'claudio_fondo');
+  ok(tf.length === 1 && tf[0].out.unidos === 1, '6. la traza dice cuántos se unieron (unidos)');
+  const b = caja();
+  pon(b, 'Claudio, cambia el color del botón de guardar en reservas', 0);
+  pon(b, 'Claudio, que el calendario de limpiezas muestre la hora de salida', 14000);
+  pon(b, 'Claudio, otra cosa de otro administrador', 15000, 'ana@x');
+  b.ctx.paraClaudeVozProcesar_();
+  ok(b.log.mandados.length === 2 && /botón[\s\S]*\n\nY además: Claudio, que el calendario/.test(b.log.mandados[0].texto) && /otro administrador/.test(b.log.mandados[1].texto), '6. distintos: uno solo con «Y además:» (otro administrador va aparte)');
+  const r = caja();
+  pon(r, 'Claudio, cambia el color del botón de guardar en la página de reservas', 0);
+  r.ctx.paraClaudeVozProcesar_();
+  pon(r, 'Claudio, cambia el color del botón de guardar en la página de reservas', 90000);
+  r.ctx.paraClaudeVozProcesar_();
+  ok(r.log.mandados.length === 1 && r.log.traza.some(t => t.h === 'claudio_fondo' && t.out.repetido), '6. el mismo encargo 90 s después del último mandado no sale otra vez (repetido)');
+  ok(/paraClaudeVozDisparador_\(6000\)/.test(leer('claudiofondo.js')), '6. el disparador espera 6 s para que una segunda frase alcance a juntarse');
 }
 
 // 2. No se pudo guardar / orden de unir: como antes

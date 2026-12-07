@@ -7,6 +7,9 @@
    3. Pasados FICHA_CACHE_MIN_ (10 min), o con algo nuevo en su chat (fichaCacheMovio_), la Jornada se arma otra vez; La
       lista sin copia y con el tope ya gastado no se arma (tope retomar).
    4. Una Conversación del día con «CONTEXTO RECIENTE» (volvió a hablar enseguida) no se usa de la caché.
+   6. Guardia 7-dic-2026 (pc1796658549005, «retomar» 9-25 s): la de antemano no vuelve a armar La lista si la copia tiene
+      menos de 3 min; si no alcanza su plazo, no guarda nada y usa la copia vieja (hasta 30 min, r_vieja); La lista de la
+      ficha (listaFuentes_ con seco) no cierra nada por vigencia, y con el plazo vencido se corta (cortada).
    node .github/ficha-adelantado.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -39,7 +42,7 @@ function caja(o) {
     jornadaFicha_: () => { c('jornada'); return { texto: '\n\nCONVERSACIÓN DEL DÍA (una sola):\nAHORA x\nHORA: ' + hora() + ' en Guatemala.\nJORNADA' + (o.reciente ? '\nCONTEXTO RECIENTE' : ''), ahora: { mood: 'calma' }, fase: { dia: '2026-12-02', fase: 'tarde' }, partes: { dia: true, reciente: !!o.reciente } }; },
     jornadaMarcar_: () => { c('marca'); }, contextoReciente_: () => null, fluidaFichaGuardar_() {},
     mfBloque_: () => { c('memoria'); return ' MEMORIA'; }, amanoFicha_: () => { c('amano'); return ' AMANO'; },
-    retFicha_: () => { c('lista'); return { id: '', total: 4, saludo: '', bloque: '\n\nLA LISTA DE ALMA (4)' }; },
+    retFicha_: (a, n, op) => { c('lista'); if (o.cortar && op && op.hasta && FakeDate.now() > op.hasta) return { cortada: true }; return { id: '', total: 4, saludo: '', bloque: '\n\nLA LISTA DE ALMA (4)' }; },
     personalidadFicha_: () => { c('personalidad'); return null; },
     vozMarcaPara_: () => '', VOZ_YA_IDENTIFICADO_: ' YA', VOZ_FICHA_ADMIN_: ' ADMIN',
     vozWebAdmin_: () => adm, vozLocalFicha_: () => ({ elevenlabs_disponible: true }), vozUrlFirmada_: () => ({ ok: true, url: 'wss://firmada' }),
@@ -77,7 +80,10 @@ const LENTO = { jornada: 9000, lista: 7000, personalidad: 1500 };
   tarda(11 * 60000);
   const f = ctx.vozWebInicio_(ses, false, true);
   ok(cuenta.jornada === 2, 'vencida (11 min): la Jornada se arma otra vez');
-  ok(cuenta.lista === 1 && f.tiempos.r_tope === 1 && f.retomar_total === undefined, 'vencida y con el tope gastado: La lista no se arma (tope retomar)');
+  ok(cuenta.lista === 1 && f.tiempos.r_tope === 1 && f.tiempos.r_vieja === 1 && f.retomar_total === 4, 'vencida y con el tope gastado: La lista no se arma y usa la copia vieja (tope retomar, lista vieja)');
+  tarda(20 * 60000);
+  const fv = ctx.vozWebInicio_(ses, false, true);
+  ok(cuenta.lista === 1 && fv.tiempos.r_tope === 1 && !fv.tiempos.r_vieja && fv.retomar_total === undefined, 'copia de más de 30 min: ni se arma ni se usa');
   const { ctx: c2, cuenta: k2, tarda: t2 } = caja({ lento: LENTO });
   c2.vozWebInicio_(ses, true, true); t2(60000);
   c2.fichaCacheMovio_('a@x'); t2(1000);
@@ -91,6 +97,49 @@ const LENTO = { jornada: 9000, lista: 7000, personalidad: 1500 };
   ctx.vozWebInicio_(ses, true, true); tarda(60000);
   ctx.vozWebInicio_(ses, false, true);
   ok(cuenta.jornada === 2, 'volvió a hablar enseguida (CONTEXTO RECIENTE): la Jornada se arma fresca');
+}
+/* 6. «retomar» con tope y copia (guardia 7-dic-2026) */
+{
+  const { ctx, cuenta, cache, tarda } = caja({ lento: { lista: 20000 }, cortar: true });
+  const a = ctx.vozWebInicio_(ses, true, true);
+  ok(cuenta.lista === 1 && a.tiempos.r_tope === 1 && !a.tiempos.r_vieja && a.retomar_total === undefined && !Object.keys(cache).some(k => /^fc_lista_/.test(k)), '6b. sin copia y sin plazo: no guarda una a medias (tope retomar)');
+  const { ctx: c2, cuenta: k2, cache: m2, tarda: t2, o: o2 } = caja({});
+  const a1 = c2.vozWebInicio_(ses, true, true);
+  ok(k2.lista === 1 && a1.tiempos.r_arma >= 0, '6. la de antemano arma La lista y apunta cuánto tardó (r_arma)');
+  t2(60000);
+  const a2 = c2.vozWebInicio_(ses, true, true);
+  ok(k2.lista === 1 && a2.tiempos.r_cache === 1 && a2.retomar_total === 4, '6a. otra de antemano con copia de 1 min: no la vuelve a armar (r_cache)');
+  const guardada = m2[Object.keys(m2).find(k => /^fc_lista_/.test(k))];
+  t2(5 * 60000); o2.lento = { lista: 20000 }; o2.cortar = true;
+  const a3 = c2.vozWebInicio_(ses, true, true);
+  ok(k2.lista === 2 && a3.tiempos.r_tope === 1 && a3.tiempos.r_vieja === 1 && a3.retomar_total === 4, '6b. copia de 6 min y La lista lenta: usa la copia vieja (r_tope, r_vieja)');
+  ok(m2[Object.keys(m2).find(k => /^fc_lista_/.test(k))] === guardada, '6b. y no guarda nada nuevo');
+  ok(/'tope retomar' \+ \(marcas\.r_vieja \? ' \(lista vieja\)'/.test(leer('voz.js')), '6. la traza dice «lista vieja»');
+}
+/* 6c. listaFuentes_ de la ficha: seco y con plazo */
+{
+  const vig = [], leidas = [];
+  const RealDate = Date; let desfase = 0;
+  const FakeDate = function (...a) { return a.length ? new RealDate(...a) : new RealDate(RealDate.now() + desfase); };
+  FakeDate.now = () => RealDate.now() + desfase; FakeDate.parse = RealDate.parse;
+  const ctx = vm.createContext({ console: { log() {}, error() {} }, Date: FakeDate, JSON, Math, Object, String, Number, Array, RegExp, Infinity,
+    esAdminPrincipal_: () => true, pendVivo_: () => true,
+    pendFilas_: () => { leidas.push('pend'); desfase += 3000; return [{ id: 'p1', email: 'a@x', tipo: 'atencion', titulo: 'Uno', ts: RealDate.now() }]; },
+    retLeer_: () => { leidas.push('ret'); desfase += 3000; return [{ id: 'r1', texto: 'Dos', ts: RealDate.now() }]; },
+    decFilas_: () => { leidas.push('dec'); return { filas: [] }; }, promFilas_: () => { leidas.push('prom'); return { filas: [], sh: {} }; },
+    vigFiltrar_: (f, l, op) => { vig.push({ f, seco: !!(op && op.seco) }); return l; },
+    retTema_: x => x.texto, promViva_: () => true, decEnlace_: () => '', jornadaPila_: n => n, privadoPuedeVer_: () => true });
+  vm.runInContext(leer('lista.js'), ctx);
+  const op = { ses: false, seco: true, pasos: {} };
+  ctx.listaFuentes_({ email: 'a@x' }, op);
+  ok(vig.length === 4 && vig.every(v => v.seco), '6c. la ficha (seco): vigFiltrar_ de las 4 fuentes con seco (no cierra ni escribe)');
+  ok(op.pasos.r_pend >= 3000 && op.pasos.r_ret >= 3000 && 'r_dev' in op.pasos && 'r_dec' in op.pasos && 'r_prom' in op.pasos, '6c. cada fuente apunta sus ms (r_pend, r_dev, r_ret, r_dec, r_prom)');
+  vig.length = 0; ctx.listaFuentes_({ email: 'a@x' }, { ses: false });
+  ok(vig.length === 4 && !vig.some(v => v.seco), '6c. fuera de la ficha sigue cerrando por vigencia (sin seco)');
+  leidas.length = 0;
+  const oc = { ses: false, seco: true, hasta: FakeDate.now() + 4000 };
+  ctx.listaFuentes_({ email: 'a@x' }, oc);
+  ok(oc.cortada === true && leidas.join() === 'pend,ret' && leidas.indexOf('dec') < 0, '6c. con el plazo vencido se corta antes de la siguiente fuente (cortada)');
 }
 /* 5. Cableado */
 {

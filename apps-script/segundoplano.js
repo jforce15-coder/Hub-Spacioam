@@ -178,6 +178,13 @@ function spMismoPedido_(a, b) {
   if (na === nb) return true;
   try { return vozEnvioParecido_(na, nb) >= 0.85; } catch (e) { return false; }
 }
+/* ¿El mismo encargo dicho otra vez? spMismoPedido_ o uno contiene al otro (normalizados, con al menos 30 letras). Lo usan la
+   secretaria (vozficha.js) y los encargos a Claudio (claudiofondo.js). Guardia 7-dic-2026 (pc1796658549005). */
+function pedidoParecido_(a, b) {
+  if (spMismoPedido_(a, b)) return true;
+  var na = calleNorm_(a), nb = calleNorm_(b), corto = na.length <= nb.length ? na : nb, largo = corto === na ? nb : na;
+  return corto.length >= 30 && largo.indexOf(corto) >= 0;
+}
 /* Lo que sigue en segundo plano para él (los anillos, orbita.js): de la voz, en curso y de los últimos 15 min. */
 function spEnCurso_(adm) {
   var l = []; try { l = orbitaLeer_(adm.email, false); } catch (e) {}

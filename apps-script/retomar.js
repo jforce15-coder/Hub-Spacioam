@@ -112,10 +112,10 @@ function retVoz_(l, ahora) {
   if (urg) vig = [urg].concat(vig.filter(function (x) { return x !== urg; }));
   return { urgente: urg, lista: vig, fuera: fuera };
 }
-function retFicha_(adm, nom) {
+function retFicha_(adm, nom, o) {
   /* La lista de Alma (lista.js, #1036): la voz la lee en lugar de VOZ_RET (ya trae los temas por retomar, ligados por ret_id). */
-  if (typeof listaFicha_ === 'function') { var lf = null; try { lf = listaFicha_(adm); } catch (e) { console.error('listaFicha_: ' + e); } if (lf) return lf; }
-  var l0 = retLeer_(adm); if (typeof vigFiltrar_ === 'function') l0 = vigFiltrar_('retomar', l0, { adm: adm });   // vigencia.js: lo que ya no aplica no llega a la voz
+  if (typeof listaFicha_ === 'function') { var lf = null; try { lf = listaFicha_(adm, o); } catch (e) { console.error('listaFicha_: ' + e); } if (lf) return lf; }
+  var l0 = retLeer_(adm); if (typeof vigFiltrar_ === 'function') l0 = vigFiltrar_('retomar', l0, { adm: adm, seco: !!(o && o.hasta) });   // vigencia.js: lo que ya no aplica no llega a la voz
   var v = retVoz_(l0, Date.now()), l = v.lista; if (!l.length) return null;
   /* Juan, 25-nov-2026 (#1036, cambia #607): Alma nunca abre con un pendiente, ni con el urgente. Primero escucha y atiende;
      al terminar, lo dice la app en el Modo calle o en conferencia. En la llamada, solo si él pregunta. */

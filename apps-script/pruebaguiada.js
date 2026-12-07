@@ -617,7 +617,7 @@ function pruebaNotaGuardar_(adm, b) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var a = { ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto || (adj ? (/^audio/.test(adj.mime) ? 'Nota de voz' : 'Foto') : '') };
-    if (adj) a.adjunto = adj; if (b.voz) a.voz = true; if (donde) a.donde = donde; if (cid) a.cid = cid;
+    if (adj) a.adjunto = adj; if (b.voz || b.nota_voz) a.voz = true; if (donde) a.donde = donde; if (cid) a.cid = cid;
     if (pv) return pvNotaGuardar_(pv, a);
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
     m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);

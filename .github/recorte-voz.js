@@ -55,7 +55,7 @@ R("delete this.vozLookup_"); vm.runInContext(require('fs').readFileSync(path.joi
 ok(/NUNCA lookup_reservation/.test(R('vozLookup_')({ caller_id: '50200000001' }).NO_LA_VUELVAS_A_LLAMAR || ''), 'A1 · lookup_reservation con un administrador: «no la vuelvas a llamar»');
 
 /* ── A3, A4–A6, A5 · secretaria ── */
-const cache = {}; ctx.CacheService = { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove() {} }) };
+const cache = {}; ctx.CacheService = { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) };
 ctx.Utilities = Object.assign({}, ctx.Utilities, { computeDigest: (a, t) => Array.from(Buffer.from(String(t))), base64Encode: b => Buffer.from(b).toString('base64') });
 let llamadas = 0, encolado = 0; ctx.vozSecretaria_ = b => { llamadas++; if (b.pedido === 'falla') throw new Error('x'); return b.pedido === 'no' ? { ok: false, error: 'No encontré al huésped.' } : { ok: true, resultado: 'Listo.' }; };
 ctx.vozSecEncolar_ = () => { encolado++; return {}; }; ctx.vozEsConferencia_ = () => false;

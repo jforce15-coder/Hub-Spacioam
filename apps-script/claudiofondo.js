@@ -17,6 +17,29 @@
 var PC_MS_ = null;   // { parte: ms } mientras se mide un pedido para Claudio
 function pcMs_(k, t0) { if (PC_MS_) PC_MS_[k] = (PC_MS_[k] || 0) + (Date.now() - t0); }
 var PC_VOZ_PREF_ = 'PCVOZ_', PC_VOZ_INTENTOS_ = 3, PC_VOZ_CORRE_ = 'pcvoz_corre';
+/* Guardia 7-dic-2026 (pc1796658549005): antes de lanzar, los encargos del mismo administrador de menos de PC_VOZ_JUNTAR_MS_
+   entre sí se juntan en uno (el más largo si dicen lo mismo; «Y además:» si son distintos), y uno igual al último mandado
+   hace menos de PC_VOZ_REPETIDO_MS_ no sale (claudio_fondo con repetido). */
+var PC_VOZ_JUNTAR_MS_ = 60000, PC_VOZ_REPETIDO_MS_ = 180000;
+function paraClaudeVozParecido_(a, b) { try { return pedidoParecido_(a, b); } catch (e) { return String(a) === String(b); } }
+function paraClaudeVozJuntar_(p, x) {
+  var n = 0;
+  paraClaudeVozClaves_(p).forEach(function (k) {
+    var y = null; try { y = JSON.parse(p.getProperty(k) || 'null'); } catch (e) {}
+    if (!y || !y.texto || y.email !== x.email || Math.abs(Number(y.t) - Number(x.t)) >= PC_VOZ_JUNTAR_MS_) return;
+    if (paraClaudeVozParecido_(x.texto, y.texto)) { if (String(y.texto).length > String(x.texto).length) x.texto = y.texto; }
+    else x.texto = String(x.texto + '\n\nY además: ' + y.texto).slice(0, 8000);
+    p.deleteProperty(k); n++;
+  });
+  if (n) x.unidos = n;
+  return x;
+}
+function paraClaudeVozRepetido_(x) {
+  try {
+    var u = JSON.parse(CacheService.getScriptCache().get('pcvoz_ult_' + x.email) || 'null');
+    return !!(u && Number(x.t) - Number(u.t) < PC_VOZ_REPETIDO_MS_ && paraClaudeVozParecido_(u.texto, x.texto));
+  } catch (e) { return false; }
+}
 
 /* Guarda el pedido para mandarlo en segundo plano. Devuelve true si quedó guardado (entonces ya existe). */
 function paraClaudeVozEncolar_(adm, texto, nivel) {
@@ -26,7 +49,9 @@ function paraClaudeVozEncolar_(adm, texto, nivel) {
     if (L) x.lit = { conv: L.conv || '', copia: String(L.copia || '').slice(0, 3000), hasta: L.hasta || Date.now() };
     var k = PC_VOZ_PREF_ + x.t + '_' + Math.floor(Math.random() * 1e6);
     PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(x));
-    paraClaudeVozDisparador_(2000);
+    /* 6 s (antes 2): una segunda frase de la misma llamada alcanza a juntarse con la primera (guardia 7-dic-2026,
+       pc1796658549005: Claudio se lanzó dos veces, 15:45:40 y 15:46:06, por dos encargos casi iguales). */
+    paraClaudeVozDisparador_(6000);
     return true;
   } catch (e) { console.error('paraClaudeVozEncolar_: ' + e); return false; }
 }
@@ -55,6 +80,8 @@ function paraClaudeVozProcesar_() {
       var raw = p.getProperty(ks[0]); p.deleteProperty(ks[0]);   // se saca antes de mandarlo: nunca se repite
       var x = null; try { x = JSON.parse(raw || 'null'); } catch (e) {}
       if (!x || !x.texto) continue;
+      paraClaudeVozJuntar_(p, x);
+      if (!x.n && paraClaudeVozRepetido_(x)) { vozTraza_('claudio_fondo', {}, { ok: true, repetido: true }); continue; }
       paraClaudeVozMandar_(p, x); hechos++;
     }
   } finally { c.remove(PC_VOZ_CORRE_); }
@@ -67,6 +94,8 @@ function paraClaudeVozMandar_(p, x) {
   var out = { ok: false };
   try {
     if (x.lit) literalLlamadaPoner_(x.lit.conv, x.lit.copia, x.lit.hasta); else LITERAL_LLAMADA_ = null;
+    if (x.unidos) out.unidos = x.unidos;
+    try { CacheService.getScriptCache().put('pcvoz_ult_' + x.email, JSON.stringify({ t: x.t, texto: String(x.texto).slice(0, 4000) }), 600); } catch (e) {}
     var r = claudeMandarYa_(adm, x.texto, { nivel: x.nivel });
     try { opGuardar_(adm, 'alma', 'llamada', r.texto, [], CHAT_DESARROLLO_); } catch (e) { console.error('paraClaudeVozMandar_ chat: ' + e); }
     out.ok = !(r.claude && !r.claude.ok);

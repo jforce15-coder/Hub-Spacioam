@@ -272,6 +272,10 @@ jobs:
         # 2-dic-2026 (#1193): la ficha de la app tardaba 16-18 s (Jornada 4-9 s, La lista 2-7 s sin tope).
         run: node .github/ficha-adelantado.js apps-script
 
+      - name: La secretaria no repite un encargo, el que llega mientras la primera trabaja o uno casi igual de hace menos de 2 min sale con ya_pedido (dobles)
+        # 7-dic-2026 (#1444, pc1796658549005): tres secretaria en segundo plano cortadas por ElevenLabs y Claudio lanzado dos veces.
+        run: node .github/sec-repetida.js apps-script
+
       - name: Huella de las herramientas de voz, solo se guarda si cada herramienta quedó en el agente; si falta alguna, la siguiente vuelta reintenta (dobles)
         # 17-nov-2026: el Hub guardó la huella sin que las 5 del anillo quedaran en ElevenLabs; voz_sync decía «sin_cambios» y hubo que forzarlas con voz_tools.
         run: node .github/voz-huella.js apps-script

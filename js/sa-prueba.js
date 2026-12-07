@@ -165,6 +165,8 @@
   function sonido(n) { try { var a = new Audio(SONIDOS + n + ".wav"); a.volume = 0.9; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
   /* Cuándo pasa al cuadrado: en cuanto se oye voz (nivel en unidades de la llamada) o a los cuadro_ms, lo que llegue antes. */
   var MICV = { cuadro_ms: 800, voz: 0.06 };
+  /* «Debería: …» una sola vez: los guiones ya escriben «Debería…» (CLAUDE.md §7) y la pantalla lo repetía. */
+  function deberiaTxt(s) { s = String(s || "").trim(); return /^deber[ií]a\b/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : "Debería: " + s; }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
   var ICO = {
     atras: '<path d="M15 5l-7 7 7 7"/>', comentar: '<path d="M4 12a8 7.5 0 1 1 3.6 6.3L4 20l1-3.6A7.3 7.3 0 0 1 4 12z"/>',
@@ -711,7 +713,7 @@
         pasos.forEach(function (x, i) {
           var r = S.resp[i], li = el("li", r === "funciono" ? "ok" : r || ""), t = el("div");
           li.appendChild(el("i", "", r === "funciono" ? "✓" : r === "no" ? "✕" : r === "raro" ? "!" : String(i + 1)));
-          t.appendChild(el("b", "", x.haces)); t.appendChild(el("small", "", "Debería: " + x.deberia)); li.appendChild(t); ol.appendChild(li);
+          t.appendChild(el("b", "", x.haces)); t.appendChild(el("small", "", deberiaTxt(x.deberia))); li.appendChild(t); ol.appendChild(li);
         });
         v.appendChild(ol);
         S.apie = el("div", "sap-apie"); v.appendChild(S.apie); pintarPie();
@@ -980,7 +982,7 @@
         var pasos = S.prueba ? (S.prueba.pasos.length ? S.prueba.pasos : S.lee) : [];
         if (pasos.length) {
           caja.appendChild(el("h3", "", "Los pasos")); var ol = el("ol");
-          pasos.forEach(function (x) { var li = el("li", "", x.haces); li.appendChild(el("small", "", "Debería: " + x.deberia)); ol.appendChild(li); }); caja.appendChild(ol);
+          pasos.forEach(function (x) { var li = el("li", "", x.haces); li.appendChild(el("small", "", deberiaTxt(x.deberia))); ol.appendChild(li); }); caja.appendChild(ol);
         }
         if (!S.bAyuda.length && !pasos.length) caja.appendChild(el("p", "", "Tócalo con el dedo, como en el de verdad. Para verlo más grande, «Pantalla completa»; con dos dedos se acerca."));
         return caja;

@@ -13,6 +13,10 @@
         exacto sin velocidad de lado; el paso es de tiempo real (dt): a 30 o a 120 cuadros por segundo cae igual.
      6. Conectado: la entrada usa el plan (semilla nueva cada vez), lo dibuja (vaivén y giro) y un toque mientras cae lo
         asienta al instante.
+     7. Las otras aperturas (Juan, 7-dic-2026: «3 o 4 aperturas alternativas»; ENTRADA y AlmaFisica.entrada): aparece,
+        flota, decidido y globo, cada una con su carácter (decidido el más rápido, globo el más lento y blando), con orden
+        y azar como la caída, lo sólido con su peso, sin saltos y llegando a su lugar exacto; sa-nav elige cuál con
+        rocaAperturaEstilo (rotan, ?apertura= o el favorito; con reducir movimiento, aparece) y se la pasa a gravedad.
    node .github/caida-con-peso.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -112,7 +116,58 @@ ok(/now - F\.entra < CAE\.tarde_ms && !f\.caida\) lanzar\(f, planear\(\[lugar\(e
 ok(/paso\(f, f\.rit \|\| f\.espera > 0 \? dtR : dt, b\.ox, b\.oy, M, F\.esc\)/.test(FIS) && /var k = ritmo\(\), dtR = dt \* k;/.test(FIS) && /F\.esc = escala\(w\.innerHeight\)/.test(FIS), '6 · la página corre el mismo paso con la escala de su pantalla, y la entrada con el reloj de la roca (el Ritmo de Alma, ritmo())');
 ok(/var tx = \(f\.px \+ f\.fx \+ f\.cx( \+ tj \* \.35)?\)/.test(FIS) && /\+ f\.cr( \+ f\.er \+ tj)?;/.test(FIS) && /f\.px \+ \(f\.fx \|\| 0\) \+ \(f\.cx \|\| 0\)/.test(FIS),
   '6 · se dibujan el vaivén y el giro, y caja() mide su lugar sin ellos');
-ok(/if \(f\.d0 \|\| f\.espera > 0\) \{ asentar\(f\); return; \}/.test(FIS) && /function asentar\(f\) \{ f\.y = 0; f\.v = 0; f\.caida = false; f\.espera = 0; f\.d0 = 0;/.test(FIS),
+ok(/if \(f\.d0 \|\| f\.espera > 0( \|\| f\.ent)?\) \{ asentar\(f\); return; \}/.test(FIS) && /function asentar\(f\) \{ f\.y = 0; f\.v = 0; f\.caida = false; f\.espera = 0; f\.d0 = 0;/.test(FIS),
   '6 · un toque mientras cae lo asienta al instante en su lugar');
+
+/* 7 · las otras aperturas */
+const EN = E.entrada || {}, ES = EN.estilos || {}, NAVc = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8'), RT = JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8'));
+const LISTA = ((RT.apertura || {}).estilos || {}).lista || [];
+ok(typeof A.entrada === 'function' && LISTA[0] === 'cae' && LISTA.length >= 4 && LISTA.slice(1).every((k) => ES[k]) && Object.keys(ES).every((k) => LISTA.indexOf(k) >= 0),
+  '7 · ROCA.apertura.estilos.lista (' + LISTA.join(', ') + ') = la caída más cada estilo de ENTRADA (js/alma-fisica.js), y AlmaFisica.entrada existe', 'ds/tokens/roca.json');
+const BOT = [[150, 600, 630, 56, 1], [240, 600, 630, 56, 1], [52, 790, 830, 76, 1], [275, 790, 815, 200, 1], [36, 34, 56, 40, 0], [354, 34, 56, 40, 0], [195, 690, 712, 120, 0]].map((b) => ({ x: b[0], y: b[1], fondo: b[2], ancho: b[3], solido: !!b[4] }));
+const durEst = {};
+Object.keys(ES).forEach((es) => {
+  for (const [nm, H, W] of [['iPhone', 844, 390], ['iPad', 1180, 820]]) {
+    const L = BOT.map((b) => Object.assign({}, b, { x: b.x * W / 390, y: b.y * H / 844, fondo: b.fondo * H / 844 })), e = Math.max(.6, Math.min(2, H / 844));
+    const P = A.planear(L, { estilo: es, alto: H, ancho: W, semilla: 21 }), Q = A.planear(L, { estilo: es, alto: H, ancho: W, semilla: 22 });
+    const esp = P.cuerpos.map((c) => c.espera), dif = P.cuerpos.some((c, i) => Math.abs(c.espera - Q.cuerpos[i].espera) > .005);
+    ok(P.estilo === es && Math.min(...esp) === 0 && Math.max(...esp) >= .15 && new Set(esp.map((x) => x.toFixed(3))).size >= L.length - 1 && dif && P.total <= 2.2,
+      `7 · ${es} (${nm}): no salen todos a la vez (de 0 a ${Math.max(...esp).toFixed(2)} s), dos semillas dan aperturas distintas y todo dura ${P.total.toFixed(2)} s (≤ 2,2 a velocidad 1)`);
+    let salto = 0, malFin = 0, malIni = 0, peorO = 0;
+    P.cuerpos.forEach((c) => {
+      let prev = null; const h = 1 / 120;
+      for (let t = 0; t <= c.dur + h; t += h) {
+        const q = A.entrada(c, t, e);
+        if (prev && (prev.o > .05 || q.o > .05) && !(c.va && t > c.va - h && t < c.va + h)) salto = Math.max(salto, Math.hypot(q.x - prev.x, q.y - prev.y) / Math.max(1, (c.estilo === 'decidido' ? c.dist / c.va : 0) * h));
+        if (q.o < 0 || q.o > 1) peorO++;
+        prev = q;
+      }
+      const f = A.entrada(c, c.dur, e); if (!f.fin || f.x || f.y || f.rot || f.sx !== 1 || f.sy !== 1 || f.o !== 1) malFin++;
+      const i0 = A.entrada(c, 0, e); if (es === 'decidido' ? Math.abs(i0.x) < c.dist - 1 : i0.o > .01) malIni++;
+    });
+    ok(!malFin && !malIni && !peorO && salto < 6, `7 · ${es} (${nm}): ` + (es === 'decidido' ? 'entra desde afuera de la pantalla' : 'empieza sin verse') + `, sin saltos (peor ${salto.toFixed(1)}) y llega a su lugar exacto, quieto y entero` + (malFin ? ' → ' + malFin + ' no terminan en su lugar' : ''));
+    if (nm === 'iPhone') durEst[es] = P.cuerpos.reduce((m, c) => Math.max(m, c.dur), 0);
+  }
+});
+if (ES.decidido && ES.globo && ES.aparece) {
+  ok(durEst.decidido < durEst.globo && durEst.aparece < durEst.globo && ES.decidido.hz > 3 * ES.globo.hz,
+    `7 · cada una con su carácter: decidido rápido y nervioso (${durEst.decidido.toFixed(2)} s, rebote de ${ES.decidido.hz} Hz), globo lento y blando (${durEst.globo.toFixed(2)} s, ${ES.globo.hz} Hz)`);
+  const c0 = { estilo: 'globo', dur: ES.globo.dur_s, fase: 0, solido: false }, c1 = Object.assign({}, c0, { solido: true });
+  let sq = 0; for (let t = 0; t < ES.globo.dur_s; t += .01) sq = Math.max(sq, A.entrada(c0, t, 1).sx / A.entrada(c0, t, 1).sy);
+  const y5 = (c) => A.entrada(c, .2, 1).y;   // a los 0,2 s el sólido todavía va más arriba
+  ok(sq > 1.02 && Math.abs(y5(c1)) > Math.abs(y5(c0)) - 1e-9, `7 · el globo se aplasta suave al asentarse (ancho/alto hasta ${sq.toFixed(3)}) y lo sólido baja con su peso (más lento que el vidrio)`);
+}
+ok(/F\.plan = planear\(V\.map\(lugar\), \{ semilla: op\.semilla, alto: H, ancho: W, centro: op\.centro, estilo: F\.estilo \}\)/.test(FIS) && /f\.ent = p\.estilo \? \{ c: p, t: 0/.test(FIS) && /var en = entrando\(f, dtR\)/.test(FIS) && /return f\.espera > 0 \|\| !!f\.d0 \|\| !!f\.ent/.test(FIS) && /f\.ent = null; \}/.test(FIS),
+  '7 · conectado: gravedad({ estilo }) planea con su estilo, cada botón entra con su pose al ritmo de la roca (entrando, dtR), va por la capa de vuelo y un toque lo asienta ya');
+const iSrc = (() => { const i = NAVc.indexOf('function rocaAperturaEstilo('); if (i < 0 || NAVc.indexOf('function rocaAperturaEstilo(', i + 1) >= 0) return null; let j = NAVc.indexOf('{', i), n = 0, k = j; for (; k < NAVc.length; k++) { if (NAVc[k] === '{') n++; else if (NAVc[k] === '}' && --n === 0) break; } return NAVc.slice(i, k + 1); })();
+const elige = iSrc ? new Function(iSrc + '; return rocaAperturaEstilo;')() : null;
+ok(!!elige, '7 · sa-nav.js tiene una sola rocaAperturaEstilo');
+if (elige) {
+  const AP = RT.apertura, vistos = LISTA.map((_, i) => elige(i, AP, false, null));
+  ok(vistos.join() === LISTA.join() && elige(LISTA.length, AP, false, null) === LISTA[0] && elige(2, AP, false, 'globo') === 'globo' && elige(2, AP, false, 'toString') === LISTA[2] && elige(3, AP, true, 'decidido') === 'aparece',
+    '7 · rocaAperturaEstilo: rota uno distinto en cada inicio (' + vistos.join(' → ') + '), respeta el fijo (?apertura= o el favorito) si existe y con reducir movimiento da aparece');
+}
+ok(/var es = rocaAperturaEstilo\(ie, AP, RM, op\.estilo \|\| qe \|\| fav\);/.test(NAVc) && /AF\.gravedad\(\{ menos: [^\n]*estilo: es === "cae" \? null : es \}\)/.test(NAVc) && /w\.SANav\.aperturaEstilo = es;/.test(NAVc),
+  '7 · la apertura del inicio elige con rocaAperturaEstilo, se lo pasa a AlmaFisica.gravedad y lo deja en SANav.aperturaEstilo');
 
 process.exit(fallo);

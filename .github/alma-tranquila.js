@@ -14,6 +14,10 @@
    5. En la llamada, los ojos van con lo que se dice (ROCA.cara.llamada.gestos, de rocaGesto).
    6. Al colgar (ROCA.viajes.colgar): tocar la roca en la llamada la cuelga y la roca se queda; un toque enseguida no hace
       nada; los cambios de lugar en la llamada y al colgar van con el viaje de la roca, no con el resorte rápido.
+   7. Quieta en su lugar (Juan, 7-dic-2026: «Alma debería permanecer en el centro lista para ser usada. No debería moverse
+      hasta que entre a sleep mode por inactividad»): en el inicio, fuera de la conversación, la roca no flota, no se ladea
+      con la mirada y las Microexpresiones del reposo no le mueven el cuerpo (solo respira y parpadea).
+      Decisión 015 (docs/decisiones/015-inicio-quieto.md)
    La parte con navegador (mide la roca cuadro a cuadro al colgar) es .github/colgar-roca-navegador.js.
    node .github/alma-tranquila.js [raíz] */
 const fs = require('fs'), path = require('path');
@@ -100,5 +104,22 @@ ok(/var qt = rocaColgarToque\(/.test(up) && /if \(qt === "colgar"\) almaEnd\(fal
 ok(/AL\.finT = Date\.now\(\)/.test(fuente('almaEnd') || ''), '6 · almaEnd anota cuándo colgó');
 const pv = fuente('piedraViaje') || '';
 ok(/rocaViaje\(est, dist, 1, V\.energia, RM, VJ\)/.test(pv) && /V\.anim = \{ t0: rocaAhora\(\)/.test(pv) && /\+\+TP\.gen/.test(pv), '6 · piedraViaje usa el viaje de siempre (rocaViaje, V.anim con rocaTrayecto) y cancela lo que el resorte dejó esperando');
+
+/* 7 · quieta en su lugar del inicio (Decisión 015) */
+const INI = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8');
+const vp = fuente('viajePaso') || '';
+ok(!/flota: true/.test((INI.match(/SANav\.mount\(\{[^\n]*/) || [''])[0]) && /var vivo = AL\.on && !V\.quieta && [^\n]*!RM;/.test(vp) && !/\bcasa\b/.test(vp.split('\n').filter((l) => /var vivo/.test(l)).join('')),
+  '7 · en su lugar del inicio la roca no flota: solo en la conversación (viajePaso; el inicio no pide flota). Para que se mueva, la siesta o un toque en un espacio vacío', 'js/sa-nav.js');
+const cp = fn('rocaCaraPose', ['rocaExCurva']);
+ok(!!cp, '7 · sa-nav.js tiene una sola rocaCaraPose');
+if (cp) {
+  const base = (T.espera_s + T.forma_s + T.saludo_s) * 1000, quieto = (q) => !q.roca.dy && !q.roca.rot && Math.abs(q.roca.sx - 1) < 1e-6 && Math.abs(q.roca.sy - 1) < 1e-6;
+  let mal = 0; for (let ms = 0; ms <= 40000; ms += 250) if (!quieto(cp(base + ms, T, false, { formada: true, abre: ms + 5000 }))) mal++;
+  ok(!mal, '7 · con la cara puesta y la mirada de lado, la roca no se ladea ni se mueve (40 s): mirar de lado es solo de los ojos' + (mal ? ' → ' + mal + ' cuadros con la roca movida' : ''));
+  const RP7 = T.ritmo.reposo || {}, malas = [];
+  (RP7.leves || []).forEach((p) => { for (let t = 0; t <= RP7.dura_s * 1000; t += 100) { const q = cp(base + 20000 + t, T, false, { formada: true, abre: 30000, ex: { nombre: p[0], t: t, dura: RP7.dura_s * 1000, k: RP7.k, solo: true, reposo: true } }); if (!quieto(q)) { malas.push(p[0]); break; } } });
+  ok(!malas.length, '7 · las Microexpresiones del reposo (' + (RP7.leves || []).map((p) => p[0]).join(', ') + ') solo mueven los ojos, no el cuerpo' + (malas.length ? ' → mueven la roca: ' + malas.join(', ') : ''));
+}
+ok(/solo: x\.solo, reposo: true \}/.test(ag) && /reposo: !!CA\.ex\.reposo/.test(fuente('caraPinta') || ''), '7 · caraAgenda marca las Microexpresiones del reposo (reposo) y caraPinta se lo pasa a rocaCaraPose');
 
 process.exit(fallo);

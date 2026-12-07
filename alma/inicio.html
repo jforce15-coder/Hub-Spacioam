@@ -1899,8 +1899,8 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-07-pruebas-etiqueta-icono"></script>
-<script src="../js/alma-fisica.js?v=2026-12-05-una-pantalla-viva"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-inicio-quieto"></script>
+<script src="../js/alma-fisica.js?v=2026-12-07-inicio-quieto"></script>
 <script src="../js/sa-prueba.js?v=2026-12-07-armazon-como-pienso"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-bento.js?v=2026-12-06-latido"></script>
@@ -2926,8 +2926,9 @@ window.SAPulso = {
   /* avisoDatos: false (Juan, 4-dic-2026): en el inicio el fondo, el halo y el globo de la roca abren juntos como un paquete;
      lo que llega a Pendientes no tiñe el halo (el número del botón Pendientes ya lo dice). El halo cambia solo con la conversación. */
   /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace escenas de los invitados del mes y juega con los botones y
-     los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). */
-  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true, flota: true,
+     los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). Sin flota (Juan, 7-dic-2026): en su lugar la roca
+     se queda quieta, lista para usarse, hasta la siesta o un toque en un espacio vacío. Decisión 015 (docs/decisiones/015-inicio-quieto.md) */
+  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true,
     /* Modo instrucción (Ajustes › Voz y modos): despertar a Alma no abre la conversación; escucha la instrucción (AlmaInstruccion, al final). */
     instruccion: function () { if (window.AlmaInstruccion) AlmaInstruccion.escuchar(); },
     /* Conversaciones dentro del inicio (#aligerar-inicio): las burbujas y «Todas» abren la capa de abajo (AlmaConv), no otra página. */
@@ -5633,7 +5634,7 @@ window.SAPulso = {
        del tamaño de la roca sin voz ni respiración (SANav.piedra); el centro, del mismo resorte (sin la caja medida). */
     var pz = null; try { pz = window.SANav && SANav.piedra ? SANav.piedra() : null; } catch (e) { pz = null; }
     /* La separación fija (Juan, 4-dic-2026: «el pulse en el tamaño más amplio interfiere con la separación… se produce un
-       salto»): en el inicio la roca flota unos px y respira. Antes las órbitas se quedaban quietas hasta que la caja medida
+       salto»): en el inicio la roca respira (y flota en la conversación). Antes las órbitas se quedaban quietas hasta que la caja medida
        se corría más de 6 px y entonces saltaban de golpe a la roca. Con la piedra a la vista, centro y radio salen de
        SANav.piedra() (su resorte, sin respiración ni voz) en cada cuadro: las órbitas la acompañan suave y la separación
        entre la órbita y la roca no cambia nunca. */

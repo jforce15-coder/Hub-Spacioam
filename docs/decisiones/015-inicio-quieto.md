@@ -31,8 +31,12 @@ su pulse… los ojos de Alma deberían seguir los iconos, con su mirada… una q
 - **Quieta no es apagada**: en su lugar la roca no flota, no pasea ni se ladea, pero **late** igual que antes del 7-dic:
   su tamaño (`ROCA.pulso.quieta`), su halo (`--halo`) y su luz (`--lit`) con el mismo ciclo (`J.p`). Medido en el
   navegador contra el commit de antes (09651f0): el halo va de 0,225 a 0,75 y la luz de 0,2 a 0,55, igual en los dos.
-- **Las aperturas salen al azar con pesos** (`ROCA.apertura.estilos.pesos`: Flotan 40, las otras 15), sin repetir la de
-  la vez anterior salvo Flotan; en 10 000 inicios Flotan sale ~43 % (`rocaAperturaEstilo`).
+- **Las aperturas salen al azar con pesos** (`ROCA.apertura.estilos.pesos`; Juan, 7-dic-2026: «La que sale más será E.
+  Luego C como segunda con mayor probabilidad»): Globo 40, Flotan 30, Caen y Decidido 15, sin repetir la de la vez
+  anterior salvo Globo y Flotan; en 10 000 inicios Globo ~42 % y Flotan ~31 % (`rocaAperturaEstilo`).
+- **Al reabrir, Aparecen** (Juan, 7-dic-2026: «B debe usarse cuando el app se está reabriendo 5 min o menos desde la
+  última apertura»): `ROCA.apertura.estilos.reabrir` (300 000 ms) con la hora de la apertura anterior
+  (`sa_alma_apertura_ts`); por eso Aparecen tiene peso 0 al azar.
 - **La roca entra en sintonía** con el estilo (`ENTRADA.roca`, `AlmaFisica.entradaRoca`, `entradaTf`): es la apertura
   misma, no un movimiento de reposo; al terminar queda quieta en su lugar exacto.
 - **Los ojos siguen a lo que vuelve** en la siesta (`rocaMiraSigue`, `siestaMira`): solo los ojos; las emociones son leves

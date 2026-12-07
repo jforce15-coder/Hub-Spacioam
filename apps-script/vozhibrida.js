@@ -492,6 +492,13 @@ function vozReportePagina_(adm, b) {
     'Voz híbrida contra el agente completo', '', 'lista', pagHuella_(token), '', '', 'código', 0, seg.html.slice(0, PAG_TROZO_), seg.html.slice(PAG_TROZO_)]);
   return { ok: true, id: id, enlace: CFG.HUB_URL + PAG_RUTA_ + '?id=' + id + '&t=' + token, comparar: c };
 }
+/* El reporte de la voz híbrida en Centro de mando › Reportes (reportes.js): Alma app › Voz, una entrega por página, para
+   siempre. Solo lo que Alma deja (el 7-dic y cuando se lo piden como reporte); el robot voz_reporte (pruebas) no entra. */
+function vozReporteGuardar_(pagId) {
+  if (typeof repEntregar_ !== 'function') return null;
+  try { return repEntregar_({ id: 'voz-hibrida', titulo: 'Voz híbrida contra el agente completo', proyecto: 'Alma app', tema: 'Voz', pedido: 'Reporte de la voz híbrida contra el agente completo', origen: 'alma' }, pagId); }
+  catch (e) { console.error('vozReporteGuardar_: ' + e); return null; }
+}
 /* Alma arma el reporte cuando se lo piden con explicar_en_pagina (paginaexplicativa.js). */
 function vozReporteTema_(tema) { return /voz h[ií]brida|cr[eé]ditos de (la )?voz|agente completo/i.test(String(tema || '')); }
 /* El 7-dic (o después, una vez): el reporte de la primera semana a Juan, en Pendientes, con el enlace. */
@@ -500,6 +507,7 @@ function vozReporteSiToca_(hoy) {
   if (hoy < dia || p.getProperty('VOZ_REPORTE_ENVIADO') === dia) return false;
   var jefe = chatPrincipal_(); if (!jefe) return false;
   var r = vozReportePagina_(jefe, { desde: vhSumarDia_(vhDesde_(), -7), hasta: vhSumarDia_(hoy, -1) });
+  vozReporteGuardar_(r.id);   // y queda en Centro de mando › Reportes
   var t = r.comparar.totales || {}, A = t.agente || {}, Hb = t.hibrida || {};
   avisoPoner_(jefe, 'voz_hibrida_reporte', { enlace: r.enlace, usd: vhNum_(r.comparar.ahorro.usd, 2), agente: vhNum_(r.comparar.base_cred_min), hibrida: vhNum_(Hb.cred_min),
     llamadas: Hb.llamadas || 0 }, 'vh:reporte:' + dia, { nivel: 2 });

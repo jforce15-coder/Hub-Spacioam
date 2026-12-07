@@ -26,7 +26,7 @@
      final solo como referencia. Los tokens de la llave de API (IA_USO) y el plan de Claude son proveedores distintos.
    · Moneda: un plan puede venir en otra moneda (moneda + monto, p. ej. un recibo en euros). El Hub no tiene todavía una
      fuente de tipo de cambio: si falta usd, se muestra el monto en su moneda y «falta USD» (no se inventa la conversión).
-   Pantalla: alma/gasto.html (Ajustes → Gasto de Alma). Voz y chat: herramienta gasto_alma («¿cuánto estamos gastando?»). */
+   Pantalla: alma/gasto.html (Centro de mando › Reportes → Gasto de Alma; antes en Ajustes). Voz y chat: herramienta gasto_alma («¿cuánto estamos gastando?»). */
 
 var GASTO_URL_ = 'https://hub.spacioam.com/alma/gasto.html';
 var GASTO_CACHE_MIN_ = 30;            // el reporte armado, en caché (lo pesado es ElevenLabs)
@@ -322,7 +322,7 @@ function gastoParaAlma_(adm) {
     lo_que_mas_pesa: r.proveedores.slice(0, 3).map(function (p) { return { nombre: p.nombre, usd: p.usd, pct: p.pct }; }), falta_dato_de: r.total.faltan,
     gasto_de_empresa_aparte: r.empresa.partes.map(function (x) { return { clase: x.titulo, usd: x.usd, sin_usd: x.sin_usd, que: x.proveedores.map(function (p) { return p.nombre; }) }; }),
     ahorro_en_curso: (r.ahorro || []).filter(function (x) { return x.estado !== 'descartado'; }).length, detalle: GASTO_URL_,
-    nota: 'Dilo simple: el número grande primero («este mes Alma va en X dólares; a este ritmo cerramos en Y»), luego lo que más pesa. Si falta dato de algo, dilo. El plan de Claude, Apple, Higgsfield (desarrollo) y Hospitable (operación) NO son gasto de Alma: si los nombras, di que son gasto de Spacio AM como empresa, aparte. El detalle está en Ajustes → Gasto de Alma.' };
+    nota: 'Dilo simple: el número grande primero («este mes Alma va en X dólares; a este ritmo cerramos en Y»), luego lo que más pesa. Si falta dato de algo, dilo. El plan de Claude, Apple, Higgsfield (desarrollo) y Hospitable (operación) NO son gasto de Alma: si los nombras, di que son gasto de Spacio AM como empresa, aparte. El detalle está en Centro de mando › Reportes → Gasto de Alma.' };
 }
 
 /* ═══ EQUIPO DE AHORRO · PARETO 80/20 ═══════════════════════════════════════════════════════════════════════════════

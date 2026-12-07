@@ -2,10 +2,10 @@
 ## Problema
 Juan pide reportes (semanales, mensuales, de una vez) y cada uno llega por un camino distinto. No hay un lugar donde verlos juntos, ubicarlos por tema ni volver a uno viejo. «Deberíamos de tener todos los reportes que hayamos pedido […] clasificados por tema o por proyecto […] y tener subclasificaciones también.»
 ## Solución
-En Pendientes aparece la pestaña Reportes. Ahí están todos los reportes, agrupados por proyecto › tema (p. ej. Alma app › Voz), cada uno marcado como recurrente o único, y con un botón para volver recurrente uno único.
+En el Centro de mando aparece la pestaña Reportes. Ahí están todos los reportes, agrupados por proyecto › tema (p. ej. Alma app › Voz), cada uno marcado como recurrente o único, y con un botón para volver recurrente uno único.
 ## Historias de usuario
 ### H1 · Ver todos los reportes en un lugar (P1)
-Como administrador principal, puedo abrir Pendientes › Reportes y ver todos los reportes pedidos, el más nuevo primero, y abrir cualquiera.
+Como administrador principal, puedo abrir Centro de mando › Reportes y ver todos los reportes pedidos, el más nuevo primero, y abrir cualquiera.
 **Por qué esta prioridad:** es el pedido central; sin esto lo demás no tiene dónde vivir.
 **Prueba sola:** con 3 reportes de ejemplo, la pestaña los muestra y cada uno abre su contenido.
 **Escenarios:** 1. **Dado** que existe el reporte semanal de llamadas, **cuando** abro Reportes, **entonces** lo veo con su fecha y lo puedo abrir.
@@ -27,8 +27,9 @@ Como administrador principal, un reporte sigue ahí después de una semana.
 - **R-01**: Todo reporte nuevo (de Alma, del Hub o de una sesión de Claude) queda en la lista con su clasificación.
 - **R-02**: Los reportes recurrentes que ya existen (llamadas, consumo de IA, reporte del mes, gasto) entran a la lista.
 - **R-03**: La clasificación tiene dos niveles: proyecto › tema (Juan, 7-dic-2026).
-- **R-04**: [ACLARAR: cuánto tiempo se guardan]
-- **R-05**: [ACLARAR: quién arma la entrega de un reporte vuelto recurrente]
+- **R-04**: Los reportes se guardan para siempre: sus páginas no vencen (Juan, 7-dic-2026).
+- **R-05**: Los recurrentes los arma Alma, con el mismo pedido y los datos de ese día (Juan, 7-dic-2026).
+- **R-07**: Los reportes que vivían en Ajustes (Gasto de Alma, Cupos, Calidad de las llamadas) se mudan a Reportes; en Ajustes queda solo una fila que lleva allá (Juan, 7-dic-2026).
 - **R-06**: Nada de datos de huéspedes en lo que se sube al repo; los reportes viven en la hoja privada.
 ## Éxito medible
 - **E-01**: Juan encuentra cualquier reporte pedido en menos de 3 toques.

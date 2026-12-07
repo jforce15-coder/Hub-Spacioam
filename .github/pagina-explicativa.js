@@ -160,7 +160,7 @@ const PEDIDO = { tema: 'Cuánto deja Mónaco B2 si subo la tarifa 10 %', datos: 
 }
 /* 7 · cableado */
 {
-  ok(/T\('explicar_en_pagina', '[^']{20,90}', \{ tema: AG_S_, datos: AG_S_ \}, \['tema'\]\)/.test(AG), 'la herramienta explicar_en_pagina, descripción mínima (tema y datos)');
+  ok(/T\('explicar_en_pagina', '[^']{20,95}', \{ tema: AG_S_, datos: AG_S_, reporte: AG_S_ \}, \['tema'\]\)/.test(AG), 'la herramienta explicar_en_pagina, descripción mínima (tema, datos y reporte: Centro de mando › Reportes, 7-dic-2026)');
   ok(/case 'explicar_en_pagina': \{ var rPg = pagExplicar_\(adm, inp, AGENTE_CANAL_\)/.test(AG), 'agEjecutar_ la manda a pagExplicar_ con el canal');
   ok(/AG_SOLO_ESCRITO_ = \[[^\]]*'explicar_en_pagina'/.test(AG) && /!\/\^\(calle\|llamada\)\$\/\.test\(canal\) \|\| AG_SOLO_ESCRITO_\.indexOf\(t\.name\) < 0/.test(AG), 'solo chat y WhatsApp: la llamada y el Modo calle no la ven');
   ok(/case 'paginaVer': return json_\(pagVerApi_\(ses, body\)\)/.test(COD), 'acción paginaVer con la sesión');

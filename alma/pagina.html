@@ -73,6 +73,7 @@
       r = r || {};
       if (r.tema) { $("tema").textContent = r.tema; document.title = r.tema + " · Alma"; }
       if (r.vence) $("vence").textContent = fecha(r.vence);
+      if (r.reporte) { var k = document.querySelector("header small"); if (k) k.textContent = "Reporte"; }   // un reporte no vence (Centro de mando › Reportes)
       if (r.ok && r.estado === "preparando") {
         if (++intentos > 60) { aviso("Sigue preparándose", "Tarda más de lo normal. Vuelve a abrir el enlace en unos minutos.", false); return; }
         setTimeout(cargar, 5000); return;   // se pregunta cada 5 s hasta que el Hub la tenga lista
@@ -85,7 +86,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-07-globo-reabrir"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-reportes"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

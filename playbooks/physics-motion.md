@@ -30,7 +30,9 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Un brillo y un halo.** `rocaBrillo` es el único brillo interno (blanco cálido); las expresiones lo tiñen, nunca agregan otro. `rocaHalo` es el único halo, también para los avisos.
 - **Cada cosa con su peso.** La caída usa CAE y MATERIAL: lo sólido cae pesado, el vidrio flota y levita; nunca todos al mismo tiempo, con algo de azar; lo que cae va detrás de la roca (`capaVuelo`).
 - **Quieta en su lugar** (Juan, 7-dic-2026): en el inicio, después de la apertura, la roca no flota ni se ladea: solo respira y parpadea; se mueve con la siesta, un toque en un espacio vacío o la conversación (Decisión 015, `.github/alma-tranquila.js` 7).
-- **Las aperturas rotan** (Juan, 7-dic-2026): Caen, Aparecen, Flotan, Decidido y Globo, una distinta en cada inicio; sus números en `ENTRADA` de `js/alma-fisica.js` y la elección en `rocaAperturaEstilo` (`.github/caida-con-peso.js` 7).
+- **Las aperturas salen al azar con pesos** (Juan, 7-dic-2026): Caen, Aparecen, Flotan, Decidido y Globo; Flotan (la de menos movimiento) es la más probable y ninguna se repite seguida salvo Flotan (`ROCA.apertura.estilos.pesos`, `rocaAperturaEstilo`); sus números en `ENTRADA` de `js/alma-fisica.js`, y **la roca entra en sintonía** con el estilo (`ENTRADA.roca`, `AlmaFisica.entradaRoca`) (`.github/caida-con-peso.js` 7 y 8).
+- **Quieta no es apagada** (Juan, 7-dic-2026): en reposo la roca no se desplaza, pero su pulso y el de su halo siguen como siempre (`.github/alma-tranquila.js` 8).
+- **La mirada sigue** (Juan, 7-dic-2026): en la siesta los ojos siguen al botón que vuelve a su lugar, uno a la vez; emociones leves, solo de los ojos (`rocaMiraSigue`, `.github/alma-tranquila.js` 9).
 - **Cada 5.ª apertura es juguetona** (Atorado → Perdido → Pelea): caricaturesca, corta, y Alma ayuda.
 - **Nombres propios.** Ningún movimiento lleva el nombre de un personaje o película: se usan los nuestros (Flotar, Revoloteo, Carril, Oruga, Globo…).
 - **Con cuidado.** Respeta «reducir movimiento» y nunca más de 3 destellos por segundo.

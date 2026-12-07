@@ -708,6 +708,10 @@ jobs:
         # 7-dic-2026: «debemos de actualizar el prototipo original para que no estemos teniendo 2, 3 o 4 versiones de un
         # mismo tema… y que hagamos una limpieza para que tengamos únicamente lo relevante».
         run: node .github/prototipo-uno-solo.js apps-script
+      - name: Archivo de pruebas a los 7 días y Muestra, lo ya en la app resuelto pasa solo al Archivo, el 7 en un solo lugar, y la foto o el video opcional arriba de los pasos (dobles)
+        # 7-dic-2026: Juan decidió 7 días para el Archivo y «Puede ser un video corto o una foto según sea el caso o bien no
+        # colocar nada si no es necesario».
+        run: node .github/pruebas-archivo-muestra.js apps-script
       - name: Armazón de la prueba, un solo diseño en toda prueba, el prototipo grande, el micrófono siempre y Elegir aparte
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».

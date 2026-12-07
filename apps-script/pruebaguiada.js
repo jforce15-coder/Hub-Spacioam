@@ -87,6 +87,11 @@ function pruebaGuion_(g, op) {
     build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
   if (banco) o.banco = banco;   // el banco de prueba (una prueba visual): la escena y sus opciones, arriba de la prueba guiada
   if (enApp) o.en_app = true;   // se hace en la app misma: la pantalla de instrucciones, sin prototipo (pintarApp)
+  var mu = pruebaMuestra_(g.muestra, op); if (mu.error) return { ok: false, error: mu.error };
+  if (mu.muestra) {
+    if (banco) return { ok: false, error: 'La muestra (foto o video) es para una prueba ya en la app: un prototipo ya se ve en su banco. Pon "en_app": true y quita guion.banco, o quita guion.muestra.' };
+    o.muestra = mu.muestra;   // la Muestra: foto o video corto de lo que cambió, arriba de los pasos (pintarApp)
+  }
   var ops = pruebaOpciones_(g.opciones); if (ops.error) return { ok: false, error: ops.error };
   /* Pirámide, escalón 1 (Juan, 7-dic-2026: «me deja visualizar las opciones pero no veo ninguna opción para seleccionarla»):
      el botón Elegir sale solo de guion.opciones. Un banco que muestra A · B · C sin sus opciones en el guion no se guarda. */
@@ -94,6 +99,29 @@ function pruebaGuion_(g, op) {
   if (ops.lista.length) o.opciones = ops.lista;   // lo que Juan elige ahí mismo (A · B · C u otras), Pruebas v2 (#1220)
   var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
   return { ok: true, guion: o };
+}
+/* ── La Muestra (Juan, 7-dic-2026: «Puede ser un video corto o una foto según sea el caso o bien no colocar nada si no es
+   necesario»): una prueba «Ya en la app» puede llevar guion.muestra = { tipo: 'foto' | 'video', id } (el id que dio
+   prueba_visual_subir con muestra, privado en la carpeta de pruebas visuales) o { tipo, url: 'https://…' }. Se ve arriba de
+   los pasos (js/sa-prueba.js, muestraEl); sin muestra no se pinta nada. Con op.banco (el robot proyecto_upsert) el id se
+   busca en la carpeta y su archivo tiene que ser de ese tipo. → { muestra: {…} | null } o { error }. ── */
+var PRUEBA_MUESTRA_FORMA_ = '{"tipo":"foto"|"video","id":"<id de prueba_visual_subir con muestra>"} o {"tipo":"foto"|"video","url":"https://…"}';
+function pruebaMuestra_(x, op) {
+  if (x == null || x === '' || x === false) return { muestra: null };
+  if (typeof x !== 'object' || Array.isArray(x)) return { error: 'guion.muestra va como ' + PRUEBA_MUESTRA_FORMA_ + '; si no hace falta, no la pongas.' };
+  var tipo = String(x.tipo || '').trim().toLowerCase();
+  if (!PV_MUESTRA_TIPOS_[tipo]) return { error: 'guion.muestra.tipo va «foto» o «video» (llegó «' + String(x.tipo || '').slice(0, 20) + '»). Forma: ' + PRUEBA_MUESTRA_FORMA_ + '.' };
+  var url = String(x.url || '').trim(), dr = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{10,80})/.exec(url);
+  var id = pvId_(x.id) || (dr ? dr[1] : '');   // un enlace de Drive es su id: el archivo es privado y lo lee el Hub
+  if (!id && !url) return { error: 'La muestra no trae qué mostrar: pon "id" (súbela con prueba_visual_subir {"nombre","muestra":"' + tipo + '","mime","base64"}) o "url" (https). Forma: ' + PRUEBA_MUESTRA_FORMA_ + '.' };
+  if (!id && !/^https:\/\/[^\s"'<>]{4,500}$/.test(url)) return { error: 'La url de la muestra va completa y con https:// (sin espacios ni comillas).' };
+  if (id && op && op.banco) {
+    var f = pvArchivo_(id); if (!f) return { error: 'No encuentro esa muestra en la carpeta de pruebas visuales: súbela con prueba_visual_subir {"nombre","muestra":"' + tipo + '","mime","base64"} y pon el id que te da.' };
+    var es = PV_MUESTRA_MIME_[String(f.getMimeType ? f.getMimeType() : '').toLowerCase()];
+    var art = { foto: 'una foto', video: 'un video' };
+    if (es !== tipo) return { error: 'Esa muestra es ' + (art[es] || 'otro tipo de archivo') + ', no ' + art[tipo] + ': pon tipo «' + (es || tipo) + '» o sube el archivo correcto.' };
+  }
+  return { muestra: id ? { tipo: tipo, id: id } : { tipo: tipo, url: url } };
 }
 /* Las letras A · B · C… de los botones de un banco («A · Como Lo que pienso», data-op="A"): sus opciones para elegir. */
 function pruebaBancoLetras_(banco) {
@@ -278,6 +306,7 @@ function pruebaEmpezar_(adm, b) {
   return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
     banco: (ng && ng.banco) || g.banco || '',   // el banco de prueba: la pantalla lo pone arriba y el paso debajo (#1213)
     en_app: !!((ng && ng.en_app) || g.en_app),   // se hace en la app misma: instrucciones, sin prototipo
+    muestra: (ng && ng.muestra) || g.muestra || null,   // la Muestra (foto o video) arriba de los pasos; sin ella, nada
     opciones: (ng && ng.opciones) || g.opciones || [], anotaciones: pruebaAnotaciones_(m),   // Pruebas v2 (#1220)
     pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };

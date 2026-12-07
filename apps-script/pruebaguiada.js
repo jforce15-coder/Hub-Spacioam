@@ -541,7 +541,7 @@ function pruebaProyecto_(id) {
   return microFilasTodas_().filter(function (x) { return x.id === id; })[0] || null;
 }
 /* La foto o el audio de una nota: en una carpeta PRIVADA del Drive de alma@ (no se comparte con enlace: puede traer
-   capturas con datos). Foto hasta ~4 MB (la pantalla la achica antes), audio hasta ~3 MB. */
+   capturas con datos). Foto hasta ~4 MB (la pantalla la achica antes), audio hasta ~12 MB (el teléfono graba a 32 kbps). */
 var PRUEBA_ARCH_MIME_ = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'audio/mp4': '.m4a', 'audio/webm': '.webm', 'audio/mpeg': '.mp3' };
 function pruebaCarpeta_() {
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('PRUEBA_NOTAS_CARPETA_ID');
@@ -552,7 +552,7 @@ function pruebaArchivo_(data, mime, proyecto) {
   mime = String(mime || '').split(';')[0].toLowerCase(); if (mime === 'audio/x-m4a') mime = 'audio/mp4';
   if (!PRUEBA_ARCH_MIME_[mime]) return { error: 'Solo fotos (JPG, PNG) o notas de voz.' };
   data = String(data || '').replace(/^data:[^,]*,/, ''); if (!data) return { error: 'El archivo está vacío.' };
-  if (data.length > (/^audio/.test(mime) ? 4200000 : 5600000)) return { error: 'El archivo es muy grande.' };
+  if (data.length > (/^audio/.test(mime) ? 16000000 : 5600000)) return { error: /^audio/.test(mime) ? 'La nota de voz es muy larga (más de 10 minutos); divídela en dos.' : 'El archivo es muy grande.' };   // audio: hasta ~12 MB (Juan, 7-dic-2026: ninguna nota de voz llegó)
   var nombre = (/^audio/.test(mime) ? 'nota-de-voz-' : 'foto-') + proyecto + '-' + Date.now() + PRUEBA_ARCH_MIME_[mime];
   var f = pruebaCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(data), mime, nombre));
   return { id: f.getId(), nombre: nombre, mime: mime };

@@ -252,7 +252,7 @@
       "funcion": "Gasto de Alma",
       "app": "Alma",
       "para_juan": "Veo cuánto gasta Alma este mes, en qué, y aparte el gasto de Spacio AM.",
-      "como_verificar": ["Ajustes → Gasto.", "Se ve el total del mes y la proyección.", "Toca un rubro: muestra su detalle."],
+      "como_verificar": ["Centro de mando › Reportes › Alma app › Gasto de Alma.", "Se ve el total del mes y la proyección.", "Toca un rubro: muestra su detalle."],
       "bot": { "pagina": "alma/gasto.html", "ancho": "telefono", "ver": ["#cuerpo"], "texto": "GASTO DE ALMA" },
       "revisiones": [".github/gasto-calidad.js"]
     },
@@ -467,6 +467,13 @@
       "como_verificar": ["En la app, abre el Centro de mando › Tareas (o deja prendida solo la cuenta «Probar»).", "Ves las pruebas en la tarjeta Probar; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pruebas por probar, y la voz y el micrófono de la app.",
       "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
+    },
+    {
+      "id": "reportes", "funcion": "Reportes del Centro de mando", "app": "Alma",
+      "para_juan": "En el Centro de mando › Reportes veo todos los reportes que pedí, por proyecto › tema, recurrentes y únicos; un único lo vuelvo recurrente ahí mismo y Alma lo arma solo.",
+      "como_verificar": ["En la app, abre el Centro de mando › Reportes.", "Ves Alma app con sus temas (Gasto, Voz): Gasto de Alma, Cupos y Calidad de las llamadas.", "Toca uno: se abre su página; en uno único, «Hacerlo recurrente» ofrece cada día, semana o mes."],
+      "bot": null, "sin_bot": "Necesita la sesión del administrador principal y la lista del Hub (acción reportes).",
+      "revisiones": [".github/reportes.js", ".github/ajustes-pantalla.js"]
     },
     {
       "id": "armazon-de-la-prueba", "funcion": "Armazón de la prueba (un solo diseño en toda prueba)", "app": "Alma",

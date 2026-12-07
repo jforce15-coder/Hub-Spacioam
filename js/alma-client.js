@@ -204,6 +204,9 @@
     pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },
     /* Mapas en Alma (6-dic-2026, apps-script/mapas.js · alma/mapas.html): los borradores, rehacer el mapa e Implementar */
     mapasBorradores: function () { return call('mapasBorradores', {}); },
+    /* Centro de mando › Reportes (7-dic-2026, apps-script/reportes.js): la lista por proyecto › tema y hacer recurrente uno único */
+    reportes: function () { return call('reportes', {}); },
+    reporteRecurrente: function (o) { return call('reporteRecurrente', { id: o.id, frecuencia: o.frecuencia || '' }); },
     mapasGuardar: function (o) { return call('mapasGuardar', { id: o.id, borrador: o.borrador }); },
     mapasAjustar: function (o) { return call('mapasAjustar', { pedido: o.pedido }); },
     mapasImplementar: function (o) { return call('mapasImplementar', { id: o.id, texto: o.texto }); },

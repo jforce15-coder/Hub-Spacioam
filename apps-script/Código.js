@@ -3499,6 +3499,7 @@ function aprender() {
   try { vigSolSiToca_(); } catch (e) { console.error('vigSolSiToca_: ' + e); }   // el Vigilante de solicitudes: domingos desde las 22 h y lo que quedó a medias (vigilantesolicitudes.js)   // equipo de ahorro Pareto 80/20: cada lunes desde las 9 (gasto.js)   // la prueba del cerebro: cada lunes desde las 7 (cerebro_prueba.js)
   try { lecturaAsegurarActivador_(); lecturaSiToca_(null, { enCola: true }); } catch (e) { console.error('lectura: ' + e); }   // Lectura de la semana: el activador del sábado 7:00 de Madrid y, si no corrió, el envío del fin de semana; un armado por partes a medias sigue con su activador (lectura.js)
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
+  try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
   try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
@@ -3693,11 +3694,13 @@ function hubApi_(body) {
     switch (body.action) {
       case 'cajaNegra': return json_(cajaNegraApi_(ses, body));                             // { eventos } → por qué se cargó cada página (recargas, proceso muerto), sin ids ni textos (cajanegra.js · js/sa-sesion.js)
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
+      case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
+      case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
-      case 'gasto': return json_(gastoApi_(ses, body));                                    // Ajustes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
+      case 'gasto': return json_(gastoApi_(ses, body));                                    // Centro de mando › Reportes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
       case 'claudioModo': return json_(claudioModoApi_(ses, body));   // Ajustes → Gasto de Alma: dónde trabaja Claudio (claude_code · hibrido · tokens), solo el principal (claudioapi.js)
       case 'gastoPlanFijar': return json_(gastoPlanFijarApi_(ses, body));                  // { prov, nombre, tipo, usd, … } o { quitar } → la tabla de planes (propiedad GASTO_PLANES, nunca el repo)
-      case 'uso': return json_(cupoUso_(ses));                                             // Ajustes → Uso: cupo de Google e IA, solo el principal (cupo.js · alma/uso.html)
+      case 'uso': return json_(cupoUso_(ses));                                             // Centro de mando › Reportes → Cupos: cupo de Google e IA, solo el principal (cupo.js · alma/uso.html)
       case 'biblioteca': return json_(bibliotecaLista_(ses));                                // Ajustes → Biblioteca de Claudio: skills y documentos para Claudio (biblioteca.js · alma/biblioteca.html)
       case 'bibliotecaSubir': return json_(bibliotecaSubir_(ses, body));                     // { tipo, nombre, para_que, data+mime+archivo | texto, pedido } → lo guarda privado
       case 'bibliotecaQuitar': return json_(bibliotecaQuitar_(ses, body.id));                // { id } → Claudio ya no lo ve (el archivo se queda en el Drive)
@@ -6255,6 +6258,7 @@ function dsBotApi_(body) {
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
+      case 'reporte_guardar': return json_(reportesRobot_(body));   // una sesión de Claude deja un reporte armado en Centro de mando › Reportes; { lista } o { borrar } (reportes.js)
       case 'pagina_explicativa': return json_(pagRobot_(body));   // crear con datos de prueba, estado, HTML o borrar (paginaexplicativa.js)
       case 'gasto': return json_(gastoReporte_(body.mes, body.fresco || false));   // el reporte de gasto (gasto.js)
       case 'gasto_planes': return json_(body.planes ? (gastoPlanesGuardar_(body.planes), { ok: true, planes: gastoPlanes_() }) : { ok: true, planes: gastoPlanes_() });   // la tabla de planes desde los recibos: solo en la propiedad, nunca en el repo

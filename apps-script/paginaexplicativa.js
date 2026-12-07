@@ -63,16 +63,23 @@ function pagExplicar_(adm, inp, canal) {
   /* Voz híbrida contra el agente completo (vozhibrida.js, #1012): el reporte con gráficas se arma en código, con datos medidos. */
   if (typeof vozReporteTema_ === 'function' && vozReporteTema_(tema)) {
     var vr = vozReportePagina_(adm, {});
+    if (inp.reporte && typeof vozReporteGuardar_ === 'function') { vozReporteGuardar_(vr.id); return { ok: true, id: vr.id, enlace: vr.enlace, reporte: 'voz-hibrida', decir: 'Manda el enlace tal cual: ' + vr.enlace + ' . Ya está lista y queda guardada en Centro de mando › Reportes.' }; }
     return { ok: true, id: vr.id, enlace: vr.enlace, vence_en_dias: PAG_DIAS_, decir: 'Manda el enlace tal cual: ' + vr.enlace + ' . Ya está lista. Vence en ' + PAG_DIAS_ + ' días.' };
   }
   if (pagUsadasHoy_() >= pagTope_()) return { ok: false, error: 'Ya van ' + pagTope_() + ' páginas hoy (el tope del día). Mañana hay más.' };
   var id = 'pg' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), ahora = Date.now();
-  pagHoja_().appendRow([id, new Date(ahora).toISOString(), new Date(ahora + PAG_DIAS_ * 86400000).toISOString(), String(adm.email || ''), String(canal || ''),
+  /* Un reporte (Juan, 7-dic-2026: se guardan para siempre) no vence y queda en Centro de mando › Reportes (reportes.js). */
+  var esRep = !!String(inp.reporte || '').trim() && typeof repDesdePagina_ === 'function';
+  pagHoja_().appendRow([id, new Date(ahora).toISOString(), esRep ? REP_NUNCA_ : new Date(ahora + PAG_DIAS_ * 86400000).toISOString(), String(adm.email || ''), String(canal || ''),
     celdaTexto_(tema), celdaTexto_(datos), 'pendiente', pagHuella_(token), '', '', '', '', '', '']);
   try { PropertiesService.getScriptProperties().setProperty('PAG_PEND', '1'); } catch (e) {}
   if (!inp.ahora) pagProgramar_();
   var enlace = CFG.HUB_URL + PAG_RUTA_ + '?id=' + id + '&t=' + token;
+  if (esRep) {
+    var rp = null; try { rp = repDesdePagina_(adm, inp, id, 'alma'); } catch (e) { console.error('repDesdePagina_: ' + e); }
+    return { ok: true, id: id, enlace: enlace, reporte: rp ? rp.id : '', decir: 'Manda el enlace tal cual: ' + enlace + ' . Se arma en un minuto (si lo abre antes, espera ahí). Queda guardado en Centro de mando › Reportes' + (rp ? ', en ' + rp.proyecto + ' › ' + rp.tema : '') + '.' };
+  }
   return { ok: true, id: id, enlace: enlace, vence_en_dias: PAG_DIAS_,
     decir: 'Manda el enlace tal cual: ' + enlace + ' . Se arma en un minuto (si lo abre antes, espera ahí). Vence en ' + PAG_DIAS_ + ' días.' };
 }
@@ -133,9 +140,10 @@ function pagHtmlSeguro_(html) {
 }
 function pagHtml_(f) { return String(f.html1 || '') + String(f.html2 || ''); }
 function pagRespuesta_(f) {
-  if (f.estado === 'lista') return { ok: true, estado: 'lista', tema: String(f.tema), vence: pagIso_(f.vence), html: pagHtml_(f) };
+  var fija = typeof repEsFija_ === 'function' && repEsFija_(f.vence);   // un reporte: no vence (reportes.js)
+  if (f.estado === 'lista') return { ok: true, estado: 'lista', tema: String(f.tema), vence: fija ? '' : pagIso_(f.vence), reporte: fija || undefined, html: pagHtml_(f) };
   if (f.estado === 'error') return { ok: false, estado: 'error', error: 'No pude armar la página (' + String(f.error || 'error') + '). Pídesela a Alma otra vez.' };
-  return { ok: true, estado: 'preparando', tema: String(f.tema), vence: pagIso_(f.vence) };
+  return { ok: true, estado: 'preparando', tema: String(f.tema), vence: fija ? '' : pagIso_(f.vence), reporte: fija || undefined };
 }
 
 /* Hub con sesión (acción paginaVer): cualquier administrador, todas las veces que quiera hasta que venza. */

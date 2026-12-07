@@ -7,7 +7,9 @@
       solo cuando el Hub dice ok;
    3. tras 8 fallas de red (o 4 rechazos del Hub) manda UNA traza «rendida»; en el Hub, esa traza abre un pedido a Claudio
       sin audio ni texto (pruebaNotaRendida_), como mucho uno cada 6 h;
-   4. no queda el botón «Reintentar» y alma/inicio.html arranca la agenda al cargar.
+   4. no queda el botón «Reintentar» y alma/inicio.html arranca la agenda al cargar;
+   5. la nota viaja con nota_voz y sin «voz», y el Hub nunca manda a la voz de ElevenLabs lo que trae hub:1 (Juan, 7-dic-2026:
+      sus notas llevaban voz:true, el Hub las tomaba por ElevenLabs y las rechazaba con «llave»).
    node .github/notas-voz-reintento.js */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RAIZ = path.join(__dirname, '..');
@@ -31,9 +33,10 @@ function correr(fallas, modo) {
   const s = () => Math.round((T - 1e12) / 1000);
   const api = { nota: b => {
     if (b.traza) { log.push({ t: s(), traza: b.traza.etapa, n: b.traza.intentos, audio: 'audio' in b || 'texto' in b }); return Promise.resolve({ ok: true }); }
+    log.voz = (log.voz || 0) + ('voz' in b ? 1 : 0); log.notaVoz = (log.notaVoz || 0) + (b.nota_voz === true ? 1 : 0);
     if (fallas-- > 0) { log.push({ t: s(), envio: false }); return Promise.resolve(modo === 'hub' ? { ok: false, error: 'Drive lleno' } : { ok: false, error: 'timeout' }); }
     log.push({ t: s(), envio: true }); return Promise.resolve({ ok: true, nota: { ts: T } }); } };
-  DB.set('nv1', { cid: 'nv1', audio: 'AAAA', prueba_id: 'p1', intentos: 0, creada: T });
+  DB.set('nv1', { cid: 'nv1', voz: true, audio: 'AAAA', prueba_id: 'p1', intentos: 0, creada: T });
   win.SAPrueba.notas(api);
   return (async () => {
     for (let k = 0; k < 400; k++) { for (let j = 0; j < 30; j++) await new Promise(r => setImmediate(r)); if (!q.length) break; q.sort((a, b) => a.t - b.t); const x = q.shift(); T = x.t; x.f(); }
@@ -72,6 +75,11 @@ function correr(fallas, modo) {
   ok(r3.ok && r3.sin_pedido && pedidos.length === 1, '3. la nota de alguien que no es el principal no abre pedido');
   ok(/"etapa":"rendida"/.test(props.nota_traza || '') , '3. la traza queda para notas_voz_diag');
 
+  ok(r.log.voz === 0 && r.log.notaVoz === 11, '5. cada envío lleva nota_voz y ninguno lleva «voz» (' + r.log.voz + ' con voz, ' + r.log.notaVoz + ' con nota_voz)');
+  const cod = fs.readFileSync(path.join(RAIZ, 'apps-script/Código.js'), 'utf8');
+  ok(/e\.parameter\.voz\) \|\| \(body\.voz && !body\.hub\)\) \{ cupoCanal_\('Voz'\); return vozApi_/.test(cod), '5. el Hub solo manda a la voz de ElevenLabs lo que no trae hub:1');
+  const gu = fs.readFileSync(path.join(RAIZ, 'apps-script/pruebaguiada.js'), 'utf8');
+  ok(/if \(b\.voz \|\| b\.nota_voz\) a\.voz = true/.test(gu), '5. el Hub guarda la nota como de voz con nota_voz');
   ok(!/["']Reintentar["']|avisoBoton/.test(SRC), '4. no queda el botón «Reintentar»');
   const ini = fs.readFileSync(path.join(RAIZ, 'alma/inicio.html'), 'utf8');
   ok(/SAPrueba\.notas\(\{\s*nota:/.test(ini), '4. alma/inicio.html arranca la agenda al cargar (SAPrueba.notas)');

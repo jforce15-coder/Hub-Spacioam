@@ -14,7 +14,9 @@
      7. en la vista REAL de la app (alma/inicio.html?prueba=…, con el Hub simulado) el prototipo mide lo mismo (Juan, 5-dic-2026:
         «no puedo tomar decisiones, a penas se mira la pantalla del mockup»); y una sola pantalla viva: con la prueba abierta lo
         de debajo (el inicio y Pendientes) no se pinta y su física se detiene; al salir vuelve (Juan, 5-dic-2026: «se cae cada
-        vez que toco una opción»);
+        vez que toco una opción»). Salvo la roca de verdad (Juan, 7-dic-2026: «Alma está como estática en esta pantalla»): se
+        ve en su hueco junto a Atrás (sin taparlo), encima, se mueve con lo que dice Alma, un toque llega a la prueba, se
+        arrastra a otro lugar libre y, soltada sobre Atrás, no se queda ahí; al salir deja el hueco y vuelve a su lugar;
      8. el tope de .github/prueba-liviana.js deja pasar una prueba liviana y atrapa una pesada (vidrio y una sombra gigante).
    Necesita playwright (npm i playwright; npx playwright install chromium). La corren los bots al unir (bots-prueba.yml) y a
    mano: node .github/armazon-prueba-navegador.js */
@@ -159,7 +161,13 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     const nom = 'app ' + W + '×' + Hh, ipad = W >= 700;
     const ctx = await b.newContext({ viewport: { width: W, height: Hh }, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
     const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
-    await ctx.addInitScript(x => { try { localStorage.setItem('sa_auth', x); } catch (e) {} window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } }; }, ses);
+    await ctx.addInitScript(x => { try { localStorage.setItem('sa_auth', x); } catch (e) {} window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } };
+      /* una voz del navegador de mentira: cada frase dura 2,5 s (Chromium sin voces termina en el acto) */
+      const V = { speaking: false, u: null, t: 0, getVoices: () => [{ lang: 'es-MX', name: 'Paulina' }],
+        speak(u) { V.cancel(); V.speaking = true; V.u = u; V.t = setTimeout(() => { V.speaking = false; V.u = null; if (u.onend) u.onend(); }, 2500); },
+        cancel() { clearTimeout(V.t); const u = V.u; V.u = null; V.speaking = false; if (u && u.onend) u.onend(); } };
+      Object.defineProperty(window, 'speechSynthesis', { value: V, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    }, ses);
     await ctx.route('**/*', route => {
       const q = route.request(), u = q.url(), m = q.method();
       if (/script\.google(usercontent)?\.com/.test(u)) { let bd = {}; try { bd = JSON.parse(q.postData() || '{}'); } catch (e) {} return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(RESP[bd.action] || { ok: true, prueba: true }) }); }
@@ -178,14 +186,37 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       ok(await mic(p), nom + ' · 7 · en la app el micrófono se ve');
       ok(await cortadas(p) === '', nom + ' · 7 · en la app ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
       /* Una pantalla viva a la vez: lo de debajo del armazón no se pinta y la física del inicio se detiene; al salir, vuelve */
-      const tapa = await p.evaluate(() => { const otros = [].slice.call(document.body.children).filter(x => !x.classList.contains('sap') && x.getClientRects().length);
-        const vivos = otros.concat([].slice.call(document.querySelectorAll('body > :not(.sap) *'))).filter(x => getComputedStyle(x).visibility !== 'hidden').length;
+      const tapa = await p.evaluate(() => { const otros = [].slice.call(document.body.children).filter(x => !x.classList.contains('sap') && x.id !== 'sa-nav-root' && x.getClientRects().length);
+        const vivos = otros.concat([].slice.call(document.querySelectorAll('body > :not(.sap) *'))).filter(x => getComputedStyle(x).visibility !== 'hidden' && !x.closest('#sa-nav-root .san-ov > .san-rock')).length;
         return { clase: document.documentElement.classList.contains('sap-tapa'), otros: otros.length, vivos, fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null, sap: getComputedStyle(document.querySelector('.sap')).visibility }; });
       ok(tapa.clase && tapa.otros > 0 && tapa.vivos === 0 && tapa.sap === 'visible', nom + ' · 7 · con la prueba abierta lo de debajo no se pinta (' + JSON.stringify(tapa) + ')');
       ok(tapa.fisica !== true, nom + ' · 7 · con la prueba abierta la física del inicio se detiene (' + JSON.stringify(tapa) + ')');
+      /* La roca de verdad, viva en la prueba (js/sa-nav.js huecoDe; js/sa-prueba.js armazon y vozRoca) */
+      const ROCA = '#sa-nav-root .san-ov > .san-rock';
+      const roca = () => p.evaluate(s => { const st = document.querySelector(s), r = st.getBoundingClientRect(), at = document.querySelector('.sap-atras').getBoundingClientRect(), hu = document.querySelector('.sap [data-sa-hueco]');
+        const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }, e = document.elementFromPoint(c.x, c.y), ea = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2), h = hu && hu.getBoundingClientRect();
+        return { x: c.x, y: c.y, w: r.width, vis: getComputedStyle(st).visibility, arriba: !!(e && e.closest(s)), atras: !!(ea && ea.closest('.sap-atras')), lejos: h ? Math.hypot(h.left + h.width / 2 - c.x, h.top + h.height / 2 - c.y) : 1e9,
+          tapaAtras: !(r.right <= at.left || r.left >= at.right || r.bottom <= at.top || r.top >= at.bottom), lugar: SANav.tapada().lugar }; }, ROCA);
+      let rc = await roca();
+      ok(rc.vis === 'visible' && rc.arriba && rc.lejos < 6 && rc.lugar === 'hueco', nom + ' · 7 · la roca de verdad se ve en su hueco de la prueba, encima (' + JSON.stringify(rc) + ')');
+      ok(rc.atras && !rc.tapaAtras, nom + ' · 7 · la roca no tapa Atrás ni le roba el toque (' + JSON.stringify(rc) + ')');
+      const anchos = []; await p.evaluate(() => { SAPrueba.voz.decir('Hola, este es el paso uno: toca Color y luego Azul.'); }); await p.waitForTimeout(1000);   // el puente de la app no contesta: 0,9 s y va al navegador
+      for (let i = 0; i < 12; i++) { anchos.push((await roca()).w); await p.waitForTimeout(80); }
+      await p.evaluate(() => SAPrueba.voz.callar());
+      ok(Math.max(...anchos) - Math.min(...anchos) > 3, nom + ' · 7 · la roca se mueve con lo que dice Alma (' + anchos.map(Math.round).join(' ') + ')');
+      await p.evaluate(() => { window.__toque = 0; document.querySelector('.sap').addEventListener('sa-roca', () => window.__toque++); });
+      rc = await roca(); await p.mouse.click(rc.x, rc.y); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => window.__toque) === 1, nom + ' · 7 · un toque a la roca llega a la prueba (sa-roca)');
+      await p.evaluate(() => SAPrueba.voz.callar());
+      const arrastra = async (x, y) => { const a = await roca(); await p.mouse.move(a.x, a.y); await p.mouse.down(); for (let i = 1; i <= 15; i++) { await p.mouse.move(a.x + (x - a.x) * i / 15, a.y + (y - a.y) * i / 15); await p.waitForTimeout(16); } await p.mouse.up(); await p.waitForTimeout(1300); return roca(); };
+      rc = await arrastra(W - 50, Hh * 0.45);
+      ok(rc.lejos > 100 && rc.lugar !== 'hueco' && rc.arriba, nom + ' · 7 · la roca se arrastra a otro lugar libre y se queda (' + JSON.stringify(rc) + ')');
+      rc = await arrastra(30, 30);
+      ok(!rc.tapaAtras && rc.atras, nom + ' · 7 · soltada sobre Atrás, la roca no se queda encima (' + JSON.stringify(rc) + ')');
       await p.click('.sap-atras'); await p.waitForTimeout(700);
-      const fuera = await p.evaluate(() => ({ clase: document.documentElement.classList.contains('sap-tapa'), sap: !!document.querySelector('.sap'), fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null }));
+      const fuera = await p.evaluate(() => ({ clase: document.documentElement.classList.contains('sap-tapa'), sap: !!document.querySelector('.sap'), fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null, roca: SANav.tapada(), hueco: document.getElementById('sa-nav-root').classList.contains('san-hueco') }));
       ok(!fuera.clase && !fuera.sap && fuera.fisica !== false, nom + ' · 7 · al salir de la prueba el inicio vuelve a verse y a moverse (' + JSON.stringify(fuera) + ')');
+      ok(!fuera.roca.on && !fuera.hueco && fuera.roca.lugar === null, nom + ' · 7 · al salir, la roca deja el hueco y vuelve a su lugar (' + JSON.stringify(fuera) + ')');
       ok(!errs.length, nom + ' · 7 · sin errores (' + errs.slice(0, 2).join(' · ') + ')');
     }
     await ctx.close();

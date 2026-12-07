@@ -51,7 +51,7 @@
        Nada de barras de nivel. */
     ".sap-mic{position:relative;transition:background-color .2s}.sap-mi{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .22s ease,transform .34s cubic-bezier(.3,1.4,.5,1)}",
     ".sap-mi-p{opacity:.001;transform:scale(.3) rotate(-45deg)}.sap-para>.sap-mi-m{opacity:.001;transform:scale(.3)}.sap-para>.sap-mi-p{opacity:1;transform:none}",
-    ".sap-aviso{position:absolute;z-index:9;right:14px;top:calc(58px + env(safe-area-inset-top,0px));max-width:calc(100% - 28px);padding:8px 14px;border-radius:16px;background:#23211F;color:#F4F2EF;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);pointer-events:none}.sap-aviso:empty{display:none}.sap-aviso.toca{pointer-events:auto}.sap-avb{margin-left:8px;border:0;border-radius:999px;padding:4px 11px;background:#F4F2EF;color:#23211F;font:600 12px/1.3 Montserrat,system-ui,sans-serif;cursor:pointer}",
+    ".sap-aviso{position:absolute;z-index:9;right:14px;top:calc(58px + env(safe-area-inset-top,0px));max-width:calc(100% - 28px);padding:8px 14px;border-radius:16px;background:#23211F;color:#F4F2EF;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);pointer-events:none}.sap-aviso:empty{display:none}",
     ".sap-menu{position:absolute;right:14px;top:56px;z-index:8;min-width:230px;padding:6px;border:1px solid #DDD8D2;border-radius:16px;background:#fff;box-shadow:0 24px 50px -24px rgba(40,30,25,.45);display:none}.sap-menu.on{display:block}",
     ".sap-menu button{display:flex;width:100%;min-height:44px;align-items:center;gap:10px;border:0;border-radius:10px;background:transparent;padding:0 12px;color:#23211F;font:500 14px Montserrat,system-ui,sans-serif;text-align:left}.sap-menu button:active{background:#F3EFEA}",
     /* El cuerpo: el título, el escenario y, abajo, la tira y sus opciones (se desliza si no cabe; nada tapa el prototipo) */
@@ -422,9 +422,18 @@
 
   /* ── Notas de voz que todavía no llegan al Hub (Juan, 7-dic-2026: «dice que se está guardando y se guarda en teoría, no
      debería de pasar esto»). Cada grabación queda primero en el teléfono (IndexedDB «alma-notas-voz») y se borra de ahí
-     solo cuando el Hub dice ok. Si la red falla, tarda o se cierra la prueba, se reintenta con «Reintentar» y sola la próxima
-     vez que se abre cualquier prueba; su cid hace que el Hub no la guarde dos veces (pruebaNota_, pruebaguiada.js). ── */
-  var NV = { mem: {}, db: null, yendo: {}, MAX: 6 };
+     solo cuando el Hub dice ok. Si la red falla, tarda o se cierra la prueba, se vuelve a mandar sola (nvAgenda, abajo); su
+     cid hace que el Hub no la guarde dos veces (pruebaNota_, pruebaguiada.js).
+     Reintento solo (Juan, 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera
+     de esa pantalla… los primeros 3 intentos… un poco corta. Luego se hace una pausa, tal vez de unos 5 o 10 minutos… se
+     esperan otros 5 minutos y así… y automáticamente debe mandársele a Claudio»). Una sola agenda para todas: tras cada
+     falla espera ESPERAS[fallas − 1] (10 s, 30 s, 1 min, luego 10 min) y después CADA (5 min), sin tope; nadie la borra sin
+     el ok del Hub y ya no hay botón para reintentar. Corre con la prueba abierta o cerrada: la arranca SAPrueba.notas(api) al
+     cargar el inicio y vuelve a mirar al volver la red (online) o la app (visibilitychange). Si el Hub la rechaza 4 veces, o
+     tras 8 fallas de red o de tiempo, el teléfono se lo cuenta al Hub UNA vez por nota (traza «rendida») y el Hub se lo
+     pasa a Claudio (pruebaNotaRendida_, pruebaguiada.js); la nota sigue reintentándose mientras Claudio lo arregla. ── */
+  var NV = { mem: {}, db: null, yendo: {}, api: null, avisar: null, timer: 0, tanda: false, ESPERAS: [10e3, 30e3, 60e3, 600e3], CADA: 300e3, RINDE_RED: 8, RINDE_HUB: 4 };
+  function nvEspera(fallas) { return NV.ESPERAS[fallas - 1] || NV.CADA; }
   function nvDb() {
     if (!NV.db) NV.db = new Promise(function (ok) {
       try {
@@ -455,34 +464,60 @@
   function nvFallo(e) { return e === "timeout" ? "El Hub tardó demasiado." : e === "red" ? "Sin conexión." : /^HTTP/.test(String(e)) ? "El Hub no respondió (" + e + ")." : String(e || "No llegó al Hub."); }
   /* El rastro de lo que falla del lado del teléfono (sin audio ni texto; robot notas_voz_diag) */
   function nvRastro(api, o, etapa, error) {
-    if (!api || !api.nota) return;
-    try { Promise.resolve(api.nota({ traza: { etapa: etapa, error: String(error || "").slice(0, 160), bytes: o.audio ? o.audio.length : 0 }, prueba_id: o.prueba_id || "", proyecto_id: o.proyecto_id || "", cid: o.cid || "" })).then(null, function () {}); } catch (e) {}
+    if (!api || !api.nota) return Promise.resolve(null);
+    try { return Promise.resolve(api.nota({ traza: { etapa: etapa, error: String(error || "").slice(0, 160), bytes: o.audio ? o.audio.length : 0, intentos: o.intentos || 0, desde: o.creada || 0 }, prueba_id: o.prueba_id || "", proyecto_id: o.proyecto_id || "", cid: o.cid || "" })).then(null, function () { return null; }); } catch (e) { return Promise.resolve(null); }
   }
-  /* Manda una nota guardada en el teléfono: ok → se borra de ahí; falla → queda, con un intento más */
+  /* Manda una nota guardada en el teléfono: ok → se borra de ahí; falla → queda, con la hora de su próximo intento */
   function nvMandar(api, o) {
     if (NV.yendo[o.cid]) return NV.yendo[o.cid];
     var pr = Promise.resolve(api.nota(o)).then(function (r) { return r || { ok: false, error: "" }; }, function () { return { ok: false, error: "red" }; }).then(function (r) {
       delete NV.yendo[o.cid];
       if (r.ok) { nvBorrar(o.cid); return r; }
-      o.intentos = (o.intentos || 0) + 1; nvGuardar(o);
-      if (r.error === "timeout" || r.error === "red" || /^HTTP/.test(String(r.error))) nvRastro(api, o, "envio", r.error);
-      return { ok: false, error: nvFallo(r.error) };
+      var red = r.error === "timeout" || r.error === "red" || /^HTTP/.test(String(r.error));
+      o.intentos = (o.intentos || 0) + 1; o.proximo = Date.now() + nvEspera(o.intentos); o.ultimo = String(r.error || "sin respuesta").slice(0, 160);
+      o.rechazos = (o.rechazos || 0) + (red ? 0 : 1);
+      if (red) nvRastro(api, o, "envio", r.error);
+      return nvGuardar(o).then(function () { nvRendida(api, o); return { ok: false, error: nvFallo(r.error) }; });
     });
     NV.yendo[o.cid] = pr;
     return pr;
   }
-  /* Al abrir una prueba: las que quedaron pendientes se mandan solas, una por una */
-  function nvReintentar(api, avisar) {
-    if (!api || !api.nota) return;
+  /* Ya no llega sola: el Hub se lo pasa a Claudio, una vez por nota (si el aviso tampoco llega, se repite en la próxima falla) */
+  function nvRendida(api, o) {
+    if (o.escalada || ((o.rechazos || 0) < NV.RINDE_HUB && (o.intentos || 0) < NV.RINDE_RED)) return;
+    nvRastro(api, o, "rendida", o.ultimo).then(function (r) { if (r && r.ok) { o.escalada = true; nvGuardar(o); } });
+  }
+  /* La agenda: manda las que ya toca, una por una, y se despierta para la siguiente. Nunca dos tandas a la vez. */
+  function nvAgenda() {
+    clearTimeout(NV.timer);
+    if (!NV.api || NV.tanda) return;
     nvTodas().then(function (l) {
-      l = l.filter(function (o) { return o && o.cid && (o.intentos || 0) < NV.MAX; });
-      if (!l.length) return;
-      avisar("Guardando " + (l.length === 1 ? "una nota de voz que no había llegado" : l.length + " notas de voz que no habían llegado") + "…");
-      var bien = 0;
-      l.reduce(function (cad, o) { return cad.then(function () { return nvMandar(api, o).then(function (r) { if (r.ok) bien++; }); }); }, Promise.resolve()).then(function () {
-        avisar(bien === l.length ? (bien === 1 ? "Tu nota de voz pendiente quedó guardada ✓" : "Tus " + bien + " notas de voz pendientes quedaron guardadas ✓") : "Quedan " + (l.length - bien) + " notas de voz sin llegar; lo intento otra vez al abrir.", 5000);
-      });
+      if (NV.tanda) return;
+      var ya = Date.now(), prox = Infinity, toca = [];
+      l.forEach(function (o) { if (!o || !o.cid || NV.yendo[o.cid]) return; if ((o.proximo || 0) <= ya) toca.push(o); else prox = Math.min(prox, o.proximo); });
+      if (toca.length) { nvTanda(toca); return; }
+      if (prox < Infinity) { clearTimeout(NV.timer); NV.timer = setTimeout(nvAgenda, Math.max(1000, prox - ya)); }
     });
+  }
+  function nvTanda(l) {
+    NV.tanda = true;
+    var bien = 0, api = NV.api;
+    l.reduce(function (cad, o) { return cad.then(function () { return nvMandar(api, o).then(function (r) { if (r.ok) bien++; }); }); }, Promise.resolve()).then(function () {
+      NV.tanda = false;
+      if (bien && NV.avisar) NV.avisar(bien === 1 ? "Tu nota de voz pendiente quedó guardada ✓" : "Tus " + bien + " notas de voz pendientes quedaron guardadas ✓", 5000);
+      nvAgenda();
+    });
+  }
+  /* El inicio la arranca al cargar (alma/inicio.html), sin abrir ninguna prueba */
+  function notas(api) {
+    if (!api || !api.nota) return;
+    NV.api = api;
+    if (!NV.oye) {
+      NV.oye = true;
+      w.addEventListener("online", function () { nvAgenda(); });
+      d.addEventListener("visibilitychange", function () { if (!d.hidden) nvAgenda(); });
+    }
+    clearTimeout(NV.timer); NV.timer = setTimeout(nvAgenda, 4000);
   }
 
   function abrir(p, api, soloVer) {
@@ -495,12 +530,12 @@
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
       setTimeout(function () { if (S.vivo && !S.tapa && !S.enApp) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
-      setTimeout(function () { if (S.vivo) nvReintentar(api, function (t, ms) { if (S.vivo) aviso(t, ms); }); }, 1500);   // las notas de voz que no habían llegado (NV)
+      if (api && api.nota) { NV.api = api; NV.avisar = function (t, ms) { if (S.vivo) aviso(t, ms); }; setTimeout(nvAgenda, 1500); }   // las notas de voz que no habían llegado (NV)
       /* despues: la promesa que hay que esperar antes de avisar que se cerró (salir a medias guarda en el Hub). La pantalla se
          va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
          empieza a hablar»: esperaba la respuesta del Hub, de 2 a 5 s, sin mostrar nada, y la voz seguía). */
       var cerrar = function (despues) {
-        if (!S.vivo) return; S.vivo = false; S.turno++; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+        if (!S.vivo) return; S.vivo = false; S.turno++; NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         huecoEn(null);   // la roca vuelve a su lugar mientras la prueba se desvanece
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         if (S.tapa) { S.tapa = false; tapar(false); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
@@ -595,13 +630,8 @@
       }
       function boton(caja, cls, ico, et, fn) { var b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", et); b.title = et; b.innerHTML = cls === "sap-mic" ? micIco(21) : svg(ico, 21); b.onclick = fn; caja.appendChild(b); return b; }
       function aviso(t, ms) {
-        A.aviso.textContent = t || ""; clearTimeout(aviso.t); A.aviso.classList.remove("toca");
+        A.aviso.textContent = t || ""; clearTimeout(aviso.t);
         if (t && ms) aviso.t = setTimeout(function () { if (A.aviso.textContent === t) A.aviso.textContent = ""; }, ms);
-      }
-      /* Un aviso que se queda, con un botón (p. ej. «Reintentar» una nota de voz que no llegó) */
-      function avisoBoton(t, etq, fn) {
-        aviso(t + " "); var b = el("button", "sap-avb"); b.type = "button"; b.textContent = etq;
-        b.onclick = function () { aviso(""); fn(); }; A.aviso.appendChild(b); A.aviso.classList.add("toca");
       }
 
       /* ── El escenario: montar el archivo, el marco de su aparato y la pantalla completa ── */
@@ -1016,11 +1046,11 @@
       function notaVoz(dest, b64, mime) {
         var o = Object.assign({}, dest, { texto: "", voz: true, audio: b64, audio_mime: mime, transcribir: true, cid: "nv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), creada: Date.now(), intentos: 0 });
         if (S.vivo) aviso("Guardando tu nota de voz…");
-        nvGuardar(o).then(function () { return nvMandar(api, o); }).then(function (r) { notaVozLista(o, r); });
+        nvGuardar(o).then(function () { return nvMandar(api, o); }).then(function (r) { notaVozLista(o, r); nvAgenda(); });
       }
       function notaVozLista(o, r) {
-        if (!S.vivo) return;   // se cerró la prueba: si no llegó, sigue en el teléfono y se manda sola al abrir otra
-        if (!r.ok) { avisoBoton("Tu nota de voz no llegó: " + r.error + " Sigue guardada aquí.", "Reintentar", function () { aviso("Guardando tu nota de voz…"); nvMandar(api, o).then(function (r2) { notaVozLista(o, r2); }); }); return; }
+        if (!S.vivo) return;   // se cerró la prueba: si no llegó, sigue en el teléfono y la agenda la manda sola (nvAgenda)
+        if (!r.ok) { aviso("Tu nota de voz no llegó todavía (" + r.error + ") Sigue guardada aquí y la vuelvo a mandar sola.", 6000); return; }
         if (!r.repetida && S.prueba && String(S.prueba.id || p.id || "") === o.prueba_id) {
           var n = r.nota || { ts: Date.now(), texto: "Nota de voz", voz: true };
           S.anot.notas.push(n); if (S.modo === "comenta" && S.lsNotas) { S.lsNotas.appendChild(burbuja(n)); S.lsNotas.scrollTop = S.lsNotas.scrollHeight; }
@@ -1202,5 +1232,5 @@
       }
     });
   }
-  w.SAPrueba = { abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, PROTO: PROTO };
+  w.SAPrueba = { notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, PROTO: PROTO };
 })(window, document);

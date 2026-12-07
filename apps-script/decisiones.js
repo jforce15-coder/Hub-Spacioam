@@ -273,7 +273,7 @@ function decisionAccion_(f) {
     var res = 'Devolución por revisar · ' + (c.huesped || 'huésped') + (c.propiedad ? ' (' + c.propiedad + ')' : '') + ': ' + op.titulo + (op.detalle ? ' · ' + op.detalle : '') + '. ' + quien + ' eligió la opción ' + f.opcion + '.';
     pendAvisar_(ppal, res + '\n\nMensaje enviado al huésped:\n' + op.mensaje + '\n\nConversación: ' + decEnlace_(f.resId), { origen: 'decision',
       clasif: { tipo: 'atencion', area: 'finanzas', proyecto: 'Spacio AM', titulo: 'Devolución por revisar', resumen: res.slice(0, 280), aviso: 'Hay una devolución por revisar de ' + (c.huesped || 'un huésped') + '.', importancia: 3, tarjeta: null, acciones: [] } });
-    return 'Devolución anotada en Pendientes';
+    return 'Devolución anotada en el Centro de mando';
   }
   return '';
 }

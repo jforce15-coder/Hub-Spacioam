@@ -1273,7 +1273,7 @@
      "id": "pend",
      "carril": "red",
      "orden": 3,
-     "etiqueta": "Pendientes del Hub",
+     "etiqueta": "Centro de mando del Hub",
      "tipo": "salida",
      "detalle": "Tarjeta «Necesita tu sí» a las 7:00 y 19:00.",
      "donde": "Hub → acción redSalidas"
@@ -2122,7 +2122,7 @@
      "orden": 1,
      "etiqueta": "Juan pide",
      "tipo": "persona",
-     "detalle": "Por voz, chat, comentario en un mapa o Pendientes.",
+     "detalle": "Por voz, chat, comentario en un mapa o el Centro de mando.",
      "donde": ""
     },
     {
@@ -2158,7 +2158,7 @@
      "orden": 1,
      "etiqueta": "Unir (Merge)",
      "tipo": "decision",
-     "detalle": "Juan da Merge, o «Unir» desde Pendientes del Hub.",
+     "detalle": "Juan da Merge, o «Unir» desde el Centro de mando del Hub.",
      "donde": "unir_cambio"
     },
     {
@@ -2405,7 +2405,7 @@
      "orden": 2,
      "etiqueta": "Hub",
      "tipo": "proceso",
-     "detalle": "Centro: Pendientes, Alma, equipo, publicaciones.",
+     "detalle": "Centro: el Centro de mando, Alma, equipo, publicaciones.",
      "donde": "hub.spacioam.com"
     },
     {

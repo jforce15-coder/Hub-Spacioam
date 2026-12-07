@@ -105,7 +105,12 @@ const REGLAS = [
         .concat([...l.matchAll(/\b(?:placeholder|aria-label|title|alt)="([^"]+)"/g)].map((m) => m[1])).join(' | ');
       return !!visible && GLOSARIO_EVITAR.some((t) => new RegExp('(^|[^\\wáéíóúñ-])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\wáéíóúñ-])', 'i').test(visible));
     },
-    mensaje: 'Este texto usa una palabra de la columna «Evitar» de docs/GLOSARIO.md. Cámbiala por la palabra del glosario (p. ej. «la roca», no «burbuja»; «Pendientes», no «inbox»); si el concepto es nuevo, agrégalo al glosario en este mismo PR.' },
+    mensaje: 'Este texto usa una palabra de la columna «Evitar» de docs/GLOSARIO.md. Cámbiala por la palabra del glosario (p. ej. «la roca», no «burbuja»; «La lista», no «inbox»); si el concepto es nuevo, agrégalo al glosario en este mismo PR.' },
+  { id: 'centro-de-mando', regla: 'El lugar de lo que decides, pruebas y lees se llama «Centro de mando», no «Pendientes» (Juan, 7-dic-2026)',
+    aplica: (f) => /^(js\/.*\.js|alma\/.*\.(html|json)|[^/]+\.html|apps-script\/.*\.js|playbooks\/.*\.(md|json)|ds\/ui\/.*\.json)$/.test(f) && !/vendor\//.test(f),
+    mira: (l, p, f) => { const c = /\.json$/.test(f) ? '' : comentario(l, f); const codigo = c ? l.replace(c, '') : l;
+      return /(?:^|[^\wáéíóúñ])(?:[Ee]n|[Aa]l?|[Dd]el?|[Dd]esde|[Aa]bre|[Aa]brir|[Vv]er en)\s+Pendientes\b|aria-label="Pendientes"|>Pendientes</.test(codigo); },
+    mensaje: 'Ese lugar ahora se llama «Centro de mando» (Juan, 7-dic-2026): «en el Centro de mando», «al Centro de mando», «abre el Centro de mando». «Un pendiente» (la cosa por hacer) sigue igual; los nombres internos (pend, pendientes, cfg.pendientes) no cambian. Alma entiende también «pendientes» y «centro de control» (instantaneas.js, tarjetaturno.js).' },
   { id: 'personaje-de-cine', regla: 'Ningún nombre de personaje ni película en la roca, las páginas, la app ni sus specs (derechos de autor y marcas)',
     aplica: (f) => /^(js\/|alma\/|ds\/|docs\/specs\/|docs\/GLOSARIO\.md$|[^/]+\.html$)|\.swift$/.test(f) && !/vendor\//.test(f),
     mira: (l) => PERSONAJE.test(l),
@@ -245,6 +250,10 @@ function prueba() {
   ok(cae('glosario', 'alma/x.html', '<button>Abrir el sidebar</button>'), 'glosario · «sidebar» en un botón cae');
   ok(cae('glosario', 'alma/x.html', '<input placeholder="Busca en tu inbox">'), 'glosario · en un placeholder cae');
   ok(!cae('glosario', 'alma/x.html', '<div class="sidebar">Pendientes</div>'), 'glosario · una clase de estilo no es texto');
+  ok(cae('centro-de-mando', 'apps-script/x.js', "aviso: 'Te lo dejé en Pendientes.'"), 'centro-de-mando · «en Pendientes» en un texto cae');
+  ok(cae('centro-de-mando', 'alma/x.html', '<button aria-label="Pendientes">'), 'centro-de-mando · el nombre del botón cae');
+  ok(!cae('centro-de-mando', 'apps-script/x.js', "var t = n + ' pendientes';   // lo que espera en Pendientes"), 'centro-de-mando · «pendientes» (las cosas) y un comentario pasan');
+  ok(!cae('centro-de-mando', 'js/x.js', 'tvPendientes_(cl); abrirPendientes();'), 'centro-de-mando · los nombres internos pasan');
   ok(cae('eres-alma-a-mano', 'apps-script/nuevo.js', "var sys = 'Eres Alma, de Spacio AM.';"), 'eres-alma · a mano cae');
   ok(!cae('eres-alma-a-mano', 'apps-script/almafuente.js', '"quien": "Eres Alma, la asistente"'), 'eres-alma · la fuente única pasa');
   ok(cae('modismo', 'apps-script/x.js', "return 'Dale, ya quedó';"), 'modismo · «Dale,» cae');

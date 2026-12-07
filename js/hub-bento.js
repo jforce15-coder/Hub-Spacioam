@@ -275,7 +275,7 @@
   }
   /* Solo lo fresco es botón: con la copia o el esqueleto no se decide nada. */
   function conBoton(k, c, vi) {
-    if (k === "pend") return boton(c, "Necesita tu sí: abrir Pendientes", function () { irA(INICIO_ALMA); });
+    if (k === "pend") return boton(c, "Necesita tu sí: abrir el Centro de mando", function () { irA(INICIO_ALMA); });
     if (k === "avisos") return boton(c, "Avisos: abrir Notificaciones", function () { irA(INICIO_ALMA); });
     if (k === "areas") return boton(c, "Tus áreas: abrir las esferas de Alma", function () { irA(INICIO_ALMA); });
     if (k === "familia" && vi.url) return boton(c, "Familia hoy: abrir The Gentle Stoic Parent", function () { abrirFuera(vi.url); });

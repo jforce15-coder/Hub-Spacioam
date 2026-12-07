@@ -95,7 +95,7 @@ function retUrgente_(x, ahora) {
 function retVigente_(x, ahora, vistos) {
   var h = (ahora - Number(x.ts || 0)) / 3600000;
   if (x.origen === 'claude') {
-    if (h >= RET_CLAUDE_H_) return 'de desarrollo, de hace más de ' + RET_CLAUDE_H_ + ' h (está en Pendientes)';
+    if (h >= RET_CLAUDE_H_) return 'de desarrollo, de hace más de ' + RET_CLAUDE_H_ + ' h (está en el Centro de mando)';
     if (x.ref && vistos[x.ref]) return 'repetido: hay uno más nuevo del mismo cambio';
     if (x.ref) vistos[x.ref] = 1;
   }
@@ -122,7 +122,7 @@ function retFicha_(adm, nom) {
   var bloque = '\n\nPENDIENTES: NUNCA abras con uno ni lo saques tú (ni el urgente): primero escucha y atiende lo que pida; al terminar, la app lo dice si toca. ' +
     'SOLO si él pregunta por pendientes: nombra uno (su tema) y pregunta si lo ven; nunca leas la lista ni cuántos hay.\n' +
     l.slice(0, RET_FICHA_MAX_).map(function (x, i) { return (i + 1) + ') ' + retTema_(x) + ': ' + String(x.texto || '').replace(/\s+/g, ' ').slice(0, 140) + ' (hace ' + retHace_(x.ts) + ')'; }).join('\n') +
-    (l.length > RET_FICHA_MAX_ ? '\n(y ' + (l.length - RET_FICHA_MAX_) + ' más en Pendientes)' : '');
+    (l.length > RET_FICHA_MAX_ ? '\n(y ' + (l.length - RET_FICHA_MAX_) + ' más en el Centro de mando)' : '');
   return { id: '', total: l.length, saludo: '', bloque: bloque };
 }
 /* Un cambio de desarrollo se unió o se cerró (microGuardar_): su tema por retomar ya no hace falta. Sin el candado si no hay. */

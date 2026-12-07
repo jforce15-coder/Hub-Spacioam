@@ -1599,7 +1599,7 @@ window.AlmaLatido = (function () {
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Pendientes<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1899,13 +1899,13 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-07-rocaprueba"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-fisica.js?v=2026-12-05-una-pantalla-viva"></script>
 <script src="../js/sa-prueba.js?v=2026-12-07-armazon-roca"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-bento.js?v=2026-12-06-latido"></script>
-<script src="../js/alma-tablero.js?v=2026-12-06-latido"></script>
-<script src="../js/alma-tudia.js?v=2026-12-04-bento"></script>
+<script src="../js/alma-tablero.js?v=2026-12-07-centromando"></script>
+<script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
@@ -2697,7 +2697,7 @@ window.SAPulso = {
       t.appendChild(el("div", "tag", "Pendiente · necesita tu sí"));
       if (SANav.tarjeta) { var sc = el("div", "san-scope"); sc.appendChild(SANav.tarjeta(it.p, a.n + (it.p.proyecto ? " · " + it.p.proyecto : ""))); t.appendChild(sc); }
       else { t.appendChild(el("h4", "", it.titulo)); if (it.p.resumen) t.appendChild(el("p", "", it.p.resumen)); }
-      boton("Ver en Pendientes", true, function () { irA("pend", it.id); }); t.appendChild(ir);
+      boton("Ver en el Centro de mando", true, function () { irA("pend", it.id); }); t.appendChild(ir);
     } else if (it.tipo === "noti") {
       var n = it.x; t.appendChild(el("div", "tag", "Aviso" + (n.ts ? " · " + cuando(n.ts) : ""))); t.appendChild(el("h4", "", it.titulo));
       if (n.titulo && n.texto) t.appendChild(el("p", "", n.texto)); if (n.detalle) t.appendChild(el("p", "", n.detalle));
@@ -2743,7 +2743,7 @@ window.SAPulso = {
       n.appendChild(el("b", "", a.titulo || "")); if (a.texto) n.appendChild(el("p", "", a.texto)); if (a.detalle) n.appendChild(el("p", "", a.detalle));
       var ir = el("div", "ir");
       if (a.enlace) { var ab = el("button", "sec", "Abrir"); ab.type = "button"; ab.onclick = function () { location.href = a.enlace; }; ir.appendChild(ab); }
-      var vb = el("button", "", a.tipo === "pend" ? "Ver en Pendientes" : "Ver en Notificaciones"); vb.type = "button";
+      var vb = el("button", "", a.tipo === "pend" ? "Ver en el Centro de mando" : "Ver en Notificaciones"); vb.type = "button";
       vb.onclick = function () { nvReset(); areasAbrir(false); orbita(false); SANav.escena(null); SANav.ver(a.tipo, a.id, a.area); };
       ir.appendChild(vb); n.appendChild(ir); cu.appendChild(n);
     });
@@ -2842,7 +2842,7 @@ window.SAPulso = {
     else { if (a.texto) c.appendChild(el("p", "tx", a.texto)); if (a.detalle) c.appendChild(el("p", "tx", a.detalle)); }
     var ir = el("div", "ir");
     if (a.enlace) { var ab = el("button", "sec", "Abrir"); ab.type = "button"; ab.onclick = function () { location.href = a.enlace; }; ir.appendChild(ab); }
-    var vb = el("button", "", a.tipo === "pend" ? "Ver en Pendientes" : "Ver en Notificaciones"); vb.type = "button";
+    var vb = el("button", "", a.tipo === "pend" ? "Ver en el Centro de mando" : "Ver en Notificaciones"); vb.type = "button";
     vb.onclick = function () { AV.abierta = false; orbita(false); SANav.escena(null); SANav.ver(a.tipo, a.id, a.area); };
     ir.appendChild(vb); c.appendChild(ir);
   }

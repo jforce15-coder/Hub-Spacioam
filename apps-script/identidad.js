@@ -31,7 +31,7 @@ function identidadPistaAlter_(adm, texto) {
   if (IDENTIDAD_VOZ_ || !/mar(?:i|y|ia)\s?[ck]armen/i.test(String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) return '';
   try { if (!adm || !esAdminPrincipal_(adm)) return ''; } catch (e) { return ''; }
   return '\nMARICARMEN: es tu alter ego de voz (no una persona ni un contacto: no la busques ni le escribas a nadie). Si Juan quiere hablar ' +
-    'o comunicarse con ella (o que ella lo llame), dile en una frase cómo: diciendo «pásame con Maricarmen» aquí mismo (chat, Pendientes, WhatsApp) o en la llamada de la app; vuelve contigo con «pásame con Alma» (maricarmen.js, #706). ' +
+    'o comunicarse con ella (o que ella lo llame), dile en una frase cómo: diciendo «pásame con Maricarmen» aquí mismo (chat, Centro de mando, WhatsApp) o en la llamada de la app; vuelve contigo con «pásame con Alma» (maricarmen.js, #706). ' +
     'Eso no es un cambio del sistema: no lo pidas a Desarrollo.';
 }
 

@@ -40,7 +40,7 @@
       "id": "roca-siempre",
       "funcion": "La roca siempre visible",
       "app": "Alma, Hub y todas las páginas",
-      "para_juan": "En cualquier pantalla veo la roca de Alma. Si se abre una hoja (Ajustes, Pendientes, el Tablero) la roca se va a una esquina libre y sigue a la mano; un aviso nunca la tapa.",
+      "para_juan": "En cualquier pantalla veo la roca de Alma. Si se abre una hoja (Ajustes, el Centro de mando, el Tablero) la roca se va a una esquina libre y sigue a la mano; un aviso nunca la tapa.",
       "como_verificar": ["Abre alma/inicio.html en el teléfono.", "Toca Ajustes: la roca se achica, se va a una esquina y se ve encima de la hoja.", "Cierra Ajustes: la roca vuelve al centro y crece."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#b-ajustes"], "roca_visible": true },
       "revisiones": [".github/roca-siempre.js", ".github/roca-siempre-navegador.js"]
@@ -455,30 +455,30 @@
       "revisiones": []
     },
     {
-      "id": "pendientes-temas", "funcion": "Pendientes · Todo por temas", "app": "Alma",
-      "para_juan": "Abro Pendientes y veo todo por temas, en el vidrio del tablero del iPad: arriba cuántas cosas hay por decidir, probar, leer y en curso; cada esfera es una tarjeta con sus proyectos. Al tocar algo por decidir veo qué pasaba, qué necesita de mí y qué me proponen, contesto Sí · No · Nota o lo hablo con quien lo pide (Claudio o Alma). La roca de Alma sigue a la vista arriba.",
-      "como_verificar": ["En la app, toca Pendientes: ves Temas · Tareas, las cuentas y las esferas en tarjetas de vidrio sobre el atardecer.", "La roca de Alma queda arriba, junto a cerrar; tocarla cierra Pendientes.", "Toca una esfera y luego algo por decidir: ves Qué pasaba, Qué necesito de ti, Sí · No · Nota y «Háblalo con»."],
+      "id": "pendientes-temas", "funcion": "Centro de mando · Todo por temas", "app": "Alma",
+      "para_juan": "Abro el Centro de mando y veo todo por temas, en el vidrio del tablero del iPad: arriba cuántas cosas hay por decidir, probar, leer y en curso; cada esfera es una tarjeta con sus proyectos. Al tocar algo por decidir veo qué pasaba, qué necesita de mí y qué me proponen, contesto Sí · No · Nota o lo hablo con quien lo pide (Claudio o Alma). La roca de Alma sigue a la vista arriba.",
+      "como_verificar": ["En la app, toca el Centro de mando: ves Temas · Tareas, las cuentas y las esferas en tarjetas de vidrio sobre el atardecer.", "La roca de Alma queda arriba, junto a cerrar; tocarla cierra el Centro de mando.", "Toca una esfera y luego algo por decidir: ves Qué pasaba, Qué necesito de ti, Sí · No · Nota y «Háblalo con»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pendientes reales; la forma y las funciones puras las cuida la revisión.",
       "revisiones": [".github/pendientes-temas.js"]
     },
     {
       "id": "pruebas-guiadas", "funcion": "Pruebas guiadas", "app": "Alma",
-      "para_juan": "En Pendientes, la cuenta Probar me muestra lo que ya está hecho y falta que vea funcionar, sin sumar a mis pendientes; «Probar» me guía paso a paso con la voz de Alma y el registro le llega a Claudio.",
-      "como_verificar": ["En la app, abre Pendientes › Tareas (o deja prendida solo la cuenta «Probar»).", "Ves las pruebas en la tarjeta Probar; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
+      "para_juan": "En el Centro de mando, la cuenta Probar me muestra lo que ya está hecho y falta que vea funcionar, sin sumar a mis pendientes; «Probar» me guía paso a paso con la voz de Alma y el registro le llega a Claudio.",
+      "como_verificar": ["En la app, abre el Centro de mando › Tareas (o deja prendida solo la cuenta «Probar»).", "Ves las pruebas en la tarjeta Probar; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pruebas por probar, y la voz y el micrófono de la app.",
       "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
     },
     {
       "id": "armazon-de-la-prueba", "funcion": "Armazón de la prueba (un solo diseño en toda prueba)", "app": "Alma",
       "para_juan": "Toda prueba se ve igual: el prototipo grande en su aparato, abajo la tira de herramientas y las opciones en píldoras; tocar una opción solo la muestra y «Elegir» la guarda; el micrófono siempre está arriba. Al grabar suena el inicio de Alma, el micrófono se vuelve un cuadrado de detener y se mueve y se expande con mi voz como la roca.",
-      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca una prueba.", "El prototipo ocupa todo el ancho y más de la mitad del alto (en el iPad, la mitad del ancho con el guion al lado).", "Toca una píldora: el prototipo cambia, pero no se guarda hasta tocar «✓ Elegir»; «Deshacer» la quita.", "El micrófono se ve arriba siempre, también en Pantalla completa.", "Toca el micrófono y habla: suena el inicio, pasa al cuadrado y se mueve con tu voz; tócalo para terminar."],
+      "como_verificar": ["En la app, abre el Centro de mando › Pruebas y toca una prueba.", "El prototipo ocupa todo el ancho y más de la mitad del alto (en el iPad, la mitad del ancho con el guion al lado).", "Toca una píldora: el prototipo cambia, pero no se guarda hasta tocar «✓ Elegir»; «Deshacer» la quita.", "El micrófono se ve arriba siempre, también en Pantalla completa.", "Toca el micrófono y habla: suena el inicio, pasa al cuadrado y se mueve con tu voz; tócalo para terminar."],
       "bot": null, "sin_bot": "La prueba necesita la sesión del administrador principal; .github/armazon-prueba-navegador.js la dibuja con dobles en 390 × 844 y 820 × 1180 al unir y mide el prototipo, el micrófono (también grabando, con el micrófono falso de Chromium) y «Elegir».",
       "revisiones": [".github/armazon-prueba.js", ".github/armazon-prueba-navegador.js"]
     },
     {
       "id": "banco-de-prueba", "funcion": "Banco de prueba", "app": "Alma",
       "para_juan": "Cuando toco «Probar», la prueba se hace ahí mismo: arriba el banco con lo que cambió y sus opciones (en una de voz, conversaciones de ejemplo que oigo con las voces de Alma, Claudio o Maricarmen, con Antes y Después) y abajo el paso con Funcionó · No · Algo raro, sin salir de la pantalla.",
-      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca «Probar» en una prueba con banco.", "Arriba se ve el banco y abajo «Paso 1 de N», lo que haces, «Debería…» y Funcionó · No · Algo raro, todo sin bajar.", "Toca una conversación de ejemplo: se oye línea por línea y se resalta la que suena; Antes · Después la vuelve a decir para comparar.", "Toca Funcionó: la conversación se para y pasa al paso 2 sin salir del banco."],
+      "como_verificar": ["En la app, abre el Centro de mando › Pruebas y toca «Probar» en una prueba con banco.", "Arriba se ve el banco y abajo «Paso 1 de N», lo que haces, «Debería…» y Funcionó · No · Algo raro, todo sin bajar.", "Toca una conversación de ejemplo: se oye línea por línea y se resalta la que suena; Antes · Después la vuelve a decir para comparar.", "Toca Funcionó: la conversación se para y pasa al paso 2 sin salir del banco."],
       "bot": {"pagina": "docs/plantillas/banco-prueba.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#escena", "#dock", "#conversaciones button"], "texto": "Conversaciones de ejemplo", "tocar": "#conversaciones button", "luego": ["#lineas li"]},
       "revisiones": [".github/banco-prueba.js", ".github/pruebas-guiadas.js", ".github/prueba-visual.js"]
     },

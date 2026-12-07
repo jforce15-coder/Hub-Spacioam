@@ -95,6 +95,6 @@ function navdepHerramienta_(adm, inp) {
   var t = navdepTarea_(r.task || { id: r.id, estado: r.estado, tarea: tarea });
   var out = { ok: true, tarea: t };
   if (r.aviso) out.aviso = 'El Safari de Juan no está conectado: la tarea espera hasta 15 minutos a que abra Safari con la píldora «Navegador» en verde.';
-  out.que = t.terminada ? 'La tarea terminó: cuéntale el resultado.' : 'La tarea quedó en marcha en el Safari de Juan (tarda hasta 15 minutos). Díselo y mírala después con accion ver; no la pidas otra vez.';
+  out.que = t.terminada ? 'La tarea terminó: cuéntale el resultado.' : 'La tarea quedó en marcha en el Safari de Juan (tarda hasta 15 minutos). Díselo. NO prometas avisarle: tú no te enteras sola cuando termina; dile que te pregunte «¿cómo va Safari?» en unos minutos. Cuando te escriba otra vez (aunque sea «ok»), mírala con accion ver y cuéntale lo que devuelva; no la pidas otra vez mientras siga en marcha.';
   return out;
 }

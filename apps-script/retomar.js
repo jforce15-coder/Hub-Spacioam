@@ -95,7 +95,7 @@ function retUrgente_(x, ahora) {
 function retVigente_(x, ahora, vistos) {
   var h = (ahora - Number(x.ts || 0)) / 3600000;
   if (x.origen === 'claude') {
-    if (h >= RET_CLAUDE_H_) return 'de desarrollo, de hace más de ' + RET_CLAUDE_H_ + ' h (está en Pendientes)';
+    if (h >= RET_CLAUDE_H_) return 'de desarrollo, de hace más de ' + RET_CLAUDE_H_ + ' h (está en el Centro de mando)';
     if (x.ref && vistos[x.ref]) return 'repetido: hay uno más nuevo del mismo cambio';
     if (x.ref) vistos[x.ref] = 1;
   }
@@ -112,17 +112,17 @@ function retVoz_(l, ahora) {
   if (urg) vig = [urg].concat(vig.filter(function (x) { return x !== urg; }));
   return { urgente: urg, lista: vig, fuera: fuera };
 }
-function retFicha_(adm, nom) {
+function retFicha_(adm, nom, o) {
   /* La lista de Alma (lista.js, #1036): la voz la lee en lugar de VOZ_RET (ya trae los temas por retomar, ligados por ret_id). */
-  if (typeof listaFicha_ === 'function') { var lf = null; try { lf = listaFicha_(adm); } catch (e) { console.error('listaFicha_: ' + e); } if (lf) return lf; }
-  var l0 = retLeer_(adm); if (typeof vigFiltrar_ === 'function') l0 = vigFiltrar_('retomar', l0, { adm: adm });   // vigencia.js: lo que ya no aplica no llega a la voz
+  if (typeof listaFicha_ === 'function') { var lf = null; try { lf = listaFicha_(adm, o); } catch (e) { console.error('listaFicha_: ' + e); } if (lf) return lf; }
+  var l0 = retLeer_(adm); if (typeof vigFiltrar_ === 'function') l0 = vigFiltrar_('retomar', l0, { adm: adm, seco: !!(o && o.hasta) });   // vigencia.js: lo que ya no aplica no llega a la voz
   var v = retVoz_(l0, Date.now()), l = v.lista; if (!l.length) return null;
   /* Juan, 25-nov-2026 (#1036, cambia #607): Alma nunca abre con un pendiente, ni con el urgente. Primero escucha y atiende;
      al terminar, lo dice la app en el Modo calle o en conferencia. En la llamada, solo si él pregunta. */
   var bloque = '\n\nPENDIENTES: NUNCA abras con uno ni lo saques tú (ni el urgente): primero escucha y atiende lo que pida; al terminar, la app lo dice si toca. ' +
     'SOLO si él pregunta por pendientes: nombra uno (su tema) y pregunta si lo ven; nunca leas la lista ni cuántos hay.\n' +
     l.slice(0, RET_FICHA_MAX_).map(function (x, i) { return (i + 1) + ') ' + retTema_(x) + ': ' + String(x.texto || '').replace(/\s+/g, ' ').slice(0, 140) + ' (hace ' + retHace_(x.ts) + ')'; }).join('\n') +
-    (l.length > RET_FICHA_MAX_ ? '\n(y ' + (l.length - RET_FICHA_MAX_) + ' más en Pendientes)' : '');
+    (l.length > RET_FICHA_MAX_ ? '\n(y ' + (l.length - RET_FICHA_MAX_) + ' más en el Centro de mando)' : '');
   return { id: '', total: l.length, saludo: '', bloque: bloque };
 }
 /* Un cambio de desarrollo se unió o se cerró (microGuardar_): su tema por retomar ya no hace falta. Sin el candado si no hay. */

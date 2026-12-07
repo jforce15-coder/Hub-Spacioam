@@ -53,6 +53,12 @@ jobs:
           node .github/decisiones.js --prueba
           node .github/decisiones.js .
 
+      - name: Los script escritos dentro de las páginas compilan (sin errores de sintaxis)
+        # 6-dic-2026 (Hub #1264): alma/gasto.html llegó a main con un paréntesis de más y la página dejó de funcionar.
+        run: |
+          node .github/scripts-en-linea.js --prueba
+          node .github/scripts-en-linea.js
+
       - name: El Hub desde KV sirve inicio.html y las demás páginas tal cual, sin redirigir (la app reconoce su inicio por la ruta)
         # 2-dic-2026: la redirección de .html abría el inicio de la app como una página más y la pantalla «Conectando…».
         run: node .github/hub-kv.mjs
@@ -159,9 +165,9 @@ jobs:
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
 
-      - name: Tablero del teléfono, el bento del iPad en 2 columnas (sin la hoja de ejemplo) y la roca a la vista y tocable (dobles)
-        # 4-dic-2026: Juan «esta pantalla debe cambiarse… exactamente lo mismo que el dashboard del iPad, solo que la versión móvil».
-        run: node .github/tablero-movil.js
+      - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero y el clima) (dobles)
+        # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
+        run: node .github/tablero.js
 
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
@@ -266,6 +272,10 @@ jobs:
         # 2-dic-2026 (#1193): la ficha de la app tardaba 16-18 s (Jornada 4-9 s, La lista 2-7 s sin tope).
         run: node .github/ficha-adelantado.js apps-script
 
+      - name: La secretaria no repite un encargo, el que llega mientras la primera trabaja o uno casi igual de hace menos de 2 min sale con ya_pedido (dobles)
+        # 7-dic-2026 (#1444, pc1796658549005): tres secretaria en segundo plano cortadas por ElevenLabs y Claudio lanzado dos veces.
+        run: node .github/sec-repetida.js apps-script
+
       - name: Huella de las herramientas de voz, solo se guarda si cada herramienta quedó en el agente; si falta alguna, la siguiente vuelta reintenta (dobles)
         # 17-nov-2026: el Hub guardó la huella sin que las 5 del anillo quedaran en ElevenLabs; voz_sync decía «sin_cambios» y hubo que forzarlas con voz_tools.
         run: node .github/voz-huella.js apps-script
@@ -340,6 +350,14 @@ jobs:
         # 17-nov-2026, Juan: «si deterioramos la calidad, no es un buen proyecto». Un PR «Ahorro ·» sin la compuerta o con
         # veredicto «peor» sale en rojo y nadie lo une (unir.js no une en «fallo»).
         run: node .github/gasto-calidad.js apps-script
+
+      - name: Ahorro · el Hub mide el uso de Claude (IA_USO) sin montos y solo para el administrador principal (dobles)
+        # 7-dic-2026 (#1440): el equipo de ahorro de Claude no podía leer IA_USO desde la nube para medir la línea base.
+        run: node .github/ahorro-uso.js apps-script
+
+      - name: Reporte de llamadas mide el silencio real, los cortes reabiertos y la espera por herramienta; WhatsApp del administrador sin el retraso del disparador (dobles)
+        # 7-dic-2026 (#1428): el reporte contaba la Música de espera como silencio y el disparador .after() sumaba hasta 1 min.
+        run: node .github/reporte-llamadas.js apps-script
 
       - name: «Cómo probarlo» en pasos numerados con lo que debería pasar (de ahí sale la prueba guiada)
         # 26-nov-2026 (#1063): la prosa libre no se podía seguir paso a paso; Alma la lee como guion de la prueba guiada.
@@ -420,6 +438,10 @@ jobs:
         # 4-dic: Modo calle le dijo a Juan «le escribió a las 5:50 p.m.» por un mensaje de las 11:50 de Guatemala (17:50 UTC).
         run: node .github/hora-alma.js apps-script
 
+      - name: Relojes en 12 horas en los tableros, el Kindle, el Hub y la app («5:30 p. m.»; los relojes «05:30» con la palabra del momento) (dobles)
+        # Juan, 5-dic-2026: «siempre formato de 12 horas». Una sola función por plataforma (js/sa-hora.js, apps-script/horapantalla.js, Comun.hora).
+        run: node .github/hora-12.js
+
       - name: La Jornada de Alma, la fase del día en la zona de cada administrador, Urgencia solo con la lista fija y la Conversación del día en todos los canales (dobles)
         # 25-nov: 0 de 12 interacciones de Juan arrancaban con el contexto del día; cada llamada era una conversación aislada (#1036).
         run: node .github/jornada.js apps-script
@@ -450,6 +472,18 @@ jobs:
       - name: Dirección para el huésped, Alma la da de la ficha de Hola con Google Maps y Waze (dobles)
         # 27-nov: un huésped de Ignacio 1205 no encontraba el edificio y pidió la dirección; Alma mandó «puse al equipo al tanto».
         run: node .github/direccion-huesped.js apps-script
+      - name: Parqueo, Alma lee el número de espacio que Hola le muestra al huésped (dobles)
+        # 7-dic: un huésped de Ignacio 1105 preguntó su número de parqueo; Alma dijo «no lo tengo» y Hola lo mostraba (parkNumber).
+        run: node .github/parqueo-ficha.js apps-script
+      - name: Alma no une sola un cambio que debilita sus propias revisiones (decisión 014)
+        # 7-dic: del video de los 1 000 agentes, el verificador vale solo si el agente no lo puede editar.
+        run: node .github/verificador-intocable.js apps-script
+      - name: Mapas, una propuesta del repo aparece una sola vez como borrador de Juan y no pisa el suyo (dobles)
+        # 7-dic: Juan pidió que el borrador de mejoras de Alma (lo de Chase AI) aparezca en Pendientes › Mapas.
+        run: node .github/mapas-propuesta.js apps-script
+      - name: Recibos de Alma, cada pedido con su nivel (1 sin IA, 2 rápido, 3 completo) sin frenar el turno (dobles)
+        # 7-dic: Juan pidió lo de Chase AI: ver en qué nivel se contesta cada pedido; se anota en la caché y se vuelca cada minuto.
+        run: node .github/recibos.js apps-script
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
       - name: Responder en el hilo, reenvíos de Gmail, iPhone y Outlook, nada sale sin el sí, adjuntos y la búsqueda con y sin tildes (dobles)
@@ -555,6 +589,10 @@ jobs:
         # 24-nov: «Modo inicio» era lo que más gastaba (3 549 en 24 h): Pendientes y Notificaciones le preguntaban a GitHub por
         # cada microproyecto unido de la semana. Ahora Desarrollo se arma una vez por minuto, compartido, y la app manda su huella.
         run: node .github/cupo-inicio.js apps-script
+      - name: El inicio de Alma liviano, un solo reloj, el vidrio cerrado suelta su capa y Conversaciones se abre dentro del inicio
+        # 6-dic-2026 (Juan eligió A): la caja negra decía «proceso_muerto» en el inicio; el iPhone cerraba la app por memoria.
+        # La parte del navegador (relojes, capas, abrir y cerrar Conversaciones) es «node .github/inicio-liviano.js --navegador».
+        run: node .github/inicio-liviano.js
       - name: El inicio del Hub se siente instantáneo, la banda pide al cargar y en una llamada, con lugar reservado y la copia de la última vez sin huéspedes (dobles)
         # 27-nov-2026: Juan eligió C («se ve lo de la última vez apenas atenuado… hasta que llega lo nuevo»). En el teléfono la
         # banda «Tu día» llegaba a los 7,5 s y empujaba ~620 px: esperaba el tic de un reloj y a la más lenta de 3 llamadas.
@@ -634,6 +672,12 @@ jobs:
       - name: Página explicativa, solo administradores, token de una vez, vence a los 7 días, tope diario y HTML sin scripts de fuera (dobles)
         # 20-nov-2026: Juan pidió «Explícamelo en una página» (diagrama o calculadora por enlace), truco del mismo video.
         run: node .github/pagina-explicativa.js apps-script
+      - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
+        # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
+        run: node .github/reportes.js .
+      - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
+        # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
+        run: node .github/reporte-operacion.js .
       - name: Tocar un anillo o su notificación manda su id, va a su tema con el estado ya cargado y una pregunta de estado no va a Claude (dobles)
         # 16-nov: el toque del anillo «Cupos Google» mandaba solo el texto y el tema se adivinaba; tres nombres para lo mismo (#583 T1).
         run: node .github/orbita-tema.js apps-script
@@ -670,6 +714,18 @@ jobs:
         # 4-dic-2026: Juan eligió la plataforma de prototipos A: todas sus pruebas en un solo lugar, las 5 más recientes arriba y
         # lo demás por tipo; lo que ya abrió baja de tono, como un correo leído.
         run: node .github/pruebas-historial.js apps-script
+      - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
+        # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
+        # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».
+        run: node .github/notas-voz-reintento.js
+      - name: Un prototipo por tema, el mismo tema se actualiza (mismo enlace), el parecido se niega y las archivadas salen de Pruebas sin borrarse (dobles)
+        # 7-dic-2026: «debemos de actualizar el prototipo original para que no estemos teniendo 2, 3 o 4 versiones de un
+        # mismo tema… y que hagamos una limpieza para que tengamos únicamente lo relevante».
+        run: node .github/prototipo-uno-solo.js apps-script
+      - name: Archivo de pruebas a los 7 días y Muestra, lo ya en la app resuelto pasa solo al Archivo, el 7 en un solo lugar, y la foto o el video opcional arriba de los pasos (dobles)
+        # 7-dic-2026: Juan decidió 7 días para el Archivo y «Puede ser un video corto o una foto según sea el caso o bien no
+        # colocar nada si no es necesario».
+        run: node .github/pruebas-archivo-muestra.js apps-script
       - name: Armazón de la prueba, un solo diseño en toda prueba, el prototipo grande, el micrófono siempre y Elegir aparte
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
@@ -907,6 +963,9 @@ jobs:
       - name: ¿Se envió? una sola verdad, la auditoría al colgar y el estado en cualquier canal consultan el registro de envíos y la plataforma, nunca dicen «no salió» (dobles)
         # 5-dic-2026: «Alma me dijo 2 veces después del envío que el mensaje no se había enviado»: la auditoría miró solo la llamada y no el registro.
         run: node .github/envio-verdad.js apps-script
+      - name: Ventana para deshacer, lo que Alma envía por orden de Juan sale a los 2 min, «no lo mandes» lo deja como borrador, urgente sale ya y «¿ya salió?» dice «sale en X min» (dobles)
+        # 6-dic-2026 (Juan): «poner algún tiempo de espera antes de enviar en caso el usuario quiera revertir el envío. Quizás 2 o 3 min». Decisión 013.
+        run: node .github/envio-espera.js apps-script
       - name: Espera de Alma, tecleo para lo corto y coro de espera pasados 2,5 s; envío confirmado de fondo, sin tecleo, «lo estoy enviando» y aviso si falla (dobles)
         # 17-nov-2026 (Juan): «el typing es mientras se procesa; el eco es el sonido de espera» y «después de confirmado el envío, ya no typing».
         run: node .github/espera-coro.js apps-script

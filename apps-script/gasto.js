@@ -26,12 +26,12 @@
      final solo como referencia. Los tokens de la llave de API (IA_USO) y el plan de Claude son proveedores distintos.
    · Moneda: un plan puede venir en otra moneda (moneda + monto, p. ej. un recibo en euros). El Hub no tiene todavía una
      fuente de tipo de cambio: si falta usd, se muestra el monto en su moneda y «falta USD» (no se inventa la conversión).
-   Pantalla: alma/gasto.html (Ajustes → Gasto de Alma). Voz y chat: herramienta gasto_alma («¿cuánto estamos gastando?»). */
+   Pantalla: alma/gasto.html (Centro de mando › Reportes → Gasto de Alma; antes en Ajustes). Voz y chat: herramienta gasto_alma («¿cuánto estamos gastando?»). */
 
 var GASTO_URL_ = 'https://hub.spacioam.com/alma/gasto.html';
 var GASTO_CACHE_MIN_ = 30;            // el reporte armado, en caché (lo pesado es ElevenLabs)
 var GASTO_EL_CACHE_MIN_ = 180;        // conversaciones de ElevenLabs del mes: cada 3 h como mucho (cuida el cupo de Google)
-var GASTO_EL_MUESTRA_ = 10;           // conversaciones leídas una por una (las más largas del mes): créditos y LLM reales
+var GASTO_EL_MUESTRA_ = 20;           // conversaciones leídas una por una (las más largas del mes): créditos y LLM reales
 var GASTO_MES_CAB_ = ['mes', 'actualizado', 'total_usd', 'medido_usd', 'estimado_usd', 'faltan', 'desglose'];
 /* Los proveedores, cada uno con su clase: «alma», «desarrollo» u «operacion». Sin montos aquí: están en GASTO_PLANES. */
 var GASTO_PROV_ = [
@@ -119,9 +119,11 @@ function gastoClaudeOrden_(o) {
 }
 
 /* ── ElevenLabs: el plan (créditos) y las conversaciones del mes, con una muestra leída una por una ── */
-function gastoElCanal_(c) {
-  var m = rllModo_(c, {});
-  return { llamada_app: 'App de Alma', llamada_whatsapp: 'Teléfono y WhatsApp', conferencia: 'Modo conferencia', llamada_hub: 'Web (Hub)' }[m] || 'Otro';
+/* La lista de ElevenLabs no trae quien_llama (dynamic_variables): sin dv, el modo conferencia y la app caen en «Web (Hub)».
+   Con el detalle (dv) el canal es el real. Pedido pc1796658242604, #1441. */
+var GASTO_EL_CANALES_ = { llamada_app: 'App de Alma', llamada_whatsapp: 'Teléfono y WhatsApp', conferencia: 'Modo conferencia', llamada_hub: 'Web (Hub)' };
+function gastoElCanal_(c, dv) {
+  return GASTO_EL_CANALES_[rllModo_(c, dv || {})] || 'Otro';
 }
 function gastoElAgente_(id, nombre) {
   var p = PropertiesService.getScriptProperties();
@@ -163,7 +165,9 @@ function gastoElevenLabs_(mes, fresco) {
     try {
       var d = leer('https://api.elevenlabs.io/v1/convai/conversations/' + cv.conversation_id, 'detalle');
       var md = d.metadata || {}, ch = md.charging || {};
-      real[cv.conversation_id] = { creditos: Number(md.cost) || 0, llm: Number(ch.llm_charge) || 0, llm_usd: Number(ch.llm_price) || 0 };
+      var dv = ((d.conversation_initiation_client_data || {}).dynamic_variables) || {};
+      real[cv.conversation_id] = { creditos: Number(md.cost) || 0, llm: Number(ch.llm_charge) || 0, llm_usd: Number(ch.llm_price) || 0,
+        canal: gastoElCanal_({ conversation_initiation_source: md.conversation_initiation_source || d.conversation_initiation_source }, dv) };
     } catch (e) { console.error('gastoElevenLabs_ detalle: ' + e); }
   });
   /* Créditos por minuto medidos en la muestra, por agente (y en total para los que no tienen muestra). */
@@ -171,17 +175,28 @@ function gastoElevenLabs_(mes, fresco) {
   lista.forEach(function (cv) { var r = real[cv.conversation_id]; if (!r) return; var a = gastoElAgente_(cv.agent_id, cv.agent_name), mi = (cv.call_duration_secs || 0) / 60;
     var X = cpm[a] = cpm[a] || { cr: 0, min: 0 }; X.cr += r.creditos; X.min += mi; tot.cr += r.creditos; tot.min += mi; });
   var cpmDe = function (a) { var X = cpm[a]; return X && X.min > 0.5 ? X.cr / X.min : tot.min > 0.5 ? tot.cr / tot.min : 0; };
+  /* Proporción real del cajón «Web (Hub)»: de las leídas que la lista pone ahí, de qué canal eran de verdad. */
+  var cajon = {}, cajonN = 0;
+  lista.forEach(function (cv) { var r = real[cv.conversation_id]; if (r && gastoElCanal_(cv) === 'Web (Hub)') { cajon[r.canal] = (cajon[r.canal] || 0) + 1; cajonN++; } });
+  var sumar = function (grupo, nombre, w, mi, cr) { var X = out[grupo][nombre] = out[grupo][nombre] || { nombre: nombre, n: 0, minutos: 0, creditos: 0 }; X.n += w; X.minutos += mi * w; X.creditos += cr * w; };
   var llmCr = 0, crMuestra = 0;
   lista.forEach(function (cv) {
     var a = gastoElAgente_(cv.agent_id, cv.agent_name), ca = gastoElCanal_(cv), mi = (cv.call_duration_secs || 0) / 60, r = real[cv.conversation_id];
     var cr = r ? r.creditos : mi * cpmDe(a);
     if (r) { llmCr += r.llm; crMuestra += r.creditos; }
     out.conversaciones++; out.minutos += mi;
-    [['agentes', a], ['canales', ca]].forEach(function (g) { var X = out[g[0]][g[1]] = out[g[0]][g[1]] || { nombre: g[1], n: 0, minutos: 0, creditos: 0 }; X.n++; X.minutos += mi; X.creditos += cr; });
+    sumar('agentes', a, 1, mi, cr);
+    if (r) ca = r.canal;
+    else if (ca === 'Web (Hub)') {
+      if (cajonN) { Object.keys(cajon).forEach(function (k) { sumar('canales', k, cajon[k] / cajonN, mi, cr); }); out.canales_estimado = true; ca = null; }
+      else ca = 'Web (Hub) o app (sin detalle)';
+    }
+    if (ca) sumar('canales', ca, 1, mi, cr);
     if (r) out.muestra.push({ fecha: new Date((cv.start_time_unix_secs || 0) * 1000).toISOString(), agente: a, canal: ca, minutos: Math.round(mi * 10) / 10, creditos: Math.round(cr), llm_pct: r.creditos ? Math.round(100 * r.llm / r.creditos) : null });
   });
-  var orden = function (m) { return Object.keys(m).map(function (k) { var X = m[k]; return { nombre: X.nombre, n: X.n, minutos: Math.round(X.minutos), creditos: Math.round(X.creditos) }; }).sort(function (a, b) { return b.creditos - a.creditos || b.minutos - a.minutos; }); };
+  var orden = function (m) { return Object.keys(m).map(function (k) { var X = m[k]; return { nombre: X.nombre, n: Math.round(X.n), minutos: Math.round(X.minutos), creditos: Math.round(X.creditos) }; }).sort(function (a, b) { return b.creditos - a.creditos || b.minutos - a.minutos; }); };
   out.agentes = orden(out.agentes); out.canales = orden(out.canales); out.minutos = Math.round(out.minutos);
+  if (out.canales_estimado) (out.avisos = out.avisos || []).push('Canales: las llamadas sin detalle se repartieron como la muestra (la lista de ElevenLabs no dice el modo).');
   out.creditos_mes = out.agentes.reduce(function (s, x) { return s + x.creditos; }, 0);
   out.llm_pct = crMuestra ? Math.round(100 * llmCr / crMuestra) : null;   // de la muestra: qué parte de los créditos fue el LLM
   out.cpm = Object.keys(cpm).map(function (a) { return { agente: a, creditos_min: Math.round(cpmDe(a)) }; });
@@ -322,7 +337,7 @@ function gastoParaAlma_(adm) {
     lo_que_mas_pesa: r.proveedores.slice(0, 3).map(function (p) { return { nombre: p.nombre, usd: p.usd, pct: p.pct }; }), falta_dato_de: r.total.faltan,
     gasto_de_empresa_aparte: r.empresa.partes.map(function (x) { return { clase: x.titulo, usd: x.usd, sin_usd: x.sin_usd, que: x.proveedores.map(function (p) { return p.nombre; }) }; }),
     ahorro_en_curso: (r.ahorro || []).filter(function (x) { return x.estado !== 'descartado'; }).length, detalle: GASTO_URL_,
-    nota: 'Dilo simple: el número grande primero («este mes Alma va en X dólares; a este ritmo cerramos en Y»), luego lo que más pesa. Si falta dato de algo, dilo. El plan de Claude, Apple, Higgsfield (desarrollo) y Hospitable (operación) NO son gasto de Alma: si los nombras, di que son gasto de Spacio AM como empresa, aparte. El detalle está en Ajustes → Gasto de Alma.' };
+    nota: 'Dilo simple: el número grande primero («este mes Alma va en X dólares; a este ritmo cerramos en Y»), luego lo que más pesa. Si falta dato de algo, dilo. El plan de Claude, Apple, Higgsfield (desarrollo) y Hospitable (operación) NO son gasto de Alma: si los nombras, di que son gasto de Spacio AM como empresa, aparte. El detalle está en Centro de mando › Reportes → Gasto de Alma.' };
 }
 
 /* ═══ EQUIPO DE AHORRO · PARETO 80/20 ═══════════════════════════════════════════════════════════════════════════════
@@ -459,7 +474,7 @@ function gastoAhorroSincronizar_(aplicar) {
       if (auto && !d.merged_at && d.state !== 'closed') {
         var ck = null, voz = '';
         if (gastoCompuertaPasa_(v)) {
-          voz = gastoAhorroTocaVoz_(mm[1], mm[2], String(x.tipo));
+          voz = gastoAhorroTocaVoz_(mm[1], mm[2], String(x.tipo)) || unirTocaPruebas_(mm[1], mm[2]);   // toca la voz o sus propias revisiones: espera a Juan · Decisión 014 (docs/decisiones/014-verificador-intocable.md)
           if (!voz && d.head && d.head.sha) { try { ck = paraClaudeChecks_(mm[1], d.head.sha); } catch (e) {} }
         }
         var r = gastoAhorroDecidir_(d, v, ck, voz);

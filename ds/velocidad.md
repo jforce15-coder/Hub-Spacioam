@@ -47,6 +47,8 @@ Viene del segundo video que pasó Juan («app load 10 times faster», 31-oct-202
 
 **Pantalla de reposo (28-nov-2026):** la banda «Tu día» vuelve solo como reposo del iPad y la computadora. Para no frenar el inicio, `js/hub-bento.js` no va en el HTML: un cargador de 18 líneas lo pide en tiempo ocioso (después de `load`) y solo en pantalla ancha; en el teléfono nunca se baja.
 
+**Pendientes › Pruebas y Mapas (7-dic-2026):** Juan: «debería ya estar de hecho precargado… tal vez los últimos 10 de cada cosa. Y ya después el resto». Las tres capas: la copia de la última vez (`SACopia.pruebas` y `.mapas`: de una prueba, tipo, estado y hora; los títulos, rayas) se pinta al instante; Pruebas y Mapas se piden por detrás al quedar libre el inicio y al abrir Pendientes (`pvPrecargar`, js/sa-nav.js); y el Hub guarda el historial 10 min en caché (lo renueva un cambio del registro o un prototipo nuevo) y la primera llamada trae solo lo de arriba (`{ primeros: 10 }`), el resto al abrir un grupo. Con el Hub simulado a 7 s: tocar Pruebas a los 12 s de abrir la app, de ~8 s a ~0,7 s; en la segunda apertura, la copia a ~0,1 s (antes ~7,4 s).
+
 ## Revisión (para cada app, en la ronda de su subdepartamento)
 Para cada pantalla, pregúntate:
 - ¿Qué ve la persona en el primer momento?

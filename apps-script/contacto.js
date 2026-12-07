@@ -10,6 +10,7 @@ var CONTACTO_PLANTILLA_ = 'contacto_alma';
 
 /* Devuelve { ok, modo: 'texto' | 'plantilla', error } */
 function waEnviarAlguien_(numero, texto, o) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('waEnviarAlguien_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   o = o || {};
   texto = acortarEnTexto_(texto, 'whatsapp');   // también lo que queda guardado para cuando responda (enlaces.js)
   var wa = normTel_(numero); if (!wa) return { ok: false, error: 'número inválido' };
@@ -252,6 +253,7 @@ function contactoPlantillaCrear_() {
 var PERSONAL_PLANTILLA_ = 'asistente_personal';
 
 function personalEnviar_(adm, persona, numero, texto, objetivo, contexto, proyecto, o) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('personalEnviar_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   o = o || {};   // { forzarPlantilla }: sin esto, cada mensaje personal fallaba con «o is not defined»
   texto = acortarEnTexto_(texto, 'whatsapp');   // los enlaces largos salen cortos, también lo guardado (enlaces.js)
   var wa = normTel_(numero); if (!wa) return { ok: false, error: 'número inválido' };

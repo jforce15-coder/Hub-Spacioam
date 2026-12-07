@@ -52,7 +52,7 @@ hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en es
 **Toda prueba se hace ahí mismo, en su banco de prueba** (#1213): parte de `docs/plantillas/banco-prueba.html` (escena arriba,
 opciones abajo; para la voz, de 3 a 4 conversaciones de ejemplo con Antes · Después), súbelo con el robot
 `{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` en `guion.banco`. Antes de subirla, `node .github/prueba-liviana.js
-<archivo.html> <guion.json>` (que no se caiga en el iPhone ni en el iPad: vidrio solo en lo que se ve, un bucle de animación). Sin banco, o con un paso «en una llamada» o
+<archivo.html> <guion.json>` (que no se caiga en el iPhone ni en el iPad: vidrio solo en lo que se ve, un bucle de animación). **Un prototipo por tema**: al ajustarlo, súbelo con `"reemplaza":"<id>"` (o `"proyecto":"<id>"`) y queda el mismo enlace; el robot se niega si ya hay uno parecido. Lo que ya está en la app y solo hay que usar va como **prueba en la app** (`guion.en_app: true`, sin banco; Juan, 7-dic-2026). Un banco con A · B · C lleva `guion.opciones` o el robot se niega. Sin banco, o con un paso «en una llamada» o
 «en la calle», el robot se niega. Nada de textos de huéspedes ni datos reales en él.
 La página es **una sola pantalla** en el teléfono: lo que se prueba arriba y los controles abajo en pestañas, sin bajar
 (`data-una-pantalla` y la etiqueta viewport; sin eso el robot no la guarda). Si alguien habla en ella, que se **escuche** con la voz local:
@@ -96,7 +96,7 @@ Nada de transcripciones, fotos ni resúmenes en el repo, los PRs o los issues: e
 
 ## Reglas fijas del repo
 - Todo cambio va por PR; nunca a `main` directo. Juan une: en GitHub, diciendo «une» en el chat de Claude (y Claude lo une),
-  con el botón «Unir» de Pendientes en la app de Alma o pidiéndoselo a Alma (`unir_cambio`). Nadie une sin que él lo pida.
+  con el botón «Unir» del Centro de mando en la app de Alma o pidiéndoselo a Alma (`unir_cambio`). Nadie une sin que él lo pida.
   Excepción (Juan, 12-nov-2026): «Alma une sola únicamente cuando el usuario administrador principal hace un pedido y es
   necesaria alguna mejora o cambio para poder entregar el resultado solicitado» (con las revisiones del PR en verde; si
   fallan o chocan, no une y le avisa con el enlace; `apps-script/escalar.js`). Excepción (Juan, 21-nov-2026): un PR del

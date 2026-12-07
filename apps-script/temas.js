@@ -718,7 +718,7 @@ function temaNotaTarjeta_(id) {
 function temaTarjetaResuelta_(x) {
   var id = String((x && x.tema_id) || ''); if (!id) return;
   var t = temaLeer_(id); if (!t) return;
-  if ((t.origen === 'pendiente' && String(t.origen_id) === String(x.id)) || t.tipo === 'socio') temaCerrar_(t, 'Juan lo dio por resuelto en Pendientes: ' + String(x.titulo || '').slice(0, 120));
+  if ((t.origen === 'pendiente' && String(t.origen_id) === String(x.id)) || t.tipo === 'socio') temaCerrar_(t, 'Juan lo dio por resuelto en el Centro de mando: ' + String(x.titulo || '').slice(0, 120));
 }
 
 /* ── Una sola vez (TEMAS_V1): los encargos, microproyectos y tarjetas abiertos de antes se ligan a un tema ── */

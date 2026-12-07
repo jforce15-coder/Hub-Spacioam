@@ -97,7 +97,7 @@
   }
   function fechaHora(v) {
     if (!v) return '';
-    try { var d = new Date(v); if (isNaN(d)) return String(v); return d.toLocaleString('es-GT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Guatemala' }); }
+    try { var d = new Date(v); if (isNaN(d)) return String(v); return d.toLocaleDateString('es-GT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Guatemala' }) + ', ' + (window.SAHora ? SAHora.texto(d, 'America/Guatemala') : ''); }
     catch (e) { return String(v); }
   }
   function fechaLarga(ymd) {

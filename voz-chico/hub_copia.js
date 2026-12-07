@@ -201,7 +201,9 @@ function instReglas_() {
     R('tareas', '{V}(?:que|cuales|cuantos) (?:son (?:los |mis )?)?pendientes (?:hay|tengo|tenemos|quedan)(?: abiertos| urgentes)?(?: hoy)?', { modo: 'pendientes' }),
     R('tareas', '{V}(?:mis |los )?pendientes(?: abiertos| urgentes)?(?: de hoy)?', { modo: 'pendientes' }),
     R('tareas', '{V}que (?:tengo|hay|tenemos) pendientes?(?: hoy)?', { modo: 'pendientes' }),
-    R('tareas', '{V}si hay (?:pendientes|tareas)(?: urgentes)?(?: o (?:tareas|pendientes)(?: urgentes)?)?(?: activ[ao]s| abiert[ao]s)?', { modo: 'pendientes' })
+    R('tareas', '{V}si hay (?:pendientes|tareas)(?: urgentes)?(?: o (?:tareas|pendientes)(?: urgentes)?)?(?: activ[ao]s| abiert[ao]s)?', { modo: 'pendientes' }),
+    /* El Centro de mando (antes «Pendientes»; Juan, 7-dic-2026): «qué hay en el centro de mando», también «de control» */
+    R('tareas', '{V}(?:que (?:hay|tengo|tenemos|me espera) en )?(?:el |mi )?centro de (?:mando|control)(?: hoy)?', { modo: 'pendientes' })
   ];
   return INST_REGLAS_;
 }

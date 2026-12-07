@@ -81,7 +81,7 @@ function caja(o) {
       setMode: (m) => { f.m = m; return api; }, setDepart: () => api, getDirections: () => { maps.push(f); return { status: 'OK', routes: [{ legs: [{ duration: { value: 12 * 60 } }] }] }; } }; return api; } }
   };
   vm.createContext(ctx);
-  ['candado.js', 'calprops.js', 'tarjeta.js', 'tablero.js', 'gif.js', 'vivo.js', 'programados.js', 'guia.js', 'avisotexto.js', 'lugares.js', 'tudia.js', 'tarjetaturno.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
+  ['horapantalla.js', 'candado.js', 'calprops.js', 'tarjeta.js', 'tablero.js', 'gif.js', 'vivo.js', 'programados.js', 'guia.js', 'avisotexto.js', 'lugares.js', 'tudia.js', 'tarjetaturno.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
   return { X: ctx, cache, props, reloj, hojas, avisos, maps, urls, JUAN, ANA };
 }
 const J = { email: 'juan@prueba.test' }, A = { email: 'ana@prueba.test' };
@@ -91,7 +91,7 @@ const J = { email: 'juan@prueba.test' }, A = { email: 'ana@prueba.test' };
   const d = X.tuDia_(JUAN);
   ok(d && d.ok && d.principal && d.agenda, '1 · Tu día del principal, con su agenda');
   ok(d.proximas.length === 3 && d.proximas.map((p) => p.t.slice(0, 6)).join('|') === 'Llevar|Pagos |Dentis', '1 · las 3 próximas, en orden y sin lo que ya pasó: ' + d.proximas.map((p) => p.h + ' ' + p.t).join(' · '));
-  ok(d.proximas[0].h === '8:30' && d.proximas[0].falta_min === 40 && d.proximas[0].ini_ms === EVENTOS[1].ini, '1 · la hora en la zona de Juan (8:30, Madrid) y cuánto falta (40 min)');
+  ok(d.proximas[0].h === '8:30 a. m.' && d.proximas[0].falta_min === 40 && d.proximas[0].ini_ms === EVENTOS[1].ini, '1 · la hora en la zona de Juan (8:30 a. m., Madrid; 12 horas) y cuánto falta (40 min)');
   ok(d.resto.length === 1 && /Cena/.test(d.resto[0].t), '1 · «Ver todo»: lo demás de hoy (la cena), sin lo de mañana');
   ok(d.cosas === 4 && d.fecha === 'Viernes 27', '1 · «Viernes 27 · 4 cosas hoy»');
   ok(d.si && d.si.n === 3 && d.si.items[0].urg && /Salida sin limpieza/.test(d.si.items[0].t) && !/5555/.test(JSON.stringify(d.si)), '1 · Necesita tu sí: 3, lo urgente arriba, sin teléfonos');
@@ -173,7 +173,7 @@ const J = { email: 'juan@prueba.test' }, A = { email: 'ana@prueba.test' };
   ok(X.diaSalir_(Date.parse('2026-11-27T07:30:00Z'), null) === null, '5 · sin trayecto no se inventa la hora de salir');
   const dent = X.tuDia_(JUAN).proximas[2];
   let r = X.tuDiaRutaApi_(J, { id: dent.id, lat: 40.41678, lng: -3.70379 });
-  ok(r.ok && r.minutos === 12 && r.salir === '11:43' && r.modo === 'carro' && maps.length === 1 && maps[0].o[0] === 40.417, '5 · con la ubicación: 12 min en carro, sal a las 11:43 (origen redondeado a ~100 m)');
+  ok(r.ok && r.minutos === 12 && r.salir === '11:43 a. m.' && r.modo === 'carro' && maps.length === 1 && maps[0].o[0] === 40.417, '5 · con la ubicación: 12 min en carro, sal a las 11:43 (origen redondeado a ~100 m)');
   ok(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=Calle%20de%20Prueba%2012/.test(r.url) && /travelmode=driving/.test(r.url), '5 · «Cómo llegar» es el enlace universal de Google Maps con travelmode');
   X.tuDiaRutaApi_(J, { id: dent.id, lat: 40.41678, lng: -3.70379 });
   ok(maps.length === 1, '5 · el trayecto queda en caché (no se vuelve a pedir a Maps)');
@@ -189,7 +189,7 @@ const J = { email: 'juan@prueba.test' }, A = { email: 'ana@prueba.test' };
   /* Avísame 10 min antes: con trayecto, 10 min antes de salir; a la hora, un aviso de la app; si el evento se movió, nada. */
   const ruta = X.tuDiaRutaApi_(J, { id: dent.id, lat: 40.41678, lng: -3.70379 });
   const av = X.tuDiaAvisarApi_(J, { id: dent.id });
-  ok(av.ok && av.cuando === '11:33' && av.antes_de === 'salir' && ruta.salir === '11:43', '5 · «Avísame 10 min antes»: a las 11:33 (10 min antes de salir)');
+  ok(av.ok && av.cuando === '11:33 a. m.' && av.antes_de === 'salir' && ruta.salir === '11:43 a. m.', '5 · «Avísame 10 min antes»: a las 11:33 (10 min antes de salir)');
   reloj.ms = Date.parse('2026-11-27T10:33:30Z'); X.diaAvisosProcesar_();
   ok(avisos.length === 1 && /hora de salir/.test(avisos[0].t) && /Dentista/.test(avisos[0].t) && avisos[0].op.nivel === 2 && (avisos[0].op.datos || []).some((x) => /11:43/.test(x)), '5 · a la hora sale el aviso de la app: «En 10 minutos es hora de salir para «Dentista»…»');
   X.diaAvisosProcesar_();

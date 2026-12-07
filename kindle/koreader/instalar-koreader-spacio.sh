@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 25 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 26 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -407,6 +407,15 @@ local function limpiar(v)
 end
 
 --- Lee un archivo «NOMBRE=valor» línea por línea (nunca lo ejecuta). La última línea de cada nombre manda.
+-- La hora que se ve, en 12 horas (Juan, 5-dic-2026): «5:30 p. m.». La misma forma que horaPantalla_ del Hub
+-- (apps-script/horapantalla.js). La hora del Kindle; os.date("%H:%M") no se usa en pantalla (revisión «hora-24»).
+function Comun.hora(t)
+    local d = os.date("*t", t or os.time())
+    local h = d.hour % 12
+    if h == 0 then h = 12 end
+    return string.format("%d:%02d %s", h, d.min, d.hour < 12 and "a. m." or "p. m.")
+end
+
 function Comun.leerConfTexto(texto)
     local o = {}
     for linea in (tostring(texto or "") .. "\n"):gmatch("([^\n]*)\n") do
@@ -4516,7 +4525,7 @@ function Enfoque:armar()
     local texto, hecha = Enfoque.deHoy(self.datos)
     local y = math.floor(L.m * 1.2)
     self:poner(self:texto("PRIORIDAD DE HOY", self.f.ojo, SUAVE), x0, y)
-    self:poner(self:texto(os.date("%H:%M"), self.f.nav, SUAVE), x0, y, cw, nil, "derecha")
+    self:poner(self:texto(Comun.hora(), self.f.nav, SUAVE), x0, y, cw, nil, "derecha")
     y = y + math.floor(L.H * 0.06)
     local lineas = 4
     local s = self:poner(self:parrafo(texto ~= "" and texto or "Toca «Escribir» y elige tu prioridad de hoy: lo que hará bueno tu día.", self.f.cosa, cw, lineas, FONDO, texto ~= "" and BLANCO or SUAVE), x0, y)
@@ -7271,7 +7280,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 25, huella = "72aeca8c9a11ac9bec0d908e1ccc5fbdc047fce40b0e0ed28f9f8fed8966160b" }
+return { version = 26, huella = "5076ab497ba991679e21aef73d000a53bae2ac0d3347327176f5028bb16500b3" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -8913,12 +8922,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 25 ] || PISO=25
-      printf "version=25\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 26 ] || PISO=26
+      printf "version=26\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 25. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 26. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

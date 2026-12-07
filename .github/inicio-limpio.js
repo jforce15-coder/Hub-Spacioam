@@ -18,7 +18,7 @@ const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
-const INI = leer('alma/inicio.html'), NAV = leer('js/sa-nav.js'), FIS = leer('js/alma-fisica.js'), BEN = leer('js/alma-bento.js'), TUD = leer('js/alma-tudia.js');
+const INI = leer('alma/inicio.html'), NAV = leer('js/sa-nav.js'), FIS = leer('js/alma-fisica.js'), BEN = leer('js/alma-bento.js'), TUD = leer('js/alma-tudia.js'), TAB = leer('js/alma-tablero.js');
 
 /* 1 · la apertura */
 ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*, body\.abriendo > \* \* \{ visibility: hidden !important; \}/.test(INI),
@@ -82,9 +82,11 @@ ok(/caja: function \(el\)/.test(FIS) && /window\.AlmaCaja = function \(el\)/.tes
 ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*(\/\*[\s\S]{0,600}?\*\/\s*)?try \{ if \(!\(window\.SANav && SANav\.apertura && SANav\.apertura\(\)\)\) \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
   '2 · antes de caer, cada botón ya está en su lugar (nunca cae en la esquina y salta después)');
 ok(/if \(RM \|\| F\.corre\) return !RM;/.test(FIS), '2 · con reducir movimiento la física no corre: sin caída, rebote ni levitación');
-ok(/flota: true/.test((INI.match(/SANav\.mount\(\{[^\n]*/) || [''])[0]) && /var casa = !!\(cfg && cfg\.flota\) && !AL\.on && AL\.vis && !SI\.esc( && !ES\.on)?;/.test(NAV) &&
-  /var vivo = \(\(AL\.on && !V\.quieta\) \|\| casa\) && [^\n]*!RM;/.test(NAV) && /rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV),
-  '2 · la roca levita en su lugar del inicio (toda junta, sin cambiar de tamaño) y no con reducir movimiento');
+/* Juan, 7-dic-2026: en su lugar del inicio la roca se queda quieta, lista para usarse (antes levitaba con cfg.flota).
+   Decisión 015 (docs/decisiones/015-inicio-quieto.md); lo demás de la quietud lo revisa .github/alma-tranquila.js (7). */
+ok(!/flota: true/.test((INI.match(/SANav\.mount\(\{[^\n]*/) || [''])[0]) && !/cfg\.flota/.test(NAV) &&
+  /var vivo = AL\.on && !V\.quieta && [^\n]*!RM;/.test(NAV) && /rocaEncaje\(aX\.x, aY\.x \+ V\.flote,/.test(NAV),
+  '2 · la roca no levita en su lugar del inicio: solo flota en la conversación (y no con reducir movimiento). Si alguien vuelve a pedir flota en el inicio, mira la Decisión 015');
 
 /* 3 · la roca minimizada */
 ok(/html\[data-tb="b"\]:is\(\.tv-on, \.tvb-on, \[data-roca-lugar\]:not\(\[data-roca-lugar="cc"\]\)\) \.tb-barra,\n[^\n{]*\{ opacity: 0; \}/.test(INI) &&
@@ -99,7 +101,7 @@ ok(/tabs\.push\(\["noti", "Notificaciones"/.test(NAV) && /function pendNoti\(l\)
 ok(/n = n0 \+ nn/.test(NAV), '4 · lo nuevo de Notificaciones se suma al número de Pendientes');
 
 /* 5 · la barra abre al soltar el dedo */
-ok(/function toque\(b, fn\)[\s\S]{0,600}pointerup/.test(INI) && /toque\(\$\("tb-b-tablero"\), abrir\)/.test(INI) && /toque\(\$\("tb-b-pend"\), function \(\) \{[^\n]*SANav\.pendientes\(\)/.test(INI),
+ok(/function toque\(b, fn\)[\s\S]{0,600}pointerup/.test(INI) && /function boton\(\) \{ return d\.getElementById\("tb-b-tablero"\); \}/.test(TAB) && /toque\(boton\(\), abrir\)/.test(TAB) && /toque\(\$\("tb-b-pend"\), function \(\) \{[^\n]*SANav\.pendientes\(\)/.test(INI),
   '5 · Tablero y Pendientes de la barra abren al soltar el dedo (no dependen del click que iOS pierde con botones que flotan)');
 
 /* 6 · bento real */

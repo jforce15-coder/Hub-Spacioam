@@ -15,19 +15,17 @@
      acción gifTemas, apps-script/gif.js), pedido una vez y guardado 12 h; sin repetir hasta agotar los 7. Nunca un emoji:
      sin catálogo todavía, la ventana no sale. La broma (mostrar_gif, js/alma-gif.js) la tapa unos segundos.
    · Sin otra llamada a la IA ni a Hospitable: el tema son los cuadros que ya manda la tarjeta de la llamada
-     (apps-script/tarjeta.js) y el reposo sale de lo que el inicio ya trae (Pendientes, Notificaciones y las áreas, que traen también la vida personal:
-     «Tu agenda» y «Familia» de The Gentle Stoic Parent, apps-script/vidahoy.js).
-   · Solo administradores (sin datos de Pendientes o de las áreas no se arma) y solo en pantalla ancha: el teléfono no cambia.
+     (apps-script/tarjeta.js).
+   · En reposo (sin tema) no hay bento: el Tablero oficial (js/alma-tablero.js, docs/specs/tablero-oficial.md T1) es el
+     único tablero de la app; el bento del reposo y el Tablero del teléfono de antes se retiraron (nunca dos tableros vivos).
+   · Solo en pantalla ancha: el teléfono no cambia.
    · Se esconde con las esferas y sus niveles (#831), las hojas, el chat, Pendientes y Notificaciones.
-   · El Tablero del teléfono (Juan, 4-dic-2026) es este mismo bento en 2 columnas: movil(), más abajo.
-   API: AlmaBento.iniciar({ hacer, abrir }) · ancho() · tema(t, { cuadro, claudio }) · reposo() · datos() · areas(r)
-        · movil(on, { cerrar }) · movilAbierto() · movilAcomodo() · mostrar()
+   API: AlmaBento.iniciar({ hacer }) · ancho() · tema(t, { cuadro, claudio }) · reposo() (quita el tema)
         · gifTema(t) (el tema del GIF en el teléfono) · gifCuadro() (para la broma) · el() · enTema() · geo() (pruebas) */
 (function (w, d) {
   "use strict";
   if (w.AlmaBento) return;
-  var B = { el: null, t: null, id: "", cfg: {}, areas: null, gifs: null, gifsP: null, tema: "", ultimo: {}, pintado: "", timer: 0 };
-  var TB_LETRERO = 6000;   // cuánto se ve «● Tablero» arriba después de tocar el botón (ms)
+  var B = { el: null, t: null, id: "", cfg: {}, gifs: null, gifsP: null, tema: "", ultimo: {}, pintado: "", timer: 0 };
   var QUIETO = false; try { QUIETO = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var NOMBRE = { reserva: "Huésped", conversacion: "Conversación", apartamento: "Apartamento", consulta: "Consulta", edificio: "Edificio", claudio: "Claudio",
     socio: "Socio", recepcion: "Recepción", proyecto: "Proyecto", datos: "Datos", limpieza: "Limpieza" };
@@ -68,10 +66,6 @@
     var uiH = Math.max(196, Math.min(250, ui && ui.offsetHeight > 40 ? ui.offsetHeight + 40 : 0));
     var holeB = uiTop + uiH, holeW = Math.max(D + 2 * Math.max(48, R * .42) + 40, 460);   // la órbita lejana de los anillos (#509) cabe en el hueco
     var X0 = 112 + s.l, X1 = W - 112 - s.r, Y0 = Math.max(20, s.t + 14), Y1 = H - Math.max(20, s.b + 14);
-    /* la barra Tablero · Pendientes de abajo (alma/inicio.html): el bento del reposo termina arriba de ella; si no, sus botones
-       tapaban la última tarjeta de cada lado (y, sin datos, el «Todo al día» de la imagen del día) */
-    var bar = !B.t && d.querySelector(".tb-barra"), bt = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : 0;
-    if (bt > H / 2) Y1 = Math.min(Y1, bt - 14);
     var hl = cx - holeW / 2, hr = cx + holeW / 2, vert = H > W * 1.05, g = { W: W, H: H, D: D, cx: cx, cy: cy, hueco: { x: hl, y: Y0, w: holeW, h: holeB - Y0 }, vertical: vert };
     if (!vert) {
       var lw = hl - gap - X0; if (lw < 200) return null;
@@ -183,75 +177,6 @@
     return { img: img, info: info };
   }
 
-  /* ── El reposo: el bento del Hub con lo que el inicio ya trae ── */
-  var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-  function datosReposo() {
-    var s = null; try { s = w.SANav && w.SANav.datos ? w.SANav.datos() : null; } catch (e) {}
-    return { pend: s && s.pend, noti: s && s.noti, areas: B.areas };
-  }
-  function lista(k, items, vacio, abrir) {
-    var c = el("div", "tvb-t bv-lista"); var kf = el("div", "tvb-kf"); kf.appendChild(el("small", "tvb-k", k)); c.appendChild(kf);
-    if (!items.length) { c.appendChild(el("b", "tvb-v bv-nada", vacio)); }
-    else {
-      var n = el("b", "tvb-v", String(items.length)); c.appendChild(n);
-      var u = el("ul", "tvb-l"); items.slice(0, 4).forEach(function (x) { var li = el("li"); if (x.b) li.appendChild(el("b", "", x.b)); li.appendChild(el("span", "tvb-tx", x.t)); u.appendChild(li); });
-      if (items.length > 4) u.appendChild(el("li", "mas", "y " + (items.length - 4) + " más"));
-      c.appendChild(u);
-    }
-    if (abrir) { c.setAttribute("role", "button"); c.tabIndex = 0; c.onclick = function (e) { e.stopPropagation(); abrir(); };
-      c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } }; }
-    return c;
-  }
-  function piezasReposo() {
-    var x = datosReposo(), info = [], ab = B.cfg.abrir || function () {};
-    var nombreArea = {}; ((x.areas && x.areas.areas) || []).forEach(function (a) { nombreArea[a.k] = a.n; });
-    if (x.pend) {
-      var at = [].concat(x.pend.atencion || []);
-      info.push({ el: lista("Necesita tu sí", at.map(function (p) { return { t: p.titulo || p.resumen || "", b: nombreArea[p.area] || "" }; }), "Todo al día", function () { ab("pend"); }), peso: at.length ? 4 : 2, p: 1, k: "pend" });
-    }
-    /* La vida personal (Juan, 19-nov-2026: «no todo es de trabajo»): la agenda y el día de la familia, justo después de
-       lo que necesita su sí. Llegan con las áreas (apps-script/vidahoy.js); si no llegan, no se pintan. */
-    var vida = (x.areas && x.areas.vida) || {};
-    if (vida.agenda && vida.agenda.eventos) {
-      var ahora = Date.now(), ev = vida.agenda.eventos.filter(function (e) { var f = Date.parse(e.fin || ""); return !f || f > ahora; });
-      info.push({ el: lista("Tu agenda", ev.map(function (e) { return { b: (e.dia === "mañana" ? "Mañana" : "Hoy") + (e.h ? " " + e.h : ""), t: e.t || "" }; }), "Agenda libre"), peso: ev.length ? 3 : 2, p: 1.2, k: "agenda" });
-    }
-    if (vida.familia && (vida.familia.lleva || vida.familia.frase || vida.familia.finde)) info.push({ el: piezaFamilia(vida.familia), peso: 3, p: 1.4, k: "familia" });
-    if (x.noti) {
-      var nl = [].concat(x.noti.items || x.noti.lista || []);
-      info.push({ el: lista("Avisos", nl.map(function (n) { return { t: n.titulo || n.texto || "" }; }), "Sin avisos nuevos", function () { ab("noti"); }), peso: nl.length ? 3 : 2, p: 2, k: "noti" });
-    }
-    if (x.areas && (x.areas.areas || []).length) {
-      var c = el("div", "tvb-t bv-areas"); c.appendChild(el("small", "tvb-k", "Tus áreas"));
-      var u = el("ul", "bv-ar"); x.areas.areas.slice(0, 6).forEach(function (a) { var li = el("li"); li.setAttribute("data-k", a.k || ""); li.appendChild(el("span", "", a.n || "")); li.appendChild(el("b", "", String((a.proyectos || []).length))); u.appendChild(li); });
-      c.appendChild(u); c.setAttribute("role", "button"); c.tabIndex = 0; c.onclick = function (e) { e.stopPropagation(); ab("areas"); };
-      info.push({ el: c, peso: 3, p: 3, k: "areas" });
-    }
-    if (!info.length) return null;   // sin datos de administrador: no hay bento (el inicio de siempre)
-    return { img: imagenDia("Spacio AM · hoy"), info: info };
-  }
-  function imagenDia(sub) { var h = new Date(); return piezaImagenMarca(DIAS[h.getDay()].charAt(0).toUpperCase() + DIAS[h.getDay()].slice(1) + " " + h.getDate() + " de " + MESES[h.getMonth()], sub); }
-  /* El Tablero sin datos (todavía no llegan, o quien lo abre no es administrador): la imagen del día con «Todo al día», nunca
-     nada ni un cuadro vacío (Juan, 5-dic-2026: «intenté abrir el tablero en el iPad y aún no me aparece»). La usan el
-     Tablero del teléfono y el del iPad: tocar Tablero siempre deja un tablero a la vista. */
-  function piezasTablero() { return piezasReposo() || { img: imagenDia("Todo al día"), info: [] }; }
-
-  /* «Familia»: el día de The Gentle Stoic Parent (quién lleva a los niños, quién se queda, la tarde) y la frase del día.
-     Tocarla abre la app de la familia. */
-  function piezaFamilia(f) {
-    var c = el("div", "tvb-t bv-lista bv-familia"), kf = el("div", "tvb-kf"); kf.appendChild(el("small", "tvb-k", "Familia · hoy")); c.appendChild(kf);
-    var u = el("ul", "tvb-l"), fila = function (b, t) { if (!t) return; var li = el("li"); li.appendChild(el("b", "", b)); li.appendChild(el("span", "tvb-tx", t)); u.appendChild(li); };
-    if (f.finde) fila("Hoy", "Fin de semana en familia");
-    else { fila("Lleva", f.lleva); fila("En casa", f.casa); fila("Tarde", f.tarde); }
-    if (u.children.length) c.appendChild(u);
-    if (f.frase) c.appendChild(el("q", "bv-frase", f.frase));
-    if (f.url) { var abrir = function () { try { w.open(f.url, "_blank", "noopener"); } catch (e) {} };
-      c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "Familia hoy: abrir The Gentle Stoic Parent");
-      c.onclick = function (e) { e.stopPropagation(); abrir(); };
-      c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } }; }
-    return c;
-  }
-
   /* ── La ventana del GIF: un vidrio gris oscuro arriba de la roca, en todas las pantallas. Sigue a la roca (al centro o en
      la esquina del tablero del teléfono) sin tapar su halo, el saludo, el tema del bento ni los botones de arriba. Si no
      cabe con el saludo, el saludo se va (la ventana toma su lugar); si ni así cabe (la roca arriba), no sale. ── */
@@ -321,7 +246,7 @@
   }
   /* En el teléfono, con el tablero de la roca minimizada a la vista, el GIF es un cuadro más del bento (Juan, 4-dic-2026:
      «la tarjeta del GIF siempre ocupa 1 de las 2 columnas, nunca la fila completa»): va en su celda .tvb-gif. */
-  function celdaGif() { return telefono() && !chatAbierto() ? d.querySelector("#sa-nav-root .san-ov .tvb.on .tvb-gif, #sa-nav-root .san-ov .bvm.on .tvb-gif") : null; }
+  function celdaGif() { return telefono() && !chatAbierto() ? d.querySelector("#sa-nav-root .san-ov .tvb.on .tvb-gif") : null; }
   function ventana(nuevo) {
     gifsCargar();
     var r = capaRaiz(); if (!r) return;
@@ -345,10 +270,12 @@
     V.el.classList.add("on");
   }
   /* la roca se mueve (al centro, a la esquina, crece con la voz) y la página cambia: la ventana la sigue */
-  setInterval(function () { if (d.visibilityState !== "hidden") { ritmo(); ventana(); } }, 500);
+  /* Un solo latido con el inicio de Alma (AlmaLatido, #aligerar-inicio): sin él, un setInterval de siempre. */
+  var cada = w.AlmaLatido || function (f, ms) { return setInterval(f, ms); };
+  cada(function () { if (d.visibilityState !== "hidden") { ritmo(); ventana(); } }, 500);
   /* en el reposo, de vez en cuando (una vez cada dos pausas); con un tema a la vista, cada pausa (45 s); nunca con la
      página escondida ni mientras Alma solo escucha */
-  setInterval(function () {
+  cada(function () {
     if (d.visibilityState === "hidden") return;
     var ahora = Date.now();
     if (V.tema === "reposo" ? ahora - Math.max(V.ult, V.desde) >= 2 * pausa() : ahora - V.ult >= pausa()) asomar();
@@ -439,14 +366,12 @@
     var cab = B.t ? (NOMBRE[B.t.tipo] || "Alma encontró") + (B.t.titulo || B.t.cabeza ? " · " + (B.t.titulo || B.t.cabeza) : "") : "";
     var viejas = [].slice.call(r.querySelectorAll(".bv-capa:not(.sale)")), nueva = construir(pz, g, animar);
     B.capa = nueva;   // la única que vale: una que esperaba para entrar y ya no es la última, no entra
-    /* recién tocado el botón Tablero (mostrar): arriba, en el hueco, «● Tablero» unos segundos, para que se note que abrió */
-    var tb = !B.t && Date.now() < (B.tbHasta || 0);
-    var tp = el("div", "bv-tema" + (tb ? " tb" : "")); if (cab || tb) { tp.appendChild(el("i")); tp.appendChild(d.createTextNode(cab || "Tablero")); } else tp.hidden = true; tp.style.top = g.hueco.y + "px";
+    var tp = el("div", "bv-tema"); if (cab) { tp.appendChild(el("i")); tp.appendChild(d.createTextNode(cab)); } else tp.hidden = true; tp.style.top = g.hueco.y + "px";
     nueva.appendChild(tp);
     viejas.forEach(function (v) { if (animar === false) { v.parentNode.removeChild(v); return; } v.classList.add("sale"); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, QUIETO ? 0 : 260); });
     var entra = function () { if (B.capa !== nueva) return; [].forEach.call(r.querySelectorAll(".bv-capa:not(.sale)"), function (v) { v.parentNode.removeChild(v); }); r.appendChild(nueva); requestAnimationFrame(function () { requestAnimationFrame(function () { nueva.classList.add("on"); }); }); };
     if (viejas.length && animar !== false && !QUIETO) setTimeout(entra, 180); else entra();
-    raiz.classList.add("bv-on"); raiz.classList.toggle("bv-tema-on", !!B.t || tb); raiz.classList.toggle("bv-chat", !!g.modoChat);
+    raiz.classList.add("bv-on"); raiz.classList.toggle("bv-tema-on", !!B.t); raiz.classList.toggle("bv-chat", !!g.modoChat);
     if (g.modoChat) raiz.style.setProperty("--bv-chat-w", g.chat + "px");
     B.pintado = firma; return true;
   }
@@ -456,76 +381,8 @@
     if (B.el) [].forEach.call(B.el.querySelectorAll(".bv-capa"), function (v) { v.classList.add("sale"); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 260); });
     B.pintado = "";
   }
-  function firmaReposo() { var x = datosReposo(); try { return "r:" + JSON.stringify([x.pend && (x.pend.atencion || []).map(function (p) { return p.id || p.titulo; }), x.noti && (x.noti.items || x.noti.lista || []).length, x.areas && (x.areas.areas || []).map(function (a) { return (a.proyectos || []).length; }), x.areas && x.areas.vida]); } catch (e) { return "r"; } }
-  function reposo(animar) {
-    if (M.on) movilPintar(false);   // el Tablero del teléfono abierto: el dato nuevo se cambia en su lugar
-    B.t = null; B.id = ""; B.render = null; gifTema(null);
-    var f = firmaReposo(); if (B.pintado === f && geo()) return;
-    var pz = B.tablero ? piezasTablero() : piezasReposo(); if (!pz) { quitar(); return; }
-    /* el reposo ya a la vista: llegó un dato nuevo (Pendientes, avisos, áreas): se cambia en su lugar, sin volver a entrar */
-    var ya = !B.eraTema && B.capa && B.capa.parentNode ? B.capa : null;
-    pintar(pz, f, ya ? false : animar); B.eraTema = false;
-  }
-  /* ── El Tablero del teléfono (Juan, 4-dic-2026: «exactamente lo mismo que el dashboard del iPad, solo que la versión
-     móvil. Mismo diseño, mismo concepto»): las MISMAS piezas del reposo de arriba (piezasReposo: la imagen del día, Necesita
-     tu sí, Tu agenda, Familia, Avisos y Tus áreas), las mismas tarjetas de vidrio y la misma entrada (desde la roca, en orden
-     por distancia a ella), en 2 columnas. Cambiar el bento del iPad cambia el del teléfono: no hay una copia aparte.
-     · Va en la capa de la roca (capaRaiz, dentro de sa-nav .san-ov), DEBAJO de la roca y de sus botones: la roca siempre se
-       ve y se puede tocar (ley de Juan: el botón roca en toda pantalla; alma/inicio.html la pone abajo a la derecha).
-     · Lo alto (la imagen y Necesita tu sí) en 1 columna y 2 filas, lado a lado, como la imagen y la información del iPad;
-       lo largo (Tu agenda, Tus áreas) en las 2; lo corto (Familia, Avisos) en 1. La celda del GIF, en 1 columna.
-     · Tocar una tarjeta abre lo mismo que en el iPad (cfg.abrir). Llega un dato nuevo: se cambia en su lugar, sin volver a
-       entrar. Sin datos todavía, la imagen del día sola (nunca un cuadro vacío). ── */
-  var MOVIL_COL = { pend: [1, 2], agenda: [2, 1], familia: [1, 1], noti: [1, 1], areas: [2, 1] };
-  var M = { el: null, on: false, firma: "", cerrar: null };
-  /* Cómo va cada pieza en el teléfono: [columnas, filas]. La imagen: 1 columna y 2 filas. */
-  function movilAcomodo(pz) {
-    var out = [{ el: pz.img, col: 1, filas: 2, k: "imagen" }];
-    (pz.info || []).forEach(function (it) { var m = MOVIL_COL[it.k] || [1, 1]; out.push({ el: it.el, col: m[0], filas: m[1], k: it.k || "" }); });
-    return out;
-  }
-  function movilPiezas() { return piezasTablero(); }
-  function movilPintar(animar) {
-    var g = M.el && M.el.querySelector(".bvm-g"); if (!g) return;
-    var f = firmaReposo(); if (animar === false && f === M.firma) return;
-    M.firma = f; g.innerHTML = "";
-    movilAcomodo(movilPiezas()).forEach(function (it) {
-      var c = el("div", "bv-c"); c.setAttribute("data-col", String(it.col)); c.setAttribute("data-k", it.k); if (it.filas > 1) c.style.gridRow = "span " + it.filas;
-      c.appendChild(it.el); g.appendChild(c);
-    });
-    g.appendChild(el("div", "tvb-gif"));   // la ventana del GIF, como un cuadro más (celdaGif)
-    if (animar === false) { M.el.classList.add("ya"); return; }
-    /* la entrada del iPad: cada tarjeta sale desde la roca, en orden por distancia a ella */
-    M.el.classList.remove("on", "ya");
-    requestAnimationFrame(function () {
-      var rb = rocaRect(), W = d.documentElement.clientWidth || w.innerWidth, H = (w.visualViewport && w.visualViewport.height) || w.innerHeight;
-      var rx = rb ? rb.left + rb.width / 2 : W, ry = rb ? rb.top + rb.height / 2 : H, k = 0;
-      [].slice.call(g.querySelectorAll(".bv-c")).map(function (c) { var b = c.getBoundingClientRect(); return { c: c, dd: Math.hypot(b.left + b.width / 2 - rx, b.top + b.height / 2 - ry), dx: b.left + b.width / 2 < rx ? 1 : -1 }; })
-        .sort(function (a, b) { return a.dd - b.dd; }).forEach(function (x) { x.c.style.setProperty("--i", k++); x.c.style.setProperty("--dx", (x.dx * 18) + "px"); });
-      requestAnimationFrame(function () { if (M.on) M.el.classList.add("on"); });
-    });
-  }
-  /* movil(true, { cerrar }) abre el Tablero del teléfono; movil(false) lo cierra. Devuelve si quedó abierto. */
-  function movil(on, o) {
-    if (!on) {
-      if (!M.on) return false; M.on = false;
-      var v = M.el; M.el = null; M.firma = "";
-      if (v) { v.classList.add("sale"); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, QUIETO ? 0 : 260); }
-      ventana(); return false;
-    }
-    var r = capaRaiz(); if (!r) return false;
-    M.cerrar = o && o.cerrar || M.cerrar;
-    if (!M.on) {
-      M.on = true; M.el = el("div", "bvm"); M.el.setAttribute("role", "region"); M.el.setAttribute("aria-label", "Tablero");
-      var cab = el("header", "bvm-cab"), eti = el("span", "tvb-eti"); eti.appendChild(el("i")); eti.appendChild(d.createTextNode("Tablero")); cab.appendChild(eti);
-      var x = el("button", "bvm-x"); x.type = "button"; x.setAttribute("aria-label", "Volver al inicio");
-      x.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-      x.onclick = function (e) { e.stopPropagation(); if (M.cerrar) M.cerrar(); else movil(false); };
-      cab.appendChild(x); M.el.appendChild(cab); M.el.appendChild(el("div", "bvm-g"));
-      r.appendChild(M.el);
-    }
-    gifsCargar(); movilPintar(true); return true;
-  }
+  /* Sin tema: el bento se va (en reposo el inicio muestra la roca y el botón del Tablero oficial) */
+  function reposo() { B.t = null; B.id = ""; B.render = null; gifTema(null); quitar(); }
 
   function tema(t, r) {
     if (!t) return reposo();
@@ -542,7 +399,7 @@
       if (!geo()) { quitar(); return; }
       B.pintado = "";
       if (B.t && B.render) pintar(piezasTema(B.t, B.render), "t:" + B.id, false);
-      else reposo(false);
+      else reposo();
     }, 160);
   }
   w.addEventListener("resize", reacomodar);
@@ -571,24 +428,6 @@
     geo: geo,
     tema: tema,
     reposo: function () { reposo(); },
-    datos: function () { if (!B.t) reposo(); else if (M.on) movilPintar(false); },
-    areas: function (r) { if (r && r.ok) { B.areas = r; if (!B.t) reposo(); else if (M.on) movilPintar(false); } },
-    /* El Tablero del teléfono: el mismo bento del reposo en 2 columnas, debajo de la roca. movil(true, { cerrar }) · movil(false) */
-    movil: movil,
-    movilAbierto: function () { return M.on; },
-    /* Para las pruebas: cómo va cada pieza en el teléfono ([{ k, col, filas }]) */
-    movilAcomodo: function () { return movilAcomodo(movilPiezas()).map(function (x) { return { k: x.k, col: x.col, filas: x.filas }; }); },
-    /* El botón Tablero en el iPad horizontal y la computadora: el bento del reposo vuelve a entrar desde la roca, con «● Tablero»
-       arriba unos segundos; sin datos, la imagen del día con «Todo al día» (piezasTablero), nunca nada. Devuelve si quedó a
-       la vista (si no, alma/inicio.html abre el Tablero de 2 columnas). */
-    mostrar: function () {
-      if (!ancho()) return false;
-      B.t = null; B.id = ""; B.pintado = ""; B.eraTema = true; B.tablero = true; B.tbHasta = Date.now() + TB_LETRERO;
-      reposo(true);
-      clearTimeout(B.tbTimer);
-      B.tbTimer = setTimeout(function () { if (B.t) return; var x = B.capa && B.capa.querySelector(".bv-tema.tb"); if (x) x.classList.add("fuera"); d.documentElement.classList.remove("bv-tema-on"); }, TB_LETRERO);
-      return !!(B.capa && B.capa.querySelector(".bv-c"));
-    },
     el: function () { return B.el; },
     enTema: function () { return !!B.t && d.documentElement.classList.contains("bv-on"); },
     /* El tema del GIF en el teléfono (sin bento vivo): la tarjeta de la llamada, o null para el reposo. */

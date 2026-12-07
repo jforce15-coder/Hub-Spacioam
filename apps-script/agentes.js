@@ -178,7 +178,7 @@ function agenteCorrer_(a, origen, pedido) {
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   var costo = 0, final = '', props = [], porque = '';
   for (var v = 0; v < 8; v++) {
-    var j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1500);
+    var j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1500, { detalle: 'agente ' + a.id });
     if (!j) { final = 'No pude terminar la revisión (sin respuesta del modelo).'; break; }
     try { costo += costoIA_(CFG.MODELO_REDACTOR, j.usage || {}); } catch (e) {}
     var bloques = j.content || []; msgs.push({ role: 'assistant', content: bloques });
@@ -461,6 +461,6 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
   var r = paraClaudeCrear_(adm, { titulo: (obj ? a.nombre + ' · ronda' : 'Desarrollo · ' + String(pedido).slice(0, 60)), app: obj ? obj.app : 'Otro', tipo: 'mejora', prioridad: 'normal', que_quiere: que, literal: lit });
   a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
   agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'con Claudio' : 'error',
-    informe: r.ok ? 'Ronda enviada a Claudio: ' + donde + '. Cuando termine, Alma te cuenta en tu chat (Propósito · Desarrollo) y su PR aparece en Pendientes.' : 'No se pudo enviar: ' + (r.error || ''), costo_usd: 0, terminado: a.ultima });
+    informe: r.ok ? 'Ronda enviada a Claudio: ' + donde + '. Cuando termine, Alma te cuenta en tu chat (Propósito · Desarrollo) y su PR aparece en el Centro de mando.' : 'No se pudo enviar: ' + (r.error || ''), costo_usd: 0, terminado: a.ultima });
   return { ok: !!r.ok, agente: a.nombre, informe: r.ok ? 'Le pasé la ronda a Claudio (' + donde + '). Te cuento cuando termine.' : r.error, propuestas: [], costo_usd: 0 };
 }

@@ -10,23 +10,30 @@
      secretaria, que la lee fresca. Sin copia y con el tope del inicio ya gastado, la llamada no la arma (marca r_tope).
    Prueba con dobles: .github/ficha-adelantado.js. */
 var FICHA_CACHE_MIN_ = 10;
+/* Guardia 7-dic-2026 (pc1796658549005, #1444): «retomar» tardaba 9-25 s en la ficha de antemano (armaba La lista fresca,
+   con las 4 fuentes y el cierre por vigencia, sin tope). Ahora la arma con un plazo de FICHA_LISTA_TOPE_MS_ después del
+   tope del inicio, sin escribir ni tomar candado (seco); si no alcanza, usa la copia de hasta FICHA_LISTA_VIEJA_MIN_. */
+var FICHA_LISTA_TOPE_MS_ = 4000;
+var FICHA_LISTA_VIEJA_MIN_ = 30;
+var FICHA_LISTA_FRESCA_MIN_ = 3;   // la de antemano no la vuelve a armar si la copia tiene menos de esto
 function fichaCacheClave_(tipo, email) { return 'fc_' + tipo + '_' + jornadaClave_({ email: email }); }
 /* Algo nuevo en el chat de este administrador (opGuardar_): la Conversación del día guardada ya no sirve. */
 function fichaCacheMovio_(email) {
   if (!email) return;
   try { CacheService.getScriptCache().put(fichaCacheClave_('mov', email), String(Date.now()), FICHA_CACHE_MIN_ * 60 + 60); } catch (e) {}
 }
-function fichaCacheLeer_(tipo, adm) {
+function fichaCacheLeer_(tipo, adm, maxMin) {
+  maxMin = maxMin || FICHA_CACHE_MIN_;
   try {
     var c = CacheService.getScriptCache(), k = fichaCacheClave_(tipo, adm.email), km = fichaCacheClave_('mov', adm.email), g = c.getAll([k, km]) || {};
     var v = g[k] ? JSON.parse(g[k]) : null, ahora = Date.now();
-    if (!v || !(v.t > ahora - FICHA_CACHE_MIN_ * 60000)) return null;
+    if (!v || !(v.t > ahora - maxMin * 60000)) return null;
     if (tipo === 'jornada' && Number(g[km]) >= v.t) return null;
     return v;
   } catch (e) { return null; }
 }
 function fichaCacheGuardar_(tipo, adm, v) {
-  try { var t = JSON.stringify(Object.assign({ t: Date.now() }, v)); if (t.length < 90000) CacheService.getScriptCache().put(fichaCacheClave_(tipo, adm.email), t, FICHA_CACHE_MIN_ * 60); }
+  try { var t = JSON.stringify(Object.assign({ t: Date.now() }, v)); if (t.length < 90000) CacheService.getScriptCache().put(fichaCacheClave_(tipo, adm.email), t, (tipo === 'lista' ? FICHA_LISTA_VIEJA_MIN_ : FICHA_CACHE_MIN_) * 60); }
   catch (e) { console.error('fichaCacheGuardar_: ' + e); }
 }
 
@@ -47,15 +54,23 @@ function jornadaFichaVoz_(adm, o) {
   return jf;
 }
 
-/* Lo más alto de La lista para la ficha (vozWebInicio_). o: { armar, t0, marcas } → lo mismo que retFicha_ o null. */
+/* Lo más alto de La lista para la ficha (vozWebInicio_). o: { armar, t0, marcas } → lo mismo que retFicha_ o null.
+   Marcas: r_cache (copia), r_arma (ms que tardó en armarla), r_tope (no alcanzó), r_vieja (usó la copia de hasta 30 min). */
 function retFichaVoz_(adm, nom, o) {
   o = o || {}; if (!adm || !adm.email) return null;
+  var m = o.marcas || {}, vieja = function () { var w = fichaCacheLeer_('lista', adm, FICHA_LISTA_VIEJA_MIN_); if (w) { m.r_vieja = 1; return w.ret || null; } return null; };
   if (!o.armar) {
     var v = fichaCacheLeer_('lista', adm);
-    if (v) { if (o.marcas) o.marcas.r_cache = 1; return v.ret || null; }
-    if (o.t0 && Date.now() - o.t0 > VOZ_INICIO_TOPE_MS_) { if (o.marcas) o.marcas.r_tope = 1; return null; }
+    if (v) { m.r_cache = 1; return v.ret || null; }
+    if (o.t0 && Date.now() - o.t0 > VOZ_INICIO_TOPE_MS_) { m.r_tope = 1; return vieja(); }
+  } else {
+    var f = fichaCacheLeer_('lista', adm, FICHA_LISTA_FRESCA_MIN_);
+    if (f) { m.r_cache = 1; return f.ret || null; }
   }
-  var ret = retFicha_(adm, nom);
+  var t = Date.now(), hasta = (o.t0 || t) + VOZ_INICIO_TOPE_MS_ + FICHA_LISTA_TOPE_MS_;
+  var ret = retFicha_(adm, nom, { hasta: hasta, pasos: o.marcas || null });
+  if (ret && ret.cortada) { m.r_tope = 1; return vieja(); }   // no alcanzó: no se guarda una a medias
+  m.r_arma = Date.now() - t;
   fichaCacheGuardar_('lista', adm, { ret: ret });
   return ret;
 }

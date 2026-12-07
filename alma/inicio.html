@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#B9ABAE">
@@ -11,7 +12,7 @@
 <!-- Inicio de la app de Alma (iPhone y iPad): el atardecer muy difuminado de fondo y Alma grande al centro, igual que
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
-<script src="../js/alma-fondo.js?v=2026-12-04-fondo-base"></script>
+<script src="../js/alma-fondo.js?v=2026-12-06-amanecer"></script>
 <style>
   :root {
     color-scheme: light;
@@ -55,6 +56,7 @@
     background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
     box-shadow: inset 0 0 0 .5px rgba(255,255,255,.35); opacity: 0; pointer-events: none; transition: opacity .8s ease, transform .3s cubic-bezier(.3,1.35,.55,1); }
   .ajustes.on { opacity: 1; pointer-events: auto; }
+  .ajustes:not(.on) { visibility: hidden; transition: opacity .8s ease, transform .3s cubic-bezier(.3,1.35,.55,1), visibility 0s linear .8s; }
   .ajustes:active { transform: scale(.9); }
   .ajustes svg { width: 20px; height: 20px; }
   /* el círculo se ve de 40 px, pero se toca en 44 px (Apple: mínimo 44 × 44) */
@@ -104,6 +106,11 @@
     background: rgba(233,130,106,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: grid; place-items: center; pointer-events: none;
     font: 600 17px Montserrat, system-ui, sans-serif; color: #FFFDFB; text-shadow: 0 1px 8px rgba(40,25,25,.4); opacity: 0; transition: opacity .18s ease; }
   .soltar.on { opacity: 1; }
+  /* Lo que no se ve no ocupa memoria (#aligerar-inicio): el vidrio cerrado guarda su capa en el iPhone aunque esté
+     transparente o fuera de la pantalla; con visibility: hidden la suelta. La visibilidad cambia al terminar el cierre,
+     así la animación se ve igual. .github/prueba-liviana.js: «lo que terminó de desvanecerse pasa a visibility: hidden». */
+  html.conv-dentro body > :not(#conv-capa):not(#sa-nav-root):not(script) { visibility: hidden !important; }
+  .soltar:not(.on) { visibility: hidden; transition: opacity .18s ease, visibility 0s linear .18s; }
   /* La Carpeta de archivos (#arch-panel): la misma hoja de Ajustes. */
   #arch-velo { z-index: 2147483240; }
   .panel.arch { z-index: 2147483250; }
@@ -194,6 +201,7 @@
     background: rgba(250,248,246,.86); -webkit-backdrop-filter: blur(28px) saturate(1.4); backdrop-filter: blur(28px) saturate(1.4);
     box-shadow: 0 -18px 40px -20px rgba(40,30,25,.4); transform: translate(-50%, calc(100% + 48px)); transition: transform .55s cubic-bezier(.3,1.1,.5,1); }
   .panel.on { transform: translate(-50%, 0); }
+  .panel:not(.on) { visibility: hidden; transition: transform .55s cubic-bezier(.3,1.1,.5,1), visibility 0s linear .55s; }
   .panel .asa { width: 36px; height: 5px; border-radius: 3px; background: rgba(62,63,63,.2); margin: 0 auto 14px; }
   .panel h2 { margin: 0 0 14px; font: 400 26px Valky, Georgia, serif; text-align: center; }
   .grupo { background: rgba(255,255,255,.75); border-radius: 18px; overflow: hidden; margin-bottom: 14px; }
@@ -267,6 +275,7 @@
     color: var(--aj-tinta); background: var(--aj-fondo); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
     transform: translateY(100%); transition: transform .5s var(--aj-ease); font: 400 15px/1.35 Montserrat, system-ui, sans-serif; }
   #panel.on { transform: none; }
+  #panel:not(.on) { visibility: hidden; transition: transform .5s var(--aj-ease), visibility 0s linear .5s; }
   @media (prefers-color-scheme: dark) {
     #panel { --aj-fondo: #121111; --aj-tarjeta: #1F1D1C; --aj-tinta: #F3EEE9; --aj-suave: #9E9690; --aj-linea: rgba(255,255,255,.1);
       --aj-barra: rgba(18,17,17,.78); --aj-toque: rgba(255,255,255,.08); --aj-accion: #F0957D; --aj-elegida: rgba(233,130,106,.22); color-scheme: dark; }
@@ -497,6 +506,7 @@
     font: 600 11px Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(40,25,25,.35); white-space: nowrap;
     opacity: 0; pointer-events: none; transition: opacity .2s cubic-bezier(.23,1,.32,1); -webkit-tap-highlight-color: transparent; }
   .nv-miga.on { opacity: 1; pointer-events: auto; }
+  .nv-miga:not(.on) { visibility: hidden; transition: opacity .2s cubic-bezier(.23,1,.32,1), visibility 0s linear .2s; }
   .nv-miga svg { width: 18px; height: 18px; flex: none; }
   .nv-miga span { overflow: hidden; text-overflow: ellipsis; }
   .nv-det { position: fixed; left: 16px; right: 16px; bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); z-index: 2147482300; max-width: 520px; margin: 0 auto; max-height: 40vh; overflow-y: auto;
@@ -514,6 +524,7 @@
     border: 1px solid rgba(255,255,255,.5); box-shadow: 0 10px 30px rgba(40,30,40,.15); color: #2F3030;
     opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .35s ease, transform .5s cubic-bezier(.3,1.2,.5,1), background .3s ease; }
   .aviso.on { opacity: 1; transform: none; pointer-events: auto; }
+  .aviso:not(.on) { visibility: hidden; transition: opacity .35s ease, transform .5s cubic-bezier(.3,1.2,.5,1), background .3s ease, visibility 0s linear .5s; }
   body.orbita-on .hola { opacity: 0 !important; }   /* el saludo no se asoma detrás de la barra */
   .aviso.abierta { background: rgba(250,248,246,.9); }
   .av-pil { display: flex; align-items: center; gap: 11px; width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
@@ -667,7 +678,8 @@
   .entrar { position: fixed; left: 50%; bottom: 0; z-index: 2147483000; width: min(440px, 100%); box-sizing: border-box;
     padding: 26px 22px max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 0); transition: transform .7s cubic-bezier(.3,1.1,.5,1), opacity .5s ease;
     display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; }
-  .entrar.fuera { transform: translate(-50%, 110%); opacity: 0; pointer-events: none; }
+  .entrar.fuera { transform: translate(-50%, 110%); opacity: 0; pointer-events: none; visibility: hidden;
+    transition: transform .7s cubic-bezier(.3,1.1,.5,1), opacity .5s ease, visibility 0s linear .7s; }
   .entrar h1 { margin: 0; font: 400 40px/1 Valky, Georgia, serif; color: #FFFDFB; text-shadow: 0 2px 14px rgba(60,40,40,.3); }
   .entrar p { margin: 2px 0 12px; font-size: 13px; color: rgba(255,253,251,.88); text-shadow: 0 1px 8px rgba(60,40,40,.35); }
   .entrar button, .entrar input { font: 600 15px Montserrat, system-ui, sans-serif; height: 52px; border-radius: 999px; border: 0; box-sizing: border-box; width: 100%; }
@@ -1121,13 +1133,6 @@
   .bv-fila > span { font-size: 13px; color: #6F6867; }
   .bv-fila > b { font: 400 21px/1.1 Valky, "Cormorant Garamond", Georgia, serif; text-align: right; }
   .bv-fila > small { grid-column: 1 / -1; font-size: 11.5px; color: #6F6867; }
-  .bv-lista[role=button], .bv-areas[role=button] { cursor: pointer; }
-  .bv-nada { font-size: 22px !important; color: #6F6867; }
-  .bv-familia[role=button] { cursor: pointer; }
-  .bv-familia .bv-frase { display: block; margin-top: 8px; quotes: none; font-size: 13px; line-height: 1.45; font-style: italic; color: #4A4443; }
-  .bv-ar { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
-  .bv-ar li { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(62,63,63,.08); font-size: 13px; }
-  .bv-ar li b { font: 400 20px/1 Valky, Georgia, serif; }
   .bv-c > section.tvc, .bv-c > section { padding: 14px; }
   /* el tema arriba, en el hueco: «● Huésped · Valeria Ríos» */
   .bv-tema { position: absolute; left: 50%; transform: translateX(-50%); max-width: 420px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
@@ -1136,7 +1141,6 @@
   .bv-tema i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #E9826A; }
   .bv-capa.on .bv-tema, .bv-capa.ya .bv-tema { opacity: 1; }
   .bv-capa.sale .bv-tema { opacity: 0; transition: opacity .2s ease; }
-  .bv-capa .bv-tema.fuera { opacity: 0; transition: opacity .6s ease; }
   html.bv-tema-on .hola { opacity: 0 !important; }
   /* Escondido con las esferas y sus niveles (#831), las hojas, el chat, Pendientes, Notificaciones y al entrar */
   body.orbita-on .bv, html:not(.bv-chat) body.san-hoja .bv, body.entrando .bv, #sa-nav-root .san-ov.pend .bv, #sa-nav-root .san-ov.noti .bv { opacity: 0; }
@@ -1447,14 +1451,11 @@
     .pob-s .an, .pob-s .marca, .pob-n { transition: opacity .3s ease; transform: none !important; }
   }
   /* ── El botón del Tablero (Juan, 4-dic-2026: «un botón para el tablero en la pantalla de inicio… las mejores prácticas de
-     la zona del pulgar; la roca se queda al centro»). Tres maneras para elegir mirando (html[data-tb]): a) un botón grande
-     entre «Pregúntale a Alma» e «Iniciar llamada»; b) una barra abajo, Tablero a la izquierda y Pendientes a la derecha
-     (lo de arriba baja al pulgar); c) una tarjeta del tablero que asoma desde abajo. Tocarlo abre el Tablero: en el teléfono, el bento
-     del iPad en 2 columnas con la roca abajo a la derecha (.bvm, más abajo); en el iPad, el bento de la roca vuelve a entrar. */
-  html:not([data-tb="a"]) .tb-ob { display: none !important; }
-  html[data-tb="a"] .tb-ob { display: grid; width: 64px; height: 64px; margin-top: -4px; }
-  html[data-tb="a"] .tb-ob svg { color: #B3553E; }
-  .tb-barra, .tb-asoma { display: none; }
+     la zona del pulgar; la roca se queda al centro»; el Tablero oficial, docs/specs/tablero-oficial.md, T1): una barra abajo
+     con el botón redondo del Tablero a la izquierda y Pendientes a la derecha. En el iPad y la computadora (900 × 600 o
+     más) el botón redondo va a la izquierda, a media altura, y Pendientes a la derecha (prototipo v9, Juan 5-dic-2026: «Así
+     está perfecto»). Tocarlo abre el Tablero (js/alma-tablero.js): el botón se estira y se vuelve el menú. */
+  .tb-barra { display: none; }
   html[data-tb="b"] .tb-barra { display: flex; position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); gap: 12px; justify-content: space-between; pointer-events: none; }
   .tb-barra button { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 18px; border: 0; border-radius: 28px; font: 600 14px Montserrat, system-ui, sans-serif; color: #3E3F3F; cursor: pointer;
     background: radial-gradient(120% 120% at 50% 20%, #F4F1EE 0%, #ECE8E3 55%, #E3DED8 100%); box-shadow: 0 12px 18px -6px rgba(40,30,25,.4), 0 3px 5px rgba(40,30,25,.16), inset 0 2px 4px rgba(255,255,255,.55); }
@@ -1481,60 +1482,56 @@
   /* Y lo de Alma («Toca a Alma», Pregúntale, Iniciar llamada) nunca baja hasta la barra: en un teléfono chico (iPhone SE)
      quedaban uno encima del otro. Se ancla desde abajo: en su lugar de siempre (bajo la roca) o, si no cabe, justo sobre
      la barra (56 px más el nombre de los botones, que cuelga debajo); el subtítulo vacío no ocupa espacio y, si Alma escribe, crece hacia arriba. */
-  html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbm-on) #sa-nav-root .san-ov-cap:empty { min-height: 0; }
-  html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbm-on) #sa-nav-root .san-ov-ui { top: auto;
+  html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbo-on) #sa-nav-root .san-ov-cap:empty { min-height: 0; }
+  html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbo-on) #sa-nav-root .san-ov-ui { top: auto;
     bottom: max(calc(56% - min(33vw, 20vh, 135px) - 135px), calc(max(18px, env(safe-area-inset-bottom) + 8px) + 98px)); }
   html[data-tb="b"] #sa-nav-root .san-pendb[data-a="pend"] { display: none !important; }
   html[data-tb="b"] #sa-nav-root .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
-  html[data-tb="c"] .tb-asoma { display: block; position: fixed; z-index: 30; left: 12px; right: 12px; bottom: 0; height: calc(96px + env(safe-area-inset-bottom)); padding: 10px 18px 0; box-sizing: border-box; border-radius: 26px 26px 0 0; cursor: pointer; touch-action: none;
-    background: rgba(255,253,251,.72); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 -12px 30px -18px rgba(40,30,25,.45), inset 0 .5px 0 rgba(255,255,255,.8); }
-  .tb-asoma .asa { width: 38px; height: 5px; border-radius: 3px; background: rgba(62,63,63,.22); margin: 0 auto 10px; }
-  .tb-asoma b { display: block; font: 400 20px/1 Valky, Georgia, serif; color: #3E3F3F; }
-  .tb-asoma small { display: block; margin-top: 5px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #938B8A; }
-  .tb-asoma .mini { position: absolute; right: 18px; top: 22px; display: flex; gap: 6px; }
-  .tb-asoma .mini i { width: 30px; height: 30px; border-radius: 9px; background: #fff; box-shadow: 0 6px 12px -8px rgba(70,50,40,.4); }
-  .tb-asoma .mini i:nth-child(2) { background: #F6E1D6; } .tb-asoma .mini i:nth-child(3) { background: #E1E6F0; }
-  html[data-tb="c"] #sa-nav-root .san-ov-ui { top: calc(40% + min(33vw,20vh,135px) + 34px); }
-  /* ── El Tablero del teléfono (Juan, 4-dic-2026: «exactamente lo mismo que el dashboard del iPad, solo que la versión
-     móvil. Mismo diseño, mismo concepto»; js/alma-bento.js, movil): las tarjetas del bento vivo del iPad (las mismas piezas,
-     el mismo vidrio, la misma entrada) en 2 columnas, sobre el atardecer y DEBAJO de la roca: la roca baja a la esquina de
-     abajo a la derecha y ahí se queda, a la vista y tocable (ley de Juan: el botón roca en toda pantalla, nada encima).
-     Lo de Alma («Pregúntale a Alma», «Iniciar llamada») va abajo a la izquierda, como en el tablero de la llamada. ── */
-  .bvm { position: absolute; left: 0; right: 0; top: max(16px, calc(env(safe-area-inset-top) + 8px)); bottom: calc(max(34px, env(safe-area-inset-bottom) + 14px) + 128px);
-    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; pointer-events: auto; box-sizing: border-box;
-    padding: 0 max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
-  .bvm-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 14px; color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.22); opacity: 0; transition: opacity .5s ease .1s; }
-  .bvm.on .bvm-cab, .bvm.ya .bvm-cab { opacity: 1; }
-  .bvm-x { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: #3E3F3F; cursor: pointer; text-shadow: none;
-    background: var(--san-vidrio, rgba(255,253,251,.95)); -webkit-backdrop-filter: var(--san-vidrio-filtro); backdrop-filter: var(--san-vidrio-filtro); box-shadow: var(--san-vidrio-sombra); }   /* el vidrio de las tarjetas (tokens de js/sa-nav.js) */
-  .bvm-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(112px, auto); grid-auto-flow: row dense; gap: 12px; }
-  .bvm-g > [data-col="2"] { grid-column: 1 / -1; }
-  .bvm.on .bv-c, .bvm.ya .bv-c { opacity: 1; transform: none; filter: none; }
-  .bvm.ya .bv-c { transition: none; }
-  .bvm.sale .bv-c, .bvm.sale .bvm-cab { opacity: 0; filter: none; transition: opacity .25s ease; }
-  .bvm .bv-pie { padding: 36px 14px 14px; }
-  .bvm .bv-pie b { font-size: 25px; }
-  .bvm .bv-c > .tvb-t { padding: 14px 16px; }
-  /* en una columna (~170 px) la etiqueta va arriba de su renglón y el texto en dos líneas */
-  .bvm .bv-c[data-col="1"] .tvb-l li { flex-wrap: wrap; gap: 3px 8px; }
-  .bvm .bv-c[data-col="1"] .tvb-l li > .tvb-tx { flex-basis: 100%; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-  /* con el Tablero abierto: lo de Alma abajo a la izquierda (la roca, abajo a la derecha) y lo demás del inicio se aparta */
-  html.tbm-on #sa-nav-root .san-ov-ui { left: max(16px, env(safe-area-inset-left)); right: auto; top: auto; transform: none;
-    bottom: calc(max(34px, env(safe-area-inset-bottom) + 14px) + 9px); width: calc(100% - 140px); align-items: flex-start; gap: 10px; }
-  html.tbm-on #sa-nav-root .san-ov-st, html.tbm-on #sa-nav-root .san-ov-tip { display: none; }
-  html.tbm-on #sa-nav-root .san-ov-cap { min-height: 0; font-size: 13px; text-align: left; }
-  html.tbm-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
-  /* los botones de arriba (Ajustes, Carpeta…), su riel de vidrio y la barra se van del todo (visibility: con opacity 0 la
-     barra, que va encima de la capa de Alma, seguía recibiendo los toques justo encima de la roca de la esquina; sin el riel,
-     quedaba una píldora vacía sobre el tablero) */
-  html.tbm-on :is(.ajustes, .lado-riel, .tb-barra, .tb-barra button, .tb-asoma) { visibility: hidden !important; pointer-events: none !important; }
-  html.tbm-on #sa-nav-root .san-ov-btns .tb-ob { display: none !important; }
+  /* el botón redondo del Tablero (en el teléfono, 76 px abajo a la izquierda; Pendientes a su lado, a la derecha) */
+  html[data-tb="b"] .tb-barra { align-items: center; }
+  .tb-barra #tb-b-tablero { flex: none; width: 76px; height: 76px; padding: 0; border-radius: 50%; flex-direction: column; justify-content: center; gap: 3px; font-size: 11px; }
+  .tb-barra #tb-b-tablero svg { width: 26px; height: 26px; }
+  @media (min-width: 900px) and (min-height: 600px) {
+    .tb-barra #tb-b-tablero { position: fixed; left: calc(34px + env(safe-area-inset-left)); top: calc(72% - 64px); width: 128px; height: 128px; gap: 6px; font-size: 15px; }
+    .tb-barra #tb-b-tablero svg { width: 40px; height: 40px; }
+    .tb-barra #tb-b-pend { position: fixed; right: calc(30px + env(safe-area-inset-right)); top: calc(72% - 28px); }
+  }
+  /* La hora de Valencia arriba, en 12 horas (js/alma-tablero.js la escribe con SAHora): en el lugar del saludo, que va
+     primero; se aparta con Alma despierta, la roca minimizada, las esferas, la ventana del GIF y con el Tablero abierto. */
+  #tb-hora { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 30; text-align: center; pointer-events: none;
+    color: #FFFDFB; text-shadow: 0 2px 16px rgba(60,40,40,.28); font: 500 14px Montserrat, system-ui, sans-serif; transition: opacity .8s ease 1.9s; }   /* entra cuando el saludo ya se fue */
+  #tb-hora b { font: 300 30px/1.1 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums; margin-right: 10px; }
+  #tb-hora .tbo-am { font-size: .6em; }
+  @media (min-width: 900px) and (min-height: 600px) {
+    #tb-hora { top: max(38px, calc(env(safe-area-inset-top) + 18px)); font-size: 15px; }
+    #tb-hora b { display: block; font-size: 46px; margin: 0 0 4px; }
+  }
+  .hola.on ~ #tb-hora, html:is(.tbo-on, .tv-on, .tvb-on, .bv-tema-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) #tb-hora,
+  html:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) #tb-hora,
+  html:has(.gv.on) #tb-hora, body:is(.orbita-on, .entrando, .vv-arriba) #tb-hora { opacity: 0; transition-delay: 0s; }
+  /* ── Con el Tablero abierto (html.tbo-on): lo del inicio se aparta; la roca sigue a la vista en su lugar del menú ── */
+  html.tbo-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
+  /* los botones de arriba, su riel de vidrio y la barra se van del todo (visibility: con opacity 0 seguían recibiendo toques) */
+  html.tbo-on :is(.ajustes, .lado-riel, .tb-barra, .tb-barra button, .ap-nubecita) { visibility: hidden !important; pointer-events: none !important; }
+  html.tbo-on #sa-nav-root :is(.san-ov-ui, .san-pendb) { visibility: hidden !important; pointer-events: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
 <link rel="stylesheet" href="../ds/movimiento.css">
 </head>
 <body class="llegando abriendo">
 <script>
+/* Un solo latido para los relojes del inicio (#aligerar-inicio): en vez de un setInterval por botón, uno solo; y nada
+   corre con la app escondida ni con Conversaciones abierta encima (nadie lo ve). AlmaLatido(fn, ms) cada ~ms. Al volver
+   a la vista, lo que se venció corre en el siguiente latido. .github/inicio-liviano.js cuenta los relojes. */
+window.AlmaLatido = (function () {
+  var tareas = [], id = 0, PASO = 400;
+  function tic() {
+    if (document.hidden || document.documentElement.classList.contains("conv-dentro")) return;
+    var ahora = Date.now();
+    tareas.forEach(function (t) { if (ahora - t.ult >= t.ms - 60) { t.ult = ahora; try { t.fn(); } catch (e) {} } });
+  }
+  return function (fn, ms) { tareas.push({ fn: fn, ms: Math.max(PASO, ms || PASO), ult: Date.now() }); if (!id) id = setInterval(tic, PASO); };
+})();
 /* La apertura (ver «La apertura» en el CSS): cada parte avisa cuando está lista; al tenerlas todas (o a los 2,5 s, pase lo
    que pase) aparece todo una sola vez. AlmaApertura.luego(fn, ms): lo que antes esperaba ms para entrar, mientras la
    página sigue escondida se hace ya (nadie lo ve) y entra con todo lo demás. */
@@ -1570,6 +1567,7 @@
 })();
 </script>
 <div class="hola" id="hola" aria-live="polite"></div>
+<div id="tb-hora" aria-hidden="true"></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <!-- Modo compañero (Juan, 5-dic-2026): ya no hay botón; solo este indicador, que no se toca y aparece con el compañero conectado
      (misma red, o el manual de Ajustes › Voz y modos). Lo pinta AlmaCompanero (más abajo). -->
@@ -1601,8 +1599,7 @@
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Pendientes<i class="tb-n" id="tb-n"></i></button></nav>
-<div class="tb-asoma" id="tb-asoma" role="button" tabindex="0" aria-label="Abrir el tablero" data-fisica="bloque"><div class="asa"></div><b>Tablero</b><small id="tb-asoma-sub">Hoy</small><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span></div>
+<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1660,8 +1657,8 @@
       <p class="tit-g" data-auto>Equipo</p>
       <div class="grupo aj-lista" data-auto>
       <div class="fila aj-enlace"><a href="agentes.html" id="p-agentes"><i class="aj-ico azul" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.6 14.4A4.5 4.5 0 0 1 20.5 19"/></svg></i><span class="et"><b>Tu equipo de agentes</b><small>Quién hace qué</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
-      <!-- Gasto de Alma (gasto.html, 17-nov-2026): el reporte único que reemplaza a «Reportes» (llamadas) y «Uso» (cupos de Google); los dos siguen como su detalle -->
-      <div class="fila aj-enlace" id="p-gasto-f" hidden><a href="gasto.html" id="p-gasto"><i class="aj-ico verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 19v-7M10 19V5.5M14.5 19v-5M19 19V9"/></svg></i><span class="et"><b>Gasto de Alma</b><small>Cuánto cuesta al mes y en qué se va</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <!-- Reportes (Juan, 7-dic-2026): Gasto de Alma, Cupos y Calidad de las llamadas se mudaron a Centro de mando › Reportes (js/sa-nav.js, pvReportes; apps-script/reportes.js). Aquí queda solo la fila que lleva allá -->
+      <div class="fila aj-enlace" id="p-reportes-f" hidden><a href="inicio.html#reportes" id="p-reportes"><i class="aj-ico verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 19v-7M10 19V5.5M14.5 19v-5M19 19V9"/></svg></i><span class="et"><b>Reportes</b><small>Ahora están en Centro de mando › Reportes</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- Bandeja unificada (#888): una persona por fila con todas sus redes (WhatsApp, Airbnb, Booking, Instagram, Messenger, correo) -->
       <div class="fila aj-enlace"><a href="lista.html" id="p-lista"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11"/><circle cx="5" cy="18" r="1"/></svg></i><span class="et"><b>La lista de Alma</b><small>Lo que pide tu atención, en orden</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace"><a href="bandeja.html" id="p-bandeja"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5 6.5 6h11l2.5 7.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1.2 2h4.6l1.2-2H20"/></svg></i><span class="et"><b>Bandeja</b><small>Todas las redes, una persona por fila</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
@@ -1898,19 +1895,21 @@
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
-<script src="../js/alma-client.js?v=2026-12-04-plataforma-pruebas"></script>
+<script src="../js/alma-client.js?v=2026-12-07-reportes"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
-<script src="../js/sa-copia.js?v=2026-11-27-copias"></script>
-<script src="../js/sa-nav.js?v=2026-12-05-tranquila"></script>
-<script src="../js/alma-fisica.js?v=2026-12-05-una-pantalla-viva"></script>
-<script src="../js/sa-prueba.js?v=2026-12-05-armazon-una-pantalla-viva"></script>
+<script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-reportes"></script>
+<script src="../js/alma-fisica.js?v=2026-12-07-aperturas-azar"></script>
+<script src="../js/sa-prueba.js?v=2026-12-07-armazon-deslizar"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
-<script src="../js/alma-bento.js?v=2026-12-05-tablero-ipad"></script>
-<script src="../js/alma-tudia.js?v=2026-12-04-bento"></script>
+<script src="../js/alma-bento.js?v=2026-12-06-latido"></script>
+<script src="../js/alma-tablero.js?v=2026-12-07-centromando"></script>
+<script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
+<script src="../js/alma-piensa.js?v=2026-12-07-una-roca-nube"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -1928,7 +1927,7 @@ window.SAPulso = {
 /* Al terminar la llamada vuelven a respirar (sus animaciones se crean de nuevo): otra vez en la fase de la roca. */
 (function () {
   var antes = false;
-  setInterval(function () {
+  AlmaLatido(function () {
     var o = document.querySelector("#sa-nav-root .san-ov"), ahora = !!(o && o.classList.contains("on") && !o.classList.contains("quieta"));
     if (antes && !ahora) requestAnimationFrame(function () { SAPulso.enFase(document.body); });
     antes = ahora;
@@ -1995,6 +1994,7 @@ window.SAPulso = {
     }, function (e) { VUELA[que] = null; throw e; });
     return (VUELA[que] = p);
   }
+  function esPrincipalYa() { var a = (perfil() || {}).apps || {}; return Object.keys(a).some(function (k) { return a[k] === "admin_principal"; }); }
   function conVoz(nombre) {
     var v = NATIVA ? vozNativa() : window.SAAlmaVoz;
     nombre = String(nombre || "").trim().split(/\s+/)[0];
@@ -2006,6 +2006,8 @@ window.SAPulso = {
     /* las áreas también salen de la foto, así las esferas abren al primer toque; las frescas llegan por detrás */
     var fa = fotoLeer("areas"); if (fa && !AR.datos) { areasAplicar(fa.datos); orbitaArmar(); }
     areasIniciar();   // nada en fila (regla 7): las áreas se piden junto con pendientes y notificaciones, sin esperar
+    /* Las notas de voz que no llegaron se vuelven a mandar solas aunque no se abra ninguna prueba (js/sa-prueba.js, nvAgenda) */
+    if (window.SAPrueba && SAPrueba.notas && window.ALMA && ALMA.pruebaNota) SAPrueba.notas({ nota: function (b) { return ALMA.pruebaNota(b); } });
     if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
       resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
@@ -2013,10 +2015,29 @@ window.SAPulso = {
         nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,   // Pruebas v2 (#1220)
         dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); },
         /* Plataforma de pruebas (Juan, 4-dic-2026): el historial (Recientes y por tipo) y abrir para ver, elegir y anotar sin probar */
-        historial: ALMA.pruebasHistorial ? function () { return ALMA.pruebasHistorial(); } : null,
+        /* Rápido (7-dic-2026): { primeros: 10 } trae solo lo de arriba; su copia (SACopia.pruebas, sin textos libres) se pinta al
+           instante la próxima vez, con «actualizando…» */
+        historial: ALMA.pruebasHistorial ? function (o) { return Promise.resolve(ALMA.pruebasHistorial(o)).then(function (r) { return r && r.ok && r.parcial ? fotoGuardar("pruebas", r) : r; }); } : null,
+        foto: fotoLeer("pruebas"),
         ver: ALMA.pruebaDetalle ? function (p) { return SAPrueba.ver(p, { detalle: function (id) { return ALMA.pruebaDetalle(id); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
           nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
           dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null } : null,
+      /* Mapas, junto a Pruebas (Juan, 6-dic-2026): la lista sale de alma/mapas.json y de los borradores de Juan (apps-script/mapas.js);
+         tocar uno abre alma/mapas.html a pantalla completa en ese mapa */
+      mapas: ALMA.mapasBorradores ? { lista: function () {
+          return Promise.all([fetch("mapas.json", { cache: "no-store" }).then(function (r) { return r.json(); }), ALMA.mapasBorradores().catch(function () { return null; })]).then(function (x) {
+            var B = (x[1] && x[1].ok && x[1].borradores) || {}, vistos = {};
+            /* publico: el título, la esfera y el resumen son los del repo (alma/mapas.json), no los de un borrador de Juan: solo eso va a la copia */
+            var L = ((x[0] && x[0].mapas) || []).map(function (m) { vistos[m.id] = 1; var b = B[m.id], mm = (b && b.mapa) || m; return { id: m.id, titulo: mm.titulo, esfera: mm.esfera || "Otro", resumen: mm.resumen || "", pasos: (mm.nodos || []).length, ajustes: b && b.ajustes ? b.ajustes.length : 0, enviado: !!(b && b.estado === "enviado"),
+              publico: mm === m || (mm.titulo === m.titulo && (mm.esfera || "Otro") === (m.esfera || "Otro") && (mm.resumen || "") === (m.resumen || "")) }; });
+            Object.keys(B).forEach(function (id) { var b = B[id]; if (vistos[id] || !b || !b.nuevo || !b.mapa) return; L.push({ id: id, titulo: b.mapa.titulo, esfera: b.mapa.esfera || "Otro", resumen: b.mapa.resumen || "", pasos: (b.mapa.nodos || []).length, ajustes: (b.ajustes || []).length, enviado: b.estado === "enviado" }); });
+            return fotoGuardar("mapas", { ok: true, mapas: L });
+          });
+        }, foto: fotoLeer("mapas"), abrir: function (id) { location.href = "mapas.html" + (id ? "#mapa-" + encodeURIComponent(id) : ""); } } : null,
+      /* Reportes, junto a Mapas (Juan, 7-dic-2026): todos los reportes por proyecto › tema (apps-script/reportes.js); solo el
+         administrador principal. Tocar uno abre su página aquí mismo (gasto.html, uso.html, reporte.html o pagina.html) */
+      reportes: ALMA.reportes && esPrincipalYa() ? { lista: function () { return ALMA.reportes(); }, recurrente: ALMA.reporteRecurrente ? function (o) { return ALMA.reporteRecurrente(o); } : null,
+        abrir: function (u) { u = String(u || ""); if (/^[a-z]+\.html(\?[\w=%.-]*)?$/.test(u)) location.href = u; } } : null,
       /* Revisado, como Gmail (4-dic-2026): lo que ya abriste, en el Hub por administrador e id (apps-script/pruebahistorial.js) */
       revisado: ALMA.revisados ? { cargar: function () { return ALMA.revisados(); }, marcar: function (ids) { return ALMA.revisadoMarcar(ids); } } : null,
       notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") },
@@ -2055,11 +2076,10 @@ window.SAPulso = {
         ALMA.opEnviar._eq = true; if (opE._bv) ALMA.opEnviar._bv = true;
       }
     }
-    /* Bento vivo (#810): en el iPad y la computadora, el bento del Hub alrededor de la roca. Tocar una tarjeta del reposo
-       abre lo suyo: Pendientes, Notificaciones o las esferas. */
-    if (window.AlmaBento) AlmaBento.iniciar({ abrir: function (que) {
-      /* las esferas mueven la roca: el Tablero del teléfono se guarda antes (Pendientes y Notificaciones van encima de él) */
-      if (que === "areas") { try { if (window.AlmaTablero) AlmaTablero.cerrar(true); } catch (e) {} if (!OR.abierta) orbita(true); return; }
+    /* El Tablero oficial (js/alma-tablero.js): tocar un bloque abre lo suyo: Pendientes, Notificaciones o las esferas. */
+    if (window.AlmaTablero) AlmaTablero.iniciar({ abrir: function (que) {
+      /* las esferas mueven la roca: el Tablero se guarda antes (Pendientes y Notificaciones van encima de él) */
+      if (que === "areas") { try { AlmaTablero.cerrar(true); } catch (e) {} if (!OR.abierta) orbita(true); return; }
       /* por la puerta de sa-nav (SANav.pendientes): el click en su burbuja escondida no abre en el iPhone (se abre al soltar) */
       if (window.SANav && SANav.pendientes && SANav.pendientes(que === "noti" ? "noti" : "")) return;
       var b = document.querySelector('#sa-nav-root .san-ov [data-a="' + (que === "noti" ? "noti" : "pend") + '"]') || document.querySelector('#sa-nav-root [data-a="' + que + '"]'); if (b) b.click();
@@ -2088,7 +2108,7 @@ window.SAPulso = {
     AR.temprano = false; AR.datos = null; OR.armada = false; orbita(false); SANav.escena(null); $("orbita").innerHTML = ""; ES = [];
   }
   function areasAplicar(r) { AR.temprano = false; AR.copia = !!r.copia; AR.datos = r.areas; AR.cajones = r.cajones || []; AR.sin = r.sin_clasificar || 0; AR.archivadas = r.archivadas || 0;
-    try { if (window.AlmaBento) AlmaBento.areas(r); } catch (e) {} }   // el bento vivo del reposo: «Tus áreas» (#810)
+    try { if (window.AlmaTablero) AlmaTablero.areas(r); } catch (e) {} }   // el Tablero: «Tus áreas» y la vida personal
   function areasIniciar() { areasCargar().then(function (r) { if (r && r.ok) orbitaArmar(); }); }
 
   /* Las esferas: sus íconos (trazo como los del Hub) y su lugar alrededor de Alma. */
@@ -2226,7 +2246,7 @@ window.SAPulso = {
       b.classList.toggle("aparta", choca);
     });
   }
-  setInterval(function () { if (OR.abierta || NV.pila.length || document.querySelector(".aparta")) apartar(); }, 400);
+  AlmaLatido(function () { if (OR.abierta || NV.pila.length || document.querySelector(".aparta")) apartar(); }, 400);
   /* ── Niveles (Juan, 18-nov-2026, #831; eligió el prototipo A) ──
      La roca nunca se mueve del centro ni se esconde. Tocar una esfera: la roca se la come (vuelve a su centro y se funde
      como dos gotas de mercurio), toma su ícono y su color y de ella nacen los proyectos de esa esfera. Tocar un proyecto:
@@ -2684,7 +2704,7 @@ window.SAPulso = {
       t.appendChild(el("div", "tag", "Pendiente · necesita tu sí"));
       if (SANav.tarjeta) { var sc = el("div", "san-scope"); sc.appendChild(SANav.tarjeta(it.p, a.n + (it.p.proyecto ? " · " + it.p.proyecto : ""))); t.appendChild(sc); }
       else { t.appendChild(el("h4", "", it.titulo)); if (it.p.resumen) t.appendChild(el("p", "", it.p.resumen)); }
-      boton("Ver en Pendientes", true, function () { irA("pend", it.id); }); t.appendChild(ir);
+      boton("Ver en el Centro de mando", true, function () { irA("pend", it.id); }); t.appendChild(ir);
     } else if (it.tipo === "noti") {
       var n = it.x; t.appendChild(el("div", "tag", "Aviso" + (n.ts ? " · " + cuando(n.ts) : ""))); t.appendChild(el("h4", "", it.titulo));
       if (n.titulo && n.texto) t.appendChild(el("p", "", n.texto)); if (n.detalle) t.appendChild(el("p", "", n.detalle));
@@ -2730,7 +2750,7 @@ window.SAPulso = {
       n.appendChild(el("b", "", a.titulo || "")); if (a.texto) n.appendChild(el("p", "", a.texto)); if (a.detalle) n.appendChild(el("p", "", a.detalle));
       var ir = el("div", "ir");
       if (a.enlace) { var ab = el("button", "sec", "Abrir"); ab.type = "button"; ab.onclick = function () { location.href = a.enlace; }; ir.appendChild(ab); }
-      var vb = el("button", "", a.tipo === "pend" ? "Ver en Pendientes" : "Ver en Notificaciones"); vb.type = "button";
+      var vb = el("button", "", a.tipo === "pend" ? "Ver en el Centro de mando" : "Ver en Notificaciones"); vb.type = "button";
       vb.onclick = function () { nvReset(); areasAbrir(false); orbita(false); SANav.escena(null); SANav.ver(a.tipo, a.id, a.area); };
       ir.appendChild(vb); n.appendChild(ir); cu.appendChild(n);
     });
@@ -2829,7 +2849,7 @@ window.SAPulso = {
     else { if (a.texto) c.appendChild(el("p", "tx", a.texto)); if (a.detalle) c.appendChild(el("p", "tx", a.detalle)); }
     var ir = el("div", "ir");
     if (a.enlace) { var ab = el("button", "sec", "Abrir"); ab.type = "button"; ab.onclick = function () { location.href = a.enlace; }; ir.appendChild(ab); }
-    var vb = el("button", "", a.tipo === "pend" ? "Ver en Pendientes" : "Ver en Notificaciones"); vb.type = "button";
+    var vb = el("button", "", a.tipo === "pend" ? "Ver en el Centro de mando" : "Ver en Notificaciones"); vb.type = "button";
     vb.onclick = function () { AV.abierta = false; orbita(false); SANav.escena(null); SANav.ver(a.tipo, a.id, a.area); };
     ir.appendChild(vb); c.appendChild(ir);
   }
@@ -2913,10 +2933,13 @@ window.SAPulso = {
   /* avisoDatos: false (Juan, 4-dic-2026): en el inicio el fondo, el halo y el globo de la roca abren juntos como un paquete;
      lo que llega a Pendientes no tiñe el halo (el número del botón Pendientes ya lo dice). El halo cambia solo con la conversación. */
   /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace escenas de los invitados del mes y juega con los botones y
-     los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). */
-  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true, flota: true,
+     los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). Sin flota (Juan, 7-dic-2026): en su lugar la roca
+     se queda quieta, lista para usarse, hasta la siesta o un toque en un espacio vacío. Decisión 015 (docs/decisiones/015-inicio-quieto.md) */
+  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true,
     /* Modo instrucción (Ajustes › Voz y modos): despertar a Alma no abre la conversación; escucha la instrucción (AlmaInstruccion, al final). */
     instruccion: function () { if (window.AlmaInstruccion) AlmaInstruccion.escuchar(); },
+    /* Conversaciones dentro del inicio (#aligerar-inicio): las burbujas y «Todas» abren la capa de abajo (AlmaConv), no otra página. */
+    abrirConv: function (u) { return !!(window.AlmaConv && AlmaConv.abrir(u)); },
     alSoltar: NATIVA ? function (pos) { orbita(false); nativa({ accion: "navegador", pos: pos }); } : null,
     /* Alma quieta: 1 toque abre las áreas (si las hay) y otro toque las cierra; 2 toques activan la voz sin cambiar de estado (lo resuelve sa-nav.js). */
     alTocar: function () { if (window.AlmaEquipo && AlmaEquipo.abierta()) { AlmaEquipo.cerrar(); return true; }   // tu equipo (#990): la roca lo cierra
@@ -2924,7 +2947,7 @@ window.SAPulso = {
       if (!OR.armada && !orbitaTemprano()) return false; if (OR.abierta) { abanicoCerrar(); return true; } orbita(true); return true; },
     alVolver: function () { nativa({ accion: "navegador", pos: "" }); },
     /* la barra de avisos sigue a Pendientes y Notificaciones; 2 toques con las esferas abiertas: Alma te cuenta tus avisos */
-    alDatos: function () { AlmaApertura.marca("datos"); avisoArmar(); try { if (window.AlmaBento) AlmaBento.datos(); } catch (e) {}   // el bento vivo del reposo (#810)
+    alDatos: function () { AlmaApertura.marca("datos"); avisoArmar(); try { if (window.AlmaTablero) AlmaTablero.datos(); } catch (e) {}   // el Tablero: Necesita tu sí y Avisos
       if (NV.pila.length && !NV.esperas.length && !NV.sel) nvAplicar(); if (AR.abierta && AR.area && EO_C[AR.area] && !EO.sel && eoVista() === "orbitas" && eoFirma(AR.area) !== EO.firma) areasPintar(); },   /* las órbitas, solo si cambió lo que pide atención */ alDoble: function () { if (OR.abierta) modoAvisos(); } });
   /* Entrando: Alma más arriba y más chica, para dejar lugar a las formas de entrar. */
   SANav.escena(ent ? null : { y: .3, s: 190 });
@@ -3084,6 +3107,8 @@ window.SAPulso = {
     var pn = $("panel");
     pn.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest(".aj-ir[data-ir]"); if (b) { ajIr(b.getAttribute("data-ir")); return; }
+      /* «Reportes»: cierra Ajustes y abre el Centro de mando en Reportes (sin recargar la página) */
+      if (e.target.closest && e.target.closest("#p-reportes") && window.SANav && SANav.pendientes) { e.preventDefault(); cerrarAjustes(); SANav.pendientes("reportes"); return; }
       if (e.target.closest && e.target.closest(".aj-atras")) { ajAtras(); return; }
       if (e.target.closest && e.target.closest(".aj-listo")) cerrarAjustes();
     });
@@ -3106,8 +3131,8 @@ window.SAPulso = {
     $("p-tel-f").hidden = !p.tel; $("p-tel").textContent = p.tel;
     /* Health (anillo, ritmo cardíaco, pasos): solo el administrador principal. */
     $("p-health-f").hidden = !Object.keys(p.apps).some(function (k) { return p.apps[k] === "admin_principal"; });
-    /* Gasto de Alma (con Uso y Reportes adentro, alma/gasto.html): solo el administrador principal; el Hub lo vuelve a comprobar. */
-    $("p-gasto-f").hidden = $("p-health-f").hidden;
+    /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
+    $("p-reportes-f").hidden = $("p-health-f").hidden;
     $("p-aprendio-f").hidden = $("p-health-f").hidden;   // las recetas de Alma (alma/aprendio.html): solo el principal
     $("p-biblioteca-f").hidden = $("p-health-f").hidden;
     $("p-estudio-f").hidden = $("p-health-f").hidden;   // Mini estudio (alma/estudio.html): el principal; sus invitados entran con el enlace   // skills y documentos para Claudio (alma/biblioteca.html): solo el principal
@@ -3447,8 +3472,8 @@ window.SAPulso = {
       g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + .06); o.connect(g); g.connect(sal); o.start(t); o.stop(t + .07);
     } catch (e) {}
   }
-  if (NATIVA) { $("b-mudo").hidden = false; setTimeout(function () { $("b-mudo").classList.add("on"); mudoUbicar(); }, 1000); setInterval(mudoUbicar, 1200); addEventListener("resize", mudoUbicar); }
-  if (NATIVA) { $("b-conf").hidden = false; AlmaApertura.luego(function () { $("b-conf").classList.add("on"); confUbicar(); nativa({ accion: "conferencia", que: "estado" }); }, 1000); AlmaApertura.antes(confUbicar); setInterval(confUbicar, 1200); addEventListener("resize", confUbicar); }
+  if (NATIVA) { $("b-mudo").hidden = false; setTimeout(function () { $("b-mudo").classList.add("on"); mudoUbicar(); }, 1000); AlmaLatido(mudoUbicar, 1200); addEventListener("resize", mudoUbicar); }
+  if (NATIVA) { $("b-conf").hidden = false; AlmaApertura.luego(function () { $("b-conf").classList.add("on"); confUbicar(); nativa({ accion: "conferencia", que: "estado" }); }, 1000); AlmaApertura.antes(confUbicar); AlmaLatido(confUbicar, 1200); addEventListener("resize", confUbicar); }
   /* ── Modo calle (ModoCalle.swift): con el teléfono bloqueado y audífonos, dices «Alma» y una frase. El botón del caminante
      (Juan, 4-nov-2026): un toque y Alma escucha ya, sin «Alma» (que: "ahora"), con el Modo calle encendido o apagado. Un solo
      control (Juan, 16-nov-2026): un toque largo lo enciende o lo apaga (ya no hay interruptor en Ajustes; Siri y
@@ -3674,7 +3699,7 @@ window.SAPulso = {
   function escUbicar() {
     var st = document.querySelector("#sa-nav-root .san-ov-st"), r = st && st.getBoundingClientRect();
     var visible = !!(r && r.width) && +getComputedStyle(st).opacity > .5 && getComputedStyle(st).visibility !== "hidden";
-    var base = visible && hay() && !document.hidden && !document.body.classList.contains("san-hoja") && !document.body.classList.contains("orbita-on") && !ESC.apagado;   // apagado con el botón: no escucha
+    var base = visible && hay() && !document.hidden && !document.body.classList.contains("san-hoja") && !document.body.classList.contains("orbita-on") && !document.documentElement.classList.contains("conv-dentro") && !ESC.apagado;   // apagado con el botón: no escucha
     ESC.base = base;
     /* el mudo se quita solo si ya no hay nada que silenciar: la conferencia se apagó o el inicio dejó de estar quieto */
     if (MUDO.on && !CONF.activa && !(MUDO.esc && base)) mudoPoner(false, true);
@@ -3689,7 +3714,7 @@ window.SAPulso = {
   } };
   $("i-escucha").onchange = function () { nativa({ accion: "escucha", que: "activar", on: this.checked }); };
   if (NATIVA) {
-    setTimeout(function () { nativa({ accion: "escucha", que: "estado" }); escUbicar(); }, 1200); setInterval(escUbicar, 700);
+    setTimeout(function () { nativa({ accion: "escucha", que: "estado" }); escUbicar(); }, 1200); AlmaLatido(escUbicar, 700); document.addEventListener("alma-conv", escUbicar);
     document.addEventListener("visibilitychange", escUbicar); addEventListener("pagehide", function () { nativa({ accion: "escucha", que: "pagina", on: false }); });
   }
   $("i-anillo").onchange = function () { vozConfig(); nativa({ accion: "voz", que: "anillo", on: this.checked }); };
@@ -3837,7 +3862,7 @@ window.SAPulso = {
 
   /* ── Horas: «2026-11-03T05:55:00+01:00» → lo local del aeropuerto, tal cual ── */
   function ms(iso) { return Date.parse(iso); }
-  function hora(iso) { var m = /T(\d{2}):(\d{2})/.exec(iso || ""); return m ? Number(m[1]) + ":" + m[2] : ""; }
+  function hora(iso) { var m = /T(\d{2}):(\d{2})/.exec(iso || ""); return m ? SAHora.deHm(+m[1], +m[2]) : ""; }   // la hora del aeropuerto, tal cual, en 12 horas
   function fecha(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3])) : null; }
   function diaCorto(iso) { var d = fecha(iso); return d ? DIAS[d.getUTCDay()].slice(0, 3) + " " + d.getUTCDate() + " " + MESES[d.getUTCMonth()] : ""; }
   function diaLargo(iso) { var d = fecha(iso); return d ? DIAS[d.getUTCDay()] + " " + d.getUTCDate() + " de " + MESES_L[d.getUTCMonth()] : ""; }
@@ -3906,7 +3931,7 @@ window.SAPulso = {
     b.dataset.orbita = !vs.length ? "" : viene ? "cerca" : "lejos";
     if (window.AlmaOrbita && AlmaOrbita.andar) AlmaOrbita.andar();
   }
-  setInterval(function () {   // el viaje pasa a la lejana, y el botón aparece o se va al cruzar los 5 días, sin cerrar la app
+  AlmaLatido(function () {   // el viaje pasa a la lejana, y el botón aparece o se va al cruzar los 5 días, sin cerrar la app
     if (document.hidden || !VJ.datos) return;
     if (!!vigentes(VJ.datos).length === $("b-avion").hidden) pintarBoton(); else if (!$("b-avion").hidden) orbitaAvion();
   }, 60000);
@@ -4003,7 +4028,7 @@ window.SAPulso = {
       v.tramos[r.tramo].vivo = r.vivo; fotoGuardar(VJ.datos); pintarBoton();
     });
   }
-  setInterval(vivoTic, 30000);
+  AlmaLatido(vivoTic, 30000);
   $("vj-vivo").onclick = function () { abrir(); };
 
   /* ── La hoja «Tu viaje» ── */
@@ -4510,7 +4535,7 @@ window.SAPulso = {
   /* TV.local: el Panel de Claudio que pidió esta página (la voz del navegador, sin la app): la pestañita se maneja aquí. */
   function hacer(h) {
     /* La tarjeta del chat escrito (Bento vivo): «Necesita respuesta» abre la conversación en el Hub (sin llamada que colgar). */
-    if (TV.local && h === "conv" && TV.t && TV.t.conv) { try { window.open("https://hub.spacioam.com/?conv=" + encodeURIComponent(TV.t.conv), "_blank", "noopener"); } catch (e) {} return; }
+    if (TV.local && h === "conv" && TV.t && TV.t.conv) { try { if (window.SANav && SANav.convUrl) window.open(SANav.convUrl(TV.t.conv), "_blank", "noopener"); } catch (e) {} return; }
     if (TV.local) { if (h === "abrir") { TV.vista = "abierta"; pintar(); } else if (h === "plegar") { TV.vista = "pestana"; pintar(); } return; }
     nativa({ accion: "voz", que: "tarjeta", hacer: h });
   }
@@ -5254,7 +5279,7 @@ window.SAPulso = {
     document.body.appendChild(c); return c;
   }
   function dur(ms) { var s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60); return m + ":" + ("0" + (s % 60)).slice(-2); }
-  function hora(ts) { var d = new Date(ts); return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function hora(ts) { return SAHora.texto(ts); }
   /* Muestra un tablero: el de ahora o uno que ya salió (tocándolo a la derecha) */
   function mostrar(t) {
     var tab = C.capa.querySelector(".comp-tab"), nuevo = window.AlmaTarjeta && AlmaTarjeta.bento ? AlmaTarjeta.bento(t) : null;
@@ -5406,7 +5431,7 @@ window.SAPulso = {
   var so = $("i-comp-son"); if (so) so.onchange = function () { C.sonido = this.checked; try { localStorage.setItem(CLAVE_SON, C.sonido ? "1" : "0"); } catch (e) {} app(); };
   reflejar(); app();
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { C.redTs = 0; red(); ciclo(); } });
-  setInterval(indicador, 5000);   // lo que vence solo (misma_red, la red de cerca) también apaga el indicador
+  AlmaLatido(indicador, 5000);   // lo que vence solo (misma_red, la red de cerca) también apaga el indicador
   window.AlmaCompanero = { cerca: cerca, poner: poner, otra: otra, estado: estado, ya: function () { if (!C.pidiendo) ciclo(); }, probar: function (r) { C.prueba = true; clearTimeout(C.t); pintar(r); } };   // para las capturas: sin pedir al Hub
   setTimeout(ciclo, 1500);
 })();
@@ -5499,9 +5524,19 @@ window.SAPulso = {
     var n = x.et.querySelector("b").textContent || "Pedido en curso";
     return x.estado === "en_curso" ? "¿Cómo va «" + n + "»? Cuéntame qué pasó, qué has hecho y en qué estado está." : "¿Qué pasó con «" + n + "»? Cuéntame qué se hizo y en qué estado quedó.";
   }
+  /* Desde el 4-dic-2026 (Juan: «al hacer clic, aparece toda la información, sólo la información»), un pedido o el contador
+     abren «Lo que pienso» (js/alma-piensa.js): el pedido, escrito, con Narrar y Conversar; el contador, la lista. Los archivos
+     siguen yendo al chat. Sin esa pantalla (no cargó), queda lo de antes: la pregunta en el chat. */
+  function quien(id) { return /^(mp|es)/.test(String(id)) ? "claudio" : "alma"; }
+  function datoDe(x) {
+    var p = x.p || {};
+    return { id: x.id, nombre: x.et.querySelector("b").textContent || p.nombre || "", paso: x.et.querySelector("small").textContent || p.paso || "",
+      estado: x.estado, quien: p.quien || quien(x.id), desde: p.desde || 0 };
+  }
   function preguntar(x) {
     if (x && x.archivo) { try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x) }); } catch (e) {} return; }
     if (x && x.saleT && x.estado !== "en_curso") { clearTimeout(x.saleT); x.saleT = setTimeout(function () { quitar(x); }, SALE_MS); }   // no se va mientras lo miras
+    if (window.AlmaPiensa) { try { if (x) AlmaPiensa.abrir(datoDe(x)); else AlmaPiensa.lista(); return; } catch (e) {} }
     try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x), orbita: x ? x.id : "" }); } catch (e) {}   // con su id: va a su tema con el estado ya cargado (#583 T1)
   }
   /* El ángulo actual de un anillo (radianes): conforme a las agujas del reloj (Juan, 13-nov-2026; en pantalla la «y» crece
@@ -5540,7 +5575,7 @@ window.SAPulso = {
       var x = P.s[p.id], estado = p.estado === "listo" || p.estado === "fallo" ? p.estado : "en_curso";
       if (!x) { if (estado !== "en_curso" && VISTOS[p.id]) return; x = crear(p); if (!x) return; }
       if (x.sale) return;
-      textos(x, p);
+      textos(x, p); x.p = p;
       if (estado !== x.estado) { x.estado = estado; if (estado !== "en_curso") terminar(x); }
     });
     /* Lo que ya no viene y seguía en curso (se cayó o venció): se va sin check. */
@@ -5605,11 +5640,16 @@ window.SAPulso = {
     if (!mejor) return null;
     var g = { cx: mejor.left + mejor.width / 2, cy: mejor.top + mejor.height / 2, R: mejor.width / 2, W: innerWidth, H: innerHeight }, a = P.geo;
     /* Con la voz la roca crece hasta 20 % y se estira (gelatina): las órbitas no la siguen (Juan, 14-nov-2026). El radio sale
-       del tamaño de la roca sin voz ni respiración (SANav.piedra); el centro, de la caja medida (el pulso crece desde el centro). */
+       del tamaño de la roca sin voz ni respiración (SANav.piedra); el centro, del mismo resorte (sin la caja medida). */
     var pz = null; try { pz = window.SANav && SANav.piedra ? SANav.piedra() : null; } catch (e) { pz = null; }
-    if (pz && pz.s > 0) g.R = pz.s / 2;
-    /* La roca respira (±3 %): las órbitas no la siguen en eso (los anillos tienen su propio pulso), solo cuando de verdad
-       se mueve o cambia de tamaño (escena, tablero, llamada). */
+    /* La separación fija (Juan, 4-dic-2026: «el pulse en el tamaño más amplio interfiere con la separación… se produce un
+       salto»): en el inicio la roca respira (y flota en la conversación). Antes las órbitas se quedaban quietas hasta que la caja medida
+       se corría más de 6 px y entonces saltaban de golpe a la roca. Con la piedra a la vista, centro y radio salen de
+       SANav.piedra() (su resorte, sin respiración ni voz) en cada cuadro: las órbitas la acompañan suave y la separación
+       entre la órbita y la roca no cambia nunca. */
+    if (pz && pz.s > 0 && isFinite(pz.x) && isFinite(pz.y)) { g.cx = pz.x; g.cy = pz.y; g.R = pz.s / 2; P.geo = g; return g; }
+    /* Sin la piedra (solo el botón, que respira ±3 % por CSS): las órbitas no siguen la respiración de la caja medida, solo
+       cuando de verdad se mueve o cambia de tamaño. */
     if (a && Math.abs(g.R - a.R) < 10 && Math.abs(g.cx - a.cx) < 6 && Math.abs(g.cy - a.cy) < 6) { a.W = g.W; a.H = g.H; return a; }
     P.geo = g; return g;
   }
@@ -5618,7 +5658,7 @@ window.SAPulso = {
     if (!g || document.hidden) return "nada";
     if (bc.contains("san-hoja") || bc.contains("orbita-on") || (ov && /(^|\s)(chat|pend|noti)(\s|$)/.test(ov.className))) return "nada";
     if (document.querySelector("#sa-nav-root .tv-card:not(.tvb)")) return "nada";   // la tarjeta de la llamada ocupa ese lugar
-    if (document.documentElement.classList.contains("tvb-on") || document.documentElement.classList.contains("tbm-on") || g.R < 75) return "contador";   // tablero o roca minimizada
+    if (document.documentElement.classList.contains("tvb-on") || g.R < 75) return "contador";   // tablero o roca minimizada
     return "orbita";
   }
   /* Textos y botones que un nombre no debe tapar (se mide cada 600 ms, no en cada cuadro). */
@@ -5660,8 +5700,9 @@ window.SAPulso = {
   }
   function cuadro(now) {
     P.raf = 0;
+    if (document.documentElement.classList.contains("conv-dentro")) return;   // con Conversaciones encima nadie lo ve (#aligerar-inicio); sigue al cerrar
     var ids = Object.keys(P.s), av = avion(), c = montar(); if (!c) return;
-    if (!ids.length && !av) { c.className = "pob"; P.modo = ""; avionSuelta(); ["rapido", "largo"].forEach(function (t) { P.orb[t].classList.remove("on"); }); return; }
+    if (!ids.length && !av) { nubecita(null); c.className = "pob"; P.modo = ""; avionSuelta(); ["rapido", "largo"].forEach(function (t) { P.orb[t].classList.remove("on"); }); return; }
     if ((!RM && now - P.ult < 30) || (!ids.length && now - P.ult < (RM ? 500 : 90))) { P.raf = requestAnimationFrame(cuadro); return; }   // ~30 cuadros por segundo bastan: va muy despacio; solo el avión, ~11
     P.ult = now;
     var g = roca(), modo = queModo(g);
@@ -5675,12 +5716,14 @@ window.SAPulso = {
       /* con la roca en la esquina del teléfono, a su izquierda están «Pregúntale a Alma» e «Iniciar llamada» (y el Silencio):
          la píldora va arriba de la roca, nunca encima de ellos (captura de Juan, 4-dic-2026) */
       if (document.documentElement.classList.contains("tvb-on") && g.W < 700) x = -1;
-      if (document.documentElement.classList.contains("tbm-on") && g.W < 700) x = -1;   // y con el Tablero del teléfono
       if (x < 10) { x = Math.max(10, Math.min(g.W - 10 - w, g.cx - w / 2)); y = g.cy - g.R - 38; }
       n.style.transform = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0)";
       n.classList.toggle("on", ids.some(function (k) { return !P.s[k].sale && !P.s[k].archivo; }));
     } else if (P.n) P.n.classList.remove("on");
     if (modo !== "orbita") avionSuelta();
+    /* la nubecita «Escucha lo que pienso» (js/alma-piensa.js): arriba de la órbita lejana; con el contador, el contador abre la lista */
+    var vivos = ids.filter(function (k) { return !P.s[k].sale && !P.s[k].archivo; }).length;
+    nubecita(modo === "orbita" && vivos ? { cx: g.cx, cy: g.cy, R: orbitas(g).largo.ry } : null, vivos);
     if (modo === "orbita") {
       var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }), usadas = { rapido: 0, largo: 0 }, pos = [];
       if (av) {
@@ -5725,7 +5768,9 @@ window.SAPulso = {
     }
     P.raf = requestAnimationFrame(cuadro);
   }
+  function nubecita(g, n) { try { if (window.AlmaPiensa && AlmaPiensa.nube) AlmaPiensa.nube(g, n); } catch (e) {} }
   function andar() { if (!P.raf && (Object.keys(P.s).length || avion())) P.raf = requestAnimationFrame(cuadro); }
+  document.addEventListener("alma-conv", andar);
   addEventListener("resize", function () { P.obstT = 0; Object.keys(P.s).forEach(function (k) { P.s[k].lw = 0; }); });
 
   /* ── Preguntarle al Hub ── */
@@ -5812,14 +5857,18 @@ window.SAPulso = {
     }
     var xc = Math.max(16, mx - 30); p["comp-ind"] = [xc, y0 - 56]; p["b-calle"] = [W - xc - 40, y0 - 56];
     p["b-conf"] = [Math.min(W - 56, ri.right + 30), y0];
-    var xa = 16, ya = 14;
+    /* la Carpeta: en la fila de Ajustes, a su misma altura y en espejo (Juan, 6-dic-2026: «el botón de archivos está mal
+       ubicado en la pantalla de inicio»). Con Pendientes abajo la campana se esconde (las notificaciones van dentro de
+       Pendientes) y la Carpeta caía en un 14 fijo: en el iPhone quedaba arriba, en la zona de la hora, más alta que Ajustes
+       y el Navegador. Ahora toma la altura y el margen de Ajustes; si hay campana o Pendientes arriba, va a su derecha. */
+    var aj = $("b-ajustes"), ra = AlmaCaja(aj), hayAj = !!(ra && ra.width);
+    var xa = hayAj ? Math.max(16, W - ra.right) : 16, ya = hayAj ? ra.top : 14;
     document.querySelectorAll("#sa-nav-root .san-pendb").forEach(function (b) { var r = AlmaCaja(b); if (r.width && r.left < W / 2) { xa = Math.max(xa, r.right + 14); ya = r.top; } });
     p["b-arch"] = [Math.round(xa), Math.round(ya)];
     /* el Navegador: arriba, en la fila de la campana y Ajustes, a la izquierda de Ajustes (en espejo de la Carpeta). Quieto:
        no depende del tamaño de la roca (que respira y crece con la voz) ni del saludo, y queda lejos de las órbitas de los
        pedidos y de las esferas (Juan, 19-nov-2026: «está muy cerca de las órbitas… debería estar estático»). */
-    var aj = $("b-ajustes"), ra = AlmaCaja(aj);
-    p["b-nav"] = [Math.round((ra && ra.width ? ra.left : W - 56) - 14 - 40), Math.round(ra && ra.width ? ra.top : ya)];
+    p["b-nav"] = [Math.round((hayAj ? ra.left : W - 56) - 14 - 40), Math.round(hayAj ? ra.top : ya)];
     return L;
   }
   window.AlmaLugares = lugares;   // también lo usa confUbicar (Conferencia y Modo calle)
@@ -5856,7 +5905,7 @@ window.SAPulso = {
     b.addEventListener("pointerdown", function () { if (!b.classList.contains("en-riel")) return; b.classList.add("toca"); clearTimeout(t); t = setTimeout(function () { b.classList.remove("toca"); }, 1600); });
   });
   window.AlmaColUbicar = colUbicar;   // orbita() lo llama al abrir y cerrar las esferas
-  AlmaApertura.antes(colUbicar); setTimeout(colUbicar, 700); setInterval(colUbicar, 1200); addEventListener("resize", colUbicar);
+  AlmaApertura.antes(colUbicar); setTimeout(colUbicar, 700); AlmaLatido(colUbicar, 1200); addEventListener("resize", colUbicar);
   if (NATIVA) $("b-nav").hidden = false;
   /* Navegador: la búsqueda lista en la app, con Alma en tu lugar de siempre del navegador. */
   $("b-nav").onclick = function () {
@@ -5965,7 +6014,10 @@ window.SAPulso = {
 /* Las acciones de Claudio que llevan a Ajustes (claudioacciones.js, pantallas «ajustes» y «llaves»): inicio.html#ajustes o
    #ajustes-llaves abre Ajustes y baja a Llaves. Bloque aparte: no toca Ajustes; si su botón o su título cambian, no hace nada. */
 (function () {
-  var h = location.hash; if (h !== "#ajustes" && h !== "#ajustes-llaves") return;
+  var h = location.hash;
+  /* #reportes (la fila «Reportes» de Ajustes y el volver de Gasto de Alma): abre el Centro de mando en Reportes */
+  if (h === "#reportes") { setTimeout(function () { if (window.SANav && SANav.pendientes) SANav.pendientes("reportes"); }, 1200); return; }
+  if (h !== "#ajustes" && h !== "#ajustes-llaves") return;
   setTimeout(function () {
     var b = document.getElementById("b-ajustes"); if (!b) return; b.click();
     /* Llaves vive en su página (Ajustes → Avanzado → Llaves, #744): se abre esa página; sin ella, se baja hasta su título */
@@ -6032,87 +6084,19 @@ window.SAPulso = {
 })();
 </script>
 <script>
-/* El botón del Tablero y la física de los botones del inicio (Juan, 4-dic-2026). Elegir la manera: AlmaTablero.opcion("a" |
-   "b" | "c"). La física (js/alma-fisica.js): todos los botones del inicio con data-fisica flotan, pesan y levitan como los
-   bloques del tablero, entran con gravedad y, cuando la roca pasa cerca en una escena de la siesta, se apartan. */
+/* La barra del inicio y la física de sus botones (Juan, 4-dic-2026). El botón redondo del Tablero lo maneja el Tablero
+   oficial (js/alma-tablero.js: se estira y se vuelve el menú). La física (js/alma-fisica.js): todos los botones del inicio
+   con data-fisica flotan, pesan y levitan, entran con gravedad y, cuando la roca pasa cerca en una escena de la siesta, se
+   apartan. */
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, html = document.documentElement, abierto = false, pasos = [];
-  var GRID = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>';
+  var $ = function (i) { return document.getElementById(i); }, html = document.documentElement;
   function cuenta(sel) { var b = document.querySelector("#sa-nav-root " + sel + " .san-badge"); return b ? (b.textContent || "").trim() : ""; }
-  function pintar() {
-    var n = cuenta('[data-a="pend"]');
-    $("tb-n").textContent = n;
-    $("tb-asoma-sub").textContent = "Hoy · " + (n ? n + " pendientes" : "nada pendiente");
-  }
-  function ov() { return document.querySelector("#sa-nav-root .san-ov"); }
-  /* La roca con el Tablero abierto (ley de Juan, 4-dic-2026: «en cualquier pantalla… siempre tiene que estar el botón roca
-     de Alma presente y visible»): baja a la esquina de abajo a la derecha, como en el tablero de la llamada (74 px), y ahí
-     sigue siendo la roca: tocarla habla con Alma. Primero se achica en su lugar y después viaja ya chica (nunca cambia de
-     tamaño mientras se mueve); al cerrar, vuelve chica a su lugar y ahí recupera su tamaño. */
-  function esquina() {
-    var W = document.documentElement.clientWidth || innerWidth || 390, H = (window.visualViewport && visualViewport.height) || innerHeight || 800;
-    var p = document.createElement("div"); p.style.cssText = "position:fixed;visibility:hidden;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px)";
-    document.body.appendChild(p); var ab = Math.max(34, (p.offsetHeight || 0) + 14); document.body.removeChild(p);
-    return { x: (W - 18 - 37) / W, y: (H - ab - 37) / H };
-  }
-  function roca(on) {
-    pasos.forEach(clearTimeout); pasos = [];
-    if (!window.SANav || !SANav.escena) return;
-    var W = document.documentElement.clientWidth || innerWidth || 390, H = (window.visualViewport && visualViewport.height) || innerHeight || 800;
-    var e = esquina(), pd = SANav.piedra ? SANav.piedra() : null, chica = pd && pd.s < 90;
-    if (on) {
-      if (chica) { SANav.escena({ x: e.x, y: e.y, s: 74 }); return; }
-      SANav.escena({ x: pd ? pd.x / W : .5, y: pd ? pd.y / H : .42, s: 74 });   // 1) se achica en su lugar
-      pasos.push(setTimeout(function () { if (abierto) SANav.escena({ x: e.x, y: e.y, s: 74 }); }, 520));   // 2) viaja ya chica
-    } else {
-      SANav.escena({ x: .5, y: .42, s: 74 });   // 1) vuelve chica a su lugar
-      pasos.push(setTimeout(function () { if (!abierto && !document.body.classList.contains("orbita-on")) SANav.escena(null); }, 900));   // 2) ahí recupera su tamaño
-    }
-  }
-  /* En el teléfono y el iPad vertical: el bento del iPad en 2 columnas (js/alma-bento.js, movil). En el iPad horizontal y la
-     computadora el bento ya está alrededor de la roca: vuelve a entrar desde ella con «● Tablero» arriba (y sin datos, la
-     imagen del día con «Todo al día»). Si ahí no quedó nada a la vista, abre el de 2 columnas: tocar Tablero nunca deja la
-     pantalla igual (Juan, 5-dic-2026: «intenté abrir el tablero en el iPad y aún no me aparece»; .github/tablero-movil.js).
-     Solo con Alma quieta en el inicio (en una llamada la barra no se ve). */
-  function abrir() {
-    if (!window.AlmaBento) return;
-    if (AlmaBento.ancho() && AlmaBento.mostrar()) return;
-    var o = ov(); if (abierto || !o || !o.classList.contains("quieta") || /(^|\s)(chat|pend|noti)(\s|$)/.test(o.className)) return;
-    if (!AlmaBento.movil(true, { cerrar: cerrar })) return;
-    abierto = true; html.classList.add("tbm-on"); roca(true);
-    try { SANav.siesta({ despertar: true }); } catch (e) {}
-  }
-  /* cerrar(true): otra cosa ya se llevó la roca (las esferas): el Tablero se va sin moverla */
-  function cerrar(sinRoca) {
-    if (!abierto) return;
-    abierto = false; html.classList.remove("tbm-on"); try { AlmaBento.movil(false); } catch (e) {}
-    if (sinRoca === true) { pasos.forEach(clearTimeout); pasos = []; } else roca(false);
-  }
-  /* La roca de la esquina sigue siendo la roca: un toque abre tus áreas (las esferas, que la llevan al centro) y dos toques
-     hablan con Alma. Las dos cosas guardan el Tablero; Pendientes y Notificaciones van encima de él y al cerrarlas sigue ahí. */
-  (function vigilar() {
-    var o = ov(); if (!o || !window.MutationObserver) return setTimeout(vigilar, 400);
-    new MutationObserver(function () { if (abierto && o.classList.contains("on") && !o.classList.contains("quieta") && !/(^|\s)(pend|noti)(\s|$)/.test(o.className)) cerrar(); })
-      .observe(o, { attributes: true, attributeFilter: ["class"] });
-    new MutationObserver(function () { if (abierto && document.body.classList.contains("orbita-on")) cerrar(true); })
-      .observe(document.body, { attributes: true, attributeFilter: ["class"] });
-  })();
-  addEventListener("resize", function () { if (abierto) { if (AlmaBento.ancho()) cerrar(); else if (window.SANav && SANav.escena) { var e = esquina(); SANav.escena({ x: e.x, y: e.y, s: 74 }); } } });
-  function opcion(k) { if (!/^[abc]$/.test(k)) return html.getAttribute("data-tb"); html.setAttribute("data-tb", k); pintar(); return k; }
-  setInterval(function () { if (abierto) try { SANav.siesta({ despertar: true }); } catch (e) {} }, 10000);   // con el tablero abierto, Alma no se va de siesta
-  function boton() {   // a) el botón grande entre «Pregúntale a Alma» e «Iniciar llamada»
-    var fila = document.querySelector("#sa-nav-root .san-ov-btns"); if (!fila) return setTimeout(boton, 300);
-    if (fila.querySelector(".tb-ob")) return;
-    var b = document.createElement("button"); b.type = "button"; b.className = "san-ob tb-ob"; b.setAttribute("data-fisica", "bloque"); b.setAttribute("data-material", "solido"); b.setAttribute("aria-label", "Abrir el tablero");
-    b.innerHTML = GRID + "<span>Tablero</span>"; b.onclick = abrir;
-    var st = fila.querySelector('[data-a="start"]'); fila.insertBefore(b, st);
-  }
-  boton();
+  function pintar() { $("tb-n").textContent = cuenta('[data-a="pend"]'); }
   /* Tocar un botón que flota (Juan, 4-dic-2026: «el tablero en el iPhone no está funcionando: uno lo presiona y no pasa
      absolutamente nada»). Los botones con física se mueven todo el tiempo (flotan, se hunden al apretar): en el iPhone el
      «click» que arma el sistema después del toque puede no llegar, como ya pasaba con la burbuja de Pendientes de sa-nav
      (se abre al soltar). Aquí igual: se abre al soltar el dedo sobre el botón; el click queda para el teclado y el ratón
-     (y no repite lo que el toque ya hizo). */
+     (y no repite lo que el toque ya hizo). El del Tablero, igual, en js/alma-tablero.js. */
   function toque(b, fn) {
     var p0 = null, ya = 0;
     b.addEventListener("pointerdown", function (e) { p0 = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
@@ -6123,18 +6107,11 @@ window.SAPulso = {
     });
     b.addEventListener("click", function () { if (Date.now() - ya > 700) fn(); });
   }
-  toque($("tb-b-tablero"), abrir);
   /* Pendientes de la barra: por la puerta de sa-nav (SANav.pendientes). Antes hacía click() en la burbuja escondida de
      sa-nav, que solo abre al soltar el dedo: no pasaba nada. */
   toque($("tb-b-pend"), function () { if (window.SANav && SANav.pendientes) SANav.pendientes(); });
-  var asoma = $("tb-asoma"), y0 = null;
-  asoma.onclick = abrir; asoma.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } };
-  asoma.addEventListener("pointerdown", function (e) { y0 = e.clientY; });
-  asoma.addEventListener("pointermove", function (e) { if (y0 != null && y0 - e.clientY > 40) { y0 = null; abrir(); } });   // subirla con el dedo
-  window.addEventListener("pointerup", function () { y0 = null; });
-  if (!html.getAttribute("data-tb")) html.setAttribute("data-tb", "b");
-  setInterval(pintar, 30000); setTimeout(pintar, 1500);
-  window.AlmaTablero = { opcion: opcion, abrir: abrir, cerrar: cerrar, abierto: function () { return abierto; } };
+  html.setAttribute("data-tb", "b");
+  AlmaLatido(pintar, 30000); setTimeout(pintar, 1500);
   /* La entrada (el drop) ya no va sola a los 900 ms: la da La apertura cuando todo está listo (AlmaApertura). */
   if (window.AlmaFisica) AlmaFisica.iniciar({ selector: "[data-fisica], .pob-s .an, #orbita > *",
     obstaculo: function () { var s = window.SANav && SANav.siesta ? SANav.siesta() : null; return s && s.roca; } });
@@ -6267,6 +6244,99 @@ window.SAPulso = {
     fr.readAsDataURL(new Blob(partes, { type: mime }));
   }
   window.AlmaInstruccion = { escuchar: instrEscuchar, modo: function () { return I.modo; }, poner: instrPoner };
+})();
+</script>
+<script>
+/* Conversaciones dentro del inicio (#aligerar-inicio; Juan eligió A el 6-dic-2026). Antes, abrir una conversación cargaba
+   otra página completa y el iPhone cerraba la app por memoria. Ahora Conversaciones y la Bandeja se abren en una capa de
+   esta misma página:
+   · «atrás» la cierra (history.pushState), igual que su ✕; nada adentro puede cargar el inicio dentro del inicio: lo que
+     adentro lleva al inicio o al Hub cierra la capa, y otra página se abre afuera, en lugar del inicio;
+   · adentro se cambia de página con location.replace: la capa nunca deja pasos en el historial, así un «atrás» siempre la cierra;
+   · mientras está abierta, el inicio de abajo se esconde (visibility: suelta sus capas) y sus relojes paran (AlmaLatido);
+   · al cerrar, su iframe se borra entero (suelta su memoria);
+   · una notificación llega con inicio.html?conv=<bandeja.html?p=… | conversaciones.html?…> y cae ahí mismo.
+   .github/inicio-liviano.js lo prueba en el navegador. */
+window.AlmaConv = (function () {
+  var html = document.documentElement, HUB = "https://hub.spacioam.com", C = { capa: null, f: null, abierta: false, t: 0 };
+  /* La dirección de una página de conversaciones de este sitio (o null): solo bandeja.html y conversaciones.html. */
+  function ruta(u) {
+    try {
+      var x = new URL(String(u || ""), location.href);
+      if (x.origin !== location.origin && x.origin !== HUB) return null;
+      return /\/alma\/(bandeja|conversaciones)\.html$/.test(x.pathname) ? x.pathname + x.search : null;
+    } catch (e) { return null; }
+  }
+  function esInicio(x) { return x.origin === location.origin && /^\/(alma\/(inicio\.html|index\.html)?)?$|^\/index\.html$/.test(x.pathname); }
+  function aviso() { try { document.dispatchEvent(new Event("alma-conv")); } catch (e) {} }
+  function capa() {
+    if (C.capa) return C.capa;
+    var c = C.capa = document.createElement("div");
+    c.id = "conv-capa"; c.setAttribute("data-sa-esquina", "tl"); c.setAttribute("role", "region"); c.setAttribute("aria-label", "Conversaciones"); c.hidden = true;
+    c.style.cssText = "position:fixed;inset:0;z-index:var(--sa-capa-tope,2147483600);background:#FAF8F6;transform:translate3d(100%,0,0);transition:transform .32s cubic-bezier(.32,.72,0,1)";
+    document.body.appendChild(c);
+    addEventListener("popstate", function () { if (C.abierta && !(history.state && history.state.almaConv)) cerrar(true); });
+    addEventListener("message", function (e) { if (C.f && e.source === C.f.contentWindow && e.data && (e.data.saNav === "hub" || e.data.almaConv === "cerrar")) cerrar(); });
+    return c;
+  }
+  /* Adentro: los enlaces a otra conversación cambian de página sin dejar paso en el historial; los que vuelven al inicio
+     (el ✕) cierran la capa. */
+  function vigilar(f) {
+    var w, dc;
+    try { w = f.contentWindow; dc = w.document; } catch (e) { return; }
+    var x = new URL(w.location.href);
+    if (!ruta(x.href)) { cerrar(); if (!esInicio(x) && x.href !== "about:blank") location.href = x.href; return; }
+    dc.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null; if (!a || e.defaultPrevented || a.target === "_blank") return;
+      var y = new URL(a.getAttribute("href"), w.location.href), r = ruta(y.href);
+      if (r) { e.preventDefault(); w.location.replace(r); return; }
+      if (esInicio(y) || (y.origin === location.origin && y.pathname === "/")) { e.preventDefault(); e.stopPropagation(); cerrar(); }
+    }, true);
+  }
+  function abrir(u) {
+    var r = ruta(u); if (!r) return false;
+    var c = capa(); clearTimeout(C.t);
+    if (C.f) { try { C.f.contentWindow.location.replace(r); } catch (e) { C.f.src = r; } }
+    else {
+      var f = C.f = document.createElement("iframe");
+      f.title = "Conversaciones"; f.setAttribute("allow", "clipboard-read; clipboard-write; microphone");
+      f.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;background:#FAF8F6";
+      f.onload = function () { if (C.f === f) vigilar(f); };
+      f.src = r; c.appendChild(f);
+    }
+    if (C.abierta) return true;
+    C.abierta = true; c.hidden = false;
+    try { history.pushState({ almaConv: 1 }, ""); } catch (e) {}
+    void c.offsetWidth; c.style.transform = "translate3d(0,0,0)";
+    /* el inicio se esconde cuando la capa ya lo tapa (nunca se ve el hueco) */
+    C.t = setTimeout(function () { if (C.abierta) { html.classList.add("conv-dentro"); aviso(); } }, 340);
+    return true;
+  }
+  function cerrar(desdeHistoria) {
+    if (!C.abierta) return; C.abierta = false; clearTimeout(C.t);
+    var c = C.capa, f = C.f; C.f = null;
+    html.classList.remove("conv-dentro"); aviso();
+    c.style.transform = "translate3d(100%,0,0)";
+    C.t = setTimeout(function () { if (f) { try { f.src = "about:blank"; } catch (e) {} f.remove(); } if (!C.abierta) c.hidden = true; }, 360);
+    if (!desdeHistoria && history.state && history.state.almaConv) { try { history.back(); } catch (e) {} }
+  }
+  /* El enlace de Ajustes a la Bandeja también se abre aquí */
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a#p-bandeja") : null;
+    if (a && abrir(a.href)) e.preventDefault();
+  }, true);
+  /* Una notificación: inicio.html?conv=… (una página de conversaciones, o solo el id o el código HM: SANav.convUrl en el
+     teléfono y la app, y la app cuando iOS mató la raíz del Hub, alma-app ProcesoMuertoReglas) */
+  try {
+    var q = new URLSearchParams(location.search), v = q.get("conv");
+    if (v && /^[A-Za-z0-9_-]{1,80}$/.test(v)) v = "bandeja.html?p=" + encodeURIComponent(v);
+    if (v) {
+      q.delete("conv"); history.replaceState(history.state, "", location.pathname + (String(q) ? "?" + q : "") + location.hash);
+      var ir = function () { abrir(v.indexOf("/") < 0 ? "/alma/" + v : v); };
+      if (document.readyState === "complete") setTimeout(ir, 0); else addEventListener("load", ir);
+    }
+  } catch (e) {}
+  return { abrir: abrir, cerrar: cerrar, abierta: function () { return C.abierta; } };
 })();
 </script>
 </body>

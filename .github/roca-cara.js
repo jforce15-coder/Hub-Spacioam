@@ -1,7 +1,7 @@
 /* La cara de la roca (Juan, 4-dic-2026): al abrir el inicio el logo ΛLMΛ se vuelve una cara despacio (las Λ ojos, la L
    nariz, la M desaparece), saluda, se queda unos minutos y se va: la roca queda lisa. Revisa, sin navegador:
    1. Los tiempos: se forma en el primer minuto (Juan, 4-dic-2026: «que pase en el primer minuto de iniciar sesión») y
-      7 minutos de cara (Juan, 4-dic-2026: «que permanezcan 7 minutos»).
+      15 minutos de cara sin tocar (Juan, 7-dic-2026: «Los ojos se apagan después de 15 min sin tocar»; antes 7).
    2. Empieza como el logo (todo en su lugar) y termina lisa (nada se ve), sin números raros en el camino.
    3. La M se va antes de que la cara esté lista; ojos y nariz llegan a su lugar.
    4. Con reducir movimiento: sin saludo de la roca, sin parpadeo y sin mirar de lado.
@@ -38,7 +38,7 @@ if (!T) process.exit(1);
 ok(RT.logo.completo.d.split(/(?=M)/).length === T.letras.length, '0 · el logo completo tiene un trazo por letra', 'ds/tokens/roca.json');
 const forma = T.espera_s + T.forma_s, queda = T.queda_s;
 ok(forma >= 20 && forma <= 60, '1 · la cara se forma en el primer minuto (' + forma + ' s)', 'ds/tokens/roca.json');
-ok(queda >= 400 && queda <= 440, '1 · la cara se queda unos 7 minutos (' + queda + ' s)', 'ds/tokens/roca.json');
+ok(queda === 900, '1 · los ojos se apagan a los 15 minutos sin tocar (' + queda + ' s)', 'ds/tokens/roca.json');
 const src = fuente('rocaCaraPose'); ok(!!src, '2 · rocaCaraPose existe una sola vez');
 if (!src) process.exit(1);
 const pose = new Function(src + ';' + (fuente('rocaExCurva') || '') + '; return rocaCaraPose;')();
@@ -184,6 +184,31 @@ if (T.robot && T.robot.abre_ms) {
   SLs.forEach((k) => { for (let f = .05; f < 1; f += .05) { const q = pose((forma + T.saludo_s * f) * 1000, T, false, { saludo: k }); if (q.ex && !q.ex.solo) color++; } });
   ok(!color, '15 · el saludo nunca pinta la roca (sin sol): su expresión es solo de los ojos');
   ok(/CA\.ex = \{ nombre: nombre, t0: now, dura: Infinity, solo: true \}/.test(fuente('esCara') || ''), '15 · la escena juguetona de la apertura: sus expresiones son solo de los ojos (esCara, solo: true)');
+}
+/* 16 · Dos aperturas que se turnan (Juan, 4-dic-2026, pedido pc1796433492580: «una segunda alternativa… que Alma esté
+   con la misma animación de dormido y se despierte, abra los ojos… ir rotando… para que se ponga una o la otra»):
+   rocaCaraApertura alterna «parpadea» y «despierta»; dormida, los ojos se ven cerrados con la expresión Sueño y sus Zzz,
+   sin color ni brincos (decisión 009); al despertar abren con dos parpadeos y se quedan. */
+if (T.aperturas && T.robot && T.robot.abre_ms) {
+  const A = T.aperturas, D = A.despierta, src16 = fuente('rocaCaraApertura');
+  ok(!!src16 && A.lista.join() === 'parpadea,despierta' && T.expresiones[D.ex] && (T.expresiones[D.ex].marcas || []).includes('zz'), '16 · roca.json → cara.aperturas: parpadea y despierta (con la expresión ' + D.ex + ' y sus Zzz)', 'ds/tokens/roca.json');
+  if (src16) {
+    const ap = new Function(src16 + '; return rocaCaraApertura;')();
+    const seq = [0, 1, 2, 3].map((i) => ap(i, T, false));
+    ok(seq.join() === 'parpadea,despierta,parpadea,despierta' && ap(1, T, true) === 'parpadea', '16 · se turnan una y la otra (' + seq.join(' → ') + '); con reducir movimiento, siempre parpadea');
+  }
+  const t3 = (forma + T.saludo_s) * 1000, AB = T.robot.abre_ms, DM = D.duerme_ms, dura = DM + T.ritmo.sale_ms;
+  const op = (t) => ({ formada: true, dormida: t < DM, abre: t - DM, ex: { nombre: D.ex, t: t, dura: dura, solo: true, marcas: true } });
+  let dormidos = 0, abiertos = 0, color = 0, brinco = 0, sinMarcas = 0;
+  for (let t = 500; t < DM; t += 50) { const q = pose(t3 + t, T, false, op(t)); if (q.ojos && q.ojos.a1.o > .99 && q.ojos.a1.h < .2 * T.robot.h) dormidos++; else abiertos++; if (q.ex && !q.ex.solo) color++; if (!(q.ex && q.ex.marcas && q.ex.nombre === D.ex)) sinMarcas++; brinco = Math.max(brinco, Math.abs(q.roca.dy) > 4 ? 1 : 0); }
+  ok(!abiertos && dormidos > 0 && !color && !sinMarcas && !brinco, '16 · dormida: los ojos se ven cerrados, con sus Zzz, sin color ni brincos');
+  let n = 0, abierto = false, vio = false;
+  for (let i = 0; i <= 400; i++) { const t = DM + i / 400 * AB, q = pose(t3 + t, T, false, op(t)), a = q.ojos ? q.ojos.a1.h * q.ojos.a1.o / T.robot.h : 0; if (a > .8) { if (!abierto && vio) n++; abierto = true; vio = true; } else if (a < .2) abierto = false; }
+  const fin = pose(t3 + DM + AB + 800, T, false, { formada: true, abre: null, ex: { nombre: D.ex, t: DM + AB + 800, dura: dura, solo: true, marcas: true } });
+  ok(n === 1 && vio && fin.ojos && fin.ojos.a1.o > .99 && fin.ojos.a1.h > .8 * T.robot.h && !(fin.ex && fin.ex.k > .01), '16 · se despierta: dos parpadeos y los ojos se quedan abiertos, ya sin la expresión');
+  const emp = fuente('caraEmpieza') || '', cap = fuente('caraApertura') || '';
+  ok(/caraApertura\(\)/.test(emp) && /rocaCaraApertura\(i, CT, RM\)/.test(cap) && /sa_alma_apertura_cara/.test(cap) && /solo: true, marcas: true/.test(cap), '16 · el inicio elige la que toca (caraApertura, sa_alma_apertura_cara) y la dormida va sin color');
+  ok(/x\.marcas\) \? rocaMarcas/.test(fuente('caraEx') || ''), '16 · caraEx dibuja las Zzz de la dormida aunque no lleve color');
 }
 /* 14 · el glitch de las posiciones */
 {

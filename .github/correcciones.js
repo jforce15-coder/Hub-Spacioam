@@ -50,10 +50,22 @@ const HORA_CRUDA = [
   /\(\s*[\w.]+\.(created|created_at)\s*\|\|\s*['"]{2}\s*\)\s*\+\s*['"]\s*[·:\]-]/
 ];
 
+/* Hora de 24 en pantalla (hora-24, Juan, 5-dic-2026: «siempre formato de 12 horas»). Lo que pinta una hora va por
+   SAHora (js/sa-hora.js), horaPantalla_/horaReloj_ (apps-script/horapantalla.js) o Comun.hora (Kindle). */
+const HORA_24 = [
+  /\bhour12\s*:\s*false\b/, /\bhourCycle\s*:\s*["']h2[34]["']/, /\.toLocaleTimeString\(/,
+  /\.toLocale(?:Date)?String\([^)]*\bhour\s*:/, /\bfechaFmt\([^)]*\bhour\s*:/, /\bIntl\.DateTimeFormat\([^)]*\bhour\s*:/,
+  /\.getHours\(\)\s*\)?\s*(?:\.slice\([^)]*\)\s*)?\+\s*["']:/, /\bformatDate\([^;]*["']H{1,2}:mm["']/, /\bos\.date\(\s*["']%H:%M["']/
+];
+/* Un enlace a la raíz del Hub con una conversación armado a mano: "/?conv=", "../?conv=" o "https://…/?conv=" en una cadena. */
+const CONV_RAIZ = /["'`](?:https?:\/\/[^"'`\s]*)?(?:\.\.)?\/\?conv=/;
+const PANTALLA_HORA = (f) => (/^(js|alma|health|anillo|kindle)\/.+\.(js|jsx|html|lua)$|^[^/]+\.html$/.test(f) && !/vendor\//.test(f) && f !== 'js/sa-hora.js')
+  || /^apps-script\/(kindle\w*|vidahoy|tudia)\.js$/.test(f);
 
 /* La parte de comentario de una línea de código (lo que sigue a //, /*, *, # o <!--). URLs («https://») no cuentan. */
 function comentario(linea, archivo) {
   const t = linea.trim();
+  if (/\.lua$/.test(archivo)) { const i = linea.indexOf('--'); return i < 0 ? '' : linea.slice(i); }
   if (/^(\*|\/\*|\/\/|<!--)/.test(t)) return t;
   if (/\.(ya?ml|sh)$/.test(archivo) && /^#/.test(t)) return t;
   const m = linea.match(/(?:^|[^:\\"'])\/\/(.*)$|\/\*(.*)$|<!--(.*)$/);
@@ -93,7 +105,12 @@ const REGLAS = [
         .concat([...l.matchAll(/\b(?:placeholder|aria-label|title|alt)="([^"]+)"/g)].map((m) => m[1])).join(' | ');
       return !!visible && GLOSARIO_EVITAR.some((t) => new RegExp('(^|[^\\wáéíóúñ-])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\wáéíóúñ-])', 'i').test(visible));
     },
-    mensaje: 'Este texto usa una palabra de la columna «Evitar» de docs/GLOSARIO.md. Cámbiala por la palabra del glosario (p. ej. «la roca», no «burbuja»; «Pendientes», no «inbox»); si el concepto es nuevo, agrégalo al glosario en este mismo PR.' },
+    mensaje: 'Este texto usa una palabra de la columna «Evitar» de docs/GLOSARIO.md. Cámbiala por la palabra del glosario (p. ej. «la roca», no «burbuja»; «La lista», no «inbox»); si el concepto es nuevo, agrégalo al glosario en este mismo PR.' },
+  { id: 'centro-de-mando', regla: 'El lugar de lo que decides, pruebas y lees se llama «Centro de mando», no «Pendientes» (Juan, 7-dic-2026)',
+    aplica: (f) => /^(js\/.*\.js|alma\/.*\.(html|json)|[^/]+\.html|apps-script\/.*\.js|playbooks\/.*\.(md|json)|ds\/ui\/.*\.json)$/.test(f) && !/vendor\//.test(f),
+    mira: (l, p, f) => { const c = /\.json$/.test(f) ? '' : comentario(l, f); const codigo = c ? l.replace(c, '') : l;
+      return /(?:^|[^\wáéíóúñ])(?:[Ee]n|[Aa]l?|[Dd]el?|[Dd]esde|[Aa]bre|[Aa]brir|[Vv]er en)\s+Pendientes\b|aria-label="Pendientes"|>Pendientes</.test(codigo); },
+    mensaje: 'Ese lugar ahora se llama «Centro de mando» (Juan, 7-dic-2026): «en el Centro de mando», «al Centro de mando», «abre el Centro de mando». «Un pendiente» (la cosa por hacer) sigue igual; los nombres internos (pend, pendientes, cfg.pendientes) no cambian. Alma entiende también «pendientes» y «centro de control» (instantaneas.js, tarjetaturno.js).' },
   { id: 'personaje-de-cine', regla: 'Ningún nombre de personaje ni película en la roca, las páginas, la app ni sus specs (derechos de autor y marcas)',
     aplica: (f) => /^(js\/|alma\/|ds\/|docs\/specs\/|docs\/GLOSARIO\.md$|[^/]+\.html$)|\.swift$/.test(f) && !/vendor\//.test(f),
     mira: (l) => PERSONAJE.test(l),
@@ -127,6 +144,14 @@ const REGLAS = [
     aplica: (f) => /^apps-script\/.*\.js$/.test(f) && f !== 'apps-script/horaalma.js',
     mira: (l, p, f) => { const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l; return HORA_CRUDA.some((r) => r.test(codigo)); },
     mensaje: 'Las horas de Hospitable, de la bandeja y de las hojas están en UTC: recortadas («2026-12-04 17:50») o crudas («…T17:50:00Z») el modelo las lee como hora local y le dice a Juan una hora equivocada. Usa horaParaAlma_(valor) (apps-script/horaalma.js): devuelve «vie 4 dic, 11:50 a.m. hora de Guatemala»; si conoces otra zona, pásala como segundo argumento. Para comparar horas usa Date.parse, no el texto.' },
+  { id: 'hora-24', regla: 'Toda hora que se ve va en 12 horas («5:30 p. m.»; los relojes «05:30» con la palabra del momento): Juan, 5-dic-2026',
+    aplica: PANTALLA_HORA,
+    mira: (l, p, f) => { const c = comentario(l, f); if (/hora interna/.test(c)) return false; const codigo = c ? l.replace(c, '') : l; return HORA_24.some((r) => r.test(codigo)); },
+    mensaje: 'En pantalla las horas van en 12 horas. En una página usa SAHora.texto(fecha, zona) («5:30 p. m.»), SAHora.reloj(fecha, zona) para un reloj de paletas («05:30» y su palabra del momento) o SAHora.deTexto(«17:30») para una hora que llega escrita (js/sa-hora.js, cargado en <head>); para la lógica (comparar horas, fases del día) SAHora.partes(fecha, zona).h. En Apps Script lo que se ve sale de horaPantalla_(fecha, zona), horaPantallaHm_(h, m), horaReloj_(h, m) y horaMomento_(h) (apps-script/horapantalla.js); en el Kindle, Comun.hora(). Si la hora es un dato que nunca se ve (ordenar, un encabezado para el Worker), pon al final de la línea el comentario «hora interna: …».' },
+  { id: 'conv-enlace', regla: 'El enlace a una conversación sale solo de SANav.convUrl (js/sa-nav.js): en el teléfono y la app va a la vista liviana (Juan, 6-dic-2026)',
+    aplica: (f) => /^(js|alma|health|anillo)\/.+\.(js|html)$|^[^/]+\.html$/.test(f) && !/vendor\//.test(f),
+    mira: (l, p, f) => CONV_RAIZ.test(l) && !(f === 'js/sa-nav.js' && /^\s*return HUB \+ "\/\?conv="/.test(l)),
+    mensaje: 'No armes «/?conv=» a mano: usa SANav.convUrl(id) (o SANav.convUrl(id, { raiz: true, esfera }) para el Chat con Alma). En el teléfono o la app lleva a la vista liviana (alma/inicio.html?conv=<id>); la raíz del Hub con una conversación hace que iOS mate la página una y otra vez («A problem repeatedly occurred»).' },
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
@@ -225,6 +250,10 @@ function prueba() {
   ok(cae('glosario', 'alma/x.html', '<button>Abrir el sidebar</button>'), 'glosario · «sidebar» en un botón cae');
   ok(cae('glosario', 'alma/x.html', '<input placeholder="Busca en tu inbox">'), 'glosario · en un placeholder cae');
   ok(!cae('glosario', 'alma/x.html', '<div class="sidebar">Pendientes</div>'), 'glosario · una clase de estilo no es texto');
+  ok(cae('centro-de-mando', 'apps-script/x.js', "aviso: 'Te lo dejé en Pendientes.'"), 'centro-de-mando · «en Pendientes» en un texto cae');
+  ok(cae('centro-de-mando', 'alma/x.html', '<button aria-label="Pendientes">'), 'centro-de-mando · el nombre del botón cae');
+  ok(!cae('centro-de-mando', 'apps-script/x.js', "var t = n + ' pendientes';   // lo que espera en Pendientes"), 'centro-de-mando · «pendientes» (las cosas) y un comentario pasan');
+  ok(!cae('centro-de-mando', 'js/x.js', 'tvPendientes_(cl); abrirPendientes();'), 'centro-de-mando · los nombres internos pasan');
   ok(cae('eres-alma-a-mano', 'apps-script/nuevo.js', "var sys = 'Eres Alma, de Spacio AM.';"), 'eres-alma · a mano cae');
   ok(!cae('eres-alma-a-mano', 'apps-script/almafuente.js', '"quien": "Eres Alma, la asistente"'), 'eres-alma · la fuente única pasa');
   ok(cae('modismo', 'apps-script/x.js', "return 'Dale, ya quedó';"), 'modismo · «Dale,» cae');
@@ -255,8 +284,26 @@ function prueba() {
   ok(!cae('hora-cruda', 'apps-script/x.js', "if (Date.parse(m.created) > desde) n++;"), 'hora-cruda · comparar con Date.parse pasa');
   ok(!cae('hora-cruda', 'apps-script/x.js', "var dia = String(f.creada).slice(0, 10);"), 'hora-cruda · el día (slice 0, 10) para comparar pasa');
   ok(!cae('hora-cruda', 'apps-script/horaalma.js', "/* antes: String(x.created).slice(0, 16).replace('T', ' ') */"), 'hora-cruda · horaalma.js (la fuente) pasa');
+  ok(cae('hora-24', 'alma/x.html', 'var t = d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });'), 'hora-24 · toLocaleTimeString en una página cae');
+  ok(cae('hora-24', 'js/x.js', 'var f = new Intl.DateTimeFormat("es-GT", { hour: "2-digit", minute: "2-digit", hour12: false });'), 'hora-24 · hour12: false cae');
+  ok(cae('hora-24', 'index.html', 'var fH = self.fechaFmt("es-GT", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });'), 'hora-24 · hourCycle h23 en fechaFmt cae');
+  ok(cae('hora-24', 'js/x.js', 'return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);'), 'hora-24 · getHours() armado a mano cae');
+  ok(cae('hora-24', 'apps-script/kindlemenu.js', "var hora = Utilities.formatDate(new Date(), kdlZona_(), 'H:mm');"), 'hora-24 · formatDate H:mm en el Kindle cae');
+  ok(cae('hora-24', 'kindle/koreader/tablero.koplugin/tablero_x.lua', '    self:poner(self:texto(os.date("%H:%M"), self.f.nav, SUAVE), x0, y)'), 'hora-24 · os.date("%H:%M") en el Kindle cae');
+  ok(!cae('hora-24', 'js/sa-hora.js', 'var o = { hour: "numeric", hourCycle: "h23" };'), 'hora-24 · js/sa-hora.js (la fuente) pasa');
+  ok(!cae('hora-24', 'alma/x.html', 'function hora(ts) { return SAHora.texto(ts); }'), 'hora-24 · SAHora.texto pasa');
+  ok(!cae('hora-24', 'apps-script/kindle.js', "function kdlFecha_(t) { return Utilities.formatDate(new Date(t), CFG.TZ, 'yyyy-MM-dd HH:mm'); }   // hora interna: la página la muestra con SAHora.deTexto"), 'hora-24 · un dato marcado «hora interna» pasa');
+  ok(!cae('hora-24', 'apps-script/jornada.js', "hora: Utilities.formatDate(d, zona, 'HH:mm'),"), 'hora-24 · lo que lee el modelo (fuera de las pantallas) no se revisa aquí');
+  ok(!cae('hora-24', 'kindle/koreader/tablero.koplugin/tablero_x.lua', '-- antes: os.date("%H:%M")'), 'hora-24 · un comentario de Lua pasa');
   ok(cae('fecha-render', 'index.html', 'var f = d.toLocaleDateString("es-GT", { day: "numeric" });'), 'fecha · toLocaleDateString con opciones en index.html cae');
   ok(!cae('fecha-render', 'index.html', 'var f = self.fechaFmt("es-GT", { day: "numeric" })(d);'), 'fecha · fechaFmt pasa');
+  ok(cae('conv-enlace', 'js/x.js', 'window.open("https://hub.spacioam.com/?conv=" + encodeURIComponent(id));'), 'conv-enlace · el enlace a la raíz armado a mano cae');
+  ok(cae('conv-enlace', 'alma/bandeja.html', 'a.href = "../?conv=" + encodeURIComponent(c.conv_id);'), 'conv-enlace · ../?conv= en una página cae');
+  ok(cae('conv-enlace', 'js/x.js', 'var u = HUB + "/?conv=" + encodeURIComponent(f.codigo);'), 'conv-enlace · HUB + "/?conv=" fuera de convUrl cae');
+  ok(!cae('conv-enlace', 'js/sa-nav.js', '    return HUB + "/?conv=" + encodeURIComponent(id) + (o.esfera ? "&esfera=" : "");'), 'conv-enlace · convUrl (la única) pasa');
+  ok(!cae('conv-enlace', 'js/x.js', 'window.open(SANav.convUrl(f.codigo), "_blank", "noopener");'), 'conv-enlace · SANav.convUrl pasa');
+  ok(!cae('conv-enlace', 'js/x.js', '     del Hub se recargó y WebKit mostró «A problem repeatedly occurred on …/?conv=…»).'), 'conv-enlace · un comentario que lo nombra pasa');
+  ok(!cae('conv-enlace', 'apps-script/x.js', "pushA_(null, t, b, CFG.HUB_URL + '/?conv=' + id);"), 'conv-enlace · el Hub (apps-script) no se revisa aquí: la raíz se va sola a la vista liviana');
   ok(cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'walle';  // como Wall-E"), 'personaje · un nombre de película en la roca cae');
   ok(cae('personaje-de-cine', 'docs/specs/roca.md', '| 1 | **M-O** | sigue la línea |'), 'personaje · en un spec cae');
   ok(!cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'carril';  // por la línea, frena en cada punto"), 'personaje · el nombre neutro pasa');

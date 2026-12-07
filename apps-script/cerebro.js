@@ -714,7 +714,7 @@ function cerebroResponder_(pregunta, audiencia, filtros, quien) {
     var pd = null; try { pd = cerPendienteSinPrueba_(pregunta, r.area_cercana, quien); } catch (e) { console.error('cerPendienteSinPrueba_: ' + e); }
     return { ok: true, sin_prueba: true, pendiente: pd && pd.id ? pd.id : undefined,
       instruccion: 'No hay prueba en nuestros documentos. Dilo así: «No lo encontré en nuestros documentos». No inventes ni completes con lo que creas.' +
-        (pd && (pd.id || pd.ya) ? ' Di también que la pregunta quedó en Pendientes' + (audiencia === 'principal' ? ' (' + (pd.proyecto || 'Operaciones') + ')' : ' para Juan') + '.' : '') };
+        (pd && (pd.id || pd.ya) ? ' Di también que la pregunta quedó en el Centro de mando' + (audiencia === 'principal' ? ' (' + (pd.proyecto || 'Operaciones') + ')' : ' para Juan') + '.' : '') };
   }
   /* Huésped o externo: como hoy cuando Alma no sabe algo (AMARILLO, «necesita equipo»): lo consulta con el equipo. */
   return { ok: true, sin_prueba: true, necesita_equipo: true, nivel: 'AMARILLO',

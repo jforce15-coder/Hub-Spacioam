@@ -187,7 +187,11 @@ const LLAMADA = [
     ok(cola.length === 1 && cola[0].juan === '' && /No le escribas a nadie/.test(cola[0].pedido), '10 · y al encolar no viaja ese «Perfecto» (el juez de después lo tomaría por sí): vacío, no hay sí'); }
   ok(juezDe([A(1, 'Le escribo a Flor que ya está el pago, ¿se lo mando?'), U(4, 'Ok'), A(6, 'Me encargo.')]).ok, '10 · «Ok» a «¿se lo mando?»: sí');
   ok(!juezDe([U(3, '¿Le escribiste a Rosa?'), A(6, 'Todavía no, me encargo de escribirle.')]).ok, '10 · una pregunta de estado antes del «me encargo»: no hay sí (el caso del 25-nov)');
-  ok(!juezDe([U(3, 'Escríbele a Rosa que devuelva la tarjeta.'), A(5, '¿Le digo también lo del depósito?'), A(7, 'Me encargo.')]).ok, '10 · Alma preguntó algo y Juan no contestó: no hay sí');
+  /* La orden sigue viva (Juan, 6-dic-2026, entregable.js): una pregunta de Alma sin contestar no borra la orden; un «sí» suelto, sí. */
+  ok(juezDe([U(3, 'Escríbele a Rosa que devuelva la tarjeta.'), A(5, '¿Le digo también lo del depósito?'), A(7, 'Me encargo.')]).ok, '10 · Juan dio la orden y Alma preguntó algo sin respuesta: la orden sigue viva');
+  ok(!juezDe([U(3, 'Sí.'), A(5, '¿Le digo también lo del depósito?'), A(7, 'Me encargo.')]).ok, '10 · un «sí» suelto y una pregunta sin contestar: no hay sí');
+  ok(juezDe([U(3, 'Hay que explicarle a Rosa que la ducha ya quedó.'), A(5, 'Te aviso en cuanto lo tenga.'), U(8, 'Vale. Hazlo así.'), A(9, 'Me encargo.')]).ok, '10 · la orden al principio, «Vale» sin «¿Lo envío?» antes: la orden sigue viva (6-dic)');
+  ok(!juezDe([U(3, 'Hay que explicarle a Rosa que la ducha ya quedó.'), A(5, 'Te aviso.'), U(8, 'No, espera, mejor mañana.'), A(9, 'Me encargo.')]).ok, '10 · la orden y después «No, espera»: no hay sí');
   ok(!juezDe([U(3, 'Mándale a recepción que llego tarde.'), A(6, 'Me encargo.'), U(20, '¿Y lo de Rosa, le escribiste?'), A(24, 'Te lo mando en un rato.')]).ok, '10 · dos compromisos y uno sin sí: el grupo no sale (el sí de uno no vale para el otro)');
   { const { X, cola, pend } = caja({ leer: () => null });
     ok(X.guardiaAlColgar_(ADM, '50255550100', [], 'conv_x') === false && !cola.length && !pend.length, '10 · sin transcripción (ni en el aviso ni al pedirla): no se pide nada (falla cerrado)');

@@ -5,6 +5,8 @@
       no toca a «Chat» ni a «Terminar» ni a la píldora «en curso» ni a la roca.
    3. En un teléfono angosto (375 px), con la píldora cerca, tampoco toca nada y no se sale de la pantalla.
    4. mudoUbicar usa mudoLugar con los botones de abajo, la píldora y la roca (no la cuenta vieja «r.left - 70»).
+   5. La Carpeta de archivos va en la fila de Ajustes (Juan, 6-dic-2026: «el botón de archivos está mal ubicado»): sin campana
+      arriba (Pendientes abajo) toma la altura de Ajustes, no un 14 fijo que en el iPhone la subía a la zona de la hora.
    node .github/botones-abajo.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -41,5 +43,26 @@ if (m) {
 const u = (INICIO.match(/function mudoUbicar\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/mudoLugar\(r, fila, innerWidth, obst\)/.test(u) && /\.san-ov-btns \.san-ob/.test(u) && /pob-n\.on/.test(u) && /san-rock/.test(u) && !/r\.left - 30 - 40/.test(u),
   '4 · mudoUbicar pone el Silencio con mudoLugar (botones de abajo, píldora «en curso» y roca)');
+/* 5 · la Carpeta, en la fila de Ajustes (con la zona de la hora del iPhone: Ajustes en top 65) */
+const lu = INICIO.match(/\n  function lugares\(\) \{[\s\S]*?\n  \}\n/);
+ok(!!lu, '5 · lugares está en alma/inicio.html');
+if (lu) {
+  const prueba = (W, izq) => {
+    const el = { chat: rect(126, 487, 56, 56), start: rect(212, 487, 56, 56), aj: rect(W - 56, 65, 40, 40) };
+    const c = { W, H: 852, izq, el };
+    const doc = {
+      querySelector: s => s.includes('chat') ? { k: 'chat' } : s.includes('start') ? { k: 'start' } : null,
+      querySelectorAll: () => ({ forEach: f => izq.forEach(r => f({ k: r })) })
+    };
+    const cx = { document: doc, innerWidth: W, innerHeight: 852, Math, $: id => id === 'b-ajustes' ? { k: 'aj' } : null,
+      AlmaCaja: e => !e ? null : typeof e.k === 'object' ? e.k : e.k === 'chat' ? el.chat : e.k === 'start' ? el.start : e.k === 'aj' ? el.aj : null };
+    vm.createContext(cx); vm.runInContext(lu[0] + '\nthis.L = lugares();', cx); return [cx.L, el];
+  };
+  const [L1, e1] = prueba(393, []);
+  ok(L1 && L1.p['b-arch'][1] === e1.aj.top && L1.p['b-nav'][1] === e1.aj.top, '5 · sin campana: la Carpeta y el Navegador a la altura de Ajustes (' + (L1 && L1.p['b-arch']) + ')');
+  ok(L1 && L1.p['b-arch'][0] === 393 - e1.aj.right, '5 · sin campana: la Carpeta en espejo de Ajustes, en el borde izquierdo');
+  const [L2] = prueba(393, [rect(16, 65, 40, 40)]);
+  ok(L2 && L2.p['b-arch'][0] === 70 && L2.p['b-arch'][1] === 65, '5 · con campana: la Carpeta a su derecha, en la misma fila');
+}
 if (fallo) process.exit(1);
 console.log('Todo bien.');

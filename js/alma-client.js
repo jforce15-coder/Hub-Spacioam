@@ -57,12 +57,14 @@
   }
   /* Cada llamada tiene tiempo máximo: en iPhone una petición cortada al pasar a segundo plano nunca responde
      y dejaba el hub sin actualizar hasta cerrarlo. */
-  var LENTAS = { inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
+  var LENTAS = { mapasImplementar: 1, inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
   var SALEN = { responder: 1, responderWa: 1 };
   function call(action, payload) {
     if (!CFG.url) return Promise.resolve({ ok: false, error: 'no_url' });
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, LENTAS[action] ? 60000 : 25000);
+    /* Rehacer un mapa entero (mapasAjustar) escribe todo el mapa de nuevo: puede pasar del minuto. Una nota de voz larga
+       (pruebaNota: hasta 10 min de audio) sube, se guarda en Drive y se pasa a texto: también (Juan, 7-dic-2026). */
+    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, action === 'mapasAjustar' || action === 'pruebaNota' ? 150000 : LENTAS[action] ? 60000 : 25000);
     /* Enviar un mensaje: keepalive hace que el pedido termine de salir aunque se cierre la pestaña o se cambie de app;
        el servidor lo envía igual y avisa a quien lo escribió si no salió (apps-script/envio.js). */
     var seguir = SALEN[action] === 1;
@@ -198,8 +200,16 @@
     pruebaNota: function (b) { return call('pruebaNota', b || {}); },
     pruebaElegir: function (b) { return call('pruebaElegir', b || {}); },
     /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
-    pruebasHistorial: function () { return call('pruebasHistorial', {}); },
+    pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.primeros ? { primeros: o.primeros } : {}); },   // { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026)
     pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },
+    /* Mapas en Alma (6-dic-2026, apps-script/mapas.js · alma/mapas.html): los borradores, rehacer el mapa e Implementar */
+    mapasBorradores: function () { return call('mapasBorradores', {}); },
+    /* Centro de mando › Reportes (7-dic-2026, apps-script/reportes.js): la lista por proyecto › tema y hacer recurrente uno único */
+    reportes: function () { return call('reportes', {}); },
+    reporteRecurrente: function (o) { return call('reporteRecurrente', { id: o.id, frecuencia: o.frecuencia || '' }); },
+    mapasGuardar: function (o) { return call('mapasGuardar', { id: o.id, borrador: o.borrador }); },
+    mapasAjustar: function (o) { return call('mapasAjustar', { pedido: o.pedido }); },
+    mapasImplementar: function (o) { return call('mapasImplementar', { id: o.id, texto: o.texto }); },
     /* Revisado, como Gmail: lo que ya abriste (pruebas, pendientes, avisos), por administrador y por id */
     revisados: function () { return call('revisados', {}); },
     revisadoMarcar: function (ids) { return call('revisadoMarcar', { ids: ids }); },   // la prueba visual de un paso (apps-script/pruebavisual.js)

@@ -122,7 +122,7 @@ input{font:13px var(--mono);border:1px solid var(--line);border-radius:12px;padd
   function guardar() {
     if (!pend.length) return; var lote = pend.splice(0, 400);
     fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ anilloPrueba: 1, sesion: sesion, equipo: navigator.userAgent, eventos: lote }) })
-      .then(function (r) { return r.json(); }).then(function (j) { $('guardado').textContent = j && j.ok ? 'Guardado en el Hub · ' + new Date().toLocaleTimeString() : 'No se guardó (' + ((j && j.error) || '?') + ')'; if (!(j && j.ok)) pend = lote.concat(pend); })
+      .then(function (r) { return r.json(); }).then(function (j) { $('guardado').textContent = j && j.ok ? 'Guardado en el Hub · ' + SAHora.texto(Date.now()) : 'No se guardó (' + ((j && j.error) || '?') + ')'; if (!(j && j.ok)) pend = lote.concat(pend); })
       .catch(function () { pend = lote.concat(pend); $('guardado').textContent = 'Sin conexión con el Hub, reintento…'; });
   }
   setInterval(guardar, 3000);
@@ -175,7 +175,8 @@ input{font:13px var(--mono);border:1px solid var(--line);border-radius:12px;padd
 })();
 </script>
 <!-- La roca siempre visible (Juan, 4-dic-2026; .github/roca-siempre.js): la roca de siempre también aquí (SANav.pagina). -->
-<script src="../js/sa-nav.js?v=2026-12-05-tranquila"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-reportes"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

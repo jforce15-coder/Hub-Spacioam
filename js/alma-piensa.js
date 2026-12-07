@@ -1,0 +1,429 @@
+/* ── Lo que pienso (Juan, 4-dic-2026) ─────────────────────────────────────────────────────────────────────────────────
+   Juan, 4-dic-2026: «lo primero que deberíamos de haber es todos los procesos que están en proceso y los que ya tienen un
+   resultado […] que aparezca ahí fácilmente como un ítem, al hacer clic, aparece toda la información, sólo la información
+   […] no quiero que pongamos audio a menos que el usuario selecciona que quiero escucharlo».
+   · La nubecita «Escucha lo que pienso» asoma arriba de la roca del inicio cuando hay pedidos en órbita (AlmaPiensa.nube);
+     al tocarla, la lista: «En proceso» y «Con resultado», un renglón por pedido, y dos atajos (Pruebas · Necesita tu decisión).
+   · Al tocar un renglón (o un pedido en órbita) se abre el detalle: la roca de quien lo hace (Alma o Claudio, con su halo),
+     el resumen, lo que pediste, el resultado y qué falta. Todo escrito; nada suena solo.
+   · Una sola roca (Juan, 7-dic-2026: «hay dos botones rocas y solo debe haber uno»): arriba no se dibuja otra; .ap-roca es
+     el HUECO (data-sa-hueco) donde se pone la roca viva del inicio (js/sa-nav.js, huecoDe). Un toque a ella narra los
+     pensamientos del pedido, si hay (evento «sa-roca»): sus últimos pensamientos llegan como burbujas y se dicen con la voz local.
+   · La nube «Escucha lo que pienso» (Juan, 7-dic-2026: «no iba a ser un botón, sino una nubecita, una nube como
+     semi-caricaturesca, que adentro diga escucha lo que pienso. Y al presionarla vemos todos los procesos»): la misma nube
+     en el inicio (arriba de la roca) y abajo en el pedido; al tocarla, la lista de lo que está en proceso y lo que ya terminó.
+   · «Conversar»: preguntas sobre ese pedido, escritas o dictadas, sin salir de la pantalla; contesta quien lo hace.
+   Datos: el Hub, acción de sesión `pedidoPensamientos` (apps-script/piensa.js, solo el administrador principal).
+   Con reducir movimiento: sin nubes que se mueven ni resortes, solo fundidos. */
+(function (w, d) {
+  "use strict";
+  var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var $ = function (s, r) { return (r || d).querySelector(s); };
+  function el(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function hace(ts) { if (!ts) return ""; var m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + " d"; }
+  function nombre(q) { return q === "claudio" ? "Claudio" : "Alma"; }
+
+  var CSS = [
+    ".ap{position:fixed;inset:0;z-index:2147483100;color:#FFFDFB;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;pointer-events:none;transition:opacity .5s ease;overflow:hidden}",
+    ".ap.on{opacity:1;pointer-events:auto}",
+    /* el fondo es el del inicio (detrás), más velado: estamos dentro de su cabeza */
+    ".ap-velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25)}",
+    ".ap-x{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:6;width:40px;height:40px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35)}",
+    ".ap-x::after{content:'';position:absolute;inset:-2px;border-radius:50%}",
+    ".ap-parar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:6;height:40px;border:0;border-radius:20px;padding:0 16px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}",
+    ".ap.oye .ap-parar{opacity:1;pointer-events:auto}",
+    /* la roca de quien lo hace: arriba; al escuchar sube y se achica */
+    ".ap-roca{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 70px);z-index:4;width:140px;height:140px;transform:translateX(-50%);transition:transform 1.1s cubic-bezier(.3,1.1,.5,1),top 1.1s cubic-bezier(.3,1.1,.5,1)}",
+    ".ap.oye .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 2px);transform:translateX(-50%) scale(.46)}",
+    ".ap-est{position:absolute;left:0;right:0;top:calc(max(14px,env(safe-area-inset-top)) + 228px);bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 28px calc(env(safe-area-inset-bottom) + 28px);transition:opacity .6s ease,transform .8s ease}",
+    ".ap.oye .ap-est{opacity:0;transform:translateY(16px);pointer-events:none}",
+    ".ap-quien{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,253,251,.86)}",
+    ".ap-tit{margin:12px 0 0;font:400 30px/1.12 Valky,Georgia,serif;color:#FFFDFB;text-wrap:balance}",
+    ".ap-meta{margin-top:10px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.7)}",
+    ".ap-res{margin:20px 0 0;max-width:340px;font:500 15px/1.55 Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.94);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".ap-pie{margin-top:auto;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:14px}",
+    ".ap-oir{width:100%;min-height:54px;border:0;border-radius:27px;display:flex;align-items:center;justify-content:center;gap:10px;font:600 16px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(40,25,25,.5);cursor:pointer;transition:scale .3s cubic-bezier(.3,1.35,.55,1)}",
+    ".ap-oir:active{scale:.96}.ap-oir[disabled]{opacity:.55;cursor:default}",
+    /* las nubes: capas detrás y delante de las burbujas */
+    ".ap-nubes{position:absolute;inset:-20%;pointer-events:none;opacity:0;transition:opacity 1.6s ease}",
+    ".ap.oye .ap-nubes{opacity:1}",
+    ".ap-nubes.atras{z-index:2}.ap-nubes.medio{z-index:3}.ap-nubes.delante{z-index:5}",
+    ".ap-nube{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,250,246,.55) 45%,rgba(255,250,246,0) 100%);will-change:transform}",
+    ".ap-nubes.atras .ap-nube{filter:blur(18px);opacity:.55}.ap-nubes.medio .ap-nube{filter:blur(10px);opacity:.42}.ap-nubes.delante .ap-nube{filter:blur(30px);opacity:.5}",
+    "@keyframes ap-deriva{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(var(--dx),var(--dy),0) scale(var(--ds))}100%{transform:translate3d(0,0,0) scale(1)}}",
+    ".ap.oye .ap-nube{animation:ap-deriva var(--t) ease-in-out infinite}",
+    /* la niebla se espesa al cortarse */
+    ".ap-niebla{position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(120% 80% at 50% 55%,rgba(255,252,249,.0),rgba(255,252,249,.0));opacity:0;transition:opacity 1.2s ease}",
+    ".ap.corta .ap-niebla{opacity:1;background:radial-gradient(120% 80% at 50% 55%,rgba(255,252,249,.92),rgba(246,236,230,.85))}",
+    /* las burbujas: una pila como las notificaciones del iPhone */
+    ".ap-pila{position:absolute;left:0;right:0;z-index:4;top:calc(max(14px,env(safe-area-inset-top)) + 96px);bottom:calc(env(safe-area-inset-bottom) + 24px);padding:0 16px;pointer-events:none}",
+    ".ap.abierta .ap-pila{overflow:auto;pointer-events:auto;-webkit-overflow-scrolling:touch}",
+    ".ap-b{position:absolute;left:16px;right:16px;bottom:34%;max-width:520px;margin:0 auto;box-sizing:border-box;padding:14px 16px 15px;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.8);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7);transform-origin:50% 100%;",
+    "transition:transform .75s cubic-bezier(.3,1.2,.5,1),opacity .6s ease,filter .6s ease;opacity:0;transform:translateY(46px) scale(.94);filter:blur(6px)}",
+    ".ap-b.k0{opacity:1;transform:none;filter:none}",
+    /* como las notificaciones del iPhone: las anteriores se pliegan detrás, del alto de la nueva, y asoman abajo */
+    ".ap-b.k1{opacity:.7;transform:translateY(11px) scale(.94);filter:blur(.4px);overflow:hidden}.ap-b.k2{opacity:.42;transform:translateY(21px) scale(.88);filter:blur(.8px);overflow:hidden}",
+    ".ap-b.k3,.ap-b.k4{opacity:0;transform:translateY(28px) scale(.82);filter:blur(2px);overflow:hidden}",
+    ".ap-b.k1 .ap-bx,.ap-b.k2 .ap-bx{visibility:hidden}",
+    /* abierta (acordeón): todas en lista, de la primera a la última */
+    ".ap.abierta .ap-b{position:relative;left:auto;right:auto;bottom:auto;margin:0 auto 10px;opacity:1;transform:none;filter:none;height:auto!important}",
+    ".ap.abierta .ap-b .ap-bx{visibility:visible}",
+    ".ap-bh{display:flex;align-items:center;gap:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
+    ".ap-bh i{width:14px;height:14px;border-radius:50%;flex:none;background:var(--ap-halo);box-shadow:0 0 0 2px rgba(255,255,255,.8)}",
+    ".ap-bt{margin:6px 0 0;font:500 15px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;min-height:1.5em}",
+    ".ap-bt .cur{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#B3553E;animation:ap-cur 1s steps(2) infinite}",
+    "@keyframes ap-cur{50%{opacity:0}}",
+    ".ap-esc{display:inline-flex;gap:5px;padding:8px 2px 2px}.ap-esc i{width:7px;height:7px;border-radius:50%;background:#B9B0A8;animation:ap-esc 1.2s ease-in-out infinite}.ap-esc i:nth-child(2){animation-delay:.18s}.ap-esc i:nth-child(3){animation-delay:.36s}",
+    "@keyframes ap-esc{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}",
+    ".ap-img{margin:12px 0 0;border-radius:16px;overflow:hidden;background:#EFEAE4;opacity:0;filter:blur(22px) saturate(.5);transform:scale(.97);transition:opacity 2.4s ease,filter 2.8s cubic-bezier(.2,.7,.2,1),transform 2.8s cubic-bezier(.2,.7,.2,1)}",
+    ".ap-img.ve{opacity:1;filter:none;transform:none}.ap-img img{display:block;width:100%;max-height:34vh;object-fit:cover;object-position:top}",
+    ".ap-fin{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:6;display:none;justify-content:center;gap:10px;padding:0 16px}",
+    ".ap.abierta .ap-fin{display:flex}.ap.abierta .ap-pila{bottom:calc(env(safe-area-inset-bottom) + 96px)}",
+    ".ap-fin button{min-height:48px;border:0;border-radius:24px;padding:0 20px;font:600 14px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.94);cursor:pointer}",
+    /* hablarlo: la conversación en lista sobre las nubes, abajo el micrófono, preguntas de ejemplo y Sí · No */
+    ".ap.habla .ap-pila{overflow:auto;pointer-events:auto;bottom:calc(env(safe-area-inset-bottom) + 206px);-webkit-overflow-scrolling:touch}",
+    ".ap.habla .ap-b{position:relative;left:auto;right:auto;bottom:auto;margin:0 auto 10px;opacity:1;transform:none;filter:none;height:auto!important}",
+    ".ap.habla .ap-b .ap-bx{visibility:visible}",
+    ".ap-b.yo{margin-right:0!important;margin-left:18%!important;width:auto;background:rgba(62,63,63,.82);color:#FFFDFB}.ap-b.yo .ap-bt{color:#FFFDFB}.ap-b.yo .ap-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.ap-b.yo .ap-bh i{display:none}",
+    ".ap.habla .ap-tu{display:flex}",
+    ".ap-tu{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;flex-direction:column;align-items:center;gap:12px;padding:12px 16px calc(env(safe-area-inset-bottom) + 18px)}",
+    ".ap-tu .sug{display:flex;gap:8px;overflow-x:auto;max-width:100%;scrollbar-width:none;padding:2px}.ap-tu .sug::-webkit-scrollbar{display:none}",
+    ".ap-tu .sug button{flex:none;min-height:38px;border:0;border-radius:19px;padding:0 14px;font:500 13px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.9);cursor:pointer}",
+    ".ap-tu .mic{width:64px;height:64px;border:0;border-radius:50%;display:grid;place-items:center;color:#3E3F3F;background:rgba(250,248,246,.95);box-shadow:0 0 0 0 rgba(255,255,255,.5);cursor:pointer}",
+    ".ap-tu .mic.oye{animation:ap-mic 1.6s ease-out infinite}@keyframes ap-mic{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}",
+    ".ap-tu .lbl{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.8)}",
+    "@media (prefers-reduced-motion:reduce){.ap-b,.ap-roca,.ap-est,.ap-img{transition-duration:.01s!important}.ap.oye .ap-nube{animation:none}}"
+  ].join("\n");
+
+  function nubes(capa, n, k) {
+    for (var i = 0; i < n; i++) {
+      var c = el("span", "ap-nube"), t = 22 + ((i * 7 + k * 5) % 14), sz = (k === 3 ? 340 : 240) + ((i * 53 + k * 31) % 220);
+      c.style.cssText = "width:" + sz + "px;height:" + Math.round(sz * .62) + "px;left:" + ((i * 37 + k * 19) % 100) + "%;top:" + ((i * 29 + k * 23) % 100) + "%;margin:-" + Math.round(sz / 2) + "px 0 0 -" + Math.round(sz / 2) + "px;" +
+        "--dx:" + (i % 2 ? "" : "-") + (30 + (i * 13) % 50) + "px;--dy:" + (i % 3 ? "-" : "") + (14 + (i * 11) % 30) + "px;--ds:" + (1 + ((i % 3) - 1) * .08) + ";--t:" + t + "s;animation-delay:-" + (i * 3) + "s";
+      capa.appendChild(c);
+    }
+  }
+  function haloDe(q) { try { return w.SANav && SANav.halo ? SANav.halo(q === "claudio" ? "claudio" : "alma") : ""; } catch (e) { return ""; } }
+  function decir(t, q) {
+    var v = w.SAPrueba && SAPrueba.voz;
+    if (v && v.decir) { try { return Promise.resolve(v.decir(t, q)).catch(function () {}); } catch (e) {} }
+    return espera(Math.min(9000, 900 + t.length * 55));
+  }
+  function callar() { var v = w.SAPrueba && SAPrueba.voz; try { if (v && v.callar) v.callar(); } catch (e) {} }
+  function apilar() {
+    if (A.root.classList.contains("habla")) return;   // hablarlo: la conversación va en lista
+    var bs = A.root.querySelectorAll(".ap-b"), n = bs.length;
+    var h = n ? bs[n - 1].scrollHeight : 0;
+    Array.prototype.forEach.call(bs, function (b, i) { var k = Math.min(4, n - 1 - i); b.className = "ap-b k" + k; b.style.height = k ? h + "px" : ""; });
+  }
+  function burbuja(q, ts) {
+    var b = el("div", "ap-b"), h = el("div", "ap-bh"); h.appendChild(el("i")); h.appendChild(el("span", "", nombre(q) + (ts ? " · " + hace(ts) : " · ahora")));
+    var bx = el("div", "ap-bx"); b.appendChild(h); b.appendChild(bx); $(".ap-pila", A.root).appendChild(b);
+    void b.offsetWidth; apilar(); return bx;
+  }
+  function escribir(p, t, n) {
+    var i = 0, cur = el("span", "cur"); p.textContent = ""; var tx = d.createTextNode(""); p.appendChild(tx); p.appendChild(cur);
+    return new Promise(function (ok) {
+      (function paso() {
+        if (n !== A.corre) { tx.nodeValue = t; cur.remove(); return ok(); } /* si la cortas, queda la frase entera */
+        i = Math.min(t.length, i + (RM ? t.length : 2)); tx.nodeValue = t.slice(0, i);
+        if (i % 24 === 0) apilar();
+        if (i >= t.length) { cur.remove(); apilar(); return ok(); }
+        setTimeout(paso, 140);
+      })();
+    });
+  }
+  function escuchar() {
+    var x = A.dato || {}, L = (x.pensamientos || []).slice(-5), q = x.quien === "claudio" ? "claudio" : "alma", r = A.root, n = ++A.corre;
+    if (!L.length) return;
+    callar(); r.classList.remove("abierta", "corta"); $(".ap-pila", r).innerHTML = ""; r.classList.add("oye");
+    var vivo = function () { return n === A.corre && r.classList.contains("on"); };
+    var cadena = espera(RM ? 200 : 1100);
+    L.forEach(function (p, k) {
+      cadena = cadena.then(function () {
+        if (!vivo()) return;
+        var bx = burbuja(q, p.ts), esc = el("div", "ap-esc"); esc.innerHTML = "<i></i><i></i><i></i>"; bx.appendChild(esc);
+        return espera(RM ? 300 : 1100 + (k ? 400 : 0)).then(function () {
+          if (!vivo()) return;
+          bx.innerHTML = ""; var pt = el("p", "ap-bt"); bx.appendChild(pt);
+          var habla = decir((k ? "Mmm… " : "") + p.texto, q);
+          return Promise.all([habla, escribir(pt, p.texto, n)]).then(function () {
+            if (!vivo() || !p.img || !p.img.src) return;
+            var f = el("div", "ap-img"), im = el("img"); im.src = p.img.src; im.alt = p.img.alt || ""; f.appendChild(im); bx.appendChild(f);
+            void f.offsetWidth; f.classList.add("ve"); im.onload = apilar; setTimeout(apilar, 60);
+            return Promise.all([decir(p.img.narra || p.img.alt || "Mira, así se ve.", q), espera(RM ? 300 : 2600)]);
+          }).then(function () { return vivo() ? espera(RM ? 200 : 650) : null; });
+        });
+      });
+    });
+    cadena.then(function () {
+      if (!vivo()) return;
+      if (x.en_curso !== false) {
+        /* sigue pensando: la última se queda escribiendo… y se corta */
+        var bx = burbuja(q, 0), esc = el("div", "ap-esc"); esc.innerHTML = "<i></i><i></i><i></i>"; bx.appendChild(esc);
+        return espera(RM ? 600 : 2600).then(function () {
+          if (!vivo()) return; r.classList.add("corta");
+          return espera(RM ? 300 : 1300).then(function () { if (vivo()) parar(true); });
+        });
+      }
+      r.classList.add("abierta"); var pila = $(".ap-pila", r); pila.scrollTop = pila.scrollHeight;
+    });
+  }
+  function parar(volver) {
+    A.corre++; callar();
+    if (!A.root) return;
+    A.root.classList.remove("oye", "abierta", "habla", "nota");
+    setTimeout(function () { if (A.root) { A.root.classList.remove("corta"); $(".ap-pila", A.root).innerHTML = ""; } }, 500);
+  }
+  function bajar() { var p = A.root && $(".ap-pila", A.root); if (p) p.scrollTop = p.scrollHeight; }
+  /* una burbuja de quien lo pide: escribiendo…, y luego lo dice con su voz mientras se escribe */
+  function dicho(q, tx, n) {
+    var bx = burbuja(q, 0), esc = el("div", "ap-esc"); esc.innerHTML = "<i></i><i></i><i></i>"; bx.appendChild(esc); bajar();
+    return espera(RM ? 200 : 850).then(function () {
+      if (n !== A.corre) { bx.parentNode.remove(); return; } bx.innerHTML = ""; var pt = el("p", "ap-bt"); bx.appendChild(pt);
+      return Promise.all([decir(tx, q), escribir(pt, tx, n)]);
+    }).then(bajar);
+  }
+  function yoDije(tx) {
+    var b = el("div", "ap-b yo"), h = el("div", "ap-bh"), bx = el("div", "ap-bx"); h.appendChild(el("span", "", "Tú · ahora"));
+    bx.appendChild(el("p", "ap-bt", tx)); b.appendChild(h); b.appendChild(bx); $(".ap-pila", A.root).appendChild(b); bajar();
+  }  var NUEVO_CSS = [
+    /* la lista (la nubecita abre aquí): lo que sigue en curso y lo que ya trajo resultado, cada uno un renglón de vidrio */
+    ".ap-lis{display:none;position:absolute;left:0;right:0;top:0;bottom:0;z-index:4;flex-direction:column;padding:calc(max(14px,env(safe-area-inset-top)) + 64px) 16px calc(env(safe-area-inset-bottom) + 18px);box-sizing:border-box;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+    ".ap.lis .ap-lis{display:flex}.ap.lis .ap-roca,.ap.lis .ap-est{display:none}",
+    ".ap-lis>header{text-align:center;margin:0 auto 18px;max-width:520px}.ap-lis>header b{display:block;font:400 30px/1.12 Valky,Georgia,serif;color:#FFFDFB}",
+    ".ap-lis>header small{display:block;margin-top:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.8)}",
+    ".ap-sec{width:100%;max-width:520px;margin:0 auto 14px}.ap-sec>b{display:block;margin:0 6px 8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.86)}",
+    ".ap-it{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;box-sizing:border-box;margin:0 0 8px;padding:12px 14px;border:0;border-radius:20px;text-align:left;cursor:pointer;font:inherit;color:#3E3F3F;background:rgba(250,248,246,.82);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 18px 40px -26px rgba(50,30,30,.5),inset 0 0 0 .5px rgba(255,255,255,.7)}",
+    ".ap-it:active{scale:.97}.ap-it>i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--h,#E9826A);box-shadow:0 0 0 3px rgba(255,255,255,.8)}",
+    ".ap-it>div{flex:1;min-width:0}.ap-it b{display:block;font:600 14.5px/1.3 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}.ap-it small{display:block;margin-top:3px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".ap-it em{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:5px 8px;border-radius:10px;background:#EFEAE4;color:#55524F}",
+    ".ap-it em.curso{background:#F7E3D4;color:#9A4A22}.ap-it em.fallo{background:#F2DAD5;color:#9E3326}",
+    ".ap-vacio{margin:6px auto 14px;max-width:520px;text-align:center;font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.9)}",
+    ".ap-atajos{display:flex;gap:10px;width:100%;max-width:520px;margin:4px auto 0}.ap-atajos button{flex:1;min-height:50px;border:0;border-radius:25px;font:600 13.5px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45);cursor:pointer}",
+    ".ap-atajos button:active{scale:.96}",
+    /* el detalle: toda la información, escrita (sin audio hasta que tocas Narrar) */
+    ".ap.pedido .ap-est{overflow:auto;-webkit-overflow-scrolling:touch;top:calc(max(14px,env(safe-area-inset-top)) + 196px)}.ap.pedido .ap-est>*{flex-shrink:0}",
+    ".ap-info{margin:16px 0 0;width:100%;max-width:400px;box-sizing:border-box;text-align:left;padding:4px 16px;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}",
+    ".ap-info:empty{display:none}.ap-info div{padding:11px 0;border-top:1px solid rgba(62,63,63,.08)}.ap-info div:first-child{border-top:0}",
+    ".ap-info b{display:block;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}",
+    ".ap-info p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:pre-line;overflow-wrap:anywhere}",
+    ".ap-dos{display:flex;gap:10px;width:100%;align-items:center}.ap-dos .ap-oir{flex:1}",
+    ".ap-oir.otro{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
+    /* conversar: escribe o dicta; la respuesta llega como burbuja y se oye */
+    ".ap-tu .fila{display:flex;gap:10px;align-items:center;width:100%;max-width:520px}",
+    ".ap-tu input{flex:1;min-width:0;min-height:50px;box-sizing:border-box;border:0;border-radius:25px;padding:0 18px;font:500 15px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.95)}",
+    ".ap-tu .env{flex:none;min-height:50px;border:0;border-radius:25px;padding:0 18px;font:600 14px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:#3E3F3F;cursor:pointer}",
+    ".ap-tu .mic{width:50px;height:50px;flex:none}.ap-tu .mic.rec{background:#E9826A;color:#FFFDFB}",
+    /* la nubecita: asoma arriba de la roca cuando hay algo en proceso; al tocarla, la lista */
+    ".ap-nubecita{position:fixed;left:0;top:0;z-index:40;display:flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border:0;border-radius:22px 22px 22px 8px;cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 14px 30px -18px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.75);opacity:0;pointer-events:none;transition:opacity .5s ease;white-space:nowrap}",
+    ".ap-nubecita.on{opacity:1;pointer-events:auto}.ap-nubecita:active{scale:.95}",
+    ".ap-nubecita i{width:8px;height:8px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.2)}",
+    ".ap-nubecita.on i{animation:ap-late 2.4s ease-in-out infinite}@keyframes ap-late{50%{box-shadow:0 0 0 6px rgba(233,130,106,.08)}}",
+    "@media (prefers-reduced-motion:reduce){.ap-nubecita.on i{animation:none}}",
+    /* la nube de caricatura: el dibujo detrás (SVG) y el texto adentro; en el pedido ocupa el lugar del viejo «Narrar» */
+    ".ap.pedido .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 40px)}",
+    ".ap-nubeb{position:relative;flex:1.35;min-height:76px;border:0;padding:10px 22px 12px;background:none;cursor:pointer;display:grid;place-items:center;color:#3E3F3F;font:600 14px/1.2 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}",
+    ".ap-nubeb>svg{position:absolute;inset:-6px -4px -10px;width:calc(100% + 8px);height:calc(100% + 16px);overflow:visible;filter:drop-shadow(0 14px 22px rgba(40,25,25,.28))}.ap-nubeb>span{position:relative;white-space:nowrap;font-size:13.5px}",
+    ".ap-nubeb:active{scale:.95}.ap-nubeb .ojo{fill:#E9826A}",
+    ".ap-nubecita.dib{padding:22px 28px 26px;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}.ap-nubecita.dib>svg{position:absolute;inset:-4px -6px 0;width:calc(100% + 12px);height:calc(100% + 4px);overflow:visible;filter:drop-shadow(0 10px 18px rgba(40,25,25,.25))}.ap-nubecita.dib>span,.ap-nubecita.dib>i{position:relative}"
+  ];
+  /* Una nube de caricatura (bordes inflados), estirada a lo que mide su botón; con cola: dos burbujitas hacia la roca */
+  function nubeDibujo(cola) {
+    return '<svg viewBox="0 0 220 100" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(252,250,247,.96)" d="M36 84C12 86 0 64 14 50C4 32 22 14 42 22C46 4 74 -2 88 12C100 -4 130 -4 142 12C158 0 186 8 186 28C206 28 218 50 206 64C218 80 202 100 182 94C172 106 146 106 136 96C122 108 98 108 86 96C72 106 48 104 36 84Z"/>' +
+      (cola ? '<circle cx="' + (cola === "izq" ? 40 : 110) + '" cy="102" r="7" fill="rgba(252,250,247,.96)"/><circle cx="' + (cola === "izq" ? 30 : 110) + '" cy="116" r="4" fill="rgba(252,250,247,.96)"/>' : '') + '</svg>';
+  }
+
+  var ICO = {
+    mic: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    oir: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
+    habla: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>'
+  };
+  var A = { root: null, dato: null, corre: 0, desdeLista: false, hilo: [], rec: null, nube: null, nubeN: -1, nubeW: 0, nubeT: "" };
+
+  /* el Hub (acción de sesión pedidoPensamientos, apps-script/piensa.js), con tiempo máximo como alma-client.js */
+  function pedir(extra) {
+    var dd = w.ALMA && ALMA.destino ? ALMA.destino() : null, ses = null;
+    try { ses = w.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) {}
+    if (!dd || !dd.url) return Promise.resolve(null);
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, reloj = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+    return fetch(dd.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify(Object.assign({ hub: 1, action: "pedidoPensamientos", token: dd.token, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (j) { clearTimeout(reloj); return j; });
+  }
+
+  function montar() {
+    if (A.root) return A.root;
+    if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }
+    var r = el("div", "ap"); r.setAttribute("role", "dialog"); r.setAttribute("aria-label", "Lo que pienso");
+    r.innerHTML = '<div class="ap-velo"></div><div class="ap-nubes atras"></div><div class="ap-nubes medio"></div>' +
+      '<button type="button" class="ap-x" aria-label="Volver"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      '<button type="button" class="ap-parar">Parar</button>' +
+      '<div class="ap-lis"><header><b>Lo que pienso</b><small>Lo que está en proceso y lo que ya tiene resultado</small></header><div class="ap-lis-l"></div>' +
+      '<div class="ap-atajos"><button type="button" class="pr">Pruebas</button><button type="button" class="de">Necesita tu decisión</button></div></div>' +
+      '<div class="ap-roca"></div>' +
+      '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><div class="ap-info"></div>' +
+      '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-nubeb" aria-label="Escucha lo que pienso: lo que está en proceso">' + nubeDibujo("") + '<span>Escucha lo que pienso</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div></div>' +
+      '<div class="ap-pila" aria-live="polite"></div><div class="ap-nubes delante"></div><div class="ap-niebla"></div>' +
+      '<div class="ap-tu"><span class="lbl">Pregúntame lo que quieras de esto</span><div class="fila"><button type="button" class="mic" aria-label="Dictar">' + ICO.mic + '</button>' +
+      '<input type="text" enterkeyhint="send" placeholder="Escribe tu pregunta" aria-label="Tu pregunta"><button type="button" class="env">Enviar</button></div></div>' +
+      '<div class="ap-fin"><button type="button" class="ap-otra">Escuchar otra vez</button><button type="button" class="ap-vol">Volver</button></div>';
+    d.body.appendChild(r); A.root = r;
+    nubes($(".ap-nubes.atras", r), 6, 1); nubes($(".ap-nubes.medio", r), 4, 2); nubes($(".ap-nubes.delante", r), 5, 3);
+    $(".ap-x", r).onclick = atras;
+    $(".ap-parar", r).onclick = function () { parar(true); };
+    $(".ap-nubeb", r).onclick = function () { lista(); };   // la nube: todo lo que está en proceso
+    /* la roca viva en su hueco: un toque narra lo que pensó en este pedido (si hay); sus gestos los maneja ella */
+    r.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque" && r.classList.contains("pedido") && !r.classList.contains("oye") && A.dato && (A.dato.pensamientos || []).length) escuchar(); });
+    /* escuchando o conversando la roca sube y se achica: el hueco le dice su tamaño */
+    if (w.MutationObserver) new w.MutationObserver(rocaHueco).observe(r, { attributes: true, attributeFilter: ["class"] });
+    $(".ap-oir.conversar", r).onclick = function () { conversar(); };
+    $(".ap-otra", r).onclick = function () { escuchar(); };
+    $(".ap-vol", r).onclick = function () { parar(true); };
+    $(".ap-atajos .pr", r).onclick = function () { cerrar(); try { if (w.SANav && SANav.pendientes) SANav.pendientes("pruebas"); } catch (e) {} };
+    $(".ap-atajos .de", r).onclick = function () { cerrar(); try { if (w.SANav && SANav.pendientes) SANav.pendientes("si"); } catch (e) {} };
+    var inp = $(".ap-tu input", r);
+    $(".ap-tu .env", r).onclick = function () { var v = inp.value.trim(); if (v) { inp.value = ""; preguntar(v); } };
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $(".ap-tu .env", r).onclick(); } });
+    $(".ap-tu .mic", r).onclick = dictar;
+    d.addEventListener("keydown", function (e) { if (e.key === "Escape" && r.classList.contains("on")) atras(); });
+    return r;
+  }
+  /* Volver: de lo que estás oyendo o conversando, al pedido; del pedido, a la lista (si viniste de ahí); de la lista, al inicio */
+  function atras() {
+    var r = A.root; if (!r) return;
+    if (r.classList.contains("oye")) { parar(true); return; }
+    if (r.classList.contains("pedido") && A.desdeLista) { lista(); return; }
+    cerrar();
+  }
+
+  /* El hueco solo existe con el pedido abierto (cerrada, la pantalla sigue en la página y no debe llamar a la roca) */
+  function rocaHueco() {
+    var r = A.root, rc = r && $(".ap-roca", r); if (!rc) return;
+    if (r.classList.contains("on") && r.classList.contains("pedido")) rc.setAttribute("data-sa-hueco", r.classList.contains("oye") ? "boton" : "portal");
+    else rc.removeAttribute("data-sa-hueco");
+  }
+  function pintarEstado(x) {
+    var r = A.root, q = x.quien === "claudio" ? "claudio" : "alma", hl = haloDe(q);
+    r.style.setProperty("--ap-halo", hl || (q === "claudio" ? "#F5821F" : "#E9826A"));
+    var rc = $(".ap-roca", r); rc.setAttribute("aria-hidden", "true"); rocaHueco();
+    /* aquí no se dibuja otra roca: viene la del inicio, viva. Solo en una página sin la roca de sa-nav se dibuja la quieta. */
+    if (!(w.SANav && SANav.tapada) && !rc.firstChild) { try { if (w.SANav && SANav.roca) SANav.roca(rc, { tam: "portal", hace: x.en_curso !== false }); } catch (e) {} }
+    $(".ap-quien", r).textContent = nombre(q) + (x.en_curso === false ? (x.estado === "no se pudo" ? " no pudo terminar" : " ya terminó") : " está pensando");
+    $(".ap-tit", r).textContent = x.nombre || "Pedido";
+    var meta = []; if (x.paso) meta.push(x.paso); if (x.desde) meta.push("empezó " + hace(x.desde)); $(".ap-meta", r).textContent = meta.join(" · ");
+    $(".ap-res", r).textContent = x.resumen || (x.paso ? nombre(q) + " va en «" + String(x.paso).toLowerCase() + "»." : "Todavía no hay pasos guardados.");
+    var inf = $(".ap-info", r); inf.innerHTML = "";
+    [["Lo que pediste", x.pidio], ["Resultado", x.resultado && x.resultado !== x.resumen ? x.resultado : ""], ["Qué falta", x.falta && x.falta !== "Nada" ? x.falta : ""]].forEach(function (k) {
+      if (!k[1]) return; var dv = el("div"); dv.appendChild(el("b", "", k[0])); dv.appendChild(el("p", "", k[1])); inf.appendChild(dv);
+    });
+  }
+  function abrir(x) {
+    x = x || {}; var r = montar(); A.corre++; callar(); A.hilo = [];
+    A.desdeLista = !!x.desdeLista;
+    A.dato = { id: x.id, quien: x.quien, nombre: x.nombre, paso: x.paso, desde: x.desde, en_curso: x.estado ? x.estado === "en_curso" : true, resumen: x.resultado || "", pensamientos: [] };
+    r.classList.remove("oye", "abierta", "corta", "habla", "lis"); r.classList.add("pedido"); $(".ap-pila", r).innerHTML = "";
+    pintarEstado(A.dato); $(".ap-est", r).scrollTop = 0; r.classList.add("on");
+    var n = A.corre;
+    if (x.id) pedir({ id: x.id }).then(function (j) {
+      if (n !== A.corre || !j || !j.ok) return;
+      A.dato = Object.assign({}, A.dato, j, { id: x.id }); pintarEstado(A.dato);
+    });
+  }
+  /* La lista: lo que sigue en curso arriba, lo que ya trajo resultado abajo; tocar uno abre todo lo que se sabe */
+  function lista() {
+    var r = montar(); A.corre++; callar(); var n = A.corre;
+    r.classList.remove("oye", "abierta", "corta", "habla", "pedido"); r.classList.add("lis", "on"); $(".ap-pila", r).innerHTML = "";
+    var L = $(".ap-lis-l", r); L.innerHTML = ""; L.appendChild(el("p", "ap-vacio", "Un momento…"));
+    pedir({}).then(function (j) {
+      if (n !== A.corre) return; L.innerHTML = "";
+      var ps = j && j.ok ? j.procesos || [] : null;
+      if (!ps) { L.appendChild(el("p", "ap-vacio", "No pude traer la lista ahora. Inténtalo otra vez en un momento.")); return; }
+      var curso = ps.filter(function (p) { return p.estado === "en_curso"; }), hechos = ps.filter(function (p) { return p.estado !== "en_curso"; });
+      if (!ps.length) { L.appendChild(el("p", "ap-vacio", "Ahora no hay nada en proceso.")); return; }
+      [["En proceso", curso], ["Con resultado", hechos]].forEach(function (s) {
+        if (!s[1].length) return; var sec = el("div", "ap-sec"); sec.appendChild(el("b", "", s[0]));
+        s[1].forEach(function (p) { sec.appendChild(renglon(p)); }); L.appendChild(sec);
+      });
+    });
+  }
+  function renglon(p) {
+    var b = el("button", "ap-it"); b.type = "button"; var q = p.quien === "claudio" ? "claudio" : "alma";
+    var i = el("i"); i.style.setProperty("--h", haloDe(q) || (q === "claudio" ? "#F5821F" : "#E9826A")); b.appendChild(i);
+    var dv = el("div"); dv.appendChild(el("b", "", p.nombre || "Pedido"));
+    var sub = [nombre(q)]; if (p.estado === "en_curso" && p.paso) sub.push(p.paso); sub.push(hace(p.fin || p.desde));
+    dv.appendChild(el("small", "", sub.filter(Boolean).join(" · "))); b.appendChild(dv);
+    b.appendChild(el("em", p.estado === "en_curso" ? "curso" : p.estado === "fallo" ? "fallo" : "", p.estado === "en_curso" ? "En curso" : p.estado === "fallo" ? "No se pudo" : "Listo"));
+    b.onclick = function () { abrir(Object.assign({}, p, { desdeLista: true })); };
+    return b;
+  }
+  function cerrar() {
+    if (!A.root) return; parar(false); parar2(); A.root.classList.remove("on");
+  }
+  function parar2() { if (A.rec) { try { A.rec.stop(); } catch (e) {} } }
+
+  /* ── Conversar (Juan: «si se habla, se queda ahí»): preguntas sobre este pedido, sin salir de la pantalla ── */
+  function conversar() {
+    var x = A.dato || {}, q = x.quien === "claudio" ? "claudio" : "alma", r = A.root, n = ++A.corre;
+    callar(); $(".ap-pila", r).innerHTML = ""; r.classList.add("oye", "habla"); r.classList.remove("abierta", "corta");
+    A.hilo.forEach(function (m) { if (m.de === "yo") yoDije(m.texto); else { var bx = burbuja(q, 0); bx.appendChild(el("p", "ap-bt", m.texto)); } });
+    if (!A.hilo.length) dicho(q, "¿Qué quieres saber de «" + (x.nombre || "esto") + "»?", n);
+    setTimeout(function () { try { $(".ap-tu input", r).focus({ preventScroll: true }); } catch (e) {} }, 400);
+  }
+  function preguntar(t) {
+    var x = A.dato || {}, q = x.quien === "claudio" ? "claudio" : "alma", n = ++A.corre; callar();
+    yoDije(t); var antes = A.hilo.slice(-6); A.hilo.push({ de: "yo", texto: t });
+    var bx = burbuja(q, 0), esc = el("div", "ap-esc"); esc.innerHTML = "<i></i><i></i><i></i>"; bx.appendChild(esc); bajar();
+    pedir({ id: x.id, pregunta: t, antes: antes }).then(function (j) {
+      var a = j && j.ok && j.respuesta ? String(j.respuesta) : (j && j.error) || "No pude contestar ahora. Inténtalo otra vez.";
+      bx.parentNode.remove();
+      if (j && j.ok) A.hilo.push({ de: q, texto: a });
+      return dicho(q, a, n);
+    });
+  }
+  /* dictar: graba hasta que lo tocas otra vez y lo pasa a texto con el Hub (ALMA.dictar, como las notas de voz) */
+  function dictar() {
+    var r = A.root, mic = $(".ap-tu .mic", r), lbl = $(".ap-tu .lbl", r);
+    if (A.rec) { try { A.rec.stop(); } catch (e) {} return; }
+    if (!w.ALMA || !ALMA.dictar || !navigator.mediaDevices || !w.MediaRecorder) { lbl.textContent = "Aquí no puedo grabar: escríbelo"; return; }
+    callar();
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
+      var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0], partes = [];
+      var rec = A.rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+      rec.onstop = function () {
+        flujo.getTracks().forEach(function (t) { t.stop(); }); A.rec = null; mic.classList.remove("rec"); lbl.textContent = "Pasándolo a texto…";
+        var mime = rec.mimeType || tipo || "audio/mp4"; if (!partes.length) { lbl.textContent = "No se grabó nada"; return; }
+        var fr = new FileReader();
+        fr.onload = function () {
+          Promise.resolve(ALMA.dictar({ audio: String(fr.result).split(",")[1], mime: mime })).then(function (j) {
+            lbl.textContent = "Pregúntame lo que quieras de esto";
+            var t = j && j.ok && j.texto ? String(j.texto).trim() : ""; if (t) preguntar(t); else lbl.textContent = "No te entendí: inténtalo otra vez";
+          });
+        };
+        fr.readAsDataURL(new Blob(partes, { type: mime }));
+      };
+      rec.start(); mic.classList.add("rec"); lbl.textContent = "Te escucho… toca otra vez para terminar";
+    }, function () { lbl.textContent = "Sin permiso del micrófono: escríbelo"; });
+  }
+
+  /* ── La nubecita «Escucha lo que pienso» arriba de la roca (alma/inicio.html la mueve con las órbitas) ──
+     g: { cx, cy, R } de la roca, o null para esconderla; n: cuántos pedidos hay (en curso o recién terminados). */
+  function nube(g, n) {
+    if (!g || !n) { if (A.nube && A.nube.classList.contains("on")) A.nube.classList.remove("on"); return; }
+    if (!A.nube) {
+      if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }
+      A.nube = el("button", "ap-nubecita dib"); A.nube.type = "button"; A.nube.innerHTML = nubeDibujo("izq"); A.nube.appendChild(el("i")); A.nube.appendChild(el("span", "", "Escucha lo que pienso"));
+      A.nube.onclick = function () { lista(); }; d.body.appendChild(A.nube);
+    }
+    if (A.nubeN !== n) { A.nubeN = n; A.nube.setAttribute("aria-label", "Escucha lo que pienso: " + n + (n === 1 ? " pedido" : " pedidos")); }
+    var wd = A.nubeW || (A.nubeW = A.nube.offsetWidth) || 220, ht = A.nubeH || (A.nubeH = A.nube.offsetHeight) || 74, x = Math.max(10, Math.min(innerWidth - 10 - wd, g.cx - wd / 2)), y = Math.max(8, g.cy - g.R - ht - 14);   // la cola (dos burbujitas) apunta a la roca
+    var tf = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0)";   // se llama en cada cuadro de la órbita: solo escribe si cambió
+    if (tf !== A.nubeT) { A.nubeT = tf; A.nube.style.transform = tf; }
+    if (!A.nube.classList.contains("on")) A.nube.classList.add("on");
+  }
+
+  w.AlmaPiensa = { abrir: abrir, lista: lista, cerrar: cerrar, escuchar: escuchar, conversar: conversar, nube: nube,
+    abierto: function () { return !!(A.root && A.root.classList.contains("on")); } };
+})(window, document);

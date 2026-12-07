@@ -119,7 +119,7 @@ var CUPO_INTERVALOS_ = {
   CUPO_PUBLICAR_MIN: [30, 5, 'el respaldo de publicar: las apps ya avisan al unir'],
   /* · Cambios abiertos de GitHub en Pendientes y Notificaciones (hub · pendientes 1 498 y hub · notificaciones 1 806): la
        app pregunta cada 60–90 s y con 45 s de caché casi cada pregunta iba a GitHub (1 + una por PR). «Unir» la borra. */
-  CUPO_PRS_MIN: [3, 0.75, 'la lista de cambios de GitHub para Pendientes y Notificaciones'],
+  CUPO_PRS_MIN: [3, 0.75, 'la lista de cambios de GitHub para el Centro de mando y Notificaciones'],
   /* · Una reserva activa cuya conversación no se encuentra (sin uuid en la hoja ni en la bandeja) hacía que
        extensionRevisar_ buscara en Hospitable cada 5 min, página por página (3 606 al día). Se recuerda que no está. */
   CUPO_EXT_SIN_CONV_MIN: [180, 0, 'una reserva sin conversación no aparece en 5 min'],
@@ -475,8 +475,8 @@ function cupoAvisarSiToca_(o) {
   }
   if (!texto && o.nivel !== 'agotado' && o.proyeccion >= CUPO_PROY_PCT_ && e.avisados.indexOf('proyeccion') < 0) {
     e.avisados.push('proyeccion');
-    texto = o.horaAgotado ? 'A este ritmo, el cupo de Google de hoy se acaba cerca de las ' + o.horaAgotado + '. Mira qué lo gasta en Ajustes → Uso.'
-      : 'A este ritmo, el cupo de Google de hoy va a pasar el ' + CUPO_PROY_PCT_ + ' %. Mira qué lo gasta en Ajustes → Uso.';
+    texto = o.horaAgotado ? 'A este ritmo, el cupo de Google de hoy se acaba cerca de las ' + o.horaAgotado + '. Mira qué lo gasta en Centro de mando › Reportes → Cupos de Google e IA.'
+      : 'A este ritmo, el cupo de Google de hoy va a pasar el ' + CUPO_PROY_PCT_ + ' %. Mira qué lo gasta en Centro de mando › Reportes → Cupos de Google e IA.';
   }
   if (!texto && !cambio) return;
   p.setProperty('CUPO_ESTADO', JSON.stringify(e));
@@ -533,7 +533,7 @@ function cupoParaAlma_(adm) {
     hoy: { usado: o.usado, pct: o.pctHoy, proyeccion_fin_dia_pct: o.proyeccion, se_acaba_hoy_cerca_de: o.horaAgotado || '', alcanza: o.alcanza },
     lo_que_mas_gasta_hoy: top, funciones_que_mas_gastan_hoy: cupoTopFunciones_(cupoLeerFunciones_(o.hoyIni), o.hoyIni, 3), sin_datos_de: sinDatos,
     pausas: PropertiesService.getScriptProperties().getProperty('CUPO_PAUSAR') !== '0', ahorro: cupoAhorro_(),
-    nota: 'Dilo simple: «vamos en X % del cupo de hoy, estamos bien / en riesgo» y, si preguntan, qué más gasta. El detalle está en Ajustes → Gasto de Alma → Google.' };
+    nota: 'Dilo simple: «vamos en X % del cupo de hoy, estamos bien / en riesgo» y, si preguntan, qué más gasta. El detalle está en Centro de mando › Reportes → Gasto de Alma → Google.' };
 }
 /* ── Robot «cupo_top» (#836, solo lectura) ── para la guardia: lo mismo que «Uso» en corto, sin datos de nadie (canales y
    nombres de funciones). n = cuántas funciones (1 a 50, 20 por defecto). Gasta como mucho las 5 llamadas de leer las

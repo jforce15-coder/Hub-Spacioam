@@ -70,6 +70,9 @@ function rllElevenLabs_(desde, hasta) {
   out.muestra = M;
   out.modos = rllAgrupar_(M);
   out.total_muestra = rllAgrupar_(M.map(function (x) { var y = Object.assign({}, x); y.modo = 'todas'; return y; })).todas || null;
+  /* Mejora de llamadas (#1428): fuera de «muestra» para que rllResumen_ se las pase al equipo. */
+  try { out.cortes_diagnostico = rllCortes_(lista, M); } catch (e) { console.error('rllCortes_: ' + e); }
+  try { out.herramientas = rllHerramientas_(M); } catch (e) { console.error('rllHerramientas_: ' + e); }
   return out;
 }
 /* Una llamada leída turno por turno. El silencio se estima por lo que dura lo dicho (no con el audio). */
@@ -77,7 +80,9 @@ function rllUna_(c, h) {
   var d = JSON.parse(uf_('https://api.elevenlabs.io/v1/convai/conversations/' + c.conversation_id, { headers: h, muteHttpExceptions: true }).getContentText() || '{}');
   var md = d.metadata || {}, ch = md.charging || {}, dv = ((d.conversation_initiation_client_data || {}).dynamic_variables) || {};
   var seg = c.call_duration_secs || md.call_duration_secs || 0, habla = 0, tok = 0, tokRelleno = 0, herr = [], negativas = [], previoRelleno = false;
-  (d.transcript || []).forEach(function (t) {
+  var tr = d.transcript || [], ultimo = tr.length ? tr[tr.length - 1] : null, ultimaH = '';
+  tr.forEach(function (t) { (t.tool_results || []).forEach(function (r) { ultimaH = String(r.tool_name || ''); }); });
+  tr.forEach(function (t) {
     var msg = String(t.message || ''), u = ((t.llm_usage || {}).model_usage) || {}, tt = 0;
     Object.keys(u).forEach(function (m) { var x = u[m] || {}; ['input', 'input_cache_read', 'input_cache_write', 'output_total'].forEach(function (k) { tt += Number((x[k] || {}).tokens || 0); }); });
     tok += tt;
@@ -90,8 +95,13 @@ function rllUna_(c, h) {
     } else { habla += msg.length / 13; previoRelleno = !msg.trim() || RLL_RELLENO_.test(msg); }
   });
   var muerto = Math.max(0, seg - habla);
+  /* El tecleo y la Música de espera no quedan en el transcript: lo que tardan las herramientas ya está cubierto (#1428). */
+  var segH = herr.reduce(function (s, x) { return s + x.s; }, 0), tUlt = ultimo && ultimo.time_in_call_secs != null ? Number(ultimo.time_in_call_secs) : NaN;
   return { id: c.conversation_id, modo: rllModo_(c, dv), seg: seg, creditos: Number(md.cost || 0), tokens: tok, pct_muerto: seg ? Math.round(1000 * muerto / seg) / 10 : 0,
-    pct_relleno: tok ? Math.round(1000 * tokRelleno / tok) / 10 : 0, herramientas: herr, negativas: negativas, fin: rllFin_(c.termination_reason) };
+    pct_relleno: tok ? Math.round(1000 * tokRelleno / tok) / 10 : 0, herramientas: herr, negativas: negativas, fin: rllFin_(c.termination_reason),
+    seg_herramientas: Math.round(10 * segH) / 10, pct_muerto_sin_espera: seg ? Math.round(1000 * Math.max(0, seg - habla - segH) / seg) / 10 : 0,
+    ultima_herramienta: ultimaH, seg_tras_ultimo: isNaN(tUlt) ? null : Math.max(0, Math.round(seg - tUlt)),
+    fuente: c.conversation_initiation_source || '?', inicio: c.start_time_unix_secs };
 }
 function rllAgrupar_(M) {
   var g = {};
@@ -100,13 +110,47 @@ function rllAgrupar_(M) {
     var L = g[k], seg = L.reduce(function (s, x) { return s + x.seg; }, 0), cred = L.reduce(function (s, x) { return s + x.creditos; }, 0);
     var hs = [].concat.apply([], L.map(function (x) { return x.herramientas; }));
     var prom = function (f) { return Math.round(10 * L.reduce(function (s, x) { return s + x[f]; }, 0) / L.length) / 10; };
-    g[k] = { n: L.length, seg_medio: Math.round(seg / L.length), creditos_min: seg ? Math.round(cred / (seg / 60)) : 0, pct_muerto: prom('pct_muerto'), pct_relleno: prom('pct_relleno'),
+    g[k] = { n: L.length, seg_medio: Math.round(seg / L.length), creditos_min: seg ? Math.round(cred / (seg / 60)) : 0, pct_muerto: prom('pct_muerto'), pct_muerto_sin_espera: prom('pct_muerto_sin_espera'), pct_relleno: prom('pct_relleno'),
       espera_herramientas_s: hs.length ? Math.round(10 * hs.reduce(function (s, x) { return s + x.s; }, 0) / hs.length) / 10 : null,
       herramientas_con_error: hs.filter(function (x) { return x.error; }).length, negativas: L.reduce(function (s, x) { return s + x.negativas.length; }, 0),
       pct_cortes: Math.round(1000 * L.filter(function (x) { return RLL_MALOS_.indexOf(x.fin) >= 0; }).length / L.length) / 10 };
   });
   return g;
 }
+/* Los cortes, uno por uno (#1428): si la app reabrió la llamada sola (otra conversación empieza a menos de RLL_REABRE_S_
+   del final), en qué modo y qué herramienta corría. Solo cifras: nada de textos ni de quién llamó. */
+var RLL_REABRE_S_ = 45;
+function rllCortes_(lista, M) {
+  var malo = function (c) { return RLL_MALOS_.indexOf(rllFin_(c.termination_reason)) >= 0; };
+  var reabierta = function (ini, seg) { var fin = Number(ini || 0) + Number(seg || 0);
+    return lista.some(function (o) { var s = Number(o.start_time_unix_secs || 0); return s >= fin && s <= fin + RLL_REABRE_S_; }); };
+  var cortes = lista.filter(malo), re = cortes.filter(function (c) { return reabierta(c.start_time_unix_secs, c.call_duration_secs); }).length, porModo = {};
+  var MM = (M || []).filter(function (x) { return RLL_MALOS_.indexOf(x.fin) >= 0; });
+  MM.forEach(function (x) { porModo[x.modo] = (porModo[x.modo] || 0) + 1; });
+  return { reabiertos: re, sin_reabrir: cortes.length - re, por_modo: porModo,
+    detalle: MM.slice(0, 8).map(function (x) { return { modo: x.modo, fuente: x.fuente, seg: x.seg, fin: x.fin, ultima_herramienta: x.ultima_herramienta,
+      seg_tras_ultimo: x.seg_tras_ultimo, reabierta: reabierta(x.inicio, x.seg) }; }) };
+}
+/* Cuál herramienta tarda (#1428): las 8 que más segundos suman en la muestra. */
+function rllHerramientas_(M) {
+  var g = {};
+  (M || []).forEach(function (x) { (x.herramientas || []).forEach(function (h) {
+    var k = g[h.n || '?'] = g[h.n || '?'] || { n: 0, tot: 0, max_s: 0, mas_de_8s: 0, errores: 0 };
+    k.n++; k.tot += h.s; k.max_s = Math.max(k.max_s, Math.round(10 * h.s) / 10); if (h.s > 8) k.mas_de_8s++; if (h.error) k.errores++; }); });
+  var out = {};
+  Object.keys(g).sort(function (a, b) { return g[b].tot - g[a].tot; }).slice(0, 8).forEach(function (k) {
+    var x = g[k]; out[k] = { n: x.n, media_s: Math.round(10 * x.tot / x.n) / 10, max_s: x.max_s, mas_de_8s: x.mas_de_8s, errores: x.errores }; });
+  return out;
+}
+/* Cuánto llegó tarde el disparador del WhatsApp del administrador (Código.js opWaPronto guarda OP_WA_RETRASOS): mediana en s. */
+function rllRetrasoWa_(desde, hasta) {
+  var L = []; try { L = JSON.parse(PropertiesService.getScriptProperties().getProperty('OP_WA_RETRASOS') || '[]'); } catch (e) {}
+  var t = L.filter(function (x) { return x[0] >= desde && x[0] < hasta; }).map(function (x) { return x[1] / 1000; }).sort(function (a, b) { return a - b; });
+  return t.length ? Math.round(10 * t[Math.floor(t.length / 2)]) / 10 : null;
+}
+/* Cuánto esperar en la misma ejecución lo que falta de los 20 s, en vez de un disparador nuevo que llega tarde (#1428). */
+var OP_WA_ESPERA_VIVA_MS_ = 30000;
+function opWaEsperaViva_(faltaMs) { return faltaMs > 0 && faltaMs <= OP_WA_ESPERA_VIVA_MS_ ? faltaMs + 500 : 0; }
 /* El chat con Alma (ALMA_OPERATIVO): cuánto tarda en responder, en 3 niveles, y cuántas respuestas son negativas. */
 function rllChat_(desde, hasta) {
   var F = opFilas_('', 3000).filter(function (m) { var t = new Date(m.ts).getTime(); return t >= desde && t < hasta && m.usuario !== DESARROLLO_.email && m.canal !== 'claude' && !/^📞/.test(m.texto); });   // lo de Claude no es una respuesta de Alma
@@ -128,6 +172,7 @@ function rllChat_(desde, hasta) {
     k.pct_negativas = k.respuestas ? Math.round(1000 * k.negativas / k.respuestas) / 10 : 0;
     delete k.tiempos;
   });
+  if (canales.whatsapp) { try { canales.whatsapp.retraso_disparador_s = rllRetrasoWa_(desde, hasta); } catch (e) { console.error('rllRetrasoWa_: ' + e); } }
   return canales;
 }
 function rllConferencia_(desde, hasta) {
@@ -152,6 +197,7 @@ function rllProponer_(datos, previa) {
     'Con los números de esta semana y los de la anterior, propone de 3 a 6 mejoras concretas, la más valiosa primero. Cada una: titulo (máx. 8 palabras), porque (1 frase con la cifra que la motiva), ' +
     'efecto (qué indicador mueve y cuánto, estimado), tipo ("invisible" si Juan no notaría nada en cómo suena o se ve Alma: ahorro de contexto, arreglos, cortar llamadas que quedaron abiertas en silencio, ' +
     'reintentos; "visible" si cambia lo que oye o ve: voz, modelo, estilo, cuándo cuelga Alma, qué dice, filtros) y para_claude (instrucción técnica para el desarrollador, 2 a 4 frases). ' +
+    'pct_muerto_sin_espera es el silencio que no cubrió el tecleo ni la música de espera; cortes_diagnostico dice si un corte se reabrió solo; herramientas dice cuál tarda: úsalos antes de proponer. ' +
     'Si una propuesta de la semana pasada sigue sin hacerse y sigue siendo la más valiosa, repítela. Responde SOLO JSON: {"lectura":"2 frases: cómo estuvo la semana","propuestas":[…]}.';
   var usr = 'ESTA SEMANA:\n' + JSON.stringify(rllResumen_(datos)).slice(0, 9000) + '\n\nSEMANA ANTERIOR:\n' + (previa ? JSON.stringify(rllResumen_(previa)).slice(0, 4000) : '(no hay)');
   try {

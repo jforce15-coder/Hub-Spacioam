@@ -9,6 +9,10 @@
       abrirla vuelve a verse nueva. Abrir sin probar trae la página, las opciones y lo anotado.
    5. La pantalla: Recientes (5) y los demás por tipo, plegados (phOrdenar, pura); la vista Pruebas en Pendientes; las filas
       de Pendientes y de las pruebas, revisadas o no; ?prueba=<id> abre esa prueba; lo que sube una sesión aparece solo.
+   6. Rápido (Juan, 7-dic-2026: «debería ya estar de hecho precargado… los últimos 10 de cada cosa. Y ya después el resto»):
+      el historial sale de la caché mientras nada cambió (un cambio del registro o un prototipo nuevo lo renueva); { primeros }
+      trae las Recientes y las primeras de cada tipo con cuántas hay; la copia del teléfono (SACopia.pruebas y .mapas) no
+      guarda ids ni textos libres; sa-nav precarga Pruebas y Mapas y pide el resto al abrir un grupo.
    node .github/pruebas-historial.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..');
@@ -31,10 +35,11 @@ const JUAN = { email: 'juan@x', nombre: 'Juan Prueba', principal: true, tels: []
 const mem = {}, cache = {};
 Object.assign(ctx, {
   hojaCrear_: (n, cab) => hoja(n, cab), ssAlma_: () => ({ getSheetByName: n => HOJAS[n] || null }),
-  candadoTomar_: () => () => {}, retQuitarRef_: () => {}, temaCerrar_: () => {}, pcSucio_: () => {},
+  candadoTomar_: () => () => {}, retQuitarRef_: () => {}, temaCerrar_: () => {},   // pcSucio_ va el de verdad (pendcache.js): renueva la caché del historial
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in mem ? mem[k] : null), setProperty: (k, v) => { mem[k] = String(v); }, deleteProperty: k => { delete mem[k]; }, getProperties: () => Object.assign({}, mem), getKeys: () => Object.keys(mem) }) },
-  CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; }, getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; } }) },
-  Utilities: { formatDate: (d, tz, f) => new Date(d).toISOString(), getUuid: () => 'u' },
+  CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; }, putAll: m => { Object.keys(m).forEach(k => { cache[k] = String(m[k]); }); }, getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; } }) },
+  Utilities: { formatDate: (d, tz, f) => new Date(d).toISOString(), getUuid: () => 'u', DigestAlgorithm: { MD5: 'md5' },
+    computeDigest: (alg, s) => Array.from(require('crypto').createHash('md5').update(String(s)).digest()), base64EncodeWebSafe: b => Buffer.from(b).toString('base64url') },
   adminsOp_: () => [JUAN], esAdminPrincipal_: x => !!(x && x.principal), agPrincipal_: () => JUAN, retClave_: () => 'ret_xxxxjuanclave',
   paraClaudePrincipalSes_: ses => (ses && ses.email === 'juan@x' ? JUAN : null), vozWebAdmin_: ses => (ses && ses.email === 'juan@x' ? JUAN : null),
   pcRespuesta_: (acc, adm, v, armarFn) => armarFn(), pcDesarrollo_: () => ({ ok: true, lista: [] }), vigTarjetas_: () => [], vigFiltrar_: (t, l) => l
@@ -71,13 +76,13 @@ ok(prob && prob.estado === 'probada' && /Funcionó/.test(prob.linea) && /Elegist
 ok(!/function\s+pruebaHistorial_[\s\S]{0,1500}(deleteRow|clearContent|\.splice\()/.test(fs.readFileSync(path.join(DIR, 'pruebahistorial.js'), 'utf8')), '1 · el historial no borra filas');
 
 /* 2 · el tipo, de los datos */
-ok(R('pruebaTipo_({ opciones: [{ grupo: "g" }], pasos: [1, 2] })') === 'elegir' && R('pruebaTipo_({ pasos: [1, 2] })') === 'funciona' && R('pruebaTipo_(null)') === 'ver', '2 · pruebaTipo_: opciones → elegir · pasos → funciona · sin guion → ver');
+ok(R('pruebaTipo_({ opciones: [{ grupo: "g" }], pasos: [1, 2] })') === 'elegir' && R('pruebaTipo_({ pasos: [1, 2], banco: "b" })') === 'funciona' && R('pruebaTipo_({ pasos: [1, 2] })') === 'app' && R('pruebaTipo_({ pasos: [1, 2], en_app: true })') === 'app' && R('pruebaTipo_(null)') === 'ver', '2 · pruebaTipo_: opciones → elegir · pasos en su banco → funciona · pasos en la app → app · sin guion → ver');
 ok(prob.tipo === 'elegir' && cerr.tipo === 'funciona', '2 · cada prueba del registro con su tipo');
 const suelta = H.lista.find(x => x.id === 'pv:' + SUELTO);
 ok(suelta && suelta.tipo === 'ver' && suelta.titulo === 'Menú de la roca', '2 · un prototipo que subió una sesión aparece solo, como «Ver en pantalla»');
 ok(!H.lista.some(x => x.id === 'pv:' + BANCO), '2 · la prueba visual que ya es el banco de una prueba no sale dos veces');
 ok(!H.lista.some(x => x.id === 'pr:' + r3.id), '2 · las pruebas simuladas del robot no salen');
-ok(Array.isArray(H.tipos) && H.tipos.map(t => t.n).join('|') === 'Elegir diseño|Probar que funciona|Ver en pantalla' && H.recientes === 5, '2 · los tipos con su nombre y las 5 recientes');
+ok(Array.isArray(H.tipos) && H.tipos.map(t => t.n).join('|') === 'Ya en la app|Elegir diseño|Probar que funciona|Ver en pantalla' && H.tipos[0].clase === 'app' && H.tipos.slice(1).every(t => t.clase === 'proto') && H.recientes === 5, '2 · los tipos con su nombre y las 5 recientes');
 
 /* 3 · orden y carga perezosa */
 ok(H.lista.every((x, i) => !i || H.lista[i - 1].ts >= x.ts), '3 · de la más nueva a la más vieja');
@@ -136,11 +141,64 @@ ok(!!fPv && /phOrdenar\(H\.lista, H\.tipos, H\.recientes\)/.test(fPv) && /"Recie
 ok(/san-pv-fila" \+ \(abierta \? " abierta" : ""\) \+ \(revDe\(x\) \? " rev" : " nuevo"\)/.test(NAV) && /revMarcar\(\[x\.id\], w2\)/.test(NAV), '5 · las filas de Pendientes: no revisadas (nuevo) o revisadas (rev), y se marcan al abrirlas');
 ok(/revEs\(REV\.mapa, p\.id, p\.desde\) \? " rev" : " nuevo"/.test(NAV), '5 · las filas de las pruebas en Temas y Tareas también');
 ok(/\.san-prh-f\.nuevo b\{font-weight:700;color:#3E3F3F\}/.test(NAV) && /\.san-prh-f b\{[^}]*font:500[^}]*color:#6F6867/.test(NAV) && /\.san-prh-f \.pt\{[^}]*background:#E9826A/.test(NAV), '5 · como Gmail: no revisado en ink y negrita con el punto peach; revisado en graphite');
+ok(/var PH_ICONO = \{\s*app: \{ c: "#2F6B47"[^\n]*\n\s*proto: \{ c: "#7E5FA6"/.test(NAV) && /b\.appendChild\(phIcono\(phClase\(/.test(NAV) && /hd\.appendChild\(phIcono\(cl\)\)/.test(NAV) && !/conTipo/.test(NAV),
+  '5b · la clase de cada prueba es un ícono con su color, sin nombre: verde con check (prueba de resultados) y morado con lápiz (prototipo)');
 ok(/prueba: function \(id\) \{[^}]*PV\.irA = String\(id\); pendDesdeBoton\("pruebas"\)/.test(NAV) && /\[\?&\]prueba=\(\[\^&#\]\+\)/.test(INI) && /SANav\.prueba\(decodeURIComponent\(prQ\[1\]\)\)/.test(INI), '5 · ?prueba=<id> en el inicio abre Pendientes › Pruebas con esa prueba (SANav.prueba)');
 ok(/historial: ALMA\.pruebasHistorial/.test(INI) && /SAPrueba\.ver\(p,/.test(INI) && /revisado: ALMA\.revisados/.test(INI), '5 · el inicio pasa el historial, ver sin probar y el revisado');
 ok(/ver: function \(p, api\) \{ return abrir\(p, api, true\); \}/.test(PRU) && /api\.detalle\(/.test(PRU), '5 · SAPrueba.ver abre sin empezar una prueba guiada');
 ok(/phPvRenovar_\(\)/.test(PVJ) && /enlace: 'https:\/\/hub\.spacioam\.com\/alma\/inicio\.html\?prueba=pv:'/.test(PVJ), '5 · lo que sube una sesión aparece solo (renueva la lista) y trae su enlace directo');
 ['pruebasHistorial', 'pruebaDetalle', 'revisados', 'revisadoMarcar'].forEach(k => ok(new RegExp("case '" + k + "':").test(COD), '5 · la acción ' + k + ' existe en el Hub'));
+
+/* 6 · rápido: caché, primeros y copia */
+{
+  let armadas = 0; const orig = ctx.pruebaHistorial_;
+  ctx.pruebaHistorial_ = function (adm) { armadas++; return orig(adm); };
+  H = HIST(); const a0 = armadas; HIST();
+  ok(a0 <= 1 && armadas === a0, '6 · la segunda llamada sale de la caché: no vuelve a leer el registro ni la carpeta (' + armadas + ' armadas)');
+  esperar(3); U({ id: r1.id, nota: 'Un cambio en el registro' }); esperar(3);
+  const tras = HIST();
+  ok(armadas === a0 + 1 && tras.lista.find(x => x.id === 'pr:' + r1.id), '6 · un cambio en el registro (microGuardar_) la renueva');
+  esperar(3); R('phPvRenovar_()'); esperar(3); PV_LISTA = PV_LISTA.concat([{ id: 'protoNuevo999', n: 'Otro prototipo', ts: Date.now() }]); HIST();
+  ok(armadas === a0 + 2 && HIST().lista.some(x => x.id === 'pv:protoNuevo999'), '6 · un prototipo nuevo (prueba_visual_subir → phPvRenovar_) la renueva');
+  ctx.pruebaHistorial_ = orig;
+  /* primeros: con datos inventados de sobra */
+  const L = []; for (let i = 0; i < 40; i++) L.push({ id: 'x' + i, tipo: ['elegir', 'funciona', 'ver'][i % 3], ts: 100000 - i, revisado: i % 4 === 0 });
+  ctx.L_ = L; const P = R('phPrimeros_(L_, 5, 10)');
+  const resto = L.slice(5), porTipo = k => resto.filter(x => x.tipo === k);
+  ok(P.parcial && P.total === 40 && P.lista.length === 5 + 30 && P.lista.slice(0, 5).map(x => x.id).join() === 'x0,x1,x2,x3,x4', '6 · primeros: las 5 Recientes y las 10 más nuevas de cada tipo (' + P.lista.length + ' de 40)');
+  ok(['elegir', 'funciona', 'ver'].every(k => P.cuantos[k].n === porTipo(k).length && P.cuantos[k].nuevas === porTipo(k).filter(x => !x.revisado).length), '6 · primeros: cuántas hay de cada tipo y cuántas nuevas, para el número del grupo');
+  if (fOrd) {
+    const ord = new Function(fOrd + '; return phOrdenar;')(), T = [{ k: 'elegir', n: 'E' }, { k: 'funciona', n: 'F' }, { k: 'ver', n: 'V' }];
+    const todo = ord(L, T, 5), parte = ord(P.lista, T, 5);
+    ok(todo.recientes.map(x => x.id).join() === parte.recientes.map(x => x.id).join() && todo.grupos.every((g, i) => parte.grupos[i] && g.items.slice(0, 10).map(x => x.id).join() === parte.grupos[i].items.map(x => x.id).join()),
+      '6 · con la parte, la pantalla muestra arriba lo mismo que con la lista entera');
+  }
+  const P2 = R('phPrimeros_(L_.slice(0, 8), 5, 10)');
+  ok(!P2.parcial && P2.lista.length === 8, '6 · si caben todas, no es parcial');
+  ctx.S_ = SES; ctx.B_ = { primeros: 10 }; const AP = R('pruebaHistorialApi_(S_, B_)');
+  ok(AP.ok && typeof AP.parcial === 'boolean' && AP.cuantos && AP.total === HIST().lista.length && Array.isArray(AP.tipos) && AP.recientes === 5, '6 · pruebasHistorial { primeros } mantiene { ok, tipos, recientes, lista } y suma parcial, cuantos y total');
+  ok(!('parcial' in HIST()), '6 · sin primeros, la lista entera como antes (el robot y los bots)');
+  /* la copia del teléfono: lista cerrada (js/sa-copia.js) */
+  const COPIA = fs.readFileSync(path.join(RAIZ, 'js/sa-copia.js'), 'utf8'), wv = { localStorage: { setItem() {}, getItem() { return null; } } }; wv.window = wv;
+  vm.createContext(wv); vm.runInContext(COPIA, wv);
+  const cp = wv.SACopia.pruebas({ ok: true, parcial: true, total: 3, recientes: 5, tipos: H.tipos, cuantos: { elegir: { n: 2, nuevas: 1 }, raro: { n: 1 } },
+    lista: [{ id: 'pr:mp1', proyecto_id: 'mp1', titulo: 'Responder a Mariana Quetzal', proyecto: 'Casa de Rodrigo Tzunun', linea: 'Claudio la revisa · algo raro con Inés', tipo: 'elegir', estado: 'por probar', ts: 5, revisado: true, banco: true }] });
+  const cps = JSON.stringify(cp);
+  ok(cp && cp.copia && cp.lista[0].copia && !/Mariana|Quetzal|Rodrigo|Tzunun|Inés|mp1|"id"|banco/.test(cps) && cp.lista[0].titulo === null && cp.lista[0].estado === 'por probar' && cp.lista[0].tipo === 'elegir' && !cp.cuantos.raro,
+    '6 · SACopia.pruebas: tipo, estado, hora y revisado; ni id, ni título, ni proyecto, ni la línea (' + cps.slice(0, 160) + ')');
+  const cm = wv.SACopia.mapas({ ok: true, mapas: [{ id: 'm1', titulo: 'Cómo llega un mensaje', esfera: 'Alma', resumen: 'De WhatsApp a Alma', pasos: 7, ajustes: 0, publico: true },
+    { id: 'm2', titulo: 'Borrador de Ximena Batz', esfera: 'Alma', resumen: 'lo que dijo Juan', pasos: 3, ajustes: 2 }] });
+  ok(cm && cm.mapas[0].titulo === 'Cómo llega un mensaje' && cm.mapas[1].titulo === null && cm.mapas[1].resumen === null && !/Ximena|Batz|lo que dijo|"id"/.test(JSON.stringify(cm)),
+    '6 · SACopia.mapas: título y resumen solo del mapa publicado en el repo; el de un borrador, raya; sin id');
+  ok(/pruebas: pruebas, mapas: mapas \}/.test(COPIA), '6 · pruebas y mapas pasan por la única puerta (SACopia.guardar)');
+  ok(/fotoGuardar\("pruebas", r\)/.test(INI) && /foto: fotoLeer\("pruebas"\)/.test(INI) && /fotoGuardar\("mapas",/.test(INI) && /foto: fotoLeer\("mapas"\)/.test(INI), '6 · el inicio guarda y pasa la copia de Pruebas y de Mapas');
+  const fCar = fuente(NAV, 'prHistCargar'), fPre = fuente(NAV, 'pvPrecargar'), fFila = fuente(NAV, 'phFila'), fMf = fuente(NAV, 'mapFila');
+  ok(!!fCar && /primeros: PH_PRIMEROS/.test(fCar) && /n !== PV\.phN/.test(fCar), '6 · sa-nav pide primero lo de arriba y la respuesta más nueva gana');
+  ok(!!fPre && /requestIdleCallback/.test(fPre) && /prHistCargar\(\)/.test(fPre) && /mapCargar\(\)/.test(fPre) && /pvPrecargar\(400\)/.test(NAV) && /pvPrecargar\(3000\)/.test(NAV), '6 · Pruebas y Mapas se precargan en tiempo libre: al quedar libre el inicio y al abrir Pendientes');
+  ok(/phTodo\(\)/.test(fPv || '') || /phTodo\(\)/.test(fuente(NAV, 'pvPruebas') || ''), '6 · el resto llega al abrir un grupo que tiene más');
+  ok(!!fFila && /x\.copia \? "div" : "button"/.test(fFila) && !!fMf && /x\.copia \? "div" : "button"/.test(fMf), '6 · las filas de la copia no son botones');
+  ok(/if \(!AL\.prHist \|\| AL\.prHist\.copia\) return;/.test(fuente(NAV, 'phIrA') || ''), '6 · ?prueba=<id> espera la lista fresca (la copia no tiene ids)');
+}
 
 if (fallo) { console.log('\nPlataforma de pruebas: algo de arriba falló. Arréglalo en apps-script/pruebahistorial.js, js/sa-nav.js (pvPruebas, revEs) o alma/inicio.html; una prueba terminada nunca se borra del historial.'); process.exit(1); }
 console.log('\nPlataforma de pruebas: OK');

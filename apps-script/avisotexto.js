@@ -48,7 +48,7 @@ function avisoTexto_(tipo, d) {
     /* Lo que respondió el desarrollo (paraclaude.js). Sin «Claudio»: lo dice Alma, como trabajo suyo. */
     case 'claude_pregunta': out = { titulo: 'Necesito tu respuesta',
       texto: 'Revisé lo que me pediste de ' + q(d.titulo) + ' y tengo una duda antes de seguir; necesito tu respuesta.',
-      datos: [lin('Pedido', d.titulo), lin('La duda', det), 'Dónde: en Pendientes, con las opciones'], voz: det }; break;
+      datos: [lin('Pedido', d.titulo), lin('La duda', det), 'Dónde: en el Centro de mando, con las opciones'], voz: det }; break;
     /* Claudio une y publica solo (Juan, 17-nov-2026, pc1794936657400): no se le pide a Juan que lo una. */
     case 'claude_listo': out = { titulo: 'Cambio listo',
       texto: 'Ya quedó el cambio para ' + q(d.titulo) + '; se publica solo en cuanto pasa sus revisiones.',
@@ -123,7 +123,7 @@ function avisoTexto_(tipo, d) {
     /* Pendientes limpios (pendlimpieza.js, #567): una pregunta sin respuesta, vuelta a preguntar una sola vez. */
     case 'pend_repregunta': out = { titulo: 'Sigo esperando',
       texto: 'Te pregunté por ' + q(d.titulo) + ' y sigo esperando; con un toque me contestas.',
-      datos: [lin('Pregunta', d.pregunta), (d.opciones || []).length ? lin('Opciones', d.opciones.join(' · ')) : '', 'Dónde: en Pendientes'],
+      datos: [lin('Pregunta', d.pregunta), (d.opciones || []).length ? lin('Opciones', d.opciones.join(' · ')) : '', 'Dónde: en el Centro de mando'],
       voz: d.pregunta ? avisoCorto_(d.pregunta, 160) : '' }; break;
     /* Respaldo de voz local (vozlocal.js): el uso de ElevenLabs y cuándo Alma pasó a su voz local. Una vez por periodo. */
     case 'voz_uso_80': out = { titulo: 'Créditos de voz al ' + d.pct + ' %',

@@ -1,6 +1,7 @@
-# Spec · El Tablero oficial (iPad y teléfono)
+# Spec · El Tablero oficial (iPad, computadora y teléfono)
 
-> Estado (5-dic-2026): **spec listo; nada construido todavía**. El prototipo es la prueba
+> Estado (5-dic-2026): **T1 y T2 construidos en el iPad y la computadora** (Juan aprobó el diseño: «Así está perfecto»,
+> 5-dic-2026, prototipo v9). El teléfono sigue con el tablero de hoy hasta su PR (P3 = B, ya decidido). El prototipo es la prueba
 > [pr:pjmx8u88lr943](https://hub.spacioam.com/alma/inicio.html?prueba=pr:pjmx8u88lr943) (Alma › Pruebas, versión 5 del
 > «Tablero para iPad»). Registro de proyectos: **pjmx8u88lr943**, el único proyecto de este tablero (los otros cinco
 > que hablaban de lo mismo quedaron absorbidos, sección 9). Desde hoy no se hacen más cambios de diseño sobre el bento
@@ -43,20 +44,17 @@ tableros vivos ni un interruptor entre ellos.
 | La broma | El bloque más grande (nunca la foto) se vuelve GIF unos segundos y vuelve con un fundido; uno a la vez | prototipo v5, **GIF de la broma** |
 | Avisos en el inicio | Viven dentro de Pendientes (#1277, unido el 4-dic a las 19:43 UTC, después del prototipo v5, que aún traía un botón «Avisos» aparte). En el Tablero, el bloque **Avisos** sigue y abre Pendientes › Avisos | decisión más nueva gana |
 | Dónde se prueba | Todo prototipo en Alma › Pruebas | Juan, 4-dic-2026 |
+| Acomodo (P1) | **A · Mezcla, ajustada**: Valencia ocupa los dos bloques de arriba (4 columnas); Guatemala y el clima van dentro, al lado, como secundarios (línea fina, más chicos, un poco más tenues), como en el Kindle. B y C quedan igual. A es el de fábrica | Juan, 5-dic-2026 (prototipo v9) |
+| Las horas | Toda hora que se ve va en **12 horas**. Los relojes de paletas: 4 cifras con cero adelante («05:30») y la palabra del momento (madrugada antes de las 6, mañana antes de las 12, tarde antes de las 19, noche). En texto: «5:30 p. m.». Una sola función para todas las pantallas: `SAHora` (`js/sa-hora.js`) | Juan, 5-dic-2026 |
+| La computadora | El mismo Tablero que el iPad, con las mismas opciones, en toda pantalla de 900 × 600 o más (la misma regla del iPad); la tecla T lo abre y lo cierra | Juan, 5-dic-2026 |
+| El teléfono (P3) | **B · la barra abajo**: el botón redondo se estira de lado y se vuelve una barra donde llega el pulgar; la roca chica se queda en la esquina y los iconos se deslizan de lado (prototipo `tablero-telefono-v1`). Va en el mismo PR que T1 y T2 (6-dic-2026): el teléfono deja el tablero de antes en ese mismo cambio | Juan, 5-dic-2026 |
 
 ### Niebla (preguntas para Juan, una a la vez, la más urgente primero)
-1. **¿Cómo se acomoda el tablero?** A · Mezcla (una sola rejilla, la Imagen del día grande arriba a la derecha) ·
-   B · Dos pisos (arriba los del Kindle, abajo los de antes, la Imagen del día de fondo) · C · Páginas (página 1 la del
-   Kindle, página 2 la de antes; dormido, pasan solas cada 30 s). **Recomiendo A.** Se elige en la prueba 943.
-   *Bloquea solo T11 (el dormido).* El resto se construye con A de fábrica: B y C son otra lista de la misma rejilla
-   (`ACOMODOS`), así que cambiar de acomodo no tira trabajo.
+1. ~~¿Cómo se acomoda el tablero?~~ **Decidida** (A ajustada, ver Tinta).
 2. **¿Cuándo se queda despierta la pantalla con el tablero dormido?** A · Solo con el cargador puesto, en el iPad y en el
    teléfono, como el Kindle (sin cargador, el bloqueo normal del aparato la apaga) · B · Siempre. **Recomiendo A**: con
    B, un iPad sin cargador se descarga en horas. *Bloquea solo T11.*
-3. **¿Cómo se ve el Tablero en el teléfono?** Es visual: T0 arma la prueba con tres maneras de acomodar el menú en
-   390 px — A · un riel de iconos a la izquierda, como el iPad, que sale del botón redondo · B · el menú como barra abajo ·
-   C · el menú como hoja que sube desde el botón. **Recomiendo A** (es el mismo gesto que el iPad). *Bloquea T1 en
-   adelante; se pregunta cuando T0 esté en Pruebas.*
+3. ~~¿Cómo se ve el Tablero en el teléfono?~~ **Decidida** (B · la barra abajo, ver Tinta).
 
 ### Niebla que es de otros proyectos (no se pregunta aquí)
 - **El Tablero durante una llamada** (qué pasa con los bloques cuando Alma habla de una reserva): lo decide «Tablero que se
@@ -154,9 +152,9 @@ solo lo ve el Kindle o no existe, y lo trae el ticket indicado. Son **76 opcione
 ### H. El acomodo y el orden de los bloques
 | # | Opción | iPad | Teléfono | Datos | Ticket |
 |---|---|---|---|---|---|
-| 52 | Acomodo **A · Mezcla** (de fábrica mientras Juan no elija) | una rejilla de 6 columnas | 2 columnas en el mismo orden (lo corto en 1, lo largo en las 2) | — | T1 |
-| 53 | Acomodo **B · Dos pisos**, con la Imagen del día de fondo y su nombre entre los pisos | dos pisos | dos tramos uno debajo del otro, el nombre de la imagen entre ellos | — | T11 (P1) |
-| 54 | Acomodo **C · Páginas**, con puntitos abajo; se pasan deslizando de lado | 2 páginas | 2 páginas | — | T11 (P1) |
+| 52 | Acomodo **A · Mezcla, ajustada** (de fábrica; Valencia arriba en 4 columnas con Guatemala y el clima dentro) | una rejilla de 6 columnas | 2 columnas en el mismo orden (lo corto en 1, lo largo en las 2) | — | T1 |
+| 53 | Acomodo **B · Dos pisos**, con la Imagen del día de fondo y su nombre entre los pisos | dos pisos (se elige en Ajustes del Tablero) | dos tramos uno debajo del otro, el nombre de la imagen entre ellos | — | T1 |
+| 54 | Acomodo **C · Páginas**, con puntitos abajo; se pasan deslizando de lado | 2 páginas (se elige en Ajustes del Tablero) | 2 páginas | — | T1 (pasar solas dormido: T11) |
 | 55 | Mover un bloque: mantenerlo apretado medio segundo y arrastrarlo; los demás se apartan con resorte y nunca queda uno encima de otro | sí (en B dentro de su piso, en C dentro de su página) | sí, igual | — | T7 |
 | 56 | El orden se guarda para cada acomodo | en este iPad | en este teléfono | guardado en el aparato | T7 |
 | 57 | Volver al orden de fábrica: los bloques se elevan uno tras otro, viajan despacio y se posan | lo hace el dormido | igual | — | T7 |
@@ -226,11 +224,21 @@ Comenta y Elegir. Los GIF dibujados (taza, olas, confeti) y las 3 obras de ejemp
    de noche, el arte; un toque lo despierta sin apretar nada.
 9. Como administrador, en el iPad con poca batería el Tablero pasa solo al diseño del Kindle y se queda quieto; al cargar,
    vuelve.
-10. Como administrador, en el iPad elijo en Ajustes del Tablero el estilo y si quiero el arte de noche.
+10. Como administrador, en el iPad elijo en Ajustes del Tablero el acomodo (A, B o C), el estilo y si quiero el arte de noche.
 
-**En el teléfono** (las mismas opciones, adaptadas)
-11. Como administrador, en el teléfono toco el botón Tablero redondo de abajo a la izquierda y se vuelve el menú (según P3),
-    con la roca chica a la vista.
+**En la computadora** (el mismo Tablero que el iPad, en toda pantalla de 900 × 600 o más)
+16. Como administrador, en la computadora veo el inicio de Alma como en el iPad: la roca al centro, la hora de Valencia en
+    12 horas arriba, el botón Tablero redondo a la izquierda y Pendientes a la derecha.
+17. Como administrador, en la computadora abro el Tablero con el botón redondo o con la tecla T, y lo cierro igual o con
+    «‹ Alma»; la roca baja chica abajo del menú y vuelve al cerrar.
+18. Como administrador, en la computadora veo los mismos bloques, el mismo menú y los mismos acomodos (A, B y C) que en el
+    iPad, con los mismos datos.
+19. Como administrador, en la computadora veo toda hora en 12 horas: las paletas con «05:30» y la palabra del momento, y
+    los textos como «5:30 p. m.».
+
+**En el teléfono** (las mismas opciones, adaptadas, con P3 = B; desde T1, en el mismo PR)
+11. Como administrador, en el teléfono toco el botón Tablero redondo de abajo a la izquierda y se estira de lado hasta
+    volverse una barra abajo, donde llega el pulgar, con la roca chica en la esquina y los iconos que se deslizan de lado.
 12. Como administrador, en el teléfono veo los mismos 11 bloques que el iPad, en el mismo orden, en 2 columnas, y cada uno
     me lleva a la misma pantalla.
 13. Como administrador, en el teléfono tengo Spacio, Casa, Música y las demás opciones del menú con lo mismo que en el iPad.
@@ -242,9 +250,11 @@ Comenta y Elegir. Los GIF dibujados (taza, olas, confeti) y las 3 obras de ejemp
 **Se reemplaza (se borra en T1, en el mismo cambio que pone el Tablero):**
 - El reposo del **Bento vivo** alrededor de la roca en el iPad y la computadora (`piezasReposo`, `piezasTablero`,
   `mostrar` y el letrero «● Tablero» de `js/alma-bento.js`): el inicio del iPad queda como el del prototipo.
-- El **Tablero del teléfono** (`AlmaBento.movil`, `movilAbierto`, `movilAcomodo`, las clases `.bvm` y `html.tbm-on`).
-- El botón Tablero de la barra (`#tb-b-tablero` dentro de `.tb-barra`) y la tarjeta que asoma (`#tb-asoma`): los
-  reemplaza el botón redondo (opción 3). Pendientes se queda en su lugar de hoy.
+- El **Tablero del teléfono** (`AlmaBento.movil`, `movilAbierto`, `movilAcomodo`, las clases `.bvm` y `html.tbm-on`):
+  se borra en el mismo PR (P3 = B); el teléfono abre el Tablero oficial con la barra abajo.
+- La tarjeta que asoma (`#tb-asoma`) y las maneras A y C del botón: se borran. El botón del Tablero (`#tb-b-tablero`) se
+  vuelve el redondo (opción 3): abajo a la izquierda en el teléfono, a la izquierda a media altura en el iPad y la
+  computadora. Pendientes se queda en su lugar de hoy (a la derecha).
 - La revisión `.github/tablero-movil.js`: la reemplaza `.github/tablero.js` (T1), que revisa el contrato de este spec.
 
 **Se conserva (el Tablero lo usa tal cual):**
@@ -275,7 +285,7 @@ Sus números de opción son los de la sección 4.
 | Orden | Ticket | Opciones | Espera |
 |---|---|---|---|
 | 0 | T0 · El Tablero en el teléfono: prototipo en Pruebas | (3, 7, 9, 11, 13–23, 52 en 390 px) | — |
-| 1 | T1 · El armazón: botón redondo ↔ menú, la roca abajo y los bloques que ya tienen datos | 1–13, 23, 24, 29, 31–33, 38–40, 52, 69, 70 | P3 |
+| 1 | T1 · El armazón: botón redondo ↔ menú, la roca abajo y los bloques que ya tienen datos | 1–13, 23, 24, 29, 31–33, 38–40, 52–54, 69, 70 | — (iPad, computadora y teléfono, P3 = B) |
 | 2 | T2 · La hora del mundo: Guatemala y el clima | 25, 26 | T1 |
 | 3 | T3 · Spacio: el bloque y la pantalla | 15, 36, 41–44 | T1 |
 | 4 | T4 · Familia y la Prioridad de hoy | 27, 28, 30 | T1 |
@@ -285,7 +295,7 @@ Sus números de opción son los de la sección 4.
 | 8 | T8 · La ventana del GIF y la broma en el Tablero | 58–60 | T1 |
 | 9 | T9 · La Imagen del día (la obra del día en color) | 37 | T1 |
 | 10 | T10 · El estilo y la batería | 22 (Ajustes), 71–73 | T1 |
-| 11 | T11 · El tablero dormido y el arte de noche | 53, 54, 61–68 | P1, P2, T7, T9 |
+| 11 | T11 · El tablero dormido y el arte de noche | 54 (pasar solas), 61–68 | P2, T7, T9 |
 | 12 | T12 · Las otras pantallas del menú | 14, 18–22 | T1 (cada una con su prototipo) |
 | 13 | T13 · Cierre: lo que queda del bento | — | #1299 |
 
@@ -322,6 +332,9 @@ ahora solo trae `{ ok, v }`; los tickets siguientes le suman sus partes. Revisi�
 ```
 
 ### T2 · La hora del mundo: Guatemala y el clima
+En el acomodo A, Guatemala y el clima van **dentro** del bloque de Valencia (al lado, más chicos y un poco más tenues); en
+B y C son su propio bloque. El clima es el del lugar de Juan, como el Inicio C del Kindle (`kpClima_(kpZonaJuan_())`), con
+el nombre de la ciudad escrito.
 La acción `tablero` suma `clima` (de `kpClima_`, la misma del Kindle: temperatura, máxima, mínima, cielo, si es de día,
 amanecer y anochecer, solo números y textos limpios, 30 min en caché). El bloque Guatemala pinta las paletas chicas, el
 momento del día y el clima.
@@ -508,10 +521,11 @@ Cuando #1299 decida cómo se ve el Tablero en una llamada: el bento con tema se 
 - **Bento vivo** y **Tablero del teléfono**: se marcan «se retira»; no se les hacen más cambios de diseño. Sus filas se
   van en T13.
 - Nuevas: **Tablero dormido** y **Acomodo del Tablero**.
+- **Botón del Tablero**: en el iPad y la computadora es el botón redondo a la izquierda; en el teléfono, hasta su PR, el
+  de la barra de abajo.
 
 ## 9. Registro de proyectos
-Un solo proyecto: **pjmx8u88lr943** («Tablero oficial (iPad y teléfono)», Propósito, en «por probar» porque la pregunta 1
-se contesta en su prueba; una prueba con banco solo sale en Pruebas en ese estado). Absorbió, con la nota «absorbido por
+Un solo proyecto: **pjmx8u88lr943** («Tablero oficial (iPad y teléfono)», Propósito, en «por probar» con la prueba de T1 y T2; una prueba con banco solo sale en Pruebas en ese estado). Absorbió, con la nota «absorbido por
 el Tablero oficial pjmx8u88lr943»: pjmx8vyl24527 (botón del Tablero), pjmx9irn7h182 (Tablero del teléfono), pjmx8vz2ax95
 (iPad dormidos), pjmx8vz81v722 (bloques que se empujan) y pjmx8unfpv655 (propiedades de los bloques; en pausa mientras otra
 sesión aligera su prueba, que T7 usa).

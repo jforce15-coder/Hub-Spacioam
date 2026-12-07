@@ -275,7 +275,7 @@
   }
   /* Solo lo fresco es botón: con la copia o el esqueleto no se decide nada. */
   function conBoton(k, c, vi) {
-    if (k === "pend") return boton(c, "Necesita tu sí: abrir Pendientes", function () { irA(INICIO_ALMA); });
+    if (k === "pend") return boton(c, "Necesita tu sí: abrir el Centro de mando", function () { irA(INICIO_ALMA); });
     if (k === "avisos") return boton(c, "Avisos: abrir Notificaciones", function () { irA(INICIO_ALMA); });
     if (k === "areas") return boton(c, "Tus áreas: abrir las esferas de Alma", function () { irA(INICIO_ALMA); });
     if (k === "familia" && vi.url) return boton(c, "Familia hoy: abrir The Gentle Stoic Parent", function () { abrirFuera(vi.url); });
@@ -407,7 +407,7 @@
     var s = sesion() || {}, n = String(s.nombre || "").trim().split(/\s+/).filter(Boolean), nombre = n.slice(0, 2).join(" ") || String(s.email || "").split("@")[0];
     var ahora = new Date(), h = ahora.getHours(), fecha = fechaLarga(ahora);
     try {
-      h = +new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Guatemala" }).format(ahora);
+      h = w.SAHora.partes(ahora, "America/Guatemala").h;
       fecha = new Intl.DateTimeFormat("es-GT", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Guatemala" }).format(ahora);
     } catch (e) {}
     var sal = (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") + (nombre ? ", " + nombre : "") + ".";

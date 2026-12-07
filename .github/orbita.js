@@ -173,6 +173,9 @@ function caja() {
     'El avión de «Tu viaje» orbita: vuelo cercano por salir o en el aire en la cercana, ya aterrizado en la lejana');
   ok(/var VENTANA_DIAS = 5;/.test(h) && /function cercanos\(v, t\) \{[^\n]*\n[^\n]*ms\(x\.sale\) - VENTANA_DIAS \* DIA && t <= ms\(x\.llega\) \+ VENTANA_DIAS \* DIA/.test(h) && /return cercanos\(v, t\)\.length > 0;/.test(h),
     'El avión solo se ve de 5 días antes a 5 días después de cada vuelo (no del viaje entero de la ida a la vuelta; Juan, 16-nov-2026)');
+  const rc = (h.match(/function roca\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/if \(pz && pz\.s > 0[^\n]*\{ g\.cx = pz\.x; g\.cy = pz\.y; g\.R = pz\.s \/ 2; P\.geo = g; return g; \}/.test(rc) && rc.indexOf('g.cx = pz.x') < rc.indexOf('Math.abs(g.cy - a.cy)'),
+    'Las órbitas siguen el centro y el tamaño de la piedra (SANav.piedra) en cada cuadro, sin umbral: la respiración y el flote no las hacen saltar (Juan, 4-dic-2026)');
   const ini = h.indexOf('Pedidos en órbita (#509 T3, Juan'), mod = h.slice(ini, h.indexOf('window.AlmaOrbita', ini));   // el bloque del avión también nombra AlmaOrbita, antes
   ok(mod.length > 1000 && !/\+ ?"%"|"%"|progreso|porcentaje\s*[:=]/.test(mod.replace(/\/\*[\s\S]*?\*\//g, '')), 'La pantalla no inventa porcentajes (el arco gira, indeterminado)');
 }

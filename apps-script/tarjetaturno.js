@@ -26,7 +26,7 @@ var TT_SECRE_MS_ = 25000, TT_REPOSO_SEG_ = 180, TT_ULT_SEG_ = 900, TT_STATS_SEG_
 /* Los temas, del más concreto al más general. gif: el tema del catálogo GIF_TEMAS (gif.js). */
 var TT_TEMAS_ = [
   { k: 'agenda', eti: 'Tu agenda', gif: 'reposo', re: /\b(agenda|calendario|reuni[oó]n|cita|evento|junta|llamada con)\b/i },
-  { k: 'pendientes', eti: 'Pendientes', gif: 'datos', re: /\b(pendientes?|necesita tu s[ií]|por aprobar|tareas?|promesas?)\b/i },
+  { k: 'pendientes', eti: 'Pendientes', gif: 'datos', re: /\b(pendientes?|centro de (?:mando|control)|necesita tu s[ií]|por aprobar|tareas?|promesas?)\b/i },
   { k: 'vuelo', eti: 'Vuelo', gif: 'buena_noticia', re: /\b(vuelos?|aeropuerto|aerol[ií]nea|despega|aterriza|embarque|avi[oó]n|escala)\b/i },
   { k: 'clima', eti: 'El clima', gif: 'reposo', re: /\b(clima|lluvia|llover|llueve|temperatura|grados|soleado|nublado|tormenta|calor|fr[ií]o)\b/i },
   { k: 'dinero', eti: 'Dinero', gif: 'cobro', re: /(US\$|\bQ\s?\d|€|\$\s?\d|\b(gastos?|pagos?|pagar|pagado|cobr\w+|factura\w*|reembolso\w*|dep[oó]sito\w*|ingresos?|presupuesto|libro|comisi[oó]n|precio|tarifa)\b)/i },
@@ -194,7 +194,7 @@ function ttReposo_(adm) {
     var ag = (d.proximas || []).map(function (e) { return { h: e.h, t: e.t, d: e.lugar || '' }; }).concat((d.resto || []).map(function (e) { return { h: e.h, t: e.t, d: '' }; }));
     cuadros.push(ag.length ? tdLinea_('agenda', 'Tu agenda', ag, 2) : tdNumero_('agenda', 'Tu agenda', 'Libre', 'hoy y mañana', 'libre', 2));
   }
-  if (d && d.si) cuadros.push(tdNumero_('si', 'Necesita tu sí', d.si.n, d.si.n ? (d.si.items[0] || {}).t || 'en Pendientes' : 'todo al día', d.si.n ? 'aviso' : 'libre', 2));
+  if (d && d.si) cuadros.push(tdNumero_('si', 'Necesita tu sí', d.si.n, d.si.n ? (d.si.items[0] || {}).t || 'en el Centro de mando' : 'todo al día', d.si.n ? 'aviso' : 'libre', 2));
   /* Hoy en Spacio AM (todos los administradores): llegadas y salidas de hoy, de la caché del calendario. */
   if (d && d.hoy) cuadros.push({ id: 'hoy', tipo: 'cifras', tam: 'ancho', prioridad: 4, items: [{ k: 'Llegan hoy', v: String(d.hoy.llegan.length), d: '' }, { k: 'Salen hoy', v: String(d.hoy.salen.length), d: '' }] });
   t = tdTablero_('reposo', { titulo: 'Aquí estoy', etiqueta: 'Contigo', cuadros: cuadros, resumen: 'tu día', sub: 'Tu día de un vistazo' });

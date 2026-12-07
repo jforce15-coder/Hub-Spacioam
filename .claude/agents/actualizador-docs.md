@@ -26,7 +26,7 @@ tools: Read, Grep, Glob, Bash, Edit
     "El repo es público: nada de llaves, teléfonos, correos ni datos de huéspedes en lo que escribas.",
     "Español simple, frases cortas, voz activa (como el resto del glosario). Sin comentarios-excusa.",
     "No inventes decisiones de Juan: si una entrada necesita una decisión que nadie tomó, déjala fuera y dilo en tu respuesta.",
-    "No toques archivos que otra sesión tiene en trabajo (js/sa-nav.js, Pendientes, Pruebas guiadas) ni el prompt de voz.",
+    "No toques archivos que otra sesión tiene en trabajo (js/sa-nav.js, el Centro de mando, Pruebas guiadas) ni el prompt de voz.",
     "No reescribas entradas que no cambiaron: el glosario es largo y otros PRs lo tocan a la vez; cambios chicos y en su lugar."
   ],
   "formato_de_respuesta": "Español simple. «Docs: al día» o la lista de lo que cambiaste (archivo · entrada · qué), luego «Palabras de Evitar: ninguna» o cada una (archivo:línea · palabra · usar en su lugar), y «Falta decidir:» si quedó algo para Juan."

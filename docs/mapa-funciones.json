@@ -40,7 +40,7 @@
       "id": "roca-siempre",
       "funcion": "La roca siempre visible",
       "app": "Alma, Hub y todas las páginas",
-      "para_juan": "En cualquier pantalla veo la roca de Alma. Si se abre una hoja (Ajustes, Pendientes, el Tablero) la roca se va a una esquina libre y sigue a la mano; un aviso nunca la tapa.",
+      "para_juan": "En cualquier pantalla veo la roca de Alma. Si se abre una hoja (Ajustes, el Centro de mando, el Tablero) la roca se va a una esquina libre y sigue a la mano; un aviso nunca la tapa.",
       "como_verificar": ["Abre alma/inicio.html en el teléfono.", "Toca Ajustes: la roca se achica, se va a una esquina y se ve encima de la hoja.", "Cierra Ajustes: la roca vuelve al centro y crece."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#b-ajustes"], "roca_visible": true },
       "revisiones": [".github/roca-siempre.js", ".github/roca-siempre-navegador.js"]
@@ -53,6 +53,15 @@
       "como_verificar": ["Abre alma/inicio.html en el teléfono y déjalo quieto 5 minutos: solo parpadeos y gestos leves, nunca enojo ni susto.", "Toca un espacio vacío de la pantalla: sale una mini escena.", "Haz una llamada y pídele algo que salga bien o mal: los ojos van con lo que dice.", "Toca la roca para colgar: la llamada termina y la roca no salta de lugar."],
       "sin_bot": "El bot genérico no puede iniciar una llamada; .github/colgar-roca-navegador.js la simula con la voz de la app (AlmaVoz.evento) y mide la roca cuadro a cuadro al colgar.",
       "revisiones": [".github/alma-tranquila.js", ".github/colgar-roca-navegador.js"]
+    },
+    {
+      "id": "inicio-liviano",
+      "funcion": "El inicio de Alma liviano y Conversaciones dentro del inicio",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "La app de Alma ya no se cierra sola en el inicio: lo que no se ve no gasta memoria. Al tocar una burbuja de conversación o «Todas», Conversaciones se abre encima del inicio, sin cargar otra página; «atrás» o el ✕ la cierran y vuelves al inicio al instante. Una notificación de una conversación cae ahí mismo.",
+      "como_verificar": ["Abre la app de Alma y déjala en el inicio 10 minutos: no se cierra sola.", "Doble toque a la roca y toca una burbuja: la conversación entra desde la derecha, con la roca arriba a la izquierda.", "Desliza «atrás» o toca el ✕: vuelves al inicio de una vez, sin que cargue de nuevo."],
+      "sin_bot": ".github/inicio-liviano.js --navegador abre el inicio con datos de ejemplo, cuenta relojes y capas, y abre y cierra Conversaciones (atrás, ✕ y la notificación).",
+      "revisiones": [".github/inicio-liviano.js"]
     },
     {
       "id": "llamada-subtitulos",
@@ -154,13 +163,13 @@
       "revisiones": [".github/bento-vivo.js"]
     },
     {
-      "id": "tablero-movil",
-      "funcion": "Tablero del teléfono",
+      "id": "tablero",
+      "funcion": "Tablero oficial",
       "app": "Alma",
-      "para_juan": "En el iPhone toco Tablero y veo el mismo tablero del iPad en dos columnas, con mis datos de hoy; Alma se queda abajo a la derecha y la puedo tocar.",
-      "como_verificar": ["En la app de Alma en el iPhone, toca «Tablero» abajo a la izquierda.", "Salen las tarjetas del iPad: la imagen del día, Necesita tu sí, Tu agenda, Familia, Avisos y Tus áreas, en dos columnas; Alma baja a la esquina de abajo a la derecha.", "Toca «Necesita tu sí»: se abre Pendientes; al cerrarlo, el tablero sigue ahí.", "Toca la «×»: Alma vuelve a su lugar y el inicio queda como siempre."],
+      "para_juan": "Toco el botón redondo del Tablero: se estira y se vuelve el menú (a la izquierda en el iPad y la computadora, una barra abajo en el iPhone); veo Valencia con Guatemala y el clima, mi agenda, lo que necesita mi sí, los avisos y mis áreas, y Alma sigue a la vista, chiquita, en el menú.",
+      "como_verificar": ["En la app de Alma, toca el botón redondo «Tablero» (iPad: a la izquierda, a media altura; iPhone: abajo a la izquierda).", "El botón se estira y se vuelve el menú; Alma se achica en su lugar y baja a su lugar del menú, sin cambiar de tamaño mientras viaja.", "Arriba, Valencia en paletas de 12 horas con Guatemala y el clima dentro; los bloques sin datos dicen en una línea qué falta.", "Toca «‹ Alma» (o la tecla T): el menú vuelve a ser el botón redondo y Alma vuelve a su lugar con su tamaño."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
-      "revisiones": [".github/tablero-movil.js"]
+      "revisiones": [".github/tablero.js"]
     },
     {
       "id": "tu-dia",
@@ -243,7 +252,7 @@
       "funcion": "Gasto de Alma",
       "app": "Alma",
       "para_juan": "Veo cuánto gasta Alma este mes, en qué, y aparte el gasto de Spacio AM.",
-      "como_verificar": ["Ajustes → Gasto.", "Se ve el total del mes y la proyección.", "Toca un rubro: muestra su detalle."],
+      "como_verificar": ["Centro de mando › Reportes › Alma app › Gasto de Alma.", "Se ve el total del mes y la proyección.", "Toca un rubro: muestra su detalle."],
       "bot": { "pagina": "alma/gasto.html", "ancho": "telefono", "ver": ["#cuerpo"], "texto": "GASTO DE ALMA" },
       "revisiones": [".github/gasto-calidad.js"]
     },
@@ -446,30 +455,37 @@
       "revisiones": []
     },
     {
-      "id": "pendientes-temas", "funcion": "Pendientes · Todo por temas", "app": "Alma",
-      "para_juan": "Abro Pendientes y veo todo por temas, en el vidrio del tablero del iPad: arriba cuántas cosas hay por decidir, probar, leer y en curso; cada esfera es una tarjeta con sus proyectos. Al tocar algo por decidir veo qué pasaba, qué necesita de mí y qué me proponen, contesto Sí · No · Nota o lo hablo con quien lo pide (Claudio o Alma). La roca de Alma sigue a la vista arriba.",
-      "como_verificar": ["En la app, toca Pendientes: ves Temas · Tareas, las cuentas y las esferas en tarjetas de vidrio sobre el atardecer.", "La roca de Alma queda arriba, junto a cerrar; tocarla cierra Pendientes.", "Toca una esfera y luego algo por decidir: ves Qué pasaba, Qué necesito de ti, Sí · No · Nota y «Háblalo con»."],
+      "id": "pendientes-temas", "funcion": "Centro de mando · Todo por temas", "app": "Alma",
+      "para_juan": "Abro el Centro de mando y veo todo por temas, en el vidrio del tablero del iPad: arriba cuántas cosas hay por decidir, probar, leer y en curso; cada esfera es una tarjeta con sus proyectos. Al tocar algo por decidir veo qué pasaba, qué necesita de mí y qué me proponen, contesto Sí · No · Nota o lo hablo con quien lo pide (Claudio o Alma). La roca de Alma sigue a la vista arriba.",
+      "como_verificar": ["En la app, toca el Centro de mando: ves Temas · Tareas, las cuentas y las esferas en tarjetas de vidrio sobre el atardecer.", "La roca de Alma queda arriba, junto a cerrar; tocarla cierra el Centro de mando.", "Toca una esfera y luego algo por decidir: ves Qué pasaba, Qué necesito de ti, Sí · No · Nota y «Háblalo con»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pendientes reales; la forma y las funciones puras las cuida la revisión.",
       "revisiones": [".github/pendientes-temas.js"]
     },
     {
       "id": "pruebas-guiadas", "funcion": "Pruebas guiadas", "app": "Alma",
-      "para_juan": "En Pendientes, la cuenta Probar me muestra lo que ya está hecho y falta que vea funcionar, sin sumar a mis pendientes; «Probar» me guía paso a paso con la voz de Alma y el registro le llega a Claudio.",
-      "como_verificar": ["En la app, abre Pendientes › Tareas (o deja prendida solo la cuenta «Probar»).", "Ves las pruebas en la tarjeta Probar; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
+      "para_juan": "En el Centro de mando, la cuenta Probar me muestra lo que ya está hecho y falta que vea funcionar, sin sumar a mis pendientes; «Probar» me guía paso a paso con la voz de Alma y el registro le llega a Claudio.",
+      "como_verificar": ["En la app, abre el Centro de mando › Tareas (o deja prendida solo la cuenta «Probar»).", "Ves las pruebas en la tarjeta Probar; el número de «Necesita tu sí» no las cuenta.", "Toca «Probar»: Alma dice el paso 1 y respondes «funcionó», «no» o «algo raro»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pruebas por probar, y la voz y el micrófono de la app.",
       "revisiones": [".github/pruebas-guiadas.js", ".github/como-probarlo.js"]
     },
     {
+      "id": "reportes", "funcion": "Reportes del Centro de mando", "app": "Alma",
+      "para_juan": "En el Centro de mando › Reportes veo todos los reportes que pedí, por proyecto › tema, recurrentes y únicos; un único lo vuelvo recurrente ahí mismo y Alma lo arma solo.",
+      "como_verificar": ["En la app, abre el Centro de mando › Reportes.", "Ves Alma app con sus temas (Gasto, Voz): Gasto de Alma, Cupos y Calidad de las llamadas.", "Toca uno: se abre su página; en uno único, «Hacerlo recurrente» ofrece cada día, semana o mes."],
+      "bot": null, "sin_bot": "Necesita la sesión del administrador principal y la lista del Hub (acción reportes).",
+      "revisiones": [".github/reportes.js", ".github/ajustes-pantalla.js"]
+    },
+    {
       "id": "armazon-de-la-prueba", "funcion": "Armazón de la prueba (un solo diseño en toda prueba)", "app": "Alma",
       "para_juan": "Toda prueba se ve igual: el prototipo grande en su aparato, abajo la tira de herramientas y las opciones en píldoras; tocar una opción solo la muestra y «Elegir» la guarda; el micrófono siempre está arriba. Al grabar suena el inicio de Alma, el micrófono se vuelve un cuadrado de detener y se mueve y se expande con mi voz como la roca.",
-      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca una prueba.", "El prototipo ocupa todo el ancho y más de la mitad del alto (en el iPad, la mitad del ancho con el guion al lado).", "Toca una píldora: el prototipo cambia, pero no se guarda hasta tocar «✓ Elegir»; «Deshacer» la quita.", "El micrófono se ve arriba siempre, también en Pantalla completa.", "Toca el micrófono y habla: suena el inicio, pasa al cuadrado y se mueve con tu voz; tócalo para terminar."],
+      "como_verificar": ["En la app, abre el Centro de mando › Pruebas y toca una prueba.", "El prototipo ocupa todo el ancho y más de la mitad del alto (en el iPad, la mitad del ancho con el guion al lado).", "Toca una píldora: el prototipo cambia, pero no se guarda hasta tocar «✓ Elegir»; «Deshacer» la quita.", "El micrófono se ve arriba siempre, también en Pantalla completa.", "Toca el micrófono y habla: suena el inicio, pasa al cuadrado y se mueve con tu voz; tócalo para terminar."],
       "bot": null, "sin_bot": "La prueba necesita la sesión del administrador principal; .github/armazon-prueba-navegador.js la dibuja con dobles en 390 × 844 y 820 × 1180 al unir y mide el prototipo, el micrófono (también grabando, con el micrófono falso de Chromium) y «Elegir».",
       "revisiones": [".github/armazon-prueba.js", ".github/armazon-prueba-navegador.js"]
     },
     {
       "id": "banco-de-prueba", "funcion": "Banco de prueba", "app": "Alma",
       "para_juan": "Cuando toco «Probar», la prueba se hace ahí mismo: arriba el banco con lo que cambió y sus opciones (en una de voz, conversaciones de ejemplo que oigo con las voces de Alma, Claudio o Maricarmen, con Antes y Después) y abajo el paso con Funcionó · No · Algo raro, sin salir de la pantalla.",
-      "como_verificar": ["En la app, abre Pendientes › Pruebas y toca «Probar» en una prueba con banco.", "Arriba se ve el banco y abajo «Paso 1 de N», lo que haces, «Debería…» y Funcionó · No · Algo raro, todo sin bajar.", "Toca una conversación de ejemplo: se oye línea por línea y se resalta la que suena; Antes · Después la vuelve a decir para comparar.", "Toca Funcionó: la conversación se para y pasa al paso 2 sin salir del banco."],
+      "como_verificar": ["En la app, abre el Centro de mando › Pruebas y toca «Probar» en una prueba con banco.", "Arriba se ve el banco y abajo «Paso 1 de N», lo que haces, «Debería…» y Funcionó · No · Algo raro, todo sin bajar.", "Toca una conversación de ejemplo: se oye línea por línea y se resalta la que suena; Antes · Después la vuelve a decir para comparar.", "Toca Funcionó: la conversación se para y pasa al paso 2 sin salir del banco."],
       "bot": {"pagina": "docs/plantillas/banco-prueba.html", "ancho": "telefono", "sin_sesion": true, "ver": ["#escena", "#dock", "#conversaciones button"], "texto": "Conversaciones de ejemplo", "tocar": "#conversaciones button", "luego": ["#lineas li"]},
       "revisiones": [".github/banco-prueba.js", ".github/pruebas-guiadas.js", ".github/prueba-visual.js"]
     },

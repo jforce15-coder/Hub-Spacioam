@@ -195,7 +195,7 @@
     if (arguments.length) { z = String(z || "").trim(); if (z !== ZONA) { try { if (z) new Intl.DateTimeFormat("en", { timeZone: z }); ZONA = z; } catch (e) {} } }
     return ZONA;
   };
-  var hora = function (t) { var d = new Date(t); return isNaN(d) ? "" : fmt("es-GT", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d); };
+  var hora = function (t) { return raiz.SAHora.texto(t, ZONA || undefined); };   // 12 horas en la zona del chat (js/sa-hora.js)
   /* El día de un instante en la zona («2026-12-02»): lo que decide dónde va el separador. */
   var diaClave = function (t) { var d = new Date(t); return isNaN(d) ? "" : fmt("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d); };
   var diaNum = function (k) { var p = String(k).split("-"); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / DIA_MS); };
@@ -328,7 +328,7 @@
     var abrir = function (f) {
       if (o.alAbrir) { o.alAbrir(f); return; }
       if (f.tipo === "url") window.open(f.url, "_blank", "noopener");
-      else window.open("https://hub.spacioam.com/?conv=" + encodeURIComponent(f.codigo), "_blank", "noopener");
+      else if (window.SANav && window.SANav.convUrl) window.open(window.SANav.convUrl(f.codigo), "_blank", "noopener");   // la única forma de armar el enlace (js/sa-nav.js)
     };
     var api = {
       /* Lo que dice Alma: burbuja, su tarjeta de acción (si trae opciones) y sus filas con «›» (reservas y enlaces). */

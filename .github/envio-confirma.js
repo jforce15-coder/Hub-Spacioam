@@ -24,6 +24,7 @@ function caja() {
   vm.createContext(ctx);
   vm.runInContext(leer('enviodirecto.js'), ctx, { filename: 'enviodirecto.js' });
   vm.runInContext(leer('envioconfirma.js'), ctx, { filename: 'envioconfirma.js' });
+  vm.runInContext(leer('entregable.js'), ctx, { filename: 'entregable.js' });   // sin claude_: solo las reglas (el modelo, en la sección 6)
   return ctx;
 }
 
@@ -35,6 +36,13 @@ function caja() {
   ].forEach(t => ok(c.envioTurnoConfirma_(t).ok, 'con muletilla, sí confirma: «' + t + '»'));
   ['Bueno, no', 'Bueno, espera', 'Pues no, todavía no', 'Bueno, ¿ya salió?', 'Bueno', 'Este mensaje no me gusta', 'Bueno, sí, pero cámbiale el saludo'
   ].forEach(t => ok(!c.envioTurnoConfirma_(t).ok, 'con muletilla, no confirma: «' + t + '»'));
+  /* La orden al final del turno (6-dic, llamada: una sola frase sin puntos que termina en «mándalo tú» quedó como borrador). */
+  ['Alma qué tal fíjate que estoy sorprendido porque te pedí que le mandaras un mensaje a Rosa Prueba del 9Z y no se ve enviado no quiero ni revisar el borrador ya te dije lo que tenemos que enviarle mándalo tú',
+    'ya te dije lo que va en el texto envíaselo ya', 'el texto está bien mándalo por favor', 'ya lo hablamos todo envíalo ahora', 'Bueno ya está claro mándalo tú.'
+  ].forEach(t => ok(c.envioTurnoConfirma_(t).ok, 'la orden al final del turno confirma: «' + t.slice(-40) + '»'));
+  ['no lo mandes tú', '¿lo mando yo o mándalo tú?', 'mándalo tú pero espera', 'ya te dije lo que va en el texto mándalo tú pero espera', 'todavía no mándalo',
+    'cuando llegue el técnico mándalo', 'ya está listo, en cuanto llegue el técnico mándalo', 'ya te dije lo que va en el texto mándalo tú. No, espera', 'no me enseñes nada mándalo tú', 'mándalo tú y luego me dices', 'el borrador que mandaste a Rosa'
+  ].forEach(t => ok(!c.envioTurnoConfirma_(t).ok, 'la orden al final no confirma: «' + t + '»'));
   ok(c.envioTurnoConfirma_('Bueno, no, espera').por === 'Juan pide esperar o cambiar algo', '«Bueno, no, espera» es pedir esperar');
   ['¿Qué pasó con «Mensaje a Rosa Prueba pendiente de envío»? Cuéntame qué se hizo y en qué estado quedó.',
     '¿Cómo va «Salida anticipada»? Cuéntame qué pasó, qué has hecho y en qué estado está.',
@@ -96,9 +104,13 @@ function caja() {
   ok(b.anclado && b.texto === 'Envíalo así.' && c.envioTurnoConfirma_(b.texto).ok, 'llamada: «Envíalo así.» justo antes de la herramienta sí confirma (caso real del 22-nov)');
   ok(T([U('Sí'), H('enviar_confirmado', P), A('Lo estoy enviando. ¿Algo más?'), U('¿Ya salió?')]).texto === 'Sí', 'llamada: manda lo que dijo antes de ESA herramienta, no lo que dijo después');
   ok(juzga([A('¿Lo envío?'), U('Sí, mándalo')]), 'llamada: si la herramienta todavía no aparece, lo último que dijo');
+  /* La orden sigue viva (Juan, 6-dic-2026, entregable.js): si dio la ORDEN, la pregunta de la voz no la borra; un «sí» suelto sí. */
   const e = T([U('Escríbele a Rosa que devuelva la tarjeta'), A('Este es el borrador: «Hola Rosa…». ¿Lo envío?')]);
-  ok(!e.texto && /pregunt/.test(e.por), 'llamada: la voz preguntó «¿Lo envío?» y Juan no ha contestado: no hay sí');
-  ok(!juzga([U('Escríbele a Rosa que devuelva la tarjeta'), A('¿Lo envío así?'), H('enviar_confirmado', P)]), 'llamada: la voz preguntó y llamó la herramienta sin esperar: no hay sí');
+  ok(e.texto === 'Escríbele a Rosa que devuelva la tarjeta' && e.tras_pregunta, 'llamada: Juan dio la orden y la voz igual preguntó «¿Lo envío?»: la orden sigue viva');
+  ok(juzga([U('Escríbele a Rosa que devuelva la tarjeta'), A('¿Lo envío así?'), H('enviar_confirmado', P)]), 'llamada: la orden con una pregunta de la voz sin contestar: sale (no se pide dos veces)');
+  const e2 = T([U('Sí'), A('Este es el borrador: «Hola Rosa…». ¿Lo envío?')]);
+  ok(!e2.texto && /pregunt/.test(e2.por), 'llamada: un «sí» suelto antes de la pregunta no sigue vivo: no hay sí');
+  ok(!juzga([U('Escríbele a Rosa que devuelva la tarjeta'), A('¿Lo envío así?'), U('No, espera'), H('enviar_confirmado', P)]), 'llamada: la orden y después «No, espera»: no sale');
   ok(!juzga([U('Sí'), H('enviar_confirmado', 'A Gabriel: llego tarde'), A('Lo estoy enviando. ¿Algo más?'), U('¿Qué pasó con lo de Rosa?')], P), 'llamada: el sí de otro envío no vale para este');
   ok(juzga([A('¿Lo envío?'), U('Sí'), U('mándalo')]), 'llamada: sus frases seguidas cuentan juntas');
   ok(!juzga([A('¿Lo envío?'), U('Sí, pero cámbiale el saludo'), H('enviar_confirmado', P)]), 'llamada: «sí, pero…» no confirma');
@@ -145,8 +157,8 @@ function caja() {
 
   /* Cableado de enviar_confirmado (voz.js): mira el duplicado, juzga, y solo con el sí anota y encola. */
   const voz = leer('voz.js'), i0 = voz.indexOf('function vozEnviarConfirmado_('), f0 = voz.indexOf('\n}', i0), fn = voz.slice(i0, f0);
-  const iDup = fn.indexOf('vozEnvioRepetido_(tel, pedido, true)'), iJuez = fn.indexOf("envioLlamadaJuzgar_(b.conv_id, 'enviar_confirmado', pedido, true)"),
-    iFreno = fn.indexOf('if (!juez.ok) return vozEnvioSinSi_('), iAnota = fn.indexOf('vozEnvioRepetido_(tel, pedido);'), iCola = fn.indexOf('vozSecEncolar_(');
+  const iDup = fn.indexOf('vozEnvioRepetido_(tel, envio, true)'), iJuez = fn.indexOf("envioLlamadaJuzgar_(b.conv_id, 'enviar_confirmado', pedido, true)"),
+    iFreno = fn.indexOf('if (!juez.ok) return vozEnvioSinSi_('), iAnota = fn.indexOf('vozEnvioRepetido_(tel, envio);'), iCola = fn.indexOf('vozSecEncolar_(');
   ok(iDup > 0 && iDup < iJuez && iJuez < iFreno && iFreno < iAnota && iAnota < iCola, 'enviar_confirmado: duplicado (solo mirar) → juez → sin sí no encola → anota → encola');
   ok(/if \(soloMirar\) return null;/.test(voz), 'un envío frenado no queda anotado como enviado (el sí siguiente sí sale)');
   const sinSi = voz.slice(voz.indexOf('function vozEnvioSinSi_('), voz.indexOf('\n}', voz.indexOf('function vozEnvioSinSi_(')));
@@ -295,19 +307,56 @@ function caja() {
   const trB = [U('Sí.'), H(PB), U('No, no. Baldone no. A4, edificio A4.'), A('Corregido. ¿Lo envío?'), U('Sí.'), H(PA), U('Gracias, hasta luego.')];
   const dos = c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: PB }, { conv: 'conv_a', pedido: PA }], trB);
   ok(!dos[0].juez.ok && dos[1].juez.ok, 'al colgar: si Juan corrige la persona, la equivocada no sale y la corregida sí');
-  ['¿Se lo mando así o le agrego algo más?', '¿Lo envío o prefieres otra cosa?', '¿Quieres que le diga algo más antes de enviarlo?'].forEach(q =>
-    ok(!c.envioJuzgarTr_([U('Escríbele a Rosa que devuelva la tarjeta'), A(q), H(P1)], 'enviar_confirmado', P1).ok, 'sigue frenando: «' + q + '»'));
+  /* Tras la ORDEN, la pregunta de la voz no la borra (Juan, 6-dic-2026); tras un «sí» suelto, sigue frenando. */
+  ['¿Se lo mando así o le agrego algo más?', '¿Lo envío o prefieres otra cosa?', '¿Quieres que le diga algo más antes de enviarlo?'].forEach(q => {
+    ok(c.envioJuzgarTr_([U('Escríbele a Rosa que devuelva la tarjeta'), A(q), H(P1)], 'enviar_confirmado', P1).ok, 'la orden sigue viva tras «' + q + '»');
+    ok(!c.envioJuzgarTr_([U('Sí'), A(q), H(P1)], 'enviar_confirmado', P1).ok, 'tras un «sí» suelto sigue frenando: «' + q + '»');
+  });
   const proc = (/\nfunction vozAlColgarDesdeApi_\(conv\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
   ok(/vozAlColgarConversacion_\(conv\)/.test(proc) && /c\.nuestro \? c\.transcript : \[\]/.test(proc) && !/d\.transcript/.test(proc), 'al colgar: la transcripción se lee de ElevenLabs, terminada y de nuestro agente (nunca la del aviso)');
   ok(/vozAlColgarQuitar_\(b\.conv_id, pedido\)/.test((/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0]), 'si sale en vivo, deja de esperar al colgar (no sale dos veces)');
   ok(!c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: OTRO }], [A('¿Lo envío?'), U('Sí')])[0].juez.ok, 'al colgar: un «sí» suelto sin esa herramienta en la llamada no envía');
   const f = (/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0], pc = (/\nfunction vozPostCall_\(body\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0];
-  ok(/if \(!juez\.ok && vozAlColgarEspera_\(juez\.por\) && \/\^conv_\/[\s\S]*vozAlColgarGuardar_\(b\.conv_id, tel, pedido\)\)/.test(f) && f.indexOf('vozAlColgarGuardar_') < f.indexOf('vozEnvioSinSi_(adm, pedido, juez)'), 'enviar_confirmado: sin el sí en la llamada, queda para al colgar');
+  ok(/if \(!juez\.ok && vozAlColgarEspera_\(juez\.por\) && \/\^conv_\/[\s\S]*vozAlColgarGuardar_\(b\.conv_id, tel, pedido, envio\)\)/.test(f) && f.indexOf('vozAlColgarGuardar_') < f.indexOf('vozEnvioSinSi_(adm, envio, juez)'), 'enviar_confirmado: sin el sí en la llamada, queda para al colgar');
   ok(/vozMarcar_\(convEL\)[\s\S]{0,200}vozAlColgarDesdeApi_\(convEL\)/.test(pc) && !/vozAlColgarProcesar_\(convEL, d\.transcript/.test(pc), 'el fin de llamada procesa los envíos que esperaban, una sola vez, sin creerle a la transcripción del aviso');
   const pr = (/\nfunction vozAlColgarProcesar_\(conv, tr\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
-  ok(/if \(!r\.juez\.ok\) \{ vozEnvioSinSi_\(adm, x\.pedido, r\.juez\); vozAlColgarAvisar_\(adm, x\.pedido, r\.juez\);/.test(pr), 'al colgar: si queda borrador, a Juan le llega un aviso (5-dic: no se enteró)');
+  ok(/if \(!r\.juez\.ok\) \{ vozAlColgarAvisar_\(adm, envio, r\.juez, dijo, conv\); return; \}/.test(pr), 'al colgar: si queda borrador, a Juan le llega un aviso (5-dic: no se enteró)');
   ok(/No salió el mensaje[\s\S]*Pedro: llego tarde[\s\S]*Juan pide esperar[\s\S]*«sí»/.test(c.vozAlColgarAvisoTexto_('A Pedro: llego tarde', { por: 'Juan pide esperar o cambiar algo' })), 'el aviso dice qué no salió, por qué y que con su «sí» sale');
-  ok(/if \(!r\.juez\.ok\) \{ vozEnvioSinSi_/.test(pr) && /vozEnvioRepetido_\(x\.tel, x\.pedido, true\)/.test(pr) && /vozSecEncolar_\(x\.tel, VOZ_ENVIO_PREFIJO_ \+ x\.pedido, false, true\)/.test(pr), 'al colgar: sin sí queda borrador; con sí sale por la cola de envíos con el freno de duplicados');
+  ok(/if \(!r\.juez\.ok\) \{ vozAlColgarAvisar_/.test(pr) && /vozEnvioRepetido_\(x\.tel, envio, true\)/.test(pr) && /vozSecEncolar_\(x\.tel, VOZ_ENVIO_PREFIJO_ \+ envio, false, true\)/.test(pr) && /envio = x\.envio \|\| x\.pedido/.test(pr), 'al colgar: sin sí queda borrador; con sí sale (el texto del borrador si lo había) por la cola de envíos con el freno de duplicados');
+  /* Segunda parte (6-dic-2026 17:37 UTC, conv de 17 s): la voz dijo «ya quedó enviado» en el segundo 1, al colgar se frenó y
+     Juan no se enteró. El aviso va también a su chat y dice que la voz se adelantó; la auditoría no abre otro igual. */
+  const av = (/\nfunction vozAlColgarAvisar_\([^)]*\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
+  ok(/opGuardar_\(adm, 'alma', 'llamada', txt\)/.test(av) && /pendAvisar_\(adm, txt/.test(av), 'al colgar frenado: el mismo aviso va a su chat y a Pendientes');
+  const tDijo = c.vozAlColgarAvisoTexto_('A Rosa (9Z): la tarjeta', { por: 'el mensaje de Juan no es un sí ni una orden de enviar' }, 'Te confirmo que el mensaje ya quedó enviado.');
+  ok(/^Ojo: en la llamada te dije «Te confirmo que el mensaje ya quedó enviado\.», pero NO salió\./.test(tDijo) && /Rosa \(9Z\): la tarjeta/.test(tDijo) && /«sí»/.test(tDijo), 'si la voz dijo que salió, el aviso empieza diciéndolo: «te dije …, pero NO salió»');
+  ok(/^No salió el mensaje/.test(c.vozAlColgarAvisoTexto_('A Rosa: hola', { por: 'x' }, '')), 'si la voz no dijo que salió, el aviso de siempre');
+  {
+    const pm = leer('prometer.js'), cp = { console, JSON, String, RegExp, Number }; vm.createContext(cp);
+    vm.runInContext([(/\nvar PROMETER_DICHO_RE_ = [^\n]*/.exec(pm) || [''])[0], (/\nvar PROMETER_ACCION_ENVIO_RE_ = [^\n]*/.exec(pm) || [''])[0],
+      (/\nfunction prometerResultadoEnvio_\(tr\) \{[\s\S]*?\n\}/.exec(pm) || [''])[0], (/\nfunction prometerSinRespaldo_\(transcript\) \{[\s\S]*?\n\}/.exec(pm) || [''])[0]].join('\n'), cp);
+    c.prometerSinRespaldo_ = cp.prometerSinRespaldo_;
+    const tr6 = [U('Alma, fíjate que el mensaje de antes no salió, mándalo tú'), A('Te confirmo que el mensaje a Rosa ya quedó enviado.'), H('A Rosa el borrador que se preparó'), A('Lo envío en cuanto colguemos.')];
+    ok(/ya quedó enviado/.test(c.vozAlColgarDijoSalio_(tr6)), 'al colgar: encuentra el «ya quedó enviado» dicho antes de la herramienta');
+    ok(c.vozAlColgarDijoSalio_([U('Mándalo'), H('A Rosa: hola'), A('Lo estoy enviando.')]) === '', 'al colgar: «Lo estoy enviando» no es decir que salió');
+    const aud = (/\nfunction prometerAuditarLlamada_\([^)]*\) \{[\s\S]*?\n\}/.exec(pm) || [''])[0];
+    /* «…el borrador que se preparó»: sale el borrador guardado, con su texto; con texto propio, el pedido tal cual. */
+    const tv = leer('turnovivo.js'), cb = { console, JSON, String, RegExp, Number, Object }; vm.createContext(cb);
+    vm.runInContext([(/\nvar VIVO_VACIAS_ = [\s\S]*?forEach[^\n]*/.exec(tv) || [''])[0], (/\nfunction vivoNorm_\(t\) [^\n]*/.exec(tv) || [''])[0], (/\nfunction vivoPalabras_\(t\) [^\n]*/.exec(tv) || [''])[0],
+      (/\nfunction vivoCoincide_\(pal, texto\) \{[\s\S]*?\n\}/.exec(tv) || [''])[0], (/\nfunction vivoBorradorNombrado_\(B, pregunta\) \{[\s\S]*?\n\}/.exec(tv) || [''])[0],
+      (/\nvar VOZ_PEDIDO_BORRADOR_RE_ = [^\n]*/.exec(voz) || [''])[0], (/\nfunction vozPedidoBorrador_\(pedido, B\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0]].join('\n'), cb);
+    const BR = { tipo: 'huesped', para: 'Rosa Prueba', propiedad: '9Z', texto: 'Hola Rosa, te recordamos dejar la tarjeta de acceso en recepción al salir.' };
+    const BE = { tipo: 'equipo', para: 'Flor', propiedad: '', texto: 'Flor, mañana hay limpieza profunda en el 1104.' };
+    const r1 = cb.vozPedidoBorrador_('A Rosa Prueba del 9Z, el borrador que se preparó', [BR]);
+    ok(/^A Rosa Prueba \(9Z\), el borrador guardado, tal cual: «Hola Rosa, te recordamos dejar la tarjeta/.test(r1), '«el borrador que se preparó» sale con el texto del borrador guardado');
+    ok(/tarjeta de acceso/.test(cb.vozPedidoBorrador_('Envíale a Rosa el mensaje que le preparamos', [BE, BR])), 'con varios borradores, sale el que el pedido nombra');
+    ok(cb.vozPedidoBorrador_('Envíale el borrador', [BE, BR]) === 'Envíale el borrador', 'con varios borradores y sin nombre, el pedido sigue igual (no se adivina)');
+    ok(cb.vozPedidoBorrador_('A Rosa del 9Z: «Hola Rosa, la tarjeta va en recepción, gracias»', [BR]) === 'A Rosa del 9Z: «Hola Rosa, la tarjeta va en recepción, gracias»', 'un pedido con su propio texto no se cambia');
+    ok(cb.vozPedidoBorrador_('A Flor: mañana llego tarde', [BR]) === 'A Flor: mañana llego tarde' && cb.vozPedidoBorrador_('A Rosa el borrador', []) === 'A Rosa el borrador', 'sin mención del borrador, o sin borrador guardado, el pedido sigue igual');
+    const fv = (/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0], des = (/\nvar VOZ_ENVIO_DESDECIR_ = '([^']*)'/.exec(voz) || [])[1] || '';
+    ok(/envio = vozPedidoBorrador_\(pedido, vivoBorradores_\(adm\)\)/.test(fv) && /envioLlamadaJuzgar_\(b\.conv_id, 'enviar_confirmado', pedido, true\)/.test(fv), 'enviar_confirmado: el juez busca lo que la voz pasó; sale el borrador resuelto');
+    ok(/Me adelanté: todavía no salió/.test(des) && (fv.match(/VOZ_ENVIO_DESDECIR_/g) || []).length === 2, 'si la voz ya dijo que salió, el resultado (en camino o al colgar) le pide desdecirse primero');
+    ok(/VOZ_ALCOLGAR_AVISADOS_\[String\(convId \|\| ''\)\]\) return false/.test(aud) && /VOZ_ALCOLGAR_AVISADOS_\[String\(conv\)\] = true/.test(av), 'la auditoría de la llamada no abre un segundo Pendiente si el aviso del envío frenado ya lo contó');
+  }
 }
 /* ── 7. La orden de Juan basta (2-dic-2026, Brunelo 1808: «necesito que le respondas…», «¿Qué le digo?», el texto,
    «Exacto», «Si», «Si»: el mensaje salió 7 min después) ── */
@@ -353,6 +402,113 @@ function caja() {
   c.ENVIO_TURNO_ = '';
   const ag = leer('agente.js'), cod = leer('Código.js');
   ok(/envioOrdenSinEnviar_\(adm, final, msgs\)/.test(ag) && /msgs\.push\(\{ role: 'user', content: \[\{ type: 'text', text: ENVIO_ORDEN_NOTA_ \}\] \}\); final = ''; continue;/.test(ag) && /!ctx\.ordenOtra/.test(ag), 'el bucle da UNA vuelta más con ENVIO_ORDEN_NOTA_');
-  ok(/ENVIO_ORDEN_ANTES_ = envioOrdenAntes_\(previos, texto\)/.test(cod) && /finally \{ ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; \}/.test(cod), 'opProcesar_ pone (y quita) la orden de antes');
+  ok(/ENVIO_ORDEN_ANTES_ = envioOrdenAntes_\(previos, texto\)/.test(cod) && /finally \{ ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; ENVIO_PREVIO_ = ''; \}/.test(cod), 'opProcesar_ pone (y quita) la orden de antes');
+}
+/* ── 6. El entregable: el modelo razona si sale (Juan, 6-dic-2026: «el problema no es la lista, es un problema de
+   razonamiento», entregable.js). Datos inventados; el modelo es un doble sin red. ── */
+{
+  const c = caja();
+  /* El prompt razona con tres criterios, no con listas de palabras ni de acciones. */
+  const P = c.ENTREGABLE_SYSTEM_;
+  ok(/1\. Resultado final/.test(P) && /2\. Costo/.test(P) && /3\. Retiro/.test(P), 'el prompt del juez: los tres criterios (resultado final, costo, retiro)');
+  ok(/dinero o créditos/.test(P) && /no se puede deshacer/.test(P) && /Solo entonces/.test(P), 'criterio 2: confirma solo si gasta dinero o créditos o no se puede deshacer');
+  ok(/ya es su instrucción/.test(P) && /aunque Alma le haya preguntado después/.test(P), 'criterio 1: pedir que le llegue a alguien ya es la instrucción, aunque la voz pregunte después');
+  ok(/No busques palabras/.test(P) && !/«/.test(P) && !/video|imagen|reembolso|cobro|envíale|mándalo|dile/i.test(P), 'el prompt no enumera frases ni acciones: razona');
+  ok(/"por"/.test(P) && /"resultado"/.test(P) && /"costo"/.test(P) && /"retirado"/.test(P), 'el modelo devuelve resultado, costo, retirado y su razonamiento en «por»');
+  ok(typeof c.ENTREGABLE_COSTOSO_RE_ === 'undefined' && !/ENTREGABLE_COSTOSO_RE_/.test(leer('entregable.js')), 'no queda la lista de acciones costosas');
+
+  /* El modelo simulado: contesta según la conversación que lee (como lo haría el real con sus criterios). */
+  const m = caja(); const vistos = []; const traza = {};
+  m.CacheService = { getScriptCache: () => ({ get: k => traza[k] || null, put: (k, v) => { traza[k] = v; } }) };
+  const R = (resultado, por, extra) => JSON.stringify(Object.assign({ resultado, costo: false, retirado: false, por }, extra || {}));
+  const casos = [
+    ['Hazle saber a Rosa Prueba que ya cambiamos la válvula', R('envio', 'pide que el aviso le llegue a Rosa'), true],
+    ['Que le llegue hoy a Axel lo del check-out tardío', R('envio', 'quiere que Axel reciba el aviso hoy'), true],
+    ['Pásale a Recepción Brunelo el dato del parqueo', R('envio', 'pide pasarle el dato a recepción'), true],
+    ['Ponle por escrito a Axel lo que hablamos del ruido', R('envio', 'pide que Axel lo reciba por escrito'), true],
+    ['Respóndele al del 9Z con lo que acordamos', R('envio', 'pide responderle al huésped'), true],
+    ['Quiero ver cómo le quedaría a Rosa antes de que salga', R('texto', 'quiere revisar el texto antes'), false],
+    ['Necesito unas palabras bonitas para Axel, luego yo se las paso', R('texto', 'el resultado es un texto que él pasará'), false],
+    ['¿Rosa ya tiene lo de la válvula?', R('consulta', 'pregunta si ya llegó'), false],
+    ['Devuélvele a Rosa los 40 dólares y avísale', R('envio', 'el reembolso gasta dinero', { costo: true }), false],
+    ['Avísale a Axel que mañana pasa el técnico', R('envio', 'aviso simple, no gasta', { costo: false }), true],
+    ['Mándaselo a Rosa. Mejor no, lo vemos mañana', R('envio', 'luego lo retiró', { retirado: true }), false],
+  ];
+  m.claude_ = (modelo, max, sys, user, temp) => {
+    vistos.push(user);
+    ok(/haiku-5-5/.test(modelo) && temp === null && sys === m.ENTREGABLE_SYSTEM_, 'el modelo rápido, sin temperatura, con el prompt de criterios');
+    const k = casos.find(x => user.includes(x[0])); return k ? k[1] : R('otro', 'no hay pedido de mensaje');
+  };
+  casos.forEach(([t, , sale]) => { const d = m.envioJuzgar_(t); ok(d.fuente === 'modelo' && d.ok === sale && d.por.length > 10, (sale ? 'sale' : 'no sale') + ' (razonado por el modelo): «' + t + '» → ' + d.por); });
+  const costo = m.entregableDe_('Devuélvele a Rosa los 40 dólares y avísale');
+  ok(costo.costo && /necesita su sí/.test(costo.por), 'criterio 2: lo que gasta dinero pide su sí, con el porqué');
+  ok(m.entregableDe_('Quiero ver cómo le quedaría a Rosa antes de que salga').por.indexOf(m.ENVIO_POR_TEXTO_) === 0, 'redacción: el freno avisa que pidió el texto');
+  /* El modelo manda aunque las reglas digan otra cosa: un «Sí» que no aceptaba un envío no sale. */
+  m.claude_ = () => R('otro', 'el sí contestaba otra cosa'); ok(!m.envioJuzgar_('Sí, gracias').ok, 'el modelo decide primero: un «sí» a otra cosa no sale');
+  const n = vistos.length; m.claude_ = (a, b, s2, u) => { vistos.push(u); return R('envio', 'x'); };
+  m.envioJuzgar_('Hazle saber a Rosa Prueba que ya cambiamos la válvula'); ok(vistos.length === n, 'la misma conversación no se le pregunta dos veces');
+  m.envioJuzgar_('otra cosa', 'A Rosa: lo de la ducha', 'Juan: dile a Rosa lo de la ducha\nAlma: ¿Quieres que lo envíe ahora?\nJuan: otra cosa');
+  const u = vistos[vistos.length - 1];
+  ok(/La conversación:\nJuan: dile a Rosa/.test(u) && /Alma: ¿Quieres que lo envíe ahora\?/.test(u) && /El pedido que Alma va a ejecutar: A Rosa/.test(u), 'el modelo lee la conversación entera (Juan y Alma) y el pedido');
+  const tz = JSON.parse(traza.envio_juez_traza || '[]');
+  ok(tz.length >= casos.length && tz.every(x => x.fuente && 'sale' in x && x.por) && !JSON.stringify(tz).includes('válvula') && !JSON.stringify(tz).includes('Hazle saber'), 'la traza guarda el razonamiento de cada decisión, sin lo que dijo Juan');
+  ok(/case 'envio_juez_traza'/.test(leer('Código.js')), 'el robot lee la traza (envio_juez_traza)');
+
+  /* La red: sin modelo (no contesta, falla, no da JSON o está apagado) quedan las reglas. Una pregunta nunca envía, una orden
+     clara envía y lo demás pregunta. */
+  const LARGA = 'Es para Rosa Prueba del 9Z ella tuvo un problema con la ducha hay que explicarle primero que nada que lamentamos mucho los inconvenientes que fue un tema de una válvula y que vamos a hablar con gerencia para darle una compensación';
+  const red = (nombre, fallar) => {
+    const r = caja(); fallar(r);
+    ['¿Qué pasó con el mensaje a Rosa Prueba?', '¿Ya le escribiste a Axel?'].forEach(t => { const d = r.envioJuzgar_(t); ok(!d.ok && d.fuente === 'reglas', nombre + ': una pregunta nunca envía: «' + t + '»'); });
+    [LARGA, 'Explícale a Rosa que el agua ya quedó', 'Envíalo, no necesito borrador', 'Sí'].forEach(t => ok(r.envioJuzgar_(t).ok, nombre + ': la orden clara (o su sí) envía: «' + t.slice(0, 50) + '»'));
+    ['lo de la ducha tiene que llegarle hoy a Rosa', 'Prepárame un borrador para Rosa', 'Mándaselo a Rosa. No, espera'].forEach(t => ok(!r.envioJuzgar_(t).ok, nombre + ': lo demás pregunta «¿Lo envío?»: «' + t + '»'));
+  };
+  red('sin modelo', () => {});
+  red('el modelo falla', r => { r.claude_ = () => { throw new Error('sin red'); }; });
+  red('el modelo no da JSON', r => { r.claude_ = () => 'no sé'; });
+  { const r = caja(), tz2 = {}; r.CacheService = { getScriptCache: () => ({ get: k => tz2[k] || null, put: (k, v) => { tz2[k] = v; } }) }; r.claude_ = () => '';
+    r.envioJuzgar_('Sí'); ok(JSON.parse(tz2.envio_juez_traza)[0].falla_modelo === 'el modelo no contestó', 'la traza dice por qué decidieron las reglas (el modelo no contestó)');
+    ok(r.ENTREGABLE_TOKENS_ >= 600, 'el modelo tiene tokens para pensar y contestar (con 160 no contestaba)'); }
+  red('ENTREGABLE_MODELO = 0', r => { r.claude_ = () => R('envio', 'x'); r.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k === 'ENTREGABLE_MODELO' ? '0' : null) }) }; });
+
+  /* Las dos llamadas del 6-dic (inventadas con la misma forma): 1) la orden, una nota de la app y la voz pregunta antes de la
+     secretaria; 2) todo de corrido y «mándalo tú» al final. */
+  const U = t => ({ role: 'user', message: t }), A = t => ({ role: 'agent', message: t });
+  const S = p => ({ role: 'agent', message: '', tool_calls: [{ tool_name: 'secretaria', params_as_json: JSON.stringify({ pedido: p }) }] });
+  const PS = 'Escribir mensaje a Rosa Prueba del 9Z: lamentamos los inconvenientes';
+  const NOTA = '(No me respondiste a lo último que te dije. Si era para ti, respóndelo ahora en corto, sin preguntarme de nuevo.)';
+  const tr1 = [A('Aquí estoy, ¿qué necesitas?'), U(LARGA), A('Entiendo. Lamentamos los inconvenientes con la ducha.'), U(NOTA),
+    A('Voy a redactar el mensaje para Rosa. ¿Quieres que lo envíe ahora?'), S(PS)];
+  const t1 = c.envioLlamadaTurno_(tr1, 'secretaria', PS);
+  ok(t1.texto === LARGA && c.envioJuzgarTr_(tr1, 'secretaria', PS).ok, 'llamada 1 (6-dic), red sin modelo: la nota de la app no es Juan y la pregunta de la voz no borra su orden');
+  ok(/^Alma: Aquí estoy/.test(t1.conversacion) && /Juan: Es para Rosa/.test(t1.conversacion) && /Alma: Voy a redactar[\s\S]*envíe ahora\?$/.test(t1.conversacion) && !/No me respondiste/.test(t1.conversacion), 'llamada 1: el modelo lee Juan y Alma hasta la herramienta, sin la nota de la app');
+  const ml = caja(); let leyo = '';
+  ml.claude_ = (a, b, s2, u) => { leyo = u; return R('envio', 'Juan pidió que le explicaran a Rosa: es su instrucción, la pregunta de Alma no la cambia'); };
+  const j1 = ml.envioJuzgarTr_(tr1, 'secretaria', PS);
+  ok(j1.ok && j1.fuente === 'modelo' && /¿Quieres que lo envíe ahora\?/.test(leyo) && /El pedido que Alma va a ejecutar/.test(leyo), 'llamada 1 con el modelo: razona sobre la conversación y sale');
+  ml.claude_ = () => R('texto', 'Juan después pidió verlo antes');
+  const tr1b = tr1.slice(0, 5).concat([U('Muéstramelo primero'), S(PS)]);
+  ok(!ml.envioJuzgarTr_(tr1b, 'secretaria', PS).ok, 'llamada con el modelo: si Juan después pide verlo, no sale');
+  const tr2 = [U('Alma qué tal te pedí que le mandaras un mensaje a Rosa del 9Z y no se ve enviado no quiero ni revisar el borrador ya te dije lo que tenemos que enviarle mándalo tú'), A('Ya quedó.'), { role: 'agent', message: '', tool_calls: [{ tool_name: 'enviar_confirmado', params_as_json: JSON.stringify({ pedido: 'A Rosa: el texto' }) }] }];
+  ok(c.envioJuzgarTr_(tr2, 'enviar_confirmado', 'A Rosa: el texto').ok, 'llamada 2 (6-dic), red sin modelo: «…mándalo tú» al final, aunque nombre el borrador: sale');
+  /* Al colgar, red sin modelo: la orden al principio, «Vale» sin pregunta antes y «Okey»: la orden sigue viva. */
+  ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Te aviso en cuanto lo tenga.'), U('Vale. Hazlo así.'), A('Perfecto.'), U('Okey.')]) === LARGA, 'al colgar: la orden del principio sigue viva tras «Vale» y «Okey»');
+  ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Listo.'), U('No, espera, todavía no')]) === '', 'al colgar: si después dijo «no, espera», la orden ya no vale');
+  ok(c.envioLlamadaOrdenViva_([U(LARGA), A('Listo.'), U('¿Qué pasó con lo de Axel?')]) === '', 'al colgar: si después preguntó por otra cosa, la orden ya no vale');
+  ok(c.envioLlamadaOrdenViva_([U('Prepárame un borrador para Rosa'), A('Listo.'), U('Vale')]) === '', 'al colgar: pedir el texto no es una orden');
+
+  /* El chat: el modelo lee los mensajes de antes (sin notas) y lo que Juan dice ahora. */
+  const pv = c.envioPrevio_([{ de: 'yo', texto: 'Dile a Axel lo del ruido\n(Nota de la app: modo calle)' }, { de: 'alma', texto: '¿Qué le digo exactamente? [[boton:x]]' }]);
+  ok(pv === 'Juan: Dile a Axel lo del ruido\nAlma: ¿Qué le digo exactamente?', 'chat: lo de antes, Juan y Alma, sin notas de la app');
+  c.ENVIO_PREVIO_ = pv; ok(c.envioConversacionTurno_('que bajen la música') === pv + '\nJuan: que bajen la música', 'chat: el modelo lee lo de antes y lo de ahora'); c.ENVIO_PREVIO_ = '';
+  ok(/ENVIO_PREVIO_ = envioPrevio_\(previos\)/.test(leer('Código.js')), 'opProcesar_ le pasa al juez los mensajes de antes');
+
+  /* La voz (enviar_confirmado): su orden ya es su sí; «Lo estoy enviando», nunca «enviado». */
+  const voz = leer('voz.js'), d = (voz.match(/var VOZ_ENVIAR_DESC_ = '([^']*)'/) || [])[1] || '';
+  ok(/su orden ya es su sí/.test(d) && /No le leas un borrador ni le preguntes «¿Lo envío\?»/.test(d) && /nunca «enviado»/.test(d), 'enviar_confirmado: la orden es el sí, sin borrador ni «¿Lo envío?», y nunca «enviado»');
+  const ec = leer('envioconfirma.js'), ed = leer('enviodirecto.js'), gu = leer('guardia.js');
+  ok(/envioJuzgar_\(t\.texto, pedido, t\.conversacion\)/.test(ec) && /envioJuzgar_\(t, '', envioConversacionTurno_\(t\)\)/.test(ec) && /envioJuzgar_\(t, '',/.test(ed), 'el freno, la llamada y el envío directo usan el mismo juez con la conversación (entregable.js)');
+  ok(/if \(d\.fuente === 'modelo'\) return !!d\.ok;/.test(ed), 'envío directo: decide el modelo; las reglas solo si no contesta');
+  ok((gu.match(/j\.fuente !== 'modelo'/g) || []).length === 2, 'al colgar (guardia.js): las reglas del «sí» y de la orden viva solo de red');
 }
 process.exit(fallo);

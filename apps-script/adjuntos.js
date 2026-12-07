@@ -67,6 +67,7 @@ function adjEnviarHosp_(resId, texto, items) {
 
 /* WhatsApp: cada adjunto se sube a Meta y sale como image o document; el texto va de pie en el primero. */
 function adjEnviarWa_(numero, texto, items, convId, autor) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('adjEnviarWa_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   var W = waCfg_(); if (!W.token || !W.phoneId) return { ok: false, error: 'WhatsApp de ALMA sin configurar' };
   var wa = normTel_(numero); if (!wa) return { ok: false, error: 'sin número' };
   var abierta = false; try { abierta = waVentana_(wa); } catch (e) {}

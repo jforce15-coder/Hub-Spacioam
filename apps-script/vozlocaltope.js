@@ -30,7 +30,7 @@
      6. ENVIAR A UN HUÉSPED, POR DETRÁS (solo si ya no cabe; 2-dic-2026: si cabe, sale en el turno): en el Modo calle, si
         enviar_a_huesped va a salir de verdad (no es borrador y Juan dio su sí o su orden: envioFreno_ vacío) y al plazo le
         quedan menos de VR_ENVIO_EN_TURNO_MS_, el turno pasa a segundo plano antes de enviarlo (vrEnvioAlFondo_)
-        y Alma dice CALLE_ENVIANDO_ («Lo estoy enviando; te aviso cuando salga»): nunca «enviado» antes de tiempo. El
+        y Alma dice CALLE_ENVIANDO_ («Lo estoy enviando. Sale en 2 minutos…»): nunca «enviado» antes de tiempo. El
         segundo plano lo envía con el mismo juez (las palabras de Juan se guardan al cortar) y avisa si salió o no.
    PARTE 3 (30-nov-2026, ronda de guardia de 15:24-15:35 UTC): turnos de 13-33 s; buscar_reservas 2-3 veces por turno
    (6,2 / 4,3 / 3,2 s), br.hoja 12-13 s con br_tope, y la prep llegó a 8 s (filas 5,4 s). Lo que se hizo (solo en voz):
@@ -226,7 +226,7 @@ function vrReservasCompletar_() {
 
 /* ── 6 · enviar a un huésped, por detrás ── */
 var VR_ENVIO_EN_TURNO_MS_ = 8000;   // un envío al huésped sale en el turno si quedan al menos 8 s del plazo (o lo que suele tardar, si es más)
-var CALLE_ENVIANDO_ = 'Lo estoy enviando; te aviso cuando salga.';   // todavía no salió: nada de «enviado» (Juan, 26-nov-2026)
+var CALLE_ENVIANDO_ = 'Lo estoy enviando. Sale en 2 minutos; si cambias de idea, dime «no lo mandes».';   // todavía no salió: nada de «enviado» (Juan, 26-nov-2026); la ventana para deshacer (envioespera.js)
 /* ¿Este enviar_a_huesped del Modo calle va a salir de verdad? Entonces el turno pasa a segundo plano antes de enviarlo. */
 function vrEnvioAlFondo_(adm, inp) {
   if (!vrTurnoVoz_() || String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '') !== 'calle') return false;

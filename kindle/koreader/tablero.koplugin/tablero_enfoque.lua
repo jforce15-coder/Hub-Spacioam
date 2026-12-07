@@ -116,7 +116,7 @@ function Enfoque:armar()
     local texto, hecha = Enfoque.deHoy(self.datos)
     local y = math.floor(L.m * 1.2)
     self:poner(self:texto("PRIORIDAD DE HOY", self.f.ojo, SUAVE), x0, y)
-    self:poner(self:texto(os.date("%H:%M"), self.f.nav, SUAVE), x0, y, cw, nil, "derecha")
+    self:poner(self:texto(Comun.hora(), self.f.nav, SUAVE), x0, y, cw, nil, "derecha")
     y = y + math.floor(L.H * 0.06)
     local lineas = 4
     local s = self:poner(self:parrafo(texto ~= "" and texto or "Toca «Escribir» y elige tu prioridad de hoy: lo que hará bueno tu día.", self.f.cosa, cw, lineas, FONDO, texto ~= "" and BLANCO or SUAVE), x0, y)

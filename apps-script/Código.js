@@ -143,7 +143,9 @@ function doPost(e) {
     if (body.mejora && body.action === 'ejecutar') { cupoCanal_('Otros'); cupoFuncion_('claudioApiEjecutarPlan_'); return json_(claudioApiEjecutarPlan_(body)); }   // modo hibrido: la rutina del plan pasa su plan a la API (llave del pedido, sin gastarla; claudioapi.js)
     if (body.mejora && body.action === 'empece') { cupoCanal_('Otros'); cupoFuncion_('claudioRutinaEmpece_'); return json_(claudioRutinaEmpece_(body)); }   // la rutina del plan dice «empecé»: sin esto en 12 min, el pedido sale con tokens (claudioapi.js)
     if (body.mejora && body.action === 'respuesta') { var rRes = paraClaudeRespuesta_(body); if (rRes && rRes.ok) { try { claudioRutinaViva_(String(body.id)); } catch (e) {} } return json_(rRes); }   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
-    if ((e && e.parameter && e.parameter.voz) || body.voz) { cupoCanal_('Voz'); return vozApi_(e, body); }   // ALMA voz (ElevenLabs), sección 15 (voz.js)
+    /* Lo de la app lleva hub:1 y nunca es la voz de ElevenLabs, aunque traiga «voz» (Juan, 7-dic-2026: sus notas de voz de las
+       pruebas llevaban voz:true, caían aquí y el Hub las rechazaba con «llave»: nunca llegaron). */
+    if ((e && e.parameter && e.parameter.voz) || (body.voz && !body.hub)) { cupoCanal_('Voz'); return vozApi_(e, body); }   // ALMA voz (ElevenLabs), sección 15 (voz.js)
     if (body.correoPuente) { cupoCanal_('Otros'); return json_(correoPuente_(body)); }   // el puente de una cuenta de correo manda lo nuevo (llave propia, correo.js)
     if (body.hub) return hubApi_(body);                       // llamadas del hub (token propio, sección 10)
     if (body.object === 'whatsapp_business_account') { cupoCanal_('WhatsApp'); return waWebhook_(body); }   // WhatsApp Cloud API (sección 11)
@@ -855,11 +857,13 @@ function procesarCola() {
   cupoFuncion_('enviarPropios_'); try { enviarPropios_(); } catch (e) { console.error('enviarPropios_: ' + e); }
   cupoFuncion_('procesarColaNucleo_'); try { procesarColaNucleo_(); } catch (e) { console.error('procesarColaNucleo_: ' + e); }
   cupoFuncion_('usoLuegoVolcar_'); try { usoLuegoVolcar_(); } catch (e) { console.error('usoLuegoVolcar_: ' + e); }   // el uso de la IA de la voz rápida, a la hoja (vozfluida.js)
+  cupoFuncion_('recibosVolcar_'); try { recibosVolcar_(); } catch (e) { console.error('recibosVolcar_: ' + e); }   // los recibos de cada pedido a la secretaria, a la hoja (recibos.js)
   cupoFuncion_('opWaProcesar_'); try { opWaProcesar_(); } catch (e) { console.error('opWaProcesar_: ' + e); }   // respaldo si el disparador de 20 s no corrió
   cupoFuncion_('claudioRespaldoRevisar_'); try { claudioRespaldoRevisar_(); } catch (e) { console.error('claudioRespaldoRevisar_: ' + e); }   // pedidos que la rutina del plan no empezó en 12 min: salen con tokens (claudioapi.js)
   cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
+  cupoFuncion_('envioEsperaProcesar_'); try { envioEsperaProcesar_(); } catch (e) { console.error('envioEsperaProcesar_: ' + e); }   // ventana para deshacer: lo que ya cumplió sus 2 min (envioespera.js); sin nada pendiente solo lee una propiedad
   cupoFuncion_('diaAvisosProcesar_'); try { diaAvisosProcesar_(); } catch (e) { console.error('diaAvisosProcesar_: ' + e); }   // «Avísame 10 min antes» de Tu día; sin nada pendiente solo lee una propiedad (tudia.js)
   cupoFuncion_('earlyRevisar_'); try { earlyRevisar_(); } catch (e) { console.error('earlyRevisar_: ' + e); }   // early check-in: revisión de las 21:15 (early.js)
   cupoFuncion_('extensionRevisar_'); try { extensionRevisar_(); } catch (e) { console.error('extensionRevisar_: ' + e); }   // extensión: pide el código nuevo 2 h antes de que venza el de la reserva original (codigoextension.js)
@@ -1262,7 +1266,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   if (typeof promesaAsegurar_ === 'function') {
     prom = promesaAsegurar_(d, d.borrador);
     if (prom.texto !== d.borrador) {
-      if (!textoEnviable_(prom.texto)) { set_(sh, f, { estado: 'borrador', nota: 'retenido: la promesa no quedó registrada y sin ella no queda respuesta · revisar en Pendientes' }); return log_(d, d.borrador, 'RETENIDO (no enviado): promesa sin dueño'); }
+      if (!textoEnviable_(prom.texto)) { set_(sh, f, { estado: 'borrador', nota: 'retenido: la promesa no quedó registrada y sin ella no queda respuesta · revisar en el Centro de mando' }); return log_(d, d.borrador, 'RETENIDO (no enviado): promesa sin dueño'); }
       d.borrador = prom.texto;
     }
     d.promesaAsegurada = true;
@@ -1271,7 +1275,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   const env = enviarCanal_(Object.assign({}, d, { cola: true }), d.borrador);
   if ((env.code < 200 || env.code >= 300) && prom && prom.promesa && !prom.promesa.repetida) { try { promesaAnular_(prom.promesa.id, 'el mensaje no salió'); } catch (e) {} }
   if (env.bloqueado === 'razonamiento') {   // traía el análisis interno de Alma y no se pudo separar: no se reintenta, queda en revisión (salidahuesped.js)
-    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en Pendientes' });
+    set_(sh, f, { estado: 'borrador', nota: 'retenido: el borrador traía razonamiento interno · revisar en el Centro de mando' });
     return log_(d, d.borrador, 'RETENIDO (no enviado): razonamiento interno en el borrador');
   }
   /* Una consulta (inq:) que Hospitable no deja responder por la API (19 y 21-nov: dos consultas de Booking y una de Airbnb
@@ -1746,6 +1750,22 @@ function kbParqueo_(propiedad) {
   const gen = P.find(r => { const a = s_(r.aplica_a).trim(); return !a || a === '*'; });
   return s_((esp || gen || {}).contenido).trim();
 }
+/* La línea «Parqueo» de la ficha, leída con los mismos campos que Hola le muestra al huésped en «Ver mi espacio»
+   (Juan, 7-dic-2026: Alma le dijo a un huésped «el número de espacio no lo tengo en la ficha» y en hola.spacioam.com
+   estaba «Parqueo 13, sótano 1»). Antes se buscaba parkNum, que Hola nunca escribe (escribe parkNumber), y el filtro de
+   «Otros datos» también lo tapaba. Una sola función lee el parqueo: el número de espacio va siempre primero. */
+function parqueoFicha_(j, t) {
+  j = j || {}; t = t || {};
+  const s = x => (typeof x === 'string' || typeof x === 'number') ? String(x).replace(/\s+/g, ' ').trim() : '';
+  const partes = [];
+  const num = s(j.parkNumber) || s(j.parkNum) || s(j.parkSpot) || s(j.parkingSpot);
+  if (num) partes.push('Espacio asignado: ' + num);
+  [t.parking, j.parkNote, j.parking, j.parkingNote].forEach(x => { x = s(x); if (x) partes.push(x); });
+  if (s(j.parkExtInfo)) partes.push(s(j.parkExtInfo));
+  if (s(j.parkLink)) partes.push('Enlace para reservar y pagar: ' + s(j.parkLink));
+  /* Sin nada escrito, vacío: infoPropiedad_ cae a la base de conocimiento del edificio (precio, dónde se paga). */
+  return partes.filter((v, i, a) => a.indexOf(v) === i).join(' · ');
+}
 function conocimiento_(propiedad) {
   return kbActivas_()
     .filter(r => !/^parqueo/i.test(s_(r.tema).trim()))   // el parqueo ya viene resuelto en la ficha
@@ -1808,8 +1828,7 @@ function infoPropiedad_(nombre, idioma) {
   if (j.wifiNetBk || j.wifiPassBk) add('WiFi alterno', 'red "' + String(j.wifiNetBk || '').trim() + '", clave "' + String(j.wifiPassBk || '').trim() + '"');
   if (j.wifiNetBk2 || j.wifiPassBk2) add('WiFi alterno 2', 'red "' + String(j.wifiNetBk2 || '').trim() + '", clave "' + String(j.wifiPassBk2 || '').trim() + '"');
   add('Nota WiFi', t.wifiNote);
-  const parq = [t.parking, j.parkNote, j.parking, j.parkingNote, j.parkSpot, j.parkingSpot, j.parkNum].map(x => String(x || '').trim()).filter(Boolean);
-  add('Parqueo', parq.length ? parq.filter((v, i, a) => a.indexOf(v) === i).join(' · ') : (kbParqueo_(nombre) || 'sin dato en la ficha: no des precio ni condiciones, confírmalo con el equipo'));
+  add('Parqueo', parqueoFicha_(j, t) || kbParqueo_(nombre) || 'sin dato en la ficha: no des precio ni condiciones, confírmalo con el equipo');
   if (j.lock === 'smart') add('Cerradura', 'inteligente' + (j.smartBrand && j.smartBrand !== 'other' ? ' (' + j.smartBrand + ')' : '') + '. El código NO está aquí: llega por la plataforma un día antes.');
   else add('Cerradura', j.lock);
   add('Tip', t.tip);
@@ -1822,7 +1841,7 @@ function infoPropiedad_(nombre, idioma) {
     });
   }
   /* Todo lo demás que traiga la ficha (para no depender del anuncio). Los códigos de la puerta no se exponen aquí. */
-  const usados = /^(std|arrival|address|maps|waze|floor|unit|propType|wifi|parkNote|parking|parkingNote|parkSpot|parkingSpot|parkNum|lock|smartBrand)/;
+  const usados = /^(std|arrival|address|maps|waze|floor|unit|propType|wifi|park|hasParking|lock|smartBrand)/;   // park*: todo el parqueo ya va en la línea «Parqueo» (parqueoFicha_)
   const extra = aplanar_(Object.keys(j).filter(k => !usados.test(k)).reduce((o, k) => (o[k] = j[k], o), {}))
     .filter(x => !/^(lock|door|puerta|smart|apt|unit)\w*(code|codigo|pin)\b|^pin\b/i.test(x)).slice(0, 40);
   if (extra.length) L.push('Otros datos de la ficha:\n' + extra.map(x => '· ' + x).join('\n'));
@@ -2459,7 +2478,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
   /* aprender es el disparador de cada hora y corre muchas tareas (memoria, rutina de la hora, agentes…): lo que no tiene
@@ -3481,6 +3500,8 @@ function aprender() {
   try { vigSolSiToca_(); } catch (e) { console.error('vigSolSiToca_: ' + e); }   // el Vigilante de solicitudes: domingos desde las 22 h y lo que quedó a medias (vigilantesolicitudes.js)   // equipo de ahorro Pareto 80/20: cada lunes desde las 9 (gasto.js)   // la prueba del cerebro: cada lunes desde las 7 (cerebro_prueba.js)
   try { lecturaAsegurarActivador_(); lecturaSiToca_(null, { enCola: true }); } catch (e) { console.error('lectura: ' + e); }   // Lectura de la semana: el activador del sábado 7:00 de Madrid y, si no corrió, el envío del fin de semana; un armado por partes a medias sigue con su activador (lectura.js)
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
+  try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }
+  try { ropSiToca_(); } catch (e) { console.error('ropSiToca_: ' + e); }   // Reporte de la operación: a las 7 programa su armado aparte (reporteoperacion.js)   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
   try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
@@ -3675,11 +3696,13 @@ function hubApi_(body) {
     switch (body.action) {
       case 'cajaNegra': return json_(cajaNegraApi_(ses, body));                             // { eventos } → por qué se cargó cada página (recargas, proceso muerto), sin ids ni textos (cajanegra.js · js/sa-sesion.js)
       case 'acortar': return json_(enlaceAcortarApi_(ses, body.url));                       // enlace corto hub.spacioam.com/<código>, solo con sesión (enlaces.js)
+      case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
+      case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
-      case 'gasto': return json_(gastoApi_(ses, body));                                    // Ajustes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
+      case 'gasto': return json_(gastoApi_(ses, body));                                    // Centro de mando › Reportes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
       case 'claudioModo': return json_(claudioModoApi_(ses, body));   // Ajustes → Gasto de Alma: dónde trabaja Claudio (claude_code · hibrido · tokens), solo el principal (claudioapi.js)
       case 'gastoPlanFijar': return json_(gastoPlanFijarApi_(ses, body));                  // { prov, nombre, tipo, usd, … } o { quitar } → la tabla de planes (propiedad GASTO_PLANES, nunca el repo)
-      case 'uso': return json_(cupoUso_(ses));                                             // Ajustes → Uso: cupo de Google e IA, solo el principal (cupo.js · alma/uso.html)
+      case 'uso': return json_(cupoUso_(ses));                                             // Centro de mando › Reportes → Cupos: cupo de Google e IA, solo el principal (cupo.js · alma/uso.html)
       case 'biblioteca': return json_(bibliotecaLista_(ses));                                // Ajustes → Biblioteca de Claudio: skills y documentos para Claudio (biblioteca.js · alma/biblioteca.html)
       case 'bibliotecaSubir': return json_(bibliotecaSubir_(ses, body));                     // { tipo, nombre, para_que, data+mime+archivo | texto, pedido } → lo guarda privado
       case 'bibliotecaQuitar': return json_(bibliotecaQuitar_(ses, body.id));                // { id } → Claudio ya no lo ve (el archivo se queda en el Drive)
@@ -3734,7 +3757,11 @@ function hubApi_(body) {
       case 'pruebaElegir': return json_(pruebaApi_(ses, 'elegir', body));                   // Pruebas v2 (#1220): { proyecto_id, grupo, opcion } → ajuste de Juan
       case 'pruebaVisual': return json_(pruebaApi_(ses, 'visual', body));                   // { id } → la prueba visual de un paso, solo el principal (pruebavisual.js)
       case 'pruebaDetalle': return json_(pruebaApi_(ses, 'detalle', body));                 // Plataforma de pruebas (4-dic-2026): { id: pr:… | pv:… } → su página, opciones y notas, sin empezar (pruebahistorial.js)
-      case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses));                      // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste (pruebahistorial.js)
+      case 'mapasBorradores': return json_(mapasApi_(ses, 'borradores', body));          // Mapas en Alma (6-dic-2026): los borradores de Juan, privados en el Drive de alma@ (mapas.js)
+      case 'mapasGuardar': return json_(mapasApi_(ses, 'guardar', body));                // { id, borrador | null } → guarda o borra el borrador de ese mapa
+      case 'mapasAjustar': return json_(mapasApi_(ses, 'ajustar', body));                // { pedido } → Alma rehace el mapa (el JSON que pide la página)
+      case 'mapasImplementar': return json_(mapasApi_(ses, 'implementar', body));        // { id, texto } → los ajustes del mapa como pedido nuevo para Claudio
+      case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses, body));                // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste; { primeros: 10 } solo lo de arriba (pruebahistorial.js)
       case 'revisados': return json_(revisadoApi_(ses, 'leer', body));                      // Revisado (como Gmail): lo que ya abriste, por id (pruebahistorial.js)
       case 'revisadoMarcar': return json_(revisadoApi_(ses, 'marcar', body));               // { ids } → quedan revisados para este administrador
       case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
@@ -3747,6 +3774,7 @@ function hubApi_(body) {
       case 'correos': return json_(correoApi_(ses, body));                                 // app de Alma: correos ordenados (correo.js · alma/correos.html)
       case 'cerebro': return json_(cerebroAccion_(ses, body));                              // cerebro de Alma: estado y búsqueda de prueba, solo el principal (cerebro.js)
       case 'inicio': return json_(inicioApi_(ses, body));                                 // el inicio del Hub y de la app de Alma en UNA llamada: pendientes + notificaciones + áreas, con caché y huella (inicio.js)
+      case 'tablero': return json_(tableroAlmaApi_(ses, body));                           // el Tablero oficial de la app de Alma: lo que no trae «inicio» (el clima; tableroalma.js)
       case 'areas': return json_(areas_(ses));                                            // app de Alma: las 6 áreas de vida (areas.js)
       case 'areaMover': return json_(areaMover_(ses, body.clave, body.area));
       case 'fotosContacto': return json_(fotosContactoApi_(ses, body));                      // la foto del contacto sin reserva: ver · faltan · subir · quitar (fotoscontacto.js, #567 T4)
@@ -3757,6 +3785,7 @@ function hubApi_(body) {
       case 'dockLeer': return json_(dockLeerApi_(ses));                                    // el Dock del escritorio de esta persona, igual en todas sus computadoras (dock.js)
       case 'dockGuardar': return json_(dockGuardarApi_(ses, body));                         // { lista } → guarda su Dock (solo cuando lo cambia)
       case 'pedidosOrbita': return json_(orbitaApi_(ses));                                // app de Alma: lo que Alma sigue trabajando, para los anillos alrededor de la roca (orbita.js)
+      case 'pedidoPensamientos': return json_(piensaApi_(ses, body));                  // app de Alma: Lo que pienso, la lista de procesos o un pedido con todo lo que se sabe (piensa.js; solo el principal)
       case 'archivosOrbita': return json_(archivosOrbitaApi_(ses, body));                  // app de Alma: Archivos en órbita y la Carpeta de archivos (archivosorbita.js)
       case 'notifAjustes': return json_(notifAjustesApi_(ses));                            // Ajustes → Notificaciones por tipo, de quien tiene la sesión (notifajustes.js · alma/avisos.html)
       case 'notifAjustesGuardar': return json_(notifAjustesGuardarApi_(ses, body));          // { tipo, ajuste } → lo guarda y deja al día sus etiquetas de OneSignal
@@ -4239,7 +4268,7 @@ function aplicarSinConfirmar_(ctx) {
   ctx.tokensPrivados = tokensPrivados_(ctx.propiedad, info, ctx.apartamento);
   ctx.propiedadPublica = [zona, edif].filter(Boolean).join(' · ') || 'Spacio AM';
   ctx.apartamento = '';
-  const parq = (info.match(/^Parqueo: (.+)$/m) || [])[1] || '', refP = (info.match(/^Referencia pública: (.+)$/m) || [])[1] || '';
+  const parq = ((info.match(/^Parqueo: (.+)$/m) || [])[1] || '').replace(/^Espacio asignado: [^·]*(· )?/, '').trim(), refP = (info.match(/^Referencia pública: (.+)$/m) || [])[1] || '';   // sin «Espacio asignado»: el número es de la reserva (parqueoFicha_)
   ctx.propiedadInfo = 'RESERVA SIN CONFIRMAR · datos que SÍ puedes compartir:\nZona: ' + (zona || '—') + '\nEdificio: ' + (edif || '—') + (piso ? '\nPiso: ' + piso : '') + (refP ? '\nReferencia pública: ' + refP : '') +
     (parq && !/\d{3,}/.test(parq) ? '\nParqueo: ' + parq : '') + '\nNo compartas número de apartamento, códigos (edificio, portería, puerta), WiFi ni pasos de acceso hasta que la reserva esté confirmada.';
 }
@@ -4436,7 +4465,7 @@ function inquiryResponder_(convInq, pregunta, huesped, ctrl, desdeMs) {
   const motivo = prog && !esBooking ? ' · PRE-APROBAR a mano: Hospitable no dejó editar el automático' : preaprobar;
   return Object.assign(base, env.code < 300
     ? { estado: 'respondido', nota: 'respuesta directa' + (motivo ? ' · falta pre-aprobar' : ''), nivel: motivo ? 'AMARILLO' : 'VERDE', razon: 'Inquiry: se respondió la pregunta con un mensaje normal' + motivo, texto: s_(ev.respuesta), accion: 'ENVIADO · respuesta a la consulta · falta pre-aprobar' }
-    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en Pendientes', nivel: 'AMARILLO', razon: 'La respuesta traía el análisis interno de Alma y no salió' + motivo, accion: 'RETENIDO (no enviado) · revisar manualmente' }
+    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en el Centro de mando', nivel: 'AMARILLO', razon: 'La respuesta traía el análisis interno de Alma y no salió' + motivo, accion: 'RETENIDO (no enviado) · revisar manualmente' }
     : { estado: 'error', nota: 'Hospitable ' + env.code, nivel: 'AMARILLO', razon: 'No se pudo enviar la respuesta a la consulta' + motivo, accion: 'revisar manualmente' });
 }
 /* Consulta en fechas ya reservadas (21-nov-2026): se responde de una vez que están ocupadas, con alternativas libres del
@@ -4464,7 +4493,7 @@ function inqOcupada_(inf, base, prog, ci, co, occ, pregunta, ctrl) {
   if (env.code < 300) { try { registrarEnvioInq_('inq:' + inf.uuid, txt); } catch (e) {} }
   return Object.assign(base, env.code < 300
     ? { estado: 'respondido', nota: 'inquiry: fechas ocupadas' + (prog ? (cancelado ? ' · automático cancelado' : ' · el automático no se pudo cancelar') : ''), nivel: prog && !cancelado ? 'AMARILLO' : 'VERDE', razon: razon + (prog && !cancelado ? ' · el automático de Hospitable sigue programado: cancélalo a mano' : ''), texto: txt, accion: 'ENVIADO · fechas ocupadas' }
-    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en Pendientes', nivel: 'AMARILLO', razon: razon + ' · la respuesta no salió', accion: 'RETENIDO (no enviado) · revisar manualmente' }
+    : env.bloqueado ? { estado: 'borrador', nota: 'retenido: razonamiento interno · revisar en el Centro de mando', nivel: 'AMARILLO', razon: razon + ' · la respuesta no salió', accion: 'RETENIDO (no enviado) · revisar manualmente' }
     : { estado: 'error', nota: 'Hospitable ' + env.code, nivel: 'AMARILLO', razon: 'Fechas ocupadas: no se pudo enviar la respuesta a la consulta', accion: 'revisar manualmente' });
 }
 function hubProgramados_(resId) {
@@ -4668,6 +4697,7 @@ function hubSetAuto_(resId, on, quien) {
   return { ok: true, estado: on ? 'on' : 'off', ts: ts };
 }
 function hubResponder_(resId, texto, quien, canal, adj) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('hubResponder_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   texto = String(texto || '').trim();
   quien = String(quien || '').trim().slice(0, 80);
   /* Adjuntos del «+» (adjuntos.js): fotos por Hospitable o fotos y PDF por WhatsApp. Con adjuntos el texto puede ir vacío. */
@@ -5495,6 +5525,7 @@ function telsReserva_(resId) {
 }
 /* Escribir por WhatsApp desde la conversación de una reserva: al número indicado o al más probable. */
 function hubResponderWa_(resId, texto, quien, wa, adj) {
+  var espH = typeof envioEsperaRetener_ === 'function' ? envioEsperaRetener_('hubResponderWa_', arguments) : null; if (espH) return espH;   // ventana para deshacer (envioespera.js)
   texto = String(texto || '').trim();
   const ad = adjLeer_(adj); if (!ad.ok) return { ok: false, error: ad.error };
   if (!resId || (!texto && !ad.items.length)) return { ok: false, error: 'faltan datos' };
@@ -5899,9 +5930,10 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     EQ_MOSTRAR_ = null;   // tu equipo en esferas (equipos.js, #990): este turno lo marca si habló del equipo
     ENVIO_TURNO_ = texto;   // un envío a terceros sale solo con el sí o la orden de ESTE mensaje, sin las notas (envioconfirma.js)
     try { ENVIO_ORDEN_ANTES_ = envioOrdenAntes_(previos, texto); } catch (e) { ENVIO_ORDEN_ANTES_ = ''; console.error('envioOrdenAntes_: ' + e); }   // contesta «¿Qué le digo?»: su orden de antes sigue viva
+    try { ENVIO_PREVIO_ = envioPrevio_(previos); } catch (e) { ENVIO_PREVIO_ = ''; }   // lo que lee el juez de envíos (entregable.js)
     try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: ag.respuesta }; hechas = ag.hechas; }
     catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.' }; }
-    finally { ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; }
+    finally { ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; ENVIO_PREVIO_ = ''; }
   } else {
     const raw = claude_(CFG.MODELO_REDACTOR, 900, prompt_('OPERATIVO'), user, 0.2, fotos || []);
     try { r = JSON.parse(String(raw).match(/\{[\s\S]*\}/)[0]); } catch (e) { r = { respuesta: s_(raw) || 'No pude procesarlo. Intenta de nuevo.', acciones: [] }; }
@@ -5948,17 +5980,35 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
    Así, varios mensajes reenviados de otro chat más la instrucción del final se leen como un solo pedido. Mientras esperan,
    viven en ALMA_WHATSAPP con autor «operativo_pend»; opWaPronto (o el disparador de cada minuto) los junta y los procesa. */
 function opAgruparSeg_() { const n = Number(PropertiesService.getScriptProperties().getProperty('OP_AGRUPAR_SEG')); return n >= 5 && n <= 120 ? n : 20; }
+/* El disparador .after() de Apps Script llega hasta ~1 min tarde y se sumaba a los 20 s; ahora se agenda antes y opWaPronto
+   espera lo que falte en la misma ejecución (opWaEsperaViva_, reporte_llamadas.js): la regla de los 20 s de silencio no
+   cambia (Mejora de llamadas, #1428). */
+var OP_WA_ADELANTO_S_ = 15;
 function opWaProgramar_(seg) {
   try {
     if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'opWaPronto')) return;
-    ScriptApp.newTrigger('opWaPronto').timeBased().after((seg || opAgruparSeg_()) * 1000 + 2000).create();
+    const ms = Math.max(5, (seg || opAgruparSeg_()) - OP_WA_ADELANTO_S_) * 1000;
+    try { CacheService.getScriptCache().put('opwa_prog', String(Date.now() + ms), 600); } catch (e) {}
+    ScriptApp.newTrigger('opWaPronto').timeBased().after(ms).create();
   } catch (e) { console.error('opWaProgramar_: ' + e); }
 }
 function opWaPronto() {
   cupoCanal_('WhatsApp'); cupoFuncion_('opWaPronto');
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'opWaPronto').forEach(t => ScriptApp.deleteTrigger(t));
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;   // Hub apagado tras el corte: no atiende la cola aunque un webhook lo despierte (trasladocorte.js)
-  opWaProcesar_();
+  /* Cuánto llegó tarde el disparador (#1428): el Reporte de llamadas saca la mediana (rllRetrasoWa_). */
+  try {
+    const cache = CacheService.getScriptCache(), prog = cache.get('opwa_prog');
+    if (prog) {
+      cache.remove('opwa_prog');
+      const props = PropertiesService.getScriptProperties();
+      let L = []; try { L = JSON.parse(props.getProperty('OP_WA_RETRASOS') || '[]'); } catch (e) {}
+      L.push([Date.now(), Math.max(0, Date.now() - Number(prog))]);
+      props.setProperty('OP_WA_RETRASOS', JSON.stringify(L.slice(-60)));
+    }
+  } catch (e) { console.error('opWaPronto retraso: ' + e); }
+  const f = opWaProcesar_(), w = opWaEsperaViva_(f || 0);
+  if (w > 0 && !(typeof trasladoApagado_ === 'function' && trasladoApagado_())) { Utilities.sleep(w); opWaProcesar_(); }
 }
 function opWaProcesar_() {
   const props = PropertiesService.getScriptProperties(); if (props.getProperty('OP_WA_PEND') !== '1') return;
@@ -6002,6 +6052,7 @@ function opWaProcesar_() {
       if (rp && rp.tema) { try { temaMarcarWA_(g.map(x => x.fila), rp.tema); } catch (e) { console.error('temaMarcarWA_: ' + e); } }
     } catch (e) { console.error('opProcesar_: ' + e); waEnviar_(wa, 'No pude procesar tu mensaje. Intenta de nuevo en un momento.'); }
   });
+  return falta;
 }
 function opEjecutar_(adm, acciones, cfg, props) {
   const out = [], hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), ymd = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : '';
@@ -6210,6 +6261,8 @@ function dsBotApi_(body) {
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
+      case 'reporte_operacion': return json_(ropRobot_(body));   // Reporte de la operación ya: { dia } o { mes }; { ver } solo los números (reporteoperacion.js)
+      case 'reporte_guardar': return json_(reportesRobot_(body));   // una sesión de Claude deja un reporte armado en Centro de mando › Reportes; { lista } o { borrar } (reportes.js)
       case 'pagina_explicativa': return json_(pagRobot_(body));   // crear con datos de prueba, estado, HTML o borrar (paginaexplicativa.js)
       case 'gasto': return json_(gastoReporte_(body.mes, body.fresco || false));   // el reporte de gasto (gasto.js)
       case 'gasto_planes': return json_(body.planes ? (gastoPlanesGuardar_(body.planes), { ok: true, planes: gastoPlanes_() }) : { ok: true, planes: gastoPlanes_() });   // la tabla de planes desde los recibos: solo en la propiedad, nunca en el repo
@@ -6226,6 +6279,7 @@ function dsBotApi_(body) {
       case 'voz_transcript': return json_(vozTranscript_(body.id));
       case 'envio_fondo_prueba': return json_(envioFondoPrueba_(body));   // la guardia de envíos en segundo plano y en el «me encargo», contra una llamada real o textos de prueba, sin encolar ni enviar nada (envioconfirma.js)
       case 'envio_llamada_prueba': return json_(envioLlamadaPrueba_(body));   // la guardia de envíos contra una llamada real, sin encolar ni enviar nada (envioconfirma.js)
+      case 'envio_juez_traza': return json_({ ok: true, traza: JSON.parse(CacheService.getScriptCache().get('envio_juez_traza') || '[]') });   // el razonamiento del juez de envíos, sin textos (entregable.js)
       case 'voz_llamar': return json_(vozLlamar_(body.tel, body.motivo || ''));
       case 'voz_permiso': return json_(vozPermiso_(body.tel));
       case 'prog_ultimos': { const shP = hojaWaProg_(), nP = shP.getLastRow(); return json_({ ok: true, filas: nP < 2 ? [] : shP.getRange(Math.max(2, nP - 9), 1, Math.min(10, nP - 1), WAPROG_CAB_.length).getValues().map(v => ({ id: v[0], creado: v[1], para: v[3], cuando: v[6], zona: v[7], estado: v[9], resultado: String(v[10]).slice(0, 120) })) }); }   // diagnóstico (sin textos)
@@ -6237,6 +6291,7 @@ function dsBotApi_(body) {
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
+      case 'notas_voz_diag': return json_(notasVozDiag_(body.n));   // notas de voz de las pruebas: rastro de cada intento y los últimos audios en Drive (pruebaguiada.js)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)
       case 'stt_respaldo': case 'stt_respaldo_estado': return json_(nrRobot_(body));   // manda notas guardadas por el respaldo de GitHub y lee su texto, sin entrarlas a ninguna conversación (notarespaldo.js)
       case 'calendario_estado': return json_(calendarioEstado_());
@@ -6249,7 +6304,8 @@ function dsBotApi_(body) {
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
-      case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; queda privada en Drive (pruebavisual.js)
+      case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)
+      case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)
       case 'pruebas_lista': return json_(pruebasListaRobot_());   // Alma › Pruebas: todas (registro y prototipos solos) con su archivo y las notas de los prototipos solos (pruebahistorial.js)
       case 'prueba_visual_leer': return json_(pvLeerRobot_(body));   // { id } → { html } de una prueba visual de la carpeta (para revisar que se ve en el armazón)
       case 'prueba_simular': return json_(pruebaSimularRobot_(body));   // una prueba guiada de punta a punta, sin mandar nada a Claudio (seco) y cerrada al final (pruebaguiada.js)

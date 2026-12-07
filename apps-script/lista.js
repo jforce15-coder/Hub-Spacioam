@@ -102,11 +102,18 @@ function listaMs_(x) { if (typeof x === 'number') return x; var t = Date.parse(S
    tipo (para aprender), riesgo, esfera, proyecto, ret, tema, huesped, propiedad } ── */
 function listaFuentes_(adm, o) {
   o = o || {}; var out = [], ahora = Date.now(), ppal = esAdminPrincipal_(adm), email = String(adm.email).toLowerCase();
+  /* La ficha de la voz (o.hasta, guardia 7-dic-2026, pc1796658549005): cada fuente revisa el plazo antes de empezar y apunta
+     sus ms en o.pasos; con o.seco, vigFiltrar_ no cierra nada (sin escribir ni candado: eso lo hace la pasada de cada hora). */
+  var vence = function () { if (o.hasta && Date.now() > o.hasta) { o.cortada = true; return true; } return false; };
+  var paso = function (k, t) { if (o.pasos) o.pasos[k] = (o.pasos[k] || 0) + (Date.now() - t); };
+  var vo = function (x) { if (o.seco) { x = x || {}; x.seco = true; } return x; }, tf;
+  if (vence()) return out;
+  tf = Date.now();
   var urgOrig = typeof CALLE_ORIGEN_URGENTE_ !== 'undefined' ? CALLE_ORIGEN_URGENTE_ : ['rojo', 'escalado', 'promesa'];
   /* 1 · Tarjetas «Necesita tu sí» (las mismas de Pendientes). */
   var pends = []; try { pends = pendFilas_(); } catch (e) { console.error('lista pend: ' + e); }
   var suyas = pends.filter(function (x) { return String(x.email).toLowerCase() === email && x.tipo === 'atencion' && pendVivo_(x, ahora); });
-  if (typeof vigFiltrar_ === 'function') suyas = vigFiltrar_('pendiente', suyas);
+  if (typeof vigFiltrar_ === 'function') suyas = vigFiltrar_('pendiente', suyas, vo());
   var rets = {}, temas = {};
   suyas.forEach(function (x) {
     if (x.ret_id) rets[String(x.ret_id)] = 1; if (x.tema_id) temas[String(x.tema_id)] = 1;
@@ -115,25 +122,34 @@ function listaFuentes_(adm, o) {
       nivel: urgOrig.indexOf(origen) >= 0 ? 1 : Number(x.importancia) >= 3 ? 2 : 2, creado: x.ts, espera: x.ts, actividad: x.ts, tipo: 'pend:' + (origen || 'otro'),
       esfera: String(x.area || ''), proyecto: String(x.proyecto || ''), ret: String(x.ret_id || ''), tema: String(x.tema_id || ''), conv: conv });
   });
+  paso('r_pend', tf);
   /* 2 · Lo de Desarrollo que le pregunta algo (solo el principal; la caché de un minuto de Pendientes). */
+  if (vence()) return out;
+  tf = Date.now();
   if (ppal && o.ses !== false) {
     try { var rc = pcDesarrollo_(o.ses || { email: adm.email }, adm); (rc && rc.ok ? rc.lista : []).filter(function (p) { return pendDesarrolloSeccion_(p) === 'atencion'; }).forEach(function (p) {
       out.push({ id: 'dv:' + p.id, fuente: 'desarrollo', fid: String(p.id), titulo: String(p.titulo || '').slice(0, 120), detalle: String(p.pregunta || p.resumen || '').slice(0, 300), nivel: 2,
         creado: ahora - 3600000, actividad: ahora - 3600000, tipo: 'desarrollo', esfera: 'proposito', proyecto: 'Desarrollo' }); }); } catch (e) { console.error('lista desarrollo: ' + e); }
   }
+  paso('r_dev', tf);
   /* 3 · Temas por retomar sin tarjeta. */
+  if (vence()) return out;
+  tf = Date.now();
   try {
-    var rl = retLeer_(adm); if (typeof vigFiltrar_ === 'function') rl = vigFiltrar_('retomar', rl, { adm: adm });
+    var rl = retLeer_(adm); if (typeof vigFiltrar_ === 'function') rl = vigFiltrar_('retomar', rl, vo({ adm: adm }));
     rl.forEach(function (x) {
       if (rets[String(x.id)]) return;
       out.push({ id: 'rt:' + x.id, fuente: 'retomar', fid: String(x.id), titulo: (retTema_(x) || String(x.texto)).slice(0, 120), detalle: String(x.texto || '').slice(0, 300),
         nivel: Number(x.imp) >= 3 && ahora - x.ts < 24 * 3600000 ? 1 : Number(x.imp) <= 1 ? 3 : 2, creado: x.ts, actividad: x.ult || x.ts, tipo: 'retomar:' + (x.origen || 'otro'), esfera: 'proposito', ret: String(x.id) });
     });
   } catch (e) { console.error('lista retomar: ' + e); }
+  paso('r_ret', tf);
   /* 4 · Decisiones del equipo abiertas y promesas al huésped (lo operativo de todos los administradores). */
+  if (vence()) return out;
+  tf = Date.now();
   var porConv = {};
   try {
-    var dD = decFilas_(), decs = typeof vigFiltrar_ === 'function' ? vigFiltrar_('decision', dD.filas) : dD.filas;
+    var dD = decFilas_(), decs = typeof vigFiltrar_ === 'function' ? vigFiltrar_('decision', dD.filas, vo()) : dD.filas;
     decs.filter(function (f) { return f.estado === 'abierta'; }).forEach(function (f) {
       var c = {}; try { c = JSON.parse(f.contexto || '{}') || {}; } catch (e) {}
       var t = listaMs_(f.creado), urg = /rojo|escal|urgen|emergen/i.test(String(f.origen || '') + ' ' + String(f.motivo || ''));
@@ -144,8 +160,11 @@ function listaFuentes_(adm, o) {
       porConv[it.conv] = it; out.push(it);
     });
   } catch (e) { console.error('lista decisiones: ' + e); }
+  paso('r_dec', tf);
+  if (vence()) return out;
+  tf = Date.now();
   try {
-    var dP = promFilas_(), proms = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dP.filas, { sh: dP.sh, filas: dP.filas }) : dP.filas;
+    var dP = promFilas_(), proms = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dP.filas, vo({ sh: dP.sh, filas: dP.filas })) : dP.filas;
     proms.filter(function (f) { return promViva_(f) && !(typeof promEsInterna_ === 'function' && promEsInterna_(f)); }).forEach(function (f) {
       var t = listaMs_(f.creada), v = listaMs_(f.vence), venc = f.estado === 'vencida';
       var d = porConv[String(f.conv_id)];
@@ -155,6 +174,7 @@ function listaFuentes_(adm, o) {
         huesped: jornadaPilaL_(f.huesped), propiedad: String(f.propiedad || '').slice(0, 30) });
     });
   } catch (e) { console.error('lista promesas: ' + e); }
+  paso('r_prom', tf);
   out.forEach(function (it) { it.area = listaArea_(it); it.riesgo = LISTA_RIESGO_RX_.test(it.titulo + ' ' + it.detalle); });
   /* Permisos por rol: el principal ve todo; los demás, lo operativo y lo administrativo, sin lo personal ni Desarrollo. */
   /* Lo privado de una conversación (familia, esferas personales, marca del principal, correos) pasa por la puerta única (privado.js). */
@@ -167,6 +187,7 @@ function jornadaPilaL_(n) { return typeof jornadaPila_ === 'function' ? jornadaP
 function listaArmar_(adm, o) {
   o = o || {}; var ahora = Date.now(), e = listaEst_(adm);
   var its = listaFuentes_(adm, o), visibles = [], esperando = [];
+  if (o.cortada) return { ok: true, cortada: true, items: [], areas: [], total: 0 };   // la ficha de la voz no alcanzó (o.hasta)
   its.forEach(function (it) {
     var pos = e.pos[it.id];
     if (pos && pos.hasta > ahora && !(it.actividad > pos.desde)) { it.pospuesto = new Date(pos.hasta).toISOString(); if (!o.todos) return; }   // vuelve antes con actividad nueva
@@ -324,8 +345,18 @@ function listaFrase_(x) {
   return (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(resto) && !/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+\s+[A-ZÁÉÍÓÚÑ(]/.test(resto) ? resto.charAt(0).toLowerCase() + resto.slice(1) : resto) + quien;
 }
 /* ── Para la ficha de la voz (retFicha_): lo más alto, sin abrir con ello. ── */
-function listaFicha_(adm) {
-  var l = null; try { l = listaRapida_(adm); } catch (e) { console.error('listaFicha_: ' + e); return null; }
+function listaFicha_(adm, o) {
+  var l = null;
+  try {
+    if (o && o.hasta) {   // la ficha de la voz (retFichaVoz_): la copia de la voz o armada con plazo y sin escribir
+      l = listaVozCache_(adm);
+      if (!l) {
+        l = listaArmar_(adm, { ses: false, seco: true, hasta: o.hasta, pasos: o.pasos || null });
+        if (l && l.cortada) return { cortada: true };
+        try { var t = JSON.stringify({ t: Date.now(), l: l }); if (t.length < 95000) { var c = CacheService.getScriptCache(); c.put('lista_c_' + listaClave_(adm), t, LISTA_CACHE_S_); c.put(listaVozClave_(adm), t, LISTA_VOZ_S_); } } catch (e) {}
+      }
+    } else l = listaRapida_(adm);
+  } catch (e) { console.error('listaFicha_: ' + e); return null; }
   if (!l || !l.items.length) return null;
   var porArea = l.areas.filter(function (a) { return a.total; }).map(function (a) { return a.total + ' ' + a.n.toLowerCase(); }).join(', ');
   var bloque = '\n\nLA LISTA DE ALMA (' + l.total + ': ' + porArea + '). NUNCA abras con un pendiente ni lo saques tú: al terminar, la app lo dice si toca. Si pregunta qué tiene pendiente, usa secretaria con «¿Qué tengo pendiente?» y sigue el recorrido (uno a la vez, con sus datos; hacer, posponer, pasar a alguien o descartar).\n' +

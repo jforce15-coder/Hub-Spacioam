@@ -814,7 +814,8 @@ nadie cobra de más sin un nuevo sí).
    Sigue como propuesta, sin objeción de Juan: se mide con lo que el creador vende **en el mes**, y cada tramo paga su
    porcentaje solo sobre el dinero que cae en él (como los impuestos, sin saltos). Ejemplo: US$10 000 en el mes →
    600 + 1 100 + 2 000 + 1 350 = US$5 050 para el creador (50,5 %).
-4. **Cómo se cobra lo usado.** A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
+4. **Cómo se cobra lo usado.** Decidido (Juan, 6-dic-2026): **C, la persona elige**, y la opción **A** (una vez al mes, con
+   tope) viene marcada por defecto como la que recomendamos; B (recarga) queda como la otra opción. Opciones: A) **se suma y se cobra una vez al mes**, nunca más del tope, con el detalle por
    proyecto · B) se **recarga por adelantado** (p. ej. US$20) y se descuenta · C) la persona elige. Recomendado: **A**:
    es lo más parecido a «gratis y pagas lo que usas», y el tope protege a la persona; cada proyecto igual pide su sí.
 5. **Qué pasa con el 80/20 de la Vitrina sin plan de pago** (sección 3g: el creador gratuito gana 20 % hasta que paga). Ya no aplica (3 bis = A, Juan, 6-dic-2026): todo creador va por la Escala del creador.
@@ -822,10 +823,20 @@ nadie cobra de más sin un nuevo sí).
    haya gastado un mínimo en uso (p. ej. US$20 en total) · C) se queda igual, y para salir del 80/20 se paga una cuota
    única. Recomendado: **B**: sin suscripción, el que ya usa Alma de verdad gana lo normal, y nadie vende en la Vitrina
    gratis a costa de Spacio AM.
-6. **Cómo decide Alma entre producto final y desarrollo.** A) **con la tabla de arriba, y si no queda claro pregunta una
+6. **Cómo decide Alma entre producto final y desarrollo.** Decidido (Juan, 6-dic-2026), distinto a las opciones: **Alma lo
+   razona, no lo pregunta por costumbre ni usa una tabla fija** (igual que el **Entregable** de los envíos, decisión 012).
+   · Si piden una cosa (una imagen, una canción, un audio, un PDF, una página: un archivo), es **producto final** y se entrega.
+   · Si piden una solución («tengo un problema con esto», «quiero crear una solución»), Alma ofrece las dos, en una frase:
+     «Esto lo puedo ejecutar y te lo entrego, o prefieres tener un desarrollo propio donde tú configures todo».
+   · Recomienda el **desarrollo** solo cuando la tarea se va a repetir muchas veces, no una o dos. Editar un producto final
+     no es lo mismo que tener un editor: quien quiere videos listos (o retocar el que recibió) no necesita un editor de video.
+   · Es un sistema que aprende: Alma guarda qué recomendó, qué eligió la persona y si después repitió la tarea, y con eso
+     afina su criterio (cuántas veces cuenta como «muchas», qué pedidos suelen terminar en desarrollo).
+   Las opciones que se dieron eran: A) **con la tabla de arriba, y si no queda claro pregunta una
    sola cosa** · B) siempre le pregunta a la persona · C) siempre propone producto final y ofrece el desarrollo después.
    Recomendado: **A**.
-7. **Cuánto es gratis.** A) **una cantidad de tokens de Alma al mes** (p. ej. el gratuito de por vida de la sección 3g,
+7. **Cuánto es gratis.** Decidido (Juan, 7-dic-2026): **A**, una cantidad de tokens de Alma al mes sin tarjeta, y
+   después se paga lo que se usa (con el cobro de la decisión 4). Opciones: A) **una cantidad de tokens de Alma al mes** (p. ej. el gratuito de por vida de la sección 3g,
    US$10 de costo) y después se paga lo que se usa · B) nada gratis: solo lo que no cuesta (voz local, ver datos) ·
    C) gratis solo el primer mes. Recomendado: **A**: la persona prueba Alma de verdad sin tarjeta, y el costo para
    Spacio AM ya está medido y acotado.

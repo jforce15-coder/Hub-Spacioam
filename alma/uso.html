@@ -2,13 +2,14 @@
 <html lang="es">
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF8F6">
 <title>Uso · Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
-<!-- Ajustes → Uso (issue #318): cuánto queda hoy del cupo de Google (lo comparten todas las apps de la cuenta), qué lo
+<!-- Centro de mando › Reportes → Cupos de Google e IA (antes Ajustes → Uso; issue #318): cuánto queda hoy del cupo de Google (lo comparten todas las apps de la cuenta), qué lo
      gasta, cuánto va de IA y qué se pausa en cada nivel. Solo el administrador principal (apps-script/cupo.js, acción «uso»). -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
@@ -79,7 +80,7 @@
 <body>
 <main>
   <div class="barra">
-    <a class="redondo" href="gasto.html" aria-label="Volver al gasto de Alma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a class="redondo" href="inicio.html#reportes" aria-label="Volver a Reportes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
     <div class="t">Gasto de Alma · Cupos de Google</div>
     <button type="button" class="redondo" id="b-recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
@@ -117,7 +118,7 @@
     /* portada */
     var pt = el("div", "portada"); pt.appendChild(el("small", "", "Cupo de Google · hoy"));
     pt.appendChild(el("h1", "", "Te queda " + queda + " %"));
-    pt.appendChild(el("p", "", H.alcanza ? "A este ritmo alcanza para hoy." : "A este ritmo se acaba a las " + H.horaAgotado + ". Lo de fondo ya se cuida solo; mira abajo qué lo gasta."));
+    pt.appendChild(el("p", "", H.alcanza ? "A este ritmo alcanza para hoy." : "A este ritmo se acaba a las " + SAHora.deTexto(H.horaAgotado) + " Lo de fondo ya se cuida solo; mira abajo qué lo gasta."));
     C.appendChild(pt);
     /* batería */
     var bt = el("div", "bateria " + (H.nivel || "verde")); bt.setAttribute("role", "img"); bt.setAttribute("aria-label", "Queda " + queda + " % del cupo de hoy");
@@ -168,7 +169,7 @@
     C.appendChild(nv);
     if (R.agotado && R.agotado.ts) C.appendChild(el("p", "nota", "La última vez que Google cortó: " + new Date(R.agotado.ts).toLocaleDateString("es", { day: "numeric", month: "short" }) + " a las " + (R.agotado.hora || "") + ", con " + (R.agotado.contado || 0) + " llamadas contadas. Límite que usa la batería: " + (H.limite || "") + "."));
     C.appendChild(el("p", "nota", (R.nunca || "") + (R.pausas === false ? " Las pausas están apagadas (CUPO_PAUSAR = 0): solo se cuenta." : "") + " Te aviso cuando cambia el nivel y si a este ritmo el día pasa del 80 %."));
-    C.appendChild(el("p", "nota", "Actualizado: " + new Date(R.actualizado || Date.now()).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) + "."));
+    C.appendChild(el("p", "nota", "Actualizado: " + SAHora.texto(R.actualizado || Date.now())));
   }
   /* Las últimas salidas con el Modo calle (ALMA_CALLE_USO): cuánto duró, cuánta batería se fue por hora y cuántas veces
      despertó (y cuántas fueron falsas) por hora. Sin salidas, no se muestra nada. */
@@ -181,7 +182,7 @@
     var box = el("div", "calle");
     u.forEach(function (x) {
       var d = new Date(x.inicio), f = el("div", "sal"), t = el("b", "", isNaN(d) ? "Salida" : d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" }));
-      if (!isNaN(d)) t.appendChild(el("small", "", d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) + " · " + n1(x.minutos) + " min"));
+      if (!isNaN(d)) t.appendChild(el("small", "", SAHora.texto(d) + " · " + n1(x.minutos) + " min"));
       f.appendChild(t);
       f.appendChild(el("span", "", "Batería: " + (x.bateriaHora != null ? n1(x.bateriaHora) + " % por hora" : "sin dato") + (x.bateriaGastada != null ? " (" + n1(x.bateriaGastada) + " % en total)" : "")));
       f.appendChild(el("span", "", "Despertó " + n1(x.despertaresHora) + " por hora · falsos " + n1(x.falsosHora) + " por hora" + (x.pedidos != null ? " · " + n1(x.pedidos) + " pedidos" : "")));
@@ -205,7 +206,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-05-tranquila"></script>
+<script src="../js/sa-nav.js?v=2026-12-07-reportes"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

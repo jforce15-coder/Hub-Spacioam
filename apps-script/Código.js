@@ -5975,17 +5975,35 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
    Así, varios mensajes reenviados de otro chat más la instrucción del final se leen como un solo pedido. Mientras esperan,
    viven en ALMA_WHATSAPP con autor «operativo_pend»; opWaPronto (o el disparador de cada minuto) los junta y los procesa. */
 function opAgruparSeg_() { const n = Number(PropertiesService.getScriptProperties().getProperty('OP_AGRUPAR_SEG')); return n >= 5 && n <= 120 ? n : 20; }
+/* El disparador .after() de Apps Script llega hasta ~1 min tarde y se sumaba a los 20 s; ahora se agenda antes y opWaPronto
+   espera lo que falte en la misma ejecución (opWaEsperaViva_, reporte_llamadas.js): la regla de los 20 s de silencio no
+   cambia (Mejora de llamadas, #1428). */
+var OP_WA_ADELANTO_S_ = 15;
 function opWaProgramar_(seg) {
   try {
     if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'opWaPronto')) return;
-    ScriptApp.newTrigger('opWaPronto').timeBased().after((seg || opAgruparSeg_()) * 1000 + 2000).create();
+    const ms = Math.max(5, (seg || opAgruparSeg_()) - OP_WA_ADELANTO_S_) * 1000;
+    try { CacheService.getScriptCache().put('opwa_prog', String(Date.now() + ms), 600); } catch (e) {}
+    ScriptApp.newTrigger('opWaPronto').timeBased().after(ms).create();
   } catch (e) { console.error('opWaProgramar_: ' + e); }
 }
 function opWaPronto() {
   cupoCanal_('WhatsApp'); cupoFuncion_('opWaPronto');
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'opWaPronto').forEach(t => ScriptApp.deleteTrigger(t));
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return;   // Hub apagado tras el corte: no atiende la cola aunque un webhook lo despierte (trasladocorte.js)
-  opWaProcesar_();
+  /* Cuánto llegó tarde el disparador (#1428): el Reporte de llamadas saca la mediana (rllRetrasoWa_). */
+  try {
+    const cache = CacheService.getScriptCache(), prog = cache.get('opwa_prog');
+    if (prog) {
+      cache.remove('opwa_prog');
+      const props = PropertiesService.getScriptProperties();
+      let L = []; try { L = JSON.parse(props.getProperty('OP_WA_RETRASOS') || '[]'); } catch (e) {}
+      L.push([Date.now(), Math.max(0, Date.now() - Number(prog))]);
+      props.setProperty('OP_WA_RETRASOS', JSON.stringify(L.slice(-60)));
+    }
+  } catch (e) { console.error('opWaPronto retraso: ' + e); }
+  const f = opWaProcesar_(), w = opWaEsperaViva_(f || 0);
+  if (w > 0 && !(typeof trasladoApagado_ === 'function' && trasladoApagado_())) { Utilities.sleep(w); opWaProcesar_(); }
 }
 function opWaProcesar_() {
   const props = PropertiesService.getScriptProperties(); if (props.getProperty('OP_WA_PEND') !== '1') return;
@@ -6029,6 +6047,7 @@ function opWaProcesar_() {
       if (rp && rp.tema) { try { temaMarcarWA_(g.map(x => x.fila), rp.tema); } catch (e) { console.error('temaMarcarWA_: ' + e); } }
     } catch (e) { console.error('opProcesar_: ' + e); waEnviar_(wa, 'No pude procesar tu mensaje. Intenta de nuevo en un momento.'); }
   });
+  return falta;
 }
 function opEjecutar_(adm, acciones, cfg, props) {
   const out = [], hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), ymd = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : '';

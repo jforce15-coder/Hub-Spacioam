@@ -40,6 +40,7 @@
     ".sap.on{opacity:1;transform:none}.sap *{box-sizing:border-box}.sap button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.sap button:focus-visible{outline:2px solid #E9826A;outline-offset:2px}",
     /* Arriba: Atrás, la roca de Alma y la píldora Comentar · Micrófono · Compartir · Más */
     ".sap-top{flex:none;position:relative;display:flex;align-items:center;gap:10px;padding:8px 14px 4px}",
+    ".sap-asa{position:absolute;left:50%;top:3px;width:40px;height:5px;margin-left:-20px;border-radius:999px;background:rgba(35,33,31,.22);pointer-events:none}",
     ".sap-atras{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #DDD8D2;background:#fff;color:#23211F;display:grid;place-items:center;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
     /* El hueco de la roca: del tamaño «bandeja» de ROCA.tamanos (46 px, el de la roca en Pendientes); la roca va encima */
     ".sap-roca{flex:none;width:46px;height:46px;margin:0 6px;position:relative}",   // con aire: la roca crece con la voz y nunca toca Atrás
@@ -168,16 +169,48 @@
   /* «Debería: …» una sola vez: los guiones ya escriben «Debería…» (CLAUDE.md §7) y la pantalla lo repetía. */
   function deberiaTxt(s) { s = String(s || "").trim(); return /^deber[ií]a\b/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : "Debería: " + s; }
 /* Deslizar hacia abajo para regresar, SOLO desde la barra de arriba (Juan, 7-dic-2026: eligió A, «desde la barra de arriba»;
-     B, desde cualquier parte, cerraba la prueba sin querer al subir en el prototipo). deslizaBaja: ¿el dedo bajó DESLIZA.px o
-     más y más de lo que se fue de lado? deslizarCierra(barra, fn) lo escucha en esa barra; los botones de la barra siguen
-     siendo toques. Ninguna otra parte de la prueba cierra al deslizar. */
-  var DESLIZA = { px: 70 };
-  function deslizaBaja(dy, dx) { return dy >= DESLIZA.px && dy > Math.abs(dx || 0); }
-  function deslizarCierra(barra, fn) {
-    var p0 = null; barra.style.touchAction = "none";
-    barra.addEventListener("pointerdown", function (e) { p0 = e.target.closest && e.target.closest("button,a,input,[role=button]") ? null : [e.clientX, e.clientY]; });
-    barra.addEventListener("pointerup", function (e) { var p = p0; p0 = null; if (p && deslizaBaja(e.clientY - p[1], e.clientX - p[0])) fn(); });
-    barra.addEventListener("pointercancel", function () { p0 = null; });
+     B, desde cualquier parte, cerraba la prueba sin querer al subir en el prototipo). Cómo se siente: C, «Mi mejorado» (Juan,
+     7-dic-2026, banco «Deslizar para regresar, como en Mi»): la prueba sigue al dedo como el panel de avisos de Mi; si la
+     sueltas pasado un cuarto de la pantalla (DESLIZA.parte) o con un tirón rápido (DESLIZA.tiron px/ms, al menos DESLIZA.min px)
+     se va; si no, regresa a su lugar con un pequeño rebote. deslizaBaja decide; deslizarCierra(barra, hoja, fn, op) lo escucha
+     en esa barra y mueve la hoja. op.vuelve: la hoja regresa a su lugar al cerrar (como «Listo» de pantalla completa);
+     op.asoma(on): deja ver lo de debajo mientras se arrastra (la prueba lo tapa para no gastar, tapar).
+     Los botones de la barra siguen siendo toques. Ninguna otra parte de la prueba cierra al deslizar. */
+  var DESLIZA = { parte: 0.25, tiron: 0.6, min: 24, ms: 340 };
+  function deslizaBaja(dy, dx, v, alto) { return dy > Math.abs(dx || 0) && (dy >= (alto || 800) * DESLIZA.parte || ((v || 0) >= DESLIZA.tiron && dy >= DESLIZA.min)); }
+  function deslizarCierra(barra, hoja, fn, op) {
+    op = op || {}; var p = null, asomo = 0, quieto = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var VA = "transform " + DESLIZA.ms + "ms cubic-bezier(.22,.61,.36,1),opacity .34s", REBOTA = "transform .5s cubic-bezier(.3,1.35,.55,1)";
+    function pon(y, como) {
+      hoja.style.transition = quieto || !como ? "none" : como;
+      hoja.style.transform = y > 0 ? "translateY(" + Math.round(y) + "px)" : "";
+      hoja.style.borderRadius = y > 0 ? "26px 26px 0 0" : "";
+    }
+    barra.style.touchAction = "none";
+    barra.addEventListener("pointerdown", function (e) {
+      if (e.target.closest && e.target.closest("button,a,input,[role=button]")) { p = null; return; }
+      p = { x: e.clientX, y: e.clientY, ly: e.clientY, lt: e.timeStamp, v: 0 };
+      try { barra.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    barra.addEventListener("pointermove", function (e) {
+      if (!p) return;
+      p.v = (e.clientY - p.ly) / Math.max(1, e.timeStamp - p.lt); p.ly = e.clientY; p.lt = e.timeStamp;
+      var dy = Math.max(0, e.clientY - p.y);
+      if (dy > 4 && !asomo && op.asoma) { asomo = 1; op.asoma(true); }
+      if (!quieto) pon(dy);
+    });
+    function regresa() {   // de vuelta a su lugar; al terminar, la hoja recupera su propia transición (el desvanecido al salir)
+      var a = asomo; asomo = 0; pon(0, REBOTA);
+      setTimeout(function () { if (p) return; hoja.style.transition = ""; if (a && op.asoma) op.asoma(false); }, 520);
+    }
+    barra.addEventListener("pointerup", function (e) {
+      var q = p; p = null; if (!q) return;
+      var dy = Math.max(0, e.clientY - q.y), alto = w.innerHeight || 800;
+      if (!deslizaBaja(dy, e.clientX - q.x, q.v, alto)) { regresa(); return; }
+      if (op.vuelve) { fn(); regresa(); return; }
+      asomo = 0; pon(alto, VA); fn();   // se va hacia abajo mientras se desvanece; la hoja se quita al cerrar
+    });
+    barra.addEventListener("pointercancel", function () { if (p) { p = null; regresa(); } });
   }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
   var ICO = {
@@ -562,6 +595,11 @@
         if (despues && despues.then) { var listo = false, ok = function () { if (!listo) { listo = true; cerrarOk(); } }; despues.then(ok, ok); setTimeout(ok, 6000); }
         else cerrarOk();
       };
+      /* Mientras se arrastra la barra de arriba, lo de debajo se vuelve a ver (deslizarCierra, op.asoma) */
+      function asoma(on) {
+        if (on && S.tapa) { S.tapa = false; tapar(false); }
+        else if (!on && !S.tapa && S.vivo && !S.enApp) { S.tapa = true; tapar(true); }
+      }
       function salir() {
         var aMedias = !soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length, guarda = null;
         if (aMedias) { try { guarda = Promise.resolve(api.terminar({ prueba_id: S.prueba.id, salir: true })); } catch (e) {} }
@@ -599,7 +637,7 @@
         A.root = root;
         var top = el("div", "sap-top");
         var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at);
-        deslizarCierra(top, function () { salir(); });   // A: desde la barra de arriba (deslizarCierra)
+        top.appendChild(el("span", "sap-asa")); deslizarCierra(top, root, function () { salir(); }, { asoma: asoma });   // C: desde la barra de arriba, la prueba sigue al dedo (deslizarCierra)
         /* LA ROCA DE VERDAD (Juan, 7-dic-2026: «Alma está como estática en esta pantalla… deberíamos de poder moverla del
            lugar, poder interactuar con ella como lo hacemos en cualquier otra pantalla»). Aquí no se dibuja otra piedra: este
            es su HUECO (data-sa-hueco) y la roca del inicio (js/sa-nav.js, huecoDe) viene a ponerse encima, viva: respira, se
@@ -631,7 +669,7 @@
         var esc = el("div", "sap-esc"); A.esc = esc;
         A.marco = el("div", "sap-marco"); A.pant = el("div", "sap-pant"); A.marco.appendChild(A.pant); esc.appendChild(A.marco);
         var gr = el("button", "sap-grande"); gr.type = "button"; gr.setAttribute("aria-label", "Pantalla completa"); gr.title = "Pantalla completa"; gr.innerHTML = svg(ICO.grande, 18); gr.onclick = function () { completa(true); }; esc.appendChild(gr);
-        var fb = el("div", "sap-fbar"), li = el("button", "", "Listo"); li.type = "button"; li.setAttribute("aria-label", "Salir de pantalla completa"); li.onclick = function () { completa(false); }; fb.appendChild(li); deslizarCierra(fb, function () { completa(false); });
+        var fb = el("div", "sap-fbar"), li = el("button", "", "Listo"); li.type = "button"; li.setAttribute("aria-label", "Salir de pantalla completa"); li.onclick = function () { completa(false); }; fb.appendChild(li); deslizarCierra(fb, root, function () { completa(false); }, { vuelve: true, asoma: asoma });
         A.rocaFull = el("div", "sap-roca"); A.rocaFull.setAttribute("aria-hidden", "true"); fb.appendChild(A.rocaFull);   // en pantalla completa la roca va aquí, junto a Listo (completa)
         fb.appendChild(el("small", "", "Dos dedos para acercar"));
         var me = el("button", "", "−"); me.type = "button"; me.setAttribute("aria-label", "Alejar"); me.onclick = function () { zoom(S.zoom - 0.5); }; fb.appendChild(me);

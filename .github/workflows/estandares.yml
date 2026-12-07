@@ -600,6 +600,8 @@ jobs:
       - name: Cupo agotado, la voz lo dice claro, se pausa lo de fondo y lo contado queda como límite (dobles)
         # 17-nov (#737): Google cortó a las 15:26 y la app de Alma saludaba y colgaba en cada llamada (también desde el Modo Inicio).
         run: node .github/cupo-agotado.js apps-script
+      - name: Alma le pide tareas al Departamento de Navegación, solo Juan y sin soltar la llave (dobles)
+        run: node .github/navegacion-alma.js apps-script
 
       - name: Registro de pruebas del Modo inicio, solo dentro de su ventana y sin lo que se dijo (dobles)
         # 18-nov-2026: Juan pidió registrar sus pruebas del Modo inicio durante dos horas (#764).

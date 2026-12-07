@@ -466,6 +466,9 @@ jobs:
       - name: Mapas, una propuesta del repo aparece una sola vez como borrador de Juan y no pisa el suyo (dobles)
         # 7-dic: Juan pidió que el borrador de mejoras de Alma (lo de Chase AI) aparezca en Pendientes › Mapas.
         run: node .github/mapas-propuesta.js apps-script
+      - name: Recibos de Alma, cada pedido con su nivel (1 sin IA, 2 rápido, 3 completo) sin frenar el turno (dobles)
+        # 7-dic: Juan pidió lo de Chase AI: ver en qué nivel se contesta cada pedido; se anota en la caché y se vuelca cada minuto.
+        run: node .github/recibos.js apps-script
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
       - name: Responder en el hilo, reenvíos de Gmail, iPhone y Outlook, nada sale sin el sí, adjuntos y la búsqueda con y sin tildes (dobles)

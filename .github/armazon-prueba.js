@@ -14,6 +14,9 @@
      4. ELEGIR: tocar una píldora solo la muestra (también en el banco); solo «Elegir» (confirmar) manda api.elegir y «Deshacer»
         manda la opción vacía; las píldoras y la tira envuelven, nunca se cortan; una pregunta y su pestaña del banco son una;
      5. EL BANCO se reúsa: el archivo va tal cual con su adaptador, que esconde su cabecera, su dock y su «Comenta».
+     6. DESLIZAR PARA REGRESAR (Juan, 7-dic-2026: «A»): solo desde la barra de arriba (sap-top sale; la de pantalla completa
+        vuelve), con deslizaBaja (bajar DESLIZA.px o más y más que de lado); los botones de la barra siguen siendo toques y
+        nada más de la prueba cierra al deslizar.
    node .github/armazon-prueba.js */
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..');
@@ -77,6 +80,19 @@ ok(/f\.srcdoc = conAdaptador\(r\.html\)/.test(UI) && /main\.banco>\.cab,main\.ba
 ok(/tipo !== "alma-armazon"/.test(cuerpo('adaptador')) && /m\.tipo === "alma-armazon"\) \{ delBanco\(m\)/.test(UI) && /svgDe\(/.test(UI) && !/innerHTML = [^;]*\bm\./.test(UI), '5 · el adaptador habla solo con postMessage y el armazón dibuja su ícono con lista blanca (nada de su HTML entra)');
 const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8'), v = (ini.match(/js\/sa-prueba\.js\?v=([\w-]+)/) || [])[1] || '';
 ok(/armazon/.test(v), '5 · inicio.html carga la versión del armazón (sa-prueba.js?v=…-armazon…)', 'sube el ?v= de js/sa-prueba.js en alma/inicio.html');
+
+
+/* 6 · Deslizar hacia abajo para regresar, solo desde la barra de arriba (A) */
+{
+  const f = cuerpo('deslizaBaja'), px = +((UI.match(/var DESLIZA = \{ px: (\d+) \}/) || [])[1]);
+  const baja = f ? new Function('DESLIZA', f + '; return deslizaBaja;')({ px }) : null;
+  ok(!!baja && px >= 50 && px <= 120 && baja(px, 0) && baja(px + 30, 20) && !baja(px - 1, 0) && !baja(px, px + 5) && !baja(-px, 0),
+    '6 · deslizaBaja: bajar ' + px + ' px o más y más que de lado regresa; de lado, hacia arriba o poquito no', 'js/sa-prueba.js');
+  const usos = UI.match(/deslizarCierra\(\w+, function/g) || [];
+  ok(usos.length === 2 && /deslizarCierra\(top, function \(\) \{ salir\(\); \}\)/.test(UI) && /deslizarCierra\(fb, function \(\) \{ completa\(false\); \}\)/.test(UI),
+    '6 · solo las dos barras de arriba escuchan el deslizar (sap-top sale de la prueba; la de pantalla completa vuelve); nada más cierra al deslizar (B no)', 'usa deslizarCierra solo en la barra de arriba');
+  ok(/closest\("button,a,input,\[role=button\]"\) \? null/.test(cuerpo('deslizarCierra')), '6 · en la barra, los botones siguen siendo toques (Atrás, la píldora, Listo)');
+}
 
 if (fallo) process.exit(1);
 console.log('Armazón de las pruebas: OK.');

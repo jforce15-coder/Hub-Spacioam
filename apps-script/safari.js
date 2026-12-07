@@ -5,7 +5,7 @@
    · Vincular: el script muestra un código de 6 números en su chip; Juan se lo dice a Alma o a Claudio («vincula el código
      482913») y la herramienta navegador_safari (accion vincular) lo aprueba. Solo el principal. El script recoge su llave de
      dispositivo una vez (vincular_estado) y la guarda en el iPad; el Hub guarda solo su huella (SAFARI_DISPOSITIVOS, máx. 3).
-   · Órdenes: Claudio (claudio.js: herramienta navegador_safari, por voz y por chat) o el robot (dsBot · «safari») dejan una orden en la cola (caché, 5 min);
+   · Órdenes: Alma por escrito (agente.js: navegador_safari, a demanda), Claudio (claudio.js: herramienta navegador_safari, por voz y por chat) o el robot (dsBot · «safari») dejan una orden en la cola (caché, 5 min);
      el script la toma («tomar», cada 2 s si hubo algo hace poco, cada 8 s si no, solo con Safari a la vista y sin pausa) y
      devuelve el resultado («resultado»). La herramienta espera el resultado hasta ~20 s.
    · Las mismas reglas que las Manos de Alma (manos.js): lo que compra, paga, envía, borra o confirma (⚠) pide el sí de Juan

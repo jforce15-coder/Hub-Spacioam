@@ -2,7 +2,7 @@
    1. vincular: el código del chip espera; solo el principal lo aprueba; la llave sale una sola vez y el Hub guarda su huella;
    2. sin llave válida no se toman órdenes; con Safari conectado, la orden va a la cola, el script la toma y el resultado vuelve;
    3. sin Safari a la vista (o en pausa) la herramienta lo dice y no encola;
-   4. está conectada en Claudio (claudio.js, por voz y por chat), en el robot y en doPost;
+   4. está conectada en Claudio (claudio.js), en el chat de Alma (agente.js), en el robot y en doPost;
    5. el script respeta las reglas de las Manos de Alma (⚠ pide permiso, lo privado es de Juan) y solo habla con el Hub.
    node .github/safari-navegador.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
@@ -67,10 +67,12 @@ cache.saf_visto = JSON.stringify({ t: Date.now() - 60000 });
 ok(/no responde/.test(herr(JUAN, { accion: 'leer' }).error || ''), '3 · sin Safari a la vista: lo dice');
 
 /* 4. conectada en todos lados */
-const cod = leer('Código.js'), cl = leer('claudio.js');
+const cod = leer('Código.js'), cl = leer('claudio.js'), ag = leer('agente.js');
 ok(/body\.safari && !body\.hub\) \{[^\n]*safariApi_\(body\)/.test(cod), '4 · doPost atiende al script (body.safari)');
 ok(/case 'safari': return json_\(safariHerr_\(/.test(cod), '4 · el robot (dsBot · safari)');
 ok(/'navegador_safari'\]/.test(cl) && /web\('navegador_safari', 'Maneja el Safari/.test(cl) && /herr === 'navegador_safari' \? safariHerr_\(adm, b\)/.test(cl), '4 · Claudio (claudio.js)');
+ok(/T\('navegador_safari'/.test(ag) && /case 'navegador_safari': return safariHerr_\(adm, inp\)/.test(ag), '4 · Alma por escrito (agente.js)');
+ok(/AG_SOLO_ESCRITO_ = \[[^\]]*'navegador_safari'/.test(ag), '4 · la llamada y el Modo calle no la ven');
 
 /* 5. el script */
 const us = fs.readFileSync(path.join(__dirname, '..', 'safari', 'navegador.user.js'), 'utf8');

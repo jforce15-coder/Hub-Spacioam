@@ -382,7 +382,7 @@ function agHerramientas_() {
     T('casa_comando', 'Prende o apaga algo de la casa (lista de Casa). Sin comando: la lista. Solo Juan.', { comando: s('Etiqueta y sala') }),
     /* Departamento de Navegación (navegacion.js): una tarea para el Safari de Juan; lo sensible lo confirma él en el iPad. */
     T('safari', 'Tarea para el Safari de Juan (Departamento de Navegación): buscar o leer en una web. Tarda; si sigue, mírala con ver. Solo Juan.',
-      { accion: { type: 'string', enum: ['pedir', 'ver', 'lista', 'cancelar', 'estado'] }, tarea: s('Qué hacer, dónde y qué traer'), id: s('Vacío = la última') }),
+      { accion: { type: 'string', enum: ['pedir', 'ver', 'lista', 'cancelar', 'estado'] }, tarea: s('Con las palabras de Juan. Sin sitio dicho = la página abierta; no inventes uno'), id: s('Vacío = la última') }),
     /* Lectura de la semana (lectura.js, T6): la fuente se prueba antes de guardarla. */
     T('lectura_ajustar', 'Temas y fuentes de la Lectura (Kindle); tema «+a,-b» marca. Sin datos: lista. Solo Juan.', { tema: AG_S_, url: s('RSS/web'), nombre: AG_S_, quitar: { type: 'boolean' } }),   // Ronda 10: «+a,-b» marca o desmarca en Mis temas (sin subir el tope)
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
@@ -1277,6 +1277,12 @@ function agPrepFin_(x) {
    herramienta. Check: .github/alma-no-se-desdice.js. */
 var AG_HECHAS_ETIQUETA_ = '[Hecho con herramienta en ese turno: ';
 var AG_HECHAS_REGLA_ = '\n\nLO QUE YA HICISTE: en la conversación, tus respuestas pueden terminar con «' + AG_HECHAS_ETIQUETA_ + '…]» o «[No se pudo en ese turno: …]». Son acciones registradas por el sistema, no palabras tuyas: lo «hecho» SÍ quedó hecho. Nunca digas que no lo hiciste ni te retractes de eso; si te preguntan su estado o dudas, revísalo con una herramienta y di lo que devuelva. La regla de no decir «listo» sin herramienta es solo para lo de este turno. Un pedido que «quedó pedido» (para Claudio, al equipo, en segundo plano) está pedido, NO terminado: si te preguntan si ya está listo, no digas «quedó» ni «listo»; mira su estado con una herramienta.';
+/* Esas notas las pone el sistema en el historial; si el modelo las imita en su respuesta, parecen una acción que nunca
+   pasó (7-dic-2026: «[Hecho con herramienta en ese turno: Navegación · en cola…]» dos veces sin que saliera ninguna
+   tarea a Safari). Se quitan de lo que Alma dice. Check: .github/alma-no-se-desdice.js. */
+function agSinNotaImitada_(txt) {
+  return String(txt || '').replace(/\s*\[(?:Hecho con herramienta en ese turno|No se pudo en ese turno):[^\]]*(?:\]|$)/g, '').trim();
+}
 function agHechasHistorial_(acciones) {
   var l = (acciones || []).filter(function (a) { return a && (a.resumen || a.texto); }).slice(0, 6);
   if (!l.length) return '';
@@ -1479,6 +1485,7 @@ function agCerrarTurno_(adm, final, ctx) {
   /* Con el plazo de la llamada ya vencido la tarjeta no se arma (vozcierre.js): la respuesta sale sin esperarla. */
   if (!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_)) {   try { tvCandidataTema_(adm); } catch (e) { console.error('tvCandidataTema_: ' + e); } }   // en una llamada, el pedido de un socio sin otra tarjeta: su tablero (tarjeta.js)
   var respFinal = final || (ctx.hechas.length ? 'Listo.' : 'Entendido.');
+  try { respFinal = agSinNotaImitada_(respFinal) || (ctx.hechas.length ? 'Listo.' : 'Entendido.'); } catch (e) { console.error('agSinNotaImitada_: ' + e); }
   try { respFinal = sinVoseo_(respFinal); } catch (e) { console.error('sinVoseo_: ' + e); }   // de tú, nunca voseo (sinvoseo.js; Juan, 3-dic-2026)
   try { respFinal = flPantalla_(adm, respFinal, ctx); } catch (e) { console.error('flPantalla_: ' + e); }   // fotos de un formulario de limpieza, en pantalla (formlimpieza.js)
   /* «Listo, le llegó» solo con un envío hecho en este turno (prometer.js, #583 T4): si no, «Todavía no salió: …». */

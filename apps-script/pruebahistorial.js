@@ -94,7 +94,7 @@ function phPvLista_(fresca) {
     while (it.hasNext()) {
       var f = it.next(), n = String(f.getName() || ''); if (!/\.html$/i.test(n)) continue;
       var t = String((f.getDescription && f.getDescription()) || '').trim() || n.replace(/^pv-[\d-]+-|\.html$/g, '').replace(/-/g, ' ');
-      l.push({ id: f.getId(), n: (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 90), ts: +f.getDateCreated() || 0 });
+      l.push({ id: f.getId(), n: (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 90), ts: +(f.getLastUpdated ? f.getLastUpdated() : 0) || +f.getDateCreated() || 0 });   // reemplazada: sube y se ve nueva
     }
   } catch (e) { console.error('phPvLista_: ' + e); return []; }
   l.sort(function (a, b) { return b.ts - a.ts; }); l = l.slice(0, PH_PV_MAX_);
@@ -103,9 +103,26 @@ function phPvLista_(fresca) {
 }
 function phPvRenovar_() { try { var c = CacheService.getScriptCache(); c.remove(PH_PV_CLAVE_); c.put(PH_SUCIO_, String(Date.now()), 21600); } catch (e) {} }
 
+/* ── Archivadas (Juan, 7-dic-2026: «revises todas las que están actualmente para evitar ese tema de los duplicados y que
+   hagamos una limpieza para que tengamos únicamente lo relevante»). Una prueba archivada sale de Pruebas sin borrarse: su
+   id queda en la propiedad ph_archivadas con la hora; si la prueba cambia después (un guion nuevo, un prototipo
+   reemplazado), vuelve sola. Robot: pruebas_archivar { ids: ["pr:…" | "pv:…"], volver? }. ── */
+var PH_ARCHIVO_ = 'ph_archivadas', PH_ARCHIVO_MAX_ = 400;
+function phArchivadas_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PH_ARCHIVO_) || '{}') || {}; } catch (e) { return {}; } }
+function pruebasArchivar_(ids, volver) {
+  ids = (Array.isArray(ids) ? ids : [ids]).map(function (x) { return String(x || '').trim(); }).filter(function (x) { return /^(pr|pv):[\w-]{4,80}$/.test(x); });
+  if (!ids.length) return { ok: false, error: 'ids va como lista de "pr:<proyecto>" o "pv:<archivo>" (los id de pruebas_lista).' };
+  var a = phArchivadas_(), t = Date.now();
+  ids.forEach(function (id) { if (volver) delete a[id]; else a[id] = t; });
+  var ks = Object.keys(a).sort(function (x, y) { return a[y] - a[x]; }).slice(0, PH_ARCHIVO_MAX_), o = {}; ks.forEach(function (k) { o[k] = a[k]; });
+  PropertiesService.getScriptProperties().setProperty(PH_ARCHIVO_, JSON.stringify(o));
+  phPvRenovar_();
+  return { ok: true, archivadas: volver ? [] : ids, vueltas: volver ? ids : [] };
+}
+
 /* El historial completo, de la más nueva a la más vieja. Puro sobre sus entradas (lo prueba .github/pruebas-historial.js). */
 function pruebaHistorial_(adm) {
-  var todas = microFilasTodas_(), porId = {}, usados = {}, email = String(adm && adm.email || '').toLowerCase(), lista = [];
+  var todas = microFilasTodas_(), porId = {}, usados = {}, email = String(adm && adm.email || '').toLowerCase(), lista = [], arch = phArchivadas_();
   todas.forEach(function (m) { porId[m.id] = m; });
   todas.forEach(function (m) {
     [m.guion, m.prueba && m.prueba.nuevo_guion].forEach(function (g) { if (!g) return; if (g.banco) usados[g.banco] = 1; (g.pasos || []).forEach(function (p) { if (p && p.visual) usados[p.visual] = 1; }); });
@@ -116,7 +133,7 @@ function pruebaHistorial_(adm) {
     if (usados[f.id]) return;   // ya es el banco de una prueba: se abre desde ella
     lista.push({ id: 'pv:' + f.id, titulo: f.n, tipo: 'ver', esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', estado: 'visual', ts: f.ts, banco: true, linea: PH_ESTADO_TX_.visual });
   });
-  return lista.sort(function (a, b) { return (b.ts - a.ts) || String(a.id).localeCompare(String(b.id)); });
+  return lista.filter(function (x) { return !(arch[x.id] && arch[x.id] >= x.ts); }).sort(function (a, b) { return (b.ts - a.ts) || String(a.id).localeCompare(String(b.id)); });
 }
 /* El historial guardado en la caché (10 min), si nada cambió después de armarlo; si no, se arma y se guarda. La hora se toma
    ANTES de armarlo: un cambio que llega mientras se arma lo deja viejo. */

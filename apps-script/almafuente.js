@@ -441,6 +441,12 @@ var ALMA_FUENTE_ = {
     ],
     "linea": "Navegador: mueve la página."
    },
+   "macro": {
+    "canales": [
+     "voz"
+    ],
+    "linea": "Navegador: recorrido repetido que sigue sin llamada."
+   },
    "abrir": {
     "canales": [
      "voz"

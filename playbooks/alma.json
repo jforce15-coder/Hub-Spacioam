@@ -169,6 +169,7 @@
       "tocar": { "canales": ["voz"], "linea": "Navegador: toca un elemento (lo marcado con ⚠ solo con su sí)." },
       "escribir": { "canales": ["voz"], "linea": "Navegador: escribe en un campo (nunca contraseñas ni tarjetas)." },
       "bajar": { "canales": ["voz"], "linea": "Navegador: mueve la página." },
+      "macro": { "canales": ["voz"], "linea": "Navegador: recorrido repetido que sigue sin llamada." },
       "abrir": { "canales": ["voz"], "linea": "En la app: abre una página o una búsqueda." },
       "correr_atajo": { "canales": ["voz"], "linea": "En la app: corre uno de sus atajos permitidos de iPhone." },
       "abrir_apple_pay": { "canales": ["voz"], "linea": "En la app: abre Apple Pay." },

@@ -167,6 +167,18 @@
   var MICV = { cuadro_ms: 800, voz: 0.06 };
   /* «Debería: …» una sola vez: los guiones ya escriben «Debería…» (CLAUDE.md §7) y la pantalla lo repetía. */
   function deberiaTxt(s) { s = String(s || "").trim(); return /^deber[ií]a\b/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : "Debería: " + s; }
+/* Deslizar hacia abajo para regresar, SOLO desde la barra de arriba (Juan, 7-dic-2026: eligió A, «desde la barra de arriba»;
+     B, desde cualquier parte, cerraba la prueba sin querer al subir en el prototipo). deslizaBaja: ¿el dedo bajó DESLIZA.px o
+     más y más de lo que se fue de lado? deslizarCierra(barra, fn) lo escucha en esa barra; los botones de la barra siguen
+     siendo toques. Ninguna otra parte de la prueba cierra al deslizar. */
+  var DESLIZA = { px: 70 };
+  function deslizaBaja(dy, dx) { return dy >= DESLIZA.px && dy > Math.abs(dx || 0); }
+  function deslizarCierra(barra, fn) {
+    var p0 = null; barra.style.touchAction = "none";
+    barra.addEventListener("pointerdown", function (e) { p0 = e.target.closest && e.target.closest("button,a,input,[role=button]") ? null : [e.clientX, e.clientY]; });
+    barra.addEventListener("pointerup", function (e) { var p = p0; p0 = null; if (p && deslizaBaja(e.clientY - p[1], e.clientX - p[0])) fn(); });
+    barra.addEventListener("pointercancel", function () { p0 = null; });
+  }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
   var ICO = {
     atras: '<path d="M15 5l-7 7 7 7"/>', comentar: '<path d="M4 12a8 7.5 0 1 1 3.6 6.3L4 20l1-3.6A7.3 7.3 0 0 1 4 12z"/>',
@@ -587,6 +599,7 @@
         A.root = root;
         var top = el("div", "sap-top");
         var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at);
+        deslizarCierra(top, function () { salir(); });   // A: desde la barra de arriba (deslizarCierra)
         /* LA ROCA DE VERDAD (Juan, 7-dic-2026: «Alma está como estática en esta pantalla… deberíamos de poder moverla del
            lugar, poder interactuar con ella como lo hacemos en cualquier otra pantalla»). Aquí no se dibuja otra piedra: este
            es su HUECO (data-sa-hueco) y la roca del inicio (js/sa-nav.js, huecoDe) viene a ponerse encima, viva: respira, se
@@ -618,7 +631,7 @@
         var esc = el("div", "sap-esc"); A.esc = esc;
         A.marco = el("div", "sap-marco"); A.pant = el("div", "sap-pant"); A.marco.appendChild(A.pant); esc.appendChild(A.marco);
         var gr = el("button", "sap-grande"); gr.type = "button"; gr.setAttribute("aria-label", "Pantalla completa"); gr.title = "Pantalla completa"; gr.innerHTML = svg(ICO.grande, 18); gr.onclick = function () { completa(true); }; esc.appendChild(gr);
-        var fb = el("div", "sap-fbar"), li = el("button", "", "Listo"); li.type = "button"; li.setAttribute("aria-label", "Salir de pantalla completa"); li.onclick = function () { completa(false); }; fb.appendChild(li);
+        var fb = el("div", "sap-fbar"), li = el("button", "", "Listo"); li.type = "button"; li.setAttribute("aria-label", "Salir de pantalla completa"); li.onclick = function () { completa(false); }; fb.appendChild(li); deslizarCierra(fb, function () { completa(false); });
         A.rocaFull = el("div", "sap-roca"); A.rocaFull.setAttribute("aria-hidden", "true"); fb.appendChild(A.rocaFull);   // en pantalla completa la roca va aquí, junto a Listo (completa)
         fb.appendChild(el("small", "", "Dos dedos para acercar"));
         var me = el("button", "", "−"); me.type = "button"; me.setAttribute("aria-label", "Alejar"); me.onclick = function () { zoom(S.zoom - 0.5); }; fb.appendChild(me);

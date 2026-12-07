@@ -62,8 +62,9 @@
   function call(action, payload) {
     if (!CFG.url) return Promise.resolve({ ok: false, error: 'no_url' });
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    /* Rehacer un mapa entero (mapasAjustar) escribe todo el mapa de nuevo: puede pasar del minuto. */
-    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, action === 'mapasAjustar' ? 150000 : LENTAS[action] ? 60000 : 25000);
+    /* Rehacer un mapa entero (mapasAjustar) escribe todo el mapa de nuevo: puede pasar del minuto. Una nota de voz larga
+       (pruebaNota: hasta 10 min de audio) sube, se guarda en Drive y se pasa a texto: también (Juan, 7-dic-2026). */
+    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, action === 'mapasAjustar' || action === 'pruebaNota' ? 150000 : LENTAS[action] ? 60000 : 25000);
     /* Enviar un mensaje: keepalive hace que el pedido termine de salir aunque se cierre la pestaña o se cambie de app;
        el servidor lo envía igual y avisa a quien lo escribió si no salió (apps-script/envio.js). */
     var seguir = SALEN[action] === 1;

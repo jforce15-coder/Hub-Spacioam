@@ -470,7 +470,9 @@
   /* Manda una nota guardada en el teléfono: ok → se borra de ahí; falla → queda, con la hora de su próximo intento */
   function nvMandar(api, o) {
     if (NV.yendo[o.cid]) return NV.yendo[o.cid];
-    var pr = Promise.resolve(api.nota(o)).then(function (r) { return r || { ok: false, error: "" }; }, function () { return { ok: false, error: "red" }; }).then(function (r) {
+    /* La marca de nota de voz viaja como nota_voz: «voz» sola la tomaba el Hub por la voz de ElevenLabs (Código.js) */
+    var envio = Object.assign({}, o, { nota_voz: !!o.voz }); delete envio.voz;
+    var pr = Promise.resolve(api.nota(envio)).then(function (r) { return r || { ok: false, error: "" }; }, function () { return { ok: false, error: "red" }; }).then(function (r) {
       delete NV.yendo[o.cid];
       if (r.ok) { nvBorrar(o.cid); return r; }
       var red = r.error === "timeout" || r.error === "red" || /^HTTP/.test(String(r.error));

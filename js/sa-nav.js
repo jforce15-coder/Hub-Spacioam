@@ -4228,9 +4228,9 @@
   function pvHace(ts) {
     ts = Number(ts); if (!ts) return "";
     var f = new Date(ts), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-    var h = w.SAHora && w.SAHora.texto ? w.SAHora.texto(f) : f.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
-    if (ts >= hoy.getTime()) return "hoy " + h;
-    if (ts >= hoy.getTime() - 864e5) return "ayer " + h;
+    var h = w.SAHora && w.SAHora.texto ? w.SAHora.texto(f) : "";   // SAHora va en el <head> de toda página
+    if (ts >= hoy.getTime()) return h ? "hoy " + h : "hoy";
+    if (ts >= hoy.getTime() - 864e5) return h ? "ayer " + h : "ayer";
     return pendFecha(ts) + (f.getFullYear() !== hoy.getFullYear() ? " " + f.getFullYear() : "");
   }
   function pvEl(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }

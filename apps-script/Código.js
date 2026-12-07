@@ -3900,6 +3900,7 @@ function hubApi_(body) {
       case 'calleUsoLeer': return json_(calleUsoLeer_(ses, body));                         // modo calle: las últimas salidas para Ajustes → Uso (solo el principal)
       case 'guiaCamino': return json_(guiaCamino_(ses, body));                             // Guía de camino: { destino, modo?, lat, lng } → la ruta paso a paso para el mapa y la voz de la app (guia.js)
       case 'vozHibrida': return json_(vozHibridaApi_(ses, body));                         // voz híbrida: { frases | texto } → la voz de Alma de ElevenLabs por frases (vozhibrida.js, #1012)
+      case 'recorridoHoja': return json_(recorridoHoja_(ses, body));                       // Macro de la app: { pedidos } → Mi los escribe en «insumos & gastos» (recorridohoja.js; solo el principal)
       case 'calleVoz': return json_(calleVoz_(ses, body));                                 // modo calle: { texto } → { audio } con la voz de Alma, para lo que la app dice sin audio (calle.js)
       case 'aliceVoz': return json_(aliceVoz_(ses, body));                                 // Modo Alice: { texto, idioma, previo? } → { audio } con la voz de Alma; nada se guarda (alice.js, #988)
       case 'aliceTraducir': return json_(aliceTraducir_(ses, body));                       // Modo Alice: { texto, de?, a } → { texto } (respaldo de la traducción de Apple)

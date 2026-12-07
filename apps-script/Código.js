@@ -2477,7 +2477,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
   /* aprender es el disparador de cada hora y corre muchas tareas (memoria, rutina de la hora, agentes…): lo que no tiene
@@ -3499,7 +3499,8 @@ function aprender() {
   try { vigSolSiToca_(); } catch (e) { console.error('vigSolSiToca_: ' + e); }   // el Vigilante de solicitudes: domingos desde las 22 h y lo que quedó a medias (vigilantesolicitudes.js)   // equipo de ahorro Pareto 80/20: cada lunes desde las 9 (gasto.js)   // la prueba del cerebro: cada lunes desde las 7 (cerebro_prueba.js)
   try { lecturaAsegurarActivador_(); lecturaSiToca_(null, { enCola: true }); } catch (e) { console.error('lectura: ' + e); }   // Lectura de la semana: el activador del sábado 7:00 de Madrid y, si no corrió, el envío del fin de semana; un armado por partes a medias sigue con su activador (lectura.js)
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
-  try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
+  try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }
+  try { ropSiToca_(); } catch (e) { console.error('ropSiToca_: ' + e); }   // Reporte de la operación: a las 7 programa su armado aparte (reporteoperacion.js)   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
   try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
@@ -6258,6 +6259,7 @@ function dsBotApi_(body) {
       case 'libro_resumen': return json_(libroResumen_(agPrincipal_(), body));   // Libro de transacciones, solo lee (libro.js)
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
+      case 'reporte_operacion': return json_(ropRobot_(body));   // Reporte de la operación ya: { dia } o { mes }; { ver } solo los números (reporteoperacion.js)
       case 'reporte_guardar': return json_(reportesRobot_(body));   // una sesión de Claude deja un reporte armado en Centro de mando › Reportes; { lista } o { borrar } (reportes.js)
       case 'pagina_explicativa': return json_(pagRobot_(body));   // crear con datos de prueba, estado, HTML o borrar (paginaexplicativa.js)
       case 'gasto': return json_(gastoReporte_(body.mes, body.fresco || false));   // el reporte de gasto (gasto.js)

@@ -64,9 +64,32 @@ function pvBancoDe_(proyecto) {
   return (g && pvId_(g.banco)) || '';
 }
 
-/* Robot: prueba_visual_subir { nombre, html, reemplaza?, proyecto?, nueva? } → { ok, id, nombre, actualizada, como }. */
+/* ── La Muestra de una prueba «Ya en la app» (Juan, 7-dic-2026: «Puede ser un video corto o una foto según sea el caso o
+   bien no colocar nada si no es necesario»; pruebaguiada.js, pruebaMuestra_). Se sube con el mismo robot:
+   prueba_visual_subir { nombre, muestra: 'foto' | 'video', mime, base64 } → { id }, y queda PRIVADA en la misma carpeta (no
+   sale en Pruebas como prototipo: la lista solo lee .html). La app la lee con pruebaVisual (pvLeer_ → { muestra }). ── */
+var PV_MUESTRA_TIPOS_ = { foto: 1, video: 1 };
+var PV_MUESTRA_MIME_ = { 'image/jpeg': 'foto', 'image/png': 'foto', 'image/webp': 'foto', 'image/gif': 'foto', 'video/mp4': 'video', 'video/quicktime': 'video' };
+var PV_MUESTRA_MAX_ = { foto: 1500000, video: 6000000 };   // un video CORTO (unos segundos): que no se caiga en el iPhone
+function pvMuestraSubir_(b) {
+  var tipo = String(b.muestra || '').trim().toLowerCase(), mime = String(b.mime || '').split(';')[0].trim().toLowerCase();
+  if (!PV_MUESTRA_TIPOS_[tipo]) return { ok: false, error: 'muestra va «foto» o «video».' };
+  if (PV_MUESTRA_MIME_[mime] !== tipo) return { ok: false, error: 'mime no es de ' + (tipo === 'foto' ? 'una foto (image/jpeg, image/png, image/webp o image/gif)' : 'un video (video/mp4 o video/quicktime)') + '.' };
+  var data = String(b.base64 || '').replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+  if (!data || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { ok: false, error: 'Falta el archivo en base64.' };
+  if (Math.floor(data.length * 3 / 4) > PV_MUESTRA_MAX_[tipo]) return { ok: false, error: tipo === 'foto' ? 'La foto pesa más de 1,5 MB: achícala.' : 'El video pesa más de 6 MB: que sea corto (unos segundos) y achicado.' };
+  var ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/quicktime': 'mov' }[mime];
+  var nombre = 'muestra-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd-HHmm') + '-' + pvNombre_(b.nombre) + '.' + ext;
+  var f = pvCarpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(data), mime, nombre));
+  try { if (b.nombre) f.setDescription(String(b.nombre).replace(/\s+/g, ' ').trim().slice(0, 90)); } catch (e) {}
+  return { ok: true, id: f.getId(), nombre: nombre, muestra: tipo, uso: 'Ponla en el guion de una prueba ya en la app: { "en_app": true, "muestra": { "tipo": "' + tipo + '", "id": "' + f.getId() + '" }, "pasos": [ … ] }. Sin muestra no se muestra nada.' };
+}
+
+/* Robot: prueba_visual_subir { nombre, html, reemplaza?, proyecto?, nueva? } → { ok, id, nombre, actualizada, como }.
+   Con muestra ('foto' | 'video'), mime y base64: sube la Muestra de una prueba ya en la app (pvMuestraSubir_). */
 function pvSubirRobot_(b) {
   b = b || {};
+  if (b.muestra) return pvMuestraSubir_(b);
   var html = String(b.html || '');
   if (!html.trim()) return { ok: false, error: 'Falta el html de la prueba visual.' };
   if (!/<(html|body|main|div|svg|canvas)\b/i.test(html)) return { ok: false, error: 'Eso no parece una página HTML.' };
@@ -105,10 +128,13 @@ function pvSubirRobot_(b) {
   return { ok: true, id: f.getId(), nombre: nombre, actualizada: !!destino, como: como, enlace: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + f.getId(), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
 }
 
-/* La app: pruebaVisual { id } → { ok, html, nombre } (solo el principal; lo revisa pruebaApi_). */
+/* La app: pruebaVisual { id } → { ok, html, nombre } (solo el principal; lo revisa pruebaApi_). Si el id es una Muestra
+   (foto o video de la misma carpeta): { ok, nombre, muestra: { tipo, mime, datos (base64) } }. */
 function pvLeer_(id) {
   id = pvId_(id); if (!id) return { ok: false, error: 'Falta la prueba visual.' };
   var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'Ya no encuentro esa prueba visual.' }; }
   if (!pvEnCarpeta_(f)) return { ok: false, error: 'Esa no es una prueba visual.' };
+  var mime = String(f.getMimeType ? f.getMimeType() : '').toLowerCase();
+  if (PV_MUESTRA_MIME_[mime]) return { ok: true, nombre: String(f.getName()), muestra: { tipo: PV_MUESTRA_MIME_[mime], mime: mime, datos: Utilities.base64Encode(f.getBlob().getBytes()) } };
   return { ok: true, nombre: String(f.getName()).replace(/^pv-[\d-]+-|\.html$/g, ''), html: f.getBlob().getDataAsString('UTF-8') };
 }

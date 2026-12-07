@@ -527,6 +527,8 @@
     ".san-scope .san-rep-tema{margin:12px 0 0;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-rep-mas{margin:0 0 4px 20px}.san-scope .san-rep-mas summary{min-height:44px;display:flex;align-items:center;list-style:none;cursor:pointer;font:600 11px Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-rep-mas summary::-webkit-details-marker{display:none}",
     ".san-scope .san-rep-mas button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;border:0;border-top:1px solid rgba(62,63,63,.06);background:none;padding:0 2px;font:500 12.5px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer;text-align:left}",
     ".san-scope .san-rep-rec{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px 20px}.san-scope .san-rep-rec button{min-height:40px;border:0;border-radius:999px;padding:0 14px;background:rgba(62,63,63,.07);font:600 11px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-rep-rec button.on{background:#3E3F3F;color:#FAF8F6}.san-scope .san-rep-rec em{flex-basis:100%;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}",
+    /* El Archivo (al final, plegado) y la marca de la Muestra en la fila */
+    ".san-scope .san-prh-arch .san-prh-nota{margin:2px 2px 4px;font:500 11.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-prh-arch .san-prh-f{opacity:.78}.san-scope .san-prh-f .mu{display:flex;align-items:center;gap:4px;margin-top:3px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#2F6B47}.san-scope .san-prh-f .mu svg{width:12px;height:12px}",
     ".san-scope .san-pv-fila .cu{padding:0 2px 14px 43px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#55524F}.san-scope .san-pv-fila .cu p{margin:0 0 8px}.san-scope .san-pv-fila .cu .md{font-size:12.5px;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-pv-fila .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
     ".san-scope .san-pc.san-pv-dec{padding:16px 16px 0;overflow:visible;border-radius:22px}.san-scope .san-pv-dq{display:flex;align-items:center;gap:8px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-dq>i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F2B08F,#E9826A 60%,#8FA5C8)}.san-scope .san-pv-dq.claudio>i{background:radial-gradient(circle at 35% 35%,#FFB25E,#E66A0E)}.san-scope .san-pv-dq .san-pv-u{margin-left:auto}",
     ".san-scope .san-pv-dt{margin:10px 0 4px;font:400 27px/1.1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
@@ -4537,7 +4539,22 @@
       if (faltan) { var mas = pvEl("div", "san-prh-f san-prh-mas"); mas.setAttribute("aria-hidden", "true"); mas.appendChild(textoORaya(pvEl("div"), null, "55%")); dt.appendChild(mas); if (dt.open && !H.copia) phTodo(true); }
       grid.appendChild(dt);
     });
+    phArchivo(grid, H);
     l.appendChild(grid);
+  }
+  /* El Archivo (Juan, 7-dic-2026): al final, plegado, lo archivado a mano (pruebas_archivar) y lo «Ya en la app» que ya
+     funcionó o se cerró hace archivo_dias días (el número llega del Hub: vive solo en PH_AUTO_DIAS_). Nada se borra: se
+     abre igual. Si la prueba cambia después, vuelve sola a su grupo. */
+  function phArchivo(grid, H) {
+    var A = H.archivo || [], total = Math.max(Number(H.archivo_n) || 0, A.length); if (!total || H.copia) return;
+    var faltan = total > A.length, dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g san-prh-arch"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", "archivo"); if (PV.phAb.archivo) dt.open = true;
+    var sm = pvEl("summary"); sm.appendChild(pvClave("Archivo", "#8E8A86")); sm.appendChild(pvEl("span", "n", String(total)));
+    sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16)); dt.appendChild(sm);
+    dt.appendChild(pvEl("p", "san-prh-nota", "Lo ya en la app que funcionó o se cerró pasa aquí " + (H.archivo_dias ? "a los " + H.archivo_dias + " días" : "solo") + ". Nada se borra."));
+    dt.addEventListener("toggle", function () { PV.phAb.archivo = dt.open; if (dt.open && faltan) phTodo(); });
+    A.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).forEach(function (x) { dt.appendChild(phFila(x)); });
+    if (faltan) { var mas = pvEl("div", "san-prh-f san-prh-mas"); mas.setAttribute("aria-hidden", "true"); mas.appendChild(textoORaya(pvEl("div"), null, "55%")); dt.appendChild(mas); if (dt.open) phTodo(true); }
+    grid.appendChild(dt);
   }
   /* Mapas (Juan, 6-dic-2026: «pongámoslo en Alma junto a Pruebas»): la librería de mapas de cómo funciona cada cosa, por
      esfera, con su borrador si lo tiene. Tocar uno abre alma/mapas.html en ese mapa (cfg.mapas.abrir), a pantalla completa:
@@ -4698,6 +4715,7 @@
     b.appendChild(phIcono(phClase({ k: x.tipo }, AL.prHist && AL.prHist.tipos)));   // la clase va en el ícono, sin su nombre
     var dv = pvEl("div"); dv.appendChild(x.copia ? textoORaya(pvEl("b"), x.titulo, "68%") : pvEl("b", "", x.titulo || "Prueba"));
     dv.appendChild(pvEl("em", "", [x.proyecto, phFecha(x)].filter(Boolean).join(" · ")));
+    if (x.muestra === "foto" || x.muestra === "video") { var mu = pvEl("span", "mu"); mu.innerHTML = svg(x.muestra === "video" ? '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>' : '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5.5-5.5L6 19"/>', 12); mu.appendChild(d.createTextNode(x.muestra === "video" ? "Con video" : "Con foto")); dv.appendChild(mu); }   // la Muestra: se ve arriba de los pasos
     if (x.linea) dv.appendChild(pvEl("small", "", x.linea)); else if (x.copia) dv.appendChild(textoORaya(pvEl("small"), null, "40%"));
     b.appendChild(dv); if (x.copia) return b;
     b.appendChild(pvEl("span", "ir", phProbar(x) ? (x.medias ? "Seguir ›" : "Probar ›") : "Ver ›"));
@@ -4718,7 +4736,7 @@
   /* El enlace directo (?prueba=<id>): cuando llega el historial, abre esa prueba; si no está en la lista, la pide igual. */
   function phIrA() {
     var id = PV.irA; if (!id || !phHay()) return;
-    var L = (AL.prHist && AL.prHist.ok && AL.prHist.lista) || [];
+    var L = ((AL.prHist && AL.prHist.ok && AL.prHist.lista) || []).concat((AL.prHist && AL.prHist.archivo) || []);   // también lo del Archivo
     if (!AL.prHist || AL.prHist.copia) return;   // espera la lista (la fresca: la copia no tiene ids)
     PV.irA = null;
     var x = L.filter(function (z) { return z.id === id || z.id === "pr:" + id || z.id === "pv:" + id || z.proyecto_id === id; })[0];

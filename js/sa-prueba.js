@@ -146,6 +146,9 @@
     ".sap-apie textarea{width:100%;box-sizing:border-box;min-height:70px;border:0;border-radius:20px;padding:12px 16px;background:rgba(250,248,246,.94);color:#3E3F3F;font:500 15px/1.45 Montserrat,system-ui,sans-serif;resize:none}.sap-apie textarea::placeholder{color:#938B8A}",
     ".sap-apie .bt{width:100%;display:flex;gap:10px}.sap-apie .bt button{flex:1;border:0;min-height:50px;border-radius:25px;background:rgba(250,248,246,.94);color:#3E3F3F;font:600 14px Montserrat,system-ui,sans-serif}.sap-apie .bt .sec{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
     ".sap-apie .sap-err{color:#FFC9BC}.sap.app .sap-fin p{color:rgba(255,253,251,.78)}.sap.app .sap-fin button{background:#FFFDFB;color:#3A2B2C}",
+    /* La Muestra (Juan, 7-dic-2026): foto o video corto de lo que cambió, arriba de los pasos; sin ella, nada (ni hueco) */
+    ".sap-muestra{margin:14px 0 0;max-width:min(100%,400px);min-width:150px;min-height:90px;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:rgba(250,248,246,.16);box-shadow:0 18px 40px -24px rgba(30,20,20,.6),inset 0 0 0 .5px rgba(255,255,255,.4)}",
+    ".sap-muestra img,.sap-muestra video{display:block;width:auto;max-width:100%;max-height:min(19vh,200px)}",
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
     "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
     ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
@@ -162,6 +165,8 @@
   function sonido(n) { try { var a = new Audio(SONIDOS + n + ".wav"); a.volume = 0.9; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
   /* Cuándo pasa al cuadrado: en cuanto se oye voz (nivel en unidades de la llamada) o a los cuadro_ms, lo que llegue antes. */
   var MICV = { cuadro_ms: 800, voz: 0.06 };
+  /* «Debería: …» una sola vez: los guiones ya escriben «Debería…» (CLAUDE.md §7) y la pantalla lo repetía. */
+  function deberiaTxt(s) { s = String(s || "").trim(); return /^deber[ií]a\b/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : "Debería: " + s; }
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
   var ICO = {
     atras: '<path d="M15 5l-7 7 7 7"/>', comentar: '<path d="M4 12a8 7.5 0 1 1 3.6 6.3L4 20l1-3.6A7.3 7.3 0 0 1 4 12z"/>',
@@ -537,7 +542,7 @@
          va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
          empieza a hablar»: esperaba la respuesta del Hub, de 2 a 5 s, sin mostrar nada, y la voz seguía). */
       var cerrar = function (despues) {
-        if (!S.vivo) return; S.vivo = false; S.turno++; NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
+        if (!S.vivo) return; S.vivo = false; S.turno++; if (S.muUrl) { try { URL.revokeObjectURL(S.muUrl); } catch (e) {} S.muUrl = ""; } NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         huecoEn(null);   // la roca vuelve a su lugar mientras la prueba se desvanece
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
         if (S.tapa) { S.tapa = false; tapar(false); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
@@ -672,19 +677,43 @@
         if (S.afase === "leer") hablarSolo("Esta prueba se hace en la app. Son " + n + " pasos: léelos, toca Ir a probarlo y, cuando vuelvas, me dices cómo te fue.");
         else if (S.afase === "volvi") hablarSolo(hechos ? "¿Y lo que sigue? Dime cómo te fue." : "¿Cómo te fue? Toca funcionó, no o algo raro.");
       }
+      /* La Muestra (Juan, 7-dic-2026: «Puede ser un video corto o una foto según sea el caso o bien no colocar nada si no es
+         necesario»): guion.muestra { tipo: foto | video, id | url }. El id es privado en Drive y llega por api.visual (base64 →
+         un blob local); la url se pone tal cual. El video va silenciado, en línea, sin autoplay y con controles (que no se
+         caiga en el iPhone). Sin muestra, o si no se pudo traer, no se pinta nada. Se arma UNA vez: repintar no la recarga. */
+      function muestraEl(m) {
+        if (!m || (m.tipo !== "foto" && m.tipo !== "video") || !(m.id || m.url)) return null;
+        var fig = el("figure", "sap-muestra"), md;
+        fig.setAttribute("data-tipo", m.tipo);
+        if (m.tipo === "video") { md = d.createElement("video"); md.muted = true; md.defaultMuted = true; md.setAttribute("muted", ""); md.setAttribute("playsinline", ""); md.setAttribute("webkit-playsinline", ""); md.controls = true; md.preload = "metadata"; md.setAttribute("aria-label", "Video de cómo se ve en la app"); }
+        else { md = d.createElement("img"); md.alt = "Así se ve en la app"; md.decoding = "async"; }
+        var fallo = function () { fig.remove(); if (S.muEl === fig) S.muEl = null; };   // sin hueco
+        md.onerror = fallo;
+        fig.appendChild(md);
+        var poner = function (src) { md.src = m.tipo === "video" ? src + "#t=0.1" : src; };   // #t=0.1: el iPhone pinta el primer cuadro sin reproducir
+        if (m.url) poner(m.url);
+        else if (api.visual) Promise.resolve(api.visual(String(m.id))).then(function (r) {
+          var x = r && r.ok && r.muestra; if (!S.vivo || !x || !x.datos) { fallo(); return; }
+          try { var b = atob(x.datos), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); S.muUrl = URL.createObjectURL(new Blob([u], { type: x.mime || "" })); poner(S.muUrl); } catch (e) { fallo(); }
+        }, fallo);
+        else return null;
+        return fig;
+      }
       function pintarApp() {
         var v = A.appv; v.innerHTML = "";
         var pasos = S.prueba.pasos.length ? S.prueba.pasos : S.lee, n = pasos.length, min = S.prueba.minutos || n * 2;
+        if (S.muEl === undefined) S.muEl = muestraEl(S.prueba.muestra);
         v.appendChild(A.rocaApp);
         v.appendChild(el("span", "etq", soloVer ? "Ya está en la app" : "Prueba en la app"));
         v.appendChild(el("h2", "", S.prueba.nombre || A.h.textContent || "Prueba"));
         v.appendChild(el("span", "meta", n + (n === 1 ? " paso" : " pasos") + " · unos " + min + " min" + (S.prueba.necesita ? " · " + S.prueba.necesita : "")));
         v.appendChild(el("p", "res", soloVer ? "Así se prueba." : S.afase === "leer" ? "Léelo, ve a la app a probarlo y vuelve a contarme." : "Dime cómo te fue."));
+        if (S.muEl) v.appendChild(S.muEl);   // arriba de los pasos
         var ol = el("ol");
         pasos.forEach(function (x, i) {
           var r = S.resp[i], li = el("li", r === "funciono" ? "ok" : r || ""), t = el("div");
           li.appendChild(el("i", "", r === "funciono" ? "✓" : r === "no" ? "✕" : r === "raro" ? "!" : String(i + 1)));
-          t.appendChild(el("b", "", x.haces)); t.appendChild(el("small", "", "Debería: " + x.deberia)); li.appendChild(t); ol.appendChild(li);
+          t.appendChild(el("b", "", x.haces)); t.appendChild(el("small", "", deberiaTxt(x.deberia))); li.appendChild(t); ol.appendChild(li);
         });
         v.appendChild(ol);
         S.apie = el("div", "sap-apie"); v.appendChild(S.apie); pintarPie();
@@ -953,7 +982,7 @@
         var pasos = S.prueba ? (S.prueba.pasos.length ? S.prueba.pasos : S.lee) : [];
         if (pasos.length) {
           caja.appendChild(el("h3", "", "Los pasos")); var ol = el("ol");
-          pasos.forEach(function (x) { var li = el("li", "", x.haces); li.appendChild(el("small", "", "Debería: " + x.deberia)); ol.appendChild(li); }); caja.appendChild(ol);
+          pasos.forEach(function (x) { var li = el("li", "", x.haces); li.appendChild(el("small", "", deberiaTxt(x.deberia))); ol.appendChild(li); }); caja.appendChild(ol);
         }
         if (!S.bAyuda.length && !pasos.length) caja.appendChild(el("p", "", "Tócalo con el dedo, como en el de verdad. Para verlo más grande, «Pantalla completa»; con dos dedos se acerca."));
         return caja;

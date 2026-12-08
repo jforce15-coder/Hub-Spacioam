@@ -569,6 +569,15 @@
       "como_verificar": ["En la app, enseña una Guía de pasos de ejemplo y guárdala con Alma.", "Pide al robot macros_mejora con accion lista: sale la guía con sus pasos y estado «nueva», sin nada escrito.", "Corre una Macro guardada hasta el final.", "Pide otra vez la lista: la Macro dice «última corrida: N de N, X incompletas»."],
       "bot": null, "sin_bot": "Necesita la app del iPhone con una Macro enseñada y la sesión del administrador principal; la lógica la cuidan la revisión con dobles del Hub y las pruebas Swift de la app (Pruebas/Macro).",
       "revisiones": [".github/mejora-macros.js"]
+    },
+    {
+      "id": "macro-version-directa",
+      "funcion": "Versión directa",
+      "app": "Alma",
+      "para_juan": "Minutos después de guardar una Macro, el Equipo de ahorro y mejora continua deja su versión directa (la misma meta con menos pasos) y me la pone en Centro de mando › Pruebas como «Macro directa · <nombre>», con lo que quiere lograr y los pasos de antes y de ahora. Si la versión directa agregaría algo que paga, envía o publica, no va a la app: espera mi sí.",
+      "como_verificar": ["En la app, enseña una Guía de pasos de ejemplo con idas y vueltas y guárdala con Alma.", "Pide al robot macros_mejora con accion analizar y el id de la guía: queda «a prueba» con menos pasos.", "Abre Centro de mando › Pruebas: está «Macro directa · <nombre>» con lo que quiere lograr y los pasos antes y después."],
+      "bot": null, "sin_bot": "Necesita una Macro enseñada en la app del iPhone y una llamada real a la IA; la regla que decide (mcDirectaValida_) la cuida la revisión con dobles.",
+      "revisiones": [".github/mejora-macros.js", ".github/vara.js"]
     }
   ]
 }

@@ -583,7 +583,7 @@
       "id": "macro-directa-reemplaza",
       "funcion": "Versión directa",
       "app": "Alma",
-      "para_juan": "Al abrir el navegador de la app veo cada versión directa al lado de su Macro, como «<nombre> · directa (a prueba)». La corro una vez y, si en Pruebas digo «Funcionó» y su corrida salió igual o mejor que la de la original, reemplaza a la original; la original queda 30 días con «Deshacer». Si digo «No», se descarta y la original sigue.",
+      "para_juan": "Al abrir el navegador de la app veo cada versión directa al lado de su Macro, como «<nombre> · directa (a prueba)». La corro una vez y, si en Pruebas digo «Funcionó» y su corrida salió igual o mejor que la de la original, reemplaza a la original; la de una Guía de pasos (no corre sola ni deja corrida) la reemplaza solo con mi «Funcionó». La original queda 30 días con «Deshacer». Si digo «No», se descarta y la original sigue.",
       "como_verificar": ["Abre el navegador de la app: en el botón Macro está la Macro y, al lado, «<nombre> · directa (a prueba)».", "Corre la directa una vez hasta el final.", "En Centro de mando › Pruebas contesta «Funcionó» en «Macro directa · <nombre>».", "Abre otra vez el navegador: queda solo la directa con el nombre de siempre y, en el botón Macro, «Deshacer» por 30 días."],
       "bot": null, "sin_bot": "Necesita la app del iPhone con una Macro enseñada, su corrida real y la prueba contestada por el administrador principal; la regla que decide (mcReemplazo_) la cuida la revisión con dobles del Hub y las pruebas Swift de la app (Pruebas/Macro).",
       "revisiones": [".github/mejora-macros.js", ".github/vara.js"]

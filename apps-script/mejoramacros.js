@@ -21,7 +21,8 @@
       y recibe las directas «a prueba» (candidatas, que se ven al lado de la original) y las decisiones de los últimos 30
       días (aplicar, descartar, deshacer). Lo decide una regla sin red (mcReemplazo_), nunca el agente: solo reemplaza con
       la prueba en «Funcionó» Y una corrida de la directa igual o mejor que la última de la original (completas ≥, pasos ≤ y
-      la vara sin «pierde»); con «No», descartada. La app guarda la original aparte 30 días para Deshacer
+      la vara sin «pierde»); con «No», descartada. Una guía de pasos no corre sola ni deja corrida: a ella le basta el
+      «Funcionó» (Juan, 8-dic-2026). La app guarda la original aparte 30 días para Deshacer
       (macroMejoras { deshacer: id } lo anota aquí).
    Robot: macros_mejora { accion: lista } (las Macros con sus pasos, estado y última corrida) y { accion: analizar, id }. */
 var MC_HOJA_ = 'ALMA_MACROS';
@@ -261,7 +262,9 @@ function mcPruebaAbrir_(f, d, que, porQue, pa, pd) {
   var g = { en_app: true, minutos: 5, necesita: 'El navegador de la app',
     pasos: [{ haces: ('Lee la versión directa de «' + f.nombre + '»: ' + (que ? que + '. ' : '') + 'Ahora: ' + ahora).slice(0, 300),
       deberia: 'Debería tener ' + pd + ' pasos en vez de ' + pa + ' y ninguno que pague, envíe, borre, confirme o publique.', donde: 'app' },
-    { haces: 'En el navegador de la app, hazla una vez con los pasos de ahora', deberia: 'Debería salir lo mismo que con la original: las mismas páginas completas o más.', donde: 'app' }] };
+    f.tipo === 'guia'
+      ? { haces: 'En el navegador de la app, haz el trámite una vez siguiendo los pasos de ahora (Alma no lo corre sola)', deberia: 'Debería llegar al mismo final que con la original; con tu «Funcionó», la directa reemplaza a la original (30 días para deshacer).', donde: 'app' }
+      : { haces: 'En el navegador de la app, hazla una vez con los pasos de ahora', deberia: 'Debería salir lo mismo que con la original: las mismas páginas completas o más.', donde: 'app' }] };
   var nota = ('Antes (' + pa + '): ' + lista(f.pasos.length ? f.pasos : ['abrir la lista'].concat(f.toques)) + ' · Quitados: ' +
     (porQue.length ? porQue.map(function (x) { return x.paso + ' — ' + x.por_que; }).join('; ') : 'sin detalle')).slice(0, 600);
   return regUpsert_({ nombre: ('Macro directa · ' + f.nombre).slice(0, 80), area: 'Alma › Macros', estado: 'por probar', guion: g, nota: nota });
@@ -314,14 +317,16 @@ var MC_DESHACER_DIAS_ = 30;   // la original queda en la app 30 días para Desha
 
 /* La regla, sin red (R-04): ¿la directa reemplaza a la original? tipo (recorrido · guia), prueba ({ estado } del proyecto
    «Macro directa · …»: funciono · fallo · a medias), y los recibos de la última corrida de cada versión.
-   → { decision: 'aplicar' | 'descartar' | 'esperar', motivo }. Nunca 'aplicar' sin las dos: «Funcionó» y la corrida. */
+   → { decision: 'aplicar' | 'descartar' | 'esperar', motivo }. Nunca 'aplicar' sin «Funcionó»; una Macro que corre sola
+   pide además la corrida; una guía de pasos, no (no deja corrida). */
 function mcReemplazo_(tipo, prueba, corrOriginal, corrDirecta) {
   var r = function (decision, motivo) { return { decision: decision, motivo: motivo }; }, n = function (x) { return Number(x) || 0; };
   var est = prueba && prueba.estado;
   if (est === 'fallo') return r('descartar', 'en la prueba dijiste que no funcionó: la original sigue');
   if (est !== 'funciono') return r('esperar', 'falta que la pruebes en Centro de mando › Pruebas');
-  /* Una guía de pasos no corre sola (Alma guía y Juan escribe): no deja recibo de corrida y sin corrida no se reemplaza. */
-  if (tipo === 'guia') return r('esperar', 'una guía de pasos no deja corrida: sin corrida no reemplaza a la original');
+  /* Una guía de pasos no corre sola (Alma guía y Juan escribe): no deja recibo de corrida, así que basta su «Funcionó»
+     (Juan, 8-dic-2026: «Sí»). Las Macros que corren solas siguen pidiendo además la corrida igual o mejor y la vara. */
+  if (tipo === 'guia') return r('aplicar', 'funcionó: una guía de pasos no deja corrida, así que basta tu «Funcionó»');
   if (!corrDirecta) return r('esperar', 'falta una corrida de la directa');
   if (!corrOriginal) return r('esperar', 'falta una corrida de la original para comparar');
   var o = corrOriginal, d = corrDirecta;

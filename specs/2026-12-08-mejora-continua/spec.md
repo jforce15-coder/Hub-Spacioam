@@ -35,7 +35,7 @@ Como administrador principal, minutos después de guardar una Macro veo en Centr
 ### H5 · Pruebo la directa y reemplaza a la original (P1)
 Como administrador principal, en la app veo la versión directa al lado de la original, la corro una vez y, si funcionó y su corrida no salió peor que la de la original, reemplaza a la original. La original queda 30 días para deshacer.
 **Por qué esta prioridad:** Juan: «esa versión va a Alma › Pruebas para que Juan la pruebe antes de reemplazar la original».
-**Prueba sola:** con una Macro y su directa de ejemplo, «Funcionó» más una corrida igual o mejor la cambian; «No» la descarta y la original sigue.
+**Prueba sola:** con una Macro y su directa de ejemplo, «Funcionó» más una corrida igual o mejor la cambian; «No» la descarta y la original sigue. Con una Guía de pasos de ejemplo (no deja corrida), basta «Funcionó» (Juan, 8-dic-2026).
 
 ### H6 · Los skills también dejan corridas (P2)
 Como administrador principal, cada skill de las sesiones de Claude y cada playbook de Alma deja su corrida (cuántos pasos hizo, si falló, cuánto tardó), para que la revisión semanal mire lo real.
@@ -55,7 +55,7 @@ Como administrador principal, cuando dos semanas seguidas la revisión casi no e
 - **R-01**: El Equipo de ahorro se llama «Equipo de ahorro y mejora continua» en la pantalla, el código, el glosario y lo que dice Alma (Juan, 8-dic-2026).
 - **R-02**: Lo que la app manda de una Macro es solo su forma: sitio, lista, filtro, toques, datos (nombre y etiqueta), cuidados y la lección (toques). Nunca montos, direcciones, lo escrito, lo leído de las páginas ni lo de la pausa de privacidad.
 - **R-03**: La versión directa no cambia el ritmo humano, el tope por sitio ni la pausa de privacidad, y no agrega ningún toque que compre, pague, envíe, borre, confirme o publique: si lo haría, queda «espera a Juan» (Juan, 8-dic-2026: nada que envíe, gaste o publique cambia sin su sí). Lo decide una regla en el código, no el agente.
-- **R-04**: Una versión directa no reemplaza a la original sin la Prueba en la app con «Funcionó» y una corrida que no sale peor (mismas páginas completas o más, menos o igual de pasos).
+- **R-04**: Una versión directa no reemplaza a la original sin la Prueba en la app con «Funcionó» y una corrida que no sale peor (mismas páginas completas o más, menos o igual de pasos). Una **Guía de pasos** no corre sola ni deja corrida: su directa reemplaza a la original solo con el «Funcionó» de Juan; con «No», se descarta (Juan, 8-dic-2026: «Sí»). Las Macros que corren solas no cambian.
 - **R-05**: La revisión semanal corre con la del ahorro (lunes desde las 9), abre como mucho 2 mejoras de skills por semana y se apaga con una propiedad del script sin PR.
 - **R-06**: Una mejora de skill que pasa su compuerta de mejora se aplica sola, tanto en los skills de las sesiones de Claude como en los de Alma (los que use o cree Alma); una mejora de playbook de Alma va primero a Pruebas; lo que envía, gasta, publica o toca la voz espera el sí de Juan (Juan, 8-dic-2026, Q1).
 - **R-07**: El «Equipo de mejora continua» de los miércoles se junta con este equipo o se renombra según [ACLARAR: Q2]; en el glosario queda una sola palabra para cada cosa.

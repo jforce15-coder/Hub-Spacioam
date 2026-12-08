@@ -341,7 +341,7 @@ function orbitaContexto_(adm, id, x) {
   id = String(id || '');
   if (/^tm/.test(id)) {
     var t = temaLeer_(orbitaTema_(adm, id)); if (!t) return null;
-    return { nombre: t.titulo, estado: t.estado, ultimo_paso: String(t.ultimo_paso || '').slice(0, 200), que_falta: t.espera === 'numero' ? 'Un número' : t.espera ? 'Tu respuesta' : 'Nada' };
+    return { nombre: t.titulo, estado: t.estado, ultimo_paso: String(t.ultimo_paso || '').slice(0, 200), que_falta: t.espera === 'numero' ? 'Un número' : t.espera === 'alma' ? 'Que Alma le conteste al socio' : t.espera ? 'Tu respuesta' : 'Nada' };   // «alma»: Juan ya respondió al socio (socioresponde.js)
   }
   if (!x || String(x.id) !== id) { var r = orbitaExplicar_(adm, id); x = r && r.ok ? (r.pedidos || []).filter(function (p) { return p.id === id; })[0] : null; }
   if (!x) return null;

@@ -57,7 +57,7 @@ Como administrador principal, cuando dos semanas seguidas la revisión casi no e
 - **R-03**: La versión directa no cambia el ritmo humano, el tope por sitio ni la pausa de privacidad, y no agrega ningún toque que compre, pague, envíe, borre, confirme o publique: si lo haría, queda «espera a Juan» (Juan, 8-dic-2026: nada que envíe, gaste o publique cambia sin su sí). Lo decide una regla en el código, no el agente.
 - **R-04**: Una versión directa no reemplaza a la original sin la Prueba en la app con «Funcionó» y una corrida que no sale peor (mismas páginas completas o más, menos o igual de pasos).
 - **R-05**: La revisión semanal corre con la del ahorro (lunes desde las 9), abre como mucho 2 mejoras de skills por semana y se apaga con una propiedad del script sin PR.
-- **R-06**: Una mejora de skill o playbook se aplica sola o pasa por Pruebas según [ACLARAR: Q1].
+- **R-06**: Una mejora de skill que pasa su compuerta de mejora se aplica sola, tanto en los skills de las sesiones de Claude como en los de Alma (los que use o cree Alma); una mejora de playbook de Alma va primero a Pruebas; lo que envía, gasta, publica o toca la voz espera el sí de Juan (Juan, 8-dic-2026, Q1).
 - **R-07**: El «Equipo de mejora continua» de los miércoles se junta con este equipo o se renombra según [ACLARAR: Q2]; en el glosario queda una sola palabra para cada cosa.
 - **R-08**: «Casi no encuentra mejoras» y cuándo se despierta según [ACLARAR: Q3].
 - **R-09**: En GitHub (público) solo van conteos de pasos y porcentajes: ningún nombre de sitio con cuenta, enlace de la lista ni dato de una corrida.
@@ -69,6 +69,6 @@ Como administrador principal, cuando dos semanas seguidas la revisión casi no e
 - **E-04**: El equipo llega a la pausa (dos semanas sin mejoras) en menos de dos meses.
 
 ## Supuestos
-- «Todos los skills» son los de las sesiones de Claude (`.claude/skills/` del Hub y de alma-app), los Playbooks de Alma y las Macros con sus Guías de pasos. Quedan fuera las Recetas de Alma (ya corren sin IA y se borran solas a los 30 días), la Biblioteca de Claudio (son documentos de Juan) y los skills de la Prueba A/B (datos inventados).
+- «Todos los skills» son los de las sesiones de Claude (`.claude/skills/` del Hub y de alma-app), los skills de Alma (los que use o cree Alma; Juan, 8-dic-2026: «Esto es para Alma también»), los Playbooks de Alma y las Macros con sus Guías de pasos. Quedan fuera las Recetas de Alma (ya corren sin IA y se borran solas a los 30 días), la Biblioteca de Claudio (son documentos de Juan) y los skills de la Prueba A/B (datos inventados).
 - El agente del turno al grabar corre en el Hub con el modelo de siempre y su prompt en JSON; no es un microproyecto de Claudio (una Macro es un dato del teléfono, no código).
 - La sección vive en Gasto de Alma (Centro de mando › Reportes), donde ya está el Equipo de ahorro.

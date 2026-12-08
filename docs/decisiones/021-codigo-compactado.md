@@ -1,0 +1,34 @@
+# 021 · Lo que se sube a Apps Script va compactado (sin comentarios ni sangría) y el Hub tiene tope de tamaño
+**Estado:** vigente
+**Fecha:** 8-dic-2026 · **Quién decidió:** Claude (técnica)
+
+## Contexto
+Desde las 15:40Z del 8-dic-2026 el Hub contestaba a menudo, tras 120 s, con la página de Google «a server error occurred
+while reading from storage. Error code DEADLINE_EXCEEDED» (HTTP 500, sin JSON): el robot, la voz y las lecturas. Medido:
+fallaba también un GET vacío (que no lee ni una Propiedad ni una hoja), 1 de cada 4; el GET vacío tardaba 4-7 s en el Hub
+y 1 s en Mi, Login y el Hub chico. No era el código del Hub: era Google cargando el proyecto, que cada ejecución lee
+entero (6,25 MB en 268 archivos; 4,1 MB el 24-nov, cuando eran 3-4 s). Las Propiedades pesan unos 350 KB y no cambiaron
+de golpe ese día.
+
+## Decisión
+`traslado/empacar.js` sube el código compactado (`traslado/compactar.js`): sin comentarios ni sangría, con cada salto de
+línea en su lugar (un error en Apps Script da la misma línea que el repo). Lo hace el analizador de JavaScript que trae
+Node (acorn, con `--expose-internals`), y se revisa solo: los tokens de lo compactado (tipo, valor y línea) tienen que ser
+idénticos a los del original; si no, o si no hay acorn, ese archivo sube tal cual. El Hub pasa de 6,25 MB a 4,55 MB.
+`.github/tamano-apps-script.js` falla si un archivo no se compacta o si lo que se sube pasa de 5 MB.
+
+## Por qué
+Es el primer escalón de la pirámide: lo que se carga en cada ejecución pesa un 27 % menos sin tocar el repo, y el tope
+hace imposible volver a crecer sin darse cuenta. Los comentarios se quedan en el repo (registros de decisión, regla 4: nunca
+se borran a ciegas); solo la copia que corre en Google va sin ellos.
+
+## Lo que no se toca
+- No quites `compactarArchivos` de `empacar.js` ni subas el tope para que pase: saca datos grandes (p. ej.
+  `kindleletras.js`, 0,3 MB de letras) a Drive o a un Apps Script aparte como el Hub chico, o borra código muerto.
+- No borres comentarios del repo para achicar: ya no cuentan en lo que se sube.
+- No reemplaces acorn por una expresión regular: confunde el «//» de una URL o de una regex con un comentario.
+
+## Dónde vive
+- `traslado/compactar.js`
+- `traslado/empacar.js`
+- `.github/tamano-apps-script.js`

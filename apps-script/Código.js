@@ -3916,6 +3916,7 @@ function hubApi_(body) {
       case 'recorridoHoja': return json_(recorridoHoja_(ses, body));                       // Macro de la app: { pedidos } → Mi los escribe en «insumos & gastos» (recorridohoja.js; solo el principal)
       case 'macroGuardada': return json_(macroGuardada_(ses, body));                       // Macro guardada en la app: { forma } → ALMA_MACROS, solo su forma (mejoramacros.js; solo el principal)
       case 'macroCorrida': return json_(macroCorrida_(ses, body));                         // recibo de corrida de una Macro: { recibo } → ALMA_CORRIDAS, solo conteos (mejoramacros.js)
+      case 'macroMejoras': return json_(macroMejoras_(ses, body));                         // al abrir el navegador: las directas a prueba y las decisiones (aplicar, descartar, deshacer); { deshacer: id } (mejoramacros.js, T5)
       case 'calleVoz': return json_(calleVoz_(ses, body));                                 // modo calle: { texto } → { audio } con la voz de Alma, para lo que la app dice sin audio (calle.js)
       case 'aliceVoz': return json_(aliceVoz_(ses, body));                                 // Modo Alice: { texto, idioma, previo? } → { audio } con la voz de Alma; nada se guarda (alice.js, #988)
       case 'aliceTraducir': return json_(aliceTraducir_(ses, body));                       // Modo Alice: { texto, de?, a } → { texto } (respaldo de la traducción de Apple)

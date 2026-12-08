@@ -56,7 +56,7 @@ function secretariaPromptArmar_(aud, canal) {
   return persona + SEMILLA_SECRETARIA_ + mej + REGLA_CODIGOS_SECRETARIA_ + REGLAS_FIJAS_SECRETARIA_;
 }
 var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
-  '\n· Si un nombre de propiedad, huésped o persona no coincide exacto, ofrece las 1 a 3 opciones más parecidas que devuelvan tus herramientas en vez de preguntar en blanco. Si solo hay una coincidencia clara, úsala.' +
+  '\n· Si un nombre de propiedad, huésped o persona no coincide exacto, ofrece las 1 a 3 opciones más parecidas que devuelvan tus herramientas, sin preguntar en blanco. Si hay una sola clara, úsala.' +
   '\n· «Marcar como resuelta» = marcar_resuelta. No lo confundas con promesas abiertas.' +
   '\n· Para un mensaje inmediato a alguien del equipo o a un contacto de trabajo (recepción de un edificio, proveedor) usa escribir_a_equipo (acepta numero si no está en el equipo). programar_mensaje es solo para enviar más tarde.' +
   '\n· Para reunir información de alguien por WhatsApp usa escribir_a_equipo con al_responder; encargar_conversacion es solo cuando el administrador quiere que esa persona te LLAME.' +
@@ -144,6 +144,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (opc.sinTemperatura) delete cuerpo.temperature;
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
+  if (opc.sinHerramientas) cuerpo.tool_choice = { type: 'none' };   // la vuelta de cierre (opAgenteBucle_): contesta con lo que ya tiene
   var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
@@ -172,7 +173,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
    busca con el buscador de herramientas (BM25) solo cuando las necesita. Solo por escrito (chat, WhatsApp, segundo
    plano): la llamada y el Modo calle siguen igual por la latencia. IA_HERR_DEMANDA=0 en las Propiedades lo apaga; si la API
    lo rechaza, claudeTools_ sigue con la lista completa (ag_demanda_mal, 1 h); en Vertex, ia.js manda la lista completa. */
-var AG_NUCLEO_ = ['buscar_reservas', 'ver_conversacion', 'buscar_todo', 'buscar_contacto', 'enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal',
+var AG_NUCLEO_ = ['buscar_reservas', 'ver_conversacion', 'buscar_en_conversaciones', 'buscar_todo', 'buscar_contacto', 'enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal',
   'ver_agenda', 'crear_evento', 'ruta_del_dia', 'tareas_abiertas', 'codigo_acceso', 'programar_mensaje', 'leer_correo', 'guardar_nota', 'vigilar', 'envio_en_espera'];
 var AG_BUSCA_HERR_ = { type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' };
 /* La línea TUS HERRAMIENTAS HOY: sin el buscador, todas por nombre (como antes); con él, las cargadas ya están en sus
@@ -285,6 +286,8 @@ function agHerramientas_() {
     T('cancelar_programados_reserva', 'Cancela mensajes programados de una reserva en Hospitable: por filtro o por ids de programados_reserva. Hospitable no permite posponerlos: si piden «posponer», cancélalos y ofrece programar uno nuevo con la fecha que digan.',
       { codigo: s('Código de reserva o conv_id'), filtro: s('review, todos o una palabra del título'), ids: s('Ids separados por coma') }, ['codigo']),
     T('ver_conversacion', 'Últimos mensajes de una reserva (plataforma, WhatsApp y llamadas) y promesas abiertas. También la de WhatsApp de ALMA con cualquier número (socio, contacto, equipo), con código de país.', { codigo: s('Código de reserva, conv_id o número de WhatsApp') }, ['codigo']),
+    T('buscar_en_conversaciones', 'Lo que ESCRIBIERON los huéspedes (plataforma y WhatsApp), todas las conversaciones a la vez: «qué huésped mandó su vuelo». Antes de abrirlas una por una.',
+      { texto: s('Palabras del mensaje'), tema: { type: 'string', enum: ['vuelo'] }, desde: s('YYYY-MM-DD; vacío = hace 3 días'), hasta: s('YYYY-MM-DD') }),
     T('buscar_reuniones', 'Reuniones, llamadas y memos que Alma escuchó en modo conferencia (app del iPhone): resumen, acuerdos y lo que le tocó a Juan («¿qué quedamos con…?», «¿qué se dijo de…?»). Sin búsqueda, las últimas. Lo sin sentido queda unos días en Temporal (temporales=true); si sale en una búsqueda, se rescata.',
       { buscar: s('Palabras: persona, proyecto o tema. Vacío para las últimas'), temporales: { type: 'boolean', description: 'true para ver solo las que están en Temporal' } }, []),
     T('ver_vuelos', 'Vuelos del botón del avión (de su correo): vuelo, aerolínea, ruta, horas, puerta, asiento y apertura del check-in. «Mi vuelo» = mi_vuelo (el de ahora o el próximo, con puerta y embarque al día), en su hora local. Solo Juan.', {}, []),
@@ -653,6 +656,26 @@ function rutaFechaOculta_(fd) {
     ? 'La programación de limpiezas de mañana se comparte desde las 7 p. m. (hora de Guatemala). Ahora te puedo dar la de hoy o la de días anteriores.'
     : 'La programación de limpiezas de un día se comparte desde las 7 p. m. del día anterior (hora de Guatemala). Ahora te puedo dar la de hoy o la de días anteriores.';
 }
+/* Quién limpió (o tiene programada) la limpieza del día de salida de cada reserva que ya salió o sale hoy, hasta
+   AG_LIMP_DIAS_ atrás (la copia de Epi trae 3 semanas): «limpieza_tras_salida». Solo lee la copia de Epi (epiSnap_) y solo
+   si alguna reserva la necesita. Check: .github/alma-no-calla.js. */
+var AG_LIMP_DIAS_ = 20;
+function agLimpiezaEnReservas_(reservas, hoy, ctx) {
+  var toca = (reservas || []).filter(function (x) { return x && x.salida && x.salida <= hoy && x.salida >= sumarDias_(hoy, -AG_LIMP_DIAS_) && x.estado !== 'cancelada'; });
+  if (!toca.length) return;
+  var cfg = ctx && ctx.cfg ? ctx.cfg() : null; if (!cfg || !Array.isArray(cfg.schedules)) return;
+  toca.forEach(function (x) { var l = agLimpiezaTrasSalida_(cfg, x.propiedad, x.salida); if (l) x.limpieza_tras_salida = l; });
+}
+function agLimpiezaTrasSalida_(cfg, propiedad, salida) {
+  var clave = unidadClave_(propiedad); if (!clave || clave === '|') return '';
+  var del = (cfg.schedules || []).filter(function (s) { return s && String(s.fecha || '').slice(0, 10) === salida && !/cancel/i.test(String(s.estado || '')) && unidadClave_(s.propiedad) === clave; });
+  if (!del.length) return 'sin limpieza programada en Epi el ' + salida + ' (míralo con ruta_del_dia: propiedad y fecha)';
+  var limp = del.filter(function (s) { return /limpi/i.test(String(s.tipo || '')); }); if (limp.length) del = limp;
+  return del.map(function (s) {
+    var v = (cfg.vendors || []).filter(function (y) { return (s.vendorEmail && String(y.email || '').toLowerCase() === String(s.vendorEmail).toLowerCase()) || (s.vendorId && String(y.id || '') === String(s.vendorId)); })[0];
+    return [salida, s.hora || '', s.tipo || 'Limpieza', v ? vendNombre_(v) : (s.vendorRaw || 'sin asignar')].filter(Boolean).join(' · ');
+  }).join(' | ') + ' (programación de Epi; el formulario de esa limpieza: ruta_del_dia con propiedad y fecha)';
+}
 function agRutaTrabajos_(cfg, fd, persona) {
   var oculta = rutaFechaOculta_(fd); if (oculta) return { error: oculta, oculta: true };
   var n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
@@ -702,6 +725,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
           coincidencia: parecido[cod] || 'exacta', huespedes: s_(r.guest_count), registro: (/complet/i.test(s_(r.status_form)) || fOk.indexOf(cod) >= 0) ? 'completo' : 'pendiente', conv_id: ib.conv_id || '' };
       }).sort(function (a, b) { return (a.estado === 'cancelada') - (b.estado === 'cancelada'); }); })(), total: hits.length,
         aviso_estado: 'El campo estado viene de Hospitable en vivo para los primeros resultados. Si dice cancelada, la reserva está CANCELADA: dilo así y no la trates como activa.' };
+      /* Quién limpió tras su salida (Juan, 8-dic-2026: «¿quién hizo la limpieza tras el checkout de …?» se quedó sin respuesta
+         en la llamada): la reserva ya lo trae, de la programación de Epi de ese día, sin otra herramienta. */
+      try { agLimpiezaEnReservas_(outR.reservas, hoy, ctx); } catch (e) { console.error('agLimpiezaEnReservas_: ' + e); }
       /* Lo que entendió de «<edificio> <unidad>» (unidad.js): una propiedad, o las opciones para UNA pregunta. */
       var unB = typeof unidadUltima_ === 'function' ? unidadUltima_(inp.texto) : null;
       if (unB && unB.propiedad) outR.unidad = { propiedad: unB.propiedad, por: unB.por, nota: 'Es ' + unB.propiedad + '. Usa la reserva en curso; si no hay, la próxima; si no, la última. No preguntes la propiedad.' };
@@ -755,6 +781,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return { conv_id: rid, entrega_ultimo_mensaje: entregaWa || undefined, mensajes: (h.hilo || []).slice(-15).map(function (m) { return (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + (m.llamada ? ' (llamada)' : m.canal === 'whatsapp' ? ' (WhatsApp)' : '') + ' · ' + horaParaAlma_(m.created) + ': ' + String(m.texto || '').slice(0, 500) + ((m.fotos || []).length ? ' [imagen' + (m.fotos.length > 1 ? 'es: ' + m.fotos.length : '') + ' — usa ver_imagenes]' : ''); }),
         promesas_abiertas: pr.map(function (p) { return (p.tipo_nombre || promTipoNombre_(p)) + ' · ' + p.que + ' (vence ' + p.vence + ')'; }) };
     }
+    case 'buscar_en_conversaciones': return buscarEnConversaciones_(adm, inp);   // buscarconversaciones.js: lo que escribieron los huéspedes, todas a la vez
     case 'buscar_reuniones': return { ok: true, reuniones: confBuscar_(inp.buscar, 5, !!inp.temporales) };   // conferencia.js
     case 'ver_vuelos': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve los vuelos.' }; return viajesParaAlma_(adm); }   // viajes.js
     case 'crear_evento': case 'ver_agenda': case 'mover_evento': case 'cancelar_evento': {   // calendario.js
@@ -1463,6 +1490,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (vencido(agHerrTarda_(u.name))) { var ch = cortar(resultados); if (ch) return ch; }   // lo que falta se ejecuta en segundo plano; cuenta lo que suele tardar (agHerrTarda_)
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
+      ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
       var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
       if (res && /^Herramienta desconocida/.test(String(res.error || ''))) (ctx.noPudo = ctx.noPudo || []).push(u.name);   // no tiene cómo: se escala al cerrar (escalar.js)
@@ -1472,11 +1500,29 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
         resultados.push({ type: 'tool_result', tool_use_id: u.id, content: bl.concat([{ type: 'text', text: JSON.stringify(res).slice(0, u.name === 'grow_fotos_visita' ? 9000 : 4000) }]) });   // Grow manda una línea por apartamento (aptos)
         continue;
       }
-      resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(res).slice(0, u.name === 'leer_correo' ? 30000 : 12000), is_error: !!(res && res.error) });
+      resultados.push({ type: 'tool_result', tool_use_id: u.id, content: String(JSON.stringify(res === undefined ? { ok: true } : res)).slice(0, u.name === 'leer_correo' ? 30000 : 12000), is_error: !!(res && res.error) });
     }
     msgs.push({ role: 'user', content: resultados });
   }
+  /* Se acabaron las vueltas sin respuesta (Juan, 8-dic-2026: buscó el vuelo de un huésped en 24 consultas durante 6 min y
+     contestó «Entendido.»): una vuelta más SIN herramientas para que diga lo que encontró o que no lo encontró. Si ya no
+     cabe en el plazo de la llamada, sigue por detrás con la misma nota. Check: .github/alma-no-calla.js. */
+  if (vuelta >= 8 && !final) {
+    var ulC = msgs[msgs.length - 1];
+    if (ulC && ulC.role === 'user' && Array.isArray(ulC.content)) ulC.content.push({ type: 'text', text: AG_CIERRE_NOTA_ });
+    if (vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) { var cc = cortar(); if (cc) return cc; }
+    var jC = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1200, { sinHerramientas: true });
+    if (jC) { msgs.push({ role: 'assistant', content: jC.content || [] }); final = (jC.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(); }
+  }
   return agCerrarTurno_(adm, final, ctx);
+}
+var AG_CIERRE_NOTA_ = '(Sistema: ya usaste todas las vueltas de herramientas de este turno. Responde AHORA, sin herramientas, con lo que encontraste. Si no lo encontraste, dilo claro en una frase, di qué revisaste y qué harías después. Nunca respondas vacío ni solo «Entendido».)';
+/* Sin texto final (Juan, 8-dic-2026): «Entendido.» solo cuando no se le pidió nada (un «ok»). Si usó herramientas o le
+   preguntaron algo y no hay respuesta, lo dice claro: nunca un «Entendido.» que suena a respuesta y no lo es. */
+var AG_SIN_RESPUESTA_ = 'No logré terminar de responderte esto: busqué, pero no llegué a una respuesta clara. ¿Lo sigo buscando por otro lado o me das un dato más (nombre, fecha o propiedad)?';
+function agRespuestaVacia_(ctx, texto) {
+  if (ctx && ctx.hechas && ctx.hechas.length) return 'Listo.';
+  return (ctx && ctx.usoHerr) || /[?¿]/.test(String(texto || '')) ? AG_SIN_RESPUESTA_ : 'Entendido.';
 }
 /* El cierre de un turno del agente (el bucle de siempre y el camino rápido, rapido.js): etiquetas fuera y el resultado. */
 function agCerrarTurno_(adm, final, ctx) {
@@ -1485,8 +1531,8 @@ function agCerrarTurno_(adm, final, ctx) {
   var mt = microSacarEtiqueta_(final), nv = claudeNivelSacarEtiqueta_(mt.texto), et = chatSacarEtiqueta_(nv.texto), tg = temaSacarEtiqueta_(et.texto); final = tg.texto;   // y [[tema: …]] (temas.js)   // [[micro: …]] (microproyectos.js), [[nivel: …]] (paraclaude.js) y [[esfera: …]]
   /* Con el plazo de la llamada ya vencido la tarjeta no se arma (vozcierre.js): la respuesta sale sin esperarla. */
   if (!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_)) {   try { tvCandidataTema_(adm); } catch (e) { console.error('tvCandidataTema_: ' + e); } }   // en una llamada, el pedido de un socio sin otra tarjeta: su tablero (tarjeta.js)
-  var respFinal = final || (ctx.hechas.length ? 'Listo.' : 'Entendido.');
-  try { respFinal = agSinNotaImitada_(respFinal) || (ctx.hechas.length ? 'Listo.' : 'Entendido.'); } catch (e) { console.error('agSinNotaImitada_: ' + e); }
+  var respFinal = final || agRespuestaVacia_(ctx, AGENTE_TEXTO_);
+  try { respFinal = agSinNotaImitada_(respFinal) || agRespuestaVacia_(ctx, AGENTE_TEXTO_); } catch (e) { console.error('agSinNotaImitada_: ' + e); }
   try { respFinal = sinVoseo_(respFinal); } catch (e) { console.error('sinVoseo_: ' + e); }   // de tú, nunca voseo (sinvoseo.js; Juan, 3-dic-2026)
   try { respFinal = flPantalla_(adm, respFinal, ctx); } catch (e) { console.error('flPantalla_: ' + e); }   // fotos de un formulario de limpieza, en pantalla (formlimpieza.js)
   /* «Listo, le llegó» solo con un envío hecho en este turno (prometer.js, #583 T4): si no, «Todavía no salió: …». */

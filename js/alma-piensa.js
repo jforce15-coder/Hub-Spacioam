@@ -216,23 +216,51 @@
     ".ap-tu input{flex:1;min-width:0;min-height:50px;box-sizing:border-box;border:0;border-radius:25px;padding:0 18px;font:500 15px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.95)}",
     ".ap-tu .env{flex:none;min-height:50px;border:0;border-radius:25px;padding:0 18px;font:600 14px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:#3E3F3F;cursor:pointer}",
     ".ap-tu .mic{width:50px;height:50px;flex:none}.ap-tu .mic.rec{background:#E9826A;color:#FFFDFB}",
-    /* la nubecita: asoma arriba de la roca cuando hay algo en proceso; al tocarla, la lista */
-    ".ap-nubecita{position:fixed;left:0;top:0;z-index:40;display:flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border:0;border-radius:22px 22px 22px 8px;cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 14px 30px -18px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.75);opacity:0;pointer-events:none;transition:opacity .5s ease;white-space:nowrap}",
-    ".ap-nubecita.on{opacity:1;pointer-events:auto}.ap-nubecita:active{scale:.95}",
-    ".ap-nubecita i{width:8px;height:8px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.2)}",
-    ".ap-nubecita.on i{animation:ap-late 2.4s ease-in-out infinite}@keyframes ap-late{50%{box-shadow:0 0 0 6px rgba(233,130,106,.08)}}",
-    "@media (prefers-reduced-motion:reduce){.ap-nubecita.on i{animation:none}}",
+    /* la nube «Escucha lo que pienso» del inicio (nube(), abajo): dentro de la capa que le da el inicio, sin z-index propio */
+    ".ap-nubecita{position:absolute;left:0;top:0;width:144px;height:76px;border:0;padding:0;margin:0;background:none;cursor:pointer;color:#3E3F3F;font:600 12.5px/1.22 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s ease,visibility 0s linear .5s,transform .8s cubic-bezier(.3,1.1,.5,1)}",
+    ".ap-nubecita.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .5s ease,visibility 0s,transform .8s cubic-bezier(.3,1.1,.5,1)}",
+    ".ap-nubecita.nueva{transition:opacity .5s ease,visibility 0s}.ap-nubecita:focus-visible{outline:none}.ap-nubecita:focus-visible .forma path{stroke:#E9826A;stroke-width:2}",
+    /* levita como la roca: el flote de ROCA.viajes.energia (ver nubeFlote), curva (1-cos)/2 */
+    ".ap-nubecita .flota{position:absolute;inset:0;display:block;transition:scale .3s cubic-bezier(.3,1.35,.55,1);animation:ap-flota var(--ap-fl-s,1.7s) cubic-bezier(.37,0,.63,1) infinite alternate}",
+    "@keyframes ap-flota{from{transform:translate3d(0,var(--ap-fl-a,3px),0)}to{transform:translate3d(0,calc(var(--ap-fl-a,3px) * -1),0)}}",
+    ".ap-nubecita:active .flota{scale:.95}",
+    ".ap-nubecita .forma{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 12px rgba(40,25,25,.2))}",
+    ".ap-nubecita .forma path,.ap-nubecita .forma circle{fill:rgba(252,250,247,.96);stroke:rgba(62,63,63,.6);stroke-width:1.3;stroke-linejoin:round}",
+    ".ap-nubecita .dentro{position:absolute;inset:12px 16px;display:grid;place-items:center}.ap-nubecita .dentro>*{grid-area:1/1}",
+    ".ap-nubecita .txt{text-align:center;white-space:nowrap;animation:ap-nt var(--ap-nS,9.5s) ease-in-out infinite}",
+    ".ap-nubecita .dib{width:64px;height:45px;opacity:0;animation:ap-nd var(--ap-nT,57s) ease-in-out var(--ap-nd,0s) infinite both}.ap-nubecita .dib svg{display:block;width:100%;height:100%;overflow:visible;stroke-linecap:round;stroke-linejoin:round}",
+    /* un solo reloj: si no se ve (escondida o la pestaña oculta), todo se detiene donde iba */
+    ".ap-nubecita:not(.on) *,.ap-nubecita.pausa *{animation-play-state:paused!important}",
+    /* los dibujitos (propios, en SVG; fondo transparente) */
+    ".ap-nubecita .m-a{transform-origin:24px 17px;animation:ap-ala .24s ease-in-out infinite alternate}@keyframes ap-ala{to{transform:scaleX(.28)}}",
+    ".ap-nubecita .m-v{animation:ap-revuela 2.4s ease-in-out infinite}@keyframes ap-revuela{0%,100%{transform:translate(-4px,2px) rotate(-6deg)}50%{transform:translate(4px,-3px) rotate(6deg)}}",
+    ".ap-nubecita .b-luz{animation:ap-enciende 2s ease-in-out infinite}@keyframes ap-enciende{0%,30%{opacity:0}48%,86%{opacity:1}100%{opacity:0}}",
+    ".ap-nubecita .e{transform-box:fill-box;transform-origin:center;animation:ap-brilla 1.6s ease-in-out infinite}.ap-nubecita .e.e2{animation-delay:-.55s}.ap-nubecita .e.e3{animation-delay:-1.1s}@keyframes ap-brilla{0%,100%{transform:scale(.5) rotate(0);opacity:.55}50%{transform:scale(1.1) rotate(45deg);opacity:1}}",
+    ".ap-nubecita .c{transform-box:fill-box;transform-origin:center;animation:ap-latido 1.25s ease-in-out infinite}@keyframes ap-latido{0%,46%,100%{transform:scale(.9)}12%{transform:scale(1.08)}24%{transform:scale(.95)}34%{transform:scale(1.04)}}",
+    ".ap-nubecita .a-v{animation:ap-planea 2.8s ease-in-out infinite}@keyframes ap-planea{0%{transform:translate(-12px,5px) rotate(-3deg);opacity:0}18%,82%{opacity:1}50%{transform:translate(0,-1px) rotate(3deg)}100%{transform:translate(12px,-5px) rotate(-5deg);opacity:0}}",
+    ".ap-nubecita .g1{transform-origin:19px 18px;animation:ap-gira 4.5s linear infinite}.ap-nubecita .g2{transform-origin:33px 11px;animation:ap-gira 3s linear infinite reverse}@keyframes ap-gira{to{transform:rotate(1turn)}}",
+    /* con reducir movimiento: solo el texto, quieta (cambia de lugar sin deslizarse) */
+    "@media (prefers-reduced-motion:reduce){.ap-nubecita .dib{display:none}.ap-nubecita .txt{animation:none;opacity:1}.ap-nubecita .flota{animation:none}.ap-nubecita,.ap-nubecita.on{transition:opacity .3s ease,visibility 0s}}",
     /* la nube de caricatura: el dibujo detrás (SVG) y el texto adentro; en el pedido ocupa el lugar del viejo «Narrar» */
     ".ap.pedido .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 40px)}",
     ".ap-nubeb{position:relative;flex:1.35;min-height:76px;border:0;padding:10px 22px 12px;background:none;cursor:pointer;display:grid;place-items:center;color:#3E3F3F;font:600 14px/1.2 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}",
     ".ap-nubeb>svg{position:absolute;inset:-6px -4px -10px;width:calc(100% + 8px);height:calc(100% + 16px);overflow:visible;filter:drop-shadow(0 14px 22px rgba(40,25,25,.28))}.ap-nubeb>span{position:relative;white-space:nowrap;font-size:13.5px}",
-    ".ap-nubeb:active{scale:.95}.ap-nubeb .ojo{fill:#E9826A}",
-    ".ap-nubecita.dib{padding:22px 28px 26px;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}.ap-nubecita.dib>svg{position:absolute;inset:-4px -6px 0;width:calc(100% + 12px);height:calc(100% + 4px);overflow:visible;filter:drop-shadow(0 10px 18px rgba(40,25,25,.25))}.ap-nubecita.dib>span,.ap-nubecita.dib>i{position:relative}"
+    ".ap-nubeb:active{scale:.95}.ap-nubeb .ojo{fill:#E9826A}"
   ];
-  /* Una nube de caricatura (bordes inflados), estirada a lo que mide su botón; con cola: dos burbujitas hacia la roca */
-  function nubeDibujo(cola) {
-    return '<svg viewBox="0 0 220 100" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(252,250,247,.96)" d="M36 84C12 86 0 64 14 50C4 32 22 14 42 22C46 4 74 -2 88 12C100 -4 130 -4 142 12C158 0 186 8 186 28C206 28 218 50 206 64C218 80 202 100 182 94C172 106 146 106 136 96C122 108 98 108 86 96C72 106 48 104 36 84Z"/>' +
-      (cola ? '<circle cx="' + (cola === "izq" ? 40 : 110) + '" cy="102" r="7" fill="rgba(252,250,247,.96)"/><circle cx="' + (cola === "izq" ? 30 : 110) + '" cy="116" r="4" fill="rgba(252,250,247,.96)"/>' : '') + '</svg>';
+  /* La nube de pensamiento (Juan, 8-dic-2026: la de las tiras cómicas, con lóbulos redondos y borde fino): un trazo de
+     arcos sobre una elipse de w × h, cada arco hacia afuera. La usan la nube del inicio y la del pedido. */
+  function nubeForma(w, h) {
+    var n = 10, cx = w / 2, cy = h / 2, rx = w / 2 - 9, ry = h / 2 - 8, pt = [], s = "", k, f = function (v) { return Math.round(v * 10) / 10; };
+    for (k = 0; k < n; k++) { var a = -Math.PI / 2 + 2 * Math.PI * (k + (k % 2 ? .1 : -.06)) / n; pt.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
+    for (k = 0; k < n; k++) {
+      var p = pt[k], q = pt[(k + 1) % n], r = Math.hypot(q[0] - p[0], q[1] - p[1]) * (k % 3 === 1 ? .58 : .66);
+      s += (k ? "" : "M" + f(p[0]) + " " + f(p[1])) + "A" + f(r) + " " + f(r) + " 0 0 1 " + f(q[0]) + " " + f(q[1]);
+    }
+    return s + "Z";
+  }
+  /* la del pedido (.ap-nubeb): estirada a lo que mida su botón, con el borde siempre fino */
+  function nubeDibujo() {
+    return '<svg viewBox="0 0 220 100" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(252,250,247,.96)" stroke="rgba(62,63,63,.5)" stroke-width="1.3" vector-effect="non-scaling-stroke" d="' + nubeForma(220, 100) + '"/></svg>';
   }
 
   var ICO = {
@@ -240,7 +268,7 @@
     oir: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
     habla: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>'
   };
-  var A = { root: null, dato: null, corre: 0, desdeLista: false, hilo: [], rec: null, nube: null, nubeN: -1, nubeW: 0, nubeT: "" };
+  var A = { root: null, dato: null, corre: 0, desdeLista: false, hilo: [], rec: null, nube: null, nubeN: -1, nubeL: null };
 
   /* el Hub (acción de sesión pedidoPensamientos, apps-script/piensa.js), con tiempo máximo como alma-client.js */
   function pedir(extra) {
@@ -264,7 +292,7 @@
       '<div class="ap-atajos"><button type="button" class="pr">Pruebas</button><button type="button" class="de">Necesita tu decisión</button></div></div>' +
       '<div class="ap-roca"></div>' +
       '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><div class="ap-info"></div>' +
-      '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-nubeb" aria-label="Escucha lo que pienso: lo que está en proceso">' + nubeDibujo("") + '<span>Escucha lo que pienso</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div></div>' +
+      '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-nubeb" aria-label="Escucha lo que pienso: lo que está en proceso">' + nubeDibujo() + '<span>Escucha lo que pienso</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div></div>' +
       '<div class="ap-pila" aria-live="polite"></div><div class="ap-nubes delante"></div><div class="ap-niebla"></div>' +
       '<div class="ap-tu"><span class="lbl">Pregúntame lo que quieras de esto</span><div class="fila"><button type="button" class="mic" aria-label="Dictar">' + ICO.mic + '</button>' +
       '<input type="text" enterkeyhint="send" placeholder="Escribe tu pregunta" aria-label="Tu pregunta"><button type="button" class="env">Enviar</button></div></div>' +
@@ -408,22 +436,134 @@
     }, function () { lbl.textContent = "Sin permiso del micrófono: escríbelo"; });
   }
 
-  /* ── La nubecita «Escucha lo que pienso» arriba de la roca (alma/inicio.html la mueve con las órbitas) ──
-     g: { cx, cy, R } de la roca, o null para esconderla; n: cuántos pedidos hay (en curso o recién terminados). */
-  function nube(g, n) {
-    if (!g || !n) { if (A.nube && A.nube.classList.contains("on")) A.nube.classList.remove("on"); return; }
-    if (!A.nube) {
-      if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }
-      A.nube = el("button", "ap-nubecita dib"); A.nube.type = "button"; A.nube.innerHTML = nubeDibujo("izq"); A.nube.appendChild(el("i")); A.nube.appendChild(el("span", "", "Escucha lo que pienso"));
-      A.nube.onclick = function () { lista(); }; d.body.appendChild(A.nube);
-    }
-    if (A.nubeN !== n) { A.nubeN = n; A.nube.setAttribute("aria-label", "Escucha lo que pienso: " + n + (n === 1 ? " pedido" : " pedidos")); }
-    var wd = A.nubeW || (A.nubeW = A.nube.offsetWidth) || 220, ht = A.nubeH || (A.nubeH = A.nube.offsetHeight) || 74, x = Math.max(10, Math.min(innerWidth - 10 - wd, g.cx - wd / 2)), y = Math.max(8, g.cy - g.R - ht - 14);   // la cola (dos burbujitas) apunta a la roca
-    var tf = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0)";   // se llama en cada cuadro de la órbita: solo escribe si cambió
-    if (tf !== A.nubeT) { A.nubeT = tf; A.nube.style.transform = tf; }
-    if (!A.nube.classList.contains("on")) A.nube.classList.add("on");
+  /* ── La nube «Escucha lo que pienso» del inicio (Juan, 8-dic-2026) ──
+     «el botón de Hear My Thoughts lo quiero así como te estoy poniendo en la imagen [una nube de pensamiento de tira
+     cómica] … adentro quiero que esté el texto, pero a veces aparezca texto y por momentos … un GIF de una mariposa … dar
+     la impresión de que Alma está pensando … con el fondo transparente» · «si yo hago clic encima de eso no pasa nada» ·
+     «La burbuja de pensamiento debe estar estática pero levitando en la misma ubicación».
+     · Vive DENTRO de la capa que le da el inicio (g.capa: #pob-nube, z-index 891, a la altura de las órbitas) y no lleva
+       z-index propio. Antes iba suelta en el body con z-index 40 y la escena de la roca de sa-nav (.san-ov, 890, con un
+       fondo que recibe los toques) la tapaba entera: se veía, pero el toque nunca le llegaba. Su capa no lleva nada con
+       física: la de las órbitas (#pob) baja a la capa de vuelo (889, js/alma-fisica.js capaVuelo) cuando un anillo vuela,
+       y ahí también quedaría tapada. Lo que tapa a las órbitas (Ajustes, avisos, la pantalla de Lo que pienso) la tapa a
+       ella también. Sin capa no se muestra. Lo revisa .github/nube-piensa.js.
+     · Quieta en su lugar: arriba de la roca, sin tapar botones ni textos y, si cabe, sin tocar la órbita (nubeLugar). El
+       lugar se calcula solo cuando cambia el tamaño de la pantalla, la roca cambia de lugar o la nube vuelve a salir; nunca
+       en cada cuadro, y en la siesta (g.quieta) no sigue a la roca. La cola: tres burbujitas que bajan hacia la roca.
+     · Levita con el flote de la roca (nubeFlote: ROCA.viajes.energia, el mismo alto y la misma vuelta ÷ k de rocaRitmo,
+       curva (1-cos)/2). Con reducir movimiento, quieta.
+     · Adentro piensa: el texto NUBE.texto_s, luego un dibujito NUBE.dibujo_s (mariposa, bombillo, estrellas, corazón,
+       avioncito, engranes; propios, en SVG, con el fondo transparente) y otra vez el texto. Todo en CSS, con un solo reloj
+       (las vueltas del texto y de los dibujos salen de los mismos dos números) y en pausa cuando no se ve. Con reducir
+       movimiento, solo el texto. Ningún dibujo destella: todo sube y baja suave (menos de 1 cambio por segundo).
+     g: { cx, cy, r: la roca; R, rx: la órbita lejana (alto y ancho); W, H: la capa; capa; evitar: rectángulos o una
+     función que los da (botones y textos visibles); quieta } o null para esconderla; n: cuántos pedidos hay.
+     Devuelve su caja ({ left, top, right, bottom }, en la capa) para que los nombres de la órbita no la tapen. */
+  var NUBE = { w: 144, h: 76, texto_s: 6, dibujo_s: 3.5, fundido_s: .6, mover_px: 24 };
+  var TINTA = "#3E3F3F";
+  var DIBUJOS = [
+    /* mariposa: aletea y revolotea */
+    '<svg viewBox="0 0 48 34" aria-hidden="true"><g class="m-v"><g class="m-a" stroke="' + TINTA + '" stroke-width="1.1"><path d="M23 16C17 4 6 3 5 10c-1 5 6 8 18 7z" fill="#E9826A"/><path d="M23 18c-9 0-14 4-11 9 3 4 9 0 11-8z" fill="#F2B08F"/><path d="M25 16C31 4 42 3 43 10c1 5-6 8-18 7z" fill="#E9826A"/><path d="M25 18c9 0 14 4 11 9-3 4-9 0-11-8z" fill="#F2B08F"/></g><rect x="22.7" y="10" width="2.6" height="16" rx="1.3" fill="' + TINTA + '"/><path d="M23.4 10.6Q21 5 18 4.2M24.6 10.6Q27 5 30 4.2" fill="none" stroke="' + TINTA + '" stroke-width="1.1"/></g></svg>',
+    /* bombillo: se enciende despacio */
+    '<svg viewBox="0 0 48 34" aria-hidden="true"><g class="b-luz"><circle cx="24" cy="14" r="12.5" fill="#F7D98B" opacity=".55"/><path d="M24 3.2V.6M15.4 6.4l-1.9-1.9M32.6 6.4l1.9-1.9M12.2 14H9.4M35.8 14h2.8" fill="none" stroke="#E3A47F" stroke-width="1.6"/></g><path d="M24 5.5a8.5 8.5 0 0 0-5 15.4c1 .8 1.6 2 1.6 3.3v1.3h6.8v-1.3c0-1.3.6-2.5 1.6-3.3A8.5 8.5 0 0 0 24 5.5z" fill="#FFFDFB" stroke="' + TINTA + '" stroke-width="1.2"/><path d="M21.3 15.6c.9-1.6 1.8-1.6 2.7 0s1.8 1.6 2.7 0M22.4 16.4V20M25.6 16.4V20" fill="none" stroke="#E9826A" stroke-width="1.1"/><path d="M20.8 28h6.4M21.6 30.6h4.8" fill="none" stroke="' + TINTA + '" stroke-width="1.3"/></svg>',
+    /* estrellitas: titilan una tras otra */
+    '<svg viewBox="0 0 48 34" aria-hidden="true"><g transform="translate(14 12) scale(1.15)"><path class="e" d="M0-7C.9-1.9 1.9-.9 7 0 1.9.9.9 1.9 0 7-.9 1.9-1.9.9-7 0-1.9-.9-.9-1.9 0-7z" fill="#F2C46B" stroke="' + TINTA + '" stroke-width=".9"/></g><g transform="translate(34 10) scale(.8)"><path class="e e2" d="M0-7C.9-1.9 1.9-.9 7 0 1.9.9.9 1.9 0 7-.9 1.9-1.9.9-7 0-1.9-.9-.9-1.9 0-7z" fill="#E9826A" stroke="' + TINTA + '" stroke-width="1.1"/></g><g transform="translate(26 25) scale(1.35)"><path class="e e3" d="M0-7C.9-1.9 1.9-.9 7 0 1.9.9.9 1.9 0 7-.9 1.9-1.9.9-7 0-1.9-.9-.9-1.9 0-7z" fill="#8FA5C8" stroke="' + TINTA + '" stroke-width=".8"/></g></svg>',
+    /* corazón: late dos veces y descansa */
+    '<svg viewBox="0 0 48 34" aria-hidden="true"><g class="c"><path d="M24 30C14 23 9 18 9 12.5 9 8.6 12 6 15.4 6c3.2 0 5.6 2 8.6 5.3C27 8 29.4 6 32.6 6 36 6 39 8.6 39 12.5 39 18 34 23 24 30z" fill="#E9826A" stroke="' + TINTA + '" stroke-width="1.2"/><path d="M14 12.5c0-2 1.3-3.4 3.2-3.6" fill="none" stroke="#FFFDFB" stroke-width="1.6" opacity=".8"/></g></svg>',
+    /* avioncito de papel: planea de un lado al otro */
+    '<svg viewBox="0 0 48 34" aria-hidden="true"><path d="M2 27q8 1 13-5" fill="none" stroke="' + TINTA + '" stroke-width="1" stroke-dasharray="1.5 3" opacity=".5"/><g class="a-v"><path d="M42 9L7 15l13 4z" fill="#FFFDFB" stroke="' + TINTA + '" stroke-width="1.2"/><path d="M42 9L20 19l-1 8z" fill="#E4DFD9" stroke="' + TINTA + '" stroke-width="1.2"/><path d="M20 19l4 3.6" fill="none" stroke="' + TINTA + '" stroke-width="1.1"/></g></svg>',
+    /* engranes: giran juntos, cada uno a su lado */
+    '<svg viewBox="0 0 48 34" aria-hidden="true"><g class="g1"><circle cx="19" cy="18" r="9.4" fill="none" stroke="#8FA5C8" stroke-width="4" stroke-linecap="butt" stroke-dasharray="2.6 2.32"/><circle cx="19" cy="18" r="7.4" fill="#C2D0E6" stroke="' + TINTA + '" stroke-width="1.1"/><circle cx="19" cy="18" r="2.4" fill="#FFFDFB" stroke="' + TINTA + '" stroke-width="1"/></g><g class="g2"><circle cx="33" cy="11" r="5.8" fill="none" stroke="#E3A47F" stroke-width="3.4" stroke-linecap="butt" stroke-dasharray="2.3 2.25"/><circle cx="33" cy="11" r="4.4" fill="#F3CDA6" stroke="' + TINTA + '" stroke-width="1.1"/><circle cx="33" cy="11" r="1.5" fill="#FFFDFB" stroke="' + TINTA + '" stroke-width=".9"/></g></svg>'
+  ];
+
+  /* El reloj de adentro: el texto vuelve cada S = texto + dibujo; cada dibujo, una vez cada 6 S (su turno: animation-delay
+     de k × S). Las dos vueltas salen de los mismos números, así que nunca se desfasan. También lo usa el banco de prueba. */
+  function nubeRitmo(texto_s, dibujo_s) {
+    if (texto_s > 0) NUBE.texto_s = +texto_s; if (dibujo_s > 0) NUBE.dibujo_s = +dibujo_s;
+    var t = NUBE.texto_s, f = Math.min(NUBE.fundido_s, NUBE.dibujo_s / 3), S = t + NUBE.dibujo_s, T = S * DIBUJOS.length;
+    var pc = function (x, de) { return (Math.round(x / de * 10000) / 100) + "%"; }, ver = "";
+    for (var i = 0; i < DIBUJOS.length; i++) ver += '.ap-nubecita[data-ver="' + i + '"] .d' + i + '{opacity:1}';
+    /* el texto se va antes de que llegue del todo el dibujo (y al revés): se cruzan apenas, nunca se leen encimados */
+    var css = "@keyframes ap-nt{0%," + pc(t, S) + "{opacity:1;transform:none}" + pc(t + f * .7, S) + "," + pc(S - f * .7, S) + "{opacity:0;transform:scale(.9)}100%{opacity:1;transform:none}}" +
+      "@keyframes ap-nd{0%," + pc(t + f * .4, T) + "{opacity:0;transform:scale(.8)}" + pc(t + f, T) + "," + pc(S - f, T) + "{opacity:1;transform:none}" + pc(S - f * .4, T) + ",100%{opacity:0;transform:scale(.8)}}" +
+      '.ap-nubecita[data-ver] .txt,.ap-nubecita[data-ver] .dib{animation-name:none;opacity:0}.ap-nubecita[data-ver="txt"] .txt{opacity:1}' + ver;
+    var s = d.getElementById("ap-nube-ritmo"); if (!s) { s = el("style"); s.id = "ap-nube-ritmo"; d.head.appendChild(s); }
+    s.textContent = css;
+    if (A.nube) { A.nube.style.setProperty("--ap-nS", S + "s"); A.nube.style.setProperty("--ap-nT", T + "s"); }
+    return { texto_s: t, dibujo_s: NUBE.dibujo_s };
+  }
+  /* Para el banco de prueba: k = 0…5 deja ese dibujo solo, "txt" solo el texto, null vuelve a pensar sola. */
+  function nubeVer(k) { if (A.nube) { if (k == null) A.nube.removeAttribute("data-ver"); else A.nube.setAttribute("data-ver", String(k)); } }
+
+  /* El flote de la roca (sa-nav, viajePaso): alto = max(flote_px, diámetro × flote_pct) y una vuelta de flote_s, con la
+     energía del inicio (0, la calma) y ÷ k del reloj de la roca (SANav.rocaRitmo). Sin sa-nav, quieta. */
+  function nubeFlote(g) {
+    var en = null, k = 1;
+    try { var tk = w.SANav && SANav.tokens ? SANav.tokens() : null; en = tk && tk.viajes && tk.viajes.energia; } catch (e) { en = null; }
+    try { var rr = w.SANav && SANav.rocaRitmo ? SANav.rocaRitmo() : null; if (rr && rr.k > 0) k = rr.k; } catch (e) { k = 1; }
+    if (!en || !en.flote_s || !en.flote_px || !en.flote_pct) return { a: 0, s: 1 };
+    var a = Math.max(+en.flote_px[0] || 0, 2 * (+g.r || 0) * (+en.flote_pct[0] || 0));
+    return { a: Math.round(a * 10) / 10, s: Math.round((+en.flote_s[0] || 0) / k / 2 * 100) / 100 };   // va y vuelve (alternate): media vuelta cada sentido
   }
 
-  w.AlmaPiensa = { abrir: abrir, lista: lista, cerrar: cerrar, escuchar: escuchar, conversar: conversar, nube: nube,
+  /* Dónde va la nube (función pura; la prueba .github/nube-piensa.js la corre con dobles). Arriba de la roca, a su
+     izquierda primero (como en las tiras: la nube a un lado y la cola bajando hacia quien piensa), luego a su derecha.
+     Primero sin tocar la órbita lejana; si no cabe (teléfonos chicos), cruzándola pero sin tocar la roca; nunca encima de
+     un botón o un texto de «evitar». La cola: tres burbujitas que se achican hacia la roca. */
+  function nubeLugar(g, wd, ht, evitar) {
+    var cx = +g.cx, cy = +g.cy, ry = +g.R || 0, rx = +g.rx || ry, r = +g.r || 0, W = +g.W, H = +g.H, M = 10, ev = evitar || [];
+    function cerca(x0) { return cx >= x0 && cx <= x0 + wd ? 0 : Math.min(Math.abs(x0 - cx), Math.abs(x0 + wd - cx)); }
+    function cima(x0, a, b) { var dx = cerca(x0); return dx >= a ? cy - b * .35 : cy - b * Math.sqrt(1 - dx * dx / (a * a)); }   // lo más alto de la elipse bajo la nube
+    function choca(x, y) {
+      for (var i = 0; i < ev.length; i++) { var e = ev[i]; if (e && x - 4 < e.right && x + wd + 4 > e.left && y - 4 < e.bottom && y + ht + 4 > e.top) return true; }
+      return false;
+    }
+    function lugar(x0, y) {
+      var sx = Math.max(wd * .3, Math.min(wd * .7, cx - x0)), sy = ht - 3, tx = cx - x0, ty = cy - r - y, dx = tx - sx, dy = ty - sy, dd = Math.hypot(dx, dy) || 1;
+      var k = Math.min(1, dd / 34), ux = dx / dd, uy = dy / dd, cola = [[9, 6], [20, 4.2], [29, 2.8]].map(function (c) { return [Math.round((sx + ux * c[0] * k) * 10) / 10, Math.round((sy + uy * c[0] * k) * 10) / 10, c[1]]; });
+      return { x: Math.round(x0), y: Math.round(y), cola: cola, caja: { left: Math.round(x0), top: Math.round(y), right: Math.round(x0 + wd), bottom: Math.round(y + ht) } };
+    }
+    var techo = [function (x0) { return cima(x0, rx, ry) - 6; }, function (x0) { return cima(x0, r, r) - 30; }];
+    for (var p = 0; p < techo.length; p++) for (var lado = -1; lado <= 1; lado += 2) for (var dl = 0; dl <= wd; dl += 6) {
+      var x0 = lado < 0 ? cx - wd * .8 - dl : cx - wd * .2 + dl;
+      if (x0 < M || x0 + wd > W - M) break;
+      var y = techo[p](x0) - ht;
+      if (y < 8 || y + ht > H - M) continue;
+      if (!choca(x0, y)) return lugar(x0, y);
+    }
+    var xc = Math.max(M, Math.min(W - M - wd, cx - wd / 2));   // no cupo sin tapar nada: centrada, justo arriba de la órbita
+    return lugar(xc, Math.max(8, cima(xc, rx, ry) - 6 - ht));
+  }
+
+  function nube(g, n) {
+    if (!g || !n || !g.capa) { if (A.nube && A.nube.classList.contains("on")) A.nube.classList.remove("on"); return null; }
+    if (!A.nube) {
+      if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }
+      var j = RM ? 0 : Math.floor(Math.random() * DIBUJOS.length);   // cada vez empieza a pensar en otro dibujo (siempre tras el texto)
+      A.nube = el("button", "ap-nubecita"); A.nube.type = "button";
+      A.nube.innerHTML = '<span class="flota" aria-hidden="true"><svg class="forma" viewBox="0 0 ' + NUBE.w + ' ' + NUBE.h + '"><circle class="c3" r="2.8"/><circle class="c2" r="4.2"/><circle class="c1" r="6"/><path d="' + nubeForma(NUBE.w, NUBE.h) + '"/></svg>' +
+        '<span class="dentro"><span class="txt">Escucha lo<br>que pienso</span>' +
+        DIBUJOS.map(function (dib, i) { return '<span class="dib d' + i + '" style="--ap-nd:calc(var(--ap-nS,9.5s) * ' + ((i - j + DIBUJOS.length) % DIBUJOS.length) + ')">' + dib + '</span>'; }).join("") + '</span></span>';
+      A.nube.onclick = function () { lista(); };
+      nubeRitmo();
+      d.addEventListener("visibilitychange", function () { if (A.nube) A.nube.classList.toggle("pausa", !!d.hidden); });
+    }
+    if (A.nube.parentNode !== g.capa) { g.capa.appendChild(A.nube); A.nubeL = null; }
+    if (A.nubeN !== n) { A.nubeN = n; A.nube.setAttribute("aria-label", "Escucha lo que pienso: " + n + (n === 1 ? " pedido" : " pedidos")); }
+    var on = A.nube.classList.contains("on"), L = A.nubeL;
+    if (!L || !on || L.W !== g.W || L.H !== g.H || Math.abs(L.r - g.r) > NUBE.mover_px / 2 || (!g.quieta && Math.hypot(L.cx - g.cx, L.cy - g.cy) > NUBE.mover_px)) {
+      var lu = nubeLugar(g, NUBE.w, NUBE.h, typeof g.evitar === "function" ? g.evitar() : g.evitar), fl = nubeFlote(g);
+      if (!on) A.nube.classList.add("nueva");   // al volver a salir aparece en su lugar, sin deslizarse desde el anterior
+      A.nube.style.transform = "translate3d(" + lu.x + "px," + lu.y + "px,0)";
+      ["c1", "c2", "c3"].forEach(function (c, i) { var b = A.nube.querySelector("." + c); b.setAttribute("cx", lu.cola[i][0]); b.setAttribute("cy", lu.cola[i][1]); });
+      A.nube.style.setProperty("--ap-fl-a", fl.a + "px"); A.nube.style.setProperty("--ap-fl-s", fl.s + "s");
+      A.nubeL = { cx: g.cx, cy: g.cy, r: g.r, W: g.W, H: g.H, caja: lu.caja };
+    }
+    if (!on) { A.nube.classList.add("on"); void A.nube.offsetWidth; A.nube.classList.remove("nueva"); }
+    return A.nubeL.caja;
+  }
+
+  w.AlmaPiensa = { abrir: abrir, lista: lista, cerrar: cerrar, escuchar: escuchar, conversar: conversar, nube: nube, nubeRitmo: nubeRitmo, nubeLugar: nubeLugar,
+    nubeVer: nubeVer,
     abierto: function () { return !!(A.root && A.root.classList.contains("on")); } };
 })(window, document);

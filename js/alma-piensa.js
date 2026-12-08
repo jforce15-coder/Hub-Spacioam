@@ -2,17 +2,24 @@
    Juan, 4-dic-2026: «lo primero que deberíamos de haber es todos los procesos que están en proceso y los que ya tienen un
    resultado […] que aparezca ahí fácilmente como un ítem, al hacer clic, aparece toda la información, sólo la información
    […] no quiero que pongamos audio a menos que el usuario selecciona que quiero escucharlo».
-   · La nubecita «Escucha lo que pienso» asoma arriba de la roca del inicio cuando hay pedidos en órbita (AlmaPiensa.nube);
-     al tocarla, la lista: «En proceso» y «Con resultado», un renglón por pedido, y dos atajos (Pruebas · Necesita tu decisión).
-   · Al tocar un renglón (o un pedido en órbita) se abre el detalle: la roca de quien lo hace (Alma o Claudio, con su halo),
-     el resumen, lo que pediste, el resultado y qué falta. Todo escrito; nada suena solo.
+   Dos fases (Juan, 8-dic-2026: «La pantalla de Hear My Thoughts tiene 2 fases»):
+   · Fase 1, la librería de las órbitas. La nubecita «Escucha lo que pienso» asoma arriba de la roca del inicio cuando hay
+     pedidos en órbita (AlmaPiensa.nube); al tocarla, la lista: «En proceso» (los 5 más recientes) y «Con resultado» (los 3
+     últimos; el límite lo pone apps-script/piensa.js), y dos atajos (Pruebas · Necesita tu decisión).
+     Al elegir uno (o un pedido en órbita) se abre el detalle: la roca de quien lo hace (Alma o Claudio, con su halo), el
+     resumen, lo que pediste, el resultado y qué falta. Si está EN PROCESO, quien lo hace empieza a narrar solo (Juan:
+     «debería empezar a narrar el proceso: un resumen de títulos … describe los últimos 5 … y se queda en el último que está
+     en proceso»): los títulos de sus últimos pasos, uno por uno, escritos y dichos, y se queda en el de ahora (narrar).
+     Si ya terminó, no suena nada hasta que tocas «Narrar». Abajo, siempre: «Narrar» (o «Narrar otra vez») y «Conversar».
+   · Fase 2, Conversar: la vista de chat (burbujas, «Pregúntame lo que quieras de esto», micrófono, campo y Enviar; la barra
+     es la pieza única SAPregunta, js/sa-pregunta.js). Una orden de cerrar («Descartar. Ya se resolvió») la hace el Hub de
+     verdad y lo confirma (piensaCerrar_).
    · Una sola roca (Juan, 7-dic-2026: «hay dos botones rocas y solo debe haber uno»): arriba no se dibuja otra; .ap-roca es
-     el HUECO (data-sa-hueco) donde se pone la roca viva del inicio (js/sa-nav.js, huecoDe). Un toque a ella narra los
-     pensamientos del pedido, si hay (evento «sa-roca»): sus últimos pensamientos llegan como burbujas y se dicen con la voz local.
+     el HUECO (data-sa-hueco) donde se pone la roca viva del inicio (js/sa-nav.js, huecoDe). Un toque a ella narra el
+     pedido otra vez (evento «sa-roca»).
    · La nube «Escucha lo que pienso» (Juan, 7-dic-2026: «no iba a ser un botón, sino una nubecita, una nube como
-     semi-caricaturesca, que adentro diga escucha lo que pienso. Y al presionarla vemos todos los procesos»): la misma nube
-     en el inicio (arriba de la roca) y abajo en el pedido; al tocarla, la lista de lo que está en proceso y lo que ya terminó.
-   · «Conversar»: preguntas sobre ese pedido, escritas o dictadas, sin salir de la pantalla; contesta quien lo hace.
+     semi-caricaturesca, que adentro diga escucha lo que pienso. Y al presionarla vemos todos los procesos») vive solo en el
+     inicio, arriba de la roca. Dentro del pedido ya no va (8-dic-2026: ocupaba el lugar de «Narrar» y Juan lo perdió).
    Datos: el Hub, acción de sesión `pedidoPensamientos` (apps-script/piensa.js, solo el administrador principal).
    Con reducir movimiento: sin nubes que se mueven ni resortes, solo fundidos. */
 (function (w, d) {
@@ -82,17 +89,12 @@
     ".ap.abierta .ap-fin{display:flex}.ap.abierta .ap-pila{bottom:calc(env(safe-area-inset-bottom) + 96px)}",
     ".ap-fin button{min-height:48px;border:0;border-radius:24px;padding:0 20px;font:600 14px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.94);cursor:pointer}",
     /* hablarlo: la conversación en lista sobre las nubes, abajo el micrófono, preguntas de ejemplo y Sí · No */
-    ".ap.habla .ap-pila{overflow:auto;pointer-events:auto;bottom:calc(env(safe-area-inset-bottom) + 206px);-webkit-overflow-scrolling:touch}",
+    ".ap.habla .ap-pila{overflow:auto;pointer-events:auto;bottom:calc(env(safe-area-inset-bottom) + 130px);-webkit-overflow-scrolling:touch}",
     ".ap.habla .ap-b{position:relative;left:auto;right:auto;bottom:auto;margin:0 auto 10px;opacity:1;transform:none;filter:none;height:auto!important}",
     ".ap.habla .ap-b .ap-bx{visibility:visible}",
     ".ap-b.yo{margin-right:0!important;margin-left:18%!important;width:auto;background:rgba(62,63,63,.82);color:#FFFDFB}.ap-b.yo .ap-bt{color:#FFFDFB}.ap-b.yo .ap-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.ap-b.yo .ap-bh i{display:none}",
     ".ap.habla .ap-tu{display:flex}",
-    ".ap-tu{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;flex-direction:column;align-items:center;gap:12px;padding:12px 16px calc(env(safe-area-inset-bottom) + 18px)}",
-    ".ap-tu .sug{display:flex;gap:8px;overflow-x:auto;max-width:100%;scrollbar-width:none;padding:2px}.ap-tu .sug::-webkit-scrollbar{display:none}",
-    ".ap-tu .sug button{flex:none;min-height:38px;border:0;border-radius:19px;padding:0 14px;font:500 13px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.9);cursor:pointer}",
-    ".ap-tu .mic{width:64px;height:64px;border:0;border-radius:50%;display:grid;place-items:center;color:#3E3F3F;background:rgba(250,248,246,.95);box-shadow:0 0 0 0 rgba(255,255,255,.5);cursor:pointer}",
-    ".ap-tu .mic.oye{animation:ap-mic 1.6s ease-out infinite}@keyframes ap-mic{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}",
-    ".ap-tu .lbl{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.8)}",
+    ".ap-tu{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;flex-direction:column;align-items:center;padding:12px 16px calc(env(safe-area-inset-bottom) + 18px)}",
     "@media (prefers-reduced-motion:reduce){.ap-b,.ap-roca,.ap-est,.ap-img{transition-duration:.01s!important}.ap.oye .ap-nube{animation:none}}"
   ].join("\n");
 
@@ -211,11 +213,15 @@
     ".ap-info p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:pre-line;overflow-wrap:anywhere}",
     ".ap-dos{display:flex;gap:10px;width:100%;align-items:center}.ap-dos .ap-oir{flex:1}",
     ".ap-oir.otro{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
-    /* conversar: escribe o dicta; la respuesta llega como burbuja y se oye */
-    ".ap-tu .fila{display:flex;gap:10px;align-items:center;width:100%;max-width:520px}",
-    ".ap-tu input{flex:1;min-width:0;min-height:50px;box-sizing:border-box;border:0;border-radius:25px;padding:0 18px;font:500 15px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.95)}",
-    ".ap-tu .env{flex:none;min-height:50px;border:0;border-radius:25px;padding:0 18px;font:600 14px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:#3E3F3F;cursor:pointer}",
-    ".ap-tu .mic{width:50px;height:50px;flex:none}.ap-tu .mic.rec{background:#E9826A;color:#FFFDFB}",
+    /* narrar (fase 1): los títulos de sus últimos pasos, uno por uno; el de ahora se queda latiendo con el halo */
+    ".ap-pasos{list-style:none;margin:16px 0 0;padding:6px 16px;width:100%;max-width:400px;box-sizing:border-box;text-align:left;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}",
+    ".ap-pasos:empty{display:none}.ap-pasos li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(62,63,63,.08);transition:opacity .4s ease}.ap-pasos li:first-child{border-top:0}",
+    ".ap-pasos li>i{flex:none;width:10px;height:10px;border-radius:50%;background:#C9C0B8}.ap-pasos li.fin>i{background:#7DA383}",
+    ".ap-pasos li.ahora>i{background:var(--ap-halo,#E9826A);animation:ap-ahora 1.6s ease-out infinite}@keyframes ap-ahora{0%{box-shadow:0 0 0 0 rgba(233,130,106,.55)}100%{box-shadow:0 0 0 9px rgba(233,130,106,0)}}",
+    ".ap-pasos li .t{flex:1;min-width:0;font:500 14.5px/1.4 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}",
+    ".ap-pasos li.ahora .t{font-weight:600}.ap-pasos li em{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:10px;background:#F7E3D4;color:#9A4A22}",
+    ".ap.narra .ap-pasos li:not(.suena){opacity:.62}",
+    "@media (prefers-reduced-motion:reduce){.ap-pasos li.ahora>i{animation:none}}",
     /* la nube «Escucha lo que pienso» del inicio (nube(), abajo): dentro de la capa que le da el inicio, sin z-index propio */
     ".ap-nubecita{position:absolute;left:0;top:0;width:144px;height:76px;border:0;padding:0;margin:0;background:none;cursor:pointer;color:#3E3F3F;font:600 12.5px/1.22 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s ease,visibility 0s linear .5s,transform .8s cubic-bezier(.3,1.1,.5,1)}",
     ".ap-nubecita.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .5s ease,visibility 0s,transform .8s cubic-bezier(.3,1.1,.5,1)}",
@@ -241,14 +247,16 @@
     ".ap-nubecita .g1{transform-origin:19px 18px;animation:ap-gira 4.5s linear infinite}.ap-nubecita .g2{transform-origin:33px 11px;animation:ap-gira 3s linear infinite reverse}@keyframes ap-gira{to{transform:rotate(1turn)}}",
     /* con reducir movimiento: solo el texto, quieta (cambia de lugar sin deslizarse) */
     "@media (prefers-reduced-motion:reduce){.ap-nubecita .dib{display:none}.ap-nubecita .txt{animation:none;opacity:1}.ap-nubecita .flota{animation:none}.ap-nubecita,.ap-nubecita.on{transition:opacity .3s ease,visibility 0s}}",
-    /* la nube de caricatura: el dibujo detrás (SVG) y el texto adentro; en el pedido ocupa el lugar del viejo «Narrar» */
+    /* el pedido: la roca un poco más arriba para que quepan la narración y la información */
     ".ap.pedido .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 40px)}",
-    ".ap-nubeb{position:relative;flex:1.35;min-height:76px;border:0;padding:10px 22px 12px;background:none;cursor:pointer;display:grid;place-items:center;color:#3E3F3F;font:600 14px/1.2 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}",
-    ".ap-nubeb>svg{position:absolute;inset:-6px -4px -10px;width:calc(100% + 8px);height:calc(100% + 16px);overflow:visible;filter:drop-shadow(0 14px 22px rgba(40,25,25,.28))}.ap-nubeb>span{position:relative;white-space:nowrap;font-size:13.5px}",
-    ".ap-nubeb:active{scale:.95}.ap-nubeb .ojo{fill:#E9826A}"
+    /* Narrar y Conversar siempre a la vista, fuera de lo que se desliza: si la información es larga, se desliza arriba de ellos */
+    ".ap-pie{display:none;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:5;margin:0 auto;padding:0 28px;box-sizing:border-box;max-width:416px;transition:opacity .6s ease}",
+    ".ap.pedido .ap-pie{display:flex}.ap.oye .ap-pie{opacity:0;pointer-events:none}",
+    ".ap.pedido .ap-est{bottom:calc(env(safe-area-inset-bottom) + 92px);padding-bottom:16px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}",
+    ".ap-dos .ap-oir{font-size:15px;gap:8px;white-space:nowrap;padding:0 12px}"
   ];
   /* La nube de pensamiento (Juan, 8-dic-2026: la de las tiras cómicas, con lóbulos redondos y borde fino): un trazo de
-     arcos sobre una elipse de w × h, cada arco hacia afuera. La usan la nube del inicio y la del pedido. */
+     arcos sobre una elipse de w × h, cada arco hacia afuera. La usa la nube del inicio. */
   function nubeForma(w, h) {
     var n = 10, cx = w / 2, cy = h / 2, rx = w / 2 - 9, ry = h / 2 - 8, pt = [], s = "", k, f = function (v) { return Math.round(v * 10) / 10; };
     for (k = 0; k < n; k++) { var a = -Math.PI / 2 + 2 * Math.PI * (k + (k % 2 ? .1 : -.06)) / n; pt.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
@@ -258,17 +266,12 @@
     }
     return s + "Z";
   }
-  /* la del pedido (.ap-nubeb): estirada a lo que mida su botón, con el borde siempre fino */
-  function nubeDibujo() {
-    return '<svg viewBox="0 0 220 100" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(252,250,247,.96)" stroke="rgba(62,63,63,.5)" stroke-width="1.3" vector-effect="non-scaling-stroke" d="' + nubeForma(220, 100) + '"/></svg>';
-  }
 
   var ICO = {
-    mic: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     oir: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
     habla: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>'
   };
-  var A = { root: null, dato: null, corre: 0, desdeLista: false, hilo: [], rec: null, nube: null, nubeN: -1, nubeL: null };
+  var A = { root: null, dato: null, corre: 0, desdeLista: false, hilo: [], preg: null, nube: null, nubeN: -1, nubeL: null };
 
   /* el Hub (acción de sesión pedidoPensamientos, apps-script/piensa.js), con tiempo máximo como alma-client.js */
   function pedir(extra) {
@@ -291,30 +294,27 @@
       '<div class="ap-lis"><header><b>Lo que pienso</b><small>Lo que está en proceso y lo que ya tiene resultado</small></header><div class="ap-lis-l"></div>' +
       '<div class="ap-atajos"><button type="button" class="pr">Pruebas</button><button type="button" class="de">Necesita tu decisión</button></div></div>' +
       '<div class="ap-roca"></div>' +
-      '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><div class="ap-info"></div>' +
-      '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-nubeb" aria-label="Escucha lo que pienso: lo que está en proceso">' + nubeDibujo() + '<span>Escucha lo que pienso</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div></div>' +
+      '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><ol class="ap-pasos" aria-label="Sus últimos pasos" aria-live="polite"></ol><div class="ap-info"></div></div>' +
+      '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-oir narrar">' + ICO.oir + '<span>Narrar</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div>' +
       '<div class="ap-pila" aria-live="polite"></div><div class="ap-nubes delante"></div><div class="ap-niebla"></div>' +
-      '<div class="ap-tu"><span class="lbl">Pregúntame lo que quieras de esto</span><div class="fila"><button type="button" class="mic" aria-label="Dictar">' + ICO.mic + '</button>' +
-      '<input type="text" enterkeyhint="send" placeholder="Escribe tu pregunta" aria-label="Tu pregunta"><button type="button" class="env">Enviar</button></div></div>' +
+      '<div class="ap-tu"></div>' +
       '<div class="ap-fin"><button type="button" class="ap-otra">Escuchar otra vez</button><button type="button" class="ap-vol">Volver</button></div>';
     d.body.appendChild(r); A.root = r;
     nubes($(".ap-nubes.atras", r), 6, 1); nubes($(".ap-nubes.medio", r), 4, 2); nubes($(".ap-nubes.delante", r), 5, 3);
     $(".ap-x", r).onclick = atras;
     $(".ap-parar", r).onclick = function () { parar(true); };
-    $(".ap-nubeb", r).onclick = function () { lista(); };   // la nube: todo lo que está en proceso
-    /* la roca viva en su hueco: un toque narra lo que pensó en este pedido (si hay); sus gestos los maneja ella */
-    r.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque" && r.classList.contains("pedido") && !r.classList.contains("oye") && A.dato && (A.dato.pensamientos || []).length) escuchar(); });
+    /* la roca viva en su hueco: un toque narra este pedido otra vez; sus gestos los maneja ella */
+    r.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque" && r.classList.contains("pedido") && !r.classList.contains("oye") && !r.classList.contains("narra")) narrar(); });
     /* escuchando o conversando la roca sube y se achica: el hueco le dice su tamaño */
     if (w.MutationObserver) new w.MutationObserver(rocaHueco).observe(r, { attributes: true, attributeFilter: ["class"] });
     $(".ap-oir.conversar", r).onclick = function () { conversar(); };
+    $(".ap-oir.narrar", r).onclick = function () { if (r.classList.contains("narra")) callarNarra(); else narrar(); };
     $(".ap-otra", r).onclick = function () { escuchar(); };
     $(".ap-vol", r).onclick = function () { parar(true); };
     $(".ap-atajos .pr", r).onclick = function () { cerrar(); try { if (w.SANav && SANav.pendientes) SANav.pendientes("pruebas"); } catch (e) {} };
     $(".ap-atajos .de", r).onclick = function () { cerrar(); try { if (w.SANav && SANav.pendientes) SANav.pendientes("si"); } catch (e) {} };
-    var inp = $(".ap-tu input", r);
-    $(".ap-tu .env", r).onclick = function () { var v = inp.value.trim(); if (v) { inp.value = ""; preguntar(v); } };
-    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $(".ap-tu .env", r).onclick(); } });
-    $(".ap-tu .mic", r).onclick = dictar;
+    /* fase 2: la barra «Pregúntame lo que quieras de esto» es la pieza única (js/sa-pregunta.js) */
+    if (w.SAPregunta) A.preg = SAPregunta.montar($(".ap-tu", r), { alEnviar: preguntar, alGrabar: callar });
     d.addEventListener("keydown", function (e) { if (e.key === "Escape" && r.classList.contains("on")) atras(); });
     return r;
   }
@@ -338,7 +338,7 @@
     var rc = $(".ap-roca", r); rc.setAttribute("aria-hidden", "true"); rocaHueco();
     /* aquí no se dibuja otra roca: viene la del inicio, viva. Solo en una página sin la roca de sa-nav se dibuja la quieta. */
     if (!(w.SANav && SANav.tapada) && !rc.firstChild) { try { if (w.SANav && SANav.roca) SANav.roca(rc, { tam: "portal", hace: x.en_curso !== false }); } catch (e) {} }
-    $(".ap-quien", r).textContent = nombre(q) + (x.en_curso === false ? (x.estado === "no se pudo" ? " no pudo terminar" : " ya terminó") : " está pensando");
+    $(".ap-quien", r).textContent = nombre(q) + (x.en_curso === false ? (x.estado === "cerrado" ? " lo cerró" : x.estado === "no se pudo" || x.estado === "fallo" ? " no pudo terminar" : " ya terminó") : " está pensando");
     $(".ap-tit", r).textContent = x.nombre || "Pedido";
     var meta = []; if (x.paso) meta.push(x.paso); if (x.desde) meta.push("empezó " + hace(x.desde)); $(".ap-meta", r).textContent = meta.join(" · ");
     $(".ap-res", r).textContent = x.resumen || (x.paso ? nombre(q) + " va en «" + String(x.paso).toLowerCase() + "»." : "Todavía no hay pasos guardados.");
@@ -347,17 +347,62 @@
       if (!k[1]) return; var dv = el("div"); dv.appendChild(el("b", "", k[0])); dv.appendChild(el("p", "", k[1])); inf.appendChild(dv);
     });
   }
+  /* Elegir un pedido: su detalle. Si está en proceso, quien lo hace empieza a narrar solo en cuanto llegan sus pasos
+     (Juan, 8-dic-2026); si ya terminó, todo queda escrito y suena solo con «Narrar». */
   function abrir(x) {
     x = x || {}; var r = montar(); A.corre++; callar(); A.hilo = [];
     A.desdeLista = !!x.desdeLista;
-    A.dato = { id: x.id, quien: x.quien, nombre: x.nombre, paso: x.paso, desde: x.desde, en_curso: x.estado ? x.estado === "en_curso" : true, resumen: x.resultado || "", pensamientos: [] };
-    r.classList.remove("oye", "abierta", "corta", "habla", "lis"); r.classList.add("pedido"); $(".ap-pila", r).innerHTML = "";
-    pintarEstado(A.dato); $(".ap-est", r).scrollTop = 0; r.classList.add("on");
+    A.dato = { id: x.id, quien: x.quien, nombre: x.nombre, paso: x.paso, desde: x.desde, en_curso: x.estado ? x.estado === "en_curso" : true, estado: x.estado || "", resumen: x.resultado || "", pensamientos: [], pasos: [] };
+    r.classList.remove("oye", "abierta", "corta", "habla", "lis", "narra"); r.classList.add("pedido"); $(".ap-pila", r).innerHTML = ""; $(".ap-pasos", r).innerHTML = "";
+    pintarEstado(A.dato); botonNarrar(); $(".ap-est", r).scrollTop = 0; r.classList.add("on");
     var n = A.corre;
     if (x.id) pedir({ id: x.id }).then(function (j) {
       if (n !== A.corre || !j || !j.ok) return;
       A.dato = Object.assign({}, A.dato, j, { id: x.id }); pintarEstado(A.dato);
+      if (A.dato.en_curso !== false) narrar();
     });
+  }
+
+  /* ── Narrar (fase 1): «un resumen de títulos … describe los últimos 5 … y se queda en el último que está en proceso» ──
+     Una línea por paso, en orden: aparece escrita mientras quien lo hace la dice con su voz (decir y escribir, los de
+     siempre), y la de ahora se queda latiendo con su halo. Uno terminado cierra con «Listo» o «No pude terminar».
+     narracion es pura (la prueba .github/lo-que-pienso.js la corre sin página). */
+  function narracion(pasos, enCurso, fallo) {
+    var t = (pasos || []).map(function (p) { return String((p && p.titulo) || (typeof p === "string" ? p : "") || "").trim(); })
+      .filter(function (x) { return x && !/^(listo|actualizando|no se pudo)$/i.test(x); }).slice(-5);
+    if (!t.length && enCurso) return [{ titulo: "Empezando", dicho: "Apenas estoy empezando: todavía no hay pasos.", ahora: true }];
+    var out = t.map(function (ti, k) {
+      var ultimo = k === t.length - 1, ahora = !!enCurso && ultimo, g = /^\S+(ando|endo)(\s|$)/i.test(ti), bajo = ti.charAt(0).toLowerCase() + ti.slice(1);
+      var con = t.length === 1 ? "" : k === 0 ? "primero " : ahora ? "y ahora " : "luego ";
+      var frase = ahora ? (g ? "estoy " + bajo : "voy en «" + bajo + "»") : (g ? "estuve " + bajo : "pasé por «" + bajo + "»");
+      if (ahora && !con) frase = "ahora " + frase;
+      var dicho = con + frase; dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1) + ".";
+      return { titulo: ti, dicho: dicho, ahora: ahora };
+    });
+    if (!enCurso) out.push({ titulo: fallo ? "No pude terminar" : "Listo", dicho: fallo ? "Y al final no pude terminar." : (out.length ? "Y al final quedó listo." : "Ya quedó listo."), fin: true });
+    return out;
+  }
+  function botonNarrar() {
+    var r = A.root, b = r && $(".ap-oir.narrar span", r); if (!b) return;
+    b.textContent = r.classList.contains("narra") ? "Parar" : $(".ap-pasos", r).childNodes.length ? "Narrar otra vez" : "Narrar";
+  }
+  function callarNarra() { A.corre++; callar(); if (A.root) { A.root.classList.remove("narra"); Array.prototype.forEach.call(A.root.querySelectorAll(".ap-pasos li.suena"), function (li) { li.classList.remove("suena"); }); } botonNarrar(); }
+  function narrar() {
+    var r = A.root, x = A.dato || {}; if (!r) return;
+    var q = x.quien === "claudio" ? "claudio" : "alma", n = ++A.corre, ol = $(".ap-pasos", r);
+    var L = narracion(x.pasos, x.en_curso !== false, x.estado === "fallo" || x.estado === "no se pudo");
+    callar(); ol.innerHTML = ""; r.classList.add("narra"); botonNarrar();
+    var cadena = espera(RM ? 100 : 450);
+    L.forEach(function (ln) {
+      cadena = cadena.then(function () {
+        if (n !== A.corre) return;
+        var li = el("li", (ln.ahora ? "ahora" : ln.fin ? "fin" : "") + " suena"), t = el("span", "t");
+        li.appendChild(el("i")); li.appendChild(t); if (ln.ahora) li.appendChild(el("em", "", "Ahora")); ol.appendChild(li);
+        try { li.scrollIntoView({ block: "nearest", behavior: RM ? "auto" : "smooth" }); } catch (e) {}
+        return Promise.all([decir(ln.dicho, q), escribir(t, ln.titulo, n)]).then(function () { li.classList.remove("suena"); return n === A.corre ? espera(RM ? 50 : 250) : null; });
+      });
+    });
+    cadena.then(function () { if (n !== A.corre) return; r.classList.remove("narra"); botonNarrar(); });
   }
   /* La lista: lo que sigue en curso arriba, lo que ya trajo resultado abajo; tocar uno abre todo lo que se sabe */
   function lista() {
@@ -387,9 +432,9 @@
     return b;
   }
   function cerrar() {
-    if (!A.root) return; parar(false); parar2(); A.root.classList.remove("on");
+    if (!A.root) return; parar(false); parar2(); A.root.classList.remove("on", "narra");
   }
-  function parar2() { if (A.rec) { try { A.rec.stop(); } catch (e) {} } }
+  function parar2() { if (A.preg) A.preg.parar(); }
 
   /* ── Conversar (Juan: «si se habla, se queda ahí»): preguntas sobre este pedido, sin salir de la pantalla ── */
   function conversar() {
@@ -397,7 +442,8 @@
     callar(); $(".ap-pila", r).innerHTML = ""; r.classList.add("oye", "habla"); r.classList.remove("abierta", "corta");
     A.hilo.forEach(function (m) { if (m.de === "yo") yoDije(m.texto); else { var bx = burbuja(q, 0); bx.appendChild(el("p", "ap-bt", m.texto)); } });
     if (!A.hilo.length) dicho(q, "¿Qué quieres saber de «" + (x.nombre || "esto") + "»?", n);
-    setTimeout(function () { try { $(".ap-tu input", r).focus({ preventScroll: true }); } catch (e) {} }, 400);
+    r.classList.remove("narra"); botonNarrar();
+    setTimeout(function () { if (A.preg) A.preg.foco(); }, 400);
   }
   function preguntar(t) {
     var x = A.dato || {}, q = x.quien === "claudio" ? "claudio" : "alma", n = ++A.corre; callar();
@@ -407,35 +453,15 @@
       var a = j && j.ok && j.respuesta ? String(j.respuesta) : (j && j.error) || "No pude contestar ahora. Inténtalo otra vez.";
       bx.parentNode.remove();
       if (j && j.ok) A.hilo.push({ de: q, texto: a });
+      /* una orden de cerrar («Descartar. Ya se resolvió»): el Hub ya lo cerró de verdad; el pedido deja de estar en proceso
+         y la órbita del inicio se actualiza ya */
+      if (j && j.ok && j.cerrado) {
+        A.dato = Object.assign({}, A.dato, { en_curso: false, estado: "cerrado", resumen: a, falta: "" }); pintarEstado(A.dato);
+        try { if (w.AlmaOrbita && AlmaOrbita.pedir) AlmaOrbita.pedir(); } catch (e) {}
+      }
       return dicho(q, a, n);
     });
   }
-  /* dictar: graba hasta que lo tocas otra vez y lo pasa a texto con el Hub (ALMA.dictar, como las notas de voz) */
-  function dictar() {
-    var r = A.root, mic = $(".ap-tu .mic", r), lbl = $(".ap-tu .lbl", r);
-    if (A.rec) { try { A.rec.stop(); } catch (e) {} return; }
-    if (!w.ALMA || !ALMA.dictar || !navigator.mediaDevices || !w.MediaRecorder) { lbl.textContent = "Aquí no puedo grabar: escríbelo"; return; }
-    callar();
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
-      var tipo = ["audio/mp4", "audio/webm"].filter(function (t) { return w.MediaRecorder.isTypeSupported && w.MediaRecorder.isTypeSupported(t); })[0], partes = [];
-      var rec = A.rec = new w.MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
-      rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
-      rec.onstop = function () {
-        flujo.getTracks().forEach(function (t) { t.stop(); }); A.rec = null; mic.classList.remove("rec"); lbl.textContent = "Pasándolo a texto…";
-        var mime = rec.mimeType || tipo || "audio/mp4"; if (!partes.length) { lbl.textContent = "No se grabó nada"; return; }
-        var fr = new FileReader();
-        fr.onload = function () {
-          Promise.resolve(ALMA.dictar({ audio: String(fr.result).split(",")[1], mime: mime })).then(function (j) {
-            lbl.textContent = "Pregúntame lo que quieras de esto";
-            var t = j && j.ok && j.texto ? String(j.texto).trim() : ""; if (t) preguntar(t); else lbl.textContent = "No te entendí: inténtalo otra vez";
-          });
-        };
-        fr.readAsDataURL(new Blob(partes, { type: mime }));
-      };
-      rec.start(); mic.classList.add("rec"); lbl.textContent = "Te escucho… toca otra vez para terminar";
-    }, function () { lbl.textContent = "Sin permiso del micrófono: escríbelo"; });
-  }
-
   /* ── La nube «Escucha lo que pienso» del inicio (Juan, 8-dic-2026) ──
      «el botón de Hear My Thoughts lo quiero así como te estoy poniendo en la imagen [una nube de pensamiento de tira
      cómica] … adentro quiero que esté el texto, pero a veces aparezca texto y por momentos … un GIF de una mariposa … dar
@@ -563,7 +589,7 @@
     return A.nubeL.caja;
   }
 
-  w.AlmaPiensa = { abrir: abrir, lista: lista, cerrar: cerrar, escuchar: escuchar, conversar: conversar, nube: nube, nubeRitmo: nubeRitmo, nubeLugar: nubeLugar,
+  w.AlmaPiensa = { abrir: abrir, lista: lista, cerrar: cerrar, escuchar: escuchar, narrar: narrar, narracion: narracion, conversar: conversar, nube: nube, nubeRitmo: nubeRitmo, nubeLugar: nubeLugar,
     nubeVer: nubeVer,
     abierto: function () { return !!(A.root && A.root.classList.contains("on")); } };
 })(window, document);

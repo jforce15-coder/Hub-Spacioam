@@ -45,7 +45,8 @@
    entrada, va agarrado, vuelve a su lugar o se aparta de la roca) pasa siempre por debajo de la roca, nunca por delante. Su
    capa (lo que se apila: el ancestro fijo más de afuera) baja a SANav.capa().vuelo mientras vuela y vuelve a la suya al
    quedarse quieto (capaVuelo); lo de la escena de la roca (sa-nav) ya va debajo de la piedra por el orden del DOM. Un toque
-   donde va cayendo lo asienta aunque otra capa lo tape. */
+   donde va cayendo lo asienta aunque otra capa lo tape, y un toque en el fondo encima de algo quieto de una capa bajada
+   (un anillo de la órbita mientras otro vuela) le llega a eso (reenvio; Juan, 8-dic-2026). */
 (function (w, d) {
   "use strict";
   if (w.AlmaFisica) return;
@@ -328,6 +329,50 @@
       var r = el.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) asentar(f);
     });
   }
+  /* Lo quieto de una capa bajada se puede tocar (Juan, 8-dic-2026: «Arregla los anillos»). capaVuelo baja la capa entera
+     (el ancestro fijo: en el inicio, #pob con todos los anillos y sus nombres) cuando UNO de sus cuerpos vuela, y los
+     quietos quedaban debajo de la escena de la roca (.san-ov de sa-nav), cuyo fondo se llevaba el toque: tocabas un anillo
+     quieto y su chat no se abría. Bajar solo lo que vuela no se puede sin sacarlo de su capa (una capa fija apila a todos
+     sus hijos juntos, y moverlo a otra en el DOM reinicia su pulso y su halo: se vería un salto). Así que el toque se
+     reenvía: si cae en el fondo (nada que se toca por sí mismo: ni un botón ni la roca, NO_FONDO) y, con esa capa a su
+     altura de siempre, debajo del dedo hay algo suyo que no vuela, el toque entero (apretar, soltar y el clic) le llega a
+     eso y no al fondo (ni a la siesta, que con un toque en el vacío empezaría una escena). La capa sube solo para preguntar
+     elementFromPoint y vuelve en el mismo instante, sin pintarse: nada pasa por encima de la roca («lo que vuela pasa
+     siempre por debajo de la roca», Juan, 4-dic-2026). Va en window y en captura, antes que todos los de la página.
+     Lo revisa .github/anillos-tocables.js. */
+  var NO_FONDO = "button,a,input,textarea,select,label,summary,[role=button],[role=link],[tabindex],[onclick],[data-a],[data-k],.san-rock,.san-face";
+  function debajo(e) {
+    var t = e.target, i, c; if (!F.bajas.length || !t || !t.closest || t.closest(NO_FONDO)) return null;
+    for (i = 0; i < F.bajas.length; i++) if (F.bajas[i].contains(t)) return null;   // ya le llega a su capa
+    for (i = 0; i < F.bajas.length; i++) {
+      c = F.bajas[i]; var z = c.style.zIndex, h = null; c.style.zIndex = c._fiZ || "";
+      try { h = d.elementFromPoint(e.clientX, e.clientY); } catch (x) {} c.style.zIndex = String(z);   // de vuelta a la capa de vuelo, en el mismo instante
+      if (h && h !== c && c.contains(h) && !F.els.some(function (el) { return el._fi && vuela(el._fi) && el.contains(h); })) return h;   // lo que vuela sigue debajo
+    }
+    return null;
+  }
+  var RE = null;   // el toque reenviado: { id, el, x, y, clic }
+  function reenviarA(el, tipo, e) {
+    var C = tipo === "click" || !w.PointerEvent ? w.MouseEvent : w.PointerEvent, ev;
+    try { ev = new C(tipo, { bubbles: true, cancelable: true, composed: true, view: w, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY,
+      button: 0, buttons: tipo === "pointerdown" ? 1 : 0, detail: tipo === "click" ? 1 : 0, pointerId: e.pointerId, pointerType: e.pointerType || "touch", isPrimary: e.isPrimary !== false }); } catch (x) { return; }
+    ev._fiReenvio = true; el.dispatchEvent(ev);
+  }
+  function corta(e) { e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
+  function reenvio(e) {
+    if (e._fiReenvio) return;
+    if (e.type === "pointerdown") {
+      var h = debajo(e); RE = h ? { id: e.pointerId, el: h, x: e.clientX, y: e.clientY, clic: 0 } : null;
+      if (h) { corta(e); reenviarA(h, "pointerdown", e); }
+      return;
+    }
+    if (!RE) return;
+    if (e.type === "click") { if (RE.clic && Date.now() - RE.clic < 1000) { corta(e); e.preventDefault(); } RE = null; return; }   // el clic del fondo: ya se lo dimos al cuerpo
+    if (e.pointerId !== RE.id || RE.clic) return;
+    corta(e); reenviarA(RE.el, e.type, e);
+    if (e.type === "pointerup" && RE.el.isConnected && Math.hypot(e.clientX - RE.x, e.clientY - RE.y) <= 14) { RE.clic = Date.now(); reenviarA(RE.el, "click", e); }   // un toque, no un arrastre
+    else RE = null;
+  }
   function fis(el) {
     if (!el._fi) {
       var a = el.getAttribute("data-fisica");
@@ -466,6 +511,7 @@
       o = o || {}; if (o.selector) F.sel = o.selector; if (o.obstaculo) F.obst = o.obstaculo; if (o.reposo_s > 0) F.reposo_s = +o.reposo_s;
       if (RM || F.corre) return !RM;
       d.addEventListener("pointerdown", despierta, true); d.addEventListener("keydown", despierta, true); d.addEventListener("pointerdown", toqueVuelo, true);
+      ["pointerdown", "pointerup", "pointercancel", "click"].forEach(function (t) { w.addEventListener(t, reenvio, true); });   // lo quieto de una capa bajada (reenvio)
       F.corre = true; F.t0 = F.prev = performance.now(); escanear();
       if (o.gravedad) setTimeout(w.AlmaFisica.gravedad, +o.gravedad || 0);
       w.requestAnimationFrame(bucle); return true;

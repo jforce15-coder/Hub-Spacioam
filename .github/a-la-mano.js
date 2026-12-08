@@ -10,6 +10,9 @@
    7. Medición: solo números (sin textos ni nombres).
    8. Atajo en la secretaria (21-nov-2026): el caso medido (la voz nunca llamó a a_mano y cada «revisa las limpiezas»
       tardó ~27 s en la secretaria) se contesta con el paquete sin IA; lo que el paquete no tiene, va a la secretaria.
+   9. Solo lo que corresponde (Juan, 8-dic-2026): «¿quién hizo la limpieza tras el checkout de <huésped> en <apto>?» no
+      se contesta con el resumen del día (pasó en una llamada real): va a la secretaria; una pregunta que nombra a una
+      persona o un apartamento que el paquete sí trae se contesta solo con esas líneas. Igual en a_mano.
    node .github/a-la-mano.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -180,5 +183,28 @@ const RESERVAS = [{ code: 'R1', checkin_date: '2026-11-15', checkout_date: HOY, 
   const vz = leer('voz.js'), sec = sacar(vz, 'vozSecretaria_');
   const iA = sec.indexOf('amanoAtajo_('), iO = sec.indexOf('opAgente_(');
   ok(iA > 0 && iO > 0 && iA < iO, '8 · vozSecretaria_ prueba el atajo antes de la IA (opAgente_)');
+}
+/* 9 · Solo lo que corresponde a la pregunta: reproduce la llamada del 8-dic-2026 (nombres inventados) */
+{ const c = caja(), X = c.X;
+  const caso = '¿Quién fue la persona que hizo la limpieza tras el checkout de Lucía en Torre Sol 404?';
+  ok(X.amanoAtajo_(JUAN, caso, 'conv_a') === null, '9 · la limpieza tras la salida de una huésped no se contesta con el resumen del día: secretaria');
+  ok(X.amanoAtajo_(JUAN, '¿Quién limpió después de que salió el huésped del 101?', 'conv_b') === null, '9 · una salida concreta, aunque el apartamento esté hoy en el paquete: secretaria (pudo ser otro día)');
+  ok(X.amanoAtajo_(JUAN, '¿Quién limpia hoy en Torre Sol?', 'conv_c') === null, '9 · un lugar que el paquete no trae: secretaria');
+  const h = X.amanoAtajo_(JUAN, '¿Quién limpia hoy el Edificio B 202?', 'conv_d');
+  ok(h && /lo que pidió/.test(h.resultado) && /Técnica Uno: .*Edificio B 202/.test(h.resultado) && !/3 trabajos/.test(h.resultado) && !/Técnico Dos/.test(h.resultado), '9 · lo que el paquete sí trae: solo esas líneas, sin el resumen del día');
+  ok(h && /sin .*resumen del día/.test(h.regla), '9 · la regla le pide contestar solo eso');
+  const t = X.amanoAtajo_(JUAN, '¿Qué limpia hoy Técnico Dos?', 'conv_e');
+  ok(t && /Técnico Dos: 09:00 repaso en Edificio C 303/.test(t.resultado) && !/Técnica Uno/.test(t.resultado), '9 · por persona: solo su línea');
+  ok(X.amanoAtajo_(JUAN, '¿Cómo van las limpiezas de hoy?', 'conv_f') !== null, '9 · lo general sigue igual: el paquete completo');
+  ok(JSON.stringify(X.amanoConcretos_('Oye Alma, ¿quién limpia el B7 de Torre Sol hoy a las 11:00?')) === '["b7","torre","sol"]', '9 · lo concreto: nombres que no abren la frase y códigos; ni Alma ni la hora');
+  const v = X.amanoVoz_({ caller_id: '50255555555', tema: 'limpieza', que: 'quién hizo la limpieza tras el checkout de Lucía en Torre Sol 404' });
+  ok(!v.encontrado && /secretaria/.test(v.resultado), '9 · a_mano tampoco da el resumen del día para una salida concreta');
+  const w = X.amanoVoz_({ caller_id: '50255555555', tema: 'limpieza', que: 'quién limpia el Edificio C 303' });
+  ok(w.encontrado && /Técnico Dos/.test(w.resumen) && !/3 trabajos/.test(w.resumen), '9 · a_mano con un apartamento del paquete: solo esa línea');
+  const u = JSON.parse(c.props.AMANO_USO || '{}')[HOY] || {};
+  ok(u.atajo_no_corresponde === 3 && u.voz_no_corresponde === 1, '9 · cuenta las veces que no correspondía (' + JSON.stringify(u) + ')');
+  /* Diseño: los dos caminos que contestan con un paquete pasan por el mismo filtro. */
+  const am = leer('amano.js');
+  ok(/amanoCorresponde_\(p, t\)/.test(sacar(am, 'amanoAtajo_')) && /amanoCorresponde_\(p, que\)/.test(sacar(am, 'amanoVoz_')), '9 · el atajo y a_mano usan amanoCorresponde_');
 }
 process.exit(fallo);

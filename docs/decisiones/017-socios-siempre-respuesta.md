@@ -23,6 +23,13 @@ borrador sin que el socio recibiera nada; y después de la respuesta de Juan nad
 - (d) Juan responde la tarjeta → el tema queda en «espera: alma» con su respuesta. Cuando Alma le escribe al socio
   (escribir_a_equipo), el tema y sus tarjetas se cierran y el cierre del turno no lo reabre. Si en 2 h nadie le escribió
   (o Alma le preguntó algo más a Juan y quedó sin seguir), la tarjeta vuelve a Juan una vez.
+- (e) Juan, 8-dic-2026 («Sí»): un socio que espera la respuesta de Juan va **arriba de La lista**, por encima de las
+  promesas vencidas (ese día las primeras ~40 eran promesas vencidas y la tarjeta del socio quedaba enterrada). La marca es
+  la tarjeta abierta con origen «socio» (la de `socioConsultaJuan_` o la vuelta de `socioDeudasRevisar_`), nunca el texto:
+  es nivel 1, no baja a nivel 2 con las horas y deja de serlo cuando Juan la contesta (la tarjeta se cierra). Una sola
+  regla en `listaSocioEspera_` (`apps-script/lista.js`). Solo cambia el orden: la voz la dice como antes (nivel 2 y su
+  puntaje de nivel 2, `listaVozDe_`), la Urgencia de la jornada no la cuenta y la tarjeta se guarda con la misma
+  importancia (con 3 la voz la mencionaría sola como «urgente» en la próxima llamada).
 
 ## Por qué
 Un «lo reviso con Juan» sin tarjeta es una promesa sin dueño: el socio espera y Juan no se entera. Con una sola puerta,
@@ -42,4 +49,5 @@ la tarjeta existe antes de que el mensaje salga y la vuelta tiene quien la vigil
 - `apps-script/agente.js` (escribir_a_equipo cierra la vuelta; encargoEntrante_ usa la misma consulta)
 - `apps-script/pendientes.js` (pendResponder_ deja la respuesta de Juan en el tema)
 - `apps-script/temas.js` (temaCerrarTurno_ no reabre el tema ya contestado ni borra «espera: alma»)
+- `apps-script/lista.js` (listaSocioEspera_ pone al socio que espera arriba de La lista; listaVozDe_ deja la voz como antes)
 - Check: `.github/socios-respuesta.js`

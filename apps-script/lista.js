@@ -42,6 +42,17 @@ var LISTA_RIESGO_RX_ = /reembols|devoluci[oó]n|refund|cobr|pago|factur|dinero|d
 var LISTA_FINANZAS_RX_ = /factur|pago|cobr|reembols|dinero|banco|transferencia|impuesto|\bisr\b|\biva\b|n[oó]mina|presupuesto|gasto|ingreso|dep[oó]sito|liquidaci[oó]n|estado de cuenta/i;
 var LISTA_ADMIN_RX_ = /desarrollo|claude|claudio|proyecto|socio|contrato|documento|permiso|llave|cuenta de|usuario|plantilla|reporte|equipo de|cambio|unir|pr\b/i;
 var LISTA_POSPONER_H_ = 3;
+/* Juan, 8-dic-2026 («Sí»): un socio que espera la respuesta de Juan va arriba de La lista, por encima de las promesas
+   vencidas (ese día las primeras ~40 eran promesas vencidas y la tarjeta del socio quedaba enterrada). La marca es la
+   tarjeta abierta con origen «socio» (socioConsultaJuan_ o la vuelta de socioDeudasRevisar_, socioresponde.js), nunca el
+   texto: es nivel 1, no baja a nivel 2 con las horas y deja de serlo cuando Juan la contesta (la tarjeta se cierra).
+   Solo cambia el ORDEN: la voz la trata como antes (nivel 2 y su puntaje de nivel 2, listaVozDe_), así que no suma avisos
+   ni «esto es urgente», y la Urgencia de la jornada no la cuenta (CALLE_ORIGEN_URGENTE_ no cambia).
+   Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). Check: .github/socios-respuesta.js. */
+var LISTA_SOCIO_ORIGEN_ = 'socio';
+function listaSocioEspera_(x) { return !!x && x.tipo === 'atencion' && String(x.origen || '') === LISTA_SOCIO_ORIGEN_; }
+/* Lo que cuenta para hablar (listaDecir_): el socio arriba se dice como antes, con nivel 2 y su puntaje de nivel 2. */
+function listaVozDe_(x) { return x && x.socio ? { P: Number(x.Pvoz) || 0, nivel: 2 } : { P: x ? x.P : 0, nivel: x ? x.nivel : 3 }; }
 
 /* ── El estado de cada administrador (pospuestos, pasados, dichos, vista, afinidad): una propiedad, ≤ 9 KB. ── */
 function listaClave_(adm) { return 'LISTA_' + (typeof jornadaClave_ === 'function' ? jornadaClave_(adm) : String(adm.email).replace(/\W/g, '').slice(0, 16)); }
@@ -88,7 +99,8 @@ function listaPuntaje_(it, ahora, afin) {
 function listaPorque_(it, ahora) {
   var p = it.partes || {}, r = [];
   if (it.vence) r.push(p.plazo >= 1 ? 'ya venció' : it.vence - ahora < 24 * 3600000 ? 'vence en ' + listaHoras_(it.vence - ahora) : '');
-  if (it.nivel === 1) r.push('es urgente (nivel 1)');
+  if (it.socio) r.push('un socio te está esperando');
+  else if (it.nivel === 1) r.push('es urgente (nivel 1)');
   if (it.riesgo) r.push('hay dinero o una reseña en juego');
   if (p.espera >= 0.25) r.push('espera hace ' + listaHoras_(ahora - it.espera));
   if (p.novedad >= 0.8) r.push('es nuevo');
@@ -117,9 +129,9 @@ function listaFuentes_(adm, o) {
   var rets = {}, temas = {};
   suyas.forEach(function (x) {
     if (x.ret_id) rets[String(x.ret_id)] = 1; if (x.tema_id) temas[String(x.tema_id)] = 1;
-    var origen = String(x.origen || ''), conv = typeof vigConvDe_ === 'function' ? vigConvDe_(String(x.detalle || '') + ' ' + String(x.resumen || '')) : '';
-    out.push({ id: 'pd:' + x.id, fuente: 'pendiente', fid: String(x.id), titulo: String(x.titulo || x.resumen || '').slice(0, 120), detalle: String(x.resumen || '').slice(0, 300),
-      nivel: urgOrig.indexOf(origen) >= 0 ? 1 : Number(x.importancia) >= 3 ? 2 : 2, creado: x.ts, espera: x.ts, actividad: x.ts, tipo: 'pend:' + (origen || 'otro'),
+    var origen = String(x.origen || ''), conv = typeof vigConvDe_ === 'function' ? vigConvDe_(String(x.detalle || '') + ' ' + String(x.resumen || '')) : '', socio = listaSocioEspera_(x);
+    out.push({ id: 'pd:' + x.id, fuente: 'pendiente', fid: String(x.id), titulo: String(x.titulo || x.resumen || '').slice(0, 120), detalle: String(x.resumen || '').slice(0, 300), socio: socio,
+      nivel: socio || urgOrig.indexOf(origen) >= 0 ? 1 : 2, creado: x.ts, espera: x.ts, actividad: x.ts, tipo: 'pend:' + (origen || 'otro'),
       esfera: String(x.area || ''), proyecto: String(x.proyecto || ''), ret: String(x.ret_id || ''), tema: String(x.tema_id || ''), conv: conv });
   });
   paso('r_pend', tf);
@@ -193,10 +205,11 @@ function listaArmar_(adm, o) {
     if (pos && pos.hasta > ahora && !(it.actividad > pos.desde)) { it.pospuesto = new Date(pos.hasta).toISOString(); if (!o.todos) return; }   // vuelve antes con actividad nueva
     var pas = e.pas[it.id]; if (pas) { it.esperando = pas.a; esperando.push(it); if (!o.todos) return; }
     var s = listaPuntaje_(it, ahora, e.afin[it.tipo]); it.P = s.P; it.partes = s.partes; it.af = s.af;
+    if (it.socio) it.Pvoz = listaPuntaje_(Object.assign({}, it, { nivel: 2 }), ahora, e.afin[it.tipo]).P;   // para la voz, como antes (listaVozDe_)
     it.porque = listaPorque_(it, ahora);
     visibles.push(it);
   });
-  visibles.sort(function (a, b) { return (b.P - a.P) || (a.nivel - b.nivel) || (LISTA_ORDEN_AREA_.indexOf(a.area) - LISTA_ORDEN_AREA_.indexOf(b.area)); });
+  visibles.sort(function (a, b) { return ((b.socio ? 1 : 0) - (a.socio ? 1 : 0)) || (b.P - a.P) || (a.nivel - b.nivel) || (LISTA_ORDEN_AREA_.indexOf(a.area) - LISTA_ORDEN_AREA_.indexOf(b.area)); });
   visibles = visibles.slice(0, LISTA_MAX_);
   var areas = LISTA_ORDEN_AREA_.map(function (k) { return { k: k, n: LISTA_AREA_NOMBRE_[k], total: visibles.filter(function (x) { return x.area === k; }).length }; });
   var cerr = (typeof vigCerradosLeer_ === 'function' ? vigCerradosLeer_() : []).filter(function (x) { return ahora - x.ts < 24 * 3600000; }).slice(-12).reverse()
@@ -260,7 +273,8 @@ function listaVozResumen_(adm) {
 function listaPublico_(it) {
   return { id: it.id, fuente: it.fuente, titulo: it.titulo, detalle: String(it.detalle || '').replace(/\+?\d[\d\s().-]{7,}\d/g, '').slice(0, 240), area: it.area, nivel: it.nivel, P: it.P, porque: it.porque,
     partes: it.partes, af: it.af, vence: it.vence ? new Date(it.vence).toISOString() : '', creado: it.creado ? new Date(it.creado).toISOString() : '', url: it.url || '',
-    huesped: it.huesped || '', propiedad: it.propiedad || '', pospuesto: it.pospuesto || '', esperando: it.esperando || '', riesgo: !!it.riesgo, callada: !!it.callada };
+    huesped: it.huesped || '', propiedad: it.propiedad || '', pospuesto: it.pospuesto || '', esperando: it.esperando || '', riesgo: !!it.riesgo, callada: !!it.callada,
+    socio: !!it.socio, Pvoz: it.socio ? it.Pvoz : undefined };
 }
 
 /* ── Las 4 salidas. → { ok, … }. o: { hasta (posponer, ISO), a (pasar: a quién), motivo (descartar) } ── */
@@ -325,8 +339,8 @@ function listaDecir_(adm, o) {
     if (!(e.dicho[ku] > ahora - LISTA_URG_MIN_ * 60000)) cand = { id: ku, texto: urg.texto, nivel: 1, urgencia: true };
   }
   if (!cand && !urg) {
-    var top = (l.items || []).filter(function (x) { return !ya[x.id] && !ya[x.id.slice(3)] && !x.callada && x.P >= LISTA_UMBRAL_ && !(e.dicho[x.id] > ahora - LISTA_DICHO_H_ * 3600000) && (fase !== 'descanso' || x.nivel === 1); })[0];
-    if (top) cand = { id: top.id, texto: listaFrase_(top), nivel: top.nivel };
+    var top = (l.items || []).filter(function (x) { var v = listaVozDe_(x); return !ya[x.id] && !ya[x.id.slice(3)] && !x.callada && v.P >= LISTA_UMBRAL_ && !(e.dicho[x.id] > ahora - LISTA_DICHO_H_ * 3600000) && (fase !== 'descanso' || v.nivel === 1); })[0];
+    if (top) cand = { id: top.id, texto: listaFrase_(top), nivel: listaVozDe_(top).nivel };
   }
   if (!cand || (fase === 'descanso' && cand.nivel !== 1)) return null;
   e.dicho[cand.id] = ahora; listaEstGuardar_(adm, e);
@@ -472,6 +486,6 @@ function listaRobot_(b) {
   b = b || {}; var adm = b.email ? adminPorEmail_(b.email) : chatPrincipal_(); if (!adm) return { ok: false, error: 'sin administrador' };
   var l = listaArmar_(adm, { todos: !!b.todos }), n = Math.max(1, Math.min(40, Number(b.n) || 12));
   return { ok: true, admin: String(adm.nombre || '').split(/\s+/)[0], total: l.total, areas: l.areas, urgencia: l.urgencia ? l.urgencia.por : '', cerradas_24h: l.cerradas.length, vista: l.vista,
-    decir: (function () { var e = listaEst_(adm), top = l.items.filter(function (x) { return x.P >= LISTA_UMBRAL_; })[0]; return top ? { id: top.id, P: top.P, dicho_hace_min: e.dicho[top.id] ? Math.round((Date.now() - e.dicho[top.id]) / 60000) : null } : null; })(),
-    items: l.items.slice(0, n).map(function (x) { return { id: x.id, fuente: x.fuente, area: x.area, nivel: x.nivel, P: x.P, partes: x.partes, af: x.af, porque: x.porque, titulo: b.textos ? x.titulo : String(x.titulo).slice(0, 40) }; }) };
+    decir: (function () { var e = listaEst_(adm), top = l.items.filter(function (x) { return listaVozDe_(x).P >= LISTA_UMBRAL_; })[0]; return top ? { id: top.id, P: top.P, dicho_hace_min: e.dicho[top.id] ? Math.round((Date.now() - e.dicho[top.id]) / 60000) : null } : null; })(),
+    items: l.items.slice(0, n).map(function (x) { return { id: x.id, fuente: x.fuente, area: x.area, nivel: x.nivel, socio: !!x.socio, P: x.P, partes: x.partes, af: x.af, porque: x.porque, titulo: b.textos ? x.titulo : String(x.titulo).slice(0, 40) }; }) };
 }

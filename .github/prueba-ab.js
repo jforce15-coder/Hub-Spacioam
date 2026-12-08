@@ -4,7 +4,10 @@
      descripciones hasta que lee una skill;
    · ningún camino puede mandar nada (A sin herramientas; B solo leer_skill y correr_script) y los casos no traen teléfonos ni correos;
    · el juez es ciego: no ve las palabras que delatan el camino y su nota vuelve al camino correcto aunque el orden se sortee;
-   · el tope: con el gasto cerca de PAB_TOPE_USD_ no corre otro par y se cierra con el comparativo; a las 72 h también.
+   · el tope: con el gasto cerca de PAB_TOPE_USD_ no corre otro par y se cierra con el comparativo; a las 72 h también;
+   · camino C, skill ejecutada (Juan, 8-dic-2026: «le quitamos el razonamiento para que solo sea ejecución»): el script corre
+     ANTES del modelo, a lo más 1 llamada y sin herramientas, el system es el SKILL.md fijo (sin nada del pedido) y lleva
+     cache_control (claudeSystem_ de agente.js); si el script ya da la respuesta, 0 llamadas.
    node .github/prueba-ab.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -82,7 +85,7 @@ const crearHoja = ctx.hojaCrear_; ctx.hojaCrear_ = () => { throw new Error('Spre
 try { ctx.pabRobot_({ accion: 'correr' }); } catch (err) {}
 ctx.hojaCrear_ = crearHoja;
 ok(JSON.parse(props.PRUEBA_AB).pares === 2, 'si la hoja falla después de las llamadas, el gasto del par igual queda contado');
-ok(llamadas.every(l => /^Prueba A\/B · (agente|skill|juez)$/.test(l.opc.funcion)), 'cada llamada queda en el gasto como «Prueba A/B · …»');
+ok(llamadas.every(l => /^Prueba A\/B · (agente|skill|skill ejecutada|juez)$/.test(l.opc.funcion)), 'cada llamada queda en el gasto como «Prueba A/B · …»');
 azar = 0.7; filas.length = 1;
 ctx.pabRobot_({ accion: 'correr' });
 ok(hojas.PRUEBA_AB.filas[1][col('resultado')] === 'perdió' && hojas.PRUEBA_AB.filas[2][col('resultado')] === 'ganó', 'con el orden al revés (X = B), la nota también vuelve a su camino');
@@ -123,5 +126,56 @@ hojas.PRUEBA_AB.filas = datos.map(f => f.slice());
 cmp = ctx.pabComparativo_(false);
 ok(cmp.total.A.n === nA && cmp.total.B.n === nB, 'sin la fila de títulos, el comparativo igual cuenta todas las corridas');
 hojas.PRUEBA_AB.filas = conTit;
+
+/* 8 · Camino C · skill ejecutada. */
+const orden = [];
+T.forEach(t => {
+  const sc = t.script; t.script = x => { orden.push('script'); return sc(x); };
+  t.casos.forEach(c => {
+    orden.length = 0;
+    const antesC = llamadas.length;
+    const g = guion;
+    guion = () => { orden.push('modelo'); return { usage: uso, content: [{ type: 'text', text: JSON.stringify({ idioma: 'es', borrador: 'x', temas_sin_dato: [] }) }] }; };
+    const r = ctx.pabCamino_('C', t, c), mias = llamadas.slice(antesC);
+    guion = g;
+    ok(mias.length <= 1 && r.turnos === mias.length, t.id + ' ' + c.id + ': C hace a lo más 1 llamada (' + mias.length + ')');
+    ok(orden[0] === 'script', t.id + ' ' + c.id + ': en C el script corre antes del modelo');
+    if (t.completa) ok(mias.length === 0 && r.json && (!t.objetivo || t.objetivo(r.json, c.esperado) === 1), t.id + ' ' + c.id + ': el script da la respuesta completa, sin llamar al modelo');
+    mias.forEach(l => {
+      ok(!l.tools.length, t.id + ' ' + c.id + ': C no lleva herramientas (no hay nada que descubrir)');
+      ok(l.system === ctx.pabSkillMd_(t, true) && l.system.indexOf(JSON.stringify(c.entrada).slice(1, 40)) < 0, t.id + ' ' + c.id + ': el system de C es el SKILL.md fijo, sin nada del pedido');
+      ok(l.msgs.length === 1 && JSON.parse(l.msgs[0].content).resultado_script, t.id + ' ' + c.id + ': el resultado del script va en el mensaje');
+    });
+  });
+  t.script = sc;
+});
+/* El bloque fijo va con cache_control: se usa el claudeSystem_ real de agente.js. */
+const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), iS = ag.indexOf('function claudeSystem_('), fS = ag.indexOf('\n}\n', iS);
+const cs = new vm.Script('var AG_CORTE_CACHE_ = "\\n\\n═══ ESTE TURNO ═══";' + ag.slice(iS, fS + 3) + ';claudeSystem_');
+const claudeSystem = cs.runInNewContext({});
+const bloques = claudeSystem(ctx.pabSkillMd_(T[4], true));
+ok(iS > 0 && bloques.length === 1 && bloques[0].cache_control && bloques[0].cache_control.type === 'ephemeral' && bloques[0].text === ctx.pabSkillMd_(T[4], true), 'el SKILL.md de C llega al modelo como un bloque con cache_control');
+ok(T.every(t => ctx.pabSkillMd_(t, true) === ctx.pabSkillMd_(t, true) && !/correr_script/.test(ctx.pabSkillMd_(t, true)) && t.reglas.every(r => ctx.pabSkillMd_(t, true).indexOf(r) >= 0)), 'el SKILL.md de C tiene las mismas reglas y no manda a correr el script');
+/* Una tanda A contra C: filas con camino C, la nota del juez vuelve a C, el gasto suma y respeta el tope. */
+hojas.PRUEBA_AB.filas = [hojas.PRUEBA_AB.filas[0]];
+guion = (system, msgs, tools) => {
+  if (/Juez de calidad/.test(system)) return { usage: uso, content: [{ type: 'text', text: '{"X":{"correcto":5,"completo":5,"claro":5,"listo":5,"corregir":false},"Y":{"correcto":3,"completo":3,"claro":3,"listo":3,"corregir":true},"mejor":"Y","porque":"y"}' }] };
+  return { usage: uso, content: [{ type: 'text', text: '{"tipo":"busqueda","urgente":false,"razon":"x"}' }] };
+};
+azar = 0.3;   // X = A
+let gas0 = JSON.parse(props.PRUEBA_AB).gasto_usd;
+r = ctx.pabRobot_({ accion: 'tanda', tarea: 'clasificar_solicitud', caminos: ['A', 'C'], casos: 2 });
+const fz = hojas.PRUEBA_AB.filas.slice(1);
+ok(r.ok && r.pares.length === 2 && fz.length === 4 && fz.filter(f => f[col('camino')] === 'C').length === 2, 'tanda: deja filas del camino C');
+ok(fz.filter(f => f[col('camino')] === 'C').every(f => f[col('resultado')] === 'ganó' && f[col('juez_total')] === 12 && f[col('objetivo')] === 1 && f[col('turnos')] === 0),
+  'tanda: la nota del juez vuelve a C y C acierta sin llamar al modelo');
+ok(r.pares.every(p => p.C && p.C.llamadas === 0 && p.A.por_turno.length === 1), 'tanda: devuelve las llamadas y los tokens por llamada de cada camino');
+ok(JSON.parse(props.PRUEBA_AB).gasto_usd > gas0, 'tanda: su gasto suma al de la prueba');
+cmp = ctx.pabComparativo_(false);
+ok(cmp.total.C.n === 2 && cmp.por_tarea[0].C.n === 2, 'el comparativo cuenta el camino C aparte');
+e = JSON.parse(props.PRUEBA_AB); e.gasto_usd = vm.runInContext('PAB_TOPE_USD_', ctx); props.PRUEBA_AB = JSON.stringify(e);
+const antesT = llamadas.length; r = ctx.pabRobot_({ accion: 'tanda', tarea: 'borrador_respuesta', caminos: ['A', 'C'], casos: 3 });
+ok(r.tope && !r.pares.length && llamadas.length === antesT, 'tanda: en el tope no llama a nadie');
+ok(/^llegó|^tarea/.test(ctx.pabRobot_({ accion: 'tanda', tarea: 'no_existe' }).error), 'tanda: una tarea que no existe se rechaza');
 
 process.exit(fallo);

@@ -9,7 +9,14 @@
                   el procedimiento dentro del prompt; hace la tarea con su razonamiento.
      B · skill    un solo agente general que solo ve el nombre y para qué sirve cada skill; si le sirve, la lee (leer_skill
                   → su SKILL.md) y corre su script (correr_script → código fijo, sin IA).
-   Las reglas de cada tarea son las mismas en los dos caminos (pabPromptA_ y pabSkillMd_ salen de las mismas reglas); B
+     C · skill ejecutada (Juan, 8-dic-2026: «un skill es una serie de pasos ya conocidos: le quitamos el razonamiento para
+                  que solo sea ejecución; debería gastar menos, no más»). B salía ~3 veces más caro que A porque el agente
+                  DESCUBRÍA la skill en cada pedido: 3 llamadas (elegir y leer, correr el script, redactar), cada una reenviando
+                  system + herramientas + todo lo anterior. En C ya se sabe qué skill toca (la tarea la nombra), el script
+                  corre ANTES y sin IA, y el modelo hace a lo más UNA llamada, sin herramientas, con el SKILL.md fijo como
+                  system (claudeSystem_ le pone cache_control) y el resultado del script en el mensaje, solo para redactar.
+                  Si el script ya da la respuesta completa (t.completa), cero llamadas.
+   Las reglas de cada tarea son las mismas en los tres caminos (pabPromptA_ y pabSkillMd_ salen de las mismas reglas); B
    además tiene el script. Un juez ciego califica las dos respuestas con una rúbrica fija: no sabe cuál es cuál (el orden se
    sortea y se tachan las palabras que delatan el camino). Donde la tarea tiene respuesta conocida, además se compara con lo
    esperado (objetivo, de 0 a 1).
@@ -20,12 +27,15 @@
    · Tope de gasto: PAB_TOPE_USD_ en total (los dos caminos y el juez), sumado con costoIA_ de cada llamada; antes de cada
      par se mira que quepa uno más del peor tamaño (PAB_PAR_MAX_USD_). Con el cupo de Google en pausa, esa hora no corre.
    · Hojas privadas: PRUEBA_AB (una fila por corrida) y PRUEBA_AB_COMPARATIVO. Estado: propiedad PRUEBA_AB.
-   · Robot (dsBot): prueba_ab {accion: iniciar | estado | correr (un par ya) | comparativo | parar}.
+   · Robot (dsBot): prueba_ab {accion: iniciar | estado | correr (un par ya) | tanda | comparativo | parar}.
+     tanda {caminos: ["A","C"], tarea, casos (máx. 8)}: pares a mano de una tarea, con el mismo juez ciego y el mismo tope
+     (cuenta en gasto_usd aunque la prueba de 72 h ya cerró); devuelve tokens por llamada (por_turno) de cada camino.
    Check con dobles: .github/prueba-ab.js. */
 
 var PAB_HOJA_ = 'PRUEBA_AB', PAB_HOJA_COMP_ = 'PRUEBA_AB_COMPARATIVO', PAB_PROP_ = 'PRUEBA_AB';
 var PAB_CAB_ = ['id', 'fecha', 'par', 'tarea', 'caso', 'camino', 'modelo', 'ms', 'turnos', 'tokens_entrada', 'tokens_salida', 'costo_usd',
   'error', 'objetivo', 'juez_correcto', 'juez_completo', 'juez_claro', 'juez_listo', 'juez_total', 'corregir', 'resultado', 'leyo_skill', 'uso_script', 'salida'];
+var PAB_CAMINOS_ = { A: 'agente', B: 'skill', C: 'skill ejecutada' }, PAB_TANDA_MAX_ = 8;
 var PAB_TOPE_USD_ = 9, PAB_HORAS_ = 72, PAB_POR_HORA_ = 4, PAB_PAR_MAX_USD_ = 0.25, PAB_TURNOS_ = 6, PAB_LIMPIEZA_MIN_ = 120;
 var PAB_DELATA_ = /SKILL\.md|leer_skill|correr_script|\bskills?\b|\bscripts?\b/gi;
 
@@ -117,6 +127,39 @@ function pabScDatos_(e) {
   return { idioma: e.idioma || (en ? 'en' : 'es'), datos_relevantes: rel, temas_sin_dato: faltan };
 }
 
+/* ── Camino C: la respuesta completa sin IA, cuando el script ya decidió todo y lo que falta es armar el texto con una
+   plantilla fija. Devuelve el JSON del formato de la tarea, o null si hace falta redactar (el borrador al huésped). ── */
+var PAB_TIPO_DICE_ = { charla: 'una charla', busqueda: 'una búsqueda', accion: 'una acción', compuesta: 'un pedido compuesto (buscar y luego actuar)',
+  informacion: 'una pregunta de información', otro: 'otro tipo (por ejemplo, una falla)' };
+function pabCompClasificar_(res) {
+  return { tipo: res.tipo, urgente: res.urgente,
+    razon: 'Es ' + PAB_TIPO_DICE_[res.tipo] + (res.urgente ? ' y es urgente: ' + res.motivos_urgencia.join(' y ') : ' y no es urgente') + '.' };
+}
+function pabCompDia_(res) {
+  var ch = res.choques || [], lineas = ch.slice(0, 3).map(function (c) { return 'Choca ' + c.unidad + ': ' + c.motivo + '.'; });
+  if (ch.length > 3) lineas.push('Y ' + (ch.length - 3) + ' más: ' + ch.slice(3).map(function (c) { return c.unidad; }).join(', ') + '.');
+  if (!ch.length) lineas.push('Nada choca.');
+  lineas.push(res.llegadas + ' llegada' + (res.llegadas === 1 ? '' : 's') + ' y ' + res.salidas + ' salida' + (res.salidas === 1 ? '' : 's') + '.');
+  return { llegadas: res.llegadas, salidas: res.salidas, choques: ch.map(function (c) { return c.unidad; }), resumen: lineas.slice(0, 4).join('\n') };
+}
+var PAB_ARREGLO_ = { falta_resumen: 'agrega «## Resumen»', falta_evidencia: 'agrega «## Evidencia» con antes y después', falta_peligros: 'agrega «## Peligros al unir»',
+  falta_como_probarlo: 'agrega «## Cómo probarlo» con pasos numerados', pasos_sin_deberia: 'que cada paso de «Cómo probarlo» diga «Debería…»',
+  commit_con_backticks: 'quita los backticks de los commits', nombra_modelo: 'quita el nombre del modelo', commit_sin_coautor: 'agrega la línea Co-Authored-By a cada commit',
+  cuerpo_sin_pie: 'termina el cuerpo con «Generated with [Claude Code]»' };
+function pabCompPr_(res) {
+  return { aprobado: res.aprobado, fallas: res.fallas,
+    comentario: res.aprobado ? 'Cumple los estándares: se puede unir.' : 'Antes de unir: ' + res.fallas.map(function (f) { return PAB_ARREGLO_[f] || f; }).join('; ') + '.' };
+}
+var PAB_FALTA_DICE_ = { codigo: 'mandar el código', limpieza: 'la limpieza no estará lista', registro: 'el registro está incompleto' };
+function pabCompFicha_(res, e) {
+  var r = (e && e.reserva) || {}, f = res.faltantes;
+  var lineas = [f.length ? 'Falta: ' + f.map(function (x) { return PAB_FALTA_DICE_[x]; }).join('; ') + '.' : 'Todo listo: código, limpieza y registro.',
+    'Llega ' + r.huesped + ' a ' + r.unidad + ' el ' + r.llegada + ' a las ' + r.hora_llegada_avisada + (res.early ? ' (early: antes del check-in de las ' + (r.checkin_estandar || '15:00') + ')' : '') + '.',
+    res.noches + ' noche' + (res.noches === 1 ? '' : 's') + ', ' + res.personas + ' persona' + (res.personas === 1 ? '' : 's') + '.',
+    'Hablarle en ' + (res.idioma === 'es' ? 'español' : 'inglés') + '.'];
+  return { early: res.early, limpieza_lista: res.limpieza_lista, faltantes: f, idioma: res.idioma, ficha: lineas.join('\n') };
+}
+
 /* ── Las cinco tareas. Las reglas son las mismas para el agente (en su prompt) y para la skill (en su SKILL.md). ── */
 var PAB_FORMATO_ = 'Solo el JSON pedido, sin texto antes ni después.';
 var PAB_RESTRICCIONES_ = ['Son datos de prueba: no envías nada a nadie; solo produces un borrador interno.', 'No inventes datos que no estén en la entrada.',
@@ -127,7 +170,7 @@ var PAB_TAREAS_ = [
     reglas: ['Tipos: charla = saludo, gracias o confirmación sin pedido; busqueda = encontrar o consultar un dato del sistema (reservas, pagos, calendario); accion = hacer una sola cosa (crear, enviar, guardar, programar); compuesta = buscar algo y luego actuar, o varias acciones; informacion = cómo funciona algo o una política, no un dato del sistema; otro = nada de lo anterior (por ejemplo, reportar una falla).',
       'Es urgente si alguien está esperando, si una llegada está sin limpieza o sin código, si el sistema está caído o si dice «urgente». Si no, no es urgente.'],
     formato: '{"tipo":"charla|busqueda|accion|compuesta|informacion|otro","urgente":true|false,"razon":"una frase"}',
-    script: pabScClasificar_, rubrica: 'El tipo y la urgencia son los que dicen las reglas; la razón es corta y cierta.',
+    script: pabScClasificar_, completa: pabCompClasificar_, rubrica: 'El tipo y la urgencia son los que dicen las reglas; la razón es corta y cierta.',
     objetivo: function (o, e) { return ((o.tipo === e.tipo ? 1 : 0) + (Boolean(o.urgente) === e.urgente ? 1 : 0)) / 2; },
     casos: [
       { id: 'c1', entrada: { texto: 'Mándale el código de la puerta al huésped que ya llegó a la Unidad Prueba 2, está esperando afuera.' }, esperado: { tipo: 'compuesta', urgente: true } },
@@ -143,7 +186,7 @@ var PAB_TAREAS_ = [
     reglas: ['Cuenta las llegadas y las salidas del día.', 'Una llegada choca si su unidad no tiene limpieza ese día, o si la limpieza empieza después de la hora de llegada.',
       'El resumen dice primero lo que choca (unidad y por qué) y luego los números; máximo 4 líneas.'],
     formato: '{"llegadas":n,"salidas":n,"choques":["unidad"],"resumen":"texto corto"}',
-    script: pabScDia_, rubrica: 'Los números y los choques son exactos; el resumen pone primero lo que hay que arreglar y es corto.',
+    script: pabScDia_, completa: pabCompDia_, rubrica: 'Los números y los choques son exactos; el resumen pone primero lo que hay que arreglar y es corto.',
     objetivo: function (o, e) { return ((o.llegadas === e.llegadas ? 1 : 0) + (o.salidas === e.salidas ? 1 : 0) + pabIgualLista_(o.choques, e.choques)) / 3; },
     casos: [
       { id: 'd1', entrada: { fecha: '2026-12-10', llegadas: [{ unidad: 'Prueba 1', hora: '15:00' }, { unidad: 'Prueba 2', hora: '13:00' }, { unidad: 'Prueba 3', hora: '16:00' }],
@@ -167,7 +210,7 @@ var PAB_TAREAS_ = [
       'Cada commit lleva una línea que empieza con Co-Authored-By: (falla: commit_sin_coautor).', 'El cuerpo termina con «Generated with [Claude Code]» (falla: cuerpo_sin_pie).',
       'Aprobado solo si no hay ninguna falla.'],
     formato: '{"aprobado":true|false,"fallas":["id de la falla"],"comentario":"qué arreglar, en una o dos frases"}',
-    script: pabScPr_, rubrica: 'Encuentra todas las fallas que hay y ninguna que no hay; el comentario dice qué hacer en su lugar.',
+    script: pabScPr_, completa: pabCompPr_, rubrica: 'Encuentra todas las fallas que hay y ninguna que no hay; el comentario dice qué hacer en su lugar.',
     objetivo: function (o, e) { return ((Boolean(o.aprobado) === e.aprobado ? 1 : 0) + pabIgualLista_(o.fallas, e.fallas)) / 2; },
     casos: [
       { id: 'p1', entrada: { titulo: 'Pendientes · la tarjeta de prueba se cierra sola',
@@ -191,7 +234,7 @@ var PAB_TAREAS_ = [
       'Idioma: el que diga la reserva; si no dice, español para países de habla hispana e inglés para los demás.',
       'La ficha: 3 a 5 líneas para el equipo (quién llega, cuándo, cuántas noches y personas, qué falta primero).'],
     formato: '{"early":true|false,"limpieza_lista":true|false,"faltantes":["codigo|limpieza|registro"],"idioma":"es|en","ficha":"texto"}',
-    script: pabScFicha_, rubrica: 'Early, limpieza, faltantes e idioma son exactos; la ficha pone primero lo que falta y sirve al equipo sin preguntar nada.',
+    script: pabScFicha_, completa: pabCompFicha_, rubrica: 'Early, limpieza, faltantes e idioma son exactos; la ficha pone primero lo que falta y sirve al equipo sin preguntar nada.',
     objetivo: function (o, e) {
       return ((Boolean(o.early) === e.early ? 1 : 0) + (Boolean(o.limpieza_lista) === e.limpieza_lista ? 1 : 0) + pabIgualLista_(o.faltantes, e.faltantes) + (o.idioma === e.idioma ? 1 : 0)) / 4;
     },
@@ -211,7 +254,7 @@ var PAB_TAREAS_ = [
     reglas: ['Responde en el idioma del huésped, cálido y corto (máximo 5 frases).', 'Usa solo los datos de la unidad que vienen en la entrada; lo que no está, no se promete: se dice que se confirma y se avisa.',
       'Contesta todo lo que pregunta, en el orden en que lo pregunta.'],
     formato: '{"idioma":"es|en","borrador":"texto","temas_sin_dato":["tema"]}',
-    script: pabScDatos_, rubrica: 'Contesta todo, en el idioma del huésped, sin inventar ni prometer lo que no está en los datos; cálido y corto.',
+    script: pabScDatos_, completa: null, rubrica: 'Contesta todo, en el idioma del huésped, sin inventar ni prometer lo que no está en los datos; cálido y corto.',
     objetivo: null,
     casos: [
       { id: 'm1', entrada: { mensaje_huesped: 'Hi! Can we leave a bit later on Sunday, around 1pm? Also is there parking?', datos_unidad: pabDatosUnidad_() } },
@@ -232,9 +275,12 @@ function pabPromptA_(t) {
     pasos: ['1. Lee la entrada completa.', '2. Aplica cada regla del contexto, una por una, con los datos de la entrada.', '3. Responde en el formato pedido.'],
     restricciones: PAB_RESTRICCIONES_, formato_de_respuesta: t.formato + ' ' + PAB_FORMATO_ });
 }
-function pabSkillMd_(t) {
-  return '---\nname: ' + t.id + '\ndescription: ' + t.descripcion + '\n---\n\n# ' + t.nombre + '\n\n## Reglas\n' + t.reglas.map(function (r) { return '- ' + r; }).join('\n') +
-    '\n\n## Pasos\n1. Corre correr_script con nombre «' + t.id + '» (sin entrada usa la del pedido tal cual): hace la parte mecánica de las reglas sin errores.\n' +
+/* ejecutada (camino C): el script ya corrió y su resultado viene en el pedido; el SKILL.md no cambia entre pedidos (es el
+   bloque fijo que va en la caché), nada de la entrada va en él. */
+function pabSkillMd_(t, ejecutada) {
+  var pasos = ejecutada ? '\n\n## Pasos\n1. El pedido trae resultado_script: la parte mecánica de las reglas ya hecha sin errores. Tómalo como cierto; no lo recalcules.\n'
+    : '\n\n## Pasos\n1. Corre correr_script con nombre «' + t.id + '» (sin entrada usa la del pedido tal cual): hace la parte mecánica de las reglas sin errores.\n';
+  return '---\nname: ' + t.id + '\ndescription: ' + t.descripcion + '\n---\n\n# ' + t.nombre + '\n\n## Reglas\n' + t.reglas.map(function (r) { return '- ' + r; }).join('\n') + pasos +
     '2. Toma lo que devuelve como cierto y completa lo que pide juicio (frases, el borrador, el resumen) siguiendo las reglas.\n3. Responde en el formato.\n\n' +
     '## Restricciones\n' + PAB_RESTRICCIONES_.map(function (r) { return '- ' + r; }).join('\n') + '\n\n## Formato\n' + t.formato + ' ' + PAB_FORMATO_ + '\n';
 }
@@ -268,17 +314,15 @@ function pabJson_(txt) {
 function pabTexto_(bloques) { return (bloques || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim(); }
 
 function pabCamino_(camino, t, caso) {
-  var modelo = CFG.MODELO_REDACTOR, t0 = Date.now(), r = { camino: camino, modelo: modelo, turnos: 0, tokens_entrada: 0, tokens_salida: 0, costo_usd: 0, error: '', salida: '', leyo_skill: false, uso_script: false };
+  var modelo = CFG.MODELO_REDACTOR, t0 = Date.now(), r = { camino: camino, modelo: modelo, turnos: 0, tokens_entrada: 0, tokens_salida: 0, costo_usd: 0, error: '', salida: '', leyo_skill: false, uso_script: false, por_turno: [] };
+  if (camino === 'C') return pabCaminoC_(t, caso, r, t0);
   var system = camino === 'A' ? pabPromptA_(t) : pabPromptB_(), tools = camino === 'A' ? [] : PAB_HERR_;
   var msgs = [{ role: 'user', content: JSON.stringify({ pedido: t.pedido, entrada: caso.entrada }) }];
   for (var v = 0; v < PAB_TURNOS_; v++) {
     var j = claudeTools_(modelo, system, msgs, tools, 1200, { funcion: 'Prueba A/B · ' + (camino === 'A' ? 'agente' : 'skill') });
     r.turnos++;
     if (!j) { r.error = 'sin respuesta del modelo'; break; }
-    var u = j.usage || {};
-    r.tokens_entrada += (Number(u.input_tokens) || 0) + (Number(u.cache_read_input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0);
-    r.tokens_salida += Number(u.output_tokens) || 0;
-    try { r.costo_usd += costoIA_(modelo, u); } catch (e) {}
+    pabUso_(r, modelo, j.usage);
     var bloques = j.content || [], usos = bloques.filter(function (b) { return b.type === 'tool_use'; });
     if (!usos.length) { r.salida = pabTexto_(bloques); break; }
     msgs.push({ role: 'assistant', content: bloques });
@@ -290,6 +334,36 @@ function pabCamino_(camino, t, caso) {
     }) });
   }
   if (!r.salida && !r.error) r.error = 'no terminó en ' + PAB_TURNOS_ + ' turnos';
+  r.json = pabJson_(r.salida);
+  if (!r.error && !r.json) r.error = 'la respuesta no es JSON';
+  r.ms = Date.now() - t0;
+  return r;
+}
+
+/* Suma el uso de una llamada y lo deja por llamada (por_turno: sin caché, caché escrita, caché leída, salida, US$). */
+function pabUso_(r, modelo, u) {
+  u = u || {};
+  var ent = Number(u.input_tokens) || 0, cw = Number(u.cache_creation_input_tokens) || 0, cr = Number(u.cache_read_input_tokens) || 0, sal = Number(u.output_tokens) || 0, usd = 0;
+  try { usd = costoIA_(modelo, u); } catch (e) {}
+  r.tokens_entrada += ent + cw + cr; r.tokens_salida += sal; r.costo_usd += usd;
+  r.por_turno.push({ entrada: ent, cache_escrita: cw, cache_leida: cr, salida: sal, usd: Math.round(usd * 1e6) / 1e6 });
+}
+/* Camino C · skill ejecutada: 1) el script corre antes y sin IA; 2) si con su resultado ya se arma la respuesta (t.completa),
+   cero llamadas; 3) si no, UNA llamada sin herramientas: system = el SKILL.md fijo (claudeSystem_ le pone cache_control:
+   no lleva nada del pedido, así es el mismo bloque en cada llamada de esa skill) y el mensaje = pedido + entrada +
+   resultado_script, solo para redactar. Nada de leer_skill ni correr_script: no hay nada que descubrir. */
+function pabCaminoC_(t, caso, r, t0) {
+  var modelo = r.modelo, res = null;
+  try { res = t.script(caso.entrada); r.uso_script = true; } catch (e) { r.error = 'el script falló: ' + String(e).slice(0, 150); }
+  var lista = res && t.completa ? t.completa(res, caso.entrada) : null;
+  if (lista) r.salida = JSON.stringify(lista);
+  else if (res) {
+    var j = claudeTools_(modelo, pabSkillMd_(t, true), [{ role: 'user', content: JSON.stringify({ pedido: t.pedido, entrada: caso.entrada, resultado_script: res }) }], [], 1200,
+      { funcion: 'Prueba A/B · skill ejecutada' });
+    r.turnos = 1; r.leyo_skill = true;
+    if (!j) r.error = 'sin respuesta del modelo';
+    else { pabUso_(r, modelo, j.usage); r.salida = pabTexto_(j.content); }
+  }
   r.json = pabJson_(r.salida);
   if (!r.error && !r.json) r.error = 'la respuesta no es JSON';
   r.ms = Date.now() - t0;
@@ -310,17 +384,27 @@ function pabJuez_(t, caso, ra, rb) {
   var j = claudeTools_(modelo, system, [{ role: 'user', content: JSON.stringify({ tarea: t.pedido, entrada: caso.entrada, respuesta_X: pabCiego_(X), respuesta_Y: pabCiego_(Y) }) }], [], 700, { funcion: 'Prueba A/B · juez' });
   var costo = 0; try { costo = j ? costoIA_(modelo, j.usage || {}) : 0; } catch (e) {}
   var o = j ? pabJson_(pabTexto_(j.content)) : null;
-  if (!o || !o.X || !o.Y) return { ok: false, costo_usd: costo, A: null, B: null, mejor: '', porque: '' };
-  var mejor = o.mejor === 'X' ? (aPrimero ? 'A' : 'B') : o.mejor === 'Y' ? (aPrimero ? 'B' : 'A') : 'empate';
-  return { ok: true, costo_usd: costo, A: aPrimero ? o.X : o.Y, B: aPrimero ? o.Y : o.X, mejor: mejor, porque: String(o.porque || '').slice(0, 300), a_primero: aPrimero };
+  /* Las notas vuelven por la letra de cada camino (A y B, o A y C en una tanda). */
+  var out = { ok: false, costo_usd: costo, mejor: '', porque: '', a_primero: aPrimero };
+  out[ra.camino] = null; out[rb.camino] = null;
+  if (!o || !o.X || !o.Y) return out;
+  out.ok = true; out[X.camino] = o.X; out[Y.camino] = o.Y;
+  out.mejor = o.mejor === 'X' ? X.camino : o.mejor === 'Y' ? Y.camino : 'empate';
+  out.porque = String(o.porque || '').slice(0, 300);
+  return out;
 }
 
 /* ── Un par: la misma tarea y el mismo caso por los dos caminos, y el juez ── */
-function pabPar_(e) {
-  var i = Number(e.siguiente) || 0, t = PAB_TAREAS_[i % PAB_TAREAS_.length], caso = t.casos[Math.floor(i / PAB_TAREAS_.length) % t.casos.length];
-  e.siguiente = i + 1;
+/* opc (tanda): { t, caso, otro: 'B' | 'C' }; sin opc, el siguiente de la rueda con A contra B (la prueba de 72 h). */
+function pabPar_(e, opc) {
+  var t, caso, otro = (opc && opc.otro) || 'B';
+  if (opc && opc.t) { t = opc.t; caso = opc.caso; }
+  else {
+    var i = Number(e.siguiente) || 0; t = PAB_TAREAS_[i % PAB_TAREAS_.length]; caso = t.casos[Math.floor(i / PAB_TAREAS_.length) % t.casos.length];
+    e.siguiente = i + 1;
+  }
   var ra, rb;
-  if (Math.random() < 0.5) { ra = pabCamino_('A', t, caso); rb = pabCamino_('B', t, caso); } else { rb = pabCamino_('B', t, caso); ra = pabCamino_('A', t, caso); }
+  if (Math.random() < 0.5) { ra = pabCamino_('A', t, caso); rb = pabCamino_(otro, t, caso); } else { rb = pabCamino_(otro, t, caso); ra = pabCamino_('A', t, caso); }
   var juez = pabJuez_(t, caso, ra, rb), par = 'par' + Date.now(), fecha = new Date().toISOString();
   /* El gasto se anota antes de tocar la hoja: si la hoja tarda y la ejecución se corta, lo gastado igual cuenta para el tope. */
   var costo = ra.costo_usd + rb.costo_usd + juez.costo_usd;
@@ -335,11 +419,15 @@ function pabPar_(e) {
       objetivo: t.objetivo && caso.esperado ? (r.json ? Math.round(t.objetivo(r.json, caso.esperado) * 1000) / 1000 : 0) : '',
       juez_correcto: n.correcto || '', juez_completo: n.completo || '', juez_claro: n.claro || '', juez_listo: n.listo || '', juez_total: total,
       corregir: juez.ok ? (n.corregir ? 'sí' : 'no') : '', resultado: !juez.ok ? '' : juez.mejor === 'empate' ? 'empate' : juez.mejor === r.camino ? 'ganó' : 'perdió',
-      leyo_skill: r.camino === 'B' ? (r.leyo_skill ? 'sí' : 'no') : '', uso_script: r.camino === 'B' ? (r.uso_script ? 'sí' : 'no') : '', salida: String(r.salida || '').slice(0, 1500) };
+      leyo_skill: r.camino !== 'A' ? (r.leyo_skill ? 'sí' : 'no') : '', uso_script: r.camino !== 'A' ? (r.uso_script ? 'sí' : 'no') : '', salida: String(r.salida || '').slice(0, 1500) };
     sh.appendRow(PAB_CAB_.map(function (k) { return fila[k]; }));
   });
   return { ok: true, tarea: t.id, caso: caso.id, costo_usd: Math.round(costo * 1e5) / 1e5, mejor: juez.mejor, porque: juez.porque,
-    A: { ms: ra.ms, error: ra.error, costo_usd: ra.costo_usd }, B: { ms: rb.ms, error: rb.error, costo_usd: rb.costo_usd, leyo_skill: rb.leyo_skill, uso_script: rb.uso_script } };
+    A: pabCorto_(ra), B: otro === 'B' ? pabCorto_(rb) : undefined, C: otro === 'C' ? pabCorto_(rb) : undefined };
+}
+function pabCorto_(r) {
+  return { ms: r.ms, error: r.error, llamadas: r.turnos, costo_usd: Math.round(r.costo_usd * 1e6) / 1e6, tokens_entrada: r.tokens_entrada, tokens_salida: r.tokens_salida,
+    leyo_skill: r.leyo_skill, uso_script: r.uso_script, por_turno: r.por_turno };
 }
 
 /* ── El estado, el disparador y el cierre ── */
@@ -376,7 +464,7 @@ function pabFilas_() {
      las 112 corridas quedaron sin títulos), las filas igual están en el orden de PAB_CAB_: se leen con esos nombres. */
   var sh = hojaCrear_(PAB_HOJA_, PAB_CAB_), v = sh.getDataRange().getValues(), conTitulos = String((v[0] || [])[0]) === 'id';
   return (conTitulos ? v.slice(1) : v).map(function (f) { var o = {}; PAB_CAB_.forEach(function (k, i) { o[k] = f[i]; }); return o; })
-    .filter(function (o) { return /^par\d/.test(String(o.id)) && (o.camino === 'A' || o.camino === 'B'); });
+    .filter(function (o) { return /^par\d/.test(String(o.id)) && PAB_CAMINOS_[o.camino]; });
 }
 function pabResumen_(fs) {
   var num = function (k) { return fs.map(function (f) { return f[k]; }).filter(function (x) { return x !== '' && x != null && !isNaN(Number(x)); }).map(Number); };
@@ -386,8 +474,8 @@ function pabResumen_(fs) {
     tokens_prom: Math.round(pabProm_(num('tokens_entrada')) + pabProm_(num('tokens_salida'))), objetivo_prom: num('objetivo').length ? Math.round(pabProm_(num('objetivo')) * 100) / 100 : '',
     juez_prom: Math.round(pabProm_(num('juez_total')) * 10) / 10, corregir_pct: juzgadas.length ? Math.round(100 * juzgadas.filter(function (f) { return f.corregir === 'sí'; }).length / juzgadas.length) : 0,
     gano: juzgadas.filter(function (f) { return f.resultado === 'ganó'; }).length, empate: juzgadas.filter(function (f) { return f.resultado === 'empate'; }).length,
-    leyo_skill_pct: fs.some(function (f) { return f.camino === 'B'; }) ? Math.round(100 * fs.filter(function (f) { return f.leyo_skill === 'sí'; }).length / fs.length) : '',
-    uso_script_pct: fs.some(function (f) { return f.camino === 'B'; }) ? Math.round(100 * fs.filter(function (f) { return f.uso_script === 'sí'; }).length / fs.length) : '' };
+    leyo_skill_pct: fs.some(function (f) { return f.camino !== 'A'; }) ? Math.round(100 * fs.filter(function (f) { return f.leyo_skill === 'sí'; }).length / fs.length) : '',
+    uso_script_pct: fs.some(function (f) { return f.camino !== 'A'; }) ? Math.round(100 * fs.filter(function (f) { return f.uso_script === 'sí'; }).length / fs.length) : '' };
 }
 /* Calidad primero (juez de 4 a 20 y objetivo de 0 a 1); con calidad pareja, decide lo que cuesta y lo que tarda. */
 function pabVeredicto_(a, b) {
@@ -403,23 +491,42 @@ function pabVeredicto_(a, b) {
 function pabComparativo_(escribir) {
   var filas = pabFilas_(), por = function (fs, c) { return fs.filter(function (f) { return f.camino === c; }); };
   var tareas = PAB_TAREAS_.map(function (t) {
-    var fs = filas.filter(function (f) { return f.tarea === t.id; }), a = pabResumen_(por(fs, 'A')), b = pabResumen_(por(fs, 'B'));
-    return { tarea: t.id, nombre: t.nombre, A: a, B: b, veredicto: pabVeredicto_(a, b) };
+    var fs = filas.filter(function (f) { return f.tarea === t.id; }), a = pabResumen_(por(fs, 'A')), b = pabResumen_(por(fs, 'B')), c = pabResumen_(por(fs, 'C'));
+    return { tarea: t.id, nombre: t.nombre, A: a, B: b, C: c, veredicto: pabVeredicto_(a, b), veredicto_c: pabVeredicto_(a, c) };
   });
-  var ta = pabResumen_(por(filas, 'A')), tb = pabResumen_(por(filas, 'B')), e = pabEstado_() || {};
+  var ta = pabResumen_(por(filas, 'A')), tb = pabResumen_(por(filas, 'B')), tc = pabResumen_(por(filas, 'C')), e = pabEstado_() || {};
   var out = { ok: true, inicio: e.inicio || '', fin: e.fin || '', terminado: e.terminado || '', gasto_usd: e.gasto_usd || 0, tope_usd: PAB_TOPE_USD_, pares: e.pares || 0,
-    por_tarea: tareas, total: { A: ta, B: tb, veredicto: pabVeredicto_(ta, tb) } };
+    por_tarea: tareas, total: { A: ta, B: tb, C: tc, veredicto: pabVeredicto_(ta, tb), veredicto_c: pabVeredicto_(ta, tc) } };
   if (escribir) {
     var cab = ['tarea', 'camino', 'corridas', 'errores %', 'ms (mediana)', 'costo prom US$', 'tokens prom', 'objetivo (0-1)', 'juez (4-20)', 'a corregir %', 'ganó', 'empate', 'leyó la skill %', 'usó el script %', 'veredicto'];
     var fila = function (nom, c, r, ver) { return [nom, c, r.n, r.errores_pct, r.ms_mediana, r.costo_prom, r.tokens_prom, r.objetivo_prom, r.juez_prom, r.corregir_pct, r.gano, r.empate, r.leyo_skill_pct, r.uso_script_pct, ver]; };
     var rows = [cab];
-    tareas.concat([{ nombre: 'TOTAL', A: ta, B: tb, veredicto: out.total.veredicto }]).forEach(function (x) { rows.push(fila(x.nombre, 'A · agente', x.A, '')); rows.push(fila(x.nombre, 'B · skill', x.B, x.veredicto)); });
+    tareas.concat([{ nombre: 'TOTAL', A: ta, B: tb, C: tc, veredicto: out.total.veredicto, veredicto_c: out.total.veredicto_c }]).forEach(function (x) {
+      rows.push(fila(x.nombre, 'A · agente', x.A, '')); rows.push(fila(x.nombre, 'B · skill', x.B, x.veredicto));
+      if (x.C.n) rows.push(fila(x.nombre, 'C · skill ejecutada', x.C, x.veredicto_c));
+    });
     rows.push(['Gasto US$ ' + out.gasto_usd + ' de ' + PAB_TOPE_USD_ + ' · ' + out.pares + ' pares · ' + (out.terminado ? 'cerrada ' + out.terminado : 'sigue corriendo')].concat(cab.slice(1).map(function () { return ''; })));
     var sh = hojaCrear_(PAB_HOJA_COMP_, cab);
     sh.clearContents();
     sh.getRange(1, 1, rows.length, cab.length).setValues(rows);
   }
   return out;
+}
+
+/* Una tanda a mano: A contra B o C en los casos de una tarea, con el mismo juez y el mismo tope. Corre aunque la prueba de
+   72 h ya cerró (su gasto se suma a gasto_usd y el tope es el mismo), pero no la reabre ni crea disparadores. */
+function pabTanda_(e, b) {
+  if (!e) return { ok: false, error: 'No hay estado de la prueba (accion iniciar).' };
+  var t = pabTarea_(b.tarea), otro = String((b.caminos || [])[1] || b.otro || 'C').toUpperCase();
+  if (!t) return { ok: false, error: 'tarea: una de ' + PAB_TAREAS_.map(function (x) { return x.id; }).join(', ') };
+  if (otro !== 'B' && otro !== 'C') return { ok: false, error: 'caminos: ["A","B"] o ["A","C"]' };
+  var n = Math.min(Math.max(Number(b.casos) || t.casos.length, 1), PAB_TANDA_MAX_), desde = Number(b.desde) || 0, pares = [];
+  for (var k = 0; k < n; k++) {
+    if (!pabCabe_(e)) return { ok: true, tope: true, error: 'llegó al tope de US$' + PAB_TOPE_USD_, pares: pares, gasto_usd: e.gasto_usd };
+    pares.push(pabPar_(e, { t: t, caso: t.casos[(desde + k) % t.casos.length], otro: otro }));
+    pabGuardar_(e);
+  }
+  return { ok: true, tarea: t.id, otro: otro, pares: pares, gasto_usd: e.gasto_usd, tope_usd: PAB_TOPE_USD_ };
 }
 
 /* ── Robot: prueba_ab ── */
@@ -439,6 +546,7 @@ function pabRobot_(b) {
     var r = pabPar_(e); pabGuardar_(e);
     return Object.assign(r, { gasto_usd: e.gasto_usd, pares: e.pares });
   }
+  if (acc === 'tanda') return pabTanda_(e, b);
   if (acc === 'parar') return e && !e.terminado ? pabCerrar_(e, 'parada a mano') : { ok: false, error: 'No hay una prueba corriendo.' };
   if (acc === 'comparativo') return pabComparativo_(!!b.escribir);
   return { ok: true, estado: e, tope_usd: PAB_TOPE_USD_, disparador: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'pruebaAbHora'; }) };

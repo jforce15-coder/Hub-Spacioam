@@ -13,7 +13,7 @@
 | Quién es «el agente» del turno al grabar | supuesto | Una llamada a la IA en el Hub (modelo de siempre, prompt en JSON), no un microproyecto | spec.md · Supuestos |
 | Tope semanal | supuesto | 2 mejoras de skills por semana, como el ahorro (GASTO_PARETO_MAX_) | gasto.js |
 | Q1 · Mejoras a skills y playbooks: ¿solas o por Pruebas? | niebla → pregunta | Recomendado: los skills de las sesiones de Claude se aplican solos con su compuerta en verde (no cambian lo que Juan ve); los playbooks de Alma (cambian cómo trabaja Alma) van a Pruebas como las Macros; lo que envía, gasta, publica o toca la voz espera a Juan | En cola: pregunta a Juan |
-| Q2 · El «Equipo de mejora continua» de los miércoles (mejora.js) | niebla → pregunta | Recomendado: se junta en este equipo (un solo nombre); su ronda de los miércoles queda como «ronda de voz e IA» del equipo y Mejora de llamadas como su subequipo | En cola: pregunta a Juan |
+| Q2 · El «Equipo de mejora continua» de los miércoles (mejora.js) | tinta | Se junta dentro del «Equipo de ahorro y mejora continua» (un solo nombre); «Mejora de llamadas» queda como su subequipo. T1 se construye con esto | Juan, 8-dic-2026: «Sí, juntarlo» |
 | Q3 · Qué es «casi no encuentra mejoras» | niebla → pregunta | Recomendado: una semana está vacía si no se aplicó ninguna mejora y ninguna propuesta quita al menos 10 % de pasos o de tiempo; con dos vacías seguidas se pausa; vuelve con un skill o Macro nueva o cambiada, o una corrida que falla | En cola: pregunta a Juan |
 
-Mientras Juan contesta, T1 a T5 se construyen sin depender de Q1 a Q3 (salvo el nombre del glosario en T1, que espera Q2). T6 y T7 esperan las respuestas.
+Mientras Juan contesta, T1 a T5 se construyen sin depender de Q1 a Q3 (Q2 ya es tinta: T1 puede seguir). T6 y T7 esperan Q1 y Q3.

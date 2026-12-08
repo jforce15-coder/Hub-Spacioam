@@ -4074,7 +4074,7 @@
   }
   /* Notificaciones por proyecto (Juan, 8-dic-2026: nunca por esfera): el semicírculo arriba con los proyectos del Hub
      (D.proyectos, x.ruta) y abajo lo que llegó, por día (lo que no pide nada de ti; un aviso de algo que sí lo pide lleva
-     a Pendientes). */
+     al Centro de mando). */
   /* lo que pide algo: a «Necesita tu sí» (la pestaña de Pendientes, o el panel si no están unidas) */
   function notiAlSi() { if (notiUnida()) { AL.pendTab = "si"; pendLista(); return; } notiAbrir(false); if (cfg.pendientes) pendAbrir(true); }
   function notiEsferas(l, D, v) {

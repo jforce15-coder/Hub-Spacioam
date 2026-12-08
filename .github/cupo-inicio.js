@@ -108,7 +108,7 @@ function caja(extra) {
     vigTarjetas_: () => [], regTarjetas_: () => [], AREAS_: [{ k: 'proposito', n: 'Propósito' }], PEND_VENCE_H_: { aviso: 72, hecho: 24, atencion: 720 },
     pendVenceH_: () => 72, pendOpcionesDe_: () => [], vivoClave_: e => String(e).replace(/\W/g, '')
   });
-  vm.runInContext(leer('pendcache.js') + '\n' + leer('pendientes.js'), x, { filename: 'pendcache.js+pendientes.js' });
+  vm.runInContext(leer('proyectoruta.js') + '\n' + leer('pendcache.js') + '\n' + leer('pendientes.js'), x, { filename: 'proyectoruta.js+pendcache.js+pendientes.js' });
   const ses = { email: 'juan@x' };
   const n1 = x.notificacionesTodo_(ses), p1 = x.pendientesTodo_(ses);
   ok(c.llamadas.pcp === 1, '3 · Pendientes y Notificaciones juntas arman Desarrollo una sola vez: ' + c.llamadas.pcp);

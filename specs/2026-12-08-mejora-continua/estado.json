@@ -1,0 +1,20 @@
+{
+  "kit": "construir",
+  "nombre": "mejora-continua",
+  "abierto": "2026-12-08",
+  "fase": "construir",
+  "hechas": {
+    "recibir": "2026-12-08",
+    "especificar": "2026-12-08",
+    "aclarar": "2026-12-08",
+    "planear": "2026-12-08",
+    "tareas": "2026-12-08",
+    "analizar": "2026-12-08"
+  },
+  "veredicto": null,
+  "prs": [
+    "Hub-Spacioam#1461",
+    "alma-app#271"
+  ],
+  "registro": "pjmxeqkdfq636"
+}

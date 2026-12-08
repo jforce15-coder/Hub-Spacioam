@@ -3192,6 +3192,7 @@ function limpiezaDiaria_() {
   const hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
   if (p.getProperty('ULTIMA_LIMPIEZA') === hoy) return;
   p.setProperty('ULTIMA_LIMPIEZA', hoy);
+  try { mcCorridasPodar_(); } catch (e) { console.error('mcCorridasPodar_: ' + e); }   // recibos de corrida de más de 90 días (mejoramacros.js)
   const sh = hoja_(CFG.TAB_COLA);
   if (!sh || sh.getLastRow() < 2) return;
   const limite = Date.now() - CFG.DIAS_HISTORIAL_COLA * 86400000;
@@ -3901,6 +3902,8 @@ function hubApi_(body) {
       case 'guiaCamino': return json_(guiaCamino_(ses, body));                             // Guía de camino: { destino, modo?, lat, lng } → la ruta paso a paso para el mapa y la voz de la app (guia.js)
       case 'vozHibrida': return json_(vozHibridaApi_(ses, body));                         // voz híbrida: { frases | texto } → la voz de Alma de ElevenLabs por frases (vozhibrida.js, #1012)
       case 'recorridoHoja': return json_(recorridoHoja_(ses, body));                       // Macro de la app: { pedidos } → Mi los escribe en «insumos & gastos» (recorridohoja.js; solo el principal)
+      case 'macroGuardada': return json_(macroGuardada_(ses, body));                       // Macro guardada en la app: { forma } → ALMA_MACROS, solo su forma (mejoramacros.js; solo el principal)
+      case 'macroCorrida': return json_(macroCorrida_(ses, body));                         // recibo de corrida de una Macro: { recibo } → ALMA_CORRIDAS, solo conteos (mejoramacros.js)
       case 'calleVoz': return json_(calleVoz_(ses, body));                                 // modo calle: { texto } → { audio } con la voz de Alma, para lo que la app dice sin audio (calle.js)
       case 'aliceVoz': return json_(aliceVoz_(ses, body));                                 // Modo Alice: { texto, idioma, previo? } → { audio } con la voz de Alma; nada se guarda (alice.js, #988)
       case 'aliceTraducir': return json_(aliceTraducir_(ses, body));                       // Modo Alice: { texto, de?, a } → { texto } (respaldo de la traducción de Apple)
@@ -6303,6 +6306,7 @@ function dsBotApi_(body) {
       case 'recargas_listar': return json_(cajaNegraListar_(body));   // Caja negra: por qué se recargó o murió cada página { horas?, causa?, raras? } (cajanegra.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
+      case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)
       case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)

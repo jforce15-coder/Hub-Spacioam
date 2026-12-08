@@ -1,0 +1,26 @@
+# Recibir: mejora-continua
+**Pedido tal cual:** «Asignar a un equipo la tarea de optimizar continuamente todos los skills y todos los macros: menos pasos, nada de tareas innecesarias, más directo; que se repita cada periodo hasta que quede poco por optimizar. Apenas se graba un macro, un agente analiza qué quiere lograr y lo optimiza: los humanos cambian de página y bajan la pantalla al grabar; un agente puede ser mucho más directo.» Ejemplo de Juan: la Macro de PedidosYa quedó directa y confiable después de iterar. (Juan, 8-dic-2026, por la sesión de Claude Code del Hub.)
+
+**En una frase, con palabras del glosario:** el **Equipo de ahorro** pasa a llamarse **Equipo de ahorro y mejora continua** y suma dos turnos: al guardar una **Macro** (o una **Guía de pasos**), un agente deja una **versión directa** que Juan prueba en **Pruebas** antes de que reemplace a la original; y cada semana revisa todos los **Skills**, **Playbooks** y Macros con lo que pasó en sus **corridas** reales, hasta que dos semanas seguidas casi no encuentre mejoras.
+
+**Para quién es y qué le pasa hoy:** para Juan (administrador principal). Hoy una Macro queda tal como salió de la lección: cada mejora (como la de PedidosYa) la hizo una sesión de Claude a mano, iterando con Juan. Nadie revisa si un skill tiene pasos de más.
+
+**Qué se sabe ya (hechos con su fuente):**
+- La Macro vive solo en el teléfono: las macros guardadas van en `macros.json` (Application Support) y lo recorrido también; nada se manda al Hub salvo los pedidos que van a la hoja (alma-app `Alma/Macro.swift`, `guardarRecetas`, `enviarAHoja`; Hub `apps-script/recorridohoja.js`, que no guarda nada).
+- Una Macro guardada (`MacroReglas.Receta`) tiene: nombre, sitio, lista (la página de inicio), filtro de enlaces o texto de tarjetas, hasta 3 toques por página, datos (nombre + etiqueta), cuidados y, si es Guía de pasos, hasta 40 pasos (`Alma/MacroReglas.swift`).
+- Al enseñar, la app solo anota los **toques** de Juan (texto del botón y enlace), nunca lo que escribe ni lo que baja la pantalla (`Macro.jsEnsenar`, `MacroReglas.paso`). La lección se borra al empezar o guardar; en una Guía de pasos, los toques crudos quedan como pasos (`MacroReglas.guia`). Ahí es donde más sobran pasos humanos (ir y volver, menús abiertos de más).
+- Al enseñar un recorrido, Alma (la voz) ya arma el plan con un filtro de enlaces o de tarjetas: el recorrido corre directo; lo que sobra suele ser toques que no traen datos, una lista que no es la más corta (sin filtro del mes), o tarjetas cuando la lista tiene enlaces.
+- El ritmo humano (pausa de 5 a 11 s entre páginas, tope de 150 páginas) y la **pausa de privacidad** son a propósito (`MacroReglas.pausaEntre`, `maximo`): no son pasos de más.
+- De cada corrida de una Macro se sabe en el teléfono: páginas hechas, incompletas (con su nota), las que no abrieron, si esperó a Juan, si terminó, bajó o repasó; no hay un **Recibo** de corrida en el Hub (`Macro.swift`, `correrTarjeta`).
+- El Equipo de ahorro: cada lunes desde las 9 abre hasta 2 microproyectos «Ahorro ·» por la rutina de Claude, con la **Compuerta de calidad**; lo que pasa se aplica solo y lo que toca la voz espera a Juan; hoja privada GASTO_AHORRO; se ve en Centro de mando › Reportes → Gasto de Alma (`apps-script/gasto.js` `gastoPareto_`, `gastoAhorroSincronizar_`; `alma/gasto.html`).
+- Ya existe otro «Equipo de mejora continua»: un agente de cada miércoles que busca gastar menos en voz e IA (`apps-script/mejora.js`, `agentes.js` id `mejora`; playbook `playbooks/mejora.md`), y su subequipo **Mejora de llamadas**. El glosario tiene las dos entradas («Equipo de mejora continua» y «Equipo de ahorro»).
+- Skills que existen: los de las sesiones de Claude en `.claude/skills/` del Hub (checkpoint, kit, kit-nuevo, learn, verify, alma-humana, find-skills) y de alma-app (checkpoint, learn, verify); los **Playbooks** de Alma (`playbooks/*.md`, herramienta `leer_playbook`, `persona.js`); el mapa **Skill backbone** (`alma/mapas.json`: 2 repeticiones → proponer; 5 usos limpios → automatizar; lo que envía, gasta o publica se queda con el sí de Juan).
+- Uso de skills hoy: nadie anota las corridas de los skills de las sesiones; `leer_playbook` no deja rastro; los **Recibos** (ALMA_RECIBOS) guardan solo lo que quedó hecho, no lo que se leyó (`apps-script/recibos.js`). La **Prueba A/B** mide skills contra agentes con datos inventados, no corridas reales (`apps-script/pruebaab.js`).
+- Claudio ya lee datos privados para medir con el lector de su pedido (`ahorrouso.js`, `ahorromedir.js`): solo lectura, sin montos.
+- Una **Prueba en la app** (`en_app: true`, sin banco) es la que sirve para algo que ya corre en la app; con «Funcionó» el proyecto queda probado (`apps-script/pruebaguiada.js`, `pruebaTerminar_`).
+- Otra sesión cambia ahora el recorrido por tarjetas (rama `claude/macro-atado-al-anio`, toca `MacroReglas.swift`, `ManosAlma.swift`): las tareas de la app van después de que se una.
+
+**Qué no se sabe todavía:**
+- Si una mejora a un skill o playbook que pasa su compuerta se aplica sola (como el ahorro) o pasa por Pruebas.
+- Qué pasa con el «Equipo de mejora continua» de los miércoles al renombrar el Equipo de ahorro (dos equipos con casi el mismo nombre).
+- Qué cuenta como «casi no encuentra mejoras».

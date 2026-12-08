@@ -906,6 +906,9 @@ jobs:
       - name: Alma no se queda callada (sin textos vacíos a la API, vuelta de cierre, buscar lo que dijo un huésped, quién limpió tras la salida) (dobles)
         # 8-dic: Juan preguntó qué huésped mandó su vuelo (24 consultas, 6 min y «Entendido.») y quién limpió tras una salida (sin respuesta en la llamada).
         run: node .github/alma-no-calla.js apps-script
+      - name: Google no cargó el Hub, las páginas repiten una sola vez (dobles)
+        # 8-dic: Google respondía «reading from storage · DEADLINE_EXCEEDED» en 1 de cada 6 pedidos y el pedido se perdía.
+        run: node .github/google-no-cargo.js
       - name: Alma no se desdice de lo que sí hizo, «más grave» va a Claudio y en la voz no pregunta el tema (dobles)
         # 24-nov: en el Modo calle dijo «antes dije que agendé Centro Vivo 1103, pero no hice nada de eso» (sí estaba agendada),
         # mandó «Alma más grave» a la secretaria y a «cuéntame sobre las limpiezas de hoy» preguntó «¿Esto es para A o para B?».

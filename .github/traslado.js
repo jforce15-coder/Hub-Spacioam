@@ -241,7 +241,7 @@ for (const [copia, entrada] of [['apps-script/traslado.js', 'apps-script/Código
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in memH ? memH[k] : null), setProperty: (k, v) => { memH[k] = String(v); }, deleteProperty() {}, getKeys: () => Object.keys(memH) }) },
     CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) }, Utilities: { formatDate: d => new Date(d).toISOString() }, SpreadsheetApp: nadaH, LockService: nadaH };
   vm.createContext(ctxH);
-  for (const f of ['microproyectos.js', 'registro.js', 'pruebaguiada.js']) vm.runInContext(fs.readFileSync(path.join(HUB, f), 'utf8'), ctxH, { filename: f });
+  for (const f of ['microproyectos.js', 'proyectoruta.js', 'registro.js', 'pruebaguiada.js']) vm.runInContext(fs.readFileSync(path.join(HUB, f), 'utf8'), ctxH, { filename: f });
   const filas = [vm.runInContext('MICRO_CAB_', ctxH).slice()];
   const hoja = { getLastRow: () => filas.length, getLastColumn: () => Math.max(...filas.map(r => r.length)), appendRow: v => filas.push(v.slice()),
     getRange: (r, c, nr, nc) => { nr = nr || 1; nc = nc || 1; return {

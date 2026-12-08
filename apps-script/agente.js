@@ -948,6 +948,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
         ctx.hechas.push({ tipo: 'mensaje', canal: 'whatsapp', rol: p.rol || '', tel: normTel_(p.tel), nombre: p.nombre, propiedad: inp.propiedad || p.propiedad || '', entrega: cf ? cf.entrega : '', resumen: 'WhatsApp a ' + p.nombre + ' · ' + (cf ? cf.entrega + ' · ' : '') + (itemsE ? '📄 ' + adjAlmaNombres_(itemsE.items) + ' · ' : '') + String(inp.texto || '').slice(0, 80), error: ok ? '' : ((cf && cf.error) || rw.error || 'no salió') });
         if (rw.ok) { try { contactoAsegurar_(p.tel); relevoAtender_(p.tel); } catch (e) {} }
         if (ok) { try { fichaTrasEscribir_(p.tel, inp.texto); } catch (e) { console.error('fichaTrasEscribir_: ' + e); } }   // a un socio: ¿retomó el detalle? (fichasocio.js)
+        if (ok) { try { socioRespuestaEntregada_(p.tel, inp.texto); } catch (e) { console.error('socioRespuestaEntregada_: ' + e); } }   // la vuelta al socio con la respuesta de Juan cierra su tema y su tarjeta (socioresponde.js)
         if (rw.ok) { try { contactoEncolar_(p.tel, 'Pedido de ' + ((adm && adm.nombre) || 'un administrador') + ' sobre ' + p.nombre + ': ' + String(inp.texto).slice(0, 600) + (inp.al_responder ? ' · Cuando responda: ' + String(inp.al_responder).slice(0, 400) : '')); } catch (e) {} }
         if (rw.ok && inp.al_responder) { encargoCrear_(adm, p.nombre, normTel_(p.tel), 'ESPERA SU RESPUESTA. Le escribiste: «' + String(inp.texto).slice(0, 600) + '». Cuando responda: ' + String(inp.al_responder)); ctx.hechas.push({ tipo: 'encargo', rol: p.rol || '', nombre: p.nombre, unidad: inp.propiedad || p.propiedad || '', resumen: 'Encargo · esperar respuesta de ' + p.nombre }); }
         if (!rw.ok) return { error: 'NO SE ENVIÓ a ' + p.nombre + ': ' + (rw.error || ''), destinatario: destinoDecir_(p) };
@@ -1662,6 +1663,9 @@ function encargoEntrante_(wa, nombre, texto, ts, media, msgId, e) {
   if (!out || (out.respuesta == null && !out.completo)) {
     var acuse = encargoRespuestaFalta_(texto, { para_admin: 'sí' }, quien, de);   // a la persona, al menos un «lo consulto y te confirmo»
     if (acuse) { var wA = waEnviar_(wa, acuse); if (wA && wA.ok) contactoRegistrar_(wa, quien, acuse); }
+    /* Un socio: «lo consulto» lleva su tarjeta con tema, para volver con la respuesta de Juan (socioresponde.js). */
+    var socioF = false; try { socioF = !!socioSeguro_(wa); } catch (x) {}
+    if (acuse && socioF) { try { if (socioConsultaJuan_(wa, { texto: texto, nombre: quien, detalle: 'Es la respuesta a tu encargo: ' + obj.slice(0, 300) + ' (no pude seguir la conversación sola).' })) return; } catch (x) { console.error('socioConsultaJuan_ (encargo): ' + x); } }
     avisar(quien + ' respondió a tu encargo:\n\n' + texto + '\n\n(No pude seguir la conversación sola; dime qué le contesto.)', 'Respuesta de ' + quien); return;
   }
   /* Escribió algo de verdad y el modelo no le contestó (el 4-nov un socio confirmó la hora y no recibió ni un gracias):
@@ -1669,6 +1673,11 @@ function encargoEntrante_(wa, nombre, texto, ts, media, msgId, e) {
   if (!String(out.respuesta || '').trim()) out.respuesta = encargoRespuestaFalta_(texto, out, quien, de);
   if (String(out.respuesta || '').trim()) { var w = waEnviar_(wa, String(out.respuesta).trim()); if (w && w.ok) contactoRegistrar_(wa, quien, String(out.respuesta).trim()); }
   /* Si con este mensaje el encargo ya terminó, la pregunta va dentro del resumen final: un solo WhatsApp, no dos. */
+  /* Un socio: su pregunta va por la misma puerta que la de su WhatsApp (tarjeta con su tema y la vuelta con la respuesta
+     de Juan). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
+  var esSocioE = false; try { esSocioE = !!socioSeguro_(wa); } catch (x) {}
+  var consultaSocio = function (preg) { try { return socioConsultaJuan_(wa, { texto: texto, pregunta: preg, nombre: quien, detalle: 'Es la respuesta a tu encargo: ' + obj.slice(0, 300) }); } catch (x) { console.error('socioConsultaJuan_ (encargo): ' + x); return ''; } };
+  if (String(out.para_admin || '').trim() && esSocioE && consultaSocio(String(out.para_admin).trim())) out.para_admin = '';
   if (String(out.para_admin || '').trim() && !out.completo) avisar(quien + ' pregunta algo que debes decidir tú:\n\n' + String(out.para_admin).trim() + '\n\n(Dime qué le respondo.)', 'Consulta de ' + quien);
   if (!out.completo) { if (dhTxt) { var dhSolo = dhTxt.trim(); dhTxt = ''; avisar(dhSolo, 'Datos anotados · ' + quien); } return; }
   var res = String(out.resumen || '').trim() || '(sin resumen)';

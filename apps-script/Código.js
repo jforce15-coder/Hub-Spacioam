@@ -886,6 +886,7 @@ function procesarCola() {
   cupoFuncion_('sincronizarInbox_'); try { sincronizarInbox_(); } catch (e) { console.error('sincronizarInbox_: ' + e); }
   cupoFuncion_('revisarSinRespuesta_'); try { revisarSinRespuesta_(); } catch (e) { console.error('revisarSinRespuesta_: ' + e); }
   cupoFuncion_('promesasRevisar_'); try { promesasRevisar_(); } catch (e) { console.error('promesasRevisar_: ' + e); }
+  cupoFuncion_('socioDeudasRevisar_'); try { socioDeudasRevisar_(); } catch (e) { console.error('socioDeudasRevisar_: ' + e); }   // Juan respondió y nadie le escribió al socio en 2 h: la tarjeta vuelve (socioresponde.js; solo hojas)
   cupoFuncion_('hubDespuesProcesar_'); try { hubDespuesProcesar_(); } catch (e) { console.error('hubDespuesProcesar_: ' + e); }   // registro de envíos del hub (envio.js)
   cupoFuncion_('decisionesSalir_'); try { decisionesSalir_(); } catch (e) { console.error('decisionesSalir_: ' + e); }   // envío con deshacer: lo elegido por WhatsApp que ya cumplió su minuto (respaldo del disparador corto)
   cupoFuncion_('decisionesProcesar_'); try { decisionesProcesar_(); } catch (e) { console.error('decisionesProcesar_: ' + e); }
@@ -1179,6 +1180,8 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
     const t2 = redactar_(ctx, 'El huésped se está despidiendo. Está PROHIBIDO devolver SIN_RESPUESTA: escribe la despedida cálida y breve, lista para enviar.');
     red = textoEnviable_(t2) ? { texto: t2, ok: true } : red;
   }
+  /* Un socio nunca se queda sin respuesta: ni silencio ni borrador retenido (socioresponde.js; Decisión 017). */
+  if (ctx.ruta === 'socio') red = socioNuncaSinRespuesta_(ctx, red);
   if (ctx.factura) registrarFactura_(ctx);
   if (red.silencio) {
     marcarTodos('silencio', 'nada nuevo que agregar');
@@ -1260,10 +1263,14 @@ function enviarPendiente_(sh, f, ctrl, filas) {
     set_(sh, f, { estado: 'silencio', nota: 'bloqueado: el borrador era un marcador interno' });
     return log_(d, '', 'no enviado: marcador interno bloqueado');
   }
+  /* Un socio: si la respuesta depende de Juan, su tarjeta en el Centro de mando existe antes de que salga; esa tarjeta es
+     el dueño de la promesa (socioresponde.js; Decisión 017). */
+  let socioT = '';
+  try { socioT = socioConsultaAsegurar_(d, d.borrador); } catch (e) { console.error('socioConsultaAsegurar_: ' + e); }
   /* Toda promesa al huésped («lo confirmo», «te escribimos») queda con dueño antes de salir; si no se puede, la frase no
      sale (promesas.js). */
   let prom = null;
-  if (typeof promesaAsegurar_ === 'function') {
+  if (typeof promesaAsegurar_ === 'function' && !socioT) {
     prom = promesaAsegurar_(d, d.borrador);
     if (prom.texto !== d.borrador) {
       if (!textoEnviable_(prom.texto)) { set_(sh, f, { estado: 'borrador', nota: 'retenido: la promesa no quedó registrada y sin ella no queda respuesta · revisar en el Centro de mando' }); return log_(d, d.borrador, 'RETENIDO (no enviado): promesa sin dueño'); }
@@ -2161,8 +2168,9 @@ function clasificar_(ctx) {
       ctx.instrucciones = 'RUTA: ' + rt.ruta.toUpperCase() + ' · URGENCIA: ' + rt.urgencia.toUpperCase() + '. Quien escribe NO es un huésped: no apliques reglas de estadía, accesos ni códigos. Sigue estas reglas de la ruta:\n' + reglas + '\n' + prompt_('REGLAS_EXTRA');
       /* Un socio: su ficha (lo que contó, el detalle por retomar y cómo anotar lo nuevo; #522, fichasocio.js). */
       try { const fz = fichaTurnoSocio_(ctx); if (fz) ctx.instrucciones += '\n\n' + fz; } catch (e) { console.error('ficha del socio: ' + e); }
-      /* Pedido de un socio que compromete fechas, costos o cambios: un tema con su apartamento que pasa por Pendientes (temas.js, #526 T4). */
-      if (rt.ruta === 'socio' && rt.pedido) { try { const ts = temaSocioPedido_(ctx); if (ts) ctx.instrucciones += '\n\n' + ts; } catch (e) { console.error('temaSocioPedido_: ' + e); } }
+      /* Un socio siempre recibe respuesta; lo que no sabe o necesita autorización lo consulta con Juan y la tarjeta se crea
+         antes de que salga la respuesta (socioConsultaAsegurar_). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
+      if (rt.ruta === 'socio') { try { ctx.instrucciones += '\n\n' + socioReglaTurno_(ctx, rt); } catch (e) { console.error('socioReglaTurno_: ' + e); } }
       ctx.momento = 'ruta ' + rt.ruta + ' · ' + rt.urgencia;
       if (rt.urgencia === 'urgente') { try { escalar_('ALMA · urgente por WhatsApp (' + rt.ruta + ') · ' + (ctx.huesped || ''), (ctx.texto || '') + '\n\nRazón: ' + rt.razon, { conv: ctx.resId }); } catch (e) {} }
       return { nivel: rt.urgencia === 'normal' ? 'VERDE' : 'AMARILLO', razon: 'ruta ' + rt.ruta + ' · ' + rt.urgencia + ' · ' + rt.razon };
@@ -2238,6 +2246,8 @@ function redactar_(ctx, correccion) {
   const f = extraerFactura_(bruto); if (f.factura) ctx.factura = f.factura;
   const r = extraerSeguimiento_(f.texto);
   if (r.seguimiento) ctx.seguimiento = r.seguimiento;
+  /* Con un socio: la pregunta para Juan ([[CONSULTA_JUAN: …]]) se guarda para su tarjeta; el socio no la ve (socioresponde.js). */
+  if (ctx.ruta === 'socio') { const cj = socioConsultaExtraer_(r.texto); r.texto = cj.texto; if (cj.pregunta) ctx.consultaJuan = cj.pregunta; }
   const L = limpiarSalida_(r.texto);
   if (L.silencio) ctx.pidioSilencio = true;
   if (L.silencio) return L.texto;
@@ -3183,7 +3193,8 @@ function compacto_(ctx, extra) {
     resId: ctx.resId, codigo: ctx.codigo, propiedad: ctx.propiedad, huesped: ctx.huesped, nivel: ctx.nivel,
     razon: ctx.razon, modo: ctx.modo, texto: String(ctx.texto).slice(0, 1500), ultimoGuestAt: ctx.ultimoGuestAt,
     checkin: ctx.checkin, checkout: ctx.checkout, apartamento: ctx.apartamento, fotos: ctx.fotos || [], seguimiento: ctx.seguimiento || '',
-    canal: ctx.canal || 'hospitable', wa: ctx.wa || '', idioma: ctx.idioma || '', fuentesNota: ctx.fuentesNota || ''
+    canal: ctx.canal || 'hospitable', wa: ctx.wa || '', idioma: ctx.idioma || '', fuentesNota: ctx.fuentesNota || '',
+    ruta: ctx.ruta || '', consultaJuan: ctx.consultaJuan || '', socioPedido: !!ctx.socioPedido
   }, extra || {});
 }
 

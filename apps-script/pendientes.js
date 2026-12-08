@@ -306,6 +306,9 @@ function pendResponder_(ses, b) {
         '\nAtiende su respuesta como siguiente paso de ese tema.';
     nota += notaUi;
     if (x.tema_id) { try { nota += temaNotaTarjeta_(String(x.tema_id)); } catch (e) {} }   // un pedido de socio: escribirle y cerrar al resolverse (temas.js)
+    /* La respuesta de Juan a un socio queda en su tema («espera: alma») antes del turno: si Alma no le escribe, la tarjeta
+       vuelve (socioresponde.js). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
+    if (x.tema_id) { try { socioJuanRespondio_(String(x.tema_id), texto); } catch (e) { console.error('socioJuanRespondio_: ' + e); } }
     /* Pendientes vive en la app de Alma: su respuesta entra a su Chat con Alma con canal «app» (el Hub puede mandar «hub»). */
     var r = opProcesar_(adm, texto, canal, [], nota, x.tema_id ? { tema: String(x.tema_id), por: 'tarjeta' } : null);
     if (!r.ok) return r;

@@ -9,8 +9,8 @@
       etiqueta de Alma puede llevarlo a otro) y una respuesta corta va al tema activo más reciente;
    5. la etiqueta «📍 tema:» solo al administrador, solo con más de un tema vivo, de 28 letras como mucho, desde waEnviar_;
    6. un tema se cierra solo con su resultado: sin resultado no cierra, una llamada no cierra, «listo: …» sí;
-   7. el pedido de un socio que compromete fechas, costos o cambios: un tema con su apartamento, una sola tarjeta en
-      Pendientes, la respuesta de Juan va a ese tema y lo cierra el resultado (responder la tarjeta no);
+   7. lo que un socio pide y depende de Juan (socioConsultaJuan_, socioresponde.js; Decisión 017): un tema con su apartamento,
+      una sola tarjeta en Pendientes, la respuesta de Juan va a ese tema y lo cierra el resultado (responder la tarjeta no);
    8. el aviso de GitHub: sin llave en el Hub o con otra no hace nada; con la llave procesa el issue al momento; el respaldo
       pasa a 30 min solo con la llave; el workflow no hace nada sin el secreto y nunca imprime la llave;
    9. la corrida única TEMAS_V1 liga los encargos, microproyectos y tarjetas abiertos, y no se repite.
@@ -76,7 +76,9 @@ function caja(o) {
     relevoCitado_: id => (o.relevos || {})[id] || null,
     socioSeguro_: w => String(w).slice(-8) === SOCIO_TEL.slice(-8) ? { wa: SOCIO_TEL, nombre: 'Socio Prueba', propiedad: 'Z13 - Narama - 633' } : null,
     pendAvisar_: (adm, texto, x) => { tarjetas.push({ adm, texto, x, estado: 'abierto', id: 'pd' + tarjetas.length, tema_id: x.tema, titulo: x.clasif && x.clasif.titulo }); return true; },
-    pendFilas_: () => tarjetas.map(t => ({ id: t.id, tema_id: t.tema_id, estado: t.estado, titulo: t.titulo, tipo: 'atencion', email: JUAN.email, ts: ahora })),
+    pendFilas_: () => tarjetas.map((t, i) => ({ id: t.id, fila: i + 2, tema_id: t.tema_id, estado: t.estado, titulo: t.titulo, detalle: t.texto, resumen: '', tipo: 'atencion', email: JUAN.email, ts: ahora })),
+    PEND_CAB_: ['id', 'ts', 'email', 'tipo', 'area', 'proyecto', 'titulo', 'resumen', 'detalle'], pcSucio_() {},
+    hojaPend_: () => ({ getRange: (f, c) => ({ setValue: v => { if (c === 9) tarjetas[f - 2].texto = v; } }) }),
     propNombre_: p => String((p && (p.nombre || p.name)) || p || ''),
     acortarEnTexto_: t => t, waVentana_: () => true, waRetomar_: () => ({ ok: false }), waUltimoGuardar_: () => {},
     cupoAhorro_: () => props.CUPO_AHORRO !== '0'
@@ -85,7 +87,7 @@ function caja(o) {
   vm.runInContext(['s_', 'celdaTexto_', 'normTel_', 'telsEnTexto_', 'waEnviar_', 'hojaWA_'].map(n => sacar(COD, n)).join('\n') +
     '\nvar fin8_ = x => String(x || "").replace(/\\D/g, "").slice(-8);\n' + /const WA_CAB_ = [^\n]*/.exec(COD)[0].replace('const', 'var') + '\nvar WA_OK_ = false;\n' +
     sacar(leer('contacto.js'), 'esAcuseCorto_') + sacar(leer('pendientes.js'), 'tituloCorto_'), ctx, { filename: 'extractos' });
-  ['sociosmi.js', 'rapido.js', 'solicitudtipo.js', 'paraalma.js', 'orbita.js', 'episnap.js', 'temas.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['sociosmi.js', 'rapido.js', 'solicitudtipo.js', 'paraalma.js', 'orbita.js', 'episnap.js', 'temas.js', 'socioresponde.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   /* El paso de una instrucción (paraalma.js) queda de mentira: aquí se prueba que el aviso llegue a él. */
   if (o.unoDeMentira) ctx.paraAlmaUno_ = (i) => { uno.push(i.number); return 1; };
   const reloj = ms => { ahora += ms; };
@@ -230,16 +232,17 @@ const tema = (c, id) => { c.X.TEMA_MEMO_ = null; return c.X.temaLeer_(id); };
   ok(/temaCerrar_\(m\.tema_id/.test(leer('microproyectos.js')) && /encargoTemaCerrar_\(String\(v\[i\]\[10\]/.test(AGE), '6 · el microproyecto unido y el encargo cumplido cierran su tema con su resultado');
 }
 
-/* 7 · Pedido de un socio (#522 T3). */
+/* 7 · Lo que un socio pide y depende de Juan (#522 T3; Decisión 017, socioresponde.js). */
 { const c = caja();
-  const ctx = { resId: 'wa:' + SOCIO_TEL, huesped: 'Socio Prueba', texto: '¿Me pueden cambiar la cerradura este fin de semana? ¿Cuánto costaría?', actor: 'propietario' };
-  const ins = c.X.temaSocioPedido_(ctx);
+  const ctx = { ruta: 'socio', resId: 'wa:' + SOCIO_TEL, huesped: 'Socio Prueba', texto: '¿Me pueden cambiar la cerradura este fin de semana? ¿Cuánto costaría?', socioPedido: true };
+  const ins = c.X.socioReglaTurno_({}, { pedido: true });
+  c.X.socioConsultaAsegurar_(ctx, 'Lo consulto con Juan y te escribo por aquí.');
   const t = c.temas().find(x => x.tipo === 'socio');
-  ok(t && t.apartamento === 'Narama 633' && t.titulo === 'Narama 633 · socio' && t.admin === JUAN.email, '7 · el pedido del socio abre un tema con su apartamento');
-  ok(/No los confirmes ni prometas/.test(ins) && /información sí contéstalo/.test(ins), '7 · Alma no compromete fechas ni costos y contesta lo informativo');
-  ok(c.tarjetas.length === 1 && c.tarjetas[0].x.tema === t.id && c.tarjetas[0].x.clasif.tipo === 'atencion' && /opinión/.test(c.tarjetas[0].x.clasif.aviso), '7 · pasa por Pendientes para la opinión de Juan (una tarjeta con su tema)');
-  c.X.temaSocioPedido_(Object.assign({}, ctx, { texto: 'Y también revisen la llave del agua' }));
-  ok(c.temas().filter(x => x.tipo === 'socio').length === 1 && c.tarjetas.length === 1, '7 · lo que el socio agrega va al mismo tema, sin otra tarjeta');
+  ok(t && t.apartamento === 'Narama 633' && t.titulo === 'Narama 633 · socio' && t.admin === JUAN.email && t.espera === 'juan', '7 · el pedido del socio abre un tema con su apartamento, esperando a Juan');
+  ok(/No lo confirmes ni prometas/.test(ins) && /información\), contéstalo/.test(ins) && /CONSULTA_JUAN/.test(ins), '7 · Alma no compromete fechas ni costos, contesta lo informativo y marca la pregunta para Juan');
+  ok(c.tarjetas.length === 1 && c.tarjetas[0].x.tema === t.id && c.tarjetas[0].x.clasif.tipo === 'atencion' && /depende de ti/.test(c.tarjetas[0].x.clasif.aviso), '7 · pasa por Pendientes para la respuesta de Juan (una tarjeta con su tema)');
+  c.X.socioConsultaAsegurar_(Object.assign({}, ctx, { texto: 'Y también revisen la llave del agua' }), 'Anotado, también lo veo con Juan.');
+  ok(c.temas().filter(x => x.tipo === 'socio').length === 1 && c.tarjetas.length === 1 && /llave del agua/.test(c.tarjetas[0].texto), '7 · lo que el socio agrega va al mismo tema y se suma a la misma tarjeta');
   const nota = c.X.temaNotaTarjeta_(t.id);
   ok(/escribir_a_equipo/.test(nota) && /socio de Narama 633/.test(nota) && nota.indexOf('[[tema: ' + t.id + ' · listo:') >= 0, '7 · la respuesta de Juan en la tarjeta: escribirle al socio y cerrar al resolverse');
   const r = c.turno('Que sí, el sábado a las 10, sin costo', 'Listo, le escribí al socio. [[tema: ' + t.id + ']]', { pista: { tema: t.id, por: 'tarjeta' } });
@@ -247,7 +250,21 @@ const tema = (c, id) => { c.X.TEMA_MEMO_ = null; return c.X.temaLeer_(id); };
   ok(/pendResolver_\(ses, id, \{ sinTema: true \}\)/.test(leer('pendientes.js')), '7 · cerrar la tarjeta al responder no cierra el tema');
   c.X.temaTarjetaResuelta_({ id: 'pd0', tema_id: t.id, titulo: 'Pedido del socio' });
   ok(tema(c, t.id).estado === 'cerrado' && /resuelto/.test(tema(c, t.id).resultado), '7 · «Ya está» en la tarjeta lo cierra con su resultado');
-  ok(/rt\.ruta === 'socio' && rt\.pedido\) \{ try \{ const ts = temaSocioPedido_\(ctx\)/.test(COD) && /"pedido":true\|false/.test(COD), '7 · el router marca el pedido del socio (en la misma llamada) y abre su tema');
+  ok(/rt\.ruta === 'socio'\) \{ try \{ ctx\.instrucciones \+= '\\n\\n' \+ socioReglaTurno_\(ctx, rt\)/.test(COD) && /"pedido":true\|false/.test(COD), '7 · el router marca el pedido del socio (en la misma llamada) y la regla de Juan va en toda la ruta socio');
+}
+
+/* 7b · La vuelta al socio con el cierre del turno (Decisión 017): la deuda no se borra y el tema cerrado no se reabre. */
+{ const c = caja();
+  const ctx = { ruta: 'socio', resId: 'wa:' + SOCIO_TEL, huesped: 'Socio Prueba', texto: '¿Podemos subir el precio en enero?', socioPedido: true };
+  const id = c.X.socioConsultaAsegurar_(ctx, 'Lo consulto con Juan y te escribo por aquí.');
+  c.X.socioJuanRespondio_(id, 'Sí, 10 % desde enero');
+  c.turno('Sí, 10 % desde enero', 'Entendido.', { pista: { tema: id, por: 'tarjeta' } });
+  ok(tema(c, id).espera === 'alma' && tema(c, id).estado === 'abierto', '7b · un turno que no le escribe al socio no borra la deuda («espera: alma»)');
+  c.X.TEMA_PISTA_ = { tema: id, por: 'tarjeta' };
+  const sel = c.X.temaTurno_(JUAN, 'Dile que sí, 10 % desde enero', 'whatsapp');
+  ok(c.X.socioRespuestaEntregada_(SOCIO_TEL, 'Juan dice que sí: 10 % desde enero.') === 1, '7b · escribirle al socio cierra su tema');
+  c.X.temaCerrarTurno_(JUAN, 'Dile que sí, 10 % desde enero', 'Listo, sale en 2 minutos.', { respuesta: 'Listo, sale en 2 minutos.', hechas: [] });
+  ok(sel.id === id && tema(c, id).estado === 'cerrado' && /10 % desde enero/.test(tema(c, id).resultado), '7b · el cierre del turno no lo reabre');
 }
 
 /* 8 · Aviso de GitHub (T5). */

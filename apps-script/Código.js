@@ -6238,6 +6238,7 @@ function dsBotApi_(body) {
       case 'respaldo_estado': return json_(rspEstado_());   // Respaldo diario: qué días hay (nunca nombres ni valores) (respaldo.js)
       case 'respaldo_hacer': return json_(rspHacer_());   // Respaldo diario: uno ahora (respaldo.js)
       case 'respaldo_restaurar': return json_(rspRestaurar_(body));   // { fecha, clave } → UNA propiedad como estaba ese día; nunca una llave (respaldo.js)
+      case 'propiedades_tamano': return json_(rspTamanos_(body));   // cuánto pesan las Propiedades: total y las más grandes, solo nombres y bytes, nunca un valor (respaldo.js)
       case 'ia_escalera_estado': return json_(iaEscaleraEstado_());   // Escalera de la IA: qué peldaño contesta hoy, desvío, cola (ia.js)
       case 'ia_escalera_probar': return json_(iaEscaleraProbar_(body));   // { modelo? } prueba el respaldo de Google de verdad (ia.js)
       case 'kindle_versiones': return json_(kpVersionesRobot_(body));   // Kindle: { version? } → la versión del tablero de cada Kindle vivo (nombre, versión, cuándo se vio) y si todos están al día (kindlepantalla.js)

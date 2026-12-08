@@ -301,6 +301,10 @@ jobs:
         # 3-dic-2026: antes, si Anthropic fallaba, Alma se quedaba sin cabeza (ia.js).
         run: node .github/ia-escalera.js apps-script
 
+      - name: El código que se sube a Apps Script va compactado (tokens idénticos, mismas líneas) y el Hub no pasa de 5 MB
+        # 8-dic-2026: con 6,2 MB Google cortaba con DEADLINE_EXCEEDED al cargar el Hub (Decisión 021).
+        run: node .github/tamano-apps-script.js apps-script
+
       - name: Respaldo diario de las Propiedades del script, sin ninguna llave, 30 días y restaurar una propiedad (dobles)
         # 3-dic-2026: lo único del Hub sin historia eran las Propiedades del script (respaldo.js).
         run: node .github/respaldo.js apps-script

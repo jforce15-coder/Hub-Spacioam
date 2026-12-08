@@ -17,6 +17,12 @@
       prueba» y abre el proyecto «Macro directa · <nombre>» por probar en Centro de mando › Pruebas (guion en_app). Con
       corridas de las dos versiones, la vara (vara.js, Decisión 016) dice cuál gana (mcVara_). Corre en la vuelta de cada
       minuto solo si llegó una Macro nueva (si no, solo lee una propiedad), una por vuelta; MEJORA_CONTINUA = 0 lo apaga.
+    · T5 · La directa se prueba en la app y reemplaza a la original (R-04): al abrir el navegador, la app pide macroMejoras
+      y recibe las directas «a prueba» (candidatas, que se ven al lado de la original) y las decisiones de los últimos 30
+      días (aplicar, descartar, deshacer). Lo decide una regla sin red (mcReemplazo_), nunca el agente: solo reemplaza con
+      la prueba en «Funcionó» Y una corrida de la directa igual o mejor que la última de la original (completas ≥, pasos ≤ y
+      la vara sin «pierde»); con «No», descartada. La app guarda la original aparte 30 días para Deshacer
+      (macroMejoras { deshacer: id } lo anota aquí).
    Robot: macros_mejora { accion: lista } (las Macros con sus pasos, estado y última corrida) y { accion: analizar, id }. */
 var MC_HOJA_ = 'ALMA_MACROS';
 var MC_CAB_ = ['id', 'creada', 'nombre', 'sitio', 'tipo', 'forma', 'leccion', 'pasos_antes', 'que_logra', 'forma_directa', 'pasos_despues',
@@ -303,6 +309,81 @@ function mcDirectaSiToca_() {
   return mcAnalizar_(String(toca[col.id]));
 }
 
+/* ═══ T5 · La directa reemplaza a la original ═══════════════════════════════════════════════════════════════════════ */
+var MC_DESHACER_DIAS_ = 30;   // la original queda en la app 30 días para Deshacer; las decisiones se repiten a la app ese tiempo
+
+/* La regla, sin red (R-04): ¿la directa reemplaza a la original? tipo (recorrido · guia), prueba ({ estado } del proyecto
+   «Macro directa · …»: funciono · fallo · a medias), y los recibos de la última corrida de cada versión.
+   → { decision: 'aplicar' | 'descartar' | 'esperar', motivo }. Nunca 'aplicar' sin las dos: «Funcionó» y la corrida. */
+function mcReemplazo_(tipo, prueba, corrOriginal, corrDirecta) {
+  var r = function (decision, motivo) { return { decision: decision, motivo: motivo }; }, n = function (x) { return Number(x) || 0; };
+  var est = prueba && prueba.estado;
+  if (est === 'fallo') return r('descartar', 'en la prueba dijiste que no funcionó: la original sigue');
+  if (est !== 'funciono') return r('esperar', 'falta que la pruebes en Centro de mando › Pruebas');
+  /* Una guía de pasos no corre sola (Alma guía y Juan escribe): no deja recibo de corrida y sin corrida no se reemplaza. */
+  if (tipo === 'guia') return r('esperar', 'una guía de pasos no deja corrida: sin corrida no reemplaza a la original');
+  if (!corrDirecta) return r('esperar', 'falta una corrida de la directa');
+  if (!corrOriginal) return r('esperar', 'falta una corrida de la original para comparar');
+  var o = corrOriginal, d = corrDirecta;
+  if (d.fin === 'falló') return r('descartar', 'la corrida de la directa falló: la original sigue');
+  if (n(d.completas) < n(o.completas)) return r('descartar', 'su corrida salió peor: ' + n(d.completas) + ' completas contra ' + n(o.completas) + ' de la original');
+  if (n(d.pasos) > n(o.pasos)) return r('descartar', 'su corrida hizo más pasos por página: ' + n(d.pasos) + ' contra ' + n(o.pasos));
+  /* La vara (Decisión 016) con eficacia y pasos. Sin el tiempo: lo pone la pausa al azar del ritmo humano, que la directa
+     no puede tocar, así que no mide a la versión. */
+  var a = mcVaraDe_(o), b = mcVaraDe_(d); delete a.ms; delete b.ms;
+  var v = vara_(a, b);
+  if (v.veredicto === 'pierde') return r('descartar', 'la vara: ' + v.por);
+  return r('aplicar', 'funcionó y su corrida salió igual o mejor: ' + n(d.completas) + ' completas con ' + n(d.pasos) + ' pasos por página (la original: ' +
+    n(o.completas) + ' con ' + n(o.pasos) + ')');
+}
+function mcCorridaCorta_(c) { return c ? { completas: Number(c.completas) || 0, total: Number(c.total) || Number(c.paginas) || 0, pasos: Number(c.pasos) || 0, fin: String(c.fin || '') } : null; }
+
+/* Lo que la app pide al abrir el navegador (solo el principal). { deshacer?: id } anota que Juan volvió a la original.
+   → { ok, candidatas: [{ id, nombre, sitio, tipo, forma, que_logra, pasos_antes, pasos_despues, motivo }],
+       decisiones: [{ id, nombre, sitio, decision: aplicar|descartar|deshacer, motivo, ts, forma (al aplicar), prueba, original, directa }] } */
+function macroMejoras_(ses, b) {
+  var q = mcPrincipal_(ses); if (q.error) return { ok: false, error: q.error };
+  b = b && typeof b === 'object' ? b : {};
+  var sh = ssAlma_().getSheetByName(MC_HOJA_), v = mcFilas_(sh), col = mcCol_(), ahora = Date.now(), limite = ahora - MC_DESHACER_DIAS_ * 86400000;
+  var deshacer = String(b.deshacer || ''), deshecha = false, micros = null, candidatas = [], decisiones = [];
+  var pruebaDe = function (id) {
+    if (!id) return null;
+    if (!micros) { try { micros = microFilasTodas_(); } catch (e) { micros = []; } }
+    var m = micros.filter(function (x) { return x.id === id; })[0];
+    return m && m.prueba || null;
+  };
+  v.forEach(function (r, i) {
+    var id = String(r[col.id]), est = String(r[col.estado]), pq = mcJson_(r[col.por_que], {}), cambio = false;
+    if (!pq || typeof pq !== 'object' || Array.isArray(pq)) pq = {};
+    var corrO = mcJson_(r[col.corrida_original], null), corrD = mcJson_(r[col.corrida_directa], null), prueba = null;
+    if (deshacer && id === deshacer && est === 'aplicada' && pq.reemplazo && pq.reemplazo.decision === 'aplicar') {
+      pq.reemplazo = { decision: 'deshacer', ts: ahora, motivo: 'volviste a la original' }; r[col.estado] = est = 'descartada'; cambio = deshecha = true;
+    }
+    if (est === 'a prueba') {
+      prueba = pruebaDe(String(r[col.prueba] || ''));
+      var dec = mcReemplazo_(String(r[col.tipo]), prueba, corrO, corrD);
+      if (dec.decision === 'esperar') {
+        candidatas.push({ id: id, nombre: String(r[col.nombre]), sitio: String(r[col.sitio]), tipo: String(r[col.tipo]), forma: mcJson_(r[col.forma_directa], null),
+          que_logra: String(r[col.que_logra] || ''), pasos_antes: Number(r[col.pasos_antes]) || 0, pasos_despues: Number(r[col.pasos_despues]) || 0, motivo: dec.motivo });
+      } else {
+        pq.reemplazo = { decision: dec.decision, ts: ahora, motivo: dec.motivo, prueba: prueba.estado, original: mcCorridaCorta_(corrO), directa: mcCorridaCorta_(corrD) };
+        r[col.estado] = est = dec.decision === 'aplicar' ? 'aplicada' : 'descartada'; cambio = true;
+        /* Con «No», el proyecto de la prueba se cierra: la directa ya no se prueba (la original sigue). */
+        if (dec.decision === 'descartar' && r[col.prueba]) {
+          try { regUpsert_({ id: String(r[col.prueba]), estado: 'cerrado', quien_espera: '', que_falta: '', nota: 'Versión directa descartada: ' + dec.motivo }); } catch (e) { console.error('regUpsert_: ' + e); }
+        }
+      }
+    }
+    if (cambio) { r[col.por_que] = JSON.stringify(pq); r[col.actualizado] = new Date(ahora).toISOString(); sh.getRange(i + 2, 1, 1, MC_CAB_.length).setValues([r]); }
+    var re = pq.reemplazo;
+    if (re && Number(re.ts) >= limite) {
+      decisiones.push({ id: id, nombre: String(r[col.nombre]), sitio: String(r[col.sitio]), decision: re.decision, motivo: String(re.motivo || ''), ts: Number(re.ts),
+        forma: re.decision === 'aplicar' ? mcJson_(r[col.forma_directa], null) : null, prueba: String(re.prueba || ''), original: re.original || null, directa: re.directa || null });
+    }
+  });
+  return { ok: true, candidatas: candidatas, decisiones: decisiones, deshecha: deshacer ? deshecha : undefined };
+}
+
 /* Robot macros_mejora { accion: lista } → las Macros que llegaron, con sus pasos, su estado y su última corrida;
    { accion: analizar, id } → corre el turno al grabar para esa Macro ahora (aunque ya se haya analizado). */
 function macrosMejoraRobot_(b) {
@@ -315,7 +396,7 @@ function macrosMejoraRobot_(b) {
     return { id: String(r[col.id]), nombre: String(r[col.nombre]), sitio: String(r[col.sitio]), tipo: String(r[col.tipo]), estado: String(r[col.estado]),
       pasos_antes: Number(r[col.pasos_antes]) || 0, pasos_despues: Number(r[col.pasos_despues]) || 0, forma: json(r[col.forma], {}), pasos: json(r[col.leccion], []),
       que_logra: String(r[col.que_logra] || ''), forma_directa: json(r[col.forma_directa], null), por_que: pq.pasos || [], motivo: pq.motivo || '', prueba: String(r[col.prueba] || ''),
-      vara: vr ? vr.veredicto + ': ' + vr.por : '',
+      vara: vr ? vr.veredicto + ': ' + vr.por : '', reemplazo: pq.reemplazo || null,
       ultima_corrida: mcLineaCorrida_(corr), ultima_corrida_directa: mcLineaCorrida_(dir), actualizado: String(r[col.actualizado]) };
   }) };
 }

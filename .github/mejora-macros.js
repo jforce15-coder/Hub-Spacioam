@@ -17,6 +17,13 @@
    9. Sin mejora no hay nada que probar; si la IA falla, la Macro vuelve a la fila con su intento; la vuelta de cada minuto
       solo lee una propiedad sin Macro nueva, analiza una por vuelta y MEJORA_CONTINUA = 0 la apaga.
    10. Con corridas de las dos versiones, la vara dice cuál gana; el robot analizar y la vuelta están conectados.
+   T5 · La directa se prueba en la app y reemplaza a la original (R-04):
+   11. mcReemplazo_ solo aplica con la prueba en «Funcionó» Y una corrida de la directa igual o mejor (completas ≥, pasos ≤,
+       la vara sin «pierde»); sin prueba o sin corrida espera; con «No» o una corrida peor, descartada; una guía espera.
+   12. macroMejoras_ (solo el principal) da las directas a prueba como candidatas con su forma; con las dos condiciones la
+       Macro queda aplicada y la decisión trae la forma directa; con «No» queda descartada y su prueba se cierra.
+   13. Deshacer: macroMejoras { deshacer } anota que Juan volvió a la original; las decisiones se repiten 30 días y no más;
+       la acción está conectada en Código.js.
    Datos inventados. node .github/mejora-macros.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -192,4 +199,71 @@ ok(ctx.mcVara_(c(), c({ pasos: 4 })).veredicto === 'gana' && ctx.mcVara_(c(), c(
 ok(/function mcVara_[\s\S]{0,300}vara_\(a, b\)/.test(fs.readFileSync(path.join(DIR, 'mejoramacros.js'), 'utf8')), '10 · la Macro se juzga con la vara única (vara_), sin regla propia');
 ok(j(ctx.macrosMejoraRobot_({ accion: 'analizar' })).ok === false && /id/.test(j(ctx.macrosMejoraRobot_({ accion: 'analizar' })).error), '10 · analizar sin id lo dice y no hace nada');
 ok(/cupoPermite_\('fondo'\)[\s\S]*mcDirectaSiToca_\(\)[\s\S]*cupoCanal_\('Epi'\)/.test(cod.slice(cod.indexOf('function procesarCola()'))), '10 · la vuelta de cada minuto la corre con lo de fondo (se pausa con el cupo)');
+
+/* ── T5 · La directa reemplaza a la original ── */
+const micros = [];
+ctx.microFilasTodas_ = () => JSON.parse(JSON.stringify(micros));
+const cr = x => Object.assign({ pasos: 3, paginas: 20, total: 20, completas: 20, incompletas: 0, ms: 200000, fin: 'terminó' }, x);
+const FUN = { estado: 'funciono' }, NO = { estado: 'fallo' };
+
+// 11. La regla sin red
+const R = (t, p, o, d) => ctx.mcReemplazo_(t, p, o, d).decision;
+ok(R('recorrido', FUN, cr(), cr({ pasos: 2 })) === 'aplicar' && R('recorrido', FUN, cr(), cr()) === 'aplicar', '11 · «Funcionó» y una corrida igual o mejor (mismas completas, menos o igual de pasos): reemplaza');
+ok(R('recorrido', null, cr(), cr({ pasos: 2 })) === 'esperar' && R('recorrido', { estado: 'a medias' }, cr(), cr({ pasos: 2 })) === 'esperar', '11 · sin «Funcionó» no reemplaza aunque la corrida sea mejor: espera la prueba');
+ok(R('recorrido', FUN, cr(), null) === 'esperar' && R('recorrido', FUN, null, cr()) === 'esperar', '11 · con «Funcionó» pero sin corrida de la directa (o de la original): espera');
+ok(R('recorrido', NO, cr(), cr({ pasos: 2 })) === 'descartar', '11 · con «No»: descartada, la original sigue');
+ok(R('recorrido', FUN, cr(), cr({ completas: 19, incompletas: 1 })) === 'descartar' && /peor/.test(ctx.mcReemplazo_('recorrido', FUN, cr(), cr({ completas: 19 })).motivo), '11 · menos completas que la original: descartada');
+ok(R('recorrido', FUN, cr(), cr({ pasos: 4 })) === 'descartar' && R('recorrido', FUN, cr(), cr({ fin: 'falló' })) === 'descartar', '11 · más pasos por página o una corrida que falló: descartada');
+ok(R('recorrido', FUN, cr(), cr({ total: 40, paginas: 40, completas: 20, incompletas: 20 })) === 'descartar', '11 · la vara: mismas completas de muchas más páginas (logra menos el objetivo) pierde');
+ok(R('recorrido', FUN, cr({ ms: 100000 }), cr({ pasos: 2, ms: 300000 })) === 'aplicar', '11 · el tiempo no cuenta: lo pone la pausa al azar del ritmo, que la directa no toca');
+ok(R('guia', FUN, null, null) === 'esperar' && R('guia', FUN, cr(), cr({ pasos: 2 })) === 'esperar', '11 · una guía de pasos no corre sola ni deja corrida: no se reemplaza sola');
+ok(/function mcReemplazo_[\s\S]{0,2000}vara_\(a, b\)/.test(fs.readFileSync(path.join(DIR, 'mejoramacros.js'), 'utf8')), '11 · la comparación usa la vara única (vara_)');
+
+// 12. macroMejoras_ al abrir el navegador
+const DIC = { nombre: 'Pedidos de diciembre', sitio: 'www.tienda.example', tipo: 'recorrido', lista: 'https://www.tienda.example/my-orders', filtro: 'order-details', tarjeta: 'de dic',
+  toques: ['Dirección de entrega', 'Ver detalle'], datos: [{ nombre: 'monto', etiqueta: 'Total' }], cuidados: '',
+  pasos: ['abrió la lista', 'tocó «Pedido 1»', 'tocó «Ver detalle»', 'tocó «Dirección de entrega»'] };
+const idDic = j(ctx.macroGuardada_(P, { forma: DIC })).id;
+respuesta = q => JSON.stringify({ que_logra: 'Leer los pedidos del mes', forma: Object.assign({}, q.contexto.macro, { tarjeta: null, toques: ['Dirección de entrega'],
+  pasos: ['abrió la lista', 'tocó «Dirección de entrega»'] }), por_que: [{ paso: 'tocó «Ver detalle»', por_que: 'no traía datos' }] });
+an = j(ctx.macrosMejoraRobot_({ accion: 'analizar', id: idDic }));
+const pDic = filaDe(idDic).prueba;
+ok(an.estado === 'a prueba' && pDic, '12 · (la Macro de ejemplo queda a prueba con su proyecto)');
+ok(j(ctx.macroMejoras_(null, {})).error === 'session' && /principal/.test(j(ctx.macroMejoras_(OTRO, {})).error), '12 · sin sesión o sin ser el principal: nada');
+let mm = j(ctx.macroMejoras_(P, {}));
+const cand = mm.candidatas.find(x => x.id === idDic);
+ok(mm.ok && cand && cand.forma && cand.forma.tarjeta === null && cand.forma.toques.length === 1 && cand.pasos_antes === 4 && cand.pasos_despues === 2 && /pruebes/.test(cand.motivo)
+  && filaDe(idDic).estado === 'a prueba', '12 · sin la prueba, la directa llega como candidata con su forma y sigue «a prueba»');
+ok(!/1234567890|ana@correo|orderId|token=/.test(JSON.stringify(mm)), '12 · a la app no le llega nada personal');
+ctx.macroCorrida_(P, { recibo: { nombre: DIC.nombre, sitio: DIC.sitio, version: 'original', pasos: 3, paginas: 20, total: 20, completas: 20, fin: 'terminó', ms: 300000 } });
+ctx.macroCorrida_(P, { recibo: { nombre: DIC.nombre, sitio: DIC.sitio, version: 'directa', pasos: 2, paginas: 20, total: 20, completas: 20, fin: 'terminó', ms: 280000 } });
+mm = j(ctx.macroMejoras_(P, {}));
+ok(mm.candidatas.some(x => x.id === idDic) && filaDe(idDic).estado === 'a prueba', '12 · con la corrida pero sin «Funcionó»: sigue a prueba (nunca reemplaza sin las dos)');
+micros.push({ id: pDic, prueba: { estado: 'funciono' } });
+mm = j(ctx.macroMejoras_(P, {}));
+const dAp = mm.decisiones.find(x => x.id === idDic);
+ok(filaDe(idDic).estado === 'aplicada' && !mm.candidatas.some(x => x.id === idDic) && dAp && dAp.decision === 'aplicar' && dAp.forma && dAp.forma.toques.length === 1
+  && dAp.prueba === 'funciono' && dAp.original.completas === 20 && dAp.directa.pasos === 2, '12 · con «Funcionó» y la corrida igual o mejor: aplicada, y la decisión lleva la forma directa y la evidencia');
+ok(j(ctx.macroMejoras_(P, {})).decisiones.filter(x => x.id === idDic).length === 1, '12 · la decisión se repite a la app (por si no la oyó), una sola vez por Macro');
+ok(j(ctx.macrosMejoraRobot_({ accion: 'lista' })).macros.find(m => m.id === idDic).reemplazo.decision === 'aplicar', '12 · macros_mejora lista dice la decisión');
+// Con «No»: descartada y su prueba se cierra
+const NOV = Object.assign({}, DIC, { nombre: 'Pedidos de octubre' });
+const idOct = j(ctx.macroGuardada_(P, { forma: NOV })).id;
+ctx.macrosMejoraRobot_({ accion: 'analizar', id: idOct });
+const pOct = filaDe(idOct).prueba, nCerr = pruebas.length;
+micros.push({ id: pOct, prueba: { estado: 'fallo' } });
+mm = j(ctx.macroMejoras_(P, {}));
+const cierre = pruebas.slice(nCerr).find(x => x.id === pOct);
+ok(filaDe(idOct).estado === 'descartada' && mm.decisiones.find(x => x.id === idOct).decision === 'descartar' && !mm.decisiones.find(x => x.id === idOct).forma
+  && cierre && cierre.estado === 'cerrado', '12 · con «No»: descartada (sin forma que aplicar) y su prueba se cierra');
+
+// 13. Deshacer y los 30 días
+const nd = j(ctx.macroMejoras_(P, { deshacer: idOct }));
+ok(nd.deshecha === false && filaDe(idOct).estado === 'descartada', '13 · deshacer algo que no se aplicó no cambia nada');
+mm = j(ctx.macroMejoras_(P, { deshacer: idDic }));
+ok(mm.deshecha === true && filaDe(idDic).estado === 'descartada' && mm.decisiones.find(x => x.id === idDic).decision === 'deshacer', '13 · Deshacer: Juan volvió a la original, la Macro queda descartada y la decisión pasa a «deshacer»');
+const Hm = hojas.ALMA_MACROS, cPq = Hm.rows[0].indexOf('por_que'), rOct = Hm.rows.find(r => r[0] === idOct), pqOct = JSON.parse(rOct[cPq]);
+pqOct.reemplazo.ts = Date.now() - 31 * 86400000; rOct[cPq] = JSON.stringify(pqOct);
+ok(!j(ctx.macroMejoras_(P, {})).decisiones.some(x => x.id === idOct), '13 · una decisión de hace más de 30 días ya no se repite');
+ok(/case 'macroMejoras': return json_\(macroMejoras_\(ses, body\)\)/.test(cod), '13 · macroMejoras está conectada en Código.js (ruta de sesión)');
 process.exit(fallo);

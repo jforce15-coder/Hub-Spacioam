@@ -203,13 +203,14 @@ dialog#ayuda button { margin-top: 4px; }
   /* ── El puente alma-voz: la prueba guiada dice cada línea con la voz local (decir con voz e id, espera «listo»).
      Abierta sola (sin la prueba), la voz del navegador. ── */
   var dentro = window.parent !== window;
-  var VOZ = { puente: dentro ? null : false, n: 0, esperas: {}, hola: [] };
+  var VOZ = { puente: dentro ? null : false, empieza: false, n: 0, esperas: {}, empiezan: {}, hola: [] };
   function alPuente(o) { try { window.parent.postMessage(Object.assign({ tipo: 'alma-voz' }, o), '*'); } catch (e) {} }
   window.addEventListener('message', function (ev) {
     if (!dentro || ev.source !== window.parent) return;
     var m = ev.data; if (!m || m.tipo !== 'alma-voz') return;
-    if (m.que === 'hola') { VOZ.puente = true; VOZ.hola.splice(0).forEach(function (f) { f(); }); }
-    else if (m.que === 'listo') { var f = VOZ.esperas[m.id]; if (f) { delete VOZ.esperas[m.id]; f(); } }
+    if (m.que === 'hola') { VOZ.puente = true; VOZ.empieza = !!m.empieza; VOZ.hola.splice(0).forEach(function (f) { f(); }); }
+    else if (m.que === 'empieza') { var g = VOZ.empiezan[m.id]; if (g) { delete VOZ.empiezan[m.id]; g(); } }   // la voz empezó a SONAR
+    else if (m.que === 'listo') { delete VOZ.empiezan[m.id]; var f = VOZ.esperas[m.id]; if (f) { delete VOZ.esperas[m.id]; f(); } }
     else if (m.que === 'parar') parar(true);   // Juan respondió el paso: la conversación que sonaba se para (la prueba ya calló)
   });
   if (dentro) { alPuente({ que: 'hola' }); setTimeout(function () { if (VOZ.puente === null) { VOZ.puente = false; VOZ.hola.splice(0).forEach(function (f) { f(); }); } }, 900); }
@@ -224,29 +225,35 @@ dialog#ayuda button { margin-top: 4px; }
     if (quien === 'maricarmen') return { v: m[1] || m[0] || es[0] || null, tono: m[1] ? 1.05 : 1.25 };
     return { v: m[0] || es[0] || null, tono: 1 };
   }
-  /* Cada línea dura al menos lo que tarda en leerse (si la voz falla al instante, el texto no pasa volando). */
-  function decir(quien, t) {
+  /* La línea se resalta CUANDO SUENA, no cuando se pide (Juan, 8-dic-2026: «siempre tiene que estar sincronizado con la voz,
+     no con la lectura del texto»; Decisión 019 (docs/decisiones/019-narrar-con-la-voz.md)): alEmpezar llega con «empieza» de la prueba (que narra con SAPrueba.narrar)
+     o con onstart del navegador. Si la voz no suena, la línea se resalta y dura lo que tarda en leerse. */
+  function decir(quien, t, alEmpezar) {
     t = String(t || '').slice(0, 400);
-    var minimo = new Promise(function (ok) { setTimeout(ok, 600 + t.length * 40); });
-    return Promise.all([sonar(quien, t), minimo]);
+    var empezo = false, emp = function () { if (!empezo) { empezo = true; alEmpezar(); } };
+    return sonar(quien, t, emp).then(function () {
+      if (empezo) return; emp();
+      return new Promise(function (ok) { setTimeout(ok, 600 + t.length * 40); });
+    });
   }
-  function sonar(quien, t) {
+  function sonar(quien, t, alEmpezar) {
     quien = VOCES.indexOf(quien) >= 0 ? quien : 'alma';
     return saludo().then(function () {
       if (VOZ.puente) return new Promise(function (ok) {
-        var id = 'b' + (++VOZ.n); VOZ.esperas[id] = ok; alPuente({ que: 'decir', texto: t, voz: quien, id: id });
+        var id = 'b' + (++VOZ.n); VOZ.esperas[id] = ok; if (VOZ.empieza) VOZ.empiezan[id] = alEmpezar; else alEmpezar();   // una prueba vieja no avisa
+        alPuente({ que: 'decir', texto: t, voz: quien, id: id });
         setTimeout(function () { if (VOZ.esperas[id]) { delete VOZ.esperas[id]; ok(); } }, 8000 + t.length * 120);
       });
       if (window.speechSynthesis && window.SpeechSynthesisUtterance) return new Promise(function (ok) {
         var hecho = false, fin = function () { if (!hecho) { hecho = true; ok(); } };
-        try { var u = new SpeechSynthesisUtterance(t), nv = vozNavegador(quien); u.lang = nv.v ? nv.v.lang : 'es-MX'; if (nv.v) u.voice = nv.v; u.pitch = nv.tono; u.rate = 0.95; u.onend = u.onerror = fin; speechSynthesis.speak(u); } catch (e) { fin(); }
+        try { var u = new SpeechSynthesisUtterance(t), nv = vozNavegador(quien); u.lang = nv.v ? nv.v.lang : 'es-MX'; if (nv.v) u.voice = nv.v; u.pitch = nv.tono; u.rate = 0.95; u.onstart = alEmpezar; u.onend = u.onerror = fin; speechSynthesis.speak(u); } catch (e) { fin(); }
         setTimeout(fin, 6000 + t.length * 110);
       });
       return Promise.resolve();   // sin voz: se lee en pantalla (el mínimo de decir da el ritmo)
     });
   }
   function callarVoz(sinAviso) {
-    Object.keys(VOZ.esperas).forEach(function (k) { var f = VOZ.esperas[k]; delete VOZ.esperas[k]; f(); });
+    VOZ.empiezan = {}; Object.keys(VOZ.esperas).forEach(function (k) { var f = VOZ.esperas[k]; delete VOZ.esperas[k]; f(); });
     if (VOZ.puente) { if (!sinAviso) alPuente({ que: 'callar' }); } else { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
   }
 
@@ -278,8 +285,7 @@ dialog#ayuda button { margin-top: 4px; }
     (function sig() {
       if (mio !== E.token) return;
       if (i >= l.length) { lista.classList.remove('vivo'); resaltar(-1); $('parar').disabled = true; return; }
-      resaltar(i);
-      decir(l[i][0], l[i][1]).then(function () { if (mio !== E.token) return; i++; setTimeout(sig, E.pausa); });
+      decir(l[i][0], l[i][1], function () { if (mio === E.token) resaltar(i); }).then(function () { if (mio !== E.token) return; i++; setTimeout(sig, E.pausa); });
     })();
   }
   function parar(desdeLaPrueba) {

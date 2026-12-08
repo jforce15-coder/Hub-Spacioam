@@ -737,6 +737,10 @@ jobs:
       - name: Banco de prueba, toda prueba se hace ahí mismo, la plantilla con conversaciones de ejemplo, el guion pide su banco y la prueba guiada lo pone arriba del paso (dobles)
         # 3-dic-2026 (#1213): las pruebas pedían salir de la pantalla (llamar, caminar, abrir otra página) y no se hacían.
         run: node .github/banco-prueba.js apps-script
+      - name: Narrar con la voz que suena, la roca y el texto se encienden solo cuando el audio empieza, una sola pieza (SAPrueba.narrar) y una voz que tarda 800 ms (simulación)
+        # 8-dic-2026 (Decisión 019): Juan, «el botón roca empieza a tener movimiento antes de que empiece a salir la voz […]
+        # siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso es una regla esencial».
+        run: node .github/narrar-con-la-voz.js
       - name: Plataforma de pruebas, nada se borra al terminarse, el tipo sale de los datos, Recientes y por tipo, Revisado como Gmail por administrador y el enlace directo (dobles)
         # 4-dic-2026: Juan eligió la plataforma de prototipos A: todas sus pruebas en un solo lugar, las 5 más recientes arriba y
         # lo demás por tipo; lo que ya abrió baja de tono, como un correo leído.

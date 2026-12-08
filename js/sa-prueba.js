@@ -351,18 +351,19 @@
   }
 
   /* ── La voz local: la app (puente «prueba») o, fuera de la app, la del navegador ── */
-  var puente = null, esperas = {}, seq = 0;
+  var puente = null, esperas = {}, seq = 0, puenteEmpieza = false;
   function nativo() { try { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); } catch (e) { return false; } }
   function mandar(o) { try { w.webkit.messageHandlers.alma.postMessage(Object.assign({ accion: "prueba" }, o)); return true; } catch (e) { return false; } }
   w.AlmaPruebaGuiada = { evento: function (e) {
     if (!e) return;
-    if (e.tipo === "hola") { puente = true; var h = esperas.hola; delete esperas.hola; if (h) h(true); return; }
-    var f = esperas[e.id]; if (!f) return; delete esperas[e.id]; f(e);
+    if (e.tipo === "hola") { puente = true; puenteEmpieza = +e.version >= 2; var h = esperas.hola; delete esperas.hola; if (h) h(true); return; }
+    /* «empieza» (el audio empezó a sonar) y «va» (la palabra que suena) llegan ANTES del fin: la espera sigue (Decisión 019) */
+    var f = esperas[e.id]; if (!f) return; if (e.tipo !== "empieza" && e.tipo !== "va") delete esperas[e.id]; f(e);
   } };
   function saludar() {
     if (puente !== null) return Promise.resolve(puente);
     if (!nativo()) { puente = false; return Promise.resolve(false); }
-    return new Promise(function (ok) { esperas.hola = ok; mandar({ que: "hola" }); setTimeout(function () { if (esperas.hola) { delete esperas.hola; puente = false; ok(false); } }, 900); });
+    return new Promise(function (ok) { esperas.hola = ok; mandar({ que: "hola", eventos: ["empieza", "va"] }); setTimeout(function () { if (esperas.hola) { delete esperas.hola; puente = false; ok(false); } }, 900); });
   }
   /* Las voces locales (#1213): alma · claudio · maricarmen; cualquier otra cosa es alma. Nada de ElevenLabs. */
   var VOCES = ["alma", "claudio", "maricarmen"];
@@ -417,24 +418,98 @@
     return para;
   }
   function vozRocaQuieta() { if (vozRocaPara) vozRocaPara(); }
-  var voz = {
-    /* quien: alma (de fábrica) · claudio · maricarmen */
-    decir: function (t, quien) {
-      t = String(t || "").trim(); if (!t) return Promise.resolve();
-      quien = vozDe(quien);
-      var para = null;
-      return saludar().then(function (hay) {
-        para = vozRoca(t, quien);   // la roca se mueve mientras lo dice (y se queda quieta al terminar, abajo)
-        if (hay) return new Promise(function (ok) { var id = "d" + (++seq); esperas[id] = function () { ok(); }; mandar({ que: "decir", texto: t, id: id, voz: quien });
-          setTimeout(function () { if (esperas[id]) { delete esperas[id]; ok(); } }, 8000 + t.length * 120); });
-        if (!w.speechSynthesis || !w.SpeechSynthesisUtterance) return;
+  /* ── NARRAR: LA ROCA Y EL TEXTO VAN CON LA VOZ QUE SUENA (Juan, 8-dic-2026: «el botón roca empieza a tener movimiento
+     antes de que empiece a salir la voz […] Siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso
+     es una regla esencial»). Decisión 019 (docs/decisiones/019-narrar-con-la-voz.md): la roca y el texto, con la voz que suena.
+     Toda pantalla que narra pasa por SAPrueba.narrar(dicho, { quien, escribir(parcial, fin), texto, empieza(), entero }) → Promise({ sono }):
+     la prueba guiada (hablar), el banco de prueba (el puente alma-voz: «empieza» y «listo») y Lo que pienso (js/alma-piensa.js,
+     conVoz: la burbuja y la narración de los pasos, que escribe el título mientras dice otra frase: texto).
+     Pide la voz y NO enciende nada hasta que el audio EMPIEZA a sonar: en el navegador, onstart; en la app, el evento
+     «empieza» de PruebaGuiada.swift (al primer búfer que suena; con su duración). Desde ahí, y solo desde ahí (empezo()),
+     la roca habla (vozRoca; el nivel real de la app gana) y el texto avanza con la voz: hasta la palabra que suena (onboundary
+     del navegador o «va» de la voz del iPhone) o, sin eso, el tiempo desde que empezó sobre lo que dura (la duración del
+     audio de la app o NARRA.voz_ms_letra). Con el fin real se apaga todo y queda la frase entera. Si la voz no empieza a
+     tiempo (NARRA.sin_voz_ms; en la app, lo que espera a la voz local más eso) queda solo el texto, sin roca hablando; si al
+     final no sonó, la frase se queda lo que tarda en leerse. Lo revisa .github/narrar-con-la-voz.js (una voz que tarda
+     800 ms: ni la roca ni el texto antes). ── */
+  var NARRA = { sin_voz_ms: 2500, cada_ms: 50, voz_ms_letra: 62, tope_estimado: 0.92, lectura_ms_letra: 40, lectura_min_ms: 600,
+    app: { base_s: 4, letras_s: 25, min_s: 5, max_s: 20 } };   // app: lo que espera la app a la voz local (PruebaGuiadaReglas.espera)
+  /* La voz local, sin pantalla: → Promise al terminar de sonar (o al no poder). ev.empieza({ duracion? }) cuando el audio empieza a
+     sonar, ev.va(i) con la palabra que suena (índice en t) y ev.espera(ms) cuánto esperar a que empiece. Solo la usa narrar. */
+  function sonar(t, quien, ev) {
+    return saludar().then(function (hay) {
+      if (hay) {
+        var app = NARRA.app, esp = Math.min(app.max_s, Math.max(app.min_s, app.base_s + t.length / app.letras_s)) * 1000;
+        ev.espera(puenteEmpieza ? esp + NARRA.sin_voz_ms : 0);   // una app vieja no avisa cuándo suena: solo el texto
         return new Promise(function (ok) {
-          try { w.speechSynthesis.cancel(); var u = new w.SpeechSynthesisUtterance(t), nv = vozNavegador(quien); u.lang = nv.v ? nv.v.lang : "es-MX"; if (nv.v) u.voice = nv.v; u.pitch = nv.tono; u.rate = 0.95; u.onend = u.onerror = function () { ok(); }; w.speechSynthesis.speak(u); }
-          catch (e) { ok(); }
-          setTimeout(ok, 6000 + t.length * 110);
+          var id = "d" + (++seq);
+          esperas[id] = function (e) { if (e && e.tipo === "empieza") ev.empieza(e); else if (e && e.tipo === "va") ev.va(+e.i); else ok(); };
+          mandar({ que: "decir", texto: t, id: id, voz: quien });
+          setTimeout(function () { if (esperas[id]) { delete esperas[id]; ok(); } }, esp + NARRA.sin_voz_ms + t.length * NARRA.voz_ms_letra * 2);
         });
-      }).then(function (x) { if (para) para(); return x; }, function (e) { if (para) para(); throw e; });
-    },
+      }
+      if (!w.speechSynthesis || !w.SpeechSynthesisUtterance) { ev.espera(0); return; }
+      ev.espera(NARRA.sin_voz_ms);
+      return new Promise(function (ok) {
+        try {
+          w.speechSynthesis.cancel(); var u = new w.SpeechSynthesisUtterance(t), nv = vozNavegador(quien); u.lang = nv.v ? nv.v.lang : "es-MX"; if (nv.v) u.voice = nv.v; u.pitch = nv.tono; u.rate = 0.95;
+          u.onstart = function () { ev.empieza({}); };
+          u.onboundary = function (e) { if (e && e.name !== "sentence" && e.charIndex >= 0) ev.va(e.charIndex); };
+          u.onend = u.onerror = function () { ok(); }; w.speechSynthesis.speak(u);
+        } catch (e) { ok(); }
+        setTimeout(ok, NARRA.sin_voz_ms + t.length * NARRA.voz_ms_letra * 2);
+      });
+    });
+  }
+  /* El narrador, sin pantalla ni voz propias (las recibe: así lo prueba .github/narrar-con-la-voz.js con una voz de mentira).
+     → { narrar, cortar }. cortar(): lo que suena se corta y su texto queda entero, sin esperar. */
+  function narrador(sonar, rocaVoz, N, ahora) {
+    var turno = 0;
+    function narrar(t, o) {
+      o = o || {}; t = String(t || "").trim(); var mio = ++turno, quien = o.quien;
+      var escribir = typeof o.escribir === "function" ? o.escribir : null, escrito = o.texto != null ? String(o.texto) : t;   // texto: lo que se escribe, si no es lo que se dice
+      var empezo = false, fin = false, paraRoca = null, reloj = null, sinVoz = null, t0 = 0, dura = 0, va = -1, puesto = -1;
+      function pon(k, ultimo) {
+        if (!escribir || (fin && !ultimo)) return;
+        k = Math.max(0, Math.min(t.length, k)); if (k <= puesto && !ultimo) return; puesto = Math.max(puesto, k);
+        var k2 = ultimo ? escrito.length : escrito === t ? puesto : Math.round(escrito.length * puesto / Math.max(1, t.length));
+        if (!ultimo && escrito !== t) { var m = /^\S*/.exec(escrito.slice(k2)); k2 += m ? m[0].length : 0; }   // al paso de lo dicho, hasta el fin de la palabra
+        try { escribir(escrito.slice(0, k2), !!ultimo); } catch (e) {}
+      }
+      function finDePalabra(i) { var m = /^\S*/.exec(t.slice(i)); return i + (m ? m[0].length : 0); }
+      function avanza() {
+        var dt = ahora() - t0, k = va >= 0 ? finDePalabra(va) : 0;
+        if (dura) k = Math.max(k, Math.floor(t.length * Math.min(1, dt / dura)));
+        else if (va < 0) k = Math.floor(t.length * Math.min(N.tope_estimado, dt / (t.length * N.voz_ms_letra)));
+        pon(k);
+      }
+      /* EL ÚNICO lugar donde la roca habla y el texto avanza: cuando el audio empezó a sonar */
+      function empezo_(e) {
+        if (empezo || fin || mio !== turno) return; empezo = true; t0 = ahora();
+        dura = e && +e.duracion > 0 ? +e.duracion * 1000 : 0;
+        paraRoca = rocaVoz(t, quien);
+        if (o.empieza) { try { o.empieza(); } catch (x) {} }
+        if (o.entero) pon(t.length); else { pon(0); reloj = setInterval(avanza, N.cada_ms); }   // entero: con reducir movimiento, la frase de una vez (al sonar)
+      }
+      if (!t) return Promise.resolve({ sono: false });
+      var ev = {
+        empieza: empezo_,
+        va: function (i) { if (!empezo || fin || !(i >= 0) || i <= va) return; va = Math.min(i, t.length); avanza(); },
+        espera: function (ms) { clearTimeout(sinVoz); sinVoz = setTimeout(function () { if (!empezo) pon(t.length); }, ms); }   // no sonó a tiempo: solo el texto
+      };
+      return Promise.resolve().then(function () { return sonar(t, quien, ev); }).catch(function () {}).then(function () {
+        var cortada = mio !== turno;
+        fin = true; clearTimeout(sinVoz); clearInterval(reloj); if (paraRoca) paraRoca();
+        pon(t.length, true);
+        if (empezo || cortada || !escribir) return { sono: empezo };
+        return new Promise(function (ok) { setTimeout(function () { ok({ sono: false }); }, Math.max(N.lectura_min_ms, t.length * N.lectura_ms_letra)); });   // no sonó: lo que tarda en leerse
+      });
+    }
+    return { narrar: narrar, cortar: function () { turno++; } };
+  }
+  var NARRADOR = narrador(function (t, quien, ev) { return sonar(t, vozDe(quien), ev); }, function (t, quien) { return vozRoca(t, vozDe(quien)); }, NARRA, function () { return Date.now(); });
+  var narrar = NARRADOR.narrar;
+  var voz = {
     /* → lo que oyó ("" si nada). Fuera de la app, solo si el navegador sabe reconocer la voz. */
     escuchar: function (seg) {
       return saludar().then(function (hay) {
@@ -449,7 +524,7 @@
       });
     },
     callar: function () {
-      vozRocaQuieta();
+      NARRADOR.cortar(); vozRocaQuieta();
       Object.keys(esperas).forEach(function (k) { if (k !== "hola") { var f = esperas[k]; delete esperas[k]; try { f({}); } catch (e) {} } });
       if (puente) mandar({ que: "callar" }); else { try { if (w.speechSynthesis) w.speechSynthesis.cancel(); } catch (e) {} }
     }
@@ -1195,8 +1270,7 @@
       /* Alma dice el paso y luego escucha «funcionó», «no» o «algo raro» (dos intentos; los botones siempre sirven). */
       function hablar(t, intentos) {
         var mio = ++S.turno; intentos = intentos == null ? 2 : intentos; if (t) S.dicho = t;
-        root.classList.add("habla");
-        voz.decir(t).then(function () {
+        narrar(t, { empieza: function () { if (mio === S.turno) root.classList.add("habla"); } }).then(function () {   // las ondas, con la voz que suena (Decisión 019)
           root.classList.remove("habla");
           if (!S.vivo || mio !== S.turno || S.ocupado || S.fin) return;
           S.oyendo = true;
@@ -1261,7 +1335,7 @@
           if (!f || ev.source !== f.contentWindow) return;
           var m = ev.data; if (m && m.tipo === "alma-armazon") { delBanco(m); return; }
           if (!m || m.tipo !== "alma-voz") return;
-          if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES });
+          if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES, empieza: true });
           else if (m.que === "callar") voz.callar();
           else if (m.que === "elegir") {   // Juan tocó una opción DENTRO del banco: se muestra y queda lista para «Elegir» (#1220)
             var gr = (S.ops || []).filter(function (x) { return x.grupo === String(m.grupo || ""); })[0];
@@ -1272,7 +1346,8 @@
           else if (m.que === "decir") {
             /* La página habla: la guía calla y deja de escuchar (que no se oiga a sí misma como respuesta) */
             S.turno++; if (S.oyendo || root.classList.contains("habla")) { S.oyendo = false; voz.callar(); } root.classList.remove("habla");
-            var idf = String(m.id || "").slice(0, 40); voz.decir(String(m.texto || "").slice(0, 400), m.voz).then(function () { resp({ que: "listo", id: idf }); });
+            var idf = String(m.id || "").slice(0, 40);
+            narrar(String(m.texto || "").slice(0, 400), { quien: m.voz, empieza: function () { resp({ que: "empieza", id: idf }); } }).then(function () { resp({ que: "listo", id: idf }); });   // «empieza»: el banco resalta la línea cuando suena (Decisión 019)
           }
         }
         w.addEventListener("message", oir);
@@ -1295,7 +1370,7 @@
           quitar: function () { viva = false; w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
         };
       }
-      function hablarSolo(t) { if (t) S.dicho = t; root.classList.add("habla"); voz.decir(t).then(function () { root.classList.remove("habla"); }); }
+      function hablarSolo(t) { if (t) S.dicho = t; var mio = S.turno; narrar(t, { empieza: function () { if (mio === S.turno) root.classList.add("habla"); } }).then(function () { root.classList.remove("habla"); }); }
       /* El hueco de la roca: arriba junto a Atrás o, en pantalla completa, junto a Listo; null la suelta (al cerrar). */
       function huecoActual() { return S.enApp ? A.rocaApp : S.full ? A.rocaFull : A.roca; }
       function huecoEn(x) {
@@ -1314,5 +1389,5 @@
       }
     });
   }
-  w.SAPrueba = { notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, PROTO: PROTO };
+  w.SAPrueba = { notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, narrar: narrar, PROTO: PROTO };
 })(window, document);

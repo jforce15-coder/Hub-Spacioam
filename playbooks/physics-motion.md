@@ -36,6 +36,7 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 - **Cada 5.ª apertura es juguetona** (Atorado → Perdido → Pelea): caricaturesca, corta, y Alma ayuda.
 - **Nombres propios.** Ningún movimiento lleva el nombre de un personaje o película: se usan los nuestros (Flotar, Revoloteo, Carril, Oruga, Globo…).
 - **Con cuidado.** Respeta «reducir movimiento» y nunca más de 3 destellos por segundo.
+- **Con la voz que suena** (Juan, 8-dic-2026: «siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso es una regla esencial»). Cuando Alma o Claudio narran, la roca, las ondas y el texto se encienden solo cuando el audio empieza a sonar y se apagan con su fin: todo pasa por `SAPrueba.narrar` (Decisión 019; `.github/narrar-con-la-voz.js`). En la app, `PruebaGuiada.swift` avisa «empieza».
 - **Lo visual se decide mirando:** antes de construir un movimiento nuevo, 2 o 3 prototipos en la plataforma de prototipos, con cámara lenta.
 - (Las reglas que Juan agrega por medio de Alma llegan en el pedido: pásalas aquí en el mismo PR.)
 

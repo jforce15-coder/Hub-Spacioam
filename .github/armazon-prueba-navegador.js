@@ -189,10 +189,11 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     const ctx = await b.newContext({ viewport: { width: W, height: Hh }, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
     const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
     await ctx.addInitScript(x => { try { localStorage.setItem('sa_auth', x); } catch (e) {} window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } };
-      /* una voz del navegador de mentira: cada frase dura 2,5 s (Chromium sin voces termina en el acto) */
-      const V = { speaking: false, u: null, t: 0, getVoices: () => [{ lang: 'es-MX', name: 'Paulina' }],
-        speak(u) { V.cancel(); V.speaking = true; V.u = u; V.t = setTimeout(() => { V.speaking = false; V.u = null; if (u.onend) u.onend(); }, 2500); },
-        cancel() { clearTimeout(V.t); const u = V.u; V.u = null; V.speaking = false; if (u && u.onend) u.onend(); } };
+      /* una voz del navegador de mentira: tarda 800 ms en empezar a sonar (onstart) y cada frase suena 2,5 s (Chromium sin
+         voces termina en el acto). La roca no puede moverse en esos 800 ms (Decisión 019, SAPrueba.narrar) */
+      const V = { speaking: false, u: null, t: 0, s: 0, getVoices: () => [{ lang: 'es-MX', name: 'Paulina' }],
+        speak(u) { V.cancel(); V.u = u; V.s = setTimeout(() => { V.speaking = true; window.__suena = window.__suena || performance.now(); if (u.onstart) u.onstart({}); V.t = setTimeout(() => { V.speaking = false; V.u = null; if (u.onend) u.onend(); }, 2500); }, 800); },
+        cancel() { clearTimeout(V.s); clearTimeout(V.t); const u = V.u; V.u = null; V.speaking = false; if (u && u.onend) u.onend(); } };
       Object.defineProperty(window, 'speechSynthesis', { value: V, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     }, ses);
     await ctx.route('**/*', route => {
@@ -227,10 +228,13 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       let rc = await roca();
       ok(rc.vis === 'visible' && rc.arriba && rc.lejos < 6 && rc.lugar === 'hueco', nom + ' · 7 · la roca de verdad se ve en su hueco de la prueba, encima (' + JSON.stringify(rc) + ')');
       ok(rc.atras && !rc.tapaAtras, nom + ' · 7 · la roca no tapa Atrás ni le roba el toque (' + JSON.stringify(rc) + ')');
-      const anchos = []; await p.evaluate(() => { SAPrueba.voz.decir('Hola, este es el paso uno: toca Color y luego Azul.'); }); await p.waitForTimeout(1000);   // el puente de la app no contesta: 0,9 s y va al navegador
+      const anchos = []; await p.evaluate(() => { window.__suena = 0; window.__habla = 0; const vf = SANav.vozFuera; SANav.vozFuera = function (v) { if (v > 0 && !window.__habla) window.__habla = performance.now(); return vf.apply(this, arguments); };
+        SAPrueba.narrar('Hola, este es el paso uno: toca Color y luego Azul.'); }); await p.waitForTimeout(1900);   // el puente de la app no contesta: 0,9 s y va al navegador, que tarda 0,8 s en sonar
       for (let i = 0; i < 12; i++) { anchos.push((await roca()).w); await p.waitForTimeout(80); }
+      const sinc = await p.evaluate(() => ({ suena: window.__suena, habla: window.__habla }));
       await p.evaluate(() => SAPrueba.voz.callar());
-      ok(Math.max(...anchos) - Math.min(...anchos) > 3, nom + ' · 7 · la roca se mueve con lo que dice Alma (' + anchos.map(Math.round).join(' ') + ')');
+      ok(sinc.suena > 0 && sinc.habla >= sinc.suena, nom + ' · 7 · la roca empieza a hablar cuando la voz suena, no antes (Decisión 019: ' + Math.round(sinc.habla - sinc.suena) + ' ms)');
+      ok(Math.max(...anchos) - Math.min(...anchos) > 3, nom + ' · 7 · la roca se mueve con lo que dice Alma, cuando suena (' + anchos.map(Math.round).join(' ') + ')');
       await p.evaluate(() => { window.__toque = 0; document.querySelector('.sap').addEventListener('sa-roca', () => window.__toque++); });
       rc = await roca(); await p.mouse.click(rc.x, rc.y); await p.waitForTimeout(200);
       ok(await p.evaluate(() => window.__toque) === 1, nom + ' · 7 · un toque a la roca llega a la prueba (sa-roca)');

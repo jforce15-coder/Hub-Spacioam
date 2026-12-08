@@ -59,7 +59,7 @@ Como administrador principal, cuando dos semanas seguidas la revisión casi no e
 - **R-05**: La revisión semanal corre con la del ahorro (lunes desde las 9), abre como mucho 2 mejoras de skills por semana y se apaga con una propiedad del script sin PR.
 - **R-06**: Una mejora de skill que pasa su compuerta de mejora se aplica sola, tanto en los skills de las sesiones de Claude como en los de Alma (los que use o cree Alma); una mejora de playbook de Alma va primero a Pruebas; lo que envía, gasta, publica o toca la voz espera el sí de Juan (Juan, 8-dic-2026, Q1).
 - **R-07**: El «Equipo de mejora continua» de los miércoles se junta con este equipo o se renombra según [ACLARAR: Q2]; en el glosario queda una sola palabra para cada cosa.
-- **R-08**: «Casi no encuentra mejoras» y cuándo se despierta según [ACLARAR: Q3].
+- **R-08**: El equipo se pausa cuando dos revisiones seguidas no encuentran ninguna versión que gane con **la vara** (eficacia, calidad, eficiencia y efectividad; Juan, 8-dic-2026, Q3; el orden «1) eficacia 2) calidad 3) eficiencia, efectividad = gana sin perder en lo anterior» está por confirmar). Vuelve con un skill o Macro nueva o cambiada, o una corrida que falla. La vara es una sola función (T8).
 - **R-09**: En GitHub (público) solo van conteos de pasos y porcentajes: ningún nombre de sitio con cuenta, enlace de la lista ni dato de una corrida.
 
 ## Éxito medible

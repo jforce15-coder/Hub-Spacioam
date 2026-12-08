@@ -90,6 +90,11 @@ jobs:
         # 8-dic-2026: Juan tocaba la nube del inicio y no pasaba nada (la escena de la roca la tapaba).
         run: node .github/nube-piensa.js .
 
+      - name: Los anillos de la órbita se pueden tocar siempre - con un anillo en vuelo, los quietos abren su chat (iPhone e iPad, 3 corridas)
+        # 8-dic-2026: Juan tocaba un anillo quieto mientras otro volaba y no pasaba nada (capaVuelo bajaba #pob entero debajo de la escena).
+        # La parte del navegador (Playwright, toques de verdad en el inicio) es .github/anillos-tocables-navegador.js: se corre a mano.
+        run: node .github/anillos-tocables.js .
+
       - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .

@@ -1396,7 +1396,8 @@
   /* La capa de la nube «Escucha lo que pienso» (js/alma-piensa.js, Juan 8-dic-2026: «si yo hago clic encima de eso no pasa
      nada»): a la altura de las órbitas (891, encima de la escena de la roca, .san-ov 890, cuyo fondo recibe los toques) pero
      aparte y sin nada con física adentro: cuando un anillo vuela, js/alma-fisica.js (capaVuelo) baja #pob entero a la capa
-     de vuelo (889) y lo que va en él queda debajo de la escena, sin recibir toques. Lo revisa .github/nube-piensa.js. */
+     de vuelo (889) y lo que va en él queda debajo de la escena, sin recibir toques. Lo revisa .github/nube-piensa.js.
+     (Los anillos quietos de #pob sí reciben el suyo: js/alma-fisica.js lo reenvía, reenvio; .github/anillos-tocables.js.) */
   .pob-nube { position: fixed; inset: 0; z-index: 891; pointer-events: none; }
   /* La siesta (js/sa-nav.js marca data-siesta mientras la roca pasea): los satélites se quedan (la roca juega con ellos:
      los agarra, los apila, los lleva en fila); solo las líneas de la órbita se aclaran. */
@@ -1905,7 +1906,7 @@ window.AlmaLatido = (function () {
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
 <script src="../js/sa-nav.js?v=2026-12-07-reportes"></script>
-<script src="../js/alma-fisica.js?v=2026-12-07-aperturas-azar"></script>
+<script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-07-armazon-deslizar-c"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-bento.js?v=2026-12-06-latido"></script>

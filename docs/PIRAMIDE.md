@@ -118,7 +118,7 @@ de 42 798 a 34 832 caracteres (−7 966; tope nuevo 36 600 en `.github/presupues
   cada herramienta). **A8** no se tocó (ElevenLabs).
 - **B** (−3 416, +255 de dos líneas que la compuerta pidió de vuelta): música, mostrar en el chat, manos y atajos solo en la
   ficha de la app; mejoras, derivar a Claudio y avísame cuando solo en la ficha de Juan, con su **formato para el modo
-  agente** (esfera y proyecto, una decisión a la vez). En el prompt quedan dos líneas cortas: sin la app no hay pantalla,
+  agente** (proyecto › subproyecto, nunca esfera; una decisión a la vez). En el prompt quedan dos líneas cortas: sin la app no hay pantalla,
   y las mejoras solo las pide Juan.
 - **C** (−1 822): de la lista de herramientas queda la cabecera y las tres de los administradores (secretaria, a_mano,
   enviar_confirmado): sin la de enviar_confirmado la compuerta salió peor (6 de 8 contra 4 de 4). Las demás ya traen su

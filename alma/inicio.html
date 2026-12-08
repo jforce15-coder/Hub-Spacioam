@@ -2009,7 +2009,7 @@ window.SAPulso = {
     if (v && v.setContexto) { try { v.setContexto({ vista: "Inicio de la app de Alma", nombre: String(nombre || "").split(" ")[0] }); } catch (e) {} }
     SANav.update({ alma: v ? vozConAvisos(v) : v });
     /* Solo en la app de Alma: el tercer botón con lo que Claude dejó pendiente (si es el admin principal) */
-    /* Pendientes por esfera (pendientes.js): lo que Alma resolvió, lo de Claude y los cambios por unir, con los íconos de las esferas del inicio */
+    /* Centro de mando (pendientes.js): lo que Alma resolvió, lo de Claude y los cambios por unir, por Proyecto › Subproyecto */
     /* las áreas también salen de la foto, así las esferas abren al primer toque; las frescas llegan por detrás */
     var fa = fotoLeer("areas"); if (fa && !AR.datos) { areasAplicar(fa.datos); orbitaArmar(); }
     areasIniciar();   // nada en fila (regla 7): las áreas se piden junto con pendientes y notificaciones, sin esperar

@@ -8,7 +8,8 @@
       filas de las sesiones no entran a lo de Claudio (microFilas_, microAbiertos_);
    5. proyectos_listar filtra (abiertos, esfera, quien_espera, origen);
    6. Claudio ve los dos orígenes en claudio_estado sin texto nuevo en el prompt de voz;
-   7. la vista agrupa por esfera → área → proyecto con «Esperan tu decisión» primero, solo el administrador principal;
+   7. la vista agrupa por Proyecto › Subproyecto (proyectoruta.js; nunca por esfera) con «Esperan tu decisión» primero,
+      solo el administrador principal; proyecto_upsert acepta ruta (o proyecto y subproyecto) y la esfera es opcional;
    8. Pendientes: una tarjeta por proyecto de una sesión que espera a Juan, sin duplicar las de microproyecto; responder
       y «Ya está» van al proyecto;
    9. el Panel de Claudio (A) trae el cuadro y la página existe;
@@ -105,7 +106,7 @@ ok(r.ok && r.proyecto.estado === 'espera a Juan' && r.proyecto.area === 'Spacio 
 /* 5. proyectos_listar */
 U({ nombre: 'Gasto de Alma', esfera: 'Finanzas', area: 'Spacio AM', estado: 'espera a Juan', que_falta: 'Hospitable en US$' });
 U({ nombre: 'ElevenLabs', esfera: 'Finanzas', area: 'Spacio AM', estado: 'espera externa', que_falta: 'renovación de créditos el 30-nov' });
-U({ nombre: 'Voz local fluida', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'en trabajo' });
+U({ nombre: 'Voz local fluida', ruta: 'Alma App › Voz', estado: 'en trabajo' });
 const todos = L({ abiertos: false }), abiertos = L({});
 ok(todos.total > abiertos.total && abiertos.proyectos.every(p => ['unido', 'cerrado'].indexOf(p.estado) < 0), '5. abiertos (por defecto) deja fuera lo unido y lo cerrado');
 ok(L({ esfera: 'finanzas' }).proyectos.map(p => p.nombre).sort().join() === 'ElevenLabs,Gasto de Alma', '5. por esfera');
@@ -113,13 +114,21 @@ ok(L({ quien_espera: 'Juan' }).proyectos.every(p => p.quien_espera === 'Juan') &
 ok(L({ quien_espera: 'externo' }).proyectos[0].nombre === 'ElevenLabs' && L({ quien_espera: 'sesion' }).proyectos.some(p => p.nombre === 'Voz local fluida'), '5. quién espera por defecto sale del estado (espera externa → externo, en trabajo → sesión)');
 ok(L({ origen: 'app' }).proyectos.every(p => p.origen === 'app_claudio') && L({ origen: 'sesion' }).proyectos.every(p => p.origen === 'sesion_claude_code'), '5. por origen');
 ok(abiertos.proyectos[0].quien_espera === 'Juan' && abiertos.espera_juan === 2, '5. lo que espera a Juan va primero');
-ok(L({ agrupar: true }).grupos.esferas.map(e => e.esfera).join() === 'Propósito,Finanzas', '5. agrupar: por esfera, en el orden de las esferas');
+const gr = L({ agrupar: true }).grupos;
+const ordenCat = R('PROYECTOS_.map(function (p) { return p.n; })'), ix = gr.proyectos.map(e => ordenCat.indexOf(e.proyecto));
+ok(!gr.esferas && gr.proyectos.length >= 2 && ix.every((v, i) => v >= 0 && (!i || v > ix[i - 1])), '5. agrupar: por proyecto, en el orden del catálogo, nunca por esfera (' + gr.proyectos.map(e => e.proyecto).join() + ')');
+ok(L({ proyecto: 'Alma App › Voz' }).proyectos.some(p => p.nombre === 'Voz local fluida') && L({ proyecto: 'Alma App › Voz' }).proyectos.every(p => p.ruta.texto === 'Alma App › Voz') && L({ proyecto: 'alma' }).proyectos.every(p => p.ruta.k === 'alma'), '5. por proyecto (y subproyecto)');
+const sinEsf = U({ nombre: 'Kindle sin esfera', ruta: 'alma app > kindle', estado: 'en trabajo' });
+ok(sinEsf.ok && sinEsf.proyecto.ruta.texto === 'Alma App › Kindle' && sinEsf.proyecto.area === 'Alma App › Kindle', '5. proyecto_upsert sin esfera: la ruta queda escrita en area con el nombre del catálogo');
+const nuevoSub = U({ nombre: 'Algo de socios nuevo', proyecto: 'Spacio AM', subproyecto: 'Portal de socios', estado: 'en trabajo' });
+ok(nuevoSub.ok && nuevoSub.proyecto.ruta.texto === 'Spacio AM › Portal de socios', '5. un subproyecto nuevo nace con proyecto_upsert');
+ok(!U({ nombre: 'Mal', proyecto: 'Esencia', estado: 'en trabajo' }).ok, '5. una esfera no sirve de proyecto: el robot se niega y dice cuáles son');
 
 /* 6. Claudio ve los dos orígenes */
 const est = R("claudioEstado_({ email: 'juan@x', principal: true }, {})");
 const nombres = (est.proyectos || []).map(p => p.nombre);
 ok(nombres.indexOf('Botón de facturas') >= 0 && nombres.indexOf('Gasto de Alma') >= 0 && nombres.indexOf('Voz local fluida') >= 0, '6. claudio_estado trae los proyectos abiertos de los dos orígenes');
-ok(est.proyectos[0].quien_espera === 'Juan' && est.proyectos.every(p => p.estado && p.area && p.origen), '6. con estado, área, origen y quién espera; lo de Juan primero');
+ok(est.proyectos[0].quien_espera === 'Juan' && est.proyectos.every(p => p.estado && / › /.test(p.ruta) && p.origen && !p.area), '6. con estado, Proyecto › Subproyecto, origen y quién espera; lo de Juan primero');
 const vozC = a.voz_claudio.join('\n'), voz = a.voz.join('\n');
 ok(!/registro de proyectos|proyectos_listar|proyecto_upsert/i.test(vozC + voz), '6. sin texto nuevo en los prompts de voz (Alma y Claudio)');
 const clj = fs.readFileSync(path.join(DIR, 'claudio.js'), 'utf8'), desc = (/web\('claudio_estado', '([^']*)'/.exec(clj) || [])[1] || '';
@@ -128,7 +137,7 @@ ok(desc && !/proyecto/i.test(desc), '6. la herramienta claudio_estado es la mism
 /* 7. La vista */
 const vista = R("regVerApi_({ email: 'juan@x' }, {})");
 ok(vista.ok && vista.espera.length === 2 && vista.espera.every(p => p.quien_espera === 'Juan'), '7. «Esperan tu decisión» primero');
-ok(vista.esferas[0].esfera === 'Propósito' && vista.esferas[0].areas.every(x => x.area && x.proyectos.length) && vista.esferas.every(e => e.k), '7. agrupado por esfera → área → proyecto');
+ok(!vista.esferas && vista.proyectos.length && vista.proyectos.every(g => g.k && g.proyecto && g.tono && g.subs.every(x => x.subproyecto && x.proyectos.length)), '7. agrupado por Proyecto › Subproyecto, nunca por esfera');
 ok(!JSON.stringify(vista).includes('juan@x'), '7. la vista no lleva correos');
 ok(!R("regVerApi_({ email: 'ana@x' }, {})").ok && !R('regVerApi_(null, {})').ok, '7. solo el administrador principal');
 ok(R("regVerApi_({ email: 'juan@x' }, { todos: true })").total > vista.total, '7. «con lo cerrado» trae también lo unido y lo cerrado');

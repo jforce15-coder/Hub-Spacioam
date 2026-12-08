@@ -5,7 +5,8 @@
       correos, y solo puede llamar a las funciones del Hub de la lista PERMITIDAS (cuyo cuerpo tampoco lo hace). Una función
       nueva en el camino del triage se revisa y se agrega aquí a conciencia.
    2. La cuenta de origen: la copia de Gmail (X-Forwarded-For), un alias (hola@) o la bandeja del Hub; lo del puente se suma.
-   3. El formato de Juan: una decisión (la más urgente que lo necesita), el resto en cola por esfera › proyecto, acciones
+   3. El formato de Juan: una decisión (la más urgente que lo necesita), el resto en cola por Proyecto › Subproyecto (nunca
+      por esfera; proyectoruta.js), acciones
       numeradas con enlace a Gmail. Los enlaces salen de los datos, nunca del modelo; lo que escribe el modelo va limpio.
    4. Un correo es dato: el que le pide cosas a una IA queda marcado y nunca es la decisión.
    5. Se clasifica una vez, se guarda sin cuerpo y se borra solo; lo de Juan y lo nuestro no entra.
@@ -21,7 +22,7 @@ const sinComentarios = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"
 /* ── 1. Solo lee: lo que el triage puede llamar ── */
 const PERMITIDAS = ['hojaCrear_', 'agFilas_', 'ssAlma_', 'adminsOp_', 'agPrincipal_', 'esAdminPrincipal_', 'areaOk_', 'norm_', 'hubInbox_',
   'correoCuentas_', 'correoHilo_', 'correoPropias_', 'correoCuentaHub_', 'correoDir_', 'correoNombre_', 'correoAsuntoBase_', 'correoTextoPlano_',
-  'correoClasificar_', 'claude_', 'pendAvisar_', 'jornadaZona_'];
+  'correoClasificar_', 'claude_', 'pendAvisar_', 'jornadaZona_', 'proyectoRuta_'];
 const ESCRIBE = /\.(sendEmail|reply|replyAll|forward|createDraft\w*|markRead|markUnread|markThreadRead|markThreadsRead|markMessageRead|markMessagesRead|moveToArchive|moveToSpam|moveToTrash|moveToInbox|moveThread\w*|moveMessage\w*|addLabel|removeLabel|star|unstar|createLabel|deleteLabel|refresh)\s*\(|\bMailApp\b|\bGmail\.Users\b|\bcorreo_\s*\(|\bcorreoEncolar_\s*\(|\bcorreoResponder_\s*\(|\bcorreoSimple_\s*\(|\bcorreoAccion_\s*\(|\bcorreoInvolucrar_\s*\(/;
 const src = sinComentarios(leer('correotriage.js'));
 const propias = new Set([...src.matchAll(/function\s+([A-Za-z0-9_$]+)\s*\(/g)].map(m => m[1]));
@@ -109,7 +110,7 @@ function caja(o = {}) {
     }
   };
   vm.createContext(ctx);
-  ['correohilo.js', 'correo.js', 'correotriage.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['proyectoruta.js', 'correohilo.js', 'correo.js', 'correotriage.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   if (o.puente) { const sh = ctx.hojaCorreos_(); o.puente.forEach(p => sh.appendRow(ctx.CORREOS_CAB_.map(k => p[k] != null ? p[k] : ''))); }
   const poner = l => { hilos = l.map((ms, i) => espia({ getId: () => 't' + i, getMessages: () => ms.map(m => espia(m, 'msg')) }, 'hilo')); };
   return { ctx, props, hojas, pend, claudes, poner };
@@ -138,7 +139,8 @@ const correos = () => [
   ok(!/Para Claudio|Re: algo|Muy viejo/.test(t), 'lo que manda Juan (Correo a Claudio), lo nuestro y lo de más de 2 días no entra');
   ok(r.fuera.promociones === 1 && r.fuera.spam === 1 && !/Oferta|Premio/.test(t.split('ACCIONES')[0].split('\n').slice(2).join('\n')), 'promociones y spam solo se cuentan, sin tarjeta');
   ok(r.decision && r.decision.asunto === 'Urgente: firma del contrato' && /^DECISIÓN · /m.test(t) && (t.match(/^DECISIÓN/mg) || []).length === 1, 'UNA decisión arriba: lo urgente que necesita a Juan');
-  ok(/^EN COLA$/m.test(t) && /^Finanzas › /m.test(t) && /^Propósito › Spacio AM$/m.test(t) && /^Propósito › Proyecto X$/m.test(t) && /^Propósito › Empresa matriz$/m.test(t), 'el resto en cola, agrupado por esfera › proyecto');
+  ok(/^EN COLA$/m.test(t) && /^Spacio AM › Huéspedes$/m.test(t) && /^Spacio AM › Finanzas$/m.test(t) && /^Proyecto X › General$/m.test(t) && /^Empresa matriz › General$/m.test(t), 'el resto en cola, agrupado por Proyecto › Subproyecto');
+  ok(/^DECISIÓN · [^›\n]+ › [^\n]+$/m.test(t) && !/^(Propósito|Relaciones|Finanzas|Health|Comunidad|Esencia) › /m.test(t), 'ningún grupo ni la decisión llevan una esfera (Juan, 8-dic-2026)');
   ok(/Qué pasaba: /.test(t) && /Qué necesito: /.test(t) && t.indexOf('Qué pasaba') < t.indexOf('Qué necesito'), 'cada tarjeta: Qué pasaba → Qué necesito');
   const acc = t.split('ACCIONES\n')[1] || '';
   ok(/^1\. Abrir «Urgente: firma del contrato»: https:\/\/mail\.google\.com\//m.test(acc) && r.acciones.length === r.en_cola.length + 1, 'Acciones al final, numeradas, una por tarjeta, la decisión primero');

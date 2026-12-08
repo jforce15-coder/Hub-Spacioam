@@ -1,0 +1,5 @@
+# Plan: proyecto-subproyecto
+**Archivos:** apps-script/proyectoruta.js (nuevo: PROYECTOS_, proyectoRuta_, proyectoAgrupar_, proyectoGrupos_); registro.js, pendientes.js, pruebaguiada.js, pruebahistorial.js, tablero.js, correotriage.js, usomensual.js, chat.js (temas con ruta), vozficha.js; js/sa-nav.js (Centro de mando, Pruebas, Notificaciones); alma/proyectos.html; .github/proyecto-ruta.js (nuevo) y las pruebas que ya existían; docs/GLOSARIO.md, docs/decisiones/018, docs/PIRAMIDE.md, .claude/skills/checkpoint.
+**Datos:** ninguna hoja nueva ni columna nueva: la ruta vive en la columna area de ALMA_MICROPROYECTOS; la esfera sigue igual.
+**Contra la constitución:** una palabra un significado (glosario: Proyecto, Subproyecto, Esfera solo archivos); pirámide (una sola función + revisión automática); nada personal en el repo; lo visual del inicio y del chat no se toca sin prototipo.
+**Riesgos y cómo se cuidan:** la ruta deducida por palabras puede errar en lo viejo del registro → lo escrito con proyecto_upsert manda, y la revisión prueba los casos de Juan; las versiones viejas de la app siguen recibiendo «areas».

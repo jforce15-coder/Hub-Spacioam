@@ -82,7 +82,7 @@ const suelta = H.lista.find(x => x.id === 'pv:' + SUELTO);
 ok(suelta && suelta.tipo === 'ver' && suelta.titulo === 'Menú de la roca', '2 · un prototipo que subió una sesión aparece solo, como «Ver en pantalla»');
 ok(!H.lista.some(x => x.id === 'pv:' + BANCO), '2 · la prueba visual que ya es el banco de una prueba no sale dos veces');
 ok(!H.lista.some(x => x.id === 'pr:' + r3.id), '2 · las pruebas simuladas del robot no salen');
-ok(Array.isArray(H.tipos) && H.tipos.map(t => t.n).join('|') === 'Ya en la app|Elegir diseño|Probar que funciona|Ver en pantalla' && H.tipos[0].clase === 'app' && H.tipos.slice(1).every(t => t.clase === 'proto') && H.recientes === 5, '2 · los tipos con su nombre y las 5 recientes');
+ok(Array.isArray(H.tipos) && H.tipos.map(t => t.n + ':' + t.clase).join('|') === 'Elegir diseño:proto|Ver en pantalla:proto|Ya en la app:app|Probar que funciona:app' && H.recientes === 5, '2 · los tipos con su nombre y su clase (prototipos primero, lo ya hecho después) y las 5 recientes');
 
 /* 3 · orden y carga perezosa */
 ok(H.lista.every((x, i) => !i || H.lista[i - 1].ts >= x.ts), '3 · de la más nueva a la más vieja');
@@ -126,9 +126,11 @@ if (fOrd) {
   const ord = new Function(fOrd + '; return phOrdenar;')();
   const L = [];
   for (let i = 0; i < 9; i++) L.push({ id: 'x' + i, tipo: ['elegir', 'funciona', 'ver'][i % 3], ts: 1000 + i });
-  const O = ord(L, [{ k: 'elegir', n: 'Elegir diseño' }, { k: 'funciona', n: 'Probar que funciona' }, { k: 'ver', n: 'Ver en pantalla' }], 5);
-  ok(O.recientes.map(x => x.id).join(',') === 'x8,x7,x6,x5,x4', '5 · Recientes: las 5 más nuevas de cualquier tipo, la más nueva arriba');
-  ok(O.grupos.map(g => g.k + ':' + g.items.map(x => x.id).join('/')).join(' ') === 'elegir:x3/x0 funciona:x1 ver:x2', '5 · las demás, TODAS, por tipo y de la más nueva a la más vieja (' + O.grupos.map(g => g.k + ':' + g.items.map(x => x.id).join('/')).join(' ') + ')');
+  const O = ord(L, [{ k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }, { k: 'funciona', n: 'Probar que funciona', clase: 'app' }], 5);
+  ok(O.recientes.map(x => x.id).join(',') === 'x8,x6,x5,x3,x2', '5 · Recientes: los 5 prototipos más nuevos, el más nuevo arriba; lo ya hecho nunca va ahí (Juan, 8-dic-2026)');
+  ok(O.grupos.map(g => g.k + ':' + g.clase + ':' + g.items.map(x => x.id).join('/')).join(' ') === 'elegir:proto:x0 funciona:app:x7/x4/x1', '5 · las demás, TODAS, por tipo, con su clase y de la más nueva a la más vieja (' + O.grupos.map(g => g.k + ':' + g.items.map(x => x.id).join('/')).join(' ') + ')');
+  const O2 = ord(L, [{ k: 'elegir', n: 'E' }, { k: 'ver', n: 'V' }, { k: 'app', n: 'A' }, { k: 'funciona', n: 'F' }], 5);
+  ok(O2.recientes.every(x => x.tipo !== 'funciona'), '5 · sin clase en los tipos, Probar que funciona igual cuenta como ya hecho');
   ok(O.recientes.length + O.grupos.reduce((n, g) => n + g.items.length, 0) === L.length, '5 · ninguna se pierde entre Recientes y los grupos');
 }
 if (fRev) {
@@ -137,11 +139,14 @@ if (fRev) {
 }
 ok(/\["temas", "Temas"\], \["tareas", "Tareas"\], \["pruebas", "Pruebas"\]/.test(NAV) && /if \(PV\.vista === "pruebas"\) \{ pvPruebas\(l\); pvEntra\(l\); return; \}/.test(NAV), '5 · Pendientes tiene la vista Pruebas (Temas · Tareas · Pruebas)');
 const fPv = fuente(NAV, 'pvPruebas');
-ok(!!fPv && /phOrdenar\(H\.lista, H\.tipos, H\.recientes\)/.test(fPv) && /"Recientes"/.test(fPv) && /createElement|pvEl\("details"/.test(fPv) && /if \(PV\.phAb\[g\.k\]\) dt\.open = true/.test(fPv), '5 · pvPruebas: Recientes arriba y cada tipo plegado (details)');
+ok(!!fPv && /phOrdenar\(H\.lista, H\.tipos, H\.recientes\)/.test(fPv) && /"Recientes"/.test(fPv) && /createElement|pvEl\("details"/.test(fPv) && /if \(PV\.phAb\[g\.k\]\) dt\.open = true/.test(fPv) && /g\.clase === "proto"/.test(fPv) && /phValidar\(grid, H, O\.grupos\.filter\(function \(g\) \{ return g\.clase === "app"; \}\)/.test(fPv), '5 · pvPruebas: Recientes arriba y cada tipo de prototipo plegado (details); lo ya hecho va a phValidar');
+const fVal = fuente(NAV, 'phValidar');
+ok(!!fVal && /pvEl\("details", "san-pv-card san-vidrio san-prh san-prh-g san-prh-val"\)/.test(fVal) && /if \(PV\.phAb\.validar\) dt\.open = true/.test(fVal) && !/dt\.open = true;?\s*$/m.test(fVal.replace(/if \(PV\.phAb\.validar\) dt\.open = true/, '')) && /\.san-prh-val\{opacity:\.86\}/.test(NAV),
+  '5c · lo ya hecho (Ya en la app y Probar que funciona) va en UN bloque plegado y apagado debajo de los prototipos, y solo se abre si lo abriste (Juan, 8-dic-2026)');
 ok(/san-pv-fila" \+ \(abierta \? " abierta" : ""\) \+ \(revDe\(x\) \? " rev" : " nuevo"\)/.test(NAV) && /revMarcar\(\[x\.id\], w2\)/.test(NAV), '5 · las filas de Pendientes: no revisadas (nuevo) o revisadas (rev), y se marcan al abrirlas');
 ok(/revEs\(REV\.mapa, p\.id, p\.desde\) \? " rev" : " nuevo"/.test(NAV), '5 · las filas de las pruebas en Temas y Tareas también');
 ok(/\.san-prh-f\.nuevo b\{font-weight:700;color:#3E3F3F\}/.test(NAV) && /\.san-prh-f b\{[^}]*font:500[^}]*color:#6F6867/.test(NAV) && /\.san-prh-f \.pt\{[^}]*background:#E9826A/.test(NAV), '5 · como Gmail: no revisado en ink y negrita con el punto peach; revisado en graphite');
-ok(/var PH_ICONO = \{\s*app: \{ c: "#2F6B47"[^\n]*\n\s*proto: \{ c: "#7E5FA6"/.test(NAV) && /b\.appendChild\(phIcono\(phClase\(/.test(NAV) && /hd\.appendChild\(phIcono\(cl\)\)/.test(NAV) && !/conTipo/.test(NAV),
+ok(/var PH_ICONO = \{\s*app: \{ c: "#2F6B47"[^\n]*\n\s*proto: \{ c: "#7E5FA6"/.test(NAV) && /b\.appendChild\(phIcono\(phClase\(/.test(NAV) && /insertBefore\(phIcono\("app"\)/.test(NAV) && !/conTipo/.test(NAV),
   '5b · la clase de cada prueba es un ícono con su color, sin nombre: verde con check (prueba de resultados) y morado con lápiz (prototipo)');
 ok(/prueba: function \(id\) \{[^}]*PV\.irA = String\(id\); pendDesdeBoton\("pruebas"\)/.test(NAV) && /\[\?&\]prueba=\(\[\^&#\]\+\)/.test(INI) && /SANav\.prueba\(decodeURIComponent\(prQ\[1\]\)\)/.test(INI), '5 · ?prueba=<id> en el inicio abre Pendientes › Pruebas con esa prueba (SANav.prueba)');
 ok(/historial: ALMA\.pruebasHistorial/.test(INI) && /SAPrueba\.ver\(p,/.test(INI) && /revisado: ALMA\.revisados/.test(INI), '5 · el inicio pasa el historial, ver sin probar y el revisado');
@@ -164,11 +169,12 @@ ok(/phPvRenovar_\(\)/.test(PVJ) && /enlace: 'https:\/\/hub\.spacioam\.com\/alma\
   /* primeros: con datos inventados de sobra */
   const L = []; for (let i = 0; i < 40; i++) L.push({ id: 'x' + i, tipo: ['elegir', 'funciona', 'ver'][i % 3], ts: 100000 - i, revisado: i % 4 === 0 });
   ctx.L_ = L; const P = R('phPrimeros_(L_, 5, 10)');
-  const resto = L.slice(5), porTipo = k => resto.filter(x => x.tipo === k);
-  ok(P.parcial && P.total === 40 && P.lista.length === 5 + 30 && P.lista.slice(0, 5).map(x => x.id).join() === 'x0,x1,x2,x3,x4', '6 · primeros: las 5 Recientes y las 10 más nuevas de cada tipo (' + P.lista.length + ' de 40)');
+  const REC = 'x0,x2,x3,x5,x6';   // los 5 prototipos más nuevos (elegir y ver); funciona es lo ya hecho
+  const resto = L.filter(x => REC.split(',').indexOf(x.id) < 0), porTipo = k => resto.filter(x => x.tipo === k);
+  ok(P.parcial && P.total === 40 && P.lista.length === 5 + 30 && P.lista.slice(0, 5).map(x => x.id).join() === REC, '6 · primeros: las 5 Recientes (solo prototipos) y las 10 más nuevas de cada tipo (' + P.lista.length + ' de 40)');
   ok(['elegir', 'funciona', 'ver'].every(k => P.cuantos[k].n === porTipo(k).length && P.cuantos[k].nuevas === porTipo(k).filter(x => !x.revisado).length), '6 · primeros: cuántas hay de cada tipo y cuántas nuevas, para el número del grupo');
   if (fOrd) {
-    const ord = new Function(fOrd + '; return phOrdenar;')(), T = [{ k: 'elegir', n: 'E' }, { k: 'funciona', n: 'F' }, { k: 'ver', n: 'V' }];
+    const ord = new Function(fOrd + '; return phOrdenar;')(), T = [{ k: 'elegir', n: 'E', clase: 'proto' }, { k: 'ver', n: 'V', clase: 'proto' }, { k: 'funciona', n: 'F', clase: 'app' }];
     const todo = ord(L, T, 5), parte = ord(P.lista, T, 5);
     ok(todo.recientes.map(x => x.id).join() === parte.recientes.map(x => x.id).join() && todo.grupos.every((g, i) => parte.grupos[i] && g.items.slice(0, 10).map(x => x.id).join() === parte.grupos[i].items.map(x => x.id).join()),
       '6 · con la parte, la pantalla muestra arriba lo mismo que con la lista entera');

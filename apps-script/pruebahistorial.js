@@ -18,9 +18,13 @@
      después de revisarla (Claudio dejó un arreglo, volvió con otro guion) vuelve a verse nueva. */
 
 /* Dos clases (Juan, 7-dic-2026: «cosas ya implementadas que necesitamos probar como usuario, y prototipos que tenemos que
-   implementar. Son dos diferentes»): «Ya en la app» (clase app) arriba y los prototipos (clase proto) debajo. */
-var PH_TIPOS_ = [{ k: 'app', n: 'Ya en la app', clase: 'app' }, { k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'funciona', n: 'Probar que funciona', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }];
-var PH_RECIENTES_ = 5;                           // arriba, las 5 más recientes de cualquier tipo
+   implementar. Son dos diferentes»). Juan, 8-dic-2026: «lo que está ya en la plataforma y que solo tenemos que probarlo para
+   validar… que eso pase a segundo plano, tal vez minimizado… no quiero que esté como principal». Arriba los prototipos
+   (clase proto: Elegir diseño y Ver en pantalla); abajo, en un solo bloque plegado, lo que ya está hecho y solo se valida
+   (clase app: Ya en la app y Probar que funciona, que es una función ya unida con su banco). */
+var PH_TIPOS_ = [{ k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }, { k: 'app', n: 'Ya en la app', clase: 'app' }, { k: 'funciona', n: 'Probar que funciona', clase: 'app' }];
+function phClaseDe_(tipo) { var t = PH_TIPOS_.filter(function (z) { return z.k === tipo; })[0]; return t ? t.clase : 'proto'; }
+var PH_RECIENTES_ = 5;                           // arriba, los 5 prototipos más recientes (lo ya hecho va abajo, plegado)
 var PH_PV_CLAVE_ = 'ph_pv_lista';                // la lista de la carpeta de pruebas visuales, guardada 6 h (prueba_visual_subir la renueva)
 var PH_PV_SEG_ = 21600;
 var PH_PV_MAX_ = 200;
@@ -118,13 +122,13 @@ var PH_ARCHIVO_ = 'ph_archivadas', PH_ARCHIVO_MAX_ = 400;
 var PH_AUTO_DIAS_ = 7;   // Juan, 7-dic-2026: 7 días
 function phArchivadas_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PH_ARCHIVO_) || '{}') || {}; } catch (e) { return {}; } }
 /* Puro (lo prueba .github/pruebas-archivo-muestra.js): '' si la prueba se ve; 'mano' si la archivaron (pruebas_archivar) y no
-   cambió después; 'auto' si es «Ya en la app», ya resuelta y pasaron los días. Sacada con volver (hora negativa): no se
+   cambió después; 'auto' si ya está hecha (clase app: Ya en la app o Probar que funciona), ya resuelta y pasaron los días. Sacada con volver (hora negativa): no se
    vuelve a archivar sola mientras no cambie. */
 function phArchivoDe_(x, arch, ahora) {
   var a = Number(arch && arch[x.id]) || 0;
   if (a > 0 && a >= x.ts) return 'mano';
   if (a < 0 && -a >= x.ts) return '';
-  return x.tipo === 'app' && x.resuelta && (ahora || Date.now()) - x.resuelta >= PH_AUTO_DIAS_ * 864e5 ? 'auto' : '';
+  return phClaseDe_(x.tipo) === 'app' && x.resuelta && (ahora || Date.now()) - x.resuelta >= PH_AUTO_DIAS_ * 864e5 ? 'auto' : '';
 }
 function pruebasArchivar_(ids, volver) {
   ids = (Array.isArray(ids) ? ids : [ids]).map(function (x) { return String(x || '').trim(); }).filter(function (x) { return /^(pr|pv):[\w-]{4,80}$/.test(x); });
@@ -168,11 +172,14 @@ function pruebaHistorialGuardado_(adm) {
   if (c && k) { try { pcGuardar_(c, k, JSON.stringify({ t: t, lista: lista }), PH_CACHE_SEG_); } catch (e) { console.warn('pruebaHistorialGuardado_: ' + e); } }
   return lista;
 }
-/* Puro (lo prueba .github/pruebas-historial.js): de la lista ordenada, las n Recientes y las «primeros» más nuevas de cada
-   tipo entre las demás (lo que la pantalla muestra al abrir), y cuántas hay de cada tipo entre las demás (y cuántas nuevas). */
+/* Puro (lo prueba .github/pruebas-historial.js): de la lista ordenada, las n Recientes (solo prototipos) y las «primeros» más
+   nuevas de cada tipo entre las demás (lo que la pantalla muestra al abrir), y cuántas hay de cada tipo entre las demás (y
+   cuántas nuevas). */
 function phPrimeros_(lista, n, primeros) {
-  var rec = lista.slice(0, n), resto = lista.slice(rec.length), van = {}, cuantos = {}, out = rec.slice();
-  resto.forEach(function (x) {
+  var rec = lista.filter(function (x) { return phClaseDe_(x.tipo) === 'proto'; }).slice(0, n), enRec = {}, van = {}, cuantos = {}, out = rec.slice();
+  rec.forEach(function (x) { enRec[x.id] = 1; });
+  lista.forEach(function (x) {
+    if (enRec[x.id]) return;
     var q = cuantos[x.tipo] || (cuantos[x.tipo] = { n: 0, nuevas: 0 }); q.n++; if (!x.revisado) q.nuevas++;
     if ((van[x.tipo] = (van[x.tipo] || 0) + 1) <= primeros) out.push(x);
   });
@@ -180,7 +187,7 @@ function phPrimeros_(lista, n, primeros) {
 }
 /* La app: pruebasHistorial { primeros? } → { ok, tipos, recientes, lista, archivo, archivo_n, archivo_dias } con «revisado» en
    cada una; con primeros, solo lo de arriba (phPrimeros_), las primeras del Archivo y además { parcial, cuantos, total }.
-   El Archivo (las archivadas a mano y las «Ya en la app» resueltas hace PH_AUTO_DIAS_ días) va aparte, al final. */
+   El Archivo (las archivadas a mano y las ya hechas resueltas hace PH_AUTO_DIAS_ días) va aparte, al final. */
 function pruebaHistorialApi_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   var todas = pruebaHistorialGuardado_(adm), rev = revisadoLeer_(adm);

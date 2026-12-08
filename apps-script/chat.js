@@ -546,8 +546,8 @@ function chatPagina_(filas, b) {
 function chatTemaNombres_() {
   var m = {}; temaFilas_().forEach(function (t) { var n = temaCorto_(t); if (n && !/^pedido$/i.test(n)) m[t.id] = n; }); return m;
 }
-/* Los temas de un chat: { id, nombre, esfera (la del mensaje más reciente que la tiene), n (mensajes), ult (ISO), texto (lo
-   último que dijo Alma, corto) }.
+/* Los temas de un chat: { id, nombre, esfera (la del mensaje más reciente que la tiene; para el archivo), ruta (Proyecto ›
+   Subproyecto), n (mensajes), ult (ISO), texto (lo último que dijo Alma, corto) }.
    Pura: filas en orden (opFilas_), nombres = chatTemaNombres_. */
 function chatTemasDe_(filas, nombres) {
   var m = {}, orden = [];
@@ -557,7 +557,7 @@ function chatTemasDe_(filas, nombres) {
     x.n++; if (String(f.ts) > x.ult) x.ult = String(f.ts); if (f.esfera) x.esfera = chatEsfera_(f.esfera) || x.esfera;
     if (f.de === 'alma' && f.texto) x.texto = String(f.texto).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
   });
-  orden.forEach(function (x) { x.esfera = x.esfera || 'Propósito'; });
+  orden.forEach(function (x) { x.esfera = x.esfera || 'Propósito'; x.ruta = proyectoRuta_({ nombre: x.nombre, esfera: x.esfera, resumen: x.texto }); });   // Proyecto › Subproyecto (proyectoruta.js); la esfera queda para el archivo
   return orden;
 }
 function chatTemasDelAdmin_(email) { return chatTemasDe_(opFilas_(email, 3000), chatTemaNombres_()); }

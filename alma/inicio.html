@@ -1905,17 +1905,18 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-07-reportes"></script>
+<script src="../js/sa-nav.js?v=2026-12-08-proyectos"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-07-armazon-deslizar-c"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
-<script src="../js/alma-bento.js?v=2026-12-06-latido"></script>
+<script src="../js/alma-bento.js?v=2026-12-08-nube-o-gif"></script>
 <script src="../js/alma-tablero.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
-<script src="../js/alma-piensa.js?v=2026-12-08-nube-piensa"></script>
+<script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
+<script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -2008,7 +2009,7 @@ window.SAPulso = {
     if (v && v.setContexto) { try { v.setContexto({ vista: "Inicio de la app de Alma", nombre: String(nombre || "").split(" ")[0] }); } catch (e) {} }
     SANav.update({ alma: v ? vozConAvisos(v) : v });
     /* Solo en la app de Alma: el tercer botón con lo que Claude dejó pendiente (si es el admin principal) */
-    /* Pendientes por esfera (pendientes.js): lo que Alma resolvió, lo de Claude y los cambios por unir, con los íconos de las esferas del inicio */
+    /* Centro de mando (pendientes.js): lo que Alma resolvió, lo de Claude y los cambios por unir, por Proyecto › Subproyecto */
     /* las áreas también salen de la foto, así las esferas abren al primer toque; las frescas llegan por detrás */
     var fa = fotoLeer("areas"); if (fa && !AR.datos) { areasAplicar(fa.datos); orbitaArmar(); }
     areasIniciar();   // nada en fila (regla 7): las áreas se piden junto con pendientes y notificaciones, sin esperar
@@ -5645,6 +5646,8 @@ window.SAPulso = {
     });
     if (!mejor) return null;
     var g = { cx: mejor.left + mejor.width / 2, cy: mejor.top + mejor.height / 2, R: mejor.width / 2, W: innerWidth, H: innerHeight }, a = P.geo;
+    var vis = { x: g.cx, y: g.cy, d: mejor.width };   // la roca como se ve ahora (con la siesta o una escena encima): la nube la compara con su lugar
+    g.vis = vis;
     /* Con la voz la roca crece hasta 20 % y se estira (gelatina): las órbitas no la siguen (Juan, 14-nov-2026). El radio sale
        del tamaño de la roca sin voz ni respiración (SANav.piedra); el centro, del mismo resorte (sin la caja medida). */
     var pz = null; try { pz = window.SANav && SANav.piedra ? SANav.piedra() : null; } catch (e) { pz = null; }
@@ -5656,7 +5659,7 @@ window.SAPulso = {
     if (pz && pz.s > 0 && isFinite(pz.x) && isFinite(pz.y)) { g.cx = pz.x; g.cy = pz.y; g.R = pz.s / 2; P.geo = g; return g; }
     /* Sin la piedra (solo el botón, que respira ±3 % por CSS): las órbitas no siguen la respiración de la caja medida, solo
        cuando de verdad se mueve o cambia de tamaño. */
-    if (a && Math.abs(g.R - a.R) < 10 && Math.abs(g.cx - a.cx) < 6 && Math.abs(g.cy - a.cy) < 6) { a.W = g.W; a.H = g.H; return a; }
+    if (a && Math.abs(g.R - a.R) < 10 && Math.abs(g.cx - a.cx) < 6 && Math.abs(g.cy - a.cy) < 6) { a.W = g.W; a.H = g.H; a.vis = vis; return a; }
     P.geo = g; return g;
   }
   function queModo(g) {
@@ -5728,10 +5731,10 @@ window.SAPulso = {
     } else if (P.n) P.n.classList.remove("on");
     if (modo !== "orbita") avionSuelta();
     /* la nube «Escucha lo que pienso» (js/alma-piensa.js): en su capa (#pob-nube, a la altura de las órbitas, sin física
-       que la baje), quieta arriba de la roca (ella decide cuándo moverse); con el contador, el contador abre la lista */
-    var vivos = ids.filter(function (k) { return !P.s[k].sale && !P.s[k].archivo; }).length, ol = orbitas(g).largo;
-    nubecita(modo === "orbita" && vivos ? { cx: g.cx, cy: g.cy, r: g.R, R: ol.ry, rx: ol.rx, W: g.W, H: g.H, capa: $("pob-nube"), evitar: nubeEvitar,
-      quieta: document.documentElement.hasAttribute("data-siesta") } : null, vivos);
+       que la baje), a la izquierda debajo de la Carpeta; solo con pedidos en curso (nubeEnCurso); ella se va si la roca sale
+       de su lugar (g.vis). Con el contador, el contador abre la lista. */
+    var enCurso = nubeEnCurso(P.s), ol = orbitas(g).largo;
+    nubecita(modo === "orbita" && enCurso ? { cx: g.cx, cy: g.cy, r: g.R, vis: g.vis, R: ol.ry, rx: ol.rx, W: g.W, H: g.H, capa: $("pob-nube"), carpeta: nubeCarpeta(), evitar: nubeEvitar } : null, enCurso);
     if (modo === "orbita") {
       var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }), usadas = { rapido: 0, largo: 0 }, pos = [];
       if (av) {
@@ -5777,15 +5780,27 @@ window.SAPulso = {
     P.raf = requestAnimationFrame(cuadro);
   }
   function nubecita(g, n) { try { if (window.AlmaPiensa && AlmaPiensa.nube) AlmaPiensa.nube(g, n); } catch (e) {} }
-  /* Lo que la nube no tapa: botones y textos que se ven (con su caja de letras, no la del renglón entero). Lo de la capa de
-     las órbitas no cuenta (los anillos se mueven; sus nombres ya esquivan la nube). Se mide solo cuando la nube se ubica. */
+  /* Cuántos pedidos siguen EN CURSO (Juan, 8-dic-2026: «cuando hayan procesos activos, aparece la nube; cuando no hay
+     procesos activos, desaparece»): los que ya terminaron (listo o fallo), los que se van y los archivos en órbita no cuentan. */
+  function nubeEnCurso(s) {
+    return Object.keys(s).filter(function (k) { var x = s[k]; return x.estado === "en_curso" && !x.sale && !x.archivo; }).length;
+  }
+  /* La caja del botón de la Carpeta (la nube va debajo); null si no está a la vista. */
+  function nubeCarpeta() {
+    var b = $("b-arch"); if (!b || b.hidden || b.style.visibility === "hidden") return null;
+    var r = b.getBoundingClientRect(); return r.width && r.height ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } : null;
+  }
+  /* Lo que la nube no tapa: botones y textos que se ven (con su caja de letras, no la del renglón entero) y el riel del iPad.
+     La hora (#tb-hora) y el saludo cuentan aunque estén escondidos un momento: es su lugar y vuelven. Lo de la capa de las
+     órbitas no cuenta (los anillos se mueven; sus nombres ya esquivan la nube). Se mide solo cuando la nube se ubica. */
   function nubeEvitar() {
     var l = [];
-    document.querySelectorAll("button, .hola.on, .aviso, #sa-nav-root .san-ov-st, #sa-nav-root .san-ov-cap").forEach(function (e) {
+    document.querySelectorAll("button, .hola.on, #tb-hora, .lado-riel.on, .aviso, #sa-nav-root .san-ov-st, #sa-nav-root .san-ov-cap").forEach(function (e) {
       if (e.closest("#pob, #pob-nube")) return;
-      if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
-      var cs = getComputedStyle(e), b = e.getBoundingClientRect(); if (cs.visibility === "hidden" || +cs.opacity < .15 || !b.width || !b.height) return;
-      if (e.tagName !== "BUTTON") {
+      var suyo = e.id === "tb-hora" || e.id === "hola";   // su lugar, aunque ahora esté en un fundido
+      if (!suyo && e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+      var cs = getComputedStyle(e), b = e.getBoundingClientRect(); if (!b.width || !b.height || (!suyo && (cs.visibility === "hidden" || +cs.opacity < .15))) return;
+      if (e.tagName !== "BUTTON" && !e.classList.contains("lado-riel")) {
         if (!(e.textContent || "").trim()) return;
         try { var rg = document.createRange(); rg.selectNodeContents(e); var t = rg.getBoundingClientRect(); if (t.width) b = t; } catch (x) {}
       }

@@ -33,7 +33,7 @@ function caja(o) {
     AGENTE_CANAL_: o.canal === undefined ? 'llamada' : o.canal
   };
   vm.createContext(ctx);
-  ['calprops.js', 'episnap.js', 'tarjeta.js', 'promesas.js', 'tablero.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
+  ['proyectoruta.js', 'calprops.js', 'episnap.js', 'tarjeta.js', 'promesas.js', 'tablero.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
   return { X: ctx, cache };
 }
 const tipos = (t) => (t.cuadros || []).map((c) => c.tipo);
@@ -84,7 +84,7 @@ const RUTA = { persona: 'todos', trabajos: [
   ok(!/55551234/.test(texto(t)), '2 · tareas: sin teléfonos');
 }
 { const t = X.tdPendientes_({ ok: true, atencion: [{ titulo: 'Unir el cambio', area: 'Propósito' }, { titulo: 'Decidir precio', area: 'Finanzas' }, { titulo: 'Otro', area: 'Propósito' }] });
-  ok(t && t.cuadros[0].v === '3' && tipos(t).join() === 'numero,barras,lista', '1 · pendientes: cuántos, por esfera y los primeros');
+  ok(t && t.cuadros[0].v === '3' && tipos(t).join() === 'numero,barras,lista', '1 · pendientes: cuántos, por proyecto (nunca por esfera) y los primeros');
 }
 { const t = X.tdPromesas_([{ huesped: 'Ana Gil', que: 'mandarle la factura', vence: 'hoy 18:00', estado: 'vencida' }, { huesped: 'Pedro', que: 'el wifi', vence: 'mañana' }]);
   ok(t && t.cuadros[1].v === '1' && t.cuadros[2].items[0].tono === 'alerta', '1 · promesas: las vencidas primero y en rojo');

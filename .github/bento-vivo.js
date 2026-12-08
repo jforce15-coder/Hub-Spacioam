@@ -202,7 +202,7 @@ ok(/AlmaBento\.gifCabe\(\)/.test(AGIF) && /AlmaBento\.gifCuadro\(\)/.test(AGIF) 
 const GV = (INICIO.match(/\n  \.gv \{[\s\S]*?\}\n/) || [''])[0];
 ok(/background: rgba\((2\d|3\d), ?(2\d|3\d), ?(2\d|3\d), ?\.[3-6]\d?\)/.test(GV) && /-webkit-backdrop-filter: blur\(\d+px\) saturate/.test(GV) && /backdrop-filter: blur/.test(GV), '5 · la ventana es vidrio gris oscuro translúcido (frosted, con su prefijo -webkit-)');
 ok(!/#CFE6DE|#F7EBC6/i.test(INICIO), '5 · sin el verde de antes');
-ok(/function lugar\(\)[\s\S]{0,400}rocaRect\(\)/.test(BENTO) && /abajo = rb\.top - /.test(BENTO) && /y: Math\.round\(abajo - h\)/.test(BENTO), '5 · la ventana va arriba de la roca, sin tocar su halo (la sigue al centro o a la esquina)');
+ok(/function lugar\(\)[\s\S]{0,480}rocaRect\(\)/.test(BENTO) && /abajo = rb\.top - /.test(BENTO) && /y: Math\.round\(abajo - h\)/.test(BENTO), '5 · la ventana va arriba de la roca, sin tocar su halo (la sigue al centro o a la esquina)');
 ok(/AlmaBento\.gifTema\(abierta \? t : null\)/.test(INICIO), '5 · en el teléfono la ventana sigue el tema de lo que se habla');
 ok(!/CADA = 8000/.test(BENTO) && /PAUSA_ANCHA = 120000, PAUSA_TEL = 360000/.test(BENTO) && /VISTA = 7000/.test(BENTO), '5 · ya no rota: asoma con un GIF unos segundos y descansa (2 min en pantalla ancha, 6 en el teléfono)');
 ok(/var p = \(ahora < V\.hasta && B\.gifs && !escucha\(\)\) \|\| broma \? lugar\(\) : null/.test(BENTO) && /classList\.remove\("on", "listo"\)/.test(BENTO), '5 · fuera de su momento la ventana se va (y el saludo vuelve)');

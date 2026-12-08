@@ -158,14 +158,14 @@ function tdTareas_(tareas, hoy) {
     datos: [l.length + ' abiertas', venc + ' vencidas'], detalle: l.slice(0, 8).map(function (t) { return tdTxt_(t.texto, 70); }), resumen: 'las tareas abiertas' });
 }
 
-/* ── Lo que espera su sí en Pendientes (solo el principal): cuántos, por esfera y los primeros ── p: pendientesTodo_ */
+/* ── Lo que espera su sí en Pendientes (solo el principal): cuántos, por proyecto (nunca por esfera; proyectoruta.js) y los primeros ── p: pendientesTodo_ */
 function tdPendientes_(p) {
   if (!p || !p.ok) return null;
   var l = p.atencion || [], por = {};
-  l.forEach(function (x) { var a = String(x.area || 'Alma'); por[a] = (por[a] || 0) + 1; });
+  l.forEach(function (x) { var a = (x.ruta || proyectoRuta_(x)).proyecto; por[a] = (por[a] || 0) + 1; });
   var cuadros = [tdNumero_('n', 'Esperan tu sí', l.length, '', l.length ? 'aviso' : '', 1)];
-  cuadros.push(tdBarras_('por_esfera', 'Por esfera', Object.keys(por).map(function (a) { return { t: a, n: por[a] }; }), true, 3));
-  cuadros.push(tdLista_('lista', 'Lo primero', l.map(function (x) { return { t: '', v: tdTxt_(x.titulo || x.resumen, 70), d: tdTxt_(x.area, 20) }; }), '', 2));
+  cuadros.push(tdBarras_('por_proyecto', 'Por proyecto', Object.keys(por).map(function (a) { return { t: a, n: por[a] }; }), true, 3));
+  cuadros.push(tdLista_('lista', 'Lo primero', l.map(function (x) { return { t: '', v: tdTxt_(x.titulo || x.resumen, 70), d: tdTxt_((x.ruta || proyectoRuta_(x)).texto, 40) }; }), '', 2));
   return tdTablero_('pendientes', { titulo: l.length ? l.length + (l.length === 1 ? ' pendiente' : ' pendientes') : 'Nada esperando tu sí', etiqueta: 'Pendientes', cuadros: cuadros,
     datos: [l.length + ' esperan tu sí'], detalle: l.slice(0, 8).map(function (x) { return tdTxt_(x.titulo || x.resumen, 70); }), resumen: 'lo que espera tu sí en el Centro de mando' });
 }

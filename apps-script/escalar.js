@@ -143,6 +143,34 @@ function escalarEscribir_(l) {
 function escalarGuardar_(e) {
   var l = escalarEntregas_().filter(function (x) { return x.id !== e.id; }); l.push(e); escalarEscribir_(l); return e;
 }
+/* ── Descartar una escalación (Juan, 8-dic-2026: cerró «Bloqueo temporal…» y seguía en la órbita como «En desarrollo») ──
+   El único camino para dejarla «descartada»: ya no se une, no se publica ni se entrega (escalarRevisar_ y escalarDeMicro_
+   no miran ese estado) y la órbita y Lo que pienso no la muestran (orbitaDesarrollo_). Lo llaman los cierres a mano de su
+   microproyecto (microCerrar_, micro_estado del robot), «Descartar» en Lo que pienso (piensaCerrar_) y el robot
+   escalar_cerrar. buscar: el id de la escalación (con o sin «es») o el id de su microproyecto. Con todas = false solo
+   toca las que siguen vivas (pedido … entregando); con true, también una con falla o ya entregada (sale de la lista).
+   Devuelve cuántas cambió. No es el cierre de cuando Claudio responde sin PR: ese la entrega (escalarAlResponder_). */
+function escalarDescartar_(buscar, motivo, todas) {
+  var q = String(buscar || '').trim(); if (!q) return 0;
+  var sin = q.replace(/^es/, ''), l = escalarEntregas_(), n = 0;
+  l.forEach(function (e) {
+    var esa = String(e.micro || '') === q || String(e.id || '') === q || String(e.id || '') === sin || 'es' + String(e.id || e.micro || '').replace(/\W/g, '') === q;
+    if (!esa || e.estado === 'descartada') return;
+    if (!todas && !/^(pedido|por_unir|publicando|publicado|entregando)$/.test(e.estado)) return;
+    e.estado = 'descartada'; e.fin = Date.now(); e.causa = String(motivo || 'Descartada').slice(0, 300); n++;
+  });
+  if (n) { escalarEscribir_(l); try { CacheService.getScriptCache().remove('escalar_t'); } catch (er) {} }
+  return n;
+}
+/* Robot escalar_cerrar { id | micro, motivo }: una sesión de Claude Code cierra una escalación que quedó colgada. */
+function escalarCerrarRobot_(b) {
+  b = b || {};
+  var q = String(b.id || b.micro || '').trim(), motivo = String(b.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!q) return { ok: false, error: 'Falta el id de la escalación o de su microproyecto (id o micro).' };
+  if (!motivo) return { ok: false, error: 'Falta el motivo.' };
+  var n = escalarDescartar_(q, 'Cerrada por una sesión de Claude Code: ' + motivo, true);
+  return n ? { ok: true, descartadas: n } : { ok: false, error: 'No encontré una escalación abierta con ese id o micro.' };
+}
 function escalarDeMicro_(micro) { return micro ? escalarEntregas_().filter(function (e) { return e.micro === micro && /^(pedido|por_unir)$/.test(e.estado); })[0] || null : null; }
 
 /* ── Claude respondió (paraClaudeRespuesta_). Devuelve 'unir' (Alma lo une y entrega: sin «Unir» para Juan), 'entregado'

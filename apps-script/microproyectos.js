@@ -272,7 +272,13 @@ function microRevisar_() {
 }
 /* Su PR se unió mientras Claudio preguntaba: queda unido sin otro aviso (Juan ya lo unió) y sin pregunta abierta. */
 function microFinPr_(m, info) { m.estado = MICRO_ESTADOS_.unido; m.unido = (info && info.unido) || new Date().toISOString(); m.opciones = []; m.ultima_pregunta = ''; microGuardar_(m); }
-function microCerrar_(id) { var m = microLeer_(id); if (!m) return { ok: false, error: 'no existe' }; m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; microGuardar_(m); return { ok: true }; }
+/* Cerrar a mano (Juan o una sesión): también su escalación, si la tiene (escalarDescartar_), para que no siga en la órbita. */
+function microCerrar_(id, motivo) {
+  var m = microLeer_(id); if (!m) return { ok: false, error: 'no existe' };
+  m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; microGuardar_(m);
+  try { escalarDescartar_(m.id, motivo || 'Microproyecto cerrado'); } catch (e) { console.error('microCerrar_ escalar: ' + e); }
+  return { ok: true };
+}
 
 /* Juan responde a lo que Claude preguntó (botón de opción o «Responder» en Pendientes, o la opción en su chat):
    es un ajuste del mismo microproyecto y sale directo a Claude con el historial (el toque ya es su «sí»). */

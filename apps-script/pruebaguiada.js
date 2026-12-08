@@ -221,7 +221,7 @@ function pruebaEstadoDe_(m, porId) {
   return { k: 'por probar', pasos: pruebaPasos_(m, pr) };
 }
 
-/* ── Pendientes, pestaña «Pruebas»: agrupadas por esfera › proyecto, y «Probadas hoy» (las de las últimas 36 h; la app
+/* ── Pendientes, pestaña «Pruebas»: agrupadas por Proyecto › Subproyecto (proyectoruta.js; nunca por esfera), y «Probadas hoy» (las de las últimas 36 h; la app
    las corta en su día). No suman a nada: van aparte de atencion, areas y total (pendientes.js). ── */
 function pruebaTarjetas_(adm) {
   var todas = microFilasTodas_(), porId = {}, email = String(adm && adm.email || '').toLowerCase(), ahora = Date.now();
@@ -232,7 +232,7 @@ function pruebaTarjetas_(adm) {
     var e = pruebaEstadoDe_(m, porId); if (!e) return;
     var v = regVista_(m), g = m.guion || {}, n = (e.pasos || g.pasos || []).length;
     var donde = []; (e.pasos || g.pasos || []).forEach(function (p) { var d = PRUEBA_DONDE_[p.donde]; if (d && donde.indexOf(d) < 0) donde.push(d); });
-    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.area, estado: e.k,
+    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta, estado: e.k,
       pasos: n, donde: donde.slice(0, 2).join(' · '), necesita: g.necesita || '', minutos: g.minutos || 0, build: g.build || '', ts: e.ts || Number(m.actualizado) || 0,
       desde: Number(m.actualizado) || 0 };
     if (e.medias) { o.medias = true; o.paso = e.paso; }
@@ -246,7 +246,8 @@ function pruebaTarjetas_(adm) {
     lista.push(o);
   });
   var orden = { 'por probar': 0, revisa: 1, pregunta: 1, arreglo: 1, revisado: 2 };
-  lista.sort(function (a, b) { return REG_ESFERAS_.indexOf(a.esfera) - REG_ESFERAS_.indexOf(b.esfera) || a.proyecto.localeCompare(b.proyecto, 'es') || (orden[a.estado] - orden[b.estado]) || b.desde - a.desde; });
+  var ordenP = PROYECTOS_.map(function (x) { return x.k; });
+  lista.sort(function (a, b) { return ordenP.indexOf(a.ruta.k) - ordenP.indexOf(b.ruta.k) || a.proyecto.localeCompare(b.proyecto, 'es') || (orden[a.estado] - orden[b.estado]) || b.desde - a.desde; });
   probadas.sort(function (a, b) { return b.ts - a.ts; });
   return { lista: lista, probadas: probadas, total: lista.length };
 }
@@ -507,7 +508,7 @@ function pruebaSimularRobot_(b) {
   var out = { ok: true, pasos: [] }, nombre = 'Prueba simulada del robot ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
   var g = { pasos: [{ haces: 'Abre el Centro de mando y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
     { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', banco: 'banco-simulado-del-robot' };
-  var u = regUpsert_({ nombre: nombre, esfera: 'Propósito', area: 'Spacio AM › Pruebas del robot', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
+  var u = regUpsert_({ nombre: nombre, ruta: 'Alma App › Centro de mando', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
   out.upsert = { ok: u.ok, error: u.error || '', estado: u.proyecto && u.proyecto.estado };
   if (!u.ok) return out;
   var pid = u.id, t0 = pruebaTarjetas_(adm), vista = t0.lista.filter(function (p) { return p.proyecto_id === pid; })[0];

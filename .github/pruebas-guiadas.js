@@ -98,7 +98,8 @@ ok(P.ok && P.pruebas && P.pruebas.total === 2 && P.pruebas.lista.every(p => p.es
 ok(P.total === 1 && P.atencion.length === 1 && P.atencion[0].titulo === 'Llave de Meta', '2 · y no entran al número: solo cuenta lo que pide un sí');
 ok(P.areas.every(z => z.total === P.atencion.filter(x => x.area === z.k).length), '2 · ni al arco de esferas');
 const al = P.pruebas.lista.find(p => p.proyecto_id === ALICE);
-ok(al && al.esfera === 'Propósito' && al.proyecto === 'Spacio AM › Alma' && al.pasos === 2 && /2 pasos · en una llamada · caminando · AirPods/.test(al.linea), '2 · cada prueba con esfera › proyecto, cuántos pasos, dónde y qué se necesita');
+ok(al && al.ruta && / › /.test(al.ruta.texto) && al.proyecto === al.ruta.subproyecto && al.pasos === 2 && /2 pasos · en una llamada · caminando · AirPods/.test(al.linea), '2 · cada prueba con su Proyecto › Subproyecto (nunca la esfera), cuántos pasos, dónde y qué se necesita (' + (al && al.ruta && al.ruta.texto) + ')');
+ok(P.proyectos && P.proyectos.length && P.atencion.every(x => x.ruta && x.ruta.k), '2 · Pendientes trae cada cosa con su ruta y la lista de proyectos para agrupar');
 ctx.A_ = JUAN; ok(R('regResumen_(A_)').espera === 1 && R('regResumen_(A_)').por_probar === 2, '2 · el Panel de Claudio no las cuenta como «espera tu decisión»');
 const nav = fs.readFileSync(path.join(DIR, '..', 'js', 'sa-nav.js'), 'utf8');
 ok(/AL\.pend = \[\]\.concat\(r\.atencion \|\| \[\], r\.leer \|\| \[\], r\.listo \|\| \[\]\)/.test(nav), '2 · el globo de Pendientes cuenta atención, leer y listo (las pruebas no)');

@@ -210,7 +210,14 @@
       bo.classList.contains("orbita-on") || bo.classList.contains("vv-arriba")) return null;
     var b = h.getBoundingClientRect(); return b.width && b.height ? b : null;
   }
+  /* O la nube o el GIF (Juan, 8-dic-2026: «Cuando la nube esté presente, no vamos a reproducir los GIF que aparecen arriba
+     de la cabeza de Alma (los de dentro de la nube sí): o es la nube o es el GIF cuadrado que tenemos, no los dos al mismo
+     tiempo»). La única regla: mientras la nube «Escucha lo que pienso» está en el inicio (js/alma-piensa.js, nubePresente),
+     esta ventana no tiene lugar, ni para el GIF del tema ni para la broma (gifCabe dice que no: la broma va al chat o no
+     sale). Sin nube, vuelve como antes. Lo revisa .github/nube-piensa.js. */
+  function nubeManda() { try { return !!(w.AlmaPiensa && w.AlmaPiensa.nubePresente && w.AlmaPiensa.nubePresente()); } catch (e) { return false; } }
   function lugar() {
+    if (nubeManda()) return null;
     /* con el chat escrito abierto la roca está en su botón de enviar: en pantalla ancha la ventana va arriba de la columna
        de la imagen (geoChat); en el teléfono el chat ocupa la pantalla y la ventana se esconde */
     if (chatAbierto()) { var gc = geoChat(); return gc && gc.gifv ? { x: gc.gifv.x, y: gc.gifv.y, w: gc.gifv.w, h: gc.gifv.h, sinHola: false } : null; }

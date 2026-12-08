@@ -115,6 +115,10 @@ Cada app siguiente (Hub, login, Hola, Epi, Grow, Mi) repite solo el paso 8, cuan
 **Límites y riesgos conocidos**
 - Google permite 200 versiones por proyecto (el Mudador avisa desde 180) y la API de Apps Script tiene cuotas diarias por
   cuenta para crear proyectos y subir código: de sobra para 7 apps y unas decenas de publicaciones al día.
+  El aviso llega como UNA tarjeta para Juan en el Centro de mando («Borrar versiones viejas de Apps Script», con el enlace al
+  editor y los 3 pasos; `mudVersionesAviso_` con el robot del Hub, `proyecto_upsert`), también cuando ya no deja publicar
+  (200 de 200), y se cierra sola al bajar de 180 (8-dic-2026). La llave del robot se guarda una vez con la acción
+  `guardar_robot` del Mudador (en sus Propiedades, nunca en GitHub).
 - La app web del Mudador queda «cualquiera» con la llave: quien tenga la llave puede subir código que corre como alma@. Si
   se filtra: correr `nuevaLlave` y cambiar el secreto.
 - El paso 6 es el único donde Juan ve la llave (en su propio registro de ejecución, solo visible para alma@).

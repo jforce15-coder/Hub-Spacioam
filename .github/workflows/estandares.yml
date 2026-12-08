@@ -95,6 +95,10 @@ jobs:
         # La parte del navegador (Playwright, toques de verdad en el inicio) es .github/anillos-tocables-navegador.js: se corre a mano.
         run: node .github/anillos-tocables.js .
 
+      - name: Lo que pienso en dos fases - la librería, narrar los últimos pasos, cerrar de verdad y una sola barra para preguntar
+        # 8-dic-2026: Juan perdió «Narrar», pidió la librería de las órbitas y la barra «Pregúntame» en otras pantallas; «Descartar» no cerraba nada.
+        run: node .github/lo-que-pienso.js .
+
       - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .
@@ -715,9 +719,12 @@ jobs:
       - name: Publicar páginas, el Hub sube a Cloudflare solo lo servido que cambió y su llave no sale del Hub (dobles)
         # 6-dic: lo que unen Claudio por la API o Alma tiene que salir en hub.spacioam.com sin una sesión de Claude Code (Decisión 006).
         run: node .github/publicar-kv.js apps-script
-      - name: Registro de proyectos, una sola hoja para Claudio de la app y las sesiones de Claude Code, upsert sin borrar, filtros, Claudio ve los dos orígenes, la vista por esfera y nada personal (dobles)
+      - name: Registro de proyectos, una sola hoja para Claudio de la app y las sesiones de Claude Code, upsert sin borrar, filtros, Claudio ve los dos orígenes, la vista por Proyecto › Subproyecto y nada personal (dobles)
         # 24-nov-2026: Juan no veía qué quedaba pendiente entre la sesión de Claude Code y Claudio de la app.
         run: node .github/registro-proyectos.js apps-script
+      - name: Proyecto › Subproyecto, una sola función (proyectoRuta_) y ningún texto ni agrupación para Juan por esfera (dobles)
+        # 8-dic-2026 (Decisión 018): «no me pongas las esferas… tenemos que hablar en función de proyectos y de proyectos dentro del proyecto».
+        run: node .github/proyecto-ruta.js .
       - name: Pruebas guiadas, «por probar» con su guion no cuenta en Pendientes, la prueba paso a paso, su registro solo en lo privado para Claudio y el Modo calle con la voz local (dobles)
         # 26-nov-2026 (#1063): Juan tenía 12 pendientes que solo eran «pruébalo» y no recordaba cómo probar lo que pidió.
         run: node .github/pruebas-guiadas.js apps-script

@@ -28,7 +28,7 @@ const fJuan = ficha({ caller_type: 'juan', caller_name: 'Juan' }, '50200000001')
 const fTec = ficha({ caller_type: 'equipo', caller_name: 'Pedro' }), fDesc = ficha({ caller_type: 'externo' });
 const fHues = ficha({ caller_type: 'externo', verified: true, code: 'X1', guest_name: 'A B', property: 'Z', check_in: '2026-11-26', check_out: '2026-11-29', today: '2026-11-21', stay: 'antes_del_checkin', momento: R('vozMomento_')('antes_del_checkin', '2026-11-26', '2026-11-29') });
 ok(/SOLO CON JUAN/.test(fJuan) && /MEJORAS DEL SISTEMA/.test(fJuan) && /AVÍSAME CUANDO/.test(fJuan) && /DERIVAR A CLAUDIO/.test(fJuan), 'B2 · la ficha de Juan trae mejoras, derivar a Claudio y avísame cuando');
-ok(/FORMATO CON JUAN/.test(fJuan) && /UNA decisión a la vez/.test(fJuan), 'formato de Juan · en su ficha (esfera y proyecto, una decisión a la vez)');
+ok(/FORMATO CON JUAN/.test(fJuan) && /UNA decisión a la vez/.test(fJuan) && /proyecto › subproyecto/.test(fJuan) && !/por esfera y/.test(fJuan), 'formato de Juan · en su ficha (proyecto › subproyecto, nunca esfera; una decisión a la vez)');
 ok(/NUNCA lookup_reservation NI hospitable_router/.test(fJuan) && /NUNCA lookup_reservation NI hospitable_router/.test(fAdm), 'A1 · la ficha de un administrador prohíbe lookup_reservation y hospitable_router');
 ok(!/SOLO CON JUAN/.test(fAdm) && !/FORMATO CON JUAN/.test(fAdm), 'B2 · otro administrador no recibe lo de Juan');
 ok(!/CON UN ADMINISTRADOR/.test(fTec), 'A1 · alguien del equipo que no es administrador no recibe la regla de administrador');

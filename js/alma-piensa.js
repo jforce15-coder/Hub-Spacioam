@@ -107,10 +107,21 @@
     }
   }
   function haloDe(q) { try { return w.SANav && SANav.halo ? SANav.halo(q === "claudio" ? "claudio" : "alma") : ""; } catch (e) { return ""; } }
-  function decir(t, q) {
-    var v = w.SAPrueba && SAPrueba.voz;
-    if (v && v.decir) { try { return Promise.resolve(v.decir(t, q)).catch(function () {}); } catch (e) {} }
-    return espera(Math.min(9000, 900 + t.length * 55));
+  /* Se dice y se escribe CON LA VOZ QUE SUENA (Juan, 8-dic-2026; Decisión 019 (docs/decisiones/019-narrar-con-la-voz.md)):
+     SAPrueba.narrar (js/sa-prueba.js) es la única pieza que narra; esto solo pone dónde se escribe. o: { bx: la burbuja (con
+     sus puntitos de «escribiendo…» hasta que la voz suena) | en: el elemento donde se escribe; texto: lo que se escribe si no
+     es lo mismo que se dice; empieza(): cuando la voz empieza a sonar }. Sin o, solo se dice. Si la cortas, queda la frase
+     entera. */
+  function conVoz(dicho, q, o) {
+    o = o || {}; var escrito = o.texto != null ? String(o.texto) : dicho, pt = o.en || null, tx = null, cur = null, ult = 0;
+    var escribe = o.bx || o.en ? function (parcial, fin) {
+      if (!tx) { if (o.bx) { o.bx.innerHTML = ""; pt = el("p", "ap-bt"); o.bx.appendChild(pt); } else pt.textContent = ""; tx = d.createTextNode(""); cur = el("span", "cur"); pt.appendChild(tx); pt.appendChild(cur); }
+      tx.nodeValue = parcial; if (fin && cur.parentNode) cur.remove();
+      if (o.bx && (fin || parcial.length - ult >= 24)) { ult = parcial.length; apilar(); }
+    } : null;
+    var N = w.SAPrueba && SAPrueba.narrar;
+    if (!N) { if (o.empieza) o.empieza(); if (escribe) escribe(escrito, true); return espera(Math.min(9000, 900 + dicho.length * 55)); }
+    return Promise.resolve(N(dicho, { quien: q, texto: escrito, escribir: escribe, empieza: o.empieza, entero: RM })).catch(function () {});
   }
   function callar() { var v = w.SAPrueba && SAPrueba.voz; try { if (v && v.callar) v.callar(); } catch (e) {} }
   function apilar() {
@@ -124,18 +135,6 @@
     var bx = el("div", "ap-bx"); b.appendChild(h); b.appendChild(bx); $(".ap-pila", A.root).appendChild(b);
     void b.offsetWidth; apilar(); return bx;
   }
-  function escribir(p, t, n) {
-    var i = 0, cur = el("span", "cur"); p.textContent = ""; var tx = d.createTextNode(""); p.appendChild(tx); p.appendChild(cur);
-    return new Promise(function (ok) {
-      (function paso() {
-        if (n !== A.corre) { tx.nodeValue = t; cur.remove(); return ok(); } /* si la cortas, queda la frase entera */
-        i = Math.min(t.length, i + (RM ? t.length : 2)); tx.nodeValue = t.slice(0, i);
-        if (i % 24 === 0) apilar();
-        if (i >= t.length) { cur.remove(); apilar(); return ok(); }
-        setTimeout(paso, 140);
-      })();
-    });
-  }
   function escuchar() {
     var x = A.dato || {}, L = (x.pensamientos || []).slice(-5), q = x.quien === "claudio" ? "claudio" : "alma", r = A.root, n = ++A.corre;
     if (!L.length) return;
@@ -148,13 +147,11 @@
         var bx = burbuja(q, p.ts), esc = el("div", "ap-esc"); esc.innerHTML = "<i></i><i></i><i></i>"; bx.appendChild(esc);
         return espera(RM ? 300 : 1100 + (k ? 400 : 0)).then(function () {
           if (!vivo()) return;
-          bx.innerHTML = ""; var pt = el("p", "ap-bt"); bx.appendChild(pt);
-          var habla = decir((k ? "Mmm… " : "") + p.texto, q);
-          return Promise.all([habla, escribir(pt, p.texto, n)]).then(function () {
+          return conVoz((k ? "Mmm… " : "") + p.texto, q, { bx: bx }).then(function () {
             if (!vivo() || !p.img || !p.img.src) return;
             var f = el("div", "ap-img"), im = el("img"); im.src = p.img.src; im.alt = p.img.alt || ""; f.appendChild(im); bx.appendChild(f);
             void f.offsetWidth; f.classList.add("ve"); im.onload = apilar; setTimeout(apilar, 60);
-            return Promise.all([decir(p.img.narra || p.img.alt || "Mira, así se ve.", q), espera(RM ? 300 : 2600)]);
+            return Promise.all([conVoz(p.img.narra || p.img.alt || "Mira, así se ve.", q), espera(RM ? 300 : 2600)]);
           }).then(function () { return vivo() ? espera(RM ? 200 : 650) : null; });
         });
       });
@@ -183,8 +180,8 @@
   function dicho(q, tx, n) {
     var bx = burbuja(q, 0), esc = el("div", "ap-esc"); esc.innerHTML = "<i></i><i></i><i></i>"; bx.appendChild(esc); bajar();
     return espera(RM ? 200 : 850).then(function () {
-      if (n !== A.corre) { bx.parentNode.remove(); return; } bx.innerHTML = ""; var pt = el("p", "ap-bt"); bx.appendChild(pt);
-      return Promise.all([decir(tx, q), escribir(pt, tx, n)]);
+      if (n !== A.corre) { bx.parentNode.remove(); return; }
+      return conVoz(tx, q, { bx: bx });
     }).then(bajar);
   }
   function yoDije(tx) {
@@ -409,10 +406,11 @@
     L.forEach(function (ln) {
       cadena = cadena.then(function () {
         if (n !== A.corre) return;
-        var li = el("li", (ln.ahora ? "ahora" : ln.fin ? "fin" : "") + " suena"), t = el("span", "t");
+        var li = el("li", ln.ahora ? "ahora" : ln.fin ? "fin" : ""), t = el("span", "t");
         li.appendChild(el("i")); li.appendChild(t); if (ln.ahora) li.appendChild(el("em", "", "Ahora")); ol.appendChild(li);
         try { li.scrollIntoView({ block: "nearest", behavior: RM ? "auto" : "smooth" }); } catch (e) {}
-        return Promise.all([decir(ln.dicho, q), escribir(t, ln.titulo, n)]).then(function () { li.classList.remove("suena"); return n === A.corre ? espera(RM ? 50 : 250) : null; });
+        /* el renglón se enciende y su título se escribe cuando la voz suena (Decisión 019) */
+        return conVoz(ln.dicho, q, { en: t, texto: ln.titulo, empieza: function () { if (n === A.corre) li.classList.add("suena"); } }).then(function () { li.classList.remove("suena"); return n === A.corre ? espera(RM ? 50 : 250) : null; });
       });
     });
     cadena.then(function () { if (n !== A.corre) return; r.classList.remove("narra"); botonNarrar(); });

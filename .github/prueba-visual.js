@@ -66,6 +66,6 @@ ok(sb !== undefined && /allow-scripts/.test(sb) && !/allow-same-origin/.test(sb)
 ok(/f\.srcdoc = conAdaptador\(r\.html\)/.test(ui) && /quiero = x\.visual \|\| S\.banco/.test(ui), 'el paso con «visual» lo pone en el escenario del armazón (el archivo tal cual, más su adaptador)');
 
 ok(/ev\.source !== f\.contentWindow/.test(ui) && /m\.tipo !== "alma-voz"/.test(ui), 'la voz: solo se oyen mensajes del iframe de la prueba');
-ok(/voz\.decir\(String\(m\.texto \|\| ""\)\.slice\(0, 400\), m\.voz\)/.test(ui) && /que: "listo"/.test(ui), 'la voz: dice la frase (hasta 400 letras) con la voz local que pide la línea y avisa cuando terminó');
+ok(/narrar\(String\(m\.texto \|\| ""\)\.slice\(0, 400\), \{ quien: m\.voz/.test(ui) && /que: "empieza"/.test(ui) && /que: "listo"/.test(ui), 'la voz: dice la frase (hasta 400 letras) con la voz local que pide la línea, avisa cuando empieza a sonar (Decisión 019) y cuando terminó');
 ok(/removeEventListener\("message", oir\); voz\.callar\(\)/.test(ui), 'la voz: al volver a la prueba se calla y deja de escuchar');
 process.exit(fallo);

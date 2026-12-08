@@ -909,6 +909,7 @@ function procesarCola() {
     cupoFuncion_('contactosConocidosSiToca_'); try { contactosConocidosSiToca_(); } catch (e) { console.error('contactosConocidosSiToca_: ' + e); }   // equipo y recepciones con el nombre que les pusimos
     cupoFuncion_('usoMensualSiToca_'); try { usoMensualSiToca_(); } catch (e) { console.error('usoMensualSiToca_: ' + e); }   // reporte de consumo de IA el día 1 (usomensual.js)
     cupoFuncion_('microRevisar_'); try { microRevisar_(); } catch (e) { console.error('microRevisar_: ' + e); }
+    cupoFuncion_('mcDirectaSiToca_'); try { mcDirectaSiToca_(); } catch (e) { console.error('mcDirectaSiToca_: ' + e); }   // la versión directa de una Macro nueva, una por vuelta; sin Macro nueva solo lee una propiedad (mejoramacros.js, T4)
     cupoFuncion_('socioPlantillaAsegurar_'); try { socioPlantillaAsegurar_(false); } catch (e) { console.error('socioPlantillaAsegurar_: ' + e); }   // la plantilla para socios se crea y se activa sola (socios.js)   // microproyectos «listo para unir»: ¿ya se unió en GitHub? cada 10 min (microproyectos.js)
     cupoFuncion_('seguimPlantillaAsegurar_'); try { seguimPlantillaAsegurar_(false); } catch (e) { console.error('seguimPlantillaAsegurar_: ' + e); }   // la plantilla de seguimiento para los +1 que no son socios (masuno.js, #497)
     cupoFuncion_('kmtNotasSiToca_'); try { kmtNotasSiToca_(); } catch (e) { console.error('kmtNotasSiToca_: ' + e); }   // Mi tablero de un Kindle de familia: cada 10 min, las notas que su Claude dejó en su carpeta pasan a «Datos» (kindlemitablero.js); sin tableros, solo la caché
@@ -6306,7 +6307,7 @@ function dsBotApi_(body) {
       case 'recargas_listar': return json_(cajaNegraListar_(body));   // Caja negra: por qué se recargó o murió cada página { horas?, causa?, raras? } (cajanegra.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
-      case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista } (mejoramacros.js)
+      case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)
       case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)

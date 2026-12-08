@@ -33,4 +33,8 @@ ok(v({ pasos: 9 }, { pasos: 3 }).veredicto === 'gana', '4 · sin calidad ni obje
 ok(v(BASE, con({ pasos: 6 }), { eficiencia: 0.2 }).veredicto === 'empata', '4 · la tolerancia se puede ajustar');
 ok(ctx.varaParar_([{ gano: true }, { gano: false }, { gano: false }]) === true && ctx.varaParar_([{ gano: false }, { gano: true }]) === false && ctx.varaParar_([{ gano: false }]) === false,
   '5 · se para con dos revisiones seguidas sin ganadora, no con una');
+/* 6 · Una sola vara: las compuertas la llaman en vez de su regla propia (Decisión 016). */
+const fuente = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+ok(/function gastoCompuertaPasa_[^\n]*gastoVara_\(v\)\.veredicto === 'gana'/.test(fuente('gasto.js')) && /function gastoVara_[\s\S]{0,400}return vara_\(/.test(fuente('gasto.js')), '6 · la compuerta del equipo de ahorro pasa solo si la vara dice que gana');
+ok(/function mcVara_[\s\S]{0,300}vara_\(a, b\)/.test(fuente('mejoramacros.js')), '6 · la versión directa de una Macro se juzga con la vara');
 process.exit(fallo);

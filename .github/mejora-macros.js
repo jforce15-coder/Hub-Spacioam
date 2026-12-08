@@ -9,6 +9,14 @@
    4. El recibo va a ALMA_CORRIDAS con solo conteos, el tiempo y cómo terminó, y la última queda en la fila de la Macro:
       la lista dice «última corrida: 24 de 24, 0 incompletas».
    5. Los recibos de más de 90 días se borran en la limpieza diaria; las acciones están conectadas en Código.js.
+   T4 · La versión directa (el turno al grabar):
+   6. El agente quita las idas y vueltas: la guía queda «a prueba» con menos pasos y abre su prueba en la app; el prompt
+      va en JSON y sin nada personal.
+   7. Nunca agrega un toque que paga, envía o publica: queda «espera a Juan» y no va a la app (lo decide la regla, no el agente).
+   8. No cambia el ritmo, el tope, la pausa de privacidad, el sitio, los cuidados ni los datos: se descarta.
+   9. Sin mejora no hay nada que probar; si la IA falla, la Macro vuelve a la fila con su intento; la vuelta de cada minuto
+      solo lee una propiedad sin Macro nueva, analiza una por vuelta y MEJORA_CONTINUA = 0 la apaga.
+   10. Con corridas de las dos versiones, la vara dice cuál gana; el robot analizar y la vuelta están conectados.
    Datos inventados. node .github/mejora-macros.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -91,4 +99,97 @@ const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
 ok(/case 'macroGuardada': return json_\(macroGuardada_\(ses, body\)\)/.test(cod) && /case 'macroCorrida': return json_\(macroCorrida_\(ses, body\)\)/.test(cod), '5 · macroGuardada y macroCorrida están conectadas en Código.js');
 ok(/case 'macros_mejora': return json_\(macrosMejoraRobot_\(body\)\)/.test(cod), '5 · el robot macros_mejora está conectado');
 ok(/function limpiezaDiaria_\(\) \{[\s\S]{0,400}mcCorridasPodar_\(\)/.test(cod), '5 · la limpieza diaria poda los recibos');
+
+/* ── T4 · La versión directa ── */
+vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx);
+const props = {}, pruebas = [], prompts = [];
+let respuesta = null;
+ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) };
+ctx.CFG = { MODELO_REDACTOR: 'modelo-prueba' };
+ctx.claude_ = (modelo, max, system, user) => { prompts.push(user); return typeof respuesta === 'function' ? respuesta(JSON.parse(user)) : respuesta; };
+ctx.regUpsert_ = b => { pruebas.push(JSON.parse(JSON.stringify(b))); return { ok: true, id: 'pjprueba' + pruebas.length }; };
+const filaDe = id => { const h = hojas.ALMA_MACROS, cb = h.rows[0], r = h.rows.find(x => x[0] === id); const o = {}; cb.forEach((k, i) => { o[k] = r[i]; }); return o; };
+/* Una guía de ejemplo con idas y vueltas: abre el menú dos veces, Atrás y vuelve, revisa dos veces. */
+const IDA = { nombre: 'Estado de cuenta de prueba', sitio: 'www.banco.example', tipo: 'guia', lista: 'https://www.banco.example/inicio',
+  pasos: ['tocó «Menú»', 'tocó «Cuentas»', 'tocó «Atrás»', 'tocó «Menú»', 'tocó «Cuentas»', 'tocó «Monetaria»', 'tocó «Estado de cuenta»', 'tocó «Revisar»', 'tocó «Revisar»'] };
+const DIRECTA = { nombre: IDA.nombre, sitio: 'banco.example', tipo: 'guia', lista: '/inicio', filtro: '', tarjeta: null, toques: [], datos: [], cuidados: '',
+  pasos: ['tocó «Menú»', 'tocó «Cuentas»', 'tocó «Monetaria»', 'tocó «Estado de cuenta»'] };
+const conDirecta = (forma, extra) => JSON.stringify(Object.assign({ que_logra: 'Ver el estado de cuenta del mes', forma, por_que: [{ paso: 'tocó «Atrás»', por_que: 'abría el menú dos veces' }, { paso: 'tocó «Revisar»', por_que: 'revisaba dos veces' }] }, extra || {}));
+delete props.MC_DIRECTA_PENDIENTE;
+const rIda = j(ctx.macroGuardada_(P, { forma: IDA })), idIda = rIda.id;
+ok(props.MC_DIRECTA_PENDIENTE === '1', '6 · al guardar una Macro nueva queda el aviso para la vuelta de cada minuto');
+
+// 6. Quitar idas y vueltas
+respuesta = conDirecta(DIRECTA);
+let an = j(ctx.macrosMejoraRobot_({ accion: 'analizar', id: idIda }));
+ok(an.ok && an.estado === 'a prueba' && an.pasos_antes === 9 && an.pasos_despues === 4 && filaDe(idIda).estado === 'a prueba' && filaDe(idIda).pasos_despues === 4,
+  '6 · la guía con idas y vueltas queda «a prueba»: 9 pasos → 4');
+const pr = pruebas[pruebas.length - 1];
+ok(pr && pr.nombre === 'Macro directa · Estado de cuenta de prueba' && pr.estado === 'por probar' && pr.guion.en_app === true && !pr.guion.banco && pr.guion.pasos.length === 2
+  && pr.guion.pasos.every(p => p.donde === 'app' && /^Debería/.test(p.deberia)) && filaDe(idIda).prueba === 'pjprueba' + pruebas.length,
+  '6 · abre «Macro directa · <nombre>» por probar con su guion en la app (2 pasos, sin banco) y la fila guarda su id');
+ok(/Ver el estado de cuenta del mes/.test(pr.guion.pasos[0].haces) && /4 pasos en vez de 9/.test(pr.guion.pasos[0].deberia) && /abría el menú dos veces/.test(pr.nota),
+  '6 · la prueba dice qué quiere lograr, los pasos de antes y de ahora y por qué sobraba cada uno');
+const pj = JSON.parse(prompts[prompts.length - 1]);
+ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => k in pj) && pj.contexto.macro.pasos.length === 9, '6 · el prompt del agente va en JSON con sus seis partes y la lección');
+const l6 = j(ctx.macrosMejoraRobot_({ accion: 'lista' })).macros.find(m => m.id === idIda);
+ok(l6.que_logra === 'Ver el estado de cuenta del mes' && l6.forma_directa.pasos.length === 4 && l6.por_que.length === 2 && l6.pasos_despues === 4, '6 · la lista trae qué quiere lograr, la forma directa y el por qué');
+ctx.macroGuardada_(P, { forma: GUIA });
+respuesta = q => conDirecta(Object.assign({}, q.contexto.macro, { pasos: q.contexto.macro.pasos.slice(0, 7) }));
+ctx.macrosMejoraRobot_({ accion: 'analizar', id: 'transferencia de prueba·banco.example' });
+ok(!/1234567890|ana@correo|Ana Prueba|1,250|token=/.test(prompts[prompts.length - 1]), '6 · al agente no le llega nada personal (solo la forma limpia)');
+
+// 7. Nunca agrega lo que paga, envía o publica
+const n7 = pruebas.length;
+respuesta = conDirecta(Object.assign({}, DIRECTA, { pasos: ['tocó «Menú»', 'tocó «Pagar ahora»'] }));
+an = j(ctx.macrosMejoraRobot_({ accion: 'analizar', id: idIda }));
+ok(an.estado === 'espera a Juan' && /lo decide Juan/.test(an.motivo) && pruebas.length === n7 && filaDe(idIda).estado === 'espera a Juan', '7 · un paso nuevo que paga: espera a Juan y no va a la app');
+const ORIG = ctx.mcForma_(Object.assign({}, REC, { pasos: ['abrió la lista', 'tocó «Pedido 1»', 'tocó «Dirección de entrega»', 'tocó «Atrás»'] }));
+const F = x => Object.assign({}, JSON.parse(JSON.stringify(ORIG)), x);
+[['un toque nuevo que confirma', { toques: ['Dirección de entrega', 'Confirmar'] }], ['un toque que envía', { pasos: ['abrió la lista', 'tocó «Enviar»'] }],
+ ['una lista que publica', { lista: '/publicar' }], ['una tarjeta que compra', { tarjeta: 'Comprar otra vez', pasos: ['abrió la lista'] }], ['en inglés', { pasos: ['tapped «Place order»'] }]]
+  .forEach(([m, x]) => ok(ctx.mcDirectaValida_(ORIG, F(x)).estado === 'espera a Juan', '7 · ' + m + ': espera a Juan'));
+const GL = j(ctx.mcForma_(GUIA));
+ok(ctx.mcDirectaValida_(GL, Object.assign({}, GL, { pasos: GL.pasos.slice(0, 7) })).estado === 'a prueba' && ctx.mcDirectaValida_(GL, GUIA).estado === 'descartada', '7 · lo que la original ya tenía (Transferir, Continuar) no cuenta como agregado: se puede quitar lo demás; lo que no es forma (urls, textos) se descarta');
+
+// 8. No toca el ritmo, el tope ni la pausa de privacidad; ni el sitio, los cuidados o los datos
+[['el ritmo', { ritmo: 'rápido' }], ['las pausas', { pausaEntre: 1 }], ['el tope', { topeTarjetas: 500 }], ['la pausa de privacidad', { privacidad: false }]]
+  .forEach(([m, x]) => { const r = ctx.mcDirectaValida_(ORIG, F(x)); ok(r.estado === 'descartada' && /ritmo/.test(r.motivo), '8 · cambia ' + m + ': se descarta'); });
+ok(ctx.mcDirectaValida_(ORIG, F({ sitio: 'otro.example' })).estado === 'descartada', '8 · cambia el sitio: se descarta');
+ok(ctx.mcDirectaValida_(ORIG, F({ cuidados: 'sin cuidados' })).estado === 'descartada', '8 · cambia los cuidados de Juan: se descarta');
+ok(/datos/.test(ctx.mcDirectaValida_(ORIG, F({ datos: [] })).motivo), '8 · deja de leer un dato que Juan enseñó: se descarta');
+ok(/toque nuevo/.test(ctx.mcDirectaValida_(ORIG, F({ toques: ['Ver mapa'] })).motivo), '8 · un toque nuevo (aunque no pague): se descarta, solo quita, junta o reordena');
+ok(/más pasos/.test(ctx.mcDirectaValida_(ORIG, F({ pasos: ORIG.pasos.concat(['tocó «Dirección de entrega»']) })).motivo), '8 · más pasos que la original: se descarta');
+ok(ctx.mcDirectaValida_(ORIG, F({ tarjeta: null, pasos: ['abrió la lista', 'tocó «Dirección de entrega»'] })).estado === 'a prueba', '8 · pasar de tarjetas a enlaces con su filtro y menos pasos: a prueba');
+ok(ctx.mcDirectaValida_(ORIG, null).estado === 'descartada' && ctx.mcDirectaValida_(ORIG, F({ datos: [{ nombre: 'monto', etiqueta: 'Total' }, { nombre: 'fecha', etiqueta: 'Fecha' }], pasos: ['abrió la lista'] })).estado === 'a prueba',
+  '8 · sin forma se descarta; leer un dato más sí se puede');
+
+// 9. Sin mejora, fallas y la vuelta de cada minuto
+ok(ctx.mcDirectaValida_(ORIG, F({})).estado === 'aplicada', '9 · la misma cantidad de pasos: «aplicada», nada que probar');
+const n9 = pruebas.length; respuesta = 'no sé';
+an = j(ctx.macrosMejoraRobot_({ accion: 'analizar', id: idIda }));
+ok(an.ok === false && an.intentos === 1 && filaDe(idIda).estado === 'nueva' && pruebas.length === n9, '9 · si la IA no contesta en su forma, la Macro vuelve a «nueva» con su intento y sin prueba');
+const H9 = hojas.ALMA_MACROS, cEst = H9.rows[0].indexOf('estado');
+H9.rows.slice(1).forEach(r => { if (r[0] !== idIda) r[cEst] = 'a prueba'; });
+let leidas = 0; const ss = ctx.ssAlma_; ctx.ssAlma_ = () => { leidas++; return ss(); };
+delete props.MC_DIRECTA_PENDIENTE;
+ok(ctx.mcDirectaSiToca_() === null && leidas === 0, '9 · sin Macro nueva, la vuelta de cada minuto solo lee una propiedad');
+props.MC_DIRECTA_PENDIENTE = '1'; props.MEJORA_CONTINUA = '0';
+ok(ctx.mcDirectaSiToca_() === null && leidas === 0, '9 · MEJORA_CONTINUA = 0 la apaga');
+delete props.MEJORA_CONTINUA; respuesta = conDirecta(DIRECTA); const np = prompts.length;
+an = j(ctx.mcDirectaSiToca_());
+ok(an && an.estado === 'a prueba' && prompts.length === np + 1, '9 · con una Macro nueva, la vuelta analiza una sola');
+ok(ctx.mcDirectaSiToca_() === null && !('MC_DIRECTA_PENDIENTE' in props) && prompts.length === np + 1, '9 · sin más nuevas, apaga el aviso y no llama a la IA');
+H9.rows.find(r => r[0] === idIda)[cEst] = 'nueva'; H9.rows.find(r => r[0] === idIda)[H9.rows[0].indexOf('por_que')] = JSON.stringify({ intentos: 3 });
+props.MC_DIRECTA_PENDIENTE = '1';
+ok(ctx.mcDirectaSiToca_() === null && prompts.length === np + 1, '9 · tras 3 intentos fallidos no gasta más: espera al robot analizar');
+ctx.ssAlma_ = ss;
+
+// 10. La vara con las corridas, y las conexiones
+const c = (x) => Object.assign({ pasos: 9, paginas: 24, total: 24, completas: 24, incompletas: 0, ms: 240000, fin: 'terminó' }, x);
+ok(ctx.mcVara_(c(), c({ pasos: 4 })).veredicto === 'gana' && ctx.mcVara_(c(), c({ pasos: 4, completas: 18 })).veredicto === 'pierde' && ctx.mcVara_(c(), null) === null,
+  '10 · con corridas de las dos, la vara decide: menos pasos y mismas completas gana; menos completas pierde aunque sea más corta; sin corrida de la directa, nada');
+ok(/function mcVara_[\s\S]{0,300}vara_\(a, b\)/.test(fs.readFileSync(path.join(DIR, 'mejoramacros.js'), 'utf8')), '10 · la Macro se juzga con la vara única (vara_), sin regla propia');
+ok(j(ctx.macrosMejoraRobot_({ accion: 'analizar' })).ok === false && /id/.test(j(ctx.macrosMejoraRobot_({ accion: 'analizar' })).error), '10 · analizar sin id lo dice y no hace nada');
+ok(/cupoPermite_\('fondo'\)[\s\S]*mcDirectaSiToca_\(\)[\s\S]*cupoCanal_\('Epi'\)/.test(cod.slice(cod.indexOf('function procesarCola()'))), '10 · la vuelta de cada minuto la corre con lo de fondo (se pausa con el cupo)');
 process.exit(fallo);

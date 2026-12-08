@@ -112,4 +112,16 @@ ok(/^skill \(igual/.test(v({}, { costo_prom: 0.015 })), 'veredicto: calidad pare
 ok(/^agente \(igual/.test(v({}, { costo_prom: 0.03, ms_mediana: 15000 })), 'veredicto: calidad pareja, agente más barato y rápido');
 ok(v({ n: 2 }, {}) === 'faltan datos', 'veredicto: con menos de 3 corridas, faltan datos');
 
+/* 7 · La hoja sin su fila de títulos (8-dic-2026: la creación se cortó y las 112 corridas quedaron sin títulos): el
+   comparativo igual las cuenta, leyéndolas con los nombres de PAB_CAB_. */
+const conTit = hojas.PRUEBA_AB.filas.slice(), datos = conTit.filter(f => /^par\d/.test(String(f[0])));
+ok(datos.length >= 2, 'hay corridas guardadas para probar la lectura');
+const nA = datos.filter(f => f[5] === 'A').length, nB = datos.filter(f => f[5] === 'B').length;
+let cmp = ctx.pabComparativo_(false);
+ok(cmp.total.A.n === nA && cmp.total.B.n === nB, 'con títulos, el comparativo cuenta todas las corridas');
+hojas.PRUEBA_AB.filas = datos.map(f => f.slice());
+cmp = ctx.pabComparativo_(false);
+ok(cmp.total.A.n === nA && cmp.total.B.n === nB, 'sin la fila de títulos, el comparativo igual cuenta todas las corridas');
+hojas.PRUEBA_AB.filas = conTit;
+
 process.exit(fallo);

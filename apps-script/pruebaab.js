@@ -372,8 +372,11 @@ function pabCerrar_(e, motivo) {
 
 /* ── El comparativo: por tarea y en total; el veredicto dice cuándo conviene cada camino ── */
 function pabFilas_() {
-  var sh = hojaCrear_(PAB_HOJA_, PAB_CAB_), v = sh.getDataRange().getValues(), cab = v[0] || [];
-  return v.slice(1).map(function (f) { var o = {}; cab.forEach(function (k, i) { o[k] = f[i]; }); return o; });
+  /* Si la creación de la hoja se cortó entre insertSheet y su fila de títulos (8-dic-2026: la primera corrida se cortó y
+     las 112 corridas quedaron sin títulos), las filas igual están en el orden de PAB_CAB_: se leen con esos nombres. */
+  var sh = hojaCrear_(PAB_HOJA_, PAB_CAB_), v = sh.getDataRange().getValues(), conTitulos = String((v[0] || [])[0]) === 'id';
+  return (conTitulos ? v.slice(1) : v).map(function (f) { var o = {}; PAB_CAB_.forEach(function (k, i) { o[k] = f[i]; }); return o; })
+    .filter(function (o) { return /^par\d/.test(String(o.id)) && (o.camino === 'A' || o.camino === 'B'); });
 }
 function pabResumen_(fs) {
   var num = function (k) { return fs.map(function (f) { return f[k]; }).filter(function (x) { return x !== '' && x != null && !isNaN(Number(x)); }).map(Number); };

@@ -935,6 +935,9 @@ jobs:
       - name: Prueba A/B de skills contra agentes, mismas reglas en los dos caminos, juez ciego, nada se manda y tope de gasto (dobles)
         # Juan, 5-dic-2026: comparar los dos modelos con tareas nuestras durante 3 días, con un tope de US$10.
         run: node .github/prueba-ab.js apps-script
+      - name: Camino C en las rutas reales, una sola función, el script antes, la llamada corta final no cambia datos y la voz no se calienta (dobles)
+        # Juan, 8-dic-2026: «un skill es una serie de pasos ya conocidos… debería gastar menos, no más»; el texto de plantilla salía seco (juez 17,5).
+        run: node .github/camino-c.js apps-script
       - name: Dialecto medido, cuenta tokens con count_tokens, prueba de calidad con tope fijo de US$5 y la caché por función (dobles)
         # Juan, 5-dic-2026: el idioma entre agentes solo cambia si se mide primero y ahorra al menos 25 % sin bajar la calidad.
         run: node .github/dialecto.js apps-script

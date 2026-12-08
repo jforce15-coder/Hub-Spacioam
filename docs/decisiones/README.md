@@ -63,3 +63,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 019 | [Cuando Alma o Claudio narran, la roca y el texto van con la voz que suena](019-narrar-con-la-voz.md) | vigente |
 | 020 | [La vara pone un puntaje de 0 a 100 con pesos; si queda muy cerrada y una cuesta mucho más, se pregunta A o B](020-la-vara-con-puntaje.md) | vigente |
 | 021 | [Lo que se sube a Apps Script va compactado (sin comentarios ni sangría) y el Hub tiene tope de tamaño](021-codigo-compactado.md) | vigente |
+| 022 | [El camino C (skill ejecutada) corre en una sola función, y su texto se calienta con una llamada corta que no toca los datos](022-camino-c.md) | vigente |

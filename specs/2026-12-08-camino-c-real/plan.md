@@ -1,0 +1,5 @@
+# Plan: camino-c-real
+**Archivos:** apps-script/caminoc.js (nuevo: caminoC_, caminoCCalentar_, caminoCMismosDatos_); apps-script/instantaneas.js (instAgente_ pasa por caminoC_); apps-script/pruebaab.js (pabCaminoC_ pasa por caminoC_, campo de texto de cada tarea); .github/camino-c.js (nuevo) y .github/prueba-ab.js; estandares.yml; docs/decisiones/022; docs/GLOSARIO.md.
+**Datos:** ninguna hoja nueva. El gasto queda en IA_USO como «Camino C · calentar · instantánea» y «Prueba A/B · skill ejecutada · calentar».
+**Contra la constitución:** una palabra un significado (glosario: Skill ejecutada, Llamada corta final, Respuesta instantánea); pirámide (una sola función + check con dobles + decisión); nada personal en el repo; prompt entre agentes en JSON; no toca el prompt de voz ni ElevenLabs.
+**Riesgos y cómo se cuidan:** que la llamada cambie un dato → caminoCMismosDatos_ en el código (si duda, el texto de siempre); que tarde → solo por escrito, modelo rápido, sin pensar y con esfuerzo bajo; que una palabra común al empezar una oración impida calentar → el error posible es no calentar, nunca cambiar un dato (CAMINOC_COMUNES_).

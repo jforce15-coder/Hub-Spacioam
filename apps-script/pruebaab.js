@@ -15,7 +15,8 @@
                   system + herramientas + todo lo anterior. En C ya se sabe qué skill toca (la tarea la nombra), el script
                   corre ANTES y sin IA, y el modelo hace a lo más UNA llamada, sin herramientas, con el SKILL.md fijo como
                   system (claudeSystem_ le pone cache_control) y el resultado del script en el mensaje, solo para redactar.
-                  Si el script ya da la respuesta completa (t.completa), cero llamadas.
+                  Si el script ya da la respuesta completa (t.completa), la llamada corta final (caminoCCalentar_, el modelo
+                  rápido) solo calienta su texto sin cambiar datos. Es la misma función de las rutas reales (caminoC_, caminoc.js).
    Las reglas de cada tarea son las mismas en los tres caminos (pabPromptA_ y pabSkillMd_ salen de las mismas reglas); B
    además tiene el script. Un juez ciego califica las dos respuestas con una rúbrica fija: no sabe cuál es cuál (el orden se
    sortea y se tachan las palabras que delatan el camino). Donde la tarea tiene respuesta conocida, además se compara con lo
@@ -170,7 +171,7 @@ var PAB_TAREAS_ = [
     reglas: ['Tipos: charla = saludo, gracias o confirmación sin pedido; busqueda = encontrar o consultar un dato del sistema (reservas, pagos, calendario); accion = hacer una sola cosa (crear, enviar, guardar, programar); compuesta = buscar algo y luego actuar, o varias acciones; informacion = cómo funciona algo o una política, no un dato del sistema; otro = nada de lo anterior (por ejemplo, reportar una falla).',
       'Es urgente si alguien está esperando, si una llegada está sin limpieza o sin código, si el sistema está caído o si dice «urgente». Si no, no es urgente.'],
     formato: '{"tipo":"charla|busqueda|accion|compuesta|informacion|otro","urgente":true|false,"razon":"una frase"}',
-    script: pabScClasificar_, completa: pabCompClasificar_, rubrica: 'El tipo y la urgencia son los que dicen las reglas; la razón es corta y cierta.',
+    script: pabScClasificar_, completa: pabCompClasificar_, campo: 'razon', rubrica: 'El tipo y la urgencia son los que dicen las reglas; la razón es corta y cierta.',
     objetivo: function (o, e) { return ((o.tipo === e.tipo ? 1 : 0) + (Boolean(o.urgente) === e.urgente ? 1 : 0)) / 2; },
     casos: [
       { id: 'c1', entrada: { texto: 'Mándale el código de la puerta al huésped que ya llegó a la Unidad Prueba 2, está esperando afuera.' }, esperado: { tipo: 'compuesta', urgente: true } },
@@ -186,7 +187,7 @@ var PAB_TAREAS_ = [
     reglas: ['Cuenta las llegadas y las salidas del día.', 'Una llegada choca si su unidad no tiene limpieza ese día, o si la limpieza empieza después de la hora de llegada.',
       'El resumen dice primero lo que choca (unidad y por qué) y luego los números; máximo 4 líneas.'],
     formato: '{"llegadas":n,"salidas":n,"choques":["unidad"],"resumen":"texto corto"}',
-    script: pabScDia_, completa: pabCompDia_, rubrica: 'Los números y los choques son exactos; el resumen pone primero lo que hay que arreglar y es corto.',
+    script: pabScDia_, completa: pabCompDia_, campo: 'resumen', rubrica: 'Los números y los choques son exactos; el resumen pone primero lo que hay que arreglar y es corto.',
     objetivo: function (o, e) { return ((o.llegadas === e.llegadas ? 1 : 0) + (o.salidas === e.salidas ? 1 : 0) + pabIgualLista_(o.choques, e.choques)) / 3; },
     casos: [
       { id: 'd1', entrada: { fecha: '2026-12-10', llegadas: [{ unidad: 'Prueba 1', hora: '15:00' }, { unidad: 'Prueba 2', hora: '13:00' }, { unidad: 'Prueba 3', hora: '16:00' }],
@@ -210,7 +211,7 @@ var PAB_TAREAS_ = [
       'Cada commit lleva una línea que empieza con Co-Authored-By: (falla: commit_sin_coautor).', 'El cuerpo termina con «Generated with [Claude Code]» (falla: cuerpo_sin_pie).',
       'Aprobado solo si no hay ninguna falla.'],
     formato: '{"aprobado":true|false,"fallas":["id de la falla"],"comentario":"qué arreglar, en una o dos frases"}',
-    script: pabScPr_, completa: pabCompPr_, rubrica: 'Encuentra todas las fallas que hay y ninguna que no hay; el comentario dice qué hacer en su lugar.',
+    script: pabScPr_, completa: pabCompPr_, campo: 'comentario', rubrica: 'Encuentra todas las fallas que hay y ninguna que no hay; el comentario dice qué hacer en su lugar.',
     objetivo: function (o, e) { return ((Boolean(o.aprobado) === e.aprobado ? 1 : 0) + pabIgualLista_(o.fallas, e.fallas)) / 2; },
     casos: [
       { id: 'p1', entrada: { titulo: 'Pendientes · la tarjeta de prueba se cierra sola',
@@ -234,7 +235,7 @@ var PAB_TAREAS_ = [
       'Idioma: el que diga la reserva; si no dice, español para países de habla hispana e inglés para los demás.',
       'La ficha: 3 a 5 líneas para el equipo (quién llega, cuándo, cuántas noches y personas, qué falta primero).'],
     formato: '{"early":true|false,"limpieza_lista":true|false,"faltantes":["codigo|limpieza|registro"],"idioma":"es|en","ficha":"texto"}',
-    script: pabScFicha_, completa: pabCompFicha_, rubrica: 'Early, limpieza, faltantes e idioma son exactos; la ficha pone primero lo que falta y sirve al equipo sin preguntar nada.',
+    script: pabScFicha_, completa: pabCompFicha_, campo: 'ficha', rubrica: 'Early, limpieza, faltantes e idioma son exactos; la ficha pone primero lo que falta y sirve al equipo sin preguntar nada.',
     objetivo: function (o, e) {
       return ((Boolean(o.early) === e.early ? 1 : 0) + (Boolean(o.limpieza_lista) === e.limpieza_lista ? 1 : 0) + pabIgualLista_(o.faltantes, e.faltantes) + (o.idioma === e.idioma ? 1 : 0)) / 4;
     },
@@ -348,22 +349,20 @@ function pabUso_(r, modelo, u) {
   r.tokens_entrada += ent + cw + cr; r.tokens_salida += sal; r.costo_usd += usd;
   r.por_turno.push({ entrada: ent, cache_escrita: cw, cache_leida: cr, salida: sal, usd: Math.round(usd * 1e6) / 1e6 });
 }
-/* Camino C · skill ejecutada: 1) el script corre antes y sin IA; 2) si con su resultado ya se arma la respuesta (t.completa),
-   cero llamadas; 3) si no, UNA llamada sin herramientas: system = el SKILL.md fijo (claudeSystem_ le pone cache_control:
-   no lleva nada del pedido, así es el mismo bloque en cada llamada de esa skill) y el mensaje = pedido + entrada +
-   resultado_script, solo para redactar. Nada de leer_skill ni correr_script: no hay nada que descubrir. */
+/* Camino C · skill ejecutada: la MISMA función que usan las rutas reales (caminoC_, caminoc.js), así la
+   prueba mide lo que corre de verdad. 1) el script corre antes y sin IA; 2) si con su resultado ya se arma la respuesta
+   (t.completa), la llamada corta final calienta su texto (t.campo) con el modelo rápido, sin cambiar ningún dato (el juez
+   le puso 17,5 al texto de plantilla: salía seco); 3) si no, UNA llamada sin herramientas: system = el SKILL.md fijo
+   (claudeSystem_ le pone cache_control: no lleva nada del pedido) y el mensaje = pedido + entrada + resultado_script.
+   Nada de leer_skill ni correr_script: no hay nada que descubrir. Decisión 022 (docs/decisiones/022-camino-c.md). */
 function pabCaminoC_(t, caso, r, t0) {
-  var modelo = r.modelo, res = null;
-  try { res = t.script(caso.entrada); r.uso_script = true; } catch (e) { r.error = 'el script falló: ' + String(e).slice(0, 150); }
-  var lista = res && t.completa ? t.completa(res, caso.entrada) : null;
-  if (lista) r.salida = JSON.stringify(lista);
-  else if (res) {
-    var j = claudeTools_(modelo, pabSkillMd_(t, true), [{ role: 'user', content: JSON.stringify({ pedido: t.pedido, entrada: caso.entrada, resultado_script: res }) }], [], 1200,
-      { funcion: 'Prueba A/B · skill ejecutada' });
-    r.turnos = 1; r.leyo_skill = true;
-    if (!j) r.error = 'sin respuesta del modelo';
-    else { pabUso_(r, modelo, j.usage); r.salida = pabTexto_(j.content); }
-  }
+  var c = caminoC_({ id: t.id, system: pabSkillMd_(t, true), script: t.script, completa: t.completa, campo: t.campo }, caso.entrada,
+    { pedido: t.pedido, modelo: r.modelo, calentar: true, funcion: 'Prueba A/B · skill ejecutada', funcionCalentar: 'Prueba A/B · skill ejecutada · calentar' });
+  r.uso_script = !/^el script falló/.test(c.error || '');
+  r.turnos = c.llamadas; r.leyo_skill = !t.completa && c.llamadas > 0; r.calentado = c.calentado;
+  c.usos.forEach(function (u) { pabUso_(r, u.modelo, u.usage); });
+  if (c.error) r.error = c.error;
+  r.salida = c.salida ? JSON.stringify(c.salida) : c.texto;
   r.json = pabJson_(r.salida);
   if (!r.error && !r.json) r.error = 'la respuesta no es JSON';
   r.ms = Date.now() - t0;
@@ -427,7 +426,7 @@ function pabPar_(e, opc) {
 }
 function pabCorto_(r) {
   return { ms: r.ms, error: r.error, llamadas: r.turnos, costo_usd: Math.round(r.costo_usd * 1e6) / 1e6, tokens_entrada: r.tokens_entrada, tokens_salida: r.tokens_salida,
-    leyo_skill: r.leyo_skill, uso_script: r.uso_script, por_turno: r.por_turno };
+    leyo_skill: r.leyo_skill, uso_script: r.uso_script, calentado: r.calentado, por_turno: r.por_turno };
 }
 
 /* ── El estado, el disparador y el cierre ── */

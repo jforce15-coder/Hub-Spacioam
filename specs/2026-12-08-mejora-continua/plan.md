@@ -7,7 +7,7 @@
 
 **Datos:**
 - Hoja privada **ALMA_MACROS** (libro de Alma): id, creada, nombre, sitio, tipo (recorrido · guía), forma original (JSON), lección (toques), pasos_antes, que_logra, forma directa (JSON), pasos_despues, por_que (paso a paso), estado (nueva · analizando · a prueba · espera a Juan · aplicada · descartada), prueba (id del proyecto), corrida_original, corrida_directa, actualizado.
-- Hoja privada **ALMA_CORRIDAS**: ts, tipo (macro · skill · playbook), nombre, version (original · directa · n.º de skill), pasos, paginas, completas, incompletas, no_abrio, espero_juan, ms, fin (terminó · paró · falló), nota corta sin datos. 90 días.
+- Hoja privada **ALMA_CORRIDAS**: ts, tipo (macro · skill · playbook), nombre (de una Macro: su id, nombre·sitio), version (original · directa · n.º de skill), pasos, paginas, total, completas, incompletas, no_abrio, espero_juan, ms, fin (terminó · paró · falló), nota corta sin datos. 90 días.
 - GASTO_AHORRO suma filas con tipo `skill` o `playbook` y dos columnas al final: pasos_antes, pasos_despues (la hoja se agranda sola como ya hace con decision, motivo y aplicado).
 - Propiedades: `MEJORA_CONTINUA = 0` apaga los dos turnos; `MEJORA_SEMANAS` guarda las últimas semanas (encontradas, aplicadas, vacía sí/no); `MEJORA_MAX` el tope semanal (2).
 - Registro de proyectos: cada versión directa abre un proyecto «Macro directa · <nombre>» en estado «por probar» con guion `en_app: true` (sin banco).

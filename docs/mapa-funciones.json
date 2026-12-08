@@ -560,6 +560,15 @@
       "como_verificar": ["En el chat con Alma escribe «¿quién está en <edificio> <unidad>?» con una unidad que tenga huésped hoy.", "Alma nombra al huésped de hoy sin preguntarte la propiedad.", "Escribe «busca en las últimas limpiezas de <unidad> una foto donde se vea la numeración».", "La foto sale en el chat debajo de la respuesta, con la fecha de esa limpieza."],
       "bot": null, "sin_bot": "Necesita reservas reales de Hospitable y formularios de Epi con sesión firmada; la lógica la cuida la revisión con dobles.",
       "revisiones": [".github/unidad-huesped.js", ".github/formulario-limpieza.js"]
+    },
+    {
+      "id": "macro-mejora-continua",
+      "funcion": "Corrida",
+      "app": "Alma",
+      "para_juan": "Cuando guardo una Macro o una Guía de pasos en la app, el Equipo de ahorro y mejora continua la recibe (solo su forma, sin montos, direcciones ni lo escrito) y cada vez que una Macro corre queda su recibo: cuántas páginas, cuántas incompletas, si me esperó y cómo terminó.",
+      "como_verificar": ["En la app, enseña una Guía de pasos de ejemplo y guárdala con Alma.", "Pide al robot macros_mejora con accion lista: sale la guía con sus pasos y estado «nueva», sin nada escrito.", "Corre una Macro guardada hasta el final.", "Pide otra vez la lista: la Macro dice «última corrida: N de N, X incompletas»."],
+      "bot": null, "sin_bot": "Necesita la app del iPhone con una Macro enseñada y la sesión del administrador principal; la lógica la cuidan la revisión con dobles del Hub y las pruebas Swift de la app (Pruebas/Macro).",
+      "revisiones": [".github/mejora-macros.js"]
     }
   ]
 }

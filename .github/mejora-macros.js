@@ -19,7 +19,8 @@
    10. Con corridas de las dos versiones, la vara dice cuál gana; el robot analizar y la vuelta están conectados.
    T5 · La directa se prueba en la app y reemplaza a la original (R-04):
    11. mcReemplazo_ solo aplica con la prueba en «Funcionó» Y una corrida de la directa igual o mejor (completas ≥, pasos ≤,
-       la vara sin «pierde»); sin prueba o sin corrida espera; con «No» o una corrida peor, descartada; una guía espera.
+       la vara sin «pierde»); sin prueba o sin corrida espera; con «No» o una corrida peor, descartada. Una guía de pasos
+       (no deja corrida) se reemplaza solo con «Funcionó» y con «No» se descarta (Juan, 8-dic-2026).
    12. macroMejoras_ (solo el principal) da las directas a prueba como candidatas con su forma; con las dos condiciones la
        Macro queda aplicada y la decisión trae la forma directa; con «No» queda descartada y su prueba se cierra.
    13. Deshacer: macroMejoras { deshacer } anota que Juan volvió a la original; las decisiones se repiten 30 días y no más;
@@ -216,7 +217,10 @@ ok(R('recorrido', FUN, cr(), cr({ completas: 19, incompletas: 1 })) === 'descart
 ok(R('recorrido', FUN, cr(), cr({ pasos: 4 })) === 'descartar' && R('recorrido', FUN, cr(), cr({ fin: 'falló' })) === 'descartar', '11 · más pasos por página o una corrida que falló: descartada');
 ok(R('recorrido', FUN, cr(), cr({ total: 40, paginas: 40, completas: 20, incompletas: 20 })) === 'descartar', '11 · la vara: mismas completas de muchas más páginas (logra menos el objetivo) pierde');
 ok(R('recorrido', FUN, cr({ ms: 100000 }), cr({ pasos: 2, ms: 300000 })) === 'aplicar', '11 · el tiempo no cuenta: lo pone la pausa al azar del ritmo, que la directa no toca');
-ok(R('guia', FUN, null, null) === 'esperar' && R('guia', FUN, cr(), cr({ pasos: 2 })) === 'esperar', '11 · una guía de pasos no corre sola ni deja corrida: no se reemplaza sola');
+ok(R('guia', FUN, null, null) === 'aplicar', '11 · Guía de pasos + «Funcionó»: reemplaza (no deja corrida, basta el Funcionó; Juan, 8-dic-2026)');
+ok(R('guia', NO, null, null) === 'descartar' && R('guia', null, null, null) === 'esperar' && R('guia', { estado: 'a medias' }, null, null) === 'esperar',
+  '11 · Guía de pasos + «No»: descartada; sin respuesta (o a medias), espera la prueba');
+ok(R('recorrido', FUN, null, null) === 'esperar' && R('recorrido', FUN, cr(), null) === 'esperar', '11 · Macro que corre sola + «Funcionó» sin corrida: no reemplaza (su regla no cambia)');
 ok(/function mcReemplazo_[\s\S]{0,2000}vara_\(a, b\)/.test(fs.readFileSync(path.join(DIR, 'mejoramacros.js'), 'utf8')), '11 · la comparación usa la vara única (vara_)');
 
 // 12. macroMejoras_ al abrir el navegador
@@ -256,6 +260,21 @@ mm = j(ctx.macroMejoras_(P, {}));
 const cierre = pruebas.slice(nCerr).find(x => x.id === pOct);
 ok(filaDe(idOct).estado === 'descartada' && mm.decisiones.find(x => x.id === idOct).decision === 'descartar' && !mm.decisiones.find(x => x.id === idOct).forma
   && cierre && cierre.estado === 'cerrado', '12 · con «No»: descartada (sin forma que aplicar) y su prueba se cierra');
+// Una Guía de pasos (no deja corrida): con «Funcionó» basta y queda aplicada (Juan, 8-dic-2026)
+const GDIC = Object.assign({}, IDA, { nombre: 'Estado de cuenta de diciembre' });
+const idGdic = j(ctx.macroGuardada_(P, { forma: GDIC })).id;
+respuesta = q => conDirecta(Object.assign({}, q.contexto.macro, { pasos: DIRECTA.pasos }));
+ctx.macrosMejoraRobot_({ accion: 'analizar', id: idGdic });
+const pGdic = filaDe(idGdic).prueba, gGuion = pruebas.find(x => x.id === undefined && x.nombre === 'Macro directa · Estado de cuenta de diciembre');
+ok(filaDe(idGdic).estado === 'a prueba' && pGdic && gGuion && /no lo corre sola/.test(gGuion.guion.pasos[1].haces) && /^Debería/.test(gGuion.guion.pasos[1].deberia),
+  '12 · (la Guía de ejemplo queda a prueba; su guion dice que se hace siguiendo los pasos, sin corrida)');
+mm = j(ctx.macroMejoras_(P, {}));
+ok(mm.candidatas.some(x => x.id === idGdic) && filaDe(idGdic).estado === 'a prueba', '12 · la Guía sin «Funcionó» sigue a prueba');
+micros.push({ id: pGdic, prueba: { estado: 'funciono' } });
+mm = j(ctx.macroMejoras_(P, {}));
+const dG = mm.decisiones.find(x => x.id === idGdic);
+ok(filaDe(idGdic).estado === 'aplicada' && dG && dG.decision === 'aplicar' && dG.prueba === 'funciono' && dG.forma && dG.forma.pasos.length === 4 && dG.original === null && dG.directa === null,
+  '12 · Guía de pasos + «Funcionó»: aplicada sin corrida, y la decisión lleva sus pasos de ahora');
 
 // 13. Deshacer y los 30 días
 const nd = j(ctx.macroMejoras_(P, { deshacer: idOct }));

@@ -612,6 +612,9 @@ jobs:
       - name: La Macro guardada llega al Hub solo con su forma y cada corrida deja su recibo sin datos (dobles)
         # Juan, 8-dic-2026: «optimizar continuamente todos los skills y todos los macros» (specs/2026-12-08-mejora-continua, T2 y T3).
         run: node .github/mejora-macros.js apps-script
+      - name: La vara decide qué versión gana con eficacia, luego calidad y luego eficiencia (dobles)
+        # Juan, 8-dic-2026 (Q3 de specs/2026-12-08-mejora-continua; Decisión 016).
+        run: node .github/vara.js apps-script
 
       - name: Registro de pruebas del Modo inicio, solo dentro de su ventana y sin lo que se dijo (dobles)
         # 18-nov-2026: Juan pidió registrar sus pruebas del Modo inicio durante dos horas (#764).

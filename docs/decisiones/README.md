@@ -57,3 +57,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 013 | [Lo que Alma envía por orden de Juan sale a los 2 minutos: la ventana para deshacer](013-ventana-para-deshacer.md) | vigente |
 | 014 | [Alma no une sola un cambio que debilita sus propias revisiones](014-verificador-intocable.md) | vigente |
 | 015 | [En su lugar del inicio Alma se queda quieta hasta la siesta o un toque en un espacio vacío](015-inicio-quieto.md) | vigente |
+| 016 | [Una sola vara decide qué versión gana: eficacia, luego calidad, luego eficiencia](016-la-vara.md) | vigente |

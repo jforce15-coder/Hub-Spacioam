@@ -82,7 +82,8 @@ ok(de({ id: 'pr:a', tipo: 'app', ts: AH - 8 * DIA, resuelta: AH - 8 * DIA }) ===
 ok(de({ id: 'pr:a', tipo: 'app', ts: AH - 7 * DIA, resuelta: AH - 7 * DIA }) === 'auto', '2 · justo a los 7 días → Archivo');
 ok(de({ id: 'pr:a', tipo: 'app', ts: AH - 6 * DIA, resuelta: AH - 6 * DIA }) === '', '2 · resuelta hace 6 días → sigue a la vista');
 ok(de({ id: 'pr:a', tipo: 'app', ts: AH - 40 * DIA }) === '', '2 · por probar (sin resolver), aunque sea vieja → sigue a la vista');
-ok(de({ id: 'pr:a', tipo: 'funciona', ts: AH - 40 * DIA, resuelta: AH - 40 * DIA }) === '' && de({ id: 'pv:a', tipo: 'ver', ts: AH - 40 * DIA }) === '', '2 · un prototipo no se archiva solo');
+ok(de({ id: 'pr:a', tipo: 'funciona', ts: AH - 8 * DIA, resuelta: AH - 8 * DIA }) === 'auto', '2 · Probar que funciona (ya hecha) resuelta hace 8 días → Archivo, igual que Ya en la app');
+ok(de({ id: 'pr:a', tipo: 'elegir', ts: AH - 40 * DIA, resuelta: AH - 40 * DIA }) === '' && de({ id: 'pv:a', tipo: 'ver', ts: AH - 40 * DIA }) === '', '2 · un prototipo no se archiva solo');
 ok(de({ id: 'pr:a', tipo: 'funciona', ts: AH - DIA }, { 'pr:a': AH }) === 'mano', '2 · archivada a mano → Archivo');
 ok(de({ id: 'pr:a', tipo: 'funciona', ts: AH }, { 'pr:a': AH - DIA }) === '', '2 · archivada a mano pero cambió después → vuelve sola');
 ok(de({ id: 'pr:a', tipo: 'app', ts: AH - 8 * DIA, resuelta: AH - 8 * DIA }, { 'pr:a': -(AH - DIA) }) === '', '2 · sacada del Archivo (volver) → no vuelve sola');
@@ -90,7 +91,7 @@ ok(de({ id: 'pr:a', tipo: 'app', ts: AH - 8 * DIA, resuelta: AH - 8 * DIA }, { '
 /* 2 · con el registro de mentira */
 const rApp = U({ nombre: 'Lista de pruebas más rápida', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { en_app: true, pasos } });
 const rNueva = U({ nombre: 'Botón de compartir', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { en_app: true, pasos } });
-const rProto = U({ nombre: 'Colores del tablero', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { banco: 'bancoDePrueba123', pasos } });
+const rProto = U({ nombre: 'Colores del tablero', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: { banco: 'bancoDePrueba123', pasos, opciones: [{ grupo: 'tono', titulo: 'Tono', opciones: ['A · Cálido', 'B · Frío'] }] } });
 ok(rApp.ok && rNueva.ok && rProto.ok, '2 · tres pruebas: dos «Ya en la app» y un prototipo (' + [rApp.error, rNueva.error, rProto.error].filter(Boolean).join(' / ') + ')');
 esperar(3);
 tocar(rApp.id, m => { m.prueba = { estado: 'funciono', ts: Date.now() - 8 * DIA }; });
@@ -100,7 +101,7 @@ let H = HIST();
 const enLista = id => H.lista.some(x => x.id === 'pr:' + id), enArch = id => (H.archivo || []).some(x => x.id === 'pr:' + id);
 ok(H.ok && !enLista(rApp.id) && enArch(rApp.id) && H.archivo.find(x => x.id === 'pr:' + rApp.id).archivada === 'auto', '2 · la «Ya en la app» que funcionó hace 8 días está en el Archivo, no en la lista');
 ok(enLista(rNueva.id) && !enArch(rNueva.id), '2 · la que funcionó hace 2 días sigue en la lista');
-ok(enLista(rProto.id) && !enArch(rProto.id), '2 · el prototipo que funcionó hace 30 días sigue (no es «Ya en la app»)');
+ok(enLista(rProto.id) && !enArch(rProto.id), '2 · el prototipo (Elegir diseño) que se resolvió hace 30 días sigue (no está ya hecho)');
 esperar(3);
 tocar(rApp.id, m => { m.prueba = null; });   // volvió a quedar por probar (un arreglo nuevo)
 H = HIST();
@@ -121,7 +122,7 @@ ok(P.ok && Array.isArray(P.archivo) && P.archivo_n === H.archivo_n && P.archivo_
 const RB = R('pruebasListaRobot_()');
 ok(RB.ok && !RB.pruebas.some(x => x.id === 'pr:' + rProto.id), '3 · el robot pruebas_lista sigue sin lo archivado');
 const fPv = fuente(NAV, 'pvPruebas');
-ok(!!fPv && /O\.grupos\.forEach[\s\S]*phArchivo\(grid, H\);\s*l\.appendChild\(grid\)/.test(fPv), '3 · sa-nav pinta el Archivo al final de la lista');
+ok(!!fPv && /O\.grupos\.filter[\s\S]*phValidar\(grid, H,[\s\S]*phArchivo\(grid, H\);\s*l\.appendChild\(grid\)/.test(fPv), '3 · sa-nav pinta lo ya hecho (plegado) y el Archivo al final de la lista');
 ok(!!fArch && /pvEl\("details"/.test(fArch) && /"Archivo"/.test(fArch) && /if \(PV\.phAb\.archivo\) dt\.open = true/.test(fArch) && /phFila\(x\)/.test(fArch) && /phTodo\(\)/.test(fArch), '3 · el Archivo va plegado (details), con sus filas que se abren y el resto al abrirlo');
 ok(/concat\(\(AL\.prHist && AL\.prHist\.archivo\) \|\| \[\]\)/.test(fuente(NAV, 'phIrA') || ''), '3 · ?prueba=<id> también encuentra lo del Archivo');
 ok(!/Pendientes/.test(fArch), '3 · el Archivo no dice «Pendientes» (el lugar es el Centro de mando)');

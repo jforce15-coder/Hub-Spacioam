@@ -39,7 +39,12 @@ ok(!M(ORIG, 'Hoy te llegan tres huéspedes: Ana a Prueba 1102 a las 15:00, Luis 
 ok(!M(ORIG, 'Hoy te llegan 3: Ana a Prueba 1102 a las 15:00 por 2 noches, Luis a Prueba 1105 y Marta a Mónaco B7. A Luis le falta el registro.'), 'datos: un número inventado (2 noches) no pasa');
 ok(!M('Sucely no tiene ruta asignada hoy.', 'Hoy no hay ruta asignada para ella.') && M('Sucely no tiene ruta asignada hoy.', 'Hoy Sucely no tiene ninguna ruta asignada.'), 'datos: un nombre al empezar la oración también cuenta');
 ok(!M(ORIG, '') && !M(ORIG, ORIG + ' ' + ORIG + ' ' + ORIG), 'datos: vacío o mucho más largo no pasa');
+ok(M('Ruta de Ana hoy: 3 limpiezas. 1103 a las 10:00, 905 a las 12:30 y 404 a las 15:00.', 'Hoy Ana tiene 3 limpiezas: la del 1103 a las 10:00, la del 905 a las 12:30 y la del 404 a las 15:00.'),
+  'datos: «Ruta», «Reserva» o «Tareas» al empezar no son nombres (8-dic: la versión cálida buena se rechazaba)');
 
+{ const k = llamadas.length;
+  const lista = ctx.caminoCCalentar_('Hoy llegan 8: Ana (Prueba 1), Luis (Prueba 2), Marta (Prueba 3), Pedro (Prueba 4), Sara (Prueba 5), Tomás (Prueba 6), Inés (Prueba 7) y Raúl (Prueba 8).', {});
+  ok(llamadas.length === k && !lista.calentado, 'una lista larga de nombres no gasta la llamada corta final (vuelve igual: medido el 8-dic)'); }
 /* 2 · caminoC_ con la respuesta completa: solo la llamada corta final. */
 const plantilla = { id: 'dia', script: e => ({ n: e.n }), completa: r => ({ n: r.n, texto: 'Hoy hay ' + r.n + ' llegadas en Prueba 1102.' }) };
 let n0 = llamadas.length;

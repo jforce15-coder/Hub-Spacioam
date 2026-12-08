@@ -7,7 +7,8 @@
    · el tope: con el gasto cerca de PAB_TOPE_USD_ no corre otro par y se cierra con el comparativo; a las 72 h también;
    · camino C, skill ejecutada (Juan, 8-dic-2026: «le quitamos el razonamiento para que solo sea ejecución»): el script corre
      ANTES del modelo, a lo más 1 llamada y sin herramientas, el system es el SKILL.md fijo (sin nada del pedido) y lleva
-     cache_control (claudeSystem_ de agente.js); si el script ya da la respuesta, 0 llamadas.
+     cache_control (claudeSystem_ de agente.js); si el script ya da la respuesta, solo la llamada corta final que calienta su
+     texto (caminoc.js, la misma función de las rutas reales) y sin cambiar ningún dato.
    node .github/prueba-ab.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -31,6 +32,9 @@ const ctx = { console, JSON, Object, Array, String, Number, Date, RegExp, isNaN,
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'pruebaab.js'), 'utf8'), ctx, { filename: 'pruebaab.js' });
 vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx, { filename: 'vara.js' });   // el veredicto lo da la vara (Decisión 020)
+vm.runInContext(fs.readFileSync(path.join(DIR, 'caminoc.js'), 'utf8'), ctx, { filename: 'caminoc.js' });   // el camino C de las rutas reales (Decisión 022)
+const CALENTAR = vm.runInContext('CAMINOC_CALENTAR_SYSTEM_', ctx), calienta = s => s === CALENTAR;
+const tibio = msgs => ({ usage: { input_tokens: 300, output_tokens: 60 }, content: [{ type: 'text', text: 'Mira: ' + JSON.parse(msgs[0].content).texto }] });
 const T = vm.runInContext('PAB_TAREAS_', ctx);
 
 /* 1 · Los scripts dan lo esperado. */
@@ -86,7 +90,7 @@ const crearHoja = ctx.hojaCrear_; ctx.hojaCrear_ = () => { throw new Error('Spre
 try { ctx.pabRobot_({ accion: 'correr' }); } catch (err) {}
 ctx.hojaCrear_ = crearHoja;
 ok(JSON.parse(props.PRUEBA_AB).pares === 2, 'si la hoja falla después de las llamadas, el gasto del par igual queda contado');
-ok(llamadas.every(l => /^Prueba A\/B · (agente|skill|skill ejecutada|juez)$/.test(l.opc.funcion)), 'cada llamada queda en el gasto como «Prueba A/B · …»');
+ok(llamadas.every(l => /^Prueba A\/B · (agente|skill|skill ejecutada|skill ejecutada · calentar|juez)$/.test(l.opc.funcion)), 'cada llamada queda en el gasto como «Prueba A/B · …»');
 azar = 0.7; filas.length = 1;
 ctx.pabRobot_({ accion: 'correr' });
 ok(hojas.PRUEBA_AB.filas[1][col('resultado')] === 'perdió' && hojas.PRUEBA_AB.filas[2][col('resultado')] === 'ganó', 'con el orden al revés (X = B), la nota también vuelve a su camino');
@@ -141,12 +145,18 @@ T.forEach(t => {
     orden.length = 0;
     const antesC = llamadas.length;
     const g = guion;
-    guion = () => { orden.push('modelo'); return { usage: uso, content: [{ type: 'text', text: JSON.stringify({ idioma: 'es', borrador: 'x', temas_sin_dato: [] }) }] }; };
+    guion = (system, msgs) => { orden.push('modelo'); return calienta(system) ? tibio(msgs) : { usage: uso, content: [{ type: 'text', text: JSON.stringify({ idioma: 'es', borrador: 'x', temas_sin_dato: [] }) }] }; };
     const r = ctx.pabCamino_('C', t, c), mias = llamadas.slice(antesC);
     guion = g;
     ok(mias.length <= 1 && r.turnos === mias.length, t.id + ' ' + c.id + ': C hace a lo más 1 llamada (' + mias.length + ')');
     ok(orden[0] === 'script', t.id + ' ' + c.id + ': en C el script corre antes del modelo');
-    if (t.completa) ok(mias.length === 0 && r.json && (!t.objetivo || t.objetivo(r.json, c.esperado) === 1), t.id + ' ' + c.id + ': el script da la respuesta completa, sin llamar al modelo');
+    if (t.completa) {
+      ok(mias.length === 1 && calienta(mias[0].system) && mias[0].opc.funcion === 'Prueba A/B · skill ejecutada · calentar' && r.json && (!t.objetivo || t.objetivo(r.json, c.esperado) === 1),
+        t.id + ' ' + c.id + ': el script da la respuesta completa y solo la llamada corta final la calienta');
+      ok(r.calentado && /^Mira: /.test(r.json[t.campo]) && JSON.parse(mias[0].msgs[0].content).texto === t.completa(t.script(c.entrada), c.entrada)[t.campo],
+        t.id + ' ' + c.id + ': la llamada corta final recibe el texto de la plantilla (' + t.campo + ') y su versión cálida queda en la respuesta');
+      return;
+    }
     mias.forEach(l => {
       ok(!l.tools.length, t.id + ' ' + c.id + ': C no lleva herramientas (no hay nada que descubrir)');
       ok(l.system === ctx.pabSkillMd_(t, true) && l.system.indexOf(JSON.stringify(c.entrada).slice(1, 40)) < 0, t.id + ' ' + c.id + ': el system de C es el SKILL.md fijo, sin nada del pedido');
@@ -165,6 +175,7 @@ ok(T.every(t => ctx.pabSkillMd_(t, true) === ctx.pabSkillMd_(t, true) && !/corre
 /* Una tanda A contra C: filas con camino C, la nota del juez vuelve a C, el gasto suma y respeta el tope. */
 hojas.PRUEBA_AB.filas = [hojas.PRUEBA_AB.filas[0]];
 guion = (system, msgs, tools) => {
+  if (calienta(system)) return tibio(msgs);
   if (/Juez de calidad/.test(system)) return { usage: uso, content: [{ type: 'text', text: '{"X":{"correcto":5,"completo":5,"claro":5,"listo":5,"corregir":false},"Y":{"correcto":3,"completo":3,"claro":3,"listo":3,"corregir":true},"mejor":"Y","porque":"y"}' }] };
   return { usage: uso, content: [{ type: 'text', text: '{"tipo":"busqueda","urgente":false,"razon":"x"}' }] };
 };
@@ -173,9 +184,9 @@ let gas0 = JSON.parse(props.PRUEBA_AB).gasto_usd;
 r = ctx.pabRobot_({ accion: 'tanda', tarea: 'clasificar_solicitud', caminos: ['A', 'C'], casos: 2 });
 const fz = hojas.PRUEBA_AB.filas.slice(1);
 ok(r.ok && r.pares.length === 2 && fz.length === 4 && fz.filter(f => f[col('camino')] === 'C').length === 2, 'tanda: deja filas del camino C');
-ok(fz.filter(f => f[col('camino')] === 'C').every(f => f[col('resultado')] === 'ganó' && f[col('juez_total')] === 12 && f[col('objetivo')] === 1 && f[col('turnos')] === 0),
-  'tanda: la nota del juez vuelve a C y C acierta sin llamar al modelo');
-ok(r.pares.every(p => p.C && p.C.llamadas === 0 && p.A.por_turno.length === 1), 'tanda: devuelve las llamadas y los tokens por llamada de cada camino');
+ok(fz.filter(f => f[col('camino')] === 'C').every(f => f[col('resultado')] === 'ganó' && f[col('juez_total')] === 12 && f[col('objetivo')] === 1 && f[col('turnos')] === 1),
+  'tanda: la nota del juez vuelve a C y C acierta con solo la llamada corta final');
+ok(r.pares.every(p => p.C && p.C.llamadas === 1 && p.C.calentado && p.C.por_turno.length === 1 && p.A.por_turno.length === 1), 'tanda: devuelve las llamadas y los tokens por llamada de cada camino');
 ok(JSON.parse(props.PRUEBA_AB).gasto_usd > gas0, 'tanda: su gasto suma al de la prueba');
 cmp = ctx.pabComparativo_(false);
 ok(cmp.total.C.n === 2 && cmp.por_tarea[0].C.n === 2, 'el comparativo cuenta el camino C aparte');

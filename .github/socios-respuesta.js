@@ -9,7 +9,10 @@
       calidad → «lo consulto con Juan» y el borrador va a la pregunta;
    5. la vuelta: Juan responde la tarjeta → «espera: alma»; Alma le escribe al socio → tema y tarjeta cerrados; sin
       escribirle en 2 h → la tarjeta vuelve una vez;
-   6. los caminos llaman a la única puerta (si alguien quita un enganche, falla aquí) y el camino viejo ya no existe.
+   6. los caminos llaman a la única puerta (si alguien quita un enganche, falla aquí) y el camino viejo ya no existe;
+   7. La lista (apps-script/lista.js; Juan, 8-dic-2026): la tarjeta del socio que espera a Juan va arriba de 40 promesas
+      vencidas, es nivel 1 y no baja a las 24 h; cuando Juan la contesta, sale; la marca es el origen, no el texto; y la voz
+      la dice como antes (sin «esto es urgente», sin avisos nuevos ni Urgencia).
    node .github/socios-respuesta.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -44,7 +47,7 @@ function caja(o) {
     temaCerrar_: (t, res) => { if (!res) return { ok: false }; t.estado = 'cerrado'; t.resultado = res; t.espera = ''; return { ok: true }; },
     temaMarcarWA_: () => 1,
     pendFilas_: () => tarjetas.map((x, i) => Object.assign(x, { fila: i + 2 })),
-    pendAvisar_: (adm, texto, x) => { tarjetas.push({ id: 'pd' + tarjetas.length, texto, detalle: texto, resumen: x.clasif.resumen, titulo: x.clasif.titulo, tipo: x.clasif.tipo, tema_id: x.tema, estado: 'abierto', clasif: x.clasif }); return true; },
+    pendAvisar_: (adm, texto, x) => { tarjetas.push({ id: 'pd' + tarjetas.length, ts: ahora, email: adm.email, texto, detalle: texto, resumen: x.clasif.resumen, titulo: x.clasif.titulo, tipo: x.clasif.tipo, area: x.clasif.area, proyecto: x.clasif.proyecto, origen: x.origen, importancia: x.clasif.importancia, tema_id: x.tema, ret_id: '', estado: 'abierto', clasif: x.clasif }); return true; },
     PEND_CAB_: ['id', 'ts', 'email', 'tipo', 'area', 'proyecto', 'titulo', 'resumen', 'detalle', 'tarjeta', 'acciones', 'estado'],
     hojaPend_: () => ({ getRange: (fila, col) => ({ setValue: v => { const x = tarjetas[fila - 2]; x[ctx.PEND_CAB_[col - 1]] = v; } }) }),
     pendCerrarCon_: (x, estado, motivo) => { tarjetas[x.fila - 2].estado = estado; tarjetas[x.fila - 2].motivo = motivo; },
@@ -158,6 +161,65 @@ const turno = (x) => Object.assign({ ruta: 'socio', resId: 'wa:' + SOCIO, huespe
   const apps = fs.readdirSync(DIR).filter(f => /\.js$/.test(f) && f !== 'socioresponde.js');
   const otrosPend = apps.filter(f => /socio[^\n]{0,80}espera tu respuesta/i.test(leer(f)));
   ok(!otrosPend.length, '6 · nadie más arma la tarjeta «espera tu respuesta» de un socio' + (otrosPend.length ? ': ' + otrosPend.join(', ') : ''));
+}
+
+/* 7 · La lista: el socio que espera a Juan va arriba de las promesas vencidas (solo el orden; la voz, como antes). */
+function cajaLista(pends, proms, fase) {
+  let ahora = T0;
+  const props = {}, cache = {};
+  const ctx = {
+    console: { log() {}, warn() {}, error() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, Boolean, Infinity,
+    Date: class extends Date { constructor(...a) { if (a.length) super(...a); else super(ahora); } static now() { return ahora; } static parse(s) { return Date.parse(s); } },
+    CFG: { TZ: 'America/Guatemala', HUB_URL: 'https://hub.prueba' },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
+    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), getAll: ks => { const r = {}; ks.forEach(k => { if (k in cache) r[k] = cache[k]; }); return r; }, put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
+    CALLE_ORIGEN_URGENTE_: ['rojo', 'escalado', 'promesa'],
+    esAdminPrincipal_: a => !!(a && a.principal), chatPrincipal_: () => JUAN, adminPorEmail_: () => JUAN,
+    jornadaClave_: a => String(a.email).replace(/\W/g, ''), jornadaPila_: n => String(n || '').split(/\s+/)[0], jornadaUrgencias_: () => [], jornadaFase_: () => ({ fase: fase || 'pico' }),
+    pendFilas_: () => pends, pendVivo_: x => String(x.estado) === 'abierto',
+    retLeer_: () => [], decFilas_: () => ({ sh: {}, filas: [] }), decEnlace_: id => 'https://hub.prueba/?conv=' + id,
+    promFilas_: () => ({ sh: {}, filas: proms }), promViva_: f => f.estado === 'abierta' || f.estado === 'vencida', promEsInterna_: () => false, promTipoNombre_: () => 'Confirmación',
+    vigFiltrar_: (f, l) => l, vigConvDe_: () => '', vigCerradosLeer_: () => [], pcSucio_() {}, privadoPuedeVer_: () => true
+  };
+  vm.createContext(ctx);
+  vm.runInContext(leer('lista.js'), ctx, { filename: 'lista.js' });
+  return { L: ctx, reloj: ms => { ahora += ms; } };
+}
+{ const c = caja();
+  c.X.socioConsultaAsegurar_(turno(), 'Eso lo reviso con Juan y te escribo por aquí.');
+  const tj = c.tarjetas[0];
+  ok(tj.origen === 'socio' && tj.importancia === 2, '7 · la tarjeta del socio sale con origen «socio» e importancia 2 (con 3 la voz la diría sola como urgente)');
+  const proms = Array.from({ length: 40 }, (_, i) => ({ id: 'pm' + i, conv_id: 'cv' + i, estado: 'vencida', creada: new Date(T0 - 30 * H).toISOString(), vence: new Date(T0 - 2 * H).toISOString(), que: 'Confirmar la hora de llegada', huesped: 'Huésped ' + i, propiedad: 'Z9 ' + i }));
+  const otra = Object.assign({}, tj, { id: 'pdx', origen: 'segundo_plano' });   // la misma tarjeta (mismo título y texto) sin la marca
+  const pends = [Object.assign({}, tj), otra];
+  const k = cajaLista(pends, proms);
+  k.reloj(1 * H);
+  let l = k.L.listaArmar_(JUAN, { ses: false });
+  const s = l.items.find(x => x.id === 'pd:' + tj.id), o = l.items.find(x => x.id === 'pd:pdx');
+  ok(l.items[0].id === 'pd:' + tj.id && l.items[0].nivel === 1 && l.items[0].socio, '7 · la tarjeta del socio queda primera, arriba de 40 promesas vencidas, con nivel 1 (antes quedaba fuera de las 40)');
+  ok(/socio te está esperando/.test(s.porque), '7 · y dice por qué va arriba: «' + s.porque + '»');
+  ok(!o, '7 · la marca es el origen de la tarjeta, no el texto: la misma tarjeta sin origen «socio» se queda enterrada (fuera de las 40)');
+  const k2 = cajaLista([Object.assign({}, tj), otra], proms.slice(0, 3)); k2.reloj(1 * H);
+  const l2 = k2.L.listaArmar_(JUAN, { ses: false }), s2 = l2.items[0], o2 = l2.items.find(x => x.id === 'pd:pdx');
+  ok(s2.socio && o2 && !o2.socio && o2.nivel === 2 && l2.items.indexOf(o2) === l2.items.length - 1, '7 · con pocas promesas la misma tarjeta sin la marca queda en nivel 2, debajo de las promesas');
+  ok(s2.Pvoz === o2.P && s2.Pvoz < s2.P, '7 · para la voz guarda el puntaje de antes (nivel 2): ' + s2.Pvoz + ' (en la lista, ' + s2.P + ')');
+  k.reloj(25 * H);
+  l = k.L.listaArmar_(JUAN, { ses: false });
+  ok(l.items[0].id === 'pd:' + tj.id && l.items[0].nivel === 1 && !l.items[0].callada, '7 · a las 24 h sigue arriba en nivel 1 (no baja a nivel 2 ni se calla) mientras siga esperando');
+  /* La voz, como antes: lo que dice al terminar es una promesa (nivel 1), nunca la tarjeta del socio como urgente. */
+  const d = k.L.listaDecir_(JUAN, { lista: l });
+  ok(d && d.id.indexOf('pr:') >= 0 && d.nivel === 1, '7 · al terminar una interacción la voz sigue diciendo lo de antes (una promesa vencida), no al socio como urgente');
+  const solo = cajaLista([Object.assign({}, tj, { ts: T0 - 30 * H })], [], 'descanso');
+  ok(solo.L.listaDecir_(JUAN, {}) === null, '7 · en el descanso no se dice (para la voz sigue siendo nivel 2): ningún aviso nuevo');
+  const pico = cajaLista([Object.assign({}, tj, { ts: T0 - 30 * H })], [], 'pico'), lp = pico.L.listaArmar_(JUAN, { ses: false }), dp = pico.L.listaDecir_(JUAN, { lista: lp });
+  ok(lp.items[0].Pvoz < 60 ? dp === null : dp && dp.nivel === 2, '7 · sola y fuera del descanso se dice solo si ya se decía (P de antes ≥ 60) y como nivel 2, sin «esto es urgente»');
+  /* Juan contesta → la tarjeta se cierra (pendResponder_) y deja de estar arriba. */
+  pends[0].estado = 'resuelto';
+  l = k.L.listaArmar_(JUAN, { ses: false });
+  ok(!l.items.some(x => x.id === 'pd:' + tj.id) && l.items[0].fuente === 'promesa', '7 · cuando Juan contesta, la tarjeta sale y La lista vuelve a su orden');
+  ok(!/socio/.test(String(/CALLE_ORIGEN_URGENTE_ = \[[^\]]*\]/.exec(leer('calle.js')) || '')), '7 · el socio no entra a los orígenes urgentes de la voz (CALLE_ORIGEN_URGENTE_ sin cambios)');
+  const LIS = leer('lista.js');
+  ok((LIS.match(/listaSocioEspera_\(/g) || []).length === 2 && /\(\(b\.socio \? 1 : 0\) - \(a\.socio \? 1 : 0\)\) \|\| \(b\.P - a\.P\)/.test(LIS), '7 · una sola regla (listaSocioEspera_) y el orden la pone primero');
 }
 
 if (fallo) { console.log('::error::A un socio siempre se le contesta: algo se rompió. La puerta es socioConsultaJuan_ / socioConsultaAsegurar_ (apps-script/socioresponde.js); no armes otra tarjeta ni otro camino.'); process.exit(1); }

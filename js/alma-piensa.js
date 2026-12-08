@@ -222,21 +222,34 @@
     ".ap-pasos li.ahora .t{font-weight:600}.ap-pasos li em{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:10px;background:#F7E3D4;color:#9A4A22}",
     ".ap.narra .ap-pasos li:not(.suena){opacity:.62}",
     "@media (prefers-reduced-motion:reduce){.ap-pasos li.ahora>i{animation:none}}",
-    /* la nube «Escucha lo que pienso» del inicio (nube(), abajo): dentro de la capa que le da el inicio, sin z-index propio */
-    ".ap-nubecita{position:absolute;left:0;top:0;width:144px;height:76px;border:0;padding:0;margin:0;background:none;cursor:pointer;color:#3E3F3F;font:600 12.5px/1.22 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s ease,visibility 0s linear .5s,transform .8s cubic-bezier(.3,1.1,.5,1)}",
-    ".ap-nubecita.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .5s ease,visibility 0s,transform .8s cubic-bezier(.3,1.1,.5,1)}",
-    ".ap-nubecita.nueva{transition:opacity .5s ease,visibility 0s}.ap-nubecita:focus-visible{outline:none}.ap-nubecita:focus-visible .forma path{stroke:#E9826A;stroke-width:2}",
+    /* la nube «Escucha lo que pienso» del inicio (nube(), abajo): dentro de la capa que le da el inicio, sin z-index propio.
+       Los fundidos salen de NUBE (nubeTiempos): se va sin pedidos (--ap-n-va), entra suave (--ap-n-entra) y, si la roca sale
+       de su lugar, se va rápido (.fuera, --ap-n-sale). */
+    ".ap-nubecita{position:absolute;left:0;top:0;width:144px;height:76px;border:0;padding:0;margin:0;background:none;cursor:pointer;color:#4A3F3B;font:600 12.5px/1.22 Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--ap-n-va,.8s) ease,visibility 0s linear var(--ap-n-va,.8s),transform .8s cubic-bezier(.3,1.1,.5,1)}",
+    ".ap-nubecita.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity var(--ap-n-entra,.7s) ease,visibility 0s,transform .8s cubic-bezier(.3,1.1,.5,1)}",
+    ".ap-nubecita.on.fuera{opacity:0;pointer-events:none;transition:opacity var(--ap-n-sale,.2s) ease,visibility 0s,transform 0s}",
+    ".ap-nubecita.nueva{transition:opacity var(--ap-n-entra,.7s) ease,visibility 0s}.ap-nubecita:focus-visible{outline:none}.ap-nubecita:focus-visible .forma{outline:2px solid #E9826A;outline-offset:2px;border-radius:38px}",
+    /* Arcilla (clay; Juan, 8-dic-2026: «no me gustan los bordes negros … tal vez estilo clay»): sin borde; relleno claro
+       cálido con volumen (degradado), luz adentro arriba a la izquierda, sombra adentro abajo a la derecha y una sombra
+       afuera blanda (los filtros #ap-arcilla y #ap-arcilla-p del dibujo; sus colores, aquí). Tres estilos (data-estilo),
+       el de fábrica NUBE.estilo; el banco de prueba los cambia con AlmaPiensa.nubeEstilo. */
+    ".ap-nubecita{--ap-n-c1:#FFFCF8;--ap-n-c2:#F4E7DD;--ap-n-luz:rgba(255,255,255,.95);--ap-n-sombra:rgba(184,134,112,.55);--ap-n-afuera:rgba(92,58,48,.3)}",
+    ".ap-nubecita[data-estilo=durazno]{--ap-n-c1:#FFF3EA;--ap-n-c2:#F7CDB6;--ap-n-luz:rgba(255,250,244,.95);--ap-n-sombra:rgba(206,112,82,.5);--ap-n-afuera:rgba(138,68,48,.32)}",
+    ".ap-nubecita[data-estilo=cielo]{--ap-n-c1:#FFFFFF;--ap-n-c2:#E5E8F4;--ap-n-luz:rgba(255,255,255,1);--ap-n-sombra:rgba(118,132,180,.5);--ap-n-afuera:rgba(58,66,108,.3)}",
+    ".ap-nubecita .forma .cuerpo>*,.ap-nubecita .forma .cola>*{fill:url(#ap-arcilla-g);stroke:none}.ap-nubecita .forma .cuerpo{filter:url(#ap-arcilla)}.ap-nubecita .forma .cola{filter:url(#ap-arcilla-p)}",
+    ".ap-nubecita .forma stop.c1{stop-color:var(--ap-n-c1)}.ap-nubecita .forma stop.c2{stop-color:var(--ap-n-c2)}",
+    ".ap-nubecita .forma .luz{flood-color:var(--ap-n-luz)}.ap-nubecita .forma .sombra{flood-color:var(--ap-n-sombra)}.ap-nubecita .forma .afuera{flood-color:var(--ap-n-afuera)}",
     /* levita como la roca: el flote de ROCA.viajes.energia (ver nubeFlote), curva (1-cos)/2 */
-    ".ap-nubecita .flota{position:absolute;inset:0;display:block;transition:scale .3s cubic-bezier(.3,1.35,.55,1);animation:ap-flota var(--ap-fl-s,1.7s) cubic-bezier(.37,0,.63,1) infinite alternate}",
+    ".ap-nubecita .flota{position:absolute;inset:0;display:block;will-change:transform;transition:scale .3s cubic-bezier(.3,1.35,.55,1);animation:ap-flota var(--ap-fl-s,1.7s) cubic-bezier(.37,0,.63,1) infinite alternate}",
     "@keyframes ap-flota{from{transform:translate3d(0,var(--ap-fl-a,3px),0)}to{transform:translate3d(0,calc(var(--ap-fl-a,3px) * -1),0)}}",
     ".ap-nubecita:active .flota{scale:.95}",
-    ".ap-nubecita .forma{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 12px rgba(40,25,25,.2))}",
-    ".ap-nubecita .forma path,.ap-nubecita .forma circle{fill:rgba(252,250,247,.96);stroke:rgba(62,63,63,.6);stroke-width:1.3;stroke-linejoin:round}",
+    /* la arcilla en su propia capa: los dibujitos de adentro se mueven sin volver a pintar el filtro */
+    ".ap-nubecita .forma{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;will-change:transform}",
     ".ap-nubecita .dentro{position:absolute;inset:12px 16px;display:grid;place-items:center}.ap-nubecita .dentro>*{grid-area:1/1}",
     ".ap-nubecita .txt{text-align:center;white-space:nowrap;animation:ap-nt var(--ap-nS,9.5s) ease-in-out infinite}",
     ".ap-nubecita .dib{width:64px;height:45px;opacity:0;animation:ap-nd var(--ap-nT,57s) ease-in-out var(--ap-nd,0s) infinite both}.ap-nubecita .dib svg{display:block;width:100%;height:100%;overflow:visible;stroke-linecap:round;stroke-linejoin:round}",
     /* un solo reloj: si no se ve (escondida o la pestaña oculta), todo se detiene donde iba */
-    ".ap-nubecita:not(.on) *,.ap-nubecita.pausa *{animation-play-state:paused!important}",
+    ".ap-nubecita:not(.on) *,.ap-nubecita.fuera *,.ap-nubecita.pausa *{animation-play-state:paused!important}",
     /* los dibujitos (propios, en SVG; fondo transparente) */
     ".ap-nubecita .m-a{transform-origin:24px 17px;animation:ap-ala .24s ease-in-out infinite alternate}@keyframes ap-ala{to{transform:scaleX(.28)}}",
     ".ap-nubecita .m-v{animation:ap-revuela 2.4s ease-in-out infinite}@keyframes ap-revuela{0%,100%{transform:translate(-4px,2px) rotate(-6deg)}50%{transform:translate(4px,-3px) rotate(6deg)}}",
@@ -246,7 +259,7 @@
     ".ap-nubecita .a-v{animation:ap-planea 2.8s ease-in-out infinite}@keyframes ap-planea{0%{transform:translate(-12px,5px) rotate(-3deg);opacity:0}18%,82%{opacity:1}50%{transform:translate(0,-1px) rotate(3deg)}100%{transform:translate(12px,-5px) rotate(-5deg);opacity:0}}",
     ".ap-nubecita .g1{transform-origin:19px 18px;animation:ap-gira 4.5s linear infinite}.ap-nubecita .g2{transform-origin:33px 11px;animation:ap-gira 3s linear infinite reverse}@keyframes ap-gira{to{transform:rotate(1turn)}}",
     /* con reducir movimiento: solo el texto, quieta (cambia de lugar sin deslizarse) */
-    "@media (prefers-reduced-motion:reduce){.ap-nubecita .dib{display:none}.ap-nubecita .txt{animation:none;opacity:1}.ap-nubecita .flota{animation:none}.ap-nubecita,.ap-nubecita.on{transition:opacity .3s ease,visibility 0s}}",
+    "@media (prefers-reduced-motion:reduce){.ap-nubecita .dib{display:none}.ap-nubecita .txt{animation:none;opacity:1}.ap-nubecita .flota{animation:none}.ap-nubecita,.ap-nubecita.on,.ap-nubecita.on.fuera{transition:opacity .3s ease,visibility 0s}}",
     /* el pedido: la roca un poco más arriba para que quepan la narración y la información */
     ".ap.pedido .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 40px)}",
     /* Narrar y Conversar siempre a la vista, fuera de lo que se desliza: si la información es larga, se desliza arriba de ellos */
@@ -271,7 +284,7 @@
     oir: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
     habla: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>'
   };
-  var A = { root: null, dato: null, corre: 0, desdeLista: false, hilo: [], preg: null, nube: null, nubeN: -1, nubeL: null };
+  var A = { root: null, dato: null, corre: 0, desdeLista: false, hilo: [], preg: null, nube: null, nubeN: -1, nubeL: null, nubeEsta: false, nubeMovio: 0, nubeK: 0 };
 
   /* el Hub (acción de sesión pedidoPensamientos, apps-script/piensa.js), con tiempo máximo como alma-client.js */
   function pedir(extra) {
@@ -467,25 +480,43 @@
      cómica] … adentro quiero que esté el texto, pero a veces aparezca texto y por momentos … un GIF de una mariposa … dar
      la impresión de que Alma está pensando … con el fondo transparente» · «si yo hago clic encima de eso no pasa nada» ·
      «La burbuja de pensamiento debe estar estática pero levitando en la misma ubicación».
+     Y la v3 (Juan, 8-dic-2026): «La nube tiene que estar al lado izquierdo debajo de las carpetas para no obstruir el centro
+     de la pantalla. Cuando hayan procesos activos, aparece la nube; cuando no hay procesos activos, desaparece. La forma me
+     gusta, pero no me gustan los bordes negros … tal vez estilo clay. Cuando la nube esté presente, no vamos a reproducir
+     los GIF que aparecen arriba de la cabeza de Alma (los de dentro de la nube sí) … Y si Alma se mueve por alguna
+     animación, la nube desaparece; cuando vuelve a estar en el centro, vuelve a aparecer con un fade suave.»
      · Vive DENTRO de la capa que le da el inicio (g.capa: #pob-nube, z-index 891, a la altura de las órbitas) y no lleva
        z-index propio. Antes iba suelta en el body con z-index 40 y la escena de la roca de sa-nav (.san-ov, 890, con un
        fondo que recibe los toques) la tapaba entera: se veía, pero el toque nunca le llegaba. Su capa no lleva nada con
        física: la de las órbitas (#pob) baja a la capa de vuelo (889, js/alma-fisica.js capaVuelo) cuando un anillo vuela,
        y ahí también quedaría tapada. Lo que tapa a las órbitas (Ajustes, avisos, la pantalla de Lo que pienso) la tapa a
        ella también. Sin capa no se muestra. Lo revisa .github/nube-piensa.js.
-     · Quieta en su lugar: arriba de la roca, sin tapar botones ni textos y, si cabe, sin tocar la órbita (nubeLugar). El
-       lugar se calcula solo cuando cambia el tamaño de la pantalla, la roca cambia de lugar o la nube vuelve a salir; nunca
-       en cada cuadro, y en la siesta (g.quieta) no sigue a la roca. La cola: tres burbujitas que bajan hacia la roca.
+     · Su lugar (nubeLugar): a la izquierda, justo debajo del botón de la Carpeta (g.carpeta; en el iPad, debajo de su riel),
+       sin tapar botones ni textos (el saludo, la hora, Ajustes) y lejos de la roca; la cola, tres burbujitas que se achican
+       hacia la roca. Se calcula solo cuando cambia la pantalla, la Carpeta o la roca de lugar, nunca en cada cuadro.
+     · Solo con pedidos EN CURSO (n: los cuenta el inicio; los que ya terminaron no la sacan). Sin ninguno, se va con un
+       fundido suave (NUBE.va_s).
+     · O la nube o el GIF: mientras la nube está (nubePresente), la ventana del GIF de arriba de la roca no sale
+       (js/alma-bento.js, lugar(): la única regla). Los dibujitos de adentro de la nube siguen.
+     · Si la roca sale de su lugar (la siesta, una escena, un paseo, la apertura: nubeRocaQuieta), se va al instante con un
+       fundido rápido (NUBE.sale_s); cuando vuelve quieta al centro (NUBE.calma_s), reaparece con un fundido suave
+       (NUBE.entra_s). Los tiempos van con el reloj de la roca (÷ k de rocaRitmo): con la calma (k 0,6) entra en 0,7 s, se
+       va en 0,8 s, con la roca fuera se va en 0,2 s y espera 0,5 s quieta antes de volver.
+     · Arcilla (clay): sin borde oscuro; relleno claro cálido con volumen, luz y sombra adentro y una sombra blanda afuera.
+       Tres estilos (crema, durazno, cielo); el de fábrica, NUBE.estilo.
      · Levita con el flote de la roca (nubeFlote: ROCA.viajes.energia, el mismo alto y la misma vuelta ÷ k de rocaRitmo,
-       curva (1-cos)/2). Con reducir movimiento, quieta.
+       curva (1-cos)/2). Con reducir movimiento, quieta: solo aparece y desaparece.
      · Adentro piensa: el texto NUBE.texto_s, luego un dibujito NUBE.dibujo_s (mariposa, bombillo, estrellas, corazón,
        avioncito, engranes; propios, en SVG, con el fondo transparente) y otra vez el texto. Todo en CSS, con un solo reloj
        (las vueltas del texto y de los dibujos salen de los mismos dos números) y en pausa cuando no se ve. Con reducir
        movimiento, solo el texto. Ningún dibujo destella: todo sube y baja suave (menos de 1 cambio por segundo).
-     g: { cx, cy, r: la roca; R, rx: la órbita lejana (alto y ancho); W, H: la capa; capa; evitar: rectángulos o una
-     función que los da (botones y textos visibles); quieta } o null para esconderla; n: cuántos pedidos hay.
+     g: { cx, cy, r: la roca en su lugar (SANav.piedra); vis: { x, y, d } la roca como se ve ahora; R, rx: la órbita lejana
+     (alto y ancho); W, H: la capa; capa; carpeta: la caja del botón de la Carpeta (o null); evitar: rectángulos o una
+     función que los da (botones y textos visibles); html: de dónde leer data-siesta, data-apertura y data-roca-lugar (de
+     fábrica, la página) } o null para esconderla; n: cuántos pedidos hay en curso.
      Devuelve su caja ({ left, top, right, bottom }, en la capa) para que los nombres de la órbita no la tapen. */
-  var NUBE = { w: 144, h: 76, texto_s: 6, dibujo_s: 3.5, fundido_s: .6, mover_px: 24 };
+  var NUBE = { w: 144, h: 76, texto_s: 6, dibujo_s: 3.5, fundido_s: .6, mover_px: 24, entra_s: .42, va_s: .48, sale_s: .12, calma_s: .3,
+    casa_pct: .12, casa_px: 10, chica: .8, estilo: "crema", estilos: ["crema", "durazno", "cielo"] };
   var TINTA = "#3E3F3F";
   var DIBUJOS = [
     /* mariposa: aletea y revolotea */
@@ -532,64 +563,116 @@
     return { a: Math.round(a * 10) / 10, s: Math.round((+en.flote_s[0] || 0) / k / 2 * 100) / 100 };   // va y vuelve (alternate): media vuelta cada sentido
   }
 
-  /* Dónde va la nube (función pura; la prueba .github/nube-piensa.js la corre con dobles). Arriba de la roca, a su
-     izquierda primero (como en las tiras: la nube a un lado y la cola bajando hacia quien piensa), luego a su derecha.
-     Primero sin tocar la órbita lejana; si no cabe (teléfonos chicos), cruzándola pero sin tocar la roca; nunca encima de
-     un botón o un texto de «evitar». La cola: tres burbujitas que se achican hacia la roca. */
+  /* Dónde va la nube (función pura; la prueba .github/nube-piensa.js la corre con dobles). A la izquierda, debajo de la
+     Carpeta (g.carpeta; sin ella, arriba a la izquierda, debajo de la fila de Ajustes): si ahí tapa un botón o un texto de
+     «evitar» (la hora, el saludo, el riel del iPad), baja hasta quedar libre; nunca sale de la pantalla. La cola: tres
+     burbujitas que salen del borde de la nube hacia la roca y se achican. */
   function nubeLugar(g, wd, ht, evitar) {
-    var cx = +g.cx, cy = +g.cy, ry = +g.R || 0, rx = +g.rx || ry, r = +g.r || 0, W = +g.W, H = +g.H, M = 10, ev = evitar || [];
-    function cerca(x0) { return cx >= x0 && cx <= x0 + wd ? 0 : Math.min(Math.abs(x0 - cx), Math.abs(x0 + wd - cx)); }
-    function cima(x0, a, b) { var dx = cerca(x0); return dx >= a ? cy - b * .35 : cy - b * Math.sqrt(1 - dx * dx / (a * a)); }   // lo más alto de la elipse bajo la nube
-    function choca(x, y) {
-      for (var i = 0; i < ev.length; i++) { var e = ev[i]; if (e && x - 4 < e.right && x + wd + 4 > e.left && y - 4 < e.bottom && y + ht + 4 > e.top) return true; }
-      return false;
+    var cx = +g.cx, cy = +g.cy, r = +g.r || 0, W = +g.W, H = +g.H, M = 12, SEP = 10, ev = evitar || [], c = g.carpeta;
+    var x0 = Math.max(M, Math.min(W - M - wd, c && c.width !== 0 ? Math.round(c.left) : M)), y = c && c.height !== 0 ? Math.round(c.bottom) + SEP : 62;
+    function choques(y0) {
+      var b = 0;
+      for (var i = 0; i < ev.length; i++) { var e = ev[i]; if (e && x0 - 4 < e.right && x0 + wd + 4 > e.left && y0 - 4 < e.bottom && y0 + ht + 4 > e.top) b = Math.max(b, e.bottom); }
+      return b;
     }
-    function lugar(x0, y) {
-      var sx = Math.max(wd * .3, Math.min(wd * .7, cx - x0)), sy = ht - 3, tx = cx - x0, ty = cy - r - y, dx = tx - sx, dy = ty - sy, dd = Math.hypot(dx, dy) || 1;
-      var k = Math.min(1, dd / 34), ux = dx / dd, uy = dy / dd, cola = [[9, 6], [20, 4.2], [29, 2.8]].map(function (c) { return [Math.round((sx + ux * c[0] * k) * 10) / 10, Math.round((sy + uy * c[0] * k) * 10) / 10, c[1]]; });
-      return { x: Math.round(x0), y: Math.round(y), cola: cola, caja: { left: Math.round(x0), top: Math.round(y), right: Math.round(x0 + wd), bottom: Math.round(y + ht) } };
+    for (var k = 0, b; k < 12 && (b = choques(y)); k++) y = Math.round(b) + SEP;   // baja hasta quedar libre
+    y = Math.max(8, Math.min(H - M - ht, y));
+    /* la cola: del borde de la nube (su elipse) hacia el centro de la roca, cada burbujita más chica y más cerca */
+    var mx = wd / 2, my = ht / 2, dx = cx - (x0 + mx), dy = cy - (y + my), dd = Math.hypot(dx, dy) || 1, ux = dx / dd, uy = dy / dd;
+    var t = 1 / Math.sqrt(Math.pow(ux / (mx - 10), 2) + Math.pow(uy / (my - 9), 2)), hueco = Math.max(0, dd - t - r);
+    var kc = Math.max(.5, Math.min(1, hueco / 44));
+    var cola = [[8, 6], [19, 4.4], [28, 3]].map(function (q) { return [Math.round((mx + ux * (t + q[0] * kc)) * 10) / 10, Math.round((my + uy * (t + q[0] * kc)) * 10) / 10, q[1]]; });
+    return { x: x0, y: y, cola: cola, caja: { left: x0, top: y, right: x0 + wd, bottom: y + ht } };
+  }
+
+  /* ¿La roca está quieta en su lugar? (función pura; la prueba la corre con dobles). No, si la siesta la saca a pasear
+     (data-siesta), si hay una escena (data-apertura), si viajó a otro lugar en la conversación (data-roca-lugar que no es
+     «cc»), o si la roca que se ve (g.vis) está lejos de su lugar (g.cx, g.cy: más de NUBE.casa_pct del radio) o mucho más
+     chica (NUBE.chica): eso atrapa cualquier otra animación que la mueva. Crecer con la voz no cuenta. */
+  function nubeRocaQuieta(g) {
+    var h = g.html || d.documentElement, lu = h && h.getAttribute ? h.getAttribute("data-roca-lugar") : null;
+    if (h && h.hasAttribute && (h.hasAttribute("data-siesta") || h.hasAttribute("data-apertura"))) return false;
+    if (lu && lu !== "cc") return false;
+    var v = g.vis, r = +g.r || 0;
+    if (v && isFinite(v.x) && isFinite(v.y)) {
+      if (Math.hypot(v.x - g.cx, v.y - g.cy) > Math.max(NUBE.casa_px, r * NUBE.casa_pct)) return false;
+      if (v.d > 0 && r > 0 && v.d < 2 * r * NUBE.chica) return false;
     }
-    var techo = [function (x0) { return cima(x0, rx, ry) - 6; }, function (x0) { return cima(x0, r, r) - 30; }];
-    for (var p = 0; p < techo.length; p++) for (var lado = -1; lado <= 1; lado += 2) for (var dl = 0; dl <= wd; dl += 6) {
-      var x0 = lado < 0 ? cx - wd * .8 - dl : cx - wd * .2 + dl;
-      if (x0 < M || x0 + wd > W - M) break;
-      var y = techo[p](x0) - ht;
-      if (y < 8 || y + ht > H - M) continue;
-      if (!choca(x0, y)) return lugar(x0, y);
+    return true;
+  }
+  /* Los fundidos de la nube con el reloj de la roca (÷ k de rocaRitmo); los lee el CSS (--ap-n-entra, --ap-n-va, --ap-n-sale). */
+  function nubeTiempos() {
+    var k = 1; try { var rr = w.SANav && SANav.rocaRitmo ? SANav.rocaRitmo() : null; if (rr && rr.k > 0) k = rr.k; } catch (e) { k = 1; }
+    return { k: k, entra: NUBE.entra_s / k, va: NUBE.va_s / k, sale: NUBE.sale_s / k, calma: NUBE.calma_s / k };
+  }
+  /* El estilo de arcilla: crema, durazno o cielo (el banco de prueba los cambia; sin nombre, el de fábrica). */
+  function nubeEstilo(k) {
+    if (k && NUBE.estilos.indexOf(k) >= 0) NUBE.estilo = k;
+    if (A.nube) A.nube.setAttribute("data-estilo", NUBE.estilo);
+    return NUBE.estilo;
+  }
+  function nubeAhora() { return w.performance && w.performance.now ? w.performance.now() : Date.now(); }
+
+  /* El dibujo de arcilla: la nube y su cola (sin borde), con sus filtros de luz y sombra (los colores van en el CSS). */
+  function nubeArcilla() {
+    function filtro(id, s) {
+      return '<filter id="' + id + '" x="-30%" y="-40%" width="160%" height="200%" color-interpolation-filters="sRGB">' +
+        '<feGaussianBlur in="SourceAlpha" stdDeviation="' + s[0] + '"/><feOffset dy="' + s[1] + '" result="fo"/><feFlood class="afuera"/><feComposite in2="fo" operator="in" result="afuera"/>' +
+        '<feOffset in="SourceAlpha" dx="' + (-s[2]) + '" dy="' + (-s[3]) + '"/><feGaussianBlur stdDeviation="' + s[4] + '" result="sb"/><feComposite in="SourceAlpha" in2="sb" operator="out" result="sr"/><feFlood class="sombra"/><feComposite in2="sr" operator="in" result="sombra"/>' +
+        '<feOffset in="SourceAlpha" dx="' + s[5] + '" dy="' + s[6] + '"/><feGaussianBlur stdDeviation="' + s[7] + '" result="lb"/><feComposite in="SourceAlpha" in2="lb" operator="out" result="lr"/><feFlood class="luz"/><feComposite in2="lr" operator="in" result="luz"/>' +
+        '<feMerge><feMergeNode in="afuera"/><feMergeNode in="SourceGraphic"/><feMergeNode in="sombra"/><feMergeNode in="luz"/></feMerge></filter>';
     }
-    var xc = Math.max(M, Math.min(W - M - wd, cx - wd / 2));   // no cupo sin tapar nada: centrada, justo arriba de la órbita
-    return lugar(xc, Math.max(8, cima(xc, rx, ry) - 6 - ht));
+    return '<svg class="forma" viewBox="0 0 ' + NUBE.w + ' ' + NUBE.h + '"><defs>' +
+      '<radialGradient id="ap-arcilla-g" cx="38%" cy="30%" r="78%"><stop class="c1" offset="0"/><stop class="c2" offset="1"/></radialGradient>' +
+      filtro("ap-arcilla", [6, 8, 5, 6, 4, 4, 5, 3]) + filtro("ap-arcilla-p", [2.5, 3, 1.6, 2, 1.3, 1.2, 1.5, 1]) + '</defs>' +
+      '<g class="cola"><circle class="c3" r="3"/><circle class="c2" r="4.4"/><circle class="c1" r="6"/></g>' +
+      '<g class="cuerpo"><path d="' + nubeForma(NUBE.w, NUBE.h) + '"/></g></svg>';
   }
 
   function nube(g, n) {
-    if (!g || !n || !g.capa) { if (A.nube && A.nube.classList.contains("on")) A.nube.classList.remove("on"); return null; }
+    var on = !!(A.nube && A.nube.classList.contains("on"));
+    if (!g || !n || !g.capa) { A.nubeEsta = false; if (on) A.nube.classList.remove("on", "fuera"); return null; }
+    A.nubeEsta = true;
+    var tm = nubeTiempos();
     if (!A.nube) {
       if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }
       var j = RM ? 0 : Math.floor(Math.random() * DIBUJOS.length);   // cada vez empieza a pensar en otro dibujo (siempre tras el texto)
       A.nube = el("button", "ap-nubecita"); A.nube.type = "button";
-      A.nube.innerHTML = '<span class="flota" aria-hidden="true"><svg class="forma" viewBox="0 0 ' + NUBE.w + ' ' + NUBE.h + '"><circle class="c3" r="2.8"/><circle class="c2" r="4.2"/><circle class="c1" r="6"/><path d="' + nubeForma(NUBE.w, NUBE.h) + '"/></svg>' +
+      A.nube.innerHTML = '<span class="flota" aria-hidden="true">' + nubeArcilla() +
         '<span class="dentro"><span class="txt">Escucha lo<br>que pienso</span>' +
         DIBUJOS.map(function (dib, i) { return '<span class="dib d' + i + '" style="--ap-nd:calc(var(--ap-nS,9.5s) * ' + ((i - j + DIBUJOS.length) % DIBUJOS.length) + ')">' + dib + '</span>'; }).join("") + '</span></span>';
       A.nube.onclick = function () { lista(); };
-      nubeRitmo();
+      nubeEstilo(); nubeRitmo();
       d.addEventListener("visibilitychange", function () { if (A.nube) A.nube.classList.toggle("pausa", !!d.hidden); });
     }
+    if (A.nubeK !== tm.k) { A.nubeK = tm.k; [["entra", tm.entra], ["va", tm.va], ["sale", tm.sale]].forEach(function (p) { A.nube.style.setProperty("--ap-n-" + p[0], Math.round(p[1] * 100) / 100 + "s"); }); }
     if (A.nube.parentNode !== g.capa) { g.capa.appendChild(A.nube); A.nubeL = null; }
-    if (A.nubeN !== n) { A.nubeN = n; A.nube.setAttribute("aria-label", "Escucha lo que pienso: " + n + (n === 1 ? " pedido" : " pedidos")); }
-    var on = A.nube.classList.contains("on"), L = A.nubeL;
-    if (!L || !on || L.W !== g.W || L.H !== g.H || Math.abs(L.r - g.r) > NUBE.mover_px / 2 || (!g.quieta && Math.hypot(L.cx - g.cx, L.cy - g.cy) > NUBE.mover_px)) {
+    if (A.nubeN !== n) { A.nubeN = n; A.nube.setAttribute("aria-label", "Escucha lo que pienso: " + n + (n === 1 ? " pedido en curso" : " pedidos en curso")); }
+    /* la roca fuera de su lugar: se va ya; de vuelta y quieta NUBE.calma_s, reaparece */
+    var t = nubeAhora(), quieta = nubeRocaQuieta(g);
+    if (!quieta) A.nubeMovio = t;
+    var fuera = !quieta || (A.nubeMovio > 0 && t - A.nubeMovio < tm.calma * 1000);
+    var L = A.nubeL, cp = g.carpeta || null;
+    if (!fuera && (!L || !on || A.nube.classList.contains("fuera") || L.W !== g.W || L.H !== g.H || Math.hypot(L.cx - g.cx, L.cy - g.cy) > NUBE.mover_px || Math.abs(L.r - g.r) > NUBE.mover_px / 2 ||
+        (cp ? !L.cp || Math.abs(L.cp.left - cp.left) > 4 || Math.abs(L.cp.bottom - cp.bottom) > 4 : !!L.cp))) {
       var lu = nubeLugar(g, NUBE.w, NUBE.h, typeof g.evitar === "function" ? g.evitar() : g.evitar), fl = nubeFlote(g);
-      if (!on) A.nube.classList.add("nueva");   // al volver a salir aparece en su lugar, sin deslizarse desde el anterior
+      if (!on || A.nube.classList.contains("fuera")) A.nube.classList.add("nueva");   // al volver aparece en su lugar, sin deslizarse desde el anterior
       A.nube.style.transform = "translate3d(" + lu.x + "px," + lu.y + "px,0)";
-      ["c1", "c2", "c3"].forEach(function (c, i) { var b = A.nube.querySelector("." + c); b.setAttribute("cx", lu.cola[i][0]); b.setAttribute("cy", lu.cola[i][1]); });
+      ["c1", "c2", "c3"].forEach(function (c, i) { var b = A.nube.querySelector("circle." + c); b.setAttribute("cx", lu.cola[i][0]); b.setAttribute("cy", lu.cola[i][1]); });
       A.nube.style.setProperty("--ap-fl-a", fl.a + "px"); A.nube.style.setProperty("--ap-fl-s", fl.s + "s");
-      A.nubeL = { cx: g.cx, cy: g.cy, r: g.r, W: g.W, H: g.H, caja: lu.caja };
+      A.nubeL = { cx: g.cx, cy: g.cy, r: g.r, W: g.W, H: g.H, cp: cp ? { left: cp.left, bottom: cp.bottom } : null, caja: lu.caja };
     }
-    if (!on) { A.nube.classList.add("on"); void A.nube.offsetWidth; A.nube.classList.remove("nueva"); }
-    return A.nubeL.caja;
+    if (A.nube.classList.contains("fuera") !== fuera) A.nube.classList.toggle("fuera", fuera);
+    if (!on) A.nube.classList.add("on");
+    if (A.nube.classList.contains("nueva")) { void A.nube.offsetWidth; A.nube.classList.remove("nueva"); }
+    return A.nubeL ? A.nubeL.caja : null;
   }
+  /* O la nube o el GIF (Juan, 8-dic-2026): ¿la nube está en el inicio (hay pedidos en curso y su lugar está a la vista)?
+     Cuenta aunque se haya ido un momento porque la roca salió a pasear: el GIF de arriba de la roca no aprovecha ese hueco.
+     La usa la ventana del GIF (js/alma-bento.js, lugar()). */
+  function nubePresente() { return !!A.nubeEsta; }
 
   w.AlmaPiensa = { abrir: abrir, lista: lista, cerrar: cerrar, escuchar: escuchar, narrar: narrar, narracion: narracion, conversar: conversar, nube: nube, nubeRitmo: nubeRitmo, nubeLugar: nubeLugar,
-    nubeVer: nubeVer,
+    nubeVer: nubeVer, nubeEstilo: nubeEstilo, nubeRocaQuieta: nubeRocaQuieta, nubePresente: nubePresente,
     abierto: function () { return !!(A.root && A.root.classList.contains("on")); } };
 })(window, document);

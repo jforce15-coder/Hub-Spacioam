@@ -7,6 +7,8 @@
       Revisa la firma del token AQUÍ (RS256), sin UrlFetch: sin cupo de Google entrega igual; firma mala o llave
       desconocida, no entrega.
    5. trasladoTraer copia solo las Propiedades que faltan (nunca pisa) y corre lo de instalar.
+   8. El aviso de versiones llega al Centro de mando: UNA tarjeta para Juan (registro.js de verdad, por el robot), sin
+      duplicar, también cuando Google ya no deja crear la versión (200 de 200), y se cierra sola cuando hay lugar.
    node .github/traslado.js */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const RAIZ = path.join(__dirname, '..');
@@ -81,6 +83,9 @@ delete viejo.d.TRASLADO_DIA;   // los intentos de arriba cuentan en el tope del 
 const mud = propiedades({ MUDADOR_LLAVE: 'llave-maestra', MUDADOR_URL: 'https://script.google.com/macros/s/AKfycbMUD/exec', MUDADOR_DEPLOY: 'AKfycbMUD' });
 const api = [];
 let guardadasFalsas = 3;   // cuántas versiones GUARDADAS devuelve la lista (la API no tiene cómo borrarlas)
+let versionLlena = false;  // Google ya no deja crear versiones (200 de 200)
+const ROBOT_URL = 'https://script.google.com/macros/s/AKfycbHUB/exec', ROBOT_TOKEN = 'token-del-robot-que-no-debe-salir';
+let robotHub = null, robotLlamadas = 0;   // el robot del Hub (dsBot), caso 8
 let proximo = 0;
 const ctxMud = Object.assign(base(), {
   PropertiesService: { getScriptProperties: () => mud.sp },
@@ -88,12 +93,14 @@ const ctxMud = Object.assign(base(), {
   ScriptApp: { getOAuthToken: () => 'tok-oauth', getIdentityToken: () => token(), getScriptId: () => 'MUDADOR' },
   UrlFetchApp: { fetch: (url, o) => {
     if (url === VIEJO) return respuesta(200, JSON.parse(ctxViejo.trasladoEntregar_(JSON.parse(o.payload)).texto));
+    if (url === ROBOT_URL) { robotLlamadas++; return robotHub ? robotHub(o) : respuesta(500, 'caído'); }
     const ruta = url.replace('https://script.googleapis.com/v1', ''), cuerpo = o.payload ? JSON.parse(o.payload) : null;
     api.push({ m: o.method, ruta, cuerpo, auth: o.headers && o.headers.Authorization });
     if (o.method === 'post' && ruta === '/projects') return respuesta(200, { scriptId: 'NUEVO' + (++proximo) });
     if (/\/content$/.test(ruta)) return respuesta(200, {});
     if (o.method === 'get' && /\/versions\?/.test(ruta)) { if (guardadasFalsas < 0) return respuesta(500, {}); const pag = /pageToken=(\d+)/.exec(ruta), desde = pag ? Number(pag[1]) : 0, n = Math.min(50, guardadasFalsas - desde);
       return respuesta(200, { versions: Array.from({ length: Math.max(0, n) }, (_, i) => ({ versionNumber: desde + i + 1 })), nextPageToken: desde + 50 < guardadasFalsas ? String(desde + 50) : undefined }); }
+    if (/\/versions$/.test(ruta) && versionLlena) return respuesta(400, { error: { message: 'Maximum number of versions reached' } });
     if (/\/versions$/.test(ruta)) return respuesta(200, { versionNumber: api.filter(x => /\/versions$/.test(x.ruta)).length });
     if (/\/deployments/.test(ruta)) return respuesta(200, { deploymentId: 'DEP1', entryPoints: [{ entryPointType: 'WEB_APP', webApp: { url: 'https://script.google.com/macros/s/DEP1/exec' } }] });
     return respuesta(404, { error: { message: 'no' } });
@@ -221,6 +228,71 @@ for (const [copia, entrada] of [['apps-script/traslado.js', 'apps-script/Código
   ok(r.ok && r.guardadas === -1 && !(r.avisos || []).some(a => /^Versiones:/.test(a)), 'si no se puede contar, publica igual y no avisa');
   const wf = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'traslado.yml'), 'utf8');
   ok(/issues: write/.test(wf) && /labels=apps-script-versiones&state=open/.test(wf) && /assignees\[\]=\$GITHUB_REPOSITORY_OWNER/.test(wf), 'el workflow abre UN aviso (issue) asignado a Juan cuando faltan lugares');
+}
+
+/* 8. El aviso llega al Centro de mando (Juan, 8-dic-2026: el issue #1439 avisó 180 de 200 el 7-dic y nadie lo vio; el 8-dic el
+   Hub llegó a 200 y la publicación se trabó). El robot es el de verdad: registro.js (proyecto_upsert) y la tarjeta de
+   Pendientes (regTarjetas_) con una hoja de mentira. */
+{
+  const HUB = path.join(RAIZ, 'apps-script');
+  const nadaH = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : nadaH, apply: () => nadaH });
+  const memH = {};
+  const ctxH = { console: { log() {}, error() {}, warn() {} }, Date, JSON, Math, String, Number, Array, Object, RegExp, Error, isNaN, encodeURIComponent, decodeURIComponent,
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in memH ? memH[k] : null), setProperty: (k, v) => { memH[k] = String(v); }, deleteProperty() {}, getKeys: () => Object.keys(memH) }) },
+    CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) }, Utilities: { formatDate: d => new Date(d).toISOString() }, SpreadsheetApp: nadaH, LockService: nadaH };
+  vm.createContext(ctxH);
+  for (const f of ['microproyectos.js', 'registro.js', 'pruebaguiada.js']) vm.runInContext(fs.readFileSync(path.join(HUB, f), 'utf8'), ctxH, { filename: f });
+  const filas = [vm.runInContext('MICRO_CAB_', ctxH).slice()];
+  const hoja = { getLastRow: () => filas.length, getLastColumn: () => Math.max(...filas.map(r => r.length)), appendRow: v => filas.push(v.slice()),
+    getRange: (r, c, nr, nc) => { nr = nr || 1; nc = nc || 1; return {
+      getValues: () => { const o = []; for (let i = 0; i < nr; i++) { const row = filas[r - 1 + i] || []; o.push(Array.from({ length: nc }, (_, j) => row[c - 1 + j] === undefined ? '' : row[c - 1 + j])); } return o; },
+      setValues: v => v.forEach((vr, i) => { filas[r - 1 + i] = filas[r - 1 + i] || []; vr.forEach((x, j) => { filas[r - 1 + i][c - 1 + j] = x; }); }),
+      setValue: x => { filas[r - 1] = filas[r - 1] || []; filas[r - 1][c - 1] = x; } }; } };
+  Object.assign(ctxH, { hojaCrear_: () => hoja, candadoTomar_: () => () => {}, claudeNivel_: x => x || 'complejo', retQuitarRef_() {}, temaCerrar_() {}, temaActualId_: () => '', temaCrear_: () => ({ id: '' }) });
+  const H = (c, b) => { ctxH.B_ = b; return vm.runInContext(c, ctxH); };
+  /* El robot: dsBot con su token, y proyecto_upsert va a regUpsert_ (lo que ya está publicado en el Hub). */
+  robotHub = o => { const b = JSON.parse(o.payload); if (b.dsBot !== 1 || b.token !== ROBOT_TOKEN) return respuesta(200, { ok: false, error: 'token' });
+    if (b.action !== 'proyecto_upsert') return respuesta(200, { ok: false, error: 'accion' }); delete b.dsBot; delete b.token; delete b.action; return respuesta(200, H('regUpsert_(B_)', b)); };
+  const tarjetas = () => H("regTarjetas_({ email: 'juan@x' })").filter(t => t.titulo === 'Borrar versiones viejas de Apps Script');
+  const filasTarjeta = () => H('microFilasTodas_()').filter(m => m.nombre === 'Borrar versiones viejas de Apps Script');
+  const cod = fs.readFileSync(path.join(RAIZ, 'apps-script', 'Código.js'), 'utf8');
+  ok(/case 'proyecto_upsert': return json_\(regUpsert_\(body\)\)/.test(cod), '8. el Hub ya publicado tiene proyecto_upsert en su robot: no hace falta publicar el Hub');
+
+  ok(post({ llave: 'mala', accion: 'guardar_robot', url: ROBOT_URL, token: ROBOT_TOKEN }).error === 'llave', '8. sin la llave del Mudador no se guarda el robot');
+  ok(post({ llave: 'llave-maestra', accion: 'guardar_robot', url: 'https://otro.com/x', token: ROBOT_TOKEN }).ok === false, '8. el robot solo puede ser un /exec de Apps Script');
+  const g = post({ llave: 'llave-maestra', accion: 'guardar_robot', url: ROBOT_URL, token: ROBOT_TOKEN });
+  ok(g.ok && !JSON.stringify(g).includes(ROBOT_TOKEN), '8. guarda el robot y nunca devuelve su llave');
+
+  guardadasFalsas = 185; let r = pub({ sha: 'w1', mensaje: 'aviso' });
+  let t = tarjetas();
+  ok(r.ok && (r.avisos || []).some(a => /^Versiones:/.test(a)) && t.length === 1 && /«docs» 185 de 200/.test(t[0].resumen) && t[0].seccion === 'atencion',
+    '8. con 185 guardadas llega UNA tarjeta al Centro de mando (espera a Juan) con cuántas hay');
+  ok(t.length === 1 && t[0].acciones.some(a => a.url === 'https://script.google.com/d/NUEVO1/edit') && /Historial del proyecto/.test(t[0].resumen) && /últimas 20/.test(t[0].resumen),
+    '8. la tarjeta trae el enlace directo al editor y los 3 pasos (Historial → Eliminar en bloque → dejar las últimas 20)');
+  const antes = robotLlamadas; pub({ sha: 'w1' });
+  ok(robotLlamadas === antes, '8. si nada cambió no vuelve a llamar al robot');
+  guardadasFalsas = 186; pub({ sha: 'w2' });
+  ok(tarjetas().length === 1 && filasTarjeta().length === 1 && /186 de 200/.test(tarjetas()[0].resumen), '8. al seguir subiendo actualiza la MISMA tarjeta (no duplica)');
+
+  /* «Ya está» sin borrar: vuelve en cuanto el conteo cambia */
+  H('regResolver_(null, B_)', filasTarjeta()[0].id);
+  ok(tarjetas().length === 0, '8. Juan toca «Ya está»: la tarjeta sale del Centro de mando');
+  guardadasFalsas = 200; versionLlena = true; r = pub({ sha: 'w3', mensaje: 'lleno' });
+  t = tarjetas();
+  ok(r.ok === false && /Maximum number/.test(r.error) && (r.avisos || []).some(a => /200 de 200/.test(a)) && t.length === 1 && /200 de 200/.test(t[0].resumen) && /trabada/.test(t[0].resumen) && filasTarjeta().length === 1,
+    '8. con 200 de 200 Google no deja publicar, pero la tarjeta llega igual (y el workflow recibe el aviso para su issue)');
+
+  /* Juan borra: la próxima corrida (aunque no haya cambios) cuenta otra vez y la cierra */
+  versionLlena = false; guardadasFalsas = 20; r = pub({ sha: 'w3' });
+  ok(r.ok && tarjetas().length === 0 && filasTarjeta().length === 1 && filasTarjeta()[0].estado === 'cerrado', '8. cuando baja de 180 la tarjeta se cierra sola (y no queda otra)');
+  const despues = robotLlamadas; pub({ sha: 'w4' }); pub({ sha: 'w5' });
+  ok(robotLlamadas === despues, '8. con lugar y la tarjeta cerrada no llama al robot');
+
+  /* sin robot (o caído) publica igual */
+  robotHub = null; guardadasFalsas = 190; r = pub({ sha: 'w6' });
+  ok(r.ok && (r.avisos || []).some(a => /190 de 200/.test(a)), '8. con el robot caído publica igual y el aviso sigue saliendo');
+  const todo = JSON.stringify(post({ llave: 'llave-maestra', accion: 'estado' })) + JSON.stringify(mud.d.MUD_REGISTRO) + logs.join('\n');
+  ok(!todo.includes(ROBOT_TOKEN), '8. la llave del robot nunca sale en el estado, el registro ni la consola');
 }
 
 process.exit(fallo);

@@ -54,6 +54,7 @@ function caja(o) {
     paraClaudeCrear_: (adm, inp) => { pedidos.push(inp); return { ok: true, issue: 'https://github.com/x/y/issues/' + pedidos.length, micro: { id: 'm' + pedidos.length } }; }
   };
   vm.createContext(ctx); vm.runInContext(src, ctx);
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx);   // la compuerta usa la vara (Decisión 016)
   if (o.el) ctx.gastoElevenLabs_ = () => o.el;
   return { ctx, props, hojas, pedidos };
 }

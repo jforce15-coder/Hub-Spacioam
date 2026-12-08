@@ -502,8 +502,17 @@ function gastoAhorroRevisar_() {
   var vivos = gastoAhorroFilas_().filter(function (x) { return x.micro && !/descartado|unido|aplicado/.test(String(x.estado)); });
   return vivos.length ? gastoAhorroSincronizar_(true) : null;
 }
-/* ¿Pasó la compuerta? Antes y después, veredicto igual o mejor y un ahorro medido mayor que 0. */
-function gastoCompuertaPasa_(v) { return !!(v && v.hay && v.antes && v.despues && /^(igual|mejor)$/.test(v.veredicto) && v.ahorro != null && v.ahorro > 0); }
+/* ¿Pasó la compuerta? Antes y después sobre los mismos casos, el objetivo del equipo (un ahorro medido mayor que 0) y la
+   vara (apps-script/vara.js): la versión nueva gana con calidad que no baja y menos costo. Una sola regla para todas las
+   compuertas: Decisión 016 (docs/decisiones/016-la-vara.md). */
+function gastoCompuertaPasa_(v) { return !!(v && v.hay && v.antes && v.despues && v.ahorro != null && v.ahorro > 0 && gastoVara_(v).veredicto === 'gana'); }
+/* Lo que el PR declara, en la forma de la vara: la calidad (igual 0 · mejor 1 · peor -1, contra 0 antes) y el costo (100
+   antes, 100 menos el ahorro medido después). El ahorro ya viene medido sobre los mismos casos: cualquier ahorro cuenta. */
+function gastoVara_(v) {
+  v = v || {};
+  var q = { igual: 0, mejor: 1, peor: -1 }[v.veredicto];
+  return vara_({ calidad: 0, costo: 100 }, { calidad: q == null ? null : q, costo: v.ahorro == null ? null : 100 - Number(v.ahorro) }, { eficiencia: 1e-9 });
+}
 /* Lo que toca la voz (prompt o ElevenLabs) nunca se aplica solo. Si no se pueden leer los archivos, tampoco. */
 var GASTO_AHORRO_VOZ_RE_ = /(^|\/)(voz[^\/]*\.js|weebo\.js|persona\.js|promptjson\.js|almafuente\.js|alma-fuente\.js|claudio[^\/]*\.js|familia\.js|muestrasvoz\.js|alma\.json)$/i;
 function gastoAhorroTocaVoz_(repo, num, tipo) {

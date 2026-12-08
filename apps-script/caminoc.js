@@ -23,15 +23,17 @@
    (pabCaminoC_, pruebaab.js). Check con dobles: .github/camino-c.js. */
 
 var CAMINOC_MODELO_ = 'claude-haiku-5-5';   // el mismo de VOZ_RAPIDO_MODELO_ (rapido.js), por si se corre sin él
-var CAMINOC_CALENTAR_MAX_ = 900, CAMINOC_CALENTAR_TOKENS_ = 500;
+var CAMINOC_CALENTAR_MAX_ = 900, CAMINOC_CALENTAR_TOKENS_ = 500, CAMINOC_LISTA_MAX_ = 6;
 /* El system de la llamada corta final: fijo (va a la caché) y en JSON, como todo prompt entre agentes (CLAUDE.md §5). */
 var CAMINOC_CALENTAR_SYSTEM_ = JSON.stringify({
   rol: 'Alma, la asistente de Spacio AM, puliendo una respuesta ya armada para el administrador.',
   tarea: 'Reescribir el texto en un tono cálido, simple y humano, como se le habla a alguien de confianza, sin cambiar lo que dice.',
-  contexto: ['El texto lo armó un script con datos reales: cada dato es exacto.', 'Se lee por escrito (chat o WhatsApp).'],
+  contexto: ['El texto lo armó un script con datos reales: cada dato es exacto.', 'Se lee por escrito (chat o WhatsApp).',
+    'Quien lo lee es el administrador. Las personas que nombra (huéspedes, equipo) son de quienes se habla, no a quienes se les habla.'],
   pasos: ['1. Lee el texto.', '2. Escríbelo de nuevo, natural y corto, en español de tú.', '3. Revisa que estén todos los números, horas, códigos y nombres, escritos igual.'],
   restricciones: ['No cambies, quites ni agregues números, horas, fechas, códigos ni nombres: cópialos tal cual (3 sigue siendo 3, no «tres»).',
-    'No agregues datos, promesas, preguntas ni consejos que no estén en el texto.', 'No más largo que el original más una frase corta.',
+    'Nunca le hables a una persona nombrada («Pedro, tu reserva…»): si usas «tú», es para el administrador.',
+    'No agregues datos, estados, promesas, preguntas ni consejos que no estén en el texto (nada de «está lista» si no lo dice).', 'No más largo que el original más una frase corta.',
     'Sin markdown, sin emojis y sin saludo de entrada.'],
   formato_de_respuesta: 'Solo el texto reescrito, nada antes ni después.'
 });
@@ -50,7 +52,10 @@ function caminoCTexto_(bloques) { return (bloques || []).filter(function (b) { r
    palabra que falte en la lista solo hace que se quede el texto de antes: el error posible es no calentar, nunca cambiar un dato. */
 var CAMINOC_COMUNES_ = ('hoy manana pasado ayer el la los las lo un una unos unas en no hay falta faltan todo todos todas le les llega llegan llego ' +
   'llegaron sale salen salio salieron tiene tienen tuvo tuvieron nada choca es son esta estan antes cumple y a de del con si ya todavia que este ' +
-  'eso para por al se tu te mi su hubo va van solo tambien hablarle').split(' ');
+  'eso para por al se tu te mi su hubo va van solo tambien hablarle ' +
+  /* palabras con que empiezan las frases de las respuestas instantáneas («Ruta de Ana hoy…», «Reserva …», «Tareas abiertas…») */
+  'ruta rutas reserva reservas tarea tareas limpieza limpiezas equipo equipos codigo llegadas salidas entrada salida sin ningun ninguna ninguno ' +
+  'nadie aun pendiente pendientes abierta abiertas respuesta queda quedan tienes listo lista').split(' ');
 function caminoCNorm_(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function caminoCDatos_(t) {
   t = String(t || '');
@@ -79,6 +84,8 @@ function caminoCCalentar_(texto, opc) {
   opc = opc || {};
   var out = { texto: String(texto || ''), calentado: false, usos: [] };
   if (!out.texto.trim() || out.texto.length > CAMINOC_CALENTAR_MAX_ || !caminoCCalentarOn_()) return out;
+  /* Una lista larga de nombres (las llegadas del día) vuelve igual de la llamada corta (medido el 8-dic): no se gasta en ella. */
+  if (caminoCDatos_(out.texto).nom.length > CAMINOC_LISTA_MAX_) return out;
   var modelo = caminoCModelo_(), j = null;
   try {
     j = claudeTools_(modelo, CAMINOC_CALENTAR_SYSTEM_, [{ role: 'user', content: JSON.stringify({ texto: out.texto }) }], [], CAMINOC_CALENTAR_TOKENS_,

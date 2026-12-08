@@ -54,7 +54,7 @@ function caja(o) {
     paraClaudeCrear_: (adm, inp) => { pedidos.push(inp); return { ok: true, issue: 'https://github.com/x/y/issues/' + pedidos.length, micro: { id: 'm' + pedidos.length } }; }
   };
   vm.createContext(ctx); vm.runInContext(src, ctx);
-  vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx);   // la compuerta usa la vara (Decisión 016)
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx);   // la compuerta usa la vara (Decisión 020)
   if (o.el) ctx.gastoElevenLabs_ = () => o.el;
   return { ctx, props, hojas, pedidos };
 }
@@ -223,6 +223,13 @@ if (process.env.TITULO || process.env.CUERPO) {
   ok(ctx.gastoAhorroDecidir_(D, V, { total: 3, ok: 1, corriendo: 2, fallas: 0 }, '').estado === 'en revisión', '6 · revisiones corriendo: espera');
   ok(ctx.gastoAhorroDecidir_(Object.assign({}, D, { mergeable: false }), V, { total: 3, ok: 3, corriendo: 0, fallas: 0 }, '').unir === false, '6 · choca con main: no se une');
   ok(ctx.gastoAhorroDecidir_(D, V, { total: 3, ok: 3, corriendo: 0, fallas: 0 }, 'no pude leer sus archivos').estado === 'espera a Juan', '6 · sin poder leer los archivos: espera a Juan');
+  const CK = { total: 3, ok: 3, corriendo: 0, fallas: 0 }, CER = { veredicto: 'cerrada', por: 'muy cerrada' };
+  const rc = ctx.gastoAhorroDecidir_(D, V, CK, '', { v: CER, elegida: '' });
+  ok(rc.estado === 'espera a Juan' && !rc.unir && rc.preguntar === CER, '6 · la vara la ve cerrada: no se aplica solo y se le pregunta A o B (Decisión 020)');
+  ok(ctx.gastoAhorroDecidir_(D, V, CK, '', { v: CER, elegida: 'A' }).cerrar === true && ctx.gastoAhorroDecidir_(D, V, CK, '', { v: CER, elegida: 'B' }).unir === true,
+    '6 · cerrada y eligió la A: se descarta; eligió la B (la del PR): con revisiones en verde, se aplica');
+  ok(ctx.gastoCompuertaPasa_(V) === true && ctx.gastoVara_(ctx.gastoCompuerta_(comp('igual', 1))).veredicto === 'gana' && ctx.gastoVara_(ctx.gastoCompuerta_(comp('peor', 40))).veredicto === 'pierde',
+    '6 · con la vara: misma calidad y cualquier ahorro gana; «peor» pierde aunque ahorre');
   const { ctx: c3 } = caja({ props: { GASTO_AHORRO_AUTO: '0' } });
   const sh3 = c3.hojaCrear_('GASTO_AHORRO', c3.GASTO_AHORRO_CAB_); sh3.appendRow(fila('b1', 'claude', 'Claude · F1'));
   const ll3 = []; c3.microLeer_ = ctx.microLeer_; c3.paraClaudeChecks_ = ctx.paraClaudeChecks_;

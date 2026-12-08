@@ -587,6 +587,15 @@
       "como_verificar": ["Abre el navegador de la app: en el botón Macro está la Macro y, al lado, «<nombre> · directa (a prueba)».", "Corre la directa una vez hasta el final.", "En Centro de mando › Pruebas contesta «Funcionó» en «Macro directa · <nombre>».", "Abre otra vez el navegador: queda solo la directa con el nombre de siempre y, en el botón Macro, «Deshacer» por 30 días."],
       "bot": null, "sin_bot": "Necesita la app del iPhone con una Macro enseñada, su corrida real y la prueba contestada por el administrador principal; la regla que decide (mcReemplazo_) la cuida la revisión con dobles del Hub y las pruebas Swift de la app (Pruebas/Macro).",
       "revisiones": [".github/mejora-macros.js", ".github/vara.js"]
+    },
+    {
+      "id": "vara-puntaje",
+      "funcion": "Vara",
+      "app": "Alma",
+      "para_juan": "Cuando hay dos versiones de algo (dos caminos de la prueba A/B, un cambio del Equipo de ahorro, la versión directa de una Macro), la vara le pone a cada una un puntaje de 0 a 100 (calidad 40, eficacia 25, efectividad 20, eficiencia 15) y elige sola. Si quedan muy parejas y la mejor cuesta 1,5 veces o más, no elige: me deja una tarjeta en el Centro de mando, «¿Prefieres A o B?», con dos opciones simples, y mi respuesta vuelve a quien preguntó.",
+      "como_verificar": ["Pide al robot prueba_ab con accion comparativo.", "Debería decir en resumir_dia «cerrada: ¿A o B? · 86 contra 90,7» y en las demás tareas el mismo ganador de antes con sus puntajes.", "Con accion comparativo y escribir, abre el Centro de mando: debería haber UNA tarjeta «¿A o B? · Resumir el día» con dos opciones; al tocar una, se cierra y el comparativo dice tu elección."],
+      "bot": null, "sin_bot": "Necesita la sesión del administrador principal para contestar la tarjeta; el puntaje, las guardas, la decisión y la tarjeta única los cuida la revisión con dobles.",
+      "revisiones": [".github/vara.js", ".github/prueba-ab.js", ".github/gasto-calidad.js", ".github/mejora-macros.js"]
     }
   ]
 }

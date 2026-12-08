@@ -477,22 +477,32 @@ function pabResumen_(fs) {
     leyo_skill_pct: fs.some(function (f) { return f.camino !== 'A'; }) ? Math.round(100 * fs.filter(function (f) { return f.leyo_skill === 'sí'; }).length / fs.length) : '',
     uso_script_pct: fs.some(function (f) { return f.camino !== 'A'; }) ? Math.round(100 * fs.filter(function (f) { return f.uso_script === 'sí'; }).length / fs.length) : '' };
 }
-/* Calidad primero (juez de 4 a 20 y objetivo de 0 a 1); con calidad pareja, decide lo que cuesta y lo que tarda. */
-function pabVeredicto_(a, b) {
+/* El veredicto lo da la vara (apps-script/vara.js), no una regla propia: el puntaje de 0 a 100 con calidad (juez de 4
+   a 20, por 5), eficacia (objetivo de 0 a 1), efectividad (errores y «a corregir») y eficiencia (costo y tiempo).
+   «Cerrada» (muy parejas y una cuesta 1,5 veces o más): se le pregunta al principal A o B (pabComparativo_ al escribir)
+   y su respuesta (elegida) es el veredicto. Decisión 020 (docs/decisiones/020-la-vara-con-puntaje.md) */
+function pabVaraDe_(r, nombre) {
+  return { nombre: nombre, calidad: r.juez_prom * 5, eficacia: r.objetivo_prom === '' ? null : r.objetivo_prom, errores: r.errores_pct / 100,
+    corregir: r.corregir_pct == null ? null : r.corregir_pct / 100, costo: r.costo_prom, ms: r.ms_mediana, precio: 'US$' + String(r.costo_prom).replace('.', ',') + ' por vez' };
+}
+function pabVara_(a, b) { return vara_(pabVaraDe_(a, 'Agente'), pabVaraDe_(b, 'Skill')); }
+function pabVeredicto_(a, b, elegida) {
   if (a.n < 3 || b.n < 3) return 'faltan datos';
-  var dq = b.juez_prom - a.juez_prom, dob = a.objetivo_prom !== '' && b.objetivo_prom !== '' ? b.objetivo_prom - a.objetivo_prom : 0;
-  if (dq >= 1 || dob >= 0.15) return 'skill (mejor calidad)';
-  if (dq <= -1 || dob <= -0.15) return 'agente (mejor calidad)';
-  var barato = a.costo_prom ? b.costo_prom / a.costo_prom : 1, rapido = a.ms_mediana ? b.ms_mediana / a.ms_mediana : 1;
-  if (barato <= 0.9 && rapido <= 1.1 || rapido <= 0.9 && barato <= 1.1) return 'skill (igual calidad, más barato o más rápido)';
-  if (barato >= 1.1 && rapido >= 0.9 || rapido >= 1.1 && barato >= 0.9) return 'agente (igual calidad, más barato o más rápido)';
-  return 'empate';
+  var v = pabVara_(a, b), pts = ' · ' + varaComa_(v.puntajeA) + ' contra ' + varaComa_(v.puntajeB);
+  if (v.veredicto === 'cerrada') return elegida === 'A' ? 'agente (elegido por Juan)' + pts : elegida === 'B' ? 'skill (elegida por Juan)' + pts : 'cerrada: ¿A o B?' + pts;
+  if (v.veredicto === 'empata') return 'empate' + pts;
+  var g = v.veredicto === 'gana' ? 'skill' : 'agente', yo = g === 'skill' ? 'b' : 'a', otro = yo === 'b' ? 'a' : 'b', res = 0, peso = 0;
+  ['calidad', 'eficacia', 'efectividad'].forEach(function (k) { var x = v.desglose[k]; if (x) { res += x.peso * (x[yo] - x[otro]); peso += x.peso; } });
+  return g + (peso && res / peso >= 1 ? ' (mejor resultado)' : ' (resultado parejo, más barato o más rápido)') + pts;
 }
 function pabComparativo_(escribir) {
   var filas = pabFilas_(), por = function (fs, c) { return fs.filter(function (f) { return f.camino === c; }); };
   var tareas = PAB_TAREAS_.map(function (t) {
     var fs = filas.filter(function (f) { return f.tarea === t.id; }), a = pabResumen_(por(fs, 'A')), b = pabResumen_(por(fs, 'B')), c = pabResumen_(por(fs, 'C'));
-    return { tarea: t.id, nombre: t.nombre, A: a, B: b, C: c, veredicto: pabVeredicto_(a, b), veredicto_c: pabVeredicto_(a, c) };
+    var ver = pabVeredicto_(a, b, varaRespuesta_('pab:' + t.id));
+    /* Al escribir el comparativo, una tarea «cerrada» le deja al principal su tarjeta ¿A o B? (una sola por tarea). */
+    if (escribir && /^cerrada/.test(ver)) { try { varaPreguntar_({ clave: 'pab:' + t.id, quien: 'la prueba A/B', titulo: t.nombre, v: pabVara_(a, b), proyecto: 'Alma › Prueba A/B' }); } catch (e) { console.error('varaPreguntar_: ' + e); } }
+    return { tarea: t.id, nombre: t.nombre, A: a, B: b, C: c, veredicto: ver, veredicto_c: pabVeredicto_(a, c) };
   });
   var ta = pabResumen_(por(filas, 'A')), tb = pabResumen_(por(filas, 'B')), tc = pabResumen_(por(filas, 'C')), e = pabEstado_() || {};
   var out = { ok: true, inicio: e.inicio || '', fin: e.fin || '', terminado: e.terminado || '', gasto_usd: e.gasto_usd || 0, tope_usd: PAB_TOPE_USD_, pares: e.pares || 0,

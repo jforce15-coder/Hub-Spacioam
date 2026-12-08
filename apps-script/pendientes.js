@@ -298,6 +298,9 @@ function pendResponder_(ses, b) {
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */
   var canal = { hub: 'hub', calle: 'calle' }[String(b.canal || '')] || 'app';
   if (x) {
+    /* Una pregunta de la vara («cerrada»: ¿A o B?): la respuesta vuelve a quien preguntó, sin un turno de Alma (vara.js).
+       Decisión 020 (docs/decisiones/020-la-vara-con-puntaje.md) */
+    if (x.origen === 'vara') return varaRespondida_(ses, x, texto, b.accion);
     /* Un borrador para Claude sin enviar (chat.js): «Mándalo», «Agregar algo» o «No lo envíes» desde la tarjeta. */
     if (x.origen === 'claude_borrador') {
       var rb = chatBorradorTurno_(adm, null, texto, canal, { desdeTarjeta: true });

@@ -30,6 +30,7 @@ const ctx = { console, JSON, Object, Array, String, Number, Date, RegExp, isNaN,
   cupoPermite_: () => true };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'pruebaab.js'), 'utf8'), ctx, { filename: 'pruebaab.js' });
+vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx, { filename: 'vara.js' });   // el veredicto lo da la vara (Decisión 020)
 const T = vm.runInContext('PAB_TAREAS_', ctx);
 
 /* 1 · Los scripts dan lo esperado. */
@@ -106,13 +107,18 @@ e = JSON.parse(props.PRUEBA_AB); e.fin = new Date(Date.now() - 1000).toISOString
 ctx.pruebaAbHora();
 ok(/72 h/.test(JSON.parse(props.PRUEBA_AB).motivo) && !disparadores.length, 'a las 72 h se cierra sola');
 
-/* 6 · El veredicto. */
-const base = { n: 10, errores_pct: 0, ms_mediana: 10000, costo_prom: 0.02, objetivo_prom: 0.9, juez_prom: 16 };
-const v = (a, b) => ctx.pabVeredicto_(Object.assign({}, base, a), Object.assign({}, base, b));
-ok(/^skill \(mejor/.test(v({}, { juez_prom: 17.5 })), 'veredicto: mejor calidad con skill');
+/* 6 · El veredicto: la vara con puntaje (Decisión 020). */
+const base = { n: 10, errores_pct: 0, ms_mediana: 10000, costo_prom: 0.02, objetivo_prom: 0.9, juez_prom: 16, corregir_pct: 10 };
+const v = (a, b, el) => ctx.pabVeredicto_(Object.assign({}, base, a), Object.assign({}, base, b), el);
+ok(/^skill \(mejor resultado/.test(v({}, { juez_prom: 17.5 })), 'veredicto: mejor resultado con skill');
 ok(/^agente \(mejor/.test(v({}, { objetivo_prom: 0.7 })), 'veredicto: mejor calidad con agente');
-ok(/^skill \(igual/.test(v({}, { costo_prom: 0.015 })), 'veredicto: calidad pareja, skill más barata');
-ok(/^agente \(igual/.test(v({}, { costo_prom: 0.03, ms_mediana: 15000 })), 'veredicto: calidad pareja, agente más barato y rápido');
+ok(/^skill \(resultado parejo/.test(v({}, { costo_prom: 0.012 })), 'veredicto: calidad pareja, skill más barata');
+ok(/^agente \(resultado parejo/.test(v({}, { costo_prom: 0.03, ms_mediana: 15000 })), 'veredicto: calidad pareja, agente más barato y rápido');
+/* resumir_dia con los promedios del comparativo de 112 corridas (el costo, relativo al del agente): muy parejas y la skill cuesta 2,6 veces → cerrada. */
+const RA = { n: 23, errores_pct: 4, ms_mediana: 3898, costo_prom: 1, objetivo_prom: 0.75, juez_prom: 18.2, corregir_pct: 17 };
+const RB = { n: 23, errores_pct: 0, ms_mediana: 5610, costo_prom: 2.608, objetivo_prom: 1, juez_prom: 18.7, corregir_pct: 13 };
+ok(/^cerrada: ¿A o B\? · 86 contra 90,7$/.test(ctx.pabVeredicto_(RA, RB)), 'veredicto: resumir_dia queda cerrada (86 contra 90,7) y se pregunta A o B');
+ok(/^skill \(elegida por Juan\)/.test(ctx.pabVeredicto_(RA, RB, 'B')) && /^agente \(elegido por Juan\)/.test(ctx.pabVeredicto_(RA, RB, 'A')), 'veredicto: con la respuesta del principal, manda su elección');
 ok(v({ n: 2 }, {}) === 'faltan datos', 'veredicto: con menos de 3 corridas, faltan datos');
 
 /* 7 · La hoja sin su fila de títulos (8-dic-2026: la creación se cortó y las 112 corridas quedaron sin títulos): el

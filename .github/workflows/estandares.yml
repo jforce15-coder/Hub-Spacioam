@@ -86,6 +86,10 @@ jobs:
         # La parte del navegador (Playwright a 390x844) es .github/roca-siempre-navegador.js: se corre a mano y la prueban los bots al unir.
         run: node .github/roca-siempre.js .
 
+      - name: La nube «Escucha lo que pienso» se puede tocar - en su capa, dibujos propios y en su lugar sin tapar nada
+        # 8-dic-2026: Juan tocaba la nube del inicio y no pasaba nada (la escena de la roca la tapaba).
+        run: node .github/nube-piensa.js .
+
       - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .

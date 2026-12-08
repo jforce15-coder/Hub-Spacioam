@@ -1393,6 +1393,11 @@
      check se veía gris) y debajo de todo lo demás de la página (Ajustes, avisos, el avión). Solo el anillo, su nombre y el
      contador reciben toques: abren el chat y le preguntan a Alma qué pasó (Juan, 14-nov-2026, #539); lo demás deja pasar. */
   .pob { position: fixed; inset: 0; z-index: 891; pointer-events: none; overflow: hidden; }
+  /* La capa de la nube «Escucha lo que pienso» (js/alma-piensa.js, Juan 8-dic-2026: «si yo hago clic encima de eso no pasa
+     nada»): a la altura de las órbitas (891, encima de la escena de la roca, .san-ov 890, cuyo fondo recibe los toques) pero
+     aparte y sin nada con física adentro: cuando un anillo vuela, js/alma-fisica.js (capaVuelo) baja #pob entero a la capa
+     de vuelo (889) y lo que va en él queda debajo de la escena, sin recibir toques. Lo revisa .github/nube-piensa.js. */
+  .pob-nube { position: fixed; inset: 0; z-index: 891; pointer-events: none; }
   /* La siesta (js/sa-nav.js marca data-siesta mientras la roca pasea): los satélites se quedan (la roca juega con ellos:
      los agarra, los apila, los lleva en fila); solo las líneas de la órbita se aclaran. */
   .pob, #orbita { transition: opacity .35s ease; }
@@ -1588,7 +1593,7 @@ window.AlmaLatido = (function () {
 <div class="orbita nivel" id="nivel" aria-label="Lo de esta esfera"></div>
 <button type="button" class="nv-miga" id="nv-miga" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>
 <div class="eo-det nv-det" id="nv-det" aria-live="polite"></div>
-<div class="pob" id="pob"></div>
+<div class="pob" id="pob"></div><div class="pob-nube" id="pob-nube"></div>
 <div class="pob-voz" id="pob-voz" role="status" aria-live="polite"></div>
 <div class="aviso" id="aviso" aria-live="polite"><button type="button" class="av-pil" id="av-pil" aria-expanded="false"><span class="p"></span><span class="t"><small id="av-tag"></small><b id="av-tit"></b></span><span class="n" id="av-n"></span></button><div class="av-cu san-scope" id="av-cu"></div></div>
 <div class="areas" id="areas" role="dialog" aria-label="Tus áreas" aria-hidden="true">
@@ -1909,7 +1914,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
-<script src="../js/alma-piensa.js?v=2026-12-07-una-roca-nube"></script>
+<script src="../js/alma-piensa.js?v=2026-12-08-nube-piensa"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -5721,9 +5726,11 @@ window.SAPulso = {
       n.classList.toggle("on", ids.some(function (k) { return !P.s[k].sale && !P.s[k].archivo; }));
     } else if (P.n) P.n.classList.remove("on");
     if (modo !== "orbita") avionSuelta();
-    /* la nubecita «Escucha lo que pienso» (js/alma-piensa.js): arriba de la órbita lejana; con el contador, el contador abre la lista */
-    var vivos = ids.filter(function (k) { return !P.s[k].sale && !P.s[k].archivo; }).length;
-    nubecita(modo === "orbita" && vivos ? { cx: g.cx, cy: g.cy, R: orbitas(g).largo.ry } : null, vivos);
+    /* la nube «Escucha lo que pienso» (js/alma-piensa.js): en su capa (#pob-nube, a la altura de las órbitas, sin física
+       que la baje), quieta arriba de la roca (ella decide cuándo moverse); con el contador, el contador abre la lista */
+    var vivos = ids.filter(function (k) { return !P.s[k].sale && !P.s[k].archivo; }).length, ol = orbitas(g).largo;
+    nubecita(modo === "orbita" && vivos ? { cx: g.cx, cy: g.cy, r: g.R, R: ol.ry, rx: ol.rx, W: g.W, H: g.H, capa: $("pob-nube"), evitar: nubeEvitar,
+      quieta: document.documentElement.hasAttribute("data-siesta") } : null, vivos);
     if (modo === "orbita") {
       var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }), usadas = { rapido: 0, largo: 0 }, pos = [];
       if (av) {
@@ -5769,6 +5776,22 @@ window.SAPulso = {
     P.raf = requestAnimationFrame(cuadro);
   }
   function nubecita(g, n) { try { if (window.AlmaPiensa && AlmaPiensa.nube) AlmaPiensa.nube(g, n); } catch (e) {} }
+  /* Lo que la nube no tapa: botones y textos que se ven (con su caja de letras, no la del renglón entero). Lo de la capa de
+     las órbitas no cuenta (los anillos se mueven; sus nombres ya esquivan la nube). Se mide solo cuando la nube se ubica. */
+  function nubeEvitar() {
+    var l = [];
+    document.querySelectorAll("button, .hola.on, .aviso, #sa-nav-root .san-ov-st, #sa-nav-root .san-ov-cap").forEach(function (e) {
+      if (e.closest("#pob, #pob-nube")) return;
+      if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+      var cs = getComputedStyle(e), b = e.getBoundingClientRect(); if (cs.visibility === "hidden" || +cs.opacity < .15 || !b.width || !b.height) return;
+      if (e.tagName !== "BUTTON") {
+        if (!(e.textContent || "").trim()) return;
+        try { var rg = document.createRange(); rg.selectNodeContents(e); var t = rg.getBoundingClientRect(); if (t.width) b = t; } catch (x) {}
+      }
+      l.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
+    });
+    return l;
+  }
   function andar() { if (!P.raf && (Object.keys(P.s).length || avion())) P.raf = requestAnimationFrame(cuadro); }
   document.addEventListener("alma-conv", andar);
   addEventListener("resize", function () { P.obstT = 0; Object.keys(P.s).forEach(function (k) { P.s[k].lw = 0; }); });

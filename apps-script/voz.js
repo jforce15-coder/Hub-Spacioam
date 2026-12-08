@@ -404,6 +404,7 @@ function vozQuienBloque_() {
     '· Mejoras del sistema y pedidos para Claudio solo los pide Juan: a cualquier otra persona, dile que se lo pida a Juan.',
     '· CANAL: puede llegarte un aviso «CANAL: CHAT DE TEXTO», «CANAL: VOZ» o «CANAL: CHAT · NOTA DE VOZ». Obedécelo: en el chat la persona te escribe, no es una llamada; nunca digas «llamada» ni ofrezcas colgar, y responde por escrito, breve y ordenado.',
     '· Mientras secretaria trabaja no hables encima ni rellenes, y nunca adelantes el resultado ni digas «listo» antes de que llegue.',
+    '· HERRAMIENTA CON ERROR (504, «Error code», sin respuesta): no está hecho; nunca «lo envié» ni «lo estoy enviando». Reintenta UNA vez; si falla, secretaria segundo_plano y di «Lo dejé en tu chat».',
     '· TE PUEDEN INTERRUMPIR MIENTRAS TRABAJA («no, espera», «agrega esto», «mejor a Gabriel»): escucha. Si corrige o agrega algo, llama a secretaria otra vez SOLO con la corrección o lo que agrega, dicho claro («Corrige el pedido anterior: el mensaje va para Gabriel, no para Jorge»), nunca con el mismo pedido repetido. Si dice «no, espera» y nada más, espera en silencio a que termine la idea.',
     '· CUANDO LLEGA LA RESPUESTA de secretaria: dila una vez, en 1 o 2 frases. Si en ese momento la persona está hablando, déjala terminar y luego dásela («Ya tengo lo de César: …»). Si la persona ya cambió de tema, dásela breve y vuelve a donde iban. Si trae en_proceso o «TARDA MÁS DE LO NORMAL», dile que lo sigues por detrás y que le avisas cuando esté. Nombres, apartamentos y números: solo los que te da (decir), tal cual; nunca de memoria ni como los oíste.',
     '· Si la persona pregunta por algo que pediste y aún no llega, di que sigue en proceso («todavía no me responde, te aviso en cuanto llegue»).',
@@ -1530,6 +1531,7 @@ var VOZ_CONFERENCIA_TRAS_ = 240;   // segundos: desde el minuto 4 el silencio pa
    primero (si falla, falla rápido). saludo_corto: «Dime, Juan» para cuando la app despierta a Alma con el anillo o con
    «Alma» en conferencia (la app decide si lo usa como first_message; el saludo normal y retomar siguen igual).
    saludos: el Saludo variado (#410), la app de Alma elige uno; saludo_tema = el first_message trae un tema (retomar), no un hola. */
+var VOZ_PEND_ANTES_S_ = 600;   // la app usa la ficha de antemano hasta 540 s (alma-app VozNativa.swift «< 540»); el vínculo pendiente dura un poco más (guardia 8-dic-2026, conv de 16:34Z)
 function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
   var t0 = Date.now(), marcas = {}, marca = function (k) { marcas[k] = Date.now() - t0; };
   /* Acceso cerrado (vozacceso.js): la voz solo se abre con la sesión verificada del Hub, nunca con la llave antigua. */
@@ -1596,8 +1598,8 @@ function vozWebInicio_(ses, ligero, app, claudio, vueltaDe, maricarmen) {
      herramientas, no lo que se dijo) y la app cuelga si Juan no sigue hablando. */
   if (vueltaDe) { try { var vu = claudioVuelta_(adm, vueltaDe); dv.quien_llama += vu.linea; out.vuelta = vu.frase; out.cerrar_tras_vuelta = true; } catch (e) { console.error('claudioVuelta_: ' + e); } }
   /* Mientras el navegador conecta, la primera herramienta de la llamada (lookup_reservation) ya sabe que es él:
-     sin esto podía llegar antes que vozWebVincular y Alma lo trataba como huésped. */
-  CacheService.getScriptCache().put('vozweb_pend', tel, ligero ? 120 : 90);
+     sin esto podía llegar antes que vozWebVincular y Alma lo trataba como huésped. La de antemano vale 10 min: la app la usa hasta 9 min. */
+  CacheService.getScriptCache().put('vozweb_pend', tel, ligero ? VOZ_PEND_ANTES_S_ : 90);
   /* ligero: la app web guarda esta ficha para la próxima llamada; la URL firmada la usa enseguida o la pide aparte (vozFirma). */
   if (firmada) out.signed_url = firmada;
   if (app) Object.assign(out, el);   // elevenlabs_disponible, elevenlabs_probar, elevenlabs_motivo (vozlocal.js)
@@ -1714,11 +1716,20 @@ function vozWebIdentificar_(b) {
   var c = CacheService.getScriptCache(), tel = c.get('vozweb_' + conv);
   /* Sin vínculo todavía: la propia llamada trae la ficha firmada por el Hub (variable sa_web al conectar). Se lee de
      ElevenLabs y se verifica la firma: no depende de que vozWebVincular llegue a tiempo ni de una marca global. */
-  var otro = false;
-  if (!tel) { try { var inf = vozWebConvInfo_(conv); tel = inf.tel; otro = inf.otro; } catch (e) { console.error('vozWebConvInfo_: ' + e); } if (tel) c.put('vozweb_' + conv, tel, 21600); }
+  var otro = false, inf = null;
+  if (!tel) { try { inf = vozWebConvInfo_(conv); tel = inf.tel; otro = inf.otro; } catch (e) { console.error('vozWebConvInfo_: ' + e); inf = { motivo: 'error: ' + String(e).slice(0, 80) }; } if (tel) c.put('vozweb_' + conv, tel, 21600); }
   /* El aviso «pendiente» es solo para el botón de voz del Hub: una llamada de otro agente (Alma · Familia) se identifica
      únicamente por su firma, así nadie más de la familia puede quedar como administrador. */
-  if (!tel && !otro) { tel = c.get('vozweb_pend'); if (tel) { c.put('vozweb_' + conv, tel, 21600); c.remove('vozweb_pend'); } }
+  var pend = '';
+  if (!tel && !otro) { pend = tel = c.get('vozweb_pend'); if (tel) { c.put('vozweb_' + conv, tel, 21600); c.remove('vozweb_pend'); } }
+  /* Guardia 8-dic-2026 (conv de 16:34Z): fallaron las tres defensas y la traza no decía cuál; aquí queda cuál y el código
+     HTTP de ElevenLabs. Una sola línea por conversación. */
+  if (!tel && !otro && !c.get('vozidfallo_' + conv)) {
+    c.put('vozidfallo_' + conv, '1', 21600);
+    var ms = VOZ_MS_;   // vozTraza_ limpia los pasos: son de la herramienta que sigue, no de esta línea
+    vozTraza_('identidad', { caller_id: '' }, { ok: false, error: 'sin vínculo · ' + (inf && inf.motivo || 'convinfo sin respuesta') + ' · pend ' + (pend ? 'otro' : 'vencido') });
+    VOZ_MS_ = ms;
+  }
   if (tel) b.caller_id = tel;
 }
 function vozWebSecreto_() {
@@ -1735,14 +1746,22 @@ function vozWebTokenTel_(tok) {
   var base = p[0] + '.' + p[1]; if (+p[1] < Date.now() || vozWebFirma_(base) !== p[2]) return '';
   return p[0];
 }
+/* Por qué una firma sa_web no sirvió (solo para la traza «identidad»). */
+function vozWebTokenMotivo_(tok) { var p = String(tok || '').split('.'); if (p.length !== 3) return 'firma mal formada'; if (+p[1] < Date.now()) return 'firma vencida'; return vozWebFirma_(p[0] + '.' + p[1]) === p[2] ? '' : 'firma no cuadra'; }
 function vozWebTelDeConv_(conv) { return vozWebConvInfo_(conv).tel; }
 function vozWebConvInfo_(conv) {
-  var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY'); if (!key || !/^conv_/.test(conv)) return { tel: '', otro: false, agente: '' };
-  var r = uf_('https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(conv), { headers: { 'xi-api-key': key }, muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return { tel: '', otro: false, agente: '' };
+  var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY');
+  if (!key) return { tel: '', otro: false, agente: '', motivo: 'sin llave' };
+  if (!/^conv_/.test(conv)) return { tel: '', otro: false, agente: '', motivo: 'conv' };
+  var url = 'https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(conv), op = { headers: { 'xi-api-key': key }, muteHttpExceptions: true };
+  var r = uf_(url, op), code = r.getResponseCode();
+  /* Un reintento solo si ElevenLabs estaba ocupado o falló de su lado (guardia 8-dic-2026). */
+  if (code === 429 || code >= 500) { Utilities.sleep(600); r = uf_(url, op); code = r.getResponseCode(); }
+  if (code !== 200) return { tel: '', otro: false, agente: '', http: code, motivo: 'http ' + code };
   var j = JSON.parse(r.getContentText() || '{}'), dv = ((j.conversation_initiation_client_data || {}).dynamic_variables) || {};
-  var mio = p.getProperty('ELEVENLABS_AGENT_ID');
-  return { tel: vozWebTokenTel_(dv.sa_web), otro: !!(j.agent_id && mio && j.agent_id !== mio), agente: String(j.agent_id || '') };
+  var mio = p.getProperty('ELEVENLABS_AGENT_ID'), tel = vozWebTokenTel_(dv.sa_web), motivo = '';
+  if (!tel) motivo = !j.conversation_initiation_client_data ? 'sin datos de inicio (' + (j.status || '?') + ')' : !dv.sa_web ? 'sin sa_web' : vozWebTokenMotivo_(dv.sa_web);
+  return { tel: tel, otro: !!(j.agent_id && mio && j.agent_id !== mio), agente: String(j.agent_id || ''), http: 200, motivo: motivo };
 }
 
 /* ═══ CONTEXTO RECIENTE ════════════════════════════════════════════════════════════════════════════════════

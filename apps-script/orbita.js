@@ -180,6 +180,7 @@ function orbitaDesarrollo_(adm, largo) {
   var micros = []; try { micros = microFilas_(); } catch (e) { console.error('orbita micro: ' + e); }
   esc.forEach(function (e) {
     if (String(e.email || '').toLowerCase() !== email) return;
+    if (e.estado === 'descartada') { if (e.micro) vistos[e.micro] = 1; return; }   // Juan lo cerró (piensaCerrar_, piensa.js)
     var estado = /^(fallo|no_unida|fallo_pub)$/.test(e.estado) ? 'fallo' : e.estado === 'entregada' ? 'listo' : 'en_curso';
     var fin = Number(e.fin || 0);
     if (estado !== 'en_curso' && ahora - fin >= VENTANA) { if (e.micro) vistos[e.micro] = 1; return; }
@@ -202,6 +203,7 @@ function orbitaDesarrollo_(adm, largo) {
     /* Recién terminado: lo último es una respuesta de Claude (listo para unir, pregunta o consulta contestada) de los
        últimos 10 min. Un «cerrado» a mano o un «unido» no es un resultado nuevo. */
     var ult = (m.ajustes || [])[(m.ajustes || []).length - 1], fin = ult && ult.de === 'claude' ? Number(ult.ts) || 0 : 0;
+    if (est === MICRO_ESTADOS_.cerrado) return;   // cerrado a mano (o por Juan en Lo que pienso): ya no es un resultado
     if (!fin || ahora - fin >= VENTANA || (est === MICRO_ESTADOS_.unido && !largo)) return;
     var paso = est === MICRO_ESTADOS_.listo ? 'Listo para unir' : est === MICRO_ESTADOS_.pregunta ? 'Te pregunta algo' : est === MICRO_ESTADOS_.unido ? 'Unido' : 'Listo';
     out.push({ id: 'mp' + String(m.id).replace(/\W/g, ''), mid: String(m.id), nombre: m.nombre, texto: pedido, paso: paso, fuente: 'desarrollo', estado: 'listo', desde: Number(m.creado) || fin, fin: fin,

@@ -341,7 +341,9 @@ function regMicroEstado_(b) {
     var m = microFilasTodas_().filter(function (x) { return x.id === id && x.origen !== REG_ORIGEN_SESION_; })[0];
     if (!m) return { ok: false, error: 'No existe ese microproyecto de Claudio de la app.' };
     var antes = regEstadoApp_(m).estado;
-    if (est === 'cerrado' && (m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido)) return { ok: true, id: m.id, sin_cambios: true, proyecto: regVista_(m) };
+    /* cerrarlo también cierra su escalación (escalarDescartar_), aunque el microproyecto ya estuviera cerrado */
+    var escN = 0; if (est === 'cerrado') { try { escN = escalarDescartar_(m.id, 'Cerrado por una sesión de Claude Code: ' + motivo); } catch (e) { console.error('regMicroEstado_ escalar: ' + e); } }
+    if (est === 'cerrado' && (m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido)) return { ok: true, id: m.id, sin_cambios: !escN, escalaciones: escN, proyecto: regVista_(m) };
     if (est === 'cerrado') { m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; }
     else { m.estado = MICRO_ESTADOS_.pregunta; m.ultima_pregunta = pregunta; m.opciones = opciones.slice(0, 5); }
     if (dn.lista.length) {

@@ -95,6 +95,10 @@ jobs:
         # La parte del navegador (Playwright, toques de verdad en el inicio) es .github/anillos-tocables-navegador.js: se corre a mano.
         run: node .github/anillos-tocables.js .
 
+      - name: Lo que pienso en dos fases - la librería, narrar los últimos pasos, cerrar de verdad y una sola barra para preguntar
+        # 8-dic-2026: Juan perdió «Narrar», pidió la librería de las órbitas y la barra «Pregúntame» en otras pantallas; «Descartar» no cerraba nada.
+        run: node .github/lo-que-pienso.js .
+
       - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .

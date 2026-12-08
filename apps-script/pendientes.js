@@ -172,7 +172,9 @@ function pendResolverRet_(ids) {
   try { var sh = hojaPend_(), col = PEND_CAB_.indexOf('estado') + 1; pendFilas_().forEach(function (x) { if (x.ret_id && ids.indexOf(String(x.ret_id)) >= 0 && x.estado === 'abierto') { sh.getRange(x.fila, col).setValue('resuelto'); sh.getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue('se resolvió como tema por retomar'); } }); } catch (e) {}
 }
 
-/* ── La lista para la app: los de Alma + lo de Claude + los cambios abiertos, por urgencia y con conteo por esfera ── */
+/* ── La lista para la app: los de Alma + lo de Claude + los cambios abiertos, por urgencia, cada uno con su Proyecto ›
+   Subproyecto (ruta, proyectoruta.js; Juan, 8-dic-2026: nunca por esfera). «areas» (el conteo por esfera) queda para
+   las versiones viejas de la app; las pantallas nuevas agrupan por «proyectos». ── */
 var PEND_SECCION_ = { atencion: 'atencion', aviso: 'leer', hecho: 'listo' };
 /* El nivel de una tarjeta, el mismo de la notificación hablada (avisoNivel_, calle.js): 1 urgente (espera tu sí y viene de un
    huésped en rojo, algo escalado o una promesa vencida) · 2 espera tu sí · 3 para leer. Lo usa el aviso del halo de la roca
@@ -247,7 +249,8 @@ function pendientesTodo_(ses, v) {
     /* Pruebas guiadas (#1063, pruebaguiada.js): aparte, en su pestaña. No entran en items, areas ni total: ni el número,
        ni el arco de esferas, ni el globo las cuentan. */
     var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pruebaTarjetas_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
-    return { ok: true, areas: pendAreas_(items), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas };
+    proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
+    return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas };
   });
 }
 /* Notificaciones (la campana): lo que no pide nada —para leer, ya listo, lo que Claude está trabajando o publicando— y
@@ -275,7 +278,8 @@ function notificacionesArmar_(ses) {
     });
   }
   items.sort(function (a, b) { return b.ts - a.ts; });
-  return { ok: true, lista: base.lista, items: items, areas: pendAreas_(items), total: items.length };
+  proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
+  return { ok: true, lista: base.lista, items: items, areas: pendAreas_(items), proyectos: proyectoGrupos_(items), total: items.length };
 }
 
 /* «Responder» en una tarjeta que necesita algo de Juan. Lo de Claude (una pregunta o algo que falló) le llega a Claude como

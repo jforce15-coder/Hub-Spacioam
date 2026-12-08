@@ -71,7 +71,7 @@ function phDeProyecto_(m, porId) {
   else if (m.prueba && m.prueba.estado === 'funciono') estado = 'probada';
   else if (m.origen !== REG_ORIGEN_SESION_ ? m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido : REG_FIN_.indexOf(regEstadoNorm_(m.estado)) >= 0) estado = 'cerrada';
   else estado = 'preparando';
-  var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.area,
+  var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta,
     estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0, desde: phDesde_(m) };
   if (g && g.banco) o.banco = true;
   if (g && g.en_app) o.en_app = true;   // se prueba en la app misma (sin prototipo)
@@ -149,7 +149,7 @@ function pruebaHistorial_(adm, conArchivo) {
   });
   phPvLista_().forEach(function (f) {
     if (usados[f.id]) return;   // ya es el banco de una prueba: se abre desde ella
-    lista.push({ id: 'pv:' + f.id, titulo: f.n, tipo: 'ver', esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', estado: 'visual', ts: f.ts, banco: true, linea: PH_ESTADO_TX_.visual });
+    lista.push({ id: 'pv:' + f.id, titulo: f.n, tipo: 'ver', esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', ruta: proyectoRuta_({ titulo: f.n, area: 'Alma App › Centro de mando' }), estado: 'visual', ts: f.ts, banco: true, linea: PH_ESTADO_TX_.visual });
   });
   var ahora = Date.now();
   lista.forEach(function (x) { var k = phArchivoDe_(x, arch, ahora); if (k) x.archivada = k; });

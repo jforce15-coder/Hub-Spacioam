@@ -55,15 +55,18 @@ ok(!!hab && /claudio\.html\?t=/.test(hab) && /chatEn\(/.test(hab) && /Todavía n
 const juntar = fn('pvJuntar'), grupos = fn('pvGrupos'), quien = fn('pvQuien'), ctx = fn('pvContexto');
 ok(juntar && grupos && quien && ctx, '3 · una sola pvJuntar, pvGrupos, pvQuien y pvContexto');
 if (juntar && grupos) {
-  const D = { areas: [{ k: 'finanzas', n: 'Finanzas' }, { k: 'salud', n: 'Salud' }],
-    atencion: [{ id: 'a1', titulo: 'Elegir un color', area: 'salud', proyecto: 'Ejemplo', ts: 5 }, { id: 'a2', titulo: 'Pagar la muestra', area: 'finanzas', nivel: 1, ts: 1 }],
-    pruebas: { lista: [{ id: 't1', titulo: 'Probar el menú', esfera: 'Salud', proyecto: 'Ejemplo' }] } };
-  const L = juntar(D, [{ id: 'n1', titulo: 'Llegó algo', area: 'finanzas' }, { id: 'n2', titulo: 'Ya está en Decidir', pendiente: true }], [{ id: 'c1', nombre: 'Ordenar fotos' }]);
+  /* Proyecto › Subproyecto (Juan, 8-dic-2026; apps-script/proyectoruta.js): la ruta la pone el Hub; la esfera no cuenta. */
+  const rA = { k: 'alma', proyecto: 'Alma App', subproyecto: 'Ejemplo', tono: 'health' }, rS = { k: 'spacio', proyecto: 'Spacio AM', subproyecto: 'Huéspedes', tono: 'proposito' };
+  const D = { proyectos: [{ k: 'spacio', n: 'Spacio AM' }, { k: 'alma', n: 'Alma App' }],
+    atencion: [{ id: 'a1', titulo: 'Elegir un color', area: 'salud', ruta: rA, ts: 5 }, { id: 'a2', titulo: 'Pagar la muestra', area: 'finanzas', ruta: rS, nivel: 1, ts: 1 }],
+    pruebas: { lista: [{ id: 't1', titulo: 'Probar el menú', esfera: 'Salud', ruta: rA }] } };
+  const L = juntar(D, [{ id: 'n1', titulo: 'Llegó algo', area: 'finanzas', ruta: rS }, { id: 'n2', titulo: 'Ya está en Decidir', pendiente: true }], [{ id: 'c1', nombre: 'Ordenar fotos' }]);
   ok(L.map((x) => x.tipo + ':' + x.id).join(',') === 'decidir:a2,decidir:a1,probar:t1,leer:n1,curso:c1', '3 · pvJuntar: decidir (urgente primero) · probar · leer (sin lo que ya pide tu sí) · en curso (' + L.map((x) => x.id).join(',') + ')');
-  ok(L.filter((x) => x.id === 't1')[0].k === 'salud', '3 · pvJuntar: una prueba va a su esfera por el nombre');
-  const G = grupos(L, ['salud', 'finanzas']);
-  ok(G[0].k === 'finanzas' && G[0].urgente && G[0].urgente.id === 'a2', '3 · pvGrupos: la esfera con algo urgente va primero');
-  ok(G[1].k === 'salud' && G[1].proyectos.length === 1 && G[1].proyectos[0].items.length === 2, '3 · pvGrupos: por esfera › proyecto');
+  ok(L.filter((x) => x.id === 't1')[0].k === 'alma' && L.filter((x) => x.id === 't1')[0].proyecto === 'Ejemplo', '3 · pvJuntar: una prueba va a su Proyecto › Subproyecto (x.ruta), no a su esfera');
+  ok(L.filter((x) => x.id === 'c1')[0].k === 'otros', '3 · pvJuntar: lo que llega sin ruta va a «Sin proyecto»');
+  const G = grupos(L, ['alma', 'spacio']);
+  ok(G[0].k === 'spacio' && G[0].urgente && G[0].urgente.id === 'a2', '3 · pvGrupos: el proyecto con algo urgente va primero');
+  ok(G[1].k === 'alma' && G[1].proyectos.length === 1 && G[1].proyectos[0].nombre === 'Ejemplo' && G[1].proyectos[0].items.length === 2, '3 · pvGrupos: por Proyecto › Subproyecto');
 }
 if (quien) {
   ok(quien({ fuente: 'alma' }) === 'alma' && quien({ id: 'vg:1' }) === 'alma' && quien({ fuente: 'pr' }) === 'claudio' && quien({ fuente: 'proyecto' }) === 'claudio' && quien({ fuente: 'alma', quien: 'claudio' }) === 'claudio',

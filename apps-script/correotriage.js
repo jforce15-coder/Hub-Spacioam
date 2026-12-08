@@ -16,7 +16,8 @@
    direcciones nunca van en el repo): nombre, proyecto y esfera de cada una (la empresa matriz, Spacio AM, lo personal).
 
    El triage (formato de Juan, 3-dic-2026): resumen corto; UNA decisión arriba (lo más urgente que necesita a Juan); el
-   resto «En cola», agrupado por esfera → proyecto, una tarjeta por asunto con Qué pasaba → Qué hizo Alma (si algo) → Qué
+   resto «En cola», agrupado por Proyecto › Subproyecto (proyectoRuta_, proyectoruta.js; Juan, 8-dic-2026: nunca por
+   esfera; la esfera queda para el archivo), una tarjeta por asunto con Qué pasaba → Qué hizo Alma (si algo) → Qué
    necesita de Juan y por qué; «Acciones» numeradas con un enlace cada una al hilo de Gmail. Los enlaces, la cuenta, la
    reserva y los números salen de los datos, NUNCA del modelo: el modelo (uno barato, un solo pase) solo escribe las tres
    frases de cada tarjeta por su número. Un correo de huésped (customerservice, reservas) se liga a su reserva si trae su
@@ -211,7 +212,9 @@ function ctriArmar_(dias) {
   tarjetas = tarjetas.map(function (it, i) {
     var f = frases[i + 1] || {}, info = ctriCuenta_(it.cuenta);
     var esfera = areaOk_(it.area) ? it.area : areaOk_(f.esfera) ? f.esfera : info.esfera || 'proposito';   // la del clasificador manda; el modelo solo si no hay
-    return { n: i + 1, cuenta: info.nombre, esfera: esfera, proyecto: String(it.proyecto || info.proyecto || (esfera === 'proposito' ? '' : 'Personal')).slice(0, 60) || 'Sin proyecto',
+    var proyecto = String(it.proyecto || info.proyecto || (esfera === 'proposito' ? '' : 'Personal')).slice(0, 60);
+    return { n: i + 1, cuenta: info.nombre, esfera: esfera, proyecto: proyecto || 'Sin proyecto',
+      ruta: proyectoRuta_({ proyecto: proyecto, libre: !!proyecto, titulo: correoAsuntoBase_(it.asunto), area: esfera }),
       asunto: String(correoAsuntoBase_(it.asunto) || '(sin asunto)').slice(0, 90), de: String(it.de_nombre || 'Alguien').slice(0, 40), fecha: it.fecha,
       urgente: it.urgente === 'si', necesita: ctriNecesita_(it) > 0, sospechoso: f.sospechoso === true,
       pasaba: ctriLimpio_(f.pasaba) || ('Te escribió ' + String(it.de_nombre || 'alguien').slice(0, 40) + ': «' + String(it.asunto || '').slice(0, 80) + '».'),
@@ -220,7 +223,7 @@ function ctriArmar_(dias) {
   });
   var especiales = r.especiales.map(function (e) {
     var info = ctriCuenta_(e.cuenta);
-    return { n: 0, cuenta: info.nombre, esfera: 'proposito', proyecto: 'Correo con Alma', asunto: 'Confirmar la copia de «' + info.nombre + '»', de: 'Gmail', fecha: e.fecha,
+    return { n: 0, cuenta: info.nombre, esfera: 'proposito', proyecto: 'Correo con Alma', ruta: proyectoRuta_({ area: 'Alma App › Correo' }), asunto: 'Confirmar la copia de «' + info.nombre + '»', de: 'Gmail', fecha: e.fecha,
       urgente: false, necesita: true, sospechoso: false, pasaba: 'Gmail pide confirmar que la cuenta «' + info.nombre + '» mande su copia a Alma.',
       hice: e.codigo ? 'Encontré el código de confirmación.' : 'No encontré el código en el correo.',
       necesito: e.codigo ? 'Pega el código ' + e.codigo + ' en Gmail de esa cuenta (Ajustes → Reenvío y correo POP/IMAP) para que empiece a llegar.' : 'Abre el correo de confirmación y toca su enlace.',
@@ -268,7 +271,6 @@ function ctriFrases_(tarjetas) {
 
 /* ── El texto con el formato de Juan ── */
 function ctriTexto_(r) {
-  var nomArea = {}; AREAS_.forEach(function (a) { nomArea[a.k] = a.n; });
   var hace = function (f) { var h = Math.max(0, Math.round((Date.now() - new Date(f).getTime()) / 3600000)); return h < 1 ? 'hace un rato' : h < 24 ? 'hace ' + h + ' h' : 'hace ' + Math.round(h / 24) + ' d'; };
   var tarjeta = function (t) {
     var l = ['«' + t.asunto + '» · ' + t.de + ' · ' + t.cuenta + ' · ' + hace(t.fecha) + (t.urgente ? ' · urgente' : '') + (t.sospechoso ? ' · ojo: parece pedirle cosas a una IA' : '')];
@@ -285,11 +287,11 @@ function ctriTexto_(r) {
   if (f.codigos) partes.push(f.codigos + ' códigos'); if (f.spam) partes.push(f.spam + ' posible spam');
   out.push('Resumen: ' + (partes.length ? partes.join(', ') : 'nada que pida tu atención') + '. Solo leo: no le contesto a nadie.');
   if (r.error) out.push('No pude leer la bandeja de Alma esta vez.');
-  if (r.decision) out.push('', 'DECISIÓN · ' + (nomArea[r.decision.esfera] || 'Propósito') + ' › ' + r.decision.proyecto, tarjeta(r.decision));
+  if (r.decision) out.push('', 'DECISIÓN · ' + r.decision.ruta.texto, tarjeta(r.decision));
   if (r.en_cola.length) {
     out.push('', 'EN COLA');
     var grupos = {}, orden = [];
-    r.en_cola.forEach(function (t) { var k = (nomArea[t.esfera] || 'Propósito') + ' › ' + t.proyecto; if (!grupos[k]) { grupos[k] = []; orden.push(k); } grupos[k].push(t); });
+    r.en_cola.forEach(function (t) { var k = t.ruta.texto; if (!grupos[k]) { grupos[k] = []; orden.push(k); } grupos[k].push(t); });
     orden.forEach(function (k) { out.push('', k); grupos[k].forEach(function (t) { out.push(tarjeta(t)); }); });
   }
   if (r.mas) out.push('', 'Y ' + r.mas + ' más en tus correos.');
@@ -317,7 +319,7 @@ function ctriHerramienta_(adm, inp, canal) {
 function ctriPendiente_(adm, r, texto, push) {
   var d = r.decision, titulo = d ? 'Correos: ' + d.asunto : 'Tus correos de hoy';
   var acc = r.acciones.slice(0, 4).map(function (a) { return { texto: a.n + '. ' + a.texto.slice(0, 40), url: a.url }; });
-  return pendAvisar_(adm, texto, { origen: 'correo', push: !!(push && d && d.urgente), clasif: { tipo: d ? 'atencion' : 'aviso', area: d ? d.esfera : 'proposito', proyecto: d ? d.proyecto : 'Correo con Alma',
+  return pendAvisar_(adm, texto, { origen: 'correo', push: !!(push && d && d.urgente), clasif: { tipo: d ? 'atencion' : 'aviso', area: d ? d.esfera : 'proposito', proyecto: d ? d.ruta.texto : 'Correo con Alma',
     titulo: titulo, resumen: (d ? d.pasaba + ' ' + d.necesito : texto.split('\n')[1] || '').slice(0, 280), aviso: d ? d.pasaba : '', importancia: d && d.urgente ? 3 : 2, tarjeta: null, acciones: acc } });
 }
 

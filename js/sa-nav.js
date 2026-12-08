@@ -474,7 +474,7 @@
     ".san-scope .san-arco .nm{font:500 10.5px Montserrat,system-ui,sans-serif;color:#6F6867;white-space:nowrap}.san-scope .san-arco .ct{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#3E3F3F;color:#FAFAFA;font:600 11px/20px Montserrat,system-ui,sans-serif;text-align:center}",
     ".san-scope .san-arco .ct.at{background:#E9826A;color:#fff}.san-scope .san-arco button.vacia .pz{opacity:.55}.san-scope .san-arco.filtra button:not(.on){opacity:.4}.san-scope .san-arco button.on{transform:translateY(-4px)}.san-scope .san-arco button.on .pz{box-shadow:0 0 0 1.5px #E9826A,0 12px 20px -10px rgba(233,130,106,.6)}",
     ".san-scope .san-pc>.bt{padding:0 18px 16px}.san-scope .san-sec{display:flex;justify-content:space-between;align-items:baseline;margin:10px 4px -4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.san-scope .san-sec b{font-weight:600}",
-    /* Pruebas guiadas (#1063, prototipo C): las pestañas «Necesita tu sí N | Pruebas N» y las pruebas por esfera › proyecto */
+    /* Pruebas guiadas (#1063, prototipo C): las pestañas «Necesita tu sí N | Pruebas N» y las pruebas por Proyecto › Subproyecto */
     ".san-scope .san-seg{flex:none;display:flex;margin:0 0 2px;padding:4px;border-radius:999px;background:#EFEAE4}.san-scope .san-seg button{flex:1;border:0;border-radius:999px;padding:10px 0;background:transparent;font:600 12px Montserrat,system-ui,sans-serif;letter-spacing:.04em;color:#6F6867;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}",
     ".san-scope .san-seg button.on{background:#fff;color:#3E3F3F;box-shadow:0 4px 12px -6px rgba(60,45,35,.35)}.san-scope .san-seg i{font-style:normal;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#E9826A;color:#fff;font:600 11px/20px Montserrat,system-ui,sans-serif}.san-scope .san-seg i.gris{background:#D8D1CA;color:#5C5650}.san-scope .san-seg i:empty{display:none}",
     /* Pendientes v2 · Todo por temas + Decidir con contexto (pendTemas, pvDecidir; Juan, 3 y 4-dic-2026). Juan, 4-dic: «igual
@@ -4072,14 +4072,16 @@
       l.appendChild(c);
     });
   }
-  /* Notificaciones por esfera, igual que Pendientes: el semicírculo arriba y abajo lo que llegó, por día (lo que no pide
-     nada de ti; un aviso de algo que sí lo pide lleva a Pendientes). */
+  /* Notificaciones por proyecto (Juan, 8-dic-2026: nunca por esfera): el semicírculo arriba con los proyectos del Hub
+     (D.proyectos, x.ruta) y abajo lo que llegó, por día (lo que no pide nada de ti; un aviso de algo que sí lo pide lleva
+     al Centro de mando). */
   /* lo que pide algo: a «Necesita tu sí» (la pestaña de Pendientes, o el panel si no están unidas) */
   function notiAlSi() { if (notiUnida()) { AL.pendTab = "si"; pendLista(); return; } notiAbrir(false); if (cfg.pendientes) pendAbrir(true); }
   function notiEsferas(l, D, v) {
-    pendArco(l, D, "notiFiltro", "notificaciones", notiUnida() ? pendLista : notiLista);
-    var nombre = {}; (D.areas || []).forEach(function (z) { nombre[z.k] = z.n; });
-    var L = (D.items || []).filter(function (x) { return !AL.notiFiltro || x.area === AL.notiFiltro; });
+    var kDe = function (x) { return x.ruta ? x.ruta.k : "otros"; };
+    var P = (D.proyectos || []).map(function (z) { return { k: z.k, n: z.n, total: z.total, atencion: (D.items || []).filter(function (x) { return x.pendiente && kDe(x) === z.k; }).length }; });
+    pendArco(l, Object.assign({}, D, { areas: P }), "notiFiltro", "notificaciones", notiUnida() ? pendLista : notiLista);
+    var L = (D.items || []).filter(function (x) { return !AL.notiFiltro || kDe(x) === AL.notiFiltro; });
     if (!L.length) { var e0 = d.createElement("div"); e0.className = "san-pend-v"; e0.textContent = AL.notiFiltro ? "Nada aquí." : "Sin notificaciones."; l.appendChild(e0); return; }
     var hoy = new Date(); hoy.setHours(0, 0, 0, 0); var grupo = "";
     L.forEach(function (x) {
@@ -4087,7 +4089,7 @@
       if (g !== grupo) { grupo = g; var h = d.createElement("div"); h.className = "san-sec"; var hb = d.createElement("b"); hb.textContent = g; h.appendChild(hb); l.appendChild(h); }
       var c = d.createElement("button"); c.type = "button"; c.className = "san-nt" + (x.ts > v ? " nuevo" : ""); if (x.id) c.setAttribute("data-id", x.id);
       var cu = pvHace(x.ts);   // la misma referencia de tiempo fija que Pruebas y Pendientes
-      var sm = d.createElement("small"); sm.textContent = [cu, nombre[x.area], x.proyecto].filter(Boolean).join(" · "); c.appendChild(sm);
+      var sm = d.createElement("small"); sm.textContent = [cu, x.ruta ? x.ruta.texto : x.proyecto].filter(Boolean).join(" · "); c.appendChild(sm);
       if (x.titulo || x.titulo === null) c.appendChild(textoORaya(d.createElement("b"), x.titulo, "58%"));
       c.appendChild(textoORaya(d.createElement("span"), x.texto === null ? null : x.texto || ""));
       if (x.pendiente) { var ch = d.createElement("i"); ch.className = "san-nt-p"; ch.textContent = "Necesita tu sí"; c.appendChild(ch); }
@@ -4107,8 +4109,8 @@
     var ya = rocaEnHoja(); E.ov.classList.toggle("noti", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); notiPintar();
   }
   var PEND_TX = { revisando: "Revisando", listo: "Listo para unir", trabajando: "En trabajo", pregunta: "Claudio pregunta", fallo: "No se pudo", publicando: "Publicando", publicado: "Unido ✓", fallo_pub: "Falló al publicar" };
-  /* ── Pendientes por esfera ── */
-  /* El semicírculo de esferas con su conteo. k: dónde se guarda el filtro (pendFiltro / notiFiltro); palabra: lo que se cuenta; repinta: al elegir una esfera. */
+  /* ── El semicírculo (Notificaciones: los proyectos) ── */
+  /* El semicírculo con su conteo (D.areas: los grupos que le pasan; Notificaciones le pasa los proyectos). k: dónde se guarda el filtro (pendFiltro / notiFiltro); palabra: lo que se cuenta; repinta: al elegir uno. */
   function pendArco(l, D, k, palabra, repinta) {
     k = k || "pendFiltro"; palabra = palabra || "pendientes"; repinta = repinta || pendLista;
     var ic = (cfg.pendientes && cfg.pendientes.iconos) || {}, a = d.createElement("div"); a.className = "san-arco" + (AL[k] ? " filtra" : "");
@@ -4149,7 +4151,7 @@
     if (t.alternativa) { var al = d.createElement("div"); al.className = "san-vu"; var q = d.createElement("p"); q.className = "al"; q.textContent = t.alternativa; al.appendChild(q); c.appendChild(al); }
   }
   /* Pruebas guiadas (Juan, 26-nov-2026, #1063, prototipo C): dos pestañas. «Necesita tu sí» es lo de siempre (el número,
-     el arco y el globo); «Pruebas» trae lo que ya está hecho y falta ver funcionar, por esfera › proyecto, con su estado y
+     el arco y el globo); «Pruebas» trae lo que ya está hecho y falta ver funcionar, por Proyecto › Subproyecto, con su estado y
      «Probadas hoy». No suman a nada. «Probar» abre la prueba guiada (cfg.pruebas.abrir, js/sa-prueba.js). */
   function pendPestanas(l, D) {
     var P = D && D.pruebas && cfg.pruebas ? D.pruebas : null, N = notiUnida(); if (!P && !N) return "si";
@@ -4170,7 +4172,7 @@
   function pruebasLista(l, P) {
     var it = d.createElement("p"); it.className = "san-pr-in"; it.textContent = "Lo que ya está hecho y falta que veas funcionar. No suman a tus pendientes."; l.appendChild(it);
     var grupos = [], porG = {};
-    (P.lista || []).forEach(function (p) { var g = p.esfera + " › " + p.proyecto; if (!porG[g]) { porG[g] = []; grupos.push(g); } porG[g].push(p); });
+    (P.lista || []).forEach(function (p) { var g = p.ruta ? p.ruta.texto : p.proyecto || "Sin proyecto"; if (!porG[g]) { porG[g] = []; grupos.push(g); } porG[g].push(p); });   // Proyecto › Subproyecto, nunca la esfera (Juan, 8-dic-2026)
     if (!grupos.length && !(P.probadas || []).length) { var v = d.createElement("div"); v.className = "san-pend-v"; v.textContent = "Nada por probar."; l.appendChild(v); return; }
     grupos.forEach(function (g) { pruebasGrupo(l, g, porG[g]); });
     var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
@@ -4218,36 +4220,38 @@
      nada… se debería poder responder por voz o hablar con Claudio o con Alma o quien sea responsable» (prototipo «Inicio:
      un botón y audio»). Revisión: .github/pendientes-temas.js (no deja volver a la lista plana ni a un sí sin contexto).
      · Arriba, Temas · Tareas y las cuentas Decidir · Probar · Leer · En curso: tocar una la apaga o la prende.
-     · Temas: una tarjeta por esfera (lo urgente primero) con su urgente, sus proyectos y lo que pide cada uno; al tocarla,
-       sus proyectos con cada cosa en su fila.
-     · Tareas: las cuatro listas, lo urgente primero, cada cosa con su esfera › proyecto.
+     · Temas: una tarjeta por proyecto (lo urgente primero) con su urgente, sus subproyectos y lo que pide cada uno; al
+       tocarla, sus subproyectos con cada cosa en su fila. Proyecto › Subproyecto lo dice el Hub en x.ruta (Juan, 8-dic-2026:
+       nunca por esfera; apps-script/proyectoruta.js); lo que llega sin ruta va a «Sin proyecto».
+     · Tareas: las cuatro listas, lo urgente primero, cada cosa con su Proyecto › Subproyecto.
      · Decidir (pvDecidir): quién lo pide, Qué pasaba · Qué necesito de ti · Qué te propongo · Si dices sí · Si dices no,
        Sí · No · Nota (escrita o dictada) o sus opciones, y «Háblalo con» quien lo pide: Claudio (su hilo, con la pregunta
        ya escrita) o Alma (su chat, con la pregunta ya enviada). Probar abre la prueba guiada; Leer se abre ahí mismo; En
        curso pregunta por el pedido. */
   var PV_TIPOS = [["decidir", "Decidir", "#D9674F", "Sí", "por decidir"], ["probar", "Probar", "#4F6F9E", "✓", "por probar"], ["leer", "Leer", "#8E8A86", "i", "para leer"], ["curso", "En curso", "#D97A22", "●", "en curso"]];
-  var PV = { vista: "temas", apag: {}, esfera: null, dec: null, abierto: null, entrar: false };
+  var PV = { vista: "temas", apag: {}, esfera: null, dec: null, abierto: null, entrar: false, nom: {}, tono: {} };
   function pvVistaGuardada() { try { return localStorage.getItem("sa_pv_vista") === "tareas" ? "tareas" : "temas"; } catch (e) { return "temas"; } }
   PV.vista = pvVistaGuardada();   // «pruebas» no se guarda: el botón de Pendientes siempre abre en Temas o Tareas
-  /* Todo en una sola forma: { tipo, id, titulo, k (esfera), proyecto, ts, urgente, p }. Puro: lo prueba la revisión. */
+  /* Todo en una sola forma: { tipo, id, titulo, k (proyecto), proyecto (subproyecto), ts, urgente, p }. Puro: lo prueba la
+     revisión. k y el subproyecto salen de x.ruta (el Hub, proyectoRuta_); sin ruta, «Sin proyecto». */
   function pvJuntar(D, noti, cola) {
-    D = D || {}; var nk = {}, L = [];
-    (D.areas || []).forEach(function (z) { nk[String(z.n || "").toLowerCase()] = z.k; });
-    var kDe = function (x) { return x.area || nk[String(x.esfera || "").toLowerCase()] || "proposito"; };
-    (D.atencion || []).forEach(function (p) { L.push({ tipo: "decidir", id: String(p.id), titulo: p.titulo, k: kDe(p), proyecto: p.proyecto || "", ts: p.ts || 0, urgente: p.nivel === 1 || p.importancia >= 3, p: p }); });
-    ((D.pruebas && D.pruebas.lista) || []).forEach(function (p) { L.push({ tipo: "probar", id: String(p.id), titulo: p.titulo, k: kDe(p), proyecto: p.proyecto || "", ts: p.ts || 0, p: p }); });
-    (noti || []).forEach(function (x) { if (x.pendiente) return; L.push({ tipo: "leer", id: String(x.id), titulo: x.titulo || x.texto, k: kDe(x), proyecto: x.proyecto || "", ts: x.ts || 0, urgente: x.nivel === 1, p: x }); });   // lo que pide algo ya está en Decidir
-    (cola || []).forEach(function (x) { L.push({ tipo: "curso", id: String(x.id), titulo: x.nombre || "Pedido en curso", k: kDe(x), proyecto: x.proyecto || "", ts: x.desde || 0, p: x }); });
+    D = D || {}; var L = [];
+    var kDe = function (x) { return x.ruta && x.ruta.k ? x.ruta.k : "otros"; };
+    var sub = function (x) { return x.ruta && x.ruta.subproyecto ? x.ruta.subproyecto : ""; };
+    (D.atencion || []).forEach(function (p) { L.push({ tipo: "decidir", id: String(p.id), titulo: p.titulo, k: kDe(p), proyecto: sub(p), ts: p.ts || 0, urgente: p.nivel === 1 || p.importancia >= 3, p: p }); });
+    ((D.pruebas && D.pruebas.lista) || []).forEach(function (p) { L.push({ tipo: "probar", id: String(p.id), titulo: p.titulo, k: kDe(p), proyecto: sub(p), ts: p.ts || 0, p: p }); });
+    (noti || []).forEach(function (x) { if (x.pendiente) return; L.push({ tipo: "leer", id: String(x.id), titulo: x.titulo || x.texto, k: kDe(x), proyecto: sub(x), ts: x.ts || 0, urgente: x.nivel === 1, p: x }); });   // lo que pide algo ya está en Decidir
+    (cola || []).forEach(function (x) { L.push({ tipo: "curso", id: String(x.id), titulo: x.nombre || "Pedido en curso", k: kDe(x), proyecto: sub(x), ts: x.desde || 0, p: x }); });
     var o = { decidir: 0, probar: 1, leer: 2, curso: 3 };
     return L.sort(function (a, b) { return (o[a.tipo] - o[b.tipo]) || ((b.urgente ? 1 : 0) - (a.urgente ? 1 : 0)) || (b.ts - a.ts); });
   }
   function pvCuenta(L) { var c = { decidir: 0, probar: 0, leer: 0, curso: 0 }; L.forEach(function (x) { c[x.tipo]++; }); return c; }
-  /* Por esfera › proyecto, en el orden de las esferas; la esfera con algo urgente, primero. Puro. */
+  /* Por Proyecto › Subproyecto, en el orden de los proyectos del Hub (D.proyectos); el proyecto con algo urgente, primero. Puro. */
   function pvGrupos(L, orden) {
     var E = {}, out = [];
     L.forEach(function (x) {
       var g = E[x.k] || (E[x.k] = { k: x.k, items: [], proyectos: [], porP: {} }); g.items.push(x);
-      var n = x.proyecto || "Sin proyecto", pr = g.porP[n] || (g.porP[n] = { nombre: n, items: [] }); if (!pr.items.length) g.proyectos.push(pr); pr.items.push(x);
+      var n = x.proyecto || "General", pr = g.porP[n] || (g.porP[n] = { nombre: n, items: [] }); if (!pr.items.length) g.proyectos.push(pr); pr.items.push(x);
     });
     (orden || []).concat(Object.keys(E)).forEach(function (k) { if (E[k] && out.indexOf(E[k]) < 0) out.push(E[k]); });
     out.forEach(function (g) { delete g.porP; g.urgente = g.items.filter(function (x) { return x.urgente && x.tipo === "decidir"; })[0] || null; });
@@ -4277,8 +4281,10 @@
     return o;
   }
   function pvCola() { try { return (cfg.cola && cfg.cola.lista && cfg.cola.lista()) || []; } catch (e) { return []; } }
-  function pvColor(k) { var e = ROCA.halo.esferas[k] || ROCA.halo.esferas.proposito; return e[1][0]; }
-  function pvNombre(D, k) { var z = ((D && D.areas) || []).filter(function (a) { return a.k === k; })[0]; return z ? z.n : k === "espiritualidad" ? "Esencia" : k.charAt(0).toUpperCase() + k.slice(1); }
+  /* El color de un proyecto: el tono del halo que el Hub le da (proyectoruta.js); ningún color nuevo. */
+  function pvColor(k) { var e = ROCA.halo.esferas[PV.tono[k] || k] || ROCA.halo.esferas.proposito; return e[1][0]; }
+  function pvNombre(D, k) { var z = ((D && D.proyectos) || []).filter(function (a) { return a.k === k; })[0]; return z ? z.n : PV.nom[k] || "Sin proyecto"; }
+  function pvSub(x, p) { return x && x.proyecto ? x.proyecto : p && p.ruta ? p.ruta.subproyecto : ""; }
   /* Una referencia de tiempo fija (Juan, 7-dic-2026): «hoy 11:40 a. m.», «ayer 6:05 p. m.» o «5 dic» (y el año si es otro);
      nada de «hace 3 h», que cambia cada vez que se mira. La misma en Pruebas, Pendientes y Avisos. */
   function pvHace(ts) {
@@ -4294,6 +4300,7 @@
     var un = notiUnida(), hay = { decidir: true, probar: !!(D.pruebas && cfg.pruebas), leer: un, curso: !!cfg.cola };
     if (un) notiMarcar();   // lo que ves aquí ya está visto (lo nuevo lleva su punto: AL.pvAntes, al abrir)
     var todos = pvJuntar(D, un ? notiTodas() : [], hay.curso ? pvCola() : []).filter(function (x) { return hay[x.tipo]; });
+    todos.forEach(function (x) { var r = x.p && x.p.ruta; if (r && r.k) { PV.nom[r.k] = r.proyecto; PV.tono[r.k] = r.tono; } });   // nombre y color de cada proyecto (pvNombre, pvColor)
     if (PV.dec) { var it = todos.filter(function (x) { return x.tipo === "decidir" && x.id === PV.dec; })[0]; if (it) { pvDecidir(l, it, D); pvEntra(l); return; } PV.dec = null; }
     if (PV.vista === "pruebas" && !phHay()) PV.vista = pvVistaGuardada();
     if (PV.vista === "mapas" && !mapHay()) PV.vista = pvVistaGuardada();
@@ -4340,17 +4347,18 @@
       Array.prototype.forEach.call(hijos, function (y) { y.classList.add("san-pv-in"); y.style.setProperty("--i", Math.min(i++, 10)); });
     });
   }
-  /* Todo por temas: el bento de esferas. Una esfera con varios proyectos o algo urgente va ancha (data-col 2); las demás,
+  /* Todo por temas: el bento de proyectos. Un proyecto con varios subproyectos o algo urgente va ancha (data-col 2); las demás,
      de a dos por fila en el teléfono (como .tvb-g.dos). Si queda una sola chica, va ancha para no dejar un hueco. */
   function pvTemasVista(l, L, D) {
-    var orden = (D.areas || []).map(function (z) { return z.k; }), G = pvGrupos(L, orden);
+    (D.proyectos || []).forEach(function (z) { PV.tono[z.k] = z.tono; PV.nom[z.k] = z.n; });
+    var orden = (D.proyectos || []).map(function (z) { return z.k; }), G = pvGrupos(L, orden);
     if (PV.esfera) { var g = G.filter(function (x) { return x.k === PV.esfera; })[0]; if (g) { pvEsfera(l, g, D); return; } PV.esfera = null; }
     var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "temas");
     var chicas = G.filter(function (g) { return !pvAncha(g); });
     G.forEach(function (g) {
       var ancha = pvAncha(g) || (chicas.length % 2 === 1 && g === chicas[chicas.length - 1]);
-      var c = pvEl("button", "san-pv-card san-vidrio"); c.type = "button"; c.style.setProperty("--c", pvColor(g.k)); c.setAttribute("data-esfera", g.k); c.setAttribute("data-col", ancha ? "2" : "1");
-      pvCabeza(c, g.proyectos.length === 1 ? "1 proyecto" : g.proyectos.length + " proyectos", pvColor(g.k), g.items.length);
+      var c = pvEl("button", "san-pv-card san-vidrio"); c.type = "button"; c.style.setProperty("--c", pvColor(g.k)); c.setAttribute("data-proyecto", g.k); c.setAttribute("data-col", ancha ? "2" : "1");
+      pvCabeza(c, g.proyectos.length === 1 ? "1 subproyecto" : g.proyectos.length + " subproyectos", pvColor(g.k), g.items.length);
       c.appendChild(pvEl("h3", "", pvNombre(D, g.k)));
       if (g.urgente) { var u = pvEl("div", "san-pv-urg"); u.appendChild(pvEl("span", "pill", "Urgente")); u.appendChild(textoORaya(pvEl("span"), g.urgente.titulo, "60%")); c.appendChild(u); }
       g.proyectos.slice(0, ancha ? 3 : 1).forEach(function (p) {
@@ -4784,7 +4792,7 @@
     var c = pvEl("div", "san-pc abierta san-vidrio san-pv-dec " + (p.estado || "")); c.setAttribute("data-id", p.id); c.setAttribute("data-pv", "decidir"); c.style.setProperty("--c", pvColor(x.k));
     var qn = pvEl("div", "san-pv-dq " + q); qn.appendChild(pvEl("i")); qn.appendChild(pvEl("span", "", "Lo pide " + nom + (x.ts ? " · " + pvHace(x.ts) : ""))); if (x.urgente) qn.appendChild(pvEl("span", "san-pv-u", "Urgente")); c.appendChild(qn);
     c.appendChild(textoORaya(pvEl("h2", "san-pv-dt"), p.titulo, "80%"));
-    c.appendChild(pvEl("div", "san-pv-dm", pvNombre(D, x.k) + (p.proyecto ? " › " + p.proyecto : "") + (p.etiqueta ? " · " + p.etiqueta : "")));
+    c.appendChild(pvEl("div", "san-pv-dm", pvNombre(D, x.k) + (pvSub(x, p) ? " › " + pvSub(x, p) : "") + (p.etiqueta ? " · " + p.etiqueta : "")));
     var vuelo = p.tarjeta && p.tarjeta.tipo === "vuelo", accion = (p.acciones || [])[0];
     if (vuelo) pendTarjetaVuelo(c, p.tarjeta);
     if (vuelo || (p.tarjeta && p.tarjeta.precio)) pendPrecio(c, p, accion);
@@ -4845,7 +4853,7 @@
      escrita (la mandas tú, por texto o dictada); con Alma, su chat con la pregunta ya enviada. Nada se decide ahí: el sí o
      el no se dan aquí o en esa conversación. */
   function pvHablar(p, q, D, k) {
-    var donde = [pvNombre(D, k), p.proyecto].filter(Boolean).join(" › ");
+    var donde = [pvNombre(D, k), pvSub(null, p)].filter(Boolean).join(" › ");
     var tx = "Antes de decidir «" + String(p.titulo || "esto") + "»" + (donde ? " (" + donde + ")" : "") + ": cuéntame qué pasaba, qué me propones y qué pasa si digo que sí o que no. Todavía no hagas nada.";
     if (q === "claudio") { irA(HUB + "/alma/claudio.html?t=" + encodeURIComponent((tx + " [" + p.id + "]").slice(0, 500)), false); return; }
     chatEn({ texto: tx, url: HUB + "/alma/inicio.html" });

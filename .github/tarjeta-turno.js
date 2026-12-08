@@ -63,7 +63,7 @@ function caja() {
     AGENTE_CANAL_: 'llamada'
   };
   vm.createContext(ctx);
-  ['horapantalla.js', 'calprops.js', 'tarjeta.js', 'tablero.js', 'snapshot.js', 'gif.js', 'vivo.js', 'programados.js', 'guia.js', 'lugares.js', 'tudia.js', 'tarjetaturno.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
+  ['horapantalla.js', 'calprops.js', 'tarjeta.js', 'proyectoruta.js', 'tablero.js', 'snapshot.js', 'gif.js', 'vivo.js', 'programados.js', 'guia.js', 'lugares.js', 'tudia.js', 'tarjetaturno.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
   return { X: ctx, cache, reloj, JUAN, ANA };
 }
 const J = { email: 'juan@spacioam.com' }, A = { email: 'ana@spacioam.com' };

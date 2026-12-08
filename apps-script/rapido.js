@@ -254,6 +254,7 @@ function rapidoIntentar_(adm, texto, system, msgs, tools, ctx, o) {
       if (ajena) { motivo = 'pidió ' + ajena.name; break; }
       if (Date.now() > limite) { motivo = 'tiempo'; break; }
       var resultados = usos.map(function (u) {
+        ctx.usoHerr = true;   // sin texto al final, no fue un «ok» (agRespuestaVacia_, agente.js)
         var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('rapido ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
         agMsHerr_(u.name, Date.now() - th, 'r');
         if (ctx.llamadas) ctx.llamadas.push({ tool: u.name, input: u.input || {}, ok: !!res && !res.error && res.ok !== false });

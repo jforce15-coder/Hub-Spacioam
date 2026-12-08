@@ -15,6 +15,8 @@
    4. La barra «Pregúntame lo que quieras de esto» es una sola pieza (js/sa-pregunta.js, SAPregunta.montar): Lo que pienso
       la usa y no arma la suya; ninguna otra página copia su texto; el campo va en 16 px o más (con menos, el iPhone agranda
       la página al tocarlo); alma/inicio.html la carga antes de alma-piensa.js.
+   5. js/alma-piensa.js: escuchando o conversando, la roca de arriba no tapa la primera burbuja (la pila empieza debajo de
+      su hueco).
    node .github/lo-que-pienso.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const raiz = path.resolve(process.argv[2] || '.');
@@ -125,6 +127,32 @@ else {
   const n3 = AP.narracion([], true);
   if (n3.length !== 1 || !n3[0].ahora) mal('js/alma-piensa.js, narracion: sin pasos todavía, una sola línea en curso («Empezando»).');
 }
+/* la primera burbuja nunca queda debajo de la roca (Juan, 8-dic-2026): con las reglas como cascada (la última que aplica gana,
+   igual que el navegador), escuchando o conversando el hueco de la roca (.ap-roca: su alto, su top y su escala) termina antes
+   de que empiece la pila de burbujas (.ap-pila), con aire para el borde de la roca viva */
+if (AP && typeof AP.estilos === 'function') {
+  const reglas = [];
+  String(AP.estilos()).replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').replace(/([^{}]+)\{([^{}]*)\}/g, (_, sel, cuerpo) => {
+    sel.split(',').forEach((x) => reglas.push({ sel: x.trim(), cuerpo }));
+  });
+  const valor = (estado, pieza, prop) => {
+    let v = null;
+    reglas.forEach((r) => {
+      const m = r.sel.match(/^(?:\.ap((?:\.[\w-]+)*) )?\.(ap-[\w-]+)$/);
+      if (!m || m[2] !== pieza || !(m[1] || '').split('.').filter(Boolean).every((c) => estado.includes(c))) return;
+      const d = r.cuerpo.match(new RegExp('(?:^|;)' + prop + ':([^;]+)')); if (d) v = d[1];
+    });
+    return v;
+  };
+  const px = (t) => { const m = String(t || '').match(/\+ ?(-?[\d.]+)px\)\s*$/); return m ? +m[1] : NaN; };
+  [['pedido', 'oye', 'habla'], ['pedido', 'oye'], ['pedido', 'oye', 'abierta']].forEach((cl) => {
+    const estado = ['on'].concat(cl), nom = '.ap.' + cl.join('.');
+    const alto = parseFloat(valor(estado, 'ap-roca', 'height')), arriba = px(valor(estado, 'ap-roca', 'top'));
+    const esc = +((String(valor(estado, 'ap-roca', 'transform') || '').match(/scale\(([\d.]+)\)/) || [0, 1])[1]);
+    const fin = arriba + alto / 2 + (alto * esc) / 2, pila = px(valor(estado, 'ap-pila', 'top'));
+    if (!(pila >= fin + 8)) mal('js/alma-piensa.js: en ' + nom + ' la roca (hueco .ap-roca) termina en +' + Math.round(fin) + ' px y la pila de burbujas (.ap-pila) empieza en +' + pila + ' px: la roca tapa la primera burbuja. Deja la pila al menos 8 px debajo del hueco (o la roca más arriba); no escondas la roca.');
+  });
+} else mal('js/alma-piensa.js: falta AlmaPiensa.estilos() (las reglas de la pantalla, para revisar que la roca no tape la primera burbuja).');
 if (/ap-nubeb/.test(piensa)) mal('js/alma-piensa.js: la nube «Escucha lo que pienso» ya no va dentro del pedido (ocupaba el lugar de Narrar); vive solo en el inicio.');
 if (!/class="ap-oir narrar"/.test(piensa) || !/class="ap-oir otro conversar"/.test(piensa)) mal('js/alma-piensa.js: el detalle lleva abajo «Narrar» y «Conversar».');
 if (!/if \(A\.dato\.en_curso !== false\) narrar\(\)/.test(piensa)) mal('js/alma-piensa.js, abrir(): uno en proceso empieza a narrar solo al llegar sus pasos.');
@@ -157,4 +185,4 @@ if (iP < 0 || iA < 0 || iP > iA) mal('alma/inicio.html: carga js/sa-pregunta.js 
 })('.');
 
 if (fallas.length) { fallas.forEach((f) => console.log('::error::' + f)); console.log('✗ Lo que pienso: ' + fallas.length + ' falla(s).'); process.exit(1); }
-console.log('✓ Lo que pienso: la librería (5 en curso · 3 terminados), narra sus últimos pasos y se queda en el de ahora, cerrar de verdad desde Conversar y una sola barra para preguntar.');
+console.log('✓ Lo que pienso: la librería (5 en curso · 3 terminados), narra sus últimos pasos y se queda en el de ahora, cerrar de verdad desde Conversar y una sola barra para preguntar; la roca no tapa la primera burbuja.');

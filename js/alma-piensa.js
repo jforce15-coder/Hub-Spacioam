@@ -259,6 +259,12 @@
     "@media (prefers-reduced-motion:reduce){.ap-nubecita .dib{display:none}.ap-nubecita .txt{animation:none;opacity:1}.ap-nubecita .flota{animation:none}.ap-nubecita,.ap-nubecita.on,.ap-nubecita.on.fuera{transition:opacity .3s ease,visibility 0s}}",
     /* el pedido: la roca un poco más arriba para que quepan la narración y la información */
     ".ap.pedido .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 40px)}",
+    /* Escuchando o conversando la roca sube y se achica (.ap.oye, arriba) también en el pedido: la regla de arriba pesa lo
+       mismo y venía después, así que la dejaba abajo (+40) y tapaba la primera burbuja (Juan, 8-dic-2026). Y las burbujas
+       empiezan debajo de la roca, con aire: el hueco termina en +104 (2 + 70 + 140 × 0,46 ÷ 2) y la roca viva lo pasa
+       unos px con su borde; la pila empieza en +120. Lo revisa .github/lo-que-pienso.js (la primera burbuja libre). */
+    ".ap.pedido.oye .ap-roca{top:calc(max(14px,env(safe-area-inset-top)) + 2px)}",
+    ".ap.pedido.oye .ap-pila{top:calc(max(14px,env(safe-area-inset-top)) + 120px)}",
     /* Narrar y Conversar siempre a la vista, fuera de lo que se desliza: si la información es larga, se desliza arriba de ellos */
     ".ap-pie{display:none;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:5;margin:0 auto;padding:0 28px;box-sizing:border-box;max-width:416px;transition:opacity .6s ease}",
     ".ap.pedido .ap-pie{display:flex}.ap.oye .ap-pie{opacity:0;pointer-events:none}",
@@ -672,5 +678,7 @@
 
   w.AlmaPiensa = { abrir: abrir, lista: lista, cerrar: cerrar, escuchar: escuchar, narrar: narrar, narracion: narracion, conversar: conversar, nube: nube, nubeRitmo: nubeRitmo, nubeLugar: nubeLugar,
     nubeVer: nubeVer, nubeEstilo: nubeEstilo, nubeRocaQuieta: nubeRocaQuieta, nubePresente: nubePresente,
-    abierto: function () { return !!(A.root && A.root.classList.contains("on")); } };
+    abierto: function () { return !!(A.root && A.root.classList.contains("on")); },
+    /* las reglas de la pantalla, para la revisión sin navegador (.github/lo-que-pienso.js) */
+    estilos: function () { return CSS + "\n" + NUEVO_CSS.join("\n"); } };
 })(window, document);

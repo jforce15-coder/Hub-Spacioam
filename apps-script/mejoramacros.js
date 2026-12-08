@@ -15,7 +15,7 @@
       cambia el ritmo, el tope ni la pausa de privacidad; y si agregaría algo que compra, paga, envía, borra, confirma o
       publica, queda «espera a Juan» y no va a la app (R-03; Juan, 8-dic-2026). La que pasa y tiene menos pasos queda «a
       prueba» y abre el proyecto «Macro directa · <nombre>» por probar en Centro de mando › Pruebas (guion en_app). Con
-      corridas de las dos versiones, la vara (vara.js, Decisión 016) dice cuál gana (mcVara_). Corre en la vuelta de cada
+      corridas de las dos versiones, la vara (vara.js, Decisión 020) dice cuál gana (mcVara_). Corre en la vuelta de cada
       minuto solo si llegó una Macro nueva (si no, solo lee una propiedad), una por vuelta; MEJORA_CONTINUA = 0 lo apaga.
     · T5 · La directa se prueba en la app y reemplaza a la original (R-04): al abrir el navegador, la app pide macroMejoras
       y recibe las directas «a prueba» (candidatas, que se ven al lado de la original) y las decisiones de los últimos 30
@@ -317,10 +317,11 @@ var MC_DESHACER_DIAS_ = 30;   // la original queda en la app 30 días para Desha
 
 /* La regla, sin red (R-04): ¿la directa reemplaza a la original? tipo (recorrido · guia), prueba ({ estado } del proyecto
    «Macro directa · …»: funciono · fallo · a medias), y los recibos de la última corrida de cada versión.
-   → { decision: 'aplicar' | 'descartar' | 'esperar', motivo }. Nunca 'aplicar' sin «Funcionó»; una Macro que corre sola
-   pide además la corrida; una guía de pasos, no (no deja corrida). */
-function mcReemplazo_(tipo, prueba, corrOriginal, corrDirecta) {
-  var r = function (decision, motivo) { return { decision: decision, motivo: motivo }; }, n = function (x) { return Number(x) || 0; };
+   → { decision: 'aplicar' | 'descartar' | 'esperar', motivo, cerrada? }. Nunca 'aplicar' sin «Funcionó»; una Macro que corre
+   sola pide además la corrida; una guía de pasos, no (no deja corrida). elegida: si la vara la vio «cerrada», lo que el
+   principal eligió en su tarjeta (varaRespuesta_: 'A' la original · 'B' la directa · ''). */
+function mcReemplazo_(tipo, prueba, corrOriginal, corrDirecta, elegida) {
+  var r = function (decision, motivo, o) { return Object.assign({ decision: decision, motivo: motivo }, o || {}); }, n = function (x) { return Number(x) || 0; };
   var est = prueba && prueba.estado;
   if (est === 'fallo') return r('descartar', 'en la prueba dijiste que no funcionó: la original sigue');
   if (est !== 'funciono') return r('esperar', 'falta que la pruebes en Centro de mando › Pruebas');
@@ -333,11 +334,14 @@ function mcReemplazo_(tipo, prueba, corrOriginal, corrDirecta) {
   if (d.fin === 'falló') return r('descartar', 'la corrida de la directa falló: la original sigue');
   if (n(d.completas) < n(o.completas)) return r('descartar', 'su corrida salió peor: ' + n(d.completas) + ' completas contra ' + n(o.completas) + ' de la original');
   if (n(d.pasos) > n(o.pasos)) return r('descartar', 'su corrida hizo más pasos por página: ' + n(d.pasos) + ' contra ' + n(o.pasos));
-  /* La vara (Decisión 016) con eficacia y pasos. Sin el tiempo: lo pone la pausa al azar del ritmo humano, que la directa
-     no puede tocar, así que no mide a la versión. */
-  var a = mcVaraDe_(o), b = mcVaraDe_(d); delete a.ms; delete b.ms;
+  /* La vara con eficacia y pasos. Sin el tiempo: lo pone la pausa al azar del ritmo humano, que la directa no puede
+     tocar, así que no mide a la versión. «Cerrada»: no se aplica sola; se le pregunta al principal A o B.
+     Decisión 020 (docs/decisiones/020-la-vara-con-puntaje.md) */
+  var a = mcVaraDe_(o), b = mcVaraDe_(d); delete a.ms; delete b.ms; a.nombre = 'La original'; b.nombre = 'La directa';
   var v = vara_(a, b);
   if (v.veredicto === 'pierde') return r('descartar', 'la vara: ' + v.por);
+  if (v.veredicto === 'cerrada' && elegida === 'A') return r('descartar', 'elegiste la original (A)');
+  if (v.veredicto === 'cerrada' && elegida !== 'B') return r('esperar', 'la vara la ve cerrada: ' + v.por + '; te pregunto A o B', { cerrada: v });
   return r('aplicar', 'funcionó y su corrida salió igual o mejor: ' + n(d.completas) + ' completas con ' + n(d.pasos) + ' pasos por página (la original: ' +
     n(o.completas) + ' con ' + n(o.pasos) + ')');
 }
@@ -366,7 +370,8 @@ function macroMejoras_(ses, b) {
     }
     if (est === 'a prueba') {
       prueba = pruebaDe(String(r[col.prueba] || ''));
-      var dec = mcReemplazo_(String(r[col.tipo]), prueba, corrO, corrD);
+      var dec = mcReemplazo_(String(r[col.tipo]), prueba, corrO, corrD, varaRespuesta_('macro:' + id));
+      if (dec.cerrada) { try { varaPreguntar_({ clave: 'macro:' + id, quien: 'el reemplazo de Macros', titulo: String(r[col.nombre]), v: dec.cerrada, proyecto: 'Alma › Macros' }); } catch (e) { console.error('varaPreguntar_: ' + e); } }
       if (dec.decision === 'esperar') {
         candidatas.push({ id: id, nombre: String(r[col.nombre]), sitio: String(r[col.sitio]), tipo: String(r[col.tipo]), forma: mcJson_(r[col.forma_directa], null),
           que_logra: String(r[col.que_logra] || ''), pasos_antes: Number(r[col.pasos_antes]) || 0, pasos_despues: Number(r[col.pasos_despues]) || 0, motivo: dec.motivo });

@@ -57,7 +57,8 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 013 | [Lo que Alma envía por orden de Juan sale a los 2 minutos: la ventana para deshacer](013-ventana-para-deshacer.md) | vigente |
 | 014 | [Alma no une sola un cambio que debilita sus propias revisiones](014-verificador-intocable.md) | vigente |
 | 015 | [En su lugar del inicio Alma se queda quieta hasta la siesta o un toque en un espacio vacío](015-inicio-quieto.md) | vigente |
-| 016 | [Una sola vara decide qué versión gana: eficacia, luego calidad, luego eficiencia](016-la-vara.md) | vigente |
+| 016 | [Una sola vara decide qué versión gana: eficacia, luego calidad, luego eficiencia](016-la-vara.md) | reemplazada por 020 |
 | 017 | [A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta y Alma vuelve con la respuesta](017-socios-siempre-respuesta.md) | vigente |
 | 018 | [Al trabajo se le nombra por Proyecto › Subproyecto; la esfera es solo para archivos](018-proyecto-subproyecto.md) | vigente |
 | 019 | [Cuando Alma o Claudio narran, la roca y el texto van con la voz que suena](019-narrar-con-la-voz.md) | vigente |
+| 020 | [La vara pone un puntaje de 0 a 100 con pesos; si queda muy cerrada y una cuesta mucho más, se pregunta A o B](020-la-vara-con-puntaje.md) | vigente |

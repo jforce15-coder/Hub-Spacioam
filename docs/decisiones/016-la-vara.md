@@ -1,5 +1,5 @@
 # 016 · Una sola vara decide qué versión gana: eficacia, luego calidad, luego eficiencia
-**Estado:** vigente
+**Estado:** reemplazada por 020
 **Fecha:** 8-dic-2026 · **Quién decidió:** Juan (el orden lo dejó a Claude: «Tú decide el orden según la lógica de lo que nos ayude a obtener el mejor resultado»)
 
 ## Contexto

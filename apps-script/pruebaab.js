@@ -389,16 +389,18 @@ function pabResumen_(fs) {
     leyo_skill_pct: fs.some(function (f) { return f.camino === 'B'; }) ? Math.round(100 * fs.filter(function (f) { return f.leyo_skill === 'sí'; }).length / fs.length) : '',
     uso_script_pct: fs.some(function (f) { return f.camino === 'B'; }) ? Math.round(100 * fs.filter(function (f) { return f.uso_script === 'sí'; }).length / fs.length) : '' };
 }
-/* Calidad primero (juez de 4 a 20 y objetivo de 0 a 1); con calidad pareja, decide lo que cuesta y lo que tarda. */
+/* El veredicto lo da la vara (apps-script/vara.js, Decisión 016), no una regla propia: eficacia (objetivo de 0 a 1), luego
+   calidad (juez de 4 a 20) y luego eficiencia (costo y tiempo). Gana el camino que la vara da por ganador contra el otro;
+   mejor calidad que cuesta más no gana sola (empate). Las tolerancias son el ruido de esta prueba: un punto del juez y
+   0,15 del objetivo (PAB_VARA_TOL_). Las etiquetas de siempre, para que el comparativo se lea igual. */
+var PAB_VARA_TOL_ = { eficacia: 0.15, calidad: 1 };
+function pabVaraDe_(r) { return { eficacia: r.objetivo_prom === '' ? null : r.objetivo_prom, calidad: r.juez_prom, costo: r.costo_prom, ms: r.ms_mediana }; }
 function pabVeredicto_(a, b) {
   if (a.n < 3 || b.n < 3) return 'faltan datos';
-  var dq = b.juez_prom - a.juez_prom, dob = a.objetivo_prom !== '' && b.objetivo_prom !== '' ? b.objetivo_prom - a.objetivo_prom : 0;
-  if (dq >= 1 || dob >= 0.15) return 'skill (mejor calidad)';
-  if (dq <= -1 || dob <= -0.15) return 'agente (mejor calidad)';
-  var barato = a.costo_prom ? b.costo_prom / a.costo_prom : 1, rapido = a.ms_mediana ? b.ms_mediana / a.ms_mediana : 1;
-  if (barato <= 0.9 && rapido <= 1.1 || rapido <= 0.9 && barato <= 1.1) return 'skill (igual calidad, más barato o más rápido)';
-  if (barato >= 1.1 && rapido >= 0.9 || rapido >= 1.1 && barato >= 0.9) return 'agente (igual calidad, más barato o más rápido)';
-  return 'empate';
+  var porSkill = vara_(pabVaraDe_(a), pabVaraDe_(b), PAB_VARA_TOL_), porAgente = vara_(pabVaraDe_(b), pabVaraDe_(a), PAB_VARA_TOL_);
+  var g = porSkill.veredicto === 'gana' ? ['skill', porSkill] : porAgente.veredicto === 'gana' ? ['agente', porAgente] : null;
+  if (!g) return 'empate';
+  return g[0] + (/^eficiencia/.test(g[1].por) ? ' (igual calidad, más barato o más rápido)' : ' (mejor calidad)');
 }
 function pabComparativo_(escribir) {
   var filas = pabFilas_(), por = function (fs, c) { return fs.filter(function (f) { return f.camino === c; }); };

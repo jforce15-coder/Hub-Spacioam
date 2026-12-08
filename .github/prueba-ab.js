@@ -27,6 +27,7 @@ const ctx = { console, JSON, Object, Array, String, Number, Date, RegExp, isNaN,
   cupoPermite_: () => true };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'pruebaab.js'), 'utf8'), ctx, { filename: 'pruebaab.js' });
+vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx, { filename: 'vara.js' });   // el veredicto lo da la vara (Decisión 016)
 const T = vm.runInContext('PAB_TAREAS_', ctx);
 
 /* 1 · Los scripts dan lo esperado. */

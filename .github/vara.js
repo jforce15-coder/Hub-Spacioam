@@ -33,4 +33,6 @@ ok(v({ pasos: 9 }, { pasos: 3 }).veredicto === 'gana', '4 · sin calidad ni obje
 ok(v(BASE, con({ pasos: 6 }), { eficiencia: 0.2 }).veredicto === 'empata', '4 · la tolerancia se puede ajustar');
 ok(ctx.varaParar_([{ gano: true }, { gano: false }, { gano: false }]) === true && ctx.varaParar_([{ gano: false }, { gano: true }]) === false && ctx.varaParar_([{ gano: false }]) === false,
   '5 · se para con dos revisiones seguidas sin ganadora, no con una');
+/* 7 · La prueba A/B da su veredicto con la vara, no con una regla propia (Decisión 016). */
+ok(/function pabVeredicto_[\s\S]{0,300}vara_\(pabVaraDe_\(a\), pabVaraDe_\(b\)/.test(fs.readFileSync(path.join(DIR, 'pruebaab.js'), 'utf8')), '7 · la prueba A/B llama a la vara');
 process.exit(fallo);

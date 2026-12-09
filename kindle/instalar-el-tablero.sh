@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 29 (las que siguen llegan solas).
+# Versión 30 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
@@ -12,7 +12,7 @@
 LIBRO_EN_DISCO=/mnt/us/documents/instalar-el-tablero.sh
 LIBRO=""
 for L in "$0" "$LIBRO_EN_DISCO" /mnt/us/extensions/pantalla-spacio/instalar-el-tablero.sh; do
-  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "# Fin del instalador (versión 29)" ] && { LIBRO="$L"; break; }
+  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "# Fin del instalador (versión 30)" ] && { LIBRO="$L"; break; }
 done
 if [ -z "$LIBRO" ]; then
   echo "NO: el libro Instalar el Tablero llegó incompleto y no toqué nada."
@@ -7378,7 +7378,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 29, huella = "b6e3cf79dc8b1ffcacf3baa60e2b3e7f28543363df5fdfd28b33511043a75f09" }
+return { version = 30, huella = "d908406a29a9b992e65e09eef6f966e0e0d5c286025e1df2ba79d150c8d771d3" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -9498,15 +9498,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 29 ] || PISO=29
-    printf "version=29\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 30 ] || PISO=30
+    printf "version=30\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 29. Desde ahora el tablero se actualiza solo."
+    echo "Versión 30. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else
@@ -9519,4 +9519,4 @@ FIN_CONF_SPACIO
   fi
 } > "$OUT" 2>&1
 cat "$OUT"
-# Fin del instalador (versión 29)
+# Fin del instalador (versión 30)

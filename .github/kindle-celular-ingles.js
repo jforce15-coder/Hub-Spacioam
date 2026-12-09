@@ -103,7 +103,7 @@ ok(!usadoEn.ok && usadoEn.vencido && usadoEn.idioma === 'en' && /^This code was 
 const vencida = api({ accion: 'ver', sesion: 'a'.repeat(40), idioma: 'en' });
 ok(!vencida.ok && /^This page has expired/.test(vencida.error), '2 · una sesión vencida, en el idioma del celular');
 const temas0 = api({ accion: 'temas', sesion: SE, temas: [] }), temas0es = api({ accion: 'temas', sesion: SS, temas: [], idioma: 'en' });
-ok(!temas0.ok && temas0.error === 'Pick at least one topic.' && temas0es.error === 'Marca al menos un tema.', '2 · el error de lectura.js va en el idioma del Kindle de la sesión (no en el del celular)');
+ok(!temas0.ok && temas0.error === 'Mark at least one topic.' && temas0es.error === 'Marca al menos un tema.', '2 · el error de lectura.js va en el idioma del Kindle de la sesión (no en el del celular)');
 const fz = api({ accion: 'fuente', sesion: SE, url: 'https://sinfeed.prueba.test/x' }), fzEs = api({ accion: 'fuente', sesion: SS, url: 'https://sinfeed.prueba.test/x' });
 ok(!fz.ok && fz.error === 'I could not open https://sinfeed.prueba.test/x.' && fzEs.error === 'No pude abrir https://sinfeed.prueba.test/x.', '2 · un error con una dirección: el inglés con la misma dirección');
 const ejemplos = {

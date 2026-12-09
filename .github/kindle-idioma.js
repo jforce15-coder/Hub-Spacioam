@@ -22,6 +22,19 @@ vm.createContext(ctx);
 for (const f of fs.readdirSync(path.join(RAIZ, 'apps-script')).filter(f => /^kindleidioma.*\.js$/.test(f))) vm.runInContext(leer('apps-script/' + f), ctx);
 const EN = vm.runInContext('kiDic_()', ctx);   // KI_EN_ y los diccionarios de cada parte (KI_EN_VISTAS_, KI_EN_LECTURA_, KI_EN_CELULAR_)
 
+/* 1 · Un texto vive en UN solo diccionario (9-dic-2026: al juntar las partes, la Lectura y el celular traducían distinto
+   el mismo tema y ganaba el último): si una parte necesita un texto que ya tiene otra, lo usa, no lo repite. */
+{
+  const dueno = {}, repetidos = [];
+  for (const f of fs.readdirSync(path.join(RAIZ, 'apps-script')).filter(f => /^kindleidioma.*\.js$/.test(f))) {
+    const c = {}; vm.createContext(c); vm.runInContext(leer('apps-script/' + f), c);
+    for (const n of Object.keys(c).filter(n => /^KI_EN_\w*_$/.test(n))) for (const k of Object.keys(c[n])) {
+      if (dueno[k]) repetidos.push('«' + k + '» en ' + dueno[k] + ' y ' + n); else dueno[k] = n;
+    }
+  }
+  ok(!repetidos.length, '1 · Hub: cada texto está en un solo diccionario (KI_EN_, KI_EN_VISTAS_, KI_EN_LECTURA_, KI_EN_CELULAR_)' + (repetidos.length ? ': ' + repetidos.slice(0, 3).join(' · ') + (repetidos.length > 3 ? ' y ' + (repetidos.length - 3) + ' más' : '') : ''));
+}
+
 /* 1 · Hub */
 const faltan = [];
 for (const f of fs.readdirSync(path.join(RAIZ, 'apps-script')).filter(f => f.endsWith('.js'))) {

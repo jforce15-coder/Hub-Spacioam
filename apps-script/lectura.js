@@ -2112,7 +2112,7 @@ function lecturaMapaEdicion_(p, d, idx, completos, idioma) {
       if (!q.completo) return 0;
       var tx = ''; try { tx = lecturaTextoDe_(d, i, j); } catch (e) { tx = ''; }
       var pz = Object.assign({}, q, { texto: kmLecturaParrafos_(tx) });
-      return krPaginas_(p, { tema: { nombre: t.nombre, piezas: [pz] }, ed: ed, pre: '', completo: true, volver: ['Volver', 'temas'] }).length;
+      return krPaginas_(p, { tema: { nombre: t.nombre, piezas: [pz] }, ed: ed, pre: '', completo: true, volver: [kiT_(idioma || 'es', 'Volver'), 'temas'] }).length;
     }));
     return x;
   });

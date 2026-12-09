@@ -297,8 +297,13 @@ local preload = {
             local h = io.popen('ls -a "' .. p .. '"'); local l = {}
             for n in h:lines() do l[#l + 1] = n end
             h:close()
-            local i = 0
-            return function() i = i + 1; return l[i] end
+            -- Como el lfs de KOReader: devuelve el iterador Y la carpeta, y el iterador necesita la carpeta (Juan, 9-dic-2026:
+            -- «for n in iter» sin ella tumbaba KOReader en el Kindle: «directory metatable expected, got nil»).
+            local carpeta = { l = l, i = 0 }
+            return function(o)
+                if o ~= carpeta then error("bad argument #1 to '(for generator)' (directory metatable expected, got " .. type(o) .. ")") end
+                o.i = o.i + 1; return o.l[o.i]
+            end, carpeta
         end,
     },
     ["datastorage"] = { getDataDir = function() return DATA end, getSettingsDir = function() return DATA .. "/settings" end },

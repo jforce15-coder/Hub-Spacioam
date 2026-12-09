@@ -437,9 +437,10 @@ function Comun.senalCable()
     local okl, lfs = pcall(require, "libs/libkoreader-lfs")
     if not okl or type(lfs) ~= "table" or lfs.attributes(Comun.FUENTES, "mode") ~= "directory" then return nil end
     local dice = nil
-    local okd, iter = pcall(lfs.dir, Comun.FUENTES)
+    -- lfs.dir devuelve el iterador y la carpeta: el iterador sin la carpeta tumba KOReader (Juan, 9-dic-2026).
+    local okd, iter, carpeta = pcall(lfs.dir, Comun.FUENTES)
     if not okd then return nil end
-    for n in iter do
+    for n in iter, carpeta do
         if n ~= "." and n ~= ".." then
             local d = Comun.FUENTES .. "/" .. n
             local tipo, estado = primeraLinea(d .. "/type") or "", primeraLinea(d .. "/status")

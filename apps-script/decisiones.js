@@ -416,6 +416,7 @@ function decTextoWa_(f) {
 function decisionAvisarWa_(f) {
   var ops = decOpciones_(f); if (ops.length !== 3) return;
   decResponsables_(f.resId).forEach(function (p) {
+    if (typeof waPrincipalEs_ === 'function' && waPrincipalEs_(p.wa)) return;   // al principal, el caso lo espera en el Centro de mando, no por WhatsApp · Decisión 025 (docs/decisiones/025-whatsapp-solo-conversacion.md)
     var abierta = false; try { abierta = waVentana_(p.wa); } catch (e) {}
     if (abierta) {
       /* La misma superficie dec:<id> del chat y del Hub, por el adaptador de WhatsApp (ui.js): 3 opciones = 3 botones con

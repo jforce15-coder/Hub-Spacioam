@@ -291,5 +291,5 @@ function escalarAvisar_(adm, e, aviso, nivel) {
 /* Lo pidió por WhatsApp: el resultado y los avisos de su pedido vuelven por WhatsApp. */
 function escalarWhatsApp_(e, texto) {
   var adm = adminPorEmail_(e.email); if (!adm || !(adm.tels || []).length) return;
-  try { var w = waEnviar_(adm.wa || adm.tels[0], texto); if (w && w.ok === false) console.error('escalar WhatsApp: ' + w.error); } catch (er) { console.error('escalar WhatsApp: ' + er); }
+  try { var w = waEnviar_(adm.wa || adm.tels[0], texto, { conversa: true }); if (w && w.ok === false) console.error('escalar WhatsApp: ' + w.error); } catch (er) { console.error('escalar WhatsApp: ' + er); }
 }

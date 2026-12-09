@@ -2850,7 +2850,14 @@ function waEnviar_(numero, texto, o) {
   if (!token || !phoneId || !numero) return { ok: false, error: 'sin configuración o sin número' };
   const wa = String(numero).replace(/\D/g, '');
   if (o.tema) { try { texto = temaEtiquetar_(wa, texto, o.tema); } catch (e) { console.error('temaEtiquetar_: ' + e); } }   // «📍 tema:» solo al administrador con más de un tema (temas.js)
-  if (!o.yaVentana) { let abierta = true; try { abierta = waVentana_(wa); } catch (e) {} if (!abierta) return waRetomar_(wa, texto, o); }
+  /* Con el administrador principal, WhatsApp es SOLO conversación (Juan, 9-dic-2026: «Alma en WhatsApp tiene que ser 100%
+     conversacional. No puede ser un centro de notificaciones»): lo que él escribió y su respuesta (o.conversa, o.yaVentana)
+     y lo que pidió (un resultado, un reporte). Un aviso proactivo no sale por aquí: ya vive en la app y en el Centro de mando.
+     Y nunca la plantilla «¿Me respondes este mensaje?» (le llegaba una por aviso). Decisión 025 (docs/decisiones/025-whatsapp-solo-conversacion.md) */
+  const principal = typeof waPrincipalEs_ === 'function' && waPrincipalEs_(wa);
+  if (principal && !o.conversa && !o.yaVentana) return { ok: true, modo: 'app', omitido: 'con el principal, WhatsApp es solo conversación' };
+  const sinVentana = principal ? { ok: false, modo: 'app', error: 'sin ventana de 24 h: al principal no se le manda la plantilla; queda en la app' } : null;
+  if (!o.yaVentana) { let abierta = true; try { abierta = waVentana_(wa); } catch (e) {} if (!abierta) return sinVentana || waRetomar_(wa, texto, o); }
   try {
     const r = uf_('https://graph.facebook.com/v21.0/' + phoneId + '/messages', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + token },
@@ -2858,7 +2865,7 @@ function waEnviar_(numero, texto, o) {
     });
     if (r.getResponseCode() >= 300) {
       const err = r.getContentText().slice(0, 300); console.error('WhatsApp ' + r.getResponseCode() + ': ' + err);
-      if (/131047|re-engagement/i.test(err)) return waRetomar_(wa, texto, o);   // Meta dice que ya pasaron las 24 h
+      if (/131047|re-engagement/i.test(err)) return sinVentana || waRetomar_(wa, texto, o);   // Meta dice que ya pasaron las 24 h
       return { ok: false, error: err };
     }
     let id = ''; try { id = ((JSON.parse(r.getContentText()).messages || [])[0] || {}).id || ''; } catch (e) {}
@@ -2866,6 +2873,14 @@ function waEnviar_(numero, texto, o) {
     if (o.tema && id) { try { temaMsg_(o.tema, id); } catch (e) { console.error('temaMsg_: ' + e); } }   // si lo cita, su respuesta va a ese tema
     return { ok: true, modo: 'texto', id: id };   // id: el relevo de contacto lo guarda para reconocerlo si lo citan (relevo.js)
   } catch (e) { console.error('WhatsApp: ' + e); return { ok: false, error: String(e) }; }
+}
+/* ¿Es un número del administrador principal? (chatPrincipal_, de la hoja de accesos). La puerta de waEnviar_, notificar_ y
+   los botones de decisiones: con él, WhatsApp es solo conversación (Decisión 025). */
+function waPrincipalEs_(wa) {
+  try {
+    const k = fin8_(wa), j = chatPrincipal_(); if (!k || !j) return false;
+    return [].concat(j.wa || [], j.tels || []).some(t => fin8_(t) === k);
+  } catch (e) { return false; }
 }
 /* Escala a quien esté de turno ahora (correo + WhatsApp si está configurado). Sin nadie de turno → correo de alertas. */
 function escalar_(asunto, texto, o) {
@@ -3039,6 +3054,7 @@ function hubSetEscalamiento_(lista) {
 function notificar_(whatsapp, asunto, texto, conv) {
   texto = acortarEnTexto_(String(texto || ''), 'aviso');   // los enlaces largos salen cortos (enlaces.js)
   if (whatsapp && !privadoWa_(conv, whatsapp)) whatsapp = '';
+  if (whatsapp && waPrincipalEs_(whatsapp)) whatsapp = '';   // al principal, avisos solo en la app (Decisión 025)
   try {
     const email = privadoCorreo_(conv, CFG.EMAIL_ALERTAS || Session.getEffectiveUser().getEmail());
     if (email) correo_(email, asunto, texto);
@@ -5981,7 +5997,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   try { resp = medirPost('variar', () => canal === 'calle' ? variarVoz_(resp, variarRecientes_(previos)) : variarFrase_(resp, variarRecientes_(previos))); } catch (e) { console.error('variarFrase_: ' + e); }   // sin la misma muletilla dos veces seguidas; en la calle (voz), tampoco frases repetidas (variar.js)
   const fallidas = hechas.filter(a => a.error); if (fallidas.length) resp += '\n\n' + fallidas.map(a => 'No se pudo: ' + a.resumen + ' (' + a.error + ')').join('\n');
   const alma = medirPost('guardar_alma', () => opGuardar_(adm, 'alma', canal, resp, hechas, turno.clas));
-  if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '' });
+  if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '', conversa: true });   // la respuesta a lo que escribió (Decisión 025)
   const out = { ok: true, yo: yo, alma: alma, tema: turno.clas.tema || '' };
   /* El tema de la conversación (#chat recomendado, 23-nov-2026): la barra de lo fijado lo muestra sola (temaParaChat_ en
      temas.js). Sin tema claro, null (la barra se esconde). */

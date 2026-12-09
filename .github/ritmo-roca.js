@@ -9,7 +9,7 @@
    4. rocaApertura: el ciclo 4 + 1 estricto entre las aperturas que cuentan, la rotación Atorado → Perdido → Pelea, y las que
       no pueden llevar escena (reducir movimiento, escondida, conversación, logo ΛLMΛ, urgente) no cuentan ni la llevan.
    5. Nadie más multiplica tiempos: el reloj de la roca (rocaAhora, rocaMs) usa el k de rocaRitmo; los movimientos de la roca
-      (viaje, gesto, siesta, cara, ojos, escena) no leen performance.now() ni Date.now(), y sus esperas pasan por rocaMs; la
+      (viaje, gesto, siesta, cara, ojos, escena) no leen performance.now() ni Date.now(), y sus esperas pasan por rocaMs (también lo que la siesta suelta); la
       caída de los botones (js/alma-fisica.js) toma el k de SANav.rocaRitmo().
    6. Nunca más de 3 destellos por segundo, aun al ritmo más rápido: las marcas que cambian de luz y el Aviso del halo.
    7. La escena: nunca con reducir movimiento, la roca no cambia de tamaño mientras viaja, nada la tapa, un toque salta al
@@ -134,6 +134,7 @@ ok(/rocaRitmoAhora\(\); var rt = rocaAhora\(\);/.test(NAV) && /viajePaso\(rt\)/.
   ok(nombres.length > 60 && malos.length === 0, `5 · los ${nombres.length} movimientos de la roca (viaje, gesto, siesta, cara, ojos, escena) usan el reloj de la roca, nunca performance.now() ni Date.now()` + (malos.length ? ' → ' + malos.join(', ') : ''));
   const sp = fuente('siestaPaso') || '';
   ok(/\(now - SI\.t0\)/.test(sp) && /\(now - SI\.corte\.t0\)/.test(sp), '5 · siestaPaso mueve la siesta con su reloj (now), no con Date.now()');
+{ const sl = (fuente('siestaManos') || '') + (fuente('siestaSuelta') || ''); const t = (sl.match(/AF\.soltar\([^)]*ms: /g) || []).length; ok(t > 0 && t === (sl.match(/AF\.soltar\([^)]*ms: rocaMs\(/g) || []).length, '5 · lo que la siesta suelta vuelve con el reloj de la roca: AF.soltar(…, { ms: rocaMs(…) }), nunca ms sueltos'); }
   /* Cada setTimeout de un movimiento: su espera (lo que va tras la última coma) pasa por rocaMs. */
   const esperas = [];
   nombres.map((x) => fuente(x) || '').join('\n').replace(/setTimeout\(/g, (m0, at, todo) => {

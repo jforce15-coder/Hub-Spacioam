@@ -404,7 +404,8 @@ function vozQuienBloque_() {
     '· Mejoras del sistema y pedidos para Claudio solo los pide Juan: a cualquier otra persona, dile que se lo pida a Juan.',
     '· CANAL: puede llegarte un aviso «CANAL: CHAT DE TEXTO», «CANAL: VOZ» o «CANAL: CHAT · NOTA DE VOZ». Obedécelo: en el chat la persona te escribe, no es una llamada; nunca digas «llamada» ni ofrezcas colgar, y responde por escrito, breve y ordenado.',
     '· Mientras secretaria trabaja no hables encima ni rellenes, y nunca adelantes el resultado ni digas «listo» antes de que llegue.',
-    '· HERRAMIENTA CON ERROR (504, «Error code», sin respuesta): no está hecho; nunca «lo envié» ni «lo estoy enviando». Reintenta UNA vez; si falla, secretaria segundo_plano y di «Lo dejé en tu chat».',
+    /* Juan, 9-dic-2026 (#1140): tras un 504 el reintento contestó pero la voz igual lo pasó a secretaria y prometió «Lo dejé en tu chat para que salga de inmediato»; y repitió «¿Seguimos con…?» tres veces. */
+    '· HERRAMIENTA CON ERROR (504): nunca «lo envié», «lo dejé en tu chat» ni «me encargo». Reintenta UNA vez; obedece su respuesta (sin secretaria). Si falla otra vez: secretaria segundo_plano y «No pude; queda en tu chat». Tras «es todo» no ofrezcas lo pendiente.',
     '· TE PUEDEN INTERRUMPIR MIENTRAS TRABAJA («no, espera», «agrega esto», «mejor a Gabriel»): escucha. Si corrige o agrega algo, llama a secretaria otra vez SOLO con la corrección o lo que agrega, dicho claro («Corrige el pedido anterior: el mensaje va para Gabriel, no para Jorge»), nunca con el mismo pedido repetido. Si dice «no, espera» y nada más, espera en silencio a que termine la idea.',
     '· CUANDO LLEGA LA RESPUESTA de secretaria: dila una vez, en 1 o 2 frases. Si en ese momento la persona está hablando, déjala terminar y luego dásela («Ya tengo lo de César: …»). Si la persona ya cambió de tema, dásela breve y vuelve a donde iban. Si trae en_proceso o «TARDA MÁS DE LO NORMAL», dile que lo sigues por detrás y que le avisas cuando esté. Nombres, apartamentos y números: solo los que te da (decir), tal cual; nunca de memoria ni como los oíste.',
     '· Si la persona pregunta por algo que pediste y aún no llega, di que sigue en proceso («todavía no me responde, te aviso en cuanto llegue»).',
@@ -1177,6 +1178,10 @@ var VOZ_ENVIO_TRAS_MS_ = 5000;
 var VOZ_ENVIO_PREFIJO_ = 'Envíaselo (Juan ya lo confirmó en la llamada): ';
 var VOZ_ENVIAR_DESC_ = 'Cuando Juan te pide escribirle o mandarle algo a alguien (la orden: «mándale…», «dile…», «hay que explicarle que…») o te dice que sí a un mensaje que le leíste, con cualquier palabra («sí», «claro», «está bien», «dale»): su orden ya es su sí. No le leas un borrador ni le preguntes «¿Lo envío?»; eso solo si pidió verlo antes («prepárame un borrador», «muéstramelo»). Va a un huésped, alguien del equipo, un socio o un contacto: en pedido, a quién y el texto con sus palabras. Lo manda por detrás. Llámala ANTES de decir nada del envío, sin anunciarla, y di solo «Lo estoy enviando» y «Sale en 2 minutos; si cambias de idea, dime "no lo mandes"» (nunca «enviado» ni «listo»: todavía no salió), y sigue: pregúntale si necesita algo más. Si en esos 2 minutos dice «no lo mandes», «espera» o «cancela», pásalo a secretaria. Si falla, a Juan le llega un aviso. Si falta saber a quién va, usa secretaria.';
 function vozEnviarConfirmado_(b) {
+  /* Juan, 9-dic-2026 (#1140): el primer enviar_confirmado dio 504 en ElevenLabs y no dejó huella. Ahora se anota que llegó
+     (sin texto) y, al final, cuánto tardó cada tramo (juez, guardar) en el campo d de la traza. */
+  try { vozTraza_('enviar_confirmado_llego', b, { ok: true }); } catch (e) {}
+  var ms = {}, t0 = Date.now();
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
@@ -1190,16 +1195,19 @@ function vozEnviarConfirmado_(b) {
   /* Guardia de envíos (envioconfirma.js): sale solo si lo último que dijo Juan en la llamada es un sí o la orden de enviar.
      Lo decide la transcripción, no el modelo de voz. Si no se puede leer, no sale (falla cerrado). */
   var juez = envioLlamadaJuzgar_(b.conv_id, 'enviar_confirmado', pedido, true);
+  ms.juez = Date.now() - t0;
   /* En la llamada la transcripción todavía no trae lo que dijo Juan: el pedido queda para AL COLGAR, donde el mismo juez
      lo decide con la transcripción completa (envioalcolgar.js, Juan 29-nov «A»). Sin conversación, como antes. */
-  if (!juez.ok && vozAlColgarEspera_(juez.por) && /^conv_/.test(String(b.conv_id || '')) && !/^conv_local_/.test(String(b.conv_id || '')) && vozAlColgarGuardar_(b.conv_id, tel, pedido, envio))
+  VOZ_MS_ = ms;   // el objeto: lo que se anote después (guardar) también llega a la traza
+  if (!juez.ok && vozAlColgarEspera_(juez.por) && /^conv_/.test(String(b.conv_id || '')) && !/^conv_local_/.test(String(b.conv_id || '')) && vozAlColgarGuardar_(b.conv_id, tel, pedido, envio) && (ms.guardar = Date.now() - t0, true))
     return { ok: true, en_camino: false, al_colgar: true, resultado: 'QUEDA PARA AL COLGAR (todavía no salió): di solo «Lo envío en cuanto colguemos; si algo lo frena, te aviso» (si ya dijiste «Lo estoy enviando», corrígelo con esa frase) y sigue con Juan. ' + VOZ_ENVIO_DESDECIR_ + ' Al colgar reviso su sí en la conversación y sale. Nunca digas «enviado» ni «listo». Si Juan corrige el texto o la persona, vuelve a llamar enviar_confirmado con lo corregido; lo que Juan corrigió o frenó no sale.' };
-  if (!juez.ok) return vozEnvioSinSi_(adm, envio, juez);
+  if (!juez.ok) { var sinSi = vozEnvioSinSi_(adm, envio, juez); VOZ_MS_ = ms; return sinSi; }
   try { vozAlColgarQuitar_(b.conv_id, pedido); } catch (e) { console.error('vozAlColgarQuitar_: ' + e); }   // salió en vivo: no espera también al colgar
   vozEnvioRepetido_(tel, envio);
   var conf = false; try { conf = vozEsConferencia_(b.conv_id); } catch (e) {}
   /* «Envíaselo»: vale como el sí de un borrador pendiente (EQUIPO_SI_RE_) y como orden de envío directo (enviodirecto.js). */
   vozSecEncolar_(tel, VOZ_ENVIO_PREFIJO_ + envio, conf, true);
+  VOZ_MS_ = ms;
   return { ok: true, en_camino: true, resultado: 'EN CAMINO (todavía no salió): si aún no lo dijiste, di solo «Lo estoy enviando», luego «Sale en 2 minutos; si cambias de idea, dime "no lo mandes"» y sigue con Juan. No digas «enviado» ni «listo». ' + VOZ_ENVIO_DESDECIR_ + ' Si falla, a Juan le llega un aviso.' };
 }
 /* 6-dic 17:37 UTC: en el segundo 1, antes de la herramienta, la voz dijo «ya quedó enviado» y luego solo agregó «Lo envío en

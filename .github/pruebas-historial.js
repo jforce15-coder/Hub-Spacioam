@@ -206,5 +206,26 @@ ok(/phPvRenovar_\(\)/.test(PVJ) && /enlace: 'https:\/\/hub\.spacioam\.com\/alma\
   ok(/if \(!AL\.prHist \|\| AL\.prHist\.copia\) return;/.test(fuente(NAV, 'phIrA') || ''), '6 · ?prueba=<id> espera la lista fresca (la copia no tiene ids)');
 }
 
+/* 7 · un prototipo solo también se elige (Juan, 9-dic-2026: «me aparecían las opciones A, B y C, pero no me dejaba seleccionar
+   ninguna»; sus notas con la elección se quedaban solo en el archivo): la letra queda con el prototipo y llega a la prueba
+   del registro que lo enlaza en «dónde». */
+{
+  const rp = U({ nombre: 'Tablero que se llena', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'en trabajo', donde: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + SUELTO });
+  ctx.A_ = JUAN; ctx.B_ = { prueba_id: 'pv:' + SUELTO, grupo: 'prototipo', opcion: 'C' };
+  const e1 = R('pruebaElegir_(A_, B_)');
+  ctx.B_ = { id: 'pv:' + SUELTO }; const d1 = R('pruebaDetalle_(A_, B_)');
+  ctx.ID_ = rp.id; const aj = R('microFilasTodas_().filter(function (m) { return m.id === ID_; })[0].ajustes');
+  ok(e1.ok && d1.prueba.anotaciones.eleccion.prototipo && d1.prueba.anotaciones.eleccion.prototipo.k === 'C' && !d1.prueba.anotaciones.notas.some(n => /Eligió/.test(n.texto)),
+    '7 · prototipo solo: «Elegir C» se guarda y al abrirlo otra vez sale elegida (y no como nota)');
+  ok(aj.some(x => x.de === 'juan' && x.tipo === 'eleccion' && x.opcion === 'C'), '7 · prototipo solo: la elección llega a la prueba del registro que lo enlaza en «dónde»');
+  ctx.B_ = { prueba_id: 'pv:' + SUELTO, grupo: 'prototipo', opcion: '' }; const e2 = R('pruebaElegir_(A_, B_)');
+  ctx.B_ = { prueba_id: 'pv:' + SUELTO, grupo: 'prototipo', opcion: 'Z' }; const e3 = R('pruebaElegir_(A_, B_)');
+  ctx.B_ = { prueba_id: 'pv:' + SUELTO, grupo: 'otro', opcion: 'A' }; const e4 = R('pruebaElegir_(A_, B_)');
+  ok(e2.ok && !Object.keys(e2.anotaciones.eleccion).length && !e3.ok && !e4.ok, '7 · prototipo solo: «Deshacer» la quita; una letra o un grupo que no existe se niega');
+  ctx.B_ = { prueba_id: 'pv:' + SUELTO, texto: 'me gusta la B para las opciones' }; R('pruebaNotaGuardar_(A_, B_)');
+  const aj2 = R('microFilasTodas_().filter(function (m) { return m.id === ID_; })[0].ajustes');
+  ok(aj2.some(x => x.de === 'juan' && x.tipo === 'nota' && /la B/.test(x.texto)), '7 · prototipo solo: una nota también llega a esa prueba del registro');
+}
+
 if (fallo) { console.log('\nPlataforma de pruebas: algo de arriba falló. Arréglalo en apps-script/pruebahistorial.js, js/sa-nav.js (pvPruebas, revEs) o alma/inicio.html; una prueba terminada nunca se borra del historial.'); process.exit(1); }
 console.log('\nPlataforma de pruebas: OK');

@@ -927,9 +927,11 @@
       function lista() {
         var L = [];
         if (!soloVer && S.prueba && S.prueba.pasos.length) L.push({ k: "probar", t: "Probar", ico: ICO.probar });
-        S.ops.forEach(function (gr) { L.push({ k: "d:" + gr.grupo, t: gr.corto || gr.titulo || "Elegir", ico: ICO.elegir, ok: !!(S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k) }); });
+        var dec = function (gr) { L.push({ k: "d:" + gr.grupo, t: gr.corto || gr.titulo || "Elegir", ico: ICO.elegir, ok: !!(S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k) }); };
+        S.ops.forEach(function (gr) { if (!gr.auto) dec(gr); });
         S.bTabs.forEach(function (t, i) { if (i === S.bProbar && L.length && L[0].k === "probar") return; if (S.parTab[i] != null) return; L.push({ k: "b:" + i, t: t.t || "Opciones", arbol: t.ico }); });
         if (!S.bTabs.length && S.bOps.length) L.push({ k: "b:-1", t: "Opciones", ico: ICO.opciones });
+        S.ops.forEach(function (gr) { if (gr.auto) dec(gr); });   // la de un prototipo solo, al final: primero se mira el prototipo
         return L;
       }
       function herramientas() {
@@ -989,9 +991,28 @@
         });
       }
       function tabDe(k) { return /^b:(\d+)$/.test(k) ? +k.slice(2) : k === "probar" ? S.bProbar : /^d:/.test(k) && S.par[k.slice(2)] != null ? S.par[k.slice(2)] : -1; }
+      /* Un prototipo solo (pv:, sin guion) con sus botones A · B · C a la vista también se elige (Juan, 9-dic-2026: «me
+         aparecían las opciones A, B y C, pero no me dejaba seleccionar ninguna»): esos botones de una letra son la pregunta
+         «¿Cuál te quedas?» (grupo «prototipo»), con su «Elegir» y su «Deshacer»; se guarda en el Hub (pvElegir_). */
+      function sola(t) { var m = /^\s*([A-F])(\s*$|\s*(·|\.|:|\)|-|–|—)\s)/.exec(String(t || "")); return m ? m[1] : ""; }
+      function opsDelPrototipo() {
+        if (!S.prueba || !/^pv:/.test(String(S.prueba.id || "")) || S.ops.some(function (g) { return !g.auto; })) return;
+        var ks = []; S.bOps.forEach(function (o) { var k = !o.etq && sola(o.t); if (k && ks.indexOf(k) < 0) ks.push(k); });
+        ks.sort();
+        if (ks.length < 2 || !ks.every(function (k, i) { return k === "ABCDEF".charAt(i); })) return;
+        if (S.ops.length && S.ops[0].opciones.length >= ks.length) return;
+        S.ops = [{ grupo: "prototipo", titulo: "¿Cuál te quedas?", corto: "Elegir", auto: true, opciones: ks.map(function (k) { return { k: k, t: "" }; }) }];
+        herramientas(); sincronizar("prototipo");
+      }
       function letra(t) { var m = /^\s*([A-Z0-9]{1,2})\s*(·|\.|:|\)|-|–|—)\s/.exec(String(t || "")); return m ? m[1] : ""; }
       /* El prototipo muestra la opción que se ve (o la elegida): toca su botón A · B · C dentro del banco */
       function sincronizar(g) {
+        var gA = S.ops.filter(function (x) { return x.grupo === g && x.auto; })[0];
+        if (gA) {   // el prototipo solo: sus botones A · B · C están fuera de las pestañas
+          var kA = (S.anot.eleccion[g] && S.anot.eleccion[g].k) || S.ver[g], oA = kA && S.bOps.filter(function (x) { return !x.etq && sola(x.t) === kA; })[0];
+          if (oA && !oA.on && !oA.dis && S.pagina) S.pagina.armazon({ que: "tocar", i: oA.i });
+          return;
+        }
         var i = S.par[g], k = (S.anot.eleccion[g] && S.anot.eleccion[g].k) || S.ver[g];
         if (i == null || i !== S.bTab || !k || !S.pagina) return;
         var o = S.bOps.filter(function (x) { return !x.etq && letra(x.t) === k; })[0];
@@ -1020,14 +1041,15 @@
           S.bTabs = (m.tabs || []).slice(0, 12); S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60); S.bAyuda = (m.ayuda || []).slice(0, 60);
           S.bProbar = -1; S.bTabs.forEach(function (t, i) { if (S.bProbar < 0 && /^probar$/i.test(String(t.t || "").trim())) S.bProbar = i; });
           if (!m.banco && S.aparato === "banco") { S.aparato = S.aparatoPag || "telefono"; ajustarMarco(); }
-          parear(); herramientas();
+          parear(); herramientas(); opsDelPrototipo();
           var i = tabDe(S.herr);
           if (i >= 0 && i !== S.bTab && S.pagina) S.pagina.armazon({ que: "tab", i: i });
         } else if (m.que === "ops") {
           S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60);
           var key = m.tab === S.bProbar && S.herr === "probar" ? "probar" : S.parTab[m.tab] != null ? "d:" + S.parTab[m.tab] : "b:" + m.tab;
-          if (!S.modo && /^[bd]:/.test(S.herr) && key !== S.herr && m.tab >= 0) { S.herr = key; herramientas(); return; }   // el banco cambió de pestaña solo
-          pintarBOps(); if (S.parTab[m.tab] != null) sincronizar(S.parTab[m.tab]);
+          var enProto = S.ops.some(function (g) { return g.auto && "d:" + g.grupo === S.herr; });   // «Elegir» del prototipo solo: no es una pestaña del banco
+          if (!S.modo && !enProto && /^[bd]:/.test(S.herr) && key !== S.herr && m.tab >= 0) { S.herr = key; herramientas(); return; }   // el banco cambió de pestaña solo
+          pintarBOps(); if (S.parTab[m.tab] != null) sincronizar(S.parTab[m.tab]); opsDelPrototipo();
         } else if (m.que === "zoom") { S.zoom = +m.z || 1; A.z.textContent = (Math.round(S.zoom * 10) / 10).toString().replace(".", ",") + "×"; }
       }
       /* ── Una pregunta del guion (A · B · C): tocar una píldora la MUESTRA; «Elegir» la manda; «Deshacer» la quita ── */
@@ -1040,7 +1062,7 @@
           var on = ya ? o.k === ya : o.k === ve, b = el("button", "sap-op" + (on ? " on" : "") + (o.k === ya ? " elegida" : ""));
           b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on));
           var t = String(o.t || ""); b.textContent = !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t;
-          b.onclick = function () { if (ya) return; S.ver[g] = o.k; if (S.pagina) S.pagina.elegir(g, o.k); sincronizar(g); pintarPanel(); };   // solo la muestra
+          b.onclick = function () { if (ya) return; S.ver[g] = o.k; if (S.pagina && !gr.auto) S.pagina.elegir(g, o.k); sincronizar(g); pintarPanel(); };   // solo la muestra
           row.appendChild(b);
           if (!ya && o.k === ve) {
             var bE = el("button", "sap-elige si"); bE.type = "button"; bE.innerHTML = svg(ICO.si, 17); bE.appendChild(el("span", "", o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta"));
@@ -1059,9 +1081,10 @@
       /* Solo este botón guarda en el registro (api.elegir). opcion "" = deshacer. */
       function confirmar(gr, k, bt) {
         var g = gr.grupo, antes = S.anot.eleccion[g] && S.anot.eleccion[g].k;
-        if (!api.elegir || !S.prueba || !S.prueba.proyecto_id) { aviso("Esta prueba no guarda elecciones.", 4000); return; }
+        var pv = !!S.prueba && !S.prueba.proyecto_id && gr.auto && /^pv:/.test(String(S.prueba.id || ""));   // un prototipo solo
+        if (!api.elegir || !S.prueba || !(S.prueba.proyecto_id || pv)) { aviso("Esta prueba no guarda elecciones.", 4000); return; }
         bt.disabled = true; aviso("Guardando…");
-        Promise.resolve(api.elegir({ proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k })).then(function (r) {
+        Promise.resolve(api.elegir(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k })).then(function (r) {
           if (!S.vivo) return;
           if (!r || !r.ok) { bt.disabled = false; aviso((r && r.error) || "No se guardó la elección.", 5000); return; }
           S.anot = r.anotaciones || S.anot; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];

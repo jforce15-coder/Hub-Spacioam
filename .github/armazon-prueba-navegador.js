@@ -43,6 +43,14 @@ document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function()
 document.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('tel').dataset.forma=b.dataset.f}});
 document.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-c]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('tel').style.background=b.dataset.c}});
 </script></body></html>`;
+/* Un prototipo solo como «Tablero que se llena» (Juan, 9-dic-2026): sus A · B · C son botones de una letra fuera de las filas */
+const PROTO = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}.fila{display:none}.fila.on{display:flex}</style></head><body>
+<main class="banco" data-una-pantalla><section class="escena"><div id="v">A</div></section>
+<section class="dock"><div class="barra"><div class="seg" role="group"><button data-v="A" aria-pressed="true">A</button><button data-v="B" aria-pressed="false">B</button><button data-v="C" aria-pressed="false">C</button></div><button id="sig">Siguiente</button></div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="et">Etapas</button></div>
+<div class="fila on" id="et"><button data-e="1" aria-pressed="true">1 · Buscando</button><button data-e="2" aria-pressed="false">2 · Opciones</button></div></section></main>
+<script>document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('v').textContent=b.dataset.v}});</script></body></html>`;
 const PLANO = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="alma:aparato" content="kindle"></head><body style="margin:0;height:100vh;background:#eee;display:grid;place-items:center"><p>Página de Kindle</p></body></html>';
 const GUION = { pasos: [{ haces: 'Toca Color y luego Azul', deberia: 'Debería verse el teléfono azul' }, { haces: 'Toca Recorrido', deberia: 'Debería moverse' }],
   opciones: [{ grupo: 'forma', titulo: 'Dónde va el botón', opciones: [{ k: 'A', t: 'A · Abajo (recomendado)' }, { k: 'B', t: 'B · Arriba' }, { k: 'C', t: 'C · Una opción con un nombre largo para ver que las píldoras envuelven y nunca se cortan' }] }] };
@@ -52,17 +60,17 @@ function arnes() {
 <script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'},
 gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
 <script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
-var D={banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
+var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
 var el={};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
 var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:G.opciones,anotaciones:an()}})},
  paso:function(b){LOG.push(['paso',b]);return Promise.resolve({ok:true,i:b.i,respuesta:b.respuesta,siguiente:b.i+1,fin:b.i+1>=G.pasos.length,decir:''})},
  terminar:function(){return Promise.resolve({ok:true,resumen:'Listo.'})},
- visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:D.banco})},
+ visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:D.banco})},
  detalle:function(id){var pv=k!=='bancover';return Promise.resolve({ok:true,prueba:{id:id,proyecto_id:pv?'':'p1',nombre:'Ver',linea:'Para ver',banco:'b1',opciones:pv?[]:G.opciones,anotaciones:an(),pasos:[]}})},
  nota:function(b){LOG.push(['nota',b]);return Promise.resolve({ok:true,nota:{ts:Date.now(),texto:b.texto}})},
  elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]={k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
  dictar:function(){return Promise.resolve({ok:true,texto:'x'})}};
-setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='plano'||k==='pv'?'pv:abc':'pr:p1',titulo:'Prueba inventada'},api)},30);
+setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='plano'||k==='pv'||k==='proto'?'pv:abc':'pr:p1',titulo:'Prueba inventada'},api)},30);
 </script></body></html>`;
 }
 
@@ -155,6 +163,19 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     await p.click('.sap-com'); await p.waitForTimeout(200); await p.fill('.sap-chat textarea', 'más grande'); await p.click('.sap-chat .env'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].prueba_id === 'pv:abc' && !x[1].proyecto_id)), nom + ' · 3 · la nota de un prototipo sin proyecto se manda con su id');
     ok(!p.errs.length, nom + ' · 5 · sin errores (pantalla sola)'); await p.close();
+    /* Un prototipo solo con A · B · C (Juan, 9-dic-2026: «no me dejaba seleccionar ninguna»): «Elegir» al final de la tira,
+       tocar C lo muestra en el prototipo y «Elegir C» lo guarda con el id del prototipo */
+    p = await abre('proto', 'ver'); await p.waitForTimeout(400);
+    const tiraP = await p.evaluate(() => [...document.querySelectorAll(".sap-tira button")].map(b => b.textContent.trim()));
+    ok(tiraP[tiraP.length - 1] === "Elegir", nom + " · 4 · prototipo solo: «Elegir» está en la tira (" + tiraP.join(' · ') + ')');
+    await p.click('.sap-tira button:has-text("Elegir")'); await p.waitForTimeout(200);
+    await p.click('.sap-op[role=radio]:has-text("C")'); await p.waitForTimeout(500);
+    const frC = p.frames().find(f => f !== p.mainFrame()), verC = frC ? await frC.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
+    ok(verC === 'C', nom + ' · 4 · prototipo solo: tocar C lo muestra en el prototipo (se ve «' + verC + '»)');
+    await p.click('.sap-elige.si'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => LOG.some(x => x[0] === 'elegir' && x[1].prueba_id === 'pv:abc' && x[1].grupo === 'prototipo' && x[1].opcion === 'C' && !x[1].proyecto_id)), nom + ' · 4 · prototipo solo: «Elegir C» se guarda con el id del prototipo');
+    ok(await p.isVisible('.sap-elige.no'), nom + ' · 4 · prototipo solo: queda «Deshacer»');
+    ok(!p.errs.length, nom + ' · 5 · sin errores (prototipo solo con A · B · C)'); await p.close();
     p = await abre('nada');
     grande(await medir(p), 'sin archivo');
     ok(await mic(p) && await p.isVisible('.sap-sola'), nom + ' · 3 · sin archivo: el teléfono con la roca y el micrófono');

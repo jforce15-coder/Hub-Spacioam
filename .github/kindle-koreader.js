@@ -572,7 +572,8 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       const V = require(path.join(RAIZ, 'kindle', 'koreader', 'armar-paquete-kindle-viejo.js')), P = require(path.join(RAIZ, 'kindle', 'koreader', 'armar-paquete-kindle.js'));
       const tv = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-viejo-')), src = path.join(tv, 'src'); fs.mkdirSync(src);
       const shaDe = b => require('crypto').createHash('sha256').update(b).digest('hex');
-      const hotfix = (aparatos) => { const b = Buffer.alloc(4096); b.write('SP01', 0, 'latin1'); b.write('FC04', 192, 'latin1'); b.writeUInt16LE(aparatos.length, 212); aparatos.forEach((d, k) => b.writeUInt16LE(d, 214 + 2 * k)); return b; };
+      const jbsh = '#!/bin/sh\n# $Id: 5.4-install.sh 19298 NiLuJe $\nkh_eips_string="**** JAILBREAK ****"\n';
+      const jbzip = (cambiar) => { const l = V.JB_ARCHIVOS.concat([V.JB_BIN]).map(f => ({ nombre: f, datos: Buffer.from(f === 'jb.sh' ? jbsh : f) })); if (cambiar) cambiar(l); return P.escribirZip(l); };
       const elf = (flags) => { const b = Buffer.alloc(64); b.writeUInt32BE(0x7f454c46, 0); b.writeUInt16LE(40, 18); b.writeUInt32LE(flags, 36); return b; };
       const azw2 = P.escribirZip([{ nombre: 'META-INF/MANIFEST.MF', datos: Buffer.from('Manifest-Version: 1.0\nSDK-Specification-Version: 2.0\nMain-Class: com.mobileread.ixtab.kindlelauncher.KualKindlet\n') }]);
       fs.mkdirSync(path.join(src, 'kual')); fs.writeFileSync(path.join(src, 'kual', 'KUAL-KDK-2.0.azw2'), azw2); fs.writeFileSync(path.join(src, 'kual', 'README.txt'), 'kual');
@@ -583,29 +584,30 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
       const pem = Buffer.from('## Bundle\n' + '-----BEGIN CERTIFICATE-----\nAA\n-----END CERTIFICATE-----\n'.repeat(120));
       const fuente = (id, archivo, buf, conSuma) => { fs.writeFileSync(path.join(src, archivo), buf); const f = { id, archivo, url: 'file://' + path.join(src, archivo), min: 10, max: 10 * 1024 * 1024 };
         if (conSuma) { fs.writeFileSync(path.join(src, archivo + '.sha256'), shaDe(buf) + '  ' + archivo + '\n'); f.suma = f.url + '.sha256'; } else f.sha256 = shaDe(buf); return f; };
-      const base = () => [fuente('hotfix', 'Update_hotfix_universal.bin', hotfix(V.PW1.concat([0x5a]))), fuente('kual', 'kual.tar.xz', fs.readFileSync(path.join(src, 'kual.tar.xz'))),
+      const base = () => [fuente('jailbreak', 'jb.zip', jbzip()), fuente('kual', 'kual.tar.xz', fs.readFileSync(path.join(src, 'kual.tar.xz'))),
         fuente('mrpi', 'mrpi.zip', mrpi), fuente('koreader', 'ko.zip', ko(0x5000200)), fuente('cacert', 'cacert.pem', pem, true)];
       let r = null, err = ''; try { r = V.armar({ salida: path.join(tv, 'sal'), descargas: path.join(tv, 'd'), fuentes: base() }); } catch (e) { err = e.message; }
       const lista = r ? r.archivos.slice().sort() : [], lee = r ? leer(path.join(r.raiz, 'LEEME-PRIMERO.txt')) : '';
-      const pasos = ['1. Copia el hotfix y actualiza', '2. Abre «Run Hotfix»', '3. Copia el resto', '4. Abre KUAL > Pantalla Spacio > Instalar el Tablero', '5. Aprueba el código como «De familia»'].map(x => lee.indexOf(x));
+      const pasos = ['1. Copia la liberación', '2. Libéralo', '3. Copia el resto', '4. Abre KUAL > Pantalla Spacio > Instalar el Tablero', '5. Aprueba el código como «De familia»'].map(x => lee.indexOf(x));
       const enZip = r ? P.leerZip(fs.readFileSync(r.zip), { archivos: 5000, total: 300 * 1024 * 1024 }).map(x => x.nombre).sort() : [];
       const conf = r ? leer(path.join(r.raiz, '3-copiar', 'extensions', 'pantalla-spacio', 'config', 'pantalla.conf')) : '';
-      const esperados = ['LEEME-PRIMERO.txt', '1-hotfix/Update_hotfix_universal.bin', '3-copiar/documents/KUAL-KDK-2.0.azw2', '3-copiar/documents/instalar-el-tablero.sh', '3-copiar/extensions/MRInstaller/bin/mrinstaller.sh',
+      const esperados = ['LEEME-PRIMERO.txt', '1-liberar/' + V.JB_BIN, '1-liberar/jb.sh', '1-liberar/bridge.sh', '1-liberar/developer.keystore', '1-liberar/gandalf', '3-copiar/documents/KUAL-KDK-2.0.azw2', '3-copiar/documents/instalar-el-tablero.sh', '3-copiar/extensions/MRInstaller/bin/mrinstaller.sh',
         '3-copiar/extensions/koreader/menu.json', '3-copiar/extensions/pantalla-spacio/bin/tablero.sh', '3-copiar/extensions/pantalla-spacio/menu.json', '3-copiar/extensions/pantalla-spacio/config.xml',
         '3-copiar/extensions/pantalla-spacio/config/pantalla.conf', '3-copiar/extensions/pantalla-spacio/config/cacert.pem', '3-copiar/koreader/luajit', '3-copiar/koreader/data/ca-bundle.crt', '3-copiar/mrpackages/'];
       ok(r && esperados.every(n => lista.includes(n)) && !lista.some(n => n.split('/').some(x => x.startsWith('.'))) && !lista.some(n => /VERSION$|README\.txt$|\.gitignore|\.ejemplo$/.test(n))
         && JSON.stringify(enZip) === JSON.stringify(lista) && leer(path.join(r.raiz, '3-copiar', 'documents', 'instalar-el-tablero.sh')) === u && fs.statSync(path.join(r.raiz, '3-copiar', 'mrpackages')).isDirectory()
-        && /^LLAVE=$/m.test(conf) && /^PUENTE=https:/m.test(conf) && pasos.every((x, i) => x >= 0 && (!i || x > pasos[i - 1])) && /5\.6\.1\.1/.test(lee) && /\*\*\*\* JAILBREAK \*\*\*\*/.test(lee) && /Reemplazar/.test(lee) && /Ajustes > Kindle/.test(lee)
+        && /^LLAVE=$/m.test(conf) && /^PUENTE=https:/m.test(conf) && pasos.every((x, i) => x >= 0 && (!i || x > pasos[i - 1])) && /5\.4\.4/.test(lee) && !/Run Hotfix|hotfix/i.test(lee) && lista.filter(n => n.startsWith('1-liberar/')).length === 7 && /modo avión/.test(lee) && /\*\*\*\* JAILBREAK \*\*\*\*/.test(lee) && /Reemplazar/.test(lee) && /Ajustes > Kindle/.test(lee)
         && !/kdl_|@|\+\d{6,}/.test(lee),
-        '5 · paquete del Kindle viejo: LEEME (5 pasos en orden), 1-hotfix/ y 3-copiar/ (KUAL-KDK-2.0 e instalador en documents, MRPI, KOReader, la extensión con pantalla.conf sin llave y cacert.pem, mrpackages/), el .zip igual y nada con punto' + (err ? ': ' + err : ''));
+        '5 · paquete del Kindle viejo (5.4.4, Christine 9-dic-2026): LEEME (5 pasos en orden, modo avión, sin hotfix), 1-liberar/ con los 7 archivos del jailbreak y 3-copiar/ (KUAL-KDK-2.0 e instalador en documents, MRPI, KOReader, la extensión con pantalla.conf sin llave y cacert.pem, mrpackages/), el .zip igual y nada con punto' + (err ? ': ' + err : ''));
       const falla = (cambiar, que) => { const f = base(); cambiar(f); try { V.armar({ salida: path.join(tv, 'mal'), descargas: path.join(tv, 'd-' + que), fuentes: f }); return false; } catch (e) { return new RegExp(que).test(e.message); } };
-      ok(falla(f => { f[0].sha256 = '0'.repeat(64); }, 'suma no coincide') && falla(f => { f[0] = fuente('hotfix', 'h2.bin', hotfix([0x5a])); }, 'Paperwhite 1')
+      ok(falla(f => { f[0].sha256 = '0'.repeat(64); }, 'suma no coincide') && falla(f => { f[0] = fuente('jailbreak', 'jb2.zip', jbzip(l => l.pop())); }, '7 archivos')
+        && falla(f => { f[0] = fuente('jailbreak', 'jb3.zip', jbzip(l => { l.find(x => x.nombre === 'jb.sh').datos = Buffer.from('#!/bin/sh\necho hola\n'); })); }, '5\\.4 de NiLuJe')
         && falla(f => { f[3] = fuente('koreader', 'ko-hf.zip', ko(0x5000400)); }, 'flotante duro') && falla(f => { f[3] = fuente('koreader', 'ko-punto.zip', ko(0x5000200, [{ nombre: 'koreader/.oculto', datos: Buffer.from('x') }])); }, 'empieza con punto')
         && falla(f => { fs.writeFileSync(path.join(src, 'cacert.pem.sha256'), '0'.repeat(64) + '  cacert.pem\n'); }, 'suma no coincide'),
-        '5 · paquete del Kindle viejo: se niega con una suma distinta, un hotfix sin los Paperwhite 1, el KOReader de software flotante duro, algo con punto o un cacert.pem que no es el publicado');
+        '5 · paquete del Kindle viejo: se niega con una suma distinta, un jailbreak al que le falta un archivo o con otro jb.sh, el KOReader de software flotante duro, algo con punto o un cacert.pem que no es el publicado');
       fs.rmSync(tv, { recursive: true, force: true });
       let enRepo2 = ''; try { enRepo2 = cp.execFileSync('git', ['ls-files'], { cwd: RAIZ, encoding: 'utf8' }); } catch (e) { enRepo2 = ''; }
-      ok(!/\.azw2$|Update_hotfix|mrinstaller.*\.(zip|tar)|koreader-kindle.*\.zip|cacert\.pem$/m.test(enRepo2), '5 · lo de terceros del Kindle viejo (hotfix, KUAL, MRPI, KOReader, cacert.pem) no está en el repo');
+      ok(!/\.azw2$|Update_hotfix|Update_jb_|developer\.keystore|json_simple|mrinstaller.*\.(zip|tar)|koreader-kindle.*\.zip|cacert\.pem$/m.test(enRepo2), '5 · lo de terceros del Kindle viejo (jailbreak, KUAL, MRPI, KOReader, cacert.pem) no está en el repo');
     } else aviso('Sin curl, tar o xz: no se probó el paquete del Kindle viejo.');
     /* tablero.sh arranca sin llave solo si KOReader se abre solo (ahí el tablero empareja este Kindle). */
     const tsh2 = leer(path.join(RAIZ, 'kindle', 'extension', 'pantalla-spacio', 'bin', 'tablero.sh'));

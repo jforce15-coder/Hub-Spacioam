@@ -3,7 +3,7 @@
    scriptlets de los jailbreaks de hoy) que, en un Kindle ya liberado con WinterBreak2, instala todo de una vez:
      · KOReader, si falta: lo pide a KPM (el gestor de paquetes que deja el jailbreak, /var/local/kmc/bin/kpm: «kpm -y update»
        y «kpm -y install koreader», con wifi). Si KPM no pudo, no toca nada y dice «Escribe ;kpm install koreader en la
-       búsqueda y vuelve a abrir este libro». Sin KPM (el Kindle viejo, firmware 5.6.1.1 con el jailbreak clásico y KUAL,
+       búsqueda y vuelve a abrir este libro». Sin KPM (el Kindle viejo, firmware 5.4.4 con el jailbreak clásico y KUAL,
        2-dic-2026) no lo intenta: KOReader llega copiado como carpeta desde el paquete (armar-paquete-kindle-viejo.js); si
        falta, dice que copie la carpeta koreader. Ahí este mismo libro lo corre KUAL › Pantalla Spacio › Instalar el Tablero
        (tablero.sh instalar), porque en ese firmware un .sh en documents no se ve como libro;

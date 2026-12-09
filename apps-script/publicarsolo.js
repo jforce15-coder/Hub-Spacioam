@@ -66,6 +66,8 @@ function pubSoloRevisar_(forzar) {
   if (!forzar && pronto > 0) p.setProperty('PUBLICAR_PRONTO', String(pronto - 1));
   /* Las páginas de las web apps, a KV, en la misma vuelta (publicarweb.js; Juan, 9-dic-2026: «se publica solo cada vez que se une algo»). Decisión 023 (docs/decisiones/023-web-apps-desde-kv.md). */
   try { var web = pubWebRevisar_(); if (web && web.apps && Object.keys(web.apps).length) console.log('pubWebRevisar_: ' + JSON.stringify(web.apps).slice(0, 300)); } catch (e) { console.error('pubWebRevisar_: ' + e); }
+  /* La versión nueva del Kindle, firmada por kindle-firma (publicarkindle.js; Juan, 9-dic-2026). Decisión 004 (docs/decisiones/004-kindle-ota-firmada.md). */
+  try { var kin = pubKindleRevisar_(); if (kin) console.log('pubKindleRevisar_: ' + JSON.stringify(kin)); } catch (e) { console.error('pubKindleRevisar_: ' + e); }
   var dueno = pubSoloDueno_(), proy = pubSoloProyectos_(dueno), ahoraH = null;
   try { ahoraH = pubSoloHuellasJuntas_(dueno, proy); } catch (e) { console.error('pubSoloHuellasJuntas_: ' + e); }
   if (!ahoraH) {

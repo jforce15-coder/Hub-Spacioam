@@ -331,6 +331,10 @@ jobs:
           command -v luajit >/dev/null || command -v lua5.1 >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq luajit) || true
           node .github/kindle-ota.js
 
+      - name: kindle-firma, la versión nueva del Kindle se firma sola, igual byte por byte a empacar.js, solo del commit de main, primero el paquete y después el aviso, nunca igual o menor, ni con la huella cambiada ni con otra llave, y el Hub la pide una vez (dobles)
+        # 9-dic-2026: la llave vive en el Worker kindle-firma (infra/cloudflare/kindle-firma.js); el Hub lo llama (publicarkindle.js).
+        run: node .github/kindle-firma.js apps-script
+
       - name: Casa, el puente a Google Home, solo comandos de la lista con la frase de la hoja, solo el principal, sin texto libre, botones del Kindle de un solo uso y ningún secreto escrito (dobles)
         # 28-nov-2026, #1132: el Kindle y Alma mandan solo un comando_id; el puente (Cloud Run) solo acepta frases firmadas por el Hub.
         run: node .github/casa.js apps-script

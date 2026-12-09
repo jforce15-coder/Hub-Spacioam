@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 26 (las que siguen llegan solas).
+# Versión 27 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
@@ -12,7 +12,7 @@
 LIBRO_EN_DISCO=/mnt/us/documents/instalar-el-tablero.sh
 LIBRO=""
 for L in "$0" "$LIBRO_EN_DISCO" /mnt/us/extensions/pantalla-spacio/instalar-el-tablero.sh; do
-  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "# Fin del instalador (versión 26)" ] && { LIBRO="$L"; break; }
+  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "# Fin del instalador (versión 27)" ] && { LIBRO="$L"; break; }
 done
 if [ -z "$LIBRO" ]; then
   echo "NO: el libro Instalar el Tablero llegó incompleto y no toqué nada."
@@ -831,9 +831,10 @@ function Comun.senalCable()
     local okl, lfs = pcall(require, "libs/libkoreader-lfs")
     if not okl or type(lfs) ~= "table" or lfs.attributes(Comun.FUENTES, "mode") ~= "directory" then return nil end
     local dice = nil
-    local okd, iter = pcall(lfs.dir, Comun.FUENTES)
+    -- lfs.dir devuelve el iterador y la carpeta: el iterador sin la carpeta tumba KOReader (Juan, 9-dic-2026).
+    local okd, iter, carpeta = pcall(lfs.dir, Comun.FUENTES)
     if not okd then return nil end
-    for n in iter do
+    for n in iter, carpeta do
         if n ~= "." and n ~= ".." then
             local d = Comun.FUENTES .. "/" .. n
             local tipo, estado = primeraLinea(d .. "/type") or "", primeraLinea(d .. "/status")
@@ -6149,9 +6150,10 @@ end
 function Sistema.udcConfigurado()
     local ok, lfs = pcall(require, "libs/libkoreader-lfs")
     if not ok or not lfs or lfs.attributes(Sistema.UDC, "mode") ~= "directory" then return false end
-    local okd, iter = pcall(lfs.dir, Sistema.UDC)
+    -- lfs.dir devuelve el iterador y la carpeta: el iterador sin la carpeta tumba KOReader (Juan, 9-dic-2026).
+    local okd, iter, carpeta = pcall(lfs.dir, Sistema.UDC)
     if not okd then return false end
-    for n in iter do
+    for n in iter, carpeta do
         if n ~= "." and n ~= ".." then
             local s = leer(Sistema.UDC .. "/" .. n .. "/state")
             if s and s:lower():match("^%s*configured") then return true end
@@ -7317,7 +7319,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 26, huella = "5076ab497ba991679e21aef73d000a53bae2ac0d3347327176f5028bb16500b3" }
+return { version = 27, huella = "05a5a3adca6294070c579b743d4b32b070d431ca2bd1f882a432925c9449909a" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -9020,15 +9022,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 26 ] || PISO=26
-    printf "version=26\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 27 ] || PISO=27
+    printf "version=27\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 26. Desde ahora el tablero se actualiza solo."
+    echo "Versión 27. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else
@@ -9041,4 +9043,4 @@ FIN_CONF_SPACIO
   fi
 } > "$OUT" 2>&1
 cat "$OUT"
-# Fin del instalador (versión 26)
+# Fin del instalador (versión 27)

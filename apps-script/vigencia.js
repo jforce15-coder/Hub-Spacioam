@@ -86,7 +86,7 @@ function vigente_(el, d) {
      después de la salida (VIG_DESPUES_). Decisión 024 (docs/decisiones/024-promesas-solo-factura-despues.md) */
   var despues = el.fuente === 'promesa' ? !!PROM_DESPUES_[el.tipo] : !!VIG_DESPUES_[el.tipo], cancelada = PROM_CANCELADA_RX_.test(res.status || ''), no = function (m, por) { return { vigente: false, motivo: m, por: por || 'reglas' }; };
   if (el.fuente === 'promesa' && promEsInterna_(el.x)) return no('conversación interna del equipo, no es un huésped');
-  if (el.fuente === 'promesa') { var sinE = promSinEstadiaVieja_(el.tipo, el.creada, el.conv, ahora); if (sinE) return no(sinE); }
+  if (el.fuente === 'promesa') { var sinE = promSinEstadiaVieja_(el.tipo, el.creada, el.conv, ahora) || promConsultaVieja_(el.tipo, el.creada, res, ahora); if (sinE) return no(sinE); }
   if (vigConvRevisable_(el.conv) && (res.status || res.checkin)) {
     if (cancelada && !despues) return no(res.tipo === 'consulta' ? 'la consulta no se convirtió en reserva' : 'la reserva se canceló');
     if (!despues && res.checkout && hoy > res.checkout) return no('la estadía terminó el ' + vigFecha_(res.checkout));

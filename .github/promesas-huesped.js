@@ -185,6 +185,17 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   ok(est(c, b).estado !== 'ya no aplica', 'la factura sin estadía sigue (quedó ' + est(c, b).estado + ')');
   ok(est(c, n).estado === 'abierta', 'la de hace 30 h sigue abierta (quedó ' + est(c, n).estado + ')');
 }
+{ /* 10d. Sin fechas de Hospitable, las de la bandeja; consulta que no se volvió reserva en 3 días → ya no aplica. */
+  const c = caja({ reservas: { 'inq:q9': { checkin: '2026-12-28', checkout: '2027-01-01', status: '', tipo: 'consulta' } } });
+  c.ctx.INBOX_CAB_ = ['conv_id', 'codigo', 'huesped', 'foto', 'propiedad', 'tipo', 'checkin', 'checkout'];
+  c.ctx.ssAlma_ = () => ({ getSheetByName: () => ({ getLastRow: () => 2, getRange: () => ({ getValues: () => [['res-9', 'X', 'H', '', 'P', 'reserva', new Date('2026-11-01T12:00:00Z'), '2026-11-04']] }) }) });
+  const sinF = fila(c, { conv_id: 'res-9', que: 'Confirmar si hay plancha' });
+  const q = fila(c, { conv_id: 'inq:q9', que: 'Confirmar si hay parqueo', creada: iso(AHORA - 5 * 24 * H) });
+  const qn = fila(c, { conv_id: 'inq:q9', que: 'Confirmar si aceptan mascotas', creada: iso(AHORA - 20 * H), vence: iso(AHORA + 5 * H) });
+  const r = c.ctx.promesasLimpiar_({ ahora: AHORA });
+  ok(est(c, sinF).estado === 'ya no aplica' && /2026-11-04/.test(est(c, sinF).motivo), 'sin fechas de Hospitable usa las de la bandeja (' + est(c, sinF).motivo + ')');
+  ok(est(c, q).estado === 'ya no aplica' && /consulta no se volvió reserva/.test(est(c, q).motivo) && est(c, qn).estado === 'abierta', 'consulta de hace 5 días → ya no aplica; la de ayer sigue');
+}
 { /* 10c. Limpieza completa: simular solo cuenta; de verdad deja la factura y la de la estadía en curso. */
   const c = caja({ reservas: { 'res-1': salio, 'res-2': activa, 'res-3': salio } });
   const fac = fila(c, { conv_id: 'res-1', que: 'Enviar la factura dentro de 5 días hábiles', vence: iso(AHORA + 48 * H) });

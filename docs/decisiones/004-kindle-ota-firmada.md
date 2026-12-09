@@ -25,11 +25,22 @@ KOReader, ruta por defecto) y curl no encuentra el servidor; el «código 000» 
 `cache/ota/red.txt` (lo escribe `tablero.sh`) y el complemento lo manda al Hub en `X-Kindle-Diag` (robot
 `kindle_versiones`, campo `diag`).
 
+### Quién firma (9-dic-2026)
+Juan: «ambos Kindle se quedaron atascados en la actualización 21» y «sí» a kindle-firma. La llave solo estaba en la
+computadora de una sesión de Claude (se borra al cerrarla), así que la versión 26 se unió pero nunca se firmó. Ahora la
+llave vive como secreto del Worker **kindle-firma** (Cloudflare, solo se escribe, nadie la puede leer) y en cada vuelta de
+la revisión de publicación el Hub compara la versión de `tablero_version.lua` en main con la publicada; si main es mayor, le
+pide al Worker que firme (`apps-script/publicarkindle.js`). El Worker no confía en quien pide: toma el commit de main que
+le da GitHub, baja de ese commit, revisa rutas, tamaños, la huella y que su llave sea la pareja de `Ota.PUBLICA`, y sube
+primero el paquete y después el aviso. Es la misma llave de siempre: los Kindle que ya tienen la 25 siguen al día solos.
+
 ## Lo que no se toca
 - No instalar nada sin firma «para probar».
 - No bajar la versión mínima ni aceptar la misma versión otra vez.
-- Nunca subir la llave privada al repo.
+- Nunca subir la llave privada al repo, ni dejar que el Worker firme algo que no sea main.
 
 ## Dónde vive
 - `kindle/koreader/tablero.koplugin/tablero_ota.lua`
 - `kindle/ota/empacar.js`
+- `infra/cloudflare/kindle-firma.js` (el Worker que firma)
+- `apps-script/publicarkindle.js` (el Hub que le pide la firma)

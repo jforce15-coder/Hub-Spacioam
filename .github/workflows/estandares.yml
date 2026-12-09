@@ -640,6 +640,10 @@ jobs:
       - name: El recorrido de la app va a la hoja por Mi, solo el principal y sin dejar datos en el Hub (dobles)
         # Juan, 7-dic-2026: los pedidos que recorre la Macro se escriben en «insumos & gastos», no en un texto.
         run: node .github/recorrido-hoja.js apps-script
+
+      - name: Actualizar las reservas de Mi desde el robot (dobles)
+        # Juan, 9-dic-2026: «¿Puedes poner la hoja al día tú?»: el robot lanza en Mi la misma actualización del botón ↻.
+        run: node .github/mi-reservas.js apps-script
       - name: La Macro guardada llega al Hub solo con su forma y cada corrida deja su recibo sin datos (dobles)
         # Juan, 8-dic-2026: «optimizar continuamente todos los skills y todos los macros» (specs/2026-12-08-mejora-continua, T2 y T3).
         run: node .github/mejora-macros.js apps-script

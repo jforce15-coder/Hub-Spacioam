@@ -67,7 +67,7 @@ ok(/proyecto_id: S\.prueba\.proyecto_id \|\| ""/.test(nota) && /prueba_id: Strin
 /* 4 · Elegir: tocar solo muestra */
 const ops = cuerpo('pintarOpciones'), conf = cuerpo('confirmar'), oir = cuerpo('montarPagina');
 ok(ops && !/api\.elegir/.test(ops) && /confirmar\(gr, o\.k, bE\)/.test(ops) && /confirmar\(gr, "", bD\)/.test(ops) && /"Deshacer"/.test(ops), '4 · tocar una opción solo la muestra; «Elegir» y «Deshacer» son botones aparte', 'la píldora solo llama S.pagina.elegir (mostrar); api.elegir va solo en confirmar()');
-ok(/api\.elegir\(\{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}\)/.test(conf), '4 · solo confirmar() manda la elección al registro');
+ok(/api\.elegir\(pv \? \{ prueba_id: S\.prueba\.id, grupo: g, opcion: k \} : \{ proyecto_id: S\.prueba\.proyecto_id, grupo: g, opcion: k \}\)/.test(conf), '4 · solo confirmar() manda la elección al registro (o, en un prototipo solo, con su id pv:)');
 ok(oir && !/confirmar\(|api\.elegir/.test(oir), '4 · lo que se toca dentro del banco solo se muestra (no se manda)');
 
 const regla = sel => (UI.match(new RegExp('"\\' + sel + '\\{[^"]*"')) || [''])[0];

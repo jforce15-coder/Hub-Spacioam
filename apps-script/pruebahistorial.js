@@ -204,7 +204,7 @@ function pruebaDetalle_(adm, b) {
   if (/^pv:/.test(id)) {
     var fid = pvId_(id.slice(3)); if (!fid) return { ok: false, error: 'Falta la prueba.' };
     var f = phPvLista_().filter(function (x) { return x.id === fid; })[0];
-    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: pvNotas_(fid), eleccion: {} }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
+    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
   }
   var todas = microFilasTodas_(), porId = {}; todas.forEach(function (x) { porId[x.id] = x; });
   var m = porId[id.replace(/^pr:/, '')];
@@ -221,16 +221,52 @@ function pruebaDetalle_(adm, b) {
    al volver a abrirlo y en el robot pruebas_lista para la sesión de Claude. ── */
 var PV_NOTAS_ = 'pv_notas_', PV_NOTAS_MAX_ = 12;
 function pvNotasCrudas_(fid) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PV_NOTAS_ + fid) || '[]') || []; } catch (e) { return []; } }
-function pvNotas_(fid) { return pvNotasCrudas_(fid).map(function (a) { return { ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz }; }); }
+function pvNotas_(fid) { return pvNotasCrudas_(fid).filter(function (a) { return a && a.tipo !== 'eleccion'; }).map(function (a) { return { ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz }; }); }
 function pvNotaGuardar_(fid, a) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var l = pvNotasCrudas_(fid); l.push({ ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined });   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
+    var l = pvNotasCrudas_(fid), e = { ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined };   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
+    if (a.tipo === 'eleccion') { e.tipo = 'eleccion'; e.grupo = a.grupo; e.opcion = a.opcion || ''; }
+    l.push(e);
     l = l.slice(-PV_NOTAS_MAX_); var s = JSON.stringify(l);
     while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
     PropertiesService.getScriptProperties().setProperty(PV_NOTAS_ + fid, s);
-    return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: a.adjunto || null, voz: !!a.voz }, anotaciones: { notas: pvNotas_(fid), eleccion: {} } };
+    pvAlProyecto_(fid, a);
+    return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: a.adjunto || null, voz: !!a.voz }, anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) } };
   } finally { if (soltar) soltar(); }
+}
+/* La elección de un prototipo solo: la última de cada grupo vale; opcion '' (Deshacer) la quita. */
+function pvEleccion_(fid) {
+  var e = {};
+  pvNotasCrudas_(fid).forEach(function (a) { if (!a || a.tipo !== 'eleccion' || !a.grupo) return; if (a.opcion) e[a.grupo] = { k: String(a.opcion) }; else delete e[a.grupo]; });
+  return e;
+}
+/* Un prototipo solo también se elige (Juan, 9-dic-2026: «me aparecían las opciones A, B y C, pero no me dejaba seleccionar
+   ninguna»): el armazón arma la pregunta «¿Cuál te quedas?» (grupo «prototipo») con sus botones de una letra, y aquí se
+   guarda la letra A a F ('' = Deshacer) junto a sus notas. */
+function pvElegir_(fid, b) {
+  var g = String(b.grupo || ''), k = String(b.opcion || '');
+  if (g !== 'prototipo') return { ok: false, error: 'Ese prototipo no tiene ese grupo de opciones.' };
+  if (k && !/^[A-F]$/.test(k)) return { ok: false, error: 'Esa opción no existe.' };
+  var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
+  var r = pvNotaGuardar_(fid, a);
+  return r && r.ok ? { ok: true, texto: a.texto, anotaciones: r.anotaciones } : r;
+}
+/* Lo que Juan dice o elige en un prototipo solo llega también a la prueba del registro que lo usa (su banco, el «visual» de
+   un paso o su enlace ?prueba=pv:<id> en «dónde»): la sesión que espera esa respuesta la ve ahí (Juan, 9-dic-2026: mandó
+   notas de voz con su elección y se quedaron solo en el archivo). Sin prueba que lo use, nada. */
+function pvAlProyecto_(fid, a) {
+  try {
+    var m = microFilasTodas_().filter(function (x) {
+      var g = phGuion_(x) || {};
+      return g.banco === fid || (g.pasos || []).some(function (p) { return p && p.visual === fid; }) || JSON.stringify(x.donde || '').indexOf('pv:' + fid) >= 0;
+    })[0];
+    if (!m) return;
+    var aj = { ts: a.ts || Date.now(), de: 'juan', tipo: a.tipo === 'eleccion' ? 'eleccion' : 'nota', texto: String(a.texto || '').slice(0, 600) };
+    if (a.tipo === 'eleccion') { aj.grupo = 'prototipo'; aj.opcion = a.opcion || ''; }
+    if (a.adjunto) aj.adjunto = a.adjunto; if (a.voz) aj.voz = true; if (a.donde) aj.donde = a.donde;
+    m.ajustes = m.ajustes || []; m.ajustes.push(aj); microGuardar_(m);
+  } catch (e) { console.error('pvAlProyecto_: ' + e); }
 }
 /* Robot: pruebas_lista → todas las pruebas de Alma › Pruebas (las del registro y los prototipos solos) con el archivo que
    muestran y las notas de los prototipos solos. Robot: prueba_visual_leer { id } → { html } (para revisar que cada una se
@@ -242,7 +278,7 @@ function pruebasListaRobot_() {
     var o = { id: x.id, nombre: x.nombre || x.titulo || '', tipo: x.tipo, estado: x.estado }, m = /^pr:/.test(x.id) ? porId[x.id.slice(3)] : null, g = m ? phGuion_(m) || {} : {};
     o.archivo = /^pv:/.test(x.id) ? x.id.slice(3) : g.banco || ((g.pasos || []).filter(function (p) { return p && p.visual; })[0] || {}).visual || '';
     o.opciones = (g.opciones || []).length;
-    if (/^pv:/.test(x.id)) o.notas = pvNotasCrudas_(x.id.slice(3));
+    if (/^pv:/.test(x.id)) { o.notas = pvNotasCrudas_(x.id.slice(3)); var ep = pvEleccion_(x.id.slice(3)); if (Object.keys(ep).length) o.eleccion = ep; }
     /* Una prueba con banco: lo que Juan dijo o escribió en ese banco abierto solo (el enlace pv:) también cuenta (Juan,
        7-dic-2026: «mandé varios audios con mi decisión, revísalo»: quedaron en las notas del archivo y aquí no salían). */
     else if (o.archivo) { var nb = pvNotasCrudas_(o.archivo); if (nb.length) o.notas_banco = nb; }

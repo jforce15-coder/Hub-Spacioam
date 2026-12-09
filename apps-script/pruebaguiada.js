@@ -690,6 +690,8 @@ function notasVozDiag_(n) {
 /* { proyecto_id, grupo, opcion } → se guarda, y la última elección de cada grupo es la que vale. opcion "" = «Deshacer»: la
    pregunta vuelve a quedar sin elegir (Juan, 5-dic-2026: elegir es un botón aparte y se puede deshacer). */
 function pruebaElegir_(adm, b) {
+  var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
+  if (pv) return pvElegir_(pv, b);   // un prototipo solo (pruebahistorial.js)
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };

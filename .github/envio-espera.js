@@ -217,5 +217,13 @@ const filasEn = (sh, estado) => sh.rows.slice(1).filter(r => r[4] === estado).le
   ok(/\*\*Ventana para deshacer\*\*/.test(fs.readFileSync(path.join(DIR, '..', 'docs', 'GLOSARIO.md'), 'utf8')), '9 · «Ventana para deshacer» está en el glosario');
 }
 
+/* ── 10 · Un «sí» a un borrador ya rebasado no sale (Juan, 9-dic-2026, #1140) ── */
+{ const ag = leer('agente.js'), eh = leer('enviohuesped.js');
+  ok((ag.match(/'aghu_rid_' \+ rid2/g) || []).length >= 2 && /cH\.get\('aghu_rid_' \+ rid2\)/.test(ag) && /cH\.put\('aghu_rid_' \+ rid2, String\(Date\.now\(\)\), 21600\)/.test(ag), '10 · enviar_a_huesped anota y lee el último envío a cada reserva (aghu_rid_)');
+  ok(/ultRid > pendR\.t && !HUESPED_OTRA_VEZ_RE_\.test\(turnoA\)/.test(ag) && /siBorR && pendR/.test(ag), '10 · el «sí» al borrador no sale si después ya salió otro mensaje a esa reserva (salvo «otra vez»)');
+  const g = eh.slice(eh.indexOf('function reservaBorradorGuardar_('), eh.indexOf('\n}', eh.indexOf('function reservaBorradorGuardar_(')));
+  ok(/t: Date\.now\(\)/.test(g), '10 · el borrador guarda cuándo quedó (t)');
+}
+
 if (fallo) { console.log('\nLa ventana para deshacer no pasa.'); process.exit(1); }
 console.log('\nOK · ventana para deshacer');

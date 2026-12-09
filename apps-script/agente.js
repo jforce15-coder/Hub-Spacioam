@@ -849,8 +849,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       }
       /* «Sí» a un borrador de reserva (enviohuesped.js): sale a la reserva exacta del borrador, sin volver a buscar por
          nombre (7-nov: el «Si» de Juan para Oscar no encontró su reserva). El sí tiene que llegar en otro mensaje. */
-      var pendR = inp.confirmado === true && inp.borrador !== true ? reservaBorradorPendiente_(adm) : null, siArchR = false;
+      var pendR = inp.confirmado === true && inp.borrador !== true ? reservaBorradorPendiente_(adm) : null, siArchR = false, siBorR = false;
       if (pendR && reservaBorradorCoincide_(pendR, inp)) {
+        siBorR = true;   // este envío es el «sí» al borrador pendiente (#1140, abajo)
         if (pendR.turno && pendR.turno === turnoA) return { ok: true, falta_confirmar: true, borrador: { para: pendR.huesped, propiedad: pendR.propiedad, codigo: pendR.codigo, texto: pendR.texto, archivos: pendR.adjuntos ? adjAlmaNombres_(pendR.adjuntos) : undefined }, nota: 'Todavía NO salió: el sí tiene que llegar en un mensaje nuevo de Juan, después de ver este borrador.' };
         rid2 = pendR.conv_id; elegida = { codigo: pendR.codigo, huesped: pendR.huesped, propiedad: pendR.propiedad };
         /* Salen los archivos del borrador que Juan vio; si ahora vienen otros, es otro borrador (abajo). */
@@ -913,12 +914,15 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       /* Duplicado (#583 T4.3): misma reserva y mismo texto normalizado en 24 h, o ya en el hilo; solo con «otra vez». */
       var txtDup = inp.texto + (conArch ? ' [archivos ' + adjAlmaIds_(adjH.items).join(',') + ']' : '');   // otro archivo con el mismo pie no es un duplicado
       var cH = CacheService.getScriptCache(), kH = 'aghu_' + huespedEnvioClave_(rid2, txtDup), dupH = cH.get(kH) && !HUESPED_OTRA_VEZ_RE_.test(turnoA) ? { cuando: Number(cH.get(kH)) || Date.now(), donde: 'registro' } : conArch ? null : huespedYaEnviado_(rid2, inp.texto, turnoA);
-      if (dupH) { ctx.duplicado = true; if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); return { ok: false, duplicado: true, error: 'NO SE ENVIÓ de nuevo: ese mismo mensaje ya le salió a esta reserva' + (dupH.cuando ? ' (' + Utilities.formatDate(new Date(dupH.cuando), CFG.TZ, 'd MMM HH:mm') + ')' : '') + '. No lo repito: solo si Juan dice «otra vez» o «de nuevo».' }; }
+      /* Juan, 9-dic-2026 (#1140): el borrador de las 18:30 quedó esperando su «sí» y el mensaje ya había salido por otro lado a esa misma reserva: un «sí» después no lo manda otra vez (con «otra vez», sí). */
+      var ultRid = Number(cH.get('aghu_rid_' + rid2) || 0);
+      if (!dupH && siBorR && pendR && pendR.conv_id === rid2 && pendR.t && ultRid > pendR.t && !HUESPED_OTRA_VEZ_RE_.test(turnoA)) dupH = { cuando: ultRid, donde: 'después del borrador' };
+      if (dupH) { ctx.duplicado = true; if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); return { ok: false, duplicado: true, error: (dupH.donde === 'después del borrador' ? 'NO SE ENVIÓ: después de este borrador ya le salió otro mensaje a esta reserva' : 'NO SE ENVIÓ de nuevo: ese mismo mensaje ya le salió a esta reserva') + (dupH.cuando ? ' (' + Utilities.formatDate(new Date(dupH.cuando), CFG.TZ, 'd MMM HH:mm') + ')' : '') + '. No lo repito: solo si Juan dice «otra vez» o «de nuevo».' }; }
       var prepH = conArch ? adjAlmaPreparar_(adjH.items) : null;   // lo del chat con Alma, copiado con enlace a la carpeta de adjuntos
       var r2 = inp.canal === 'whatsapp' ? hubResponderWa_(rid2, inp.texto, quien, inp.numero || '', prepH && prepH.ids) : hubResponder_(rid2, inp.texto, quien, 'plataforma', prepH && prepH.ids);
       if (!r2.ok && prepH) adjAlmaDeshacer_(prepH);
-      if (r2.ok) { cH.put(kH, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, txtDup); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
-      if (r2.en_espera) envioEsperaMeta_(r2.espera_id, { cache: [kH], dup_rid: rid2, dup_txt: txtDup });   // si se deshace, se olvida (envioespera.js)
+      if (r2.ok) { cH.put(kH, String(Date.now()), 21600); cH.put('aghu_rid_' + rid2, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, txtDup); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
+      if (r2.en_espera) envioEsperaMeta_(r2.espera_id, { cache: [kH, 'aghu_rid_' + rid2], dup_rid: rid2, dup_txt: txtDup });   // si se deshace, se olvida (envioespera.js)
       ctx.hechas.push({ tipo: 'mensaje', canal: inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma', rol: 'huésped', huesped: elegida ? elegida.huesped : '', unidad: elegida ? elegida.propiedad : '', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + (conArch ? ' · 📄 ' + adjAlmaNombres_(adjH.items) : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
       var aQuien = elegida ? { codigo: elegida.codigo, huesped: elegida.huesped, propiedad: elegida.propiedad } : undefined;
       /* El error real, para que Alma lo repita tal cual (7-nov: dijo «no tiene conversación activa» sin que nadie lo dijera). */

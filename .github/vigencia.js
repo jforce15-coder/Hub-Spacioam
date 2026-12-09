@@ -91,7 +91,7 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
 { const c = caja();
   const salio = { checkin: '2026-11-20', checkout: '2026-11-23', status: 'accepted', tipo: 'reserva' };
   const dep = c.ctx.vigEl_('promesa', c.est(c.prom({ que: 'Confirmar cuando se haya realizado el reembolso del depósito' })));
-  ok(c.ctx.vigente_(dep, { res: res(c, salio), ahora: AHORA }).vigente, 'un reembolso de depósito después de la salida → sigue vigente');
+  ok(!c.ctx.vigente_(dep, { res: res(c, salio), ahora: AHORA }).vigente, 'una promesa de reembolso de depósito después de la salida → ya no vigente (Juan, 9-dic-2026: solo la factura sigue)');
   const roto = c.ctx.vigEl_('decision', dec({ motivo: 'el huésped dice que al llegar el aire acondicionado no funciona' }));
   ok(c.ctx.vigente_(roto, { res: res(c, hospedado), ahora: AHORA }).vigente, 'algo que no funciona, reportado el día de llegada → sigue vigente');
   const mas = c.ctx.vigEl_('decision', dec({ motivo: 'el huésped quiere cambiar la fecha de salida para quedarse más' }));

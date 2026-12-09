@@ -27,6 +27,7 @@
    Notificaciones (una tarjeta «Para leer» por pasada) y se puede reabrir (vigReabrir_, robot vigencia_reabrir). Nada se
    borra: las filas cambian de estado y los temas por retomar quedan copiados en VIG_CERRADOS. */
 var VIG_QUIEN_ = 'Alma (vigencia)';
+var VIG_DESPUES_ = { factura: 1, dinero: 1, olvidado: 1 };   // decisiones y pendientes que siguen después de la salida
 var VIG_CONV_MAX_ = 12;      // conversaciones con hilo leído por pasada
 var VIG_IA_MAX_ = 8;         // preguntas al modelo por pasada
 var VIG_IA_DIA_ = 120;       // y por día
@@ -81,8 +82,11 @@ function vigente_(el, d) {
   if (d.reabierto) return { vigente: true, motivo: 'Juan lo reabrió', por: 'reabierto' };
   if (d.veredicto && d.veredicto.v === false && d.veredicto.m) return { vigente: false, motivo: d.veredicto.m, por: 'modelo' };
   var ahora = d.ahora || Date.now(), res = d.res || {}, hoy = res.hoy || vigDia_(ahora), dia = el.creada ? vigDia_(el.creada) : '';
-  var despues = !!PROM_DESPUES_[el.tipo], cancelada = PROM_CANCELADA_RX_.test(res.status || ''), no = function (m, por) { return { vigente: false, motivo: m, por: por || 'reglas' }; };
+  /* Para las promesas solo la factura sobrevive a la salida; una decisión o un pendiente de dinero o de un objeto olvidado sigue
+     después de la salida (VIG_DESPUES_). Decisión 024 (docs/decisiones/024-promesas-solo-factura-despues.md) */
+  var despues = el.fuente === 'promesa' ? !!PROM_DESPUES_[el.tipo] : !!VIG_DESPUES_[el.tipo], cancelada = PROM_CANCELADA_RX_.test(res.status || ''), no = function (m, por) { return { vigente: false, motivo: m, por: por || 'reglas' }; };
   if (el.fuente === 'promesa' && promEsInterna_(el.x)) return no('conversación interna del equipo, no es un huésped');
+  if (el.fuente === 'promesa') { var sinE = promSinEstadiaVieja_(el.tipo, el.creada, el.conv, ahora); if (sinE) return no(sinE); }
   if (vigConvRevisable_(el.conv) && (res.status || res.checkin)) {
     if (cancelada && !despues) return no(res.tipo === 'consulta' ? 'la consulta no se convirtió en reserva' : 'la reserva se canceló');
     if (!despues && res.checkout && hoy > res.checkout) return no('la estadía terminó el ' + vigFecha_(res.checkout));

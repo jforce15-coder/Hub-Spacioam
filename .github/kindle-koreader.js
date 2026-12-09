@@ -469,6 +469,26 @@ const fuente = Object.fromEntries(luas.map(f => [f, leer(path.join(PLUG, f))]));
     const comentariosFuera = uSh.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
     ok(!/KUAL|MRPI|mrinstaller|\/extensions\/kual/i.test(comentariosFuera) && /no necesita KUAL/.test(u) && /KOReader de tu biblioteca/.test(u),
       '5 · instalador único sin KUAL ni MRPI: no los usa ni los menciona en lo que dice (KOReader se abre solo o desde su libro)');
+    /* 9-dic-2026 · El Kindle corre solo los primeros 400 KB de un libro .sh (Juan: «line 8141: syntax error: unexpected end of
+       file (expecting "fi")», justo en el byte 409 600). La cabecera corta busca el archivo entero en disco y corre su cuerpo. */
+    { const KB400 = 409600, tc = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-400-'));
+      correrEn(tc, null); fs.rmSync(path.join(tc, 'koreader', 'plugins', 'tablero.koplugin'), { recursive: true, force: true });
+      fs.mkdirSync(path.join(tc, 'koreader', 'plugins', 'tablero.koplugin'), { recursive: true });
+      fs.writeFileSync(path.join(tc, 'koreader', 'plugins', 'tablero.koplugin', 'viejo.lua'), 'viejo');
+      const entero = path.join(tc, 'i.sh'), base = leer(entero).replace(/^LIBRO_EN_DISCO=\/mnt\/us\/documents\/instalar-el-tablero\.sh$/m, 'LIBRO_EN_DISCO=' + entero);
+      fs.writeFileSync(entero, base);
+      const cortar = (f) => { fs.writeFileSync(f, Buffer.from(base).subarray(0, KB400)); return f; };
+      const correr = (f) => { try { return cp.execFileSync('sh', [f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 }); } catch (e) { return String(e.stdout || '') + String(e.stderr || e.message); } };
+      const cab = Buffer.from(u).indexOf('\n# ===== CUERPO DEL INSTALADOR =====\n');
+      ok(Buffer.byteLength(u) > KB400 ? cab > 0 && cab < 16 * 1024 : cab > 0, '5 · instalador único: la cabecera que corre el Kindle pesa menos de 16 KB (' + cab + ' bytes) y el cuerpo va después');
+      const oC = correr(cortar(path.join(tc, 'cortado.sh')));
+      ok(/LISTO/.test(oC) && fs.existsSync(path.join(tc, 'koreader', 'plugins', 'tablero.koplugin', 'main.lua')) && !fs.existsSync(path.join(tc, 'koreader', 'plugins', 'tablero.koplugin', 'viejo.lua')) && !/syntax error|Syntax error/.test(oC),
+        '5 · instalador único: si el Kindle lo corre cortado en 400 KB, la cabecera saca el cuerpo del archivo entero en disco y pone todo');
+      fs.writeFileSync(path.join(tc, 'koreader', 'plugins', 'tablero.koplugin', 'viejo.lua'), 'viejo');
+      cortar(entero); const oI = correr(path.join(tc, 'cortado.sh'));
+      ok(/llegó incompleto y no toqué nada/.test(oI) && /expulsa el Kindle/.test(oI) && fs.existsSync(path.join(tc, 'koreader', 'plugins', 'tablero.koplugin', 'viejo.lua')),
+        '5 · instalador único copiado a medias (sin su última línea): no toca nada y dice que lo copie otra vez y expulse el Kindle');
+      fs.rmSync(tc, { recursive: true, force: true }); }
     for (const t of [t1, t2, t3, t4, t5]) fs.rmSync(t, { recursive: true, force: true });
     /* #1170 · El paquete para un Kindle nuevo (kindle/koreader/armar-paquete-kindle.js): README + el libro + WinterBreak2 (de afuera, nunca en el repo) */
     { const P = require(path.join(RAIZ, 'kindle', 'koreader', 'armar-paquete-kindle.js')), tp = fs.mkdtempSync(path.join(os.tmpdir(), 'tablero-paq-'));

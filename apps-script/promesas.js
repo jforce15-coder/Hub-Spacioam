@@ -427,18 +427,25 @@ function promesasLimpiar_(o) {
   o = o || {}; var ahora = o.ahora || Date.now(), d = promFilas_(), resDe = {}, cuenta = function (l) {
     var n = { total: 0 }; l.forEach(function (f) { var k = promClaseNombre_(f); n[k] = (n[k] || 0) + 1; n.total++; }); return n;
   };
-  var vivas = d.filas.filter(promViva_), antes = cuenta(vivas), cerradas = {}, sinTiempo = 0, quedan = [];
+  var vivas = d.filas.filter(promViva_), antes = cuenta(vivas), cerradas = {}, sinTiempo = 0, quedan = [], porQue = {};
   vivas.forEach(function (f) {
     if (o.hasta && Date.now() > o.hasta) { sinTiempo++; quedan.push(f); return; }
     f.tipo = f.tipo || promTipo_(f.que);
     var res = resDe[f.conv_id] || (resDe[f.conv_id] = promReserva_(f.conv_id, ahora)), r = promNoAplica_(f, res);
-    if (!r) { quedan.push(f); return; }
+    if (!r) { quedan.push(f); var k = promPorQueSigue_(f, res, ahora); porQue[k] = (porQue[k] || 0) + 1; return; }
     var m = r.motivo.replace(/ el \d{4}-\d{2}-\d{2}| para el \d{4}-\d{2}-\d{2}| del \d{4}-\d{2}-\d{2}|: es la misma que .*/g, '');
     cerradas[m] = (cerradas[m] || 0) + 1;
     if (!o.simular) promCerrar_(d.sh, f, r.estado, r.motivo, '', 'Alma (limpieza)');
   });
   if (!o.simular) Object.keys(resDe).forEach(function (c) { try { promInboxSync_(c, d.filas); } catch (e) {} });
-  return { ok: true, simular: !!o.simular, antes: antes, despues: cuenta(quedan), cerradas: cerradas, sin_tiempo: sinTiempo };
+  return { ok: true, simular: !!o.simular, antes: antes, despues: cuenta(quedan), cerradas: cerradas, sigue_por: porQue, sin_tiempo: sinTiempo };
+}
+/* Por qué sigue viva una promesa que la limpieza no cerró (diagnóstico, sin textos): «Clase · razón · edad». */
+function promPorQueSigue_(f, res, ahora) {
+  var dias = Math.floor((ahora - promTs_(f.creada)) / 86400000), edad = dias < 2 ? 'menos de 2 días' : dias < 7 ? '2 a 6 días' : '7 días o más';
+  var r = PROM_DESPUES_[f.tipo] ? 'factura' : !res || (!res.checkin && !res.checkout) ? (/^(wa|llamada|op|mail):/.test(String(f.conv_id)) ? 'sin estadía, todavía no cumple 3 días' : 'reserva sin fechas leídas')
+    : res.tipo === 'consulta' ? 'consulta de una fecha que no ha pasado' : res.checkin && res.hoy < res.checkin ? 'todavía no llegan' : 'estadía en curso';
+  return promClaseNombre_(f) + ' · ' + r + ' · ' + edad;
 }
 
 /* Hub: lista de promesas (abiertas y vencidas por defecto) y cierre manual. */

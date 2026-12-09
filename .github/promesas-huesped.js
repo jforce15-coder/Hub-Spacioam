@@ -195,6 +195,7 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   ok(s.antes.total === 4 && s.despues.total === 2 && est(c, wifi).estado === 'abierta', 'simular: cuenta 4 → 2 y no cambia nada (' + JSON.stringify(s.despues) + ')');
   ok(s.antes.Factura === 1 && s.antes['Estadía'] === 2 && s.antes['Información'] === 1, 'cuenta por clase (' + JSON.stringify(s.antes) + ')');
   ok(!JSON.stringify(s).match(/WiFi|llaves|calentador|Huésped/), 'el resumen no trae textos ni nombres');
+  ok(s.sigue_por['Factura · factura · menos de 2 días'] === 1 && s.sigue_por['Estadía · estadía en curso · menos de 2 días'] === 1, 'dice por qué sigue cada una (' + JSON.stringify(s.sigue_por) + ')');
   const r = c.ctx.promesasLimpiar_({ ahora: AHORA });
   ok(est(c, fac).estado === 'abierta' && est(c, rep).estado === 'abierta', 'quedan la factura y la reparación de la estadía en curso');
   ok(est(c, wifi).estado === 'ya no aplica' && est(c, olv).estado === 'ya no aplica' && /estadía terminó/.test(est(c, olv).motivo), 'el WiFi y el objeto olvidado de estadías terminadas → ya no aplica');

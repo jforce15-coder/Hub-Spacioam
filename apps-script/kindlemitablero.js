@@ -265,30 +265,30 @@ function kmtDatos_(pf, ahora) {
 function kmtVista_(d, ahora) {
   var pf = kpfPerfil_(d), v = kmtDatos_(pf, ahora);
   if (v.estado !== 'vacio') return v;
-  if (!pf.puede('configurar')) { v.sin_qr = KB_SIN_KINDLE_; return v; }
-  var b = kbBoletoDe_(d); if (!b) { v.sin_qr = 'No pude armar el código: prueba otra vez en un momento.'; return v; }
+  if (!pf.puede('configurar')) { v.sin_qr = kiT_(pf, KB_SIN_KINDLE_); return v; }
+  var b = kbBoletoDe_(d); if (!b) { v.sin_qr = kiT_(pf, 'No pude armar el código: prueba otra vez en un momento.'); return v; }
   v.matriz = kqrMatriz_(KB_PAGINA_ + b + '&p=tablero');   // el mismo boleto de un solo uso (no vence) de la configuración
   return v;
 }
 
 /* ── 3. El dibujo en el Kindle (horizontal 1024 × 758 de diseño; de pie lo gira kpDibujar_) ── */
 function kmtDibujo_(w, h, d) {
-  var v = d.mi_tablero || { estado: 'error' }, L = kmLienzo_(w, h, 'spacio', d.menu, v.estado === 'vacio' ? 255 : null), p = L.p, X0 = L.X0, X1 = L.X1;
+  var v = d.mi_tablero || { estado: 'error' }, L = kmLienzo_(w, h, 'spacio', d.menu, v.estado === 'vacio' ? 255 : null, d.idioma), p = L.p, X0 = L.X0, X1 = L.X1;
   if (v.estado === 'vacio') return kmtDibujoVacio_(L, v);
   if (v.estado !== 'datos' && v.estado !== 'sin_datos') {
     p.caja(X0, 14, X1, KT_H_ - 14, 22, 255);
-    kmTitulo_(p, X0 + 40, 96, 'MI TABLERO');
-    p.t(X0 + 40, 190, KPF_MI_TABLERO_, 'serif', 50, 17, 'ls');
-    p.t(X0 + 40, 260, 'No pude armarlo ahora: prueba otra vez en un momento.', 'lora', 24, 51, 'ls');
+    kmTitulo_(p, X0 + 40, 96, kiT_(p, 'MI TABLERO'));
+    p.t(X0 + 40, 190, kiT_(p, KPF_MI_TABLERO_), 'serif', 50, 17, 'ls');
+    p.t(X0 + 40, 260, kiT_(p, 'No pude armarlo ahora: prueba otra vez en un momento.'), 'lora', 24, 51, 'ls');
     return L.lz;
   }
   /* Arriba: el nombre y cómo está; abajo, los bloques en 2 o 3 columnas. */
-  kmTitulo_(p, X0 + 8, 40, 'MI TABLERO');
-  var linea = v.estado === 'sin_datos' ? KMT_NO_ANOTO_ : v.aviso ? v.aviso : 'Lo último que anotó tu Claude';
+  kmTitulo_(p, X0 + 8, 40, kiT_(p, 'MI TABLERO'));
+  var linea = v.estado === 'sin_datos' ? kiT_(p, KMT_NO_ANOTO_) : v.aviso ? kiT_(p, v.aviso) : kiT_(p, 'Lo último que anotó tu Claude');
   p.t(X0 + 8, 76, p.corta(linea, 'negra', 24, 560), 'negra', 24, 17, 'ls');
-  var hora = v.leido ? kpHm_(kpEn_(v.leido, kmtZona_())) : '';
-  p.t(X1 - 8, 40, hora ? 'leído ' + hora : '', 'medio', 16, 102, 'rs');
-  p.t(X1 - 8, 76, 'se lee cada ' + Math.round(KMT_CACHE_S_ / 60) + ' minutos', 'medio', 16, 102, 'rs');
+  var hl = v.leido ? kpEn_(v.leido, kmtZona_()) : null, hora = hl ? kivHm_(p, hl.h, hl.m) : '';
+  p.t(X1 - 8, 40, hora ? kiT_(p, 'leído {h}', { h: hora }) : '', 'medio', 16, 102, 'rs');
+  p.t(X1 - 8, 76, kiT_(p, 'se lee cada {n} minutos', { n: Math.round(KMT_CACHE_S_ / 60) }), 'medio', 16, 102, 'rs');
   var n = v.bloques.length, cols = n === 4 ? 2 : Math.min(3, n), filas = Math.ceil(n / cols), g = 14, top = 96, bot = KT_H_ - 14;
   var cw = (X1 - X0 - g * (cols - 1)) / cols, ch = (bot - top - g * (filas - 1)) / filas;
   v.bloques.forEach(function (b, i) {
@@ -297,25 +297,33 @@ function kmtDibujo_(w, h, d) {
   });
   return L.lz;
 }
+/* «hoy», «ayer» o «2 dic» en el idioma del pincel (kmtCuando_ es el de siempre, en español): «today», «yesterday», «Dec 2». */
+function kmtCuandoVer_(p, dia, hoy) {
+  if (!kivEn_(p)) return kmtCuando_(dia, hoy);
+  if (!dia) return '';
+  if (dia === hoy) return kiT_(p, 'hoy');
+  if (dia === kmtDia_(hoy, -1)) return kiT_(p, 'ayer');
+  return kivMes_(p, Number(dia.slice(5, 7))).slice(0, 3) + ' ' + Number(dia.slice(8, 10));
+}
 /* Una tarjeta: el título, qué mide y su valor según el tipo; sin datos, una raya y «sin datos todavía». */
 function kmtTarjeta_(p, b, x0, y0, x1, y1, hoy) {
   var pad = 22, iw = x1 - x0 - 2 * pad, cy = (y0 + y1) / 2, pie = y1 - 24;
   p.caja(x0, y0, x1, y1, 22, 255);
   p.t(x0 + pad, y0 + 44, p.corta(b.titulo, 'negra', 24, iw), 'negra', 24, 17, 'ls');
-  var etq = b.tipo === 'progreso' ? 'meta ' + kmtMostrar_(b.meta) + (b.unidad ? ' ' + b.unidad : '') : b.tipo === 'racha' ? 'días seguidos' : 'lo último';
+  var etq = b.tipo === 'progreso' ? kiT_(p, 'meta {n}', { n: kmtMostrar_(b.meta) }) + (b.unidad ? ' ' + b.unidad : '') : b.tipo === 'racha' ? kiT_(p, 'días seguidos') : kiT_(p, 'lo último');
   p.t(x0 + pad, y0 + 72, p.corta(etq, 'semi', 16, iw), 'semi', 16, 119, 'ls');
   if (!b.hay) {
     p.t(x0 + pad, cy + 34, '–', 'negra', 72, 187, 'ls');
-    p.t(x0 + pad, pie, 'sin datos todavía', 'lorai', 18, 119, 'ls');
+    p.t(x0 + pad, pie, kiT_(p, 'sin datos todavía'), 'lorai', 18, 119, 'ls');
     return;
   }
-  var cuando = kmtCuando_(b.fecha, hoy);
+  var cuando = kmtCuandoVer_(p, b.fecha, hoy);
   if (b.tipo === 'numero' || b.tipo === 'progreso' || b.tipo === 'racha') {
     var num = kmtMostrar_(b.tipo === 'racha' ? b.dias : b.valor), alto = Math.min(96, Math.max(36, (y1 - y0) * 0.3));
     var tam = Math.min(alto, iw * 0.9 / Math.max(1, p.w(num, 'negra', 1)));
     var bx = x0 + pad, by = b.tipo === 'numero' ? cy + tam * 0.36 : cy + tam * 0.2;
     var anchoN = p.t(bx, by, num, 'negra', tam, 17, 'ls');
-    var detras = b.tipo === 'racha' ? (b.dias === 1 ? 'día' : 'días') : b.tipo === 'progreso' ? 'de ' + kmtMostrar_(b.meta) : (b.unidad || '');
+    var detras = b.tipo === 'racha' ? (b.dias === 1 ? kiT_(p, 'día') : kiT_(p, 'días')) : b.tipo === 'progreso' ? kiT_(p, 'de {n}', { n: kmtMostrar_(b.meta) }) : (b.unidad || '');
     if (detras && anchoN + 10 + p.w(detras, 'semi', 22) <= iw) p.t(bx + anchoN + 10, by, detras, 'semi', 22, 68, 'ls');
     if (b.tipo === 'progreso') {
       var ya = y1 - 74, ancho = x1 - pad - bx;
@@ -351,20 +359,20 @@ function kmtTarjeta_(p, b, x0, y0, x1, y1, hoy) {
 /* Vacío: qué hacer en 3 pasos a la izquierda y el QR grande de la asesoría a la derecha (como «configurar»). */
 function kmtDibujoVacio_(L, v) {
   var p = L.p, X = 150;
-  kmTitulo_(p, X, 96, 'MI TABLERO');
-  p.t(X, 176, 'Arma tu tablero', 'serif', 50, 17, 'ls');
-  p.t(X, 234, 'con Alma', 'serif', 50, 17, 'ls');
+  kmTitulo_(p, X, 96, kiT_(p, 'MI TABLERO'));
+  p.t(X, 176, kiT_(p, 'Arma tu tablero'), 'serif', 50, 17, 'ls');
+  p.t(X, 234, kiT_(p, 'con Alma'), 'serif', 50, 17, 'ls');
   p.caja(X, 268, X + 90, 271, 0, 187);
   if (!v.matriz) {
-    p.partir(v.sin_qr || 'Pídele al administrador principal que lo apruebe otra vez.', 'lora', 24, 760).slice(0, 4).forEach(function (l, i) { p.t(X, 330 + i * 36, l, 'lora', 24, 51, 'ls'); });
+    p.partir(v.sin_qr || kiT_(p, 'Pídele al administrador principal que lo apruebe otra vez.'), 'lora', 24, 760).slice(0, 4).forEach(function (l, i) { p.t(X, 330 + i * 36, l, 'lora', 24, 51, 'ls'); });
     return L.lz;
   }
-  [['1', 'Escanea este código con el celular.'], ['2', 'Cuéntale a Alma qué quieres ver.'], ['3', 'Pega en tu Claude lo que te da.']].forEach(function (s, i) {
+  [['1', kiT_(p, 'Escanea este código con el celular.')], ['2', kiT_(p, 'Cuéntale a Alma qué quieres ver.')], ['3', kiT_(p, 'Pega en tu Claude lo que te da.')]].forEach(function (s, i) {
     var y = 340 + i * 62;
     p.circ(X + 18, y - 8, 18, 17); p.t(X + 18, y - 8, s[0], 'negra', 18, 255, 'mm');
     p.t(X + 52, y, s[1], 'lora', 24, 17, 'ls');
   });
-  p.partir('Toma unos minutos. El código sirve una vez: usado, aquí aparece uno nuevo.', 'lorai', 18, 400).slice(0, 3)
+  p.partir(kiT_(p, 'Toma unos minutos. El código sirve una vez: usado, aquí aparece uno nuevo.'), 'lorai', 18, 400).slice(0, 3)
     .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
   kbQr_(L, v.matriz, 830, 372, 360);
   return L.lz;

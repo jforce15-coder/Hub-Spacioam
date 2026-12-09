@@ -45,6 +45,10 @@
       permitidos, con nombres limpios; el Hub sirve un libro por partes solo si ese id está en la carpeta de ESA llave
       (nunca uno de otro Kindle ni una dirección), revisa que la primera parte sea del tipo que dice y tiene tope por día;
       la página ve nombres y tamaños, nunca ids ni el correo entero.
+   17. Un Kindle en inglés (kindleidioma_vistas.js, 9-dic-2026, specs/2026-12-09-kindle-ingles T3): con la llave en «en», el
+      menú, Inicio, Casa, Música, Familia, Ciudades, Mi tablero vacío, configurar y la pantalla de bloqueo no dibujan una
+      palabra en español (los datos del usuario no se traducen), la hora con AM/PM, las etiquetas del menú caben, todo texto
+      que llega como dato tiene su inglés y lo que responde un toque sale en inglés; con «es» o sin idioma, igual que antes.
    node .github/kindle-pantalla.js [carpeta apps-script] [carpeta para guardar las capturas] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), zlib = require('zlib'), cp = require('child_process'), os = require('os');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), RAIZ = path.join(DIR, '..'), CAPTURAS = process.argv[3] || '';
@@ -148,7 +152,7 @@ function caja(o) {
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
   vm.createContext(ctx);
-  vm.runInContext(['horapantalla.js', 'kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  vm.runInContext(fs.readdirSync(DIR).filter(f => /^kindleidioma.*\.js$/.test(f)).sort().concat(['horapantalla.js', 'kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js']).map(f => leer(path.join(DIR, f))).join('\n'), ctx);   // kindleidioma*.js: kiT_ y los diccionarios (9-dic-2026)
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
   vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],
@@ -1588,6 +1592,58 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const w = sinComentarios(leer(path.join(RAIZ, 'kindle', 'worker', 'pantalla-puente.js')));
   ok(/X-Kindle-Diag/.test(w) && /diag: /.test(w) && /X-Kindle-Menu/.test(w) && /\|menu\)/.test(w.match(/const VISTAS_OK = [^\n]*/)[0]),
     '16 · el Worker pasa X-Kindle-Diag y la vista «menu» (con X-Kindle-Menu) al Hub');
+}
+
+/* 17 · Un Kindle en inglés (kindleidioma_vistas.js, 9-dic-2026, specs/2026-12-09-kindle-ingles T3) */
+{ const J = { email: JUAN.email };
+  const post = (cc, x) => { Object.keys(cc.cache).filter(k => /^kp_min_/.test(k)).forEach(k => { delete cc.cache[k]; }); return postHub(cc, x); };
+  /* Datos en inglés (los del usuario no se traducen: así lo que quede en español es del Hub). */
+  const RITMO_EN = [['06:30', '07:00', 'Wake up slowly', 'water, light'], ['07:00', '08:00', 'Breakfast together', 'pack the bags'], ['18:00', '19:00', 'Family dinner', 'cook together'], ['20:00', '21:00', 'Bedtime story', 'lights low']];
+  const LUNES = Date.UTC(2026, 10, 30, 18, 40), c = caja({ ahora: LUNES, dia: '2026-11-30', ritmo: RITMO_EN });
+  c.casaDisp = [{ id: 'luz_sala', nombre: 'Lamp', etiqueta: 'Lamp', sala: 'Kids room', tipo: 'luz', regulable: true }, { id: 'aire', nombre: 'Heater', etiqueta: 'Heater', sala: 'Kids room', tipo: 'aire' },
+    { id: 'bocinas', nombre: 'Speakers', etiqueta: 'Speakers', sala: 'Música', tipo: 'musica' }];
+  c.musicaSonando_ = () => ({ avance: 0.4, hay: true, suena: true, titulo: 'Moonlight Sonata', artista: 'Beethoven', dispositivo: 'Speaker', dispositivo_id: 'abc123' });
+  const F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Kid", perfil: "familia", perfil_nombre: "Kid" })', { S_: J });
+  const lista = JSON.parse(c.props.KINDLE_PANTALLAS); lista[0].idioma = 'en'; c.props.KINDLE_PANTALLAS = JSON.stringify(lista);
+  const dE = lista[0], dS = Object.assign({}, dE, { idioma: 'es' }), pfE = c.run('kpfPerfil_(D_)', { D_: dE });
+  /* Español que no debe quedar: letras del español o palabras que solo dice el español (Valencia, Guatemala, Spacio y KOReader son nombres). */
+  const ESP = /[ñáéíóú¿¡]|\b(de|del|la|las|los|el|que|para|con|sin|una?|hoy|ayer|toca|nada|todavía|aquí|ahora|hasta|semana|mañana|listo|prendid[oa]s?|apagad[oa]s?|casa|música|familia|ajustes|libros|inicio|lectura|ciudades|tablero|temas?|sonando|pausa|actualizado|batería|quedan|amanece|anochece|cuarto|tarjetas|lista|elige|arma|configura)\b/i;
+  const espanol = tx => tx.filter(t => ESP.test(t) && !/Misa|abuelos/.test(t));   // MANANA (el día siguiente de la caja) es dato del calendario
+  const dib = (v, d, extra) => c.run('kpDibujar_(V_, 1024, 758, Date.now(), Object.assign({ horizontal: true, bateria: 70, perfil: kpfPerfil_(D_) }, X_))', { V_: v, D_: d, X_: extra || {} }).textos;
+  ok(pfE.idioma === 'en' && pfE.menu.map(m => m[1]).join() === 'Home,Library,My dashboard,House,Music,Reading,Family,Focus,Cities,Settings' && c.run('kpfMenuTexto_(kpfPerfil_(D_))', { D_: dE }).indexOf('spacio:My%20dashboard') >= 0,
+    '17 · inglés: el menú del perfil sale en inglés (Home, Library, My dashboard, House, Music, Reading, Family, Focus, Cities, Settings)');
+  const pinc = c.run('ktPincel_(kpLienzo_(1024, 758, 0))'), maxW = c.run('KT_MENU_W_') - 8, tam = t => { let n = 14; while (n > 11 && pinc.w(t, 'negra', n) > maxW) n--; return n; };
+  const anchos = pfE.menu.map(m => pinc.w(m[1], 'negra', tam(m[1]))), chicas = pfE.menu.filter(m => tam(m[1]) < 14).map(m => m[1] + ' ' + tam(m[1]) + ' px');
+  ok(anchos.every(a => a <= maxW) && c.run('kpfPerfil_(null).menu').every(m => tam(m[1]) === 14), '17 · inglés: cada etiqueta del menú cabe en su columna (la más ancha ' + Math.round(Math.max.apply(null, anchos)) + ' px de ' + maxW + '; más chicas: ' + (chicas.join(', ') || 'ninguna') + '); las del español siguen en 14');
+  const VISTAS = { tablero: {}, casa: {}, musica: {}, familia: {}, ciudades: {}, spacio: { mi_tablero: c.run('kmtVista_(D_)', { D_: dE }) }, configurar: { configurar: c.run('kbVista_(D_)', { D_: dE }) } };
+  for (const v of Object.keys(VISTAS)) {
+    const r = post(c, { llave: F.llave, vista: v, girar: '0' }), tx = dib(v, dE, VISTAS[v]), malos = espanol(tx);
+    ok(r.ok && tx.length > 5 && !malos.length, `17 · inglés: ${v === 'spacio' ? 'Mi tablero (vacío)' : v} sin una palabra en español (${tx.length} textos)` + (malos.length ? ': «' + malos.slice(0, 3).join('», «') + '»' : ''));
+  }
+  for (const m of ['mosaico', 'horizontal', 'tablero', 'reposo', 'familia', 'fecha']) {
+    const tx = c.run('kpDibujar_(M_, 758, 1024, Date.now(), { bateria: 70, perfil: kpfPerfil_(D_) })', { M_: m, D_: dE }).textos, malos = espanol(tx);
+    ok(!malos.length, `17 · inglés: la pantalla de bloqueo ${m} sin español` + (malos.length ? ': «' + malos.slice(0, 3).join('», «') + '»' : ''));
+  }
+  const hora = dib('tablero', dE).concat(c.run('kpDibujar_("fecha", 758, 1024, Date.now(), { perfil: kpfPerfil_(D_) })', { D_: dE }).textos);
+  ok(hora.some(t => /\b\d{1,2}:\d\d (AM|PM)\b/.test(t)) && !hora.some(t => /[ap]\. m\./.test(t)) && hora.some(t => /Monday|November/.test(t)), '17 · inglés: la hora con AM/PM y la fecha en inglés («Monday, November 30»)');
+  /* Lo que llega como dato (el cielo, los avisos de Música y de «Nuestro ritmo», los estados de Casa, los modos): todo tiene su inglés. */
+  const dic = c.run('kiDic_()'), datos = [].concat(['Despejado', 'Parcialmente nublado', 'Nublado', 'Niebla', 'Nieve', 'Tormenta', 'Lluvia', 'Clima'],
+    c.run('Object.keys(KM_MUSICA_AVISOS_).map(function (k) { return KM_MUSICA_AVISOS_[k]; })'), c.run('[].concat.apply([], Object.keys(KM_RITMO_AVISOS_).map(function (k) { return KM_RITMO_AVISOS_[k]; }))'),
+    c.run('Object.keys(KM_CASA_PEND_).map(function (k) { return KM_CASA_PEND_[k]; })'), c.run('Object.keys(KM_CASA_NOMBRE_VISTA_).map(function (k) { return KM_CASA_NOMBRE_VISTA_[k]; })'),
+    c.run('Object.keys(KP_MODO_NOMBRE_).map(function (k) { return KP_MODO_NOMBRE_[k]; })'), c.run('KT_MENU_.map(function (m) { return m[1]; })'), c.run('CASA_COLORES_.map(function (x) { return x.etiqueta; })'),
+    c.run('Object.keys(KX_HECHO_).map(function (k) { return KX_HECHO_[k]; })'), c.run('Object.keys(KX_MUSICA_HECHO_).map(function (k) { return KX_MUSICA_HECHO_[k]; })'),
+    c.run('[KPF_MI_TABLERO_, KP_FRASE_, KB_SIN_KINDLE_, KMT_NO_ANOTO_, KX_LLAVE_VIEJA_, KX_REFRESCAR_]')), sinIngles = datos.filter(t => !Object.prototype.hasOwnProperty.call(dic, t));
+  ok(!sinIngles.length, '17 · inglés: cada texto que llega como dato tiene su inglés en KI_EN_VISTAS_ (' + datos.length + ')' + (sinIngles.length ? ': falta «' + sinIngles[0] + '»' : ''));
+  /* Los avisos que vuelven al Kindle: en inglés. */
+  const rc = post(c, { llave: F.llave, vista: 'casa', girar: '0', nav: 'p0' }), ac = post(c, { llave: F.llave, op: 'accion', accion: 'casa', z: 'd0a', t: rc.boleto }), mal = post(c, { llave: F.llave, op: 'accion', accion: 'nada' });
+  ok(ac.ok && ac.texto === 'Done: Lamp, off.' && !mal.ok && mal.error === 'That action does not exist.', '17 · inglés: lo que responde un toque («' + ac.texto + '», «' + mal.error + '»)');
+  /* El mismo Kindle en español: igual que siempre (con «es», kiT_ devuelve el mismo texto). */
+  const txS = dib('tablero', dS), txSinIdioma = dib('tablero', Object.assign({}, dE, { idioma: undefined }));
+  ok(txS.includes('Mi tablero') && txS.includes('Casa') && JSON.stringify(txS) === JSON.stringify(txSinIdioma) && c.run('kpfPerfil_(null).menu.map(function (m) { return m[1]; }).join()') === 'Inicio,Libros,Spacio,Casa,Música,Lectura,Familia,Enfoque,Ciudades,Ajustes',
+    '17 · español: con «es» o sin idioma (el principal) todo sale como antes');
+  const imgE = post(c, { llave: F.llave, modo: 'tablero' }); lista[0].idioma = 'es'; c.props.KINDLE_PANTALLAS = JSON.stringify(lista);
+  const imgS = post(c, { llave: F.llave, modo: 'tablero' });   // en el mismo minuto: la caché no le devuelve la inglesa
+  ok(imgS.png && imgE.png && imgS.png !== imgE.png && imgE.nombre === 'Dashboard' && imgS.nombre === 'Tablero', '17 · la imagen guardada en la caché es de cada idioma (cambiar a español no deja la inglesa)');
 }
 
 process.exit(fallo);

@@ -1,11 +1,15 @@
-/* Arma el «Tablero para Kindle viejo» (2-dic-2026): el paquete para un Kindle Paperwhite 1 (2012) que queda con el
-   jailbreak clásico de NiLuJe («kindle-5.4-jailbreak»), en el firmware 5.6.1.1 y con el hotfix universal de KindleModding.
+/* Arma el «Tablero para Kindle viejo» (2-dic-2026; 9-dic-2026: el de Christine está en 5.4.4 y nunca se liberó): el
+   paquete para un Kindle Paperwhite 1 (2012) con el sistema 5.0 a 5.4.4.2, que se libera con el jailbreak clásico de NiLuJe
+   («kindle-5.4-jailbreak», el de kindlemodding.org/jailbreaking/Legacy/K5-Jailbreak/: copiar los archivos a la carpeta
+   principal y «Actualizar tu Kindle» → «**** JAILBREAK ****»). Se queda en su sistema: no se actualiza a 5.6.1.1 y no
+   lleva el hotfix (la página de ese jailbreak no lo pide; su «bridge» lo mantiene si Amazon lo actualiza solo).
    Ahí no hay KPM ni scriptlets (un .sh en documents no se ve como libro): se usa KUAL clásico (un Kindlet .azw2) y MRPI,
    y KOReader se copia como carpeta. Quien lo instala solo tiene un iPad (app Archivos): todo son carpetas y archivos
    visibles, nada que empiece con punto. Nada de llaves: el tablero muestra un código y se aprueba en la app de Alma.
      Tablero para Kindle viejo/
        LEEME-PRIMERO.txt                       los 5 pasos en español simple
-       1-hotfix/Update_hotfix_universal.bin    el hotfix (Ajustes > Actualizar tu Kindle, luego el libro «Run Hotfix»)
+       1-liberar/                              el jailbreak (7 archivos; uno se llama «Update_jb_$(cd mnt && …).bin»: así
+                                               funciona, no se renombra). Se borran solos al liberarse.
        3-copiar/documents/KUAL-KDK-2.0.azw2    KUAL clásico (el de los Kindle con firmware 5.x: Touch, PW, PW2…)
        3-copiar/documents/instalar-el-tablero.sh  el instalador único (lo corre KUAL › Pantalla Spacio › Instalar el Tablero)
        3-copiar/extensions/MRInstaller/        MRPI (el de software flotante blando, no el «khf»)
@@ -15,7 +19,7 @@
        3-copiar/mrpackages/                    la carpeta de paquetes de MRPI (vacía)
    y lo mismo en tablero-kindle-viejo.zip.
    Lo de terceros NUNCA va en el repo: se baja de su fuente oficial (versión fija) y se revisa su sha256, su tamaño y que
-   sea lo que dice ser (el .bin con la firma de actualización y los Paperwhite 1 en su lista; el .azw2 un Kindlet KDK 2.0;
+   sea lo que dice ser (el jailbreak con sus 7 archivos y el jb.sh de la 5.4 de NiLuJe; el .azw2 un Kindlet KDK 2.0;
    KOReader con su luajit ARM soft-float; cacert.pem con la suma que publica curl). Si una fuente cambia, el armador se
    niega y hay que revisar la nueva versión a mano antes de cambiar la suma aquí.
      node kindle/koreader/armar-paquete-kindle-viejo.js [--salida <carpeta>] [--descargas <carpeta>]
@@ -29,7 +33,8 @@ const EXT_BASE = path.join(__dirname, '..', 'extension', 'pantalla-spacio');
 const MB = 1024 * 1024;
 
 /* Las fuentes oficiales, con versión fija. Las páginas que dicen cuál usar:
-   · hotfix: kindlemodding.org/jailbreaking/Legacy/post-jailbreak/setting-up-a-hotfix/ (release 2.5.0 de KindleModding/Hotfix)
+   · jailbreak: kindlemodding.org/jailbreaking/Legacy/K5-Jailbreak/ (Touch, PW1 y PW2 con 5.0.x a 5.4.4.2; el hilo de
+     NiLuJe es www.mobileread.com/forums/showthread.php?t=186645). Su jb.sh es el «5.4-install.sh» r19298 (2023).
    · KUAL: el README de KUAL (hilo oficial www.mobileread.com/forums/showthread.php?t=203326): «(Touch, PW, PW2, KV, KT2,
      PW3) Put KUAL-KDK-2.0.azw2 in documents folder». kindlemodding.org solo ofrece KUAL-KDK-1.0.azw2 (K4 y anteriores) y
      PEKI (KUAL.sh: necesita scriptlets, que este firmware no tiene). El .tar.xz es el de los «Snapshots» de NiLuJe.
@@ -39,8 +44,8 @@ const MB = 1024 * 1024;
      no es Wario ni hard-float, como el PW1, usa «kindle»)
    · cacert.pem: curl.se/docs/caextract.html, con la suma de cacert.pem.sha256 (cambia seguido: no se fija la suma). */
 const FUENTES = [
-  { id: 'hotfix', archivo: 'Update_hotfix_universal.bin', url: 'https://github.com/KindleModding/Hotfix/releases/download/2.5.0/Update_hotfix_universal.bin',
-    sha256: '94d5c05254b70c4905392515411f620168ac238db62c7dcbc48a1e31d5de6c59', min: 1 * MB, max: 10 * MB },
+  { id: 'jailbreak', archivo: 'kindle-5.4-jailbreak.zip', url: 'https://kindlemodding.org/jailbreaking/Legacy/K5-Jailbreak/kindle-5.4-jailbreak.zip',
+    sha256: 'b4bb064df53eb708c762364a55cc9478648ea347c11c92e2e771f5a0b20d1824', min: 50 * 1024, max: 1 * MB },
   { id: 'kual', archivo: 'KUAL-v2.7.37-gfcb45b5-20250419.tar.xz', url: 'https://storage.gra.cloud.ovh.net/v1/AUTH_2ac4bfee353948ec8ea7fd1710574097/mr-public/KUAL/KUAL-v2.7.37-gfcb45b5-20250419.tar.xz',
     sha256: '40c4b68712213adc7b667b9502cdd0c8099761fce1e1bf2b161b84102af54135', min: 100 * 1024, max: 5 * MB },
   { id: 'mrpi', archivo: 'kual-mrinstaller-1.7.N-r19303.zip', url: 'https://kindlemodding.org/jailbreaking/Legacy/post-jailbreak/installing-kual-mrpi/kual-mrinstaller-1.7.N-r19303.zip',
@@ -49,8 +54,10 @@ const FUENTES = [
     sha256: '1fa9cc2784ffa42eaa309445d4e81661f825614c9c32349554fed6e4c8757a1d', min: 20 * MB, max: 120 * MB },
   { id: 'cacert', archivo: 'cacert.pem', url: 'https://curl.se/ca/cacert.pem', suma: 'https://curl.se/ca/cacert.pem.sha256', min: 100 * 1024, max: 2 * MB },
 ];
-/* Los Paperwhite 1 (wifi, 3G y sus variantes) en la lista de aparatos de una actualización (kindletool). */
-const PW1 = [0x24, 0x1b, 0x1c, 0x1d, 0x1f, 0x20];
+/* Los 7 archivos del jailbreak de la 5.4 (todos van a la carpeta principal del Kindle). El .bin es el truco: su nombre
+   hace que «Actualizar tu Kindle» corra jb.sh. */
+const JB_ARCHIVOS = ['bridge.conf', 'bridge.sh', 'developer.keystore', 'gandalf', 'jb.sh', 'json_simple-1.1.jar'];
+const JB_BIN = 'Update_jb_$(cd mnt && cd us && sh jb.sh).bin';
 
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 function curl(url, dest, max) {
@@ -77,14 +84,13 @@ function traer(f, descargas) {
 }
 
 /* ── Qué se saca de cada fuente: [{ nombre (en el paquete), datos, ejecutable }] ── */
-function sacarHotfix(buf) {
-  if (buf.slice(0, 4).toString('latin1') !== 'SP01') throw new Error('hotfix: no es un paquete de actualización firmado (SP01)');
-  const i = buf.indexOf('FC04', 4, 'latin1');
-  if (i < 0 || i > 4096) throw new Error('hotfix: no trae la cabecera de actualización (FC04)');
-  const n = buf.readUInt16LE(i + 20), aparatos = [];
-  for (let k = 0; k < n && i + 22 + 2 * k + 2 <= buf.length; k++) aparatos.push(buf.readUInt16LE(i + 22 + 2 * k));
-  if (!PW1.every(d => aparatos.includes(d))) throw new Error('hotfix: no lista a los Paperwhite 1');
-  return [{ nombre: '1-hotfix/Update_hotfix_universal.bin', datos: buf }];
+function sacarJailbreak(buf) {
+  const l = leerZip(buf, { archivos: 20, total: 2 * MB }).filter(x => x.datos);
+  const nombres = l.map(x => x.nombre).sort(), esperados = JB_ARCHIVOS.concat([JB_BIN]).sort();
+  if (JSON.stringify(nombres) !== JSON.stringify(esperados)) throw new Error('jailbreak: no trae justo sus 7 archivos (' + nombres.join(', ') + ')');
+  const jb = l.find(x => x.nombre === 'jb.sh').datos.toString('utf8');
+  if (!/^#!\/bin\/sh/.test(jb) || !/5\.4-install\.sh/.test(jb) || !/\*\*\*\* JAILBREAK \*\*\*\*/.test(jb)) throw new Error('jailbreak: jb.sh no es el instalador de la 5.4 de NiLuJe');
+  return l.map(x => ({ nombre: '1-liberar/' + x.nombre, datos: x.datos, ejecutable: /\.sh$|^gandalf$/.test(x.nombre) }));
 }
 function revisarKindlet(az) {
   const l = leerZip(az, { archivos: 500, total: 5 * MB }), man = l.find(x => x.nombre === 'META-INF/MANIFEST.MF');
@@ -131,7 +137,7 @@ function sacarCacert(buf) {
   if ((t.match(/-----BEGIN CERTIFICATE-----/g) || []).length < 100) throw new Error('cacert: no parece un paquete de certificados');
   return [{ nombre: '3-copiar/extensions/pantalla-spacio/config/cacert.pem', datos: buf }];
 }
-const SACAR = { hotfix: sacarHotfix, kual: sacarKual, mrpi: sacarMrpi, koreader: sacarKoreader, cacert: sacarCacert };
+const SACAR = { jailbreak: sacarJailbreak, kual: sacarKual, mrpi: sacarMrpi, koreader: sacarKoreader, cacert: sacarCacert };
 
 /* ── Lo nuestro: el instalador único y la extensión del tablero (sin .gitignore, sin llave) ── */
 function nuestros() {
@@ -154,25 +160,25 @@ function nuestros() {
 function leeme() {
   return [
     'TABLERO PARA KINDLE VIEJO · LEE ESTO PRIMERO',
-    'Para un Kindle Paperwhite de 2012 con el sistema 5.6.1.1. Toma unos 30 minutos. Nadie copia llaves.',
+    'Para un Kindle Paperwhite de 2012 con el sistema 5.4.4 (sirve de 5.0 a 5.4.4.2). Toma unos 30 minutos. Nadie copia llaves.',
     '',
     'Antes de empezar',
-    '- El Kindle ya dijo «**** JAILBREAK ****» y está otra vez en el sistema 5.6.1.1',
-    '  (Inicio > Menú > Ajustes > Menú > Información del dispositivo).',
-    '  Si todavía NO está en 5.6.1.1: haz los pasos 1 y 2 primero, después actualiza a 5.6.1.1 y abre otra vez «Run Hotfix».',
-    '- Cárgalo y ten a mano el wifi de la casa.',
+    '- Mira el sistema del Kindle: Inicio > Menú > Ajustes > Menú > Información del dispositivo.',
+    '  Tiene que decir 5.4.4 o menos. Si dice 5.4.5, 5.6 o más, para aquí: este paquete no sirve para ese Kindle.',
+    '- Pon el Kindle en modo avión (Inicio > Menú > Ajustes > Modo avión): así no se actualiza solo a la mitad.',
+    '- Cárgalo y ten a mano el wifi de la casa (se usa en el paso 4).',
     '- Todo se copia con el iPad (app Archivos) y el cable. Nunca elijas «Reemplazar» sobre la carpeta documents del',
     '  Kindle: ahí están los libros. Copia lo de ADENTRO, como dice cada paso.',
     '',
-    '1. Copia el hotfix y actualiza',
-    '   Conecta el Kindle. Copia SOLO el archivo «Update_hotfix_universal.bin» (está en la carpeta «1-hotfix») a la carpeta',
-    '   principal del Kindle. Si ahí hay otro archivo que termina en .bin, bórralo. Expulsa y desconecta.',
-    '   En el Kindle: Inicio > Menú > Ajustes > Menú > Actualizar tu Kindle (Update Your Kindle) > Aceptar.',
-    '   Espera a que se reinicie.',
+    '1. Copia la liberación (carpeta «1-liberar»)',
+    '   Conecta el Kindle. Copia los 7 archivos que hay DENTRO de «1-liberar» a la carpeta principal del Kindle (no dentro',
+    '   de documents). Uno tiene un nombre raro que empieza con «Update_jb_»: así tiene que ser, no le cambies el nombre.',
+    '   Si en la carpeta principal del Kindle hay otro archivo que termina en .bin, bórralo. Expulsa y desconecta.',
     '',
-    '2. Abre «Run Hotfix»',
-    '   En la biblioteca aparece el libro «Run Hotfix». Ábrelo y espera a que termine.',
-    '   (Si algún día el Kindle se actualiza solo, ábrelo otra vez.)',
+    '2. Libéralo',
+    '   En el Kindle: Inicio > Menú > Ajustes > Menú > Actualizar tu Kindle (Update Your Kindle) > Aceptar.',
+    '   No se actualiza nada: a los pocos segundos abajo dice «**** JAILBREAK ****». Eso es que ya quedó.',
+    '   Después: Ajustes > Menú > Reiniciar. Los 7 archivos se borran solos.',
     '',
     '3. Copia el resto (carpeta «3-copiar»)',
     '   Conecta otra vez el Kindle.',
@@ -185,7 +191,7 @@ function leeme() {
     '',
     '4. Abre KUAL > Pantalla Spacio > Instalar el Tablero',
     '   En la biblioteca aparece «KUAL». Ábrelo, toca «Pantalla Spacio» y luego «Instalar el Tablero».',
-    '   Conecta el wifi si no lo está. En un minuto abajo dice: «Tablero instalado. KOReader se abre solo y muestra un código.»',
+    '   Quita el modo avión y conecta el wifi. En un minuto abajo dice: «Tablero instalado. KOReader se abre solo y muestra un código.»',
     '',
     '5. Aprueba el código como «De familia»',
     '   KOReader se abre solo y el tablero muestra un código de 6 dígitos. En el celular, en la app de Alma:',
@@ -194,9 +200,13 @@ function leeme() {
     '   Si el código vence (10 minutos), el Kindle pide otro solo.',
     '',
     'Si algo no sale',
+    '- En el paso 2 no sale «**** JAILBREAK ****» (o dice que la actualización falló): conecta el Kindle y revisa que el',
+    '  archivo «Update_jb_…» esté en la carpeta principal con su nombre completo y que no haya otro .bin. Copia otra vez los',
+    '  7 archivos y repite el paso 2. No le pasa nada al Kindle por intentarlo de nuevo.',
     '- KUAL no aparece en la biblioteca: revisa que KUAL-KDK-2.0.azw2 esté dentro de documents y reinicia el Kindle',
-    '  (Ajustes > Menú > Reiniciar). Si el Kindle habla de llaves, de desarrollador o de un aparato de prueba, abre otra',
-    '  vez «Run Hotfix» y reinicia.',
+    '  (Ajustes > Menú > Reiniciar). Si KUAL dice algo de llaves o de desarrollador, repite los pasos 1 y 2 y reinicia.',
+    '- Si un día Amazon actualiza el Kindle solo y el tablero ya no se abre al prenderlo: KUAL > Pantalla Spacio >',
+    '  Instalar el Tablero otra vez.',
     '- Abajo dice «Falta documents/instalar-el-tablero.sh»: cópialo otra vez (paso 3a).',
     '- Abajo dice «No se pudo: falta KOReader»: copia otra vez la carpeta koreader (paso 3c).',
     '- En la carpeta principal del Kindle queda instalar-el-tablero.txt (lo que hizo el instalador) y en',
@@ -240,7 +250,7 @@ function armar(o) {
   fs.writeFileSync(zip, escribirZip(archivos));
   return { raiz, zip, de, archivos: archivos.map(a => a.nombre) };
 }
-module.exports = { armar, leeme, FUENTES, CARPETA, ZIP, PW1 };
+module.exports = { armar, leeme, FUENTES, CARPETA, ZIP, JB_ARCHIVOS, JB_BIN };
 if (require.main === module) {
   const a = process.argv, val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   try {

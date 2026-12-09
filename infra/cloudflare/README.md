@@ -9,7 +9,7 @@ Ninguno lleva llaves: el token de Cloudflare nunca va al repo.
 | `kindle-pantalla` | `kindle/worker/pantalla-puente.js` | El puente del Kindle (pantallas, acciones con boleto, Lectura, portadas, fotos). |
 | `alma-puente` | `infra/cloudflare/alma-puente.js` | Reenvía al Hub los pedidos de voz (`?voz=`). |
 | `vigia-alma` | `infra/cloudflare/vigia-alma.js` | El **Vigía de ALMA** (30-nov-2026): cada 10 min (Cron Trigger) pregunta `{"salud":1}` al Hub. ALMA caída → correo desde el Vigía · correo (`vigia-correo/`, Apps Script aparte); reloj detenido → WhatsApp de ALMA (robot `vigia_avisar`). Un aviso por caída y uno al volver. Estado en el KV del Kindle con la clave `vigia:estado`; `GET /estado` sin datos personales. |
-| `hola-spacioam`, `epi-spacioam`, `mi-spacioam`, `grow-spacioam`, `docs-spacioam` | Cada repo de su app (archivos estáticos) | Las web apps. |
+| `hola-spacioam`, `epi-spacioam`, `mi-spacioam`, `grow-spacioam`, `docs-spacioam` | `infra/cloudflare/web-app-kv.js` (bindings `P` = KV hub-paginas, `V` = el prefijo de su app: `hola1`, `epi1`, `mi1`, `grow1`, `docs1`) | Las web apps, servidas desde KV. El Hub las publica solas en cada unión a main del repo de cada una (`apps-script/publicarweb.js`, Decisión 023). |
 
 Al cambiar un Worker o una página publicada, sube el mismo cambio aquí en el mismo PR.
 

@@ -64,6 +64,8 @@ function pubSoloRevisar_(forzar) {
   if (!forzar && ahora - Number(p.getProperty('PUBLICAR_MIRADO') || 0) < (pronto > 0 ? 50000 : pubSoloCadaMs_())) return { ok: true, mirado: false };
   p.setProperty('PUBLICAR_MIRADO', String(ahora));
   if (!forzar && pronto > 0) p.setProperty('PUBLICAR_PRONTO', String(pronto - 1));
+  /* Las páginas de las web apps, a KV, en la misma vuelta (publicarweb.js; Juan, 9-dic-2026: «se publica solo cada vez que se une algo»). Decisión 023 (docs/decisiones/023-web-apps-desde-kv.md). */
+  try { var web = pubWebRevisar_(); if (web && web.apps && Object.keys(web.apps).length) console.log('pubWebRevisar_: ' + JSON.stringify(web.apps).slice(0, 300)); } catch (e) { console.error('pubWebRevisar_: ' + e); }
   var dueno = pubSoloDueno_(), proy = pubSoloProyectos_(dueno), ahoraH = null;
   try { ahoraH = pubSoloHuellasJuntas_(dueno, proy); } catch (e) { console.error('pubSoloHuellasJuntas_: ' + e); }
   if (!ahoraH) {

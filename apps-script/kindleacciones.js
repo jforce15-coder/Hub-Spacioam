@@ -43,23 +43,23 @@ function kxCasaBoleto_(d, ids, firmas) {
   return t;
 }
 function kxMinuscula_(t) { t = String(t || '').trim(); return t.charAt(0).toLowerCase() + t.slice(1); }
-/* Lo que hizo un toque, en simple («prendido», «brillo 60 %», «22°», «volumen 40»…). */
+/* Lo que hizo un toque, en simple («prendido», «brillo 60 %», «22°», «volumen 40»…). i: el idioma de la llave (kiT_). */
 var KX_HECHO_ = { encender: 'prendido', apagar: 'apagado', reanudar: 'sonando', pausa: 'en pausa', parar: 'música parada en toda la casa' };
-function kxCasaHecho_(r) {
-  if (r.control === 'menos' || r.control === 'mas') return r.tipo === 'aire' ? r.valor + '°' : r.tipo === 'musica' ? 'volumen ' + r.valor : 'brillo ' + r.valor + ' %';
-  if (r.control === 'color') return 'color ' + kxMinuscula_(r.color || 'cambiado');
-  return KX_HECHO_[r.control] || 'hecho';
+function kxCasaHecho_(r, i) {
+  if (r.control === 'menos' || r.control === 'mas') return r.tipo === 'aire' ? r.valor + '°' : r.tipo === 'musica' ? kiT_(i, 'volumen {n}', { n: r.valor }) : kiT_(i, 'brillo {n} %', { n: r.valor });
+  if (r.control === 'color') return kiT_(i, 'color {c}', { c: kxMinuscula_(r.color ? kiT_(i, r.color) : kiT_(i, 'cambiado')) });
+  return KX_HECHO_[r.control] ? kiT_(i, KX_HECHO_[r.control]) : kiT_(i, 'hecho');
 }
-/* Lo que respondió casaDispEjecutar_ → { ok, texto | error } corto y en simple. */
-function kxCasaRespuesta_(r) {
-  var n = String(r.etiqueta || 'Casa');
-  if (r.ok && r.resultado === 'no_cumplido') return { ok: false, error: 'No se pudo: el Asistente dijo que no pudo con ' + n + '.' };
-  if (r.ok && r.resultado === 'sin_confirmar') return { ok: true, texto: 'Mandado: ' + n + ', ' + kxCasaHecho_(r) + '. La casa no lo confirmó.' };
-  if (r.ok) return { ok: true, texto: 'Listo: ' + n + ', ' + kxCasaHecho_(r) + '.' };
+/* Lo que respondió casaDispEjecutar_ → { ok, texto | error } corto y en simple, en el idioma de la llave (i). */
+function kxCasaRespuesta_(r, i) {
+  var n = String(r.etiqueta || kiT_(i, 'Casa'));
+  if (r.ok && r.resultado === 'no_cumplido') return { ok: false, error: kiT_(i, 'No se pudo: el Asistente dijo que no pudo con {n}.', { n: n }) };
+  if (r.ok && r.resultado === 'sin_confirmar') return { ok: true, texto: kiT_(i, 'Mandado: {n}, {hecho}. La casa no lo confirmó.', { n: n, hecho: kxCasaHecho_(r, i) }) };
+  if (r.ok) return { ok: true, texto: kiT_(i, 'Listo: {n}, {hecho}.', { n: n, hecho: kxCasaHecho_(r, i) }) };
   var e = String(r.error || '');
-  if (/un segundo/i.test(e)) return { ok: false, error: 'Un momento: un botón por segundo.' };
-  if (/no respondi|no pude hablar|el puente respondi|intenta de nuevo/i.test(e)) return { ok: false, error: 'No se pudo: la casa no respondió, prueba otra vez.' };
-  return { ok: false, error: 'No se pudo: ' + kxMinuscula_(e || 'la casa no respondió, prueba otra vez.') };
+  if (/un segundo/i.test(e)) return { ok: false, error: kiT_(i, 'Un momento: un botón por segundo.') };
+  if (/no respondi|no pude hablar|el puente respondi|intenta de nuevo/i.test(e)) return { ok: false, error: kiT_(i, 'No se pudo: la casa no respondió, prueba otra vez.') };
+  return { ok: false, error: kiT_(i, 'No se pudo: {e}', { e: kxMinuscula_(kivO_(i, e || 'la casa no respondió, prueba otra vez.', 'la casa no respondió, prueba otra vez.')) }) };
 }
 
 /* op «accion»: { accion: casa, z (zona «d3e»: el dispositivo 3 del boleto y la letra del control, o «d3c4»: el color 4; o «revisar» y
@@ -67,42 +67,42 @@ function kxCasaRespuesta_(r) {
    { ok, texto, boleto, cambio } o { ok:false, error, refrescar, boleto }. */
 function kxAccion_(d, c) {
   var accion = String(c.accion || ''), pf = kpfPerfil_(d);
-  if (KX_ACCIONES_.indexOf(accion) < 0) return { ok: false, estado: 400, error: 'Esa acción no existe.' };
-  if (!pf.permite(accion)) return { ok: false, estado: 403, error: KX_NO_PERFIL_[accion] || 'No se pudo: este Kindle no hace eso.' };
-  if (!pf.puede(accion)) return { ok: false, estado: 403, error: KX_LLAVE_VIEJA_ };
+  if (KX_ACCIONES_.indexOf(accion) < 0) return { ok: false, estado: 400, error: kiT_(pf, 'Esa acción no existe.') };
+  if (!pf.permite(accion)) return { ok: false, estado: 403, error: KX_NO_PERFIL_[accion] || kiT_(pf, 'No se pudo: este Kindle no hace eso.') };
+  if (!pf.puede(accion)) return { ok: false, estado: 403, error: kiT_(pf, KX_LLAVE_VIEJA_) };
   if (accion === 'casa') {
     var z = String(c.z || '');
     if (z === 'revisar' || z === 'actualizar') {
       /* Corregir el estado de lo que se ve (la pestaña elegida en esta pantalla): solo preguntas de plantilla al puente. */
       var vis = kmCasa_({ huella: d.huella }).visibles, rv = casaDispRevisar_(vis, z === 'actualizar');
-      return rv.ok ? { ok: true, texto: String(rv.texto || 'Listo.'), cambio: !!rv.cambio } : { ok: false, estado: 200, error: 'No se pudo: ' + kxMinuscula_(rv.error || 'la casa no respondió.') };
+      return rv.ok ? { ok: true, texto: kivO_(pf, String(rv.texto || 'Listo.'), 'Listo.'), cambio: !!rv.cambio } : { ok: false, estado: 200, error: kiT_(pf, 'No se pudo: {e}', { e: kxMinuscula_(kivO_(pf, rv.error || 'la casa no respondió.', 'la casa no respondió.')) }) };
     }
     var t = String(c.t || ''), m = /^d(\d{1,2})([eamsrzx]|c[0-7])$/.exec(z);
-    if (!/^[a-f0-9]{8}$/.test(t) || !m) return { ok: false, estado: 409, refrescar: true, error: KX_REFRESCAR_ };
+    if (!/^[a-f0-9]{8}$/.test(t) || !m) return { ok: false, estado: 409, refrescar: true, error: kiT_(pf, KX_REFRESCAR_) };
     var i = Number(m[1]), cache = CacheService.getScriptCache(), k = 'kx_cb_' + t, b = null;
     try { b = JSON.parse(cache.get(k) || 'null'); } catch (e) {}
     try { cache.remove(k); } catch (e) {}
-    if (!b || b.h !== d.huella || !Array.isArray(b.c) || i >= b.c.length) return { ok: false, estado: 409, refrescar: true, error: KX_REFRESCAR_ };
+    if (!b || b.h !== d.huella || !Array.isArray(b.c) || i >= b.c.length) return { ok: false, estado: 409, refrescar: true, error: kiT_(pf, KX_REFRESCAR_) };
     /* El dispositivo que se vio, en la lista de AHORA: el mismo id (su huella corta lo confirma). */
     var ahora = kmCasa_({ huella: d.huella }), j = ahora.ids.indexOf(String(b.c[i] || '')), f = String((b.e || [])[i] || '');
     if (j < 0 && f) j = ahora.firmas.indexOf(f);
     var id = j >= 0 ? String(ahora.ids[j] || '') : '';
-    if (!id || !CASA_DISP_ID_RX_.test(id)) return { ok: false, estado: 409, refrescar: true, error: 'Casa cambió: ya están los dispositivos nuevos.' };
-    var r = casaDispEjecutar_('Kindle (KOReader) · ' + d.nombre, 'kindle', id, m[2]), o = kxCasaRespuesta_(r);
+    if (!id || !CASA_DISP_ID_RX_.test(id)) return { ok: false, estado: 409, refrescar: true, error: kiT_(pf, 'Casa cambió: ya están los dispositivos nuevos.') };
+    var r = casaDispEjecutar_('Kindle (KOReader) · ' + d.nombre, 'kindle', id, m[2]), o = kxCasaRespuesta_(r, pf.idioma);
     o.boleto = kxCasaBoleto_(d, b.c, b.e);   // los mismos dispositivos de la pantalla, para el próximo toque
     if (!o.ok) o.estado = 200;
     return o;
   }
   if (accion === 'musica') {
     var ctl = KX_CONTROLES_[String(c.control || '')];
-    if (!ctl) return { ok: false, estado: 400, error: 'Ese control no existe: solo anterior, play, pausa y siguiente.' };
+    if (!ctl) return { ok: false, estado: 400, error: kiT_(pf, 'Ese control no existe: solo anterior, play, pausa y siguiente.') };
     var cm = CacheService.getScriptCache(), km = 'kx_mus_' + Math.floor(Date.now() / 60000), n = Number(cm.get(km) || 0);
-    if (n >= KX_MUSICA_MIN_) return { ok: false, estado: 429, error: 'Un momento: demasiados toques seguidos.' };
+    if (n >= KX_MUSICA_MIN_) return { ok: false, estado: 429, error: kiT_(pf, 'Un momento: demasiados toques seguidos.') };
     cm.put(km, String(n + 1), 120);
     var m = musicaControl_({ control: ctl });
-    if (m.ok) return { ok: true, texto: /ya estaba/i.test(String(m.hecho || '')) ? String(m.hecho) : KX_MUSICA_HECHO_[ctl] };
+    if (m.ok) return { ok: true, texto: /ya estaba/i.test(String(m.hecho || '')) ? kivO_(pf, String(m.hecho), KX_MUSICA_HECHO_[ctl]) : kiT_(pf, KX_MUSICA_HECHO_[ctl]) };
     var sinDisp = typeof MUSICA_SIN_DISPOSITIVO_ !== 'undefined' && m.error === MUSICA_SIN_DISPOSITIVO_;
-    return { ok: false, estado: 200, error: sinDisp ? 'No se pudo: no hay ningún Spotify despierto. Ábrelo en el teléfono y prueba otra vez.' : 'No se pudo: ' + kxMinuscula_(m.error || 'Spotify no respondió, prueba otra vez.') };
+    return { ok: false, estado: 200, error: sinDisp ? kiT_(pf, 'No se pudo: no hay ningún Spotify despierto. Ábrelo en el teléfono y prueba otra vez.') : kiT_(pf, 'No se pudo: {e}', { e: kxMinuscula_(kivO_(pf, m.error || 'Spotify no respondió, prueba otra vez.', 'Spotify no respondió, prueba otra vez.')) }) };
   }
   if (accion === 'idioma') {   // 9-dic-2026 (kindleidioma.js): Ajustes del tablero → Idioma · Language
     var di = kiCambiar_(d.id, String(c.i || ''));
@@ -111,8 +111,8 @@ function kxAccion_(d, c) {
   }
   if (accion === 'lectura_temas') {   // Ronda 10 · Mis temas: «Listo» guarda los temas marcados (z = la máscara; lectura.js valida contra el catálogo)
     var rt = lecturaFavoritosMascara_(String(c.z || ''), pf);   // #1170 T5: en la Lectura de ESE perfil
-    if (!rt.ok) return { ok: false, estado: 200, error: 'No se pudo: ' + kxMinuscula_(rt.error) };
-    return { ok: true, texto: 'Listo: ' + rt.favoritos.length + (rt.favoritos.length === 1 ? ' tema' : ' temas') + ' para la Lectura del sábado.' };
+    if (!rt.ok) return { ok: false, estado: 200, error: kiT_(pf, 'No se pudo: {e}', { e: kxMinuscula_(kivO_(pf, rt.error, 'vuelve a abrir Mis temas.')) }) };
+    return { ok: true, texto: rt.favoritos.length === 1 ? kiT_(pf, 'Listo: {n} tema para la Lectura del sábado.', { n: 1 }) : kiT_(pf, 'Listo: {n} temas para la Lectura del sábado.', { n: rt.favoritos.length }) };
   }
-  return { ok: false, estado: 400, error: 'Esa acción no existe.' };
+  return { ok: false, estado: 400, error: kiT_(pf, 'Esa acción no existe.') };
 }

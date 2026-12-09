@@ -67,10 +67,10 @@ function kbResumen_(pf) {
 }
 /* Lo que necesita el dibujo (kbDibujo_): con QR solo si el perfil de esa llave se configura desde el celular. */
 function kbVista_(d) {
-  var pf = kpfPerfil_(d);
-  if (!pf.permite('configurar')) return { ok: false, titulo: 'Configurar desde el celular', texto: 'Es para un Kindle de familia. Lo de este Kindle se cambia en la app de Alma: Ajustes → Kindle.' };
-  if (!pf.puede('configurar')) return { ok: false, titulo: 'Configurar desde el celular', texto: KB_SIN_KINDLE_ };
-  var b = kbBoletoDe_(d); if (!b) return { ok: false, titulo: 'Configurar desde el celular', texto: 'No pude armar el código: prueba otra vez en un momento.' };
+  var pf = kpfPerfil_(d), tit = kiT_(pf, 'Configurar desde el celular');   // los textos en el idioma de ESTE Kindle (kindleidioma_vistas.js)
+  if (!pf.permite('configurar')) return { ok: false, titulo: tit, texto: kiT_(pf, 'Es para un Kindle de familia. Lo de este Kindle se cambia en la app de Alma: Ajustes → Kindle.') };
+  if (!pf.puede('configurar')) return { ok: false, titulo: tit, texto: kiT_(pf, KB_SIN_KINDLE_) };
+  var b = kbBoletoDe_(d); if (!b) return { ok: false, titulo: tit, texto: kiT_(pf, 'No pude armar el código: prueba otra vez en un momento.') };
   var e = kbEstados_()[d.huella] || {}, r = kbResumen_(pf), ya = false;
   try { var lp = lecturaPerfilLeer_(lecturaPid_(pf)); ya = !!((lp.fav && lp.fav.length) || (lp.fuentes && lp.fuentes.length)); } catch (x) {}
   // Configurado: usó un código (desde hoy) o ya había elegido algo antes de este cambio (temas, fuentes, libros o tablero).
@@ -82,43 +82,43 @@ function kbVista_(d) {
    quedó tu Kindle» y a la derecha un QR nuevo para cambiarla. QR en módulos enteros (nítido en la tinta electrónica).
    Nunca escribe la dirección ni el boleto. */
 function kbDibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'ajustes', d.menu, 255), p = L.p, v = d.configurar || { ok: false, titulo: 'Configurar desde el celular', texto: 'No pude armar el código: prueba otra vez en un momento.' };
+  var L = kmLienzo_(w, h, 'ajustes', d.menu, 255, d.idioma), p = L.p, v = d.configurar || { ok: false, titulo: kiT_(p, 'Configurar desde el celular'), texto: kiT_(p, 'No pude armar el código: prueba otra vez en un momento.') };
   var X = 150;
   if (!v.ok) {
-    p.esp(X, 96, 'CONFIGURAR', 'semi', 14, 102, 2.5, 'ls');
+    p.esp(X, 96, kiT_(p, 'CONFIGURAR'), 'semi', 14, 102, 2.5, 'ls');
     p.t(X, 190, v.titulo, 'serif', 46, 17, 'ls');
     p.partir(v.texto, 'lora', 24, 760).slice(0, 4).forEach(function (l, i) { p.t(X, 270 + i * 36, l, 'lora', 24, 51, 'ls'); });
     return L.lz;
   }
-  if (v.configurado && v.resumen) { kbResumenDibujo_(p, X, v.resumen); kbQr_(L, v.matriz, 840, 300, 280, ['¿Quieres cambiar algo?', 'Escanéalo con el celular. Sirve una vez.']); }
+  if (v.configurado && v.resumen) { kbResumenDibujo_(p, X, v.resumen); kbQr_(L, v.matriz, 840, 300, 280, [kiT_(p, '¿Quieres cambiar algo?'), kiT_(p, 'Escanéalo con el celular. Sirve una vez.')]); }
   else {
-    p.esp(X, 96, 'CONFIGURAR', 'semi', 14, 102, 2.5, 'ls');
-    p.t(X, 176, 'Configura tu Kindle', 'serif', 50, 17, 'ls');
-    p.t(X, 234, 'desde el celular', 'serif', 50, 17, 'ls');
+    p.esp(X, 96, kiT_(p, 'CONFIGURAR'), 'semi', 14, 102, 2.5, 'ls');
+    p.t(X, 176, kiT_(p, 'Configura tu Kindle'), 'serif', 50, 17, 'ls');
+    p.t(X, 234, kiT_(p, 'desde el celular'), 'serif', 50, 17, 'ls');
     p.caja(X, 268, X + 90, 271, 0, 187);
-    [['1', 'Abre la cámara del celular.'], ['2', 'Apunta a este código.'], ['3', 'Elige tus temas y tus fuentes.']].forEach(function (s, i) {
+    [['1', kiT_(p, 'Abre la cámara del celular.')], ['2', kiT_(p, 'Apunta a este código.')], ['3', kiT_(p, 'Elige tus temas y tus fuentes.')]].forEach(function (s, i) {
       var y = 340 + i * 62;
       p.circ(X + 18, y - 8, 18, 17); p.t(X + 18, y - 8, s[0], 'negra', 18, 255, 'mm');
       p.t(X + 52, y, s[1], 'lora', 24, 17, 'ls');
     });
-    p.partir('El código sirve una vez. Después, aquí verás lo que elegiste y otro código para cambiarlo.', 'lorai', 18, 400).slice(0, 3)
+    p.partir(kiT_(p, 'El código sirve una vez. Después, aquí verás lo que elegiste y otro código para cambiarlo.'), 'lorai', 18, 400).slice(0, 3)
       .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
     kbQr_(L, v.matriz, 830, 372, 360);
   }
-  if (v.nombre) p.t(X, 690, 'Este Kindle: ' + v.nombre, 'medio', 16, 102, 'ls');
+  if (v.nombre) p.t(X, 690, kiT_(p, 'Este Kindle: {n}', { n: v.nombre }), 'medio', 16, 102, 'ls');
   return L.lz;
 }
 /* «Así quedó tu Kindle»: sus temas como etiquetas (hasta 3 renglones; lo que no cabe, «+N»), sus fuentes, su carpeta de
    libros y Mi tablero, con rótulos en mayúsculas y el texto en serif (como el prototipo A). Ancho: de X a X + 480. */
 function kbResumenDibujo_(p, X, r) {
   var ANCHO = 480, y = 0;
-  p.esp(X, 60, 'AJUSTES · TU CONFIGURACIÓN', 'semi', 13, 102, 2.5, 'ls');
-  p.t(X, 118, 'Así quedó tu Kindle', 'serif', 44, 17, 'ls');
+  p.esp(X, 60, kiT_(p, 'AJUSTES · TU CONFIGURACIÓN'), 'semi', 13, 102, 2.5, 'ls');
+  p.t(X, 118, kiT_(p, 'Así quedó tu Kindle'), 'serif', 44, 17, 'ls');
   p.caja(X, 140, X + 90, 143, 0, 187);
   var rotulo = function (t, yy) { p.esp(X, yy, t, 'semi', 12, 102, 2, 'ls'); };
-  rotulo('TUS TEMAS DE LECTURA · ' + r.temas.length, 186);
+  rotulo(kiT_(p, 'TUS TEMAS DE LECTURA · {n}', { n: r.temas.length }), 186);
   y = 200;
-  if (!r.temas.length) { p.t(X, y + 26, 'Todavía no eliges temas.', 'lora', 20, 51, 'ls'); y += 40; }
+  if (!r.temas.length) { p.t(X, y + 26, kiT_(p, 'Todavía no eliges temas.'), 'lora', 20, 51, 'ls'); y += 40; }
   else {
     var x = X, fila = 0, H = 36, sep = 8, i;
     for (i = 0; i < r.temas.length; i++) {
@@ -130,13 +130,13 @@ function kbResumenDibujo_(p, X, r) {
       p.t(x + cw / 2, yy + H / 2, t, 'medio', 17, 17, 'mm');
       x += cw + sep;
     }
-    if (i < r.temas.length) p.t(X + ANCHO, y + 2 * (H + sep) + H + 22, '+' + (r.temas.length - i) + ' más', 'medio', 15, 102, 'rs');
+    if (i < r.temas.length) p.t(X + ANCHO, y + 2 * (H + sep) + H + 22, kiT_(p, '+{n} más', { n: r.temas.length - i }), 'medio', 15, 102, 'rs');
     y += (Math.min(fila, 2) + 1) * (H + sep);
   }
   var linea = function (t, yy) { p.t(X, yy, p.corta(t, 'lora', 20, ANCHO), 'lora', 20, 34, 'ls'); };
-  rotulo('TUS FUENTES · ' + r.fuentes.length, y + 26); linea(r.fuentes.length ? r.fuentes.join(' · ') : 'Todavía ninguna.', y + 56);
-  rotulo('TUS LIBROS', y + 100); linea(r.libros ? 'Carpeta «Mis libros» lista' : 'Todavía no creas tu carpeta.', y + 130);
-  rotulo('MI TABLERO', y + 174); linea(r.tablero ? 'Listo' : 'Todavía no lo armas.', y + 204);
+  rotulo(kiT_(p, 'TUS FUENTES · {n}', { n: r.fuentes.length }), y + 26); linea(r.fuentes.length ? r.fuentes.join(' · ') : kiT_(p, 'Todavía ninguna.'), y + 56);
+  rotulo(kiT_(p, 'TUS LIBROS'), y + 100); linea(r.libros ? kiT_(p, 'Carpeta «Mis libros» lista') : kiT_(p, 'Todavía no creas tu carpeta.'), y + 130);
+  rotulo(kiT_(p, 'MI TABLERO'), y + 174); linea(r.tablero ? kiT_(p, 'Listo') : kiT_(p, 'Todavía no lo armas.'), y + 204);
 }
 /* El QR grande a la derecha (también el de Mi tablero vacío, kindlemitablero.js): en píxeles enteros (cada módulo, un
    cuadrado de m × m) con 4 módulos de margen blanco, centrado en (cx, cy) de diseño y de hasta «lado» de ancho. */
@@ -155,7 +155,7 @@ function kbQr_(L, mz, cx, cy, lado, pie) {
   }
   var yb = cy + tot / p.U / 2;
   if (pie) { p.t(cx, yb + 40, pie[0], 'semi', 18, 17, 'ms'); p.t(cx, yb + 68, pie[1], 'lorai', 16, 68, 'ms'); }
-  else p.t(cx, yb + 40, 'Escanéalo con la cámara', 'medio', 16, 68, 'ms');
+  else p.t(cx, yb + 40, kiT_(p, 'Escanéalo con la cámara'), 'medio', 16, 68, 'ms');
 }
 
 /* ── 2. La página del celular (doPost con kindleBienvenida, sin sesión del Hub: el boleto basta) ── */

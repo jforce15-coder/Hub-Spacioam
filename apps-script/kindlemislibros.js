@@ -102,7 +102,7 @@ function kmlParaKindle_(d) {
   var pf = kpfPerfil_(d), pid = kmlPid_(pf), cfg = pid ? kmlCfg_(pid) : null;
   if (!cfg || !cfg.carpeta) return { ok: true, carpeta: false, libros: [] };
   var r = kmlLista_(pid, cfg);
-  if (!r.ok) return r;
+  if (!r.ok) { r.error = kiT_(pf, r.error); return r; }   // el aviso en el idioma de ESTE Kindle
   return { ok: true, carpeta: true, libros: r.libros.map(function (x) { return { id: x.id, n: x.n, b: x.b }; }) };
 }
 /* La primera parte de un libro tiene que ser de su tipo: un EPUB es un zip (PK\3\4), un PDF dice %PDF (en el primer KB) y
@@ -119,31 +119,31 @@ function kmlFormatoOk_(nombre, bytes) {
    op «libro_parte» { libro, desde } → { ok, desde, total, parte (base64, hasta KML_PARTE_) } o { ok: false, estado, error }.
    Solo un libro que está en la carpeta de ESA llave. */
 function kmlParte_(d, id, desde) {
-  var pf = kpfPerfil_(d), pid = kmlPid_(pf), cfg = pid ? kmlCfg_(pid) : null;
-  if (!cfg || !cfg.carpeta) return { ok: false, estado: 404, error: 'Este Kindle no tiene carpeta de libros.' };
-  if (!KML_ID_RX_.test(id)) return { ok: false, estado: 404, error: 'Ese libro no existe.' };
-  if (!/^\d{1,9}$/.test(desde)) return { ok: false, estado: 400, error: 'Falta desde dónde (X-Libro-Desde).' };
+  var pf = kpfPerfil_(d), pid = kmlPid_(pf), cfg = pid ? kmlCfg_(pid) : null;   // los errores en el idioma de ESTE Kindle (kiT_)
+  if (!cfg || !cfg.carpeta) return { ok: false, estado: 404, error: kiT_(pf, 'Este Kindle no tiene carpeta de libros.') };
+  if (!KML_ID_RX_.test(id)) return { ok: false, estado: 404, error: kiT_(pf, 'Ese libro no existe.') };
+  if (!/^\d{1,9}$/.test(desde)) return { ok: false, estado: 400, error: kiT_(pf, 'Falta desde dónde (X-Libro-Desde).') };
   var buscar = function (l) { return l.filter(function (x) { return x.id === id; })[0] || null; };
   var r = kmlLista_(pid, cfg), x = r.ok ? buscar(r.libros) : null;
   if (!x) { r = kmlLista_(pid, cfg, true); x = r.ok ? buscar(r.libros) : null; }   // quizá lo subió hace un momento
-  if (!r.ok) return r;
-  if (!x) return { ok: false, estado: 404, error: 'Ese libro ya no está en tu carpeta.' };
+  if (!r.ok) { r.error = kiT_(pf, r.error); return r; }
+  if (!x) return { ok: false, estado: 404, error: kiT_(pf, 'Ese libro ya no está en tu carpeta.') };
   var a = Number(desde);
-  if (a >= x.b) return { ok: false, estado: 416, error: 'Ese libro ya está completo.' };
+  if (a >= x.b) return { ok: false, estado: 416, error: kiT_(pf, 'Ese libro ya está completo.') };
   var z = Math.min(x.b, a + KML_PARTE_) - 1, n = z - a + 1;
   var c = CacheService.getScriptCache(), kd = 'kml_d_' + pid + '_' + kmtHoy_(), usados = Number(c.get(kd) || 0);
-  if (usados + n > KML_BYTES_DIA_) return { ok: false, estado: 429, error: 'Hoy ya bajaste muchos libros: sigo mañana.' };
+  if (usados + n > KML_BYTES_DIA_) return { ok: false, estado: 429, error: kiT_(pf, 'Hoy ya bajaste muchos libros: sigo mañana.') };
   var resp = null;
   try {
     resp = uf_('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media',
       { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + a + '-' + z } }, 'Kindle · Mis libros');
   } catch (e) { console.error('kmlParte_: ' + e); resp = null; }
   var cod = resp ? resp.getResponseCode() : 0;
-  if (cod !== 206 && cod !== 200) return { ok: false, estado: 502, error: 'Google no me dio el libro ahora: prueba en un rato.' };
+  if (cod !== 206 && cod !== 200) return { ok: false, estado: 502, error: kiT_(pf, 'Google no me dio el libro ahora: prueba en un rato.') };
   var bytes = resp.getContent() || [];
   if (cod === 200 && bytes.length === x.b && (a > 0 || n < x.b)) bytes = bytes.slice(a, z + 1);   // Google mandó el libro entero
-  if (bytes.length !== n) return { ok: false, estado: 502, error: 'Llegó un pedazo raro del libro: prueba otra vez.' };
-  if (a === 0 && !kmlFormatoOk_(x.n, bytes)) return { ok: false, estado: 415, error: 'Ese archivo no es un ' + x.n.split('.').pop().toUpperCase() + ' que el Kindle pueda abrir.' };
+  if (bytes.length !== n) return { ok: false, estado: 502, error: kiT_(pf, 'Llegó un pedazo raro del libro: prueba otra vez.') };
+  if (a === 0 && !kmlFormatoOk_(x.n, bytes)) return { ok: false, estado: 415, error: kiT_(pf, 'Ese archivo no es un {t} que el Kindle pueda abrir.', { t: x.n.split('.').pop().toUpperCase() }) };
   c.put(kd, String(usados + n), 90000);
   return { ok: true, desde: a, total: x.b, parte: Utilities.base64Encode(bytes) };
 }

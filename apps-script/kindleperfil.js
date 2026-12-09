@@ -36,13 +36,14 @@ function kpfNombre_(t) { return String(t == null ? '' : t).replace(/[<>"'`\\]/g,
    principal de hoy) }. Un perfil guardado raro cuenta como familia. */
 function kpfPerfil_(d) {
   var p = d ? d.perfil : null, tipo = p == null ? 'principal' : p && KPF_TIPOS_.indexOf(p.tipo) >= 0 ? p.tipo : 'familia';
-  var reglas = KPF_REGLAS_[tipo], vigente = null;
+  var reglas = KPF_REGLAS_[tipo], vigente = null, idioma = typeof kiIdioma_ === 'function' ? kiIdioma_(d) : 'es';
+  var et = function (t) { return idioma === 'es' ? t : kiT_(idioma, t); };   // las etiquetas del menú en el idioma de ESTE Kindle (KI_EN_VISTAS_)
   return {
     tipo: tipo, nombre: tipo === 'principal' ? '' : kpfNombre_(p && p.nombre), clave: tipo,
     lectura: tipo === 'principal' ? 'principal' : String((d && d.id) || ''),
-    idioma: typeof kiIdioma_ === 'function' ? kiIdioma_(d) : 'es',   // 9-dic-2026: el idioma de ESTE Kindle (kindleidioma.js)
+    idioma: idioma,   // 9-dic-2026: el idioma de ESTE Kindle (kindleidioma.js)
     tablero: tipo === 'familia' ? String((d && d.id) || '') : '',   // el id de Mi tablero (#1170 T6, kindlemitablero.js): solo familia
-    menu: KT_MENU_.map(function (it) { return it[0] === 'spacio' && !reglas.ve.spacio ? [it[0], KPF_MI_TABLERO_] : [it[0], it[1]]; }),
+    menu: KT_MENU_.map(function (it) { return it[0] === 'spacio' && !reglas.ve.spacio ? [it[0], et(KPF_MI_TABLERO_)] : [it[0], et(it[1])]; }),
     ve: function (x) { return reglas.ve[x] === true; },
     permite: function (x) { return reglas.hace[x] === true; },
     puede: function (x) {

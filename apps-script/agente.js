@@ -1674,7 +1674,7 @@ function encargoCerrarConLlamada_(tel, d, resumen) {
   var texto = 'Resumen de mi llamada con ' + e.persona + ':\n\n' + res;
   if (adm) { try { opGuardar_(adm, 'alma', 'llamada', texto, [{ tipo: 'encargo', resumen: 'Encargo cumplido · ' + e.persona }], { tema: e.tema }); } catch (x) {} }
   var dest = normTel_(e.solicitante_tel) || (adm && adm.tels[0]);
-  if (dest) { try { waEnviar_(dest, texto, { tema: e.tema }); } catch (x) { console.error('encargo aviso: ' + x); } }
+  if (dest) { try { waEnviar_(dest, texto, { tema: e.tema, conversa: true }); } catch (x) { console.error('encargo aviso: ' + x); } }
   if (!/(crea|crear|asign|reporte|tarea|program|agend)/i.test(e.objetivo)) encargoTemaCerrar_(e.tema, 'Llamada con ' + e.persona + ': ' + res.slice(0, 300));   // la llamada con la persona es su resultado (no una de Juan)
   /* Lo que el encargo dejaba para después de hablar (crear un reporte, una tarea, asignar a alguien) también se hace. */
   if (adm && adm.tels && adm.tels[0] && /(crea|crear|asign|reporte|tarea|program|agend)/i.test(e.objetivo)) { try { vozSecEncolar_(adm.tels[0], 'Terminé la llamada con ' + e.persona + '. Resumen:\n' + res + '\n\nAhora haz lo que falte del encargo (tareas, reportes, asignaciones). No vuelvas a contactar a ' + e.persona + '. Encargo: ' + e.objetivo); } catch (x) { console.error('encargo después: ' + x); } }

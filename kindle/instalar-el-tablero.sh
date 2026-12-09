@@ -6,6 +6,25 @@
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
 # En un Kindle viejo (5.6.1.1, sin KPM) lo corre KUAL > Pantalla Spacio > Instalar el Tablero, con KOReader ya copiado como carpeta.
 # Lo arma kindle/koreader/armar-instalador-unico.js: no lo edites a mano.
+# El Kindle corre solo los primeros 400 KB de un libro .sh (Juan, 9-dic-2026: «line 8141: syntax error: unexpected end of
+# file»). Esta cabecera es corta: busca este mismo archivo completo en disco, saca el cuerpo y lo corre. Si el archivo
+# llegó cortado (sin su última línea), no toca nada y lo dice.
+LIBRO_EN_DISCO=/mnt/us/documents/instalar-el-tablero.sh
+LIBRO=""
+for L in "$0" "$LIBRO_EN_DISCO" /mnt/us/extensions/pantalla-spacio/instalar-el-tablero.sh; do
+  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "# Fin del instalador (versión 26)" ] && { LIBRO="$L"; break; }
+done
+if [ -z "$LIBRO" ]; then
+  echo "NO: el libro Instalar el Tablero llegó incompleto y no toqué nada."
+  echo "Cópialo otra vez y, antes de desconectar el cable, expulsa el Kindle."
+  exit 1
+fi
+CUERPO="${TMPDIR:-/tmp}/instalar-el-tablero.$$.sh"
+sed -n "/^# ===== CUERPO DEL INSTALADOR =====$/,\$p" "$LIBRO" > "$CUERPO" && sh "$CUERPO"
+R=$?
+rm -f "$CUERPO"
+exit $R
+# ===== CUERPO DEL INSTALADOR =====
 OUT=/mnt/us/instalar-el-tablero.txt
 KO=/mnt/us/koreader
 PLUG="$KO/plugins/tablero.koplugin"
@@ -9022,3 +9041,4 @@ FIN_CONF_SPACIO
   fi
 } > "$OUT" 2>&1
 cat "$OUT"
+# Fin del instalador (versión 26)

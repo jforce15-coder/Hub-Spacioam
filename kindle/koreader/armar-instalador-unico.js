@@ -30,13 +30,19 @@ const EXT_BASE = path.join(__dirname, '..', 'extension', 'pantalla-spacio');
 /* Toda la extensión: lo del paquete de la versión y además config.xml (KUAL la reconoce por él). */
 const EXT_TODO = [['config.xml', 'FIN_CONFIG_SPACIO', false]].concat(KO.EXT_ARCHIVOS);
 const FIN_CONF = 'FIN_CONF_SPACIO';
+/* El Kindle corre solo los primeros 400 KB (409 600 bytes) de un libro .sh y el instalador pesa más (Juan, 9-dic-2026: «line
+   8141: syntax error: unexpected end of file (expecting "fi")», justo donde corta el byte 409 600). La cabecera, corta, busca
+   el archivo entero en disco (su última línea es FIN_LIBRO), copia el cuerpo (desde la línea CUERPO) a /tmp y lo corre. */
+const CUERPO = '# ===== CUERPO DEL INSTALADOR =====';
+const FIN_LIBRO = (v) => '# Fin del instalador (versión ' + v + ')';
+const LIMITE_CABECERA = 16 * 1024;
 
 function armar() {
   const conf = fs.readFileSync(path.join(EXT_BASE, 'config', 'pantalla.conf.ejemplo'), 'utf8');
   if (conf.split('\n').includes(FIN_CONF)) throw new Error(FIN_CONF + ' aparece dentro de pantalla.conf.ejemplo');
   if (!/^LLAVE=$/m.test(conf) || /kdl_[a-f0-9]{8,}/.test(conf)) throw new Error('pantalla.conf.ejemplo tiene que ir con LLAVE= vacío');
   const V = KO.VERSION;
-  return [
+  const texto = [
     '#!/bin/sh',
     '# Name: Instalar el Tablero',
     '# Versión ' + V + ' (las que siguen llegan solas).',
@@ -45,6 +51,25 @@ function armar() {
     '# complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.',
     '# En un Kindle viejo (5.6.1.1, sin KPM) lo corre KUAL > Pantalla Spacio > Instalar el Tablero, con KOReader ya copiado como carpeta.',
     '# Lo arma kindle/koreader/armar-instalador-unico.js: no lo edites a mano.',
+    '# El Kindle corre solo los primeros 400 KB de un libro .sh (Juan, 9-dic-2026: «line 8141: syntax error: unexpected end of',
+    '# file»). Esta cabecera es corta: busca este mismo archivo completo en disco, saca el cuerpo y lo corre. Si el archivo',
+    '# llegó cortado (sin su última línea), no toca nada y lo dice.',
+    'LIBRO_EN_DISCO=/mnt/us/documents/instalar-el-tablero.sh',
+    'LIBRO=""',
+    'for L in "$0" "$LIBRO_EN_DISCO" /mnt/us/extensions/pantalla-spacio/instalar-el-tablero.sh; do',
+    '  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "' + FIN_LIBRO(V) + '" ] && { LIBRO="$L"; break; }',
+    'done',
+    'if [ -z "$LIBRO" ]; then',
+    '  echo "NO: el libro Instalar el Tablero llegó incompleto y no toqué nada."',
+    '  echo "Cópialo otra vez y, antes de desconectar el cable, expulsa el Kindle."',
+    '  exit 1',
+    'fi',
+    'CUERPO="${TMPDIR:-/tmp}/instalar-el-tablero.$$.sh"',
+    'sed -n "/^' + CUERPO + '$/,\\$p" "$LIBRO" > "$CUERPO" && sh "$CUERPO"',
+    'R=$?',
+    'rm -f "$CUERPO"',
+    'exit $R',
+    CUERPO,
     'OUT=/mnt/us/instalar-el-tablero.txt',
     'KO=/mnt/us/koreader',
     'PLUG="$KO/plugins/tablero.koplugin"',
@@ -116,10 +141,15 @@ function armar() {
     '  fi',
     '} > "$OUT" 2>&1',
     'cat "$OUT"',
+    FIN_LIBRO(V),
     ''
   ].join('\n');
+  const cabecera = texto.slice(0, texto.indexOf('\n' + CUERPO + '\n'));
+  if (texto.split('\n').filter(l => l === CUERPO).length !== 1) throw new Error('la línea ' + CUERPO + ' tiene que salir una sola vez');
+  if (Buffer.byteLength(cabecera) > LIMITE_CABECERA) throw new Error('la cabecera del instalador pasa de ' + LIMITE_CABECERA + ' bytes: el Kindle solo corre los primeros 400 KB');
+  return texto;
 }
-module.exports = { armar, DESTINO };
+module.exports = { armar, DESTINO, CUERPO, FIN_LIBRO };
 if (require.main === module) {
   const nuevo = armar();
   if (process.argv.includes('--revisar')) { const ok = fs.existsSync(DESTINO) && fs.readFileSync(DESTINO, 'utf8') === nuevo; process.exit(ok ? 0 : 1); }

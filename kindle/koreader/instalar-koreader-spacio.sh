@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 27 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 28 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -7282,7 +7282,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 27, huella = "05a5a3adca6294070c579b743d4b32b070d431ca2bd1f882a432925c9449909a" }
+return { version = 28, huella = "294d7b455ac114722dce671817283d122b69246cccbb3d9b776ebddf38f71a34" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -7381,7 +7381,32 @@ function Emparejar.motivo(meta, j, conectado)
     local t = j and type(j.error) == "string" and j.error:gsub("%c", " "):sub(1, 160) or nil
     if http == 429 then return "espera", t end
     if http or t then return "error", t end
-    return conectado and "sin_respuesta" or "sin_red"
+    if not conectado then return "sin_red" end
+    return "sin_respuesta", Emparejar.porQue(meta and meta.codigo)
+end
+
+--- Nadie contestó: por qué, en palabras, desde el error de LuaSocket o LuaSec (meta.codigo), como porque() de tablero.sh
+--- (Juan, 9-dic-2026: el Kindle de Christine decía solo «El Hub no contestó» y no se sabía qué arreglar). Con el año del
+--- Kindle antes de 2026 la causa es la fecha (un Kindle viejo que se quedó sin batería vuelve a 2012 o a 1970 y la
+--- conexión segura falla). El error va entre paréntesis, corto y limpio, para leerlo en una foto de la pantalla.
+function Emparejar.porQue(err, ahora)
+    ahora = ahora or os.time()
+    local e = tostring(err or ""):lower():gsub("[^%w%.,:;%-_/ ]", ""):sub(1, 60)
+    local det = e ~= "" and (" (" .. e .. ")") or ""
+    if (tonumber(os.date("%Y", ahora)) or 0) < 2026 then
+        return "La fecha del Kindle está mal (" .. os.date("%Y-%m-%d", ahora) .. "). Corrígela en los ajustes del Kindle (Opciones del dispositivo → Hora del dispositivo) y toca la pantalla." .. det
+    end
+    if e == "sin-archivo" then return "No pude escribir en la memoria del Kindle. Revisa que no esté conectado a la computadora." end
+    if e:find("not known", 1, true) or e:find("nodename", 1, true) or e:find("resolve", 1, true) then
+        return "El Kindle no encuentra el servidor: el wifi está conectado pero no llega a internet." .. det
+    end
+    if e:find("timeout", 1, true) then return "El Hub tardó demasiado en contestar." .. det end
+    if e:find("certificate", 1, true) or e:find("ssl", 1, true) or e:find("handshake", 1, true) or e:find("tls", 1, true) then
+        return "Falló la conexión segura con el Hub." .. det
+    end
+    if e:find("refused", 1, true) or e:find("unreachable", 1, true) then return "No se pudo conectar con el servidor." .. det end
+    if e:find("closed", 1, true) then return "La conexión se cortó." .. det end
+    return "El wifi está conectado, pero el Hub no contestó." .. det
 end
 
 --- ¿Hace falta emparejar? Sí, si no hay llave pero sí la dirección del Worker (la dejó el instalador).
@@ -7433,7 +7458,8 @@ function Emparejar:textos()
     elseif e == "sin_red" then
         return { titulo = "Sin internet", texto = "Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "sin_respuesta" then
-        return { titulo = "El Hub no contestó", texto = "El wifi está conectado, pero el Hub no contestó. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = "El Hub no contestó", texto = (self.error or "El wifi está conectado, pero el Hub no contestó.") .. " Pruebo otra vez en un momento, o toca la pantalla.",
+            abajo = "Fecha del Kindle: " .. os.date("%Y-%m-%d %H:%M") .. ". Mantén el dedo para salir a KOReader." }
     elseif e == "error" then
         return { titulo = "No se pudo", texto = self.error or "Algo falló. Toca la pantalla para probar otra vez.", abajo = "Mantén el dedo para salir a KOReader." }
     end
@@ -7567,6 +7593,8 @@ function Emparejar:fallo(meta, j)
     end
     if estado == "error" then
         self.error = t and (t .. " Toca la pantalla para probar otra vez.") or nil
+    elseif estado == "sin_respuesta" then
+        self.error = t
     end
     self:mostrar(estado)
     return self:programar(SIN_RED_SEG)
@@ -8924,12 +8952,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 27 ] || PISO=27
-      printf "version=27\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 28 ] || PISO=28
+      printf "version=28\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 27. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 28. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

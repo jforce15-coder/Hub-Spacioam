@@ -94,7 +94,32 @@ function Emparejar.motivo(meta, j, conectado)
     local t = j and type(j.error) == "string" and j.error:gsub("%c", " "):sub(1, 160) or nil
     if http == 429 then return "espera", t end
     if http or t then return "error", t end
-    return conectado and "sin_respuesta" or "sin_red"
+    if not conectado then return "sin_red" end
+    return "sin_respuesta", Emparejar.porQue(meta and meta.codigo)
+end
+
+--- Nadie contestó: por qué, en palabras, desde el error de LuaSocket o LuaSec (meta.codigo), como porque() de tablero.sh
+--- (Juan, 9-dic-2026: el Kindle de Christine decía solo «El Hub no contestó» y no se sabía qué arreglar). Con el año del
+--- Kindle antes de 2026 la causa es la fecha (un Kindle viejo que se quedó sin batería vuelve a 2012 o a 1970 y la
+--- conexión segura falla). El error va entre paréntesis, corto y limpio, para leerlo en una foto de la pantalla.
+function Emparejar.porQue(err, ahora)
+    ahora = ahora or os.time()
+    local e = tostring(err or ""):lower():gsub("[^%w%.,:;%-_/ ]", ""):sub(1, 60)
+    local det = e ~= "" and (" (" .. e .. ")") or ""
+    if (tonumber(os.date("%Y", ahora)) or 0) < 2026 then
+        return "La fecha del Kindle está mal (" .. os.date("%Y-%m-%d", ahora) .. "). Corrígela en los ajustes del Kindle (Opciones del dispositivo → Hora del dispositivo) y toca la pantalla." .. det
+    end
+    if e == "sin-archivo" then return "No pude escribir en la memoria del Kindle. Revisa que no esté conectado a la computadora." end
+    if e:find("not known", 1, true) or e:find("nodename", 1, true) or e:find("resolve", 1, true) then
+        return "El Kindle no encuentra el servidor: el wifi está conectado pero no llega a internet." .. det
+    end
+    if e:find("timeout", 1, true) then return "El Hub tardó demasiado en contestar." .. det end
+    if e:find("certificate", 1, true) or e:find("ssl", 1, true) or e:find("handshake", 1, true) or e:find("tls", 1, true) then
+        return "Falló la conexión segura con el Hub." .. det
+    end
+    if e:find("refused", 1, true) or e:find("unreachable", 1, true) then return "No se pudo conectar con el servidor." .. det end
+    if e:find("closed", 1, true) then return "La conexión se cortó." .. det end
+    return "El wifi está conectado, pero el Hub no contestó." .. det
 end
 
 --- ¿Hace falta emparejar? Sí, si no hay llave pero sí la dirección del Worker (la dejó el instalador).
@@ -146,7 +171,8 @@ function Emparejar:textos()
     elseif e == "sin_red" then
         return { titulo = "Sin internet", texto = "Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
     elseif e == "sin_respuesta" then
-        return { titulo = "El Hub no contestó", texto = "El wifi está conectado, pero el Hub no contestó. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = "El Hub no contestó", texto = (self.error or "El wifi está conectado, pero el Hub no contestó.") .. " Pruebo otra vez en un momento, o toca la pantalla.",
+            abajo = "Fecha del Kindle: " .. os.date("%Y-%m-%d %H:%M") .. ". Mantén el dedo para salir a KOReader." }
     elseif e == "error" then
         return { titulo = "No se pudo", texto = self.error or "Algo falló. Toca la pantalla para probar otra vez.", abajo = "Mantén el dedo para salir a KOReader." }
     end
@@ -280,6 +306,8 @@ function Emparejar:fallo(meta, j)
     end
     if estado == "error" then
         self.error = t and (t .. " Toca la pantalla para probar otra vez.") or nil
+    elseif estado == "sin_respuesta" then
+        self.error = t
     end
     self:mostrar(estado)
     return self:programar(SIN_RED_SEG)

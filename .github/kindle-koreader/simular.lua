@@ -993,6 +993,17 @@ ok(E.estado == "sin_red" and textos(E):find("Sin internet", 1, true), "8 · sin 
 local llaveAntes = E.pendiente
 HUB.emp.mudo = true; E:onToque(); correr(); HUB.emp.mudo = nil
 ok(E.estado == "sin_respuesta" and textos(E):find("El Hub no contestó", 1, true) and not textos(E):find("Sin internet", 1, true), "8 · con wifi y sin respuesta: «El Hub no contestó» (no «Sin internet»)")
+-- 9-dic-2026 (Kindle de Christine): sin respuesta, la pantalla dice la causa en palabras, el error corto y la fecha del Kindle.
+ok(textos(E):find("tardó demasiado", 1, true) and textos(E):find("(timeout)", 1, true) and textos(E):find("Fecha del Kindle: " .. os.date("%Y-%m-%d"), 1, true),
+    "8 · sin respuesta: dice la causa («tardó demasiado»), el error de LuaSocket entre paréntesis y la fecha del Kindle")
+do
+    local P, hoy, viejo = E.porQue, os.time{ year = 2026, month = 12, day = 9, hour = 12 }, os.time{ year = 2012, month = 1, day = 3, hour = 12 }
+    ok(P("certificate verify failed", viejo):find("La fecha del Kindle está mal (2012-01-03)", 1, true) and P(nil, viejo):find("fecha del Kindle está mal", 1, true)
+        and P("certificate verify failed", hoy):find("conexión segura", 1, true) and P("host or service not provided, or not known", hoy):find("no encuentra el servidor", 1, true)
+        and P("connection refused", hoy):find("No se pudo conectar", 1, true) and P("closed", hoy):find("se cortó", 1, true) and P("sin-archivo", hoy):find("memoria del Kindle", 1, true)
+        and P("algo <raro>\n" .. string.rep("x", 200), hoy):find("(algo raro", 1, true) and not P("algo <raro>", hoy):find("<", 1, true) and #P(string.rep("x", 500), hoy) < 200,
+        "8 · porQue: año antes de 2026 = la fecha; certificado, nombre, conexión, corte y memoria en palabras; el error va limpio y corto")
+end
 HUB.emp.falla = "Hay muchos Kindle esperando su aprobación: aprueba uno o espera 10 minutos."
 E:onToque(); correr()
 local tf = textos(E)

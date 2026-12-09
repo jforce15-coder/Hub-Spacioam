@@ -90,6 +90,7 @@ function UIManager:setDirty(w, r, region) registro.sucio[#registro.sucio + 1] = 
 function UIManager:preventStandby() prevent = prevent + 1 end
 function UIManager:allowStandby() assert(prevent > 0, "allowStandby sin preventStandby"); prevent = prevent - 1 end
 function UIManager:quit(c) registro.salio = c or 0 end
+function UIManager:restartKOReader() registro.reabrio = (registro.reabrio or 0) + 1 end
 --- Corre lo programado: primero lo de 0 s; con «todo», también lo de más tiempo (como si pasaran los minutos).
 local function correr(todo, max)
     for _ = 1, max or 50 do
@@ -347,6 +348,8 @@ local preload = {
                         t.sink(cuerpo); t.sink(nil); return 1, 409, cab, "HTTP/1.1 409"
                     end
                     cuerpo = JSON.encode({ ok = true, texto = b.z == "d1a" and "Listo: Aire del cuarto, apagado." or "Listo: Luz sala, prendido.", boleto = nuevoBoleto() })
+                elseif b.accion == "idioma" then   -- 9-dic-2026 · Ajustes → Idioma · Language
+                    cuerpo = JSON.encode(HUB.idioma_falla and { ok = false, error = "Ese idioma no existe: español o inglés." } or { ok = true, texto = "Done: the dashboard is now in English.", idioma = b.i })
                 elseif b.accion == "lectura_temas" then   -- Ronda 10 · Mis temas: «Listo»
                     cuerpo = JSON.encode(HUB.temas_falla and { ok = false, error = "No se pudo: son 11 temas: el máximo es 10 por semana." } or { ok = true, texto = "Listo: 10 temas para la Lectura del sábado." })
                 else
@@ -1059,6 +1062,32 @@ local abiertas = {}
 local Aj2 = require("tablero_ajustes"):new{ app = { version = function() return 9 end, abrirVista = function(_, v) abiertas[#abiertas + 1] = v end } }
 local f1 = Aj2:filas()[1]
 f1.accion()
+-- 9-dic-2026 · Idioma · Language en Ajustes (Juan: «se debe poder cambiar en la configuración del tablero»).
+do
+    local Idioma = require("tablero_idioma")
+    local fi = Aj2:filas()[2]
+    ok(fi.titulo == "Idioma · Language" and fi.opciones and fi.elegida() == "es" and ta:find("English", 1, true) and ta:find("Español", 1, true),
+        "8 · Ajustes de familia: después de «Configurar desde el celular», «Idioma · Language» con Español (elegido) y English")
+    local na = #(registro.acciones_hub or {})
+    Aj2:cambiarIdioma("en"); correr()
+    local ai = (registro.acciones_hub or {})[na + 1] or {}
+    local pa
+    for k = #registro.pedidos, 1, -1 do if registro.pedidos[k].url == PUENTE .. "accion" then pa = registro.pedidos[k]; break end end
+    ok(ai.accion == "idioma" and ai.i == "en" and pa and pa.headers["X-Kindle-Llave"] == LLF and not pa.cuerpo:find("kdl_", 1, true)
+        and Idioma.actual() == "en" and (Comun.leerArchivo(Comun.ruta("idioma.txt")) or "") == "en\n" and G_reader_settings.d.language == "en" and programado(2),
+        "8 · tocar English: le avisa al Hub (POST /accion {accion: idioma, i: en}, la llave solo en el encabezado), lo guarda en el Kindle, pone KOReader en inglés y lo reabre")
+    ok(Idioma.t("Idioma · Language") == "Language · Idioma" and Aj2:filas()[2].titulo == "Language · Idioma" and Idioma.t("Sin traducción {n}", { n = 3 }) == "Sin traducción 3",
+        "8 · en inglés, lo que dibuja el Kindle sale de Idioma.t (sin inglés, el español; {n} se cambia)")
+    HUB.idioma_falla = true
+    local function quitarReabrir() for k = #cola, 1, -1 do if cola[k].s == 2 then table.remove(cola, k) end end end
+    quitarReabrir()
+    Aj2:cambiarIdioma("es"); correr()
+    ok(Idioma.actual() == "en" and not programado(2) and G_reader_settings.d.language == "en", "8 · si el Hub dice que no, el Kindle no cambia de idioma ni reabre KOReader")
+    HUB.idioma_falla = nil
+    Aj2:cambiarIdioma("es"); correr()
+    local volvio = programado(2); quitarReabrir()
+    ok(volvio and Idioma.actual() == "es" and G_reader_settings.d.language == "es" and Idioma.t("Idioma · Language") == "Idioma · Language", "8 · y de vuelta a Español")
+end
 ok(ta:find("Configurar desde el celular", 1, true) and f1.titulo == "Configurar desde el celular" and abiertas[1] == "configurar",
     "8 · Ajustes de un Kindle de familia empieza con «Configurar desde el celular», que abre el QR (vista «configurar»)")
 -- El menú también llega con cada pantalla (X-Tablero-Menu): el de un principal trae Spacio y la marca.
@@ -1067,7 +1096,7 @@ T8:bajarTablero(); correr()
 ok(Comun.nombre("spacio") == "Spacio" and Comun.marca() == "Spacio" and Comun.titulo() == "Tablero Spacio" and (Comun.leerArchivo(Comun.ruta("menu.txt")) or "") == HUB.menu, "8 · el menú del perfil llega también con el tablero (X-Tablero-Menu) y queda guardado para usarlo sin red")
 local filasP = require("tablero_ajustes"):new{ app = { version = function() return 9 end } }:filas()
 local hayConf = false; for _, f in ipairs(filasP) do if f.titulo == "Configurar desde el celular" then hayConf = true end end
-ok(not hayConf and filasP[1].titulo == "Ir al Kindle", "8 · el Kindle del principal no tiene «Configurar desde el celular» (lo suyo se cambia en la app de Alma)")
+ok(not hayConf and filasP[1].titulo == "Idioma · Language" and filasP[2].titulo == "Ir al Kindle", "8 · el Kindle del principal no tiene «Configurar desde el celular» (lo suyo se cambia en la app de Alma); empieza con el idioma")
 HUB.menu = nil
 UIManager:close(T8)
 Comun.olvidarMenu()
@@ -1632,23 +1661,23 @@ local function boton(w)
     return l
 end
 local bs = boton(A)
--- filas: 1 Ir al Kindle (1 botón), 2-5 Sí/No (2 cada una), 6 Buscar, 7 Abrir
-ok(#bs == 1 + 4 * 2 + 2, "13 · 11 botones: Ir al Kindle, 4 × (Sí, No), Buscar y Abrir")
+-- filas: 1 Idioma (Español, English), 2 Ir al Kindle (1 botón), 3-6 Sí/No (2 cada una), 7 Buscar, 8 Abrir
+ok(#bs == 2 + 1 + 4 * 2 + 2, "13 · 13 botones: Español, English, Ir al Kindle, 4 × (Sí, No), Buscar y Abrir")
 ok(Brillo.encendido(), "13 · «Bajar el brillo poco a poco»: Sí de fábrica")
-bs[7].accion()   -- fila 4 (brillo), «No»
+bs[9].accion()   -- fila 5 (brillo), «No»
 ok(G_reader_settings.d.tablero_spacio_brillo == false and not Brillo.encendido(), "13 · tocar «No» en el brillo lo apaga")
-bs = boton(arriba()); bs[6].accion()
-ok(Brillo.encendido(), "13 · y «Sí» lo prende otra vez")
-bs = boton(arriba()); bs[9].accion()
-ok(not Sistema.usbActivo(), "13 · «Al conectar la computadora, pasar al modo USB»: No")
 bs = boton(arriba()); bs[8].accion()
+ok(Brillo.encendido(), "13 · y «Sí» lo prende otra vez")
+bs = boton(arriba()); bs[11].accion()
+ok(not Sistema.usbActivo(), "13 · «Al conectar la computadora, pasar al modo USB»: No")
+bs = boton(arriba()); bs[10].accion()
 ok(Sistema.usbActivo(), "13 · y Sí otra vez")
 local nc = #registro.comandos
 Comun.EXT = TMP .. "/ext"; Comun.AUTO = Comun.EXT .. "/config/koreader.auto"; os.remove(Comun.AUTO)
-bs = boton(arriba()); bs[2].accion()
+bs = boton(arriba()); bs[4].accion()
 ok(Comun.autoActivo() and table.concat(registro.comandos, "\n", nc + 1):find("arranque_si", 1, true) and Comun.descansoActivo(), "13 · «Abrir KOReader al prender y al cargar: Sí» pone koreader.auto, el arranque y la pantalla de descanso (como el menú de KOReader)")
 -- Ir al Kindle: pregunta y cierra KOReader limpio
-A = arriba(); boton(A)[1].accion()
+A = arriba(); boton(A)[3].accion()
 local cb = dialogo()
 ok(cb and cb.ok_text == "Ir al Kindle" and cb.text:find("Vuelve solo al conectar el cargador", 1, true), "13 · «Ir al Kindle» pregunta antes (y dice cómo vuelve)")
 local cerrados = {}
@@ -1702,13 +1731,13 @@ FileManager.instance:onHome(); correr()
 ok(arriba() and arriba().name == "tablero_spacio", "13 · la casita de KOReader (Inicio del explorador) lleva al tablero")
 -- Ajustes › Explorador de archivos: se queda en el explorador
 arriba().app:abrirAjustes(); correr()
-A = arriba(); boton(A)[11].accion(); correr()
+A = arriba(); boton(A)[13].accion(); correr()
 ok(arriba() == nil and Screen:getRotationMode() == 0, "13 · «Explorador de archivos de KOReader» deja el explorador")
 ReaderUI.instance = R
 arriba(); R.onHome = function() a_inicio = a_inicio + 1 end
 pl.app = nil
 p1:onTableroSpacioAbrir(); correr(); arriba().app:abrirAjustes(); correr()
-boton(arriba())[11].accion(); correr()
+boton(arriba())[13].accion(); correr()
 ReaderUI.instance = nil
 FileManager.instance = FileManagerUI:new{}
 Tablero:new{ ui = FileManager.instance }; correr()

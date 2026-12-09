@@ -52,6 +52,12 @@ function Ajustes:filas()
         { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
           boton = "Abrir", accion = function() app:explorador() end },
     }
+    -- 9-dic-2026 (Juan: «se debe poder cambiar en la configuración del tablero»): el idioma, arriba de todo y con el
+    -- nombre en los dos idiomas para encontrarlo aunque no se lea el otro. Cambia el Hub, el Kindle y KOReader.
+    local Idioma = require("tablero_idioma")
+    table.insert(filas, 1, { titulo = Idioma.t("Idioma · Language"), sub = Idioma.t("El idioma del tablero, de sus pantallas y de los menús de KOReader."),
+        opciones = { { "Español", "es" }, { "English", "en" } }, elegida = function() return Idioma.actual() end,
+        elegir = function(i) self:cambiarIdioma(i) end })
     if marca == "" then   -- #1170 T4: un Kindle de familia se configura desde el celular
         table.insert(filas, 1, { titulo = "Configurar desde el celular", sub = "Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros.",
             boton = "Ver el código", lleno = true, accion = function() app:abrirVista("configurar") end })
@@ -100,7 +106,12 @@ function Ajustes:armar()
         local ty = fy + math.floor((fh - bh) / 2)
         local s = self:poner(self:texto(f.titulo, self.f.ajuste, BLANCO, texto_w), x0, fy + math.floor(fh * 0.14))
         self:poner(self:parrafo(f.sub, self.f.sub, texto_w, 2, FONDO, SUAVE), x0, fy + math.floor(fh * 0.14) + s.h + 2)
-        if f.valor then
+        if f.opciones then   -- dos opciones con su nombre (Idioma: Español / English)
+            local e = f.elegida()
+            for k, op in ipairs(f.opciones) do
+                self:botonTexto(x1 - (3 - k) * bw - (2 - k) * L.g, ty, bw, bh, op[1], e == op[2], function() f.elegir(op[2]) end)
+            end
+        elseif f.valor then
             local si = f.valor() and true or false
             self:botonTexto(x1 - 2 * bw - L.g, ty, bw, bh, "Sí", si, function() self:cambiar(f, true) end)
             self:botonTexto(x1 - bw, ty, bw, bh, "No", not si, function() self:cambiar(f, false) end)
@@ -116,6 +127,18 @@ end
 function Ajustes:cambiar(f, si)
     if (f.valor() and true or false) ~= si then f.poner(si) end
     if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
+end
+
+--- Idioma · Language: lo cambia el Hub, el Kindle y KOReader (tablero_idioma.lua); KOReader se reabre solo.
+function Ajustes:cambiarIdioma(i)
+    local Idioma = require("tablero_idioma")
+    if i == Idioma.actual() then return end
+    local InfoMessage = require("ui/widget/infomessage")
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Un momento…"), timeout = 2 })
+    Idioma.cambiar(i, function(ok, texto)
+        if texto then UIManager:show(InfoMessage:new{ text = texto, timeout = ok and 2 or 6 }) end
+        if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
+    end)
 end
 
 function Ajustes:preguntarKindle()

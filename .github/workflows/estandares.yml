@@ -325,6 +325,10 @@ jobs:
         # 29-nov-2026, Ronda 3: KOReader es el «sistema» del tablero del Kindle de Juan (kindle/koreader/tablero.koplugin).
         run: node .github/kindle-koreader.js
 
+      - name: Idioma de cada Kindle, español o inglés desde Ajustes del tablero, cada texto de kiT_ e Idioma.t con su inglés, solo es o en y el Worker cerrado (dobles)
+        # 9-dic-2026, specs/2026-12-09-kindle-ingles: el Kindle de Christine en inglés (kindleidioma.js, tablero_idioma.lua).
+        run: node .github/kindle-idioma.js
+
       - name: Actualización automática del Kindle, solo con nuestra firma, solo versiones más nuevas, solo las rutas de la lista, sha256 por archivo, respaldo y vuelta atrás, y la versión subida si cambió el paquete (dobles)
         # 29-nov-2026: el Kindle de Juan baja solo las versiones nuevas del tablero (kindle/ota/empacar.js, tablero_ota.lua, tablero.sh).
         run: |

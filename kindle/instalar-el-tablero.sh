@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar el Tablero
-# Versión 28 (las que siguen llegan solas).
+# Versión 29 (las que siguen llegan solas).
 # Author: Spacio AM
 # Instala todo de una vez en un Kindle liberado con WinterBreak2 (sin KUAL ni MRPI): KOReader si falta (con KPM), el
 # complemento del tablero y la carpeta del tablero. No lleva llaves: el tablero muestra un código y el Kindle recibe su llave sola.
@@ -12,7 +12,7 @@
 LIBRO_EN_DISCO=/mnt/us/documents/instalar-el-tablero.sh
 LIBRO=""
 for L in "$0" "$LIBRO_EN_DISCO" /mnt/us/extensions/pantalla-spacio/instalar-el-tablero.sh; do
-  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "# Fin del instalador (versión 28)" ] && { LIBRO="$L"; break; }
+  [ -f "$L" ] && [ "$(tail -n 1 "$L")" = "# Fin del instalador (versión 29)" ] && { LIBRO="$L"; break; }
 done
 if [ -z "$LIBRO" ]; then
   echo "NO: el libro Instalar el Tablero llegó incompleto y no toqué nada."
@@ -5880,6 +5880,12 @@ function Ajustes:filas()
         { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
           boton = "Abrir", accion = function() app:explorador() end },
     }
+    -- 9-dic-2026 (Juan: «se debe poder cambiar en la configuración del tablero»): el idioma, arriba de todo y con el
+    -- nombre en los dos idiomas para encontrarlo aunque no se lea el otro. Cambia el Hub, el Kindle y KOReader.
+    local Idioma = require("tablero_idioma")
+    table.insert(filas, 1, { titulo = Idioma.t("Idioma · Language"), sub = Idioma.t("El idioma del tablero, de sus pantallas y de los menús de KOReader."),
+        opciones = { { "Español", "es" }, { "English", "en" } }, elegida = function() return Idioma.actual() end,
+        elegir = function(i) self:cambiarIdioma(i) end })
     if marca == "" then   -- #1170 T4: un Kindle de familia se configura desde el celular
         table.insert(filas, 1, { titulo = "Configurar desde el celular", sub = "Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros.",
             boton = "Ver el código", lleno = true, accion = function() app:abrirVista("configurar") end })
@@ -5928,7 +5934,12 @@ function Ajustes:armar()
         local ty = fy + math.floor((fh - bh) / 2)
         local s = self:poner(self:texto(f.titulo, self.f.ajuste, BLANCO, texto_w), x0, fy + math.floor(fh * 0.14))
         self:poner(self:parrafo(f.sub, self.f.sub, texto_w, 2, FONDO, SUAVE), x0, fy + math.floor(fh * 0.14) + s.h + 2)
-        if f.valor then
+        if f.opciones then   -- dos opciones con su nombre (Idioma: Español / English)
+            local e = f.elegida()
+            for k, op in ipairs(f.opciones) do
+                self:botonTexto(x1 - (3 - k) * bw - (2 - k) * L.g, ty, bw, bh, op[1], e == op[2], function() f.elegir(op[2]) end)
+            end
+        elseif f.valor then
             local si = f.valor() and true or false
             self:botonTexto(x1 - 2 * bw - L.g, ty, bw, bh, "Sí", si, function() self:cambiar(f, true) end)
             self:botonTexto(x1 - bw, ty, bw, bh, "No", not si, function() self:cambiar(f, false) end)
@@ -5944,6 +5955,18 @@ end
 function Ajustes:cambiar(f, si)
     if (f.valor() and true or false) ~= si then f.poner(si) end
     if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
+end
+
+--- Idioma · Language: lo cambia el Hub, el Kindle y KOReader (tablero_idioma.lua); KOReader se reabre solo.
+function Ajustes:cambiarIdioma(i)
+    local Idioma = require("tablero_idioma")
+    if i == Idioma.actual() then return end
+    local InfoMessage = require("ui/widget/infomessage")
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Un momento…"), timeout = 2 })
+    Idioma.cambiar(i, function(ok, texto)
+        if texto then UIManager:show(InfoMessage:new{ text = texto, timeout = ok and 2 or 6 }) end
+        if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
+    end)
 end
 
 function Ajustes:preguntarKindle()
@@ -7319,7 +7342,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 28, huella = "294d7b455ac114722dce671817283d122b69246cccbb3d9b776ebddf38f71a34" }
+return { version = 29, huella = "b6e3cf79dc8b1ffcacf3baa60e2b3e7f28543363df5fdfd28b33511043a75f09" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -7985,6 +8008,107 @@ function MisLibros.bajarParte(it)
 end
 
 return MisLibros
+FIN_TABLERO_KOREADER
+    cat > "$NUEVO/tablero_idioma.lua" <<'FIN_TABLERO_KOREADER'
+--[[
+Tablero Spacio · el idioma de este Kindle (Spacio AM, Juan 9-dic-2026, specs/2026-12-09-kindle-ingles).
+Juan: «el idioma del tablero para el Kindle de Christine en inglés» y «se debe poder cambiar en la configuración del
+tablero» (sin entrar a los ajustes del Kindle ni de KOReader).
+· El idioma vive en la caché del complemento (idioma.txt: «es» o «en»; sin archivo, español) y en la llave del Hub
+  (d.idioma, kindleidioma.js): el Hub dibuja sus pantallas en ese idioma.
+· Idioma.cambiar(i) (Ajustes → Idioma · Language): primero el Hub (POST /accion {accion = "idioma", i}); con su «sí»,
+  guarda aquí, pone el idioma de KOReader (G_reader_settings «language») y reabre KOReader para que sus menús cambien.
+· UN solo lugar traduce lo que dibuja el Kindle: Idioma.t("texto en español", vars). Si no hay inglés, sale el español.
+  {nombre} se cambia por vars.nombre. El check .github/kindle-idioma.js revisa que cada Idioma.t con un texto escrito
+  tenga su inglés en EN.
+--]]
+
+local Comun = require("tablero_comun")
+
+local Idioma = {}
+local ARCHIVO = "idioma.txt"
+local KOREADER = { es = "es", en = "en" }   -- el código de idioma de KOReader para cada uno
+
+--- Español → inglés de lo que dibuja el Kindle. Cada pantalla agrega aquí sus textos.
+local EN = {
+    ["Idioma · Language"] = "Language · Idioma",
+    ["El idioma del tablero, de sus pantallas y de los menús de KOReader."] = "The language of the dashboard, its screens and the KOReader menus.",
+    ["Español"] = "Español",
+    ["English"] = "English",
+    ["Un momento…"] = "One moment…",
+    ["Listo. KOReader se reabre en español."] = "Done. KOReader restarts in English.",
+    ["No se pudo: no hay internet, prueba otra vez."] = "Could not: no internet, try again.",
+    ["No se pudo: el Hub no respondió, prueba otra vez."] = "Could not: the Hub did not answer, try again.",
+}
+Idioma.EN = EN
+
+local cache
+--- «es» o «en».
+function Idioma.actual()
+    if cache then return cache end
+    local t = (Comun.leerArchivo(Comun.ruta(ARCHIVO)) or ""):match("^%s*(%a%a)")
+    cache = KOREADER[t or ""] and t or "es"
+    return cache
+end
+
+function Idioma.esIngles() return Idioma.actual() == "en" end
+
+--- El texto en el idioma de este Kindle (i: otro idioma, para probar).
+function Idioma.t(es, vars, i)
+    local t = tostring(es or "")
+    if (i or Idioma.actual()) == "en" and EN[t] then t = EN[t] end
+    if vars then t = t:gsub("{(%w+)}", function(k) local v = vars[k]; return v ~= nil and tostring(v) or nil end) end
+    return t
+end
+
+--- Guarda el idioma aquí y en KOReader (sin el Hub). → sí/no.
+function Idioma.poner(i)
+    if not KOREADER[i] then return false end
+    if not Comun.guardarArchivo(Comun.ruta(ARCHIVO), i .. "\n") then return false end
+    cache = i
+    if G_reader_settings then G_reader_settings:saveSetting("language", KOREADER[i]) end
+    return true
+end
+
+--- Ajustes → Idioma · Language: el Hub primero; con su «sí», aquí y en KOReader, y KOReader se reabre.
+--- alListo(ok, texto) dice lo que pasó (para la nota de Ajustes).
+function Idioma.cambiar(i, alListo, intento)
+    alListo = alListo or function() end
+    if not KOREADER[i] then return alListo(false) end
+    if i == Idioma.actual() then return alListo(true) end
+    local cfg = Comun.config()
+    local function aplicar()
+        if not Idioma.poner(i) then return alListo(false) end
+        alListo(true, Idioma.t("Listo. KOReader se reabre en español."))
+        local UIManager = require("ui/uimanager")
+        UIManager:scheduleIn(2, function() UIManager:restartKOReader() end)
+    end
+    if not cfg then return aplicar() end   -- sin llave todavía (emparejando): solo aquí
+    local Red = require("tablero_red")
+    local destino = Comun.ruta("idioma.json")
+    local lanzado = Red.bajar{
+        url = cfg.puente .. "accion",
+        cuerpo = require("json").encode({ accion = "idioma", i = i }),
+        cabeceras = Red.cabecerasWorker(cfg, { ["Content-Type"] = "application/json" }),
+        destino = destino,
+        tipo = "json",
+        siempre = true,
+        alListo = function(_, meta)
+            local okd, r = pcall(function() return require("json").decode(Comun.leerArchivo(destino)) end)
+            os.remove(destino)
+            if okd and type(r) == "table" and r.ok then return aplicar() end
+            if okd and type(r) == "table" and r.error then return alListo(false, tostring(r.error)) end
+            alListo(false, Idioma.t(tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez."))
+        end,
+    }
+    -- Otra bajada en curso (una pantalla del tablero): espera a que termine, hasta 30 s.
+    if lanzado == false then
+        if (intento or 0) >= 30 then return alListo(false, Idioma.t("No se pudo: el Hub no respondió, prueba otra vez.")) end
+        require("ui/uimanager"):scheduleIn(1, function() Idioma.cambiar(i, alListo, (intento or 0) + 1) end)
+    end
+end
+
+return Idioma
 FIN_TABLERO_KOREADER
     rm -rf "$PLUG.viejo"
     [ -d "$PLUG" ] && mv "$PLUG" "$PLUG.viejo"
@@ -9050,15 +9174,15 @@ FIN_CONF_SPACIO
     # 4. KOReader como pantalla por defecto y la versión de la actualización automática
     echo 1 > "$EXT/config/koreader.auto"
     PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-    [ -n "$PISO" ] && [ "$PISO" -gt 28 ] || PISO=28
-    printf "version=28\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+    [ -n "$PISO" ] && [ "$PISO" -gt 29 ] || PISO=29
+    printf "version=29\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
     rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
     P="$EXT/cache/vigilar.pid"
     if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
     SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1
     SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1
-    echo "Versión 28. Desde ahora el tablero se actualiza solo."
+    echo "Versión 29. Desde ahora el tablero se actualiza solo."
     if grep -q "^LLAVE=kdl_" "$EXT/config/pantalla.conf" 2>/dev/null; then
       echo "LISTO. Este Kindle ya estaba aprobado: KOReader abre el tablero en un momento."
     else
@@ -9071,4 +9195,4 @@ FIN_CONF_SPACIO
   fi
 } > "$OUT" 2>&1
 cat "$OUT"
-# Fin del instalador (versión 28)
+# Fin del instalador (versión 29)

@@ -30,7 +30,7 @@
    Check: .github/kindle-pantalla.js (sección 9). Nombres con kx. */
 var KX_BOLETO_S_ = 600, KX_MUSICA_MIN_ = 20;
 var KX_CONTROLES_ = { anterior: 'previous', play: 'play', pausa: 'pause', siguiente: 'next' };
-var KX_ACCIONES_ = ['casa', 'musica', 'lectura_temas'];
+var KX_ACCIONES_ = ['casa', 'musica', 'lectura_temas', 'idioma'];
 var KX_LLAVE_VIEJA_ = 'No se pudo: esta llave no la creó el administrador principal de hoy. Crea otra en la app de Alma: Ajustes → Kindle.';
 var KX_NO_PERFIL_ = {};
 var KX_REFRESCAR_ = 'Actualizando Casa…';
@@ -103,6 +103,11 @@ function kxAccion_(d, c) {
     if (m.ok) return { ok: true, texto: /ya estaba/i.test(String(m.hecho || '')) ? String(m.hecho) : KX_MUSICA_HECHO_[ctl] };
     var sinDisp = typeof MUSICA_SIN_DISPOSITIVO_ !== 'undefined' && m.error === MUSICA_SIN_DISPOSITIVO_;
     return { ok: false, estado: 200, error: sinDisp ? 'No se pudo: no hay ningún Spotify despierto. Ábrelo en el teléfono y prueba otra vez.' : 'No se pudo: ' + kxMinuscula_(m.error || 'Spotify no respondió, prueba otra vez.') };
+  }
+  if (accion === 'idioma') {   // 9-dic-2026 (kindleidioma.js): Ajustes del tablero → Idioma · Language
+    var di = kiCambiar_(d.id, String(c.i || ''));
+    if (!di) return { ok: false, estado: 400, error: kiT_(d, 'Ese idioma no existe: español o inglés.') };
+    return { ok: true, texto: kiT_(di, 'Listo: el tablero queda en español.'), idioma: kiIdioma_(di) };
   }
   if (accion === 'lectura_temas') {   // Ronda 10 · Mis temas: «Listo» guarda los temas marcados (z = la máscara; lectura.js valida contra el catálogo)
     var rt = lecturaFavoritosMascara_(String(c.z || ''), pf);   // #1170 T5: en la Lectura de ESE perfil

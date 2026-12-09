@@ -44,6 +44,9 @@
    13. (5-dic-2026) Nuestra semana: siempre primero y fuera del tope de 10, de los PR unidos y del registro, con las
       citas y los enlaces de los datos (nunca del modelo), sin el modelo sale igual y un Kindle de familia no la ve; los
       temas «Anthropic y Claude» y «Empresas que innovan» en el catálogo; Forrest Frank en Fe como maestro de la fe.
+   14. (9-dic-2026, specs/2026-12-09-kindle-ingles T4) un Kindle de familia en inglés: pide al modelo inglés (sus temas se
+      arman aparte, «<id>~en»), ve nombres de temas, textos fijos y fechas en inglés y su EPUB dice lang «en»; el principal
+      y una familia en español quedan iguales (mismo pedido, mismo EPUB) y cada tema del catálogo tiene su inglés.
    node .github/lectura.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -112,7 +115,9 @@ function caja(o) {
     acortarEnTexto_: t => t, adminsOp_: () => [{ email: 'juan@prueba.test', principal: true }, { email: 'ana@prueba.test' }]
   };
   vm.createContext(ctx);
-  vm.runInContext(leer('candado.js') + '\n' + sacar('paraclaude.js', ['esAdminPrincipal_']) + '\n' + leer('lectura.js'), ctx);
+  /* El idioma de cada Kindle (kindleidioma*.js: kiIdioma_, kiT_, kiFecha_ y los diccionarios, T4 kindle-ingles). */
+  const idioma = fs.readdirSync(DIR).filter(f => /^kindleidioma.*\.js$/.test(f)).sort().map(leer).join('\n');
+  vm.runInContext(leer('candado.js') + '\n' + sacar('paraclaude.js', ['esAdminPrincipal_']) + '\n' + idioma + '\n' + leer('lectura.js'), ctx);
   return { ctx, props, pedidos, ia, correos, activadores, drive, cache, run: (src, extra) => { Object.assign(ctx, extra || {}); return vm.runInContext(src, ctx); } };
 }
 
@@ -864,6 +869,75 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   const uFe = (c3.ia.find(x => /TEMA: Fe y espiritualidad/.test(x.user)) || {}).user || '';
   ok(/ENFOQUE: el enfoque viejo guardado/.test(uFe) && uFe.indexOf('ENFOQUE FIJO') > 0 && uFe.indexOf(FIJO) > 0 && !(c3.ia.find(x => /TEMA: Renta/.test(x.user)) || { user: '' }).user.includes('ENFOQUE FIJO'),
     '13 · el enfoque de maestro de la fe vale para todo el tema aunque la configuración guardada tenga otro (y solo en Fe)');
+}
+
+/* 14 · Lectura en inglés (Juan, 9-dic-2026, specs/2026-12-09-kindle-ingles T4): un Kindle de familia con su llave en inglés */
+{ const pfDe = d => ({ tipo: d.perfil ? 'familia' : 'principal', lectura: d.perfil ? d.id : 'principal' });
+  const ia = u => { const en = /IDIOMA: inglés/.test(u), t = (/TEMA: (.*)/.exec(u) || [])[1] || ''; return '{"piezas":[{"n":1,"titulo":"' + (en ? 'English piece · ' : 'Pieza en español · ') + t + '","bajada":"b","resumen":"R."}]}'; };
+  const props = () => ({ LECTURA_FAVORITOS: JSON.stringify(['renta', 'ia']), LECTURA_PERFIL_pana: JSON.stringify({ fav: ['ia', 'crianza'] }), LECTURA_PERFIL_pbea: JSON.stringify({ fav: ['ia'] }) });
+  const armar = enIngles => {
+    const PANT = [{ id: 'pjuan', huella: 'h0' }, { id: 'pana', huella: 'h1', perfil: { tipo: 'familia', nombre: 'Ana' } }, { id: 'pbea', huella: 'h2', perfil: { tipo: 'familia', nombre: 'Bea' } }];
+    if (enIngles) PANT[1].idioma = 'en';
+    const c = caja({ ia, props: props() }); c.run('1', { kpPantallas_: () => PANT, kpfPerfil_: pfDe }); c.PANT = PANT;
+    c.arm = c.run('lecturaArmadoTemas_(lecturaCfg_())'); c.r = c.run('lecturaEnviar_({ ahora: ' + AHORA + ' })');
+    c.doc = JSON.parse(c.drive[JSON.parse(c.props.LECTURA_DOC).id].texto);
+    c.epub = x => leerZip(Buffer.from(c.run('lecturaParaKindle_("", X_)', { X_: x }).epub, 'base64')).map(e => e.texto).join('\n');
+    return c;
+  };
+  const c = armar(true), base = armar(false), ANA = { lectura: 'pana' };
+  ok(c.run('lecturaIdioma_("pana")') === 'en' && c.run('lecturaIdioma_(A_)', { A_: ANA }) === 'en' && c.run('lecturaIdioma_("pbea")') === 'es' && c.run('lecturaIdioma_("principal")') === 'es'
+    && c.run('lecturaIdioma_("pzzz9")') === 'es' && c.run('lecturaIdioma_({})') === 'es',
+    '14 · lecturaIdioma_: el idioma de la llave de ese Kindle (Ana en inglés); el principal, una familia en español o una llave que no existe: español');
+  ok(JSON.stringify(c.arm.perfiles) === JSON.stringify({ principal: ['renta', 'ia'], pana: ['ia~en', 'crianza~en'], pbea: ['ia'] }) && c.arm.temas.map(t => t.id).join() === 'renta,ia,ia~en,crianza~en'
+    && c.arm.temas[2].nombre === 'AI: news and tools' && c.arm.temas[2].idioma === 'en' && c.arm.temas[3].nombre === 'Parenting and Stoicism'
+    && JSON.stringify(base.arm.perfiles) === JSON.stringify({ principal: ['renta', 'ia'], pana: ['ia', 'crianza'], pbea: ['ia'] }),
+    '14 · el armado: los temas de un perfil en inglés son sus variantes en inglés («ia~en», con su nombre en inglés aunque el principal le cambió el nombre); los de español no cambian');
+  const sys = JSON.stringify(c.run('LECTURA_PROMPT_')), en = c.ia.filter(x => /IDIOMA: inglés/.test(x.user)), es = c.ia.filter(x => !/IDIOMA/.test(x.user)), pEn = JSON.parse((en[0] || {}).system || '{}');
+  ok(c.r.ok && en.length === 1 && /TEMA: AI: news and tools/.test(en[0].user) && /inglés/.test(pEn.tarea) && pEn.restricciones.some(r => /inglés \(English\)/.test(r)) && !/resume cada una en español|título claro en español|Español simple/.test(en[0].system)
+    && ['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].filter(k => k in pEn).length >= 5,
+    '14 · un perfil en inglés pide al modelo títulos, bajadas y resúmenes en inglés (el prompt en JSON lo dice y el pedido trae IDIOMA)');
+  const esBase = base.ia.map(x => x.system + '|' + x.user).sort().join('\n');
+  ok(es.length === 2 && es.every(x => x.system === sys) && es.map(x => x.system + '|' + x.user).sort().join('\n') === esBase && c.ia.filter(x => /Blog B/.test(x.user)).length === 2,
+    '14 · los pedidos en español (principal y familia en español) son los mismos de siempre; un tema compartido con un perfil en inglés se arma una vez por idioma');
+  const tIa = c.doc.temas.find(t => t.id === 'ia~en');
+  ok(JSON.stringify(c.doc.perfiles.pana) === '["ia~en","crianza~en"]' && tIa && tIa.nombre === 'AI: news and tools' && /^English piece/.test(tIa.piezas[0].titulo) && /^Pieza en español/.test(c.doc.temas.find(t => t.id === 'ia').piezas[0].titulo),
+    '14 · la edición guarda los temas en inglés aparte y quién ve cuál');
+  /* Lo que ve el Kindle en inglés */
+  const v = c.run('kmLectura_({ perfil: A_ })', { A_: ANA }), t0 = c.run('kmLectura_({ perfil: A_, nav: "t0" })', { A_: ANA }).ver, mt = c.run('kmLectura_({ perfil: A_, nav: "mt" })', { A_: ANA }).ver;
+  ok(v.ver.temas.map(t => t.nombre).join('|') === 'AI: news and tools|Parenting and Stoicism' && v.temas.join('|') === 'AI: news and tools|Parenting and Stoicism' && /^[A-Z][a-z]{2} \d{1,2} – ([A-Z][a-z]{2} )?\d{1,2}$/.test(v.ver.ed.rango) && /^[A-Z][a-z]+ \d{1,2} – ([A-Z][a-z]+ )?\d{1,2}, \d{4}$/.test(v.ver.ed.rangoLargo)
+    && /^English piece/.test(t0.tema.piezas[0].titulo) && t0.tema.nombre === 'AI: news and tools',
+    '14 · el índice y cada tema de un Kindle en inglés: nombres, piezas y fechas en inglés');
+  const nombresMt = mt.temas.map(t => t.nombre), espMt = mt.temas.filter(t => /[áéíóúñ¿¡]|Renta|Crianza|Ciencia|Mis fuentes/.test(t.nombre + ' ' + t.linea));
+  ok(nombresMt.includes('Short-term rentals and hospitality') && nombresMt.includes('Spain, digital nomads and New Zealand') && mt.temas.find(t => t.nombre === 'Science').linea === 'Discoveries explained simply' && !espMt.length,
+    '14 · Mis temas de un Kindle en inglés: cada tema con su nombre y su línea en inglés' + (espMt.length ? ' (en español: ' + espMt[0].nombre + ')' : ''));
+  const eA = c.epub(ANA), eP = c.epub(), eB = c.epub('pbea');
+  ok(/xml:lang="en" lang="en"/.test(eA) && /<dc:language>en<\/dc:language>/.test(eA) && /<package [^>]*xml:lang="en"/.test(eA) && /<ncx [^>]*xml:lang="en"/.test(eA) && !/lang="es"|<dc:language>es/.test(eA)
+    && /<h1>Weekly Reading<\/h1>/.test(eA) && /From November 29, 2026 to December 5, 2026 · made by Alma/.test(eA) && /<h2>Topics<\/h2>/.test(eA) && /<h1>Contents<\/h1>/.test(eA)
+    && /Weekly Reading · 5-Dec-2026/.test(eA) && /AI: news and tools/.test(eA) && /English piece/.test(eA) && /could not be fetched/.test(eA)
+    && !/Lectura de la semana|Índice|hecha por|<h2>Temas|Texto completo|No se pudo|Esta semana|Pieza en español| de diciembre/.test(eA),
+    '14 · el EPUB de un Kindle en inglés: lang, xml:lang y dc:language «en», sus textos fijos, temas, piezas y fechas en inglés (nada en español)');
+  const norm = t => t.replace(/\d{14}/g, 'V').replace(/dcterms:modified">[^<]*/g, '');
+  ok(/<dc:language>es<\/dc:language>/.test(eP) && /xml:lang="es" lang="es"/.test(eP) && /<h1>Lectura de la semana<\/h1>/.test(eP) && !/English|Weekly/.test(eP + eB)
+    && norm(eP) === norm(base.epub()) && norm(eB) === norm(base.epub('pbea')),
+    '14 · el EPUB del principal y el de una familia en español quedan iguales que sin ningún Kindle en inglés');
+  const vista = (k, nav) => { const o = k.run('kmLectura_({ nav: N_ })', { N_: nav }); delete o.ultima; return norm(JSON.stringify(o)); };   // ultima: la hora en que se guardó
+  ok(['', 'mt', 't1', 'a0'].every(nav => vista(c, nav) === vista(base, nav)),
+    '14 · lo que ve el principal en el tablero (índice y Mis temas) no cambia');
+  /* Cambios de idioma a mitad de semana */
+  c.PANT[2].idioma = 'en'; c.PANT.push({ id: 'pcarla', huella: 'h3', idioma: 'en', perfil: { tipo: 'familia', nombre: 'Carla' } });
+  c.run('lecturaFavoritosPoner_(["ia"], null, "pcarla")');
+  const vb = c.run('kmLectura_({ perfil: { lectura: "pbea" } })').ver, vc = c.run('kmLectura_({ perfil: { lectura: "pcarla" }, nav: "t0" })').ver;
+  ok(vb.temas.map(t => t.nombre).join() === 'AI: news and tools' && vc.tema.nombre === 'AI: news and tools' && /^English piece/.test(vc.tema.piezas[0].titulo),
+    '14 · quien pasa a inglés a mitad de semana ve su edición como se armó con los nombres en inglés; un Kindle nuevo en inglés ve el tema en inglés si la edición lo trae');
+  const rc = c.run('lecturaCfgVer_()');
+  ok(rc.perfiles.find(p => p.perfil === 'pana').idioma === 'en' && rc.perfiles.find(p => p.perfil === 'pcarla').idioma === 'en', '14 · lectura_cfg (robot, solo lee) dice el idioma de cada perfil');
+  /* Cada tema del catálogo tiene su inglés (si no, en un Kindle en inglés saldría en español) */
+  const dic = c.run('kiDic_()'), falta = [];
+  c.run('LECTURA_DEF_.temas').forEach(t => ['nombre', 'linea'].forEach(k => { if (t[k] && !Object.prototype.hasOwnProperty.call(dic, t[k])) falta.push(t[k]); }));
+  ['Mis fuentes', 'Las fuentes que agregaste tú'].forEach(k => { if (!Object.prototype.hasOwnProperty.call(dic, k)) falta.push(k); });
+  ok(!falta.length, '14 · cada tema del catálogo (nombre y línea) y «Mis fuentes» tienen su inglés en KI_EN_LECTURA_ (apps-script/kindleidioma_lectura.js)' + (falta.length ? ': falta «' + falta.slice(0, 3).join('», «') + '»' : ''));
+  ok(c.run('lecturaRango_(' + AHORA + ', "en").corto') === 'Nov 29 – Dec 5' && c.run('lecturaRango_(' + AHORA + ').corto') === '29 nov – 5 dic' && c.run('lecturaFechaLarga_(new Date(' + AHORA + '))') === '5 de diciembre de 2026'
+    && c.run('lecturaFechaLarga_(new Date(' + AHORA + '), "en")') === 'December 5, 2026', '14 · las fechas: en inglés «Nov 29 – Dec 5» y «December 5, 2026»; en español como siempre');
 }
 
 process.exit(fallo);

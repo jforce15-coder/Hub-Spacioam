@@ -37,6 +37,7 @@ local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 local Screen = Device.screen
 
 local Emparejar = InputContainer:extend{
@@ -107,19 +108,19 @@ function Emparejar.porQue(err, ahora)
     local e = tostring(err or ""):lower():gsub("[^%w%.,:;%-_/ ]", ""):sub(1, 60)
     local det = e ~= "" and (" (" .. e .. ")") or ""
     if (tonumber(os.date("%Y", ahora)) or 0) < 2026 then
-        return "La fecha del Kindle está mal (" .. os.date("%Y-%m-%d", ahora) .. "). Corrígela en los ajustes del Kindle (Opciones del dispositivo → Hora del dispositivo) y toca la pantalla." .. det
+        return Idioma.t("La fecha del Kindle está mal ({fecha}). Corrígela en los ajustes del Kindle (Opciones del dispositivo → Hora del dispositivo) y toca la pantalla.", { fecha = os.date("%Y-%m-%d", ahora) }) .. det
     end
-    if e == "sin-archivo" then return "No pude escribir en la memoria del Kindle. Revisa que no esté conectado a la computadora." end
+    if e == "sin-archivo" then return Idioma.t("No pude escribir en la memoria del Kindle. Revisa que no esté conectado a la computadora.") end
     if e:find("not known", 1, true) or e:find("nodename", 1, true) or e:find("resolve", 1, true) then
-        return "El Kindle no encuentra el servidor: el wifi está conectado pero no llega a internet." .. det
+        return Idioma.t("El Kindle no encuentra el servidor: el wifi está conectado pero no llega a internet.") .. det
     end
-    if e:find("timeout", 1, true) then return "El Hub tardó demasiado en contestar." .. det end
+    if e:find("timeout", 1, true) then return Idioma.t("El Hub tardó demasiado en contestar.") .. det end
     if e:find("certificate", 1, true) or e:find("ssl", 1, true) or e:find("handshake", 1, true) or e:find("tls", 1, true) then
-        return "Falló la conexión segura con el Hub." .. det
+        return Idioma.t("Falló la conexión segura con el Hub.") .. det
     end
-    if e:find("refused", 1, true) or e:find("unreachable", 1, true) then return "No se pudo conectar con el servidor." .. det end
-    if e:find("closed", 1, true) then return "La conexión se cortó." .. det end
-    return "El wifi está conectado, pero el Hub no contestó." .. det
+    if e:find("refused", 1, true) or e:find("unreachable", 1, true) then return Idioma.t("No se pudo conectar con el servidor.") .. det end
+    if e:find("closed", 1, true) then return Idioma.t("La conexión se cortó.") .. det end
+    return Idioma.t("El wifi está conectado, pero el Hub no contestó.") .. det
 end
 
 --- ¿Hace falta emparejar? Sí, si no hay llave pero sí la dirección del Worker (la dejó el instalador).
@@ -159,24 +160,24 @@ end
 function Emparejar:textos()
     local e = self.estado
     if e == "codigo" then
-        return { titulo = "Aprueba este Kindle", codigo = Emparejar.verCodigo(self.codigo),
-            texto = "En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar.",
-            abajo = "El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Aprueba este Kindle"), codigo = Emparejar.verCodigo(self.codigo),
+            texto = Idioma.t("En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar."),
+            abajo = Idioma.t("El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader.") }
     elseif e == "listo" then
-        return { titulo = "Listo", texto = Comun.marca() == "" and "Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…" or "Este Kindle ya está aprobado. Abriendo el tablero…" }
+        return { titulo = Idioma.t("Listo"), texto = Comun.marca() == "" and Idioma.t("Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…") or Idioma.t("Este Kindle ya está aprobado. Abriendo el tablero…") }
     elseif e == "pausa" then
-        return { titulo = "Aprueba este Kindle", texto = "Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Aprueba este Kindle"), texto = Idioma.t("Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro."), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     elseif e == "espera" then
-        return { titulo = "Espera unos minutos", texto = (self.error or "El Hub pidió esperar un poco.") .. " Pruebo otra vez solo en un rato, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Espera unos minutos"), texto = Idioma.t("{motivo} Pruebo otra vez solo en un rato, o toca la pantalla.", { motivo = self.error or Idioma.t("El Hub pidió esperar un poco.") }), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     elseif e == "sin_red" then
-        return { titulo = "Sin internet", texto = "Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Sin internet"), texto = Idioma.t("Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla."), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     elseif e == "sin_respuesta" then
-        return { titulo = "El Hub no contestó", texto = (self.error or "El wifi está conectado, pero el Hub no contestó.") .. " Pruebo otra vez en un momento, o toca la pantalla.",
-            abajo = "Fecha del Kindle: " .. os.date("%Y-%m-%d %H:%M") .. ". Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("El Hub no contestó"), texto = Idioma.t("{motivo} Pruebo otra vez en un momento, o toca la pantalla.", { motivo = self.error or Idioma.t("El wifi está conectado, pero el Hub no contestó.") }),
+            abajo = Idioma.t("Fecha del Kindle: {fecha}. Mantén el dedo para salir a KOReader.", { fecha = os.date("%Y-%m-%d %H:%M") }) }
     elseif e == "error" then
-        return { titulo = "No se pudo", texto = self.error or "Algo falló. Toca la pantalla para probar otra vez.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("No se pudo"), texto = self.error or Idioma.t("Algo falló. Toca la pantalla para probar otra vez."), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     end
-    return { titulo = "Aprueba este Kindle", texto = "Pidiendo un código…" }
+    return { titulo = Idioma.t("Aprueba este Kindle"), texto = Idioma.t("Pidiendo un código…") }
 end
 
 function Emparejar:paintTo(bb, x, y)
@@ -245,7 +246,7 @@ function Emparejar:pedirCodigo()
     if not puente then self.error = motivo; return self:mostrar("error") end
     if self.codigos >= CODIGOS_MAX then return self:mostrar("pausa") end
     local parte = self.parte or Emparejar.azar()
-    if not parte then self.error = "Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."; return self:mostrar("error") end
+    if not parte then self.error = Idioma.t("Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."); return self:mostrar("error") end
     self.parte = parte
     Emparejar.guardar(parte)   -- antes de pedir: si la respuesta se pierde, el próximo pedido va con la misma parte
     self.codigos = self.codigos + 1
@@ -305,7 +306,7 @@ function Emparejar:fallo(meta, j)
         return self:programar(ESPERA_SEG)
     end
     if estado == "error" then
-        self.error = t and (t .. " Toca la pantalla para probar otra vez.") or nil
+        self.error = t and Idioma.t("{motivo} Toca la pantalla para probar otra vez.", { motivo = t }) or nil
     elseif estado == "sin_respuesta" then
         self.error = t
     end
@@ -318,7 +319,7 @@ function Emparejar:listo(menu)
     local llave = self.pendiente
     UIManager:unschedule(self.tarea)
     if not Comun.guardarLlave(llave) then   -- sigue con la misma llave (y en disco): un toque vuelve a preguntar y oye «listo» otra vez
-        self.error = "No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla."
+        self.error = Idioma.t("No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla.")
         return self:mostrar("error")
     end
     self.pendiente, self.parte = nil, nil
@@ -344,9 +345,9 @@ function Emparejar:onMantener()
     local d
     d = ButtonDialog:new{
         buttons = {
-            { { text = "Libros", callback = function() UIManager:close(d); self.app:abrirLibros() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(d); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+            { { text = Idioma.t("Libros"), callback = function() UIManager:close(d); self.app:abrirLibros() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(d); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)

@@ -56,7 +56,8 @@ function Comun.hora(t)
     local d = os.date("*t", t or os.time())
     local h = d.hour % 12
     if h == 0 then h = 12 end
-    return string.format("%d:%02d %s", h, d.min, d.hour < 12 and "a. m." or "p. m.")
+    local Idioma = require("tablero_idioma")   -- perezoso: tablero_idioma pide tablero_comun
+    return string.format("%d:%02d %s", h, d.min, d.hour < 12 and Idioma.t("a. m.") or Idioma.t("p. m."))
 end
 
 function Comun.leerConfTexto(texto)
@@ -84,12 +85,14 @@ function Comun.config()
             local o = Comun.leerConfTexto(f:read("*a"))
             f:close()
             if Comun.llaveOk(o.LLAVE) then
-                if not Comun.puenteOk(o.PUENTE) then return nil, "La dirección PUENTE de pantalla.conf no es https://…/" end
+                local Idioma = require("tablero_idioma")   -- perezoso: tablero_idioma pide tablero_comun
+                if not Comun.puenteOk(o.PUENTE) then return nil, Idioma.t("La dirección PUENTE de pantalla.conf no es https://…/") end
                 return { llave = o.LLAVE, puente = o.PUENTE }
             end
         end
     end
-    return nil, "Este Kindle todavía no está aprobado: abre el tablero y aprueba su código en la app de Alma, Ajustes → Kindle."
+    local Idioma = require("tablero_idioma")
+    return nil, Idioma.t("Este Kindle todavía no está aprobado: abre el tablero y aprueba su código en la app de Alma, Ajustes → Kindle.")
 end
 
 --- La dirección del Worker (PUENTE) y el archivo donde está, aunque todavía no haya llave (para emparejar, #1170 T2).
@@ -103,7 +106,8 @@ function Comun.puente()
             if Comun.puenteOk(o.PUENTE) then return o.PUENTE, ruta end
         end
     end
-    return nil, "Falta pantalla.conf: abre otra vez el libro «Instalar el Tablero»."
+    local Idioma = require("tablero_idioma")
+    return nil, Idioma.t("Falta pantalla.conf: abre otra vez el libro «Instalar el Tablero».")
 end
 
 --- #1170 T2 · Emparejar: guarda la llave aprobada en el pantalla.conf donde está PUENTE. Cambia solo la línea LLAVE= (lo
@@ -178,7 +182,8 @@ end
 --- «Tablero Spacio» o, en un Kindle de familia, «Tablero».
 function Comun.titulo()
     local m = Comun.marca()
-    return m ~= "" and ("Tablero " .. m) or "Tablero"
+    local Idioma = require("tablero_idioma")
+    return m ~= "" and Idioma.t("Tablero {marca}", { marca = m }) or Idioma.t("Tablero")
 end
 
 --- Las zonas «id:x,y,w,h;…» (ktZonasMenu_ del Hub) → lista { id, x, y, w, h }. Lo mal formado se ignora.
@@ -312,9 +317,15 @@ function Comun.zonaCasa(id)
     if id == "actualizar" then return { actualizar = true } end
     return nil
 end
--- Lo que dice la nota mientras va la orden (la tarjeta tocada se queda marcada).
+-- Lo que dice la nota mientras va la orden (la tarjeta tocada se queda marcada). Se dice con Comun.casaDice (en el idioma
+-- del Kindle).
 Comun.CASA_DICE = { e = "Prendiendo…", a = "Apagando…", m = "Cambiando…", s = "Cambiando…", r = "Poniendo la música…", z = "Pausando…", x = "Parando la música en toda la casa…" }
 for k = 0, 7 do Comun.CASA_DICE["c" .. k] = "Cambiando el color…" end
+--- Lo que dice la nota para la letra de Casa, en el idioma del Kindle (nil si no hay).
+function Comun.casaDice(letra)
+    local t = Comun.CASA_DICE[letra]
+    return t and require("tablero_idioma").t(t) or nil
+end
 
 --- Las huellas cortas de los dispositivos de Casa («a1b2c3,d4e5f6», X-Casa-Firmas) → lista en el orden del boleto.
 function Comun.leerFirmas(texto)
@@ -357,7 +368,9 @@ end
 --- El nombre de una opción del menú: el del perfil (el Hub) o, sin él, el de siempre.
 function Comun.nombre(id)
     local e = lasEtiquetas()
-    return (e and e[id]) or Comun.NOMBRES[id] or (tostring(id or ""):gsub("^%l", string.upper))
+    if e and e[id] then return e[id] end   -- el del Hub ya viene en el idioma del Kindle
+    if Comun.NOMBRES[id] then return require("tablero_idioma").t(Comun.NOMBRES[id]) end
+    return (tostring(id or ""):gsub("^%l", string.upper))
 end
 
 --- Minutos de 1 a 120; si no, el de siempre.

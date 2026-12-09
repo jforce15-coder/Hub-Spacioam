@@ -2420,4 +2420,115 @@ ok(T:ultimaDe("configurar") and T:ultimaDe("casa") ~= nil, "23 · uno recién ba
 os.remove(destino)
 UIManager:close(T); correr()
 end
+-- ── 24 · Kindle en inglés (specs/2026-12-09-kindle-ingles T2): todo lo que dibuja o dice el propio Kindle pasa por Idioma.t ──
+do
+local Idioma = require("tablero_idioma")
+local Emparejar = require("tablero_emparejar")
+local Estado = require("tablero_estado")
+local Enfoque = require("tablero_enfoque")
+RED.on, RED.con, SIN_RED = true, true, false
+Comun.olvidarMenu()   -- sin el menú del Hub: los nombres de siempre, en el idioma del Kindle
+Idioma.poner("en")
+-- Lo que es dato (y los nombres de archivos, como pantalla.conf) (títulos, autores, listas, lo que mandó el Hub, lo que escribió la persona) no se traduce: sus palabras no cuentan.
+local datos = {}
+local function dato(t) for w in tostring(t or ""):lower():gmatch("[^%s%p«»·›‹⋮]+") do datos[w] = true end end
+local ESP = { "toca", "mantén", "sí", "buscar", "volver", "libros", "listas", "ajustes", "abrir", "tablero", "seguir", "salir", "inicio", "música",
+    "ciudades", "cerrar", "leer", "listo", "terminado", "todo", "para", "prioridad", "hoy", "colección", "lista", "sugerida", "agrega", "una",
+    "del", "los", "las", "con", "sin", "por", "que", "el", "la", "de", "y", "aquí", "código", "aprueba", "espera", "minutos", "pantalla",
+    "versión", "brillo", "descanso", "explorador", "archivos", "renombrar", "borrar", "guardar", "cancelar", "escribir", "racha", "récord", "días" }
+local esp = {}; for _, w in ipairs(ESP) do esp[w] = true end
+--- Las palabras en español de un texto dibujado (sin los datos); «Español» es el nombre del idioma y queda.
+local function enEspanol(t)
+    local malas = {}
+    for w in tostring(t or ""):gsub("Español", ""):gsub("pantalla%.conf", ""):gmatch("[^%s%p«»·›‹⋮→←]+") do
+        local l = w:lower()
+        if not datos[l] and (esp[l] or l:find("\195[\129\137\141\145\147\154\161\169\173\177\179\186]") or l:find("\194[\161\191]")) then malas[#malas + 1] = w end
+    end
+    return malas
+end
+local function sinEspanol(t, que)
+    local m = enEspanol(t)
+    ok(#m == 0, "24 · en inglés, " .. que .. " no muestra español" .. (m[1] and (": «" .. table.concat(m, "», «", 1, math.min(#m, 6)) .. "»") or ""))
+end
+ok(Idioma.actual() == "en" and Comun.nombre("libros") == "Library" and Comun.nombre("musica") == "Music" and Comun.titulo() == "Spacio Dashboard" and Comun.hora():match("[AP]M$"),
+    "24 · en inglés: los nombres del menú sin el del Hub (Library, Music), «Spacio Dashboard» y la hora con AM/PM")
+-- Ajustes
+local Aj = require("tablero_ajustes"):new{ app = { version = function() return 9 end, abrirVista = function() end } }
+local ta, ba = textos(Aj)
+ok(ta:find("Language · Idioma", 1, true) and ta:find("Go to Kindle", 1, true) and ta:find("Yes", 1, true) and ta:find("Check for updates", 1, true) and #ba.fuera == 0,
+    "24 · Ajustes en inglés: «Language · Idioma», «Go to Kindle», Yes/No y «Check for updates» (nada se sale)" .. (ba.fuera[1] and (": " .. ba.fuera[1]) or ""))
+sinEspanol(ta, "Ajustes")
+Aj:preguntarKindle(); local cb = dialogo()
+sinEspanol((cb and cb.text or "") .. " " .. (cb and cb.ok_text or "") .. " " .. (cb and cb.cancel_text or ""), "la pregunta «Go to the Kindle screen?»")
+if cb then UIManager:close(cb) end
+Aj:onMantener(); local da = dialogo()
+local tda = {}; for _, fila in ipairs(da and da.buttons or {}) do for _, b in ipairs(fila) do tda[#tda + 1] = b.text end end
+sinEspanol((da and da.title or "") .. " " .. table.concat(tda, " "), "el menú de Ajustes al mantener")
+if da then UIManager:close(da) end
+-- Libros: la colección, todos los libros, las listas y sus menús
+local appL = { abrirLibro = function() end, abrirTablero = function() end, salir = function() end, olvidar = function() end }
+local LI = Libros:new{ app = appL }; correr()
+for _, x in ipairs(LI.b.libros) do dato(x.titulo); dato(x.autor); dato(Biblio.nombre(x)) end
+for _, l in ipairs(Biblio.listas()) do dato(l.nombre) end
+local cl = Biblio.estado().clasif or {}
+if cl.coleccion then dato(cl.coleccion.titulo); dato(cl.coleccion.descripcion) end
+for _, f in ipairs(cl.filas or {}) do dato(f.titulo) end
+local tl, bl = textos(LI)
+ok(tl:find("COLLECTION", 1, true) and tl:find("See all", 1, true) and tl:find("Lists", 1, true) and #bl.fuera == 0, "24 · Libros en inglés: COLLECTION, «See all» y «Lists» (nada se sale)" .. (bl.fuera[1] and (": " .. bl.fuera[1]) or ""))
+sinEspanol(tl, "Libros (la colección y las filas)")
+LI:verTodo(); local tg, bg = textos(LI)
+ok(tg:find("Your whole library", 1, true) and tg:find("Search by title or author", 1, true) and #bg.fuera == 0, "24 · Libros · todos los libros: «Your whole library» y el buscador en inglés (nada se sale)" .. (bg.fuera[1] and (": " .. bg.fuera[1]) or ""))
+sinEspanol(tg, "Libros (todos los libros)")
+LI:ir("listas"); local tli = textos(LI)
+sinEspanol(tli, "Libros (las listas)")
+LI:menuGeneral(); local dl = dialogo()
+local tdl = {}; for _, fila in ipairs(dl and dl.buttons or {}) do for _, b in ipairs(fila) do tdl[#tdl + 1] = b.text end end
+ok(table.concat(tdl, "|"):find("See all|Lists", 1, true), "24 · el menú de Libros dice «See all» y «Lists»")
+sinEspanol((dl and dl.title or "") .. " " .. table.concat(tdl, " "), "el menú de Libros")
+if dl then UIManager:close(dl) end
+UIManager:close(LI); correr()
+-- Emparejar: cada estado de la pantalla para aprobar el Kindle
+local EM = Emparejar:new{ app = appL }
+local te = {}
+for _, e in ipairs({ "pidiendo", "codigo", "listo", "pausa", "espera", "sin_red", "sin_respuesta", "error" }) do
+    EM.estado, EM.codigo, EM.error = e, "482913", nil
+    local t = EM:textos(); te[#te + 1] = (t.titulo or "") .. " " .. (t.texto or "") .. " " .. (t.abajo or "")
+end
+EM.estado = "codigo"; local tc, bc = textos(EM)
+local hoy = os.time()
+local P = Emparejar.porQue
+te[#te + 1] = P("timeout", hoy) .. " " .. P("certificate verify failed", hoy) .. " " .. P("not known", hoy) .. " " .. P("refused", hoy) .. " " .. P("closed", hoy) .. " " .. P("sin-archivo", hoy) .. " " .. P(nil, hoy)
+te[#te + 1] = P("x", os.time{ year = 2012, month = 1, day = 3, hour = 12 })
+ok(tc:find("Approve this Kindle", 1, true) and tc:find("482 913", 1, true) and tc:find("Settings → Kindle", 1, true) and #bc.fuera == 0, "24 · emparejar en inglés: «Approve this Kindle», el código y «Settings → Kindle»")
+sinEspanol(table.concat(te, " "), "emparejar (todos sus estados y causas)")
+EM:onMantener(); local de = dialogo()
+local tde = {}; for _, fila in ipairs(de and de.buttons or {}) do for _, b in ipairs(fila) do tde[#tde + 1] = b.text end end
+sinEspanol(table.concat(tde, " "), "el menú de emparejar al mantener")
+if de then UIManager:close(de) end
+-- Enfoque
+local od = Enfoque.leer(); dato(od.texto)
+local EF = Enfoque:new{ app = appL }
+local tf, bf = textos(EF)
+ok(tf:find("TODAY'S PRIORITY", 1, true) and tf:find("THE LAST 30 DAYS", 1, true) and #bf.fuera == 0, "24 · Enfoque en inglés: «TODAY'S PRIORITY» y «THE LAST 30 DAYS» (nada se sale)" .. (bf.fuera[1] and (": " .. bf.fuera[1]) or ""))
+sinEspanol(tf, "Enfoque")
+-- El menú del wifi
+local dw = Estado.menuWifi()
+local tdw = {}; for _, fila in ipairs(dw and dw.buttons or {}) do for _, b in ipairs(fila) do tdw[#tdw + 1] = b.text end end
+ok(dw and dw.title:find("Wi-Fi: connected", 1, true), "24 · el menú del wifi en inglés («Wi-Fi: connected …»)")
+dato(RED.ssid)
+sinEspanol((dw and dw.title or "") .. " " .. table.concat(tdw, " "), "el menú del wifi")
+if dw then UIManager:close(dw) end
+-- El menú que el complemento agrega a KOReader («← Dashboard», sus opciones y la ayuda)
+local mi = {}; p1:addToMainMenu(mi)
+local tm = { mi.tablero_volver.text, mi.tablero_spacio.text }
+for _, it in ipairs(mi.tablero_spacio.sub_item_table) do tm[#tm + 1] = it.text or (it.text_func and it.text_func()) or "" end
+local nm = #registro.mensajes
+mi.tablero_spacio.sub_item_table[#mi.tablero_spacio.sub_item_table].callback()
+tm[#tm + 1] = registro.mensajes[nm + 1] or ""
+ok(mi.tablero_volver.text == "← Dashboard" and (registro.mensajes[nm + 1] or ""):find("Left menu", 1, true), "24 · el menú de KOReader dice «← Dashboard» y la ayuda sale en inglés")
+sinEspanol(table.concat(tm, " "), "el menú del complemento en KOReader y su ayuda")
+-- De vuelta a español (lo que sigue se prueba en español)
+Idioma.poner("es")
+ok(Idioma.actual() == "es" and Comun.nombre("libros") == "Libros" and Comun.titulo() == "Tablero Spacio" and textos(require("tablero_ajustes"):new{ app = { version = function() return 9 end } }):find("Ir al Kindle", 1, true), "24 · de vuelta a español: todo como antes")
+end
 os.exit(fallo and 1 or 0)

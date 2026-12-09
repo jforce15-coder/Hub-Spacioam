@@ -31,6 +31,8 @@ ctx.paraAlmaGh_ = (m, ruta) => {
 let cfOk = true;
 ctx.uf_ = (url, o) => { cf.push({ url, o }); return { getResponseCode: () => (cfOk ? 200 : 403), getContentText: () => JSON.stringify({ success: cfOk }) }; };
 const lotes = () => cf.flatMap((x) => JSON.parse(x.o.payload));
+const REAL = JSON.parse(R('JSON.stringify(PUB_WEB_)'));   // 1 a 4 con una sola app; la lista real se revisa en 5
+R("PUB_WEB_ = { hola: { repo: 'Hola-spacioam', v: 'hola1' } }");
 
 /* 1 */
 let r = R('pubWebRevisar_()');
@@ -54,11 +56,18 @@ MAIN = 'c'.repeat(40); cfOk = false; r = R('pubWebRevisar_()');
 ok(!r.ok && r.apps.hola.errores.length === 1 && JSON.parse(mem.PUBLICAR_WEB_SHAS).hola === 'b'.repeat(40), '4 · si Cloudflare se niega, no anota el commit (reintenta en la siguiente vuelta)');
 cfOk = true; cf = []; r = R('pubWebRevisar_()');
 ok(r.ok && JSON.parse(mem.PUBLICAR_WEB_SHAS).hola === MAIN && cf.length === 1, '4 · la siguiente vuelta lo vuelve a subir y lo anota');
+/* 4b: dos apps nuevas a la vez, un solo árbol completo por vuelta */
+R("PUB_WEB_ = { hola: { repo: 'Hola-spacioam', v: 'hola1' }, otra: { repo: 'Otra-spacioam', v: 'otra1' } }");
+mem.PUBLICAR_WEB_SHAS = '{}'; cf = []; gh = []; r = R('pubWebRevisar_()');
+ok(gh.filter((g) => /\/git\/trees\//.test(g)).length === 1 && r.apps.otra.pendiente && !JSON.parse(mem.PUBLICAR_WEB_SHAS).otra, '4 · con dos apps nuevas sube un solo árbol completo por vuelta (no se pasa de los 6 min)');
+cf = []; gh = []; r = R('pubWebRevisar_()');
+ok(JSON.parse(mem.PUBLICAR_WEB_SHAS).otra === MAIN && lotes().every((x) => /^otra1:/.test(x.key)), '4 · la vuelta siguiente sube la otra');
 /* 5 */
 const SOLO = fs.readFileSync(path.join(DIR, 'publicarsolo.js'), 'utf8'), W = fs.readFileSync(path.join(DIR, '..', 'infra', 'cloudflare', 'web-app-kv.js'), 'utf8');
 const fRev = SOLO.slice(SOLO.indexOf('function pubSoloRevisar_('), SOLO.indexOf('function pubSoloAviso_('));
 ok(/pubWebRevisar_\(\)/.test(fRev) && fRev.indexOf('pubWebRevisar_()') < fRev.indexOf('if (!cambiaron.length) return'), '5 · pubSoloRevisar_ publica las web apps antes de salir por «nada que trasladar»');
 ok(/env\.V \+ ':' \+ ruta/.test(W) && !/const V\b/.test(W), '5 · el Worker de las web apps lee el prefijo de su app (env.V), no uno fijo');
-ok(R('Object.keys(PUB_WEB_).every(function (k) { return /^[a-z]+1$/.test(PUB_WEB_[k].v) && PUB_WEB_[k].v !== PUBLICAR_KV_V_; })'), '5 · cada app con su prefijo, distinto del Hub');
+const pref = Object.values(REAL).map((x) => x.v), hub = R('PUBLICAR_KV_V_');
+ok(pref.length >= 5 && pref.every((v) => /^[a-z]+1$/.test(v) && v !== hub) && new Set(pref).size === pref.length && new Set(Object.values(REAL).map((x) => x.repo.toLowerCase())).size === pref.length, '5 · cada app con su repo y su prefijo, distinto del Hub y de las otras apps (' + pref.join(', ') + ')');
 if (fallo) process.exit(1);
 console.log('OK · web apps desde KV');

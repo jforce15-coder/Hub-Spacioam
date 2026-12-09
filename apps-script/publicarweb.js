@@ -9,7 +9,8 @@
    - si algo no subió, no anota el commit: la siguiente vuelta lo vuelve a intentar.
    La llave de Cloudflare es la del Hub (CLOUDFLARE_KV_TOKEN) y nunca sale de aquí.
    Decisión 023 (docs/decisiones/023-web-apps-desde-kv.md). ── */
-var PUB_WEB_ = { hola: { repo: 'Hola-spacioam', v: 'hola1' } };   // una app entra aquí cuando su Worker ya lee de KV
+var PUB_WEB_ = { hola: { repo: 'Hola-spacioam', v: 'hola1' }, epi: { repo: 'Epi-spacioam', v: 'epi1' }, mi: { repo: 'mi-spacioam', v: 'mi1' },
+  grow: { repo: 'Grow-spacioam', v: 'grow1' }, docs: { repo: 'Docs-spacioam', v: 'docs1' } };   // una app entra aquí cuando su Worker ya lee de KV
 var PUB_WEB_PROP_ = 'PUBLICAR_WEB_SHAS';
 
 /* ¿Este archivo del repo de una app se sirve en su sitio? Todo lo que GitHub Pages servía, menos el código del Apps
@@ -27,7 +28,8 @@ function pubWebRevisar_() {
   var tok = String(p.getProperty('CLOUDFLARE_KV_TOKEN') || '').trim();
   if (!tok) return { ok: false, error: 'falta la llave de Cloudflare: ponla en Ajustes → Llaves (CLOUDFLARE_KV_TOKEN)' };
   var antes = {}; try { antes = JSON.parse(p.getProperty(PUB_WEB_PROP_) || '{}') || {}; } catch (e) {}
-  var dueno = pubSoloDueno_(), out = {}, ok = true;
+  var dueno = pubSoloDueno_(), out = {}, ok = true, arbol = false;   // a lo más un árbol completo por vuelta (Grow pesa ~60 MB):
+  // varias apps nuevas a la vez no caben en los 6 min de Apps Script; las demás esperan a la vuelta siguiente
   Object.keys(PUB_WEB_).forEach(function (k) {
     var app = PUB_WEB_[k], repo = dueno + '/' + app.repo;
     var c = paraAlmaGh_('GET', '/repos/' + repo + '/commits/main');
@@ -39,6 +41,8 @@ function pubWebRevisar_() {
       if (cmp && cmp.code === 200 && cmp.json && Array.isArray(cmp.json.files) && cmp.json.files.length < 300) archivos = cmp.json.files.filter(function (f) { return f.status !== 'removed'; });
     }
     if (!archivos) {   // la primera vez, o una comparación que GitHub no dio entera: todo el árbol
+      if (arbol) { out[k] = { pendiente: 'el árbol completo, en la vuelta siguiente' }; return; }
+      arbol = true;
       var t = paraAlmaGh_('GET', '/repos/' + repo + '/git/trees/' + sha + '?recursive=1');
       if (!t || t.code !== 200 || !t.json || !Array.isArray(t.json.tree) || t.json.truncated) { ok = false; out[k] = { error: 'GitHub no dio el árbol' }; return; }
       archivos = t.json.tree.filter(function (x) { return x.type === 'blob'; }).map(function (x) { return { filename: x.path, sha: x.sha }; });

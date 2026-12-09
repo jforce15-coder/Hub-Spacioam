@@ -12,7 +12,8 @@ var PUBLICAR_KV_TIPOS_ = { html: 'text/html; charset=utf-8', js: 'application/ja
   json: 'application/json; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', woff: 'font/woff', woff2: 'font/woff2',
   /* los que usan las web apps (publicarweb.js) */
   jsx: 'application/javascript; charset=utf-8', jpeg: 'image/jpeg', gif: 'image/gif', ico: 'image/x-icon', otf: 'font/otf', ttf: 'font/ttf',
-  pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', mp3: 'audio/mpeg' };
+  pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', mp3: 'audio/mpeg',
+  v: 'text/plain; charset=utf-8' /* app.build.v de Epi: la versión de su compilado */ };
 var PUBLICAR_KV_AASA_ = '.well-known/apple-app-site-association';
 
 /* ¿Este archivo del repo se sirve en hub.spacioam.com? (lo mismo que subía la sesión de Claude Code) */

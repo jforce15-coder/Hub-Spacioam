@@ -329,6 +329,10 @@ jobs:
         # 9-dic-2026, specs/2026-12-09-kindle-ingles: el Kindle de Christine en inglés (kindleidioma.js, tablero_idioma.lua).
         run: node .github/kindle-idioma.js
 
+      - name: Configuración en el celular de un Kindle en inglés, la página con su inglés para cada texto, la API, la asesoría y el texto para su Claude en inglés y en español igual que siempre (dobles)
+        # 9-dic-2026, specs/2026-12-09-kindle-ingles T5: alma/kindle-bienvenida.html, kindlebienvenida.js, kindlemitablero.js, kindleidioma_celular.js.
+        run: node .github/kindle-celular-ingles.js
+
       - name: Actualización automática del Kindle, solo con nuestra firma, solo versiones más nuevas, solo las rutas de la lista, sha256 por archivo, respaldo y vuelta atrás, y la versión subida si cambió el paquete (dobles)
         # 29-nov-2026: el Kindle de Juan baja solo las versiones nuevas del tablero (kindle/ota/empacar.js, tablero_ota.lua, tablero.sh).
         run: |

@@ -149,6 +149,8 @@ function caja(o) {
   };
   vm.createContext(ctx);
   vm.runInContext(['horapantalla.js', 'kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js'].map(f => leer(path.join(DIR, f))).join('\n'), ctx);
+  /* El idioma de cada Kindle (9-dic-2026, specs/2026-12-09-kindle-ingles): kiT_ y sus diccionarios (kindleidioma*.js). */
+  vm.runInContext(fs.readdirSync(DIR).filter(f => /^kindleidioma.*\.js$/.test(f)).sort().map(f => leer(path.join(DIR, f))).join('\n'), ctx);
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
   vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],

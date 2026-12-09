@@ -5916,6 +5916,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
      lo opcional se salta si no cabe (agPrep_, agente.js; guardia 24-nov-2026). Sin plazo, agPrep_ solo corre el paso. */
   if (canal === 'calle' && AG_MS_ && AGENTE_PLAZO_) agPrepEmpezar_(canal, true);
   const yo = agPrep_('guardar', () => opGuardar_(adm, 'yo', canal, texto));
+  try { vigResueltoAnotar_(texto, 'chat'); } catch (e) { console.error('vigResueltoAnotar_: ' + e); }   // «lo de X ya se resolvió» cierra lo de X (Decisión 026)
   /* Hay un borrador para Claude esperando su sí y este mensaje lo responde («mándalo», «agrégale…», «no lo envíes»):
      se resuelve aquí, sin la IA, en cualquier canal (chat.js). */
   try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }

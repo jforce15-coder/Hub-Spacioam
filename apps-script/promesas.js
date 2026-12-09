@@ -69,6 +69,12 @@ function promSinEstadiaVieja_(tipo, creadaMs, conv, ahora) {
   if (PROM_DESPUES_[tipo] || !creadaMs || (conv && !/^(wa|llamada|op|mail):/.test(String(conv)))) return '';
   return (ahora || Date.now()) - creadaMs > PROM_SIN_ESTADIA_DIAS_ * 86400000 ? 'no tiene una estadía que la sostenga y pasaron ' + PROM_SIN_ESTADIA_DIAS_ + ' días' : '';
 }
+/* Una consulta que no se volvió reserva (si se volvió, preContexto_ ya da la reserva): lo que no es factura deja de aplicar a
+   los PROM_SIN_ESTADIA_DIAS_ días (9-dic-2026: 23 seguían vivas, algunas de hace más de una semana). → motivo o ''. */
+function promConsultaVieja_(tipo, creadaMs, res, ahora) {
+  if (PROM_DESPUES_[tipo] || !creadaMs || !res || res.tipo !== 'consulta') return '';
+  return (ahora || Date.now()) - creadaMs > PROM_SIN_ESTADIA_DIAS_ * 86400000 ? 'la consulta no se volvió reserva en ' + PROM_SIN_ESTADIA_DIAS_ + ' días' : '';
+}
 function promTipo_(que) {
   var t = String(que || '');
   for (var i = 0; i < PROM_TIPOS_.length; i++) if (PROM_TIPOS_[i][1].test(t)) return PROM_TIPOS_[i][0];
@@ -294,7 +300,7 @@ function promNoAplica_(f, res) {
   if (res.tipo === 'consulta' && res.checkin && res.hoy > res.checkin) return { estado: PROM_NO_APLICA_, motivo: 'la consulta era para el ' + res.checkin + ' y esa fecha ya pasó' };
   if (res.checkout && res.hoy > res.checkout) return { estado: PROM_NO_APLICA_, motivo: 'la estadía terminó el ' + res.checkout + ' y era para la estadía' };
   if (res.checkin && res.hoy > res.checkin && PROM_LLEGADA_RX_.test(f.que)) return { estado: PROM_NO_APLICA_, motivo: 'era para la llegada del ' + res.checkin + ', que ya pasó' };
-  var sin = promSinEstadiaVieja_(tipo, promTs_(f.creada), f.conv_id, res.ahora);
+  var sin = promSinEstadiaVieja_(tipo, promTs_(f.creada), f.conv_id, res.ahora) || promConsultaVieja_(tipo, promTs_(f.creada), res, res.ahora);
   if (sin) return { estado: PROM_NO_APLICA_, motivo: sin };
   return null;
 }
@@ -316,7 +322,26 @@ function promReserva_(convId, ahora) {
   var hoy = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd');
   if (/^(wa|llamada):/.test(convId)) return { hoy: hoy, ahora: ahora };
   var pre = {}; try { pre = preContexto_(convId) || {}; } catch (e) {}
+  /* Sin fechas de Hospitable (9-dic-2026: 47 de 90 promesas vivas no las tenían y nunca se cerraban), las de la bandeja. */
+  if (!pre.checkin && !pre.checkout) { var b = promInboxFechas_()[String(convId)]; if (b) pre = Object.assign({}, pre, { checkin: b.checkin, checkout: b.checkout, tipo: pre.tipo || b.tipo }); }
   return { hoy: hoy, ahora: ahora, checkin: String(pre.checkin || '').slice(0, 10), checkout: String(pre.checkout || '').slice(0, 10), status: String(pre.status || ''), tipo: pre.tipo || (/^inq:/.test(convId) ? 'consulta' : '') };
+}
+/* Fechas de cada conversación según la bandeja (ALMA_INBOX): { conv_id: { checkin, checkout, tipo } }, una lectura por ejecución. */
+var PROM_INBOX_FECHAS_ = null;
+function promInboxFechas_() {
+  if (PROM_INBOX_FECHAS_) return PROM_INBOX_FECHAS_;
+  var out = {}, dia = function (x) { return x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd') : String(x || '').slice(0, 10); };
+  try {
+    var sh = ssAlma_().getSheetByName('ALMA_INBOX');
+    if (sh && sh.getLastRow() >= 2) {
+      var iI = INBOX_CAB_.indexOf('checkin'), iO = INBOX_CAB_.indexOf('checkout'), iT = INBOX_CAB_.indexOf('tipo');
+      sh.getRange(2, 1, sh.getLastRow() - 1, INBOX_CAB_.length).getValues().forEach(function (v) {
+        var ci = dia(v[iI]), co = dia(v[iO]);
+        if (v[0] && (/^\d{4}-\d{2}-\d{2}$/.test(ci) || /^\d{4}-\d{2}-\d{2}$/.test(co))) out[String(v[0])] = { checkin: /^\d{4}/.test(ci) ? ci : '', checkout: /^\d{4}/.test(co) ? co : '', tipo: /consulta|inquiry/i.test(String(v[iT])) ? 'consulta' : '' };
+      });
+    }
+  } catch (e) { console.error('promInboxFechas_: ' + e); }
+  return (PROM_INBOX_FECHAS_ = out);
 }
 /* El hilo de la conversación. 14-nov (ahorro del cupo, cupo.js): si la bandeja dice que no se movió desde el último repaso
    de sus promesas (con 10 min de margen), se usa la última copia de Hospitable (hiloGuardado_) sin ir a internet; las

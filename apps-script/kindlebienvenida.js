@@ -167,12 +167,14 @@ function kbPantalla_(huella) {
   if (!pf.puede('configurar')) return { ok: false, vencido: true, error: pf.permite('configurar') ? KB_SIN_KINDLE_ : 'Esta configuración es solo para un Kindle de familia.' };
   return { ok: true, d: d, pf: pf };
 }
-/* Lo único que la página ve: el nombre corto del Kindle y su Lectura (su catálogo con sus marcados y sus fuentes). */
+/* Lo único que la página ve: el nombre corto del Kindle, su idioma (9-dic-2026, specs/2026-12-09-kindle-ingles T5: la
+   página se pone en ese idioma) y su Lectura (su catálogo con sus marcados y sus fuentes; los nombres de los temas en su
+   idioma con kiT_). */
 function kbDatos_(pf) {
   var pid = lecturaPid_(pf), c = lecturaCfg_(), fav = lecturaFavoritos_(c, pid), elegidos = lecturaPerfilLeer_(pid).fav;
-  return { ok: true, kindle: { nombre: pf.nombre || '' },
+  return { ok: true, kindle: { nombre: pf.nombre || '', idioma: kiIdioma_(pf) },
     lectura: { max: LECTURA_MAX_ACTIVOS_, max_fuentes: LECTURA_MAX_FUENTES_, de_fabrica: !(elegidos && elegidos.length),   // todavía no eligió: vienen marcados los de fábrica de familia
-      temas: lecturaCatalogoDe_(c, pid).map(function (t) { return { id: String(t.id), nombre: lecturaTexto_(t.nombre).slice(0, 48), linea: lecturaTexto_(t.linea || '').slice(0, 70), marcado: fav.indexOf(t.id) >= 0, propio: !!t.propio }; }),
+      temas: lecturaCatalogoDe_(c, pid).map(function (t) { return { id: String(t.id), nombre: kiT_(pf, lecturaTexto_(t.nombre)).slice(0, 48), linea: kiT_(pf, lecturaTexto_(t.linea || '')).slice(0, 70), marcado: fav.indexOf(t.id) >= 0, propio: !!t.propio }; }),
       fuentes: lecturaPerfilLeer_(pid).fuentes.map(function (f) { return { nombre: f.nombre, url: f.url }; }) } };
 }
 /* accion «abrir»: el boleto (una vez) → la sesión de la página y sus datos. */
@@ -206,13 +208,40 @@ function kbSesion_(ses) {
   var s = kbPantalla_(e.h); if (!s.ok) return s;
   return { ok: true, pf: s.pf, h: h };
 }
-/* doPost { kindleBienvenida: 1, accion: abrir | ver | temas | fuente | libros | libros_crear | tablero | asesoria | tablero_crear, boleto | sesion, … } → JSON. */
+/* doPost { kindleBienvenida: 1, accion: abrir | ver | temas | fuente | libros | libros_crear | tablero | asesoria | tablero_crear, boleto | sesion, idioma, … } → JSON.
+   El idioma (9-dic-2026, specs/2026-12-09-kindle-ingles T5): lo que contesta va en el idioma de ESE Kindle (kbEnSuIdioma_).
+   Antes de saber de qué Kindle es (un código ya usado, inventado o una sesión vencida), en el idioma que manda la página
+   (el del celular: solo «es» o «en»; no da acceso a nada). */
 function kindleBienvenidaApi_(b) {
   b = b || {};
+  var q = { idioma: kiIdioma_({ idioma: b.idioma }) };
+  return kbEnSuIdioma_(kbAtender_(b, q), q.idioma);
+}
+/* Lo que contesta la página, en su idioma: en español tal cual; en inglés, el error y el aviso de libros (los arman
+   lectura.js, kindlemislibros.js, kindlemitablero.js y este archivo) pasan por kbTextoEn_, y un error lleva idioma: en. */
+function kbEnSuIdioma_(r, idioma) {
+  var i = r && r.kindle && r.kindle.idioma ? r.kindle.idioma : idioma;
+  if (!r || i !== 'en') return r;
+  if (r.error) r.error = kbTextoEn_(r.error);
+  if (r.libros && r.libros.aviso) r.libros.aviso = kbTextoEn_(r.libros.aviso);
+  if (!r.ok) r.idioma = 'en';
+  return r;
+}
+/* Un texto del Hub en inglés con kiT_: tal cual si está en el diccionario; si no, con sus números y direcciones como {v0},
+   {v1}… («Ya tienes {v0} fuentes: quita una antes.»). Sin inglés, el español (nunca vacío). */
+function kbTextoEn_(s) {
+  s = String(s == null ? '' : s);
+  var t = kiT_('en', s); if (t !== s) return t;
+  var vars = {}, k = 0;
+  var clave = s.replace(/https?:\/\/[^\s()«»]*[^\s().,;:«»]|\d+/g, function (m) { var n = 'v' + (k++); vars[n] = m; return '{' + n + '}'; });
+  return kiT_('en', clave, vars);
+}
+function kbAtender_(b, q) {
   var acc = String(b.accion || '');
   if (acc === 'abrir') return kbAbrir_(String(b.boleto || ''));
   var s = kbSesion_(String(b.sesion || ''));
   if (!s.ok) return s;
+  q.idioma = kiIdioma_(s.pf);
   var pid = lecturaPid_(s.pf);
   if (acc === 'ver') return kbDatos_(s.pf);
   /* Mi tablero (#1170 T6, kindlemitablero.js): lo de SU Kindle (kpfPerfil_ de la sesión), nunca de otro. */
@@ -228,7 +257,7 @@ function kindleBienvenidaApi_(b) {
   }
   if (acc === 'fuente') {
     var c = kbCache_(), kp = 'kb_p_' + s.h + '_' + Math.floor(Date.now() / 3600000), np = Number(c.get(kp) || 0);
-    if (!b.quitar) { if (np >= KB_PRUEBAS_HORA_) return { ok: false, error: 'Ya probaste ' + KB_PRUEBAS_HORA_ + ' fuentes en una hora: espera un rato.' }; c.put(kp, String(np + 1), 3700); }
+    if (!b.quitar) { if (np >= KB_PRUEBAS_HORA_) return { ok: false, error: kiT_(s.pf, 'Ya probaste {n} fuentes en una hora: espera un rato.', { n: KB_PRUEBAS_HORA_ }) }; c.put(kp, String(np + 1), 3700); }
     var rf = lecturaPerfilFuente_(pid, { url: String(b.url || '').slice(0, 300), nombre: String(b.nombre || '').slice(0, 80), quitar: !!b.quitar });
     if (!rf.ok) return { ok: false, error: rf.error };
     return Object.assign(kbDatos_(s.pf), { fuente: { agregada: rf.agregada || '', ya_estaba: !!rf.ya_estaba, quitada: !!rf.quitada, marcado: !!rf.marcado, recientes: Number(rf.recientes) || 0 } });

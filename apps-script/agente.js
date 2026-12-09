@@ -779,7 +779,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (/^inq:/.test(rid)) tvCandidata_('consulta', function () { return tvConsulta_(hubInbox_().filter(function (x) { return x.conv_id === rid; })[0] || { conv_id: rid }, h.hilo); });
       else tvCandidata_('conversacion', function () { return tvConversacion_(rid, h.hilo, pr, hubInbox_()); });   // tarjeta de la llamada (tarjeta.js)
       return { conv_id: rid, entrega_ultimo_mensaje: entregaWa || undefined, mensajes: (h.hilo || []).slice(-15).map(function (m) { return (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + (m.llamada ? ' (llamada)' : m.canal === 'whatsapp' ? ' (WhatsApp)' : '') + ' · ' + horaParaAlma_(m.created) + ': ' + String(m.texto || '').slice(0, 500) + ((m.fotos || []).length ? ' [imagen' + (m.fotos.length > 1 ? 'es: ' + m.fotos.length : '') + ' — usa ver_imagenes]' : ''); }),
-        promesas_abiertas: pr.map(function (p) { return (p.tipo_nombre || promTipoNombre_(p)) + ' · ' + p.que + ' (vence ' + p.vence + ')'; }) };
+        promesas_abiertas: pr.map(function (p) { return (p.etiqueta || promEtiqueta_(p)) + ' · ' + p.que + ' (vence ' + p.vence + ')'; }) };
     }
     case 'buscar_en_conversaciones': return buscarEnConversaciones_(adm, inp);   // buscarconversaciones.js: lo que escribieron los huéspedes, todas a la vez
     case 'buscar_reuniones': return { ok: true, reuniones: confBuscar_(inp.buscar, 5, !!inp.temporales) };   // conferencia.js
@@ -1065,7 +1065,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (sF && rF && !rF.error) tvCandidata_('socio', function () { return tvSocio_({ tel: sF.tel, nombre: sF.nombre, correo: sF.correo, props: [sF.propiedad] }, { principal: true, items: fueraF.items }); });
       return rF;
     }
-    case 'promesas_abiertas': { var lPr = hubPromesas_(false).promesas; tvCandidata_('datos', function () { return tdPromesas_(lPr); }); return { promesas: lPr.map(function (p) { return (p.estado === 'vencida' ? 'VENCIDA · ' : '') + 'Tipo: ' + (p.tipo_nombre || promTipoNombre_(p)) + ' · ' + (p.huesped || '') + (p.propiedad ? ' (' + p.propiedad + ')' : '') + ' · ' + p.que + ' · vence ' + p.vence; }) }; }
+    case 'promesas_abiertas': { var lPr = hubPromesas_(false).promesas; tvCandidata_('datos', function () { return tdPromesas_(lPr); }); return { promesas: lPr.map(function (p) { return (p.estado === 'vencida' ? 'VENCIDA · ' : '') + 'Tipo: ' + (p.etiqueta || promEtiqueta_(p)) + ' · ' + (p.huesped || '') + (p.propiedad ? ' (' + p.propiedad + ')' : '') + ' · ' + p.que + ' · vence ' + p.vence; }) }; }
     case 'grow_proyectos': {   // lo de Grow, con grow.spacioam.com (enlaces.js)
       var rGp = growApi_('resumen', { q: inp.buscar || '', etapa: inp.etapa || '' });
       try { tvGrowGuardar_(rGp); } catch (e) { console.error('tvGrowGuardar_: ' + e); }   // la etapa para el tablero del socio (tarjeta.js)

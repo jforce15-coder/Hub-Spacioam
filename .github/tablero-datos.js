@@ -88,7 +88,7 @@ const RUTA = { persona: 'todos', trabajos: [
 }
 { const t = X.tdPromesas_([{ huesped: 'Ana Gil', que: 'mandarle la factura', vence: 'hoy 18:00', estado: 'vencida' }, { huesped: 'Pedro', que: 'el wifi', vence: 'mañana' }]);
   ok(t && t.cuadros[1].v === '1' && t.cuadros[2].items[0].tono === 'alerta', '1 · promesas: las vencidas primero y en rojo');
-  ok(t && t.cuadros[2].items[0].t === 'Factura' && t.cuadros[2].items[1].t === 'WiFi' && t.cuadros[3].k === 'Por tipo' && t.cuadros[3].items.length === 2, '1 · promesas: cada una dice su tipo y hay un cuadro «Por tipo» (Juan, 2-dic-2026)');
+  ok(t && t.cuadros[2].items[0].t === 'Factura' && t.cuadros[2].items[1].t === 'Información · WiFi' && t.cuadros[3].k === 'Por clase' && t.cuadros[3].items.length === 2, '1 · promesas: cada una dice «Clase · tipo» y hay un cuadro «Por clase» (Juan, 2 y 9-dic-2026)');
 }
 { const t = X.tdCancelaciones_({ cancelaciones: [RES[2]] });
   ok(t && t.cuadros[0].v === '1', '1 · cancelaciones: cuántas y cuáles');

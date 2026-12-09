@@ -12,6 +12,7 @@ local Font = require("ui/font")
 local UIManager = require("ui/uimanager")
 local Comun = require("tablero_comun")
 local Libros = require("tablero_libros")
+local Idioma = require("tablero_idioma")
 
 local BLANCO = Blitbuffer.COLOR_WHITE
 local FONDO, TARJETA, PISTA = Blitbuffer.COLOR_GRAY_1, Blitbuffer.COLOR_GRAY_3, Blitbuffer.COLOR_GRAY_4
@@ -115,17 +116,17 @@ function Enfoque:armar()
     local cw = math.floor((x1 - x0) * 0.6)
     local texto, hecha = Enfoque.deHoy(self.datos)
     local y = math.floor(L.m * 1.2)
-    self:poner(self:texto("PRIORIDAD DE HOY", self.f.ojo, SUAVE), x0, y)
+    self:poner(self:texto(Idioma.t("PRIORIDAD DE HOY"), self.f.ojo, SUAVE), x0, y)
     self:poner(self:texto(Comun.hora(), self.f.nav, SUAVE), x0, y, cw, nil, "derecha")
     y = y + math.floor(L.H * 0.06)
     local lineas = 4
-    local s = self:poner(self:parrafo(texto ~= "" and texto or "Toca «Escribir» y elige tu prioridad de hoy: lo que hará bueno tu día.", self.f.cosa, cw, lineas, FONDO, texto ~= "" and BLANCO or SUAVE), x0, y)
+    local s = self:poner(self:parrafo(texto ~= "" and texto or Idioma.t("Toca «Escribir» y elige tu prioridad de hoy: lo que hará bueno tu día."), self.f.cosa, cw, lineas, FONDO, texto ~= "" and BLANCO or SUAVE), x0, y)
     y = y + s.h + L.m
     -- El cuadro para marcarla hecha.
     local q = math.floor(L.H * 0.075)
     self:borde(x0, y, q, q, 4, BLANCO, math.floor(q * 0.18))
     if hecha then self:rect(x0 + 10, y + 10, q - 20, q - 20, BLANCO, math.floor(q * 0.12)) end
-    self:poner(self:texto(texto == "" and "primero escríbela" or hecha and "¡hecha!" or "sin hacer", self.f.desc, hecha and BLANCO or SUAVE), x0 + q + L.m, y, nil, q)
+    self:poner(self:texto(texto == "" and Idioma.t("primero escríbela") or hecha and Idioma.t("¡hecha!") or Idioma.t("sin hacer"), self.f.desc, hecha and BLANCO or SUAVE), x0 + q + L.m, y, nil, q)
     if texto ~= "" then
         self:boton(x0 - 6, y - 6, cw, q + 12, function()
             Enfoque.marcar(self.datos); Enfoque.guardar(self.datos); self:armar(); UIManager:setDirty(self, "full")
@@ -133,18 +134,18 @@ function Enfoque:armar()
     end
     y = y + q + L.m
     local bw, bh = math.floor(cw * 0.36), math.max(40, math.floor(L.H * 0.06))
-    self:botonTexto(x0, y, bw, bh, texto == "" and "Escribir" or "Cambiar", true, function() self:abrirTeclado(texto) end)
+    self:botonTexto(x0, y, bw, bh, texto == "" and Idioma.t("Escribir") or Idioma.t("Cambiar"), true, function() self:abrirTeclado(texto) end)
     -- Derecha: la racha.
     local rx = x0 + cw + L.m * 2
     local racha, record = Enfoque.racha(self.datos)
     self:rect(rx - L.m, math.floor(L.m * 0.8), x1 - rx + L.m, math.floor(L.H * 0.62), TARJETA, math.floor(L.m * 0.8))
     local rs = self:poner(self:texto(tostring(racha), self.f.racha, BLANCO), rx, math.floor(L.H * 0.08))
-    self:poner(self:texto(racha == 1 and "día seguido" or "días seguidos", self.f.fila, BLANCO), rx, math.floor(L.H * 0.08) + rs.h)
-    self:poner(self:texto("cumpliendo tu prioridad", self.f.desc, SUAVE, x1 - rx), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.05))
-    self:poner(self:texto("récord: " .. record, self.f.desc, SUAVE), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.1))
+    self:poner(self:texto(racha == 1 and Idioma.t("día seguido") or Idioma.t("días seguidos"), self.f.fila, BLANCO), rx, math.floor(L.H * 0.08) + rs.h)
+    self:poner(self:texto(Idioma.t("cumpliendo tu prioridad"), self.f.desc, SUAVE, x1 - rx), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.05))
+    self:poner(self:texto(Idioma.t("récord: {n}", { n = record }), self.f.desc, SUAVE), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.1))
     -- Abajo: los últimos 30 días.
     local by = math.floor(L.H * 0.72)
-    self:poner(self:texto("LOS ÚLTIMOS 30 DÍAS", self.f.ojo, SUAVE), x0, by)
+    self:poner(self:texto(Idioma.t("LOS ÚLTIMOS 30 DÍAS"), self.f.ojo, SUAVE), x0, by)
     local cuadro = math.floor((x1 - x0) / 30)
     local lado = cuadro - 4
     for k = 29, 0, -1 do
@@ -157,26 +158,26 @@ function Enfoque:armar()
         if k == 0 then self:borde(x - 3, yy - 3, lado + 6, lado + 6, 2, CLARO, 4) end
     end
     local ly = by + math.floor(L.H * 0.04) + lado + 8
-    self:poner(self:texto("hace 30 días", self.f.pct, SUAVE), x0, ly)
-    self:poner(self:texto("hoy", self.f.pct, BLANCO), x0, ly, x1 - x0, nil, "derecha")
+    self:poner(self:texto(Idioma.t("hace 30 días"), self.f.pct, SUAVE), x0, ly)
+    self:poner(self:texto(Idioma.t("hoy"), self.f.pct, BLANCO), x0, ly, x1 - x0, nil, "derecha")
     self:armarMenu()
 end
 
 function Enfoque:abrirTeclado(actual)
-    self:pedirNombre("Prioridad de hoy", actual or "", function(n)
+    self:pedirNombre(Idioma.t("Prioridad de hoy"), actual or "", function(n)
         Enfoque.escribir(self.datos, n); Enfoque.guardar(self.datos)
         if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
-    end, "Por ejemplo: firmar la renovación")
+    end, Idioma.t("Por ejemplo: firmar la renovación"))
 end
 
 function Enfoque:onMantener()
     local d
     d = ButtonDialog:new{
-        title = "Enfoque",
+        title = Idioma.t("Enfoque"),
         buttons = {
-            { { text = "Volver al tablero", callback = function() UIManager:close(d); self.app:abrirTablero() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(d); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+            { { text = Idioma.t("Volver al tablero"), callback = function() UIManager:close(d); self.app:abrirTablero() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(d); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)

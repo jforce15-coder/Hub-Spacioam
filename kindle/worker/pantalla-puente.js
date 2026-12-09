@@ -168,10 +168,11 @@ export default {
       const llave = request.headers.get('X-Kindle-Llave') || '';
       if (!LLAVE_OK.test(llave)) return Response.json({ ok: false, error: 'Falta la llave de la pantalla en el encabezado X-Kindle-Llave.' }, { status: 401 });
       let b = {}; try { b = JSON.parse((await request.text()).slice(0, 500)) || {}; } catch (e) { b = {}; }
-      const accion = /^(casa|musica|lectura_temas)$/.test(String(b.accion || '')) ? String(b.accion) : '';
+      const accion = /^(casa|musica|lectura_temas|idioma)$/.test(String(b.accion || '')) ? String(b.accion) : '';
       if (!accion) return Response.json({ ok: false, error: 'Esa acción no existe.' }, { status: 400 });
       const campos = { op: 'accion', llave, accion };
       if (accion === 'casa') { campos.z = CASA_Z_OK.test(String(b.z || '')) ? String(b.z) : ''; campos.t = /^[a-f0-9]{8}$/.test(String(b.t || '')) ? String(b.t) : ''; }
+      else if (accion === 'idioma') campos.i = /^(es|en)$/.test(String(b.i || '')) ? String(b.i) : '';   // 9-dic-2026: Ajustes → Idioma · Language
       else if (accion === 'lectura_temas') campos.z = /^[0-9a-f]{1,5}$/.test(String(b.z || '')) ? String(b.z) : '';   // Ronda 10 · Mis temas: los marcados (máscara)
       else campos.control = /^(anterior|play|pausa|siguiente)$/.test(String(b.control || '')) ? String(b.control) : '';
       const j = await alHub(campos);

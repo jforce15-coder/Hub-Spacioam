@@ -1,0 +1,10 @@
+# Plan: kindle-ingles
+**Archivos:**
+- Base (T1): `apps-script/kindleidioma.js` (nuevo: kiIdioma_, kiT_, kiFecha_, kiCambiar_, KI_EN_), `kindleperfil.js` (pf.idioma, permiso idioma), `kindleacciones.js` (accion idioma), `kindle/worker/pantalla-puente.js` (deja pasar idioma con i = es|en), `tablero.koplugin/tablero_idioma.lua` (nuevo: Idioma.actual/t/poner/cambiar, EN), `tablero_ajustes.lua` (fila «Idioma · Language»), instaladores y versión del tablero, `.github/kindle-idioma.js` + paso en `estandares.yml`, glosario.
+- T2: los textos que dibuja el Kindle (`tablero_*.lua`: Ajustes, Libros, Mis libros, Lectura, Enfoque, Guardada, emparejar, pantalla, main) pasan por `Idioma.t`.
+- T3: las vistas que dibuja el Hub (`kindlemenu.js`, `kindletablero.js`, `kindlewidgets.js`, `kindlemusica.js`, `kindlemitablero.js` (vista), `kindleqr.js`, `kindlebienvenida.js` (vista configurar), `kindlepintor.js`, `kindlepantalla.js` (avisos), `kindleacciones.js` (textos), `kindlelibros.js`, `kindlemislibros.js`, `kindlerevista.js`) pasan por `kiT_`/`kiFecha_` con el pf de la llave; el menú del perfil (`pf.menu`) en inglés.
+- T4: `lectura.js`: la Lectura de un perfil en inglés pide resúmenes en inglés, nombres de temas en inglés y EPUB `lang="en"`.
+- T5: `alma/kindle-bienvenida.html` + `kindlebienvenida.js` + `kindlemitablero.js` (asesoría y prompt para su Claude) en inglés cuando el Kindle está en inglés.
+**Datos:** un campo nuevo `idioma` en cada llave de KINDLE_PANTALLAS; en el Kindle, `idioma.txt` en la caché del complemento y `language` en los ajustes de KOReader.
+**Contra la constitución:** 1 · Juan eligió A y dónde se cambia. 2 · «Idioma del Kindle» en el glosario. 5 · cada tarea se prueba sola con su check o su simulación. 6 · un solo lugar traduce de cada lado y un check exige el inglés de cada texto (pirámide, escalón 1 y 2). 8 · nada personal en specs. 9 · registro pjmxg4wxou612.
+**Riesgos y cómo se cuidan:** textos en inglés más largos que no caben (las pruebas de cada vista miden y cortan); el Kindle de Juan no cambia (sin idioma = español, probado); una llave revocada no cambia (probado); KOReader se reabre solo tras el «sí» del Hub.

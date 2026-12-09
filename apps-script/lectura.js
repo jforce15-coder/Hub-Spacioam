@@ -42,6 +42,9 @@
      para el tope de marcados: no sale de RSS sino de los PR unidos en la semana (Hub y app) y del registro de proyectos;
      los temas «Anthropic y Claude» y «Empresas que innovan» y Forrest Frank en «Fe y espiritualidad», como maestro de la
      fe (LECTURA_ENFOQUE_FIJO_: vale aunque la configuración guardada tenga otro enfoque).
+   · Lectura en inglés (Juan, 9-dic-2026, specs/2026-12-09-kindle-ingles T4): un Kindle de familia con su llave en inglés
+     (lecturaIdioma_, más abajo) recibe sus temas armados EN INGLÉS (títulos, bajadas y resúmenes del modelo, nombres de los
+     temas, textos fijos y el EPUB con lang «en»); los artículos completos quedan en su idioma original.
    Prueba: .github/lectura.js (dobles: feeds de ejemplo y claude_ falso). */
 var LECTURA_ZONA_ = 'Europe/Madrid';
 /* LECTURA_MAX_TEMAS_: temas del catálogo (todos se ven a la vez en «Mis temas» del Kindle: 3 columnas hasta 15, 4 hasta
@@ -262,6 +265,43 @@ function lecturaTemaDe_(c, q) {
 var LECTURA_PRINCIPAL_ = 'principal', LECTURA_PID_RX_ = /^p[0-9a-z]{3,15}$/, LECTURA_PROPIO_ = 'mf-';
 /* El pid de un perfil (kpfPerfil_ o el texto): «principal» o el id de la pantalla de familia. Lo raro = principal. */
 function lecturaPid_(x) { x = x && typeof x === 'object' ? x.lectura : x; return LECTURA_PID_RX_.test(String(x || '')) ? String(x) : LECTURA_PRINCIPAL_; }
+
+/* ── El idioma de la Lectura de cada Kindle (Juan, 9-dic-2026: «que el idioma del tablero para el Kindle de Christine sea
+   en inglés», specs/2026-12-09-kindle-ingles T4) ──
+   · lecturaIdioma_(pid o pf) es el ÚNICO lugar que lo decide: el idioma de la llave de ese Kindle (su pid = el id de su
+     pantalla en KINDLE_PANTALLAS; kiIdioma_ de kindleidioma.js). El principal, siempre español (su Lectura no cambia).
+   · Un tema que marcó un perfil en inglés se arma APARTE en inglés (lecturaArmadoTemas_): id «<id>~en» (LECTURA_EN_),
+     el mismo tema con su nombre en inglés e idioma «en»; el modelo escribe títulos, bajadas y resúmenes en inglés
+     (lecturaPrompt_). Si lo marcó también alguien en español, ese tema se arma dos veces (una por idioma); sus feeds se
+     bajan una sola vez. La edición guarda en perfiles los ids de cada uno (doc.perfiles.<pid> = ['ciencia~en', …]).
+   · Lo que se VE en inglés: los nombres de los temas (lecturaTemaTexto_: el diccionario KI_EN_LECTURA_ de
+     kindleidioma_lectura.js), los textos fijos (kiT_), las fechas y el EPUB (lang, xml:lang y dc:language «en»).
+   · Lo que queda en su idioma: los artículos completos («Leer completo», el texto del artículo tal cual) y, sin el
+     modelo, el título y la entradilla del feed. Una edición armada antes de pasar a inglés queda como se armó (sus temas
+     en español con los nombres traducidos); la del sábado siguiente ya sale en inglés. */
+var LECTURA_EN_ = '~en';
+function lecturaIdioma_(x) {
+  var pid = lecturaPid_(x);
+  if (pid === LECTURA_PRINCIPAL_ || typeof kpPantallas_ !== 'function' || typeof kiIdioma_ !== 'function') return 'es';
+  var d = null; try { d = kpPantallas_().filter(function (p) { return p && p.id === pid; })[0]; } catch (e) { d = null; }
+  return d ? kiIdioma_(d) : 'es';
+}
+/* El id del tema de catálogo de una variante en inglés («ciencia~en» → «ciencia»). */
+function lecturaBaseId_(id) { id = String(id == null ? '' : id); return id.slice(-LECTURA_EN_.length) === LECTURA_EN_ ? id.slice(0, -LECTURA_EN_.length) : id; }
+/* El nombre o la línea de un tema en ese idioma. En inglés: su traducción; si el principal le cambió el nombre (no está
+   en el diccionario), la del nombre de fábrica de ese tema; si tampoco, como está. */
+function lecturaTemaTexto_(t, campo, idioma) {
+  var s = String((t && t[campo]) || '');
+  if (idioma !== 'en' || !s) return s;
+  var en = kiT_('en', s);
+  if (en !== s) return en;
+  var fab = lecturaCatalogoIds_()[lecturaBaseId_(t.id)], f = fab ? String(fab[campo] || '') : '';
+  return f && kiT_('en', f) !== f ? kiT_('en', f) : s;
+}
+/* La variante en inglés de un tema (para un perfil en inglés). */
+function lecturaTemaEn_(t) {
+  return Object.assign({}, t, { id: lecturaBaseId_(t.id) + LECTURA_EN_, base: lecturaBaseId_(t.id), idioma: 'en', nombre: lecturaTemaTexto_(t, 'nombre', 'en'), linea: lecturaTemaTexto_(t, 'linea', 'en') });
+}
 function lecturaPerfilLeer_(pid) {
   var o = null; try { o = JSON.parse(lecturaProp_('LECTURA_PERFIL_' + pid) || 'null'); } catch (e) { o = null; }
   o = o && typeof o === 'object' ? o : {};
@@ -386,7 +426,7 @@ function lecturaCfgVer_() {
 }
 /* Los perfiles de familia (#1170 T5), para el robot: cuántos temas marcó cada uno y cuántas fuentes propias tiene. */
 function lecturaPerfilesVer_(c) {
-  return lecturaPerfilesVivos_().map(function (pid) { var o = lecturaPerfilLeer_(pid); return { perfil: pid, marcados: lecturaFavoritos_(c, pid), fuentes_propias: o.fuentes.length }; });
+  return lecturaPerfilesVivos_().map(function (pid) { var o = lecturaPerfilLeer_(pid); return { perfil: pid, idioma: lecturaIdioma_(pid), marcados: lecturaFavoritos_(c, pid), fuentes_propias: o.fuentes.length }; });
 }
 /* El correo a Amazon: apagado salvo LECTURA_CORREO = si (Juan, 29-nov-2026, opción A: la Lectura va directo al Kindle).
    Decisión 005 (docs/decisiones/005-lectura-sin-correo-amazon.md). */
@@ -773,6 +813,16 @@ var LECTURA_PROMPT_ = {
 /* El tope de tokens de cada pase (5-dic-2026: con 1800, Anthropic y Empresas salían cortados en la mitad del JSON, unas
    2 500 letras, y se armaban sin el modelo; el razonamiento del modelo cuenta dentro del tope). Es un tope: se paga solo
    lo que el modelo escribe. */
+/* El mismo pedido para un perfil en inglés (T4 kindle-ingles): títulos, bajadas y resúmenes en inglés simple. El del
+   español (el principal y las familias en español) es LECTURA_PROMPT_ tal cual. */
+function lecturaPrompt_(idioma) {
+  if (idioma !== 'en') return LECTURA_PROMPT_;
+  var p = JSON.parse(JSON.stringify(LECTURA_PROMPT_));
+  p.tarea = p.tarea.replace('en español simple', 'en inglés simple (plain English)');
+  p.pasos = p.pasos.map(function (x) { return x.replace('un título claro en español', 'un título claro en inglés'); });
+  p.restricciones = p.restricciones.map(function (x) { return x === 'Español simple, frases cortas, sin jerga.' ? 'Escribe en inglés (English) simple, frases cortas, sin jerga: el título, la bajada y el resumen van en inglés aunque la pieza esté en español o en otro idioma.' : x; });
+  return p;
+}
 var LECTURA_TOKENS_ = 4000, LECTURA_SEMANA_TOKENS_ = 6000;
 function lecturaModelo_() { return lecturaProp_('LECTURA_MODELO') || (typeof creatorEscalonModelo_ === 'function' ? creatorEscalonModelo_(0) : 'claude-haiku-5-5'); }
 function lecturaMaxPiezas_(tema) { return Math.max(1, Math.min(8, Number(tema && tema.piezas) || LECTURA_PIEZAS_)); }
@@ -795,10 +845,10 @@ function lecturaResumir_(tema, cands) {
   var lista = cands.map(function (x, i) {
     return '[' + (i + 1) + '] ' + x.fuente + ' · ' + new Date(x.fecha).toISOString().slice(0, 10) + ' · ' + x.titulo + (x.video ? ' (video)' : '') + (x.texto ? '\n' + x.texto.slice(0, 500) : '');
   }).join('\n\n');
-  var fijo = LECTURA_ENFOQUE_FIJO_[tema.id] || '';
-  var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + (fijo ? '\nENFOQUE FIJO (vale siempre, por encima de lo demás): ' + fijo : '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\nMÁXIMO POR FUENTE: ' + tope + '\n\nLISTA:\n' + lista;
+  var fijo = LECTURA_ENFOQUE_FIJO_[lecturaBaseId_(tema.id)] || '', en = tema.idioma === 'en';   // en: un tema de un perfil en inglés (lecturaTemaEn_)
+  var user = 'TEMA: ' + tema.nombre + '\nENFOQUE: ' + (tema.enfoque || '') + (fijo ? '\nENFOQUE FIJO (vale siempre, por encima de lo demás): ' + fijo : '') + (en ? '\nIDIOMA: inglés (English): título, bajada y resumen en inglés' : '') + '\nPIEZAS A ELEGIR: hasta ' + max + '\nMÁXIMO POR FUENTE: ' + tope + '\n\nLISTA:\n' + lista;
   var out = '', j = null;
-  try { out = String(claude_(lecturaModelo_(), LECTURA_TOKENS_, JSON.stringify(LECTURA_PROMPT_), user, null) || ''); } catch (e) { console.error('lecturaResumir_: ' + e); }
+  try { out = String(claude_(lecturaModelo_(), LECTURA_TOKENS_, JSON.stringify(lecturaPrompt_(en ? 'en' : 'es')), user, null) || ''); } catch (e) { console.error('lecturaResumir_: ' + e); }
   try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
   var cortada = 0;
   if (!(j && Array.isArray(j.piezas))) { var res = lecturaRescatar_(out); if (res.length) { j = { piezas: res }; cortada = res.length; } }
@@ -1064,6 +1114,10 @@ function lecturaArmadoTemas_(c) {
   perfiles[LECTURA_PRINCIPAL_] = lecturaFavoritos_(c, LECTURA_PRINCIPAL_);
   if (sem) { todos.unshift(lecturaSemanaTema_()); perfiles[LECTURA_PRINCIPAL_] = [LECTURA_SEMANA_ID_].concat(perfiles[LECTURA_PRINCIPAL_]); }   // Nuestra semana: la portada del principal, primero y fuera del tope
   lecturaPerfilesVivos_().forEach(function (pid) { var f = lecturaFavoritos_(c, pid), p = lecturaPropio_(pid); if (f.length) perfiles[pid] = f; if (p) todos.push(p); });
+  /* T4 kindle-ingles: los temas de un perfil en inglés son sus variantes en inglés (cada una justo después de su tema). */
+  var en = {};
+  Object.keys(perfiles).forEach(function (pid) { if (pid !== LECTURA_PRINCIPAL_ && lecturaIdioma_(pid) === 'en') perfiles[pid] = perfiles[pid].map(function (id) { en[id] = 1; return id + LECTURA_EN_; }); });
+  if (Object.keys(en).length) todos = todos.reduce(function (l, t) { l.push(t); if (en[t.id]) l.push(lecturaTemaEn_(t)); return l; }, []);
   Object.keys(perfiles).forEach(function (pid) { perfiles[pid].forEach(function (id) { if (quiere.indexOf(id) < 0 && quiere.length < LECTURA_MAX_TEMAS_ + (sem ? 1 : 0)) quiere.push(id); }); });
   return { temas: todos.filter(function (t) { return quiere.indexOf(t.id) >= 0; }), perfiles: perfiles };
 }
@@ -1072,6 +1126,7 @@ function lecturaTemasPorId_(c) {
   var o = {}; c.temas.forEach(function (t) { o[t.id] = t; });
   if (lecturaSemanaHay_()) o[LECTURA_SEMANA_ID_] = lecturaSemanaTema_();
   lecturaPerfilesVivos_().forEach(function (pid) { var p = lecturaPropio_(pid); if (p) o[p.id] = p; });
+  Object.keys(o).forEach(function (id) { if (!o[id].interno) o[id + LECTURA_EN_] = lecturaTemaEn_(o[id]); });   // T4: la variante en inglés de cada uno
   return o;
 }
 function lecturaArmar_(opc) {
@@ -1104,8 +1159,12 @@ function lecturaResumenCorto_(r) {
 
 /* ── El documento para el Kindle: HTML simple (letra, títulos, enlaces), sin imágenes ni scripts ── */
 function lecturaEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-function lecturaFechaLarga_(d) { var p = Utilities.formatDate(d, LECTURA_ZONA_, 'd|M|yyyy').split('|'); return p[0] + ' de ' + LECTURA_MESES_[Number(p[1]) - 1] + ' de ' + p[2]; }
-function lecturaFechaCorta_(d) { var p = Utilities.formatDate(d, LECTURA_ZONA_, 'd|M|yyyy').split('|'); return p[0] + '-' + LECTURA_MESES_[Number(p[1]) - 1].slice(0, 3) + '-' + p[2]; }
+/* El nombre del mes m (1-12) en ese idioma (sin idioma, español). */
+function lecturaMes_(m, idioma) { return idioma === 'en' ? kiFecha_('en', { dia: 0, d: 1, m: m - 1 }, 'mes') : LECTURA_MESES_[m - 1]; }
+/* «5 de diciembre de 2026» o, en inglés, «December 5, 2026». */
+function lecturaFechaLarga_(d, idioma) { var p = Utilities.formatDate(d, LECTURA_ZONA_, 'd|M|yyyy').split('|'); return idioma === 'en' ? lecturaMes_(Number(p[1]), 'en') + ' ' + p[0] + ', ' + p[2] : p[0] + ' de ' + LECTURA_MESES_[Number(p[1]) - 1] + ' de ' + p[2]; }
+/* «5-dic-2026» o, en inglés, «5-Dec-2026». */
+function lecturaFechaCorta_(d, idioma) { var p = Utilities.formatDate(d, LECTURA_ZONA_, 'd|M|yyyy').split('|'); return p[0] + '-' + lecturaMes_(Number(p[1]), idioma).slice(0, 3) + '-' + p[2]; }
 function lecturaHtml_(temas, fecha) {
   var desde = new Date(fecha.getTime() - (LECTURA_DIAS_ - 1) * 864e5), titulo = 'Lectura de la semana · ' + lecturaFechaCorta_(fecha);
   var h = ['<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + lecturaEsc_(titulo) + '</title>',
@@ -1364,7 +1423,7 @@ function lecturaGuardarDoc_(r) {
   var textos = {}, nt = 0, idT = '';
   r.temas.forEach(function (t, i) { t.piezas.forEach(function (p, j) { var c = lecturaLimpio_(p.completo || '', true).slice(0, LECTURA_COMPLETO_MAX_ + 100); if (c.length >= (p.video || p.interno ? LECTURA_VIDEO_MIN_ : LECTURA_COMPLETO_MIN_)) { textos[i + '.' + j] = c; nt++; } }); });
   if (nt) { try { idT = DriveApp.createFile('Lectura · textos completos · ' + r.corta + ' (Kindle).json', JSON.stringify(textos), 'application/json').getId(); } catch (e) { idT = ''; console.error('lecturaGuardarDoc_ textos: ' + e); } }
-  var doc = { v: 3, version: version, ts: ts, n: n, semana: r.semana, fecha: r.fecha, corta: r.corta, desde: lecturaFechaLarga_(desde), textos: idT, perfiles: r.perfiles || undefined,   // perfiles: quién marcó qué (#1170 T5)
+  var doc = { v: 3, version: version, ts: ts, ahora: Number(r.ahora) || ts, n: n, semana: r.semana, fecha: r.fecha, corta: r.corta, desde: lecturaFechaLarga_(desde), textos: idT, perfiles: r.perfiles || undefined,   // perfiles: quién marcó qué (#1170 T5); ahora: la hora del armado (las fechas en inglés del EPUB, T4 kindle-ingles)
     temas: r.temas.map(function (t, i) { return { id: t.id, nombre: t.nombre, piezas: t.piezas.map(function (p, j) {
       var q = { titulo: p.titulo, bajada: p.bajada || '', resumen: p.resumen, fuente: p.fuente, fecha: p.fecha, enlace: lecturaUrlOk_(p.enlace) ? p.enlace : '', completo: idT && textos[i + '.' + j] ? textos[i + '.' + j].length : 0 };
       if (p.fw && p.fh && lecturaFotoOk_(p.foto)) { q.foto = p.foto; q.fw = p.fw; q.fh = p.fh; }
@@ -1482,19 +1541,24 @@ function lecturaVisibles_(ids, pf, pid, n, fav) {
   var l = [];
   if (pf && Array.isArray(pf[pid])) l = pf[pid];
   else if (!pf && pid === LECTURA_PRINCIPAL_) for (var i = 0; i < n; i++) l.push(i);
-  else if (ids) { var f = fav || lecturaFavoritos_(null, pid); ids.forEach(function (id, k) { if (f.indexOf(id) >= 0) l.push(k); }); }
+  else if (ids) {
+    var f = fav || lecturaFavoritos_(null, pid);
+    if (lecturaIdioma_(pid) === 'en') f = f.map(function (id) { return ids.indexOf(id + LECTURA_EN_) >= 0 ? id + LECTURA_EN_ : id; });   // T4: su tema en inglés si la edición lo trae
+    ids.forEach(function (id, k) { if (f.indexOf(id) >= 0) l.push(k); });
+  }
   return l.filter(function (x, k) { return x === Math.floor(x) && x >= 0 && x < n && l.indexOf(x) === k; }).sort(function (a, b) { return a - b; }).slice(0, LECTURA_MAX_EDICION_);
 }
 function lecturaVisiblesEntrada_(e, pid, fav) { return lecturaVisibles_(Array.isArray(e.ids) ? e.ids : null, e.pf && typeof e.pf === 'object' ? e.pf : null, pid, (e.temas || []).length, fav); }
 /* ¿Ese perfil ve algo de una entrada del archivo? Una de antes de los perfiles (sin pf) es toda del principal. */
 function lecturaVeEntrada_(e, pid, fav) { return !(e.pf && typeof e.pf === 'object') && lecturaPid_(pid) === LECTURA_PRINCIPAL_ || lecturaVisiblesEntrada_(e, pid, fav).length > 0; }
 /* La edición como la ve un perfil: los mismos datos con solo sus temas, numerados 0…n-1; t._i = su número en la edición
-   (para los textos completos, que se guardan por ese número). Sin pid, la del principal. */
+   (para los textos completos, que se guardan por ese número). Sin pid, la del principal. Un perfil en inglés (T4) ve los
+   nombres de los temas en inglés (también los de una edición armada en español). */
 function lecturaVista_(d, pid, fav) {
   if (!d || !Array.isArray(d.temas)) return d;
   var vis = lecturaVisibles_(d.temas.map(function (t) { return String((t && t.id) || ''); }), lecturaPfIndices_(d), pid, d.temas.length, fav);
-  var o = Object.assign({}, d);
-  o.temas = vis.map(function (i) { return Object.assign({}, d.temas[i], { _i: i }); });
+  var o = Object.assign({}, d), idioma = lecturaIdioma_(pid);
+  o.temas = vis.map(function (i) { var t = Object.assign({}, d.temas[i], { _i: i }); if (idioma === 'en') t.nombre = lecturaTemaTexto_(t, 'nombre', 'en'); return t; });
   return o;
 }
 /* El número de verdad de un tema de una vista (o el mismo, en una edición sin vista). */
@@ -1556,7 +1620,7 @@ function lecturaEdicion_(clave) {
 function lecturaBuscar_(q, pid) {
   var palabras = lecturaNorm_(String(q == null ? '' : q).replace(/_/g, ' ')).split(' ').filter(function (w) { return w.length >= 2; }).slice(0, 6);
   /* #1170 T5: solo las ediciones y los temas que ve ese perfil; t es el número del tema en SU vista. */
-  var fav = lecturaFavoritos_(null, pid), por = {}, n = 0;
+  var fav = lecturaFavoritos_(null, pid), por = {}, n = 0, idioma = lecturaIdioma_(pid);
   lecturaIndice_().forEach(function (e) {
     var todo = !(e.pf && typeof e.pf === 'object') && lecturaPid_(pid) === LECTURA_PRINCIPAL_, vis = todo ? null : lecturaVisiblesEntrada_(e, pid, fav);   // todo: una de antes, del principal
     if (todo || vis.length) { por[e.n] = { e: e, vis: vis }; n++; }
@@ -1565,7 +1629,7 @@ function lecturaBuscar_(q, pid) {
   var res = lecturaBusqueda_().filter(function (x) { var t = ' ' + x[4] + ' ', v = por[x[0]]; return v && (!v.vis || v.vis.indexOf(x[1]) >= 0) && palabras.every(function (w) { return t.indexOf(w) >= 0; }); });
   res.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1] || a[2] - b[2]; });
   return { ok: true, palabras: palabras, ediciones: n, total: res.length, resultados: res.slice(0, 200).map(function (x) {
-    var v = por[x[0]], e = v.e; return { n: x[0], t: v.vis ? v.vis.indexOf(x[1]) : x[1], p: x[2], titulo: x[3], tema: (e.temas || [])[x[1]] || '', ts: e.ts, version: e.version };
+    var v = por[x[0]], e = v.e; return { n: x[0], t: v.vis ? v.vis.indexOf(x[1]) : x[1], p: x[2], titulo: x[3], tema: lecturaTemaTexto_({ id: (e.ids || [])[x[1]], nombre: (e.temas || [])[x[1]] }, 'nombre', idioma), ts: e.ts, version: e.version };
   }) };
 }
 /* La dirección de la foto de una pieza de una edición guardada, para el Worker (GET /lectura/foto/…). Solo lo guardado y,
@@ -1602,10 +1666,10 @@ function lecturaParaKindle_(tengo, pid) {
   if (!d || !d.temas.length) return { ok: true, version: '' };
   var o = { ok: true, version: d.version, fecha: d.corta };
   if (tengo && tengo === d.version) { o.igual = true; return o; }
-  var familia = lecturaPid_(pid) !== LECTURA_PRINCIPAL_;   // el libro de un Kindle de familia no dice «Spacio» (su autor es «Alma»)
-  var k = 'lectura_epub_' + d.version + (d.temas.length === d0.temas.length ? '' : 'v' + d.temas.map(function (t) { return t._i; }).join('-')) + (familia ? 'f' : ''), b64 = lecturaCacheGrandeLeer_(k);
+  var familia = lecturaPid_(pid) !== LECTURA_PRINCIPAL_, idioma = lecturaIdioma_(pid);   // el libro de un Kindle de familia no dice «Spacio» (su autor es «Alma»); T4: en el idioma de su llave
+  var k = 'lectura_epub_' + d.version + (d.temas.length === d0.temas.length ? '' : 'v' + d.temas.map(function (t) { return t._i; }).join('-')) + (familia ? 'f' : '') + (idioma === 'en' ? 'en' : ''), b64 = lecturaCacheGrandeLeer_(k);
   if (!b64) {
-    b64 = Utilities.base64Encode(lecturaEpub_(d, familia).map(function (b) { return b > 127 ? b - 256 : b; }));
+    b64 = Utilities.base64Encode(lecturaEpub_(d, familia, idioma).map(function (b) { return b > 127 ? b - 256 : b; }));
     lecturaCacheGrande_(k, b64);
   }
   o.epub = b64;
@@ -1668,45 +1732,49 @@ function lecturaZip_(archivos, ts) {
 }
 /* El libro: portada con el índice, un XHTML por tema, nav (EPUB 3) y toc.ncx (para lectores viejos), con cada pieza en
    el índice. Cada pieza: titular, fuente y fecha, bajada, el resumen y, debajo, su TEXTO COMPLETO (Juan, 30-nov-2026:
-   «en lugar de un link, el texto de los artículos»); sin enlaces ni QR. Sin texto completo, lo dice en una línea. */
-function lecturaEpub_(d, familia) {
-  var titulo = 'Lectura de la semana · ' + d.corta, x = lecturaX_, ts = Number(d.ts) || Date.now(), textos = {};
+   «en lugar de un link, el texto de los artículos»); sin enlaces ni QR. Sin texto completo, lo dice en una línea.
+   idioma (T4 kindle-ingles, lecturaIdioma_): «en» = los textos fijos y las fechas en inglés y lang/xml:lang/dc:language
+   «en»; sin idioma, el libro en español de siempre. */
+function lecturaEpub_(d, familia, idioma) {
+  var i18 = idioma === 'en' ? 'en' : 'es', ts = Number(d.ts) || Date.now(), ah = new Date(Number(d.ahora) || ts);
+  var hasta = i18 === 'en' ? lecturaFechaLarga_(ah, 'en') : d.fecha || '', desde = i18 === 'en' ? lecturaFechaLarga_(new Date(ah.getTime() - (LECTURA_DIAS_ - 1) * 864e5), 'en') : d.desde || '';
+  var titulo = kiT_(i18, 'Lectura de la semana') + ' · ' + (i18 === 'en' ? lecturaFechaCorta_(ah, 'en') : d.corta), x = lecturaX_, textos = {};
   try { textos = lecturaTextos_(d); } catch (e) { textos = {}; }
   var L = function (t) { return lecturaLimpio_(t, false); };
-  var xhtml = function (t, cuerpo) { return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="es" lang="es">\n<head><meta charset="UTF-8"/><title>' + x(t) + '</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head>\n<body>\n' + cuerpo + '\n</body>\n</html>\n'; };
+  var xhtml = function (t, cuerpo) { return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + i18 + '" lang="' + i18 + '">\n<head><meta charset="UTF-8"/><title>' + x(t) + '</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head>\n<body>\n' + cuerpo + '\n</body>\n</html>\n'; };
   var temas = (d.temas || []).slice(0, LECTURA_MAX_EDICION_), archivos = [['mimetype', 'application/epub+zip'],
     ['META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>\n</container>\n'],
     ['OEBPS/estilo.css', 'body{font-family:serif;line-height:1.45;margin:0 3%}h1{font-size:1.6em;margin:.8em 0 .2em}h2{font-size:1.35em;border-bottom:1px solid #000;padding-bottom:.2em}h3{font-size:1.15em;margin:1.3em 0 .15em;page-break-before:always}h3.primera{page-break-before:auto}p{margin:.35em 0}.f{font-size:.85em;font-style:italic}.b{font-style:italic}.nada{font-style:italic}.r{font-size:.95em;border-left:2px solid #000;padding-left:.6em;margin:.6em 0}.e{font-size:.75em;letter-spacing:.12em;text-transform:uppercase;margin-top:1em}.c p{text-indent:1.2em;margin:0}.c p.p1{text-indent:0}.sep{text-align:center;margin:1em 0}a{color:#000}\n']];
   var indice = temas.map(function (t, i) { return '<li><a href="tema-' + (i + 1) + '.xhtml">' + x(L(t.nombre)) + '</a> (' + (t.piezas || []).length + ')</li>'; }).join('\n');
-  archivos.push(['OEBPS/portada.xhtml', xhtml(titulo, '<h1>Lectura de la semana</h1>\n<p class="f">Del ' + x(d.desde || '') + ' al ' + x(d.fecha || '') + ' · hecha por Alma</p>\n<h2>Temas</h2>\n<ol>\n' + indice + '\n</ol>')]);
+  archivos.push(['OEBPS/portada.xhtml', xhtml(titulo, '<h1>' + x(kiT_(i18, 'Lectura de la semana')) + '</h1>\n<p class="f">' + x(kiT_(i18, 'Del {desde} al {hasta} · hecha por Alma', { desde: desde, hasta: hasta })) + '</p>\n<h2>' + x(kiT_(i18, 'Temas')) + '</h2>\n<ol>\n' + indice + '\n</ol>')]);
   temas.forEach(function (t, i) {
     var c = ['<h2>' + x(L(t.nombre)) + '</h2>'];
-    if (!(t.piezas || []).length) c.push('<p class="nada">Esta semana no hubo nada nuevo en sus fuentes.</p>');
+    if (!(t.piezas || []).length) c.push('<p class="nada">' + x(kiT_(i18, 'Esta semana no hubo nada nuevo en sus fuentes.')) + '</p>');
     (t.piezas || []).forEach(function (p, j) {
-      c.push('<h3 id="p' + (j + 1) + '"' + (j ? '' : ' class="primera"') + '>' + x(L(p.titulo)) + '</h3>', '<p class="f">' + x(L(p.fuente)) + (p.video ? ' · Video en YouTube' : '') + (p.fecha ? ' · ' + x(lecturaFechaLarga_(new Date(p.fecha))) : '') + '</p>');
+      c.push('<h3 id="p' + (j + 1) + '"' + (j ? '' : ' class="primera"') + '>' + x(L(p.titulo)) + '</h3>', '<p class="f">' + x(L(p.fuente)) + (p.video ? ' · ' + x(kiT_(i18, 'Video en YouTube')) : '') + (p.fecha ? ' · ' + x(lecturaFechaLarga_(new Date(p.fecha), i18)) : '') + '</p>');
       if (p.bajada) c.push('<p class="b">' + x(L(p.bajada)) + '</p>');
       if (p.resumen) c.push('<p class="r">' + x(L(p.resumen)) + '</p>');
       var ps = String(textos[(t._i != null ? t._i : i) + '.' + j] || '').split('\n\n').map(L).filter(Boolean);   // t._i: su número en la edición (lecturaVista_)
-      if (ps.length) c.push('<p class="e">Texto completo</p>', '<div class="c">' + ps.map(function (q, k) { return '<p' + (k ? '' : ' class="p1"') + '>' + x(q) + '</p>'; }).join('\n') + '</div>', '<p class="sep">· · ·</p>');
-      else c.push('<p class="nada">No se pudo traer el texto completo de esta pieza: queda el resumen.</p>');
+      if (ps.length) c.push('<p class="e">' + x(kiT_(i18, 'Texto completo')) + '</p>', '<div class="c">' + ps.map(function (q, k) { return '<p' + (k ? '' : ' class="p1"') + '>' + x(q) + '</p>'; }).join('\n') + '</div>', '<p class="sep">· · ·</p>');
+      else c.push('<p class="nada">' + x(kiT_(i18, 'No se pudo traer el texto completo de esta pieza: queda el resumen.')) + '</p>');
     });
     archivos.push(['OEBPS/tema-' + (i + 1) + '.xhtml', xhtml(L(t.nombre), c.join('\n'))]);
   });
-  var nav = '<nav epub:type="toc" id="toc"><h1>Índice</h1>\n<ol>\n<li><a href="portada.xhtml">Lectura de la semana</a></li>\n' + temas.map(function (t, i) {
+  var nav = '<nav epub:type="toc" id="toc"><h1>' + x(kiT_(i18, 'Índice')) + '</h1>\n<ol>\n<li><a href="portada.xhtml">' + x(kiT_(i18, 'Lectura de la semana')) + '</a></li>\n' + temas.map(function (t, i) {
     var sub = (t.piezas || []).map(function (p, j) { return '<li><a href="tema-' + (i + 1) + '.xhtml#p' + (j + 1) + '">' + x(L(p.titulo)) + '</a></li>'; }).join('');
     return '<li><a href="tema-' + (i + 1) + '.xhtml">' + x(L(t.nombre)) + '</a>' + (sub ? '<ol>' + sub + '</ol>' : '') + '</li>';
   }).join('\n') + '\n</ol></nav>';
-  archivos.push(['OEBPS/nav.xhtml', xhtml('Índice', nav)]);
+  archivos.push(['OEBPS/nav.xhtml', xhtml(kiT_(i18, 'Índice'), nav)]);
   var uid = 'urn:spacioam:lectura:' + d.version, orden = 0, punto = function (id, txt, src, hijos) { orden++; return '<navPoint id="' + id + '" playOrder="' + orden + '"><navLabel><text>' + x(txt) + '</text></navLabel><content src="' + src + '"/>' + (hijos || []).map(function (h) { return h(); }).join('') + '</navPoint>'; };
-  var puntos = [punto('portada', 'Lectura de la semana', 'portada.xhtml')].concat(temas.map(function (t, i) {
+  var puntos = [punto('portada', kiT_(i18, 'Lectura de la semana'), 'portada.xhtml')].concat(temas.map(function (t, i) {
     return punto('tema' + (i + 1), L(t.nombre), 'tema-' + (i + 1) + '.xhtml', (t.piezas || []).map(function (p, j) { return function () { return punto('t' + (i + 1) + 'p' + (j + 1), L(p.titulo), 'tema-' + (i + 1) + '.xhtml#p' + (j + 1)); }; }));
   }));
-  archivos.push(['OEBPS/toc.ncx', '<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="es">\n<head><meta name="dtb:uid" content="' + x(uid) + '"/><meta name="dtb:depth" content="2"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>\n<docTitle><text>' + x(titulo) + '</text></docTitle>\n<navMap>\n' +
+  archivos.push(['OEBPS/toc.ncx', '<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="' + i18 + '">\n<head><meta name="dtb:uid" content="' + x(uid) + '"/><meta name="dtb:depth" content="2"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>\n<docTitle><text>' + x(titulo) + '</text></docTitle>\n<navMap>\n' +
     puntos.join('\n') + '\n</navMap>\n</ncx>\n']);
   var items = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>', '<item id="css" href="estilo.css" media-type="text/css"/>', '<item id="portada" href="portada.xhtml" media-type="application/xhtml+xml"/>']
     .concat(temas.map(function (t, i) { return '<item id="tema' + (i + 1) + '" href="tema-' + (i + 1) + '.xhtml" media-type="application/xhtml+xml"/>'; }));
   var spine = ['<itemref idref="portada"/>'].concat(temas.map(function (t, i) { return '<itemref idref="tema' + (i + 1) + '"/>'; }));
-  archivos.push(['OEBPS/content.opf', '<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="es">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n<dc:identifier id="uid">' + x(uid) + '</dc:identifier>\n<dc:title>' + x(titulo) + '</dc:title>\n<dc:creator>' + (familia ? 'Alma' : 'Alma · Spacio AM') + '</dc:creator>\n<dc:language>es</dc:language>\n<meta property="dcterms:modified">' + new Date(ts).toISOString().slice(0, 19) + 'Z</meta>\n</metadata>\n<manifest>\n' + items.join('\n') + '\n</manifest>\n<spine toc="ncx">\n' + spine.join('\n') + '\n</spine>\n</package>\n']);
+  archivos.push(['OEBPS/content.opf', '<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="' + i18 + '">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n<dc:identifier id="uid">' + x(uid) + '</dc:identifier>\n<dc:title>' + x(titulo) + '</dc:title>\n<dc:creator>' + (familia ? 'Alma' : 'Alma · Spacio AM') + '</dc:creator>\n<dc:language>' + i18 + '</dc:language>\n<meta property="dcterms:modified">' + new Date(ts).toISOString().slice(0, 19) + 'Z</meta>\n</metadata>\n<manifest>\n' + items.join('\n') + '\n</manifest>\n<spine toc="ncx">\n' + spine.join('\n') + '\n</spine>\n</package>\n']);
   return lecturaZip_(archivos, ts);
 }
 
@@ -1886,10 +1954,16 @@ function kmLecturaParrafos_(t) {
   return lecturaLimpio_(t, true).split('\n\n').map(function (p) { return p.replace(/\S+@\S+\.\S+/g, ' ').replace(/(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/\s+/g, ' ').trim(); })
     .filter(function (p) { return p && !/^[·\s]*$/.test(p); }).join('\n\n').slice(0, LECTURA_COMPLETO_MAX_ + 200);
 }
-/* «22 – 28 nov» y «22 – 28 de noviembre de 2026»: la semana que termina el día en que se armó (Madrid). */
-function lecturaRango_(ts) {
+/* «22 – 28 nov» y «22 – 28 de noviembre de 2026»: la semana que termina el día en que se armó (Madrid). En inglés (T4):
+   «Nov 22 – 28» y «November 22 – 28, 2026». */
+function lecturaRango_(ts, idioma) {
   var f = function (t) { var x = Utilities.formatDate(new Date(t), LECTURA_ZONA_, 'yyyy-MM-dd').split('-'); return { a: Number(x[0]), m: Number(x[1]), d: Number(x[2]) }; };
   var b = f(ts), a = f(ts - (LECTURA_DIAS_ - 1) * 864e5), M = LECTURA_MESES_, c = function (m) { return M[m - 1].slice(0, 3); };
+  if (idioma === 'en') {
+    var me = function (m) { return lecturaMes_(m, 'en'); }, ce = function (m) { return me(m).slice(0, 3); };
+    return { corto: a.m === b.m ? ce(b.m) + ' ' + a.d + ' – ' + b.d : ce(a.m) + ' ' + a.d + ' – ' + ce(b.m) + ' ' + b.d,
+      largo: a.m === b.m ? me(b.m) + ' ' + a.d + ' – ' + b.d + ', ' + b.a : me(a.m) + ' ' + a.d + (a.a !== b.a ? ', ' + a.a : '') + ' – ' + me(b.m) + ' ' + b.d + ', ' + b.a };
+  }
   return { corto: a.m === b.m ? a.d + ' – ' + b.d + ' ' + c(b.m) : a.d + ' ' + c(a.m) + ' – ' + b.d + ' ' + c(b.m),
     largo: a.m === b.m ? a.d + ' – ' + b.d + ' de ' + M[b.m - 1] + ' de ' + b.a : a.d + ' de ' + M[a.m - 1] + (a.a !== b.a ? ' de ' + a.a : '') + ' – ' + b.d + ' de ' + M[b.m - 1] + ' de ' + b.a };
 }
@@ -1903,9 +1977,9 @@ function lecturaDestacada_(d, ahora) {
   c.sort(function (a, b) { return h(d.version + a.join('.')) - h(d.version + b.join('.')) || a[0] - b[0] || a[1] - b[1]; });
   return c[Math.floor(Number(ahora) / LECTURA_ROTA_MS_) % c.length];
 }
-function kmLecturaPieza_(q, i, j) {
+function kmLecturaPieza_(q, i, j, idioma) {
   q = q || {};
-  var o = { t: i, p: j, titulo: kmLecturaTexto_(q.titulo, 200) || 'Sin título', bajada: kmLecturaTexto_(q.bajada, 220), fuente: kmLecturaTexto_(q.fuente, 60),
+  var o = { t: i, p: j, titulo: kmLecturaTexto_(q.titulo, 200) || kiT_(idioma || 'es', 'Sin título'), bajada: kmLecturaTexto_(q.bajada, 220), fuente: kmLecturaTexto_(q.fuente, 60),
     fecha: isFinite(Number(q.fecha)) ? Number(q.fecha) : 0, resumen: kmLecturaTexto_(q.resumen, 1400), completo: Number(q.completo) > 0 };
   if (q.fw && q.fh && q.foto) { o.fw = Math.round(Number(q.fw)) || 0; o.fh = Math.round(Number(q.fh)) || 0; }
   if (q.video) o.video = true;   // Ronda 10: «Video en YouTube»
@@ -1914,24 +1988,24 @@ function kmLecturaPieza_(q, i, j) {
 /* Mis temas (Ronda 10): todos los temas del catálogo con su línea y si están marcados (los guardados o, con hex, la
    selección que se está armando), cuántos se pueden marcar y si cambió algo. */
 function kmLecturaMisTemas_(hex, pid) {
-  var c = lecturaCfg_(), lista = lecturaCatalogoDe_(c, pid), fav = lecturaFavoritos_(c, pid), guardada = 0, n = lista.length;   // #1170 T5: el catálogo y los marcados de ese perfil
+  var c = lecturaCfg_(), lista = lecturaCatalogoDe_(c, pid), fav = lecturaFavoritos_(c, pid), guardada = 0, n = lista.length, idioma = lecturaIdioma_(pid);   // #1170 T5: el catálogo y los marcados de ese perfil; T4: en su idioma
   lista.forEach(function (t, i) { if (fav.indexOf(t.id) >= 0) guardada |= 1 << i; });
   var m = /^[0-9a-f]{1,5}$/.test(String(hex || '')) ? parseInt(hex, 16) & (Math.pow(2, n) - 1) : guardada;
   return { que: 'mistemas', max: LECTURA_MAX_ACTIVOS_, mascara: m, guardada: guardada, cambio: m !== guardada,
-    temas: lista.map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', linea: kmLecturaTexto_(t.linea || t.enfoque, 70), marcado: !!(m & (1 << i)) }; }) };
+    temas: lista.map(function (t, i) { return { nombre: kmLecturaTexto_(lecturaTemaTexto_(t, 'nombre', idioma), 48) || kiT_(idioma, 'Tema'), linea: kmLecturaTexto_(idioma === 'en' ? lecturaTemaTexto_(t, 'linea', 'en') : t.linea || t.enfoque, 70), marcado: !!(m & (1 << i)) }; }) };
 }
-/* Lo que el dibujo sabe de una edición: número, versión (para las fotos), fechas, temas y piezas. */
-function kmLecturaEdicion_(d, idx) {
+/* Lo que el dibujo sabe de una edición: número, versión (para las fotos), fechas, temas y piezas (idioma: el del Kindle, T4). */
+function kmLecturaEdicion_(d, idx, idioma) {
   var e = (idx || []).filter(function (x) { return x.version === String(d.version); })[0];
-  var ts = Number(d.ts) || (e && e.ts) || 0, r = ts ? lecturaRango_(ts) : { corto: kmLecturaTexto_(d.corta, 20), largo: kmLecturaTexto_(d.fecha, 40) };
-  var temas = (d.temas || []).slice(0, LECTURA_MAX_EDICION_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || 'Tema', piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
+  var ts = Number(d.ts) || (e && e.ts) || 0, r = ts ? lecturaRango_(ts, idioma) : { corto: kmLecturaTexto_(d.corta, 20), largo: kmLecturaTexto_(d.fecha, 40) };
+  var temas = (d.temas || []).slice(0, LECTURA_MAX_EDICION_).map(function (t, i) { return { nombre: kmLecturaTexto_(t.nombre, 48) || kiT_(idioma || 'es', 'Tema'), piezas: (Array.isArray(t.piezas) ? t.piezas : []).slice(0, 8), i: i }; });
   return { n: Number(d.n) || (e && e.n) || 1, version: String(d.version), rango: r.corto, rangoLargo: r.largo,
     piezas: temas.reduce(function (n, t) { return n + t.piezas.length; }, 0), temas: temas };
 }
 /* Una edición del archivo para la lista (y su miniatura), como la ve ese perfil (#1170 T5: sus temas, sus titulares, sus
    piezas y su foto, con el número del tema en su vista). Una entrada de antes de los perfiles, como siempre. */
-function kmLecturaEntrada_(e, pid, fav) {
-  var o = { n: Number(e.n) || 0, rango: e.ts ? lecturaRango_(e.ts).corto : '', piezas: Math.round(Number(e.piezas) || 0),
+function kmLecturaEntrada_(e, pid, fav, idioma) {
+  var o = { n: Number(e.n) || 0, rango: e.ts ? lecturaRango_(e.ts, idioma || lecturaIdioma_(pid)).corto : '', piezas: Math.round(Number(e.piezas) || 0),
     titulares: (e.titulares || []).slice(0, 3).map(function (x) { return kmLecturaTexto_(x, 140); }).filter(Boolean),
     foto: Array.isArray(e.portada) && /^\d{14}$/.test(String(e.version)) ? [String(e.version), Number(e.portada[0]) || 0, Number(e.portada[1]) || 0] : null };
   if (!Array.isArray(e.tt)) return o;
@@ -1952,9 +2026,9 @@ function kmLecturaEntrada_(e, pid, fav) {
    sus temas, sus ediciones del archivo y su búsqueda; elegir = no marcó ningún tema todavía. */
 function kmLectura_(o) {
   o = o || {};
-  var pid = lecturaPid_(o.perfil), r = { kindle: false, ultima: null, temas: [], doc: null, ver: null, elegir: false }, fav = [];
+  var pid = lecturaPid_(o.perfil), r = { kindle: false, ultima: null, temas: [], doc: null, ver: null, elegir: false }, fav = [], idioma = lecturaIdioma_(pid);   // T4: los textos en el idioma de su llave
   try { r.kindle = lecturaKindle_() !== ''; } catch (e) {}
-  try { fav = lecturaFavoritos_(null, pid); r.elegir = !fav.length; r.temas = lecturaActivos_(null, pid).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t) { return kmLecturaTexto_(t.nombre, 34); }).filter(Boolean); } catch (e) {}
+  try { fav = lecturaFavoritos_(null, pid); r.elegir = !fav.length; r.temas = lecturaActivos_(null, pid).slice(0, LECTURA_MAX_ACTIVOS_).map(function (t) { return kmLecturaTexto_(lecturaTemaTexto_(t, 'nombre', idioma), 34); }).filter(Boolean); } catch (e) {}
   var nav0 = lecturaNavOk_(String(o.nav || '')) ? String(o.nav || '') : '', mt = /^mt([0-9a-f]{0,5})$/.exec(nav0);
   if (mt) { try { r.ver = kmLecturaMisTemas_(mt[1], pid); } catch (e) { console.error('kmLecturaMisTemas_: ' + e); } }
   try {
@@ -1964,26 +2038,26 @@ function kmLectura_(o) {
   var d = null; try { d = lecturaVista_(lecturaDoc_(), pid, fav); } catch (e) { console.error('kmLectura_: ' + e); }
   if (!d || !Array.isArray(d.temas) || !d.temas.length || !/^\d{14}$/.test(String(d.version))) return r;
   var idx = []; try { idx = lecturaIndice_() || []; } catch (e) { idx = []; }
-  var act = kmLecturaEdicion_(d, idx);
+  var act = kmLecturaEdicion_(d, idx, idioma);
   r.doc = { version: act.version, n: act.n, desde: kmLecturaTexto_(d.desde, 40), fecha: kmLecturaTexto_(d.fecha, 40), corta: kmLecturaTexto_(d.corta, 20),
     rango: act.rango, piezas: act.piezas, temas: act.temas.map(function (t) { return { nombre: t.nombre, n: t.piezas.length }; }) };
   if (r.ver) return r;   // Mis temas
   var nav = lecturaNavOk_(String(o.nav || '')) ? String(o.nav || '') : '', m = LECTURA_NAV_RX_.exec(nav) || [];
   var otras = idx.filter(function (e) { return e.version !== act.version && lecturaVeEntrada_(e, pid, fav); });
-  var entrada = function (e) { return kmLecturaEntrada_(e, pid, fav); };
+  var entrada = function (e) { return kmLecturaEntrada_(e, pid, fav, idioma); };
   if (m[10] !== undefined) m[1] = m[10];   // «e47n»: todos los temas de la edición 47
   if (m[6] !== undefined) { r.ver = { que: 'archivo', pagina: Number(m[6]), ediciones: otras.map(entrada) }; return r; }
   if (m[7] !== undefined) {
     var b = lecturaBuscar_(m[8], pid);
     r.ver = { que: 'busqueda', texto: b.palabras.join(' '), pagina: Number(m[7]), total: b.total, ediciones: b.ediciones, resultados: b.resultados.map(function (x) {
-      return { n: x.n, t: x.t, p: x.p, titulo: kmLecturaTexto_(x.titulo, 200) || 'Sin título', tema: kmLecturaTexto_(x.tema, 40), rango: x.ts ? lecturaRango_(x.ts).corto : '' };
+      return { n: x.n, t: x.t, p: x.p, titulo: kmLecturaTexto_(x.titulo, 200) || kiT_(idioma, 'Sin título'), tema: kmLecturaTexto_(x.tema, 40), rango: x.ts ? lecturaRango_(x.ts, idioma).corto : '' };
     }) };
     return r;
   }
   var ed = act, dd = d;
   if (m[1] !== undefined && Number(m[1]) !== act.n && otras.some(function (e) { return e.n === Number(m[1]); })) {   // solo una edición que ese perfil ve
     var d2 = null; try { d2 = lecturaVista_(lecturaEdicion_(Number(m[1])), pid, fav); } catch (e) { d2 = null; }
-    if (d2 && d2.temas.length) { dd = d2; ed = kmLecturaEdicion_(d2, idx); }
+    if (d2 && d2.temas.length) { dd = d2; ed = kmLecturaEdicion_(d2, idx, idioma); }
   }
   var pre = ed.n === act.n ? '' : 'e' + ed.n;
   if (/^(?:e\d{1,3})?n$/.test(nav)) {   // Todos los temas de la edición
@@ -1991,11 +2065,11 @@ function kmLectura_(o) {
       temas: ed.temas.map(function (t) { return { nombre: t.nombre, n: t.piezas.length }; }) };
     return r;
   }
-  var temaDe = function (i) { var t = ed.temas[i]; return t ? t.piezas.map(function (q, j) { return kmLecturaPieza_(q, i, j); }) : []; };
+  var temaDe = function (i) { var t = ed.temas[i]; return t ? t.piezas.map(function (q, j) { return kmLecturaPieza_(q, i, j, idioma); }) : []; };
   if (m[5] !== undefined && ed.temas[Number(m[2])] && ed.temas[Number(m[2])].piezas[Number(m[4])]) {   // «Leer completo»: el artículo entero de una pieza
     var ic = Number(m[2]), jc = Number(m[4]), qc = ed.temas[ic].piezas[jc], tx = '';
     try { tx = Number(qc.completo) > 0 ? lecturaTextoDe_(dd, ic, jc) : ''; } catch (e) { tx = ''; }
-    var pz = kmLecturaPieza_(qc, ic, jc); pz.texto = kmLecturaParrafos_(tx);
+    var pz = kmLecturaPieza_(qc, ic, jc, idioma); pz.texto = kmLecturaParrafos_(tx);
     r.ver = { que: 'completo', ed: { n: ed.n, version: ed.version, rango: ed.rango }, pre: pre, tema: { i: ic, nombre: ed.temas[ic].nombre }, pieza: pz, pagina: Number(m[5]) };
     return r;
   }
@@ -2009,7 +2083,7 @@ function kmLectura_(o) {
   var dest = lecturaDestacada_(dd, Date.now()), antes = otras.filter(function (e) { return e.n < ed.n; }).slice(0, pre ? 2 : 3).map(entrada);
   r.ver = { que: 'indice', ed: { n: ed.n, version: ed.version, rango: ed.rango, rangoLargo: ed.rangoLargo, piezas: ed.piezas }, pre: pre,
     temas: ed.temas.map(function (t) { return { nombre: t.nombre, n: t.piezas.length }; }),
-    destacada: dest ? Object.assign(kmLecturaPieza_(ed.temas[dest[0]].piezas[dest[1]], dest[0], dest[1]), { tema: ed.temas[dest[0]].nombre }) : null,
+    destacada: dest ? Object.assign(kmLecturaPieza_(ed.temas[dest[0]].piezas[dest[1]], dest[0], dest[1], idioma), { tema: ed.temas[dest[0]].nombre }) : null,
     anteriores: antes, archivo: otras.length };
   return r;
 }
@@ -2027,10 +2101,10 @@ function kmLectura_(o) {
    direcciones: las fotos se nombran por [tema, pieza] y el Worker las baja (lecturaFotoUrl_). */
 var LECTURA_MAPA_ANTES_ = 8, LECTURA_MAPA_V_ = 3;   // V_: súbelo si cambia el reparto de páginas (krPaginas_) o lo que lleva (3: el de cada perfil, #1170 T5)
 /* Una edición en el mapa: sus temas (páginas, inicio de cada pieza y, si completos, las páginas del texto completo). */
-function lecturaMapaEdicion_(p, d, idx, completos) {
-  var ed = kmLecturaEdicion_(d, idx), fotos = [];
+function lecturaMapaEdicion_(p, d, idx, completos, idioma) {
+  var ed = kmLecturaEdicion_(d, idx, idioma), fotos = [];
   var temas = ed.temas.map(function (t, i) {
-    var piezas = t.piezas.map(function (q, j) { var o = kmLecturaPieza_(q, i, j); if (o.fw) fotos.push([i, j]); return o; });
+    var piezas = t.piezas.map(function (q, j) { var o = kmLecturaPieza_(q, i, j, idioma); if (o.fw) fotos.push([i, j]); return o; });
     if (!piezas.length) return [0, []];
     var pags = krPaginas_(p, { tema: { i: i, nombre: t.nombre, piezas: piezas }, ed: ed, pre: '' });
     var x = [pags.length, piezas.map(function (q) { for (var k = 0; k < pags.length; k++) if (pags[k].j === q.p) return k; return 0; })];
@@ -2038,7 +2112,7 @@ function lecturaMapaEdicion_(p, d, idx, completos) {
       if (!q.completo) return 0;
       var tx = ''; try { tx = lecturaTextoDe_(d, i, j); } catch (e) { tx = ''; }
       var pz = Object.assign({}, q, { texto: kmLecturaParrafos_(tx) });
-      return krPaginas_(p, { tema: { nombre: t.nombre, piezas: [pz] }, ed: ed, pre: '', completo: true, volver: ['Volver', 'temas'] }).length;
+      return krPaginas_(p, { tema: { nombre: t.nombre, piezas: [pz] }, ed: ed, pre: '', completo: true, volver: [kiT_(idioma || 'es', 'Volver'), 'temas'] }).length;
     }));
     return x;
   });
@@ -2046,16 +2120,16 @@ function lecturaMapaEdicion_(p, d, idx, completos) {
 }
 function lecturaMapa_(pid) {
   /* #1170 T5: el mapa de ESE perfil (sus temas, sus ediciones), con la caché por perfil y por sus marcados. */
-  var fav = lecturaFavoritos_(null, pid), d = lecturaVista_(lecturaDoc_(), pid, fav);
+  var fav = lecturaFavoritos_(null, pid), d = lecturaVista_(lecturaDoc_(), pid, fav), idioma = lecturaIdioma_(pid);   // T4: contado con los textos de su idioma
   if (!d || !Array.isArray(d.temas) || !d.temas.length || !/^\d{14}$/.test(String(d.version))) return { ok: true, version: '' };
   var idx = []; try { idx = lecturaIndice_() || []; } catch (e) { idx = []; }
-  var act = kmLecturaEdicion_(d, idx), otras = idx.filter(function (e) { return e.version !== act.version && lecturaVeEntrada_(e, pid, fav); });
-  var clave = 'lectura_mapa_' + LECTURA_MAPA_V_ + '_' + act.version + '_' + otras.length + '_' + lecturaPid_(pid) + '_' + fav.join('.').replace(/[^a-z0-9.-]/gi, '').slice(0, 120), cache = null;
+  var act = kmLecturaEdicion_(d, idx, idioma), otras = idx.filter(function (e) { return e.version !== act.version && lecturaVeEntrada_(e, pid, fav); });
+  var clave = 'lectura_mapa_' + LECTURA_MAPA_V_ + '_' + act.version + '_' + otras.length + '_' + lecturaPid_(pid) + '_' + fav.join('.').replace(/[^a-z0-9.-]/gi, '').slice(0, 120) + (idioma === 'en' ? '_en' : ''), cache = null;
   try { cache = CacheService.getScriptCache(); var c = cache.get(clave); if (c) return JSON.parse(c); } catch (e) {}
-  var p = ktPincel_({ w: KT_W_, h: KT_H_ }), eds = [lecturaMapaEdicion_(p, d, idx, true)];
+  var p = ktPincel_({ w: KT_W_, h: KT_H_ }), eds = [lecturaMapaEdicion_(p, d, idx, true, idioma)];
   otras.filter(function (e) { return Number(e.n) < act.n; }).slice(0, LECTURA_MAPA_ANTES_).forEach(function (e) {
     var d2 = null; try { d2 = lecturaVista_(lecturaEdicion_(e.version), pid, fav); } catch (x) { d2 = null; }
-    if (d2 && Array.isArray(d2.temas) && d2.temas.length) eds.push(lecturaMapaEdicion_(p, d2, idx, false));
+    if (d2 && Array.isArray(d2.temas) && d2.temas.length) eds.push(lecturaMapaEdicion_(p, d2, idx, false, idioma));
   });
   var o = { ok: true, version: act.version, n: act.n, archivo: Math.max(1, Math.ceil(otras.length / KR_ARCHIVO_POR_)), ediciones: eds };
   try { var t = JSON.stringify(o); if (cache && t.length < 95000) cache.put(clave, t, 21600); } catch (e) {}

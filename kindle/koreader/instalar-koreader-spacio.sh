@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Instalar Tablero en KOReader
-# Versión 28 (la última que se copia a mano: las que siguen llegan solas).
+# Versión 30 (la última que se copia a mano: las que siguen llegan solas).
 # Author: Spacio AM
 # Copia el complemento «Tablero Spacio» a /mnt/us/koreader/plugins/tablero.koplugin y deja KOReader como pantalla por defecto.
 # Lo arma kindle/koreader/armar-instalador-koreader.js: no lo edites a mano. No lleva llaves.
@@ -62,6 +62,7 @@ local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 -- Se piden aquí (al cargar el complemento la carpeta del complemento está en package.path; después ya no).
 local Comun = require("tablero_comun")
+local Idioma = require("tablero_idioma")   -- 9-dic-2026: lo que dice el Kindle, en su idioma
 require("tablero_red")
 require("tablero_dibujo")
 require("tablero_biblio")
@@ -222,8 +223,8 @@ local Tablero = WidgetContainer:extend{
 
 function Tablero:onDispatcherRegisterActions()
     Dispatcher:registerAction("tablero_spacio_abrir", { category = "none", event = "TableroSpacioAbrir", title = Comun.titulo(), general = true })
-    Dispatcher:registerAction("tablero_spacio_libros", { category = "none", event = "TableroSpacioLibros", title = "Libros (" .. Comun.titulo() .. ")", general = true })
-    Dispatcher:registerAction("tablero_spacio_volver", { category = "none", event = "TableroSpacioVolver", title = "← Tablero (cierra el libro)", general = true })
+    Dispatcher:registerAction("tablero_spacio_libros", { category = "none", event = "TableroSpacioLibros", title = Idioma.t("Libros ({titulo})", { titulo = Comun.titulo() }), general = true })
+    Dispatcher:registerAction("tablero_spacio_volver", { category = "none", event = "TableroSpacioVolver", title = Idioma.t("← Tablero (cierra el libro)"), general = true })
 end
 
 function Tablero:init()
@@ -282,18 +283,12 @@ function Tablero:onResume() if App.widget then Brillo.empezar() end end
 
 --- La ayuda, con los nombres del perfil de este Kindle (Comun.titulo y Comun.nombre: el del Hub).
 local function ayuda()
-    return Comun.titulo() .. "\n\n" .. [[· El tablero del Hub, acostado con el logo a la derecha. Con el cargador puesto (cargando o ya lleno) no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.
-· Menú de la izquierda: Inicio = el tablero; Libros, ]] .. Comun.nombre("spacio") .. [[, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.
-· Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.
-· En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.
-· Al cerrar un libro vuelves al tablero. Mientras lees: «← Tablero» primero en el menú, o toca la esquina de arriba a la izquierda.
-· Si conectas la computadora, el tablero se cierra para que el Kindle abra su modo USB; al desconectar vuelve solo.
-· La llave se lee de pantalla.conf. Un Kindle sin llave muestra un código: apruébalo en la app de Alma, Ajustes → Kindle, y el Kindle guarda su llave solo.]]
+    return Comun.titulo() .. "\n\n" .. Idioma.t("· El tablero del Hub, acostado con el logo a la derecha. Con el cargador puesto (cargando o ya lleno) no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.\n· Menú de la izquierda: Inicio = el tablero; Libros, {spacio}, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.\n· Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.\n· En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.\n· Al cerrar un libro vuelves al tablero. Mientras lees: «← Tablero» primero en el menú, o toca la esquina de arriba a la izquierda.\n· Si conectas la computadora, el tablero se cierra para que el Kindle abra su modo USB; al desconectar vuelve solo.\n· La llave se lee de pantalla.conf. Un Kindle sin llave muestra un código: apruébalo en la app de Alma, Ajustes → Kindle, y el Kindle guarda su llave solo.", { spacio = Comun.nombre("spacio") })
 end
 
 function Tablero:addToMainMenu(menu_items)
     local volver = {
-        text = "← Tablero",
+        text = Idioma.t("← Tablero"),
         callback = function() if self.ui and self.ui.document then App:volverDelLibro() else App:abrirTablero() end end,
     }
     menu_items.tablero_volver = volver
@@ -305,32 +300,34 @@ function Tablero:addToMainMenu(menu_items)
         text = Comun.titulo(),
         sorting_hint = "tools",
         sub_item_table = {
-            { text = "Abrir el tablero", callback = volver.callback },
-            { text = "Libros", callback = function() App:abrirLibros() end },
-            { text = "Enfoque (prioridad de hoy)", callback = function() App:abrirEnfoque() end },
-            { text = "Ajustes del tablero", callback = function() App:abrirAjustes() end },
+            { text = Idioma.t("Abrir el tablero"), callback = volver.callback },
+            { text = Idioma.t("Libros"), callback = function() App:abrirLibros() end },
+            { text = Idioma.t("Enfoque (prioridad de hoy)"), callback = function() App:abrirEnfoque() end },
+            { text = Idioma.t("Ajustes del tablero"), callback = function() App:abrirAjustes() end },
             {
-                text = "Abrir KOReader al prender y al cargar",
+                text = Idioma.t("Abrir KOReader al prender y al cargar"),
                 checked_func = function() return Comun.autoActivo() end,
                 callback = function()
                     local si = not Comun.autoActivo()
                     App:ponerAuto(si)
                     UIManager:setDirty("all", "full")
-                    UIManager:show(InfoMessage:new{ text = si and ("Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla " .. (marca ~= "" and ("de " .. marca) or "del tablero") .. ".") or "Listo: el Kindle vuelve a su sistema; KOReader se abre desde su libro en la biblioteca (o desde KUAL, si lo tiene).", timeout = 5 })
+                    UIManager:show(InfoMessage:new{ text = si and (marca ~= "" and Idioma.t("Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla de {marca}.", { marca = marca })
+                        or Idioma.t("Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla del tablero."))
+                        or Idioma.t("Listo: el Kindle vuelve a su sistema; KOReader se abre desde su libro en la biblioteca (o desde KUAL, si lo tiene)."), timeout = 5 })
                 end,
             },
             {
-                text = "Pantalla de descanso " .. (marca ~= "" and ("de " .. marca) or "del tablero"),
+                text = marca ~= "" and Idioma.t("Pantalla de descanso de {marca}", { marca = marca }) or Idioma.t("Pantalla de descanso del tablero"),
                 checked_func = function() return Comun.descansoActivo() end,
                 callback = function() Comun.descansoPoner(not Comun.descansoActivo()) end,
             },
             {
-                text = "Abrir el tablero al iniciar KOReader",
+                text = Idioma.t("Abrir el tablero al iniciar KOReader"),
                 checked_func = function() return Comun.alIniciar() end,
                 callback = function() G_reader_settings:saveSetting("tablero_spacio_al_iniciar", not Comun.alIniciar()) end,
             },
             {
-                text = "Logo a la izquierda (girar al otro lado)",
+                text = Idioma.t("Logo a la izquierda (girar al otro lado)"),
                 checked_func = function() return Comun.giro() == Comun.GIRO_LOGO_IZQUIERDA end,
                 callback = function()
                     local nuevo = Comun.giro() == Comun.GIRO_LOGO_IZQUIERDA and Comun.GIRO_LOGO_DERECHA or Comun.GIRO_LOGO_IZQUIERDA
@@ -338,13 +335,13 @@ function Tablero:addToMainMenu(menu_items)
                 end,
             },
             {
-                text = "Tocar la esquina de arriba a la izquierda del libro vuelve al tablero",
+                text = Idioma.t("Tocar la esquina de arriba a la izquierda del libro vuelve al tablero"),
                 checked_func = function() return Sistema.esquinaActiva() end,
                 callback = function() G_reader_settings:saveSetting("tablero_spacio_esquina", not Sistema.esquinaActiva()) end,
             },
             Ota.itemMenu(),
             {
-                text = "Cómo se usa",
+                text = Idioma.t("Cómo se usa"),
                 keep_menu_open = true,
                 callback = function() UIManager:show(InfoMessage:new{ text = ayuda() }) end,
             },
@@ -413,7 +410,8 @@ function Comun.hora(t)
     local d = os.date("*t", t or os.time())
     local h = d.hour % 12
     if h == 0 then h = 12 end
-    return string.format("%d:%02d %s", h, d.min, d.hour < 12 and "a. m." or "p. m.")
+    local Idioma = require("tablero_idioma")   -- perezoso: tablero_idioma pide tablero_comun
+    return string.format("%d:%02d %s", h, d.min, d.hour < 12 and Idioma.t("a. m.") or Idioma.t("p. m."))
 end
 
 function Comun.leerConfTexto(texto)
@@ -441,12 +439,14 @@ function Comun.config()
             local o = Comun.leerConfTexto(f:read("*a"))
             f:close()
             if Comun.llaveOk(o.LLAVE) then
-                if not Comun.puenteOk(o.PUENTE) then return nil, "La dirección PUENTE de pantalla.conf no es https://…/" end
+                local Idioma = require("tablero_idioma")   -- perezoso: tablero_idioma pide tablero_comun
+                if not Comun.puenteOk(o.PUENTE) then return nil, Idioma.t("La dirección PUENTE de pantalla.conf no es https://…/") end
                 return { llave = o.LLAVE, puente = o.PUENTE }
             end
         end
     end
-    return nil, "Este Kindle todavía no está aprobado: abre el tablero y aprueba su código en la app de Alma, Ajustes → Kindle."
+    local Idioma = require("tablero_idioma")
+    return nil, Idioma.t("Este Kindle todavía no está aprobado: abre el tablero y aprueba su código en la app de Alma, Ajustes → Kindle.")
 end
 
 --- La dirección del Worker (PUENTE) y el archivo donde está, aunque todavía no haya llave (para emparejar, #1170 T2).
@@ -460,7 +460,8 @@ function Comun.puente()
             if Comun.puenteOk(o.PUENTE) then return o.PUENTE, ruta end
         end
     end
-    return nil, "Falta pantalla.conf: abre otra vez el libro «Instalar el Tablero»."
+    local Idioma = require("tablero_idioma")
+    return nil, Idioma.t("Falta pantalla.conf: abre otra vez el libro «Instalar el Tablero».")
 end
 
 --- #1170 T2 · Emparejar: guarda la llave aprobada en el pantalla.conf donde está PUENTE. Cambia solo la línea LLAVE= (lo
@@ -535,7 +536,8 @@ end
 --- «Tablero Spacio» o, en un Kindle de familia, «Tablero».
 function Comun.titulo()
     local m = Comun.marca()
-    return m ~= "" and ("Tablero " .. m) or "Tablero"
+    local Idioma = require("tablero_idioma")
+    return m ~= "" and Idioma.t("Tablero {marca}", { marca = m }) or Idioma.t("Tablero")
 end
 
 --- Las zonas «id:x,y,w,h;…» (ktZonasMenu_ del Hub) → lista { id, x, y, w, h }. Lo mal formado se ignora.
@@ -669,9 +671,15 @@ function Comun.zonaCasa(id)
     if id == "actualizar" then return { actualizar = true } end
     return nil
 end
--- Lo que dice la nota mientras va la orden (la tarjeta tocada se queda marcada).
+-- Lo que dice la nota mientras va la orden (la tarjeta tocada se queda marcada). Se dice con Comun.casaDice (en el idioma
+-- del Kindle).
 Comun.CASA_DICE = { e = "Prendiendo…", a = "Apagando…", m = "Cambiando…", s = "Cambiando…", r = "Poniendo la música…", z = "Pausando…", x = "Parando la música en toda la casa…" }
 for k = 0, 7 do Comun.CASA_DICE["c" .. k] = "Cambiando el color…" end
+--- Lo que dice la nota para la letra de Casa, en el idioma del Kindle (nil si no hay).
+function Comun.casaDice(letra)
+    local t = Comun.CASA_DICE[letra]
+    return t and require("tablero_idioma").t(t) or nil
+end
 
 --- Las huellas cortas de los dispositivos de Casa («a1b2c3,d4e5f6», X-Casa-Firmas) → lista en el orden del boleto.
 function Comun.leerFirmas(texto)
@@ -714,7 +722,9 @@ end
 --- El nombre de una opción del menú: el del perfil (el Hub) o, sin él, el de siempre.
 function Comun.nombre(id)
     local e = lasEtiquetas()
-    return (e and e[id]) or Comun.NOMBRES[id] or (tostring(id or ""):gsub("^%l", string.upper))
+    if e and e[id] then return e[id] end   -- el del Hub ya viene en el idioma del Kindle
+    if Comun.NOMBRES[id] then return require("tablero_idioma").t(Comun.NOMBRES[id]) end
+    return (tostring(id or ""):gsub("^%l", string.upper))
 end
 
 --- Minutos de 1 a 120; si no, el de siempre.
@@ -1388,6 +1398,7 @@ local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 local Lectura = require("tablero_lectura")   -- Ronda 7: los temas de la Lectura y su EPUB
 local Estado = require("tablero_estado")     -- Ronda 8: batería y wifi en el Inicio
 local Guardada = require("tablero_guardada") -- Ronda 9: la Lectura sin internet (guardada en el Kindle)
@@ -1574,7 +1585,7 @@ function Pantalla:paintTo(bb, x, y)
     else
         if not self.aviso then
             self.aviso = TextBoxWidget:new{
-                text = (self.texto_aviso or "Bajando el tablero…") .. "\n\nMantén el dedo en la pantalla para ir a Libros o salir a KOReader.",
+                text = (self.texto_aviso or Idioma.t("Bajando el tablero…")) .. "\n\n" .. Idioma.t("Mantén el dedo en la pantalla para ir a Libros o salir a KOReader."),
                 face = Font:getFace("cfont", 20),
                 width = math.floor(self.dimen.w * 0.6),
                 alignment = "center",
@@ -1620,7 +1631,7 @@ function Pantalla:pintarCosa(bb)
     local x0, y0 = r.x + math.floor(24 * e), r.y + math.floor(26 * e)
     local w, h = r.w - math.floor(48 * e), math.floor(56 * e)
     bb:paintRect(x0, y0, w, h, Blitbuffer.COLOR_GRAY_2)
-    local et = TextWidget:new{ text = "Prioridad de hoy: ", face = Font:getFace("cfont", 14), fgcolor = Blitbuffer.COLOR_GRAY_D }
+    local et = TextWidget:new{ text = Idioma.t("Prioridad de hoy: "), face = Font:getFace("cfont", 14), fgcolor = Blitbuffer.COLOR_GRAY_D }
     local es = et:getSize()
     local tt = TextWidget:new{ text = texto .. " ›", face = Font:getFace("tfont", 14), fgcolor = Blitbuffer.COLOR_WHITE,
         max_width = math.max(40, w - es.w) }
@@ -1767,7 +1778,7 @@ function Pantalla:onShow()
     local PluginShare = require("pluginshare")
     if not PluginShare.tablero_pista then
         PluginShare.tablero_pista = true
-        self:notar("Mantén el dedo en la pantalla para ir a Libros o salir a KOReader.", 5)
+        self:notar(Idioma.t("Mantén el dedo en la pantalla para ir a Libros o salir a KOReader."), 5)
     end
 end
 
@@ -1896,12 +1907,12 @@ end
 
 --- La pantalla no llegó: si se ve otra (la de antes), el menú vuelve a ella y la nota dice por qué.
 function Pantalla:noAbrio(vista, meta)
-    local nombre = vista == "tablero" and "el tablero" or Comun.nombre(vista)
     local porque = meta and meta.error
     if not porque then
-        porque = tonumber(meta and meta.codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez."
+        porque = tonumber(meta and meta.codigo) and Idioma.t("el Hub no respondió, prueba otra vez.") or Idioma.t("no hay internet, prueba otra vez.")
     end
-    local texto = "No se pudo abrir " .. nombre .. ": " .. porque
+    local texto = vista == "tablero" and Idioma.t("No se pudo abrir el tablero: {porque}", { porque = porque })
+        or Idioma.t("No se pudo abrir {nombre}: {porque}", { nombre = Comun.nombre(vista), porque = porque })
     if vista == "lectura" then   -- Ronda 9: sin internet lo dice en una línea y el nav vuelve a la página que se ve
         if not tonumber(meta and meta.codigo) then texto = Guardada.textoSinRed(self.lectura_nav) end
         Guardada.volver(self)
@@ -2081,7 +2092,7 @@ end
 --- marca al instante y abajo dice «Abriendo …».
 function Pantalla:irA(vista)
     if self.estado == "tablero" and vista == self.vista and self.mostrando == vista then
-        self:notar("Actualizando…", "cargando")
+        self:notar(Idioma.t("Actualizando…"), "cargando")
         return self:bajarVista()
     end
     local desde = self.mostrando or self.vista
@@ -2092,10 +2103,11 @@ function Pantalla:irA(vista)
         self:refrescar()
         local lfs = require("libs/libkoreader-lfs")
         local t = lfs.attributes(archivo(vista), "modification")
-        if not t or os.time() - t >= AL_DIA_SEG then self:notar("Actualizando…", "cargando") elseif self.nota then self:notar(nil) end
+        if not t or os.time() - t >= AL_DIA_SEG then self:notar(Idioma.t("Actualizando…"), "cargando") elseif self.nota then self:notar(nil) end
     else
         self:marcarMenu(desde, vista)
-        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or vista == "configurar" and "el código" or Comun.nombre(vista)) .. "…", "cargando")
+        self:notar(vista == "tablero" and Idioma.t("Abriendo el tablero…") or vista == "configurar" and Idioma.t("Abriendo el código…")
+            or Idioma.t("Abriendo {nombre}…", { nombre = Comun.nombre(vista) }), "cargando")
     end
     self:bajarVista()
 end
@@ -2116,19 +2128,19 @@ function Pantalla:tocarCasa(z)
     if c.nav then
         self:pulsar(z)
         self.casa_nav = z.id
-        self:notar(z.id == "vista" and "Cambiando la vista…" or "Abriendo…", "cargando")
+        self:notar(z.id == "vista" and Idioma.t("Cambiando la vista…") or Idioma.t("Abriendo…"), "cargando")
         return self:bajarVista()
     end
     if c.actualizar then
         self:pulsar(z)
         return self:revisarCasa(true)
     end
-    if self.red == "accion" then self:pulsar(z); return self:notar("Un momento: mando el botón anterior…") end
+    if self.red == "accion" then self:pulsar(z); return self:notar(Idioma.t("Un momento: mando el botón anterior…")) end
     self:pulsar(z, true)
     local firma = self.firmas[c.i + 1]
     if not self:boletoVale() then
         self.pendiente = { i = c.i, letra = c.letra, firma = firma }
-        self:notar("Actualizando Casa…", "cargando")
+        self:notar(Idioma.t("Actualizando Casa…"), "cargando")
         if self.red ~= "vista" then self:bajarVista() end
         return
     end
@@ -2156,17 +2168,17 @@ function Pantalla:revisarCasa(forzar)
             os.remove(destino)
             if not self.vivo then return end
             if forzar then
-                self:notar(r and tostring(r.texto or r.error or "Listo.") or (tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez."))
+                self:notar(r and tostring(r.texto or r.error or Idioma.t("Listo.")) or (tonumber(meta and meta.codigo) and Idioma.t("No se pudo: el Hub no respondió, prueba otra vez.") or Idioma.t("No se pudo: no hay internet, prueba otra vez.")))
             end
             if self.vista == "casa" and (forzar or (r and r.cambio == true)) then self:bajarVista() end
         end,
     })
-    if forzar then self:notar(lanzado and "Preguntándole a Google Home…" or "Un momento: mando el botón anterior…", lanzado and true or nil) end
+    if forzar then self:notar(lanzado and Idioma.t("Preguntándole a Google Home…") or Idioma.t("Un momento: mando el botón anterior…"), lanzado and true or nil) end
 end
 
 function Pantalla:tocarMusica(z)
     self:pulsar(z)
-    if self.red == "accion" then return self:notar("Un momento: mando el botón anterior…") end
+    if self.red == "accion" then return self:notar(Idioma.t("Un momento: mando el botón anterior…")) end
     self:accion({ accion = "musica", control = z.id })
 end
 
@@ -2176,12 +2188,12 @@ function Pantalla:seguirPendiente(igual)
     local p = self.pendiente
     self.pendiente = nil
     if not p or self.vista ~= "casa" then return end
-    if not self:boletoVale() then self:soltar(); return self:notar("No se pudo: Casa no respondió, prueba otra vez.") end
+    if not self:boletoVale() then self:soltar(); return self:notar(Idioma.t("No se pudo: Casa no respondió, prueba otra vez.")) end
     local i
     if p.firma and #self.firmas > 0 then
         for j, f in ipairs(self.firmas) do if f == p.firma then i = j - 1; break end end
     elseif igual then i = p.i end
-    if not i then self:soltar(); return self:notar("Casa cambió: aquí están los dispositivos nuevos.") end
+    if not i then self:soltar(); return self:notar(Idioma.t("Casa cambió: aquí están los dispositivos nuevos.")) end
     self:accion({ accion = "casa", z = "d" .. i .. p.letra, t = self.boleto }, { firma = p.firma, letra = p.letra, reintento = p.reintento })
 end
 
@@ -2209,18 +2221,18 @@ function Pantalla:accion(o, extra)
             if o.accion == "casa" then self:soltar() end
             if o.accion == "casa" and r then self:ponerBoleto(r.boleto) end
             if r and r.ok then
-                self:notar(tostring(r.texto or "Listo."))
+                self:notar(tostring(r.texto or Idioma.t("Listo.")))
             elseif r and r.refrescar == true and o.accion == "casa" and not extra.reintento and self.vista == "casa" then
                 -- El boleto venció o la lista cambió (no se mandó nada): Casa se baja otra vez y el toque se repite si el
                 -- botón sigue ahí. Sin culpar a nadie.
                 local zc = Comun.zonaCasa(o.z) or {}
                 self.pendiente = { i = zc.i, letra = zc.letra, firma = extra.firma, reintento = true }
-                self:notar("Actualizando Casa…", "cargando")
+                self:notar(Idioma.t("Actualizando Casa…"), "cargando")
                 return self:bajarVista()
             elseif r and r.error then
                 self:notar(tostring(r.error))
             else
-                self:notar(tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez.")
+                self:notar(tonumber(meta and meta.codigo) and Idioma.t("No se pudo: el Hub no respondió, prueba otra vez.") or Idioma.t("No se pudo: no hay internet, prueba otra vez."))
             end
             if self.vista ~= vista then return end
             if vista == "lectura" and o.accion == "lectura_temas" then
@@ -2236,9 +2248,9 @@ function Pantalla:accion(o, extra)
             end
         end,
     })
-    if not lanzado then if o.accion == "casa" then self:soltar() end; return self:notar("Un momento: mando el botón anterior…") end
+    if not lanzado then if o.accion == "casa" then self:soltar() end; return self:notar(Idioma.t("Un momento: mando el botón anterior…")) end
     if o.accion == "casa" then self:usarBoleto() end   -- el boleto vale una vez
-    self:notar(o.accion == "casa" and (Comun.CASA_DICE[extra.letra] or "Mandando…") or "Un momento…", true)
+    self:notar(o.accion == "casa" and (Comun.casaDice(extra.letra) or Idioma.t("Mandando…")) or Idioma.t("Un momento…"), true)
 end
 
 --- El punto tocado (pantalla) → píxeles de la imagen → la zona que manda el Hub (o la más cercana, hasta MARGEN).
@@ -2260,12 +2272,12 @@ function Pantalla:onMantener()
     local dialogo
     dialogo = ButtonDialog:new{
         buttons = {
-            { { text = "Libros", callback = function() UIManager:close(dialogo); self.app:abrirLibros() end } },
-            { { text = "Volver al tablero", callback = function() UIManager:close(dialogo); self:irA("tablero") end } },
-            { { text = "Actualizar", callback = function() UIManager:close(dialogo); self:notar("Actualizando…", "cargando"); self:bajarVista() end } },
-            { { text = "Ajustes", callback = function() UIManager:close(dialogo); self.app:abrirAjustes() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(dialogo); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(dialogo) end } },
+            { { text = Idioma.t("Libros"), callback = function() UIManager:close(dialogo); self.app:abrirLibros() end } },
+            { { text = Idioma.t("Volver al tablero"), callback = function() UIManager:close(dialogo); self:irA("tablero") end } },
+            { { text = Idioma.t("Actualizar"), callback = function() UIManager:close(dialogo); self:notar(Idioma.t("Actualizando…"), "cargando"); self:bajarVista() end } },
+            { { text = Idioma.t("Ajustes"), callback = function() UIManager:close(dialogo); self.app:abrirAjustes() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(dialogo); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(dialogo) end } },
         },
     }
     UIManager:show(dialogo)
@@ -2534,6 +2546,7 @@ Tablero Spacio · la biblioteca y sus listas (Spacio AM, 29-nov-2026, Ronda 3, d
 --]]
 
 local Comun = require("tablero_comun")
+local Idioma = require("tablero_idioma")
 
 local Biblio = {}
 Biblio.MAX_PEDIDO = 400       -- libros por pedido al Hub (kindlelibros.js acepta 400)
@@ -2624,7 +2637,7 @@ function Biblio.limpiar(nombre, de_archivo)
     local n = tostring(nombre or ""):gsub("[%c]", " ")
     n = n:gsub("%s*([%(%[])([^%(%)%[%]]*)([%)%]])", function(_, dentro) if esBasura(dentro) then return " " end end)
     n = recortar(n)
-    if esHash(n:gsub("[%s_%-]", "")) then return "Sin título", "", n:gsub("[%s_%-]", ""):sub(1, 8):lower() end
+    if esHash(n:gsub("[%s_%-]", "")) then return Idioma.t("Sin título"), "", n:gsub("[%s_%-]", ""):sub(1, 8):lower() end
     if not de_archivo then return n, "", nil end
     local sin_espacios = not n:find(" ")
     n = recortar(n:gsub("_+", " "))
@@ -2637,7 +2650,7 @@ function Biblio.limpiar(nombre, de_archivo)
         a = ""
     end
     if sin_espacios then n = recortar(n:gsub("%-+", " ")) end
-    if n == "" then return "Sin título", a, nil end
+    if n == "" then return Idioma.t("Sin título"), a, nil end
     if not n:find("%u") then n = capital(n) end
     if a ~= "" and not a:find("%u") then a = a:gsub("(%S+)", capital) end
     return n, a, nil
@@ -2719,10 +2732,10 @@ end
 
 --- La etiqueta blanca de una portada: Terminado, Recién agregado o (en las filas que recomiendan) Por leer.
 function Biblio.etiqueta(x, por_leer, ahora)
-    if x.avance and x.avance >= Biblio.TERMINADO then return "Terminado" end
+    if x.avance and x.avance >= Biblio.TERMINADO then return Idioma.t("Terminado") end
     if x.avance then return nil end
-    if (x.mtime or 0) > (ahora or os.time()) - Biblio.DIAS_NUEVO * 86400 then return "Recién agregado" end
-    if por_leer then return "Por leer" end
+    if (x.mtime or 0) > (ahora or os.time()) - Biblio.DIAS_NUEVO * 86400 then return Idioma.t("Recién agregado") end
+    if por_leer then return Idioma.t("Por leer") end
     return nil
 end
 
@@ -3021,7 +3034,7 @@ function Biblio.coleccion(b)
     table.sort(nuevos, function(p, q) if (p.avance ~= nil) ~= (q.avance ~= nil) then return p.avance == nil end; return (p.mtime or 0) > (q.mtime or 0) end)
     local n, cuatro = #b.libros, {}
     for i = 1, math.min(4, #nuevos) do cuatro[i] = nuevos[i] end
-    return { titulo = "Tu biblioteca", descripcion = n == 1 and "1 libro en tu Kindle." or (n .. " libros en tu Kindle."), libros = cuatro }
+    return { titulo = Idioma.t("Tu biblioteca"), descripcion = n == 1 and Idioma.t("1 libro en tu Kindle.") or Idioma.t("{n} libros en tu Kindle.", { n = n }), libros = cuatro }
 end
 
 --- Las filas de C, en orden: { titulo, libros, tipo = "fila"|"top", por_leer, lista }.
@@ -3038,20 +3051,20 @@ function Biblio.filas(b)
         local x = b.por_ruta[r]
         if x and x.avance and x.avance > 0 and x.avance < Biblio.TERMINADO and #seguir < 12 then seguir[#seguir + 1] = x end
     end
-    fila("Seguir leyendo", seguir)
+    fila(Idioma.t("Seguir leyendo"), seguir)
     for _, f in ipairs(Biblio.estado().clasif.filas or {}) do fila(f.titulo, deIds(f.ids, b.por_id, 12), { por_leer = true }) end
     -- Recién agregados: lo que no se ha abierto, lo más nuevo primero.
     local nuevos = {}
     for _, x in ipairs(b.libros) do if not x.avance then nuevos[#nuevos + 1] = x end end
     table.sort(nuevos, function(p, q) return (p.mtime or 0) > (q.mtime or 0) end)
     for i = #nuevos, 13, -1 do nuevos[i] = nil end
-    fila("Recién agregados", nuevos, { sin_etiqueta = true })   -- aquí todos son nuevos: la etiqueta sobra
+    fila(Idioma.t("Recién agregados"), nuevos, { sin_etiqueta = true })   -- aquí todos son nuevos: la etiqueta sobra
     -- Lo más leído: lo que más avance tiene (con los terminados), con números grandes.
     local leidos = {}
     for _, x in ipairs(b.libros) do if x.avance and x.avance > 0 then leidos[#leidos + 1] = x end end
     table.sort(leidos, function(p, q) return p.avance > q.avance end)
     for i = #leidos, 5, -1 do leidos[i] = nil end
-    if #leidos >= 2 then fila("Lo más leído en tu biblioteca", leidos, { tipo = "top" }) end
+    if #leidos >= 2 then fila(Idioma.t("Lo más leído en tu biblioteca"), leidos, { tipo = "top" }) end
     -- Cada lista con libros.
     for _, l in ipairs(Biblio.listas()) do fila(l.nombre, deIds(l.libros, b.por_id, 12), { lista = l }) end
     return out
@@ -3110,6 +3123,7 @@ local Biblio = require("tablero_biblio")
 local Comun = require("tablero_comun")
 local D = require("tablero_dibujo")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 local MisLibros = require("tablero_mislibros")   -- #1170 T7: los libros de su carpeta de Drive (Kindle de familia)
 local Screen = Device.screen
 
@@ -3433,7 +3447,7 @@ function Libros:respaldo(libro, x, y, w, h)
     for i, wd in ipairs(ws) do self:poner(wd, x, ty + (i - 1) * A.paso, w, nil, "centro") end
     -- la raya chica y el autor en versalitas (o «ARCHIVO 2CCF7AB2» si el título era un hash)
     self:rect(cx - e(12), y + math.floor(h * 0.8), 2 * e(12), math.max(1, e(1.2)), NEGRO)
-    local a = libro.hash and ("ARCHIVO " .. Biblio.mayusculas(libro.hash)) or Biblio.mayusculas(libro.autor or "")
+    local a = libro.hash and Idioma.t("ARCHIVO {hash}", { hash = Biblio.mayusculas(libro.hash) }) or Biblio.mayusculas(libro.autor or "")
     if a ~= "" and h > 90 then
         local fa = cara("NotoSerif-Regular.ttf", math.max(6, math.floor(w * 0.05 + 0.5)), "cfont")
         local aw = w - e(30)
@@ -3686,7 +3700,7 @@ function Libros:armarInicio()
     self.paginas = 1 + math.ceil(math.max(0, #filas - 1) / 3)
     if self.pagina > self.paginas then self.pagina = self.paginas end
     if #self.b.libros == 0 then
-        self:poner(self:parrafo("No encontré libros en la carpeta documents del Kindle (EPUB o PDF).", self.f.desc, L.X1 - L.X0, 2, FONDO, CLARO, "center"), L.X0, math.floor(L.H * 0.42))
+        self:poner(self:parrafo(Idioma.t("No encontré libros en la carpeta documents del Kindle (EPUB o PDF)."), self.f.desc, L.X1 - L.X0, 2, FONDO, CLARO, "center"), L.X0, math.floor(L.H * 0.42))
         return
     end
     if self.pagina == 1 then
@@ -3725,7 +3739,7 @@ function Libros:armarColeccion(hh)
     local lw = math.floor((L.X1 - L.X0) * 0.36)
     local lx = L.X0
     local y = math.floor(hh * 0.2)
-    local s = self:poner(self:texto("COLECCIÓN", self.f.ojo, SUAVE), lx, y, lw, nil, "centro")
+    local s = self:poner(self:texto(Idioma.t("COLECCIÓN"), self.f.ojo, SUAVE), lx, y, lw, nil, "centro")
     y = y + s.h + math.floor(L.g * 0.8)
     s = self:poner(self:parrafo(c.titulo, self.f.coleccion, lw, 3, HERO, BLANCO, "center"), lx, y)
     y = y + s.h + L.g
@@ -3738,8 +3752,8 @@ function Libros:armarColeccion(hh)
     local bh = math.max(40, math.floor(L.H * 0.06))
     local bw = math.floor((lw - L.g) / 2)
     y = math.min(y + math.floor(L.g * 0.5), hh - bh - L.m)
-    self:botonTexto(lx, y, bw, bh, "Ver todo", true, function() self:verTodo() end)
-    self:botonTexto(lx + bw + L.g, y, bw, bh, "Listas", false, function() self:ir("listas") end)
+    self:botonTexto(lx, y, bw, bh, Idioma.t("Ver todo"), true, function() self:verTodo() end)
+    self:botonTexto(lx + bw + L.g, y, bw, bh, Idioma.t("Listas"), false, function() self:ir("listas") end)
     -- Derecha: 4 portadas altas
     local ax = lx + lw + L.m
     local cw = math.floor((L.X1 - ax - 3 * L.g) / 4)
@@ -3756,7 +3770,7 @@ function Libros:cabecera(titulo, sub, derecha)
     local bh = math.max(38, math.floor(L.H * 0.055))
     local y = math.floor(L.m * 0.6)
     local bw = math.floor(L.W * 0.12)
-    self:botonTexto(L.X0, y, bw, bh, "‹  Libros", false, function() if self.vista == "grilla" and self.grilla and self.grilla.desde_listas then self:ir("listas") else self:ir("inicio") end end)
+    self:botonTexto(L.X0, y, bw, bh, Idioma.t("‹  Libros"), false, function() if self.vista == "grilla" and self.grilla and self.grilla.desde_listas then self:ir("listas") else self:ir("inicio") end end)
     local tx = L.X0 + bw + L.m
     local s = self:poner(self:texto(titulo, self.f.cabecera, BLANCO, L.X1 - tx - 260), tx, y, nil, bh)
     if sub then self:poner(self:texto(sub, self.f.nav, SUAVE), tx + s.w + L.g, y, nil, bh) end
@@ -3791,8 +3805,8 @@ function Libros:armarGrilla()
     self.paginas = math.max(1, math.ceil(n / por))
     if self.pagina > self.paginas then self.pagina = self.paginas end
     if n == 0 then
-        local t = G.busqueda and ("No encontré «" .. G.busqueda .. "» en tu biblioteca. Prueba con otra palabra.")
-            or (G.lista and "Esta lista está vacía. Agrega libros desde el ⋮ de una portada." or "No hay libros aquí.")
+        local t = G.busqueda and Idioma.t("No encontré «{q}» en tu biblioteca. Prueba con otra palabra.", { q = G.busqueda })
+            or (G.lista and Idioma.t("Esta lista está vacía. Agrega libros desde el ⋮ de una portada.") or Idioma.t("No hay libros aquí."))
         self:poner(self:parrafo(t, self.f.desc, L.X1 - L.X0, 2, FONDO, CLARO, "center"), L.X0, y0 + L.m * 3)
     end
     for i = 1, por do
@@ -3817,7 +3831,7 @@ function Libros:portadaGrilla(libro, x, y, w, h)
     local yb = ny + #lineas * lp + math.ceil(lp * 0.25)
     local av = libro.avance
     if av and av >= Biblio.TERMINADO then
-        self:poner(self:texto("Terminado", self.f.pct, CLARO), x, yb - 2)
+        self:poner(self:texto(Idioma.t("Terminado"), self.f.pct, CLARO), x, yb - 2)
     elseif av and av > 0 then
         local t = self:texto(math.floor(av * 100 + 0.5) .. " %", self.f.pct, CLARO)
         local ts = t:getSize()
@@ -3840,13 +3854,13 @@ function Libros:cabeceraBusqueda(G, n)
     self:borde(L.X0, y, bw, hh, 2, BLANCO, math.floor(hh * 0.22))
     local fs = math.max(6, math.floor(hh * 0.15))
     self:pieza(function(bb, ox, oy) D.flecha(bb, ox + L.X0 + math.floor(bw * 0.2), oy + cy, fs, BLANCO, "izq", 3) end)
-    self:poner(self:texto("Libros", self.f.volver, BLANCO), L.X0 + math.floor(bw * 0.32), y, nil, hh)
+    self:poner(self:texto(Idioma.t("Libros"), self.f.volver, BLANCO), L.X0 + math.floor(bw * 0.32), y, nil, hh)
     self:boton(L.X0, 0, bw, zona, function()
         if G.desde_listas then self:ir("listas") else self:ir("inicio") end
     end)
     -- El total a la derecha
     local num = self:texto(tostring(n), self.f.total, BLANCO)
-    local sub = self:texto(G.busqueda and (n == 1 and "resultado" or "resultados") or (n == 1 and "libro" or "libros"), self.f.total_sub, CLARO)
+    local sub = self:texto(G.busqueda and (n == 1 and Idioma.t("resultado") or Idioma.t("resultados")) or (n == 1 and Idioma.t("libro") or Idioma.t("libros")), self.f.total_sub, CLARO)
     local ns, ss = num:getSize(), sub:getSize()
     local tw = math.max(ns.w, ss.w)
     local ty = cy - math.floor((ns.h + ss.h) / 2) + 2
@@ -3862,7 +3876,7 @@ function Libros:cabeceraBusqueda(G, n)
     local tx = sx + math.floor(hh * 1.05)
     local cruz = G.busqueda and math.max(L.toque, math.floor(hh * 1.1)) or 0
     local t = G.busqueda and self:texto(G.busqueda, self.f.buscar, NEGRO, sx + sw - tx - cruz)
-        or self:texto("Buscar por título o autor", self.f.buscar, PISTA, sx + sw - tx - math.floor(hh * 0.4))
+        or self:texto(Idioma.t("Buscar por título o autor"), self.f.buscar, PISTA, sx + sw - tx - math.floor(hh * 0.4))
     self:poner(t, tx, y, nil, hh)
     if G.busqueda then
         local xc = sx + sw - math.floor(hh * 0.55)
@@ -3900,12 +3914,13 @@ function Libros:pieGrilla(G, n)
     if G.lista then
         local lw = math.floor(bs * 1.7)
         fin = fin - L.m - lw
-        self:botonTexto(fin, by, lw, bs, "⋮  Lista", false, function() self:menuLista(G.lista) end)
+        self:botonTexto(fin, by, lw, bs, Idioma.t("⋮  Lista"), false, function() self:menuLista(G.lista) end)
     end
     local maxw = fin - L.m - L.X0
     local titulo = G.titulo
     if G.busqueda then
-        titulo = n == 0 and ("Nada para «" .. G.busqueda .. "»") or ((n == 1 and "1 resultado" or (n .. " resultados")) .. " para «" .. G.busqueda .. "»")
+        titulo = n == 0 and Idioma.t("Nada para «{q}»", { q = G.busqueda }) or n == 1 and Idioma.t("1 resultado para «{q}»", { q = G.busqueda })
+            or Idioma.t("{n} resultados para «{q}»", { n = n, q = G.busqueda })
     end
     local t1 = self:texto(titulo, self.f.pie, BLANCO, maxw)
     local t2 = G.sub and self:texto(G.sub, self.f.pie_sub, CLARO, maxw)
@@ -3916,32 +3931,32 @@ function Libros:pieGrilla(G, n)
 end
 
 function Libros:subLista(l)
-    return l.sugerida and "Lista sugerida por el Hub" or "Tu lista"
+    return l.sugerida and Idioma.t("Lista sugerida por el Hub") or Idioma.t("Tu lista")
 end
 
 function Libros:verTodo()
-    self:ir("grilla", { titulo = "Toda tu biblioteca", libros = self.b.libros, sub = "lo último leído primero" })
+    self:ir("grilla", { titulo = Idioma.t("Toda tu biblioteca"), libros = self.b.libros, sub = Idioma.t("lo último leído primero") })
 end
 
 --- El buscador: el teclado de KOReader; filtra la biblioteca por título o autor, sin red, sin tildes ni mayúsculas.
 function Libros:buscar()
     local G = self.vista == "grilla" and self.grilla
-    self:pedirNombre("Buscar en tu biblioteca", G and G.busqueda or "", function(q) self:mostrarBusqueda(q) end, "Título o autor", "Buscar")
+    self:pedirNombre(Idioma.t("Buscar en tu biblioteca"), G and G.busqueda or "", function(q) self:mostrarBusqueda(q) end, Idioma.t("Título o autor"), Idioma.t("Buscar"))
 end
 
 function Libros:mostrarBusqueda(q)
     q = tostring(q or ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
     if q == "" then return self:verTodo() end
-    self:ir("grilla", { titulo = "Toda tu biblioteca", libros = Biblio.buscar(self.b.libros, q), busqueda = q, sub = "lo último leído primero" })
+    self:ir("grilla", { titulo = Idioma.t("Toda tu biblioteca"), libros = Biblio.buscar(self.b.libros, q), busqueda = q, sub = Idioma.t("lo último leído primero") })
 end
 
 function Libros:armarListas()
     local L = self.L
     local listas = Biblio.listas()
-    local y0 = self:cabecera("Listas", #listas == 1 and "1 lista" or (#listas .. " listas"),
-        { { "Reclasificar", function() self:clasificar(true) end }, { "+  Nueva lista", function() self:nuevaLista() end } })
+    local y0 = self:cabecera(Idioma.t("Listas"), #listas == 1 and Idioma.t("1 lista") or Idioma.t("{n} listas", { n = #listas }),
+        { { Idioma.t("Reclasificar"), function() self:clasificar(true) end }, { Idioma.t("+  Nueva lista"), function() self:nuevaLista() end } })
     if #listas == 0 then
-        self:poner(self:parrafo("Todavía no hay listas. Crea una con «+ Nueva lista» o desde el ⋮ de una portada; el Hub también sugiere listas por tema.", self.f.desc, L.X1 - L.X0, 3, FONDO, CLARO, "center"), L.X0, y0 + L.m * 3)
+        self:poner(self:parrafo(Idioma.t("Todavía no hay listas. Crea una con «+ Nueva lista» o desde el ⋮ de una portada; el Hub también sugiere listas por tema."), self.f.desc, L.X1 - L.X0, 3, FONDO, CLARO, "center"), L.X0, y0 + L.m * 3)
         return
     end
     local por = 2
@@ -3962,13 +3977,13 @@ function Libros:armarListas()
         self:poner(m, x - ms.w - 6, y)
         self:boton(x - 60, y - 6, 60, L.titulo_fila + 6, function() self:menuLista(l) end)
         if l.sugerida then
-            local t = self:texto("sugerida", self.f.pct, SUAVE)
+            local t = self:texto(Idioma.t("sugerida"), self.f.pct, SUAVE)
             local tw = t:getSize().w
             self:borde(x - 70 - tw - 16, y + 2, tw + 16, L.titulo_fila - 8, 1, APAGADO, math.floor((L.titulo_fila - 8) / 2))
             self:poner(t, x - 70 - tw - 16, y + 2, tw + 16, L.titulo_fila - 8, "centro")
         end
         if #libros == 0 then
-            self:poner(self:texto("Vacía: agrega libros desde el ⋮ de una portada.", self.f.desc, SUAVE), L.X0, y + L.titulo_fila + L.m)
+            self:poner(self:texto(Idioma.t("Vacía: agrega libros desde el ⋮ de una portada."), self.f.desc, SUAVE), L.X0, y + L.titulo_fila + L.m)
         end
     end
 end
@@ -4018,18 +4033,18 @@ end
 function Libros:menuLibro(libro)
     local d
     local botones = {
-        { { text = "Leer", callback = function() UIManager:close(d); self.app:abrirLibro(libro.ruta) end } },
-        { { text = "Agregar a una lista…", callback = function() UIManager:close(d); self:elegirLista(libro) end } },
+        { { text = Idioma.t("Leer"), callback = function() UIManager:close(d); self.app:abrirLibro(libro.ruta) end } },
+        { { text = Idioma.t("Agregar a una lista…"), callback = function() UIManager:close(d); self:elegirLista(libro) end } },
     }
     -- La portada de este libro: la oficial, la original o la de respaldo (se guarda por libro), y buscar la oficial.
     local fuente = self.fuentes[libro.id] or (self.respaldos[libro.id] and "respaldo") or "propia"
     if fuente ~= "oficial" and Biblio.oficial(libro.id) then
-        table.insert(botones, { { text = "Usar la portada oficial", callback = function()
+        table.insert(botones, { { text = Idioma.t("Usar la portada oficial"), callback = function()
             UIManager:close(d); Biblio.elegirPortada(libro.id, "oficial"); self:rearmar()
         end } })
     end
     if fuente ~= "propia" then
-        table.insert(botones, { { text = "Usar la original", callback = function()
+        table.insert(botones, { { text = Idioma.t("Usar la original"), callback = function()
             UIManager:close(d)
             Biblio.elegirPortada(libro.id, "original")
             self.pedidas[libro.ruta] = nil
@@ -4037,25 +4052,26 @@ function Libros:menuLibro(libro)
             if self.fuentes[libro.id] ~= "propia" then
                 local bi = self:infoLibro(libro)
                 if type(bi) == "table" and bi.cover_fetched and not bi.has_cover then
-                    local queda = self.fuentes[libro.id] == "oficial" and "la oficial" or "la de respaldo"
-                    UIManager:show(InfoMessage:new{ text = "Este libro no trae portada propia: se queda " .. queda .. ".", timeout = 3 })
+                    local texto = self.fuentes[libro.id] == "oficial" and Idioma.t("Este libro no trae portada propia: se queda la oficial.")
+                        or Idioma.t("Este libro no trae portada propia: se queda la de respaldo.")
+                    UIManager:show(InfoMessage:new{ text = texto, timeout = 3 })
                 end
             end
         end } })
     end
     if fuente ~= "respaldo" then
-        table.insert(botones, { { text = "Usar portada de respaldo", callback = function()
+        table.insert(botones, { { text = Idioma.t("Usar portada de respaldo"), callback = function()
             UIManager:close(d); Biblio.elegirPortada(libro.id, "respaldo"); self:rearmar()
         end } })
     end
     if not libro.hash then
-        table.insert(botones, { { text = "Buscar portada otra vez", callback = function() UIManager:close(d); self:buscarOtraVez(libro) end } })
+        table.insert(botones, { { text = Idioma.t("Buscar portada otra vez"), callback = function() UIManager:close(d); self:buscarOtraVez(libro) end } })
     end
     local G = self.vista == "grilla" and self.grilla
     if G and G.lista and Biblio.contiene(G.lista, libro.id) then
-        table.insert(botones, { { text = "Quitar de «" .. G.lista.nombre .. "»", callback = function() UIManager:close(d); Biblio.alternar(G.lista.id, libro.id); self:rearmar() end } })
+        table.insert(botones, { { text = Idioma.t("Quitar de «{lista}»", { lista = G.lista.nombre }), callback = function() UIManager:close(d); Biblio.alternar(G.lista.id, libro.id); self:rearmar() end } })
     end
-    table.insert(botones, { { text = "Cerrar", callback = function() UIManager:close(d) end } })
+    table.insert(botones, { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(d) end } })
     d = ButtonDialog:new{ title = Biblio.nombre(libro), buttons = botones }
     UIManager:show(d)
 end
@@ -4065,16 +4081,16 @@ function Libros:elegirLista(libro)
     local botones = {}
     for _, l in ipairs(Biblio.listas()) do
         local esta = Biblio.contiene(l, libro.id)
-        table.insert(botones, { { text = (esta and "Quitar de «" or "Agregar a «") .. l.nombre .. "»", callback = function()
+        table.insert(botones, { { text = esta and Idioma.t("Quitar de «{lista}»", { lista = l.nombre }) or Idioma.t("Agregar a «{lista}»", { lista = l.nombre }), callback = function()
             UIManager:close(d)
             local queda = Biblio.alternar(l.id, libro.id)
-            UIManager:show(InfoMessage:new{ text = (queda and "Agregado a «" or "Quitado de «") .. l.nombre .. "».", timeout = 2 })
+            UIManager:show(InfoMessage:new{ text = queda and Idioma.t("Agregado a «{lista}».", { lista = l.nombre }) or Idioma.t("Quitado de «{lista}».", { lista = l.nombre }), timeout = 2 })
             self:rearmar()
         end } })
     end
-    table.insert(botones, { { text = "Nueva lista…", callback = function() UIManager:close(d); self:nuevaLista(libro) end } })
-    table.insert(botones, { { text = "Cerrar", callback = function() UIManager:close(d) end } })
-    d = ButtonDialog:new{ title = "Agregar «" .. libro.titulo .. "» a una lista", buttons = botones }
+    table.insert(botones, { { text = Idioma.t("Nueva lista…"), callback = function() UIManager:close(d); self:nuevaLista(libro) end } })
+    table.insert(botones, { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(d) end } })
+    d = ButtonDialog:new{ title = Idioma.t("Agregar «{libro}» a una lista", { libro = libro.titulo }), buttons = botones }
     UIManager:show(d)
 end
 
@@ -4084,10 +4100,10 @@ function Libros:pedirNombre(titulo, inicial, alListo, pista, boton)
     d = InputDialog:new{
         title = titulo,
         input = inicial or "",
-        input_hint = pista or "Por ejemplo: Filosofía",
+        input_hint = pista or Idioma.t("Por ejemplo: Filosofía"),
         buttons = { {
-            { text = "Cancelar", id = "close", callback = function() UIManager:close(d) end },
-            { text = boton or "Guardar", is_enter_default = true, callback = function()
+            { text = Idioma.t("Cancelar"), id = "close", callback = function() UIManager:close(d) end },
+            { text = boton or Idioma.t("Guardar"), is_enter_default = true, callback = function()
                 local n = d:getInputText()
                 UIManager:close(d)
                 alListo(n)
@@ -4099,7 +4115,7 @@ function Libros:pedirNombre(titulo, inicial, alListo, pista, boton)
 end
 
 function Libros:nuevaLista(libro)
-    self:pedirNombre("Nueva lista", "", function(n)
+    self:pedirNombre(Idioma.t("Nueva lista"), "", function(n)
         local l = Biblio.crear(n)
         if not l then return end
         if libro and not Biblio.contiene(l, libro.id) then Biblio.alternar(l.id, libro.id) end
@@ -4110,32 +4126,32 @@ end
 function Libros:menuLista(l)
     local d
     local botones = {
-        { { text = "Ver todo", callback = function() UIManager:close(d); self:ir("grilla", { titulo = l.nombre, libros = Biblio.deIds(l.libros, self.b.por_id), lista = l, desde_listas = true, sub = self:subLista(l) }) end } },
-        { { text = "Renombrar", callback = function() UIManager:close(d); self:pedirNombre("Renombrar la lista", l.nombre, function(n) Biblio.renombrar(l.id, n); self:rearmar() end) end } },
-        { { text = "Borrar", callback = function()
+        { { text = Idioma.t("Ver todo"), callback = function() UIManager:close(d); self:ir("grilla", { titulo = l.nombre, libros = Biblio.deIds(l.libros, self.b.por_id), lista = l, desde_listas = true, sub = self:subLista(l) }) end } },
+        { { text = Idioma.t("Renombrar"), callback = function() UIManager:close(d); self:pedirNombre(Idioma.t("Renombrar la lista"), l.nombre, function(n) Biblio.renombrar(l.id, n); self:rearmar() end) end } },
+        { { text = Idioma.t("Borrar"), callback = function()
             UIManager:close(d)
-            UIManager:show(ConfirmBox:new{ text = "¿Borrar la lista «" .. l.nombre .. "»? Los libros no se borran.", ok_text = "Borrar",
+            UIManager:show(ConfirmBox:new{ text = Idioma.t("¿Borrar la lista «{lista}»? Los libros no se borran.", { lista = l.nombre }), ok_text = Idioma.t("Borrar"),
                 ok_callback = function() Biblio.borrar(l.id); if self.grilla and self.grilla.lista and self.grilla.lista.id == l.id then self.vista = "listas"; self.grilla = nil end; self:rearmar() end })
         end } },
     }
-    if l.sugerida then table.insert(botones, { { text = "Guardar como mía", callback = function() UIManager:close(d); Biblio.adoptar(l.id); self:rearmar() end } }) end
-    table.insert(botones, { { text = "Cerrar", callback = function() UIManager:close(d) end } })
-    d = ButtonDialog:new{ title = l.nombre .. (l.sugerida and " (sugerida)" or ""), buttons = botones }
+    if l.sugerida then table.insert(botones, { { text = Idioma.t("Guardar como mía"), callback = function() UIManager:close(d); Biblio.adoptar(l.id); self:rearmar() end } }) end
+    table.insert(botones, { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(d) end } })
+    d = ButtonDialog:new{ title = l.sugerida and Idioma.t("{lista} (sugerida)", { lista = l.nombre }) or l.nombre, buttons = botones }
     UIManager:show(d)
 end
 
 function Libros:menuGeneral()
     local d
     d = ButtonDialog:new{
-        title = "Libros",
+        title = Idioma.t("Libros"),
         buttons = {
-            { { text = "Ver todo", callback = function() UIManager:close(d); self:verTodo() end } },
-            { { text = "Listas", callback = function() UIManager:close(d); self:ir("listas") end } },
-            { { text = "Reclasificar con el Hub", callback = function() UIManager:close(d); self:clasificar(true) end } },
-            { { text = "Buscar portadas de toda la biblioteca", callback = function() UIManager:close(d); self:portadasOficiales{ todas = true, avisar = true } end } },
-            { { text = "Volver al tablero", callback = function() UIManager:close(d); self.app:abrirTablero() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(d); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+            { { text = Idioma.t("Ver todo"), callback = function() UIManager:close(d); self:verTodo() end } },
+            { { text = Idioma.t("Listas"), callback = function() UIManager:close(d); self:ir("listas") end } },
+            { { text = Idioma.t("Reclasificar con el Hub"), callback = function() UIManager:close(d); self:clasificar(true) end } },
+            { { text = Idioma.t("Buscar portadas de toda la biblioteca"), callback = function() UIManager:close(d); self:portadasOficiales{ todas = true, avisar = true } end } },
+            { { text = Idioma.t("Volver al tablero"), callback = function() UIManager:close(d); self.app:abrirTablero() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(d); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)
@@ -4168,19 +4184,19 @@ function Libros:clasificar(forzar)
             end
             os.remove(destino)
             if not r then
-                if forzar then UIManager:show(InfoMessage:new{ text = "No pude clasificar con el Hub (¿sin wifi?).", timeout = 3 }) end
+                if forzar then UIManager:show(InfoMessage:new{ text = Idioma.t("No pude clasificar con el Hub (¿sin wifi?)."), timeout = 3 }) end
                 return
             end
             Biblio.aplicar(r, huella, b.por_id)
             if forzar then
                 local n = 0
                 for _, l in ipairs(Biblio.listas()) do if l.sugerida then n = n + 1 end end
-                UIManager:show(InfoMessage:new{ text = "Listo: " .. n .. (n == 1 and " lista sugerida." or " listas sugeridas."), timeout = 3 })
+                UIManager:show(InfoMessage:new{ text = n == 1 and Idioma.t("Listo: 1 lista sugerida.") or Idioma.t("Listo: {n} listas sugeridas.", { n = n }), timeout = 3 })
             end
             if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
         end,
     }
-    if not lanzado and forzar then UIManager:show(InfoMessage:new{ text = "Hay otra descarga en curso; prueba en un momento.", timeout = 3 }) end
+    if not lanzado and forzar then UIManager:show(InfoMessage:new{ text = Idioma.t("Hay otra descarga en curso; prueba en un momento."), timeout = 3 }) end
 end
 
 -- ── Portadas oficiales (Ronda 7): de a 20 libros, en segundo plano, una bajada a la vez ──
@@ -4226,15 +4242,15 @@ function Libros:portadasOficiales(o)
     local P = self.oficial_o
     if P then   -- ya hay una búsqueda andando: lo pedido a mano va primero
         if o.libros then for i = #cola, 1, -1 do table.insert(P.cola, 1, cola[i]) end end
-        if o.avisar then avisar(o.libros and "Buscando la portada…" or "Ya estoy buscando portadas; sigue en un momento.") end
+        if o.avisar then avisar(o.libros and Idioma.t("Buscando la portada…") or Idioma.t("Ya estoy buscando portadas; sigue en un momento.")) end
         return
     end
     if #cola == 0 then
-        if o.avisar then avisar("Todos tus libros ya tienen portada (o ya la busqué).") end
+        if o.avisar then avisar(Idioma.t("Todos tus libros ya tienen portada (o ya la busqué).")) end
         return
     end
     self.oficial_o = { cola = cola, bajar = {}, cfg = cfg, intentos = 0, halladas = 0, avisar = o.avisar and not o.libros }
-    if o.avisar then avisar(o.libros and "Buscando la portada…" or ("Buscando portadas para " .. #cola .. (#cola == 1 and " libro…" or " libros…"))) end
+    if o.avisar then avisar(o.libros and Idioma.t("Buscando la portada…") or #cola == 1 and Idioma.t("Buscando portadas para 1 libro…") or Idioma.t("Buscando portadas para {n} libros…", { n = #cola })) end
     self:oficialSiguiente()
 end
 
@@ -4273,7 +4289,7 @@ function Libros:oficialSiguiente()
             end
             os.remove(destino)
             if not r then   -- sin wifi o el Hub no pudo: no se anota nada (se vuelve a intentar la próxima vez)
-                for _, c in pairs(pedidos) do if c.avisar then avisar("No pude buscar la portada (¿sin wifi?).") end end
+                for _, c in pairs(pedidos) do if c.avisar then avisar(Idioma.t("No pude buscar la portada (¿sin wifi?).")) end end
                 P.fallo = true
                 P.cola = {}
                 return self:oficialSiguiente()
@@ -4287,7 +4303,7 @@ function Libros:oficialSiguiente()
                     if url then table.insert(P.bajar, { c = c, img = p.img, url = url })
                     else
                         Biblio.anotarOficial(c.x, "", nil, p.error == true)
-                        if c.avisar then avisar(p.error and "No pude buscar la portada ahora; prueba más tarde." or "No encontré una portada oficial para «" .. c.x.titulo .. "».") end
+                        if c.avisar then avisar(p.error and Idioma.t("No pude buscar la portada ahora; prueba más tarde.") or Idioma.t("No encontré una portada oficial para «{libro}».", { libro = c.x.titulo })) end
                     end
                 end
             end
@@ -4329,7 +4345,7 @@ function Libros:oficialBajar()
                 os.remove(destino)
                 Biblio.anotarOficial(x, "", nil, true)   -- el Worker no la pudo bajar: mañana otra vez
             end
-            if b.c.avisar then avisar(guardada and "Listo: portada oficial puesta." or "No pude bajar la portada; prueba más tarde.") end
+            if b.c.avisar then avisar(guardada and Idioma.t("Listo: portada oficial puesta.") or Idioma.t("No pude bajar la portada; prueba más tarde.")) end
             -- Se ve al terminar cada lote (un solo refresco completo), o enseguida si la pidió Juan.
             if P.cambio and self.vivo and (#P.bajar == 0 or b.c.avisar) then P.cambio = false; self:armar(); UIManager:setDirty(self, "full") end
             UIManager:nextTick(function() self:oficialSiguiente() end)
@@ -4343,8 +4359,8 @@ function Libros:oficialFin()
     if not P then return end
     if P.cambio and self.vivo then self:armar(); UIManager:setDirty(self, "full") end
     if P.avisar then
-        if P.fallo then avisar("No pude buscar portadas (¿sin wifi?).")
-        else avisar(P.halladas == 0 and "No encontré portadas nuevas." or ("Listo: " .. P.halladas .. (P.halladas == 1 and " portada oficial nueva." or " portadas oficiales nuevas."))) end
+        if P.fallo then avisar(Idioma.t("No pude buscar portadas (¿sin wifi?)."))
+        else avisar(P.halladas == 0 and Idioma.t("No encontré portadas nuevas.") or P.halladas == 1 and Idioma.t("Listo: 1 portada oficial nueva.") or Idioma.t("Listo: {n} portadas oficiales nuevas.", { n = P.halladas })) end
     end
 end
 
@@ -4422,6 +4438,7 @@ local Font = require("ui/font")
 local UIManager = require("ui/uimanager")
 local Comun = require("tablero_comun")
 local Libros = require("tablero_libros")
+local Idioma = require("tablero_idioma")
 
 local BLANCO = Blitbuffer.COLOR_WHITE
 local FONDO, TARJETA, PISTA = Blitbuffer.COLOR_GRAY_1, Blitbuffer.COLOR_GRAY_3, Blitbuffer.COLOR_GRAY_4
@@ -4525,17 +4542,17 @@ function Enfoque:armar()
     local cw = math.floor((x1 - x0) * 0.6)
     local texto, hecha = Enfoque.deHoy(self.datos)
     local y = math.floor(L.m * 1.2)
-    self:poner(self:texto("PRIORIDAD DE HOY", self.f.ojo, SUAVE), x0, y)
+    self:poner(self:texto(Idioma.t("PRIORIDAD DE HOY"), self.f.ojo, SUAVE), x0, y)
     self:poner(self:texto(Comun.hora(), self.f.nav, SUAVE), x0, y, cw, nil, "derecha")
     y = y + math.floor(L.H * 0.06)
     local lineas = 4
-    local s = self:poner(self:parrafo(texto ~= "" and texto or "Toca «Escribir» y elige tu prioridad de hoy: lo que hará bueno tu día.", self.f.cosa, cw, lineas, FONDO, texto ~= "" and BLANCO or SUAVE), x0, y)
+    local s = self:poner(self:parrafo(texto ~= "" and texto or Idioma.t("Toca «Escribir» y elige tu prioridad de hoy: lo que hará bueno tu día."), self.f.cosa, cw, lineas, FONDO, texto ~= "" and BLANCO or SUAVE), x0, y)
     y = y + s.h + L.m
     -- El cuadro para marcarla hecha.
     local q = math.floor(L.H * 0.075)
     self:borde(x0, y, q, q, 4, BLANCO, math.floor(q * 0.18))
     if hecha then self:rect(x0 + 10, y + 10, q - 20, q - 20, BLANCO, math.floor(q * 0.12)) end
-    self:poner(self:texto(texto == "" and "primero escríbela" or hecha and "¡hecha!" or "sin hacer", self.f.desc, hecha and BLANCO or SUAVE), x0 + q + L.m, y, nil, q)
+    self:poner(self:texto(texto == "" and Idioma.t("primero escríbela") or hecha and Idioma.t("¡hecha!") or Idioma.t("sin hacer"), self.f.desc, hecha and BLANCO or SUAVE), x0 + q + L.m, y, nil, q)
     if texto ~= "" then
         self:boton(x0 - 6, y - 6, cw, q + 12, function()
             Enfoque.marcar(self.datos); Enfoque.guardar(self.datos); self:armar(); UIManager:setDirty(self, "full")
@@ -4543,18 +4560,18 @@ function Enfoque:armar()
     end
     y = y + q + L.m
     local bw, bh = math.floor(cw * 0.36), math.max(40, math.floor(L.H * 0.06))
-    self:botonTexto(x0, y, bw, bh, texto == "" and "Escribir" or "Cambiar", true, function() self:abrirTeclado(texto) end)
+    self:botonTexto(x0, y, bw, bh, texto == "" and Idioma.t("Escribir") or Idioma.t("Cambiar"), true, function() self:abrirTeclado(texto) end)
     -- Derecha: la racha.
     local rx = x0 + cw + L.m * 2
     local racha, record = Enfoque.racha(self.datos)
     self:rect(rx - L.m, math.floor(L.m * 0.8), x1 - rx + L.m, math.floor(L.H * 0.62), TARJETA, math.floor(L.m * 0.8))
     local rs = self:poner(self:texto(tostring(racha), self.f.racha, BLANCO), rx, math.floor(L.H * 0.08))
-    self:poner(self:texto(racha == 1 and "día seguido" or "días seguidos", self.f.fila, BLANCO), rx, math.floor(L.H * 0.08) + rs.h)
-    self:poner(self:texto("cumpliendo tu prioridad", self.f.desc, SUAVE, x1 - rx), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.05))
-    self:poner(self:texto("récord: " .. record, self.f.desc, SUAVE), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.1))
+    self:poner(self:texto(racha == 1 and Idioma.t("día seguido") or Idioma.t("días seguidos"), self.f.fila, BLANCO), rx, math.floor(L.H * 0.08) + rs.h)
+    self:poner(self:texto(Idioma.t("cumpliendo tu prioridad"), self.f.desc, SUAVE, x1 - rx), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.05))
+    self:poner(self:texto(Idioma.t("récord: {n}", { n = record }), self.f.desc, SUAVE), rx, math.floor(L.H * 0.08) + rs.h + math.floor(L.H * 0.1))
     -- Abajo: los últimos 30 días.
     local by = math.floor(L.H * 0.72)
-    self:poner(self:texto("LOS ÚLTIMOS 30 DÍAS", self.f.ojo, SUAVE), x0, by)
+    self:poner(self:texto(Idioma.t("LOS ÚLTIMOS 30 DÍAS"), self.f.ojo, SUAVE), x0, by)
     local cuadro = math.floor((x1 - x0) / 30)
     local lado = cuadro - 4
     for k = 29, 0, -1 do
@@ -4567,26 +4584,26 @@ function Enfoque:armar()
         if k == 0 then self:borde(x - 3, yy - 3, lado + 6, lado + 6, 2, CLARO, 4) end
     end
     local ly = by + math.floor(L.H * 0.04) + lado + 8
-    self:poner(self:texto("hace 30 días", self.f.pct, SUAVE), x0, ly)
-    self:poner(self:texto("hoy", self.f.pct, BLANCO), x0, ly, x1 - x0, nil, "derecha")
+    self:poner(self:texto(Idioma.t("hace 30 días"), self.f.pct, SUAVE), x0, ly)
+    self:poner(self:texto(Idioma.t("hoy"), self.f.pct, BLANCO), x0, ly, x1 - x0, nil, "derecha")
     self:armarMenu()
 end
 
 function Enfoque:abrirTeclado(actual)
-    self:pedirNombre("Prioridad de hoy", actual or "", function(n)
+    self:pedirNombre(Idioma.t("Prioridad de hoy"), actual or "", function(n)
         Enfoque.escribir(self.datos, n); Enfoque.guardar(self.datos)
         if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
-    end, "Por ejemplo: firmar la renovación")
+    end, Idioma.t("Por ejemplo: firmar la renovación"))
 end
 
 function Enfoque:onMantener()
     local d
     d = ButtonDialog:new{
-        title = "Enfoque",
+        title = Idioma.t("Enfoque"),
         buttons = {
-            { { text = "Volver al tablero", callback = function() UIManager:close(d); self.app:abrirTablero() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(d); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+            { { text = Idioma.t("Volver al tablero"), callback = function() UIManager:close(d); self.app:abrirTablero() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(d); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)
@@ -4633,6 +4650,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 
 local Lectura = {}
 Lectura.REVISAR_CADA = 6 * 3600   -- cada cuánto se pregunta si hay una Lectura nueva
@@ -4713,7 +4731,7 @@ function Lectura.tocar(p, z)
     p:pulsar(z)
     if id == "buscar" then return Lectura.teclado(p) end
     if Lectura.esListo(id) then   -- «Listo»: guarda los temas marcados en el Hub (por el Worker) y vuelve al índice
-        if p.red == "accion" then return p:notar("Un momento: guardando…") end
+        if p.red == "accion" then return p:notar(Idioma.t("Un momento: guardando…")) end
         return p:accion({ accion = "lectura_temas", z = id:sub(3) })
     end
     if id == "temas" then p.lectura_nav = nil
@@ -4722,7 +4740,7 @@ function Lectura.tocar(p, z)
         p.lectura_nav = "q" .. id:sub(3) .. "_" .. p.lectura_q
     else p.lectura_nav = id end
     -- Ronda 9: si la página está guardada en el Kindle se ve ya (sin «Abriendo…»).
-    if not require("tablero_guardada").tiene(p.lectura_nav) then p:notar(id == "temas" and "Volviendo al índice…" or "Abriendo…", "cargando") end
+    if not require("tablero_guardada").tiene(p.lectura_nav) then p:notar(id == "temas" and Idioma.t("Volviendo al índice…") or Idioma.t("Abriendo…"), "cargando") end
     return p:bajarVista()
 end
 
@@ -4739,10 +4757,10 @@ function Lectura.normalizar(t)
 end
 function Lectura.irBusqueda(p, texto)
     local q = Lectura.normalizar(texto)
-    if q == "" then return p:notar("Escribe una palabra para buscar.") end
+    if q == "" then return p:notar(Idioma.t("Escribe una palabra para buscar.")) end
     p.lectura_q, p.lectura_q_texto = q, tostring(texto or "")
     p.lectura_nav = "q0_" .. q
-    p:notar("Buscando…", "cargando")
+    p:notar(Idioma.t("Buscando…"), "cargando")
     return p:bajarVista()
 end
 function Lectura.teclado(p)
@@ -4750,12 +4768,12 @@ function Lectura.teclado(p)
     local InputDialog = require("ui/widget/inputdialog")
     local d
     d = InputDialog:new{
-        title = "Buscar en todas las ediciones",
+        title = Idioma.t("Buscar en todas las ediciones"),
         input = p.lectura_q_texto or "",
-        input_hint = "Una palabra: Madrid, precios, sueño…",
+        input_hint = Idioma.t("Una palabra: Madrid, precios, sueño…"),
         buttons = { {
-            { text = "Cancelar", id = "close", callback = function() UIManager:close(d) end },
-            { text = "Buscar", is_enter_default = true, callback = function()
+            { text = Idioma.t("Cancelar"), id = "close", callback = function() UIManager:close(d) end },
+            { text = Idioma.t("Buscar"), is_enter_default = true, callback = function()
                 local t = d:getInputText()
                 UIManager:close(d)
                 Lectura.irBusqueda(p, t)
@@ -4978,7 +4996,7 @@ end
 function Lectura.bajar(p, alTerminar)
     local cfg = Comun.config()
     if not cfg then
-        if alTerminar then alTerminar(nil, "falta la llave de la pantalla.") end
+        if alTerminar then alTerminar(nil, Idioma.t("falta la llave de la pantalla.")) end
         return false
     end
     local e = Lectura.estado()
@@ -5005,19 +5023,19 @@ function Lectura.bajar(p, alTerminar)
                 end
                 os.remove(destino)
                 e2.fallo = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "no pude guardar el libro en documents.")
+                return terminar(nil, Idioma.t("no pude guardar el libro en documents."))
             end
             os.remove(destino)
             if codigo == "304" then
                 e2.revisado, e2.fallo = os.time(), 0; Lectura.guardar(e2)
-                return terminar(existe(e2.ruta) and e2.ruta or nil, "el libro ya no está en documents.")
+                return terminar(existe(e2.ruta) and e2.ruta or nil, Idioma.t("el libro ya no está en documents."))
             end
             if codigo == "204" then
                 e2.revisado = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia).")
+                return terminar(nil, Idioma.t("todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia)."))
             end
             e2.fallo = os.time(); Lectura.guardar(e2)
-            return terminar(nil, tonumber(codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez.")
+            return terminar(nil, tonumber(codigo) and Idioma.t("el Hub no respondió, prueba otra vez.") or Idioma.t("no hay internet, prueba otra vez."))
         end,
     })
 end
@@ -5063,18 +5081,18 @@ function Lectura.abrir(app)
     local nueva = p and Lectura.versionOk(p.lectura_version) and p.lectura_version ~= version
     if ruta and not nueva then return app:abrirLibro(ruta) end
     if p and Comun.config() then
-        p:notar("Bajando la Lectura de la semana…", "cargando")
+        p:notar(Idioma.t("Bajando la Lectura de la semana…"), "cargando")
         local lanzado = Lectura.bajar(p, function(r, motivo)
             if not p.vivo or p.vista ~= "lectura" then return end
             r = r or ruta or Comun.lecturaMasReciente()
             if r then return app:abrirLibro(r) end
-            p:notar("Todavía no llegó la Lectura de la semana a este Kindle: " .. tostring(motivo or "prueba otra vez."), 6)
+            p:notar(Idioma.t("Todavía no llegó la Lectura de la semana a este Kindle: {motivo}", { motivo = motivo or Idioma.t("prueba otra vez.") }), 6)
         end)
         if lanzado then return end
     end
     ruta = ruta or Comun.lecturaMasReciente()
     if ruta then return app:abrirLibro(ruta) end
-    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia."
+    local texto = Idioma.t("Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia.")
     if p then return p:notar(texto, 6) end
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
@@ -5115,6 +5133,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
 local Lectura = require("tablero_lectura")
+local Idioma = require("tablero_idioma")
 
 local Guardada = {}
 Guardada.MAPA_CADA = 3 * 3600        -- cada cuánto se pregunta el mapa (una edición nueva llega el sábado)
@@ -5314,11 +5333,11 @@ function Guardada.antes(p, como)
 end
 --- La línea de «sin internet» para un nav que no está guardado.
 function Guardada.textoSinRed(nav)
-    if tostring(nav or ""):match("^q") then return "Necesita internet: buscar en las ediciones se hace con wifi." end
-    if tostring(nav or ""):match("^mt") then return "Necesita internet: elegir Mis temas se hace con wifi." end
+    if tostring(nav or ""):match("^q") then return Idioma.t("Necesita internet: buscar en las ediciones se hace con wifi.") end
+    if tostring(nav or ""):match("^mt") then return Idioma.t("Necesita internet: elegir Mis temas se hace con wifi.") end
     local c = Guardada.canon(Guardada.mapa(), nav)
-    if c and c.completo and c.anterior then return "Necesita internet: el artículo completo de una edición anterior se lee con wifi." end
-    return "Necesita internet: esta página todavía no está guardada en el Kindle."
+    if c and c.completo and c.anterior then return Idioma.t("Necesita internet: el artículo completo de una edición anterior se lee con wifi.") end
+    return Idioma.t("Necesita internet: esta página todavía no está guardada en el Kindle.")
 end
 --- La página que se ve sigue siendo la Lectura de antes: el nav vuelve a ella (lo que no abrió no queda pedido).
 function Guardada.volver(p)
@@ -5739,11 +5758,11 @@ function Guardada.textoAviso(p)
             if not hay then return nil end
             g.listas[c.ed.v] = true
         end
-        return "Guardada (sin los textos completos)"
+        return Idioma.t("Guardada (sin los textos completos)")
     end
-    if g.hechas >= g.total then return "Guardada para leer sin internet" end
-    if g.pausa == "red" then return "Sin wifi: " .. g.hechas .. " de " .. g.total .. " guardadas" end
-    return "Bajando " .. g.hechas .. " de " .. g.total .. "…"
+    if g.hechas >= g.total then return Idioma.t("Guardada para leer sin internet") end
+    if g.pausa == "red" then return Idioma.t("Sin wifi: {n} de {total} guardadas", { n = g.hechas, total = g.total }) end
+    return Idioma.t("Bajando {n} de {total}…", { n = g.hechas, total = g.total })
 end
 --- Pinta el aviso en la zona «guardada» (lo llama Pantalla:paintTo).
 function Guardada.pintar(p, bb)
@@ -5778,12 +5797,12 @@ end
 function Guardada.tocar(p, z)
     p:pulsar(z)
     local g = Guardada.actual
-    if not g then return p:notar("Todavía no se guardó la Lectura: empieza sola cuando hay wifi.") end
-    local mb = Guardada.bytes and (" Ocupa " .. math.max(1, math.floor(Guardada.bytes / 1048576 + 0.5)) .. " MB.") or ""
+    if not g then return p:notar(Idioma.t("Todavía no se guardó la Lectura: empieza sola cuando hay wifi.")) end
+    local mb = Guardada.bytes and (" " .. Idioma.t("Ocupa {n} MB.", { n = math.max(1, math.floor(Guardada.bytes / 1048576 + 0.5)) })) or ""
     if g.hechas >= g.total then
-        return p:notar("Esta semana está guardada entera" .. (g.anteriores > 0 and (" y " .. g.anteriores .. " anteriores sin los textos completos.") or ".") .. mb, 6)
+        return p:notar((g.anteriores > 0 and Idioma.t("Esta semana está guardada entera y {n} anteriores sin los textos completos.", { n = g.anteriores }) or Idioma.t("Esta semana está guardada entera.")) .. mb, 6)
     end
-    p:notar("Guardadas " .. g.hechas .. " de " .. g.total .. " (páginas y fotos de esta semana). Sigue sola con wifi y para cuando tocas algo.", 6)
+    p:notar(Idioma.t("Guardadas {n} de {total} (páginas y fotos de esta semana). Sigue sola con wifi y para cuando tocas algo.", { n = g.hechas, total = g.total }), 6)
 end
 
 return Guardada
@@ -5813,6 +5832,7 @@ local Font = require("ui/font")
 local UIManager = require("ui/uimanager")
 local Comun = require("tablero_comun")
 local Libros = require("tablero_libros")
+local Idioma = require("tablero_idioma")
 
 local FONDO, LINEA = Blitbuffer.COLOR_GRAY_1, Blitbuffer.COLOR_GRAY_4
 local SUAVE, BLANCO = Blitbuffer.COLOR_GRAY_B, Blitbuffer.COLOR_WHITE
@@ -5826,26 +5846,31 @@ local Ajustes = Libros:extend{
 function Ajustes:filas()
     local app = self.app
     local marca = Comun.marca()
-    local de = marca ~= "" and (" de " .. marca) or ""
     local filas = {
-        { titulo = "Ir al Kindle", sub = "Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender.",
-          boton = "Ir al Kindle", lleno = true, accion = function() self:preguntarKindle() end },
-        { titulo = "Abrir KOReader al prender y al cargar", sub = "Si dices No, el Kindle se queda con su pantalla de siempre.",
+        { titulo = Idioma.t("Ir al Kindle"), sub = Idioma.t("Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender."),
+          boton = Idioma.t("Ir al Kindle"), lleno = true, accion = function() self:preguntarKindle() end },
+        { titulo = Idioma.t("Abrir KOReader al prender y al cargar"), sub = Idioma.t("Si dices No, el Kindle se queda con su pantalla de siempre."),
           valor = function() return Comun.autoActivo() end, poner = function(si) app:ponerAuto(si) end },
-        { titulo = "Pantalla de descanso" .. (de ~= "" and de or " del tablero"), sub = "Al dormirse, la hora y la fecha" .. de .. ".",
+        { titulo = marca ~= "" and Idioma.t("Pantalla de descanso de {marca}", { marca = marca }) or Idioma.t("Pantalla de descanso del tablero"),
+          sub = marca ~= "" and Idioma.t("Al dormirse, la hora y la fecha de {marca}.", { marca = marca }) or Idioma.t("Al dormirse, la hora y la fecha."),
           valor = function() return Comun.descansoActivo() end, poner = function(si) Comun.descansoPoner(si) end },
-        { titulo = "Bajar el brillo poco a poco", sub = "A los 10 min sin tocar baja un poco cada 5 min. Un toque lo devuelve.",
+        { titulo = Idioma.t("Bajar el brillo poco a poco"), sub = Idioma.t("A los 10 min sin tocar baja un poco cada 5 min. Un toque lo devuelve."),
           valor = function() return require("tablero_brillo").encendido() end, poner = function(si) require("tablero_brillo").poner(si) end },
-        { titulo = "Al conectar la computadora, pasar al modo USB", sub = "Cierra el tablero para pasar archivos; al desconectar, vuelve solo.",
+        { titulo = Idioma.t("Al conectar la computadora, pasar al modo USB"), sub = Idioma.t("Cierra el tablero para pasar archivos; al desconectar, vuelve solo."),
           valor = function() return require("tablero_sistema").usbActivo() end, poner = function(si) require("tablero_sistema").usbPoner(si) end },
-        { titulo = "Buscar actualización", sub = "Ahora tienes la versión " .. tostring(app:version()) .. ".",
-          boton = "Buscar", accion = function() app:buscarActualizacion() end },
-        { titulo = "Explorador de archivos de KOReader", sub = "Para casos raros: abrir un archivo que no está en Libros.",
-          boton = "Abrir", accion = function() app:explorador() end },
+        { titulo = Idioma.t("Buscar actualización"), sub = Idioma.t("Ahora tienes la versión {n}.", { n = app:version() }),
+          boton = Idioma.t("Buscar"), accion = function() app:buscarActualizacion() end },
+        { titulo = Idioma.t("Explorador de archivos de KOReader"), sub = Idioma.t("Para casos raros: abrir un archivo que no está en Libros."),
+          boton = Idioma.t("Abrir"), accion = function() app:explorador() end },
     }
+    -- 9-dic-2026 (Juan: «se debe poder cambiar en la configuración del tablero»): el idioma, arriba de todo y con el
+    -- nombre en los dos idiomas para encontrarlo aunque no se lea el otro. Cambia el Hub, el Kindle y KOReader.
+    table.insert(filas, 1, { titulo = Idioma.t("Idioma · Language"), sub = Idioma.t("El idioma del tablero, de sus pantallas y de los menús de KOReader."),
+        opciones = { { "Español", "es" }, { "English", "en" } }, elegida = function() return Idioma.actual() end,
+        elegir = function(i) self:cambiarIdioma(i) end })
     if marca == "" then   -- #1170 T4: un Kindle de familia se configura desde el celular
-        table.insert(filas, 1, { titulo = "Configurar desde el celular", sub = "Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros.",
-            boton = "Ver el código", lleno = true, accion = function() app:abrirVista("configurar") end })
+        table.insert(filas, 1, { titulo = Idioma.t("Configurar desde el celular"), sub = Idioma.t("Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros."),
+            boton = Idioma.t("Ver el código"), lleno = true, accion = function() app:abrirVista("configurar") end })
     end
     return filas
 end
@@ -5877,7 +5902,7 @@ function Ajustes:armar()
     self:rect(0, 0, L.W, L.H, FONDO)
     local x0, x1 = L.X0, L.X1
     local y = math.floor(L.m * 0.9)
-    self:poner(self:texto("AJUSTES", self.f.ojo, SUAVE), x0, y)
+    self:poner(self:texto(Idioma.t("AJUSTES"), self.f.ojo, SUAVE), x0, y)
     local pie = math.floor(L.H * 0.05)
     local filas = self:filas()
     local top = y + math.floor(L.H * 0.045)
@@ -5891,16 +5916,21 @@ function Ajustes:armar()
         local ty = fy + math.floor((fh - bh) / 2)
         local s = self:poner(self:texto(f.titulo, self.f.ajuste, BLANCO, texto_w), x0, fy + math.floor(fh * 0.14))
         self:poner(self:parrafo(f.sub, self.f.sub, texto_w, 2, FONDO, SUAVE), x0, fy + math.floor(fh * 0.14) + s.h + 2)
-        if f.valor then
+        if f.opciones then   -- dos opciones con su nombre (Idioma: Español / English)
+            local e = f.elegida()
+            for k, op in ipairs(f.opciones) do
+                self:botonTexto(x1 - (3 - k) * bw - (2 - k) * L.g, ty, bw, bh, op[1], e == op[2], function() f.elegir(op[2]) end)
+            end
+        elseif f.valor then
             local si = f.valor() and true or false
-            self:botonTexto(x1 - 2 * bw - L.g, ty, bw, bh, "Sí", si, function() self:cambiar(f, true) end)
-            self:botonTexto(x1 - bw, ty, bw, bh, "No", not si, function() self:cambiar(f, false) end)
+            self:botonTexto(x1 - 2 * bw - L.g, ty, bw, bh, Idioma.t("Sí"), si, function() self:cambiar(f, true) end)
+            self:botonTexto(x1 - bw, ty, bw, bh, Idioma.t("No"), not si, function() self:cambiar(f, false) end)
         else
             local w = 2 * bw + L.g
             self:botonTexto(x1 - w, ty, w, bh, f.boton, f.lleno, f.accion)
         end
     end
-    self:poner(self:texto(Comun.titulo() .. " · versión " .. tostring(self.app:version()), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
+    self:poner(self:texto(Idioma.t("{titulo} · versión {n}", { titulo = Comun.titulo(), n = self.app:version() }), self.f.pct, SUAVE), x0, L.H - pie + math.floor(pie * 0.25))
     self:armarMenu()
 end
 
@@ -5909,11 +5939,22 @@ function Ajustes:cambiar(f, si)
     if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
 end
 
+--- Idioma · Language: lo cambia el Hub, el Kindle y KOReader (tablero_idioma.lua); KOReader se reabre solo.
+function Ajustes:cambiarIdioma(i)
+    if i == Idioma.actual() then return end
+    local InfoMessage = require("ui/widget/infomessage")
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Un momento…"), timeout = 2 })
+    Idioma.cambiar(i, function(ok, texto)
+        if texto then UIManager:show(InfoMessage:new{ text = texto, timeout = ok and 2 or 6 }) end
+        if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
+    end)
+end
+
 function Ajustes:preguntarKindle()
     UIManager:show(ConfirmBox:new{
-        text = "¿Ir a la pantalla del Kindle?\n\nKOReader se cierra (el libro queda guardado). Vuelve solo al conectar el cargador o al prender el Kindle.",
-        ok_text = "Ir al Kindle",
-        cancel_text = "Seguir aquí",
+        text = Idioma.t("¿Ir a la pantalla del Kindle?\n\nKOReader se cierra (el libro queda guardado). Vuelve solo al conectar el cargador o al prender el Kindle."),
+        ok_text = Idioma.t("Ir al Kindle"),
+        cancel_text = Idioma.t("Seguir aquí"),
         ok_callback = function() self.app:irAlKindle() end,
     })
 end
@@ -5921,10 +5962,10 @@ end
 function Ajustes:onMantener()
     local d
     d = ButtonDialog:new{
-        title = "Ajustes",
+        title = Idioma.t("Ajustes"),
         buttons = {
-            { { text = "Volver al tablero", callback = function() UIManager:close(d); self.app:abrirTablero() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+            { { text = Idioma.t("Volver al tablero"), callback = function() UIManager:close(d); self.app:abrirTablero() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)
@@ -6176,7 +6217,8 @@ function Sistema.revisarUsb(app)
     cerrando = true
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
-    UIManager:show(InfoMessage:new{ text = "Conectaste la computadora: guardo lo que leías y cierro el tablero para que el Kindle abra su modo USB. Al desconectar el cable, el tablero vuelve solo.", timeout = Sistema.AVISO_SEG })
+    local Idioma = require("tablero_idioma")
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Conectaste la computadora: guardo lo que leías y cierro el tablero para que el Kindle abra su modo USB. Al desconectar el cable, el tablero vuelve solo."), timeout = Sistema.AVISO_SEG })
     UIManager:scheduleIn(Sistema.AVISO_SEG, function() Sistema.irAlKindle(app, true) end)
     return true
 end
@@ -6263,6 +6305,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Comun = require("tablero_comun")
+local Idioma = require("tablero_idioma")
 local Device = require("device")
 local Font = require("ui/font")
 local TextWidget = require("ui/widget/textwidget")
@@ -6419,7 +6462,7 @@ end
 --- El menú del wifi. alCambiar() corre al terminar (y otra vez cuando KOReader confirma la conexión).
 function Estado.menuWifi(alCambiar)
     local NM = red()
-    if not NM then return aviso("Este KOReader no deja manejar el wifi desde aquí: usa el menú de KOReader (Red).") end
+    if not NM then return aviso(Idioma.t("Este KOReader no deja manejar el wifi desde aquí: usa el menú de KOReader (Red).")) end
     local ButtonDialog = require("ui/widget/buttondialog")
     local e = Estado.leer()
     local listo = function() if alCambiar then alCambiar() end end
@@ -6430,7 +6473,7 @@ function Estado.menuWifi(alCambiar)
             -- En el siguiente instante: que el menú se cierre en pantalla antes de que KOReader busque redes.
             UIManager:nextTick(function()
                 local ok = pcall(f, NM, listo)
-                if not ok then aviso("No se pudo: prueba desde el menú de KOReader (Red → Wi-Fi).") end
+                if not ok then aviso(Idioma.t("No se pudo: prueba desde el menú de KOReader (Red → Wi-Fi).")) end
                 listo()
             end)
         end
@@ -6441,18 +6484,18 @@ function Estado.menuWifi(alCambiar)
     if e.conectado then
         local okr, nw = pcall(function() return NM:getCurrentNetwork() end)
         local nombre = okr and type(nw) == "table" and type(nw.ssid) == "string" and nw.ssid ~= "" and nw.ssid or nil
-        titulo = "Wifi: conectado" .. (nombre and (" a «" .. nombre .. "»") or "")
-        filas = { { { text = "Cambiar de red", callback = hacer(elegir) } }, { { text = "Apagar wifi", callback = hacer(Estado.apagar) } } }
+        titulo = nombre and Idioma.t("Wifi: conectado a «{red}»", { red = nombre }) or Idioma.t("Wifi: conectado")
+        filas = { { { text = Idioma.t("Cambiar de red"), callback = hacer(elegir) } }, { { text = Idioma.t("Apagar wifi"), callback = hacer(Estado.apagar) } } }
     elseif e.wifi then
-        titulo = "Wifi encendido, pero sin red"
-        filas = { { { text = "Conectar de nuevo", callback = hacer(encender) } }, { { text = "Elegir una red", callback = hacer(elegir) } },
-            { { text = "Apagar wifi", callback = hacer(Estado.apagar) } } }
+        titulo = Idioma.t("Wifi encendido, pero sin red")
+        filas = { { { text = Idioma.t("Conectar de nuevo"), callback = hacer(encender) } }, { { text = Idioma.t("Elegir una red"), callback = hacer(elegir) } },
+            { { text = Idioma.t("Apagar wifi"), callback = hacer(Estado.apagar) } } }
     else
-        titulo = "Wifi apagado"
-        filas = { { { text = "Encender wifi", callback = hacer(encender) } }, { { text = "Encender y elegir una red", callback = hacer(elegir) } } }
+        titulo = Idioma.t("Wifi apagado")
+        filas = { { { text = Idioma.t("Encender wifi"), callback = hacer(encender) } }, { { text = Idioma.t("Encender y elegir una red"), callback = hacer(elegir) } } }
     end
-    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.enchufado and ", con el cargador" or "") end
-    filas[#filas + 1] = { { text = "Cerrar", callback = function() UIManager:close(dialogo) end } }
+    if e.bateria then titulo = titulo .. "\n" .. (e.enchufado and Idioma.t("Batería: {n} %, con el cargador", { n = e.bateria }) or Idioma.t("Batería: {n} %", { n = e.bateria })) end
+    filas[#filas + 1] = { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(dialogo) end } }
     dialogo = ButtonDialog:new{ title = titulo, title_align = "center", buttons = filas }   -- PROBAR EN EL KINDLE: un KOReader viejo no muestra «title»
     UIManager:show(dialogo)
     return dialogo
@@ -6508,6 +6551,19 @@ Ota.REQUERIDOS = {
     PLUG_REL .. "_meta.lua", PLUG_REL .. "main.lua", PLUG_REL .. "tablero_ota.lua", PLUG_REL .. "tablero_version.lua",
     "extensions/pantalla-spacio/bin/tablero.sh",
 }
+
+-- El idioma del Kindle (tablero_idioma.lua) solo para lo que se ve dentro de KOReader. Este archivo también corre sin
+-- KOReader (el LuaJIT de tablero.sh y las pruebas): si tablero_idioma no está o falla, el español de siempre.
+local function idioma()
+    local ok, I = pcall(require, "tablero_idioma")
+    return { t = function(es, vars)
+        if ok and type(I) == "table" and I.t then
+            local bien, t = pcall(I.t, es, vars)
+            if bien and t then return t end
+        end
+        return (tostring(es):gsub("{(%w+)}", function(k) local v = vars and vars[k]; return v ~= nil and tostring(v) or nil end))
+    end }
+end
 
 -- ── Operaciones de 32 bits (LuaJIT trae «bit»; en Lua 5.1 sin «bit», a mano con tablas de bytes) ──
 
@@ -7109,7 +7165,8 @@ function Ota.alIniciar()
     if ok and v then
         UIManager:scheduleIn(3, function()
             local InfoMessage = require("ui/widget/infomessage")
-            UIManager:show(InfoMessage:new{ text = "Tablero actualizado a la versión " .. v .. ".", timeout = 4 })
+            local Idioma = idioma()
+            UIManager:show(InfoMessage:new{ text = Idioma.t("Tablero actualizado a la versión {n}.", { n = v }), timeout = 4 })
         end)
     end
     Ota.vigilarReinicio(r, cargada)
@@ -7140,10 +7197,11 @@ function Ota.reiniciar(v)
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
     local Device = require("device")
+    local Idioma = idioma()
     if not Device:canRestart() then
-        return UIManager:show(InfoMessage:new{ text = "Llegó la versión " .. v .. " del tablero: cierra KOReader y ábrelo otra vez.", timeout = 6 })
+        return UIManager:show(InfoMessage:new{ text = Idioma.t("Llegó la versión {n} del tablero: cierra KOReader y ábrelo otra vez.", { n = v }), timeout = 6 })
     end
-    UIManager:show(InfoMessage:new{ text = "Llegó la versión " .. v .. " del tablero. Reinicio KOReader…", timeout = 2 })
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Llegó la versión {n} del tablero. Reinicio KOReader…", { n = v }), timeout = 2 })
     UIManager:scheduleIn(2, function() UIManager:restartKOReader() end)
 end
 
@@ -7223,20 +7281,21 @@ function Ota.buscar(r, callado)
     r = r or Ota.rutas()
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
+    local Idioma = idioma()
     if buscando then
         if callado then return end
-        return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 })
+        return UIManager:show(InfoMessage:new{ text = Idioma.t("Ya estoy buscando. Espera un momento."), timeout = 3 })
     end
     if not existe(r.ext .. "/bin/tablero.sh") then
         if callado then return end
-        return UIManager:show(InfoMessage:new{ text = "Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática.", timeout = 5 })
+        return UIManager:show(InfoMessage:new{ text = Idioma.t("Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática."), timeout = 5 })
     end
     buscando = true
     Ota.ultima_busqueda = os.time()
     os.remove(r.resultado)
     local aviso
     if not callado then
-        aviso = InfoMessage:new{ text = "Buscando actualización…" }
+        aviso = InfoMessage:new{ text = Idioma.t("Buscando actualización…") }
         UIManager:show(aviso)
     end
     local red = Ota.redKo()
@@ -7259,10 +7318,10 @@ function Ota.buscar(r, callado)
             end
             local igual = t:match("^igual (%d+)$")
             local texto
-            if igual then texto = "El tablero ya está al día (versión " .. Ota.versionInstalada(r) .. ")."
-            elseif t == "error sin wifi" then texto = "No se pudo actualizar: el Kindle no está conectado al wifi."
-            elseif t:match("^error ") then texto = "No se pudo actualizar: " .. t:sub(7) .. "."
-            else texto = "La búsqueda tardó demasiado. Prueba más tarde." end
+            if igual then texto = Idioma.t("El tablero ya está al día (versión {n}).", { n = Ota.versionInstalada(r) })
+            elseif t == "error sin wifi" then texto = Idioma.t("No se pudo actualizar: el Kindle no está conectado al wifi.")
+            elseif t:match("^error ") then texto = Idioma.t("No se pudo actualizar: {motivo}.", { motivo = t:sub(7) })   -- el motivo es de tablero.sh (técnico, en español)
+            else texto = Idioma.t("La búsqueda tardó demasiado. Prueba más tarde.") end
             UIManager:show(InfoMessage:new{ text = texto, timeout = 5 })
         end
         UIManager:scheduleIn(2, mirar)
@@ -7272,7 +7331,7 @@ end
 --- La opción del menú del complemento.
 function Ota.itemMenu()
     return {
-        text_func = function() return "Buscar actualización (versión " .. Ota.versionInstalada() .. ")" end,
+        text_func = function() local Idioma = idioma(); return Idioma.t("Buscar actualización (versión {n})", { n = Ota.versionInstalada() }) end,
         callback = function() Ota.buscar() end,
     }
 end
@@ -7282,7 +7341,7 @@ FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_version.lua" <<'FIN_TABLERO_KOREADER'
 -- La versión del Tablero Spacio para la actualización automática (Kindle). No la edites a mano: la sube
 -- «node kindle/ota/empacar.js --nueva-version» cuando cambia un archivo del paquete (la huella lo revisa el check).
-return { version = 28, huella = "294d7b455ac114722dce671817283d122b69246cccbb3d9b776ebddf38f71a34" }
+return { version = 30, huella = "d908406a29a9b992e65e09eef6f966e0e0d5c286025e1df2ba79d150c8d771d3" }
 FIN_TABLERO_KOREADER
     cat > "$NUEVO/tablero_emparejar.lua" <<'FIN_TABLERO_KOREADER'
 --[[
@@ -7324,6 +7383,7 @@ local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 local Screen = Device.screen
 
 local Emparejar = InputContainer:extend{
@@ -7394,19 +7454,19 @@ function Emparejar.porQue(err, ahora)
     local e = tostring(err or ""):lower():gsub("[^%w%.,:;%-_/ ]", ""):sub(1, 60)
     local det = e ~= "" and (" (" .. e .. ")") or ""
     if (tonumber(os.date("%Y", ahora)) or 0) < 2026 then
-        return "La fecha del Kindle está mal (" .. os.date("%Y-%m-%d", ahora) .. "). Corrígela en los ajustes del Kindle (Opciones del dispositivo → Hora del dispositivo) y toca la pantalla." .. det
+        return Idioma.t("La fecha del Kindle está mal ({fecha}). Corrígela en los ajustes del Kindle (Opciones del dispositivo → Hora del dispositivo) y toca la pantalla.", { fecha = os.date("%Y-%m-%d", ahora) }) .. det
     end
-    if e == "sin-archivo" then return "No pude escribir en la memoria del Kindle. Revisa que no esté conectado a la computadora." end
+    if e == "sin-archivo" then return Idioma.t("No pude escribir en la memoria del Kindle. Revisa que no esté conectado a la computadora.") end
     if e:find("not known", 1, true) or e:find("nodename", 1, true) or e:find("resolve", 1, true) then
-        return "El Kindle no encuentra el servidor: el wifi está conectado pero no llega a internet." .. det
+        return Idioma.t("El Kindle no encuentra el servidor: el wifi está conectado pero no llega a internet.") .. det
     end
-    if e:find("timeout", 1, true) then return "El Hub tardó demasiado en contestar." .. det end
+    if e:find("timeout", 1, true) then return Idioma.t("El Hub tardó demasiado en contestar.") .. det end
     if e:find("certificate", 1, true) or e:find("ssl", 1, true) or e:find("handshake", 1, true) or e:find("tls", 1, true) then
-        return "Falló la conexión segura con el Hub." .. det
+        return Idioma.t("Falló la conexión segura con el Hub.") .. det
     end
-    if e:find("refused", 1, true) or e:find("unreachable", 1, true) then return "No se pudo conectar con el servidor." .. det end
-    if e:find("closed", 1, true) then return "La conexión se cortó." .. det end
-    return "El wifi está conectado, pero el Hub no contestó." .. det
+    if e:find("refused", 1, true) or e:find("unreachable", 1, true) then return Idioma.t("No se pudo conectar con el servidor.") .. det end
+    if e:find("closed", 1, true) then return Idioma.t("La conexión se cortó.") .. det end
+    return Idioma.t("El wifi está conectado, pero el Hub no contestó.") .. det
 end
 
 --- ¿Hace falta emparejar? Sí, si no hay llave pero sí la dirección del Worker (la dejó el instalador).
@@ -7446,24 +7506,24 @@ end
 function Emparejar:textos()
     local e = self.estado
     if e == "codigo" then
-        return { titulo = "Aprueba este Kindle", codigo = Emparejar.verCodigo(self.codigo),
-            texto = "En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar.",
-            abajo = "El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Aprueba este Kindle"), codigo = Emparejar.verCodigo(self.codigo),
+            texto = Idioma.t("En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar."),
+            abajo = Idioma.t("El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader.") }
     elseif e == "listo" then
-        return { titulo = "Listo", texto = Comun.marca() == "" and "Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…" or "Este Kindle ya está aprobado. Abriendo el tablero…" }
+        return { titulo = Idioma.t("Listo"), texto = Comun.marca() == "" and Idioma.t("Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…") or Idioma.t("Este Kindle ya está aprobado. Abriendo el tablero…") }
     elseif e == "pausa" then
-        return { titulo = "Aprueba este Kindle", texto = "Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Aprueba este Kindle"), texto = Idioma.t("Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro."), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     elseif e == "espera" then
-        return { titulo = "Espera unos minutos", texto = (self.error or "El Hub pidió esperar un poco.") .. " Pruebo otra vez solo en un rato, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Espera unos minutos"), texto = Idioma.t("{motivo} Pruebo otra vez solo en un rato, o toca la pantalla.", { motivo = self.error or Idioma.t("El Hub pidió esperar un poco.") }), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     elseif e == "sin_red" then
-        return { titulo = "Sin internet", texto = "Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("Sin internet"), texto = Idioma.t("Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla."), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     elseif e == "sin_respuesta" then
-        return { titulo = "El Hub no contestó", texto = (self.error or "El wifi está conectado, pero el Hub no contestó.") .. " Pruebo otra vez en un momento, o toca la pantalla.",
-            abajo = "Fecha del Kindle: " .. os.date("%Y-%m-%d %H:%M") .. ". Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("El Hub no contestó"), texto = Idioma.t("{motivo} Pruebo otra vez en un momento, o toca la pantalla.", { motivo = self.error or Idioma.t("El wifi está conectado, pero el Hub no contestó.") }),
+            abajo = Idioma.t("Fecha del Kindle: {fecha}. Mantén el dedo para salir a KOReader.", { fecha = os.date("%Y-%m-%d %H:%M") }) }
     elseif e == "error" then
-        return { titulo = "No se pudo", texto = self.error or "Algo falló. Toca la pantalla para probar otra vez.", abajo = "Mantén el dedo para salir a KOReader." }
+        return { titulo = Idioma.t("No se pudo"), texto = self.error or Idioma.t("Algo falló. Toca la pantalla para probar otra vez."), abajo = Idioma.t("Mantén el dedo para salir a KOReader.") }
     end
-    return { titulo = "Aprueba este Kindle", texto = "Pidiendo un código…" }
+    return { titulo = Idioma.t("Aprueba este Kindle"), texto = Idioma.t("Pidiendo un código…") }
 end
 
 function Emparejar:paintTo(bb, x, y)
@@ -7532,7 +7592,7 @@ function Emparejar:pedirCodigo()
     if not puente then self.error = motivo; return self:mostrar("error") end
     if self.codigos >= CODIGOS_MAX then return self:mostrar("pausa") end
     local parte = self.parte or Emparejar.azar()
-    if not parte then self.error = "Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."; return self:mostrar("error") end
+    if not parte then self.error = Idioma.t("Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."); return self:mostrar("error") end
     self.parte = parte
     Emparejar.guardar(parte)   -- antes de pedir: si la respuesta se pierde, el próximo pedido va con la misma parte
     self.codigos = self.codigos + 1
@@ -7592,7 +7652,7 @@ function Emparejar:fallo(meta, j)
         return self:programar(ESPERA_SEG)
     end
     if estado == "error" then
-        self.error = t and (t .. " Toca la pantalla para probar otra vez.") or nil
+        self.error = t and Idioma.t("{motivo} Toca la pantalla para probar otra vez.", { motivo = t }) or nil
     elseif estado == "sin_respuesta" then
         self.error = t
     end
@@ -7605,7 +7665,7 @@ function Emparejar:listo(menu)
     local llave = self.pendiente
     UIManager:unschedule(self.tarea)
     if not Comun.guardarLlave(llave) then   -- sigue con la misma llave (y en disco): un toque vuelve a preguntar y oye «listo» otra vez
-        self.error = "No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla."
+        self.error = Idioma.t("No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla.")
         return self:mostrar("error")
     end
     self.pendiente, self.parte = nil, nil
@@ -7631,9 +7691,9 @@ function Emparejar:onMantener()
     local d
     d = ButtonDialog:new{
         buttons = {
-            { { text = "Libros", callback = function() UIManager:close(d); self.app:abrirLibros() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(d); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+            { { text = Idioma.t("Libros"), callback = function() UIManager:close(d); self.app:abrirLibros() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(d); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)
@@ -7756,7 +7816,8 @@ end
 function MisLibros.texto()
     local r = MisLibros.ronda
     if not r or r.hechos >= r.total then return nil end
-    return "Bajando " .. (r.hechos + 1) .. " de " .. r.total
+    local Idioma = require("tablero_idioma")
+    return Idioma.t("Bajando {n} de {total}", { n = r.hechos + 1, total = r.total })
 end
 
 -- ── En segundo plano ──
@@ -7948,6 +8009,393 @@ function MisLibros.bajarParte(it)
 end
 
 return MisLibros
+FIN_TABLERO_KOREADER
+    cat > "$NUEVO/tablero_idioma.lua" <<'FIN_TABLERO_KOREADER'
+--[[
+Tablero Spacio · el idioma de este Kindle (Spacio AM, Juan 9-dic-2026, specs/2026-12-09-kindle-ingles).
+Juan: «el idioma del tablero para el Kindle de Christine en inglés» y «se debe poder cambiar en la configuración del
+tablero» (sin entrar a los ajustes del Kindle ni de KOReader).
+· El idioma vive en la caché del complemento (idioma.txt: «es» o «en»; sin archivo, español) y en la llave del Hub
+  (d.idioma, kindleidioma.js): el Hub dibuja sus pantallas en ese idioma.
+· Idioma.cambiar(i) (Ajustes → Idioma · Language): primero el Hub (POST /accion {accion = "idioma", i}); con su «sí»,
+  guarda aquí, pone el idioma de KOReader (G_reader_settings «language») y reabre KOReader para que sus menús cambien.
+· UN solo lugar traduce lo que dibuja el Kindle: Idioma.t("texto en español", vars). Si no hay inglés, sale el español.
+  {nombre} se cambia por vars.nombre. El check .github/kindle-idioma.js revisa que cada Idioma.t con un texto escrito
+  tenga su inglés en EN.
+--]]
+
+local Comun = require("tablero_comun")
+
+local Idioma = {}
+local ARCHIVO = "idioma.txt"
+local KOREADER = { es = "es", en = "en" }   -- el código de idioma de KOReader para cada uno
+
+--- Español → inglés de lo que dibuja el Kindle. Cada pantalla agrega aquí sus textos.
+local EN = {
+    ["Idioma · Language"] = "Language · Idioma",
+    ["El idioma del tablero, de sus pantallas y de los menús de KOReader."] = "The language of the dashboard, its screens and the KOReader menus.",
+    ["Español"] = "Español",
+    ["English"] = "English",
+    ["Un momento…"] = "One moment…",
+    ["Listo. KOReader se reabre en español."] = "Done. KOReader restarts in English.",
+    ["No se pudo: no hay internet, prueba otra vez."] = "Could not: no internet, try again.",
+    ["No se pudo: el Hub no respondió, prueba otra vez."] = "Could not: the Hub did not answer, try again.",
+    -- Ajustes (tablero_ajustes.lua)
+    ["AJUSTES"] = "SETTINGS",
+    ["Ajustes"] = "Settings",
+    ["Ir al Kindle"] = "Go to Kindle",
+    ["Cierra KOReader y deja la pantalla normal del Kindle. Vuelve solo al conectar el cargador o al prender."] = "Closes KOReader and leaves the normal Kindle screen. It comes back by itself when you plug in the charger or turn it on.",
+    ["Abrir KOReader al prender y al cargar"] = "Open KOReader on start and when charging",
+    ["Si dices No, el Kindle se queda con su pantalla de siempre."] = "If you say No, the Kindle keeps its usual screen.",
+    ["Pantalla de descanso de {marca}"] = "{marca} sleep screen",
+    ["Pantalla de descanso del tablero"] = "Dashboard sleep screen",
+    ["Al dormirse, la hora y la fecha de {marca}."] = "When it sleeps, the {marca} time and date.",
+    ["Al dormirse, la hora y la fecha."] = "When it sleeps, the time and date.",
+    ["Bajar el brillo poco a poco"] = "Dim the light little by little",
+    ["A los 10 min sin tocar baja un poco cada 5 min. Un toque lo devuelve."] = "After 10 min untouched it dims a bit every 5 min. A tap brings it back.",
+    ["Al conectar la computadora, pasar al modo USB"] = "Switch to USB mode when a computer is connected",
+    ["Cierra el tablero para pasar archivos; al desconectar, vuelve solo."] = "Closes the dashboard to copy files; it comes back by itself when unplugged.",
+    ["Buscar actualización"] = "Check for updates",
+    ["Ahora tienes la versión {n}."] = "You have version {n}.",
+    ["Buscar"] = "Search",   -- también el botón de «Buscar actualización» en Ajustes (el título dice «Check for updates»)
+    ["Explorador de archivos de KOReader"] = "KOReader file browser",
+    ["Para casos raros: abrir un archivo que no está en Libros."] = "For rare cases: open a file that is not in the Library.",
+    ["Abrir"] = "Open",
+    ["Configurar desde el celular"] = "Set up from your phone",
+    ["Un código para el celular: tus temas y tus fuentes de Lectura, y tus libros."] = "A code for your phone: your Reading topics and sources, and your books.",
+    ["Ver el código"] = "Show the code",
+    ["Sí"] = "Yes",
+    ["No"] = "No",
+    ["{titulo} · versión {n}"] = "{titulo} · version {n}",
+    ["¿Ir a la pantalla del Kindle?\n\nKOReader se cierra (el libro queda guardado). Vuelve solo al conectar el cargador o al prender el Kindle."] = "Go to the Kindle screen?\n\nKOReader closes (your book is saved). It comes back by itself when you plug in the charger or turn on the Kindle.",
+    ["Seguir aquí"] = "Stay here",
+    ["Volver al tablero"] = "Back to the dashboard",
+    -- El menú de KOReader que agrega el complemento y su ayuda (main.lua)
+    ["Libros ({titulo})"] = "Library ({titulo})",
+    ["← Tablero (cierra el libro)"] = "← Dashboard (closes the book)",
+    ["← Tablero"] = "← Dashboard",
+    ["Abrir el tablero"] = "Open the dashboard",
+    ["Libros"] = "Library",
+    ["Enfoque (prioridad de hoy)"] = "Focus (today's priority)",
+    ["Ajustes del tablero"] = "Dashboard settings",
+    ["Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla de {marca}."] = "Done: KOReader opens by itself when you turn on the Kindle or plug in the charger, and shows the {marca} screen when it sleeps.",
+    ["Listo: KOReader se abre solo al prender el Kindle y al conectar el cargador, y al dormirse muestra la pantalla del tablero."] = "Done: KOReader opens by itself when you turn on the Kindle or plug in the charger, and shows the dashboard screen when it sleeps.",
+    ["Listo: el Kindle vuelve a su sistema; KOReader se abre desde su libro en la biblioteca (o desde KUAL, si lo tiene)."] = "Done: the Kindle goes back to its own system; open KOReader from its book in the library (or from KUAL, if you have it).",
+    ["Abrir el tablero al iniciar KOReader"] = "Open the dashboard when KOReader starts",
+    ["Logo a la izquierda (girar al otro lado)"] = "Logo on the left (turn the other way)",
+    ["Tocar la esquina de arriba a la izquierda del libro vuelve al tablero"] = "Tapping the top left corner of a book goes back to the dashboard",
+    ["Cómo se usa"] = "How to use it",
+    ["· El tablero del Hub, acostado con el logo a la derecha. Con el cargador puesto (cargando o ya lleno) no se duerme y pasa del tablero al Arte y vuelve (los minutos los manda el Hub). Tocar el Arte vuelve al tablero.\n· Menú de la izquierda: Inicio = el tablero; Libros, {spacio}, Casa, Música, Lectura, Familia, Enfoque y Ciudades abren su pantalla (Casa y Música tienen botones). Ajustes, al final: Ir al Kindle, los Sí/No y Buscar actualización.\n· Mantén el dedo en el tablero para ir a Libros, actualizar o salir a KOReader.\n· En Libros: la colección con «Ver todo» y «Listas», y filas (Seguir leyendo, las que sugiere el Hub, Recién agregados, Lo más leído y tus listas). ‹ › o deslizar pasa de página. El ⋮ de una portada la agrega a una lista. Al cerrar un libro vuelves a Libros.\n· Al cerrar un libro vuelves al tablero. Mientras lees: «← Tablero» primero en el menú, o toca la esquina de arriba a la izquierda.\n· Si conectas la computadora, el tablero se cierra para que el Kindle abra su modo USB; al desconectar vuelve solo.\n· La llave se lee de pantalla.conf. Un Kindle sin llave muestra un código: apruébalo en la app de Alma, Ajustes → Kindle, y el Kindle guarda su llave solo."] = "· The Hub dashboard, lying sideways with the logo on the right. With the charger on (charging or full) it does not sleep and goes from the dashboard to the Art and back (the Hub sets the minutes). Tapping the Art goes back to the dashboard.\n· Left menu: Home = the dashboard; Library, {spacio}, House, Music, Reading, Family, Focus and Cities open their screen (House and Music have buttons). Settings, at the end: Go to Kindle, the Yes/No switches and Check for updates.\n· Hold your finger on the dashboard to go to the Library, refresh or exit to KOReader.\n· In the Library: the collection with «See all» and «Lists», and rows (Keep reading, the ones the Hub suggests, Recently added, Most read and your lists). ‹ › or swiping turns the page. The ⋮ on a cover adds it to a list. When you close a book you go back to the Library.\n· When you close a book you go back to the dashboard. While reading: «← Dashboard» first in the menu, or tap the top left corner.\n· If you connect a computer, the dashboard closes so the Kindle opens its USB mode; it comes back by itself when unplugged.\n· The key is read from pantalla.conf. A Kindle without a key shows a code: approve it in the Alma app, Settings → Kindle, and the Kindle saves its key by itself.",
+    -- Común: la hora, los nombres del menú sin el del Hub, el título, la llave y Casa (tablero_comun.lua)
+    ["a. m."] = "AM",
+    ["p. m."] = "PM",
+    ["La dirección PUENTE de pantalla.conf no es https://…/"] = "The PUENTE address in pantalla.conf is not https://…/",
+    ["Este Kindle todavía no está aprobado: abre el tablero y aprueba su código en la app de Alma, Ajustes → Kindle."] = "This Kindle is not approved yet: open the dashboard and approve its code in the Alma app, Settings → Kindle.",
+    ["Falta pantalla.conf: abre otra vez el libro «Instalar el Tablero»."] = "pantalla.conf is missing: open the «Instalar el Tablero» book again.",
+    ["Tablero {marca}"] = "{marca} Dashboard",
+    ["Tablero"] = "Dashboard",
+    ["Inicio"] = "Home",
+    ["Spacio"] = "Spacio",
+    ["Casa"] = "House",
+    ["Música"] = "Music",
+    ["Lectura"] = "Reading",
+    ["Familia"] = "Family",
+    ["Enfoque"] = "Focus",
+    ["Ciudades"] = "Cities",
+    ["Prendiendo…"] = "Turning on…",
+    ["Apagando…"] = "Turning off…",
+    ["Cambiando…"] = "Changing…",
+    ["Poniendo la música…"] = "Starting the music…",
+    ["Pausando…"] = "Pausing…",
+    ["Parando la música en toda la casa…"] = "Stopping the music in the whole house…",
+    ["Cambiando el color…"] = "Changing the color…",
+    -- Batería y wifi (tablero_estado.lua) y el modo USB (tablero_sistema.lua)
+    ["Este KOReader no deja manejar el wifi desde aquí: usa el menú de KOReader (Red)."] = "This KOReader does not let you manage Wi-Fi from here: use the KOReader menu (Network).",
+    ["No se pudo: prueba desde el menú de KOReader (Red → Wi-Fi)."] = "Could not: try from the KOReader menu (Network → Wi-Fi).",
+    ["Wifi: conectado a «{red}»"] = "Wi-Fi: connected to «{red}»",
+    ["Wifi: conectado"] = "Wi-Fi: connected",
+    ["Cambiar de red"] = "Change network",
+    ["Apagar wifi"] = "Turn off Wi-Fi",
+    ["Wifi encendido, pero sin red"] = "Wi-Fi on, but no network",
+    ["Conectar de nuevo"] = "Connect again",
+    ["Elegir una red"] = "Choose a network",
+    ["Wifi apagado"] = "Wi-Fi off",
+    ["Encender wifi"] = "Turn on Wi-Fi",
+    ["Encender y elegir una red"] = "Turn on and choose a network",
+    ["Batería: {n} %, con el cargador"] = "Battery: {n} %, charging",
+    ["Batería: {n} %"] = "Battery: {n} %",
+    ["Cerrar"] = "Close",
+    ["Conectaste la computadora: guardo lo que leías y cierro el tablero para que el Kindle abra su modo USB. Al desconectar el cable, el tablero vuelve solo."] = "You connected a computer: I save what you were reading and close the dashboard so the Kindle opens its USB mode. When you unplug the cable, the dashboard comes back by itself.",
+    -- Emparejar (tablero_emparejar.lua)
+    ["La fecha del Kindle está mal ({fecha}). Corrígela en los ajustes del Kindle (Opciones del dispositivo → Hora del dispositivo) y toca la pantalla."] = "The Kindle date is wrong ({fecha}). Fix it in the Kindle settings (Device Options → Device Time) and tap the screen.",
+    ["No pude escribir en la memoria del Kindle. Revisa que no esté conectado a la computadora."] = "I could not write to the Kindle memory. Check that it is not connected to a computer.",
+    ["El Kindle no encuentra el servidor: el wifi está conectado pero no llega a internet."] = "The Kindle cannot find the server: Wi-Fi is connected but does not reach the internet.",
+    ["El Hub tardó demasiado en contestar."] = "The Hub took too long to answer.",
+    ["Falló la conexión segura con el Hub."] = "The secure connection to the Hub failed.",
+    ["No se pudo conectar con el servidor."] = "Could not connect to the server.",
+    ["La conexión se cortó."] = "The connection was cut.",
+    ["El wifi está conectado, pero el Hub no contestó."] = "Wi-Fi is connected, but the Hub did not answer.",
+    ["Aprueba este Kindle"] = "Approve this Kindle",
+    ["En el celular, en la app de Alma: Ajustes → Kindle. Escribe este código, elige de quién es este Kindle y toca Aprobar."] = "On the phone, in the Alma app: Settings → Kindle. Type this code, choose whose Kindle this is and tap Approve.",
+    ["El código vale 10 minutos; si vence, sale otro solo. Mantén el dedo para salir a KOReader."] = "The code lasts 10 minutes; if it expires, a new one appears by itself. Hold your finger to exit to KOReader.",
+    ["Listo"] = "Done",
+    ["Este Kindle ya está aprobado. Ahora, el código para configurarlo desde el celular…"] = "This Kindle is approved. Now, the code to set it up from your phone…",
+    ["Este Kindle ya está aprobado. Abriendo el tablero…"] = "This Kindle is approved. Opening the dashboard…",
+    ["Nadie aprobó los últimos códigos. Toca la pantalla para pedir otro."] = "Nobody approved the last codes. Tap the screen to get another one.",
+    ["Mantén el dedo para salir a KOReader."] = "Hold your finger to exit to KOReader.",
+    ["Espera unos minutos"] = "Wait a few minutes",
+    ["{motivo} Pruebo otra vez solo en un rato, o toca la pantalla."] = "{motivo} I will try again by myself in a while, or tap the screen.",
+    ["El Hub pidió esperar un poco."] = "The Hub asked to wait a bit.",
+    ["Sin internet"] = "No internet",
+    ["Conecta el wifi del Kindle. Pruebo otra vez en un momento, o toca la pantalla."] = "Turn on the Kindle Wi-Fi. I will try again in a moment, or tap the screen.",
+    ["El Hub no contestó"] = "The Hub did not answer",
+    ["{motivo} Pruebo otra vez en un momento, o toca la pantalla."] = "{motivo} I will try again in a moment, or tap the screen.",
+    ["Fecha del Kindle: {fecha}. Mantén el dedo para salir a KOReader."] = "Kindle date: {fecha}. Hold your finger to exit to KOReader.",
+    ["No se pudo"] = "Could not do it",
+    ["Algo falló. Toca la pantalla para probar otra vez."] = "Something failed. Tap the screen to try again.",
+    ["Pidiendo un código…"] = "Getting a code…",
+    ["Este Kindle no pudo inventar su parte de la llave (/dev/urandom). Reinicia el Kindle y prueba otra vez."] = "This Kindle could not make its part of the key (/dev/urandom). Restart the Kindle and try again.",
+    ["{motivo} Toca la pantalla para probar otra vez."] = "{motivo} Tap the screen to try again.",
+    ["No pude guardar la llave en pantalla.conf. Revisa que el Kindle no esté conectado a la computadora y toca la pantalla."] = "I could not save the key in pantalla.conf. Check that the Kindle is not connected to a computer and tap the screen.",
+    ["Salir a KOReader"] = "Exit to KOReader",
+    -- Enfoque (tablero_enfoque.lua)
+    ["PRIORIDAD DE HOY"] = "TODAY'S PRIORITY",
+    ["Toca «Escribir» y elige tu prioridad de hoy: lo que hará bueno tu día."] = "Tap «Write» and choose today's priority: what will make your day good.",
+    ["primero escríbela"] = "write it first",
+    ["¡hecha!"] = "done!",
+    ["sin hacer"] = "not done",
+    ["Escribir"] = "Write",
+    ["Cambiar"] = "Change",
+    ["día seguido"] = "day in a row",
+    ["días seguidos"] = "days in a row",
+    ["cumpliendo tu prioridad"] = "meeting your priority",
+    ["récord: {n}"] = "record: {n}",
+    ["LOS ÚLTIMOS 30 DÍAS"] = "THE LAST 30 DAYS",
+    ["hace 30 días"] = "30 days ago",
+    ["hoy"] = "today",
+    ["Prioridad de hoy"] = "Today's priority",
+    ["Por ejemplo: firmar la renovación"] = "For example: sign the renewal",
+    -- Libros (tablero_libros.lua)
+    ["ARCHIVO {hash}"] = "FILE {hash}",
+    ["No encontré libros en la carpeta documents del Kindle (EPUB o PDF)."] = "I found no books in the Kindle documents folder (EPUB or PDF).",
+    ["COLECCIÓN"] = "COLLECTION",
+    ["Ver todo"] = "See all",
+    ["Listas"] = "Lists",
+    ["‹  Libros"] = "‹  Library",
+    ["No encontré «{q}» en tu biblioteca. Prueba con otra palabra."] = "I did not find «{q}» in your library. Try another word.",
+    ["Esta lista está vacía. Agrega libros desde el ⋮ de una portada."] = "This list is empty. Add books from the ⋮ on a cover.",
+    ["No hay libros aquí."] = "No books here.",
+    ["Terminado"] = "Finished",
+    ["resultado"] = "result",
+    ["resultados"] = "results",
+    ["libro"] = "book",
+    ["libros"] = "books",
+    ["Buscar por título o autor"] = "Search by title or author",
+    ["⋮  Lista"] = "⋮  List",
+    ["Nada para «{q}»"] = "Nothing for «{q}»",
+    ["1 resultado para «{q}»"] = "1 result for «{q}»",
+    ["{n} resultados para «{q}»"] = "{n} results for «{q}»",
+    ["Lista sugerida por el Hub"] = "List suggested by the Hub",
+    ["Tu lista"] = "Your list",
+    ["Toda tu biblioteca"] = "Your whole library",
+    ["lo último leído primero"] = "last read first",
+    ["Buscar en tu biblioteca"] = "Search your library",
+    ["Título o autor"] = "Title or author",
+    ["1 lista"] = "1 list",
+    ["{n} listas"] = "{n} lists",
+    ["Reclasificar"] = "Re-sort",
+    ["+  Nueva lista"] = "+  New list",
+    ["Todavía no hay listas. Crea una con «+ Nueva lista» o desde el ⋮ de una portada; el Hub también sugiere listas por tema."] = "No lists yet. Make one with «+ New list» or from the ⋮ on a cover; the Hub also suggests lists by topic.",
+    ["sugerida"] = "suggested",
+    ["Vacía: agrega libros desde el ⋮ de una portada."] = "Empty: add books from the ⋮ on a cover.",
+    ["Leer"] = "Read",
+    ["Agregar a una lista…"] = "Add to a list…",
+    ["Usar la portada oficial"] = "Use the official cover",
+    ["Usar la original"] = "Use the original",
+    ["Este libro no trae portada propia: se queda la oficial."] = "This book has no cover of its own: it keeps the official one.",
+    ["Este libro no trae portada propia: se queda la de respaldo."] = "This book has no cover of its own: it keeps the backup one.",
+    ["Usar portada de respaldo"] = "Use the backup cover",
+    ["Buscar portada otra vez"] = "Search for the cover again",
+    ["Quitar de «{lista}»"] = "Remove from «{lista}»",
+    ["Agregar a «{lista}»"] = "Add to «{lista}»",
+    ["Agregado a «{lista}»."] = "Added to «{lista}».",
+    ["Quitado de «{lista}»."] = "Removed from «{lista}».",
+    ["Nueva lista…"] = "New list…",
+    ["Agregar «{libro}» a una lista"] = "Add «{libro}» to a list",
+    ["Por ejemplo: Filosofía"] = "For example: Philosophy",
+    ["Cancelar"] = "Cancel",
+    ["Guardar"] = "Save",
+    ["Nueva lista"] = "New list",
+    ["Renombrar"] = "Rename",
+    ["Renombrar la lista"] = "Rename the list",
+    ["Borrar"] = "Delete",
+    ["¿Borrar la lista «{lista}»? Los libros no se borran."] = "Delete the list «{lista}»? The books are not deleted.",
+    ["Guardar como mía"] = "Save as mine",
+    ["{lista} (sugerida)"] = "{lista} (suggested)",
+    ["Reclasificar con el Hub"] = "Re-sort with the Hub",
+    ["Buscar portadas de toda la biblioteca"] = "Find covers for the whole library",
+    ["No pude clasificar con el Hub (¿sin wifi?)."] = "I could not sort with the Hub (no Wi-Fi?).",
+    ["Listo: 1 lista sugerida."] = "Done: 1 suggested list.",
+    ["Listo: {n} listas sugeridas."] = "Done: {n} suggested lists.",
+    ["Hay otra descarga en curso; prueba en un momento."] = "Another download is running; try again in a moment.",
+    ["Buscando la portada…"] = "Looking for the cover…",
+    ["Ya estoy buscando portadas; sigue en un momento."] = "I am already looking for covers; it will continue in a moment.",
+    ["Todos tus libros ya tienen portada (o ya la busqué)."] = "All your books already have a cover (or I already looked).",
+    ["Buscando portadas para 1 libro…"] = "Looking for covers for 1 book…",
+    ["Buscando portadas para {n} libros…"] = "Looking for covers for {n} books…",
+    ["No pude buscar la portada (¿sin wifi?)."] = "I could not look for the cover (no Wi-Fi?).",
+    ["No pude buscar la portada ahora; prueba más tarde."] = "I could not look for the cover now; try later.",
+    ["No encontré una portada oficial para «{libro}»."] = "I did not find an official cover for «{libro}».",
+    ["Listo: portada oficial puesta."] = "Done: official cover set.",
+    ["No pude bajar la portada; prueba más tarde."] = "I could not download the cover; try later.",
+    ["No pude buscar portadas (¿sin wifi?)."] = "I could not look for covers (no Wi-Fi?).",
+    ["No encontré portadas nuevas."] = "I found no new covers.",
+    ["Listo: 1 portada oficial nueva."] = "Done: 1 new official cover.",
+    ["Listo: {n} portadas oficiales nuevas."] = "Done: {n} new official covers.",
+    -- La biblioteca (tablero_biblio.lua) y Mis libros (tablero_mislibros.lua)
+    ["Sin título"] = "Untitled",
+    ["Recién agregado"] = "Just added",
+    ["Por leer"] = "To read",
+    ["Tu biblioteca"] = "Your library",
+    ["1 libro en tu Kindle."] = "1 book on your Kindle.",
+    ["{n} libros en tu Kindle."] = "{n} books on your Kindle.",
+    ["Seguir leyendo"] = "Keep reading",
+    ["Recién agregados"] = "Recently added",
+    ["Lo más leído en tu biblioteca"] = "Most read in your library",
+    ["Bajando {n} de {total}"] = "Downloading {n} of {total}",
+    -- La Lectura en el Kindle (tablero_lectura.lua)
+    ["Un momento: guardando…"] = "One moment: saving…",
+    ["Volviendo al índice…"] = "Back to the contents…",
+    ["Abriendo…"] = "Opening…",
+    ["Escribe una palabra para buscar."] = "Type a word to search.",
+    ["Buscando…"] = "Searching…",
+    ["Buscar en todas las ediciones"] = "Search all editions",
+    ["Una palabra: Madrid, precios, sueño…"] = "One word: Madrid, prices, sleep…",
+    ["falta la llave de la pantalla."] = "the screen key is missing.",
+    ["no pude guardar el libro en documents."] = "I could not save the book in documents.",
+    ["el libro ya no está en documents."] = "the book is no longer in documents.",
+    ["todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia)."] = "there is no list in the Hub yet (it arrives Saturday at 7, Valencia time).",
+    ["el Hub no respondió, prueba otra vez."] = "the Hub did not answer, try again.",
+    ["no hay internet, prueba otra vez."] = "no internet, try again.",
+    ["Bajando la Lectura de la semana…"] = "Downloading this week's Reading…",
+    ["Todavía no llegó la Lectura de la semana a este Kindle: {motivo}"] = "This week's Reading has not reached this Kindle yet: {motivo}",
+    ["prueba otra vez."] = "try again.",
+    ["Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia."] = "This week's Reading has not reached this Kindle yet: it arrives by itself Saturday at 7, Valencia time.",
+    -- La Lectura guardada en el Kindle (tablero_guardada.lua)
+    ["Necesita internet: buscar en las ediciones se hace con wifi."] = "Needs internet: searching the editions needs Wi-Fi.",
+    ["Necesita internet: elegir Mis temas se hace con wifi."] = "Needs internet: choosing My topics needs Wi-Fi.",
+    ["Necesita internet: el artículo completo de una edición anterior se lee con wifi."] = "Needs internet: the full article of an earlier edition is read with Wi-Fi.",
+    ["Necesita internet: esta página todavía no está guardada en el Kindle."] = "Needs internet: this page is not saved on the Kindle yet.",
+    ["Guardada (sin los textos completos)"] = "Saved (without the full texts)",
+    ["Guardada para leer sin internet"] = "Saved to read without internet",
+    ["Sin wifi: {n} de {total} guardadas"] = "No Wi-Fi: {n} of {total} saved",
+    ["Bajando {n} de {total}…"] = "Downloading {n} of {total}…",
+    ["Todavía no se guardó la Lectura: empieza sola cuando hay wifi."] = "The Reading is not saved yet: it starts by itself when there is Wi-Fi.",
+    ["Ocupa {n} MB."] = "It takes {n} MB.",
+    ["Esta semana está guardada entera y {n} anteriores sin los textos completos."] = "This week is fully saved, and {n} earlier ones without the full texts.",
+    ["Esta semana está guardada entera."] = "This week is fully saved.",
+    ["Guardadas {n} de {total} (páginas y fotos de esta semana). Sigue sola con wifi y para cuando tocas algo."] = "Saved {n} of {total} (pages and photos of this week). It continues by itself with Wi-Fi and stops when you tap something.",
+    -- La pantalla del tablero (tablero_pantalla.lua)
+    ["Bajando el tablero…"] = "Loading the dashboard…",
+    ["Mantén el dedo en la pantalla para ir a Libros o salir a KOReader."] = "Hold your finger on the screen to go to the Library or exit to KOReader.",
+    ["Prioridad de hoy: "] = "Today's priority: ",
+    ["No se pudo abrir el tablero: {porque}"] = "Could not open the dashboard: {porque}",
+    ["No se pudo abrir {nombre}: {porque}"] = "Could not open {nombre}: {porque}",
+    ["Actualizando…"] = "Refreshing…",
+    ["Abriendo el tablero…"] = "Opening the dashboard…",
+    ["Abriendo el código…"] = "Opening the code…",
+    ["Abriendo {nombre}…"] = "Opening {nombre}…",
+    ["Cambiando la vista…"] = "Changing the view…",
+    ["Un momento: mando el botón anterior…"] = "One moment: sending the previous button…",
+    ["Actualizando Casa…"] = "Refreshing House…",
+    ["Listo."] = "Done.",
+    ["Preguntándole a Google Home…"] = "Asking Google Home…",
+    ["No se pudo: Casa no respondió, prueba otra vez."] = "Could not: House did not answer, try again.",
+    ["Casa cambió: aquí están los dispositivos nuevos."] = "House changed: here are the new devices.",
+    ["Mandando…"] = "Sending…",
+    ["Actualizar"] = "Refresh",
+    -- La actualización (tablero_ota.lua; el motivo técnico que escribe tablero.sh queda como viene)
+    ["Tablero actualizado a la versión {n}."] = "Dashboard updated to version {n}.",
+    ["Llegó la versión {n} del tablero: cierra KOReader y ábrelo otra vez."] = "Dashboard version {n} arrived: close KOReader and open it again.",
+    ["Llegó la versión {n} del tablero. Reinicio KOReader…"] = "Dashboard version {n} arrived. Restarting KOReader…",
+    ["Ya estoy buscando. Espera un momento."] = "Already checking. Wait a moment.",
+    ["Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática."] = "The dashboard folder is missing (extensions/pantalla-spacio): open the «Instalar el Tablero» book again. Without it there are no automatic updates.",
+    ["Buscando actualización…"] = "Checking for updates…",
+    ["El tablero ya está al día (versión {n})."] = "The dashboard is up to date (version {n}).",
+    ["No se pudo actualizar: el Kindle no está conectado al wifi."] = "Could not update: the Kindle is not connected to Wi-Fi.",
+    ["No se pudo actualizar: {motivo}."] = "Could not update: {motivo}.",
+    ["La búsqueda tardó demasiado. Prueba más tarde."] = "The check took too long. Try later.",
+    ["Buscar actualización (versión {n})"] = "Check for updates (version {n})",
+}
+Idioma.EN = EN
+
+local cache
+--- «es» o «en».
+function Idioma.actual()
+    if cache then return cache end
+    local t = (Comun.leerArchivo(Comun.ruta(ARCHIVO)) or ""):match("^%s*(%a%a)")
+    cache = KOREADER[t or ""] and t or "es"
+    return cache
+end
+
+function Idioma.esIngles() return Idioma.actual() == "en" end
+
+--- El texto en el idioma de este Kindle (i: otro idioma, para probar).
+function Idioma.t(es, vars, i)
+    local t = tostring(es or "")
+    if (i or Idioma.actual()) == "en" and EN[t] then t = EN[t] end
+    if vars then t = t:gsub("{(%w+)}", function(k) local v = vars[k]; return v ~= nil and tostring(v) or nil end) end
+    return t
+end
+
+--- Guarda el idioma aquí y en KOReader (sin el Hub). → sí/no.
+function Idioma.poner(i)
+    if not KOREADER[i] then return false end
+    if not Comun.guardarArchivo(Comun.ruta(ARCHIVO), i .. "\n") then return false end
+    cache = i
+    if G_reader_settings then G_reader_settings:saveSetting("language", KOREADER[i]) end
+    return true
+end
+
+--- Ajustes → Idioma · Language: el Hub primero; con su «sí», aquí y en KOReader, y KOReader se reabre.
+--- alListo(ok, texto) dice lo que pasó (para la nota de Ajustes).
+function Idioma.cambiar(i, alListo, intento)
+    alListo = alListo or function() end
+    if not KOREADER[i] then return alListo(false) end
+    if i == Idioma.actual() then return alListo(true) end
+    local cfg = Comun.config()
+    local function aplicar()
+        if not Idioma.poner(i) then return alListo(false) end
+        alListo(true, Idioma.t("Listo. KOReader se reabre en español."))
+        local UIManager = require("ui/uimanager")
+        UIManager:scheduleIn(2, function() UIManager:restartKOReader() end)
+    end
+    if not cfg then return aplicar() end   -- sin llave todavía (emparejando): solo aquí
+    local Red = require("tablero_red")
+    local destino = Comun.ruta("idioma.json")
+    local lanzado = Red.bajar{
+        url = cfg.puente .. "accion",
+        cuerpo = require("json").encode({ accion = "idioma", i = i }),
+        cabeceras = Red.cabecerasWorker(cfg, { ["Content-Type"] = "application/json" }),
+        destino = destino,
+        tipo = "json",
+        siempre = true,
+        alListo = function(_, meta)
+            local okd, r = pcall(function() return require("json").decode(Comun.leerArchivo(destino)) end)
+            os.remove(destino)
+            if okd and type(r) == "table" and r.ok then return aplicar() end
+            if okd and type(r) == "table" and r.error then return alListo(false, tostring(r.error)) end
+            alListo(false, Idioma.t(tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez."))
+        end,
+    }
+    -- Otra bajada en curso (una pantalla del tablero): espera a que termine, hasta 30 s.
+    if lanzado == false then
+        if (intento or 0) >= 30 then return alListo(false, Idioma.t("No se pudo: el Hub no respondió, prueba otra vez.")) end
+        require("ui/uimanager"):scheduleIn(1, function() Idioma.cambiar(i, alListo, (intento or 0) + 1) end)
+    end
+end
+
+return Idioma
 FIN_TABLERO_KOREADER
     rm -rf "$PLUG.viejo"
     [ -d "$PLUG" ] && mv "$PLUG" "$PLUG.viejo"
@@ -8952,12 +9400,12 @@ FIN_MENU_SPACIO
       echo 1 > "$EXT/config/koreader.auto"
       # La versión de este libro para la actualización automática: solo se instalan versiones más nuevas (firmadas).
       PISO=$(sed -n "s/^piso=//p" "$EXT/config/ota.estado" 2>/dev/null | tail -n 1 | tr -cd "0-9")
-      [ -n "$PISO" ] && [ "$PISO" -gt 28 ] || PISO=28
-      printf "version=28\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
+      [ -n "$PISO" ] && [ "$PISO" -gt 30 ] || PISO=30
+      printf "version=30\npiso=%s\n" "$PISO" > "$EXT/config/ota.estado"
       rm -rf "$EXT/cache/ota/respaldo" "$EXT/cache/ota/reiniciar"
       P="$EXT/cache/vigilar.pid"
       if [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null; then kill "$(cat "$P")" 2>/dev/null; rm -f "$P"; [ -f /etc/upstart/pantalla-spacio.conf ] || nohup "$EXT/bin/pantalla.sh" vigilar >/dev/null 2>&1 & fi
-      echo "Versión 28. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
+      echo "Versión 30. Desde ahora el tablero se actualiza solo (al prender, al cargar y una vez al día)."
       SILENCIO=1 "$EXT/bin/tablero.sh" arranque_si >/dev/null 2>&1
       SILENCIO=1 "$EXT/bin/tablero.sh" apagar >/dev/null 2>&1   # el que ya corría sigue con el código viejo
       SILENCIO=1 "$EXT/bin/tablero.sh" encender >/dev/null 2>&1

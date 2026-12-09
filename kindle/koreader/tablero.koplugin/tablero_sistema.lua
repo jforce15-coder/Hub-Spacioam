@@ -119,7 +119,8 @@ function Sistema.revisarUsb(app)
     cerrando = true
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
-    UIManager:show(InfoMessage:new{ text = "Conectaste la computadora: guardo lo que leías y cierro el tablero para que el Kindle abra su modo USB. Al desconectar el cable, el tablero vuelve solo.", timeout = Sistema.AVISO_SEG })
+    local Idioma = require("tablero_idioma")
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Conectaste la computadora: guardo lo que leías y cierro el tablero para que el Kindle abra su modo USB. Al desconectar el cable, el tablero vuelve solo."), timeout = Sistema.AVISO_SEG })
     UIManager:scheduleIn(Sistema.AVISO_SEG, function() Sistema.irAlKindle(app, true) end)
     return true
 end

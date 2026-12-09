@@ -33,6 +33,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 
 local Lectura = {}
 Lectura.REVISAR_CADA = 6 * 3600   -- cada cuánto se pregunta si hay una Lectura nueva
@@ -113,7 +114,7 @@ function Lectura.tocar(p, z)
     p:pulsar(z)
     if id == "buscar" then return Lectura.teclado(p) end
     if Lectura.esListo(id) then   -- «Listo»: guarda los temas marcados en el Hub (por el Worker) y vuelve al índice
-        if p.red == "accion" then return p:notar("Un momento: guardando…") end
+        if p.red == "accion" then return p:notar(Idioma.t("Un momento: guardando…")) end
         return p:accion({ accion = "lectura_temas", z = id:sub(3) })
     end
     if id == "temas" then p.lectura_nav = nil
@@ -122,7 +123,7 @@ function Lectura.tocar(p, z)
         p.lectura_nav = "q" .. id:sub(3) .. "_" .. p.lectura_q
     else p.lectura_nav = id end
     -- Ronda 9: si la página está guardada en el Kindle se ve ya (sin «Abriendo…»).
-    if not require("tablero_guardada").tiene(p.lectura_nav) then p:notar(id == "temas" and "Volviendo al índice…" or "Abriendo…", "cargando") end
+    if not require("tablero_guardada").tiene(p.lectura_nav) then p:notar(id == "temas" and Idioma.t("Volviendo al índice…") or Idioma.t("Abriendo…"), "cargando") end
     return p:bajarVista()
 end
 
@@ -139,10 +140,10 @@ function Lectura.normalizar(t)
 end
 function Lectura.irBusqueda(p, texto)
     local q = Lectura.normalizar(texto)
-    if q == "" then return p:notar("Escribe una palabra para buscar.") end
+    if q == "" then return p:notar(Idioma.t("Escribe una palabra para buscar.")) end
     p.lectura_q, p.lectura_q_texto = q, tostring(texto or "")
     p.lectura_nav = "q0_" .. q
-    p:notar("Buscando…", "cargando")
+    p:notar(Idioma.t("Buscando…"), "cargando")
     return p:bajarVista()
 end
 function Lectura.teclado(p)
@@ -150,12 +151,12 @@ function Lectura.teclado(p)
     local InputDialog = require("ui/widget/inputdialog")
     local d
     d = InputDialog:new{
-        title = "Buscar en todas las ediciones",
+        title = Idioma.t("Buscar en todas las ediciones"),
         input = p.lectura_q_texto or "",
-        input_hint = "Una palabra: Madrid, precios, sueño…",
+        input_hint = Idioma.t("Una palabra: Madrid, precios, sueño…"),
         buttons = { {
-            { text = "Cancelar", id = "close", callback = function() UIManager:close(d) end },
-            { text = "Buscar", is_enter_default = true, callback = function()
+            { text = Idioma.t("Cancelar"), id = "close", callback = function() UIManager:close(d) end },
+            { text = Idioma.t("Buscar"), is_enter_default = true, callback = function()
                 local t = d:getInputText()
                 UIManager:close(d)
                 Lectura.irBusqueda(p, t)
@@ -378,7 +379,7 @@ end
 function Lectura.bajar(p, alTerminar)
     local cfg = Comun.config()
     if not cfg then
-        if alTerminar then alTerminar(nil, "falta la llave de la pantalla.") end
+        if alTerminar then alTerminar(nil, Idioma.t("falta la llave de la pantalla.")) end
         return false
     end
     local e = Lectura.estado()
@@ -405,19 +406,19 @@ function Lectura.bajar(p, alTerminar)
                 end
                 os.remove(destino)
                 e2.fallo = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "no pude guardar el libro en documents.")
+                return terminar(nil, Idioma.t("no pude guardar el libro en documents."))
             end
             os.remove(destino)
             if codigo == "304" then
                 e2.revisado, e2.fallo = os.time(), 0; Lectura.guardar(e2)
-                return terminar(existe(e2.ruta) and e2.ruta or nil, "el libro ya no está en documents.")
+                return terminar(existe(e2.ruta) and e2.ruta or nil, Idioma.t("el libro ya no está en documents."))
             end
             if codigo == "204" then
                 e2.revisado = os.time(); Lectura.guardar(e2)
-                return terminar(nil, "todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia).")
+                return terminar(nil, Idioma.t("todavía no hay una lista en el Hub (llega el sábado a las 7 de Valencia)."))
             end
             e2.fallo = os.time(); Lectura.guardar(e2)
-            return terminar(nil, tonumber(codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez.")
+            return terminar(nil, tonumber(codigo) and Idioma.t("el Hub no respondió, prueba otra vez.") or Idioma.t("no hay internet, prueba otra vez."))
         end,
     })
 end
@@ -463,18 +464,18 @@ function Lectura.abrir(app)
     local nueva = p and Lectura.versionOk(p.lectura_version) and p.lectura_version ~= version
     if ruta and not nueva then return app:abrirLibro(ruta) end
     if p and Comun.config() then
-        p:notar("Bajando la Lectura de la semana…", "cargando")
+        p:notar(Idioma.t("Bajando la Lectura de la semana…"), "cargando")
         local lanzado = Lectura.bajar(p, function(r, motivo)
             if not p.vivo or p.vista ~= "lectura" then return end
             r = r or ruta or Comun.lecturaMasReciente()
             if r then return app:abrirLibro(r) end
-            p:notar("Todavía no llegó la Lectura de la semana a este Kindle: " .. tostring(motivo or "prueba otra vez."), 6)
+            p:notar(Idioma.t("Todavía no llegó la Lectura de la semana a este Kindle: {motivo}", { motivo = motivo or Idioma.t("prueba otra vez.") }), 6)
         end)
         if lanzado then return end
     end
     ruta = ruta or Comun.lecturaMasReciente()
     if ruta then return app:abrirLibro(ruta) end
-    local texto = "Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia."
+    local texto = Idioma.t("Todavía no llegó la Lectura de la semana a este Kindle: llega sola el sábado a las 7 de Valencia.")
     if p then return p:notar(texto, 6) end
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")

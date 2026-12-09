@@ -48,6 +48,7 @@ local Biblio = require("tablero_biblio")
 local Comun = require("tablero_comun")
 local D = require("tablero_dibujo")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 local MisLibros = require("tablero_mislibros")   -- #1170 T7: los libros de su carpeta de Drive (Kindle de familia)
 local Screen = Device.screen
 
@@ -371,7 +372,7 @@ function Libros:respaldo(libro, x, y, w, h)
     for i, wd in ipairs(ws) do self:poner(wd, x, ty + (i - 1) * A.paso, w, nil, "centro") end
     -- la raya chica y el autor en versalitas (o «ARCHIVO 2CCF7AB2» si el título era un hash)
     self:rect(cx - e(12), y + math.floor(h * 0.8), 2 * e(12), math.max(1, e(1.2)), NEGRO)
-    local a = libro.hash and ("ARCHIVO " .. Biblio.mayusculas(libro.hash)) or Biblio.mayusculas(libro.autor or "")
+    local a = libro.hash and Idioma.t("ARCHIVO {hash}", { hash = Biblio.mayusculas(libro.hash) }) or Biblio.mayusculas(libro.autor or "")
     if a ~= "" and h > 90 then
         local fa = cara("NotoSerif-Regular.ttf", math.max(6, math.floor(w * 0.05 + 0.5)), "cfont")
         local aw = w - e(30)
@@ -624,7 +625,7 @@ function Libros:armarInicio()
     self.paginas = 1 + math.ceil(math.max(0, #filas - 1) / 3)
     if self.pagina > self.paginas then self.pagina = self.paginas end
     if #self.b.libros == 0 then
-        self:poner(self:parrafo("No encontré libros en la carpeta documents del Kindle (EPUB o PDF).", self.f.desc, L.X1 - L.X0, 2, FONDO, CLARO, "center"), L.X0, math.floor(L.H * 0.42))
+        self:poner(self:parrafo(Idioma.t("No encontré libros en la carpeta documents del Kindle (EPUB o PDF)."), self.f.desc, L.X1 - L.X0, 2, FONDO, CLARO, "center"), L.X0, math.floor(L.H * 0.42))
         return
     end
     if self.pagina == 1 then
@@ -663,7 +664,7 @@ function Libros:armarColeccion(hh)
     local lw = math.floor((L.X1 - L.X0) * 0.36)
     local lx = L.X0
     local y = math.floor(hh * 0.2)
-    local s = self:poner(self:texto("COLECCIÓN", self.f.ojo, SUAVE), lx, y, lw, nil, "centro")
+    local s = self:poner(self:texto(Idioma.t("COLECCIÓN"), self.f.ojo, SUAVE), lx, y, lw, nil, "centro")
     y = y + s.h + math.floor(L.g * 0.8)
     s = self:poner(self:parrafo(c.titulo, self.f.coleccion, lw, 3, HERO, BLANCO, "center"), lx, y)
     y = y + s.h + L.g
@@ -676,8 +677,8 @@ function Libros:armarColeccion(hh)
     local bh = math.max(40, math.floor(L.H * 0.06))
     local bw = math.floor((lw - L.g) / 2)
     y = math.min(y + math.floor(L.g * 0.5), hh - bh - L.m)
-    self:botonTexto(lx, y, bw, bh, "Ver todo", true, function() self:verTodo() end)
-    self:botonTexto(lx + bw + L.g, y, bw, bh, "Listas", false, function() self:ir("listas") end)
+    self:botonTexto(lx, y, bw, bh, Idioma.t("Ver todo"), true, function() self:verTodo() end)
+    self:botonTexto(lx + bw + L.g, y, bw, bh, Idioma.t("Listas"), false, function() self:ir("listas") end)
     -- Derecha: 4 portadas altas
     local ax = lx + lw + L.m
     local cw = math.floor((L.X1 - ax - 3 * L.g) / 4)
@@ -694,7 +695,7 @@ function Libros:cabecera(titulo, sub, derecha)
     local bh = math.max(38, math.floor(L.H * 0.055))
     local y = math.floor(L.m * 0.6)
     local bw = math.floor(L.W * 0.12)
-    self:botonTexto(L.X0, y, bw, bh, "‹  Libros", false, function() if self.vista == "grilla" and self.grilla and self.grilla.desde_listas then self:ir("listas") else self:ir("inicio") end end)
+    self:botonTexto(L.X0, y, bw, bh, Idioma.t("‹  Libros"), false, function() if self.vista == "grilla" and self.grilla and self.grilla.desde_listas then self:ir("listas") else self:ir("inicio") end end)
     local tx = L.X0 + bw + L.m
     local s = self:poner(self:texto(titulo, self.f.cabecera, BLANCO, L.X1 - tx - 260), tx, y, nil, bh)
     if sub then self:poner(self:texto(sub, self.f.nav, SUAVE), tx + s.w + L.g, y, nil, bh) end
@@ -729,8 +730,8 @@ function Libros:armarGrilla()
     self.paginas = math.max(1, math.ceil(n / por))
     if self.pagina > self.paginas then self.pagina = self.paginas end
     if n == 0 then
-        local t = G.busqueda and ("No encontré «" .. G.busqueda .. "» en tu biblioteca. Prueba con otra palabra.")
-            or (G.lista and "Esta lista está vacía. Agrega libros desde el ⋮ de una portada." or "No hay libros aquí.")
+        local t = G.busqueda and Idioma.t("No encontré «{q}» en tu biblioteca. Prueba con otra palabra.", { q = G.busqueda })
+            or (G.lista and Idioma.t("Esta lista está vacía. Agrega libros desde el ⋮ de una portada.") or Idioma.t("No hay libros aquí."))
         self:poner(self:parrafo(t, self.f.desc, L.X1 - L.X0, 2, FONDO, CLARO, "center"), L.X0, y0 + L.m * 3)
     end
     for i = 1, por do
@@ -755,7 +756,7 @@ function Libros:portadaGrilla(libro, x, y, w, h)
     local yb = ny + #lineas * lp + math.ceil(lp * 0.25)
     local av = libro.avance
     if av and av >= Biblio.TERMINADO then
-        self:poner(self:texto("Terminado", self.f.pct, CLARO), x, yb - 2)
+        self:poner(self:texto(Idioma.t("Terminado"), self.f.pct, CLARO), x, yb - 2)
     elseif av and av > 0 then
         local t = self:texto(math.floor(av * 100 + 0.5) .. " %", self.f.pct, CLARO)
         local ts = t:getSize()
@@ -778,13 +779,13 @@ function Libros:cabeceraBusqueda(G, n)
     self:borde(L.X0, y, bw, hh, 2, BLANCO, math.floor(hh * 0.22))
     local fs = math.max(6, math.floor(hh * 0.15))
     self:pieza(function(bb, ox, oy) D.flecha(bb, ox + L.X0 + math.floor(bw * 0.2), oy + cy, fs, BLANCO, "izq", 3) end)
-    self:poner(self:texto("Libros", self.f.volver, BLANCO), L.X0 + math.floor(bw * 0.32), y, nil, hh)
+    self:poner(self:texto(Idioma.t("Libros"), self.f.volver, BLANCO), L.X0 + math.floor(bw * 0.32), y, nil, hh)
     self:boton(L.X0, 0, bw, zona, function()
         if G.desde_listas then self:ir("listas") else self:ir("inicio") end
     end)
     -- El total a la derecha
     local num = self:texto(tostring(n), self.f.total, BLANCO)
-    local sub = self:texto(G.busqueda and (n == 1 and "resultado" or "resultados") or (n == 1 and "libro" or "libros"), self.f.total_sub, CLARO)
+    local sub = self:texto(G.busqueda and (n == 1 and Idioma.t("resultado") or Idioma.t("resultados")) or (n == 1 and Idioma.t("libro") or Idioma.t("libros")), self.f.total_sub, CLARO)
     local ns, ss = num:getSize(), sub:getSize()
     local tw = math.max(ns.w, ss.w)
     local ty = cy - math.floor((ns.h + ss.h) / 2) + 2
@@ -800,7 +801,7 @@ function Libros:cabeceraBusqueda(G, n)
     local tx = sx + math.floor(hh * 1.05)
     local cruz = G.busqueda and math.max(L.toque, math.floor(hh * 1.1)) or 0
     local t = G.busqueda and self:texto(G.busqueda, self.f.buscar, NEGRO, sx + sw - tx - cruz)
-        or self:texto("Buscar por título o autor", self.f.buscar, PISTA, sx + sw - tx - math.floor(hh * 0.4))
+        or self:texto(Idioma.t("Buscar por título o autor"), self.f.buscar, PISTA, sx + sw - tx - math.floor(hh * 0.4))
     self:poner(t, tx, y, nil, hh)
     if G.busqueda then
         local xc = sx + sw - math.floor(hh * 0.55)
@@ -838,12 +839,13 @@ function Libros:pieGrilla(G, n)
     if G.lista then
         local lw = math.floor(bs * 1.7)
         fin = fin - L.m - lw
-        self:botonTexto(fin, by, lw, bs, "⋮  Lista", false, function() self:menuLista(G.lista) end)
+        self:botonTexto(fin, by, lw, bs, Idioma.t("⋮  Lista"), false, function() self:menuLista(G.lista) end)
     end
     local maxw = fin - L.m - L.X0
     local titulo = G.titulo
     if G.busqueda then
-        titulo = n == 0 and ("Nada para «" .. G.busqueda .. "»") or ((n == 1 and "1 resultado" or (n .. " resultados")) .. " para «" .. G.busqueda .. "»")
+        titulo = n == 0 and Idioma.t("Nada para «{q}»", { q = G.busqueda }) or n == 1 and Idioma.t("1 resultado para «{q}»", { q = G.busqueda })
+            or Idioma.t("{n} resultados para «{q}»", { n = n, q = G.busqueda })
     end
     local t1 = self:texto(titulo, self.f.pie, BLANCO, maxw)
     local t2 = G.sub and self:texto(G.sub, self.f.pie_sub, CLARO, maxw)
@@ -854,32 +856,32 @@ function Libros:pieGrilla(G, n)
 end
 
 function Libros:subLista(l)
-    return l.sugerida and "Lista sugerida por el Hub" or "Tu lista"
+    return l.sugerida and Idioma.t("Lista sugerida por el Hub") or Idioma.t("Tu lista")
 end
 
 function Libros:verTodo()
-    self:ir("grilla", { titulo = "Toda tu biblioteca", libros = self.b.libros, sub = "lo último leído primero" })
+    self:ir("grilla", { titulo = Idioma.t("Toda tu biblioteca"), libros = self.b.libros, sub = Idioma.t("lo último leído primero") })
 end
 
 --- El buscador: el teclado de KOReader; filtra la biblioteca por título o autor, sin red, sin tildes ni mayúsculas.
 function Libros:buscar()
     local G = self.vista == "grilla" and self.grilla
-    self:pedirNombre("Buscar en tu biblioteca", G and G.busqueda or "", function(q) self:mostrarBusqueda(q) end, "Título o autor", "Buscar")
+    self:pedirNombre(Idioma.t("Buscar en tu biblioteca"), G and G.busqueda or "", function(q) self:mostrarBusqueda(q) end, Idioma.t("Título o autor"), Idioma.t("Buscar"))
 end
 
 function Libros:mostrarBusqueda(q)
     q = tostring(q or ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
     if q == "" then return self:verTodo() end
-    self:ir("grilla", { titulo = "Toda tu biblioteca", libros = Biblio.buscar(self.b.libros, q), busqueda = q, sub = "lo último leído primero" })
+    self:ir("grilla", { titulo = Idioma.t("Toda tu biblioteca"), libros = Biblio.buscar(self.b.libros, q), busqueda = q, sub = Idioma.t("lo último leído primero") })
 end
 
 function Libros:armarListas()
     local L = self.L
     local listas = Biblio.listas()
-    local y0 = self:cabecera("Listas", #listas == 1 and "1 lista" or (#listas .. " listas"),
-        { { "Reclasificar", function() self:clasificar(true) end }, { "+  Nueva lista", function() self:nuevaLista() end } })
+    local y0 = self:cabecera(Idioma.t("Listas"), #listas == 1 and Idioma.t("1 lista") or Idioma.t("{n} listas", { n = #listas }),
+        { { Idioma.t("Reclasificar"), function() self:clasificar(true) end }, { Idioma.t("+  Nueva lista"), function() self:nuevaLista() end } })
     if #listas == 0 then
-        self:poner(self:parrafo("Todavía no hay listas. Crea una con «+ Nueva lista» o desde el ⋮ de una portada; el Hub también sugiere listas por tema.", self.f.desc, L.X1 - L.X0, 3, FONDO, CLARO, "center"), L.X0, y0 + L.m * 3)
+        self:poner(self:parrafo(Idioma.t("Todavía no hay listas. Crea una con «+ Nueva lista» o desde el ⋮ de una portada; el Hub también sugiere listas por tema."), self.f.desc, L.X1 - L.X0, 3, FONDO, CLARO, "center"), L.X0, y0 + L.m * 3)
         return
     end
     local por = 2
@@ -900,13 +902,13 @@ function Libros:armarListas()
         self:poner(m, x - ms.w - 6, y)
         self:boton(x - 60, y - 6, 60, L.titulo_fila + 6, function() self:menuLista(l) end)
         if l.sugerida then
-            local t = self:texto("sugerida", self.f.pct, SUAVE)
+            local t = self:texto(Idioma.t("sugerida"), self.f.pct, SUAVE)
             local tw = t:getSize().w
             self:borde(x - 70 - tw - 16, y + 2, tw + 16, L.titulo_fila - 8, 1, APAGADO, math.floor((L.titulo_fila - 8) / 2))
             self:poner(t, x - 70 - tw - 16, y + 2, tw + 16, L.titulo_fila - 8, "centro")
         end
         if #libros == 0 then
-            self:poner(self:texto("Vacía: agrega libros desde el ⋮ de una portada.", self.f.desc, SUAVE), L.X0, y + L.titulo_fila + L.m)
+            self:poner(self:texto(Idioma.t("Vacía: agrega libros desde el ⋮ de una portada."), self.f.desc, SUAVE), L.X0, y + L.titulo_fila + L.m)
         end
     end
 end
@@ -956,18 +958,18 @@ end
 function Libros:menuLibro(libro)
     local d
     local botones = {
-        { { text = "Leer", callback = function() UIManager:close(d); self.app:abrirLibro(libro.ruta) end } },
-        { { text = "Agregar a una lista…", callback = function() UIManager:close(d); self:elegirLista(libro) end } },
+        { { text = Idioma.t("Leer"), callback = function() UIManager:close(d); self.app:abrirLibro(libro.ruta) end } },
+        { { text = Idioma.t("Agregar a una lista…"), callback = function() UIManager:close(d); self:elegirLista(libro) end } },
     }
     -- La portada de este libro: la oficial, la original o la de respaldo (se guarda por libro), y buscar la oficial.
     local fuente = self.fuentes[libro.id] or (self.respaldos[libro.id] and "respaldo") or "propia"
     if fuente ~= "oficial" and Biblio.oficial(libro.id) then
-        table.insert(botones, { { text = "Usar la portada oficial", callback = function()
+        table.insert(botones, { { text = Idioma.t("Usar la portada oficial"), callback = function()
             UIManager:close(d); Biblio.elegirPortada(libro.id, "oficial"); self:rearmar()
         end } })
     end
     if fuente ~= "propia" then
-        table.insert(botones, { { text = "Usar la original", callback = function()
+        table.insert(botones, { { text = Idioma.t("Usar la original"), callback = function()
             UIManager:close(d)
             Biblio.elegirPortada(libro.id, "original")
             self.pedidas[libro.ruta] = nil
@@ -975,25 +977,26 @@ function Libros:menuLibro(libro)
             if self.fuentes[libro.id] ~= "propia" then
                 local bi = self:infoLibro(libro)
                 if type(bi) == "table" and bi.cover_fetched and not bi.has_cover then
-                    local queda = self.fuentes[libro.id] == "oficial" and "la oficial" or "la de respaldo"
-                    UIManager:show(InfoMessage:new{ text = "Este libro no trae portada propia: se queda " .. queda .. ".", timeout = 3 })
+                    local texto = self.fuentes[libro.id] == "oficial" and Idioma.t("Este libro no trae portada propia: se queda la oficial.")
+                        or Idioma.t("Este libro no trae portada propia: se queda la de respaldo.")
+                    UIManager:show(InfoMessage:new{ text = texto, timeout = 3 })
                 end
             end
         end } })
     end
     if fuente ~= "respaldo" then
-        table.insert(botones, { { text = "Usar portada de respaldo", callback = function()
+        table.insert(botones, { { text = Idioma.t("Usar portada de respaldo"), callback = function()
             UIManager:close(d); Biblio.elegirPortada(libro.id, "respaldo"); self:rearmar()
         end } })
     end
     if not libro.hash then
-        table.insert(botones, { { text = "Buscar portada otra vez", callback = function() UIManager:close(d); self:buscarOtraVez(libro) end } })
+        table.insert(botones, { { text = Idioma.t("Buscar portada otra vez"), callback = function() UIManager:close(d); self:buscarOtraVez(libro) end } })
     end
     local G = self.vista == "grilla" and self.grilla
     if G and G.lista and Biblio.contiene(G.lista, libro.id) then
-        table.insert(botones, { { text = "Quitar de «" .. G.lista.nombre .. "»", callback = function() UIManager:close(d); Biblio.alternar(G.lista.id, libro.id); self:rearmar() end } })
+        table.insert(botones, { { text = Idioma.t("Quitar de «{lista}»", { lista = G.lista.nombre }), callback = function() UIManager:close(d); Biblio.alternar(G.lista.id, libro.id); self:rearmar() end } })
     end
-    table.insert(botones, { { text = "Cerrar", callback = function() UIManager:close(d) end } })
+    table.insert(botones, { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(d) end } })
     d = ButtonDialog:new{ title = Biblio.nombre(libro), buttons = botones }
     UIManager:show(d)
 end
@@ -1003,16 +1006,16 @@ function Libros:elegirLista(libro)
     local botones = {}
     for _, l in ipairs(Biblio.listas()) do
         local esta = Biblio.contiene(l, libro.id)
-        table.insert(botones, { { text = (esta and "Quitar de «" or "Agregar a «") .. l.nombre .. "»", callback = function()
+        table.insert(botones, { { text = esta and Idioma.t("Quitar de «{lista}»", { lista = l.nombre }) or Idioma.t("Agregar a «{lista}»", { lista = l.nombre }), callback = function()
             UIManager:close(d)
             local queda = Biblio.alternar(l.id, libro.id)
-            UIManager:show(InfoMessage:new{ text = (queda and "Agregado a «" or "Quitado de «") .. l.nombre .. "».", timeout = 2 })
+            UIManager:show(InfoMessage:new{ text = queda and Idioma.t("Agregado a «{lista}».", { lista = l.nombre }) or Idioma.t("Quitado de «{lista}».", { lista = l.nombre }), timeout = 2 })
             self:rearmar()
         end } })
     end
-    table.insert(botones, { { text = "Nueva lista…", callback = function() UIManager:close(d); self:nuevaLista(libro) end } })
-    table.insert(botones, { { text = "Cerrar", callback = function() UIManager:close(d) end } })
-    d = ButtonDialog:new{ title = "Agregar «" .. libro.titulo .. "» a una lista", buttons = botones }
+    table.insert(botones, { { text = Idioma.t("Nueva lista…"), callback = function() UIManager:close(d); self:nuevaLista(libro) end } })
+    table.insert(botones, { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(d) end } })
+    d = ButtonDialog:new{ title = Idioma.t("Agregar «{libro}» a una lista", { libro = libro.titulo }), buttons = botones }
     UIManager:show(d)
 end
 
@@ -1022,10 +1025,10 @@ function Libros:pedirNombre(titulo, inicial, alListo, pista, boton)
     d = InputDialog:new{
         title = titulo,
         input = inicial or "",
-        input_hint = pista or "Por ejemplo: Filosofía",
+        input_hint = pista or Idioma.t("Por ejemplo: Filosofía"),
         buttons = { {
-            { text = "Cancelar", id = "close", callback = function() UIManager:close(d) end },
-            { text = boton or "Guardar", is_enter_default = true, callback = function()
+            { text = Idioma.t("Cancelar"), id = "close", callback = function() UIManager:close(d) end },
+            { text = boton or Idioma.t("Guardar"), is_enter_default = true, callback = function()
                 local n = d:getInputText()
                 UIManager:close(d)
                 alListo(n)
@@ -1037,7 +1040,7 @@ function Libros:pedirNombre(titulo, inicial, alListo, pista, boton)
 end
 
 function Libros:nuevaLista(libro)
-    self:pedirNombre("Nueva lista", "", function(n)
+    self:pedirNombre(Idioma.t("Nueva lista"), "", function(n)
         local l = Biblio.crear(n)
         if not l then return end
         if libro and not Biblio.contiene(l, libro.id) then Biblio.alternar(l.id, libro.id) end
@@ -1048,32 +1051,32 @@ end
 function Libros:menuLista(l)
     local d
     local botones = {
-        { { text = "Ver todo", callback = function() UIManager:close(d); self:ir("grilla", { titulo = l.nombre, libros = Biblio.deIds(l.libros, self.b.por_id), lista = l, desde_listas = true, sub = self:subLista(l) }) end } },
-        { { text = "Renombrar", callback = function() UIManager:close(d); self:pedirNombre("Renombrar la lista", l.nombre, function(n) Biblio.renombrar(l.id, n); self:rearmar() end) end } },
-        { { text = "Borrar", callback = function()
+        { { text = Idioma.t("Ver todo"), callback = function() UIManager:close(d); self:ir("grilla", { titulo = l.nombre, libros = Biblio.deIds(l.libros, self.b.por_id), lista = l, desde_listas = true, sub = self:subLista(l) }) end } },
+        { { text = Idioma.t("Renombrar"), callback = function() UIManager:close(d); self:pedirNombre(Idioma.t("Renombrar la lista"), l.nombre, function(n) Biblio.renombrar(l.id, n); self:rearmar() end) end } },
+        { { text = Idioma.t("Borrar"), callback = function()
             UIManager:close(d)
-            UIManager:show(ConfirmBox:new{ text = "¿Borrar la lista «" .. l.nombre .. "»? Los libros no se borran.", ok_text = "Borrar",
+            UIManager:show(ConfirmBox:new{ text = Idioma.t("¿Borrar la lista «{lista}»? Los libros no se borran.", { lista = l.nombre }), ok_text = Idioma.t("Borrar"),
                 ok_callback = function() Biblio.borrar(l.id); if self.grilla and self.grilla.lista and self.grilla.lista.id == l.id then self.vista = "listas"; self.grilla = nil end; self:rearmar() end })
         end } },
     }
-    if l.sugerida then table.insert(botones, { { text = "Guardar como mía", callback = function() UIManager:close(d); Biblio.adoptar(l.id); self:rearmar() end } }) end
-    table.insert(botones, { { text = "Cerrar", callback = function() UIManager:close(d) end } })
-    d = ButtonDialog:new{ title = l.nombre .. (l.sugerida and " (sugerida)" or ""), buttons = botones }
+    if l.sugerida then table.insert(botones, { { text = Idioma.t("Guardar como mía"), callback = function() UIManager:close(d); Biblio.adoptar(l.id); self:rearmar() end } }) end
+    table.insert(botones, { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(d) end } })
+    d = ButtonDialog:new{ title = l.sugerida and Idioma.t("{lista} (sugerida)", { lista = l.nombre }) or l.nombre, buttons = botones }
     UIManager:show(d)
 end
 
 function Libros:menuGeneral()
     local d
     d = ButtonDialog:new{
-        title = "Libros",
+        title = Idioma.t("Libros"),
         buttons = {
-            { { text = "Ver todo", callback = function() UIManager:close(d); self:verTodo() end } },
-            { { text = "Listas", callback = function() UIManager:close(d); self:ir("listas") end } },
-            { { text = "Reclasificar con el Hub", callback = function() UIManager:close(d); self:clasificar(true) end } },
-            { { text = "Buscar portadas de toda la biblioteca", callback = function() UIManager:close(d); self:portadasOficiales{ todas = true, avisar = true } end } },
-            { { text = "Volver al tablero", callback = function() UIManager:close(d); self.app:abrirTablero() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(d); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(d) end } },
+            { { text = Idioma.t("Ver todo"), callback = function() UIManager:close(d); self:verTodo() end } },
+            { { text = Idioma.t("Listas"), callback = function() UIManager:close(d); self:ir("listas") end } },
+            { { text = Idioma.t("Reclasificar con el Hub"), callback = function() UIManager:close(d); self:clasificar(true) end } },
+            { { text = Idioma.t("Buscar portadas de toda la biblioteca"), callback = function() UIManager:close(d); self:portadasOficiales{ todas = true, avisar = true } end } },
+            { { text = Idioma.t("Volver al tablero"), callback = function() UIManager:close(d); self.app:abrirTablero() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(d); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)
@@ -1106,19 +1109,19 @@ function Libros:clasificar(forzar)
             end
             os.remove(destino)
             if not r then
-                if forzar then UIManager:show(InfoMessage:new{ text = "No pude clasificar con el Hub (¿sin wifi?).", timeout = 3 }) end
+                if forzar then UIManager:show(InfoMessage:new{ text = Idioma.t("No pude clasificar con el Hub (¿sin wifi?)."), timeout = 3 }) end
                 return
             end
             Biblio.aplicar(r, huella, b.por_id)
             if forzar then
                 local n = 0
                 for _, l in ipairs(Biblio.listas()) do if l.sugerida then n = n + 1 end end
-                UIManager:show(InfoMessage:new{ text = "Listo: " .. n .. (n == 1 and " lista sugerida." or " listas sugeridas."), timeout = 3 })
+                UIManager:show(InfoMessage:new{ text = n == 1 and Idioma.t("Listo: 1 lista sugerida.") or Idioma.t("Listo: {n} listas sugeridas.", { n = n }), timeout = 3 })
             end
             if self.vivo then self:armar(); UIManager:setDirty(self, "full") end
         end,
     }
-    if not lanzado and forzar then UIManager:show(InfoMessage:new{ text = "Hay otra descarga en curso; prueba en un momento.", timeout = 3 }) end
+    if not lanzado and forzar then UIManager:show(InfoMessage:new{ text = Idioma.t("Hay otra descarga en curso; prueba en un momento."), timeout = 3 }) end
 end
 
 -- ── Portadas oficiales (Ronda 7): de a 20 libros, en segundo plano, una bajada a la vez ──
@@ -1164,15 +1167,15 @@ function Libros:portadasOficiales(o)
     local P = self.oficial_o
     if P then   -- ya hay una búsqueda andando: lo pedido a mano va primero
         if o.libros then for i = #cola, 1, -1 do table.insert(P.cola, 1, cola[i]) end end
-        if o.avisar then avisar(o.libros and "Buscando la portada…" or "Ya estoy buscando portadas; sigue en un momento.") end
+        if o.avisar then avisar(o.libros and Idioma.t("Buscando la portada…") or Idioma.t("Ya estoy buscando portadas; sigue en un momento.")) end
         return
     end
     if #cola == 0 then
-        if o.avisar then avisar("Todos tus libros ya tienen portada (o ya la busqué).") end
+        if o.avisar then avisar(Idioma.t("Todos tus libros ya tienen portada (o ya la busqué).")) end
         return
     end
     self.oficial_o = { cola = cola, bajar = {}, cfg = cfg, intentos = 0, halladas = 0, avisar = o.avisar and not o.libros }
-    if o.avisar then avisar(o.libros and "Buscando la portada…" or ("Buscando portadas para " .. #cola .. (#cola == 1 and " libro…" or " libros…"))) end
+    if o.avisar then avisar(o.libros and Idioma.t("Buscando la portada…") or #cola == 1 and Idioma.t("Buscando portadas para 1 libro…") or Idioma.t("Buscando portadas para {n} libros…", { n = #cola })) end
     self:oficialSiguiente()
 end
 
@@ -1211,7 +1214,7 @@ function Libros:oficialSiguiente()
             end
             os.remove(destino)
             if not r then   -- sin wifi o el Hub no pudo: no se anota nada (se vuelve a intentar la próxima vez)
-                for _, c in pairs(pedidos) do if c.avisar then avisar("No pude buscar la portada (¿sin wifi?).") end end
+                for _, c in pairs(pedidos) do if c.avisar then avisar(Idioma.t("No pude buscar la portada (¿sin wifi?).")) end end
                 P.fallo = true
                 P.cola = {}
                 return self:oficialSiguiente()
@@ -1225,7 +1228,7 @@ function Libros:oficialSiguiente()
                     if url then table.insert(P.bajar, { c = c, img = p.img, url = url })
                     else
                         Biblio.anotarOficial(c.x, "", nil, p.error == true)
-                        if c.avisar then avisar(p.error and "No pude buscar la portada ahora; prueba más tarde." or "No encontré una portada oficial para «" .. c.x.titulo .. "».") end
+                        if c.avisar then avisar(p.error and Idioma.t("No pude buscar la portada ahora; prueba más tarde.") or Idioma.t("No encontré una portada oficial para «{libro}».", { libro = c.x.titulo })) end
                     end
                 end
             end
@@ -1267,7 +1270,7 @@ function Libros:oficialBajar()
                 os.remove(destino)
                 Biblio.anotarOficial(x, "", nil, true)   -- el Worker no la pudo bajar: mañana otra vez
             end
-            if b.c.avisar then avisar(guardada and "Listo: portada oficial puesta." or "No pude bajar la portada; prueba más tarde.") end
+            if b.c.avisar then avisar(guardada and Idioma.t("Listo: portada oficial puesta.") or Idioma.t("No pude bajar la portada; prueba más tarde.")) end
             -- Se ve al terminar cada lote (un solo refresco completo), o enseguida si la pidió Juan.
             if P.cambio and self.vivo and (#P.bajar == 0 or b.c.avisar) then P.cambio = false; self:armar(); UIManager:setDirty(self, "full") end
             UIManager:nextTick(function() self:oficialSiguiente() end)
@@ -1281,8 +1284,8 @@ function Libros:oficialFin()
     if not P then return end
     if P.cambio and self.vivo then self:armar(); UIManager:setDirty(self, "full") end
     if P.avisar then
-        if P.fallo then avisar("No pude buscar portadas (¿sin wifi?).")
-        else avisar(P.halladas == 0 and "No encontré portadas nuevas." or ("Listo: " .. P.halladas .. (P.halladas == 1 and " portada oficial nueva." or " portadas oficiales nuevas."))) end
+        if P.fallo then avisar(Idioma.t("No pude buscar portadas (¿sin wifi?)."))
+        else avisar(P.halladas == 0 and Idioma.t("No encontré portadas nuevas.") or P.halladas == 1 and Idioma.t("Listo: 1 portada oficial nueva.") or Idioma.t("Listo: {n} portadas oficiales nuevas.", { n = P.halladas })) end
     end
 end
 

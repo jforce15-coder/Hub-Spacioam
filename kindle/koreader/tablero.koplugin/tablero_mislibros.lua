@@ -104,7 +104,8 @@ end
 function MisLibros.texto()
     local r = MisLibros.ronda
     if not r or r.hechos >= r.total then return nil end
-    return "Bajando " .. (r.hechos + 1) .. " de " .. r.total
+    local Idioma = require("tablero_idioma")
+    return Idioma.t("Bajando {n} de {total}", { n = r.hechos + 1, total = r.total })
 end
 
 -- ── En segundo plano ──

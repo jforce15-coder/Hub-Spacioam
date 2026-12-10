@@ -51,6 +51,18 @@ html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template
 <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="et">Etapas</button></div>
 <div class="fila on" id="et"><button data-e="1" aria-pressed="true">1 · Buscando</button><button data-e="2" aria-pressed="false">2 · Opciones</button></div></section></main>
 <script>document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('v').textContent=b.dataset.v}});</script></body></html>`;
+/* Un banco como «Loops del tema» (Juan, 10-dic-2026: «al seleccionarlas no pasa nada en el prototipo»): la pregunta del guion
+   no tiene pestaña propia; sus A · B · C viven en la barra de arriba del dock, fuera de las filas */
+const SUELTO = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}.fila{display:none}.fila.on{display:flex}</style></head><body>
+<main class="banco" data-una-pantalla><section class="escena"><div id="v">A</div></section>
+<section class="dock"><div class="barra-ad"><div class="seg" role="group"><button data-v="A" aria-pressed="true">A · Papel</button><button data-v="B" aria-pressed="false">B · Tinta</button><button data-v="C" aria-pressed="false">C · Geometría</button></div><button id="parar">Pausa</button></div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="temas" aria-controls="temas">Tema</button><button role="tab" aria-selected="false" data-tab="ver" aria-controls="ver">Ver</button></div>
+<div class="fila on" id="temas"><button class="op" aria-pressed="true">Huésped</button><button class="op" aria-pressed="false">Limpieza</button></div>
+<div class="fila" id="ver"><button class="op" aria-pressed="true">Teléfono</button><button class="op" aria-pressed="false">iPad</button></div></section></main>
+<script>document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('v').textContent=b.dataset.v}});
+document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function(){document.querySelectorAll('[role=tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===t));document.getElementById(x.dataset.tab).classList.toggle('on',x===t)})}});</script></body></html>`;
+const GUION_SUELTO = { opciones: [{ grupo: 'estilo', titulo: 'Estilo de los loops del tema', opciones: [{ k: 'A', t: 'A · Papel recortado' }, { k: 'B', t: 'B · Tinta' }, { k: 'C', t: 'C · Geometría' }] }] };
 const PLANO = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="alma:aparato" content="kindle"></head><body style="margin:0;height:100vh;background:#eee;display:grid;place-items:center"><p>Página de Kindle</p></body></html>';
 const GUION = { pasos: [{ haces: 'Toca Color y luego Azul', deberia: 'Debería verse el teléfono azul' }, { haces: 'Toca Recorrido', deberia: 'Debería moverse' }],
   opciones: [{ grupo: 'forma', titulo: 'Dónde va el botón', opciones: [{ k: 'A', t: 'A · Abajo (recomendado)' }, { k: 'B', t: 'B · Arriba' }, { k: 'C', t: 'C · Una opción con un nombre largo para ver que las píldoras envuelven y nunca se cortan' }] }] };
@@ -60,12 +72,12 @@ function arnes() {
 <script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'},
 gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
 <script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
-var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
-var el={};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
-var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:G.opciones,anotaciones:an()}})},
+var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
+var el=q.get('ya')?{estilo:{k:q.get('ya')}}:{};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
+var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:k==='suelto'?GS.opciones:G.opciones,anotaciones:an()}})},
  paso:function(b){LOG.push(['paso',b]);return Promise.resolve({ok:true,i:b.i,respuesta:b.respuesta,siguiente:b.i+1,fin:b.i+1>=G.pasos.length,decir:''})},
  terminar:function(){return Promise.resolve({ok:true,resumen:'Listo.'})},
- visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:D.banco})},
+ visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:k==='suelto'?D.suelto:D.banco})},
  detalle:function(id){var pv=k!=='bancover';return Promise.resolve({ok:true,prueba:{id:id,proyecto_id:pv?'':'p1',nombre:'Ver',linea:'Para ver',banco:'b1',opciones:pv?[]:G.opciones,anotaciones:an(),pasos:[]}})},
  nota:function(b){LOG.push(['nota',b]);return Promise.resolve({ok:true,nota:{ts:Date.now(),texto:b.texto}})},
  elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]={k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
@@ -163,6 +175,18 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     await p.click('.sap-com'); await p.waitForTimeout(200); await p.fill('.sap-chat textarea', 'más grande'); await p.click('.sap-chat .env'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].prueba_id === 'pv:abc' && !x[1].proyecto_id)), nom + ' · 3 · la nota de un prototipo sin proyecto se manda con su id');
     ok(!p.errs.length, nom + ' · 5 · sin errores (pantalla sola)'); await p.close();
+    /* La pregunta del guion sin pestaña propia (Juan, 10-dic-2026: «si escojo un diseño, debería mostrarse en el prototipo»):
+       tocar B abajo toca «B · Tinta» del banco, y lo ya elegido (C) se ve al abrir */
+    p = await abre('suelto'); await p.waitForTimeout(400);
+    await p.click('.sap-tira button[data-k="d:estilo"]'); await p.waitForTimeout(200);
+    await p.click('.sap-panel .sap-op:has-text("B · Tinta")'); await p.waitForTimeout(500);
+    const frS = p.frames().find(f => f !== p.mainFrame()), verS = frS ? await frS.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
+    ok(verS === 'B', nom + ' · 6 · pregunta sin pestaña: tocar B la muestra en el prototipo (se ve «' + verS + '»)');
+    ok(await p.isVisible('.sap-elige.si') && await p.evaluate(() => (document.querySelector('.sap-tira button[aria-selected="true"]') || { dataset: {} }).dataset.k) === 'd:estilo', nom + ' · 6 · pregunta sin pestaña: después de tocar B sigue en su herramienta, con «Elegir» a la vista');
+    ok(!p.errs.length, nom + ' · 5 · sin errores (pregunta sin pestaña)'); await p.close();
+    p = await b.newPage({ viewport: { width: W, height: Hh }, hasTouch: true }); await p.goto('file://' + H + '?k=suelto&ya=C'); await p.waitForTimeout(1600);
+    const frY = p.frames().find(f => f !== p.mainFrame()), verY = frY ? await frY.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
+    ok(verY === 'C', nom + ' · 6 · pregunta sin pestaña: lo ya elegido (C) se ve al abrir (se ve «' + verY + '»)'); await p.close();
     /* Un prototipo solo con A · B · C (Juan, 9-dic-2026: «no me dejaba seleccionar ninguna»): «Elegir» al final de la tira,
        tocar C lo muestra en el prototipo y «Elegir C» lo guarda con el id del prototipo */
     p = await abre('proto', 'ver'); await p.waitForTimeout(400);

@@ -1014,8 +1014,11 @@
           return;
         }
         var i = S.par[g], k = (S.anot.eleccion[g] && S.anot.eleccion[g].k) || S.ver[g];
-        if (i == null || i !== S.bTab || !k || !S.pagina) return;
-        var o = S.bOps.filter(function (x) { return !x.etq && letra(x.t) === k; })[0];
+        /* Sin pestaña propia (Juan, 10-dic-2026: «al seleccionarlas no pasa nada en el prototipo… debería yo poder ver qué es
+           lo que estoy eligiendo»): sus A · B · C están fuera de las filas (la barra de arriba del dock, la cabecera) y antes
+           nadie las tocaba. Ahora se toca el botón del banco con esa letra, esté donde esté; con pestaña, solo si se ve. */
+        if (!k || !S.pagina || (i != null && i !== S.bTab)) return;
+        var o = S.bOps.filter(function (x) { return !x.etq && (letra(x.t) || sola(x.t)) === k; })[0];   // «B · Tinta» o solo «B»
         if (o && !o.on && !o.dis) S.pagina.armazon({ que: "tocar", i: o.i });
       }
       /* Las píldoras de una herramienta del banco: tocarlas toca el botón del banco */
@@ -1042,12 +1045,13 @@
           S.bProbar = -1; S.bTabs.forEach(function (t, i) { if (S.bProbar < 0 && /^probar$/i.test(String(t.t || "").trim())) S.bProbar = i; });
           if (!m.banco && S.aparato === "banco") { S.aparato = S.aparatoPag || "telefono"; ajustarMarco(); }
           parear(); herramientas(); opsDelPrototipo();
+          S.ops.forEach(function (g) { if (!g.auto && S.par[g.grupo] == null) sincronizar(g.grupo); });   // lo ya elegido se ve al abrir
           var i = tabDe(S.herr);
           if (i >= 0 && i !== S.bTab && S.pagina) S.pagina.armazon({ que: "tab", i: i });
         } else if (m.que === "ops") {
           S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60);
           var key = m.tab === S.bProbar && S.herr === "probar" ? "probar" : S.parTab[m.tab] != null ? "d:" + S.parTab[m.tab] : "b:" + m.tab;
-          var enProto = S.ops.some(function (g) { return g.auto && "d:" + g.grupo === S.herr; });   // «Elegir» del prototipo solo: no es una pestaña del banco
+          var enProto = S.ops.some(function (g) { return (g.auto || S.par[g.grupo] == null) && "d:" + g.grupo === S.herr; });   // «Elegir» del prototipo solo o una pregunta sin pestaña: no es una pestaña del banco (tocar su botón no la cambia)
           if (!S.modo && !enProto && /^[bd]:/.test(S.herr) && key !== S.herr && m.tab >= 0) { S.herr = key; herramientas(); return; }   // el banco cambió de pestaña solo
           pintarBOps(); if (S.parTab[m.tab] != null) sincronizar(S.parTab[m.tab]); opsDelPrototipo();
         } else if (m.que === "zoom") { S.zoom = +m.z || 1; A.z.textContent = (Math.round(S.zoom * 10) / 10).toString().replace(".", ",") + "×"; }

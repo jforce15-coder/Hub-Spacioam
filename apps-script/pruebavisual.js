@@ -99,6 +99,11 @@ function pvSubirRobot_(b) {
      animación»): lo que se prueba y sus controles se ven a la vez en el teléfono, sin bajar. La página lo promete con
      data-una-pantalla en su contenedor y con la etiqueta viewport; si no, no se guarda. */
   if (!/\sdata-una-pantalla\b/.test(html) || !/<meta[^>]+name=["']viewport["']/i.test(html)) return { ok: false, error: 'La prueba visual tiene que verse en una sola pantalla del teléfono (390 × 664) sin bajar: lo que se prueba arriba y los controles abajo, en pestañas con filas que se deslizan de lado (en la computadora, al lado). Ponle <meta name="viewport" content="width=device-width, initial-scale=1"> y data-una-pantalla en su contenedor, con height: 100dvh y overflow: hidden en el body. La explicación larga va en una ventana aparte («Qué es y cómo probar»).' };
+  /* La roca de verdad (Juan, 10-dic-2026: «estamos usando un Alma negro completamente fuera de lo que nosotros tenemos…
+     hacer lo más parecido a la realidad posible»): una roca dibujada a mano en el banco (class o id «roca») no se guarda.
+     Va la roca oficial quieta, docs/plantillas/roca-quieta.svg (la genera tools/roca-generar.js desde roca.json), o la viva
+     de sa-nav (san-st-body). */
+  if (pvRocaInventada_(html)) return { ok: false, error: 'La roca de la prueba tiene que ser la real: pega tal cual docs/plantillas/roca-quieta.svg (o roca-quieta-grande.svg si la piedra mide 120 px o más) en lugar de tu dibujo, y dale al <svg data-roca-quieta> el tamaño de la piedra (el halo sale por fuera solo).' };
   var destino = null, como = 'nueva';
   if (b.reemplaza) {
     destino = pvArchivo_(b.reemplaza);
@@ -128,6 +133,11 @@ function pvSubirRobot_(b) {
   return { ok: true, id: f.getId(), nombre: nombre, actualizada: !!destino, como: como, enlace: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + f.getId(), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
 }
 
+/* ¿Dibuja el banco su propia roca? Un elemento con class o id «roca» sin la roca oficial (data-roca-quieta o san-st-body). */
+function pvRocaInventada_(html) {
+  if (/\sdata-roca-quieta\b|san-st-body/.test(html)) return false;
+  return /<[a-z][^>]*\s(?:class=["'](?:[^"']*\s)?roca(?:\s[^"']*)?["']|id=["']roca["'])/i.test(html);
+}
 /* La app: pruebaVisual { id } → { ok, html, nombre } (solo el principal; lo revisa pruebaApi_). Si el id es una Muestra
    (foto o video de la misma carpeta): { ok, nombre, muestra: { tipo, mime, datos (base64) } }. */
 function pvLeer_(id) {

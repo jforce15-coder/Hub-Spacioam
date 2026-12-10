@@ -116,6 +116,8 @@ function envioEsperaEnvolver_(adm, nombre, inp, ctx) {
     var h = nuevas.length === tom.length ? nuevas[i] : nuevas[0];
     if (h) { t.para = h.huesped || h.nombre || t.para; t.resumen = h.resumen || ''; }
   });
+  /* Las palabras de Juan del turno viajan con el envío: la segunda mirada (segundamirada.js) las compara justo antes de salir. */
+  tom.forEach(function (t) { try { if (typeof envioPalabrasTurno_ === 'function') t.meta.juan = String(envioPalabrasTurno_() || '').slice(0, 400); } catch (e) {} });
   if (!envioEsperaGuardar_(adm, tom)) {
     /* Sin la hoja no hay cómo deshacer ni cómo mandarlo después: sale ya, como antes. */
     console.error('envioEsperaEnvolver_: no se pudo guardar; sale en el momento');
@@ -208,6 +210,20 @@ function envioEsperaProcesar_(soloIds) {
   var hechas = [];
   tomadas.forEach(function (f) {
     var args = []; try { args = JSON.parse(f.args || '[]'); } catch (e) {}
+    /* Segunda mirada limpia. Decisión 027 (docs/decisiones/027-segunda-mirada.md). Si frena, no sale; vuelve a borrador con aviso. */
+    var sm = { ok: true };
+    try {
+      if (typeof segundaMirada_ === 'function') {
+        var meta = {}; try { meta = JSON.parse(f.meta || '{}') || {}; } catch (e) {}
+        sm = segundaMirada_({ pedido: meta.juan || '', para: f.para, texto: envioEsperaTexto_(String(f.fn), args), canal: envioEsperaCanal_(String(f.fn)) }) || { ok: true };
+      }
+    } catch (e) { console.error('segundaMirada_: ' + e); sm = { ok: true }; }
+    if (sm.ok === false) {
+      envioEsperaMarcar_(d.sh, f, { estado: 'retenido', resultado: ('segunda mirada · ' + String(sm.problema || '')).slice(0, 300), terminado: new Date().toISOString() });
+      hechas.push({ id: f.id, para: f.para, ok: false, error: 'retenido' });
+      envioEsperaFallo_(f, args, 'La segunda mirada lo detuvo: ' + String(sm.problema || ''));
+      return;
+    }
     var r = envioEsperaMandar_(String(f.fn), args), ok = !!(r && (r.ok || r.enviado));
     envioEsperaMarcar_(d.sh, f, { estado: ok ? 'salio' : 'error', resultado: ok ? (r.modo === 'plantilla' ? 'enviado · primer contacto' : 'enviado') : ('error · ' + String((r && r.error) || 'no salió')).slice(0, 300), terminado: new Date().toISOString() });
     hechas.push({ id: f.id, para: f.para, ok: ok, error: ok ? '' : String((r && r.error) || 'no salió') });
@@ -221,7 +237,9 @@ function envioEsperaFallo_(f, args, error) {
   var adm = f.email ? adminPorEmail_(String(f.email)) : null; if (!adm) return;
   try { envioEsperaOlvidar_(f); } catch (e) { console.error('envioEsperaOlvidar_: ' + e); }
   var b = ''; try { b = envioEsperaBorrador_(adm, f, args); } catch (e) { console.error('envioEsperaBorrador_: ' + e); }
-  var aviso = 'No salió el mensaje para ' + (f.para || 'esa persona') + ': ' + String(error).slice(0, 200) + '. Quedó como borrador' + (b ? ':\n\n«' + b.slice(0, 900) + '»' : '') + '\n\n¿Lo intento otra vez?';
+  var sm = /^La segunda mirada/.test(String(error));
+  var aviso = sm ? 'Detuve el mensaje para ' + (f.para || 'esa persona') + ' antes de salir: ' + String(error).replace(/^La segunda mirada lo detuvo:\s*/, '').slice(0, 200) + '. Quedó como borrador' + (b ? ':\n\n«' + b.slice(0, 900) + '»' : '') + '\n\n¿Lo mando así o lo corrijo?'
+    : 'No salió el mensaje para ' + (f.para || 'esa persona') + ': ' + String(error).slice(0, 200) + '. Quedó como borrador' + (b ? ':\n\n«' + b.slice(0, 900) + '»' : '') + '\n\n¿Lo intento otra vez?';
   try { opGuardar_(adm, 'alma', 'hub', aviso, [{ tipo: 'mensaje', resumen: 'No salió · ' + (f.para || ''), error: String(error).slice(0, 200) }]); } catch (e) { console.error('envioEsperaFallo_ chat: ' + e); }
   try { pendAvisar_(adm, aviso, { origen: 'envio_espera', tipo: 'atencion', push: true, fallo: String(error).slice(0, 200) }); } catch (e) { console.error('envioEsperaFallo_ pendientes: ' + e); }
 }

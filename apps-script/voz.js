@@ -1072,6 +1072,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (mp) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', mp.error); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'musica', mp.error); } catch (e) {}   // Nivel 1 también queda en el recibo (recibos.js)
     return { ok: false, error: 'NO SE PUSO LA MÚSICA: ' + mp.error + ' Díselo en una o dos frases cortas y no lo reintentes en esta llamada.' };
   }
   /* A la mano (amano.js, 21-nov-2026): un pedido de leer limpieza, socio o reserva con paquete listo se contesta con él,
@@ -1080,6 +1081,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (at) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', at.corto + ' (' + at.de + ')'); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'a_la_mano', at.corto); } catch (e) {}
     return { ok: true, a_la_mano: true, resultado: at.resultado, regla: at.regla };
   }
   /* «¿Alguna noticia?» mientras algo sigue por detrás (o el mismo pedido otra vez): su estado, sin otro trabajo (segundoplano.js). */
@@ -1087,6 +1089,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (spE) {
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado de segundo plano';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'estado_segundo_plano', spE.hablar); } catch (e) {}
     return { ok: true, en_proceso: true, resultado: 'SIGUE EN SEGUNDO PLANO (no lo vuelvas a pedir): dile solo esto, en una frase natural: «' + spE.hablar + '»' };
   }
   /* «¿Se envió?», «¿le escribiste a …?»: lo contesta la función de verdad (envioverdad.js, Juan 5-dic-2026), no el modelo:
@@ -1095,6 +1098,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (veE) {
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado del envío (' + veE.por + ')';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', veE.texto); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'estado_envio', veE.texto); } catch (e) {}
     return { ok: true, resultado: 'ESTADO REAL (registro de envíos y plataforma): dile solo esto, en una frase natural: «' + veE.hablar + '». No digas otra cosa sobre si salió.' };
   }
   var previos = opFilas_(adm.email, 20);
@@ -1106,7 +1110,9 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   AGENTE_RAPIDO_ = true;   // camino rápido (rapido.js, #498 T4): un pedido de leer lo contesta primero el modelo rápido
   try { r = opAgente_(adm, pedido, 'llamada', [], previos); } finally { AGENTE_APP_ = false; AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; VOZ_MS_.agente = Date.now() - tA; }
   if (r.seguira) {
-    opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.', r.hechas);
+    /* Ticket (Juan, 10-dic-2026, «trabajo largo con ticket»): solo en el chat y la tarjeta; en voz no se dicen códigos. */
+    var tk = ''; try { tk = spTicket_(r.id); } catch (e) {}
+    opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano' + (tk ? ' (ticket ' + tk + ')' : '') + ' y te aviso cuando esté.', r.hechas);
     if (!/^ya:/.test(String(r.id || ''))) vozTrabajando_(adm, 1);   // ya: el mismo pedido ya seguía por detrás (segundoplano.js)
     return { ok: true, en_proceso: true, resultado: 'TARDA MÁS DE LO NORMAL: ya lo sigues trabajando en segundo plano (no lo vuelvas a pedir ni esperes su respuesta en esta llamada). ' +
       (conf ? 'Estás en modo conferencia: dile en una sola frase, natural, algo como «Me está tomando más; en cuanto lo tenga te lo digo aquí mismo» (la app se lo dirá en voz alta cuando esté). Si tu ficha dice CONVERSACIÓN CONTINUA, no cuelgues ni te despidas: sigue escuchando; si no lo dice y no te pide otra cosa, cuelga con end_call.'

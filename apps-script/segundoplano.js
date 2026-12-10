@@ -41,6 +41,14 @@ function spSilencioS_() {
   return n >= 5 && n <= 300 ? n : SP_SILENCIO_S_;
 }
 
+/* Ticket (Juan, 10-dic-2026: «trabajo largo con ticket: te aviso cuando termine»). Un código corto para reconocer el
+   trabajo de fondo: sale en el chat al cortarse («… (ticket T-C123) …», voz.js) y en el título de la tarjeta de Pendientes al
+   terminar («Ticket T-C123 listo · …»). En voz no se dice (spHablable_ no lo lleva). id: el de vozSeguirGuardar_ (retomar.js). */
+function spTicket_(id) {
+  var a = String(id || '').replace(/^ya:/, '').replace(/[^A-Za-z0-9]/g, '');
+  return a ? 'T-' + a.slice(-4).toUpperCase() : '';
+}
+
 /* ── La salida ──
    o: { pedido, r ({ respuesta, hechas, fallo, avisado }), conf, orbs, tema, tel, id, t_guardado, t_inicio, herramientas,
         prueba (sin tarjeta ni WhatsApp: el robot) } → la traza de esta salida. */
@@ -62,7 +70,7 @@ function spSalida_(adm, o) {
   }
   if (!o.prueba) { try { vozTrabajando_(adm, -1); } catch (e) {} }
   if (r.avisado) { paso('ya avisado (el envío no salió)'); return spTraza_(tr, t0); }   // vozEnvioFallo_ ya dejó su tarjeta
-  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '' });
+  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id) });
   if (o.sin_si || r.sin_si) tr.sin_si = 1;   // algo quedó como borrador: faltó su sí (envioconfirma.js)
   a.pasos.forEach(paso);
   tr.tipo = a.tipo; tr.aviso = a.aviso_id; tr.tarjeta = a.tarjeta_id; tr.hablable = a.hablable;
@@ -84,6 +92,7 @@ function spTarjeta_(adm, pedido, texto, o) {
   try { c = pendClasificar_(pedido, texto, o.fallo || ''); out.pasos.push('clasificado'); } catch (e) { out.pasos.push('clasificar falló'); console.error('spTarjeta_ clasificar: ' + e); }
   if (!c) c = { tipo: o.fallo ? 'atencion' : 'aviso', area: 'proposito', proyecto: '', titulo: tituloCorto_(pedido || texto, 70), resumen: spHablable_(texto).slice(0, 160), aviso: '', importancia: 2, acciones: [] };
   if (o.fallo) c.tipo = 'atencion';
+  if (o.ticket) c.titulo = 'Ticket ' + o.ticket + ' listo · ' + String(c.titulo || '');   // solo el título: el aviso hablable no lo lleva
   if (c.tipo === 'nada' || PEND_TIPOS_.indexOf(c.tipo) < 0) c.tipo = 'aviso';   // lo que pidió y terminó por detrás siempre deja su resultado
   c.aviso = spHablable_(c.aviso || '') || spHablable_(c.resumen || '') || spHablable_(vozAvisoCorto_(texto)) || 'Ya terminé lo que me pediste.';
   /* Sin su sí (envioconfirma.js): nada salió, quedó un borrador; la tarjeta pide su atención y el aviso le pregunta. */

@@ -68,3 +68,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 024 | [Después del checkout solo sigue la promesa de la factura](024-promesas-solo-factura-despues.md) | vigente |
 | 025 | [Con el administrador principal, WhatsApp es solo conversación](025-whatsapp-solo-conversacion.md) | vigente |
 | 026 | [Lo que Juan da por resuelto deja de avisarse, y la guardia no vuelve a pedir lo ya pedido](026-resuelto-dicho-por-juan.md) | vigente |
+| 027 | [Segunda mirada limpia antes de que salga lo que Juan manda](027-segunda-mirada.md) | vigente |

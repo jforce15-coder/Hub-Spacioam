@@ -71,6 +71,7 @@ function arnes() {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
 <script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'},
 gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
+<link rel="stylesheet" href="file://${path.join(RAIZ, 'ds', 'movimiento.css')}"><script src="file://${path.join(RAIZ, 'ds', 'movimiento.js')}"></script>
 <script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
 var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
 var el=q.get('ya')?{estilo:{k:q.get('ya')}}:{};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
@@ -154,11 +155,14 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     await p.click('.sap-panel .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(500);
     ok(await fr.evaluate(() => document.getElementById('tel').dataset.forma) === 'B', nom + ' · 6 · tocar B la muestra en el prototipo');
     ok(!(await p.evaluate(() => LOG.some(x => x[0] === 'elegir'))) && await p.isVisible('.sap-elige.si'), nom + ' · 4 · tocar una opción solo la muestra y aparece «Elegir»');
+    /* La Gota (Juan eligió A, 10-dic-2026): la opción que se ve dice su nombre dentro de la cápsula clara que viaja, y «Elegir» es el círculo de la derecha */
+    ok(await p.evaluate(() => { const on = document.querySelector('.sap-gota .sap-lente .sap-op.on'), pil = document.querySelector('.sap-gota .sa-pildora'), n = on && on.querySelector('.sap-no'), e = document.querySelector('.sap-gota > .sap-elige.si');
+      return !!(on && pil && n && n.getBoundingClientRect().width > 30 && /B/.test(n.textContent) && e && e.getBoundingClientRect().left > on.getBoundingClientRect().right - 1); }), nom + ' · 7 · la Gota: «B» dice su nombre en la cápsula que viaja y «Elegir» va a la derecha');
     await p.click('.sap-elige.si'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no'), nom + ' · 4 · «Elegir B» la manda y aparece «Deshacer»');
     await p.click('.sap-elige.no'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B",""]', nom + ' · 4 · «Deshacer» la quita');
-    await p.click('.sap-com'); await p.waitForTimeout(200);
+    await p.click('.sap-mas'); await p.waitForTimeout(150); await p.click('.sap-com'); await p.waitForTimeout(200);
     ok(await mic(p) && await p.isVisible('.sap-chat .sap-mic'), nom + ' · 3 · en Comentar se ven los dos micrófonos');
     await p.click('.sap-grande'); await p.waitForTimeout(300);
     const fe = await p.evaluate(() => { const r = document.querySelector('.sap-esc').getBoundingClientRect(); return r.width * r.height / (innerWidth * innerHeight); });
@@ -172,7 +176,7 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     const r = await medir(p); grande(r, 'pantalla sola');
     ok(await p.evaluate(() => document.querySelector('.sap-marco').classList.contains('dev')) && Math.abs(r.w / r.h - 648 / 848) < 0.05, nom + ' · 1 · la pantalla sola va en el marco de su aparato (Kindle)');
     ok(await mic(p), nom + ' · 3 · el micrófono se ve (prototipo sin proyecto)');
-    await p.click('.sap-com'); await p.waitForTimeout(200); await p.fill('.sap-chat textarea', 'más grande'); await p.click('.sap-chat .env'); await p.waitForTimeout(200);
+    await p.click('.sap-mas'); await p.waitForTimeout(150); await p.click('.sap-com'); await p.waitForTimeout(200); await p.fill('.sap-chat textarea', 'más grande'); await p.click('.sap-chat .env'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].prueba_id === 'pv:abc' && !x[1].proyecto_id)), nom + ' · 3 · la nota de un prototipo sin proyecto se manda con su id');
     ok(!p.errs.length, nom + ' · 5 · sin errores (pantalla sola)'); await p.close();
     /* La pregunta del guion sin pestaña propia (Juan, 10-dic-2026: «si escojo un diseño, debería mostrarse en el prototipo»):

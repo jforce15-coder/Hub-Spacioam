@@ -1,0 +1,11 @@
+# Recibir: Hábitos (Habits)
+**Pedido tal cual:** «Necesito que creemos un nuevo sistema que se va a llamar Habits. Los habits son prácticamente mental shortcuts… a habit is just a memory of steps you previously followed to solve a problem in the past… cada vez que resolvemos un problema con buenos resultados, se crea un hábito… como hicimos con las macros: tomamos el proceso, lo optimizamos… y la próxima vez que ocurra algo parecido, ya tenemos pasos que el cerebro puede seguir sin dudar ni procesar de más.» (Juan, 10-dic-2026, chat de la sesión de Claude)
+**En una frase, con palabras del glosario:** Un **hábito** es la memoria de los pasos que resolvieron bien un problema de la operación (lo haya resuelto una persona del equipo, Juan o Alma); se guarda, el Equipo de ahorro y mejora continua lo optimiza, y cuando vuelve a pasar algo parecido Alma lo sigue directo, sin volver a pensarlo desde cero.
+**Para quién es y qué le pasa hoy:** Para Juan y la operación de Spacio AM. Hoy cada caso parecido (un huésped que llega sin limpieza, un código que no abre) se vuelve a pensar con la IA o se le vuelve a preguntar a Juan o al equipo.
+**Qué se sabe ya (hechos con su fuente):**
+- Recetas (apps-script/recetas.js, issue #396): Alma ya repite sin IA un pedido de Juan que salió bien, pero solo si todo lo que hizo se puede repetir igual (música, tareas, Epi, archivos); nunca mensajes, lecturas, borrar ni pagar.
+- Macros y su mejora continua (apps-script/mejoramacros.js, specs/2026-12-08-mejora-continua): pasos del navegador que Alma repite; el Equipo de ahorro y mejora continua saca la versión directa y una regla sin red decide si reemplaza a la original.
+- Decisión del equipo (glosario): los casos de huéspedes que esperan al equipo se resuelven con respuestas A, B o C; ahí queda cómo se resolvió cada caso.
+- Skills (glosario): carpetas de saber para tareas repetitivas, con script sin IA.
+- Regla fija: nunca se manda nada a huéspedes, equipo ni terceros sin el sí de Juan para ese texto.
+**Qué no se sabe todavía:** cuándo un problema cuenta como «resuelto bien»; si Alma sigue el hábito sola o lo propone y espera; de dónde se aprenden (casos de huéspedes, avisos, decisiones del equipo, sesiones de Claude); cómo conviven con Recetas y Macros.

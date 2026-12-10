@@ -1502,6 +1502,31 @@
     .tb-barra #tb-b-tablero svg { width: 40px; height: 40px; }
     .tb-barra #tb-b-pend { position: fixed; right: calc(30px + env(safe-area-inset-right)); top: calc(72% - 28px); }
   }
+  /* La franja de apps (Juan, 10-dic-2026: «solo va a verse el botón de Tablero más grande a la izquierda y el botón de Centro
+     de mando a la derecha, ambos fijos. En el centro… Translation y Navegación… scroll horizontal»; Hub #1513): solo en el
+     teléfono; en medio, con scroll de lado y 2 a la vista. El Centro de mando se vuelve un círculo de 60 px (icono y su
+     número) para que el Tablero (76 px) sea el más grande. Liviana (Hub #1367): sin backdrop-filter ni will-change. */
+  .tb-apps { display: none; }
+  @media (max-width: 899px), (max-height: 599px) {
+    html[data-tb="b"] .tb-apps { display: flex; flex: 1 1 auto; min-width: 0; gap: 8px; padding: 6px 2px 14px; margin: 0 -2px -8px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; pointer-events: auto;
+      -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
+    .tb-apps::-webkit-scrollbar { display: none; }
+    .tb-apps.tb-fin { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 100%); }
+    .tb-apps.tb-medio { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+    .tb-barra .tb-apps button { flex: 0 0 calc((100% - 8px) / 2); height: 56px; padding: 0; border-radius: 28px; flex-direction: column; justify-content: center; gap: 3px; font-size: 11px; scroll-snap-align: start;
+      box-shadow: 0 7px 10px -6px rgba(40,30,25,.38), 0 2px 4px rgba(40,30,25,.14), inset 0 2px 4px rgba(255,255,255,.55); }
+    .tb-barra .tb-apps button[hidden] { display: none; }
+    .tb-barra .tb-apps button svg { width: 22px; height: 22px; }
+    .tb-barra .tb-apps button:active { transform: scale(.95); }
+    .tb-barra #tb-b-pend { flex: none; width: 60px; height: 60px; padding: 0; border-radius: 50%; justify-content: center; gap: 0; font-size: 0; }
+    .tb-barra #tb-b-pend svg { width: 24px; height: 24px; }
+    .tb-barra #tb-b-pend .tb-n { position: absolute; top: -3px; right: -3px; font-size: 11px; }
+    html[data-tb="b"] .tb-barra { gap: 10px; }
+  }
+  /* Cuando la barra se aparta (llamada, chat, roca suelta, esferas, entrando), la franja tampoco recibe el dedo */
+  html[data-tb="b"]:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) .tb-apps,
+  html[data-tb="b"]:is(.tv-on, .tvb-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) .tb-apps,
+  html[data-tb="b"]:has(body.orbita-on) .tb-apps, html[data-tb="b"]:has(body.entrando) .tb-apps { pointer-events: none; }
   /* La hora de Valencia arriba, en 12 horas (js/alma-tablero.js la escribe con SAHora): en el lugar del saludo, que va
      primero; se aparta con Alma despierta, la roca minimizada, las esferas, la ventana del GIF y con el Tablero abierto. */
   #tb-hora { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 30; text-align: center; pointer-events: none;
@@ -1518,7 +1543,7 @@
   /* ── Con el Tablero abierto (html.tbo-on): lo del inicio se aparta; la roca sigue a la vista en su lugar del menú ── */
   html.tbo-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
   /* los botones de arriba, su riel de vidrio y la barra se van del todo (visibility: con opacity 0 seguían recibiendo toques) */
-  html.tbo-on :is(.ajustes, .lado-riel, .tb-barra, .tb-barra button, .ap-nubecita) { visibility: hidden !important; pointer-events: none !important; }
+  html.tbo-on :is(.ajustes, .lado-riel, .tb-barra, .tb-barra button, .tb-apps, .ap-nubecita) { visibility: hidden !important; pointer-events: none !important; }
   html.tbo-on #sa-nav-root :is(.san-ov-ui, .san-pendb) { visibility: hidden !important; pointer-events: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
@@ -1605,7 +1630,7 @@ window.AlmaLatido = (function () {
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><div class="tb-apps" id="tb-apps" role="group" aria-label="Apps"><button type="button" data-app="alice" aria-label="Traducción" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Traducción</button><button type="button" data-app="nav" aria-label="Navegación" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>Navegación</button><button type="button" data-app="musica" aria-label="Música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg>Música</button><button type="button" data-app="finanzas" aria-label="Finanzas" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18.5v-4M12 18.5v-8M18 18.5V5.5"/></svg>Finanzas</button><button type="button" data-app="spacio" aria-label="Spacio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9.5 7h1M13.5 7h1M9.5 11h1M13.5 11h1M9.5 15h1M13.5 15h1"/></svg>Spacio</button><button type="button" data-app="casa" aria-label="Casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Casa</button><button type="button" data-app="familia" aria-label="Familia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2.4 1.4-4 3-4s3 1.6 3 4"/></svg>Familia</button><button type="button" data-app="libros" aria-label="Libros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M8 19V5M12 19V7M15 7l4 12"/></svg>Libros</button><button type="button" data-app="enfoque" aria-label="Enfoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>Enfoque</button><button type="button" data-app="ciudades" aria-label="Ciudades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="3.5"/></svg>Ciudades</button></div><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -2931,6 +2956,8 @@ window.SAPulso = {
     AR.abierta = on; $("areas").classList.toggle("on", on); $("areas").setAttribute("aria-hidden", on ? "false" : "true"); avisoMostrar();
     if (on) { AR.area = area || null; EO.sel = null; areasPintar(); $("a-cuerpo").scrollTop = 0; areasCargar().then(function () { if (AR.abierta) areasPintar(); }); }
   }
+  /* la franja de apps de la barra de abajo (Hub #1513) abre Finanzas aquí */
+  window.AlmaAreas = { abrir: function (k) { areasAbrir(true, k); }, puede: function () { return esPrincipalYa(); } };
   $("a-cerrar").onclick = function () { areasAbrir(false); };
   $("a-atras").onclick = function () { AR.area = null; EO.sel = null; areasPintar(); };
 
@@ -5947,6 +5974,8 @@ window.SAPulso = {
   AlmaApertura.antes(colUbicar); setTimeout(colUbicar, 700); AlmaLatido(colUbicar, 1200); addEventListener("resize", colUbicar);
   if (NATIVA) $("b-nav").hidden = false;
   /* Navegador: la búsqueda lista en la app, con Alma en tu lugar de siempre del navegador. */
+  /* también lo usa la franja de apps de la barra de abajo (Navegación, Hub #1513) */
+  window.AlmaNavegador = function () { $("b-nav").onclick(); };
   $("b-nav").onclick = function () {
     var pos = (/(?:^|;\s*)sa_nav_pos=([a-z]{2})/.exec(document.cookie) || [])[1];
     if (["tl", "tc", "tr", "ml", "mr", "bl", "br"].indexOf(pos) < 0) pos = "br";
@@ -6151,6 +6180,28 @@ window.SAPulso = {
   /* Pendientes de la barra: por la puerta de sa-nav (SANav.pendientes). Antes hacía click() en la burbuja escondida de
      sa-nav, que solo abre al soltar el dedo: no pasaba nada. */
   toque($("tb-b-pend"), function () { if (window.SANav && SANav.pendientes) SANav.pendientes(); });
+  /* La franja de apps (Juan, 10-dic-2026, Hub #1513): Tablero fijo a la izquierda, Centro de mando fijo a la derecha y en
+     medio las apps con scroll de lado; se ven primero Traducción y Navegación. Tocar (no deslizar: toque() ignora el swipe)
+     abre la app; las del Tablero lo abren directo en su pantalla. */
+  (function () {
+    var fr = $("tb-apps"); if (!fr) return;
+    var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
+    function tab(p) { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto && AlmaTablero.abierto()) AlmaTablero.ir(p); }
+    var HACE = {
+      alice: function () { try { webkit.messageHandlers.alma.postMessage({ accion: "alice" }); } catch (e) {} },   // Modo Alice
+      nav: function () { if (window.AlmaNavegador) AlmaNavegador(); },
+      finanzas: function () { if (window.AlmaAreas) AlmaAreas.abrir("finanzas"); }
+    };
+    Array.prototype.forEach.call(fr.querySelectorAll("button[data-app]"), function (b) {
+      var k = b.getAttribute("data-app");
+      if ((k === "alice" || k === "nav") && NATIVA) b.hidden = false;
+      toque(b, function () { (HACE[k] || function () { tab(k); })(); });
+    });
+    function principal() { var f = fr.querySelector('[data-app="finanzas"]'); if (f) f.hidden = !(window.AlmaAreas && AlmaAreas.puede()); }
+    principal(); setTimeout(principal, 1500); AlmaLatido(principal, 30000);
+    function bordes() { var x = fr.scrollLeft, m = fr.scrollWidth - fr.clientWidth; fr.classList.toggle("tb-fin", m > 2 && x >= m - 2); fr.classList.toggle("tb-medio", x > 2 && x < m - 2); }
+    fr.addEventListener("scroll", bordes, { passive: true }); bordes();
+  })();
   html.setAttribute("data-tb", "b");
   AlmaLatido(pintar, 30000); setTimeout(pintar, 1500);
   /* La entrada (el drop) ya no va sola a los 900 ms: la da La apertura cuando todo está listo (AlmaApertura). */

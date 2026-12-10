@@ -77,6 +77,7 @@ solo lo ve el Kindle o no existe, y lo trae el ticket indicado. Son **76 opcione
 | 2 | La hora de Valencia y la fecha arriba; se apartan mientras asoma el GIF | arriba al centro | arriba, en una línea | existe (en el aparato) | T1 |
 | 3 | Botón **Tablero** redondo y grande, a media altura, del lado donde se abre el menú | a la izquierda, en la zona del pulgar | redondo, abajo a la izquierda, en la zona del pulgar | — | T1 |
 | 4 | **Pendientes** a la derecha, con su número (suma lo que espera y los avisos nuevos) | a la derecha | en la barra de abajo, como hoy | existe (`inicio`: pend + noti) | T1 |
+| 4b | **Barra del inicio** (Hub #1513, Juan 10-dic-2026): en medio, la franja de apps con scroll de lado (Traducción y Navegación primero; luego Música, Finanzas y las demás) | no cambia | entre el Tablero y el Centro de mando (redondo, 60 px) | — | T1 |
 | 5 | Botones de los lados: Carpeta, Navegador y Compañero a la izquierda; Modo calle y Conferencia a la derecha, a la altura de la roca | en sus rieles de vidrio | en sus rieles, como hoy | existe (#788) | T1 |
 | 6 | Los botones del inicio tienen la física de los bloques: la roca los empuja y vuelven | sí | sí | existe (`js/alma-fisica.js`) | T1 |
 

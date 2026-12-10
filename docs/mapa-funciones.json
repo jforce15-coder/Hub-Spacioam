@@ -172,6 +172,15 @@
       "revisiones": [".github/tablero.js"]
     },
     {
+      "id": "barra-inicio",
+      "funcion": "Barra del inicio (franja de apps)",
+      "app": "Alma",
+      "para_juan": "En el teléfono, la barra de abajo muestra Tablero a la izquierda, Centro de mando a la derecha y en medio Traducción y Navegación; deslizar muestra Música y Finanzas.",
+      "como_verificar": ["Abre la app de Alma en el iPhone, en el inicio.", "Abajo: el Tablero grande a la izquierda, el Centro de mando redondo a la derecha y en medio Traducción y Navegación.", "Desliza la parte de en medio: aparecen Música, Finanzas y las demás; Tablero y Centro de mando no se mueven.", "Toca Música: abre el Tablero directo en Música."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-apps"] },
+      "revisiones": [".github/tablero.js"]
+    },
+    {
       "id": "tu-dia",
       "funcion": "Tu día de un vistazo",
       "app": "Alma",

@@ -93,6 +93,24 @@ for (const k of ['a', 'b', 'c']) {
   ok(a.valencia.tam === '4x1' && a.valencia.y === 0 && t.valencia.y === 0 && t.valencia.w === 374, '3 · A: Valencia arriba en 4 columnas (iPad) y en las 2 (teléfono), con Guatemala y el clima dentro');
 }
 
+/* 2b · la barra del inicio en el teléfono (Juan, 10-dic-2026; Hub #1513): Tablero fijo a la izquierda, en medio la franja
+   de apps con scroll de lado (2 a la vista: Traducción y Navegación primero) y el Centro de mando fijo a la derecha */
+{
+  const nav = (/<nav class="tb-barra"[\s\S]*?<\/nav>/.exec(INI) || [''])[0];
+  const iT = nav.indexOf('id="tb-b-tablero"'), iF = nav.indexOf('<div class="tb-apps"'), iP = nav.indexOf('id="tb-b-pend"');
+  ok(iT >= 0 && iF > iT && iP > iF, '2b · la barra: Tablero · franja de apps · Centro de mando, en ese orden');
+  const apps = [...nav.matchAll(/data-app="([a-z]+)"/g)].map((m) => m[1]);
+  ok(apps[0] === 'alice' && apps[1] === 'nav' && apps.includes('musica') && apps.includes('finanzas'),
+    '2b · la franja empieza con Traducción (alice) y Navegación (nav) y trae Música y Finanzas al deslizar');
+  ok(/\.tb-apps \{ display: none; \}/.test(INI) && /@media \(max-width: 899px\), \(max-height: 599px\) \{\s*html\[data-tb="b"\] \.tb-apps \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/.test(INI)
+    && /\.tb-barra \.tb-apps button \{ flex: 0 0 calc\(\(100% - 8px\) \/ 2\);/.test(INI),
+    '2b · la franja solo en el teléfono, con scroll de lado y 2 apps a la vista');
+  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: 60px; height: 60px;/.test(INI) && /\.tb-barra #tb-b-tablero \{ flex: none; width: 76px; height: 76px;/.test(INI),
+    '2b · en el teléfono el Tablero (76 px) es más grande que el Centro de mando (60 px)');
+  ok(/html\.tbo-on :is\([^)]*\.tb-apps[^)]*\) \{ visibility: hidden !important;/.test(INI), '2b · con el Tablero abierto la franja también se va');
+  ok(/fr\.querySelectorAll\("button\[data-app\]"\)[\s\S]{0,200}toque\(b, /.test(INI), '2b · los botones de la franja abren con toque(): deslizar no abre nada');
+}
+
 /* 4 · la roca */
 ok(/SANav\.escena\(\{ x: \(h\.x \+ h\.w \/ 2\) \/ W, y: \(h\.y \+ h\.h \/ 2\) \/ H, s: T\.tel \? 46 : 74 \}\)/.test(TAB),
   '4 · la roca va al hueco del menú con su tamaño chico (74 px iPad · 46 px teléfono); SANav.escena la achica en su lugar y nunca cambia de tamaño al viajar');

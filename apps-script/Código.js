@@ -2489,7 +2489,8 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
+  segundaMirada_: 'Segunda mirada', consejeroPedir_: 'Consejero' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
   /* aprender es el disparador de cada hora y corre muchas tareas (memoria, rutina de la hora, agentes…): lo que no tiene
@@ -2502,6 +2503,7 @@ function funcionIA_() {
 function precioIA_(modelo) {
   const m = String(modelo || '').toLowerCase();
   try { const x = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_PRECIOS') || '{}'); const k = Object.keys(x).find(k => m.indexOf(k.toLowerCase()) >= 0); if (k) return x[k]; } catch (e) {}
+  if (/fable/.test(m)) return [15, 75];   // Consejero (consejero.js): estimado alto hasta que IA_PRECIOS diga el real
   if (/opus-4-[5-9]|opus-[5-9]/.test(m)) return [5, 25];
   if (/opus/.test(m)) return [15, 75];
   if (/sonnet-5/.test(m)) return [2, 10];   // Sonnet 5 y 5.5 (el Modo Creator, creator.js)
@@ -2530,6 +2532,7 @@ function registrarUso_(o) {
   const usd = o.usd != null && o.usd !== '' ? Number(o.usd) : costoIA_(o.modelo, u, o);
   const fila = [(o.t ? new Date(o.t) : new Date()).toISOString(), s_(o.app) || 'ALMA', s_(o.funcion).slice(0, 80) || 'Otro', s_(o.detalle || USO_DET_).slice(0, 120) + (o.fotos ? ' · ' + o.fotos + ' foto(s)' : ''), s_(o.ref || USO_REF_).slice(0, 80),
     s_(o.modelo), Number(u.input_tokens) || 0, Number(u.output_tokens) || 0, Number(u.cache_read_input_tokens) || 0, Number(u.cache_creation_input_tokens) || 0, Math.round(usd * 1e6) / 1e6, Number(o.ms) || '', o.ok === false ? 'no' : 'si'];
+  try { if (typeof reciboUso_ === 'function') reciboUso_(o.modelo, usd); } catch (e) {}   // el recibo del pedido suma cerebro y costo (recibos.js)
   if (typeof USO_LUEGO_ !== 'undefined' && USO_LUEGO_ && usoLuegoGuardar_(fila)) return;   // la voz rápida: se anota después (vozfluida.js)
   hojaCrear_('IA_USO', USO_CAB_).appendRow(fila);
 }
@@ -6275,6 +6278,7 @@ function dsBotApi_(body) {
       case 'voz_tarjetas': return json_(ttStats_());   // cuántos turnos tuvieron tarjeta y de qué tipo (tarjetaturno.js)
       case 'segundo_plano_traza': return json_(spRobotTraza_());   // las últimas salidas del segundo plano: pasos y tiempos, sin textos (segundoplano.js)
       case 'segundo_plano_prueba': return json_(spRobotPrueba_(body));   // la salida completa con un administrador de prueba: sin tarjeta, WhatsApp ni ElevenLabs (segundoplano.js)
+      case 'catalogo_skills': return json_(catalogoSkills_());   // catalogoskills.js (10-dic-2026)
       case 'voz_traza': return json_({ ok: true, traza: JSON.parse(CacheService.getScriptCache().get('voz_traza') || '[]'), sync: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_SYNC') || '{}') });
       case 'voz_sync': return json_({ voz: vozSyncPrompt_(true), herramientas: (function () { try { return vozHerramientasSiCambiaron_(); } catch (e) { return { ok: false, error: String(e) }; } })(), proteccion: vozProteccionSiCambio_(true), acceso: vozAccesoSiCambio_(true), familia: familiaSyncPrompt_(true), claudio: claudioSyncSiToca_(true) });
       case 'familia_sync': return json_(familiaSyncPrompt_(true));

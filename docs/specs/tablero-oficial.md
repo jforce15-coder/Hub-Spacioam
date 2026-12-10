@@ -28,6 +28,10 @@ que junta en UNA llamada lo que hoy solo ve el Kindle (clima, Hoy en Spacio, Cas
 El bento vivo del reposo y el Tablero del teléfono se borran en el mismo cambio que pone el Tablero (T1): nunca hay dos
 tableros vivos ni un interruptor entre ellos.
 
+**Motion Insignia (Juan, 10-dic-2026; Decisión 027):** en el teléfono la barra muestra el nombre de la opción del principio;
+al deslizarla aparece el del que llega y se esconde el que pasó, y al soltar esa pantalla se abre. La píldora viaja como gota
+y la pantalla nueva entra de lado (`SAMov.insignia` y `SAMov.pantalla`); en el iPad, la píldora baja por el menú de la izquierda.
+
 ## 3. Árbol de decisiones
 
 ### Tinta (ya decidido)

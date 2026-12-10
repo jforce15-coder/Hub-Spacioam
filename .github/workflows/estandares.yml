@@ -182,6 +182,10 @@ jobs:
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
 
+      - name: Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 027)
+        # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
+        run: node .github/motion-insignia.js
+
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
         run: node .github/escritorio.js apps-script

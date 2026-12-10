@@ -12,11 +12,12 @@ Principio del design system de Spacio AM (ver `readme.md` → Principios). Viene
 | 2 | **El toque se siente** | Al tocar algo que importa, un «pop» corto confirma que llegó. | «Ya está», «Ya lo hice», Unir y «Me gusta». | `.sa-pop` |
 | 3 | **Sale de donde tocaste** | Un menú o una hoja crece desde el botón que lo abrió, no aparece del centro. | El abanico de la roca, los menús «Más» y las tarjetas que se abren. | `--origen` y `.sa-desde` |
 | 4 | **El no se ve antes de leerlo** | Un error sacude el campo y lo pinta de rojo; la sacudida dice «no» antes del texto. | Contraseña mala, código vencido y un campo obligatorio vacío. | `.sa-sacude` y `SAMov.sacudir(el)` |
-| 5 | **La píldora viaja** | Al cambiar de pestaña o de filtro, el marcador se desliza de una a otra, y el ojo lo sigue. | Pestañas de Hoy (Programa · Registros) y los filtros por esfera. | `.sa-pildora` y `SAMov.pildora(barra, activo)` |
+| 5 | **La píldora viaja** | Al cambiar de pestaña o de filtro, el marcador viaja de una a otra con el Motion Insignia (regla 7), y el ojo lo sigue. | Pestañas de Hoy (Programa · Registros) y los filtros por esfera. | `.sa-pildora` y `SAMov.pildora(barra, activo)` |
 | 6 | **Nada salta** | Al quitar una fila, el hueco se cierra suave; lo de abajo sube sin brincar y no pierdes tu lugar. | Pendientes al marcar «Ya está», correos y listas de reservas. | `SAMov.quitar(el, listo)` |
+| 7 | **Motion Insignia** | «Aquí estabas, ahora estás aquí», como una gota que se pasa: la píldora se estira, se adelgaza, rebota corto y se asienta; el nombre crece; la pantalla nueva entra de lado (Juan, 10-dic-2026; Decisión 027). | Barra y menú del Tablero, pestañas, filtros y transiciones de pantalla. | `SAMov.insignia(barra, activo, opts)`, `SAMov.pantalla(sale, entra, dir)` y `.sa-insignia-nom` |
 
 ## El cuidado (lo que el video no dice)
-- **Calma antes que juego.** Spacio AM es sereno: el resorte se pasa como mucho un 4 %, nunca rebota dos veces y nunca se usa en contenido que entra solo (textos, tarjetas que cargan). Ahí van `--ease` y un fade corto.
+- **Calma antes que juego.** Spacio AM es sereno: el resorte se pasa como mucho un 4 %, nunca rebota dos veces y nunca se usa en contenido que entra solo (textos, tarjetas que cargan). Ahí van `--ease` y un fade corto. La excepción de marca es el **Motion Insignia** (regla 7): un solo rebote corto (≤ 6 %), ≤ 520 ms.
 - **Corto.** Toques y errores, ≤ 300 ms. Hojas y menús, ≤ 400 ms. Nada hace esperar a la persona.
 - **El estallido es raro.** El «pop» va solo en acciones que resuelven algo; en cada toque cansa.
 - **El movimiento nunca va solo.** La sacudida siempre lleva el texto del error y el color (lectores de pantalla y quien no la vio). El hueco que se cierra solo se cierra después de que el servidor aceptó, o se deshace con aviso (regla 1 de `velocidad.md`).

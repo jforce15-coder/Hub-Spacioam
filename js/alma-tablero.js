@@ -7,7 +7,8 @@
      (74 px), baja a su lugar abajo del menú. La tecla T lo abre y lo cierra.
    · Teléfono (lo demás; P3 = B, Juan 5-dic-2026): el mismo botón, redondo y abajo a la izquierda, se estira de lado y se
      vuelve una barra abajo, donde llega el pulgar: la roca chica (46 px) al principio, los iconos que se deslizan de lado y
-     «‹ Alma» al final. Los mismos bloques, en el mismo orden, en 2 columnas que se deslizan hacia abajo.
+     «‹ Alma» al final. La opción del principio de la barra muestra su nombre y la selección sigue al deslizar (al soltar, esa
+     pantalla se abre); entre una y otra, el Motion Insignia (ds/movimiento.js, Decisión 027). Los mismos bloques, en el mismo orden, en 2 columnas que se deslizan hacia abajo.
    · La roca: SANav.escena la achica en su lugar y luego viaja (nunca cambia de tamaño al viajar); al cerrar vuelve al
      revés. Sigue siendo la roca: tocarla es hablar con Alma. «‹ Alma», la tecla T o Esc cierran. Pendientes y las hojas
      van encima del Tablero; la conversación y las esferas lo cierran.
@@ -166,12 +167,15 @@
     ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;border-radius:26px;background:var(--tbo-rail);backdrop-filter:blur(var(--tbo-blur)) saturate(1.3);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.3);box-shadow:inset 0 0 0 1px var(--tbo-borde);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;transition:opacity .22s ease}",
     ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:inherit;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .2s}",
     ".tbo-rail button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
-    ".tbo-rail button.tbo-on{background:var(--tbo-activo);color:var(--tbo-activo-tx);font-weight:600}",
+    ".tbo-rail button.tbo-on{color:var(--tbo-activo-tx);font-weight:600}",
+    /* Motion Insignia (Decisión 027): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
+    ".tbo-rail [data-p]{position:relative;z-index:1}.tbo-insignia{background:var(--tbo-activo);border-radius:18px}",
+    ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail button:active{transform:scale(.94)}",
     ".tbo-rail .tbo-volver{flex:none;height:46px;margin-bottom:8px;grid-auto-flow:column;gap:3px;font-weight:600;background:rgba(127,127,127,.18)}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
     ".tbo-hueco{flex:none;height:88px;width:100%;margin-top:auto}",
-    ".tbo-tira{display:contents}",
+    ".tbo-tira{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 auto;min-height:0;width:100%}",
     "html.tbo-morf .tbo-rail{opacity:0;transition:none}",
     ".tbo-rail.tbo-llega button{animation:tbo-izq .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}",
     "@keyframes tbo-izq{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}",
@@ -182,8 +186,8 @@
     ".tbo-funde .tbo-ico svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     /* las pantallas */
     ".tbo-pantallas{position:absolute;left:calc(120px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}",
-    ".tbo-pantalla{position:absolute;inset:0;opacity:0;pointer-events:none;transform:translateX(26px);visibility:hidden;transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}",
-    ".tbo-pantalla.tbo-on{opacity:1;pointer-events:auto;transform:none;visibility:visible;transition-delay:0s}",
+    ".tbo-pantalla{position:absolute;inset:0;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}",
+    ".tbo-pantalla.tbo-on{opacity:1;pointer-events:auto;visibility:visible;transition-delay:0s}",
     "html.tbo-morf .tbo-pantallas{opacity:0}.tbo-pantallas{transition:opacity .5s ease}",
     /* el bloque: vidrio con sombra de tope fijo (nunca crece: Hub #1367) */
     ".tbo-c{position:absolute;box-sizing:border-box;border-radius:26px;background:var(--tbo-card);backdrop-filter:blur(var(--tbo-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.35);box-shadow:inset 0 0 0 1px var(--tbo-borde),0 20px 40px -28px rgba(0,0,0,.45);padding:20px 22px;overflow:hidden;min-width:0;min-height:0;container-type:size;cursor:pointer}",
@@ -277,7 +281,7 @@
     ".tbo-puntos button[aria-selected=true]::before{opacity:.9;width:20px;border-radius:4px}",
     /* Ajustes del Tablero y las pantallas que todavía no llegan */
     ".tbo-pan{position:absolute;inset:0;display:grid;align-content:start;gap:14px}",
-    ".tbo-pan .tbo-c{position:relative;cursor:default}",
+    ".tbo-pan .tbo-c{position:relative;cursor:default;container-type:normal}",
     ".tbo-pan h2{margin:6px 0 4px;font:300 34px/1.1 Valky,Georgia,serif}",
     ".tbo-aco{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}",
     ".tbo-aco button{border:0;border-radius:18px;padding:16px;text-align:left;background:rgba(127,127,127,.16);color:inherit;cursor:pointer;display:grid;gap:4px;transition:background .3s,color .3s,transform .15s}",
@@ -287,8 +291,11 @@
     /* ── El teléfono (Juan, 5-dic-2026: B): la barra abajo, donde llega el pulgar; la roca chica al principio, los iconos que
        se deslizan de lado y «‹ Alma» al final; los bloques en 2 columnas que se deslizan hacia abajo ── */
     ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
-    ".tbo-tel .tbo-tira{order:1;display:flex;flex:1 1 auto;min-width:0;height:100%;align-items:center;gap:2px;padding:0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 24px),transparent 100%)}",
+    ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0 4px;scroll-snap-type:x mandatory;scroll-padding-left:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
+    ".tbo-tel .tbo-tira::after{content:\"\";flex:none;width:calc(100% - 120px);height:1px}",
+    ".tbo-tel .tbo-rail [data-p]{width:auto;min-width:50px;height:48px;padding:0 13px;grid-auto-flow:column;gap:0;font:600 13px Montserrat,sans-serif;scroll-snap-align:start}",
+    ".tbo-tel .tbo-rail .tbo-enfoque{gap:7px}.tbo-tel .tbo-insignia{border-radius:16px}.tbo-mide .sa-insignia-nom{transition:none!important}.tbo-tel .tbo-tira.tbo-lleva{scroll-snap-type:none}",
     ".tbo-tel .tbo-rail button{flex:none;width:50px;height:48px;min-height:0;border-radius:16px;font-size:0;gap:0}.tbo-tel .tbo-rail button svg{width:23px;height:23px}",
     ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;height:44px;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
     ".tbo-tel .tbo-hueco{order:0;width:46px;height:46px;margin:0}",
@@ -319,7 +326,7 @@
     var r = d.createElement("div"); r.className = "tbo"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Tablero");
     var rail = '<nav class="tbo-rail" aria-label="Menú del Tablero"><button type="button" class="tbo-volver" aria-label="Volver con Alma">' +
       svg('<path d="M15 5l-7 7 7 7"/>') + "Alma</button>" +
-      '<div class="tbo-tira">' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + m[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="tbo-tira"><i class="sa-pildora tbo-insignia" aria-hidden="true"></i>' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + '<span class="tbo-nom sa-insignia-nom">' + m[1] + "</span></button>"; }).join("") + "</div>" +
       '<i class="tbo-hueco" aria-hidden="true"></i></nav>';
     var blq = BLOQUES.map(function (k, i) { return '<div class="tbo-c tbo-' + k + (k === "valencia" ? " tbo-val" : k === "guate" ? " tbo-gua" : k === "imagen" ? " tbo-imagen" : k === "familia" ? " tbo-fam" : "") + '" data-k="' + k + '" style="--i:' + i + '"></div>'; }).join("");
     r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div>' + rail +
@@ -347,6 +354,9 @@
     /* toques */
     $(".tbo-volver").addEventListener("click", function () { cerrar(); });
     $$(".tbo-rail [data-p]").forEach(function (b) { b.addEventListener("click", function () { ir(b.getAttribute("data-p")); }); });
+    var tira = $(".tbo-tira");
+    tira.addEventListener("scroll", deslizando, { passive: true });
+    tira.addEventListener("scrollend", soltar);
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
     var LLEVA = { valencia: "ciudades", guate: "ciudades", agenda: "enfoque", sonando: "musica", casa: "casa", spacio: "spacio", familia: "familia" };
@@ -572,13 +582,71 @@
     if (T.el) { $$(".tbo-aco button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-aco") === k ? "true" : "false"); }); colocar(); if (cambia && T.abierto) entrar(); }
     return k;
   }
-  function ir(p) {
+  /* ── Motion Insignia (Juan, 10-dic-2026): la gota líquida entre selecciones y el nombre que aparece en el principio de la
+     barra. Decisión 027 (docs/decisiones/027-motion-insignia.md). La píldora y la entrada de pantalla salen de ds/movimiento.js (SAMov.insignia y
+     SAMov.pantalla): aquí solo se dice a dónde van. ── */
+  function botonDe(p) { return $('.tbo-tira [data-p="' + p + '"]'); }
+  /* Teléfono: el botón del principio muestra su nombre (.tbo-enfoque). Devuelve dónde queda ya crecido (para la gota):
+     se mide con el nombre ya abierto, sin transición, y se vuelve atrás para que el nombre crezca de verdad. */
+  function enfoque(b, anima) {
+    var bs = $$(".tbo-tira [data-p]"), tira = $(".tbo-tira"), viejo = T.enf;
+    var pon = function (x) { bs.forEach(function (y) { var on = y === x; y.classList.toggle("tbo-enfoque", on); y.classList.toggle("sa-insignia-on", on); }); };
+    tira.classList.add("tbo-mide"); pon(b);
+    var dest = b ? { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight } : null;
+    if (anima !== false && viejo !== b) { pon(viejo); void tira.offsetWidth; tira.classList.remove("tbo-mide"); pon(b); }
+    else tira.classList.remove("tbo-mide");
+    T.enf = b; return dest;
+  }
+  function insignia(b, dest, quieta) {
+    if (!b || !w.SAMov || !SAMov.insignia) return;
+    SAMov.insignia($(".tbo-tira"), b, { eje: T.tel ? "x" : "y", destino: dest, quieto: quieta });
+  }
+  /* Poner la píldora y el nombre en su lugar sin animar (al abrir y al cambiar de tamaño) */
+  function seleccion() {
+    if (!T.el) return; var b = botonDe(T.p), tira = $(".tbo-tira"); if (!b) return;
+    var dest = T.tel ? enfoque(b, false) : (enfoque(null, false), null);
+    if (T.tel && dest) { T.llevando = true; tira.scrollLeft = Math.max(0, dest.x - 4); clearTimeout(T.tl); T.tl = setTimeout(function () { T.llevando = false; }, 200); }
+    insignia(b, dest, true);
+  }
+  /* Al deslizar la barra del teléfono: el botón que llega al principio muestra su nombre y la píldora lo sigue (una vez
+     por cuadro, en el bucle compartido); al soltar, esa pantalla se abre. */
+  function deslizando() {
+    if (!T.tel || !T.abierto) return;
+    if (!T.mira) { T.mira = true; tarea(function () { T.mira = false; mirar(); return false; }); }
+    clearTimeout(T.ts); T.ts = setTimeout(soltar, 140);
+  }
+  function mirar() {
+    if (T.llevando || !T.el) return;
+    var x = $(".tbo-tira").scrollLeft + 4, mejor = null, dm = 1e9;
+    if (T.enf && Math.abs(T.enf.offsetLeft - x) < 18) return;   // histéresis: el de ahora se queda si sigue cerca
+    $$(".tbo-tira [data-p]").forEach(function (b) { var dd = Math.abs(b.offsetLeft - x); if (dd < dm) { dm = dd; mejor = b; } });
+    if (mejor && mejor !== T.enf) insignia(mejor, enfoque(mejor));
+  }
+  function soltar() {
+    clearTimeout(T.ts);
+    if (!T.tel || !T.abierto || T.llevando || !T.enf) return;
+    var p = T.enf.getAttribute("data-p"); if (p !== T.p) ir(p, true);
+  }
+  function ir(p, deslizo) {
     if (!T.el) return;
-    var id = HECHAS[p] ? p : "otra"; T.p = p;
+    var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
     if (id === "otra") { var nm = MENU.filter(function (m) { return m[0] === p; })[0]; $(".tbo-otra b").textContent = nm ? nm[1] : p; $(".tbo-otra span").textContent = (FALTA_P[p] || "") + " Llega pronto al Tablero."; }
     T.el.setAttribute("data-pantalla", id);
     $$(".tbo-rail [data-p]").forEach(function (b) { b.classList.toggle("tbo-on", b.getAttribute("data-p") === p); });
     $$(".tbo-pantalla").forEach(function (s) { s.classList.toggle("tbo-on", s.getAttribute("data-p") === id); });
+    var nueva = $(".tbo-pantalla.tbo-on"), b = botonDe(p);
+    if (T.abierto && antes !== p) {
+      var ix = function (k) { for (var i = 0; i < MENU.length; i++) if (MENU[i][0] === k) return i; return 0; };
+      if (w.SAMov && SAMov.pantalla) SAMov.pantalla(vieja !== nueva ? vieja : null, nueva, ix(p) < ix(antes) ? -1 : 1);
+      var dest = T.tel ? enfoque(b) : null;
+      if (T.tel && !deslizo && dest) {
+        /* mientras la barra viaja sola, sin imán (el nombre que crece movería los imanes a medio camino) */
+        var tira = $(".tbo-tira"); T.llevando = true; clearTimeout(T.tl); tira.classList.add("tbo-lleva");
+        tira.scrollTo({ left: Math.max(0, dest.x - 4), behavior: RM ? "auto" : "smooth" });
+        T.tl = setTimeout(function () { tira.classList.remove("tbo-lleva"); T.llevando = false; }, 600);
+      }
+      insignia(b, dest);
+    }
     if (id === "inicio" && T.abierto) entrar();
   }
   /* La entrada: los bloques caen en su lugar uno tras otro y los números cuentan */
@@ -667,7 +735,7 @@
     var html = d.documentElement;
     estilo(false); acomodo(T.aco); relojes(true); pintar(); ir("inicio");
     html.classList.add("tbo-morf", "tbo-on"); T.el.setAttribute("aria-hidden", "false");
-    colocar(); entrar(); relojes(false);
+    colocar(); seleccion(); entrar(); relojes(false);
     morf(true);
     rocaAbajo(); despierta(); traer();
   }
@@ -698,7 +766,7 @@
   w.addEventListener("resize", function () {
     clearTimeout(T.rs); T.rs = setTimeout(function () {
       if (!T.abierto) return;
-      modo(); colocar(); rocaAbajo();
+      modo(); colocar(); seleccion(); rocaAbajo();
     }, 160);
   });
   d.addEventListener("keydown", function (e) {

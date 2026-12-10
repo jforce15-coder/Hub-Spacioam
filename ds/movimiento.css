@@ -31,10 +31,25 @@
 .sa-mal { border-color: var(--color-error, #C0392B) !important; box-shadow: 0 0 0 3px rgba(192,57,43,.12) !important; }
 /* 5 · la píldora viaja: .sa-pildora dentro de la barra (position: relative); SAMov.pildora() la mueve */
 .sa-pildora { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 999px; background: var(--fg, #3E3F3F); pointer-events: none;
-  transition: transform var(--resorte-d) var(--resorte), width var(--resorte-d) var(--resorte), height .2s ease; }
+  transition: transform var(--insignia-d, 420ms) var(--insignia-curva, var(--resorte)), width var(--insignia-d, 420ms) var(--insignia-curva, var(--resorte)), height .2s ease; }
+/* 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 027 (docs/decisiones/027-motion-insignia.md)): la gota líquida que viaja entre selecciones (SAMov.insignia),
+   el nombre que aparece creciendo (.sa-insignia-nom dentro de un .sa-insignia-on) y la entrada de pantalla (SAMov.pantalla).
+   Liviano: solo transform, opacity y el ancho; sin blur ni will-change en lo que se mueve. */
+.sa-insignia-nom { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 0; opacity: 0; transform: scale(.7); transform-origin: 0 50%;
+  transition: max-width var(--insignia-d, 520ms) var(--insignia-curva, ease), opacity 220ms ease, transform var(--insignia-d, 520ms) var(--insignia-curva, ease); }
+.sa-insignia-on .sa-insignia-nom { max-width: 110px; opacity: 1; transform: none; }
+.sa-insignia-entra { animation: sa-insignia-entra var(--insignia-pantalla-d, 480ms) var(--ease, ease) both; }
+@keyframes sa-insignia-entra {
+  0% { opacity: 0; transform: translate(calc(var(--insignia-dir, 1) * 28px), 0) scale(.97, 1.03); }
+  55% { opacity: 1; transform: translate(calc(var(--insignia-dir, 1) * -4px), 0) scale(1.012, .992); }
+  80% { transform: translate(calc(var(--insignia-dir, 1) * 1px), 0) scale(.998, 1.002); }
+  100% { opacity: 1; transform: none; } }
+.sa-insignia-sale { animation: sa-insignia-sale 220ms ease both; }
+@keyframes sa-insignia-sale { to { opacity: 0; transform: translate(calc(var(--insignia-dir, 1) * -14px), 0) scale(.985); } }
 /* 6 · nada salta: SAMov.quitar() cierra el hueco */
 .sa-se-va { overflow: hidden; transition: height 240ms var(--ease, ease), opacity 160ms ease, margin 240ms var(--ease, ease), padding 240ms var(--ease, ease); }
 @media (prefers-reduced-motion: reduce) {
   .sa-pop, .sa-desde, .sa-sacude { animation: none; }
-  .sa-interruptor span::after, .sa-pildora, .sa-se-va { transition: none; }
+  .sa-interruptor span::after, .sa-pildora, .sa-se-va, .sa-insignia-nom { transition: none; }
+  .sa-insignia-entra, .sa-insignia-sale { animation: none; }
 }

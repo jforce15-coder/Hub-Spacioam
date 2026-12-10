@@ -425,12 +425,13 @@ function usoLuegoVolcar_() {
 
 /* Cuánto suele tardar una herramienta (ms): lo aprendido (agHerrAprender_, caché de 6 h), lo conocido (AG_HERR_TARDA_) o, si
    no se sabe, FLUIDA_HERR_NUEVA_MS_ (antes 800: guardia 25-nov-2026, una herramienta sin tiempo aprendido tardó 10,3 s y la
-   app esperó 19 s; con 3 s, una desconocida solo empieza si ella y otra vuelta del modelo caben en FLUIDA_MS_). */
+   app esperó 19 s; con 3 s, una desconocida solo empieza si ella y otra vuelta del modelo caben en FLUIDA_MS_).
+   Las de AG_HERR_TARDA_ nunca bajan de su tabla (parte 5, 10-dic-2026). */
 var FLUIDA_HERR_NUEVA_MS_ = 3000;
 function fluidaHerrMs_(nombre) {
   var n = 0; try { n = Number(CacheService.getScriptCache().get('herr_ms_' + nombre)) || 0; } catch (e) {}
-  if (!n && typeof AG_HERR_TARDA_ === 'object' && AG_HERR_TARDA_) n = Number(AG_HERR_TARDA_[nombre]) || 0;
-  return n;
+  var t = (typeof AG_HERR_TARDA_ === 'object' && AG_HERR_TARDA_ && Object.prototype.hasOwnProperty.call(AG_HERR_TARDA_, nombre)) ? Number(AG_HERR_TARDA_[nombre]) || 0 : 0;
+  return Math.max(n, t);
 }
 function fluidaHerrTarda_(nombre) { return fluidaHerrMs_(nombre) || FLUIDA_HERR_NUEVA_MS_; }
 

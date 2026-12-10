@@ -533,3 +533,5 @@ Un solo proyecto: **pjmx8u88lr943** («Tablero oficial (iPad y teléfono)», Pro
 el Tablero oficial pjmx8u88lr943»: pjmx8vyl24527 (botón del Tablero), pjmx9irn7h182 (Tablero del teléfono), pjmx8vz2ax95
 (iPad dormidos), pjmx8vz81v722 (bloques que se empujan) y pjmx8unfpv655 (propiedades de los bloques; en pausa mientras otra
 sesión aligera su prueba, que T7 usa).
+
+10-dic-2026 · Menú del inicio (Juan): en el teléfono el botón del Tablero pasa a ser la primera opción de una barra con Música y Centro de mando (Motion Insignia).

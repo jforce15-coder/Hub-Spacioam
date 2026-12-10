@@ -1460,12 +1460,19 @@
      la zona del pulgar; la roca se queda al centro»; el Tablero oficial, docs/specs/tablero-oficial.md, T1): una barra abajo
      con el botón redondo del Tablero a la izquierda y Pendientes a la derecha. En el iPad y la computadora (900 × 600 o
      más) el botón redondo va a la izquierda, a media altura, y Pendientes a la derecha (prototipo v9, Juan 5-dic-2026: «Así
-     está perfecto»). Tocarlo abre el Tablero (js/alma-tablero.js): el botón se estira y se vuelve el menú. */
+     está perfecto»). Tocarlo abre el Tablero (js/alma-tablero.js): el botón se estira y se vuelve el menú.
+     Menú del inicio (Juan, 10-dic-2026): en el teléfono una barra con Tablero · Música · Centro de mando; la elegida dice
+     su nombre sobre la gota (Motion Insignia, Decisión 027 (docs/decisiones/027-motion-insignia.md)). */
   .tb-barra { display: none; }
-  html[data-tb="b"] .tb-barra { display: flex; position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); gap: 12px; justify-content: space-between; pointer-events: none; }
-  .tb-barra button { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 18px; border: 0; border-radius: 28px; font: 600 14px Montserrat, system-ui, sans-serif; color: #3E3F3F; cursor: pointer;
-    background: radial-gradient(120% 120% at 50% 20%, #F4F1EE 0%, #ECE8E3 55%, #E3DED8 100%); box-shadow: 0 12px 18px -6px rgba(40,30,25,.4), 0 3px 5px rgba(40,30,25,.16), inset 0 2px 4px rgba(255,255,255,.55); }
-  .tb-barra button svg { width: 22px; height: 22px; }
+  html[data-tb="b"] .tb-barra { display: flex; position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); height: 64px; box-sizing: border-box; padding: 0 8px; gap: 6px; align-items: center; border-radius: 32px; pointer-events: none; background: radial-gradient(120% 120% at 50% 20%, #F4F1EE 0%, #ECE8E3 55%, #E3DED8 100%); box-shadow: 0 12px 18px -6px rgba(40,30,25,.4), 0 3px 5px rgba(40,30,25,.16), inset 0 2px 4px rgba(255,255,255,.55); }
+  .tb-barra button { pointer-events: auto; position: relative; z-index: 1; flex: 0 0 52px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: transparent; color: #3E3F3F; font: 600 13px Montserrat, system-ui, sans-serif; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; transition: flex-grow var(--insignia-d, 520ms) var(--insignia-curva, ease), color .25s ease; }
+  .tb-barra button.sa-insignia-on { flex-grow: 1; color: #FFFDFB; }
+  .tb-barra .sa-insignia-nom { text-overflow: ellipsis; }
+  .tb-barra .sa-insignia-on .sa-insignia-nom { max-width: 160px; }
+  .tb-barra .tb-gota { background: #3E3F3F; box-shadow: 0 6px 14px -6px rgba(40,30,25,.45); }
+  .tb-barra button:not(.sa-insignia-on) .tb-n { position: absolute; top: 2px; right: 0; }
+  @media (prefers-reduced-motion: reduce) { .tb-barra button { transition: none; } }
+  .tb-barra button svg { width: 22px; height: 22px; flex: none; }
   .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #E9826A; color: #fff; font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center; }
   .tb-barra .tb-n:empty { display: none; }
   /* La barra va encima de la capa de Alma (z-index 892 > 890 de .san-ov en js/sa-nav.js y 891 de los satélites): con
@@ -1493,14 +1500,19 @@
     bottom: max(calc(56% - min(33vw, 20vh, 135px) - 135px), calc(max(18px, env(safe-area-inset-bottom) + 8px) + 98px)); }
   html[data-tb="b"] #sa-nav-root .san-pendb[data-a="pend"] { display: none !important; }
   html[data-tb="b"] #sa-nav-root .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
-  /* el botón redondo del Tablero (en el teléfono, 76 px abajo a la izquierda; Pendientes a su lado, a la derecha) */
-  html[data-tb="b"] .tb-barra { align-items: center; }
-  .tb-barra #tb-b-tablero { flex: none; width: 76px; height: 76px; padding: 0; border-radius: 50%; flex-direction: column; justify-content: center; gap: 3px; font-size: 11px; }
-  .tb-barra #tb-b-tablero svg { width: 26px; height: 26px; }
+  /* en el teléfono, el Tablero es la primera opción del Menú del inicio; en el iPad y la computadora, el botón redondo a la
+     izquierda (128 px) y Centro de mando y Música sueltos a la derecha, sin gota */
   @media (min-width: 900px) and (min-height: 600px) {
-    .tb-barra #tb-b-tablero { position: fixed; left: calc(34px + env(safe-area-inset-left)); top: calc(72% - 64px); width: 128px; height: 128px; gap: 6px; font-size: 15px; }
+    .tb-barra #tb-b-tablero { position: fixed; left: calc(34px + env(safe-area-inset-left)); top: calc(72% - 64px); width: 128px; height: 128px; padding: 0; border-radius: 50%; flex-direction: column; justify-content: center; gap: 6px; font-size: 15px; }
     .tb-barra #tb-b-tablero svg { width: 40px; height: 40px; }
+    html[data-tb="b"] .tb-barra { background: none; box-shadow: none; padding: 0; height: auto; border-radius: 0; }
+    .tb-barra .tb-gota { display: none; }
+    .tb-barra button:not(#tb-b-tablero) { flex: none; height: 56px; padding: 0 22px 0 18px; gap: 10px; border-radius: 28px; font-size: 14px; }
+    .tb-barra button, .tb-barra button.sa-insignia-on { color: #3E3F3F; background: radial-gradient(120% 120% at 50% 20%, #F4F1EE 0%, #ECE8E3 55%, #E3DED8 100%); box-shadow: 0 12px 18px -6px rgba(40,30,25,.4), 0 3px 5px rgba(40,30,25,.16), inset 0 2px 4px rgba(255,255,255,.55); }
+    .tb-barra .sa-insignia-nom { max-width: none; opacity: 1; transform: none; }
     .tb-barra #tb-b-pend { position: fixed; right: calc(30px + env(safe-area-inset-right)); top: calc(72% - 28px); }
+    .tb-barra #tb-b-musica { position: fixed; right: calc(30px + env(safe-area-inset-right)); top: calc(72% + 40px); }
+    .tb-barra button:not(.sa-insignia-on) .tb-n { position: static; }
   }
   /* La hora de Valencia arriba, en 12 horas (js/alma-tablero.js la escribe con SAHora): en el lugar del saludo, que va
      primero; se aparta con Alma despierta, la roca minimizada, las esferas, la ventana del GIF y con el Tablero abierto. */
@@ -1605,7 +1617,7 @@ window.AlmaLatido = (function () {
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" id="tb-menu" aria-label="Lo de siempre"><button type="button" id="tb-b-tablero" data-k="tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg><span class="sa-insignia-nom">Tablero</span></button><button type="button" id="tb-b-musica" data-k="musica" data-fisica="bloque" data-material="solido" aria-label="Música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg><span class="sa-insignia-nom">Música</span></button><button type="button" id="tb-b-pend" data-k="pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg><span class="sa-insignia-nom">Centro de mando</span><i class="tb-n" id="tb-n"></i></button><i class="sa-pildora tb-gota" aria-hidden="true"></i></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -3301,6 +3313,7 @@ window.SAPulso = {
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
+        document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // el Menú del inicio: Música abre Spotify en la app
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
@@ -6150,8 +6163,51 @@ window.SAPulso = {
   }
   /* Pendientes de la barra: por la puerta de sa-nav (SANav.pendientes). Antes hacía click() en la burbuja escondida de
      sa-nav, que solo abre al soltar el dedo: no pasaba nada. */
-  toque($("tb-b-pend"), function () { if (window.SANav && SANav.pendientes) SANav.pendientes(); });
+  /* El Menú del inicio (Juan, 10-dic-2026: «un menú abajo, similar al del tablero… música»): Tablero · Música · Centro de
+     mando. La elegida dice su nombre sobre la gota (Motion Insignia, SAMov.insignia; Decisión 027): tocar la lleva ahí y
+     abre; deslizar el dedo por la barra la mueve y al soltar abre donde quedó. En el iPad y la computadora, sin gota. */
+  var menu = $("tb-menu"), opciones = menu ? [].slice.call(menu.querySelectorAll("button[data-k]")) : [], elegida = $("tb-b-tablero"), ultArrastre = 0, arr = null;
+  function grande() { try { return matchMedia("(min-width: 900px) and (min-height: 600px)").matches; } catch (e) { return false; } }
+  /* adónde llega la gota: la elegida ocupa lo que dejan las demás (52 px cada una), sin esperar a que termine de crecer */
+  function destino(b) { var cs = getComputedStyle(menu), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, g = parseFloat(cs.columnGap) || 0, n = opciones.length, i = opciones.indexOf(b);
+    return { x: pl + i * (52 + g), y: (menu.clientHeight - 48) / 2, w: Math.max(52, menu.clientWidth - pl - pr - (n - 1) * (52 + g)), h: 48 }; }
+  function elegir(b, quieta) {
+    if (!b || !menu) return; elegida = b;
+    opciones.forEach(function (x) { x.classList.toggle("sa-insignia-on", x === b); });
+    if (grande() || !window.SAMov || !SAMov.insignia || !menu.clientWidth) return;
+    SAMov.insignia(menu, b, { eje: "x", destino: destino(b), quieto: !!quieta });
+  }
+  function musica() {
+    if (html.hasAttribute("data-spotify")) { try { webkit.messageHandlers.alma.postMessage({ accion: "spotify" }); } catch (e) {} return; }   // Spotify en la app (alma-app SpotifyVista.swift)
+    if (window.AlmaTablero) { AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("musica"); }   // sin la app: el Tablero en Música
+  }
+  function abrirOpcion(k) {
+    if (k === "tablero") { if (window.AlmaTablero) AlmaTablero.abrir(); }
+    else if (k === "musica") musica();
+    else if (window.SANav && SANav.pendientes) SANav.pendientes();
+  }
+  toque($("tb-b-tablero"), function () { elegir($("tb-b-tablero")); });   // lo abre AlmaTablero con su propio toque (js/alma-tablero.js)
+  toque($("tb-b-musica"), function () { elegir($("tb-b-musica")); musica(); });
+  toque($("tb-b-pend"), function () { elegir($("tb-b-pend")); if (window.SANav && SANav.pendientes) SANav.pendientes(); });
+  /* deslizar: más de 16 px de lado (el toque de un botón acepta hasta 14, así nunca hacen los dos) */
+  if (menu) {
+    menu.addEventListener("pointerdown", function (e) { var b = e.target.closest && e.target.closest("button[data-k]"); arr = b && !grande() ? { x: e.clientX, id: e.pointerId, va: false } : null; });
+    window.addEventListener("pointermove", function (e) {
+      if (!arr || e.pointerId !== arr.id) return;
+      if (!arr.va && Math.abs(e.clientX - arr.x) < 16) return;
+      arr.va = true;
+      var cerca = null, dm = 1e9;
+      opciones.forEach(function (b) { var r = b.getBoundingClientRect(), dd = Math.abs(e.clientX - (r.left + r.width / 2)); if (dd < dm) { dm = dd; cerca = b; } });
+      if (cerca && cerca !== elegida) elegir(cerca);
+    }, { passive: true });
+    var suelta = function (vale) { return function (e) { if (!arr || e.pointerId !== arr.id) return; var a = arr; arr = null; if (!a.va) return; ultArrastre = Date.now(); if (vale) abrirOpcion(elegida.getAttribute("data-k")); }; };
+    window.addEventListener("pointerup", suelta(true)); window.addEventListener("pointercancel", suelta(false));
+    /* el click que el iPhone arma después de deslizar (captura implícita del toque) no abre otra cosa */
+    menu.addEventListener("click", function (e) { if (Date.now() - ultArrastre < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
+    if (window.ResizeObserver) new ResizeObserver(function () { elegir(elegida, true); }).observe(menu);
+  }
   html.setAttribute("data-tb", "b");
+  elegir($("tb-b-tablero"), true); requestAnimationFrame(function () { elegir(elegida, true); });   // la gota empieza en «Tablero»
   AlmaLatido(pintar, 30000); setTimeout(pintar, 1500);
   /* La entrada (el drop) ya no va sola a los 900 ms: la da La apertura cuando todo está listo (AlmaApertura). */
   if (window.AlmaFisica) AlmaFisica.iniciar({ selector: "[data-fisica], .pob-s .an, #orbita > *",

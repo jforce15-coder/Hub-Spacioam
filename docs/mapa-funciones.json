@@ -167,7 +167,7 @@
       "funcion": "Tablero oficial",
       "app": "Alma",
       "para_juan": "Toco el botón redondo del Tablero: se estira y se vuelve el menú (a la izquierda en el iPad y la computadora, una barra abajo en el iPhone); veo Valencia con Guatemala y el clima, mi agenda, lo que necesita mi sí, los avisos y mis áreas, y Alma sigue a la vista, chiquita, en el menú.",
-      "como_verificar": ["En la app de Alma, toca el botón redondo «Tablero» (iPad: a la izquierda, a media altura; iPhone: abajo a la izquierda).", "El botón se estira y se vuelve el menú; Alma se achica en su lugar y baja a su lugar del menú, sin cambiar de tamaño mientras viaja.", "Arriba, Valencia en paletas de 12 horas con Guatemala y el clima dentro; los bloques sin datos dicen en una línea qué falta.", "Toca «‹ Alma» (o la tecla T): el menú vuelve a ser el botón redondo y Alma vuelve a su lugar con su tamaño."],
+      "como_verificar": ["En la app de Alma, toca el botón redondo «Tablero» (iPad: a la izquierda, a media altura; iPhone: la primera opción del Menú del inicio, abajo).", "El botón se estira y se vuelve el menú; Alma se achica en su lugar y baja a su lugar del menú, sin cambiar de tamaño mientras viaja.", "Arriba, Valencia en paletas de 12 horas con Guatemala y el clima dentro; los bloques sin datos dicen en una línea qué falta.", "Toca «‹ Alma» (o la tecla T): el menú vuelve a ser el botón redondo y Alma vuelve a su lugar con su tamaño."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
       "revisiones": [".github/tablero.js"]
     },
@@ -179,6 +179,29 @@
       "como_verificar": ["Abre el Tablero a 390 × 844: junto al icono de Inicio dice «Inicio».", "Desliza la barra a la izquierda: el nombre del que llega al principio aparece y el que pasó se esconde.", "Suelta: cambia a esa pantalla y la nueva entra de lado.", "En el iPad, toca Ajustes: la píldora baja como gota y la pantalla entra de lado."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
       "revisiones": [".github/motion-insignia.js"]
+    },
+    {
+      "id": "menu-inicio",
+      "funcion": "Menú del inicio",
+      "app": "Alma",
+      "para_juan": "Abajo en el inicio del iPhone tengo Tablero, Música y Centro de mando; la opción elegida dice su nombre sobre una gota que viaja como gelatina, y puedo deslizar el dedo por la barra.",
+      "como_verificar": [
+        "Abre alma/inicio.html a 390 × 844: abajo hay una barra con Tablero (con su nombre), Música y Centro de mando.",
+        "Toca Música: la gota viaja a Música y dice «Música».",
+        "Desliza el dedo por la barra: la gota sigue al dedo y al soltar se abre lo elegido."
+      ],
+      "bot": {
+        "pagina": "alma/inicio.html",
+        "ancho": "telefono",
+        "ver": [
+          "#tb-menu",
+          "#tb-b-musica"
+        ]
+      },
+      "revisiones": [
+        ".github/tablero.js",
+        ".github/motion-insignia.js"
+      ]
     },
     {
       "id": "tu-dia",

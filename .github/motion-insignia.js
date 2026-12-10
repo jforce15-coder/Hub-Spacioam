@@ -24,6 +24,8 @@ ok(/\.sa-insignia-nom \{/.test(MCSS) && /\.sa-insignia-entra \{/.test(MCSS) && /
 ok(/SAMov\.insignia\(/.test(TAB) && /SAMov\.pantalla\(/.test(TAB), '4 · js/alma-tablero.js usa SAMov.insignia y SAMov.pantalla (no un movimiento propio)');
 ok(/<span class="tbo-nom sa-insignia-nom">/.test(TAB), '4 · los botones del menú del Tablero llevan su nombre en .tbo-nom sa-insignia-nom');
 ok(!/\.tbo-pantalla\{[^}]*translateX/.test(TAB), '4 · .tbo-pantalla no trae translateX propio: la entrada la pone SAMov.pantalla');
+const INI = leer('alma/inicio.html');
+ok(/SAMov\.insignia\(menu, b,/.test(INI) && /class="sa-insignia-nom">Música</.test(INI), '4 · el Menú del inicio (alma/inicio.html) usa SAMov.insignia y lleva los nombres en .sa-insignia-nom');
 /* 5 · nadie hace su propia píldora */
 const propios = [];
 (function rec(d) {

@@ -24,6 +24,7 @@ web apps.
   al deslizar aparecen los nombres y se esconden los que pasaron; la gota se estira, tiembla y se funde con una gotita), la
   fusión que Juan dio y que nombró Motion Insignia; en el iPad, la píldora baja por el menú de la izquierda con
   `SAMov.insignia`. Las pantallas del Tablero entran con `SAMov.pantalla` en los dos.
+- En el inicio, el **Menú del inicio** (teléfono: Tablero · Música · Centro de mando) usa `SAMov.insignia` con eje x (Juan, 10-dic-2026).
 
 ## Por qué
 Un solo movimiento de marca hace que todo se sienta de Alma. Con una sola pieza, cambiarlo es cambiar un archivo.
@@ -39,4 +40,5 @@ Un solo movimiento de marca hace que todo se sienta de Alma. Con una sola pieza,
 - `ds/movimiento.css`
 - `ds/tokens/motion.css`
 - `js/alma-tablero.js`
+- alma/inicio.html (Menú del inicio)
 - `.github/motion-insignia.js`

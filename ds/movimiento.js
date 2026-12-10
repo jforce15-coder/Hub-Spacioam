@@ -1,5 +1,5 @@
 /* Spacio AM — Movimiento con sentido (ds/movimiento.md): las piezas que necesitan medir. Va con ds/movimiento.css.
-   Regla 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 028 (docs/decisiones/028-motion-insignia.md)): SAMov.insignia (la gota entre selecciones), SAMov.pantalla
+   Regla 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 029 (docs/decisiones/029-motion-insignia.md)): SAMov.insignia (la gota entre selecciones), SAMov.pantalla
    (la entrada de pantalla) y SAMov.crece (la pantalla que sale de un botón). Todo menú, pestañas, cambio de selección y paso entre pantallas usa estas; nadie hace la suya. */
 (function (w, d) {
   var quieto = function () { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -73,7 +73,7 @@
       if (entra) { entra.style.setProperty("--insignia-dir", v); repite(entra, "sa-insignia-entra", 600); }
       if (sale && sale !== entra) { sale.style.setProperty("--insignia-dir", v); repite(sale, "sa-insignia-sale", 250); }
     },
-    /* 7 · Motion Insignia desde un botón (Juan, 10-dic-2026, #1514; Decisión 028 (docs/decisiones/028-motion-insignia.md)): una pantalla
+    /* 7 · Motion Insignia desde un botón (Juan, 10-dic-2026, #1514; Decisión 029 (docs/decisiones/029-motion-insignia.md)): una pantalla
        sale del botón que la abre y llena la pantalla. Es la misma gota: se estira hacia donde más tiene que crecer, se adelgaza,
        llega y lo de adentro asienta con un rebote corto (≤ 6 %, ≤ 520 ms); al cerrar se encoge de vuelta al botón.
        capa: dónde va la gota (opts.despues: detrás de qué hijo) · opts: abre (true) · color (opaco) · nombre (texto bajo el

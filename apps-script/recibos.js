@@ -8,16 +8,20 @@
    No cambia a qué cerebro va nada: solo anota.
    Para no frenar el turno (abrir la hoja cuesta 0,2-0,9 s), el recibo se deja en la caché, en un lugar libre del minuto, y
    procesarCola lo pasa a la hoja cada minuto (recibosVolcar_), igual que el uso de la IA (usoLuegoVolcar_, vozfluida.js).
-   Si no hay lugar en la caché, ese recibo se pierde: el turno nunca se cae por un recibo. */
+   Si no hay lugar en la caché, ese recibo se pierde: el turno nunca se cae por un recibo.
+   Juan, 10-dic-2026 (ajustes del mapa «Una conversación con Alma»): el recibo dice también QUÉ CEREBRO contestó y CUÁNTO
+   COSTÓ (registrarUso_ suma cada llamada con reciboUso_), y los atajos de la llamada que no pasan por opAgente_ (A la mano,
+   el estado de lo que sigue en segundo plano, el estado del envío, la música) dejan su recibo de nivel 1 (reciboRapido_).
+   Las dos columnas nuevas van AL FINAL para no mover las de la hoja. */
 
 var RECIBO_ = null;
 var RECIBOS_HOJA_ = 'ALMA_RECIBOS';
-var RECIBOS_CAB_ = ['ts', 'canal', 'quien', 'nivel', 'paso', 'pedido', 'resultado', 'acciones', 'n_acciones', 'ms', 'respuesta'];
+var RECIBOS_CAB_ = ['ts', 'canal', 'quien', 'nivel', 'paso', 'pedido', 'resultado', 'acciones', 'n_acciones', 'ms', 'respuesta', 'cerebro', 'usd'];
 var RECIBOS_LUGARES_ = 30, RECIBOS_MIN_ = 10;
 
 /* Al empezar un pedido. Un pedido dentro de otro (segundo plano desde una llamada) guarda el de afuera y lo devuelve al cerrar. */
 function reciboEmpezar_(adm, texto, canal) {
-  var r = { t0: Date.now(), canal: String(canal || ''), quien: String((adm && adm.nombre) || ''), pedido: String(texto || ''), nivel: 0, paso: '', salida: null, antes: RECIBO_ };
+  var r = { t0: Date.now(), canal: String(canal || ''), quien: String((adm && adm.nombre) || ''), pedido: String(texto || ''), nivel: 0, paso: '', salida: null, usd: 0, modelos: {}, antes: RECIBO_ };
   RECIBO_ = r;
   return r;
 }
@@ -28,6 +32,23 @@ function reciboAtajo_(det, salida) {
   r.nivel = 1; r.salida = salida;
   r.paso = ult === 'inst' ? 'instantanea' : ult === 'receta' ? 'receta' : 'atajo';
 }
+/* registrarUso_ (Código.js): cada llamada a un modelo suma su costo y su cerebro al recibo abierto. */
+function reciboUso_(modelo, usd) {
+  var r = RECIBO_; if (!r) return;
+  r.usd = (Number(r.usd) || 0) + (Number(usd) || 0);
+  if (modelo) (r.modelos = r.modelos || {})[String(modelo)] = 1;
+}
+/* Un atajo de la llamada (voz.js) que contesta sin pasar por opAgente_: recibo de nivel 1 con su paso. */
+function reciboRapido_(adm, texto, canal, paso, respuesta) {
+  var r = reciboEmpezar_(adm, texto, canal);
+  r.nivel = 1; r.paso = String(paso || 'atajo'); r.salida = { respuesta: respuesta };
+  reciboCerrar_(r, false);
+}
+function reciboCerebro_(r) {
+  var c = r.nivel === 1 ? 'sin IA' : Object.keys(r.modelos || {}).join(' + ');
+  if (r.consejero) c = (c ? c + ' + ' : '') + 'consejero';
+  return c.slice(0, 80);
+}
 function reciboCerrar_(r, error) {
   if (!r) return;
   RECIBO_ = r.antes || null;
@@ -36,7 +57,8 @@ function reciboCerrar_(r, error) {
     var herr = hechas.map(function (h) { return String((h && h.tipo) || '') + (h && h.error ? ' (falló)' : ''); }).filter(Boolean);   // lo que quedó hecho (ctx.hechas)
     var resultado = error ? 'error' : s.seguira ? 'sigue en segundo plano' : String(s.respuesta || '').trim() ? 'contestó' : 'sin respuesta';
     var fila = [new Date(r.t0).toISOString(), r.canal, r.quien.slice(0, 40), r.nivel || (error ? '' : 3), r.paso || (r.nivel === 2 ? 'rapido' : r.nivel === 1 ? 'atajo' : 'completo'),
-      reciboLimpio_(r.pedido, 300), resultado, herr.slice(0, 8).join(', '), herr.length, Date.now() - r.t0, reciboLimpio_(s.respuesta, 200)];
+      reciboLimpio_(r.pedido, 300), resultado, herr.slice(0, 8).join(', '), herr.length, Date.now() - r.t0, reciboLimpio_(s.respuesta, 200),
+      reciboCerebro_(r), Math.round((Number(r.usd) || 0) * 1e6) / 1e6];
     reciboGuardar_(fila);
   } catch (e) { console.error('reciboCerrar_: ' + e); }
 }
@@ -65,6 +87,7 @@ function recibosVolcar_() {
       .sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
     if (!filas.length) return 0;
     var sh = hojaCrear_(RECIBOS_HOJA_, RECIBOS_CAB_);
+    try { if (sh.getLastRow() >= 1 && !sh.getRange(1, RECIBOS_CAB_.length).getValue()) sh.getRange(1, 1, 1, RECIBOS_CAB_.length).setValues([RECIBOS_CAB_]); } catch (e) {}   // la hoja vieja recibe los títulos cerebro y usd
     sh.getRange(sh.getLastRow() + 1, 1, filas.length, RECIBOS_CAB_.length).setValues(filas);
     return filas.length;
   } finally { c.remove('recq_volcando'); }

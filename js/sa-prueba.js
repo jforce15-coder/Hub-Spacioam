@@ -1122,7 +1122,7 @@
         caja.appendChild(bar);
         return caja;
       }
-      /* La cápsula clara viaja a la opción que se ve (SAMov.pildora, la pieza única: el Motion Insignia de Decisión 028 cuando
+      /* La cápsula clara viaja a la opción que se ve (SAMov.pildora, la pieza única: el Motion Insignia de Decisión 029 cuando
          llega). El panel se vuelve a dibujar en cada toque, así que la cápsula de cada pregunta se guarda y se reusa. */
       function capsula() {
         var row = A.panel.querySelector(".sap-lente"), on = row && row.querySelector(".sap-op.on");

@@ -13,6 +13,7 @@
    6. La nota de la app no decide la ruta (rapidoDecide_, calle_).
    7. Cuándo se dice (Juan, 25-nov-2026): solo en el Modo calle o en conferencia, 30 s de silencio de fábrica (propiedad
       AVISO_SILENCIO_S), y en la calle sin pregunta final (no espera respuesta).
+   8. Ticket (Juan, 10-dic-2026): spTicket_ da un código corto; la tarjeta lo lleva en el título y el aviso hablable no.
    node .github/segundo-plano-salida.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -37,7 +38,7 @@ function caja(o) {
     esAdminPrincipal_: (a) => !!a.principal,
     tituloCorto_: (t) => String(t || '').slice(0, 40), PEND_TIPOS_: ['atencion', 'aviso', 'hecho'],
     pendClasificar_: () => (o.clasif === 'falla' ? (() => { throw new Error('api'); })() : { tipo: 'aviso', area: 'proposito', titulo: 'Ingresos de anoche', resumen: '**Anoche** llegaron 3.', aviso: o.avisoIA || 'Anoche llegaron 3 huéspedes y uno no mandó el registro.', importancia: 2, acciones: [] }),
-    pendCrear_: (adm, c, op) => { cuenta.tarjetas++; if (o.tarjeta === 'falla') throw new Error('candado'); const f = { id: 'pd1', ret_id: '' }; if (o.tarjeta !== 'sin_aviso') { f._aviso = { id: 'pd1' }; cuenta.avisos.push({ texto: c.aviso, op }); } return f; },
+    pendCrear_: (adm, c, op) => { cuenta.tarjetas++; cuenta.titulo = c.titulo; if (o.tarjeta === 'falla') throw new Error('candado'); const f = { id: 'pd1', ret_id: '' }; if (o.tarjeta !== 'sin_aviso') { f._aviso = { id: 'pd1' }; cuenta.avisos.push({ texto: c.aviso, op }); } return f; },
     vozAvisoPoner_: (adm, texto, id, op) => { cuenta.avisos.push({ texto, id, op }); return { id: id }; },
     vozAvisoCorto_: (t) => String(t).slice(0, 200),
     vozEnvioParecido_: () => 0,
@@ -145,6 +146,16 @@ const JUAN = { email: 'juan@x', nombre: 'Juan', principal: true, tels: [] };
   c.props.AVISO_SILENCIO_S = '2'; ok(c.ctx.spSilencioS_() === 30, '7 · fuera de 5 a 300 s: de fábrica');
   ok(/aviso_silencio_s: /.test(sacar(VOZ, 'vozAvisos_')) && /sinPregunta: sinPreg/.test(sacar(VOZ, 'vozAvisos_')) && /b\.conf !== true/.test(sacar(VOZ, 'vozAvisos_')), '7 · vozAvisos manda el silencio y, fuera de conferencia, la frase sin pregunta');
   ok(/var cierre = sinPregunta \? '' :/.test(sacar(CAL, 'avisoHablarDe_')), '7 · en el Modo calle el aviso no pregunta (no espera respuesta)');
+}
+
+/* 8 · Ticket */
+{
+  const c = caja();
+  ok(c.ctx.spTicket_('sgabc123') === 'T-C123' && c.ctx.spTicket_('ya:sgxyz9') === 'T-XYZ9' && c.ctx.spTicket_('') === '', '8 · spTicket_: sgabc123 → T-C123, ya:sgxyz9 → T-XYZ9, vacío → nada');
+  c.ctx.spSalida_(JUAN, { pedido: 'Ingresos de anoche', id: 'sgabc123', r: { respuesta: 'Anoche llegaron 3.' }, orbs: [] });
+  const av = c.cuenta.avisos[c.cuenta.avisos.length - 1] || {};
+  ok(/^Ticket T-C123 listo · /.test(c.cuenta.titulo || '') && !/T-C123/.test(av.texto || ''), '8 · la tarjeta dice «' + c.cuenta.titulo + '»; el aviso que se dice no lleva el ticket');
+  ok(/spTicket_\(r\.id\)/.test(VOZ) && /\(ticket ' \+ tk \+ '\)/.test(VOZ), '8 · la llamada deja el ticket en el chat al cortarse');
 }
 
 if (fallo) process.exit(1);

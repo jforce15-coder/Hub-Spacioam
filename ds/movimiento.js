@@ -1,5 +1,5 @@
 /* Spacio AM — Movimiento con sentido (ds/movimiento.md): las piezas que necesitan medir. Va con ds/movimiento.css.
-   Regla 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 028 (docs/decisiones/028-motion-insignia.md)): SAMov.insignia (la gota entre selecciones) y SAMov.pantalla
+   Regla 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 029 (docs/decisiones/029-motion-insignia.md)): SAMov.insignia (la gota entre selecciones) y SAMov.pantalla
    (la entrada de pantalla). Todo menú, pestañas, cambio de selección y paso entre pantallas usa estas dos; nadie hace la suya. */
 (function (w, d) {
   var quieto = function () { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };

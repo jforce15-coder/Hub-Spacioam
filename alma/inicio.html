@@ -1462,7 +1462,7 @@
      más) el botón redondo va a la izquierda, a media altura, y Pendientes a la derecha (prototipo v9, Juan 5-dic-2026: «Así
      está perfecto»). Tocarlo abre el Tablero (js/alma-tablero.js): el botón se estira y se vuelve el menú.
      Menú del inicio (Juan, 10-dic-2026): en el teléfono una barra con Tablero · Música · Centro de mando; la elegida dice
-     su nombre sobre la gota (Motion Insignia, Decisión 028 (docs/decisiones/028-motion-insignia.md)). */
+     su nombre sobre la gota (Motion Insignia, Decisión 029 (docs/decisiones/029-motion-insignia.md)). */
   .tb-barra { display: none; }
   html[data-tb="b"] .tb-barra { display: flex; position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); height: 64px; box-sizing: border-box; padding: 0 8px; gap: 6px; align-items: center; border-radius: 32px; pointer-events: none; background: radial-gradient(120% 120% at 50% 20%, #F4F1EE 0%, #ECE8E3 55%, #E3DED8 100%); box-shadow: 0 12px 18px -6px rgba(40,30,25,.4), 0 3px 5px rgba(40,30,25,.16), inset 0 2px 4px rgba(255,255,255,.55); }
   .tb-barra button { pointer-events: auto; position: relative; z-index: 1; flex: 0 0 52px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: transparent; color: #3E3F3F; font: 600 13px Montserrat, system-ui, sans-serif; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; transition: flex-grow var(--insignia-d, 520ms) var(--insignia-curva, ease), color .25s ease; }
@@ -6164,7 +6164,7 @@ window.SAPulso = {
   /* Pendientes de la barra: por la puerta de sa-nav (SANav.pendientes). Antes hacía click() en la burbuja escondida de
      sa-nav, que solo abre al soltar el dedo: no pasaba nada. */
   /* El Menú del inicio (Juan, 10-dic-2026: «un menú abajo, similar al del tablero… música»): Tablero · Música · Centro de
-     mando. La elegida dice su nombre sobre la gota (Motion Insignia, SAMov.insignia; Decisión 028): tocar la lleva ahí y
+     mando. La elegida dice su nombre sobre la gota (Motion Insignia, SAMov.insignia; Decisión 029): tocar la lleva ahí y
      abre; deslizar el dedo por la barra la mueve y al soltar abre donde quedó. En el iPad y la computadora, sin gota. */
   var menu = $("tb-menu"), opciones = menu ? [].slice.call(menu.querySelectorAll("button[data-k]")) : [], elegida = $("tb-b-tablero"), ultArrastre = 0, arr = null;
   function grande() { try { return matchMedia("(min-width: 900px) and (min-height: 600px)").matches; } catch (e) { return false; } }

@@ -11,7 +11,7 @@
      La barra es un carrusel con lente (Juan, 10-dic-2026): lo que queda en el primer lugar es lo elegido y dice su nombre en
      la Gota del Tablero; al deslizar aparecen los nombres y se esconden los que pasaron, con un movimiento de gelatina
      (barraTel, gotaPinta). La Gota es el Motion Insignia de la barra; en el iPad la píldora
-     baja como gota (SAMov.insignia) y las pantallas entran con SAMov.pantalla (Decisión 028).
+     baja como gota (SAMov.insignia) y las pantallas entran con SAMov.pantalla (Decisión 029).
    · La roca: SANav.escena la achica en su lugar y luego viaja (nunca cambia de tamaño al viajar); al cerrar vuelve al
      revés. Sigue siendo la roca: tocarla es hablar con Alma. «‹ Alma», la tecla T o Esc cierran. Pendientes y las hojas
      van encima del Tablero; la conversación y las esferas lo cierran.
@@ -171,7 +171,7 @@
     ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:inherit;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .2s}",
     ".tbo-rail button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     ".tbo-rail button.tbo-on{color:var(--tbo-activo-tx);font-weight:600}",
-    /* Motion Insignia (Decisión 028): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
+    /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
     ".tbo-rail [data-p]{position:relative;z-index:1}.tbo-insignia{background:var(--tbo-activo);border-radius:18px}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail button:active{transform:scale(.94)}",
@@ -614,7 +614,7 @@
     return k;
   }
   /* ── Motion Insignia (Juan, 10-dic-2026): en el iPad, la píldora de la opción elegida viaja como gota por el menú de la
-     izquierda; en el teléfono lo hace la Gota del Tablero (más abajo). Decisión 028 (docs/decisiones/028-motion-insignia.md).
+     izquierda; en el teléfono lo hace la Gota del Tablero (más abajo). Decisión 029 (docs/decisiones/029-motion-insignia.md).
      La píldora y la entrada de pantalla salen de ds/movimiento.js (SAMov.insignia y SAMov.pantalla): aquí solo se dice a
      dónde van. ── */
   function botonDe(p) { return $('.tbo-tira [data-p="' + p + '"]'); }

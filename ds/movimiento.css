@@ -32,7 +32,7 @@
 /* 5 · la píldora viaja: .sa-pildora dentro de la barra (position: relative); SAMov.pildora() la mueve */
 .sa-pildora { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 999px; background: var(--fg, #3E3F3F); pointer-events: none;
   transition: transform var(--insignia-d, 420ms) var(--insignia-curva, var(--resorte)), width var(--insignia-d, 420ms) var(--insignia-curva, var(--resorte)), height .2s ease; }
-/* 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 028 (docs/decisiones/028-motion-insignia.md)): la gota líquida que viaja entre selecciones (SAMov.insignia),
+/* 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 029 (docs/decisiones/029-motion-insignia.md)): la gota líquida que viaja entre selecciones (SAMov.insignia),
    el nombre que aparece creciendo (.sa-insignia-nom dentro de un .sa-insignia-on) y la entrada de pantalla (SAMov.pantalla).
    Liviano: solo transform, opacity y el ancho; sin blur ni will-change en lo que se mueve. */
 .sa-insignia-nom { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 0; opacity: 0; transform: scale(.7); transform-origin: 0 50%;

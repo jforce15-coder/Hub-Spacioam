@@ -42,7 +42,7 @@ function spSilencioS_() {
 }
 
 /* Ticket (Juan, 10-dic-2026: «trabajo largo con ticket: te aviso cuando termine»). Un código corto para reconocer el
-   trabajo de fondo: sale en el chat al cortarse («… (ticket T-C123) …», voz.js) y en el título de la tarjeta de Pendientes al
+   trabajo de fondo: sale en el chat al cortarse («… (ticket T-C123) …», voz.js) y en el título de la tarjeta del Centro de mando al
    terminar («Ticket T-C123 listo · …»). En voz no se dice (spHablable_ no lo lleva). id: el de vozSeguirGuardar_ (retomar.js). */
 function spTicket_(id) {
   var a = String(id || '').replace(/^ya:/, '').replace(/[^A-Za-z0-9]/g, '');

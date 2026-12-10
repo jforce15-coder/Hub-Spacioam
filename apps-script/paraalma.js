@@ -321,7 +321,7 @@ function paraAlmaUno_(i, est, inicio, yaHubo) {
     if (!res.texto) res.texto = 'Falló: ' + res.error + '. No lo reintento sola: si hace falta, abre otro issue.';
     if (inst.responder_a === 'whatsapp' && (adm.tels || []).length) {
       var corto = inst.instruccion.replace(/\s+/g, ' ').slice(0, 140) + (inst.instruccion.length > 140 ? '…' : '');
-      try { waEnviar_(adm.wa || adm.tels[0], 'Claude me pidió de tu parte: «' + corto + '»; ' + (res.ok ? 'ya quedó.' : 'no se pudo: ' + String(res.error).slice(0, 200) + '.')); } catch (e) { console.error('paraAlma WhatsApp: ' + e); }
+      try { waEnviar_(adm.wa || adm.tels[0], 'Claude me pidió de tu parte: «' + corto + '»; ' + (res.ok ? 'ya quedó.' : 'no se pudo: ' + String(res.error).slice(0, 200) + '.'), { conversa: true }); } catch (e) { console.error('paraAlma WhatsApp: ' + e); }
     }
     paraAlmaTerminar_(num, res.ok ? { texto: res.texto, cerrar: 'completed' } : { texto: res.texto, etiqueta: PARA_ALMA_ERROR_ });
     return 1;

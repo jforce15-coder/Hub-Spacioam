@@ -8,7 +8,8 @@
      prometido: el código, el WiFi, la dirección, la factura, la respuesta… (promEvidencia_). Guarda la evidencia.
    · ya no aplica: dejó de tener sentido (la estadía terminó y era para la estadía, la reserva se canceló, la consulta era
      para una fecha que ya pasó, era repetida de otra, o era una conversación interna del equipo). Guarda el motivo.
-     Lo que sigue importando después de la salida (factura, reembolso o depósito, un objeto olvidado) no se cierra así.
+     Solo la factura sigue importando después de la salida (Juan, 9-dic-2026). Una promesa sin estadía que la
+     sostenga (WhatsApp, llamada, sin fechas) que no es factura deja de aplicar a los PROM_SIN_ESTADIA_DIAS_ días.
    · vencida: pasó su plazo, sigue teniendo sentido y nadie la cumplió. Solo «abierta» y «vencida» se muestran y se
      recuerdan al equipo.
    Por qué (Juan, 6-nov-2026: «se acumulan sin sentido»): del 26-oct al 4-nov, 95 de 147 vencieron sin marca porque el
@@ -27,18 +28,52 @@ var PROM_TIPOS_ = [
   ['factura', /factur|invoice|\bfel\b|proforma/i],
   ['dinero', /reembols|devoluci[oó]n|refund|dep[oó]sito|multa|garant[ií]a/i],
   ['olvidado', /olvid|encontr|apareci|perdi[oó]|biblia|objeto|bolsa con|forgot|lost|left behind/i],
+  /* Algo que hay que arreglar durante la estadía (Juan, 9-dic-2026: «alguna reparación»). Antes del WiFi y del acceso: «el técnico
+     revisa el internet» es una reparación. «arreglar» solo con algo de la casa: «arreglar la entrada» de la llegada no lo es. */
+  ['reparacion', /repar|t[eé]cnico|plomer|electricist|fuga|goter|no (funciona|sirve|enciende|prende|calienta|enfr[ií]a)|da[ñn]ad|\brot[oa]s?\b|aire acondicionado|calentador|agua caliente|mantenimiento|arregl\w* (el|la|los|las) (aire|ducha|calentador|lavadora|refri|estufa|tele|televisi|ventilador|luz|l[aá]mpara|inodoro|lavamanos|grifo|chorro|puerta del ba)/i],
   ['wifi', /wi-?fi|router|internet|netflix/i],
   ['acceso', /c[oó]digo|cerradura|\bpin\b|acceso|ingres|entrada|informaci[oó]n de (llegada|check)/i],
   ['direccion', /direcci[oó]n|ubicaci[oó]n|c[oó]mo llegar|indicaciones|address|location/i],
   ['insumo', /toalla|s[aá]bana|edred[oó]n|duvet|almohad|secador|percha|\bbote\b|basura|papel|jab[oó]n|llevar|reponer/i]
 ];
-var PROM_DESPUES_ = { factura: 1, dinero: 1, olvidado: 1 };   // siguen teniendo sentido después del checkout
+/* Lo único que sigue teniendo sentido después del checkout: la factura (Juan, 9-dic-2026: «dejemos únicamente el tema de las
+   facturas que tenemos pendientes de enviar… si no se cumplió esa promesa durante la estadía y ya hicieron checkout, la promesa
+   se debe eliminar»). El reembolso, el depósito y el objeto olvidado dejaron de sobrevivir a la salida.
+   Decisión 024 (docs/decisiones/024-promesas-solo-factura-despues.md) */
+var PROM_DESPUES_ = { factura: 1 };
+var PROM_SIN_ESTADIA_DIAS_ = 3;   // sin fechas de estadía (WhatsApp, llamada), lo que no es factura deja de aplicar a los 3 días
 /* El tipo dicho en palabras, para repasarlas (Juan, 2-dic-2026: «saber exactamente qué tipo de promesa es»). Una sola función:
    la voz, el tablero, La lista, la tarjeta y la bandeja lo toman de aquí. Recibe la fila (usa su tipo o lo saca de «que») o el tipo. */
-var PROM_TIPO_NOMBRE_ = { acceso: 'Acceso', wifi: 'WiFi', direccion: 'Dirección', factura: 'Factura', dinero: 'Dinero', olvidado: 'Objeto olvidado', insumo: 'Insumo', confirmacion: 'Confirmación' };
+var PROM_TIPO_NOMBRE_ = { acceso: 'Acceso', wifi: 'WiFi', direccion: 'Dirección', factura: 'Factura', dinero: 'Dinero', olvidado: 'Objeto olvidado', reparacion: 'Reparación', insumo: 'Insumo', confirmacion: 'Confirmación' };
 function promTipoNombre_(f) {
   var t = f && typeof f === 'object' ? (f.tipo || promTipo_(f.que)) : String(f || '');
   return PROM_TIPO_NOMBRE_[t] || PROM_TIPO_NOMBRE_.confirmacion;
+}
+/* La clase: el grupo en que Juan las ve (9-dic-2026: «clasificar las promesas para saber qué tipo de promesas hay: de facturas,
+   de información…»). Factura (lo que queda después de la salida) · Estadía (lo que necesitan mientras están: una reparación,
+   un insumo, algo que pidieron) · Información (acceso, WiFi, dirección, una respuesta) · Dinero (reembolso o depósito).
+   Una sola función: el tablero las cuenta por clase y La lista, la tarjeta y la voz dicen «Clase · tipo» (promEtiqueta_). */
+var PROM_CLASE_ = { factura: 'factura', reparacion: 'estadia', insumo: 'estadia', olvidado: 'estadia', acceso: 'informacion', wifi: 'informacion', direccion: 'informacion', confirmacion: 'informacion', dinero: 'dinero' };
+var PROM_CLASE_NOMBRE_ = { factura: 'Factura', estadia: 'Estadía', informacion: 'Información', dinero: 'Dinero' };
+function promClase_(f) {
+  var t = f && typeof f === 'object' ? (f.tipo || promTipo_(f.que)) : String(f || '');
+  return PROM_CLASE_[t] || 'informacion';
+}
+function promClaseNombre_(f) { return PROM_CLASE_NOMBRE_[promClase_(f)]; }
+/* «Información · WiFi», «Estadía · Reparación»; si la clase y el tipo se llaman igual, una vez («Factura»). */
+function promEtiqueta_(f) { var c = promClaseNombre_(f), t = promTipoNombre_(f); return c === t ? c : c + ' · ' + t; }
+/* Sin estadía que la sostenga (WhatsApp, llamada o sin fechas), lo que no es factura deja de aplicar a los
+   PROM_SIN_ESTADIA_DIAS_ días: antes nunca se cerraba (Juan, 9-dic-2026). → motivo o ''. La usan promNoAplica_ y vigente_. */
+function promSinEstadiaVieja_(tipo, creadaMs, conv, ahora) {
+  /* Solo las conversaciones que no son de una reserva o consulta: si la reserva no se pudo leer, no se adivina. */
+  if (PROM_DESPUES_[tipo] || !creadaMs || (conv && !/^(wa|llamada|op|mail):/.test(String(conv)))) return '';
+  return (ahora || Date.now()) - creadaMs > PROM_SIN_ESTADIA_DIAS_ * 86400000 ? 'no tiene una estadía que la sostenga y pasaron ' + PROM_SIN_ESTADIA_DIAS_ + ' días' : '';
+}
+/* Una consulta que no se volvió reserva (si se volvió, preContexto_ ya da la reserva): lo que no es factura deja de aplicar a
+   los PROM_SIN_ESTADIA_DIAS_ días (9-dic-2026: 23 seguían vivas, algunas de hace más de una semana). → motivo o ''. */
+function promConsultaVieja_(tipo, creadaMs, res, ahora) {
+  if (PROM_DESPUES_[tipo] || !creadaMs || !res || res.tipo !== 'consulta') return '';
+  return (ahora || Date.now()) - creadaMs > PROM_SIN_ESTADIA_DIAS_ * 86400000 ? 'la consulta no se volvió reserva en ' + PROM_SIN_ESTADIA_DIAS_ + ' días' : '';
 }
 function promTipo_(que) {
   var t = String(que || '');
@@ -265,6 +300,8 @@ function promNoAplica_(f, res) {
   if (res.tipo === 'consulta' && res.checkin && res.hoy > res.checkin) return { estado: PROM_NO_APLICA_, motivo: 'la consulta era para el ' + res.checkin + ' y esa fecha ya pasó' };
   if (res.checkout && res.hoy > res.checkout) return { estado: PROM_NO_APLICA_, motivo: 'la estadía terminó el ' + res.checkout + ' y era para la estadía' };
   if (res.checkin && res.hoy > res.checkin && PROM_LLEGADA_RX_.test(f.que)) return { estado: PROM_NO_APLICA_, motivo: 'era para la llegada del ' + res.checkin + ', que ya pasó' };
+  var sin = promSinEstadiaVieja_(tipo, promTs_(f.creada), f.conv_id, res.ahora) || promConsultaVieja_(tipo, promTs_(f.creada), res, res.ahora);
+  if (sin) return { estado: PROM_NO_APLICA_, motivo: sin };
   return null;
 }
 /* Decide el estado de una promesa viva: evidencia → ya no aplica → repetida → vencida (real) → abierta. */
@@ -283,9 +320,28 @@ function promEvaluar_(f, filas, hilo, res, ahora) {
 /* Fechas y estado de la reserva o consulta (preContexto_ guarda 6 h en caché). */
 function promReserva_(convId, ahora) {
   var hoy = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd');
-  if (/^(wa|llamada):/.test(convId)) return { hoy: hoy };
+  if (/^(wa|llamada):/.test(convId)) return { hoy: hoy, ahora: ahora };
   var pre = {}; try { pre = preContexto_(convId) || {}; } catch (e) {}
-  return { hoy: hoy, checkin: String(pre.checkin || '').slice(0, 10), checkout: String(pre.checkout || '').slice(0, 10), status: String(pre.status || ''), tipo: pre.tipo || (/^inq:/.test(convId) ? 'consulta' : '') };
+  /* Sin fechas de Hospitable (9-dic-2026: 47 de 90 promesas vivas no las tenían y nunca se cerraban), las de la bandeja. */
+  if (!pre.checkin && !pre.checkout) { var b = promInboxFechas_()[String(convId)]; if (b) pre = Object.assign({}, pre, { checkin: b.checkin, checkout: b.checkout, tipo: pre.tipo || b.tipo }); }
+  return { hoy: hoy, ahora: ahora, checkin: String(pre.checkin || '').slice(0, 10), checkout: String(pre.checkout || '').slice(0, 10), status: String(pre.status || ''), tipo: pre.tipo || (/^inq:/.test(convId) ? 'consulta' : '') };
+}
+/* Fechas de cada conversación según la bandeja (ALMA_INBOX): { conv_id: { checkin, checkout, tipo } }, una lectura por ejecución. */
+var PROM_INBOX_FECHAS_ = null;
+function promInboxFechas_() {
+  if (PROM_INBOX_FECHAS_) return PROM_INBOX_FECHAS_;
+  var out = {}, dia = function (x) { return x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd') : String(x || '').slice(0, 10); };
+  try {
+    var sh = ssAlma_().getSheetByName('ALMA_INBOX');
+    if (sh && sh.getLastRow() >= 2) {
+      var iI = INBOX_CAB_.indexOf('checkin'), iO = INBOX_CAB_.indexOf('checkout'), iT = INBOX_CAB_.indexOf('tipo');
+      sh.getRange(2, 1, sh.getLastRow() - 1, INBOX_CAB_.length).getValues().forEach(function (v) {
+        var ci = dia(v[iI]), co = dia(v[iO]);
+        if (v[0] && (/^\d{4}-\d{2}-\d{2}$/.test(ci) || /^\d{4}-\d{2}-\d{2}$/.test(co))) out[String(v[0])] = { checkin: /^\d{4}/.test(ci) ? ci : '', checkout: /^\d{4}/.test(co) ? co : '', tipo: /consulta|inquiry/i.test(String(v[iT])) ? 'consulta' : '' };
+      });
+    }
+  } catch (e) { console.error('promInboxFechas_: ' + e); }
+  return (PROM_INBOX_FECHAS_ = out);
 }
 /* El hilo de la conversación. 14-nov (ahorro del cupo, cupo.js): si la bandeja dice que no se movió desde el último repaso
    de sus promesas (con 10 min de margen), se usa la última copia de Hospitable (hiloGuardado_) sin ir a internet; las
@@ -358,6 +414,12 @@ function promesasRevisar_() {
     var l = promesasRepasar_({ todas: true, max: 15, hasta: ahora + 40000 });
     if (!l.quedan) P.setProperty('PROM_LIMPIEZA_V1', new Date().toISOString());
   } else if (leer) promesasRepasar_({});
+  /* Una vez al día, la limpieza completa con las fechas de cada reserva (sin leer hilos): el repaso de cada 30 min mira solo
+     8 conversaciones y lo que terminó se quedaba vivo días (Juan, 9-dic-2026). Si no alcanza el tiempo, sigue la próxima pasada. */
+  var hoyL = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd');
+  if (leer && P.getProperty('PROM_LIMPIEZA_DIA') !== hoyL) {
+    try { var lim = promesasLimpiar_({ hasta: ahora + 30000 }); if (!lim.sin_tiempo) P.setProperty('PROM_LIMPIEZA_DIA', hoyL); } catch (e) { console.error('promesasLimpiar_: ' + e); }
+  }
   var cada = Math.max(1, Number(P.getProperty('PROM_AVISO_HORAS') || 6)), ult = Number(P.getProperty('PROM_ULT_AVISO') || 0);
   var h = +Utilities.formatDate(new Date(ahora), CFG.TZ, 'H');   // la misma hora que «ahora» (la prueba fija el reloj; de noche fallaba)
   if (h < 7 || h >= 21 || ahora - ult < cada * 3600000) return;
@@ -381,12 +443,42 @@ function promesasLimpiarHistorial() {
   return out;
 }
 
+/* Limpieza de promesas (Juan, 9-dic-2026: «dejemos únicamente las promesas vigentes»): pasa por TODAS las vivas solo con las
+   fechas de su reserva (sin leer los hilos), con las mismas reglas de promNoAplica_: lo que no es factura y cuya estadía terminó,
+   la consulta de una fecha pasada, la reserva cancelada y lo que no tiene estadía y tiene más de 3 días quedan «ya no aplica»
+   con su motivo. Nada se borra de la hoja: sale de todas las vistas. o.simular: solo cuenta. o.hasta: hora (ms) para soltar.
+   Robot: {"action":"promesas_limpiar","simular":true|false} → cuántas por clase, antes y después (sin textos ni nombres). */
+function promesasLimpiar_(o) {
+  o = o || {}; var ahora = o.ahora || Date.now(), d = promFilas_(), resDe = {}, cuenta = function (l) {
+    var n = { total: 0 }; l.forEach(function (f) { var k = promClaseNombre_(f); n[k] = (n[k] || 0) + 1; n.total++; }); return n;
+  };
+  var vivas = d.filas.filter(promViva_), antes = cuenta(vivas), cerradas = {}, sinTiempo = 0, quedan = [], porQue = {};
+  vivas.forEach(function (f) {
+    if (o.hasta && Date.now() > o.hasta) { sinTiempo++; quedan.push(f); return; }
+    f.tipo = f.tipo || promTipo_(f.que);
+    var res = resDe[f.conv_id] || (resDe[f.conv_id] = promReserva_(f.conv_id, ahora)), r = promNoAplica_(f, res);
+    if (!r) { quedan.push(f); var k = promPorQueSigue_(f, res, ahora); porQue[k] = (porQue[k] || 0) + 1; return; }
+    var m = r.motivo.replace(/ el \d{4}-\d{2}-\d{2}| para el \d{4}-\d{2}-\d{2}| del \d{4}-\d{2}-\d{2}|: es la misma que .*/g, '');
+    cerradas[m] = (cerradas[m] || 0) + 1;
+    if (!o.simular) promCerrar_(d.sh, f, r.estado, r.motivo, '', 'Alma (limpieza)');
+  });
+  if (!o.simular) Object.keys(resDe).forEach(function (c) { try { promInboxSync_(c, d.filas); } catch (e) {} });
+  return { ok: true, simular: !!o.simular, antes: antes, despues: cuenta(quedan), cerradas: cerradas, sigue_por: porQue, sin_tiempo: sinTiempo };
+}
+/* Por qué sigue viva una promesa que la limpieza no cerró (diagnóstico, sin textos): «Clase · razón · edad». */
+function promPorQueSigue_(f, res, ahora) {
+  var dias = Math.floor((ahora - promTs_(f.creada)) / 86400000), edad = dias < 2 ? 'menos de 2 días' : dias < 7 ? '2 a 6 días' : '7 días o más';
+  var r = PROM_DESPUES_[f.tipo] ? 'factura' : !res || (!res.checkin && !res.checkout) ? (/^(wa|llamada|op|mail):/.test(String(f.conv_id)) ? 'sin estadía, todavía no cumple 3 días' : 'reserva sin fechas leídas')
+    : res.tipo === 'consulta' ? 'consulta de una fecha que no ha pasado' : res.checkin && res.hoy < res.checkin ? 'todavía no llegan' : 'estadía en curso';
+  return promClaseNombre_(f) + ' · ' + r + ' · ' + edad;
+}
+
 /* Hub: lista de promesas (abiertas y vencidas por defecto) y cierre manual. */
 function hubPromesas_(todas) {
   /* Antes de mostrarlas o decirlas, la vigencia (vigencia.js): lo que ya no tiene sentido se cierra con su motivo. */
   var d = promFilas_(), vig = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', d.filas, { sh: d.sh, filas: d.filas }) : d.filas;
   var f = (todas ? d.filas : vig).filter(function (x) { return todas || promViva_(x); });
-  return { ok: true, promesas: f.slice(-200).reverse().map(function (x) { var tipo = x.tipo || promTipo_(x.que); return { id: x.id, creada: x.creada, conv_id: x.conv_id, huesped: x.huesped, propiedad: x.propiedad, canal: x.canal, que: x.que, vence: x.vence, estado: x.estado, origen: x.origen, motivo: x.motivo, tipo: tipo, tipo_nombre: promTipoNombre_(tipo) }; }) };
+  return { ok: true, promesas: f.slice(-200).reverse().map(function (x) { var tipo = x.tipo || promTipo_(x.que); return { id: x.id, creada: x.creada, conv_id: x.conv_id, huesped: x.huesped, propiedad: x.propiedad, canal: x.canal, que: x.que, vence: x.vence, estado: x.estado, origen: x.origen, motivo: x.motivo, tipo: tipo, tipo_nombre: promTipoNombre_(tipo), clase: promClase_(tipo), clase_nombre: promClaseNombre_(tipo), etiqueta: promEtiqueta_(tipo) }; }) };
 }
 /* La lista del Hub según quién mira: lo privado solo para el principal (privado.js). */
 function hubPromesasDe_(ses, todas) {

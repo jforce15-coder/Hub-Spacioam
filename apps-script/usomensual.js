@@ -86,5 +86,7 @@ function usoMensualSiToca_() {
   P.setProperty('USOM_ENVIADO', mesHoy);
   var r = usoMensual_(), adm = adminsOp_().filter(function (a) { return a.principal; })[0], tel = adm && adm.tels[0];
   if (!tel) { console.error('usoMensualSiToca_: el administrador principal no tiene WhatsApp'); return; }
-  try { waEnviar_(tel, usoMensualTexto_(r)); } catch (e) { console.error('usoMensualSiToca_: ' + e); }
+  /* Es un reporte: por WhatsApp solo si la conversación está abierta (Decisión 025); si no, a la app. */
+  var w = null; try { w = waEnviar_(tel, usoMensualTexto_(r), { conversa: true }); } catch (e) { console.error('usoMensualSiToca_: ' + e); }
+  if (!w || !w.id) { try { pushA_(adm.email ? [adm.email] : null, 'Uso del mes', usoMensualTexto_(r), CFG.HUB_URL + '/alma/uso.html', { origen: 'uso' }); } catch (e) { console.warn('usoMensual push: ' + e); } }   // sin conv: el uso del mes
 }

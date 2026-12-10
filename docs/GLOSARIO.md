@@ -58,8 +58,8 @@ conversación con la voz local (Alma, Claudio y Maricarmen) con la primera palab
 **Ficha de la llamada** —la Conversación del día y A la mano que se arman al empezar la llamada, en la caché—, lo más alto
 de La lista si ya está en la caché, los próximos días con su día de la semana y solo herramientas de leer; el modelo rápido
 no piensa —`VOZ_RAPIDO_PENSAR = 1` lo deja pensar— y una despedida o un «gracias» solo se contesta sin IA); si hace falta la secretaria, dice un **puente** («Claro, ya lo hago.») con su voz y pide la acción
-`calle` de siempre. Mientras piensa, el **tecleo** suave (volvió el 24-nov-2026 por la tarde; Juan: «el tap tap sí me gustaba;
-lo que me preocupa es no saber si Alma está trabajando»): desde ~0,8 s después de que Juan calla, calla mientras suena una
+`calle` de siempre. Mientras trabaja, el **tecleo** suave (volvió el 24-nov-2026 por la tarde; Juan: «el tap tap sí me gustaba;
+lo que me preocupa es no saber si Alma está trabajando»; desde el 10-dic-2026 solo cuando trabaja de verdad —la secretaria— o si la respuesta pasa de 3 s: la plática normal va sin tecleo, como ElevenLabs): desde ~0,8 s después de que Juan calla, calla mientras suena una
 frase de espera y para al contestar (Ajustes → Voces locales → «Sonido mientras piensa»). Frases de espera con la misma voz
 a los 4 s y 10 s (nunca la misma seguida) y, a los 18 s, «Sigo en eso, te aviso.»; la respuesta llega aunque tarde. En
 pantalla «Pensando…» y, pasados 8 s, «Sigo en eso…». «Sin internet» solo si el teléfono no tiene red (nunca por un Hub lento).

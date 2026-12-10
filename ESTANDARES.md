@@ -117,7 +117,8 @@ pirámide de [docs/PIRAMIDE.md](docs/PIRAMIDE.md): diseño → revisión automá
 - ✅ En el render del Hub (`index.html`), las fechas se escriben con `this.fechaFmt(idioma, opciones)`, nunca con `toLocaleDateString`/`toLocaleTimeString` con opciones: cada llamada arma un formateador nuevo y con 150 conversaciones eran segundos trabados por repintado en el iPhone (1-nov). Lo de fondo que casi siempre vuelve «sin cambios» no hace `setState`. (lo nuevo; las copias viejas están anotadas en docs/PIRAMIDE.md)
 
 ## Movimiento con sentido
-- Cada movimiento dice algo (ds/movimiento.md). Si no dice nada, sobra. Piezas: `ds/movimiento.css` y `ds/movimiento.js` (`SAMov.sacudir`, `pop`, `quitar`, `pildora`, `desde`).
+- Cada movimiento dice algo (ds/movimiento.md). Si no dice nada, sobra. Piezas: `ds/movimiento.css` y `ds/movimiento.js` (`SAMov.sacudir`, `pop`, `quitar`, `pildora`, `desde`, `insignia`, `pantalla`).
+- Menús, pestañas, cambio de selección y transiciones entre pantallas usan el **Motion Insignia** (`SAMov.insignia` / `SAMov.pantalla`); nada de transiciones propias (Decisión 029; lo revisa `.github/motion-insignia.js`).
 - Error de un campo: se sacude, queda en rojo y lleva el texto. Nunca la sacudida sola.
 - Quitar una fila o tarjeta: el hueco se cierra suave (`SAMov.quitar`), nunca un repintado que salta.
 - Resorte solo en lo que la persona mueve o toca, y se pasa como mucho un 4 %. Lo que entra solo usa `--ease`.

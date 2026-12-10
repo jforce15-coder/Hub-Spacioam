@@ -1,7 +1,11 @@
-/* Spacio AM — Movimiento con sentido (ds/movimiento.md): las piezas que necesitan medir. Va con ds/movimiento.css. */
+/* Spacio AM — Movimiento con sentido (ds/movimiento.md): las piezas que necesitan medir. Va con ds/movimiento.css.
+   Regla 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 029 (docs/decisiones/029-motion-insignia.md)): SAMov.insignia (la gota entre selecciones), SAMov.pantalla
+   (la entrada de pantalla) y SAMov.crece (la pantalla que sale de un botón). Todo menú, pestañas, cambio de selección y paso entre pantallas usa estas; nadie hace la suya. */
 (function (w, d) {
   var quieto = function () { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
-  function repite(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, 500); }
+  function repite(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, ms || 500); }
+  function token(n, def) { try { var v = parseFloat(getComputedStyle(d.documentElement).getPropertyValue(n)); return isFinite(v) && v > 0 ? v : def; } catch (e) { return def; } }
+  function tr(x, y, extra) { return "translate(" + x + "px," + y + "px)" + (extra ? " " + extra : ""); }
   w.SAMov = {
     /* 4 · error: sacude (si se puede) y deja el borde rojo hasta que la persona vuelva a escribir */
     sacudir: function (el) {
@@ -18,12 +22,116 @@
       var hecho = false, fin = function () { if (hecho) return; hecho = true; if (listo) listo(); else el.remove(); };
       el.addEventListener("transitionend", function (e) { if (e.propertyName === "height") fin(); }); setTimeout(fin, 320);
     },
-    /* 5 · la píldora viaja: barra con position: relative y un hijo .sa-pildora; activo = el botón elegido */
-    pildora: function (barra, activo) {
-      if (!barra || !activo) return; var p = barra.querySelector(".sa-pildora");
-      if (!p) { p = d.createElement("i"); p.className = "sa-pildora"; barra.insertBefore(p, barra.firstChild); }
-      p.style.width = activo.offsetWidth + "px"; p.style.height = activo.offsetHeight + "px";
-      p.style.transform = "translate(" + activo.offsetLeft + "px," + activo.offsetTop + "px)";
+    /* 5 · la píldora viaja: barra con position: relative y un hijo .sa-pildora; activo = el botón elegido. Viaja con el Motion Insignia. */
+    pildora: function (barra, activo) { return w.SAMov.insignia(barra, activo); },
+    /* 7 · Motion Insignia: la píldora se estira como gota hacia la nueva selección, se adelgaza, llega con un rebote corto y se
+       asienta. opts: eje "x" | "y" (si no, el que más cambia) · destino {x,y,w,h} (si el botón todavía está creciendo) ·
+       quieto: true (ponerla sin animar). La primera vez se pone directo. */
+    insignia: function (barra, activo, opts) {
+      if (!barra || !activo) return null; opts = opts || {};
+      var p = barra.querySelector(".sa-pildora");
+      if (!p) { p = d.createElement("i"); p.className = "sa-pildora"; p.setAttribute("aria-hidden", "true"); barra.insertBefore(p, barra.firstChild); }
+      var D = opts.destino || {}, x1 = D.x != null ? D.x : activo.offsetLeft, y1 = D.y != null ? D.y : activo.offsetTop,
+        w1 = D.w || activo.offsetWidth, h1 = D.h || activo.offsetHeight;
+      var x0 = p._x, y0 = p._y, w0 = p._w, h0 = p._h;
+      if (p._anim) { try { p._anim.cancel(); } catch (e) {} p._anim = null; }
+      var poner = function () { p.style.width = w1 + "px"; p.style.height = h1 + "px"; p.style.transform = tr(x1, y1); };
+      p._x = x1; p._y = y1; p._w = w1; p._h = h1;
+      var igual = x0 === x1 && y0 === y1 && w0 === w1 && h0 === h1;
+      if (w0 == null || opts.quieto || igual || quieto() || !p.animate) {
+        /* sin Web Animations (navegador viejo): la transición de .sa-pildora hace el viaje */
+        p.style.transition = (w0 == null || opts.quieto || quieto() || p.animate) ? "none" : ""; poner(); return p;
+      }
+      var eje = opts.eje || (Math.abs(y1 - y0) > Math.abs(x1 - x0) ? "y" : "x"), dur = token("--insignia-d", 520),
+        e = token("--insignia-estira", .8), reb = token("--insignia-rebote", 1.06), k;
+      if (eje === "y") {
+        var abajo = y1 >= y0, s = abajo ? 1 : -1;
+        k = [
+          { transform: tr(x1, y0), width: w1 + "px", height: h0 + "px" },
+          { offset: .42, easing: "cubic-bezier(.5,0,.6,1)", transform: tr(x1, abajo ? y0 : y1, "scaleX(" + e + ")"), width: w1 + "px", height: (abajo ? y1 + h1 - y0 : y0 + h0 - y1) + "px" },
+          { offset: .78, easing: "cubic-bezier(.3,1.4,.5,1)", transform: tr(x1, y1 + s * 2, "scaleX(" + (1 + (1 - e) * .5) + ")"), width: w1 + "px", height: h1 * reb + "px" },
+          { transform: tr(x1, y1, "scale(1)"), width: w1 + "px", height: h1 + "px" }];
+        p.style.transformOrigin = "50% 0";
+      } else {
+        var der = x1 >= x0, sx = der ? 1 : -1;
+        k = [
+          { transform: tr(x0, y1), width: w0 + "px", height: h1 + "px" },
+          { offset: .42, easing: "cubic-bezier(.5,0,.6,1)", transform: tr(der ? x0 : x1, y1, "scaleY(" + e + ")"), width: (der ? x1 + w1 - x0 : x0 + w0 - x1) + "px", height: h1 + "px" },
+          { offset: .78, easing: "cubic-bezier(.3,1.4,.5,1)", transform: tr(x1 + sx * 2, y1, "scaleY(" + (1 + (1 - e) * .5) + ")"), width: w1 * reb + "px", height: h1 + "px" },
+          { transform: tr(x1, y1, "scale(1)"), width: w1 + "px", height: h1 + "px" }];
+        p.style.transformOrigin = "0 50%";
+      }
+      k[0].easing = "cubic-bezier(.5,0,.6,1)";
+      p.style.transition = "none"; poner();   // el final queda puesto: la animación solo dibuja el viaje
+      var a = p._anim = p.animate(k, { duration: dur });
+      a.onfinish = a.oncancel = function () { if (p._anim === a) p._anim = null; };
+      return p;
+    },
+    /* 7 · Motion Insignia entre pantallas: la nueva entra de lado con la misma gelatina suave; dir 1 adelante, -1 atrás */
+    pantalla: function (sale, entra, dir) {
+      if (quieto()) return; var v = dir < 0 ? -1 : 1;
+      if (entra) { entra.style.setProperty("--insignia-dir", v); repite(entra, "sa-insignia-entra", 600); }
+      if (sale && sale !== entra) { sale.style.setProperty("--insignia-dir", v); repite(sale, "sa-insignia-sale", 250); }
+    },
+    /* 7 · Motion Insignia desde un botón (Juan, 10-dic-2026, #1514; Decisión 029 (docs/decisiones/029-motion-insignia.md)): una pantalla
+       sale del botón que la abre y llena la pantalla. Es la misma gota: se estira hacia donde más tiene que crecer, se adelgaza,
+       llega y lo de adentro asienta con un rebote corto (≤ 6 %, ≤ 520 ms); al cerrar se encoge de vuelta al botón.
+       capa: dónde va la gota (opts.despues: detrás de qué hijo) · opts: abre (true) · color (opaco) · nombre (texto bajo el
+       icono) · contenido [elementos que asientan] · llega() (al llenar, antes de asentar) · listo() (al terminar).
+       Liviano: solo clip-path y opacity, sin backdrop-filter ni will-change. Devuelve { fin } para terminar ya. */
+    crece: function (boton, capa, opts) {
+      opts = opts || {};
+      var abre = opts.abre !== false, hecho = false, div = null, anims = [], timers = [];
+      var fin = function () {
+        if (hecho) return; hecho = true;
+        timers.forEach(clearTimeout); anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+        if (abre && opts.llega && !fin.llego) opts.llega();
+        if (opts.listo) opts.listo();
+        if (div && div.parentNode) div.parentNode.removeChild(div);
+      };
+      var B = boton && boton.getBoundingClientRect();
+      if (!B || !B.width || !capa || quieto() || !d.body.animate) { fin(); return { fin: fin }; }
+      var C = capa.getBoundingClientRect(), W = w.innerWidth, H = (w.visualViewport && w.visualViewport.height) || w.innerHeight;
+      var t = B.top, r = W - B.right, b = H - B.bottom, l = B.left, R0 = B.width / 2, dur = token("--insignia-d", 520);
+      var ejeY = t + b >= l + r;   // el lado que más tiene que crecer manda (teléfono: hacia arriba)
+      var clip = function (fy, fx, rad) {
+        return "inset(" + [t * (1 - fy), r * (1 - fx), b * (1 - fy), l * (1 - fx)].map(function (v) { return Math.max(0, v).toFixed(1) + "px"; }).join(" ") + " round " + rad + "px)";
+      };
+      var k = [
+        { offset: 0, clipPath: clip(0, 0, R0), easing: "cubic-bezier(.5,0,.6,1)" },
+        { offset: .42, clipPath: ejeY ? clip(.8, .4, R0) : clip(.4, .8, R0), easing: "cubic-bezier(.3,1.4,.5,1)" },
+        { offset: .78, clipPath: clip(1, 1, 34), easing: "ease-out" },
+        { offset: 1, clipPath: clip(1, 1, 0) }];
+      if (!abre) k = k.slice().reverse().map(function (f) { return { offset: 1 - f.offset, clipPath: f.clipPath, easing: "cubic-bezier(.5,0,.6,1)" }; });
+      div = d.createElement("div"); div.className = "sa-crece"; div.setAttribute("aria-hidden", "true");
+      div.style.cssText = "position:absolute;left:" + (-C.left) + "px;top:" + (-C.top) + "px;width:" + W + "px;height:" + H + "px;z-index:" + (opts.z || 3) +
+        ";pointer-events:none;overflow:hidden;background:" + (opts.color || "#EFE9E4") + ";clip-path:" + k[abre ? 0 : 3].clipPath;
+      /* el icono y el nombre del botón, en su lugar: se van al abrir y vuelven al final del cierre */
+      var ic = d.createElement("span"), sv = boton.querySelector("svg"), cb = getComputedStyle(boton), grande = B.width > 100;
+      ic.style.cssText = "position:absolute;left:" + (B.left + B.width / 2) + "px;top:" + (B.top + B.height / 2) + "px;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:" +
+        (grande ? 6 : 3) + "px;white-space:nowrap;color:" + cb.color + ";font:600 " + (grande ? 15 : 11) + "px Montserrat,system-ui,sans-serif";
+      if (sv) { var c = sv.cloneNode(true), sb = sv.getBoundingClientRect(); c.setAttribute("width", sb.width); c.setAttribute("height", sb.height); c.style.color = getComputedStyle(sv).color; ic.appendChild(c); }
+      if (opts.nombre) ic.appendChild(d.createTextNode(opts.nombre));
+      div.appendChild(ic);
+      capa.insertBefore(div, opts.despues ? opts.despues.nextSibling : null);
+      if (abre) {
+        anims.push(ic.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
+        anims.push(div.animate(k, { duration: dur, fill: "forwards" }));
+        timers.push(setTimeout(function () {
+          fin.llego = true; if (opts.llega) opts.llega();
+          (opts.contenido || []).forEach(function (el) {
+            if (!el) return; var e = el.getBoundingClientRect();
+            el.style.setProperty("--origen", Math.round(B.left + B.width / 2 - e.left) + "px " + Math.round(B.top + B.height / 2 - e.top) + "px");
+            repite(el, "sa-crece-asienta", 600);
+          });
+          var a = div.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" }); anims.push(a); a.onfinish = fin;
+        }, dur * .78));
+      } else {
+        anims.push(ic.animate([{ opacity: 0 }, { opacity: 0, offset: (dur - 120) / (dur + 120) }, { opacity: 1 }], { duration: dur + 120, fill: "both" }));
+        anims.push(div.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: "forwards" }));
+        var a = div.animate(k, { duration: dur, delay: 120, fill: "both" }); anims.push(a); a.onfinish = fin;
+      }
+      return { fin: fin };
     },
     /* 3 · sale de donde tocaste: pone --origen en el panel según dónde está el botón que lo abrió */
     desde: function (panel, boton) {

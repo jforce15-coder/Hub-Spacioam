@@ -96,6 +96,14 @@ function pruebaGuion_(g, op) {
   /* Pirámide, escalón 1 (Juan, 7-dic-2026: «me deja visualizar las opciones pero no veo ninguna opción para seleccionarla»):
      el botón Elegir sale solo de guion.opciones. Un banco que muestra A · B · C sin sus opciones en el guion no se guarda. */
   if (op.banco && banco && !ops.lista.length) { var abc = pruebaBancoLetras_(banco); if (abc.length >= 2) return { ok: false, error: 'El banco muestra opciones ' + abc.join(' · ') + ' pero el guion no trae guion.opciones: sin ellas Juan las ve y no las puede elegir. Agrega [{"grupo","titulo","opciones":[{"k":"A","t":"…"},…]}].' }; }
+  /* Escalón 1 (Juan, 10-dic-2026: «si escojo un diseño, debería mostrarse en el prototipo»): el armazón muestra la opción
+     tocando el botón del banco que empieza con su letra («B · Tinta», js/sa-prueba.js sincronizar). Sin ese botón, Juan
+     elige y el prototipo no cambia: no se guarda. */
+  if (op.banco && banco && ops.lista.length) {
+    var hay = pruebaBancoBotones_(banco), sinBoton = [];
+    if (hay) ops.lista.forEach(function (gr) { gr.opciones.forEach(function (x) { if (!hay[x.k]) sinBoton.push(x.k + ' (' + (gr.titulo || gr.grupo) + ')'); }); });
+    if (sinBoton.length) return { ok: false, error: 'Lo que Juan elige tiene que verse en el prototipo: el banco no tiene un botón para ' + sinBoton.join(', ') + '. Ponle a cada opción su botón en el banco con su letra al inicio («A · Papel», «B · Tinta»…) que cambie la escena: el armazón lo toca cuando Juan elige abajo.' };
+  }
   if (ops.lista.length) o.opciones = ops.lista;   // lo que Juan elige ahí mismo (A · B · C u otras), Pruebas v2 (#1220)
   var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
   return { ok: true, guion: o };
@@ -129,6 +137,14 @@ function pruebaBancoLetras_(banco) {
   var vistas = {}, re = /<button\b([^>]*)>\s*(?:<[^>]+>\s*)*([A-F])\s*[·.:)\u2013\u2014-]\s/g, m;
   while ((m = re.exec(r.html))) vistas[m[2]] = 1;
   return Object.keys(vistas).sort();
+}
+/* Las claves de los botones del banco que el armazón sabe tocar: los que empiezan con su letra o número y un separador
+   («B · Tinta», «2. Lista»), igual que letra() y sola() de js/sa-prueba.js, o los de una sola letra de la A a la F («C»). → { A: 1, B: 1, … }, o null si no se pudo leer */
+function pruebaBancoBotones_(banco) {
+  var r = null; try { r = pvLeer_(banco); } catch (e) {} var hay = {}; if (!r || !r.ok) return null;   // sin leerlo, no se juzga
+  var re = /<button\b[^>]*>\s*(?:<[^>]+>\s*)*(?:([A-Z0-9]{1,2})\s*[·.:)–—-]\s|([A-F])\s*<\/button>)/g, m;
+  while ((m = re.exec(r.html))) hay[m[1] || m[2]] = 1;
+  return hay;
 }
 /* «Prueba de Juan», «Llamada de prueba de Juan», «Pruébalo»…: lo que falta es SOLO probar (sin decidir, sin una llave,
    sin una fecha). proyecto_upsert se niega a guardarlo como «espera a Juan» o «listo» (pirámide, escalón 1). */

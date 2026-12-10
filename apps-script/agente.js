@@ -213,7 +213,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit'];
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -249,15 +249,19 @@ function agHiloError_(h) {
 /* Cuánto tarda una herramienta (guardia 21-nov-2026, Maricarmen parte 2): el plazo de la voz se miraba con 2,5 s de margen
    antes de cada herramienta, pero agendar_en_epi tarda ~9 s y buscar_reservas ~6 s: empezaban a tiempo y terminaban
    muy pasadas (la secretaria contestó en 26-51 s). Ahora una herramienta empieza solo si cabe lo que suele tardar:
-   lo medido en las últimas llamadas (promedio en caché, agHerrAprender_) o, sin medida, AG_HERR_TARDA_. */
-var AG_HERR_TARDA_ = { agendar_en_epi: 9500, buscar_reservas: 6000, buscar_contacto: 4500 }, AG_HERR_TARDA_MAX_ = 15000, AG_HERR_TARDA_MEMO_ = {};
+   lo medido en las últimas llamadas (promedio en caché, agHerrAprender_) o, sin medida, AG_HERR_TARDA_.
+   Guardia 10-dic-2026 (parte 5): pedir_a_agente (un agente con IA, 7,7 s y a veces 8-20 s) no estaba y se le calculaban
+   2,5 s: empezó con 3,3 s de plazo y la secretaria contestó a los 18,9 s. Y lo aprendido reemplazaba a la tabla: una
+   corrida rápida bajaba el piso. Ahora, para las de la tabla, vale el mayor de los dos. Check: .github/herr-tarda.js. */
+var AG_HERR_TARDA_ = { agendar_en_epi: 9500, buscar_reservas: 6000, buscar_contacto: 4500, pedir_a_agente: 8000 }, AG_HERR_TARDA_MAX_ = 15000, AG_HERR_TARDA_MEMO_ = {};
 function agHerrTarda_(nombre) {
   nombre = String(nombre || '');
   if (!(nombre in AG_HERR_TARDA_MEMO_)) {
     var n = 0; try { n = Number(CacheService.getScriptCache().get('herr_ms_' + nombre)) || 0; } catch (e) {}
     AG_HERR_TARDA_MEMO_[nombre] = n;
   }
-  return Math.min(AG_HERR_TARDA_MAX_, Math.max(AGENTE_MARGEN_HERR_, AG_HERR_TARDA_MEMO_[nombre] || AG_HERR_TARDA_[nombre] || 0));
+  var memo = AG_HERR_TARDA_MEMO_[nombre] || 0, tabla = Object.prototype.hasOwnProperty.call(AG_HERR_TARDA_, nombre) ? Number(AG_HERR_TARDA_[nombre]) || 0 : 0;
+  return Math.min(AG_HERR_TARDA_MAX_, Math.max(AGENTE_MARGEN_HERR_, tabla ? Math.max(memo, tabla) : memo));
 }
 function agHerrAprender_(nombre, ms) {
   nombre = String(nombre || ''); if (!nombre || !(ms >= 0)) return;
@@ -429,6 +433,9 @@ function agHerramientas_() {
     T('cupo_google', 'Cupo de Google: nivel, % y qué lo gasta.', {}),
     T('modo_clasico', '«Activa/sal del modo clásico» (o «modo táctico», «modo militar»). Solo Juan.', { encender: { type: 'boolean' } }, ['encender']),   // clasico.js
     T('gasto_alma', 'Gasto de Alma del mes y en qué se va.', {}),
+    T('consejo', 'SOLO para lo difícil (pasos con riesgo, un dato que no cuadra, algo que falló 2 veces): el modelo más fuerte te da un plan; tú lo haces. Una vez por pedido.',
+      { problema: s('Qué lograr y por qué es difícil'), contexto: s('Lo que ya sabes y lo que falló') }, ['problema']),   // consejero.js
+    T('indice', 'Dónde vive cada recuerdo de Alma (chat, cerebro, recetas, temas, recibos…). Úsala para saber dónde buscar algo viejo.', {}),   // memoriaindice.js
     T('explicar_en_pagina', 'Página con diagrama o calculadora; da el enlace. Si es un reporte: reporte «Proyecto › Tema».', { tema: AG_S_, datos: AG_S_, reporte: AG_S_ }, ['tema']),   // paginaexplicativa.js · reportes.js
     T('kit', 'Receta con fases para un pedido de varios pasos (operación de propiedades, evaluar una idea), llevada en el registro de proyectos. lista para elegir; abrir; fase al terminar cada una; cerrar con su veredicto; falta si ningún kit cabe.',
       { accion: s('lista, abrir, ver, fase, cerrar o falta'), kit: AG_S_, nombre: s('El pedido en pocas palabras, sin datos personales'), esfera: AG_S_, id: AG_S_, nota: AG_S_,
@@ -1221,6 +1228,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'registro_de_pruebas': return pruebasParaAlma_(adm, inp);   // pruebas.js
     case 'gasto_alma': return gastoParaAlma_(adm);   // gasto.js
     case 'kit': { var rKit = kitAlma_(adm, inp); if (rKit.ok && /^(abrir|cerrar)$/.test(String(inp.accion))) ctx.hechas.push({ tipo: 'kit', resumen: 'Kit ' + (rKit.kit || '') + ' · ' + String(inp.accion) + ' · ' + String(inp.nombre || rKit.veredicto || '').slice(0, 60) }); return rKit; }   // kitsalma.js
+    case 'consejo': return consejeroPedir_(adm, inp, ctx);   // consejero.js
+    case 'indice': return { ok: true, indice: memoriaIndiceTexto_() };   // memoriaindice.js
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: (rPg.reporte ? 'Reporte · ' : 'Página explicativa · ') + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js
     case 'pedidos_en_orbita': { var rOr = orbitaExplicar_(adm, inp.nombre); if (rOr && rOr.ok) tvCandidata_('datos', function () { return tdPedido_(rOr); }); return rOr; }   // orbita.js; cómo va, en pantalla (tablero.js)

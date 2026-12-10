@@ -3,11 +3,16 @@
    abajo): este archivo copia los prototipos, no los reinventa (medidas, colores, resortes y acomodos salen de ahí). Es el
    único tablero de la app: reemplaza al reposo del Bento vivo y al Tablero del teléfono (nunca dos tableros vivos).
    · iPad y computadora (toda pantalla de 900 × 600 o más: cabe()): el botón redondo del inicio (#tb-b-tablero), a la
-     izquierda a media altura, se estira con resortes hasta ser el menú de la izquierda (el del Kindle) y la roca, ya chica
+     izquierda a media altura, crece hasta llenar la pantalla con el Motion Insignia (SAMov.crece) y el menú aparece dentro: el
+     menú de la izquierda (el del Kindle); la roca, ya chica
      (74 px), baja a su lugar abajo del menú. La tecla T lo abre y lo cierra.
-   · Teléfono (lo demás; P3 = B, Juan 5-dic-2026): el mismo botón, redondo y abajo a la izquierda, se estira de lado y se
-     vuelve una barra abajo, donde llega el pulgar: la roca chica (46 px) al principio, los iconos que se deslizan de lado y
+   · Teléfono (lo demás; P3 = B, Juan 5-dic-2026): el mismo botón, redondo y abajo a la izquierda, crece hasta llenar la
+     pantalla con el Motion Insignia (SAMov.crece) y el menú aparece dentro: una barra abajo, donde llega el pulgar: la roca chica (46 px) al principio, los iconos que se deslizan de lado y
      «‹ Alma» al final. Los mismos bloques, en el mismo orden, en 2 columnas que se deslizan hacia abajo.
+     La barra es un carrusel con lente (Juan, 10-dic-2026): lo que queda en el primer lugar es lo elegido y dice su nombre en
+     la Gota del Tablero; al deslizar aparecen los nombres y se esconden los que pasaron, con un movimiento de gelatina
+     (barraTel, gotaPinta). La Gota es el Motion Insignia de la barra; en el iPad la píldora
+     baja como gota (SAMov.insignia) y las pantallas entran con SAMov.pantalla (Decisión 029).
    · La roca: SANav.escena la achica en su lugar y luego viaja (nunca cambia de tamaño al viajar); al cerrar vuelve al
      revés. Sigue siendo la roca: tocarla es hablar con Alma. «‹ Alma», la tecla T o Esc cierran. Pendientes y las hojas
      van encima del Tablero; la conversación y las esferas lo cierran.
@@ -49,8 +54,8 @@
   function ov() { return d.querySelector("#sa-nav-root .san-ov"); }
   function despierta() { try { if (w.SANav && SANav.siesta) SANav.siesta({ despertar: true }); } catch (e) {} }
 
-  /* ── Un solo bucle de animación para todo el Tablero: corre solo mientras hay algo moviéndose (el botón que se vuelve
-     menú, los números que cuentan) y se apaga solo. Cada tarea devuelve true mientras sigue. ── */
+  /* ── Un solo bucle de animación para todo el Tablero: corre solo mientras hay algo moviéndose (la Gota de la barra,
+     los números que cuentan) y se apaga solo. Cada tarea devuelve true mientras sigue. ── */
   var TAREAS = [], RAF = 0;
   function tarea(fn) { TAREAS.push(fn); if (!RAF) RAF = requestAnimationFrame(bucle); }
   function bucle(t) { RAF = 0; TAREAS = TAREAS.filter(function (f) { try { return f(t) === true; } catch (e) { return false; } }); if (TAREAS.length) RAF = requestAnimationFrame(bucle); }
@@ -153,38 +158,42 @@
     "@property --tbo-rail{syntax:'<color>';inherits:true;initial-value:transparent}@property --tbo-activo{syntax:'<color>';inherits:true;initial-value:transparent}",
     "@property --tbo-activo-tx{syntax:'<color>';inherits:true;initial-value:transparent}@property --tbo-flip{syntax:'<color>';inherits:true;initial-value:transparent}",
     "@property --tbo-flip-tx{syntax:'<color>';inherits:true;initial-value:transparent}@property --tbo-linea{syntax:'<color>';inherits:true;initial-value:transparent}",
+    "@property --tbo-sel{syntax:'<color>';inherits:true;initial-value:transparent}@property --tbo-sel-tx{syntax:'<color>';inherits:true;initial-value:transparent}@property --tbo-sel-ico{syntax:'<color>';inherits:true;initial-value:transparent}",
+    "@property --tbo-rail-brillo{syntax:'<color>';inherits:true;initial-value:transparent}@property --tbo-crece{syntax:'<color>';inherits:true;initial-value:transparent}",
     ":root{--tbo-c1:#9CC9A4;--tbo-c2:#EBC97C;--tbo-c3:#E9826A;--tbo-c4:#9DB2D6;--tbo-tinta:#1E1C1C;--tbo-blur:26px;",
     "--tbo-tx:#2F2E2E;--tbo-sub:rgba(47,46,46,.6);--tbo-card:rgba(255,252,249,.58);--tbo-card2:rgba(52,50,50,.78);--tbo-borde:rgba(255,255,255,.55);--tbo-velo:rgba(255,250,246,.08);--tbo-rail:rgba(255,252,249,.45);--tbo-activo:rgba(47,46,46,.88);--tbo-activo-tx:#FFFDFB;--tbo-flip:#3E3D3D;--tbo-flip-tx:#FFFDFB;--tbo-linea:rgba(47,46,46,.12);",
-    "transition:--tbo-tx var(--tbo-fundido,0s) ease,--tbo-sub var(--tbo-fundido,0s) ease,--tbo-card var(--tbo-fundido,0s) ease,--tbo-card2 var(--tbo-fundido,0s) ease,--tbo-borde var(--tbo-fundido,0s) ease,--tbo-velo var(--tbo-fundido,0s) ease,--tbo-rail var(--tbo-fundido,0s) ease,--tbo-activo var(--tbo-fundido,0s) ease,--tbo-activo-tx var(--tbo-fundido,0s) ease,--tbo-flip var(--tbo-fundido,0s) ease,--tbo-flip-tx var(--tbo-fundido,0s) ease,--tbo-linea var(--tbo-fundido,0s) ease}",
-    ":root[data-tbo-estilo=a]{--tbo-tx:#F5F0EB;--tbo-sub:rgba(245,240,235,.62);--tbo-card:rgba(30,27,27,.55);--tbo-card2:rgba(12,11,11,.72);--tbo-borde:rgba(255,255,255,.1);--tbo-velo:rgba(18,14,14,.52);--tbo-rail:rgba(14,13,13,.55);--tbo-activo:rgba(255,255,255,.92);--tbo-activo-tx:#1E1C1C;--tbo-flip:#2B2928;--tbo-flip-tx:#F5F0EB;--tbo-linea:rgba(255,255,255,.14)}",
+    /* estilo Apple (Juan, 10-dic-2026, #1514): la opción elegida en cápsula clara con el icono coral; colores opacos (el filtro «goo» de la gota multiplica el alfa) */
+    "--tbo-sel:#FFFFFF;--tbo-sel-tx:#1E1C1C;--tbo-sel-ico:#D9694F;--tbo-rail-brillo:rgba(255,255,255,.7);--tbo-crece:#EFE9E4;",
+    "transition:--tbo-tx var(--tbo-fundido,0s) ease,--tbo-sub var(--tbo-fundido,0s) ease,--tbo-card var(--tbo-fundido,0s) ease,--tbo-card2 var(--tbo-fundido,0s) ease,--tbo-borde var(--tbo-fundido,0s) ease,--tbo-velo var(--tbo-fundido,0s) ease,--tbo-rail var(--tbo-fundido,0s) ease,--tbo-activo var(--tbo-fundido,0s) ease,--tbo-activo-tx var(--tbo-fundido,0s) ease,--tbo-flip var(--tbo-fundido,0s) ease,--tbo-flip-tx var(--tbo-fundido,0s) ease,--tbo-linea var(--tbo-fundido,0s) ease,--tbo-sel var(--tbo-fundido,0s) ease,--tbo-sel-tx var(--tbo-fundido,0s) ease,--tbo-sel-ico var(--tbo-fundido,0s) ease,--tbo-rail-brillo var(--tbo-fundido,0s) ease,--tbo-crece var(--tbo-fundido,0s) ease}",
+    ":root[data-tbo-estilo=a]{--tbo-tx:#F5F0EB;--tbo-sub:rgba(245,240,235,.62);--tbo-card:rgba(30,27,27,.55);--tbo-card2:rgba(12,11,11,.72);--tbo-borde:rgba(255,255,255,.1);--tbo-velo:rgba(18,14,14,.52);--tbo-rail:rgba(14,13,13,.55);--tbo-activo:rgba(255,255,255,.92);--tbo-activo-tx:#1E1C1C;--tbo-flip:#2B2928;--tbo-flip-tx:#F5F0EB;--tbo-linea:rgba(255,255,255,.14);--tbo-sel:#4A4645;--tbo-sel-tx:#FFFDFB;--tbo-sel-ico:#F2A089;--tbo-rail-brillo:rgba(255,255,255,.16);--tbo-crece:#1F1C1B}",
     /* la capa: dentro de la de la roca, debajo de ella; escondida (sin pintarse) mientras no está abierta */
     ".tbo{position:absolute;inset:0;color:var(--tbo-tx);font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-align:left;user-select:none;-webkit-user-select:none;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .6s ease,visibility 0s linear .7s}",
     "html.tbo-on .tbo{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .6s ease,visibility 0s}",
     ".tbo-velo{position:absolute;inset:0;background:var(--tbo-velo)}",
     ".tbo button{font-family:inherit;-webkit-tap-highlight-color:transparent}",
     /* el menú de la izquierda */
-    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;border-radius:26px;background:var(--tbo-rail);backdrop-filter:blur(var(--tbo-blur)) saturate(1.3);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.3);box-shadow:inset 0 0 0 1px var(--tbo-borde);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;transition:opacity .22s ease}",
-    ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:inherit;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .2s}",
+    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;border-radius:30px;background:var(--tbo-rail);backdrop-filter:blur(var(--tbo-blur)) saturate(1.8);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.8);box-shadow:inset 0 1px 0 var(--tbo-rail-brillo),inset 0 0 0 .5px var(--tbo-borde),0 18px 40px -22px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;transition:opacity .22s ease}",
+    ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:var(--tbo-sub);letter-spacing:-.01em;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .42s cubic-bezier(.3,1.3,.55,1)}",
     ".tbo-rail button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
-    ".tbo-rail button.tbo-on{background:var(--tbo-activo);color:var(--tbo-activo-tx);font-weight:600}",
-    ".tbo-rail button:active{transform:scale(.94)}",
+    ".tbo-rail button.tbo-on{color:var(--tbo-sel-tx);font-weight:600}.tbo-rail button.tbo-on svg{color:var(--tbo-sel-ico)}",
+    /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
+    ".tbo-rail [data-p]{position:relative;z-index:1}.tbo-insignia{background:var(--tbo-sel);border-radius:18px;box-shadow:0 2px 10px -2px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.04)}",
+    ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
+    ".tbo-rail button:active{transform:scale(.9)}",
     ".tbo-rail .tbo-volver{flex:none;height:46px;margin-bottom:8px;grid-auto-flow:column;gap:3px;font-weight:600;background:rgba(127,127,127,.18)}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
     ".tbo-hueco{flex:none;height:88px;width:100%;margin-top:auto}",
-    ".tbo-tira{display:contents}",
+    ".tbo-tira{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 auto;min-height:0;width:100%}",
     "html.tbo-morf .tbo-rail{opacity:0;transition:none}",
     ".tbo-rail.tbo-llega button{animation:tbo-izq .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}",
     "@keyframes tbo-izq{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}",
-    /* el botón que se vuelve menú */
-    ".tbo-funde{position:absolute;z-index:3;pointer-events:none;overflow:hidden;box-sizing:border-box;background:var(--tbo-rail);backdrop-filter:blur(var(--tbo-blur)) saturate(1.3);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.3);box-shadow:inset 0 0 0 1px var(--tbo-borde),0 20px 40px -28px rgba(0,0,0,.45)}",
-    ".tbo-funde .tbo-tinte{position:absolute;inset:0;background:var(--tbo-activo)}",
-    ".tbo-funde .tbo-ico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;color:var(--tbo-activo-tx);font:600 15px Montserrat,sans-serif;white-space:nowrap}",
-    ".tbo-funde .tbo-ico svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     /* las pantallas */
     ".tbo-pantallas{position:absolute;left:calc(120px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}",
-    ".tbo-pantalla{position:absolute;inset:0;opacity:0;pointer-events:none;transform:translateX(26px);visibility:hidden;transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}",
-    ".tbo-pantalla.tbo-on{opacity:1;pointer-events:auto;transform:none;visibility:visible;transition-delay:0s}",
+    ".tbo-pantalla{position:absolute;inset:0;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}",
+    ".tbo-pantalla.tbo-on{opacity:1;pointer-events:auto;visibility:visible;transition-delay:0s}",
     "html.tbo-morf .tbo-pantallas{opacity:0}.tbo-pantallas{transition:opacity .5s ease}",
+    /* al abrir, lo de adentro se esconde de una vez (la gota de SAMov.crece lo tapa y luego asienta); al cerrar se desvanece */
+    "html.tbo-morf:not(.tbo-cierra) .tbo-pantallas{transition:none}",
     /* el bloque: vidrio con sombra de tope fijo (nunca crece: Hub #1367) */
     ".tbo-c{position:absolute;box-sizing:border-box;border-radius:26px;background:var(--tbo-card);backdrop-filter:blur(var(--tbo-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.35);box-shadow:inset 0 0 0 1px var(--tbo-borde),0 20px 40px -28px rgba(0,0,0,.45);padding:20px 22px;overflow:hidden;min-width:0;min-height:0;container-type:size;cursor:pointer}",
     ".tbo-c.tbo-fuera{visibility:hidden}",
@@ -277,7 +286,7 @@
     ".tbo-puntos button[aria-selected=true]::before{opacity:.9;width:20px;border-radius:4px}",
     /* Ajustes del Tablero y las pantallas que todavía no llegan */
     ".tbo-pan{position:absolute;inset:0;display:grid;align-content:start;gap:14px}",
-    ".tbo-pan .tbo-c{position:relative;cursor:default}",
+    ".tbo-pan .tbo-c{position:relative;cursor:default;container-type:normal}",
     ".tbo-pan h2{margin:6px 0 4px;font:300 34px/1.1 Valky,Georgia,serif}",
     ".tbo-aco{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}",
     ".tbo-aco button{border:0;border-radius:18px;padding:16px;text-align:left;background:rgba(127,127,127,.16);color:inherit;cursor:pointer;display:grid;gap:4px;transition:background .3s,color .3s,transform .15s}",
@@ -286,14 +295,31 @@
     ".tbo-otra{display:grid;place-content:center;text-align:center;min-height:260px;color:var(--tbo-sub)}.tbo-otra b{font:300 34px Valky,Georgia,serif;color:var(--tbo-tx);margin-bottom:6px}",
     /* ── El teléfono (Juan, 5-dic-2026: B): la barra abajo, donde llega el pulgar; la roca chica al principio, los iconos que
        se deslizan de lado y «‹ Alma» al final; los bloques en 2 columnas que se deslizan hacia abajo ── */
-    ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
-    ".tbo-tel .tbo-tira{order:1;display:flex;flex:1 1 auto;min-width:0;height:100%;align-items:center;gap:2px;padding:0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 24px),transparent 100%)}",
+    ".tbo-tel .tbo-rail{box-shadow:inset 0 1px 0 var(--tbo-rail-brillo),inset 0 0 0 .5px var(--tbo-borde),0 18px 40px -22px rgba(0,0,0,.4);left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
+    ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
+    /* La Gota del Tablero (Juan, 10-dic-2026): lo que queda en la lente dice su nombre; la gota se estira, tiembla y se funde
+       con una gotita (filtro «goo» solo sobre la gota). Sin backdrop-filter ni will-change (Liviano, Hub #1367). */
+    ".tbo-tel .tbo-tira>button{transform-origin:0 50%;transition:background .3s,color .3s}",
+    /* el snap va en anclas fijas cada 52 px (los botones se corren con transform y Chrome los tomaría corridos) */
+    ".tbo-tira .tbo-ancla{display:none}.tbo-tel .tbo-tira .tbo-ancla{display:block;position:absolute;top:0;width:1px;height:1px;scroll-snap-align:start;scroll-snap-stop:normal;pointer-events:none}",
+    ".tbo-tel .tbo-tira button.tbo-on{background:transparent}",
+    ".tbo-tel .tbo-tira .tbo-cola{flex:none;width:1px;height:1px}",
+    ".tbo-gota{display:none}",
+    ".tbo-tel .tbo-gota{display:block;position:absolute;left:var(--gx,62px);top:50%;width:150px;height:44px;margin-top:-22px;pointer-events:none;z-index:2}",
+    ".tbo-gota-goo{position:absolute;inset:-12px -40px -12px -12px;filter:url(#tbo-goo)}",
+    ".tbo-gota-cuerpo{position:absolute;left:12px;top:12px;height:44px;width:var(--gw,50px);border-radius:22px;background:var(--tbo-sel);box-shadow:0 2px 10px -2px rgba(0,0,0,.18);transform-origin:0 50%}",
+    ".tbo-gotita{position:absolute;top:34px;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--tbo-sel);opacity:0}",
+    ".tbo-gota-txt{position:absolute;left:0;top:0;height:44px;display:flex;align-items:center;gap:7px;padding:0 14px 0 13px;color:var(--tbo-sel-tx);font:600 14px Montserrat,sans-serif;white-space:nowrap}",
+    ".tbo-gota-txt b{display:flex}.tbo-gota-txt svg{color:var(--tbo-sel-ico);width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
+    ".tbo-gota-txt span{display:inline-block}",
+    ".tbo-gota-txt .tbo-sale{position:absolute;left:42px;opacity:0;transform:translateX(-10px);filter:blur(3px);transition:opacity .18s ease,transform .22s ease,filter .18s ease}",
+    ".tbo-gota-txt .tbo-entra{animation:tbo-nom .32s cubic-bezier(.2,.9,.3,1.2) both}@keyframes tbo-nom{from{opacity:0;transform:translateX(12px) scale(.9);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}",
+    ".tbo-tel .tbo-insignia{display:none}",
     ".tbo-tel .tbo-rail button{flex:none;width:50px;height:48px;min-height:0;border-radius:16px;font-size:0;gap:0}.tbo-tel .tbo-rail button svg{width:23px;height:23px}",
     ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;height:44px;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
     ".tbo-tel .tbo-hueco{order:0;width:46px;height:46px;margin:0}",
     ".tbo-tel .tbo-rail.tbo-llega button{animation-name:tbo-arr}@keyframes tbo-arr{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
-    ".tbo-tel .tbo-funde .tbo-ico{font-size:11px;gap:2px}.tbo-tel .tbo-funde .tbo-ico svg{width:26px;height:26px}",
     ".tbo-tel .tbo-pantallas{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px))}",
     ".tbo-tel .tbo-pista{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;padding-top:6px}.tbo-tel .tbo-pista::-webkit-scrollbar{display:none}",
     ".tbo-tel[data-acomodo=c] .tbo-pista{bottom:28px}.tbo-tel[data-acomodo=c] .tbo-c{transition:left .6s cubic-bezier(.2,.8,.2,1)}",
@@ -319,7 +345,8 @@
     var r = d.createElement("div"); r.className = "tbo"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Tablero");
     var rail = '<nav class="tbo-rail" aria-label="Menú del Tablero"><button type="button" class="tbo-volver" aria-label="Volver con Alma">' +
       svg('<path d="M15 5l-7 7 7 7"/>') + "Alma</button>" +
-      '<div class="tbo-tira">' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + m[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="tbo-tira"><i class="sa-pildora tbo-insignia" aria-hidden="true"></i>' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + '<span class="tbo-nom sa-insignia-nom">' + m[1] + "</span></button>"; }).join("") + MENU.map(function (m, i) { return '<i class="tbo-ancla" aria-hidden="true" style="left:' + i * 52 + 'px"></i>'; }).join("") + '<i class="tbo-cola" aria-hidden="true"></i></div>' +
+      '<div class="tbo-gota" aria-hidden="true"><div class="tbo-gota-goo"><i class="tbo-gota-cuerpo"></i><i class="tbo-gotita"></i></div><div class="tbo-gota-txt"></div></div>' +
       '<i class="tbo-hueco" aria-hidden="true"></i></nav>';
     var blq = BLOQUES.map(function (k, i) { return '<div class="tbo-c tbo-' + k + (k === "valencia" ? " tbo-val" : k === "guate" ? " tbo-gua" : k === "imagen" ? " tbo-imagen" : k === "familia" ? " tbo-fam" : "") + '" data-k="' + k + '" style="--i:' + i + '"></div>'; }).join("");
     r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div>' + rail +
@@ -334,7 +361,8 @@
           '<button type="button" data-aco="c"><b>C · Páginas</b><small>Página 1 la del Kindle, página 2 la de antes; se pasan de lado.</small></button>' +
           "</div></div></div></section>" +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
-      "</div>";
+      "</div>" +
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tbo-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></svg>';
     T.el = r;
     BLOQUES.forEach(function (k) { T.cards[k] = $('.tbo-c[data-k="' + k + '"]'); });
     /* Valencia y Guatemala: las paletas se arman una vez y solo giran */
@@ -346,7 +374,21 @@
     if (T.img) $(".tbo-fondoDia").style.backgroundImage = "url(" + T.img + ")";
     /* toques */
     $(".tbo-volver").addEventListener("click", function () { cerrar(); });
-    $$(".tbo-rail [data-p]").forEach(function (b) { b.addEventListener("click", function () { ir(b.getAttribute("data-p")); }); });
+    $$(".tbo-rail [data-p]").forEach(function (b) { b.addEventListener("click", function () {
+      var p = b.getAttribute("data-p");
+      /* teléfono: tocar un icono lo trae a la lente y lo abre en el momento */
+      if (T.tel) { $(".tbo-tira").scrollTo({ left: idxDe(p) * PASO, behavior: RM ? "auto" : "smooth" }); ir(p, true); } else ir(p);
+    }); });
+    var tira = $(".tbo-tira");
+    tira.addEventListener("scroll", function () {
+      if (!T.tel) return;
+      T.bt.ultScroll = performance.now();
+      if (!T.bt.corre) { T.bt.corre = true; T.bt.ultT = T.bt.ultScroll; tarea(gotaPinta); }
+      clearTimeout(T.bt.tAs); T.bt.tAs = setTimeout(asentar, 140);
+    }, { passive: true });
+    if ("onscrollend" in tira) tira.addEventListener("scrollend", function () { if (T.tel) { clearTimeout(T.bt.tAs); asentar(); } });
+    /* si la barra todavía no tenía ancho al abrir (o gira el teléfono), se vuelve a medir cuando lo tiene */
+    if (w.ResizeObserver) new ResizeObserver(function () { if (T.tel && T.abierto && tira.clientWidth) barraTel(); }).observe(tira);
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
     var LLEVA = { valencia: "ciudades", guate: "ciudades", agenda: "enfoque", sonando: "musica", casa: "casa", spacio: "spacio", familia: "familia" };
@@ -572,13 +614,31 @@
     if (T.el) { $$(".tbo-aco button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-aco") === k ? "true" : "false"); }); colocar(); if (cambia && T.abierto) entrar(); }
     return k;
   }
-  function ir(p) {
+  /* ── Motion Insignia (Juan, 10-dic-2026): en el iPad, la píldora de la opción elegida viaja como gota por el menú de la
+     izquierda; en el teléfono lo hace la Gota del Tablero (más abajo). Decisión 029 (docs/decisiones/029-motion-insignia.md).
+     La píldora y la entrada de pantalla salen de ds/movimiento.js (SAMov.insignia y SAMov.pantalla): aquí solo se dice a
+     dónde van. ── */
+  function botonDe(p) { return $('.tbo-tira [data-p="' + p + '"]'); }
+  function insignia(b, quieta) {
+    if (!b || T.tel || !w.SAMov || !SAMov.insignia) return;
+    SAMov.insignia($(".tbo-tira"), b, { eje: "y", quieto: quieta });
+  }
+  /* la píldora en su lugar sin animar (al abrir y al cambiar de tamaño) */
+  function seleccion() { if (T.el) insignia(botonDe(T.p), true); }
+  function ir(p, desdeBarra) {
     if (!T.el) return;
-    var id = HECHAS[p] ? p : "otra"; T.p = p;
+    var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
     if (id === "otra") { var nm = MENU.filter(function (m) { return m[0] === p; })[0]; $(".tbo-otra b").textContent = nm ? nm[1] : p; $(".tbo-otra span").textContent = (FALTA_P[p] || "") + " Llega pronto al Tablero."; }
     T.el.setAttribute("data-pantalla", id);
-    $$(".tbo-rail [data-p]").forEach(function (b) { b.classList.toggle("tbo-on", b.getAttribute("data-p") === p); });
+    $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    /* teléfono: lo elegido queda siempre en la lente (también desde el API, las tarjetas y Ajustes) */
+    if (T.tel && !desdeBarra && T.abierto) $(".tbo-tira").scrollTo({ left: idxDe(p) * PASO, behavior: RM ? "auto" : "smooth" });
     $$(".tbo-pantalla").forEach(function (s) { s.classList.toggle("tbo-on", s.getAttribute("data-p") === id); });
+    var nueva = $(".tbo-pantalla.tbo-on"), b = botonDe(p);
+    if (T.abierto && antes !== p) {
+      if (w.SAMov && SAMov.pantalla) SAMov.pantalla(vieja !== nueva ? vieja : null, nueva, idxDe(p) < idxDe(antes) ? -1 : 1);
+      insignia(b);
+    }
     if (id === "inicio" && T.abierto) entrar();
   }
   /* La entrada: los bloques caen en su lugar uno tras otro y los números cuentan */
@@ -600,7 +660,95 @@
     });
   }
 
-  /* ── El botón redondo ↔ el menú (prototipo v5 a v9): un solo movimiento con resortes ── */
+  /* ── La Gota del Tablero (teléfono; Juan, 10-dic-2026): la barra es un carrusel con lente. Lo que queda en el primer lugar,
+     junto a la roca, es lo elegido y dice su nombre dentro de la gota; soltar elige. La gota se estira con la velocidad del
+     dedo, tiembla como gelatina al llegar (muelle subamortiguado) y entre dos opciones suelta una gotita que se funde con
+     ella. Corre en el único bucle (tarea) y solo mientras algo se mueve. No usa el Ritmo de Alma: ese es de la roca. ── */
+  var PASO = 52;   // botón de 50 px + 2 de separación
+  T.bt = { f: 0, idx: -1, vel: 0, ultX: 0, ultT: 0, ultScroll: 0, gw: 50, w0: 50, w1: 50, mW: null, mS: null, sx: 1, sy: 1, s0x: 1, s0y: 1, corre: false, ancho: {}, tAs: 0 };
+  function idxDe(p) { for (var i = 0; i < MENU.length; i++) if (MENU[i][0] === p) return i; return 0; }
+  function medir() {
+    var g = $(".tbo-gota"), tr = $(".tbo-tira"), m = d.createElement("div"), mx = 50;
+    m.className = "tbo-gota-txt"; m.style.visibility = "hidden"; g.appendChild(m);
+    MENU.forEach(function (it) { m.innerHTML = "<b>" + svg(ICO[it[0]]) + "</b><span>" + esc(it[1]) + "</span>"; T.bt.ancho[it[0]] = Math.max(50, Math.ceil(m.offsetWidth)); mx = Math.max(mx, T.bt.ancho[it[0]]); });
+    m.remove();
+    $(".tbo-cola").style.width = Math.max(1, tr.clientWidth - PASO) + "px";   // para que la última opción llegue a la lente
+    g.style.setProperty("--gx", tr.offsetLeft + "px");
+  }
+  function nombreGota(i, animar) {
+    var b = T.bt, p = MENU[i][0], txt = $(".tbo-gota-txt"), an = !!animar && !RM;
+    b.idx = i;
+    var viejo = txt.querySelector("span:not(.tbo-sale)");
+    if (viejo && an) { viejo.className = "tbo-sale"; setTimeout(function () { viejo.remove(); }, 240); } else if (viejo) viejo.remove();
+    var ic = txt.querySelector("b"); if (!ic) { ic = d.createElement("b"); txt.insertBefore(ic, txt.firstChild); }
+    ic.innerHTML = svg(ICO[p]);
+    var sp = d.createElement("span"); sp.textContent = MENU[i][1]; if (an) sp.className = "tbo-entra"; txt.appendChild(sp);
+    var w1 = b.ancho[p] || 50;
+    if (an) { b.w0 = b.gw; b.w1 = w1; b.mW = muelle(260, 13); } else { b.gw = b.w1 = w1; b.mW = null; }
+  }
+  function pintarTira(f) {
+    var extra = T.bt.gw * T.bt.sx - 50;
+    $$(".tbo-tira>button").forEach(function (bt, j) {
+      var dj = j - f, o, tr;
+      if (dj < 0) { o = Math.max(0, 1 + dj * 1.6); tr = "scale(" + (1 + Math.max(-.35, dj * .35)).toFixed(3) + ")"; }   // ya pasó: se encoge y se va
+      else if (dj < 1) { o = dj; tr = "translateX(" + (extra * dj).toFixed(1) + "px)"; }   // entra a la lente: se apaga bajo la gota
+      else { o = 1; tr = "translateX(" + extra.toFixed(1) + "px)"; }   // los que vienen le dejan lugar al nombre
+      o = o.toFixed(3);
+      if (bt._o !== o) { bt._o = o; bt.style.opacity = o; }
+      if (bt._t !== tr) { bt._t = tr; bt.style.transform = tr; }
+    });
+  }
+  function pintaGota(f, mueve) {
+    var b = T.bt, cu = $(".tbo-gota-cuerpo"), gt = $(".tbo-gotita");
+    cu.style.setProperty("--gw", b.gw.toFixed(1) + "px");
+    cu.style.transform = b.sx === 1 && b.sy === 1 ? "" : "scale(" + b.sx.toFixed(3) + "," + b.sy.toFixed(3) + ")";
+    var fr = f - Math.floor(f);
+    if (!RM && mueve && fr > .12 && fr < .88) {
+      var s = Math.sin(Math.PI * fr), t = 6 + 12 * s;
+      gt.style.opacity = "1"; gt.style.width = gt.style.height = t.toFixed(1) + "px"; gt.style.marginTop = (-t / 2).toFixed(1) + "px";
+      gt.style.left = (12 + b.gw * b.sx - t / 2 + 6 * s).toFixed(1) + "px";   // un bulto en la orilla que el «goo» funde con la gota
+    } else gt.style.opacity = "0";
+  }
+  function gotaPinta(t) {
+    var b = T.bt;
+    if (!T.tel || !T.el) { b.corre = false; return false; }
+    var tr = $(".tbo-tira"), x = tr.scrollLeft, f = x / PASO, dtv = t - b.ultT, dt = Math.min(1 / 30, Math.max(0, dtv) / 1000);
+    if (dtv > 0) b.vel = b.vel * .7 + ((x - b.ultX) / dtv) * .3;
+    b.ultX = x; b.ultT = t; b.f = f;
+    var i = Math.max(0, Math.min(MENU.length - 1, Math.round(f)));
+    if (i !== b.idx) nombreGota(i, true);
+    if (b.mW) { muellePaso(b.mW, dt); b.gw = mezcla(b.w0, b.w1, b.mW.p); if (b.mW.quieto) { b.gw = b.w1; b.mW = null; } }
+    var mueve = performance.now() - b.ultScroll < 90;
+    if (RM) { b.sx = b.sy = 1; b.mS = null; }
+    else if (mueve) { var av = Math.abs(b.vel); b.sx = 1 + Math.min(.22, av * .08); b.sy = 1 - Math.min(.14, av * .05); b.mS = null; }
+    else if (b.mS || b.sx !== 1 || b.sy !== 1) {
+      if (!b.mS) { b.mS = muelle(320, 11); b.s0x = b.sx; b.s0y = b.sy; }
+      muellePaso(b.mS, dt); b.sx = mezcla(b.s0x, 1, b.mS.p); b.sy = mezcla(b.s0y, 1, b.mS.p);
+      if (b.mS.quieto) { b.mS = null; b.sx = b.sy = 1; }
+    }
+    pintaGota(f, mueve); pintarTira(f);
+    var sigue = mueve || !!b.mW || !!b.mS;
+    if (!sigue) { b.vel = 0; b.corre = false; }
+    return sigue;
+  }
+  /* soltar: lo que quedó en la lente es lo elegido y abre su pantalla */
+  function asentar() {
+    if (!T.tel || !T.abierto) return;
+    var i = Math.max(0, Math.min(MENU.length - 1, Math.round($(".tbo-tira").scrollLeft / PASO))), p = MENU[i][0];
+    if (p !== T.p) ir(p, true);
+  }
+  /* al abrir o al cambiar de modo: la barra en su lugar, sin animación (iPad: los botones como siempre) */
+  function barraTel() {
+    if (!T.el) return;
+    var b = T.bt;
+    if (!T.tel) { $$(".tbo-tira>button").forEach(function (bt) { bt.style.opacity = bt.style.transform = ""; bt._o = bt._t = null; }); return; }
+    medir();
+    var tr = $(".tbo-tira"), i = idxDe(T.p || "inicio");
+    tr.scrollLeft = i * PASO; b.ultX = tr.scrollLeft; b.f = i; b.mW = b.mS = null; b.sx = b.sy = 1; b.vel = 0;
+    nombreGota(i, false); pintaGota(i, false); pintarTira(i);
+  }
+
+  /* ── Los resortes (la Gota del Tablero los usa) ── */
   function muelle(k, c) { return { p: 0, v: 0, k: k, c: c, quieto: false }; }
   function muellePaso(m, dt) {
     if (m.quieto) return true;
@@ -611,39 +759,21 @@
   function mezcla(a, b, t) { return a + (b - a) * t; }
   function rect(el) { var b = el && el.getBoundingClientRect(); return b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null; }
   function boton() { return d.getElementById("tb-b-tablero"); }
+  /* El botón crece hasta llenar la pantalla con el Motion Insignia (SAMov.crece, Juan 10-dic-2026, #1514) y el menú aparece
+     dentro y asienta; al cerrar, la pantalla se encoge de vuelta al botón. La gota va en la capa de la roca, encima del
+     Tablero y debajo de la roca. */
+  function llegaRail() { var rail = $(".tbo-rail"); if (!rail) return; rail.classList.remove("tbo-llega"); void rail.offsetWidth; rail.classList.add("tbo-llega"); setTimeout(function () { rail.classList.remove("tbo-llega"); }, 1100); }
   function morf(abre, listo) {
     if (T.morf) T.morf.fin();
-    var html = d.documentElement, rail = $(".tbo-rail"), B = rect(boton()), R = rect(rail), base = rect(T.el) || { x: 0, y: 0 };
-    if (RM || !B || !R) { html.classList.remove("tbo-morf"); if (listo) listo(); return; }
-    var D = abre ? B : R, Hh = abre ? R : B, RR = T.tel ? 32 : 26, rD = abre ? B.w / 2 : RR, rH = abre ? RR : B.w / 2;
-    var f = d.createElement("div"); f.className = "tbo-funde";
-    var b0 = boton(), ic = b0 && b0.querySelector("svg");
-    f.innerHTML = '<i class="tbo-tinte"></i><span class="tbo-ico">' + (ic ? ic.outerHTML : "") + "Tablero</span>";
-    var tinte = f.firstChild, ico = f.lastChild; T.el.appendChild(f);
+    var html = d.documentElement, b = boton(), capa = T.el && T.el.parentNode;
+    var suelta = function () { html.classList.remove("tbo-morf"); };
+    if (RM || !w.SAMov || !SAMov.crece || !rect(b) || !capa) { T.morf = null; suelta(); if (abre) llegaRail(); if (listo) listo(); return; }
     html.classList.add("tbo-morf");
-    var mX = muelle(150, 19), mY = muelle(210, 21), t0 = null, hecho = false;
-    function pinta() {
-      var x = mezcla(D.x, Hh.x, mX.p) - base.x, wv = Math.max(20, mezcla(D.w, Hh.w, mX.p)), y = mezcla(D.y, Hh.y, mY.p) - base.y, hv = Math.max(20, mezcla(D.h, Hh.h, mY.p));
-      var q = Math.max(0, Math.min(1, (mX.p + mY.p) / 2)), r = Math.min(mezcla(rD, rH, q), wv / 2, hv / 2);
-      f.style.left = x + "px"; f.style.top = y + "px"; f.style.width = wv + "px"; f.style.height = hv + "px"; f.style.borderRadius = r + "px";
-      tinte.style.opacity = abre ? 1 - q : q;
-      ico.style.opacity = abre ? Math.max(0, 1 - q * 2.4) : Math.max(0, (q - .55) / .45);
-    }
-    function fin() {
-      if (hecho) return; hecho = true; T.morf = null; mX.p = mY.p = 1; pinta();
-      html.classList.remove("tbo-morf"); f.remove();
-      if (abre) { rail.classList.remove("tbo-llega"); void rail.offsetWidth; rail.classList.add("tbo-llega"); setTimeout(function () { rail.classList.remove("tbo-llega"); }, 1100); }
-      if (listo) listo();
-    }
-    T.morf = { fin: fin };
-    pinta();
-    tarea(function (t) {
-      if (hecho) return false;
-      if (t0 === null) t0 = t; var dt = Math.min(1 / 30, (t - t0) / 1000); t0 = t;
-      var a = muellePaso(mX, dt), b = muellePaso(mY, dt); pinta();
-      if (a && b) { fin(); return false; }
-      return true;
-    });
+    var color = String(getComputedStyle(html).getPropertyValue("--tbo-crece") || "").trim() || "#EFE9E4";
+    T.morf = SAMov.crece(b, capa, { abre: abre, color: color, despues: T.el, nombre: "Tablero",
+      contenido: abre ? [$(".tbo-pantallas"), $(".tbo-rail")] : null,
+      llega: function () { suelta(); llegaRail(); },
+      listo: function () { T.morf = null; suelta(); if (listo) listo(); } });
   }
   /* ── La roca: se achica en su lugar y baja a su lugar abajo del menú (SANav.escena, que nunca la cambia de tamaño mientras
      viaja); al cerrar, vuelve a su lugar de siempre. Sigue siendo la roca: tocarla es hablar con Alma. ── */
@@ -665,9 +795,10 @@
     if (T.abierto || !quieta() || !raiz()) return;
     T.abierto = true; T.cierra = false; modo();
     var html = d.documentElement;
-    estilo(false); acomodo(T.aco); relojes(true); pintar(); ir("inicio");
+    estilo(false); acomodo(T.aco); relojes(true); pintar(); ir("inicio", true);
     html.classList.add("tbo-morf", "tbo-on"); T.el.setAttribute("aria-hidden", "false");
-    colocar(); entrar(); relojes(false);
+    colocar(); barraTel(); seleccion(); entrar(); relojes(false);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (T.abierto) barraTel(); });
     morf(true);
     rocaAbajo(); despierta(); traer();
   }
@@ -679,7 +810,7 @@
     var fuera = function () { html.classList.remove("tbo-on", "tbo-cierra"); if (T.el) T.el.setAttribute("aria-hidden", "true"); };
     if (sinRoca === true) { if (T.morf) T.morf.fin(); fuera(); return; }
     rocaVuelve();
-    /* el menú se encoge hasta ser el botón: mientras, los bloques se desvanecen; el botón vuelve al llegar */
+    /* la pantalla se encoge de vuelta al botón (SAMov.crece): mientras, los bloques se desvanecen; el botón vuelve al llegar */
     html.classList.add("tbo-morf");
     morf(false, fuera);
   }
@@ -698,7 +829,7 @@
   w.addEventListener("resize", function () {
     clearTimeout(T.rs); T.rs = setTimeout(function () {
       if (!T.abierto) return;
-      modo(); colocar(); rocaAbajo();
+      modo(); colocar(); barraTel(); seleccion(); rocaAbajo();
     }, 160);
   });
   d.addEventListener("keydown", function (e) {
@@ -744,7 +875,9 @@
     estado: function () {
       var b = {}; BLOQUES.forEach(function (k) { var el = T.cards[k]; if (!el) return; var r = el.getBoundingClientRect();
         b[k] = { x: r.left, y: r.top, w: r.width, h: r.height, tam: el.getAttribute("data-tam") || "", dentro: el.classList.contains("tbo-dentro"), visible: !!(r.width && getComputedStyle(el).visibility !== "hidden" && !el.classList.contains("tbo-sin")), texto: (el.textContent || "").replace(/\s+/g, " ").trim() }; });
-      return { abierto: T.abierto, acomodo: T.aco, pagina: T.pag, pantalla: T.p, estilo: d.documentElement.getAttribute("data-tbo-estilo") || "", clima: T.clima, bloques: b };
+      var gt = T.el && $(".tbo-gota-txt span:not(.tbo-sale)");
+      return { barra: { lente: T.bt.idx >= 0 ? MENU[T.bt.idx][0] : "", palabra: gt ? gt.textContent : "", f: Math.round(T.bt.f * 100) / 100 },
+        abierto: T.abierto, acomodo: T.aco, pagina: T.pag, pantalla: T.p, estilo: d.documentElement.getAttribute("data-tbo-estilo") || "", clima: T.clima, bloques: b };
     }
   };
 })(window, document);

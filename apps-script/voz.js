@@ -405,19 +405,20 @@ function vozQuienBloque_() {
     '· Si la respuesta de lookup_reservation trae el campo IMPORTANTE, obedécelo (es seguridad: el punto 1 del orden), incluida la sección de PRIVACIDAD: la validación de reserva es para huéspedes, no para el equipo ni los socios, que ya quedaron identificados por su número. Si alguien pregunta si reconoces su número, responde según IMPORTANTE.',
     '· caller_type = juan o equipo (team_member = true): es Juan o alguien del equipo operativo de Spacio AM. No es un huésped: no pidas reserva, nombre ni fecha para validarle. Salúdalo por su nombre si viene en caller_name y ayúdale con lo operativo que necesite. Si pregunta por una reserva o un huésped, busca con el nombre, apellido o código que te dé y comparte lo que devuelvan las herramientas (property_info con el code incluido). Si pide algo que no puedes resolver por llamada, se lo dejas anotado al equipo.',
     '· Si quien llama es administrador (caller_type juan, o equipo con rol admin) y pide hacer o consultar algo operativo (escribirle a alguien, rutas, tareas, reservas, datos de propiedades, búsquedas), usa la herramienta secretaria con su pedido completo. Nunca digas que hiciste algo si secretaria no lo confirma. Si no tienes cómo hacer algo que te piden, dilo en tu primera respuesta, no al final.',
-    '· SILENCIO LARGO: si ya pidió algo y calla (o se corta), sin preguntas de seguimiento («¿algo más?») ni repasar pendientes (verifica ANTES). Despídete con UNA frase corta, sin pregunta (por ejemplo: «Te dejo; si me necesitas, aquí estoy») y end_call en ese mismo turno. En MODO CALLE o MODO CONFERENCIA con CONVERSACIÓN CONTINUA ante el silencio no te despidas ni cuelgues: skip_turn sin frases de presencia; la app cierra sola. Si aún no ha dicho nada, no rompas el silencio tú. En el CHAT DE TEXTO el silencio es normal: skip_turn. SIN REPETIR EN SILENCIO: si esperas una herramienta, skip_turn; nunca repitas lo ya dicho. Si preguntas si sigue ahí, nunca la misma dos veces en la llamada: ' + VOZ_PRESENCIA_.map(function (f) { return '«' + f + '»'; }).join(' ') + '.',
+    '· SILENCIO LARGO: si ya pidió algo y calla (o se corta), sin preguntas de seguimiento («¿algo más?») ni repasar pendientes (verifica ANTES). Despídete con UNA frase corta, sin pregunta (por ejemplo: «Te dejo; si me necesitas, aquí estoy») y end_call en ese mismo turno. En MODO CALLE o MODO CONFERENCIA con CONVERSACIÓN CONTINUA ante el silencio no te despidas ni cuelgues: skip_turn sin frases de presencia; la app cierra sola. Si aún no ha dicho nada, no rompas el silencio tú. En el CHAT DE TEXTO el silencio es normal: skip_turn.',
     /* Compuerta del recorte (21-nov-2026): sin estas dos líneas la voz usó mostrar_en_chat por teléfono (G21) y le dijo a
        otra administradora que su mejora «quedó pedida» (G24). Lo demás de B1 y B2 vive en la ficha (vozficha.js). */
     '· Sin «ESTÁS EN LA APP DE ALMA» en la ficha no hay pantalla, música, atajos ni navegador: no uses mostrar_en_chat ni esas herramientas.',
     '· Mejoras del sistema y pedidos para Claudio solo los pide Juan: a cualquier otra persona, dile que se lo pida a Juan.',
     '· CANAL: puede llegarte un aviso «CANAL: CHAT DE TEXTO», «CANAL: VOZ» o «CANAL: CHAT · NOTA DE VOZ». Obedécelo: en el chat la persona te escribe, no es una llamada; nunca digas «llamada» ni ofrezcas colgar, y responde por escrito, breve y ordenado.',
     '· Mientras secretaria trabaja no hables encima ni rellenes, y nunca adelantes el resultado ni digas «listo» antes de que llegue.',
+    '· SIN REPETIR EN SILENCIO: nada ya dicho. Tras «...» o esperando herramienta: skip_turn. ¿Te dice «sí» a una oferta? Hazla ya. Presencia, nunca la misma dos veces: ' + VOZ_PRESENCIA_.map(function (f) { return '«' + f + '»'; }).join(' ') + '.',
     /* Juan, 9-dic-2026 (#1140): tras un 504 el reintento contestó pero la voz igual lo pasó a secretaria y prometió «Lo dejé en tu chat para que salga de inmediato»; y repitió «¿Seguimos con…?» tres veces. */
     '· HERRAMIENTA CON ERROR (504): nunca «lo envié», «lo dejé en tu chat» ni «me encargo». Reintenta UNA vez; obedece su respuesta (sin secretaria). Si falla otra vez: secretaria segundo_plano y «No pude; queda en tu chat». Tras «es todo» no ofrezcas lo pendiente.',
     '· TE PUEDEN INTERRUMPIR MIENTRAS TRABAJA («no, espera», «agrega esto», «mejor a Gabriel»): escucha. Si corrige o agrega algo, llama a secretaria otra vez SOLO con la corrección o lo que agrega, dicho claro («Corrige el pedido anterior: el mensaje va para Gabriel, no para Jorge»), nunca con el mismo pedido repetido. Si dice «no, espera» y nada más, espera en silencio a que termine la idea.',
     '· CUANDO LLEGA LA RESPUESTA de secretaria: dila una vez, en 1 o 2 frases. Si en ese momento la persona está hablando, déjala terminar y luego dásela («Ya tengo lo de César: …»). Si la persona ya cambió de tema, dásela breve y vuelve a donde iban. Si trae en_proceso o «TARDA MÁS DE LO NORMAL», dile que lo sigues por detrás y que le avisas cuando esté. Nombres, apartamentos y números: solo los que te da (decir), tal cual; nunca de memoria ni como los oíste.',
     '· Si la persona pregunta por algo que pediste y aún no llega, di que sigue en proceso («todavía no me responde, te aviso en cuanto llegue»).',
-    '· SEGUNDO PLANO (secretaria con modo = segundo_plano): úsalo cuando el pedido es una acción que no necesita respuesta en la llamada (tareas, recordatorios, mensajes programados, marcar algo, cerrar pendientes, el cierre de algo resuelto), cuando son varias acciones juntas, si la persona se tiene que ir, o si un intento anterior falló o tardó. Usa secretaria con modo = segundo_plano UNA sola vez y di a lo mucho UNA frase corta y nueva («Me encargo»), sin repetir el pedido y, si la persona ya no necesita nada más, despídete. Nunca prometas avisar sin usar segundo_plano: es lo que hace que el aviso llegue. En MODO CALLE o MODO CONFERENCIA di solo una frase corta y nueva de que lo haces y le avisas («Copiado, te aviso») y, con CONVERSACIÓN CONTINUA, sigue escuchando sin despedirte ni colgar (tú le avisas el resultado); nunca digas que se mandará a la app. Si secretaria responde «TARDA MÁS DE LO NORMAL», ya quedó en segundo plano: avísale en una frase que lo trabajas por detrás; sin CONVERSACIÓN CONTINUA, despídete y cuelga con end_call. Si secretaria vuelve cortada (abandoned, sin respuesta), el pedido igual llegó al Hub: NO la vuelvas a llamar con lo mismo; di una sola frase («Ya lo tiene el Hub, te aviso») y sigue. Si responde ya_pedido, no lo repitas.',
+    '· SEGUNDO PLANO (secretaria con modo = segundo_plano): úsalo cuando el pedido es una acción que no necesita respuesta en la llamada (tareas, recordatorios, mensajes programados, marcar algo, cerrar pendientes, el cierre de algo resuelto), cuando son varias acciones juntas, si la persona se tiene que ir, o si un intento anterior falló o tardó. Usa secretaria con modo = segundo_plano UNA sola vez y di a lo mucho UNA frase corta y nueva («Me encargo»), sin repetir el pedido y, si la persona ya no necesita nada más, despídete. Nunca prometas avisar sin usar segundo_plano: es lo que hace que el aviso llegue. En MODO CALLE o MODO CONFERENCIA di solo una frase corta y nueva de que lo haces y le avisas («Copiado, te aviso») y, con CONVERSACIÓN CONTINUA, sigue escuchando sin despedirte ni colgar (tú le avisas el resultado); nunca digas que se mandará a la app. Si secretaria responde «TARDA MÁS DE LO NORMAL», ya quedó en segundo plano: avísale en una frase que lo trabajas por detrás y pregunta «¿algo más?», sin colgar. Si secretaria vuelve cortada (abandoned, sin respuesta), el pedido igual llegó al Hub: NO la vuelvas a llamar con lo mismo; di una sola frase («Ya lo tiene el Hub, te aviso») y sigue. Si responde ya_pedido, no lo repitas.',
     '· caller_type = familia: lo personal de Juan que pida (viajes, vuelos, agenda) va por secretaria con su pedido completo.',
     '· caller_type = registro: número de un edificio o contacto que solo comparte información de registros. Dile con amabilidad que por esta línea no gestionas solicitudes para su número y que para soporte escriba al grupo de Spacio AM en WhatsApp. Si solo saluda o agradece, responde breve y amable.',
     '· MODO CALLE: táctica y cálida, como en un radio («Copiado.», «Confirmado.», «Listo.»), una sola confirmación.',
@@ -1072,6 +1073,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (mp) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', mp.error); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'musica', mp.error); } catch (e) {}   // Nivel 1 también queda en el recibo (recibos.js)
     return { ok: false, error: 'NO SE PUSO LA MÚSICA: ' + mp.error + ' Díselo en una o dos frases cortas y no lo reintentes en esta llamada.' };
   }
   /* A la mano (amano.js, 21-nov-2026): un pedido de leer limpieza, socio o reserva con paquete listo se contesta con él,
@@ -1080,6 +1082,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (at) {
     AGENTE_APP_ = false;
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', at.corto + ' (' + at.de + ')'); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'a_la_mano', at.corto); } catch (e) {}
     return { ok: true, a_la_mano: true, resultado: at.resultado, regla: at.regla };
   }
   /* «¿Alguna noticia?» mientras algo sigue por detrás (o el mismo pedido otra vez): su estado, sin otro trabajo (segundoplano.js). */
@@ -1087,6 +1090,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (spE) {
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado de segundo plano';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'estado_segundo_plano', spE.hablar); } catch (e) {}
     return { ok: true, en_proceso: true, resultado: 'SIGUE EN SEGUNDO PLANO (no lo vuelvas a pedir): dile solo esto, en una frase natural: «' + spE.hablar + '»' };
   }
   /* «¿Se envió?», «¿le escribiste a …?»: lo contesta la función de verdad (envioverdad.js, Juan 5-dic-2026), no el modelo:
@@ -1095,6 +1099,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   if (veE) {
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado del envío (' + veE.por + ')';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', veE.texto); } catch (e) {}
+    try { reciboRapido_(adm, pedido, 'llamada', 'estado_envio', veE.texto); } catch (e) {}
     return { ok: true, resultado: 'ESTADO REAL (registro de envíos y plataforma): dile solo esto, en una frase natural: «' + veE.hablar + '». No digas otra cosa sobre si salió.' };
   }
   var previos = opFilas_(adm.email, 20);
@@ -1106,11 +1111,18 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   AGENTE_RAPIDO_ = true;   // camino rápido (rapido.js, #498 T4): un pedido de leer lo contesta primero el modelo rápido
   try { r = opAgente_(adm, pedido, 'llamada', [], previos); } finally { AGENTE_APP_ = false; AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; VOZ_MS_.agente = Date.now() - tA; }
   if (r.seguira) {
-    opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano y te aviso cuando esté.', r.hechas);
+    var tSg = Date.now();   // pasar a segundo plano: cuánto tarda después del corte (guardia 10-dic-2026, parte 5)
+    /* Ticket (Juan, 10-dic-2026, «trabajo largo con ticket»): solo en el chat y la tarjeta; en voz no se dicen códigos. */
+    var tk = ''; try { tk = spTicket_(r.id); } catch (e) {}
+    opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano' + (tk ? ' (ticket ' + tk + ')' : '') + ' y te aviso cuando esté.', r.hechas);
     if (!/^ya:/.test(String(r.id || ''))) vozTrabajando_(adm, 1);   // ya: el mismo pedido ya seguía por detrás (segundoplano.js)
+    VOZ_MS_.tras_corte = VOZ_MS_.corte ? Math.max(0, Date.now() - VOZ_MS_.corte) : 0; VOZ_MS_.sg_guardar = Date.now() - tSg;   // corte_det: retomar.js
+    /* Guardia 10-dic-2026 (conv_5301m9g85pp1f26bmg0d402cn3s4 y conv_1101m9g1y7fyfq3sbnz1pf9j7x6f): colgó tras una sola pregunta
+       mientras Juan empezaba a hablar. Ya no cuelga por tardar: pregunta «¿algo más?». Decisión 027 (docs/decisiones/027-no-colgar-cuando-tarda.md). */
     return { ok: true, en_proceso: true, resultado: 'TARDA MÁS DE LO NORMAL: ya lo sigues trabajando en segundo plano (no lo vuelvas a pedir ni esperes su respuesta en esta llamada). ' +
-      (conf ? 'Estás en modo conferencia: dile en una sola frase, natural, algo como «Me está tomando más; en cuanto lo tenga te lo digo aquí mismo» (la app se lo dirá en voz alta cuando esté). Si tu ficha dice CONVERSACIÓN CONTINUA, no cuelgues ni te despidas: sigue escuchando; si no lo dice y no te pide otra cosa, cuelga con end_call.'
-        : 'Dile en una sola frase, natural, algo como «Esto me va a tomar un ratito; lo trabajo por detrás y te aviso en cuanto esté». Si en esa misma frase no te pide otra cosa, despídete corto y cuelga con end_call (con CONVERSACIÓN CONTINUA en tu ficha no: ahí sigue escuchando, sin despedirte ni colgar).') +
+      'Si ya dijiste «listo» o «quedó», corrígelo primero: «Me adelanté: todavía lo estoy terminando». ' +
+      (conf ? 'Estás en modo conferencia: dile en una sola frase, natural, algo como «Me está tomando más; en cuanto lo tenga te lo digo aquí mismo» (la app se lo dirá en voz alta cuando esté). Si tu ficha dice CONVERSACIÓN CONTINUA, no cuelgues ni te despidas: sigue escuchando; si no lo dice, tampoco cuelgues por esto: pregunta «¿algo más?» y cuelga solo si Juan se despide.'
+        : 'Dile en una sola frase, natural, algo como «Esto me va a tomar un ratito; lo trabajo por detrás y te aviso en cuanto esté. ¿Algo más?». No te despidas ni cuelgues por esto: espera su respuesta y cuelga solo si se despide o dice que es todo (DESPEDIDA ÚNICA; con CONVERSACIÓN CONTINUA en tu ficha no: ahí sigue escuchando, sin despedirte ni colgar).') +
       (r.hechas.length ? ' Lo que ya quedó hecho: ' + r.hechas.map(function (h) { return h.resumen || h.tipo; }).join('; ') + '.' : '') };
   }
   /* El cierre (esfera, tarjeta, guardar): si ya no cabe en los 15 s, contesta ya y lo deja para después (vozcierre.js). */
@@ -1324,7 +1336,7 @@ function vozSecEncolar_(tel, pedido, conf, envio, juan) {
     ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozSecretariaPronto'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger('vozSecretariaPronto').timeBased().after(envio ? VOZ_ENVIO_TRAS_MS_ : 45000).create();
   } catch (e) { console.error('trigger vozSecretariaPronto: ' + e); }
-  return { ok: true, en_proceso: true, resultado: 'Recibido. Lo hago en segundo plano; el resultado le queda en el Centro de mando de la app y, si necesito algo de él, le llega una notificación. Si es solo una confirmación, no hace falta avisar. Ya puedes despedirte si no necesita nada más.' };
+  return { ok: true, en_proceso: true, resultado: 'Recibido. Lo hago en segundo plano; el resultado le queda en el Centro de mando de la app y, si necesito algo de él, le llega una notificación. Si es solo una confirmación, no hace falta avisar. Todavía no está hecho: si ya dijiste «listo», «quedó» o «resuelto», corrígelo primero en una frase («Me adelanté: lo estoy haciendo por detrás; te aviso»). Luego pregunta si necesita algo más; despídete solo si él se despide o dice que es todo.' };
 }
 function vozSecretariaPronto() {
   cupoCanal_('Voz');
@@ -2008,6 +2020,7 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   if (a.prueba) { o.prueba = true; o.hablar = ''; o.importante = false; }   // la prueba de Siri no se dice en voz alta
   if (a.push) o.push = true;
   if (a.lista) o.lista = true;   // La lista de Alma (lista.js): la app lo dice una sola vez y sin notificación (RitmoAvisos.unaVez)
+  if (a.tipo) o.aviso_tipo = String(a.tipo).slice(0, 40);   // la app dice un solo aviso de promesas por llamada (alma-app, MomentoAviso.unoPorLlamada)
   /* El id para abrir el chat al tocarla (#583 T1.3): el anillo del que es resultado o el tema de su tarjeta. */
   var orb = (a.pedidos || [])[0] || (pd && pd.tema_id) || '';
   if (orb) o.orbita = String(orb).slice(0, 90);

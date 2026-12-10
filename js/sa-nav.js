@@ -5453,7 +5453,7 @@
     SI.objs.forEach(function (el, i) {
       var o = p && p.o ? p.o[i] : null;
       if (o && o.ag) { if (!SI.ag[i]) { AF.agarrar(el); SI.ag[i] = true; } AF.mover(el, o.x, o.y); }
-      else if (SI.ag[i]) { AF.soltar(el, { volver: true, ms: ST.objeto.suelta_ms }); SI.ag[i] = false; }
+      else if (SI.ag[i]) { AF.soltar(el, { volver: true, ms: rocaMs(ST.objeto.suelta_ms) }); SI.ag[i] = false; }   // vuelve con el reloj de la roca (Un solo reloj)
       var lz = o && o.luz > .01 ? o.luz : 0, f = lz ? "brightness(" + (1 + lz).toFixed(2) + ") drop-shadow(0 0 " + (4 + 24 * lz).toFixed(1) + "px rgba(255,236,214,.95))" : "";
       if (el._siLuz !== f) { el._siLuz = f; el.style.filter = f; }
     });
@@ -5461,7 +5461,7 @@
   }
   function siestaSuelta(ms) {   // suelta todo (al terminar o al cortar): vuelve levitando a su lugar
     var AF = w.AlmaFisica;
-    SI.objs.forEach(function (el, i) { if (SI.ag[i] && AF) AF.soltar(el, { volver: true, ms: ms || ST.objeto.suelta_ms }); if (el._siLuz) { el._siLuz = ""; el.style.filter = ""; } });
+    SI.objs.forEach(function (el, i) { if (SI.ag[i] && AF) AF.soltar(el, { volver: true, ms: rocaMs(ms || ST.objeto.suelta_ms) }); if (el._siLuz) { el._siLuz = ""; el.style.filter = ""; } });
     SI.ag = []; SI.tb = false; if (!SI.esc) SI.objs = [];
   }
   /* Los ojos siguen a lo que vuelve a su lugar (ROCA.cara.mira.sigue, rocaMiraSigue): desde que empieza una escena de la

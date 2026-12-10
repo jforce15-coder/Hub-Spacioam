@@ -75,6 +75,17 @@
   .enl a:hover { background: #ECEAE6; }
   .enl svg { width: 12px; height: 12px; }
 
+  /* Responder aquí mismo (Juan, 10-dic-2026: «esta pantalla no permite seleccionar ningún proyecto para aprobar o tomar
+     decisiones»): «Sí» de un toque o «Responder» con texto; usa pendienteResponder, el mismo de la tarjeta del Centro de mando. */
+  .resp { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .resp button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDDDDD; background: #fff; font: 600 13px Montserrat, sans-serif; cursor: pointer; transition: transform 140ms var(--ease), background-color .2s ease; }
+  .resp button:active { transform: scale(.96); }
+  .resp .si { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .resp button[disabled] { opacity: .5; cursor: default; }
+  .resp textarea { flex: 1 1 100%; min-height: 76px; padding: 10px 12px; border-radius: 14px; border: 1px solid #DDDDDD; font: 14px/1.45 Montserrat, sans-serif; color: var(--tinta); resize: vertical; }
+  .resp textarea:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+  .resp .ok-msg { flex: 1 1 100%; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--ok-f); color: var(--ok); font-size: 13px; }
+  .resp .mal-msg { flex: 1 1 100%; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--mal-f); color: var(--mal); font-size: 13px; }
   .espera .grupo { box-shadow: inset 0 0 0 1.5px rgba(230,106,14,.55), var(--sombra); }
   .vacio { margin: 40px 0; text-align: center; }
   .vacio h1 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; }
@@ -141,7 +152,35 @@
       p.donde.forEach(function (d) { var a = el("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener"; a.innerHTML = IC_ENL; a.appendChild(document.createTextNode(d.t)); e.appendChild(a); });
       f.appendChild(e);
     }
+    if (puedeResponder(p)) f.appendChild(responder(p));
     return f;
+  }
+  /* Lo que espera a Juan se contesta aquí mismo: lo de una sesión (pj:) queda en su historial y pasa a la sesión; lo de
+     Claudio de la app (mp:) le llega a Claudio en su microproyecto (pendientes.js · pendResponder_). */
+  var FIN = { "por probar": 1, listo: 1, unido: 1, cerrado: 1 };
+  function puedeResponder(p) { return p.quien_espera === "Juan" && !FIN[p.estado]; }
+  function responder(p) {
+    var r = el("div", "resp"), id = (p.origen === "sesion_claude_code" ? "pj:" : "mp:") + p.id;
+    var si = el("button", "si", "Sí"), otra = el("button", "", "Responder"); si.type = otra.type = "button";
+    function enviar(texto, botones) {
+      botones.forEach(function (b) { b.disabled = true; });
+      pedir("pendienteResponder", { id: id, texto: texto, canal: "hub" }).then(function (j) {
+        r.textContent = "";
+        if (j && j.ok) { r.appendChild(el("p", "ok-msg", j.respuesta || "Listo, ya le llegó.")); setTimeout(cargar, 2500); }
+        else { r.appendChild(el("p", "mal-msg", (j && j.error) || "No se pudo enviar. Intenta de nuevo.")); r.appendChild(si); r.appendChild(otra); botones.forEach(function (b) { b.disabled = false; }); }
+      });
+    }
+    si.onclick = function () { enviar("Sí", [si, otra]); };
+    otra.onclick = function () {
+      r.textContent = "";
+      var t = el("textarea"); t.placeholder = "Escribe tu respuesta o tus cambios"; t.setAttribute("aria-label", "Tu respuesta");
+      var env = el("button", "si", "Enviar"), can = el("button", "", "Cancelar"); env.type = can.type = "button";
+      env.onclick = function () { var x = t.value.trim(); if (x) enviar(x, [env, can]); else t.focus(); };
+      can.onclick = function () { r.textContent = ""; r.appendChild(si); r.appendChild(otra); };
+      r.appendChild(t); r.appendChild(env); r.appendChild(can); t.focus();
+    };
+    r.appendChild(si); r.appendChild(otra);
+    return r;
   }
   function filtrar(l) { return F.quien ? l.filter(function (p) { return p.quien_espera === F.quien; }) : l; }
   function pintarFiltros() {

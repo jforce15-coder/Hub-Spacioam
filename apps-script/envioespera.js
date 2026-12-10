@@ -210,7 +210,7 @@ function envioEsperaProcesar_(soloIds) {
   var hechas = [];
   tomadas.forEach(function (f) {
     var args = []; try { args = JSON.parse(f.args || '[]'); } catch (e) {}
-    /* Segunda mirada limpia. Decisión 027 (docs/decisiones/027-segunda-mirada.md). Si frena, no sale; vuelve a borrador con aviso. */
+    /* Segunda mirada limpia. Decisión 028 (docs/decisiones/028-segunda-mirada.md). Si frena, no sale; vuelve a borrador con aviso. */
     var sm = { ok: true };
     try {
       if (typeof segundaMirada_ === 'function') {

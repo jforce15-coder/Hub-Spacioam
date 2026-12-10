@@ -1,5 +1,5 @@
 /* Prueba de los ajustes del mapa «Una conversación con Alma» (Juan, 10-dic-2026, lo que adaptamos de Chase AI), con dobles:
-   Decisión 027 (docs/decisiones/027-segunda-mirada.md).
+   Decisión 028 (docs/decisiones/028-segunda-mirada.md).
    a. segundaMirada_ (segundamirada.js): frena con categoría 1-4; deja pasar con ok, con otra categoría y sin JSON;
       con SEGUNDA_MIRADA=0 no llama a Claude.
    b. envioEsperaProcesar_ (envioespera.js): si la segunda mirada frena, no sale, la fila queda «retenido» y Juan recibe

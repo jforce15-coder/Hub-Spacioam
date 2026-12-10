@@ -252,5 +252,18 @@ const LLAMADA = [
   ok(X.guardiaNoPide_('con lo de Maribel ya se resolvió') && X.guardiaNoPide_('De momento, sería solo eso.') && !X.guardiaNoPide_('Mándale el código a Maribel'), '12 · qué frases cierran y cuáles piden');
 }
 
+/* ── 13. (10-dic) Guardia, conv de las 11:27 UTC: la secretaria contestó (s97), Juan solo dijo «Está bien.» y Alma dijo
+   «Me encargo… Listo, quedó pedido». Antes salía un rescate con «Está bien.» como si fuera el pedido. f) asentir no es pedir. */
+{ const SECP = (args) => ({ tool_calls: [{ request_id: 'n1', tool_name: 'secretaria', params_as_json: JSON.stringify({ modo: 'segundo_plano', pedido: args }) }], tool_results: [{ request_id: 'n1', tool_name: 'secretaria', is_error: false, result_value: JSON.stringify({ ok: true, en_proceso: true }) }] });
+  const t = [U(80, 'Revisa por qué se ve mal la pantalla de navegación'), A(90, '', SECP('Revisar la pantalla de navegación: se ve mal el diseño.')),
+    U(100, 'Está bien.'), A(105, 'Me encargo de que lo revise y te aviso. Listo, quedó pedido.')];
+  const { X, cola, pend } = caja();
+  ok(X.guardiaSinPedir_(t) === null, '13 · resultado de la secretaria + «Está bien.» + «me encargo» → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c13') === false && !cola.length && !pend.length, '13 · al colgar: ni rescate ni aviso');
+  ok(X.GUARDIA_ASIENTE_RE_.test('Está bien.') && X.GUARDIA_ASIENTE_RE_.test('Eh, sí') && !X.GUARDIA_ASIENTE_RE_.test('Está bien, y mándale el código a recepción.'), '13 · «Está bien.» y «Eh, sí» son asentir; con un pedido dentro, no');
+  const t2 = t.slice(0, 3).concat([U(102, 'Y pídele a recepción las toallas del 1010.'), A(105, 'Me encargo.')]);
+  ok(X.guardiaSinPedir_(t2) !== null, '13 · si después del resultado Juan pidió algo nuevo, se sigue revisando');
+}
+
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

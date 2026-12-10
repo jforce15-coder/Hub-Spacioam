@@ -514,7 +514,7 @@ jobs:
         # 7-dic: Juan pidió lo de Chase AI: ver en qué nivel se contesta cada pedido; se anota en la caché y se vuelca cada minuto.
         run: node .github/recibos.js apps-script
       - name: Ajustes de Chase AI · segunda mirada antes de que salga, consejero solo por escrito y una vez, catálogo de skills e índice de la memoria (dobles)
-        # 10-dic: Juan pidió aplicar el mapa «Una conversación con Alma» (Decisión 027).
+        # 10-dic: Juan pidió aplicar el mapa «Una conversación con Alma» (Decisión 028).
         run: node .github/chase-ajustes.js apps-script
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
@@ -934,6 +934,9 @@ jobs:
       - name: Alma no se queda callada (sin textos vacíos a la API, vuelta de cierre, buscar lo que dijo un huésped, quién limpió tras la salida) (dobles)
         # 8-dic: Juan preguntó qué huésped mandó su vuelo (24 consultas, 6 min y «Entendido.») y quién limpió tras una salida (sin respuesta en la llamada).
         run: node .github/alma-no-calla.js apps-script
+      - name: Una herramienta lenta no empieza sin tiempo y pasar a segundo plano no tarda (dobles)
+        # 10-dic: pedir_a_agente empezó con 3,3 s de plazo (se le calculaban 2,5 s), tardó 7,7 s y la secretaria contestó a los 18,9 s.
+        run: node .github/herr-tarda.js apps-script
       - name: Google no cargó el Hub, las páginas repiten una sola vez (dobles)
         # 8-dic: Google respondía «reading from storage · DEADLINE_EXCEEDED» en 1 de cada 6 pedidos y el pedido se perdía.
         run: node .github/google-no-cargo.js

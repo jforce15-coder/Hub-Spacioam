@@ -5,7 +5,8 @@
      node tools/roca-generar.js --swift <archivo>        escribe RocaTokens.swift (p. ej. ../alma-app/Alma/RocaTokens.swift)
      node tools/roca-generar.js --revisar [--swift <f>]  falla si sa-nav (o el Swift) no está al día (lo usan los checks)
    También escribe kindle/roca.svg: la misma roca quieta y en grises para el Kindle de tinta (sin animación ni color; la
-   roca siempre visible, Juan 4-dic-2026). */
+   roca siempre visible, Juan 4-dic-2026), y docs/plantillas/roca-quieta(-grande).svg: la roca en color, quieta, para los bancos
+   de prueba (Juan, 10-dic-2026). */
 const fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const INI = '/* ROCA: GENERADO por tools/roca-generar.js desde ds/tokens/roca.json; no lo edites a mano. */';
@@ -133,6 +134,44 @@ function kindleSVG(t) {
     '<path d="' + m.d + '" fill="none" stroke="' + gris(t.logo.color_chico) + '" stroke-width="' + m.trazo + '" stroke-linecap="butt" stroke-linejoin="miter"/>\n</svg>\n';
 }
 
+/* La roca quieta de los bancos de prueba (Juan, 10-dic-2026: «estamos usando un Alma negro completamente fuera de lo que
+   nosotros tenemos… hacer lo más parecido a la realidad posible… tal vez lo ponemos estático»): la roca oficial en color
+   (alabastro, borde, anillo y brillo del halo de Alma, sombra y logo) sin animación ni scripts, para pegarla tal cual dentro
+   de un banco (un banco no carga nada de fuera). Va en un <svg data-roca-quieta> del tamaño de la piedra; el halo sale
+   por fuera (overflow visible). grande: con el logo ΛLMΛ (piedra de logo.grande_desde px o más); si no, los dos ojos. */
+function quietaSVG(t, grande) {
+  const f = x => +(+x).toFixed(4), AN = t.halo.anillo, BR = t.halo.brillo, M = t.material, SO = t.sombras, L = t.logo;
+  const lejos = (c, k) => Math.hypot(Math.max(c[0], 1 - c[0]), Math.max(c[1], 1 - c[1]));   // «circle at x y»: hasta la esquina más lejana
+  const radial = (id, c, stops) => '<radialGradient id="' + id + '" cx="' + c[0] + '" cy="' + c[1] + '" r="' + f(lejos(c)) + '">' + stops + '</radialGradient>';
+  const stop = (o, col, a) => '<stop offset="' + f(o) + '" stop-color="' + col + '"' + (a == null || a === 1 ? '' : ' stop-opacity="' + f(a) + '"') + '/>';
+  const halo = '<linearGradient id="rq-halo" x1="0" y1="0" x2="0" y2="1">' + t.halo.estados.alma.map(p => stop(p[1], p[0])).join('') + '</linearGradient>';
+  const Rg = 50 + BR.afuera * 100, Rr = 50 + AN.afuera * 100;
+  const brillo = '<radialGradient id="rq-bm" cx=".5" cy=".5" r=".5">' + BR.paradas.map(p => stop((Rg - p[1] * 100) / Rg, '#fff', p[0])).join('') + '</radialGradient>';
+  const anillo = '<radialGradient id="rq-am" cx=".5" cy=".5" r=".5">' + [[0, Rr - (AN.afuera + AN.borde) * 100], [1, Rr - AN.afuera * 100], [1, Rr - AN.afuera * 100 + AN.banda * 100], [0, Rr]].map(p => stop(p[1] / Rr, '#fff', p[0])).join('') + '</radialGradient>';
+  const alab = radial('rq-alab', M.alabastro.centro, M.alabastro.paradas.map(p => stop(p[1], p[0])).join(''));
+  const borde = radial('rq-borde', M.borde.centro, M.borde.brillo.map(p => stop(p[1], '#fff', p[0])).concat(M.borde.sombra.map(p => stop(p[1], '#000', p[0]))).join(''));
+  const sombra = [SO.lejos, SO.cerca].map((s, i) => '<filter id="rq-s' + i + '" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="' + f(s.blur * 50) + '"/></filter>').join('');
+  const g = grande ? L.completo : L.monograma, w = (grande ? g.ancho : 1) * 100, h = w * g.viewBox[3] / g.viewBox[2], r = g.recorte;
+  const trazo = (dy, col, a) => '<svg x="' + f(-w / 2) + '" y="' + f(-h / 2 + dy) + '" width="' + f(w) + '" height="' + f(h) + '" viewBox="' + g.viewBox.join(' ') + '"><svg x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" viewBox="' + r.join(' ') + '"><path d="' + g.d + '" fill="none" stroke="' + col + '"' + (a ? ' stroke-opacity="' + a + '"' : '') + ' stroke-width="' + g.trazo + '" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="12"/></svg></svg>';
+  const col = grande ? L.color : L.color_chico, c = SO.color;
+  /* El mármol (MAPA) y el grano (GRAIN) de la piedra: los mismos dibujos de js/sa-nav.js (se leen de ahí, no se copian) */
+  const nav = fs.readFileSync(path.join(raiz, 'js', 'sa-nav.js'), 'utf8'), uri = k => { const m = new RegExp('var ' + k + ' = "url\\(\\\\"(data:[^"\\\\]+)\\\\"\\)";').exec(nav); if (!m) throw new Error('js/sa-nav.js no tiene ' + k); return m[1].replace(/&/g, '&amp;'); };
+  const gT = 120 / t.tamanos.llamada * 100;   // el grano a su tamaño en la roca de la llamada
+  const tex = '<clipPath id="rq-c"><circle r="50"/></clipPath><pattern id="rq-g" patternUnits="userSpaceOnUse" width="' + f(gT) + '" height="' + f(gT) + '"><image href="' + uri('GRAIN') + '" width="' + f(gT) + '" height="' + f(gT) + '"/></pattern>';
+  return '<svg data-roca-quieta xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" overflow="visible" style="overflow:visible" role="img" aria-label="Alma">\n' +
+    '<!-- GENERADO por tools/roca-generar.js desde ds/tokens/roca.json: la roca quieta de los bancos de prueba. Pégala tal cual; no la edites a mano. -->\n' +
+    '<defs>' + tex + halo + brillo + anillo + alab + borde + sombra +
+    '<mask id="rq-mb" maskUnits="userSpaceOnUse" x="-' + Math.ceil(Rg) + '" y="-' + Math.ceil(Rg) + '" width="' + 2 * Math.ceil(Rg) + '" height="' + 2 * Math.ceil(Rg) + '"><circle r="' + f(Rg) + '" fill="url(#rq-bm)"/></mask>' +
+    '<mask id="rq-ma" maskUnits="userSpaceOnUse" x="-' + Math.ceil(Rr) + '" y="-' + Math.ceil(Rr) + '" width="' + 2 * Math.ceil(Rr) + '" height="' + 2 * Math.ceil(Rr) + '"><circle r="' + f(Rr) + '" fill="url(#rq-am)"/></mask></defs>\n' +
+    '<circle r="' + f(Rg) + '" fill="url(#rq-halo)" mask="url(#rq-mb)" opacity="' + t.halo.opacidad.reposo + '"/>\n' +
+    '<circle r="' + f(Rr) + '" fill="url(#rq-halo)" mask="url(#rq-ma)"/>\n' +
+    [SO.lejos, SO.cerca].map((s, i) => '<circle cy="' + f(s.y * 100) + '" r="' + f(50 + s.spread * 100) + '" fill="' + c + '" fill-opacity="' + s.alfa + '" filter="url(#rq-s' + i + ')"/>').join('') + '\n' +
+    '<circle r="50" fill="url(#rq-alab)"/><circle r="50" fill="url(#rq-g)" opacity="' + M.grano.opacidad + '"/>' +
+    '<image href="' + uri('MAPA') + '" x="-50" y="-50" width="100" height="100" preserveAspectRatio="none" clip-path="url(#rq-c)"/><circle r="50" fill="url(#rq-borde)"/>\n' +
+    trazo(0.9, '#fff', 0.85) + trazo(-0.7, '#50463C', 0.3) + trazo(0, col) + '\n</svg>\n';
+}
+const QUIETA = [['docs/plantillas/roca-quieta.svg', false], ['docs/plantillas/roca-quieta-grande.svg', true]];
+
 if (require.main === module) {
   const t = tokens(), arg = process.argv, iS = arg.indexOf('--swift'), fsw = iS > 0 ? arg[iS + 1] : null;
   /* En la app (testflight.yml) solo están roca.json y este script: entonces revisa solo el Swift. */
@@ -141,6 +180,7 @@ if (require.main === module) {
     let mal = 0;
     const kF = path.join(raiz, 'kindle', 'roca.svg');
     if (hayNav && fs.existsSync(path.dirname(kF)) && (!fs.existsSync(kF) || fs.readFileSync(kF, 'utf8') !== kindleSVG(t))) { console.log('::error::kindle/roca.svg no es el que sale de roca.json: corre «node tools/roca-generar.js».'); mal = 1; }
+    QUIETA.forEach(([rel, gr]) => { const qF = path.join(raiz, rel); if (hayNav && fs.existsSync(path.dirname(qF)) && (!fs.existsSync(qF) || fs.readFileSync(qF, 'utf8') !== quietaSVG(t, gr))) { console.log('::error::' + rel + ' no es el que sale de roca.json: corre «node tools/roca-generar.js».'); mal = 1; } });
     if (hayNav && nuevo !== nav) { console.log('::error::js/sa-nav.js: el bloque ROCA no es el de ds/tokens/roca.json. No cambies números de la roca a mano: cámbialos en roca.json y corre «node tools/roca-generar.js».'); mal = 1; }
     if (fsw) { const hoy = fs.existsSync(fsw) ? fs.readFileSync(fsw, 'utf8') : ''; if (hoy !== swift(t)) { console.log('::error::' + fsw + ' no es el que sale de roca.json: corre «node tools/roca-generar.js --swift ' + fsw + '».'); mal = 1; } }
     if (mal) process.exit(1);
@@ -150,6 +190,7 @@ if (require.main === module) {
   else if (hayNav) {
     fs.writeFileSync(navF, nuevo); console.log('js/sa-nav.js: bloque ROCA al día');
     const kF = path.join(raiz, 'kindle', 'roca.svg'); if (fs.existsSync(path.dirname(kF))) { fs.writeFileSync(kF, kindleSVG(t)); console.log('kindle/roca.svg: escrito'); }
+    QUIETA.forEach(([rel, gr]) => { const qF = path.join(raiz, rel); if (fs.existsSync(path.dirname(qF))) { fs.writeFileSync(qF, quietaSVG(t, gr)); console.log(rel + ': escrito'); } });
   }
 }
-module.exports = { tokens, bloqueJS, conBloque, swift, comandos, kindleSVG, INI, FIN };
+module.exports = { tokens, bloqueJS, conBloque, swift, comandos, kindleSVG, quietaSVG, INI, FIN };

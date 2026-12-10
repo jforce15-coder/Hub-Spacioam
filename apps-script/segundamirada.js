@@ -1,6 +1,6 @@
 /* Spacio AM · Segunda mirada limpia (Juan, 10-dic-2026: «Segunda mirada con contexto limpio antes de enviar, gastar o
    publicar», ajustes del mapa «Una conversación con Alma», lo que adaptamos de Chase AI).
-   Decisión 027 (docs/decisiones/027-segunda-mirada.md).
+   Decisión 028 (docs/decisiones/028-segunda-mirada.md).
    Lo que sale por orden de Juan (la ventana para deshacer, envioespera.js) pasa, justo antes de salir, por OTRO Claude que NO
    ve la conversación: solo lo que pidió Juan, a quién va y el mensaje. Así no arrastra la confusión del turno.
    · Frena SOLO 4 cosas graves (dato que contradice lo pedido, va a otra persona, dice lo contrario, datos privados ajenos).

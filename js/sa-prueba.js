@@ -39,30 +39,37 @@
     ".sap{position:fixed;inset:0;z-index:2147483000;background:#F4F2EF;color:#23211F;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box;opacity:0;transform:translateY(24px);transition:opacity .4s cubic-bezier(.45,0,.55,1),transform .55s cubic-bezier(.3,1.15,.55,1)}",
     ".sap.on{opacity:1;transform:none}.sap *{box-sizing:border-box}.sap button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.sap button:focus-visible{outline:2px solid #E9826A;outline-offset:2px}",
     /* Arriba: Atrás, la roca de Alma y la píldora Comentar · Micrófono · Compartir · Más */
-    ".sap-top{flex:none;position:relative;display:flex;align-items:center;gap:10px;padding:8px 14px 4px}",
+    /* LA GOTA (Juan eligió A, 10-dic-2026: «la herramienta de prototipos… lo único que deberíamos de cargar son las opciones… usar
+       todo lo aprendido el día de hoy… del menú de navegación del tablero»). Arriba, fijo e igual en toda prueba: Atrás, la cápsula
+       con la roca y el nombre, el micrófono y «Más» (Comentar, Qué es y cómo probar, Compartir, Pantalla completa). Vidrio claro
+       con filo de luz y los íconos en coral, como los menús del inicio y del Tablero. */
+    ".sap-top{flex:none;position:relative;display:flex;align-items:center;gap:8px;padding:10px 12px 8px}",
     ".sap-asa{position:absolute;left:50%;top:3px;width:40px;height:5px;margin-left:-20px;border-radius:999px;background:rgba(35,33,31,.22);pointer-events:none}",
-    ".sap-atras{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #DDD8D2;background:#fff;color:#23211F;display:grid;place-items:center;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
+    ".sap-atras{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.82);color:#3E3F3F;display:grid;place-items:center;box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
+    ".sap-tit{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 16px 0 3px;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
+    ".sap-tit>div{min-width:0}.sap-sub{display:block;font:500 11px/1.2 Montserrat,system-ui,sans-serif;color:#8A8580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sap-sub:empty{display:none}",
     /* El hueco de la roca: del tamaño «bandeja» de ROCA.tamanos (46 px, el de la roca en Pendientes); la roca va encima */
-    ".sap-roca{flex:none;width:46px;height:46px;margin:0 6px;position:relative}",   // con aire: la roca crece con la voz y nunca toca Atrás
-    ".sap-acc{margin-left:auto;flex:none;display:flex;align-items:center;gap:2px;padding:2px 4px;border:1px solid #DDD8D2;border-radius:999px;background:#fff;box-shadow:0 8px 20px -14px rgba(60,45,35,.45)}",
-    ".sap-acc button{flex:none;width:44px;height:40px;border:0;border-radius:999px;background:transparent;color:#23211F;display:grid;place-items:center}",
-    ".sap-acc button.on{background:#23211F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff}",
+    ".sap-roca{flex:none;width:46px;height:46px;margin:0;position:relative}",   // dentro de la cápsula: la roca crece con la voz y nunca toca Atrás
+    ".sap-acc{flex:none;display:flex;align-items:center;gap:8px}",
+    ".sap-acc button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.82);color:#3E3F3F;display:grid;place-items:center;box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
+    ".sap-acc .sap-mic{color:#E9826A}.sap-acc button.on{background:#3E3F3F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff}",
     /* El micrófono VIVO mientras graba (Juan, 5-dic-2026): se mueve y se expande con la voz como la roca (la gelatina de
        SANav.gelatina, scale lo pone micVivo) y su ícono pasa del micrófono al cuadrado de detener, con un cambio suave.
        Nada de barras de nivel. */
     ".sap-mic{position:relative;transition:background-color .2s}.sap-mi{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .22s ease,transform .34s cubic-bezier(.3,1.4,.5,1)}",
     ".sap-mi-p{opacity:.001;transform:scale(.3) rotate(-45deg)}.sap-para>.sap-mi-m{opacity:.001;transform:scale(.3)}.sap-para>.sap-mi-p{opacity:1;transform:none}",
-    ".sap-aviso{position:absolute;z-index:9;right:14px;top:calc(58px + env(safe-area-inset-top,0px));max-width:calc(100% - 28px);padding:8px 14px;border-radius:16px;background:#23211F;color:#F4F2EF;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);pointer-events:none}.sap-aviso:empty{display:none}",
-    ".sap-menu{position:absolute;right:14px;top:56px;z-index:8;min-width:230px;padding:6px;border:1px solid #DDD8D2;border-radius:16px;background:#fff;box-shadow:0 24px 50px -24px rgba(40,30,25,.45);display:none}.sap-menu.on{display:block}",
-    ".sap-menu button{display:flex;width:100%;min-height:44px;align-items:center;gap:10px;border:0;border-radius:10px;background:transparent;padding:0 12px;color:#23211F;font:500 14px Montserrat,system-ui,sans-serif;text-align:left}.sap-menu button:active{background:#F3EFEA}",
+    ".sap-aviso{position:absolute;z-index:9;right:14px;top:calc(68px + env(safe-area-inset-top,0px));max-width:calc(100% - 28px);padding:8px 14px;border-radius:16px;background:#23211F;color:#F4F2EF;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;box-shadow:0 14px 30px -16px rgba(40,30,25,.6);pointer-events:none}.sap-aviso:empty{display:none}",
+    ".sap-menu{position:absolute;right:12px;top:66px;z-index:8;min-width:244px;padding:6px;border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 24px 50px -24px rgba(40,30,25,.45),inset 0 1px 0 #fff;transform-origin:88% 0;display:none}.sap-menu.on{display:block;animation:sapMenu .38s cubic-bezier(.3,1.3,.5,1)}",
+    "@keyframes sapMenu{from{opacity:0;transform:scale(.7)}}",
+    ".sap-menu button{display:flex;width:100%;min-height:46px;align-items:center;gap:12px;border:0;border-radius:14px;background:transparent;padding:0 12px;color:#3E3F3F;font:500 14px Montserrat,system-ui,sans-serif;text-align:left}.sap-menu button:active{background:#F3EFEA}.sap-menu button svg{color:#E9826A;flex:none}.sap-menu button.on{background:#F3EFEA}",
     /* El cuerpo: el título, el escenario y, abajo, la tira y sus opciones (se desliza si no cabe; nada tapa el prototipo) */
-    ".sap-cuerpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:0 12px 12px}",
+    ".sap-cuerpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px))}",
     ".sap-cab{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 8px}",
-    ".sap-h{margin:0;min-width:0;font:600 21px/1.15 Valky,Georgia,'Times New Roman',serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
+    ".sap-h{display:block;margin:0;min-width:0;font:400 16px/1.2 Valky,Georgia,'Times New Roman',serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".sap-que{flex:none;min-height:44px;border:1px solid #DDD8D2;background:#fff;color:#23211F;border-radius:999px;padding:8px 14px;font:500 13px Montserrat,system-ui,sans-serif;white-space:nowrap}.sap-que.on{background:#23211F;color:#F4F2EF;border-color:#23211F}",
     /* El escenario: el prototipo, GRANDE */
     ".sap-esc{flex:none;position:relative;height:" + Math.round(PROTO.telefono * 100) + "vh;height:" + Math.round(PROTO.telefono * 100) + "dvh;min-height:" + PROTO.minimo + "px;display:grid;place-items:center}",
-    ".sap-marco{position:relative;overflow:hidden;width:100%;height:100%;border-radius:18px;background:#fff;box-shadow:0 18px 40px -26px rgba(70,50,40,.45),0 1px 3px rgba(70,50,40,.06)}",
+    ".sap-marco{position:relative;overflow:hidden;width:100%;height:100%;border-radius:28px;background:#fff;box-shadow:0 18px 40px -26px rgba(70,50,40,.45),0 1px 3px rgba(70,50,40,.06)}",
     ".sap-marco.dev{background:#232220;box-shadow:0 26px 50px -28px rgba(40,30,25,.6)}.sap-marco.dev .sap-pant{inset:auto;background:#fff}",
     ".sap-pant{position:absolute;inset:0;overflow:hidden}.sap-pant iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;transform-origin:0 0}",
     ".sap-pant .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#8A8580}",
@@ -75,12 +82,15 @@
     ".sap-fbar button{flex:none;min-height:44px;min-width:44px;border:0;border-radius:999px;padding:0 14px;background:#FAF8F6;color:#23211F;font:600 13px Montserrat,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px}",
     ".sap-fbar .sap-mic{padding:0}.sap-fbar .sap-mic.on{background:#E9826A;color:#fff}.sap-fbar .z{flex:none;min-width:44px;text-align:center;color:#EDEAE6;font:600 12px Montserrat,system-ui,sans-serif}.sap-fbar small{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#BDB6AF;font:500 11.5px Montserrat,system-ui,sans-serif}",
     /* Abajo, estilo CapCut: la tira de herramientas y las píldoras de la elegida */
-    ".sap-lado{flex:none;display:flex;flex-direction:column;min-width:0}",
-    ".sap-tira{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;padding:10px 0 4px;margin:10px 0 0;border-top:1px solid #DDD8D2}",   // nada cortado: si no caben, otra fila (Juan, 5-dic-2026)
-    ".sap-tira button{min-width:0;position:relative;display:grid;justify-items:center;align-content:center;gap:4px;height:64px;padding:4px;border:1px solid #DDD8D2;background:#fff;color:#6E6A65;border-radius:14px;font:600 11.5px/1.15 Montserrat,system-ui,sans-serif}",
-    ".sap-tira button span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center}.sap-tira button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
-    ".sap-tira button[aria-selected=true]{background:#23211F;color:#F4F2EF;border-color:#23211F}.sap-tira button i{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:#2F6B47}",
-    ".sap-panel{min-width:0;padding:6px 0 4px}",
+    /* Abajo, LA GOTA: las herramientas en fichas (la elegida en tinta), la pregunta en una línea y la barra de vidrio con las
+       opciones: la que se ve dice su nombre dentro de la cápsula clara que viaja (SAMov.pildora: el Motion Insignia); deslizar
+       la barra de lado pasa a la siguiente; a la derecha, fijo, el círculo coral «Elegir» (como el Centro de mando). */
+    ".sap-lado{flex:none;display:flex;flex-direction:column;min-width:0;margin-top:auto;padding-top:10px}",
+    ".sap-tira{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;padding:0 0 4px;margin:0}",   // nada cortado: si no caben, otra fila (Juan, 5-dic-2026)
+    ".sap-tira button{min-width:0;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 12px;border:0;background:rgba(255,255,255,.6);color:#77716C;border-radius:999px;font:600 12.5px/1.15 Montserrat,system-ui,sans-serif;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(62,63,63,.06)}",
+    ".sap-tira button span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sap-tira button svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}",
+    ".sap-tira button[aria-selected=true]{background:#3E3F3F;color:#F4F2EF}.sap-tira button i{flex:none;font-style:normal;font-weight:700;color:#E9826A}",
+    ".sap-panel{min-width:0;padding:4px 0 0}",
     ".sap-ops{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;min-height:56px}",   // las píldoras envuelven: ninguna queda cortada
     ".sap-ops b{flex:0 0 100%;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}.sap-ops .ok{flex:none;font:600 11px Montserrat,system-ui,sans-serif;color:#2F6B47}",
     ".sap-op{flex:0 1 auto;max-width:100%;min-height:44px;white-space:normal;text-align:left;overflow-wrap:anywhere;border:1px solid #DDD8D2;background:#fff;color:#23211F;border-radius:999px;padding:8px 16px;font:500 14px Montserrat,system-ui,sans-serif;transition:transform .12s}",
@@ -89,6 +99,22 @@
     ".sap-elige{flex:none;min-height:44px;border-radius:999px;padding:7px 15px 7px 11px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 14px Montserrat,system-ui,sans-serif;animation:sapEntra .22s cubic-bezier(.3,1.2,.5,1)}",
     ".sap-elige.si{border:1.5px solid #23211F;background:#fff;color:#23211F}.sap-elige.no{border:1px dashed #C9C2BA;background:transparent;color:#6E6A65;font-weight:500}.sap-elige[disabled]{opacity:.55}",
     ".sap-op.elegida::after{content:'✓ elegida';margin-left:8px;font-size:12px;font-weight:600;opacity:.85}@keyframes sapEntra{from{opacity:0;transform:scale(.9)}}",
+    ".sap-des{margin:4px 8px 8px;text-align:center;font:500 13px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;text-wrap:balance}.sap-des small{color:#8A8580;font-size:12px}",
+    ".sap-gota{display:flex;align-items:center;gap:6px;padding:6px;border-radius:38px;background:rgba(236,231,225,.86);box-shadow:0 14px 34px -18px rgba(70,50,40,.42),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff;touch-action:pan-y}",
+    ".sap-lente{position:relative;flex:1;min-width:0;min-height:58px;padding:0;gap:2px;flex-wrap:nowrap}.sap-lente.muchas{flex-wrap:wrap}",   // hasta 4 en una fila; con más, otra fila
+    ".sap-lente .sa-pildora{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;background:#fff;box-shadow:0 6px 16px -8px rgba(70,50,40,.45),inset 0 1px 0 #fff}",
+    ".sap-lente .sap-op,.sap-lente .sap-op.on{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:8px;height:58px;min-height:58px;padding:0 7px;border:0;border-radius:999px;background:transparent;color:#3E3F3F}.sap-lente .sap-op.on{flex:0 1 auto;min-width:0}",
+    ".sap-lente .sap-op.elegida::after{content:none}.sap-lente .sap-op[disabled]{opacity:.38}",
+    ".sap-le{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);color:#3E3F3F;font:700 15px Montserrat,system-ui,sans-serif;font-style:normal;transition:box-shadow .25s,color .25s,background-color .25s}",
+    ".sap-le::before{content:attr(data-l)}",
+    ".sap-lente .sap-op.on .sap-le{background:#fff;color:#E9826A;box-shadow:inset 0 0 0 2px #E9826A}",
+    ".sap-no{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 14px Montserrat,system-ui,sans-serif;transition:max-width .42s cubic-bezier(.3,1.2,.5,1),opacity .25s}",
+    ".sap-lente .sap-op.on .sap-no{max-width:168px;min-width:0;opacity:1;padding-right:6px}",
+    ".sap-gota .sap-elige{flex:none;align-self:center;width:58px;height:58px;min-height:58px;padding:0;border:0;border-radius:50%;justify-content:center;font-size:0}",
+    ".sap-gota .sap-elige.si{background:#E9826A;color:#fff;box-shadow:0 10px 22px -10px rgba(216,110,86,.85)}.sap-gota .sap-elige.no{background:#3E3F3F;color:#fff}",
+    ".sap-gota .sap-elige:active{transform:scale(.92)}.sap-gota .sap-elige[disabled]{opacity:.45}",
+    ".sap-oc{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
+    ".sap-vacio{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#C9C2BA;box-shadow:inset 0 0 0 1.5px #E6E0D9}",
     /* Probar: el paso de la prueba guiada */
     ".sap-paso{background:#fff;border:1px solid #E6E0D9;border-radius:18px;padding:12px 14px 12px;margin-top:6px}",
     ".sap-pn-top{display:flex;align-items:center;gap:10px;margin:0 0 6px}.sap-pn-top .n{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A;white-space:nowrap}",
@@ -151,8 +177,8 @@
     ".sap-muestra{margin:14px 0 0;max-width:min(100%,400px);min-width:150px;min-height:90px;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:rgba(250,248,246,.16);box-shadow:0 18px 40px -24px rgba(30,20,20,.6),inset 0 0 0 .5px rgba(255,255,255,.4)}",
     ".sap-muestra img,.sap-muestra video{display:block;width:auto;max-width:100%;max-height:min(19vh,200px)}",
     /* iPad y pantallas anchas: el prototipo a la izquierda (la mitad o más), el guion a la derecha */
-    "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:'esc cab' 'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
-    ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-cab{grid-area:cab}.sap-lado{grid-area:lado;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0;border-top:0}}",
+    "@media (min-width:700px){.sap-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) " + PROTO.lado + "px;grid-template-rows:minmax(0,1fr);grid-template-areas:'esc lado';column-gap:18px;overflow:hidden;padding:0 16px 16px}",
+    ".sap-esc{grid-area:esc;height:auto;min-height:0}.sap-lado{grid-area:lado;min-height:0;margin:0;padding:0;justify-content:flex-end;overflow-y:auto;-webkit-overflow-scrolling:touch}.sap-tira{margin:0}}",
     /* Una pantalla viva a la vez: con la prueba abierta, lo de debajo no se pinta (ver tapar()) */
     /* …salvo la roca de verdad (#sa-nav-root .san-rock): sigue visible, en su hueco y encima (la roca siempre visible) */
     "html.sap-tapa body>:not(.sap):not(#sa-nav-root),html.sap-tapa body>:not(.sap) :not(#sa-nav-root .san-rock):not(#sa-nav-root .san-rock *){visibility:hidden!important;animation-play-state:paused!important}",
@@ -652,7 +678,7 @@
     return new Promise(function (cerrarOk) {
       var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false,
         plegado: (w.innerHeight || 800) < 700, ops: [], lee: [], anot: { notas: [], eleccion: {} }, ver: {}, herr: "", modo: "", fin: false,
-        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, para: false, borrador: "" };
+        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, pil: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, para: false, borrador: "" };
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
@@ -719,27 +745,27 @@
            mueve con lo que dice Alma (vozRoca), se arrastra y se mantiene presionada como en el inicio, y un toque llega aquí
            como el evento «sa-roca» (rocaToque). Lo de debajo sigue sin pintarse (tapar), salvo ella. Solo si no hay roca de
            verdad montada (una página sin sa-nav) se dibuja la piedra quieta, para que nunca falte. */
-        var rc = el("div", "sap-roca"); rc.setAttribute("data-sa-hueco", "bandeja"); rc.setAttribute("aria-hidden", "true"); top.appendChild(rc); A.roca = rc;
+        var tit = el("div", "sap-tit"), tx = el("div");   // la cápsula: la roca y, a su lado, el nombre de la prueba y cómo va
+        var rc = el("div", "sap-roca"); rc.setAttribute("data-sa-hueco", "bandeja"); rc.setAttribute("aria-hidden", "true"); tit.appendChild(rc); A.roca = rc;
+        A.h = el("b", "sap-h", titulo); A.sub = el("small", "sap-sub", ""); tx.appendChild(A.h); tx.appendChild(A.sub); tit.appendChild(tx); top.appendChild(tit);
         if (!(w.SANav && w.SANav.tapada) && w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { tam: "bandeja" }); } catch (e) {} }
         root.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque") rocaToque(); });
         var acc = el("div", "sap-acc");
-        A.com = boton(acc, "sap-com", ICO.comentar, "Comentar: anota un ajuste", function () { modo(S.modo === "comenta" ? "" : "comenta"); });
         /* El MICRÓFONO, siempre: en toda prueba, sin depender del foco, del teclado, de la herramienta ni del tamaño */
         A.mic = boton(acc, "sap-mic", ICO.mic, "Grabar una nota de voz", function () { grabar(); });
-        boton(acc, "sap-comp", ICO.compartir, "Compartir el enlace de esta prueba", function () { compartir(); });
         A.mas = boton(acc, "sap-mas", ICO.mas, "Más", function () { A.menu.classList.toggle("on"); });
         top.appendChild(acc);
         var menu = el("div", "sap-menu"); menu.setAttribute("role", "menu"); A.menu = menu;
-        [[ICO.grande, "Pantalla completa", function () { completa(true); }, 1], [ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }, 1],
-          [ICO.elegir, "Qué es y cómo probar", function () { modo("info"); }, 1], [ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
-          var b = el("button"); b.type = "button"; b.setAttribute("role", "menuitem"); if (o[3]) b.setAttribute("data-proto", ""); b.innerHTML = svg(o[0], 19); b.appendChild(d.createTextNode(o[1])); b.onclick = function () { menu.classList.remove("on"); o[2](); }; menu.appendChild(b);
+        /* «Más»: lo que no es elegir ni mirar (Comentar, Qué es, Compartir…) se guarda aquí; arriba solo queda lo de siempre */
+        [["sap-com", ICO.comentar, "Anotar un ajuste", function () { modo(S.modo === "comenta" ? "" : "comenta"); }], ["sap-que", ICO.elegir, "Qué es y cómo probar", function () { modo(S.modo === "info" ? "" : "info"); }, 1],
+          ["sap-comp", ICO.compartir, "Compartir el enlace", function () { compartir(); }], ["", ICO.grande, "Pantalla completa", function () { completa(true); }, 1],
+          ["", ICO.cargar, "Volver a cargar el prototipo", function () { var m = S.montado; quitarBanco(); montar(m); }, 1], ["", ICO.salir, "Salir de la prueba", function () { salir(); }]].forEach(function (o) {
+          var b = el("button", o[0]); b.type = "button"; b.setAttribute("role", "menuitem"); if (o[4]) b.setAttribute("data-proto", ""); b.innerHTML = svg(o[1], 19); b.appendChild(d.createTextNode(o[2])); b.onclick = function () { menu.classList.remove("on"); o[3](); }; menu.appendChild(b);
+          if (o[0] === "sap-com") A.com = b; else if (o[0] === "sap-que") A.que = b;
         });
         top.appendChild(menu); root.appendChild(top);
         A.aviso = el("div", "sap-aviso"); A.aviso.setAttribute("role", "status"); A.aviso.setAttribute("aria-live", "polite"); root.appendChild(A.aviso);
         var cu = el("div", "sap-cuerpo"); A.cuerpo = cu;
-        var cab = el("div", "sap-cab"); A.h = el("h1", "sap-h", titulo); cab.appendChild(A.h);
-        A.que = el("button", "sap-que", "Qué es y cómo probar"); A.que.type = "button"; A.que.onclick = function () { modo(S.modo === "info" ? "" : "info"); }; cab.appendChild(A.que);
-        cu.appendChild(cab);
         /* El escenario: el marco del aparato y, dentro, el archivo. «Pantalla completa» en la esquina (fuera del aparato si cabe). */
         var esc = el("div", "sap-esc"); A.esc = esc;
         A.marco = el("div", "sap-marco"); A.pant = el("div", "sap-pant"); A.marco.appendChild(A.pant); esc.appendChild(A.marco);
@@ -938,11 +964,14 @@
         var L = lista(); A.tira.innerHTML = "";
         if (!L.some(function (x) { return x.k === S.herr; })) S.herr = L.length ? L[0].k : "";
         A.tira.style.display = L.length && !S.fin ? "" : "none";
+        /* Debajo del nombre, arriba: cómo va (cuántas preguntas quedan, o cuántos pasos) */
+        var nD = S.ops.length, nE = S.ops.filter(function (g) { return S.anot.eleccion[g.grupo] && S.anot.eleccion[g.grupo].k; }).length, nP = S.prueba && S.prueba.pasos ? S.prueba.pasos.length : 0;
+        A.sub.textContent = S.enApp || !S.prueba ? "" : nD ? (nE === nD ? "Listo: elegiste " + (nD === 1 ? "la opción" : "todo") : nE ? nE + " de " + nD + " elegidas" : nD === 1 ? "Elige mirando" : nD + " preguntas · elige mirando") : nP ? nP + (nP === 1 ? " paso" : " pasos") + " para probar" : "Tócalo con el dedo";
         L.forEach(function (x) {
           var b = el("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(x.k === S.herr && !S.modo)); b.dataset.k = x.k;
           var ic = x.arbol ? svgDe(x.arbol) : null;
           if (ic) b.appendChild(ic); else b.insertAdjacentHTML("beforeend", svg(x.ico || ICO.opciones, 22));
-          b.appendChild(el("span", "", x.t)); if (x.ok) { var ok = el("i"); ok.setAttribute("aria-label", "elegida"); b.appendChild(ok); }
+          b.appendChild(el("span", "", x.t)); if (x.ok) { var ok = el("i", "", "✓"); ok.setAttribute("aria-label", "elegida"); b.appendChild(ok); }
           b.onclick = function () { elegirHerr(x.k); }; A.tira.appendChild(b);
         });
         pintarPanel();
@@ -970,7 +999,7 @@
         if (S.enApp) return;   // la prueba en la app: todo está arriba (pintarApp); abajo solo Comentar
         var k = S.herr;
         if (k === "probar") { if (S.bProbar >= 0) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } pn.appendChild(pintarPaso()); }
-        else if (/^d:/.test(k)) { var gr = S.ops.filter(function (g) { return "d:" + g.grupo === k; })[0]; if (gr) pn.appendChild(pintarOpciones(gr)); if (gr && S.par[gr.grupo] != null) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } }
+        else if (/^d:/.test(k)) { var gr = S.ops.filter(function (g) { return "d:" + g.grupo === k; })[0]; if (gr && S.par[gr.grupo] != null) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); } if (gr) { pn.appendChild(pintarOpciones(gr)); capsula(); } }
         else if (/^b:/.test(k)) { S.cajaB = el("div"); pn.appendChild(S.cajaB); pintarBOps(); }
         else { var pt = el("div", "sap-pt"); pt.appendChild(el("b", "", (S.prueba.linea ? S.prueba.linea + " · " : "") + "Tócalo con el dedo, como en el de verdad")); pn.appendChild(pt); }
         S.err = el("div", "sap-err"); pn.appendChild(S.err);
@@ -1014,8 +1043,11 @@
           return;
         }
         var i = S.par[g], k = (S.anot.eleccion[g] && S.anot.eleccion[g].k) || S.ver[g];
-        if (i == null || i !== S.bTab || !k || !S.pagina) return;
-        var o = S.bOps.filter(function (x) { return !x.etq && letra(x.t) === k; })[0];
+        /* Sin pestaña propia (Juan, 10-dic-2026: «al seleccionarlas no pasa nada en el prototipo… debería yo poder ver qué es
+           lo que estoy eligiendo»): sus A · B · C están fuera de las filas (la barra de arriba del dock, la cabecera) y antes
+           nadie las tocaba. Ahora se toca el botón del banco con esa letra, esté donde esté; con pestaña, solo si se ve. */
+        if (!k || !S.pagina || (i != null && i !== S.bTab)) return;
+        var o = S.bOps.filter(function (x) { return !x.etq && (letra(x.t) || sola(x.t)) === k; })[0];   // «B · Tinta» o solo «B»
         if (o && !o.on && !o.dis) S.pagina.armazon({ que: "tocar", i: o.i });
       }
       /* Las píldoras de una herramienta del banco: tocarlas toca el botón del banco */
@@ -1042,41 +1074,63 @@
           S.bProbar = -1; S.bTabs.forEach(function (t, i) { if (S.bProbar < 0 && /^probar$/i.test(String(t.t || "").trim())) S.bProbar = i; });
           if (!m.banco && S.aparato === "banco") { S.aparato = S.aparatoPag || "telefono"; ajustarMarco(); }
           parear(); herramientas(); opsDelPrototipo();
+          S.ops.forEach(function (g) { if (!g.auto && S.par[g.grupo] == null) sincronizar(g.grupo); });   // lo ya elegido se ve al abrir
           var i = tabDe(S.herr);
           if (i >= 0 && i !== S.bTab && S.pagina) S.pagina.armazon({ que: "tab", i: i });
         } else if (m.que === "ops") {
           S.bTab = m.tab; S.bOps = (m.ops || []).slice(0, 60);
           var key = m.tab === S.bProbar && S.herr === "probar" ? "probar" : S.parTab[m.tab] != null ? "d:" + S.parTab[m.tab] : "b:" + m.tab;
-          var enProto = S.ops.some(function (g) { return g.auto && "d:" + g.grupo === S.herr; });   // «Elegir» del prototipo solo: no es una pestaña del banco
+          var enProto = S.ops.some(function (g) { return (g.auto || S.par[g.grupo] == null) && "d:" + g.grupo === S.herr; });   // «Elegir» del prototipo solo o una pregunta sin pestaña: no es una pestaña del banco (tocar su botón no la cambia)
           if (!S.modo && !enProto && /^[bd]:/.test(S.herr) && key !== S.herr && m.tab >= 0) { S.herr = key; herramientas(); return; }   // el banco cambió de pestaña solo
           pintarBOps(); if (S.parTab[m.tab] != null) sincronizar(S.parTab[m.tab]); opsDelPrototipo();
         } else if (m.que === "zoom") { S.zoom = +m.z || 1; A.z.textContent = (Math.round(S.zoom * 10) / 10).toString().replace(".", ",") + "×"; }
       }
       /* ── Una pregunta del guion (A · B · C): tocar una píldora la MUESTRA; «Elegir» la manda; «Deshacer» la quita ── */
       function pintarOpciones(gr) {
-        var caja = el("div"), g = gr.grupo, ya = S.anot.eleccion[g] && S.anot.eleccion[g].k, ve = S.ver[g] || "";
-        var pt = el("div", "sap-pt"); pt.appendChild(el("b", "", gr.titulo || "Elige una opción")); caja.appendChild(pt);
-        var row = el("div", "sap-ops"); row.setAttribute("role", "radiogroup"); row.setAttribute("aria-label", gr.titulo || "Elige una opción");
+        var caja = el("div"), g = gr.grupo, ya = S.anot.eleccion[g] && S.anot.eleccion[g].k, ve = S.ver[g] || "", cual = ya || ve, nom = function (o) { var t = String(o.t || ""); return !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t; }, solo = function (o) { var t = nom(o), m = /^\s*[A-Z0-9]{1,2}\s*[·.:)–—-]\s*(.+)$/.exec(t); return m ? m[1] : t; };
+        var des = el("p", "sap-des", gr.titulo || "Elige una opción"); des.appendChild(d.createTextNode(" "));
+        des.appendChild(el("small", "", ya ? "Elegiste " + ya + ". ↺ lo deshace." : ve ? "Así se ve la " + ve + "." : "Toca una para verla.")); caja.appendChild(des);
+        var bar = el("div", "sap-gota"), row = el("div", "sap-ops sap-lente" + (gr.opciones.length > 4 ? " muchas" : "")); row.setAttribute("role", "radiogroup"); row.setAttribute("aria-label", gr.titulo || "Elige una opción"); bar.appendChild(row);
+        var fin = null;
         gr.opciones.forEach(function (o) {
-          if (ya && o.k !== ya) return;   // elegida: las demás se ocultan; «Deshacer» las vuelve a mostrar
-          var on = ya ? o.k === ya : o.k === ve, b = el("button", "sap-op" + (on ? " on" : "") + (o.k === ya ? " elegida" : ""));
-          b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on));
-          var t = String(o.t || ""); b.textContent = !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t;
+          var on = o.k === cual, b = el("button", "sap-op" + (on ? " on" : "") + (o.k === ya ? " elegida" : ""));   // elegida: las demás quedan tenues hasta «Deshacer»
+          b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on)); b.disabled = !!ya && o.k !== ya;
+          var no = el("span", "sap-no"); if (solo(o) !== nom(o)) no.appendChild(el("span", "sap-oc", nom(o).slice(0, nom(o).length - solo(o).length)));   // la letra ya está en su círculo
+          no.appendChild(d.createTextNode(solo(o))); var le = el("i", "sap-le"); le.setAttribute("data-l", o.k); le.setAttribute("aria-hidden", "true"); b.appendChild(le);   // la letra va en CSS: el texto del botón empieza con «B · …» (lo buscan prueba-liviana y los bots)
+           b.appendChild(no); b.setAttribute("aria-label", nom(o));
           b.onclick = function () { if (ya) return; S.ver[g] = o.k; if (S.pagina && !gr.auto) S.pagina.elegir(g, o.k); sincronizar(g); pintarPanel(); };   // solo la muestra
           row.appendChild(b);
           if (!ya && o.k === ve) {
-            var bE = el("button", "sap-elige si"); bE.type = "button"; bE.innerHTML = svg(ICO.si, 17); bE.appendChild(el("span", "", o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta"));
-            bE.setAttribute("aria-label", "Elegir " + b.textContent); bE.onclick = function () { confirmar(gr, o.k, bE); }; row.appendChild(bE);
-            setTimeout(function () { try { bE.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }, 30);
+            var bE = el("button", "sap-elige si"); bE.type = "button"; bE.innerHTML = svg(ICO.si, 26); bE.appendChild(el("span", "sap-oc", o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta"));
+            bE.setAttribute("aria-label", "Elegir " + nom(o)); bE.onclick = function () { confirmar(gr, o.k, bE); }; fin = bE;
           }
           if (ya && o.k === ya) {
-            var bD = el("button", "sap-elige no"); bD.type = "button"; bD.innerHTML = svg(ICO.deshacer, 17); bD.appendChild(el("span", "", "Deshacer"));
-            bD.setAttribute("aria-label", "Deshacer la elección y volver a ver todas las opciones"); bD.onclick = function () { confirmar(gr, "", bD); }; row.appendChild(bD);
+            var bD = el("button", "sap-elige no"); bD.type = "button"; bD.innerHTML = svg(ICO.deshacer, 24); bD.appendChild(el("span", "sap-oc", "Deshacer"));
+            bD.setAttribute("aria-label", "Deshacer la elección y volver a ver todas las opciones"); bD.onclick = function () { confirmar(gr, "", bD); }; fin = bD;
           }
         });
-        if (!ya && !ve) row.appendChild(el("span", "ok", "Toca una para verla"));
-        caja.appendChild(row);
+        if (!fin) { fin = el("span", "sap-vacio"); fin.innerHTML = svg(ICO.si, 24); fin.setAttribute("aria-hidden", "true"); }   // sin nada a la vista, «Elegir» espera
+        bar.appendChild(fin);
+        /* Como la Gota del Tablero: deslizar la barra de lado muestra la opción siguiente o la anterior */
+        var x0 = null;
+        bar.addEventListener("pointerdown", function (e) { x0 = e.clientX; });
+        bar.addEventListener("pointerup", function (e) {
+          if (x0 == null || ya) { x0 = null; return; } var dx = e.clientX - x0; x0 = null; if (Math.abs(dx) < 36) return;
+          var ks = gr.opciones.map(function (o) { return o.k; }), n = ks.indexOf(cual); n = n < 0 ? 0 : Math.max(0, Math.min(ks.length - 1, n + (dx < 0 ? 1 : -1)));
+          if (ks[n] !== cual) row.children[n + (row.querySelector(".sa-pildora") ? 1 : 0)].click();
+        });
+        caja.appendChild(bar);
         return caja;
+      }
+      /* La cápsula clara viaja a la opción que se ve (SAMov.pildora, la pieza única: el Motion Insignia de Decisión 027 cuando
+         llega). El panel se vuelve a dibujar en cada toque, así que la cápsula de cada pregunta se guarda y se reusa. */
+      function capsula() {
+        var row = A.panel.querySelector(".sap-lente"), on = row && row.querySelector(".sap-op.on");
+        if (!row || !on || !w.SAMov || !w.SAMov.pildora) return;
+        var g = S.herr, p = S.pil[g];
+        if (p) { row.insertBefore(p, row.firstChild); void p.offsetWidth; w.SAMov.pildora(row, on); return; }
+        p = el("i", "sa-pildora"); p.setAttribute("aria-hidden", "true"); p.style.transition = "none"; row.insertBefore(p, row.firstChild);
+        w.SAMov.pildora(row, on); void p.offsetWidth; p.style.transition = ""; S.pil[g] = row.querySelector(".sa-pildora");
       }
       /* Solo este botón guarda en el registro (api.elegir). opcion "" = deshacer. */
       function confirmar(gr, k, bt) {
@@ -1090,7 +1144,7 @@
           S.anot = r.anotaciones || S.anot; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
           if (k) S.anot.eleccion[g] = { k: k }; else delete S.anot.eleccion[g];
           S.ver[g] = k ? "" : antes || "";
-          aviso(k ? "Elegida: " + k + ". «Deshacer» vuelve a mostrar todas." : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
+          aviso(k ? "Elegiste " + k + ". ↺ lo deshace." : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
           if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
           herramientas();
         }, function () { if (S.vivo) { bt.disabled = false; aviso("No se guardó la elección. Intenta otra vez.", 5000); } });

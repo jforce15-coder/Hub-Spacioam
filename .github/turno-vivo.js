@@ -172,4 +172,13 @@ const TOCAR = '¿Qué pasó con «Salida anticipada Brunelo»? Cuéntame qué se
   c = caja({ micros: [otro] });
   ok(c.vivoEstado_(JUAN, MONACO) === null, 'sin un pedido que coincida (solo una palabra suelta del pedido de otro): no inventa, sigue el camino de siempre');
 }
+{
+  const FISICA = { id: 'mp9', nombre: 'Revisión de Física', estado: 'listo para unir', actualizado: Date.now() - 3 * MIN, ajustes: [{ de: 'juan', texto: 'Revisar la física de la roca de Alma' }] };
+  ['¿Qué pasó con la mala calificación del apartamento? Revisa la reseña', 'Alma, ¿qué pasó con la calificación mala que nos dieron en el 1104? revísalo'].forEach(t => {
+    const c = caja({ micros: [FISICA] });
+    ok(c.vivoEstado_(JUAN, t) === null && c.vivoRapida_(JUAN, t) === null, 'guardia 10-dic: una pregunta de otro tema no se contesta con «Revisión de Física» (palabra común o 4 letras): «' + t + '»');
+  });
+  const c = caja({ micros: [FISICA] }); const v = c.vivoEstado_(JUAN, '¿Cómo va la revisión de física?');
+  ok(v && /^Casi/.test(v.hablar) && /Física/.test(v.hablar), 'su tema de verdad («física») sí se contesta con su estado: ' + (v && v.hablar));
+}
 process.exit(fallo);

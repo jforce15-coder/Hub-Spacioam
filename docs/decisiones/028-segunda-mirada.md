@@ -1,4 +1,4 @@
-# 027 · Segunda mirada limpia antes de que salga lo que Juan manda
+# 028 · Segunda mirada limpia antes de que salga lo que Juan manda
 **Estado:** vigente
 **Fecha:** 10-dic-2026 · **Quién decidió:** Juan («Segunda mirada con contexto limpio antes de enviar, gastar o publicar», ajustes
 del mapa «Una conversación con Alma», de lo que adaptamos de Chase AI); el diseño, Claude (técnica)

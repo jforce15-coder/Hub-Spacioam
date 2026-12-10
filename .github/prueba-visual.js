@@ -26,7 +26,7 @@ Object.assign(ctx, {
 });
 
 /* 1. Subir */
-const html = '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Roca</title><main data-una-pantalla><div id="roca"></div><script>document.title="x"</script></main>';
+const html = '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Roca</title><main data-una-pantalla><svg data-roca-quieta></svg><script>document.title="x"</script></main>';
 let r = R('pvSubirRobot_')({ nombre: 'Roca: rueda y movimiento', html });
 ok(r.ok && /^archivo\d+abcdefgh$/.test(r.id) && /^pv-2026-12-03-1300-roca-rueda-y-movimiento\.html$/.test(r.nombre), 'prueba_visual_subir guarda la página en la carpeta privada y devuelve su id');
 ok(mem.PV_CARPETA === 'carpetaPV1234' && archivos[r.id].padre === 'carpetaPV1234', 'la carpeta «Pruebas visuales de Alma» se crea una vez y se recuerda');
@@ -39,6 +39,10 @@ ok(!R('pvSubirRobot_')({ html: '<main data-una-pantalla><div>x</div></main>' }).
 ok(/una sola pantalla/.test(R('pvSubirRobot_')({ html: '<main><div>x</div></main>' }).error), 'y el error dice qué hacer');
 const llaveFalsa = 'sk-ant-' + 'api03-' + 'Q'.repeat(40);
 ok(!R('pvSubirRobot_')({ html: '<meta name="viewport" content="x"><div data-una-pantalla>' + llaveFalsa + '</div>' }).ok, 'una página con algo que parece una llave no se guarda');
+/* La roca de verdad (Juan, 10-dic-2026: «estamos usando un Alma negro completamente fuera de lo que nosotros tenemos») */
+r = R('pvSubirRobot_')({ nombre: 'Roca inventada', html: '<meta name="viewport" content="x"><main data-una-pantalla><div class="roca grande"></div></main>' });
+ok(!r.ok && /roca-quieta\.svg/.test(r.error), 'un banco con una roca dibujada a mano no se guarda y el error dice cuál pegar');
+ok(R('pvSubirRobot_')({ nombre: 'Rocas de río', html: '<meta name="viewport" content="x"><main data-una-pantalla><div class="rocas"></div></main>', nueva: true }).ok, 'una clase que solo se parece («rocas») sí se guarda');
 
 /* 2. El guion */
 let g = R('pruebaGuion_')({ pasos: [{ haces: 'Abre la prueba visual y mantén presionada la roca', deberia: 'Sale la rueda', donde: 'app', visual: id }, { haces: 'Suelta en Claudio', deberia: 'Se elige Claudio', donde: 'app', visual: '../../etc"><script>' }] });
@@ -46,6 +50,16 @@ ok(g.ok && g.guion.pasos[0].visual === id, 'el guion guarda «visual» en el pas
 ok(g.ok && g.guion.pasos[1].visual === '', 'un «visual» que no es un id limpio se descarta');
 const src = fs.readFileSync(path.join(DIR, 'pruebaguiada.js'), 'utf8');
 ok(/visual: p\.visual \|\| '', respuesta: ''/.test(src) && /donde_tx: PRUEBA_DONDE_\[p\.donde\] \|\| '', visual: p\.visual \|\| ''/.test(src), 'la prueba guiada guarda y entrega el «visual» de cada paso a la pantalla');
+
+/* Lo que Juan elige se ve (Juan, 10-dic-2026: «si escojo un diseño, debería mostrarse en el prototipo»): cada opción del
+   guion necesita su botón en el banco («B · Tinta») para que el armazón lo toque */
+const conAB = R('pvSubirRobot_')({ nombre: 'Estilos de loops', nueva: true, html: '<meta name="viewport" content="x"><main data-una-pantalla><button>A · Papel</button><button aria-pressed="false">B · Tinta</button></main>' }).id;
+const pasosB = [{ haces: 'Toca B', deberia: 'Debería verse B', donde: 'app' }, { haces: 'Toca A', deberia: 'Debería verse A', donde: 'app' }];
+const opsABC = [{ grupo: 'estilo', titulo: 'Estilo', opciones: [{ k: 'A', t: 'A · Papel' }, { k: 'B', t: 'B · Tinta' }, { k: 'C', t: 'C · Geometría' }] }];
+g = R('pruebaGuion_')({ banco: conAB, pasos: pasosB, opciones: opsABC }, { banco: true });
+ok(!g.ok && /C \(Estilo\)/.test(g.error), 'una opción del guion sin su botón en el banco no se guarda (Juan la elegiría y no vería nada)');
+g = R('pruebaGuion_')({ banco: conAB, pasos: pasosB, opciones: [{ grupo: 'estilo', titulo: 'Estilo', opciones: opsABC[0].opciones.slice(0, 2) }] }, { banco: true });
+ok(g.ok, 'con un botón por opción sí se guarda');
 
 /* 3. Leer */
 ctx.paraClaudePrincipalSes_ = s => (s === 'juan' ? { email: 'juan@x', principal: true } : null);

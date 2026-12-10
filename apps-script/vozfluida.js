@@ -12,7 +12,7 @@
         Si pide hacer algo (enviar, programar, cambiar…: rapidoPideHacer_), fotos, a Claudio o la Guía de camino, o si el
         modelo rápido no puede: { pasar: true, puente } sin guardar nada. La app dice el puente («Claro, ya lo hago.»)
         con su voz local mientras pide la acción calle de siempre (la secretaria completa, con su plazo de 15 s).
-     2. La app de Alma (alma-app VozFluidaReglas.swift): sin tecleo; si la respuesta tarda más de 1,5 s, una frase de espera
+     2. La app de Alma (alma-app VozFluidaReglas.swift): sin tecleo; si la respuesta tarda más de 1,5 s, una frase de espera (Decisión 027 (docs/decisiones/027-tecleo-solo-trabajando.md): el tecleo de la app solo suena cuando trabaja.)
         corta con la misma voz local (variada, nunca la misma seguida); el fin del turno de Juan más rápido.
    El tiempo de cada tramo de cada turno queda en VOZ_LOCAL_TIEMPOS (vozlocal.js, evento «turno»; robot voz_local).
    Check con dobles: .github/voz-fluida.js. FLUIDA_ON = 0 en las Propiedades lo apaga (todo va a la acción calle).

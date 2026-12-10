@@ -65,6 +65,17 @@ function vozAlColgarSacar_(conv) {
   } finally { soltar(); }
 }
 var VOZ_ALCOLGAR_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|nop|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cancela(?:lo)?|c[aá]mbia(?:le|lo)?|corrige|corr[ií]gelo|qu[ií]tale|agr[eé]gale|equivocad[oa]|det[eé]nte|alto)(?![a-záéíóúñ])/i;
+/* #1507, 9-dic-2026: si después de ese pedido viene otro envío distinto, lo que Juan dijo en medio es casi siempre el dictado
+   del otro; ahí un «no» suelto del texto («no pudo», «no nos avisó») no frena el primero, solo las palabras claras sobre el
+   envío anterior o un «no» al empezar. */
+var VOZ_ALCOLGAR_FRENO_CLARO_RE_ = /(?:^|[^a-záéíóúñ])(?:espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|ya no|cancela(?:lo)?|c[aá]mbia(?:le|lo)|corrige|corr[ií]gelo|qu[ií]tale|agr[eé]gale|equivocad[oa]|det[eé]nte|alto|olv[ií]dalo|en (?:vez|lugar) de|no (?:se )?(?:lo|la|los|las) (?:mandes|env[ií]es)|no le (?:mandes|env[ií]es)|para otr[oa]|otra persona)(?![a-záéíóúñ])/i;
+var VOZ_ALCOLGAR_NO_PARA_RE_ = /(?:^|[^a-záéíóúñ])no\s+(?:es\s+)?(?:para|a)\s/i;
+var VOZ_ALCOLGAR_NO_AL_INICIO_RE_ = /^[\s,.;:¡¿…-]*(?:(?:eh|este|mmm|ah|bueno|pues|oye)[\s,.;:…]+)*(?:no|nop)(?![a-záéíóúñ])/i;
+/* Pura: ¿ese turno de Juan frena el envío? Con otro envío distinto después (otroLuego), solo los frenos claros (#1507). */
+function vozAlColgarFrena_(t, otroLuego) {
+  var s = vozAlColgarSinNoDeOrden_(t);
+  return otroLuego ? (VOZ_ALCOLGAR_FRENO_CLARO_RE_.test(s) || VOZ_ALCOLGAR_NO_PARA_RE_.test(s) || VOZ_ALCOLGAR_NO_AL_INICIO_RE_.test(s)) : VOZ_ALCOLGAR_NO_RE_.test(s);
+}
 /* Juan, 9-dic-2026, #1140: «lo tienes que mandar tú, no yo» es la ORDEN de enviar, no un freno. */
 var VOZ_ALCOLGAR_ORDEN_RE_ = /(?:^|[^a-záéíóúñ])(?:m[aá]nd|env[ií]|escr[ií]b|resp[oó]nd|contest)[a-záéíóúñ]*/i;
 var VOZ_ALCOLGAR_TU_RE_ = /(?:^|[^a-záéíóúñ])t[uú](?![a-záéíóúñ])/i;
@@ -83,7 +94,8 @@ function vozAlColgarSinNoDeOrden_(t) {
    «gracias», «bueno» u «ok». */
 var VOZ_ALCOLGAR_CIERRE_RE_ = /^(?:(?:(?:muchas )?gracias|bueno|pues|ok|okey|est[aá] bien|perfecto)[\s,.;:]+)?(?:(?:de momento|por (?:ahora|el momento|hoy|lo pronto|ahorita)|ahorita|ahora)[\s,]+no|no|nada|nop|eso es todo|es todo|eso ser[ií]a todo|ser[ií]a todo)(?![a-záéíóúñ])/i, VOZ_ALCOLGAR_DEL_ENVIO_RE_ = /mand|env[ií]|escrib|dile|dig|c[aá]mbi|corrig|cancel|equivoc|esper|qu[ií]t|agreg|agr[eé]g/i;
 /* Pura: ¿Juan dijo «no», «espera», «cámbialo»… DESPUÉS de esa herramienta (hasta el siguiente pedido de envío distinto)?
-   '' si no; si sí, por qué. Un «No, gracias» corto a «¿Necesitas algo más?» es cierre de la llamada, no un no al envío. */
+   '' si no; si sí, por qué. Un «No, gracias» corto a «¿Necesitas algo más?» es cierre de la llamada, no un no al envío.
+   Si después viene otro envío distinto, lo de en medio es su dictado: solo frenan las palabras claras (vozAlColgarFrena_, #1507). */
 function vozAlColgarDespues_(tr, pedido) {
   tr = tr || []; var pn = envioLlamadaNorm_(pedido), fin = -1;
   var esEnvio = function (m, mismo) {
@@ -93,6 +105,8 @@ function vozAlColgarDespues_(tr, pedido) {
   };
   for (var i = tr.length - 1; i >= 0 && fin < 0; i--) if (esEnvio(tr[i], true)) fin = i;
   if (fin < 0) return '';
+  var otroLuego = false;
+  for (var q = fin + 1; q < tr.length; q++) if (esEnvio(tr[q], false)) { otroLuego = true; break; }
   var ultAlma = '';
   for (var k = fin + 1; k < tr.length; k++) {
     var m = tr[k]; if (!m) continue;
@@ -102,7 +116,7 @@ function vozAlColgarDespues_(tr, pedido) {
     ENVIO_PREGUNTA_NEUTRA_RE_.lastIndex = 0;
     var cierre = ENVIO_PREGUNTA_NEUTRA_RE_.test(ultAlma) && t.split(/\s+/).length <= 6 && VOZ_ALCOLGAR_CIERRE_RE_.test(t) && !VOZ_ALCOLGAR_DEL_ENVIO_RE_.test(t);
     ENVIO_PREGUNTA_NEUTRA_RE_.lastIndex = 0;
-    if (!cierre && VOZ_ALCOLGAR_NO_RE_.test(vozAlColgarSinNoDeOrden_(t))) return 'después de pedirlo Juan dijo «' + t.slice(0, 60) + '»';
+    if (!cierre && vozAlColgarFrena_(t, otroLuego)) return 'después de pedirlo Juan dijo «' + t.slice(0, 60) + '»';
   }
   return '';
 }

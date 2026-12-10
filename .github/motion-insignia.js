@@ -24,6 +24,14 @@ ok(/\.sa-insignia-nom \{/.test(MCSS) && /\.sa-insignia-entra \{/.test(MCSS) && /
 ok(/SAMov\.insignia\(/.test(TAB) && /SAMov\.pantalla\(/.test(TAB), '4 · js/alma-tablero.js usa SAMov.insignia y SAMov.pantalla (no un movimiento propio)');
 ok(/<span class="tbo-nom sa-insignia-nom">/.test(TAB), '4 · los botones del menú del Tablero llevan su nombre en .tbo-nom sa-insignia-nom');
 ok(!/\.tbo-pantalla\{[^}]*translateX/.test(TAB), '4 · .tbo-pantalla no trae translateX propio: la entrada la pone SAMov.pantalla');
+/* 4b · la pantalla que sale de un botón (Juan, 10-dic-2026, #1514): una sola pieza, SAMov.crece */
+const crece = (MJS.match(/\bcrece: function \(boton, capa, opts\) \{[\s\S]*?\n    \},/) || [''])[0];
+ok(crece && /clipPath/.test(crece) && !/\.style\.(width|height|left|top) =|backdrop-filter|will-change/.test(crece),
+  '4b · ds/movimiento.js define SAMov.crece y anima clip-path (no width/height/left/top), sin backdrop-filter ni will-change');
+const morf = (TAB.match(/function morf\(abre, listo\) \{[\s\S]*?\n  \}/) || [''])[0];
+ok(/SAMov\.crece\(/.test(morf) && !/muelle\(150, 19\)|tbo-funde/.test(TAB),
+  '4b · js/alma-tablero.js abre y cierra el Tablero con SAMov.crece (sin un morph propio del botón al menú)');
+ok(/\.sa-crece-asienta \{/.test(MCSS) && /\.sa-crece-asienta/.test(rm), '4b · .sa-crece-asienta existe y con «reducir movimiento» no se mueve');
 /* 5 · nadie hace su propia píldora */
 const propios = [];
 (function rec(d) {

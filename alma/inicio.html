@@ -1460,12 +1460,18 @@
      la zona del pulgar; la roca se queda al centro»; el Tablero oficial, docs/specs/tablero-oficial.md, T1): una barra abajo
      con el botón redondo del Tablero a la izquierda y Pendientes a la derecha. En el iPad y la computadora (900 × 600 o
      más) el botón redondo va a la izquierda, a media altura, y Pendientes a la derecha (prototipo v9, Juan 5-dic-2026: «Así
-     está perfecto»). Tocarlo abre el Tablero (js/alma-tablero.js): el botón se estira y se vuelve el menú. */
+     está perfecto»). Tocarlo abre el Tablero (js/alma-tablero.js): la pantalla sale del botón y lo llena con el Motion Insignia (SAMov.crece). */
   .tb-barra { display: none; }
   html[data-tb="b"] .tb-barra { display: flex; position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); gap: 12px; justify-content: space-between; pointer-events: none; }
   .tb-barra button { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 18px; border: 0; border-radius: 28px; font: 600 14px Montserrat, system-ui, sans-serif; color: #3E3F3F; cursor: pointer;
-    background: radial-gradient(120% 120% at 50% 20%, #F4F1EE 0%, #ECE8E3 55%, #E3DED8 100%); box-shadow: 0 12px 18px -6px rgba(40,30,25,.4), 0 3px 5px rgba(40,30,25,.16), inset 0 2px 4px rgba(255,255,255,.55); }
-  .tb-barra button svg { width: 22px; height: 22px; }
+    /* estilo Apple (Juan, 10-dic-2026, #1514): vidrio líquido claro con filo de luz y el icono en coral. Hundirse al apretar ya
+       lo hace la física (js/alma-fisica.js, con la propiedad scale): aquí solo se aclara el vidrio, para no hundirlo dos veces. */
+    background: rgba(255,253,251,.34); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); color: #2F2E2E; letter-spacing: -.01em;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 .5px rgba(255,255,255,.55), inset 0 -1px 2px rgba(255,255,255,.18), 0 10px 26px -10px rgba(40,28,24,.38), 0 2px 6px rgba(40,28,24,.10);
+    transition: background .25s ease; }
+  .tb-barra button:active { background: rgba(255,253,251,.46); }
+  .tb-barra button svg { width: 22px; height: 22px; color: #E9826A; }
+  @media (prefers-reduced-motion: reduce) { .tb-barra button { transition: none; } }
   .tb-barra .tb-n { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #E9826A; color: #fff; font: 700 11px/20px Montserrat, system-ui, sans-serif; text-align: center; }
   .tb-barra .tb-n:empty { display: none; }
   /* La barra va encima de la capa de Alma (z-index 892 > 890 de .san-ov en js/sa-nav.js y 891 de los satélites): con
@@ -1522,7 +1528,7 @@
   html.tbo-on #sa-nav-root :is(.san-ov-ui, .san-pendb) { visibility: hidden !important; pointer-events: none !important; }
 </style>
 <link rel="stylesheet" href="../ds/esqueleto.css">
-<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-insignia">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
 </head>
 <body class="llegando abriendo">
 <script>
@@ -1903,14 +1909,14 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
-<script src="../ds/movimiento.js?v=2026-12-10-insignia"></script>
+<script src="../ds/movimiento.js?v=2026-12-10-crece"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
 <script src="../js/sa-nav.js?v=2026-12-09-suelta-ritmo"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-09-armazon-elegir"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-bento.js?v=2026-12-08-nube-o-gif"></script>
-<script src="../js/alma-tablero.js?v=2026-12-10-insignia"></script>
+<script src="../js/alma-tablero.js?v=2026-12-10-crece"></script>
 <script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>

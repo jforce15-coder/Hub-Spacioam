@@ -17,6 +17,8 @@
    Con navegador (node .github/tablero.js --navegador; necesita playwright): abre el inicio a 1024 × 1366 y a 390 × 844, sin
    bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra. En el
    teléfono la gota dice «Inicio»; al deslizar a la quinta opción dice «Música» y «Inicio» se escondió.
+   9. El Tablero sale de su botón con el Motion Insignia (Juan, 10-dic-2026, #1514): a los 200 ms hay una .sa-crece a medio
+   crecer, a los 900 ms ya se fue; al cerrar se encoge al botón y el botón vuelve. Con «reducir movimiento», sin gota.
    node .github/tablero.js [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -169,9 +171,9 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
   const base = 'http://127.0.0.1:' + s.address().port + '/';
   const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
   const browser = await chromium.launch();
-  for (const vp of [{ width: 1024, height: 1366 }, { width: 390, height: 844 }]) {
-    const n = vp.width + ' × ' + vp.height;
-    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+  for (const vp of [{ width: 1024, height: 1366 }, { width: 390, height: 844 }, { width: 390, height: 844, rm: true }]) {
+    const n = vp.width + ' × ' + vp.height + (vp.rm ? ' (reducir movimiento)' : '');
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, reducedMotion: vp.rm ? 'reduce' : 'no-preference', deviceScaleFactor: 1, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
     const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
     await ctx.addInitScript((x) => { try { localStorage.setItem('sa_auth', x); } catch (e) {} }, ses);
     await ctx.route('**/*', (route) => {
@@ -200,7 +202,14 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     const hora = await page.evaluate(() => (document.getElementById('tb-hora') || {}).textContent || '');
     ok(/\d{1,2}:\d{2}\s*[ap]\.\s?m\./.test(hora) && !/\b(1[3-9]|2[0-3]):\d{2}\b/.test(hora), `${n} · la hora de arriba en 12 horas: «${hora.replace(/\s+/g, ' ').trim()}»`);
     await page.evaluate(() => { const b = document.getElementById('tb-b-tablero'); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-    await page.waitForTimeout(2600);
+    /* 9 · el Tablero sale del botón con el Motion Insignia (SAMov.crece, Juan 10-dic-2026, #1514): la gota está a medio crecer */
+    await page.waitForTimeout(200);
+    const cr = await page.evaluate(() => { const c = document.querySelector('.sa-crece'); return c ? getComputedStyle(c).clipPath : ''; });
+    if (vp.rm) ok(!cr, `${n} · 9 · con «reducir movimiento» no crece nada: abre directo`);
+    else ok(/^inset\(/.test(cr) && !/^inset\(0px( 0px)*( round 0px)?\)$/.test(cr), `${n} · 9 · a los 200 ms la pantalla sale del botón (clip-path ${cr.slice(0, 60)})`);
+    await page.waitForTimeout(700);
+    ok(!(await page.evaluate(() => !!document.querySelector('.sa-crece'))), `${n} · 9 · a los 900 ms la gota ya se fue y queda el Tablero`);
+    await page.waitForTimeout(1700);
     const ab = await page.evaluate(() => ({ abierto: AlmaTablero.abierto(), on: document.documentElement.classList.contains('tbo-on'), tel: document.documentElement.classList.contains('tbo-es-tel'), e: AlmaTablero.estado() }));
     const r1 = await roca();
     ok(ab.abierto && ab.on && ab.tel === (vp.width < 900), `${n} · el botón redondo abre el Tablero (${ab.tel ? 'barra abajo' : 'menú a la izquierda'})`);
@@ -215,7 +224,12 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
       ok(g.b.lente === 'musica' && g.b.palabra === 'Música' && g.o < .2 && g.p === 'musica', `${n} · 8 · al deslizar, la gota dice «${g.b.palabra}», abre ${g.p} e «Inicio» se escondió (opacidad ${g.o})`);
     }
     await page.evaluate(() => document.querySelector('.tbo-volver').click());
-    await page.waitForTimeout(2200);
+    await page.waitForTimeout(250);
+    const cc = await page.evaluate(() => !!document.querySelector('.sa-crece'));
+    ok(vp.rm ? !cc : cc, `${n} · 9 · «‹ Alma»: ${vp.rm ? 'cierra sin animar' : 'la pantalla se encoge de vuelta al botón'}`);
+    await page.waitForTimeout(1950);
+    const bv = await page.evaluate(() => getComputedStyle(document.getElementById('tb-b-tablero')).visibility);
+    ok(bv === 'visible' && !(await page.evaluate(() => !!document.querySelector('.sa-crece'))), `${n} · 9 · al terminar de cerrar el botón del Tablero vuelve (${bv}) y no queda gota`);
     const ce = await page.evaluate(() => ({ abierto: AlmaTablero.abierto(), on: document.documentElement.classList.contains('tbo-on') }));
     const r2 = await roca();
     ok(!ce.abierto && !ce.on && r2.es && r2.dentro && r2.d > 100, `${n} · «‹ Alma» lo cierra y la roca vuelve a su lugar con su tamaño (${Math.round(r2.d)} px)`);

@@ -24,6 +24,9 @@ web apps.
   al deslizar aparecen los nombres y se esconden los que pasaron; la gota se estira, tiembla y se funde con una gotita), la
   fusión que Juan dio y que nombró Motion Insignia; en el iPad, la píldora baja por el menú de la izquierda con
   `SAMov.insignia`. Las pantallas del Tablero entran con `SAMov.pantalla` en los dos.
+- Una pantalla que sale de un botón (el Tablero desde su botón) crece con `SAMov.crece`: la gota se estira hacia donde va,
+  llena la pantalla y el contenido asienta con un rebote corto (`.sa-crece-asienta`); al cerrar se encoge de vuelta al botón
+  (Juan, 10-dic-2026, #1514).
 
 ## Por qué
 Un solo movimiento de marca hace que todo se sienta de Alma. Con una sola pieza, cambiarlo es cambiar un archivo.

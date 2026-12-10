@@ -1,6 +1,6 @@
 /* Spacio AM — Movimiento con sentido (ds/movimiento.md): las piezas que necesitan medir. Va con ds/movimiento.css.
-   Regla 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 027 (docs/decisiones/027-motion-insignia.md)): SAMov.insignia (la gota entre selecciones) y SAMov.pantalla
-   (la entrada de pantalla). Todo menú, pestañas, cambio de selección y paso entre pantallas usa estas dos; nadie hace la suya. */
+   Regla 7 · Motion Insignia (Juan, 10-dic-2026; Decisión 027 (docs/decisiones/027-motion-insignia.md)): SAMov.insignia (la gota entre selecciones), SAMov.pantalla
+   (la entrada de pantalla) y SAMov.crece (la pantalla que sale de un botón). Todo menú, pestañas, cambio de selección y paso entre pantallas usa estas; nadie hace la suya. */
 (function (w, d) {
   var quieto = function () { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   function repite(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, ms || 500); }
@@ -72,6 +72,66 @@
       if (quieto()) return; var v = dir < 0 ? -1 : 1;
       if (entra) { entra.style.setProperty("--insignia-dir", v); repite(entra, "sa-insignia-entra", 600); }
       if (sale && sale !== entra) { sale.style.setProperty("--insignia-dir", v); repite(sale, "sa-insignia-sale", 250); }
+    },
+    /* 7 · Motion Insignia desde un botón (Juan, 10-dic-2026, #1514; Decisión 027 (docs/decisiones/027-motion-insignia.md)): una pantalla
+       sale del botón que la abre y llena la pantalla. Es la misma gota: se estira hacia donde más tiene que crecer, se adelgaza,
+       llega y lo de adentro asienta con un rebote corto (≤ 6 %, ≤ 520 ms); al cerrar se encoge de vuelta al botón.
+       capa: dónde va la gota (opts.despues: detrás de qué hijo) · opts: abre (true) · color (opaco) · nombre (texto bajo el
+       icono) · contenido [elementos que asientan] · llega() (al llenar, antes de asentar) · listo() (al terminar).
+       Liviano: solo clip-path y opacity, sin backdrop-filter ni will-change. Devuelve { fin } para terminar ya. */
+    crece: function (boton, capa, opts) {
+      opts = opts || {};
+      var abre = opts.abre !== false, hecho = false, div = null, anims = [], timers = [];
+      var fin = function () {
+        if (hecho) return; hecho = true;
+        timers.forEach(clearTimeout); anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+        if (abre && opts.llega && !fin.llego) opts.llega();
+        if (opts.listo) opts.listo();
+        if (div && div.parentNode) div.parentNode.removeChild(div);
+      };
+      var B = boton && boton.getBoundingClientRect();
+      if (!B || !B.width || !capa || quieto() || !d.body.animate) { fin(); return { fin: fin }; }
+      var C = capa.getBoundingClientRect(), W = w.innerWidth, H = (w.visualViewport && w.visualViewport.height) || w.innerHeight;
+      var t = B.top, r = W - B.right, b = H - B.bottom, l = B.left, R0 = B.width / 2, dur = token("--insignia-d", 520);
+      var ejeY = t + b >= l + r;   // el lado que más tiene que crecer manda (teléfono: hacia arriba)
+      var clip = function (fy, fx, rad) {
+        return "inset(" + [t * (1 - fy), r * (1 - fx), b * (1 - fy), l * (1 - fx)].map(function (v) { return Math.max(0, v).toFixed(1) + "px"; }).join(" ") + " round " + rad + "px)";
+      };
+      var k = [
+        { offset: 0, clipPath: clip(0, 0, R0), easing: "cubic-bezier(.5,0,.6,1)" },
+        { offset: .42, clipPath: ejeY ? clip(.8, .4, R0) : clip(.4, .8, R0), easing: "cubic-bezier(.3,1.4,.5,1)" },
+        { offset: .78, clipPath: clip(1, 1, 34), easing: "ease-out" },
+        { offset: 1, clipPath: clip(1, 1, 0) }];
+      if (!abre) k = k.slice().reverse().map(function (f) { return { offset: 1 - f.offset, clipPath: f.clipPath, easing: "cubic-bezier(.5,0,.6,1)" }; });
+      div = d.createElement("div"); div.className = "sa-crece"; div.setAttribute("aria-hidden", "true");
+      div.style.cssText = "position:absolute;left:" + (-C.left) + "px;top:" + (-C.top) + "px;width:" + W + "px;height:" + H + "px;z-index:" + (opts.z || 3) +
+        ";pointer-events:none;overflow:hidden;background:" + (opts.color || "#EFE9E4") + ";clip-path:" + k[abre ? 0 : 3].clipPath;
+      /* el icono y el nombre del botón, en su lugar: se van al abrir y vuelven al final del cierre */
+      var ic = d.createElement("span"), sv = boton.querySelector("svg"), cb = getComputedStyle(boton), grande = B.width > 100;
+      ic.style.cssText = "position:absolute;left:" + (B.left + B.width / 2) + "px;top:" + (B.top + B.height / 2) + "px;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:" +
+        (grande ? 6 : 3) + "px;white-space:nowrap;color:" + cb.color + ";font:600 " + (grande ? 15 : 11) + "px Montserrat,system-ui,sans-serif";
+      if (sv) { var c = sv.cloneNode(true), sb = sv.getBoundingClientRect(); c.setAttribute("width", sb.width); c.setAttribute("height", sb.height); c.style.color = getComputedStyle(sv).color; ic.appendChild(c); }
+      if (opts.nombre) ic.appendChild(d.createTextNode(opts.nombre));
+      div.appendChild(ic);
+      capa.insertBefore(div, opts.despues ? opts.despues.nextSibling : null);
+      if (abre) {
+        anims.push(ic.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
+        anims.push(div.animate(k, { duration: dur, fill: "forwards" }));
+        timers.push(setTimeout(function () {
+          fin.llego = true; if (opts.llega) opts.llega();
+          (opts.contenido || []).forEach(function (el) {
+            if (!el) return; var e = el.getBoundingClientRect();
+            el.style.setProperty("--origen", Math.round(B.left + B.width / 2 - e.left) + "px " + Math.round(B.top + B.height / 2 - e.top) + "px");
+            repite(el, "sa-crece-asienta", 600);
+          });
+          var a = div.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" }); anims.push(a); a.onfinish = fin;
+        }, dur * .78));
+      } else {
+        anims.push(ic.animate([{ opacity: 0 }, { opacity: 0, offset: (dur - 120) / (dur + 120) }, { opacity: 1 }], { duration: dur + 120, fill: "both" }));
+        anims.push(div.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: "forwards" }));
+        var a = div.animate(k, { duration: dur, delay: 120, fill: "both" }); anims.push(a); a.onfinish = fin;
+      }
+      return { fin: fin };
     },
     /* 3 · sale de donde tocaste: pone --origen en el panel según dónde está el botón que lo abrió */
     desde: function (panel, boton) {

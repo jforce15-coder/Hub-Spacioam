@@ -533,3 +533,7 @@ Un solo proyecto: **pjmx8u88lr943** («Tablero oficial (iPad y teléfono)», Pro
 el Tablero oficial pjmx8u88lr943»: pjmx8vyl24527 (botón del Tablero), pjmx9irn7h182 (Tablero del teléfono), pjmx8vz2ax95
 (iPad dormidos), pjmx8vz81v722 (bloques que se empujan) y pjmx8unfpv655 (propiedades de los bloques; en pausa mientras otra
 sesión aligera su prueba, que T7 usa).
+
+**10-dic-2026 (#1514):** estilo Apple en los menús del Inicio y del Tablero (vidrio claro, la opción elegida en cápsula clara
+con el icono coral) y el Tablero sale de su botón con el Motion Insignia (`SAMov.crece`): la pantalla crece como gota desde el
+botón, el menú asienta con un rebote corto y al cerrar se encoge de vuelta al botón.

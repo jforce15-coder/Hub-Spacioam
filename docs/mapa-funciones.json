@@ -176,7 +176,7 @@
       "funcion": "Motion Insignia en el Tablero",
       "app": "Alma",
       "para_juan": "En el Tablero del iPhone, la opción del principio de la barra dice su nombre; al deslizar la barra aparece el nombre del que llega y se esconde el que pasó, y al soltar se abre esa pantalla con la gota que se estira y rebota.",
-      "como_verificar": ["Abre el Tablero a 390 × 844: junto al icono de Inicio dice «Inicio».", "Desliza la barra a la izquierda: el nombre del que llega al principio aparece y el que pasó se esconde.", "Suelta: cambia a esa pantalla y la píldora llega como gota.", "En el iPad, toca Ajustes: la píldora baja como gota y la pantalla entra de lado."],
+      "como_verificar": ["Abre el Tablero a 390 × 844: junto al icono de Inicio dice «Inicio».", "Desliza la barra a la izquierda: el nombre del que llega al principio aparece y el que pasó se esconde.", "Suelta: cambia a esa pantalla y la nueva entra de lado.", "En el iPad, toca Ajustes: la píldora baja como gota y la pantalla entra de lado."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
       "revisiones": [".github/motion-insignia.js"]
     },

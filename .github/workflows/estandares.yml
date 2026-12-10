@@ -178,7 +178,7 @@ jobs:
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
 
-      - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero y el clima) (dobles)
+      - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero, el clima, la barra del teléfono que dice su nombre) (dobles)
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
 

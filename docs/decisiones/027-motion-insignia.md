@@ -20,8 +20,10 @@ web apps.
 - Todo menú, pestañas, cambio de selección y paso entre pantallas de cualquier página o web app usa estas piezas.
   `SAMov.pildora` ya llama a `SAMov.insignia`: lo que tenía píldora la hereda sin tocarlo. Nadie hace su propia píldora ni
   su propia transición de pantalla.
-- Primero en el Tablero: en el teléfono, el botón del principio de la barra muestra su nombre y la selección sigue al
-  deslizar (al soltar, esa pantalla se abre); en el iPad, la píldora baja por el menú de la izquierda.
+- Primero en el Tablero: en el teléfono es la **Gota del Tablero** (la barra con lente: lo del primer lugar dice su nombre,
+  al deslizar aparecen los nombres y se esconden los que pasaron; la gota se estira, tiembla y se funde con una gotita), la
+  fusión que Juan dio y que nombró Motion Insignia; en el iPad, la píldora baja por el menú de la izquierda con
+  `SAMov.insignia`. Las pantallas del Tablero entran con `SAMov.pantalla` en los dos.
 
 ## Por qué
 Un solo movimiento de marca hace que todo se sienta de Alma. Con una sola pieza, cambiarlo es cambiar un archivo.

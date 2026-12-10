@@ -526,6 +526,12 @@ jobs:
       - name: Relevo de contacto, la respuesta que cita «X respondió» va a X y Alma encuentra a quien ya le escribió (dobles)
         # 4-nov: Juan citó «Gustavo Peña respondió…» y Alma preguntó si era para Inés Flores y después pidió su número.
         run: node .github/relevo-contacto.js apps-script
+      - name: WhatsApp solo conversación con el principal, y una plantilla cada 24 h para los demás (dobles)
+        # 9-dic: a Juan le llegaba la plantilla «¿Me respondes este mensaje?» una vez por aviso. Decisión 025.
+        run: node .github/whatsapp-conversa.js apps-script
+      - name: «Ya se resolvió» dicho por Juan cierra lo de esa persona y no vuelve como aviso (dobles)
+        # 9-dic: Juan dijo en la llamada «lo de Maribel ya se resolvió» y después le llegaron avisos de Maribel. Decisión 026.
+        run: node .github/resuelto-dicho.js apps-script
       - name: Consultas (inquiries), Alma las encuentra, muestra el borrador y envía solo con el sí; tarjeta nunca por WhatsApp (dobles)
         # 5-nov: Juan pidió tres veces escribirle a una consulta de Airbnb; Alma no la encontró, lo trató como a la interesada y habló de Likin.
         run: node .github/consulta-inquiry.js apps-script
@@ -634,6 +640,10 @@ jobs:
       - name: El recorrido de la app va a la hoja por Mi, solo el principal y sin dejar datos en el Hub (dobles)
         # Juan, 7-dic-2026: los pedidos que recorre la Macro se escriben en «insumos & gastos», no en un texto.
         run: node .github/recorrido-hoja.js apps-script
+
+      - name: Actualizar las reservas de Mi desde el robot (dobles)
+        # Juan, 9-dic-2026: «¿Puedes poner la hoja al día tú?»: el robot lanza en Mi la misma actualización del botón ↻.
+        run: node .github/mi-reservas.js apps-script
       - name: La Macro guardada llega al Hub solo con su forma y cada corrida deja su recibo sin datos (dobles)
         # Juan, 8-dic-2026: «optimizar continuamente todos los skills y todos los macros» (specs/2026-12-08-mejora-continua, T2 y T3).
         run: node .github/mejora-macros.js apps-script

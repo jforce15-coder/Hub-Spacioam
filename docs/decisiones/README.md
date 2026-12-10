@@ -65,3 +65,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 021 | [Lo que se sube a Apps Script va compactado (sin comentarios ni sangría) y el Hub tiene tope de tamaño](021-codigo-compactado.md) | vigente |
 | 022 | [El camino C (skill ejecutada) corre en una sola función, y su texto se calienta con una llamada corta que no toca los datos](022-camino-c.md) | vigente |
 | 023 | [Las web apps se sirven desde KV como el Hub, y el Hub las publica solo en cada unión](023-web-apps-desde-kv.md) | vigente |
+| 024 | [Después del checkout solo sigue la promesa de la factura](024-promesas-solo-factura-despues.md) | vigente |
+| 025 | [Con el administrador principal, WhatsApp es solo conversación](025-whatsapp-solo-conversacion.md) | vigente |
+| 026 | [Lo que Juan da por resuelto deja de avisarse, y la guardia no vuelve a pedir lo ya pedido](026-resuelto-dicho-por-juan.md) | vigente |

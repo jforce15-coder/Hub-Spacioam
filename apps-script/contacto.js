@@ -26,6 +26,14 @@ function waEnviarAlguien_(numero, texto, o) {
      siempre sale una plantilla (Juan, 13-nov). A un +1 no: Meta no le entrega la de primer contacto (Marketing). Un +1 que
      no es socio (nuevo o potencial socio) recibe la plantilla de seguimiento si está aprobada (masuno.js, #497); el equipo
      también, con el tema de la operación (#1098: Meta le bloqueaba la de primer contacto al coordinador). */
+  /* Al principal nunca la plantilla (Decisión 025 (docs/decisiones/025-whatsapp-solo-conversacion.md)); a cualquier otra persona, una sola cada 24 h: lo demás queda guardado y
+     sale cuando responda (Juan, 9-dic-2026: le llegaba una plantilla por aviso, «que no pase con nadie más»). */
+  if (typeof waPrincipalEs_ === 'function' && waPrincipalEs_(wa)) return { ok: false, error: 'sin ventana de 24 h: al principal no se le manda la plantilla' };
+  if (waPlantillaReciente_(wa)) {
+    waGuardarPend_(wa, texto, o.nombre);
+    contactoRegistrar_(wa, o.nombre, '[guardado: ya recibió una plantilla en las últimas 24 h] · pendiente: ' + texto);
+    return { ok: true, modo: 'guardado', aviso: 'Ya le llegó una plantilla hoy: el mensaje queda guardado y sale en cuanto responda.' };
+  }
   var soc = socioSeguro_(wa), W = waCfg_(), etiqueta, rr = null, aviso = '';
   var primerContacto = function () {
     if (!contactoPlantillaOk_()) return { error: 'No le puedo escribir: no ha escrito al número de ALMA en las últimas 24 h y la plantilla de primer contacto (' + CONTACTO_PLANTILLA_ + ') aún no está aprobada por Meta.' };
@@ -59,14 +67,32 @@ function waEnviarAlguien_(numero, texto, o) {
   }
   var idT = ''; try { idT = ((JSON.parse(rr.getContentText()).messages || [])[0] || {}).id || ''; } catch (e) {}
   masUnoMarcar_(idT, etiqueta === 'plantilla para socios' ? 'socio' : etiqueta === 'plantilla de seguimiento' ? 'seguim' : '');   // un 131049 de esta no se reintenta con la misma
-  var p = PropertiesService.getScriptProperties(), pend = {}; try { pend = JSON.parse(p.getProperty('WA_PEND') || '{}'); } catch (e) {}
-  /* Un seguimiento (volver a escribirle) no duplica el mensaje que le llegará: se guarda una sola vez, con la fecha del primero. */
-  var k = fin8_(wa), tx = String(texto).slice(0, 3500), prev = (pend[k] || []).filter(function (m) { return m.texto === tx; })[0];
-  pend[k] = (pend[k] || []).filter(function (m) { return m.texto !== tx; }); pend[k].push({ texto: tx, ts: prev ? prev.ts : Date.now(), nombre: o.nombre || '' });
-  Object.keys(pend).forEach(function (x) { pend[x] = pend[x].filter(function (m) { return Date.now() - m.ts < 7 * 86400000; }).slice(-3); if (!pend[x].length) delete pend[x]; });
-  p.setProperty('WA_PEND', JSON.stringify(pend));
+  waPlantillaMarcar_(wa);
+  waGuardarPend_(wa, texto, o.nombre);
   contactoRegistrar_(wa, o.nombre, '[' + etiqueta + '] · pendiente: ' + texto, '', idT);
   return { ok: true, modo: 'plantilla', socio: etiqueta === 'plantilla para socios', plantilla: etiqueta, id: idT, aviso: aviso || undefined };
+}
+
+/* El mensaje queda guardado para cuando responda (WA_PEND, a lo mucho 3 por número y 7 días). Un seguimiento (volver a
+   escribirle) no duplica el mensaje que le llegará: se guarda una sola vez, con la fecha del primero. */
+function waGuardarPend_(wa, texto, nombre) {
+  var p = PropertiesService.getScriptProperties(), pend = {}; try { pend = JSON.parse(p.getProperty('WA_PEND') || '{}'); } catch (e) {}
+  var k = fin8_(wa), tx = String(texto).slice(0, 3500), prev = (pend[k] || []).filter(function (m) { return m.texto === tx; })[0];
+  pend[k] = (pend[k] || []).filter(function (m) { return m.texto !== tx; }); pend[k].push({ texto: tx, ts: prev ? prev.ts : Date.now(), nombre: nombre || '' });
+  Object.keys(pend).forEach(function (x) { pend[x] = pend[x].filter(function (m) { return Date.now() - m.ts < 7 * 86400000; }).slice(-3); if (!pend[x].length) delete pend[x]; });
+  p.setProperty('WA_PEND', JSON.stringify(pend));
+}
+/* Una plantilla por número cada WA_PLANTILLA_HORAS_ (WA_TPL_ULT: { fin8: ms }, los 300 más recientes). */
+var WA_PLANTILLA_HORAS_ = 24;
+function waPlantillaReciente_(wa) {
+  var m = {}; try { m = JSON.parse(PropertiesService.getScriptProperties().getProperty('WA_TPL_ULT') || '{}'); } catch (e) {}
+  var t = Number(m[fin8_(wa)] || 0); return !!t && Date.now() - t < WA_PLANTILLA_HORAS_ * 3600000;
+}
+function waPlantillaMarcar_(wa) {
+  var p = PropertiesService.getScriptProperties(), m = {}; try { m = JSON.parse(p.getProperty('WA_TPL_ULT') || '{}'); } catch (e) {}
+  m[fin8_(wa)] = Date.now();
+  var ks = Object.keys(m); if (ks.length > 300) ks.sort(function (a, b) { return m[a] - m[b]; }).slice(0, ks.length - 300).forEach(function (x) { delete m[x]; });
+  p.setProperty('WA_TPL_ULT', JSON.stringify(m));
 }
 
 /* A un huésped fuera de las 24 h sin la plantilla para retomar (WA_PLANTILLA sin configurar o rechazada por Meta): la plantilla
@@ -113,13 +139,14 @@ function waRetomar_(wa, texto, o) {
     p.setProperty('WA_PEND', JSON.stringify(m));
     contactoRegistrar_(wa, nombre, '[' + etiqueta + '] · pendiente: ' + texto);
   };
-  if (rel && personalPlantillaOk_()) {
+  if (rel && personalPlantillaOk_() && !waPlantillaReciente_(wa)) {
     var W = waCfg_(), primer = /^[+\d]/.test(nombre) || !nombre ? '' : String(nombre).split(' ')[0];
     var rr = uf_('https://graph.facebook.com/v21.0/' + W.phoneId + '/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + W.token },
       payload: JSON.stringify({ messaging_product: 'whatsapp', to: wa, type: 'template', template: { name: PERSONAL_PLANTILLA_, language: { code: 'es' }, components: [
         { type: 'body', parameters: [{ type: 'text', text: primer || 'qué tal' }, { type: 'text', text: rel.de || 'Juan' }] }] } }) });
     if (rr.getResponseCode() >= 300) return { ok: false, error: 'Meta rechazó la plantilla: ' + rr.getContentText().slice(0, 200) };
+    waPlantillaMarcar_(wa);
     pend('plantilla personal: ¿tienes un minuto?');
     return { ok: true, modo: 'plantilla' };
   }
@@ -313,7 +340,7 @@ function personalAvisar_(rel, texto, resumen) {
   var adm = null; try { adm = rel.adm ? adminPorEmail_(rel.adm) : null; } catch (e) {}
   if (adm) { try { opGuardar_(adm, 'alma', 'whatsapp', texto, [{ tipo: 'mensaje', resumen: resumen }]); } catch (e) {} }
   if (rel.dest) {
-    var r = waEnviar_(rel.dest, texto); if (!(r && r.ok)) console.error('aviso personal: ' + (r && r.error));
+    var r = waEnviar_(rel.dest, texto, { conversa: true }); if (!(r && r.ok)) console.error('aviso personal: ' + (r && r.error));
     /* Relevo de contacto: si lo responde citándolo, Alma sabe que es para esta persona (relevo.js). */
     else { try { relevoGuardar_(r.id, rel.dest, { wa: rel.wa, nombre: rel.nombre, pedido: relevoPedido_(rel), tipo: 'personal', texto: texto }); } catch (e) { console.error('relevoGuardar_: ' + e); } }
   }

@@ -27,6 +27,7 @@
    Notificaciones (una tarjeta «Para leer» por pasada) y se puede reabrir (vigReabrir_, robot vigencia_reabrir). Nada se
    borra: las filas cambian de estado y los temas por retomar quedan copiados en VIG_CERRADOS. */
 var VIG_QUIEN_ = 'Alma (vigencia)';
+var VIG_DESPUES_ = { factura: 1, dinero: 1, olvidado: 1 };   // decisiones y pendientes que siguen después de la salida
 var VIG_CONV_MAX_ = 12;      // conversaciones con hilo leído por pasada
 var VIG_IA_MAX_ = 8;         // preguntas al modelo por pasada
 var VIG_IA_DIA_ = 120;       // y por día
@@ -71,6 +72,52 @@ function vigEl_(fuente, x) {
   }
   return null;
 }
+/* ═══ «Ya se resolvió», dicho por Juan (9-dic-2026) ═══════════════════════════════════════════════════════════════════
+   18:28 UTC: en una llamada Juan dijo «con lo de Maribel ya se resolvió»; después le llegaron avisos de Maribel en la app y por
+   WhatsApp. Lo que un administrador da por resuelto (en una llamada o en el chat) cierra lo vivo que nombra a esa persona o
+   ese lugar y nació antes: el nombre sale de la frase (con mayúscula), no de la IA. Queda VIG_RESUELTO_DIAS_ días.
+   Decisión 026 (docs/decisiones/026-resuelto-dicho-por-juan.md) */
+var VIG_RESUELTO_RX_ = /\bya\s+(?:se\s+|lo\s+|la\s+)?(?:resolvi[oó]|resolv[ií]|resolvimos|solucion[oó]|solucionamos|arregl[oó]|arregl[eé]|arreglamos|atend[ií]|atendimos|qued[oó]\s+(?:resuelt[oa]|list[oa]|arreglad[oa])|est[aá]\s+(?:resuelt[oa]|solucionad[oa]|arreglad[oa]))|\bya\s+no\s+(?:hace\s+falta|aplica|es\s+necesario)/i;
+var VIG_RESUELTO_FUERA_ = { alma: 1, juan: 1, claudio: 1, este: 1, esta: 1, eso: 1, ese: 1, esa: 1, con: 1, lo: 1, la: 1, el: 1, ya: 1, de: 1, del: 1, y: 1, pero: 1, bueno: 1, oye: 1, mira: 1, perfecto: 1, listo: 1, gracias: 1, si: 1, no: 1, ok: 1, todo: 1, nada: 1, eh: 1, mmm: 1, ahora: 1, hoy: 1,
+  /* Palabras que nombran a muchos casos a la vez: «lo de Airbnb ya se resolvió» no cierra todo lo de Airbnb. */
+  airbnb: 1, booking: 1, hospitable: 1, whatsapp: 1, spacio: 1, google: 1, hub: 1, app: 1, epi: 1, recepcion: 1, limpieza: 1, equipo: 1, huesped: 1, huespedes: 1, factura: 1, facturas: 1 };
+var VIG_RESUELTO_DIAS_ = 3;
+function vigNorm_(t) { var s = String(t || '').toLowerCase(); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {} return s; }
+/* Los nombres que una frase da por resueltos: las palabras con mayúscula (no al empezar la frase) antes de «ya se resolvió». */
+function vigResueltoNombres_(texto) {
+  var out = [];
+  String(texto || '').split(/[.!?¿¡\n]+/).forEach(function (fr) {
+    var m = VIG_RESUELTO_RX_.exec(fr); if (!m) return;
+    var antes = fr.slice(0, m.index), ws = antes.match(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü0-9]+/g) || [];
+    ws.forEach(function (w, i) {
+      var n = vigNorm_(w);
+      if (VIG_RESUELTO_FUERA_[n] || n.length < 3) return;
+      var trasDe = i > 0 && /^(de|del)$/i.test(ws[i - 1]) && i > 1 && /^(lo|el|la|caso|tema|asunto)$/i.test(ws[i - 2]);   // «lo de maribel» escrito en minúscula
+      if (/^[A-ZÁÉÍÓÚÑ]/.test(w) && (i > 0 || /^\d/.test(w)) || /^\d{3,4}[a-z]?$/i.test(w) || trasDe) { if (out.indexOf(n) < 0) out.push(n); }
+    });
+  });
+  return out;
+}
+function vigResueltosLeer_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('VIG_RESUELTOS') || '[]') || []; } catch (e) { return []; } }
+/* Al colgar o al escribir un administrador: anota lo que dio por resuelto. → los nombres anotados. */
+function vigResueltoAnotar_(texto, origen, ahora) {
+  var ns = vigResueltoNombres_(texto); if (!ns.length) return [];
+  ahora = ahora || Date.now();
+  var l = vigResueltosLeer_().filter(function (x) { return ahora - Number(x.ts) < VIG_RESUELTO_DIAS_ * 86400000 && ns.indexOf(x.n) < 0; });
+  ns.forEach(function (n) { l.push({ n: n, ts: ahora, origen: String(origen || '') }); });
+  PropertiesService.getScriptProperties().setProperty('VIG_RESUELTOS', JSON.stringify(l.slice(-40)));
+  return ns;
+}
+/* ¿Algo que nació en creada y dice texto ya lo dio Juan por resuelto? → el motivo o ''. gracia (ms): lo que nació poco después
+   también cuenta (un aviso que sale de procesar esa misma llamada); lo de un huésped que escribe después, no. */
+var VIG_RESUELTO_GRACIA_MS_ = 20 * 60000;
+function vigResueltoDe_(texto, creada, ahora, lista, gracia) {
+  ahora = ahora || Date.now(); creada = Number(creada) - (Number(gracia) || 0) || 0;
+  var t = ' ' + vigNorm_(texto).replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
+  var h = (lista || vigResueltosLeer_()).filter(function (x) { return Number(x.ts) > creada && ahora - Number(x.ts) < VIG_RESUELTO_DIAS_ * 86400000 && t.indexOf(' ' + x.n + ' ') >= 0; })[0];
+  return h ? 'Juan dijo ' + (h.origen === 'llamada' ? 'en la llamada' : 'en el chat') + ' que lo de ' + h.n.charAt(0).toUpperCase() + h.n.slice(1) + ' ya se resolvió' : '';
+}
+function vigElTexto_(el) { return [el.texto, el.huesped, el.propiedad, el.promesa].filter(Boolean).join(' '); }
 function vigClave_(el) { return 'vig_' + el.fuente.slice(0, 2) + '_' + String(el.id).slice(0, 80); }
 
 /* ── LA función: ¿sigue vigente? Sin internet: los datos llegan hechos. d: { res (promReserva_), hilo, ahora, veredicto
@@ -81,8 +128,12 @@ function vigente_(el, d) {
   if (d.reabierto) return { vigente: true, motivo: 'Juan lo reabrió', por: 'reabierto' };
   if (d.veredicto && d.veredicto.v === false && d.veredicto.m) return { vigente: false, motivo: d.veredicto.m, por: 'modelo' };
   var ahora = d.ahora || Date.now(), res = d.res || {}, hoy = res.hoy || vigDia_(ahora), dia = el.creada ? vigDia_(el.creada) : '';
-  var despues = !!PROM_DESPUES_[el.tipo], cancelada = PROM_CANCELADA_RX_.test(res.status || ''), no = function (m, por) { return { vigente: false, motivo: m, por: por || 'reglas' }; };
+  /* Para las promesas solo la factura sobrevive a la salida; una decisión o un pendiente de dinero o de un objeto olvidado sigue
+     después de la salida (VIG_DESPUES_). Decisión 024 (docs/decisiones/024-promesas-solo-factura-despues.md) */
+  var despues = el.fuente === 'promesa' ? !!PROM_DESPUES_[el.tipo] : !!VIG_DESPUES_[el.tipo], cancelada = PROM_CANCELADA_RX_.test(res.status || ''), no = function (m, por) { return { vigente: false, motivo: m, por: por || 'reglas' }; };
+  var dicho = vigResueltoDe_(vigElTexto_(el), el.creada, ahora, d.resueltos); if (dicho) return no(dicho, 'juan');   // Decisión 026
   if (el.fuente === 'promesa' && promEsInterna_(el.x)) return no('conversación interna del equipo, no es un huésped');
+  if (el.fuente === 'promesa') { var sinE = promSinEstadiaVieja_(el.tipo, el.creada, el.conv, ahora) || promConsultaVieja_(el.tipo, el.creada, res, ahora); if (sinE) return no(sinE); }
   if (vigConvRevisable_(el.conv) && (res.status || res.checkin)) {
     if (cancelada && !despues) return no(res.tipo === 'consulta' ? 'la consulta no se convirtió en reserva' : 'la reserva se canceló');
     if (!despues && res.checkout && hoy > res.checkout) return no('la estadía terminó el ' + vigFecha_(res.checkout));
@@ -202,7 +253,8 @@ function vigCerradosLeer_() { try { return JSON.parse(PropertiesService.getScrip
 function vigFiltrar_(fuente, lista, o) {
   o = o || {}; lista = lista || [];
   if (fuente === 'aviso') return vigAvisos_(lista, o);
-  var els = lista.map(function (x) { return vigEl_(fuente, x); }), vivos = els.filter(function (e) { return e && e.viva && vigConvRevisable_(e.conv); });
+  var resueltos = vigResueltosLeer_(), ahora0 = Date.now();
+  var els = lista.map(function (x) { return vigEl_(fuente, x); }), vivos = els.filter(function (e) { return e && e.viva && (vigConvRevisable_(e.conv) || !!vigResueltoDe_(vigElTexto_(e), e.creada, ahora0, resueltos)); });
   if (!vivos.length) return lista;
   var cache = CacheService.getScriptCache(), claves = [];
   vivos.forEach(function (e) { claves.push(vigClave_(e)); claves.push('pre2_' + e.conv); });
@@ -211,7 +263,7 @@ function vigFiltrar_(fuente, lista, o) {
   vivos.forEach(function (e) {
     var pre = null, ver = null; try { pre = c['pre2_' + e.conv] ? JSON.parse(c['pre2_' + e.conv]) : null; } catch (x) {} try { ver = c[vigClave_(e)] ? JSON.parse(c[vigClave_(e)]) : null; } catch (x) {}
     var res = pre ? { hoy: hoy, checkin: String(pre.checkin || '').slice(0, 10), checkout: String(pre.checkout || '').slice(0, 10), status: String(pre.status || ''), tipo: pre.tipo || (/^inq:/.test(e.conv) ? 'consulta' : '') } : {};
-    var v = vigente_(e, { res: res, ahora: ahora, veredicto: ver, reabierto: !!reab[e.fuente.slice(0, 2) + '_' + e.id] });
+    var v = vigente_(e, { res: res, ahora: ahora, veredicto: ver, reabierto: !!reab[e.fuente.slice(0, 2) + '_' + e.id], resueltos: resueltos });
     if (v.vigente) return;
     fuera[e.id] = 1;
     if (!o.seco) { try { vigCerrar_(e, v, o); } catch (x) { console.error('vigFiltrar_ ' + fuente + ' ' + e.id + ': ' + x); } }
@@ -222,9 +274,10 @@ function vigFiltrar_(fuente, lista, o) {
    su tarjeta de Pendientes ya se cerró, su tema por retomar ya no está o el caso del huésped ya se resolvió. */
 function vigAvisos_(lista, o) {
   if (!lista.length) return lista;
-  var pends = o.pends || [], rets = o.rets || [], decs = null;
+  var pends = o.pends || [], rets = o.rets || [], decs = null, resueltos = vigResueltosLeer_(), ahora = Date.now();
   return lista.filter(function (a) {
     if (!a) return false;
+    if (resueltos.length && vigResueltoDe_(String(a.texto || '') + ' ' + String(a.titulo || '') + ' ' + [].concat(a.datos || []).join(' '), a.ts, ahora, resueltos, /^(segundo_plano|llamada|chat)$/.test(String(a.origen || '')) || !a.conv ? VIG_RESUELTO_GRACIA_MS_ : 0)) return false;   // Juan ya lo dio por resuelto (Decisión 026)
     var pd = callePendDeAviso_(pends, a.id);
     if (pd && pd.tipo === 'atencion' && String(pd.estado) !== 'abierto') return false;
     if (/^rt/.test(String(a.id)) && !rets.some(function (r) { return String(r.id) === String(a.id); })) return false;

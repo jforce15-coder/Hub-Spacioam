@@ -183,12 +183,12 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   const c = caja({ props: LLAVES });
   lista(c);
   c.ctx.vozAvisoPoner_(JUAN, 'Ya está el cambio del botón.', 'w1', { resultado: true, nivel: 2 });
-  c.ctx.vozAvisoPoner_(JUAN, 'Necesito que revises la factura.', 'w2', { nivel: 2, historial: false });
+  c.ctx.vozAvisoPoner_(JUAN, 'Ya revisé la factura que pediste.', 'w2', { resultado: true, nivel: 2, historial: false });
   /* w2 sin push: se quita la marca a mano, como si OneSignal hubiera fallado */
   c.ctx.pushAppDesmarcar_(JUAN, 'w2');
   const t = JSON.parse(c.props.VOZ_AVISOS); t[JUAN.email].forEach(a => { a.ts -= 11 * 60000; }); c.props.VOZ_AVISOS = JSON.stringify(t);
   c.ctx.avisoWaRespaldo_();
-  ok(c.wa.length === 1 && /revises la factura/.test(c.wa[0].t) && !/botón/.test(c.wa[0].t), '7 · lo que salió por push no se repite por WhatsApp; lo que no salió, sí');
+  ok(c.wa.length === 1 && /revisé la factura/.test(c.wa[0].t) && !/botón/.test(c.wa[0].t), '7 · lo que salió por push no se repite por WhatsApp; lo que no salió, sí');
   ok(c.logs.length >= 2 && c.logs.every(l => JSON.stringify(l).indexOf('botón') < 0 && JSON.stringify(l).indexOf('factura') < 0 && JSON.stringify(l).indexOf('@') < 0), '7 · el registro (ALMA_PUSH) no guarda el texto ni el correo');
   const P = leer('pushapp.js');
   ok(!/UrlFetchApp/.test(P) && /uf_\('https:\/\/api\.onesignal\.com\/notifications'/.test(P), '7 · la llamada a OneSignal pasa por uf_ (cuenta en el cupo)');
@@ -204,10 +204,11 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   c.ctx.vozAvisoPoner_(JUAN, 'Ya quedó listo el cambio para «X»; solo falta que lo unas.', 'u1', { nivel: 2, tipo: 'claude_listo' });
   c.ctx.vozAvisoPoner_(JUAN, 'No pude unir sola el cambio de «Y».', 'u2', { nivel: 2, tipo: 'escalar_no_unido' });
   c.ctx.vozAvisoPoner_(JUAN, 'Ya quedó unido el cambio de «Z».', 'u3', { resultado: true, nivel: 3, tipo: 'claude_unido' });
-  c.ctx.vozAvisoPoner_(JUAN, 'Necesito tu respuesta sobre «W».', 'u4', { nivel: 2, tipo: 'claude_pregunta' });
+  c.ctx.vozAvisoPoner_(JUAN, 'Necesito tu respuesta sobre «V».', 'u4', { nivel: 2, tipo: 'claude_pregunta' });
+  c.ctx.vozAvisoPoner_(JUAN, 'Ya está el reporte que pediste de «W».', 'u5', { resultado: true, nivel: 3, tipo: 'reporte' });
   const t = JSON.parse(c.props.VOZ_AVISOS); t[JUAN.email].forEach(a => { a.ts -= 11 * 60000; }); c.props.VOZ_AVISOS = JSON.stringify(t);
   c.ctx.avisoWaRespaldo_();
-  ok(c.wa.length === 1 && /«W»/.test(c.wa[0].t) && !/unid|unas|unir/.test(c.wa[0].t), '8 · listo para unir, unido y no se pudo unir no salen por WhatsApp; una pregunta sí');
+  ok(c.wa.length === 1 && /«W»/.test(c.wa[0].t) && !/unid|unas|unir|«V»/.test(c.wa[0].t), '8 · listo para unir, unido, no se pudo unir y una pregunta no salen por WhatsApp; un resultado sí (Decisión 025)');
   const E = leer('escalar.js');
   ok(!/escalarWhatsApp_\(e, conDatos\)/.test(E) && /escalarWhatsApp_\(e, resp\)/.test(E), '8 · escalar sola: por WhatsApp solo el resultado, sin la línea de lo que se unió ni los avisos de unir');
 }
@@ -237,14 +238,14 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
 {
   const c = caja();
   const k = 'vivo_est_' + c.ctx.vivoClave_(JUAN.email);
-  c.ctx.vozAvisoPoner_(JUAN, 'Necesito que revises la factura.', 'll1', { nivel: 2 });
+  c.ctx.vozAvisoPoner_(JUAN, 'Ya revisé la factura que pediste.', 'll1', { resultado: true, nivel: 2 });
   const t = JSON.parse(c.props.VOZ_AVISOS); t[JUAN.email].forEach(a => { a.ts -= 11 * 60000; }); c.props.VOZ_AVISOS = JSON.stringify(t);
   c.cache[k] = JSON.stringify({ conv: 'conv1', estado: 'hablando', dev: 'iPhone', ts: Date.now() - 5000 });
   c.ctx.avisoWaRespaldo_();
   ok(!c.wa.length && cola(c).length === 1 && !cola(c)[0].wa, '9 bis · en plena llamada el aviso no sale por WhatsApp ni se marca: queda para la siguiente vuelta');
   c.cache[k] = JSON.stringify({ conv: 'conv1', estado: 'fin', dev: 'iPhone', ts: Date.now() });
   c.ctx.avisoWaRespaldo_();
-  ok(c.wa.length === 1 && /revises la factura/.test(c.wa[0].t) && cola(c)[0].wa, '9 bis · colgada (y la app sin recogerlo), sale por WhatsApp en la siguiente vuelta, una sola vez');
+  ok(c.wa.length === 1 && /revisé la factura/.test(c.wa[0].t) && cola(c)[0].wa, '9 bis · colgada (y la app sin recogerlo), sale por WhatsApp en la siguiente vuelta, una sola vez');
   c.ctx.avisoWaRespaldo_();
   ok(c.wa.length === 1, '9 bis · no se repite');
 }

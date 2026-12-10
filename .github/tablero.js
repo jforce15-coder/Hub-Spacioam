@@ -139,6 +139,18 @@ ok(/falta\("Sin clima por ahora\."\)/.test(TAB), '7 · sin clima, el bloque de G
 ok(/C\.sonando\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.casa\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.spacio\.innerHTML[^\n]*falta\(/.test(TAB),
   '3 · lo que todavía no llega dice en una línea qué falta (nunca datos de ejemplo)');
 
+/* 8 · La lente de la barra (Juan, 10-dic-2026): en el teléfono lo seleccionado dice su nombre y al deslizar aparecen y se
+   esconden los nombres, con la gota de gelatina; arrastre propio (sin scroll) y en el único bucle */
+{
+  const telCss = (TAB.match(/"\.tbo-tel \.tbo-tira\{[^"]*"/) || [''])[0];
+  const lente = (TAB.match(/function moverBarra\(\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(/class="tbo-nom"/.test(TAB) && /tbo-gota/.test(TAB) && /tbo-gotita/.test(TAB) && /id="tbo-goo"[\s\S]{0,200}feColorMatrix/.test(TAB),
+    '8 · la lente: cada botón con su nombre (tbo-nom), la gota, la gotita y el filtro goo');
+  ok(telCss && !/overflow-x:auto/.test(telCss) && /touch-action:none/.test(telCss), '8 · la barra del teléfono sin scroll nativo (arrastre propio)');
+  ok(/tarea\(/.test(lente) && (TAB.match(/requestAnimationFrame/g) || []).length === 2, '8 · la lente corre en el único bucle del Tablero (sin requestAnimationFrame nuevo)');
+  ok(/if \(RM\)/.test(lente) && /RM \? 0 : cl\(BAR\.J\.p/.test(TAB), '8 · con Reducir movimiento: sin gelatina ni gotita');
+}
+
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
 /* ── Con navegador ── */
@@ -193,6 +205,41 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     ok(r1.es && r1.dentro && Math.abs(r1.d - (ab.tel ? 46 : 74)) < 8, `${n} · con el Tablero abierto la roca sigue a la vista, chica (${Math.round(r1.d)} px) y nada la tapa (arriba: ${r1.arriba})`);
     const vis = Object.keys(ab.e.bloques).filter((k) => ab.e.bloques[k].visible);
     ok(vis.length >= 9, `${n} · los bloques del Inicio del tablero a la vista: ${vis.join(', ')}`);
+    if (ab.tel) {
+      /* 8 · La lente de la barra en el teléfono */
+      await page.waitForTimeout(1200);
+      const op = (p) => page.evaluate((q) => +getComputedStyle(document.querySelector('.tbo-tira [data-p=' + q + '] .tbo-nom')).opacity, p);
+      const l0 = await page.evaluate(() => AlmaTablero.estado().barra.lente);
+      const oi = await op('inicio'), om = await op('musica');
+      ok(l0 === 'Inicio' && oi > 0.9 && om < 0.05, `${n} · 8 · la lente dice «${l0}» (Inicio ${oi.toFixed(2)} · Música ${om.toFixed(2)})`);
+      const tb = await page.evaluate(() => { const r = document.querySelector('.tbo-tira').getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+      const x0 = Math.min(tb.x + tb.w - 10, 300);
+      await page.mouse.move(x0, tb.y); await page.mouse.down(); await page.mouse.move(x0 - 4 * 52, tb.y, { steps: 8 }); await page.waitForTimeout(200); await page.mouse.up();
+      await page.waitForTimeout(1500);
+      const tr = await page.evaluate(() => {
+        const bs = [...document.querySelectorAll('.tbo-tira button[data-p]')].map((b) => ({ l: parseFloat(b.style.left), w: parseFloat(b.style.width) }));
+        return { lente: AlmaTablero.estado().barra.lente, pant: document.querySelector('.tbo').getAttribute('data-pantalla'), ok: bs.every((b, i) => i === bs.length - 1 || b.l + b.w <= bs[i + 1].l + 0.5) };
+      });
+      ok(tr.lente === 'Música' && tr.pant === 'otra' && tr.ok, `${n} · 8 · al deslizar 4 lugares la lente dice «${tr.lente}», abre su pantalla (${tr.pant}) y nada queda encima de otro`);
+      await page.mouse.move(tb.x + 20, tb.y); await page.mouse.down(); await page.mouse.move(tb.x + 20 + 5 * 52, tb.y, { steps: 8 }); await page.waitForTimeout(200); await page.mouse.up();
+      await page.waitForTimeout(1500);
+      const ib = await page.evaluate(() => { const r = document.querySelector('.tbo-tira [data-p=libros]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await page.mouse.click(ib.x, ib.y); await page.waitForTimeout(1500);
+      const l2 = await page.evaluate(() => AlmaTablero.estado().barra.lente);
+      ok(l2 === 'Libros', `${n} · 8 · tocar un icono lo trae a la lente: «${l2}»`);
+      if (process.env.CAPTURAS) {
+        await page.evaluate(() => AlmaTablero.ir('inicio')); await page.waitForTimeout(1500);
+        await page.screenshot({ path: process.env.CAPTURAS + '/A-inicio.png' });
+        await page.mouse.move(300, tb.y); await page.mouse.down(); await page.mouse.move(300 - 78, tb.y, { steps: 3 });
+        await page.screenshot({ path: process.env.CAPTURAS + '/B-arrastre.png' });
+        await page.mouse.move(300 - 4 * 52, tb.y, { steps: 3 }); await page.waitForTimeout(200); await page.mouse.up(); await page.waitForTimeout(1500);
+        await page.screenshot({ path: process.env.CAPTURAS + '/C-musica.png' });
+      }
+    } else {
+      const ip = await page.evaluate(() => { const b = [...document.querySelectorAll('.tbo-tira button[data-p]')]; return { sin: b.every((x) => !x.style.width), nom: b.every((x) => x.querySelector('.tbo-nom').offsetWidth > 0) }; });
+      ok(ip.sin && ip.nom, `${n} · 8 · en el iPad el menú sigue igual: con nombres y sin la lente`);
+      if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + '/D-ipad.png' });
+    }
     await page.evaluate(() => document.querySelector('.tbo-volver').click());
     await page.waitForTimeout(2200);
     const ce = await page.evaluate(() => ({ abierto: AlmaTablero.abierto(), on: document.documentElement.classList.contains('tbo-on') }));

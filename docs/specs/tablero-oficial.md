@@ -48,6 +48,7 @@ tableros vivos ni un interruptor entre ellos.
 | Las horas | Toda hora que se ve va en **12 horas**. Los relojes de paletas: 4 cifras con cero adelante («05:30») y la palabra del momento (madrugada antes de las 6, mañana antes de las 12, tarde antes de las 19, noche). En texto: «5:30 p. m.». Una sola función para todas las pantallas: `SAHora` (`js/sa-hora.js`) | Juan, 5-dic-2026 |
 | La computadora | El mismo Tablero que el iPad, con las mismas opciones, en toda pantalla de 900 × 600 o más (la misma regla del iPad); la tecla T lo abre y lo cierra | Juan, 5-dic-2026 |
 | El teléfono (P3) | **B · la barra abajo**: el botón redondo se estira de lado y se vuelve una barra donde llega el pulgar; la roca chica se queda en la esquina y los iconos se deslizan de lado (prototipo `tablero-telefono-v1`). Va en el mismo PR que T1 y T2 (6-dic-2026): el teléfono deja el tablero de antes en ese mismo cambio | Juan, 5-dic-2026 |
+| La barra del teléfono | **La lente de la barra**: lo seleccionado, a la izquierda junto a la roca chica, dice icono + nombre sobre una gota oscura; al deslizar, el nombre aparece en el que llega y se esconde en el que pasó; al soltar se acomoda con rebote de gelatina y abre su pantalla. El iPad no cambia | Juan, 10-dic-2026 |
 
 ### Niebla (preguntas para Juan, una a la vez, la más urgente primero)
 1. ~~¿Cómo se acomoda el tablero?~~ **Decidida** (A ajustada, ver Tinta).

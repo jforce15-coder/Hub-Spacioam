@@ -48,7 +48,7 @@ ok(/if \(!f\.visto\) \{ f\.visto = true; if \(F\.entra && now - F\.entra < CAE\.
 ok(/sy = f\.s \* \(1 - q\)/.test(FIS) && /b\.el\.style\.scale = p\[2\]/.test(FIS) && /sx\.toFixed\(4\) \+ " " \+ sy\.toFixed\(4\)/.test(FIS), '2 · el aplastón se dibuja (scale x y)');
 /* los materiales en la página: sólidos (blancos) y vidrio (semitransparentes) */
 const solidos = [[NAV, /class="san-ob" data-a="chat" data-fisica="bloque" data-material="solido"/, 'Pregúntale a Alma'], [NAV, /class="san-ob start" data-a="start" data-fisica="bloque" data-material="solido"/, 'Iniciar llamada'],
-  [INI, /id="tb-b-tablero" data-fisica="bloque" data-material="solido"/, 'Tablero'], [INI, /id="tb-b-pend" data-fisica="bloque" data-material="solido"/, 'Pendientes']];
+  [INI, /id="tb-b-tablero" data-k="tablero" data-fisica="bloque" data-material="solido"/, 'Tablero'], [INI, /id="tb-b-pend" data-k="pend" data-fisica="bloque" data-material="solido"/, 'Pendientes']];
 const faltan = solidos.filter((x) => !x[1].test(x[0])).map((x) => x[2]);
 ok(!faltan.length, '2 · chat, llamada, Tablero y Pendientes son sólidos (data-material="solido")' + (faltan.length ? ': falta ' + faltan.join(', ') : ''));
 const vidSin = (INI.match(/<button[^>]*class="ajustes[^"]*"[^>]*data-fisica="bloque"[^>]*>/g) || []).filter((t) => !/data-material="vidrio"/.test(t)).concat((NAV.match(/<button type="button" class="san-pendb[^>]*>/g) || []).filter((t) => !/data-material="vidrio"/.test(t)));

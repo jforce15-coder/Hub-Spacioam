@@ -27,6 +27,7 @@ web apps.
 - Una pantalla que sale de un botón (el Tablero desde su botón) crece con `SAMov.crece`: la gota se estira hacia donde va,
   llena la pantalla y el contenido asienta con un rebote corto (`.sa-crece-asienta`); al cerrar se encoge de vuelta al botón
   (Juan, 10-dic-2026, #1514).
+- En el inicio, el **Menú del inicio** (teléfono: Tablero · Música · Centro de mando) usa `SAMov.insignia` con eje x (Juan, 10-dic-2026).
 
 ## Por qué
 Un solo movimiento de marca hace que todo se sienta de Alma. Con una sola pieza, cambiarlo es cambiar un archivo.
@@ -42,4 +43,5 @@ Un solo movimiento de marca hace que todo se sienta de Alma. Con una sola pieza,
 - `ds/movimiento.css`
 - `ds/tokens/motion.css`
 - `js/alma-tablero.js`
+- alma/inicio.html (Menú del inicio)
 - `.github/motion-insignia.js`

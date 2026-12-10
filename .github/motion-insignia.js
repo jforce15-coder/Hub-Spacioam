@@ -32,6 +32,8 @@ const morf = (TAB.match(/function morf\(abre, listo\) \{[\s\S]*?\n  \}/) || ['']
 ok(/SAMov\.crece\(/.test(morf) && !/muelle\(150, 19\)|tbo-funde/.test(TAB),
   '4b · js/alma-tablero.js abre y cierra el Tablero con SAMov.crece (sin un morph propio del botón al menú)');
 ok(/\.sa-crece-asienta \{/.test(MCSS) && /\.sa-crece-asienta/.test(rm), '4b · .sa-crece-asienta existe y con «reducir movimiento» no se mueve');
+const INI = leer('alma/inicio.html');
+ok(/SAMov\.insignia\(menu, b,/.test(INI) && /class="sa-insignia-nom">Música</.test(INI), '4 · el Menú del inicio (alma/inicio.html) usa SAMov.insignia y lleva los nombres en .sa-insignia-nom');
 /* 5 · nadie hace su propia píldora */
 const propios = [];
 (function rec(d) {

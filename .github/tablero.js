@@ -3,8 +3,9 @@
    Sin navegador, con dobles (corre en cada PR):
    1. Un solo tablero: alma/inicio.html carga js/alma-tablero.js; ni #tb-asoma, ni html.tbm-on, ni AlmaBento.movil o
       mostrar; js/alma-bento.js ya no arma el reposo (nunca dos tableros vivos ni un interruptor entre el viejo y el nuevo).
-   2. El botón redondo del Tablero (#tb-b-tablero, sólido) va en la barra de abajo (teléfono) y a la izquierda a media altura
-      (iPad y computadora); AlmaTablero lo toma al soltar el dedo. «‹ Alma», la tecla T y Esc cierran.
+   2. El Menú del inicio (teléfono): Tablero · Música · Centro de mando en una barra con la gota (SAMov.insignia); en el iPad
+      y la computadora el botón redondo del Tablero a la izquierda a media altura (128 px). AlmaTablero lo toma al soltar el
+      dedo. «‹ Alma», la tecla T y Esc cierran.
    3. El acomodo: ACOMODOS a, b y c como datos, A de fábrica. Corrido con dobles: en el iPad (1024 × 1366 y 1366 × 1024)
       una rejilla de 6 columnas y en el teléfono (390 × 844) 2 columnas; ningún bloque encima de otro ni fuera del ancho.
    4. La roca: se achica en su lugar y luego viaja (SANav.escena con su tamaño ya chico: 74 px en el iPad, 46 en el
@@ -14,6 +15,8 @@
    7. T2 · el clima: kpClima_ (sin copiarla), solo números y textos limpios; sin clima, «Sin clima por ahora».
    8. La barra del teléfono dice su nombre (Juan, 10-dic-2026): carrusel con lente y la Gota del Tablero (filtro «goo» solo
       sobre la gota, sin backdrop-filter ni will-change), en el único bucle; el iPad igual; ir() marca aria-current.
+   9. El Menú del inicio (Juan, 10-dic-2026): usa el Motion Insignia (SAMov.insignia), Música abre Spotify en la app o el
+      Tablero en Música, y deslizar el dedo por la barra no abre dos cosas.
    Con navegador (node .github/tablero.js --navegador; necesita playwright): abre el inicio a 1024 × 1366 y a 390 × 844, sin
    bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra. En el
    teléfono la gota dice «Inicio»; al deslizar a la quinta opción dice «Música» y «Inicio» se escondió.
@@ -36,10 +39,11 @@ ok(!/function (piezasReposo|piezasTablero|movil|movilPintar|datosReposo)\b/.test
 ok(!/window\.AlmaTablero\s*=/.test(INI) && /if \(w\.AlmaTablero && w\.AlmaTablero\.oficial\) return;/.test(TAB), '1 · un solo AlmaTablero: el de js/alma-tablero.js (la página no arma otro)');
 
 /* 2 · el botón redondo */
-ok(/<nav class="tb-barra"[^>]*><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido"/.test(INI), '2 · el botón del Tablero va primero en la barra de abajo y es sólido');
-ok(/\.tb-barra #tb-b-tablero \{[^}]*width: 76px; height: 76px;[^}]*border-radius: 50%/.test(INI) &&
+ok(/<nav class="tb-barra" id="tb-menu"[^>]*><button type="button" id="tb-b-tablero" data-k="tablero" data-fisica="bloque" data-material="solido"/.test(INI), '2 · el botón del Tablero va primero en la barra de abajo y es sólido');
+ok(/<nav class="tb-barra" id="tb-menu"[^>]*><button type="button" id="tb-b-tablero" data-k="tablero"[\s\S]*?id="tb-b-musica" data-k="musica"[\s\S]*?id="tb-b-pend" data-k="pend"[\s\S]*?<i class="sa-pildora tb-gota"/.test(INI) &&
+  /\.tb-barra button\.sa-insignia-on \{ flex-grow: 1;/.test(INI) &&
   /@media \(min-width: 900px\) and \(min-height: 600px\) \{\s*\.tb-barra #tb-b-tablero \{ position: fixed; left: calc\(34px[^}]*top: calc\(72% - 64px\); width: 128px; height: 128px;/.test(INI),
-  '2 · redondo: 76 px abajo a la izquierda en el teléfono; 128 px a la izquierda, a media altura, en el iPad y la computadora');
+  '2 · el Menú del inicio: Tablero · Música · Centro de mando con la gota en el teléfono; el botón redondo de 128 px a la izquierda en el iPad y la computadora');
 ok(/function boton\(\) \{ return d\.getElementById\("tb-b-tablero"\); \}/.test(TAB) && /toque\(boton\(\), abrir\)/.test(TAB) && /function toque\(b, fn\)[\s\S]{0,700}"pointerup"/.test(TAB),
   '2 · AlmaTablero abre con el botón al soltar el dedo (pointerup)');
 ok(/\.tbo-volver"\)\.addEventListener\("click", function \(\) \{ cerrar\(\); \}\)/.test(TAB) && /e\.key === "t" \|\| e\.key === "T"/.test(TAB) && /e\.key === "Escape" && T\.abierto\) cerrar\(\)/.test(TAB),
@@ -155,6 +159,10 @@ ok(/"\.tbo-tira\{position:relative;display:flex;flex-direction:column;/.test(TAB
   '8 · el iPad: la tira es la columna del menú (con la píldora del Motion Insignia, Decisión 027) y sin gota; en el teléfono, la gota y sin píldora');
 ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir() marca lo elegido con aria-current');
 
+/* 9 · el Menú del inicio */
+ok(/SAMov\.insignia\(menu, b, \{ eje: "x", destino: destino\(b\)/.test(INI) && /accion: "spotify"/.test(INI) && /AlmaTablero\.ir\("musica"\)/.test(INI) && /toggleAttribute\("data-spotify", !!e\.spotify\)/.test(INI) && /Date\.now\(\) - ultArrastre < 500\) \{ e\.stopPropagation\(\)/.test(INI) && /Math\.abs\(e\.clientX - arr\.x\) < 16/.test(INI),
+  '9 · el Menú del inicio usa el Motion Insignia (SAMov.insignia), Música abre Spotify en la app o el Tablero en Música, y deslizar no abre dos cosas');
+
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
 /* ── Con navegador ── */
@@ -201,6 +209,11 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     ok(r0.es && r0.dentro && bento === 0, `${n} · el inicio: la roca a la vista y sin bento del reposo (${bento} tarjetas)`);
     const hora = await page.evaluate(() => (document.getElementById('tb-hora') || {}).textContent || '');
     ok(/\d{1,2}:\d{2}\s*[ap]\.\s?m\./.test(hora) && !/\b(1[3-9]|2[0-3]):\d{2}\b/.test(hora), `${n} · la hora de arriba en 12 horas: «${hora.replace(/\s+/g, ' ').trim()}»`);
+    if (vp.width < 900) {
+      const m = await page.evaluate(() => { const b = document.getElementById('tb-b-tablero'), g = document.querySelector('#tb-menu .tb-gota');
+        return { on: b.classList.contains('sa-insignia-on'), txt: b.innerText || '', g: g ? g.getBoundingClientRect().width : 0 }; });
+      ok(m.on && /Tablero/.test(m.txt) && m.g > 100, `${n} · 9 · el Menú del inicio empieza en «Tablero» con su nombre sobre la gota (${Math.round(m.g)} px)`);
+    }
     await page.evaluate(() => { const b = document.getElementById('tb-b-tablero'); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     /* 9 · el Tablero sale del botón con el Motion Insignia (SAMov.crece, Juan 10-dic-2026, #1514): la gota está a medio crecer */
     await page.waitForTimeout(200);

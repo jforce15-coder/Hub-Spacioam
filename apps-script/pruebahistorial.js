@@ -50,11 +50,11 @@ function pruebaTipo_(g) {
 }
 /* El guion que vale ahora (el de volver a probar, si Claudio dejó uno). */
 function phGuion_(m) { var ng = m && m.prueba && m.prueba.nuevo_guion; return ng && ng.pasos ? Object.assign({}, m.guion || {}, ng) : (m && m.guion) || null; }
-/* Lo que eligió Juan, en corto: «Elegiste B» o «Elegiste B · Color: A». */
+/* Lo que eligió Juan, en corto: «Elegiste B», «Elegiste B · Color: A» o «Elegiste tu versión». */
 function phEleccion_(m, g) {
   var el = pruebaAnotaciones_(m).eleccion, ks = Object.keys(el); if (!ks.length) return '';
   var tit = {}; ((g && g.opciones) || []).forEach(function (x) { tit[x.grupo] = x.titulo; });
-  return 'Elegiste ' + ks.map(function (k) { return (ks.length > 1 && tit[k] ? tit[k] + ': ' : '') + el[k].k; }).join(' · ');
+  return 'Elegiste ' + ks.map(function (k) { return (ks.length > 1 && tit[k] ? tit[k] + ': ' : '') + (el[k].k === PRUEBA_OTRA_ ? 'tu versión' : el[k].k); }).join(' · ');
 }
 /* ¿El microproyecto es una prueba de este administrador? (la misma regla que pruebaTarjetas_) */
 function phDeJuan_(m, email) {
@@ -226,7 +226,7 @@ function pvNotaGuardar_(fid, a) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var l = pvNotasCrudas_(fid), e = { ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined };   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
-    if (a.tipo === 'eleccion') { e.tipo = 'eleccion'; e.grupo = a.grupo; e.opcion = a.opcion || ''; }
+    if (a.tipo === 'eleccion') { e.tipo = 'eleccion'; e.grupo = a.grupo; e.opcion = a.opcion || ''; if (a.version) e.version = String(a.version).slice(0, 600); }   // Tu versión (pruebaElegir_)
     l.push(e);
     l = l.slice(-PV_NOTAS_MAX_); var s = JSON.stringify(l);
     while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
@@ -238,7 +238,11 @@ function pvNotaGuardar_(fid, a) {
 /* La elección de un prototipo solo: la última de cada grupo vale; opcion '' (Deshacer) la quita. */
 function pvEleccion_(fid) {
   var e = {};
-  pvNotasCrudas_(fid).forEach(function (a) { if (!a || a.tipo !== 'eleccion' || !a.grupo) return; if (a.opcion) e[a.grupo] = { k: String(a.opcion) }; else delete e[a.grupo]; });
+  pvNotasCrudas_(fid).forEach(function (a) {
+    if (!a || a.tipo !== 'eleccion' || !a.grupo) return;
+    if (a.opcion === PRUEBA_OTRA_) e[a.grupo] = { k: PRUEBA_OTRA_, texto: String(a.version || ''), adjunto: a.adjunto || null };   // Tu versión
+    else if (a.opcion) e[a.grupo] = { k: String(a.opcion) }; else delete e[a.grupo];
+  });
   return e;
 }
 /* Un prototipo solo también se elige (Juan, 9-dic-2026: «me aparecían las opciones A, B y C, pero no me dejaba seleccionar
@@ -247,8 +251,10 @@ function pvEleccion_(fid) {
 function pvElegir_(fid, b) {
   var g = String(b.grupo || ''), k = String(b.opcion || '');
   if (g !== 'prototipo') return { ok: false, error: 'Ese prototipo no tiene ese grupo de opciones.' };
-  if (k && !/^[A-F]$/.test(k)) return { ok: false, error: 'Esa opción no existe.' };
-  var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
+  if (k && k !== PRUEBA_OTRA_ && !/^[A-F]$/.test(k)) return { ok: false, error: 'Esa opción no existe.' };
+  var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k === PRUEBA_OTRA_ ? 'Eligió su versión en el prototipo: ' + (b.version ? '«' + String(b.version).slice(0, 400) + '»' : 'nota de voz sin texto')
+    : k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
+  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 1500); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } if (b.cid) a.cid = b.cid; }   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
   var r = pvNotaGuardar_(fid, a);
   return r && r.ok ? { ok: true, texto: a.texto, anotaciones: r.anotaciones } : r;
 }
@@ -263,9 +269,9 @@ function pvAlProyecto_(fid, a) {
     })[0];
     if (!m) return;
     var aj = { ts: a.ts || Date.now(), de: 'juan', tipo: a.tipo === 'eleccion' ? 'eleccion' : 'nota', texto: String(a.texto || '').slice(0, 600) };
-    if (a.tipo === 'eleccion') { aj.grupo = 'prototipo'; aj.opcion = a.opcion || ''; }
+    if (a.tipo === 'eleccion') { aj.grupo = 'prototipo'; aj.opcion = a.opcion || ''; if (a.version) aj.version = String(a.version).slice(0, 1500); }
     if (a.adjunto) aj.adjunto = a.adjunto; if (a.voz) aj.voz = true; if (a.donde) aj.donde = a.donde;
-    m.ajustes = m.ajustes || []; m.ajustes.push(aj); microGuardar_(m);
+    m.ajustes = m.ajustes || []; m.ajustes.push(aj); pruebaParaSesion_(m, aj); microGuardar_(m);   // y le llega a la sesión (pruebaguiada.js)
   } catch (e) { console.error('pvAlProyecto_: ' + e); }
 }
 /* Robot: pruebas_lista → todas las pruebas de Alma › Pruebas (las del registro y los prototipos solos) con el archivo que

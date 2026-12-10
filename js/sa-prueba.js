@@ -2,7 +2,9 @@
    me gustaron. En todas las pruebas debemos usar este diseño; lo único que va a cambiar es el archivo a mostrar y las
    opciones» y «está demasiado pequeña la visualización del mock»). armazon() dibuja siempre lo mismo:
      · arriba: Atrás, el HUECO de la roca de Alma (ahí se pone la roca de verdad, la del inicio: viva, tocable y que se
-       arrastra; ver «La roca de verdad» abajo) y la píldora Comentar · Micrófono · Compartir · Más;
+       arrastra; ver «La roca de verdad» abajo) y «Más» (Anotar un ajuste, Qué es, Compartir…). Arriba ya NO hay micrófono
+       (Juan, 10-dic-2026: «el micrófono y el iconito de texto ya no lo vamos a tener en la parte de arriba, sino que va a
+       aparecer como una opción»): la voz de Juan va en la opción «Otra» de cada pregunta (Tu versión, abajo);
      · el título en serif y «Qué es y cómo probar»;
      · el ESCENARIO, GRANDE: en el teléfono al menos PROTO.telefono de la altura de la pantalla; en el iPad, a la izquierda,
        al menos PROTO.ipad del ancho, con el guion al lado. Un toque en «Pantalla completa» lo abre entero y se acerca con
@@ -17,12 +19,17 @@
        nada de ElevenLabs). Lo que dice cada paso sale del Hub (apps-script/pruebaguiada.js);
      · una herramienta por cada pregunta del guion (guion.opciones: «Dónde van los botones», «Mapas»…): sus opciones son las
        píldoras. Tocar una píldora solo la MUESTRA en el prototipo; para decidir está «✓ Elegir B» y, ya elegida, «Deshacer»
-       (Juan, 5-dic-2026: «no basta solo con seleccionar la opción»). Solo ese botón la manda al registro (api.elegir);
+       (Juan, 5-dic-2026: «no basta solo con seleccionar la opción»). Solo ese botón la manda al registro (api.elegir).
+       Después de las letras va «Otra» (TU VERSIÓN, Juan, 10-dic-2026: «al presionar la opción alternativa nos deja poner o
+       texto o… un mensaje… queda guardado en la prueba como que no se eligió ni A, ni B, ni C, sino… una opción
+       alternativa»): abre debajo la barra píldora (pildora: «Escribe o narra tu versión», micrófono y mandar) y MANDAR ES
+       ELEGIR: el texto va por api.elegir con opcion «otra»; el audio, por la cola sin pérdidas de las notas de voz (NV);
      · las herramientas del banco mismo (su .dock: pestañas y filas de botones). El banco existente se reúsa, no se redibuja:
        al abrirlo se le agrega adaptador() que esconde su cabecera y su dock, le pasa al armazón sus pestañas y botones, toca
        el botón que Juan toca abajo y hace el acercamiento con dos dedos en pantalla completa.
-   Comentar abre la barra «Anota un ajuste» (texto, foto o nota de voz → ajuste del proyecto, apps-script/pruebaguiada.js);
-   el MICRÓFONO está siempre arriba, en toda prueba (con o sin proyecto: una prueba visual sola guarda su nota con su id).
+   «Anotar un ajuste» (en Más) abre la misma barra píldora (texto, foto o nota de voz → ajuste del proyecto,
+   apps-script/pruebaguiada.js): así una prueba SIN preguntas (solo pasos) sigue teniendo su nota, con o sin proyecto (una
+   prueba visual sola guarda su nota con su id). En pantalla completa el micrófono sigue junto a «Listo».
    La página va en un iframe con sandbox SIN allow-same-origin: corre sus scripts pero no ve la sesión ni las llaves.
    SAPrueba.abrir(p, { empezar(id), paso(b), terminar(b), visual(id)?, nota(b)?, elegir(b)?, dictar({ audio, mime })? }) → Promise.
    SAPrueba.ver(p, { detalle(id), visual(id), nota?, elegir?, dictar? }): lo que no se va a probar ahora (ya probado, cerrado,
@@ -38,11 +45,11 @@
   var CSS = [
     ".sap{position:fixed;inset:0;z-index:2147483000;background:#F4F2EF;color:#23211F;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box;opacity:0;transform:translateY(24px);transition:opacity .4s cubic-bezier(.45,0,.55,1),transform .55s cubic-bezier(.3,1.15,.55,1)}",
     ".sap.on{opacity:1;transform:none}.sap *{box-sizing:border-box}.sap button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.sap button:focus-visible{outline:2px solid #E9826A;outline-offset:2px}",
-    /* Arriba: Atrás, la roca de Alma y la píldora Comentar · Micrófono · Compartir · Más */
     /* LA GOTA (Juan eligió A, 10-dic-2026: «la herramienta de prototipos… lo único que deberíamos de cargar son las opciones… usar
        todo lo aprendido el día de hoy… del menú de navegación del tablero»). Arriba, fijo e igual en toda prueba: Atrás, la cápsula
-       con la roca y el nombre, el micrófono y «Más» (Comentar, Qué es y cómo probar, Compartir, Pantalla completa). Vidrio claro
-       con filo de luz y los íconos en coral, como los menús del inicio y del Tablero. */
+       con la roca y el nombre y «Más» (Anotar un ajuste, Qué es y cómo probar, Compartir, Pantalla completa); el micrófono ya no
+       va arriba: es la opción «Otra» de cada pregunta (Juan, 10-dic-2026). Vidrio claro con filo de luz y los íconos en coral,
+       como los menús del inicio y del Tablero. */
     ".sap-top{flex:none;position:relative;display:flex;align-items:center;gap:8px;padding:10px 12px 8px}",
     ".sap-asa{position:absolute;left:50%;top:3px;width:40px;height:5px;margin-left:-20px;border-radius:999px;background:rgba(35,33,31,.22);pointer-events:none}",
     ".sap-atras{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.82);color:#3E3F3F;display:grid;place-items:center;box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
@@ -52,7 +59,7 @@
     ".sap-roca{flex:none;width:46px;height:46px;margin:0;position:relative}",   // dentro de la cápsula: la roca crece con la voz y nunca toca Atrás
     ".sap-acc{flex:none;display:flex;align-items:center;gap:8px}",
     ".sap-acc button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.82);color:#3E3F3F;display:grid;place-items:center;box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
-    ".sap-acc .sap-mic{color:#E9826A}.sap-acc button.on{background:#3E3F3F;color:#F4F2EF}.sap-acc .sap-mic.on{background:#E9826A;color:#fff}",
+    ".sap-acc button.on{background:#3E3F3F;color:#F4F2EF}",
     /* El micrófono VIVO mientras graba (Juan, 5-dic-2026): se mueve y se expande con la voz como la roca (la gelatina de
        SANav.gelatina, scale lo pone micVivo) y su ícono pasa del micrófono al cuadrado de detener, con un cambio suave.
        Nada de barras de nivel. */
@@ -103,18 +110,22 @@
     ".sap-gota{display:flex;align-items:center;gap:6px;padding:6px;border-radius:38px;background:rgba(236,231,225,.86);box-shadow:0 14px 34px -18px rgba(70,50,40,.42),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff;touch-action:pan-y}",
     ".sap-lente{position:relative;flex:1;min-width:0;min-height:58px;padding:0;gap:2px;flex-wrap:nowrap}.sap-lente.muchas{flex-wrap:wrap}",   // hasta 4 en una fila; con más, otra fila
     ".sap-lente .sa-pildora{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;background:#fff;box-shadow:0 6px 16px -8px rgba(70,50,40,.45),inset 0 1px 0 #fff}",
-    ".sap-lente .sap-op,.sap-lente .sap-op.on{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:8px;height:58px;min-height:58px;padding:0 7px;border:0;border-radius:999px;background:transparent;color:#3E3F3F}.sap-lente .sap-op.on{flex:0 1 auto;min-width:0}",
+    ".sap-lente .sap-op,.sap-lente .sap-op.on{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:0;height:58px;min-height:58px;padding:0 7px;border:0;border-radius:999px;background:transparent;color:#3E3F3F}.sap-lente .sap-op.on{flex:0 1 auto;min-width:0}",
     ".sap-lente .sap-op.elegida::after{content:none}.sap-lente .sap-op[disabled]{opacity:.38}",
     ".sap-le{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);color:#3E3F3F;font:700 15px Montserrat,system-ui,sans-serif;font-style:normal;transition:box-shadow .25s,color .25s,background-color .25s}",
     ".sap-le::before{content:attr(data-l)}",
     ".sap-lente .sap-op.on .sap-le{background:#fff;color:#E9826A;box-shadow:inset 0 0 0 2px #E9826A}",
     ".sap-no{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 14px Montserrat,system-ui,sans-serif;transition:max-width .42s cubic-bezier(.3,1.2,.5,1),opacity .25s}",
-    ".sap-lente .sap-op.on .sap-no{max-width:168px;min-width:0;opacity:1;padding-right:6px}",
+    ".sap-lente .sap-op.on .sap-no{max-width:168px;min-width:0;opacity:1;padding:0 6px 0 8px}",   // el espacio va dentro del nombre: cerrado no ocupa nada
+    ".sap-lente.cuatro .sap-op{padding:0 5px}",   // A · B · C y «Otra» en una fila de un iPhone de 390 px, con el nombre a la vista
     ".sap-gota .sap-elige{flex:none;align-self:center;width:58px;height:58px;min-height:58px;padding:0;border:0;border-radius:50%;justify-content:center;font-size:0}",
     ".sap-gota .sap-elige.si{background:#E9826A;color:#fff;box-shadow:0 10px 22px -10px rgba(216,110,86,.85)}.sap-gota .sap-elige.no{background:#3E3F3F;color:#fff}",
     ".sap-gota .sap-elige:active{transform:scale(.92)}.sap-gota .sap-elige[disabled]{opacity:.45}",
     ".sap-oc{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
     ".sap-vacio{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#C9C2BA;box-shadow:inset 0 0 0 1.5px #E6E0D9}",
+    /* «Otra» (Tu versión): el mismo círculo, con un lápiz en vez de letra; debajo de la gota, la barra píldora */
+    ".sap-otra .sap-le::before{content:none}.sap-otra .sap-le svg{display:block}",
+    ".sap-otra-bar{margin:8px 0 0}.sap-tuya{margin:8px 6px 0;padding:8px 12px;border-radius:16px;background:#EEF1F7;color:#3E4A66;font:500 13px/1.4 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}",
     /* Probar: el paso de la prueba guiada */
     ".sap-paso{background:#fff;border:1px solid #E6E0D9;border-radius:18px;padding:12px 14px 12px;margin-top:6px}",
     ".sap-pn-top{display:flex;align-items:center;gap:10px;margin:0 0 6px}.sap-pn-top .n{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A;white-space:nowrap}",
@@ -134,13 +145,14 @@
     ".sap-err{margin:6px 4px 0;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#B54D36}.sap-err:empty{display:none}",
     ".sap-fin{text-align:center;padding:18px 12px 8px}.sap-fin b{display:block;font:400 24px/1.2 Valky,Georgia,serif;margin-bottom:8px}.sap-fin p{margin:0 0 16px;font:500 14px/1.55 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".sap-fin button{border:0;min-height:44px;padding:0 22px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}",
-    /* Comentar (la barra «Anota un ajuste») y «Qué es y cómo probar»: van en el panel de abajo, nunca encima del prototipo */
+    /* La barra píldora (pildora: Tu versión y «Anotar un ajuste») y «Qué es y cómo probar»: van en el panel de abajo, nunca
+       encima del prototipo. El campo en 16 px: con menos, el iPhone agranda la página al tocarlo (como en js/sa-pregunta.js). */
     ".sap-pt{display:flex;align-items:center;gap:8px;margin:4px 2px 6px}.sap-pt b{flex:1;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A}.sap-pt button{flex:none;min-height:36px;border:0;border-radius:999px;padding:0 12px;background:#F3EFEA;color:#3E3F3F;font:600 11px Montserrat,system-ui,sans-serif}",
     ".sap-notas{display:flex;flex-direction:column;gap:4px;max-height:120px;overflow:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}",
     ".sap-notas div{align-self:flex-end;max-width:88%;background:#EEF1F7;color:#3E4A66;border-radius:14px 14px 4px 14px;padding:6px 10px;font:500 12.5px/1.35 Montserrat,system-ui,sans-serif;word-break:break-word}",
     ".sap-notas div small{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.65;margin-bottom:1px}.sap-notas img{display:block;max-width:120px;max-height:80px;border-radius:8px;margin-top:3px}",
     ".sap-chat{display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #DDD8D2;border-radius:24px;padding:3px}",
-    ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 15px/1.35 Montserrat,system-ui,sans-serif;padding:10px 6px;height:42px;max-height:96px;background:transparent;color:#3E3F3F;outline:none}",
+    ".sap-chat textarea{flex:1;min-width:0;border:0;resize:none;font:500 16px/1.35 Montserrat,system-ui,sans-serif;padding:10px 6px 10px 12px;height:42px;max-height:96px;background:transparent;color:#3E3F3F;outline:none}.sap-chat textarea::placeholder{color:#938B8A}.sap-chat .fo+input+textarea{padding-left:4px}",
     ".sap-chat button{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:#6F6867}",
     ".sap-chat .env{background:#3E3F3F;color:#FAF8F6}.sap-chat .env[disabled]{opacity:.4}.sap-chat .sap-mic.on{background:#E9826A;color:#fff}",
     ".sap-info{font:500 14px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-info p{margin:0 0 6px}.sap-info h3{margin:10px 0 4px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
@@ -249,8 +261,11 @@
     elegir: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>', opciones: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
     si: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', deshacer: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     foto: '<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/>', enviar: '<path d="M5 12h13M13 6l6 6-6 6"/>',
-    cargar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>', salir: '<path d="M6 6l12 12M18 6L6 18"/>'
+    cargar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>', salir: '<path d="M6 6l12 12M18 6L6 18"/>',
+    lapiz: '<path d="M4.5 19.5h3.8L19 8.8 15.2 5 4.5 15.7z"/><path d="M13.4 6.8l3.8 3.8"/>'
   };
+  /* La clave de «Otra» (Tu versión) en una pregunta: la misma que guarda el Hub (PRUEBA_OTRA_, apps-script/pruebaguiada.js) */
+  var OTRA = "otra";
   /* El ícono que manda un banco (de su pestaña) llega como árbol y se dibuja con una lista blanca: nada de su HTML entra aquí. */
   var SVG_NS = "http://www.w3.org/2000/svg", SVG_TAGS = { svg: 1, g: 1, path: 1, circle: 1, rect: 1, line: 1, polyline: 1, polygon: 1, ellipse: 1 };
   var SVG_ATR = ["viewBox", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "points", "x1", "y1", "x2", "y2", "transform"];
@@ -678,7 +693,7 @@
     return new Promise(function (cerrarOk) {
       var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false,
         plegado: (w.innerHeight || 800) < 700, ops: [], lee: [], anot: { notas: [], eleccion: {} }, ver: {}, herr: "", modo: "", fin: false,
-        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, pil: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, para: false, borrador: "" };
+        bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, pil: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, para: false, borrador: "", otraTx: {} };
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
@@ -751,8 +766,8 @@
         if (!(w.SANav && w.SANav.tapada) && w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { tam: "bandeja" }); } catch (e) {} }
         root.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque") rocaToque(); });
         var acc = el("div", "sap-acc");
-        /* El MICRÓFONO, siempre: en toda prueba, sin depender del foco, del teclado, de la herramienta ni del tamaño */
-        A.mic = boton(acc, "sap-mic", ICO.mic, "Grabar una nota de voz", function () { grabar(); });
+        /* Arriba, solo «Más»: el micrófono y el texto ya no van aquí (Juan, 10-dic-2026: «va a aparecer como una opción»). Se
+           graba desde la barra píldora: en «Otra» de cada pregunta (Tu versión) y en «Anotar un ajuste» (pildora). */
         A.mas = boton(acc, "sap-mas", ICO.mas, "Más", function () { A.menu.classList.toggle("on"); });
         top.appendChild(acc);
         var menu = el("div", "sap-menu"); menu.setAttribute("role", "menu"); A.menu = menu;
@@ -1087,10 +1102,10 @@
       }
       /* ── Una pregunta del guion (A · B · C): tocar una píldora la MUESTRA; «Elegir» la manda; «Deshacer» la quita ── */
       function pintarOpciones(gr) {
-        var caja = el("div"), g = gr.grupo, ya = S.anot.eleccion[g] && S.anot.eleccion[g].k, ve = S.ver[g] || "", cual = ya || ve, nom = function (o) { var t = String(o.t || ""); return !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t; }, solo = function (o) { var t = nom(o), m = /^\s*[A-Z0-9]{1,2}\s*[·.:)–—-]\s*(.+)$/.exec(t); return m ? m[1] : t; };
+        var caja = el("div"), g = gr.grupo, eo = S.anot.eleccion[g] || {}, ya = eo.k, ve = S.ver[g] || "", cual = ya || ve, nom = function (o) { var t = String(o.t || ""); return !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t; }, solo = function (o) { var t = nom(o), m = /^\s*[A-Z0-9]{1,2}\s*[·.:)–—-]\s*(.+)$/.exec(t); return m ? m[1] : t; };
         var des = el("p", "sap-des", gr.titulo || "Elige una opción"); des.appendChild(d.createTextNode(" "));
-        des.appendChild(el("small", "", ya ? "Elegiste " + ya + ". ↺ lo deshace." : ve ? "Así se ve la " + ve + "." : "Toca una para verla.")); caja.appendChild(des);
-        var bar = el("div", "sap-gota"), row = el("div", "sap-ops sap-lente" + (gr.opciones.length > 4 ? " muchas" : "")); row.setAttribute("role", "radiogroup"); row.setAttribute("aria-label", gr.titulo || "Elige una opción"); bar.appendChild(row);
+        des.appendChild(el("small", "", ya === OTRA ? "Elegiste tu versión. ↺ lo deshace." : ya ? "Elegiste " + ya + ". ↺ lo deshace." : ve === OTRA ? "Escríbela o nárrala y mándala: eso la elige." : ve ? "Así se ve la " + ve + "." : "Toca una para verla.")); caja.appendChild(des);
+        var bar = el("div", "sap-gota"), row = el("div", "sap-ops sap-lente" + (gr.opciones.length + 1 > 4 ? " muchas" : gr.opciones.length + 1 === 4 ? " cuatro" : "")); row.setAttribute("role", "radiogroup"); row.setAttribute("aria-label", gr.titulo || "Elige una opción"); bar.appendChild(row);
         var fin = null;
         gr.opciones.forEach(function (o) {
           var on = o.k === cual, b = el("button", "sap-op" + (on ? " on" : "") + (o.k === ya ? " elegida" : ""));   // elegida: las demás quedan tenues hasta «Deshacer»
@@ -1104,13 +1119,25 @@
             var bE = el("button", "sap-elige si"); bE.type = "button"; bE.innerHTML = svg(ICO.si, 26); bE.appendChild(el("span", "sap-oc", o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta"));
             bE.setAttribute("aria-label", "Elegir " + nom(o)); bE.onclick = function () { confirmar(gr, o.k, bE); }; fin = bE;
           }
-          if (ya && o.k === ya) {
-            var bD = el("button", "sap-elige no"); bD.type = "button"; bD.innerHTML = svg(ICO.deshacer, 24); bD.appendChild(el("span", "sap-oc", "Deshacer"));
-            bD.setAttribute("aria-label", "Deshacer la elección y volver a ver todas las opciones"); bD.onclick = function () { confirmar(gr, "", bD); }; fin = bD;
-          }
         });
-        if (!fin) { fin = el("span", "sap-vacio"); fin.innerHTML = svg(ICO.si, 24); fin.setAttribute("aria-hidden", "true"); }   // sin nada a la vista, «Elegir» espera
-        bar.appendChild(fin);
+        /* «Otra» (Tu versión), después de las letras: el mismo círculo con un lápiz. Tocarla no muestra nada en el prototipo:
+           abre la barra píldora de abajo. Su nombre para los bots: «Otra · Tu versión» (el prefijo va oculto, como «B · »). */
+        var onO = cual === OTRA, bO = el("button", "sap-op sap-otra" + (onO ? " on" : "") + (ya === OTRA ? " elegida" : ""));
+        bO.type = "button"; bO.setAttribute("role", "radio"); bO.setAttribute("aria-checked", String(onO)); bO.disabled = !!ya && ya !== OTRA;
+        var leO = el("i", "sap-le"); leO.setAttribute("data-l", ""); leO.setAttribute("aria-hidden", "true"); leO.innerHTML = svg(ICO.lapiz, 20); bO.appendChild(leO);
+        var noO = el("span", "sap-no"); noO.appendChild(el("span", "sap-oc", "Otra · ")); noO.appendChild(d.createTextNode("Tu versión")); bO.appendChild(noO);
+        bO.setAttribute("aria-label", "Otra · Tu versión");
+        bO.onclick = function () {
+          if (ya) return; S.ver[g] = OTRA; pintarPanel();
+          var pb = A.panel.querySelector(".sap-otra-bar"); if (pb) try { pb.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+        };
+        row.appendChild(bO);
+        if (ya) {   // ya elegida (una letra o tu versión): el círculo es «Deshacer»
+          var bD = el("button", "sap-elige no"); bD.type = "button"; bD.innerHTML = svg(ICO.deshacer, 24); bD.appendChild(el("span", "sap-oc", "Deshacer"));
+          bD.setAttribute("aria-label", "Deshacer la elección y volver a ver todas las opciones"); bD.onclick = function () { confirmar(gr, "", bD); }; fin = bD;
+        }
+        if (!fin && !onO) { fin = el("span", "sap-vacio"); fin.innerHTML = svg(ICO.si, 24); fin.setAttribute("aria-hidden", "true"); }   // sin nada a la vista, «Elegir» espera
+        if (fin) bar.appendChild(fin);   // con «Otra» abierta no hay círculo: mandar ES elegir
         /* Como la Gota del Tablero: deslizar la barra de lado muestra la opción siguiente o la anterior */
         var x0 = null;
         bar.addEventListener("pointerdown", function (e) { x0 = e.clientX; });
@@ -1120,6 +1147,14 @@
           if (ks[n] !== cual) row.children[n + (row.querySelector(".sa-pildora") ? 1 : 0)].click();
         });
         caja.appendChild(bar);
+        if (!ya && onO) {   // Tu versión: la barra píldora debajo de la gota; mandar texto o audio ES elegir
+          var pb = pildora({ ph: "Escribe o narra tu versión", etq: "Tu versión" + (gr.titulo ? " de " + gr.titulo : ""), valor: S.otraTx[g] || "",
+            cambio: function (v) { S.otraTx[g] = v; },
+            mandar: function (t, env) { confirmar(gr, OTRA, env, { texto: t }); },
+            grabar: function () { grabar(gr); } });
+          pb.classList.add("sap-otra-bar"); caja.appendChild(pb);
+        }
+        if (ya === OTRA && (eo.texto || eo.adjunto)) caja.appendChild(el("p", "sap-tuya", eo.texto ? "«" + eo.texto + "»" : "Tu nota de voz"));
         return caja;
       }
       /* La cápsula clara viaja a la opción que se ve (SAMov.pildora, la pieza única: el Motion Insignia de Decisión 029 cuando
@@ -1132,19 +1167,21 @@
         p = el("i", "sa-pildora"); p.setAttribute("aria-hidden", "true"); p.style.transition = "none"; row.insertBefore(p, row.firstChild);
         w.SAMov.pildora(row, on); void p.offsetWidth; p.style.transition = ""; S.pil[g] = row.querySelector(".sa-pildora");
       }
-      /* Solo este botón guarda en el registro (api.elegir). opcion "" = deshacer. */
-      function confirmar(gr, k, bt) {
+      /* Solo este botón guarda en el registro (api.elegir). opcion "" = deshacer; opcion OTRA con extra { texto } = tu versión
+         escrita (la narrada va por la cola de notas de voz: grabar(gr)). */
+      function confirmar(gr, k, bt, extra) {
         var g = gr.grupo, antes = S.anot.eleccion[g] && S.anot.eleccion[g].k;
         var pv = !!S.prueba && !S.prueba.proyecto_id && gr.auto && /^pv:/.test(String(S.prueba.id || ""));   // un prototipo solo
         if (!api.elegir || !S.prueba || !(S.prueba.proyecto_id || pv)) { aviso("Esta prueba no guarda elecciones.", 4000); return; }
         bt.disabled = true; aviso("Guardando…");
-        Promise.resolve(api.elegir(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k })).then(function (r) {
+        Promise.resolve(api.elegir(Object.assign(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k }, extra))).then(function (r) {
           if (!S.vivo) return;
           if (!r || !r.ok) { bt.disabled = false; aviso((r && r.error) || "No se guardó la elección.", 5000); return; }
           S.anot = r.anotaciones || S.anot; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
-          if (k) S.anot.eleccion[g] = { k: k }; else delete S.anot.eleccion[g];
-          S.ver[g] = k ? "" : antes || "";
-          aviso(k ? "Elegiste " + k + ". ↺ lo deshace." : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
+          if (!k) delete S.anot.eleccion[g];
+          else if (!(S.anot.eleccion[g] && S.anot.eleccion[g].k === k)) S.anot.eleccion[g] = Object.assign({ k: k }, extra && extra.texto ? { texto: extra.texto } : {});
+          S.ver[g] = k ? "" : antes || ""; if (k === OTRA) S.otraTx[g] = "";
+          aviso(k === OTRA ? "Elegiste tu versión. ↺ lo deshace." : k ? "Elegiste " + k + ". ↺ lo deshace." : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
           if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
           herramientas();
         }, function () { if (S.vivo) { bt.disabled = false; aviso("No se guardó la elección. Intenta otra vez.", 5000); } });
@@ -1203,24 +1240,46 @@
         var c = el("button", "", "Cerrar"); c.type = "button"; c.onclick = function () { modo(""); }; pt.appendChild(c); cj.appendChild(pt);
         var ls = el("div", "sap-notas"); ls.setAttribute("aria-label", "Tus notas de esta prueba"); S.lsNotas = ls;
         S.anot.notas.slice(-8).forEach(function (n) { ls.appendChild(burbuja(n)); }); cj.appendChild(ls);
-        var bar = el("div", "sap-chat"), inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
-        var fo = el("button", "fo"); fo.type = "button"; fo.setAttribute("aria-label", "Agregar una foto"); fo.innerHTML = svg(ICO.foto, 20);
-        var ta = el("textarea"); ta.rows = 1; ta.placeholder = "Anota un ajuste…"; ta.setAttribute("aria-label", "Anotación de la prueba"); ta.value = S.borrador || "";
-        var mic = el("button", "sap-mic" + (S.rec ? " on" : "") + (S.para ? " sap-para" : "")); mic.type = "button"; mic.setAttribute("aria-label", S.para ? "Terminar la nota de voz" : "Grabar una nota de voz"); mic.innerHTML = micIco(20); mic.onclick = function () { grabar(); };
-        var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Guardar la nota"); env.innerHTML = svg(ICO.enviar, 18); env.disabled = !ta.value.trim();
-        bar.appendChild(fo); bar.appendChild(inp); bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env); cj.appendChild(bar);
-        var alto = function () { ta.style.height = "42px"; ta.style.height = Math.min(96, Math.max(42, ta.scrollHeight)) + "px"; };
-        ta.oninput = function () { S.borrador = ta.value; env.disabled = !ta.value.trim(); alto(); };
-        ta.onfocus = function () { voz.callar(); S.turno++; root.classList.remove("habla"); };   // escribiendo, la guía no habla ni escucha
-        env.onclick = function () { var t = ta.value.trim(); if (!t) return; env.disabled = true; guardarNota({ texto: t }, null, function () { ta.value = ""; S.borrador = ""; alto(); }, function () { env.disabled = !ta.value.trim(); }); };
-        fo.onclick = function () { inp.click(); };
-        inp.onchange = function () {
-          var fl = inp.files && inp.files[0]; inp.value = ""; if (!fl) return;
-          aviso("Preparando la foto…");
-          achicar(fl).then(function (url) { var t = ta.value.trim(); guardarNota({ foto: url.split(",")[1], foto_mime: "image/jpeg", texto: t }, url, function () { ta.value = ""; S.borrador = ""; alto(); }); }, function () { aviso("No pude leer esa foto.", 4000); });
-        };
-        setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (e) {} }, 60);
+        var bar = pildora({ ph: "Anota un ajuste…", etq: "Anotación de la prueba", valor: S.borrador || "", foto: true,
+          cambio: function (v) { S.borrador = v; },
+          mandar: function (t, env, listo) { guardarNota({ texto: t }, null, listo, function () { env.disabled = false; }); },
+          conFoto: function (url, t, listo) { guardarNota({ foto: url.split(",")[1], foto_mime: "image/jpeg", texto: t }, url, listo); },
+          grabar: function () { grabar(); } });
+        cj.appendChild(bar);
+        setTimeout(function () { try { bar.ta.focus({ preventScroll: true }); } catch (e) {} }, 60);
         return cj;
+      }
+      /* LA BARRA PÍLDORA (Juan, 10-dic-2026: «va a aparecer una barrita de chat en la parte de abajo y va a aparecer un
+         microfonito… el cuadro de texto, que debe ser tipo píldora… escribe o narra la nueva versión»). UNA sola pieza para
+         «Tu versión» (pintarOpciones) y «Anotar un ajuste» (pintarChat): el campo, la foto (si op.foto), el micrófono (graba
+         una nota de voz que va por la cola sin pérdidas, NV) y mandar, apagado mientras el campo esté vacío.
+         op: { ph, etq, valor, foto?, cambio(v), mandar(texto, boton, listo), conFoto?(url, texto, listo), grabar() } */
+      function pildora(op) {
+        var bar = el("div", "sap-chat"), inp = null, fo = null;
+        if (op.foto) {
+          inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+          fo = el("button", "fo"); fo.type = "button"; fo.setAttribute("aria-label", "Agregar una foto"); fo.innerHTML = svg(ICO.foto, 20);
+          bar.appendChild(fo); bar.appendChild(inp);
+        }
+        var ta = el("textarea"); ta.rows = 1; ta.placeholder = op.ph; ta.setAttribute("aria-label", op.etq || op.ph); ta.value = op.valor || "";
+        var mic = el("button", "sap-mic" + (S.rec ? " on" : "") + (S.para ? " sap-para" : "")); mic.type = "button"; mic.setAttribute("aria-label", S.para ? "Terminar la nota de voz" : "Grabar una nota de voz"); mic.innerHTML = micIco(20); mic.onclick = function () { op.grabar(); };
+        var env = el("button", "env"); env.type = "button"; env.setAttribute("aria-label", "Mandar"); env.innerHTML = svg(ICO.enviar, 18); env.disabled = !ta.value.trim();
+        bar.appendChild(ta); bar.appendChild(mic); bar.appendChild(env);
+        var alto = function () { ta.style.height = "42px"; ta.style.height = Math.min(96, Math.max(42, ta.scrollHeight)) + "px"; };
+        var listo = function () { ta.value = ""; op.cambio(""); env.disabled = true; alto(); };
+        ta.oninput = function () { op.cambio(ta.value); env.disabled = !ta.value.trim(); alto(); };
+        ta.onfocus = function () { voz.callar(); S.turno++; root.classList.remove("habla"); };   // escribiendo, la guía no habla ni escucha
+        env.onclick = function () { var t = ta.value.trim(); if (!t) return; env.disabled = true; op.mandar(t, env, listo); };
+        if (fo) {
+          fo.onclick = function () { inp.click(); };
+          inp.onchange = function () {
+            var fl = inp.files && inp.files[0]; inp.value = ""; if (!fl) return;
+            aviso("Preparando la foto…");
+            achicar(fl).then(function (url) { op.conFoto(url, ta.value.trim(), listo); }, function () { aviso("No pude leer esa foto.", 4000); });
+          };
+        }
+        bar.ta = ta;
+        return bar;
       }
       /* Lo que estaba viendo (va con la nota, para que el ajuste caiga en esa opción) */
       function contexto() {
@@ -1244,15 +1303,19 @@
           if (ok) ok();
         }, function () { if (S.vivo) { aviso("No se guardó. Intenta otra vez.", 5000); if (mal) mal(); } });
       }
-      /* El micrófono (arriba y en la barra): una nota de voz → ajuste. El audio va UNA vez al Hub, que primero lo guarda en Drive
-         y después lo pasa a texto (transcribir: true); antes de mandarlo queda en el teléfono (NV), así no se pierde nunca. A
-         dónde va se decide al empezar a grabar: si se cierra la prueba a media grabación, la nota igual se guarda. */
+      /* El micrófono (en la barra píldora y en pantalla completa): una nota de voz → ajuste; con gr (la pregunta), TU VERSIÓN
+         narrada → la elección «otra» de esa pregunta. El audio va UNA vez al Hub, que primero lo guarda en Drive y después lo
+         pasa a texto (transcribir: true); antes de mandarlo queda en el teléfono (NV), así no se pierde nunca: tu versión
+         viaja por esa misma cola (con otra: grupo; el Hub la guarda como elección, pruebaNota_). A dónde va se decide al
+         empezar a grabar: si se cierra la prueba a media grabación, la nota igual se guarda. */
       var partes = [];
-      function grabar() {
+      function grabar(gr) {
         if (S.rec) { try { S.rec.stop(); } catch (e) {} return; }
-        if (!api.nota || !navigator.mediaDevices || !w.MediaRecorder) { aviso("Aquí no puedo grabar; escríbelo en Comentar.", 4000); modo("comenta"); return; }
+        if (!api.nota || !navigator.mediaDevices || !w.MediaRecorder) { if (gr) aviso("Aquí no puedo grabar; escríbela en la barra.", 4000); else { aviso("Aquí no puedo grabar; escríbelo en la barra.", 4000); modo("comenta"); } return; }
         if (!S.prueba) { aviso("Espera a que abra la prueba.", 3000); return; }
+        if (gr && !(S.prueba.proyecto_id || (gr.auto && /^pv:/.test(String(S.prueba.id || ""))))) { aviso("Esta prueba no guarda elecciones.", 4000); return; }
         var dest = { proyecto_id: S.prueba.proyecto_id || "", prueba_id: String(S.prueba.id || p.id || ""), donde: contexto() };
+        if (gr) { dest.otra = gr.grupo; if ((S.otraTx[gr.grupo] || "").trim()) dest.texto = S.otraTx[gr.grupo].trim().slice(0, 1500); }   // lo ya escrito va con el audio
         voz.callar(); S.turno++; root.classList.remove("habla");
         sonido("alma-inicio");   // el sound cue: ya está grabando (dentro del toque, para que el teléfono lo deje sonar)
         var ctx = null; try { var AC = w.AudioContext || w.webkitAudioContext; if (AC) ctx = new AC(); } catch (e) { ctx = null; }
@@ -1278,13 +1341,20 @@
         }, function (e) { try { if (ctx) ctx.close(); } catch (x) {} aviso("Sin permiso del micrófono; escríbelo en Comentar.", 5000); nvRastro(api, dest, "permiso", (e && (e.name || e.message)) || "sin permiso"); });
       }
       function notaVoz(dest, b64, mime) {
-        var o = Object.assign({}, dest, { texto: "", voz: true, audio: b64, audio_mime: mime, transcribir: true, cid: "nv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), creada: Date.now(), intentos: 0 });
-        if (S.vivo) aviso("Guardando tu nota de voz…");
+        var o = Object.assign({}, dest, { texto: dest.texto || "", voz: true, audio: b64, audio_mime: mime, transcribir: true, cid: "nv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), creada: Date.now(), intentos: 0 });
+        if (S.vivo) aviso(o.otra ? "Guardando tu versión…" : "Guardando tu nota de voz…");
         nvGuardar(o).then(function () { return nvMandar(api, o); }).then(function (r) { notaVozLista(o, r); nvAgenda(); });
       }
       function notaVozLista(o, r) {
         if (!S.vivo) return;   // se cerró la prueba: si no llegó, sigue en el teléfono y la agenda la manda sola (nvAgenda)
-        if (!r.ok) { aviso("Tu nota de voz no llegó todavía (" + r.error + ") Sigue guardada aquí y la vuelvo a mandar sola.", 6000); return; }
+        if (!r.ok) { aviso((o.otra ? "Tu versión" : "Tu nota de voz") + " no llegó todavía (" + r.error + ") Sigue guardada aquí y la vuelvo a mandar sola.", 6000); return; }
+        if (o.otra) {   // tu versión narrada quedó como la elección de su pregunta
+          if (!S.prueba || String(S.prueba.id || p.id || "") !== o.prueba_id) return;
+          S.anot = r.anotaciones || S.anot; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
+          if (!(S.anot.eleccion[o.otra] && S.anot.eleccion[o.otra].k === OTRA)) S.anot.eleccion[o.otra] = { k: OTRA, adjunto: true };
+          S.ver[o.otra] = ""; S.otraTx[o.otra] = "";
+          aviso("Elegiste tu versión. ↺ lo deshace.", 4600); herramientas(); return;
+        }
         if (!r.repetida && S.prueba && String(S.prueba.id || p.id || "") === o.prueba_id) {
           var n = r.nota || { ts: Date.now(), texto: "Nota de voz", voz: true };
           S.anot.notas.push(n); if (S.modo === "comenta" && S.lsNotas) { S.lsNotas.appendChild(burbuja(n)); S.lsNotas.scrollTop = S.lsNotas.scrollHeight; }
@@ -1435,7 +1505,7 @@
           f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual");
           f.srcdoc = conAdaptador(r.html);   // el archivo tal cual, más su adaptador al armazón
           f.addEventListener("load", function () {   // el prototipo abre en la opción ya elegida (#1220)
-            Object.keys((S.anot && S.anot.eleccion) || {}).forEach(function (g) { resp({ que: "elegir", grupo: g, opcion: S.anot.eleccion[g].k }); });
+            Object.keys((S.anot && S.anot.eleccion) || {}).forEach(function (g) { if (S.anot.eleccion[g].k !== OTRA) resp({ que: "elegir", grupo: g, opcion: S.anot.eleccion[g].k }); });   // tu versión no tiene botón en el banco
             if (S.full) f.contentWindow.postMessage({ tipo: "alma-armazon", que: "zoom", on: true }, "*");
           });
           msg.remove(); caja.appendChild(f); ajustarMarco();

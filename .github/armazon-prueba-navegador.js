@@ -4,9 +4,11 @@
    prueba sin archivo y un prototipo sin proyecto) en 390 × 844 y 820 × 1180, y revisa:
      1. el prototipo GRANDE: en el teléfono el marco mide al menos el 60 % del alto; en el iPad, la mitad del ancho o más;
      2. el banco entra al armazón sin redibujarse: su cabecera y su dock se esconden y sus pestañas salen en la tira;
-     3. el micrófono se ve en TODA prueba (con banco, sin banco, sin proyecto, en Comentar) y una nota sin proyecto se guarda;
-        al grabar (micrófono falso de Chromium) se ve que graba: suena el inicio, pasa al cuadrado y se mueve con la voz;
-        tocar el cuadrado termina y la nota se guarda;
+     3. arriba ya NO hay micrófono en ninguna prueba (Juan, 10-dic-2026: «va a aparecer como una opción»); está en la barra
+        píldora de «Anotar un ajuste» y una nota sin proyecto se guarda; al grabar (micrófono falso de Chromium) se ve que
+        graba: suena el inicio, pasa al cuadrado y se mueve con la voz; tocar el cuadrado termina y la nota se guarda;
+     4b. TU VERSIÓN: «Otra · Tu versión» abre la barra píldora «Escribe o narra tu versión» (en una línea), sin el círculo de
+        Elegir; mandar el texto la elige (k «otra»), Deshacer la quita, y narrarla la manda por la cola de las notas de voz;
      4. tocar una opción solo la muestra; «Elegir» la manda; «Deshacer» la quita;
      5. pantalla completa cubre la pantalla y «Listo» vuelve; sin errores de consola;
      6. una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta: tocar B la muestra en el prototipo;
@@ -81,7 +83,7 @@ var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:
  visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:k==='suelto'?D.suelto:D.banco})},
  detalle:function(id){var pv=k!=='bancover';return Promise.resolve({ok:true,prueba:{id:id,proyecto_id:pv?'':'p1',nombre:'Ver',linea:'Para ver',banco:'b1',opciones:pv?[]:G.opciones,anotaciones:an(),pasos:[]}})},
  nota:function(b){LOG.push(['nota',b]);return Promise.resolve({ok:true,nota:{ts:Date.now(),texto:b.texto}})},
- elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]={k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
+ elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]=b.opcion==='otra'?{k:'otra',texto:b.texto||''}:{k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
  dictar:function(){return Promise.resolve({ok:true,texto:'x'})}};
 setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='plano'||k==='pv'||k==='proto'?'pv:abc':'pr:p1',titulo:'Prueba inventada'},api)},30);
 </script></body></html>`;
@@ -95,7 +97,8 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
   /* el escenario (donde vive el prototipo) y el marco del aparato, que lo llena a lo ancho o a lo alto */
   const medir = p => p.evaluate(() => { const e = document.querySelector('.sap .sap-esc').getBoundingClientRect(), r = document.querySelector('.sap .sap-marco').getBoundingClientRect();
     return { ew: e.width, eh: e.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
-  const mic = p => p.evaluate(() => { const b = document.querySelector('.sap-top .sap-mic'); if (!b) return false; const r = b.getBoundingClientRect(), s = getComputedStyle(b); return r.width >= 40 && r.height >= 36 && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.5 && r.top >= 0 && r.bottom <= innerHeight; });
+  /* arriba solo «Más»: ningún micrófono en la barra de arriba (Juan, 10-dic-2026); el micrófono va en la barra píldora */
+  const sinMicArriba = p => p.evaluate(() => { if (document.querySelector('.sap-top .sap-mic')) return false; const b = document.querySelector('.sap-top .sap-mas'); if (!b) return false; const r = b.getBoundingClientRect(), s = getComputedStyle(b); return r.width >= 40 && s.display !== 'none' && s.visibility !== 'hidden' && r.top >= 0 && r.bottom <= innerHeight; });
   const cortadas = p => p.evaluate(() => [...document.querySelectorAll('.sap-op, .sap-elige, .sap-tira button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 1); }).map(e => e.textContent.trim().slice(0, 24)).join(', '));
   for (const [W, Hh] of [[430, 932], [390, 844], [820, 1180]]) {
     const ipad = W >= 700, nom = W + '×' + Hh;
@@ -144,7 +147,7 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     ok(esc && esc.every(x => x === 'none'), nom + ' · 2 · la cabecera y el dock del banco se esconden (los pone el armazón)');
     const tira = await p.$$eval('.sap-tira button', bs => bs.map(x => x.dataset.k + ':' + x.textContent.trim()));
     ok(tira[0] === 'probar:Probar' && tira.some(t => /^d:forma/.test(t)) && tira.some(t => /^b:1:Color/.test(t)) && !tira.some(t => /Botón/.test(t)), nom + ' · 2 · la tira: Probar, la pregunta del guion (junto con su pestaña del banco, sin repetirla) y las demás pestañas (' + tira.join(', ') + ')');
-    ok(await mic(p), nom + ' · 3 · el micrófono se ve (con banco)');
+    ok(await sinMicArriba(p), nom + ' · 3 · arriba no hay micrófono, solo «Más» (con banco)');
     await p.click('.sap-tira button[data-k="b:1"]'); await p.waitForTimeout(400);
     await p.click('.sap-panel .sap-op:has-text("Azul")'); await p.waitForTimeout(400);
     ok(await fr.evaluate(() => document.getElementById('tel').style.background) === 'rgb(51, 51, 170)', nom + ' · 2 · una píldora de abajo toca el botón del banco');
@@ -162,8 +165,28 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no'), nom + ' · 4 · «Elegir B» la manda y aparece «Deshacer»');
     await p.click('.sap-elige.no'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B",""]', nom + ' · 4 · «Deshacer» la quita');
+    /* 4b · Tu versión (Juan, 10-dic-2026): «Otra» abre la barra píldora; mandar ES elegir */
+    await p.click('.sap-panel .sap-op:has-text("Otra · Tu versión")'); await p.waitForTimeout(300);
+    const bo = await p.evaluate(() => { const ta = document.querySelector('.sap-panel .sap-otra-bar textarea'), mi = document.querySelector('.sap-panel .sap-otra-bar .sap-mic'); if (!ta || !mi) return null;
+      const cs = getComputedStyle(ta), c = document.createElement('canvas').getContext('2d'); c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      return { ph: ta.placeholder, cabe: c.measureText(ta.placeholder).width <= ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), mic: mi.getBoundingClientRect().width >= 40, circulo: !!document.querySelector('.sap-gota > .sap-elige'), on: !!document.querySelector('.sap-gota .sap-op.sap-otra.on') }; });
+    ok(bo && bo.ph === 'Escribe o narra tu versión' && bo.mic && bo.on && !bo.circulo, nom + ' · 4b · «Otra» abre la barra píldora «Escribe o narra tu versión» con su micrófono, sin el círculo de Elegir (' + JSON.stringify(bo) + ')');
+    if (W <= 430) ok(bo && bo.cabe, nom + ' · 4b · «Escribe o narra tu versión» cabe en una línea (' + JSON.stringify(bo) + ')');
+    ok(await cortadas(p) === '', nom + ' · 4b · con «Otra» ninguna píldora queda cortada (' + await cortadas(p) + ')');
+    ok(!(await p.evaluate(() => LOG.some(x => x[0] === 'elegir' && x[1].opcion === 'otra'))), nom + ' · 4b · tocar «Otra» todavía no elige nada');
+    if (process.env.CAPTURA_OTRA && W === 390) await p.screenshot({ path: process.env.CAPTURA_OTRA });
+    await p.fill('.sap-otra-bar textarea', 'El papel de A con el color de B'); await p.click('.sap-otra-bar .env'); await p.waitForTimeout(300);
+    const eo = await p.evaluate(() => { const l = LOG.filter(x => x[0] === 'elegir').pop(); return { op: l && l[1].opcion, tx: l && l[1].texto, g: l && l[1].grupo, des: !!document.querySelector('.sap-gota > .sap-elige.no'), el: !!document.querySelector('.sap-op.sap-otra.elegida'), tuya: (document.querySelector('.sap-tuya') || {}).textContent || '', barra: !!document.querySelector('.sap-otra-bar') }; });
+    ok(eo.op === 'otra' && eo.tx === 'El papel de A con el color de B' && eo.g === 'forma' && eo.des && eo.el && /papel de A/.test(eo.tuya) && !eo.barra, nom + ' · 4b · mandar tu versión la elige (k «otra», con su texto) y queda «Deshacer» (' + JSON.stringify(eo) + ')');
+    if (process.env.CAPTURA_OTRA2 && W === 390) await p.screenshot({ path: process.env.CAPTURA_OTRA2 });
+    await p.click('.sap-elige.no'); await p.waitForTimeout(250);
+    ok(await p.evaluate(() => { const l = LOG.filter(x => x[0] === 'elegir').pop(); return l && l[1].opcion === '' && !document.querySelector('.sap-op.sap-otra.elegida'); }), nom + ' · 4b · «Deshacer» quita tu versión igual que una letra');
+    await p.click('.sap-panel .sap-op:has-text("Otra · Tu versión")'); await p.waitForTimeout(250);
+    await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(1400); await p.click('.sap-otra-bar .sap-mic'); await p.waitForTimeout(900);
+    const nv = await p.evaluate(() => { const l = LOG.filter(x => x[0] === 'nota').pop(); return { otra: l && l[1].otra, audio: !!(l && l[1].audio), cid: !!(l && l[1].cid), el: !!document.querySelector('.sap-op.sap-otra.elegida') }; });
+    ok(nv.otra === 'forma' && nv.audio && nv.cid && nv.el, nom + ' · 4b · narrar tu versión la manda por la cola de las notas de voz (con su cid) y queda elegida (' + JSON.stringify(nv) + ')');
     await p.click('.sap-mas'); await p.waitForTimeout(150); await p.click('.sap-com'); await p.waitForTimeout(200);
-    ok(await mic(p) && await p.isVisible('.sap-chat .sap-mic'), nom + ' · 3 · en Comentar se ven los dos micrófonos');
+    ok(await sinMicArriba(p) && await p.isVisible('.sap-chat .sap-mic'), nom + ' · 3 · en «Anotar un ajuste» el micrófono está en la barra píldora (arriba no)');
     await p.click('.sap-grande'); await p.waitForTimeout(300);
     const fe = await p.evaluate(() => { const r = document.querySelector('.sap-esc').getBoundingClientRect(); return r.width * r.height / (innerWidth * innerHeight); });
     ok(fe > 0.95 && await p.isVisible('.sap-fbar button:has-text("Listo")'), nom + ' · 5 · pantalla completa cubre la pantalla y trae «Listo»');
@@ -175,9 +198,9 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     p = await abre('plano', 'ver');
     const r = await medir(p); grande(r, 'pantalla sola');
     ok(await p.evaluate(() => document.querySelector('.sap-marco').classList.contains('dev')) && Math.abs(r.w / r.h - 648 / 848) < 0.05, nom + ' · 1 · la pantalla sola va en el marco de su aparato (Kindle)');
-    ok(await mic(p), nom + ' · 3 · el micrófono se ve (prototipo sin proyecto)');
+    ok(await sinMicArriba(p), nom + ' · 3 · arriba no hay micrófono (prototipo sin proyecto)');
     await p.click('.sap-mas'); await p.waitForTimeout(150); await p.click('.sap-com'); await p.waitForTimeout(200); await p.fill('.sap-chat textarea', 'más grande'); await p.click('.sap-chat .env'); await p.waitForTimeout(200);
-    ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].prueba_id === 'pv:abc' && !x[1].proyecto_id)), nom + ' · 3 · la nota de un prototipo sin proyecto se manda con su id');
+    ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].prueba_id === 'pv:abc' && !x[1].proyecto_id)) && await p.isVisible('.sap-chat .sap-mic'), nom + ' · 3 · la nota de un prototipo sin proyecto se manda con su id (y su barra píldora trae el micrófono)');
     ok(!p.errs.length, nom + ' · 5 · sin errores (pantalla sola)'); await p.close();
     /* La pregunta del guion sin pestaña propia (Juan, 10-dic-2026: «si escojo un diseño, debería mostrarse en el prototipo»):
        tocar B abajo toca «B · Tinta» del banco, y lo ya elegido (C) se ve al abrir */
@@ -206,22 +229,23 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     ok(!p.errs.length, nom + ' · 5 · sin errores (prototipo solo con A · B · C)'); await p.close();
     p = await abre('nada');
     grande(await medir(p), 'sin archivo');
-    ok(await mic(p) && await p.isVisible('.sap-sola'), nom + ' · 3 · sin archivo: el teléfono con la roca y el micrófono');
+    ok(await sinMicArriba(p) && await p.isVisible('.sap-sola'), nom + ' · 3 · sin archivo: el teléfono con la roca, sin micrófono arriba');
     await p.close();
     /* El micrófono grabando: el sonido de inicio, el cuadrado y el movimiento con la voz (micrófono falso de Chromium) */
     p = await abre('nada'); const sonidos = [];
     await p.route('**/assets/alma/sonidos/**', r => { sonidos.push(r.request().url().split('/').pop()); r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV }); });
-    await p.click('.sap-top .sap-mic'); await p.waitForTimeout(1400);
-    const g = await p.evaluate(async () => { const b = document.querySelector('.sap-top .sap-mic'), m = b.querySelector('.sap-mi-p'), esc = new Set();
+    await p.click('.sap-mas'); await p.waitForTimeout(150); await p.click('.sap-com'); await p.waitForTimeout(200);   // sin preguntas, la nota va en «Anotar un ajuste»
+    await p.click('.sap-chat .sap-mic'); await p.waitForTimeout(1400);
+    const g = await p.evaluate(async () => { const b = document.querySelector('.sap-chat .sap-mic'), m = b.querySelector('.sap-mi-p'), esc = new Set();
       for (let i = 0; i < 25; i++) { esc.add(b.style.scale); await new Promise(r => setTimeout(r, 60)); }   // el micrófono falso pita cada medio segundo
       return { on: b.classList.contains('on'), para: b.classList.contains('sap-para'), cuadro: +getComputedStyle(m).opacity, et: b.getAttribute('aria-label'), escalas: esc.size, barras: document.querySelectorAll('.sap canvas').length + b.children.length - 2 }; });
     ok(g.on && g.para && g.cuadro > 0.9 && /Terminar/.test(g.et), nom + ' · 3 · grabando: el micrófono pasó al cuadrado de detener (' + JSON.stringify(g) + ')');
     ok(g.escalas > 1 && g.barras === 0, nom + ' · 3 · grabando: se mueve con la voz (gelatina) y sin barras de nivel');
     ok(sonidos.indexOf('alma-inicio.wav') >= 0, nom + ' · 3 · al empezar suena el inicio de Alma (' + (sonidos.join(', ') || 'nada') + ')');
-    await p.click('.sap-top .sap-mic'); await p.waitForTimeout(800);
-    const q2 = await p.evaluate(() => { const b = document.querySelector('.sap-top .sap-mic'); return { on: b.classList.contains('on'), para: b.classList.contains('sap-para'), escala: b.style.scale }; });
+    await p.click('.sap-chat .sap-mic'); await p.waitForTimeout(800);
+    const q2 = await p.evaluate(() => { const b = document.querySelector('.sap-chat .sap-mic'); return { on: b.classList.contains('on'), para: b.classList.contains('sap-para'), escala: b.style.scale }; });
     ok(!q2.on && !q2.para && !q2.escala, nom + ' · 3 · tocar el cuadrado termina: vuelve el micrófono quieto (' + JSON.stringify(q2) + ')');
-    ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].voz)), nom + ' · 3 · la nota de voz se guarda');
+    ok(await p.evaluate(() => LOG.some(x => x[0] === 'nota' && x[1].nota_voz && x[1].audio)), nom + ' · 3 · la nota de voz se guarda');   // la marca viaja como nota_voz (nvMandar)
     ok(!p.errs.length, nom + ' · 5 · sin errores al grabar (' + p.errs.slice(0, 2).join(' · ') + ')');
     await p.close();
   }
@@ -260,7 +284,7 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       const r = await medir(p);
       if (ipad) ok(r.ew / r.W >= 0.5, nom + ' · 7 · en la app el prototipo ocupa la mitad del ancho o más (' + Math.round(r.ew / r.W * 100) + ' %)');
       else ok(r.eh / r.Hh >= 0.6 && r.ew / r.W >= 0.9, nom + ' · 7 · en la app el prototipo usa todo el ancho y al menos el 60 % del alto (' + Math.round(r.ew) + ' × ' + Math.round(r.eh) + ', ' + Math.round(r.eh / r.Hh * 100) + ' %)');
-      ok(await mic(p), nom + ' · 7 · en la app el micrófono se ve');
+      ok(await sinMicArriba(p), nom + ' · 7 · en la app arriba no hay micrófono, solo «Más»');
       ok(await cortadas(p) === '', nom + ' · 7 · en la app ninguna píldora ni herramienta queda cortada (' + await cortadas(p) + ')');
       /* Una pantalla viva a la vez: lo de debajo del armazón no se pinta y la física del inicio se detiene; al salir, vuelve */
       const tapa = await p.evaluate(() => { const otros = [].slice.call(document.body.children).filter(x => !x.classList.contains('sap') && x.id !== 'sa-nav-root' && x.getClientRects().length);

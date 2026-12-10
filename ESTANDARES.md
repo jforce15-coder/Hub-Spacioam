@@ -118,7 +118,7 @@ pirámide de [docs/PIRAMIDE.md](docs/PIRAMIDE.md): diseño → revisión automá
 
 ## Movimiento con sentido
 - Cada movimiento dice algo (ds/movimiento.md). Si no dice nada, sobra. Piezas: `ds/movimiento.css` y `ds/movimiento.js` (`SAMov.sacudir`, `pop`, `quitar`, `pildora`, `desde`, `insignia`, `pantalla`).
-- Menús, pestañas, cambio de selección y transiciones entre pantallas usan el **Motion Insignia** (`SAMov.insignia` / `SAMov.pantalla`); nada de transiciones propias (Decisión 027; lo revisa `.github/motion-insignia.js`).
+- Menús, pestañas, cambio de selección y transiciones entre pantallas usan el **Motion Insignia** (`SAMov.insignia` / `SAMov.pantalla`); nada de transiciones propias (Decisión 028; lo revisa `.github/motion-insignia.js`).
 - Error de un campo: se sacude, queda en rojo y lleva el texto. Nunca la sacudida sola.
 - Quitar una fila o tarjeta: el hueco se cierra suave (`SAMov.quitar`), nunca un repintado que salta.
 - Resorte solo en lo que la persona mueve o toca, y se pasa como mucho un 4 %. Lo que entra solo usa `--ease`.

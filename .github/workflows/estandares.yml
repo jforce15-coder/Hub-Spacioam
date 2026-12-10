@@ -182,7 +182,7 @@ jobs:
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
 
-      - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 027)"
+      - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 028)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js
 
@@ -935,6 +935,9 @@ jobs:
       - name: Alma no se queda callada (sin textos vacíos a la API, vuelta de cierre, buscar lo que dijo un huésped, quién limpió tras la salida) (dobles)
         # 8-dic: Juan preguntó qué huésped mandó su vuelo (24 consultas, 6 min y «Entendido.») y quién limpió tras una salida (sin respuesta en la llamada).
         run: node .github/alma-no-calla.js apps-script
+      - name: Una herramienta lenta no empieza sin tiempo y pasar a segundo plano no tarda (dobles)
+        # 10-dic: pedir_a_agente empezó con 3,3 s de plazo (se le calculaban 2,5 s), tardó 7,7 s y la secretaria contestó a los 18,9 s.
+        run: node .github/herr-tarda.js apps-script
       - name: Google no cargó el Hub, las páginas repiten una sola vez (dobles)
         # 8-dic: Google respondía «reading from storage · DEADLINE_EXCEEDED» en 1 de cada 6 pedidos y el pedido se perdía.
         run: node .github/google-no-cargo.js

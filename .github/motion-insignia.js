@@ -1,4 +1,4 @@
-/* EL MOTION INSIGNIA (Juan, 10-dic-2026; Decisión 027 (docs/decisiones/027-motion-insignia.md)): el movimiento de marca de Alma para menús, pestañas, cambio de
+/* EL MOTION INSIGNIA (Juan, 10-dic-2026; Decisión 028 (docs/decisiones/028-motion-insignia.md)): el movimiento de marca de Alma para menús, pestañas, cambio de
    selección y paso entre pantallas. Una sola pieza en el sistema de diseño (ds/movimiento.js + ds/movimiento.css +
    ds/tokens/motion.css); el Tablero es el primero que la usa. Sin navegador.
    node .github/motion-insignia.js */
@@ -46,6 +46,6 @@ const propios = [];
 })('.');
 ok(!propios.length, '5 · ninguna página ni archivo define su propia .sa-pildora con transition' + (propios.length ? ' (' + propios.join(', ') + '): usa SAMov.insignia de ds/movimiento.js en vez de una transición propia' : ''));
 /* 6 · la palabra y la decisión */
-ok(/\*\*Motion Insignia\*\*/.test(leer('docs/GLOSARIO.md')) && fs.existsSync(path.join(R, 'docs/decisiones/027-motion-insignia.md')),
-  '6 · docs/GLOSARIO.md tiene **Motion Insignia** y existe la Decisión 027');
+ok(/\*\*Motion Insignia\*\*/.test(leer('docs/GLOSARIO.md')) && fs.existsSync(path.join(R, 'docs/decisiones/028-motion-insignia.md')),
+  '6 · docs/GLOSARIO.md tiene **Motion Insignia** y existe la Decisión 028');
 process.exit(fallo);

@@ -3,7 +3,7 @@
 :root{
   --ease:cubic-bezier(0.22,0.61,0.36,1); /* @kind other */
   --d-fast:180ms; /* @kind other */ --d-med:360ms; /* @kind other */ --d-slow:720ms; /* @kind other */
-  /* Motion Insignia (Juan, 10-dic-2026; Decisión 027 (docs/decisiones/027-motion-insignia.md)): la gota líquida entre selecciones y la entrada de pantalla */
+  /* Motion Insignia (Juan, 10-dic-2026; Decisión 028 (docs/decisiones/028-motion-insignia.md)): la gota líquida entre selecciones y la entrada de pantalla */
   --insignia-d:520ms; /* @kind other */ --insignia-pantalla-d:480ms; /* @kind other */
   --insignia-estira:.8; /* @kind other */ --insignia-rebote:1.06; /* @kind other */
   --insignia-curva:cubic-bezier(.34,1.36,.5,1); /* @kind other */

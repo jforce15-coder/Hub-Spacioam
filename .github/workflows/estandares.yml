@@ -178,9 +178,13 @@ jobs:
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
 
-      - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero y el clima) (dobles)
+      - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero, el clima, la barra del teléfono que dice su nombre) (dobles)
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
+
+      - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
+        # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
+        run: node .github/motion-insignia.js
 
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.

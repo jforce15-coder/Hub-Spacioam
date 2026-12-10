@@ -3,8 +3,8 @@
    Sin navegador, con dobles (corre en cada PR):
    1. Un solo tablero: alma/inicio.html carga js/alma-tablero.js; ni #tb-asoma, ni html.tbm-on, ni AlmaBento.movil o
       mostrar; js/alma-bento.js ya no arma el reposo (nunca dos tableros vivos ni un interruptor entre el viejo y el nuevo).
-   2. El botón redondo del Tablero (#tb-b-tablero, sólido) va en la barra de abajo (teléfono) y a la izquierda a media altura
-      (iPad y computadora); AlmaTablero lo toma al soltar el dedo. «‹ Alma», la tecla T y Esc cierran.
+   2. El botón redondo del Tablero (#tb-b-tablero, sólido) va primero en la barra de abajo (teléfono) y a la izquierda a media
+      altura (iPad y computadora); AlmaTablero lo toma al soltar el dedo. «‹ Alma», la tecla T y Esc cierran.
    3. El acomodo: ACOMODOS a, b y c como datos, A de fábrica. Corrido con dobles: en el iPad (1024 × 1366 y 1366 × 1024)
       una rejilla de 6 columnas y en el teléfono (390 × 844) 2 columnas; ningún bloque encima de otro ni fuera del ancho.
    4. La roca: se achica en su lugar y luego viaja (SANav.escena con su tamaño ya chico: 74 px en el iPad, 46 en el
@@ -12,8 +12,15 @@
    5. Toda hora en 12 horas: la hora de arriba sale de SAHora (js/sa-hora.js), sin formatos propios.
    6. La acción «tablero» (apps-script/tableroalma.js): solo administradores, con huella como «inicio», y su case en Código.js.
    7. T2 · el clima: kpClima_ (sin copiarla), solo números y textos limpios; sin clima, «Sin clima por ahora».
+   8. La barra del teléfono dice su nombre (Juan, 10-dic-2026): carrusel con lente y la Gota del Tablero (filtro «goo» solo
+      sobre la gota, sin backdrop-filter ni will-change), en el único bucle; el iPad igual; ir() marca aria-current.
+   9. Música (#1499): abre Spotify en la app o el Tablero en Música; en el teléfono va en la franja de apps (Hub #1513) y en
+      el iPad suelta, debajo del Centro de mando.
    Con navegador (node .github/tablero.js --navegador; necesita playwright): abre el inicio a 1024 × 1366 y a 390 × 844, sin
-   bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra.
+   bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra. En el
+   teléfono la gota dice «Inicio»; al deslizar a la quinta opción dice «Música» y «Inicio» se escondió.
+   9. El Tablero sale de su botón con el Motion Insignia (Juan, 10-dic-2026, #1514): a los 200 ms hay una .sa-crece a medio
+   crecer, a los 900 ms ya se fue; al cerrar se encoge al botón y el botón vuelve. Con «reducir movimiento», sin gota.
    node .github/tablero.js [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -93,6 +100,24 @@ for (const k of ['a', 'b', 'c']) {
   ok(a.valencia.tam === '4x1' && a.valencia.y === 0 && t.valencia.y === 0 && t.valencia.w === 374, '3 · A: Valencia arriba en 4 columnas (iPad) y en las 2 (teléfono), con Guatemala y el clima dentro');
 }
 
+/* 2b · la barra del inicio en el teléfono (Juan, 10-dic-2026; Hub #1513): Tablero fijo a la izquierda, en medio la franja
+   de apps con scroll de lado (2 a la vista: Traducción y Navegación primero) y el Centro de mando fijo a la derecha */
+{
+  const nav = (/<nav class="tb-barra"[\s\S]*?<\/nav>/.exec(INI) || [''])[0];
+  const iT = nav.indexOf('id="tb-b-tablero"'), iF = nav.indexOf('<div class="tb-apps"'), iP = nav.indexOf('id="tb-b-pend"');
+  ok(iT >= 0 && iF > iT && iP > iF, '2b · la barra: Tablero · franja de apps · Centro de mando, en ese orden');
+  const apps = [...nav.matchAll(/data-app="([a-z]+)"/g)].map((m) => m[1]);
+  ok(apps[0] === 'alice' && apps[1] === 'nav' && apps.includes('musica') && apps.includes('finanzas'),
+    '2b · la franja empieza con Traducción (alice) y Navegación (nav) y trae Música y Finanzas al deslizar');
+  ok(/\.tb-apps \{ display: none; \}/.test(INI) && /@media \(max-width: 899px\), \(max-height: 599px\) \{\s*html\[data-tb="b"\] \.tb-apps \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/.test(INI)
+    && /\.tb-barra \.tb-apps button \{ flex: 0 0 calc\(\(100% - 8px\) \/ 2\);/.test(INI),
+    '2b · la franja solo en el teléfono, con scroll de lado y 2 apps a la vista');
+  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: 60px; height: 60px;/.test(INI) && /\.tb-barra #tb-b-tablero \{ flex: none; width: 76px; height: 76px;/.test(INI),
+    '2b · en el teléfono el Tablero (76 px) es más grande que el Centro de mando (60 px)');
+  ok(/html\.tbo-on :is\([^)]*\.tb-apps[^)]*\) \{ visibility: hidden !important;/.test(INI), '2b · con el Tablero abierto la franja también se va');
+  ok(/fr\.querySelectorAll\("button\[data-app\]"\)[\s\S]{0,200}toque\(b, /.test(INI), '2b · los botones de la franja abren con toque(): deslizar no abre nada');
+}
+
 /* 4 · la roca */
 ok(/SANav\.escena\(\{ x: \(h\.x \+ h\.w \/ 2\) \/ W, y: \(h\.y \+ h\.h \/ 2\) \/ H, s: T\.tel \? 46 : 74 \}\)/.test(TAB),
   '4 · la roca va al hueco del menú con su tamaño chico (74 px iPad · 46 px teléfono); SANav.escena la achica en su lugar y nunca cambia de tamaño al viajar');
@@ -139,6 +164,22 @@ ok(/falta\("Sin clima por ahora\."\)/.test(TAB), '7 · sin clima, el bloque de G
 ok(/C\.sonando\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.casa\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.spacio\.innerHTML[^\n]*falta\(/.test(TAB),
   '3 · lo que todavía no llega dice en una línea qué falta (nunca datos de ejemplo)');
 
+/* 8 · la barra del teléfono dice su nombre */
+ok(/class="tbo-gota"/.test(TAB) && /filter id="tbo-goo"/.test(TAB) && /"\.tbo-tel \.tbo-tira\{[^"]*scroll-snap-type:x mandatory/.test(TAB),
+  '8 · teléfono: la barra es un carrusel con lente (scroll-snap) y la Gota del Tablero con su filtro «goo»');
+ok(/function gotaPinta\(/.test(TAB) && /tarea\(gotaPinta\)/.test(TAB) && (TAB.match(/requestAnimationFrame\(/g) || []).length === 2,
+  '8 · la gota corre en el único bucle (tarea(gotaPinta); ningún requestAnimationFrame nuevo)');
+const reglasGota = (TAB.match(/"\.tbo(-tel \.tbo)?-gota[^"]*"/g) || []).join('');
+ok(reglasGota && !/backdrop-filter|will-change/.test(reglasGota), '8 · la gota sin backdrop-filter ni will-change (Liviano, Hub #1367)');
+ok(/"\.tbo-tira\{position:relative;display:flex;flex-direction:column;/.test(TAB) && /"\.tbo-gota\{display:none\}"/.test(TAB) && /"\.tbo-tel \.tbo-insignia\{display:none\}"/.test(TAB),
+  '8 · el iPad: la tira es la columna del menú (con la píldora del Motion Insignia, Decisión 029) y sin gota; en el teléfono, la gota y sin píldora');
+ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir() marca lo elegido con aria-current');
+
+/* 9 · Música (#1499) en la barra del inicio (Hub #1513) */
+ok(/accion: "spotify"/.test(INI) && /AlmaTablero\.ir\("musica"\)/.test(INI) && /toggleAttribute\("data-spotify", !!e\.spotify\)/.test(INI) && /musica: musica,/.test(INI) && /toque\(\$\("tb-b-musica"\), musica\)/.test(INI)
+  && /\.tb-barra #tb-b-musica \{ display: none; \}/.test(INI) && /data-app="musica"/.test(INI),
+  '9 · Música abre Spotify en la app o el Tablero en Música: en el teléfono desde la franja de apps, en el iPad suelta debajo del Centro de mando');
+
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
 /* ── Con navegador ── */
@@ -155,9 +196,9 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
   const base = 'http://127.0.0.1:' + s.address().port + '/';
   const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
   const browser = await chromium.launch();
-  for (const vp of [{ width: 1024, height: 1366 }, { width: 390, height: 844 }]) {
-    const n = vp.width + ' × ' + vp.height;
-    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+  for (const vp of [{ width: 1024, height: 1366 }, { width: 390, height: 844 }, { width: 390, height: 844, rm: true }]) {
+    const n = vp.width + ' × ' + vp.height + (vp.rm ? ' (reducir movimiento)' : '');
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, reducedMotion: vp.rm ? 'reduce' : 'no-preference', deviceScaleFactor: 1, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
     const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
     await ctx.addInitScript((x) => { try { localStorage.setItem('sa_auth', x); } catch (e) {} }, ses);
     await ctx.route('**/*', (route) => {
@@ -185,16 +226,41 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     ok(r0.es && r0.dentro && bento === 0, `${n} · el inicio: la roca a la vista y sin bento del reposo (${bento} tarjetas)`);
     const hora = await page.evaluate(() => (document.getElementById('tb-hora') || {}).textContent || '');
     ok(/\d{1,2}:\d{2}\s*[ap]\.\s?m\./.test(hora) && !/\b(1[3-9]|2[0-3]):\d{2}\b/.test(hora), `${n} · la hora de arriba en 12 horas: «${hora.replace(/\s+/g, ' ').trim()}»`);
+    {
+      const m = await page.evaluate(() => { const f = document.getElementById('tb-apps'), mu = document.getElementById('tb-b-musica');
+        return { f: f ? Math.round(f.getBoundingClientRect().width) : 0, mu: mu ? mu.getClientRects().length : -1 }; });
+      if (vp.width < 900) ok(m.f > 100 && m.mu === 0, `${n} · 9 · la franja de apps se ve (${m.f} px) y Música va dentro de ella, no suelta`);
+      else ok(m.f === 0 && m.mu === 1, `${n} · 9 · sin franja; Música suelta debajo del Centro de mando`);
+    }
     await page.evaluate(() => { const b = document.getElementById('tb-b-tablero'); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-    await page.waitForTimeout(2600);
+    /* 9 · el Tablero sale del botón con el Motion Insignia (SAMov.crece, Juan 10-dic-2026, #1514): la gota está a medio crecer */
+    await page.waitForTimeout(200);
+    const cr = await page.evaluate(() => { const c = document.querySelector('.sa-crece'); return c ? getComputedStyle(c).clipPath : ''; });
+    if (vp.rm) ok(!cr, `${n} · 9 · con «reducir movimiento» no crece nada: abre directo`);
+    else ok(/^inset\(/.test(cr) && !/^inset\(0px( 0px)*( round 0px)?\)$/.test(cr), `${n} · 9 · a los 200 ms la pantalla sale del botón (clip-path ${cr.slice(0, 60)})`);
+    await page.waitForTimeout(700);
+    ok(!(await page.evaluate(() => !!document.querySelector('.sa-crece'))), `${n} · 9 · a los 900 ms la gota ya se fue y queda el Tablero`);
+    await page.waitForTimeout(1700);
     const ab = await page.evaluate(() => ({ abierto: AlmaTablero.abierto(), on: document.documentElement.classList.contains('tbo-on'), tel: document.documentElement.classList.contains('tbo-es-tel'), e: AlmaTablero.estado() }));
     const r1 = await roca();
     ok(ab.abierto && ab.on && ab.tel === (vp.width < 900), `${n} · el botón redondo abre el Tablero (${ab.tel ? 'barra abajo' : 'menú a la izquierda'})`);
     ok(r1.es && r1.dentro && Math.abs(r1.d - (ab.tel ? 46 : 74)) < 8, `${n} · con el Tablero abierto la roca sigue a la vista, chica (${Math.round(r1.d)} px) y nada la tapa (arriba: ${r1.arriba})`);
     const vis = Object.keys(ab.e.bloques).filter((k) => ab.e.bloques[k].visible);
     ok(vis.length >= 9, `${n} · los bloques del Inicio del tablero a la vista: ${vis.join(', ')}`);
+    if (ab.tel) {
+      ok(ab.e.barra && ab.e.barra.palabra === 'Inicio', `${n} · 8 · la gota de la barra dice «${ab.e.barra && ab.e.barra.palabra}»`);
+      await page.evaluate(() => { document.querySelector('.tbo-tira').scrollLeft = 4 * 52; });
+      await page.waitForTimeout(900);
+      const g = await page.evaluate(() => ({ b: AlmaTablero.estado().barra, p: AlmaTablero.estado().pantalla, o: +getComputedStyle(document.querySelector('.tbo-tira [data-p="inicio"]')).opacity }));
+      ok(g.b.lente === 'musica' && g.b.palabra === 'Música' && g.o < .2 && g.p === 'musica', `${n} · 8 · al deslizar, la gota dice «${g.b.palabra}», abre ${g.p} e «Inicio» se escondió (opacidad ${g.o})`);
+    }
     await page.evaluate(() => document.querySelector('.tbo-volver').click());
-    await page.waitForTimeout(2200);
+    await page.waitForTimeout(250);
+    const cc = await page.evaluate(() => !!document.querySelector('.sa-crece'));
+    ok(vp.rm ? !cc : cc, `${n} · 9 · «‹ Alma»: ${vp.rm ? 'cierra sin animar' : 'la pantalla se encoge de vuelta al botón'}`);
+    await page.waitForTimeout(1950);
+    const bv = await page.evaluate(() => getComputedStyle(document.getElementById('tb-b-tablero')).visibility);
+    ok(bv === 'visible' && !(await page.evaluate(() => !!document.querySelector('.sa-crece'))), `${n} · 9 · al terminar de cerrar el botón del Tablero vuelve (${bv}) y no queda gota`);
     const ce = await page.evaluate(() => ({ abierto: AlmaTablero.abierto(), on: document.documentElement.classList.contains('tbo-on') }));
     const r2 = await roca();
     ok(!ce.abierto && !ce.on && r2.es && r2.dentro && r2.d > 100, `${n} · «‹ Alma» lo cierra y la roca vuelve a su lugar con su tamaño (${Math.round(r2.d)} px)`);

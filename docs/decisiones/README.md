@@ -70,3 +70,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 026 | [Lo que Juan da por resuelto deja de avisarse, y la guardia no vuelve a pedir lo ya pedido](026-resuelto-dicho-por-juan.md) | vigente |
 | 027 | [Cuando la secretaria tarda, Alma no cuelga: lo trabaja por detrás y pregunta «¿algo más?»](027-no-colgar-cuando-tarda.md) | vigente |
 | 028 | [Segunda mirada limpia antes de que salga lo que Juan manda](028-segunda-mirada.md) | vigente |
+| 029 | [El Motion Insignia es el único movimiento de menús, selección y paso entre pantallas](029-motion-insignia.md) | vigente |

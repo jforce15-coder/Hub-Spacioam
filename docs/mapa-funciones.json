@@ -167,9 +167,36 @@
       "funcion": "Tablero oficial",
       "app": "Alma",
       "para_juan": "Toco el botón redondo del Tablero: se estira y se vuelve el menú (a la izquierda en el iPad y la computadora, una barra abajo en el iPhone); veo Valencia con Guatemala y el clima, mi agenda, lo que necesita mi sí, los avisos y mis áreas, y Alma sigue a la vista, chiquita, en el menú.",
-      "como_verificar": ["En la app de Alma, toca el botón redondo «Tablero» (iPad: a la izquierda, a media altura; iPhone: abajo a la izquierda).", "El botón se estira y se vuelve el menú; Alma se achica en su lugar y baja a su lugar del menú, sin cambiar de tamaño mientras viaja.", "Arriba, Valencia en paletas de 12 horas con Guatemala y el clima dentro; los bloques sin datos dicen en una línea qué falta.", "Toca «‹ Alma» (o la tecla T): el menú vuelve a ser el botón redondo y Alma vuelve a su lugar con su tamaño."],
+      "como_verificar": ["En la app de Alma, toca el botón redondo «Tablero» (iPad: a la izquierda, a media altura; iPhone: abajo a la izquierda, el más grande de la barra).", "La pantalla sale del botón y lo llena como gota (Motion Insignia) y el menú asienta; Alma se achica en su lugar y baja a su lugar del menú, sin cambiar de tamaño mientras viaja.", "Arriba, Valencia en paletas de 12 horas con Guatemala y el clima dentro; los bloques sin datos dicen en una línea qué falta.", "Toca «‹ Alma» (o la tecla T): la pantalla se encoge de vuelta al botón redondo y Alma vuelve a su lugar con su tamaño."],
       "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
       "revisiones": [".github/tablero.js"]
+    },
+    {
+      "id": "barra-inicio",
+      "funcion": "Barra del inicio (franja de apps)",
+      "app": "Alma",
+      "para_juan": "En el teléfono, la barra de abajo muestra Tablero a la izquierda, Centro de mando a la derecha y en medio Traducción y Navegación; deslizar muestra Música y Finanzas.",
+      "como_verificar": ["Abre la app de Alma en el iPhone, en el inicio.", "Abajo: el Tablero grande a la izquierda, el Centro de mando redondo a la derecha y en medio Traducción y Navegación.", "Desliza la parte de en medio: aparecen Música, Finanzas y las demás; Tablero y Centro de mando no se mueven.", "Toca Música: abre el Tablero directo en Música."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-apps"] },
+      "revisiones": [".github/tablero.js"]
+    },
+    {
+      "id": "motion-insignia",
+      "funcion": "Motion Insignia en el Tablero",
+      "app": "Alma",
+      "para_juan": "En el Tablero del iPhone, la opción del principio de la barra dice su nombre; al deslizar la barra aparece el nombre del que llega y se esconde el que pasó, y al soltar se abre esa pantalla con la gota que se estira y rebota.",
+      "como_verificar": ["Abre el Tablero a 390 × 844: junto al icono de Inicio dice «Inicio».", "Desliza la barra a la izquierda: el nombre del que llega al principio aparece y el que pasó se esconde.", "Suelta: cambia a esa pantalla y la nueva entra de lado.", "En el iPad, toca Ajustes: la píldora baja como gota y la pantalla entra de lado."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
+      "revisiones": [".github/motion-insignia.js"]
+    },
+    {
+      "id": "tablero-sale-del-boton",
+      "funcion": "El Tablero sale de su botón con el Motion Insignia",
+      "app": "Alma",
+      "para_juan": "Al tocar el botón Tablero del inicio, la pantalla sale del botón, crece como gota hasta llenarla y el Tablero asienta con un rebote corto; al tocar «‹ Alma» se encoge de vuelta al botón.",
+      "como_verificar": ["En el inicio, los botones Tablero y Centro de mando y la franja de apps son de vidrio claro con el icono coral.", "Toca el botón Tablero: a los 200 ms hay una gota (.sa-crece) a medio crecer desde el botón; a los 900 ms ya se fue y html tiene tbo-on.", "Toca «‹ Alma»: la gota aparece, se encoge al botón y el botón vuelve a verse."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#tb-b-tablero"] },
+      "revisiones": [".github/tablero.js", ".github/motion-insignia.js"]
     },
     {
       "id": "tu-dia",

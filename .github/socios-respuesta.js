@@ -178,7 +178,7 @@ function cajaLista(pends, proms, fase) {
     jornadaClave_: a => String(a.email).replace(/\W/g, ''), jornadaPila_: n => String(n || '').split(/\s+/)[0], jornadaUrgencias_: () => [], jornadaFase_: () => ({ fase: fase || 'pico' }),
     pendFilas_: () => pends, pendVivo_: x => String(x.estado) === 'abierto',
     retLeer_: () => [], decFilas_: () => ({ sh: {}, filas: [] }), decEnlace_: id => 'https://hub.prueba/?conv=' + id,
-    promFilas_: () => ({ sh: {}, filas: proms }), promViva_: f => f.estado === 'abierta' || f.estado === 'vencida', promEsInterna_: () => false, promTipoNombre_: () => 'Confirmación',
+    promFilas_: () => ({ sh: {}, filas: proms }), promViva_: f => f.estado === 'abierta' || f.estado === 'vencida', promEsInterna_: () => false, promTipoNombre_: () => 'Confirmación', promEtiqueta_: () => 'Información · Confirmación',
     vigFiltrar_: (f, l) => l, vigConvDe_: () => '', vigCerradosLeer_: () => [], pcSucio_() {}, privadoPuedeVer_: () => true
   };
   vm.createContext(ctx);

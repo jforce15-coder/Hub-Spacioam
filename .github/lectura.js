@@ -831,7 +831,8 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
   /* Un Kindle de familia no la ve; sin GitHub ni registro (una prueba vieja), la edición no cambia */
   ok(c.run('lecturaVista_(D_, "pana", ["crianza"])', { D_: { temas: [{ id: 'nuestra-semana', piezas: [] }, { id: 'crianza', piezas: [] }], perfiles: { principal: ['nuestra-semana'], pana: ['crianza'] } } }).temas.map(t => t.id).join() === 'crianza'
     && !caja().run('lecturaArmadoTemas_(lecturaCfg_())').temas.some(t => t.id === 'nuestra-semana'), '13 · un Kindle de familia no ve Nuestra semana (es del negocio)');
-  const rb = c.run("lecturaRobot_({ action: 'lectura_armar', solo: 'nuestra-semana, empresas' })");
+  /* El robot arma con la hora de verdad: aquí el reloj queda en AHORA (si no, los ejemplos envejecen y la prueba falla sola). */
+  const rb = c.run("(function () { var r0 = lecturaReloj_; lecturaReloj_ = function () { return " + AHORA + "; }; try { return lecturaRobot_({ action: 'lectura_armar', solo: 'nuestra-semana, empresas' }); } finally { lecturaReloj_ = r0; } })()");
   ok(rb.ok && rb.temas.map(t => t.tema).join() === 'Nuestra semana,Empresas que innovan' && rb.temas[0].portada && /cambios unidos/.test(rb.temas[0].portada.bajada), '13 · robot lectura_armar con solo: prueba esos temas (marcados o no) sin guardar, con la portada');
 
   /* El sábado (armado por partes): la edición guardada la trae primero, con su texto completo, en el Kindle y en el libro */

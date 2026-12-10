@@ -191,6 +191,7 @@ function envioFrenoNota_(por) {
 /* Solo las preguntas de cierre fijas («¿Necesitas algo más?», «¿Hay algo más en lo que te pueda apoyar?»); una pregunta que
    nombra el envío («¿Se lo mando así o le agrego algo más?») sigue frenando (revisión de seguridad, 29-nov). */
 var ENVIO_PREGUNTA_NEUTRA_RE_ = /¿\s*(?:(?:y\s+)?(?:necesitas|necesitás|hay|quieres|deseas|tienes)\s+)?(?:algo\s+m[aá]s|alguna\s+otra\s+cosa|otra\s+cosa)(?:\s+en\s+(?:lo\s+)?(?:que|qu[eé])\s+te\s+(?:pueda|puedo)\s+(?:apoyar|ayudar))?\s*\?/gi;
+var ENVIO_LLAMADA_PLAZO_REINTENTO_MS_ = 9000;   // pasado esto, no se reintenta: la herramienta de voz corta a los 20 s (504, 9-dic-2026 #1140)
 var ENVIO_LLAMADA_REINTENTO_MS_ = 1500;   // si la herramienta todavía no aparece en la transcripción, se lee otra vez
 var ENVIO_LLAMADA_ = null;                // { clave, texto }: lo leído en esta ejecución (secretaria en vivo)
 
@@ -259,7 +260,7 @@ function envioLlamadaJuzgar_(conv, herr, pedido, reintentar) {
   var tr = envioLlamadaLeer_(conv);
   if (!tr) return { ok: false, por: 'no pude leer lo que dijo Juan en la llamada', texto: '', anclado: false };
   var j = envioJuzgarTr_(tr, herr, pedido);
-  if (!j.anclado && reintentar) {
+  if (!j.anclado && reintentar && !(typeof VOZ_T0_ !== 'undefined' && VOZ_T0_ && Date.now() - VOZ_T0_ > ENVIO_LLAMADA_PLAZO_REINTENTO_MS_)) {
     try { Utilities.sleep(ENVIO_LLAMADA_REINTENTO_MS_); } catch (e) {}
     var tr2 = envioLlamadaLeer_(conv); if (tr2) j = envioJuzgarTr_(tr2, herr, pedido);
   }

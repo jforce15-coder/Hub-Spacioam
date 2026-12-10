@@ -2850,7 +2850,14 @@ function waEnviar_(numero, texto, o) {
   if (!token || !phoneId || !numero) return { ok: false, error: 'sin configuración o sin número' };
   const wa = String(numero).replace(/\D/g, '');
   if (o.tema) { try { texto = temaEtiquetar_(wa, texto, o.tema); } catch (e) { console.error('temaEtiquetar_: ' + e); } }   // «📍 tema:» solo al administrador con más de un tema (temas.js)
-  if (!o.yaVentana) { let abierta = true; try { abierta = waVentana_(wa); } catch (e) {} if (!abierta) return waRetomar_(wa, texto, o); }
+  /* Con el administrador principal, WhatsApp es SOLO conversación (Juan, 9-dic-2026: «Alma en WhatsApp tiene que ser 100%
+     conversacional. No puede ser un centro de notificaciones»): lo que él escribió y su respuesta (o.conversa, o.yaVentana)
+     y lo que pidió (un resultado, un reporte). Un aviso proactivo no sale por aquí: ya vive en la app y en el Centro de mando.
+     Y nunca la plantilla «¿Me respondes este mensaje?» (le llegaba una por aviso). Decisión 025 (docs/decisiones/025-whatsapp-solo-conversacion.md) */
+  const principal = typeof waPrincipalEs_ === 'function' && waPrincipalEs_(wa);
+  if (principal && !o.conversa && !o.yaVentana) return { ok: true, modo: 'app', omitido: 'con el principal, WhatsApp es solo conversación' };
+  const sinVentana = principal ? { ok: false, modo: 'app', error: 'sin ventana de 24 h: al principal no se le manda la plantilla; queda en la app' } : null;
+  if (!o.yaVentana) { let abierta = true; try { abierta = waVentana_(wa); } catch (e) {} if (!abierta) return sinVentana || waRetomar_(wa, texto, o); }
   try {
     const r = uf_('https://graph.facebook.com/v21.0/' + phoneId + '/messages', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + token },
@@ -2858,7 +2865,7 @@ function waEnviar_(numero, texto, o) {
     });
     if (r.getResponseCode() >= 300) {
       const err = r.getContentText().slice(0, 300); console.error('WhatsApp ' + r.getResponseCode() + ': ' + err);
-      if (/131047|re-engagement/i.test(err)) return waRetomar_(wa, texto, o);   // Meta dice que ya pasaron las 24 h
+      if (/131047|re-engagement/i.test(err)) return sinVentana || waRetomar_(wa, texto, o);   // Meta dice que ya pasaron las 24 h
       return { ok: false, error: err };
     }
     let id = ''; try { id = ((JSON.parse(r.getContentText()).messages || [])[0] || {}).id || ''; } catch (e) {}
@@ -2866,6 +2873,14 @@ function waEnviar_(numero, texto, o) {
     if (o.tema && id) { try { temaMsg_(o.tema, id); } catch (e) { console.error('temaMsg_: ' + e); } }   // si lo cita, su respuesta va a ese tema
     return { ok: true, modo: 'texto', id: id };   // id: el relevo de contacto lo guarda para reconocerlo si lo citan (relevo.js)
   } catch (e) { console.error('WhatsApp: ' + e); return { ok: false, error: String(e) }; }
+}
+/* ¿Es un número del administrador principal? (chatPrincipal_, de la hoja de accesos). La puerta de waEnviar_, notificar_ y
+   los botones de decisiones: con él, WhatsApp es solo conversación (Decisión 025). */
+function waPrincipalEs_(wa) {
+  try {
+    const k = fin8_(wa), j = chatPrincipal_(); if (!k || !j) return false;
+    return [].concat(j.wa || [], j.tels || []).some(t => fin8_(t) === k);
+  } catch (e) { return false; }
 }
 /* Escala a quien esté de turno ahora (correo + WhatsApp si está configurado). Sin nadie de turno → correo de alertas. */
 function escalar_(asunto, texto, o) {
@@ -3039,6 +3054,7 @@ function hubSetEscalamiento_(lista) {
 function notificar_(whatsapp, asunto, texto, conv) {
   texto = acortarEnTexto_(String(texto || ''), 'aviso');   // los enlaces largos salen cortos (enlaces.js)
   if (whatsapp && !privadoWa_(conv, whatsapp)) whatsapp = '';
+  if (whatsapp && waPrincipalEs_(whatsapp)) whatsapp = '';   // al principal, avisos solo en la app (Decisión 025)
   try {
     const email = privadoCorreo_(conv, CFG.EMAIL_ALERTAS || Session.getEffectiveUser().getEmail());
     if (email) correo_(email, asunto, texto);
@@ -5900,6 +5916,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
      lo opcional se salta si no cabe (agPrep_, agente.js; guardia 24-nov-2026). Sin plazo, agPrep_ solo corre el paso. */
   if (canal === 'calle' && AG_MS_ && AGENTE_PLAZO_) agPrepEmpezar_(canal, true);
   const yo = agPrep_('guardar', () => opGuardar_(adm, 'yo', canal, texto));
+  try { vigResueltoAnotar_(texto, 'chat'); } catch (e) { console.error('vigResueltoAnotar_: ' + e); }   // «lo de X ya se resolvió» cierra lo de X (Decisión 026)
   /* Hay un borrador para Claude esperando su sí y este mensaje lo responde («mándalo», «agrégale…», «no lo envíes»):
      se resuelve aquí, sin la IA, en cualquier canal (chat.js). */
   try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
@@ -5981,7 +5998,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   try { resp = medirPost('variar', () => canal === 'calle' ? variarVoz_(resp, variarRecientes_(previos)) : variarFrase_(resp, variarRecientes_(previos))); } catch (e) { console.error('variarFrase_: ' + e); }   // sin la misma muletilla dos veces seguidas; en la calle (voz), tampoco frases repetidas (variar.js)
   const fallidas = hechas.filter(a => a.error); if (fallidas.length) resp += '\n\n' + fallidas.map(a => 'No se pudo: ' + a.resumen + ' (' + a.error + ')').join('\n');
   const alma = medirPost('guardar_alma', () => opGuardar_(adm, 'alma', canal, resp, hechas, turno.clas));
-  if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '' });
+  if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '', conversa: true });   // la respuesta a lo que escribió (Decisión 025)
   const out = { ok: true, yo: yo, alma: alma, tema: turno.clas.tema || '' };
   /* El tema de la conversación (#chat recomendado, 23-nov-2026): la barra de lo fijado lo muestra sola (temaParaChat_ en
      temas.js). Sin tema claro, null (la barra se esconde). */
@@ -6303,6 +6320,7 @@ function dsBotApi_(body) {
       case 'qa_retenidos': { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), cab = LOG_HEADERS; const iA = cab.indexOf('accion'), iN = cab.indexOf('nivel'), iF = cab.indexOf('fecha'), iP = cab.indexOf('propiedad'); return json_({ ok: true, filas: nL < 2 ? [] : shL.getRange(Math.max(2, nL - 400), 1, Math.min(401, nL - 1), cab.length).getValues().filter(v => /RETENIDO|QA/.test(String(v[iA]))).slice(-15).map(v => ({ fecha: v[iF], propiedad: v[iP], nivel: v[iN], accion: String(v[iA]).slice(0, 300) })) }); }   // diagnóstico del control de calidad (sin textos de huéspedes)
       case 'voz_unir_pruebas': return json_(vozUnirPruebas_());   // una vez: las llamadas de prueba sin número pasan a la conversación del admin principal
       case 'mejora_reemplazar': return json_(mejoraReemplazar_(String(body.buscar || ''), String(body.nuevo || '')));
+      case 'promesas_limpiar': return json_(promesasLimpiar_({ simular: body.simular !== false, hasta: Date.now() + 240000 }));   // { simular: true|false } → cuántas promesas vivas por clase, antes y después, y por qué motivo se cierran (sin textos ni nombres; promesas.js)
       case 'early_estado': { const shE = hojaEarly_(), nE = shE.getLastRow(); return json_({ ok: true, filas: nE < 2 ? [] : shE.getRange(Math.max(2, nE - 14), 1, Math.min(15, nE - 1), EARLY_CAB_.length).getValues().map(v => ({ propiedad: v[5], checkin: v[6], estado: v[10], resultado: v[11] })) }); }
       case 'contacto_cancelar': return json_(contactoCancelar_(String(body.tel || '')));
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
@@ -6332,6 +6350,7 @@ function dsBotApi_(body) {
       case 'micro_estado': return json_(regMicroEstado_(body));   // una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan (pregunta y opciones); nunca borra (registro.js)
       case 'kindle_arte_prueba': { if (body.rehacer) { try { PropertiesService.getScriptProperties().deleteProperty('KINDLE_ARTE_META'); CacheService.getScriptCache().remove('ka_intento'); } catch (e) {} } const c0 = kaCatalogo_(), o = kaSiguiente_(); return json_({ ok: true, en_catalogo: (c0 && c0.length) || 0, obra: o ? { titulo: o.titulo, artista: o.artista, fecha: o.fecha, url: o.url } : null }); }   // Arte del tablero: arma el catálogo si falta y da la siguiente obra (kindlearte.js); solo lectura del museo
       case 'lectura_armar': case 'lectura_enviar': case 'lectura_cfg': case 'lectura_fuente': case 'lectura_tema': case 'lectura_instalar': case 'lectura_correo': case 'lectura_archivo': case 'lectura_buscar': case 'lectura_mapa': case 'lectura_temas_favoritos': case 'lectura_probar': case 'lectura_armado': case 'lectura_seguir': return json_(lecturaRobot_(body));   // Lectura de la semana al Kindle (lectura.js, T6)
+      case 'mi_reservas': return json_(miReservasRobot_(body));   // { op: sincronizar|estado }: Mi trae ya las reservas de Hospitable a su hoja (mireservas.js)
       case 'claudio_api': return json_(claudioApiEstado_());
       case 'claudio_modo': return json_(claudioModoFijar_(body.modo));   // { modo: claude_code|hibrido|tokens|fabrica } (claudioapi.js)   // Claudio por API: lo usado del mes y el tope (claudioapi.js)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)

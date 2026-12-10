@@ -124,7 +124,7 @@ function reservaBorradorPendiente_(adm) {
 }
 function reservaBorradorGuardar_(adm, ficha, texto, canal, adjuntos) {   // adjuntos: [{ id, nombre }] del chat con Alma (adjuntos.js)
   var turno = String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || '');
-  var b = { conv_id: ficha.conv_id, codigo: ficha.codigo || '', huesped: ficha.huesped || '', propiedad: ficha.propiedad || '', texto: texto, canal: canal || 'plataforma', turno: turno };
+  var b = { conv_id: ficha.conv_id, codigo: ficha.codigo || '', huesped: ficha.huesped || '', propiedad: ficha.propiedad || '', texto: texto, canal: canal || 'plataforma', turno: turno, t: Date.now() };   // t: cuándo quedó (un «sí» después de otro envío a esa reserva no sale, #1140)
   if (adjuntos && adjuntos.length) b.adjuntos = adjuntos;
   var c = CacheService.getScriptCache();
   c.put(reservaBorradorClave_(adm), JSON.stringify(b), RESERVA_BORRADOR_SEG_);

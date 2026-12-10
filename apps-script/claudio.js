@@ -381,8 +381,11 @@ function claudioWebInicio_(ses, motivo) {
 }
 /* La ficha de Claudio (la misma para su agente de ElevenLabs y para Claudio local, claudiolocal.js). */
 function claudioFicha_(adm, nom, motivo) {
-  var ficha = 'LLAMADA DESDE LA APP DE ALMA. Quien habla es ' + nom + ', el administrador principal, verificado por su sesión. Alma te pasó la llamada porque pidió hablar con desarrollo.';
-  if (motivo) ficha += '\nLO QUE LE DIJO A ALMA: «' + motivo + '». Empieza por ahí.';
+  var directo = claudioDirecto_(motivo);
+  var ficha = 'LLAMADA DESDE LA APP DE ALMA. Quien habla es ' + nom + ', el administrador principal, verificado por su sesión. '
+    + (directo ? 'Te abrió directo, sin pasar por Alma (te eligió en la rueda de la roca): no digas que Alma te llamó ni que te pasó la llamada.'
+      : 'Alma te pasó la llamada porque pidió hablar con desarrollo.');
+  if (motivo && !directo) ficha += '\nLO QUE LE DIJO A ALMA: «' + motivo + '». Empieza por ahí.';
   try { var res = claudioResumen_(adm); if (res) ficha += '\n' + res; } catch (e) { console.error('claudioResumen_: ' + e); }
   try { ficha += mfBloque_(adm); } catch (e) { console.error('mfBloque_: ' + e); }   // las últimas 5 llamadas (memoriafresca.js)
   try { var jf = typeof jornadaFicha_ === 'function' ? jornadaFicha_(adm, { canal: 'claudio' }) : null; if (jf) ficha += jf.texto; } catch (e) { console.error('jornadaFicha_: ' + e); }   // la Conversación del día (jornada.js)
@@ -394,12 +397,20 @@ function claudioFicha_(adm, nom, motivo) {
 /* El saludo de Claudio: como una persona a la que Alma fue a llamar, variado (Juan, 16-nov-2026: «Hola Juan, ¿cómo estás?
    Alma me dijo que me necesitabas»). Con un motivo corto («sobre el botón de pagos») lo nombra; si no, «cuéntame». */
 var CLAUDIO_SALUDOS_ = ['Hola, {n}, ¿cómo estás? Alma me dijo que me necesitabas.', '¡Hola, {n}! ¿Qué tal? Me dijo Alma que me buscabas.', 'Hola, {n}, ¿cómo vas? Alma me contó que me necesitabas.'];
+/* Abierto directo desde la rueda de la roca (Juan, 10-dic-2026: «lo activé a través de los botones alrededor del botón roca…
+   no tuvo que haber dicho eso»): nadie lo fue a llamar, así que no nombra a Alma. La app manda siempre este motivo fijo
+   (alma-app VozNativa.hablarConClaudioDesdeRueda). */
+var CLAUDIO_MOTIVO_RUEDA_ = 'lo eligió en la rueda de la roca';
+var CLAUDIO_SALUDOS_DIRECTO_ = ['Hola, {n}, ¿cómo estás? ¿En qué te ayudo?', '¡Hola, {n}! Aquí estoy. ¿Qué hacemos?', 'Hola, {n}, ¿cómo vas? Cuéntame.'];
+function claudioDirecto_(motivo) { return String(motivo || '').trim().toLowerCase() === CLAUDIO_MOTIVO_RUEDA_; }
 function claudioMotivoCorto_(motivo) {
   var m = /(?:^|\s)(?:sobre|acerca de|por lo de|lo de|por|para ver|para)\s+((?:el|la|los|las|un|una)\s+.{2,50}?)[\s.,;!?]*$/i.exec(String(motivo || ''));
   var x = m ? m[1].trim() : ''; if (!x || x.split(/\s+/).length > 8) return '';
   return x.replace(/^el\s/i, 'del ').replace(/^(la|los|las|un|una)\s/i, function (a) { return 'de ' + a.toLowerCase(); });
 }
 function claudioSaludo_(nom, motivo, i) {
+  var k = i == null ? Math.floor(Math.random() * 3) : i;
+  if (claudioDirecto_(motivo)) return CLAUDIO_SALUDOS_DIRECTO_[k % CLAUDIO_SALUDOS_DIRECTO_.length].replace('{n}', String(nom || 'Juan'));
   var n = String(nom || 'Juan'), base = CLAUDIO_SALUDOS_[(i == null ? Math.floor(Math.random() * CLAUDIO_SALUDOS_.length) : i) % CLAUDIO_SALUDOS_.length].replace('{n}', n);
   var corto = claudioMotivoCorto_(motivo);
   if (corto) return base.replace(/\.$/, ' por lo ' + corto + '. Cuéntame.');

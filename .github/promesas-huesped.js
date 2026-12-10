@@ -4,12 +4,13 @@
    1. una promesa de código y un mensaje después con el código → cumplida (con su evidencia, sin el número);
    2. el huésped ya entró → cumplida;
    3. WiFi después del checkout → ya no aplica (con el motivo);
-   4. una factura después del checkout → sigue abierta;
+   4. una factura después del checkout → sigue abierta; un depósito no (Juan, 9-dic-2026: solo la factura sigue);
    5. la misma promesa dos veces en la conversación → cuenta 1 (al registrarla y en el historial);
    6. reserva activa, plazo vencido y nadie respondió → vencida (la única que se recuerda);
    7. el equipo contestó directo en Hospitable sobre el tema → cumplida; volver a prometer no cuenta;
    8. conversación interna del equipo y consulta para una fecha pasada → ya no aplica;
-   9. la limpieza del historial se puede correr otra vez sin cambiar nada.
+   9. la limpieza del historial se puede correr otra vez sin cambiar nada;
+   10. clase de cada promesa, sin estadía a los 3 días, y la limpieza completa (promesasLimpiar_, Juan 9-dic-2026).
    node .github/promesas-huesped.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -99,7 +100,7 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   c.ctx.preContexto_ = () => salio;
   repasar(c);
   ok(est(c, id).estado === 'abierta', 'factura después del checkout → sigue abierta (quedó ' + est(c, id).estado + ')');
-  ok(est(c, vieja).estado === 'vencida', 'un depósito vencido después de la salida sigue importando → vencida (quedó ' + est(c, vieja).estado + ')');
+  ok(est(c, vieja).estado === 'ya no aplica', 'un depósito después de la salida ya no aplica: solo la factura sigue (quedó ' + est(c, vieja).estado + ')');
 }
 /* 5. Repetidas: al registrarla y en el historial. */
 { const c = caja({ reservas: { 'res-1': activa } });
@@ -165,5 +166,52 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   const c = caja(), N = c.ctx.promTipoNombre_;
   ok(N({ que: 'Enviar la factura de noviembre' }) === 'Factura' && N({ que: 'Validar si las llaves fueron encontradas' }) === 'Objeto olvidado' && N({ que: 'el código de la puerta' }) === 'Acceso', 'tipo: se dice en palabras (Factura, Objeto olvidado, Acceso)');
   ok(N({ tipo: 'wifi', que: 'otra cosa' }) === 'WiFi' && N('dinero') === 'Dinero' && N({ que: 'si hay televisión' }) === 'Confirmación' && N('raro') === 'Confirmación', 'tipo: usa el guardado, acepta el tipo suelto y lo demás es Confirmación');
+}
+/* Solo la factura sigue después de la salida y la limpieza completa: Decisión 024 (docs/decisiones/024-promesas-solo-factura-despues.md) */
+{ /* 10. Clases (Juan, 9-dic-2026): Factura · Estadía · Información · Dinero, y «Clase · tipo». */
+  const c = caja(), C = c.ctx.promClaseNombre_, E = c.ctx.promEtiqueta_, T = c.ctx.promTipo_;
+  ok(T('Enviar al técnico para que revise el aire acondicionado') === 'reparacion' && T('El técnico revisa el internet') === 'reparacion' && T('Confirmar si la ducha no calienta') === 'reparacion', 'reparación: técnico, aire, ducha que no calienta');
+  ok(T('Enviar el código de la cerradura') === 'acceso' && T('Enviar la factura de noviembre') === 'factura' && T('Llevar toallas extra') === 'insumo', 'los demás tipos no cambian');
+  ok(C({ que: 'Enviar la factura' }) === 'Factura' && C({ que: 'Llevar toallas extra' }) === 'Estadía' && C({ que: 'Mandar la clave del WiFi' }) === 'Información' && C('dinero') === 'Dinero' && C('raro') === 'Información', 'clase: Factura, Estadía, Información, Dinero (y lo demás es Información)');
+  ok(E({ que: 'Enviar la factura' }) === 'Factura' && E({ que: 'Mandar la clave del WiFi' }) === 'Información · WiFi' && E({ que: 'Revisar la fuga del baño' }) === 'Estadía · Reparación', 'etiqueta: «Clase · tipo», una vez si se llaman igual');
+}
+{ /* 10b. Sin estadía (WhatsApp): lo que no es factura deja de aplicar a los 3 días; la factura sigue. */
+  const c = caja({ reservas: {} });
+  const a = fila(c, { conv_id: 'wa:50255551234', que: 'Confirmar con el equipo si hay cuna', creada: iso(AHORA - 4 * 24 * H), vence: iso(AHORA - 3 * 24 * H) });
+  const b = fila(c, { conv_id: 'wa:50255551234', que: 'Enviar la factura de la estadía', creada: iso(AHORA - 10 * 24 * H), vence: iso(AHORA - 9 * 24 * H) });
+  const n = fila(c, { conv_id: 'wa:50255551234', que: 'Confirmar con el equipo si hay plancha', creada: iso(AHORA - 30 * H), vence: iso(AHORA + 2 * H) });
+  repasar(c);
+  ok(est(c, a).estado === 'ya no aplica' && /3 días/.test(est(c, a).motivo), 'WhatsApp sin estadía, 4 días → ya no aplica (' + est(c, a).estado + ' · ' + est(c, a).motivo + ')');
+  ok(est(c, b).estado !== 'ya no aplica', 'la factura sin estadía sigue (quedó ' + est(c, b).estado + ')');
+  ok(est(c, n).estado === 'abierta', 'la de hace 30 h sigue abierta (quedó ' + est(c, n).estado + ')');
+}
+{ /* 10d. Sin fechas de Hospitable, las de la bandeja; consulta que no se volvió reserva en 3 días → ya no aplica. */
+  const c = caja({ reservas: { 'inq:q9': { checkin: '2026-12-28', checkout: '2027-01-01', status: '', tipo: 'consulta' } } });
+  c.ctx.INBOX_CAB_ = ['conv_id', 'codigo', 'huesped', 'foto', 'propiedad', 'tipo', 'checkin', 'checkout'];
+  c.ctx.ssAlma_ = () => ({ getSheetByName: () => ({ getLastRow: () => 2, getRange: () => ({ getValues: () => [['res-9', 'X', 'H', '', 'P', 'reserva', new Date('2026-11-01T12:00:00Z'), '2026-11-04']] }) }) });
+  const sinF = fila(c, { conv_id: 'res-9', que: 'Confirmar si hay plancha' });
+  const q = fila(c, { conv_id: 'inq:q9', que: 'Confirmar si hay parqueo', creada: iso(AHORA - 5 * 24 * H) });
+  const qn = fila(c, { conv_id: 'inq:q9', que: 'Confirmar si aceptan mascotas', creada: iso(AHORA - 20 * H), vence: iso(AHORA + 5 * H) });
+  const r = c.ctx.promesasLimpiar_({ ahora: AHORA });
+  ok(est(c, sinF).estado === 'ya no aplica' && /2026-11-04/.test(est(c, sinF).motivo), 'sin fechas de Hospitable usa las de la bandeja (' + est(c, sinF).motivo + ')');
+  ok(est(c, q).estado === 'ya no aplica' && /consulta no se volvió reserva/.test(est(c, q).motivo) && est(c, qn).estado === 'abierta', 'consulta de hace 5 días → ya no aplica; la de ayer sigue');
+}
+{ /* 10c. Limpieza completa: simular solo cuenta; de verdad deja la factura y la de la estadía en curso. */
+  const c = caja({ reservas: { 'res-1': salio, 'res-2': activa, 'res-3': salio } });
+  const fac = fila(c, { conv_id: 'res-1', que: 'Enviar la factura dentro de 5 días hábiles', vence: iso(AHORA + 48 * H) });
+  const wifi = fila(c, { conv_id: 'res-1', que: 'Confirmar la contraseña del WiFi' });
+  const rep = fila(c, { conv_id: 'res-2', que: 'Enviar al técnico a revisar el calentador', vence: iso(AHORA + 5 * H) });
+  const olv = fila(c, { conv_id: 'res-3', que: 'Validar si las llaves fueron encontradas', estado: 'vencida' });
+  const s = c.ctx.promesasLimpiar_({ simular: true, ahora: AHORA });
+  ok(s.antes.total === 4 && s.despues.total === 2 && est(c, wifi).estado === 'abierta', 'simular: cuenta 4 → 2 y no cambia nada (' + JSON.stringify(s.despues) + ')');
+  ok(s.antes.Factura === 1 && s.antes['Estadía'] === 2 && s.antes['Información'] === 1, 'cuenta por clase (' + JSON.stringify(s.antes) + ')');
+  ok(!JSON.stringify(s).match(/WiFi|llaves|calentador|Huésped/), 'el resumen no trae textos ni nombres');
+  ok(s.sigue_por['Factura · factura · menos de 2 días'] === 1 && s.sigue_por['Estadía · estadía en curso · menos de 2 días'] === 1, 'dice por qué sigue cada una (' + JSON.stringify(s.sigue_por) + ')');
+  const r = c.ctx.promesasLimpiar_({ ahora: AHORA });
+  ok(est(c, fac).estado === 'abierta' && est(c, rep).estado === 'abierta', 'quedan la factura y la reparación de la estadía en curso');
+  ok(est(c, wifi).estado === 'ya no aplica' && est(c, olv).estado === 'ya no aplica' && /estadía terminó/.test(est(c, olv).motivo), 'el WiFi y el objeto olvidado de estadías terminadas → ya no aplica');
+  ok(est(c, wifi).cerrada_por === 'Alma (limpieza)' && r.despues.total === 2, 'quien la cerró: Alma (limpieza)');
+  const r2 = c.ctx.promesasLimpiar_({ ahora: AHORA });
+  ok(r2.antes.total === 2 && !Object.keys(r2.cerradas).length, 'correrla otra vez no cambia nada');
 }
 process.exit(fallo);

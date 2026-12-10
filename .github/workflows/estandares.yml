@@ -513,6 +513,9 @@ jobs:
       - name: Recibos de Alma, cada pedido con su nivel (1 sin IA, 2 rápido, 3 completo) sin frenar el turno (dobles)
         # 7-dic: Juan pidió lo de Chase AI: ver en qué nivel se contesta cada pedido; se anota en la caché y se vuelca cada minuto.
         run: node .github/recibos.js apps-script
+      - name: Catálogo de skills, lo que envía, gasta o publica no se automatiza sin excepción de Juan
+        # 10-dic: Juan pidió el catálogo de skills de Chase AI con la regla 2 veces / 5 veces / manual si envía, gasta o publica.
+        run: node .github/skills-catalogo.js
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
       - name: Responder en el hilo, reenvíos de Gmail, iPhone y Outlook, nada sale sin el sí, adjuntos y la búsqueda con y sin tildes (dobles)

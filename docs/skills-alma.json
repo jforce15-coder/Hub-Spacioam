@@ -1,0 +1,19 @@
+{
+ "regla": "Si una tarea se repite 2 veces, se vuelve skill (a mano). Si sale bien 5 veces seguidas, se puede automatizar. Si envía, gasta o publica, se queda manual a propósito (con tu sí), salvo una excepción escrita de Juan.",
+ "estados": {
+  "a-mano": "es skill, la corre alguien o Alma cuando se la piden",
+  "probada": "salió bien 5 veces; lista para automatizar",
+  "automatizada": "corre sola",
+  "manual-a-proposito": "envía, gasta o publica: siempre con tu sí"
+ },
+ "skills": [
+  { "id": "respuesta-huesped", "nombre": "Respuesta a huésped", "area": "Huéspedes", "estado": "automatizada", "envia_gasta_publica": true, "donde": "apps-script/Código.js", "excepcion": "Desde antes: los mensajes VERDE salen solos con el verificador; AMARILLO y ROJO esperan al equipo." },
+  { "id": "respuestas-instantaneas", "nombre": "Respuestas instantáneas", "area": "Dirección", "estado": "automatizada", "envia_gasta_publica": false, "donde": "apps-script/instantaneas.js" },
+  { "id": "a-la-mano", "nombre": "A la mano", "area": "Dirección", "estado": "automatizada", "envia_gasta_publica": false, "donde": "apps-script/amano.js" },
+  { "id": "red-de-salidas", "nombre": "Programar y red de salidas", "area": "Limpieza", "estado": "automatizada", "envia_gasta_publica": false, "donde": "apps-script/redsalidas.js" },
+  { "id": "pago-en-lote", "nombre": "Pago en lote", "area": "Pagos", "estado": "manual-a-proposito", "envia_gasta_publica": true, "donde": "Epi-spacioam: app.jsx markPaidBatch" },
+  { "id": "fotos-profesionales", "nombre": "Fotos profesionales", "area": "Propiedades", "estado": "a-mano", "envia_gasta_publica": false, "donde": "skill spacio-am-photos (sesiones de Claude)" },
+  { "id": "brief-manana", "nombre": "Brief de la mañana", "area": "Dirección", "estado": "a-mano", "envia_gasta_publica": false, "donde": "" },
+  { "id": "kits-alma", "nombre": "Kits de Alma", "area": "Dirección", "estado": "a-mano", "envia_gasta_publica": false, "donde": "apps-script/kitsalma.js" }
+ ]
+}

@@ -5,7 +5,8 @@
    2. Se siembra una sola vez: si Juan la descarta, no vuelve; una propuesta NUEVA (otro id) sí.
    3. Si Juan ya tiene un borrador de ese mapa, no se pisa.
    4. Si mapas.json no se puede leer, nada se rompe (y se reintenta en 5 min, no en 1 h).
-   5. La propuesta publicada en alma/mapas.json es válida: id, base igual a la versión del mapa, ajustes y su mapa.
+   5. Si alma/mapas.json trae propuestas, son válidas: id, base igual a la versión del mapa, ajustes y su mapa; si no trae
+      (todas implementadas), la prueba usa una de mentira.
    node .github/mapas-propuesta.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -24,10 +25,17 @@ const ctx = { console, JSON, Math, String, Number, Object, Array, RegExp, Date, 
   uf_: (u) => { pedidos++; if (red === 'error') throw new Error('sin red'); return { getResponseCode: () => red, getContentText: () => cuerpo }; } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'mapas.js'), 'utf8'), ctx);
-const conProp = JSONMAPAS.mapas.filter(m => m.propuesta), ID = conProp[0] && conProp[0].id;
+const conProp = JSONMAPAS.mapas.filter(m => m.propuesta);
+const base = JSONMAPAS.mapas[0];
+const PRUEBA = { id: 'propuesta-de-prueba', titulo: 'Prueba', baseVersion: base.version, cuando: '2026-12-07T10:00:00Z', ajustes: [{ texto: 'un ajuste', via: 'claude' }],
+  mapa: { id: base.id, titulo: base.titulo, esfera: base.esfera, resumen: base.resumen, carriles: base.carriles, nodos: base.nodos, flechas: base.flechas } };
+const MAPAS_RED = JSON.parse(JSON.stringify(JSONMAPAS));
+if (!conProp.length) MAPAS_RED.mapas[0].propuesta = PRUEBA;
+cuerpo = JSON.stringify(MAPAS_RED);
+const CON = MAPAS_RED.mapas.find(m => m.propuesta), ID = CON.id, PROP_ID = CON.propuesta.id;
 
 // 5 · lo publicado
-ok(conProp.length >= 1, '5 · alma/mapas.json trae al menos una propuesta (' + conProp.map(m => m.id).join(', ') + ')');
+if (!conProp.length) console.log('✓ 5 · alma/mapas.json no trae propuestas (todas implementadas)');
 conProp.forEach(m => {
   const p = m.propuesta;
   ok(p.id && p.baseVersion === m.version && Array.isArray(p.ajustes) && p.ajustes.length && p.mapa && Array.isArray(p.mapa.nodos) && p.mapa.nodos.length,
@@ -36,7 +44,7 @@ conProp.forEach(m => {
 
 // 1 · aparece
 let r = ctx.mapasBorradores_();
-ok(r.ok && r.borradores[ID] && r.borradores[ID].estado === 'borrador' && r.borradores[ID].propuesta === conProp[0].propuesta.id, '1 · la propuesta aparece como borrador de «' + ID + '»');
+ok(r.ok && r.borradores[ID] && r.borradores[ID].estado === 'borrador' && r.borradores[ID].propuesta === PROP_ID, '1 · la propuesta aparece como borrador de «' + ID + '»');
 ok(archivos['borrador-' + ID + '.json'] && !archivos['borrador-' + ID + '.json'].basura, '1 · quedó en la carpeta privada');
 ok(ttl.mapas_propuestas === 3600, '1 · mapas.json en caché 1 h');
 

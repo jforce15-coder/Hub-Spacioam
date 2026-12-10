@@ -1,4 +1,4 @@
-# 027 · El Motion Insignia es el único movimiento de menús, selección y paso entre pantallas
+# 028 · El Motion Insignia es el único movimiento de menús, selección y paso entre pantallas
 **Estado:** vigente
 **Fecha:** 10-dic-2026 · **Quién decidió:** Juan («quiero que etiquetemos esa fusión de los diferentes Motion que te di como el
 Motion Insignia de Alma, y que toda el app tenga ese Motion: menús, transiciones entre selecciones y entre pantallas»); el

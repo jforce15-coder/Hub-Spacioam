@@ -154,7 +154,7 @@ ok(/function gotaPinta\(/.test(TAB) && /tarea\(gotaPinta\)/.test(TAB) && (TAB.ma
 const reglasGota = (TAB.match(/"\.tbo(-tel \.tbo)?-gota[^"]*"/g) || []).join('');
 ok(reglasGota && !/backdrop-filter|will-change/.test(reglasGota), '8 · la gota sin backdrop-filter ni will-change (Liviano, Hub #1367)');
 ok(/"\.tbo-tira\{position:relative;display:flex;flex-direction:column;/.test(TAB) && /"\.tbo-gota\{display:none\}"/.test(TAB) && /"\.tbo-tel \.tbo-insignia\{display:none\}"/.test(TAB),
-  '8 · el iPad: la tira es la columna del menú (con la píldora del Motion Insignia, Decisión 027) y sin gota; en el teléfono, la gota y sin píldora');
+  '8 · el iPad: la tira es la columna del menú (con la píldora del Motion Insignia, Decisión 028) y sin gota; en el teléfono, la gota y sin píldora');
 ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir() marca lo elegido con aria-current');
 
 /* 9 · el Menú del inicio */

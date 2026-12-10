@@ -39,7 +39,7 @@ var GUARDIA_GENERICAS_ = ('alma claudio juan necesito quiero puedes podes favor 
   'muy bien vale okay oye mismo cual cuales quien');
 var GUARDIA_GEN_ = {}; GUARDIA_GENERICAS_.split(' ').forEach(function (w) { GUARDIA_GEN_[w] = 1; });
 /* Un turno de Juan que solo asiente no es «algo nuevo»: el compromiso sigue en su tramo. */
-var GUARDIA_ASIENTE_RE_ = /^(?:(?:ok|okay|va|sale|s[ií]|dale|listo|perfecto|gracias|muchas|bueno|claro|excelente|muy|bien|de|acuerdo|aj[aá]|mm+|eso|ya|genial|s[uú]per|alma|vale|exacto|correcto|aja|porfa|porfis|por|favor)[\s,.!¡¿?…]*)+$/i;
+var GUARDIA_ASIENTE_RE_ = /^(?:(?:ok|okay|va|sale|s[ií]|dale|listo|perfecto|gracias|muchas|bueno|claro|excelente|muy|bien|de|acuerdo|aj[aá]|mm+|eso|ya|genial|s[uú]per|alma|vale|exacto|correcto|aja|porfa|porfis|por|favor|est[aá]|eh|em)[\s,.!¡¿?…]*)+$/i;
 
 /* ═══ Guardia 20-nov-2026: la Guía de camino no es un compromiso sin pedir ═══════════════════════════════════════════════
    12:08 UTC: durante una Guía de camino (Juan: «Sigue guiándome», «¿dónde queda…?») la guardia avisó que Alma dijo que
@@ -152,8 +152,16 @@ function guardiaSinPedir_(transcript) {
     if (guardiaRepite_(tr, i, respaldados)) return respalda();         // c) repite un compromiso ya respaldado
     if (guardiaYaPedido_(tr[usuario].message, pedidos, usuario)) return respalda();   // d) ya se pidió antes en la llamada
     /* Los turnos de Juan que se prometieron: hacia atrás hasta lo que ya salió o hasta el compromiso anterior. */
-    var mios = []; for (var k = usuario; k >= 0; k--) { if (okEn[k] || (k < usuario && esDicho(tr[k]))) break; if (esJuan(tr[k]) && !guardiaNoPide_(tr[k].message)) mios.unshift(k); }   // e) cerrar o dar por resuelto no es pedir
-    if (!mios.length) return respalda();
+    var mios = [], piden = 0, trasOk = false;
+    for (var k = usuario; k >= 0; k--) {
+      if (okEn[k]) { trasOk = true; break; }
+      if (k < usuario && esDicho(tr[k])) break;
+      if (esJuan(tr[k]) && !guardiaNoPide_(tr[k].message)) { mios.unshift(k); if (!GUARDIA_ASIENTE_RE_.test(String(tr[k].message).trim())) piden++; }   // e) cerrar o dar por resuelto no es pedir
+    }
+    /* Guardia 10-dic-2026 (conv de las 11:27 UTC): f) asentir no es un pedido: si después del último resultado de la
+       secretaria Juan solo asintió («Está bien.»), el compromiso queda respaldado. Sin un resultado antes, un «Ok» entre
+       dos compromisos sigue como hoy (caso 11). */
+    if (!mios.length || (trasOk && !piden)) return respalda();
     var juan = guardiaPalabras_(mios.map(function (x) { return tr[x].message; }).join(' '));
     if (pedidos.some(function (p) { return p.i > usuario && guardiaMismoTema_(juan, p.args); })) return respalda();   // b) lo pidió más tarde
     mios.forEach(function (x) { turnos[x] = 1; });

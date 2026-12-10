@@ -249,15 +249,19 @@ function agHiloError_(h) {
 /* Cuánto tarda una herramienta (guardia 21-nov-2026, Maricarmen parte 2): el plazo de la voz se miraba con 2,5 s de margen
    antes de cada herramienta, pero agendar_en_epi tarda ~9 s y buscar_reservas ~6 s: empezaban a tiempo y terminaban
    muy pasadas (la secretaria contestó en 26-51 s). Ahora una herramienta empieza solo si cabe lo que suele tardar:
-   lo medido en las últimas llamadas (promedio en caché, agHerrAprender_) o, sin medida, AG_HERR_TARDA_. */
-var AG_HERR_TARDA_ = { agendar_en_epi: 9500, buscar_reservas: 6000, buscar_contacto: 4500 }, AG_HERR_TARDA_MAX_ = 15000, AG_HERR_TARDA_MEMO_ = {};
+   lo medido en las últimas llamadas (promedio en caché, agHerrAprender_) o, sin medida, AG_HERR_TARDA_.
+   Guardia 10-dic-2026 (parte 5): pedir_a_agente (un agente con IA, 7,7 s y a veces 8-20 s) no estaba y se le calculaban
+   2,5 s: empezó con 3,3 s de plazo y la secretaria contestó a los 18,9 s. Y lo aprendido reemplazaba a la tabla: una
+   corrida rápida bajaba el piso. Ahora, para las de la tabla, vale el mayor de los dos. Check: .github/herr-tarda.js. */
+var AG_HERR_TARDA_ = { agendar_en_epi: 9500, buscar_reservas: 6000, buscar_contacto: 4500, pedir_a_agente: 8000 }, AG_HERR_TARDA_MAX_ = 15000, AG_HERR_TARDA_MEMO_ = {};
 function agHerrTarda_(nombre) {
   nombre = String(nombre || '');
   if (!(nombre in AG_HERR_TARDA_MEMO_)) {
     var n = 0; try { n = Number(CacheService.getScriptCache().get('herr_ms_' + nombre)) || 0; } catch (e) {}
     AG_HERR_TARDA_MEMO_[nombre] = n;
   }
-  return Math.min(AG_HERR_TARDA_MAX_, Math.max(AGENTE_MARGEN_HERR_, AG_HERR_TARDA_MEMO_[nombre] || AG_HERR_TARDA_[nombre] || 0));
+  var memo = AG_HERR_TARDA_MEMO_[nombre] || 0, tabla = Object.prototype.hasOwnProperty.call(AG_HERR_TARDA_, nombre) ? Number(AG_HERR_TARDA_[nombre]) || 0 : 0;
+  return Math.min(AG_HERR_TARDA_MAX_, Math.max(AGENTE_MARGEN_HERR_, tabla ? Math.max(memo, tabla) : memo));
 }
 function agHerrAprender_(nombre, ms) {
   nombre = String(nombre || ''); if (!nombre || !(ms >= 0)) return;

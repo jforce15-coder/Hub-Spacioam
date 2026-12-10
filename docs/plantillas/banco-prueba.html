@@ -22,7 +22,14 @@
       · Las CONVERSACIONES DE EJEMPLO (script#datos, JSON): el título y de 3 a 4 conversaciones, cada una con «antes» y
         «despues»: listas de [voz, texto] o [voz, texto, quién habla]. voz = alma, claudio o maricarmen (voces locales;
         nada de ElevenLabs). Nada de nombres, teléfonos ni datos reales de huéspedes.
-      · Las OPCIONES (pestaña «Opciones», div#opciones): los botones de tu tipo de prueba.
+      · Las OPCIONES (pestaña «Opciones», div#opciones): los botones de tu tipo de prueba. Cada opción que Juan elige
+        (guion.opciones) lleva su botón con su letra al inicio («A · Papel», «B · Tinta») y ese botón CAMBIA LA ESCENA:
+        cuando Juan elige abajo, el armazón lo toca y lo elegido se ve (Juan, 10-dic-2026). Sin ese botón el robot no
+        guarda el guion.
+      · ALMA, la de verdad (Juan, 10-dic-2026: «lo más parecido a la realidad posible… tal vez lo ponemos estático»): si
+        sale la roca, pega tal cual docs/plantillas/roca-quieta.svg (o roca-quieta-grande.svg desde 120 px, con el logo)
+        y dale al <svg data-roca-quieta> el tamaño de la piedra; el halo sale por fuera solo. Nunca la dibujes a mano
+        (una class o id «roca» propia no se guarda). La escena, igual: copia la pantalla real del Hub, simplificada.
    3. Súbelo con el robot: {"action":"prueba_visual_subir","nombre":"…","html":"(todo el archivo)"} → { id }.
    4. Pon ese id en el guion como su banco: proyecto_upsert { "estado": "por probar", "guion": { "banco": "(id)",
       "pasos": [ { "haces", "deberia", "donde": "app" } ] } }. «donde» va solo app, pagina o ipad: lo de una llamada o

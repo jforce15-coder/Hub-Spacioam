@@ -12,8 +12,11 @@
    5. Toda hora en 12 horas: la hora de arriba sale de SAHora (js/sa-hora.js), sin formatos propios.
    6. La acción «tablero» (apps-script/tableroalma.js): solo administradores, con huella como «inicio», y su case en Código.js.
    7. T2 · el clima: kpClima_ (sin copiarla), solo números y textos limpios; sin clima, «Sin clima por ahora».
+   8. La barra del teléfono dice su nombre (Juan, 10-dic-2026): carrusel con lente y la Gota del Tablero (filtro «goo» solo
+      sobre la gota, sin backdrop-filter ni will-change), en el único bucle; el iPad igual; ir() marca aria-current.
    Con navegador (node .github/tablero.js --navegador; necesita playwright): abre el inicio a 1024 × 1366 y a 390 × 844, sin
-   bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra.
+   bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra. En el
+   teléfono la gota dice «Inicio»; al deslizar a la quinta opción dice «Música» y «Inicio» se escondió.
    node .github/tablero.js [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -139,6 +142,16 @@ ok(/falta\("Sin clima por ahora\."\)/.test(TAB), '7 · sin clima, el bloque de G
 ok(/C\.sonando\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.casa\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.spacio\.innerHTML[^\n]*falta\(/.test(TAB),
   '3 · lo que todavía no llega dice en una línea qué falta (nunca datos de ejemplo)');
 
+/* 8 · la barra del teléfono dice su nombre */
+ok(/class="tbo-gota"/.test(TAB) && /filter id="tbo-goo"/.test(TAB) && /"\.tbo-tel \.tbo-tira\{[^"]*scroll-snap-type:x mandatory/.test(TAB),
+  '8 · teléfono: la barra es un carrusel con lente (scroll-snap) y la Gota del Tablero con su filtro «goo»');
+ok(/function gotaPinta\(/.test(TAB) && /tarea\(gotaPinta\)/.test(TAB) && (TAB.match(/requestAnimationFrame\(/g) || []).length === 2,
+  '8 · la gota corre en el único bucle (tarea(gotaPinta); ningún requestAnimationFrame nuevo)');
+const reglasGota = (TAB.match(/"\.tbo(-tel \.tbo)?-gota[^"]*"/g) || []).join('');
+ok(reglasGota && !/backdrop-filter|will-change/.test(reglasGota), '8 · la gota sin backdrop-filter ni will-change (Liviano, Hub #1367)');
+ok(/"\.tbo-tira\{display:contents\}"/.test(TAB) && /"\.tbo-gota\{display:none\}"/.test(TAB), '8 · el iPad igual: la tira se disuelve en el menú y sin gota');
+ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir() marca lo elegido con aria-current');
+
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
 /* ── Con navegador ── */
@@ -193,6 +206,13 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     ok(r1.es && r1.dentro && Math.abs(r1.d - (ab.tel ? 46 : 74)) < 8, `${n} · con el Tablero abierto la roca sigue a la vista, chica (${Math.round(r1.d)} px) y nada la tapa (arriba: ${r1.arriba})`);
     const vis = Object.keys(ab.e.bloques).filter((k) => ab.e.bloques[k].visible);
     ok(vis.length >= 9, `${n} · los bloques del Inicio del tablero a la vista: ${vis.join(', ')}`);
+    if (ab.tel) {
+      ok(ab.e.barra && ab.e.barra.palabra === 'Inicio', `${n} · 8 · la gota de la barra dice «${ab.e.barra && ab.e.barra.palabra}»`);
+      await page.evaluate(() => { document.querySelector('.tbo-tira').scrollLeft = 4 * 52; });
+      await page.waitForTimeout(900);
+      const g = await page.evaluate(() => ({ b: AlmaTablero.estado().barra, p: AlmaTablero.estado().pantalla, o: +getComputedStyle(document.querySelector('.tbo-tira [data-p="inicio"]')).opacity }));
+      ok(g.b.lente === 'musica' && g.b.palabra === 'Música' && g.o < .2 && g.p === 'musica', `${n} · 8 · al deslizar, la gota dice «${g.b.palabra}», abre ${g.p} e «Inicio» se escondió (opacidad ${g.o})`);
+    }
     await page.evaluate(() => document.querySelector('.tbo-volver').click());
     await page.waitForTimeout(2200);
     const ce = await page.evaluate(() => ({ abierto: AlmaTablero.abierto(), on: document.documentElement.classList.contains('tbo-on') }));

@@ -544,6 +544,9 @@ jobs:
       - name: Reporte del mes, la ocupación y el neto salen de la hoja de Mi, nunca de un cálculo, y un mes que no está no se estima (dobles)
         # 7-nov: Alma dijo 26 % de ocupación de Rue 301 en octubre (eran 26 noches; la real, 83.9 %).
         run: node .github/reporte-mes.js apps-script
+      - name: Probar reseñas negativas, Alma las lee de Epi, da el reporte con la apelación y avisa a Juan una sola vez (dobles)
+        # 10-dic: la reseña negativa de Bonadiez 1001 nunca le llegó a Juan (#1524).
+        run: node .github/resenas.js apps-script
       - name: Consultas por tema, el % de consultas de una propiedad que pidió algo (parqueo) sale de los mensajes guardados, sin estimar (dobles)
         # 19-nov: Juan preguntó qué % de las consultas de Mónaco necesita parqueo y Alma no tenía el conteo (#913).
         run: node .github/consultas-tema.js apps-script

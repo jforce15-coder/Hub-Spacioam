@@ -155,7 +155,18 @@ function claudioLocalHablar_(t) { return calleCorto_(calleLimpiar_(t), CLAUDIO_L
 /* ── Acción claudioLocal { conv_id, texto, historial: [{ de: 'juan'|'claudio', texto }] } (solo el principal) ──
    Devuelve { ok, hablar, volver, herramientas, poner?, audio?, hz?, ms, ms_ia, ms_voz } (poner: lo que pidió poner_voz, #779, suena en la app después de hablar) (ms_*: lo que tardó la IA y la voz) (audio: hablar con su voz de ElevenLabs, PCM en base64). volver: Claudio usó volver_con_alma (la app vuelve a Alma después de
    decir hablar). herramientas: las de claudio_* que corrieron (la app pide el Panel de Claudio). */
+/* Guardia 11-dic-2026 (#1543): tras pasar a Claudio no quedaba rastro de sus turnos. Cada turno va a voz_traza (h
+   «claudio_local»), sin textos: solo tiempos, herramientas y si falló. */
 function claudioLocalApi_(ses, b) {
+  var out = claudioLocalApiTurno_(ses, b);
+  try {
+    if (typeof calleTraza_ === 'function') calleTraza_('claudio_local', { via: 'claudio', ms: out.ms, ms_ia: out.ms_ia, ms_voz: out.ms_voz,
+      herr: (out.herramientas || []).join(',') || undefined, volver: out.volver ? 1 : undefined, codigo: out.codigo || undefined,
+      err: out.ok ? undefined : String(out.error || '').slice(0, 80) }, out.ok !== false);
+  } catch (e) {}
+  return out;
+}
+function claudioLocalApiTurno_(ses, b) {
   b = b || {};
   if (!ses) return { ok: false, error: VOZ_SIN_SESION_ };   // no 'session': ese error cierra la sesión del navegador
   var adm = vozWebAdmin_(ses);

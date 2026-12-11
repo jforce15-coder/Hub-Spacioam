@@ -767,6 +767,9 @@ jobs:
       - name: Página explicativa, solo administradores, token de una vez, vence a los 7 días, tope diario y HTML sin scripts de fuera (dobles)
         # 20-nov-2026: Juan pidió «Explícamelo en una página» (diagrama o calculadora por enlace), truco del mismo video.
         run: node .github/pagina-explicativa.js apps-script
+      - name: Buscador del Centro de mando - sin tildes ni mayúsculas, agrupado por tipo, tocar un resultado lo abre donde vive y sin llamadas nuevas al Hub (dobles)
+        # Juan, 11-dic-2026: «El centro de mando tiene que tener un buscador similar al buscador que existe en Files de iOS».
+        run: node .github/buscador-centro.js .
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .

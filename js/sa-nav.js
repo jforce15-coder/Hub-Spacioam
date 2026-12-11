@@ -538,6 +538,24 @@
     ".san-scope .san-pv-msg{margin:0;padding:10px 14px;border-radius:14px;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-pv-msg.ok{background:#E6F2EA;color:#2F6B47}.san-scope .san-pv-msg.er{background:#FBEAE6;color:#B54D36}",
     ".san-scope .san-pv-habla{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:0;border-radius:25px;background:rgba(255,247,239,.9);box-shadow:inset 0 0 0 1.5px rgba(230,106,14,.4);color:#9A4A0B;font:600 14px Montserrat,system-ui,sans-serif;cursor:pointer}.san-scope .san-pv-habla.alma{background:rgba(253,241,236,.9);box-shadow:inset 0 0 0 1.5px rgba(233,130,106,.5);color:#9E3326}",
     ".san-scope .san-pv-hoja .san-pend-v{padding:22px;text-align:center;border-radius:20px;color:#fff;font:400 22px Valky,Georgia,serif;text-shadow:0 1px 8px rgba(40,30,25,.25)}",
+    /* El Buscador del Centro de mando (11-dic-2026): como el de Archivos de iOS, en el Vidrio del momento (tokens --vid-*, html[data-vidrio]); la misma disposición en todos los tamaños */
+    ".san-scope .san-cmb{flex:none;padding:0 14px 8px;max-height:120px;overflow:hidden;transition:max-height .34s var(--vid-salida,cubic-bezier(.16,1,.3,1)),opacity .22s ease,padding .34s var(--vid-salida,cubic-bezier(.16,1,.3,1))}.san-scope .san-cmb.oculto{max-height:0;opacity:0;padding-bottom:0;pointer-events:none}.san-scope .san-cmb-fila{display:flex;align-items:center}",
+    ".san-scope .san-cmb-campo{flex:1;min-width:0;display:flex;align-items:center;gap:7px;height:40px;padding:0 8px 0 11px;box-sizing:border-box;border-radius:12px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra);color:var(--vid-ico);cursor:text;transition:box-shadow .25s ease}.san-scope .san-cmb-campo>svg{flex:none}.san-scope .san-cmb-campo:focus-within{box-shadow:inset 0 0 0 1px var(--vid-luz),0 0 0 3px rgba(233,130,106,.32),var(--vid-sombra)}",
+    ".san-scope .san-cmb-campo input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;padding:0;margin:0;font:500 16px Montserrat,system-ui,sans-serif;color:var(--vid-tx);-webkit-appearance:none;appearance:none}.san-scope .san-cmb-campo input::placeholder{color:var(--vid-ico);opacity:1}.san-scope .san-cmb-campo input::-webkit-search-cancel-button,.san-scope .san-cmb-campo input::-webkit-search-decoration{-webkit-appearance:none;display:none}",
+    ".san-scope .san-cmb-borra{flex:none;width:30px;height:30px;border:0;padding:0;background:none;display:grid;place-items:center;color:var(--vid-ico);cursor:pointer}.san-scope .san-cmb-borra[hidden]{display:none}.san-scope .san-cmb-ficha{flex:none;display:inline-flex;align-items:center;gap:1px;height:26px;padding:0 1px 0 9px;border-radius:8px;background:var(--vid-ico-on);color:#fff;font:600 13px Montserrat,system-ui,sans-serif;white-space:nowrap}.san-scope .san-cmb-ficha[hidden]{display:none}.san-scope .san-cmb-ficha button{width:24px;height:24px;border:0;padding:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}",
+    ".san-scope .san-cmb-cancela{flex:none;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;border:0;background:none;padding:0;min-height:40px;font:600 15px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.3);cursor:pointer;transition:max-width .42s var(--vid-salida,cubic-bezier(.16,1,.3,1)),opacity .24s ease,padding .42s var(--vid-salida,cubic-bezier(.16,1,.3,1))}.san-scope .san-pv-hoja.cmb-on .san-cmb-cancela{max-width:120px;opacity:1;padding:0 4px 0 12px}",
+    ".san-scope .san-pv-hoja header .t{transform-origin:0 50%;transition:transform .42s var(--vid-salida,cubic-bezier(.16,1,.3,1)),opacity .24s ease}.san-scope .san-pv-hoja.cmb-on header .t{opacity:0;transform:translateY(-8px) scale(.82);pointer-events:none}",
+    ".san-scope .san-cmb-alc{margin:10px 0 0;background:var(--vid-tono);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz)}.san-scope .san-cmb-alc[hidden]{display:none}.san-scope .san-cmb-alc button{min-height:34px;padding:0;color:var(--vid-tx)}.san-scope .san-cmb-alc button.on{background:var(--vid-pil);color:#3E3F3F}",
+    ".san-scope .san-cmb-r{display:none;flex:1;overflow:auto;padding:6px 14px 28px;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.san-scope .san-pv-hoja.cmb-on .san-cmb-r{display:flex}.san-scope .san-pv-hoja.cmb-on .san-pend-l{display:none}",
+    ".san-scope .san-cmb-h{flex:none;display:flex;align-items:baseline;justify-content:space-between;margin:6px 4px -4px;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.3)}.san-scope .san-cmb-h b{font:400 22px/1.1 Valky,Georgia,serif}.san-scope .san-cmb-h button{border:0;background:none;padding:6px 2px;min-height:34px;font:600 14px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:inherit;cursor:pointer}",
+    ".san-scope .san-cmb-rec{flex:none;padding:2px 6px 2px 12px}.san-scope .san-cmb-rf{display:flex;align-items:center}.san-scope .san-cmb-rf+.san-cmb-rf{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-cmb-rq{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:46px;border:0;background:none;padding:0;text-align:left;font:500 15px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-cmb-rq svg{flex:none;color:#8E8A86}.san-scope .san-cmb-rq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-cmb-rx{flex:none;width:40px;height:40px;border:0;background:none;display:grid;place-items:center;color:#8E8A86;cursor:pointer}",
+    ".san-scope .san-cmb-sug{flex:none;display:flex;flex-wrap:wrap;gap:8px}.san-scope .san-cmb-ch{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 6px;border:0;border-radius:999px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra);font:600 13px Montserrat,system-ui,sans-serif;color:var(--vid-tx);cursor:pointer}.san-scope .san-cmb-ch .san-cmb-ic{width:28px;height:28px;border-radius:50%}",
+    ".san-scope .san-cmb-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:#fff;background:var(--k,#8E8A86)}.san-scope .san-cmb-g .san-pv-kf{margin-bottom:2px}",
+    ".san-scope .san-cmb-f{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;box-sizing:border-box;padding:9px 4px;margin:0 -2px;border:0;border-top:1px solid rgba(62,63,63,.08);border-radius:0;background:none;text-align:left;cursor:pointer;font:inherit;color:#3E3F3F}.san-scope .san-pv-kf+.san-cmb-f{border-top:0}.san-scope .san-cmb-f>div{flex:1;min-width:0}.san-scope .san-cmb-f b{display:block;font:600 14px/1.35 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}.san-scope .san-cmb-f em{display:block;margin-top:2px;font:500 11.5px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-cmb-f .ir{flex:none;font:400 20px Montserrat,system-ui,sans-serif;color:#B3ABA5}.san-scope .san-cmb-f:active{background:rgba(62,63,63,.05)}.san-scope .san-cmb-f.sel{background:rgba(233,130,106,.14);border-radius:12px}",
+    ".san-scope .san-pv-g[data-pv='buscar']>*{grid-column:1 / -1}.san-scope .san-cmb-f small{display:block;margin-top:3px;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#55524F;overflow-wrap:anywhere}",
+    ".san-scope .san-cmb-f mark{background:rgba(233,130,106,.24);color:inherit;border-radius:3px;padding:0 1px;margin:0 -1px;font-weight:700}",
+    ".san-scope .san-cmb-nada{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 18px}.san-scope .san-cmb-nada b{font:400 26px Valky,Georgia,serif}.san-scope .san-cmb-nada span{font:500 14px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-cmb-nota{margin:0;text-align:center;font:500 12px Montserrat,system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.3)}",
+    "@media (prefers-reduced-motion:reduce){.san-scope .san-cmb,.san-scope .san-cmb-cancela,.san-scope .san-pv-hoja header .t{transition:none}}",
     /* la entrada del bento vivo (.bv-c): de a uno, de chico, borroso y transparente a su lugar; solo al abrir o cambiar de vista */
     ".san-scope .san-pv-in{animation:sanPvIn .7s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--i,0) * 60ms)}@keyframes sanPvIn{from{opacity:0;transform:scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}",
     "@media (prefers-reduced-motion:reduce){.san-scope .san-pv-in{animation:sanPvSuave .25s ease both}@keyframes sanPvSuave{from{opacity:0}}}",
@@ -3597,7 +3615,7 @@
       '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-noti-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l san-noti-l"></div></div>');
     piedraEl.insertAdjacentHTML("beforebegin", '<button type="button" class="san-pendb" data-a="pend" data-fisica="bloque" data-material="vidrio" aria-label="Centro de mando" hidden>' + svg('<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/>', 20) + '<i class="san-badge"></i></button>');
     ov.insertAdjacentHTML("beforeend", '<div class="san-pend san-pv-hoja" role="dialog" aria-label="Centro de mando"><header><div class="t"><b>Centro de mando</b><small>Lo que decides, pruebas y lees</small></div>' +
-      '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header><div class="san-pend-l"></div></div>');
+      '<span class="san-pv-roca" aria-hidden="true"></span><button type="button" class="san-hb san-pend-x" aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></header>' + cmbHtml() + '<div class="san-pend-l"></div><div class="san-cmb-r" aria-live="polite"></div></div>');
     root.appendChild(ov);
     var velo = d.createElement("div"); velo.className = "san-velo"; velo.setAttribute("aria-hidden", "true"); root.appendChild(velo);   // el velo de la escena, en su capa (debajo de la de vuelo)
     var mcap = d.createElement("div"); mcap.className = "san-mcap"; mcap.setAttribute("aria-hidden", "true"); ov.appendChild(mcap); E.mcap = mcap;   // el karaoke con Alma minimizada (mcapPinta); en la capa de la llamada, que la escena del inicio no esconde
@@ -3613,6 +3631,7 @@
     pb.addEventListener("pointercancel", function () { pbDown = false; });
     pb.addEventListener("click", function (e) { e.stopPropagation(); });
     ov.querySelector(".san-pend-x").onclick = function () { pendAbrir(false); };
+    cmbPreparar(ov.querySelector(".san-pend.san-pv-hoja"));   // el Buscador del Centro de mando
     var nb = ov.querySelector('[data-a="noti"]');
     nb.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); nb.addEventListener("click", function (e) { e.stopPropagation(); notiAbrir(true); });
     ov.querySelector(".san-noti-x").onclick = function () { notiAbrir(false); };
@@ -4060,13 +4079,14 @@
     /* las pruebas (#1063) no suman al globo, pero el botón sigue a la vista para llegar a ellas */
     b.hidden = !n && !np && !hayN && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("pend") && !pendOcupado()) pendLista();
+    cmbAlDia();
   }
   /* mientras respondes una tarjeta (escribiendo, grabando o leyendo la confirmación) la lista no se repinta sola */
   function pendOcupado() {
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
   }
-  function pendAbrir(on) { if (on) { AL.pvAntes = notiVisto(); PV.entrar = true; pendLista(); } else { PV.dec = null; PV.esfera = null; PV.abierto = null; } var ya = rocaEnHoja(); E.ov.classList.toggle("pend", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); revCargar(); pvPrecargar(400); } }
+  function pendAbrir(on) { if (on) { AL.pvAntes = notiVisto(); PV.entrar = true; pendLista(); } else { PV.dec = null; PV.esfera = null; PV.abierto = null; cmbSalir(); CMB.pedido = false; } var ya = rocaEnHoja(); E.ov.classList.toggle("pend", on); hoja(); if (ya !== rocaEnHoja()) rocaHoja(on); if (on) { avisoDatos(); pendCargar(); if (notiUnida()) notiCargar(); revCargar(); pvPrecargar(400); } }
   /* Notificaciones unida a Pendientes (Juan, 4-dic-2026: «Notificaciones todavía tiene su botón independiente. Ya habíamos
      dicho que lo íbamos a unir a pendientes»): con Pendientes y Notificaciones en la misma página, la campana suelta no
      existe; Notificaciones es una pestaña de Pendientes y sus nuevas suman al número del botón. */
@@ -4119,7 +4139,7 @@
       if (!(r && r.igual && AL.notiCargado)) notiAplicar(r);
     }, function () {});
   }
-  function notiAplicar(r) { if (r && r.ok) { AL.notiCargado = true; AL.noti = r.lista || []; AL.notiData = r.items && r.areas ? r : null; notiPintar(); } }
+  function notiAplicar(r) { if (r && r.ok) { AL.notiCargado = true; AL.noti = r.lista || []; AL.notiData = r.items && r.areas ? r : null; notiPintar(); cmbAlDia(); } }
   function notiPintar() {
     aviseDatos(); avisoDatos();
     var b = E.ov.querySelector('[data-a="noti"]'), v = notiVisto(), n = ((AL.notiData && AL.notiData.items) || AL.noti || []).filter(function (x) { return x.ts > v; }).length;
@@ -4448,7 +4468,7 @@
     mg.appendChild(vb); mg.appendChild(pvEl("span", "", "› " + pvNombre(D, g.k))); l.appendChild(mg);
     var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "esfera");
     g.proyectos.forEach(function (p) {
-      var c = pvEl("div", "san-pv-card san-vidrio"); c.style.setProperty("--c", pvColor(g.k)); c.setAttribute("data-col", "2");
+      var c = pvEl("div", "san-pv-card san-vidrio"); c.style.setProperty("--c", pvColor(g.k)); c.setAttribute("data-col", "2"); c.setAttribute("data-sub", p.nombre);
       pvCabeza(c, pvNombre(D, g.k), pvColor(g.k), p.items.length);
       c.appendChild(pvEl("h3", "", p.nombre));
       pvFilas(c, p.items, D);
@@ -4565,7 +4585,7 @@
       if (r && r.ok) { AL.prHist = r; AL.prHistFoto = 0; }
       else if (!(AL.prHist && AL.prHist.ok && !AL.prHist.copia)) { AL.prHist = { ok: false, error: (r && r.error) || "" }; AL.prHistFoto = 0; }
       if (E.ov && E.ov.classList.contains("pend") && PV.vista === "pruebas" && !pendOcupado()) pendLista();
-      phIrA();
+      cmbAlDia(); phIrA();
     };
     Promise.resolve(cfg.pruebas.historial(quiere ? {} : { primeros: PH_PRIMEROS })).then(fin, function () { fin(null); });
   }
@@ -4675,6 +4695,7 @@
       PV.mapCargando = false; AL.mapasT = Date.now();
       if (r && r.ok) { AL.mapas = r; AL.mapasFoto = 0; } else if (!(AL.mapas && AL.mapas.ok && !AL.mapas.copia)) { AL.mapas = { ok: false }; AL.mapasFoto = 0; }
       if (E.ov && E.ov.classList.contains("pend") && PV.vista === "mapas" && !pendOcupado()) pendLista();
+      cmbAlDia();
     };
     Promise.resolve(cfg.mapas.lista()).then(fin, function () { fin(null); });
   }
@@ -4729,6 +4750,7 @@
       PV.repCargando = false; AL.reportesT = Date.now();
       if (r && r.ok) AL.reportes = r; else if (!(AL.reportes && AL.reportes.ok)) AL.reportes = { ok: false };
       if (E.ov && E.ov.classList.contains("pend") && PV.vista === "reportes" && !pendOcupado()) pendLista();
+      cmbAlDia();
     };
     Promise.resolve(cfg.reportes.lista()).then(fin, function () { fin(null); });
   }
@@ -5184,6 +5206,317 @@
     for (var i = 0; i < 3; i++) { var c = d.createElement("div"); c.className = "san-esq"; c.innerHTML = "<i></i><i></i><i></i>"; l.appendChild(c); }
   }
   /* La pestaña Notificaciones de Pendientes: lo que llegó, igual que el panel de antes; al verla, queda vista */
+  /* ── Buscador del Centro de mando (Juan, 11-dic-2026: «El centro de mando tiene que tener un buscador similar al buscador
+     que existe en Files de iOS»). Como el de Archivos:
+     · El campo redondeado con su lupa y «Buscar», bajo el título. Al bajar la lista se esconde y se asoma al volver a
+       subir; mientras buscas queda fijo. Al tocarlo el título se recoge y sale «Cancelar» a la derecha.
+     · Antes de escribir: «Recientes» (las últimas búsquedas de este aparato, cada una se quita o «Borrar» todas) y
+       «Sugerencias», una ficha por tipo de lo que el Centro de mando tiene: tocarla busca solo ese tipo (la ficha queda
+       dentro del campo y se quita con su × o borrando hacia atrás).
+     · Al escribir: los resultados en vivo, agrupados por tipo (CMB_TIPOS), con lo que coincide resaltado, sin distinguir
+       tildes ni mayúsculas; arriba el alcance «Todo · la pestaña donde estabas» (como «Recientes / Esta carpeta»).
+     · Tocar un resultado lo abre donde ya vive: cmbAbrir hace lo mismo que su fila en su pestaña. Sin resultados, lo dice.
+     · Busca en lo que el Centro de mando ya tiene (pvJuntar, Pruebas, Mapas y Reportes): ninguna llamada nueva al Hub. Lo
+       que una pestaña carga aparte se pide una vez al empezar a buscar, con su acción de siempre (phTodo, mapCargar,
+       repCargar), y los resultados se ponen al día solos cuando llega (cmbAlDia).
+     · Igual en el teléfono, el iPad y la computadora. En el Modo escritorio, ⌘F (o Ctrl F) o / enfoca el campo; ↑ ↓ eligen,
+       Enter abre y Esc borra o sale. Revisión: .github/buscador-centro.js. */
+  var CMB_TIPOS = [["decidir", "Decidir", "#D9674F"], ["prueba", "Pruebas", "#4F6F9E"], ["proyecto", "Proyectos", "#6F6867"], ["noti", "Notificaciones", "#8E8A86"], ["curso", "En curso", "#D97A22"], ["mapa", "Mapas", "#E9826A"], ["reporte", "Reportes", "#2F6B47"]];
+  var CMB_ICO = {
+    decidir: '<path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.2.9-1.2 1.7v.5"/><path d="M12 17.3v.2"/>',
+    prueba: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    proyecto: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    noti: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    curso: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/>',
+    mapa: '<path d="M9 4.5l-5 2v13l5-2 6 2 5-2v-13l-5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+    reporte: '<path d="M5 19.5V11M10 19.5V5M15 19.5v-6M20 19.5V8"/>',
+    lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
+  };
+  var CMB_VISTAS = { temas: "Temas", tareas: "Tareas", pruebas: "Pruebas", mapas: "Mapas", reportes: "Reportes" };
+  var CMB = { on: false, q: "", tipo: "", alc: "todo", vista: "", sel: 0, pedido: false, filas: [], oculto: false, y: 0, sube: 0, hj: null };
+  /* Puro: el texto sin tildes y en minúsculas (s) y, por cada letra, de qué letra del original sale (m: para resaltar). */
+  function cmbPlano(t) {
+    t = String(t == null ? "" : t); var s = "", m = [];
+    for (var i = 0; i < t.length; i++) {
+      var n = t.charAt(i).toLowerCase(); try { n = n.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e) {}
+      for (var j = 0; j < n.length; j++) { s += n.charAt(j); m.push(i); }
+    }
+    return { s: s, m: m };
+  }
+  function cmbPalabras(q) { return cmbPlano(q).s.split(/\s+/).filter(Boolean); }
+  /* Puro: el texto original en trozos [texto, coincide], con cada palabra de la búsqueda marcada donde aparece. */
+  function cmbTrozos(t, pal) {
+    t = String(t == null ? "" : t); var P = cmbPlano(t), marca = [], out = [];
+    (pal || []).forEach(function (w) {
+      if (!w) return;
+      for (var i = P.s.indexOf(w); i >= 0; i = P.s.indexOf(w, i + w.length)) { var fin = P.m[i + w.length - 1]; for (var k = P.m[i]; k <= fin; k++) marca[k] = 1; while (fin + 1 < t.length && /[̀-ͯ]/.test(t.charAt(fin + 1))) marca[++fin] = 1; }
+    });
+    for (var i = 0; i < t.length; i++) { var on = !!marca[i], u = out[out.length - 1]; if (u && u[1] === on) u[0] += t.charAt(i); else out.push([t.charAt(i), on]); }
+    return out;
+  }
+  /* Puro: todo lo que el Centro de mando tiene, en una sola forma para buscar: { t (tipo de CMB_TIPOS), id, titulo, sub,
+     mas (más texto donde buscar), ts, k (proyecto), en (las vistas donde vive) } más lo de su pestaña: x (de pvJuntar),
+     h (de Pruebas), ref (de Mapas o Reportes). o = { D, noti, cola, prHist, mapas, reportes }; la copia del teléfono no
+     entra (sin ids ni textos, no se abre). */
+  function cmbFuentes(o) {
+    o = o || {}; var D = o.D || {}, L = [], TT = { temas: 1, tareas: 1 }, nom = {}, por = {}, orden = [], pr = {};
+    (D.proyectos || []).forEach(function (z) { nom[z.k] = z.n; });
+    var J = pvJuntar(D, o.noti || [], o.cola || []).filter(function (x) { return !(x.p && x.p.copia) && x.titulo; });
+    J.forEach(function (x) { var r = x.p && x.p.ruta; if (r && r.k && !nom[r.k] && r.proyecto) nom[r.k] = r.proyecto; });
+    var nombre = function (k) { return nom[k] || "Sin proyecto"; };
+    J.forEach(function (x) {
+      var t = { decidir: "decidir", probar: "prueba", leer: "noti", curso: "curso" }[x.tipo], p = x.p || {};
+      var it = { t: t, id: x.id, titulo: String(x.titulo), sub: nombre(x.k) + (x.proyecto ? " › " + x.proyecto : ""), ts: x.ts || 0, k: x.k, x: x,
+        mas: [p.resumen, p.texto !== x.titulo ? p.texto : "", p.linea, p.etiqueta].filter(function (z) { return typeof z === "string" && z; }).join(" "),
+        en: t === "prueba" ? { temas: 1, tareas: 1, pruebas: 1 } : TT };
+      if (t === "prueba") pr[x.id] = it;
+      L.push(it);
+      var g = por[x.k]; if (!g) { g = por[x.k] = { n: 0, subs: [] }; orden.push(x.k); }
+      g.n++; if (x.proyecto && g.subs.indexOf(x.proyecto) < 0) g.subs.push(x.proyecto);
+    });
+    /* Proyectos y subproyectos: los mismos de Temas (los que tienen algo) */
+    orden.forEach(function (k) {
+      var g = por[k], nm = nombre(k);
+      L.push({ t: "proyecto", id: "p:" + k, titulo: nm, sub: (g.n === 1 ? "1 cosa" : g.n + " cosas") + (g.subs.length ? " · " + g.subs.join(", ") : ""), ts: 0, k: k, en: TT });
+      g.subs.forEach(function (s) { L.push({ t: "proyecto", id: "p:" + k + "›" + s, titulo: s, sub: nm, ts: 0, k: k, sp: s, en: TT }); });
+    });
+    var H = o.prHist;
+    if (H && H.ok && !H.copia) {
+      var tn = {}; (H.tipos || []).forEach(function (z) { tn[z.k] = z.n; });
+      (H.lista || []).concat(H.archivo || []).forEach(function (x) {
+        if (!x || x.copia || !x.id) return;
+        if (pr[x.id]) { pr[x.id].h = x; return; }   // la misma prueba que ya está en Probar: una sola fila
+        L.push({ t: "prueba", id: String(x.id), titulo: String(x.titulo || "Prueba"), sub: [x.proyecto, tn[x.tipo]].filter(Boolean).join(" · "), mas: x.linea || "", ts: x.desde || x.ts || 0, en: { pruebas: 1 }, h: x });
+      });
+    }
+    var M = o.mapas;
+    if (M && M.ok && !M.copia) (M.mapas || []).forEach(function (x) { if (x && x.id && !x.copia) L.push({ t: "mapa", id: "m:" + x.id, titulo: String(x.titulo || "Mapa"), sub: x.esfera || "", mas: x.resumen || "", ts: 0, en: { mapas: 1 }, ref: x }); });
+    var R = o.reportes;
+    if (R && R.ok) (R.reportes || []).forEach(function (x) { if (x && x.id) L.push({ t: "reporte", id: "r:" + x.id, titulo: String(x.titulo || "Reporte"), sub: (x.proyecto || "Otro") + " › " + (x.tema || "General"), mas: x.linea || "", ts: x.ultima || 0, en: { reportes: 1 }, ref: x }); });
+    return L;
+  }
+  /* Puro: los resultados de q, agrupados por tipo en el orden de CMB_TIPOS: [{ k, n, items }]. o = { tipo (solo ese tipo),
+     alcance ("todo" o la vista donde estabas: solo lo que vive en ella) }. Cada palabra tiene que estar en el título, la
+     línea de abajo o su texto; primero lo que empieza con la búsqueda, luego lo que la tiene en el título, luego lo demás;
+     y en cada uno, lo más nuevo primero. Sin palabras ni tipo, nada. */
+  function cmbBuscar(q, items, o) {
+    o = o || {}; var pal = cmbPalabras(q), G = {};
+    if (!pal.length && !o.tipo) return [];
+    (items || []).forEach(function (x) {
+      if (o.tipo && x.t !== o.tipo) return;
+      if (o.alcance && o.alcance !== "todo" && !(x.en && x.en[o.alcance])) return;
+      var tit = cmbPlano(x.titulo).s, todo = tit + " \n " + cmbPlano(x.sub).s + " \n " + cmbPlano(x.mas).s;
+      if (!pal.every(function (w) { return todo.indexOf(w) >= 0; })) return;
+      var r = !pal.length ? 1 : pal.every(function (w) { return tit.indexOf(w) >= 0; }) ? (tit.indexOf(pal[0]) === 0 ? 0 : 1) : 2;
+      (G[x.t] || (G[x.t] = [])).push({ x: x, r: r });
+    });
+    return CMB_TIPOS.filter(function (t) { return G[t[0]]; }).map(function (t) {
+      return { k: t[0], n: t[1], items: G[t[0]].sort(function (a, b) { return (a.r - b.r) || ((b.x.ts || 0) - (a.x.ts || 0)); }).map(function (z) { return z.x; }) };
+    });
+  }
+  /* Tocar un resultado = tocar su fila en su pestaña. Lo que vive dentro de Temas o Tareas (Decidir, un proyecto, una
+     notificación, una prueba que no se prueba) cierra la búsqueda y se abre ahí; lo que se abre encima (la prueba guiada,
+     un prototipo, un mapa, un reporte, un pedido en curso) deja la búsqueda como estaba, como en Archivos. */
+  function cmbAbrir(it) {
+    if (!it) return;
+    cmbRecordar(CMB.q);
+    var x = it.x;
+    if (it.t === "prueba") {
+      if (it.h && (CMB.vista === "pruebas" || !x || x.p.estado !== "por probar")) { phAbrir(it.h); return; }   // como su fila en Pruebas
+      if (x.p.estado === "por probar") { revMarcar([x.id]); pruebaAbrir(x.p); return; }   // como su fila en Temas
+    }
+    if (it.t === "curso") { if (cfg.cola && cfg.cola.abrir) cfg.cola.abrir(x.id); return; }
+    if (it.t === "mapa") { cfg.mapas.abrir(it.ref.id); return; }
+    if (it.t === "reporte") { if (!it.ref.fijo) revMarcar(["rep:" + it.ref.id]); cfg.reportes.abrir(it.ref.abrir); return; }
+    cmbSalir();
+    PV.apag = {}; PV.entrar = true;
+    if (PV.vista !== "temas" && PV.vista !== "tareas") PV.vista = pvVistaGuardada();
+    if (it.t === "decidir") { revMarcar([x.id]); PV.dec = x.id; pendLista(); pvArriba(); return; }
+    PV.dec = null;
+    if (it.t === "proyecto") { PV.vista = "temas"; PV.esfera = it.k; pendLista(); pvArriba(); if (it.sp) cmbMostrar("data-sub", it.sp); return; }
+    if (it.t === "noti") { revMarcar([x.id]); PV.abierto = x.id; }
+    if (PV.vista === "temas") PV.esfera = x.k;   // en Temas vive dentro de su proyecto; en Tareas, en su lista
+    pendLista(); pvArriba();
+    cmbMostrar("data-id", x.id, it.t === "prueba");
+  }
+  /* Lo abierto, a la vista y marcado un momento (.san-visto) */
+  function cmbMostrar(atr, v, abre) {
+    var l = E.ov && E.ov.querySelector(".san-pend:not(.san-noti) .san-pend-l"); if (!l) return;
+    var el = [].filter.call(l.querySelectorAll("[" + atr + "]"), function (z) { return z.getAttribute(atr) === String(v); })[0]; if (!el) return;
+    if (abre) el.classList.add("abierta");
+    try { el.scrollIntoView({ block: "center", behavior: quieto() ? "auto" : "smooth" }); } catch (e) { el.scrollIntoView(); }
+    el.classList.add("san-visto"); setTimeout(function () { el.classList.remove("san-visto"); }, 1600);   // la marca dura 1,6 s
+  }
+  function cmbRecientes() { try { var l = JSON.parse(localStorage.getItem("sa_cmb_recientes") || "[]"); return Array.isArray(l) ? l.filter(function (s) { return typeof s === "string" && s; }).slice(0, 8) : []; } catch (e) { return []; } }
+  function cmbGuardar(l) { try { localStorage.setItem("sa_cmb_recientes", JSON.stringify(l.slice(0, 8))); } catch (e) {} }
+  function cmbRecordar(q) { q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2) return; var p = cmbPlano(q).s; cmbGuardar([q].concat(cmbRecientes().filter(function (s) { return cmbPlano(s).s !== p; }))); }
+  function cmbOlvidar(q) { cmbGuardar(q == null ? [] : cmbRecientes().filter(function (s) { return s !== q; })); }
+  /* Los tipos que esta página tiene (las Sugerencias) y lo que hay para buscar, de lo ya cargado */
+  function cmbHay() { return { decidir: 1, prueba: !!(cfg.pruebas || phHay()), proyecto: 1, noti: notiUnida(), curso: !!cfg.cola, mapa: mapHay(), reporte: repHay() }; }
+  function cmbDatos() {
+    var D = AL.pendData || {}; if (D.pruebas && !cfg.pruebas) D = Object.assign({}, D, { pruebas: null });
+    return cmbFuentes({ D: D, noti: notiUnida() ? notiTodas() : [], cola: cfg.cola ? pvCola() : [], prHist: phHay() ? AL.prHist : null, mapas: mapHay() ? AL.mapas : null, reportes: repHay() ? AL.reportes : null });
+  }
+  function cmbHtml() {
+    return '<div class="san-cmb" role="search"><div class="san-cmb-fila"><label class="san-cmb-campo">' + svg(CMB_ICO.lupa, 17) +
+      '<span class="san-cmb-ficha" hidden><span></span><button type="button" aria-label="Quitar el tipo">' + svg('<path d="M7 7l10 10M17 7L7 17"/>', 12) + '</button></span>' +
+      '<input type="search" placeholder="Buscar" aria-label="Buscar en el Centro de mando" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">' +
+      '<button type="button" class="san-cmb-borra" aria-label="Borrar la búsqueda" hidden>' + svg('<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M9 9l6 6M15 9l-6 6" stroke="#fff"/>', 17) + '</button></label>' +
+      '<button type="button" class="san-cmb-cancela" tabindex="-1">Cancelar</button></div>' +
+      '<div class="san-seg san-cmb-alc" role="tablist" aria-label="Dónde buscar" hidden><button type="button" role="tab" data-alc="todo">Todo</button><button type="button" role="tab" data-alc="vista"></button></div></div>';
+  }
+  function cmbInp() { return CMB.hj && CMB.hj.querySelector(".san-cmb input"); }
+  function cmbPreparar(hj) {
+    if (!hj) return; CMB.hj = hj;
+    var caja = hj.querySelector(".san-cmb"), inp = caja.querySelector("input"), lst = hj.querySelector(".san-pend-l"), r = hj.querySelector(".san-cmb-r");
+    inp.addEventListener("focus", cmbEntrar);
+    inp.addEventListener("input", function () { CMB.q = inp.value; CMB.sel = 0; cmbPintar(); });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (CMB.q || CMB.tipo) { CMB.q = inp.value = ""; CMB.tipo = ""; cmbPintar(); } else cmbSalir(); return; }
+      if (e.key === "Backspace" && !inp.value && CMB.tipo) { CMB.tipo = ""; cmbPintar(); return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!CMB.filas.length) return; e.preventDefault(); cmbSel(CMB.sel + (e.key === "ArrowDown" ? 1 : -1), true); return; }
+      if (e.key === "Enter") { e.preventDefault(); var f = CMB.filas[CMB.sel] || CMB.filas[0]; if (f) cmbAbrir(f.it); else { cmbRecordar(CMB.q); inp.blur(); } }
+    });
+    var quieto0 = function (b) { b.addEventListener("pointerdown", function (e) { e.preventDefault(); }); };   // tocarlo no le quita el teclado al campo
+    var borra = caja.querySelector(".san-cmb-borra"); quieto0(borra);
+    borra.onclick = function () { CMB.q = inp.value = ""; CMB.tipo = ""; CMB.sel = 0; cmbPintar(); try { inp.focus(); } catch (e) {} };
+    var fx = caja.querySelector(".san-cmb-ficha button"); quieto0(fx);
+    fx.onclick = function () { CMB.tipo = ""; CMB.sel = 0; cmbPintar(); try { inp.focus(); } catch (e) {} };
+    caja.querySelector(".san-cmb-cancela").onclick = function () { cmbSalir(); };
+    [].forEach.call(caja.querySelectorAll(".san-cmb-alc button"), function (b) { quieto0(b); b.onclick = function () { CMB.alc = b.getAttribute("data-alc"); CMB.sel = 0; cmbPintar(); }; });
+    /* Al bajar la lista el campo se esconde; al volver a subir (o arriba del todo) se asoma. Mientras buscas, queda fijo. */
+    lst.addEventListener("scroll", function () {
+      if (CMB.on) return;
+      var y = lst.scrollTop, dy = y - CMB.y; CMB.y = y; CMB.sube = dy < 0 ? CMB.sube - dy : 0;
+      var o = y < 8 || CMB.sube > 36 ? false : y > 48 && dy > 0 ? true : CMB.oculto;
+      if (o !== CMB.oculto) { CMB.oculto = o; caja.classList.toggle("oculto", o); }
+    }, { passive: true });
+    r.addEventListener("touchmove", function () { if (d.activeElement === inp) inp.blur(); }, { passive: true });   // como en Archivos: deslizar los resultados baja el teclado
+    /* Modo escritorio: ⌘F (o Ctrl F) o / enfoca el buscador con el Centro de mando abierto */
+    d.addEventListener("keydown", function (e) {
+      if (!E.ov || !E.ov.classList.contains("pend") || E.ov.classList.contains("chat")) return;
+      var m = d.documentElement.getAttribute("data-modo"); if (m && m !== "escritorio") return;
+      var a = d.activeElement, escribe = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.nodeName));
+      if (((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === "f" || e.key === "F")) || (e.key === "/" && !escribe && !e.metaKey && !e.ctrlKey && !e.altKey)) { e.preventDefault(); cmbFoco(); }
+    });
+  }
+  function cmbFoco() { var inp = cmbInp(); if (!inp) return; CMB.oculto = false; inp.closest(".san-cmb").classList.remove("oculto"); try { inp.focus(); inp.select(); } catch (e) {} }
+  function cmbEntrar() {
+    if (CMB.on || !CMB.hj) return;
+    CMB.on = true; CMB.vista = PV.vista; CMB.alc = "todo"; CMB.sel = 0; CMB.oculto = false;
+    CMB.hj.querySelector(".san-cmb").classList.remove("oculto"); CMB.hj.classList.add("cmb-on");
+    if (!CMB.pedido) {   // lo que una pestaña carga aparte, una vez, con su acción de siempre
+      CMB.pedido = true;
+      if (phHay() && !(AL.prHist && AL.prHist.ok && !AL.prHist.copia && !AL.prHist.parcial)) phTodo();
+      if (mapHay() && !(AL.mapas && AL.mapas.ok && !AL.mapas.copia)) mapCargar();
+      if (repHay() && !(AL.reportes && AL.reportes.ok)) repCargar();
+    }
+    cmbPintar();
+  }
+  function cmbSalir() {
+    if (!CMB.hj) return;
+    var inp = cmbInp(), r = CMB.hj.querySelector(".san-cmb-r");
+    CMB.on = false; CMB.q = ""; CMB.tipo = ""; CMB.sel = 0; CMB.filas = [];
+    if (inp) { inp.value = ""; if (d.activeElement === inp) inp.blur(); }
+    CMB.hj.classList.remove("cmb-on"); if (r) r.innerHTML = "";
+    cmbCampo();
+  }
+  function cmbAlDia() { if (CMB.on) cmbPintar(); }
+  /* El campo según el estado: la ficha del tipo, la × de borrar y el alcance (Todo · la pestaña) */
+  function cmbCampo() {
+    var caja = CMB.hj && CMB.hj.querySelector(".san-cmb"); if (!caja) return;
+    var t = CMB_TIPOS.filter(function (z) { return z[0] === CMB.tipo; })[0], fi = caja.querySelector(".san-cmb-ficha");
+    fi.hidden = !t; if (t) fi.firstChild.textContent = t[1];
+    caja.querySelector(".san-cmb-borra").hidden = !(CMB.q || CMB.tipo);
+    
+    var al = caja.querySelector(".san-cmb-alc"), vn = CMB_VISTAS[CMB.vista];
+    al.hidden = !(CMB.on && (cmbPalabras(CMB.q).length || CMB.tipo) && vn);
+    if (vn) al.lastChild.textContent = vn;
+    [].forEach.call(al.children, function (b) { var on = b.getAttribute("data-alc") === CMB.alc; b.className = on ? "on" : ""; b.setAttribute("aria-selected", String(on)); });
+  }
+  function cmbPintar() {
+    var r = CMB.hj && CMB.hj.querySelector(".san-cmb-r"); if (!r || !CMB.on) return;
+    cmbCampo();
+    var antes = CMB.filas[CMB.sel] && CMB.filas[CMB.sel].it.id;
+    r.innerHTML = ""; CMB.filas = [];
+    var pal = cmbPalabras(CMB.q);
+    if (!pal.length && !CMB.tipo) { cmbInicio(r); return; }
+    var G = cmbBuscar(CMB.q, cmbDatos(), { tipo: CMB.tipo, alcance: CMB.alc === "vista" ? CMB.vista : "todo" });
+    var trae = [phHay() && (PV.phCargando || !(AL.prHist && AL.prHist.ok)) ? "Pruebas" : "", mapHay() && (PV.mapCargando || !(AL.mapas && AL.mapas.ok)) ? "Mapas" : "", repHay() && (PV.repCargando || !(AL.reportes && AL.reportes.ok)) ? "Reportes" : ""].filter(Boolean);
+    if (!G.length) {
+      var v = pvEl("div", "san-pend-v san-cmb-nada"), qq = CMB.q.trim();
+      v.appendChild(pvEl("b", "", "Sin resultados"));
+      v.appendChild(pvEl("span", "", qq ? "Nada coincide con «" + qq + "»" + (CMB.tipo || CMB.alc !== "todo" ? " aquí." : ".") : "No hay nada de este tipo."));
+      if (CMB.alc !== "todo" || CMB.tipo) { var en = pvEl("button", "san-prh-otra", "Buscar en todo"); en.type = "button"; en.onclick = function () { CMB.alc = "todo"; CMB.tipo = ""; cmbPintar(); }; v.appendChild(en); }
+      r.appendChild(v);
+    } else {
+      var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "buscar");
+      G.forEach(function (g) {
+        var t = CMB_TIPOS.filter(function (z) { return z[0] === g.k; })[0], c = pvEl("div", "san-pv-card san-vidrio san-cmb-g"); c.setAttribute("data-col", "2"); c.setAttribute("data-tipo", g.k);
+        pvCabeza(c, g.n, t[2], g.items.length);
+        g.items.slice(0, 40).forEach(function (it) { c.appendChild(cmbFila(it, pal)); });
+        if (g.items.length > 40) c.appendChild(pvEl("div", "san-pv-mas", "y " + (g.items.length - 40) + " más: escribe otra palabra para afinar"));
+        grid.appendChild(c);
+      });
+      r.appendChild(grid);
+    }
+    if (trae.length) r.appendChild(pvEl("p", "san-cmb-nota", "Trayendo " + trae.join(" y ") + "…"));
+    var i = 0; CMB.filas.forEach(function (f, j) { if (f.it.id === antes) i = j; }); cmbSel(i, false);
+  }
+  function cmbSel(i, ver) {
+    if (!CMB.filas.length) { CMB.sel = 0; return; }
+    CMB.sel = Math.max(0, Math.min(CMB.filas.length - 1, i));
+    var esc = d.documentElement.getAttribute("data-modo") === "escritorio";   // la fila elegida solo se marca con teclado
+    CMB.filas.forEach(function (f, j) { f.b.classList.toggle("sel", esc && j === CMB.sel); });
+    if (ver) { var b = CMB.filas[CMB.sel].b; b.classList.add("sel"); try { b.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+  }
+  /* Puro: si alguna palabra está solo en el texto de adentro (mas), un trozo corto de ese texto alrededor de ella; si no, "". */
+  function cmbExtracto(it, pal) {
+    var vis = cmbPlano((it.titulo || "") + " \n " + (it.sub || "")).s, P = cmbPlano(it.mas || "");
+    var w = (pal || []).filter(function (x) { return vis.indexOf(x) < 0 && P.s.indexOf(x) >= 0; })[0]; if (!w) return "";
+    var t = String(it.mas), i = P.m[P.s.indexOf(w)], a = Math.max(0, i - 30), b = Math.min(t.length, i + w.length + 60);
+    return (a ? "…" : "") + t.slice(a, b).replace(/\s+/g, " ").trim() + (b < t.length ? "…" : "");
+  }
+  function cmbResalta(el, t, pal) { cmbTrozos(t, pal).forEach(function (z) { el.appendChild(z[1] ? pvEl("mark", "", z[0]) : d.createTextNode(z[0])); }); return el; }
+  function cmbFila(it, pal) {
+    var t = CMB_TIPOS.filter(function (z) { return z[0] === it.t; })[0], b = pvEl("button", "san-cmb-f"); b.type = "button"; b.setAttribute("data-id", it.id); b.setAttribute("data-tipo", it.t);
+    var ic = pvEl("span", "san-cmb-ic"); ic.style.setProperty("--k", t[2]); ic.innerHTML = svg(CMB_ICO[it.t], 16); b.appendChild(ic);
+    var dv = pvEl("div"); dv.appendChild(cmbResalta(pvEl("b"), it.titulo, pal));
+    var sub = [it.sub, it.ts ? pvHace(it.ts) : ""].filter(Boolean).join(" · "); if (sub) dv.appendChild(cmbResalta(pvEl("em"), sub, pal));
+    var ex = cmbExtracto(it, pal); if (ex) dv.appendChild(cmbResalta(pvEl("small"), ex, pal));   // lo que coincide en su texto, a la vista
+    b.appendChild(dv); b.appendChild(pvEl("span", "ir", "›"));
+    b.onclick = function () { tocado(b); cmbAbrir(it); };
+    CMB.filas.push({ b: b, it: it });
+    return b;
+  }
+  /* Antes de escribir: Recientes y Sugerencias */
+  function cmbInicio(r) {
+    var rec = cmbRecientes(), inp = cmbInp();
+    if (rec.length) {
+      var h = pvEl("div", "san-cmb-h"); h.appendChild(pvEl("b", "", "Recientes"));
+      var br = pvEl("button", "", "Borrar"); br.type = "button"; br.onclick = function () { cmbOlvidar(null); cmbPintar(); }; h.appendChild(br); r.appendChild(h);
+      var c = pvEl("div", "san-pv-card san-vidrio san-cmb-rec"); c.setAttribute("data-cmb", "recientes");
+      rec.forEach(function (q) {
+        var f = pvEl("div", "san-cmb-rf"), b = pvEl("button", "san-cmb-rq"); b.type = "button"; b.innerHTML = svg(CMB_ICO.reloj, 16); b.appendChild(pvEl("span", "", q));
+        b.onclick = function () { CMB.q = q; if (inp) inp.value = q; CMB.sel = 0; cmbPintar(); };
+        var x = pvEl("button", "san-cmb-rx"); x.type = "button"; x.setAttribute("aria-label", "Quitar «" + q + "» de Recientes"); x.innerHTML = svg('<path d="M7 7l10 10M17 7L7 17"/>', 14);
+        x.onclick = function () { cmbOlvidar(q); cmbPintar(); };
+        f.appendChild(b); f.appendChild(x); c.appendChild(f);
+      });
+      r.appendChild(c);
+    }
+    var hay = cmbHay(), tipos = CMB_TIPOS.filter(function (t) { return hay[t[0]]; });
+    var h2 = pvEl("div", "san-cmb-h"); h2.appendChild(pvEl("b", "", "Sugerencias")); r.appendChild(h2);
+    var sg = pvEl("div", "san-cmb-sug"); sg.setAttribute("data-cmb", "sugerencias");
+    tipos.forEach(function (t) {
+      var b = pvEl("button", "san-cmb-ch"); b.type = "button"; b.setAttribute("data-tipo", t[0]);
+      var ic = pvEl("span", "san-cmb-ic"); ic.style.setProperty("--k", t[2]); ic.innerHTML = svg(CMB_ICO[t[0]], 15); b.appendChild(ic); b.appendChild(d.createTextNode(t[1]));
+      b.onclick = function () { tocado(b); CMB.tipo = t[0]; CMB.sel = 0; cmbPintar(); if (inp && d.documentElement.getAttribute("data-modo") === "escritorio") try { inp.focus(); } catch (e) {} };
+      sg.appendChild(b);
+    });
+    r.appendChild(sg);
+  }
   function pendNoti(l) {
     if (!AL.notiVistoAntes || AL.notiTabVista !== true) AL.notiVistoAntes = notiVisto();
     AL.notiTabVista = true; notiMarcar();

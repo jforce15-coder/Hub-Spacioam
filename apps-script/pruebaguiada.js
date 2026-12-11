@@ -685,6 +685,58 @@ function pruebaNotaRendida_(adm, b) {
   notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { etapa: 'a_claudio', ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '' }));
   return { ok: !!(r && r.ok), pedido: !!(r && r.ok), error: r && !r.ok ? String(r.error || '') : '' };
 }
+/* LA TRANSCRIPCIÓN DE LAS NOTAS DE VOZ DE PRUEBAS (Juan, 11-dic-2026: tres notas quedaron sin texto o cortadas porque el
+   idioma no se forzaba). La ÚNICA función que pasa a texto una nota de voz de Pruebas (una nota, «Tu versión» o el robot
+   prueba_nota_retranscribir): siempre en español (ElevenLabs Scribe con language_code 'spa', como conferencia.js; si falla,
+   las otras vías también en español) y sin cortar (hasta PRUEBA_VOZ_MAX_ letras, los 10 minutos que acepta una nota). Lo revisa
+   .github/pruebas-transcripcion.js: nadie en Pruebas llama a transcribir_ ni a transcribirDiag_ por su cuenta. */
+var PRUEBA_VOZ_MAX_ = 10000;
+function pruebaTranscribir_(blob) { return String(transcribirDiag_(blob, { idioma: 'es', max: PRUEBA_VOZ_MAX_ }).texto || '').trim(); }
+/* Robot prueba_nota_retranscribir { adjunto_id, proyecto_id } (solo con el token del robot): vuelve a pasar a texto, con
+   pruebaTranscribir_, una nota de voz que ya está guardada en la carpeta de Pruebas y deja el texto entero donde estaba esa
+   nota: «Tu versión» de la elección o la nota del proyecto con ese audio (si no está en ninguna, la anexa como nota de voz)
+   y, si está, la nota del banco de la prueba (notas_banco: el prototipo solo que usa, pruebahistorial.js). No le avisa a
+   nadie (pruebaParaSesion_ no corre): quien lo pide lee el texto en la respuesta. Nada sale de Drive ni del Hub. */
+function pruebaNotaRetranscribir_(b) {
+  b = b || {};
+  var aid = String(b.adjunto_id || '').replace(/[^\w-]/g, '').slice(0, 80), pid = String(b.proyecto_id || '').replace(/^pr:/, '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (!aid || !pid) return { ok: false, error: 'Faltan adjunto_id y proyecto_id.' };
+  var f = null; try { f = DriveApp.getFileById(aid); } catch (e) { return { ok: false, error: 'No encuentro ese audio.' }; }
+  var car = pruebaCarpeta_().getId(), ps = f.getParents(), dentro = false; while (ps.hasNext()) if (ps.next().getId() === car) dentro = true;
+  if (!dentro) return { ok: false, error: 'Ese audio no es de la carpeta de Pruebas.' };
+  if (!/^audio\//.test(String(f.getMimeType() || '')) && !/^nota-de-voz-/.test(f.getName())) return { ok: false, error: 'Ese archivo no es una nota de voz.' };
+  var texto = pruebaTranscribir_(f.getBlob());
+  if (!texto) return { ok: false, error: 'No se pudo pasar a texto (mira el robot stt_estado).' };
+  var donde = [], m = null, soltar = null;
+  try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e), texto: texto }; }
+  try {
+    m = pruebaProyecto_(pid); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.', texto: texto };
+    m.ajustes = m.ajustes || [];
+    m.ajustes.forEach(function (a) {
+      if (!a || a.de !== 'juan' || !a.adjunto || a.adjunto.id !== aid) return;
+      if (a.tipo === 'eleccion' && a.opcion === PRUEBA_OTRA_) {
+        var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === a.grupo; })[0] || {};
+        a.version = texto; a.texto = 'Eligió su versión' + (gr.titulo ? ' en ' + gr.titulo : '') + ': «' + texto.slice(0, 400) + '»'; donde.push('eleccion:' + a.grupo);
+      } else { a.texto = texto; a.voz = true; donde.push('nota'); }
+    });
+    if (!donde.length) {
+      m.ajustes.push({ ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto, voz: true, donde: 'nota de voz vuelta a transcribir', adjunto: { id: aid, nombre: f.getName(), mime: String(f.getMimeType() || 'audio/mp4') } });
+      donde.push('nota nueva');
+    }
+    microGuardar_(m);
+    /* notas_banco: la misma nota en el banco de la prueba (lo que pruebas_lista muestra), con el tope de su propiedad */
+    var g = phGuion_(m) || {}, banco = String(g.banco || '').replace(/[^\w-]/g, '');
+    if (banco) {
+      var l = pvNotasCrudas_(banco), cambio = false;
+      l.forEach(function (e) { if (e && e.adjunto && e.adjunto.id === aid) { if (e.tipo === 'eleccion') e.version = texto.slice(0, 600); else e.texto = texto.slice(0, 600); cambio = true; } });
+      if (cambio) {
+        var sj = JSON.stringify(l); while (sj.length > 8500 && l.length > 1) { l.shift(); sj = JSON.stringify(l); }
+        PropertiesService.getScriptProperties().setProperty(PV_NOTAS_ + banco, sj); donde.push('notas_banco');
+      }
+    }
+  } finally { if (soltar) soltar(); }
+  return { ok: true, proyecto_id: pid, adjunto_id: aid, largo: texto.length, donde: donde, texto: texto };
+}
 /* La foto o el audio de una nota o de «Tu versión»: primero a Drive (pruebaArchivo_) y, si se pide y no hay texto, después a
    texto (si eso falla, queda el audio). Una sola regla para los dos caminos. → { adj, texto } | { error } */
 function pruebaAdjuntoTexto_(b, texto, pid) {
@@ -694,7 +746,7 @@ function pruebaAdjuntoTexto_(b, texto, pid) {
     if (ar.error) return { error: ar.error }; adj = ar;
   }
   if (adj && /^audio/.test(adj.mime) && !texto && (b.transcribir === true || b.transcribir === 'true')) {   // el audio ya está en Drive: pasarlo a texto no lo arriesga
-    try { texto = String(transcribir_(DriveApp.getFileById(adj.id).getBlob()) || '').trim().slice(0, 1500); } catch (e) { texto = ''; }
+    try { texto = pruebaTranscribir_(DriveApp.getFileById(adj.id).getBlob()); } catch (e) { texto = ''; }
   }
   return { adj: adj, texto: texto };
 }

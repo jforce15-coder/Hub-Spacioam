@@ -356,9 +356,11 @@
 
   /* ── Armar la capa (una vez, al abrir por primera vez) ── */
   function svg(path, extra) { return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (extra || "") + ">" + path + "</svg>"; }
+  /* La hoja de estilo, una vez: al abrir el Tablero o al armar la Tarjeta de la hora (sus paletas y sus colores --tbo-*) */
+  function hoja() { if (!d.getElementById("tbo-css") && d.head) { var st = d.createElement("style"); st.id = "tbo-css"; st.textContent = CSS; d.head.appendChild(st); } }
   function armar() {
     if (T.el) return T.el;
-    if (!d.getElementById("tbo-css")) { var st = d.createElement("style"); st.id = "tbo-css"; st.textContent = CSS; d.head.appendChild(st); }
+    hoja();
     var r = d.createElement("div"); r.className = "tbo"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Tablero");
     var rail = '<nav class="tbo-rail" aria-label="Menú del Tablero"><button type="button" class="tbo-volver" aria-label="Volver con Alma">' +
       svg('<path d="M15 5l-7 7 7 7"/>') + "Alma</button>" +
@@ -439,7 +441,8 @@
   function pendientes(tab) { try { if (w.SANav && SANav.pendientes) SANav.pendientes(tab || ""); else if (T.cfg.abrir) T.cfg.abrir(tab === "noti" ? "noti" : "pend"); } catch (e) {} }
 
   /* ── El reloj de paletas (prototipo v9) ── */
-  function Digito(cont) {
+  /* vivo(): fuera del Tablero (la Tarjeta de la hora), si la paleta está a la vista y puede girar */
+  function Digito(cont, vivo) {
     var el = d.createElement("div"); el.className = "tbo-dig"; var v = "0";
     el.innerHTML = '<div class="tbo-mitad tbo-arr"><span>0</span></div><div class="tbo-mitad tbo-aba"><span>0</span></div>'; cont.appendChild(el);
     var arr = el.querySelector(".tbo-arr span"), aba = el.querySelector(".tbo-aba span");
@@ -447,7 +450,7 @@
       forzar: function (n) { v = n; arr.textContent = aba.textContent = n; },
       poner: function (n) {
         if (n === v) return; var viejo = v; v = n;
-        if (RM || !T.abierto) { arr.textContent = aba.textContent = n; return; }
+        if (RM || !(T.abierto || (vivo && vivo()))) { arr.textContent = aba.textContent = n; return; }
         var fa = d.createElement("div"); fa.className = "tbo-mitad tbo-arr tbo-gira-a"; fa.innerHTML = "<span>" + viejo + "</span>";
         var fb = d.createElement("div"); fb.className = "tbo-mitad tbo-aba tbo-gira-b"; fb.innerHTML = "<span>" + n + "</span>";
         arr.textContent = n; el.appendChild(fa); el.appendChild(fb);
@@ -455,12 +458,11 @@
       }
     };
   }
-  function paletas(c) { var ds = []; for (var i = 0; i < 4; i++) { if (i === 2) { var s = d.createElement("span"); s.className = "tbo-dos"; s.textContent = ":"; c.appendChild(s); } ds.push(Digito(c)); } return ds; }
+  function paletas(c, vivo) { var ds = []; for (var i = 0; i < 4; i++) { if (i === 2) { var s = d.createElement("span"); s.className = "tbo-dos"; s.textContent = ":"; c.appendChild(s); } ds.push(Digito(c, vivo)); } return ds; }
   function relojes(forzar) {
     var H = hora(), ahora = Date.now(), v = H.reloj(ahora, ZV), g = H.reloj(ahora, ZG), fV = fecha(ZV);
-    /* el inicio (antes de abrir): la hora de Valencia y la fecha arriba, en 12 horas */
-    var ar = d.getElementById("tb-hora");
-    if (ar && v) { var t = H.texto(ahora, ZV), html = "<b>" + horaHtml(t) + "</b><span>" + esc(fV) + "</span>"; if (ar._h !== html) { ar._h = html; ar.innerHTML = html; } }
+    /* el inicio (antes de abrir): la Tarjeta de la hora, arriba al centro (más abajo, «La Tarjeta de la hora») */
+    if (v && g) thPintar(ahora, v, g, forzar);
     if (!T.el || !v || !g) return;
     var dv = v.hhmm.replace(":", ""), dg = g.hhmm.replace(":", "");
     dv.split("").forEach(function (c, i) { if (forzar) T.digV[i].forzar(c); else setTimeout(function () { T.digV[i].poner(c); }, i * 110); });
@@ -468,6 +470,130 @@
     var fe = $(".tbo-fecha", T.cards.valencia), txt = fV + " · " + v.momento; if (fe.textContent !== txt) fe.textContent = txt;
     var mo = $(".tbo-mom", T.cards.guate); if (mo.textContent !== g.momento) mo.textContent = g.momento;
   }
+
+  /* ── La Tarjeta de la hora (Juan, 11-dic-2026, banco «Tarjeta de la hora»: «la versión día durante el día y durante la
+     noche la versión noche… todo lo demás como B, una fila, píldora delgada con todo. Todo lo que está ahí debería ser
+     cliqueable y cuando se seleccione alguno, nos muestre información sobre el clima o la hora»). Arriba al centro del
+     inicio (#tb-hora), la misma en el teléfono, el iPad y la computadora: solo cambia la escala (--ini-k, Decisión 030).
+     · Una fila de cuatro botones: la hora de Valencia en paletas, el día y la fecha, la hora de Guatemala y el clima.
+       Tocar uno abre su detalle debajo (thDetalle): Horas del mundo (Valencia, Guatemala y la del aparato si es otra),
+       Hoy (la fecha, la semana, el amanecer y el anochecer de Valencia) o el Pronóstico (lo que trae la acción «tablero»:
+       el cielo, la máxima y la mínima, la lluvia, las próximas horas, el amanecer y el anochecer). Tocar el mismo, fuera
+       o Esc lo cierra. Sin clima, el botón del clima no está (nunca un dato de ejemplo).
+     · Día y noche: el estilo Automático del Tablero (estiloAhora → html[data-tbo-estilo]; sus tokens --tbo-*, con su
+       fundido lento), nunca el ancho de la pantalla. El CSS vive en alma/inicio.html (#tb-hora).
+     · Liviana: sin bucles; las paletas giran al cambiar el minuto (un temporizador hasta el próximo minuto, además del
+       latido) y solo con la tarjeta a la vista. Lo revisa .github/tarjeta-hora.js. ── */
+  var TH = { el: null, digV: [], abierto: "", tMin: 0 };
+  /* ¿se ve la tarjeta? (con el saludo, Alma despierta, el Tablero o la app escondida, no: ahí las paletas no giran) */
+  function thVisible() { var e = TH.el; if (!e || d.hidden) return false; try { return +getComputedStyle(e).opacity > .5; } catch (x) { return false; } }
+  function thArmar() {
+    var ar = d.getElementById("tb-hora"); if (!ar) return null;
+    if (TH.el === ar) return ar;
+    hoja();
+    ar.innerHTML = '<div class="th-caja"><div class="th" role="group" aria-label="La hora y el clima">' +
+      '<button type="button" class="th-p th-val" data-th="valencia" aria-expanded="false" aria-controls="th-det"><span class="th-sr"></span><span class="th-v" aria-hidden="true"><span class="tbo-flip"></span><span class="th-am"></span></span></button>' +
+      '<button type="button" class="th-p th-pila" data-th="fecha" aria-expanded="false" aria-controls="th-det"><span class="th-s th-dia"></span><b class="th-fe"></b></button><i class="th-raya" aria-hidden="true"></i>' +
+      '<button type="button" class="th-p th-pila" data-th="guate" aria-expanded="false" aria-controls="th-det"><span class="th-t">Guatemala</span><b class="th-gt"></b></button><i class="th-raya th-rc" aria-hidden="true" hidden></i>' +
+      '<button type="button" class="th-p th-clima" data-th="clima" aria-expanded="false" aria-controls="th-det" hidden></button>' +
+      '</div><div class="th-det" id="th-det" role="region" aria-live="polite" hidden></div></div>';
+    var fl = ar.querySelector && ar.querySelector(".tbo-flip"); if (!fl) return null;
+    ar.removeAttribute("aria-hidden"); TH.el = ar;
+    TH.digV = paletas(fl, thVisible);
+    [].forEach.call(ar.querySelectorAll("[data-th]"), function (b) {
+      b.addEventListener("click", function (e) { e.stopPropagation(); var k = b.getAttribute("data-th"); thAbrir(TH.abierto === k ? "" : k); });
+    });
+    /* tocar fuera (o Esc) cierra el detalle */
+    d.addEventListener("pointerdown", function (e) { if (TH.abierto && !ar.contains(e.target)) thAbrir(""); }, true);
+    d.addEventListener("keydown", function (e) { if (TH.abierto && e.key === "Escape") thAbrir(""); });
+    thClima();
+    return ar;
+  }
+  function thPintar(ahora, v, g, forzar) {
+    var ar = thArmar(); if (!ar) return;
+    var H = hora(), q = function (s) { return ar.querySelector(s); }, pon = function (el, t) { if (el && el.textContent !== t) el.textContent = t; };
+    var anima = !forzar && thVisible();
+    v.hhmm.replace(":", "").split("").forEach(function (c, i) { if (!anima) TH.digV[i].forzar(c); else setTimeout(function () { TH.digV[i].poner(c); }, i * 110); });
+    pon(q(".th-sr"), "Valencia, " + H.texto(ahora, ZV)); pon(q(".th-am"), v.ampm);
+    var dia = String(H.fecha(ahora, ZV, { weekday: "long" }) || ""), fe = String(H.fecha(ahora, ZV, { day: "numeric", month: "short" }) || "").replace(".", "");
+    pon(q(".th-dia"), dia.charAt(0).toUpperCase() + dia.slice(1)); pon(q(".th-fe"), fe);
+    pon(q(".th-gt"), H.texto(ahora, ZG));
+    q('[data-th="valencia"]').setAttribute("aria-label", "Hora de Valencia: " + H.texto(ahora, ZV) + ". Toca para ver las horas del mundo");
+    q('[data-th="fecha"]').setAttribute("aria-label", fecha(ZV) + ". Toca para ver el día");
+    q('[data-th="guate"]').setAttribute("aria-label", "Hora de Guatemala: " + H.texto(ahora, ZG) + ". Toca para ver las horas del mundo");
+    if (TH.abierto && TH.abierto !== "clima") thDetalle();
+    if (TH.abierto && d.documentElement.classList.contains("san-ocupada")) thAbrir("");
+    /* un temporizador hasta el próximo minuto (las paletas cambian a tiempo; el latido de 15 s queda de respaldo) */
+    clearTimeout(TH.tMin); TH.tMin = setTimeout(function () { relojes(false); }, 60000 - (Date.now() % 60000) + 60);
+  }
+  function thClima() {
+    var ar = TH.el; if (!ar) return;
+    var c = T.clima, b = ar.querySelector('[data-th="clima"]'), r = ar.querySelector(".th-rc");
+    b.hidden = r.hidden = !c;
+    if (!c) { if (TH.abierto === "clima") thAbrir(""); return; }
+    var html = '<svg viewBox="0 0 52 52" aria-hidden="true">' + cieloDe(c) + '</svg><span class="th-g">' + Math.round(c.temp) + "°</span>";
+    if (b._h !== html) { b._h = html; b.innerHTML = html; }
+    b.setAttribute("aria-label", "Clima en " + (c.ciudad || "tu ciudad") + ": " + Math.round(c.temp) + " grados" + (c.cielo ? ", " + c.cielo.toLowerCase() : "") + ". Toca para ver el pronóstico");
+    if (TH.abierto === "clima") thDetalle();
+  }
+  function cieloDe(c) { return CIELO[c.icono === "sol" && c.dia === 0 ? "luna" : c.icono] || CIELO.nube; }
+  function thAbrir(k) {
+    var ar = TH.el; if (!ar) return;
+    TH.abierto = k || "";
+    [].forEach.call(ar.querySelectorAll("[data-th]"), function (b) { var a = b.getAttribute("data-th"); b.setAttribute("aria-expanded", String(!!k && a === k)); });
+    ar.classList.toggle("th-abierta", !!k);
+    thDetalle();
+  }
+  /* «7 h menos que Valencia» */
+  function difZona(ms, z) {
+    var H = hora(), a = H.partes(ms, ZV), b = H.partes(ms, z); if (!a || !b) return "";
+    var h = Math.round((Date.UTC(b.anio, b.mes - 1, b.dia, b.h, b.m) - Date.UTC(a.anio, a.mes - 1, a.dia, a.h, a.m)) / 6e4) / 60;
+    var n = Math.abs(h), t = (n % 1 ? String(n).replace(".", ",") : n) + " h";
+    return !h ? "la misma hora que Valencia" : t + (h < 0 ? " menos" : " más") + " que Valencia";
+  }
+  function ciudadDe(z) { var n = String(z || "").split("/").pop().replace(/_/g, " "); return n || "Aquí"; }
+  function thDetalle() {
+    var ar = TH.el; if (!ar) return;
+    var det = ar.querySelector(".th-det"), k = TH.abierto, H = hora(), ms = Date.now(), html = "";
+    if (!k) { det.hidden = true; det.classList.remove("th-on"); det._h = ""; return; }
+    /* el detalle es otra píldora delgada, debajo (nunca llega a la roca): piezas de dos renglones, como las de la tarjeta */
+    var pz = function (t, b, sel) { return '<div class="th-dp' + (sel ? " th-sel" : "") + '"><span class="th-s">' + esc(t) + "</span><b>" + b + "</b></div>"; };
+    var raya = '<i class="th-raya" aria-hidden="true"></i>';
+    var diaCorto = function (z) { var f = String(H.fecha(ms, z, { weekday: "short", day: "numeric", month: "short" }) || "").replace(",", "").replace(/\./g, ""); return f.charAt(0).toUpperCase() + f.slice(1); };
+    if (k === "valencia" || k === "guate") {
+      var aqui = ""; try { aqui = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+      var rv = H.reloj(ms, ZV), rg = H.reloj(ms, ZG), otroDia = diaCorto(ZG) !== diaCorto(ZV);
+      html = pz("Valencia", horaHtml(H.texto(ms, ZV)) + " · " + esc(rv.momento), k === "valencia") + raya +
+        pz("Guatemala", horaHtml(H.texto(ms, ZG)) + " · " + esc(rg.momento) + (otroDia ? " · " + esc(diaCorto(ZG)) : ""), k === "guate") + raya +
+        pz("Diferencia", esc(difZona(ms, ZG).replace(" que Valencia", ""))) +
+        (aqui && aqui !== ZV && aqui !== ZG && !/^(UTC|Etc\/)/.test(aqui) ? raya + pz("Aquí · " + ciudadDe(aqui), horaHtml(H.texto(ms, aqui))) : "");
+    } else if (k === "fecha") {
+      var p = H.partes(ms, ZV), d0 = Date.UTC(p.anio, p.mes - 1, p.dia), dDia = Math.round((d0 - Date.UTC(p.anio, 0, 1)) / 864e5) + 1;
+      var jue = new Date(d0 + (4 - p.dow) * 864e5), sem = Math.ceil(((jue - Date.UTC(jue.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+      var F = w.AlmaFondo, am = "", pu = "";
+      try { if (F && F.amanecer && F.puesta) { am = H.texto(+F.amanecer(new Date(ms)), ZV); pu = H.texto(+F.puesta(new Date(ms)), ZV); } } catch (e) {}
+      html = pz("Hoy", esc(fecha(ZV)), true) + raya + pz("Semana " + sem, "día " + dDia) +
+        (am ? raya + pz("Amanecer", horaHtml(am)) : "") + (pu ? raya + pz("Anochecer", horaHtml(pu)) : "");
+    } else if (k === "clima") {
+      var c = T.clima; if (!c) { thAbrir(""); return; }
+      var horas = (c.horas || []).filter(function (x) { return x && isFinite(x[0]) && isFinite(x[1]); }).slice(0, 3);
+      var mm = typeof c.max === "number" && typeof c.min === "number" ? "máx. " + c.max + "° · mín. " + c.min + "°" : "";
+      html = '<div class="th-dcl"><svg viewBox="0 0 52 52" aria-hidden="true">' + cieloDe(c) + "</svg><b>" + Math.round(c.temp) + "°</b></div>" +
+        pz(c.cielo || c.ciudad || "Ahora", esc(mm || c.ciudad || "")) +
+        horas.map(function (x) { return raya + pz(H.deHm(x[0], 0).replace(":00", ""), Math.round(x[1]) + "°"); }).join("") +
+        (typeof c.lluvia === "number" ? raya + pz("Lluvia", c.lluvia + " %") : "");
+    }
+    if (det._h !== html) {
+      det._h = html; det.innerHTML = '<div class="th-dl">' + html + "</div>";
+      /* si no cabe todo, el borde derecho se desvanece (hay más al deslizar) */
+      var dl = det.firstChild, mas = function () { var m = dl.scrollWidth - dl.clientWidth; dl.classList.toggle("th-mas", m > 2 && dl.scrollLeft < m - 2); };
+      dl.addEventListener("scroll", mas, { passive: true }); TH.mas = mas;
+    }
+    det.setAttribute("aria-label", k === "clima" ? "Pronóstico" + (T.clima && T.clima.ciudad ? " en " + T.clima.ciudad : "") : k === "fecha" ? "Hoy" : "Horas del mundo");
+    if (det.hidden) { det.hidden = false; void det.offsetWidth; }
+    det.classList.add("th-on"); if (TH.mas) TH.mas();
+  }
+
 
   /* ── Los datos: lo que ya trae «inicio» (SANav.datos y las áreas) ── */
   function datosHoy() {
@@ -609,15 +735,17 @@
     return fetch(dst.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
       body: JSON.stringify(Object.assign({ hub: 1, action: action, token: dst.token, session: ses }, body || {})) }).then(function (r) { return r.json(); });
   }
-  /* una sola llamada al abrir (y como mucho cada 10 min mientras está abierto); con la huella, si nada cambió, nada viaja */
+  /* una sola llamada al abrir (y como mucho cada 10 min mientras está abierto); con la huella, si nada cambió, nada viaja.
+     Con el Tablero cerrado, la Tarjeta de la hora del inicio también necesita el clima: una llamada al llegar y como mucho
+     cada 30 min. Si el Hub contestó que no (no es administrador), no vuelve a preguntar hasta la próxima vuelta. */
   function traer() {
-    if (T.trae || Date.now() - T.climaT < 600000) return;
+    if (T.trae || Date.now() - T.climaT < (T.abierto ? 600000 : 1800000)) return;
     T.trae = true;
     hub("tablero", { v: T.climaV }).then(function (r) {
-      T.trae = false; if (!r || !r.ok) return; T.climaT = Date.now();
+      T.trae = false; if (r) T.climaT = Date.now(); if (!r || !r.ok) return;
       var antes = T.tb.llego; T.tb.llego = true;
       if (r.igual) { if (!antes) pintarTablero(); return; }
-      T.climaV = r.v || ""; T.clima = r.clima || null; pintarClima(); contar(T.cards.guate);
+      T.climaV = r.v || ""; T.clima = r.clima || null; pintarClima(); thClima(); contar(T.cards.guate);
       T.tb.musica = r.musica || null; T.tb.casa = r.casa || null; T.tb.spacio = r.spacio || null; T.tb.principal = !!r.principal;
       var sp0 = T.tb.sp0, sp1 = JSON.stringify(T.tb.spacio && [T.tb.spacio.llegadas, T.tb.spacio.salidas, T.tb.spacio.limpiezas]); T.tb.sp0 = sp1;
       pintarTablero(); if (sp0 !== sp1) contar(T.cards.spacio);
@@ -857,6 +985,7 @@
     /* Un toque nunca muere en silencio: si Alma ya colgó, SANav.liberar la devuelve a su reposo y abre; si no, lo dice. */
     if (!quieta()) { var bt = rect(boton()); if (!(w.SANav && SANav.liberar && SANav.liberar(bt ? [bt.x + bt.w / 2, bt.y] : null))) return; }
     T.abierto = true; T.cierra = false; modo();
+    thAbrir("");   // el detalle de la Tarjeta de la hora se cierra (la tarjeta se aparta con el Tablero abierto)
     var html = d.documentElement;
     estilo(false); acomodo(T.aco); relojes(true); pintar(); ir("inicio", true);
     html.classList.add("tbo-morf", "tbo-on"); T.el.setAttribute("aria-hidden", "false");
@@ -916,8 +1045,9 @@
     /* Un solo latido con el inicio de Alma (AlmaLatido, #aligerar-inicio): sin él, un setInterval de siempre. */
     var cada = w.AlmaLatido || function (f, ms) { return setInterval(f, ms); };
     cada(function () { relojes(false); }, 15000);
-    cada(function () { estilo(true); if (T.abierto) { despierta(); traer(); } }, 60000);
+    cada(function () { estilo(true); if (T.abierto) despierta(); traer(); }, 60000);   // traer() se cuida solo: 10 min abierto, 30 cerrado
     cada(function () { if (T.abierto) despierta(); }, 10000);   // con el Tablero abierto, Alma no se va de siesta
+    setTimeout(traer, 2500);   // el clima de la Tarjeta de la hora, cuando el inicio ya abrió
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { relojes(false); estilo(false); } });
   }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else setTimeout(arrancar, 0);

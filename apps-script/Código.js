@@ -5244,32 +5244,39 @@ function sttGeminiModelos_(prop) {
   return l;
 }
 function transcribir_(blob) { return transcribirDiag_(blob).texto; }
-function transcribirDiag_(blob) {
+/* o (opcional): { idioma: 'es' } fuerza el español en las tres vías y empieza por ElevenLabs Scribe con language_code 'spa'
+   (el patrón de conferencia.js); { max } el largo del texto (3000 por omisión). Las notas de voz de Pruebas pasan solo por
+   pruebaTranscribir_ (pruebaguiada.js), que pide el español y no corta (lo revisa .github/pruebas-transcripcion.js). */
+function transcribirDiag_(blob, o) {
+  o = o || {};
+  var es = o.idioma === 'es', max = Math.max(500, Number(o.max) || 3000);
   var intentos = [], fin = function (t) {
     try { CacheService.getScriptCache().put('stt_ultimo', JSON.stringify({ ts: new Date().toISOString(), ok: !!t, intentos: intentos }), 21600); } catch (e) {}
     return { texto: t || '', intentos: intentos };
   };
   if (!blob) return fin('');
-  const p = PropertiesService.getScriptProperties(), gk = p.getProperty('GEMINI_KEY'), ok = p.getProperty('OPENAI_KEY');
+  const p = PropertiesService.getScriptProperties(), gk = p.getProperty('GEMINI_KEY'), ok = p.getProperty('OPENAI_KEY'), ek = p.getProperty('ELEVENLABS_KEY');
   const bytes = blob.getBytes(); if (bytes.length > 18 * 1024 * 1024) { intentos.push({ via: 'tamaño', error: 'más de 18 MB' }); return fin(''); }
-  if (!gk) intentos.push({ via: 'gemini', error: 'sin GEMINI_KEY' });
-  if (gk) {
+  var gemini = function () {
+    if (!gk) { intentos.push({ via: 'gemini', error: 'sin GEMINI_KEY' }); return ''; }
     const mime = String(blob.getContentType() || 'audio/ogg').split(';')[0], datos = Utilities.base64Encode(bytes);
     const modelos = sttGeminiModelos_(p.getProperty('GEMINI_MODELO'));
+    const pide = es ? 'Transcribe literalmente y completa esta nota de voz. Está en español: escríbela en español, de principio a fin, sin resumir ni cortar. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]'
+      : 'Transcribe literalmente esta nota de voz, en el idioma en que se habla. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]';
     for (var i = 0; i < modelos.length; i++) {
       const modelo = modelos[i];
       try {
         const r = uf_('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent?key=' + gk, {
           method: 'post', contentType: 'application/json', muteHttpExceptions: true,
           payload: JSON.stringify({ contents: [{ parts: [
-            { text: 'Transcribe literalmente esta nota de voz, en el idioma en que se habla. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]' },
+            { text: pide },
             { inline_data: { mime_type: mime, data: datos } }] }], generationConfig: { temperature: 0 } })
         });
         const cod = r.getResponseCode(), j = JSON.parse(r.getContentText() || '{}');
         try { const um = j.usageMetadata || {}; registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: modelo, usage: { input_tokens: um.promptTokenCount || 0, output_tokens: um.candidatesTokenCount || 0 }, ok: cod < 300, audio: true }); } catch (e) {}
         const t = (((j.candidates || [])[0] || {}).content || {}).parts;
         const txt = (t || []).map(function (x) { return x.text || ''; }).join(' ').trim();
-        if (txt && txt !== '[inaudible]') { intentos.push({ via: 'gemini', modelo: modelo, codigo: cod }); return fin(txt.slice(0, 3000)); }
+        if (txt && txt !== '[inaudible]') { intentos.push({ via: 'gemini', modelo: modelo, codigo: cod }); return txt; }
         const err = cod >= 300 ? String((j.error && j.error.message) || r.getContentText()).slice(0, 160) : (txt ? 'inaudible' : 'respuesta vacía');
         intentos.push({ via: 'gemini', modelo: modelo, codigo: cod, error: err });
         if (cod >= 300) console.error('Gemini ' + modelo + ' ' + cod + ' ' + err);
@@ -5277,32 +5284,41 @@ function transcribirDiag_(blob) {
         if (!(cod === 404 || (cod === 400 && /not found|not supported|unsupported|model/i.test(err)))) break;
       } catch (e) { intentos.push({ via: 'gemini', modelo: modelo, error: String(e).slice(0, 160) }); console.error('transcribir_ gemini: ' + e); break; }
     }
-  }
-  if (ok) {
+    return '';
+  };
+  var whisper = function () {
+    if (!ok) return '';
     try {
+      const pw = { model: 'whisper-1', file: blob.setName('nota.ogg') }; if (es) pw.language = 'es';
       const r = uf_('https://api.openai.com/v1/audio/transcriptions', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ok },
-        payload: { model: 'whisper-1', file: blob.setName('nota.ogg') } });
+        payload: pw });
       const j = JSON.parse(r.getContentText() || '{}');
       try { registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: 'whisper-1', usage: {}, minutos: Math.max(0.1, bytes.length / 2000 / 60), ok: !!j.text }); } catch (e) {}
-      if (j.text) { intentos.push({ via: 'whisper', codigo: r.getResponseCode() }); return fin(String(j.text).trim().slice(0, 3000)); }
+      if (j.text) { intentos.push({ via: 'whisper', codigo: r.getResponseCode() }); return String(j.text).trim(); }
       intentos.push({ via: 'whisper', codigo: r.getResponseCode(), error: String((j.error && j.error.message) || r.getContentText()).slice(0, 160) });
       console.error('Whisper ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
     } catch (e) { intentos.push({ via: 'whisper', error: String(e).slice(0, 160) }); console.error('transcribir_ whisper: ' + e); }
-  }
-  /* ElevenLabs Speech to Text (Scribe): usa la misma ELEVENLABS_KEY del agente de voz (necesita el permiso «Speech to Text»). */
-  const ek = p.getProperty('ELEVENLABS_KEY');
-  if (ek) {
+    return '';
+  };
+  /* ElevenLabs Speech to Text (Scribe): usa la misma ELEVENLABS_KEY del agente de voz (necesita el permiso «Speech to Text»).
+     Con el español pedido, language_code 'spa' (como conferencia.js): sin él, Scribe adivina el idioma y a veces corta. */
+  var eleven = function () {
+    if (!ek) return '';
     try {
+      const pe = { model_id: 'scribe_v1', file: blob.setName('nota.ogg') }; if (es) pe.language_code = 'spa';
       const r = uf_('https://api.elevenlabs.io/v1/speech-to-text', { method: 'post', muteHttpExceptions: true, headers: { 'xi-api-key': ek },
-        payload: { model_id: 'scribe_v1', file: blob.setName('nota.ogg') } });
+        payload: pe });
       const j = JSON.parse(r.getContentText() || '{}');
       try { registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: 'elevenlabs-scribe', usage: {}, minutos: Math.max(0.1, bytes.length / 2000 / 60), ok: !!j.text }); } catch (e) {}
-      if (j.text) { intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode() }); return fin(String(j.text).trim().slice(0, 3000)); }
+      if (j.text) { intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode() }); return String(j.text).trim(); }
       intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode(), error: r.getContentText().slice(0, 160) });
       console.error('ElevenLabs STT ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
       try { CacheService.getScriptCache().put('stt_error', r.getResponseCode() + ' ' + r.getContentText().slice(0, 200), 21600); } catch (e) {}
     } catch (e) { intentos.push({ via: 'elevenlabs', error: String(e).slice(0, 160) }); console.error('transcribir_ elevenlabs: ' + e); }
-  }
+    return '';
+  };
+  var vias = es ? [eleven, gemini, whisper] : [gemini, whisper, eleven];
+  for (var v = 0; v < vias.length; v++) { var t = vias[v](); if (t) return fin(t.slice(0, max)); }
   return fin('');
 }
 /* Robot stt_probar: vuelve a transcribir las últimas notas de voz guardadas en la carpeta de WhatsApp (WA_CARPETA) y dice
@@ -6330,6 +6346,7 @@ function dsBotApi_(body) {
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
+      case 'prueba_nota_retranscribir': return json_(pruebaNotaRetranscribir_(body));   // { adjunto_id, proyecto_id } → vuelve a transcribir una nota de voz de Pruebas en español y la deja entera donde estaba (pruebaguiada.js)
       case 'notas_voz_diag': return json_(notasVozDiag_(body.n));   // notas de voz de las pruebas: rastro de cada intento y los últimos audios en Drive (pruebaguiada.js)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)
       case 'stt_respaldo': case 'stt_respaldo_estado': return json_(nrRobot_(body));   // manda notas guardadas por el respaldo de GitHub y lee su texto, sin entrarlas a ninguna conversación (notarespaldo.js)

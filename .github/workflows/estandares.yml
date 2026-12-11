@@ -178,6 +178,10 @@ jobs:
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
 
+      - name: Loops del tema en la ventana de arriba de la roca (A de día, C desde las 19:00 hasta las 6:00, sin salto, un solo bucle) (dobles)
+        # 11-dic-2026: Juan eligió A · Papel de día y C · Geometría de noche en el banco «Loops del tema»; los GIF quedan para la broma.
+        run: node .github/loops-tema.js .
+
       - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero, el clima, la barra del teléfono que dice su nombre) (dobles)
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
@@ -1009,6 +1013,9 @@ jobs:
       - name: Notas de voz, si un modelo de Gemini ya no existe prueba el siguiente y anota cada intento (dobles)
         # 26-nov: la nota de voz de un huésped salió «no se pudo transcribir»; el modelo estaba fijo en gemini-2.0-flash.
         run: node .github/stt-notas.js apps-script
+      - name: Notas de voz de Pruebas, siempre en español (Scribe con spa) por una sola función y sin cortar (dobles)
+        # 11-dic: tres notas de «Tu versión» quedaron sin texto y otra se cortó; Scribe adivinaba el idioma.
+        run: node .github/pruebas-transcripcion.js apps-script
       - name: Respaldo de notas de voz, si nada en vivo puede, la transcribe «Ver video» en GitHub y entra una sola vez (dobles)
         # 26-nov: sin llave de Gemini ni de OpenAI y ElevenLabs sin créditos, la nota de un huésped quedó «no se pudo transcribir».
         run: node .github/nota-respaldo.js apps-script

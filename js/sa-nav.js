@@ -656,13 +656,14 @@
     /* encajado en el editor: sus propios hints, encima del botón (las primeras veces) */
     ".san-scope .san-dtips{position:fixed;z-index:calc(var(--san-z) + 12);width:0;height:0;pointer-events:none}",
     /* La rueda (Hub #1209 T6): encima de todo lo de sa-nav; lo oscuro tiene un hueco donde está la roca (se sigue viendo).
-       Cada opción es un botón: el círculo va justo en su punto y el nombre abajo. Con reducir movimiento, sin animación. */
+       Cada opción es un botón: el círculo va justo en su punto y el nombre abajo. Rueda A · Burbujas (Juan, 10-dic-2026): las
+       opciones salen de detrás de la roca como las esferas; las mueve ruedaPinta (resortes), no CSS. Con reducir movimiento, sin animación. */
     ".san-scope .san-rueda{position:fixed;inset:0;z-index:calc(var(--san-z) + 20);pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.san-scope .san-rueda[hidden]{display:none}",
     ".san-scope .san-ru-velo{position:absolute;inset:0;pointer-events:auto;opacity:0;transition:opacity .25s ease;background:radial-gradient(circle at var(--x) var(--y),rgba(30,28,27,0) var(--h),rgba(30,28,27," + ROCA.rueda.velo + ") calc(var(--h) + 1px))}",
-    ".san-scope .san-ru-op{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:4px;min-width:56px;padding:0;margin:0;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;font:600 11px/1.25 Montserrat,system-ui,sans-serif;opacity:0;transform:translate(-50%,-24px) scale(.2);transition:transform " + ROCA.rueda.ms + "ms cubic-bezier(.34,1.56,.64,1),opacity .2s ease}",
-    ".san-scope .san-rueda.on .san-ru-velo{opacity:1}.san-scope .san-rueda.on .san-ru-op{opacity:1;transform:translate(-50%,-24px) scale(1)}",
+    ".san-scope .san-ru-op{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:4px;min-width:56px;padding:0;margin:0;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;font:600 11px/1.25 Montserrat,system-ui,sans-serif;opacity:0;transform:translate(-50%,-24px) scale(.4);transform-origin:50% 24px}",
+    ".san-scope .san-rueda.on .san-ru-velo{opacity:1}.san-scope .san-rueda:not(.on) .san-ru-op,.san-scope .san-rueda:not(.on) .san-ru-velo{pointer-events:none}",
     ".san-scope .san-ru-ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#1C1B1A;font:600 18px/1 Montserrat,system-ui,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.28);transition:transform .15s ease,box-shadow .15s ease}",
-    ".san-scope .san-ru-op.sel .san-ru-ic,.san-scope .san-ru-op:focus-visible .san-ru-ic{transform:scale(1.2);box-shadow:0 0 0 3px #F2EFEA,0 8px 22px rgba(0,0,0,.35)}.san-scope .san-ru-op:focus{outline:none}",
+    ".san-scope .san-ru-op.sel .san-ru-ic{box-shadow:0 0 0 3px #F2EFEA,0 8px 22px rgba(0,0,0,.35)}.san-scope .san-ru-op:focus-visible .san-ru-ic{transform:scale(1.2);box-shadow:0 0 0 3px #F2EFEA,0 8px 22px rgba(0,0,0,.35)}.san-scope .san-ru-op:focus{outline:none}",
     ".san-scope .san-ru-n{color:#F2EFEA;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap}",
     ".san-scope .san-rueda.rm .san-ru-op,.san-scope .san-rueda.rm .san-ru-velo,.san-scope .san-rueda.rm .san-ru-ic{transition:none!important}",
     "@media (prefers-reduced-motion:reduce){.san-scope .san-ru-op,.san-scope .san-ru-velo,.san-scope .san-ru-ic{transition:none!important}}",
@@ -2420,6 +2421,7 @@
       el.style.transform = "translate(" + (pl.ox * q + Math.cos(ang) * r) + "px," + (pl.oy * q + Math.sin(ang) * r) + "px) scale(" + (.4 + .6 * q) + ")";
       el.style.opacity = clamp(q * 1.5 - .2, 0, 1); el.style.pointerEvents = q > .6 ? "auto" : "none";
     });
+    if (RD && RD.sp) ruedaPinta();   // la rueda A (burbujas): sus resortes van con los de siempre
   }
 
   /* ================= estados ================= */
@@ -7055,7 +7057,7 @@
      Maricarmen, o el Modo Creator. En la web, Alma se abre aquí, Claudio va a su hilo (alma/claudio.html) y Creator a su
      página (alma/creator.html): la web no tiene llamada directa con ellos. Durante una llamada no hay rueda: mantener
      sigue minimizando (dónde iría la rueda en la llamada: por decidir, Juan). SANav.rocaRueda(abrir) para probarla. */
-  var RUT = ROCA.rueda, RD = { on: false, dedo: false, de: "", g: null, sel: null, lejos: 0, x0: 0, y0: 0, mover: false, moverT: 0, el: null, gen: 0, tam: "" };
+  var RUT = ROCA.rueda, RD = { on: false, dedo: false, de: "", g: null, sel: null, lejos: 0, x0: 0, y0: 0, mover: false, moverT: 0, el: null, gen: 0, tam: "", sp: null };
   function ruedaPrincipal() {
     var p = null; try { p = w.SASesion && w.SASesion.perfilRapido ? w.SASesion.perfilRapido() : null; } catch (x) {}
     var a = (p && p.apps) || {}; return Object.keys(a).some(function (k) { return a[k] === "admin_principal"; });
@@ -7109,19 +7111,74 @@
     RD.g.puntos.forEach(function (p, i) {
       var o = RUT.opciones[p.k] || { nombre: p.k, signo: "·", color: "#B8B2AA" }, b = d.createElement("button");
       b.type = "button"; b.className = "san-ru-op"; b.dataset.k = p.k; b.setAttribute("aria-label", o.aria || o.nombre);
-      b.style.left = p.x.toFixed(1) + "px"; b.style.top = p.y.toFixed(1) + "px"; b.style.setProperty("--c", o.color); b.style.transitionDelay = RM ? "0ms" : (i * 35) + "ms";
+      b.style.left = c.x.toFixed(1) + "px"; b.style.top = c.y.toFixed(1) + "px"; b.style.setProperty("--c", o.color); b.style.transitionDelay = RM ? "0ms" : (i * 35) + "ms";   // sale de detrás de la roca (ruedaPinta la lleva a su punto)
       b.innerHTML = '<span class="san-ru-ic" aria-hidden="true">' + esc(o.signo) + '</span><span class="san-ru-n" aria-hidden="true">' + esc(o.nombre) + "</span>";
       b.addEventListener("click", function (e) { e.stopPropagation(); ruedaElige(p.k); });
       el.appendChild(b);
     });
     d.documentElement.classList.add("san-rueda-on");   // la roca del navegador de la app deja tocar toda la pantalla mientras está abierta
+    ruedaResortes(el, c);
     if (RM) el.classList.add("on"); else requestAnimationFrame(function () { if (RD.on && RD.el === el) el.classList.add("on"); });
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     if (!punto) ruedaFoco();   // con el teclado (o a mano): el foco en la primera opción
     return true;
   }
   function ruedaFoco() { var b = RD.el && RD.el.querySelector(".san-ru-op"); if (b) try { b.focus({ preventScroll: true }); } catch (x) {} }
-  function ruedaMarca() { if (RD.el) RD.el.querySelectorAll(".san-ru-op").forEach(function (b) { b.classList.toggle("sel", b.dataset.k === RD.sel); }); }
+  function ruedaMarca() {
+    if (RD.el) RD.el.querySelectorAll(".san-ru-op").forEach(function (b) { b.classList.toggle("sel", b.dataset.k === RD.sel); });
+    var R = RD.sp; if (R) R.L.forEach(function (sp, i) { var es = R.els[i] && R.els[i].dataset.k === RD.sel; sp.to(es ? 1 : 0, ruedaSeg(.38), es ? .55 : .9); });   // la elegida crece (A · Burbujas)
+    ruedaLuz(RD.sel);
+  }
+  /* ── RUEDA A · BURBUJAS (Juan, 10-dic-2026, banco «Efectos»: «la rueda sale desde detrás de la roca, 70 ms como las
+     esferas»). Las opciones salen de detrás de la roca igual que las esferas (fanEls en render): escalonadas 70 ms, resorte
+     .9 / .78 y al llegar un vaivén .9 / .3; la resaltada crece (1 + .28) con su resorte .38 / .55 y su anillo; al cerrar
+     vuelven escalonadas 40 ms (.55 / 1). La piedra del inicio se encoge y rebota al soltarlas (piedraPulso). Con las piezas
+     únicas de la roca: los tiempos van al Ritmo de Alma (rocaMs, el reloj de rocaRitmo; ruedaSeg para la respuesta de un
+     resorte), la opción resaltada tiñe el halo oficial (rocaHalo) y el brillo interno (rocaBrillo) con su color y al cerrar
+     vuelven a su reposo (con una expresión puesta no los toca: la roca es de ella). Reducir movimiento: todo en su lugar. ── */
+  /* Un empujón al resorte del tamaño de la piedra sin cambiar su destino (v: su velocidad, en tamaños por segundo; resp y
+     amortiguación del resorte): crece (v > 0) o se encoge (v < 0) y vuelve sola, sin moverse. Quieta con «reducir movimiento». */
+  function piedraPulso(v, resp, damp) {
+    if (!root || !AL.esc || RM || !isFinite(aS.x) || aS.x <= 0) return false;
+    aS.to(aS.t, resp, damp, aS.x * v); return true;
+  }
+  function ruedaSeg(seg) { return rocaMs(seg * 1000) / 1000; }
+  function ruedaRocaEl() { return RD.de === "piedra" ? E.stone : E.face && E.face.querySelector(".san-rock"); }
+  function ruedaLuz(k) {
+    var el = ruedaRocaEl(); if (!el || CA.exK > 0) return;
+    var o = k && RUT.opciones[k];
+    if (o) { rocaHalo(el, "expresion", [o.color], .55, .2); rocaBrillo(el, o.color, .35, .15, rocaMs(180)); }
+    else { rocaHalo(el, "expresion", null, 0, 0); rocaBrillo(el, null, 0, 0, rocaMs(240)); }
+  }
+  function ruedaSoltarResortes() {
+    var R = RD.sp; if (!R) return; RD.sp = null;
+    var l = R.P.concat(R.W, R.L); cancelPend(l); springs = springs.filter(function (x) { return l.indexOf(x) < 0; });
+  }
+  function ruedaResortes(el, c) {
+    ruedaSoltarResortes();
+    var g = RD.g, cc = g.ancla === "cc", mx = 0, my = 0;
+    g.puntos.forEach(function (p) { var l = Math.hypot(p.x - c.x, p.y - c.y) || 1; mx += (p.x - c.x) / l; my += (p.y - c.y) / l; });
+    var th = Math.atan2(my, mx), dif = function (a, b) { return Math.atan2(Math.sin(a - b), Math.cos(a - b)); };
+    var R = RD.sp = { els: [].slice.call(el.querySelectorAll(".san-ru-op")), pol: g.puntos.map(function (p) {
+      var a = Math.atan2(p.y - c.y, p.x - c.x), a0 = cc ? a - .55 : th;   // la rueda completa gira un poco al salir; el abanico se abre desde su centro
+      return { a0: a0, d: dif(a, a0), r: Math.hypot(p.x - c.x, p.y - c.y) };
+    }) };
+    R.P = R.pol.map(function () { return S(0); }); R.W = R.pol.map(function () { return S(0); }); R.L = R.pol.map(function () { return S(0); });
+    if (RM) { R.P.forEach(function (sp) { sp.x = sp.t = 1; }); ruedaPinta(); return; }
+    var v = .32 * .9 / ruedaSeg(.9);   // el mismo vaivén aunque el ritmo cambie la respuesta
+    R.P.forEach(function (sp, j) { later(sp, 1, rocaMs(70 + j * 70), ruedaSeg(.9), .78); later(R.W[j], 0, rocaMs(70 + j * 70 + 430), ruedaSeg(.9), .3, v); });
+    if (RD.de === "piedra") piedraPulso(-1.2 * .5 / ruedaSeg(.5), ruedaSeg(.5), .4);   // la piedra se encoge y rebota al soltar las opciones
+    ruedaPinta();
+  }
+  function ruedaPinta() {
+    var R = RD.sp; if (!R) return;
+    R.els.forEach(function (b, i) {
+      var pl = R.pol[i]; if (!pl) return;
+      var q = R.P[i].x, u = clamp(q, 0, 1.2), ang = pl.a0 + pl.d * clamp(u * u * (3 - 2 * Math.min(u, 1)), 0, 1.1) + R.W[i].x, r = pl.r * q, sc = (.4 + .6 * q) * (1 + .28 * R.L[i].x);
+      b.style.transform = "translate(" + (Math.cos(ang) * r).toFixed(1) + "px," + (Math.sin(ang) * r).toFixed(1) + "px) translate(-50%,-24px) scale(" + sc.toFixed(3) + ")";
+      b.style.opacity = clamp(q * 1.5 - .2, 0, 1).toFixed(3);
+    });
+  }
   function ruedaMueve(x, y) {
     if (!RD.on) return;
     RD.lejos = Math.max(RD.lejos, Math.hypot(x - RD.x0, y - RD.y0));
@@ -7139,8 +7196,10 @@
   function ruedaCierra(foco) {
     if (!RD.on) return; RD.on = false; RD.dedo = false; RD.sel = null;
     d.documentElement.classList.remove("san-rueda-on");
-    var el = RD.el, g = ++RD.gen;
-    if (el) { el.classList.remove("on"); setTimeout(function () { if (!RD.on && RD.gen === g) { el.hidden = true; el.innerHTML = ""; } }, RM ? 0 : 240); }
+    var el = RD.el, g = ++RD.gen, R = RD.sp, n = R ? R.P.length : 0;
+    ruedaLuz(null);
+    if (R && !RM) { R.P.forEach(function (sp, j) { R.W[j].to(0, ruedaSeg(.3), 1, 0); later(sp, 0, rocaMs((n - 1 - j) * 40), ruedaSeg(.55), 1); }); R.L.forEach(function (sp) { sp.to(0, ruedaSeg(.3), 1); }); }   // vuelven detrás de la roca
+    if (el) { el.classList.remove("on"); setTimeout(function () { if (!RD.on && RD.gen === g) { ruedaSoltarResortes(); el.hidden = true; el.innerHTML = ""; } }, RM ? 0 : rocaMs((n - 1) * 40 + 480)); }
     if (foco && RD.de === "boton" && E.face) try { E.face.focus({ preventScroll: true }); } catch (x) {}
   }
   function ruedaTecla(e) {
@@ -7389,10 +7448,7 @@
     /* Pulso de tamaño en su sitio (inicio de la app, #831; Juan, 18-nov-2026: «aumenta su tamaño y lo vuelve a reducir»):
        algo se escondió en la roca. Un empujón al resorte del tamaño (el mismo de la escena, .7 / .72) sin cambiar su
        destino: crece ~f (7 %) en ~120 ms y vuelve solo, sin moverse. Quieta con «reducir movimiento». */
-    pulso: function (f) {
-      if (!root || !AL.esc || RM || !isFinite(aS.x) || aS.x <= 0) return false;
-      aS.to(aS.t, RS.comio[0], RS.comio[1], aS.x * (f || RS.comio[2]) * (2 * Math.PI / RS.comio[0]) * 2.2); return true;
-    },
+    pulso: function (f) { return piedraPulso((f || RS.comio[2]) * (2 * Math.PI / RS.comio[0]) * 2.2, RS.comio[0], RS.comio[1]); },
     /* UNA ROCA en otra pantalla (Health, Respira, conectar el anillo): la misma piedra, de un tamaño con nombre
        (ROCA.tamanos: salud, lista, bandeja, portal…), dentro de el. SANav.roca(el, { tam: "salud" }) → la piedra (respira
        sola, con el halo que respira; quien la agrande o la mueva usa transform en el, no en ella). { d: 150 } sigue sirviendo.

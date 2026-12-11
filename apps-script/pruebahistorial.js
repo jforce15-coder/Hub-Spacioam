@@ -254,7 +254,7 @@ function pvElegir_(fid, b) {
   if (k && k !== PRUEBA_OTRA_ && !/^[A-F]$/.test(k)) return { ok: false, error: 'Esa opción no existe.' };
   var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k === PRUEBA_OTRA_ ? 'Eligió su versión en el prototipo: ' + (b.version ? '«' + String(b.version).slice(0, 400) + '»' : 'nota de voz sin texto')
     : k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
-  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 1500); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } if (b.cid) a.cid = b.cid; }   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
+  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 10000); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } if (b.cid) a.cid = b.cid; }   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
   var r = pvNotaGuardar_(fid, a);
   return r && r.ok ? { ok: true, texto: a.texto, anotaciones: r.anotaciones } : r;
 }
@@ -268,8 +268,8 @@ function pvAlProyecto_(fid, a) {
       return g.banco === fid || (g.pasos || []).some(function (p) { return p && p.visual === fid; }) || JSON.stringify(x.donde || '').indexOf('pv:' + fid) >= 0;
     })[0];
     if (!m) return;
-    var aj = { ts: a.ts || Date.now(), de: 'juan', tipo: a.tipo === 'eleccion' ? 'eleccion' : 'nota', texto: String(a.texto || '').slice(0, 600) };
-    if (a.tipo === 'eleccion') { aj.grupo = 'prototipo'; aj.opcion = a.opcion || ''; if (a.version) aj.version = String(a.version).slice(0, 1500); }
+    var aj = { ts: a.ts || Date.now(), de: 'juan', tipo: a.tipo === 'eleccion' ? 'eleccion' : 'nota', texto: String(a.texto || '').slice(0, a.voz ? 10000 : 600) };   // una nota de voz llega entera al proyecto (PRUEBA_VOZ_MAX_)
+    if (a.tipo === 'eleccion') { aj.grupo = 'prototipo'; aj.opcion = a.opcion || ''; if (a.version) aj.version = String(a.version).slice(0, 10000); }
     if (a.adjunto) aj.adjunto = a.adjunto; if (a.voz) aj.voz = true; if (a.donde) aj.donde = a.donde;
     m.ajustes = m.ajustes || []; m.ajustes.push(aj); pruebaParaSesion_(m, aj); microGuardar_(m);   // y le llega a la sesión (pruebaguiada.js)
   } catch (e) { console.error('pvAlProyecto_: ' + e); }

@@ -7187,7 +7187,7 @@
   function escena(o) {
     if (!root) return false;
     /* el Giro (piedraGiro): sus datos son de este viaje; lo que se guarda como lugar (AL.escO) va sin ellos */
-    var og = o && o.giro ? o : null; if (og) { o = {}; for (var kg in og) if (!/^(giro|desde|espera|llega|vuelta)$/.test(kg)) o[kg] = og[kg]; }
+    var og = o && o.giro ? o : null; if (og) { o = {}; for (var kg in og) if (!/^(giro|desde|espera|llega|vuelta)$/.test(kg)) o[kg] = og[kg]; if (!Object.keys(o).length) o = null; }   // sin lugar: su lugar de siempre
     /* En la llamada, el mismo tablero (o uno nuevo) con libres no la ancla (Hub #1212): si la roca anda en un lugar que
        sigue libre, se queda ahí; un tablero de tema nuevo (o.tema) cuenta como cambio de tema. Sin la llamada, como siempre. */
     var enLlamada = AL.on && AL.esc && o && o.libres, temaAntes = AL.escO && AL.escO.tema, sigue = enLlamada && V.pos && V.pos !== "cc" && !V.casaVa && o.libres.indexOf(V.pos) >= 0;
@@ -7877,6 +7877,18 @@
        Devuelve { x, y, s } de la piedra, para SANav.portal("in", { hacia }). */
     escena: function (o) { return escena(o); },
     giro: function () { return ROCA.giro || null; },   // los números del Giro (ds/tokens/roca.json: el margen de inclinación)
+    /* El Giro de la barra del inicio en casa (Decisión 034 (docs/decisiones/034-giro-del-menu.md)): la barra se guarda en su
+       botón Tablero y es él quien viaja a su nueva esquina (la roca grande del inicio se queda en su lugar: por los bordes se
+       saldría de la pantalla). El mismo sorteo que la roca (rocaGiroCamino con GIRO.antes: nunca el mismo dos idas seguidas;
+       o.vuelta, de horizontal a vertical, repite el de la ida) y el mismo dibujo (rocaSiestaCamino), de A a B para algo de
+       radio R. → { camino, ms (con el ritmo de la roca), f(u 0…1) → { x, y, sx, sy } } */
+    giroCamino: function (o, A, B, R) {
+      if (!ST || !A || !B) return null;
+      var cam = rocaGiroCamino(GIRO.antes, ST, Math.random, !!(o && o.vuelta)); GIRO.antes = cam;
+      var G = ROCA.giro || {}, Ar = areaPared(), r = Math.max(8, +R || 24), g = { l: Ar.l + r, t: Ar.t + r, r: Math.max(Ar.l + r + 1, Ar.r - r), b: Math.max(Ar.t + r + 1, Ar.b - r), R: r, c: 1 };
+      var k = rocaSiestaCamino(cam, { x: A.x, y: A.y }, { x: B.x, y: B.y }, g, ST, Math.random() < .5 ? -1 : 1);
+      return { camino: cam, ms: rocaMs(clamp(k.ms, G.min_ms || 0, G.max_ms || k.ms)), f: k.f };
+    },
     /* La siesta de Alma (ROCA.siesta): SANav.siesta() → { escena, invitado, n, prox_s, pulso, puede, roca }. Para el banco
        de prueba: { probar: { invitado, escena, variante, espejo } } la hace ya (si la roca puede), { siguiente: true } hace
        la que toca hoy, { hoy: true } trae el orden del día, { geo: true } por dónde puede ir, { rapido: 10 } divide las esperas, { despertar: true } la corta

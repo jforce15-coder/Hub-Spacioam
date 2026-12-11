@@ -12,7 +12,7 @@
 <!-- Inicio de la app de Alma (iPhone y iPad): el atardecer muy difuminado de fondo y Alma grande al centro, igual que
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
-<script src="../js/alma-fondo.js?v=2026-12-06-amanecer"></script>
+<script src="../js/alma-fondo.js?v=2026-12-11-fase-dia"></script>
 <style>
   :root {
     color-scheme: light;
@@ -1576,8 +1576,11 @@
     font-family: Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; transition: opacity .8s ease 1.9s, visibility 0s linear 1.9s; }   /* entra cuando el saludo ya se fue */
   #tb-hora .th-caja { position: relative; transform: scale(var(--ini-k)); transform-origin: 50% 0; }
   #tb-hora .th { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; height: 54px; box-sizing: border-box; padding: 0 7px 0 4px; border-radius: 27px; white-space: nowrap; pointer-events: auto;
-    color: var(--tbo-tx, #2F2E2E); background: var(--tbo-card, rgba(255,252,249,.58)); -webkit-backdrop-filter: blur(26px) saturate(1.35); backdrop-filter: blur(26px) saturate(1.35);
-    box-shadow: inset 0 0 0 1px var(--tbo-borde, rgba(255,255,255,.55)), 0 20px 40px -28px rgba(0,0,0,.45); }
+    /* el mismo vidrio que la barra de abajo (Juan, 11-dic-2026: «la barra de arriba y el menú de abajo comparten exactamente el
+       mismo fondo y características por fase»): los tokens del Vidrio del momento; la letra, la del Tablero.
+       Decisión 035 (docs/decisiones/035-fase-del-dia.md) */
+    color: var(--tbo-tx, #2F2E2E); background: var(--vid-barra); -webkit-backdrop-filter: var(--vid-filtro); backdrop-filter: var(--vid-filtro);
+    box-shadow: inset 0 0 0 1px var(--vid-luz), var(--vid-sombra); }
   #tb-hora .th-p { flex: none; display: flex; align-items: center; height: 44px; padding: 0 6px; margin: 0; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
     -webkit-tap-highlight-color: transparent; transition: background .2s ease; }
   #tb-hora .th-p:active, #tb-hora .th-p[aria-expanded="true"] { background: var(--tbo-linea, rgba(47,46,46,.12)); }
@@ -2014,7 +2017,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js?v=2026-12-11-giro"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-11-buscador-cm"></script>
+<script src="../js/sa-nav.js?v=2026-12-11-fase-dia"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-10-armazon-otra"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
@@ -3054,7 +3057,7 @@ window.SAPulso = {
   /* siesta (Juan, 4-dic-2026): sin conversación ni toques, Alma hace escenas de los invitados del mes y juega con los botones y
      los satélites (ROCA.siesta, js/sa-nav.js; los mueve js/alma-fisica.js). Sin flota (Juan, 7-dic-2026): en su lugar la roca
      se queda quieta, lista para usarse, hasta la siesta o un toque en un espacio vacío. Decisión 015 (docs/decisiones/015-inicio-quieto.md) */
-  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true,
+  SANav.mount({ app: "alma", home: { k: "inicio", l: "Inicio" }, apps: [], items: [], alma: null, tutoriales: false, bienvenida: false, avisoDatos: false, siesta: true, cara: true, astro: true,
     /* Modo instrucción (Ajustes › Voz y modos): despertar a Alma no abre la conversación; escucha la instrucción (AlmaInstruccion, al final). */
     instruccion: function () { if (window.AlmaInstruccion) AlmaInstruccion.escuchar(); },
     /* Conversaciones dentro del inicio (#aligerar-inicio): las burbujas y «Todas» abren la capa de abajo (AlmaConv), no otra página. */

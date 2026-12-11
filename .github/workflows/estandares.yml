@@ -220,6 +220,13 @@ jobs:
           node .github/vidrio-momento.js --prueba
           node .github/vidrio-momento.js .
 
+      - name: "La fase del día: el cielo, el vidrio, el brillo de Alma y el astro salen de una sola función (Decisión 035)"
+        # 11-dic-2026: Juan pidió amanecer, día, atardecer y noche con el sol real, el vidrio claro por fase arriba y abajo
+        # y el astro que gira alrededor de Alma como un reloj.
+        run: |
+          node .github/fase-dia.js --prueba
+          node .github/fase-dia.js .
+
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js

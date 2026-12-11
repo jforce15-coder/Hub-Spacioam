@@ -20,7 +20,8 @@
      se elige en Ajustes del Tablero y se guarda en el aparato). En A, Guatemala y el clima van dentro de Valencia, más
      chicos y más tenues (Juan, 5-dic-2026); en el teléfono, debajo de Valencia, en el mismo bloque.
    · Datos de verdad, nunca de ejemplo: Pendientes, Notificaciones y las áreas con la vida personal (lo que ya trae la
-     acción «inicio»; sin conexión, la Copia de la última vez) y la acción «tablero» (apps-script/tableroalma.js: el clima).
+     acción «inicio»; sin conexión, la Copia de la última vez) y la acción «tablero» (apps-script/tableroalma.js: el clima, Hoy en
+     Spacio, Casa y Sonando, con las funciones del Kindle; ⏮ ⏯ ⏭ de Sonando usan «musica_control»).
      Lo que todavía no llega dice en una línea qué falta.
    · Las horas en 12 horas (Juan, 5-dic-2026): paletas «05:30» con la palabra del momento y textos «5:30 p. m.». Todas salen
      de la función compartida de las horas (SAHora, js/sa-hora.js, que la página carga en <head>).
@@ -37,7 +38,7 @@
   var RM = false; try { RM = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var src = (d.currentScript && d.currentScript.src) || "";
   var T = { cfg: {}, tel: false, raiz: null, el: null, abierto: false, cierra: false, aco: "a", pag: 0, p: "inicio", areas: null,
-    clima: null, climaV: "", climaT: 0, cards: {}, digV: [], digG: [], morf: null, timers: [] };
+    clima: null, climaV: "", climaT: 0, tb: { llego: false }, cards: {}, digV: [], digG: [], morf: null, timers: [] };
   try { var a0 = localStorage.getItem("alma_tablero_acomodo"); if (/^[abc]$/.test(a0 || "")) T.aco = a0; } catch (e) {}
 
   /* ── Las horas (Juan, 5-dic-2026: «siempre formato de 12 horas»): la función compartida, SAHora (js/sa-hora.js) ── */
@@ -241,6 +242,22 @@
     ".tbo-lv li>b{flex:none;font:700 10.5px Montserrat,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(127,127,127,.18);font-variant-numeric:tabular-nums}",
     ".tbo-lv li>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".tbo-av li>b{background:color-mix(in srgb,var(--tbo-c4) 60%,transparent)}",
+    /* Sonando, Casa y Hoy en Spacio (la acción «tablero»): el disco quieto (Liviano: nada gira sin fin), los botones redondos */
+    ".tbo-son{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:10px}.tbo-son>span{min-width:0}",
+    ".tbo-disco{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.2;opacity:.75}.tbo-disco circle:first-child{fill:rgba(127,127,127,.16)}",
+    ".tbo-son em{display:block;font:400 19px/1.15 Valky,Georgia,serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".tbo-son small{display:block;margin-top:3px;font:500 12px Montserrat,sans-serif;color:var(--tbo-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".tbo-mbs{display:flex;gap:10px;margin-top:10px}",
+    ".tbo-mb{width:38px;height:38px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(127,127,127,.18);color:inherit;cursor:pointer}",
+    ".tbo-mb svg{width:18px;height:18px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
+    ".tbo-casa li>i{flex:none;width:9px;height:9px;border-radius:50%;background:rgba(127,127,127,.35)}.tbo-casa li.tbo-on>i{background:var(--tbo-c2);box-shadow:0 0 0 3px color-mix(in srgb,var(--tbo-c2) 35%,transparent)}",
+    ".tbo-casa li>span small{font-size:11px;color:var(--tbo-sub)}.tbo-casa li>b{order:3}.tbo-casa li.tbo-on>b{background:color-mix(in srgb,var(--tbo-c2) 60%,transparent)}",
+    ".tbo-aviso{margin-top:8px;font-size:12px}",
+    ".tbo-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.tbo-nums b{display:block;font:300 34px/1 Montserrat,sans-serif;font-variant-numeric:tabular-nums}.tbo-nums small{display:block;margin-top:4px;font:500 11.5px Montserrat,sans-serif;color:var(--tbo-sub)}",
+    ".tbo-spl li>b{background:color-mix(in srgb,var(--tbo-c1) 55%,transparent)}.tbo-spf{margin-top:8px;font-size:12px}",
+    "@container (max-height:170px){.tbo-casa li:nth-child(n+3),.tbo-spl li:nth-child(n+2){display:none}.tbo-aviso{display:none}.tbo-son{margin-top:6px}.tbo-mbs{margin-top:6px}}",
+    "@container (max-height:130px){.tbo-spl,.tbo-spf{display:none}.tbo-casa{margin-top:8px;gap:5px}.tbo-casa li:nth-child(n+3){display:none}}",
+    "@container (max-width:240px){.tbo-casa li>b,.tbo-casa li>span small{display:none}.tbo-casa li{font-size:13px}}",
     ".tbo-prox{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-top:10px}.tbo-prox>span{min-width:0}",
     ".tbo-prox>b{font:400 38px/1 Valky,Georgia,serif;font-variant-numeric:tabular-nums}",
     ".tbo-prox em{display:block;font:400 21px/1.1 Valky,Georgia,serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -509,7 +526,7 @@
     var ag = vida && vida.agenda && vida.agenda.eventos, ahora = Date.now();
     var ev = ag ? ag.filter(function (e) { var f = Date.parse(e.fin || ""); return !f || f > ahora; }) : null;
     C.agenda.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Agenda</span><span class="tbo-s">lo que sigue hoy</span></div>' +
-      (!ev ? falta("La agenda todavía no llega.") : !ev.length ? falta("Agenda libre.") :
+      (!ev ? falta("La agenda todavía no llega.") : !ev.length ? falta("Hoy y mañana no tienes nada en tu agenda.") :
         '<div class="tbo-prox"><b>' + horaHtml(ev[0].h ? H.deTexto(ev[0].h) : "") + "</b><span><em>" + esc(ev[0].t || "") + "</em><small>" + esc(enCuanto(ev[0])) + "</small></span></div>" +
         '<ul class="tbo-lv tbo-agl">' + ev.slice(1, 4).map(function (e) { return "<li><b>" + (e.dia === "mañana" ? "mañana " : "") + horaHtml(e.h ? H.deTexto(e.h) : "") + "</b><span>" + esc(e.t || "") + "</span></li>"; }).join("") + "</ul>");
     /* Familia: el día de The Gentle Stoic Parent y la frase del día (Nuestro ritmo llega en T4) */
@@ -520,10 +537,8 @@
         (fa.casa ? '<div class="tbo-ev"><b>En casa</b><span>' + esc(fa.casa) + "</span></div>" : "") +
         (fa.finde ? '<div class="tbo-ev"><b>Finde</b><span>' + esc(fa.finde) + "</span></div>" : "") + "</div>" +
         (fa.frase ? '<q class="tbo-frase">' + esc(fa.frase) + "</q>" : ""));
-    /* Lo que todavía no llega al Tablero: una línea, nunca un dato de ejemplo */
-    C.sonando.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Sonando</span></div>' + falta("Pronto: lo que suena y sus botones.");
-    C.casa.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Casa</span></div>' + falta("Pronto: tus luces y aparatos.");
-    C.spacio.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Hoy en Spacio</span><span class="tbo-s">›</span></div>' + falta("Pronto: llegadas, salidas y limpiezas.");
+    /* Sonando, Casa y Hoy en Spacio: lo que trae la acción «tablero» (pintarTablero, más abajo) */
+    pintarTablero();
     /* La Imagen del día: la de la marca con la fecha (la obra del día llega en T9) */
     C.imagen.innerHTML = '<div class="tbo-foto"' + (T.img ? ' style="background-image:url(' + T.img + ')"' : "") + '></div><div class="tbo-pieFoto"><span>Imagen del día</span><b>' + esc(fecha(ZV)) + "</b><small>Spacio AM</small></div>";
     pintarClima();
@@ -549,6 +564,44 @@
       '<span class="tbo-s">' + esc(c.cielo || "") + (c.ciudad ? " · " + esc(c.ciudad) : "") + (typeof c.max === "number" && typeof c.min === "number" ? "<br>" + c.max + "° / " + c.min + "°" : "") + "</span></div>";
     if (l._h !== html) { l._h = html; l.innerHTML = html; }
   }
+  /* ── Sonando, Casa y Hoy en Spacio: la acción «tablero» (apps-script/tableroalma.js). T.tb.llego: ya contestó una vez.
+     Lo que no llega dice en una línea qué falta (nunca un dato de ejemplo). ── */
+  var MUSICA_BOT = { previous: ['<path d="M7 6v12"/><path d="M18 6l-8 6 8 6z"/>', "Anterior"], play: ['<path d="M8 5l11 7-11 7z"/>', "Seguir"],
+    pause: ['<path d="M8 5v14M16 5v14"/>', "Pausa"], next: ['<path d="M17 6v12"/><path d="M6 6l8 6-8 6z"/>', "Siguiente"] };
+  function botonMusica(c) { return '<button type="button" class="tbo-mb" data-control="' + c + '" aria-label="' + MUSICA_BOT[c][1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + MUSICA_BOT[c][0] + "</svg></button>"; }
+  function horaGt(h) { var x = /^(\d\d):(\d\d)$/.exec(h || ""); return x ? +x[1] * 60 + +x[2] : -1; }
+  function pintarTablero() {
+    if (!T.el) return;
+    var C = T.cards, tb = T.tb, H = hora(), m = tb.musica, ca = tb.casa, sp = tb.spacio;
+    /* Sonando: la canción, el artista, dónde y ⏮ ⏯ ⏭ que actúan ahí mismo (musica_control, solo el principal) */
+    C.sonando.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Sonando</span>' + (m && m.hay ? '<span class="tbo-s">' + (m.suena ? "suena" : "en pausa") + "</span>" : "") + "</div>" + (!tb.llego ? falta("Todavía no llega lo que suena.") : !m ? falta(tb.principal ? "Spotify no contestó esta vez." : "Lo que suena solo lo ve el administrador principal.") : m.error ? falta(m.aviso || "Spotify no está listo.") :
+      (m.hay ? '<div class="tbo-son"><svg class="tbo-disco" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="1.6"/></svg><span><em>' + esc(m.titulo || "Sin título") + "</em><small>" + esc([m.artista, m.donde].filter(Boolean).join(" · ")) + "</small></span></div>"
+        : falta("Nada suena ahora." + (m.ultimo ? " Lo último fue en " + m.ultimo + "." : ""))) +
+      '<div class="tbo-mbs">' + botonMusica("previous") + botonMusica(m.suena ? "pause" : "play") + botonMusica("next") + "</div>");
+    $$(".tbo-mb", C.sonando).forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); musica(b.getAttribute("data-control")); }); });
+    /* Casa: cuántas cosas prendidas y cada aparato con su estado recordado (kmCasa_, como el Kindle) */
+    var lc = ca && ca.lista || [];
+    C.casa.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Casa</span>' + (ca && ca.total ? '<span class="tbo-pill" style="background:var(--tbo-c2)">' + ca.prendidos + (ca.prendidos === 1 ? " prendido" : " prendidos") + "</span>" : "") + "</div>" + (!tb.llego ? falta("Todavía no llega lo de Casa.") : !ca ? falta(tb.principal ? "Casa no contestó esta vez." : "Casa solo la ve el administrador principal.") : !ca.total ? falta("No hay aparatos en Casa: agrégalos en Ajustes → Casa.") :
+      '<ul class="tbo-lv tbo-casa">' + lc.slice(0, 4).map(function (x) { return '<li class="' + (x.on === true ? "tbo-on" : x.on === false ? "tbo-off" : "tbo-nose") + '"><i></i><span>' + esc(x.etiqueta) + (x.sala ? " <small>" + esc(x.sala) + "</small>" : "") + "</span><b>" + (x.on === true ? "Prendido" : x.on === false ? "Apagado" : "Sin saber") + "</b></li>"; }).join("") + "</ul>" +
+      (ca.aviso ? '<div class="tbo-falta tbo-aviso">' + esc(ca.aviso) + "</div>" : ""));
+    /* Hoy en Spacio: llegadas, salidas y limpiezas de hoy en Guatemala (números que cuentan) y lo que sigue */
+    var ahoraG = H.partes(Date.now(), ZG), mg = ahoraG.h * 60 + ahoraG.m, TIPO = { llegada: "Llegada", salida: "Salida", limpieza: "Limpieza", mantenimiento: "Mantenimiento" };
+    var sig = sp ? (sp.filas || []).filter(function (f) { return horaGt(f.hora) >= mg; }).slice(0, 3) : [];
+    var num = function (n, t) { return '<div><b' + (n == null ? ">–" : ' data-cuenta="' + n + '">' + n) + "</b><small>" + t + "</small></div>"; };
+    C.spacio.innerHTML = '<div class="tbo-fila2"><span class="tbo-t">Hoy en Spacio</span><span class="tbo-s">Guatemala ›</span></div>' + (!tb.llego ? falta("Todavía no llegan las llegadas, salidas y limpiezas.") : !sp ? falta("No pude leer las reservas ni las limpiezas de hoy.") :
+      '<div class="tbo-nums">' + num(sp.llegadas, "llegan") + num(sp.salidas, "salen") + num(sp.limpiezas, "limpiezas") + "</div>" +
+      (sig.length ? '<ul class="tbo-lv tbo-spl">' + sig.map(function (f) { return "<li><b>" + horaHtml(H.deTexto(f.hora)) + "</b><span>" + esc(TIPO[f.tipo] || "") + (f.apto ? " · " + esc(f.apto) : "") + (f.tecnico ? " · " + esc(f.tecnico) : "") + "</span></li>"; }).join("") + "</ul>"
+        : (sp.filas || []).length ? '<div class="tbo-falta tbo-spf">Lo de hoy ya pasó.</div>' : ""));
+  }
+  /* ⏮ ⏯ ⏭: actúa ahí mismo; ⏯ cambia al instante y lo de verdad llega con el Tablero de nuevo (un momento después) */
+  function musica(control) {
+    var m = T.tb.musica; if (!m || m.error) return;
+    if (control === "play" || control === "pause") { m.suena = control === "play"; pintarTablero(); }
+    Promise.resolve(hub("musica_control", { control: control })).then(function (r) {
+      if (r && r.ok === false && r.error) { var s = $(".tbo-son small", T.cards.sonando) || $(".tbo-falta", T.cards.sonando); if (s) s.textContent = r.error; }
+      clearTimeout(T.tMus); T.tMus = setTimeout(function () { T.climaT = 0; traer(); }, 1200);
+    }, function () {});
+  }
   function hub(action, body) {
     if (T.cfg.hub) return Promise.resolve(T.cfg.hub(action, body));
     var dst = w.ALMA && ALMA.destino ? ALMA.destino() : null, ses = w.SAAuth && SAAuth.session ? SAAuth.session() : null;
@@ -562,7 +615,12 @@
     T.trae = true;
     hub("tablero", { v: T.climaV }).then(function (r) {
       T.trae = false; if (!r || !r.ok) return; T.climaT = Date.now();
-      if (r.igual) return; T.climaV = r.v || ""; T.clima = r.clima || null; pintarClima(); contar(T.cards.guate);
+      var antes = T.tb.llego; T.tb.llego = true;
+      if (r.igual) { if (!antes) pintarTablero(); return; }
+      T.climaV = r.v || ""; T.clima = r.clima || null; pintarClima(); contar(T.cards.guate);
+      T.tb.musica = r.musica || null; T.tb.casa = r.casa || null; T.tb.spacio = r.spacio || null; T.tb.principal = !!r.principal;
+      var sp0 = T.tb.sp0, sp1 = JSON.stringify(T.tb.spacio && [T.tb.spacio.llegadas, T.tb.spacio.salidas, T.tb.spacio.limpiezas]); T.tb.sp0 = sp1;
+      pintarTablero(); if (sp0 !== sp1) contar(T.cards.spacio);
     }, function () { T.trae = false; });
   }
 

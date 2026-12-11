@@ -4311,15 +4311,19 @@ function aplicarSinConfirmar_(ctx) {
 }
 /* ¿Están libres esas noches? El calendario de Hospitable manda; si no responde, la hoja Reservas (solo si muestra una
    reserva que las cruza). true libre · false ocupada · null sin dato. Caso N Américas 8F (21-nov-2026): una consulta
-   recibió «revisamos disponibilidad» con una reserva confirmada en el calendario. Se revisa ANTES de responder. */
-function calendarioLibre_(propId, ci, co) {
+   recibió «revisamos disponibilidad» con una reserva confirmada en el calendario. Se revisa ANTES de responder.
+   codigo: el de la solicitud que pregunta. Caso Likin HM2WJWF94H (11-dic-2026): una solicitud de reserva pendiente ya
+   aparta sus noches en el calendario (RESERVED con su propio código) y Alma le contestó «esas fechas ya están tomadas»;
+   el equipo, al leerlo, rechazaba la solicitud. Los días que ocupa la misma reserva no cuentan como ocupados. */
+function calendarioLibre_(propId, ci, co, codigo) {
   if (!propId) return null;
   const fin = new Date(co + 'T12:00:00'); fin.setDate(fin.getDate() - 1);
   const r = hosp_('get', '/properties/' + propId + '/calendar?start_date=' + ci + '&end_date=' + Utilities.formatDate(fin, CFG.TZ, 'yyyy-MM-dd'));
   if (r.code !== 200) return null;
   const d = (r.json && r.json.data) || {}, dias = d.days || (Array.isArray(d) ? d : []);
   if (!dias.length) return null;
-  return dias.every(x => { const st = x.status || {}; return st.available !== false && x.available !== false && !/book|reserv|block|unavail|occupied/i.test(String(st.reason || x.reason || '')); });
+  const propio = String(codigo || '').trim().toUpperCase();
+  return dias.every(x => { const st = x.status || {}; if (propio && String(x.reservation_code || '').trim().toUpperCase() === propio) return true; return st.available !== false && x.available !== false && !/book|reserv|block|unavail|occupied/i.test(String(st.reason || x.reason || '')); });
 }
 /* Reservas de la hoja que cruzan esas noches en la misma propiedad (sin canceladas, consultas ni solicitudes). */
 function reservasQueCruzan_(nombre, ci, co, codigo) {
@@ -4332,7 +4336,7 @@ function ocupacionFechas_(propId, nombre, ci, co, codigo) {
   const valido = /^\d{4}-\d{2}-\d{2}$/.test(ci || '') && /^\d{4}-\d{2}-\d{2}$/.test(co || '') && co > ci;
   if (!valido) return { libre: null, fuente: '', reservas: [] };
   let hoja = []; try { hoja = reservasQueCruzan_(nombre, ci, co, codigo); } catch (e) { console.error('reservasQueCruzan_: ' + e); }
-  const cal = calendarioLibre_(propId, ci, co);
+  const cal = calendarioLibre_(propId, ci, co, codigo);
   if (cal !== null) return { libre: cal, fuente: 'calendario', reservas: hoja };
   return hoja.length ? { libre: false, fuente: 'reservas', reservas: hoja } : { libre: null, fuente: '', reservas: [] };
 }

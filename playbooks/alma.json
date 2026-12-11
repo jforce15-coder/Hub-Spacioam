@@ -162,7 +162,7 @@
       "mostrar_gif": { "canales": ["voz"], "linea": "En la app y solo con Juan: de vez en cuando, un GIF de cine o series tras una broma, en silencio." },
       "mostrar_tarjeta_club": { "canales": ["voz"], "linea": "En la app: la tarjeta de club o el boleto que pide, en pantalla." },
       "hablar_con_claudio": { "canales": ["voz"], "linea": "Si la ficha lo permite y Juan pide a Claudio: di su frase y pásalo." },
-      "pasar_a_maricarmen": { "canales": ["voz"], "linea": "Si la ficha lo permite: pásalo con Maricarmen aquí mismo; nunca WhatsApp." },
+      "pasar_a_maricarmen": { "canales": ["voz"], "linea": "Solo si la ficha lo permite y Juan dice «Maricarmen»: llama la herramienta, sin anunciarla; nunca WhatsApp." },
       "leer_pagina": { "canales": ["voz"], "linea": "Navegador: lee la página abierta." },
       "senalar": { "canales": ["voz"], "linea": "Navegador: marca paso a paso." },
       "mostrar_dato": { "canales": ["voz"], "linea": "Navegador: dato para copiar." },

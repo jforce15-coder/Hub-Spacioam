@@ -403,7 +403,7 @@ var ALMA_FUENTE_ = {
     "canales": [
      "voz"
     ],
-    "linea": "Si la ficha lo permite: pásalo con Maricarmen aquí mismo; nunca WhatsApp."
+    "linea": "Solo si la ficha lo permite y Juan dice «Maricarmen»: llama la herramienta, sin anunciarla; nunca WhatsApp."
    },
    "leer_pagina": {
     "canales": [

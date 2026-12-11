@@ -18,16 +18,18 @@ function anilloGuardar_(body) {
 }
 /* Robot: las últimas filas (por defecto 30) para leer una prueba completa, los pasos de la voz de la app (y aparte los
    últimos cierres de llamada: cortes), el último
-   Diagnóstico del anillo por Bluetooth de cada usuario (ble, abajo) y la última Lectura del anillo (resumen, abajo). */
+   Diagnóstico del anillo por Bluetooth de cada usuario (ble, abajo), el último del Explorador del estabilizador
+   (estabilizador, abajo) y la última Lectura del anillo (resumen, abajo). */
 function anilloLeer_(n) {
-  var app = {}, ble = {}, res = {}, cortes = {}; try { app = anilloPasosLeer_(); } catch (e) {} try { ble = anilloBleLeer_(); } catch (e) {}
+  var app = {}, ble = {}, res = {}, cortes = {}, estab = {}; try { app = anilloPasosLeer_(); } catch (e) {} try { ble = anilloBleLeer_(); } catch (e) {}
+  try { estab = anilloBleLeer_('ESTAB_BLE_'); } catch (e) {}   // el Explorador del estabilizador (abajo)
   try { cortes = anilloCortesLeer_(); } catch (e) {}
   try { var tp = PropertiesService.getScriptProperties().getProperties(); Object.keys(tp).filter(function (k) { return k.indexOf('ANILLO_RES_') === 0; }).forEach(function (k) { try { res[k.slice(11)] = JSON.parse(tp[k]); } catch (e) {} }); } catch (e) {}
-  var sh = ssAlma_().getSheetByName('ALMA_ANILLO'); if (!sh || sh.getLastRow() < 2) return { ok: true, filas: [], app: app, cortes: cortes, ble: ble, resumen: res };
+  var sh = ssAlma_().getSheetByName('ALMA_ANILLO'); if (!sh || sh.getLastRow() < 2) return { ok: true, filas: [], app: app, cortes: cortes, ble: ble, estabilizador: estab, resumen: res };
   n = Math.min(200, Number(n) || 30);
   var desde = Math.max(2, sh.getLastRow() - n + 1);
   var v = sh.getRange(desde, 1, sh.getLastRow() - desde + 1, 4).getValues();
-  return { ok: true, app: app, cortes: cortes, ble: ble, resumen: res, filas: v.map(function (r) { var e = []; try { e = JSON.parse(r[3]); } catch (x) {} return { fecha: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), sesion: String(r[1]), equipo: String(r[2]), eventos: e }; }) };
+  return { ok: true, app: app, cortes: cortes, ble: ble, estabilizador: estab, resumen: res, filas: v.map(function (r) { var e = []; try { e = JSON.parse(r[3]); } catch (x) {} return { fecha: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), sesion: String(r[1]), equipo: String(r[2]), eventos: e }; }) };
 }
 
 /* ── Los pasos de la voz de la app de Alma (Juan, 16-nov-2026: el anillo deja de responder y nadie sabía por qué) ──
@@ -141,21 +143,34 @@ function anilloBleRecortar_(r) {
   while (largo() > ANILLO_BLE_MAX_ && r.servicios.length) r.servicios.pop();
   return largo() > ANILLO_BLE_MAX_ ? null : r;
 }
-function anilloBleGuardar_(ses, body) {
+function anilloBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ANILLO_BLE_', false); }
+/* Guarda un diagnóstico por Bluetooth (el del anillo o el del estabilizador: el mismo formato) bajo <prefijo><clave>.
+   soloPrincipal: el Explorador del estabilizador es solo del administrador principal. */
+function bleDiagGuardar_(ses, body, prefijo, soloPrincipal) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
+  if (soloPrincipal && !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal.', codigo: 'no_principal' };
   var d = body && body.diagnostico; if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, error: 'vacio' };
-  var c = CacheService.getScriptCache(), k = 'anillo_ble_' + Math.floor(Date.now() / 60000), n = Number(c.get(k) || 0);
+  var c = CacheService.getScriptCache(), k = prefijo.toLowerCase() + Math.floor(Date.now() / 60000), n = Number(c.get(k) || 0);
   if (n > 10) return { ok: false, error: 'demasiados' };
   c.put(k, String(n + 1), 120);
   var r = anilloBleRecortar_(anilloBleOrdenar_(d)); if (!r) return { ok: false, error: 'grande' };
-  PropertiesService.getScriptProperties().setProperty('ANILLO_BLE_' + retClave_(adm).slice(8), JSON.stringify(r));
+  PropertiesService.getScriptProperties().setProperty(prefijo + retClave_(adm).slice(8), JSON.stringify(r));
   return { ok: true, eventos: r.eventos.length, recortados: r.recortados };
 }
-function anilloBleLeer_() {
+function anilloBleLeer_(prefijo) {
+  prefijo = prefijo || 'ANILLO_BLE_';
   var t = PropertiesService.getScriptProperties().getProperties(), r = {};
-  Object.keys(t).filter(function (k) { return k.indexOf('ANILLO_BLE_') === 0; }).forEach(function (k) { try { r[k.slice(11)] = JSON.parse(t[k]); } catch (e) {} });
+  Object.keys(t).filter(function (k) { return k.indexOf(prefijo) === 0; }).forEach(function (k) { try { r[k.slice(prefijo.length)] = JSON.parse(t[k]); } catch (e) {} });
   return r;
 }
+
+/* ── Explorador del estabilizador (Juan, 11-dic-2026: opción B, usar SU DJI Osmo Mobile 3 en vez de uno con DockKit) ──
+   Antes de girar el teléfono hacia quien habla hay que saber si el motor del OM3 obedece a la app. En la app, Ajustes →
+   Diagnóstico → «Explorador del estabilizador» (alma-app Estabilizador.swift; solo el administrador principal) se conecta al
+   canal de DJI (FFF0: escucha FFF4, escribe FFF5), muestra lo que llega y manda los giros públicos de om-research. «Mandar
+   al Hub» llega aquí (action estabilizadorBle, con la sesión) en el mismo formato que el del anillo y se guarda SOLO el
+   último por usuario en ESTAB_BLE_<clave>. El robot lo lee con «anillo» (campo estabilizador). */
+function estabBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ESTAB_BLE_', true); }
 
 /* ── Lectura del anillo (Juan, 16-nov-2026, rebanada 2 del anillo) ──────────────────────────────────────────────────────
    La app de iPhone lee el anillo QRing por Bluetooth (AnilloAlma.swift: batería, pasos, ritmo, oxígeno, ajustes) y, como

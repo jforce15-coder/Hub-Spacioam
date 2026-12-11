@@ -3826,6 +3826,7 @@ function hubApi_(body) {
       case 'notifPrueba': return json_(notifPruebaApi_(ses));                              // «Probar con Siri» desde el Hub web: solo el principal; la app la arma con Siri (notifajustes.js)
       case 'vozAvisos': return json_(vozAvisos_(ses, body));                              // app de iPhone: avisos para decir al oído, con la voz de Alma (calle.js)
       case 'anilloBle': return json_(anilloBleGuardar_(ses, body));                       // app de iPhone: el Diagnóstico del anillo (Bluetooth) { diagnostico } (anillo.js)
+      case 'estabilizadorBle': return json_(estabBleGuardar_(ses, body));                 // app de iPhone: el Explorador del estabilizador (DJI Osmo Mobile 3) { diagnostico }; solo el principal (anillo.js)
       case 'spotifyApp': return json_(spotifyAppApi_(ses));                                  // app de iPhone: el Client ID para Spotify en la app (no es secreto; musica.js)
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
       case 'musica_estado': return json_(musicaEstadoApi_(ses, body));                         // qué suena, dónde y las playlists de Spotify { fresco? }; solo el principal (kindlemusica.js)

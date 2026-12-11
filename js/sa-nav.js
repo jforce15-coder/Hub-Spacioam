@@ -4770,7 +4770,7 @@
     if (phProbar(x)) { Promise.resolve(cfg.pruebas.abrir({ id: x.id, proyecto_id: x.proyecto_id, titulo: x.titulo })).then(fin, fin); return; }
     Promise.resolve(cfg.pruebas.ver({ id: x.id, titulo: x.titulo })).then(fin, fin);
   }
-  /* El enlace directo (?prueba=<id>): cuando llega el historial, abre esa prueba; si no está en la lista, la pide igual. */
+  /* El enlace directo (?prueba=<id>): cuando llega el historial, abre esa prueba sola (sin abrir el Centro de mando); si no está en la lista, la pide igual. */
   function phIrA() {
     var id = PV.irA; if (!id || !phHay()) return;
     var L = ((AL.prHist && AL.prHist.ok && AL.prHist.lista) || []).concat((AL.prHist && AL.prHist.archivo) || []);   // también lo del Archivo
@@ -4778,7 +4778,7 @@
     PV.irA = null;
     var x = L.filter(function (z) { return z.id === id || z.id === "pr:" + id || z.id === "pv:" + id || z.proyecto_id === id; })[0];
     if (!x) x = /^pv:/.test(id) ? { id: id, titulo: "Prototipo", estado: "visual" } : { id: /^pr:/.test(id) ? id : "pr:" + id, proyecto_id: id.replace(/^pr:/, ""), titulo: "Prueba" };
-    setTimeout(function () { phAbrir(x, E.ov && E.ov.querySelector('.san-prh-f[data-id="' + String(x.id).replace(/"/g, "") + '"]')); }, 380);
+    phAbrir(x, E.ov && E.ov.querySelector('.san-prh-f[data-id="' + String(x.id).replace(/"/g, "") + '"]'));   // directo: sin lista de por medio
   }
   /* Las filas: lo de probar va junto, con la fila de siempre de las pruebas (Probar › abre la prueba guiada). */
   function pvFilas(l, items, D) {
@@ -7269,9 +7269,15 @@
     ver: verTarjeta,
     /* Abrir Pendientes desde la página (la barra del inicio): tab «si», «pruebas», «reportes» o «noti»; sin tab, como el botón */
     pendientes: function (tab) { if (!E.ov) return false; pendDesdeBoton(tab || ""); return true; },
-    /* El enlace directo a una prueba (alma/inicio.html?prueba=<id>; Plataforma de pruebas, 4-dic-2026): abre Pendientes ›
-       Pruebas y esa prueba ya abierta. id: pr:<proyecto> · pv:<prueba visual> · <proyecto>. */
-    prueba: function (id) { if (!E.ov || !phHay() || !id) return false; PV.irA = String(id); pendDesdeBoton("pruebas"); return true; },
+    /* El enlace directo a una prueba (alma/inicio.html?prueba=<id>; Plataforma de pruebas, 4-dic-2026): abre ESA prueba,
+       directo, sin pasar por el Centro de mando ni la lista de Pruebas (Juan, 11-dic-2026: «que sea un link directo al
+       prototipo… ninguna pantalla de por medio»). Espera el historial solo para saber su estado (probar o ver) y su
+       proyecto; al cerrarla se vuelve a donde estabas. id: pr:<proyecto> · pv:<prueba visual> · <proyecto>. */
+    prueba: function (id) {
+      if (!phHay() || !id) return false; PV.irA = String(id);
+      if (AL.prHist && AL.prHist.ok && !AL.prHist.copia) phIrA(); else prHistCargar(true);
+      return true;
+    },
     /* La roca de Alma sin voz, respiración ni gelatina: centro y diámetro (px) a los que va. Las órbitas del inicio la usan
        para no seguir el pulso de la voz. null si la roca no está a la vista. */
     piedra: function () { if (!(root && E.stone && AL.vis && isFinite(aS.x))) return null; var sp = stonePt(); return { x: sp.x, y: sp.y, s: aS.x }; },

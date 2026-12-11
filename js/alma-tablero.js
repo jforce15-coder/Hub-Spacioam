@@ -401,9 +401,10 @@
 
   /* ── Armar la capa (una vez, al abrir por primera vez) ── */
   function svg(path, extra) { return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (extra || "") + ">" + path + "</svg>"; }
+  function cssPon() { if (!d.getElementById("tbo-css")) { var st = d.createElement("style"); st.id = "tbo-css"; st.textContent = CSS; d.head.appendChild(st); } }
   function armar() {
     if (T.el) return T.el;
-    if (!d.getElementById("tbo-css")) { var st = d.createElement("style"); st.id = "tbo-css"; st.textContent = CSS; d.head.appendChild(st); }
+    cssPon();
     var r = d.createElement("div"); r.className = "tbo"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Tablero");
     var rail = '<nav class="tbo-rail" aria-label="Menú del Tablero"><button type="button" class="tbo-volver" aria-label="Volver con Alma">' +
       svg('<path d="M15 5l-7 7 7 7"/>') + "Alma</button>" +
@@ -970,14 +971,14 @@
   function titere(f) {
     var tt = d.createElement("div"), b = d.createElement("i"), bs = b.style; tt.className = "tbo-tt"; tt.setAttribute("aria-hidden", "true"); b.className = "tbo-tt-barra";
     bs.background = f.vidrio.fondo; bs.boxShadow = f.vidrio.sombra; if (f.vidrio.filtro && f.vidrio.filtro !== "none") bs.backdropFilter = bs.webkitBackdropFilter = f.vidrio.filtro;
-    tt.appendChild(b); f.it.forEach(function (x) { tt.appendChild(x.el); }); T.el.appendChild(tt);
+    tt.appendChild(b); f.it.forEach(function (x) { tt.appendChild(x.el); }); if (f.ancla) tt.appendChild(f.ancla); (f.capa || T.el).appendChild(tt);
     return { el: tt, barra: b, f: f, ac: SAMov.acordeon(f.it.length) };
   }
   function cl1(x) { return Math.max(0, Math.min(1, x)); }
   /* El títere en un momento: modo «guarda» o «despliega», ms desde que empezó, la roca en roca { x, y } (de la página).
      El botón más lejano manda el largo del vidrio; recogido es del tamaño de la roca y no se ve. → { listo } */
   function titerePinta(P, modo, ms, roca) {
-    var f = P.f, st = P.ac.en(modo, ms), o = rect(T.el) || { x: 0, y: 0 }, lead = 0, rl = 0, nada = true;
+    var f = P.f, st = P.ac.en(modo, ms), o = rect(P.el) || { x: 0, y: 0 }, lead = 0, rl = 0, nada = true;
     f.it.forEach(function (x, k) {
       var p = st.p[k], r = Math.max(0, x.u) * p, q = cl1(p), sc = .55 + .45 * cl1(x.u > 0 ? r / x.u : 1), op = x.op * cl1((r - 18) / 24), e = x.el.style;
       if (x.u >= lead) { lead = x.u; rl = r; }
@@ -993,7 +994,14 @@
       b.visibility = "visible"; b.width = vis.toFixed(1) + "px"; b.height = hh.toFixed(1) + "px"; b.borderRadius = (hh / 2).toFixed(1) + "px";
       b.transform = "translate(" + X.toFixed(1) + "px," + (Y - hh / 2).toFixed(1) + "px) rotate(" + Math.atan2(f.d.y, f.d.x).toFixed(4) + "rad)";
     }
+    if (f.ancla) titereAncla(P, roca);
     return { listo: modo === "guarda" ? nada && cerrada : st.fin >= P.ac.asienta };
+  }
+  /* el ancla del títere (el botón Tablero de la barra del inicio): donde se guarda el menú y lo que viaja con él */
+  function titereAncla(P, p, sx, sy) {
+    var a = P.f.ancla, o = rect(P.el) || { x: 0, y: 0 }; if (!a || !p) return;
+    var e = a.style, w0 = parseFloat(e.width) || 0, h0 = parseFloat(e.height) || 0, kx = +sx || 1, ky = +sy || 1;
+    e.visibility = "visible"; e.transform = "translate(" + (p.x - o.x - w0 / 2).toFixed(1) + "px," + (p.y - o.y - h0 / 2).toFixed(1) + "px)" + (kx !== 1 || ky !== 1 ? " scale(" + kx.toFixed(3) + "," + ky.toFixed(3) + ")" : "");
   }
   function giroFin() {
     var yo = GI.corre; if (!yo) return; GI.corre = null;
@@ -1002,7 +1010,7 @@
     var rail = $(".tbo-rail"); if (rail) { rail.classList.remove("tbo-gira-fin"); void rail.offsetWidth; rail.classList.add("tbo-gira-fin"); }
   }
   function giro() {
-    var sigue = !!GI.corre, f0 = sigue ? null : GI.foto, m = medidas(), ya = inclinaSuelta();   // otro giro encima del que iba: el menú ya está guardado; ya: lo que la inclinación ya guardó (ms)
+    var sigue = !!GI.corre, f0 = sigue ? null : GI.foto, m = medidas(), ya = inclinaSuelta(FU_TAB);   // otro giro encima del que iba: el menú ya está guardado; ya: lo que la inclinación ya guardó (ms)
     giroFin(); xQuita(); modo(); colocar(); barraTel(); seleccion();   // la X de Alma vuelve a contar después (xEspera)
     var libreYa = !w.SANav || !SANav.libre || SANav.libre();
     if (RM || !libreYa || !w.SAMov || !SAMov.acordeon || !w.SANav || !SANav.escena || T.cfg.roca) { rocaAbajo(); GI.foto = fotoMenu(); return; }   // sin viaje
@@ -1037,7 +1045,7 @@
      nada; de ahí a hasta_grados el menú se va guardando en la roca al paso de la inclinación (el títere, como en el Giro) y,
      si el aparato vuelve, se abre otra vez. Cuando la pantalla gira de verdad, giro() sigue desde ahí (inclinaSuelta). Sin
      sensor, sin permiso, con «reducir movimiento» o con Alma ocupada: el Giro completo al girar la pantalla. ── */
-  var IN = { on: false, pide: false, p: 0, ms: 0, obj: 0, P: null, t: 0, corre: false };
+  var IN = { on: false, pide: false, p: 0, ms: 0, obj: 0, P: null, t: 0, corre: false, fu: null };
   function inclinacion(x, y, acostada, plano) {   // grados que se aparta de su «abajo» de ahora (0 = derecho; 90 = ya del otro lado)
     x = Math.abs(+x || 0); y = Math.abs(+y || 0); if (Math.sqrt(x * x + y * y) < plano) return 0;
     return Math.atan2(acostada ? y : x, acostada ? x : y) * 180 / Math.PI;
@@ -1051,30 +1059,211 @@
     else oir();
   }
   function inclinaOye(e) {
-    var g = e && e.accelerationIncludingGravity, K = inclinaTok();
-    if (!g || !K || !T.abierto || GI.corre || RM || (w.SANav && SANav.libre && !SANav.libre())) { IN.obj = 0; return; }
+    var g = e && e.accelerationIncludingGravity, K = inclinaTok(), fu = T.abierto ? FU_TAB : biInclinable() ? FU_INI : null;   // el menú del Tablero o la barra del inicio en casa
+    if (!g || !K || !fu || GI.corre || BI.gi.corre || RM || (w.SANav && SANav.libre && !SANav.libre())) { IN.obj = 0; return; }
+    if (IN.P && IN.fu !== fu) inclinaSuelta();
     var a = angulo(), th = inclinacion(g.x, g.y, a === 90 || a === -90, K.plano_ms2);
     IN.p = Math.max(0, Math.min(1, (th - K.desde_grados) / (K.hasta_grados - K.desde_grados)));
-    if (!IN.P && IN.p > 0) { var f = fotoMenu(); if (!f || !f.it.length) return; GI.foto = f; IN.P = titere(f); d.documentElement.classList.add("tbo-inclina"); }
+    if (!IN.P && IN.p > 0) { var f = fu.foto(); if (!f || !f.it.length) return; fu.gi.foto = f; IN.P = titere(f); IN.fu = fu; d.documentElement.classList.add(fu.inclina); }
     if (!IN.P) return;
     IN.obj = IN.p * inclinaLargo(IN.P);
     if (!IN.corre) { IN.corre = true; IN.t = 0; tarea(inclinaPaso); }
   }
   function inclinaLargo(P) { return (P.f.it.length - 1) * P.ac.escalon + P.ac.asienta / 2; }   // lo que tarda en guardarse del todo (ms)
   function inclinaPaso(now) {
-    var K = inclinaTok(); if (!IN.P || GI.corre || !K) { IN.corre = false; return false; }
+    var K = inclinaTok(); if (!IN.P || GI.corre || BI.gi.corre || !K) { IN.corre = false; return false; }
     var dt = IN.t ? Math.min(.1, (now - IN.t) / 1000) : 0; IN.t = now;
     IN.ms += (IN.obj - IN.ms) * Math.min(1, dt * K.sigue);   // acompaña la inclinación, suave
     titerePinta(IN.P, "guarda", IN.ms, IN.P.f.c);
     if (IN.obj <= 0 && IN.ms < 1) { inclinaSuelta(); IN.corre = false; return false; }   // volvió derecho: el menú de verdad otra vez
     return true;
   }
-  /* quita el títere de la inclinación; devuelve cuánto había guardado (ms), para que el Giro siga desde ahí */
-  function inclinaSuelta() {
-    var ms = IN.P ? IN.ms : 0;
+  /* quita el títere de la inclinación; devuelve cuánto había guardado (ms) si era de ese menú (fu), para que el Giro siga desde ahí */
+  function inclinaSuelta(fu) {
+    var ms = IN.P && (!fu || IN.fu === fu) ? IN.ms : 0;
     if (IN.P && IN.P.el.parentNode) IN.P.el.parentNode.removeChild(IN.P.el);
-    IN.P = null; IN.ms = IN.obj = IN.p = 0; d.documentElement.classList.remove("tbo-inclina");
+    IN.P = null; IN.fu = null; IN.ms = IN.obj = IN.p = 0; d.documentElement.classList.remove("tbo-inclina", "ini-inclina");
     return ms;
+  }
+
+  /* ── LA BARRA DEL INICIO EN CASA (Juan, 11-dic-2026, sobre el inicio del iPad: «el botón Tablero en la esquina y a su lado
+     solo Música y Casa completos; Finanzas se asoma cortado a la mitad, como invitación a deslizar. Nada más. El Centro de
+     mando queda fijo en el otro extremo… al deslizar, la barra se va expandiendo poco a poco, siguiendo el dedo y no de
+     golpe… tras inactividad se vuelve a plegar»; en horizontal, una columna a la izquierda que sube desde la esquina de
+     abajo). Decisión 034 (docs/decisiones/034-giro-del-menu.md). Solo en el papel casa (el iPad y la computadora,
+     papelAparato de alma/inicio.html); el teléfono no cambia.
+     · De pie o acostado: disposicion(W, H), la misma del Giro (data-ini-lado en <html>; el CSS vive en alma/inicio.html).
+     · Plegada: pliegue() (el Tablero, dos apps enteras y media); abierta, la franja llega hasta el Centro de mando, que
+       nunca se mueve (biVidrio). Entre las dos, BI.e (0 plegada … 1 abierta) sigue al dedo o a la rueda; al soltar, el
+       resorte del Giro (SAMov.acordeon) la lleva a abierta o a plegada; X_QUIETO_MS sin tocarla (los 8 s de la X de Alma),
+       se pliega sola. Con «reducir movimiento», sin resorte.
+     · Al girar el aparato, el Giro: la barra se guarda en su botón Tablero (el ancla), que viaja por la orilla a su nueva
+       esquina con un movimiento de la siesta al azar, con el mismo sorteo que la roca (SANav.giroCamino: nunca el mismo dos
+       idas seguidas; la vuelta a vertical repite el de la ida), y ahí se despliega; con el mismo margen de inclinación
+       (FU_INI). La roca grande del inicio se queda en su lugar (por los bordes se saldría de la pantalla). ── */
+  var BI = { nav: null, lado: false, e: 0, min: 0, max: 0, m: null, arr: null, va: null, tq: 0, rueda: 0, capa: null, sinClick: 0, gi: { foto: null, corre: null, camino: "" } };
+  /* los dos menús que giran: el del Tablero y la barra del inicio (su foto, su estado y las clases que esconden al de verdad) */
+  var FU_TAB = { gi: GI, foto: function () { return fotoMenu(); }, inclina: "tbo-inclina" };
+  var FU_INI = { gi: BI.gi, foto: function () { return fotoBarra(); }, inclina: "ini-inclina" };
+  /* lo que se ve plegada: las dos primeras apps enteras y la mitad de la tercera (L: largo de cada app, gap entre ellas) */
+  function pliegue(L, gap) { var n = 0; for (var k = 0; k < Math.min(3, L.length); k++) n += (k === 2 ? L[k] / 2 : L[k]) + (k ? gap : 0); return n; }
+  /* el largo del vidrio con la franja de largo f: plegada llega hasta la franja; abierta (e = 1), hasta el Centro de mando */
+  function biVidrio(m, f, e) { return m.pad * 2 + m.tab + m.ng + f + Math.max(0, Math.min(1, e)) * (m.ng + m.pend); }
+  function biApps() { var fr = d.getElementById("tb-apps"); return fr ? [].filter.call(fr.children, function (b) { return !b.hidden && b.offsetWidth > 0; }) : []; }
+  function biLargo(el) { return !el ? 0 : BI.lado ? el.offsetHeight : el.offsetWidth; }
+  function biScroll(v) {
+    var fr = d.getElementById("tb-apps"); if (!fr) return 0;
+    if (v === undefined) return BI.lado ? -fr.scrollTop : fr.scrollLeft;   // acostada la franja crece hacia arriba (column-reverse)
+    if (BI.lado) fr.scrollTop = -v; else fr.scrollLeft = v; return v;
+  }
+  function biMedir() {
+    var nav = BI.nav, fr = d.getElementById("tb-apps"); if (!nav || !fr) return;
+    var cs = getComputedStyle(nav), cf = getComputedStyle(fr), ap = biApps().map(biLargo);
+    var m = { gap: parseFloat(BI.lado ? cf.rowGap : cf.columnGap) || 0, ng: parseFloat(BI.lado ? cs.rowGap : cs.columnGap) || 0, pad: parseFloat(BI.lado ? cs.paddingBottom : cs.paddingLeft) || 0,
+      tab: biLargo(d.getElementById("tb-b-tablero")), pend: biLargo(d.getElementById("tb-b-pend")), total: BI.lado ? nav.clientHeight : nav.clientWidth };
+    var orilla = (parseFloat(BI.lado ? cf.paddingBottom : cf.paddingLeft) || 0) * 2, mx = m.total - 2 * m.pad - m.tab - m.pend - 2 * m.ng;
+    BI.m = m; BI.min = Math.min(mx, pliegue(ap, m.gap) + orilla); BI.max = Math.max(BI.min, mx);
+  }
+  function biPinta() {
+    var nav = BI.nav, fr = d.getElementById("tb-apps"), m = BI.m; if (!nav || !fr || !m) return;
+    var f = BI.min + (BI.max - BI.min) * Math.max(-.15, Math.min(1, BI.e));   // el resorte se pasa un poco al plegarse; abierta, nunca más allá del Centro de mando
+    fr.style[BI.lado ? "height" : "width"] = f.toFixed(1) + "px"; fr.style[BI.lado ? "width" : "height"] = "";
+    nav.style.setProperty("--tb-vidrio", biVidrio(m, f, BI.e).toFixed(1) + "px");
+    var ab = BI.e >= .999; if (ab !== nav.classList.contains("tb-abierta")) nav.classList.toggle("tb-abierta", ab);
+  }
+  function biFoto() { if (BI.nav && !BI.gi.corre && !BI.va && BI.e <= .001) BI.gi.foto = fotoBarra(); }
+  /* sin viaje: la barra en su lugar de ahora, plegada */
+  function biLugar() {
+    var m = medidas(), h = d.documentElement, fr = d.getElementById("tb-apps");
+    BI.lado = disposicion(m.W, m.H) === "lado"; if (BI.lado) h.setAttribute("data-ini-lado", ""); else h.removeAttribute("data-ini-lado");
+    BI.va = null; BI.arr = null; BI.e = 0; if (fr) { fr.style.width = fr.style.height = ""; fr.scrollLeft = fr.scrollTop = 0; }
+    biMedir(); biPinta(); if (fr) fr.scrollLeft = fr.scrollTop = 0;   // de pie o acostada, empieza por su principio
+  }
+  /* el resorte del Giro hasta t (1 abierta, 0 plegada); al plegarse, la franja vuelve a su principio a la par */
+  function biIr(t) {
+    if (!BI.nav) return;
+    var e0 = BI.e, s0 = biScroll();
+    if (RM || !w.SAMov || !SAMov.acordeon) { BI.va = null; BI.e = t; if (!t) biScroll(0); biPinta(); if (!t) biFoto(); return; }
+    var ac = SAMov.acordeon(1), yo = BI.va = { t0: 0 };
+    tarea(function (now) {
+      if (BI.va !== yo) return false;
+      if (!yo.t0) yo.t0 = now;
+      var st = ac.en("despliega", now - yo.t0), p = st.p[0];
+      BI.e = e0 + (t - e0) * p; if (!t && s0) biScroll(s0 * Math.max(0, Math.min(1, 1 - p)));
+      biPinta();
+      if (st.fin < ac.asienta) return true;
+      BI.va = null; BI.e = t; biPinta(); if (!t) biFoto(); return false;
+    });
+  }
+  /* X_QUIETO_MS sin tocarla (los mismos 8 s de la X de Alma: una sola constante), se pliega sola */
+  function biEspera() {
+    clearTimeout(BI.tq);
+    BI.tq = setTimeout(function () { if (BI.arr || BI.gi.corre) return biEspera(); if (BI.e > .001 || Math.abs(biScroll()) > 1) biIr(0); }, X_QUIETO_MS);
+  }
+  /* deslizar: plegada, la franja crece al paso del dedo (lo que se movió, en px); ya abierta, lo que sobra desliza la franja */
+  function biDedo(e) { if (!BI.nav || BI.gi.corre) return; BI.va = null; BI.arr = { id: e.pointerId, x: e.clientX, y: e.clientY, e0: BI.e, lejos: 0 }; biEspera(); }
+  function biMueve(e) {
+    var a = BI.arr; if (!a || a.id !== e.pointerId || a.e0 >= .999) return;
+    var dl = Math.abs(BI.lado ? e.clientY - a.y : e.clientX - a.x), span = Math.max(1, BI.max - BI.min), px = dl + a.e0 * span; a.lejos = Math.max(a.lejos, dl);
+    BI.e = Math.min(1, px / span); if (px > span) biScroll(px - span);
+    biPinta(); biEspera();
+  }
+  function biSuelta(e) {
+    var a = BI.arr; if (!a || a.id !== e.pointerId) return; BI.arr = null; biEspera();
+    if (a.lejos > 10) BI.sinClick = Date.now() + 500;   // deslizar no es tocar: el click que el ratón manda después no abre la app
+    if (a.e0 < .999 && BI.e > 0) biIr(BI.e > .2 ? 1 : 0);
+  }
+  function biRueda(e) {
+    if (!BI.nav || BI.gi.corre) return;
+    var ax = Math.abs(e.deltaX) > Math.abs(e.deltaY), dl = BI.lado ? (ax ? e.deltaX : e.deltaY) : (ax ? e.deltaX : e.deltaY), fr = d.getElementById("tb-apps");
+    biEspera();
+    if (BI.e >= .999 && !BI.va) { if (!BI.lado && !ax && fr) { fr.scrollLeft += e.deltaY; e.preventDefault(); } return; }
+    e.preventDefault(); BI.va = null; BI.e = Math.min(1, BI.e + Math.abs(dl) / Math.max(1, BI.max - BI.min)); biPinta();
+    clearTimeout(BI.rueda); BI.rueda = setTimeout(function () { if (BI.e < .999 && !BI.arr) biIr(BI.e > .2 ? 1 : 0); }, 140);
+  }
+  /* ¿puede la inclinación guardar la barra? plegada, quieta y con Alma en su reposo */
+  function biInclinable() {
+    return !!BI.nav && !T.abierto && !BI.arr && !BI.va && BI.e <= .001 && !d.body.classList.contains("orbita-on") && !!d.querySelector("#sa-nav-root .san-ov.on.quieta");
+  }
+  function biCapa() {
+    if (BI.capa && BI.capa.parentNode) return BI.capa;
+    var c = d.createElement("div"); c.className = "ini-tt"; c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:fixed;inset:0;z-index:893;pointer-events:none";
+    d.body.appendChild(c); return (BI.capa = c);
+  }
+  /* La foto de la barra del inicio (como fotoMenu): el ancla es el botón Tablero (c), crece hacia la derecha de pie y hacia
+     arriba acostada; el vidrio es el de ::before (--tb-vidrio); los botones que se ven y el Centro de mando; y la roca (rc). */
+  function fotoBarra() {
+    var nav = BI.nav, tab = d.getElementById("tb-b-tablero"), fr = d.getElementById("tb-apps"), rn = rect(nav), ht = rect(tab), rf = rect(fr), m = medidas();
+    if (!rn || !ht || !rf) return null;
+    var c = { x: ht.x + ht.w / 2, y: ht.y + ht.h / 2 }, dd = BI.lado ? { x: 0, y: -1 } : { x: 1, y: 0 }, nn = { x: -dd.y, y: dd.x };
+    var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
+    var v = parseFloat(nav.style.getPropertyValue("--tb-vidrio")) || (BI.lado ? rn.h : rn.w), gr = BI.lado ? { x: rn.x, y: rn.y + rn.h - v, w: rn.w, h: v } : { x: rn.x, y: rn.y, w: v, h: rn.h };
+    var us = [U(gr.x, gr.y), U(gr.x + gr.w, gr.y + gr.h)], vs = [V(gr.x, gr.y), V(gr.x + gr.w, gr.y + gr.h)], it = [];
+    var pon = function (el, r) { if (!r) return; var px = r.x + r.w / 2, py = r.y + r.h / 2; it.push({ u: U(px, py), v: V(px, py), w: r.w, h: r.h, op: 1, el: calco(el, r) }); };
+    biApps().forEach(function (b) { var r = rect(b), px = r && r.x + r.w / 2, py = r && r.y + r.h / 2; if (r && px > rf.x && px < rf.x + rf.w - 1 && py > rf.y + 1 && py < rf.y + rf.h) pon(b, r); });   // lo que la franja corta, no
+    pon(d.getElementById("tb-b-pend"), rect(d.getElementById("tb-b-pend")));
+    it.sort(function (a, b) { return a.u - b.u; });
+    var cv = getComputedStyle(nav, "::before");
+    return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min(us[0], us[1]), u1: Math.max(us[0], us[1]), v0: Math.min(vs[0], vs[1]), v1: Math.max(vs[0], vs[1]),
+      s: BI.lado ? ht.h : ht.w, vidrio: { fondo: cv.backgroundColor, filtro: cv.backdropFilter || cv.webkitBackdropFilter || "", sombra: cv.boxShadow }, it: it,
+      ancla: calco(tab, ht), capa: biCapa() };
+  }
+  function biGiroFin() {
+    var yo = BI.gi.corre; if (!yo) return; BI.gi.corre = null;
+    [yo.P, yo.P1].forEach(function (P) { if (P && P.el.parentNode) P.el.parentNode.removeChild(P.el); });
+    d.documentElement.classList.remove("ini-girando");
+  }
+  /* El Giro de la barra del inicio: 1) se guarda en su Tablero, donde estaba de verdad (la foto de antes, girada como giró
+     el aparato); 2) el Tablero viaja a su nueva esquina con un movimiento de la siesta al azar (SANav.giroCamino: el sorteo
+     de la roca, la ida y la vuelta con el mismo); 3) ahí se despliega. Con «reducir movimiento», con Alma ocupada, el
+     Tablero abierto o las esferas: cambia de lugar y listo. */
+  function biGiro() {
+    var gi = BI.gi, f0 = gi.corre ? null : gi.foto, m = medidas(), ya = inclinaSuelta(FU_INI);   // ya: lo que la inclinación ya guardó (ms)
+    biGiroFin(); biLugar();
+    var libreYa = !w.SANav || !SANav.libre || SANav.libre(), quietaYa = !!d.querySelector("#sa-nav-root .san-ov.on.quieta");
+    if (RM || !libreYa || !quietaYa || T.abierto || !f0 || d.body.classList.contains("orbita-on") || !w.SAMov || !SAMov.acordeon || !w.SANav || !SANav.giroCamino) { biFoto(); return; }   // sin viaje
+    var a1 = angulo(), da = (((a1 - f0.ang) % 360) + 360) % 360, dir = da === 90 ? -1 : da === 270 ? 1 : 0;
+    var g0 = girarFoto(f0, dir, m), f1 = fotoBarra(); if (!f1 || !g0.it.length) { biFoto(); return; }
+    var P = titere(g0), yo = { P: P, P1: null, fase: "guarda", t0: performance.now() - ya, k: null };
+    gi.corre = yo; d.documentElement.classList.add("ini-girando");
+    titerePinta(P, "guarda", ya, g0.c);   // en el mismo cuadro del giro: nada salta
+    despierta();
+    yo.k = SANav.giroCamino({ vuelta: !BI.lado }, g0.c, f1.c, f1.s / 2);   // vuelta a vertical: el mismo movimiento de la ida
+    gi.camino = (yo.k && yo.k.camino) || "";
+    tarea(function (now) {
+      if (gi.corre !== yo) return false;
+      var e = now - yo.t0;
+      if (yo.fase === "guarda") {
+        if (!titerePinta(P, "guarda", e, g0.c).listo) return true;
+        yo.fase = "viaje"; yo.t0 = now; return true;
+      }
+      if (yo.fase === "viaje") {
+        var u = yo.k && yo.k.ms > 0 ? Math.max(0, Math.min(1, e / yo.k.ms)) : 1, q = yo.k && u < 1 ? yo.k.f(u) : f1.c;
+        titereAncla(P, q, q.sx, q.sy); if (u < 1) return true;
+        if (P.el.parentNode) P.el.parentNode.removeChild(P.el);
+        yo.P1 = titere(f1); yo.fase = "despliega"; yo.t0 = now; titerePinta(yo.P1, "despliega", 0, f1.c); return true;
+      }
+      if (titerePinta(yo.P1, "despliega", e, f1.c).listo) { biGiroFin(); biFoto(); return false; }
+      return true;
+    });
+  }
+  function biArranca() {
+    var nav = d.getElementById("tb-menu"), fr = d.getElementById("tb-apps");
+    if (BI.nav || !nav || !fr || d.documentElement.getAttribute("data-aparato") !== "casa") return;   // el teléfono (calle) no cambia
+    cssPon(); BI.nav = nav; nav.classList.add("tb-plegable");
+    fr.addEventListener("pointerdown", biDedo);
+    fr.addEventListener("click", function (e) { if (Date.now() < BI.sinClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+    d.addEventListener("pointermove", biMueve, { passive: true });
+    d.addEventListener("pointerup", biSuelta); d.addEventListener("pointercancel", biSuelta);
+    nav.addEventListener("wheel", biRueda, { passive: false });
+    fr.addEventListener("scroll", function () { if (BI.e > .001) biEspera(); }, { passive: true });
+    nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en la barra
+    if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { biMedir(); biPinta(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
+    biLugar(); biFoto();
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (!BI.gi.corre) { biMedir(); biPinta(); biFoto(); } });
+  }
+  function biEstado() {
+    return BI.nav ? { lado: BI.lado, e: Math.round(BI.e * 1000) / 1000, min: Math.round(BI.min), max: Math.round(BI.max), abierta: BI.e >= .999, girando: BI.gi.corre ? BI.gi.corre.fase : "", camino: BI.gi.camino || "" } : null;
   }
 
   /* ── La X de Alma (banco del vidrio, Juan 11-dic-2026: B · después de 8 s sin tocar nada; Decisión 033): con el Tablero
@@ -1148,8 +1337,10 @@
       .observe(d.body, { attributes: true, attributeFilter: ["class"] });
   }
   w.addEventListener("resize", function () {
+    if (BI.nav) { var mb = medidas(); if ((disposicion(mb.W, mb.H) === "lado") !== BI.lado) biGiro(); }   // la barra del inicio en casa: su Giro
     if (T.abierto && T.el) { var m = medidas(); if (disposicion(m.W, m.H) !== (T.lado ? "lado" : "abajo")) giro(); }   // el Giro: en el mismo cuadro, sin esperar
     clearTimeout(T.rs); T.rs = setTimeout(function () {
+      if (BI.nav && !BI.gi.corre && !BI.va && !BI.arr) { biMedir(); biPinta(); biFoto(); }
       if (!T.abierto) return;
       modo(); colocar(); barraTel(); seleccion(); xEspera();
       if (!GI.corre) { rocaAbajo(); GI.foto = fotoMenu(); }   // mientras gira, la roca y el menú son del Giro
@@ -1172,7 +1363,7 @@
     b.addEventListener("click", function () { if (Date.now() - ya > 700) fn(); });
   }
   function arrancar() {
-    toque(boton(), abrir); relojes(true); estilo(false); vigilar();
+    toque(boton(), abrir); relojes(true); estilo(false); vigilar(); biArranca();
     ["pointerdown", "keydown", "wheel", "scroll"].forEach(function (n) { d.addEventListener(n, xToque, { capture: true, passive: true }); });
     d.addEventListener("sa-vidrio", function () { estilo(true); });   // el Vidrio del momento cambió (día, noche o básico)
     /* Un solo latido con el inicio de Alma (AlmaLatido, #aligerar-inicio): sin él, un setInterval de siempre. */
@@ -1202,7 +1393,7 @@
         b[k] = { x: r.left, y: r.top, w: r.width, h: r.height, tam: el.getAttribute("data-tam") || "", dentro: el.classList.contains("tbo-dentro"), visible: !!(r.width && getComputedStyle(el).visibility !== "hidden" && !el.classList.contains("tbo-sin")), texto: (el.textContent || "").replace(/\s+/g, " ").trim() }; });
       var gt = T.el && $(".tbo-gota-txt span:not(.tbo-sale)");
       return { barra: { lente: T.bt.idx >= 0 ? MENU[T.bt.idx][0] : "", palabra: gt ? gt.textContent : "", f: Math.round(T.bt.f * 100) / 100 },
-        abierto: T.abierto, disposicion: T.lado ? "lado" : "abajo", girando: GI.corre ? GI.corre.fase : "", camino: GI.camino || "", acomodo: T.aco, pagina: T.pag, pantalla: T.p, estilo: d.documentElement.getAttribute("data-tbo-estilo") || "", clima: T.clima, bloques: b };
+        abierto: T.abierto, inicio: biEstado(), disposicion: T.lado ? "lado" : "abajo", girando: GI.corre ? GI.corre.fase : "", camino: GI.camino || "", acomodo: T.aco, pagina: T.pag, pantalla: T.p, estilo: d.documentElement.getAttribute("data-tbo-estilo") || "", clima: T.clima, bloques: b };
     }
   };
 })(window, document);

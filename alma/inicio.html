@@ -1534,6 +1534,35 @@
   html[data-tb="b"].san-ocupada .tb-apps,
   html[data-tb="b"]:is(.tv-on, .tvb-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) .tb-apps,
   html[data-tb="b"]:has(body.orbita-on) .tb-apps, html[data-tb="b"]:has(body.entrando) .tb-apps { pointer-events: none; }
+  /* ── La barra plegada de casa (Juan, 11-dic-2026, sobre el inicio del iPad: «el botón Tablero en la esquina y a su lado solo
+     Música y Casa completos; Finanzas se asoma cortado a la mitad, como invitación a deslizar. Nada más. El Centro de mando
+     queda fijo en el otro extremo… al deslizar, la barra se va expandiendo poco a poco, siguiendo el dedo… tras inactividad
+     se vuelve a plegar»; y acostado, una columna a la izquierda que sube desde la esquina de abajo). Solo en el papel casa
+     (el iPad y la computadora; el teléfono no cambia): js/alma-tablero.js pone .tb-plegable en la barra y data-ini-lado en
+     <html> (disposicion(W, H), la misma del Giro) y mueve el largo de la franja y --tb-vidrio con el resorte del Giro. El
+     vidrio es el mismo (los tokens --vid-* del Vidrio del momento), solo que en ::before para plegarse con la franja; el
+     Centro de mando no se mueve. Decisión 034 (docs/decisiones/034-giro-del-menu.md) */
+  html[data-tb="b"] .tb-barra.tb-plegable { justify-content: flex-start; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tb-barra.tb-plegable #tb-b-pend { margin-left: auto; }   /* la franja junto al Tablero; el Centro de mando, en el otro extremo */
+  html[data-tb="b"] .tb-barra.tb-plegable::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--tb-vidrio, 100%); z-index: -1; pointer-events: none; border-radius: 999px;
+    background: var(--vid-barra); -webkit-backdrop-filter: var(--vid-filtro); backdrop-filter: var(--vid-filtro); box-shadow: inset 0 0 0 1px var(--vid-luz), var(--vid-sombra);
+    transition: background .6s var(--vid-salida), box-shadow .6s var(--vid-salida); }
+  html[data-tb="b"] .tb-barra.tb-plegable .tb-apps { flex: 0 0 auto; overflow: hidden; touch-action: none; }   /* plegada: el dedo la abre (no desliza) */
+  html[data-tb="b"] .tb-barra.tb-plegable:not(.tb-abierta) .tb-apps { scroll-snap-type: none; }   /* plegada vuelve a su principio sin que el imán la corra */
+  html[data-tb="b"] .tb-barra.tb-plegable.tb-abierta .tb-apps { overflow-x: auto; touch-action: pan-x; }
+  .tb-barra.tb-plegable .tb-apps button { flex: 0 0 calc(150px * var(--ini-k)); }
+  /* acostado: la columna a la izquierda, el Tablero en la esquina de abajo y el Centro de mando arriba, bajo la fila de Ajustes */
+  html[data-ini-lado][data-tb="b"] .tb-barra.tb-plegable { flex-direction: column-reverse; right: auto; top: calc(max(14px, env(safe-area-inset-top)) + 58px); }
+  html[data-ini-lado] .tb-barra.tb-plegable::before { top: auto; right: 0; width: auto; height: var(--tb-vidrio, 100%); }
+  html[data-ini-lado] .tb-barra.tb-plegable #tb-b-pend { margin-left: 0; margin-bottom: auto; }
+  html[data-ini-lado][data-tb="b"] .tb-barra.tb-plegable .tb-apps { flex-direction: column-reverse; padding: 2px 0; margin: -2px 0; overscroll-behavior: contain;
+    -webkit-mask-image: linear-gradient(0deg, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(0deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
+  html[data-ini-lado][data-tb="b"] .tb-barra.tb-plegable.tb-abierta .tb-apps { overflow-x: hidden; overflow-y: auto; touch-action: pan-y; scroll-snap-type: y mandatory; }
+  html[data-ini-lado][data-tb="b"] .tb-barra.tb-plegable .tb-apps.tb-fin { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 18px, #000 100%); mask-image: linear-gradient(0deg, transparent 0, #000 18px, #000 100%); }
+  html[data-ini-lado][data-tb="b"] .tb-barra.tb-plegable .tb-apps.tb-medio { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(0deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+  html[data-ini-lado] .tb-barra.tb-plegable .tb-apps button { flex: 0 0 calc(64px * var(--ini-k)); width: calc(76px * var(--ini-k)); height: auto; scroll-snap-align: end; }
+  /* mientras gira o se inclina, la barra de verdad no se ve: la dibuja el títere del Giro */
+  html:is(.ini-girando, .ini-inclina) .tb-barra { visibility: hidden; }
   /* La hora de Valencia arriba, en 12 horas (js/alma-tablero.js la escribe con SAHora): en el lugar del saludo, que va
      primero; se aparta con Alma despierta, la roca minimizada, las esferas, la ventana del GIF y con el Tablero abierto. */
   #tb-hora { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 30; text-align: center; pointer-events: none;
@@ -1935,13 +1964,13 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js?v=2026-12-11-giro"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-11-giro-vidrio"></script>
+<script src="../js/sa-nav.js?v=2026-12-11-barra-plegada"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-10-armazon-otra"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-tablero.js?v=2026-12-11-giro-vidrio"></script>
+<script src="../js/alma-tablero.js?v=2026-12-11-barra-plegada"></script>
 <script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-11-modo-teclado"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -6218,7 +6247,8 @@ window.SAPulso = {
     });
     function principal() { var f = fr.querySelector('[data-app="finanzas"]'); if (f) f.hidden = !(window.AlmaAreas && AlmaAreas.puede()); }
     principal(); setTimeout(principal, 1500); AlmaLatido(principal, 30000);
-    function bordes() { var x = fr.scrollLeft, m = fr.scrollWidth - fr.clientWidth; fr.classList.toggle("tb-fin", m > 2 && x >= m - 2); fr.classList.toggle("tb-medio", x > 2 && x < m - 2); }
+    /* acostada (casa), la franja va de abajo hacia arriba */
+    function bordes() { var la = document.documentElement.hasAttribute("data-ini-lado"), x = la ? -fr.scrollTop : fr.scrollLeft, m = la ? fr.scrollHeight - fr.clientHeight : fr.scrollWidth - fr.clientWidth; fr.classList.toggle("tb-fin", m > 2 && x >= m - 2); fr.classList.toggle("tb-medio", x > 2 && x < m - 2); }
     fr.addEventListener("scroll", bordes, { passive: true }); bordes();
   })();
   html.setAttribute("data-tb", "b");

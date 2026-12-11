@@ -44,6 +44,9 @@ Con una sola, el error de cambiar solo una versión no se puede escribir, y lo q
 - Ajustes (`#panel`) puede poner la lista y la página lado a lado en pantalla ancha: no es el inicio.
 - Lo revisa `.github/una-disposicion.js` (en `estandares.yml`): la lista PERMITIDOS dice qué ramas por ancho quedan y por qué.
 - No ordenes la franja por ancho ni escondas una app en un papel: las mismas apps en calle y en casa (lo revisa el paso 3b).
+- En el papel casa la barra va plegada y, con el aparato acostado, es una columna a la izquierda (Juan, 11-dic-2026;
+  Decisión 034 (docs/decisiones/034-giro-del-menu.md)): sale del papel y de la orientación (`disposicion`), nunca del ancho,
+  y tiene los mismos botones en el mismo orden. Sigue siendo una sola disposición para cada orientación.
 
 ## Dónde vive
 - `alma/inicio.html`

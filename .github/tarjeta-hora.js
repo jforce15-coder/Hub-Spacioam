@@ -6,7 +6,8 @@
    1. Una fila de botones: cuatro <button type="button"> (valencia · fecha · guate · clima) dentro de .th, que es flex sin
       saltar de renglón (flex-wrap: nowrap y white-space: nowrap). Cada botón abre su detalle (thAbrir) y thDetalle sabe
       pintar los cuatro; el detalle es otra píldora delgada de una fila (no llega a la roca).
-   2. Día y noche sin depender del ancho: los colores son los tokens del Tablero (--tbo-*), que cambian con
+   2. Día y noche sin depender del ancho: el vidrio es el de la barra de abajo (--vid-*, la fase del día: Decisión 035) y la
+      letra, los tokens del Tablero (--tbo-*), que cambian con
       html[data-tbo-estilo] (estiloAhora: la hora, nunca el ancho); la tarjeta pone la hoja del Tablero antes de pintarse
       (hoja() en thArmar). Ninguna regla de #tb-hora va dentro de un @media de ancho o alto; el código de la tarjeta no mide
       la pantalla (ni innerWidth, el ancho de la página, visualViewport, matchMedia, cabe() ni T.tel). En pantalla grande solo la escala (--ini-k).
@@ -15,7 +16,7 @@
       (z-index 892).
    Con navegador (node .github/tarjeta-hora.js --navegador; necesita playwright): el inicio a 390 × 844 y a 1024 × 1366, de
    día y de noche, con el clima de la acción «tablero» (doble): los cuatro botones a la misma altura; el iPad igual al
-   teléfono por 1,25; el vidrio de noche más oscuro que el de día; tocar el clima abre el Pronóstico debajo, sin tocar la
+   teléfono por 1,25; el vidrio de la tarjeta igual al de la barra de abajo y distinto de día y de noche (Decisión 035); tocar el clima abre el Pronóstico debajo, sin tocar la
    roca; tocar fuera lo cierra; con html.san-ocupada la tarjeta no se ve.
    node .github/tarjeta-hora.js [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm'), http = require('http');
@@ -42,7 +43,7 @@ ok(/d\.addEventListener\("pointerdown"[^\n]*thAbrir\(""\)/.test(SEC) && /e\.key 
 /* 2 · día y noche, nunca el ancho */
 ok(/function thArmar\(\) \{[\s\S]{0,200}hoja\(\);/.test(SEC) && /:root\[data-tbo-estilo=a\]\{--tbo-tx:[^}]*--tbo-card:rgba\(30,27,27/.test(TAB),
   '2 · la tarjeta pone la hoja del Tablero (hoja()) y sus tokens --tbo-* cambian con html[data-tbo-estilo] (noche: vidrio oscuro)');
-ok(/background: var\(--tbo-card/.test(th) && /color: var\(--tbo-tx/.test(th), '2 · el vidrio y la letra de la tarjeta son los tokens del Tablero (--tbo-card, --tbo-tx)');
+ok(/background: var\(--vid-barra\)/.test(th) && /backdrop-filter: var\(--vid-filtro\)/.test(th) && /color: var\(--tbo-tx/.test(th), '2 · el vidrio de la tarjeta es el de la barra de abajo (--vid-barra, --vid-filtro: Decisión 035) y su letra la del Tablero (--tbo-tx)');
 const medias = [...CSS.matchAll(/@media([^{]*)\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].filter((m) => /(width|height)/.test(m[1]) && /#tb-hora/.test(m[2]));
 ok(!medias.length, '2 · ninguna regla de #tb-hora va dentro de un @media de ancho o alto' + (medias.length ? ': @media' + medias[0][1] : ''));
 ok(!/innerWidth|innerHeight|documentElement\.clientWidth|visualViewport|matchMedia|cabe\(\)|T\.tel\b/.test(SEC), '2 · el código de la tarjeta no mide la pantalla (ni innerWidth, el ancho de la página, visualViewport, matchMedia, cabe() ni T.tel)');
@@ -115,7 +116,7 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     const m = await p.evaluate(() => {
       const bs = [...document.querySelectorAll('#tb-hora [data-th]')].filter((b) => !b.hidden).map((b) => { const r = b.getBoundingClientRect(); return { k: b.getAttribute('data-th'), cy: r.top + r.height / 2, w: r.width }; });
       const th = document.querySelector('#tb-hora .th'), r = th ? th.getBoundingClientRect() : null;
-      return { bs, w: r ? r.width : 0, top: r ? r.top : 0, fondo: th ? getComputedStyle(th).backgroundColor : '', op: getComputedStyle(document.getElementById('tb-hora')).opacity, estilo: document.documentElement.getAttribute('data-tbo-estilo') };
+      return { bs, w: r ? r.width : 0, top: r ? r.top : 0, fondo: th ? getComputedStyle(th).backgroundColor : '', barra: (document.querySelector('.tb-barra') ? getComputedStyle(document.querySelector('.tb-barra')).backgroundColor : ''), op: getComputedStyle(document.getElementById('tb-hora')).opacity, estilo: document.documentElement.getAttribute('data-tbo-estilo') };
     });
     medidas[n] = m;
     const fila = m.bs.length === 4 && m.bs.every((b) => Math.abs(b.cy - m.bs[0].cy) < 1);
@@ -139,6 +140,9 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
   const t = medidas['390 × 844, día'], i = medidas['1024 × 1366, día'];
   ok(t && i && Math.abs(i.w / t.w - 1.25) < .02, `la misma tarjeta en el iPad, solo 1,25 veces más grande (${Math.round(t.w)} → ${Math.round(i.w)} px)`);
   const luzDe = (c) => { const v = (c.match(/[\d.]+/g) || []).map(Number); return v.length >= 3 ? (v[0] + v[1] + v[2]) / 3 : 0; };
-  ok(luzDe(medidas['390 × 844, noche'].fondo) < luzDe(t.fondo) - 60, `de noche el vidrio es oscuro (${medidas['390 × 844, noche'].fondo}) y de día claro (${t.fondo})`);
+  /* Decisión 035: el vidrio es claro en todas las fases (lo oscuro de la noche es el cielo) y es el mismo arriba y abajo */
+  const nn = medidas['390 × 844, noche'];
+  ok(t.fondo === t.barra && nn.fondo === nn.barra, `arriba y abajo el mismo vidrio, de día (${t.fondo}) y de noche (${nn.fondo})`);
+  ok(t.fondo !== nn.fondo, `el vidrio cambia con la fase: de día ${t.fondo}, de noche ${nn.fondo}`);
   await browser.close(); s.close(); process.exit(fallo);
 })();

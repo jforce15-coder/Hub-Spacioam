@@ -26,6 +26,11 @@ iPad y otra sombra en el teléfono; el día y la noche los decidía solo el Tabl
 - La X de Alma (la segunda pregunta del banco del vidrio, con su opción recomendada, B): en el Tablero, tras 8 s sin tocar
   nada, la cara de la roca cambia por una X que vuelve al inicio.
 
+- **Actualización (Juan, 11-dic-2026; Decisión 035):** el momento ya no es solo día o noche: es la fase del día
+  (`faseDia()`, `SAVidrio.fase`: amanecer · dia · atardecer · noche) o «basico». El vidrio es siempre el líquido claro (C) con
+  el tinte de su fase (A), más marcado sobre lo claro; la noche ya no es el vidrio oscuro (B). La barra de arriba (la
+  Tarjeta de la hora) lleva el mismo vidrio que la de abajo.
+
 ## Por qué
 Un solo lugar que decide el momento evita que el inicio, el Tablero del iPad y el del teléfono vuelvan a separarse (la queja
 del iPad). Decidir por el ancho rompería la Decisión 030: el vidrio sale del momento y del aparato, nunca del tamaño.

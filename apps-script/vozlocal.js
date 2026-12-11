@@ -156,7 +156,7 @@ function vozLocalIphoneAviso_(registro, ahora) {
   return { avisar: l.length >= VOZ_LOCAL_IPHONE_VECES_, veces: l.length, motivo: l.length ? String(l[l.length - 1].detalle || '') : '' };
 }
 
-/* Acción vozLocal (app de Alma, con la sesión): { evento: entra | sale | eleven_ok | eleven_fallo | iphone | turno, causa:
+/* Acción vozLocal (app de Alma, con la sesión): { evento: entra | sale | eleven_ok | eleven_fallo | iphone | turno | claudio_fin, causa:
    creditos | red | otra, modo: llamada | calle | conferencia | claudio | maricarmen, voz, detalle, tramos } → { ok,
    elevenlabs_disponible }. */
 var VOZ_LOCAL_EVENTOS_ = ['entra', 'sale', 'eleven_ok', 'eleven_fallo', 'iphone'];
@@ -165,6 +165,10 @@ function vozLocalApi_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'session' };
   if (String(b.evento || '') === 'turno') return typeof vozChicoTrasTurno_ === 'function' ? vozChicoTrasTurno_(vozLocalTurno_(b)) : vozLocalTurno_(b);   // cada turno: sin ElevenLabs ni alertas; la app no espera: el Hub chico recibe lo nuevo y la app su URL (vozchico.js)
   if (String(b.evento || '') === 'llamada') return vozHibridaLlamada_(b);   // fin de una llamada local o híbrida: minutos y despedidas (vozhibrida.js)
+  if (String(b.evento || '') === 'claudio_fin') {   // fin de la conversación con Claudio local (#1543): sin textos
+    if (typeof calleTraza_ === 'function') calleTraza_('claudio_fin', { via: 'claudio', seg: Math.max(0, Math.min(14400, Number(b.seg) || 0)), turnos: Math.max(0, Math.min(500, Number(b.turnos) || 0)), motivo: String(b.motivo || '').slice(0, 60) || undefined }, true);
+    return { ok: true };
+  }
   var ev = String(b.evento || ''); if (VOZ_LOCAL_EVENTOS_.indexOf(ev) < 0) return { ok: false, error: 'evento' };
   var causa = /^(creditos|red|otra)$/.test(String(b.causa || '')) ? String(b.causa) : 'otra';
   var p = PropertiesService.getScriptProperties(), c = CacheService.getScriptCache();

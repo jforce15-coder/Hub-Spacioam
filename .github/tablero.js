@@ -135,8 +135,10 @@ ok(/html\.tbo-on :is\(\.ajustes, \.tb-barra, \.tb-barra button[^)]*\) \{ visibil
 const sinHoras = /toLocaleTimeString|hour12\s*:\s*false|hourCycle|\bhour\s*:/.test(TAB);
 ok(!sinHoras && /function hora\(\) \{ return w\.SAHora; \}/.test(TAB), '5 · el Tablero no arma horas propias: todo sale de SAHora (12 horas)');
 {
-  const txt = String(c0.hora.innerHTML || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
-  ok(/^\d{1,2}:\d{2}\s*[ap]\.\s?m\./.test(txt) && !/\b(1[3-9]|2[0-3]):\d{2}\b/.test(txt), '5 · la hora de arriba del inicio, en 12 horas: «' + txt.slice(0, 40) + '»');
+  /* la hora de arriba del inicio es la Tarjeta de la hora (.github/tarjeta-hora.js): sus horas salen de SAHora */
+  const ks = [...String(c0.hora.innerHTML || '').matchAll(/<button type="button" class="th-p[^"]*" data-th="([a-z]+)"/g)].map((m) => m[1]);
+  ok(ks.join() === 'valencia,fecha,guate,clima' && /thPintar\(ahora, v, g, forzar\)/.test(TAB) && /H\.texto\(ahora, ZG\)/.test(TAB),
+    '5 · la hora de arriba del inicio (la Tarjeta de la hora: ' + ks.join(' · ') + ') sale de SAHora, en 12 horas');
 }
 
 /* 6 · la acción «tablero» */
@@ -161,8 +163,10 @@ function cajaApi(o) {
   const igual = X.tableroAlmaApi_({ email: 'admin@x' }, { v: si.v });
   ok(igual.ok && igual.igual === true && !igual.clima, '6 · con la misma huella no viaja nada ({ ok, igual: true, v })');
   /* 7 · el clima limpio */
-  ok(si.clima && si.clima.temp === 17 && si.clima.icono === 'sol' && si.clima.ciudad === 'Valencia' && !('horas' in si.clima) && !('lluvia' in si.clima),
-    '7 · el clima viaja limpio: números redondos y textos (sin lo que el Tablero no pinta)');
+  ok(si.clima && si.clima.temp === 17 && si.clima.icono === 'sol' && si.clima.ciudad === 'Valencia' && si.clima.lluvia === 10 && JSON.stringify(si.clima.horas) === '[[18,16]]',
+    '7 · el clima viaja limpio: números redondos y textos (la lluvia y las próximas horas, para el Pronóstico de la Tarjeta de la hora)');
+  const hr = cajaApi({ clima: { ciudad: 'Valencia', temp: 15, lluvia: 140, horas: [['x', 3], [25, 4], [5, 'y'], [6, 7.6], [9, 8], [12, 9], [15, 10]] } }).tableroAlmaApi_({ email: 'admin@x' }, {}).clima;
+  ok(hr && hr.lluvia === 100 && JSON.stringify(hr.horas) === '[[6,8],[9,8],[12,9]]', '7 · la lluvia de 0 a 100 y a lo más 3 horas [hora 0–23, grados], solo números');
   const mal = cajaApi({ clima: { ciudad: '<b>x</b>', temp: 20, cielo: 'Sol"', icono: 'javascript:', max: 'x', min: null } }).tableroAlmaApi_({ email: 'admin@x' }, {});
   ok(mal.clima && mal.clima.icono === 'nube' && !/[<>"]/.test(mal.clima.ciudad + mal.clima.cielo) && mal.clima.max === null && mal.clima.min === null, '7 · lo raro no pasa: icono conocido, sin marcas, números o nada');
   const sin = cajaApi({ falla: true }).tableroAlmaApi_({ email: 'admin@x' }, {}), err = cajaApi({ clima: { ciudad: 'Valencia', error: true } }).tableroAlmaApi_({ email: 'admin@x' }, {});

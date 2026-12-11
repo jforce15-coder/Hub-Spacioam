@@ -1534,18 +1534,66 @@
   html[data-tb="b"].san-ocupada .tb-apps,
   html[data-tb="b"]:is(.tv-on, .tvb-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) .tb-apps,
   html[data-tb="b"]:has(body.orbita-on) .tb-apps, html[data-tb="b"]:has(body.entrando) .tb-apps { pointer-events: none; }
-  /* La hora de Valencia arriba, en 12 horas (js/alma-tablero.js la escribe con SAHora): en el lugar del saludo, que va
-     primero; se aparta con Alma despierta, la roca minimizada, las esferas, la ventana del GIF y con el Tablero abierto. */
-  #tb-hora { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 30; text-align: center; pointer-events: none;
-    color: #FFFDFB; text-shadow: 0 2px 16px rgba(60,40,40,.28); font: 500 14px Montserrat, system-ui, sans-serif; transition: opacity .8s ease 1.9s; }   /* entra cuando el saludo ya se fue */
-  #tb-hora b { font: 300 30px/1.1 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums; margin-right: 10px; }
-  #tb-hora .tbo-am { font-size: .6em; }
-  /* la misma línea que en el teléfono (hora y fecha juntas, bajo la fila de Ajustes); en pantalla grande solo más grande */
-  #tb-hora { font-size: calc(14px * var(--ini-k)); }
-  #tb-hora b { font-size: calc(30px * var(--ini-k)); }
+  /* ── La Tarjeta de la hora (Juan, 11-dic-2026, banco «Tarjeta de la hora», B · Una fila: «una píldora delgada con todo.
+     Todo lo que está ahí debería ser cliqueable»): arriba al centro, en el lugar del saludo (que va primero), una píldora de
+     vidrio con la hora de Valencia en paletas, el día y la fecha, la hora de Guatemala y el clima. Cada pieza es un botón que
+     abre su detalle debajo (js/alma-tablero.js, «La Tarjeta de la hora», la arma y la llena con SAHora y la acción «tablero»).
+     Día y noche («la versión día durante el día y durante la noche la versión noche»): los colores del Tablero (--tbo-*, de
+     html[data-tbo-estilo]: claro de día, oscuro de la puesta al amanecer, con su fundido), nunca el ancho. La misma en el
+     teléfono, el iPad y la computadora: solo la escala (--ini-k; Decisión 030). Se aparta, y no recibe el dedo, con Alma
+     despierta (html.san-ocupada), la roca minimizada, las esferas, la ventana del GIF y con el Tablero abierto. Va encima de
+     la capa de Alma (z-index 892, como la barra: con 30 quedaba debajo de su fondo). Lo revisa .github/tarjeta-hora.js. ── */
+  #tb-hora { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 892; display: flex; justify-content: center; pointer-events: none;
+    font-family: Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; transition: opacity .8s ease 1.9s, visibility 0s linear 1.9s; }   /* entra cuando el saludo ya se fue */
+  #tb-hora .th-caja { position: relative; transform: scale(var(--ini-k)); transform-origin: 50% 0; }
+  #tb-hora .th { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; height: 54px; box-sizing: border-box; padding: 0 7px 0 4px; border-radius: 27px; white-space: nowrap; pointer-events: auto;
+    color: var(--tbo-tx, #2F2E2E); background: var(--tbo-card, rgba(255,252,249,.58)); -webkit-backdrop-filter: blur(26px) saturate(1.35); backdrop-filter: blur(26px) saturate(1.35);
+    box-shadow: inset 0 0 0 1px var(--tbo-borde, rgba(255,255,255,.55)), 0 20px 40px -28px rgba(0,0,0,.45); }
+  #tb-hora .th-p { flex: none; display: flex; align-items: center; height: 44px; padding: 0 6px; margin: 0; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: background .2s ease; }
+  #tb-hora .th-p:active, #tb-hora .th-p[aria-expanded="true"] { background: var(--tbo-linea, rgba(47,46,46,.12)); }
+  #tb-hora .th-p:focus-visible { outline: 2px solid #E9826A; outline-offset: 1px; }
+  #tb-hora .th-p[hidden], #tb-hora .th-raya[hidden] { display: none; }
+  #tb-hora .th-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* la hora de Valencia: las paletas del Tablero, en chico */
+  #tb-hora .th-v { display: flex; align-items: center; }
+  #tb-hora .tbo-flip { --w: 20px; --h: 29px; --f: 21px; gap: 2px; }
+  #tb-hora .tbo-dig { border-radius: 5px; box-shadow: 0 6px 10px -6px rgba(0,0,0,.5); }
+  #tb-hora .tbo-arr { border-radius: 5px 5px 0 0; } #tb-hora .tbo-aba { border-radius: 0 0 5px 5px; }
+  #tb-hora .tbo-dig::after { height: 1px; margin-top: -.5px; }
+  #tb-hora .tbo-dos { font-size: 14px; margin: 0 1px; color: var(--tbo-tx, #2F2E2E); }
+  #tb-hora .th-am { align-self: flex-end; margin-left: 4px; padding-bottom: 1px; font: 500 9px Montserrat, system-ui, sans-serif; color: var(--tbo-sub, rgba(47,46,46,.6)); }
+  /* el día y la fecha · Guatemala: dos renglones */
+  #tb-hora .th-pila { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; line-height: 1.1; }
+  #tb-hora .th-pila b { font: 600 11px Montserrat, system-ui, sans-serif; }
+  #tb-hora .th-s { font: 500 9.5px/1.25 Montserrat, system-ui, sans-serif; color: var(--tbo-sub, rgba(47,46,46,.6)); }
+  #tb-hora .th-t { font: 600 9px Montserrat, system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--tbo-sub, rgba(47,46,46,.6)); }
+  #tb-hora .th-raya { flex: none; width: 1px; height: 28px; background: var(--tbo-linea, rgba(47,46,46,.12)); }
+  /* el clima */
+  #tb-hora .th-clima { gap: 6px; }
+  #tb-hora .th-clima svg { flex: none; width: 22px; height: 22px; }
+  #tb-hora .th-g { font: 300 17px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
+  /* el detalle: otra píldora delgada del mismo vidrio, justo debajo (nunca llega a la roca, ni en un iPhone con muesca);
+     si no cabe todo, se desliza de lado */
+  #tb-hora .th-det { position: absolute; left: 0; right: 0; top: calc(100% + 6px); height: 50px; box-sizing: border-box; border-radius: 25px; overflow: hidden; white-space: nowrap; text-align: left; pointer-events: auto;
+    color: var(--tbo-tx, #2F2E2E); background: var(--tbo-card, rgba(255,252,249,.58)); -webkit-backdrop-filter: blur(26px) saturate(1.35); backdrop-filter: blur(26px) saturate(1.35);
+    box-shadow: inset 0 0 0 1px var(--tbo-borde, rgba(255,255,255,.55)), 0 20px 40px -28px rgba(0,0,0,.45);
+    opacity: 0; transform: translateY(-8px) scale(.97); transform-origin: 50% 0; transition: opacity .2s ease, transform .34s cubic-bezier(.2,.9,.3,1.2); }
+  #tb-hora .th-dl { display: flex; flex-wrap: nowrap; align-items: center; gap: 9px; height: 100%; box-sizing: border-box; padding: 0 16px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+  #tb-hora .th-dl::-webkit-scrollbar { display: none; }
+  #tb-hora .th-dl.th-mas { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
+  #tb-hora .th-det.th-on { opacity: 1; transform: none; }
+  #tb-hora .th-det[hidden] { display: none; }
+  #tb-hora .th-dp { flex: none; display: flex; flex-direction: column; gap: 2px; line-height: 1.1; }
+  #tb-hora .th-dp b { font: 600 11px Montserrat, system-ui, sans-serif; }
+  #tb-hora .th-dp.th-sel .th-s::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 4px 1px 0; border-radius: 50%; background: #E9826A; }
+  #tb-hora .th-dcl { flex: none; display: flex; align-items: center; gap: 6px; }
+  #tb-hora .th-dcl svg { width: 26px; height: 26px; }
+  #tb-hora .th-dcl b { font: 300 22px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
+  @media (prefers-reduced-motion: reduce) { #tb-hora .th-p, #tb-hora .th-det { transition: none; } }
   .hola.on ~ #tb-hora, html:is(.tbo-on, .tv-on, .tvb-on, .bv-tema-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) #tb-hora,
   html.san-ocupada #tb-hora,
-  html:has(.gv.on) #tb-hora, body:is(.orbita-on, .entrando, .vv-arriba) #tb-hora { opacity: 0; transition-delay: 0s; }
+  html:has(.gv.on) #tb-hora, body:is(.orbita-on, .entrando, .vv-arriba) #tb-hora { opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s linear .8s; }
   /* ── Con el Tablero abierto (html.tbo-on): lo del inicio se aparta; la roca sigue a la vista en su lugar del menú ── */
   html.tbo-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
   /* los botones de arriba y la barra se van del todo (visibility: con opacity 0 seguían recibiendo toques) */
@@ -1943,7 +1991,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-tablero.js?v=2026-12-11-giro-vidrio"></script>
+<script src="../js/alma-tablero.js?v=2026-12-11-giro-tarjeta-hora"></script>
 <script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-11-modo-teclado"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>

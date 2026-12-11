@@ -27,8 +27,10 @@ apps, y la hora en dos renglones. Cada cambio en uno se olvidaba en el otro.
   Casa (el iPad y la computadora): Música, Casa, Finanzas, Spacio, Familia, Libros, Enfoque, Ciudades, y al final
   Traducción y Navegación. Una sola lista (`ORDEN_FRANJA`) y una sola función (`papelAparato`, del userAgent, los toques y
   el puntero) en `alma/inicio.html`.
-- Lo que existe solo en la computadora con ratón (el Dock y el Buscador de `js/alma-escritorio.js`) y el Bento vivo de la
+- Lo que existe solo en el Modo escritorio (el Dock y el Buscador de `js/alma-escritorio.js`) y el Bento vivo de la
   llamada en pantalla ancha quedan mientras Juan decide; el Dock sube a la fila de arriba para no tapar la barra.
+- El Modo tableta o el Modo escritorio sale del teclado conectado (con la app; en el navegador, del puntero fino), nunca del
+  ancho (Juan, 11-dic-2026: «Se deberían deshabilitar únicamente cuando haya conectado un teclado»; `modoDe`, `.github/modo-aparato.js`).
 
 ## Por qué
 Juan lo pidió y lo quiere para siempre. Con dos disposiciones, cada cambio había que hacerlo dos veces y una se quedaba vieja.

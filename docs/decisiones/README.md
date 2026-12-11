@@ -72,3 +72,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 028 | [Segunda mirada limpia antes de que salga lo que Juan manda](028-segunda-mirada.md) | vigente |
 | 029 | [El Motion Insignia es el único movimiento de menús, selección y paso entre pantallas](029-motion-insignia.md) | vigente |
 | 030 | [El inicio y su barra son una sola disposición en el teléfono, el iPad y la computadora](030-una-sola-disposicion-inicio.md) | vigente |
+| 031 | [Los detectores del anillo solo se ponen en el teléfono](031-anillo-solo-en-el-telefono.md) | vigente |

@@ -1,5 +1,9 @@
 /* Escritorio de Alma en la computadora (Juan, 21-nov-2026, opción A de los prototipos estilo macOS).
-   · Dock abajo al centro, solo en pantalla ancha con ratón: las 6 apps (Hub, Hola, Epi, Grow, Mi, Docs) y lo que tú agregues
+   · Modo tableta o Modo escritorio (Juan, 11-dic-2026: «Sin teclado: modo tablet, todo touch… Con teclado: modo desktop;
+     sí hay touch, pero la función principal es teclado y trackpad o ratón»): una sola función, modoDe, lo decide y queda en
+     html[data-modo]. Con la app de Alma manda el teclado físico (alma-app Teclado.swift); en el navegador, la pista es un
+     puntero fino con hover. Nunca el ancho de la pantalla. Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)
+   · Dock, solo en el Modo escritorio: las 6 apps (Hub, Hola, Epi, Grow, Mi, Docs) y lo que tú agregues
      (Pregúntale a Alma, Llamar a Alma, Archivos, Ajustes). Es editable: clic derecho en el Dock (o el botón del
      final) → quitar con «−», reordenar arrastrando (o con ← →) y «+» para agregar. Se guarda por persona en el Hub
      (ALMA.dockLeer/dockGuardar, apps-script/dock.js; 23-nov-2026): igual en todas sus computadoras. Este navegador guarda
@@ -111,7 +115,14 @@
     if (hub && hub.ok && hub.lista === null && L) return { pintar: null, subir: L };
     return { pintar: null, subir: null };
   }
-  var nucleo = { CATALOGO: CATALOGO, DEF: DEF, dockClave: dockClave, dockSincronizar: dockSincronizar, dockNormalizar: dockNormalizar, dockMover: dockMover, dockPoner: dockPoner, dockQuitar: dockQuitar,
+  /* El modo del aparato: teclado = lo que dice la app (true/false; null sin la app); fino = (hover: hover) and (pointer: fine).
+     Con la app manda el teclado; sin ella, el puntero es la pista. El ancho no entra (Decisión 030). */
+  function modoDe(teclado, fino) {
+    if (teclado === true) return "escritorio";
+    if (teclado === false) return "tableta";
+    return fino ? "escritorio" : "tableta";
+  }
+  var nucleo = { modoDe: modoDe, CATALOGO: CATALOGO, DEF: DEF, dockClave: dockClave, dockSincronizar: dockSincronizar, dockNormalizar: dockNormalizar, dockMover: dockMover, dockPoner: dockPoner, dockQuitar: dockQuitar,
     dockFaltan: dockFaltan, filasBuscador: filasBuscador, accionFila: accionFila };
   if (typeof module !== "undefined" && module.exports) module.exports = nucleo;
   if (typeof window === "undefined" || !raiz.document) return;
@@ -119,7 +130,9 @@
   /* ── En la página (alma/inicio.html) ── */
   var w = raiz, d = w.document;
   if (w.AlmaEscritorio) return;
-  var MQ = w.matchMedia ? w.matchMedia("(min-width: 1100px) and (hover: hover) and (pointer: fine)") : null;
+  var MQ = w.matchMedia ? w.matchMedia("(hover: hover) and (pointer: fine)") : null;   // la pista sin la app (navegador)
+  var APP = !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma);
+  var TECLADO = null;   // lo que dice la app: true/false (alma-app Teclado.swift); null = todavía no dijo o sin la app
   var RM = w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var svg = function (p, sw) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[p] || p) + "</svg>"; };
   var el = function (tag, cls, html) { var x = d.createElement(tag); if (cls) x.className = cls; if (html != null) x.innerHTML = html; return x; };
@@ -134,7 +147,7 @@
     "body.san-hoja .esc-dock,body.orbita-on .esc-dock,body.entrando .esc-dock,html.tv-on .esc-dock,html.tvb-on .esc-dock{opacity:0;pointer-events:none;translate:-50% 30px}",
     ".esc-dock{transition:opacity .25s ease,translate .35s cubic-bezier(.22,.61,.36,1)}",
     /* Una sola disposición del inicio (Juan, 11-dic-2026; Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)):
-       abajo va la barra del inicio, la misma que en el teléfono, también en la computadora. El Dock (solo con ratón) sube a
+       abajo va la barra del inicio, la misma que en el teléfono, también en la computadora. El Dock (solo en el Modo escritorio) sube a
        la fila de arriba, al centro, entre la Carpeta y el Navegador, un poco más chico y sobre la hora, para no tapar ningún
        botón ni empujar a Alma. Si se queda o se va, lo decide Juan. */
     "html.esc-on[data-tb=b] .esc-dock{top:max(8px,env(safe-area-inset-top));bottom:auto;align-items:flex-start;padding:5px 8px}",
@@ -362,10 +375,12 @@
     E.inp.value = ""; buscar(""); try { E.inp.blur(); } catch (x) {}
   }
 
-  /* ── Encender y apagar con el ancho de la pantalla ── */
-  function activo() { return !!(MQ && MQ.matches); }
+  /* ── Encender y apagar con el modo (Modo escritorio: Dock, Buscador, ⌘K; Modo tableta: todo con toques) ── */
+  function modo() { return modoDe(TECLADO, !!(MQ && MQ.matches)); }
+  function activo() { return modo() === "escritorio"; }
+  function marcarModo() { var m = modo(); d.documentElement.setAttribute("data-modo", m); d.documentElement.classList.toggle("esc-on", m === "escritorio"); return m; }
   function aplicar() {
-    var on = activo(); d.documentElement.classList.toggle("esc-on", on);
+    var on = marcarModo() === "escritorio";
     if (E.dock) E.dock.hidden = !on;
     if (on && E.dock) dockDelHub();
     if (!on) { cerrar(); if (ED) editar(false); }
@@ -393,7 +408,10 @@
     }, function () {});
   } catch (e) {}
   if (MQ) { if (MQ.addEventListener) MQ.addEventListener("change", aplicar); else if (MQ.addListener) MQ.addListener(aplicar); }
+  marcarModo();   // el modo desde el primer cuadro (la roca y el Dock todavía no están)
+  if (APP) try { w.webkit.messageHandlers.alma.postMessage({ accion: "teclado" }); } catch (e) {}   // la app contesta con AlmaEscritorio.teclado(…)
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else arrancar();
 
-  w.AlmaEscritorio = { nucleo: nucleo, dock: dockLeer, editar: editar, buscar: function (q) { if (E.inp) { E.inp.value = q; E.inp.focus(); buscar(q); } }, elegir: function (i) { elegir(B.filas[i || 0]); } };
+  w.AlmaEscritorio = { nucleo: nucleo, modo: modo,
+    teclado: function (on) { TECLADO = on === true ? true : on === false ? false : null; aplicar(); return modo(); }, dock: dockLeer, editar: editar, buscar: function (q) { if (E.inp) { E.inp.value = q; E.inp.focus(); buscar(q); } }, elegir: function (i) { elegir(B.filas[i || 0]); } };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -3390,8 +3390,15 @@
      Un toque baja y sube en el mismo punto; al deslizar no hay arrastre: baja en un punto y SUBE ~140 px más arriba (↑) o
      más abajo (↓). Se reconoce por eso (o por el punto aprendido, de respaldo) y nunca llega a la página. */
   function anilloAncho(e) { return e.pointerType === "touch" && (e.width || 0) >= 60; }
+  /* El anillo solo vive en el teléfono (Juan, 11-dic-2026: «En el iPad las funciones touch no están funcionando»). Su firma
+     (un dedo ancho, o tres toques en el mismo píxel) se midió en el iPhone; en el iPad el mismo dedo de Juan puede medir más
+     (iOS da el radio del toque según la pantalla) y en el iPad con trackpad tres clics quietos caen en el mismo píxel: la
+     página se tragaba esos toques como si fueran del anillo (preventDefault + stopImmediatePropagation en captura). Por
+     eso los detectores del anillo solo se ponen en un teléfono (iPhone o Android); en el iPad y la computadora no existen.
+     Decisión 031 (docs/decisiones/031-anillo-solo-en-el-telefono.md). Lo revisa .github/modo-aparato.js. */
+  function anilloAparato(n) { return /iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(String((n && n.userAgent) || "")); }
   function anilloBind() {
-    if (RING.on) return; RING.on = true; anilloCargar();
+    if (RING.on || !anilloAparato(w.navigator)) return; RING.on = true; anilloCargar();
     var tapa = function (e) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); };
     w.addEventListener("pointerdown", function (e) {
       if (!root || RING.aprender) return;
@@ -7464,7 +7471,7 @@
       var p = rocaCaraPose(ms, CT, RM, { saludo: CA.saludo, m: CA.m, formada: CA.formada });
       return { formada: !!CA.formada, fase: p.fase, ms: Math.round(ms), u: +p.u.toFixed(3), rapido: CA.rap, total_ms: t2 + (CT.queda_s + CT.se_va_s) * 1000, ex: CA.ex ? CA.ex.nombre : null, fija: CA.fija, m: CA.m, saludo: CA.saludo, personaje: CA.pers, apertura: CA.apertura || null, dormida: !!CA.dormida };
     },
-    anillo: function (on) { if (on === false) { RING.pt = null; try { localStorage.removeItem("sa_anillo"); } catch (x) {} return false; } if (on === true) { RING.aprender = true; RING.prev = []; phShow("Toca el anillo 3 veces", VW() / 2, VH() * .4, 4000); return true; } return !!RING.pt; },
+    anillo: function (on) { if (on === false) { RING.pt = null; try { localStorage.removeItem("sa_anillo"); } catch (x) {} return false; } if (on === true) { if (!anilloAparato(w.navigator)) { phShow("El anillo funciona con el teléfono", VW() / 2, VH() * .4, 3000); return false; } RING.aprender = true; RING.prev = []; phShow("Toca el anillo 3 veces", VW() / 2, VH() * .4, 4000); return true; } return !!RING.pt; },
     portal: portal,
     ir: function (url, nueva) { irA(url, nueva); },
     hide: function (h) { if (root) this.update({ hidden: h !== false }); },

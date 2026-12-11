@@ -32,7 +32,7 @@ ok(N.dockFaltan(L).some((x) => x.k === 'grow') && !N.dockFaltan(L).some((x) => x
 ok(N.dockClave('Juan@Ejemplo.com') === 'sa_dock:juan@ejemplo.com' && N.dockClave('a@x.com') !== N.dockClave('b@x.com'), 'Se guarda por persona (la clave lleva el correo)');
 const esc = leer('js/alma-escritorio.js');
 ok(/localStorage\.setItem\(dockClave\(correo\(\)\)/.test(esc) && /dockGuardar\(dockQuitar/.test(esc) && /dockGuardar\(dockMover/.test(esc) && /dockGuardar\(dockPoner/.test(esc), 'Cada cambio del Dock se guarda');
-ok(/min-width: 1100px\) and \(hover: hover\) and \(pointer: fine\)/.test(esc), 'El Dock solo en pantalla ancha con ratón (no en el iPad ni el teléfono)');
+ok(/function activo\(\) \{ return modo\(\) === "escritorio"; \}/.test(esc) && !/matchMedia\([^)]*(?:min|max)-width/.test(esc), 'El Dock y el Buscador solo en el Modo escritorio (el teclado; sin la app, el puntero fino), nunca por el ancho (lo revisa también .github/modo-aparato.js)');
 
 /* 2. Buscador */
 const F = N.filasBuscador('¿Qué llega hoy?', null);

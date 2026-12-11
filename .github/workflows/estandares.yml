@@ -188,6 +188,12 @@ jobs:
           node .github/una-disposicion.js --prueba
           node .github/una-disposicion.js .
 
+      - name: "Modo tableta o Modo escritorio por el teclado, nunca por el ancho; el anillo solo en el teléfono (Decisiones 030 y 031)"
+        # 11-dic-2026: en el iPad de Juan los toques no funcionaban; el modo escritorio va solo con teclado conectado.
+        run: |
+          node .github/modo-aparato.js --prueba
+          node .github/modo-aparato.js .
+
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js

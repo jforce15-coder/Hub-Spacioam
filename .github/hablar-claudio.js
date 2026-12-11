@@ -132,7 +132,10 @@ const VOZ = R('CLAUDIO_VOZ_ID_');
   const PM = R('MARICARMEN_PERMISO_');
   ok(fm('juan@x', true).indexOf(PM) >= 0 && fm('ana@x', true).indexOf(PM) < 0 && fm('juan@x', false).indexOf(PM) < 0, 'Maricarmen: solo el principal y solo en una app que sabe pasarla (la pide con «maricarmen»)');
   const hm = R("vozDefHerramientas_('B')").filter(t => t.name === 'pasar_a_maricarmen')[0];
-  ok(hm && hm.type === 'client' && hm.pre_tool_speech === 'off' && hm.expects_response === false && hm.description.indexOf('PUEDES PASARLO CON MARICARMEN') >= 0 && /nunca le ofrezcas WhatsApp/.test(hm.description) && /nunca le ofrezcas WhatsApp/.test(PM), 'pasar_a_maricarmen: de la app, sin anunciar y sin ofrecer WhatsApp ni llamada aparte (Juan, 17-nov-2026)'); }
+  ok(hm && hm.type === 'client' && hm.pre_tool_speech === 'off' && hm.expects_response === false && hm.description.indexOf('PUEDES PASARLO CON MARICARMEN') >= 0 && /nunca le ofrezcas WhatsApp/.test(hm.description) && /nunca le ofrezcas WhatsApp/.test(PM), 'pasar_a_maricarmen: de la app, sin anunciar y sin ofrecer WhatsApp ni llamada aparte (Juan, 17-nov-2026)');
+  /* Guardia 11-dic-2026 (#1565): «quieren hablar contigo» no es Maricarmen, y nunca se anuncia sin llamarla. */
+  ok(hm && /SOLO si/.test(hm.description) && /Maricarmen/.test(hm.description) && /hablar contigo/.test(hm.description) && /otra persona/.test(hm.description) && /Nunca digas «te paso con Maricarmen» sin llamarla/.test(hm.description) && !/dicho como sea/.test(hm.description) && !/alter ego de voz/.test(hm.description), 'pasar_a_maricarmen: solo con su nombre; «quiere hablar contigo» u otra persona no es esto; nunca anunciarla sin llamarla (#1565)');
+  ok(/SOLO si Juan dice el nombre/.test(PM) && /quiere hablar contigo/.test(PM) && /Nunca digas «te paso con Maricarmen» sin llamar la herramienta/.test(PM) && !/alter ego de voz/.test(PM), 'el permiso de la ficha: solo con su nombre, y nunca «te paso con Maricarmen» sin la herramienta (#1565)'); }
 
 /* 4. Las herramientas de Claudio: solo el principal, por la firma de la conversación de Claudio */
 { mem = { ELEVENLABS_KEY: 'k', ELEVENLABS_AGENT_ID: 'agent_alma', CLAUDIO_AGENT_ID: 'agent_claudio' }; cache = {};
